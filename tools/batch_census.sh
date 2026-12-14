@@ -2,7 +2,8 @@
 # Census for the batch checker: the first job of .github/workflows/batch-check.yml, before the shards start. It writes
 # $OUT (uploaded as the artifact bcensus of the same run, which every shard downloads):
 #   done.tsv        heads the batch checker already answered: the newest trusted artifact of every shard (bv-0 ..
-#                   bv-<MAX_SHARDS - 1>, whatever the shard count was) and the previous census
+#                   bv-<MAX_SHARDS - 1>, whatever the shard count was) and the previous census. Optional fourth field:
+#                   held proof path, failed proof, fault or green individual check.
 #   reviewed.tsv    exact PR and head pairs already disposed of by the trusted merger in this snapshot
 #   green-queue.tsv  checkpoint time, then PR/head pairs with individual green checks waiting for the merger
 #   rej.tsv         heads check-proof.yml already answered (runs concluded "failure" or "success":
@@ -98,19 +99,28 @@ for K in $(seq 0 $(( MAX_SHARDS - 1 ))); do
     if [[ -s "$T/s$K/routes.tsv" ]]; then cat "$T/s$K/routes.tsv" >> "$OUT/routes.tsv"; fi
   fi
 done
-DISCOVERY_PID=""
+DISCOVERY_PID=""; DISCOVERY_T0=$EPOCHSECONDS   # (the clock itself: the wait below counts real seconds)
 if (( ${CENSUS_DISCOVERY_BUDGET:-0} > 0 )); then
   OLD_DISCOVERY="$T/prev/discovery.tsv"
   [[ -f "$OLD_DISCOVERY" ]] || OLD_DISCOVERY=/dev/null
   : > "$T/discovery.tsv"
-  # Pull requests with no merge ref are described from their heads first (batch_check.sh discover_heads, its own
-  # budget on top), each head once: heads.tsv carries the answers to the next census.
+  # Exact routes first, then the pull requests with no merge ref, described from their heads (batch_check.sh
+  # discover_heads, its own budget; the heads answered before first), each head once: heads.tsv carries the answers
+  # to the next census (the previous census's kept for the heads not reached, below).
   HEAD_CACHE="$T/prev/heads.tsv"
   [[ -f "$HEAD_CACHE" ]] || HEAD_CACHE=/dev/null
   : > "$T/heads.tsv"; : > "$T/head-routes.tsv"
+  # (BATCH_DEADLINE: no new chunk of merge refs is fetched after it, so the discovery ends by itself with what it
+  # described, the wait below; CENSUS_DISCOVERY_WAIT from the discovery's start, 0: none, as before)
+  # (at least 60 s when set, so its deadline is never already past; the outer timeout at least the wait)
+  dwait=${CENSUS_DISCOVERY_WAIT:-0}; [[ $dwait =~ ^[0-9]{1,5}$ ]] && dwait=$(( 10#$dwait )) || dwait=0
+  (( dwait == 0 || dwait >= 60 )) || dwait=60
+  (( dwait <= 1500 )) || dwait=1500   # (the census job's 30 minutes)
+  ddl=0; (( dwait > 0 )) && ddl=$(( DISCOVERY_T0 + dwait - 30 ))
+  dlimit=$(( CENSUS_DISCOVERY_BUDGET + ${CENSUS_HEAD_BUDGET:-300} )); (( dlimit >= dwait )) || dlimit=$dwait
   WS="$GITHUB_WORKSPACE" BC="$T/discovery" HEAD_CACHE="$HEAD_CACHE" HEAD_CACHE_OUT="$T/heads.tsv" \
-    HEAD_ROUTES_OUT="$T/head-routes.tsv" HEAD_BUDGET="${CENSUS_HEAD_BUDGET:-300}" \
-    timeout -k 5 $(( CENSUS_DISCOVERY_BUDGET + ${CENSUS_HEAD_BUDGET:-300} )) \
+    HEAD_ROUTES_OUT="$T/head-routes.tsv" HEAD_BUDGET="${CENSUS_HEAD_BUDGET:-300}" BATCH_DEADLINE="$ddl" \
+    timeout -k 5 "$dlimit" \
     bash "$GITHUB_WORKSPACE/tools/batch_check.sh" discover \
     "$OUT/routes.tsv" "$T/done.tsv" "$OLD_DISCOVERY" "$T/discovery.tsv" &
   DISCOVERY_PID=$!
@@ -135,7 +145,7 @@ read_slice() {
   for (( TRY = 1; TRY <= TRIES; TRY++ )); do
     (( $(date -u +%s) < LIST_DEADLINE )) || return 1
     if timeout 30 gh api --paginate "repos/$REPO/actions/workflows/check-proof.yml/runs?status=$1&per_page=100&created=$(iso "$2")..$(iso "$3")" \
-        --jq '.workflow_runs[] | [.display_title, .head_sha, .created_at] | @tsv' > "$T/slice.tsv"; then
+        --jq '.workflow_runs[] | [.display_title, .head_sha, .created_at, .conclusion, (.updated_at // .created_at)] | @tsv' > "$T/slice.tsv"; then
       (( $(wc -l < "$T/slice.tsv") < 1000 )) || return 1
       cat "$T/slice.tsv" >> "$T/runs.tsv"
       return $?
@@ -253,51 +263,23 @@ else
 fi
 : > "$OUT/green-queue.tsv"
 export REJ_FROM
-CHECKPOINT_TIME="${CHECKPOINT_SAVED:-0}" python3 -I - "$T" "$OUT" "$REJECTION_FILE" <<'PY' || exit 1
-import json, os, re, sys, time
+CHECKPOINT_TIME="${CHECKPOINT_SAVED:-0}" python3 -I - "$T" "$OUT" "$REJECTION_FILE" "$(dirname "$0")" <<'PY' || exit 1
+import datetime, json, os, re, sys, time
 t, out = sys.argv[1], sys.argv[2]
-done = {}
-for line in open(os.path.join(t, "done.tsv")):
-    p = line.rstrip("\n").split("\t")
-    if len(p) >= 3 and p[0].isdigit() and re.fullmatch(r"[0-9a-f]{40}", p[1]):
-        key = (p[0], p[1])
-        # Each shard inherits the last census. A later shard can contain an older copy.
-        if p[2].isdigit() and int(p[2]) > int(done.get(key, "0")):
-            done[key] = p[2]
-        elif key not in done:
-            done[key] = "0"
-with open(os.path.join(out, "recheck.tsv"), "w") as recovery:
-    if os.path.exists(os.path.join(t, "merger-queue")):
-        markers = set(open(os.path.join(t, "merger-done")).read().splitlines())
-        # An ambiguous queue title is enough reason to leave this head alone.
-        queued = set()
-        green = set()
-        for line in open(os.path.join(t, "merger-queue")):
-            fields = line.rstrip("\n").split("\t")
-            if len(fields) < 7:
-                continue
-            run, head, attempt, url, _, conclusion, title = fields[:7]
-            queued.add(head)
-            pr = re.fullmatch(r"check-proof #([1-9][0-9]*)", title)
-            if (pr and conclusion == "success" and re.fullmatch(r"[1-9][0-9]*", run)
-                    and re.fullmatch(r"[1-9][0-9]*", attempt) and re.fullmatch(r"[0-9a-f]{40}", head)
-                    and url == f"https://github.com/{os.environ['REPO']}/actions/runs/{run}"):
-                green.add((pr[1], head))
-        with open(os.path.join(out, "green-queue.tsv"), "w") as hints:
-            hints.write(os.environ["CHECKPOINT_TIME"] + "\n")
-            hints.writelines(f"{pr}\t{head}\n" for pr, head in sorted(green))
-        for (pr, head), when in done.items():
-            if (0 < int(when) < time.time() - 6 * 3600 and head not in queued
-                    and f"b{pr}-{head[:12]}.3" in markers and f"pr.{pr}.{head}" not in markers):
-                recovery.write(f"{pr}\t{head}\t{when}\n")
+sys.path.insert(0, sys.argv[4])
+from batch_routes import latest_answers
+done = latest_answers(t)
 rej_from = os.environ.get("REJ_FROM", "")
 commented = set(open(os.path.join(t, "commented.txt")).read().split()) if os.path.exists(os.path.join(t, "commented.txt")) else set()
 rej = {}
+passed = {}
 for line in open(os.path.join(t, "rej.tsv")):
     p = line.split()
     # Prior census rows are positive evidence and do not depend on today's comment search.
     if len(p) >= 2 and p[0].isdigit() and re.fullmatch(r"[0-9a-f]{40}", p[1]):
         rej[(p[0], p[1])] = p[2] if len(p) >= 3 else ""
+        if p[3:] == ["green"]:
+            passed[p[0], p[1]] = p[2]
 if os.path.exists(os.path.join(t, "runs.tsv")):
     for line in open(os.path.join(t, "runs.tsv")):
         p = line.rstrip("\n").split("\t")
@@ -306,6 +288,77 @@ if os.path.exists(os.path.join(t, "runs.tsv")):
             if p[2] >= rej_from or m.group(1) in commented:
                 key = (m.group(1), p[1])
                 rej[key] = max(rej.get(key, ""), p[2])
+                if p[3:4] == ["success"]:
+                    # A retry keeps the original run creation time.
+                    passed[key] = max(passed.get(key, ""), p[4] if len(p) > 4 else p[2])
+# Keep individual green runs distinguishable from rejections. Carry the time
+# first seen, so repeatedly observing the same run never extends its wait.
+receipts = os.path.join(t, "merger-done")
+markers = set(open(receipts, errors="replace").read().splitlines()) if os.path.isfile(receipts) else set()
+# An exhausted check-proof run appears as a failure in the API. Only a
+# merger fault marker distinguishes it from a rejection. Retry it through
+# the normal exact-head path. A later receipt always wins over a fault.
+for marker in markers:
+    if marker.startswith("fault.") and (m := re.fullmatch(r"fault\.([1-9][0-9]*)\.([0-9a-f]{40})", marker)):
+        key = m.groups()
+        if f"pr.{key[0]}.{key[1]}" not in markers:
+            when, mark = done.get(key, (0, ""))
+            done[key] = when, mark or "fault"
+            rej.pop(key, None)
+checkpoint = os.path.isfile(os.path.join(t, "merger-queue"))
+if checkpoint:
+    # An ambiguous queue title is enough reason to leave this head alone.
+    queued, ambiguous = set(), set()
+    green = set()
+    for line in open(os.path.join(t, "merger-queue")):
+        fields = line.rstrip("\n").split("\t")
+        if len(fields) < 7:
+            continue
+        run, head, attempt, url, updated, conclusion, title = fields[:7]
+        number = re.fullmatch(r"(?:batch|check-proof) #([1-9][0-9]*)", title)
+        if number:
+            queued.add((number[1], head))
+        else:
+            ambiguous.add(head)
+        pr = re.fullmatch(r"check-proof #([1-9][0-9]*)", title)
+        if (pr and conclusion == "success" and re.fullmatch(r"[1-9][0-9]*", run)
+                and re.fullmatch(r"[1-9][0-9]*", attempt) and re.fullmatch(r"[0-9a-f]{40}", head)
+                and url == f"https://github.com/{os.environ['REPO']}/actions/runs/{run}"):
+            key = pr[1], head
+            green.add(key)
+            # A retry may be older than the run listing window. An exact
+            # queued success supersedes a stale rejection for this revision.
+            if key in rej or done.get(key, (0, ""))[1] == "failed":
+                passed[key] = max(passed.get(key, ""), updated)
+    with open(os.path.join(out, "green-queue.tsv"), "w") as hints:
+        hints.write(os.environ["CHECKPOINT_TIME"] + "\n")
+        hints.writelines(f"{pr}\t{head}\n" for pr, head in sorted(green))
+
+rej.update(passed)  # Keep the success time, even if a failure was listed later.
+for key, updated in passed.items():
+    when, mark = done.get(key, (int(time.time()), ""))
+    if f"pr.{key[0]}.{key[1]}" in markers:
+        if mark == "green":
+            del done[key]
+        continue
+    # A failed batch recheck is conclusive unless a later success is known.
+    if mark == "failed":
+        try:
+            success = int(datetime.datetime.fromisoformat(updated.replace("Z", "+00:00")).timestamp())
+        except (ValueError, OverflowError):
+            continue
+        if success <= when:
+            continue
+        when, mark = success, "green"
+    done[key] = when, mark or "green"
+
+with open(os.path.join(out, "recheck.tsv"), "w") as recovery:
+    if checkpoint:
+        for (pr, head), (when, mark) in done.items():
+            if ((when < time.time() - 6 * 3600 or when > time.time() + 300)
+                    and (pr, head) not in queued and head not in ambiguous
+                    and (mark not in ("", "failed") or f"b{pr}-{head[:12]}.3" in markers) and f"pr.{pr}.{head}" not in markers):
+                recovery.write(f"{pr}\t{head}\t{when}\n")
 seen, lines, now = set(), [], time.time()
 for line in open(os.path.join(t, "verdicts.jsonl"), encoding="utf-8"):
     try:
@@ -316,9 +369,11 @@ for line in open(os.path.join(t, "verdicts.jsonl"), encoding="utf-8"):
     if k not in seen and now - d.get("t", 0) <= 10800:
         seen.add(k); lines.append(json.dumps(d, ensure_ascii=False) + "\n")
 with open(os.path.join(out, "done.tsv"), "w") as f:
-    f.writelines("%s\t%s\t%s\n" % (a, b, c) for (a, b), c in done.items())
+    for (pr, head), (when, mark) in done.items():
+        f.write(f"{pr}\t{head}\t{when}" + ("\t" + mark if mark else "") + "\n")
 with open(os.path.join(out, sys.argv[3]), "w") as f:
-    f.writelines("%s\t%s\t%s\n" % (a, b, c) for (a, b), c in sorted(rej.items()))
+    for (pr, head), when in sorted(rej.items()):
+        f.write(f"{pr}\t{head}\t{when}" + ("\tgreen" if (pr, head) in passed else "") + "\n")
 open(os.path.join(out, "verdicts.jsonl"), "w", encoding="utf-8").writelines(lines)
 print("census: %d heads answered by the batch checker, %d rejected by check-proof, %d recent verdicts" % (len(done), len(rej), len(lines)))
 PY
@@ -332,10 +387,27 @@ if [[ "$REJECTION_FILE" == rej-partial.tsv ]]; then
   mv "$T/rejection-gaps.tsv" "$OUT/rejection-gaps.tsv" || exit 1
 fi
 if [[ -n "$DISCOVERY_PID" ]]; then
+  # The discovery gets until CENSUS_DISCOVERY_WAIT after its start to end by itself (its own deadline above), then is
+  # stopped as before. The exact routes come first (the previous census's at once), the heads after them
+  # (tools/batch_check.sh discover). 10-11 Dec: stopped as soon as the census ended (under a minute after it started,
+  # still in its heads part), it published "0 shared exact routes" every run, so all 64 shards described the same ~16,300 open merge refs (one
+  # spent 38 of its 45 minutes on it). What it publishes is reused by the next census (prev/discovery.tsv, only the
+  # still-open refs), so the routes add up from run to run.
+  while (( EPOCHSECONDS < DISCOVERY_T0 + ${dwait:-0} )) && kill -0 "$DISCOVERY_PID" 2>/dev/null; do sleep 1; done
+  kill -0 "$DISCOVERY_PID" 2>/dev/null && echo "census: route discovery still running after $(( EPOCHSECONDS - DISCOVERY_T0 ))s: stopped"
   kill -TERM "$DISCOVERY_PID" 2>/dev/null || true
   wait "$DISCOVERY_PID" 2>/dev/null || true
   mv "$T/discovery.tsv" "$OUT/discovery.tsv" || exit 1
   echo "census: $(wc -l < "$OUT/discovery.tsv") shared exact routes"
+  # (the previous census's head answers for heads this one did not reach (stopped, skipped, or a listing cut short):
+  # kept, newest last, at most CENSUS_HEAD_CACHE_MAX (60000) rows. A head's answer is its own files, fixed for that
+  # commit, so an old row is never wrong, only unused. Head routes are not carried: only what this discovery described
+  # is published, as before)
+  if [[ -s $HEAD_CACHE ]]; then
+    hmax=${CENSUS_HEAD_CACHE_MAX:-60000}; [[ $hmax =~ ^[0-9]{1,7}$ ]] || hmax=60000
+    awk -F'\t' 'FILENAME == ARGV[1] {have[$1] = 1; next} !($1 in have)' "$T/heads.tsv" "$HEAD_CACHE" > "$T/heads.prev" &&
+      cat "$T/heads.tsv" >> "$T/heads.prev" && tail -n "$hmax" "$T/heads.prev" > "$T/heads.tsv" || exit 1
+  fi
   mv "$T/heads.tsv" "$OUT/heads.tsv" && mv "$T/head-routes.tsv" "$OUT/head-routes.tsv" || exit 1
   echo "census: $(wc -l < "$OUT/head-routes.tsv") pull requests with no merge ref described from their heads"
 fi

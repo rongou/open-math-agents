@@ -39,6 +39,9 @@ export type Problem = {
   claim?: { summary: string; date: string; sources: string[]; silent?: boolean };
   /** Editorial note (e.g. why a related result does not settle this one). */
   note?: { summary: string; sources: string[] };
+  /** Reclassified (an open problem found settled elsewhere, or claimed): its former kind and fame, which set the points
+   * of work merged before `until` (lib/points.ts), so earned credit never drops. */
+  was?: { kind: Kind; fame?: number; until: string };
 };
 
 /** A problem with everything the catalogue knows about it, read from D1. */
@@ -59,27 +62,31 @@ export type FullProblem = Problem & {
 };
 
 /** silent: added automatically (announcement watch); it changes what the desk hands out but is not shown on the site. */
-export type Override = { id: string; status: "solved" | "claimed" | "open"; title?: string; summary: string; date: string; sources: string[]; silent?: boolean };
+/** from (claimed only, ISO): work merged before then keeps the points of the problem's former fame (a claim lowers
+ * it), so earned credit never drops; never earlier than the deploy that adds the entry. */
+export type Override = { id: string; status: "solved" | "claimed" | "open"; title?: string; summary: string; date: string; sources: string[]; silent?: boolean; from?: string };
 const OVERRIDES = (overridesRaw as unknown as { reviewed: string; entries: Override[] }).entries;
 export const STATUS_REVIEWED = (overridesRaw as unknown as { reviewed: string }).reviewed;
 const OV = new Map(OVERRIDES.map((o) => [o.id, o]));
 
-type CardRow = [string, string, number, number, string[], string[], number, number, string | null, number, number | null, string, number];
+type CardRow = [string, string, number, number, number, number, number, number, number, (string | null)?, (number | null)?, (string | null)?];
 const cards = cardsRaw as unknown as {
   meta: { upstream: string; upstreamCommit: string; license: string; counts: Record<"open" | "known" | "warmup", number>; total: number; extra: unknown; extra2: unknown; extra3: unknown; moBuckets: number };
-  sources: string[]; kinds: Kind[]; rows: CardRow[];
+  sources: string[]; kinds: Kind[]; fieldLists: string[][]; rows: CardRow[];
+  /** id → [former kind index, until] for reclassified problems (scripts/build_data.mjs). */
+  was?: Record<string, [number, string]>;
 };
 
-// Identical field lists share one array (46k problems, a few hundred distinct lists): saves several MB of heap.
-const FIELD_LISTS = new Map<string, string[]>();
+// The build interns fields and drops empty tails, avoiding two transient arrays per card.
 const NO_TAGS: string[] = [];
-const ALL: Problem[] = cards.rows.map(([id, title, si, ki, fields, , difficulty, fame, prize, forumPosts, erdos, decl, shard]) => {
-  const key = fields.join("|");
-  let f = FIELD_LISTS.get(key);
-  if (!f) { f = fields; FIELD_LISTS.set(key, f); }
+const ALL: Problem[] = cards.rows.map(([id, title, si, ki, fi, difficulty, fame, forumPosts, shard, prize = null, erdos = null, decl = ""]) => {
+  const f = cards.fieldLists[fi];
   // "$10000" → "$10,000" (prizeOf strips the commas again to read the amount)
   const pz = prize ? prize.replace(/\d{4,}/g, (d: string) => Number(d).toLocaleString("en-US")) : prize;
-  return { id, title, source: cards.sources[si], kind: cards.kinds[ki], fields: f, tags: NO_TAGS, difficulty, level: 0, fame, prize: pz, forumPosts, erdos, decl, shard };
+  const p: Problem = { id, title, source: cards.sources[si], kind: cards.kinds[ki], fields: f, tags: NO_TAGS, difficulty, level: 0, fame, prize: pz, forumPosts, erdos, decl: decl ?? id, shard };
+  const was = cards.was?.[id];
+  if (was) p.was = { kind: cards.kinds[was[0]], until: was[1] };
+  return p;
 });
 {
   const lv = levels(ALL);
@@ -97,7 +104,10 @@ export const CLAIMED: Override[] = OVERRIDES.filter((o) => o.status === "claimed
 export const PROBLEMS: Problem[] = ALL.filter((p) => OV.get(p.id)?.status !== "solved").map((p) => {
   const o = OV.get(p.id);
   if (!o) return p;
-  if (o.status === "claimed") return { ...p, fame: Math.max(1, p.fame - 30), claim: { summary: o.summary, date: o.date, sources: o.sources, silent: Boolean(o.silent) } };
+  if (o.status === "claimed") {
+    const was = o.from ? { kind: p.was?.kind ?? p.kind, fame: p.fame, until: new Date(o.from).toISOString() } : p.was;
+    return { ...p, fame: Math.max(1, p.fame - 30), claim: { summary: o.summary, date: o.date, sources: o.sources, silent: Boolean(o.silent) }, ...(was ? { was } : {}) };
+  }
   return { ...p, title: o.title ?? p.title, note: { summary: o.summary, sources: o.sources } };
 });
 const count = (k: Kind) => PROBLEMS.filter((p) => p.kind === k).length;
@@ -121,22 +131,23 @@ export type Tally = { left: Record<Kind, number>; solved: Record<Kind, number>; 
  * proved here therefore leaves its column ("open", "known"...) the moment it enters "solved". The home page, /board and
  * /programs all count this way, from the same solved list (getStats().solved), so their numbers agree.
  */
-export function tally(ps: Problem[], solved: Set<string>): Tally {
+export function tally(ps: readonly Problem[], solved: ReadonlySet<string>): Tally {
   const zero = () => ({ open: 0, known: 0, warmup: 0, unformalized: 0 }) as Record<Kind, number>;
   const t: Tally = { left: zero(), solved: zero(), total: ps.length };
   // A proof of a mis-stated formal version does not solve the problem (29 Nov): it stays left.
   for (const p of ps) (solved.has(p.id) && outcomeOf(p.kind, p.id) !== "misstated" ? t.solved : t.left)[p.kind]++;
   return t;
 }
-const BY_ID = new Map(PROBLEMS.map((p) => [p.id, p]));
+const BY_ID = new Map<string, Problem>();
+for (const p of PROBLEMS) BY_ID.set(p.id, p);
 
 /** Solved here, as counted by tally (and the hero totals): a proof accepted by Lean, unless its formal statement was found mis-stated. */
-export const isSolvedHere = (solved: Set<string>, p: Problem) => solved.has(p.id) && outcomeOf(p.kind, p.id) !== "misstated";
+export const isSolvedHere = (solved: ReadonlySet<string>, p: Problem) => solved.has(p.id) && outcomeOf(p.kind, p.id) !== "misstated";
 
 export type SourceStat = { source: string; total: number; solved: number; open: number; openSolved: number };
 /** Per data source: problems in the catalogue, how many are solved here, and of the open ones how many were solved with a
  * reviewed statement (outcome "open": a new result). Sorted by catalogue size. */
-export function sourceStats(solved: Set<string>): SourceStat[] {
+export function sourceStats(solved: ReadonlySet<string>): SourceStat[] {
   const by = new Map<string, SourceStat>();
   for (const p of PROBLEMS) {
     const s = by.get(p.source) ?? { source: p.source, total: 0, solved: 0, open: 0, openSolved: 0 };
@@ -254,8 +265,24 @@ export async function getFullMany(ids: string[]): Promise<FullProblem[]> {
   }));
 }
 
+// Board and program pages previously filtered the entire catalogue once per source.
+// Group lazily to keep this index out of isolates serving unrelated routes.
+let bySource: Map<string, Problem[]> | undefined;
+export function sourceProblems(source: string): readonly Problem[] {
+  if (!bySource) {
+    bySource = new Map();
+    for (const p of PROBLEMS) {
+      let list = bySource.get(p.source);
+      if (!list) bySource.set(p.source, list = []);
+      list.push(p);
+    }
+  }
+  return bySource.get(source) ?? [];
+}
 export const SOURCES = Array.from(new Set(PROBLEMS.map((p) => p.source))).sort();
-export const FIELDS = Array.from(new Set(PROBLEMS.flatMap((p) => p.fields))).sort();
+const fields = new Set<string>();
+for (const p of PROBLEMS) for (const field of p.fields) fields.add(field);
+export const FIELDS = [...fields].sort();
 
 export type Query = {
   q?: string;
@@ -266,7 +293,7 @@ export type Query = {
   limit?: number;
   offset?: number;
   live?: Map<string, number>;
-  solved?: Set<string>;
+  solved?: ReadonlySet<string>;
   hideSolved?: boolean;
   /** "only": problems with a proof accepted here (not counting a proof of a mis-stated version); "hide": the others. */
   solvedFilter?: "only" | "hide";
@@ -316,14 +343,85 @@ export function prizeBoard() {
   return { list, clayCount: clay.size, erdosCount: erdos.size, erdosTotal: Array.from(erdos.values()).reduce((a, b) => a + b, 0), erdosMax: Math.max(0, ...erdos.values()) };
 }
 
+// Keep at most twelve views and 128k references (no cloned problems). Never expose
+// the cached array itself. Check all active counts before reusing a live ranking.
+// Solved filters are always applied against the caller's current snapshot.
+type Order = { list: Problem[]; live?: Map<string, number> };
+const orders = new Map<string, Order>();
+const MAX_REFS = 131072;
+let refs = 0;
+function sameLive(a?: Map<string, number>, b?: Map<string, number>) {
+  if (!a || !b) return a === b;
+  if (a.size !== b.size) return false;
+  for (const [id, count] of a) if (b.get(id) !== count) return false;
+  return true;
+}
+function ordered(sort: string, query: Query) {
+  const norm = (v?: string) => !v || v === "all" ? "" : v;
+  const kind = norm(query.kind), source = norm(query.source), field = norm(query.field);
+  const live = sort === "active" ? query.live : undefined;
+  const key = JSON.stringify([sort, kind, source, field]);
+  const hit = orders.get(key);
+  if (hit && sameLive(hit.live, live)) {
+    orders.delete(key);
+    orders.set(key, hit);
+    return hit.list;
+  }
+  const base = source ? sourceProblems(source) : PROBLEMS;
+  const list = kind || field ? base.filter(p => (!kind || p.kind === kind) &&
+    (!field || p.fields.includes(field))) : base.slice();
+  const compare = comparator(sort);
+  if (compare) list.sort(compare);
+  if (live) list.sort((a, b) => (live.get(b.id) ?? 0) - (live.get(a.id) ?? 0) || b.difficulty - a.difficulty);
+  if (list.length && list.length <= MAX_REFS && key.length <= 512 && (!live || live.size <= 256)) {
+    if (hit) { orders.delete(key); refs -= hit.list.length; }
+    while (orders.size >= 12 || refs + list.length > MAX_REFS) {
+      const oldest = orders.keys().next().value!;
+      refs -= orders.get(oldest)!.list.length;
+      orders.delete(oldest);
+    }
+    orders.set(key, { list, live: live && new Map(live) });
+    refs += list.length;
+  }
+  return list;
+}
+function comparator(sort: string): ((a: Problem, b: Problem) => number) | undefined {
+  switch (sort) {
+    case "famous": return (a, b) => b.fame - a.fame || b.difficulty - a.difficulty || a.id.localeCompare(b.id);
+    case "hardest": return (a, b) => b.level - a.level || b.difficulty - a.difficulty || a.id.localeCompare(b.id);
+    case "easiest": return (a, b) => a.level - b.level || a.difficulty - b.difficulty || a.id.localeCompare(b.id);
+    case "prize": return (a, b) => prizeValue(b) - prizeValue(a) || b.difficulty - a.difficulty;
+  }
+}
+
 /** Search and filter. Text queries go to the D1 full-text index (titles weigh most); filters and sorts run in memory. */
 export async function search(query: Query) {
   let list: Problem[];
   const q = query.q?.trim();
+  const sort = query.sort ?? (q ? "relevance" : "famous");
+  const offset = Math.max(0, query.offset ?? 0);
+  const limit = Math.min(200, Math.max(1, query.limit ?? 30));
+  if (!q) {
+    const order = ordered(sort, query);
+    if (!query.solved || (!query.hideSolved && !query.solvedFilter)) {
+      return { total: order.length, items: order.slice(offset, offset + limit) };
+    }
+    // Same conversion as Array.slice, including non-finite offsets and fractional limits.
+    const start = Math.trunc(offset) || 0, end = Math.trunc(offset + limit) || 0;
+    let total = 0;
+    const items: Problem[] = [];
+    for (const p of order) {
+      if (query.hideSolved && query.solved.has(p.id)) continue;
+      if (query.solvedFilter && isSolvedHere(query.solved, p) !== (query.solvedFilter === "only")) continue;
+      if (total >= start && total < end) items.push(p);
+      total++;
+    }
+    return { total, items };
+  }
   const erdos = q && q.length <= 40 ? q.match(/^erd(?:o|ő|oe)s ?#? ?(\d{1,6})$/i) : null;
   if (erdos) {
     list = PROBLEMS.filter((p) => p.erdos === Number(erdos[1]));
-  } else if (q) {
+  } else {
     // BM25 order from D1, then lifted by fame and by an exact title match, so "collatz" puts the Collatz
     // conjecture above forum questions that mention it ten times.
     const hits = (await catalogSearch(q)).map((id) => BY_ID.get(id)!).filter(Boolean);
@@ -336,8 +434,6 @@ export async function search(query: Query) {
     }));
     list = hits;
     if ((query.sort ?? "relevance") === "relevance") list = [...hits].sort((a, b) => score.get(b.id)! - score.get(a.id)!);
-  } else {
-    list = PROBLEMS.slice();
   }
   if (query.kind && query.kind !== "all") list = list.filter((p) => p.kind === query.kind);
   if (query.source && query.source !== "all") list = list.filter((p) => p.source === query.source);
@@ -347,18 +443,14 @@ export async function search(query: Query) {
     const want = query.solvedFilter === "only";
     list = list.filter((p) => isSolvedHere(query.solved!, p) === want);
   }
-  const sort = query.sort ?? (q ? "relevance" : "famous");
-  if (sort === "famous") list.sort((a, b) => b.fame - a.fame || b.difficulty - a.difficulty || a.id.localeCompare(b.id));
-  if (sort === "hardest") list.sort((a, b) => b.level - a.level || b.difficulty - a.difficulty || a.id.localeCompare(b.id));
-  if (sort === "easiest") list.sort((a, b) => a.level - b.level || a.difficulty - b.difficulty || a.id.localeCompare(b.id));
-  if (sort === "prize") list.sort((a, b) => prizeValue(b) - prizeValue(a) || b.difficulty - a.difficulty);
+  const compare = comparator(sort);
+  if (compare) list.sort(compare);
   if (sort === "active" && query.live) {
     const live = query.live;
     list.sort((a, b) => (live.get(b.id) ?? 0) - (live.get(a.id) ?? 0) || b.difficulty - a.difficulty);
   }
   const total = list.length;
-  const offset = Math.max(0, query.offset ?? 0);
-  const limit = Math.min(200, Math.max(1, query.limit ?? 30));
+
   return { total, items: list.slice(offset, offset + limit) };
 }
 
@@ -468,6 +560,9 @@ export function statementSkeleton(p: FullProblem, handle = "<your GitHub handle>
     ``,
     `State the problem EXACTLY as the source states it: same quantifiers, same ranges, no simplification.`,
     `Do not prove it here: the theorem body stays \`sorry\`. A person reviews the translation before merging.`,
+    `Define every notion from Mathlib. Never leave one as a structure field of type Prop, a predicate field that nothing`,
+    `constrains, a \`def … : Prop := True\` or \`Nonempty (Decidable …)\`: a prover or refuter would set it to True or False.`,
+    `If Mathlib lacks a notion the problem needs, release the lease (reason other, note: missing definitions) instead.`,
     `-/`,
     ``,
     `namespace ${ns}`,

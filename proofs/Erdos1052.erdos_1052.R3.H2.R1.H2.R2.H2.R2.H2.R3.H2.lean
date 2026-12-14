@@ -1,13 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2_H2_R3
-import Mathlib
 
--- Step Erdos1052.erdos_1052.R3.H2.R1.H2.R2.H2.R2.H2.R3.H2
--- Credit: @dogaozden
+-- Credit: @uchiha-asha
 
-open Finset
-open scoped BigOperators
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2_H2_R3.H2 := by
-  intro p e
-  rw [Nat.coprime_add_self_left]
-  exact Nat.coprime_one_left _
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2_H2_R3.H2 := fun _ _ => by simp

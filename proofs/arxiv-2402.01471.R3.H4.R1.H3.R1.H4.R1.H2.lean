@@ -4,34 +4,34 @@ import Mathlib
 
 namespace FreimanLevFastRup
 
-abbrev Lit := Nat × Bool
-abbrev Clause := List Lit
-abbrev Step := Clause × List Nat
+abbrev q0 := Nat × Bool
+abbrev q1 := List q0
+abbrev q2 := q1 × List Nat
 
-def scl (xs : List Int) : Clause :=
+def q3 (xs : List Int) : q1 :=
   xs.map fun z => (z.natAbs, decide (0 < z))
 
-def Lit.flip (l : Lit) : Lit := (l.1, !l.2)
+def q0.flip (l : q0) : q0 := (l.1, !l.2)
 
-def Lit.key (l : Lit) : Nat := 2*l.1 + (if l.2 then 1 else 0)
+def q0.key (l : q0) : Nat := 2*l.1 + (if l.2 then 1 else 0)
 
-theorem key_inj : Function.Injective Lit.key := by
+theorem q4 : Function.Injective q0.key := by
   rintro ⟨i,b⟩ ⟨j,c⟩ h
-  cases b <;> cases c <;> simp [Lit.key] at h ⊢ <;> omega
+  cases b <;> cases c <;> simp [q0.key] at h ⊢ <;> omega
 
-def TrueLit (v : Nat → Bool) (l : Lit) : Prop := v l.1 = l.2
+def q5 (v : Nat → Bool) (l : q0) : Prop := v l.1 = l.2
 
-def SatClause (v : Nat → Bool) (c : Clause) : Prop := ∃ l ∈ c, TrueLit v l
+def q6 (v : Nat → Bool) (c : q1) : Prop := ∃ l ∈ c, q5 v l
 
-def Dead (v : Nat → Bool) (b : Nat) : Prop :=
-  ∀ l, b.testBit l.key = true → ¬ TrueLit v l
+def q7 (v : Nat → Bool) (b : Nat) : Prop :=
+  ∀ l, b.testBit l.key = true → ¬ q5 v l
 
-def block (b : Nat) (l : Lit) : Nat := b ||| (1 <<< l.key)
+def q8 (b : Nat) (l : q0) : Nat := b ||| (1 <<< l.key)
 
-theorem block_sound {v : Nat → Bool} {b : Nat} {l : Lit}
-    (hb : Dead v b) (hl : ¬ TrueLit v l) : Dead v (block b l) := by
+theorem q9 {v : Nat → Bool} {b : Nat} {l : q0}
+    (hb : q7 v b) (hl : ¬ q5 v l) : q7 v (q8 b l) := by
   intro m hm ht
-  rw [block, Nat.testBit_lor, Bool.or_eq_true] at hm
+  rw [q8, Nat.testBit_lor, Bool.or_eq_true] at hm
   rcases hm with hm | hm
   · exact hb m hm ht
   · have he : m.key = l.key := by
@@ -41,153 +41,277 @@ theorem block_sound {v : Nat → Bool} {b : Nat} {l : Lit}
       have hz := Nat.testBit_one_eq_true_iff_self_eq_zero.mp hh
       simp only [decide_eq_true_eq] at hge
       omega
-    exact hl (key_inj he ▸ ht)
+    exact hl (q4 he ▸ ht)
 
-def rupGo (blocked : Nat) : List Clause → Bool
-  | [] => false
-  | c :: rest =>
-    match c.filter (fun l => !blocked.testBit l.key) with
-    | [] => true
-    | [l] => rupGo (block blocked l.flip) rest
-    | _ => false
+theorem q10 {v : Nat → Bool} {a b : Nat} (ha : q7 v a) (hb : q7 v b) : q7 v (a ||| b) := by
+  intro m hm ht
+  rw [Nat.testBit_lor, Bool.or_eq_true] at hm
+  rcases hm with hm | hm
+  · exact ha m hm ht
+  · exact hb m hm ht
 
-theorem dead_flip {v : Nat → Bool} {l : Lit} (h : TrueLit v l) : ¬ TrueLit v l.flip := by
+def q11 (k : Nat) : Nat := if k % 2 = 0 then k + 1 else k - 1
+
+theorem q12 (l : q0) : l.flip.key = q11 l.key := by
+  rcases l with ⟨i, b⟩
+  cases b <;> simp [q0.flip, q0.key, q11]
+
+def q13 (k : Nat) : q0 := (k / 2, k % 2 == 1)
+
+theorem q14 (k : Nat) : (q13 k).key = k := by
+  simp only [q13, q0.key]
+  by_cases h : k % 2 = 1
+  · simp [h]; omega
+  · have h0 : k % 2 = 0 := by omega
+    simp [h0]; omega
+
+theorem q15 (l : q0) : q13 l.key = l := by
+  rcases l with ⟨i, b⟩
+  cases b <;> simp [q13, q0.key]
+  omega
+
+def q16 (blocked : Nat) : List Nat → Nat → Nat
+  | [], acc => acc
+  | k :: ks, acc =>
+    if blocked.testBit k then q16 blocked ks acc
+    else if acc = 0 then q16 blocked ks (k + 2)
+    else 1
+
+theorem q17 {v : Nat → Bool} {l : q0} (h : q5 v l) : ¬ q5 v l.flip := by
   rcases l with ⟨i,b⟩
-  cases b <;> simp_all [TrueLit, Lit.flip]
+  cases b <;> simp_all [q5, q0.flip]
 
-theorem rupGo_sound (v : Nat → Bool) (db : List Clause) (blocked : Nat)
-    (hb : Dead v blocked) (hd : ∀ c ∈ db, SatClause v c) (h : rupGo blocked db = true) :
-    False := by
-  induction db generalizing blocked with
-  | nil => simp [rupGo] at h
-  | cons c db ih =>
-    obtain ⟨l,hl,ht⟩ := hd c (by simp)
-    have hmem : l ∈ c.filter (fun x => !blocked.testBit x.key) :=
-      List.mem_filter.mpr ⟨hl, by
-        have hn : blocked.testBit l.key ≠ true := fun k => hb l k ht
-        simp [Bool.eq_false_iff.mpr hn]⟩
-    cases he : c.filter (fun x => !blocked.testBit x.key) with
-    | nil => rw [he] at hmem; simp at hmem
-    | cons x xs =>
-      cases xs with
-      | nil =>
-        have hlx : l = x := by rw [he] at hmem; simpa using hmem
-        have ht' : TrueLit v x := hlx ▸ ht
-        exact ih (block blocked x.flip) (block_sound hb (dead_flip ht'))
-          (fun y hy => hd y (List.mem_cons_of_mem _ hy)) (by simpa only [rupGo, he] using h)
-      | cons y ys => simp only [rupGo, he, Bool.false_eq_true] at h
+theorem q18 {v : Nat → Bool} {blocked : Nat} (hb : q7 v blocked)
+    (ks : List Nat) (acc : Nat) {k : Nat} (hk : k ∈ ks) (ht : q5 v (q13 k)) :
+    q16 blocked ks acc ≠ 0 ∧ (∀ u, q16 blocked ks acc = u + 2 → u = k ∨ acc = u + 2) := by
+  have hnb : blocked.testBit k = false :=
+    Bool.eq_false_iff.mpr fun h => hb (q13 k) (by rwa [q14]) ht
+  induction ks generalizing acc with
+  | nil => cases hk
+  | cons x xs ih =>
+    simp only [q16]
+    rcases List.mem_cons.mp hk with rfl | hmem
+    · rw [hnb]; simp only [Bool.false_eq_true, ↓reduceIte]
+      by_cases ha : acc = 0
+      · rw [if_pos ha]
+        have go : ∀ ys, q16 blocked ys (k + 2) ≠ 0 ∧ ∀ u, q16 blocked ys (k + 2) = u + 2 → u = k := by
+          intro ys; induction ys with
+          | nil => simp [q16]
+          | cons y ys' ihy =>
+            simp only [q16]
+            split
+            · exact ihy
+            · simp
+        exact ⟨(go xs).1, fun u hu => Or.inl ((go xs).2 u hu)⟩
+      · rw [if_neg ha]; simp
+    · split
+      · exact ih acc hmem
+      · by_cases ha : acc = 0
+        · rw [if_pos ha]
+          have hnone : ∀ ys, k ∈ ys → ∀ a, a ≠ 0 → q16 blocked ys a = 1 := by
+            intro ys hky a ha0; induction ys with
+            | nil => cases hky
+            | cons y ys' ihy =>
+              simp only [q16]
+              rcases List.mem_cons.mp hky with rfl | hky'
+              · rw [hnb]; simp [ha0]
+              · split
+                · exact ihy hky'
+                · simp
+          rw [hnone xs hmem (x + 2) (by omega)]
+          simp
+        · rw [if_neg ha]; simp
 
-def blockedOf (c : Clause) : Nat := c.foldl block 0
+abbrev q19 := List Nat
 
-theorem foldl_block_sound (v : Nat → Bool) (c : Clause) (b : Nat) (hb : Dead v b)
-    (hc : ∀ l ∈ c, ¬ TrueLit v l) : Dead v (c.foldl block b) := by
-  induction c generalizing b with
-  | nil => exact hb
-  | cons l c ih =>
-    exact ih _ (block_sound hb (hc l (by simp))) (fun x hx => hc x (by simp [hx]))
+def q20 (v : Nat → Bool) (c : q19) : Prop := ∃ k ∈ c, q5 v (q13 k)
 
-def fallback : Clause := [(0,true),(0,false)]
+theorem q21 {v : Nat → Bool} {c : q1} (h : q6 v c) :
+    q20 v (c.map q0.key) := by
+  obtain ⟨l, hl, ht⟩ := h
+  exact ⟨l.key, List.mem_map.mpr ⟨l, hl, rfl⟩, by rwa [q15]⟩
 
-theorem fallback_sat (v : Nat → Bool) : SatClause v fallback := by
+def q22 : q19 := [1, 0]
+
+theorem q23 (v : Nat → Bool) : q20 v q22 := by
   cases h : v 0 with
-  | false => exact ⟨(0,false),by decide,h⟩
-  | true => exact ⟨(0,true),by decide,h⟩
+  | false => exact ⟨0, by decide, h⟩
+  | true => exact ⟨1, by decide, h⟩
 
 inductive Trie where
   | empty
-  | node (c : Clause) (left right : Trie)
+  | node (c : q19) (t0 t1 t2 t3 : Trie)
 
-def Trie.get : Trie → Nat → Clause
-  | .empty, _ => fallback
-  | .node c left right, i =>
+def Trie.get : Trie → Nat → q19
+  | .empty, _ => q22
+  | .node c t0 t1 t2 t3, i =>
     if i = 0 then c
-    else if i % 2 = 1 then left.get (i/2) else right.get ((i-1)/2)
+    else
+      let j := i - 1
+      match j % 4 with
+      | 0 => t0.get (j / 4)
+      | 1 => t1.get (j / 4)
+      | 2 => t2.get (j / 4)
+      | _ => t3.get (j / 4)
 
-def Trie.put : Nat → Trie → Nat → Clause → Trie
+def Trie.put : Nat → Trie → Nat → q19 → Trie
   | 0, db, _, _ => db
   | fuel+1, db, i, c =>
-    let (old,l,r) := match db with
-      | .empty => (fallback,.empty,.empty)
-      | .node old l r => (old,l,r)
-    if i = 0 then .node c l r
-    else if i % 2 = 1 then .node old (l.put fuel (i/2) c) r
-    else .node old l (r.put fuel ((i-1)/2) c)
+    let (old,t0,t1,t2,t3) := match db with
+      | .empty => (q22,.empty,.empty,.empty,.empty)
+      | .node old t0 t1 t2 t3 => (old,t0,t1,t2,t3)
+    if i = 0 then .node c t0 t1 t2 t3
+    else
+      let j := i - 1
+      match j % 4 with
+      | 0 => .node old (t0.put fuel (j / 4) c) t1 t2 t3
+      | 1 => .node old t0 (t1.put fuel (j / 4) c) t2 t3
+      | 2 => .node old t0 t1 (t2.put fuel (j / 4) c) t3
+      | _ => .node old t0 t1 t2 (t3.put fuel (j / 4) c)
 
 def Trie.Sound (v : Nat → Bool) : Trie → Prop
   | .empty => True
-  | .node c l r => SatClause v c ∧ l.Sound v ∧ r.Sound v
+  | .node c t0 t1 t2 t3 => q20 v c ∧ t0.Sound v ∧ t1.Sound v ∧ t2.Sound v ∧ t3.Sound v
 
 theorem Trie.get_sound (v : Nat → Bool) (db : Trie) (h : db.Sound v) (i : Nat) :
-    SatClause v (db.get i) := by
+    q20 v (db.get i) := by
   induction db generalizing i with
-  | empty => exact fallback_sat v
-  | node c l r ihl ihr =>
-    obtain ⟨hc,hl,hr⟩ := h
+  | empty => exact q23 v
+  | node c t0 t1 t2 t3 ih0 ih1 ih2 ih3 =>
+    obtain ⟨q155,h0,h1,h2,h3⟩ := h
     simp only [Trie.get]
     split_ifs
-    · exact hc
-    · exact ihl hl _
-    · exact ihr hr _
+    · exact q155
+    · split
+      · exact ih0 h0 _
+      · exact ih1 h1 _
+      · exact ih2 h2 _
+      · exact ih3 h3 _
 
 theorem Trie.put_sound (v : Nat → Bool) (fuel : Nat) (db : Trie)
-    (h : db.Sound v) (i : Nat) (c : Clause) (hc : SatClause v c) :
+    (h : db.Sound v) (i : Nat) (c : q19) (q155 : q20 v c) :
     (db.put fuel i c).Sound v := by
   induction fuel generalizing db i with
   | zero => exact h
   | succ fuel ih =>
     cases db <;> simp only [Trie.put] <;> split_ifs
-    · exact ⟨hc,trivial,trivial⟩
-    · exact ⟨fallback_sat v,ih Trie.empty trivial _,trivial⟩
-    · exact ⟨fallback_sat v,trivial,ih Trie.empty trivial _⟩
-    · exact ⟨hc,h.2.1,h.2.2⟩
-    · exact ⟨h.1,ih _ h.2.1 _,h.2.2⟩
-    · exact ⟨h.1,h.2.1,ih _ h.2.2 _⟩
+    · exact ⟨q155,trivial,trivial,trivial,trivial⟩
+    · split
+      · exact ⟨q23 v,ih .empty trivial _,trivial,trivial,trivial⟩
+      · exact ⟨q23 v,trivial,ih .empty trivial _,trivial,trivial⟩
+      · exact ⟨q23 v,trivial,trivial,ih .empty trivial _,trivial⟩
+      · exact ⟨q23 v,trivial,trivial,trivial,ih .empty trivial _⟩
+    · exact ⟨q155,h.2.1,h.2.2.1,h.2.2.2.1,h.2.2.2.2⟩
+    · split
+      · exact ⟨h.1,ih _ h.2.1 _,h.2.2.1,h.2.2.2.1,h.2.2.2.2⟩
+      · exact ⟨h.1,h.2.1,ih _ h.2.2.1 _,h.2.2.2.1,h.2.2.2.2⟩
+      · exact ⟨h.1,h.2.1,h.2.2.1,ih _ h.2.2.2.1 _,h.2.2.2.2⟩
+      · exact ⟨h.1,h.2.1,h.2.2.1,h.2.2.2.1,ih _ h.2.2.2.2 _⟩
 
-def initial (db : Trie) (i : Nat) : List Clause → Trie
+def q24 (db : Trie) (i : Nat) : List q19 → Trie
   | [] => db
-  | c::cs => initial (db.put 20 i c) (i+1) cs
+  | c::cs => q24 (db.put 7 i c) (i+1) cs
 
-theorem initial_sound (v : Nat → Bool) (db : Trie) (i : Nat) (cs : List Clause)
-    (hd : db.Sound v) (hc : ∀ c ∈ cs, SatClause v c) :
-    (initial db i cs).Sound v := by
+theorem q25 (v : Nat → Bool) (db : Trie) (i : Nat) (cs : List q19)
+    (hd : db.Sound v) (q155 : ∀ c ∈ cs, q20 v c) :
+    (q24 db i cs).Sound v := by
   induction cs generalizing db i with
   | nil => exact hd
   | cons c cs ih =>
-    exact ih _ _ (Trie.put_sound v _ db hd i c (hc c (by simp)))
-      (fun d hd => hc d (by simp [hd]))
+    exact ih _ _ (Trie.put_sound v _ db hd i c (q155 c (by simp)))
+      (fun d hd => q155 d (by simp [hd]))
 
-def replay (db : Trie) (i : Nat) : List Step → Bool
+def q26 (b k : Nat) : Nat := b ||| (1 <<< k)
+
+theorem q27 {v : Nat → Bool} {b k : Nat} (hb : q7 v b) (hk : ¬ q5 v (q13 k)) :
+    q7 v (q26 b k) := by
+  have heq : q26 b k = q8 b (q13 k) := by simp [q26, q8, q14]
+  rw [heq]; exact q9 hb hk
+
+def q28 (c : q19) : Nat := c.foldl q26 0
+
+theorem q29 (v : Nat → Bool) (c : q19) (b : Nat) (hb : q7 v b)
+    (q155 : ∀ k ∈ c, ¬ q5 v (q13 k)) : q7 v (c.foldl q26 b) := by
+  induction c generalizing b with
+  | nil => exact hb
+  | cons k c ih =>
+    exact ih _ (q27 hb (q155 k (by simp))) (fun x hx => q155 x (by simp [hx]))
+
+def q30 (db : Trie) (blocked : Nat) : List Nat → Bool
   | [] => false
-  | (c,hints) :: rest =>
-    if rupGo (blockedOf c) (hints.map db.get) then
-      if c.isEmpty then true else replay (db.put 20 i c) (i+1) rest
+  | h :: rest =>
+    match q16 blocked (db.get h) 0 with
+    | 0 => true
+    | 1 => false
+    | u + 2 => q30 db (q26 blocked (q11 u)) rest
+
+theorem q31 (v : Nat → Bool) (db : Trie) (hd : db.Sound v) (hints : List Nat) (blocked : Nat)
+    (hb : q7 v blocked) (h : q30 db blocked hints = true) : False := by
+  induction hints generalizing blocked with
+  | nil => simp [q30] at h
+  | cons idx rest ih =>
+    obtain ⟨k, hk, ht⟩ := db.get_sound v hd idx
+    obtain ⟨hne, hunit⟩ := q18 hb (db.get idx) 0 hk ht
+    simp only [q30] at h
+    cases he : q16 blocked (db.get idx) 0 with
+    | zero => exact hne he
+    | succ n =>
+      cases n with
+      | zero => rw [he] at h; simp at h
+      | succ u =>
+        rw [he] at h
+        have huk : u = k := (hunit u he).resolve_right (by omega)
+        have hfl : ¬ q5 v (q13 (q11 u)) := by
+          have : q13 (q11 u) = (q13 u).flip := by
+            rw [← q14 u, ← q12, q15, q14]
+          rw [this, huk]; exact q17 ht
+        exact ih (q26 blocked (q11 u)) (q27 hb hfl) h
+
+def q32 : Nat → Nat → q19 × Nat
+  | 0, n => ([], n)
+  | q133+1, n =>
+    let k := n % 512
+    if k == 0 then ([], n / 512)
+    else let q132 := q32 q133 (n / 512); (k :: q132.1, q132.2)
+
+def q33 : Nat → Nat → List Nat
+  | 0, _ => []
+  | _+1, 0 => []
+  | q133+1, n => (n % 2048) :: q33 q133 (n / 2048)
+
+def q34 (n : Nat) : q19 × List Nat :=
+  let (c, m) := q32 20 n
+  (c, q33 68 m)
+
+def q35 (u : Nat) (db : Trie) (i : Nat) : List Nat → Bool
+  | [] => false
+  | s :: rest =>
+    let (c, hints) := q34 s
+    if q30 db (u ||| q28 c) hints then
+      if c.isEmpty then true else q35 u (db.put 7 i c) (i+1) rest
     else false
 
-theorem replay_sound (v : Nat → Bool) (db : Trie) (i : Nat) (steps : List Step)
-    (hd : db.Sound v) (h : replay db i steps = true) : False := by
+theorem q36 (v : Nat → Bool) (u : Nat) (hu : q7 v u) (db : Trie) (i : Nat)
+    (steps : List Nat) (hd : db.Sound v) (h : q35 u db i steps = true) : False := by
   classical
   induction steps generalizing db i with
-  | nil => simp [replay] at h
+  | nil => simp [q35] at h
   | cons next rest ih =>
-    obtain ⟨c,hints⟩ := next
-    simp only [replay] at h
+    simp only [q35] at h
+    rcases hd_eq : q34 next with ⟨c, hints⟩
+    rw [hd_eq] at h
+    dsimp only at h
     split at h
-    next hr =>
-      have hc : SatClause v c := by
+    next q156 =>
+      have q155 : q20 v c := by
         by_contra hn
-        apply rupGo_sound v (hints.map db.get) (blockedOf c)
-        · apply foldl_block_sound
-          · intro l hl; simp at hl
-          · intro l hl ht; exact hn ⟨l,hl,ht⟩
-        · intro e he
-          obtain ⟨j,_,rfl⟩ := List.mem_map.mp he
-          exact db.get_sound v hd j
-        · exact hr
+        exact q31 v db hd hints (u ||| q28 c)
+          (q10 hu (q29 v c 0 (fun l hl => by simp at hl) fun k hk ht => hn ⟨k, hk, ht⟩)) q156
       cases c with
-      | nil => simp [SatClause] at hc
+      | nil => simp [q20] at q155
       | cons x xs =>
         simp only [List.isEmpty_cons, Bool.false_eq_true, if_false] at h
-        exact ih _ _ (db.put_sound v _ hd _ _ hc) h
+        exact ih _ _ (db.put_sound v _ hd _ _ q155) h
     next => contradiction
 
 end FreimanLevFastRup
@@ -196,23 +320,23 @@ namespace FreimanLevLinear
 
 open scoped BigOperators
 
-abbrev Row (n : ℕ) := Fin n → ℤ
+abbrev q37 (n : ℕ) := Fin n → ℤ
 
-def dot {n : ℕ} (r x : Row n) : ℤ := ∑ i, r i * x i
+def q38 {n : ℕ} (q132 x : q37 n) : ℤ := ∑ i, q132 i * x i
 
-def linComb {n : ℕ} (rows : ℕ → Row n) : List (ℕ × ℤ) → Row n
+def q39 {n : ℕ} (q128 : ℕ → q37 n) : List (ℕ × ℤ) → q37 n
   | [] => fun _ => 0
-  | (i,c) :: rest => fun j => c * rows i j + linComb rows rest j
+  | (i,c) :: rest => fun j => c * q128 i j + q39 q128 rest j
 
-theorem linComb_zero {n : ℕ} (rows : ℕ → Row n) (terms : List (ℕ × ℤ)) (x : Row n)
-    (ht : ∀ t ∈ terms, dot (rows t.1) x = 0) : dot (linComb rows terms) x = 0 := by
+theorem q40 {n : ℕ} (q128 : ℕ → q37 n) (terms : List (ℕ × ℤ)) (x : q37 n)
+    (ht : ∀ t ∈ terms, q38 (q128 t.1) x = 0) : q38 (q39 q128 terms) x = 0 := by
   induction terms with
-  | nil => simp [dot, linComb]
+  | nil => simp [q38, q39]
   | cons t terms ih =>
     obtain ⟨i,c⟩ := t
-    have hhead : dot (rows i) x = 0 := ht (i,c) (by simp)
-    have htail : dot (linComb rows terms) x = 0 := ih (fun t h => ht t (by simp [h]))
-    simp only [dot,linComb,add_mul,mul_assoc,Finset.sum_add_distrib,← Finset.mul_sum] at *
+    have hhead : q38 (q128 i) x = 0 := ht (i,c) (by simp)
+    have htail : q38 (q39 q128 terms) x = 0 := ih (fun t h => ht t (by simp [h]))
+    simp only [q38,q39,add_mul,mul_assoc,Finset.sum_add_distrib,← Finset.mul_sum] at *
     simp [hhead,htail]
 
 structure Conflict where
@@ -220,38 +344,38 @@ structure Conflict where
   scale : ℤ
   terms : List (ℕ × ℤ)
 
-def valid {n : ℕ} (rows : ℕ → Row n) (core : List (ℕ × Bool)) (w : Conflict) : Prop :=
+def q41 {n : ℕ} (q128 : ℕ → q37 n) (core : List (ℕ × Bool)) (w : Conflict) : Prop :=
   (∀ t ∈ w.terms, (t.1,true) ∈ core) ∧
   if w.target = 0 then
-    (∀ j : Fin n, 0 ≤ linComb rows w.terms j) ∧ ∃ j : Fin n, 0 < linComb rows w.terms j
+    (∀ j : Fin n, 0 ≤ q39 q128 w.terms j) ∧ ∃ j : Fin n, 0 < q39 q128 w.terms j
   else
     (w.target,false) ∈ core ∧ w.scale ≠ 0 ∧
-      ∀ j : Fin n, linComb rows w.terms j = w.scale * rows w.target j
+      ∀ j : Fin n, q39 q128 w.terms j = w.scale * q128 w.target j
 
-instance {n : ℕ} (rows : ℕ → Row n) (core : List (ℕ × Bool)) (w : Conflict) :
-    Decidable (valid rows core w) := by unfold valid; infer_instance
+instance {n : ℕ} (q128 : ℕ → q37 n) (core : List (ℕ × Bool)) (w : Conflict) :
+    Decidable (q41 q128 core w) := by unfold q41; infer_instance
 
-theorem valid_conflict {n : ℕ} (rows : ℕ → Row n) (core : List (ℕ × Bool)) (w : Conflict)
-    (x : Row n) (hx : ∀ j, 0 < x j) (h : valid rows core w)
-    (hc : ∀ l ∈ core, decide (dot (rows l.1) x = 0) = l.2) : False := by
+theorem q42 {n : ℕ} (q128 : ℕ → q37 n) (core : List (ℕ × Bool)) (w : Conflict)
+    (x : q37 n) (hx : ∀ j, 0 < x j) (h : q41 q128 core w)
+    (q155 : ∀ l ∈ core, decide (q38 (q128 l.1) x = 0) = l.2) : False := by
   obtain ⟨hterms,hcert⟩ := h
-  have hz := linComb_zero rows w.terms x (fun t ht => by
-    simpa using hc (t.1,true) (hterms t ht))
+  have hz := q40 q128 w.terms x (fun t ht => by
+    simpa using q155 (t.1,true) (hterms t ht))
   split at hcert
   · obtain ⟨hn,j,hj⟩ := hcert
-    have hp : 0 < dot (linComb rows w.terms) x := by
-      unfold dot
+    have hp : 0 < q38 (q39 q128 w.terms) x := by
+      unfold q38
       apply Finset.sum_pos'
       · intro i _
         exact mul_nonneg (hn i) (hx i).le
       · exact ⟨j, Finset.mem_univ _, mul_pos hj (hx j)⟩
     omega
-  · obtain ⟨hmem,hs,he⟩ := hcert
-    have hrow : linComb rows w.terms = fun j => w.scale * rows w.target j := funext he
+  · obtain ⟨hmem,q154,he⟩ := hcert
+    have hrow : q39 q128 w.terms = fun j => w.scale * q128 w.target j := funext he
     rw [hrow] at hz
-    simp only [dot,mul_assoc,← Finset.mul_sum] at hz
-    have hzero := (mul_eq_zero.mp hz).resolve_left hs
-    have hn : dot (rows w.target) x ≠ 0 := by simpa using hc (w.target,false) hmem
+    simp only [q38,mul_assoc,← Finset.mul_sum] at hz
+    have hzero := (mul_eq_zero.mp hz).resolve_left q154
+    have hn : q38 (q128 w.target) x ≠ 0 := by simpa using q155 (w.target,false) hmem
     exact hn hzero
 
 end FreimanLevLinear
@@ -260,142 +384,31 @@ namespace FreimanLevCertified
 
 open FreimanLevFastRup FreimanLevLinear
 
-def certifyRow {n : ℕ} (rows : ℕ → Row n) (limit : ℕ)
-    (row : Clause × Conflict) : Prop :=
-  valid rows row.1 row.2 ∧ ∀ l ∈ row.1, l.1 ≤ limit
+def q43 {n : ℕ} (q128 : ℕ → q37 n) (limit : ℕ)
+    (row : q1 × Conflict) : Prop :=
+  q41 q128 row.1 row.2 ∧ ∀ l ∈ row.1, l.1 ≤ limit
 
-instance {n : ℕ} (rows : ℕ → Row n) (limit : ℕ) (row : Clause × Conflict) :
-    Decidable (certifyRow rows limit row) := by unfold certifyRow; infer_instance
+instance {n : ℕ} (q128 : ℕ → q37 n) (limit : ℕ) (row : q1 × Conflict) :
+    Decidable (q43 q128 limit row) := by unfold q43; infer_instance
 
-def assignment {n : ℕ} (rows : ℕ → Row n) (limit : ℕ) (x : Row n)
+def q44 {n : ℕ} (q128 : ℕ → q37 n) (limit : ℕ) (x : q37 n)
     (external : ℕ → Bool) (i : ℕ) : Bool :=
-  if i ≤ limit then decide (dot (rows i) x = 0) else external i
+  if i ≤ limit then decide (q38 (q128 i) x = 0) else external i
 
-theorem certifiedClause {n : ℕ} (rows : ℕ → Row n) (limit : ℕ) (x : Row n)
-    (hx : ∀ j, 0 < x j) (external : ℕ → Bool) (row : Clause × Conflict)
-    (hrow : certifyRow rows limit row) :
-    SatClause (assignment rows limit x external) (row.1.map Lit.flip) := by
+theorem q45 {n : ℕ} (q128 : ℕ → q37 n) (limit : ℕ) (x : q37 n)
+    (hx : ∀ j, 0 < x j) (external : ℕ → Bool) (row : q1 × Conflict)
+    (hrow : q43 q128 limit row) :
+    q6 (q44 q128 limit x external) (row.1.map q0.flip) := by
   classical
   by_contra hn
-  refine valid_conflict rows row.1 row.2 x hx hrow.1 ?_
+  refine q42 q128 row.1 row.2 x hx hrow.1 ?_
   intro l hl
-  have nh : ¬ TrueLit (assignment rows limit x external) (Lit.flip l) := fun h =>
-    hn ⟨Lit.flip l,List.mem_map.mpr ⟨l,hl,rfl⟩,h⟩
-  have he : assignment rows limit x external l.1 = l.2 := by
+  have nh : ¬ q5 (q44 q128 limit x external) (q0.flip l) := fun h =>
+    hn ⟨q0.flip l,List.mem_map.mpr ⟨l,hl,rfl⟩,h⟩
+  have he : q44 q128 limit x external l.1 = l.2 := by
     rcases l with ⟨i,b⟩
-    cases b <;> simpa [TrueLit,Lit.flip] using nh
-  simpa [assignment, hrow.2 l hl] using he
-
-def clauses (base : List Clause) (data : List (Clause × Conflict)) : List Clause :=
-  base ++ data.map fun row => row.1.map Lit.flip
-
-theorem no_model {n : ℕ} (rows : ℕ → Row n) (limit : ℕ) (x : Row n)
-    (hx : ∀ j, 0 < x j) (external : ℕ → Bool) (base : List Clause)
-    (data : List (Clause × Conflict)) (trace : List Step)
-    (hbase : ∀ c ∈ base, SatClause (assignment rows limit x external) c)
-    (hdata : ∀ row ∈ data, certifyRow rows limit row)
-    (hcheck : replay (initial .empty 1 (clauses base data)) ((clauses base data).length+1) trace = true) :
-    False := by
-  refine replay_sound (assignment rows limit x external) _ _
-    trace (initial_sound _ .empty 1 _ trivial ?_) hcheck
-  intro c hc
-  rcases List.mem_append.mp hc with hh | hh
-  · exact hbase c hh
-  · obtain ⟨row,hr,rfl⟩ := List.mem_map.mp hh
-    exact certifiedClause rows limit x hx external row (hdata row hr)
-
-
-def checkRow {n : ℕ} (rows : ℕ → Row n) (limit : ℕ) (row : Clause × Conflict) : Bool :=
-  let (core,w) := row
-  let comb := linComb rows w.terms
-  w.terms.all (fun t => core.contains (t.1,true)) &&
-    core.all (fun l => decide (l.1 ≤ limit)) &&
-    (if w.target = 0 then
-      (List.finRange n).all (fun j => decide (0 ≤ comb j)) &&
-        (List.finRange n).any (fun j => decide (0 < comb j))
-    else
-      core.contains (w.target,false) && decide (w.scale ≠ 0) &&
-        (List.finRange n).all fun j => decide (comb j = w.scale * rows w.target j))
-
-theorem checkRow_sound {n : ℕ} (rows : ℕ → Row n) (limit : ℕ) (row : Clause × Conflict)
-    (h : checkRow rows limit row = true) : certifyRow rows limit row := by
-  obtain ⟨core,w⟩ := row
-  unfold checkRow at h
-  dsimp only at h
-  simp only [Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, List.contains_iff_mem,
-    ] at h
-  refine ⟨⟨h.1.1,?_⟩,h.1.2⟩
-  have hb := h.2
-  by_cases ht : w.target = 0
-  · rw [if_pos ht] at hb ⊢
-    simpa [List.all_eq_true, List.any_eq_true] using hb
-  · rw [if_neg ht] at hb ⊢
-    simpa [List.all_eq_true, and_assoc] using hb
-
-end FreimanLevCertified
-
-namespace FreimanLevFastRup
-
-def afterBatch (db : Trie) (i : ℕ) : List Step → Trie
-  | [] => db
-  | (c,_) :: rest => afterBatch (db.put 20 i c) (i+1) rest
-
-def replayBatch (db : Trie) (i : ℕ) : List Step → Bool
-  | [] => true
-  | (c,hints) :: rest =>
-    rupGo (blockedOf c) (hints.map db.get) && replayBatch (db.put 20 i c) (i+1) rest
-
-theorem rup_sound (v : ℕ → Bool) (db : Trie) (c : Clause) (hints : List ℕ)
-    (hd : db.Sound v) (h : rupGo (blockedOf c) (hints.map db.get) = true) :
-    SatClause v c := by
-  classical
-  by_contra hn
-  apply rupGo_sound v (hints.map db.get) (blockedOf c)
-  · apply foldl_block_sound
-    · intro l hl
-      simp at hl
-    · intro l hl ht
-      exact hn ⟨l,hl,ht⟩
-  · intro e he
-    obtain ⟨j,_,rfl⟩ := List.mem_map.mp he
-    exact db.get_sound v hd j
-  · exact h
-
-theorem replayBatch_sound (v : ℕ → Bool) (db : Trie) (i : ℕ) (steps : List Step)
-    (hd : db.Sound v) (h : replayBatch db i steps = true) :
-    (afterBatch db i steps).Sound v ∧ ∀ s ∈ steps, SatClause v s.1 := by
-  induction steps generalizing db i with
-  | nil => exact ⟨hd,by simp⟩
-  | cons step steps ih =>
-    obtain ⟨c,hints⟩ := step
-    simp only [replayBatch, Bool.and_eq_true] at h
-    have hc := rup_sound v db c hints hd h.1
-    obtain ⟨hd',hrest⟩ := ih (db.put 20 i c) (i+1) (db.put_sound v _ hd _ _ hc) h.2
-    refine ⟨hd',?_⟩
-    intro s hs
-    rcases List.mem_cons.mp hs with rfl | hh
-    · exact hc
-    · exact hrest s hh
-
-end FreimanLevFastRup
-
-namespace FreimanLevCertified
-
-open FreimanLevFastRup FreimanLevLinear
-
-theorem model_initial_sound {n : ℕ} (rows : ℕ → Row n) (limit : ℕ) (x : Row n)
-    (hx : ∀ j, 0 < x j) (b : ℕ → Bool) (base : List Clause)
-    (data : List (Clause × Conflict))
-    (hbase : ∀ c ∈ base, SatClause (assignment rows limit x b) c)
-    (hdata : ∀ row ∈ data, certifyRow rows limit row) :
-    (initial .empty 1 (clauses base data)).Sound (assignment rows limit x b) := by
-  apply initial_sound _ .empty 1 _ trivial
-  intro c hc
-  rcases List.mem_append.mp hc with hh | hh
-  · exact hbase c hh
-  · obtain ⟨row,hr,rfl⟩ := List.mem_map.mp hh
-    exact certifiedClause rows limit x hx b row (hdata row hr)
-
+    cases b <;> simpa [q5,q0.flip] using nh
+  simpa [q44, hrow.2 l hl] using he
 end FreimanLevCertified
 
 /-!
@@ -408,29 +421,29 @@ namespace OMA.FLBridge
 
 open Finset
 
-/-- The site's restricted sumset (same as `OMA.S_arxiv_2608_04760.restrictedSumset`). -/
-def restrictedSumset (A : Finset ℕ) : Finset ℕ :=
+/-- The site's restricted sumset (same as `OMA.S_arxiv_2608_04760.q46`). -/
+def q46 (A : Finset ℕ) : Finset ℕ :=
   ((A.product A).filter (fun p => p.1 ≠ p.2)).image (fun p => p.1 + p.2)
 
 /-- Index pairs `i < j < k`. -/
-def idxPairs (k : ℕ) : Finset (ℕ × ℕ) :=
+def q47 (k : ℕ) : Finset (ℕ × ℕ) :=
   ((range k) ×ˢ (range k)).filter (fun p => p.1 < p.2)
 
 /-- Sums over index pairs. -/
-def pairSums (a : ℕ → ℕ) (k : ℕ) : Finset ℕ :=
-  (idxPairs k).image (fun p => a p.1 + a p.2)
+def q48 (a : ℕ → ℕ) (k : ℕ) : Finset ℕ :=
+  (q47 k).image (fun p => a p.1 + a p.2)
 
 section
 variable {a : ℕ → ℕ} {k : ℕ} (ha : StrictMonoOn a (Set.Iio k))
 include ha
 
-lemma inj_lt {i j : ℕ} (hi : i < k) (hj : j < k) (h : a i = a j) : i = j :=
+lemma q49 {i j : ℕ} (hi : i < k) (hj : j < k) (h : a i = a j) : i = j :=
   ha.injOn (Set.mem_Iio.mpr hi) (Set.mem_Iio.mpr hj) h
 
 /-- (2) All pairs `i < j` cover the restricted sumset of the image. -/
-theorem pairs_cover : restrictedSumset ((range k).image a) = pairSums a k := by
+theorem q50 : q46 ((range k).image a) = q48 a k := by
   ext s
-  simp only [restrictedSumset, pairSums, idxPairs, Finset.product_eq_sprod, mem_image, mem_filter,
+  simp only [q46, q48, q47, Finset.product_eq_sprod, mem_image, mem_filter,
     Finset.mem_product, mem_range, Prod.exists]
   constructor
   · rintro ⟨x, y, ⟨⟨⟨i, hi, rfl⟩, ⟨j, hj, rfl⟩⟩, hne⟩, rfl⟩
@@ -441,10 +454,10 @@ theorem pairs_cover : restrictedSumset ((range k).image a) = pairSums a k := by
   · rintro ⟨i, j, ⟨⟨hi, hj⟩, hij⟩, rfl⟩
     refine ⟨a i, a j, ⟨⟨⟨i, hi, rfl⟩, ⟨j, hj, rfl⟩⟩, ?_⟩, rfl⟩
     intro h
-    exact absurd (inj_lt ha hi hj h) (ne_of_lt hij)
+    exact absurd (q49 ha hi hj h) (ne_of_lt hij)
 
-/-- (3) Equal sums of two different pairs force strict nesting. -/
-theorem nesting {i j x y : ℕ} (hij : i < j) (hxy : x < y) (hj : j < k) (hy : y < k)
+/-- (3) Equal sums of two different pairs force strict q51. -/
+theorem q51 {i j x y : ℕ} (hij : i < j) (hxy : x < y) (hj : j < k) (hy : y < k)
     (hne : (i, j) ≠ (x, y)) (hsum : a i + a j = a x + a y) :
     (i < x ∧ y < j) ∨ (x < i ∧ j < y) := by
   have hi : i < k := lt_trans hij hj
@@ -454,49 +467,49 @@ theorem nesting {i j x y : ℕ} (hij : i < j) (hxy : x < y) (hj : j < k) (hy : y
   rcases lt_trichotomy i x with h | h | h
   · left; refine ⟨h, ?_⟩
     have : a y < a j := by have := mono hi hx h; omega
-    by_contra hc
-    push Not at hc
-    rcases hc.lt_or_eq with hc | hc
-    · have := mono hj hy hc; omega
-    · subst hc; omega
+    by_contra q155
+    push Not at q155
+    rcases q155.lt_or_eq with q155 | q155
+    · have := mono hj hy q155; omega
+    · subst q155; omega
   · subst h
     have : a j = a y := by omega
-    exact absurd (by rw [inj_lt ha hj hy this]) hne
+    exact absurd (by rw [q49 ha hj hy this]) hne
   · right; refine ⟨h, ?_⟩
     have : a j < a y := by have := mono hx hi h; omega
-    by_contra hc
-    push Not at hc
-    rcases hc.lt_or_eq with hc | hc
-    · have := mono hy hj hc; omega
-    · subst hc; omega
+    by_contra q155
+    push Not at q155
+    rcases q155.lt_or_eq with q155 | q155
+    · have := mono hy hj q155; omega
+    · subst q155; omega
 
 end
 
 /-- The endpoint pairs `(0,j)` for `j = 1..k-1`, then `(i,k-1)` for `i = 1..k-2`. -/
-def endpointPairs (k : ℕ) : List (ℕ × ℕ) :=
+def q52 (k : ℕ) : List (ℕ × ℕ) :=
   (List.range' 1 (k - 1)).map (fun j => (0, j)) ++
     (List.range' 1 (k - 2)).map (fun i => (i, k - 1))
 
 /-- Their sums, in list order. -/
-def endpointSums (a : ℕ → ℕ) (k : ℕ) : List ℕ :=
-  (endpointPairs k).map (fun p => a p.1 + a p.2)
+def q53 (a : ℕ → ℕ) (k : ℕ) : List ℕ :=
+  (q52 k).map (fun p => a p.1 + a p.2)
 
-lemma endpointPairs_length (k : ℕ) (hk : 2 ≤ k) : (endpointPairs k).length = 2 * k - 3 := by
-  simp [endpointPairs]; omega
+lemma q54 (k : ℕ) (hk : 2 ≤ k) : (q52 k).length = 2 * k - 3 := by
+  simp [q52]; omega
 
-lemma endpointSums_length (a : ℕ → ℕ) (k : ℕ) (hk : 2 ≤ k) :
-    (endpointSums a k).length = 2 * k - 3 := by
-  simp [endpointSums, endpointPairs_length k hk]
+lemma q55 (a : ℕ → ℕ) (k : ℕ) (hk : 2 ≤ k) :
+    (q53 a k).length = 2 * k - 3 := by
+  simp [q53, q54 k hk]
 
 section
 variable {a : ℕ → ℕ} {k : ℕ} (ha : StrictMonoOn a (Set.Iio k))
 include ha
 
 /-- (1) The endpoint sums are strictly increasing along the list. -/
-theorem endpointSums_sorted : (endpointSums a k).Pairwise (· < ·) := by
+theorem q56 : (q53 a k).Pairwise (· < ·) := by
   have mono : ∀ {p q : ℕ}, p < k → q < k → p < q → a p < a q := fun hp hq hpq =>
     ha (Set.mem_Iio.mpr hp) (Set.mem_Iio.mpr hq) hpq
-  simp only [endpointSums, endpointPairs, List.map_append, List.map_map]
+  simp only [q53, q52, List.map_append, List.map_map]
   rw [List.pairwise_append]
   refine ⟨?_, ?_, ?_⟩
   · rw [List.pairwise_map]
@@ -513,9 +526,9 @@ theorem endpointSums_sorted : (endpointSums a k).Pairwise (· < ·) := by
     simp only [Function.comp]
     have := mono (by omega) (by omega) hlt
     omega
-  · intro s hs t ht
-    simp only [List.mem_map, List.mem_range', Function.comp] at hs ht
-    obtain ⟨j, ⟨hj1, hj2⟩, rfl⟩ := hs
+  · intro s q154 t ht
+    simp only [List.mem_map, List.mem_range', Function.comp] at q154 ht
+    obtain ⟨j, ⟨hj1, hj2⟩, rfl⟩ := q154
     obtain ⟨i, ⟨hi1, hi2⟩, rfl⟩ := ht
     -- a 0 + a j ≤ a 0 + a (k-1) < a i + a (k-1)
     have h1 : a j ≤ a (k - 1) := by
@@ -527,28 +540,28 @@ theorem endpointSums_sorted : (endpointSums a k).Pairwise (· < ·) := by
     omega
 
 /-- (1') Hence the `2k-3` endpoint sums are distinct. -/
-theorem endpointSums_nodup : (endpointSums a k).Nodup :=
-  (endpointSums_sorted ha).imp ne_of_lt
+theorem q57 : (q53 a k).Nodup :=
+  (q56 ha).imp ne_of_lt
 
 /-- Every endpoint pair is an index pair `i < j < k`. -/
-lemma endpointPairs_sub (hk : 2 ≤ k) : ∀ p ∈ endpointPairs k, p ∈ idxPairs k := by
+lemma q58 (hk : 2 ≤ k) : ∀ p ∈ q52 k, p ∈ q47 k := by
   intro p hp
-  simp only [endpointPairs, List.mem_append, List.mem_map, List.mem_range'] at hp
-  simp only [idxPairs, mem_filter, Finset.mem_product, mem_range]
+  simp only [q52, List.mem_append, List.mem_map, List.mem_range'] at hp
+  simp only [q47, mem_filter, Finset.mem_product, mem_range]
   rcases hp with ⟨j, ⟨h1, h2⟩, rfl⟩ | ⟨i, ⟨h1, h2⟩, rfl⟩ <;> simp <;> omega
 
 /-- Consequence: the restricted sumset has at least `2k-3` elements. -/
-theorem card_ge_two_mul_sub_three (hk : 2 ≤ k) :
-    2 * k - 3 ≤ (restrictedSumset ((range k).image a)).card := by
-  rw [pairs_cover ha]
-  have hsub : (endpointSums a k).toFinset ⊆ pairSums a k := by
-    intro s hs
-    rw [List.mem_toFinset] at hs
-    simp only [endpointSums, List.mem_map] at hs
-    obtain ⟨p, hp, rfl⟩ := hs
-    exact mem_image_of_mem _ (endpointPairs_sub ha hk p hp)
-  calc 2 * k - 3 = (endpointSums a k).toFinset.card := by
-        rw [List.toFinset_card_of_nodup (endpointSums_nodup ha), endpointSums_length a k hk]
+theorem q59 (hk : 2 ≤ k) :
+    2 * k - 3 ≤ (q46 ((range k).image a)).card := by
+  rw [q50 ha]
+  have hsub : (q53 a k).toFinset ⊆ q48 a k := by
+    intro s q154
+    rw [List.mem_toFinset] at q154
+    simp only [q53, List.mem_map] at q154
+    obtain ⟨p, hp, rfl⟩ := q154
+    exact mem_image_of_mem _ (q58 ha hk p hp)
+  calc 2 * k - 3 = (q53 a k).toFinset.card := by
+        rw [List.toFinset_card_of_nodup (q57 ha), q55 a k hk]
     _ ≤ _ := card_le_card hsub
 
 end
@@ -556,94 +569,94 @@ end
 /-! ## Transport from the site's finset -/
 
 /-- The sorted enumeration of a finset, as a function `ℕ → ℕ` (junk value 0 off range). -/
-noncomputable def sortedFn (A : Finset ℕ) : ℕ → ℕ := fun i =>
+noncomputable def q60 (A : Finset ℕ) : ℕ → ℕ := fun i =>
   if h : i < A.card then A.orderEmbOfFin rfl ⟨i, h⟩ else 0
 
-lemma sortedFn_strictMonoOn (A : Finset ℕ) : StrictMonoOn (sortedFn A) (Set.Iio A.card) := by
+lemma q61 (A : Finset ℕ) : StrictMonoOn (q60 A) (Set.Iio A.card) := by
   intro i hi j hj hij
   simp only [Set.mem_Iio] at hi hj
-  simp only [sortedFn, hi, hj, dif_pos]
+  simp only [q60, hi, hj, dif_pos]
   exact (A.orderEmbOfFin rfl).strictMono (Fin.mk_lt_mk.mpr hij)
 
-lemma image_sortedFn (A : Finset ℕ) : (range A.card).image (sortedFn A) = A := by
+lemma q62 (A : Finset ℕ) : (range A.card).image (q60 A) = A := by
   ext x
   simp only [mem_image, mem_range]
   constructor
   · rintro ⟨i, hi, rfl⟩
-    simp only [sortedFn, hi, dif_pos]
+    simp only [q60, hi, dif_pos]
     exact A.orderEmbOfFin_mem rfl _
   · intro hx
     have : x ∈ Set.range (A.orderEmbOfFin rfl) := by
       rw [Finset.range_orderEmbOfFin]; exact hx
     obtain ⟨⟨i, hi⟩, rfl⟩ := this
-    exact ⟨i, hi, by simp [sortedFn, hi]⟩
+    exact ⟨i, hi, by simp [q60, hi]⟩
 
 /-- Normalization: `0 ∈ A` makes the first entry `0`. -/
-lemma sortedFn_zero (A : Finset ℕ) (h0 : 0 ∈ A) (hk : 0 < A.card) : sortedFn A 0 = 0 := by
-  simp only [sortedFn, hk, dif_pos]
+lemma q63 (A : Finset ℕ) (h0 : 0 ∈ A) (hk : 0 < A.card) : q60 A 0 = 0 := by
+  simp only [q60, hk, dif_pos]
   have := A.orderEmbOfFin_zero rfl hk
   rw [show (⟨0, hk⟩ : Fin A.card) = ⟨0, hk⟩ from rfl] at *
   rw [this]
   exact Nat.eq_zero_of_le_zero (Finset.min'_le A 0 h0)
 
 /-- Normalization: `l ∈ A` with `A ⊆ [0,l]` makes the last entry `l`. -/
-lemma sortedFn_last (A : Finset ℕ) (l : ℕ) (hl : l ∈ A) (hle : ∀ x ∈ A, x ≤ l)
-    (hk : 0 < A.card) : sortedFn A (A.card - 1) = l := by
+lemma q64 (A : Finset ℕ) (l : ℕ) (hl : l ∈ A) (hle : ∀ x ∈ A, x ≤ l)
+    (hk : 0 < A.card) : q60 A (A.card - 1) = l := by
   have hlt : A.card - 1 < A.card := by omega
-  simp only [sortedFn, hlt, dif_pos]
+  simp only [q60, hlt, dif_pos]
   have := A.orderEmbOfFin_last rfl hk
   rw [this]
   exact le_antisymm (hle _ (Finset.max'_mem _ _)) (Finset.le_max' A l hl)
 
 /-- The bridge: the site's restricted sumset of `A` is the pair-sum set of its sorted
 enumeration, and its size is at least `2|A| - 3`. -/
-theorem site_bridge (A : Finset ℕ) :
-    restrictedSumset A = pairSums (sortedFn A) A.card := by
-  conv_lhs => rw [← image_sortedFn A]
-  exact pairs_cover (sortedFn_strictMonoOn A)
+theorem q65 (A : Finset ℕ) :
+    q46 A = q48 (q60 A) A.card := by
+  conv_lhs => rw [← q62 A]
+  exact q50 (q61 A)
 
-theorem site_card_ge (A : Finset ℕ) (hk : 2 ≤ A.card) :
-    2 * A.card - 3 ≤ (restrictedSumset A).card := by
-  have := card_ge_two_mul_sub_three (sortedFn_strictMonoOn A) hk
-  rwa [image_sortedFn] at this
+theorem q66 (A : Finset ℕ) (hk : 2 ≤ A.card) :
+    2 * A.card - 3 ≤ (q46 A).card := by
+  have := q59 (q61 A) hk
+  rwa [q62] at this
 
 /-- gcd transport: the gcd of the sorted entries is the gcd of `A`. -/
-lemma sortedFn_gcd (A : Finset ℕ) : ((range A.card).image (sortedFn A)).gcd id = A.gcd id := by
-  rw [image_sortedFn]
+lemma q67 (A : Finset ℕ) : ((range A.card).image (q60 A)).gcd id = A.gcd id := by
+  rw [q62]
 
 /-- Every sorted entry lies in `A`, hence in `[0, l]` when `A ⊆ [0, l]`. -/
-lemma sortedFn_mem (A : Finset ℕ) {i : ℕ} (hi : i < A.card) : sortedFn A i ∈ A := by
-  simp only [sortedFn, hi, dif_pos]
+lemma q68 (A : Finset ℕ) {i : ℕ} (hi : i < A.card) : q60 A i ∈ A := by
+  simp only [q60, hi, dif_pos]
   exact A.orderEmbOfFin_mem rfl _
 
-lemma sortedFn_le (A : Finset ℕ) (l : ℕ) (hle : ∀ x ∈ A, x ≤ l) {i : ℕ} (hi : i < A.card) :
-    sortedFn A i ≤ l :=
-  hle _ (sortedFn_mem A hi)
+lemma q69 (A : Finset ℕ) (l : ℕ) (hle : ∀ x ∈ A, x ≤ l) {i : ℕ} (hi : i < A.card) :
+    q60 A i ≤ l :=
+  hle _ (q68 A hi)
 
-/-! ## Ordered slots, fresh flags, novelty budget, nested witnesses -/
+/-! ## Ordered slots, q78 flags, novelty budget, q106 witnesses -/
 
 /-- Interior pairs `(i,j)` with `1 ≤ i < j ≤ k-2`, in lexicographic order. -/
-def interiorPairsOrdered (k : ℕ) : List (ℕ × ℕ) :=
+def q70 (k : ℕ) : List (ℕ × ℕ) :=
   (List.range' 1 (k - 3)).flatMap (fun i => (List.range' (i + 1) (k - 2 - i)).map (fun j => (i, j)))
 
 /-- All slots: the endpoint pairs, then the interior pairs. -/
-def orderedSlots (k : ℕ) : List (ℕ × ℕ) := endpointPairs k ++ interiorPairsOrdered k
+def q71 (k : ℕ) : List (ℕ × ℕ) := q52 k ++ q70 k
 
-lemma mem_endpointPairs {k : ℕ} {p : ℕ × ℕ} :
-    p ∈ endpointPairs k ↔ (p.1 = 0 ∧ 1 ≤ p.2 ∧ p.2 ≤ k - 1) ∨
+lemma q72 {k : ℕ} {p : ℕ × ℕ} :
+    p ∈ q52 k ↔ (p.1 = 0 ∧ 1 ≤ p.2 ∧ p.2 ≤ k - 1) ∨
       (1 ≤ p.1 ∧ p.1 ≤ k - 2 ∧ p.2 = k - 1 ∧ 2 ≤ k) := by
   obtain ⟨x, y⟩ := p
-  simp only [endpointPairs, List.mem_append, List.mem_map, List.mem_range'_1, Prod.mk.injEq]
+  simp only [q52, List.mem_append, List.mem_map, List.mem_range'_1, Prod.mk.injEq]
   constructor
   · rintro (⟨j, hj, rfl, rfl⟩ | ⟨i, hi, rfl, rfl⟩) <;> omega
   · rintro (⟨rfl, h1, h2⟩ | ⟨h1, h2, rfl, h3⟩)
     · left; exact ⟨y, by omega, rfl, rfl⟩
     · right; exact ⟨x, by omega, rfl, rfl⟩
 
-lemma mem_interiorPairsOrdered {k : ℕ} {p : ℕ × ℕ} :
-    p ∈ interiorPairsOrdered k ↔ 1 ≤ p.1 ∧ p.1 < p.2 ∧ p.2 ≤ k - 2 ∧ 3 ≤ k := by
+lemma q73 {k : ℕ} {p : ℕ × ℕ} :
+    p ∈ q70 k ↔ 1 ≤ p.1 ∧ p.1 < p.2 ∧ p.2 ≤ k - 2 ∧ 3 ≤ k := by
   obtain ⟨x, y⟩ := p
-  simp only [interiorPairsOrdered, List.mem_flatMap, List.mem_map, List.mem_range'_1,
+  simp only [q70, List.mem_flatMap, List.mem_map, List.mem_range'_1,
     Prod.mk.injEq]
   constructor
   · rintro ⟨i, hi, j, hj, rfl, rfl⟩; omega
@@ -651,15 +664,15 @@ lemma mem_interiorPairsOrdered {k : ℕ} {p : ℕ × ℕ} :
     exact ⟨x, by omega, y, by omega, rfl, rfl⟩
 
 /-- The slots cover exactly the index pairs `i < j < k` (for `k ≥ 2`). -/
-theorem mem_orderedSlots {k : ℕ} (hk : 2 ≤ k) {p : ℕ × ℕ} :
-    p ∈ orderedSlots k ↔ p ∈ idxPairs k := by
+theorem q74 {k : ℕ} (hk : 2 ≤ k) {p : ℕ × ℕ} :
+    p ∈ q71 k ↔ p ∈ q47 k := by
   obtain ⟨x, y⟩ := p
-  simp only [orderedSlots, List.mem_append, mem_endpointPairs, mem_interiorPairsOrdered, idxPairs,
+  simp only [q71, List.mem_append, q72, q73, q47,
     mem_filter, Finset.mem_product, mem_range]
   omega
 
-lemma endpointPairs_nodup (k : ℕ) : (endpointPairs k).Nodup := by
-  rw [endpointPairs, List.nodup_append]
+lemma q75 (k : ℕ) : (q52 k).Nodup := by
+  rw [q52, List.nodup_append]
   refine ⟨?_, ?_, ?_⟩
   · exact (List.nodup_range' (step := 1)).map (fun a b h => by simpa using h)
   · exact (List.nodup_range' (step := 1)).map (fun a b h => by simpa using h)
@@ -669,8 +682,8 @@ lemma endpointPairs_nodup (k : ℕ) : (endpointPairs k).Nodup := by
     obtain ⟨i, hi, rfl⟩ := hq
     intro h; simp only [Prod.mk.injEq] at h; omega
 
-lemma interiorPairsOrdered_nodup (k : ℕ) : (interiorPairsOrdered k).Nodup := by
-  rw [interiorPairsOrdered, List.nodup_flatMap]
+lemma q76 (k : ℕ) : (q70 k).Nodup := by
+  rw [q70, List.nodup_flatMap]
   refine ⟨fun i _ => (List.nodup_range' (step := 1)).map (fun a b h => by simpa using h), ?_⟩
   refine List.Pairwise.imp_of_mem ?_ (List.pairwise_lt_range' (s := 1) (n := k - 3) 1 (by norm_num))
   intro i i' _ _ hlt
@@ -683,26 +696,26 @@ lemma interiorPairsOrdered_nodup (k : ℕ) : (interiorPairsOrdered k).Nodup := b
   simp only [Prod.mk.injEq] at h
   omega
 
-/-- The slots are pairwise distinct (so they are an exact enumeration of `idxPairs k`). -/
-theorem orderedSlots_nodup (k : ℕ) : (orderedSlots k).Nodup := by
-  rw [orderedSlots, List.nodup_append]
-  refine ⟨endpointPairs_nodup k, interiorPairsOrdered_nodup k, ?_⟩
+/-- The slots are pairwise distinct (so they are an exact enumeration of `q47 k`). -/
+theorem q77 (k : ℕ) : (q71 k).Nodup := by
+  rw [q71, List.nodup_append]
+  refine ⟨q75 k, q76 k, ?_⟩
   intro p hp q hq hpq
   subst hpq
-  rw [mem_endpointPairs] at hp
-  rw [mem_interiorPairsOrdered] at hq
+  rw [q72] at hp
+  rw [q73] at hq
   omega
 
 /-- Fresh flags: one per element of `rest`, true iff it is not among the earlier values. -/
-def fresh (prior : List ℕ) : List ℕ → List Bool
+def q78 (prior : List ℕ) : List ℕ → List Bool
   | [] => []
-  | x :: rest => (!prior.contains x) :: fresh (x :: prior) rest
+  | x :: rest => (!prior.contains x) :: q78 (x :: prior) rest
 
-theorem novel_card (prior rest : List ℕ) :
-    (prior ++ rest).toFinset.card = prior.toFinset.card + (fresh prior rest).count true := by
+theorem q79 (prior rest : List ℕ) :
+    (prior ++ rest).toFinset.card = prior.toFinset.card + (q78 prior rest).count true := by
   classical
   induction rest generalizing prior with
-  | nil => simp [fresh]
+  | nil => simp [q78]
   | cons x rest ih =>
     have he : (prior ++ (x :: rest)).toFinset = ((x :: prior) ++ rest).toFinset := by
       ext y
@@ -712,111 +725,111 @@ theorem novel_card (prior rest : List ℕ) :
     by_cases h : x ∈ prior
     · have hi : insert x prior.toFinset = prior.toFinset :=
         Finset.insert_eq_of_mem (List.mem_toFinset.mpr h)
-      simp [fresh, h, hi]
+      simp [q78, h, hi]
     · have hi : x ∉ prior.toFinset := by simpa using h
-      simp [fresh, h, Finset.card_insert_of_notMem hi]
+      simp [q78, h, Finset.card_insert_of_notMem hi]
       omega
 
-lemma fresh_length (prior rest : List ℕ) : (fresh prior rest).length = rest.length := by
+lemma q80 (prior rest : List ℕ) : (q78 prior rest).length = rest.length := by
   induction rest generalizing prior with
   | nil => rfl
-  | cons x rest ih => simp [fresh, ih]
+  | cons x rest ih => simp [q78, ih]
 
 /-- A false flag at position `t` means the value already occurred earlier. -/
-theorem fresh_false_mem (prior rest : List ℕ) (t : ℕ) (ht : t < rest.length)
-    (hf : (fresh prior rest)[t]'(by rw [fresh_length]; exact ht) = false) :
+theorem q81 (prior rest : List ℕ) (t : ℕ) (ht : t < rest.length)
+    (hf : (q78 prior rest)[t]'(by rw [q80]; exact ht) = false) :
     rest[t] ∈ prior ++ rest.take t := by
   induction rest generalizing prior t with
   | nil => simp at ht
   | cons x rest ih =>
     cases t with
     | zero =>
-      simp only [fresh, List.getElem_cons_zero, Bool.not_eq_false', List.contains_iff_mem] at hf
+      simp only [q78, List.getElem_cons_zero, Bool.not_eq_false', List.contains_iff_mem] at hf
       simpa using hf
     | succ t =>
       have ht' : t < rest.length := by simpa using ht
-      have := ih (x :: prior) t ht' (by simpa [fresh] using hf)
+      have := ih (x :: prior) t ht' (by simpa [q78] using hf)
       simp only [List.getElem_cons_succ, List.take_succ_cons, List.mem_append,
         List.mem_cons] at this ⊢
       tauto
 
-/-- Sums of the interior slots, and their fresh flags relative to all earlier slots. -/
-def interiorSums (a : ℕ → ℕ) (k : ℕ) : List ℕ :=
-  (interiorPairsOrdered k).map (fun p => a p.1 + a p.2)
+/-- Sums of the interior slots, and their q78 flags relative to all earlier slots. -/
+def q82 (a : ℕ → ℕ) (k : ℕ) : List ℕ :=
+  (q70 k).map (fun p => a p.1 + a p.2)
 
-def freshFlags (a : ℕ → ℕ) (k : ℕ) : List Bool := fresh (endpointSums a k) (interiorSums a k)
+def q83 (a : ℕ → ℕ) (k : ℕ) : List Bool := q78 (q53 a k) (q82 a k)
 
-lemma freshFlags_length (a : ℕ → ℕ) (k : ℕ) :
-    (freshFlags a k).length = (interiorPairsOrdered k).length := by
-  simp [freshFlags, fresh_length, interiorSums]
+lemma q84 (a : ℕ → ℕ) (k : ℕ) :
+    (q83 a k).length = (q70 k).length := by
+  simp [q83, q80, q82]
 
 section
 variable {a : ℕ → ℕ} {k : ℕ} (ha : StrictMonoOn a (Set.Iio k))
 include ha
 
-/-- Novelty budget: if `|R| < 3k-7` then at most `k-5` interior slots are fresh. -/
-theorem fresh_budget (hk : 5 ≤ k)
-    (hsmall : (restrictedSumset ((range k).image a)).card < 3 * k - 7) :
-    (freshFlags a k).count true ≤ k - 5 := by
-  have hsub : (endpointSums a k ++ interiorSums a k).toFinset ⊆
-      restrictedSumset ((range k).image a) := by
-    rw [pairs_cover ha]
-    intro s hs
-    rw [List.mem_toFinset, List.mem_append] at hs
-    have key : ∀ p ∈ orderedSlots k, a p.1 + a p.2 ∈ pairSums a k := fun p hp =>
-      mem_image_of_mem _ ((mem_orderedSlots (by omega)).mp hp)
-    rcases hs with hs | hs
-    · simp only [endpointSums, List.mem_map] at hs
-      obtain ⟨p, hp, rfl⟩ := hs
+/-- Novelty budget: if `|R| < 3k-7` then at most `k-5` interior slots are q78. -/
+theorem q85 (hk : 5 ≤ k)
+    (hsmall : (q46 ((range k).image a)).card < 3 * k - 7) :
+    (q83 a k).count true ≤ k - 5 := by
+  have hsub : (q53 a k ++ q82 a k).toFinset ⊆
+      q46 ((range k).image a) := by
+    rw [q50 ha]
+    intro s q154
+    rw [List.mem_toFinset, List.mem_append] at q154
+    have key : ∀ p ∈ q71 k, a p.1 + a p.2 ∈ q48 a k := fun p hp =>
+      mem_image_of_mem _ ((q74 (by omega)).mp hp)
+    rcases q154 with q154 | q154
+    · simp only [q53, List.mem_map] at q154
+      obtain ⟨p, hp, rfl⟩ := q154
       exact key p (List.mem_append_left _ hp)
-    · simp only [interiorSums, List.mem_map] at hs
-      obtain ⟨p, hp, rfl⟩ := hs
+    · simp only [q82, List.mem_map] at q154
+      obtain ⟨p, hp, rfl⟩ := q154
       exact key p (List.mem_append_right _ hp)
-  have hc := card_le_card hsub
-  rw [novel_card, List.toFinset_card_of_nodup (endpointSums_nodup ha),
-    endpointSums_length a k (by omega)] at hc
-  unfold freshFlags
+  have q155 := card_le_card hsub
+  rw [q79, List.toFinset_card_of_nodup (q57 ha),
+    q55 a k (by omega)] at q155
+  unfold q83
   omega
 
-/-- A false flag exposes an earlier slot with the same sum, strictly nested with the current one. -/
-theorem false_flag_witness (t : ℕ) (ht : t < (interiorPairsOrdered k).length)
-    (hf : (freshFlags a k)[t]'(by rw [freshFlags_length]; exact ht) = false) :
-    ∃ q ∈ endpointPairs k ++ (interiorPairsOrdered k).take t,
-      a q.1 + a q.2 = a (interiorPairsOrdered k)[t].1 + a (interiorPairsOrdered k)[t].2 ∧
-      (((interiorPairsOrdered k)[t].1 < q.1 ∧ q.2 < (interiorPairsOrdered k)[t].2) ∨
-       (q.1 < (interiorPairsOrdered k)[t].1 ∧ (interiorPairsOrdered k)[t].2 < q.2)) := by
-  set P := interiorPairsOrdered k with hP
+/-- A false flag exposes an earlier slot with the same sum, strictly q106 with the current one. -/
+theorem q86 (t : ℕ) (ht : t < (q70 k).length)
+    (hf : (q83 a k)[t]'(by rw [q84]; exact ht) = false) :
+    ∃ q ∈ q52 k ++ (q70 k).take t,
+      a q.1 + a q.2 = a (q70 k)[t].1 + a (q70 k)[t].2 ∧
+      (((q70 k)[t].1 < q.1 ∧ q.2 < (q70 k)[t].2) ∨
+       (q.1 < (q70 k)[t].1 ∧ (q70 k)[t].2 < q.2)) := by
+  set P := q70 k with hP
   set p := P[t] with hp
-  have htl : t < (interiorSums a k).length := by simpa [interiorSums] using ht
-  have hmem := fresh_false_mem (endpointSums a k) (interiorSums a k) t htl hf
-  have hval : (interiorSums a k)[t] = a p.1 + a p.2 := by simp [interiorSums, hp, hP]
+  have htl : t < (q82 a k).length := by simpa [q82] using ht
+  have hmem := q81 (q53 a k) (q82 a k) t htl hf
+  have hval : (q82 a k)[t] = a p.1 + a p.2 := by simp [q82, hp, hP]
   rw [hval] at hmem
   -- locate an earlier slot q with the same sum
-  obtain ⟨q, hq, hqs⟩ : ∃ q ∈ endpointPairs k ++ P.take t, a q.1 + a q.2 = a p.1 + a p.2 := by
+  obtain ⟨q, hq, hqs⟩ : ∃ q ∈ q52 k ++ P.take t, a q.1 + a q.2 = a p.1 + a p.2 := by
     rw [List.mem_append] at hmem
     rcases hmem with h | h
-    · simp only [endpointSums, List.mem_map] at h
+    · simp only [q53, List.mem_map] at h
       obtain ⟨q, hq, hqs⟩ := h
       exact ⟨q, List.mem_append_left _ hq, hqs⟩
-    · rw [interiorSums, ← List.map_take, List.mem_map] at h
+    · rw [q82, ← List.map_take, List.mem_map] at h
       obtain ⟨q, hq, hqs⟩ := h
       exact ⟨q, List.mem_append_right _ hq, hqs⟩
   refine ⟨q, hq, hqs, ?_⟩
   have hpP : p ∈ P := List.getElem_mem ht
-  have hpi := mem_interiorPairsOrdered.mp hpP
+  have hpi := q73.mp hpP
   -- q is a genuine index pair distinct from p
-  have hqslot : q ∈ orderedSlots k := by
+  have hqslot : q ∈ q71 k := by
     rw [List.mem_append] at hq
     rcases hq with h | h
     · exact List.mem_append_left _ h
     · exact List.mem_append_right _ (List.mem_of_mem_take h)
-  have hqi := (mem_orderedSlots (k := k) (by omega)).mp hqslot
-  simp only [idxPairs, mem_filter, Finset.mem_product, mem_range] at hqi
+  have hqi := (q74 (k := k) (by omega)).mp hqslot
+  simp only [q47, mem_filter, Finset.mem_product, mem_range] at hqi
   have hne : q ≠ p := by
     rintro rfl
     rw [List.mem_append] at hq
     rcases hq with h | h
-    · have := mem_endpointPairs.mp h; omega
+    · have := q72.mp h; omega
     · -- p = P[t] cannot occur in P.take t, by nodup
       obtain ⟨i, hi, hiq⟩ := List.getElem_of_mem h
       have hit : i < t := by
@@ -825,9 +838,9 @@ theorem false_flag_witness (t : ℕ) (ht : t < (interiorPairsOrdered k).length)
         omega
       have hi' : i < P.length := by omega
       rw [List.getElem_take] at hiq
-      have := (interiorPairsOrdered_nodup k).getElem_inj_iff.mp hiq
+      have := (q76 k).getElem_inj_iff.mp hiq
       omega
-  rcases nesting ha hqi.2 hpi.2.1 hqi.1.2 (by omega) (by
+  rcases q51 ha hqi.2 hpi.2.1 hqi.1.2 (by omega) (by
       intro h; apply hne; exact Prod.ext (by simpa using congrArg Prod.fst h)
         (by simpa using congrArg Prod.snd h)) hqs with h | h
   · right; exact h
@@ -836,16 +849,16 @@ theorem false_flag_witness (t : ℕ) (ht : t < (interiorPairsOrdered k).length)
 end
 
 /-- Base case `k ≤ 4`: the elementary bound already gives `3k-7`. -/
-theorem base_le_four (A : Finset ℕ) (hk : A.card ≤ 4) :
-    3 * A.card - 7 ≤ (restrictedSumset A).card := by
+theorem q87 (A : Finset ℕ) (hk : A.card ≤ 4) :
+    3 * A.card - 7 ≤ (q46 A).card := by
   rcases Nat.lt_or_ge A.card 2 with h | h
   · omega
-  · have := site_card_ge A h; omega
+  · have := q66 A h; omega
 
-/-! ## Pigeonhole on flags, and gap coordinates -/
+/-! ## Pigeonhole on flags, and q90 coordinates -/
 
 /-- The number of `true` entries equals the number of in-range positions holding `true`. -/
-lemma count_true_eq_card (l : List Bool) :
+lemma q88 (l : List Bool) :
     l.count true = ((range l.length).filter (fun t => l.getD t false = true)).card := by
   induction l with
   | nil => simp
@@ -856,7 +869,7 @@ lemma count_true_eq_card (l : List Bool) :
     cases x <;> simp [List.count_cons]
 
 /-- (1) Pigeonhole: with at most `b` true flags, any `b+1` in-range positions contain a false one. -/
-theorem exists_false_of_count_le (flags : List Bool) (b : ℕ) (hb : flags.count true ≤ b)
+theorem q89 (flags : List Bool) (b : ℕ) (hb : flags.count true ≤ b)
     (S : Finset ℕ) (hS : ∀ t ∈ S, t < flags.length) (hcard : S.card = b + 1) :
     ∃ t ∈ S, ∃ h : t < flags.length, flags[t] = false := by
   by_contra hcon
@@ -870,28 +883,28 @@ theorem exists_false_of_count_le (flags : List Bool) (b : ℕ) (hb : flags.count
     have := hcon t ht hlt
     cases h : flags[t] <;> simp_all
   have := card_le_card hsub
-  rw [← count_true_eq_card] at this
+  rw [← q88] at this
   omega
 
 /-- (2) Gaps `G j = a (j+1) - a j`, taken in `ℤ`. -/
-def gap (a : ℕ → ℕ) (j : ℕ) : ℤ := (a (j + 1) : ℤ) - a j
+def q90 (a : ℕ → ℕ) (j : ℕ) : ℤ := (a (j + 1) : ℤ) - a j
 
 /-- With `a 0 = 0`, each entry is the sum of the gaps below it. -/
-theorem entry_eq_sum_gaps (a : ℕ → ℕ) (h0 : a 0 = 0) (i : ℕ) :
-    (a i : ℤ) = ∑ j ∈ range i, gap a j := by
+theorem q91 (a : ℕ → ℕ) (h0 : a 0 = 0) (i : ℕ) :
+    (a i : ℤ) = ∑ j ∈ range i, q90 a j := by
   induction i with
   | zero => simp [h0]
-  | succ i ih => rw [sum_range_succ, ← ih, gap]; ring
+  | succ i ih => rw [sum_range_succ, ← ih, q90]; ring
 
 /-- Any linear form in the entries is the corresponding form in the gaps, with tail-sum
 coefficients: `Σ_{i<k} c i * a i = Σ_{j<k} (Σ_{j<i<k} c i) * G j`. -/
-theorem linear_form_gaps (a : ℕ → ℕ) (h0 : a 0 = 0) (c : ℕ → ℤ) (k : ℕ) :
-    ∑ i ∈ range k, c i * (a i : ℤ) = ∑ j ∈ range k, (∑ i ∈ Ico (j + 1) k, c i) * gap a j := by
+theorem q92 (a : ℕ → ℕ) (h0 : a 0 = 0) (c : ℕ → ℤ) (k : ℕ) :
+    ∑ i ∈ range k, c i * (a i : ℤ) = ∑ j ∈ range k, (∑ i ∈ Ico (j + 1) k, c i) * q90 a j := by
   induction k with
   | zero => simp
   | succ k ih =>
     rw [sum_range_succ, ih, sum_range_succ, Ico_self, sum_empty, zero_mul, add_zero,
-      entry_eq_sum_gaps a h0 k, mul_sum, ← sum_add_distrib]
+      q91 a h0 k, mul_sum, ← sum_add_distrib]
     apply sum_congr rfl
     intro j hj
     rw [mem_range] at hj
@@ -899,19 +912,19 @@ theorem linear_form_gaps (a : ℕ → ℕ) (h0 : a 0 = 0) (c : ℕ → ℤ) (k :
     ring
 
 /-- Gaps are positive below the top index. -/
-lemma gap_pos {a : ℕ → ℕ} {k : ℕ} (ha : StrictMonoOn a (Set.Iio k)) {j : ℕ} (hj : j + 1 < k) :
-    0 < gap a j := by
+lemma q93 {a : ℕ → ℕ} {k : ℕ} (ha : StrictMonoOn a (Set.Iio k)) {j : ℕ} (hj : j + 1 < k) :
+    0 < q90 a j := by
   have := ha (Set.mem_Iio.mpr (by omega : j < k)) (Set.mem_Iio.mpr hj) (Nat.lt_succ_self j)
-  unfold gap; omega
+  unfold q90; omega
 
-/-- A collision `a i + a j = a x + a y` (all indices below `k`) is a vanishing gap row:
+/-- A collision `a i + a j = a x + a y` (all indices below `k`) is a vanishing q90 row:
 the tail sums of the coefficient vector `e_i + e_j - e_x - e_y` pair to zero with the gaps. -/
-theorem collision_gap_row (a : ℕ → ℕ) (h0 : a 0 = 0) {k i j x y : ℕ}
+theorem q94 (a : ℕ → ℕ) (h0 : a 0 = 0) {k i j x y : ℕ}
     (hi : i < k) (hj : j < k) (hx : x < k) (hy : y < k) (hsum : a i + a j = a x + a y) :
     ∑ m ∈ range k, (∑ n ∈ Ico (m + 1) k,
       ((if n = i then 1 else 0) + (if n = j then 1 else 0) -
-        (if n = x then 1 else 0) - (if n = y then 1 else 0) : ℤ)) * gap a m = 0 := by
-  rw [← linear_form_gaps a h0]
+        (if n = x then 1 else 0) - (if n = y then 1 else 0) : ℤ)) * q90 a m = 0 := by
+  rw [← q92 a h0]
   simp only [sub_mul, add_mul, ite_mul, one_mul, zero_mul, sum_sub_distrib, sum_add_distrib,
     sum_ite_eq', mem_range, hi, hj, hx, hy, if_true]
   have : ((a i + a j : ℕ) : ℤ) = ((a x + a y : ℕ) : ℤ) := by rw [hsum]
@@ -927,40 +940,40 @@ open OMA.FLBridge
 open scoped BigOperators
 open Finset (range Ico)
 
-abbrev Raw := List (ℕ × ℤ)
+abbrev q95 := List (ℕ × ℤ)
 
-def coeff : Raw → ℕ → ℤ
+def q96 : q95 → ℕ → ℤ
   | [], _ => 0
-  | (i,c)::rest, j => (if i = j then c else 0) + coeff rest j
+  | (i,c)::rest, j => (if i = j then c else 0) + q96 rest j
 
-def evalRaw (a : ℕ → ℕ) : Raw → ℤ
+def q97 (a : ℕ → ℕ) : q95 → ℤ
   | [] => 0
-  | (i,c)::rest => c * a i + evalRaw a rest
+  | (i,c)::rest => c * a i + q97 a rest
 
-def gapRow (k : ℕ) (raw : Raw) : Row (k-1) :=
-  fun j => ∑ i ∈ Ico (j.val+1) k, coeff raw i
+def q98 (k : ℕ) (raw : q95) : q37 (k-1) :=
+  fun j => ∑ i ∈ Ico (j.val+1) k, q96 raw i
 
-theorem evalRaw_eq (a : ℕ → ℕ) (k : ℕ) (raw : Raw)
+theorem q99 (a : ℕ → ℕ) (k : ℕ) (raw : q95)
     (h : ∀ t ∈ raw, t.1 < k) :
-    (∑ i ∈ range k, coeff raw i * (a i : ℤ)) = evalRaw a raw := by
+    (∑ i ∈ range k, q96 raw i * (a i : ℤ)) = q97 a raw := by
   induction raw with
-  | nil => simp [coeff,evalRaw]
+  | nil => simp [q96,q97]
   | cons t rest ih =>
     obtain ⟨p,c⟩ := t
     have hpk : p < k := h (p,c) (by simp)
-    simp only [coeff, evalRaw, add_mul, Finset.sum_add_distrib]
+    simp only [q96, q97, add_mul, Finset.sum_add_distrib]
     rw [ih (fun t ht => h t (by simp [ht]))]
     congr 1
     simp only [ite_mul, zero_mul]
     rw [Finset.sum_ite_eq, if_pos (Finset.mem_range.mpr hpk)]
 
-theorem dot_gapRow (k : ℕ) (hk : 0 < k) (raw : Raw) (a : ℕ → ℕ) (h0 : a 0 = 0)
+theorem q100 (k : ℕ) (hk : 0 < k) (raw : q95) (a : ℕ → ℕ) (h0 : a 0 = 0)
     (h : ∀ t ∈ raw, t.1 < k) :
-    dot (gapRow k raw) (fun i => gap a i) = evalRaw a raw := by
-  rw [← evalRaw_eq a k raw h, linear_form_gaps a h0 (coeff raw) k]
-  unfold dot gapRow
-  rw [Fin.sum_univ_eq_sum_range (fun j => (∑ i ∈ Ico (j+1) k, coeff raw i) * gap a j)]
-  have he := Finset.sum_range_succ (fun j => (∑ i ∈ Ico (j+1) k, coeff raw i) * gap a j) (k-1)
+    q38 (q98 k raw) (fun i => q90 a i) = q97 a raw := by
+  rw [← q99 a k raw h, q92 a h0 (q96 raw) k]
+  unfold q38 q98
+  rw [Fin.sum_univ_eq_sum_range (fun j => (∑ i ∈ Ico (j+1) k, q96 raw i) * q90 a j)]
+  have he := Finset.sum_range_succ (fun j => (∑ i ∈ Ico (j+1) k, q96 raw i) * q90 a j) (k-1)
   rw [show k-1+1 = k by omega] at he
   simpa [show k-1+1 = k by omega] using he.symm
 
@@ -969,3797 +982,547 @@ structure AtomMatch where
   scale : ℤ
 deriving DecidableEq
 
-def MatchOK {k : ℕ} (rows : ℕ → Row (k-1)) (limit : ℕ) (raw : Raw) (m : AtomMatch) : Prop :=
-  m.index ≤ limit ∧ m.scale ≠ 0 ∧ ∀ j, gapRow k raw j = m.scale * rows m.index j
+def q101 {k : ℕ} (q128 : ℕ → q37 (k-1)) (limit : ℕ) (raw : q95) (m : AtomMatch) : Prop :=
+  m.index ≤ limit ∧ m.scale ≠ 0 ∧ ∀ j, q98 k raw j = m.scale * q128 m.index j
 
-instance {k : ℕ} (rows : ℕ → Row (k-1)) (limit : ℕ) (raw : Raw) (m : AtomMatch) :
-    Decidable (MatchOK rows limit raw m) := by unfold MatchOK; infer_instance
+instance {k : ℕ} (q128 : ℕ → q37 (k-1)) (limit : ℕ) (raw : q95) (m : AtomMatch) :
+    Decidable (q101 q128 limit raw m) := by unfold q101; infer_instance
 
-theorem atom_iff {k : ℕ} (hk : 0 < k) (rows : ℕ → Row (k-1)) (limit : ℕ)
-    (a : ℕ → ℕ) (h0 : a 0 = 0) (flags : ℕ → Bool) (raw : Raw)
-    (hraw : ∀ t ∈ raw, t.1 < k) (m : AtomMatch) (hm : MatchOK rows limit raw m) :
-    assignment rows limit (fun j => gap a j) flags m.index = true ↔ evalRaw a raw = 0 := by
+theorem q102 {k : ℕ} (hk : 0 < k) (q128 : ℕ → q37 (k-1)) (limit : ℕ)
+    (a : ℕ → ℕ) (h0 : a 0 = 0) (flags : ℕ → Bool) (raw : q95)
+    (hraw : ∀ t ∈ raw, t.1 < k) (m : AtomMatch) (hm : q101 q128 limit raw m) :
+    q44 q128 limit (fun j => q90 a j) flags m.index = true ↔ q97 a raw = 0 := by
   obtain ⟨hi,hn,he⟩ := hm
-  rw [← dot_gapRow k hk raw a h0 hraw, show gapRow k raw = _ by exact funext he]
-  simp only [assignment, if_pos hi, decide_eq_true_eq, dot, mul_assoc, ← Finset.mul_sum]
+  rw [← q100 k hk raw a h0 hraw, show q98 k raw = _ by exact funext he]
+  simp only [q44, if_pos hi, decide_eq_true_eq, q38, mul_assoc, ← Finset.mul_sum]
   exact ⟨fun h => by rw [h,mul_zero], fun h => (mul_eq_zero.mp h).resolve_left hn⟩
 
-def rawCollision (p q : ℕ × ℕ) : Raw := [(p.1,1),(p.2,1),(q.1,-1),(q.2,-1)]
+def q103 (p q : ℕ × ℕ) : q95 := [(p.1,1),(p.2,1),(q.1,-1),(q.2,-1)]
 
-def flagAssign (a : ℕ → ℕ) (k limit : ℕ) (i : ℕ) : Bool :=
-  (freshFlags a k)[i-(limit+1)]?.getD false
+def q104 (a : ℕ → ℕ) (k limit : ℕ) (i : ℕ) : Bool :=
+  (q83 a k)[i-(limit+1)]?.getD false
 
-theorem assignedFlag {k : ℕ} (a : ℕ → ℕ) (rows : ℕ → Row (k-1)) (limit t : ℕ)
-    (ht : t < (freshFlags a k).length) :
-    assignment rows limit (fun j => gap a j) (flagAssign a k limit) (limit+1+t) =
-      (freshFlags a k)[t] := by
-  simp [assignment, flagAssign, show ¬ limit+1+t ≤ limit by omega, List.getElem?_eq_getElem ht]
+theorem q105 {k : ℕ} (a : ℕ → ℕ) (q128 : ℕ → q37 (k-1)) (limit t : ℕ)
+    (ht : t < (q83 a k).length) :
+    q44 q128 limit (fun j => q90 a j) (q104 a k limit) (limit+1+t) =
+      (q83 a k)[t] := by
+  simp [q44, q104, show ¬ limit+1+t ≤ limit by omega, List.getElem?_eq_getElem ht]
 
-def nested (p q : ℕ × ℕ) : Prop :=
+def q106 (p q : ℕ × ℕ) : Prop :=
   (p.1 < q.1 ∧ q.2 < p.2) ∨ (q.1 < p.1 ∧ p.2 < q.2)
 
-instance (p q : ℕ × ℕ) : Decidable (nested p q) := by unfold nested; infer_instance
+instance (p q : ℕ × ℕ) : Decidable (q106 p q) := by unfold q106; infer_instance
 
-def Slot (k t : ℕ) : ℕ × ℕ := (interiorPairsOrdered k)[t]?.getD (0,0)
+def q107 (k t : ℕ) : ℕ × ℕ := (q70 k)[t]?.getD (0,0)
 
-def FreshOK {k : ℕ} (rows : ℕ → Row (k-1)) (limit t : ℕ) (matchesList : List AtomMatch) : Prop :=
-  t < (interiorPairsOrdered k).length ∧
-    ∀ q ∈ endpointPairs k ++ (interiorPairsOrdered k).take t, nested (Slot k t) q →
-      ∃ m ∈ matchesList, MatchOK rows limit (rawCollision (Slot k t) q) m
+def q108 {k : ℕ} (q128 : ℕ → q37 (k-1)) (limit t : ℕ) (matchesList : List AtomMatch) : Prop :=
+  t < (q70 k).length ∧
+    ∀ q ∈ q52 k ++ (q70 k).take t, q106 (q107 k t) q →
+      ∃ m ∈ matchesList, q101 q128 limit (q103 (q107 k t) q) m
 
-instance {k : ℕ} (rows : ℕ → Row (k-1)) (limit t : ℕ) (matchesList : List AtomMatch) :
-    Decidable (FreshOK rows limit t matchesList) := by unfold FreshOK; infer_instance
+instance {k : ℕ} (q128 : ℕ → q37 (k-1)) (limit t : ℕ) (matchesList : List AtomMatch) :
+    Decidable (q108 q128 limit t matchesList) := by unfold q108; infer_instance
 
-def freshClause (limit t : ℕ) (matchesList : List AtomMatch) : Clause :=
+def q109 (limit t : ℕ) (matchesList : List AtomMatch) : q1 :=
   (limit+1+t,true) :: matchesList.map fun m => (m.index,true)
 
-theorem freshClause_sat {k : ℕ} (hk : 5 ≤ k) (a : ℕ → ℕ) (ha : StrictMonoOn a (Set.Iio k))
-    (h0 : a 0 = 0) (rows : ℕ → Row (k-1)) (limit t : ℕ) (ms : List AtomMatch)
-    (h : FreshOK rows limit t ms) :
-    SatClause (assignment rows limit (fun j => gap a j) (flagAssign a k limit))
-      (freshClause limit t ms) := by
-  have ht : t < (freshFlags a k).length := by simpa only [freshFlags_length] using h.1
-  cases hf : (freshFlags a k)[t] with
+theorem q110 {k : ℕ} (hk : 5 ≤ k) (a : ℕ → ℕ) (ha : StrictMonoOn a (Set.Iio k))
+    (h0 : a 0 = 0) (q128 : ℕ → q37 (k-1)) (limit t : ℕ) (ms : List AtomMatch)
+    (h : q108 q128 limit t ms) :
+    q6 (q44 q128 limit (fun j => q90 a j) (q104 a k limit))
+      (q109 limit t ms) := by
+  have ht : t < (q83 a k).length := by simpa only [q84] using h.1
+  cases hf : (q83 a k)[t] with
   | true =>
-    exact ⟨(limit+1+t,true),by simp [freshClause], (assignedFlag a rows limit t ht).trans hf⟩
+    exact ⟨(limit+1+t,true),by simp [q109], (q105 a q128 limit t ht).trans hf⟩
   | false =>
-    obtain ⟨q,hq,hEq,hn⟩ := false_flag_witness ha t h.1 hf
-    have hp : Slot k t = (interiorPairsOrdered k)[t]'h.1 := by
+    obtain ⟨q,hq,hEq,hn⟩ := q86 ha t h.1 hf
+    have hp : q107 k t = (q70 k)[t]'h.1 := by
       exact congrArg (fun o : Option (ℕ × ℕ) => o.getD (0,0)) (List.getElem?_eq_getElem h.1)
-    obtain ⟨m,hm,hm'⟩ := h.2 q hq (by simpa only [nested,hp] using hn)
-    have hpb : (Slot k t).2 < k := by
+    obtain ⟨m,hm,hm'⟩ := h.2 q hq (by simpa only [q106,hp] using hn)
+    have hpb : (q107 k t).2 < k := by
       rw [hp]
-      have hh := mem_interiorPairsOrdered.mp (List.getElem_mem h.1)
+      have hh := q73.mp (List.getElem_mem h.1)
       omega
-    have hpa : (Slot k t).1 < k := by
+    have hpa : (q107 k t).1 < k := by
       rw [hp]
-      have hh := mem_interiorPairsOrdered.mp (List.getElem_mem h.1)
+      have hh := q73.mp (List.getElem_mem h.1)
       omega
-    have hq' : q ∈ orderedSlots k := by
-      unfold orderedSlots; rw [List.mem_append] at hq ⊢
+    have hq' : q ∈ q71 k := by
+      unfold q71; rw [List.mem_append] at hq ⊢
       rcases hq with hqa | hqa
       · exact Or.inl hqa
       · exact Or.inr (List.mem_of_mem_take hqa)
-    have hqBounds := (mem_orderedSlots (by omega)).mp hq'
-    simp only [idxPairs,Finset.mem_filter,Finset.mem_product,Finset.mem_range] at hqBounds
-    have hr : ∀ z ∈ rawCollision (Slot k t) q, z.1 < k := by
+    have hqBounds := (q74 (by omega)).mp hq'
+    simp only [q47,Finset.mem_filter,Finset.mem_product,Finset.mem_range] at hqBounds
+    have q156 : ∀ z ∈ q103 (q107 k t) q, z.1 < k := by
       intro z hz
-      simp [rawCollision] at hz
+      simp [q103] at hz
       rcases hz with rfl | rfl | rfl | rfl
       · exact hpa
       · exact hpb
       · exact hqBounds.1.1
       · exact hqBounds.1.2
     refine ⟨(m.index,true), List.mem_cons_of_mem _ (List.mem_map.mpr ⟨m,hm,rfl⟩), ?_⟩
-    apply (atom_iff (by omega) rows limit a h0 _ _ hr m hm').mpr
-    simp [evalRaw,rawCollision,hp]
+    apply (q102 (by omega) q128 limit a h0 _ _ q156 m hm').mpr
+    simp [q97,q103,hp]
     omega
 
-def capacityClause (limit : ℕ) (ts : List ℕ) : Clause :=
+def q111 (limit : ℕ) (ts : List ℕ) : q1 :=
   ts.map fun t => (limit+1+t,false)
 
-theorem capacityClause_sat {k : ℕ} (hk : 5 ≤ k) (a : ℕ → ℕ)
-    (hb : (freshFlags a k).count true ≤ k-5) (rows : ℕ → Row (k-1)) (limit : ℕ)
-    (ts : List ℕ) (hn : ts.Nodup) (ht : ∀ t ∈ ts, t < (freshFlags a k).length)
-    (hc : ts.length = k-4) :
-    SatClause (assignment rows limit (fun j => gap a j) (flagAssign a k limit))
-      (capacityClause limit ts) := by
+theorem q112 {k : ℕ} (hk : 5 ≤ k) (a : ℕ → ℕ)
+    (hb : (q83 a k).count true ≤ k-5) (q128 : ℕ → q37 (k-1)) (limit : ℕ)
+    (ts : List ℕ) (hn : ts.Nodup) (ht : ∀ t ∈ ts, t < (q83 a k).length)
+    (q155 : ts.length = k-4) :
+    q6 (q44 q128 limit (fun j => q90 a j) (q104 a k limit))
+      (q111 limit ts) := by
   have hcard : ts.toFinset.card = (k-5)+1 := by
-    rw [List.toFinset_card_of_nodup hn,hc]
+    rw [List.toFinset_card_of_nodup hn,q155]
     omega
-  obtain ⟨t,hm,hlt,hff⟩ := exists_false_of_count_le (freshFlags a k) (k-5) hb ts.toFinset
+  obtain ⟨t,hm,hlt,hff⟩ := q89 (q83 a k) (k-5) hb ts.toFinset
     (by simpa using ht) hcard
   exact ⟨(limit+1+t,false), List.mem_map.mpr ⟨t,List.mem_toFinset.mp hm,rfl⟩,
-    (assignedFlag a rows limit t hlt).trans hff⟩
+    (q105 a q128 limit t hlt).trans hff⟩
 
 
-def PatternOK {k : ℕ} (rows : ℕ → Row (k-1)) (limit : ℕ) (pattern : List Raw)
+def q113 {k : ℕ} (q128 : ℕ → q37 (k-1)) (limit : ℕ) (pattern : List q95)
     (ms : List AtomMatch) : Prop :=
-  ∀ raw ∈ pattern, (∀ z ∈ raw, z.1 < k) ∧ ∃ m ∈ ms, MatchOK rows limit raw m
+  ∀ raw ∈ pattern, (∀ z ∈ raw, z.1 < k) ∧ ∃ m ∈ ms, q101 q128 limit raw m
 
-instance {k : ℕ} (rows : ℕ → Row (k-1)) (limit : ℕ) (pattern : List Raw)
-    (ms : List AtomMatch) : Decidable (PatternOK rows limit pattern ms) := by
-  unfold PatternOK
+instance {k : ℕ} (q128 : ℕ → q37 (k-1)) (limit : ℕ) (pattern : List q95)
+    (ms : List AtomMatch) : Decidable (q113 q128 limit pattern ms) := by
+  unfold q113
   infer_instance
 
-def excludeClause (ms : List AtomMatch) : Clause := ms.map fun m => (m.index,false)
+def q114 (ms : List AtomMatch) : q1 := ms.map fun m => (m.index,false)
 
-theorem excludeClause_sat {k : ℕ} (hk : 0 < k) (a : ℕ → ℕ) (h0 : a 0 = 0)
-    (rows : ℕ → Row (k-1)) (limit : ℕ) (flags : ℕ → Bool)
-    (pattern : List Raw) (ms : List AtomMatch) (hs : PatternOK rows limit pattern ms)
-    (hNot : ¬ ∀ raw ∈ pattern, evalRaw a raw = 0) :
-    SatClause (assignment rows limit (fun j => gap a j) flags) (excludeClause ms) := by
+theorem q115 {k : ℕ} (hk : 0 < k) (a : ℕ → ℕ) (h0 : a 0 = 0)
+    (q128 : ℕ → q37 (k-1)) (limit : ℕ) (flags : ℕ → Bool)
+    (pattern : List q95) (ms : List AtomMatch) (q154 : q113 q128 limit pattern ms)
+    (hNot : ¬ ∀ raw ∈ pattern, q97 a raw = 0) :
+    q6 (q44 q128 limit (fun j => q90 a j) flags) (q114 ms) := by
   classical
   by_contra h
   apply hNot
-  intro raw hr
-  obtain ⟨hi,m,hm,hm'⟩ := hs raw hr
-  have hmB : assignment rows limit (fun j => gap a j) flags m.index = true := by
-    cases he : assignment rows limit (fun j => gap a j) flags m.index
+  intro raw q156
+  obtain ⟨hi,m,hm,hm'⟩ := q154 raw q156
+  have hmB : q44 q128 limit (fun j => q90 a j) flags m.index = true := by
+    cases he : q44 q128 limit (fun j => q90 a j) flags m.index
     · exact False.elim (h ⟨(m.index,false),List.mem_map.mpr ⟨m,hm,rfl⟩,he⟩)
     · rfl
-  exact (atom_iff hk rows limit a h0 flags raw hi m hm').mp hmB
+  exact (q102 hk q128 limit a h0 flags raw hi m hm').mp hmB
 
-def rayCoord (v : List ℕ) (i : ℕ) : ℕ := v[i]?.getD 0
+def q116 (v : List ℕ) (i : ℕ) : ℕ := v[i]?.getD 0
 
-def rayPattern (k : ℕ) (v : List ℕ) : List Raw :=
-  (List.range' 2 (k-2)).map fun i => [(i,rayCoord v 1),(1,-(rayCoord v i : ℤ))]
+def q117 (k : ℕ) (v : List ℕ) : List q95 :=
+  (List.range' 2 (k-2)).map fun i => [(i,q116 v 1),(1,-(q116 v i : ℤ))]
 
-theorem scaled_gcd {ι : Type*} (s : Finset ι) (x y : ι → ℕ) (c d : ℕ)
+theorem q118 {ι : Type*} (s : Finset ι) (x y : ι → ℕ) (c d : ℕ)
     (hx : s.gcd x = 1) (hy : s.gcd y = 1) (h : ∀ i ∈ s, c*x i = d*y i) : c = d := by
   calc
     c = (s.gcd fun i => c*x i) := by rw [Finset.gcd_mul_left,hx,mul_one]; simp
     _ = (s.gcd fun i => d*y i) := Finset.gcd_congr rfl h
     _ = d := by rw [Finset.gcd_mul_left,hy,mul_one]; simp
 
-def SmallRay (k : ℕ) (v : List ℕ) : Prop :=
-  rayCoord v 0 = 0 ∧ 0 < rayCoord v 1 ∧ (range k).gcd (rayCoord v) = 1 ∧
-    rayCoord v (k-1) ≤ 2*k-3
+def q119 (k : ℕ) (v : List ℕ) : Prop :=
+  q116 v 0 = 0 ∧ 0 < q116 v 1 ∧ (range k).gcd (q116 v) = 1 ∧
+    q116 v (k-1) ≤ 2*k-3
 
-instance (k : ℕ) (v : List ℕ) : Decidable (SmallRay k v) := by unfold SmallRay; infer_instance
+instance (k : ℕ) (v : List ℕ) : Decidable (q119 k v) := by unfold q119; infer_instance
 
-theorem no_smallRay {k : ℕ} (hk : 5 ≤ k) (a : ℕ → ℕ) (h0 : a 0 = 0)
+theorem q120 {k : ℕ} (hk : 5 ≤ k) (a : ℕ → ℕ) (h0 : a 0 = 0)
     (ha : (range k).gcd a = 1) (hlarge : 2*k-2 ≤ a (k-1))
-    (v : List ℕ) (hv : SmallRay k v) :
-    ¬ ∀ raw ∈ rayPattern k v, evalRaw a raw = 0 := by
+    (v : List ℕ) (hv : q119 k v) :
+    ¬ ∀ raw ∈ q117 k v, q97 a raw = 0 := by
   intro H
-  have hb : ∀ i ∈ range k, rayCoord v 1 * a i = a 1 * rayCoord v i := by
+  have hb : ∀ i ∈ range k, q116 v 1 * a i = a 1 * q116 v i := by
     intro i hi
     rw [Finset.mem_range] at hi
     rcases show i = 0 ∨ i = 1 ∨ 2 ≤ i by omega with rfl | rfl | ht
     · simp [h0,hv.1]
     · exact Nat.mul_comm ..
-    · have hr : i ∈ List.range' 2 (k-2) := by
+    · have q156 : i ∈ List.range' 2 (k-2) := by
         rw [List.mem_range'_1]
         omega
-      have HH := H _ (List.mem_map.mpr ⟨i,hr,rfl⟩)
-      simp only [evalRaw,neg_mul,add_zero] at HH
-      have hh : (rayCoord v 1 : ℤ) * a i = (a 1 : ℤ) * rayCoord v i := by
+      have HH := H _ (List.mem_map.mpr ⟨i,q156,rfl⟩)
+      simp only [q97,neg_mul,add_zero] at HH
+      have hh : (q116 v 1 : ℤ) * a i = (a 1 : ℤ) * q116 v i := by
         linear_combination HH
       exact_mod_cast hh
-  have hscalar := scaled_gcd (range k) a (rayCoord v) (rayCoord v 1) (a 1) ha hv.2.2.1 hb
+  have hscalar := q118 (range k) a (q116 v) (q116 v 1) (a 1) ha hv.2.2.1 hb
   have hmax := hb (k-1) (Finset.mem_range.mpr (by omega))
   rw [← hscalar] at hmax
   have he := Nat.mul_left_cancel hv.2.1 hmax
   have hl := hv.2.2.2
   omega
 
-def sevenPattern : List Raw :=
+def q121 : List q95 :=
   [[(3,1),(1,-1),(2,-1)],[(4,1),(1,-2),(2,-1)],
    [(5,1),(1,-1),(2,-2)],[(6,1),(1,-2),(2,-2)]]
 
-def SevenShape (a : ℕ → ℕ) : Prop :=
+def q122 (a : ℕ → ℕ) : Prop :=
   a 3 = a 1 + a 2 ∧ a 4 = 2*a 1 + a 2 ∧ a 5 = a 1 + 2*a 2 ∧ a 6 = 2*a 1 + 2*a 2
 
-theorem no_seven_pattern (a : ℕ → ℕ) (h : ¬ SevenShape a) :
-    ¬ ∀ raw ∈ sevenPattern, evalRaw a raw = 0 := by
+theorem q123 (a : ℕ → ℕ) (h : ¬ q122 a) :
+    ¬ ∀ raw ∈ q121, q97 a raw = 0 := by
   intro H
   have h1 := H [(3,1),(1,-1),(2,-1)] (by decide)
   have h2 := H [(4,1),(1,-2),(2,-1)] (by decide)
   have h3 := H [(5,1),(1,-1),(2,-2)] (by decide)
   have h4 := H [(6,1),(1,-2),(2,-2)] (by decide)
-  norm_num [evalRaw] at h1 h2 h3 h4
+  norm_num [q97] at h1 h2 h3 h4
   apply h
-  unfold SevenShape
+  unfold q122
   omega
 
 
 inductive Source where
-  | fresh (t : ℕ) (ms : List AtomMatch)
+  | q78 (t : ℕ) (ms : List AtomMatch)
   | capacity (ts : List ℕ)
   | ray (v : List ℕ) (ms : List AtomMatch)
   | seven (ms : List AtomMatch)
 deriving DecidableEq
 
-def Source.clause (limit : ℕ) : Source → Clause
-  | .fresh t ms => freshClause limit t ms
-  | .capacity ts => capacityClause limit ts
-  | .ray _ ms => excludeClause ms
-  | .seven ms => excludeClause ms
+def Source.clause (limit : ℕ) : Source → q1
+  | .q78 t ms => q109 limit t ms
+  | .capacity ts => q111 limit ts
+  | .ray _ ms => q114 ms
+  | .seven ms => q114 ms
 
-def Source.good {k : ℕ} (rows : ℕ → Row (k-1)) (limit : ℕ) : Source → Prop
-  | .fresh t ms => FreshOK rows limit t ms
+def Source.good {k : ℕ} (q128 : ℕ → q37 (k-1)) (limit : ℕ) : Source → Prop
+  | .q78 t ms => q108 q128 limit t ms
   | .capacity ts =>
-      ts.Nodup ∧ (∀ t ∈ ts, t < (interiorPairsOrdered k).length) ∧ ts.length = k-4
-  | .ray v ms => SmallRay k v ∧ PatternOK rows limit (rayPattern k v) ms
-  | .seven ms => k = 7 ∧ PatternOK rows limit sevenPattern ms
+      ts.Nodup ∧ (∀ t ∈ ts, t < (q70 k).length) ∧ ts.length = k-4
+  | .ray v ms => q119 k v ∧ q113 q128 limit (q117 k v) ms
+  | .seven ms => k = 7 ∧ q113 q128 limit q121 ms
 
-instance {k : ℕ} (rows : ℕ → Row (k-1)) (limit : ℕ) (s : Source) :
-    Decidable (s.good rows limit) := by cases s <;> unfold Source.good <;> infer_instance
+instance {k : ℕ} (q128 : ℕ → q37 (k-1)) (limit : ℕ) (s : Source) :
+    Decidable (s.good q128 limit) := by cases s <;> unfold Source.good <;> infer_instance
 
 theorem Source.sat {k : ℕ} (hk : 5 ≤ k) (a : ℕ → ℕ) (ha : StrictMonoOn a (Set.Iio k))
     (h0 : a 0 = 0) (hg : (range k).gcd a = 1) (hlarge : 2*k-2 ≤ a (k-1))
-    (hsmall : (restrictedSumset ((range k).image a)).card < 3*k-7)
-    (hseven : k = 7 → ¬ SevenShape a) (rows : ℕ → Row (k-1)) (limit : ℕ)
-    (s : Source) (hs : s.good rows limit) :
-    SatClause (assignment rows limit (fun j => gap a j) (flagAssign a k limit)) (s.clause limit) := by
+    (hsmall : (q46 ((range k).image a)).card < 3*k-7)
+    (hseven : k = 7 → ¬ q122 a) (q128 : ℕ → q37 (k-1)) (limit : ℕ)
+    (s : Source) (q154 : s.good q128 limit) :
+    q6 (q44 q128 limit (fun j => q90 a j) (q104 a k limit)) (s.clause limit) := by
   cases s with
-  | fresh t ms => exact freshClause_sat hk a ha h0 rows limit t ms hs
+  | q78 t ms => exact q110 hk a ha h0 q128 limit t ms q154
   | capacity ts =>
-    obtain ⟨hn,ht,hc⟩ := hs
-    exact capacityClause_sat hk a (fresh_budget ha hk hsmall) rows limit ts hn
-      (by simpa only [freshFlags_length] using ht) hc
+    obtain ⟨hn,ht,q155⟩ := q154
+    exact q112 hk a (q85 ha hk hsmall) q128 limit ts hn
+      (by simpa only [q84] using ht) q155
   | ray v ms =>
-    exact excludeClause_sat (by omega) a h0 rows limit _ _ _ hs.2
-      (no_smallRay hk a h0 hg hlarge v hs.1)
+    exact q115 (by omega) a h0 q128 limit _ _ _ q154.2
+      (q120 hk a h0 hg hlarge v q154.1)
   | seven ms =>
-    exact excludeClause_sat (by omega) a h0 rows limit _ _ _ hs.2
-      (no_seven_pattern a (hseven hs.1))
+    exact q115 (by omega) a h0 q128 limit _ _ _ q154.2
+      (q123 a (hseven q154.1))
 
 end FreimanLevBaseClause
-namespace FLTrial.K9RefinedL10001
-open FreimanLevCertified
-open FreimanLevFastRup FreimanLevLinear
-noncomputable def rowTableC0 : List (List Int) := [
-  [1,0,-1,0,0,0,0,0],
-  [1,0,-1,-1,0,0,0,0],
-  [1,0,-1,-1,-1,0,0,0],
-  [1,0,-1,-1,-1,-1,0,0],
-  [1,0,-1,-1,-1,-1,-1,0],
-  [1,0,-1,-1,-1,-1,-1,-1],
-  [1,0,0,-1,0,0,0,0],
-  [1,0,0,-1,-1,0,0,0],
-  [1,0,0,-1,-1,-1,0,0],
-  [1,0,0,-1,-1,-1,-1,0],
-  [1,0,0,-1,-1,-1,-1,-1],
-  [1,0,0,0,-1,0,0,0],
-  [1,0,0,0,-1,-1,0,0],
-  [1,0,0,0,-1,-1,-1,0],
-  [1,0,0,0,-1,-1,-1,-1],
-  [1,0,0,0,0,-1,0,0],
-  [1,0,0,0,0,-1,-1,0],
-  [1,0,0,0,0,-1,-1,-1],
-  [1,0,0,0,0,0,-1,0],
-  [1,0,0,0,0,0,-1,-1]
-]
-noncomputable def rowTableC1 : List (List Int) := [
-  [1,0,0,0,0,0,0,-1],
-  [1,1,0,-1,0,0,0,0],
-  [1,1,0,-1,-1,0,0,0],
-  [1,1,0,-1,-1,-1,0,0],
-  [1,1,0,-1,-1,-1,-1,0],
-  [1,1,0,-1,-1,-1,-1,-1],
-  [0,-1,0,1,1,1,1,1],
-  [0,-1,0,1,0,0,0,0],
-  [0,-1,0,1,1,0,0,0],
-  [0,-1,0,1,1,1,0,0],
-  [0,-1,0,1,1,1,1,0],
-  [1,1,0,0,-1,0,0,0],
-  [1,1,0,0,-1,-1,0,0],
-  [1,1,0,0,-1,-1,-1,0],
-  [1,1,0,0,-1,-1,-1,-1],
-  [0,-1,0,0,1,1,1,1],
-  [0,-1,0,0,1,0,0,0],
-  [0,-1,0,0,1,1,0,0],
-  [0,-1,0,0,1,1,1,0],
-  [1,1,0,0,0,-1,0,0]
-]
-noncomputable def rowTableC2 : List (List Int) := [
-  [1,1,0,0,0,-1,-1,0],
-  [1,1,0,0,0,-1,-1,-1],
-  [0,-1,0,0,0,1,1,1],
-  [0,-1,0,0,0,1,0,0],
-  [0,-1,0,0,0,1,1,0],
-  [1,1,0,0,0,0,-1,0],
-  [1,1,0,0,0,0,-1,-1],
-  [0,-1,0,0,0,0,1,1],
-  [0,-1,0,0,0,0,1,0],
-  [1,1,0,0,0,0,0,-1],
-  [0,-1,0,0,0,0,0,1],
-  [1,1,1,0,-1,0,0,0],
-  [1,1,1,0,-1,-1,0,0],
-  [1,1,1,0,-1,-1,-1,0],
-  [1,1,1,0,-1,-1,-1,-1],
-  [0,-1,-1,0,1,1,1,1],
-  [0,0,-1,0,1,1,1,1],
-  [0,-1,-1,0,1,0,0,0],
-  [0,-1,-1,0,1,1,0,0],
-  [0,-1,-1,0,1,1,1,0]
-]
-noncomputable def rowTableC3 : List (List Int) := [
-  [0,0,-1,0,1,0,0,0],
-  [0,0,-1,0,1,1,0,0],
-  [0,0,-1,0,1,1,1,0],
-  [1,1,1,0,0,-1,0,0],
-  [1,1,1,0,0,-1,-1,0],
-  [1,1,1,0,0,-1,-1,-1],
-  [0,-1,-1,0,0,1,1,1],
-  [0,0,-1,0,0,1,1,1],
-  [0,-1,-1,0,0,1,0,0],
-  [0,-1,-1,0,0,1,1,0],
-  [0,0,-1,0,0,1,0,0],
-  [0,0,-1,0,0,1,1,0],
-  [1,1,1,0,0,0,-1,0],
-  [1,1,1,0,0,0,-1,-1],
-  [0,-1,-1,0,0,0,1,1],
-  [0,0,-1,0,0,0,1,1],
-  [0,-1,-1,0,0,0,1,0],
-  [0,0,-1,0,0,0,1,0],
-  [1,1,1,0,0,0,0,-1],
-  [0,-1,-1,0,0,0,0,1]
-]
-noncomputable def rowTableC4 : List (List Int) := [
-  [0,0,-1,0,0,0,0,1],
-  [1,1,1,1,0,-1,0,0],
-  [1,1,1,1,0,-1,-1,0],
-  [1,1,1,1,0,-1,-1,-1],
-  [0,-1,-1,-1,0,1,1,1],
-  [0,0,-1,-1,0,1,1,1],
-  [0,0,0,-1,0,1,1,1],
-  [0,-1,-1,-1,0,1,0,0],
-  [0,-1,-1,-1,0,1,1,0],
-  [0,0,-1,-1,0,1,0,0],
-  [0,0,-1,-1,0,1,1,0],
-  [0,0,0,-1,0,1,0,0],
-  [0,0,0,-1,0,1,1,0],
-  [1,1,1,1,0,0,-1,0],
-  [1,1,1,1,0,0,-1,-1],
-  [0,-1,-1,-1,0,0,1,1],
-  [0,0,-1,-1,0,0,1,1],
-  [0,0,0,-1,0,0,1,1],
-  [0,-1,-1,-1,0,0,1,0],
-  [0,0,-1,-1,0,0,1,0]
-]
-noncomputable def rowTableC5 : List (List Int) := [
-  [0,0,0,-1,0,0,1,0],
-  [1,1,1,1,0,0,0,-1],
-  [0,-1,-1,-1,0,0,0,1],
-  [0,0,-1,-1,0,0,0,1],
-  [0,0,0,-1,0,0,0,1],
-  [1,1,1,1,1,0,-1,0],
-  [1,1,1,1,1,0,-1,-1],
-  [0,-1,-1,-1,-1,0,1,1],
-  [0,0,-1,-1,-1,0,1,1],
-  [0,0,0,-1,-1,0,1,1],
-  [0,0,0,0,-1,0,1,1],
-  [0,-1,-1,-1,-1,0,1,0],
-  [0,0,-1,-1,-1,0,1,0],
-  [0,0,0,-1,-1,0,1,0],
-  [0,0,0,0,-1,0,1,0],
-  [1,1,1,1,1,0,0,-1],
-  [0,-1,-1,-1,-1,0,0,1],
-  [0,0,-1,-1,-1,0,0,1],
-  [0,0,0,-1,-1,0,0,1],
-  [0,0,0,0,-1,0,0,1]
-]
-noncomputable def rowTableC6 : List (List Int) := [
-  [1,1,1,1,1,1,0,-1],
-  [0,-1,-1,-1,-1,-1,0,1],
-  [0,0,-1,-1,-1,-1,0,1],
-  [0,0,0,-1,-1,-1,0,1],
-  [0,0,0,0,-1,-1,0,1],
-  [0,0,0,0,0,-1,0,1],
-  [1,-1,0,0,0,0,0,0],
-  [2,-1,-1,0,0,0,0,0],
-  [3,-1,-1,-1,0,0,0,0],
-  [4,-1,-1,-1,-1,0,0,0],
-  [5,-1,-1,-1,-1,-1,0,0],
-  [6,-1,-1,-1,-1,-1,-1,0],
-  [7,-1,-1,-1,-1,-1,-1,-1],
-  [8,-1,-1,-1,-1,-1,-1,-1],
-  [7,-1,-1,-1,-1,-1,-1,0],
-  [6,-1,-1,-1,-1,-1,0,0],
-  [5,-1,-1,-1,-1,0,0,0],
-  [4,-1,-1,-1,0,0,0,0],
-  [3,-1,-1,0,0,0,0,0],
-  [2,-1,0,0,0,0,0,0]
-]
-noncomputable def rowTableC7 : List (List Int) := [
-  [1,-2,0,0,0,0,0,0],
-  [1,-1,-1,0,0,0,0,0],
-  [3,-2,-2,-2,0,0,0,0],
-  [2,-1,-1,-1,-1,0,0,0],
-  [5,-2,-2,-2,-2,-2,0,0],
-  [3,-1,-1,-1,-1,-1,-1,0],
-  [7,-2,-2,-2,-2,-2,-2,-2],
-  [9,-1,-1,-1,-1,-1,-1,-1],
-  [8,-1,-1,-1,-1,-1,-1,0],
-  [7,-1,-1,-1,-1,-1,0,0],
-  [6,-1,-1,-1,-1,0,0,0],
-  [5,-1,-1,-1,0,0,0,0],
-  [4,-1,-1,0,0,0,0,0],
-  [3,-1,0,0,0,0,0,0],
-  [4,-1,-1,-1,-1,-1,-1,-1],
-  [7,-2,-2,-2,-2,-2,-2,0],
-  [3,-1,-1,-1,-1,-1,0,0],
-  [5,-2,-2,-2,-2,0,0,0],
-  [2,-1,-1,-1,0,0,0,0],
-  [3,-2,-2,0,0,0,0,0]
-]
-noncomputable def rowTableC8 : List (List Int) := [
-  [1,-3,0,0,0,0,0,0],
-  [2,-3,-3,0,0,0,0,0],
-  [1,-1,-1,-1,0,0,0,0],
-  [4,-3,-3,-3,-3,0,0,0],
-  [5,-3,-3,-3,-3,-3,0,0],
-  [2,-1,-1,-1,-1,-1,-1,0],
-  [7,-3,-3,-3,-3,-3,-3,-3],
-  [10,-1,-1,-1,-1,-1,-1,-1],
-  [9,-1,-1,-1,-1,-1,-1,0],
-  [8,-1,-1,-1,-1,-1,0,0],
-  [5,-1,-1,0,0,0,0,0],
-  [6,-1,-1,-1,0,0,0,0],
-  [7,-1,-1,-1,-1,0,0,0],
-  [4,-1,0,0,0,0,0,0],
-  [9,-2,-2,-2,-2,-2,-2,-2],
-  [4,-1,-1,-1,-1,-1,-1,0],
-  [7,-2,-2,-2,-2,-2,0,0],
-  [3,-1,-1,-1,-1,0,0,0],
-  [5,-2,-2,-2,0,0,0,0],
-  [3,-2,0,0,0,0,0,0]
-]
-noncomputable def rowTableC9 : List (List Int) := [
-  [8,-3,-3,-3,-3,-3,-3,-3],
-  [7,-3,-3,-3,-3,-3,-3,0],
-  [2,-1,-1,-1,-1,-1,0,0],
-  [5,-3,-3,-3,-3,0,0,0],
-  [4,-3,-3,-3,0,0,0,0],
-  [2,-3,0,0,0,0,0,0],
-  [1,-4,0,0,0,0,0,0],
-  [1,-2,-2,0,0,0,0,0],
-  [3,-4,-4,-4,0,0,0,0],
-  [1,-1,-1,-1,-1,0,0,0],
-  [5,-4,-4,-4,-4,-4,0,0],
-  [3,-2,-2,-2,-2,-2,-2,0],
-  [7,-4,-4,-4,-4,-4,-4,-4],
-  [11,-1,-1,-1,-1,-1,-1,-1],
-  [10,-1,-1,-1,-1,-1,-1,0],
-  [5,-1,0,0,0,0,0,0],
-  [6,-1,-1,0,0,0,0,0],
-  [7,-1,-1,-1,0,0,0,0],
-  [8,-1,-1,-1,-1,0,0,0],
-  [9,-1,-1,-1,-1,-1,0,0]
-]
-noncomputable def rowTableC10 : List (List Int) := [
-  [5,-1,-1,-1,-1,-1,-1,-1],
-  [9,-2,-2,-2,-2,-2,-2,0],
-  [7,-2,-2,-2,-2,0,0,0],
-  [4,-1,-1,-1,-1,-1,0,0],
-  [5,-2,-2,0,0,0,0,0],
-  [3,-1,-1,-1,-1,-1,-1,-1],
-  [8,-3,-3,-3,-3,-3,-3,0],
-  [7,-3,-3,-3,-3,-3,0,0],
-  [4,-3,-3,0,0,0,0,0],
-  [5,-3,-3,-3,0,0,0,0],
-  [2,-1,-1,-1,-1,-1,-1,-1],
-  [7,-4,-4,-4,-4,-4,-4,0],
-  [5,-4,-4,-4,-4,0,0,0],
-  [3,-2,-2,-2,-2,-2,0,0],
-  [3,-4,-4,0,0,0,0,0],
-  [1,-5,0,0,0,0,0,0],
-  [2,-5,-5,0,0,0,0,0],
-  [3,-5,-5,-5,0,0,0,0],
-  [4,-5,-5,-5,-5,0,0,0],
-  [1,-1,-1,-1,-1,-1,0,0]
-]
-noncomputable def rowTableC11 : List (List Int) := [
-  [6,-5,-5,-5,-5,-5,-5,0],
-  [7,-5,-5,-5,-5,-5,-5,-5]
-]
-noncomputable def rowTable : List (List Int) := [rowTableC0,rowTableC1,rowTableC2,rowTableC3,rowTableC4,rowTableC5,rowTableC6,rowTableC7,rowTableC8,rowTableC9,rowTableC10,rowTableC11].flatten
-noncomputable def rows (i : ℕ) : Row 8 := fun j => (rowTable[i-1]?.getD [])[j.val]?.getD 0
-noncomputable def baseTableC0 : List Clause := [
-  [(141,false),(160,false),(159,false),(158,false),(157,false),(156,false),(155,false)],
-  [(141,false),(160,false),(159,false),(158,false),(157,false),(156,false),(175,false)],
-  [(141,false),(160,false),(159,false),(158,false),(177,false),(176,false),(175,false)],
-  [(141,false),(160,false),(179,false),(178,false),(177,false),(176,false),(175,false)],
-  [(127,false),(128,false),(179,false),(178,false),(177,false),(176,false),(175,false)],
-  [(141,false),(160,false),(159,false),(158,false),(157,false),(156,false),(201,false)],
-  [(141,false),(160,false),(159,false),(158,false),(157,false),(202,false),(201,false)],
-  [(141,false),(160,false),(159,false),(158,false),(177,false),(176,false),(201,false)],
-  [(141,false),(160,false),(179,false),(178,false),(177,false),(176,false),(201,false)],
-  [(180,false),(205,false),(129,false),(203,false),(204,false),(202,false),(201,false)],
-  [(161,false),(209,false),(210,false),(144,false),(208,false),(207,false),(206,false)],
-  [(224,true),(7,true),(8,true),(9,true),(10,true),(11,true)],
-  [(225,true),(12,true),(13,true),(14,true),(15,true)],
-  [(226,true),(16,true),(17,true),(18,true)],
-  [(227,true),(19,true),(20,true)],
-  [(228,true),(21,true)],
-  [(229,true),(22,true),(23,true),(24,true),(25,true),(26,true),(27,true),(28,true),(29,true),(30,true),(31,true)],
-  [(230,true),(32,true),(33,true),(34,true),(35,true),(36,true),(37,true),(38,true),(39,true)],
-  [(231,true),(40,true),(41,true),(42,true),(43,true),(44,true),(45,true)],
-  [(232,true),(46,true),(47,true),(48,true),(49,true)]
-]
-noncomputable def baseTableC1 : List Clause := [
-  [(233,true),(50,true),(51,true)],
-  [(234,true),(52,true),(53,true),(54,true),(55,true),(56,true),(57,true),(58,true),(59,true),(60,true),(61,true),(62,true),(63,true)],
-  [(235,true),(64,true),(65,true),(66,true),(67,true),(68,true),(69,true),(70,true),(71,true),(72,true)],
-  [(236,true),(73,true),(74,true),(75,true),(76,true),(77,true),(78,true)],
-  [(237,true),(79,true),(80,true),(81,true)],
-  [(238,true),(82,true),(83,true),(84,true),(85,true),(86,true),(87,true),(88,true),(89,true),(90,true),(91,true),(92,true),(93,true)],
-  [(239,true),(94,true),(95,true),(96,true),(97,true),(98,true),(99,true),(100,true),(101,true)],
-  [(240,true),(102,true),(103,true),(104,true),(105,true)],
-  [(241,true),(106,true),(107,true),(108,true),(109,true),(110,true),(111,true),(112,true),(113,true),(114,true),(115,true)],
-  [(242,true),(116,true),(117,true),(118,true),(119,true),(120,true)],
-  [(243,true),(121,true),(122,true),(123,true),(124,true),(125,true),(126,true)],
-  [(224,false),(225,false),(226,false),(227,false),(228,false)],
-  [(224,false),(225,false),(226,false),(227,false),(232,false)],
-  [(224,false),(225,false),(226,false),(227,false),(233,false)],
-  [(224,false),(225,false),(226,false),(227,false),(243,false)],
-  [(224,false),(225,false),(226,false),(228,false),(237,false)],
-  [(224,false),(225,false),(227,false),(228,false),(231,false)],
-  [(224,false),(225,false),(227,false),(228,false),(232,false)],
-  [(224,false),(225,false),(227,false),(228,false),(233,false)],
-  [(224,false),(225,false),(227,false),(228,false),(236,false)]
-]
-noncomputable def baseTableC2 : List Clause := [
-  [(224,false),(225,false),(227,false),(228,false),(237,false)],
-  [(224,false),(225,false),(227,false),(228,false),(243,false)],
-  [(224,false),(225,false),(227,false),(229,false),(233,false)],
-  [(224,false),(225,false),(227,false),(230,false),(233,false)],
-  [(224,false),(225,false),(227,false),(231,false),(232,false)],
-  [(224,false),(225,false),(227,false),(231,false),(233,false)],
-  [(224,false),(225,false),(227,false),(232,false),(233,false)],
-  [(224,false),(225,false),(227,false),(232,false),(236,false)],
-  [(224,false),(225,false),(227,false),(232,false),(237,false)],
-  [(224,false),(225,false),(227,false),(233,false),(234,false)],
-  [(224,false),(225,false),(227,false),(233,false),(236,false)],
-  [(224,false),(225,false),(227,false),(233,false),(237,false)],
-  [(224,false),(225,false),(227,false),(233,false),(238,false)],
-  [(224,false),(225,false),(227,false),(233,false),(239,false)],
-  [(224,false),(225,false),(227,false),(233,false),(240,false)],
-  [(224,false),(225,false),(227,false),(233,false),(242,false)],
-  [(224,false),(225,false),(227,false),(233,false),(243,false)],
-  [(224,false),(225,false),(227,false),(242,false),(243,false)],
-  [(224,false),(225,false),(228,false),(229,false),(237,false)],
-  [(224,false),(225,false),(228,false),(230,false),(237,false)]
-]
-noncomputable def baseTableC3 : List Clause := [
-  [(224,false),(225,false),(228,false),(231,false),(237,false)],
-  [(224,false),(225,false),(228,false),(232,false),(237,false)],
-  [(224,false),(225,false),(228,false),(233,false),(236,false)],
-  [(224,false),(225,false),(228,false),(233,false),(237,false)],
-  [(224,false),(225,false),(228,false),(237,false),(240,false)],
-  [(224,false),(225,false),(228,false),(237,false),(241,false)],
-  [(224,false),(225,false),(228,false),(237,false),(243,false)],
-  [(224,false),(225,false),(237,false),(242,false),(243,false)],
-  [(224,false),(226,false),(227,false),(228,false),(230,false)],
-  [(224,false),(226,false),(227,false),(228,false),(231,false)],
-  [(224,false),(226,false),(227,false),(228,false),(232,false)],
-  [(224,false),(226,false),(227,false),(228,false),(233,false)],
-  [(224,false),(226,false),(227,false),(228,false),(235,false)],
-  [(224,false),(226,false),(227,false),(228,false),(236,false)],
-  [(224,false),(226,false),(227,false),(228,false),(237,false)],
-  [(224,false),(226,false),(227,false),(228,false),(243,false)],
-  [(224,false),(226,false),(227,false),(229,false),(233,false)],
-  [(224,false),(226,false),(227,false),(230,false),(233,false)],
-  [(224,false),(226,false),(227,false),(231,false),(232,false)],
-  [(224,false),(226,false),(227,false),(231,false),(233,false)]
-]
-noncomputable def baseTableC4 : List Clause := [
-  [(224,false),(226,false),(227,false),(232,false),(233,false)],
-  [(224,false),(226,false),(227,false),(232,false),(236,false)],
-  [(224,false),(226,false),(227,false),(232,false),(243,false)],
-  [(224,false),(226,false),(227,false),(233,false),(235,false)],
-  [(224,false),(226,false),(227,false),(233,false),(236,false)],
-  [(224,false),(226,false),(227,false),(233,false),(239,false)],
-  [(224,false),(226,false),(227,false),(233,false),(240,false)],
-  [(224,false),(226,false),(227,false),(233,false),(243,false)],
-  [(224,false),(226,false),(228,false),(231,false),(237,false)],
-  [(224,false),(226,false),(228,false),(232,false),(233,false)],
-  [(224,false),(226,false),(228,false),(232,false),(237,false)],
-  [(224,false),(226,false),(228,false),(233,false),(236,false)],
-  [(224,false),(226,false),(228,false),(233,false),(237,false)],
-  [(224,false),(226,false),(228,false),(237,false),(243,false)],
-  [(224,false),(226,false),(228,false),(242,false),(243,false)],
-  [(224,false),(227,false),(228,false),(229,false),(236,false)],
-  [(224,false),(227,false),(228,false),(229,false),(237,false)],
-  [(224,false),(227,false),(228,false),(230,false),(237,false)],
-  [(224,false),(227,false),(228,false),(231,false),(237,false)],
-  [(224,false),(227,false),(228,false),(232,false),(233,false)]
-]
-noncomputable def baseTableC5 : List Clause := [
-  [(224,false),(227,false),(228,false),(232,false),(236,false)],
-  [(224,false),(227,false),(228,false),(232,false),(237,false)],
-  [(224,false),(227,false),(228,false),(233,false),(236,false)],
-  [(224,false),(227,false),(228,false),(233,false),(237,false)],
-  [(224,false),(227,false),(228,false),(233,false),(242,false)],
-  [(224,false),(227,false),(228,false),(233,false),(243,false)],
-  [(224,false),(227,false),(228,false),(234,false),(237,false)],
-  [(224,false),(227,false),(228,false),(235,false),(237,false)],
-  [(224,false),(227,false),(228,false),(236,false),(237,false)],
-  [(224,false),(227,false),(228,false),(236,false),(238,false)],
-  [(224,false),(227,false),(228,false),(236,false),(239,false)],
-  [(224,false),(227,false),(228,false),(236,false),(240,false)],
-  [(224,false),(227,false),(228,false),(236,false),(242,false)],
-  [(224,false),(227,false),(228,false),(236,false),(243,false)],
-  [(224,false),(227,false),(228,false),(237,false),(240,false)],
-  [(224,false),(227,false),(228,false),(237,false),(243,false)],
-  [(224,false),(227,false),(229,false),(232,false),(236,false)],
-  [(224,false),(227,false),(229,false),(233,false),(238,false)],
-  [(224,false),(227,false),(229,false),(233,false),(239,false)],
-  [(224,false),(227,false),(229,false),(233,false),(240,false)]
-]
-noncomputable def baseTableC6 : List Clause := [
-  [(224,false),(227,false),(229,false),(233,false),(243,false)],
-  [(224,false),(227,false),(231,false),(232,false),(233,false)],
-  [(224,false),(227,false),(231,false),(232,false),(237,false)],
-  [(224,false),(227,false),(231,false),(233,false),(237,false)],
-  [(224,false),(227,false),(232,false),(233,false),(236,false)],
-  [(224,false),(227,false),(232,false),(233,false),(237,false)],
-  [(224,false),(227,false),(232,false),(233,false),(243,false)],
-  [(224,false),(227,false),(232,false),(236,false),(240,false)],
-  [(224,false),(227,false),(233,false),(238,false),(240,false)],
-  [(224,false),(227,false),(233,false),(239,false),(242,false)],
-  [(224,false),(227,false),(233,false),(240,false),(243,false)],
-  [(224,false),(227,false),(233,false),(242,false),(243,false)],
-  [(224,false),(228,false),(229,false),(232,false),(237,false)],
-  [(224,false),(228,false),(229,false),(233,false),(237,false)],
-  [(224,false),(228,false),(229,false),(237,false),(238,false)],
-  [(224,false),(228,false),(229,false),(237,false),(240,false)],
-  [(224,false),(228,false),(229,false),(237,false),(242,false)],
-  [(224,false),(228,false),(230,false),(232,false),(237,false)],
-  [(224,false),(228,false),(230,false),(233,false),(237,false)],
-  [(224,false),(228,false),(230,false),(237,false),(242,false)]
-]
-noncomputable def baseTableC7 : List Clause := [
-  [(224,false),(228,false),(231,false),(233,false),(236,false)],
-  [(224,false),(228,false),(231,false),(233,false),(237,false)],
-  [(224,false),(228,false),(232,false),(233,false),(236,false)],
-  [(224,false),(228,false),(232,false),(233,false),(237,false)],
-  [(224,false),(228,false),(232,false),(237,false),(239,false)],
-  [(224,false),(228,false),(233,false),(237,false),(239,false)],
-  [(224,false),(228,false),(233,false),(237,false),(240,false)],
-  [(224,false),(228,false),(233,false),(237,false),(243,false)],
-  [(224,false),(228,false),(237,false),(239,false),(240,false)],
-  [(224,false),(228,false),(237,false),(240,false),(242,false)],
-  [(225,false),(226,false),(227,false),(228,false),(229,false)],
-  [(225,false),(226,false),(227,false),(228,false),(230,false)],
-  [(225,false),(226,false),(227,false),(228,false),(231,false)],
-  [(225,false),(226,false),(227,false),(228,false),(232,false)],
-  [(225,false),(226,false),(227,false),(228,false),(233,false)],
-  [(225,false),(226,false),(227,false),(228,false),(234,false)],
-  [(225,false),(226,false),(227,false),(228,false),(236,false)],
-  [(225,false),(226,false),(227,false),(228,false),(237,false)],
-  [(225,false),(226,false),(227,false),(228,false),(240,false)],
-  [(225,false),(226,false),(227,false),(228,false),(242,false)]
-]
-noncomputable def baseTableC8 : List Clause := [
-  [(225,false),(226,false),(227,false),(228,false),(243,false)],
-  [(225,false),(226,false),(227,false),(229,false),(233,false)],
-  [(225,false),(226,false),(227,false),(230,false),(232,false)],
-  [(225,false),(226,false),(227,false),(230,false),(233,false)],
-  [(225,false),(226,false),(227,false),(231,false),(232,false)],
-  [(225,false),(226,false),(227,false),(231,false),(233,false)],
-  [(225,false),(226,false),(227,false),(232,false),(233,false)],
-  [(225,false),(226,false),(227,false),(232,false),(236,false)],
-  [(225,false),(226,false),(227,false),(232,false),(240,false)],
-  [(225,false),(226,false),(227,false),(232,false),(242,false)],
-  [(225,false),(226,false),(227,false),(233,false),(234,false)],
-  [(225,false),(226,false),(227,false),(233,false),(235,false)],
-  [(225,false),(226,false),(227,false),(233,false),(236,false)],
-  [(225,false),(226,false),(227,false),(233,false),(240,false)],
-  [(225,false),(226,false),(227,false),(233,false),(243,false)],
-  [(225,false),(226,false),(227,false),(242,false),(243,false)],
-  [(225,false),(226,false),(228,false),(229,false),(237,false)],
-  [(225,false),(226,false),(228,false),(230,false),(237,false)],
-  [(225,false),(226,false),(228,false),(231,false),(237,false)],
-  [(225,false),(226,false),(228,false),(232,false),(237,false)]
-]
-noncomputable def baseTableC9 : List Clause := [
-  [(225,false),(226,false),(228,false),(233,false),(236,false)],
-  [(225,false),(226,false),(228,false),(233,false),(237,false)],
-  [(225,false),(226,false),(228,false),(237,false),(243,false)],
-  [(225,false),(227,false),(228,false),(229,false),(231,false)],
-  [(225,false),(227,false),(228,false),(229,false),(236,false)],
-  [(225,false),(227,false),(228,false),(229,false),(237,false)],
-  [(225,false),(227,false),(228,false),(230,false),(231,false)],
-  [(225,false),(227,false),(228,false),(230,false),(232,false)],
-  [(225,false),(227,false),(228,false),(230,false),(233,false)],
-  [(225,false),(227,false),(228,false),(230,false),(236,false)],
-  [(225,false),(227,false),(228,false),(230,false),(237,false)],
-  [(225,false),(227,false),(228,false),(230,false),(243,false)],
-  [(225,false),(227,false),(228,false),(231,false),(232,false)],
-  [(225,false),(227,false),(228,false),(231,false),(233,false)],
-  [(225,false),(227,false),(228,false),(231,false),(236,false)],
-  [(225,false),(227,false),(228,false),(231,false),(237,false)],
-  [(225,false),(227,false),(228,false),(231,false),(242,false)],
-  [(225,false),(227,false),(228,false),(231,false),(243,false)],
-  [(225,false),(227,false),(228,false),(232,false),(233,false)],
-  [(225,false),(227,false),(228,false),(232,false),(236,false)]
-]
-noncomputable def baseTableC10 : List Clause := [
-  [(225,false),(227,false),(228,false),(232,false),(237,false)],
-  [(225,false),(227,false),(228,false),(232,false),(240,false)],
-  [(225,false),(227,false),(228,false),(232,false),(242,false)],
-  [(225,false),(227,false),(228,false),(232,false),(243,false)],
-  [(225,false),(227,false),(228,false),(233,false),(236,false)],
-  [(225,false),(227,false),(228,false),(233,false),(237,false)],
-  [(225,false),(227,false),(228,false),(233,false),(243,false)],
-  [(225,false),(227,false),(228,false),(234,false),(237,false)],
-  [(225,false),(227,false),(228,false),(236,false),(237,false)],
-  [(225,false),(227,false),(228,false),(236,false),(242,false)],
-  [(225,false),(227,false),(228,false),(237,false),(243,false)],
-  [(225,false),(227,false),(229,false),(230,false),(233,false)],
-  [(225,false),(227,false),(229,false),(231,false),(233,false)],
-  [(225,false),(227,false),(229,false),(232,false),(233,false)],
-  [(225,false),(227,false),(229,false),(233,false),(234,false)],
-  [(225,false),(227,false),(229,false),(233,false),(242,false)],
-  [(225,false),(227,false),(230,false),(231,false),(233,false)],
-  [(225,false),(227,false),(230,false),(232,false),(233,false)],
-  [(225,false),(227,false),(230,false),(232,false),(236,false)],
-  [(225,false),(227,false),(230,false),(233,false),(234,false)]
-]
-noncomputable def baseTableC11 : List Clause := [
-  [(225,false),(227,false),(230,false),(233,false),(236,false)],
-  [(225,false),(227,false),(230,false),(233,false),(237,false)],
-  [(225,false),(227,false),(230,false),(233,false),(238,false)],
-  [(225,false),(227,false),(230,false),(233,false),(240,false)],
-  [(225,false),(227,false),(230,false),(242,false),(243,false)],
-  [(225,false),(227,false),(231,false),(232,false),(233,false)],
-  [(225,false),(227,false),(231,false),(233,false),(234,false)],
-  [(225,false),(227,false),(231,false),(233,false),(236,false)],
-  [(225,false),(227,false),(231,false),(233,false),(237,false)],
-  [(225,false),(227,false),(231,false),(233,false),(240,false)],
-  [(225,false),(227,false),(231,false),(233,false),(242,false)],
-  [(225,false),(227,false),(232,false),(233,false),(236,false)],
-  [(225,false),(227,false),(232,false),(233,false),(237,false)],
-  [(225,false),(227,false),(232,false),(233,false),(240,false)],
-  [(225,false),(227,false),(232,false),(236,false),(239,false)],
-  [(225,false),(227,false),(232,false),(236,false),(240,false)],
-  [(225,false),(227,false),(232,false),(242,false),(243,false)],
-  [(225,false),(227,false),(233,false),(236,false),(242,false)],
-  [(225,false),(227,false),(240,false),(242,false),(243,false)],
-  [(225,false),(228,false),(229,false),(230,false),(237,false)]
-]
-noncomputable def baseTableC12 : List Clause := [
-  [(225,false),(228,false),(229,false),(232,false),(237,false)],
-  [(225,false),(228,false),(229,false),(233,false),(236,false)],
-  [(225,false),(228,false),(229,false),(233,false),(237,false)],
-  [(225,false),(228,false),(229,false),(237,false),(242,false)],
-  [(225,false),(228,false),(229,false),(237,false),(243,false)],
-  [(225,false),(228,false),(230,false),(233,false),(237,false)],
-  [(225,false),(228,false),(230,false),(234,false),(237,false)],
-  [(225,false),(228,false),(230,false),(237,false),(243,false)],
-  [(225,false),(228,false),(230,false),(242,false),(243,false)],
-  [(225,false),(228,false),(231,false),(232,false),(237,false)],
-  [(225,false),(228,false),(231,false),(233,false),(236,false)],
-  [(225,false),(228,false),(231,false),(233,false),(237,false)],
-  [(225,false),(228,false),(232,false),(233,false),(236,false)],
-  [(225,false),(228,false),(232,false),(233,false),(237,false)],
-  [(225,false),(228,false),(232,false),(237,false),(240,false)],
-  [(225,false),(228,false),(232,false),(237,false),(243,false)],
-  [(225,false),(228,false),(233,false),(234,false),(237,false)],
-  [(225,false),(228,false),(233,false),(236,false),(237,false)],
-  [(225,false),(228,false),(233,false),(236,false),(240,false)],
-  [(225,false),(228,false),(233,false),(236,false),(243,false)]
-]
-noncomputable def baseTableC13 : List Clause := [
-  [(225,false),(228,false),(233,false),(237,false),(239,false)],
-  [(225,false),(228,false),(233,false),(237,false),(240,false)],
-  [(225,false),(228,false),(233,false),(237,false),(243,false)],
-  [(225,false),(228,false),(237,false),(240,false),(243,false)],
-  [(225,false),(232,false),(237,false),(242,false),(243,false)],
-  [(226,false),(227,false),(228,false),(229,false),(232,false)],
-  [(226,false),(227,false),(228,false),(229,false),(233,false)],
-  [(226,false),(227,false),(228,false),(230,false),(231,false)],
-  [(226,false),(227,false),(228,false),(230,false),(232,false)],
-  [(226,false),(227,false),(228,false),(230,false),(233,false)],
-  [(226,false),(227,false),(228,false),(230,false),(237,false)],
-  [(226,false),(227,false),(228,false),(230,false),(242,false)],
-  [(226,false),(227,false),(228,false),(231,false),(232,false)],
-  [(226,false),(227,false),(228,false),(231,false),(233,false)],
-  [(226,false),(227,false),(228,false),(231,false),(236,false)],
-  [(226,false),(227,false),(228,false),(231,false),(237,false)],
-  [(226,false),(227,false),(228,false),(231,false),(242,false)],
-  [(226,false),(227,false),(228,false),(231,false),(243,false)],
-  [(226,false),(227,false),(228,false),(232,false),(233,false)],
-  [(226,false),(227,false),(228,false),(232,false),(235,false)]
-]
-noncomputable def baseTableC14 : List Clause := [
-  [(226,false),(227,false),(228,false),(232,false),(236,false)],
-  [(226,false),(227,false),(228,false),(232,false),(237,false)],
-  [(226,false),(227,false),(228,false),(232,false),(240,false)],
-  [(226,false),(227,false),(228,false),(232,false),(242,false)],
-  [(226,false),(227,false),(228,false),(232,false),(243,false)],
-  [(226,false),(227,false),(228,false),(233,false),(235,false)],
-  [(226,false),(227,false),(228,false),(233,false),(236,false)],
-  [(226,false),(227,false),(228,false),(233,false),(237,false)],
-  [(226,false),(227,false),(228,false),(233,false),(240,false)],
-  [(226,false),(227,false),(228,false),(233,false),(242,false)],
-  [(226,false),(227,false),(228,false),(233,false),(243,false)],
-  [(226,false),(227,false),(228,false),(234,false),(237,false)],
-  [(226,false),(227,false),(228,false),(235,false),(236,false)],
-  [(226,false),(227,false),(228,false),(235,false),(237,false)],
-  [(226,false),(227,false),(228,false),(235,false),(242,false)],
-  [(226,false),(227,false),(228,false),(236,false),(237,false)],
-  [(226,false),(227,false),(228,false),(236,false),(242,false)],
-  [(226,false),(227,false),(228,false),(236,false),(243,false)],
-  [(226,false),(227,false),(228,false),(237,false),(242,false)],
-  [(226,false),(227,false),(229,false),(231,false),(233,false)]
-]
-noncomputable def baseTableC15 : List Clause := [
-  [(226,false),(227,false),(229,false),(232,false),(233,false)],
-  [(226,false),(227,false),(229,false),(233,false),(235,false)],
-  [(226,false),(227,false),(230,false),(231,false),(233,false)],
-  [(226,false),(227,false),(230,false),(232,false),(233,false)],
-  [(226,false),(227,false),(230,false),(233,false),(235,false)],
-  [(226,false),(227,false),(230,false),(233,false),(236,false)],
-  [(226,false),(227,false),(230,false),(233,false),(240,false)],
-  [(226,false),(227,false),(230,false),(233,false),(242,false)],
-  [(226,false),(227,false),(230,false),(233,false),(243,false)],
-  [(226,false),(227,false),(231,false),(232,false),(233,false)],
-  [(226,false),(227,false),(231,false),(232,false),(236,false)],
-  [(226,false),(227,false),(231,false),(232,false),(240,false)],
-  [(226,false),(227,false),(231,false),(232,false),(243,false)],
-  [(226,false),(227,false),(231,false),(233,false),(235,false)],
-  [(226,false),(227,false),(231,false),(233,false),(236,false)],
-  [(226,false),(227,false),(231,false),(233,false),(240,false)],
-  [(226,false),(227,false),(231,false),(233,false),(243,false)],
-  [(226,false),(227,false),(231,false),(242,false),(243,false)],
-  [(226,false),(227,false),(232,false),(233,false),(235,false)],
-  [(226,false),(227,false),(232,false),(233,false),(236,false)]
-]
-noncomputable def baseTableC16 : List Clause := [
-  [(226,false),(227,false),(232,false),(233,false),(240,false)],
-  [(226,false),(227,false),(232,false),(233,false),(243,false)],
-  [(226,false),(227,false),(232,false),(236,false),(240,false)],
-  [(226,false),(227,false),(232,false),(236,false),(243,false)],
-  [(226,false),(227,false),(232,false),(242,false),(243,false)],
-  [(226,false),(227,false),(233,false),(235,false),(240,false)],
-  [(226,false),(227,false),(233,false),(235,false),(242,false)],
-  [(226,false),(227,false),(233,false),(235,false),(243,false)],
-  [(226,false),(227,false),(233,false),(236,false),(242,false)],
-  [(226,false),(227,false),(233,false),(236,false),(243,false)],
-  [(226,false),(228,false),(229,false),(231,false),(237,false)],
-  [(226,false),(228,false),(230,false),(232,false),(237,false)],
-  [(226,false),(228,false),(230,false),(237,false),(243,false)],
-  [(226,false),(228,false),(231,false),(232,false),(237,false)],
-  [(226,false),(228,false),(231,false),(233,false),(236,false)],
-  [(226,false),(228,false),(231,false),(233,false),(237,false)],
-  [(226,false),(228,false),(231,false),(235,false),(237,false)],
-  [(226,false),(228,false),(231,false),(237,false),(243,false)],
-  [(226,false),(228,false),(232,false),(233,false),(236,false)],
-  [(226,false),(228,false),(232,false),(233,false),(237,false)]
-]
-noncomputable def baseTableC17 : List Clause := [
-  [(226,false),(228,false),(232,false),(235,false),(237,false)],
-  [(226,false),(228,false),(233,false),(236,false),(242,false)],
-  [(226,false),(228,false),(233,false),(237,false),(239,false)],
-  [(226,false),(232,false),(237,false),(242,false),(243,false)],
-  [(227,false),(228,false),(229,false),(232,false),(237,false)],
-  [(227,false),(228,false),(230,false),(232,false),(237,false)],
-  [(227,false),(228,false),(230,false),(233,false),(237,false)],
-  [(227,false),(228,false),(230,false),(236,false),(237,false)],
-  [(227,false),(228,false),(231,false),(232,false),(236,false)],
-  [(227,false),(228,false),(231,false),(232,false),(237,false)],
-  [(227,false),(228,false),(231,false),(233,false),(237,false)],
-  [(227,false),(228,false),(231,false),(236,false),(237,false)],
-  [(227,false),(228,false),(231,false),(237,false),(243,false)],
-  [(227,false),(228,false),(232,false),(233,false),(236,false)],
-  [(227,false),(228,false),(232,false),(233,false),(237,false)],
-  [(227,false),(228,false),(232,false),(236,false),(237,false)],
-  [(227,false),(228,false),(232,false),(236,false),(240,false)],
-  [(227,false),(228,false),(232,false),(236,false),(243,false)],
-  [(227,false),(228,false),(232,false),(237,false),(243,false)],
-  [(227,false),(228,false),(233,false),(236,false),(237,false)]
-]
-noncomputable def baseTableC18 : List Clause := [
-  [(227,false),(228,false),(233,false),(236,false),(240,false)],
-  [(227,false),(228,false),(233,false),(236,false),(242,false)],
-  [(227,false),(228,false),(233,false),(237,false),(239,false)],
-  [(227,false),(228,false),(233,false),(237,false),(242,false)],
-  [(227,false),(228,false),(233,false),(237,false),(243,false)],
-  [(227,false),(228,false),(233,false),(240,false),(243,false)],
-  [(227,false),(228,false),(236,false),(237,false),(242,false)],
-  [(227,false),(229,false),(231,false),(233,false),(243,false)],
-  [(227,false),(229,false),(232,false),(233,false),(236,false)],
-  [(227,false),(230,false),(232,false),(233,false),(236,false)],
-  [(227,false),(231,false),(233,false),(236,false),(243,false)],
-  [(227,false),(232,false),(233,false),(236,false),(240,false)],
-  [(227,false),(232,false),(236,false),(239,false),(240,false)],
-  [(227,false),(232,false),(236,false),(239,false),(243,false)],
-  [(227,false),(232,false),(236,false),(242,false),(243,false)],
-  [(227,false),(232,false),(237,false),(242,false),(243,false)],
-  [(228,false),(230,false),(232,false),(233,false),(236,false)],
-  [(228,false),(230,false),(232,false),(233,false),(237,false)],
-  [(228,false),(230,false),(232,false),(237,false),(242,false)],
-  [(228,false),(231,false),(232,false),(233,false),(236,false)]
-]
-noncomputable def baseTableC19 : List Clause := [
-  [(228,false),(231,false),(232,false),(233,false),(237,false)],
-  [(228,false),(231,false),(233,false),(237,false),(243,false)],
-  [(228,false),(232,false),(233,false),(237,false),(239,false)],
-  [(228,false),(232,false),(233,false),(237,false),(243,false)],
-  [(228,false),(233,false),(237,false),(239,false),(242,false)],
-  [(228,false),(233,false),(237,false),(242,false),(243,false)],
-  [(1,true)],
-  [(7,false)],
-  [(12,false)],
-  [(19,false)],
-  [(141,true)]
-]
-noncomputable def baseTable : List Clause := [baseTableC0,baseTableC1,baseTableC2,baseTableC3,baseTableC4,baseTableC5,baseTableC6,baseTableC7,baseTableC8,baseTableC9,baseTableC10,baseTableC11,baseTableC12,baseTableC13,baseTableC14,baseTableC15,baseTableC16,baseTableC17,baseTableC18,baseTableC19].flatten
-noncomputable def conflictTableC0 : List (Clause × Conflict) := [
-  ([(49,true),(46,true)], ⟨0, 0, [(46,1),(49,1)]⟩),
-  ([(2,true),(1,true)], ⟨0, 0, [(1,1),(2,-1)]⟩),
-  ([(3,true),(1,true)], ⟨0, 0, [(1,1),(3,-1)]⟩),
-  ([(21,true),(11,true)], ⟨0, 0, [(11,-1),(21,1)]⟩),
-  ([(21,true),(15,true)], ⟨0, 0, [(15,-1),(21,1)]⟩),
-  ([(21,true),(18,true)], ⟨0, 0, [(18,-1),(21,1)]⟩),
-  ([(21,true),(20,true)], ⟨0, 0, [(20,-1),(21,1)]⟩),
-  ([(16,true),(13,true)], ⟨0, 0, [(13,-1),(16,1)]⟩),
-  ([(40,true),(16,true)], ⟨0, 0, [(16,-1),(40,1)]⟩),
-  ([(59,false),(1,true),(33,true)], ⟨59, 1, [(1,1),(33,-1)]⟩),
-  ([(33,true),(30,true)], ⟨0, 0, [(30,1),(33,1)]⟩),
-  ([(33,true),(24,true)], ⟨0, 0, [(24,-1),(33,1)]⟩),
-  ([(60,false),(1,true),(34,true)], ⟨60, 1, [(1,1),(34,-1)]⟩),
-  ([(55,false),(1,true),(34,true),(21,true)], ⟨55, 1, [(1,-1),(21,1),(34,1)]⟩),
-  ([(59,false),(1,true),(37,true),(16,true)], ⟨59, 1, [(1,1),(16,-1),(37,1)]⟩),
-  ([(37,true),(29,true)], ⟨0, 0, [(29,1),(37,-1)]⟩)
-]
-noncomputable def conflictTableC1 : List (Clause × Conflict) := [
-  ([(37,true),(24,true),(16,true)], ⟨0, 0, [(16,1),(24,-1),(37,-1)]⟩),
-  ([(75,false),(47,true),(1,true)], ⟨75, 1, [(1,1),(47,-1)]⟩),
-  ([(128,true),(120,true),(1,true),(32,true),(21,true)], ⟨0, 0, [(21,-1),(32,1),(120,-1)]⟩),
-  ([(58,false),(1,true),(32,true)], ⟨58, 1, [(1,1),(32,-1)]⟩),
-  ([(71,false),(1,true),(16,true)], ⟨71, 1, [(1,1),(16,-1)]⟩),
-  ([(44,false),(128,true),(1,true),(16,true)], ⟨44, 1, [(1,-1),(16,-1),(128,1)]⟩),
-  ([(12,false),(128,true),(1,true),(37,true)], ⟨12, 1, [(1,-1),(37,-1),(128,1)]⟩),
-  ([(47,true),(43,true)], ⟨0, 0, [(43,1),(47,1)]⟩),
-  ([(13,true),(9,true)], ⟨0, 0, [(9,-1),(13,1)]⟩),
-  ([(127,true),(44,true),(13,true)], ⟨0, 0, [(13,-1),(44,-1),(127,1)]⟩),
-  ([(23,true),(8,true)], ⟨0, 0, [(8,-1),(23,1)]⟩),
-  ([(33,true),(13,true)], ⟨0, 0, [(13,-1),(33,1)]⟩),
-  ([(22,true),(8,true)], ⟨0, 0, [(8,-1),(22,1)]⟩),
-  ([(36,true),(27,true)], ⟨0, 0, [(27,1),(36,-1)]⟩),
-  ([(35,true),(27,true)], ⟨0, 0, [(27,1),(35,1)]⟩),
-  ([(39,true),(25,true),(8,true)], ⟨0, 0, [(8,-1),(25,1),(39,1)]⟩)
-]
-noncomputable def conflictTableC2 : List (Clause × Conflict) := [
-  ([(35,true),(25,true),(21,true),(8,true)], ⟨0, 0, [(8,-1),(21,1),(25,1),(35,-1)]⟩),
-  ([(34,true),(25,true)], ⟨0, 0, [(25,-1),(34,1)]⟩),
-  ([(36,true),(26,true),(8,true)], ⟨0, 0, [(8,-1),(26,1),(36,1)]⟩),
-  ([(39,true),(26,true),(21,true)], ⟨0, 0, [(21,1),(26,-1),(39,-1)]⟩),
-  ([(35,true),(26,true)], ⟨0, 0, [(26,-1),(35,1)]⟩),
-  ([(38,true),(30,true)], ⟨0, 0, [(30,1),(38,-1)]⟩),
-  ([(39,true),(31,true)], ⟨0, 0, [(31,1),(39,-1)]⟩),
-  ([(35,true),(31,true),(21,true)], ⟨0, 0, [(21,-1),(31,1),(35,1)]⟩),
-  ([(34,true),(31,true)], ⟨0, 0, [(31,1),(34,1)]⟩),
-  ([(32,true),(29,true)], ⟨0, 0, [(29,1),(32,1)]⟩),
-  ([(38,true),(24,true),(8,true)], ⟨0, 0, [(8,-1),(24,1),(38,1)]⟩),
-  ([(16,true),(9,true)], ⟨0, 0, [(9,-1),(16,1)]⟩),
-  ([(40,true),(13,true)], ⟨0, 0, [(13,-1),(40,1)]⟩),
-  ([(16,true),(14,true)], ⟨0, 0, [(14,-1),(16,1)]⟩),
-  ([(75,true),(47,false),(1,true)], ⟨47, 1, [(1,1),(75,-1)]⟩),
-  ([(77,false),(46,true),(1,true)], ⟨77, 1, [(1,1),(46,-1)]⟩)
-]
-noncomputable def conflictTableC3 : List (Clause × Conflict) := [
-  ([(78,false),(47,true),(44,true),(1,true),(21,true),(16,true)], ⟨78, 1, [(1,1),(16,-1),(21,1),(44,-1),(47,-1)]⟩),
-  ([(70,false),(47,true),(1,true),(21,true),(16,true)], ⟨70, 1, [(1,1),(16,-1),(21,1),(47,-1)]⟩),
-  ([(41,true),(17,true)], ⟨0, 0, [(17,-1),(41,1)]⟩),
-  ([(40,true),(17,true)], ⟨0, 0, [(17,-1),(40,1)]⟩),
-  ([(17,true),(14,true)], ⟨0, 0, [(14,-1),(17,1)]⟩),
-  ([(17,true),(10,true)], ⟨0, 0, [(10,-1),(17,1)]⟩),
-  ([(47,true),(25,true),(21,true),(13,true)], ⟨0, 0, [(13,1),(21,-1),(25,-1),(47,1)]⟩),
-  ([(50,true),(21,true)], ⟨0, 0, [(21,-1),(50,1)]⟩),
-  ([(51,true),(44,true),(21,true),(17,true)], ⟨0, 0, [(17,-1),(21,1),(44,-1),(51,1)]⟩),
-  ([(17,true),(15,true)], ⟨0, 0, [(15,-1),(17,1)]⟩),
-  ([(51,true),(127,true),(20,true)], ⟨0, 0, [(20,-1),(51,-1),(127,1)]⟩),
-  ([(50,true),(20,true)], ⟨0, 0, [(20,-1),(50,1)]⟩),
-  ([(20,true),(11,true)], ⟨0, 0, [(11,-1),(20,1)]⟩),
-  ([(39,true),(24,true),(17,true),(13,true),(8,true)], ⟨0, 0, [(8,-1),(24,1),(39,1)]⟩),
-  ([(49,true),(25,true),(13,true)], ⟨0, 0, [(13,1),(25,-1),(49,-1)]⟩),
-  ([(46,true),(25,true),(8,true)], ⟨0, 0, [(25,-1),(46,1)]⟩)
-]
-noncomputable def conflictTableC4 : List (Clause × Conflict) := [
-  ([(35,true),(30,true),(20,true)], ⟨0, 0, [(20,-1),(30,1),(35,1)]⟩),
-  ([(49,true),(29,true),(17,true),(13,true)], ⟨0, 0, [(13,1),(17,-1),(29,1),(49,-1)]⟩),
-  ([(46,true),(17,true)], ⟨0, 0, [(17,-1),(46,1)]⟩),
-  ([(81,true),(1,true),(18,true)], ⟨0, 0, [(1,1),(18,-1),(81,-1)]⟩),
-  ([(51,true),(42,true),(16,true)], ⟨0, 0, [(16,1),(42,-1),(51,-1)]⟩),
-  ([(51,true),(48,true)], ⟨0, 0, [(48,1),(51,-1)]⟩),
-  ([(50,true),(47,true)], ⟨0, 0, [(47,-1),(50,1)]⟩),
-  ([(50,true),(48,true)], ⟨0, 0, [(48,1),(50,1)]⟩),
-  ([(70,false),(41,true),(1,true)], ⟨70, 1, [(1,1),(41,-1)]⟩),
-  ([(66,false),(47,true),(1,true),(16,true)], ⟨66, 1, [(1,-1),(16,1),(47,1)]⟩),
-  ([(79,true),(47,true)], ⟨0, 0, [(47,-1),(79,1)]⟩),
-  ([(48,true),(16,true),(42,false)], ⟨42, 1, [(16,1),(48,-1)]⟩),
-  ([(21,true),(16,true),(126,false)], ⟨126, 1, [(16,1),(21,-1)]⟩),
-  ([(79,true),(51,true)], ⟨0, 0, [(51,1),(79,1)]⟩),
-  ([(80,true),(51,true)], ⟨0, 0, [(51,1),(80,-1)]⟩),
-  ([(75,true),(67,true)], ⟨0, 0, [(67,1),(75,-1)]⟩)
-]
-noncomputable def conflictTableC5 : List (Clause × Conflict) := [
-  ([(74,true),(51,true),(17,true)], ⟨0, 0, [(17,-1),(51,1),(74,1)]⟩),
-  ([(74,true),(18,true)], ⟨0, 0, [(18,-1),(74,1)]⟩),
-  ([(50,true),(18,true)], ⟨0, 0, [(18,-1),(50,1)]⟩),
-  ([(80,true),(66,true),(16,true)], ⟨0, 0, [(16,1),(66,-1),(80,-1)]⟩),
-  ([(79,true),(50,true)], ⟨0, 0, [(50,-1),(79,1)]⟩),
-  ([(76,true),(81,true)], ⟨0, 0, [(76,1),(81,-1)]⟩),
-  ([(71,true),(63,true)], ⟨0, 0, [(63,1),(71,-1)]⟩),
-  ([(72,true),(63,true)], ⟨0, 0, [(63,1),(72,-1)]⟩),
-  ([(57,true),(68,true)], ⟨0, 0, [(57,1),(68,-1)]⟩),
-  ([(56,true),(67,true)], ⟨0, 0, [(56,1),(67,-1)]⟩),
-  ([(71,true),(62,true)], ⟨0, 0, [(62,1),(71,-1)]⟩),
-  ([(74,true),(62,true),(50,true),(17,true),(13,true)], ⟨0, 0, [(13,1),(17,-1),(50,-1),(62,1),(74,1)]⟩),
-  ([(39,true),(27,true)], ⟨0, 0, [(27,1),(39,-1)]⟩),
-  ([(34,true),(27,true)], ⟨0, 0, [(27,1),(34,1)]⟩),
-  ([(45,true),(39,true)], ⟨0, 0, [(39,1),(45,-1)]⟩),
-  ([(34,true),(26,true)], ⟨0, 0, [(26,-1),(34,1)]⟩)
-]
-noncomputable def conflictTableC6 : List (Clause × Conflict) := [
-  ([(64,true),(44,true)], ⟨0, 0, [(44,1),(64,1)]⟩),
-  ([(34,true),(29,true),(17,true)], ⟨0, 0, [(17,-1),(29,1),(34,1)]⟩),
-  ([(52,true),(29,true)], ⟨0, 0, [(29,1),(52,1)]⟩),
-  ([(58,true),(29,true)], ⟨0, 0, [(29,1),(58,-1)]⟩),
-  ([(54,true),(29,true),(17,true)], ⟨0, 0, [(17,-1),(29,1),(54,1)]⟩),
-  ([(60,true),(51,true),(67,true),(29,true)], ⟨0, 0, [(29,1),(51,-1),(60,-1),(67,1)]⟩),
-  ([(63,true),(51,true),(67,true)], ⟨0, 0, [(51,1),(63,1),(67,-1)]⟩),
-  ([(51,true),(35,true),(13,true)], ⟨0, 0, [(13,1),(35,-1),(51,-1)]⟩),
-  ([(44,true),(13,true),(8,true),(28,false)], ⟨28, 1, [(8,-1),(13,1),(44,1)]⟩),
-  ([(85,false),(55,true),(8,true)], ⟨85, 1, [(8,1),(55,-1)]⟩),
-  ([(141,true),(34,true),(17,true),(8,true),(28,false)], ⟨28, 1, [(8,-1),(17,-1),(34,1),(141,1)]⟩),
-  ([(55,true),(75,false),(13,true)], ⟨75, 1, [(13,1),(55,-1)]⟩),
-  ([(44,false),(141,true),(34,true),(17,true),(13,true)], ⟨44, 1, [(13,-1),(17,-1),(34,1),(141,1)]⟩),
-  ([(49,false),(34,true),(13,true)], ⟨49, 1, [(13,1),(34,-1)]⟩),
-  ([(51,true),(141,true),(34,true),(13,true),(20,false)], ⟨20, 1, [(13,-1),(34,1),(51,-1),(141,1)]⟩),
-  ([(51,true),(55,true),(61,false),(17,true)], ⟨61, 1, [(17,1),(51,-1),(55,-1)]⟩)
-]
-noncomputable def conflictTableC7 : List (Clause × Conflict) := [
-  ([(52,true),(37,true)], ⟨0, 0, [(37,1),(52,1)]⟩),
-  ([(54,true),(25,true)], ⟨0, 0, [(25,-1),(54,1)]⟩),
-  ([(52,true),(25,true),(17,true)], ⟨0, 0, [(25,-1),(52,1)]⟩),
-  ([(57,true),(81,true),(17,true)], ⟨0, 0, [(57,1),(81,-1)]⟩),
-  ([(13,true),(10,true)], ⟨0, 0, [(10,-1),(13,1)]⟩),
-  ([(32,true),(8,true)], ⟨0, 0, [(8,-1),(32,1)]⟩),
-  ([(38,true),(31,true)], ⟨0, 0, [(31,1),(38,-1)]⟩),
-  ([(43,true),(36,true)], ⟨0, 0, [(36,1),(43,-1)]⟩),
-  ([(41,true),(39,true)], ⟨0, 0, [(39,1),(41,1)]⟩),
-  ([(38,true),(27,true)], ⟨0, 0, [(27,1),(38,-1)]⟩),
-  ([(63,true),(1,true),(17,true)], ⟨0, 0, [(1,-1),(17,1),(63,1)]⟩),
-  ([(51,true),(26,true),(13,true)], ⟨0, 0, [(13,1),(26,-1),(51,-1)]⟩),
-  ([(60,true),(75,true),(141,true),(50,true),(13,true)], ⟨0, 0, [(13,-3),(50,2),(60,-2),(75,2),(141,1)]⟩),
-  ([(60,true),(1,true),(25,true)], ⟨0, 0, [(1,1),(25,-1),(60,-1)]⟩),
-  ([(76,true),(50,true),(44,true),(1,true),(17,true)], ⟨0, 0, [(1,-1),(50,1),(76,1)]⟩),
-  ([(14,true),(10,true)], ⟨0, 0, [(10,-1),(14,1)]⟩)
-]
-noncomputable def conflictTableC8 : List (Clause × Conflict) := [
-  ([(18,true),(15,true)], ⟨0, 0, [(15,-1),(18,1)]⟩),
-  ([(16,true),(10,true)], ⟨0, 0, [(10,-1),(16,1)]⟩),
-  ([(22,true),(9,true)], ⟨0, 0, [(9,-1),(22,1)]⟩),
-  ([(40,true),(30,true)], ⟨0, 0, [(30,1),(40,1)]⟩),
-  ([(23,true),(9,true)], ⟨0, 0, [(9,-1),(23,1)]⟩),
-  ([(32,true),(9,true)], ⟨0, 0, [(9,-1),(32,1)]⟩),
-  ([(45,true),(25,true),(9,true)], ⟨0, 0, [(9,-1),(25,1),(45,1)]⟩),
-  ([(69,true),(44,true)], ⟨0, 0, [(44,1),(69,-1)]⟩),
-  ([(49,false),(25,true),(9,true)], ⟨49, 1, [(9,1),(25,-1)]⟩),
-  ([(59,true),(9,true),(163,false)], ⟨163, 1, [(9,1),(59,1)]⟩),
-  ([(24,true),(9,true)], ⟨0, 0, [(9,-1),(24,1)]⟩),
-  ([(34,true),(14,true)], ⟨0, 0, [(14,-1),(34,1)]⟩),
-  ([(44,true),(38,true)], ⟨0, 0, [(38,1),(44,-1)]⟩),
-  ([(77,true),(63,true),(28,true),(9,true)], ⟨0, 0, [(63,1),(77,-1)]⟩),
-  ([(60,true),(77,true),(44,true),(37,true),(28,true),(9,true)], ⟨0, 0, [(60,1),(77,-1)]⟩),
-  ([(14,true),(11,true)], ⟨0, 0, [(11,-1),(14,1)]⟩)
-]
-noncomputable def conflictTableC9 : List (Clause × Conflict) := [
-  ([(49,true),(25,true),(8,true)], ⟨0, 0, [(8,1),(25,-1),(49,-1)]⟩),
-  ([(44,true),(25,true),(8,true)], ⟨0, 0, [(8,1),(25,-1),(44,-1)]⟩),
-  ([(33,true),(14,true)], ⟨0, 0, [(14,-1),(33,1)]⟩),
-  ([(75,true),(81,true),(25,true),(8,true)], ⟨0, 0, [(8,1),(25,-1),(75,-1),(81,1)]⟩),
-  ([(67,true),(81,true),(44,true)], ⟨0, 0, [(44,-1),(67,1),(81,-1)]⟩),
-  ([(44,true),(28,true),(14,true),(8,true)], ⟨0, 0, [(8,1),(14,-1),(28,1),(44,-1)]⟩),
-  ([(81,true),(102,true),(37,true),(8,true)], ⟨0, 0, [(8,-1),(81,1),(102,1)]⟩),
-  ([(64,true),(45,true)], ⟨0, 0, [(45,1),(64,1)]⟩),
-  ([(75,true),(56,true)], ⟨0, 0, [(56,1),(75,-1)]⟩),
-  ([(75,true),(43,true)], ⟨0, 0, [(43,1),(75,-1)]⟩),
-  ([(75,true),(81,true),(45,true)], ⟨0, 0, [(45,1),(75,-1),(81,1)]⟩),
-  ([(16,true),(15,true)], ⟨0, 0, [(15,-1),(16,1)]⟩),
-  ([(40,true),(38,true)], ⟨0, 0, [(38,1),(40,1)]⟩),
-  ([(44,true),(37,true),(28,true),(9,true),(161,false)], ⟨161, 1, [(9,1),(28,1),(37,1),(44,1)]⟩),
-  ([(51,true),(18,true),(14,true),(37,false)], ⟨37, 1, [(14,-1),(18,1),(51,1)]⟩),
-  ([(76,true),(1,true),(18,true)], ⟨0, 0, [(1,1),(18,-1),(76,-1)]⟩)
-]
-noncomputable def conflictTableC10 : List (Clause × Conflict) := [
-  ([(127,true),(44,true),(14,true)], ⟨0, 0, [(14,-1),(44,-1),(127,1)]⟩),
-  ([(73,true),(128,true),(14,true)], ⟨0, 0, [(14,-3),(73,1),(128,1)]⟩),
-  ([(40,true),(14,true)], ⟨0, 0, [(14,-1),(40,1)]⟩),
-  ([(44,true),(39,true)], ⟨0, 0, [(39,1),(44,-1)]⟩),
-  ([(39,true),(24,true),(8,true)], ⟨0, 0, [(8,-1),(24,1),(39,1)]⟩),
-  ([(37,true),(30,true)], ⟨0, 0, [(30,1),(37,-1)]⟩),
-  ([(33,true),(31,true)], ⟨0, 0, [(31,1),(33,1)]⟩),
-  ([(33,true),(27,true)], ⟨0, 0, [(27,1),(33,1)]⟩),
-  ([(51,true),(26,true),(8,true)], ⟨0, 0, [(8,1),(26,-1),(51,-1)]⟩),
-  ([(33,true),(25,true)], ⟨0, 0, [(25,-1),(33,1)]⟩),
-  ([(77,true),(31,true),(8,true)], ⟨0, 0, [(31,1),(77,-1)]⟩),
-  ([(25,true),(10,true)], ⟨0, 0, [(10,-1),(25,1)]⟩),
-  ([(44,true),(30,true)], ⟨0, 0, [(30,1),(44,-1)]⟩),
-  ([(44,true),(23,true),(10,true)], ⟨0, 0, [(10,-1),(23,1)]⟩),
-  ([(44,true),(22,true),(10,true)], ⟨0, 0, [(10,-1),(22,1)]⟩),
-  ([(51,true),(35,true),(10,true)], ⟨0, 0, [(10,-1),(35,1),(51,1)]⟩)
-]
-noncomputable def conflictTableC11 : List (Clause × Conflict) := [
-  ([(37,true),(31,true)], ⟨0, 0, [(31,1),(37,-1)]⟩),
-  ([(47,true),(18,true)], ⟨0, 0, [(18,-1),(47,1)]⟩),
-  ([(49,true),(45,true)], ⟨0, 0, [(45,1),(49,-1)]⟩),
-  ([(80,true),(1,true),(18,true)], ⟨0, 0, [(1,1),(18,-1),(80,-1)]⟩),
-  ([(63,false),(1,true),(14,true)], ⟨63, 1, [(1,1),(14,-1)]⟩),
-  ([(49,true),(44,true),(1,true),(37,true),(14,true),(9,true),(208,false)], ⟨208, 1, [(1,3),(9,3),(14,1),(37,1),(44,1),(49,1)]⟩),
-  ([(44,true),(1,true),(9,true),(144,false)], ⟨144, 1, [(1,1),(9,1),(44,1)]⟩),
-  ([(49,true),(44,true),(1,true),(37,true),(14,true),(9,true),(207,false)], ⟨207, 1, [(1,3),(9,3),(14,2),(37,2),(44,2),(49,-1)]⟩),
-  ([(49,true),(44,true),(1,true),(37,true),(14,true),(9,true),(210,false)], ⟨210, 1, [(1,3),(9,3),(14,-1),(37,2),(44,2),(49,-1)]⟩),
-  ([(49,true),(44,true),(1,true),(37,true),(14,true),(209,false)], ⟨209, 1, [(1,3),(14,1),(37,1),(44,1),(49,1)]⟩),
-  ([(44,true),(1,true),(18,true),(9,true),(206,false)], ⟨206, 1, [(1,1),(9,1),(18,1),(44,1)]⟩),
-  ([(40,true),(18,true)], ⟨0, 0, [(18,-1),(40,1)]⟩),
-  ([(26,true),(24,true)], ⟨0, 0, [(24,1),(26,-1)]⟩),
-  ([(48,true),(43,true)], ⟨0, 0, [(43,1),(48,-1)]⟩),
-  ([(49,true),(43,true)], ⟨0, 0, [(43,1),(49,-1)]⟩),
-  ([(79,true),(1,true),(18,true)], ⟨0, 0, [(1,1),(18,-2),(79,1)]⟩)
-]
-noncomputable def conflictTableC12 : List (Clause × Conflict) := [
-  ([(20,true),(18,true)], ⟨0, 0, [(18,-1),(20,1)]⟩),
-  ([(70,true),(1,true),(14,true)], ⟨0, 0, [(1,1),(14,-1),(70,-1)]⟩),
-  ([(68,true),(1,true),(20,true)], ⟨0, 0, [(1,-1),(20,1),(68,1)]⟩),
-  ([(20,true),(15,true)], ⟨0, 0, [(15,-1),(20,1)]⟩),
-  ([(62,true),(1,true),(9,true)], ⟨0, 0, [(1,1),(9,-1),(62,-1)]⟩),
-  ([(163,true),(1,true)], ⟨0, 0, [(1,1),(163,-1)]⟩),
-  ([(42,true),(39,true),(21,true)], ⟨0, 0, [(21,-1),(39,1),(42,1)]⟩),
-  ([(41,true),(31,true)], ⟨0, 0, [(31,1),(41,1)]⟩),
-  ([(42,true),(36,true)], ⟨0, 0, [(36,1),(42,1)]⟩),
-  ([(42,true),(35,true)], ⟨0, 0, [(35,-1),(42,1)]⟩),
-  ([(32,true),(30,true)], ⟨0, 0, [(30,1),(32,1)]⟩),
-  ([(45,true),(35,true),(21,true)], ⟨0, 0, [(21,1),(35,-1),(45,-1)]⟩),
-  ([(47,true),(42,true)], ⟨0, 0, [(42,-1),(47,1)]⟩),
-  ([(47,true),(39,true),(21,true)], ⟨0, 0, [(21,-1),(39,1),(47,1)]⟩),
-  ([(47,true),(35,true)], ⟨0, 0, [(35,-1),(47,1)]⟩),
-  ([(40,true),(33,true)], ⟨0, 0, [(33,-1),(40,1)]⟩)
-]
-noncomputable def conflictTableC13 : List (Clause × Conflict) := [
-  ([(41,true),(36,true),(21,true)], ⟨0, 0, [(36,1),(41,1)]⟩),
-  ([(41,true),(34,true)], ⟨0, 0, [(34,-1),(41,1)]⟩),
-  ([(49,true),(42,true),(21,true)], ⟨0, 0, [(21,1),(42,-1),(49,-1)]⟩),
-  ([(49,true),(35,true),(21,true)], ⟨0, 0, [(21,1),(35,-1),(49,-1)]⟩),
-  ([(115,true),(49,true),(32,true)], ⟨0, 0, [(32,1),(49,1),(115,-1)]⟩),
-  ([(73,true),(49,true)], ⟨0, 0, [(49,1),(73,1)]⟩),
-  ([(40,true),(24,true)], ⟨0, 0, [(24,-1),(40,1)]⟩),
-  ([(44,true),(32,true),(24,true)], ⟨0, 0, [(24,-1),(32,1)]⟩),
-  ([(32,true),(23,true)], ⟨0, 0, [(23,-1),(32,1)]⟩),
-  ([(72,true),(54,true),(37,true)], ⟨0, 0, [(37,1),(54,1),(72,1)]⟩),
-  ([(77,true),(49,true)], ⟨0, 0, [(49,1),(77,-1)]⟩),
-  ([(101,true),(49,true),(22,true)], ⟨0, 0, [(22,1),(49,1),(101,-1)]⟩),
-  ([(127,true),(105,true),(22,true),(21,true)], ⟨0, 0, [(21,-1),(22,1),(105,-1)]⟩),
-  ([(105,true),(49,true),(42,true),(34,true),(23,true),(20,true),(17,true)], ⟨0, 0, [(17,1),(20,-1),(23,1),(34,-1),(105,-1)]⟩),
-  ([(34,true),(17,true),(37,false)], ⟨37, 1, [(17,1),(34,-1)]⟩),
-  ([(59,true),(61,false),(42,true),(20,true)], ⟨61, 1, [(20,-1),(42,1),(59,1)]⟩)
-]
-noncomputable def conflictTableC14 : List (Clause × Conflict) := [
-  ([(42,true),(38,true),(20,true)], ⟨0, 0, [(20,-1),(38,1),(42,1)]⟩),
-  ([(111,true),(49,true),(42,true),(32,true),(20,true),(17,true)], ⟨0, 0, [(32,1),(42,-1),(111,-1)]⟩),
-  ([(37,true),(17,true),(34,false)], ⟨34, 1, [(17,1),(37,-1)]⟩),
-  ([(8,false),(49,true),(42,true),(37,true),(28,true),(20,true),(17,true)], ⟨8, 1, [(17,1),(20,1),(28,-1),(37,-1),(42,-1),(49,1)]⟩),
-  ([(49,true),(37,true),(17,true),(13,false)], ⟨13, 1, [(17,1),(37,-1),(49,1)]⟩),
-  ([(47,true),(20,true)], ⟨0, 0, [(20,-1),(47,1)]⟩),
-  ([(114,true),(49,true),(44,true),(32,true),(28,true),(17,true)], ⟨0, 0, [(28,-1),(49,1),(114,-1)]⟩),
-  ([(110,true),(49,true),(44,true),(32,true),(28,true),(20,true),(17,true)], ⟨0, 0, [(20,-1),(32,1),(110,-1)]⟩),
-  ([(98,true),(49,true),(44,true),(22,true),(20,true),(17,true)], ⟨0, 0, [(20,-1),(22,1),(98,-1)]⟩),
-  ([(44,true),(35,true),(20,true)], ⟨0, 0, [(20,1),(35,-1),(44,-1)]⟩),
-  ([(49,true),(44,true),(33,true),(29,true),(17,true)], ⟨0, 0, [(17,-1),(29,2),(33,1),(49,-1)]⟩),
-  ([(49,true),(44,true),(20,true),(16,true)], ⟨0, 0, [(16,1),(20,-1),(44,1),(49,-1)]⟩),
-  ([(51,true),(49,true),(38,true),(20,true),(16,true)], ⟨0, 0, [(16,1),(20,-1),(38,2),(49,-1),(51,-1)]⟩),
-  ([(51,true),(105,true),(49,true),(33,true),(23,true),(20,true),(16,true)], ⟨0, 0, [(16,1),(20,-1),(23,1),(33,-1),(105,-1)]⟩),
-  ([(51,true),(124,true),(49,true),(37,true),(28,true),(20,true),(16,true)], ⟨0, 0, [(16,1),(20,-1),(124,-1)]⟩),
-  ([(51,true),(125,true),(37,true),(16,true)], ⟨0, 0, [(37,-1),(51,1),(125,-1)]⟩)
-]
-noncomputable def conflictTableC15 : List (Clause × Conflict) := [
-  ([(51,true),(105,true),(22,true)], ⟨0, 0, [(22,1),(51,1),(105,-1)]⟩),
-  ([(47,true),(34,true),(21,true),(16,true)], ⟨0, 0, [(16,1),(21,-1),(34,-1),(47,1)]⟩),
-  ([(37,true),(16,true),(33,false)], ⟨33, 1, [(16,1),(37,-1)]⟩),
-  ([(75,true),(81,true),(46,true)], ⟨0, 0, [(46,1),(75,1),(81,-1)]⟩),
-  ([(46,true),(36,true),(21,true),(16,true)], ⟨0, 0, [(36,1),(46,1)]⟩),
-  ([(49,true),(34,true),(16,true)], ⟨0, 0, [(16,1),(34,-1),(49,-1)]⟩),
-  ([(51,true),(49,true),(35,true),(16,true)], ⟨0, 0, [(16,1),(35,-1),(49,-1)]⟩),
-  ([(33,true),(16,true),(37,false)], ⟨37, 1, [(16,1),(33,-1)]⟩),
-  ([(81,true),(55,true),(41,true)], ⟨0, 0, [(41,1),(55,-1),(81,-1)]⟩),
-  ([(59,true),(81,true),(24,true),(21,true)], ⟨0, 0, [(21,1),(24,-1),(59,-1),(81,1)]⟩),
-  ([(81,true),(75,false),(41,true),(16,true)], ⟨75, 1, [(16,1),(41,-1),(81,1)]⟩),
-  ([(24,true),(16,true),(29,false)], ⟨29, 1, [(16,1),(24,-1)]⟩),
-  ([(49,true),(44,true),(37,true),(14,true),(161,false)], ⟨161, 1, [(14,1),(37,1),(44,1),(49,1)]⟩),
-  ([(32,true),(14,true)], ⟨0, 0, [(14,-1),(32,1)]⟩),
-  ([(41,true),(14,true)], ⟨0, 0, [(14,-1),(41,1)]⟩),
-  ([(46,true),(14,true)], ⟨0, 0, [(14,-1),(46,1)]⟩)
-]
-noncomputable def conflictTableC16 : List (Clause × Conflict) := [
-  ([(51,true),(44,true),(21,true),(13,true)], ⟨0, 0, [(13,-1),(21,1),(44,-1),(51,1)]⟩),
-  ([(37,true),(28,true),(17,true),(13,true),(101,false)], ⟨101, 1, [(13,1),(17,-1),(28,-1),(37,1)]⟩),
-  ([(28,true),(13,true),(24,false)], ⟨24, 1, [(13,1),(28,-1)]⟩),
-  ([(8,false),(44,true),(28,true),(13,true)], ⟨8, 1, [(13,1),(28,-1),(44,1)]⟩),
-  ([(24,true),(13,true),(28,false)], ⟨28, 1, [(13,1),(24,-1)]⟩),
-  ([(51,true),(105,true),(93,true),(44,true),(37,true),(17,true),(13,true)], ⟨0, 0, [(44,-1),(51,1),(93,1),(105,-1)]⟩),
-  ([(105,true),(87,true),(17,true)], ⟨0, 0, [(87,1),(105,-1)]⟩),
-  ([(105,true),(98,true),(44,true),(37,true),(17,true),(13,true)], ⟨0, 0, [(98,1),(105,-1)]⟩),
-  ([(51,true),(91,false),(85,true)], ⟨91, 1, [(51,-1),(85,1)]⟩),
-  ([(51,true),(86,true),(44,true),(37,true),(17,true),(13,true),(156,false)], ⟨156, 1, [(13,3),(17,4),(37,1),(44,3),(51,-2),(86,2)]⟩),
-  ([(49,true),(31,true),(13,true)], ⟨0, 0, [(31,1),(49,-1)]⟩),
-  ([(49,true),(1,true),(20,true),(17,true),(8,true),(155,false)], ⟨155, 1, [(1,1),(8,1),(17,1),(20,1),(49,1)]⟩),
-  ([(49,true),(1,true),(17,true),(8,true),(157,false)], ⟨157, 1, [(1,1),(8,1),(17,1),(49,1)]⟩),
-  ([(51,true),(67,false),(1,true),(17,true)], ⟨67, 1, [(1,1),(17,-1),(51,1)]⟩),
-  ([(49,true),(1,true),(17,true),(13,true),(8,true),(159,false)], ⟨159, 1, [(1,1),(8,1),(13,-1),(17,1),(49,1)]⟩),
-  ([(51,true),(49,true),(1,true),(20,true),(8,true),(158,false)], ⟨158, 1, [(1,2),(8,2),(20,1),(49,1),(51,1)]⟩)
-]
-noncomputable def conflictTableC17 : List (Clause × Conflict) := [
-  ([(51,true),(49,true),(1,true),(20,true),(17,true),(8,true),(156,false)], ⟨156, 1, [(1,2),(8,2),(17,2),(20,1),(49,1),(51,1)]⟩),
-  ([(62,false),(1,true),(13,true)], ⟨62, 1, [(1,1),(13,-1)]⟩),
-  ([(49,true),(13,true),(34,false)], ⟨34, 1, [(13,1),(49,-1)]⟩),
-  ([(94,true),(49,true),(1,true)], ⟨0, 0, [(49,1),(94,1)]⟩),
-  ([(51,true),(47,true),(17,true)], ⟨0, 0, [(17,-1),(47,1),(51,1)]⟩),
-  ([(64,true),(13,true)], ⟨0, 0, [(13,-1),(64,1)]⟩),
-  ([(51,true),(39,true),(21,true),(17,true)], ⟨0, 0, [(17,1),(21,-1),(39,1),(51,-1)]⟩),
-  ([(38,true),(17,true),(13,true),(8,true),(25,false)], ⟨25, 1, [(8,1),(13,-1),(17,1),(38,-1)]⟩),
-  ([(38,true),(17,true),(13,true),(45,false)], ⟨45, 1, [(13,1),(17,-1),(38,1)]⟩),
-  ([(38,true),(13,true),(127,false)], ⟨127, 1, [(13,1),(38,1)]⟩),
-  ([(91,true),(1,true),(17,true)], ⟨0, 0, [(1,1),(17,-1),(91,-1)]⟩),
-  ([(94,true),(1,true),(38,true),(17,true),(13,true),(8,true)], ⟨0, 0, [(1,1),(13,-1),(17,-1),(38,1),(94,1)]⟩),
-  ([(127,true),(99,true),(1,true),(17,true),(13,true),(8,true)], ⟨0, 0, [(1,1),(17,-2),(99,-1),(127,1)]⟩),
-  ([(100,true),(1,true),(17,true),(13,true),(8,true)], ⟨0, 0, [(1,1),(17,-1),(100,-1)]⟩),
-  ([(98,true),(21,true),(17,true),(13,true),(8,true)], ⟨0, 0, [(8,-1),(21,1),(98,1)]⟩),
-  ([(127,true),(102,true),(1,true),(21,true)], ⟨0, 0, [(21,-1),(102,1)]⟩)
-]
-noncomputable def conflictTableC18 : List (Clause × Conflict) := [
-  ([(105,true),(21,true),(8,true)], ⟨0, 0, [(8,-1),(21,1),(105,1)]⟩),
-  ([(105,true),(97,true),(1,true),(17,true)], ⟨0, 0, [(1,1),(17,-1),(97,-1),(105,1)]⟩),
-  ([(51,true),(39,true),(20,true),(13,true)], ⟨0, 0, [(13,1),(20,-1),(39,1),(51,-1)]⟩),
-  ([(32,true),(13,true)], ⟨0, 0, [(13,-1),(32,1)]⟩),
-  ([(42,true),(27,true)], ⟨0, 0, [(27,1),(42,1)]⟩),
-  ([(127,true),(8,false),(29,true)], ⟨8, 1, [(29,-1),(127,1)]⟩),
-  ([(25,true),(17,true),(29,false)], ⟨29, 1, [(17,1),(25,-1)]⟩),
-  ([(93,true),(17,true),(8,true)], ⟨0, 0, [(8,-1),(17,1),(93,1)]⟩),
-  ([(51,true),(103,true),(1,true)], ⟨0, 0, [(51,1),(103,-1)]⟩),
-  ([(127,true),(1,true),(128,false)], ⟨128, 1, [(1,1),(127,1)]⟩),
-  ([(127,true),(101,true),(1,true),(17,true),(13,true),(8,true),(179,false)], ⟨179, 1, [(1,2),(8,1),(13,-1),(17,1),(101,1),(127,2)]⟩),
-  ([(127,true),(1,true),(17,true),(8,true),(176,false)], ⟨176, 1, [(1,1),(8,1),(17,1),(127,1)]⟩),
-  ([(127,true),(1,true),(8,true),(178,false)], ⟨178, 1, [(1,1),(8,1),(127,1)]⟩),
-  ([(127,true),(101,true),(1,true),(17,true),(13,true),(8,true),(177,false)], ⟨177, 1, [(1,2),(8,1),(13,1),(17,1),(101,1),(127,2)]⟩),
-  ([(51,true),(127,true),(119,true),(129,true),(1,true)], ⟨0, 0, [(1,-1),(51,1),(119,-1),(127,-2),(129,1)]⟩),
-  ([(116,true),(51,true),(127,true),(129,true)], ⟨0, 0, [(51,1),(116,1)]⟩)
-]
-noncomputable def conflictTableC19 : List (Clause × Conflict) := [
-  ([(51,true),(127,true),(117,true),(129,true)], ⟨0, 0, [(51,1),(117,-1)]⟩),
-  ([(51,true),(127,true),(118,true),(129,true)], ⟨0, 0, [(51,2),(118,-2),(127,-3),(129,1)]⟩),
-  ([(101,true),(159,true),(17,true),(13,true),(8,true),(156,false)], ⟨156, 1, [(8,1),(13,1),(17,1),(101,-1),(159,2)]⟩),
-  ([(60,true),(17,true),(8,true),(159,false)], ⟨159, 1, [(8,1),(17,1),(60,1)]⟩),
-  ([(29,true),(8,true),(127,false)], ⟨127, 1, [(8,1),(29,1)]⟩),
-  ([(127,true),(13,true),(38,false)], ⟨38, 1, [(13,-1),(127,1)]⟩),
-  ([(51,true),(105,true),(30,true),(13,true)], ⟨0, 0, [(30,1),(51,-1),(105,1)]⟩),
-  ([(127,true),(81,true),(95,true),(17,true),(13,true),(8,true)], ⟨0, 0, [(13,-1),(17,-1),(81,1),(95,1),(127,1)]⟩),
-  ([(76,true),(51,true),(1,true),(30,true),(17,true),(8,true)], ⟨0, 0, [(1,-1),(8,1),(30,1),(51,-1),(76,1)]⟩),
-  ([(51,true),(105,true),(23,true),(13,true)], ⟨0, 0, [(13,-1),(23,1),(51,1),(105,-1)]⟩),
-  ([(103,true),(42,true),(37,true),(23,true),(17,true)], ⟨0, 0, [(23,1),(37,1),(42,-1),(103,-1)]⟩),
-  ([(62,true),(141,true),(37,true),(28,true),(13,true),(158,false)], ⟨158, 1, [(13,2),(28,-2),(37,-2),(62,2),(141,3)]⟩),
-  ([(76,true),(62,true),(141,true),(37,true),(13,true),(42,false)], ⟨42, 1, [(13,2),(37,1),(62,1),(76,-1),(141,-1)]⟩),
-  ([(62,true),(141,true),(28,true),(13,true),(157,false)], ⟨157, 1, [(13,2),(28,-1),(62,1),(141,1)]⟩),
-  ([(57,true),(67,true)], ⟨0, 0, [(57,1),(67,-1)]⟩),
-  ([(51,true),(160,true),(7,false),(1,true),(23,true),(20,true),(17,true),(13,true)], ⟨7, 1, [(1,-2),(13,-1),(17,1),(20,-1),(23,1),(51,-1),(160,1)]⟩)
-]
-noncomputable def conflictTableC20 : List (Clause × Conflict) := [
-  ([(44,true),(27,true),(20,true)], ⟨0, 0, [(27,1),(44,-1)]⟩),
-  ([(72,true),(58,true),(17,true),(8,true)], ⟨0, 0, [(8,-1),(17,1),(58,-1),(72,1)]⟩),
-  ([(72,true),(54,true),(8,true)], ⟨0, 0, [(8,-1),(54,1),(72,1)]⟩),
-  ([(72,false),(1,true),(17,true)], ⟨72, 1, [(1,1),(17,-1)]⟩),
-  ([(72,true),(37,true),(17,true),(13,true),(8,true),(157,false)], ⟨157, 1, [(8,1),(13,1),(17,1),(37,1),(72,1)]⟩),
-  ([(141,true),(37,true),(20,true),(13,true),(42,false)], ⟨42, 1, [(13,1),(20,1),(37,1),(141,-1)]⟩),
-  ([(100,true),(160,true),(141,true),(37,true),(17,true),(13,true)], ⟨0, 0, [(17,-2),(100,-2),(141,-1),(160,1)]⟩),
-  ([(89,true),(160,true),(17,true)], ⟨0, 0, [(17,-3),(89,-3),(160,1)]⟩),
-  ([(90,true),(160,true),(37,true),(13,true)], ⟨0, 0, [(13,-3),(37,-2),(90,-3),(160,1)]⟩),
-  ([(84,true),(160,true),(141,true),(37,true),(20,true),(13,true)], ⟨0, 0, [(13,-2),(20,-2),(84,2),(141,-1),(160,1)]⟩),
-  ([(87,true),(98,true),(141,true),(37,true),(13,true)], ⟨0, 0, [(87,1),(98,-1)]⟩),
-  ([(96,true),(160,true),(20,true)], ⟨0, 0, [(20,-3),(96,-3),(160,1)]⟩),
-  ([(160,true),(156,true),(141,true),(37,true),(17,true),(13,true),(24,false)], ⟨24, 2, [(13,2),(17,-2),(37,2),(141,-2),(156,1),(160,-1)]⟩),
-  ([(92,true),(160,true),(17,true),(13,true),(156,false)], ⟨156, 1, [(13,2),(17,2),(92,2),(160,1)]⟩),
-  ([(51,true),(28,true),(20,true),(13,true),(8,true),(17,false)], ⟨17, 1, [(8,-1),(13,1),(20,1),(28,-1),(51,1)]⟩),
-  ([(72,true),(77,true),(37,true),(13,true)], ⟨0, 0, [(72,1),(77,-1)]⟩)
-]
-noncomputable def conflictTableC21 : List (Clause × Conflict) := [
-  ([(55,true),(47,true),(37,true),(28,true),(13,true),(8,true),(175,false)], ⟨175, 1, [(8,3),(13,4),(28,1),(37,3),(47,4),(55,-2)]⟩),
-  ([(55,false),(47,true),(1,true),(13,true)], ⟨55, 1, [(1,-1),(13,1),(47,1)]⟩),
-  ([(37,true),(27,true)], ⟨0, 0, [(27,1),(37,-1)]⟩),
-  ([(41,true),(25,true)], ⟨0, 0, [(25,-1),(41,1)]⟩),
-  ([(46,true),(41,true)], ⟨0, 0, [(41,-1),(46,1)]⟩),
-  ([(46,true),(45,true)], ⟨0, 0, [(45,1),(46,1)]⟩),
-  ([(51,true),(27,true),(13,true)], ⟨0, 0, [(27,1),(51,-1)]⟩),
-  ([(68,true),(47,true),(1,true)], ⟨0, 0, [(1,-1),(47,1),(68,1)]⟩),
-  ([(65,true),(46,true),(1,true),(13,true)], ⟨0, 0, [(1,1),(13,-1),(46,-1),(65,1)]⟩),
-  ([(66,true),(46,true),(1,true),(21,true)], ⟨0, 0, [(1,-1),(21,1),(46,1),(66,-1)]⟩),
-  ([(70,true),(46,true),(1,true)], ⟨0, 0, [(1,-1),(46,1),(70,1)]⟩),
-  ([(51,true),(43,true)], ⟨0, 0, [(43,1),(51,-1)]⟩),
-  ([(44,true),(35,true),(21,true)], ⟨0, 0, [(21,1),(35,-1),(44,-1)]⟩),
-  ([(44,true),(36,true),(21,true)], ⟨0, 0, [(36,1),(44,-1)]⟩),
-  ([(141,true),(48,true),(21,true)], ⟨0, 0, [(21,1),(48,2),(141,-1)]⟩),
-  ([(43,true),(35,true),(13,true)], ⟨0, 0, [(13,-1),(35,1),(43,1)]⟩)
-]
-noncomputable def conflictTableC22 : List (Clause × Conflict) := [
-  ([(68,true),(1,true),(21,true)], ⟨0, 0, [(1,-1),(21,1),(68,1)]⟩),
-  ([(73,true),(45,true),(1,true)], ⟨0, 0, [(45,1),(73,1)]⟩),
-  ([(73,true),(42,true),(1,true),(21,true)], ⟨0, 0, [(42,-1),(73,1)]⟩),
-  ([(73,true),(41,true),(1,true)], ⟨0, 0, [(41,-1),(73,1)]⟩),
-  ([(66,true),(50,true),(46,true),(1,true),(37,true),(13,true)], ⟨0, 0, [(1,-1),(46,1),(50,1),(66,-1)]⟩),
-  ([(68,true),(141,true),(50,true),(46,true),(1,true),(37,true),(13,true)], ⟨0, 0, [(1,-1),(46,1),(50,1),(68,1),(141,-1)]⟩),
-  ([(46,true),(36,true),(13,true)], ⟨0, 0, [(13,-1),(36,1),(46,1)]⟩),
-  ([(68,true),(50,true),(49,true),(44,true),(1,true)], ⟨0, 0, [(1,-1),(50,1),(68,1)]⟩),
-  ([(87,true),(50,true),(22,true),(17,true)], ⟨0, 0, [(22,-1),(50,1),(87,1)]⟩),
-  ([(96,true),(141,true),(50,true),(49,true),(1,true),(23,true),(17,true),(13,true)], ⟨0, 0, [(1,1),(13,-1),(23,1),(49,1),(50,-1),(96,-1)]⟩),
-  ([(104,true),(141,true),(50,true),(49,true),(1,true),(23,true),(17,true),(13,true)], ⟨0, 0, [(1,1),(13,-1),(23,1),(50,-1),(104,-1)]⟩),
-  ([(95,true),(141,true),(50,true),(49,true),(1,true),(23,true),(17,true),(13,true)], ⟨0, 0, [(1,1),(13,-1),(23,1),(49,1),(50,-1),(95,1),(141,-1)]⟩),
-  ([(101,true),(141,true),(49,true),(23,true),(17,true),(13,true)], ⟨0, 0, [(13,-1),(23,1),(49,1),(101,-1)]⟩),
-  ([(76,true),(127,true),(50,true),(1,true),(17,true),(13,true)], ⟨0, 0, [(1,-1),(13,-1),(50,1),(76,1),(127,1)]⟩),
-  ([(80,true),(48,true),(1,true)], ⟨0, 0, [(48,1),(80,-1)]⟩),
-  ([(79,true),(48,true),(1,true)], ⟨0, 0, [(48,1),(79,1)]⟩)
-]
-noncomputable def conflictTableC23 : List (Clause × Conflict) := [
-  ([(77,true),(1,true),(17,true)], ⟨0, 0, [(1,1),(17,-1),(77,-1)]⟩),
-  ([(80,true),(42,true),(1,true),(17,true)], ⟨0, 0, [(1,1),(42,-1),(80,-1)]⟩),
-  ([(43,true),(39,true),(21,true),(13,true)], ⟨0, 0, [(13,-1),(21,1),(39,-1),(43,1)]⟩),
-  ([(99,true),(47,true),(1,true),(37,true),(23,true),(21,true)], ⟨0, 0, [(21,1),(47,-1),(99,-1)]⟩),
-  ([(72,true),(105,true),(85,true),(47,true),(44,true),(1,true),(21,true)], ⟨0, 0, [(72,1),(85,-1),(105,1)]⟩),
-  ([(72,true),(102,true),(85,true),(1,true)], ⟨0, 0, [(1,-1),(72,1),(85,1),(102,1)]⟩),
-  ([(72,true),(101,true),(87,true),(47,true),(44,true),(1,true),(21,true)], ⟨0, 0, [(1,-1),(21,1),(72,1),(87,1),(101,-1)]⟩),
-  ([(88,true),(44,true),(1,true)], ⟨0, 0, [(44,1),(88,-1)]⟩),
-  ([(82,true),(44,true),(1,true)], ⟨0, 0, [(44,1),(82,1)]⟩),
-  ([(72,true),(84,true),(47,true),(44,true),(1,true),(21,true)], ⟨0, 0, [(21,-1),(72,1),(84,1)]⟩),
-  ([(72,true),(86,true),(100,true),(47,true),(44,true),(1,true),(21,true)], ⟨0, 0, [(21,1),(44,-1),(47,-1),(72,1),(100,-2)]⟩),
-  ([(72,true),(86,true),(99,true),(47,true),(1,true),(21,true)], ⟨0, 0, [(1,-1),(21,1),(72,1),(86,1),(99,-1)]⟩),
-  ([(72,true),(86,true),(98,true),(47,true),(44,true),(1,true),(21,true)], ⟨0, 0, [(72,1),(86,-1),(98,1)]⟩),
-  ([(72,true),(86,true),(101,true),(47,true),(44,true),(1,true),(21,true)], ⟨0, 0, [(1,-1),(21,1),(86,1),(101,-1)]⟩),
-  ([(72,true),(90,true),(47,true),(44,true),(1,true),(21,true)], ⟨0, 0, [(21,-1),(44,1),(47,1),(72,1),(90,-2)]⟩),
-  ([(72,true),(102,true),(92,true),(47,true),(1,true)], ⟨0, 0, [(47,-1),(72,1),(102,1)]⟩)
-]
-noncomputable def conflictTableC24 : List (Clause × Conflict) := [
-  ([(72,true),(116,true),(47,true),(44,true),(1,true),(23,true)], ⟨0, 0, [(1,-1),(23,1),(47,-1),(72,2),(116,1)]⟩),
-  ([(72,true),(117,true),(47,true),(44,true),(1,true),(23,true)], ⟨0, 0, [(23,1),(47,-1),(72,1),(117,-1)]⟩),
-  ([(72,true),(118,true),(47,true),(44,true),(1,true),(23,true),(21,true)], ⟨0, 0, [(21,-1),(23,1),(72,1),(118,-1)]⟩),
-  ([(72,true),(85,true),(22,true),(21,true)], ⟨0, 0, [(21,-1),(22,1),(72,1),(85,-1)]⟩),
-  ([(72,true),(93,true),(1,true),(22,true)], ⟨0, 0, [(1,-1),(22,1),(72,1),(93,-1)]⟩),
-  ([(72,true),(86,true),(22,true),(21,true)], ⟨0, 0, [(21,-1),(22,1),(72,1),(86,-1)]⟩),
-  ([(87,true),(47,true),(22,true)], ⟨0, 0, [(22,-1),(47,1),(87,1)]⟩),
-  ([(80,true),(47,true),(1,true),(17,true),(13,true)], ⟨0, 0, [(1,1),(47,-1),(80,-1)]⟩),
-  ([(17,true),(11,true)], ⟨0, 0, [(11,-1),(17,1)]⟩),
-  ([(127,true),(97,true),(47,true),(178,true)], ⟨0, 0, [(47,1),(97,1),(127,2),(178,-1)]⟩),
-  ([(96,true),(47,true),(1,true)], ⟨0, 0, [(1,1),(47,-1),(96,-1)]⟩),
-  ([(141,true),(1,true),(160,false)], ⟨160, 1, [(1,2),(141,1)]⟩),
-  ([(141,true),(47,true),(13,true),(179,true),(201,false)], ⟨201, 2, [(13,2),(47,2),(141,1),(179,1)]⟩),
-  ([(95,true),(47,true),(1,true)], ⟨0, 0, [(47,-1),(95,1)]⟩),
-  ([(47,true),(44,true),(1,true),(21,true),(17,true),(8,true),(158,false)], ⟨158, 1, [(1,2),(8,2),(17,1),(21,1),(44,1),(47,-1)]⟩),
-  ([(47,true),(44,true),(1,true),(21,true),(17,true),(8,true),(175,false)], ⟨175, 1, [(1,2),(8,2),(17,3),(21,3),(44,1),(47,-1)]⟩)
-]
-noncomputable def conflictTableC25 : List (Clause × Conflict) := [
-  ([(60,false),(47,true),(1,true),(21,true),(13,true)], ⟨60, 1, [(1,1),(13,-1),(21,1),(47,-1)]⟩),
-  ([(119,true),(23,true),(21,true)], ⟨0, 0, [(21,-1),(23,1),(119,-1)]⟩),
-  ([(120,true),(21,true),(13,true)], ⟨0, 0, [(13,-1),(21,1),(120,1)]⟩),
-  ([(102,true),(1,true),(30,true),(21,true),(13,true)], ⟨0, 0, [(1,1),(13,-1),(21,-1),(30,1),(102,1)]⟩),
-  ([(103,true),(1,true),(21,true)], ⟨0, 0, [(1,1),(21,-1),(103,-1)]⟩),
-  ([(80,true),(43,true),(1,true),(17,true)], ⟨0, 0, [(1,1),(17,-1),(43,1),(80,-1)]⟩),
-  ([(48,true),(42,true),(13,true)], ⟨0, 0, [(13,-1),(42,1),(48,1)]⟩),
-  ([(56,false),(48,true),(1,true),(13,true)], ⟨56, 1, [(1,1),(13,-1),(48,1)]⟩),
-  ([(96,true),(48,true),(1,true)], ⟨0, 0, [(48,1),(96,-1)]⟩),
-  ([(95,true),(48,true),(1,true)], ⟨0, 0, [(48,1),(95,1)]⟩),
-  ([(74,true),(126,true),(141,true),(1,true),(17,true)], ⟨0, 0, [(1,1),(17,-1),(74,1),(126,1),(141,-1)]⟩),
-  ([(74,true),(121,true),(17,true),(8,true)], ⟨0, 0, [(74,-1),(121,1)]⟩),
-  ([(74,true),(122,true),(17,true),(8,true)], ⟨0, 0, [(8,1),(74,-1),(122,-1)]⟩),
-  ([(74,true),(141,true),(17,true),(8,true),(123,true)], ⟨0, 0, [(8,2),(17,1),(74,-2),(123,-2),(141,-1)]⟩),
-  ([(74,true),(124,true),(141,true),(1,true),(17,true),(8,true)], ⟨0, 0, [(1,1),(8,-1),(17,-1),(74,1),(124,1)]⟩),
-  ([(141,true),(42,true),(1,true),(8,true),(155,false)], ⟨155, 1, [(1,1),(8,1),(42,1),(141,1)]⟩)
-]
-noncomputable def conflictTableC26 : List (Clause × Conflict) := [
-  ([(80,true),(105,true),(1,true),(28,true)], ⟨0, 0, [(28,1),(80,-1),(105,1)]⟩),
-  ([(80,true),(120,true),(141,true),(1,true),(28,true),(8,true)], ⟨0, 0, [(1,1),(8,-1),(80,-1),(120,1)]⟩),
-  ([(80,true),(116,true),(8,true)], ⟨0, 0, [(8,-1),(80,1),(116,1)]⟩),
-  ([(80,true),(117,true),(8,true)], ⟨0, 0, [(80,1),(117,-1)]⟩),
-  ([(80,true),(118,true),(141,true),(8,true)], ⟨0, 0, [(8,1),(80,2),(118,-2),(141,-1)]⟩),
-  ([(80,true),(119,true),(141,true),(1,true),(8,true)], ⟨0, 0, [(1,1),(8,-1),(80,-1),(119,1)]⟩),
-  ([(79,true),(104,true),(28,true)], ⟨0, 0, [(28,1),(79,1),(104,1)]⟩),
-  ([(141,true),(50,true),(1,true),(17,true),(8,true),(201,false)], ⟨201, 1, [(1,1),(8,1),(17,1),(50,1),(141,1)]⟩),
-  ([(76,true),(80,true)], ⟨0, 0, [(76,1),(80,-1)]⟩),
-  ([(74,true),(80,true),(17,true)], ⟨0, 0, [(17,-1),(74,1),(80,1)]⟩),
-  ([(98,true),(20,true),(8,true)], ⟨0, 0, [(8,-1),(20,1),(98,1)]⟩),
-  ([(97,true),(1,true),(20,true)], ⟨0, 0, [(1,1),(20,-1),(97,-1)]⟩),
-  ([(101,true),(1,true),(35,true),(20,true),(17,true),(13,true),(8,true),(175,false)], ⟨175, 1, [(1,2),(8,1),(13,3),(17,1),(20,4),(35,-2),(101,1)]⟩),
-  ([(35,true),(20,true),(17,true),(13,true),(8,true),(25,false)], ⟨25, 1, [(8,1),(13,-1),(17,1),(20,-1),(35,1)]⟩),
-  ([(100,true),(1,true),(35,true),(23,true),(20,true),(17,true)], ⟨0, 0, [(1,1),(20,-1),(100,-1)]⟩),
-  ([(94,true),(1,true),(35,true),(23,true),(20,true),(17,true),(13,true)], ⟨0, 0, [(1,1),(13,-1),(23,1),(35,-2),(94,1)]⟩)
-]
-noncomputable def conflictTableC27 : List (Clause × Conflict) := [
-  ([(128,true),(101,true),(1,true),(29,true),(17,true),(13,true),(177,false)], ⟨177, 1, [(1,-1),(13,1),(17,1),(29,-1),(101,1),(128,3)]⟩),
-  ([(159,true),(20,true),(13,true),(155,false)], ⟨155, 1, [(13,1),(20,1),(159,1)]⟩),
-  ([(80,true),(127,true),(20,true)], ⟨0, 0, [(20,-1),(80,-1),(127,1)]⟩),
-  ([(127,true),(98,true),(23,true),(20,true),(13,true)], ⟨0, 0, [(13,-1),(20,-1),(23,1),(98,-1),(127,1)]⟩),
-  ([(127,true),(101,true),(23,true),(17,true),(13,true)], ⟨0, 0, [(13,-1),(17,-1),(23,1),(101,-1),(127,1)]⟩),
-  ([(48,true),(26,true),(13,true)], ⟨0, 0, [(13,1),(26,-1),(48,-1)]⟩),
-  ([(73,true),(56,true),(13,true)], ⟨0, 0, [(13,-1),(56,1),(73,1)]⟩),
-  ([(127,true),(103,true),(20,true)], ⟨0, 0, [(20,-1),(103,-1),(127,1)]⟩),
-  ([(79,true),(105,true),(160,true),(159,true)], ⟨0, 0, [(79,1),(105,1),(159,-5),(160,3)]⟩),
-  ([(79,true),(102,true),(160,true),(159,true)], ⟨0, 0, [(79,-1),(102,1)]⟩),
-  ([(79,true),(103,true),(160,true),(159,true)], ⟨0, 0, [(79,1),(103,1),(159,-2),(160,1)]⟩),
-  ([(116,true),(127,true),(48,true),(17,true),(13,true),(178,true)], ⟨0, 0, [(17,-3),(48,1),(116,1),(127,-1),(178,1)]⟩),
-  ([(127,true),(118,true),(48,true),(17,true),(13,true),(178,true)], ⟨0, 0, [(13,-1),(48,1),(118,-1),(127,-2),(178,1)]⟩),
-  ([(127,true),(120,true),(48,true),(17,true),(13,true),(178,true),(175,false)], ⟨175, 1, [(13,1),(17,1),(48,-1),(120,-1),(127,1),(178,2)]⟩),
-  ([(127,true),(120,true),(48,true),(17,true),(13,true),(178,true),(177,false)], ⟨177, 1, [(13,1),(17,1),(48,1),(120,-1),(127,-1),(178,2)]⟩),
-  ([(48,true),(13,true),(35,false)], ⟨35, 1, [(13,1),(48,-1)]⟩)
-]
-noncomputable def conflictTableC28 : List (Clause × Conflict) := [
-  ([(127,true),(120,true),(48,true),(17,true),(13,true),(178,true),(179,false)], ⟨179, 1, [(13,-1),(17,1),(48,1),(120,-1),(127,-1),(178,2)]⟩),
-  ([(127,true),(119,true),(48,true),(17,true),(13,true),(8,true)], ⟨0, 0, [(8,1),(48,1),(119,-1),(127,-1)]⟩),
-  ([(128,true),(95,true),(20,true)], ⟨0, 0, [(20,-3),(95,1),(128,1)]⟩),
-  ([(128,true),(56,false),(20,true),(13,true)], ⟨56, 1, [(13,-1),(20,-1),(128,1)]⟩),
-  ([(127,true),(20,true),(13,true),(35,false)], ⟨35, 1, [(13,1),(20,1),(127,-1)]⟩),
-  ([(56,true),(20,true),(17,true),(13,true),(8,true),(176,false)], ⟨176, 1, [(8,1),(13,1),(17,1),(20,1),(56,1)]⟩),
-  ([(56,true),(101,true),(20,true),(17,true),(13,true),(8,true),(179,false)], ⟨179, 1, [(8,1),(13,1),(17,1),(20,2),(56,2),(101,1)]⟩),
-  ([(86,false),(56,true),(127,true),(8,true)], ⟨86, 1, [(8,1),(56,1),(127,-1)]⟩),
-  ([(176,true),(17,true),(8,true),(128,false)], ⟨128, 1, [(8,-1),(17,-1),(176,1)]⟩),
-  ([(116,true),(176,true),(20,true),(13,true)], ⟨0, 0, [(20,-1),(116,1)]⟩),
-  ([(72,true),(57,true)], ⟨0, 0, [(57,1),(72,-1)]⟩),
-  ([(63,true),(66,true),(47,true)], ⟨0, 0, [(47,-1),(63,1),(66,1)]⟩),
-  ([(80,true),(55,true),(13,true)], ⟨0, 0, [(13,1),(55,-1),(80,-1)]⟩),
-  ([(66,true),(35,true)], ⟨0, 0, [(35,-1),(66,1)]⟩),
-  ([(125,true),(13,true),(21,false)], ⟨21, 1, [(13,1),(125,-1)]⟩),
-  ([(121,true),(176,true),(20,true)], ⟨0, 0, [(20,-1),(121,1)]⟩)
-]
-noncomputable def conflictTableC29 : List (Clause × Conflict) := [
-  ([(128,true),(8,true),(178,false)], ⟨178, 1, [(8,1),(128,1)]⟩),
-  ([(36,true),(25,true),(8,true)], ⟨0, 0, [(8,-1),(25,1),(36,1)]⟩),
-  ([(71,true),(55,true),(47,true)], ⟨0, 0, [(47,1),(55,-1),(71,-1)]⟩),
-  ([(70,true),(57,true)], ⟨0, 0, [(57,1),(70,-1)]⟩),
-  ([(46,true),(18,true)], ⟨0, 0, [(18,-1),(46,1)]⟩),
-  ([(35,true),(20,true),(13,true),(127,false)], ⟨127, 1, [(13,1),(20,1),(35,-1)]⟩),
-  ([(51,true),(78,false),(55,true),(13,true)], ⟨78, 1, [(13,1),(51,-1),(55,-1)]⟩),
-  ([(63,true),(66,true),(50,true)], ⟨0, 0, [(50,-1),(63,1),(66,1)]⟩),
-  ([(28,true),(20,true),(13,true),(8,true),(42,false)], ⟨42, 1, [(8,-1),(13,1),(20,1),(28,-1)]⟩),
-  ([(76,true),(56,true),(28,true),(13,true),(8,true)], ⟨0, 0, [(8,-1),(13,1),(28,-1),(56,1),(76,-1)]⟩),
-  ([(76,true),(79,true)], ⟨0, 0, [(76,1),(79,1)]⟩),
-  ([(34,true),(30,true),(20,true)], ⟨0, 0, [(20,-1),(30,1),(34,1)]⟩),
-  ([(127,true),(160,true),(42,true),(8,true),(175,false)], ⟨175, 1, [(8,2),(42,2),(127,2),(160,1)]⟩),
-  ([(45,true),(8,true),(25,false)], ⟨25, 1, [(8,1),(45,-1)]⟩),
-  ([(60,true),(2,false),(45,true),(8,true)], ⟨2, 1, [(8,1),(45,-1),(60,1)]⟩),
-  ([(51,true),(44,true),(34,true),(29,true),(20,true)], ⟨0, 0, [(20,-1),(29,1),(34,1),(44,1),(51,-1)]⟩)
-]
-noncomputable def conflictTableC30 : List (Clause × Conflict) := [
-  ([(79,true),(20,true)], ⟨0, 0, [(20,-1),(79,1)]⟩),
-  ([(74,true),(20,true)], ⟨0, 0, [(20,-1),(74,1)]⟩),
-  ([(46,true),(20,true)], ⟨0, 0, [(20,-1),(46,1)]⟩),
-  ([(48,true),(45,true),(20,true),(14,true)], ⟨0, 0, [(14,-1),(20,1),(45,-1),(48,1)]⟩),
-  ([(48,true),(44,true),(20,true),(17,true)], ⟨0, 0, [(17,-1),(20,1),(44,-1),(48,1)]⟩),
-  ([(70,true),(62,true),(49,true)], ⟨0, 0, [(49,1),(62,1),(70,-1)]⟩),
-  ([(62,true),(65,true),(49,true)], ⟨0, 0, [(49,1),(62,1),(65,1)]⟩),
-  ([(121,true),(51,true),(16,true),(8,true)], ⟨0, 0, [(8,-2),(16,1),(51,1),(121,1)]⟩),
-  ([(51,true),(17,true),(42,false)], ⟨42, 1, [(17,1),(51,-1)]⟩),
-  ([(104,true),(86,true),(17,true)], ⟨0, 0, [(86,1),(104,-1)]⟩),
-  ([(38,true),(26,true),(20,true)], ⟨0, 0, [(20,1),(26,-1),(38,-1)]⟩),
-  ([(95,true),(1,true),(22,true),(20,true)], ⟨0, 0, [(1,1),(20,-3),(22,1),(95,1)]⟩),
-  ([(71,true),(1,true),(17,true)], ⟨0, 0, [(1,1),(17,-1),(71,-1)]⟩),
-  ([(156,true),(17,true),(158,false)], ⟨158, 1, [(17,-2),(156,1)]⟩),
-  ([(107,true),(141,true),(1,true),(32,true),(28,true),(20,true)], ⟨0, 0, [(1,1),(20,-1),(32,1),(107,1),(141,-2)]⟩),
-  ([(108,true),(141,true),(1,true),(32,true),(28,true),(20,true)], ⟨0, 0, [(1,1),(20,-1),(32,1),(108,-1),(141,-1)]⟩)
-]
-noncomputable def conflictTableC31 : List (Clause × Conflict) := [
-  ([(109,true),(141,true),(1,true),(32,true),(28,true),(20,true)], ⟨0, 0, [(1,1),(20,-1),(109,-1)]⟩),
-  ([(141,true),(28,true),(8,true),(37,false)], ⟨37, 1, [(8,-1),(28,-1),(141,1)]⟩),
-  ([(115,true),(8,false),(42,true),(28,true),(20,true),(17,true)], ⟨8, 1, [(17,1),(20,1),(28,-1),(42,-1),(115,1)]⟩),
-  ([(160,true),(17,true),(8,true),(156,false)], ⟨156, 1, [(8,2),(17,2),(160,1)]⟩),
-  ([(45,true),(28,true),(20,true),(17,true),(9,true)], ⟨0, 0, [(9,-1),(17,1),(28,-1),(45,1)]⟩),
-  ([(44,true),(36,true),(20,true)], ⟨0, 0, [(36,1),(44,-1)]⟩),
-  ([(53,true),(38,true)], ⟨0, 0, [(38,1),(53,1)]⟩),
-  ([(49,true),(30,true),(17,true),(8,true)], ⟨0, 0, [(8,1),(17,-1),(30,1),(49,-1)]⟩),
-  ([(49,true),(31,true),(8,true)], ⟨0, 0, [(31,1),(49,-1)]⟩),
-  ([(1,true),(39,true),(20,true),(17,true),(13,true),(8,true),(201,false)], ⟨201, 1, [(1,1),(8,1),(13,1),(17,1),(20,1),(39,1)]⟩),
-  ([(1,true),(39,true),(17,true),(13,true),(8,true),(204,false)], ⟨204, 1, [(1,1),(8,1),(13,1),(17,1),(39,1)]⟩),
-  ([(1,true),(39,true),(17,true),(8,true),(129,false)], ⟨129, 1, [(1,1),(8,1),(17,1),(39,1)]⟩),
-  ([(43,true),(1,true),(39,true),(20,true),(17,true),(13,true),(8,true),(203,false)], ⟨203, 1, [(1,2),(8,2),(13,1),(17,1),(20,1),(39,1),(43,1)]⟩),
-  ([(43,true),(1,true),(39,true),(20,true),(17,true),(13,true),(8,true),(202,false)], ⟨202, 1, [(1,2),(8,2),(13,1),(17,3),(20,1),(39,1),(43,1)]⟩),
-  ([(43,true),(1,true),(39,true),(20,true),(17,true),(13,true),(205,false)], ⟨205, 1, [(1,2),(13,1),(17,1),(20,1),(39,1),(43,1)]⟩),
-  ([(43,true),(8,true),(26,false)], ⟨26, 1, [(8,1),(43,-1)]⟩)
-]
-noncomputable def conflictTableC32 : List (Clause × Conflict) := [
-  ([(43,true),(39,true),(20,true),(17,true),(13,true),(180,false)], ⟨180, 1, [(13,1),(17,1),(20,1),(39,1),(43,1)]⟩),
-  ([(127,true),(38,true),(13,false)], ⟨13, 1, [(38,-1),(127,1)]⟩),
-  ([(127,true),(86,true),(1,true),(20,true),(8,true),(38,false)], ⟨38, 1, [(1,-1),(8,-1),(20,1),(86,1),(127,1)]⟩),
-  ([(62,true),(127,true),(1,true),(38,false)], ⟨38, 1, [(1,-1),(62,1),(127,1)]⟩),
-  ([(62,true),(141,true),(42,true),(1,true),(20,true),(17,true),(34,false)], ⟨34, 1, [(1,1),(17,1),(20,1),(42,-1),(62,-1),(141,-1)]⟩),
-  ([(44,false),(24,true),(8,true)], ⟨44, 1, [(8,1),(24,-1)]⟩),
-  ([(42,true),(26,true)], ⟨0, 0, [(26,-1),(42,1)]⟩),
-  ([(53,true),(30,true)], ⟨0, 0, [(30,1),(53,1)]⟩),
-  ([(45,true),(35,true),(8,true),(105,false)], ⟨105, 1, [(8,1),(35,-1),(45,-1)]⟩),
-  ([(44,true),(26,true),(20,true)], ⟨0, 0, [(20,1),(26,-1),(44,-1)]⟩),
-  ([(141,true),(31,true),(17,true)], ⟨0, 0, [(17,1),(31,2),(141,-1)]⟩),
-  ([(53,true),(24,true)], ⟨0, 0, [(24,-1),(53,1)]⟩),
-  ([(52,true),(141,true),(8,true)], ⟨0, 0, [(8,-1),(52,1)]⟩),
-  ([(32,true),(26,true),(20,true)], ⟨0, 0, [(26,-1),(32,1)]⟩),
-  ([(33,true),(9,true)], ⟨0, 0, [(9,-1),(33,1)]⟩),
-  ([(45,true),(38,true),(17,true),(9,true)], ⟨0, 0, [(9,-1),(17,1),(38,-1),(45,1)]⟩)
-]
-noncomputable def conflictTableC33 : List (Clause × Conflict) := [
-  ([(141,true),(49,false),(42,true),(20,true),(17,true)], ⟨49, 1, [(17,-1),(20,-1),(42,1),(141,1)]⟩),
-  ([(40,true),(39,true)], ⟨0, 0, [(39,1),(40,1)]⟩),
-  ([(64,true),(1,true),(39,true)], ⟨0, 0, [(39,1),(64,1)]⟩),
-  ([(69,true),(1,true),(39,true)], ⟨0, 0, [(39,1),(69,-1)]⟩),
-  ([(49,true),(39,true)], ⟨0, 0, [(39,1),(49,-1)]⟩),
-  ([(37,true),(26,true),(20,true)], ⟨0, 0, [(20,1),(26,-1),(37,-1)]⟩),
-  ([(48,true),(29,true),(20,true),(9,true)], ⟨0, 0, [(9,-1),(20,1),(29,-1),(48,1)]⟩),
-  ([(69,true),(1,true),(29,true),(9,true)], ⟨0, 0, [(1,1),(9,-1),(29,1),(69,-1)]⟩),
-  ([(64,true),(9,true)], ⟨0, 0, [(9,-1),(64,1)]⟩),
-  ([(63,true),(51,true),(69,true),(20,true)], ⟨0, 0, [(63,1),(69,-1)]⟩),
-  ([(51,true),(66,true),(14,true)], ⟨0, 0, [(14,-1),(51,1),(66,1)]⟩),
-  ([(49,true),(34,true),(9,true)], ⟨0, 0, [(9,-1),(34,1),(49,1)]⟩),
-  ([(49,true),(29,true),(14,true),(9,true)], ⟨0, 0, [(9,1),(14,-1),(29,1),(49,-1)]⟩),
-  ([(63,true),(65,true)], ⟨0, 0, [(63,1),(65,1)]⟩),
-  ([(69,true),(38,true)], ⟨0, 0, [(38,1),(69,-1)]⟩),
-  ([(70,true),(56,true)], ⟨0, 0, [(56,1),(70,-1)]⟩)
-]
-noncomputable def conflictTableC34 : List (Clause × Conflict) := [
-  ([(34,true),(10,true)], ⟨0, 0, [(10,-1),(34,1)]⟩),
-  ([(49,true),(28,true),(14,true),(8,true)], ⟨0, 0, [(8,1),(14,-1),(28,1),(49,-1)]⟩),
-  ([(49,true),(41,true),(16,false)], ⟨16, 1, [(41,1),(49,1)]⟩),
-  ([(44,true),(20,true),(42,false)], ⟨42, 1, [(20,1),(44,-1)]⟩),
-  ([(125,true),(141,true),(49,true),(40,true),(37,true),(20,true)], ⟨0, 0, [(20,-1),(40,1),(125,-1)]⟩),
-  ([(44,false),(42,true),(20,true)], ⟨44, 1, [(20,1),(42,-1)]⟩),
-  ([(141,true),(49,true),(42,true),(20,true),(17,false)], ⟨17, 1, [(20,-1),(42,1),(49,-1),(141,1)]⟩),
-  ([(119,true),(20,true),(8,true)], ⟨0, 0, [(8,1),(20,-1),(119,-1)]⟩),
-  ([(127,true),(25,true),(8,true),(17,false)], ⟨17, 1, [(8,-1),(25,1),(127,1)]⟩),
-  ([(49,true),(23,true),(10,true)], ⟨0, 0, [(10,-1),(23,1)]⟩),
-  ([(51,true),(44,true),(20,true),(14,true)], ⟨0, 0, [(14,-1),(20,1),(44,-1),(51,1)]⟩),
-  ([(51,true),(30,true),(20,true),(8,true)], ⟨0, 0, [(8,1),(20,-1),(30,1),(51,-1)]⟩),
-  ([(69,true),(45,true),(1,true)], ⟨0, 0, [(45,1),(69,-1)]⟩),
-  ([(80,true),(1,true),(34,true),(20,true),(13,true)], ⟨0, 0, [(1,1),(20,-1),(80,-1)]⟩),
-  ([(51,true),(128,true),(1,true),(20,true)], ⟨0, 0, [(1,-1),(20,-1),(51,-1),(128,1)]⟩),
-  ([(77,true),(1,true),(20,true)], ⟨0, 0, [(1,1),(20,-1),(77,-1)]⟩)
-]
-noncomputable def conflictTableC35 : List (Clause × Conflict) := [
-  ([(73,true),(1,true),(20,true)], ⟨0, 0, [(1,1),(20,-2),(73,1)]⟩),
-  ([(127,true),(98,true),(22,true),(20,true)], ⟨0, 0, [(20,-2),(22,1),(98,-1),(127,1)]⟩),
-  ([(127,true),(128,true),(94,true),(22,true),(20,true)], ⟨0, 0, [(20,-5),(22,1),(94,1),(127,1),(128,1)]⟩),
-  ([(128,true),(100,true),(22,true),(20,true)], ⟨0, 0, [(20,-3),(22,1),(100,-1),(128,1)]⟩),
-  ([(127,true),(101,true),(22,true),(20,true)], ⟨0, 0, [(20,-2),(22,1),(101,-1),(127,1)]⟩),
-  ([(81,true),(1,true),(20,true)], ⟨0, 0, [(1,1),(20,-1),(81,-1)]⟩),
-  ([(28,true),(14,true),(25,false)], ⟨25, 1, [(14,1),(28,-1)]⟩),
-  ([(41,true),(35,true)], ⟨0, 0, [(35,-1),(41,1)]⟩),
-  ([(40,true),(9,true)], ⟨0, 0, [(9,-1),(40,1)]⟩),
-  ([(122,true),(158,true),(141,true),(49,true),(40,true),(20,true)], ⟨0, 0, [(20,-2),(40,2),(122,-2),(141,-5),(158,1)]⟩),
-  ([(158,true),(141,true),(49,true),(40,true),(20,true),(123,true)], ⟨0, 0, [(20,-2),(40,2),(123,-2),(141,-5),(158,1)]⟩),
-  ([(121,true),(158,true),(141,true),(49,true),(40,true),(20,true)], ⟨0, 0, [(20,-2),(40,2),(121,2),(141,-7),(158,1)]⟩),
-  ([(51,true),(124,true),(40,true),(8,true)], ⟨0, 0, [(8,-1),(40,1),(51,1),(124,-1)]⟩),
-  ([(51,true),(125,true),(49,true),(20,true),(16,true)], ⟨0, 0, [(16,1),(20,-1),(49,-1),(51,1),(125,-2)]⟩),
-  ([(51,true),(111,true),(49,true),(32,true),(20,true)], ⟨0, 0, [(20,-1),(32,1),(111,-1)]⟩),
-  ([(51,true),(106,true),(49,true),(1,true),(32,true),(28,true),(20,true)], ⟨0, 0, [(1,1),(20,-3),(32,1),(106,1)]⟩)
-]
-noncomputable def conflictTableC36 : List (Clause × Conflict) := [
-  ([(112,true),(51,true),(49,true),(1,true),(32,true),(28,true),(20,true)], ⟨0, 0, [(1,1),(20,-2),(32,1),(112,-1)]⟩),
-  ([(51,true),(113,true),(49,true),(1,true),(32,true),(28,true),(20,true)], ⟨0, 0, [(1,1),(20,-1),(113,-1)]⟩),
-  ([(51,true),(114,true),(49,true),(32,true),(28,true),(20,true)], ⟨0, 0, [(28,-1),(49,1),(114,-1)]⟩),
-  ([(110,true),(51,true),(49,true),(32,true),(28,true)], ⟨0, 0, [(28,-1),(32,1),(49,1),(51,1),(110,-1)]⟩),
-  ([(51,true),(122,true),(49,true),(1,true),(37,true),(28,true),(20,true),(16,true)], ⟨0, 0, [(1,1),(16,1),(20,-2),(122,-1)]⟩),
-  ([(51,true),(49,true),(1,true),(37,true),(28,true),(20,true),(16,true),(123,true)], ⟨0, 0, [(1,1),(16,1),(20,-2),(123,-1)]⟩),
-  ([(121,true),(51,true),(49,true),(1,true),(37,true),(28,true),(20,true),(16,true)], ⟨0, 0, [(1,1),(16,1),(20,-3),(121,1)]⟩),
-  ([(158,true),(16,true),(177,false)], ⟨177, 1, [(16,2),(158,1)]⟩),
-  ([(158,true),(20,true),(16,true),(175,false)], ⟨175, 1, [(16,2),(20,2),(158,1)]⟩),
-  ([(51,true),(45,true),(20,true),(16,true)], ⟨0, 0, [(16,1),(20,-1),(45,1),(51,-1)]⟩),
-  ([(70,true),(176,true),(8,true),(158,false)], ⟨158, 1, [(8,1),(70,1),(176,1)]⟩),
-  ([(128,true),(99,true),(20,true)], ⟨0, 0, [(20,-2),(99,-2),(128,1)]⟩),
-  ([(126,true),(127,true),(105,true),(128,true),(34,true),(20,true),(16,true),(178,true)], ⟨0, 0, [(16,1),(20,-1),(126,-1)]⟩),
-  ([(104,true),(1,true),(20,true)], ⟨0, 0, [(1,1),(20,-1),(104,-1)]⟩),
-  ([(121,true),(127,true),(105,true),(1,true),(34,true),(20,true),(16,true),(178,true)], ⟨0, 0, [(1,1),(16,1),(20,-4),(121,1),(127,1)]⟩),
-  ([(124,true),(105,true),(1,true),(34,true),(20,true),(16,true),(178,true)], ⟨0, 0, [(16,1),(20,-1),(124,-1)]⟩)
-]
-noncomputable def conflictTableC37 : List (Clause × Conflict) := [
-  ([(105,true),(1,true),(34,true),(20,true),(16,true),(123,true),(178,true)], ⟨0, 0, [(1,1),(16,1),(20,-2),(123,-1)]⟩),
-  ([(127,true),(105,true),(122,true),(1,true),(34,true),(20,true),(16,true),(178,true)], ⟨0, 0, [(1,1),(16,1),(20,-3),(122,-1),(127,1)]⟩),
-  ([(125,true),(127,true),(34,true),(20,true)], ⟨0, 0, [(20,-2),(34,1),(125,-2),(127,1)]⟩),
-  ([(92,true),(141,true),(28,true),(16,true)], ⟨0, 0, [(16,1),(28,1),(92,1),(141,-1)]⟩),
-  ([(126,true),(141,true),(41,true),(20,true)], ⟨0, 0, [(20,-1),(41,1),(126,-1)]⟩),
-  ([(124,true),(141,true),(41,true),(20,true),(8,true)], ⟨0, 0, [(20,-1),(41,1),(124,-1)]⟩),
-  ([(141,true),(41,true),(1,true),(20,true),(8,true),(123,true)], ⟨0, 0, [(1,1),(20,-1),(41,1),(123,-1),(141,-1)]⟩),
-  ([(125,true),(41,true),(28,true),(20,true),(8,true)], ⟨0, 0, [(20,-1),(41,1),(125,-1)]⟩),
-  ([(41,true),(30,true),(20,true),(8,true)], ⟨0, 0, [(20,-1),(30,1),(41,1)]⟩),
-  ([(41,true),(27,true),(8,true)], ⟨0, 0, [(27,1),(41,1)]⟩),
-  ([(102,true),(141,true),(1,true),(20,true)], ⟨0, 0, [(1,1),(20,-2),(102,1)]⟩),
-  ([(122,true),(141,true),(41,true),(1,true),(20,true),(8,true)], ⟨0, 0, [(1,1),(8,-1),(20,-1),(41,1),(122,-1)]⟩),
-  ([(24,true),(10,true)], ⟨0, 0, [(10,-1),(24,1)]⟩),
-  ([(117,true),(45,true),(35,true),(178,true)], ⟨0, 0, [(35,-3),(45,-1),(117,-3),(178,1)]⟩),
-  ([(98,true),(45,true),(35,true),(8,true)], ⟨0, 0, [(8,-1),(35,1),(45,1),(98,1)]⟩),
-  ([(67,true),(1,true),(35,true)], ⟨0, 0, [(1,1),(35,-1),(67,-1)]⟩)
-]
-noncomputable def conflictTableC38 : List (Clause × Conflict) := [
-  ([(50,true),(43,true)], ⟨0, 0, [(43,1),(50,1)]⟩),
-  ([(50,true),(42,true)], ⟨0, 0, [(42,-1),(50,1)]⟩),
-  ([(46,true),(43,true)], ⟨0, 0, [(43,1),(46,1)]⟩),
-  ([(46,true),(42,true)], ⟨0, 0, [(42,-1),(46,1)]⟩),
-  ([(13,true),(11,true)], ⟨0, 0, [(11,-1),(13,1)]⟩),
-  ([(72,true),(46,true),(1,true),(28,true),(13,true),(8,true)], ⟨0, 0, [(1,-1),(46,1),(72,1)]⟩),
-  ([(81,true),(50,true),(1,true)], ⟨0, 0, [(1,-1),(50,1),(81,1)]⟩),
-  ([(50,true),(26,true),(13,true)], ⟨0, 0, [(26,-1),(50,1)]⟩),
-  ([(67,false),(42,true),(1,true)], ⟨67, 1, [(1,1),(42,-1)]⟩),
-  ([(67,true),(1,true),(42,false)], ⟨42, 1, [(1,1),(67,-1)]⟩),
-  ([(72,true),(51,true),(1,true),(42,false)], ⟨42, 1, [(1,1),(51,-1),(72,-1)]⟩),
-  ([(141,true),(46,true),(1,true),(28,true),(13,true),(202,false)], ⟨202, 1, [(1,2),(13,2),(28,-2),(46,2),(141,3)]⟩),
-  ([(51,true),(141,true),(46,true),(1,true),(28,true),(13,true),(201,false)], ⟨201, 1, [(1,1),(13,1),(28,-1),(46,1),(51,-1),(141,2)]⟩),
-  ([(51,true),(30,true),(21,true),(13,true)], ⟨0, 0, [(13,1),(21,-1),(30,1),(51,-1)]⟩),
-  ([(1,true),(34,true),(24,true),(21,true),(97,false)], ⟨97, 1, [(1,1),(21,-1),(24,1),(34,-1)]⟩),
-  ([(72,true),(1,true),(34,true),(24,true),(13,true),(8,true),(156,false)], ⟨156, 1, [(1,5),(8,3),(13,1),(24,-1),(34,-1),(72,-3)]⟩)
-]
-noncomputable def conflictTableC39 : List (Clause × Conflict) := [
-  ([(102,true),(1,true),(24,true),(21,true),(13,true)], ⟨0, 0, [(1,1),(13,-1),(21,-1),(102,1)]⟩),
-  ([(104,true),(1,true),(21,true)], ⟨0, 0, [(1,1),(21,-1),(104,-1)]⟩),
-  ([(95,true),(55,true),(13,true)], ⟨0, 0, [(55,-1),(95,1)]⟩),
-  ([(96,true),(55,true),(13,true)], ⟨0, 0, [(13,1),(55,-1),(96,-1)]⟩),
-  ([(60,true),(99,true),(13,true)], ⟨0, 0, [(60,1),(99,-1)]⟩),
-  ([(66,true),(81,true),(34,true)], ⟨0, 0, [(34,-1),(66,1),(81,1)]⟩),
-  ([(74,true),(66,true)], ⟨0, 0, [(66,-1),(74,1)]⟩),
-  ([(96,true),(42,true),(1,true)], ⟨0, 0, [(1,1),(42,-1),(96,-1)]⟩),
-  ([(80,true),(66,false),(17,true)], ⟨66, 1, [(17,1),(80,-1)]⟩),
-  ([(85,true),(81,false),(37,true),(17,true),(8,true)], ⟨81, 1, [(8,-1),(17,1),(37,-1),(85,1)]⟩),
-  ([(60,true),(141,true),(44,true),(1,true),(13,true),(17,false)], ⟨17, 1, [(1,1),(13,-1),(44,-1),(60,-1),(141,1)]⟩),
-  ([(127,true),(98,true),(47,true),(8,true)], ⟨0, 0, [(8,-2),(47,1),(98,1),(127,1)]⟩),
-  ([(60,true),(71,true),(47,true),(21,true)], ⟨0, 0, [(21,-1),(47,1),(60,1),(71,-1)]⟩),
-  ([(54,true),(65,true)], ⟨0, 0, [(54,-1),(65,1)]⟩),
-  ([(77,true),(127,true),(160,true),(46,true)], ⟨0, 0, [(46,1),(77,1),(127,2),(160,-1)]⟩),
-  ([(73,true),(1,true),(17,true)], ⟨0, 0, [(1,1),(17,-2),(73,1)]⟩)
-]
-noncomputable def conflictTableC40 : List (Clause × Conflict) := [
-  ([(99,true),(1,true),(25,true),(13,true),(8,true)], ⟨0, 0, [(1,1),(25,-1),(99,-1)]⟩),
-  ([(66,true),(43,true),(1,true)], ⟨0, 0, [(43,1),(66,1)]⟩),
-  ([(61,true),(12,false),(1,true)], ⟨12, 1, [(1,1),(61,-1)]⟩),
-  ([(81,false),(1,true),(21,true)], ⟨81, 1, [(1,1),(21,-1)]⟩),
-  ([(71,true),(1,true),(16,false)], ⟨16, 1, [(1,1),(71,-1)]⟩),
-  ([(51,true),(127,true),(105,true),(1,true),(129,false)], ⟨129, 1, [(1,1),(51,-1),(105,1),(127,2)]⟩),
-  ([(102,true),(1,true),(28,true),(21,true)], ⟨0, 0, [(21,-1),(102,1)]⟩),
-  ([(86,true),(1,true),(21,true),(93,false)], ⟨93, 1, [(1,-1),(21,1),(86,1)]⟩),
-  ([(86,false),(93,true),(1,true),(21,true)], ⟨86, 1, [(1,1),(21,-1),(93,1)]⟩),
-  ([(97,true),(1,true),(21,true),(101,false)], ⟨101, 1, [(1,-1),(21,1),(97,1)]⟩),
-  ([(67,false),(45,true),(1,true),(21,true)], ⟨67, 1, [(1,1),(21,-1),(45,1)]⟩),
-  ([(59,true),(1,true),(33,false)], ⟨33, 1, [(1,1),(59,-1)]⟩),
-  ([(58,true),(1,true),(32,false)], ⟨32, 1, [(1,1),(58,-1)]⟩),
-  ([(75,true),(1,true),(21,true),(16,true),(41,false)], ⟨41, 1, [(1,1),(16,1),(21,-1),(75,-1)]⟩),
-  ([(62,true),(87,true),(157,true),(141,true),(1,true),(21,true),(17,true)], ⟨0, 0, [(1,2),(17,1),(21,2),(87,2),(141,1),(157,-2)]⟩),
-  ([(53,true),(141,true),(1,true),(9,true)], ⟨0, 0, [(1,1),(9,-1),(53,1),(141,-1)]⟩)
-]
-noncomputable def conflictTableC41 : List (Clause × Conflict) := [
-  ([(44,true),(1,true),(16,true),(128,false)], ⟨128, 1, [(1,1),(16,1),(44,1)]⟩),
-  ([(53,true),(1,true),(25,true)], ⟨0, 0, [(25,-1),(53,1)]⟩),
-  ([(78,true),(1,true),(19,false)], ⟨19, 1, [(1,1),(78,-1)]⟩),
-  ([(92,true),(22,true),(16,true)], ⟨0, 0, [(16,-1),(22,1),(92,-1)]⟩),
-  ([(105,true),(21,true),(16,true),(92,false)], ⟨92, 1, [(16,-1),(21,1),(105,1)]⟩),
-  ([(54,true),(61,false),(49,true),(16,true)], ⟨61, 1, [(16,1),(49,-1),(54,-1)]⟩),
-  ([(51,true),(1,true),(21,true),(128,false)], ⟨128, 1, [(1,1),(21,1),(51,1)]⟩),
-  ([(77,true),(1,true),(46,false)], ⟨46, 1, [(1,1),(77,-1)]⟩),
-  ([(70,false),(49,true),(1,true),(16,true)], ⟨70, 1, [(1,1),(16,-1),(49,1)]⟩),
-  ([(51,true),(78,false),(49,true),(1,true),(21,true)], ⟨78, 1, [(1,1),(21,-1),(49,1),(51,-1)]⟩),
-  ([(127,true),(51,false),(21,true)], ⟨51, 1, [(21,-1),(127,1)]⟩),
-  ([(102,true),(1,true),(22,true),(21,true)], ⟨0, 0, [(21,-1),(22,1),(102,1)]⟩),
-  ([(101,true),(41,true),(16,true),(28,false)], ⟨28, 1, [(16,1),(41,-1),(101,-1)]⟩),
-  ([(100,true),(92,true),(120,true),(41,true),(1,true),(37,true),(21,true),(16,true)], ⟨0, 0, [(16,2),(21,-1),(37,-1),(41,-1),(92,1),(100,-1),(120,-1)]⟩),
-  ([(117,true),(100,true),(92,true),(41,true),(1,true),(37,true),(21,true),(16,true)], ⟨0, 0, [(1,3),(21,-1),(37,-1),(41,-2),(100,-2),(117,-1)]⟩),
-  ([(100,true),(92,true),(118,true),(41,true),(1,true),(37,true),(21,true),(16,true)], ⟨0, 0, [(16,2),(21,-1),(37,-1),(41,-1),(92,1),(100,-1),(118,-1)]⟩)
-]
-noncomputable def conflictTableC42 : List (Clause × Conflict) := [
-  ([(116,true),(100,true),(92,true),(41,true),(1,true),(37,true),(21,true),(16,true)], ⟨0, 0, [(16,2),(21,-1),(37,-1),(41,-2),(100,-2),(116,1)]⟩),
-  ([(37,true),(26,true),(21,true),(16,true)], ⟨0, 0, [(16,1),(26,-1),(37,-1)]⟩),
-  ([(98,true),(37,true),(23,true),(21,true)], ⟨0, 0, [(21,1),(23,-1),(37,-1),(98,1)]⟩),
-  ([(102,true),(100,true),(41,true),(1,true),(37,true),(23,true),(21,true),(16,true)], ⟨0, 0, [(1,1),(21,-1),(41,-1),(100,-1),(102,1)]⟩),
-  ([(73,true),(43,true),(1,true),(21,true),(16,true)], ⟨0, 0, [(43,1),(73,1)]⟩),
-  ([(141,true),(41,true),(1,true),(21,true),(8,true),(201,false)], ⟨201, 1, [(1,1),(8,1),(21,1),(41,1),(141,1)]⟩),
-  ([(141,true),(41,true),(1,true),(8,true),(176,false)], ⟨176, 1, [(1,1),(8,1),(41,1),(141,1)]⟩),
-  ([(141,true),(1,true),(28,true),(159,false)], ⟨159, 1, [(1,1),(28,-1),(141,1)]⟩),
-  ([(52,true),(1,true),(38,true),(16,true)], ⟨0, 0, [(38,1),(52,1)]⟩),
-  ([(128,true),(102,true),(21,true)], ⟨0, 0, [(21,-1),(102,1)]⟩),
-  ([(128,true),(7,false),(1,true),(28,true)], ⟨7, 1, [(1,-1),(28,-1),(128,1)]⟩),
-  ([(49,true),(25,true),(16,true)], ⟨0, 0, [(16,1),(25,-1),(49,-1)]⟩),
-  ([(49,true),(31,true),(16,true)], ⟨0, 0, [(31,1),(49,-1)]⟩),
-  ([(44,false),(127,true),(16,true)], ⟨44, 1, [(16,-1),(127,1)]⟩),
-  ([(42,true),(34,true),(21,true),(8,true)], ⟨0, 0, [(8,-1),(21,1),(34,1),(42,-1)]⟩),
-  ([(44,true),(31,true)], ⟨0, 0, [(31,1),(44,-1)]⟩)
-]
-noncomputable def conflictTableC43 : List (Clause × Conflict) := [
-  ([(46,true),(25,true),(16,true)], ⟨0, 0, [(25,-1),(46,1)]⟩),
-  ([(44,true),(27,true),(21,true)], ⟨0, 0, [(27,1),(44,-1)]⟩),
-  ([(44,true),(26,true),(21,true)], ⟨0, 0, [(21,1),(26,-1),(44,-1)]⟩),
-  ([(42,true),(33,true),(21,true),(8,true)], ⟨0, 0, [(8,-1),(21,1),(33,1),(42,-1)]⟩),
-  ([(49,true),(16,true),(41,false)], ⟨41, 1, [(16,1),(49,-1)]⟩),
-  ([(51,true),(44,true),(21,true),(9,true)], ⟨0, 0, [(9,-1),(21,1),(44,-1),(51,1)]⟩),
-  ([(60,true),(75,true),(21,true),(9,true)], ⟨0, 0, [(9,-1),(21,1),(60,-1),(75,1)]⟩),
-  ([(51,true),(47,true),(14,true)], ⟨0, 0, [(14,-1),(47,1),(51,1)]⟩),
-  ([(51,true),(45,true),(21,true),(14,true)], ⟨0, 0, [(14,-1),(21,1),(45,-1),(51,1)]⟩),
-  ([(74,true),(48,true)], ⟨0, 0, [(48,1),(74,1)]⟩),
-  ([(48,true),(36,true)], ⟨0, 0, [(36,1),(48,-1)]⟩),
-  ([(49,true),(36,true),(21,true)], ⟨0, 0, [(36,1),(49,-1)]⟩),
-  ([(49,true),(27,true),(21,true)], ⟨0, 0, [(27,1),(49,-1)]⟩),
-  ([(49,true),(26,true),(21,true)], ⟨0, 0, [(21,1),(26,-1),(49,-1)]⟩),
-  ([(76,true),(55,true),(33,false)], ⟨33, 1, [(55,1),(76,1)]⟩),
-  ([(38,true),(26,true),(21,true)], ⟨0, 0, [(21,1),(26,-1),(38,-1)]⟩)
-]
-noncomputable def conflictTableC44 : List (Clause × Conflict) := [
-  ([(83,true),(160,true),(17,true)], ⟨0, 0, [(17,-5),(83,2),(160,1)]⟩),
-  ([(75,true),(66,true),(37,true),(24,true)], ⟨0, 0, [(24,-1),(37,-1),(66,1),(75,1)]⟩),
-  ([(75,true),(49,false),(1,true),(21,true)], ⟨49, 1, [(1,-1),(21,1),(75,1)]⟩),
-  ([(37,true),(26,true),(21,true)], ⟨0, 0, [(21,1),(26,-1),(37,-1)]⟩),
-  ([(32,true),(25,true)], ⟨0, 0, [(25,-1),(32,1)]⟩),
-  ([(128,true),(44,true),(1,true),(33,true),(37,false)], ⟨37, 1, [(1,-1),(33,-1),(44,-1),(128,1)]⟩),
-  ([(40,true),(25,true)], ⟨0, 0, [(25,-1),(40,1)]⟩),
-  ([(40,true),(31,true)], ⟨0, 0, [(31,1),(40,1)]⟩),
-  ([(46,true),(34,true)], ⟨0, 0, [(34,-1),(46,1)]⟩),
-  ([(40,true),(10,true)], ⟨0, 0, [(10,-1),(40,1)]⟩),
-  ([(87,true),(141,true),(44,true),(33,true),(23,true),(21,true),(17,true)], ⟨0, 0, [(21,1),(23,-1),(33,1),(87,1),(141,-1)]⟩),
-  ([(105,true),(141,true),(44,true),(33,true),(23,true),(21,true)], ⟨0, 0, [(21,1),(23,-1),(33,1),(44,1),(105,1),(141,-1)]⟩),
-  ([(33,true),(10,true)], ⟨0, 0, [(10,-1),(33,1)]⟩),
-  ([(55,true),(1,true),(29,true),(21,true),(17,true)], ⟨0, 0, [(1,1),(17,-1),(21,-1),(29,1),(55,1)]⟩),
-  ([(74,true),(1,true),(21,true),(46,false)], ⟨46, 1, [(1,1),(21,-1),(74,1)]⟩),
-  ([(69,true),(49,true),(1,true),(37,true),(14,true)], ⟨0, 0, [(1,1),(14,-1),(69,-1)]⟩)
-]
-noncomputable def conflictTableC45 : List (Clause × Conflict) := [
-  ([(66,true),(161,true),(1,true),(37,true),(21,true),(14,true)], ⟨0, 0, [(1,1),(14,-1),(21,-1),(66,1)]⟩),
-  ([(105,true),(161,true),(49,true),(21,true),(14,true),(9,true)], ⟨0, 0, [(9,-1),(21,1),(105,1)]⟩),
-  ([(57,true),(1,true),(37,true),(21,true)], ⟨0, 0, [(1,-1),(21,1),(57,1)]⟩),
-  ([(53,true),(49,true),(44,true),(1,true),(37,true),(28,true),(10,true)], ⟨0, 0, [(10,-1),(28,-1),(37,3),(44,3),(49,-1),(53,4)]⟩),
-  ([(62,true),(49,true),(44,true),(1,true),(37,true),(28,true),(10,true)], ⟨0, 0, [(1,1),(10,-1),(62,-1)]⟩),
-  ([(60,true),(49,true),(44,true),(1,true),(37,true),(28,true),(10,true)], ⟨0, 0, [(1,1),(10,-1),(49,1),(60,-1)]⟩),
-  ([(55,true),(49,true),(44,true),(1,true),(37,true),(28,true),(21,true),(10,true)], ⟨0, 0, [(1,1),(10,-1),(21,-1),(55,1)]⟩),
-  ([(55,true),(144,true),(49,true),(44,true),(1,true),(21,true)], ⟨0, 0, [(1,2),(21,-1),(44,1),(49,1),(55,1),(144,-1)]⟩),
-  ([(54,true),(49,true),(44,true),(1,true),(37,true),(28,true),(10,true)], ⟨0, 0, [(1,1),(10,-2),(54,1)]⟩),
-  ([(63,true),(49,true),(44,true),(1,true),(37,true),(28,true),(10,true)], ⟨0, 0, [(1,1),(10,-1),(63,-1)]⟩),
-  ([(56,true),(161,true),(46,true),(44,true),(1,true),(37,true),(21,true)], ⟨0, 0, [(1,-1),(21,1),(46,1),(56,1),(161,-1)]⟩),
-  ([(55,true),(161,true),(46,true),(44,true),(1,true),(37,true),(21,true)], ⟨0, 0, [(1,-1),(21,1),(46,1),(55,-1)]⟩),
-  ([(81,true),(1,true),(21,false)], ⟨21, 1, [(1,1),(81,-1)]⟩),
-  ([(51,true),(126,true),(40,true)], ⟨0, 0, [(40,1),(51,1),(126,-1)]⟩),
-  ([(51,true),(127,true),(21,false)], ⟨21, 1, [(51,-1),(127,1)]⟩),
-  ([(74,true),(42,true)], ⟨0, 0, [(42,-1),(74,1)]⟩)
-]
-noncomputable def conflictTableC46 : List (Clause × Conflict) := [
-  ([(156,true),(141,true),(50,true),(201,false)], ⟨201, 2, [(50,2),(141,1),(156,1)]⟩),
-  ([(51,true),(124,true),(141,true),(33,true),(28,true)], ⟨0, 0, [(33,1),(51,1),(124,-1),(141,-1)]⟩),
-  ([(96,true),(50,true),(49,true),(22,true)], ⟨0, 0, [(22,1),(49,1),(50,-1),(96,-1)]⟩),
-  ([(95,true),(50,true),(49,true),(22,true)], ⟨0, 0, [(22,1),(49,1),(50,-1),(95,1)]⟩),
-  ([(33,true),(26,true)], ⟨0, 0, [(26,-1),(33,1)]⟩),
-  ([(51,true),(47,true),(38,true),(25,true)], ⟨0, 0, [(25,-1),(38,-1),(47,1),(51,1)]⟩),
-  ([(47,true),(11,true)], ⟨0, 0, [(11,-1),(47,1)]⟩),
-  ([(104,true),(50,true),(1,true),(29,true)], ⟨0, 0, [(1,-1),(29,1),(50,1),(104,1)]⟩),
-  ([(105,true),(50,true),(29,true)], ⟨0, 0, [(29,1),(50,1),(105,1)]⟩),
-  ([(51,true),(126,true),(141,true),(16,true)], ⟨0, 0, [(16,1),(51,1),(126,-1),(141,-1)]⟩),
-  ([(91,false),(84,true),(50,true)], ⟨91, 1, [(50,1),(84,-1)]⟩),
-  ([(128,true),(1,true),(127,false)], ⟨127, 1, [(1,-1),(128,1)]⟩),
-  ([(80,true),(102,true)], ⟨0, 0, [(80,1),(102,1)]⟩),
-  ([(80,true),(103,true)], ⟨0, 0, [(80,1),(103,-1)]⟩),
-  ([(51,true),(141,true),(123,true),(177,true)], ⟨0, 0, [(51,2),(123,-2),(141,-7),(177,1)]⟩),
-  ([(44,true),(8,true),(24,false)], ⟨24, 1, [(8,1),(44,-1)]⟩)
-]
-noncomputable def conflictTableC47 : List (Clause × Conflict) := [
-  ([(44,true),(28,true),(8,true),(13,false)], ⟨13, 1, [(8,1),(28,1),(44,-1)]⟩),
-  ([(141,true),(37,true),(8,true),(28,false)], ⟨28, 1, [(8,-1),(37,-1),(141,1)]⟩),
-  ([(70,true),(54,true),(12,false)], ⟨12, 1, [(54,1),(70,1)]⟩),
-  ([(47,true),(36,true)], ⟨0, 0, [(36,1),(47,1)]⟩),
-  ([(63,true),(68,true),(50,true),(37,true)], ⟨0, 0, [(37,1),(50,1),(63,-1),(68,1)]⟩),
-  ([(49,true),(22,true),(10,true)], ⟨0, 0, [(10,-1),(22,1)]⟩),
-  ([(50,true),(15,true)], ⟨0, 0, [(15,-1),(50,1)]⟩),
-  ([(64,true),(49,true),(1,true),(14,true)], ⟨0, 0, [(1,1),(14,-2),(64,1)]⟩),
-  ([(46,true),(10,true)], ⟨0, 0, [(10,-1),(46,1)]⟩),
-  ([(46,true),(15,true)], ⟨0, 0, [(15,-1),(46,1)]⟩),
-  ([(47,true),(15,true)], ⟨0, 0, [(15,-1),(47,1)]⟩),
-  ([(66,true),(37,true),(15,true)], ⟨0, 0, [(15,-1),(66,1)]⟩),
-  ([(51,true),(49,true),(32,true),(15,true)], ⟨0, 0, [(15,-1),(32,1)]⟩),
-  ([(75,true),(68,true)], ⟨0, 0, [(68,1),(75,-1)]⟩),
-  ([(74,true),(51,true),(14,true)], ⟨0, 0, [(14,-1),(51,1),(74,1)]⟩),
-  ([(46,true),(39,true)], ⟨0, 0, [(39,1),(46,1)]⟩)
-]
-noncomputable def conflictTableC48 : List (Clause × Conflict) := [
-  ([(49,true),(28,true),(9,true),(14,false)], ⟨14, 1, [(9,1),(28,1),(49,-1)]⟩),
-  ([(75,true),(36,true)], ⟨0, 0, [(36,1),(75,-1)]⟩),
-  ([(16,true),(11,true)], ⟨0, 0, [(11,-1),(16,1)]⟩),
-  ([(50,true),(26,true),(16,true),(8,true)], ⟨0, 0, [(8,-1),(16,1),(26,-1),(50,1)]⟩),
-  ([(80,true),(127,true),(50,false),(128,true)], ⟨50, 1, [(80,-1),(127,-1),(128,1)]⟩),
-  ([(62,true),(97,true),(47,true),(44,true),(23,true),(21,true),(17,true)], ⟨0, 0, [(23,1),(47,-1),(62,1),(97,-1)]⟩),
-  ([(59,true),(2,false),(44,true),(8,true)], ⟨2, 1, [(8,1),(44,-1),(59,1)]⟩),
-  ([(105,true),(49,true),(44,true),(22,true),(21,true),(17,true)], ⟨0, 0, [(21,-1),(22,1),(105,-1)]⟩),
-  ([(93,true),(49,true),(44,true),(22,true),(17,true)], ⟨0, 0, [(17,-1),(22,1),(93,-1)]⟩),
-  ([(105,true),(49,true),(44,true),(28,true),(21,true),(17,true)], ⟨0, 0, [(17,-1),(21,1),(28,1),(44,-1),(105,1)]⟩),
-  ([(51,true),(36,true)], ⟨0, 0, [(36,1),(51,-1)]⟩),
-  ([(80,true),(36,true)], ⟨0, 0, [(36,1),(80,-1)]⟩),
-  ([(41,true),(10,true)], ⟨0, 0, [(10,-1),(41,1)]⟩),
-  ([(40,true),(34,true)], ⟨0, 0, [(34,-1),(40,1)]⟩),
-  ([(47,false),(25,true),(21,true),(9,true)], ⟨47, 1, [(9,-1),(21,1),(25,1)]⟩),
-  ([(25,true),(14,true),(28,false)], ⟨28, 1, [(14,1),(25,-1)]⟩)
-]
-noncomputable def conflictTableC49 : List (Clause × Conflict) := [
-  ([(48,true),(42,true),(14,true)], ⟨0, 0, [(14,-1),(42,1),(48,1)]⟩),
-  ([(35,true),(15,true)], ⟨0, 0, [(15,-1),(35,1)]⟩),
-  ([(42,true),(15,true)], ⟨0, 0, [(15,-1),(42,1)]⟩),
-  ([(50,true),(35,true)], ⟨0, 0, [(35,-1),(50,1)]⟩),
-  ([(50,true),(36,true)], ⟨0, 0, [(36,1),(50,1)]⟩),
-  ([(51,true),(10,true),(26,false)], ⟨26, 1, [(10,1),(51,-1)]⟩),
-  ([(80,true),(35,true),(14,true)], ⟨0, 0, [(14,1),(35,-1),(80,-1)]⟩),
-  ([(41,true),(15,true)], ⟨0, 0, [(15,-1),(41,1)]⟩),
-  ([(34,true),(15,true)], ⟨0, 0, [(15,-1),(34,1)]⟩),
-  ([(157,true),(159,true),(38,true),(28,true)], ⟨0, 0, [(28,-1),(38,2),(157,2),(159,-3)]⟩),
-  ([(51,true),(122,true),(160,true),(141,true),(16,true),(8,true)], ⟨0, 0, [(16,2),(51,2),(122,-2),(141,-5),(160,1)]⟩),
-  ([(74,true),(141,true),(50,true),(49,true),(1,true)], ⟨0, 0, [(1,1),(49,1),(50,-1),(74,1),(141,-1)]⟩),
-  ([(76,true),(141,true),(50,true),(49,true),(1,true)], ⟨0, 0, [(1,-1),(50,1),(76,1)]⟩),
-  ([(51,true),(141,true),(47,true),(41,true),(16,true)], ⟨0, 0, [(16,1),(41,-1),(47,1),(51,1),(141,-1)]⟩),
-  ([(46,true),(35,true)], ⟨0, 0, [(35,-1),(46,1)]⟩),
-  ([(54,true),(161,true),(144,true),(46,true),(44,true),(1,true),(28,true)], ⟨0, 0, [(1,2),(44,1),(46,-1),(54,1),(144,-1)]⟩)
-]
-noncomputable def conflictTableC50 : List (Clause × Conflict) := [
-  ([(55,true),(144,true),(50,true),(46,true),(44,true),(1,true),(28,true)], ⟨0, 0, [(1,-1),(46,1),(50,1),(55,-1)]⟩),
-  ([(56,true),(144,true),(50,true),(46,true),(44,true),(1,true),(28,true)], ⟨0, 0, [(46,1),(50,1),(56,1),(144,-1)]⟩),
-  ([(57,true),(161,true),(144,true),(50,true),(46,true),(44,true),(1,true),(28,true)], ⟨0, 0, [(1,-1),(46,1),(50,1),(57,1),(161,-1)]⟩),
-  ([(76,true),(51,true),(144,true),(1,true),(14,true),(9,true)], ⟨0, 0, [(1,2),(9,1),(14,-1),(51,1),(76,-1),(144,-1)]⟩),
-  ([(51,true),(42,true),(14,true)], ⟨0, 0, [(14,-1),(42,1),(51,1)]⟩),
-  ([(52,true),(44,true),(28,true),(9,true)], ⟨0, 0, [(9,-1),(52,1)]⟩),
-  ([(120,true),(50,true),(33,true),(16,true)], ⟨0, 0, [(33,-1),(50,1),(120,1)]⟩),
-  ([(74,true),(50,true),(41,true),(1,true),(16,true),(128,false)], ⟨128, 1, [(1,2),(16,1),(41,-1),(50,-1),(74,1)]⟩),
-  ([(66,true),(47,true),(1,true),(17,true)], ⟨0, 0, [(1,1),(17,-1),(47,-1),(66,1)]⟩),
-  ([(33,true),(15,true)], ⟨0, 0, [(15,-1),(33,1)]⟩),
-  ([(85,true),(50,true),(49,true),(44,true),(1,true),(22,true),(17,true)], ⟨0, 0, [(1,1),(17,-1),(22,1),(50,-1),(85,-1)]⟩),
-  ([(32,true),(24,true)], ⟨0, 0, [(24,-1),(32,1)]⟩),
-  ([(50,true),(49,true),(27,true),(16,true)], ⟨0, 0, [(27,1),(50,1)]⟩),
-  ([(46,true),(27,true),(16,true)], ⟨0, 0, [(27,1),(46,1)]⟩),
-  ([(49,true),(26,true),(16,true)], ⟨0, 0, [(16,1),(26,-1),(49,-1)]⟩),
-  ([(46,true),(26,true),(16,true)], ⟨0, 0, [(26,-1),(46,1)]⟩)
-]
-noncomputable def conflictTableC51 : List (Clause × Conflict) := [
-  ([(70,true),(74,true),(80,true),(1,true),(16,true),(127,false)], ⟨127, 1, [(1,-1),(16,1),(70,1),(74,1),(80,1)]⟩),
-  ([(74,true),(1,true),(15,true)], ⟨0, 0, [(1,1),(15,-2),(74,1)]⟩),
-  ([(74,true),(80,true),(14,true)], ⟨0, 0, [(14,-1),(74,1),(80,1)]⟩),
-  ([(73,true),(18,true)], ⟨0, 0, [(18,-1),(73,1)]⟩),
-  ([(48,true),(35,true),(9,true)], ⟨0, 0, [(9,-1),(35,1),(48,1)]⟩),
-  ([(45,true),(27,true)], ⟨0, 0, [(27,1),(45,-1)]⟩),
-  ([(71,true),(3,false),(9,true)], ⟨3, 1, [(9,1),(71,1)]⟩),
-  ([(40,true),(26,true),(8,true)], ⟨0, 0, [(26,-1),(40,1)]⟩),
-  ([(46,true),(26,true),(9,true)], ⟨0, 0, [(26,-1),(46,1)]⟩),
-  ([(33,true),(11,true)], ⟨0, 0, [(11,-1),(33,1)]⟩),
-  ([(32,true),(27,true)], ⟨0, 0, [(27,1),(32,1)]⟩),
-  ([(24,true),(11,true)], ⟨0, 0, [(11,-1),(24,1)]⟩),
-  ([(68,true),(50,true),(46,true),(1,true),(24,true),(8,true)], ⟨0, 0, [(1,-1),(8,-1),(46,1),(50,1),(68,1)]⟩),
-  ([(66,true),(50,true),(46,true),(1,true),(24,true),(8,true)], ⟨0, 0, [(1,-1),(46,1),(50,1),(66,-1)]⟩),
-  ([(50,true),(46,true),(37,true),(11,true)], ⟨0, 0, [(11,-1),(46,1),(50,1)]⟩),
-  ([(50,true),(46,true),(32,true),(11,true)], ⟨0, 0, [(11,-1),(32,1),(46,1),(50,1)]⟩)
-]
-noncomputable def conflictTableC52 : List (Clause × Conflict) := [
-  ([(44,true),(32,true),(10,true)], ⟨0, 0, [(10,-1),(32,1)]⟩),
-  ([(51,true),(40,true),(15,true)], ⟨0, 0, [(15,-1),(40,1)]⟩),
-  ([(51,true),(53,true),(49,true),(15,true)], ⟨0, 0, [(15,-1),(53,1)]⟩),
-  ([(51,true),(56,true),(49,true),(44,true),(1,true),(37,true),(15,true)], ⟨0, 0, [(1,1),(15,-1),(56,-1)]⟩),
-  ([(51,true),(65,true),(49,true),(44,true),(1,true),(37,true),(15,true)], ⟨0, 0, [(1,1),(15,-2),(65,1)]⟩),
-  ([(63,true),(51,true),(49,true),(44,true),(1,true),(37,true),(15,true)], ⟨0, 0, [(1,1),(15,-1),(63,-1)]⟩),
-  ([(51,true),(54,true),(49,true),(44,true),(1,true),(37,true),(15,true)], ⟨0, 0, [(1,1),(15,-2),(54,1)]⟩),
-  ([(62,true),(51,true),(49,true),(44,true),(1,true),(37,true),(15,true)], ⟨0, 0, [(1,1),(15,-1),(62,-1)]⟩),
-  ([(60,true),(51,true),(49,true),(44,true),(1,true),(37,true),(15,true)], ⟨0, 0, [(1,1),(15,-1),(60,-1)]⟩),
-  ([(102,true),(97,true),(49,true)], ⟨0, 0, [(97,1),(102,1)]⟩),
-  ([(70,true),(63,true)], ⟨0, 0, [(63,1),(70,-1)]⟩),
-  ([(60,true),(71,true),(49,true)], ⟨0, 0, [(49,-1),(60,1),(71,-1)]⟩),
-  ([(76,true),(51,true),(68,true),(49,true),(1,true),(24,true),(8,true)], ⟨0, 0, [(68,1),(76,-1)]⟩),
-  ([(65,true),(14,true)], ⟨0, 0, [(14,-1),(65,1)]⟩),
-  ([(30,true),(9,true),(127,false)], ⟨127, 1, [(9,1),(30,1)]⟩),
-  ([(50,true),(26,true),(14,true)], ⟨0, 0, [(26,-1),(50,1)]⟩)
-]
-noncomputable def conflictTableC53 : List (Clause × Conflict) := [
-  ([(74,true),(79,true)], ⟨0, 0, [(74,-1),(79,1)]⟩),
-  ([(74,true),(80,true),(45,true),(38,true),(8,true)], ⟨0, 0, [(8,-1),(38,-1),(45,1),(74,1),(80,1)]⟩)
-]
-noncomputable def conflictTable : List (Clause × Conflict) := [conflictTableC0,conflictTableC1,conflictTableC2,conflictTableC3,conflictTableC4,conflictTableC5,conflictTableC6,conflictTableC7,conflictTableC8,conflictTableC9,conflictTableC10,conflictTableC11,conflictTableC12,conflictTableC13,conflictTableC14,conflictTableC15,conflictTableC16,conflictTableC17,conflictTableC18,conflictTableC19,conflictTableC20,conflictTableC21,conflictTableC22,conflictTableC23,conflictTableC24,conflictTableC25,conflictTableC26,conflictTableC27,conflictTableC28,conflictTableC29,conflictTableC30,conflictTableC31,conflictTableC32,conflictTableC33,conflictTableC34,conflictTableC35,conflictTableC36,conflictTableC37,conflictTableC38,conflictTableC39,conflictTableC40,conflictTableC41,conflictTableC42,conflictTableC43,conflictTableC44,conflictTableC45,conflictTableC46,conflictTableC47,conflictTableC48,conflictTableC49,conflictTableC50,conflictTableC51,conflictTableC52,conflictTableC53].flatten
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC0 : List Step := [
-  ([(2,false)],[387,393]),
-  ([(3,false)],[387,394]),
-  ([(59,true),(33,false)],[387,401]),
-  ([(60,true),(34,false)],[387,404]),
-  ([(55,true),(34,false),(21,false)],[387,405]),
-  ([(59,true),(37,false),(16,false)],[387,406]),
-  ([(75,true),(47,false)],[387,409]),
-  ([(128,false),(120,false),(32,false),(21,false)],[387,410]),
-  ([(58,true),(32,false)],[387,411]),
-  ([(71,true),(16,false)],[387,412]),
-  ([(44,true),(128,false),(16,false)],[387,413]),
-  ([(128,false),(37,false)],[389,387,414]),
-  ([(75,false),(47,true)],[387,438]),
-  ([(77,true),(46,false)],[387,439]),
-  ([(78,true),(47,false),(44,false),(21,false),(16,false)],[387,440]),
-  ([(70,true),(47,false),(21,false),(16,false)],[387,441]),
-  ([(81,false),(18,false)],[387,459]),
-  ([(70,true),(41,false)],[387,464]),
-  ([(66,true),(47,false),(16,false)],[387,465]),
-  ([(34,false),(17,false),(8,false),(28,true)],[391,498]),
-  ([(44,true),(34,false),(17,false),(13,false)],[391,500]),
-  ([(51,false),(34,false),(13,false),(20,true)],[391,502]),
-  ([(63,false),(17,false)],[387,514]),
-  ([(60,false),(75,false),(50,false),(13,false)],[391,516]),
-  ([(60,false),(25,false)],[387,517]),
-  ([(76,false),(50,false),(44,false),(17,false)],[387,518]),
-  ([(76,false),(18,false)],[387,551]),
-  ([(80,false),(18,false)],[387,571])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC1 : List Step := [
-  ([(63,true),(14,false)],[387,572]),
-  ([(49,false),(44,false),(37,false),(14,false),(9,false),(208,true)],[387,573]),
-  ([(44,false),(9,false),(144,true)],[387,574]),
-  ([(49,false),(44,false),(37,false),(14,false),(9,false),(207,true)],[387,575]),
-  ([(49,false),(44,false),(37,false),(14,false),(9,false),(210,true)],[387,576]),
-  ([(49,false),(44,false),(37,false),(14,false),(209,true)],[387,577]),
-  ([(44,false),(18,false),(9,false),(206,true)],[387,578]),
-  ([(79,false),(18,false)],[387,583]),
-  ([(70,false),(14,false)],[387,585]),
-  ([(68,false),(20,false)],[387,586]),
-  ([(62,false),(9,false)],[387,588]),
-  ([(163,false)],[387,589]),
-  ([(49,false),(20,false),(17,false),(8,false),(155,true)],[387,659]),
-  ([(49,false),(17,false),(8,false),(157,true)],[387,660]),
-  ([(51,false),(67,true),(17,false)],[387,661]),
-  ([(49,false),(17,false),(13,false),(8,false),(159,true)],[387,662]),
-  ([(51,false),(49,false),(20,false),(8,false),(158,true)],[387,663]),
-  ([(51,false),(49,false),(20,false),(17,false),(8,false),(156,true)],[387,664]),
-  ([(62,true),(13,false)],[387,665]),
-  ([(94,false),(49,false)],[387,667]),
-  ([(91,false),(17,false)],[387,674]),
-  ([(94,false),(38,false),(17,false),(13,false),(8,false)],[387,675]),
-  ([(127,false),(99,false),(17,false),(13,false),(8,false)],[387,676]),
-  ([(100,false),(17,false),(13,false),(8,false)],[387,677]),
-  ([(127,false),(102,false),(21,false)],[387,679]),
-  ([(105,false),(97,false),(17,false)],[387,681]),
-  ([(51,false),(103,false)],[387,688]),
-  ([(127,false),(128,true)],[387,689])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC2 : List Step := [
-  ([(127,false),(101,false),(17,false),(13,false),(8,false),(179,true)],[387,690]),
-  ([(127,false),(17,false),(8,false),(176,true)],[387,691]),
-  ([(127,false),(8,false),(178,true)],[387,692]),
-  ([(127,false),(101,false),(17,false),(13,false),(8,false),(177,true)],[387,693]),
-  ([(51,false),(127,false),(119,false),(129,false)],[387,694]),
-  ([(76,false),(51,false),(30,false),(17,false),(8,false)],[387,704]),
-  ([(62,false),(37,false),(28,false),(13,false),(158,true)],[391,707]),
-  ([(76,false),(62,false),(37,false),(13,false),(42,true)],[391,708]),
-  ([(62,false),(28,false),(13,false),(157,true)],[391,709]),
-  ([(51,false),(160,false),(23,false),(20,false),(17,false),(13,false)],[388,387,711]),
-  ([(72,true),(17,false)],[387,715]),
-  ([(37,false),(20,false),(13,false),(42,true)],[391,717]),
-  ([(100,false),(160,false),(37,false),(17,false),(13,false)],[391,718]),
-  ([(84,false),(160,false),(37,false),(20,false),(13,false)],[391,721]),
-  ([(87,false),(98,false),(37,false),(13,false)],[391,722]),
-  ([(160,false),(156,false),(37,false),(17,false),(13,false),(24,true)],[391,724]),
-  ([(55,true),(47,false),(13,false)],[387,729]),
-  ([(68,false),(47,false)],[387,735]),
-  ([(65,false),(46,false),(13,false)],[387,736]),
-  ([(66,false),(46,false),(21,false)],[387,737]),
-  ([(70,false),(46,false)],[387,738]),
-  ([(48,false),(21,false)],[391,742]),
-  ([(68,false),(21,false)],[387,744]),
-  ([(73,false),(45,false)],[387,745]),
-  ([(73,false),(42,false),(21,false)],[387,746]),
-  ([(73,false),(41,false)],[387,747]),
-  ([(66,false),(50,false),(46,false),(37,false),(13,false)],[387,748]),
-  ([(68,false),(50,false),(46,false),(37,false),(13,false)],[391,387,749])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC3 : List Step := [
-  ([(68,false),(50,false),(49,false),(44,false)],[387,751]),
-  ([(96,false),(50,false),(49,false),(23,false),(17,false),(13,false)],[391,387,753]),
-  ([(104,false),(50,false),(49,false),(23,false),(17,false),(13,false)],[391,387,754]),
-  ([(95,false),(50,false),(49,false),(23,false),(17,false),(13,false)],[391,387,755]),
-  ([(101,false),(49,false),(23,false),(17,false),(13,false)],[391,756]),
-  ([(76,false),(127,false),(50,false),(17,false),(13,false)],[387,757]),
-  ([(80,false),(48,false)],[387,758]),
-  ([(79,false),(48,false)],[387,759]),
-  ([(77,false),(17,false)],[387,760]),
-  ([(80,false),(42,false),(17,false)],[387,761]),
-  ([(99,false),(47,false),(37,false),(23,false),(21,false)],[387,763]),
-  ([(72,false),(105,false),(85,false),(47,false),(44,false),(21,false)],[387,764]),
-  ([(72,false),(102,false),(85,false)],[387,765]),
-  ([(72,false),(101,false),(87,false),(47,false),(44,false),(21,false)],[387,766]),
-  ([(88,false),(44,false)],[387,767]),
-  ([(82,false),(44,false)],[387,768]),
-  ([(72,false),(84,false),(47,false),(44,false),(21,false)],[387,769]),
-  ([(72,false),(86,false),(100,false),(47,false),(44,false),(21,false)],[387,770]),
-  ([(72,false),(86,false),(99,false),(47,false),(21,false)],[387,771]),
-  ([(72,false),(86,false),(98,false),(47,false),(44,false),(21,false)],[387,772]),
-  ([(72,false),(86,false),(101,false),(47,false),(44,false),(21,false)],[387,773]),
-  ([(72,false),(90,false),(47,false),(44,false),(21,false)],[387,774]),
-  ([(72,false),(102,false),(92,false),(47,false)],[387,775]),
-  ([(72,false),(116,false),(47,false),(44,false),(23,false)],[387,776]),
-  ([(72,false),(117,false),(47,false),(44,false),(23,false)],[387,777]),
-  ([(72,false),(118,false),(47,false),(44,false),(23,false),(21,false)],[387,778]),
-  ([(72,false),(93,false),(22,false)],[387,780]),
-  ([(80,false),(47,false),(17,false),(13,false)],[387,783])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC4 : List Step := [
-  ([(96,false),(47,false)],[387,786]),
-  ([(160,true)],[391,387,787]),
-  ([(47,false),(13,false),(179,false),(201,true)],[391,788]),
-  ([(95,false),(47,false)],[387,789]),
-  ([(47,false),(44,false),(21,false),(17,false),(8,false),(158,true)],[387,790]),
-  ([(47,false),(44,false),(21,false),(17,false),(8,false),(175,true)],[387,791]),
-  ([(60,true),(47,false),(21,false),(13,false)],[387,792]),
-  ([(102,false),(30,false),(21,false),(13,false)],[387,795]),
-  ([(103,false),(21,false)],[387,796]),
-  ([(80,false),(43,false),(17,false)],[387,797]),
-  ([(56,true),(48,false),(13,false)],[387,799]),
-  ([(96,false),(48,false)],[387,800]),
-  ([(95,false),(48,false)],[387,801]),
-  ([(74,false),(126,false),(17,false)],[391,387,802]),
-  ([(74,false),(17,false),(8,false),(123,false)],[391,805]),
-  ([(74,false),(124,false),(17,false),(8,false)],[391,387,806]),
-  ([(42,false),(8,false),(155,true)],[391,387,807]),
-  ([(80,false),(105,false),(28,false)],[387,808]),
-  ([(80,false),(120,false),(28,false),(8,false)],[391,387,809]),
-  ([(80,false),(118,false),(8,false)],[391,812]),
-  ([(80,false),(119,false),(8,false)],[391,387,813]),
-  ([(50,false),(17,false),(8,false),(201,true)],[391,387,815]),
-  ([(97,false),(20,false)],[387,819]),
-  ([(101,false),(35,false),(20,false),(17,false),(13,false),(8,false),(175,true)],[387,820]),
-  ([(100,false),(35,false),(23,false),(20,false),(17,false)],[387,822]),
-  ([(94,false),(35,false),(23,false),(20,false),(17,false),(13,false)],[387,823]),
-  ([(128,false),(101,false),(29,false),(17,false),(13,false),(177,true)],[387,824]),
-  ([(79,false),(105,false),(159,false)],[1355,832])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC5 : List Step := [
-  ([(79,false),(102,false),(159,false)],[1355,833]),
-  ([(79,false),(103,false),(159,false)],[1355,834]),
-  ([(127,false),(42,false),(8,false),(175,true)],[1355,868]),
-  ([(60,false),(45,false),(8,false)],[1242,870]),
-  ([(95,false),(22,false),(20,false)],[387,883]),
-  ([(71,false),(17,false)],[387,884]),
-  ([(107,false),(32,false),(28,false),(20,false)],[391,387,886]),
-  ([(108,false),(32,false),(28,false),(20,false)],[391,387,887]),
-  ([(109,false),(32,false),(28,false),(20,false)],[391,387,888]),
-  ([(28,false),(8,false),(37,true)],[391,889]),
-  ([(17,false),(8,false),(156,true)],[1355,891]),
-  ([(39,false),(20,false),(17,false),(13,false),(8,false),(201,true)],[387,897]),
-  ([(39,false),(17,false),(13,false),(8,false),(204,true)],[387,898]),
-  ([(39,false),(17,false),(8,false),(129,true)],[387,899]),
-  ([(43,false),(39,false),(20,false),(17,false),(13,false),(8,false),(203,true)],[387,900]),
-  ([(43,false),(39,false),(20,false),(17,false),(13,false),(8,false),(202,true)],[387,901]),
-  ([(43,false),(39,false),(20,false),(17,false),(13,false),(205,true)],[387,902]),
-  ([(127,false),(86,false),(20,false),(8,false),(38,true)],[387,906]),
-  ([(62,false),(127,false),(38,true)],[387,907]),
-  ([(62,false),(42,false),(20,false),(17,false),(34,true)],[391,387,908]),
-  ([(31,false),(17,false)],[391,914]),
-  ([(52,false),(8,false)],[391,916]),
-  ([(49,true),(42,false),(20,false),(17,false)],[391,920]),
-  ([(64,false),(39,false)],[387,922]),
-  ([(69,false),(39,false)],[387,923]),
-  ([(69,false),(29,false),(9,false)],[387,927]),
-  ([(125,false),(49,false),(40,false),(37,false),(20,false)],[391,940]),
-  ([(49,false),(42,false),(20,false),(17,true)],[391,942])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC6 : List Step := [
-  ([(69,false),(45,false)],[387,948]),
-  ([(80,false),(34,false),(20,false),(13,false)],[387,949]),
-  ([(51,false),(128,false),(20,false)],[387,950]),
-  ([(77,false),(20,false)],[387,951]),
-  ([(73,false),(20,false)],[387,952]),
-  ([(81,false),(20,false)],[387,957]),
-  ([(122,false),(158,false),(49,false),(40,false),(20,false)],[391,961]),
-  ([(158,false),(49,false),(40,false),(20,false),(123,false)],[391,962]),
-  ([(121,false),(158,false),(49,false),(40,false),(20,false)],[391,963]),
-  ([(51,false),(106,false),(49,false),(32,false),(28,false),(20,false)],[387,967]),
-  ([(112,false),(51,false),(49,false),(32,false),(28,false),(20,false)],[387,968]),
-  ([(51,false),(113,false),(49,false),(32,false),(28,false),(20,false)],[387,969]),
-  ([(51,false),(122,false),(49,false),(37,false),(28,false),(20,false),(16,false)],[387,972]),
-  ([(51,false),(49,false),(37,false),(28,false),(20,false),(16,false),(123,false)],[387,973]),
-  ([(121,false),(51,false),(49,false),(37,false),(28,false),(20,false),(16,false)],[387,974]),
-  ([(104,false),(20,false)],[387,981]),
-  ([(121,false),(127,false),(105,false),(34,false),(20,false),(16,false),(178,false)],[387,982]),
-  ([(124,false),(105,false),(34,false),(20,false),(16,false),(178,false)],[387,983]),
-  ([(105,false),(34,false),(20,false),(16,false),(123,false),(178,false)],[387,984]),
-  ([(127,false),(105,false),(122,false),(34,false),(20,false),(16,false),(178,false)],[387,985]),
-  ([(92,false),(28,false),(16,false)],[391,987]),
-  ([(126,false),(41,false),(20,false)],[391,988]),
-  ([(124,false),(41,false),(20,false),(8,false)],[391,989]),
-  ([(41,false),(20,false),(8,false),(123,false)],[391,387,990]),
-  ([(102,false),(20,false)],[391,387,994]),
-  ([(122,false),(41,false),(20,false),(8,false)],[391,387,995]),
-  ([(67,false),(35,false)],[387,999]),
-  ([(72,false),(46,false),(28,false),(13,false),(8,false)],[387,1005])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC7 : List Step := [
-  ([(81,false),(50,false)],[387,1006]),
-  ([(67,true),(42,false)],[387,1008]),
-  ([(67,false),(42,true)],[387,1009]),
-  ([(72,false),(51,false),(42,true)],[387,1010]),
-  ([(46,false),(28,false),(13,false),(202,true)],[391,387,1011]),
-  ([(51,false),(46,false),(28,false),(13,false),(201,true)],[391,387,1012]),
-  ([(34,false),(24,false),(21,false),(97,true)],[387,1014]),
-  ([(72,false),(34,false),(24,false),(13,false),(8,false),(156,true)],[387,1015]),
-  ([(102,false),(24,false),(21,false),(13,false)],[387,1016]),
-  ([(104,false),(21,false)],[387,1017]),
-  ([(96,false),(42,false)],[387,1023]),
-  ([(60,false),(44,false),(13,false),(17,true)],[391,387,1026]),
-  ([(77,false),(127,false),(46,false)],[1355,1030]),
-  ([(73,false),(17,false)],[387,1031]),
-  ([(99,false),(25,false),(13,false),(8,false)],[387,1032]),
-  ([(66,false),(43,false)],[387,1033]),
-  ([(61,false)],[389,387,1034]),
-  ([(81,true),(21,false)],[387,1035]),
-  ([(71,false),(16,true)],[387,1036]),
-  ([(51,false),(127,false),(105,false),(129,true)],[387,1037]),
-  ([(102,false),(28,false),(21,false)],[387,1038]),
-  ([(86,false),(21,false),(93,true)],[387,1039]),
-  ([(86,true),(93,false),(21,false)],[387,1040]),
-  ([(97,false),(21,false),(101,true)],[387,1041]),
-  ([(67,true),(45,false),(21,false)],[387,1042]),
-  ([(59,false),(33,true)],[387,1043]),
-  ([(58,false),(32,true)],[387,1044]),
-  ([(75,false),(21,false),(16,false),(41,true)],[387,1045])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC8 : List Step := [
-  ([(62,false),(87,false),(157,false),(21,false),(17,false)],[391,387,1046]),
-  ([(53,false),(9,false)],[391,387,1047]),
-  ([(44,false),(16,false),(128,true)],[387,1048]),
-  ([(53,false),(25,false)],[387,1049]),
-  ([(78,false)],[387,390,1050]),
-  ([(54,false),(49,false),(16,false)],[1454,1053]),
-  ([(51,false),(21,false),(128,true)],[387,1054]),
-  ([(77,false),(46,true)],[387,1055]),
-  ([(70,true),(49,false),(16,false)],[387,1056]),
-  ([(51,false),(49,false),(21,false)],[1470,387,1057]),
-  ([(102,false),(22,false),(21,false)],[387,1059]),
-  ([(100,false),(92,false),(120,false),(41,false),(37,false),(21,false),(16,false)],[387,1061]),
-  ([(117,false),(100,false),(92,false),(41,false),(37,false),(21,false),(16,false)],[387,1062]),
-  ([(100,false),(92,false),(118,false),(41,false),(37,false),(21,false),(16,false)],[387,1063]),
-  ([(116,false),(100,false),(92,false),(41,false),(37,false),(21,false),(16,false)],[387,1064]),
-  ([(102,false),(100,false),(41,false),(37,false),(23,false),(21,false),(16,false)],[387,1067]),
-  ([(73,false),(43,false),(21,false),(16,false)],[387,1068]),
-  ([(41,false),(21,false),(8,false),(201,true)],[391,387,1069]),
-  ([(41,false),(8,false),(176,true)],[391,387,1070]),
-  ([(28,false),(159,true)],[391,387,1071]),
-  ([(52,false),(38,false),(16,false)],[387,1072]),
-  ([(128,false),(28,false)],[388,387,1074]),
-  ([(83,false),(17,false)],[1355,1096]),
-  ([(75,false),(49,true),(21,false)],[387,1098]),
-  ([(128,false),(44,false),(33,false),(37,true)],[387,1101]),
-  ([(87,false),(44,false),(33,false),(23,false),(21,false),(17,false)],[391,1106]),
-  ([(105,false),(44,false),(33,false),(23,false),(21,false)],[391,1107]),
-  ([(55,false),(29,false),(21,false),(17,false)],[387,1109])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC9 : List Step := [
-  ([(74,false),(21,false),(46,true)],[387,1110]),
-  ([(69,false),(49,false),(37,false),(14,false)],[387,1111]),
-  ([(66,false),(161,false),(37,false),(21,false),(14,false)],[387,1112]),
-  ([(57,false),(37,false),(21,false)],[387,1114]),
-  ([(53,false),(49,false),(44,false),(37,false),(28,false),(10,false)],[387,1115]),
-  ([(62,false),(49,false),(44,false),(37,false),(28,false),(10,false)],[387,1116]),
-  ([(60,false),(49,false),(44,false),(37,false),(28,false),(10,false)],[387,1117]),
-  ([(55,false),(49,false),(44,false),(37,false),(28,false),(21,false),(10,false)],[387,1118]),
-  ([(55,false),(144,false),(49,false),(44,false),(21,false)],[387,1119]),
-  ([(54,false),(49,false),(44,false),(37,false),(28,false),(10,false)],[387,1120]),
-  ([(63,false),(49,false),(44,false),(37,false),(28,false),(10,false)],[387,1121]),
-  ([(56,false),(161,false),(46,false),(44,false),(37,false),(21,false)],[387,1122]),
-  ([(55,false),(161,false),(46,false),(44,false),(37,false),(21,false)],[387,1123]),
-  ([(81,false),(21,true)],[387,1124]),
-  ([(156,false),(50,false),(201,true)],[391,1128]),
-  ([(51,false),(124,false),(33,false),(28,false)],[391,1129]),
-  ([(104,false),(50,false),(29,false)],[387,1135]),
-  ([(51,false),(126,false),(16,false)],[391,1137]),
-  ([(128,false),(127,true)],[387,1139]),
-  ([(51,false),(123,false),(177,false)],[391,1142]),
-  ([(37,false),(8,false),(28,true)],[391,1145]),
-  ([(70,false),(54,false)],[389,1146]),
-  ([(64,false),(49,false),(14,false)],[387,1151]),
-  ([(59,false),(44,false),(8,false)],[1242,1166]),
-  ([(51,false),(122,false),(16,false),(8,false)],[1355,391,1186]),
-  ([(74,false),(50,false),(49,false)],[391,387,1187]),
-  ([(76,false),(50,false),(49,false)],[391,387,1188]),
-  ([(51,false),(47,false),(41,false),(16,false)],[391,1189])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC10 : List Step := [
-  ([(54,false),(161,false),(144,false),(46,false),(44,false),(28,false)],[387,1191]),
-  ([(55,false),(144,false),(50,false),(46,false),(44,false),(28,false)],[387,1192]),
-  ([(56,false),(144,false),(50,false),(46,false),(44,false),(28,false)],[387,1193]),
-  ([(57,false),(161,false),(144,false),(50,false),(46,false),(44,false),(28,false)],[387,1194]),
-  ([(76,false),(51,false),(144,false),(14,false),(9,false)],[387,1195]),
-  ([(74,false),(50,false),(41,false),(16,false),(128,true)],[387,1199]),
-  ([(66,false),(47,false),(17,false)],[387,1200]),
-  ([(85,false),(50,false),(49,false),(44,false),(22,false),(17,false)],[387,1202]),
-  ([(70,false),(74,false),(80,false),(16,false),(127,true)],[387,1208]),
-  ([(74,false),(15,false)],[387,1209]),
-  ([(71,false),(9,false)],[1243,1214]),
-  ([(68,false),(50,false),(46,false),(24,false),(8,false)],[387,1220]),
-  ([(66,false),(50,false),(46,false),(24,false),(8,false)],[387,1221]),
-  ([(51,false),(56,false),(49,false),(44,false),(37,false),(15,false)],[387,1227]),
-  ([(51,false),(65,false),(49,false),(44,false),(37,false),(15,false)],[387,1228]),
-  ([(63,false),(51,false),(49,false),(44,false),(37,false),(15,false)],[387,1229]),
-  ([(51,false),(54,false),(49,false),(44,false),(37,false),(15,false)],[387,1230]),
-  ([(62,false),(51,false),(49,false),(44,false),(37,false),(15,false)],[387,1231]),
-  ([(60,false),(51,false),(49,false),(44,false),(37,false),(15,false)],[387,1232]),
-  ([(76,false),(51,false),(68,false),(49,false),(24,false),(8,false)],[387,1236]),
-  ([(14,false),(226,true),(18,true)],[437,444,14]),
-  ([(226,true),(225,true),(224,true),(49,false),(51,false),(20,false)],[389,388,1355,391,587,584,452,1542,13,399,416,508,14,12,1392,1286,1282,1283,1285,1]),
-  ([(17,false),(225,true),(224,true),(49,false),(51,false),(20,false)],[389,388,1355,391,587,452,444,445,13,416,12,1286,1282,1283,1287,1285,1]),
-  ([(13,false),(231,true),(44,true),(42,true),(49,false),(43,true)],[570,399,436,938,19]),
-  ([(231,true),(44,true),(42,true),(225,true),(49,false),(43,true),(15,true)],[389,570,1545,13,554,646,19]),
-  ([(28,true),(29,true),(31,true),(25,true),(23,true),(30,true),(27,true),(26,true),(229,true),(13,false),(22,true)],[652,17]),
-  ([(226,true),(225,true),(238,false),(105,false),(49,false),(51,false),(20,false),(228,false)],[389,1355,391,632,1415,872,470,25,587,584,1542,1543,13,135,399,1288,666,515,734,702,705,454,658,14,489,614,1262,1547,649,1306,651,1304,1485,698,1282,1]),
-  ([(17,true),(229,true),(226,true),(224,true),(22,true),(49,false),(51,false),(20,false)],[388,1355,391,450,584,452,1409,14,939,435,521,1084,1075,1076,1206,12,992,993,1484,418,1286,700,909,975,976,17,3,1485])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC11 : List Step := [
-  ([(8,false),(17,false),(230,true),(49,false),(51,false),(20,false)],[1454,1355,391,880,615,1244,616,593,924,1170,509,1286,1282,1283,1287,1,1485,1261,1514,18]),
-  ([(225,false),(22,true),(49,false),(51,false),(20,false),(228,false),(242,false),(243,false)],[1454,388,924,1415,872,470,25,1170,452,249,68,183,244,1549,445,880,593,616,615,1244,1550,12,416,525,931,620,18]),
-  ([(224,true),(225,true),(49,false),(51,false),(20,false),(228,false),(243,false)],[1415,872,470,25,739,587,1543,1544,338,1409,939,1546]),
-  ([(105,false),(49,false),(51,false),(20,false),(228,false),(242,false),(243,false)],[389,1415,872,470,25,587,584,632,1551,1552,95,140,1542,13,399,666,515,734,702,705,454,658,14,489,614,880,1550,619,137,1547]),
-  ([(49,false),(51,false),(20,false),(228,false),(242,false),(243,false)],[1415,872,470,25,1296,1434,1425,1553,28,264,150,1552]),
-  ([(51,false),(20,false),(228,false),(242,false),(243,false)],[389,1415,874,872,621,587,584,450,461,470,1170,25,1554,20,265,344,379,1542,13,399,419,673,683,495,501,682,14,618,18]),
-  ([(20,false),(228,false),(242,false),(243,false)],[1470,389,451,584,587,621,872,873,874,1413,1414,1415,1254,1555,21,386,25,1332,816,826,1171,24,260,342,1542,13,399,419,436,1288,673,683,861,1411,14,666,618,1401,442,1363,20,939,377,380,18,19,486]),
-  ([(80,false),(17,false),(77,true),(75,true),(236,true)],[1470,1451,816,817,24]),
-  ([(79,false),(73,true),(77,true),(75,true),(236,true)],[1470,866,1240,24]),
-  ([(17,false),(46,true),(75,true),(237,true),(236,true)],[1470,1473,1451,1557,1558,25,477,1507,24,1494]),
-  ([(18,true),(17,true),(226,true),(225,true)],[389,1542,14,399,547,13]),
-  ([(18,false),(237,true)],[1258,1269,1277,25]),
-  ([(232,false),(49,true),(225,true),(228,false),(242,false),(243,false)],[390,389,1556,15,375,376,284,1561,1542,1560,449,458,1559,13,1254,1489,466,1353,1507,25]),
-  ([(79,false),(46,true),(232,true),(49,true)],[466,1333,20]),
-  ([(21,false),(46,true),(232,true),(49,true)],[1319,1489,20,1248]),
-  ([(17,false),(237,true),(232,true),(49,true),(225,true)],[389,444,449,458,13,1563,1564,1507,25,1332,1353,20]),
-  ([(226,false),(232,true),(49,true),(51,true),(225,true),(227,false),(228,false),(242,false)],[389,272,277,290,295,21,462,463,1000,1001,1150,1179,1180,20,1440,1255,647,732,733,1318,1104,1159,1450,13,673,399,419,436,669,683,1316,1456,19,18,527,1324,1325,727,23]),
-  ([(18,false),(51,true),(228,false),(242,false),(243,false)],[474,1561,21,386]),
-  ([(49,true),(51,true),(225,true),(228,false),(242,false),(243,false)],[390,1567,1556,15,1562,1566,1560,458,1565,386,21,462,463,20]),
-  ([(50,false),(13,false),(17,false),(49,false),(227,false),(228,false),(242,false)],[1470,388,1355,391,666,1245,416,784,445,610,605,1519,1520,1265,24,113,12,1283,1392,1285,1375,885,6]),
-  ([(17,false),(51,true),(225,true),(228,false),(242,false),(243,false)],[390,389,388,1355,391,1568,392,1556,15,444,445,449,784,13,416,666,614,1569,21,386,362,105,1559,12,1254,1283,1392,1285,1261,1314,885,2,728]),
-  ([(51,true),(225,true),(228,false),(242,false),(243,false)],[390,1470,1556,15,1567,1568,605,610,1570,1560,290,297,21,462,1519,1520,1254,24]),
-  ([(49,false),(17,true),(51,false),(225,true),(227,false),(228,false),(242,false)],[1470,470,469,605,610,1475,1507,25,299,367,1560,473,1268,569,24,1254]),
-  ([(75,false),(49,true),(17,true),(80,true),(79,true),(225,true),(227,false),(228,false),(242,false)],[1254,1489,569,1507,1560,25,299]),
-  ([(17,true),(225,true),(228,false),(242,false),(243,false)],[390,1571,470,469,461,1556,15,1572,1562,1573,1248,20,1255,860,1450,1560,1512,299,1472,25,1507]),
-  ([(225,true),(228,false),(242,false),(243,false)],[389,1556,1571,461,1574,444,449,458,668,13,1263,666,1562,20]),
-  ([(17,false),(236,true),(237,true),(233,true)],[458,1559,1254,462,668,21]),
-  ([(46,true),(76,true),(50,false),(236,true),(232,true)],[1470,462,1254,463,1473,20,605,1519,24])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC12 : List Step := [
-  ([(50,false),(16,false),(236,true),(237,true),(232,true),(231,true)],[400,476,1000,1001,1438,25,816,1577,1255,732,733,1450,19,1512,1468]),
-  ([(228,false),(242,false),(243,false)],[390,1556,15,1575,198,204,207,211,210,176,1561,1576,14,1578,21,469,470,1511,25,468,1507]),
-  ([(127,false),(46,false)],[1450,1255]),
-  ([(51,false),(232,true),(21,false)],[1472,1475,1512,1564,1580]),
-  ([(46,false),(128,true),(231,true),(226,true),(18,true)],[458,732,733,1002,1003,14,400,1468,19]),
-  ([(16,false),(47,false),(49,false),(229,true),(127,true),(224,true),(240,true),(230,true),(21,false)],[1470,388,1093,1092,1091,603,924,1455,1447,1362,395,435,521,633,1256,1075,1076,12,909,418,420,509,680,700,28,542,1458,639,17,18,429]),
-  ([(8,false),(37,true),(34,true),(44,false),(36,true),(35,true),(39,true),(230,true)],[532,509,1517,18,1244]),
-  ([(34,true),(44,false),(17,false),(36,true),(35,true),(39,true),(224,true),(230,true),(11,true)],[388,532,445,618,1584,12,525,918,18]),
-  ([(225,false),(242,false),(243,false)],[390,1470,388,1579,16,1455,477,398,15,1447,1362,447,397,395,225,237,239,58,176,1581,21,1058,238,216,231,1512,1582,1473,1494,1564,570,582,605,924,602,603,1091,24,1254,1583,14,938,443,445,19,1585,931,614,12,542,680,28]),
-  ([(44,false),(17,false),(242,false),(243,false)],[390,389,388,1355,391,1586,1579,16,396,444,13,1288,416,445,398,15,447,395,448,21,132,12,1392,496,885,1306,1391,1485,618,2,1246,1359,499,1254]),
-  ([(17,false),(242,false),(243,false)],[390,389,1586,1579,16,398,15,396,444,458,13,1587,1262,666,1564,1489,375,376,1559]),
-  ([(13,false),(34,true),(44,true),(232,true),(231,true),(21,false)],[436,666,1564,732,733,1002,1003,19]),
-  ([(49,false),(44,true),(231,true),(225,true),(21,false)],[396,582,602,1546]),
-  ([(44,true),(232,true),(231,true),(225,true),(21,false)],[389,396,1590,1564,647,1104,13,1589]),
-  ([(46,false),(71,true),(67,true),(36,true),(35,true),(39,true),(38,true),(69,true),(64,true),(235,true),(230,true),(225,true),(21,false)],[389,1320,396,1255,647,1318,1104,1317,13,419,683,1316,18,23,727]),
-  ([(14,false),(47,false),(71,true),(67,true),(69,true),(64,true),(235,true),(68,true)],[1270,1278,1237,479,851,23]),
-  ([(242,false),(243,false)],[389,1470,390,1579,16,396,397,398,447,1320,1455,15,477,1586,1588,1560,318,325,1581,21,1058,308,327,329,1512,1591,488,527,532,555,740,741,1468,540,1456,1592,1473,1494,1564,605,24,1254,1593,13,1449,1360]),
-  ([(13,false),(225,true),(226,false),(44,false),(21,false),(227,false),(243,false)],[388,1470,1355,391,1455,540,741,740,555,532,527,488,477,1320,447,395,399,416,508,1288,648,1456,21,88,322,309,328,330,12,1592,496,1143,1473,1494,1564,1306,1391,1485,1304,605,666,877,878,24,1246,1021,23,1254,728,1445,2]),
-  ([(14,false),(226,false),(44,false),(21,false),(227,false),(243,false)],[1455,540,741,740,555,532,527,488,1320,447,437,531,538,1270,1278,645,647,1237,552,1456,479,1512,1472,21,322,309,328,1564,18,23,644,1496]),
-  ([(225,true),(226,false),(44,false),(21,false),(227,false),(243,false)],[389,1596,396,1595,13]),
-  ([(226,false),(44,false),(21,false),(227,false),(243,false)],[388,1082,1447,1362,447,395,1597,175,35,21,1472,1581,1085,1181,1073,169,12,28,680]),
-  ([(51,false),(226,true),(42,true),(21,false)],[397,880,14,468,1511]),
-  ([(232,false),(224,true),(225,false),(17,false),(233,false),(44,false),(21,false),(227,false)],[1470,388,458,1494,1451,1334,445,741,740,555,1455,477,1447,1362,395,232,234,218,24,1585,1489,931,614,12,680,542,28]),
-  ([(8,false),(75,false),(224,true),(225,false),(17,false),(233,false),(44,false),(21,false),(227,false)],[1355,391,1454,1308,1254,1342,1347,544,458,1600,1564,1455,507,1488,719,1290,1264,1341,1340,741,740,555,1447,1362,395,1403,680,713,1517,1143,1283,687,1392,714,1358,1359,915,1459,2,1485,699,1261,1585,220,223,224,28,1338,1348,497,26,22,1466]),
-  ([(52,false),(229,true),(28,true),(24,true),(23,true),(22,true),(17,false),(26,true),(27,true),(31,true),(30,true)],[490,506,17]),
-  ([(75,false),(224,true),(225,false),(17,false),(233,false),(14,true),(44,false),(21,false),(227,false)],[388,1281,1454,458,1600,1564,1455,507,1264,445,1082,1081,1079,741,740,564,555,395,544,1601,12,522,524,525,529,530,1272,1280,1467,931,1160,1086,1464,1502,1585,220,212,1602,22,492,505,17]),
-  ([(225,false),(44,false),(21,false),(227,false),(243,false)],[1470,397,1598,1455,540,1439,1599,1058,1512,1468,14,458,1494,1451,1334,447,21,1542,741,740,555,477,395,57,1600,1564,1603,24,221,1585,614,1246,620,499]),
-  ([(8,false),(47,false),(60,false),(49,false),(17,false),(44,false),(21,false)],[1355,391,1283,1392,1358,1359,699,2])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC13 : List Step := [
-  ([(23,false),(118,true),(47,false),(120,true),(72,false),(44,false),(21,false),(242,true)],[793,1349,1350,30]),
-  ([(22,false),(240,true),(49,false),(17,false),(44,false),(21,false)],[1447,1362,1476,1167,28]),
-  ([(49,false),(44,false),(21,false),(227,false),(243,false)],[389,388,397,1598,1542,396,1604,13,794,416,1455,540,1439,1599,1058,1512,1468,14,1308,445,447,21,1082,1081,1079,564,395,1594,457,666,454,1245,1246,499,1254,1605,12,651,131,121,652,1607,17,1351,1606]),
-  ([(44,false),(21,false),(227,false),(243,false)],[389,1470,1455,477,447,397,396,395,555,740,741,540,1439,1598,1542,1599,21,1058,1512,1468,14,458,1334,1451,1494,1604,13,1608,1564,1489,501,127,24,1585,370]),
-  ([(35,false),(25,true),(29,true),(30,true),(229,true),(28,true),(22,true),(23,true),(13,false),(31,true)],[422,428,1547]),
-  ([(36,false),(25,true),(29,true),(30,true),(229,true),(28,true),(8,false),(13,false),(31,true)],[420,418,421,426,1547]),
-  ([(233,false),(8,false),(34,true),(13,false),(17,false),(21,false),(227,false)],[1470,618,1391,680,420,418,1451,1455,477,458,1494,1334,666,1489,24,1564,683,419,1402,1447,1362,372,370,369,28,1294,1361,673,700,686,1610,1611,18,484,427,1547]),
-  ([(101,true),(94,true),(95,true),(99,true),(96,true),(98,true),(100,true),(239,true),(21,false)],[1461,27]),
-  ([(8,false),(239,true),(34,true),(13,false),(17,false),(21,false),(227,false)],[1355,391,1455,447,1293,678,1612,21,1472,880,1512,856,1448,1292,703,701,1299,1384,1291,1613,1298,1301,4]),
-  ([(13,false),(17,false),(21,false),(227,false),(243,false)],[1470,388,458,1494,1451,1402,1334,445,1609,1455,477,1447,1362,447,395,416,1262,666,1564,1489,24,374,1614,12,127,128,117,21,1472,515,734,1013,1073,1487,1512,28,652,685,612,705,686,17]),
-  ([(236,false),(232,false),(13,true),(17,false),(21,false),(227,false)],[389,1454,388,444,396,13,445,1447,1362,447,395,232,48,236,219,21,1170,1472,670,880,503,1253,1073,1512,593,1246,28,905,680,12,525,918,18]),
-  ([(232,false),(13,true),(17,false),(44,true),(21,false),(227,false)],[389,1470,444,396,13,458,1494,1451,1334,443,442,1455,477,447,1616,24,1254,545,546,596,668,19,21,226]),
-  ([(54,false),(28,true),(30,true),(24,true),(23,true),(22,true),(229,true),(26,true),(27,true),(17,false)],[1402,492,505,17]),
-  ([(9,false),(75,false),(229,true),(234,true),(127,true),(49,false),(17,false),(21,false)],[1281,1454,544,1093,1092,1455,507,1402,1264,444,522,524,525,529,530,1280,1467,1238,1160,1086,1464,1602,1618,22,1493,686,17]),
-  ([(17,false),(21,false),(227,false),(243,false)],[389,1470,388,1609,1455,477,447,396,395,442,443,444,445,458,1334,1402,1451,1494,1615,13,1617,1581,1564,21,1058,570,582,602,1092,1093,620,57,19,371,227,368,24,1619,12,418,420,895,909,536,1391,700,17]),
-  ([(25,false),(8,false),(232,true),(21,false)],[455,536,1564]),
-  ([(27,false),(33,true),(37,true),(32,true),(230,true)],[421,422,484,485,513,18]),
-  ([(35,false),(232,true),(21,false)],[1319,598,603,1190,20]),
-  ([(36,false),(232,true),(16,false),(21,false)],[636,1091,1564]),
-  ([(39,false),(232,true),(21,false)],[1319,597,924,1159,20]),
-  ([(34,false),(232,true),(16,false),(21,false)],[637,1104,1564]),
-  ([(231,false),(233,false),(21,false),(227,false),(243,false)],[388,1620,1609,1455,1447,1362,397,395,317,368,1560,14,57,226,230,217,435,521,1077,12,418,420,509,680,909,700,28,542,1458,639,1621,1622,1623,1624,1625,1626,18,429,510,17,1095]),
-  ([(232,true),(38,false),(37,true),(29,true),(24,true),(46,true),(8,false),(16,false),(225,false),(233,false),(21,false),(227,false)],[1454,1095,894,513,510,429,639,1463,1391,509,1464,1403,420,418,1251,482,478,1455,1621,1564,17,1084,1471,1474,1235,215,640,859,935,22]),
-  ([(38,false),(37,true),(46,true),(8,false),(16,false),(225,false),(231,true),(233,false),(44,true),(21,false),(227,false)],[1470,1391,1494,1473,1077,700,909,420,418,400,1455,477,429,510,513,1095,903,1628,232,214,17,731,539,24,1321,1322,19]),
-  ([(25,false),(230,true),(34,true),(38,true),(33,true),(37,true),(8,false),(21,false)],[509,423,424,857,18]),
-  ([(35,false),(43,true),(45,true),(40,true),(231,true),(44,true)],[593,959,19]),
-  ([(36,false),(43,true),(45,true),(40,true),(231,true),(44,true),(21,false)],[592,600,19]),
-  ([(43,true),(45,true),(230,true),(34,true),(38,true),(33,true),(37,true),(32,true),(40,true),(231,true),(44,true),(21,false)],[1631,1632,18,512,590,19])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC14 : List Step := [
-  ([(232,false),(34,true),(38,true),(37,true),(74,true),(77,true),(8,false),(16,false),(225,false),(231,true),(233,false),(44,true),(21,false),(227,false)],[1470,639,509,400,1455,477,232,218,1630,869,1633,545,1482,24]),
-  ([(34,true),(37,true),(46,true),(8,false),(16,false),(225,false),(231,true),(233,false),(44,true),(21,false),(227,false)],[1454,1629,639,1463,1391,509,1464,1494,1473,1077,700,909,1403,420,418,1251,482,478,1455,1634,1623,1624,1625,1621,1564,18,1092,1093,1084,1471,1474,1076,1235,220,212,640,859,935,17,22,911]),
-  ([(34,false),(8,false),(40,true),(231,true),(44,true),(21,false)],[1245,487,601,1078,1385,903,19]),
-  ([(225,false),(233,false),(21,false),(227,false),(243,false)],[388,1355,391,1627,1620,1609,397,395,175,57,14,400,435,521,1252,12,1582,1636,1635,634,1065,1514,561,1083,903,1485,869,19,1259,1484,1483,978,8,975]),
-  ([(233,false),(21,false),(227,false),(243,false)],[1620,1609,397,1627,1637,1560,1591,322]),
-  ([(21,false),(227,false),(243,false)],[1470,389,388,395,396,397,447,1362,1447,1455,477,1609,1620,1638,21,739,1472,1475,1581,1073,1512,1252,1489,1580,14,1473,1494,324,83,313,24,1321,1323,1322,553,19,436,960,1105,13,12,169,680,28]),
-  ([(49,true),(46,true),(16,false),(237,true),(232,true),(81,true)],[1563,25,1332,475,20,1260]),
-  ([(50,false),(27,true),(35,true),(26,true),(31,true),(25,true),(34,true),(39,true),(29,true),(24,true),(8,false),(16,false),(237,true),(230,true),(232,true),(225,false),(231,true),(81,true),(228,false),(227,false),(242,true)],[509,420,418,476,1180,1578,25,185,810,811,1373,1374,30,1372,1198,1514,17,18,429]),
-  ([(51,false),(237,true),(81,true)],[469,470,25]),
-  ([(16,false),(50,false),(224,true),(237,true),(230,true),(226,true),(232,true),(225,false),(44,true),(231,true),(81,true),(228,false),(227,false),(242,true)],[388,1179,1561,435,521,1162,1252,1077,12,1582,909,700,1163,1640,924,637,1075,1076,1204,1641]),
-  ([(225,false),(44,true),(231,true),(233,true),(227,false),(243,false)],[1639,1507,16,1594,204,161,192,211,42,1561,1642,21,462,463,1000,1001,1643,14,442,443,458,19,20,570]),
-  ([(17,false),(237,true),(49,true),(225,true),(233,true),(227,false),(243,false)],[1639,16,1565,1576,358]),
-  ([(46,false),(50,false),(225,true),(44,true),(231,true)],[389,1150,1001,1000,647,732,733,13,19,436]),
-  ([(50,false),(44,true),(231,true),(233,true),(227,false),(243,false)],[1644,1639,16,462,463,474,1000,1001,1150,1546,1646,20,285,358,359,1560,1576]),
-  ([(47,false),(15,true),(51,false),(225,true)],[389,1470,1087,13,862,1314]),
-  ([(15,true),(42,true),(49,true),(232,true),(51,false),(225,true),(44,true),(231,true)],[389,739,461,1648,20,647,732,733,13,19,436]),
-  ([(15,false),(49,true),(232,true),(48,true)],[1153,1154,20]),
-  ([(49,true),(232,true),(51,false),(225,true),(44,true),(231,true)],[461,1650,1648,1649,20,1003]),
-  ([(13,false),(20,true),(49,false),(51,false)],[1263,666]),
-  ([(15,true),(13,true),(49,false),(51,false),(225,true),(44,true),(231,true)],[389,739,1546,13,1196]),
-  ([(44,true),(231,true),(233,true),(227,false),(243,false)],[1639,1507,16,1644,1647,21,739,1642,116,359,1651,570,1552,1652,1653,1178,1183,1225,19]),
-  ([(15,false),(49,false),(44,false),(233,true),(227,false),(243,false)],[1470,1454,610,605,555,532,527,488,1639,1507,16,449,520,547,1150,1154,1177,1178,1184,1201,1531,14,1456,21,1254,1440,1441,1463,298,1170,1642,1156,1226,24,333,292,294,1464,1094,18,504,1155,1539,1538,1537,1536,1535,1540,22,480,859,23]),
-  ([(8,false),(68,false),(76,false),(51,false),(49,false),(44,false)],[1143,1541]),
-  ([(76,false),(14,false),(71,true),(224,true),(237,false),(51,false),(49,false),(44,false),(228,false),(227,false)],[388,1270,494,479,930,1237,1278,535,519,527,488,1268,1542,294,23,1656,12,1272,1526]),
-  ([(9,false),(37,false),(18,false),(14,false),(49,false),(44,false)],[1275,644,1272,1276,1271,1273,1274,11]),
-  ([(51,false),(15,true),(49,false),(225,true),(44,false),(227,false),(243,false)],[389,1470,388,610,605,1639,1507,16,1126,1642,1648,1512,116,1254,1468,1552,1456,1652,13,444,519,535,1158,1657,24,298,1560,550,1658,12,937,1514]),
-  ([(236,false),(50,false),(15,true),(49,false),(225,true),(227,false),(243,false)],[389,388,1355,391,474,1639,16,298,114,1560,1542,445,784,13,416,1288,666,12,614,1261,1392,1285,1375,1283,1304,6]),
-  ([(49,false),(225,true),(44,false),(233,true),(227,false),(243,false)],[1470,605,610,1655,1659,21,462,1519,1520,1254,1660,24])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC15 : List Step := [
-  ([(232,false),(18,true),(49,true),(225,true),(233,true),(227,false),(243,false)],[1639,16,285,359,1560,1645]),
-  ([(46,false),(50,false),(225,true),(44,false),(227,false),(243,false)],[389,388,1001,1440,1150,476,474,527,488,1639,1507,16,1594,458,647,1318,1152,1560,13,76,399,416,1004,1316,1456,12,1143,496,1533,1534,1437,23,294,25,810,811,1373,1374,1372,30]),
-  ([(50,false),(225,true),(44,false),(233,true),(227,false),(243,false)],[1661,462,463,474,1662,1663,20]),
-  ([(225,true),(231,true),(233,true),(227,false),(243,false)],[389,388,1355,391,1654,555,532,1639,1507,16,1661,1664,21,461,1170,1126,1642,1512,116,359,1650,1648,20,647,860,1104,1152,1190,1582,13,333,416,419,1288,683,1004,18,12,496,1306,1442,1485,1443,1304,7]),
-  ([(46,false),(18,true),(226,true),(231,true)],[1580,1582,1512]),
-  ([(17,false),(49,false),(50,false),(224,true),(230,true),(44,false)],[388,1355,391,1180,1179,555,445,1308,784,1585,931,614,12,620,716,1392,1285,1375,885,6]),
-  ([(231,true),(233,true),(227,false),(243,false)],[388,1639,1507,16,1654,555,1665,204,161,192,211,42,1561,1642,21,462,463,1179,1180,1666,20,1667,14,435,521,1162,1468,637,12,1253,1584]),
-  ([(233,true),(227,false),(243,false)],[1639,1507,16,1668,278,198,353,1561,1642,1560,21,449,1576,1645,1660]),
-  ([(47,false),(13,false),(17,false),(237,true),(81,true)],[466,1353,25]),
-  ([(79,false),(28,false),(159,false),(240,true)],[1381,1382,1383,814,28]),
-  ([(227,false),(243,false)],[389,388,1594,1639,16,1507,1669,291,365,366,106,207,1561,1542,1560,445,449,458,784,13,416,12,1670,1254,1559,358,1565,666,1285,1261,1671,25,810,811,1373,1374,1372,30]),
-  ([(237,true),(17,false),(233,false),(243,false)],[390,389,444,443,442,1672,15,621,1254,398,16,1415,874,872,587,25,1559,826,1171,1335,1363,1024,260,939,853,13,1262,419,683,673,1309,666,1565,377,380,18,19,486]),
-  ([(48,false),(8,false),(13,false),(231,true),(17,false),(243,false)],[390,1355,391,1672,15,943,443,1594,581,1364,839,876,845,861,1631,849,1300,997,836,30,837,838,840,4]),
-  ([(17,false),(233,false),(243,false)],[390,389,388,1355,391,1672,15,398,16,874,621,587,452,444,445,1673,263,148,382,384,13,416,12,1392,885,1674,20,1285,1283,1282,1]),
-  ([(49,false),(13,false),(231,true),(17,true),(20,false)],[582,1409,939,1545]),
-  ([(13,false),(232,true),(231,true),(224,true),(17,true),(20,false)],[388,874,621,452,416,436,508,12,1676,20,581,798,839,939,861,1631,944,869]),
-  ([(48,false),(14,false),(231,true),(20,false)],[646,554,581,875,1176,19,939]),
-  ([(237,false),(233,false),(243,false)],[390,389,1675,1672,15,398,16,874,621,587,263,148,382,384,1677,13,554,646,1678,20,570,582,1409,19,939]),
-  ([(233,false),(243,false)],[390,1470,389,1672,15,621,1254,398,16,1415,1414,1413,874,873,872,587,584,1675,1679,25,1332,816,24,260,1560,339,92,335,1677,20,13,570,582,1409,554,646,19,939]),
-  ([(44,false),(49,false),(13,true),(243,false)],[390,389,924,1672,15,1415,451,1680,21,1642,1170,398,16,587,452,625,939,946,1409,13,620,67,248,614,1585]),
-  ([(225,false),(17,true),(49,false),(243,false)],[390,1672,15,1415,451,1680,21,1642,1296,398,16,1434,1425,183,67,264,245,1549,28,632]),
-  ([(49,false),(13,true),(243,false)],[390,1672,15,1415,451,1680,21,1642,398,16,587,584,1681,941,880,1682,1560,1653,338]),
-  ([(13,true),(243,false)],[390,389,1672,15,1415,451,1680,21,1642,739,461,398,16,874,621,587,1279,584,1683,20,256,13,437,554,1270,1278,646,1237,1542,946,1196,930,1456,479,494,929,334,341,19,23,543]),
-  ([(42,true),(49,true),(243,false)],[390,1672,15,1415,451,1680,21,1642,398,16,621,874,461,20,256,1684,501,682,1126,673,861,683,419,1170,584,880,1309,1560,18,333]),
-  ([(49,true),(243,false)],[390,388,1684,508,416,1672,15,1415,451,1680,21,1642,461,398,16,874,621,584,452,20,256,1685,941,1404,1560,91,12,496,726]),
-  ([(105,false),(156,true),(225,true),(44,false),(243,false)],[1355,390,1684,1686,666,1245,1449,614,1672,15,451,1680,21,657,725,398,16,1415,1642,1552,94,1311,720,1290,656,1488,719,1341,1340,1548,654,653,26]),
-  ([(28,true),(225,true),(44,false),(243,false)],[390,1355,1672,15,398,16,1686,451,1680,21,1552,1684,666,1245,1449,614,1310,1307,871,1020,867,658,454,1289,734,515,1415,1642,1296,1434,1425,1376,723,652,1313,1687,28,136,149,17,1386,611,624,27]),
-  ([(28,false),(44,false),(243,false)],[390,1355,391,1684,1686,666,1245,1449,614,1308,1288,1672,15,650,1306,1485,651,1304,1445,1,825])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC16 : List Step := [
-  ([(44,false),(243,false)],[390,388,1684,1686,666,1245,508,416,1672,15,1415,451,1680,21,1642,398,16,452,1449,614,1689,1514,1688,12,67]),
-  ([(243,false)],[390,1672,15,398,451,584,1415,16,1680,21,739,1642,1684,1686,666,1690,941,1262,1545,1682,1560,338]),
-  ([(20,false),(237,false),(228,false),(17,true),(49,false),(224,false),(225,true),(13,false)],[584,1676,1560,89]),
-  ([(237,false),(228,false),(34,false),(224,false),(225,true),(44,true),(13,false)],[390,501,582,1262,1184,1692,15,1263,104,99,21,1546,1001]),
-  ([(20,true),(228,false),(34,false),(224,false),(225,true),(44,true),(13,false)],[390,1262,1693,1561,1560,501,582,1184,15,1263,72,70,21,1546,1001]),
-  ([(228,false),(34,false),(13,false),(224,false),(225,true),(44,true)],[1693,1694,872,1415,1411,25]),
-  ([(34,false),(224,false),(225,true),(44,true),(13,false)],[390,501,1262,1695,16,397,398,447,1590,1475,1560,15,21,80]),
-  ([(233,false),(231,false),(21,false),(49,true),(224,false),(225,true)],[390,398,15,397,124,122,80,1565,1560]),
-  ([(231,false),(21,false),(28,true),(49,true),(8,true),(225,true),(13,false)],[388,390,398,15,1447,1362,447,397,1004,508,416,12,1697,21,1472,1581,515,734,1013,1073,1512,123,79,701,685,1560,510,686,1576,128,117,28,612,705,1547]),
-  ([(17,false),(29,true),(51,false),(232,false),(75,true),(21,false),(28,true),(224,false),(13,false)],[390,1470,1472,1512,701,510,1580,1494,1473,1073,1013,734,515,1455,477,398,15,1447,1362,1451,686,24,128,117,28,612,705,1547]),
-  ([(51,false),(21,false),(28,true),(8,true),(225,true),(44,true),(13,false)],[390,388,1470,1004,508,416,12,1696,666,1698,1589,1455,477,398,15,1489,397,436,739,1472,1512,1580,685,1473,1494,1699,1560,82,24,1321,1323,1322,19]),
-  ([(21,false),(28,true),(8,true),(225,true),(44,true),(13,false)],[388,390,1004,508,416,12,1696,666,397,398,447,1489,15,1698,1589,1700,21,81,126,125,1560,1666,1559]),
-  ([(232,false),(17,false),(227,false),(228,false),(224,false)],[101,102,100,1576]),
-  ([(17,false),(227,false),(51,true),(228,false),(49,true),(224,false),(225,true)],[458,1702,1565,104,21,462,463,20]),
-  ([(18,false),(227,false),(51,true),(228,false),(224,false)],[474,1561,21,104]),
-  ([(227,false),(51,true),(231,true),(228,false),(49,true),(224,false),(225,true),(44,true)],[1703,1704,1560,71,72,21,462,463,1646,20]),
-  ([(226,false),(233,false),(46,true),(79,true),(47,true),(21,true),(49,true),(224,false)],[1507,16,90,93,20,25,1332]),
-  ([(23,false),(35,false),(95,true),(239,true),(17,false),(20,false),(13,false)],[1355,861,1297,979,1376,723,827,828,1378,1379,27]),
-  ([(232,true),(17,false),(233,false),(20,false),(228,false),(28,true),(49,true),(8,true),(37,true),(225,true),(13,false)],[388,1355,1402,874,1376,723,621,1004,508,416,12,683,419,1565,20,139,146,134,1366,829,839,1622,456,861,1297,685,979,686,1707,1547,955,953,954,956,27]),
-  ([(51,true),(231,true),(28,true),(8,true),(37,true),(225,true),(44,true),(13,false)],[388,390,1701,16,1004,508,416,12,1696,666,1705,15,451,584,621,872,874,21,1254,1706,1560,1708,144,143,1559]),
-  ([(231,true),(28,true),(8,true),(37,true),(225,true),(44,true),(13,false)],[388,390,1701,1507,16,1004,508,416,12,1696,666,683,419,1709,1170,1126,1642,495,1651,673,138,102,18,15,682]),
-  ([(237,false),(231,false),(228,false),(224,false),(225,true),(44,true)],[390,99,142,89,15,451,584,941,21,1560,880]),
-  ([(20,false),(237,true),(231,false),(81,true),(228,false),(224,false)],[1470,1642,451,621,872,873,1413,1414,21,1254,25,141,816,24]),
-  ([(28,true),(8,true),(37,true),(225,true),(44,true),(13,false)],[388,390,1004,508,416,12,1696,666,1701,16,1507,1710,1711,1561,1642,1712,15,70,1703,1560]),
-  ([(51,true),(227,false),(18,true),(228,false),(49,true),(224,false),(225,true),(44,true)],[1705,1703,70,1560]),
-  ([(51,false),(237,true),(128,true)],[1472,1642,1507]),
-  ([(237,true),(228,false),(128,true),(224,false),(225,true),(44,true),(13,false)],[390,1470,1297,1696,666,1561,1715,1714,15,451,621,872,873,874,1413,1414,1415,861,21,1254,25,839,816,20,24,143]),
-  ([(51,true),(237,false),(228,false),(127,true),(224,false),(225,true),(44,true),(13,false)],[390,1711,1696,666,1705,15,451,621,874,861,21,839,144,20])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC17 : List Step := [
-  ([(228,false),(8,true),(37,true),(225,true),(44,true),(13,false)],[388,390,1713,1487,1297,1288,1306,1485,1185,1004,508,416,12,1696,666,683,419,1716,1711,1717,1170,495,1651,102,138,15,18,682]),
-  ([(8,true),(37,true),(225,true),(44,true),(13,false)],[388,390,1004,508,416,12,1696,666,1713,1487,1718,16,397,398,447,1489,1472,15,21,1697,1589,81,126,125,1666,1560,1559]),
-  ([(226,true),(8,false),(13,false),(51,false),(225,true),(21,false)],[390,1470,1472,1073,1447,1362,680,28,398,1263,1512,1580,1494,1473,1475,1489,1581,1455,477,15,397,1599,1560,1322,1614,24,373]),
-  ([(13,false),(44,true),(51,false),(225,true),(21,false)],[390,1470,1472,1512,1580,1494,1473,1475,1489,1073,1253,1581,739,1455,477,398,15,1447,1362,436,1719,680,28,1720,312,323,24,1321,1323,1322,19]),
-  ([(44,true),(51,false),(225,true),(21,false)],[390,389,1470,1472,1512,1580,1494,1473,1475,1489,1581,739,1455,477,398,15,397,396,1721,1617,13,1560,554,646,553,1088,1196,24,19,311]),
-  ([(51,false),(225,true),(21,false)],[389,396,1472,1512,1722,417,552,13]),
-  ([(8,false),(37,false),(14,false),(44,false)],[541,1514]),
-  ([(232,false),(14,false),(71,true),(44,false),(233,false),(224,true),(21,false)],[390,388,1270,479,397,1542,1237,645,1278,538,531,519,1455,540,1082,1081,1079,741,740,564,555,532,527,488,398,15,1320,395,301,304,319,18,23,407,1496,644,1724,12,522,524,530,528,549,17]),
-  ([(37,false),(9,false),(49,false),(14,false),(71,true),(44,false),(233,false),(21,false)],[390,932,530,524,522,1270,479,397,1542,1237,1278,1455,540,1082,1081,1079,564,527,488,398,15,1447,1362,1320,644,1496,1113,23,326,302,28,1458,1175,17]),
-  ([(230,false),(73,true),(14,false),(71,true),(67,true),(69,true),(64,true),(233,false),(21,false)],[390,1470,647,1494,1473,397,1542,1455,477,398,15,1320,305,306,1593,24,1254]),
-  ([(14,false),(71,true),(44,false),(233,false),(224,true),(21,false)],[388,1455,540,741,740,555,532,527,488,395,519,531,538,645,647,1725,1564,605,1727,18,1724,1726,12]),
-  ([(49,false),(8,false),(13,false),(44,false),(21,false)],[666,1245,1246,1449,499,1605,1254]),
-  ([(44,false),(225,true),(224,true),(21,false)],[390,389,388,1723,1058,1512,447,21,398,15,1455,1447,1362,397,396,395,488,527,532,555,740,741,540,1468,1456,1728,13,416,508,12,1143,680,1446,28,1729,501,1612,1560,321,307,326,1564,1592]),
-  ([(36,false),(45,true),(226,false),(49,true),(13,false),(44,true),(233,false),(21,false)],[390,436,398,15,511,750,1632,1564,310]),
-  ([(39,false),(67,true),(226,false),(13,false),(44,true),(233,false),(21,false)],[390,1462,1439,436,398,15,512,762,1625,19,310]),
-  ([(230,false),(226,false),(34,true),(13,false),(44,true),(233,false),(21,false)],[390,398,15,303,304,1589]),
-  ([(67,true),(226,false),(49,true),(37,true),(38,true),(13,false),(44,true),(233,false),(21,false)],[390,501,1733,683,436,419,398,15,1462,1731,1732,18,743,1623,1631,310]),
-  ([(49,true),(8,false),(13,false),(44,true),(225,true),(21,false)],[390,909,650,1514,1723,1058,673,683,419,447,21,398,15,397,501,1612,1560,1733,1630,1734,869,1436,1440,1731,18,590]),
-  ([(13,false),(225,true),(224,true),(21,false)],[390,388,1730,447,1723,21,1058,398,15,1447,1362,397,395,416,508,12,418,420,909,680,700,650,1735,1092,1093,666,454,658,1590,1262,1560,316,300,28,17,1361]),
-  ([(49,false),(14,false),(44,true),(225,true),(21,false)],[390,1470,647,1494,1473,437,1456,397,1542,645,538,531,447,1723,21,1455,477,398,15,1320,605,924,1590,602,603,1091,1516,315,314,303,1440,24,1254,1593,934,1495,18]),
-  ([(37,false),(225,true),(224,true),(21,false)],[390,1470,389,388,396,1736,13,554,647,1473,1455,477,1730,1737,1489,1494,447,1723,21,397,1542,398,15,1564,320,24,1321,310,646,1322,19,301,519,395,407,557,568,730,1099,903,12,522,524,530,528,17,958]),
-  ([(39,false),(66,true),(67,true),(235,true),(72,true),(71,true),(65,true),(70,true),(68,true)],[1405,1406,23]),
-  ([(38,false),(225,true),(224,true),(21,false)],[390,1470,389,388,396,1736,13,554,647,1473,1455,477,1730,1737,1489,1494,447,1723,21,397,1542,398,15,1564,320,24,1321,310,646,1322,19,1453,1440,319,1270,479,437,1456,1237,1278,519,1320,395,934,1095,23,903,928,12]),
-  ([(225,true),(224,true),(21,false)],[390,389,1470,388,1455,477,398,15,1320,447,397,396,395,1723,1058,21,1730,1736,13,437,519,531,538,554,1270,1278,645,646,647,1237,1542,1456,479,1473,1494,1737,1489,1564,310,301,304,319,320,24,1321,1322,1440,19,511,1453,1738,1622,1739,1740,18,428,431,903,12,522,524,530,928,528,1238,23,958,1407,17]),
-  ([(43,false),(35,false),(225,false),(21,false)],[390,1470,1190,1494,1473,598,1254,1623,740,1455,477,398,15,447,397,739,743,21,1617,167,232,14,24,1482]),
-  ([(233,false),(35,false),(225,false),(21,false)],[390,1742,598,1254,1623,1190,959,740,595,593,398,15,397,233,167,226,232,19,1559,400,14]),
-  ([(35,false),(224,true),(21,false)],[390,388,1741,398,15,1447,1362,447,395,593,595,740,959,1623,1742,1743,21,1472,567,1599,1073,169,165,28,19,680,960,12]),
-  ([(40,false),(38,true),(32,true),(230,true),(37,true),(36,true),(34,true),(35,true)],[599,921,18])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC18 : List Step := [
-  ([(226,false),(51,false),(43,true),(34,true),(224,true),(21,false)],[390,1470,1472,1512,1580,1494,1473,1475,1489,1073,1253,1581,1170,1744,1741,1455,477,398,15,1447,1362,169,163,165,170,168,28,24,1457,1321,1323,1322,1302,696,697,695,30,1249,794,905,1745,19,555,1490,18]),
-  ([(51,false),(43,true),(34,true),(224,true),(21,false)],[390,1470,388,1741,1455,477,398,15,397,395,1472,1475,1581,1512,1489,1580,1473,1494,1746,1599,460,1322,910,1439,14,24,1181,540,1617,235,416,1614,12]),
-  ([(42,false),(74,true),(77,true),(236,true),(21,false)],[1470,1455,477,596,1322,1254,24]),
-  ([(75,true),(44,true),(236,true),(231,true),(237,true),(226,true),(43,true),(21,false)],[1470,397,1666,1473,1494,1748,1440,1462,1455,477,1559,24,14,1323,400,19]),
-  ([(44,true),(232,false),(226,true),(43,true),(34,true),(224,true),(21,false)],[390,1741,447,1747,21,398,15,232,226,218,214,234,233,1058,397,1749,1254,1489,1583,666,14,1617]),
-  ([(232,false),(226,true),(43,true),(34,true),(224,true),(21,false)],[390,1747,1058,1512,447,21,1741,398,15,397,1750,1468,1600,14]),
-  ([(44,false),(39,true),(226,true),(51,true),(34,true),(224,true),(21,false)],[390,397,1542,1058,1512,447,21,1744,1741,398,15,395,741,1468,14,458,1585,1603,221,222,1559]),
-  ([(17,false),(226,true),(43,true),(34,true),(224,true),(21,false)],[390,388,1747,1751,1625,1752,447,21,1058,1741,398,15,395,442,443,445,458,1402,618,1564,570,1092,1093,602,19,229,227,213,228,1559,1619,12,418,420,909,700,536,1391,895,17]),
-  ([(75,false),(29,true),(16,false),(44,true),(232,true),(233,false),(34,true),(224,true),(21,false)],[390,388,1355,391,395,521,435,12,909,509,1624,1625,1744,1741,398,15,1455,1254,635,1465,1257,1484,1483,978,975,8,1485,1514,639,1635,1628,217,18]),
-  ([(226,true),(43,true),(34,true),(224,true),(21,false)],[390,388,1747,1058,1512,447,21,1744,1741,398,15,1455,1447,1362,397,395,1751,1625,1752,1753,14,435,521,1624,12,418,420,509,909,680,700,1621,1754,642,1084,1564,1255,1582,1205,1207,562,230,217,213,28,542,1458,639,17,18,429]),
-  ([(16,false),(44,true),(43,true),(34,true),(224,true),(21,false)],[390,388,1741,398,15,447,1747,21,1755,174,166,167,1058,1455,1447,1362,395,400,435,521,12,680,700,1621,28,1754,869,542,642,19,1635,1003]),
-  ([(46,false),(44,true),(240,true),(231,true),(229,true),(230,true),(127,true),(43,true),(224,true),(21,false)],[388,1455,1447,1362,395,732,733,1003,1152,19,523,599,606,960,1102,1103,12,418,420,509,1215,680,700,28,542,1458,1622,17]),
-  ([(44,true),(43,true),(34,true),(224,true),(21,false)],[390,388,1741,398,15,447,1747,21,1755,174,166,162,164,173,167,1058,1744,1455,1447,1362,395,1756,1757,1473,1494,1564,1748,570,938,1091,19,548,960,1105,12,509,680,1745,28,542]),
-  ([(8,false),(13,true),(36,true),(44,false),(39,true),(230,true),(34,true),(35,true)],[1144,1584,1514]),
-  ([(10,false),(28,true),(29,true),(49,false),(26,true),(27,true),(31,true),(30,true),(229,true)],[563,996,945,1149,17]),
-  ([(63,false),(47,false),(71,true),(67,true),(69,true),(64,true),(235,true),(68,true)],[479,933,1234,851,23]),
-  ([(53,false),(37,false),(8,true),(49,false),(26,true),(27,true),(44,false),(229,true),(224,true),(11,true)],[388,407,1079,564,1467,12,1760,1498]),
-  ([(28,false),(54,false),(37,false),(8,true),(49,false),(14,true),(44,false),(224,true),(11,true)],[388,1160,1503,12]),
-  ([(54,false),(72,true),(70,true),(37,false),(8,true),(75,false),(49,false),(14,true),(71,true),(44,false),(229,true),(235,true),(224,true),(21,false)],[388,407,1455,540,1082,1081,1079,564,527,488,1320,395,505,1029,23,1097,1763,1760,12,522,524,17]),
-  ([(230,false),(225,false),(34,true),(233,false),(44,false),(21,false)],[390,555,398,15,218,164,44,1581,1752]),
-  ([(53,false),(229,true),(224,true),(232,true),(37,false),(8,true),(44,false),(21,false)],[388,1082,1081,395,1467,12,1762,1152,1564]),
-  ([(54,false),(229,true),(235,true),(224,true),(236,true),(232,true),(71,true),(37,false),(8,true),(14,true),(44,false),(21,false)],[1470,1455,540,527,488,477,1320,609,1029,1515,23,1317,1022,1473,1564,605,1764,24]),
-  ([(58,true),(59,true),(56,true),(62,true),(55,true),(60,true),(63,true),(234,true),(233,false),(44,false),(21,false)],[390,389,1454,1244,740,1245,1288,555,741,396,1270,13,1765,1759,532,398,15,397,1250,18,1247,504,618,1456,14,167,173,34,172,162,1766,1767,1497,22]),
-  ([(58,false),(8,true),(225,false),(233,false),(44,false),(21,false)],[390,388,1082,1081,1079,564,398,15,1447,1362,397,395,491,1464,525,607,608,1100,1224,12,43,46,47,34,55,1666,1581,1564,1058,1512,1468,14,1607,17,1458,1169,28]),
-  ([(28,false),(17,false),(49,false),(240,true),(44,false),(21,false)],[1447,1362,1458,1169,28]),
-  ([(86,true),(85,true),(92,true),(87,true),(84,true),(90,true),(83,true),(89,true),(91,true),(238,true),(44,false),(21,false)],[1341,1340,1460,26]),
-  ([(59,false),(8,true),(225,false),(233,false),(44,false),(21,false)],[390,1281,388,1470,1355,1082,1081,1079,564,1455,477,398,15,1447,1362,397,395,529,641,1463,561,1108,12,51,54,43,46,47,53,34,55,1666,1581,1473,1494,1564,1058,605,1289,1512,24,1468,1254,14,1354,1357,1290,1308,719,1488,1607,626,1347,1342,1770,17,1492,1491,28,1233,1348,1338,1771,1344,1345,1343,1346,27]),
-  ([(23,false),(224,true),(44,false),(11,true)],[388,418,524,565,12])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC19 : List Step := [
-  ([(10,false),(33,true),(32,true),(229,true),(230,true),(22,true),(28,true),(23,true),(26,true),(27,true),(31,true),(36,true),(35,true),(30,true),(39,true),(38,true)],[563,936,996,18,17,407]),
-  ([(25,false),(9,false),(59,true),(58,true),(234,true),(235,true),(71,true),(233,false),(44,false),(21,false)],[1280,1272,1455,540,527,488,1320,1266,528,1174,1502,1248,1761,1768,544]),
-  ([(8,true),(234,true),(229,true),(230,true),(235,true),(232,true),(71,true),(22,true),(28,true),(224,true),(233,false),(44,false),(21,false)],[388,395,1773,1741,1082,1081,1079,741,740,564,555,532,1769,1772,1250,1244,1774,12,530,1775,17,407,18,931,1104,1564]),
-  ([(102,false),(17,true),(224,true),(233,false),(44,false),(21,false)],[390,1741,741,740,555,398,15,397,1458,1476,1073,1468,1456,14,167,172,164,162,171,1776,1143,496,1759,1104,1444,1564,1233]),
-  ([(226,false),(233,false),(8,false),(224,true),(44,false),(21,false)],[390,680,1741,741,740,555,398,15,1455,1447,1362,395,164,174,28,1777,542,614,1585]),
-  ([(233,false),(8,false),(224,true),(44,false),(21,false)],[390,1082,903,1741,1455,540,1439,398,15,397,1778,1542,1599,1755,1058,1246,1512,1468,14,1261,1603,1144,499]),
-  ([(8,false),(224,true),(44,false),(21,false)],[390,1741,1455,540,1439,398,15,1447,1362,447,680,1779,21,1472,1581,1599,1073,169,28]),
-  ([(51,false),(224,true),(44,false),(21,false)],[388,1780,1082,395,1085,1181,12]),
-  ([(10,false),(224,true),(44,false),(21,false)],[390,1470,1780,1741,447,1781,21,1772,1244,1769,1250,1058,1512,1468,395,1773,1082,1081,1079,741,740,564,555,532,1455,477,398,15,397,445,936,1152,566,14,1765,18,1473,1494,167,173,162,171,1564,1774,605,1501,1499,1500,1504,24,1768,544]),
-  ([(226,false),(224,true),(44,false),(21,false)],[390,388,395,1780,1782,12,1280,522,447,1781,21,1058,1512,1468,1456,1728,1741,1772,1244,1769,1250,741,740,555,532,398,15,167,172,164,162,171,1776,1160,1564,1255,1104,533,18,534,549,1505,1506,1768]),
-  ([(224,true),(44,false),(21,false)],[390,388,555,398,15,447,397,395,1741,1780,1781,1058,21,1512,1468,1782,12,1783,1752,14,931,1104,1600,1564]),
-  ([(226,false),(225,true),(233,false),(8,true),(44,false),(21,false)],[390,1470,389,1355,1723,1058,1512,1468,1456,1784,1455,540,1082,1081,1079,741,740,564,555,532,527,488,477,398,15,1320,396,87,78,81,85,84,86,77,1592,1564,1473,1494,605,1289,24,1254,1354,1357,1593,13,666,446,1360,1449,1020,651,457,614,1310,1607,652,17,1066,1613,1330]),
-  ([(23,false),(49,false),(13,false),(17,false),(233,false),(44,false),(21,false)],[390,1355,666,1246,499,1254,614,1310,1019,1018,1245,1020,1289,794,1288,1308,1784,398,15,793,1349,1350,1351,1330,1165,1066,30,27,130]),
-  ([(22,false),(92,true),(47,false),(90,true),(49,false),(17,false),(233,false),(44,false),(21,false)],[390,1355,1308,1342,1488,719,1290,1784,1341,1340,398,15,779,1352,781,782,1607,26,129]),
-  ([(85,false),(240,true),(47,false),(72,false),(44,false),(21,false)],[1447,1362,1337,1338,28]),
-  ([(86,false),(239,true),(47,false),(100,true),(96,true),(95,true),(99,true),(94,true),(72,false),(44,false),(21,false)],[1345,1346,1613]),
-  ([(49,false),(13,false),(17,false),(233,false),(44,false),(21,false)],[390,1355,1488,719,1308,1290,1784,1082,1081,1079,564,398,15,1289,1729,666,454,457,1786,651,1245,1246,614,652,1020,499,1018,1019,720,1310,1313,1254,725,1342,1787,17,118,119,120,1788,1789,1771,1312,1339,1613]),
-  ([(226,true),(225,true),(233,false),(44,false),(21,false)],[390,389,1470,1784,1455,477,398,15,397,396,1542,1560,13,458,1334,1451,1494,1790,1489,1564,24,125]),
-  ([(225,true),(233,false),(44,false),(21,false)],[390,389,1784,1455,540,741,740,555,532,527,488,398,15,396,1723,1058,1512,1468,1456,1791,78,81,84,1785,1592,1564,1729,1759,13,531]),
-  ([(233,false),(44,false),(21,false)],[390,1784,741,740,555,532,398,15,397,1792,46,47,34,44,1666,1581,1564,1058,1512,1468,14,1790,620,614,1759,1769,1772,1250,1244,18]),
-  ([(44,false),(21,false)],[390,398,15,1455,447,540,1439,1784,1793,21,1581,1723,1599,33]),
-  ([(51,false),(224,false),(21,false)],[390,1794,398,15,739,1475,1581,1723,1489,49,33,45,48,1749]),
-  ([(16,true),(49,false),(226,true),(231,true),(21,false)],[602,582,570,1794,397,14,938,443,19]),
-  ([(102,false),(32,false),(31,true),(25,true),(26,true),(27,true),(229,true),(21,false)],[1203,608,594,433,1458,1476,17]),
-  ([(32,false),(31,true),(25,true),(16,false),(26,true),(27,true),(240,true),(229,true),(21,false)],[1447,1362,433,594,608,1203,1797,28,1052,1430,1051,17]),
-  ([(37,true),(38,true),(34,true),(32,true),(16,false),(36,true),(39,true),(35,true),(230,true)],[639,18]),
-  ([(23,false),(101,true),(37,false),(41,false),(16,false),(47,false),(94,true),(240,true),(242,true),(239,true),(21,false)],[1461,1357,1354,1447,1362,793,1066,1336,27,1481,28,1052,1477,1478,1479,1480,30]),
-  ([(22,false),(16,false),(240,true),(21,false)],[1447,1362,1051,1476,1052,28])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC20 : List Step := [
-  ([(28,true),(37,false),(31,true),(25,true),(41,false),(16,false),(47,false),(26,true),(27,true),(94,true),(240,true),(242,true),(229,true),(239,true),(21,false)],[557,408,407,1801,1060,17,1800]),
-  ([(28,false),(16,false),(240,true),(21,false)],[1447,1362,1430,1458,1052,28]),
-  ([(38,false),(59,true),(58,true),(57,true),(55,true),(60,true),(54,true),(16,false),(56,true),(234,true)],[1454,1251,482,478,894,1486,22]),
-  ([(225,false),(224,false),(21,false)],[390,447,1795,21,1794,398,15,397,51,52,54,43,46,47,50,56,34,55,44,1743,1666,1625,1564,582,1289,1092,1093,1091,1749,1254,544,1796,1251,1084,1471,1474,1075,1076,1028,858,859,1798,1464,1803,1802,639,1463,1804,1626,1799]),
-  ([(49,false),(224,false),(21,false)],[389,1805,1794,396,1737,13,666,1696]),
-  ([(224,false),(21,false)],[390,1794,398,15,447,397,1795,21,1805,1806,1489,1697,1591,126,125,81,1560,1666,1559]),
-  ([(231,true),(226,true),(233,false),(49,true),(21,false)],[390,1470,1489,1807,1741,1794,1455,477,398,15,397,1666,1473,1494,1564,233,232,1559,1749,24,14,1482]),
-  ([(46,false),(21,false)],[1807,1794,1002,1104,1758]),
-  ([(233,false),(43,true),(49,true),(21,false)],[390,1809,1564,1489,1807,1741,1794,398,15,233,167,226,232,1749]),
-  ([(43,true),(49,true),(21,false)],[390,1470,1809,1564,1489,1494,1473,1807,1741,1794,1455,477,398,15,447,397,1758,601,1173,501,1617,1810,21,1472,1252,14,168,165,1748,24,19,1321]),
-  ([(49,true),(21,false)],[390,1809,1807,1741,398,15,447,1564,1811,739,21,167,226,1808]),
-  ([(21,false)],[390,388,395,397,398,447,1362,1447,15,1794,1807,1741,1812,570,582,1475,602,1758,21,601,931,936,1173,1246,637,12,19,680,497,230,166,28,14,1338,1308]),
-  ([(228,true)],[1813,16]),
-  ([(81,false)],[1813,1507]),
-  ([(34,false),(42,true),(44,true),(231,true),(49,false)],[582,570,601,1173,19]),
-  ([(41,true),(42,true),(44,true),(18,true),(226,true),(231,true),(49,false)],[582,570,1084,19,14,443]),
-  ([(47,false),(44,true),(226,true),(237,true),(231,true),(49,false)],[1815,1561,466,596,25,1817,938,1260,475]),
-  ([(44,true),(226,true),(236,true),(237,true),(231,true),(49,false)],[1815,1470,1561,610,605,392,1818,1254,1558,1559,25,14,816,1077,1474,24,1530]),
-  ([(156,false),(155,false),(159,false),(157,false),(158,false)],[391,1355,1]),
-  ([(175,false),(176,false),(159,false),(158,false),(177,false)],[391,1355,3]),
-  ([(179,false),(178,false),(177,false),(176,false),(175,false)],[391,1355,4]),
-  ([(156,false),(157,false),(159,false),(158,false),(201,false)],[391,1355,6]),
-  ([(202,false),(157,false),(159,false),(158,false),(201,false)],[391,1355,7]),
-  ([(179,false),(178,false),(177,false),(176,false),(201,false)],[391,1355,9]),
-  ([(9,true),(8,true),(224,true),(10,true),(11,true)],[388,12]),
-  ([(14,true),(13,true),(225,true),(15,true)],[389,13]),
-  ([(227,true),(20,true)],[390,15]),
-  ([(57,true),(62,true),(63,true),(56,true),(58,true),(60,true),(55,true),(53,true),(59,true),(234,true),(52,true),(54,true)],[1454,22])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC21 : List Step := [
-  ([(74,true),(76,true),(236,true),(77,true),(75,true),(73,true)],[1470,24]),
-  ([(80,true),(79,true),(237,true)],[1815,25]),
-  ([(121,true),(122,true),(124,true),(123,true),(125,true),(126,true)],[1691,31]),
-  ([(226,false),(224,false),(227,false),(225,false)],[1814,32]),
-  ([(226,false),(237,false),(224,false),(225,false)],[1814,36]),
-  ([(231,false),(224,false),(227,false),(225,false)],[1814,37]),
-  ([(232,false),(224,false),(227,false),(225,false)],[1814,38]),
-  ([(224,false),(227,false),(225,false),(233,false)],[1814,39]),
-  ([(236,false),(224,false),(227,false),(225,false)],[1814,40]),
-  ([(237,false),(224,false),(227,false),(225,false)],[1814,41]),
-  ([(229,false),(224,false),(225,false),(237,false)],[1814,59]),
-  ([(230,false),(237,false),(224,false),(225,false)],[1814,60]),
-  ([(231,false),(224,false),(225,false),(237,false)],[1814,61]),
-  ([(237,false),(232,false),(224,false),(225,false)],[1814,62]),
-  ([(236,false),(224,false),(233,false),(225,false)],[1814,63]),
-  ([(237,false),(224,false),(233,false),(225,false)],[1814,64]),
-  ([(240,false),(224,false),(225,false),(237,false)],[1814,65]),
-  ([(241,false),(224,false),(225,false),(237,false)],[1814,66]),
-  ([(230,false),(226,false),(227,false),(224,false)],[1814,69]),
-  ([(231,false),(226,false),(227,false),(224,false)],[1814,70]),
-  ([(226,false),(232,false),(227,false),(224,false)],[1814,71]),
-  ([(226,false),(227,false),(233,false),(224,false)],[1814,72]),
-  ([(235,false),(226,false),(227,false),(224,false)],[1814,73]),
-  ([(236,false),(226,false),(224,false),(227,false)],[1814,74]),
-  ([(237,false),(226,false),(227,false),(224,false)],[1814,75]),
-  ([(226,false),(237,false),(224,false),(232,false)],[1814,91]),
-  ([(229,false),(236,false),(224,false),(227,false)],[1814,96]),
-  ([(229,false),(237,false),(227,false),(224,false)],[1814,97])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC22 : List Step := [
-  ([(237,false),(230,false),(227,false),(224,false)],[1814,98]),
-  ([(231,false),(237,false),(227,false),(224,false)],[1814,99]),
-  ([(237,false),(232,false),(227,false),(224,false)],[1814,102]),
-  ([(236,false),(227,false),(233,false),(224,false)],[1814,103]),
-  ([(237,false),(227,false),(233,false),(224,false)],[1814,104]),
-  ([(234,false),(237,false),(227,false),(224,false)],[1814,107]),
-  ([(235,false),(237,false),(227,false),(224,false)],[1814,108]),
-  ([(236,false),(237,false),(227,false),(224,false)],[1814,109]),
-  ([(238,false),(236,false),(224,false),(227,false)],[1814,110]),
-  ([(239,false),(236,false),(224,false),(227,false)],[1814,111]),
-  ([(240,false),(236,false),(224,false),(227,false)],[1814,112]),
-  ([(240,false),(237,false),(227,false),(224,false)],[1814,115]),
-  ([(229,false),(237,false),(224,false),(232,false)],[1814,133]),
-  ([(237,false),(229,false),(224,false),(233,false)],[1814,134]),
-  ([(238,false),(229,false),(237,false),(224,false)],[1814,135]),
-  ([(240,false),(229,false),(237,false),(224,false)],[1814,136]),
-  ([(237,false),(232,false),(224,false),(233,false)],[1814,144]),
-  ([(239,false),(232,false),(237,false),(224,false)],[1814,145]),
-  ([(239,false),(237,false),(224,false),(233,false)],[1814,146]),
-  ([(237,false),(240,false),(224,false),(233,false)],[1814,147]),
-  ([(239,false),(240,false),(237,false),(224,false)],[1814,149]),
-  ([(229,false),(226,false),(227,false),(225,false)],[1814,151]),
-  ([(230,false),(226,false),(227,false),(225,false)],[1814,152]),
-  ([(231,false),(226,false),(227,false),(225,false)],[1814,153]),
-  ([(226,false),(232,false),(227,false),(225,false)],[1814,154]),
-  ([(226,false),(227,false),(233,false),(225,false)],[1814,155]),
-  ([(234,false),(226,false),(225,false),(227,false)],[1814,156]),
-  ([(236,false),(226,false),(227,false),(225,false)],[1814,157])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC23 : List Step := [
-  ([(226,false),(237,false),(227,false),(225,false)],[1814,158]),
-  ([(240,false),(226,false),(227,false),(225,false)],[1814,159]),
-  ([(242,false),(226,false),(225,false),(227,false)],[1814,160]),
-  ([(229,false),(237,false),(225,false),(226,false)],[1814,177]),
-  ([(230,false),(237,false),(225,false),(226,false)],[1814,178]),
-  ([(237,false),(226,false),(225,false),(231,false)],[1814,179]),
-  ([(237,false),(226,false),(225,false),(232,false)],[1814,180]),
-  ([(236,false),(226,false),(225,false),(233,false)],[1814,181]),
-  ([(237,false),(226,false),(225,false),(233,false)],[1814,182]),
-  ([(229,false),(231,false),(227,false),(225,false)],[1814,184]),
-  ([(229,false),(237,false),(227,false),(225,false)],[1814,186]),
-  ([(230,false),(231,false),(227,false),(225,false)],[1814,187]),
-  ([(230,false),(232,false),(227,false),(225,false)],[1814,188]),
-  ([(230,false),(227,false),(233,false),(225,false)],[1814,189]),
-  ([(230,false),(236,false),(227,false),(225,false)],[1814,190]),
-  ([(230,false),(237,false),(227,false),(225,false)],[1814,191]),
-  ([(231,false),(232,false),(227,false),(225,false)],[1814,193]),
-  ([(231,false),(227,false),(225,false),(233,false)],[1814,194]),
-  ([(236,false),(231,false),(227,false),(225,false)],[1814,195]),
-  ([(237,false),(231,false),(225,false),(227,false)],[1814,196]),
-  ([(242,false),(231,false),(227,false),(225,false)],[1814,197]),
-  ([(232,false),(233,false),(227,false),(225,false)],[1814,199]),
-  ([(236,false),(232,false),(227,false),(225,false)],[1814,200]),
-  ([(237,false),(232,false),(227,false),(225,false)],[1814,201]),
-  ([(240,false),(232,false),(227,false),(225,false)],[1814,202]),
-  ([(242,false),(232,false),(225,false),(227,false)],[1814,203]),
-  ([(236,false),(227,false),(233,false),(225,false)],[1814,205]),
-  ([(237,false),(227,false),(233,false),(225,false)],[1814,206])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC24 : List Step := [
-  ([(234,false),(237,false),(227,false),(225,false)],[1814,208]),
-  ([(236,false),(237,false),(227,false),(225,false)],[1814,209]),
-  ([(236,false),(242,false),(227,false),(225,false)],[1814,210]),
-  ([(229,false),(230,false),(225,false),(237,false)],[1814,240]),
-  ([(229,false),(237,false),(225,false),(232,false)],[1814,241]),
-  ([(236,false),(229,false),(225,false),(233,false)],[1814,242]),
-  ([(229,false),(237,false),(225,false),(233,false)],[1814,243]),
-  ([(237,false),(230,false),(225,false),(233,false)],[1814,246]),
-  ([(234,false),(230,false),(225,false),(237,false)],[1814,247]),
-  ([(237,false),(231,false),(225,false),(232,false)],[1814,250]),
-  ([(236,false),(231,false),(225,false),(233,false)],[1814,251]),
-  ([(237,false),(231,false),(225,false),(233,false)],[1814,252]),
-  ([(236,false),(233,false),(225,false),(232,false)],[1814,253]),
-  ([(237,false),(232,false),(225,false),(233,false)],[1814,254]),
-  ([(240,false),(237,false),(225,false),(232,false)],[1814,255]),
-  ([(234,false),(237,false),(233,false),(225,false)],[1814,257]),
-  ([(236,false),(237,false),(233,false),(225,false)],[1814,258]),
-  ([(240,false),(236,false),(225,false),(233,false)],[1814,259]),
-  ([(239,false),(237,false),(233,false),(225,false)],[1814,261]),
-  ([(240,false),(237,false),(233,false),(225,false)],[1814,262]),
-  ([(229,false),(226,false),(227,false),(232,false)],[1814,266]),
-  ([(229,false),(226,false),(227,false),(233,false)],[1814,267]),
-  ([(230,false),(231,false),(227,false),(226,false)],[1814,268]),
-  ([(230,false),(226,false),(227,false),(232,false)],[1814,269]),
-  ([(230,false),(226,false),(227,false),(233,false)],[1814,270]),
-  ([(230,false),(237,false),(227,false),(226,false)],[1814,271]),
-  ([(226,false),(232,false),(227,false),(231,false)],[1814,273]),
-  ([(231,false),(226,false),(227,false),(233,false)],[1814,274])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC25 : List Step := [
-  ([(236,false),(231,false),(226,false),(227,false)],[1814,275]),
-  ([(226,false),(237,false),(231,false),(227,false)],[1814,276]),
-  ([(226,false),(233,false),(232,false),(227,false)],[1814,279]),
-  ([(235,false),(226,false),(232,false),(227,false)],[1814,280]),
-  ([(236,false),(226,false),(227,false),(232,false)],[1814,281]),
-  ([(237,false),(226,false),(227,false),(232,false)],[1814,282]),
-  ([(240,false),(226,false),(227,false),(232,false)],[1814,283]),
-  ([(242,false),(226,false),(232,false),(227,false)],[1814,284]),
-  ([(235,false),(226,false),(227,false),(233,false)],[1814,286]),
-  ([(236,false),(226,false),(233,false),(227,false)],[1814,287]),
-  ([(237,false),(226,false),(227,false),(233,false)],[1814,288]),
-  ([(240,false),(226,false),(227,false),(233,false)],[1814,289]),
-  ([(234,false),(237,false),(227,false),(226,false)],[1814,292]),
-  ([(235,false),(236,false),(227,false),(226,false)],[1814,293]),
-  ([(235,false),(237,false),(227,false),(226,false)],[1814,294]),
-  ([(236,false),(237,false),(227,false),(226,false)],[1814,296]),
-  ([(229,false),(237,false),(231,false),(226,false)],[1814,331]),
-  ([(237,false),(230,false),(232,false),(226,false)],[1814,332]),
-  ([(231,false),(232,false),(226,false),(237,false)],[1814,334]),
-  ([(236,false),(231,false),(233,false),(226,false)],[1814,335]),
-  ([(231,false),(237,false),(233,false),(226,false)],[1814,336]),
-  ([(237,false),(235,false),(226,false),(231,false)],[1814,337]),
-  ([(236,false),(226,false),(233,false),(232,false)],[1814,339]),
-  ([(226,false),(237,false),(233,false),(232,false)],[1814,340]),
-  ([(235,false),(237,false),(232,false),(226,false)],[1814,341]),
-  ([(239,false),(237,false),(233,false),(226,false)],[1814,343]),
-  ([(229,false),(237,false),(227,false),(232,false)],[1814,345]),
-  ([(237,false),(230,false),(227,false),(232,false)],[1814,346])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC26 : List Step := [
-  ([(237,false),(230,false),(227,false),(233,false)],[1814,347]),
-  ([(230,false),(236,false),(227,false),(237,false)],[1814,348]),
-  ([(236,false),(231,false),(227,false),(232,false)],[1814,349]),
-  ([(237,false),(231,false),(227,false),(232,false)],[1814,350]),
-  ([(237,false),(231,false),(227,false),(233,false)],[1814,351]),
-  ([(236,false),(237,false),(227,false),(231,false)],[1814,352]),
-  ([(236,false),(227,false),(233,false),(232,false)],[1814,354]),
-  ([(237,false),(232,false),(227,false),(233,false)],[1814,355]),
-  ([(236,false),(237,false),(227,false),(232,false)],[1814,356]),
-  ([(240,false),(236,false),(227,false),(232,false)],[1814,357]),
-  ([(237,false),(236,false),(227,false),(233,false)],[1814,360]),
-  ([(240,false),(236,false),(227,false),(233,false)],[1814,361]),
-  ([(242,false),(236,false),(227,false),(233,false)],[1814,362]),
-  ([(239,false),(237,false),(233,false),(227,false)],[1814,363]),
-  ([(242,false),(237,false),(227,false),(233,false)],[1814,364]),
-  ([(236,false),(230,false),(233,false),(232,false)],[1814,377]),
-  ([(237,false),(230,false),(232,false),(233,false)],[1814,378]),
-  ([(236,false),(231,false),(233,false),(232,false)],[1814,380]),
-  ([(237,false),(231,false),(233,false),(232,false)],[1814,381]),
-  ([(239,false),(237,false),(232,false),(233,false)],[1814,383]),
-  ([(239,false),(242,false),(233,false),(237,false)],[1814,385]),
-  ([(17,false),(51,false),(55,false)],[1454,503]),
-  ([(59,false),(9,false)],[1281,529]),
-  ([(59,false),(42,false),(20,false)],[1454,615]),
-  ([(23,false),(17,false),(20,false),(51,false),(13,false)],[1355,1307]),
-  ([(100,false),(37,false),(17,false),(13,false)],[1355,1310]),
-  ([(89,false),(17,false)],[1355,719]),
-  ([(90,false),(37,false),(13,false)],[1355,720])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC27 : List Step := [
-  ([(84,false),(37,false),(20,false),(13,false)],[1355,1311]),
-  ([(96,false),(20,false)],[1355,723]),
-  ([(156,false),(37,false),(24,true),(17,false),(13,false)],[1355,1313]),
-  ([(156,true),(92,false),(13,false),(17,false)],[1355,725]),
-  ([(125,false),(13,false)],[1813,854]),
-  ([(55,false),(13,false),(51,false)],[1470,862]),
-  ([(85,false),(17,false),(8,false),(37,false)],[1815,1025]),
-  ([(127,false),(51,false)],[1813,1126]),
-  ([(242,false),(232,true),(49,true),(51,true),(225,true),(227,false),(226,false)],[1814,1566]),
-  ([(16,false),(237,true),(46,true),(49,true),(232,true)],[1815,1640]),
-  ([(51,false),(237,true)],[1815,1642]),
-  ([(16,false),(50,false),(237,true),(224,true),(230,true),(226,true),(232,true),(225,false),(44,true),(231,true),(227,false),(242,true)],[1815,1814,1643]),
-  ([(71,true),(76,false),(44,false),(224,true),(237,false),(14,false),(51,false),(49,false),(227,false)],[1814,1657]),
-  ([(17,false),(13,false),(47,false),(237,true)],[1815,1670]),
-  ([(237,false),(20,false),(49,false),(17,true),(224,false),(225,true),(13,false)],[1814,1692]),
-  ([(17,false),(49,true),(51,true),(227,false),(224,false),(225,true)],[1814,1703]),
-  ([(226,false),(233,false),(46,true),(79,true),(47,true),(49,true),(224,false)],[1813,1706]),
-  ([(51,true),(224,false),(49,true),(18,true),(227,false),(225,true),(44,true)],[1814,1714]),
-  ([(75,true),(50,true),(44,false),(226,true),(236,true),(237,true),(49,false)],[1561,610,605,392,1558,1559,1831,14,1468,1512,1164]),
-  ([(16,false),(80,false),(47,false)],[1260,475]),
-  ([(75,false),(44,false),(226,true),(230,true),(237,true),(224,true),(49,false)],[1561,924,1254,1161,466,598,1134,1831,2017,14,1585,2011,614,620]),
-  ([(227,false),(233,false),(225,false),(232,true),(49,false)],[392,1837,1903,1913,1899,1912,1883,1819,2018,2016,1577,1520]),
-  ([(44,false),(226,true),(80,false),(20,false),(49,false)],[584,627,939,14,1335]),
-  ([(80,false),(20,false),(233,false),(225,false),(49,false)],[621,1254,1434,1425,873,584,452,610,605,816,1141,826,1830,1844,1919,1893,1924,1931,28,1371,2020,941,1817,591,731,1172,938,435,1206,1826,418,420,909,700,993,992,17]),
-  ([(44,true),(231,true),(229,true),(226,true),(224,true),(20,false),(49,false)],[584,452,941,1817,591,731,1172,938,1431,435,1077,1206,1826,418,420,909,700,1484,993,1432,992,1435,1433,17,855,991,1832]),
-  ([(233,false),(225,false),(232,true),(49,false)],[924,2019,1828,452,584,872,2021,1831,1845,1894,1920,1925,1921,2022,627,625,893,939,14,445,1308,1585,614,931,620,1826,1288,716,496,1285,1370,1392,1304,1820]),
-  ([(28,false),(224,true),(44,false),(51,false),(20,false),(49,false)],[939,1409,913,1181,946,452,1485,1160,1826,1370,1392,1283,1286,1820]),
-  ([(8,false),(28,true),(44,false),(51,false),(20,false),(237,false),(225,false),(49,false)],[939,1409,1991,1308,1439,494,710,481,1993,1403,1143,714,1261,1370,1550,1392,1283,1286,713,915,1401,1922,1820,1829,699])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC28 : List Step := [
-  ([(229,true),(234,true),(58,true),(53,true),(62,true),(24,true),(22,true),(28,true),(23,true),(59,true),(17,false),(67,false),(26,true),(27,true),(31,true),(30,true),(51,false)],[1991,494,710,481,1618,1602,1829,1266,493,17]),
-  ([(224,true),(44,false),(51,false),(20,false),(237,false),(225,false),(49,false)],[939,1993,1409,1439,913,1181,712,625,1079,564,1170,452,924,1773,2024,2025,1826,522,525,530,1280,1467,931,1464,1585,1922,2026,1917]),
-  ([(32,false),(28,true),(22,true),(229,true),(26,true),(27,true),(31,true),(30,true)],[433,608,1100,1203,17]),
-  ([(34,true),(32,true),(230,true),(33,true),(17,false),(35,true),(38,true),(36,true),(39,true)],[618,18]),
-  ([(28,true),(105,false),(230,true),(229,true),(44,false),(51,false),(20,false),(49,false)],[632,939,1993,1244,1409,913,712,625,1079,564,532,1170,924,2028,2029,425,871,614,613,1547,620]),
-  ([(44,false),(51,false),(20,false),(237,false),(225,false),(49,false)],[1170,1296,1434,1425,924,532,625,939,1409,1993,1244,2027,1847,1846,1840,1841,28,1550,2030,619,890,614,18,617,1388,1389,1390,622,623,1419,1420,1421,29]),
-  ([(32,false),(28,false),(241,true),(51,false),(20,false),(49,false)],[604,966,1388,1389,1390,1419,1420,1421,970,971,29]),
-  ([(28,false),(16,false),(34,true),(230,true),(241,true),(51,false),(20,false),(49,false)],[965,628,638,1511,1170,924,2032,1799,1422,1424,630,1423,1832]),
-  ([(37,false),(28,true),(16,false),(105,false),(229,true),(51,false),(20,false),(49,false)],[1206,1076,1075,632,407,557,730,408,634,17,629]),
-  ([(224,false),(51,false),(20,false),(237,false),(225,false),(49,false)],[2031,941,880,1170,1296,1434,1425,584,924,1847,1846,1840,1842,1834,1841,28,1816,14,632,638,628,1076,1206,2033,2034,1799,594,1218,2028]),
-  ([(32,false),(224,true),(51,false),(20,false)],[452,509,525,917,1826,1181]),
-  ([(9,false),(17,true),(42,true),(44,true),(18,true),(237,false),(225,false),(49,false)],[582,570,435,960,938,14,19,1891]),
-  ([(226,false),(30,true),(37,true),(29,true),(25,true),(31,true),(24,true),(22,true),(23,true),(26,true),(28,true),(32,true),(237,false),(225,false)],[1890,1889,17,559,1622]),
-  ([(26,true),(28,true),(51,false),(20,false),(237,false),(225,false),(49,false)],[584,2031,941,880,2037,2035,2036,2005,1170,452,924,1181,1826,418,420,909,896,536,700,1514,947,2038,14,1549,637,638,628,1917,1799]),
-  ([(26,false),(32,true),(17,true),(36,true),(20,false),(237,false),(225,false),(49,false)],[584,924,428,487,1132,882,925,1206,18,14,1890]),
-  ([(40,false),(37,false),(8,false),(51,false),(20,false),(49,false)],[1286,1125,1417,964,1416,1418,1408,1832]),
-  ([(41,false),(158,false),(159,false),(8,false),(20,false),(49,false)],[938,1484,975,976,1821]),
-  ([(20,false),(237,false),(233,true),(225,false),(49,false)],[582,570,451,452,584,21,1170,2031,941,880,2035,2036,2037,2040,1181,2039,1826,1485,1286,1391,2041,2042,1084,19,14,1891]),
-  ([(41,true),(44,true),(42,true),(226,true),(231,true),(49,false)],[582,570,19,1817,579]),
-  ([(8,false),(42,true),(28,false),(13,true),(51,false),(226,true),(231,true),(49,false)],[1144,1391,2044,1259,938,1484,1511,1518,879,634,631,978,1509,975,1832,1513]),
-  ([(18,false),(236,true),(49,false)],[610,605,473,1268,569,1830,1254]),
-  ([(17,false),(9,true),(28,false),(13,true),(224,true),(49,false)],[445,784,620,1826,1391]),
-  ([(28,false),(13,true),(51,false),(18,true),(224,true),(226,true),(231,true),(49,false)],[1542,1160,2047,14,521,1162,460,1826,2045]),
-  ([(16,false),(28,true),(51,false),(224,true),(230,true),(229,true),(49,false)],[2005,1512,1170,924,435,521,1162,1468,637,638,1084,1075,1076,1206,1826,909,993,418,420,509,700,1514,17,1799,429]),
-  ([(8,false),(44,true),(26,true),(27,true),(17,false),(28,true),(127,true),(229,true),(49,false)],[1402,418,420,536,700,895,909,17]),
-  ([(51,false),(18,true),(224,true),(234,true),(226,true),(230,true),(229,true),(231,true),(20,true),(49,false)],[924,1170,2005,1652,2048,2049,14,445,784,1402,880,1284,620,593,684,910,614,1585,2050,1826,522,524,525,1992,530,1280,1467,1238,1464,2026]),
-  ([(237,false),(225,false),(232,true),(49,false)],[2023,392,2043,1828,1905,1896,1901,1886,1914,1915,1839,2046,2051,21,1577,1520]),
-  ([(16,true),(224,true),(226,true),(230,true),(231,true),(50,false),(18,true),(49,false)],[1001,938,14,1817,1667])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC29 : List Step := [
-  ([(225,false),(232,true),(49,false)],[924,392,2023,2052,1561,2008,21,451,1179,1180,1520,1828,1577,1904,1900,1885,1916,1838,2053,399,435,521,1162,2009,637,1826,1759]),
-  ([(8,false),(13,false),(17,false),(237,true),(227,false),(49,false)],[392,2011,1254,1559,666,614,1262,1288,2008,496,1392,1283,1285,1304,1823,1508,21,1981,1982,1671,1831,810,811,1373,1374,1372,30]),
-  ([(104,false),(50,false),(229,true),(238,true),(28,true),(13,false),(17,false),(49,false)],[666,614,652,2000,2001,1290,1138,1997,1262,1341,1340,564,487,485,457,454,1488,1402,1996,1328,881,1547,752,1168,1529,26]),
-  ([(22,false),(98,true),(97,true),(50,false),(239,true),(100,true),(99,true),(49,false)],[1289,611,1130,1131,27]),
-  ([(226,true),(237,true),(227,false),(225,true),(49,false)],[2008,1561,1289,392,1560,1542,445,449,784,1402,1827,416,666,454,457,2011,1245,485,487,1262,614,1254,1020,564,1995,1559,2055,1826,651,1866,1861,1856,1867,1868,652,21,476,1831,1140,1141,2056,28,1295,655,2057,17,1327,1329,1330,27]),
-  ([(224,false),(237,true),(227,false),(232,true),(49,false)],[2054,2058,2008,392,1851,1853,21,1577,1520]),
-  ([(50,false),(236,true),(232,true),(49,false)],[392,1520,1577]),
-  ([(13,false),(44,false),(224,true),(237,true),(227,false),(49,false)],[416,508,1004,666,1826,1245,2055,1449]),
-  ([(15,false),(76,true),(236,true),(49,false)],[610,605,1154,1531,1254,1830]),
-  ([(75,true),(14,false),(76,true),(236,true),(237,true),(49,false)],[610,605,1558,1830,1831,1210]),
-  ([(44,false),(76,true),(235,true),(236,true),(224,true),(237,true),(227,false),(225,true),(49,false)],[2062,488,527,2061,1827,437,1456,2063,1254,471,1157,1593]),
-  ([(76,true),(231,true),(235,true),(236,true),(224,true),(237,true),(227,false),(225,true),(49,false)],[610,605,582,2062,2064,1546,596,1127,1254,1830]),
-  ([(76,false),(237,true)],[816,866,1831]),
-  ([(236,true),(237,true),(227,false),(232,true),(49,false)],[2066,2059,2054,2058,2008,2060,21,1950,1941,2065]),
-  ([(237,true),(227,false),(232,true),(49,false)],[2054,582,2008,2058,2059,2067,1951,1942,1955,21,1001,1150,1440,1546,488,527,1326,2061,1827,437,1270,1278,1237,1456,479,863,23]),
-  ([(50,false),(230,true),(224,true),(231,true),(226,true),(225,true),(49,false)],[474,2053,1560,1251,1387]),
-  ([(16,false),(13,true),(225,true)],[437,547,1827]),
-  ([(15,true),(51,false),(224,true),(231,true),(226,true),(225,true),(49,false)],[1543,1652,1653,1827,519,535,1542,550,1724,1658,1826]),
-  ([(51,false),(224,true),(49,false),(231,true),(226,true),(225,true)],[2071,449,520,1560]),
-  ([(236,false),(237,false),(227,false),(225,true),(49,false)],[1957,1975,1865,1971,1980,2069,21,2072]),
-  ([(15,false),(230,true),(235,true),(234,true),(231,true),(51,false),(236,true),(49,false)],[1170,924,582,570,547,1177,1178,1183,1184,1201,1225,1156,1226,2062,1456,1440,1441,1463,1094,19,1464,488,527,532,18,504,1155,1539,1538,1537,1535,1540,1536,1829,480,859,23]),
-  ([(13,false),(231,true),(224,true),(51,false),(232,true),(49,false)],[2054,1652,1677,1544]),
-  ([(231,true),(224,true),(51,false),(227,false),(232,true),(49,false)],[2054,2068,2073,610,605,2072,1954,1956,1939,2074,1648,1254,2075,1827,1270,1158,1830,1653,478,2010]),
-  ([(224,true),(51,false),(227,false),(232,true),(49,false)],[2054,2068,2073,2046,2076,1943,1560,1542,1543,449,1827,1652]),
-  ([(51,false),(227,false),(232,true),(49,false)],[2054,2068,2073,2046,1296,2077,1863,1864,1854,1857,1858,1869,1859,1560,1542,2074,1827,666,1652,1262,1425,1434,1550,28,651,2030]),
-  ([(227,false),(232,true),(49,false)],[2054,610,605,2068,2073,2046,2060,2078,21,1862,1952,1560,1542,445,449,784,1827,416,1288,2002,666,1826,1262,614,496,1392,1283,1285,2004,1304,1820,497,1370,1314,1305,1254,1830,1367,803,804,1369,1368,1832]),
-  ([(17,false),(8,false),(13,false),(20,false),(49,false)],[666,1288,614,1261,1392,1283,1285,1282,1304,1820]),
-  ([(13,false),(224,true),(233,false),(232,true),(49,false)],[2079,1828,872,584,452,2054,416,508,666,1826,1411,1831,2080,1560,1676,1962])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC30 : List Step := [
-  ([(14,false),(233,false),(232,true),(49,false)],[2079,1828,621,1254,873,587,584,2054,610,605,582,444,1542,1409,939,1546,1961,1962,1830,2066]),
-  ([(105,false),(229,true),(239,true),(44,false),(13,false),(20,false),(49,false)],[666,1245,1449,2080,651,614,1995,457,939,1020,867,487,485,658,454,1376,1999,1289,655,613,1547,1386,611,27]),
-  ([(22,false),(100,true),(239,true),(17,false),(99,true),(44,false),(20,false),(49,false)],[1376,1999,1289,1386,611,624,27]),
-  ([(233,false),(232,true),(49,false)],[2079,1828,1434,1425,872,587,2054,2082,1827,666,454,658,2081,1245,485,487,1696,1411,867,1020,939,1449,1831,457,614,2080,1876,1877,1871,1995,651,2083,28,2084,706,1547]),
-  ([(22,false),(100,true),(44,false),(17,false),(99,true),(232,true),(49,false)],[2079,1828,451,2085,21,2054,1544,2008,1296,1434,1425,632,2084,28,1878]),
-  ([(17,false),(13,false),(232,true),(49,false)],[666,1245,1020,2079,1828,867,658,454,451,2085,21,734,515,2008,1296,1434,1425,2054,1290,1996,1488,1544,457,1262,614,2080,1994,656,1340,1341,1997,1995,1998,651,652,2000,2001,657,2086,1547,1872,1873,28,654,653,26]),
-  ([(13,false),(232,true),(49,false)],[2079,1828,451,2085,21,2008,2005,584,452,2054,416,508,515,734,666,454,658,867,2087,1560,2012,1676,1409,1826,1958,864,418,420,700,1547]),
-  ([(232,true),(49,false)],[582,2054,2079,1828,451,584,1279,587,2085,21,2008,2088,2070,1827,1456,1270,1278,1237,1542,946,1196,930,1516,479,494,929,1546,23,1963]),
-  ([(225,true),(51,false),(237,false),(20,false),(13,true),(49,false)],[587,584,2089,582,1827,1542,946,1196,1960,1546]),
-  ([(225,false),(237,false),(20,false),(49,false)],[2089,1927,2043]),
-  ([(237,false),(20,false),(13,true),(49,false)],[587,584,451,2089,2091,1827,2090,1542,21,1965]),
-  ([(20,false),(13,true),(49,false)],[2089,610,605,451,584,587,621,872,873,1254,2092,2008,2066,1831,21,1830,2021,1964,1827,1542]),
-  ([(225,true),(237,true),(227,false),(49,false)],[2066,2089,2058,1850,1945,1946,1940,2065]),
-  ([(237,true),(227,false),(49,false)],[2089,610,605,2008,2066,2094,1907,1836,1898,1908,1902,1882,21,1819,1519,2018,1830]),
-  ([(227,false),(49,false)],[2089,2095,1947,1860,1909,1977,1969,1973,2069,2072,21]),
-  ([(17,false),(49,false)],[2096,1828,872,2093,666,1411,1831,1245,1020,867,487,485,658,454,508,416,452,451,2089,457,1262,614,2080,1995,651,1826,1870,1874,1875,21,2084,1994,1547]),
-  ([(49,false)],[2089,2096,1828,584,872,2093,666,1411,1831,2091,2097,1560,1676,1960]),
-  ([(13,false),(42,true),(32,true),(51,false),(230,true),(20,false)],[2098,2005,1170,419,501,495,682,673,1309,18]),
-  ([(44,true),(32,true),(51,false),(230,true),(235,true),(231,true),(225,true),(20,false)],[739,587,1279,941,1440,1441,2099,2070,1827,1456,554,1270,1278,646,1237,930,929,19,23,543]),
-  ([(226,false),(225,true),(232,false),(237,false),(20,false)],[2098,587,452,451,1855,1965,1960,1966,1959,21,2036,2100,939,913,946,1404,1181,1827,416,1826,496,726]),
-  ([(25,false),(239,true),(8,false),(13,false),(17,false),(20,false)],[1293,818,1376,1999,686,1452,700,1297,844,701,1300,1299,842,843,1291,27,846,1301,1377,1822]),
-  ([(225,true),(232,false),(237,false),(20,false)],[2098,587,584,451,2101,1560,1542,442,443,1404,1827,939,880,419,683,501,1309,21,1719,1989,1986,1988,2102,671,869,821,19,511,2029,1393,1394,1395,1396,1397,1398,904,10]),
-  ([(44,true),(22,true),(51,false),(224,true),(229,true),(231,true),(226,true),(20,false)],[2005,739,584,452,941,880,14,400,435,521,1511,977,1826,19,418,560,1518,879,947,909,700,591,731,993,1432,1433,17,1832,991]),
-  ([(232,false),(237,false),(20,false)],[2098,1434,1425,584,451,2103,1927,1892,1928,1923,1918,1843,21,1296,1412,28,632,2104,939,1468,1404,14]),
-  ([(44,false),(226,true),(237,false),(20,false)],[2098,451,874,621,2105,20,461,21,1090,1434,1425,584,452,555,876,625,1560,14,839,1921,1933,1845,435,521,1468,1826,1512,856,1759,831,986,28,1427,1429,980,1426,1428,1832]),
-  ([(8,false),(127,false),(45,false),(76,false),(234,true),(239,true),(17,false),(20,false)],[1308,850,1264,1403,713,714,869,1385,561,1469,2102,1463,1094,905,1400,1399,1829,847]),
-  ([(128,false),(45,false),(76,false),(224,true),(234,true),(239,true),(230,true),(17,false),(48,false),(20,false)],[486,445,1090,452,1253,1512,614,2107,1826,525,918,1212,919,2029]),
-  ([(9,false),(127,true),(45,false),(230,true),(229,true),(17,false),(48,false),(20,false)],[1213,486,1402,1090,522,524,525,530,918,1238,526,926,892,1212,919,17,2029,487])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC31 : List Step := [
-  ([(225,false),(226,true),(237,false),(20,false)],[2098,584,874,621,2105,20,2106,941,467,14,445,443,442,451,461,21,581,1254,1414,1413,873,452,1920,1921,1932,1929,1845,1930,1925,1830,19,2108,1297,2109,1826,700,869,686]),
-  ([(226,true),(237,false),(20,false)],[2098,451,874,621,2105,20,461,21,587,584,1542,2106,941,467,14,2110,1827,1309,1364,839,1719,845,821,861,943,1300,848,849,2102,701,836,1990,672,997,30,837,838,840,5]),
-  ([(237,false),(20,false)],[2098,874,872,621,587,452,451,2105,20,461,21,2111,1894,2014,1967,1962,1678,1827,416,508,1677,839,1826,821,2102]),
-  ([(20,false)],[2098,451,584,587,621,872,873,874,1413,1414,1254,2112,2008,2066,1831,21,1830,1332,1171,826,20,1926,1964,1985,1987,1560,1542,442,443,1404,1363,1024,1827,939,853,419,683,501,673,19,2029,486]),
-  ([(227,true)],[2113,1828]),
-  ([(225,true),(233,false),(226,true),(237,true)],[2098,2114,1561,1542,1560,449,458,1565,1827,1976,2011,1559,1254]),
-  ([(233,false),(226,true),(237,true)],[2114,2098,1561,2115,1907,1903,1666,1563,2007,1831,14,1332,1024,20,1528]),
-  ([(17,false),(225,false),(233,true),(237,true)],[2098,2114,2008,21,463,462,458,1576,20,1908]),
-  ([(25,false),(37,true),(77,true),(8,false),(231,true),(236,true),(230,true),(16,false),(80,false),(75,true),(36,true),(35,true),(42,true),(43,true),(76,true)],[509,400,425,731,423,537,1799,19,1321,1241,1830]),
-  ([(44,true),(45,true),(77,true),(231,true),(236,true),(16,false),(50,false),(76,true)],[400,462,1254,1001,1000,19,1252,1323,1527,1830]),
-  ([(232,false),(225,false),(226,true),(237,true)],[2114,1561,2116,2117,14,1162,521,435,2008,21,476,1831,1141,1140,462,1254,1180,1179,1001,1000,2066,1836,1898,1908,1910,1902,1911,1826,1666,1374,810,811,1373,1473,30,1372,1514,2118,869,2119,1143,643,1510,1136,28]),
-  ([(225,false),(226,true),(237,true)],[2098,2114,2008,2116,21,476,1831,1180,1179,463,462,1561,2117,14,435,521,1162,2120,20,1255,1104,1159,1580,1666,1080,1205,1207,1512,1835,1897,1906,1895,1468,1826,909,418,420,509,1374,810,811,1373,562,700,30,1372,1514,17,1799,429]),
-  ([(226,true),(237,true)],[2098,2114,2008,1561,1542,2116,21,476,1000,1001,1150,1831,1140,1141,2121,1560,2013,1827,442,443,445,784,1565,1576,416,501,1979,1972,1826,618,1391,496,19,869,686,1510,1136,28]),
-  ([(25,false),(28,true),(8,false),(36,true),(35,true),(15,true),(17,true),(230,true),(225,true)],[1514,509,425,561,423,944,1175,18,1827,673]),
-  ([(29,false),(103,true),(102,true),(50,false),(240,true)],[1510,1136,28]),
-  ([(27,false),(37,true),(32,true),(230,true)],[559,1622]),
-  ([(30,false),(44,true),(45,true),(37,true),(32,true),(36,true),(35,true),(42,true),(43,true),(231,true),(230,true)],[402,429,523,19,512,601,18]),
-  ([(31,false),(37,true),(32,true),(36,true),(35,true),(230,true)],[430,432,510,558,18]),
-  ([(26,false),(50,false),(225,true)],[1150,1007,1239,1827]),
-  ([(24,true),(25,true),(28,true),(8,false),(26,true),(29,true),(36,true),(35,true),(42,true),(43,true),(231,true),(230,true),(229,true)],[509,1514,2127,2125,869,420,418,1143,17,2126]),
-  ([(8,false),(26,true),(29,true),(80,false),(36,true),(35,true),(15,true),(42,true),(43,true),(17,true),(231,true),(230,true),(229,true),(242,true),(225,true)],[509,1374,810,811,1373,30,1372,1514,2123,2129,403,434,556,652,18,1827,531]),
-  ([(24,false),(8,true),(224,true)],[530,996,1219,1826]),
-  ([(10,false),(15,true),(225,true)],[508,519,1827]),
-  ([(9,false),(80,false),(50,false),(231,true),(236,true),(235,true),(230,true),(225,true),(76,true)],[1001,1440,462,1254,1180,1179,1150,1000,416,525,918,928,960,1532,1827,531,1270,1278,646,647,1237,1210,479,863,1473,1830,1321,19,527,532,555,23,18,1148]),
-  ([(232,false),(225,true),(237,true)],[2114,2122,2066,2008,1850,1949,1934,1937,1948,1945,1946,1944,1940,1576,21,476,1000,1001,1150,1179,1180,1831,1140,1141,2124,2128,2130,2132,2133,1826,535,1004,1827]),
-  ([(11,false),(15,true),(225,true)],[535,1004,1827]),
-  ([(9,false),(15,true),(225,true),(237,true)],[2098,2114,2134,2122,2008,416,928,960,1532,1827,646,647,1563,1831,1332,20,1248,415,462,596,1315,471,21,1950,1941,1593,527,1410,19]),
-  ([(224,false),(15,true),(225,true),(237,true)],[2098,2114,2134,2122,2066,2008,1561,2015,1851,1848,1852,1853,1849,488,527,532,555,21,1578,1001,1179,1180,1577,1456,1440,1255,647,1318,1104,1827,419,683,1316,18,1325,1324,727,23])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC32 : List Step := [
-  ([(50,false),(13,false),(8,false),(225,true),(237,true)],[2098,2114,501,419,509,2122,2008,2134,2006,462,463,476,1179,1180,20,1831,1159,1580,1374,810,811,1373,673,30,1372,1514,496,18,1646,1936]),
-  ([(46,false),(44,true),(231,true),(40,true)],[732,733,1002,1003,19]),
-  ([(46,true),(13,false),(232,true),(237,true)],[2098,1563,1831,1332,852,20,1314]),
-  ([(13,false),(15,true),(225,true),(237,true)],[2098,2114,2132,2136,2135,2137,1826,2122,2008,2134,2006,1565,436,2138,21,1953,1938,1935,1941,2140,1002,1003,1190,1580,750,2139,700,1143,496,580,1485,1671,2130,1831]),
-  ([(15,true),(225,true),(237,true)],[2098,2114,2122,2008,2134,2006,2132,2135,2136,2137,1826,2141,2070,1827,1456,531,554,1270,1278,646,647,1237,479,1563,1831,1332,1171,1182,1374,810,811,1373,20,30,1248,415,462,596,1315,851,1372,471,21,1175,1950,1938,1941,869,1739,19,1759]),
-  ([(225,true),(237,true)],[2098,2134,2142,1153,1650,1563,1332,1831]),
-  ([(11,true),(28,true),(8,true),(44,false),(237,true)],[2114,2098,2122,2143,1833,2131,1079,564,532,1887,2008,1883,21,476,1831,1140,1141,2124,1882,2066,1885,1577,1159,1152,1104,1180,1179,1880,1879,1773,1826,522,525,918,528,1216,18,17,730]),
-  ([(11,false),(38,true),(237,true)],[2114,2122,2143,1882,2066,1885,2008,1883,21,1577,1159,1104,1180,1179,1880,1217,1222,1223,18]),
-  ([(44,false),(13,true),(237,true)],[2114,2122,2143,1882,2066,1885,2008,1883,21,1577,1159,1152,1104,1255,1180,1179,1880,1884,1833,532,1759,2145,1826,2144,525,1992,1280,918,1467,1272,533,1197,1464,18,1523,1524,534,549,1522,1525,1829]),
-  ([(40,false),(237,true)],[2114,2122,2143,1887,2008,1883,21,476,1831,1140,1141,2124,1882,2066,1885,1577,1152,1180,1179,1001,1000,1880,1879,1881,1888,1833,548,606,960,1102,2145,1826,1374,810,811,1373,1215,30,2129,1372]),
-  ([(237,true)],[2114,2008,2066,2122,2143,1883,1882,1833,1888,1885,1881,21,476,1577,1831,1152,2147,2139,532,2146,2145,416,1826,1374,810,811,1373,496,30,1372]),
-  ([(44,false),(46,false)],[2148,2114,1580,1512,1003,1440,1190,1159,1153,1152,1104,860,1318,647,458,1255,488,527,532,1468,1456,14,1952,1854,1956,1939,1886,1827,2135,416,419,1288,683,1316,750,1826,18,496,727,1485,1306,1304,1442,1824,1443,21,1325,1324,23]),
-  ([(225,false),(46,false)],[2148,2114,860,1905,1886,1666]),
-  ([(46,false)],[2114,2148,458,647,860,1153,2149,2150,1560,1827,1943,436,2139]),
-  ([(77,false)],[2151,1473]),
-  ([(50,false),(232,true)],[2151,2098,462,463,20]),
-  ([(226,false),(15,true),(225,true)],[2148,2114,2151,2098,1952,1947,2153,21,461,1648,20]),
-  ([(17,false),(8,false),(230,true),(236,true),(229,true),(75,true),(51,false),(13,false)],[2098,2152,2005,700,420,418,673,495,734,515,1170,501,683,419,1402,1451,472,618,2029,686,1830,1391,453,1303,17]),
-  ([(51,false),(15,true),(225,true),(13,false)],[2151,2098,2148,2114,2152,2154,1004,508,416,399,461,1648,1254,20,1860,1968,1978,1969,1826,2155,14,473,1268,1211,1830]),
-  ([(47,true),(233,false),(226,true),(225,true),(13,false)],[2114,2148,2151,2098,2152,508,1004,416,1862,1826,1974,1984,1980,1977,1983,436,1254,20,581,1365,1366,1089,798,1364,839,830,959,1830,1268,865,1560,496,1293,19,912,869,998,1295,686,1452,700,1297,701,841,1300,1299,1291,836,835,997,27,30,1380,1298,837,5]),
-  ([(233,false),(226,true),(225,true),(13,false)],[2098,2148,2114,501,1004,683,508,436,419,416,1983,1862,1970,1974,1826,2157,415,569,596,598,1354,1357,1147,1560,442,1293,618,1391,496,19,486,869,2029,686,1452,673,1291,1297,1027,1300,1299,785,27,1380,1298,1825,1356]),
-  ([(15,true),(225,true),(13,false)],[2098,2148,2114,2152,501,683,1288,436,419,2154,2156,2158,21,462,474,1000,1001,1179,1180,2153,1254,1560,1978,1969,1973,442,1451,483,618,1830,1267,1331,19,673,486,18]),
-  ([(225,true),(13,false)],[2098,2114,2148,2159,449,520,1177,1560,839,1947,1650]),
-  ([(13,false)],[2114,2148,2151,2098,2160,1913,1909,2153,21,461,2003,20,1314]),
-  ([(225,false),(226,true)],[2148,2114,2151,2098,1913,1909,1905,1901,1839,2153,21,461,739,1170,2005,20,1512,569,596,598,1134,668,14,400,435,521,1468,1521,1826,19,509,486,1385,869,1245,561,1133,634,1799]),
-  ([(18,true),(226,true),(225,true)],[2161,1560,1542,449,1827]),
-  ([(18,false)],[2152,2114,2148,2151,2098,473,474,1268,569,1211,1254,1830,1978,1980,20,21,461]),
-  ([(226,true)],[2164,2162,2163])
-]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-noncomputable def traceTableC33 : List Step := [
-  ([(233,false)],[2165,2114,2148,1952]),
-  ([(232,false)],[2165,2114,2148,1947]),
-  ([(225,false)],[2165,2114,2148,1886]),
-  ([(15,true)],[2165,2168,2154]),
-  ([(50,false)],[2167,2153]),
-  ([(48,true)],[2169,2098,2167,1650]),
-  ([(51,true)],[2170,2166,21]),
-  ([],[2172,2171,461])
-]
-noncomputable def traceTable : List Step := [traceTableC0,traceTableC1,traceTableC2,traceTableC3,traceTableC4,traceTableC5,traceTableC6,traceTableC7,traceTableC8,traceTableC9,traceTableC10,traceTableC11,traceTableC12,traceTableC13,traceTableC14,traceTableC15,traceTableC16,traceTableC17,traceTableC18,traceTableC19,traceTableC20,traceTableC21,traceTableC22,traceTableC23,traceTableC24,traceTableC25,traceTableC26,traceTableC27,traceTableC28,traceTableC29,traceTableC30,traceTableC31,traceTableC32,traceTableC33].flatten
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC0 : conflictTableC0.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC1 : conflictTableC1.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC2 : conflictTableC2.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC3 : conflictTableC3.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC4 : conflictTableC4.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC5 : conflictTableC5.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC6 : conflictTableC6.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC7 : conflictTableC7.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC8 : conflictTableC8.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC9 : conflictTableC9.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC10 : conflictTableC10.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC11 : conflictTableC11.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC12 : conflictTableC12.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC13 : conflictTableC13.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC14 : conflictTableC14.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC15 : conflictTableC15.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC16 : conflictTableC16.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC17 : conflictTableC17.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC18 : conflictTableC18.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC19 : conflictTableC19.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC20 : conflictTableC20.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC21 : conflictTableC21.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC22 : conflictTableC22.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC23 : conflictTableC23.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC24 : conflictTableC24.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC25 : conflictTableC25.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC26 : conflictTableC26.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC27 : conflictTableC27.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC28 : conflictTableC28.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC29 : conflictTableC29.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC30 : conflictTableC30.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC31 : conflictTableC31.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC32 : conflictTableC32.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC33 : conflictTableC33.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC34 : conflictTableC34.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC35 : conflictTableC35.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC36 : conflictTableC36.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC37 : conflictTableC37.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC38 : conflictTableC38.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC39 : conflictTableC39.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC40 : conflictTableC40.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC41 : conflictTableC41.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC42 : conflictTableC42.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC43 : conflictTableC43.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC44 : conflictTableC44.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC45 : conflictTableC45.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC46 : conflictTableC46.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC47 : conflictTableC47.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC48 : conflictTableC48.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC49 : conflictTableC49.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC50 : conflictTableC50.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC51 : conflictTableC51.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC52 : conflictTableC52.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem okconflictTableC53 : conflictTableC53.all (checkRow rows 222) = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem allConflicts : ∀ row ∈ conflictTable, certifyRow rows 222 row := by
-  intro row hr
-  obtain ⟨l,hl,hrow⟩ := List.mem_flatten.mp hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hl
-  rcases hl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC0 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC1 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC2 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC3 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC4 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC5 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC6 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC7 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC8 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC9 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC10 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC11 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC12 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC13 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC14 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC15 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC16 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC17 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC18 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC19 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC20 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC21 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC22 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC23 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC24 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC25 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC26 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC27 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC28 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC29 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC30 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC31 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC32 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC33 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC34 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC35 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC36 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC37 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC38 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC39 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC40 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC41 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC42 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC43 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC44 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC45 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC46 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC47 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC48 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC49 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC50 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC51 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC52 row hrow)
-  · exact checkRow_sound rows 222 row (List.all_eq_true.mp okconflictTableC53 row hrow)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem replayOK : replay (initial .empty 1 (clauses baseTable conflictTable)) ((clauses baseTable conflictTable).length+1) traceTable = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
-theorem noModel (x : Row 8) (hx : ∀ j, 0 < x j) (b : ℕ → Bool)
-    (h : ∀ c ∈ baseTable, SatClause (assignment rows 222 x b) c) : False :=
-  no_model rows 222 x hx b baseTable conflictTable traceTable h allConflicts replayOK
-end FLTrial.K9RefinedL10001
-namespace FLTrial.K9RefinedL10001
-open FreimanLevCertified
-open FreimanLevBaseClause FreimanLevFastRup FreimanLevLinear OMA.FLBridge
-open Finset (range)
-noncomputable def checkSource (s : Source) : Bool := decide (Source.good (k := 9) rows 222 s)
-noncomputable def source0 : List Source := [
-  .ray [0,2,3,5,6,7,8,9,10] [⟨141,-1⟩,⟨160,-1⟩,⟨159,-2⟩,⟨158,-1⟩,⟨157,-2⟩,⟨156,-1⟩,⟨155,-2⟩],
-  .ray [0,2,3,5,6,7,8,9,11] [⟨141,-1⟩,⟨160,-1⟩,⟨159,-2⟩,⟨158,-1⟩,⟨157,-2⟩,⟨156,-1⟩,⟨175,-1⟩],
-  .ray [0,2,3,5,6,7,9,10,11] [⟨141,-1⟩,⟨160,-1⟩,⟨159,-2⟩,⟨158,-1⟩,⟨177,-1⟩,⟨176,-2⟩,⟨175,-1⟩],
-  .ray [0,2,3,5,7,8,9,10,11] [⟨141,-1⟩,⟨160,-1⟩,⟨179,-1⟩,⟨178,-2⟩,⟨177,-1⟩,⟨176,-2⟩,⟨175,-1⟩],
-  .ray [0,2,4,6,7,8,9,10,11] [⟨127,-2⟩,⟨128,-2⟩,⟨179,-1⟩,⟨178,-2⟩,⟨177,-1⟩,⟨176,-2⟩,⟨175,-1⟩],
-  .ray [0,2,3,5,6,7,8,9,12] [⟨141,-1⟩,⟨160,-1⟩,⟨159,-2⟩,⟨158,-1⟩,⟨157,-2⟩,⟨156,-1⟩,⟨201,-2⟩],
-  .ray [0,2,3,5,6,7,8,11,12] [⟨141,-1⟩,⟨160,-1⟩,⟨159,-2⟩,⟨158,-1⟩,⟨157,-2⟩,⟨202,-1⟩,⟨201,-2⟩],
-  .ray [0,2,3,5,6,7,9,10,12] [⟨141,-1⟩,⟨160,-1⟩,⟨159,-2⟩,⟨158,-1⟩,⟨177,-1⟩,⟨176,-2⟩,⟨201,-2⟩],
-  .ray [0,2,3,5,7,8,9,10,12] [⟨141,-1⟩,⟨160,-1⟩,⟨179,-1⟩,⟨178,-2⟩,⟨177,-1⟩,⟨176,-2⟩,⟨201,-2⟩],
-  .ray [0,2,5,7,8,9,10,11,12] [⟨180,-1⟩,⟨205,-1⟩,⟨129,-2⟩,⟨203,-1⟩,⟨204,-2⟩,⟨202,-1⟩,⟨201,-2⟩],
-  .ray [0,3,4,7,8,9,10,11,12] [⟨161,-1⟩,⟨209,-1⟩,⟨210,-1⟩,⟨144,-3⟩,⟨208,-1⟩,⟨207,-1⟩,⟨206,-3⟩],
-  .fresh 1 [⟨7,1⟩,⟨8,1⟩,⟨9,1⟩,⟨10,1⟩,⟨11,1⟩],
-  .fresh 2 [⟨12,1⟩,⟨13,1⟩,⟨14,1⟩,⟨15,1⟩],
-  .fresh 3 [⟨16,1⟩,⟨17,1⟩,⟨18,1⟩],
-  .fresh 4 [⟨19,1⟩,⟨20,1⟩],
-  .fresh 5 [⟨21,1⟩]
-]
-set_option maxHeartbeats 0 in
-theorem oksource0 : source0.all checkSource = true := by decide +kernel
-noncomputable def source1 : List Source := [
-  .fresh 6 [⟨22,1⟩,⟨23,1⟩,⟨24,1⟩,⟨25,1⟩,⟨26,1⟩,⟨27,-1⟩,⟨28,-1⟩,⟨29,-1⟩,⟨30,-1⟩,⟨31,-1⟩],
-  .fresh 7 [⟨32,1⟩,⟨33,1⟩,⟨34,1⟩,⟨35,1⟩,⟨36,-1⟩,⟨37,-1⟩,⟨38,-1⟩,⟨39,-1⟩],
-  .fresh 8 [⟨40,1⟩,⟨41,1⟩,⟨42,1⟩,⟨43,-1⟩,⟨44,-1⟩,⟨45,-1⟩],
-  .fresh 9 [⟨46,1⟩,⟨47,1⟩,⟨48,-1⟩,⟨49,-1⟩],
-  .fresh 10 [⟨50,1⟩,⟨51,-1⟩],
-  .fresh 11 [⟨52,1⟩,⟨53,1⟩,⟨54,1⟩,⟨55,1⟩,⟨56,-1⟩,⟨57,-1⟩,⟨58,-1⟩,⟨59,-1⟩,⟨60,-1⟩,⟨61,-1⟩,⟨62,-1⟩,⟨63,-1⟩],
-  .fresh 12 [⟨64,1⟩,⟨65,1⟩,⟨66,1⟩,⟨67,-1⟩,⟨68,-1⟩,⟨69,-1⟩,⟨70,-1⟩,⟨71,-1⟩,⟨72,-1⟩],
-  .fresh 13 [⟨73,1⟩,⟨74,1⟩,⟨75,-1⟩,⟨76,-1⟩,⟨77,-1⟩,⟨78,-1⟩],
-  .fresh 14 [⟨79,1⟩,⟨80,-1⟩,⟨81,-1⟩],
-  .fresh 15 [⟨82,1⟩,⟨83,1⟩,⟨84,1⟩,⟨85,-1⟩,⟨86,-1⟩,⟨87,-1⟩,⟨88,-1⟩,⟨89,-1⟩,⟨90,-1⟩,⟨91,-1⟩,⟨92,-1⟩,⟨93,-1⟩],
-  .fresh 16 [⟨94,1⟩,⟨95,1⟩,⟨96,-1⟩,⟨97,-1⟩,⟨98,-1⟩,⟨99,-1⟩,⟨100,-1⟩,⟨101,-1⟩],
-  .fresh 17 [⟨102,1⟩,⟨103,-1⟩,⟨104,-1⟩,⟨105,-1⟩],
-  .fresh 18 [⟨106,1⟩,⟨107,1⟩,⟨108,-1⟩,⟨109,-1⟩,⟨110,-1⟩,⟨111,-1⟩,⟨112,-1⟩,⟨113,-1⟩,⟨114,-1⟩,⟨115,-1⟩],
-  .fresh 19 [⟨116,1⟩,⟨117,-1⟩,⟨118,-1⟩,⟨119,-1⟩,⟨120,-1⟩],
-  .fresh 20 [⟨121,1⟩,⟨122,-1⟩,⟨123,-1⟩,⟨124,-1⟩,⟨125,-1⟩,⟨126,-1⟩],
-  .capacity [1,2,3,4,5]
-]
-set_option maxHeartbeats 0 in
-theorem oksource1 : source1.all checkSource = true := by decide +kernel
-noncomputable def source2 : List Source := [
-  .capacity [1,2,3,4,9],
-  .capacity [1,2,3,4,10],
-  .capacity [1,2,3,4,20],
-  .capacity [1,2,3,5,14],
-  .capacity [1,2,4,5,8],
-  .capacity [1,2,4,5,9],
-  .capacity [1,2,4,5,10],
-  .capacity [1,2,4,5,13],
-  .capacity [1,2,4,5,14],
-  .capacity [1,2,4,5,20],
-  .capacity [1,2,4,6,10],
-  .capacity [1,2,4,7,10],
-  .capacity [1,2,4,8,9],
-  .capacity [1,2,4,8,10],
-  .capacity [1,2,4,9,10],
-  .capacity [1,2,4,9,13]
-]
-set_option maxHeartbeats 0 in
-theorem oksource2 : source2.all checkSource = true := by decide +kernel
-noncomputable def source3 : List Source := [
-  .capacity [1,2,4,9,14],
-  .capacity [1,2,4,10,11],
-  .capacity [1,2,4,10,13],
-  .capacity [1,2,4,10,14],
-  .capacity [1,2,4,10,15],
-  .capacity [1,2,4,10,16],
-  .capacity [1,2,4,10,17],
-  .capacity [1,2,4,10,19],
-  .capacity [1,2,4,10,20],
-  .capacity [1,2,4,19,20],
-  .capacity [1,2,5,6,14],
-  .capacity [1,2,5,7,14],
-  .capacity [1,2,5,8,14],
-  .capacity [1,2,5,9,14],
-  .capacity [1,2,5,10,13],
-  .capacity [1,2,5,10,14]
-]
-set_option maxHeartbeats 0 in
-theorem oksource3 : source3.all checkSource = true := by decide +kernel
-noncomputable def source4 : List Source := [
-  .capacity [1,2,5,14,17],
-  .capacity [1,2,5,14,18],
-  .capacity [1,2,5,14,20],
-  .capacity [1,2,14,19,20],
-  .capacity [1,3,4,5,7],
-  .capacity [1,3,4,5,8],
-  .capacity [1,3,4,5,9],
-  .capacity [1,3,4,5,10],
-  .capacity [1,3,4,5,12],
-  .capacity [1,3,4,5,13],
-  .capacity [1,3,4,5,14],
-  .capacity [1,3,4,5,20],
-  .capacity [1,3,4,6,10],
-  .capacity [1,3,4,7,10],
-  .capacity [1,3,4,8,9],
-  .capacity [1,3,4,8,10]
-]
-set_option maxHeartbeats 0 in
-theorem oksource4 : source4.all checkSource = true := by decide +kernel
-noncomputable def source5 : List Source := [
-  .capacity [1,3,4,9,10],
-  .capacity [1,3,4,9,13],
-  .capacity [1,3,4,9,20],
-  .capacity [1,3,4,10,12],
-  .capacity [1,3,4,10,13],
-  .capacity [1,3,4,10,16],
-  .capacity [1,3,4,10,17],
-  .capacity [1,3,4,10,20],
-  .capacity [1,3,5,8,14],
-  .capacity [1,3,5,9,10],
-  .capacity [1,3,5,9,14],
-  .capacity [1,3,5,10,13],
-  .capacity [1,3,5,10,14],
-  .capacity [1,3,5,14,20],
-  .capacity [1,3,5,19,20],
-  .capacity [1,4,5,6,13]
-]
-set_option maxHeartbeats 0 in
-theorem oksource5 : source5.all checkSource = true := by decide +kernel
-noncomputable def source6 : List Source := [
-  .capacity [1,4,5,6,14],
-  .capacity [1,4,5,7,14],
-  .capacity [1,4,5,8,14],
-  .capacity [1,4,5,9,10],
-  .capacity [1,4,5,9,13],
-  .capacity [1,4,5,9,14],
-  .capacity [1,4,5,10,13],
-  .capacity [1,4,5,10,14],
-  .capacity [1,4,5,10,19],
-  .capacity [1,4,5,10,20],
-  .capacity [1,4,5,11,14],
-  .capacity [1,4,5,12,14],
-  .capacity [1,4,5,13,14],
-  .capacity [1,4,5,13,15],
-  .capacity [1,4,5,13,16],
-  .capacity [1,4,5,13,17]
-]
-set_option maxHeartbeats 0 in
-theorem oksource6 : source6.all checkSource = true := by decide +kernel
-noncomputable def source7 : List Source := [
-  .capacity [1,4,5,13,19],
-  .capacity [1,4,5,13,20],
-  .capacity [1,4,5,14,17],
-  .capacity [1,4,5,14,20],
-  .capacity [1,4,6,9,13],
-  .capacity [1,4,6,10,15],
-  .capacity [1,4,6,10,16],
-  .capacity [1,4,6,10,17],
-  .capacity [1,4,6,10,20],
-  .capacity [1,4,8,9,10],
-  .capacity [1,4,8,9,14],
-  .capacity [1,4,8,10,14],
-  .capacity [1,4,9,10,13],
-  .capacity [1,4,9,10,14],
-  .capacity [1,4,9,10,20],
-  .capacity [1,4,9,13,17]
-]
-set_option maxHeartbeats 0 in
-theorem oksource7 : source7.all checkSource = true := by decide +kernel
-noncomputable def source8 : List Source := [
-  .capacity [1,4,10,15,17],
-  .capacity [1,4,10,16,19],
-  .capacity [1,4,10,17,20],
-  .capacity [1,4,10,19,20],
-  .capacity [1,5,6,9,14],
-  .capacity [1,5,6,10,14],
-  .capacity [1,5,6,14,15],
-  .capacity [1,5,6,14,17],
-  .capacity [1,5,6,14,19],
-  .capacity [1,5,7,9,14],
-  .capacity [1,5,7,10,14],
-  .capacity [1,5,7,14,19],
-  .capacity [1,5,8,10,13],
-  .capacity [1,5,8,10,14],
-  .capacity [1,5,9,10,13],
-  .capacity [1,5,9,10,14]
-]
-set_option maxHeartbeats 0 in
-theorem oksource8 : source8.all checkSource = true := by decide +kernel
-noncomputable def source9 : List Source := [
-  .capacity [1,5,9,14,16],
-  .capacity [1,5,10,14,16],
-  .capacity [1,5,10,14,17],
-  .capacity [1,5,10,14,20],
-  .capacity [1,5,14,16,17],
-  .capacity [1,5,14,17,19],
-  .capacity [2,3,4,5,6],
-  .capacity [2,3,4,5,7],
-  .capacity [2,3,4,5,8],
-  .capacity [2,3,4,5,9],
-  .capacity [2,3,4,5,10],
-  .capacity [2,3,4,5,11],
-  .capacity [2,3,4,5,13],
-  .capacity [2,3,4,5,14],
-  .capacity [2,3,4,5,17],
-  .capacity [2,3,4,5,19]
-]
-set_option maxHeartbeats 0 in
-theorem oksource9 : source9.all checkSource = true := by decide +kernel
-noncomputable def source10 : List Source := [
-  .capacity [2,3,4,5,20],
-  .capacity [2,3,4,6,10],
-  .capacity [2,3,4,7,9],
-  .capacity [2,3,4,7,10],
-  .capacity [2,3,4,8,9],
-  .capacity [2,3,4,8,10],
-  .capacity [2,3,4,9,10],
-  .capacity [2,3,4,9,13],
-  .capacity [2,3,4,9,17],
-  .capacity [2,3,4,9,19],
-  .capacity [2,3,4,10,11],
-  .capacity [2,3,4,10,12],
-  .capacity [2,3,4,10,13],
-  .capacity [2,3,4,10,17],
-  .capacity [2,3,4,10,20],
-  .capacity [2,3,4,19,20]
-]
-set_option maxHeartbeats 0 in
-theorem oksource10 : source10.all checkSource = true := by decide +kernel
-noncomputable def source11 : List Source := [
-  .capacity [2,3,5,6,14],
-  .capacity [2,3,5,7,14],
-  .capacity [2,3,5,8,14],
-  .capacity [2,3,5,9,14],
-  .capacity [2,3,5,10,13],
-  .capacity [2,3,5,10,14],
-  .capacity [2,3,5,14,20],
-  .capacity [2,4,5,6,8],
-  .capacity [2,4,5,6,13],
-  .capacity [2,4,5,6,14],
-  .capacity [2,4,5,7,8],
-  .capacity [2,4,5,7,9],
-  .capacity [2,4,5,7,10],
-  .capacity [2,4,5,7,13],
-  .capacity [2,4,5,7,14],
-  .capacity [2,4,5,7,20]
-]
-set_option maxHeartbeats 0 in
-theorem oksource11 : source11.all checkSource = true := by decide +kernel
-noncomputable def source12 : List Source := [
-  .capacity [2,4,5,8,9],
-  .capacity [2,4,5,8,10],
-  .capacity [2,4,5,8,13],
-  .capacity [2,4,5,8,14],
-  .capacity [2,4,5,8,19],
-  .capacity [2,4,5,8,20],
-  .capacity [2,4,5,9,10],
-  .capacity [2,4,5,9,13],
-  .capacity [2,4,5,9,14],
-  .capacity [2,4,5,9,17],
-  .capacity [2,4,5,9,19],
-  .capacity [2,4,5,9,20],
-  .capacity [2,4,5,10,13],
-  .capacity [2,4,5,10,14],
-  .capacity [2,4,5,10,20],
-  .capacity [2,4,5,11,14]
-]
-set_option maxHeartbeats 0 in
-theorem oksource12 : source12.all checkSource = true := by decide +kernel
-noncomputable def source13 : List Source := [
-  .capacity [2,4,5,13,14],
-  .capacity [2,4,5,13,19],
-  .capacity [2,4,5,14,20],
-  .capacity [2,4,6,7,10],
-  .capacity [2,4,6,8,10],
-  .capacity [2,4,6,9,10],
-  .capacity [2,4,6,10,11],
-  .capacity [2,4,6,10,19],
-  .capacity [2,4,7,8,10],
-  .capacity [2,4,7,9,10],
-  .capacity [2,4,7,9,13],
-  .capacity [2,4,7,10,11],
-  .capacity [2,4,7,10,13],
-  .capacity [2,4,7,10,14],
-  .capacity [2,4,7,10,15],
-  .capacity [2,4,7,10,17]
-]
-set_option maxHeartbeats 0 in
-theorem oksource13 : source13.all checkSource = true := by decide +kernel
-noncomputable def source14 : List Source := [
-  .capacity [2,4,7,19,20],
-  .capacity [2,4,8,9,10],
-  .capacity [2,4,8,10,11],
-  .capacity [2,4,8,10,13],
-  .capacity [2,4,8,10,14],
-  .capacity [2,4,8,10,17],
-  .capacity [2,4,8,10,19],
-  .capacity [2,4,9,10,13],
-  .capacity [2,4,9,10,14],
-  .capacity [2,4,9,10,17],
-  .capacity [2,4,9,13,16],
-  .capacity [2,4,9,13,17],
-  .capacity [2,4,9,19,20],
-  .capacity [2,4,10,13,19],
-  .capacity [2,4,17,19,20],
-  .capacity [2,5,6,7,14]
-]
-set_option maxHeartbeats 0 in
-theorem oksource14 : source14.all checkSource = true := by decide +kernel
-noncomputable def source15 : List Source := [
-  .capacity [2,5,6,9,14],
-  .capacity [2,5,6,10,13],
-  .capacity [2,5,6,10,14],
-  .capacity [2,5,6,14,19],
-  .capacity [2,5,6,14,20],
-  .capacity [2,5,7,10,14],
-  .capacity [2,5,7,11,14],
-  .capacity [2,5,7,14,20],
-  .capacity [2,5,7,19,20],
-  .capacity [2,5,8,9,14],
-  .capacity [2,5,8,10,13],
-  .capacity [2,5,8,10,14],
-  .capacity [2,5,9,10,13],
-  .capacity [2,5,9,10,14],
-  .capacity [2,5,9,14,17],
-  .capacity [2,5,9,14,20]
-]
-set_option maxHeartbeats 0 in
-theorem oksource15 : source15.all checkSource = true := by decide +kernel
-noncomputable def source16 : List Source := [
-  .capacity [2,5,10,11,14],
-  .capacity [2,5,10,13,14],
-  .capacity [2,5,10,13,17],
-  .capacity [2,5,10,13,20],
-  .capacity [2,5,10,14,16],
-  .capacity [2,5,10,14,17],
-  .capacity [2,5,10,14,20],
-  .capacity [2,5,14,17,20],
-  .capacity [2,9,14,19,20],
-  .capacity [3,4,5,6,9],
-  .capacity [3,4,5,6,10],
-  .capacity [3,4,5,7,8],
-  .capacity [3,4,5,7,9],
-  .capacity [3,4,5,7,10],
-  .capacity [3,4,5,7,14],
-  .capacity [3,4,5,7,19]
-]
-set_option maxHeartbeats 0 in
-theorem oksource16 : source16.all checkSource = true := by decide +kernel
-noncomputable def source17 : List Source := [
-  .capacity [3,4,5,8,9],
-  .capacity [3,4,5,8,10],
-  .capacity [3,4,5,8,13],
-  .capacity [3,4,5,8,14],
-  .capacity [3,4,5,8,19],
-  .capacity [3,4,5,8,20],
-  .capacity [3,4,5,9,10],
-  .capacity [3,4,5,9,12],
-  .capacity [3,4,5,9,13],
-  .capacity [3,4,5,9,14],
-  .capacity [3,4,5,9,17],
-  .capacity [3,4,5,9,19],
-  .capacity [3,4,5,9,20],
-  .capacity [3,4,5,10,12],
-  .capacity [3,4,5,10,13],
-  .capacity [3,4,5,10,14]
-]
-set_option maxHeartbeats 0 in
-theorem oksource17 : source17.all checkSource = true := by decide +kernel
-noncomputable def source18 : List Source := [
-  .capacity [3,4,5,10,17],
-  .capacity [3,4,5,10,19],
-  .capacity [3,4,5,10,20],
-  .capacity [3,4,5,11,14],
-  .capacity [3,4,5,12,13],
-  .capacity [3,4,5,12,14],
-  .capacity [3,4,5,12,19],
-  .capacity [3,4,5,13,14],
-  .capacity [3,4,5,13,19],
-  .capacity [3,4,5,13,20],
-  .capacity [3,4,5,14,19],
-  .capacity [3,4,6,8,10],
-  .capacity [3,4,6,9,10],
-  .capacity [3,4,6,10,12],
-  .capacity [3,4,7,8,10],
-  .capacity [3,4,7,9,10]
-]
-set_option maxHeartbeats 0 in
-theorem oksource18 : source18.all checkSource = true := by decide +kernel
-noncomputable def source19 : List Source := [
-  .capacity [3,4,7,10,12],
-  .capacity [3,4,7,10,13],
-  .capacity [3,4,7,10,17],
-  .capacity [3,4,7,10,19],
-  .capacity [3,4,7,10,20],
-  .capacity [3,4,8,9,10],
-  .capacity [3,4,8,9,13],
-  .capacity [3,4,8,9,17],
-  .capacity [3,4,8,9,20],
-  .capacity [3,4,8,10,12],
-  .capacity [3,4,8,10,13],
-  .capacity [3,4,8,10,17],
-  .capacity [3,4,8,10,20],
-  .capacity [3,4,8,19,20],
-  .capacity [3,4,9,10,12],
-  .capacity [3,4,9,10,13]
-]
-set_option maxHeartbeats 0 in
-theorem oksource19 : source19.all checkSource = true := by decide +kernel
-noncomputable def source20 : List Source := [
-  .capacity [3,4,9,10,17],
-  .capacity [3,4,9,10,20],
-  .capacity [3,4,9,13,17],
-  .capacity [3,4,9,13,20],
-  .capacity [3,4,9,19,20],
-  .capacity [3,4,10,12,17],
-  .capacity [3,4,10,12,19],
-  .capacity [3,4,10,12,20],
-  .capacity [3,4,10,13,19],
-  .capacity [3,4,10,13,20],
-  .capacity [3,5,6,8,14],
-  .capacity [3,5,7,9,14],
-  .capacity [3,5,7,14,20],
-  .capacity [3,5,8,9,14],
-  .capacity [3,5,8,10,13],
-  .capacity [3,5,8,10,14]
-]
-set_option maxHeartbeats 0 in
-theorem oksource20 : source20.all checkSource = true := by decide +kernel
-noncomputable def source21 : List Source := [
-  .capacity [3,5,8,12,14],
-  .capacity [3,5,8,14,20],
-  .capacity [3,5,9,10,13],
-  .capacity [3,5,9,10,14],
-  .capacity [3,5,9,12,14],
-  .capacity [3,5,10,13,19],
-  .capacity [3,5,10,14,16],
-  .capacity [3,9,14,19,20],
-  .capacity [4,5,6,9,14],
-  .capacity [4,5,7,9,14],
-  .capacity [4,5,7,10,14],
-  .capacity [4,5,7,13,14],
-  .capacity [4,5,8,9,13],
-  .capacity [4,5,8,9,14],
-  .capacity [4,5,8,10,14],
-  .capacity [4,5,8,13,14]
-]
-set_option maxHeartbeats 0 in
-theorem oksource21 : source21.all checkSource = true := by decide +kernel
-noncomputable def source22 : List Source := [
-  .capacity [4,5,8,14,20],
-  .capacity [4,5,9,10,13],
-  .capacity [4,5,9,10,14],
-  .capacity [4,5,9,13,14],
-  .capacity [4,5,9,13,17],
-  .capacity [4,5,9,13,20],
-  .capacity [4,5,9,14,20],
-  .capacity [4,5,10,13,14],
-  .capacity [4,5,10,13,17],
-  .capacity [4,5,10,13,19],
-  .capacity [4,5,10,14,16],
-  .capacity [4,5,10,14,19],
-  .capacity [4,5,10,14,20],
-  .capacity [4,5,10,17,20],
-  .capacity [4,5,13,14,19],
-  .capacity [4,6,8,10,20]
-]
-set_option maxHeartbeats 0 in
-theorem oksource22 : source22.all checkSource = true := by decide +kernel
-noncomputable def source23 : List Source := [
-  .capacity [4,6,9,10,13],
-  .capacity [4,7,9,10,13],
-  .capacity [4,8,10,13,20],
-  .capacity [4,9,10,13,17],
-  .capacity [4,9,13,16,17],
-  .capacity [4,9,13,16,20],
-  .capacity [4,9,13,19,20],
-  .capacity [4,9,14,19,20],
-  .capacity [5,7,9,10,13],
-  .capacity [5,7,9,10,14],
-  .capacity [5,7,9,14,19],
-  .capacity [5,8,9,10,13],
-  .capacity [5,8,9,10,14],
-  .capacity [5,8,10,14,20],
-  .capacity [5,9,10,14,16],
-  .capacity [5,9,10,14,20]
-]
-set_option maxHeartbeats 0 in
-theorem oksource23 : source23.all checkSource = true := by decide +kernel
-noncomputable def source24 : List Source := [
-  .capacity [5,10,14,16,19],
-  .capacity [5,10,14,19,20]
-]
-set_option maxHeartbeats 0 in
-theorem oksource24 : source24.all checkSource = true := by decide +kernel
-noncomputable def sources : List Source := [source0,source1,source2,source3,source4,source5,source6,source7,source8,source9,source10,source11,source12,source13,source14,source15,source16,source17,source18,source19,source20,source21,source22,source23,source24].flatten
-theorem allSources : ∀ s ∈ sources, Source.good (k := 9) rows 222 s := by
-  intro s hs
-  obtain ⟨l,hl,hm⟩ := List.mem_flatten.mp hs
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hl
-  rcases hl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource0 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource1 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource2 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource3 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource4 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource5 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource6 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource7 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource8 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource9 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource10 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource11 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource12 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource13 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource14 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource15 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource16 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource17 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource18 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource19 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource20 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource21 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource22 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource23 s hm)
-  · exact of_decide_eq_true (List.all_eq_true.mp oksource24 s hm)
-noncomputable def units : List Lit := [(1,true),(7,false),(12,false),(19,false),(141,true)]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem base_eq : baseTable = sources.map (Source.clause 222) ++ units.map (fun l => [l]) := by decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem orderedBase (a : ℕ → ℕ) (ha : StrictMonoOn a (Set.Iio 9))
-    (h0 : a 0 = 0) (hg : (range 9).gcd a = 1) (hl : 16 ≤ a 8)
-    (hseven : 9 = 7 → ¬ SevenShape a)
-    (hu : ∀ l ∈ units, TrueLit (assignment rows 222 (fun j => gap a j) (flagAssign a 9 222)) l) :
-    20 ≤ (restrictedSumset ((range 9).image a)).card := by
-  by_contra! hs
-  refine noModel (fun j => gap a j) (fun j => gap_pos ha (by have := j.isLt; omega))
-    (flagAssign a 9 222) ?_
-  intro c hc
-  rw [base_eq,List.mem_append,List.mem_map,List.mem_map] at hc
-  rcases hc with ⟨s,hs',rfl⟩ | ⟨l,hl',rfl⟩
-  · exact Source.sat (by decide) a ha h0 hg hl hs hseven rows 222 s (allSources s hs')
-  · exact ⟨l,List.mem_singleton_self l,hu l hl'⟩
-
-end FLTrial.K9RefinedL10001
-
-namespace FLTrial.Step
-open FreimanLevBaseClause FreimanLevCertified FreimanLevFastRup OMA.FLBridge
+namespace FLTrial
+open FreimanLevBaseClause FreimanLevCertified FreimanLevFastRup FreimanLevLinear OMA.FLBridge
 open Finset (range)
 
-theorem br_K9RefinedL10001_1 (a : ℕ → ℕ) (h0 : a 0 = 0) :
-    assignment FLTrial.K9RefinedL10001.rows 222 (fun j => gap a j) (flagAssign a 9 222) 1 = true ↔ a 1 + a 2 = a 3 := by
-  have hv := atom_iff (k := 9) (by decide) FLTrial.K9RefinedL10001.rows 222 a h0
-    (flagAssign a 9 222) [(1,1),(2,1),(3,-1)] (by decide) ⟨1,1⟩ (by decide +kernel)
-  norm_num [evalRaw] at hv
-  constructor
-  · intro ht; have he := hv.mp ht; omega
-  · intro ht; apply hv.mpr; omega
+structure Vec8 where
+  v0 : ℤ
+  v1 : ℤ
+  v2 : ℤ
+  v3 : ℤ
+  v4 : ℤ
+  v5 : ℤ
+  v6 : ℤ
+  v7 : ℤ
 
-theorem br_K9RefinedL10001_7 (a : ℕ → ℕ) (h0 : a 0 = 0) :
-    assignment FLTrial.K9RefinedL10001.rows 222 (fun j => gap a j) (flagAssign a 9 222) 7 = true ↔ a 1 + a 3 = a 4 := by
-  have hv := atom_iff (k := 9) (by decide) FLTrial.K9RefinedL10001.rows 222 a h0
-    (flagAssign a 9 222) [(1,1),(3,1),(4,-1)] (by decide) ⟨7,1⟩ (by decide +kernel)
-  norm_num [evalRaw] at hv
-  constructor
-  · intro ht; have he := hv.mp ht; omega
-  · intro ht; apply hv.mpr; omega
+def Vec8.zero : Vec8 := ⟨0,0,0,0,0,0,0,0⟩
 
-theorem br_K9RefinedL10001_12 (a : ℕ → ℕ) (h0 : a 0 = 0) :
-    assignment FLTrial.K9RefinedL10001.rows 222 (fun j => gap a j) (flagAssign a 9 222) 12 = true ↔ a 1 + a 4 = a 5 := by
-  have hv := atom_iff (k := 9) (by decide) FLTrial.K9RefinedL10001.rows 222 a h0
-    (flagAssign a 9 222) [(1,1),(4,1),(5,-1)] (by decide) ⟨12,1⟩ (by decide +kernel)
-  norm_num [evalRaw] at hv
-  constructor
-  · intro ht; have he := hv.mp ht; omega
-  · intro ht; apply hv.mpr; omega
+def Vec8.get (v : Vec8) (j : Fin 8) : ℤ :=
+  match j.val with
+  | 0 => v.v0 | 1 => v.v1 | 2 => v.v2 | 3 => v.v3
+  | 4 => v.v4 | 5 => v.v5 | 6 => v.v6 | _ => v.v7
 
-theorem br_K9RefinedL10001_19 (a : ℕ → ℕ) (h0 : a 0 = 0) :
-    assignment FLTrial.K9RefinedL10001.rows 222 (fun j => gap a j) (flagAssign a 9 222) 19 = true ↔ a 1 + a 6 = a 7 := by
-  have hv := atom_iff (k := 9) (by decide) FLTrial.K9RefinedL10001.rows 222 a h0
-    (flagAssign a 9 222) [(1,1),(6,1),(7,-1)] (by decide) ⟨19,1⟩ (by decide +kernel)
-  norm_num [evalRaw] at hv
-  constructor
-  · intro ht; have he := hv.mp ht; omega
-  · intro ht; apply hv.mpr; omega
+def Vec8.addMul (c : ℤ) (q132 a : Vec8) : Vec8 :=
+  ⟨c * q132.v0 + a.v0, c * q132.v1 + a.v1, c * q132.v2 + a.v2, c * q132.v3 + a.v3,
+   c * q132.v4 + a.v4, c * q132.v5 + a.v5, c * q132.v6 + a.v6, c * q132.v7 + a.v7⟩
 
-theorem br_K9RefinedL10001_141 (a : ℕ → ℕ) (h0 : a 0 = 0) :
-    assignment FLTrial.K9RefinedL10001.rows 222 (fun j => gap a j) (flagAssign a 9 222) 141 = true ↔ 3 * a 1 = 2 * a 2 := by
-  have hv := atom_iff (k := 9) (by decide) FLTrial.K9RefinedL10001.rows 222 a h0
-    (flagAssign a 9 222) [(1,3),(2,-2)] (by decide) ⟨141,1⟩ (by decide +kernel)
-  norm_num [evalRaw] at hv
-  constructor
-  · intro ht; have he := hv.mp ht; omega
-  · intro ht; apply hv.mpr; omega
+def q124 (w : ℕ) : Vec8 :=
+  ⟨((w % 32 : ℕ) : ℤ) - 5, (((w / 32) % 32 : ℕ) : ℤ) - 5,
+   (((w / 1024) % 32 : ℕ) : ℤ) - 5, (((w / 32768) % 32 : ℕ) : ℤ) - 5,
+   (((w / 1048576) % 32 : ℕ) : ℤ) - 5, (((w / 33554432) % 32 : ℕ) : ℤ) - 5,
+   (((w / 1073741824) % 32 : ℕ) : ℤ) - 5, (((w / 34359738368) % 32 : ℕ) : ℤ) - 5⟩
 
-theorem S9_K9RefinedL10001 : ∀ a : ℕ → ℕ, StrictMonoOn a (Set.Iio 9) → a 0 = 0 → (Finset.range 9).gcd a = 1 → 16 ≤ a 8 →
+inductive RTree where
+  | empty
+  | node (v : Vec8) (l q132 : RTree)
+
+def RTree.get : RTree → ℕ → Vec8
+  | .empty, _ => Vec8.zero
+  | .node v l q132, i => if i = 0 then v else if i % 2 = 1 then l.get (i / 2) else q132.get ((i - 1) / 2)
+
+def RTree.put : ℕ → RTree → ℕ → Vec8 → RTree
+  | 0, t, _, _ => t
+  | q133 + 1, t, i, v =>
+    let (o, l, q132) := match t with | .empty => (Vec8.zero, .empty, .empty) | .node o l q132 => (o, l, q132)
+    if i = 0 then .node v l q132
+    else if i % 2 = 1 then .node o (l.put q133 (i / 2) v) q132
+    else .node o l (q132.put q133 ((i - 1) / 2) v)
+
+def q125 : RTree → ℕ → List ℕ → RTree
+  | t, _, [] => t
+  | t, i, w :: ws => q125 (t.put 10 i (q124 w)) (i + 1) ws
+
+noncomputable def q126 : List ℕ := [0x294a5290a6,0x294a5210a6,0x294a4210a6,0x29484210a6,0x29084210a6,0x21084210a6,0x294a5214a6,0x294a4214a6,0x29484214a6,0x29084214a6,0x21084214a6,0x294a4294a6,0x29484294a6,0x29084294a6,0x21084294a6,0x29485294a6,0x29085294a6,0x21085294a6,0x290a5294a6,0x210a5294a6,0x214a5294a6,0x294a5214c6,0x294a4214c6,0x29484214c6,0x29084214c6,0x21084214c6,0x318c631485,0x294a531485,0x294a631485,0x294c631485,0x298c631485,0x294a4294c6,0x29484294c6,0x29084294c6,0x21084294c6,0x318c629485,0x294a629485,0x294c629485,0x298c629485,0x29485294c6,0x29085294c6,0x21085294c6,0x318c529485,0x294c529485,0x298c529485,0x290a5294c6,0x210a5294c6,0x318a529485,0x298a529485,0x214a5294c6,0x314a529485,0x294a4298c6,0x29484298c6,0x29084298c6,0x21084298c6,0x318c629085,0x318c6290a5,0x294a629085,0x294c629085,0x298c629085,0x294a6290a5,0x294c6290a5,0x298c6290a5,0x29485298c6,0x29085298c6,0x21085298c6,0x318c529085,0x318c5290a5,0x294c529085,0x298c529085,0x294c5290a5,0x298c5290a5,0x290a5298c6,0x210a5298c6,0x318a529085,0x318a5290a5,0x298a529085,0x298a5290a5,0x214a5298c6,0x314a529085] ++ [0x314a5290a5,0x29485318c6,0x29085318c6,0x21085318c6,0x318c521085,0x318c5210a5,0x318c5214a5,0x294c521085,0x298c521085,0x294c5210a5,0x298c5210a5,0x294c5214a5,0x298c5214a5,0x290a5318c6,0x210a5318c6,0x318a521085,0x318a5210a5,0x318a5214a5,0x298a521085,0x298a5210a5,0x298a5214a5,0x214a5318c6,0x314a521085,0x314a5210a5,0x314a5214a5,0x290a6318c6,0x210a6318c6,0x318a421085,0x318a4210a5,0x318a4214a5,0x318a4294a5,0x298a421085,0x298a4210a5,0x298a4214a5,0x298a4294a5,0x214a6318c6,0x314a421085,0x314a4210a5,0x314a4214a5,0x314a4294a5,0x214c6318c6,0x3148421085,0x31484210a5,0x31484214a5,0x31484294a5,0x31485294a5,0x294a529486,0x294a529087,0x294a521088,0x294a421089,0x294842108a,0x290842108b,0x210842108c,0x210842108d,0x290842108c,0x294842108b,0x294a42108a,0x294a521089,0x294a529088,0x294a529487,0x294a529466,0x294a529086,0x294a518c68,0x294a421087,0x2946318c6a,0x2908421088,0x18c6318c6c,0x210842108e,0x290842108d,0x294842108c,0x294a42108b,0x294a52108a,0x294a529089,0x294a529488,0x2108421089,0x28c6318c6c,0x2948421088,0x294a318c6a,0x294a521087,0x294a528c68] ++ [0x294a529446,0x294a528847,0x294a521086,0x294a210849,0x294421084a,0x2908421087,0x108421084c,0x210842108f,0x290842108e,0x294842108d,0x294a52908a,0x294a52108b,0x294a42108c,0x294a529489,0x18c6318c6e,0x2908421089,0x2946318c6c,0x294a421088,0x294a518c6a,0x294a529468,0x108421084d,0x288421084c,0x2948421087,0x294a21084a,0x294a510849,0x294a529447,0x294a529426,0x294a528c66,0x294a508428,0x294a421086,0x294210842a,0x28c6318c68,0x84210842c,0x2108421090,0x290842108f,0x294a52948a,0x294a52908b,0x294a52108c,0x294a42108d,0x294842108e,0x210842108a,0x28c6318c6e,0x294a318c6c,0x2948421089,0x294a528c6a,0x2108421088,0x288421084d,0x294421084c,0x294a528849,0x294a51084a,0x2108421087,0x284210842c,0x294a10842a,0x2946318c68,0x294a528428,0x294a529406,0x294a528007,0x294a500008,0x294a000009,0x2948421086,0x280000000b,0xc]
+noncomputable def q127 : RTree := q125 .empty 1 q126
+noncomputable def q128 (i : ℕ) : q37 8 := (q127.get i).get
+
+noncomputable def q129 : List (ℕ × ℤ) → Vec8
+  | [] => Vec8.zero
+  | (i, c) :: rest => Vec8.addMul c (q127.get i) (q129 rest)
+
+theorem q130 (ts : List (ℕ × ℤ)) (j : Fin 8) :
+    (q129 ts).get j = q39 q128 ts j := by
+  induction ts with
+  | nil => fin_cases j <;> rfl
+  | cons t rest ih =>
+    rcases t with ⟨i, c⟩
+    fin_cases j <;> simp [q129, Vec8.addMul, Vec8.get, q39, q128] at ih ⊢ <;> rw [ih]
+
+def q131 (z : Int) : AtomMatch :=
+  let a := z.natAbs
+  let m : ℤ := (a / 256 + 1 : ℕ)
+  ⟨a % 256, if 0 < z then m else -m⟩
+
+def q132 (v : List ℕ) (ms : List Int) : Source := .ray v (ms.map q131)
+def q133 (t : ℕ) (ms : List Int) : Source := .q78 t (ms.map q131)
+def q134 (w : ℕ) : Source := .capacity [w % 32, (w / 32) % 32, (w / 1024) % 32, (w / 32768) % 32, (w / 1048576) % 32]
+
+def q135 (u : ℕ) : ℕ × ℤ :=
+  let a := u / 2
+  let m : ℤ := (a / 256 + 1 : ℕ)
+  (a % 256, if u % 2 = 1 then m else -m)
+
+def q136 : ℕ → ℕ → List (ℕ × ℤ)
+  | 0, _ => []
+  | _ + 1, 0 => []
+  | fuel + 1, w => q135 (w % 4096) :: q136 fuel (w / 4096)
+
+def q137 (w : ℕ) : q1 × Conflict :=
+  let h := w % 4096
+  let tgt := h / 2 - 1
+  let sc : ℤ := if tgt = 0 then 0 else if h % 2 = 1 then 1 else 2
+  let ts := q136 8 (w / 4096)
+  let core := (if tgt = 0 then [] else [(tgt, false)]) ++ ts.map fun p => (p.1, true)
+  (core, ⟨tgt, sc, ts⟩)
+
+noncomputable def q138 (w : ℕ) : Bool :=
+  let h := w % 4096
+  let tgt := h / 2 - 1
+  let sc : ℤ := if tgt = 0 then 0 else if h % 2 = 1 then 1 else 2
+  let ts := q136 8 (w / 4096)
+  let v := q129 ts
+  ts.all (fun p => decide (p.1 ≤ 222)) &&
+  if tgt = 0 then
+    decide (0 ≤ v.v0 ∧ 0 ≤ v.v1 ∧ 0 ≤ v.v2 ∧ 0 ≤ v.v3 ∧ 0 ≤ v.v4 ∧ 0 ≤ v.v5 ∧ 0 ≤ v.v6 ∧ 0 ≤ v.v7) &&
+    decide (0 < v.v0 ∨ 0 < v.v1 ∨ 0 < v.v2 ∨ 0 < v.v3 ∨ 0 < v.v4 ∨ 0 < v.v5 ∨ 0 < v.v6 ∨ 0 < v.v7)
+  else
+    let q132 := q127.get tgt
+    decide (tgt ≤ 222) &&
+    decide (v.v0 = sc * q132.v0 ∧ v.v1 = sc * q132.v1 ∧ v.v2 = sc * q132.v2 ∧ v.v3 = sc * q132.v3 ∧
+            v.v4 = sc * q132.v4 ∧ v.v5 = sc * q132.v5 ∧ v.v6 = sc * q132.v6 ∧ v.v7 = sc * q132.v7)
+
+theorem q139 (w : ℕ) (hw : q138 w = true) :
+    q43 q128 222 (q137 w) := by
+  simp only [q138, q137, q43, q41, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hw ⊢
+  obtain ⟨hle, hbody⟩ := hw
+  by_cases ht0 : (w % 4096) / 2 - 1 = 0
+  · simp only [ht0, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hbody ⊢
+    obtain ⟨⟨h0,h1,h2,h3,h4,h5,h6,h7⟩, hpos⟩ := hbody
+    refine ⟨⟨fun t ht => by simp only [List.nil_append, List.mem_map]; exact ⟨t, ht, rfl⟩, ?_, ?_⟩, ?_⟩
+    · intro j; rw [← q130]; fin_cases j <;> assumption
+    · rcases hpos with hp | hp | hp | hp | hp | hp | hp | hp
+      · exact ⟨0, by rw [← q130]; exact hp⟩
+      · exact ⟨1, by rw [← q130]; exact hp⟩
+      · exact ⟨2, by rw [← q130]; exact hp⟩
+      · exact ⟨3, by rw [← q130]; exact hp⟩
+      · exact ⟨4, by rw [← q130]; exact hp⟩
+      · exact ⟨5, by rw [← q130]; exact hp⟩
+      · exact ⟨6, by rw [← q130]; exact hp⟩
+      · exact ⟨7, by rw [← q130]; exact hp⟩
+    · intro l hl; simp only [List.nil_append, List.mem_map] at hl
+      obtain ⟨p, hp, rfl⟩ := hl; exact hle p hp
+  · simp only [ht0, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hbody ⊢
+    obtain ⟨htle, e0,e1,e2,e3,e4,e5,e6,e7⟩ := hbody
+    have hsc : (if w % 4096 % 2 = 1 then (1 : ℤ) else 2) ≠ 0 := by split_ifs <;> norm_num
+    refine ⟨⟨fun t ht => List.mem_append_right _ (List.mem_map.mpr ⟨t, ht, rfl⟩), List.mem_append_left _ (by simp), hsc, ?_⟩, ?_⟩
+    · intro j; rw [← q130]; fin_cases j <;> simp only [Vec8.get, q128] <;> assumption
+    · intro l hl; rcases List.mem_append.mp hl with hl1 | hl2
+      · simp only [List.mem_singleton] at hl1; subst hl1; exact htle
+      · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hl2; exact hle p hp
+
+def q140 : q95 → Vec8
+  | [] => Vec8.zero
+  | (i, c) :: rest =>
+    let v := q140 rest
+    ⟨(if 0 < i ∧ i < 9 then c else 0) + v.v0,
+     (if 1 < i ∧ i < 9 then c else 0) + v.v1,
+     (if 2 < i ∧ i < 9 then c else 0) + v.v2,
+     (if 3 < i ∧ i < 9 then c else 0) + v.v3,
+     (if 4 < i ∧ i < 9 then c else 0) + v.v4,
+     (if 5 < i ∧ i < 9 then c else 0) + v.v5,
+     (if 6 < i ∧ i < 9 then c else 0) + v.v6,
+     (if 7 < i ∧ i < 9 then c else 0) + v.v7⟩
+
+theorem q141 (raw : q95) (j : Fin 8) :
+    (q140 raw).get j = q98 9 raw j := by
+  induction raw with
+  | nil => fin_cases j <;> simp [q140, Vec8.zero, Vec8.get, q98, q96]
+  | cons p rest ih =>
+    rcases p with ⟨i, c⟩
+    have step : ∀ a : ℕ, (if a < i ∧ i < 9 then c else 0) = ∑ x ∈ Finset.Ico (a + 1) 9, if i = x then c else 0 := by
+      intro a
+      rw [Finset.sum_ite_eq]
+      simp only [Finset.mem_Ico]
+      have hiff : (a + 1 ≤ i ∧ i < 9) ↔ (a < i ∧ i < 9) := by omega
+      simp only [hiff]
+    fin_cases j <;> simp only [q140, Vec8.get, q98, q96, Finset.sum_add_distrib] at ih ⊢ <;> (rw [ih, step])
+
+noncomputable def q142 (raw : q95) (m : AtomMatch) : Bool :=
+  let g := q140 raw
+  let q132 := q127.get m.index
+  decide (m.index ≤ 222 ∧ m.scale ≠ 0 ∧
+    g.v0 = m.scale * q132.v0 ∧ g.v1 = m.scale * q132.v1 ∧ g.v2 = m.scale * q132.v2 ∧ g.v3 = m.scale * q132.v3 ∧
+    g.v4 = m.scale * q132.v4 ∧ g.v5 = m.scale * q132.v5 ∧ g.v6 = m.scale * q132.v6 ∧ g.v7 = m.scale * q132.v7)
+
+theorem q143 (raw : q95) (m : AtomMatch) (h : q142 raw m = true) :
+    q101 (k := 9) q128 222 raw m := by
+  unfold q142 at h
+  simp only [decide_eq_true_eq] at h
+  obtain ⟨h1, h2, e0,e1,e2,e3,e4,e5,e6,e7⟩ := h
+  refine ⟨h1, h2, fun j => ?_⟩
+  rw [← q141]; fin_cases j <;> simp only [Vec8.get, q128] <;> assumption
+
+noncomputable def q144 : Source → Bool
+  | .q78 t ms =>
+    decide (t < 21) &&
+    (q52 9 ++ (q70 9).take t).all fun q =>
+      !decide (q106 (q107 9 t) q) || ms.any (q142 (q103 (q107 9 t) q))
+  | .capacity ts =>
+    decide (ts.Nodup ∧ (∀ t ∈ ts, t < 21) ∧ ts.length = 5)
+  | .ray v ms =>
+    decide (q119 9 v) &&
+    (q117 9 v).all fun raw =>
+      raw.all (fun z => decide (z.1 < 9)) && ms.any (q142 raw)
+  | .seven _ => false
+
+theorem q145 (s : Source) (h : q144 s = true) :
+    Source.good (k := 9) q128 222 s := by
+  cases s with
+  | q78 t ms =>
+    simp only [q144, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+      Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not, List.any_eq_true] at h
+    refine ⟨h.1, fun q hq hn => ?_⟩
+    rcases h.2 q hq with hno | ⟨m, hm, hm'⟩
+    · exact (hno hn).elim
+    · exact ⟨m, hm, q143 _ m hm'⟩
+  | capacity ts =>
+    simp only [q144, decide_eq_true_eq] at h
+    exact h
+  | ray v ms =>
+    simp only [q144, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+      List.any_eq_true] at h
+    refine ⟨h.1, fun raw hraw => ?_⟩
+    obtain ⟨h1, m, hm, hm'⟩ := h.2 raw hraw
+    exact ⟨h1, m, hm, q143 raw m hm'⟩
+  | seven ms => simp [q144] at h
+
+def q146 : ℕ → ℕ → q19
+  | 0, _ => []
+  | _ + 1, 0 => []
+  | q133 + 1, w => (2 * ((w % 4096) / 2 % 256)) :: q146 q133 (w / 4096)
+
+theorem q147 (q133 w : ℕ) :
+    q146 q133 w = (q136 q133 w).map fun p => 2 * p.1 := by
+  induction q133 generalizing w with
+  | zero => rfl
+  | succ q133 ih =>
+    cases w with
+    | zero => rfl
+    | succ w' => simp only [q146, q136, q135, List.map_cons, ih]
+
+def q148 (w : ℕ) : q19 :=
+  let h := w % 4096
+  let tgt := h / 2 - 1
+  (if tgt = 0 then [] else [2 * tgt + 1]) ++ q146 8 (w / 4096)
+
+theorem q149 (w : ℕ) :
+    q148 w = ((q137 w).1.map q0.flip).map q0.key := by
+  simp only [q148, q137, q147, List.map_append, List.map_map]
+  congr 1
+  split_ifs <;> simp [q0.flip, q0.key]
+
+noncomputable def q150 : List Source := [q132 [0,2,3,5,6,7,8,9,10] [-141,-160,-415,-158,-413,-156,-411],q132 [0,2,3,5,6,7,8,9,11] [-141,-160,-415,-158,-413,-156,-175],q132 [0,2,3,5,6,7,9,10,11] [-141,-160,-415,-158,-177,-432,-175],q132 [0,2,3,5,7,8,9,10,11] [-141,-160,-179,-434,-177,-432,-175],q132 [0,2,4,6,7,8,9,10,11] [-383,-384,-179,-434,-177,-432,-175],q132 [0,2,3,5,6,7,8,9,12] [-141,-160,-415,-158,-413,-156,-457],q132 [0,2,3,5,6,7,8,11,12] [-141,-160,-415,-158,-413,-202,-457],q132 [0,2,3,5,6,7,9,10,12] [-141,-160,-415,-158,-177,-432,-457],q132 [0,2,3,5,7,8,9,10,12] [-141,-160,-179,-434,-177,-432,-457],q132 [0,2,5,7,8,9,10,11,12] [-180,-205,-385,-203,-460,-202,-457],q132 [0,3,4,7,8,9,10,11,12] [-161,-209,-210,-656,-208,-207,-718],q133 1 [7,8,9,10,11],q133 2 [12,13,14,15],q133 3 [16,17,18],q133 4 [19,20],q133 5 [21],q133 6 [22,23,24,25,26,-27,-28,-29,-30,-31],q133 7 [32,33,34,35,-36,-37,-38,-39],q133 8 [40,41,42,-43,-44,-45],q133 9 [46,47,-48,-49],q133 10 [50,-51],q133 11 [52,53,54,55,-56,-57,-58,-59,-60,-61,-62,-63],q133 12 [64,65,66,-67,-68,-69,-70,-71,-72],q133 13 [73,74,-75,-76,-77,-78],q133 14 [79,-80,-81],q133 15 [82,83,84,-85,-86,-87,-88,-89,-90,-91,-92,-93],q133 16 [94,95,-96,-97,-98,-99,-100,-101],q133 17 [102,-103,-104,-105],q133 18 [106,107,-108,-109,-110,-111,-112,-113,-114,-115],q133 19 [116,-117,-118,-119,-120],q133 20 [121,-122,-123,-124,-125,-126]] ++ ([0x520c41,0x920c41,0xa20c41,0x1420c41,0xe28c41,0x829041,0x929041,0xd29041,0xe29041,0x1429041,0xa31041,0xa39041,0x941041,0xa41041,0xa49041,0xd49041,0xe49041,0xb51041,0xd51041,0xe51041,0x1051041,0x1151041,0x1351041,0x1451041,0x1499041,0xe31441,0xe39441,0xe49441,0xd51441,0xe51441,0x1171441,0x1271441,0x1471441,0x149b841,0x829061,0x929061,0xa29061,0xc29061,0xd29061,0xe29061,0x1429061,0xa31061,0xa39061,0x941061,0xa41061,0xa49061,0xd49061,0x1449061,0xc51061,0xd51061,0x1051061,0x1151061,0x1451061,0xe41461,0xa49461,0xe49461,0xd51461,0xe51461,0x1471461,0x1499461,0xd31481,0xe31481,0xe39481,0xe41481,0xa49481,0xd49481,0xe49481,0xd51481,0xe51481,0x1351481,0x1451481,0xe59481,0xe61481,0xe69481,0xf69481,0x1069481,0x1169481,0x1369481,0x1469481,0x1171481] ++ [0x1471481,0xd49881,0xf51881,0x1051881,0x1151881,0x1451881,0xa4a081,0xe4a081,0xe52081,0xd52481,0xe52481,0x1452481,0x116a481,0x117a881,0x1382881,0x148a881,0x149a881,0xe498a1,0xe518a1,0xf718a1,0x11718a1,0x13718a1,0xe49ca1,0xe51ca1,0x1371ca1,0xd520a1,0xe520a1,0xd524a1,0xe524a1,0x10724a1,0x10728a1,0x11728a1,0x14728a1,0x11838a1,0x138b8a1,0x629062,0x729062,0x829062,0x929062,0xa29062,0xb29062,0xd29062,0xe29062,0x1129062,0x1329062,0x1429062,0xa31062,0x939062,0xa39062,0x941062,0xa41062,0xa49062,0xd49062,0x1149062,0x1349062,0xb51062,0xc51062,0xd51062,0x1151062,0x1451062,0x1499062,0xe31462,0xe39462,0xe41462,0xe49462,0xd51462,0xe51462,0x1471462,0xe31482,0xd39482,0xe39482,0x1439482,0xa41482,0xd41482,0xe41482,0x1341482,0x1441482,0xa49482,0xd49482,0xe49482] ++ [0x1349482,0x1449482,0xd51482,0xe51482,0x1451482,0xe59482,0xe69482,0x1369482,0x1471482,0xa39882,0xa41882,0xa49882,0xb51882,0xa41c82,0xa49c82,0xd49c82,0xb51c82,0xd51c82,0xe51c82,0x1151c82,0x1499c82,0xa4a082,0xb52082,0xd52082,0xe52082,0x1152082,0x1352082,0xd52482,0xe52482,0x1152482,0x106a482,0x116a482,0x149a482,0x149c482,0xe398a2,0xd518a2,0xe518a2,0x13718a2,0x14718a2,0xe51ca2,0xe59ca2,0x1471ca2,0x1499ca2,0xe4a0a2,0xd520a2,0xe520a2,0xd524a2,0xe524a2,0x14724a2,0xe5a8a2,0xe6a8a2,0x116a8a2,0x146a8a2,0x10728a2,0x14728a2,0x148b8a2,0x149b922,0x939483,0xe39483,0x941483,0xa41483,0xd41483,0xe41483,0x1341483,0x1441483,0xa49483,0xc49483,0xd49483,0xe49483,0x1349483,0x1449483,0xc51483,0xd51483,0xe51483,0x1151483,0x1351483,0x1451483,0xe59483,0xd61483,0xe61483] ++ [0x1361483,0xe69483,0x1369483,0x1469483,0x1371483,0xa41883,0xa49883,0xa41c83,0xa49c83,0xc51c83,0xd51c83,0xa4a083,0xd4a083,0x114a083,0x144a083,0xc52083,0xd52083,0x1152083,0x1452083,0x149a083,0xc52483,0xd52483,0x1152483,0x1452483,0x116a483,0x146a483,0x149a483,0x1162883,0x1362883,0x1462883,0x136a883,0x146a883,0xe418a3,0xe49ca3,0x1471ca3,0xe4a0a3,0xd520a3,0xe520a3,0xe620a3,0x14720a3,0xd524a3,0xe524a3,0xe624a3,0x10728a3,0x149b923,0xe498a4,0xe49ca4,0xe51ca4,0xe69ca4,0xd4a0a4,0xe4a0a4,0xe520a4,0xe6a0a4,0x14720a4,0xd524a4,0xe524a4,0xe6a4a4,0x116a4a4,0x146a4a4,0x14724a4,0xe6a8a4,0x116a8a4,0x136a8a4,0x10728a4,0x13728a4,0x14728a4,0x148a8a4,0x13734a4,0x14520c4,0xd524e4,0x146a904,0x116a924,0x1183524,0x1483524,0x149b524,0x149b924,0xd524e5,0xe524e5,0x13724e5,0xd52505] ++ [0xe52505,0x1472905,0x1072925,0x1472925,0x1383945,0x149b945]).map q134
+noncomputable def q151 : List ℕ := [0x6305d002,0x4003002,0x6003002,0x2b016002,0x2b01e002,0x2b024002,0x2b028002,0x2101a002,0x51020002,0x42003079,0x4400307b,0x4502b002071,0x4b020003079,0x4a03b002,0x4a030021002,0x5e003099,0xf004102a002,0x40003077,0x20003091,0x10102000205b,0x10104a00201b,0x5f057002,0x1b012002,0xff05801a002,0x2f010002,0x4301a002,0x2d010002,0x48037002,0x47037002,0x4f033010002,0x4603302b010002,0x45032002,0x47034002,0x4c03d002,0x4703f02a002,0x4103b002,0x21012002,0x5101a002,0x2101c002,0x96003061,0x5c00309d,0x5e02b02000308f,0x53022002,0x51022002,0x2301c002,0x23014002,0x5f03202a01b002,0x6502a002,0x6705802b022002,0x2301e002,0xff066028002,0x65028002,0x29016002,0x4f031010002,0x6203201b002,0x5d032002,0x4703d028002,0x6203b02201b002,0x5d022002,0xa2024003002] ++ [0x66054021002,0x66061002,0x6505e002,0x65061002,0x5200308f,0x5f021002087,0x9f05e002,0x60021057,0x2a0210ff,0x9f067002,0xa0067002,0x96087002,0x95067022002,0x95024002,0x65024002,0xa0084021002,0x9f064002,0xa2099002,0x8e07f002,0x9007f002,0x88073002,0x86071002,0x8e07d002,0x9507d06402201b002,0x4e037002,0x45037002,0x5a04f002,0x45034002,0x81059002,0x4503b022002,0x6903b002,0x7403b002,0x6d03b022002,0x8707806603b002,0x8607f067002,0x6604601b002,0x5901b01003b,0x6e0110ad,0x11b04502201003b,0x6e01b099,0x11b04502201a05b,0x4401b065,0x11b06604501a02b,0x6e06602307d,0x6904b002,0x6d032002,0x69032002,0xa2073002,0x1b014002,0x41010002,0x4c03f002,0x56049002,0x5304f002,0x4c037002,0x7f023002002,0x6603401b002,0x11b29727826541a002,0x78032003002,0x99065002002,0x1d014002] ++ [0x2501e002,0x21014002,0x2d012002,0x2f012002,0x41012002,0x5b033012002,0x8a059002,0x32013065,0x77013149,0x31012002,0x4501c002,0x5804d002,0x9a07f002,0x9a079002,0x1d016002,0x62032011002,0x4301c002,0xa3096032011002,0xa2087058002,0x5803901c011002,0xcd0a3010002,0x8105b002,0x96071002,0x96057002,0xa309605b002,0x2101e002,0x5904b039013145,0x6702501c04d,0x98024003002,0xff05801c002,0x10109341c002,0x5101c002,0x5804f002,0x4a03d002,0x43037002,0x43032002,0x33014002,0x5803d002,0x2f014002,0x67047014002,0x4a03f002,0x5f024002,0x6205b002,0xa0024003002,0x1c003081,0x6305904b01d4134031a3,0x59013003123,0x6225924b21d4134031a1,0x6225924b01c4134031a7,0x6305904b01d4031a5,0x5902501300319f,0x51024002,0x60057002,0x62057002,0x9f224003002,0x29024002,0x8c01c003002,0x89029002002,0x2901e002,0x7c012003002] ++ [0x146003002,0x5504f02a002,0x5303f002,0x55049002,0x55046002,0x4103d002,0x5a04602b002,0x5f054002,0x5f04f02a002,0x5f046002,0x51042002,0x53049002,0x53044002,0x6205402b002,0x6204602b002,0x93063002,0x41030002,0x4102e002,0x9106d04b002,0x9a063002,0xca06302d002,0xd202d02a002,0xd204402f028023002,0x4402304d,0x7705502807d,0x5504d028002,0xde054041002,0x4a023047,0x6305404a038029023013,0x6304a02301d,0x5f028002,0xe4063038002,0xdc041028002,0xc402d028002,0x58046029002,0x6204323b022002,0x62059028021002,0x6606224d028021002,0xf8028021002,0xfa06704a002,0xd206702d002,0x4a021045,0xa209705d002,0x5d049002,0x62044021002,0x62046021002,0x4202104d,0xa206e053002,0xa307603002b002,0xa3052021099,0x6305904b01d145,0x4101c002,0x5301c002,0x5d01c002,0x6705802b01a002,0x4b03802201b0cd,0x3801b033,0x5903801b013,0x3001b03b,0xd20bb067058002] ++ [0xd20af002,0xd20c5002,0xab0660b9,0x2ad26645904b62341b13b,0x6203f002,0x63029023011003139,0x6302301100313d,0x67022003089,0x6302301a011003141,0x6706302921120313f,0x6706302922321120313b,0x1a00307f,0x6201b047,0xbd063002,0x6705f022002,0x8101a002,0x6604f02a023002,0x4c02301a011035,0x4d02201b05d,0x4d01b101,0xb6022003002,0xbd04d02201a003002,0xff0c6222003002,0xc8022003002,0xc502b010002,0xcd02a002,0xd302b010002,0xd30c2022003002,0x6604f02801b002,0x4101a002,0x55037002,0xff03a013,0x3202303d,0xce067002,0xff003103,0x2ff0cb02301a011203169,0xff023011003163,0xff011003167,0x2ff0cb02301b011203165,0x1032fe0ee067002002,0xe9067002,0xea067002,0x1034fe2ec267002,0x33f0ca02301b01113b,0x79023011141,0x3b011101,0xff01a04f,0xd306603d002,0xff0bf0a302201a002,0x9906603d011002002,0xd206702f01a002,0xce05404b02f002,0x51b27d24a23821b13f,0x11a09807d04b21b057,0x11b07d03821b13d,0x86073002,0x14106602f02802301a202011,0x58037002,0x91074023010002,0x9106d010002] ++ [0x22003093,0x9104b02301b01113d,0x11a04b02901b057,0x14111a2c8222002,0x1414b2422002,0x1414b424a41a002,0x14111a2a922821a002,0xc40af002,0x1414c0428002,0x14013931a24b22221b032,0x1412b922321b13b,0x6703802901b010025,0x9a091002,0x26e65f44b03961b411161,0x5f01b002071,0x4a037002,0x53032002,0x5d052002,0x5d05b002,0x66037002,0x8905f002002,0x8305c01a003002,0x8405d02b002002,0x8d05d002002,0x66057002,0x5804602b002,0x58049002,0x11a26102b002,0x5704701a002,0x8902b002002,0x9305b002,0x93054002,0x93052002,0x8406505d002002,0x11a08906505d002002,0x5d04901a002,0x89065002002,0xaf06502c002,0xc006406302f01a003002,0xd006402f01a003002,0x11a0bf06406302f01a003002,0xca06302f01a002,0xa0061002,0x9f061002,0x9a022003002,0xa0054003002,0x5704e02b01a002,0xc605e02b002,0xd30aa091002,0xcd0ab091002002,0xca0af09102b002002,0xb0059002,0xa5059002,0xa909102a002,0xc50ac091002,0xca0ad02b002002,0xcd09105e002,0xe929105e02f002002,0xea09105e02f002,0xec09102f02a002] ++ [0xaa09102d02a002,0xba09102d002002,0xac09102d02a002,0xaf05f02c002,0xa005e003002,0x23016002,0x1642ff0c305f002,0xc005e003002,0x11b203143,0x16711b25f21b194,0xbf05e002,0x5e05902b02321120313f,0x5e05942b423211203161,0x5e02b01a00307b,0xee02f02a002,0xf102b01a002,0xcd03d02a01a003002,0xce02a003002,0xa0057022003002,0x6105501a002,0x6101a003073,0xc0061002,0xbf061002,0x11a0fd095022003002,0xf3094002,0xf4094011002,0x11a2f6294023211002,0xf9095022010003002,0x11b055011003139,0xd30a0039002,0xf10a0010003002,0xe90a1010002,0xea0a1002,0x11a2ec2a1011002,0xef0a0010003002,0xd109f039002,0x11b065023011003195,0xa0099002,0xa1095022002,0xc5029010002,0xc2028003002,0xcb24662902341b011203161,0x4702802301a011035,0xc8028003002,0xbd24602f01a003002,0x5010cb03a02301b002165,0x13f02901b139,0xff0a0028002,0xff0c402f02801a002,0xff0ca02f02201a002,0x6003401b002,0x9307101a002,0x54193e0d309f002,0xcd09e002,0x14133e0cf09f002,0x1650fe0e9061422002,0x1652fe0ec06101a002,0x3650ff0f006002301b161,0x3650fe0f006102301b165,0x6001b049] ++ [0x3650fe0f006102301a169,0xfe0ee061011002,0x1010bf428002,0x10102801a073,0xfe02901b049,0x7102902301b011163,0xcb27122902301b011169,0xfe0710110af,0x161022010103,0xe9028002,0x90073002,0x8507f05e002,0xa006e01b002,0x85046002,0xfa01b02d,0xf3028002,0x101011167,0x49033010002,0x8e06e05f002,0x8c073002,0x5d024002,0x4602901b101,0x6e06601b09f,0x8507f064002,0x3802901b010057,0x9807103801b010002,0x9f099002,0x4503d028002,0x1412ff255211161,0x5a011035,0x7905a011007,0x6605904503b028002,0x9f028002,0x95028002,0x5d028002,0x6105a02901c002,0x61058029022002,0x8c07d063002,0x8307d063002,0xf3067021210002,0x66023057,0xd00ad002,0x4c034029002,0xbf02d428003002,0x8e022003002,0x13922213f,0x31a0d7041028003002,0x11a0d8041028003002,0xda028003002,0x11b03801004d,0xe7054038029023013,0x14122321113b,0x5b038023012002,0x58049002,0x6b04d002,0x6203d022011002,0x6203f002,0x4f02902301b011003195,0x4f02301b01100319b,0x4f023011003105] ++ [0x5704f02902301b211203199,0x5704f02942301b211203197,0x5704f02902301b20319d,0x56011037,0x5704f02902301b16b,0xff04c01d,0xff0ad02901000204f,0xff07d00204f,0x11a07c054029023003047,0x3001105b,0x55034002,0x6b03d002,0x5a0460110d5,0x58034029002,0x11a23f023002,0x6b030002,0x69010002,0x41034002,0x43012002,0x5b04c023012002,0x11b055028022065,0x5104f002,0x8104f002,0x8a04f002,0x6204f002,0x4a034029002,0x6103a029012002,0x8a03b012003002,0x81012002,0x8a07f002,0x8506701c002,0x63045012002,0x8307f002,0x8a04d002,0x8c071002,0x45014002,0x6203901c011002,0x63053023,0x58029057,0xfa051028002,0x5402905b,0x11b062055028025,0xee028011002,0xff033010025,0x2f014002,0x6705802901c002,0x6603d028011002,0x8a05b002,0xa0028003002,0x101066028002002,0x9a028003002,0x93228003002,0xff0c402d228002,0x1010ff0bd02d828002,0x1010c802d428002,0xff0ca02d228002,0xa2028003002,0x3801d035,0x53046002,0x51012002] ++ [0x13d91a2f4251228002,0x13d91a2f6251228002,0x13dd1a2f3251228002,0xf8067051010002,0x2fa067062028021002,0xd5041428003002,0xe0041228003002,0xe2028003002,0xf4228021003002,0xf6228021003002,0xf3428021003002,0x13d221165,0x13d229221161,0x6605b028021002,0x16108d01113f,0x1012c6228002,0xfc028021002,0xd0028003002,0xff0f3628021003002,0xf8028021002,0xf6228021003002,0xff0f4428021003002,0xff2fa045228002,0x11a0b9039021002,0xfc053028002,0xf8053028002,0x11a0f6053028003002,0xfa053028002,0x5303d028002,0x53037002,0xcd228003002,0xf4053028010003002,0x31014002,0x1654ea05a446002,0xc505b047010002,0x86046003002,0x65057002,0x65054002,0x5d057002,0x5d054002,0x1b016002,0x9105d002002,0xa3065002002,0x54003089,0x86003057,0x90066003057,0x51b25d23821b203197,0x31b06605d03801b003195,0x6603d02a01b002,0x49004403001b41180313b,0xcd02a01a003002,0xd002a003002,0xbf06e002,0xc006e01b002,0xc6079002,0xa3085044002,0x95084002,0xc0054003002,0xa0023087,0xab04a0230100a5] ++ [0x11b07805801a003025,0xff0c505f210002,0x8e07905f02a002,0x8306c002,0x1402ff09b05d002,0x93222003002,0xc6032003002,0x85057002,0x7a00301b,0x2a0030a5,0x8e003023,0x2ff0d3066003105,0xcd02a002,0xbb02a0030af,0xc302b0020cd,0x5b02a003089,0x76003045,0x74003043,0x9602a021003055,0x11a06b012003002,0x59021003103,0x6b032002,0x9c003029,0xb802d020002,0xd302b0200bb,0x6c06202107d,0x6702b003103,0x9a00305f,0x6302000308f,0x6606302a00309f,0xff02a069,0xcd02d02a002,0xca05202103b,0xf00c80b905204a02a221002,0xea2c825204a02a403002,0xec0c80b905204a02a221002,0xe92c825204a02a221002,0x4a034021002,0xc504a02e02b002,0xcd0c805202a003002,0x93057002,0x11b05302b011003195,0x11b053011003163,0x11b038003141,0x6904d002,0xcd02a002,0x101038002011,0x62032021002,0x6203f002,0xff02005b,0x5404502b010002,0x5803f002,0x58037002,0x5803402b002,0x5404302b010002,0x62021055,0x6705802b012002,0x9707802b012002,0x6705f01c002,0x6705a02b01c002] ++ [0x95061002,0x60049002,0x62049002,0x62037002,0x6203402b002,0x9906f045,0x4c03402b002,0x1412a7822002,0x9708504a030002,0x9702b002065,0x4a03402b002,0x41032002,0x10105804200204d,0x5d044002,0x51014002,0x11a0d305904302e02b002,0x43014002,0x6f03b02a022003002,0x9502a00305f,0x8a01c003002,0x8502a01c003002,0xd302b012002,0x7302b002002,0x66b06245944b038014002,0x7c014003002,0x78063014003002,0x6f02a014003002,0x12006f06305902a203002,0x6d214003002,0x7e014003002,0x14207105d02b002002,0x6e05d02b002002,0xa200302d,0xfc067051002,0xff06602d,0x95054002,0x13911b265194,0x11a0f8067043002,0xc006406302d002,0xbf06406302d002,0x43034002,0x6705f04c032002,0x5f016002,0xd106503b002002,0xd306503b002,0x11a0fc067021002,0xa80650b9,0x101002101,0xcd0a1002,0xce0a1002,0x163d1a2f6267002,0x58011033,0x5803901101d,0x11b04a01003b,0x8d06d01b,0x5f049002,0x8907e06504b002,0x2d014002,0x6501e002,0x8121c003002] ++ [0x5d014002,0x5d01e002,0x5f01e002,0x8501e002,0x4101e002,0x96089002,0x9506701c002,0x5d04f002,0x6203901301f,0x21016002,0x1010fe0a0067,0xc207d05e02f002,0x77058011007,0xd202d02a002,0xba02d022002,0xd305803902b022002,0x66049002,0xa0049002,0x53014002,0x51044002,0x3302b012061,0x6105501c002,0x4701e002,0x5501e002,0x65046002,0x65049002,0x66015037,0x5301e002,0x4501e002,0x53e33b24d038002,0x14191a2f4267221002,0x11a095064063003002,0x99065002002,0x11a06705f052021002,0x5d046002,0x12006d05c059203002,0x6e06505d002002,0x12007106505d002,0x14207306505d002002,0x6705501c002,0x69012002,0x8505e022003002,0x4301e002,0xaa06402d022003002,0x41030002,0x62034021002,0xa109508d021002101,0x9521e003002,0xa109501c002,0x93024002,0x61047012002,0x5a037002,0x8f013009,0x5d034002,0x31016002,0x8906505d010002002,0x8406505d002002,0x6505d016002,0x41014002,0x5101e002] ++ [0x6b01e002,0x7001e003002,0x8321e003002,0x7e01e003002,0x6d21e003002,0x7c01e003002,0x7801e003002,0x8c07f002,0x8e079062002,0x98089002,0x8301c002,0x3d013101,0x9f094002]
+noncomputable def q152 : List ℕ := [0x1812d6004f9a49e,0x1822d6004f99c9e,0x3265ac00af840a8fe,0x19416700040b478,0x19ead6004e42022,0x1e12d600171fc9a,0x1ebbc600080c46c,0x1edbd4000a8c466,0x10056b00044a6,0x22116700040b076,0x22a2d600081e866,0x11a8b4000248e,0x38c918c000978a1c,0xa5e4b896d2fc83018038e917c2da0364599a42a8616b00050663170787c5,0x52f2604b896d2f80c2f8034c99923348616b0005066317078622,0x9b6b3165b504000ae622a9679e1a,0x9a4e3fa036472080007cae62e1954b3cf,0x8a54000b435cb1a8dc7a2f198fc7639,0x14b6a05f4a8a4a6a3128c903948c4df80e4b46714428554a765312612da20c06c8c9168550c019358ca9bf2425ac00e40a0cc626977387c5,0x3e9006045c738d69ea0d2f97e7d0e7dcf00c8c6fb9f6bf53be629b600e6de6690a9985ac0014198c42de0f179623,0x250bce43e90029812e25b4be74e2335e43c8ccb7a32664b59e30005066317344410,0x1246ed94f117c01924cb7a3246687999193924394598411d466a23019358ca9bf35e78c00f37939028331885bc2,0x91edb1b793791b2310c2aa0326b19537e0079b90283318b87c1,0x49010a8da49b324626fc0725a338a2142aa53b2988b680d9162202dc959289090aa180326b19537e0079bc9c814198c4d2,0x4951243dc0e496726e813b819358ca9bf003cde4e40a0cc62,0x923501c9c8e59c54e69a4bf96d01b22caf13c1f00524b81988c6b0d199842a8611c32a658df801e6f27205066,0xdd80c96502b261bf32a33200f37939028,0x617a2f3786f5001d94ba6c44a0,0xc47e648f5001d94ba6d269e,0x8180620d1b303326e4d3c37b2f5001d9eda5cba22,0x1a7dcb680e91600e1f144625,0x19428824d0803b624,0x33069691a88066364e1a093b2788295b2b403e4c803cde4e470cc7d0,0xa2bd3500031f44ba9e,0x5d40a40355a0031f44ba2a,0x51692bc03306a50ca03400031f47b622,0x5d4f2b456679009bc854e994c596d01aaa5522a349e639d7014868e9dd31a53480548810b1fe00f27238dc33398fa3c4,0xb281593c6c001e6f2720ce24,0xa1a5348054b2ca234127651c9f01f26652003cde4e470cce63,0x666ebc92f4834b8030368183b515a2aa2945a64d6997c2e09896b3d40079391c6310883464,0x14f80266ea80e425e906970c680c938194a716502b29918a622f80356999732664807c992cd2956b003cde4e470cce22,0x60c6c568aa6900a91221727653a2d4532965200f932f5001e6f27238667,0x31a061039fa35f274a991403306a4322d4526acd63d40079391c6e19984662,0x1140332760d20780663401e4e471b869f5088cc696,0x20d0197b045214c9d908c78c70142eb2aa4fca901f264d19ab3592a001e6f27238623,0x2927d311cc01a990d01973252acd1ca893200f379391c3,0x154c8690c6c9c34000e9f6fb222,0x622aa29028f64d298d348f5001d1ec991325d,0x7a50a409c84548a8cc74ae5e6065d63a774c6c8b70039fd1edf644064,0x8346a80cc273586ac0acaf01d2b64f0ac18e320620c11792b007c990079bc9c8,0x63a42000b8fe,0x4b19430a6433d8000aba266,0x4de916e01cea5d42a45466800025e2f3e025c,0x1f20389c0061df3145a56fbb578e00157878220,0x2de04a441d33d200e693c8e492c1149610,0x93583c40325aa353267a40017e6f049e4724888b045,0x389c0f900c6cb2d809993322dac074b47f88a113b5e42682250cb3852369ee0159642b01c0e11c0350b496b32ab7dda80f2d8f1c084b00079bc9c2,0x18d392b68b880246afa59da8c66e71a4180c100054cb16932a03cb61932f8984069922d4042584b75ac00f37904458,0x49c2b656a01ca14c472a5c00d340648b500f2d8042584b70079bc822,0x13752ea1522a3942988c580055cfe89648a1a] ++ [0x247a274265a8002ae1f3cb262,0x4ba01b01d27ca19765a8002ae1f3fa259,0x29e02ea9c06aa855293cc716a55e001570fae8145a1d1e5c,0x1762a6d63e2164140044f5d028b43a3cbc1c,0x5b6ef806cbe31a06114ca1818f665ebc83e0f48f21be9790a49712c7b80565912a2472765ccb736603de3aaf32a5b0b596a0212c1ea003cde4,0x4ecd4f98d02eee4b8818660cbd31229514fa59da8c943031ecc2d38d2f40612f25a49c2a015790941309d22f85b4b499555e6ccdf1e43e0f1d6b3d40079b8c2a2c713861a,0x81c05c968157b10a4dabc83f71f10b20a318655579be3c87c1e3803cdc615163881c,0xd9805aa60803cdc61516389c3,0x9c00e00c14afae283f6964054118ab9845a4caadf76afcc01e6e30a8b1c4,0x84e6a8073322d600151578a66,0x387c93800c6cb00e5b01819c3746d9695beed4d9bc73fcaad5619357cf0e061a07a800e30a8b1d21170b83d0,0x16501c1a72d8e43e9004b696cc834b89c0b4adf76a7f955aac943314d018d524b5801c615163a422e17052c10,0x22740e00007a3f1b8d45a2f188e79668,0x44e79c202d31c648d096d055e7bf787cd95e8a1941879cf31e23c2780064c63e85a4ff203556ab1f8bf27e664cec1d178f286629a078c86801c6151603bd21170b8296,0x3928dcb8a3196c3440c4c89433141b9693667f955aac916054caabe787030d000e7a50a5ee4c475a7c1e3cc32d6f5001e6e30a8b1c2,0x9412da5b320d2e2d6000a8b022311e0bc10,0x3cb3165adc00794549078979da2e,0x1c886f756fbb5000abc22c,0x4cb59a046662540ea1fd2980c994634e49712e06713119f97e5a501bf17e4fcc0a995326a48073d2852f72623ad3e0f1cbe2dd01b324b548b9865ac01e6e30a8b062,0x15596c0603d9cb8072866680d993031e1abe340039e94297b80566248b986eb4f82ac5567f8b496a2d6654d9bc77a800f37185458,0x26f03855d6fbb594206201a6257d030d01b378ef0d383d40071854220d11421d2,0x36f30002aefb258ac163afd7acb,0x227c4f334135c814f4a114326c776c6a14b327b005667a6e4da655e3ad60071854220d117be10,0x453b28845e9d52a01c852fb1f5bb254a765ec0150e21f03d80c9a25640c403942988e517c2d26556fbb5366f1e6719357cd51e1c0c340f5001e6e30a8441a,0x24d60f100c4e0d2c0e17143d0a5f597a39acc9333d888c054678df05e36cb49955beed4c980d2d4649e30038c2a1106fa1d8,0x1aa05409a644427d8fa98d03134cca9b378e640c8abe787030d000d2d4649ea0038c2a2c88837d0,0x1139e709aa00044371af2c5a2f188f4726c,0x8a7681605a6acc779efde1f47d7a2864f39e63c4784f01923b0d50e8bc77faff8fa3c64340015088c4ffeaf2d2c12,0x22a0d9d9ed69ed04c017e0193580c1541ac5580983746eff9fea27426821ee0159432ca6a00d9a5031e1b5457c680c9992322640b496a32a6cde3cce7a800f37185422,0x2509ed33a00157442032,0x2475cdd9ba30460401cd2092c8636,0x148b08a111aad000aba246,0x1285fe245000aba248,0x1487ad79112ad000aba24e,0x250c0748c0015083a244,0x7c80e27001877cc50d906e03a4e9222d25ad6fbb578f35c01e6e30aba5ce,0x166d0c75248cc8f4f6a42bf50232866c3c73686e0bc17e300d59e79d3676f39241873a875da040078c00e30aba5c210040ba311d92c99d1,0x4d58ab00307bd5101119636e6fb4980075cea187366f1cb717e300d3d41bef7b30319dbd4007185459e973f842008174964c,0x24c6cc21833a600150409643269179a32,0x26e010f000b3cf2896cae46,0x268950e800b3cf2896cae48,0x13436758094e39c400151679e512092c864d22f34b657,0x61f31f59c8c9e708ce1b66cde396e3a6921ea0038c2a2cf4b9fc2100413695259348bd0,0x35102c045b431d4923246847a7dcf6a42bf57fcff4094a19b13726dcda9caf1cda1b82f05f8c035669ea0df7bd9818f3ce9b3b79c922703c6007185459e973f8420081749645,0x26d26413f044c6f4b80005459e79442044,0x1c6808720f9df41a6026c9df4b497e880617be348739a73cb30185e4ef98a2dc0381b8ab2d25ae674d79bcb5801e6e30aba5c2,0x49e5e49d9d1378b5cce9ae00f371855d2,0xe27014a03006c0870262c099fc562ac95801823c13c94c0c7b203a58c032f30a5f5cb290cf61550159d335e671b378eed56f9952d65a8b4bd40079b8c2a,0x69c0a1b15780665000147d1ed880ba63,0x17601e5e0bbd772ed0326c801e551f6c2064,0x64d61ab0028fb666,0x27600c87e77cc5003caa3edf04c820,0x410050099a0322640074ee74ee98d29a402b3b64f02919027460cbf02106a75003cdc6e9f3cb3c2,0xa54ad94404275003cdc6e998fb622,0x62c0980d548a8d27ba674f0d001cf2cf0cc85c,0x256c9d296528830149e323e1a3a774c6c0d29a40213aa77803cdc6e9f3cb264,0x540c8006bf87a800e19983e5e,0x18b026035522a349e052799a355400e79678666e898caa1f,0xa43886e0030f44c61e,0xea40a4f49e73d4d18039e59e199ba263] ++ [0x2623980033188521a,0x8ba03647aaa0073cb3c333188361f,0x138e314626cf89ef255044f62961c276aaa02b3ca778108353a801e6e374f9e59,0x1763a6d80b4788e71d23ac768ef0e4e70127fef3c8790d2640623943a9db11889bce75eeb8c681579003a32c608a5136264388687dcef19702106a751be3c87a4ff22945af19ea003cdc6e9960c41e,0x8f605c87c8b3f46f8f22168f8d90da9c441400e3720b066ed23c3898,0xb41c83505a1041893107800b0620e0909412,0x217b6a0193f0fcc9d2260627dc3c3d8774c900d9eef224abd231a1c214cf39db0700841a9d48a516bd40079b8c58e19883e66,0x194525c5e497a419c8462031312612f803569993917274371130213a8d82d60079b8dc33107cc9d8,0x189fc6362b4553480567ecfa45a8a5ea003cdc6e99638662,0x27849d296418084ea0079b8dd3e198c4bd0,0x1e5d8bc177aee5da064878177571ba3680c790a9dd517c2da12006c9d86caa5279a097e0420d4ea37c790d81b2868eb9d3803cdc62c70cc85c,0x29406801b034a6927f803cdc6e99638664,0xea29d8be9760a30e300c024ea939a612fe5f09900d9671621b40763c93c0a4f39ea52c384299db072231a302b40a7f8108353a8f49fe9f2b5801e6e374f9fc3,0x214cb396200e7f144a5c,0x199baf24bd20d49a370188c5b2cb65a6a48c99fe89d13d6b000b1cde0990c422,0x4b52f4031233d287e77cc500ea0a0528244f89c694d20159db278148c816e27460d033fd3e40841a9d400f371ba7cf,0x13fa784ad32e0564eced93c5145e100a0c0420d4ea0079b8dd3,0x65691a80028fb65e,0x38bc6403038fe00f0cf8709e,0x1e5d8bc177aee5da066849c84bc98a5114a9386368400c2f8035699a032e64e4ec8b93c310331522a243283c1a0213aa5f803cdc6,0x6f0098122be572512625289a53997f3940358bb6c1e8ef1702bf88ebf64e019430ca99637e0205b0c6a3801f428c819132400f374845db,0x118530860e079833a34f6c4e7131f61ecb984ae24252fcc8b7001f4296b003cc22e78682060,0x52da5c4bc05286337906030be00d2c6584480f6a1664cc919a4308e1960102d803e852d60079ba422,0x24736c6de84c002811f3c3462,0x193b719c4c7db63095c28480a50e018748c597c3348e1960005023e0f3fa21a,0x1b6013896cb5091fd49c001473c3860,0xdb009b6f4268200a51049c7f406d0f2c6584480f64308e1960102d803e8550d0079ba5da,0x36c026938feb6f42682006814a1e4d02c13893a3d00c2f357806688d0d42a8619532b658de1bcb7e0205b0c6a3801f429ea003cdd2,0x25b2311d21011b80d6dedcdb623c3348600816c88d3b40ad12332df807d0a6bc00f306cc458,0x12101c9243987b840166e4dd00102d89de76815a24665bf00fa1400f318847c2,0x9bcf893b4519936ea268550c0102d93b40ad12332df807d0a007983662,0x3e605c0993a266d8ce21b5790d922eb739171f1272164147f4c600d1e00528aa1542e8611c32c0205b0d1aaa9da056891996fc03e85003cc1b,0x1320252754a33242b118bfa7363e9a60e27239745878014346cb11c0102d93b40ad12332df807d0a00798c655,0x53a7180605793ad69b75171e0050cd215470cb00816c3473b40ad12332df807d0a2f874a8b003cc63,0xd2554ad24562ac652d21d2c26a52ea602d4959dadf80816c5389640ad1233203e8523177c5c131518a2cb5801e62c70e72d2,0xda3b45ccd4088911080728ca9b4a8a697b3937409de76b7e3b2a953199c4b4c95dc32951ca5518bbe2e098a8b49502b448ccd180205b007d0a5ac00f31638639,0xbf000bb351494df4a8c4a403e852615248c5df1704c54628b2d600798b038,0x800328d42fa368c5df19a0205b276815a24665bf00fa145f0e91704c54628b003cc58,0x4de4ed1491c729b751c4c54628b4ed554056890106fc854cc96c01f42801e6,0x1564ed0e42a000d70f806211f23b428,0x74f23c0a85f0c873007d1e8a4729099cb00068b3c3e011391da,0x1d3c8f02a108221cc01f149099cb93b27a8f9ca00068b3c3e01139029,0x65bb37e6554828f800b3c3e006889c8,0x1300a80f93b21a5d9952d85ac0852139472c001a2cf0f8044,0x49d9441303b0782d603cb600387c0318ab9dd2,0x4905108bc0e0710f92b53b1d493a9d54204b0ef0a5f5bb254a766593d802b48c0617c3a4ea8b59955beed40796c0006b8611318e455ce,0x4905108bc0e0710f80613b3c35beed40796c366f1cecaa5764fadecc0c962751424297b0f50001ae00e45497e81987622,0x4d58ab25600602749da4b031eca759630a5ec2aa3165ae0180f2d86cde3cbaa4898a9100c2f8749d53d400068b3c3088e45466,0x24e50493a1e43d04d02b49a5d52401f00cca96c2d698a9100c2f8749d50003459e1844722a,0x2568600c418401c0e471845d0,0x1434a6900a8649454a0d00038063e419f8c22,0x3201593c6c001c0e419f8c24,0x149e2694d201508810e4ed2aa52002cf0f8063e473ccfc6,0x15e0190281642b01083400e018c565f4f977a5c4,0x6d7d2f95febf94d2f67229e18fad6000685022efafc8c2e,0x6dbeb7b6f4df24852d4ece453aa7863e67a6cb09600b904108e10e0525117f4e6030be1d27548e14d2f6658d516b000344b0898c73c81474845d1,0x24e08b1194ba4ed2c31a0559632a470854cc80fa5698a9100c2f8749d5010a4e000d167864b088e79e67,0x9c8078120c421934cf638b3b60e446a5e5fd39a62a44030be1d27540420d52700068b3c32584473cf,0xcca4e8156dc854cc80f0aa2282f800b3c3e07239dda,0x61798890326340ab796f0cad952383333b5ea00381c851f3bb628] ++ [0x12769484201f4ca76c9ea634c20d010a4e98a9100c2f8749d50003459e192c2239,0x127421529a56002cf0f8063e40978c67,0x106a76bd800407b666,0x8b03005179b090326340ab1f6fcde5bc32c656ca91c19901f4d29ac9e4c54893c3d400068b3c3e040791db,0x282318481563ecb11c19901f4ad31522a62000d16787c07ff23b467,0x9c80900f10c18a7b1c588d4de98d362fe9cd315220185f0e93aa8a6fa5462614f0fb2998003459e192c23c8,0x12724ed040f21e826cbaa4605407bd8806654b616b0214e1f65334c54880617c3a4ea8001a2cf0c9611,0x5600c4d15632766216b01e6cde3cb2807219ecc0c9630a4e616c0389c16fbb57d6f61ea00055c33306821c5,0x26ac5592b00304a08ed3a0389c29c98b5beed40796c366f1d554b22f4fae01c867b303258c297b0f50002ae1998b21a,0x470098188bafe4fe24e3fb27406cd4a765a8b580f2d86cde3aaa96500e433d98192c614bd87a8001570ccc59,0x34fd97da790a5ec16a000ab8666,0x42f3e2002c0709410,0x40e02e4915780f2d86f8f21f078e85a3e48b2d66d50500055d22c23c39d0,0x1e501c25605e07c0e55eb7dda80f2d86f8f21f078e85a3e48b2d66d50500055d22c23c3812,0xc681897c4688caaf01e5b0d9bc79165adecc0c49ef50002ae920516874787127cc,0x32a053e02550514ca1a7e93d269ee3d0774b49be3c87a4ff2ab5587c1e380055c1e91611e1c,0x18d994725df1712e0988002a2c0682062,0x4bd9424ac9349d99e72ea181c7689c0061d22f8036a13c87a47c0f21be2d25a8b5adf76af1c0796c02a65614bdca7a00157078658,0x46e50ce356a7540796c3160015748b21a31f10b648,0x8d8139b8b00eb00f2d862dd6bcd000aba4590d7110e4e,0x4ba23045c0796c000aba4590d11789cc,0x11b9c536957012a8d515e680f2d85fcc5a73a8e72c002ae9164344d2598f8887,0x10d812a8aeb9d2b27a91386a3c9d99e72cb580f2d8054ca97f4e69a5ee53d85e949a780055c32c8682063,0x2de0220708a92193a72a5da5a338989ff3fda9294941a7069e600bf00c3a45f0b496b5beed40796c7b80569e995a880015707861a,0x40d97c6340c3ae23e4821aa279768a55780f2d86cde3815a7a6564596b790631ecc0c49ef50002ae19643862,0xdfc089e53ce784f000c69301150a063fe5ccb49dd22c04d58a4e236ac00c12594203cb648b2d60569e99581900ea5d44366f1deca4f3fa036a516a7a80015707864a,0x176bad70008946a0d1e91eba1d0a4e,0xc6c4d240bc006ce5a5579dd42d1f1e418c36a828923ae78a04d58a4e236ac00c12594203cb648b2d60569e99581900ea5d44366f1deca4f3fa036a516a7a80015707864c,0x8b616fe05e3e9e56c479cf09e0018d24c418602553aa6cd9a98f14ea81375cac55801824a4908c11623728601d4b818f64dabc89171f127a4e49a859051fd3dc7a0ee98c01b52aa20157b94f4b496a2d66555780f2d86cde3bd4000ab83c3,0x7cc0606d8155546540796c366f1e6d18d446f66064587a800157088c56,0x38b749c02636c6a8a31b85ac0796c43c88155b808b1368c6a23aa000157088dd2,0xc7029c00981c142295f5cc440a056a8d509b4e0155a2043c5a4caadf76a03cb654f000ab8246,0x935b4480023914924be69049a50,0x1280c7f809d53696b74bb01e4fca013fa7d562ac9583c9030070520a614227c52adf76a03cb61b378f53ea94469645e9f5c0390cf66064b1852f61ea00055c12295ccdc4,0xc9a25f06f4d43e11400c00e75ad41589a2989552063d996300e14cb290cf60b496b01e5b0d9bc7a9ef50002ae0914ae66,0x1831aac5109b378ef50002aeca6d2a54,0x4cb72b201c0624e1b378ef35d7556818f668216b7a8001515f8bdbe7f64b297,0x4d401c98a5a403aae5ac6e0dd1aa36c0796c02b554cad4f000ab82452bf17a059,0x74c57a5560b580f2d953c0a995852f72aa80055c12295f8bd0,0x93834868cc896c680073d25585a40796ca9f5480a995852f724596b000ab824533f149e58,0x45a0b3b3daa0da79802fc0326b49c1ae3286b0d802689dff3fd4112851ab5434064cc89902d203cb654f7b8054cad5a9b9566aa80055c12295f8a22,0x243366fce64910bdf480871ae41f3be831ef412218d78e03cb654faa53726d9d369e030c51df2d2b58002ae0917a5d12c8807696,0x1f203836659ca17ea92eae2834e0030ef98a01d56ead4dcab25a4b5adf76af1c0796ca9e054cac297b9554002ae0914afc5,0x3e40713800c3be628b4adf76af1c5555d02b554ca80f2d953c002ae0914ae20,0xf901c4e0031c081386cea5522a32d2b7ddabc7000ab8257e7f84b25c,0x3e40713800c810e0409b6b41155a50c0c7b357eaf1695beed5e38a31522885555d02b554ca80f2d953c002ae0914ae59,0x217cb585c00239179a4f2c1243610,0x230cdb93a240400e58f47e371a8ec7214,0x2ec563cb6636a0044f5d028b43a3cbc7e,0x823588063d1406fc4b98002fc1e59606e3531044946a,0x320b43e0005f821d31044d838,0x89e13c0032b156580405de09cf2d2abcdf1e4406fc5f93f33e0f1cb980055c1ebf2cb08f0e9892c1125235226c,0x55a9640ac500ce01e5b0ff0005458e911785cc,0x12861b564018f44b4bf27e60015160224ae8f07966a,0x18acc8a650bd9774aa00bc307828b1579b337c790f83c77a800151603a112523fa3d9e0f5f966c,0x2d042b4d6813c2a0110a9146039e423539c5c8091772d603cb61e9ac359c06a0a2d4ab0ff2612e0aacb7bc6000a8b1d2ea9fcf26f3e9c4ee75,0x1c88af2808ccc01cf4a14bdc9640d41102e054032384054568a8f13cf3825a4b5adf76a03cb62037e2fc9f98005458e97082274,0x7222bca5beed4002a2c7844438,0x69e5ac558c0015163bab759a9d6aa957ae556ad,0xb280e4090235b11eccc524038c6bd20310a514bdc943031eccb2a080d41102e05a0a81900c814805e724a3cc5a4b5adf76a03cb61b378e80df8bf27e6f510d0005458e97082276] ++ [0x18810f097e0005f822e,0x173022049d1369404002693c7a47248fc6e35178e45bcde59048614,0x3e95aab197582b128f29db55e6f8f21f078e8310c8005458e923fafd53a9dc2432,0x128603b650245cc08d713ce032b816f2ef5bab59e93fc80d55aac7e2fc9f9d4fade5a4002a2c74b823916a3fa3d7e6f2faa11,0xf280e0aa5beed40796ca9e9c0002ae0843a5c4,0x3930ba641c801cf4a149717b95766248bae65ac0796c75a7c1e3d4f692fcc002a2c70421d2,0x38295f5cc4964056ba27032ab7dda80f2d8eb4f83c7a9e00151638210,0xc8a0fd8b4bf3aea00151638266,0x3e95a80c41782704a0a22994229c548a3818f64074363265ac0796c366f1de94297b95aeb7015aec656a7d757a800151638214,0x56a833060fc1eb0247aa0398e9430fab90a713c280540a301e5b0f49fe556ab0bbd6b2df5baa7d42790f4a14bdc02b5d8ca9e0432032bbd752d2001516383c4,0x250cc580ed940755aaf0032bbbd2852055ee576aeb53cb496b32a03cb61fe000a8b1c1,0xaee683e40229526629546267d29bb877cb6cca26201b2f96c2d531a06131a29818f6650cbd0921482805109a14cb52af01e5b0d99be3c880df8bf27e67c1e3d79790f4a14bdca7ab59ea000545808f4b87c4,0xfc06c0f3e4882aed66acc596b700796caf2a4930add4c6ee0b83b676ea551898d3925c5312d6000a8b1d211068c42e,0x7d03533168ad059eb380796c58ab1abca6a52d21d63a925ac0015163a4225a979722c,0x38b0d612df76a0015243c2aa,0x4d0592b20002a482f58ebf60b27beac,0x4d0588a66b6d7eafa1d0398720235f163a9c31aa6d4aa9776eed8e4bb84a88c4b89704a75eccf99c4c550d3180f2d880df8bf27e75e53529252d21d6b0005458e90883462,0x3c81894300ebfc0c786af8d000d93b22cb516b01e5b0d9bc7af2f50002a2c74b87c5,0xf400dac350e50cbdaf41402684ab00f21e94297b94f4b500f2d86f8f21fe556ab0f83c7af20015163a5c3,0x122de5deb756bac28c51bd7f01cf4a14bdc9432ca8202b0440b816d812d603cb61e93fcaad56579000a8b1d2,0x10cc4a7b2c80ad82af2eb4f819578e03cb60005458,0x55705e0b0108308074f65948655403cb6583000ab8066,0x4cc8b6b01c5aec1a0842689c002ae7f14c421,0x8bd5732f580e3ca8c48ad0f9895beed4002ae5f846e35100cc7e40,0x2492001cd2393c9220209149a4b,0x1e7c4f85f03df7ac071f281b582f916e2df76ab556c3cc000abbfe5f0af4bc2029129962e,0x1c7acf75eaadf76a0015784402c,0x162008bdeb125ccba1ff000abbfcbf2f857a371a9784052198fc9439,0x1c7acf29ccadf76a00157844038,0x2cfa9a01b43705e1e3003aa71101b4f26f399d4ee4c,0x5879bb631e7248b1562de7d8663ac71e03ee7daf6a42bf52f1614fa18daaeff1ff3fd4c684e50cdca09544158350440d81882e05a0a81a0330645ac0796cb06056c2195000ab81c2,0x14893100da965aac1d8d000ab8062,0x12728249d09a1e43d4bca4700ec758d02b610b599501e5b2c180055c0,0x3e603155c6d8dc943031ecd042d603cb61b378f60ea7d8f806f50002a31f4b8bcf,0x2b040775160ec7800545c,0xaae36c6a8a31b803cb6583a9f63e01ca1b22001518cafd2,0xac009818aac2845200e2f2f600ad929a872e24a26ac05acca80f2d86cde3d83a9f63decc0c807286c8bd4000a8c657,0x2c80d5146055555939426540796ca9f63ec88005463,0xa496180e0382886c9c74e004c062462e3125b4b6544c056b022790c84d04594a9f63ec180f76ab7cca96c2d65a4002a,0x2165401c9,0x83565400a2,0xc880e026fd5042130018b9fc512964aa53,0xd89a76d76600ca2135127acb800c5cfedf14b25e,0x2320187b4fbd7980e0332724d98db3259914a2d93cf52cb800c5cfedf678a59,0x2b58013c9d4fa6d38,0x6b5801629e4fac15e,0x8b58015eb058ac966,0xcb5801929e4fa7538,0xeb5801929e4fa7594,0x12b580192b058ac966,0x1678c00369a7aa77359bcf275389fcfa73,0x61ea00126974df653295,0xcd970076d3ea1,0x7e8e801fafb7bbe5eaf3,0x20b2c00e171b81c4,0x24b2c00e1703b5c4,0x25b2c00e171b81ce,0x26b2c00e171b81d0,0x27b2c00e171b81d8,0x28b2c00e171b81da] ++ [0x39b2c00ed70b81ca,0x3ab2c00e1703b5cc,0x3bb2c00e1703a1da,0x3cb2c00e174b81d8,0x3db2c00e174b81da,0x3eb2c00ed70b81e0,0x3fb2c00ed70b81e2,0x42b2c00e071b89ce,0x43b2c00e071ba1c4,0x44b2c00e074b8dc4,0x45b2c00e071b89d6,0x46b2c00e370389d8,0x47b2c00e071b89da,0x57b2c00e8703b5c4,0x5cb2c00e3703b1ca,0x5db2c00e071bb5ca,0x5eb2c00e071b99da,0x5fb2c00e071bb5ce,0x62b2c00e071ba1da,0x63b2c00e074b8dd8,0x64b2c00e074b8dda,0x67b2c00e071bb5d4,0x68b2c00e071bb5d6,0x69b2c00e071bb5d8,0x6ab2c00e3703b1dc,0x6bb2c00e3703b1de,0x6cb2c00e3703b1e0,0x6fb2c00e071bb5e0,0x81b2c00e8703b5ca,0x82b2c00e970395da,0x83b2c00e076b95dc,0x84b2c00e076b95e0,0x8cb2c00e9703a1da,0x8db2c00e076ba1de,0x8eb2c00e9703b5de,0x8fb2c00e9703c1da,0x91b2c00e076bc1de,0x93b2c00e171b89ca,0x94b2c00e171b89cc,0x95b2c00e171b89ce,0x96b2c00e171ba1c4,0x97b2c00e174b8dc4,0x98b2c00e370b89d4,0x99b2c00e171b89d8,0x9ab2c00e171bb5c4,0x9bb2c00e171b89e0,0x9cb2c00e370b89e4,0xadb2c00e270bb5ca,0xaeb2c00e270bb5cc,0xafb2c00e770b89da,0xb0b2c00e870b89da,0xb1b2c00e970b89d8,0xb2b2c00e970b89da,0xb4b2c00e171bb5ca,0xb5b2c00e171bb1cc,0xb6b2c00e171bb5cc,0xb8b2c00e970b8dce,0xb9b2c00e171b9dd8,0xbab2c00e370b9dda,0xbbb2c00e171b9de4] ++ [0xbdb2c00e171ba5d0,0xbeb2c00e171ba1d8,0xbfb2c00e171ba1da,0xc0b2c00e370ba1e4,0xc2b2c00e174b8dd8,0xc3b2c00e174b8dda,0xc5b2c00e171bb5d4,0xc6b2c00e171bb5d8,0xc7b2c00e171bc9d8,0xe2b2c00ed70b99ca,0xe3b2c00e970b95d8,0xe4b2c00e970bb5ca,0xe7b2c00e970b99da,0xe8b2c00ed70b99d4,0xebb2c00e870b9dda,0xecb2c00e970b9dd8,0xedb2c00e970b9dda,0xeeb2c00e870ba5d8,0xefb2c00e970ba1da,0xf1b2c00e174bb5d4,0xf2b2c00e174bb5d8,0xf3b2c00e970bb1e0,0xf5b2c00e174bb5de,0xf9b2c00e871b89cc,0xfab2c00e271bb5cc,0xfbb2c00e771ba1c4,0xfcb2c00e971b89ce,0xfdb2c00e37139dd8,0xfeb2c00e373bb5c4,0x101b2c00e3743a5c4,0x102b2c00e374389d6,0x103b2c00e871b89d8,0x104b2c00e871b89da,0x105b2c00e374389e4,0x107b2c00e971b89d6,0x108b2c00e374b89d8,0x109b2c00e971b89da,0x10ab2c00e971b89e0,0x10db2c00e271bb5d4,0x10eb2c00e271bb1d6,0x10fb2c00e271bb5d6,0x111b2c00e271bb5d8,0x130b2c00e273bb5ca,0x131b2c00e274399da,0x133b2c00ed713a1ce,0x134b2c00e274b9dd8,0x135b2c00e274bb5ce,0x136b2c00e7713adda,0x138b2c00e874b89d8,0x139b2c00e874bb5c4,0x13ab2c00e2743b5d6,0x13bb2c00e274bb5de,0x13db2c00e871bb5ca,0x13eb2c00e871b99da,0x13fb2c00e971b99da,0x140b2c00ed71bb1cc,0x141b2c00e871b9dd8,0x142b2c00e871b9dda,0x143b2c00e971b9dda,0x144b2c00e771bb5d8] ++ [0x146b2c00e874b8dd8,0x147b2c00e971ba1da,0x148b2c00e871bb5d8,0x149b2c00e871bb1e0,0x14cb2c00e971bb1da,0x14db2c00e971bb1e0,0x14eb2c00e971bb1e4,0x14fb2c00e374bb5de,0x150b2c00e971bb5e4,0x15cb2c00e874b99d8,0x15db2c00e974399da,0x15fb2c00e874b9dd8,0x160b2c00e874b9dda,0x162b2c00e9743b5de,0x164b2c00ed74bc9de,0xe6bc6001b8cc22,0x7990d0002476,0x1193c6000a0a876,0x51cb58001a330a0442e,0xa556b00044c8,0xa596b00044b2,0x14bad60006894b4,0x14c2d60006850a8,0xa696b00050c0,0x536b58001a110c49538,0x29c5ac00110697139,0xc62ca80034fa,0x1903d400198346e,0x3bdb2e002504044aa,0x1072ca800ccfe,0x251d96007138dc33398fa3e4,0x9d765c01d131977b620,0x13b6cb803b666,0x9dd65c01e5e0f6cc820,0x27dd9600718cc1ced161308f,0x1422cb803b65e,0x28f5960006b87c01198851da,0xa5365801c0e319cc622,0x29659500700c65f4f977a5c4,0x29a5960016787c61298f8067,0x110214bd201d68e4e49b2cc8a516c9e0018bb7d9e2960ca97,0x1918c6803b696,0x8ad2bb25e4cb35752f5decbc65980062e8f0ba5c6,0x15fb6c000a14058,0x45cf39f506d3cc017e01918cc536b890a890e5986dd9397581cbf97daef5f1b5d6897ec2b5e68a51699a42acadc9ba031a8e00062e174850a0,0xb48e758cb9c742e6c0618a734dae245986dc6690a800c428e0f179e59,0xb36a2a41aea4bc71949a610188ddb2a3196ca48c980e6d8cfd1e23eca17cefbddfb5f68f27b2a42a66807e4d6bc003174785d2,0x166d2fa5c906ba80643e7d2669b9c506a6dbdb6000c428331638238,0x505686cddf469cd554825f4b920e49aea390a4616b56c686dd469c475aa4b1936f6d8003170bb428331607210,0x2270cedda198f354dba8d3898c800661e8fc6e3543088ee2f1c8b4627d359d7abcb,0xbe1952fa4b679ed95e8a193ce788f000cca794ab7b5e33511901bf1478a3e2835375adbf1a36c0018b85da14198b1c1,0x2318a02a2b312001e8fc6e35e58b47240,0x248d4004f249348e2221f348245,0x46f241182316526172be566bd118f4a037e28f147b536de5bf1a36c48400310a0cc58e5f35a439,0xeb89710e1d1d239674ce59c2340248c59e236cb124c0e5acb576c2d8e552df8d1b7b6c4787a5af3937409de23000c5c2ed0a0cc58,0x2d238b480e31c542770c00310a0cc20,0xcb403ad3215664dbb2c800c5c2ed0a0cdc0,0x450018d5cf11d3334001419b8240,0x17700980e6d6e04c5208426003170bb4252c9544612,0x26ca0002376aed80385da208e46a2f168c47e331d92c7bc4] ++ [0x587be08fd23a4692403b2f37485ea0cf6b4269e600bf00c8a0d78cd446c819732de5d664dbb2ca150018b85da141987235,0x2ed80e02518dafb348446f4c335e42a003170bb4282488c8234,0x2d236d708e09c2b8383697c0062141982050,0x2ce38e71afa1b5800c428084fa7852,0x1770070137eb98b30a5f7d20332fc50cc19772e65b664dbb2cc4602a854cd19941084c0062e174fb428,0x108d9802682109800c5cfe2954b253,0x10b2d238d83ee4120a4366322613be86d669b3233b85c003173f8a660d8e0aa10,0x636d12073f46bd14a2d0018bb224,0x19d80c46eb4cc9800c5c10d8e02622,0xcca030d143f3be03b33c3e916003173f8bc1129983638,0x187b0e04617a833a6600bf39f69e03231bee7dafd523a467a50fcef98a6bd11a14e400018b97cde09987220,0x8b4f682a0cf69802fcd500062e5bfc72221b8d4b210,0x1951e7c7d7a2864f3e333c4784f000ccd52d918b504e88791ba5d664d516999301d9a7344f7c81119af000c429e7f2f9bc5eaf044a66,0x115a57015cd799ad55eebdb75ef15e0bca03f31966ca2003174785da,0xa0b6600736b74e0031094c9cfe6f178221,0x644cdb6a6f7dd6bc37925700f8ac6640ae4393d9b3289660018ba3c2,0x3cbb1782ef5dcbb6d1d09c538a00ac1eb3ca292f25c90671b21a613948c53149c31b918b3000c5c6ed8883410,0x1a8c31115bc90666ae71bb5490e670cf9bb37a80d62ac63958e21426ac798ed2a2314c400310883439eef2cc8d0,0x370861022e4c6003131d93df3230d8a2c,0x6d5daba57004738a574e20733842b85568cd90154a9716e25b9b7d70d2980ccdf2731b203770634e51bd3765c32319f338988be00d6a8b4ccb993917274b326393d90c0062e1f1bb7c5,0x115a57015b6d6d0b3643ce59b80062e8f1bb7c0,0x2574562cc0031747b264,0x3becde5c006262754748be000c5c6edf04b01a,0x5a231b1961c22945a0031765321e,0x119ad1da29368a516800c5dbeca643897,0x25f43b35a6373bbc83180373a9e437d9d80062e1f1bb7c1ecf5d3258,0xb446360ea2191f9e33b2134528b40062e1f1bb7c1ecf5f9e99,0xb46c9179803b698,0xcf380704815ce990f3966ece79e80062e8f1bb7d9,0xbb2136af223e21641463006e7556c790df48f75d0d1d3815c1d80b0567bce79cb21a13cdc00317478ddb,0x3362f1277369b00018b87c5e7f079a64,0x34fb98c0070c3620,0x327e53e3f322cf61dd01b3e27bc8c0018b87c5e7f04cc1f,0x49d3bc65f3f80387c5e798b8266,0x340015cfb89f0f5c2c458400062e1f1bb5d8,0x2ec74db5a18e91e239c758ed1de1c9ce0247a4f21be79e04dffbce75eeb9e46768e50ea38c608a514626c4c3ee82109b5e88c0031764cdcfeaf5f9a1e,0x48da1f3df37000c5d1337079e1a,0x6453693e2d143c4140374198d9e7a0affe0fc1ba0114a2dd039f337000c5d1e319b83cf,0x27b80d32f23245c9dc07a1333681cf99b80062e8f18cdc1,0x6584a607249ba072672a7ba6201ba0a45c9db7971adddbab6f706e06854ef99b40e7ccdc00317478c66,0x1691742e95ceb9972da231aa2d502ea38f66d4563f4bc972419c646272806262c7a984be00d5a665cc9c8b93b82edf815d0d9d333681cf88a516e6e0018ba3c6,0xb36a292da5e4b920ce42314c29880062140682022,0x615a1d277445a36ec030e917ccdc6690ab2a01fa1c0062e8f4b821a,0x19ead1615c2923db636f91664909a2945b9b90aa186566351c00fd0e0031747a41c,0xda2e66b241182574c78e97b19c4b46ecdeb2577067f1b253d10ef8b826200188501a2c77f96d2,0x368ed173354c78e97b000c42863f7d922c,0x920a274601cd1694f1b5c8b9d7374423133f68ddf36c770c95bb52237a6ecb86894b46713100dd159b90c32a726e8007e870018ba3d2,0xb9e07346242726e813be4391b9b80ae8d33203f43800c5d163889922c,0x1a4aa9580e5cab9324347259c798ed2a253c738db1c2c658a9631ae88462728cfc8d90f8dd3566e726e813be433b2a940ae8d3326712d32501fa1ddc1704c400317443422,0x2482833005f991611018dbe8764793ba3d92a5a338989529d93a45f33719a42b90321815d1a66407e870018ba21a,0x30b01791ed8ce21b586ad922eb739171f10b20a7900373f690c8605746a1842e854cc80fd0f9b909800c5d1,0x123f09c5d6e722c06a13d228550c000c41b14768cdc3,0x331df9d2200310a3b5c2,0x61802b22f4900dd27a44cca15430003106c51da,0x9160370be4fb44056d1e7ac87a50c6b2b6548e10c2153328a516e91001883628,0x19e700606c0b6cf39691cf4003171bb7c3,0xb459322a815bd179f4b67ac868a516e910018b8ddb,0x2ba033ee20c39892f4dbdc0fa5f48800c5c6,0x490c6ba300adccb9771c06253c6da20e519fd22664cd17c3a46712d1bb37ac95dc170b46dd93169565403f4c000c422,0x184e8749dd33a4ed1b76d2aca90a80fd31a440062] ++ [0x494a2694e4714e597f88d9034d00051cd33104aa1a,0x7cc0b8136c6d923e24e42c828febc801b9fb4dbaf75cdb90ba18554001470f9fd7e69988259,0x53a7180617c01b141ad3736a6db34e65c02b84b0ce13c316e0cc99a431a680028ed74387c4,0x59d5ee9f18801b4d6c358627a4f6a1187278506f113b63a5ecbd53680050220d043be32,0x14d29a434768cd15a2343cae75409af864e99f4f62fc5b8c29c81552872d3997f664db006b5a32264245c9dd3a6650aa18d34001476ba1c3,0x73b691ce39b6632240980c71f09cef98a2dc0399936e3348555500051c5e7f04cc59,0x39ad3d26d9a81bb815b5b7d6eedf9d3e6650ae9a000a3b5d0,0x1691cb394724e5dcab98ac30a4063d23be62ad7df361203a4ea3c65c7f8cd2157f6054d1814d428e196199d34001476b8a58,0x311b42d31a6b4b7fef3b4f3d340320993a91520d58ec314524001408bbfd54c169fc10,0x195dacc686b0788066a34630a4bd19a7f664cde000506011737bfd5e0a60b500,0x1bdcae045acc6867cd80f1c7d6b079cf11e13c0fedaa1bc8d2001418045cbe6969fe12,0x27664ea0c066a54f1a9009da2bef7eed7dfabfb7cef919a656de1bc98d424054d1999320644c980e352dbb51014d428e196215d34001476b8bc2,0x158530860e079d1a68c62c194269e626c493db7063ebe187d39612b894a00dd4c038d4b6ed4522d0aa1802a68c0a6a1470cb0cce9a000a3b5c5,0x34f2f8018c26879d22f803688615c35926efea702a68c0a6a13326690c238654cb34d00051da,0x37995c09a693969ccbfb176d8035de2e06b4644c848b93b8bb16617bf00517ec475796880ada3cf590f5418d6f2de19632b6548e10c215333a680028,0x1faa401c7,0x18d93991b11ca23412764f6aad3400edf17a5c3,0x117c0a3bc57803ad1e42941412f1de7d5727b4d6aa0076f8bd2,0x5e80292b4d01a434a05721eaad3400edf4f8422,0x5d807977aee5dabc0065eab5168cd9015c86628efc3f01dab75649ed5400edf1785d0,0xbb00f2ef5dcbb57800cbcd69e82014d5d0fcef98a01dab64f1a434b68cd9015d5990f5569a0076f8bc2,0x72134254ecc9c099c66768d40661fc4c72cbe4ad944b4cc99913200372449dd5f0ae155a3868e9dd31b202bab245c9ec87aab4d003b7c5,0x1c84d09401e1323359e3a,0x17601e5debb976af0007954010,0x191b1d11e7007042230,0x34ee9d20070c3e14,0x8640480b9fe3d279009ab0b44f65909b58cd1f127a4e42c828f400d914e05b13583c45f1d343489d13cc69a475ce9c0099e1f37afd9e79914012,0x6baa3d80335aeb4d6568e1a1b202b80302606c0b7fb045b3c879eb586aa0076f87d0,0x35d51ec0070c3e16,0x26dd4f24bec038240a9ad54c884d217b2ea0515e5a394093d2700d914e05b117cc87ac35b6aad3400edf0c3e12,0x2ea7959ab454e03554a4f31ceb9e44ae74f2bc0a9e437d6cadb5b5b6992a4f643cf5ac35b6aad3400edf0c3fc0,0x2ec03cbbd772ed5e168cd9641d6d90f586aad3400edf0c2064,0x26ea5d42a45460028f3cb25c,0x15001462caf2d1ca0d3400edf44345d,0x2d1eb2a12fa4e36bbd7980706015d7462f20eb6c87ac0066b9d6fae35a6aad3400edf0c3e1a,0x17601e5debb976af0b472812780dd7a0335ceb8d6fad320eb6c87ac35569a0076f861f,0x5a35792827ac37d7dadb4d003b7c3,0x2a102204a359e56b0788f000cadf742e8c4e89f01e1b43d95d75b3d5d3d630ae155a3364056ea643bb07a501bf1d676975feb0d35aa801db2c0447217,0x8df2b80add4c8775b3d5d3d7fac355003b616,0x5a18b9164fc1eb8b7168093cf8bc7a9063d16b0867199e2d8003360d613d3696eadd189d13cc740786d0f657015ba990eeb67aba7aff586aa0076c3658,0x2ec03cbbd772ed5e003360b81b4b7661b4aebad9eae9da3364056ea643d7fac355003b650,0x17601e5debb976af00185f360ec2d77b0e1b5a395c6c80add2bad766d2dd3ba9aff5867ac87aa801db,0xbab3568055d8d9f760a29463e953c7180900c56aa9d39a612fe5f35b80dbaf7ff07db7c16039e43d23d2790df18e34093d54b1e80f0da1bc3d8b0eb9d4c29963aab62000b858,0x1412ebde563daab62000b9c2,0x1aecc5e0301b277636c586ec79279a0d89aa8005c,0x7b3b1c009a,0xa1a5349a6b63803a264,0x52799a302bb2703e0bd35b1f556c40070c3fc4,0x22a1ccdb3bb449db2ba3535cf0daa17f4e672e231d954a7153497e300a0f206c8d34000d1992fcbecf342022,0xb4519cfd1af01db2c0661cc4b86ede81431b3ccd196d2f8749d56cad91aab6269ad8e000d70c3e66,0x2b074f2bec0f01b746c158326b4f49ed85a844f0a0de22764e2e9193b520269b4e349d6467ead1380602c25712e17f4b9171a12028634c5e2ac4989f15e210196fcbe3aa3a5b234d6c7d89aa8001ae1f17a45f,0x16bda04f2bec0dad44f49eddfa784d69a5e2276caec9cde01338cced1aa6d32127618ad85aa88d10a072f7b3406621c3b6ff1517c2fe62ce927375472f556c4d34000d70f8bd2,0xee5a2372f0f12c9d31bb24d81a402bb3b666ca4c3b23556c40006b861f,0x9eb81d84c9d898778cbecfd89aab4d00035c3,0xa800a63e34605764de9bd9b434d6c7d89aa8001a,0xb0e90e11a012e0c9e411bc3a604c064577a477cc516e01c9921222344281e14814c81119551a302bb26d55e2bcb7a6f669ad8faab620038bc2,0xd32f22e4eed10070f8a25,0x68c0a814c4f896d118d8ce81cfd1b035fa6b63ec4d55b200024,0x6d3da5b5001c5,0x305ec4d55b5401d2] ++ [0x303ec4d55b5401d0,0x2ebec4d55b5401c2,0x6cadb1b54001f,0xd93b5c0064,0x27aed7d35b640061,0x15dadb680067,0xd1edbdb800]
+def q153 : List q0 := [(1,true),(7,false),(12,false),(19,false),(141,true)]
+
+theorem q154 : q150.all q144 = true := by decide +kernel
+theorem q155 : q151.all q138 = true := by decide +kernel
+theorem q156 :
+    let csK := (q150.map fun s => (Source.clause 222 s).map q0.key) ++ q151.map q148
+    q35 (q28 ((q153.map q0.flip).map q0.key)) (q24 .empty 1 csK) (csK.length + 1) q152 = true := by
+  decide +kernel
+
+theorem q157 (idx : ℕ) (raw : q95) (a : ℕ → ℕ) (h0 : a 0 = 0)
+    (hraw : ∀ t ∈ raw, t.1 < 9 := by decide)
+    (hm : q142 raw ⟨idx, 1⟩ = true := by decide +kernel) :
+    q44 q128 222 (fun j => q90 a j) (q104 a 9 222) idx = true ↔ q97 a raw = 0 :=
+  q102 (k := 9) (by decide) q128 222 a h0 (q104 a 9 222) raw hraw ⟨idx, 1⟩ (q143 raw ⟨idx, 1⟩ hm)
+
+theorem q158 : ∀ a : ℕ → ℕ, StrictMonoOn a (Set.Iio 9) → a 0 = 0 → (Finset.range 9).gcd a = 1 → 16 ≤ a 8 →
     ((a 1 + a 2 = a 3 ∧ ¬ (a 1 + a 3 = a 4) ∧ ¬ (a 1 + a 4 = a 5) ∧ ¬ (a 1 + a 6 = a 7) ∧ 3 * a 1 = 2 * a 2)) →
-    20 ≤ (restrictedSumset ((Finset.range 9).image a)).card := by
-  intro a ha h0 hg hl hb
-  obtain ⟨c0, c1, c2, c3, c4⟩ := hb
-  apply FLTrial.K9RefinedL10001.orderedBase a ha h0 hg hl (by omega)
-  intro lit hmem
-  change lit ∈ [(1,true), (7,false), (12,false), (19,false), (141,true)] at hmem
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl
-  · exact (br_K9RefinedL10001_1 a h0).2 c0
-  · exact Bool.eq_false_iff.2 (fun h => c1 ((br_K9RefinedL10001_7 a h0).1 h))
-  · exact Bool.eq_false_iff.2 (fun h => c2 ((br_K9RefinedL10001_12 a h0).1 h))
-  · exact Bool.eq_false_iff.2 (fun h => c3 ((br_K9RefinedL10001_19 a h0).1 h))
-  · exact (br_K9RefinedL10001_141 a h0).2 c4
+    20 ≤ (q46 ((Finset.range 9).image a)).card := by
+  intro a ha h0 hg hl ⟨c0, c1, c2, c3, c4⟩
+  by_contra! hsmall
+  let x : q37 8 := fun j => q90 a j
+  have hx : ∀ j, 0 < x j := fun j => q93 ha (by have := j.isLt; omega)
+  let v := q44 q128 222 x (q104 a 9 222)
+  have hu : ∀ l ∈ q153, q5 v l := by
+    have b1 : v 1 = true ↔ a 1 + a 2 = a 3 := by
+      have hv := q157 1 [(1,1),(2,1),(3,-1)] a h0; norm_num [q97] at hv; exact ⟨fun h => by have := hv.1 h; omega, fun h => hv.2 (by omega)⟩
+    have b7 : v 7 = true ↔ a 1 + a 3 = a 4 := by
+      have hv := q157 7 [(1,1),(3,1),(4,-1)] a h0; norm_num [q97] at hv; exact ⟨fun h => by have := hv.1 h; omega, fun h => hv.2 (by omega)⟩
+    have b12 : v 12 = true ↔ a 1 + a 4 = a 5 := by
+      have hv := q157 12 [(1,1),(4,1),(5,-1)] a h0; norm_num [q97] at hv; exact ⟨fun h => by have := hv.1 h; omega, fun h => hv.2 (by omega)⟩
+    have b19 : v 19 = true ↔ a 1 + a 6 = a 7 := by
+      have hv := q157 19 [(1,1),(6,1),(7,-1)] a h0; norm_num [q97] at hv; exact ⟨fun h => by have := hv.1 h; omega, fun h => hv.2 (by omega)⟩
+    have b141 : v 141 = true ↔ 3 * a 1 = 2 * a 2 := by
+      have hv := q157 141 [(1,3),(2,-2)] a h0; norm_num [q97] at hv; exact ⟨fun h => by have := hv.1 h; omega, fun h => hv.2 (by omega)⟩
+    intro lit hmem
+    simp only [q153, List.mem_cons, List.not_mem_nil, or_false] at hmem
+    rcases hmem with rfl | rfl | rfl | rfl | rfl
+    · exact b1.2 c0
+    · exact Bool.eq_false_iff.2 fun h => c1 (b7.1 h)
+    · exact Bool.eq_false_iff.2 fun h => c2 (b12.1 h)
+    · exact Bool.eq_false_iff.2 fun h => c3 (b19.1 h)
+    · exact b141.2 c4
+  refine q36 v _ ?_ _ _ q152 (q25 v .empty 1 _ trivial ?_) q156
+  · apply q29 v _ 0 (fun l hl => by simp at hl)
+    intro k hk
+    obtain ⟨l, hl, rfl⟩ := List.mem_map.mp hk
+    obtain ⟨u, hu', rfl⟩ := List.mem_map.mp hl
+    rw [q15]
+    exact q17 (hu u hu')
+  · intro kc hkc
+    rcases List.mem_append.mp hkc with hs' | hcf
+    · obtain ⟨s, hsm, rfl⟩ := List.mem_map.mp hs'
+      exact q21 (Source.sat (by decide) a ha h0 hg hl hsmall (by omega) q128 222 s
+        (q145 s (List.all_eq_true.mp q154 s hsm)))
+    · obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hcf
+      rw [q149]
+      exact q21 (q45 q128 222 x hx (q104 a 9 222) (q137 w)
+        (q139 w (List.all_eq_true.mp q155 w hw)))
 
-end FLTrial.Step
+end FLTrial
 
-theorem OMA.solution : OMA.R_arxiv_2402_01471_R3_H4_R1_H3_R1_H4_R1.H2 := FLTrial.Step.S9_K9RefinedL10001
+theorem OMA.solution : OMA.R_arxiv_2402_01471_R3_H4_R1_H3_R1_H4_R1.H2 := FLTrial.q158

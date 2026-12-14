@@ -1,226 +1,211 @@
 import OMAStatements.S_arxiv_2004_12048
+import Mathlib
 
-namespace OMA.Proof_arxiv_2004_12048
-
+namespace OMA.X200412048
 open OMA.S_arxiv_2004_12048
 
-private theorem unit_of_ne (p k : ℕ) [Fact p.Prime] (hk : 1 ≤ k) (w : ZMod (p ^ k))
-    (h : (ZMod.castHom (dvd_pow_self p (by omega : k ≠ 0)) (ZMod p)) w ≠ 0) : IsUnit w := by
-  have h0 : ((w.val : ℕ) : ZMod p) ≠ 0 := by
-    have : ((ZMod.castHom (dvd_pow_self p (by omega : k ≠ 0)) (ZMod p)) ((w.val : ℕ) : ZMod (p ^ k)))
-        = ((w.val : ℕ) : ZMod p) := map_natCast _ _
-    rw [← this, ZMod.natCast_zmod_val]; exact h
-  have hc : Nat.Coprime w.val (p ^ k) := by
-    apply Nat.Coprime.pow_right
-    rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Fact.out]
-    intro hd; exact h0 ((ZMod.natCast_eq_zero_iff _ _).2 hd)
-  have := (ZMod.isUnit_iff_coprime w.val (p ^ k)).2 hc
-  rwa [ZMod.natCast_zmod_val] at this
-
-private theorem two_ne (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) : (2 : ZMod p) ≠ 0 := by
-  intro h2
-  have : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h2
+theorem twoNe (p : ℕ) [hp : Fact p.Prime] (hp2 : p ≠ 2) : (2 : ZMod p) ≠ 0 := by
+  intro h
+  have : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
   rw [ZMod.natCast_eq_zero_iff] at this
-  exact hp ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).1 this)
+  have h2 := (Nat.prime_dvd_prime_iff_eq hp.out Nat.prime_two).1 this
+  exact hp2 h2
 
-private theorem sq_cases (p k : ℕ) [Fact p.Prime] (hp : p ≠ 2) (hk : 1 ≤ k) (x y : ZMod (p ^ k))
-    (hx : (ZMod.castHom (dvd_pow_self p (by omega : k ≠ 0)) (ZMod p)) x ≠ 0) (h : y ^ 2 = x ^ 2) :
-    y = x ∨ y = -x := by
-  set c := ZMod.castHom (dvd_pow_self p (by omega : k ≠ 0)) (ZMod p) with hc
-  have h2 := two_ne p hp
+/-- reduction map -/
+noncomputable def red (p k : ℕ) (hk : 1 ≤ k) : ZMod (p ^ k) →+* ZMod p :=
+  ZMod.castHom (dvd_pow_self p (by omega)) (ZMod p)
+
+theorem unitOf (p k : ℕ) [hp : Fact p.Prime] (hk : 1 ≤ k) (t : ZMod (p ^ k))
+    (ht : red p k hk t ≠ 0) : IsUnit t := by
+  haveI : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.out.ne_zero⟩
+  have e : ((t.val : ℕ) : ZMod (p ^ k)) = t := ZMod.natCast_zmod_val t
+  rw [← e] at ht ⊢
+  rw [map_natCast, Ne, ZMod.natCast_eq_zero_iff] at ht
+  rw [ZMod.isUnit_iff_coprime]
+  exact Nat.Coprime.pow_right _ ((Nat.coprime_comm.trans (Nat.Prime.coprime_iff_not_dvd hp.out)).2 ht)
+
+theorem uniq (p k : ℕ) [hp : Fact p.Prime] (hp2 : p ≠ 2) (hk : 1 ≤ k) (x y : ZMod (p ^ k))
+    (hx : red p k hk x ≠ 0) (hxy : y ^ 2 = x ^ 2) : y = x ∨ y = -x := by
   have hprod : (y - x) * (y + x) = 0 := by
     have : (y - x) * (y + x) = y ^ 2 - x ^ 2 := by ring
-    rw [this, h, sub_self]
-  by_cases hy : c (y - x) = 0
+    rw [this, hxy, sub_self]
+  by_cases hs : red p k hk (y + x) = 0
+  · have hd : red p k hk (y - x) ≠ 0 := by
+      intro hd
+      have h1 : red p k hk (y + x) + red p k hk (y - x) = 2 * red p k hk y := by
+        rw [← map_add]; rw [show y + x + (y - x) = 2 * y by ring, map_mul, map_ofNat]
+      rw [hs, hd, add_zero] at h1
+      have hy0 : red p k hk y = 0 := by
+        rcases mul_eq_zero.1 h1.symm with h | h
+        · exact absurd h (twoNe p hp2)
+        · exact h
+      have : red p k hk x = 0 := by
+        have h2 : red p k hk (y + x) = red p k hk y + red p k hk x := map_add _ _ _
+        rw [hs, hy0, zero_add] at h2
+        exact h2.symm
+      exact hx this
+    right
+    have hu := unitOf p k hk _ hd
+    have : y + x = 0 := (hu.mul_right_eq_zero).1 hprod
+    linear_combination this
   · left
-    have : c (y + x) ≠ 0 := by
-      have : y + x = (y - x) + 2 * x := by ring
-      rw [this, map_add, hy, zero_add, map_mul, map_ofNat]
-      exact mul_ne_zero h2 hx
-    have hu := unit_of_ne p k hk _ this
-    exact sub_eq_zero.1 ((hu.mul_left_eq_zero).1 hprod)
-  · right
-    have hu := unit_of_ne p k hk _ hy
-    exact eq_neg_of_add_eq_zero_left ((hu.mul_right_eq_zero).1 hprod)
+    have hu := unitOf p k hk _ hs
+    have : y - x = 0 := (hu.mul_left_eq_zero).1 hprod
+    linear_combination this
 
-private theorem hensel (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) (a : ℤ) (ha : ¬ (p : ℤ) ∣ a)
-    (h1 : ∃ x : ℤ, (p : ℤ) ∣ x ^ 2 - a) : ∀ k : ℕ, 1 ≤ k → ∃ x : ℤ, (p : ℤ) ^ k ∣ x ^ 2 - a := by
-  intro k hk
-  induction k, hk using Nat.le_induction with
-  | base => simpa using h1
-  | succ k hk ih =>
-    obtain ⟨x, c, hc⟩ := ih
-    have hpz : Prime (p : ℤ) := Nat.prime_iff_prime_int.1 Fact.out
-    have hp1 : (p : ℤ) ∣ x ^ 2 - a := by
-      obtain ⟨y, hy⟩ := h1
-      obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-      exact ⟨c * p ^ k', by rw [hc]; ring⟩
-    have hpx : ¬ (p : ℤ) ∣ x := by
-      intro hd
-      apply ha
-      have := dvd_sub (dvd_pow hd two_ne_zero) hp1
-      simpa using this
-    have hp2 : ¬ (p : ℤ) ∣ 2 := by
-      intro hd
-      have : p ∣ 2 := by exact_mod_cast hd
-      exact hp ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).1 this)
-    have hcop : IsCoprime (p : ℤ) (2 * x) := by
-      rw [hpz.irreducible.coprime_iff_not_dvd]
-      intro hd
-      rcases hpz.dvd_or_dvd hd with h | h
-      · exact hp2 h
-      · exact hpx h
-    obtain ⟨u, v, huv⟩ := hcop
-    refine ⟨x + (-c * v) * p ^ k, ?_⟩
-    have e : (x + (-c * v) * (p:ℤ) ^ k) ^ 2 - a =
-        (p:ℤ) ^ (k + 1) * (c * u) + ((-c * v) ^ 2 * (p:ℤ) ^ (2 * k - (k + 1))) * (p:ℤ) ^ (k + 1) := by
-      obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-      have : 2 * (k' + 1) - (k' + 1 + 1) = k' := by omega
-      rw [this]
-      have h3 : x ^ 2 - a = (p:ℤ) ^ (k' + 1) * c := hc
-      have h4 : (p:ℤ) * u = 1 - 2 * x * v := by linear_combination huv
-      calc (x + (-c * v) * (p:ℤ) ^ (k' + 1)) ^ 2 - a
-          = (x ^ 2 - a) + 2 * x * (-c * v) * (p:ℤ) ^ (k' + 1) + (-c * v) ^ 2 * (p:ℤ) ^ (2 * (k' + 1)) := by ring
-        _ = _ := by
-          rw [h3]
-          have : (p:ℤ) ^ (2 * (k' + 1)) = (p:ℤ) ^ k' * (p:ℤ) ^ (k' + 1 + 1) := by ring
-          rw [this]
-          linear_combination (-((p:ℤ) ^ (k' + 1) * c)) * h4
-    rw [e]
-    exact dvd_add (dvd_mul_right _ _) (dvd_mul_left _ _)
+theorem lin (n : ℕ) [NeZero n] (g : ZMod n →+ ZMod n) (a : ZMod n) : g a = a * g 1 := by
+  conv_lhs => rw [← ZMod.natCast_zmod_val a, ← nsmul_one, map_nsmul]
+  rw [nsmul_eq_mul, ZMod.natCast_zmod_val]
 
-private theorem cast_pow (p k : ℕ) (x a : ℤ) (h : (p : ℤ) ^ k ∣ x ^ 2 - a) :
-    ((x : ZMod (p ^ k))) ^ 2 = (a : ZMod (p ^ k)) := by
-  have : ((x ^ 2 - a : ℤ) : ZMod (p ^ k)) = 0 := by
-    rw [ZMod.intCast_zmod_eq_zero_iff_dvd]; exact_mod_cast h
-  push_cast at this
-  exact sub_eq_zero.1 this
-
-private theorem coe_iff (x y : ℚ) : (x : AddCircle (1:ℚ)) = y ↔ ∃ n : ℤ, x - y = n := by
-  rw [← sub_eq_zero, ← QuotientAddGroup.mk_sub]
-  rw [QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_zmultiples_iff]
-  constructor
-  · rintro ⟨n, hn⟩; exact ⟨n, by simpa using hn.symm⟩
-  · rintro ⟨n, hn⟩; exact ⟨n, by simpa using hn.symm⟩
-
-private theorem q_eq_iff (p r m : ℕ) [NeZero p] (a b : ZMod (p ^ r)) :
-    q p r m a = q p r m b ↔ (m : ZMod (p ^ r)) * a ^ 2 = m * b ^ 2 := by
-  have hP : ((p : ℚ) ^ r) ≠ 0 := pow_ne_zero _ (by exact_mod_cast NeZero.ne p)
-  unfold q
-  rw [coe_iff]
-  have key : (m : ZMod (p ^ r)) * a ^ 2 = m * b ^ 2 ↔
+theorem qeq (p r m : ℕ) [hp : Fact p.Prime] (a b : ZMod (p ^ r)) :
+    q p r m a = q p r m b ↔
       ((p ^ r : ℕ) : ℤ) ∣ ((m * a.val ^ 2 : ℕ) : ℤ) - ((m * b.val ^ 2 : ℕ) : ℤ) := by
-    rw [← ZMod.intCast_eq_intCast_iff_dvd_sub]
-    push_cast
-    simp
-    exact eq_comm
-  rw [key]
+  unfold q
+  have hP : ((p : ℚ) ^ r) ≠ 0 := pow_ne_zero _ (by exact_mod_cast hp.out.ne_zero)
+  rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
   constructor
   · rintro ⟨n, hn⟩
-    have h2 : ((m * a.val ^ 2 : ℕ) : ℚ) - ((m * b.val ^ 2 : ℕ) : ℚ) = (p : ℚ) ^ r * n := by
-      field_simp at hn; linarith
     refine ⟨n, ?_⟩
-    exact_mod_cast h2
+    rw [zsmul_eq_mul, mul_one, div_sub_div_same, eq_div_iff hP] at hn
+    have : ((((m * a.val ^ 2 : ℕ) : ℤ) - ((m * b.val ^ 2 : ℕ) : ℤ) : ℤ) : ℚ) =
+        (((p ^ r : ℕ) : ℤ) * n : ℤ) := by
+      push_cast at hn ⊢
+      linear_combination -hn
+    exact_mod_cast this
   · rintro ⟨n, hn⟩
     refine ⟨n, ?_⟩
-    have h2 : ((m * a.val ^ 2 : ℕ) : ℚ) - ((m * b.val ^ 2 : ℕ) : ℚ) = (p : ℚ) ^ r * n := by
-      exact_mod_cast hn
-    field_simp
-    linarith
+    rw [zsmul_eq_mul, mul_one, div_sub_div_same, eq_div_iff hP]
+    have := congrArg (Int.cast : ℤ → ℚ) hn
+    push_cast at this ⊢
+    linear_combination -this
 
-private theorem part1 (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) (k : ℕ) (hk : 1 ≤ k) (a : ℤ) (ha : ¬ (p : ℤ) ∣ a) :
-    (legendreSym p a = -1 → ∀ x : ZMod (p ^ k), x ^ 2 ≠ (a : ZMod (p ^ k))) ∧
-      (legendreSym p a = 1 → ∃ x : ZMod (p ^ k), x ≠ -x ∧
-        {y : ZMod (p ^ k) | y ^ 2 = (a : ZMod (p ^ k))} = {x, -x}) := by
-  have hk0 : k ≠ 0 := by omega
-  set c := ZMod.castHom (dvd_pow_self p hk0) (ZMod p) with hc
-  have ha0 : (a : ZMod p) ≠ 0 := by
-    rwa [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
-  have hca : c (a : ZMod (p ^ k)) = (a : ZMod p) := map_intCast _ _
-  constructor
-  · intro h x hx
-    rw [legendreSym.eq_neg_one_iff] at h
-    apply h
-    refine ⟨c x, ?_⟩
-    rw [← hca, ← hx, map_pow, sq]
-  · intro h
-    rw [legendreSym.eq_one_iff p ha0] at h
-    obtain ⟨t, ht⟩ := h
-    have h1 : ∃ x : ℤ, (p : ℤ) ∣ x ^ 2 - a := by
-      refine ⟨(t.val : ℤ), ?_⟩
+theorem existsRoot (p : ℕ) [hp : Fact p.Prime] (hp2 : p ≠ 2) (k : ℕ) (a : ℤ)
+    (ha : (a : ZMod p) ≠ 0) (hsq : IsSquare (a : ZMod p)) :
+    ∃ x : ZMod (p ^ k), x ^ 2 = (a : ZMod (p ^ k)) := by
+  obtain ⟨y0, hy0⟩ := hsq
+  let F : Polynomial ℤ_[p] := Polynomial.X ^ 2 - Polynomial.C (a : ℤ_[p])
+  let a0 : ℤ_[p] := ((y0.val : ℕ) : ℤ_[p])
+  have hred : PadicInt.toZMod a0 = y0 := by
+    simp [a0]
+  have nlt : ∀ z : ℤ_[p], ‖z‖ < 1 ↔ PadicInt.toZMod z = 0 := by
+    intro z
+    rw [← PadicInt.mem_nonunits, ← IsLocalRing.mem_maximalIdeal, ← PadicInt.ker_toZMod,
+      RingHom.mem_ker]
+  have hF : F.aeval a0 = a0 ^ 2 - (a : ℤ_[p]) := by simp [F]
+  have hF' : F.derivative.aeval a0 = 2 * a0 := by simp [F, one_add_one_eq_two]
+  have h1 : ‖F.aeval a0‖ < 1 := by
+    rw [hF, nlt, map_sub, map_pow, hred, map_intCast, sq, ← hy0, sub_self]
+  have h2 : ‖F.derivative.aeval a0‖ = 1 := by
+    rw [hF', ← PadicInt.isUnit_iff]
+    by_contra hc
+    have : 2 * a0 ∈ nonunits ℤ_[p] := hc
+    rw [PadicInt.mem_nonunits, nlt, map_mul, hred, map_ofNat] at this
+    rcases mul_eq_zero.1 this with h | h
+    · exact twoNe p hp2 h
+    · apply ha; rw [hy0, h, mul_zero]
+  obtain ⟨z, hz, -⟩ := hensels_lemma (F := F) (a := a0) (by rw [h2]; simpa using h1)
+  refine ⟨PadicInt.toZModPow k z, ?_⟩
+  have hz2 : z ^ 2 = (a : ℤ_[p]) := by
+    have : F.aeval z = z ^ 2 - (a : ℤ_[p]) := by simp [F]
+    rw [this] at hz
+    exact sub_eq_zero.1 hz
+  rw [← map_pow, hz2, map_intCast]
+
+end OMA.X200412048
+
+open OMA.S_arxiv_2004_12048 OMA.X200412048 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2004_12048.main := by
+  refine ⟨?_, ?_⟩
+  · intro p hp hp2 k hk a hpa
+    have ha : (a : ZMod p) ≠ 0 := by
+      rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]; exact hpa
+    refine ⟨?_, ?_⟩
+    · intro hl x hx
+      rw [legendreSym.eq_neg_one_iff] at hl
+      apply hl
+      refine ⟨red p k hk x, ?_⟩
+      have := congrArg (red p k hk) hx
+      rw [map_pow, map_intCast] at this
+      rw [← this]; ring
+    · intro hl
+      rw [legendreSym.eq_one_iff p ha] at hl
+      obtain ⟨x, hx⟩ := existsRoot p hp2 k a ha hl
+      have hxr : red p k hk x ≠ 0 := by
+        intro h0
+        apply ha
+        have := congrArg (red p k hk) hx
+        rw [map_pow, map_intCast, h0] at this
+        rw [← this]; ring
+      refine ⟨x, ?_, ?_⟩
+      · intro h
+        apply hxr
+        have h2 : (2 : ZMod (p ^ k)) * x = 0 := by linear_combination h
+        have := congrArg (red p k hk) h2
+        rw [map_mul, map_ofNat, map_zero] at this
+        rcases mul_eq_zero.1 this with h | h
+        · exact absurd h (twoNe p hp2)
+        · exact h
+      · ext y
+        simp only [Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+        constructor
+        · intro hy
+          exact uniq p k hp2 hk x y hxr (by rw [hy, hx])
+        · rintro (rfl | rfl)
+          · exact hx
+          · rw [neg_sq]; exact hx
+  · intro p r m hp hp2 hr hm1 hmp _
+    haveI : NeZero (p ^ r) := ⟨pow_ne_zero _ hp.out.ne_zero⟩
+    have hred1 : red p r hr 1 ≠ 0 := by rw [map_one]; exact one_ne_zero
+    have hneg : ∀ a : ZMod (p ^ r), q p r m (-a) = q p r m a := by
+      intro a
+      rw [qeq]
       rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
       push_cast
-      rw [ZMod.natCast_zmod_val, ht]; ring
-    obtain ⟨x, hx⟩ := hensel p hp a ha h1 k hk
-    have hx2 := cast_pow p k x a hx
-    have hcx : c (x : ZMod (p ^ k)) ≠ 0 := by
-      intro h0
-      apply ha0
-      rw [← hca, ← hx2, map_pow, h0]; simp
-    refine ⟨(x : ZMod (p ^ k)), ?_, ?_⟩
-    · intro h
-      have : (2 : ZMod (p ^ k)) * x = 0 := by rw [two_mul]; nth_rewrite 1 [h]; simp
-      have := congrArg c this
-      rw [map_mul, map_ofNat, map_zero] at this
-      exact mul_ne_zero (two_ne p hp) hcx this
-    · ext y
-      simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
-      constructor
-      · intro hy
-        exact sq_cases p k hp hk _ y hcx (by rw [hy, hx2])
-      · rintro (rfl | rfl)
-        · exact hx2
-        · rw [neg_sq]; exact hx2
-
-private theorem part2 (p r m : ℕ) [Fact p.Prime] (hp : p ≠ 2) (hr : 1 ≤ r) (hm1 : 1 ≤ m) (hmp : m < p) :
-    {f : ZMod (p ^ r) ≃+ ZMod (p ^ r) | ∀ a, q p r m (f a) = q p r m a} =
-        {AddEquiv.refl _, AddEquiv.neg _} ∧
-      AddEquiv.refl (ZMod (p ^ r)) ≠ AddEquiv.neg _ := by
-  have hr0 : r ≠ 0 := by omega
-  set c := ZMod.castHom (dvd_pow_self p hr0) (ZMod p) with hc
-  have hmu : IsUnit (m : ZMod (p ^ r)) := by
-    rw [ZMod.isUnit_iff_coprime]
-    apply Nat.Coprime.pow_right
-    rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Fact.out]
-    intro hd
-    have := Nat.le_of_dvd (by omega) hd
-    omega
-  have hc1 : c 1 ≠ 0 := by rw [map_one]; exact one_ne_zero
-  constructor
-  · ext f
-    simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
-    have hfa : ∀ a, f a = a * f 1 := by
-      intro a
-      conv_lhs => rw [← ZMod.natCast_zmod_val a, ← nsmul_one, map_nsmul, nsmul_eq_mul]
-      rw [ZMod.natCast_zmod_val]
+      simp only [ZMod.natCast_val, ZMod.cast_id', id_eq]
+      ring
+    have hne : AddEquiv.refl (ZMod (p ^ r)) ≠ AddEquiv.neg _ := by
+      intro h
+      have h1 := congrArg (fun f : ZMod (p ^ r) ≃+ ZMod (p ^ r) => f 1) h
+      simp only [AddEquiv.refl_apply, AddEquiv.neg_apply] at h1
+      have h2 : (2 : ZMod (p ^ r)) = 0 := by linear_combination h1
+      have := congrArg (red p r hr) h2
+      rw [map_ofNat, map_zero] at this
+      exact twoNe p hp2 this
+    refine ⟨?_, hne⟩
+    ext f
+    simp only [Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
     constructor
     · intro hf
-      have h1 := (q_eq_iff p r m _ _).1 (hf 1)
-      have h2 : (f 1) ^ 2 = 1 ^ 2 := hmu.mul_right_injective (by simpa using h1)
-      rcases sq_cases p r hp hr _ _ hc1 h2 with h | h
+      have hlin : ∀ a, f a = a * f 1 := fun a => lin (p ^ r) f.toAddMonoidHom a
+      have h1 := hf 1
+      rw [qeq] at h1
+      have hc : (f 1) ^ 2 = (1 : ZMod (p ^ r)) ^ 2 := by
+        have hcop : IsCoprime ((p ^ r : ℕ) : ℤ) (m : ℤ) := by
+          rw [Int.isCoprime_iff_gcd_eq_one]
+          have : Nat.Coprime (p ^ r) m := by
+            apply Nat.Coprime.pow_left
+            exact (Nat.Prime.coprime_iff_not_dvd hp.out).2 (fun h => by
+              have := Nat.le_of_dvd (by omega) h; omega)
+          exact_mod_cast this
+        have h1' : ((p ^ r : ℕ) : ℤ) ∣ (m : ℤ) * (((f 1).val ^ 2 : ℕ) - ((1 : ZMod (p ^ r)).val ^ 2 : ℕ) : ℤ) := by
+          have e : ((m * (f 1).val ^ 2 : ℕ) : ℤ) - ((m * (1 : ZMod (p ^ r)).val ^ 2 : ℕ) : ℤ) =
+              (m : ℤ) * (((f 1).val ^ 2 : ℕ) - ((1 : ZMod (p ^ r)).val ^ 2 : ℕ) : ℤ) := by
+            push_cast; ring
+          rw [← e]; exact h1
+        have h3 := hcop.dvd_of_dvd_mul_left h1'
+        rw [← ZMod.intCast_zmod_eq_zero_iff_dvd] at h3
+        push_cast at h3
+        simp only [ZMod.natCast_val, ZMod.cast_id', id_eq] at h3
+        exact sub_eq_zero.1 h3
+      rcases uniq p r hp2 hr 1 (f 1) hred1 hc with h | h
       · left
-        exact AddEquiv.ext fun a => by rw [hfa, h]; simp
+        ext a
+        rw [hlin a, h, mul_one, AddEquiv.refl_apply]
       · right
-        exact AddEquiv.ext fun a => by rw [hfa, h]; simp
+        ext a
+        rw [hlin a, h, mul_neg_one, AddEquiv.neg_apply]
     · rintro (rfl | rfl)
       · intro a; rfl
       · intro a
-        rw [q_eq_iff]
-        simp
-  · intro h
-    have := congrArg (fun f : ZMod (p ^ r) ≃+ ZMod (p ^ r) => f 1) h
-    simp only [AddEquiv.refl_apply, AddEquiv.neg_apply] at this
-    have h2 : (2 : ZMod (p ^ r)) = 0 := by
-      have : (1 : ZMod (p ^ r)) + 1 = 0 := by
-        calc (1 : ZMod (p ^ r)) + 1 = -1 + 1 := by rw [← this]
-          _ = 0 := by simp
-      rw [← this]; norm_num
-    have := congrArg c h2
-    rw [map_ofNat, map_zero] at this
-    exact two_ne p hp this
-
-end OMA.Proof_arxiv_2004_12048
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2004_12048.main :=
-  ⟨fun p _ hp k hk a ha => OMA.Proof_arxiv_2004_12048.part1 p hp k hk a ha,
-    fun p r m _ hp hr hm1 hmp _ => OMA.Proof_arxiv_2004_12048.part2 p r m hp hr hm1 hmp⟩
+        rw [AddEquiv.neg_apply]
+        exact hneg a

@@ -10,12 +10,10 @@ element of `u`, the map `d ↦ d \ u` is a bijection onto the sets `s` of primes
 `(-1)^|d| = (-1)^|s|` and `D d = D u · D s`, which gives the identity term by term.
 -/
 
-namespace P36K1
 open Filter Finset Real
 open scoped Classical
 
-
-theorem main : OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H2_R1_H3_R1_H1_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H2_R1_H3_R1_H1_R1.H1 := by
   intro P T hT u huT hu heven m D I S
   have hmu : ∀ p ∈ u, m ≤ p := fun p hp => Finset.min'_le u p hp
   have hmem : m ∈ u := Finset.min'_mem u hu
@@ -68,8 +66,3 @@ theorem main : OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_
     show (-1 : ℝ) ^ d.card / D d = (-1 : ℝ) ^ (d \ u).card / D (d \ u) / D u
     conv_lhs => rw [hd_eq]
     rw [hsign _ hdj, hDmul _ hdj, div_div, mul_comm (D (d \ u))]
-
-end P36K1
-
-theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H2_R1_H3_R1_H1_R1.H1 :=
-  P36K1.main

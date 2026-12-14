@@ -1,0 +1,20 @@
+{
+  "id": "hodgkin-huxley-fold-of-cycles",
+  "title": "Computer-assisted proof of the fold of periodic orbits in the space-clamped Hodgkin–Huxley equations at the 1952 constants",
+  "statement": "Space-clamped Hodgkin-Huxley system $C\\dot u=J-\\bar g_{Na}m^3h(u-E_{Na})-\\bar g_Kn^4(u-E_K)-\\bar g_l(u-E_l)$, $\\dot x=\\alpha_x(u)(1-x)-\\beta_x(u)x$ for $x\\in\\{m,h,n\\}$, with Hodgkin-Huxley's 1952 rate functions and constants.\n\n**Question.** With $E_l=10.613$ mV, prove that there is $J_{LPC}\\in(6.0,6.5)$ (numerically 6.260321) at which the branch of stable periodic orbits has a nondegenerate saddle-node (fold) of cycles: a Floquet multiplier equal to 1, nonzero quadratic normal-form coefficient, and transversal in $J$. Consequently the stable firing orbit exists only for $J$ above that value near the fold, bounding the bistable range $(J_{LPC},J_{H1})$ from below. (Chaos near $J=7.86$, Guckenheimer–Oliva 2002, is a heavy-tier stretch goal.)\n\n**Why it matters.** The Hodgkin-Huxley equations are the foundational model of excitable membranes (neuroscience), and every conductance-based cardiac model (Noble, Beeler-Reuter, Luo-Rudy) inherits their structure. Bistability between rest and repetitive firing is a basic property of such models; a rigorous proof of the fold, which bounds the bistable range from below, is a foundational check on numerical claims. It says nothing directly about the brain or the heart.",
+  "why_open": "C. Hendrick, 'Hopf bifurcations and bistability in the Hodgkin-Huxley equations at the 1952 parameters: computer-assisted proofs' (preprint, Zenodo doi:10.5281/zenodo.23096223, release 1.0.6, Sept-Oct 2026, not peer reviewed; code at github.com/ChaseHendrick/hh-dynamics) proves the Hopf points ($J_{H1}\\in[9.775437995393, 9.775437995394]$, $J_{H2}\\approx154.5224$) and bistability at $J=8$, and lists the fold of cycles as open (Sec. 11): it is located numerically only, at $J_{LPC}\\approx6.260321$ ($E_l=10.613$) with period about 19.8952 ms. The same section lists chaos near $J=7.86$, found numerically by J. Guckenheimer & R. A. Oliva, 'Chaos in the Hodgkin-Huxley model', SIAM J. Appl. Dyn. Syst. 1 (2002) 105-114, who state that they give no rigorous proof; Hendrick estimates it needs 10^3 to 10^4 box integrations, so it is not the target here.",
+  "references": [
+    "https://doi.org/10.1137/S1111111101394040",
+    "https://github.com/ChaseHendrick/hh-dynamics",
+    "https://doi.org/10.5281/zenodo.23096223"
+  ],
+  "fields": [
+    "Neuroscience",
+    "Dynamical Systems"
+  ],
+  "verify": "certified",
+  "verify_note": "Certificate: a validated continuation of the periodic orbit near the fold, via a C1 Lohner/Taylor integrator in ball arithmetic, plus a Krawczyk step on the fold-extended system (Floquet multiplier 1, nonzero quadratic coefficient, transversality in J), printing a rational interval for J_LPC. At a single E_l this needs only a few integrations near one orbit and plausibly fits in 10 minutes. Budget risk: Hendrick's bistability check at J = 8 took about 53 minutes on two cores, so the run must stay small.",
+  "quantity": "The current $J_{LPC}$ (in $\\mu$A/cm$^2$, at $E_l=10.613$ mV) of a nondegenerate fold of periodic orbits: a rational interval inside $(6.0,6.5)$ containing it (numerically 6.260321), backed by the fold certificate.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Give a computer-checked proof that, in the original 1952 Hodgkin–Huxley model of a neuron, steady repetitive firing appears through a fold at an input current near 6.26, which bounds where the neuron can either rest or fire."
+}

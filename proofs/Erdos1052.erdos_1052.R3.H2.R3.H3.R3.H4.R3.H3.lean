@@ -1,32 +1,24 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R3_H3_R3_H4_R3
-import Mathlib
 
-namespace OMA.Fable
-
-theorem odd_primes_le (n : ℕ) (hn : 0 < n)
-    (h : ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n) :
-    (n.primeFactors.erase 2).card ≤ n.factorization 2 + 1 := by
-  have h1 : ∏ _p ∈ n.primeFactors.erase 2, 2 ∣
-      ∏ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p) := by
-    refine Finset.prod_dvd_prod_of_dvd _ _ (fun p hp => ?_)
-    rw [Finset.mem_erase] at hp
-    have hpp := (Nat.mem_primeFactors.mp hp.2).1
-    have hodd : Odd p := hpp.eq_two_or_odd'.resolve_left hp.1
-    exact even_iff_two_dvd.mp (odd_one.add_odd hodd.pow)
-  have h2 : ∏ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p) ∣
-      ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) :=
-    Finset.prod_dvd_prod_of_subset _ _ _ (Finset.erase_subset _ _)
-  rw [Finset.prod_const] at h1
-  have h3 : 2 ^ (n.primeFactors.erase 2).card ∣ 2 * n := by
-    rw [← h]
-    exact h1.trans h2
-  have h4 := (Nat.prime_two.pow_dvd_iff_le_factorization (by omega : 2 * n ≠ 0)).mp h3
-  rw [Nat.factorization_mul (by norm_num) (by omega), Finsupp.add_apply,
-    Nat.prime_two.factorization_self] at h4
-  omega
-
-end OMA.Fable
+-- Step Erdos1052.erdos_1052.R2.H1.R1.H2.R3.H2.R2.H3.R1.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R2.H1.R1.H2.R3.H2.R2.H3.R1
+-- Credit: @josusanmartin
+-- Each odd prime power factor contributes an even term 1 + p ^ v, so 2 to the number of odd primes divides 2 * n.
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R3_H3_R3_H4_R3.H3 := by
   intro n hn h
-  exact OMA.Fable.odd_primes_le n hn h
+  have hne : 2 * n ≠ 0 := by omega
+  have hdiv : 2 ^ (n.primeFactors.erase 2).card ∣ 2 * n := by
+    rw [← h, ← Finset.prod_const]
+    refine (Finset.prod_dvd_prod_of_dvd _ (fun p => 1 + p ^ n.factorization p) ?_).trans
+      (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.erase_subset _ _))
+    intro p hp
+    have hp' := Finset.mem_erase.mp hp
+    have hodd : Odd p := (Nat.prime_of_mem_primeFactors hp'.2).odd_of_ne_two hp'.1
+    obtain ⟨k, hk⟩ := hodd.pow (n := n.factorization p)
+    exact ⟨k + 1, by omega⟩
+  have h1 := (Nat.prime_two.pow_dvd_iff_le_factorization hne).mp hdiv
+  have h2 : (2 * n).factorization 2 = n.factorization 2 + 1 := by
+    rw [Nat.factorization_mul (by norm_num) (by omega), Finsupp.add_apply,
+      Nat.prime_two.factorization_self]
+    omega
+  omega

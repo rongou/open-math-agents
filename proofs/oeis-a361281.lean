@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a361281
 import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.RingTheory.PowerSeries.Order
@@ -17,34 +18,19 @@ falling factorial n!/(n-j)! times the degree-j coefficient of F times
 G^(n*(n-j)). After writing G = 1 + H, only powers
 H^i with i ≤ j contribute to degree j. The outer falling factorial supplies
 the factor i! needed to turn the binomial coefficient into a polynomial
-in the exponent. The extra terms after shifting n by k have an outer
-falling-factorial factor of k.
+in the exponent. A falling factorial is the evaluation of a polynomial.
+This gives its congruence for every index j, including the terms that
+vanish on the smaller side and can therefore be dropped after the shift.
 -/
 
 section
 
 open Finset PowerSeries OMA.S_oeis_a361281
 
-private theorem int_descFactorial_product (n j : ℕ) :
-    (n.descFactorial j : ℤ) = ∏ r ∈ range j, ((n : ℤ) - (r : ℤ)) := by
-  by_cases h : j ≤ n
-  · rw [Nat.descFactorial_eq_prod_range, Nat.cast_prod]
-    apply Finset.prod_congr rfl
-    intro r hr
-    have hrj := Finset.mem_range.mp hr
-    exact Nat.cast_sub (by omega)
-  · have hn : n < j := lt_of_not_ge h
-    rw [Nat.descFactorial_eq_zero_iff_lt.mpr hn, Nat.cast_zero]
-    exact (Finset.prod_eq_zero (Finset.mem_range.mpr hn) (sub_self (n : ℤ))).symm
-
-private theorem zmod_descFactorial_product (k n j : ℕ) :
-    (n.descFactorial j : ZMod k) = ∏ r ∈ range j, ((n : ZMod k) - (r : ZMod k)) := by
-  simpa only [Int.cast_prod, Int.cast_sub, Int.cast_natCast] using
-    congrArg (fun z : ℤ => (z : ZMod k)) (int_descFactorial_product n j)
-
 private theorem descFactorial_congr (k x y j : ℕ) (h : (x : ZMod k) = (y : ZMod k)) :
     (x.descFactorial j : ZMod k) = (y.descFactorial j : ZMod k) := by
-  rw [zmod_descFactorial_product, zmod_descFactorial_product, h]
+  simpa only [descPochhammer_eval_eq_descFactorial] using
+    congrArg ((descPochhammer (ZMod k) j).eval) h
 
 private theorem weighted_choose_congr (k n j i x y : ℕ) (hi : i ≤ j)
     (h : (x : ZMod k) = (y : ZMod k)) :
@@ -86,20 +72,13 @@ private theorem coeff_binomial_truncate (F H : PowerSeries ℤ)
     exact mul_comm _ _
   rw [hexpand]
   change (∑ i ∈ range (M + 1), term i) = ∑ i ∈ range (j + 1), term i
-  rcases le_total j M with h | h
-  · symm
-    refine Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ h)) ?_
-    intro i _ hi
-    have hji : j < i := by
-      have h' : ¬ i < j + 1 := fun h' => hi (Finset.mem_range.mpr h')
-      omega
-    simp [term, coeff_mul_pow_eq_zero F H hH hji]
-  · refine Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ h)) ?_
-    intro i _ hi
-    have hMi : M < i := by
-      have h' : ¬ i < M + 1 := fun h' => hi (Finset.mem_range.mpr h')
-      omega
-    simp [term, Nat.choose_eq_zero_of_lt hMi]
+  have extend (r : ℕ) (hr : r ≤ max M j) (hzero : ∀ i, r < i → term i = 0) :
+      (∑ i ∈ range (r + 1), term i) = ∑ i ∈ range (max M j + 1), term i := by
+    refine sum_subset (range_mono (Nat.succ_le_succ hr)) (fun i _ hi => ?_)
+    simp only [mem_range] at hi
+    exact hzero i (by omega)
+  rw [extend M (le_max_left _ _) (fun i hi => by simp [term, Nat.choose_eq_zero_of_lt hi]),
+    extend j (le_max_right _ _) (fun i hi => by simp [term, coeff_mul_pow_eq_zero F H hH hi])]
 
 private theorem scaled_period (F G : PowerSeries ℤ) (hG : constantCoeff G = 1)
     (n k : ℕ) :
@@ -125,14 +104,9 @@ private theorem scaled_period (F G : PowerSeries ℤ) (hG : constantCoeff G = 1)
       symm
       refine Finset.sum_subset (Finset.range_mono (by omega)) ?_
       intro j _ hj
-      have hnj : n ∈ range j := by
-        apply Finset.mem_range.mpr
-        have h' : ¬ j < n + 1 := fun h' => hj (Finset.mem_range.mpr h')
-        omega
-      have hz : ((n + k : ℕ).descFactorial j : ZMod k) = 0 := by
-        rw [zmod_descFactorial_product]
-        exact Finset.prod_eq_zero hnj (by rw [hn, sub_self])
-      simp only [summand, hz, zero_mul]
+      simp only [mem_range] at hj
+      simp [summand, descFactorial_congr k (n + k) n j hn,
+        Nat.descFactorial_eq_zero_iff_lt.mpr (show n < j by omega)]
     _ = ∑ j ∈ range (n + 1), summand n j := by
       apply Finset.sum_congr rfl
       intro j hj
@@ -170,21 +144,19 @@ private theorem a_period_multiple (r k t : ℕ) :
   | zero => simp
   | succ t ih => rw [Nat.succ_mul, ← Nat.add_assoc, a_period, ih]
 
+private theorem a_mod (n k : ℕ) : (a n : ZMod k) = (a (n % k) : ZMod k) := by
+  conv_lhs => rw [← Nat.mod_add_div n k, Nat.mul_comm k]
+  exact a_period_multiple _ _ _
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a361281.main := by
   refine ⟨scaled_period, a_period, ?_, ?_⟩
   · intro n
-    have hsmall (r : ℕ) (hr : r < 4) : (a r : ZMod 4) = 1 := by
-      interval_cases r <;> decide
-    have hn : n % 4 + (n / 4) * 4 = n := by
-      simpa only [Nat.mul_comm (n / 4) 4] using Nat.mod_add_div n 4
-    calc
-      (a n : ZMod 4) = (a (n % 4 + (n / 4) * 4) : ZMod 4) :=
-        congrArg (fun t : ℕ => (a t : ZMod 4)) hn.symm
-      _ = (a (n % 4) : ZMod 4) := a_period_multiple _ _ _
-      _ = 1 := hsmall _ (Nat.mod_lt _ (by decide))
+    rw [a_mod]
+    have h : n % 4 < 4 := Nat.mod_lt _ (by decide)
+    generalize n % 4 = r at h ⊢
+    interval_cases r <;> decide
   · intro n
-    have hn : 5 * n + 2 = 2 + n * 5 := by omega
-    rw [hn, a_period_multiple]
+    rw [a_mod, show (5 * n + 2) % 5 = 2 by omega]
     decide
 
 end

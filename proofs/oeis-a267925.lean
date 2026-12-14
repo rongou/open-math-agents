@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a267925
-import Mathlib
+
+open OMA.S_oeis_a267925 PowerSeries
 
 namespace A267925Aux
 
@@ -15,7 +16,6 @@ lemma tr (t : ℕ) (i : ℤ) (l c r : Bool) (hl : p t (i - 1) = l) (hc : p t i =
       Nat.testBit_eq_decide_div_mod_eq] at hl hc hr ⊢ <;>
     norm_num <;> push_cast <;> omega
 
-open OMA.S_oeis_a267925 in
 lemma cellP (t : ℕ) : ∀ i, cell 246 t i = p t i := by
   induction t with
   | zero =>
@@ -30,7 +30,6 @@ lemma cellP (t : ℕ) : ∀ i, cell 246 t i = p t i := by
     rw [ih, ih, ih]
     exact (tr k i _ _ _ rfl rfl rfl).symm
 
-open OMA.S_oeis_a267925 in
 lemma a_step (n : ℕ) : a (n + 2) = 10000 * a n + 111 := by
   unfold a
   rw [show 2 * (n + 2) + 1 = (2 * n + 1) + 4 by ring, Finset.sum_range_add, Finset.mul_sum]
@@ -62,22 +61,16 @@ lemma a_step (n : ℕ) : a (n + 2) = 10000 * a n + 111 := by
     rw [Finset.sum_congr rfl hv]
     decide
 
-open OMA.S_oeis_a267925 in
 lemma a0 : a 0 = 1 := by decide
 
-open OMA.S_oeis_a267925 in
 lemma a1 : a 1 = 111 := by decide
 
-open OMA.S_oeis_a267925 in
 lemma e0 : (a 0 : ℚ) = 1 := by rw [a0]; norm_num
 
-open OMA.S_oeis_a267925 in
 lemma e1 : (a 1 : ℚ) = 111 := by rw [a1]; norm_num
 
-open OMA.S_oeis_a267925 in
 lemma e2 : (a 2 : ℚ) = 10111 := by rw [a_step 0, a0]; norm_num
 
-open OMA.S_oeis_a267925 in
 lemma recQ (m : ℕ) : (a (m + 3) : ℚ) = a (m + 2) + 10000 * a (m + 1) - 10000 * a m := by
   have h1 := a_step (m + 1)
   have h2 := a_step m
@@ -86,16 +79,15 @@ lemma recQ (m : ℕ) : (a (m + 3) : ℚ) = a (m + 2) + 10000 * a (m + 1) - 10000
   push_cast
   ring
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
 end A267925Aux
+open A267925Aux
 
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a267925 A267925Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267925.main := by
   refine ⟨?_, ?_⟩
   · intro n hn
@@ -103,14 +95,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267925.main := by
     simp only [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega, show m + 3 - 3 = m by omega]
     linarith [recQ m]
   · have hD : ((1 - X) * (1 - 100 * X) * (1 + 100 * X) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-1) * PowerSeries.X ^ 1 + PowerSeries.C (-10000) * PowerSeries.X ^ 2 + PowerSeries.C 10000 * PowerSeries.X ^ 3 := by
+        C 1 * X ^ 0 + C (-1) * X ^ 1 + C (-10000) * X ^ 2 + C 10000 * X ^ 3 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     have hN : (1 + 110 * X : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 110 * PowerSeries.X ^ 1 := by
+        C 1 * X ^ 0 + C 110 * X ^ 1 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases n with _ | _ | _ | n
     · norm_num [e0]
     · norm_num [e0, e1]

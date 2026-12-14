@@ -14,10 +14,7 @@ lemma lp (n : ℕ) (a : ZMod n) (fs : List ℕ) (h : fs.prod = n - 1) (h1 : a ^ 
     obtain rfl := (Nat.prime_dvd_prime_iff_eq hq (h2 r hr).1).1 hqr
     exact (h2 q hr).2
 
-lemma p1 : Nat.Prime 3076237 :=
-  lp _ 6 [2, 2, 3, 3, 85451] (by norm_num) (by reduce_mod_char) fun q hq => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl <;> exact ⟨by norm_num, by reduce_mod_char; decide⟩
+lemma p1 : Nat.Prime 3076237 := by norm_num
 
 lemma p0 : Nat.Prime 639857297 :=
   lp _ 3 [2, 2, 2, 2, 13, 3076237] (by norm_num) (by reduce_mod_char) fun q hq => by

@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a309200
 
+-- Shorter proof of oeis-a309200. Credit: @AssamTx
+
 /-!
 The Catalan recurrence gives `(n + 2) ∣ 6 * catalan n`. Thus every positive
 integer divides Catalan numbers at an infinite arithmetic progression of
@@ -67,15 +69,8 @@ private lemma choice_mem (n : ℕ) : a n ∈ candidates n (used n) := by
     rw [he] at hle
     exact (not_lt_of_ge hle) (cat_strict hj)
 
-private lemma choices_injective : Function.Injective a := by
-  have sep {i j : ℕ} (hij : i < j) : a i ≠ a j := by
-    intro h
-    exact (choice_mem j).2.2 ((mem_used j).mpr ⟨i, hij, h⟩)
-  intro i j h
-  rcases lt_trichotomy i j with hij | hij | hij
-  · exact (sep hij h).elim
-  · exact hij
-  · exact (sep hij h.symm).elim
+private lemma choices_injective : Function.Injective a :=
+  .of_lt_imp_ne fun i j hij h => (choice_mem j).2.2 ((mem_used j).mpr ⟨i, hij, h⟩)
 
 private lemma coverage (m : ℕ) : m + 1 ∈ Set.range a := by
   let idx (k : ℕ) := 6 * (m + 1) * k + (6 * m + 3)
@@ -102,9 +97,9 @@ theorem result : Function.Injective a ∧ Set.range a = {m | 0 < m} := by
   refine ⟨choices_injective, Set.ext fun m => ⟨?_, ?_⟩⟩
   · rintro ⟨j, rfl⟩
     exact (choice_mem j).1
-  · cases m with
-    | zero => exact fun h => (Nat.lt_irrefl 0 h).elim
-    | succ n => exact fun _ => coverage n
+  · cases m
+    · simp
+    · exact fun _ => coverage _
 
 end A309200Proof
 

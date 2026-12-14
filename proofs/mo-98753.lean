@@ -24,8 +24,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_98753.main := by
     (fun _ _ => mem_univ _) (by simp [hinit]) t ht
   rw [dist_eq_norm] at h
   simp only [zero_add, sub_zero] at h
-  by_cases hL : L = 0
-  · subst L
-    simpa [gronwallBound] using h
-  · have hL' : (L : ℝ) ≠ 0 := by exact_mod_cast hL
-    simpa [gronwallBound, hL, hL', div_mul_eq_mul_div, mul_comm δ] using h
+  simpa [gronwallBound, div_mul_eq_mul_div, mul_comm δ] using h
+

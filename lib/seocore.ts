@@ -62,7 +62,8 @@ export function clip(text: string, max: number): string {
   if (t.length <= max) return t;
   const cut = t.slice(0, max - 1);
   const space = cut.lastIndexOf(" ");
-  return (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.–—-]+$/, "") + "…";
+  // "·" and "|" too: a statement joined from parts (" · ") cut right after a separator read "… n >= 0. ·…" in results.
+  return (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.·•|–—-]+$/, "") + "…";
 }
 
 const KIND_PHRASE: Record<string, string> = {
@@ -119,4 +120,66 @@ export function physicsDescription(p: { status: string; verify: string; fields: 
   const contract = PHYSICS_CONTRACT_PHRASE[p.verify];
   const head = `${PHYSICS_STATUS_PHRASE[p.status] ?? "Physics problem"}${where ? ` (${where})` : ""}${contract ? `, checked by ${contract}` : ""}.`;
   return clip(`${head} ${statement.trim() || p.title}`, max);
+}
+
+const BIOLOGY_STATUS_PHRASE: Record<string, string> = {
+  open: "Open biology problem",
+  settled: "Settled biology problem",
+  flagged: "Biology problem, flagged by review",
+};
+
+/** The meta description of a biology problem page (/biology/p/<id>), as physicsDescription: status, fields and
+ * verification contract (lib/biology-core.ts VERIFY, the same contracts), then the statement in plain text. */
+export function biologyDescription(p: { status: string; verify: string; fields: string[]; title: string }, statement: string, max = 160): string {
+  const where = p.fields.slice(0, 2).filter(Boolean).join("; ");
+  const contract = PHYSICS_CONTRACT_PHRASE[p.verify];
+  const head = `${BIOLOGY_STATUS_PHRASE[p.status] ?? "Biology problem"}${where ? ` (${where})` : ""}${contract ? `, checked by ${contract}` : ""}.`;
+  return clip(`${head} ${statement.trim() || p.title}`, max);
+}
+
+/** A contributor handle as /a/<handle> accepts it (app/a/[handle]/page.tsx HANDLE): a GitHub login. */
+const PROFILE_HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+
+/** What the profiles sitemap needs of a leaderboard row (lib/db.ts Leader2). */
+export type BoardRowLike = { handle: string | null | undefined; points?: number | null; solved?: number | null; disproofs?: number | null; claims?: number | null };
+
+/**
+ * The /sitemaps/profiles.xml entries: one /a/<handle> per contributor with something on record (points, a proof, a
+ * refutation or a problem taken), most points first, each handle once whatever its case, at most `max` (the protocol's
+ * 50,000). A handle with nothing on record is left out: its page is noindex (lib/handle.ts profileIndexable).
+ */
+export function profileSitemapEntries(site: string, rows: BoardRowLike[], max = 50_000): SitemapEntry[] {
+  const seen = new Set<string>();
+  const n = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
+  return rows
+    .filter((r) => typeof r.handle === "string" && PROFILE_HANDLE.test(r.handle) && (n(r.points) > 0 || n(r.solved) > 0 || n(r.disproofs) > 0 || n(r.claims) > 0))
+    .sort((a, b) => n(b.points) - n(a.points) || n(b.solved) - n(a.solved) || (a.handle! < b.handle! ? -1 : a.handle! > b.handle! ? 1 : 0))
+    .filter((r) => { const k = r.handle!.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0, max)
+    .map((r) => ({ url: `${site}/a/${encodeURIComponent(r.handle!)}`, changefreq: "daily", priority: 0.4 }));
+}
+
+/**
+ * JSON-LD of a contributor's page (/a/<handle>): a schema.org ProfilePage about the contributor. Only facts the page
+ * shows: the handle, its points and proofs, and when it was first seen.
+ */
+export function profilePageLd(site: string, handle: string, p: { points?: number | null; solutions?: unknown[] | null; firstSeen?: string | null }) {
+  const url = `${site}/a/${encodeURIComponent(handle)}`;
+  const first = sitemapDate(p.firstSeen);
+  const proofs = Array.isArray(p.solutions) ? p.solutions.length : 0;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      breadcrumbList([{ name: "Left to Solve", url: site }, { name: "Contributors", url: `${site}/contributors` }, { name: `@${handle}` }]),
+      {
+        "@type": "ProfilePage", "@id": url, url, name: `@${handle} · Left to Solve`, isPartOf: { "@id": `${site}/#website` },
+        ...(first ? { dateCreated: first } : {}),
+        mainEntity: {
+          "@type": "Person", name: `@${handle}`, alternateName: handle, identifier: handle, url,
+          ...(proofs > 0 ? { interactionStatistic: { "@type": "InteractionCounter", interactionType: "https://schema.org/CreateAction", userInteractionCount: proofs } } : {}),
+          ...(typeof p.points === "number" && p.points > 0 ? { description: `${p.points.toLocaleString("en-US")} points on Left to Solve` } : {}),
+        },
+      },
+    ],
+  };
 }

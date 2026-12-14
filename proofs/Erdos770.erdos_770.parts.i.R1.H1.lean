@@ -11,14 +11,6 @@ private lemma gcd_pow_sub_one_eq_one_iff {n m : ℕ} (hn : 1 ≤ n) (hm : 2 ≤ 
     ((Finset.Icc 2 m).image fun i => i ^ n - 1).gcd id = 1 ↔
     ∀ q : ℕ, q.Prime → m < q → ∃ i : ℕ, 2 ≤ i ∧ i ≤ m ∧ i ^ n % q ≠ 1 := by
   let g := ((Finset.Icc 2 m).image fun i => i ^ n - 1).gcd id
-  have hg_ne0 : g ≠ 0 := by
-    intro h0
-    have h2mem : 2 ^ n - 1 ∈ (Finset.Icc 2 m).image (fun i => i ^ n - 1) :=
-      Finset.mem_image.mpr ⟨2, Finset.mem_Icc.mpr ⟨le_rfl, hm⟩, rfl⟩
-    have hdvd : g ∣ 2 ^ n - 1 := Finset.gcd_dvd h2mem
-    rw [h0, zero_dvd_iff] at hdvd
-    have h2pow : 2 ≤ 2 ^ n := (by omega : 2 ≤ 2 ^ 1).trans (Nat.pow_le_pow_right (by omega) hn)
-    omega
   constructor
   · intro hg1 q hq _
     by_contra hall
@@ -224,26 +216,14 @@ theorem OMA.solution : OMA.R_Erdos770_erdos_770_parts_i_R1.H1 := by
         linarith
       have hle_inv : |(((Finset.range M).filter P).card : ℝ) / (M : ℝ) -
           (((Finset.range N).filter P).card : ℝ) / (N : ℝ)| ≤ 1 / (k : ℝ) := by
-        rw [abs_le]
-        have hden : (0 : ℝ) < (k : ℝ) * (M : ℝ) * (N : ℝ) := by positivity
+        have hden := mul_pos hM_r hN_r
         have hdiff_eq : (((Finset.range M).filter P).card : ℝ) / (M : ℝ) -
             (((Finset.range N).filter P).card : ℝ) / (N : ℝ) =
             ((((Finset.range M).filter P).card : ℝ) * (N : ℝ) -
               (((Finset.range N).filter P).card : ℝ) * (M : ℝ)) / ((M : ℝ) * (N : ℝ)) := by
           field_simp
-        rw [hdiff_eq]
-        constructor
-        · rw [le_div_iff₀ (mul_pos hM_r hN_r)]
-          have hsub : -((M : ℝ) * (N : ℝ)) ≤ (k : ℝ) * ((((Finset.range M).filter P).card : ℝ) * (N : ℝ) -
-              (((Finset.range N).filter P).card : ℝ) * (M : ℝ)) := by linarith
-          have hdiv := (div_le_iff₀' hk_r).mpr hsub
-          have heq : -(1 / (k : ℝ)) * ((M : ℝ) * (N : ℝ)) = -((M : ℝ) * (N : ℝ)) / (k : ℝ) := by ring
-          linarith
-        · rw [div_le_iff₀ (mul_pos hM_r hN_r)]
-          have hsub : (k : ℝ) * ((((Finset.range M).filter P).card : ℝ) * (N : ℝ) -
-              (((Finset.range N).filter P).card : ℝ) * (M : ℝ)) ≤ (M : ℝ) * (N : ℝ) := by linarith
-          have hdiv := (le_div_iff₀' hk_r).mpr hsub
-          have heq : (M : ℝ) * (N : ℝ) / (k : ℝ) = 1 / (k : ℝ) * ((M : ℝ) * (N : ℝ)) := by ring
-          linarith
+        rw [hdiff_eq, abs_div, abs_of_pos hden, div_le_iff₀ hden, one_div_mul_eq_div,
+          le_div_iff₀ hk_r, ← abs_of_pos hk_r, ← abs_mul, abs_le]
+        constructor <;> nlinarith only [h1r, h2r]
       exact lt_of_le_of_lt hle_inv hinv
     exact cauchySeq_tendsto_of_complete hcauchy

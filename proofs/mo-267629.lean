@@ -25,31 +25,21 @@ end OMA.P_mo_267629
 open Metric in
 theorem OMA.solution : type_of% @OMA.S_mo_267629.main := by
   intro E _ _ _ _
+  have hb : TopologicalSpace.IsTopologicalBasis
+      {s : Set E | ∃ x r, s = ball x r} :=
+    TopologicalSpace.isTopologicalBasis_of_isOpen_of_nhds
+      (by rintro _ ⟨x, r, rfl⟩; exact isOpen_ball)
+      (by
+        intro x U hx hU
+        obtain ⟨r, hr, h⟩ := Metric.isOpen_iff.mp hU x hx
+        exact ⟨ball x r, ⟨x, r, rfl⟩, mem_ball_self hr, h⟩)
   apply le_antisymm
-  · rw [borel]
+  · rw [hb.borel_eq_generateFrom]
     apply MeasurableSpace.generateFrom_le
-    intro U hU
-    have hball : ∀ (x : E) (r : ℝ), @MeasurableSet E (MeasurableSpace.generateFrom
-        {s : Set E | IsClosed s ∧ Convex ℝ s}) (ball x r) := by
-      intro x r
-      rw [OMA.P_mo_267629.ball_eq E x r]
-      exact MeasurableSet.iUnion fun n =>
-        MeasurableSpace.measurableSet_generateFrom ⟨isClosed_closedBall, convex_closedBall _ _⟩
-    have hU' : ∀ x : U, ∃ ε > 0, ball (x : E) ε ⊆ U := fun x =>
-      Metric.isOpen_iff.mp hU x x.2
-    choose ε hε hsub using hU'
-    have heq : U = ⋃ x : U, ball (x : E) (ε x) := by
-      ext y
-      simp only [Set.mem_iUnion]
-      constructor
-      · intro hy
-        exact ⟨⟨y, hy⟩, mem_ball_self (hε _)⟩
-      · rintro ⟨x, hx⟩
-        exact hsub x hx
-    obtain ⟨T, hT, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable
-      (fun x : U => ball (x : E) (ε x)) (fun _ => isOpen_ball)
-    rw [heq, ← hTU]
-    exact MeasurableSet.biUnion hT fun x _ => hball _ _
+    rintro _ ⟨x, r, rfl⟩
+    rw [OMA.P_mo_267629.ball_eq E x r]
+    exact MeasurableSet.iUnion fun n =>
+      MeasurableSpace.measurableSet_generateFrom ⟨isClosed_closedBall, convex_closedBall _ _⟩
   · apply MeasurableSpace.generateFrom_le
     rintro s ⟨hs, -⟩
     rw [borel]

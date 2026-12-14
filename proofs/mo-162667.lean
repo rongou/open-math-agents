@@ -7,7 +7,7 @@ section GLCard
 
 variable (p : ℕ) [Fact p.Prime]
 
-private lemma card_span_linearIndependent {m k : ℕ}
+private lemma q24 {m k : ℕ}
     (u : Fin k → (Fin m → ZMod p)) (hu : LinearIndependent (ZMod p) u) :
     Nat.card (Submodule.span (ZMod p) (Set.range u)) = p ^ k := by
   let f : (Fin k → ZMod p) → Submodule.span (ZMod p) (Set.range u) :=
@@ -29,7 +29,7 @@ private lemma card_span_linearIndependent {m k : ℕ}
   rw [← Nat.card_congr (Equiv.ofBijective f hf_bij), Nat.card_eq_fintype_card,
     Fintype.card_fun, ZMod.card, Fintype.card_fin]
 
-private lemma linearIndependent_snoc_iff {m k : ℕ}
+private lemma q13 {m k : ℕ}
     (u : Fin k → (Fin m → ZMod p)) (w : Fin m → ZMod p) :
     LinearIndependent (ZMod p) (Fin.snoc (α := fun _ => Fin m → ZMod p) u w) ↔
       LinearIndependent (ZMod p) u ∧ w ∉ Submodule.span (ZMod p) (Set.range u) := by
@@ -75,7 +75,7 @@ private lemma linearIndependent_snoc_iff {m k : ℕ}
     intro i
     refine Fin.lastCases hlast (fun j => hinit j) i
 
-private lemma card_linearIndependent_fin (m k : ℕ) :
+private lemma q26 (m k : ℕ) :
     Nat.card { v : Fin k → (Fin m → ZMod p) // LinearIndependent (ZMod p) v } =
       ∏ i : Fin k, (p ^ m - p ^ i.val) := by
   classical
@@ -93,12 +93,12 @@ private lemma card_linearIndependent_fin (m k : ℕ) :
       { toFun := fun ⟨v, hv⟩ =>
           have hsnoc : Fin.snoc (α := fun _ => Fin m → ZMod p) (Fin.init v) (v (Fin.last k)) = v :=
             Fin.snoc_init_self v
-          have hpair := (linearIndependent_snoc_iff p (Fin.init v) (v (Fin.last k))).mp
+          have hpair := (q13 p (Fin.init v) (v (Fin.last k))).mp
             (hsnoc.symm ▸ hv)
           ⟨⟨Fin.init v, hpair.1⟩, ⟨v (Fin.last k), hpair.2⟩⟩
         invFun := fun ⟨⟨u, hu⟩, ⟨w, hw⟩⟩ =>
           ⟨Fin.snoc (α := fun _ => Fin m → ZMod p) u w,
-            (linearIndependent_snoc_iff p u w).mpr ⟨hu, hw⟩⟩
+            (q13 p u w).mpr ⟨hu, hw⟩⟩
         left_inv := fun ⟨v, _⟩ => Subtype.ext (Fin.snoc_init_self v)
         right_inv := fun ⟨⟨u, _⟩, ⟨w, _⟩⟩ => by
           ext i
@@ -114,15 +114,15 @@ private lemma card_linearIndependent_fin (m k : ℕ) :
       rw [hcompl, Fintype.card_fun, ZMod.card, Fintype.card_fin]
       congr 1
       rw [← Nat.card_eq_fintype_card]
-      exact card_span_linearIndependent p u hu
+      exact q24 p u hu
     simp_rw [hfiber, Finset.sum_const, Finset.card_univ, smul_eq_mul, ih,
       Fin.prod_univ_castSucc, Fin.val_castSucc, Fin.val_last]
 
-private lemma card_GL (m : ℕ) :
+private lemma q68 (m : ℕ) :
     Nat.card (Matrix.GeneralLinearGroup (Fin m) (ZMod p)) =
       ∏ i : Fin m, (p ^ m - p ^ i.val) := by
   classical
-  rw [← card_linearIndependent_fin p m m, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+  rw [← q26 p m m, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   have hdet_iff : ∀ A : Matrix (Fin m) (Fin m) (ZMod p),
       IsUnit A.det ↔ LinearIndependent (ZMod p) A := by
     intro A
@@ -147,7 +147,7 @@ private lemma card_GL (m : ℕ) :
       right_inv := fun ⟨A, _⟩ => Subtype.ext rfl }
   exact Fintype.card_congr e
 
-private lemma sum_fin_val (m : ℕ) : ∑ i : Fin m, i.val = m.choose 2 := by
+private lemma q50 (m : ℕ) : ∑ i : Fin m, i.val = m.choose 2 := by
   induction m with
   | zero => simp
   | succ m ih =>
@@ -155,15 +155,15 @@ private lemma sum_fin_val (m : ℕ) : ∑ i : Fin m, i.val = m.choose 2 := by
     simp only [Fin.val_castSucc]
     rw [ih, Nat.choose_succ_succ, Nat.choose_one_right, add_comm]
 
-private lemma factorization_card_GL (m : ℕ) :
+private lemma q11 (m : ℕ) :
     (Nat.card (Matrix.GeneralLinearGroup (Fin m) (ZMod p))).factorization p = m.choose 2 := by
   have hp : p.Prime := Fact.out
-  rw [card_GL]
+  rw [q68]
   have hfac : ∀ i : Fin m, p ^ m - p ^ i.val = p ^ i.val * (p ^ (m - i.val) - 1) := by
     intro i
     have hi : i.val ≤ m := le_of_lt i.isLt
     rw [Nat.mul_sub_left_distrib, mul_one, ← pow_add, Nat.add_sub_of_le hi]
-  simp_rw [hfac, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, sum_fin_val]
+  simp_rw [hfac, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, q50]
   set N := ∏ i : Fin m, (p ^ (m - i.val) - 1)
   have hN_pos : 0 < N := by
     apply Finset.prod_pos
@@ -190,14 +190,14 @@ section Unitriangular
 
 variable (p : ℕ) [Fact p.Prime]
 
-private def IsUnitri {m : ℕ} (A : Matrix (Fin m) (Fin m) (ZMod p)) : Prop :=
+private def q31 {m : ℕ} (A : Matrix (Fin m) (Fin m) (ZMod p)) : Prop :=
   (∀ i, A i i = 1) ∧ (∀ i j, i < j → A i j = 0)
 
-private lemma isUnitri_one (m : ℕ) : IsUnitri p (1 : Matrix (Fin m) (Fin m) (ZMod p)) := by
+private lemma q57 (m : ℕ) : q31 p (1 : Matrix (Fin m) (Fin m) (ZMod p)) := by
   refine ⟨fun i => by simp, fun i j hij => by simp [ne_of_lt hij]⟩
 
-private lemma isUnitri_mul {m : ℕ} {A B : Matrix (Fin m) (Fin m) (ZMod p)}
-    (hA : IsUnitri p A) (hB : IsUnitri p B) : IsUnitri p (A * B) := by
+private lemma q58 {m : ℕ} {A B : Matrix (Fin m) (Fin m) (ZMod p)}
+    (hA : q31 p A) (hB : q31 p B) : q31 p (A * B) := by
   constructor
   · intro i
     rw [Matrix.mul_apply, Finset.sum_eq_single i]
@@ -215,19 +215,19 @@ private lemma isUnitri_mul {m : ℕ} {A B : Matrix (Fin m) (Fin m) (ZMod p)}
     · rw [hA.2 i k hik, zero_mul]
     · rw [hB.2 k j (lt_of_le_of_lt hki hij), mul_zero]
 
-private lemma isUnitri_det {m : ℕ} {A : Matrix (Fin m) (Fin m) (ZMod p)}
-    (hA : IsUnitri p A) : A.det = 1 := by
+private lemma q59 {m : ℕ} {A : Matrix (Fin m) (Fin m) (ZMod p)}
+    (hA : q31 p A) : A.det = 1 := by
   have hlt : A.BlockTriangular OrderDual.toDual := fun i j hij => hA.2 i j hij
   rw [Matrix.det_of_isLowerTriangular A hlt]
   simp [hA.1]
 
-private def unitriSubmonoid (m : ℕ) : Submonoid (Matrix.GeneralLinearGroup (Fin m) (ZMod p)) where
-  carrier := { A | IsUnitri p A.val }
-  one_mem' := isUnitri_one p m
-  mul_mem' := fun hA hB => isUnitri_mul p hA hB
+private def q35 (m : ℕ) : Submonoid (Matrix.GeneralLinearGroup (Fin m) (ZMod p)) where
+  carrier := { A | q31 p A.val }
+  one_mem' := q57 p m
+  mul_mem' := fun hA hB => q58 p hA hB
 
-private def Unitri (m : ℕ) : Subgroup (Matrix.GeneralLinearGroup (Fin m) (ZMod p)) :=
-  { toSubmonoid := unitriSubmonoid p m
+private def q30 (m : ℕ) : Subgroup (Matrix.GeneralLinearGroup (Fin m) (ZMod p)) :=
+  { toSubmonoid := q35 p m
     inv_mem' := fun {A} hA => by
       have hfin : IsOfFinOrder A := isOfFinOrder_of_finite A
       have hpos : 0 < orderOf A := hfin.orderOf_pos
@@ -236,9 +236,9 @@ private def Unitri (m : ℕ) : Subgroup (Matrix.GeneralLinearGroup (Fin m) (ZMod
         apply eq_inv_of_mul_eq_one_left
         rw [← pow_succ, Nat.sub_add_cancel hpos, pow_orderOf_eq_one]
       rw [hinv]
-      exact (unitriSubmonoid p m).pow_mem hA _ }
+      exact (q35 p m).pow_mem hA _ }
 
-private lemma card_strictLT_pairs (m : ℕ) :
+private lemma q42 (m : ℕ) :
     Fintype.card { ij : Fin m × Fin m // ij.2 < ij.1 } = m.choose 2 := by
   classical
   have h1 : Fintype.card { ij : Fin m × Fin m // ij.2 < ij.1 } =
@@ -249,7 +249,7 @@ private lemma card_strictLT_pairs (m : ℕ) :
         left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
         right_inv := fun ⟨_, ⟨_, _⟩⟩ => rfl }
     rw [Fintype.card_congr e, Fintype.card_sigma]
-  rw [h1, ← sum_fin_val]
+  rw [h1, ← q50]
   congr 1
   ext i
   let e' : { j : Fin m // j < i } ≃ Fin i.val :=
@@ -259,20 +259,20 @@ private lemma card_strictLT_pairs (m : ℕ) :
       right_inv := fun k => by ext; rfl }
   rw [Fintype.card_congr e', Fintype.card_fin]
 
-private lemma card_Unitri (m : ℕ) : Nat.card (Unitri p m) = p ^ (m.choose 2) := by
+private lemma q43 (m : ℕ) : Nat.card (q30 p m) = p ^ (m.choose 2) := by
   classical
   rw [Nat.card_eq_fintype_card]
-  let e : Unitri p m ≃ ({ ij : Fin m × Fin m // ij.2 < ij.1 } → ZMod p) :=
+  let e : q30 p m ≃ ({ ij : Fin m × Fin m // ij.2 < ij.1 } → ZMod p) :=
     { toFun := fun A ij => A.val.val ij.val.1 ij.val.2
       invFun := fun f =>
         let M : Matrix (Fin m) (Fin m) (ZMod p) := fun i j =>
           if h : j < i then f ⟨(i, j), h⟩ else if i = j then 1 else 0
-        have hM : IsUnitri p M := by
+        have hM : q31 p M := by
           refine ⟨fun i => by simp [M], fun i j hij => ?_⟩
           have h1 : ¬ j < i := not_lt.mpr (le_of_lt hij)
           have h2 : i ≠ j := ne_of_lt hij
           simp [M, h1, h2]
-        have hdet : IsUnit M.det := by rw [isUnitri_det p hM]; exact isUnit_one
+        have hdet : IsUnit M.det := by rw [q59 p hM]; exact isUnit_one
         ⟨Matrix.nonsingInvUnit M hdet, hM⟩
       left_inv := fun ⟨A, hA⟩ => by
         ext i j
@@ -287,11 +287,11 @@ private lemma card_Unitri (m : ℕ) : Nat.card (Unitri p m) = p ^ (m.choose 2) :
         ext ⟨⟨i, j⟩, hij⟩
         change (if h : j < i then f ⟨(i, j), h⟩ else if i = j then 1 else 0) = f ⟨(i, j), hij⟩
         simp [hij] }
-  rw [Fintype.card_congr e, Fintype.card_fun, ZMod.card, card_strictLT_pairs]
+  rw [Fintype.card_congr e, Fintype.card_fun, ZMod.card, q42]
 
-private noncomputable def unitriSylow (m : ℕ) :
+private noncomputable def q61 (m : ℕ) :
     Sylow p (Matrix.GeneralLinearGroup (Fin m) (ZMod p)) :=
-  Sylow.ofCard (Unitri p m) (by rw [card_Unitri, factorization_card_GL])
+  Sylow.ofCard (q30 p m) (by rw [q43, q11])
 
 end Unitriangular
 
@@ -337,20 +337,20 @@ private instance (p : ℕ) : Group (Heis p) where
     · change (-u.c + u.a * u.b) + u.c + (-u.a) * u.b = 0
       ring
 
-private def heisEquivProd (p : ℕ) : Heis p ≃ ZMod p × ZMod p × ZMod p where
+private def q45 (p : ℕ) : Heis p ≃ ZMod p × ZMod p × ZMod p where
   toFun u := (u.a, u.b, u.c)
   invFun t := ⟨t.1, t.2.1, t.2.2⟩
   left_inv := fun ⟨_, _, _⟩ => rfl
   right_inv := fun ⟨_, _, _⟩ => rfl
 
 private instance (p : ℕ) [NeZero p] : Fintype (Heis p) :=
-  Fintype.ofEquiv _ (heisEquivProd p).symm
+  Fintype.ofEquiv _ (q45 p).symm
 
-private lemma card_Heis (p : ℕ) [NeZero p] : Fintype.card (Heis p) = p ^ 3 := by
-  rw [Fintype.card_congr (heisEquivProd p), Fintype.card_prod, Fintype.card_prod, ZMod.card]
+private lemma q62 (p : ℕ) [NeZero p] : Fintype.card (Heis p) = p ^ 3 := by
+  rw [Fintype.card_congr (q45 p), Fintype.card_prod, Fintype.card_prod, ZMod.card]
   ring
 
-private lemma prime_ne_two_of_nonabelian_exp {p : ℕ} [Fact p.Prime] {M : Type*} [Group M]
+private lemma q20 {p : ℕ} [Fact p.Prime] {M : Type*} [Group M]
     (hexp : Monoid.exponent M = p) (hnonab : ∃ x y : M, x * y ≠ y * x) : p ≠ 2 := by
   intro hp2
   have hsq : ∀ g : M, g ^ 2 = 1 := fun g => by
@@ -367,7 +367,7 @@ private lemma prime_ne_two_of_nonabelian_exp {p : ℕ} [Fact p.Prime] {M : Type*
     _ = y⁻¹ * x⁻¹ := mul_inv_rev x y
     _ = y * x := by rw [hinv y, hinv x]
 
-private lemma comm_of_cyclic_quot_center {G : Type*} [Group G]
+private lemma q14 {G : Type*} [Group G]
     (hcyc : IsCyclic (G ⧸ Subgroup.center G)) : ∀ x y : G, x * y = y * x := by
   obtain ⟨q, hq⟩ := hcyc
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
@@ -394,7 +394,7 @@ private lemma comm_of_cyclic_quot_center {G : Type*} [Group G]
     _ = g ^ l * (zy * g ^ k) * zx := by rw [hzy' (g ^ k)]
     _ = g ^ l * zy * (g ^ k * zx) := by group
 
-private lemma comm_of_card_sq {p : ℕ} [Fact p.Prime] {G : Type*} [Group G] [Finite G]
+private lemma q51 {p : ℕ} [Fact p.Prime] {G : Type*} [Group G] [Finite G]
     (hcard : Nat.card G = p ^ 2) : ∀ x y : G, x * y = y * x := by
   have hp : p.Prime := Fact.out
   have hpg : IsPGroup p G := IsPGroup.of_card hcard
@@ -426,9 +426,9 @@ private lemma comm_of_card_sq {p : ℕ} [Fact p.Prime] {G : Type*} [Group G] [Fi
       exact isCyclic_of_subsingleton
     · have hp1 : Nat.card (G ⧸ Subgroup.center G) = p := by simpa using hqcard
       exact isCyclic_of_prime_card hp1
-  exact comm_of_cyclic_quot_center hcyc
+  exact q14 hcyc
 
-private lemma heis_iso_of_nonabelian {p : ℕ} [Fact p.Prime] {M : Type*} [Group M] [Fintype M]
+private lemma q32 {p : ℕ} [Fact p.Prime] {M : Type*} [Group M] [Fintype M]
     (hcard : Fintype.card M = p ^ 3) (hexp : Monoid.exponent M = p)
     (hnonab : ∃ x y : M, x * y ≠ y * x) : Nonempty (M ≃* Heis p) := by
   have hp : p.Prime := Fact.out
@@ -462,7 +462,7 @@ private lemma heis_iso_of_nonabelian {p : ℕ} [Fact p.Prime] {M : Type*} [Group
         exact Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos 2) (hmul.trans hpow.symm)
       have hcyc : IsCyclic (M ⧸ Subgroup.center M) := isCyclic_of_prime_card hqcard
       obtain ⟨x, y, hxy⟩ := hnonab
-      exact hxy (comm_of_cyclic_quot_center hcyc x y)
+      exact hxy (q14 hcyc x y)
     omega
   have hZcard : Nat.card (Subgroup.center M) = p := by simpa [hk1] using hZeq
   have hqcard : Nat.card (M ⧸ Subgroup.center M) = p ^ 2 := by
@@ -470,7 +470,7 @@ private lemma heis_iso_of_nonabelian {p : ℕ} [Fact p.Prime] {M : Type*} [Group
     rw [Subgroup.index_eq_card, hZcard, hcard'] at hmul
     have hpow : p * p ^ 2 = p ^ 3 := by ring
     exact Nat.eq_of_mul_eq_mul_left hp.pos (hmul.trans hpow.symm)
-  have hqcomm : ∀ a b : M ⧸ Subgroup.center M, a * b = b * a := comm_of_card_sq hqcard
+  have hqcomm : ∀ a b : M ⧸ Subgroup.center M, a * b = b * a := q51 hqcard
   obtain ⟨x, y, hxy⟩ := hnonab
   set z : M := x⁻¹ * y⁻¹ * x * y
   have hz_center : z ∈ Subgroup.center M := by
@@ -645,149 +645,149 @@ private lemma heis_iso_of_nonabelian {p : ℕ} [Fact p.Prime] {M : Type*} [Group
       exact (ZMod.val_eq_zero u.c).mp hv0
     exact Heis.ext ha0 hb0 hc0
   have hψ_bij : Function.Bijective ψ :=
-    (Fintype.bijective_iff_injective_and_card ψ).mpr ⟨hψ_inj, by rw [card_Heis, hcard]⟩
+    (Fintype.bijective_iff_injective_and_card ψ).mpr ⟨hψ_inj, by rw [q62, hcard]⟩
   exact ⟨(MulEquiv.ofBijective ψ hψ_bij).symm⟩
 
 end Heisenberg
 
 section HeisExtGroup
 
-private structure HeisExt (p n : ℕ) where
+private structure q1 (p n : ℕ) where
   v : Fin (n + 3) → ZMod p
 deriving DecidableEq
 
-private lemma HeisExt.ext {p n : ℕ} {u w : HeisExt p n} (h : u.v = w.v) : u = w := by
+private lemma q1.ext {p n : ℕ} {u w : q1 p n} (h : u.v = w.v) : u = w := by
   cases u; cases w; congr
 
 private def idx0 (n : ℕ) : Fin (n + 3) := ⟨0, by omega⟩
 private def idx1 (n : ℕ) : Fin (n + 3) := ⟨1, by omega⟩
-private def idxLast (n : ℕ) : Fin (n + 3) := Fin.last (n + 2)
-private def idxMid {n : ℕ} (j : Fin n) : Fin (n + 3) := ⟨j.val + 2, by omega⟩
+private def q2 (n : ℕ) : Fin (n + 3) := Fin.last (n + 2)
+private def q4 {n : ℕ} (j : Fin n) : Fin (n + 3) := ⟨j.val + 2, by omega⟩
 
-private lemma idx0_ne_last (n : ℕ) : idx0 n ≠ idxLast n := by
-  intro h; have := congrArg Fin.val h; simp [idx0, idxLast] at this
+private lemma q6 (n : ℕ) : idx0 n ≠ q2 n := by
+  intro h; have := congrArg Fin.val h; simp [idx0, q2] at this
 
-private lemma idx1_ne_last (n : ℕ) : idx1 n ≠ idxLast n := by
-  intro h; have := congrArg Fin.val h; simp [idx1, idxLast] at this
+private lemma q8 (n : ℕ) : idx1 n ≠ q2 n := by
+  intro h; have := congrArg Fin.val h; simp [idx1, q2] at this
 
-private lemma idx0_ne_idx1 (n : ℕ) : idx0 n ≠ idx1 n := by
+private lemma q5 (n : ℕ) : idx0 n ≠ idx1 n := by
   intro h; have := congrArg Fin.val h; simp [idx0, idx1] at this
 
-private lemma idxMid_ne_last {n : ℕ} (j : Fin n) : idxMid j ≠ idxLast n := by
-  intro h; have := congrArg Fin.val h; simp [idxMid, idxLast] at this; omega
+private lemma q16 {n : ℕ} (j : Fin n) : q4 j ≠ q2 n := by
+  intro h; have := congrArg Fin.val h; simp [q4, q2] at this; omega
 
-private lemma idxMid_ne_0 {n : ℕ} (j : Fin n) : idxMid j ≠ idx0 n := by
-  intro h; have := congrArg Fin.val h; simp [idxMid, idx0] at this
+private lemma q10 {n : ℕ} (j : Fin n) : q4 j ≠ idx0 n := by
+  intro h; have := congrArg Fin.val h; simp [q4, idx0] at this
 
-private lemma idxMid_ne_1 {n : ℕ} (j : Fin n) : idxMid j ≠ idx1 n := by
-  intro h; have := congrArg Fin.val h; simp [idxMid, idx1] at this
+private lemma q12 {n : ℕ} (j : Fin n) : q4 j ≠ idx1 n := by
+  intro h; have := congrArg Fin.val h; simp [q4, idx1] at this
 
-private instance (p n : ℕ) : Group (HeisExt p n) where
-  mul u w := ⟨fun i => u.v i + w.v i + if i = idxLast n then u.v (idx0 n) * w.v (idx1 n) else 0⟩
+private instance (p n : ℕ) : Group (q1 p n) where
+  mul u w := ⟨fun i => u.v i + w.v i + if i = q2 n then u.v (idx0 n) * w.v (idx1 n) else 0⟩
   one := ⟨0⟩
-  inv u := ⟨fun i => -u.v i + if i = idxLast n then u.v (idx0 n) * u.v (idx1 n) else 0⟩
+  inv u := ⟨fun i => -u.v i + if i = q2 n then u.v (idx0 n) * u.v (idx1 n) else 0⟩
   mul_assoc u w t := by
-    apply HeisExt.ext
+    apply q1.ext
     ext i
-    change (u.v i + w.v i + if i = idxLast n then u.v (idx0 n) * w.v (idx1 n) else 0) + t.v i +
-        (if i = idxLast n then (u.v (idx0 n) + w.v (idx0 n) +
-          if idx0 n = idxLast n then u.v (idx0 n) * w.v (idx1 n) else 0) * t.v (idx1 n) else 0) =
-      u.v i + (w.v i + t.v i + if i = idxLast n then w.v (idx0 n) * t.v (idx1 n) else 0) +
-        (if i = idxLast n then u.v (idx0 n) * (w.v (idx1 n) + t.v (idx1 n) +
-          if idx1 n = idxLast n then w.v (idx0 n) * t.v (idx1 n) else 0) else 0)
-    simp only [idx0_ne_last, idx1_ne_last, ↓reduceIte, add_zero]
+    change (u.v i + w.v i + if i = q2 n then u.v (idx0 n) * w.v (idx1 n) else 0) + t.v i +
+        (if i = q2 n then (u.v (idx0 n) + w.v (idx0 n) +
+          if idx0 n = q2 n then u.v (idx0 n) * w.v (idx1 n) else 0) * t.v (idx1 n) else 0) =
+      u.v i + (w.v i + t.v i + if i = q2 n then w.v (idx0 n) * t.v (idx1 n) else 0) +
+        (if i = q2 n then u.v (idx0 n) * (w.v (idx1 n) + t.v (idx1 n) +
+          if idx1 n = q2 n then w.v (idx0 n) * t.v (idx1 n) else 0) else 0)
+    simp only [q6, q8, ↓reduceIte, add_zero]
     split_ifs <;> ring
   one_mul u := by
-    apply HeisExt.ext
+    apply q1.ext
     ext i
-    change 0 + u.v i + (if i = idxLast n then 0 * u.v (idx1 n) else 0) = u.v i
+    change 0 + u.v i + (if i = q2 n then 0 * u.v (idx1 n) else 0) = u.v i
     simp
   mul_one u := by
-    apply HeisExt.ext
+    apply q1.ext
     ext i
-    change u.v i + 0 + (if i = idxLast n then u.v (idx0 n) * 0 else 0) = u.v i
+    change u.v i + 0 + (if i = q2 n then u.v (idx0 n) * 0 else 0) = u.v i
     simp
   inv_mul_cancel u := by
-    apply HeisExt.ext
+    apply q1.ext
     ext i
-    change (-u.v i + if i = idxLast n then u.v (idx0 n) * u.v (idx1 n) else 0) + u.v i +
-        (if i = idxLast n then (-u.v (idx0 n) +
-          if idx0 n = idxLast n then u.v (idx0 n) * u.v (idx1 n) else 0) * u.v (idx1 n) else 0) = 0
-    simp only [idx0_ne_last, ↓reduceIte, add_zero]
+    change (-u.v i + if i = q2 n then u.v (idx0 n) * u.v (idx1 n) else 0) + u.v i +
+        (if i = q2 n then (-u.v (idx0 n) +
+          if idx0 n = q2 n then u.v (idx0 n) * u.v (idx1 n) else 0) * u.v (idx1 n) else 0) = 0
+    simp only [q6, ↓reduceIte, add_zero]
     split_ifs <;> ring
 
-private lemma HeisExt.one_v {p n : ℕ} (i : Fin (n + 3)) : (1 : HeisExt p n).v i = 0 := rfl
+private lemma q1.one_v {p n : ℕ} (i : Fin (n + 3)) : (1 : q1 p n).v i = 0 := rfl
 
-private lemma HeisExt.mul_v {p n : ℕ} (u w : HeisExt p n) (i : Fin (n + 3)) :
-    (u * w).v i = u.v i + w.v i + if i = idxLast n then u.v (idx0 n) * w.v (idx1 n) else 0 := rfl
+private lemma q1.mul_v {p n : ℕ} (u w : q1 p n) (i : Fin (n + 3)) :
+    (u * w).v i = u.v i + w.v i + if i = q2 n then u.v (idx0 n) * w.v (idx1 n) else 0 := rfl
 
-private lemma HeisExt.inv_v {p n : ℕ} (u : HeisExt p n) (i : Fin (n + 3)) :
-    u⁻¹.v i = -u.v i + if i = idxLast n then u.v (idx0 n) * u.v (idx1 n) else 0 := rfl
+private lemma q1.inv_v {p n : ℕ} (u : q1 p n) (i : Fin (n + 3)) :
+    u⁻¹.v i = -u.v i + if i = q2 n then u.v (idx0 n) * u.v (idx1 n) else 0 := rfl
 
-private def heisExtEquivFun (p n : ℕ) : HeisExt p n ≃ (Fin (n + 3) → ZMod p) where
-  toFun := HeisExt.v
-  invFun := HeisExt.mk
+private def q52 (p n : ℕ) : q1 p n ≃ (Fin (n + 3) → ZMod p) where
+  toFun := q1.v
+  invFun := q1.mk
   left_inv := fun ⟨_⟩ => rfl
   right_inv := fun _ => rfl
 
-private instance (p n : ℕ) [NeZero p] : Fintype (HeisExt p n) :=
-  Fintype.ofEquiv _ (heisExtEquivFun p n).symm
+private instance (p n : ℕ) [NeZero p] : Fintype (q1 p n) :=
+  Fintype.ofEquiv _ (q52 p n).symm
 
-private def heisProdEquiv (p n : ℕ) :
-    Heis p × Multiplicative (Fin n → ZMod p) ≃* HeisExt p n where
+private def q55 (p n : ℕ) :
+    Heis p × Multiplicative (Fin n → ZMod p) ≃* q1 p n where
   toFun := fun ⟨h, e⟩ =>
     ⟨fun i =>
       if h0 : i = idx0 n then h.a
       else if h1 : i = idx1 n then h.b
-      else if hL : i = idxLast n then h.c
+      else if hL : i = q2 n then h.c
       else (Multiplicative.toAdd e) ⟨i.val - 2, by
         have hne0 : i.val ≠ 0 := fun hv => h0 (Fin.ext hv)
         have hne1 : i.val ≠ 1 := fun hv => h1 (Fin.ext hv)
         have hnel : i.val ≠ n + 2 := fun hv => hL (Fin.ext hv)
         omega⟩⟩
   invFun := fun u =>
-    (⟨u.v (idx0 n), u.v (idx1 n), u.v (idxLast n)⟩,
-     Multiplicative.ofAdd (fun j : Fin n => u.v (idxMid j)))
+    (⟨u.v (idx0 n), u.v (idx1 n), u.v (q2 n)⟩,
+     Multiplicative.ofAdd (fun j : Fin n => u.v (q4 j)))
   left_inv := fun ⟨h, e⟩ => by
     apply Prod.ext
     · apply Heis.ext
       · simp
-      · simp [(idx0_ne_idx1 n).symm]
-      · simp [(idx0_ne_last n).symm, (idx1_ne_last n).symm]
+      · simp [(q5 n).symm]
+      · simp [(q6 n).symm, (q8 n).symm]
     · apply Multiplicative.toAdd.injective
       ext j
-      simp only [toAdd_ofAdd, idxMid_ne_0, idxMid_ne_1, idxMid_ne_last, ↓reduceDIte]
+      simp only [toAdd_ofAdd, q10, q12, q16, ↓reduceDIte]
       congr 1
   right_inv := fun u => by
-    apply HeisExt.ext
+    apply q1.ext
     ext i
     by_cases h0 : i = idx0 n
     · subst h0; simp
     · by_cases h1 : i = idx1 n
       · subst h1; simp [h0]
-      · by_cases hl : i = idxLast n
+      · by_cases hl : i = q2 n
         · subst hl; simp [h0, h1]
         · simp only [h0, h1, hl, ↓reduceDIte, toAdd_ofAdd]
           congr 1
           ext
           have hne0 : i.val ≠ 0 := fun hv => h0 (Fin.ext hv)
           have hne1 : i.val ≠ 1 := fun hv => h1 (Fin.ext hv)
-          simp [idxMid]
+          simp [q4]
           omega
   map_mul' := fun ⟨h₁, e₁⟩ ⟨h₂, e₂⟩ => by
-    apply HeisExt.ext
+    apply q1.ext
     ext i
-    rw [HeisExt.mul_v]
+    rw [q1.mul_v]
     change (if h0 : i = idx0 n then h₁.a + h₂.a
       else if h1 : i = idx1 n then h₁.b + h₂.b
-      else if hL : i = idxLast n then h₁.c + h₂.c + h₁.a * h₂.b
+      else if hL : i = q2 n then h₁.c + h₂.c + h₁.a * h₂.b
       else (Multiplicative.toAdd e₁ + Multiplicative.toAdd e₂) _) = _
     by_cases h0 : i = idx0 n
-    · subst h0; simp [idx0_ne_last]
+    · subst h0; simp [q6]
     · by_cases h1 : i = idx1 n
-      · subst h1; simp [h0, idx1_ne_last]
-      · by_cases hl : i = idxLast n
-        · subst hl; simp [h0, h1, (idx0_ne_idx1 n).symm]
+      · subst h1; simp [h0, q8]
+      · by_cases hl : i = q2 n
+        · subst hl; simp [h0, h1, (q5 n).symm]
         · simp [h0, h1, hl]
 
 end HeisExtGroup
@@ -796,13 +796,13 @@ section Embedding
 
 variable (p : ℕ) [Fact p.Prime] (n : ℕ)
 
-private lemma mulVec_single_one {ι κ R : Type*} [Fintype κ] [DecidableEq κ] [Semiring R]
+private lemma q9 {ι κ R : Type*} [Fintype κ] [DecidableEq κ] [Semiring R]
     (M : Matrix ι κ R) (j : κ) (i : ι) :
     M.mulVec (Pi.single j (1 : R)) i = M i j := by
   rw [Matrix.mulVec, dotProduct]
   simp [Pi.single_apply]
 
-private lemma two_mul_inv_zmod (hp2 : p ≠ 2) : (2 : ZMod p) * (2 : ZMod p)⁻¹ = 1 := by
+private lemma q48 (hp2 : p ≠ 2) : (2 : ZMod p) * (2 : ZMod p)⁻¹ = 1 := by
   have hp : p.Prime := Fact.out
   have h2ne : (2 : ZMod p) ≠ 0 := by
     intro h
@@ -812,13 +812,13 @@ private lemma two_mul_inv_zmod (hp2 : p ≠ 2) : (2 : ZMod p) * (2 : ZMod p)⁻�
     exact hp2 (by omega)
   exact mul_inv_cancel₀ h2ne
 
-private def unitriApply (A : Unitri p (n + 3)) (u : HeisExt p n) : HeisExt p n :=
+private def q3 (A : q30 p (n + 3)) (u : q1 p n) : q1 p n :=
   ⟨fun i =>
     A.val.val.mulVec u.v i +
-      if i = idxLast n then (2 : ZMod p)⁻¹ * A.val.val (idx1 n) (idx0 n) * u.v (idx0 n) ^ 2
+      if i = q2 n then (2 : ZMod p)⁻¹ * A.val.val (idx1 n) (idx0 n) * u.v (idx0 n) ^ 2
       else 0⟩
 
-private lemma unitri_mulVec_idx0 (A : Unitri p (n + 3)) (v : Fin (n + 3) → ZMod p) :
+private lemma q27 (A : q30 p (n + 3)) (v : Fin (n + 3) → ZMod p) :
     A.val.val.mulVec v (idx0 n) = v (idx0 n) := by
   rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (idx0 n)]
   · rw [A.prop.1 (idx0 n), one_mul]
@@ -827,7 +827,7 @@ private lemma unitri_mulVec_idx0 (A : Unitri p (n + 3)) (v : Fin (n + 3) → ZMo
     rw [A.prop.2 (idx0 n) j hlt, zero_mul]
   · intro h; exact absurd (Finset.mem_univ _) h
 
-private lemma unitri_mulVec_idx1 (A : Unitri p (n + 3)) (v : Fin (n + 3) → ZMod p) :
+private lemma q46 (A : q30 p (n + 3)) (v : Fin (n + 3) → ZMod p) :
     A.val.val.mulVec v (idx1 n) = A.val.val (idx1 n) (idx0 n) * v (idx0 n) + v (idx1 n) := by
   rw [Matrix.mulVec, dotProduct]
   have hsum : ∑ j : Fin (n + 3), A.val.val (idx1 n) j * v j =
@@ -842,9 +842,9 @@ private lemma unitri_mulVec_idx1 (A : Unitri p (n + 3)) (v : Fin (n + 3) → ZMo
       have h1 : j.val ≠ 1 := fun h => hj.2 (Fin.ext h)
       omega
     rw [A.prop.2 (idx1 n) j hlt, zero_mul]
-  rw [hsum, Finset.sum_pair (idx0_ne_idx1 n), A.prop.1 (idx1 n), one_mul]
+  rw [hsum, Finset.sum_pair (q5 n), A.prop.1 (idx1 n), one_mul]
 
-private lemma unitri_mul_10 (A B : Unitri p (n + 3)) :
+private lemma q56 (A B : q30 p (n + 3)) :
     (A * B).val.val (idx1 n) (idx0 n) =
       A.val.val (idx1 n) (idx0 n) + B.val.val (idx1 n) (idx0 n) := by
   change (A.val.val * B.val.val) (idx1 n) (idx0 n) = _
@@ -862,48 +862,48 @@ private lemma unitri_mul_10 (A B : Unitri p (n + 3)) :
       have h1 : k.val ≠ 1 := fun h => hk.2 (Fin.ext h)
       omega
     rw [A.prop.2 (idx1 n) k hlt, zero_mul]
-  rw [hsum, Finset.sum_pair (idx0_ne_idx1 n), B.prop.1 (idx0 n), A.prop.1 (idx1 n),
+  rw [hsum, Finset.sum_pair (q5 n), B.prop.1 (idx0 n), A.prop.1 (idx1 n),
     mul_one, one_mul]
 
-private lemma unitri_col_last (A : Unitri p (n + 3)) (i : Fin (n + 3)) :
-    A.val.val i (idxLast n) = if i = idxLast n then 1 else 0 := by
-  by_cases hi : i = idxLast n
+private lemma q36 (A : q30 p (n + 3)) (i : Fin (n + 3)) :
+    A.val.val i (q2 n) = if i = q2 n then 1 else 0 := by
+  by_cases hi : i = q2 n
   · subst hi; simp [A.prop.1]
   · simp only [hi, ↓reduceIte]
-    have hlt : i < idxLast n := lt_of_le_of_ne (Fin.le_last i) hi
-    exact A.prop.2 i (idxLast n) hlt
+    have hlt : i < q2 n := lt_of_le_of_ne (Fin.le_last i) hi
+    exact A.prop.2 i (q2 n) hlt
 
-private lemma unitriApply_mul (hp2 : p ≠ 2) (A : Unitri p (n + 3)) (u w : HeisExt p n) :
-    unitriApply p n A (u * w) = unitriApply p n A u * unitriApply p n A w := by
-  have h2 := two_mul_inv_zmod p hp2
-  have huv : (u * w).v = u.v + w.v + (u.v (idx0 n) * w.v (idx1 n)) • Pi.single (idxLast n) 1 := by
+private lemma q53 (hp2 : p ≠ 2) (A : q30 p (n + 3)) (u w : q1 p n) :
+    q3 p n A (u * w) = q3 p n A u * q3 p n A w := by
+  have h2 := q48 p hp2
+  have huv : (u * w).v = u.v + w.v + (u.v (idx0 n) * w.v (idx1 n)) • Pi.single (q2 n) 1 := by
     ext i
-    rw [HeisExt.mul_v]
-    by_cases hi : i = idxLast n
+    rw [q1.mul_v]
+    by_cases hi : i = q2 n
     · subst hi; simp
     · simp [hi]
-  have hu0 : (unitriApply p n A u).v (idx0 n) = u.v (idx0 n) := by
-    simp [unitriApply, idx0_ne_last, unitri_mulVec_idx0]
-  have hw1 : (unitriApply p n A w).v (idx1 n) =
+  have hu0 : (q3 p n A u).v (idx0 n) = u.v (idx0 n) := by
+    simp [q3, q6, q27]
+  have hw1 : (q3 p n A w).v (idx1 n) =
       A.val.val (idx1 n) (idx0 n) * w.v (idx0 n) + w.v (idx1 n) := by
-    simp [unitriApply, idx1_ne_last, unitri_mulVec_idx1]
+    simp [q3, q8, q46]
   have huw0 : (u * w).v (idx0 n) = u.v (idx0 n) + w.v (idx0 n) := by
-    rw [HeisExt.mul_v]; simp [idx0_ne_last]
-  apply HeisExt.ext
+    rw [q1.mul_v]; simp [q6]
+  apply q1.ext
   ext i
-  rw [HeisExt.mul_v]
+  rw [q1.mul_v]
   change A.val.val.mulVec (u * w).v i +
-      (if i = idxLast n then (2 : ZMod p)⁻¹ * A.val.val (idx1 n) (idx0 n) * (u * w).v (idx0 n) ^ 2
+      (if i = q2 n then (2 : ZMod p)⁻¹ * A.val.val (idx1 n) (idx0 n) * (u * w).v (idx0 n) ^ 2
         else 0) =
-    (unitriApply p n A u).v i + (unitriApply p n A w).v i +
-      (if i = idxLast n then (unitriApply p n A u).v (idx0 n) * (unitriApply p n A w).v (idx1 n)
+    (q3 p n A u).v i + (q3 p n A w).v i +
+      (if i = q2 n then (q3 p n A u).v (idx0 n) * (q3 p n A w).v (idx1 n)
         else 0)
   rw [huw0, hu0, hw1, huv, Matrix.mulVec_add, Matrix.mulVec_add, Matrix.mulVec_smul]
-  have hsingle : (A.val.val.mulVec (Pi.single (idxLast n) 1)) i =
-      if i = idxLast n then 1 else 0 := by
-    rw [mulVec_single_one, unitri_col_last]
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hsingle, unitriApply]
-  by_cases hi : i = idxLast n
+  have hsingle : (A.val.val.mulVec (Pi.single (q2 n) 1)) i =
+      if i = q2 n then 1 else 0 := by
+    rw [q9, q36]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hsingle, q3]
+  by_cases hi : i = q2 n
   · subst hi
     simp only [↓reduceIte, mul_one]
     have hq : (2 : ZMod p)⁻¹ * A.val.val (idx1 n) (idx0 n) * (u.v (idx0 n) + w.v (idx0 n)) ^ 2 =
@@ -921,78 +921,78 @@ private lemma unitriApply_mul (hp2 : p ≠ 2) (A : Unitri p (n + 3)) (u w : Heis
     ring
   · simp only [hi, ↓reduceIte, mul_zero, add_zero]
 
-private lemma unitriApply_comp (A B : Unitri p (n + 3)) (u : HeisExt p n) :
-    unitriApply p n (A * B) u = unitriApply p n A (unitriApply p n B u) := by
-  have hBu : (unitriApply p n B u).v =
+private lemma q22 (A B : q30 p (n + 3)) (u : q1 p n) :
+    q3 p n (A * B) u = q3 p n A (q3 p n B u) := by
+  have hBu : (q3 p n B u).v =
       B.val.val.mulVec u.v +
         ((2 : ZMod p)⁻¹ * B.val.val (idx1 n) (idx0 n) * u.v (idx0 n) ^ 2) •
-          Pi.single (idxLast n) 1 := by
+          Pi.single (q2 n) 1 := by
     ext i
-    by_cases hi : i = idxLast n
-    · subst hi; simp [unitriApply]
-    · simp [unitriApply, hi]
-  have hBu0 : (unitriApply p n B u).v (idx0 n) = u.v (idx0 n) := by
-    simp [unitriApply, idx0_ne_last, unitri_mulVec_idx0]
-  apply HeisExt.ext
+    by_cases hi : i = q2 n
+    · subst hi; simp [q3]
+    · simp [q3, hi]
+  have hBu0 : (q3 p n B u).v (idx0 n) = u.v (idx0 n) := by
+    simp [q3, q6, q27]
+  apply q1.ext
   ext i
   change (A * B).val.val.mulVec u.v i +
-      (if i = idxLast n then (2 : ZMod p)⁻¹ * (A * B).val.val (idx1 n) (idx0 n) * u.v (idx0 n) ^ 2
+      (if i = q2 n then (2 : ZMod p)⁻¹ * (A * B).val.val (idx1 n) (idx0 n) * u.v (idx0 n) ^ 2
         else 0) =
-    A.val.val.mulVec (unitriApply p n B u).v i +
-      (if i = idxLast n then
-        (2 : ZMod p)⁻¹ * A.val.val (idx1 n) (idx0 n) * (unitriApply p n B u).v (idx0 n) ^ 2
+    A.val.val.mulVec (q3 p n B u).v i +
+      (if i = q2 n then
+        (2 : ZMod p)⁻¹ * A.val.val (idx1 n) (idx0 n) * (q3 p n B u).v (idx0 n) ^ 2
         else 0)
   rw [hBu0, hBu, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_mulVec]
-  have hsingle : (A.val.val.mulVec (Pi.single (idxLast n) 1)) i =
-      if i = idxLast n then 1 else 0 := by
-    rw [mulVec_single_one, unitri_col_last]
+  have hsingle : (A.val.val.mulVec (Pi.single (q2 n) 1)) i =
+      if i = q2 n then 1 else 0 := by
+    rw [q9, q36]
   have hAB : (A * B).val.val = A.val.val * B.val.val := rfl
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hsingle]
-  by_cases hi : i = idxLast n
+  by_cases hi : i = q2 n
   · subst hi
     simp only [↓reduceIte, mul_one]
-    rw [unitri_mul_10, hAB]
+    rw [q56, hAB]
     ring
   · simp only [hi, ↓reduceIte, mul_zero, add_zero, hAB]
 
-private lemma unitriApply_one (u : HeisExt p n) :
-    unitriApply p n 1 u = u := by
-  apply HeisExt.ext
+private lemma q25 (u : q1 p n) :
+    q3 p n 1 u = u := by
+  apply q1.ext
   ext i
   change (1 : Matrix (Fin (n + 3)) (Fin (n + 3)) (ZMod p)).mulVec u.v i +
-      (if i = idxLast n then
+      (if i = q2 n then
         (2 : ZMod p)⁻¹ * (1 : Matrix (Fin (n + 3)) (Fin (n + 3)) (ZMod p)) (idx1 n) (idx0 n) *
           u.v (idx0 n) ^ 2
       else 0) = u.v i
   have h10 : (1 : Matrix (Fin (n + 3)) (Fin (n + 3)) (ZMod p)) (idx1 n) (idx0 n) = 0 := by
-    simp [(idx0_ne_idx1 n).symm]
+    simp [(q5 n).symm]
   rw [Matrix.one_mulVec, h10]
   simp
 
-private def unitriHom (hp2 : p ≠ 2) : Unitri p (n + 3) →* MulAut (HeisExt p n) where
+private def q21 (hp2 : p ≠ 2) : q30 p (n + 3) →* MulAut (q1 p n) where
   toFun A :=
-    { toFun := unitriApply p n A
-      invFun := unitriApply p n A⁻¹
-      left_inv := fun u => by rw [← unitriApply_comp, inv_mul_cancel, unitriApply_one]
-      right_inv := fun u => by rw [← unitriApply_comp, mul_inv_cancel, unitriApply_one]
-      map_mul' := unitriApply_mul p n hp2 A }
-  map_one' := by ext u; exact unitriApply_one p n u
-  map_mul' A B := by ext u; exact unitriApply_comp p n A B u
+    { toFun := q3 p n A
+      invFun := q3 p n A⁻¹
+      left_inv := fun u => by rw [← q22, inv_mul_cancel, q25]
+      right_inv := fun u => by rw [← q22, mul_inv_cancel, q25]
+      map_mul' := q53 p n hp2 A }
+  map_one' := by ext u; exact q25 p n u
+  map_mul' A B := by ext u; exact q22 p n A B u
 
-private lemma unitriHom_injective (hp2 : p ≠ 2) : Function.Injective (unitriHom p n hp2) := by
+private lemma q17 (hp2 : p ≠ 2) : Function.Injective (q21 p n hp2) := by
   rw [injective_iff_map_eq_one]
   intro A hA
-  have hfix : ∀ u : HeisExt p n, unitriApply p n A u = u := fun u => by
-    have := congrArg (fun f : MulAut (HeisExt p n) => f u) hA
+  have hfix : ∀ u : q1 p n, q3 p n A u = u := fun u => by
+    have := congrArg (fun f : MulAut (q1 p n) => f u) hA
     exact this
   have h10 : A.val.val (idx1 n) (idx0 n) = 0 := by
-    have h := congrArg (fun u : HeisExt p n => u.v (idx1 n)) (hfix ⟨Pi.single (idx0 n) 1⟩)
-    simp only [unitriApply, idx1_ne_last, ↓reduceIte, add_zero, mulVec_single_one,
-      Pi.single_eq_of_ne (idx0_ne_idx1 n).symm] at h
+    have h := congrArg (fun u : q1 p n => u.v (idx1 n)) (hfix ⟨Pi.single (idx0 n) 1⟩)
+    simp only [q3, q8, ↓reduceIte, add_zero, q9,
+      Pi.single_eq_of_ne (q5 n).symm] at h
     exact h
   ext i j
-  have h := congrArg (fun u : HeisExt p n => u.v i) (hfix ⟨Pi.single j 1⟩)
-  simp only [unitriApply, h10, mul_zero, zero_mul, ite_self, add_zero, mulVec_single_one] at h
+  have h := congrArg (fun u : q1 p n => u.v i) (hfix ⟨Pi.single j 1⟩)
+  simp only [q3, h10, mul_zero, zero_mul, ite_self, add_zero, q9] at h
   change A.val.val i j = (1 : Matrix (Fin (n + 3)) (Fin (n + 3)) (ZMod p)) i j
   rw [h, Matrix.one_apply, Pi.single_apply]
 
@@ -1002,23 +1002,23 @@ section AutUpperBound
 
 variable (p : ℕ) [Fact p.Prime] (n : ℕ)
 
-private def gen (k : Fin (n + 3)) : HeisExt p n := ⟨Pi.single k 1⟩
+private def gen (k : Fin (n + 3)) : q1 p n := ⟨Pi.single k 1⟩
 
-private lemma gen_pow_val (k : Fin (n + 3)) (m : ℕ) :
+private lemma q18 (k : Fin (n + 3)) (m : ℕ) :
     (gen p n k ^ m).v = fun i => if i = k then (m : ZMod p) else 0 := by
   induction m with
   | zero =>
     ext i
-    rw [pow_zero, HeisExt.one_v]
+    rw [pow_zero, q1.one_v]
     simp
   | succ m ih =>
     rw [pow_succ]
     ext i
-    rw [HeisExt.mul_v, ih]
+    rw [q1.mul_v, ih]
     have hprod : (if idx0 n = k then (m : ZMod p) else 0) * (gen p n k).v (idx1 n) = 0 := by
       by_cases hk : idx0 n = k
       · subst hk
-        simp [gen, Pi.single_eq_of_ne (idx0_ne_idx1 n).symm]
+        simp [gen, Pi.single_eq_of_ne (q5 n).symm]
       · simp [hk]
     rw [hprod, ite_self, add_zero]
     simp only [gen, Pi.single_apply, Nat.cast_add, Nat.cast_one]
@@ -1026,38 +1026,38 @@ private lemma gen_pow_val (k : Fin (n + 3)) (m : ℕ) :
     · subst hik; simp
     · simp [hik]
 
-private lemma mem_center_heisExt_iff (u : HeisExt p n) :
-    u ∈ Subgroup.center (HeisExt p n) ↔ u.v (idx0 n) = 0 ∧ u.v (idx1 n) = 0 := by
+private lemma q33 (u : q1 p n) :
+    u ∈ Subgroup.center (q1 p n) ↔ u.v (idx0 n) = 0 ∧ u.v (idx1 n) = 0 := by
   rw [Subgroup.mem_center_iff]
   constructor
   · intro hu
-    have h1 := congrArg (fun x : HeisExt p n => x.v (idxLast n)) (hu (gen p n (idx1 n)))
-    have h0 := congrArg (fun x : HeisExt p n => x.v (idxLast n)) (hu (gen p n (idx0 n)))
-    rw [HeisExt.mul_v, HeisExt.mul_v] at h1 h0
-    simp only [↓reduceIte, gen, Pi.single_eq_same, Pi.single_eq_of_ne (idx0_ne_idx1 n),
-      Pi.single_eq_of_ne (idx0_ne_idx1 n).symm, Pi.single_eq_of_ne (idx0_ne_last n).symm,
-      Pi.single_eq_of_ne (idx1_ne_last n).symm, zero_add, add_zero, zero_mul, mul_zero,
+    have h1 := congrArg (fun x : q1 p n => x.v (q2 n)) (hu (gen p n (idx1 n)))
+    have h0 := congrArg (fun x : q1 p n => x.v (q2 n)) (hu (gen p n (idx0 n)))
+    rw [q1.mul_v, q1.mul_v] at h1 h0
+    simp only [↓reduceIte, gen, Pi.single_eq_same, Pi.single_eq_of_ne (q5 n),
+      Pi.single_eq_of_ne (q5 n).symm, Pi.single_eq_of_ne (q6 n).symm,
+      Pi.single_eq_of_ne (q8 n).symm, zero_add, add_zero, zero_mul, mul_zero,
       mul_one, one_mul] at h1 h0
     exact ⟨by simpa using h1.symm, by simpa using h0⟩
   · rintro ⟨h0, h1⟩ w
-    apply HeisExt.ext
+    apply q1.ext
     ext i
-    rw [HeisExt.mul_v, HeisExt.mul_v]
+    rw [q1.mul_v, q1.mul_v]
     simp [h0, h1, add_comm]
 
-private lemma comm_heisExt_val (x y : HeisExt p n) :
+private lemma q23 (x y : q1 p n) :
     (x * y * x⁻¹ * y⁻¹).v =
-      fun i => if i = idxLast n then x.v (idx0 n) * y.v (idx1 n) - y.v (idx0 n) * x.v (idx1 n)
+      fun i => if i = q2 n then x.v (idx0 n) * y.v (idx1 n) - y.v (idx0 n) * x.v (idx1 n)
         else 0 := by
   ext i
-  simp only [HeisExt.mul_v, HeisExt.inv_v, idx0_ne_last, idx1_ne_last, ↓reduceIte, add_zero]
+  simp only [q1.mul_v, q1.inv_v, q6, q8, ↓reduceIte, add_zero]
   split_ifs <;> ring
 
-private lemma aut_preserves_center (φ : MulAut (HeisExt p n)) (u : HeisExt p n) :
+private lemma q7 (φ : MulAut (q1 p n)) (u : q1 p n) :
     u.v (idx0 n) = 0 ∧ u.v (idx1 n) = 0 →
       (φ u).v (idx0 n) = 0 ∧ (φ u).v (idx1 n) = 0 := by
   intro hu
-  rw [← mem_center_heisExt_iff] at hu ⊢
+  rw [← q33] at hu ⊢
   rw [Subgroup.mem_center_iff] at hu ⊢
   intro w
   calc
@@ -1066,160 +1066,160 @@ private lemma aut_preserves_center (φ : MulAut (HeisExt p n)) (u : HeisExt p n)
     _ = φ (u * φ.symm w) := by rw [hu (φ.symm w)]
     _ = φ u * w := by simp
 
-private lemma aut_preserves_comm (φ : MulAut (HeisExt p n)) (u : HeisExt p n) :
-    (∀ i, i ≠ idxLast n → u.v i = 0) → (∀ i, i ≠ idxLast n → (φ u).v i = 0) := by
+private lemma q47 (φ : MulAut (q1 p n)) (u : q1 p n) :
+    (∀ i, i ≠ q2 n → u.v i = 0) → (∀ i, i ≠ q2 n → (φ u).v i = 0) := by
   intro hu
-  let x : HeisExt p n := ⟨Pi.single (idx0 n) (u.v (idxLast n))⟩
-  let y : HeisExt p n := gen p n (idx1 n)
+  let x : q1 p n := ⟨Pi.single (idx0 n) (u.v (q2 n))⟩
+  let y : q1 p n := gen p n (idx1 n)
   have hu_eq : u = x * y * x⁻¹ * y⁻¹ := by
-    apply HeisExt.ext
-    rw [comm_heisExt_val]
+    apply q1.ext
+    rw [q23]
     ext i
-    by_cases hi : i = idxLast n
+    by_cases hi : i = q2 n
     · subst hi
-      simp [x, y, gen, Pi.single_eq_of_ne (idx0_ne_idx1 n),
-        Pi.single_eq_of_ne (idx0_ne_idx1 n).symm]
+      simp [x, y, gen, Pi.single_eq_of_ne (q5 n),
+        Pi.single_eq_of_ne (q5 n).symm]
     · simp [hi, hu i hi]
-  rw [hu_eq, map_mul, map_mul, map_mul, map_inv, map_inv, comm_heisExt_val]
+  rw [hu_eq, map_mul, map_mul, map_mul, map_inv, map_inv, q23]
   intro i hi
   simp [hi]
 
-private def midProd (u : HeisExt p n) : HeisExt p n :=
-  ((List.finRange n).map (fun j => gen p n (idxMid j) ^ (u.v (idxMid j)).val)).prod
+private def q37 (u : q1 p n) : q1 p n :=
+  ((List.finRange n).map (fun j => gen p n (q4 j) ^ (u.v (q4 j)).val)).prod
 
-private lemma midProd_list_val (u : HeisExt p n) (l : List (Fin n)) (hl : l.Nodup) :
-    ((l.map (fun j => gen p n (idxMid j) ^ (u.v (idxMid j)).val)).prod).v =
-      fun i => if ∃ j ∈ l, idxMid j = i then u.v i else 0 := by
+private lemma q49 (u : q1 p n) (l : List (Fin n)) (hl : l.Nodup) :
+    ((l.map (fun j => gen p n (q4 j) ^ (u.v (q4 j)).val)).prod).v =
+      fun i => if ∃ j ∈ l, q4 j = i then u.v i else 0 := by
   induction l with
   | nil =>
     ext i
-    rw [List.map_nil, List.prod_nil, HeisExt.one_v]
+    rw [List.map_nil, List.prod_nil, q1.one_v]
     simp
   | cons a t ih =>
     rw [List.nodup_cons] at hl
     rw [List.map_cons, List.prod_cons]
     ext i
-    rw [HeisExt.mul_v, gen_pow_val, ih hl.2]
+    rw [q1.mul_v, q18, ih hl.2]
     dsimp only
-    have h0 : (if idx0 n = idxMid a then ((u.v (idxMid a)).val : ZMod p) else 0) = 0 := by
-      simp [(idxMid_ne_0 a).symm]
+    have h0 : (if idx0 n = q4 a then ((u.v (q4 a)).val : ZMod p) else 0) = 0 := by
+      simp [(q10 a).symm]
     rw [h0, zero_mul, ite_self, add_zero]
-    by_cases hia : i = idxMid a
+    by_cases hia : i = q4 a
     · subst hia
-      have hnot : ¬ ∃ j ∈ t, idxMid j = idxMid a := by
+      have hnot : ¬ ∃ j ∈ t, q4 j = q4 a := by
         rintro ⟨j, hjt, hj⟩
-        have : j = a := Fin.ext (by have := congrArg Fin.val hj; simp [idxMid] at this; omega)
+        have : j = a := Fin.ext (by have := congrArg Fin.val hj; simp [q4] at this; omega)
         exact hl.1 (this ▸ hjt)
       simp [hnot]
     · simp [hia, Ne.symm hia]
 
-private lemma heisExt_decomp (u : HeisExt p n) :
+private lemma q19 (u : q1 p n) :
     u = gen p n (idx1 n) ^ (u.v (idx1 n)).val *
         gen p n (idx0 n) ^ (u.v (idx0 n)).val *
-        midProd p n u *
-        gen p n (idxLast n) ^ (u.v (idxLast n)).val := by
+        q37 p n u *
+        gen p n (q2 n) ^ (u.v (q2 n)).val := by
   have h10 : (gen p n (idx1 n) ^ (u.v (idx1 n)).val *
       gen p n (idx0 n) ^ (u.v (idx0 n)).val).v =
       fun k => if k = idx1 n then u.v (idx1 n) else if k = idx0 n then u.v (idx0 n) else 0 := by
     ext k
-    rw [HeisExt.mul_v, gen_pow_val, gen_pow_val]
-    simp only [idx0_ne_idx1, (idx0_ne_idx1 n).symm, ↓reduceIte, zero_mul, ite_self, add_zero,
+    rw [q1.mul_v, q18, q18]
+    simp only [q5, (q5 n).symm, ↓reduceIte, zero_mul, ite_self, add_zero,
       ZMod.natCast_zmod_val]
     by_cases hk1 : k = idx1 n
-    · subst hk1; simp [(idx0_ne_idx1 n).symm]
+    · subst hk1; simp [(q5 n).symm]
     · by_cases hk0 : k = idx0 n
       · subst hk0; simp [hk1]
       · simp [hk1, hk0]
-  have hmid : (midProd p n u).v =
-      fun i => if ∃ j ∈ List.finRange n, idxMid j = i then u.v i else 0 :=
-    midProd_list_val p n u (List.finRange n) (List.nodup_finRange n)
-  have hnot1 : ¬ ∃ j ∈ List.finRange n, idxMid j = idx1 n := by
-    rintro ⟨j, _, hj⟩; exact idxMid_ne_1 j hj
-  have hnot0 : ¬ ∃ j ∈ List.finRange n, idxMid j = idx0 n := by
-    rintro ⟨j, _, hj⟩; exact idxMid_ne_0 j hj
-  have hnotL : ¬ ∃ j ∈ List.finRange n, idxMid j = idxLast n := by
-    rintro ⟨j, _, hj⟩; exact idxMid_ne_last j hj
-  apply HeisExt.ext
+  have hmid : (q37 p n u).v =
+      fun i => if ∃ j ∈ List.finRange n, q4 j = i then u.v i else 0 :=
+    q49 p n u (List.finRange n) (List.nodup_finRange n)
+  have hnot1 : ¬ ∃ j ∈ List.finRange n, q4 j = idx1 n := by
+    rintro ⟨j, _, hj⟩; exact q12 j hj
+  have hnot0 : ¬ ∃ j ∈ List.finRange n, q4 j = idx0 n := by
+    rintro ⟨j, _, hj⟩; exact q10 j hj
+  have hnotL : ¬ ∃ j ∈ List.finRange n, q4 j = q2 n := by
+    rintro ⟨j, _, hj⟩; exact q16 j hj
+  apply q1.ext
   ext i
-  rw [HeisExt.mul_v, HeisExt.mul_v, h10, hmid, gen_pow_val]
+  rw [q1.mul_v, q1.mul_v, h10, hmid, q18]
   dsimp only
-  simp only [hnot1, idx1_ne_last, ↓reduceIte, mul_zero, ZMod.natCast_zmod_val]
+  simp only [hnot1, q8, ↓reduceIte, mul_zero, ZMod.natCast_zmod_val]
   by_cases hi1 : i = idx1 n
-  · subst hi1; simp [idx1_ne_last, idxMid_ne_1]
+  · subst hi1; simp [q8, q12]
   · by_cases hi0 : i = idx0 n
-    · subst hi0; simp [hi1, idx0_ne_last, idxMid_ne_0]
-    · by_cases hiL : i = idxLast n
-      · subst hiL; simp [hi1, hi0, idxMid_ne_last]
-      · have hex : ∃ j : Fin n, idxMid j = i := by
+    · subst hi0; simp [hi1, q6, q10]
+    · by_cases hiL : i = q2 n
+      · subst hiL; simp [hi1, hi0, q16]
+      · have hex : ∃ j : Fin n, q4 j = i := by
           have hne0 : i.val ≠ 0 := fun h => hi0 (Fin.ext h)
           have hne1 : i.val ≠ 1 := fun h => hi1 (Fin.ext h)
           have hneL : i.val ≠ n + 2 := fun h => hiL (Fin.ext h)
           refine ⟨⟨i.val - 2, by omega⟩, Fin.ext ?_⟩
-          simp [idxMid]; omega
+          simp [q4]; omega
         simp [hi1, hi0, hiL, hex]
 
-private def proj2 (u : HeisExt p n) : Fin 2 → ZMod p :=
+private def q41 (u : q1 p n) : Fin 2 → ZMod p :=
   fun i => u.v ⟨i.val, by omega⟩
 
-private lemma proj2_mul (u w : HeisExt p n) :
-    proj2 p n (u * w) = proj2 p n u + proj2 p n w := by
+private lemma q38 (u w : q1 p n) :
+    q41 p n (u * w) = q41 p n u + q41 p n w := by
   ext i
-  have hne : (⟨i.val, by omega⟩ : Fin (n + 3)) ≠ idxLast n := by
-    intro h; have := congrArg Fin.val h; simp [idxLast] at this; omega
-  simp only [proj2, HeisExt.mul_v, hne, ↓reduceIte, add_zero, Pi.add_apply]
+  have hne : (⟨i.val, by omega⟩ : Fin (n + 3)) ≠ q2 n := by
+    intro h; have := congrArg Fin.val h; simp [q2] at this; omega
+  simp only [q41, q1.mul_v, hne, ↓reduceIte, add_zero, Pi.add_apply]
 
-private lemma proj2_pow (u : HeisExt p n) (m : ℕ) :
-    proj2 p n (u ^ m) = (m : ZMod p) • proj2 p n u := by
+private lemma q60 (u : q1 p n) (m : ℕ) :
+    q41 p n (u ^ m) = (m : ZMod p) • q41 p n u := by
   induction m with
-  | zero => ext i; simp [proj2, HeisExt.one_v]
+  | zero => ext i; simp [q41, q1.one_v]
   | succ m ih =>
-    rw [pow_succ, proj2_mul, ih]
+    rw [pow_succ, q38, ih]
     ext i
     simp [Nat.cast_add, add_mul]
 
-private def M2 (φ : MulAut (HeisExt p n)) : Matrix (Fin 2) (Fin 2) (ZMod p) :=
+private def M2 (φ : MulAut (q1 p n)) : Matrix (Fin 2) (Fin 2) (ZMod p) :=
   fun i j => (φ (gen p n ⟨j.val, by omega⟩)).v ⟨i.val, by omega⟩
 
-private lemma proj2_apply_aut (φ : MulAut (HeisExt p n)) (u : HeisExt p n) :
-    proj2 p n (φ u) = (M2 p n φ).mulVec (proj2 p n u) := by
+private lemma q39 (φ : MulAut (q1 p n)) (u : q1 p n) :
+    q41 p n (φ u) = (M2 p n φ).mulVec (q41 p n u) := by
   have hz : ∀ j : Fin n,
-      (φ (gen p n (idxMid j) ^ (u.v (idxMid j)).val)).v (idx0 n) = 0 ∧
-      (φ (gen p n (idxMid j) ^ (u.v (idxMid j)).val)).v (idx1 n) = 0 := fun j => by
-    apply aut_preserves_center
-    rw [gen_pow_val]
-    simp [(idxMid_ne_0 j).symm, (idxMid_ne_1 j).symm]
-  have hprod_z : proj2 p n (φ (midProd p n u)) = 0 := by
-    dsimp [midProd]
+      (φ (gen p n (q4 j) ^ (u.v (q4 j)).val)).v (idx0 n) = 0 ∧
+      (φ (gen p n (q4 j) ^ (u.v (q4 j)).val)).v (idx1 n) = 0 := fun j => by
+    apply q7
+    rw [q18]
+    simp [(q10 j).symm, (q12 j).symm]
+  have hprod_z : q41 p n (φ (q37 p n u)) = 0 := by
+    dsimp [q37]
     rw [map_list_prod]
     have : ∀ l : List (Fin n),
-        proj2 p n ((l.map (fun j => gen p n (idxMid j) ^ (u.v (idxMid j)).val)).map φ).prod = 0 := by
+        q41 p n ((l.map (fun j => gen p n (q4 j) ^ (u.v (q4 j)).val)).map φ).prod = 0 := by
       intro l
       induction l with
-      | nil => ext i; simp [proj2, HeisExt.one_v]
+      | nil => ext i; simp [q41, q1.one_v]
       | cons a t ih =>
-        rw [List.map_cons, List.map_cons, List.prod_cons, proj2_mul, ih, add_zero]
+        rw [List.map_cons, List.map_cons, List.prod_cons, q38, ih, add_zero]
         ext i
         fin_cases i
         · exact (hz a).1
         · exact (hz a).2
     exact this (List.finRange n)
-  have hlast_z : proj2 p n (φ (gen p n (idxLast n) ^ (u.v (idxLast n)).val)) = 0 := by
-    have h := aut_preserves_center p n φ (gen p n (idxLast n) ^ (u.v (idxLast n)).val) (by
-      rw [gen_pow_val]; simp [idx0_ne_last, idx1_ne_last])
+  have hlast_z : q41 p n (φ (gen p n (q2 n) ^ (u.v (q2 n)).val)) = 0 := by
+    have h := q7 p n φ (gen p n (q2 n) ^ (u.v (q2 n)).val) (by
+      rw [q18]; simp [q6, q8])
     ext i
     fin_cases i
     · exact h.1
     · exact h.2
-  conv_lhs => rw [heisExt_decomp p n u]
-  rw [map_mul, map_mul, map_mul, proj2_mul, proj2_mul, proj2_mul, hprod_z, hlast_z,
-    add_zero, add_zero, map_pow, map_pow, proj2_pow, proj2_pow]
+  conv_lhs => rw [q19 p n u]
+  rw [map_mul, map_mul, map_mul, q38, q38, q38, hprod_z, hlast_z,
+    add_zero, add_zero, map_pow, map_pow, q60, q60]
   ext i
   rw [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ZMod.natCast_zmod_val, M2, proj2,
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ZMod.natCast_zmod_val, M2, q41,
     Fin.val_zero, Fin.val_one, idx0, idx1]
   ring
 
-private lemma M2_one : M2 p n 1 = 1 := by
+private lemma q63 : M2 p n 1 = 1 := by
   ext i j
   simp only [M2, MulAut.one_apply, gen, Matrix.one_apply, Pi.single_apply]
   by_cases hij : i = j
@@ -1228,140 +1228,140 @@ private lemma M2_one : M2 p n 1 = 1 := by
       hij (Fin.ext (congrArg (Fin.val : Fin (n + 3) → ℕ) h))
     simp [hij, hne]
 
-private lemma M2_mul (φ ψ : MulAut (HeisExt p n)) :
+private lemma q64 (φ ψ : MulAut (q1 p n)) :
     M2 p n (φ * ψ) = M2 p n φ * M2 p n ψ := by
   ext i j
-  have h := congrFun (proj2_apply_aut p n φ (ψ (gen p n ⟨j.val, by omega⟩))) i
-  rw [proj2_apply_aut p n ψ, Matrix.mulVec_mulVec] at h
-  have hj : proj2 p n (gen p n ⟨j.val, by omega⟩) = Pi.single j 1 := by
+  have h := congrFun (q39 p n φ (ψ (gen p n ⟨j.val, by omega⟩))) i
+  rw [q39 p n ψ, Matrix.mulVec_mulVec] at h
+  have hj : q41 p n (gen p n ⟨j.val, by omega⟩) = Pi.single j 1 := by
     ext k
-    simp only [proj2, gen, Pi.single_apply]
+    simp only [q41, gen, Pi.single_apply]
     by_cases hkj : k = j
     · subst hkj; simp
     · have hne : (⟨k.val, by omega⟩ : Fin (n + 3)) ≠ ⟨j.val, by omega⟩ := fun h =>
         hkj (Fin.ext (congrArg (Fin.val : Fin (n + 3) → ℕ) h))
       simp [hkj, hne]
-  rw [hj, mulVec_single_one] at h
+  rw [hj, q9] at h
   exact h
 
-private def pi2 : MulAut (HeisExt p n) →* Matrix.GeneralLinearGroup (Fin 2) (ZMod p) where
+private def pi2 : MulAut (q1 p n) →* Matrix.GeneralLinearGroup (Fin 2) (ZMod p) where
   toFun φ :=
     { val := M2 p n φ
       inv := M2 p n φ⁻¹
-      val_inv := by rw [← M2_mul, mul_inv_cancel, M2_one]
-      inv_val := by rw [← M2_mul, inv_mul_cancel, M2_one] }
-  map_one' := Units.ext (M2_one p n)
-  map_mul' φ ψ := Units.ext (M2_mul p n φ ψ)
+      val_inv := by rw [← q64, mul_inv_cancel, q63]
+      inv_val := by rw [← q64, inv_mul_cancel, q63] }
+  map_one' := Units.ext (q63 p n)
+  map_mul' φ ψ := Units.ext (q64 p n φ ψ)
 
-private def projN (u : HeisExt p n) : Fin n → ZMod p :=
-  fun j => u.v (idxMid j)
+private def q34 (u : q1 p n) : Fin n → ZMod p :=
+  fun j => u.v (q4 j)
 
-private lemma projN_mul (u w : HeisExt p n) :
-    projN p n (u * w) = projN p n u + projN p n w := by
+private lemma q54 (u w : q1 p n) :
+    q34 p n (u * w) = q34 p n u + q34 p n w := by
   ext j
-  simp only [projN, HeisExt.mul_v, idxMid_ne_last, ↓reduceIte, add_zero, Pi.add_apply]
+  simp only [q34, q1.mul_v, q16, ↓reduceIte, add_zero, Pi.add_apply]
 
-private lemma projN_pow (u : HeisExt p n) (m : ℕ) :
-    projN p n (u ^ m) = (m : ZMod p) • projN p n u := by
+private lemma q65 (u : q1 p n) (m : ℕ) :
+    q34 p n (u ^ m) = (m : ZMod p) • q34 p n u := by
   induction m with
-  | zero => ext j; simp [projN, HeisExt.one_v]
+  | zero => ext j; simp [q34, q1.one_v]
   | succ m ih =>
-    rw [pow_succ, projN_mul, ih]
+    rw [pow_succ, q54, ih]
     ext j
     simp [Nat.cast_add, add_mul]
 
-private def MN (φ : MulAut (HeisExt p n)) : Matrix (Fin n) (Fin n) (ZMod p) :=
-  fun i j => (φ (gen p n (idxMid j))).v (idxMid i)
+private def MN (φ : MulAut (q1 p n)) : Matrix (Fin n) (Fin n) (ZMod p) :=
+  fun i j => (φ (gen p n (q4 j))).v (q4 i)
 
-private lemma projN_apply_aut (φ : MulAut (HeisExt p n)) (u : HeisExt p n)
+private lemma q40 (φ : MulAut (q1 p n)) (u : q1 p n)
     (hu0 : u.v (idx0 n) = 0) (hu1 : u.v (idx1 n) = 0) :
-    projN p n (φ u) = (MN p n φ).mulVec (projN p n u) := by
-  have hlast : projN p n (φ (gen p n (idxLast n) ^ (u.v (idxLast n)).val)) = 0 := by
-    have h := aut_preserves_comm p n φ (gen p n (idxLast n) ^ (u.v (idxLast n)).val) (by
-      intro i hi; rw [gen_pow_val]; simp [hi])
+    q34 p n (φ u) = (MN p n φ).mulVec (q34 p n u) := by
+  have hlast : q34 p n (φ (gen p n (q2 n) ^ (u.v (q2 n)).val)) = 0 := by
+    have h := q47 p n φ (gen p n (q2 n) ^ (u.v (q2 n)).val) (by
+      intro i hi; rw [q18]; simp [hi])
     ext j
-    exact h (idxMid j) (idxMid_ne_last j)
-  conv_lhs => rw [heisExt_decomp p n u]
+    exact h (q4 j) (q16 j)
+  conv_lhs => rw [q19 p n u]
   rw [hu0, hu1]
   simp only [ZMod.val_zero, pow_zero, one_mul]
-  rw [map_mul, projN_mul, hlast, add_zero]
-  dsimp [midProd]
+  rw [map_mul, q54, hlast, add_zero]
+  dsimp [q37]
   rw [map_list_prod]
   have hlist : ∀ l : List (Fin n),
-      projN p n ((l.map (fun j => gen p n (idxMid j) ^ (u.v (idxMid j)).val)).map φ).prod =
-        (l.map (fun j => u.v (idxMid j) • projN p n (φ (gen p n (idxMid j))))).sum := by
+      q34 p n ((l.map (fun j => gen p n (q4 j) ^ (u.v (q4 j)).val)).map φ).prod =
+        (l.map (fun j => u.v (q4 j) • q34 p n (φ (gen p n (q4 j))))).sum := by
     intro l
     induction l with
-    | nil => ext i; simp [projN, HeisExt.one_v]
+    | nil => ext i; simp [q34, q1.one_v]
     | cons a t ih =>
-      rw [List.map_cons, List.map_cons, List.prod_cons, projN_mul, ih,
-        List.map_cons, List.sum_cons, map_pow, projN_pow, ZMod.natCast_zmod_val]
+      rw [List.map_cons, List.map_cons, List.prod_cons, q54, ih,
+        List.map_cons, List.sum_cons, map_pow, q65, ZMod.natCast_zmod_val]
   rw [hlist (List.finRange n)]
   have hsum_eq :
-      ((List.finRange n).map (fun j => u.v (idxMid j) • projN p n (φ (gen p n (idxMid j))))).sum =
-      ∑ j : Fin n, u.v (idxMid j) • projN p n (φ (gen p n (idxMid j))) := by
+      ((List.finRange n).map (fun j => u.v (q4 j) • q34 p n (φ (gen p n (q4 j))))).sum =
+      ∑ j : Fin n, u.v (q4 j) • q34 p n (φ (gen p n (q4 j))) := by
     rw [← Fin.sum_univ_def]
   rw [hsum_eq]
   ext i
   rw [Matrix.mulVec, dotProduct]
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, MN, projN, mul_comm]
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, MN, q34, mul_comm]
 
-private lemma MN_one : MN p n 1 = 1 := by
+private lemma q66 : MN p n 1 = 1 := by
   ext i j
   simp only [MN, MulAut.one_apply, gen, Matrix.one_apply, Pi.single_apply]
   by_cases hij : i = j
   · subst hij; simp
-  · have hne : idxMid i ≠ idxMid j := fun h =>
-      hij (Fin.ext (by have := congrArg Fin.val h; simp [idxMid] at this; omega))
+  · have hne : q4 i ≠ q4 j := fun h =>
+      hij (Fin.ext (by have := congrArg Fin.val h; simp [q4] at this; omega))
     simp [hij, hne]
 
-private lemma MN_mul (φ ψ : MulAut (HeisExt p n)) :
+private lemma q67 (φ ψ : MulAut (q1 p n)) :
     MN p n (φ * ψ) = MN p n φ * MN p n ψ := by
   ext i j
-  have hz : (ψ (gen p n (idxMid j))).v (idx0 n) = 0 ∧ (ψ (gen p n (idxMid j))).v (idx1 n) = 0 := by
-    apply aut_preserves_center
-    simp [gen, Pi.single_eq_of_ne (idxMid_ne_0 j).symm, Pi.single_eq_of_ne (idxMid_ne_1 j).symm]
-  have h := congrFun (projN_apply_aut p n φ (ψ (gen p n (idxMid j))) hz.1 hz.2) i
-  have hgj0 : (gen p n (idxMid j)).v (idx0 n) = 0 := by
-    simp [gen, Pi.single_eq_of_ne (idxMid_ne_0 j).symm]
-  have hgj1 : (gen p n (idxMid j)).v (idx1 n) = 0 := by
-    simp [gen, Pi.single_eq_of_ne (idxMid_ne_1 j).symm]
-  rw [projN_apply_aut p n ψ _ hgj0 hgj1, Matrix.mulVec_mulVec] at h
-  have hj : projN p n (gen p n (idxMid j)) = Pi.single j 1 := by
+  have hz : (ψ (gen p n (q4 j))).v (idx0 n) = 0 ∧ (ψ (gen p n (q4 j))).v (idx1 n) = 0 := by
+    apply q7
+    simp [gen, Pi.single_eq_of_ne (q10 j).symm, Pi.single_eq_of_ne (q12 j).symm]
+  have h := congrFun (q40 p n φ (ψ (gen p n (q4 j))) hz.1 hz.2) i
+  have hgj0 : (gen p n (q4 j)).v (idx0 n) = 0 := by
+    simp [gen, Pi.single_eq_of_ne (q10 j).symm]
+  have hgj1 : (gen p n (q4 j)).v (idx1 n) = 0 := by
+    simp [gen, Pi.single_eq_of_ne (q12 j).symm]
+  rw [q40 p n ψ _ hgj0 hgj1, Matrix.mulVec_mulVec] at h
+  have hj : q34 p n (gen p n (q4 j)) = Pi.single j 1 := by
     ext k
-    simp only [projN, gen, Pi.single_apply]
+    simp only [q34, gen, Pi.single_apply]
     by_cases hkj : k = j
     · subst hkj; simp
-    · have hne : idxMid k ≠ idxMid j := fun h =>
-        hkj (Fin.ext (by have := congrArg Fin.val h; simp [idxMid] at this; omega))
+    · have hne : q4 k ≠ q4 j := fun h =>
+        hkj (Fin.ext (by have := congrArg Fin.val h; simp [q4] at this; omega))
       simp [hkj, hne]
-  rw [hj, mulVec_single_one] at h
+  rw [hj, q9] at h
   exact h
 
-private def piN : MulAut (HeisExt p n) →* Matrix.GeneralLinearGroup (Fin n) (ZMod p) where
+private def piN : MulAut (q1 p n) →* Matrix.GeneralLinearGroup (Fin n) (ZMod p) where
   toFun φ :=
     { val := MN p n φ
       inv := MN p n φ⁻¹
-      val_inv := by rw [← MN_mul, mul_inv_cancel, MN_one]
-      inv_val := by rw [← MN_mul, inv_mul_cancel, MN_one] }
-  map_one' := Units.ext (MN_one p n)
-  map_mul' φ ψ := Units.ext (MN_mul p n φ ψ)
+      val_inv := by rw [← q67, mul_inv_cancel, q66]
+      inv_val := by rw [← q67, inv_mul_cancel, q66] }
+  map_one' := Units.ext (q66 p n)
+  map_mul' φ ψ := Units.ext (q67 p n φ ψ)
 
-private def autProj :
-    MulAut (HeisExt p n) →*
+private def q15 :
+    MulAut (q1 p n) →*
       Matrix.GeneralLinearGroup (Fin 2) (ZMod p) ×
       Matrix.GeneralLinearGroup (Fin n) (ZMod p) :=
   (pi2 p n).prod (piN p n)
 
-private lemma ker_autProj_card_le :
-    Nat.card (autProj p n).ker ≤ p ^ (3 * n + 2) := by
+private lemma q44 :
+    Nat.card (q15 p n).ker ≤ p ^ (3 * n + 2) := by
   classical
-  let f : (autProj p n).ker →
+  let f : (q15 p n).ker →
       (Fin (n + 1) → ZMod p) × (Fin (n + 1) → ZMod p) × (Fin n → ZMod p) :=
     fun φ =>
       (fun k => (φ.val (gen p n (idx0 n))).v ⟨k.val + 2, by omega⟩,
        fun k => (φ.val (gen p n (idx1 n))).v ⟨k.val + 2, by omega⟩,
-       fun j => (φ.val (gen p n (idxMid j))).v (idxLast n))
+       fun j => (φ.val (gen p n (q4 j))).v (q2 n))
   have hf_inj : Function.Injective f := by
     rintro ⟨φ, hφ⟩ ⟨ψ, hψ⟩ hfeq
     have hφ2 : M2 p n φ = 1 := congrArg Units.val (Prod.ext_iff.mp hφ).1
@@ -1369,7 +1369,7 @@ private lemma ker_autProj_card_le :
     have hψ2 : M2 p n ψ = 1 := congrArg Units.val (Prod.ext_iff.mp hψ).1
     have hψN : MN p n ψ = 1 := congrArg Units.val (Prod.ext_iff.mp hψ).2
     have hgen0 : φ (gen p n (idx0 n)) = ψ (gen p n (idx0 n)) := by
-      apply HeisExt.ext
+      apply q1.ext
       ext i
       by_cases h0 : i = idx0 n
       · subst h0
@@ -1389,7 +1389,7 @@ private lemma ker_autProj_card_le :
           have hi_eq : (⟨i.val - 2 + 2, by omega⟩ : Fin (n + 3)) = i := Fin.ext (by dsimp; omega)
           simpa [f, hi_eq] using hk
     have hgen1 : φ (gen p n (idx1 n)) = ψ (gen p n (idx1 n)) := by
-      apply HeisExt.ext
+      apply q1.ext
       ext i
       by_cases h0 : i = idx0 n
       · subst h0
@@ -1408,49 +1408,49 @@ private lemma ker_autProj_card_le :
           have hk := congrFun (Prod.ext_iff.mp (Prod.ext_iff.mp hfeq).2).1 ⟨i.val - 2, by omega⟩
           have hi_eq : (⟨i.val - 2 + 2, by omega⟩ : Fin (n + 3)) = i := Fin.ext (by dsimp; omega)
           simpa [f, hi_eq] using hk
-    have hgenMid : ∀ j : Fin n, φ (gen p n (idxMid j)) = ψ (gen p n (idxMid j)) := by
+    have hgenMid : ∀ j : Fin n, φ (gen p n (q4 j)) = ψ (gen p n (q4 j)) := by
       intro j
-      have hφz := aut_preserves_center p n φ (gen p n (idxMid j)) (by
-        simp [gen, Pi.single_eq_of_ne (idxMid_ne_0 j).symm,
-          Pi.single_eq_of_ne (idxMid_ne_1 j).symm])
-      have hψz := aut_preserves_center p n ψ (gen p n (idxMid j)) (by
-        simp [gen, Pi.single_eq_of_ne (idxMid_ne_0 j).symm,
-          Pi.single_eq_of_ne (idxMid_ne_1 j).symm])
-      apply HeisExt.ext
+      have hφz := q7 p n φ (gen p n (q4 j)) (by
+        simp [gen, Pi.single_eq_of_ne (q10 j).symm,
+          Pi.single_eq_of_ne (q12 j).symm])
+      have hψz := q7 p n ψ (gen p n (q4 j)) (by
+        simp [gen, Pi.single_eq_of_ne (q10 j).symm,
+          Pi.single_eq_of_ne (q12 j).symm])
+      apply q1.ext
       ext i
       by_cases h0 : i = idx0 n
       · subst h0; exact hφz.1.trans hψz.1.symm
       · by_cases h1 : i = idx1 n
         · subst h1; exact hφz.2.trans hψz.2.symm
-        · by_cases hL : i = idxLast n
+        · by_cases hL : i = q2 n
           · subst hL
             exact congrFun (Prod.ext_iff.mp (Prod.ext_iff.mp hfeq).2).2 j
-          · have hi_mid : ∃ k : Fin n, idxMid k = i := by
+          · have hi_mid : ∃ k : Fin n, q4 k = i := by
               have hn0 : i.val ≠ 0 := fun hv => h0 (Fin.ext hv)
               have hn1 : i.val ≠ 1 := fun hv => h1 (Fin.ext hv)
               have hnL : i.val ≠ n + 2 := fun hv => hL (Fin.ext hv)
-              exact ⟨⟨i.val - 2, by omega⟩, Fin.ext (by simp [idxMid]; omega)⟩
+              exact ⟨⟨i.val - 2, by omega⟩, Fin.ext (by simp [q4]; omega)⟩
             obtain ⟨k, rfl⟩ := hi_mid
             have h1' := congrFun (congrFun hφN k) j
             have h2' := congrFun (congrFun hψN k) j
             simpa [MN] using h1'.trans h2'.symm
-    have hgenLast : φ (gen p n (idxLast n)) = ψ (gen p n (idxLast n)) := by
-      have hcomm : gen p n (idxLast n) =
+    have hgenLast : φ (gen p n (q2 n)) = ψ (gen p n (q2 n)) := by
+      have hcomm : gen p n (q2 n) =
           gen p n (idx0 n) * gen p n (idx1 n) *
           (gen p n (idx0 n))⁻¹ * (gen p n (idx1 n))⁻¹ := by
-        apply HeisExt.ext
-        rw [comm_heisExt_val]
+        apply q1.ext
+        rw [q23]
         ext i
-        by_cases hi : i = idxLast n
+        by_cases hi : i = q2 n
         · subst hi
-          simp [gen, Pi.single_eq_of_ne (idx0_ne_idx1 n),
-            Pi.single_eq_of_ne (idx0_ne_idx1 n).symm]
+          simp [gen, Pi.single_eq_of_ne (q5 n),
+            Pi.single_eq_of_ne (q5 n).symm]
         · simp [gen, hi]
       rw [hcomm, map_mul, map_mul, map_mul, map_inv, map_inv,
         map_mul, map_mul, map_mul, map_inv, map_inv, hgen0, hgen1]
-    have hmidProd : ∀ u : HeisExt p n, φ (midProd p n u) = ψ (midProd p n u) := by
+    have hmidProd : ∀ u : q1 p n, φ (q37 p n u) = ψ (q37 p n u) := by
       intro u
-      dsimp [midProd]
+      dsimp [q37]
       rw [map_list_prod, map_list_prod]
       congr 1
       rw [List.map_map, List.map_map]
@@ -1459,13 +1459,13 @@ private lemma ker_autProj_card_le :
       simp only [Function.comp_apply, map_pow, hgenMid j]
     apply Subtype.ext
     ext u
-    conv_lhs => rw [heisExt_decomp p n u]
-    conv_rhs => rw [heisExt_decomp p n u]
+    conv_lhs => rw [q19 p n u]
+    conv_rhs => rw [q19 p n u]
     simp only [map_mul, map_pow, hgen0, hgen1, hmidProd, hgenLast]
   have hle := Fintype.card_le_of_injective f hf_inj
   rw [Nat.card_eq_fintype_card]
   calc
-    Fintype.card (autProj p n).ker
+    Fintype.card (q15 p n).ker
       ≤ Fintype.card ((Fin (n + 1) → ZMod p) × (Fin (n + 1) → ZMod p) × (Fin n → ZMod p)) := hle
     _ = p ^ (n + 1) * (p ^ (n + 1) * p ^ n) := by
         simp [Fintype.card_prod, ZMod.card]
@@ -1473,35 +1473,35 @@ private lemma ker_autProj_card_le :
         rw [← pow_add, ← pow_add]
         congr 1; omega
 
-private lemma factorization_card_aut_le :
-    (Nat.card (MulAut (HeisExt p n))).factorization p ≤ (n + 3).choose 2 := by
+private lemma q28 :
+    (Nat.card (MulAut (q1 p n))).factorization p ≤ (n + 3).choose 2 := by
   have hp : p.Prime := Fact.out
-  have hker_pos : 0 < Nat.card (autProj p n).ker := Nat.card_pos
-  have hrange_pos : 0 < Nat.card (autProj p n).range := Nat.card_pos
-  have hmul : Nat.card (MulAut (HeisExt p n)) =
-      Nat.card (autProj p n).ker * Nat.card (autProj p n).range := by
-    have h1 := Subgroup.card_mul_index (autProj p n).ker
-    have h2 : (autProj p n).ker.index = Nat.card (autProj p n).range := by
+  have hker_pos : 0 < Nat.card (q15 p n).ker := Nat.card_pos
+  have hrange_pos : 0 < Nat.card (q15 p n).range := Nat.card_pos
+  have hmul : Nat.card (MulAut (q1 p n)) =
+      Nat.card (q15 p n).ker * Nat.card (q15 p n).range := by
+    have h1 := Subgroup.card_mul_index (q15 p n).ker
+    have h2 : (q15 p n).ker.index = Nat.card (q15 p n).range := by
       rw [Subgroup.index_eq_card]
-      exact Nat.card_congr (QuotientGroup.quotientKerEquivRange (autProj p n)).toEquiv
+      exact Nat.card_congr (QuotientGroup.quotientKerEquivRange (q15 p n)).toEquiv
     rw [h2] at h1
     exact h1.symm
-  have hker_fac : (Nat.card (autProj p n).ker).factorization p ≤ 3 * n + 2 := by
-    have hpow_le : p ^ ((Nat.card (autProj p n).ker).factorization p) ≤ p ^ (3 * n + 2) :=
-      le_trans (Nat.le_of_dvd hker_pos (Nat.ordProj_dvd _ p)) (ker_autProj_card_le p n)
+  have hker_fac : (Nat.card (q15 p n).ker).factorization p ≤ 3 * n + 2 := by
+    have hpow_le : p ^ ((Nat.card (q15 p n).ker).factorization p) ≤ p ^ (3 * n + 2) :=
+      le_trans (Nat.le_of_dvd hker_pos (Nat.ordProj_dvd _ p)) (q44 p n)
     exact (Nat.pow_le_pow_iff_right hp.one_lt).mp hpow_le
-  have hrange_dvd : Nat.card (autProj p n).range ∣
+  have hrange_dvd : Nat.card (q15 p n).range ∣
       Nat.card (Matrix.GeneralLinearGroup (Fin 2) (ZMod p)) *
       Nat.card (Matrix.GeneralLinearGroup (Fin n) (ZMod p)) := by
     rw [← Nat.card_prod]
-    exact Subgroup.card_subgroup_dvd_card (autProj p n).range
+    exact Subgroup.card_subgroup_dvd_card (q15 p n).range
   have hGL2_pos : 0 < Nat.card (Matrix.GeneralLinearGroup (Fin 2) (ZMod p)) := Nat.card_pos
   have hGLn_pos : 0 < Nat.card (Matrix.GeneralLinearGroup (Fin n) (ZMod p)) := Nat.card_pos
-  have hrange_fac : (Nat.card (autProj p n).range).factorization p ≤ 1 + n.choose 2 := by
+  have hrange_fac : (Nat.card (q15 p n).range).factorization p ≤ 1 + n.choose 2 := by
     have hdvd_fac := Nat.factorization_le_iff_dvd hrange_pos.ne'
       (mul_ne_zero hGL2_pos.ne' hGLn_pos.ne') |>.mpr hrange_dvd p
     rw [Nat.factorization_mul hGL2_pos.ne' hGLn_pos.ne', Finsupp.add_apply,
-      factorization_card_GL p 2, factorization_card_GL p n] at hdvd_fac
+      q11 p 2, q11 p n] at hdvd_fac
     simpa [Nat.choose_two_right] using hdvd_fac
   rw [hmul, Nat.factorization_mul hker_pos.ne' hrange_pos.ne', Finsupp.add_apply]
   have hchoose : 3 * n + 2 + (1 + n.choose 2) = (n + 3).choose 2 := by
@@ -1514,20 +1514,20 @@ private lemma factorization_card_aut_le :
     omega
   omega
 
-private lemma factorization_card_aut_eq (hp2 : p ≠ 2) :
-    (Nat.card (MulAut (HeisExt p n))).factorization p = (n + 3).choose 2 := by
+private lemma q29 (hp2 : p ≠ 2) :
+    (Nat.card (MulAut (q1 p n))).factorization p = (n + 3).choose 2 := by
   have hp : p.Prime := Fact.out
-  apply le_antisymm (factorization_card_aut_le p n)
-  have hrange_card : Nat.card (unitriHom p n hp2).range = p ^ (n + 3).choose 2 := by
-    rw [← card_Unitri p (n + 3)]
+  apply le_antisymm (q28 p n)
+  have hrange_card : Nat.card (q21 p n hp2).range = p ^ (n + 3).choose 2 := by
+    rw [← q43 p (n + 3)]
     exact Nat.card_congr
-      (MulEquiv.ofBijective (unitriHom p n hp2).rangeRestrict
-        ⟨fun a b h => unitriHom_injective p n hp2 (congrArg Subtype.val h),
+      (MulEquiv.ofBijective (q21 p n hp2).rangeRestrict
+        ⟨fun a b h => q17 p n hp2 (congrArg Subtype.val h),
          MonoidHom.rangeRestrict_surjective _⟩).symm.toEquiv
-  have hdvd : p ^ (n + 3).choose 2 ∣ Nat.card (MulAut (HeisExt p n)) := by
+  have hdvd : p ^ (n + 3).choose 2 ∣ Nat.card (MulAut (q1 p n)) := by
     rw [← hrange_card]
-    exact Subgroup.card_subgroup_dvd_card (unitriHom p n hp2).range
-  have hpos : 0 < Nat.card (MulAut (HeisExt p n)) := Nat.card_pos
+    exact Subgroup.card_subgroup_dvd_card (q21 p n hp2).range
+  have hpos : 0 < Nat.card (MulAut (q1 p n)) := Nat.card_pos
   have hle := (Nat.factorization_le_iff_dvd (pow_ne_zero _ hp.ne_zero) hpos.ne').mpr hdvd p
   rw [hp.factorization_pow, Finsupp.single_eq_same] at hle
   exact hle
@@ -1544,35 +1544,35 @@ private lemma main_proof :
         (S₂ : Sylow p (Matrix.GeneralLinearGroup (Fin (n + 3)) (ZMod p))),
         Nonempty (S₁ ≃* S₂) := by
   intro p hp n M _ _ hcard hexp hnonab S₁ S₂
-  have hp2 : p ≠ 2 := prime_ne_two_of_nonabelian_exp hexp hnonab
-  obtain ⟨eM⟩ := heis_iso_of_nonabelian hcard hexp hnonab
-  let eG : M × Multiplicative (Fin n → ZMod p) ≃* HeisExt p n :=
-    (eM.prodCongr (MulEquiv.refl _)).trans (heisProdEquiv p n)
-  let eAut : MulAut (M × Multiplicative (Fin n → ZMod p)) ≃* MulAut (HeisExt p n) :=
+  have hp2 : p ≠ 2 := q20 hexp hnonab
+  obtain ⟨eM⟩ := q32 hcard hexp hnonab
+  let eG : M × Multiplicative (Fin n → ZMod p) ≃* q1 p n :=
+    (eM.prodCongr (MulEquiv.refl _)).trans (q55 p n)
+  let eAut : MulAut (M × Multiplicative (Fin n → ZMod p)) ≃* MulAut (q1 p n) :=
     MulAut.congr eG
   have hS1_card : Nat.card (S₁.toSubgroup.map eAut.toMonoidHom) =
-      p ^ (Nat.card (MulAut (HeisExt p n))).factorization p := by
+      p ^ (Nat.card (MulAut (q1 p n))).factorization p := by
     have h1 : Nat.card (S₁.toSubgroup.map eAut.toMonoidHom) = Nat.card S₁ := by
       exact Nat.card_congr (eAut.subgroupMap S₁.toSubgroup).symm.toEquiv
     rw [h1, Sylow.card_eq_multiplicity S₁, Nat.card_congr eAut.toEquiv]
-  let S₁' : Sylow p (MulAut (HeisExt p n)) :=
+  let S₁' : Sylow p (MulAut (q1 p n)) :=
     Sylow.ofCard (S₁.toSubgroup.map eAut.toMonoidHom) hS1_card
-  have hrange_card : Nat.card (unitriHom p n hp2).range =
-      p ^ (Nat.card (MulAut (HeisExt p n))).factorization p := by
-    rw [factorization_card_aut_eq p n hp2, ← card_Unitri p (n + 3)]
+  have hrange_card : Nat.card (q21 p n hp2).range =
+      p ^ (Nat.card (MulAut (q1 p n))).factorization p := by
+    rw [q29 p n hp2, ← q43 p (n + 3)]
     exact Nat.card_congr
-      (MulEquiv.ofBijective (unitriHom p n hp2).rangeRestrict
-        ⟨fun a b h => unitriHom_injective p n hp2 (congrArg Subtype.val h),
+      (MulEquiv.ofBijective (q21 p n hp2).rangeRestrict
+        ⟨fun a b h => q17 p n hp2 (congrArg Subtype.val h),
          MonoidHom.rangeRestrict_surjective _⟩).symm.toEquiv
-  let S_aut : Sylow p (MulAut (HeisExt p n)) :=
-    Sylow.ofCard (unitriHom p n hp2).range hrange_card
+  let S_aut : Sylow p (MulAut (q1 p n)) :=
+    Sylow.ofCard (q21 p n hp2).range hrange_card
   let e1 : S₁ ≃* S₁' := eAut.subgroupMap S₁.toSubgroup
   let e2 : S₁' ≃* S_aut := Sylow.equiv S₁' S_aut
-  let e3 : S_aut ≃* Unitri p (n + 3) :=
-    (MulEquiv.ofBijective (unitriHom p n hp2).rangeRestrict
-      ⟨fun a b h => unitriHom_injective p n hp2 (congrArg Subtype.val h),
+  let e3 : S_aut ≃* q30 p (n + 3) :=
+    (MulEquiv.ofBijective (q21 p n hp2).rangeRestrict
+      ⟨fun a b h => q17 p n hp2 (congrArg Subtype.val h),
        MonoidHom.rangeRestrict_surjective _⟩).symm
-  let e4 : Unitri p (n + 3) ≃* S₂ := Sylow.equiv (unitriSylow p (n + 3)) S₂
+  let e4 : q30 p (n + 3) ≃* S₂ := Sylow.equiv (q61 p (n + 3)) S₂
   exact ⟨e1.trans (e2.trans (e3.trans e4))⟩
 
 end OMA.MO162667

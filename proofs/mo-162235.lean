@@ -1,943 +1,749 @@
 import OMAStatements.S_mo_162235
 
+namespace OMA.P_mo_162235
+
 open MeasureTheory Set Filter Topology
-open scoped Interval
-
-/-!
-The two iterated integrals disagree for the step kernel `1_{xy < 1}`.
-The difference between that kernel and the Laplace kernel contributes an
-absolutely integrable correction, so its two iterated integrals agree.
--/
-
-namespace OMA.ParsevalCounterexample
+open OMA.S_mo_162235
 
 noncomputable section
 
--- The primitives and their boundary term on the parameter half-line.
-def p (s : ℝ) : ℝ := s⁻¹ ^ 2 + Real.sin (s ^ 2) * s⁻¹ ^ 3
-def q (s : ℝ) : ℝ := s ^ 2 + 2 * s * Real.cos (s ^ 2)
-def dp (s : ℝ) : ℝ :=
-  -(2 * s⁻¹ ^ 3) + 2 * Real.cos (s ^ 2) * s⁻¹ ^ 2 -
-    3 * Real.sin (s ^ 2) * s⁻¹ ^ 4
-def dq (s : ℝ) : ℝ := 2 * s + 2 * Real.cos (s ^ 2) - 4 * s ^ 2 * Real.sin (s ^ 2)
-def w (s : ℝ) : ℝ := Real.sin (s ^ 2) * s⁻¹ + Real.sin (2 * s ^ 2) * s⁻¹ ^ 2 / 2
-def dw (s : ℝ) : ℝ := 2 * Real.cos (s ^ 2) - Real.sin (s ^ 2) * s⁻¹ ^ 2 +
-  2 * Real.cos (2 * s ^ 2) * s⁻¹ - Real.sin (2 * s ^ 2) * s⁻¹ ^ 3
+-- Positive centers s i go to infinity and t j approach zero.
+-- On the diagonal s i * t i is small. On the adjacent diagonal
+-- s i * t (i - 1) compensates exactly for the ratio of the two weights.
+def c (i : ℕ) : ℝ := ((i : ℝ) + 1)^2
+def d (i : ℕ) : ℝ := 2 * i + 1
+def r (i : ℕ) : ℝ := Real.exp (-2 * i - 2)
+def s (i : ℕ) : ℝ := d i * Real.exp ((i : ℝ)^2)
+def t (i : ℕ) : ℝ := Real.exp (-c i)
 
-theorem p_deriv {s : ℝ} (hs : s ≠ 0) : HasDerivAt p (dp s) s := by
-  have hi := (hasDerivAt_id s).inv hs
-  have ht := (hasDerivAt_id s).pow 2
-  convert (hi.pow 2).add (ht.sin.mul (hi.pow 3)) using 1 <;> try rfl
-  simp only [dp, id_eq, Nat.cast_ofNat, Pi.pow_apply, Pi.inv_apply]
-  ring_nf
-  field_simp [hs]
-
-theorem q_deriv (s : ℝ) : HasDerivAt q (dq s) s := by
-  have ht := (hasDerivAt_id s).pow 2
-  convert ht.add (((hasDerivAt_id s).const_mul 2).mul ht.cos) using 1 <;> try rfl
-  simp only [dq, id_eq, Nat.cast_ofNat, Pi.pow_apply]
+lemma c_sub (i : ℕ) : c i - (i : ℝ)^2 = d i := by
+  unfold c d
   ring
 
-theorem w_deriv {s : ℝ} (hs : s ≠ 0) : HasDerivAt w (dw s) s := by
-  have hi := (hasDerivAt_id s).inv hs
-  have ht := (hasDerivAt_id s).pow 2
-  convert (ht.sin.mul hi).add (((ht.const_mul 2).sin.mul (hi.pow 2)).div_const 2) using 1 <;> try rfl
-  simp only [dw, id_eq, Nat.cast_ofNat, Pi.pow_apply, Pi.inv_apply]
-  ring_nf
-  field_simp [hs]
-  ring
+lemma c_sep {i j : ℕ} (h : i < j) : (i : ℝ) + j + 2 ≤ c j - c i := by
+  have h' : (i : ℝ) + 1 ≤ j := by exact_mod_cast h
+  have hm := mul_le_mul_of_nonneg_right (show (1 : ℝ) ≤ j - i by linarith)
+    (show 0 ≤ (i : ℝ) + j + 2 by positivity)
+  unfold c
+  nlinarith only [hm]
 
-theorem p_limit : Tendsto p atTop (𝓝 0) := by
-  have hi := tendsto_inv_atTop_zero (𝕜 := ℝ)
-  have hsin : Tendsto (fun s : ℝ => Real.sin (s ^ 2) * s⁻¹ ^ 3) atTop (𝓝 0) := by
-    apply squeeze_zero_norm' (a := fun s : ℝ => s⁻¹ ^ 3)
-    · filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity : 0 ≤ s⁻¹ ^ 3)]
-      exact mul_le_of_le_one_left (by positivity) (Real.abs_sin_le_one _)
-    · simpa using hi.pow 3
-  unfold p
-  simpa only [zero_add] using (show Tendsto (fun s : ℝ => s⁻¹ ^ 2) atTop (𝓝 0) by simpa using hi.pow 2).add hsin
-
-theorem dp_bound {s : ℝ} (hs : 1 ≤ s) : |dp s| ≤ 7 * s⁻¹ ^ 2 := by
-  have h0 : 0 ≤ s⁻¹ := by positivity
-  have h1 : s⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hs
-  have h3 : s⁻¹ ^ 3 ≤ s⁻¹ ^ 2 := pow_le_pow_of_le_one h0 h1 (by decide)
-  have h4 : s⁻¹ ^ 4 ≤ s⁻¹ ^ 2 := pow_le_pow_of_le_one h0 h1 (by decide)
-  have hc := Real.abs_cos_le_one (s ^ 2)
-  have ha := Real.abs_sin_le_one (s ^ 2)
-  calc
-    |dp s| ≤ 2 * s⁻¹ ^ 3 + 2 * |Real.cos (s ^ 2)| * s⁻¹ ^ 2 +
-        3 * |Real.sin (s ^ 2)| * s⁻¹ ^ 4 := by
-      unfold dp
-      exact (abs_sub _ _).trans (by
-        rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3),
-          abs_of_nonneg (by positivity : 0 ≤ s⁻¹ ^ 4)]
-        gcongr
-        exact (abs_add_le _ _).trans_eq (by
-          rw [abs_neg, abs_of_nonneg (by positivity : 0 ≤ 2 * s⁻¹ ^ 3), abs_mul,
-            abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2),
-            abs_of_nonneg (by positivity : 0 ≤ s⁻¹ ^ 2)]))
-    _ ≤ 7 * s⁻¹ ^ 2 := by nlinarith [mul_le_mul_of_nonneg_right hc (sq_nonneg s⁻¹),
-      mul_le_mul_of_nonneg_right ha (pow_nonneg h0 4)]
-
-theorem dq_bound {s : ℝ} (hs : 1 ≤ s) : |dq s| ≤ 8 * s ^ 2 := by
-  have hs0 : 0 ≤ s := by linarith
-  have hc := Real.abs_cos_le_one (s ^ 2)
-  have ha := Real.abs_sin_le_one (s ^ 2)
-  calc
-    |dq s| ≤ 2 * s + 2 * |Real.cos (s ^ 2)| + 4 * s ^ 2 * |Real.sin (s ^ 2)| := by
-      unfold dq
-      exact (abs_sub _ _).trans (by
-        rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ 4 * s ^ 2)]
-        gcongr
-        exact (abs_add_le _ _).trans_eq (by
-          rw [abs_of_nonneg (by positivity : 0 ≤ 2 * s), abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]))
-    _ ≤ 8 * s ^ 2 := by nlinarith [sq_nonneg (s - 1), mul_le_mul_of_nonneg_left ha (sq_nonneg s)]
-
-theorem remainder_identity {s : ℝ} (hs : s ≠ 0) :
-    dp s * q s - dw s =
-      -(4 * Real.cos (s ^ 2) + 2 * Real.sin (s ^ 2)) * s⁻¹ ^ 2 +
-      (Real.sin (2 * s ^ 2) - 6 * Real.sin (s ^ 2) * Real.cos (s ^ 2)) * s⁻¹ ^ 3 := by
-  have hcos := Real.cos_two_mul (s ^ 2)
-  unfold dp q dw
-  rw [hcos]
-  ring_nf
-  field_simp [hs]
-  ring
-
-theorem inv_power_integrable {n : ℕ} (hn : 2 ≤ n) :
-    IntegrableOn (fun s : ℝ => s⁻¹ ^ n) (Ioi 1) := by
-  have hr := integrableOn_Ioi_rpow_of_lt (a := -(n : ℝ)) (c := 1) (by
-    have : (2 : ℝ) ≤ n := by exact_mod_cast hn
-    linarith) zero_lt_one
-  simpa only [Real.rpow_neg_eq_inv_rpow, Real.rpow_natCast, inv_pow] using hr
-
-theorem dp_integrable : IntegrableOn dp (Ioi 1) := by
-  refine ((inv_power_integrable (n := 2) le_rfl).const_mul 7).mono'
-    (by unfold dp; fun_prop) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-  simpa [Real.norm_eq_abs] using dp_bound hs.le
-
-theorem remainder_bound {s : ℝ} (hs : 1 ≤ s) :
-    |dp s * q s - dw s| ≤ 13 * s⁻¹ ^ 2 := by
-  have hs0 : 0 < s := by linarith
-  have h0 : 0 ≤ s⁻¹ := by positivity
-  have h1 : s⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hs
-  have h3 : s⁻¹ ^ 3 ≤ s⁻¹ ^ 2 := pow_le_pow_of_le_one h0 h1 (by decide)
-  rw [remainder_identity hs0.ne']
-  have hfirst : |4 * Real.cos (s ^ 2) + 2 * Real.sin (s ^ 2)| ≤ 6 := by
-    calc
-      _ ≤ 4 * |Real.cos (s ^ 2)| + 2 * |Real.sin (s ^ 2)| := by
-        simpa only [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 4),
-          abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] using abs_add_le
-            (4 * Real.cos (s ^ 2)) (2 * Real.sin (s ^ 2))
-      _ ≤ _ := by linarith [Real.abs_cos_le_one (s ^ 2), Real.abs_sin_le_one (s ^ 2)]
-  have hsecond : |Real.sin (2 * s ^ 2) - 6 * Real.sin (s ^ 2) * Real.cos (s ^ 2)| ≤ 7 := by
-    calc
-      _ ≤ |Real.sin (2 * s ^ 2)| + 6 * |Real.sin (s ^ 2)| * |Real.cos (s ^ 2)| := by
-        simpa only [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 6)] using abs_sub
-          (Real.sin (2 * s ^ 2)) (6 * Real.sin (s ^ 2) * Real.cos (s ^ 2))
-      _ ≤ _ := by
-        nlinarith [Real.abs_sin_le_one (2 * s ^ 2), Real.abs_sin_le_one (s ^ 2),
-          Real.abs_cos_le_one (s ^ 2),
-          mul_le_of_le_one_right (abs_nonneg (Real.sin (s ^ 2))) (Real.abs_cos_le_one (s ^ 2))]
-  calc
-    _ ≤ |-(4 * Real.cos (s ^ 2) + 2 * Real.sin (s ^ 2)) * s⁻¹ ^ 2| +
-        |(Real.sin (2 * s ^ 2) - 6 * Real.sin (s ^ 2) * Real.cos (s ^ 2)) * s⁻¹ ^ 3| := abs_add_le _ _
-    _ ≤ 13 * s⁻¹ ^ 2 := by
-      rw [abs_mul, abs_mul, abs_neg, abs_of_nonneg (by positivity : 0 ≤ s⁻¹ ^ 2),
-        abs_of_nonneg (by positivity : 0 ≤ s⁻¹ ^ 3)]
-      nlinarith [mul_le_mul_of_nonneg_right hfirst (sq_nonneg s⁻¹),
-        mul_le_mul_of_nonneg_right hsecond (pow_nonneg h0 3)]
-
-theorem remainder_integrable : IntegrableOn (fun s => dp s * q s - dw s) (Ioi 1) := by
-  refine ((inv_power_integrable (n := 2) le_rfl).const_mul 13).mono'
-    (by unfold dp q dw; fun_prop) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-  simpa [Real.norm_eq_abs] using remainder_bound hs.le
-
-theorem sin_mul_inv_pow_limit {n : ℕ} (hn : n ≠ 0) (φ : ℝ → ℝ) :
-    Tendsto (fun s : ℝ => Real.sin (φ s) * s⁻¹ ^ n) atTop (𝓝 0) := by
-  apply squeeze_zero_norm' (a := fun s : ℝ => s⁻¹ ^ n)
-  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity : 0 ≤ s⁻¹ ^ n)]
-    exact mul_le_of_le_one_left (by positivity) (Real.abs_sin_le_one _)
-  · simpa [zero_pow hn] using (tendsto_inv_atTop_zero (𝕜 := ℝ)).pow n
-
-theorem cos_mul_inv_pow_limit {n : ℕ} (hn : n ≠ 0) (φ : ℝ → ℝ) :
-    Tendsto (fun s : ℝ => Real.cos (φ s) * s⁻¹ ^ n) atTop (𝓝 0) := by
-  simpa only [Real.sin_add_pi_div_two] using sin_mul_inv_pow_limit hn (fun s => φ s + Real.pi / 2)
-
-theorem w_limit : Tendsto w atTop (𝓝 0) := by
-  unfold w
-  simpa only [zero_div, add_zero] using (show Tendsto (fun s : ℝ => Real.sin (s ^ 2) * s⁻¹) atTop (𝓝 0) by
-    simpa only [pow_one] using sin_mul_inv_pow_limit (n := 1) (by decide) (fun s => s ^ 2)).add
-    ((sin_mul_inv_pow_limit (n := 2) (by decide) (fun s => 2 * s ^ 2)).div_const 2)
-
-theorem boundary_limit : Tendsto (fun s => p s * (q s - q 1)) atTop (𝓝 1) := by
-  have hpq : Tendsto (fun s => p s * q s) atTop (𝓝 1) := by
-    have hs := sin_mul_inv_pow_limit (n := 1) (by decide) (fun s => s ^ 2)
-    have hc := cos_mul_inv_pow_limit (n := 1) (by decide) (fun s => s ^ 2)
-    have h1 : Tendsto (fun s : ℝ => 1 + Real.sin (s ^ 2) * s⁻¹) atTop (𝓝 1) := by
-      simpa only [pow_one, add_zero] using hs.const_add 1
-    have h2 : Tendsto (fun s : ℝ => 1 + 2 * (Real.cos (s ^ 2) * s⁻¹)) atTop (𝓝 1) := by
-      simpa only [pow_one, mul_zero, add_zero] using (hc.const_mul 2).const_add 1
-    apply (by simpa only [mul_one] using h1.mul h2 : Tendsto
-      (fun s : ℝ => (1 + Real.sin (s ^ 2) * s⁻¹) * (1 + 2 * (Real.cos (s ^ 2) * s⁻¹)))
-      atTop (𝓝 1)).congr'
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
-    unfold p q
-    field_simp
-  simpa only [mul_sub, mul_zero, zero_mul, sub_zero] using hpq.sub (p_limit.mul_const (q 1))
-
-theorem sharp_limits : ∃ I J : ℝ,
-    Tendsto (fun T => ∫ s in 1..T, -dp s * (q s - q 1)) atTop (𝓝 I) ∧
-    Tendsto (fun T => ∫ s in 1..T, p s * dq s) atTop (𝓝 J) ∧
-    I - J = -1 := by
-  have hdi : ∀ T : ℝ, 1 ≤ T → IntervalIntegrable dp volume 1 T := by
-    intro T hT
-    exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hT).2
-      (dp_integrable.mono_set Ioc_subset_Ioi_self)
-  have hdq : Continuous dq := by unfold dq; fun_prop
-  have hpq : ∃ L : ℝ, Tendsto (fun T => ∫ s in 1..T, dp s * q s) atTop (𝓝 L) := by
-    refine ⟨(∫ s in Ioi 1, dp s * q s - dw s) - w 1, ?_⟩
-    have hl := (intervalIntegral_tendsto_integral_Ioi 1 remainder_integrable tendsto_id).add
-      (w_limit.sub_const (w 1))
-    simp only [id_eq, zero_sub, ← sub_eq_add_neg] at hl
-    apply hl.congr'
-    filter_upwards [eventually_ge_atTop (1 : ℝ)] with T hT
-    have hiw : IntervalIntegrable dw volume 1 T := by
-      apply ContinuousOn.intervalIntegrable
-      rw [uIcc_of_le hT]
-      intro s hs
-      have h0 : s ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hs.1)
-      unfold dw
-      fun_prop
-    have hrem := (intervalIntegrable_iff_integrableOn_Ioc_of_le hT).2
-      (remainder_integrable.mono_set Ioc_subset_Ioi_self)
-    rw [← intervalIntegral.integral_eq_sub_of_hasDerivAt (f := w)
-      (fun s hs => w_deriv (by rw [uIcc_of_le hT] at hs; exact ne_of_gt (lt_of_lt_of_le zero_lt_one hs.1))) hiw,
-      ← intervalIntegral.integral_add hrem hiw]
-    exact intervalIntegral.integral_congr (fun s _ => sub_add_cancel _ _)
-  obtain ⟨L, hL⟩ := hpq
-  have hD := intervalIntegral_tendsto_integral_Ioi 1 dp_integrable tendsto_id
-  simp only [id_eq] at hD
-  let I := -L + (∫ s in Ioi 1, dp s) * q 1
-  have hI : Tendsto (fun T => ∫ s in 1..T, -dp s * (q s - q 1)) atTop (𝓝 I) := by
-    apply (hL.neg.add (hD.mul_const (q 1))).congr'
-    filter_upwards [eventually_ge_atTop (1 : ℝ)] with T hT
-    have hq : Continuous q := by unfold q; fun_prop
-    rw [← intervalIntegral.integral_neg, ← intervalIntegral.integral_mul_const]
-    have hneg : IntervalIntegrable (fun s => -(dp s * q s)) volume 1 T :=
-      ((hdi T hT).mul_continuousOn hq.continuousOn).neg
-    rw [← intervalIntegral.integral_add hneg ((hdi T hT).mul_const (q 1))]
-    exact intervalIntegral.integral_congr (fun s _ => by change -(dp s * q s) + dp s * q 1 = _; ring)
-  refine ⟨I, I + 1, hI, ?_, by ring⟩
-  apply (hI.add boundary_limit).congr'
-  filter_upwards [eventually_ge_atTop (1 : ℝ)] with T hT
-  have hderiv : ∀ s ∈ uIcc 1 T, HasDerivAt p (dp s) s := by
-    rw [uIcc_of_le hT]
-    exact fun s hs => p_deriv (ne_of_gt (lt_of_lt_of_le zero_lt_one hs.1))
-  rw [intervalIntegral.integral_mul_deriv_eq_deriv_mul hderiv
-    (fun s _ => (q_deriv s).sub_const (q 1)) (hdi T hT) (hdq.intervalIntegrable 1 T)]
-  simp only [sub_self, mul_zero, sub_zero]
-  have hq : Continuous q := by unfold q; fun_prop
-  rw [show (fun s => -dp s * (q s - q 1)) = fun s => -(dp s * (q s - q 1)) by
-    funext s; ring, intervalIntegral.integral_neg]
-  ring
-
-
--- Change of variables from the parameter half-line to the two supports.
-def xmap (s : ℝ) := Real.exp (-(s ^ 3))
-def ymap (s : ℝ) := Real.exp (s ^ 3)
-def xinv (x : ℝ) := (-Real.log x) ^ (3⁻¹ : ℝ)
-def yinv (y : ℝ) := (Real.log y) ^ (3⁻¹ : ℝ)
-def jac (z s : ℝ) := 3 * s ^ 2 * z
-
-theorem xmap_deriv (s : ℝ) : HasDerivAt xmap (-jac (xmap s) s) s := by
-  convert ((hasDerivAt_id s).pow 3).neg.exp using 1 <;> try rfl
-  simp only [jac, xmap, id_eq, Pi.pow_apply, Pi.neg_apply, Nat.cast_ofNat]
-  ring
-
-theorem ymap_deriv (s : ℝ) : HasDerivAt ymap (jac (ymap s) s) s := by
-  convert ((hasDerivAt_id s).pow 3).exp using 1 <;> try rfl
-  simp only [jac, ymap, id_eq, Pi.pow_apply, Nat.cast_ofNat]
-  ring
-
-theorem xmap_anti : StrictAntiOn xmap (Ici 0) := by
-  intro s hs t ht hst
-  apply Real.exp_lt_exp.mpr
-  have h := pow_lt_pow_left₀ hst hs (by decide : 3 ≠ 0)
+lemma r_le_one (i : ℕ) : r i ≤ 1 := by
+  apply Real.exp_le_one_iff.mpr
+  have : (0 : ℝ) ≤ i := by positivity
   linarith
 
-theorem ymap_mono : StrictMonoOn ymap (Ici 0) := by
-  intro s hs t ht hst
-  exact Real.exp_lt_exp.mpr (pow_lt_pow_left₀ hst hs (by decide : 3 ≠ 0))
+lemma r_pos (i : ℕ) : 0 < r i := Real.exp_pos _
 
-theorem xinv_xmap {s : ℝ} (hs : 0 ≤ s) : xinv (xmap s) = s := by
-  unfold xinv xmap
-  rw [Real.log_exp, neg_neg]
-  exact Real.pow_rpow_inv_natCast hs (by decide : 3 ≠ 0)
+lemma s_pos (i : ℕ) : 0 < s i := by unfold s d; positivity
+lemma t_pos (i : ℕ) : 0 < t i := Real.exp_pos _
 
-theorem yinv_ymap {s : ℝ} (hs : 0 ≤ s) : yinv (ymap s) = s := by
-  unfold yinv ymap
-  rw [Real.log_exp]
-  exact Real.pow_rpow_inv_natCast hs (by decide : 3 ≠ 0)
-
-theorem xmap_xinv {x : ℝ} (hx : 0 < x) (h : x ≤ 1) : xmap (xinv x) = x := by
-  have hl : 0 ≤ -Real.log x := neg_nonneg.mpr (Real.log_nonpos hx.le h)
-  unfold xmap xinv
-  have he : ((-Real.log x) ^ (3⁻¹ : ℝ)) ^ (3 : ℕ) = -Real.log x := by
-    exact Real.rpow_inv_natCast_pow hl (by decide : 3 ≠ 0)
-  rw [he, neg_neg, Real.exp_log hx]
-
-theorem ymap_yinv {y : ℝ} (h : 1 ≤ y) : ymap (yinv y) = y := by
-  have hl : 0 ≤ Real.log y := Real.log_nonneg h
-  unfold ymap yinv
-  have he : (Real.log y ^ (3⁻¹ : ℝ)) ^ (3 : ℕ) = Real.log y := by
-    exact Real.rpow_inv_natCast_pow hl (by decide : 3 ≠ 0)
-  rw [he, Real.exp_log (by linarith)]
-
-theorem xinv_limit : Tendsto xinv (𝓝[>] 0) atTop :=
-  (tendsto_rpow_atTop (by norm_num : 0 < (3⁻¹ : ℝ))).comp
-    (tendsto_neg_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero)
-
-theorem yinv_limit : Tendsto yinv atTop atTop :=
-  (tendsto_rpow_atTop (by norm_num : 0 < (3⁻¹ : ℝ))).comp Real.tendsto_log_atTop
-
-theorem xmap_image_Ioi {a : ℝ} (ha : 0 ≤ a) :
-    xmap '' Ioi a = Ioo 0 (xmap a) := by
-  ext x
-  constructor
-  · rintro ⟨s, hs, rfl⟩
-    exact ⟨Real.exp_pos _, xmap_anti ha (ha.trans hs.le) hs⟩
-  · intro hx
-    have hxa : xmap a ≤ 1 := Real.exp_le_one_iff.mpr (by
-      have : 0 ≤ a ^ 3 := pow_nonneg ha _
-      linarith)
-    have hh := xmap_xinv hx.1 (hx.2.le.trans hxa)
-    have hnon : 0 ≤ xinv x := Real.rpow_nonneg
-      (neg_nonneg.mpr (Real.log_nonpos hx.1.le (hx.2.le.trans hxa))) _
-    refine ⟨xinv x, ?_, hh⟩
-    change a < xinv x
-    by_contra! hle
-    have hle2 := xmap_anti.antitoneOn (show xinv x ∈ Ici 0 from hnon)
-      (show a ∈ Ici 0 from ha) hle
-    rw [hh] at hle2
-    exact (not_le_of_gt hx.2) hle2
-
-theorem ymap_image_Ioi {a : ℝ} (ha : 0 ≤ a) :
-    ymap '' Ioi a = Ioi (ymap a) := by
-  apply ContinuousOn.image_Ioi_of_strictMonoOn (by unfold ymap; fun_prop)
-    (ymap_mono.mono (Ici_subset_Ici.mpr ha))
-  exact Real.tendsto_exp_atTop.comp (tendsto_pow_atTop (by decide : 3 ≠ 0))
-
-def f (x : ℝ) := (Ioo 0 (xmap 1)).indicator (fun x => -dp (xinv x) / jac x (xinv x)) x
-def g (y : ℝ) := (Ioi (ymap 1)).indicator (fun y => dq (yinv y) / jac y (yinv y)) y
-
-theorem measurable_f : Measurable f := by
-  unfold f
-  apply Measurable.indicator _ measurableSet_Ioo
-  unfold dp xinv jac
-  fun_prop
-
-theorem measurable_g : Measurable g := by
-  unfold g
-  apply Measurable.indicator _ measurableSet_Ioi
-  unfold dq yinv jac
-  fun_prop
-
-theorem xjac_f {s : ℝ} (hs : 1 < s) : jac (xmap s) s * f (xmap s) = -dp s := by
-  have hs0 : 0 < s := by linarith
-  have hx : xmap s ∈ Ioo 0 (xmap 1) :=
-    ⟨Real.exp_pos _, xmap_anti (mem_Ici.mpr (by norm_num : (0 : ℝ) ≤ 1)) (mem_Ici.mpr hs0.le) hs⟩
-  unfold f
-  rw [indicator_of_mem hx, xinv_xmap hs0.le, mul_div_cancel₀]
-  unfold jac xmap
-  positivity
-
-theorem yjac_g {s : ℝ} (hs : 1 < s) : jac (ymap s) s * g (ymap s) = dq s := by
-  have hs0 : 0 < s := by linarith
-  have hy : ymap s ∈ Ioi (ymap 1) := ymap_mono (mem_Ici.mpr (by norm_num : (0 : ℝ) ≤ 1)) (mem_Ici.mpr hs0.le) hs
-  unfold g
-  rw [indicator_of_mem hy, yinv_ymap hs0.le, mul_div_cancel₀]
-  unfold jac ymap
-  positivity
-
-theorem f_integrable : Integrable f := by
-  have hrestrict : IntegrableOn f (Ioo 0 (xmap 1)) := by
-    rw [← xmap_image_Ioi zero_le_one]
-    apply (integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi
-      (fun s _ => (xmap_deriv s).hasDerivWithinAt)
-      (xmap_anti.injOn.mono (fun s hs => show 0 ≤ s from zero_le_one.trans hs.le)) _).2
-    refine dp_integrable.neg.congr_fun (fun s hs => ?_) measurableSet_Ioi
-    have hj : 0 ≤ jac (xmap s) s := by unfold jac xmap; positivity
-    rw [abs_neg, abs_of_nonneg hj, smul_eq_mul]
-    exact (xjac_f hs).symm
-  exact hrestrict.integrable_of_forall_notMem_eq_zero (fun x hx => indicator_of_notMem hx _)
-
-theorem g_bound {y : ℝ} (hy : 0 < y) : |g y| ≤ (8 / 3) / y := by
-  by_cases hh : y ∈ Ioi (ymap 1)
-  · rw [← ymap_image_Ioi zero_le_one] at hh
-    obtain ⟨s, hs, rfl⟩ := hh
-    have hs0 : 0 < s := by have : 1 < s := hs; linarith
-    have hy0 : 0 < ymap s := Real.exp_pos _
-    have hj : 0 < jac (ymap s) s := by unfold jac; positivity
-    have hg : g (ymap s) = dq s / jac (ymap s) s :=
-      (eq_div_iff hj.ne').2 (by rw [mul_comm]; exact yjac_g hs)
-    rw [hg, abs_div, abs_of_pos hj]
-    apply (div_le_iff₀ hj).2
-    have he : 8 * s ^ 2 = (8 / 3 : ℝ) / ymap s * jac (ymap s) s := by
-      unfold jac
-      field_simp
-    rw [← he]
-    exact dq_bound hs.le
-  · simp only [g, indicator_of_notMem hh, abs_zero]
-    positivity
-
-
--- An integrable majorant for the difference of the kernels.
-def step (z : ℝ) : ℝ := if z < 1 then 1 else 0
-def err (z : ℝ) : ℝ := Real.exp (-z) - step z
-def cap (z : ℝ) : ℝ := (Ioi 0).indicator (fun z => (1 + z)⁻¹ ^ 2) z
-def correction (x y : ℝ) := f x * g y * err (x * y)
-
-theorem step_measurable : Measurable step :=
-  measurable_const.ite (measurableSet_lt measurable_id measurable_const) measurable_const
-
-theorem cap_integrable : Integrable cap := by
-  unfold cap
-  rw [integrable_indicator_iff measurableSet_Ioi]
-  have hi : (fun z : ℝ => 1 + z) '' Ioi 0 = Ioi 1 := by
-    ext z
-    constructor
-    · rintro ⟨t, ht, rfl⟩
-      exact mem_Ioi.mpr (lt_add_of_pos_right 1 (mem_Ioi.mp ht))
-    · intro hz
-      exact ⟨z - 1, mem_Ioi.mpr (sub_pos.mpr (mem_Ioi.mp hz)), by ring⟩
-  have hi' : IntegrableOn (fun z : ℝ => z⁻¹ ^ 2) ((fun z : ℝ => 1 + z) '' Ioi 0) := by
-    rw [hi]
-    exact inv_power_integrable (n := 2) le_rfl
-  exact (integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi
-    (fun z _ => ((hasDerivAt_id z).const_add 1).hasDerivWithinAt)
-    (fun _ _ _ _ h => add_left_cancel h) (fun z => z⁻¹ ^ 2)).1
-      hi' |>.congr_fun
-        (fun z _ => by simp) measurableSet_Ioi
-
-theorem cap_nonnegative (z : ℝ) : 0 ≤ cap z := by
-  unfold cap
-  exact indicator_nonneg (fun _ _ => sq_nonneg _) _
-
-theorem err_bound {z : ℝ} (hz : 0 < z) : |err z| ≤ 4 * z * (1 + z)⁻¹ ^ 2 := by
-  have hE : Real.exp (-z) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-  have hz1 : 0 < 1 + z := by positivity
-  have hden : 0 < (1 + z) ^ 2 := sq_pos_of_pos hz1
-  unfold err step
-  split_ifs with h
-  · rw [abs_of_nonpos (sub_nonpos.mpr hE), inv_pow, ← div_eq_mul_inv]
-    rw [neg_sub]
-    apply (le_div_iff₀ hden).2
-    have h0 : 1 - Real.exp (-z) ≤ z := by linarith [Real.add_one_le_exp (-z)]
-    have hb : (1 + z) ^ 2 ≤ 4 := by nlinarith [mul_nonneg (sub_nonneg.mpr h.le) hz.le]
+lemma s_separated {i j : ℕ} (h : i < j) : s i * (1 + r i) < s j := by
+  have hij : (i : ℝ) + 1 ≤ j := by exact_mod_cast h
+  have hi : (0 : ℝ) ≤ i := by positivity
+  have hj : (0 : ℝ) ≤ j := by positivity
+  have hsq : (i : ℝ)^2 + 1 ≤ (j : ℝ)^2 := by
+    nlinarith [mul_nonneg (show 0 ≤ (j : ℝ) - i - 1 by linarith) (show 0 ≤ (j : ℝ) + i by positivity)]
+  have he : 2 * Real.exp ((i : ℝ)^2) ≤ Real.exp ((j : ℝ)^2) := by
     calc
-      _ ≤ z * (1 + z) ^ 2 := mul_le_mul_of_nonneg_right h0 hden.le
-      _ ≤ 4 * z := by nlinarith [mul_le_mul_of_nonneg_left hb hz.le]
-  · rw [sub_zero, abs_of_pos (Real.exp_pos _), inv_pow, ← div_eq_mul_inv]
-    have h1 : 1 ≤ z := le_of_not_gt h
-    have h0 : Real.exp (-z) ≤ z⁻¹ := by
-      rw [Real.exp_neg]
-      exact inv_anti₀ hz (by linarith [Real.add_one_le_exp z])
-    have hb : (1 + z) ^ 2 ≤ 4 * z ^ 2 := by nlinarith [mul_nonneg (sub_nonneg.mpr h1) hz.le]
-    apply (le_div_iff₀ hden).2
-    calc
-      _ ≤ z⁻¹ * (1 + z) ^ 2 := mul_le_mul_of_nonneg_right h0 hden.le
-      _ ≤ z⁻¹ * (4 * z ^ 2) := mul_le_mul_of_nonneg_left hb (inv_nonneg.mpr hz.le)
-      _ = 4 * z := by field_simp
-
-theorem f_zero_nonpos {x : ℝ} (hx : x ≤ 0) : f x = 0 :=
-  indicator_of_notMem (fun h => (not_lt_of_ge hx) h.1) _
-
-theorem ymap_one_gt_one : 1 < ymap 1 := Real.one_lt_exp_iff.mpr (by norm_num)
-
-theorem g_zero_le_one {y : ℝ} (hy : y ≤ 1) : g y = 0 :=
-  indicator_of_notMem (fun h => (not_lt_of_ge (hy.trans ymap_one_gt_one.le)) h) _
-
-theorem correction_bound {x : ℝ} (hx : 0 < x) (y : ℝ) :
-    |correction x y| ≤ (32 / 3) * |f x| * (x * cap (x * y)) := by
-  by_cases hy : 0 < y
-  · have hxy : 0 < x * y := mul_pos hx hy
-    unfold correction cap
-    rw [abs_mul, abs_mul, indicator_of_mem (mem_Ioi.mpr hxy)]
-    calc
-      _ ≤ |f x| * ((8 / 3) / y) * (4 * (x * y) * (1 + x * y)⁻¹ ^ 2) := by
+      _ ≤ Real.exp 1 * Real.exp ((i : ℝ)^2) := by
         gcongr
-        · exact g_bound hy
-        · exact err_bound hxy
-      _ = _ := by field_simp; ring
-  · have hgy : g y = 0 := g_zero_le_one ((le_of_not_gt hy).trans zero_le_one)
-    simp only [correction, hgy, mul_zero, zero_mul, abs_zero]
-    positivity [cap_nonnegative (x * y)]
-
-theorem correction_measurable : Measurable (Function.uncurry correction) := by
-  have he : Measurable err := (Real.continuous_exp.measurable.comp measurable_neg).sub step_measurable
-  unfold Function.uncurry correction
-  have := measurable_f
-  have := measurable_g
-  fun_prop
-
-theorem correction_row_integrable (x : ℝ) : Integrable (correction x) := by
-  by_cases hx : 0 < x
-  · have hm : Integrable (fun y => x * cap (x * y)) :=
-      ((integrable_comp_mul_left_iff cap hx.ne').2 cap_integrable).const_mul x
-    apply (hm.const_mul ((32 / 3) * |f x|)).mono'
-    · exact (correction_measurable.comp (by fun_prop : Measurable (fun y : ℝ => (x, y)))).aestronglyMeasurable
-    · exact ae_of_all _ (fun y => by simpa only [Real.norm_eq_abs] using correction_bound hx y)
-  · change Integrable (fun y => f x * g y * err (x * y))
-    simp [f_zero_nonpos (le_of_not_gt hx)]
-
-theorem correction_integrable : Integrable (Function.uncurry correction) (volume.prod volume) := by
-  refine (integrable_prod_iff correction_measurable.aestronglyMeasurable).2
-    ⟨ae_of_all _ correction_row_integrable, ?_⟩
-  let C := (32 / 3) * ∫ y, cap y
-  have hm : AEStronglyMeasurable (fun x => ∫ y, ‖correction x y‖) volume :=
-    correction_measurable.norm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable
-  refine (f_integrable.norm.const_mul C).mono' hm (ae_of_all _ (fun x => ?_))
-  change ‖∫ y, ‖correction x y‖‖ ≤ C * ‖f x‖
-  have hnon : 0 ≤ ∫ y, ‖correction x y‖ := integral_nonneg (fun _ => norm_nonneg _)
-  rw [Real.norm_eq_abs, abs_of_nonneg hnon]
-  by_cases hx : 0 < x
-  · have hi : Integrable (fun y => ((32 / 3) * |f x|) * (x * cap (x * y))) :=
-      (((integrable_comp_mul_left_iff cap hx.ne').2 cap_integrable).const_mul x).const_mul _
-    apply (integral_mono (correction_row_integrable x).norm hi
-      (fun y => by simpa only [Real.norm_eq_abs] using correction_bound hx y)).trans
-    rw [integral_const_mul, integral_const_mul, Measure.integral_comp_mul_left, smul_eq_mul,
-      abs_of_pos (inv_pos.mpr hx), ← mul_assoc x x⁻¹, mul_inv_cancel₀ hx.ne', one_mul]
-    unfold C
-    simp only [Real.norm_eq_abs]
-    ring_nf
-    exact le_rfl
-  · simp only [correction, f_zero_nonpos (le_of_not_gt hx), zero_mul, norm_zero,
-      integral_zero, mul_zero, le_refl]
-
-
-theorem g_bounded (y : ℝ) : |g y| ≤ 3 := by
-  by_cases hy : y ≤ 1
-  · simp [g_zero_le_one hy]
-  · have hp : 0 < y := zero_lt_one.trans (lt_of_not_ge hy)
-    refine (g_bound hp).trans ?_
-    exact (div_le_iff₀ hp).2 (by linarith)
-
-theorem g_intervalIntegrable (a b : ℝ) : IntervalIntegrable g volume a b := by
-  apply (intervalIntegrable_iff').2
-  apply (integrableOn_const (C := (3 : ℝ)) (hs := ((isCompact_uIcc : IsCompact (uIcc a b)).measure_lt_top (μ := volume)).ne)).mono'
-  · exact measurable_g.aestronglyMeasurable
-  · exact ae_of_all _ (fun y => by simpa only [Real.norm_eq_abs] using g_bounded y)
-
--- The two iterated integrals for the step kernel.
-theorem xmap_image_Ioo {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
-    xmap '' Ioo a b = Ioo (xmap b) (xmap a) := by
-  apply ContinuousOn.image_Ioo_of_strictAntiOn hab (by unfold xmap; fun_prop)
-  exact xmap_anti.mono (fun _ h => mem_Ici.mpr (ha.trans h.1))
-
-theorem ymap_image_Ioo {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
-    ymap '' Ioo a b = Ioo (ymap a) (ymap b) := by
-  apply ContinuousOn.image_Ioo_of_strictMonoOn hab (by unfold ymap; fun_prop)
-  exact ymap_mono.mono (fun _ h => mem_Ici.mpr (ha.trans h.1))
-
-theorem xmap_mul_ymap (s : ℝ) : xmap s * ymap s = 1 := by
-  rw [xmap, ymap, ← Real.exp_add, neg_add_cancel, Real.exp_zero]
-
-theorem xmap_mul_lt_one (s y : ℝ) : xmap s * y < 1 ↔ y < ymap s := by
-  rw [← xmap_mul_ymap s]
-  exact mul_lt_mul_iff_of_pos_left (Real.exp_pos _)
-
-theorem mul_ymap_lt_one (s x : ℝ) : x * ymap s < 1 ↔ x < xmap s := by
-  rw [← xmap_mul_ymap s]
-  exact mul_lt_mul_iff_of_pos_right (Real.exp_pos _)
-
-theorem p_tail {s : ℝ} (hs : 1 ≤ s) : ∫ t in Ioi s, -dp t = p s := by
-  have hi : IntegrableOn (fun t => -dp t) (Ioi s) :=
-    dp_integrable.neg.mono_set (Ioi_subset_Ioi hs)
-  have h1 := intervalIntegral_tendsto_integral_Ioi s hi tendsto_id
-  have h2 := (p_limit.neg.const_add (p s))
-  simp only [neg_zero, add_zero] at h2
-  apply tendsto_nhds_unique h1 (h2.congr' ?_)
-  filter_upwards [eventually_ge_atTop s] with T hT
-  have hd : ∀ t ∈ uIcc s T, HasDerivAt (fun t => -p t) (-dp t) t := by
-    rw [uIcc_of_le hT]
-    intro t ht
-    exact (p_deriv (ne_of_gt (zero_lt_one.trans_le (hs.trans ht.1)))).neg
-  rw [id_eq, intervalIntegral.integral_eq_sub_of_hasDerivAt hd
-    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hT).2
-      (hi.mono_set Ioc_subset_Ioi_self))]
-  ring
-
-theorem sharp_row_function {s : ℝ} :
-    (fun y => g y * step (xmap s * y)) = (Ioo (ymap 1) (ymap s)).indicator g := by
-  funext y
-  by_cases hg : y ∈ Ioi (ymap 1)
-  · have hg' : ymap 1 < y := hg
-    by_cases hy : y < ymap s
-    · rw [indicator_of_mem (mem_Ioo.mpr ⟨hg', hy⟩), step, if_pos ((xmap_mul_lt_one s y).2 hy), mul_one]
-    · rw [indicator_of_notMem (fun hc => hy hc.2), step, if_neg (fun h => hy ((xmap_mul_lt_one s y).1 h)), mul_zero]
-  · have he : g y = 0 := indicator_of_notMem hg _
-    rw [indicator_of_notMem (fun hc => hg (mem_Ioi.mpr hc.1)), he, zero_mul]
-
-theorem sharp_row {s : ℝ} (hs : 1 < s) :
-    ∫ y, g y * step (xmap s * y) = q s - q 1 := by
-  rw [sharp_row_function, integral_indicator measurableSet_Ioo, ← ymap_image_Ioo zero_le_one hs.le,
-    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
-      (fun t _ => (ymap_deriv t).hasDerivWithinAt)
-      (ymap_mono.injOn.mono (fun t ht => mem_Ici.mpr (zero_le_one.trans ht.1.le))) g]
+        linarith [Real.add_one_le_exp (1 : ℝ)]
+      _ = Real.exp ((i : ℝ)^2 + 1) := by rw [← Real.exp_add]; congr 1; ring
+      _ ≤ _ := Real.exp_le_exp.mpr hsq
   calc
-    _ = ∫ t in Ioo 1 s, dq t := by
-      apply setIntegral_congr_fun measurableSet_Ioo
-      intro t ht
-      dsimp only
-      rw [abs_of_nonneg (show 0 ≤ jac (ymap t) t by unfold jac ymap; positivity), smul_eq_mul]
-      exact yjac_g ht.1
-    _ = q s - q 1 := by
-      rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hs.le]
-      exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => q_deriv t)
-        ((show Continuous dq by unfold dq; fun_prop).intervalIntegrable _ _)
+    _ ≤ s i * 2 := by nlinarith [mul_nonneg (s_pos i).le (sub_nonneg.mpr (r_le_one i))]
+    _ = d i * (2 * Real.exp ((i : ℝ)^2)) := by unfold s; ring
+    _ < d j * Real.exp ((j : ℝ)^2) := by
+      exact mul_lt_mul_of_lt_of_le_of_nonneg_of_pos
+        (by unfold d; linarith) he (by unfold d; positivity) (Real.exp_pos _)
 
-theorem sharp_col_function {s : ℝ} (hs : 1 < s) :
-    (fun x => f x * step (x * ymap s)) = (Ioo 0 (xmap s)).indicator f := by
-  funext x
-  have hxs : xmap s < xmap 1 :=
-    xmap_anti (mem_Ici.mpr (by norm_num : (0 : ℝ) ≤ 1))
-      (mem_Ici.mpr (zero_le_one.trans hs.le)) hs
-  by_cases hx : x < xmap s
-  · rw [step, if_pos ((mul_ymap_lt_one s x).2 hx), mul_one]
-    by_cases hx0 : 0 < x
-    · rw [indicator_of_mem (mem_Ioo.mpr ⟨hx0, hx⟩)]
-    · rw [indicator_of_notMem (fun hc => hx0 hc.1), f_zero_nonpos (le_of_not_gt hx0)]
-  · rw [step, if_neg (fun h => hx ((mul_ymap_lt_one s x).1 h)), mul_zero,
-      indicator_of_notMem (fun hc => hx hc.2)]
+lemma t_separated {i j : ℕ} (h : i < j) : t j * (1 + r j) < t i := by
+  have hc := c_sep h
+  have he : Real.exp 1 * Real.exp (-c j) < Real.exp (-c i) := by
+    rw [← Real.exp_add, Real.exp_lt_exp]
+    have hi : (0 : ℝ) ≤ i := by positivity
+    have hj : (0 : ℝ) ≤ j := by positivity
+    linarith
+  calc
+    _ ≤ t j * 2 := by nlinarith [mul_nonneg (t_pos j).le (sub_nonneg.mpr (r_le_one j))]
+    _ ≤ Real.exp 1 * Real.exp (-c j) := by
+      rw [mul_comm]
+      unfold t
+      gcongr
+      linarith [Real.add_one_le_exp (1 : ℝ)]
+    _ < _ := he
 
-theorem sharp_col {s : ℝ} (hs : 1 < s) :
-    ∫ x, f x * step (x * ymap s) = p s := by
-  rw [sharp_col_function hs, integral_indicator measurableSet_Ioo,
-    ← xmap_image_Ioi (zero_le_one.trans hs.le),
-    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
-      (fun t _ => (xmap_deriv t).hasDerivWithinAt)
-      (xmap_anti.injOn.mono (fun t ht => mem_Ici.mpr (zero_le_one.trans (hs.le.trans ht.le)))) f,
-    ← p_tail hs.le]
-  apply setIntegral_congr_fun measurableSet_Ioi
-  intro t ht
-  dsimp only
-  rw [abs_neg, abs_of_nonneg (show 0 ≤ jac (xmap t) t by unfold jac xmap; positivity), smul_eq_mul]
-  exact xjac_f (hs.trans ht)
+structure Boxes where
+  left : ℕ → ℝ
+  right : ℕ → ℝ
+  pos : ∀ i, 0 < left i
+  lt : ∀ i, left i < right i
+  disj : Pairwise (fun i j => Disjoint (Ioc (left i) (right i)) (Ioc (left j) (right j)))
 
-def sharpF (x : ℝ) := f x * (q (xinv x) - q 1)
-def sharpG (y : ℝ) := g y * p (max 1 (yinv y))
+def sBoxes : Boxes where
+  left := s
+  right i := s i * (1 + r i)
+  pos := s_pos
+  lt i := by nlinarith [mul_pos (s_pos i) (r_pos i)]
+  disj i j hij := by
+    rcases lt_or_gt_of_ne hij with h | h
+    · exact Set.disjoint_left.mpr fun x hx hy => (not_lt_of_ge hx.2) ((s_separated h).trans hy.1)
+    · exact Set.disjoint_left.mpr fun x hx hy => (not_lt_of_ge hy.2) ((s_separated h).trans hx.1)
 
-theorem sharpF_interval {s : ℝ} (hs : 1 ≤ s) :
-    ∫ x in xmap s..xmap 1, sharpF x = ∫ t in 1..s, -dp t * (q t - q 1) := by
-  have hxs := xmap_anti.antitoneOn (mem_Ici.mpr (by norm_num : (0 : ℝ) ≤ 1))
-    (mem_Ici.mpr (zero_le_one.trans hs)) hs
-  rw [intervalIntegral.integral_of_le hxs, intervalIntegral.integral_of_le hs,
-    integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo,
-    ← xmap_image_Ioo zero_le_one hs,
-    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
-      (fun t _ => (xmap_deriv t).hasDerivWithinAt)
-      (xmap_anti.injOn.mono (fun t ht => mem_Ici.mpr (zero_le_one.trans ht.1.le))) sharpF]
-  apply setIntegral_congr_fun measurableSet_Ioo
-  intro t ht
-  dsimp only
-  rw [abs_neg, abs_of_nonneg (show 0 ≤ jac (xmap t) t by unfold jac xmap; positivity),
-    smul_eq_mul, sharpF, xinv_xmap (zero_le_one.trans ht.1.le), ← mul_assoc, xjac_f ht.1]
+def tBoxes : Boxes where
+  left := t
+  right i := t i * (1 + r i)
+  pos := t_pos
+  lt i := by nlinarith [mul_pos (t_pos i) (r_pos i)]
+  disj i j hij := by
+    rcases lt_or_gt_of_ne hij with h | h
+    · exact Set.disjoint_left.mpr fun x hx hy => (not_lt_of_ge hy.2) ((t_separated h).trans hx.1)
+    · exact Set.disjoint_left.mpr fun x hx hy => (not_lt_of_ge hx.2) ((t_separated h).trans hy.1)
 
-theorem sharpG_interval {s : ℝ} (hs : 1 ≤ s) :
-    ∫ y in ymap 1..ymap s, sharpG y = ∫ t in 1..s, p t * dq t := by
-  have hys := ymap_mono.monotoneOn (mem_Ici.mpr (by norm_num : (0 : ℝ) ≤ 1))
-    (mem_Ici.mpr (zero_le_one.trans hs)) hs
-  rw [intervalIntegral.integral_of_le hys, intervalIntegral.integral_of_le hs,
-    integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo,
-    ← ymap_image_Ioo zero_le_one hs,
-    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
-      (fun t _ => (ymap_deriv t).hasDerivWithinAt)
-      (ymap_mono.injOn.mono (fun t ht => mem_Ici.mpr (zero_le_one.trans ht.1.le))) sharpG]
-  apply setIntegral_congr_fun measurableSet_Ioo
-  intro t ht
-  dsimp only
-  rw [abs_of_nonneg (show 0 ≤ jac (ymap t) t by unfold jac ymap; positivity),
-    smul_eq_mul, sharpG, yinv_ymap (zero_le_one.trans ht.1.le), max_eq_right ht.1.le, ← mul_assoc, yjac_g ht.1, mul_comm]
+def Boxes.cell (B : Boxes) (i : ℕ) : Set ℝ := Ioc (B.left i) (B.right i)
 
+def scale (i j : ℕ) : ℝ := Real.exp (-((i : ℝ) + j) / 2)
 
--- Restore the original independent endpoint limits.
-abbrev cuts : Filter (ℝ × ℝ) := (𝓝[>] (0 : ℝ)) ×ˢ atTop
+def model (i j : ℕ) : ℝ := if i = j ∨ i = j + 1 then 1 else 0
 
-theorem cuts_left : Tendsto Prod.fst cuts (𝓝 (0 : ℝ)) :=
-  tendsto_fst.mono_right nhdsWithin_le_nhds
+def weight (i j : ℕ) (x y : ℝ) : ℝ := Real.exp (c i - c j - x * y)
 
-theorem cuts_right : Tendsto Prod.snd cuts atTop := tendsto_snd
+lemma st_eq (i j : ℕ) : s i * t j = d i * Real.exp ((i : ℝ)^2 - c j) := by
+  unfold s t
+  rw [mul_assoc, ← Real.exp_add]
+  rfl
 
-theorem xmap_one_lt_ymap_one : xmap 1 < ymap 1 := Real.exp_lt_exp.mpr (by norm_num)
+-- The errors on all cells have a summable product bound.
+lemma weight_estimate {i j : ℕ} {x y : ℝ}
+    (hx : x ∈ sBoxes.cell i) (hy : y ∈ tBoxes.cell j) :
+    |weight i j x y - model i j| ≤ 8 * scale i j := by
+  have hx' : s i < x ∧ x ≤ s i * (1 + r i) := hx
+  have hy' : t j < y ∧ y ≤ t j * (1 + r j) := hy
+  have hxp := (s_pos i).trans hx'.1
+  have hyp := (t_pos j).trans hy'.1
+  have hlow : s i * t j ≤ x * y :=
+    mul_le_mul hx'.1.le hy'.1.le (t_pos j).le hxp.le
+  have hhigh : x * y ≤ s i * t j * ((1 + r i) * (1 + r j)) := by
+    rw [← mul_mul_mul_comm]
+    exact mul_le_mul hx'.2 hy'.2 hyp.le (hxp.le.trans hx'.2)
+  have hdi : 0 < d i := by unfold d; positivity
+  have hii : (0 : ℝ) ≤ i := by positivity
+  have hjj : (0 : ℝ) ≤ j := by positivity
+  have hb : d i ≤ 2 * Real.exp i := by
+    unfold d
+    linarith [Real.add_one_le_exp (i : ℝ)]
+  have hsmall : d i * Real.exp (-2 * i) ≤ 2 * Real.exp (-(i : ℝ)) := by
+    calc
+      _ ≤ (2 * Real.exp i) * Real.exp (-2 * i) := by gcongr
+      _ = _ := by rw [mul_assoc, ← Real.exp_add]; congr 2; ring
+  by_cases he : i = j
+  · subst j
+    have hst : s i * t i = d i * Real.exp (-d i) := by rw [st_eq]; congr 2; linarith [c_sub i]
+    have hxy : x * y ≤ 8 * Real.exp (-(i : ℝ)) := calc
+      _ ≤ s i * t i * ((1 + r i) * (1 + r i)) := hhigh
+      _ ≤ (d i * Real.exp (-2 * i)) * 4 := by
+        rw [hst]
+        have hr : 1 + r i ≤ 2 := by linarith [r_le_one i]
+        have hr0 : 0 ≤ 1 + r i := by linarith [r_pos i]
+        have hprod := mul_le_mul hr hr hr0 (by norm_num : (0 : ℝ) ≤ 2)
+        have hexp : Real.exp (-d i) ≤ Real.exp (-2 * i) := by
+          apply Real.exp_le_exp.mpr
+          unfold d
+          linarith
+        exact mul_le_mul (mul_le_mul_of_nonneg_left hexp hdi.le) (by norm_num at hprod ⊢; exact hprod)
+          (mul_nonneg hr0 hr0) (mul_nonneg hdi.le (Real.exp_pos _).le)
+      _ ≤ _ := by linarith
+    have hE : Real.exp (-(x * y)) ≤ 1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hxp.le hyp.le))
+    have he2 : 1 - Real.exp (-(x * y)) ≤ x * y := by
+      linarith [Real.add_one_le_exp (-(x * y))]
+    have hs : scale i i = Real.exp (-(i : ℝ)) := by unfold scale; congr 1; ring
+    simpa [model, weight, hs, abs_of_nonpos (sub_nonpos.mpr hE)] using
+      (show |Real.exp (-(x * y)) - 1| ≤ 8 * Real.exp (-(i : ℝ)) by
+        rw [abs_of_nonpos (sub_nonpos.mpr hE)]
+        linarith)
+  · by_cases hn : i = j + 1
+    · have hcast : (i : ℝ) = (j : ℝ) + 1 := by exact_mod_cast hn
+      have hc : c j = (i : ℝ)^2 := by unfold c; rw [hcast]
+      have hst : s i * t j = d i := by rw [st_eq, hc, sub_self, Real.exp_zero, mul_one]
+      have hr (k : ℕ) (hk : (i : ℝ) ≤ (k : ℝ) + 1) :
+          r k ≤ Real.exp (-2 * i) := Real.exp_le_exp.mpr (by linarith)
+      have hri := hr i (by linarith)
+      have hrj := hr j (by linarith)
+      have hrr : (1 + r i) * (1 + r j) ≤ 1 + 3 * Real.exp (-2 * i) := by
+        have hm : r i * r j ≤ r i * 1 := mul_le_mul_of_nonneg_left (r_le_one j) (r_pos i).le
+        nlinarith only [hm, hri, hrj]
+      have hdelta : x * y - d i ≤ 6 * Real.exp (-(i : ℝ)) := by
+        rw [hst] at hhigh
+        have hh := mul_le_mul_of_nonneg_left hrr hdi.le
+        linarith [hsmall]
+      have hnon : 0 ≤ x * y - d i := by rw [hst] at hlow; linarith
+      have hex : c i - c j - x * y = -(x * y - d i) := by rw [hc]; linarith [c_sub i]
+      have hE : Real.exp (-(x * y - d i)) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+      have hscale : Real.exp (-(i : ℝ)) ≤ scale i j := Real.exp_le_exp.mpr (by linarith)
+      rw [weight, model, if_pos (Or.inr hn), hex, abs_of_nonpos (sub_nonpos.mpr hE)]
+      linarith [Real.add_one_le_exp (-(x * y - d i)), Real.exp_pos (-(i : ℝ))]
+    · have hk : c i - c j - x * y ≤ -((i : ℝ) + j) / 2 := by
+        rcases lt_or_gt_of_ne he with hij | hij
+        · linarith [c_sep hij, mul_pos hxp hyp]
+        · have hj' : j + 1 < i := by omega
+          have hcast : (i : ℝ) = ((i - 1 : ℕ) : ℝ) + 1 := by
+            have hi : 1 ≤ i := by omega
+            rw [Nat.cast_sub hi]; push_cast; ring
+          have hm : (i : ℝ)^2 - c j ≥ (i : ℝ) + j := by
+            have hl := c_sep (show j < i - 1 by omega)
+            have hc : c (i - 1) = (i : ℝ)^2 := by unfold c; rw [← hcast]
+            rw [hc] at hl
+            linarith
+          have hmult := mul_le_mul_of_nonneg_left (Real.add_one_le_exp ((i : ℝ)^2 - c j)) hdi.le
+          rw [st_eq] at hlow
+          have hp : (i : ℝ)^2 - c j ≤ d i * ((i : ℝ)^2 - c j) - ((i : ℝ)^2 - c j) := by
+            have h2 : 2 ≤ d i := by
+              have hi : (1 : ℝ) ≤ i := by exact_mod_cast (show 1 ≤ i by omega)
+              unfold d
+              linarith
+            nlinarith only [mul_nonneg (show 0 ≤ d i - 2 by linarith)
+              (show 0 ≤ (i : ℝ)^2 - c j by linarith)]
+          linarith [c_sub i]
+      rw [weight, model, if_neg (not_or.mpr ⟨he, hn⟩), sub_zero, abs_of_pos (Real.exp_pos _)]
+      have ht : Real.exp (c i - c j - x * y) ≤ scale i j := Real.exp_le_exp.mpr hk
+      have hscale : 0 < scale i j := Real.exp_pos _
+      linarith
 
-theorem endpoints : ∀ᶠ ab in cuts, 0 < ab.1 ∧ ab.1 < xmap 1 ∧ ymap 1 < ab.2 := by
-  have ha : ∀ᶠ ab in cuts, 0 < ab.1 :=
-    (tendsto_fst : Tendsto Prod.fst cuts (𝓝[>] (0 : ℝ))).eventually self_mem_nhdsWithin
-  filter_upwards [ha, cuts_left.eventually_lt_const (Real.exp_pos _),
-    cuts_right.eventually (eventually_gt_atTop (ymap 1))] with ab h0 h1 h2
-  exact ⟨h0, h1, h2⟩
+namespace Boxes
 
-theorem sharp_cut_limits : ∃ I J : ℝ,
-    Tendsto (fun ab : ℝ × ℝ => ∫ t in ab.1..ab.2, sharpF t) cuts (𝓝 I) ∧
-    Tendsto (fun ab : ℝ × ℝ => ∫ t in ab.1..ab.2, sharpG t) cuts (𝓝 J) ∧
-    I - J = -1 := by
-  obtain ⟨I, J, hI, hJ, hIJ⟩ := sharp_limits
-  refine ⟨I, J, ?_, ?_, hIJ⟩
-  · apply (hI.comp (xinv_limit.comp (tendsto_fst : Tendsto Prod.fst cuts (𝓝[>] (0 : ℝ))))).congr'
-    filter_upwards [endpoints] with ab hab
-    obtain ⟨ha0, ha, hb⟩ := hab
-    have hsx : ab.1 ∈ xmap '' Ioi 1 := by
-      rw [xmap_image_Ioi zero_le_one]
-      exact mem_Ioo.mpr ⟨ha0, ha⟩
-    obtain ⟨s, hs, hx⟩ := hsx
-    change 1 < s at hs
-    have hx' : xinv ab.1 = s := by rw [← hx, xinv_xmap (zero_le_one.trans hs.le)]
-    change (∫ t in 1..xinv ab.1, -dp t * (q t - q 1)) = _
-    rw [hx', ← sharpF_interval hs.le, hx, intervalIntegral.integral_of_le ha.le,
-      intervalIntegral.integral_of_le (ha.trans (xmap_one_lt_ymap_one.trans hb)).le]
-    symm
-    apply setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
-      (Ioc_subset_Ioc_right (xmap_one_lt_ymap_one.trans hb).le)
-    intro x hx
-    have hn : ¬ x < xmap 1 := fun h => hx.2 (mem_Ioc.mpr ⟨hx.1.1, h.le⟩)
-    unfold sharpF f
-    rw [indicator_of_notMem (fun h => hn h.2), zero_mul]
-  · apply (hJ.comp (yinv_limit.comp cuts_right)).congr'
-    filter_upwards [endpoints] with ab hab
-    obtain ⟨ha0, ha, hb⟩ := hab
-    have hsy : ab.2 ∈ ymap '' Ioi 1 := by
-      rw [ymap_image_Ioi zero_le_one]
-      exact mem_Ioi.mpr hb
-    obtain ⟨s, hs, hy⟩ := hsy
-    change 1 < s at hs
-    have hy' : yinv ab.2 = s := by rw [← hy, yinv_ymap (zero_le_one.trans hs.le)]
-    change (∫ t in 1..yinv ab.2, p t * dq t) = _
-    rw [hy', ← sharpG_interval hs.le, hy, intervalIntegral.integral_of_le hb.le,
-      intervalIntegral.integral_of_le (ha.trans (xmap_one_lt_ymap_one.trans hb)).le]
-    symm
-    apply setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
-      (Ioc_subset_Ioc_left (ha.trans xmap_one_lt_ymap_one).le)
-    intro y hy
-    have hn : ¬ ymap 1 < y := fun h => hy.2 (mem_Ioc.mpr ⟨h, hy.1.2⟩)
-    unfold sharpG g
-    rw [indicator_of_notMem (fun h => hn (mem_Ioi.mp h)), zero_mul]
+variable (B : Boxes)
 
-theorem integrable_cut_limit {h : ℝ → ℝ} (hi : Integrable h)
-    (hzero : ∀ x ≤ 0, h x = 0) :
-    Tendsto (fun ab : ℝ × ℝ => ∫ t in ab.1..ab.2, h t) cuts (𝓝 (∫ t, h t)) := by
-  have hwhole := intervalIntegral_tendsto_integral_Ioi 0 hi.integrableOn cuts_right
-  have he : (∫ t in Ioi (0 : ℝ), h t) = ∫ t, h t :=
-    setIntegral_eq_integral_of_forall_compl_eq_zero
-      (fun t ht => hzero t (le_of_not_gt (fun hh => ht (mem_Ioi.mpr hh))))
-  rw [he] at hwhole
-  have hsmall := (intervalIntegral.continuous_primitive
-    (fun a b => hi.intervalIntegrable (a := a) (b := b)) 0).continuousAt.tendsto.comp cuts_left
-  simp only [intervalIntegral.integral_same] at hsmall
-  have hlimit := hwhole.sub hsmall
-  simp only [sub_zero] at hlimit
-  apply hlimit.congr
-  intro ab
-  change (∫ t in 0..ab.2, h t) - (∫ t in 0..ab.1, h t) = _
-  rw [← intervalIntegral.integral_add_adjacent_intervals
-    (hi.intervalIntegrable (a := 0) (b := ab.1)) (hi.intervalIntegrable (b := ab.2))]
-  ring
+def support : Set ℝ := ⋃ i, B.cell i
 
-def lap (h : ℝ → ℝ) (z : ℂ) : ℂ :=
-  ∫ t in Ioi 0, (h t : ℂ) * Complex.exp (-z * (t : ℂ))
+lemma cell_measurable (i : ℕ) : MeasurableSet (B.cell i) := measurableSet_Ioc
 
-theorem lap_real {h : ℝ → ℝ} (hzero : ∀ x ≤ 0, h x = 0) (x : ℝ) :
-    lap h (x : ℂ) = ((∫ t, h t * Real.exp (-x * t) : ℝ) : ℂ) := by
-  unfold lap
-  simp_rw [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← Complex.ofReal_exp,
-    ← Complex.ofReal_mul, integral_complex_ofReal]
+lemma support_measurable : MeasurableSet B.support :=
+  MeasurableSet.iUnion B.cell_measurable
+
+def index (x : ℝ) : ℕ := by
+  classical
+  exact if h : ∃ i, x ∈ B.cell i then Nat.find h else 0
+
+lemma index_on {x : ℝ} {i : ℕ} (h : x ∈ B.cell i) : B.index x = i := by
+  classical
+  unfold index
+  rw [dif_pos ⟨i, h⟩]
+  by_contra hn
+  have hf := Nat.find_spec (p := fun j => x ∈ B.cell j) ⟨i, h⟩
+  exact Set.disjoint_left.mp (B.disj hn) hf h
+
+lemma index_mem {x : ℝ} (h : x ∈ B.support) : x ∈ B.cell (B.index x) := by
+  classical
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp h
+  rwa [B.index_on hi]
+
+lemma index_off {x : ℝ} (h : x ∉ B.support) : B.index x = 0 := by
+  classical
+  exact dif_neg (fun hi => h (Set.mem_iUnion.mpr hi))
+
+lemma index_measurable : Measurable B.index := by
+  classical
+  apply measurable_to_countable
+  intro a
+  generalize B.index a = i
+  have he : B.index ⁻¹' {i} = B.cell i ∪ (if i = 0 then B.supportᶜ else ∅) := by
+    ext x
+    by_cases h : x ∈ B.support
+    · have hcell := B.index_mem h
+      constructor
+      · intro hx
+        have hx' : B.index x = i := hx
+        exact Or.inl (hx' ▸ hcell)
+      · rintro (hx | hx)
+        · exact B.index_on hx
+        · split at hx
+          · exact False.elim (hx h)
+          · exact False.elim hx
+    · have hcell : x ∉ B.cell i := fun hx => h (Set.mem_iUnion.mpr ⟨i, hx⟩)
+      simp [B.index_off h, hcell, h, eq_comm]
+  rw [he]
+  apply (B.cell_measurable i).union
+  split
+  · exact B.support_measurable.compl
+  · exact MeasurableSet.empty
+
+def height (i : ℕ) : NNReal :=
+  ⟨(B.right i - B.left i)⁻¹, inv_nonneg.mpr (sub_nonneg.mpr (B.lt i).le)⟩
+
+def density : ℝ → NNReal := B.support.indicator (fun x => B.height (B.index x))
+
+lemma density_measurable : Measurable B.density :=
+  ((measurable_of_countable B.height).comp B.index_measurable).indicator B.support_measurable
+
+def block (i : ℕ) : Measure ℝ :=
+  (B.height i : ENNReal) • volume.restrict (B.cell i)
+
+def mass : Measure ℝ := Measure.sum B.block
+
+instance block_probability (i : ℕ) : IsProbabilityMeasure (B.block i) where
+  measure_univ := by
+    rw [block, Measure.smul_apply, Measure.restrict_apply_univ, smul_eq_mul]
+    change (B.height i : ENNReal) * volume (Ioc (B.left i) (B.right i)) = 1
+    rw [Real.volume_Ioc, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (p := (B.height i : ℝ)) (B.height i).2]
+    change ENNReal.ofReal ((B.right i - B.left i)⁻¹ * (B.right i - B.left i)) = 1
+    rw [inv_mul_cancel₀ (sub_ne_zero.mpr (B.lt i).ne'), ENNReal.ofReal_one]
+
+instance mass_sfinite : SFinite B.mass := by unfold mass; infer_instance
+
+lemma ae_block_cell (i : ℕ) : ∀ᵐ x ∂B.block i, x ∈ B.cell i := by
+  rw [ae_iff]
+  change ((B.height i : ENNReal) • volume.restrict (B.cell i)) _ = 0
+  rw [Measure.smul_apply, smul_eq_mul, ae_iff.mp (ae_restrict_mem (B.cell_measurable i)), mul_zero]
+
+lemma ae_mass_support : ∀ᵐ x ∂B.mass, x ∈ B.support := by
+  apply Measure.ae_sum_iff.mpr
+  intro i
+  filter_upwards [B.ae_block_cell i] with x hx
+  exact Set.mem_iUnion.mpr ⟨i, hx⟩
+
+lemma mass_cell (i : ℕ) : B.mass (B.cell i) = 1 := by
+  rw [mass, Measure.sum_apply (B.block) (B.cell_measurable i), tsum_eq_single i]
+  · have h : B.block i (B.cell i)ᶜ = 0 := ae_iff.mp (B.ae_block_cell i)
+    have h' := measure_add_measure_compl (μ := B.block i) (B.cell_measurable i)
+    rw [h, add_zero, measure_univ] at h'
+    exact h'
+  · intro j hj
+    have h : ∀ᵐ x ∂B.block j, x ∉ B.cell i := by
+      filter_upwards [B.ae_block_cell j] with x hx
+      exact fun h => Set.disjoint_left.mp (B.disj hj) hx h
+    simpa only [ae_iff, not_not, Set.ofPred_mem_eq] using h
+
+lemma mass_eq_density : B.mass = volume.withDensity (fun x => (B.density x : ENNReal)) := by
+  classical
+  let f (i : ℕ) : ℝ → ENNReal := (B.cell i).indicator (fun _ => (B.height i : ENNReal))
+  have hm (i : ℕ) : Measurable (f i) := measurable_const.indicator (B.cell_measurable i)
+  have he : (fun x => (B.density x : ENNReal)) = ∑' i, f i := by
+    funext x
+    have hsum : Summable f := by
+      refine ⟨fun x => ∑' i, f i x, ?_⟩
+      apply tendsto_pi_nhds.mpr
+      intro x
+      simpa only [HasSum, Finset.sum_apply] using (ENNReal.summable (f := fun i => f i x)).hasSum
+    rw [tsum_apply hsum]
+    by_cases h : x ∈ B.support
+    · have hc := B.index_mem h
+      rw [tsum_eq_single (B.index x)]
+      · simp [f, density, h, hc]
+      · intro j hj
+        exact Set.indicator_of_notMem (fun hjx => hj (B.index_on hjx).symm) _
+    · have hcell (i : ℕ) : x ∉ B.cell i := fun hx => h (Set.mem_iUnion.mpr ⟨i, hx⟩)
+      simp [density, h, f, hcell]
+  rw [he, withDensity_tsum hm]
+  unfold mass
+  congr with i
+  rw [show f i = (B.cell i).indicator (fun _ => (B.height i : ENNReal)) from rfl,
+    withDensity_indicator (B.cell_measurable i), withDensity_const, block]
+
+def original (a : ℕ → ℂ) (x : ℝ) : ℂ := B.density x • a (B.index x)
+
+lemma original_off (a : ℕ → ℂ) {x : ℝ} (hx : x ≤ 0) : B.original a x = 0 := by
+  have hn : x ∉ B.support := by
+    intro hm
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hm
+    exact (not_lt_of_ge hx) ((B.pos i).trans hi.1)
+  simp [original, density, hn]
+
+lemma lift_integrable {h : ℝ → ℂ} (hh : Integrable h B.mass) :
+    Integrable (fun x => B.density x • h x) := by
+  rw [B.mass_eq_density] at hh
+  exact (integrable_withDensity_iff_integrable_smul B.density_measurable).mp hh
+
+lemma lift_integral (h : ℝ → ℂ) :
+    ∫ x, B.density x • h x = ∫ x, h x ∂B.mass := by
+  rw [B.mass_eq_density, integral_withDensity_eq_integral_smul B.density_measurable]
+
+def decay (x : ℝ) : ℝ := Real.exp (-(B.index x : ℝ) / 2)
+
+lemma decay_measurable : Measurable B.decay :=
+  (measurable_of_countable (fun i : ℕ => Real.exp (-(i : ℝ) / 2))).comp B.index_measurable
+
+lemma decay_integrable : Integrable B.decay B.mass := by
+  have h (i : ℕ) : B.decay =ᵐ[B.block i] fun _ => Real.exp (-(i : ℝ) / 2) := by
+    filter_upwards [B.ae_block_cell i] with x hx
+    simp [decay, B.index_on hx]
+  apply integrable_sum_measure (fun i => (integrable_const _).congr (h i).symm)
+  have he (i : ℕ) : (∫ x, ‖B.decay x‖ ∂B.block i) = Real.exp (-(i : ℝ) / 2) := by
+    rw [integral_congr_ae ((h i).mono fun _ he => congrArg norm he)]
+    simp [integral_const, measureReal_def, Real.norm_of_nonneg (Real.exp_pos _).le]
+  simp_rw [he]
+  have hg : ‖Real.exp (-(1 : ℝ) / 2)‖ < 1 := by
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_lt_one_iff]
+    norm_num
+  have hpow (i : ℕ) : Real.exp (-(i : ℝ) / 2) = Real.exp (-(1 : ℝ) / 2) ^ i := by
+    rw [← Real.exp_nat_mul]
+    congr 1
+    ring
+  simp_rw [hpow]
+  exact summable_geometric_of_norm_lt_one hg
+
+def unit (i : ℕ) : ℝ → ℂ := (B.cell i).indicator (fun _ => 1)
+
+lemma unit_integrable (i : ℕ) : Integrable (B.unit i) B.mass := by
+  apply (integrable_indicator_iff (B.cell_measurable i)).mpr
+  exact integrableOn_const (by rw [B.mass_cell]; exact ENNReal.one_ne_top)
+
+lemma unit_integral (i : ℕ) : ∫ x, B.unit i x ∂B.mass = 1 := by
+  rw [unit, integral_indicator (B.cell_measurable i), integral_const,
+    measureReal_def, Measure.restrict_apply_univ, B.mass_cell]
+  simp
+
+lemma unit_ae (i : ℕ) :
+    (fun x => if B.index x = i then (1 : ℂ) else 0) =ᵐ[B.mass] B.unit i := by
+  filter_upwards [B.ae_mass_support] with x hx
+  by_cases h : B.index x = i
+  · have hc : x ∈ B.cell i := h ▸ B.index_mem hx
+    simp [h, unit, hc]
+  · have hc : x ∉ B.cell i := fun hc => h (B.index_on hc)
+    simp [h, unit, hc]
+
+end Boxes
+
+def phase (i : ℕ) : ℂ := (-1)^i
+
+def a (i : ℕ) : ℂ := phase i * (Real.exp (c i) : ℂ)
+
+def b (j : ℕ) : ℂ := phase j * (Real.exp (-c j) : ℂ)
+
+-- Each block has unit mass. The alternating phases give the adjacent cells opposite signs.
+def K (x y : ℝ) : ℂ :=
+  a (sBoxes.index x) * b (tBoxes.index y) * (Real.exp (-(x * y)) : ℂ)
+
+def M (x y : ℝ) : ℂ :=
+  (if sBoxes.index x = tBoxes.index y then 1 else 0) -
+    (if sBoxes.index x = tBoxes.index y + 1 then 1 else 0)
+
+def E (x y : ℝ) : ℂ := K x y - M x y
+
+lemma phase_norm (i : ℕ) : ‖phase i‖ = 1 := by simp [phase]
+
+lemma phase_sq (i : ℕ) : phase i * phase i = 1 := by
+  rw [← pow_two, phase, ← pow_mul, Nat.mul_comm, pow_mul]
+  simp
+
+lemma signed_model (i j : ℕ) : phase i * phase j * (model i j : ℂ) =
+    (if i = j then 1 else 0) - (if i = j + 1 then 1 else 0) := by
+  by_cases h : i = j
+  · subst j
+    simp [model, phase_sq]
+  · by_cases hn : i = j + 1
+    · subst i
+      simp only [model, h, false_or, if_true, Complex.ofReal_one, mul_one, if_false, zero_sub]
+      rw [phase, pow_succ, ← phase]
+      calc
+        phase j * (-1) * phase j = (phase j * phase j) * (-1) := by ring
+        _ = -1 := by rw [phase_sq, one_mul]
+    · simp [model, h, hn]
+
+lemma error_bound {x y : ℝ} (hx : x ∈ sBoxes.support) (hy : y ∈ tBoxes.support) :
+    ‖E x y‖ ≤ 8 * sBoxes.decay x * tBoxes.decay y := by
+  let i := sBoxes.index x
+  let j := tBoxes.index y
+  have hw := weight_estimate (sBoxes.index_mem hx) (tBoxes.index_mem hy)
+  have he : K x y = phase i * phase j * (weight i j x y : ℂ) := by
+    have hex : c i - c j - x * y = c i + -c j + -(x * y) := by ring
+    simp only [K, a, b, weight, ← show i = sBoxes.index x from rfl,
+      ← show j = tBoxes.index y from rfl, hex, Real.exp_add, Complex.ofReal_mul]
+    ring
+  have hM : M x y = phase i * phase j * (model i j : ℂ) := (signed_model i j).symm
+  have hs : scale i j = sBoxes.decay x * tBoxes.decay y := by
+    rw [Boxes.decay, Boxes.decay, ← Real.exp_add]
+    unfold scale i j
+    congr 1
+    ring
+  rw [E, he, hM, ← mul_sub, ← Complex.ofReal_sub, norm_mul, norm_mul,
+    phase_norm, phase_norm, one_mul, one_mul, Complex.norm_real, Real.norm_eq_abs, mul_assoc]
+  simpa only [← hs] using hw
+
+lemma K_measurable : Measurable (Function.uncurry K) := by
+  have hi : Measurable (fun z : ℝ × ℝ => sBoxes.index z.1) := sBoxes.index_measurable.comp measurable_fst
+  have hj : Measurable (fun z : ℝ × ℝ => tBoxes.index z.2) := tBoxes.index_measurable.comp measurable_snd
+  exact (((measurable_of_countable a).comp hi).mul ((measurable_of_countable b).comp hj)).mul
+    (Complex.continuous_ofReal.measurable.comp
+      (Real.measurable_exp.comp (measurable_fst.mul measurable_snd).neg))
+
+lemma M_measurable : Measurable (Function.uncurry M) := by
+  let v : ℕ × ℕ → ℂ := fun z =>
+    (if z.1 = z.2 then 1 else 0) - (if z.1 = z.2 + 1 then 1 else 0)
+  exact (measurable_of_countable v).comp
+    ((sBoxes.index_measurable.comp measurable_fst).prodMk
+      (tBoxes.index_measurable.comp measurable_snd))
+
+lemma E_measurable : Measurable (Function.uncurry E) := K_measurable.sub M_measurable
+
+lemma column_model (y : ℝ) :
+    Integrable (fun x => M x y) sBoxes.mass ∧ (∫ x, M x y ∂sBoxes.mass) = 0 := by
+  let j := tBoxes.index y
+  have hh : (fun x => M x y) =ᵐ[sBoxes.mass]
+      (fun x => sBoxes.unit j x - sBoxes.unit (j + 1) x) :=
+    (sBoxes.unit_ae j).sub (sBoxes.unit_ae (j + 1))
+  have h₁ := sBoxes.unit_integrable j
+  have h₂ := sBoxes.unit_integrable (j + 1)
+  refine ⟨(h₁.sub h₂).congr hh.symm, ?_⟩
+  rw [integral_congr_ae hh, integral_sub h₁ h₂, sBoxes.unit_integral, sBoxes.unit_integral, sub_self]
+
+lemma row_model (x : ℝ) :
+    Integrable (M x) tBoxes.mass ∧
+    (∫ y, M x y ∂tBoxes.mass) = (if sBoxes.index x = 0 then 1 else 0) := by
+  cases hi : sBoxes.index x with
+  | zero =>
+    have hh : M x =ᵐ[tBoxes.mass] tBoxes.unit 0 := by
+      filter_upwards [tBoxes.unit_ae 0] with y hy
+      simpa [M, hi, eq_comm] using hy
+    exact ⟨(tBoxes.unit_integrable 0).congr hh.symm,
+      by rw [integral_congr_ae hh, tBoxes.unit_integral, if_pos rfl]⟩
+  | succ i =>
+    have hh : M x =ᵐ[tBoxes.mass]
+        (fun y => tBoxes.unit (i + 1) y - tBoxes.unit i y) := by
+      filter_upwards [tBoxes.unit_ae (i + 1), tBoxes.unit_ae i] with y h₁ h₂
+      change (if tBoxes.index y = i + 1 then (1 : ℂ) else 0) = _ at h₁
+      change (if tBoxes.index y = i then (1 : ℂ) else 0) = _ at h₂
+      simp only [M, hi, Nat.add_right_cancel_iff]
+      simpa only [eq_comm] using congrArg₂ (fun z w : ℂ => z - w) h₁ h₂
+    have h₁ := tBoxes.unit_integrable (i + 1)
+    have h₂ := tBoxes.unit_integrable i
+    refine ⟨(h₁.sub h₂).congr hh.symm, ?_⟩
+    rw [integral_congr_ae hh, integral_sub h₁ h₂, tBoxes.unit_integral, tBoxes.unit_integral]
+    simp
+
+lemma column_error {y : ℝ} (hy : y ∈ tBoxes.support) :
+    Integrable (fun x => E x y) sBoxes.mass := by
+  have hb : Integrable (fun x => 8 * sBoxes.decay x * tBoxes.decay y) sBoxes.mass :=
+    (sBoxes.decay_integrable.const_mul 8).mul_const _
+  refine hb.mono' (E_measurable.comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable ?_
+  filter_upwards [sBoxes.ae_mass_support] with x hx
+  exact error_bound hx hy
+
+lemma error_integrable : Integrable (Function.uncurry E) (sBoxes.mass.prod tBoxes.mass) := by
+  have hb := (sBoxes.decay_integrable.const_mul 8).mul_prod tBoxes.decay_integrable
+  refine hb.mono' E_measurable.aestronglyMeasurable ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae sBoxes.ae_mass_support,
+      Measure.quasiMeasurePreserving_snd.ae tBoxes.ae_mass_support] with z hx hy
+  exact error_bound hx hy
+
+lemma column_K {y : ℝ} (hy : y ∈ tBoxes.support) :
+    Integrable (fun x => K x y) sBoxes.mass := by
+  apply ((column_error hy).add (column_model y).1).congr
+  exact Eventually.of_forall (fun x => by simp [E])
+
+def leftMarginal (x : ℝ) : ℂ := ∫ y, K x y ∂tBoxes.mass
+def rightMarginal (y : ℝ) : ℂ := ∫ x, K x y ∂sBoxes.mass
+
+-- The error has equal iterated integrals by Fubini. The model contributes one
+-- to the integral of the row sums and zero to the integral of the column sums.
+lemma marginal_results :
+    Integrable leftMarginal sBoxes.mass ∧ Integrable rightMarginal tBoxes.mass ∧
+    (∫ x, leftMarginal x ∂sBoxes.mass) = (∫ y, rightMarginal y ∂tBoxes.mass) + 1 := by
+  have hE := error_integrable
+  have hL : leftMarginal =ᵐ[sBoxes.mass]
+      (fun x => (∫ y, E x y ∂tBoxes.mass) + sBoxes.unit 0 x) := by
+    filter_upwards [hE.prod_right_ae, sBoxes.unit_ae 0] with x hx hu
+    have hh : K x = fun y => E x y + M x y := by funext y; simp [E]
+    change Integrable (E x) tBoxes.mass at hx
+    rw [leftMarginal, hh, integral_add hx (row_model x).1, (row_model x).2]
+    exact congrArg _ hu
+  have hR : rightMarginal =ᵐ[tBoxes.mass] fun y => ∫ x, E x y ∂sBoxes.mass := by
+    filter_upwards [tBoxes.ae_mass_support] with y hy
+    have hh : (fun x => K x y) = fun x => E x y + M x y := by funext x; simp [E]
+    rw [rightMarginal, hh, integral_add (column_error hy) (column_model y).1, (column_model y).2, add_zero]
+  have hLI : Integrable (fun x => ∫ y, E x y ∂tBoxes.mass) sBoxes.mass := hE.integral_prod_left
+  have hRI : Integrable (fun y => ∫ x, E x y ∂sBoxes.mass) tBoxes.mass := hE.integral_prod_right
+  have hu := sBoxes.unit_integrable 0
+  refine ⟨(hLI.add hu).congr hL.symm, hRI.congr hR.symm, ?_⟩
+  rw [integral_congr_ae hL, integral_congr_ae hR, integral_add hLI hu, sBoxes.unit_integral,
+    integral_integral_swap hE]
+
+def exponential (p : ℂ) (x : ℝ) : ℂ := Complex.exp (-p * (x : ℂ))
+
+lemma exponential_norm (p : ℂ) (x : ℝ) :
+    ‖exponential p x‖ = Real.exp (-(p.re * x)) := by
+  simp [exponential, Complex.norm_exp, Complex.mul_re]
+
+lemma a_norm (i : ℕ) : ‖a i‖ = Real.exp (c i) := by
+  rw [a, norm_mul, phase_norm, one_mul, Complex.norm_of_nonneg (Real.exp_pos _).le]
+
+lemma b_norm (j : ℕ) : ‖b j‖ = Real.exp (-c j) := by
+  rw [b, norm_mul, phase_norm, one_mul, Complex.norm_of_nonneg (Real.exp_pos _).le]
+
+lemma small_t (σ : ℝ) (hσ : 0 < σ) : ∃ y ∈ tBoxes.support, y < σ := by
+  obtain ⟨j, hj⟩ := exists_nat_gt (2 / σ)
+  have hj' : 2 / σ < (j : ℝ) + 1 := by linarith
+  have hj0 : 0 < (j : ℝ) + 1 := by positivity
+  have hce : (j : ℝ) + 1 ≤ Real.exp (c j) := by
+    have h := Real.add_one_le_exp (c j)
+    unfold c at h ⊢
+    nlinarith [sq_nonneg (j : ℝ), show (0 : ℝ) ≤ j by positivity]
+  have ht : t j ≤ 1 / ((j : ℝ) + 1) := by
+    unfold t
+    rw [Real.exp_neg, ← one_div]
+    exact one_div_le_one_div_of_le hj0 hce
+  refine ⟨tBoxes.right j, Set.mem_iUnion.mpr ⟨j, tBoxes.lt j, le_rfl⟩, ?_⟩
+  have hex : 2 / ((j : ℝ) + 1) < σ := by
+    apply (div_lt_iff₀ hj0).mpr
+    have hh := (div_lt_iff₀ hσ).mp hj'
+    nlinarith only [hh]
+  apply lt_of_le_of_lt ?_ hex
+  change t j * (1 + r j) ≤ _
+  calc
+    _ ≤ t j * 2 := by
+      nlinarith [mul_nonneg (t_pos j).le (sub_nonneg.mpr (r_le_one j))]
+    _ = 2 * t j := mul_comm _ _
+    _ ≤ 2 * (1 / ((j : ℝ) + 1)) := mul_le_mul_of_nonneg_left ht (by norm_num)
+    _ = _ := by ring
+
+lemma a_weighted (p : ℂ) (hp : 0 < p.re) :
+    Integrable (fun x => a (sBoxes.index x) * exponential p x) sBoxes.mass := by
+  obtain ⟨y, hy, hy'⟩ := small_t p.re hp
+  let j := tBoxes.index y
+  have hb := (column_K hy).norm.mul_const (Real.exp (c j))
+  refine hb.mono' ?_ ?_
+  · exact (((measurable_of_countable a).comp sBoxes.index_measurable).mul
+      (by unfold exponential; fun_prop)).aestronglyMeasurable
+  · filter_upwards [sBoxes.ae_mass_support] with x hx
+    have hx0 : 0 < x := (sBoxes.pos _).trans (sBoxes.index_mem hx).1
+    have hc : ‖K x y‖ * Real.exp (c j) =
+        Real.exp (c (sBoxes.index x)) * Real.exp (-(x * y)) := by
+      rw [K, norm_mul, norm_mul, a_norm, b_norm, Complex.norm_of_nonneg (Real.exp_pos _).le]
+      change (Real.exp (c (sBoxes.index x)) * Real.exp (-c j)) * Real.exp (-(x * y)) *
+          Real.exp (c j) = _
+      rw [show (Real.exp (c (sBoxes.index x)) * Real.exp (-c j)) * Real.exp (-(x * y)) *
+          Real.exp (c j) = (Real.exp (c (sBoxes.index x)) * Real.exp (-(x * y))) *
+          (Real.exp (-c j) * Real.exp (c j)) by ring,
+        ← Real.exp_add (-c j) (c j), neg_add_cancel, Real.exp_zero, mul_one]
+    rw [norm_mul, a_norm, exponential_norm, hc]
+    apply mul_le_mul_of_nonneg_left _ (Real.exp_pos _).le
+    apply Real.exp_le_exp.mpr
+    nlinarith [mul_nonneg hx0.le (sub_nonneg.mpr hy'.le)]
+
+lemma b_weighted (p : ℂ) (hp : 0 < p.re) :
+    Integrable (fun x => b (tBoxes.index x) * exponential p x) tBoxes.mass := by
+  refine tBoxes.decay_integrable.mono' ?_ ?_
+  · exact (((measurable_of_countable b).comp tBoxes.index_measurable).mul
+      (by unfold exponential; fun_prop)).aestronglyMeasurable
+  · filter_upwards [tBoxes.ae_mass_support] with x hx
+    have hx0 : 0 < x := (tBoxes.pos _).trans (tBoxes.index_mem hx).1
+    rw [norm_mul, b_norm, exponential_norm, ← Real.exp_add, Boxes.decay, Real.exp_le_exp]
+    have hn : (0 : ℝ) ≤ tBoxes.index x := by positivity
+    unfold c
+    nlinarith [sq_nonneg (tBoxes.index x : ℝ), mul_nonneg hp.le hx0.le]
+
+lemma original_weighted {B : Boxes} {v : ℕ → ℂ} {p : ℂ}
+    (h : Integrable (fun x => v (B.index x) * exponential p x) B.mass) :
+    Integrable (fun x => B.original v x * exponential p x) := by
+  simpa only [Boxes.original, NNReal.smul_def, smul_mul_assoc] using B.lift_integrable h
+
+lemma interval_limit {ι : Type} {L : Filter ι} [L.IsCountablyGenerated]
+    {lo hi : ι → ℝ} (hl : Tendsto lo L (𝓝 0)) (hh : Tendsto hi L atTop)
+    {f : ℝ → ℂ} (hf : Integrable f) (hf0 : ∀ x ≤ 0, f x = 0) :
+    Tendsto (fun u => ∫ x in lo u..hi u, f x) L (𝓝 (∫ x, f x)) := by
+  let A (u : ι) := Ioc (lo u) (hi u)
+  have hlim : Tendsto (fun u => ∫ x, (A u).indicator f x) L (𝓝 (∫ x, f x)) := by
+    apply tendsto_integral_filter_of_dominated_convergence (fun x => ‖f x‖)
+    · exact Eventually.of_forall fun u => (hf.indicator measurableSet_Ioc).aestronglyMeasurable
+    · exact Eventually.of_forall fun u => Eventually.of_forall fun x => by
+        by_cases hx : x ∈ A u <;> simp [hx]
+    · exact hf.norm
+    · apply Eventually.of_forall
+      intro x
+      by_cases hx : 0 < x
+      · have hv : ∀ᶠ u in L, x ∈ A u := by
+          filter_upwards [hl.eventually (Iio_mem_nhds hx), hh.eventually (Ici_mem_atTop x)] with u h₁ h₂
+          exact ⟨h₁, h₂⟩
+        have hconst : (fun u => (A u).indicator f x) =ᶠ[L] fun _ => f x :=
+          hv.mono fun u hu => Set.indicator_of_mem hu f
+        exact hconst.tendsto
+      · have hconst : (fun u => (A u).indicator f x) =ᶠ[L] fun _ => f x := by
+          apply Eventually.of_forall
+          intro u
+          simp [hf0 x (le_of_not_gt hx)]
+        exact hconst.tendsto
+  apply hlim.congr'
+  filter_upwards [hl.eventually (Iio_mem_nhds (show (0 : ℝ) < 1 by norm_num)),
+    hh.eventually (Ici_mem_atTop (1 : ℝ))] with u hu hv
+  rw [integral_indicator measurableSet_Ioc, intervalIntegral.integral_of_le (hu.le.trans hv)]
+
+def transform (g : ℝ → ℂ) (p : ℂ) : ℂ := ∫ x, g x * exponential p x
+
+lemma has_transform {B : Boxes} {v : ℕ → ℂ}
+    (hv : ∀ p : ℂ, 0 < p.re → Integrable (fun x => v (B.index x) * exponential p x) B.mass) :
+    HasLaplace (B.original v) (transform (B.original v)) := by
+  have h1 := (original_weighted (hv 1 (by simp))).locallyIntegrable
+  have he : Continuous (fun x : ℝ => Complex.exp (x : ℂ)) := by fun_prop
+  have hl := h1.mul_continuous he
+  have hloc : LocallyIntegrable (B.original v) := by
+    have hfun : (fun x : ℝ => B.original v x * exponential 1 x * Complex.exp (x : ℂ)) =
+        B.original v := by
+      funext x
+      rw [exponential, neg_mul, one_mul, mul_assoc, ← Complex.exp_add, neg_add_cancel,
+        Complex.exp_zero, mul_one]
+    rwa [hfun] at hl
+  refine ⟨hloc.locallyIntegrableOn _, fun p hp => ?_⟩
+  exact interval_limit (lo := fun _ : ℝ => 0) (hi := id) tendsto_const_nhds tendsto_id
+    (original_weighted (hv p hp)) (fun x hx => by rw [B.original_off v hx, zero_mul])
+
+lemma has_improper {f : ℝ → ℂ} (hf : Integrable f) (hf0 : ∀ x ≤ 0, f x = 0) :
+    HasImproperIntegral f (∫ x, f x) :=
+  interval_limit (tendsto_fst.mono_right nhdsWithin_le_nhds) tendsto_snd hf hf0
+
+lemma exponential_real (x y : ℝ) : exponential (x : ℂ) y = (Real.exp (-(x * y)) : ℂ) := by
+  rw [exponential, Complex.ofReal_exp, Complex.ofReal_neg, Complex.ofReal_mul, neg_mul]
+
+lemma left_formula (x : ℝ) :
+    sBoxes.original a x * transform (tBoxes.original b) (x : ℂ) =
+      sBoxes.density x • leftMarginal x := by
+  have h : transform (tBoxes.original b) (x : ℂ) =
+      ∫ y, b (tBoxes.index y) * exponential (x : ℂ) y ∂tBoxes.mass := by
+    unfold transform
+    simpa only [Boxes.original, NNReal.smul_def, smul_mul_assoc] using
+      tBoxes.lift_integral (fun y => b (tBoxes.index y) * exponential (x : ℂ) y)
+  rw [Boxes.original, h, NNReal.smul_def, smul_mul_assoc, ← integral_const_mul, leftMarginal]
   congr 1
-  exact setIntegral_eq_integral_of_forall_compl_eq_zero
-    (fun t ht => by rw [hzero t (le_of_not_gt ht), zero_mul])
+  apply integral_congr_ae
+  exact Eventually.of_forall fun y => by
+    dsimp only
+    rw [exponential_real, K, mul_assoc]
 
-open OMA.S_mo_162235
-
-theorem hasLaplace_ofReal {h : ℝ → ℝ} (hloc : LocallyIntegrable h)
-    (hint : ∀ z : ℂ, 0 < z.re →
-      IntegrableOn (fun t : ℝ => (h t : ℂ) * Complex.exp (-z * (t : ℂ))) (Ioi 0)) :
-    HasLaplace (fun t => (h t : ℂ)) (lap h) := by
-  refine ⟨?_, fun z hz => ?_⟩
-  · apply LocallyIntegrable.locallyIntegrableOn
-    rw [locallyIntegrable_iff]
-    intro k hk
-    exact (hloc.integrableOn_isCompact hk).ofReal
-  · simpa only [id_eq, lap] using intervalIntegral_tendsto_integral_Ioi 0 (hint z hz) tendsto_id
-
-theorem f_lap : HasLaplace (fun t => (f t : ℂ)) (lap f) := by
-  apply hasLaplace_ofReal f_integrable.locallyIntegrable
-  intro z hz
-  refine f_integrable.norm.integrableOn.mono' (by
-    have := measurable_f
-    fun_prop) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  rw [norm_mul, Complex.norm_real, Complex.norm_exp]
-  apply mul_le_of_le_one_right (norm_nonneg _)
-  apply Real.exp_le_one_iff.mpr
-  simp only [Complex.mul_re, Complex.neg_re, Complex.neg_im, Complex.ofReal_re,
-    Complex.ofReal_im, mul_zero, sub_zero]
-  exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hz.le) ht.le
-
-theorem g_lap : HasLaplace (fun t => (g t : ℂ)) (lap g) := by
-  apply hasLaplace_ofReal
-  · rw [locallyIntegrable_iff]
-    intro k hk
-    apply (integrableOn_const (C := (3 : ℝ)) (hs := (hk.measure_lt_top (μ := volume)).ne)).mono'
-      measurable_g.aestronglyMeasurable
-    exact ae_of_all _ (fun y => by simpa only [Real.norm_eq_abs] using g_bounded y)
-  · intro z hz
-    have he := (integrableOn_exp_mul_complex_Ioi (a := -z) (by simpa) 0).norm.const_mul (3 : ℝ)
-    apply he.mono' (by have := measurable_g; fun_prop)
-    exact ae_of_all _ (fun t => by
-      rw [norm_mul, Complex.norm_real]
-      exact mul_le_mul_of_nonneg_right (by simpa only [Real.norm_eq_abs] using g_bounded t)
-        (norm_nonneg _))
-
-
-def cF (x : ℝ) := ∫ y, correction x y
-def cG (y : ℝ) := ∫ x, correction x y
-
-theorem cF_limit : Tendsto (fun ab : ℝ × ℝ => ∫ t in ab.1..ab.2, cF t) cuts
-    (𝓝 (∫ t, cF t)) := by
-  apply integrable_cut_limit correction_integrable.integral_prod_left
-  intro x hx
-  simp [correction, f_zero_nonpos hx]
-
-theorem cG_limit : Tendsto (fun ab : ℝ × ℝ => ∫ t in ab.1..ab.2, cG t) cuts
-    (𝓝 (∫ t, cF t)) := by
-  rw [show (∫ t, cF t) = ∫ t, cG t from integral_integral_swap correction_integrable]
-  apply integrable_cut_limit correction_integrable.integral_prod_right
-  intro y hy
-  simp [correction, g_zero_le_one (hy.trans zero_le_one)]
-
-theorem correction_col_integrable {y : ℝ} (hy : 0 < y) :
-    Integrable (fun x => correction x y) := by
-  apply (f_integrable.norm.const_mul (2 * |g y|)).mono'
-  · exact (correction_measurable.comp (by fun_prop : Measurable (fun x : ℝ => (x, y)))).aestronglyMeasurable
-  · refine ae_of_all _ (fun x => ?_)
-    by_cases hx : 0 < x
-    · rw [correction, norm_mul, norm_mul, Real.norm_eq_abs (err _), Real.norm_eq_abs (g y)]
-      have he : |err (x * y)| ≤ 2 := by
-        refine (abs_sub _ _).trans ?_
-        have he0 := Real.exp_pos (-(x * y))
-        have he1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hx.le hy.le))
-        rw [abs_of_pos he0]
-        have hs : |step (x * y)| ≤ 1 := by unfold step; split_ifs <;> norm_num
-        linarith
-      nlinarith [mul_le_mul_of_nonneg_left he (mul_nonneg (norm_nonneg (f x)) (abs_nonneg (g y)))]
-    · simp [correction, f_zero_nonpos (le_of_not_gt hx)]
-
-theorem real_row (x : ℝ) : f x * (∫ y, g y * Real.exp (-x * y)) = sharpF x + cF x := by
-  by_cases hx : x ∈ Ioo 0 (xmap 1)
-  · have hm : x ∈ xmap '' Ioi 1 := by rwa [xmap_image_Ioi zero_le_one]
-    obtain ⟨s, hs, rfl⟩ := hm
-    change 1 < s at hs
-    have hi : Integrable (fun y => g y * step (xmap s * y)) := by
-      rw [sharp_row_function, integrable_indicator_iff measurableSet_Ioo]
-      apply (intervalIntegrable_iff_integrableOn_Ioo_of_le ?_).1 (g_intervalIntegrable _ _)
-      exact ymap_mono.monotoneOn (mem_Ici.mpr (by norm_num : (0 : ℝ) ≤ 1))
-        (mem_Ici.mpr (zero_le_one.trans hs.le)) hs.le
-    rw [sharpF, xinv_xmap (zero_le_one.trans hs.le), ← sharp_row hs,
-      ← integral_const_mul, ← integral_const_mul, cF,
-      ← integral_add (hi.const_mul _) (correction_row_integrable _)]
-    apply integral_congr_ae
-    exact ae_of_all _ (fun y => by simp only [correction, err, neg_mul]; ring)
-  · have hf : f x = 0 := indicator_of_notMem hx _
-    simp [sharpF, cF, correction, hf]
-
-theorem real_col (y : ℝ) : g y * (∫ x, f x * Real.exp (-y * x)) = sharpG y + cG y := by
-  by_cases hy : y ∈ Ioi (ymap 1)
-  · have hm : y ∈ ymap '' Ioi 1 := by rwa [ymap_image_Ioi zero_le_one]
-    obtain ⟨s, hs, rfl⟩ := hm
-    change 1 < s at hs
-    have hi : Integrable (fun x => f x * step (x * ymap s)) := by
-      rw [sharp_col_function hs, integrable_indicator_iff measurableSet_Ioo]
-      exact f_integrable.integrableOn
-    have hc : Integrable (fun x => correction x (ymap s)) :=
-      correction_col_integrable (show 0 < ymap s from Real.exp_pos _)
-    rw [sharpG, yinv_ymap (zero_le_one.trans hs.le), max_eq_right hs.le, ← sharp_col hs,
-      ← integral_const_mul, ← integral_const_mul, cG,
-      ← integral_add (hi.const_mul _) hc]
-    apply integral_congr_ae
-    exact ae_of_all _ (fun x => by simp only [correction, err, neg_mul, mul_comm (ymap s) x]; ring)
-  · have hg : g y = 0 := indicator_of_notMem hy _
-    simp [sharpG, cG, correction, hg]
-
-theorem sharpF_local {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    IntervalIntegrable sharpF volume a b := by
-  apply f_integrable.intervalIntegrable.mul_continuousOn
-  rw [uIcc_of_le hab]
-  intro t ht
-  have h0 : t ≠ 0 := (ha.trans_le ht.1).ne'
-  have hr : -Real.log t ≠ 0 ∨ 0 ≤ (3⁻¹ : ℝ) := Or.inr (by norm_num)
-  unfold q xinv
-  fun_prop
-
-theorem sharpG_local {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    IntervalIntegrable sharpG volume a b := by
-  apply (g_intervalIntegrable a b).mul_continuousOn
-  rw [uIcc_of_le hab]
-  intro t ht
-  have h0 : t ≠ 0 := (ha.trans_le ht.1).ne'
-  have hn : max 1 (yinv t) ≠ 0 := ne_of_gt (zero_lt_one.trans_le (le_max_left _ _))
-  have hr : Real.log t ≠ 0 ∨ 0 ≤ (3⁻¹ : ℝ) := Or.inr (by norm_num)
-  unfold p yinv at *
-  fun_prop
-
-theorem parseval_left {I : ℝ}
-    (hI : Tendsto (fun ab : ℝ × ℝ => ∫ t in ab.1..ab.2, sharpF t) cuts (𝓝 I)) :
-    HasImproperIntegral (fun t => (f t : ℂ) * lap g t) ↑(I + ∫ t, cF t) := by
-  have hh := (hI.add cF_limit)
-  have h := Complex.continuous_ofReal.continuousAt.tendsto.comp hh
-  apply h.congr'
-  filter_upwards [endpoints] with ab hab
-  obtain ⟨ha0, ha, hb⟩ := hab
-  change ((↑((∫ t in ab.1..ab.2, sharpF t) + ∫ t in ab.1..ab.2, cF t)) : ℂ) = _
-  have hci : IntervalIntegrable cF volume ab.1 ab.2 :=
-    correction_integrable.integral_prod_left.intervalIntegrable
-  rw [← intervalIntegral.integral_add (sharpF_local ha0 (ha.trans (xmap_one_lt_ymap_one.trans hb)).le)
-    hci, ← intervalIntegral.integral_ofReal]
-  apply intervalIntegral.integral_congr
-  intro t ht
-  simp only [lap_real (fun y hy => g_zero_le_one (hy.trans zero_le_one)), ← Complex.ofReal_mul, real_row]
-
-theorem parseval_right {J : ℝ}
-    (hJ : Tendsto (fun ab : ℝ × ℝ => ∫ t in ab.1..ab.2, sharpG t) cuts (𝓝 J)) :
-    HasImproperIntegral (fun t => (g t : ℂ) * lap f t) ↑(J + ∫ t, cF t) := by
-  have hh := (hJ.add cG_limit)
-  have h := Complex.continuous_ofReal.continuousAt.tendsto.comp hh
-  apply h.congr'
-  filter_upwards [endpoints] with ab hab
-  obtain ⟨ha0, ha, hb⟩ := hab
-  change ((↑((∫ t in ab.1..ab.2, sharpG t) + ∫ t in ab.1..ab.2, cG t)) : ℂ) = _
-  have hci : IntervalIntegrable cG volume ab.1 ab.2 :=
-    correction_integrable.integral_prod_right.intervalIntegrable
-  rw [← intervalIntegral.integral_add (sharpG_local ha0 (ha.trans (xmap_one_lt_ymap_one.trans hb)).le)
-    hci, ← intervalIntegral.integral_ofReal]
-  apply intervalIntegral.integral_congr
-  intro t ht
-  simp only [lap_real (fun x hx => f_zero_nonpos hx), ← Complex.ofReal_mul, real_col]
+lemma right_formula (y : ℝ) :
+    tBoxes.original b y * transform (sBoxes.original a) (y : ℂ) =
+      tBoxes.density y • rightMarginal y := by
+  have h : transform (sBoxes.original a) (y : ℂ) =
+      ∫ x, a (sBoxes.index x) * exponential (y : ℂ) x ∂sBoxes.mass := by
+    unfold transform
+    simpa only [Boxes.original, NNReal.smul_def, smul_mul_assoc] using
+      sBoxes.lift_integral (fun x => a (sBoxes.index x) * exponential (y : ℂ) x)
+  rw [Boxes.original, h, NNReal.smul_def, smul_mul_assoc, ← integral_const_mul, rightMarginal]
+  congr 1
+  apply integral_congr_ae
+  exact Eventually.of_forall fun x => by
+    dsimp only
+    rw [exponential_real, mul_comm y x, K, mul_assoc,
+      mul_left_comm (b (tBoxes.index y)) (a (sBoxes.index x))]
 
 end
 
-end OMA.ParsevalCounterexample
+end OMA.P_mo_162235
 
--- Credit: @UlteriorAI
+open OMA.P_mo_162235 MeasureTheory
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_162235.main) := by
   intro h
-  open OMA.ParsevalCounterexample in
-  obtain ⟨I, J, hI, hJ, hne⟩ := sharp_cut_limits
-  open OMA.ParsevalCounterexample in
-  have he := h (fun t => (f t : ℂ)) (fun t => (g t : ℂ)) (lap f) (lap g) f_lap g_lap
-    _ _ (parseval_left hI) (parseval_right hJ)
-  have hre := congrArg Complex.re he
-  simp only [Complex.ofReal_re] at hre
-  linarith
+  obtain ⟨hL, hR, hdiff⟩ := marginal_results
+  let f := sBoxes.original a
+  let g := tBoxes.original b
+  let L : ℝ → ℂ := fun x => f x * transform g (x : ℂ)
+  let R : ℝ → ℂ := fun x => g x * transform f (x : ℂ)
+  have hLeq : L = fun x => sBoxes.density x • leftMarginal x := funext left_formula
+  have hReq : R = fun x => tBoxes.density x • rightMarginal x := funext right_formula
+  have hl : Integrable L := hLeq ▸ sBoxes.lift_integrable hL
+  have hr : Integrable R := hReq ▸ tBoxes.lift_integrable hR
+  have hleft := has_improper hl (fun x hx => by dsimp [L, f]; rw [sBoxes.original_off a hx, zero_mul])
+  have hright := has_improper hr (fun x hx => by dsimp [R, g]; rw [tBoxes.original_off b hx, zero_mul])
+  have he := h f g (transform f) (transform g) (has_transform a_weighted)
+    (has_transform b_weighted) (∫ x, L x) (∫ x, R x) hleft hright
+  rw [hLeq, hReq, sBoxes.lift_integral, tBoxes.lift_integral] at he
+  rw [he] at hdiff
+  exact one_ne_zero (add_left_cancel (hdiff.symm.trans (add_zero _).symm))

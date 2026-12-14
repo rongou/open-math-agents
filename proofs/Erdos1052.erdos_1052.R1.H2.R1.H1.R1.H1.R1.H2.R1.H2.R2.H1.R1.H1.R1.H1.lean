@@ -12,7 +12,7 @@ supplier is at least 4637.
 
 The certificate method for large primes comes from ElevenPratt. The
 successor forest and the one-3 mass bound build on the accepted #48327
-parent, including @npnelson's initial saturation argument. The Fermat
+parent, including's initial saturation argument. The Fermat
 prime factors are also listed at https://www.fermatsearch.org/factors/faclist.php .
 -/
 
@@ -330,31 +330,7 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem firstPrime23 : Nat.Prime 23 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime36709 : Nat.Prime 36709 := by
-  let fs : List ℕ := [2,2,3,7,19,23]
-  refine Pratt.certify (p:=36709) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=36709) (g:=2) (r:=1) 16 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=7 ∨ q=19 ∨ q=23 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=36709) (g:=2) (r:=36708) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=36709) (g:=2) (r:=31437) 14 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime7,?_⟩
-      rw [Pratt.binary_pow (p:=36709) (g:=2) (r:=2697) 13 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime19,?_⟩
-      rw [Pratt.binary_pow (p:=36709) (g:=2) (r:=6879) 11 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime23,?_⟩
-      rw [Pratt.binary_pow (p:=36709) (g:=2) (r:=34566) 11 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime36709 : Nat.Prime 36709 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
@@ -364,83 +340,17 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem firstPrime463 : Nat.Prime 463 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime37967 : Nat.Prime 37967 := by
-  let fs : List ℕ := [2,41,463]
-  refine Pratt.certify (p:=37967) (g:=5) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=37967) (g:=5) (r:=1) 16 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=41 ∨ q=463 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=37967) (g:=5) (r:=37966) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime41,?_⟩
-      rw [Pratt.binary_pow (p:=37967) (g:=5) (r:=14992) 10 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime463,?_⟩
-      rw [Pratt.binary_pow (p:=37967) (g:=5) (r:=9084) 7 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime37967 : Nat.Prime 37967 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime114689 : Nat.Prime 114689 := by
-  let fs : List ℕ := [2,2,2,2,2,2,2,2,2,2,2,2,2,2,7]
-  refine Pratt.certify (p:=114689) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=114689) (g:=3) (r:=1) 17 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=7 := by decide +kernel
-    rcases which q hq with rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=114689) (g:=3) (r:=114688) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime7,?_⟩
-      rw [Pratt.binary_pow (p:=114689) (g:=3) (r:=72185) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime114689 : Nat.Prime 114689 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime319489 : Nat.Prime 319489 := by
-  let fs : List ℕ := [2,2,2,2,2,2,2,2,2,2,2,2,2,3,13]
-  refine Pratt.certify (p:=319489) (g:=23) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=319489) (g:=23) (r:=1) 19 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=13 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=319489) (g:=23) (r:=319488) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=319489) (g:=23) (r:=288206) 17 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime13,?_⟩
-      rw [Pratt.binary_pow (p:=319489) (g:=23) (r:=26620) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime319489 : Nat.Prime 319489 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem firstPrime37 : Nat.Prime 37 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime2424833 : Nat.Prime 2424833 := by
-  let fs : List ℕ := [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,37]
-  refine Pratt.certify (p:=2424833) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=2424833) (g:=3) (r:=1) 22 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=37 := by decide +kernel
-    rcases which q hq with rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=2424833) (g:=3) (r:=2424832) 21 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime37,?_⟩
-      rw [Pratt.binary_pow (p:=2424833) (g:=3) (r:=2139377) 17 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime2424833 : Nat.Prime 2424833 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxRecDepth 32768 in
@@ -531,25 +441,7 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem firstPrime1201 : Nat.Prime 1201 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime33629 : Nat.Prime 33629 := by
-  let fs : List ℕ := [2,2,7,1201]
-  refine Pratt.certify (p:=33629) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=33629) (g:=2) (r:=1) 16 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=7 ∨ q=1201 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=33629) (g:=2) (r:=33628) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime7,?_⟩
-      rw [Pratt.binary_pow (p:=33629) (g:=2) (r:=22631) 13 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime1201,?_⟩
-      rw [Pratt.binary_pow (p:=33629) (g:=2) (r:=8778) 5 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime33629 : Nat.Prime 33629 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxRecDepth 32768 in
@@ -580,28 +472,7 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem firstPrime1217 : Nat.Prime 1217 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime752107 : Nat.Prime 752107 := by
-  let fs : List ℕ := [2,3,103,1217]
-  refine Pratt.certify (p:=752107) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=752107) (g:=2) (r:=1) 20 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=103 ∨ q=1217 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=752107) (g:=2) (r:=752106) 19 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=752107) (g:=2) (r:=602144) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime103,?_⟩
-      rw [Pratt.binary_pow (p:=752107) (g:=2) (r:=10481) 13 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime1217,?_⟩
-      rw [Pratt.binary_pow (p:=752107) (g:=2) (r:=746396) 10 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime752107 : Nat.Prime 752107 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxRecDepth 32768 in
@@ -634,28 +505,7 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem firstPrime15643 : Nat.Prime 15643 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime57457 : Nat.Prime 57457 := by
-  let fs : List ℕ := [2,2,2,2,3,3,3,7,19]
-  refine Pratt.certify (p:=57457) (g:=5) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=57457) (g:=5) (r:=1) 16 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=7 ∨ q=19 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=57457) (g:=5) (r:=57456) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=57457) (g:=5) (r:=15995) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime7,?_⟩
-      rw [Pratt.binary_pow (p:=57457) (g:=5) (r:=39640) 14 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime19,?_⟩
-      rw [Pratt.binary_pow (p:=57457) (g:=5) (r:=13776) 12 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime57457 : Nat.Prime 57457 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxRecDepth 32768 in
@@ -694,25 +544,7 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem firstPrime1571 : Nat.Prime 1571 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime2821517 : Nat.Prime 2821517 := by
-  let fs : List ℕ := [2,2,449,1571]
-  refine Pratt.certify (p:=2821517) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=2821517) (g:=2) (r:=1) 22 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=449 ∨ q=1571 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=2821517) (g:=2) (r:=2821516) 21 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime449,?_⟩
-      rw [Pratt.binary_pow (p:=2821517) (g:=2) (r:=2204251) 13 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime1571,?_⟩
-      rw [Pratt.binary_pow (p:=2821517) (g:=2) (r:=2248667) 11 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime2821517 : Nat.Prime 2821517 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxRecDepth 32768 in
@@ -749,28 +581,7 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem firstPrime71 : Nat.Prime 71 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime75403 : Nat.Prime 75403 := by
-  let fs : List ℕ := [2,3,3,59,71]
-  refine Pratt.certify (p:=75403) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=75403) (g:=3) (r:=1) 17 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=59 ∨ q=71 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=75403) (g:=3) (r:=75402) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=75403) (g:=3) (r:=45096) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime59,?_⟩
-      rw [Pratt.binary_pow (p:=75403) (g:=3) (r:=31449) 11 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime71,?_⟩
-      rw [Pratt.binary_pow (p:=75403) (g:=3) (r:=6569) 11 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime75403 : Nat.Prime 75403 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxRecDepth 32768 in
@@ -878,42 +689,9 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem firstPrime823 : Nat.Prime 823 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime52673 : Nat.Prime 52673 := by
-  let fs : List ℕ := [2,2,2,2,2,2,823]
-  refine Pratt.certify (p:=52673) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=52673) (g:=3) (r:=1) 16 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=823 := by decide +kernel
-    rcases which q hq with rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=52673) (g:=3) (r:=52672) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime823,?_⟩
-      rw [Pratt.binary_pow (p:=52673) (g:=3) (r:=26011) 7 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime52673 : Nat.Prime 52673 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem firstPrime1896229 : Nat.Prime 1896229 := by
-  let fs : List ℕ := [2,2,3,3,52673]
-  refine Pratt.certify (p:=1896229) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=1896229) (g:=2) (r:=1) 21 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=52673 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=1896229) (g:=2) (r:=1896228) 20 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=1896229) (g:=2) (r:=1634291) 20 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime52673,?_⟩
-      rw [Pratt.binary_pow (p:=1896229) (g:=2) (r:=137776) 6 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime1896229 : Nat.Prime 1896229 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxRecDepth 32768 in
@@ -1136,31 +914,7 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem fourteenPrime1571 : Nat.Prime 1571 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem fourteenPrime1715533 : Nat.Prime 1715533 := by
-  let fs : List ℕ := [2,2,3,7,13,1571]
-  refine Pratt.certify (p:=1715533) (g:=11) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=1715533) (g:=11) (r:=1) 21 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=7 ∨ q=13 ∨ q=1571 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl|rfl
-    · refine ⟨fourteenPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=1715533) (g:=11) (r:=1715532) 20 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=1715533) (g:=11) (r:=1062699) 20 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime7,?_⟩
-      rw [Pratt.binary_pow (p:=1715533) (g:=11) (r:=506062) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime13,?_⟩
-      rw [Pratt.binary_pow (p:=1715533) (g:=11) (r:=1443714) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime1571,?_⟩
-      rw [Pratt.binary_pow (p:=1715533) (g:=11) (r:=497554) 11 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem fourteenPrime1715533 : Nat.Prime 1715533 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxRecDepth 32768 in
@@ -1202,28 +956,7 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem fourteenPrime401 : Nat.Prime 401 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem fourteenPrime845309 : Nat.Prime 845309 := by
-  let fs : List ℕ := [2,2,17,31,401]
-  refine Pratt.certify (p:=845309) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=845309) (g:=2) (r:=1) 20 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=17 ∨ q=31 ∨ q=401 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨fourteenPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=845309) (g:=2) (r:=845308) 19 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime17,?_⟩
-      rw [Pratt.binary_pow (p:=845309) (g:=2) (r:=439700) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime31,?_⟩
-      rw [Pratt.binary_pow (p:=845309) (g:=2) (r:=408541) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime401,?_⟩
-      rw [Pratt.binary_pow (p:=845309) (g:=2) (r:=843811) 12 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem fourteenPrime845309 : Nat.Prime 845309 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxRecDepth 32768 in
@@ -1255,48 +988,9 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem fourteenPrime941 : Nat.Prime 941 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem fourteenPrime553309 : Nat.Prime 553309 := by
-  let fs : List ℕ := [2,2,3,7,7,941]
-  refine Pratt.certify (p:=553309) (g:=6) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=553309) (g:=6) (r:=1) 20 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=7 ∨ q=941 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨fourteenPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=553309) (g:=6) (r:=553308) 19 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=553309) (g:=6) (r:=521952) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime7,?_⟩
-      rw [Pratt.binary_pow (p:=553309) (g:=6) (r:=178345) 17 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime941,?_⟩
-      rw [Pratt.binary_pow (p:=553309) (g:=6) (r:=162011) 10 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem fourteenPrime553309 : Nat.Prime 553309 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem fourteenPrime9959563 : Nat.Prime 9959563 := by
-  let fs : List ℕ := [2,3,3,553309]
-  refine Pratt.certify (p:=9959563) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=9959563) (g:=2) (r:=1) 24 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=553309 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨fourteenPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=9959563) (g:=2) (r:=9959562) 23 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=9959563) (g:=2) (r:=9143068) 22 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime553309,?_⟩
-      rw [Pratt.binary_pow (p:=9959563) (g:=2) (r:=262144) 5 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem fourteenPrime9959563 : Nat.Prime 9959563 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
@@ -1318,28 +1012,7 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem fourteenPrime1103 : Nat.Prime 1103 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem fourteenPrime518411 : Nat.Prime 518411 := by
-  let fs : List ℕ := [2,5,47,1103]
-  refine Pratt.certify (p:=518411) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=518411) (g:=2) (r:=1) 19 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=5 ∨ q=47 ∨ q=1103 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨fourteenPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=518411) (g:=2) (r:=518410) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime5,?_⟩
-      rw [Pratt.binary_pow (p:=518411) (g:=2) (r:=19049) 17 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime47,?_⟩
-      rw [Pratt.binary_pow (p:=518411) (g:=2) (r:=124301) 14 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime1103,?_⟩
-      rw [Pratt.binary_pow (p:=518411) (g:=2) (r:=282182) 9 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem fourteenPrime518411 : Nat.Prime 518411 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxRecDepth 32768 in
@@ -1395,49 +1068,13 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem fourteenPrime293 : Nat.Prime 293 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem fourteenPrime188107 : Nat.Prime 188107 := by
-  let fs : List ℕ := [2,3,107,293]
-  refine Pratt.certify (p:=188107) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=188107) (g:=3) (r:=1) 18 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=107 ∨ q=293 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨fourteenPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=188107) (g:=3) (r:=188106) 17 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=188107) (g:=3) (r:=85322) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime107,?_⟩
-      rw [Pratt.binary_pow (p:=188107) (g:=3) (r:=279) 11 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime293,?_⟩
-      rw [Pratt.binary_pow (p:=188107) (g:=3) (r:=51751) 10 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem fourteenPrime188107 : Nat.Prime 188107 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem fourteenPrime6269 : Nat.Prime 6269 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem fourteenPrime50153 : Nat.Prime 50153 := by
-  let fs : List ℕ := [2,2,2,6269]
-  refine Pratt.certify (p:=50153) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=50153) (g:=3) (r:=1) 16 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=6269 := by decide +kernel
-    rcases which q hq with rfl|rfl
-    · refine ⟨fourteenPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=50153) (g:=3) (r:=50152) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime6269,?_⟩
-      rw [Pratt.binary_pow (p:=50153) (g:=3) (r:=6561) 4 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem fourteenPrime50153 : Nat.Prime 50153 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
@@ -1447,28 +1084,7 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 4000000 in
 private theorem fourteenPrime5227 : Nat.Prime 5227 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-private theorem fourteenPrime5613799 : Nat.Prime 5613799 := by
-  let fs : List ℕ := [2,3,179,5227]
-  refine Pratt.certify (p:=5613799) (g:=15) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=5613799) (g:=15) (r:=1) 23 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=179 ∨ q=5227 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨fourteenPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=5613799) (g:=15) (r:=5613798) 22 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=5613799) (g:=15) (r:=3315339) 21 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime179,?_⟩
-      rw [Pratt.binary_pow (p:=5613799) (g:=15) (r:=34794) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨fourteenPrime5227,?_⟩
-      rw [Pratt.binary_pow (p:=5613799) (g:=15) (r:=3424730) 11 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem fourteenPrime5613799 : Nat.Prime 5613799 := by norm_num
 
 set_option maxRecDepth 32768 in
 set_option maxRecDepth 32768 in

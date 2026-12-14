@@ -11,5 +11,5 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R9_H2_R3.H1 := by
       Nat.factorization_choose' hp (Nat.lt_succ_self (Nat.log p (n + n)))]
     congr 1
     ext j
-    simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_Icc, ← two_mul]
+    simp
     omega

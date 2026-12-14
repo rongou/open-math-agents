@@ -1,72 +1,64 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R3_H2_R2_H2_R2
-
--- Reused from the merged proof file proofs/Erdos101.erdos_101.R3.H2.R1.H2.R3.H2.R2.H2.lean of this repository (Apache 2.0), adapted to this identical step.
 import Mathlib
 
-open EuclideanGeometry
+/-! Double counting incidences and bounding the pencil of four-point lines through a point. -/
 
-namespace OMA.Fable
+namespace E101W47485H2
+open EuclideanGeometry Finset
+open scoped Classical
 
-theorem four_pts {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    [DecidablePred fun p : ℝ² => p ∈ L]
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
-    (S.filter (fun p => p ∈ L)).card = 4 := by
-  have he : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
-    ext p
-    simp [and_comm]
-  rw [← Set.ncard_coe_finset, he]
-  exact hL.2
+lemma line_eq_of_mem_lwp4 {S : Set (EuclideanSpace ℝ (Fin 2))}
+    {L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))}
+    (hL : L ∈ linesWithPointsFor 4 S)
+    {a b : EuclideanSpace ℝ (Fin 2)} (ha : a ∈ L) (hb : b ∈ L) (hab : a ≠ b) :
+    line[ℝ, a, b] = L := by
+  obtain ⟨⟨p, _, q, _, _, rfl⟩, _⟩ := hL
+  exact affineSpan_pair_eq_of_mem_of_mem_of_ne ha hb hab
 
-theorem line_thru {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
-    (hp : p ∈ L) (hq : q ∈ L) (hne : p ≠ q) : line[ℝ, p, q] = L := by
-  obtain ⟨⟨a, _, b, _, hab, rfl⟩, _⟩ := hL
-  have hcol : Collinear ℝ ({p, q, a, b} : Set ℝ²) :=
-    collinear_insert_insert_of_mem_affineSpan_pair hp hq
-  rw [hcol.affineSpan_eq_of_ne (by simp) (by simp) hne,
-    hcol.affineSpan_eq_of_ne (by simp) (by simp) hab]
-
-theorem pencil {S : Finset ℝ²} {A : Finset (AffineSubspace ℝ ℝ²)}
-    (hA : ∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p : ℝ²}
-    [DecidablePred fun L : AffineSubspace ℝ ℝ² => p ∈ L] (hp : p ∈ S) :
-    3 * (A.filter (fun L => p ∈ L)).card ≤ S.card - 1 := by
-  classical
-  let T : AffineSubspace ℝ ℝ² → Finset ℝ² := fun L => (S.filter (fun q => q ∈ L)).erase p
-  have hT : ∀ L ∈ A.filter (fun L => p ∈ L), (T L).card = 3 := by
-    intro L hL
-    rw [Finset.mem_filter] at hL
-    have hm : p ∈ S.filter (fun q => q ∈ L) := Finset.mem_filter.mpr ⟨hp, hL.2⟩
-    simp only [T]
-    rw [Finset.card_erase_of_mem hm, four_pts (hA L hL.1)]
-  have hdisj : ∀ L ∈ A.filter (fun L => p ∈ L), ∀ L' ∈ A.filter (fun L => p ∈ L),
-      L ≠ L' → Disjoint (T L) (T L') := by
-    intro L hL L' hL' hne
-    rw [Finset.mem_filter] at hL hL'
-    rw [Finset.disjoint_left]
-    intro q hq hq'
-    simp only [T, Finset.mem_erase, Finset.mem_filter] at hq hq'
-    exact hne ((line_thru (hA L hL.1) hL.2 hq.2.2 (Ne.symm hq.1)).symm.trans
-      (line_thru (hA L' hL'.1) hL'.2 hq'.2.2 (Ne.symm hq'.1)))
-  have hsub : (A.filter (fun L => p ∈ L)).biUnion T ⊆ S.erase p := by
-    intro q hq
-    rw [Finset.mem_biUnion] at hq
-    obtain ⟨L, _, hq⟩ := hq
-    simp only [T, Finset.mem_erase, Finset.mem_filter] at hq
-    exact Finset.mem_erase.mpr ⟨hq.1, hq.2.1⟩
-  have hcard := Finset.card_le_card hsub
-  rw [Finset.card_biUnion hdisj, Finset.sum_congr rfl hT, Finset.sum_const, smul_eq_mul,
-    Finset.card_erase_of_mem hp] at hcard
-  omega
-
-end OMA.Fable
+end E101W47485H2
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R3_H2_R2_H2_R2.H2 := by
-  intro S A hA
   classical
-  refine ⟨?_, fun p hp => OMA.Fable.pencil hA hp⟩
-  have h := Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := S) (t := A)
-    (fun (p : ℝ²) (L : AffineSubspace ℝ ℝ²) => p ∈ L)
-  simp only [Finset.bipartiteAbove, Finset.bipartiteBelow] at h
-  have h4 : ∀ L ∈ A, (S.filter (fun p => p ∈ L)).card = 4 :=
-    fun L hL => OMA.Fable.four_pts (hA L hL)
-  rw [h, Finset.sum_congr rfl h4, Finset.sum_const, smul_eq_mul, Nat.mul_comm]
+  intro S A hA
+  have hSL_card : ∀ L ∈ A, (S.filter (fun p => p ∈ L)).card = 4 := by
+    intro L hL
+    have hnc := (hA L hL).2
+    have hset : ((S.filter (fun p => p ∈ L) : Finset (EuclideanSpace ℝ (Fin 2))) :
+        Set (EuclideanSpace ℝ (Fin 2))) = (L : Set _) ∩ (S : Set _) := by
+      ext x; simp [and_comm]
+    rw [← Set.ncard_coe_finset, hset]
+    exact hnc
+  refine ⟨?_, ?_⟩
+  · simp_rw [Finset.card_filter]
+    rw [Finset.sum_comm]
+    have h4 : ∀ L ∈ A, (∑ p ∈ S, if p ∈ L then 1 else 0) = 4 := by
+      intro L hL
+      have h := hSL_card L hL
+      rwa [Finset.card_filter] at h
+    rw [Finset.sum_congr rfl h4, Finset.sum_const, smul_eq_mul, mul_comm]
+  · intro p hp
+    let Ap := A.filter (fun L => p ∈ L)
+    let F : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)) → Finset (EuclideanSpace ℝ (Fin 2)) :=
+      fun L => (S.filter (fun q => q ∈ L)).erase p
+    have hF_card : ∀ L ∈ Ap, (F L).card = 3 := by
+      intro L hL
+      obtain ⟨hLA, hpL⟩ := Finset.mem_filter.mp hL
+      dsimp [F]
+      rw [Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨hp, hpL⟩), hSL_card L hLA]
+    have hbi : (Ap.biUnion F).card = 3 * Ap.card := by
+      rw [Finset.card_biUnion]
+      · rw [Finset.sum_congr rfl hF_card, Finset.sum_const, smul_eq_mul, mul_comm]
+      · intro L1 hL1 L2 hL2 hne
+        change Disjoint _ _
+        rw [Finset.disjoint_left]
+        intro q hq1 hq2
+        simp only [Ap, F, Finset.mem_coe, Finset.mem_erase, Finset.mem_filter] at hq1 hq2 hL1 hL2
+        have e1 := E101W47485H2.line_eq_of_mem_lwp4 (hA L1 hL1.1) hL1.2 hq1.2.2 hq1.1.symm
+        have e2 := E101W47485H2.line_eq_of_mem_lwp4 (hA L2 hL2.1) hL2.2 hq2.2.2 hq2.1.symm
+        exact hne (e1.symm.trans e2)
+    have hsub : Ap.biUnion F ⊆ S.erase p := by
+      refine Finset.biUnion_subset.mpr fun L _ q hq => ?_
+      simp only [F, Finset.mem_erase, Finset.mem_filter] at hq ⊢
+      exact ⟨hq.1, hq.2.1⟩
+    rw [← hbi, ← Finset.card_erase_of_mem hp]
+    exact Finset.card_le_card hsub

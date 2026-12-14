@@ -1,13 +1,12 @@
 import OMAStatements.S_mo_176222
-
-open OMA.S_mo_176222
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_176222.main := by
-  have hcount (n : ℕ) : rowCount n = 1 := by
-    classical
-    unfold rowCount
-    letI : Unique { f : Fin n → Fin n // StrictMono f } :=
-      ⟨⟨⟨id, fun _ _ h => h⟩⟩, fun f => Subtype.ext f.property.eq_id⟩
-    exact Fintype.card_unique
-  refine ⟨hcount, fun q hq => ?_⟩
-  simpa only [hcount, Nat.cast_one, one_mul, one_div] using tsum_geometric_of_norm_lt_one hq
+  have h1 : ∀ n, OMA.S_mo_176222.rowCount n = 1 := by
+    intro n
+    unfold OMA.S_mo_176222.rowCount
+    rw [Fintype.card_eq_one_iff]
+    refine ⟨⟨id, strictMono_id⟩, fun f => Subtype.ext f.2.eq_id⟩
+  refine ⟨h1, fun q hq => ?_⟩
+  simp only [h1, Nat.cast_one, one_mul]
+  rw [tsum_geometric_of_norm_lt_one hq, one_div]

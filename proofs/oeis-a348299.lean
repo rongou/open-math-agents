@@ -6,6 +6,7 @@ The run decomposition is also used in the first published solution to the
 exact endpoint identity to lift zeros and to descend modulo four.
 -/
 namespace OMA.A348299
+open OMA.S_oeis_a348299
 noncomputable def alpha : ℝ := Real.sqrt 2 - 1
 noncomputable def f (n : ℕ) := ⌊(n:ℝ)*alpha⌋₊
 noncomputable def b (j : ℕ) := 2*j+f j
@@ -16,9 +17,9 @@ theorem alpha_bounds : 0 < alpha ∧ 2*alpha < 1 := by
   unfold alpha
   constructor <;> nlinarith
 
-theorem f_zero : f 0 = 0 := by simp [f]
+theorem hf0 : f 0 = 0 := by simp [f]
 
-theorem f_step (n : ℕ) : f (n+1)=f n ∨ f (n+1)=f n+1 := by
+theorem step (n : ℕ) : f (n+1)=f n ∨ f (n+1)=f n+1 := by
   have ha := alpha_bounds
   have lo := Nat.floor_le (show 0 ≤ (n:ℝ)*alpha by exact mul_nonneg (by positivity) ha.1.le)
   have hi := Nat.lt_floor_add_one ((n:ℝ)*alpha)
@@ -31,7 +32,7 @@ theorem f_step (n : ℕ) : f (n+1)=f n ∨ f (n+1)=f n+1 := by
   norm_cast at h₁ h₂
   omega
 
-theorem f_cut (n j : ℕ) (hj : 0<j) : f n < j ↔ n ≤ b j := by
+theorem cut (n j : ℕ) (hj : 0<j) : f n < j ↔ n ≤ b j := by
   have ha := alpha_bounds.1
   have irr : Irrational alpha := by simpa [alpha] using irrational_sqrt_two.sub_natCast 1
   have ne : (n:ℝ)*alpha ≠ j := by
@@ -56,7 +57,7 @@ theorem f_cut (n j : ℕ) (hj : 0<j) : f n < j ↔ n ≤ b j := by
         exact (mul_le_mul_iff_left₀ ha).mp (show (n:ℝ)*alpha ≤ ((j:ℝ)*(2+alpha))*alpha by rwa [eq])
       · intro hn
         simpa only [eq] using mul_le_mul_of_nonneg_right hn ha.le
-theorem f_covers (m : ℕ) : ∃ r, 0 < r ∧ f (2*r) = m := by
+theorem covers (m : ℕ) : ∃ r, 0 < r ∧ f (2*r) = m := by
   have ha := alpha_bounds
   have hα := ha.1.le
   have hpos : 0 < 2*alpha := by linarith [ha.1]
@@ -69,14 +70,21 @@ theorem f_covers (m : ℕ) : ∃ r, 0 < r ∧ f (2*r) = m := by
   push_cast
   constructor <;> nlinarith [ha.2]
 
-end OMA.A348299
-
-namespace OMA.A348299
 
 /-- The walk follows a line of slope `(-1)^j` throughout block `j`. -/
-theorem block_linearity (f b : ℕ → ℕ) (P : ℕ → ℤ)
-    (cut : ∀ n j, 0<j → (f n<j ↔ n≤b j))
-    (recP : ∀ n, P (n+1)=P n+(-1)^(f (n+1))) (j n : ℕ)
+theorem recP (n : ℕ) : P (n+1)=P n+(-1)^f (n+1) := by
+  have sets : Finset.Icc 1 (n+1) = insert (n+1) (Finset.Icc 1 n) := by
+    ext i
+    simp only [Finset.mem_Icc, Finset.mem_insert]
+    omega
+  unfold P
+  rw [sets, Finset.sum_insert (by simp)]
+  exact add_comm _ _
+theorem hP0 : P 0=0 := by simp [P]
+theorem hb (j : ℕ) : b j=2*j+f j := rfl
+theorem block_linearity 
+    
+     (j n : ℕ)
     (hlo : b j ≤ n) (hhi : n ≤ b (j+1)) :
     P n = P (b j) + ((n-b j : ℕ) : ℤ)*(-1)^j := by
   have walk (t : ℕ) (ht : b j+t≤b (j+1)) :
@@ -96,16 +104,16 @@ theorem block_linearity (f b : ℕ → ℕ) (P : ℕ → ℤ)
   simpa only [Nat.add_sub_of_le hlo] using walk (n-b j) (by omega)
 
 /-- At a block endpoint the walk is a smaller copy of itself, plus 2 at odd endpoints. -/
-theorem endpoint_all (f b : ℕ → ℕ) (P : ℕ → ℤ) (hf0 : f 0=0)
-    (hb : ∀ j, b j=2*j+f j)
-    (step : ∀ n, f (n+1)=f n ∨ f (n+1)=f n+1)
-    (cut : ∀ n j, 0<j → (f n<j ↔ n≤b j))
-    (recP : ∀ n, P (n+1)=P n+(-1)^(f (n+1))) (j : ℕ) :
+theorem endpoint_all  
+    
+    
+    
+     (j : ℕ) :
     P (b j) = P (f j) + (1-(-1 : ℤ)^j) := by
   induction j with
   | zero => simp [hb,hf0]
   | succ j ih =>
-    have useBlock := block_linearity f b P cut recP j (b (j+1))
+    have useBlock := block_linearity j (b (j+1))
     rcases step j with h | h
     · have len : b (j+1)=b j+2 := by rw [hb,hb,h]; omega
       have eq := useBlock (by omega) (le_refl _)
@@ -129,26 +137,23 @@ theorem endpoint_all (f b : ℕ → ℕ) (P : ℕ → ℤ) (hf0 : f 0=0)
       push_cast
       ring
 
-theorem endpoint (f b : ℕ → ℕ) (P : ℕ → ℤ) (hf0 : f 0=0)
-    (hb : ∀ j, b j=2*j+f j)
-    (step : ∀ n, f (n+1)=f n ∨ f (n+1)=f n+1)
-    (cut : ∀ n j, 0<j → (f n<j ↔ n≤b j))
-    (recP : ∀ n, P (n+1)=P n+(-1)^(f (n+1))) (r : ℕ) :
+theorem endpoint  
+    
+    
+    
+     (r : ℕ) :
     P (b (2*r)) = P (f (2*r)) := by
-  simpa [pow_mul] using endpoint_all f b P hf0 hb step cut recP (2*r)
+  simpa [pow_mul] using endpoint_all (2*r)
 
-end OMA.A348299
 
-namespace OMA.A348299
-
-theorem finish (f b : ℕ → ℕ) (P : ℕ → ℤ) (hf0 : f 0=0)
-    (hb : ∀ j, b j=2*j+f j)
-    (step : ∀ n, f (n+1)=f n ∨ f (n+1)=f n+1)
-    (cut : ∀ n j, 0<j → (f n<j ↔ n≤b j))
-    (recP : ∀ n, P (n+1)=P n+(-1)^(f (n+1))) (hP0 : P 0=0)
-    (covers : ∀ m, ∃ r, 0<r ∧ f (2*r)=m) :
+theorem finish  
+    
+    
+    
+     
+     :
     Set.Infinite {m : ℕ | P m=0} ∧ ∀ m, P m=0 → 4 ∣ m := by
-  have hEnd := endpoint f b P hf0 hb step cut recP
+  have hEnd := endpoint
   have small (i : ℕ) : f i ≤ i := by
     induction i with
     | zero => simp [hf0]
@@ -166,7 +171,7 @@ theorem finish (f b : ℕ → ℕ) (P : ℕ → ℤ) (hf0 : f 0=0)
         · by_contra! h
           have : f n<j := (cut n j (by omega)).mpr h
           exact (Nat.lt_irrefl _) this
-      have here := block_linearity f b P cut recP j n (by omega) hi
+      have here := block_linearity j n (by omega) hi
       have base := hb j
       let r := j/2
       by_cases evenj : j%2=0
@@ -180,7 +185,7 @@ theorem finish (f b : ℕ → ℕ) (P : ℕ → ℤ) (hf0 : f 0=0)
         have hj' : j+1=2*(r+1) := by omega
         have e : P (b (j+1))=P (f (j+1)) := hj' ▸ hEnd (r+1)
         have facts := ih (f (j+1)) (by have := small (j+1); omega)
-        have right := block_linearity f b P cut recP j (b (j+1)) (by omega) (le_refl _)
+        have right := block_linearity j (b (j+1)) (by omega) (le_refl _)
         have sgn : (-1:ℤ)^j = -1 := by rw [hj,pow_succ,pow_mul]; norm_num
         rw [sgn,mul_neg_one] at here
         rw [e,sgn,mul_neg_one] at right
@@ -205,19 +210,4 @@ theorem finish (f b : ℕ → ℕ) (P : ℕ → ℤ) (hf0 : f 0=0)
 
 end OMA.A348299
 
-namespace OMA.A348299
-open OMA.S_oeis_a348299
-theorem P_step (n : ℕ) : P (n+1)=P n+(-1)^f (n+1) := by
-  have sets : Finset.Icc 1 (n+1) = insert (n+1) (Finset.Icc 1 n) := by
-    ext i
-    simp only [Finset.mem_Icc, Finset.mem_insert]
-    omega
-  unfold P
-  rw [sets, Finset.sum_insert (by simp)]
-  exact add_comm _ _
-end OMA.A348299
-
-open OMA.A348299 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a348299.main := by
-  exact finish f b OMA.S_oeis_a348299.P f_zero (fun _ => rfl) f_step f_cut P_step
-    (by simp [OMA.S_oeis_a348299.P]) f_covers
+theorem OMA.solution : type_of% @OMA.S_oeis_a348299.main := OMA.A348299.finish

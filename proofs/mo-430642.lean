@@ -1,98 +1,86 @@
 import OMAStatements.S_mo_430642
+import Mathlib
 
-open Set Real
+namespace OMA.P430642
 
-namespace OMA.S_mo_430642
-
-/-- Recenter a ternary expansion and represent each signed digit by two Cantor digits. -/
-private theorem cantor_sub_exists (t : ℝ) (ht : t ∈ Icc (-1) 1) :
-    ∃ x ∈ cantorSet, ∃ y ∈ cantorSet, x - y = t := by
-  have ht' : (t + 1) / 2 ∈ Icc (0 : ℝ) 1 :=
-    ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  obtain ⟨d, _, hd⟩ := ofDigits_SurjOn (b := 3) (by decide) ht'
-  let a (n : ℕ) : Fin 3 := if (d n).val = 2 then 2 else 0
-  let b (n : ℕ) : Fin 3 := if (d n).val = 0 then 2 else 0
-  have ha : ofDigits a ∈ cantorSet := ofDigits_zero_two_sequence_mem_cantorSet (by
-    intro n
-    unfold a
-    split <;> decide)
-  have hb : ofDigits b ∈ cantorSet := ofDigits_zero_two_sequence_mem_cantorSet (by
-    intro n
-    unfold b
-    split <;> decide)
-  let last : ℕ → Fin 3 := fun _ ↦ 2
-  have hlast : ofDigits last = 1 := ofDigits_const_last_eq_one 2
-  have hterm (n : ℕ) :
-      ofDigitsTerm a n - ofDigitsTerm b n = 2 * ofDigitsTerm d n - ofDigitsTerm last n := by
-    simp only [ofDigitsTerm, a, b, last]
-    generalize d n = k
-    fin_cases k <;> norm_num
-    ring
-  have hsum : ofDigits a - ofDigits b = 2 * ofDigits d - ofDigits last := by
-    simp only [ofDigits]
-    rw [← Summable.tsum_mul_left 2 summable_ofDigitsTerm,
-      ← Summable.tsum_sub summable_ofDigitsTerm summable_ofDigitsTerm,
-      ← Summable.tsum_sub (summable_ofDigitsTerm.mul_left 2) summable_ofDigitsTerm]
-    exact tsum_congr hterm
-  exact ⟨ofDigits a, ha, ofDigits b, hb, by linarith only [hsum, hd, hlast]⟩
-
-private theorem cantor_distances : unequalDistances cantorSet = Ioc 0 1 := by
-  ext t
-  constructor
-  · rintro ⟨x, hx, y, hy, hne, rfl⟩
-    obtain ⟨hx0, hx1⟩ := cantorSet_subset_unitInterval hx
-    obtain ⟨hy0, hy1⟩ := cantorSet_subset_unitInterval hy
-    exact ⟨abs_pos.mpr (sub_ne_zero.mpr hne), abs_le.mpr ⟨by linarith, by linarith⟩⟩
-  · intro ht
-    have ht0 : 0 < t := ht.1
-    obtain ⟨x, hx, y, hy, hxy⟩ := cantor_sub_exists t ⟨by linarith, ht.2⟩
-    have hne : x ≠ y := sub_ne_zero.mp (by rw [hxy]; exact ht0.ne')
-    exact ⟨x, hx, y, hy, hne, by rw [hxy, abs_of_pos ht0]⟩
-
-/-- The endpoint 1 can be present in the input, but every input point is positive. -/
-private theorem interval_distances {S : Set ℝ} (hIn : Ioo 0 1 ⊆ S) (hOut : S ⊆ Ioc 0 1) :
-    unequalDistances S = Ioo 0 1 := by
-  ext t
-  constructor
-  · rintro ⟨x, hx, y, hy, hne, rfl⟩
-    obtain ⟨hx0, hx1⟩ := hOut hx
-    obtain ⟨hy0, hy1⟩ := hOut hy
-    exact ⟨abs_pos.mpr (sub_ne_zero.mpr hne), abs_lt.mpr ⟨by linarith, by linarith⟩⟩
-  · intro ht
-    obtain ⟨ht0, ht1⟩ := ht
-    let x := (1 + t) / 2
-    let y := (1 - t) / 2
-    have hx : x ∈ Ioo 0 1 := ⟨by dsimp [x]; linarith, by dsimp [x]; linarith⟩
-    have hy : y ∈ Ioo 0 1 := ⟨by dsimp [y]; linarith, by dsimp [y]; linarith⟩
-    have hxy : x - y = t := by dsimp [x, y]; ring
-    have hne : x ≠ y := sub_ne_zero.mp (by rw [hxy]; exact ht0.ne')
-    exact ⟨x, hIn hx, y, hIn hy, hne, by rw [hxy, abs_of_pos ht0]⟩
-
-private theorem stage_from_three (n : ℕ) : stage (n + 3) = Ioo 0 1 := by
-  have hsub : Ioo (0 : ℝ) 1 ⊆ Ioc 0 1 := fun _ hx ↦ ⟨hx.1, hx.2.le⟩
+lemma pre_diff (n : ℕ) : ∀ t : ℝ, -1 ≤ t → t ≤ 1 →
+    ∃ a ∈ preCantorSet n, ∃ b ∈ preCantorSet n, a - b = t := by
   induction n with
   | zero =>
-    change unequalDistances (unequalDistances cantorSet) = Ioo 0 1
-    rw [cantor_distances]
-    exact interval_distances hsub (Subset.rfl)
+    intro t h1 h2
+    rcases le_total 0 t with h | h
+    · exact ⟨t, ⟨h, h2⟩, 0, ⟨le_refl _, zero_le_one⟩, by ring⟩
+    · exact ⟨0, ⟨le_refl _, zero_le_one⟩, -t, ⟨by linarith, by linarith⟩, by ring⟩
   | succ n ih =>
-    change unequalDistances (stage (n + 3)) = Ioo 0 1
-    rw [ih]
-    exact interval_distances (Subset.rfl) hsub
+    intro t h1 h2
+    rw [preCantorSet_succ]
+    by_cases hA : 3 * t ≤ -1
+    · obtain ⟨a, ha, b, hb, hab⟩ := ih (3 * t + 2) (by linarith) (by linarith)
+      refine ⟨a / 3, Or.inl ⟨a, ha, rfl⟩, (2 + b) / 3, Or.inr ⟨b, hb, rfl⟩, ?_⟩
+      linarith
+    by_cases hB : 1 ≤ 3 * t
+    · obtain ⟨a, ha, b, hb, hab⟩ := ih (3 * t - 2) (by linarith) (by linarith)
+      refine ⟨(2 + a) / 3, Or.inr ⟨a, ha, rfl⟩, b / 3, Or.inl ⟨b, hb, rfl⟩, ?_⟩
+      linarith
+    · obtain ⟨a, ha, b, hb, hab⟩ := ih (3 * t) (by linarith) (by linarith)
+      refine ⟨a / 3, Or.inl ⟨a, ha, rfl⟩, b / 3, Or.inl ⟨b, hb, rfl⟩, ?_⟩
+      linarith
 
-private theorem limit_eq : limitSet = Ioo 0 1 := by
-  have h : ∀ᶠ n : ℕ in Filter.atTop, stage n = Ioo 0 1 :=
-    Filter.eventually_atTop.2 ⟨3, fun n hn ↦ by
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
-      rw [Nat.add_comm 3 k, stage_from_three]⟩
-  exact (Filter.liminf_congr h).trans (Filter.liminf_const _)
+lemma cantor_diff (t : ℝ) (h1 : -1 ≤ t) (h2 : t ≤ 1) :
+    ∃ a ∈ cantorSet, ∃ b ∈ cantorSet, a - b = t := by
+  let F : ℕ → Set ℝ := fun n => preCantorSet n ∩ (fun a => a - t) ⁻¹' preCantorSet n
+  have hcl : ∀ n, IsClosed (F n) := fun n =>
+    (isClosed_preCantorSet n).inter
+      ((isClosed_preCantorSet n).preimage (continuous_id.sub continuous_const))
+  have hne : ∀ n, (F n).Nonempty := by
+    intro n
+    obtain ⟨a, ha, b, hb, hab⟩ := pre_diff n t h1 h2
+    refine ⟨a, ha, ?_⟩
+    show a - t ∈ preCantorSet n
+    have : a - t = b := by linarith
+    rw [this]; exact hb
+  have hdec : ∀ n, F (n + 1) ⊆ F n := by
+    intro n x hx
+    exact ⟨preCantorSet_antitone (Nat.le_succ n) hx.1,
+      preCantorSet_antitone (Nat.le_succ n) hx.2⟩
+  have hc0 : IsCompact (F 0) :=
+    isCompact_Icc.of_isClosed_subset (hcl 0) (fun x hx => hx.1)
+  obtain ⟨a, ha⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed F hdec hne
+    hc0 hcl
+  rw [Set.mem_iInter] at ha
+  refine ⟨a, Set.mem_iInter.mpr (fun n => (ha n).1), a - t,
+    Set.mem_iInter.mpr (fun n => (ha n).2), by ring⟩
 
-end OMA.S_mo_430642
+lemma stage_ge (n : ℕ) : Set.Ioo (0 : ℝ) 1 ⊆ OMA.S_mo_430642.stage (n + 2) := by
+  induction n with
+  | zero =>
+    intro t ht
+    obtain ⟨a, ha, b, hb, hab⟩ := cantor_diff t (by linarith [ht.1]) ht.2.le
+    refine ⟨a, ha, b, hb, ?_, ?_⟩
+    · intro h; rw [h] at hab; linarith [ht.1]
+    · rw [hab]; exact abs_of_pos ht.1
+  | succ n ih =>
+    intro t ht
+    obtain ⟨h0, h1⟩ := ht
+    show t ∈ OMA.S_mo_430642.unequalDistances (OMA.S_mo_430642.stage (n + 2))
+    refine ⟨(1 + t) / 2, ih ⟨by linarith, by linarith⟩, (1 - t) / 2,
+      ih ⟨by linarith, by linarith⟩, ?_, ?_⟩
+    · intro h; linarith
+    · rw [abs_of_pos (by linarith)]; ring
+
+lemma sub_limit : Set.Ioo (0 : ℝ) 1 ⊆ OMA.S_mo_430642.limitSet := by
+  intro t ht
+  unfold OMA.S_mo_430642.limitSet
+  rw [Filter.mem_liminf_iff_eventually_mem, Filter.eventually_atTop]
+  refine ⟨2, fun m hm => ?_⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm
+  exact stage_ge k ht
+
+end OMA.P430642
 
 theorem OMA.solution : type_of% @OMA.S_mo_430642.main := by
-  rw [OMA.S_mo_430642.limit_eq]
-  constructor
-  · rw [Real.volume_Ioo]
-    simp
-  · refine ⟨1 / 2, ?_⟩
-    norm_num [Set.mem_Ioo]
+  refine ⟨?_, ⟨1 / 2, ?_⟩⟩
+  · calc (0 : ENNReal) < MeasureTheory.volume (Set.Ioo (0 : ℝ) 1) := by simp
+      _ ≤ _ := MeasureTheory.measure_mono OMA.P430642.sub_limit
+  · apply OMA.P430642.sub_limit
+    constructor <;> norm_num

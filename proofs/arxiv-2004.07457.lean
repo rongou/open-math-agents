@@ -17,20 +17,16 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2004_07457.main := by
     | Sum.inr j => Finset.univ.image (fun i : Fin δ => δ * j.val + i.val)
   refine ⟨L, ?_, ?_, ?_⟩
   · intro a
-    show (Finset.univ.image (fun j : Fin k => δ * j.val + (e.symm a j).val)).card = k
+    dsimp only [L]
     rw [Finset.card_image_of_injective, Finset.card_univ, Fintype.card_fin]
     intro j j' h; simp only at h
-    have h1 := hdiv j.val _ (e.symm a j).isLt
-    have h2 := hdiv j'.val _ (e.symm a j').isLt
-    rw [h] at h1; exact Fin.ext (h1.symm.trans h2)
+    exact Fin.ext (by rw [← hdiv j.val _ (e.symm a j).isLt, ← hdiv j'.val _ (e.symm a j').isLt, h])
   · intro j
-    show (Finset.univ.image (fun i : Fin δ => δ * j.val + i.val)).card = δ
+    dsimp only [L]
     rw [Finset.card_image_of_injective, Finset.card_univ, Fintype.card_fin]
     intro i i' h; simp only at h; exact Fin.ext (by omega)
   · intro c hc
-    have hB : ∀ j : Fin k, ∃ i : Fin δ, δ * j.val + i.val = c (Sum.inr j) := by
-      intro j; simpa [L] using hc (Sum.inr j)
-    choose f hf using hB
+    choose f hf using fun j : Fin k => by simpa [L] using hc (Sum.inr j)
     have hA := hc (Sum.inl (e f))
     simp only [L, Finset.mem_image, Finset.mem_univ, true_and, Equiv.symm_apply_apply] at hA
     obtain ⟨j, hj⟩ := hA

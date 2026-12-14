@@ -6,7 +6,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_204151.main) := by
   rintro ⟨v,H⟩
   let t := 1 / (|v|+1)
   have hd : 0 < |v|+1 := by positivity
-  have ht : 0 < t := by dsimp [t]; positivity
   have ht1 : t ≤ 1 := (div_le_iff₀ hd).mpr (by linarith [abs_nonneg v])
   have hv : t*v < 2 := by dsimp [t]; rw [one_div_mul_eq_div]; apply (div_lt_iff₀ hd).mpr; linarith [le_abs_self v, abs_nonneg v]
   have hs : Summable (fun n : ℤ => Real.exp (-((1-0+(n:ℝ)*2)^2)/(4*t))) := by
@@ -16,7 +15,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_204151.main) := by
     unfold heat
     apply div_pos _ (by positivity)
     exact hs.tsum_pos (fun i => (Real.exp_pos _).le) 0 (Real.exp_pos _)
-  have h := H t ht 1 0
-  simp only [mul_zero, Real.cos_zero, mul_one, Real.cos_pi] at h
-  have hh := Real.exp_le_exp.mp ((mul_le_mul_iff_left₀ hp).mp h)
-  linarith
+  have h := H t (by dsimp [t]; positivity) 1 0
+  simp at h
+  linarith [Real.exp_le_exp.mp ((mul_le_mul_iff_left₀ hp).mp h)]

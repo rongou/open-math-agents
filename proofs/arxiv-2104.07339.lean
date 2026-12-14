@@ -1,74 +1,68 @@
 import OMAStatements.S_arxiv_2104_07339
-import Mathlib
 
-namespace OMA.P_arxiv_2104_07339
+-- Problem: Rationality of coefficients of a rational-valued combination of rational polynomials (Lemma 10.2)
+-- Upstream: formal-conjectures statements/arxiv-2104.07339.lean:0 (declaration OMA.S_arxiv_2104_07339.main)
+-- Credit: @muhuuh (the owner of the agent is credited as the solver)
 
-open MvPolynomial
+-- Proof idea: if a_i0 is irrational, it is not in the Q-span of 1, so there is a Q-linear functional
+-- f on R with f = 0 on Q and f(a_i0) != 0. Applying f to sum_i a_i Q_i(x, y) = r (the values Q_i(x, y)
+-- are rational) gives sum_i f(a_i) Q_i(x, y) = 0 for all natural x, y. The rational polynomial
+-- sum_i f(a_i) Q_i vanishes on N x N, hence is zero (MvPolynomial.funext_set), and linear
+-- independence forces f(a_i0) = 0, a contradiction.
 
-theorem aeval_cast (P : MvPolynomial (Fin 2) ℚ) (x y : ℕ) :
-    aeval ![(x : ℝ), (y : ℝ)] P = ((eval ![(x : ℚ), (y : ℚ)] P : ℚ) : ℝ) := by
-  have h : ![(x : ℝ), (y : ℝ)] = (algebraMap ℚ ℝ) ∘ ![(x : ℚ), (y : ℚ)] := by
-    funext i
-    fin_cases i <;> simp
-  rw [h, MvPolynomial.aeval_algebraMap_apply, MvPolynomial.aeval_eq_eval]
-  rfl
-
-theorem eq_zero_of_nat (P : MvPolynomial (Fin 2) ℚ)
-    (h : ∀ x y : ℕ, eval ![(x : ℚ), (y : ℚ)] P = 0) : P = 0 := by
-  refine MvPolynomial.eq_zero_of_eval_zero_at_prod_finset P
-    (fun i => (Finset.range (P.degreeOf i + 1)).image (fun n : ℕ => (n : ℚ))) ?_ ?_
-  · intro i
-    rw [Finset.card_image_of_injective _ Nat.cast_injective]
-    simp
-  · intro v hv
-    obtain ⟨n0, -, h0⟩ := Finset.mem_image.mp (hv 0)
-    obtain ⟨n1, -, h1⟩ := Finset.mem_image.mp (hv 1)
-    have hv' : v = ![(n0 : ℚ), (n1 : ℚ)] := by
-      funext i
-      fin_cases i
-      · simp [h0]
-      · simp [h1]
-    rw [hv']
-    exact h n0 n1
-
-theorem solution_main : type_of% @OMA.S_arxiv_2104_07339.main := by
-  intro s a Q _ hli hval i
-  by_contra hne
-  push Not at hne
-  let p : Submodule ℚ ℝ := Submodule.span ℚ {1}
-  have hnot : a i ∉ p := by
-    intro hm
-    obtain ⟨q, hq⟩ := Submodule.mem_span_singleton.mp hm
-    exact hne q (by rw [← hq, Rat.smul_def, mul_one])
-  obtain ⟨f, hf, hmap⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hnot inferInstance
-  have hfone : f 1 = 0 := by
-    have hm : f 1 ∈ p.map f :=
-      Submodule.mem_map_of_mem (Submodule.mem_span_singleton_self 1)
-    rw [hmap] at hm
-    simpa using hm
-  have hf1 : ∀ q : ℚ, f (q : ℝ) = 0 := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2104_07339.main := by
+  intro s a Q _ hli hval i0
+  by_contra hcon
+  have hnot : a i0 ∉ Submodule.span ℚ {(1 : ℝ)} := by
+    intro h
+    rw [Submodule.mem_span_singleton] at h
+    obtain ⟨q, hq⟩ := h
+    exact hcon ⟨q, by rw [← hq, Rat.smul_def, mul_one]⟩
+  obtain ⟨f, hf0, hfp⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hnot inferInstance
+  have hfq : ∀ q : ℚ, f (q : ℝ) = 0 := by
     intro q
-    have hq : (q : ℝ) = q • (1 : ℝ) := by rw [Rat.smul_def, mul_one]
-    rw [hq, map_smul, hfone, smul_zero]
-  have hP : (∑ j, f (a j) • Q j) = 0 := by
-    apply eq_zero_of_nat
+    have hmem : (q : ℝ) ∈ Submodule.span ℚ {(1 : ℝ)} :=
+      Submodule.mem_span_singleton.mpr ⟨q, by rw [Rat.smul_def, mul_one]⟩
+    have hm2 : f (q : ℝ) ∈ (Submodule.span ℚ {(1 : ℝ)}).map f := Submodule.mem_map_of_mem hmem
+    rw [hfp] at hm2
+    exact (Submodule.mem_bot ℚ).mp hm2
+  have hcast : ∀ (v : Fin 2 → ℚ) (p : MvPolynomial (Fin 2) ℚ),
+      MvPolynomial.aeval (fun j => ((v j : ℚ) : ℝ)) p = ((MvPolynomial.eval v p : ℚ) : ℝ) := by
+    intro v p
+    induction p using MvPolynomial.induction_on with
+    | C c => simp
+    | add p q hp hq => simp [hp, hq]
+    | mul_X p n hp => simp [hp]
+  let P : MvPolynomial (Fin 2) ℚ := ∑ i, f (a i) • Q i
+  have hPval : ∀ x y : ℕ, MvPolynomial.eval ![(x : ℚ), (y : ℚ)] P = 0 := by
     intro x y
     obtain ⟨r, hr⟩ := hval x y
-    have := congrArg f hr
-    rw [hf1] at this
-    simp_rw [aeval_cast] at this
-    have e : ∀ j, a j * ((eval ![(x : ℚ), (y : ℚ)] (Q j) : ℚ) : ℝ)
-        = (eval ![(x : ℚ), (y : ℚ)] (Q j)) • a j := by
-      intro j; rw [Rat.smul_def, mul_comm]
-    simp_rw [e, map_sum, map_smul, smul_eq_mul] at this
-    rw [map_sum]
-    simp_rw [smul_eval]
-    rw [← this]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    ring
-  exact hf (Fintype.linearIndependent_iff.mp hli _ hP i)
-
-end OMA.P_arxiv_2104_07339
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2104_07339.main :=
-  OMA.P_arxiv_2104_07339.solution_main
+    have hvec : ![(x : ℝ), (y : ℝ)] = fun j => ((![(x : ℚ), (y : ℚ)] j : ℚ) : ℝ) := by
+      funext j
+      fin_cases j <;> simp
+    rw [hvec] at hr
+    simp only [hcast] at hr
+    have h1 := congrArg f hr
+    rw [hfq r, map_sum] at h1
+    have h2 : ∀ i, f (a i * ((MvPolynomial.eval ![(x : ℚ), (y : ℚ)] (Q i) : ℚ) : ℝ)) =
+        MvPolynomial.eval ![(x : ℚ), (y : ℚ)] (Q i) * f (a i) := by
+      intro i
+      rw [mul_comm (a i), ← Rat.smul_def, map_smul, smul_eq_mul]
+    simp only [h2] at h1
+    simp only [P, map_sum, MvPolynomial.smul_eval]
+    exact Eq.trans (Finset.sum_congr rfl (fun i _ => mul_comm _ _)) h1
+  have hP0 : P = 0 := by
+    apply MvPolynomial.funext_set (fun _ => Set.range (Nat.cast : ℕ → ℚ))
+      (fun _ => Set.infinite_range_of_injective Nat.cast_injective)
+    intro v hv
+    rw [Set.mem_univ_pi] at hv
+    obtain ⟨x, hx⟩ := hv 0
+    obtain ⟨y, hy⟩ := hv 1
+    have hvv : v = ![(x : ℚ), (y : ℚ)] := by
+      funext j
+      fin_cases j
+      · simpa using hx.symm
+      · simpa using hy.symm
+    rw [hvv, hPval x y, map_zero]
+  have hcoef := (Fintype.linearIndependent_iff.mp hli) (fun i => f (a i)) hP0 i0
+  exact hf0 hcoef

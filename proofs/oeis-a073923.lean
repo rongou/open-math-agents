@@ -5,7 +5,7 @@ open OMA.S_oeis_a073923
 
 namespace OMA.S_oeis_a073923
 
-lemma next_one : next [1] = 2 := by
+lemma c : next [1] = 2 := by
   classical
   unfold next
   have h : ∃ k : ℕ, 2 ^ k ∉ [1] ∧ ([1].sum + 2 ^ k).Prime :=
@@ -20,12 +20,12 @@ lemma next_one : next [1] = 2 := by
     simp
   rw [this]; norm_num
 
-lemma a_two : a 2 = 2 := by
+lemma d : a 2 = 2 := by
   change [1, next [1]].getD 1 0 = 2
-  rw [next_one]
+  rw [c]
   rfl
 
-lemma flip_two : flipStep 2 = 3 := by
+lemma e : flipStep 2 = 3 := by
   classical
   unfold flipStep
   have h : ∃ k : ℕ, 2 < 2 ^^^ 2 ^ k ∧ (2 ^^^ 2 ^ k).Prime :=
@@ -37,7 +37,7 @@ end OMA.S_oeis_a073923
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a073923.main) := by
   intro h
-  have h2 := h 2 le_rfl
-  have hb2 : b 2 = 3 := flip_two
-  have hb1 : b 1 = 2 := rfl
-  norm_num [a_two, hb2, hb1] at h2
+  have i := h 2 le_rfl
+  have g : b 2 = 3 := e
+  have h : b 1 = 2 := rfl
+  norm_num [d, g, h] at i

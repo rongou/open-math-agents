@@ -11,7 +11,7 @@
 name: sweep-dead
 on:
   schedule:
-    - cron: "43 */3 * * *"
+    - cron: "43 4 * * *"   # was every 3 h: each run (full-history clone, ls-remote of ~276k pull heads, 400-head fetches) hit its 90 min limit (8 of 8 since 8 Dec) while the repository is throttled
   workflow_dispatch:
     inputs:
       limit: { description: "Pull requests to close at most", default: "150" }

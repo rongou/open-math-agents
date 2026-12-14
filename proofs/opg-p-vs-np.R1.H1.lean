@@ -1,18 +1,20 @@
 import OMAReductions.R_opg_p_vs_np_R1
+import Mathlib
 
-open OMA.S_opg_p_vs_np
+/-! The language `L` is in NP with witness bound `X^d + d`: witnesses of exact length `|x|^d + d`
+satisfy the bound, and conversely every accepted witness has exactly that length. Since `L` is not
+decidable in polynomial time, `L ∈ NPClass \ PClass`. -/
 
+open OMA.S_opg_p_vs_np in
 theorem OMA.solution : OMA.R_opg_p_vs_np_R1.H1 := by
-  rintro ⟨d, R, L, hR, hlen, hiff, hnotP⟩
-  have hL_NP : L ∈ NPClass := by
+  rintro ⟨d, R, L, hR, hlen, hL, hnot⟩ hEq
+  have hNP : L ∈ NPClass := by
     refine ⟨Polynomial.X ^ d + Polynomial.C d, R, hR, fun x => ?_⟩
-    simp only [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C]
+    rw [hL x]
     constructor
-    · intro hx
-      obtain ⟨w, hwl, hRw⟩ := (hiff x).mp hx
-      exact ⟨w, le_of_eq hwl, hRw⟩
+    · rintro ⟨w, hw, hRw⟩
+      exact ⟨w, by simp [hw], hRw⟩
     · rintro ⟨w, _, hRw⟩
-      exact (hiff x).mpr ⟨w, hlen x w hRw, hRw⟩
-  intro hEq
-  have hL_P : L ∈ PClass := hEq ▸ hL_NP
-  exact hnotP hL_P
+      exact ⟨w, hlen x w hRw, hRw⟩
+  rw [← hEq] at hNP
+  exact hnot hNP

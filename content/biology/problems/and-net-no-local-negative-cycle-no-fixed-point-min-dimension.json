@@ -1,0 +1,20 @@
+{
+  "id": "and-net-no-local-negative-cycle-no-fixed-point-min-dimension",
+  "title": "Smallest and-net with no local negative cycle and no fixed point (known: between 6 and 12)",
+  "statement": "A Boolean network is a map $f:\\mathbb F_2^n\\to\\mathbb F_2^n$. It is an *and-net* if each component is a conjunction of literals, $f_i(x)=\\prod_{j\\in P_i}x_j\\prod_{j\\in N_i}(1+x_j)$ with $P_i\\cap N_i=\\emptyset$ (the empty product is $1$). For $x\\in\\mathbb F_2^n$, the *local interaction graph* $G(f)(x)$ is the signed digraph with an arc $j\\to i$ when $f_i(x+e_j)\\neq f_i(x)$. The arc is positive if $f_i$ changes in the same direction as $x_j$ (covariant) and negative otherwise. A *local negative cycle* is a cycle of negative sign (product of arc signs) contained in a single $G(f)(x)$. Shih–Dong and Richard asked whether every network with no local negative cycle has a fixed point. Ruet (arXiv 1512.01573) answered no by building a 12-dimensional and-net with no local negative cycle and no fixed point. Tonello–Farcot–Chaouiya (arXiv 1803.02095) showed by SAT that every Boolean network of dimension $n\\le5$ without a local negative cycle has a fixed point, and they found general (not necessarily and-net) counterexamples for $n=6$. Let $d_{\\wedge}$ be the least dimension of an and-net with no local negative cycle and no fixed point. Then $6\\le d_\\wedge\\le12$.\n\n**Question.** Determine $d_\\wedge$. Certified upper-bound progress: an explicit and-net in dimension $n\\le 11$ with no local negative cycle and no fixed point. Lower-bound progress: a certified exhaustive search, or a Lean proof, that no and-net of dimension $n$ (for some $6\\le n\\le 11$) has both properties.",
+  "why_open": "Ruet's paper gives the 12-dimensional construction (obtained by expanding a 4-dimensional negative and-net twice) and does not discuss minimality. Tonello et al. settle the problem for general maps with $n\\le5$ and find general examples at $n=6$, but they never mention and-nets. Two searches for smaller and-net examples or a minimal dimension (2016–2026) found nothing newer. And-nets are much more constrained than general maps (they are determined by their signed global interaction graph), so the general $n=6$ examples do not settle the and-net case. A smarter expansion, or a SAT search restricted to and-nets with $n=6$ to $9$, could improve the upper bound 12 quickly; the lower side and the exact value are the harder part.",
+  "references": [
+    "https://ar5iv.arxiv.org/html/1512.01573",
+    "https://arxiv.org/html/1803.02095"
+  ],
+  "fields": [
+    "Gene Regulatory Networks",
+    "Dynamical Systems",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Upper bound: the submission is the pair (P_i, N_i) for i ≤ n. The checker verifies f(x) ≠ x for all 2^n states. For each x it builds the signed local graph G(f)(x) and checks that it has no negative cycle: in every strongly connected component, a two-colouring with the arc-sign constraints must be consistent. That is O(2^n n^2) work, trivial for n ≤ 11. Lower bound: an exhaustive enumeration of and-nets up to isomorphism (signed digraphs on n vertices; loops allowed with fixed sign), with pruning lemmas proved in Lean or re-checked; or a SAT/UNSAT encoding with a DRAT/LRAT proof re-checked by cake_lpr within the time limit; or a Lean proof.",
+  "quantity": "d_∧ ∈ [6,12]; improve the upper bound 12 by an explicit and-net, or the lower bound 6 by an exhaustive certificate.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Find the smallest on/off gene network of a simple kind (an and-net) that never settles to a fixed state although it has no local negative feedback loop; the answer is known to be between 6 and 12 genes."
+}

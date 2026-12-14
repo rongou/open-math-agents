@@ -1,423 +1,485 @@
 import OMAStatements.S_oeis_a270132
+import Mathlib
 
--- Problem: oeis-a270132
--- The automaton is shown equal to an explicit eventually 2-periodic pattern (finite kernel check),
--- from which the cell counts and the stated formulas follow.
+-- A shorter proof, written independently of the proof that was merged first.
 
-namespace OMA.CA
+namespace A270132Aux
 
-def cellG (code : ℕ) : ℕ → ℤ → ℤ → Bool
-  | 0 => fun i j => decide (i = 0 ∧ j = 0)
-  | t + 1 => fun i j => code.testBit ((cellG code t i j).toNat + 2 * ((cellG code t (i + 1) j).toNat +
-      (cellG code t (i - 1) j).toNat + (cellG code t i (j + 1)).toNat + (cellG code t i (j - 1)).toNat))
+def st (b : Bool) (L : List (ℤ × ℤ)) : ℤ → ℤ → Bool := fun x y => xor b (decide ((x, y) ∈ L))
 
-def nxtG (K T0 p : ℕ) : ℕ := if p + 1 < K then p + 1 else T0
+def stp (code : ℕ) (g : ℤ → ℤ → Bool) : ℤ → ℤ → Bool := fun i j =>
+  code.testBit ((g i j).toNat + 2 * ((g (i + 1) j).toNat + (g (i - 1) j).toNat +
+    (g i (j + 1)).toNat + (g i (j - 1)).toNat))
 
-def phG (K T0 : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | t + 1 => nxtG K T0 (phG K T0 t)
+def inBox (r : ℤ) (L : List (ℤ × ℤ)) : Prop :=
+  ∀ p ∈ L, -r ≤ p.1 ∧ p.1 ≤ r ∧ -r ≤ p.2 ∧ p.2 ≤ r
 
-def patG (R : ℕ) (tbl : List (List (List Bool))) (bgl : List Bool) (p : ℕ) (i j : ℤ) : Bool :=
-  if -(R : ℤ) ≤ i ∧ i ≤ R ∧ -(R : ℤ) ≤ j ∧ j ≤ R then
-    (((tbl.getD p []).getD (i + R).toNat []).getD (j + R).toNat false)
-  else bgl.getD p false
+def rng (r : ℕ) : List ℤ := (List.range (2 * r + 3)).map (fun k : ℕ => (k : ℤ) - ((r : ℤ) + 1))
 
-theorem patG_out (R : ℕ) (tbl : List (List (List Bool))) (bgl : List Bool) (p : ℕ) (i j : ℤ)
-    (h : ¬ (-(R : ℤ) ≤ i ∧ i ≤ R ∧ -(R : ℤ) ≤ j ∧ j ≤ R)) :
-    patG R tbl bgl p i j = bgl.getD p false := if_neg h
+lemma mem_rng (r : ℕ) (x : ℤ) (h1 : -(r : ℤ) - 1 ≤ x) (h2 : x ≤ r + 1) : x ∈ rng r := by
+  unfold rng
+  rw [List.mem_map]
+  refine ⟨(x + (r + 1)).toNat, ?_, ?_⟩
+  · rw [List.mem_range]
+    omega
+  · have h : (((x + (r + 1)).toNat : ℕ) : ℤ) = x + (r + 1) := Int.toNat_of_nonneg (by omega)
+    omega
 
-theorem ph_lt (K T0 : ℕ) (hT : T0 < K) : ∀ t : ℕ, phG K T0 t < K := by
-  intro t
-  induction t with
-  | zero => exact Nat.lt_of_le_of_lt (Nat.zero_le _) hT
-  | succ t ih =>
-    show nxtG K T0 (phG K T0 t) < K
-    unfold nxtG
-    split_ifs with h
-    · exact h
-    · exact hT
-
-theorem ph_eq (T0 : ℕ) : ∀ t : ℕ,
-    phG (T0 + 2) T0 t = if t < T0 then t else T0 + (t - T0) % 2 := by
-  intro t
-  induction t with
-  | zero =>
-    show (0 : ℕ) = _
-    split_ifs with h
-    · rfl
-    · have : T0 = 0 := by omega
-      subst this
-      rfl
-  | succ t ih =>
-    show nxtG (T0 + 2) T0 (phG (T0 + 2) T0 t) = _
-    rw [ih]
-    unfold nxtG
-    split_ifs <;> omega
-
-theorem cell_pat (code R K T0 : ℕ) (tbl : List (List (List Bool))) (bgl : List Bool)
-    (hT : T0 < K)
-    (h0 : ∀ i ∈ Finset.Icc (-(R : ℤ)) R, ∀ j ∈ Finset.Icc (-(R : ℤ)) R,
-      patG R tbl bgl 0 i j = decide (i = 0 ∧ j = 0))
-    (hb0 : bgl.getD 0 false = false)
-    (hstep : ∀ p ∈ Finset.range K, ∀ i ∈ Finset.Icc (-((R : ℤ) + 1)) (R + 1),
-      ∀ j ∈ Finset.Icc (-((R : ℤ) + 1)) (R + 1),
-      patG R tbl bgl (nxtG K T0 p) i j = code.testBit ((patG R tbl bgl p i j).toNat +
-        2 * ((patG R tbl bgl p (i + 1) j).toNat + (patG R tbl bgl p (i - 1) j).toNat +
-          (patG R tbl bgl p i (j + 1)).toNat + (patG R tbl bgl p i (j - 1)).toNat)))
-    (hbg : ∀ p ∈ Finset.range K, bgl.getD (nxtG K T0 p) false =
-      code.testBit ((bgl.getD p false).toNat + 2 * ((bgl.getD p false).toNat +
-        (bgl.getD p false).toNat + (bgl.getD p false).toNat + (bgl.getD p false).toNat))) :
-    ∀ (t : ℕ) (i j : ℤ), cellG code t i j = patG R tbl bgl (phG K T0 t) i j := by
-  intro t
-  induction t with
-  | zero =>
-    intro i j
-    show decide (i = 0 ∧ j = 0) = patG R tbl bgl 0 i j
-    by_cases hb : -(R : ℤ) ≤ i ∧ i ≤ R ∧ -(R : ℤ) ≤ j ∧ j ≤ R
-    · exact (h0 i (Finset.mem_Icc.mpr ⟨hb.1, hb.2.1⟩) j (Finset.mem_Icc.mpr ⟨hb.2.2.1, hb.2.2.2⟩)).symm
-    · rw [patG_out R tbl bgl 0 i j hb, hb0]
-      have : ¬ (i = 0 ∧ j = 0) := by
-        rintro ⟨rfl, rfl⟩
-        exact hb ⟨by omega, by omega, by omega, by omega⟩
-      simp [this]
-  | succ t ih =>
-    intro i j
-    show code.testBit ((cellG code t i j).toNat + 2 * ((cellG code t (i + 1) j).toNat +
-      (cellG code t (i - 1) j).toNat + (cellG code t i (j + 1)).toNat +
-      (cellG code t i (j - 1)).toNat)) = patG R tbl bgl (nxtG K T0 (phG K T0 t)) i j
-    rw [ih, ih, ih, ih, ih]
-    have hp : phG K T0 t ∈ Finset.range K := Finset.mem_range.mpr (ph_lt K T0 hT t)
-    by_cases hb : -((R : ℤ) + 1) ≤ i ∧ i ≤ R + 1 ∧ -((R : ℤ) + 1) ≤ j ∧ j ≤ R + 1
-    · exact (hstep _ hp i (Finset.mem_Icc.mpr ⟨hb.1, hb.2.1⟩) j
-        (Finset.mem_Icc.mpr ⟨hb.2.2.1, hb.2.2.2⟩)).symm
-    · rw [patG_out R tbl bgl _ i j (by omega), patG_out R tbl bgl _ (i + 1) j (by omega),
-        patG_out R tbl bgl _ (i - 1) j (by omega), patG_out R tbl bgl _ i (j + 1) (by omega),
-        patG_out R tbl bgl _ i (j - 1) (by omega), patG_out R tbl bgl _ i j (by omega)]
-      exact (hbg _ hp).symm
-
-theorem sum_shift (f : ℤ → ℤ) (t : ℕ) :
-    ∑ i ∈ Finset.range (2 * t + 1), f ((i : ℤ) - t) = ∑ x ∈ Finset.Icc (-(t : ℤ)) t, f x := by
-  have himg : Finset.Icc (-(t : ℤ)) t =
-      (Finset.range (2 * t + 1)).image (fun i : ℕ => (i : ℤ) - t) := by
-    ext x
-    simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
-    constructor
-    · intro hx
-      exact ⟨(x + t).toNat, by omega, by omega⟩
-    · rintro ⟨i, hi, rfl⟩
-      omega
-  rw [himg, Finset.sum_image]
-  intro a _ b _ hab
-  simp only at hab
+lemma inBox_mono (r t : ℤ) (h : r ≤ t) (L : List (ℤ × ℤ)) (hL : inBox r L) : inBox t L := by
+  intro p hp
+  have := hL p hp
   omega
 
-theorem sum_box (h : ℤ → ℤ → ℤ) (R t : ℕ) (hR : R ≤ t)
-    (hz : ∀ i j, ¬ (-(R : ℤ) ≤ i ∧ i ≤ R ∧ -(R : ℤ) ≤ j ∧ j ≤ R) → h i j = 0) :
-    ∑ i ∈ Finset.Icc (-(t : ℤ)) t, ∑ j ∈ Finset.Icc (-(t : ℤ)) t, h i j
-      = ∑ i ∈ Finset.Icc (-(R : ℤ)) R, ∑ j ∈ Finset.Icc (-(R : ℤ)) R, h i j := by
-  have hsub : Finset.Icc (-(R : ℤ)) R ⊆ Finset.Icc (-(t : ℤ)) t :=
-    Finset.Icc_subset_Icc (by omega) (by omega)
-  symm
-  rw [Finset.sum_subset hsub]
-  · refine Finset.sum_congr rfl fun i hi => ?_
-    refine Finset.sum_subset hsub ?_
-    intro j _ hj
-    rw [Finset.mem_Icc] at hj
-    exact hz i j (fun hb => hj ⟨hb.2.2.1, hb.2.2.2⟩)
+lemma st_far (b : Bool) (r : ℤ) (L : List (ℤ × ℤ)) (hL : inBox r L) (u v : ℤ)
+    (h : ¬(-r ≤ u ∧ u ≤ r ∧ -r ≤ v ∧ v ≤ r)) : st b L u v = b := by
+  unfold st
+  have hm : (u, v) ∉ L := fun hm => h (hL _ hm)
+  simp [hm]
+
+lemma step_st (code : ℕ) (r : ℕ) (b b' : Bool) (L L' : List (ℤ × ℤ))
+    (hL : inBox r L) (hL' : inBox r L')
+    (hr : code.testBit (b.toNat + 2 * (b.toNat + b.toNat + b.toNat + b.toNat)) = b')
+    (hbox : ∀ x ∈ rng r, ∀ y ∈ rng r, stp code (st b L) x y = st b' L' x y) :
+    stp code (st b L) = st b' L' := by
+  funext x y
+  by_cases h : (-(r : ℤ) - 1 ≤ x ∧ x ≤ r + 1) ∧ (-(r : ℤ) - 1 ≤ y ∧ y ≤ r + 1)
+  · exact hbox x (mem_rng r x h.1.1 h.1.2) y (mem_rng r y h.2.1 h.2.2)
+  · rw [st_far b' r L' hL' x y (by omega)]
+    unfold stp
+    rw [st_far b r L hL x y (by omega), st_far b r L hL (x + 1) y (by omega),
+      st_far b r L hL (x - 1) y (by omega), st_far b r L hL x (y + 1) (by omega),
+      st_far b r L hL x (y - 1) (by omega)]
+    exact hr
+
+lemma count_one (t : ℕ) (p : ℤ × ℤ)
+    (hp : -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t) :
+    (∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
+      if (((i : ℤ) - t, (j : ℤ) - t) = p) then (1 : ℤ) else 0) = 1 := by
+  obtain ⟨px, py⟩ := p
+  have hx1 : -(t : ℤ) ≤ px := hp.1
+  have hx2 : px ≤ t := hp.2.1
+  have hy1 : -(t : ℤ) ≤ py := hp.2.2.1
+  have hy2 : py ≤ t := hp.2.2.2
+  have h1 : (((px + t).toNat : ℕ) : ℤ) = px + t := Int.toNat_of_nonneg (by omega)
+  have h2 : (((py + t).toNat : ℕ) : ℤ) = py + t := Int.toNat_of_nonneg (by omega)
+  rw [Finset.sum_eq_single (px + t).toNat]
+  · rw [Finset.sum_eq_single (py + t).toNat]
+    · rw [if_pos]
+      rw [h1, h2]
+      simp
+    · intro j _ hj
+      rw [if_neg]
+      intro h
+      apply hj
+      have := (Prod.mk.inj h).2
+      omega
+    · intro h
+      exfalso
+      apply h
+      rw [Finset.mem_range]
+      omega
   · intro i _ hi
-    rw [Finset.mem_Icc] at hi
-    refine Finset.sum_eq_zero fun j _ => ?_
-    exact hz i j (fun hb => hi ⟨hb.1, hb.2.1⟩)
+    apply Finset.sum_eq_zero
+    intro j _
+    rw [if_neg]
+    intro h
+    apply hi
+    have := (Prod.mk.inj h).1
+    omega
+  · intro h
+    exfalso
+    apply h
+    rw [Finset.mem_range]
+    omega
 
-noncomputable def cntG (R : ℕ) (tbl : List (List (List Bool))) (bgl : List Bool) (p : ℕ) : ℤ :=
-  ∑ i ∈ Finset.Icc (-(R : ℤ)) R, ∑ j ∈ Finset.Icc (-(R : ℤ)) R,
-    ((if patG R tbl bgl p i j then (1 : ℤ) else 0) - (if bgl.getD p false then 1 else 0))
-
-theorem count_pat (R : ℕ) (tbl : List (List (List Bool))) (bgl : List Bool) (p t : ℕ)
-    (hR : R ≤ t) :
-    ∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
-      (if patG R tbl bgl p ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℤ) else 0)
-      = cntG R tbl bgl p + (if bgl.getD p false then 1 else 0) * (2 * (t : ℤ) + 1) ^ 2 := by
-  have e1 : ∀ i : ℕ, ∑ j ∈ Finset.range (2 * t + 1),
-      (if patG R tbl bgl p ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℤ) else 0)
-      = ∑ y ∈ Finset.Icc (-(t : ℤ)) t, (if patG R tbl bgl p ((i : ℤ) - t) y then (1 : ℤ) else 0) :=
-    fun i => sum_shift (fun y => if patG R tbl bgl p ((i : ℤ) - t) y then (1 : ℤ) else 0) t
-  simp only [e1]
-  rw [sum_shift (fun x => ∑ y ∈ Finset.Icc (-(t : ℤ)) t,
-    (if patG R tbl bgl p x y then (1 : ℤ) else 0)) t]
-  have e2 : ∀ x y : ℤ, (if patG R tbl bgl p x y then (1 : ℤ) else 0)
-      = ((if patG R tbl bgl p x y then (1 : ℤ) else 0) - (if bgl.getD p false then 1 else 0))
-        + (if bgl.getD p false then 1 else 0) := fun x y => by ring
-  rw [Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun y _ => e2 x y))]
-  simp only [Finset.sum_add_distrib]
-  rw [sum_box (fun x y => (if patG R tbl bgl p x y then (1 : ℤ) else 0)
-    - (if bgl.getD p false then 1 else 0)) R t hR]
-  · unfold cntG
-    simp only [Finset.sum_const, Int.card_Icc, smul_eq_mul, nsmul_eq_mul]
-    have : (((t : ℤ) + 1 - -(t : ℤ)).toNat : ℤ) = 2 * (t : ℤ) + 1 := by omega
-    rw [this]
+lemma count_fin (t : ℕ) (L : List (ℤ × ℤ)) (hnd : L.Nodup) (hbox : inBox t L) :
+    (∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
+      if (((i : ℤ) - t, (j : ℤ) - t) ∈ L) then (1 : ℤ) else 0) = L.length := by
+  induction L with
+  | nil => simp
+  | cons p L ih =>
+    have hp : p ∉ L := (List.nodup_cons.mp hnd).1
+    have h1 := ih (List.nodup_cons.mp hnd).2 (fun q hq => hbox q (List.mem_cons_of_mem _ hq))
+    have h2 := count_one t p (hbox p List.mem_cons_self)
+    have hsplit : (∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
+        if (((i : ℤ) - t, (j : ℤ) - t) ∈ p :: L) then (1 : ℤ) else 0) =
+        (∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
+          if (((i : ℤ) - t, (j : ℤ) - t) = p) then (1 : ℤ) else 0) +
+        (∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
+          if (((i : ℤ) - t, (j : ℤ) - t) ∈ L) then (1 : ℤ) else 0) := by
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      by_cases hq : ((i : ℤ) - t, (j : ℤ) - t) = p
+      · have hq' : ((i : ℤ) - t, (j : ℤ) - t) ∉ L := hq ▸ hp
+        rw [if_pos (hq ▸ List.mem_cons_self), if_neg hq', if_pos hq]
+        norm_num
+      · by_cases hm : ((i : ℤ) - t, (j : ℤ) - t) ∈ L
+        · rw [if_pos (List.mem_cons_of_mem _ hm), if_pos hm, if_neg hq]
+          norm_num
+        · have hm' : ((i : ℤ) - t, (j : ℤ) - t) ∉ p :: L := by
+            intro h
+            rcases List.mem_cons.mp h with h | h
+            · exact hq h
+            · exact hm h
+          rw [if_neg hm', if_neg hm, if_neg hq]
+          norm_num
+    rw [hsplit, h1, h2, List.length_cons]
+    push_cast
     ring
-  · intro i j hb
-    rw [patG_out R tbl bgl p i j hb]
+
+lemma count_st (t : ℕ) (b : Bool) (L : List (ℤ × ℤ)) (hnd : L.Nodup) (hbox : inBox t L) :
+    ((∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
+      if st b L ((i : ℤ) - t) ((j : ℤ) - t) then 1 else 0 : ℕ) : ℤ) =
+      if b then (2 * (t : ℤ) + 1) ^ 2 - (L.length : ℤ) else (L.length : ℤ) := by
+  have hc := count_fin t L hnd hbox
+  have key : ∀ i j : ℕ, (if st b L ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℤ) else 0) =
+      if b then 1 - (if (((i : ℤ) - t, (j : ℤ) - t) ∈ L) then (1 : ℤ) else 0)
+      else (if (((i : ℤ) - t, (j : ℤ) - t) ∈ L) then (1 : ℤ) else 0) := by
+    intro i j
+    unfold st
+    by_cases h : (((i : ℤ) - t, (j : ℤ) - t) ∈ L) <;> cases b <;> simp [h]
+  push_cast
+  simp only [key]
+  cases b
+  · simpa using hc
+  · simp only [if_true, Finset.sum_sub_distrib, hc]
+    simp
     ring
 
-end OMA.CA
+open OMA.S_oeis_a270132 in
+lemma cell_zero (code : ℕ) : cell code 0 = st false [(0, 0)] := by
+  funext i j
+  simp [cell, st]
 
-namespace OMA.P270132
-open OMA.CA OMA.S_oeis_a270132
+open OMA.S_oeis_a270132 in
+lemma cell_succ (code t : ℕ) : cell code (t + 1) = stp code (cell code t) := rfl
 
-def tbl : List (List (List Bool)) :=
-  [[[false, false, false, false, false], [false, false, false, false, false], [false, false, true, false, false], [false, false, false, false, false], [false, false, false, false, false]],
-   [[true, true, true, true, true], [true, true, false, true, true], [true, false, false, false, true], [true, true, false, true, true], [true, true, true, true, true]],
-   [[false, false, false, false, false], [false, false, true, false, false], [false, true, true, true, false], [false, false, true, false, false], [false, false, false, false, false]],
-   [[true, true, false, true, true], [true, true, true, true, true], [false, true, false, true, false], [true, true, true, true, true], [true, true, false, true, true]],
-   [[false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false]],
-   [[true, true, true, true, true], [true, true, true, true, true], [true, true, true, true, true], [true, true, true, true, true], [true, true, true, true, true]]]
-
-def bgl : List Bool := [false, true, false, true, false, true]
-
-theorem cellG_eq : ∀ (t : ℕ) (i j : ℤ), cell 89 t i j = cellG 89 t i j := by
-  intro t
-  induction t with
-  | zero => intro i j; rfl
-  | succ t ih => intro i j; simp only [cell, cellG, ih]
-
-theorem cell_eq (t : ℕ) (i j : ℤ) : cell 89 t i j = patG 2 tbl bgl (phG (4 + 2) 4 t) i j := by
-  rw [cellG_eq]
-  exact cell_pat 89 2 (4 + 2) 4 tbl bgl (by norm_num) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) t i j
-
-theorem oc (t : ℕ) (ht : 2 ≤ t) : (onCount 89 t : ℤ) = cntG 2 tbl bgl (phG (4 + 2) 4 t)
-    + (if bgl.getD (phG (4 + 2) 4 t) false then 1 else 0) * (2 * (t : ℤ) + 1) ^ 2 := by
-  rw [← count_pat 2 tbl bgl (phG (4 + 2) 4 t) t ht]
+open OMA.S_oeis_a270132 in
+lemma on_of_state (code t : ℕ) (b : Bool) (L : List (ℤ × ℤ)) (hs : cell code t = st b L)
+    (hnd : L.Nodup) (hbox : inBox t L) :
+    (onCount code t : ℤ) = if b then (2 * (t : ℤ) + 1) ^ 2 - (L.length : ℤ) else (L.length : ℤ) := by
   unfold onCount
-  push_cast
-  simp only [cell_eq]
+  rw [hs]
+  exact count_st t b L hnd hbox
 
-theorem ph0 (t : ℕ) (h : 4 ≤ t) (hp : t % 2 = 0) : phG (4 + 2) 4 t = 4 := by
-  rw [ph_eq]
-  split_ifs <;> omega
 
-theorem cnt0 : cntG 2 tbl bgl 4 = 0 := by decide +kernel
+lemma step0 : stp 89 (st false [(0, 0)]) = st true [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] :=
+  step_st 89 2 false true _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-theorem ocq0 (t : ℕ) (h : 4 ≤ t) (hp : t % 2 = 0) :
-    ((onCount 89 t : ℕ) : ℚ) = 0 + 0 * (2 * (t : ℚ) + 1) ^ 2 := by
-  have e := oc t (by omega)
-  rw [ph0 t (by omega) hp, cnt0, show bgl.getD 4 false = false from by decide] at e
-  have e' : ((onCount 89 t : ℕ) : ℤ) = 0 + 0 * (2 * (t : ℤ) + 1) ^ 2 := by
-    rw [e]
-    simp
-  exact_mod_cast e'
+lemma step1 : stp 89 (st true [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)]) = st false [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] :=
+  step_st 89 2 true false _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-theorem ph1 (t : ℕ) (h : 4 ≤ t) (hp : t % 2 = 1) : phG (4 + 2) 4 t = 5 := by
-  rw [ph_eq]
-  split_ifs <;> omega
+lemma step2 : stp 89 (st false [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)]) = st true [(-2, 0), (0, -2), (0, 0), (0, 2), (2, 0)] :=
+  step_st 89 2 false true _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-theorem cnt1 : cntG 2 tbl bgl 5 = 0 := by decide +kernel
+lemma step3 : stp 89 (st true [(-2, 0), (0, -2), (0, 0), (0, 2), (2, 0)]) = st false [] :=
+  step_st 89 2 true false _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-theorem ocq1 (t : ℕ) (h : 4 ≤ t) (hp : t % 2 = 1) :
-    ((onCount 89 t : ℕ) : ℚ) = 0 + 1 * (2 * (t : ℚ) + 1) ^ 2 := by
-  have e := oc t (by omega)
-  rw [ph1 t (by omega) hp, cnt1, show bgl.getD 5 false = true from by decide] at e
-  have e' : ((onCount 89 t : ℕ) : ℤ) = 0 + 1 * (2 * (t : ℤ) + 1) ^ 2 := by
-    rw [e]
-    simp
-  exact_mod_cast e'
+lemma stepAB : stp 89 (st false []) = st true [] :=
+  step_st 89 2 false true _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-theorem A0 : a 0 = 3 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+lemma stepBA : stp 89 (st true []) = st false [] :=
+  step_st 89 2 true false _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-theorem A1 : a 1 = 1 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+open OMA.S_oeis_a270132 in
+lemma s0 : cell 89 0 = st false [(0, 0)] := cell_zero 89
 
-theorem A2 : a 2 = 39 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+open OMA.S_oeis_a270132 in
+lemma s1 : cell 89 1 = st true [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] := by
+  rw [cell_succ, s0]
+  exact step0
 
-theorem A3 : a 3 = -44 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+open OMA.S_oeis_a270132 in
+lemma s2 : cell 89 2 = st false [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] := by
+  rw [cell_succ, s1]
+  exact step1
 
-theorem A4 : a 4 = 121 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+open OMA.S_oeis_a270132 in
+lemma s3 : cell 89 3 = st true [(-2, 0), (0, -2), (0, 0), (0, 2), (2, 0)] := by
+  rw [cell_succ, s2]
+  exact step2
 
-theorem A5 : a 5 = -121 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+open OMA.S_oeis_a270132 in
+lemma s4 : cell 89 4 = st false [] := by
+  rw [cell_succ, s3]
+  exact step3
 
-theorem A6 : a 6 = 225 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+open OMA.S_oeis_a270132 in
+lemma s5 : cell 89 5 = st true [] := by
+  rw [cell_succ, s4]
+  exact stepAB
 
-theorem A7 : a 7 = -225 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+open OMA.S_oeis_a270132 in
+lemma per (m : ℕ) : cell 89 (4 + 2 * m) = st false [] ∧ cell 89 (4 + 2 * m + 1) = st true [] := by
+  induction m with
+  | zero => exact ⟨s4, s5⟩
+  | succ k ih =>
+    have h1 : cell 89 (4 + 2 * (k + 1)) = st false [] := by
+      have e : 4 + 2 * (k + 1) = (4 + 2 * k + 1) + 1 := by ring
+      rw [e, cell_succ, ih.2]
+      exact stepBA
+    refine ⟨h1, ?_⟩
+    rw [cell_succ, h1]
+    exact stepAB
 
-theorem A8 : a 8 = 361 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+open OMA.S_oeis_a270132 in
+lemma onE (t : ℕ) (h0 : 4 ≤ t) (hp : t % 2 = 0) : (onCount 89 t : ℤ) = 0 := by
+  obtain ⟨m, rfl⟩ : ∃ m, t = 4 + 2 * m := ⟨(t - 4) / 2, by omega⟩
+  rw [on_of_state 89 (4 + 2 * m) false [] (per m).1 (by decide)
+    (inBox_mono 0 _ (by omega) _ (by unfold inBox; decide))]
+  simp
 
-theorem A9 : a 9 = -361 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+open OMA.S_oeis_a270132 in
+lemma onO (t : ℕ) (h0 : 5 ≤ t) (hp : t % 2 = 1) : (onCount 89 t : ℤ) = (2 * (t : ℤ) + 1) ^ 2 - 0 := by
+  obtain ⟨m, rfl⟩ : ∃ m, t = 4 + 2 * m + 1 := ⟨(t - 5) / 2, by omega⟩
+  rw [on_of_state 89 (4 + 2 * m + 1) true [] (per m).2 (by decide)
+    (inBox_mono 0 _ (by omega) _ (by unfold inBox; decide))]
+  simp
 
-theorem M0 (n : ℕ) (h : 4 ≤ n) (hp : n % 2 = 0) : ((a n : ℤ) : ℚ) = (9 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 0 + (12 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 1 + (4 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 2 := by
+open OMA.S_oeis_a270132 in
+lemma ov0 : (onCount 89 0 : ℤ) = 1 := by
+  rw [on_of_state 89 0 false [(0, 0)] s0 (by decide) (by unfold inBox; decide)]
+  simp
+
+open OMA.S_oeis_a270132 in
+lemma ov1 : (onCount 89 1 : ℤ) = 4 := by
+  rw [on_of_state 89 1 true [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] s1 (by decide) (by unfold inBox; decide)]
+  simp
+
+open OMA.S_oeis_a270132 in
+lemma ov2 : (onCount 89 2 : ℤ) = 5 := by
+  rw [on_of_state 89 2 false [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] s2 (by decide) (by unfold inBox; decide)]
+  simp
+
+open OMA.S_oeis_a270132 in
+lemma ov3 : (onCount 89 3 : ℤ) = 44 := by
+  rw [on_of_state 89 3 true [(-2, 0), (0, -2), (0, 0), (0, 2), (2, 0)] s3 (by decide) (by unfold inBox; decide)]
+  simp
+
+open OMA.S_oeis_a270132 in
+lemma ov4 : (onCount 89 4 : ℤ) = 0 :=
+  (onE 4 (by norm_num) (by norm_num)).trans (by norm_num)
+
+open OMA.S_oeis_a270132 in
+lemma ov5 : (onCount 89 5 : ℤ) = 121 :=
+  (onO 5 (by norm_num) (by norm_num)).trans (by norm_num)
+
+open OMA.S_oeis_a270132 in
+lemma ov6 : (onCount 89 6 : ℤ) = 0 :=
+  (onE 6 (by norm_num) (by norm_num)).trans (by norm_num)
+
+open OMA.S_oeis_a270132 in
+lemma ov7 : (onCount 89 7 : ℤ) = 225 :=
+  (onO 7 (by norm_num) (by norm_num)).trans (by norm_num)
+
+open OMA.S_oeis_a270132 in
+lemma ov8 : (onCount 89 8 : ℤ) = 0 :=
+  (onE 8 (by norm_num) (by norm_num)).trans (by norm_num)
+
+open OMA.S_oeis_a270132 in
+lemma ov9 : (onCount 89 9 : ℤ) = 361 :=
+  (onO 9 (by norm_num) (by norm_num)).trans (by norm_num)
+
+open OMA.S_oeis_a270132 in
+lemma ov10 : (onCount 89 10 : ℤ) = 0 :=
+  (onE 10 (by norm_num) (by norm_num)).trans (by norm_num)
+
+open OMA.S_oeis_a270132 in
+lemma ov11 : (onCount 89 11 : ℤ) = 529 :=
+  (onO 11 (by norm_num) (by norm_num)).trans (by norm_num)
+
+open OMA.S_oeis_a270132 in
+lemma aE (n : ℕ) (h0 : 4 ≤ n) (hp : n % 2 = 0) : (a n : ℚ) = (0 : ℚ) * (n : ℚ) ^ 3 + (4 : ℚ) * (n : ℚ) ^ 2 + (12 : ℚ) * (n : ℚ) + (9 : ℚ) := by
   unfold a
-  push_cast
-  rw [ocq0 n h hp, ocq1 (n + 1) (by omega) (by omega)]
+  rw [onO (n + 1) (by omega) (by omega), onE n (by omega) hp]
   push_cast
   ring
 
-theorem M1 (n : ℕ) (h : 4 ≤ n) (hp : n % 2 = 1) : ((a n : ℤ) : ℚ) = (-1 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 0 + (-4 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 1 + (-4 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 2 := by
+open OMA.S_oeis_a270132 in
+lemma aO (n : ℕ) (h0 : 5 ≤ n) (hp : n % 2 = 1) : (a n : ℚ) = (0 : ℚ) * (n : ℚ) ^ 3 + (-4 : ℚ) * (n : ℚ) ^ 2 + (-4 : ℚ) * (n : ℚ) + (-1 : ℚ) := by
   unfold a
-  push_cast
-  rw [ocq1 n h hp, ocq0 (n + 1) (by omega) (by omega)]
+  rw [onE (n + 1) (by omega) (by omega), onO n (by omega) hp]
   push_cast
   ring
 
-theorem Aq0 : ((a 0 : ℤ) : ℚ) = 3 := by
-  rw [A0]
+open OMA.S_oeis_a270132 in
+lemma av0 : (a 0 : ℚ) = 3 := by
+  unfold a
+  rw [ov1, ov0]
   norm_num
 
-theorem Aq1 : ((a 1 : ℤ) : ℚ) = 1 := by
-  rw [A1]
+open OMA.S_oeis_a270132 in
+lemma av1 : (a 1 : ℚ) = 1 := by
+  unfold a
+  rw [ov2, ov1]
   norm_num
 
-theorem Aq2 : ((a 2 : ℤ) : ℚ) = 39 := by
-  rw [A2]
+open OMA.S_oeis_a270132 in
+lemma av2 : (a 2 : ℚ) = 39 := by
+  unfold a
+  rw [ov3, ov2]
   norm_num
 
-theorem Aq3 : ((a 3 : ℤ) : ℚ) = -44 := by
-  rw [A3]
+open OMA.S_oeis_a270132 in
+lemma av3 : (a 3 : ℚ) = -44 := by
+  unfold a
+  rw [ov4, ov3]
   norm_num
 
-theorem Aq4 : ((a 4 : ℤ) : ℚ) = 121 := by
-  rw [A4]
+open OMA.S_oeis_a270132 in
+lemma av4 : (a 4 : ℚ) = 121 := by
+  unfold a
+  rw [ov5, ov4]
   norm_num
 
-theorem Aq5 : ((a 5 : ℤ) : ℚ) = -121 := by
-  rw [A5]
+open OMA.S_oeis_a270132 in
+lemma av5 : (a 5 : ℚ) = -121 := by
+  unfold a
+  rw [ov6, ov5]
   norm_num
 
-theorem Aq6 : ((a 6 : ℤ) : ℚ) = 225 := by
-  rw [A6]
+open OMA.S_oeis_a270132 in
+lemma av6 : (a 6 : ℚ) = 225 := by
+  unfold a
+  rw [ov7, ov6]
   norm_num
 
-theorem Aq7 : ((a 7 : ℤ) : ℚ) = -225 := by
-  rw [A7]
+open OMA.S_oeis_a270132 in
+lemma av7 : (a 7 : ℚ) = -225 := by
+  unfold a
+  rw [ov8, ov7]
   norm_num
 
-theorem Aq8 : ((a 8 : ℤ) : ℚ) = 361 := by
-  rw [A8]
+open OMA.S_oeis_a270132 in
+lemma av8 : (a 8 : ℚ) = 361 := by
+  unfold a
+  rw [ov9, ov8]
   norm_num
 
-theorem Aq9 : ((a 9 : ℤ) : ℚ) = -361 := by
-  rw [A9]
+open OMA.S_oeis_a270132 in
+lemma av9 : (a 9 : ℚ) = -361 := by
+  unfold a
+  rw [ov10, ov9]
   norm_num
 
-theorem rec3 (m : ℕ) : (1 : ℚ) * (OMA.S_oeis_a270132.a (m + 9) : ℚ) + (1 : ℚ) * (OMA.S_oeis_a270132.a (m + 8) : ℚ) + (-2 : ℚ) * (OMA.S_oeis_a270132.a (m + 7) : ℚ) + (-2 : ℚ) * (OMA.S_oeis_a270132.a (m + 6) : ℚ) + (1 : ℚ) * (OMA.S_oeis_a270132.a (m + 5) : ℚ) + (1 : ℚ) * (OMA.S_oeis_a270132.a (m + 4) : ℚ) = 0 := by
-  rcases Nat.even_or_odd' m with ⟨k, rfl | rfl⟩
-  · rw [M1 (2 * k + 9) (by omega) (by omega), M0 (2 * k + 8) (by omega) (by omega), M1 (2 * k + 7) (by omega) (by omega), M0 (2 * k + 6) (by omega) (by omega), M1 (2 * k + 5) (by omega) (by omega), M0 (2 * k + 4) (by omega) (by omega)]
+open OMA.S_oeis_a270132 in
+lemma rec_gen (m : ℕ) : (1 : ℚ) * (a (m + 10) : ℚ) + (1 : ℚ) * (a (m + 9) : ℚ) + (-2 : ℚ) * (a (m + 8) : ℚ) + (-2 : ℚ) * (a (m + 7) : ℚ) + (1 : ℚ) * (a (m + 6) : ℚ) + (1 : ℚ) * (a (m + 5) : ℚ) = 0 := by
+  rcases Nat.mod_two_eq_zero_or_one m with h | h
+  · rw [aE (m + 10) (by omega) (by omega),
+      aO (m + 9) (by omega) (by omega),
+      aE (m + 8) (by omega) (by omega),
+      aO (m + 7) (by omega) (by omega),
+      aE (m + 6) (by omega) (by omega),
+      aO (m + 5) (by omega) (by omega)]
     push_cast
     ring
-  · rw [M0 (2 * k + 1 + 9) (by omega) (by omega), M1 (2 * k + 1 + 8) (by omega) (by omega), M0 (2 * k + 1 + 7) (by omega) (by omega), M1 (2 * k + 1 + 6) (by omega) (by omega), M0 (2 * k + 1 + 5) (by omega) (by omega), M1 (2 * k + 1 + 4) (by omega) (by omega)]
+  · rw [aO (m + 10) (by omega) (by omega),
+      aE (m + 9) (by omega) (by omega),
+      aO (m + 8) (by omega) (by omega),
+      aE (m + 7) (by omega) (by omega),
+      aO (m + 6) (by omega) (by omega),
+      aE (m + 5) (by omega) (by omega)]
     push_cast
     ring
 
-theorem rec4 (m : ℕ) : (1 : ℚ) * (OMA.S_oeis_a270132.a (m + 9) : ℚ) + (1 : ℚ) * (OMA.S_oeis_a270132.a (m + 8) : ℚ) + (-2 : ℚ) * (OMA.S_oeis_a270132.a (m + 7) : ℚ) + (-2 : ℚ) * (OMA.S_oeis_a270132.a (m + 6) : ℚ) + (1 : ℚ) * (OMA.S_oeis_a270132.a (m + 5) : ℚ) + (1 : ℚ) * (OMA.S_oeis_a270132.a (m + 4) : ℚ) = 0 := by
-  rcases Nat.even_or_odd' m with ⟨k, rfl | rfl⟩
-  · rw [M1 (2 * k + 9) (by omega) (by omega), M0 (2 * k + 8) (by omega) (by omega), M1 (2 * k + 7) (by omega) (by omega), M0 (2 * k + 6) (by omega) (by omega), M1 (2 * k + 5) (by omega) (by omega), M0 (2 * k + 4) (by omega) (by omega)]
-    push_cast
-    ring
-  · rw [M0 (2 * k + 1 + 9) (by omega) (by omega), M1 (2 * k + 1 + 8) (by omega) (by omega), M0 (2 * k + 1 + 7) (by omega) (by omega), M1 (2 * k + 1 + 6) (by omega) (by omega), M0 (2 * k + 1 + 5) (by omega) (by omega), M1 (2 * k + 1 + 4) (by omega) (by omega)]
-    push_cast
-    ring
+open PowerSeries in
+lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
+    coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
+  rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
+  split_ifs <;> simp [coeff_mk]
 
-end OMA.P270132
+end A270132Aux
 
+set_option maxHeartbeats 1600000 in
+open OMA.S_oeis_a270132 A270132Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a270132.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro n hn
-    rcases Nat.lt_or_ge n 4 with h | h
-    · interval_cases n <;> norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1, OMA.P270132.Aq2, OMA.P270132.Aq3]
-    · rcases Nat.even_or_odd n with he | ho
-      · rw [OMA.P270132.M0 n h (Nat.even_iff.mp he)]
-        rw [Even.neg_one_pow he]
+    rcases Nat.lt_or_ge n 5 with hs | hs
+    · interval_cases n <;> norm_num [av0, av1, av2, av3, av4, av5, av6, av7, av8, av9]
+    · rcases Nat.mod_two_eq_zero_or_one n with h | h
+      · have h1 : (-1 : ℚ) ^ n = 1 := Even.neg_one_pow (Nat.even_iff.mpr h)
+        rw [aE n (by omega) h]
+        rw [h1]
         ring
-      · rw [OMA.P270132.M1 n h (Nat.odd_iff.mp ho)]
-        rw [Odd.neg_one_pow ho]
+      · have h1 : (-1 : ℚ) ^ n = -1 := Odd.neg_one_pow (Nat.odd_iff.mpr h)
+        rw [aO n (by omega) h]
+        rw [h1]
         ring
   · intro n hn hpar
-    rcases Nat.lt_or_ge n 4 with h | h
-    · interval_cases n <;> first | (exfalso; revert hpar; decide) | norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1, OMA.P270132.Aq2, OMA.P270132.Aq3]
-    · rw [OMA.P270132.M0 n h (Nat.even_iff.mp hpar)]
+    have hs : 4 ≤ n := by omega
+    rcases Nat.mod_two_eq_zero_or_one n with h | h
+    · have h1 : (-1 : ℚ) ^ n = 1 := Even.neg_one_pow (Nat.even_iff.mpr h)
+      rw [aE n (by omega) h]
       ring
+    · exfalso
+      obtain ⟨k, hk⟩ := hpar
+      omega
   · intro n hn hpar
-    rcases Nat.lt_or_ge n 4 with h | h
-    · interval_cases n <;> first | (exfalso; revert hpar; decide) | norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1, OMA.P270132.Aq2, OMA.P270132.Aq3]
-    · rw [OMA.P270132.M1 n h (Nat.odd_iff.mp hpar)]
-      ring
+    rcases Nat.lt_or_ge n 5 with hs | hs
+    · interval_cases n <;> first | (exfalso; revert hpar; decide) | norm_num [av0, av1, av2, av3, av4, av5, av6, av7, av8, av9]
+    · rcases Nat.mod_two_eq_zero_or_one n with h | h
+      · exfalso
+        obtain ⟨k, hk⟩ := hpar
+        omega
+      · have h1 : (-1 : ℚ) ^ n = -1 := Odd.neg_one_pow (Nat.odd_iff.mpr h)
+        rw [aO n (by omega) h]
+        ring
   · intro n hn
-    rcases Nat.lt_or_ge n 9 with h | h
-    · interval_cases n <;> norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1, OMA.P270132.Aq2, OMA.P270132.Aq3, OMA.P270132.Aq4, OMA.P270132.Aq5, OMA.P270132.Aq6, OMA.P270132.Aq7, OMA.P270132.Aq8]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-      have hr := OMA.P270132.rec3 m
-      simp only [show m + 9 - 1 = m + 8 from rfl, show m + 9 - 2 = m + 7 from rfl, show m + 9 - 3 = m + 6 from rfl, show m + 9 - 4 = m + 5 from rfl, show m + 9 - 5 = m + 4 from rfl]
-      linarith
-  · have hD : (((1 - PowerSeries.X) ^ 2 * (1 + PowerSeries.X) ^ 3) : PowerSeries ℚ)
-        = PowerSeries.C (1 : ℚ) * PowerSeries.X ^ 0 + PowerSeries.C (1 : ℚ) * PowerSeries.X ^ 1 + PowerSeries.C (-2 : ℚ) * PowerSeries.X ^ 2 + PowerSeries.C (-2 : ℚ) * PowerSeries.X ^ 3 + PowerSeries.C (1 : ℚ) * PowerSeries.X ^ 4 + PowerSeries.C (1 : ℚ) * PowerSeries.X ^ 5 := by
-      simp only [map_ofNat, map_neg, map_one, map_zero]; ring
-    have hNum : ((3 + 4 * PowerSeries.X + 34 * PowerSeries.X ^ 2 - 13 * PowerSeries.X ^ 3 + 14 * PowerSeries.X ^ 5 - 10 * PowerSeries.X ^ 6 - 5 * PowerSeries.X ^ 7 + 5 * PowerSeries.X ^ 8) : PowerSeries ℚ)
-        = PowerSeries.C (3 : ℚ) * PowerSeries.X ^ 0 + PowerSeries.C (4 : ℚ) * PowerSeries.X ^ 1 + PowerSeries.C (34 : ℚ) * PowerSeries.X ^ 2 + PowerSeries.C (-13 : ℚ) * PowerSeries.X ^ 3 + PowerSeries.C (0 : ℚ) * PowerSeries.X ^ 4 + PowerSeries.C (14 : ℚ) * PowerSeries.X ^ 5 + PowerSeries.C (-10 : ℚ) * PowerSeries.X ^ 6 + PowerSeries.C (-5 : ℚ) * PowerSeries.X ^ 7 + PowerSeries.C (5 : ℚ) * PowerSeries.X ^ 8 := by
-      simp only [map_ofNat, map_neg, map_one, map_zero]; ring
-    have key : ∀ F : PowerSeries ℚ, F * (PowerSeries.C (1 : ℚ) * PowerSeries.X ^ 0 + PowerSeries.C (1 : ℚ) * PowerSeries.X ^ 1 + PowerSeries.C (-2 : ℚ) * PowerSeries.X ^ 2 + PowerSeries.C (-2 : ℚ) * PowerSeries.X ^ 3 + PowerSeries.C (1 : ℚ) * PowerSeries.X ^ 4 + PowerSeries.C (1 : ℚ) * PowerSeries.X ^ 5)
-        = PowerSeries.C (1 : ℚ) * (F * PowerSeries.X ^ 0) + PowerSeries.C (1 : ℚ) * (F * PowerSeries.X ^ 1) + PowerSeries.C (-2 : ℚ) * (F * PowerSeries.X ^ 2) + PowerSeries.C (-2 : ℚ) * (F * PowerSeries.X ^ 3) + PowerSeries.C (1 : ℚ) * (F * PowerSeries.X ^ 4) + PowerSeries.C (1 : ℚ) * (F * PowerSeries.X ^ 5) := by
-      intro F; ring
-    rw [hD, hNum, key]
+    rcases Nat.lt_or_ge n 10 with hs | hs
+    · interval_cases n <;> norm_num [av0, av1, av2, av3, av4, av5, av6, av7, av8, av9]
+    · obtain ⟨j, rfl⟩ : ∃ j, n = j + 5 := ⟨n - 5, by omega⟩
+      rw [show j + 5 - 1 = j + 4 from by omega, show j + 5 - 2 = j + 3 from by omega, show j + 5 - 3 = j + 2 from by omega, show j + 5 - 4 = j + 1 from by omega, show j + 5 - 5 = j from by omega]
+      rcases Nat.mod_two_eq_zero_or_one j with h | h
+      · rw [aO (j + 5) (by omega) (by omega),
+          aE (j + 4) (by omega) (by omega),
+          aO (j + 3) (by omega) (by omega),
+          aE (j + 2) (by omega) (by omega),
+          aO (j + 1) (by omega) (by omega),
+          aE (j) (by omega) (by omega)]
+        push_cast
+        ring
+      · rw [aE (j + 5) (by omega) (by omega),
+          aO (j + 4) (by omega) (by omega),
+          aE (j + 3) (by omega) (by omega),
+          aO (j + 2) (by omega) (by omega),
+          aE (j + 1) (by omega) (by omega),
+          aO (j) (by omega) (by omega)]
+        push_cast
+        ring
+  · have hD : (((1 - X) ^ 2 * (1 + X) ^ 3 : PowerSeries ℚ)) = C (1 : ℚ) * X ^ 0 + C (1 : ℚ) * X ^ 1 + C (-2 : ℚ) * X ^ 2 + C (-2 : ℚ) * X ^ 3 + C (1 : ℚ) * X ^ 4 + C (1 : ℚ) * X ^ 5 := by
+      simp only [map_one, map_ofNat, map_neg]
+      ring
+    have hN : (3 + 4 * X + 34 * X ^ 2 - 13 * X ^ 3 + 14 * X ^ 5 - 10 * X ^ 6 - 5 * X ^ 7 + 5 * X ^ 8 : PowerSeries ℚ) = C (3 : ℚ) * X ^ 0 + C (4 : ℚ) * X ^ 1 + C (34 : ℚ) * X ^ 2 + C (-13 : ℚ) * X ^ 3 + C (14 : ℚ) * X ^ 5 + C (-10 : ℚ) * X ^ 6 + C (-5 : ℚ) * X ^ 7 + C (5 : ℚ) * X ^ 8 := by
+      simp only [map_one, map_ofNat, map_neg]
+      ring
+    rw [hD, hN]
     ext n
-    simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
-      PowerSeries.coeff_mk, PowerSeries.coeff_C]
-    rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | m
-    · norm_num [OMA.P270132.Aq0]
-    · norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1]
-    · norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1, OMA.P270132.Aq2]
-    · norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1, OMA.P270132.Aq2, OMA.P270132.Aq3]
-    · norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1, OMA.P270132.Aq2, OMA.P270132.Aq3, OMA.P270132.Aq4]
-    · norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1, OMA.P270132.Aq2, OMA.P270132.Aq3, OMA.P270132.Aq4, OMA.P270132.Aq5]
-    · norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1, OMA.P270132.Aq2, OMA.P270132.Aq3, OMA.P270132.Aq4, OMA.P270132.Aq5, OMA.P270132.Aq6]
-    · norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1, OMA.P270132.Aq2, OMA.P270132.Aq3, OMA.P270132.Aq4, OMA.P270132.Aq5, OMA.P270132.Aq6, OMA.P270132.Aq7]
-    · norm_num [OMA.P270132.Aq0, OMA.P270132.Aq1, OMA.P270132.Aq2, OMA.P270132.Aq3, OMA.P270132.Aq4, OMA.P270132.Aq5, OMA.P270132.Aq6, OMA.P270132.Aq7, OMA.P270132.Aq8]
-    · rw [show m + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = m + 9 from rfl]
-      have hr := OMA.P270132.rec4 m
-      simp only [show 0 ≤ m + 9 from by omega,
-        show m + 9 - 0 = m + 9 from rfl,
-        show ¬ (m + 9 = 0) from by omega,
-        show 1 ≤ m + 9 from by omega,
-        show m + 9 - 1 = m + 8 from rfl,
-        show ¬ (m + 8 = 0) from by omega,
-        show 2 ≤ m + 9 from by omega,
-        show m + 9 - 2 = m + 7 from rfl,
-        show ¬ (m + 7 = 0) from by omega,
-        show 3 ≤ m + 9 from by omega,
-        show m + 9 - 3 = m + 6 from rfl,
-        show ¬ (m + 6 = 0) from by omega,
-        show 4 ≤ m + 9 from by omega,
-        show m + 9 - 4 = m + 5 from rfl,
-        show ¬ (m + 5 = 0) from by omega,
-        show 5 ≤ m + 9 from by omega,
-        show m + 9 - 5 = m + 4 from rfl,
-        show ¬ (m + 4 = 0) from by omega,
-        show 6 ≤ m + 9 from by omega,
-        show m + 9 - 6 = m + 3 from rfl,
-        show ¬ (m + 3 = 0) from by omega,
-        show 7 ≤ m + 9 from by omega,
-        show m + 9 - 7 = m + 2 from rfl,
-        show ¬ (m + 2 = 0) from by omega,
-        show 8 ≤ m + 9 from by omega,
-        show m + 9 - 8 = m + 1 from rfl,
-        show ¬ (m + 1 = 0) from by omega,
-        if_true, if_false]
-      linear_combination hr
+    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    rcases Nat.lt_or_ge n 10 with hs | hs
+    · interval_cases n <;> norm_num [av0, av1, av2, av3, av4, av5, av6, av7, av8, av9]
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 10 := ⟨n - 10, by omega⟩
+      rw [if_pos (show 0 ≤ m + 10 by omega),
+        if_pos (show 1 ≤ m + 10 by omega),
+        if_pos (show 2 ≤ m + 10 by omega),
+        if_pos (show 3 ≤ m + 10 by omega),
+        if_pos (show 4 ≤ m + 10 by omega),
+        if_pos (show 5 ≤ m + 10 by omega),
+        if_neg (show ¬ (m + 10 = 0) by omega),
+        if_neg (show ¬ (m + 10 = 1) by omega),
+        if_neg (show ¬ (m + 10 = 2) by omega),
+        if_neg (show ¬ (m + 10 = 3) by omega),
+        if_neg (show ¬ (m + 10 = 5) by omega),
+        if_neg (show ¬ (m + 10 = 6) by omega),
+        if_neg (show ¬ (m + 10 = 7) by omega),
+        if_neg (show ¬ (m + 10 = 8) by omega)]
+      rw [show m + 10 - 1 = m + 9 from by omega,
+        show m + 10 - 2 = m + 8 from by omega,
+        show m + 10 - 3 = m + 7 from by omega,
+        show m + 10 - 4 = m + 6 from by omega,
+        show m + 10 - 5 = m + 5 from by omega]
+      rw [show m + 10 - 0 = m + 10 from by omega]
+      have hrec := rec_gen m
+      linarith

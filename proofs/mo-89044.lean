@@ -1,34 +1,24 @@
 import OMAStatements.S_mo_89044
 import Mathlib
-
-/-!
-With c = 1/√2, u' = -c sinh x / cosh² x by the quotient rule, and differentiating once more at 0
-gives u''(0) = -c. Since u(0) = c and c² = 1/2, the left side is -c + c/2 = -c/2, which is not c.
--/
-
 theorem OMA.solution : type_of% @OMA.S_mo_89044.main := by
   intro u
-  have h1 : ∀ x, HasDerivAt u
-      ((0 * Real.cosh x - 1 / Real.sqrt 2 * Real.sinh x) / Real.cosh x ^ 2) x :=
-    fun x => (hasDerivAt_const x (1 / Real.sqrt 2)).fun_div (Real.hasDerivAt_cosh x)
-      (Real.cosh_pos x).ne'
-  have hd : deriv u = fun x => -(1 / Real.sqrt 2) * Real.sinh x / Real.cosh x ^ 2 := by
-    funext x
-    rw [(h1 x).deriv]
-    ring
-  have h2 := ((Real.hasDerivAt_sinh 0).const_mul (-(1 / Real.sqrt 2))).fun_div
-    ((Real.hasDerivAt_cosh 0).fun_pow 2) (pow_pos (Real.cosh_pos 0) 2).ne'
-  have e : deriv (deriv u) 0 = -(1 / Real.sqrt 2) := by
-    rw [hd, h2.deriv]
-    simp
-  have e0 : u 0 = 1 / Real.sqrt 2 := by
-    show (1 / Real.sqrt 2) / Real.cosh 0 = _
-    rw [Real.cosh_zero, div_one]
-  rw [e, e0]
+  set c : ℝ := 1 / Real.sqrt 2 with hc
+  have cpos : 0 < c := by positivity
+  have hc2 : c^2 = 1/2 := by rw [hc, div_pow, Real.sq_sqrt (by norm_num)]; norm_num
+  have hu : ∀ x, HasDerivAt u (-c * Real.sinh x / Real.cosh x ^ 2) x := by
+    intro x
+    have h := (Real.hasDerivAt_cosh x)
+    have hne : Real.cosh x ≠ 0 := (Real.cosh_pos x).ne'
+    have := (hasDerivAt_const x c).div h hne
+    exact this.congr_deriv (by simp)
+  have hd : deriv u = fun x => -c * Real.sinh x / Real.cosh x ^ 2 := funext fun x => (hu x).deriv
+  have h2 : HasDerivAt (fun x => -c * Real.sinh x / Real.cosh x ^ 2) (-c) 0 := by
+    have a := ((Real.hasDerivAt_sinh 0).const_mul (-c))
+    have b := (Real.hasDerivAt_cosh 0).pow 2
+    have := a.div b (by simp)
+    exact this.congr_deriv (by simp)
+  have e : deriv (deriv u) 0 = -c := by rw [hd]; exact h2.deriv
+  have u0 : u 0 = c := by simp [u, hc]
+  rw [e, u0]
   intro h
-  have hc2 : (1 / Real.sqrt 2) ^ 2 = 1 / 2 := by
-    rw [div_pow, one_pow, Real.sq_sqrt (by norm_num)]
-  have hc : 0 < 1 / Real.sqrt 2 := by positivity
-  have h3 : (1 / Real.sqrt 2) ^ 3 = (1 / Real.sqrt 2) * (1 / Real.sqrt 2) ^ 2 := by ring
-  rw [h3, hc2] at h
-  linarith
+  nlinarith [mul_pos cpos cpos]

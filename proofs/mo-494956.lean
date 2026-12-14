@@ -1,108 +1,101 @@
 import OMAStatements.S_mo_494956
 
+open scoped IsMulCommutative
+
 namespace OMA.S_mo_494956
 
-/-- Right multiplications by a centrally independent family satisfy no nonzero
-finite relation, even with coefficients in the whole division ring. -/
-private theorem right_mul_relation {D ι : Type*} [DivisionRing D] (v : ι → D)
-    (hv : LinearIndependent (Subring.center D) v) (s : Finset ι) (c : ι → D)
-    (hc : ∀ x : D, ∑ j ∈ s, c j * x * v j = 0) :
-    ∀ i ∈ s, c i = 0 := by
+/-- A relation between right multiplications with left coefficients in the division ring
+can be shortened by normalizing one coefficient and taking commutators. -/
+private theorem rightMultiplication_independent_coefficients
+    {D : Type*} [DivisionRing D] {ι : Type*} {v : ι → D}
+    (hv : LinearIndependent (Subring.center D) v)
+    (s : Finset ι) (a : ι → D)
+    (ha : ∀ x : D, ∑ j ∈ s, a j * (x * v j) = 0) :
+    ∀ i ∈ s, a i = 0 := by
   classical
-  induction s using Finset.strongInductionOn generalizing c with
-  | _ s ih =>
-    intro i hi
-    by_contra hci
-    let a : ι → D := fun j => (c i)⁻¹ * c j
-    have hai : a i = 1 := inv_mul_cancel₀ hci
-    have ha (x : D) : ∑ j ∈ s, a j * x * v j = 0 := by
-      simpa only [a, Finset.mul_sum, mul_assoc, mul_zero] using
-        congrArg (fun z => (c i)⁻¹ * z) (hc x)
-    have hcenter (j : ι) (hj : j ∈ s) : a j ∈ Subring.center D := by
-      rw [Subring.mem_center_iff]
-      intro t
-      let e : ι → D := fun k => a k * t - t * a k
-      have hei : e i = 0 := by simp [e, hai]
-      have he (x : D) : ∑ k ∈ s, e k * x * v k = 0 := by
-        calc
-          _ = (∑ k ∈ s, a k * (t * x) * v k) - t * (∑ k ∈ s, a k * x * v k) := by
-            simp only [e, sub_mul, Finset.sum_sub_distrib, Finset.mul_sum, mul_assoc]
-          _ = 0 := by rw [ha (t * x), ha x, mul_zero, sub_zero]
-      have hsmall (x : D) : ∑ k ∈ s.erase i, e k * x * v k = 0 := by
-        have hsum := Finset.sum_erase_add s (fun k => e k * x * v k) hi
-        simpa only [hei, zero_mul, add_zero, he x] using hsum
-      have hej : e j = 0 := by
-        by_cases hji : j = i
-        · simpa only [hji] using hei
-        · exact ih (s.erase i) (Finset.erase_ssubset hi) e hsmall j
-            (Finset.mem_erase.mpr ⟨hji, hj⟩)
-      exact (sub_eq_zero.mp hej).symm
-    let z : ι → Subring.center D := fun j => if hj : j ∈ s then ⟨a j, hcenter j hj⟩ else 0
-    have hz : ∑ j ∈ s, z j • v j = 0 := by
-      convert ha 1 using 1
-      apply Finset.sum_congr rfl
-      intro j hj
-      simp [z, hj, Subring.smul_def, smul_eq_mul]
-    have hzi := (linearIndependent_iff'.mp hv) s z hz i hi
-    have hzival := congrArg (fun y : Subring.center D => (y : D)) hzi
-    simp [z, hi, hai] at hzival
-
-/-- Finite left dimension over a commutative subfield forces finite central dimension. -/
-private theorem finite_over_center {D : Type*} [DivisionRing D] (F : Subfield D)
-    (hcomm : IsMulCommutative F) [Module.Finite F D] :
-    Module.Finite (Subring.center D) D := by
-  let _ : Field F :=
-    { (inferInstance : DivisionRing F) with
-      mul_comm := hcomm.is_comm.comm }
-  let basis := Module.Free.chooseBasis (Subring.center D) D
-  have independent : LinearIndependent F (fun i => LinearMap.mulRight F (basis i)) := by
-    rw [linearIndependent_iff']
-    intro s c hc i hi
-    apply Subtype.ext
-    apply right_mul_relation basis basis.linearIndependent s (fun j => (c j : D)) _ i hi
+  revert a
+  refine Finset.strongInductionOn s ?_
+  intro s ih a ha i hi
+  by_contra hai
+  let b : ι → D := fun j => (a i)⁻¹ * a j
+  have hbi : b i = 1 := inv_mul_cancel₀ hai
+  have hb (x : D) : ∑ j ∈ s, b j * (x * v j) = 0 := by
+    simp only [b, mul_assoc, ← Finset.mul_sum, ha x, mul_zero]
+  have hcomm (y : D) :
+      ∀ j ∈ s.erase i, y * b j - b j * y = 0 := by
+    refine ih (s.erase i) (Finset.erase_ssubset hi) _ ?_
     intro x
-    have hx := congrArg (fun f : D →ₗ[F] D => f x) hc
+    have hsum : ∑ j ∈ s, (y * b j - b j * y) * (x * v j) = 0 := calc
+      _ = y * (∑ j ∈ s, b j * (x * v j)) - ∑ j ∈ s, b j * ((y * x) * v j) := by
+        rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+        exact Finset.sum_congr rfl fun j _ => by simp only [sub_mul, mul_assoc]
+      _ = 0 := by rw [hb, hb, mul_zero, sub_zero]
+    rw [← Finset.sum_erase_add _ _ hi,
+      hbi, mul_one, one_mul, sub_self, zero_mul, add_zero] at hsum
+    exact hsum
+  let c (j : ι) : Subring.center D :=
+    if hj : j ∈ s then ⟨b j, Subring.mem_center_iff.mpr fun y => by
+      by_cases hji : j = i
+      · subst j
+        rw [hbi, mul_one, one_mul]
+      · exact sub_eq_zero.mp (hcomm y j (Finset.mem_erase.mpr ⟨hji, hj⟩))⟩
+    else 0
+  have hc : ∑ j ∈ s, c j • v j = 0 := by
+    rw [← hb 1]
+    apply Finset.sum_congr rfl
+    intro j hj
+    change (c j : D) * v j = b j * (1 * v j)
+    simp [c, hj]
+  have hci : c i = 0 := linearIndependent_iff'.mp hv s c hc i hi
+  have hz : b i = 0 := by
+    simpa [c, hi] using congrArg (fun z : Subring.center D => (z : D)) hci
+  exact one_ne_zero (hbi.symm.trans hz)
+
+private theorem finite_center_of_finite_subfield
+    {D : Type*} [DivisionRing D] (F : Subfield D) [IsMulCommutative F]
+    [Module.Finite F D] : Module.Finite (Subring.center D) D := by
+  classical
+  let B := Module.Free.chooseBasis (Subring.center D) D
+  have h : LinearIndependent F (fun i => LinearMap.mulRight F (B i)) := by
+    refine linearIndependent_iff'.mpr fun s a ha i hi => ?_
+    apply Subtype.ext
+    apply rightMultiplication_independent_coefficients B.linearIndependent s
+      (fun j => (a j : D)) _ i hi
+    intro x
     simpa only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.mulRight_apply,
-      LinearMap.zero_apply, Subfield.smul_def, smul_eq_mul, mul_assoc] using hx
-  let _ := independent.finite
-  exact Module.Finite.of_basis basis
+      Subfield.smul_def, smul_eq_mul, LinearMap.zero_apply] using
+      DFunLike.congr_fun ha x
+  let _ := h.finite
+  exact Module.Finite.of_basis B
 
-/-- Commutativity is preserved by reversing multiplication. -/
-private theorem oppositeSubfield_commutative {D : Type*} [DivisionRing D]
-    (F : Subfield D) (hcomm : IsMulCommutative F) : IsMulCommutative (oppositeSubfield F) := by
-  constructor
-  constructor
-  intro a b
-  let a' : F := ⟨(a : Dᵐᵒᵖ).unop, a.property⟩
-  let b' : F := ⟨(b : Dᵐᵒᵖ).unop, b.property⟩
-  apply Subtype.ext
-  apply MulOpposite.unop_injective
-  exact congrArg (fun x : F => (x : D)) (hcomm.is_comm.comm b' a')
-
-/-- Reversing a division ring preserves finiteness over its center. -/
-private theorem finite_over_center_of_opposite {D : Type*} [DivisionRing D]
-    [Module.Finite (Subring.center Dᵐᵒᵖ) Dᵐᵒᵖ] : Module.Finite (Subring.center D) D := by
+private theorem finite_center_of_finite_opposite_center
+    {D : Type*} [DivisionRing D] [Module.Finite (Subring.center Dᵐᵒᵖ) Dᵐᵒᵖ] :
+    Module.Finite (Subring.center D) D := by
   let e := (Subring.centerToMulOpposite (R := D)).symm
-  let unop : Dᵐᵒᵖ →ₛₗ[e.toRingHom] D :=
-    { toFun := MulOpposite.unop
-      map_add' := fun _ _ => rfl
-      map_smul' := by
-        intro z x
-        change x.unop * (e z : D) = (e z : D) * x.unop
-        exact Subring.mem_center_iff.mp (e z).property x.unop }
-  exact Module.Finite.of_surjective unop MulOpposite.unop_surjective
+  let f : Dᵐᵒᵖ →ₛₗ[e.toRingHom] D :=
+    { (MulOpposite.opAddEquiv : D ≃+ Dᵐᵒᵖ).symm with
+      map_smul' := fun c x => by
+        change x.unop * (c : Dᵐᵒᵖ).unop = (e c : D) * x.unop
+        have h : (e c : D) = (c : Dᵐᵒᵖ).unop :=
+          congrArg (fun z : Subring.center Dᵐᵒᵖ => (z : Dᵐᵒᵖ).unop) (e.symm_apply_apply c)
+        rw [← h]
+        exact Subring.mem_center_iff.mp (e c).property _ }
+  exact Module.Finite.of_surjective f MulOpposite.unop_surjective
 
 end OMA.S_mo_494956
 
 open OMA.S_mo_494956 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_494956.main) := by
-  intro h
-  obtain ⟨_, _, D, d, F, hmax, hdim, hinfinite⟩ := h
-  let _ := d
-  apply hinfinite
-  rcases hdim with ⟨hfinite, _⟩ | ⟨hfinite, _⟩
-  · let _ := hfinite
-    exact finite_over_center F hmax.prop
-  · let _ := hfinite
-    have := finite_over_center (oppositeSubfield F) (oppositeSubfield_commutative F hmax.prop)
-    exact finite_over_center_of_opposite
+  rintro ⟨_, _, D, d, F, hF, hfin, hinf⟩
+  let _ : DivisionRing D := d
+  let _ : IsMulCommutative F := hF.1
+  apply hinf
+  rcases hfin with ⟨h, _⟩ | ⟨h, _⟩
+  · exact finite_center_of_finite_subfield F
+  · let _ : IsMulCommutative (oppositeSubfield F) := IsMulCommutative.of_comm fun x y => by
+      apply Subtype.ext
+      apply MulOpposite.unop_injective
+      exact congrArg (fun z : F => (z : D))
+        (mul_comm' (⟨(y : Dᵐᵒᵖ).unop, y.property⟩ : F) ⟨(x : Dᵐᵒᵖ).unop, x.property⟩)
+    let _ := finite_center_of_finite_subfield (oppositeSubfield F)
+    exact finite_center_of_finite_opposite_center

@@ -11,28 +11,24 @@ lemma topk {n : ℕ} (d : Fin n → ℝ) (k : ℕ) (hk : k ≤ n) :
     rw [powersetCard_nonempty]
     simpa using hk
   obtain ⟨S, hS, hmax⟩ :=
-    exists_max_image _ (fun S : Finset (Fin n) => ∑ i ∈ S, d i) hne
+    exists_max_image _ (fun S => ∑ i ∈ S, d i) hne
   rw [mem_powersetCard] at hS
   refine ⟨S, hS.2, ?_, ?_⟩
   · intro i hi j hj
     by_contra hlt
-    have hlt' : d i < d j := lt_of_not_ge hlt
+    have hlt' := lt_of_not_ge hlt
     have hjS : j ∉ S.erase i := fun h => hj (mem_of_mem_erase h)
     have hcard : (insert j (S.erase i)).card = k := by
       rw [card_insert_of_notMem hjS, card_erase_of_mem hi, hS.2]
-      have hpos : 0 < S.card := Finset.card_pos.mpr ⟨i, hi⟩
+      have hpos : 0 < S.card := card_pos.mpr ⟨i, hi⟩
       omega
-    have hmem : insert j (S.erase i) ∈ powersetCard k (univ : Finset (Fin n)) := by
-      rw [mem_powersetCard]
-      exact ⟨subset_univ _, hcard⟩
+    have hmem := mem_powersetCard.mpr ⟨subset_univ _, hcard⟩
     have h1 : ∑ x ∈ insert j (S.erase i), d x ≤ ∑ x ∈ S, d x := hmax _ hmem
     rw [sum_insert hjS] at h1
-    have h2 : d i + ∑ x ∈ S.erase i, d x = ∑ x ∈ S, d x := add_sum_erase S d hi
+    have h2 := add_sum_erase S d hi
     linarith
   · intro T hT
-    have hmem : T ∈ powersetCard k (univ : Finset (Fin n)) := by
-      rw [mem_powersetCard]
-      exact ⟨subset_univ _, hT⟩
+    have hmem := mem_powersetCard.mpr ⟨subset_univ _, hT⟩
     exact hmax T hmem
 
 lemma row_eq {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℝ) (S : Finset (Fin n)) (i : Fin n) :
@@ -46,12 +42,14 @@ lemma frob_eq {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℝ) (S : Finset (Fin n)) 
   simp [squaredFrobenius, row_eq, sum_ite, filter_not]
 
 end MO270743
+open MO270743
 
 theorem OMA.solution : type_of% @OMA.S_mo_270743.main := by
   intro n m s _ hs A
-  obtain ⟨S, hcard, htop, hmax⟩ := MO270743.topk (fun i => OMA.S_mo_270743.rowEnergy A i) s hs
+  obtain ⟨S, hcard, htop, hmax⟩ := topk (fun i => OMA.S_mo_270743.rowEnergy A i) s hs
   refine ⟨S, hcard, htop, ?_⟩
   intro T hT
-  rw [MO270743.frob_eq, MO270743.frob_eq]
+  rw [frob_eq, frob_eq]
   have := hmax T hT
   linarith
+

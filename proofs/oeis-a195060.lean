@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a195060
+open PowerSeries
 
 -- Problem: A195060: Numbers on the main diagonals and on the axes (x,y) in the square spiral whose vertices are the generalized pentagonal numbers A001318.
 -- Upstream: formal-conjectures statements/oeis-a195060.lean:0 (declaration OMA.S_oeis_a195060.main)
@@ -285,41 +286,41 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a195060.main := by
       have e5 := D0 (j + 5) (by omega) (by omega)
       omega
   refine ⟨hrec, ?_⟩
-  have e1 : PowerSeries.mk (fun n => (a n : ℚ)) *
-      ((1 + PowerSeries.X) * (PowerSeries.X ^ 4 + 1) * (PowerSeries.X ^ 2 + 1) ^ 2 *
-        (PowerSeries.X - 1) ^ 3) =
-      (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 1)
-        + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 3)
-        + PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 8
-        + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 10)
-        + PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 12
-        - PowerSeries.mk (fun n => (a n : ℚ))
-        - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 2)
-        - PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 4
-        - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 9)
-        - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 11) := by
-    rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
+  have e1 : mk (fun n => (a n : ℚ)) *
+      ((1 + X) * (X ^ 4 + 1) * (X ^ 2 + 1) ^ 2 *
+        (X - 1) ^ 3) =
+      (C : ℚ →+* PowerSeries ℚ) 2 *
+          (mk (fun n => (a n : ℚ)) * X ^ 1)
+        + (C : ℚ →+* PowerSeries ℚ) 2 *
+          (mk (fun n => (a n : ℚ)) * X ^ 3)
+        + mk (fun n => (a n : ℚ)) * X ^ 8
+        + (C : ℚ →+* PowerSeries ℚ) 2 *
+          (mk (fun n => (a n : ℚ)) * X ^ 10)
+        + mk (fun n => (a n : ℚ)) * X ^ 12
+        - mk (fun n => (a n : ℚ))
+        - (C : ℚ →+* PowerSeries ℚ) 2 *
+          (mk (fun n => (a n : ℚ)) * X ^ 2)
+        - mk (fun n => (a n : ℚ)) * X ^ 4
+        - (C : ℚ →+* PowerSeries ℚ) 2 *
+          (mk (fun n => (a n : ℚ)) * X ^ 9)
+        - (C : ℚ →+* PowerSeries ℚ) 2 *
+          (mk (fun n => (a n : ℚ)) * X ^ 11) := by
+    rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 2]
     ring
-  have e2 : (-PowerSeries.X * (1 + PowerSeries.X ^ 2 + PowerSeries.X ^ 3 - PowerSeries.X ^ 4 +
-      PowerSeries.X ^ 5 + PowerSeries.X ^ 7 - 2 * PowerSeries.X ^ 8 + PowerSeries.X ^ 11 +
-      2 * PowerSeries.X ^ 9 - 2 * PowerSeries.X ^ 10) : PowerSeries ℚ) =
-      PowerSeries.X ^ 5 + PowerSeries.X ^ 9 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2
-        + PowerSeries.X ^ 11 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2
-        - PowerSeries.X ^ 1 - PowerSeries.X ^ 3 - PowerSeries.X ^ 4 - PowerSeries.X ^ 6
-        - PowerSeries.X ^ 8 - PowerSeries.X ^ 10 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2
-        - PowerSeries.X ^ 12 := by
-    rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
+  have e2 : (-X * (1 + X ^ 2 + X ^ 3 - X ^ 4 +
+      X ^ 5 + X ^ 7 - 2 * X ^ 8 + X ^ 11 +
+      2 * X ^ 9 - 2 * X ^ 10) : PowerSeries ℚ) =
+      X ^ 5 + X ^ 9 * (C : ℚ →+* PowerSeries ℚ) 2
+        + X ^ 11 * (C : ℚ →+* PowerSeries ℚ) 2
+        - X ^ 1 - X ^ 3 - X ^ 4 - X ^ 6
+        - X ^ 8 - X ^ 10 * (C : ℚ →+* PowerSeries ℚ) 2
+        - X ^ 12 := by
+    rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 2]
     ring
   rw [e1, e2]
   ext m
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_mk, PowerSeries.coeff_mul_C, PowerSeries.coeff_X_pow]
+  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+    coeff_mk, coeff_mul_C, coeff_X_pow]
   rcases Nat.lt_or_ge m 13 with hm | hm
   · interval_cases m <;> norm_num [ha, f0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
   · obtain ⟨k, rfl⟩ : ∃ k, m = k + 13 := ⟨m - 13, by omega⟩

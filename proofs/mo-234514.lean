@@ -1,196 +1,180 @@
 import OMAStatements.S_mo_234514
-import Mathlib
 
-namespace OMA.P234514
 open OMA.S_mo_234514
 
-theorem coreA (xi xj xk yi yj yk ui uj uk a t : ℝ)
-    (hD : ui*yj*yk + uj*yi*yk + uk*yi*yj = 0)
-    (hc : a*ui*xj*xk + (1-a+a*xi)*(uj*xk + uk*xj) = 0)
-    (ha0 : (1-t)*yi + t*(1-a+a*xi) = 0) :
-    ui*yj*xj*yk*xk*((1-t)*yi + t*(1-a+a*xi)) + uj*yi*xi*yk*xk*((1-t)*yj + t*(a*xj))
-      + uk*yi*xi*yj*xj*((1-t)*yk + t*(a*xk)) = 0 := by
-  linear_combination (yj*yk*(ui*xj*xk + uj*xi*xk + uk*xi*xj)) * ha0 - (t*yj*yk*xi) * hc
-    + (t*a*xi*xj*xk) * hD
+private def lineValue (L X : Point) : ℝ :=
+  L 0 * X 0 + L 1 * X 1 + L 2 * X 2
 
-theorem coreS (xi xj xk yi yj yk ui uj uk a l d e : ℝ)
-    (hD : ui*yj*yk + uj*yi*yk + uk*yi*yj = 0)
-    (hc : a*ui*xj*xk + (1-a+a*xi)*(uj*xk + uk*xj) = 0)
-    (hpa : (1-a+a*xi) + l*(xi-1) = 0) (hda : yi + d*(xi-1) = 0) (hr : d*(1-a) = e*l)
-    (hl : l ≠ 0) (hx : xi - 1 ≠ 0) :
-    ui*yj*xj*yk*xk*(yi + e*(xi-1)) + uj*yi*xi*yk*xk*(yj + e*xj)
-      + uk*yi*xi*yj*xj*(yk + e*xk) = 0 := by
-  have hG : l*(xi-1)*(yi*(ui*xj*xk + uj*xi*xk + uk*xi*xj) - e*ui*xj*xk) = 0 := by
-    linear_combination yi*(ui*xj*xk + uj*xi*xk + uk*xi*xj)*hpa + ui*xj*xk*(xi-1)*hr
-      - (1-a)*ui*xj*xk*hda - yi*xi*hc
-  have h2 : yi*(ui*xj*xk + uj*xi*xk + uk*xi*xj) - e*ui*xj*xk = 0 := by
-    rcases mul_eq_zero.mp hG with h | h
-    · rcases mul_eq_zero.mp h with h | h
-      · exact absurd h hl
-      · exact absurd h hx
-    · exact h
-  linear_combination yj*yk*h2 + e*xi*xj*xk*hD
+private def lineCoefficients (P D C : Point) : Point := fun i =>
+  C i * P (i + 1) * P (i + 2) * D (i + 1) * D (i + 2)
 
-theorem hc_of (xi xj xk ui uj uk a : ℝ) (ha : a ≠ 0)
-    (hA : ui*(a*xj)*(a*xk) + uj*(1-a+a*xi)*(a*xk) + uk*(1-a+a*xi)*(a*xj) = 0) :
-    a*ui*xj*xk + (1-a+a*xi)*(uj*xk + uk*xj) = 0 := by
-  have h : a * (a*ui*xj*xk + (1-a+a*xi)*(uj*xk + uk*xj)) = 0 := by linear_combination hA
-  exact (mul_eq_zero.mp h).resolve_left ha
+private lemma second_coord_ne {P D : Point} {i : Fin 3} (W : SideConstruction P D i) :
+    second P i W.a i ≠ 0 := by
+  intro h
+  apply mul_ne_zero W.l_ne W.slope_ne
+  simpa only [h, zero_add] using W.pa
 
-theorem f01 : ((0 : Fin 3) = 1) = False := eq_false (by decide)
-theorem f02 : ((0 : Fin 3) = 2) = False := eq_false (by decide)
-theorem f10 : ((1 : Fin 3) = 0) = False := eq_false (by decide)
-theorem f12 : ((1 : Fin 3) = 2) = False := eq_false (by decide)
-theorem f20 : ((2 : Fin 3) = 0) = False := eq_false (by decide)
-theorem f21 : ((2 : Fin 3) = 1) = False := eq_false (by decide)
-
-def linF (u v w : ℝ) (P D X : Point) : ℝ :=
-  u*D 1*P 1*D 2*P 2*X 0 + v*D 0*P 0*D 2*P 2*X 1 + w*D 0*P 0*D 1*P 1*X 2
-
-theorem side0 (P D : Point) (u v w : ℝ) (hD : quad 0 1 2 u v w D = 0)
-    (W : SideConstruction P D 0) (hA : quad 0 1 2 u v w (second P 0 W.a) = 0) :
-    linF u v w P D (sideIntersection D (second P 0 W.a) W.t) = 0 ∧ linF u v w P D W.shifted = 0 := by
-  have hA' := hA
-  have ha0 := W.a0
-  have hpa := W.pa
-  simp only [quad, second, vertex, sideIntersection, Fin.isValue, f01, f02, f10, f12, f20, f21, if_true, if_false] at hD hA' ha0 hpa
-  norm_num at hA' ha0 hpa
-  have hD2 : u*D 1*D 2 + v*D 0*D 2 + w*D 0*D 1 = 0 := by linear_combination hD
-  have hA2 : u*(W.a*P 1)*(W.a*P 2) + v*(1-W.a+W.a*P 0)*(W.a*P 2)
-      + w*(1-W.a+W.a*P 0)*(W.a*P 1) = 0 := by linear_combination hA'
-  have hc := hc_of (P 0) (P 1) (P 2) u v w W.a W.a_ne hA2
-  have ha02 : (1-W.t)*D 0 + W.t*(1-W.a+W.a*P 0) = 0 := by linear_combination ha0
-  have hpa2 : (1-W.a+W.a*P 0) + W.l*(P 0-1) = 0 := by linear_combination hpa
-  constructor
-  · have := coreA (P 0) (P 1) (P 2) (D 0) (D 1) (D 2) u v w W.a W.t hD2 hc ha02
-    simp only [linF, sideIntersection, second, vertex, Fin.isValue, f01, f02, f10, f12, f20, f21, if_true, if_false]
-    norm_num
-    linear_combination this
-  · have := coreS (P 0) (P 1) (P 2) (D 0) (D 1) (D 2) u v w W.a W.l W.d W.e hD2 hc
-      hpa2 W.da W.ratio W.l_ne W.slope_ne
-    simp only [linF, SideConstruction.shifted, vertex, Fin.isValue, f01, f02, f10, f12, f20, f21, if_true, if_false]
-    norm_num
-    linear_combination this
-
-theorem side1 (P D : Point) (u v w : ℝ) (hD : quad 0 1 2 u v w D = 0)
-    (W : SideConstruction P D 1) (hA : quad 0 1 2 u v w (second P 1 W.a) = 0) :
-    linF u v w P D (sideIntersection D (second P 1 W.a) W.t) = 0 ∧ linF u v w P D W.shifted = 0 := by
-  have hA' := hA
-  have ha0 := W.a0
-  have hpa := W.pa
-  simp only [quad, second, vertex, sideIntersection, Fin.isValue, f01, f02, f10, f12, f20, f21, if_true, if_false] at hD hA' ha0 hpa
-  norm_num at hA' ha0 hpa
-  have hD2 : v*D 0*D 2 + u*D 1*D 2 + w*D 1*D 0 = 0 := by linear_combination hD
-  have hA2 : v*(W.a*P 0)*(W.a*P 2) + u*(1-W.a+W.a*P 1)*(W.a*P 2)
-      + w*(1-W.a+W.a*P 1)*(W.a*P 0) = 0 := by linear_combination hA'
-  have hc := hc_of (P 1) (P 0) (P 2) v u w W.a W.a_ne hA2
-  have ha02 : (1-W.t)*D 1 + W.t*(1-W.a+W.a*P 1) = 0 := by linear_combination ha0
-  have hpa2 : (1-W.a+W.a*P 1) + W.l*(P 1-1) = 0 := by linear_combination hpa
-  constructor
-  · have := coreA (P 1) (P 0) (P 2) (D 1) (D 0) (D 2) v u w W.a W.t hD2 hc ha02
-    simp only [linF, sideIntersection, second, vertex, Fin.isValue, f01, f02, f10, f12, f20, f21, if_true, if_false]
-    norm_num
-    linear_combination this
-  · have := coreS (P 1) (P 0) (P 2) (D 1) (D 0) (D 2) v u w W.a W.l W.d W.e hD2 hc
-      hpa2 W.da W.ratio W.l_ne W.slope_ne
-    simp only [linF, SideConstruction.shifted, vertex, Fin.isValue, f01, f02, f10, f12, f20, f21, if_true, if_false]
-    norm_num
-    linear_combination this
-
-theorem side2 (P D : Point) (u v w : ℝ) (hD : quad 0 1 2 u v w D = 0)
-    (W : SideConstruction P D 2) (hA : quad 0 1 2 u v w (second P 2 W.a) = 0) :
-    linF u v w P D (sideIntersection D (second P 2 W.a) W.t) = 0 ∧ linF u v w P D W.shifted = 0 := by
-  have hA' := hA
-  have ha0 := W.a0
-  have hpa := W.pa
-  simp only [quad, second, vertex, sideIntersection, Fin.isValue, f01, f02, f10, f12, f20, f21, if_true, if_false] at hD hA' ha0 hpa
-  norm_num at hA' ha0 hpa
-  have hD2 : w*D 0*D 1 + u*D 2*D 1 + v*D 2*D 0 = 0 := by linear_combination hD
-  have hA2 : w*(W.a*P 0)*(W.a*P 1) + u*(1-W.a+W.a*P 2)*(W.a*P 1)
-      + v*(1-W.a+W.a*P 2)*(W.a*P 0) = 0 := by linear_combination hA'
-  have hc := hc_of (P 2) (P 0) (P 1) w u v W.a W.a_ne hA2
-  have ha02 : (1-W.t)*D 2 + W.t*(1-W.a+W.a*P 2) = 0 := by linear_combination ha0
-  have hpa2 : (1-W.a+W.a*P 2) + W.l*(P 2-1) = 0 := by linear_combination hpa
-  constructor
-  · have := coreA (P 2) (P 0) (P 1) (D 2) (D 0) (D 1) w u v W.a W.t hD2 hc ha02
-    simp only [linF, sideIntersection, second, vertex, Fin.isValue, f01, f02, f10, f12, f20, f21, if_true, if_false]
-    norm_num
-    linear_combination this
-  · have := coreS (P 2) (P 0) (P 1) (D 2) (D 0) (D 1) w u v W.a W.l W.d W.e hD2 hc
-      hpa2 W.da W.ratio W.l_ne W.slope_ne
-    simp only [linF, SideConstruction.shifted, vertex, Fin.isValue, f01, f02, f10, f12, f20, f21, if_true, if_false]
-    norm_num
-    linear_combination this
-
-theorem linP (P D : Point) (u v w : ℝ) (hD : quad 0 1 2 u v w D = 0) : linF u v w P D P = 0 := by
-  simp only [quad] at hD
-  simp only [linF]
-  linear_combination P 0 * P 1 * P 2 * hD
-
-theorem D_ne (P D : Point) (i : Fin 3) (W : SideConstruction P D i) : D i ≠ 0 := by
+private lemma d_coord_ne {P D : Point} {i : Fin 3} (W : SideConstruction P D i) :
+    D i ≠ 0 := by
   intro h
   have hd : W.d ≠ 0 := by
-    intro hd; have := W.ray; rw [hd, zero_mul] at this; exact lt_irrefl _ this
-  have := W.da
-  rw [h, zero_add] at this
-  rcases mul_eq_zero.mp this with h' | h'
-  · exact hd h'
-  · exact W.slope_ne h'
+    intro hd
+    simpa [hd] using W.ray
+  apply mul_ne_zero hd W.slope_ne
+  simpa only [h, zero_add] using W.da
 
-end OMA.P234514
+private lemma second_coord_off {P : Point} {i j : Fin 3} (hij : i ≠ j) (a : ℝ) :
+    second P i a j = a * P j := by
+  simp [second, vertex, hij]
 
-open OMA.P234514 OMA.S_mo_234514 in
+private lemma second_conic_relation {P D : Point} {i j k : Fin 3}
+    (W : SideConstruction P D i) (hij : i ≠ j) (hik : i ≠ k) {u v w : ℝ}
+    (hX : quad i j k u v w (second P i W.a) = 0) :
+    u * W.a * P j * P k + second P i W.a i * (v * P k + w * P j) = 0 := by
+  unfold quad at hX
+  rw [second_coord_off hij, second_coord_off hik] at hX
+  refine (mul_eq_zero.mp ?_).resolve_left W.a_ne
+  linear_combination hX
+
+private lemma quad_cyclic (i : Fin 3) (C Y : Point) :
+    quad i (i + 1) (i + 2) (C i) (C (i + 1)) (C (i + 2)) Y =
+      quad 0 1 2 (C 0) (C 1) (C 2) Y := by
+  have hi : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+  rcases hi with rfl | rfl | rfl
+  · rfl
+  · change quad 1 2 0 (C 1) (C 2) (C 0) Y = _
+    unfold quad
+    ring
+  · change quad 2 0 1 (C 2) (C 0) (C 1) Y = _
+    unfold quad
+    ring
+
+private lemma lineValue_cyclic (i : Fin 3) (P D C Y : Point) :
+    lineValue (lineCoefficients P D C) Y =
+      lineCoefficients P D C i * Y i + P i *
+        (C (i + 1) * P (i + 2) * D i * D (i + 2) * Y (i + 1) +
+          C (i + 2) * P (i + 1) * D i * D (i + 1) * Y (i + 2)) := by
+  have h (F : Point) : F 0 + F 1 + F 2 = F i + F (i + 1) + F (i + 2) := by
+    have hi : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+    rcases hi with rfl | rfl | rfl
+    · rfl
+    · change _ = F 1 + F 2 + F 0
+      ring
+    · change _ = F 2 + F 0 + F 1
+      ring
+  calc
+    lineValue (lineCoefficients P D C) Y =
+        lineCoefficients P D C i * Y i +
+        lineCoefficients P D C (i + 1) * Y (i + 1) +
+        lineCoefficients P D C (i + 2) * Y (i + 2) :=
+      h (fun j => lineCoefficients P D C j * Y j)
+    _ = _ := by
+      have h11 : i + 1 + 1 = i + 2 := by fin_cases i <;> decide
+      have h12 : i + 1 + 2 = i := by fin_cases i <;> decide
+      have h21 : i + 2 + 1 = i := by fin_cases i <;> decide
+      have h22 : i + 2 + 2 = i + 1 := by fin_cases i <;> decide
+      simp only [lineCoefficients, h11, h12, h21, h22]
+      ring
+
+/-- The two conic equations give the common line at the side intersection. -/
+private lemma intersection_on_line {P D C : Point} {i : Fin 3} (W : SideConstruction P D i)
+    (hD : quad 0 1 2 (C 0) (C 1) (C 2) D = 0)
+    (hX : quad 0 1 2 (C 0) (C 1) (C 2) (second P i W.a) = 0) :
+    lineValue (lineCoefficients P D C) (sideIntersection D (second P i W.a) W.t) = 0 := by
+  let j : Fin 3 := i + 1
+  let k : Fin 3 := i + 2
+  have hij : i ≠ j := by fin_cases i <;> decide
+  have hik : i ≠ k := by fin_cases i <;> decide
+  let X := second P i W.a
+  let R := sideIntersection D X W.t
+  have hD' : quad i j k (C i) (C j) (C k) D = 0 := (quad_cyclic i C D).trans hD
+  have hX' := second_conic_relation W hij hik ((quad_cyclic i C X).trans hX)
+  have ht : (1 - W.t) * D i + W.t * X i = 0 := W.a0
+  have hSide : C j * P k * D i * D k * R j + C k * P j * D i * D j * R k = 0 := by
+    have hj : X j = W.a * P j := second_coord_off hij _
+    have hk : X k = W.a * P k := second_coord_off hik _
+    dsimp only [R, sideIntersection]
+    rw [hj, hk]
+    unfold quad at hD'
+    linear_combination W.t * W.a * P j * P k * hD' - W.t * D j * D k * hX' +
+      D j * D k * (C j * P k + C k * P j) * ht
+  change lineValue (lineCoefficients P D C) R = 0
+  rw [lineValue_cyclic i]
+  change lineCoefficients P D C i * R i +
+      P i * (C j * P k * D i * D k * R j + C k * P j * D i * D j * R k) = 0
+  have hRi : R i = 0 := W.a0
+  simp [hRi, hSide]
+
+/-- The homothety centered at the side intersection sends the second conic point
+to D and sends P to the shifted point. -/
+private lemma shifted_on_line {L P D : Point} {i : Fin 3} (W : SideConstruction P D i)
+    (hP : lineValue L P = 0)
+    (hR : lineValue L (sideIntersection D (second P i W.a) W.t) = 0) :
+    lineValue L W.shifted = 0 := by
+  let X := second P i W.a
+  have hRatio : D i * (1 - W.a) = W.e * X i := by
+    linear_combination (1 - W.a) * W.da - W.e * W.pa - (P i - 1) * W.ratio
+  have ht : (X i - D i) * W.t = -D i := by
+    have h0 : (1 - W.t) * D i + W.t * X i = 0 := W.a0
+    linear_combination h0
+  have hAffine (j : Fin 3) :
+      X i * W.shifted j = (X i - D i) * sideIntersection D X W.t j + D i * P j := by
+    have hX : P j - X j = (1 - W.a) * (P j - vertex i j) := by
+      dsimp [X, second]
+      ring
+    change X i * (D j + W.e * (P j - vertex i j)) =
+      (X i - D i) * ((1 - W.t) * D j + W.t * X j) + D i * P j
+    linear_combination -(X j - D j) * ht - D i * hX - (P j - vertex i j) * hRatio
+  refine (mul_eq_zero.mp ?_).resolve_left (second_coord_ne W)
+  unfold lineValue at hR hP ⊢
+  linear_combination L 0 * hAffine 0 + L 1 * hAffine 1 + L 2 * hAffine 2 +
+    (X i - D i) * hR + D i * hP
+
+-- adapted from `linear_zeros_collinear` in Erdos101.erdos_101.R1.H1.R1.H2.R1.H2.R1.H2.R2.H3.lean
+private lemma det_eq_zero_of_line {L P M N : Point} (hL : L 0 ≠ 0)
+    (hP : lineValue L P = 0) (hM : lineValue L M = 0) (hN : lineValue L N = 0) :
+    det 0 1 2 P M N = 0 := by
+  have coord (X : Point) (hX : lineValue L X = 0) :
+      X 0 = -(L 1 * X 1 + L 2 * X 2) / L 0 := by
+    apply (eq_div_iff hL).mpr
+    unfold lineValue at hX
+    linear_combination hX
+  rw [det, coord P hP, coord M hM, coord N hN]
+  ring
+
 theorem OMA.solution : type_of% @OMA.S_mo_234514.main := by
-  intro P D u v w hPs hDs hu hv hw hD W hA
-  intro constructed M N hM hN
-  have key : ∀ X, constructed X → linF u v w P D X = 0 := by
-    intro X hX
-    rcases hX with h | ⟨i, h | h⟩ <;> rw [h]
-    · exact linP P D u v w hD
-    · fin_cases i
-      · exact (side0 P D u v w hD (W 0) (hA 0)).1
-      · exact (side1 P D u v w hD (W 1) (hA 1)).1
-      · exact (side2 P D u v w hD (W 2) (hA 2)).1
-    · fin_cases i
-      · exact (side0 P D u v w hD (W 0) (hA 0)).2
-      · exact (side1 P D u v w hD (W 1) (hA 1)).2
-      · exact (side2 P D u v w hD (W 2) (hA 2)).2
-  have hLP := linP P D u v w hD
-  have hLM := key M hM
-  have hLN := key N hN
-  simp only [linF] at hLP hLM hLN
-  have hD0 := D_ne P D 0 (W 0)
-  have hD1 := D_ne P D 1 (W 1)
-  have hD2 := D_ne P D 2 (W 2)
-  by_contra hdet
-  have e0 : det 0 1 2 P M N * (u*D 1*P 1*D 2*P 2) = 0 := by
-    simp only [det]
-    linear_combination (M 1 * N 2 - M 2 * N 1) * hLP + (N 1 * P 2 - N 2 * P 1) * hLM
-      + (P 1 * M 2 - P 2 * M 1) * hLN
-  have e1 : det 0 1 2 P M N * (v*D 0*P 0*D 2*P 2) = 0 := by
-    simp only [det]
-    linear_combination (M 2 * N 0 - M 0 * N 2) * hLP + (N 2 * P 0 - N 0 * P 2) * hLM
-      + (P 2 * M 0 - P 0 * M 2) * hLN
-  have e2 : det 0 1 2 P M N * (w*D 0*P 0*D 1*P 1) = 0 := by
-    simp only [det]
-    linear_combination (M 0 * N 1 - M 1 * N 0) * hLP + (N 0 * P 1 - N 1 * P 0) * hLM
-      + (P 0 * M 1 - P 1 * M 0) * hLN
-  have f0 := (mul_eq_zero.mp e0).resolve_left hdet
-  have f1 := (mul_eq_zero.mp e1).resolve_left hdet
-  have f2 := (mul_eq_zero.mp e2).resolve_left hdet
-  have g0 : P 1 * P 2 = 0 := by
-    have : (u * D 1 * D 2) * (P 1 * P 2) = 0 := by linear_combination f0
-    exact (mul_eq_zero.mp this).resolve_left (mul_ne_zero (mul_ne_zero hu hD1) hD2)
-  have g1 : P 0 * P 2 = 0 := by
-    have : (v * D 0 * D 2) * (P 0 * P 2) = 0 := by linear_combination f1
-    exact (mul_eq_zero.mp this).resolve_left (mul_ne_zero (mul_ne_zero hv hD0) hD2)
-  have g2 : P 0 * P 1 = 0 := by
-    have : (w * D 0 * D 1) * (P 0 * P 1) = 0 := by linear_combination f2
-    exact (mul_eq_zero.mp this).resolve_left (mul_ne_zero (mul_ne_zero hw hD0) hD1)
-  rcases mul_eq_zero.mp g0 with h1 | h2
-  · rcases mul_eq_zero.mp g1 with h0 | h2
-    · exact (W 2).slope_ne (by linarith)
-    · exact (W 0).slope_ne (by linarith)
-  · rcases mul_eq_zero.mp g2 with h0 | h1
-    · exact (W 1).slope_ne (by linarith)
-    · exact (W 0).slope_ne (by linarith)
+  intro P D u v w hP _ hu hv hw hD W hX
+  dsimp only
+  let C : Point := ![u, v, w]
+  let L := lineCoefficients P D C
+  have hPLine : lineValue L P = 0 := by
+    change u * P 1 * P 2 * D 1 * D 2 * P 0 + v * P 2 * P 0 * D 2 * D 0 * P 1 +
+      w * P 0 * P 1 * D 0 * D 1 * P 2 = 0
+    unfold quad at hD
+    linear_combination P 0 * P 1 * P 2 * hD
+  have hL : L 0 ≠ 0 := by
+    have hQ := second_conic_relation (W 0) (show (0 : Fin 3) ≠ 1 by decide)
+      (show (0 : Fin 3) ≠ 2 by decide) (hX 0)
+    have hSecond := second_coord_ne (W 0)
+    have hOther : P 1 + P 2 ≠ 0 := by
+      intro h
+      exact (W 0).slope_ne (by linear_combination hP - h)
+    have hp1 : P 1 ≠ 0 := by
+      intro h
+      have hz : P 2 = 0 := by simpa [h, hSecond, hv] using hQ
+      exact hOther (by simp [h, hz])
+    have hp2 : P 2 ≠ 0 := by
+      intro h
+      have hz : second P 0 (W 0).a 0 * (w * P 1) = 0 := by simpa [h] using hQ
+      exact (mul_ne_zero hSecond (mul_ne_zero hw hp1)) hz
+    exact mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero hu hp1) hp2)
+      (d_coord_ne (W 1))) (d_coord_ne (W 2))
+  intro M N hM hN
+  have hOnLine (X : Point)
+      (h : X = P ∨ ∃ i, X = sideIntersection D (second P i (W i).a) (W i).t ∨
+        X = (W i).shifted) : lineValue L X = 0 := by
+    rcases h with rfl | ⟨i, rfl | rfl⟩
+    · exact hPLine
+    · exact intersection_on_line (W i) hD (hX i)
+    · exact shifted_on_line (W i) hPLine (intersection_on_line (W i) hD (hX i))
+  exact det_eq_zero_of_line hL hPLine (hOnLine M hM) (hOnLine N hN)

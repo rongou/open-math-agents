@@ -3,20 +3,20 @@ import OMAStatements.S_mo_426368
 open Module OMA.S_mo_426368
 noncomputable section
 
-private theorem padicPrimeNeZero (p : ℕ) [Fact p.Prime] : (p : ℤ_[p]) ≠ 0 :=
+private theorem q0 (p : ℕ) [Fact p.Prime] : (p : ℤ_[p]) ≠ 0 :=
   Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
 
-private theorem residue_eq_zero_iff_dvd (p : ℕ) [Fact p.Prime] (x : ℤ_[p]) :
+private theorem q1 (p : ℕ) [Fact p.Prime] (x : ℤ_[p]) :
     PadicInt.toZMod x = 0 ↔ (p : ℤ_[p]) ∣ x := by
   rw [← RingHom.mem_ker, PadicInt.ker_toZMod, PadicInt.maximalIdeal_eq_span_p,
     Ideal.mem_span_singleton]
 
-private theorem unit_of_residue_ne_zero (p : ℕ) [Fact p.Prime] (x : ℤ_[p])
+private theorem q2 (p : ℕ) [Fact p.Prime] (x : ℤ_[p])
     (hx : PadicInt.toZMod x ≠ 0) : IsUnit x := by
   apply IsLocalRing.notMem_maximalIdeal.mp
-  rwa [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton, ← residue_eq_zero_iff_dvd]
+  rwa [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton, ← q1]
 
-private def changeFirst (p : ℕ) [Fact p.Prime] (a : ℤ_[p]ˣ) (b : ℤ_[p]) :
+private def q3 (p : ℕ) [Fact p.Prime] (a : ℤ_[p]ˣ) (b : ℤ_[p]) :
     Tate p ≃ₗ[ℤ_[p]] Tate p where
   toFun v := ![((↑a⁻¹ : ℤ_[p]) * (v 0 - b * v 1)), v 1]
   invFun v := ![(a : ℤ_[p]) * v 0 + b * v 1, v 1]
@@ -35,7 +35,7 @@ private def changeFirst (p : ℕ) [Fact p.Prime] (a : ℤ_[p]ˣ) (b : ℤ_[p]) :
     fin_cases i <;> simp [smul_eq_mul]
     ring
 
-private def swapCoordinates (p : ℕ) [Fact p.Prime] : Tate p ≃ₗ[ℤ_[p]] Tate p where
+private def q4 (p : ℕ) [Fact p.Prime] : Tate p ≃ₗ[ℤ_[p]] Tate p where
   toFun v := ![v 1, v 0]
   invFun v := ![v 1, v 0]
   left_inv v := by
@@ -51,19 +51,19 @@ private def swapCoordinates (p : ℕ) [Fact p.Prime] : Tate p ≃ₗ[ℤ_[p]] Ta
     funext i
     fin_cases i <;> simp
 
-private theorem adaptedWhenFirst (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod p) (h0 : h 0 ≠ 0) :
+private theorem q5 (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod p) (h0 : h 0 ≠ 0) :
     ∃ B : Tate p ≃ₗ[ℤ_[p]] Tate p, ∀ v, residuePair p h (B v) = PadicInt.toZMod (v 0) := by
   obtain ⟨a, ha⟩ := ZMod.ringHom_surjective (PadicInt.toZMod (p := p)) (h 0)
   obtain ⟨b, hb⟩ := ZMod.ringHom_surjective (PadicInt.toZMod (p := p)) (h 1)
-  obtain ⟨aUnit, rfl⟩ := unit_of_residue_ne_zero p a (ha.symm ▸ h0)
-  refine ⟨changeFirst p aUnit b, fun v => ?_⟩
+  obtain ⟨aUnit, rfl⟩ := q2 p a (ha.symm ▸ h0)
+  refine ⟨q3 p aUnit b, fun v => ?_⟩
   change h 0 *
     PadicInt.toZMod ((↑aUnit⁻¹ : ℤ_[p]) * (v 0 - b * v 1)) +
     h 1 * PadicInt.toZMod (v 1) = PadicInt.toZMod (v 0)
   rw [← ha, ← hb, map_mul, ← mul_assoc, ← map_mul, Units.mul_inv, map_one, one_mul, map_sub, map_mul]
   ring
 
-private theorem adaptedCoordinates (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod p) (hh : h ≠ 0) :
+private theorem q6 (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod p) (hh : h ≠ 0) :
     ∃ B : Tate p ≃ₗ[ℤ_[p]] Tate p, ∀ v, residuePair p h (B v) = PadicInt.toZMod (v 0) := by
   by_cases h0 : h 0 = 0
   · have h1 : h 1 ≠ 0 := by
@@ -73,15 +73,15 @@ private theorem adaptedCoordinates (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod 
       fin_cases i
       · exact h0
       · exact h1
-    obtain ⟨B, hB⟩ := adaptedWhenFirst p (![h 1, h 0]) h1
-    refine ⟨B.trans (swapCoordinates p), fun v => ?_⟩
+    obtain ⟨B, hB⟩ := q5 p (![h 1, h 0]) h1
+    refine ⟨B.trans (q4 p), fun v => ?_⟩
     change h 0 * PadicInt.toZMod ((B v) 1) + h 1 * PadicInt.toZMod ((B v) 0) =
       PadicInt.toZMod (v 0)
     rw [add_comm]
     exact hB v
-  · exact adaptedWhenFirst p h h0
+  · exact q5 p h h0
 
-private def scaleFirst (p : ℕ) [Fact p.Prime] : Tate p →ₗ[ℤ_[p]] Tate p where
+private def q7 (p : ℕ) [Fact p.Prime] : Tate p →ₗ[ℤ_[p]] Tate p where
   toFun v := ![(p : ℤ_[p]) * v 0, v 1]
   map_add' v w := by
     funext i
@@ -90,36 +90,36 @@ private def scaleFirst (p : ℕ) [Fact p.Prime] : Tate p →ₗ[ℤ_[p]] Tate p 
     funext i
     fin_cases i <;> simp [smul_eq_mul, mul_left_comm]
 
-private def scaledCoordinates (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod p)
+private def q8 (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod p)
     (B : Tate p ≃ₗ[ℤ_[p]] Tate p)
     (hB : ∀ v, residuePair p h (B v) = PadicInt.toZMod (v 0)) :
     Tate p →ₗ[ℤ_[p]] multNumerators p h :=
-  (B.toLinearMap.comp (scaleFirst p)).codRestrict _ (by
+  (B.toLinearMap.comp (q7 p)).codRestrict _ (by
     intro v
-    change residuePair p h (B (scaleFirst p v)) = 0
+    change residuePair p h (B (q7 p v)) = 0
     rw [hB]
     change PadicInt.toZMod ((p : ℤ_[p]) * v 0) = 0
     simp)
 
-private theorem scaledCoordinates_bijective (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod p)
+private theorem q9 (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod p)
     (B : Tate p ≃ₗ[ℤ_[p]] Tate p)
     (hB : ∀ v, residuePair p h (B v) = PadicInt.toZMod (v 0)) :
-    Function.Bijective (scaledCoordinates p h B hB) := by
+    Function.Bijective (q8 p h B hB) := by
   constructor
   · intro u v huv
-    have hscaled : scaleFirst p u = scaleFirst p v := B.injective (congrArg Subtype.val huv)
+    have hscaled : q7 p u = q7 p v := B.injective (congrArg Subtype.val huv)
     funext i
     fin_cases i
-    · exact mul_left_cancel₀ (padicPrimeNeZero p) (congrFun hscaled 0)
+    · exact mul_left_cancel₀ (q0 p) (congrFun hscaled 0)
     · exact congrFun hscaled 1
   · intro y
     let v := B.symm (y : Tate p)
     have hy : residuePair p h (B v) = 0 := by
       have hmem : residuePair p h (y : Tate p) = 0 := y.property
       simpa [v] using hmem
-    obtain ⟨a, ha⟩ := (residue_eq_zero_iff_dvd p (v 0)).mp ((hB v).symm.trans hy)
+    obtain ⟨a, ha⟩ := (q1 p (v 0)).mp ((hB v).symm.trans hy)
     refine ⟨![a, v 1], Subtype.ext ?_⟩
-    change B (scaleFirst p ![a, v 1]) = (y : Tate p)
+    change B (q7 p ![a, v 1]) = (y : Tate p)
     calc
       _ = B v := by
         apply congrArg B
@@ -129,7 +129,7 @@ private theorem scaledCoordinates_bijective (p : ℕ) [Fact p.Prime] (h : Fin 2 
         · rfl
       _ = y := B.apply_symm_apply _
 
-private theorem etaleQuotient_apply (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod p)
+private theorem q10 (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod p)
     (x : Dual ℤ_[p] (Tate p)) :
     etaleQuotient p h x = (p : ℤ_[p]) • etaleCoordinates p h x := by
   rw [← (etaleCoordinates p h).map_smul]
@@ -138,18 +138,18 @@ private theorem etaleQuotient_apply (p : ℕ) [Fact p.Prime] (h : Fin 2 → ZMod
 set_option maxHeartbeats 1500000 in
 theorem OMA.solution : type_of% @OMA.S_mo_426368.main := by
   intro p hp h hh
-  obtain ⟨B, hB⟩ := adaptedCoordinates p h hh
-  let C := LinearEquiv.ofBijective _ (scaledCoordinates_bijective p h B hB)
+  obtain ⟨B, hB⟩ := q6 p h hh
+  let C := LinearEquiv.ofBijective _ (q9 p h B hB)
   let std := Pi.basisFun ℤ_[p] (Fin 2)
   let b := std.map B
   let c := std.map C
   have hscale (i : Fin 2) :
       (c i : Tate p) = (if i = 0 then (p : ℤ_[p]) else 1) • b i := by
-    change B (scaleFirst p (std i)) = (if i = 0 then (p : ℤ_[p]) else 1) • b i
+    change B (q7 p (std i)) = (if i = 0 then (p : ℤ_[p]) else 1) • b i
     rw [show b i = B (std i) from Basis.map_apply std B i, ← B.map_smul]
     apply congrArg B
     funext j
-    fin_cases i <;> fin_cases j <;> simp [std, scaleFirst, Pi.basisFun_apply]
+    fin_cases i <;> fin_cases j <;> simp [std, q7, Pi.basisFun_apply]
   have hright (i : Fin 2) :
       multQuotient p h (b i) = (if i = 0 then 1 else (p : ℤ_[p])) • c i := by
     apply Subtype.ext
@@ -185,10 +185,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_426368.main := by
   have hdesc (x : Dual ℤ_[p] (Tate p)) (v : Tate p) :
       descendedPolarization p h (etaleQuotient p h x) (multQuotient p h v) =
         (p : ℤ_[p]) ^ 2 * x v := by
-    rw [etaleQuotient_apply]
+    rw [q10]
     simp [descendedPolarization, LinearMap.dualMap_apply, multQuotient,
       smul_eq_mul, pow_two, mul_assoc]
-  refine ⟨b, c, fun i => etaleQuotient_apply p h _, hright, hdesc, ?_, hpol, ?_⟩
+  refine ⟨b, c, fun i => q10 p h _, hright, hdesc, ?_, hpol, ?_⟩
   · intro P hP
     apply LinearMap.ext
     intro x
@@ -196,13 +196,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_426368.main := by
     intro v
     let z := (etaleCoordinates p h).symm x
     have hz : etaleQuotient p h z = (p : ℤ_[p]) • x := by
-      rw [etaleQuotient_apply]
+      rw [q10]
       simp [z]
     have hv : multQuotient p h (v : Tate p) = (p : ℤ_[p]) • v := rfl
     have hcomp := (hP z v).trans (hdesc z v).symm
     rw [hz, hv] at hcomp
     simp only [map_smul, LinearMap.smul_apply, smul_eq_mul] at hcomp
-    exact mul_left_cancel₀ (padicPrimeNeZero p) (mul_left_cancel₀ (padicPrimeNeZero p) hcomp)
+    exact mul_left_cancel₀ (q0 p) (mul_left_cancel₀ (q0 p) hcomp)
   · intro M instAdd instModule q q' hsym hsym' hcomm
     let bE := b.dualBasis
     let cE (i : Fin 2) := etaleCoordinates p h (bE i)
@@ -233,7 +233,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_426368.main := by
       have hc := hcomm (bE i) (cD j)
       change q' (etaleQuotient p h (b.dualBasis i)) (c.dualBasis j) =
         q (b.dualBasis i) ((multQuotient p h).dualMap (c.dualBasis j)) at hc
-      rw [etaleQuotient_apply, hdual, map_smul, map_smul, LinearMap.smul_apply] at hc
+      rw [q10, hdual, map_smul, map_smul, LinearMap.smul_apply] at hc
       exact hc
 
 end

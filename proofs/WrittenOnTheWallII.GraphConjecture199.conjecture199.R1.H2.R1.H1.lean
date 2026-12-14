@@ -1,5 +1,4 @@
 import OMAReductions.R_WrittenOnTheWallII_GraphConjecture199_conjecture199_R1_H2_R1
-import Mathlib.Combinatorics.SimpleGraph.Metric
 
 /-!
 A shortest path in the separator's compatibility graph yields an induced tree.
@@ -21,7 +20,7 @@ variable {V : Type u} {G : SimpleGraph V}
 
 /-- A walk crossing a level must visit its designated vertex if all ascending
 edges cross one level and land on that vertex. -/
-private theorem hit_rank {S : Set V} {d : ℕ} (rank : S → ℕ)
+private theorem q24 {S : Set V} {d : ℕ} (rank : S → ℕ)
     (center : Fin (d+1) ↪ S)
     (hstep : ∀ x y : S, (G.induce S).Adj x y → rank x < rank y →
       rank y = rank x+1 ∧ ∃ j : Fin (d+1), rank y = j.val ∧ y = center j)
@@ -40,7 +39,7 @@ private theorem hit_rank {S : Set V} {d : ℕ} (rank : S → ℕ)
 
 /-- An induced graph with mandatory level crossings has an induced path
 through all designated vertices from its first to its last level. -/
-theorem ranked_connector {S : Set V} {d : ℕ} (rank : S → ℕ)
+theorem q19 {S : Set V} {d : ℕ} (rank : S → ℕ)
     (center : Fin (d+1) ↪ S) (hc : ∀ i, rank (center i) = i.val)
     (hstep : ∀ x y : S, (G.induce S).Adj x y → rank x < rank y →
       rank y = rank x+1 ∧ ∃ j : Fin (d+1), rank y = j.val ∧ y = center j)
@@ -56,7 +55,7 @@ theorem ranked_connector {S : Set V} {d : ℕ} (rank : S → ℕ)
     by_cases h0 : i = 0
     · subst i
       exact p.start_mem_support
-    · apply hit_rank rank center hstep p i
+    · apply q24 rank center hstep p i
       · rw [hc]
         have hp : i.val ≠ 0 := fun he => h0 (Fin.ext he)
         change 0 < i.val
@@ -98,7 +97,7 @@ variable {V : Type u} {G : SimpleGraph V}
 
 /-- Connect consecutive centers using disjoint intermediate vertex sets.
 Each intermediate set can meet only its two incident centers. -/
-theorem connector_of_ordered_blocks {d : ℕ}
+theorem q6 {d : ℕ}
     (center : Fin (d+1) ↪ V) (block : Fin d → Set V)
     (havoid : ∀ i j, center i ∉ block j)
     (hdis : ∀ i j, i ≠ j → Disjoint (block i) (block j))
@@ -168,12 +167,12 @@ theorem connector_of_ordered_blocks {d : ℕ}
     induction i using Fin.induction with
     | zero => exact ⟨Walk.nil⟩
     | succ i ih => exact ih.trans (hreachStep i)
-  exact ranked_connector rank c hc hs (huu (Fin.last d))
+  exact q19 rank c hc hs (huu (Fin.last d))
 
 
 /-- The centers and blocks in a closed interval of an ordered connector
 contain an induced tree through all interval centers. -/
-theorem connector_of_ordered_interval {d : ℕ}
+theorem q4 {d : ℕ}
     (center : Fin (d+1) ↪ V) (block : Fin d → Set V)
     (havoid : ∀ i j, center i ∉ block j)
     (hdis : ∀ i j, i ≠ j → Disjoint (block i) (block j))
@@ -225,7 +224,7 @@ theorem connector_of_ordered_interval {d : ℕ}
     have h := hconnect (bi j)
     rw [hc,hs] at h
     exact h
-  obtain ⟨B,hB,hcent,hcard,htree⟩ := connector_of_ordered_blocks c b
+  obtain ⟨B,hB,hcent,hcard,htree⟩ := q6 c b
     (fun i j => havoid (ci i) (bi j))
     (fun i j he => hdis (bi i) (bi j) (fun hh => he (hinjb hh)))
     (fun i j he => hcross (bi i) (bi j) (fun hh => he (hinjb hh)))
@@ -248,30 +247,30 @@ end
 section
 /-- Choose the larger of keeping a center with its private leaves, and
 replacing it with leaves from its overlap with the neighboring center. -/
-def endpointKeeps {C : Type*} [DecidableEq C] (R N : Finset C) : Bool :=
+def q21 {C : Type*} [DecidableEq C] (R N : Finset C) : Bool :=
   decide ((R ∩ N).card ≤ (R \ N).card + 1)
 
 /-- The leaves chosen at one endpoint. -/
-def endpointPool {C : Type*} [DecidableEq C] (R N : Finset C) : Finset C :=
-  if endpointKeeps R N then R \ N else R ∩ N
+def q23 {C : Type*} [DecidableEq C] (R N : Finset C) : Finset C :=
+  if q21 R N then R \ N else R ∩ N
 
 /-- The number of vertices lost from the core when making the choice. -/
-def endpointDrop {C : Type*} [DecidableEq C] (R N : Finset C) : ℕ :=
-  if endpointKeeps R N then 0 else 1
+def q22 {C : Type*} [DecidableEq C] (R N : Finset C) : ℕ :=
+  if q21 R N then 0 else 1
 
-theorem endpoint_pool_subset {C : Type*} [DecidableEq C] (R N : Finset C) :
-    endpointPool R N ⊆ R := by
-  unfold endpointPool
+theorem q15 {C : Type*} [DecidableEq C] (R N : Finset C) :
+    q23 R N ⊆ R := by
+  unfold q23
   split
   · exact sdiff_subset
   · exact inter_subset_left
 
 /-- The endpoint choice retains at least half the endpoint row and center,
 with a rounding gain when that total is odd. -/
-theorem endpoint_pool_gain {C : Type*} [DecidableEq C] (R N : Finset C) :
-    R.card + 1 + 2 * endpointDrop R N ≤ 2 * (endpointPool R N).card + 2 := by
+theorem q18 {C : Type*} [DecidableEq C] (R N : Finset C) :
+    R.card + 1 + 2 * q22 R N ≤ 2 * (q23 R N).card + 2 := by
   have h := card_sdiff_add_card_inter R N
-  simp only [endpointPool,endpointDrop,endpointKeeps,decide_eq_true_eq]
+  simp only [q23,q22,q21,decide_eq_true_eq]
   split <;> omega
 end
 
@@ -282,7 +281,7 @@ variable {V I : Type*} {G : SimpleGraph V}
 /-- On a chordless sequence of separator vertices, choose one bridging component
 for each pair which is not an edge. Distinct bridges are separated, and the only
 separator vertices with neighbors in a bridge are its two incident centers. -/
-theorem chosen_bridging_blocks {d : ℕ} (c : Fin (d+1) ↪ V) (C : I → Set V)
+theorem q12 {d : ℕ} (c : Fin (d+1) ↪ V) (C : I → Set V)
     (R : Fin (d+1) → Finset I)
     (touch : ∀ i k, k ∈ R i ↔ ∃ x ∈ C k, G.Adj (c i) x)
     (outside : ∀ i k, c i ∉ C k)
@@ -352,7 +351,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 variable {ι : Type*} [DecidableEq ι]
 
 omit [Fintype V] [DecidableEq ι] in
-private theorem choose_component_leaves (C : ι → Set V) (J : Finset ι) (u : V)
+private theorem q10 (C : ι → Set V) (J : Finset ι) (u : V)
     (hsep : ∀ i j, i ≠ j → ∀ x ∈ C i, ∀ y ∈ C j, x ≠ y ∧ ¬ G.Adj x y)
     (hJ : ∀ i ∈ J, ∃ x ∈ C i, G.Adj x u) :
     ∃ S : Finset V, S.card = J.card ∧ G.IsIndepSet (S : Set V) ∧
@@ -380,7 +379,7 @@ private theorem choose_component_leaves (C : ι → Set V) (J : Finset ι) (u : 
 
 /-- Attach one leaf from each of two disjoint pools of components to the designated
 vertices of a core induced tree. The two designated vertices may coincide. -/
-theorem component_leaf_pools_bound (B : Finset V) (C : ι → Set V) (J₁ J₂ : Finset ι)
+theorem q7 (B : Finset V) (C : ι → Set V) (J₁ J₂ : Finset ι)
     (u v : V) (hB : (G.induce (B : Set V)).IsTree) (hu : u ∈ B) (hv : v ∈ B)
     (hJ : Disjoint J₁ J₂)
     (hsep : ∀ i j, i ≠ j → ∀ x ∈ C i, ∀ y ∈ C j, x ≠ y ∧ ¬ G.Adj x y)
@@ -390,8 +389,8 @@ theorem component_leaf_pools_bound (B : Finset V) (C : ι → Set V) (J₁ J₂ 
     (honly₁ : ∀ i ∈ J₁, ∀ x ∈ C i, ∀ y ∈ B, G.Adj x y → y = u)
     (honly₂ : ∀ i ∈ J₂, ∀ x ∈ C i, ∀ y ∈ B, G.Adj x y → y = v) :
     B.card + J₁.card + J₂.card ≤ largestInducedTreeSize G := by
-  obtain ⟨S, hSc, hSind, hSmem⟩ := choose_component_leaves C J₁ u hsep h₁
-  obtain ⟨T, hTc, hTind, hTmem⟩ := choose_component_leaves C J₂ v hsep h₂
+  obtain ⟨S, hSc, hSind, hSmem⟩ := q10 C J₁ u hsep h₁
+  obtain ⟨T, hTc, hTind, hTmem⟩ := q10 C J₂ v hsep h₂
   have hSB : Disjoint S B := by
     apply Finset.disjoint_left.mpr
     intro x hx hb
@@ -428,7 +427,7 @@ variable {V I : Type*} [Fintype V] [DecidableEq I] {G : SimpleGraph V}
 /-- A sequence whose nonconsecutive centers neither see each other nor meet
 the same component forces a large induced tree. At either end, the tree uses
 either the endpoint and its private leaves or leaves from the shared components. -/
-theorem large_tree_of_distant_rows {d : ℕ} (hd : 2 ≤ d)
+theorem q8 {d : ℕ} (hd : 2 ≤ d)
     (c : Fin (d+1) ↪ V) (C : I → Set V) (R : Fin (d+1) → Finset I)
     (touch : ∀ i k, k ∈ R i ↔ ∃ x ∈ C k, G.Adj (c i) x)
     (outside : ∀ i k, c i ∉ C k)
@@ -444,37 +443,37 @@ theorem large_tree_of_distant_rows {d : ℕ} (hd : 2 ≤ d)
   let b : Fin (d+1) := ⟨1,by omega⟩
   let y : Fin (d+1) := ⟨d-1,by omega⟩
   let z : Fin (d+1) := Fin.last d
-  let JL := endpointPool (R a) (R b)
-  let JR := endpointPool (R z) (R y)
-  let l := endpointDrop (R a) (R b)
-  let r := endpointDrop (R z) (R y)
+  let JL := q23 (R a) (R b)
+  let JR := q23 (R z) (R y)
+  let l := q22 (R a) (R b)
+  let r := q22 (R z) (R y)
   let n := d-l-r
   have ha : a.val = 0 := rfl
   have hb : b.val = 1 := rfl
   have hy : y.val = d-1 := rfl
   have hz : z.val = d := rfl
-  have hl (hk : endpointKeeps (R a) (R b) = true) : l = 0 := by simp [l,endpointDrop,hk]
-  have hl' (hk : endpointKeeps (R a) (R b) = false) : l = 1 := by simp [l,endpointDrop,hk]
-  have hr (hk : endpointKeeps (R z) (R y) = true) : r = 0 := by simp [r,endpointDrop,hk]
-  have hr' (hk : endpointKeeps (R z) (R y) = false) : r = 1 := by simp [r,endpointDrop,hk]
-  have hlb : l ≤ 1 := by cases h : endpointKeeps (R a) (R b) <;> simp [l,endpointDrop,h]
-  have hrb : r ≤ 1 := by cases h : endpointKeeps (R z) (R y) <;> simp [r,endpointDrop,h]
+  have hl (hk : q21 (R a) (R b) = true) : l = 0 := by simp [l,q22,hk]
+  have hl' (hk : q21 (R a) (R b) = false) : l = 1 := by simp [l,q22,hk]
+  have hr (hk : q21 (R z) (R y) = true) : r = 0 := by simp [r,q22,hk]
+  have hr' (hk : q21 (R z) (R y) = false) : r = 1 := by simp [r,q22,hk]
+  have hlb : l ≤ 1 := by cases h : q21 (R a) (R b) <;> simp [l,q22,h]
+  have hrb : r ≤ 1 := by cases h : q21 (R z) (R y) <;> simp [r,q22,h]
   have hend : l+n = d-r := by dsimp [n]; omega
   let eL : Fin (d+1) := ⟨l,by omega⟩
   let eR : Fin (d+1) := ⟨d-r,by omega⟩
   have heL : eL.val = l := rfl
   have heR : eR.val = d-r := rfl
-  have hLsub : JL ⊆ R a := endpoint_pool_subset _ _
-  have hRsub : JR ⊆ R z := endpoint_pool_subset _ _
+  have hLsub : JL ⊆ R a := q15 _ _
+  have hRsub : JR ⊆ R z := q15 _ _
   have hJustL i k (hk : k ∈ JL) (hm : k ∈ R i) (hi : l ≤ i.val) :
       i = eL := by
     have h := near a i k (hLsub hk) hm
     apply Fin.ext
     rw [heL]
-    cases hK : endpointKeeps (R a) (R b)
+    cases hK : q21 (R a) (R b)
     · have := hl' hK
       omega
-    · have hh : k ∉ R b := (mem_sdiff.mp (by simpa [JL,endpointPool,hK] using hk)).2
+    · have hh : k ∉ R b := (mem_sdiff.mp (by simpa [JL,q23,hK] using hk)).2
       have hne : i.val ≠ 1 := fun he => hh (Fin.ext (he.trans hb.symm) ▸ hm)
       have := hl hK
       omega
@@ -483,33 +482,33 @@ theorem large_tree_of_distant_rows {d : ℕ} (hd : 2 ≤ d)
     have h := near z i k (hRsub hk) hm
     apply Fin.ext
     rw [heR]
-    cases hK : endpointKeeps (R z) (R y)
+    cases hK : q21 (R z) (R y)
     · have := hr' hK
       omega
-    · have hh : k ∉ R y := (mem_sdiff.mp (by simpa [JR,endpointPool,hK] using hk)).2
+    · have hh : k ∉ R y := (mem_sdiff.mp (by simpa [JR,q23,hK] using hk)).2
       have hne : i.val ≠ d-1 := fun he => hh (Fin.ext (he.trans hy.symm) ▸ hm)
       have := hr hK
       omega
   have hMeetL k (hk : k ∈ JL) : k ∈ R eL := by
-    cases hK : endpointKeeps (R a) (R b)
+    cases hK : q21 (R a) (R b)
     · have he : eL = b := Fin.ext (by rw [heL,hl' hK,hb])
       rw [he]
-      exact (mem_inter.mp (by simpa [JL,endpointPool,hK] using hk)).2
+      exact (mem_inter.mp (by simpa [JL,q23,hK] using hk)).2
     · have he : eL = a := Fin.ext (by rw [heL,hl hK,ha])
       rw [he]
       exact hLsub hk
   have hMeetR k (hk : k ∈ JR) : k ∈ R eR := by
-    cases hK : endpointKeeps (R z) (R y)
+    cases hK : q21 (R z) (R y)
     · have he : eR = y := Fin.ext (by rw [heR,hr' hK,hy])
       rw [he]
-      exact (mem_inter.mp (by simpa [JR,endpointPool,hK] using hk)).2
+      exact (mem_inter.mp (by simpa [JR,q23,hK] using hk)).2
     · have he : eR = z := Fin.ext (by rw [heR,hr hK,hz,Nat.sub_zero])
       rw [he]
       exact hRsub hk
   obtain ⟨B,hav,hdis,hcross,hinc,hcon,hBspec⟩ :=
-    chosen_bridging_blocks c C R touch outside separate conn consec near
+    q12 c C R touch outside separate conn consec near
   obtain ⟨D,hD,hDcent,hDcard,hDtree⟩ :=
-    connector_of_ordered_interval c B hav hdis hcross close hinc hcon l n (by omega)
+    q4 c B hav hdis hcross close hinc hcon l n (by omega)
   have hleft : c eL ∈ D := hDcent eL (by rw [heL]) (by rw [heL]; omega)
   have hright : c eR ∈ D := hDcent eR (by omega) (by rw [heR,hend])
   have hpool : Disjoint JL JR := by
@@ -548,15 +547,15 @@ theorem large_tree_of_distant_rows {d : ℕ} (hd : 2 ≤ d)
     rcases hD w hw with ⟨i,_,hi,rfl⟩ | ⟨j,hj,hj',hwB⟩
     · rw [hJustR i k hk ((touch i k).mpr ⟨x,hx,he.symm⟩) hi]
     · exact False.elim ((hblock k (Or.inr hk) j hj hj' hx hwB).2 he)
-  have ht := component_leaf_pools_bound D C JL JR (c eL) (c eR) hDtree
+  have ht := q7 D C JL JR (c eL) (c eR) hDtree
     hleft hright hpool separate hOutside (fun k hk => by
       obtain ⟨x,hx,he⟩ := (touch _ _).mp (hMeetL k hk)
       exact ⟨x,hx,he.symm⟩)
     (fun k hk => by
       obtain ⟨x,hx,he⟩ := (touch _ _).mp (hMeetR k hk)
       exact ⟨x,hx,he.symm⟩) hOnlyL hOnlyR
-  have hGainL := endpoint_pool_gain (R a) (R b)
-  have hGainR := endpoint_pool_gain (R z) (R y)
+  have hGainL := q18 (R a) (R b)
+  have hGainR := q18 (R z) (R y)
   change (R a).card + 1 + 2*l ≤ 2*JL.card + 2 at hGainL
   change (R z).card + 1 + 2*r ≤ 2*JR.card + 2 at hGainR
   change 2*d + (R a).card + (R z).card ≤ _
@@ -567,7 +566,7 @@ section
 open Finset
 open scoped BigOperators
 
-private theorem incidence_degree_sum {U C : Type*} [Fintype U] [Fintype C]
+private theorem q16 {U C : Type*} [Fintype U] [Fintype C]
     [DecidableEq C] (R : U → Finset C) :
     (∑ u : U, (R u).card) = ∑ i : C, (univ.filter fun u => i ∈ R u).card := by
   classical
@@ -587,7 +586,7 @@ private theorem incidence_degree_sum {U C : Type*} [Fintype U] [Fintype C]
 
 /-- Counting indicator differences over two ordered rows can be performed
 column by column. -/
-private theorem distance_sum_eq {U C : Type*} [Fintype U] [Fintype C] [DecidableEq C]
+private theorem q20 {U C : Type*} [Fintype U] [Fintype C] [DecidableEq C]
     (R : U → Finset C) :
     (∑ u : U, ∑ v : U, (((R u \ R v) ∪ (R v \ R u)).card : ℤ)) =
       ∑ i : C, 2 * ((univ.filter fun u => i ∈ R u).card : ℤ) *
@@ -632,7 +631,7 @@ private theorem distance_sum_eq {U C : Type*} [Fintype U] [Fintype C] [Decidable
       ring
 
 /-- The component-count bound when full rows overlap every almost full row. -/
-theorem incidence_cut_bound_of_full_overlap {U C : Type*} [Fintype U] [Fintype C]
+theorem q2 {U C : Type*} [Fintype U] [Fintype C]
     [DecidableEq C] (R : U → Finset C) (adj : U → U → Prop) (k : ℕ) (hk : 0 < k)
     (col : ∀ i, k ≤ (univ.filter fun u => i ∈ R u).card)
     (row : ∀ u, (R u).card ≤ k + 1)
@@ -649,7 +648,7 @@ theorem incidence_cut_bound_of_full_overlap {U C : Type*} [Fintype U] [Fintype C
   change c ≤ m + 1
   by_contra! h
   have hc : m + 2 ≤ c := by omega
-  have hE := incidence_degree_sum R
+  have hE := q16 R
   change E = _ at hE
   have he₁ : k * c ≤ E := by
     rw [hE]
@@ -761,7 +760,7 @@ theorem incidence_cut_bound_of_full_overlap {U C : Type*} [Fintype U] [Fintype C
   have heD : Ee = ∑ i : C, d i := by
     dsimp [Ee,d]
     exact_mod_cast hE
-  have hT : T = ∑ i : C, 2 * d i * (M - d i) := distance_sum_eq R
+  have hT : T = ∑ i : C, 2 * d i * (M - d i) := q20 R
   have hLow : 2 * K * Cn * M ≤ T + 2 * K * Ee := by
     rw [hT,heD,mul_sum,← sum_add_distrib]
     calc
@@ -788,7 +787,7 @@ open SimpleGraph Finset
 
 /-- A geodesic can be indexed by an embedding, with edges exactly at
 consecutive indices. -/
-theorem shortest_indexed_connector {U : Type*} {K : SimpleGraph U} {a b : U}
+theorem q9 {U : Type*} {K : SimpleGraph U} {a b : U}
     (hr : K.Reachable a b) :
     ∃ d, ∃ center : Fin (d + 1) ↪ U, d = K.dist a b ∧
       center 0 = a ∧ center (Fin.last d) = b ∧
@@ -820,7 +819,7 @@ theorem shortest_indexed_connector {U : Type*} {K : SimpleGraph U} {a b : U}
 
 /-- Two reachable vertices with no edge and no common neighbor have a
 geodesic of length at least three. -/
-theorem connector_dist_ge_three {U : Type*} {K : SimpleGraph U} {a b : U}
+theorem q11 {U : Type*} {K : SimpleGraph U} {a b : U}
     (hr : K.Reachable a b) (hne : a ≠ b) (hn : ¬ K.Adj a b)
     (hcommon : ∀ x, ¬ (K.Adj a x ∧ K.Adj x b)) : 3 ≤ K.dist a b := by
   by_contra! h
@@ -837,7 +836,7 @@ theorem connector_dist_ge_three {U : Type*} {K : SimpleGraph U} {a b : U}
 
 /-- Distinct separator rows are compatible if their vertices are adjacent
 or the rows name a common outside component. -/
-def separatorCompatibility {U C : Type*} [DecidableEq C]
+def q13 {U C : Type*} [DecidableEq C]
     (K : SimpleGraph U) (R : U → Finset C) : SimpleGraph U where
   Adj u v := u ≠ v ∧ (K.Adj u v ∨ (R u ∩ R v).Nonempty)
   symm := ⟨by
@@ -851,21 +850,21 @@ def separatorCompatibility {U C : Type*} [DecidableEq C]
 @[simp]
 theorem separatorCompatibility_adj {U C : Type*} [DecidableEq C]
     (K : SimpleGraph U) (R : U → Finset C) (u v : U) :
-    (separatorCompatibility K R).Adj u v ↔
+    (q13 K R).Adj u v ↔
       u ≠ v ∧ (K.Adj u v ∨ (R u ∩ R v).Nonempty) := Iff.rfl
 
 /-- Nonconsecutive centers in a shortest compatibility path have no edge
 and no common component label. -/
-theorem separator_shortest_connector {U C : Type*} [DecidableEq C]
+theorem q5 {U C : Type*} [DecidableEq C]
     (K : SimpleGraph U) (R : U → Finset C) {a b : U}
-    (hr : (separatorCompatibility K R).Reachable a b) :
-    ∃ d, ∃ center : Fin (d+1) ↪ U, d = (separatorCompatibility K R).dist a b ∧
+    (hr : (q13 K R).Reachable a b) :
+    ∃ d, ∃ center : Fin (d+1) ↪ U, d = (q13 K R).dist a b ∧
       center 0 = a ∧ center (Fin.last d) = b ∧
       (∀ i : Fin d, K.Adj (center i.castSucc) (center i.succ) ∨
         (R (center i.castSucc) ∩ R (center i.succ)).Nonempty) ∧
       (∀ i j : Fin (d+1), i.val + 1 < j.val →
         ¬ K.Adj (center i) (center j) ∧ Disjoint (R (center i)) (R (center j))) := by
-  obtain ⟨d, center, hd, ha, hb, hstep, hno⟩ := shortest_indexed_connector hr
+  obtain ⟨d, center, hd, ha, hb, hstep, hno⟩ := q9 hr
   refine ⟨d,center,hd,ha,hb,fun i => (hstep i).2, ?_⟩
   intro i j hij
   have hne : center i ≠ center j := fun h => by
@@ -885,7 +884,7 @@ universe u
 /-- Data extracted from a shortest compatibility connector between disjoint
 full and almost-full separator rows. The outside sets are the actual
 components of the graph left after deletion. -/
-structure DistantRowConnector {V : Type u} [Fintype V] [DecidableEq V]
+structure q17 {V : Type u} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (U : Finset V) {I : Type u} [Fintype I] [DecidableEq I]
     (C : I → Set V) (R : U → Finset I) (d : ℕ) (center : Fin (d+1) ↪ U) : Prop where
   component_nonempty : ∀ i, (C i).Nonempty
@@ -909,11 +908,11 @@ structure DistantRowConnector {V : Type u} [Fintype V] [DecidableEq V]
   separated_centers : ∀ i j : Fin (d+1), i.val + 1 < j.val →
     ¬ G.Adj (center i).val (center j).val ∧ Disjoint (R (center i)) (R (center j))
 
-private theorem compatible_size_bound {U I : Type*} [DecidableEq I]
+private theorem q14 {U I : Type*} [DecidableEq I]
     (R : U → Finset I) (K : SimpleGraph U) (k : ℕ)
     (hdist : ∀ u v, u ≠ v → (K.Adj u v ∨ (R u ∩ R v).Nonempty) →
       ((R u \ R v) ∪ (R v \ R u)).card ≤ k)
-    {a b : U} (h : (separatorCompatibility K R).Adj a b) :
+    {a b : U} (h : (q13 K R).Adj a b) :
     (R a).card + (R b).card ≤ k + 2 * (R a ∩ R b).card := by
   have hb := hdist a b h.1 h.2
   have hdis : Disjoint (R a \ R b) (R b \ R a) := by
@@ -928,27 +927,27 @@ private theorem compatible_size_bound {U I : Type*} [DecidableEq I]
 
 /-- Disjoint rows whose total size exceeds 2k have no compatibility edge
 and no common compatibility neighbor. -/
-theorem distant_rows_of_disjoint_large_sets {U I : Type*} [DecidableEq I]
+theorem q1 {U I : Type*} [DecidableEq I]
     (R : U → Finset I) (K : SimpleGraph U) (k : ℕ)
     (hdist : ∀ u v, u ≠ v → (K.Adj u v ∨ (R u ∩ R v).Nonempty) →
       ((R u \ R v) ∪ (R v \ R u)).card ≤ k)
     {a b : U} (hdisj : Disjoint (R a) (R b)) (hlarge : 2*k < (R a).card + (R b).card) :
-    a ≠ b ∧ ¬ (separatorCompatibility K R).Adj a b ∧
-      ∀ w, ¬ ((separatorCompatibility K R).Adj a w ∧
-        (separatorCompatibility K R).Adj w b) := by
+    a ≠ b ∧ ¬ (q13 K R).Adj a b ∧
+      ∀ w, ¬ ((q13 K R).Adj a w ∧
+        (q13 K R).Adj w b) := by
   refine ⟨?_, ?_, ?_⟩
   · intro he
     subst b
     have hz : R a = ∅ := disjoint_self.mp hdisj
     simp [hz] at hlarge
   · intro he
-    have hb := compatible_size_bound R K k hdist he
+    have hb := q14 R K k hdist he
     have hz : R a ∩ R b = ∅ := disjoint_iff_inter_eq_empty.mp hdisj
     simp only [hz, card_empty, mul_zero, add_zero] at hb
     omega
   · intro w he
-    have hl := compatible_size_bound R K k hdist he.1
-    have hr := compatible_size_bound R K k hdist he.2
+    have hl := q14 R K k hdist he.1
+    have hr := q14 R K k hdist he.2
     have hlt : (R w).card < (R a ∩ R w).card + (R w ∩ R b).card := by omega
     obtain ⟨x,hx⟩ := inter_nonempty_of_card_lt_card_add_card inter_subset_right inter_subset_left hlt
     obtain ⟨hL,hR⟩ := mem_inter.mp hx
@@ -956,12 +955,12 @@ theorem distant_rows_of_disjoint_large_sets {U I : Type*} [DecidableEq I]
 
 /-- An induced-tree bound on distant compatibility rows suffices for the
 component-count conclusion for every separator. -/
-theorem all_separator_component_bound_of_distant_rows {V : Type u}
+theorem q0 {V : Type u}
     [Fintype V] [DecidableEq V] [Nontrivial V] {G : SimpleGraph V}
-    (large_tree_of_distant_rows :
+    (q8 :
       ∀ {I : Type u} [Fintype I] [DecidableEq I] {U : Finset V} {C : I → Set V}
         {R : U → Finset I} {d : ℕ} {center : Fin (d+1) ↪ U},
-        DistantRowConnector G U C R d center →
+        q17 G U C R d center →
           vertexConnectivity G + 3 ≤ largestInducedTreeSize G)
     (hG : G.Connected) (ht : largestInducedTreeSize G - 2 ≤ vertexConnectivity G) :
     ∀ U : Finset V, Nat.card (G.induce ((U : Set V)ᶜ)).ConnectedComponent ≤ U.card + 1 := by
@@ -1009,7 +1008,7 @@ theorem all_separator_component_bound_of_distant_rows {V : Type u}
   obtain ⟨R,hR,hcol,hrow,hdist⟩ := separator_incidence_partial U C hCn hCo hCc
     (fun he hx hy => hCs he hx hy) ht
   let Ksep := G.induce (U : Set V)
-  let H := separatorCompatibility Ksep R
+  let H := q13 Ksep R
   have hcompat (u v : U) (huv : u ≠ v) (h : Ksep.Adj u v ∨ (R u ∩ R v).Nonempty) :
       ((R u \ R v) ∪ (R v \ R u)).card ≤ vertexConnectivity G := by
     apply hdist u v huv
@@ -1070,25 +1069,25 @@ theorem all_separator_component_bound_of_distant_rows {V : Type u}
     have hdisj : Disjoint (R a) (R b) := disjoint_iff_inter_eq_empty.mpr hn
     have hlarge : 2 * vertexConnectivity G < (R a).card + (R b).card := by omega
     obtain ⟨hne, hnot, hno2⟩ :=
-      distant_rows_of_disjoint_large_sets R Ksep _ hcompat hdisj hlarge
-    have hdl := connector_dist_ge_three (hreach a b) hne hnot hno2
+      q1 R Ksep _ hcompat hdisj hlarge
+    have hdl := q11 (hreach a b) hne hnot hno2
     obtain ⟨d, center, hde, hf, hl, hstep, hgap⟩ :=
-      separator_shortest_connector Ksep R (hreach a b)
+      q5 Ksep R (hreach a b)
     have hd : 3 ≤ d := hde.symm ▸ hdl
-    have profile : DistantRowConnector G U C R d center :=
+    have profile : q17 G U C R d center :=
       ⟨hCn, hCo, hCc, @hCs, hconn, hR, hcol, hrow, hcompat, hd,
        hf.symm ▸ ha, hl.symm ▸ hb, hf.symm ▸ hl.symm ▸ hdisj, hstep, hgap⟩
-    have ht' := large_tree_of_distant_rows profile
+    have ht' := q8 profile
     omega
   simpa only [Fintype.card_coe] using
-    incidence_cut_bound_of_full_overlap R Ksep.Adj _ hk hcol hrow hcompat hoverlap
+    q2 R Ksep.Adj _ hk hcol hrow hcompat hoverlap
 
 /-- In the ambient graph the distant-row profile gives an induced tree
 with at least four more vertices than the vertex connectivity. -/
-theorem large_tree_of_distant_row_profile {V : Type u} [Fintype V] [DecidableEq V]
+theorem q3 {V : Type u} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {I : Type u} [Fintype I] [DecidableEq I] {U : Finset V}
     {C : I → Set V} {R : U → Finset I} {d : ℕ} {center : Fin (d+1) ↪ U}
-    (D : DistantRowConnector G U C R d center) :
+    (D : q17 G U C R d center) :
     vertexConnectivity G + 4 ≤ largestInducedTreeSize G := by
   let c : Fin (d+1) ↪ V := center.trans ⟨Subtype.val,Subtype.val_injective⟩
   let S (i : Fin (d+1)) := R (center i)
@@ -1116,7 +1115,7 @@ theorem large_tree_of_distant_row_profile {V : Type u} [Fintype V] [DecidableEq 
       exact Finset.disjoint_left.mp (D.separated_centers j i he).2 hj hi
     · by_contra! he
       exact Finset.disjoint_left.mp (D.separated_centers i j he).2 hi hj
-  have htree := large_tree_of_distant_rows (G := G) (by have := D.length_bound; omega)
+  have htree := q8 (G := G) (by have := D.length_bound; omega)
     c C S ht ho (fun _ _ he _ hx _ hy => D.component_separated he hx hy)
     D.component_connected hc hclose hnear
   change 2*d + (R (center 0)).card + (R (center (Fin.last d))).card ≤
@@ -1132,8 +1131,8 @@ theorem all_separator_component_bound {V : Type u}
     [Fintype V] [DecidableEq V] [Nontrivial V] {G : SimpleGraph V}
     (hG : G.Connected) (ht : largestInducedTreeSize G - 2 ≤ vertexConnectivity G) :
     ∀ U : Finset V, Nat.card (G.induce ((U : Set V)ᶜ)).ConnectedComponent ≤ U.card + 1 :=
-  all_separator_component_bound_of_distant_rows
-    (fun D => Nat.le_trans (by omega) (large_tree_of_distant_row_profile D)) hG ht
+  q0
+    (fun D => Nat.le_trans (by omega) (q3 D)) hG ht
 end
 end Graph199
 

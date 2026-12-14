@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_265382
+open Polynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_265382.main := by
   intro K _ _ _ hng α β _ hconj hgen ⟨b, c, hp⟩
@@ -13,16 +14,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_265382.main := by
     have hb' : (b : K) = -(α ^ 2 + β ^ 2) := by linear_combination hsum
     have hc' : (c : K) = α ^ 2 * β ^ 2 := by rw [hb'] at ha; linear_combination ha
     have hf : (minpoly ℚ α).map (algebraMap ℚ K) =
-        (Polynomial.X - Polynomial.C α) * (Polynomial.X - Polynomial.C (-α)) *
-        (Polynomial.X - Polynomial.C β) * (Polynomial.X - Polynomial.C (-β)) := by
-      rw [hp]; simp [Polynomial.map_X, Polynomial.map_C]
-      change Polynomial.X ^ 4 + Polynomial.C (b : K) * Polynomial.X ^ 2 + Polynomial.C (c : K) = _
+        (X - C α) * (X - C (-α)) *
+        (X - C β) * (X - C (-β)) := by
+      rw [hp]; simp [map_X, map_C]
+      change X ^ 4 + C (b : K) * X ^ 2 + C (c : K) = _
       rw [hb', hc']; simp; ring
     have : (minpoly ℚ α).IsSplittingField ℚ K := isSplittingField_iff_intermediateField.2
-      ⟨hf ▸ (((Polynomial.Splits.X_sub_C _).mul (.X_sub_C _)).mul (.X_sub_C _)).mul (.X_sub_C _), by
+      ⟨hf ▸ (((Splits.X_sub_C _).mul (.X_sub_C _)).mul (.X_sub_C _)).mul (.X_sub_C _), by
         apply top_unique; rw [← hgen]; apply IntermediateField.adjoin.mono
         exact Set.singleton_subset_iff.2
-          ((Polynomial.mem_rootSet_of_ne (minpoly.ne_zero (Algebra.IsIntegral.isIntegral α))).2 (minpoly.aeval ℚ α))⟩
+          ((mem_rootSet_of_ne (minpoly.ne_zero (Algebra.IsIntegral.isIntegral α))).2 (minpoly.aeval ℚ α))⟩
     exact hng (isGalois_iff.2 ⟨inferInstance, Normal.of_isSplittingField (minpoly ℚ α)⟩)
   refine ⟨hs, ?_⟩
   rcases hs with rfl | rfl
@@ -31,3 +32,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_265382.main := by
       rintro _ (rfl | rfl)
       · exact Algebra.subset_adjoin rfl
       · exact neg_mem (Algebra.subset_adjoin rfl)) (Algebra.adjoin_mono (by simp))
+

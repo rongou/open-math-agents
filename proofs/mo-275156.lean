@@ -1,16 +1,16 @@
 import OMAStatements.S_mo_275156
 import Mathlib
 open scoped Matrix.Norms.Elementwise
-open OMA.S_mo_275156
+open OMA.S_mo_275156 Matrix
 namespace Counter
-private def X : M := !![0,0,0,0;0,0,1,0;0,-1,0,0;0,0,0,0]
-private def Y : M := !![0,0,0,0;0,0,0,0;0,0,0,1;0,0,-1,0]
-private def oneform (k : Fin 4) (Z : M) : Field := fun i _ => if i = k then Z else 0
-private theorem rotationX : X.transpose * η + η * X = 0 := by
- ext i j; fin_cases i <;> fin_cases j <;> norm_num [X, η, Matrix.mul_apply, Fin.sum_univ_four, Matrix.diagonal_apply, Matrix.transpose_apply]
-private theorem rotationY : Y.transpose * η + η * Y = 0 := by
- ext i j; fin_cases i <;> fin_cases j <;> norm_num [Y, η, Matrix.mul_apply, Fin.sum_univ_four, Matrix.diagonal_apply, Matrix.transpose_apply]
-private theorem good (k : Fin 4) (Z : M) (h : Z.transpose * η + η * Z = 0) : spin (oneform k Z) ∧ flat (oneform k Z) := by
+def X : M := !![0,0,0,0;0,0,1,0;0,-1,0,0;0,0,0,0]
+def Y : M := !![0,0,0,0;0,0,0,0;0,0,0,1;0,0,-1,0]
+def oneform (k : Fin 4) (Z : M) : Field := fun i _ => if i = k then Z else 0
+theorem rotationX : X.transpose * η + η * X = 0 := by
+ ext i j; fin_cases i <;> fin_cases j <;> norm_num [X, η, mul_apply, Fin.sum_univ_four, diagonal_apply, transpose_apply]
+theorem rotationY : Y.transpose * η + η * Y = 0 := by
+ ext i j; fin_cases i <;> fin_cases j <;> norm_num [Y, η, mul_apply, Fin.sum_univ_four, diagonal_apply, transpose_apply]
+theorem good (k : Fin 4) (Z : M) (h : Z.transpose * η + η * Z = 0) : spin (oneform k Z) ∧ flat (oneform k Z) := by
  have hd (i : Fin 4) : fderiv ℝ (oneform k Z i) = 0 := by
    by_cases hi : i = k
    · rw [show oneform k Z i = Function.const E Z by funext x; simp [oneform, hi]]
@@ -46,5 +46,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_275156.main) := by
    exact fderiv_const Y
  rw [hC0, hC1] at hCflat
  have hc := congrArg (fun m : M => m 1 3) hCflat
- norm_num [C, oneform, X, Y, Matrix.mul_apply, Fin.sum_univ_four] at hc
- exact one_ne_zero (show (1 : ℝ) = 0 from hc)
+ norm_num [C, oneform, X, Y, mul_apply, Fin.sum_univ_four] at hc
+ exact one_ne_zero hc

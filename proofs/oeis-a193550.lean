@@ -74,9 +74,6 @@ private lemma catSeries_eq : catSeries = 1 + PowerSeries.X * catSeries ^ 2 := by
       simp only [catSeries, PowerSeries.coeff_mk, catCoeffs]
       rw [Fin.sum_univ_eq_sum_range (fun k => catCoeffs k * catCoeffs (n - k))]
 
-private lemma coeff_zero_catSeries : PowerSeries.coeff 0 catSeries = 1 := by
-  simp [catSeries, catCoeffs]
-
 /-- Key Catalan identity: `(1 - 2 * X - X^2 * C^2) * C^2 = 1` in `ℤ[[X]]`! -/
 private lemma catSeries_sq_inv :
     (1 - PowerSeries.C 2 * PowerSeries.X - PowerSeries.X ^ 2 * catSeries ^ 2) * catSeries ^ 2 = 1 := by
@@ -222,6 +219,59 @@ private lemma coeff_zero_cfTail (d k : ℕ) : PowerSeries.coeff 0 (cfTail d k) =
           PowerSeries.constantCoeff_X, mul_zero, zero_mul, sub_zero, one_mul,
           ← PowerSeries.coeff_zero_eq_constantCoeff, coeff_zero_invOne]
 
+private lemma coeff_cfTail_step {w : ℚ} {N₁ N₂ : PowerSeries ℚ} {m : ℕ}
+    (hN_agree : ∀ r ≤ m, PowerSeries.coeff r N₁ = PowerSeries.coeff r N₂) :
+    PowerSeries.coeff (m + 1) ((1 - PowerSeries.C w * PowerSeries.X * N₁) *
+        invOne (1 - PowerSeries.C w * PowerSeries.X * (1 + N₁))) =
+      PowerSeries.coeff (m + 1) ((1 - PowerSeries.C w * PowerSeries.X * N₂) *
+        invOne (1 - PowerSeries.C w * PowerSeries.X * (1 + N₂))) := by
+  have hX_agree : ∀ (f₁ f₂ : PowerSeries ℚ), (∀ r ≤ m, PowerSeries.coeff r f₁ = PowerSeries.coeff r f₂) →
+      ∀ r ≤ m + 1, PowerSeries.coeff r (PowerSeries.X * f₁) = PowerSeries.coeff r (PowerSeries.X * f₂) := by
+    intro f₁ f₂ hf r hr
+    cases r with
+    | zero => rw [PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_zero_X_mul]
+    | succ r => rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_succ_X_mul, hf r (by omega)]
+  have hnum_agree : ∀ r ≤ m + 1,
+      PowerSeries.coeff r (1 - PowerSeries.C w * PowerSeries.X * N₁) =
+      PowerSeries.coeff r (1 - PowerSeries.C w * PowerSeries.X * N₂) := by
+    intro r hr
+    rw [map_sub, map_sub, mul_assoc, mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
+        hX_agree N₁ N₂ hN_agree r hr]
+  have hden_agree : ∀ r ≤ m + 1,
+      PowerSeries.coeff r (1 - PowerSeries.C w * PowerSeries.X * (1 + N₁)) =
+      PowerSeries.coeff r (1 - PowerSeries.C w * PowerSeries.X * (1 + N₂)) := by
+    intro r hr
+    rw [map_sub, map_sub, mul_assoc, mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul]
+    congr 2
+    exact hX_agree (1 + N₁) (1 + N₂) (fun j hj => by rw [map_add, map_add, hN_agree j hj]) r hr
+  have hinv_agree : ∀ r ≤ m + 1,
+      PowerSeries.coeff r (invOne (1 - PowerSeries.C w * PowerSeries.X * (1 + N₁))) =
+      PowerSeries.coeff r (invOne (1 - PowerSeries.C w * PowerSeries.X * (1 + N₂))) := by
+    intro r
+    induction r using Nat.strong_induction_on with
+    | h r ihr =>
+      intro hr
+      cases r with
+      | zero => rw [coeff_zero_invOne, coeff_zero_invOne]
+      | succ r =>
+          simp only [invOne, PowerSeries.coeff_mk, invOneCoeffs]
+          congr 1
+          refine Finset.sum_congr rfl fun j _ => ?_
+          have hj := j.isLt
+          rw [hden_agree (j.val + 1) (by omega)]
+          congr 1
+          simpa [invOne] using ihr (r - j.val) (by omega) (by omega)
+  rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul,
+      Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+        (fun a b => PowerSeries.coeff a (1 - PowerSeries.C w * PowerSeries.X * N₁) *
+          PowerSeries.coeff b (invOne (1 - PowerSeries.C w * PowerSeries.X * (1 + N₁)))),
+      Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+        (fun a b => PowerSeries.coeff a (1 - PowerSeries.C w * PowerSeries.X * N₂) *
+          PowerSeries.coeff b (invOne (1 - PowerSeries.C w * PowerSeries.X * (1 + N₂))))]
+  refine Finset.sum_congr rfl fun a ha => ?_
+  have ham : a ≤ m + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
+  rw [hnum_agree a ham, hinv_agree (m + 1 - a) (by omega)]
+
 /-- Key congruence: `cfTail d₁ k` and `cfTail d₂ k` agree through degree `min d₁ d₂`! -/
 private lemma cfTail_agree :
     ∀ (m d₁ d₂ k : ℕ), m ≤ d₁ → m ≤ d₂ →
@@ -241,52 +291,7 @@ private lemma cfTail_agree :
         set N₂ := cfTail d₂' (k + 1)
         have hN_agree : ∀ r ≤ m, PowerSeries.coeff r N₁ = PowerSeries.coeff r N₂ := fun r hr =>
           ih r (by omega) d₁' d₂' (k + 1) (by omega) (by omega)
-        have hX_agree : ∀ (f₁ f₂ : PowerSeries ℚ), (∀ r ≤ m, PowerSeries.coeff r f₁ = PowerSeries.coeff r f₂) →
-            ∀ r ≤ m + 1, PowerSeries.coeff r (PowerSeries.X * f₁) = PowerSeries.coeff r (PowerSeries.X * f₂) := by
-          intro f₁ f₂ hf r hr
-          cases r with
-          | zero => rw [PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_zero_X_mul]
-          | succ r => rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_succ_X_mul, hf r (by omega)]
-        have hnum_agree : ∀ r ≤ m + 1,
-            PowerSeries.coeff r (1 - PowerSeries.C w * PowerSeries.X * N₁) =
-            PowerSeries.coeff r (1 - PowerSeries.C w * PowerSeries.X * N₂) := by
-          intro r hr
-          rw [map_sub, map_sub, mul_assoc, mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
-              hX_agree N₁ N₂ hN_agree r hr]
-        have hden_agree : ∀ r ≤ m + 1,
-            PowerSeries.coeff r (1 - PowerSeries.C w * PowerSeries.X * (1 + N₁)) =
-            PowerSeries.coeff r (1 - PowerSeries.C w * PowerSeries.X * (1 + N₂)) := by
-          intro r hr
-          rw [map_sub, map_sub, mul_assoc, mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul]
-          congr 2
-          exact hX_agree (1 + N₁) (1 + N₂) (fun j hj => by rw [map_add, map_add, hN_agree j hj]) r hr
-        have hinv_agree : ∀ r ≤ m + 1,
-            PowerSeries.coeff r (invOne (1 - PowerSeries.C w * PowerSeries.X * (1 + N₁))) =
-            PowerSeries.coeff r (invOne (1 - PowerSeries.C w * PowerSeries.X * (1 + N₂))) := by
-          intro r
-          induction r using Nat.strong_induction_on with
-          | h r ihr =>
-            intro hr
-            cases r with
-            | zero => rw [coeff_zero_invOne, coeff_zero_invOne]
-            | succ r =>
-                simp only [invOne, PowerSeries.coeff_mk, invOneCoeffs]
-                congr 1
-                refine Finset.sum_congr rfl fun j _ => ?_
-                have hj := j.isLt
-                rw [hden_agree (j.val + 1) (by omega)]
-                congr 1
-                simpa [invOne] using ihr (r - j.val) (by omega) (by omega)
-        rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul,
-            Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-              (fun a b => PowerSeries.coeff a (1 - PowerSeries.C w * PowerSeries.X * N₁) *
-                PowerSeries.coeff b (invOne (1 - PowerSeries.C w * PowerSeries.X * (1 + N₁)))),
-            Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-              (fun a b => PowerSeries.coeff a (1 - PowerSeries.C w * PowerSeries.X * N₂) *
-                PowerSeries.coeff b (invOne (1 - PowerSeries.C w * PowerSeries.X * (1 + N₂))))]
-        refine Finset.sum_congr rfl fun a ha => ?_
-        have ham : a ≤ m + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
-        rw [hnum_agree a ham, hinv_agree (m + 1 - a) (by omega)]
+        exact coeff_cfTail_step hN_agree
 
 /-- Integer version of the Catalan-seeded tail `A_k`, satisfying
 `A_k = 1 + w_k * X * C^2 * (1 + 4 * X * H_k)` in `ℤ[[X]]` for ALL `d` and `k`! -/
@@ -419,52 +424,7 @@ private lemma cfTailInt_agree_cfTail :
           push_cast; rfl
         rw [hmap_step]
         simp only [cfTail]
-        have hX_agree : ∀ (f₁ f₂ : PowerSeries ℚ), (∀ r ≤ m, PowerSeries.coeff r f₁ = PowerSeries.coeff r f₂) →
-            ∀ r ≤ m + 1, PowerSeries.coeff r (PowerSeries.X * f₁) = PowerSeries.coeff r (PowerSeries.X * f₂) := by
-          intro f₁ f₂ hf r hr
-          cases r with
-          | zero => rw [PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_zero_X_mul]
-          | succ r => rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_succ_X_mul, hf r (by omega)]
-        have hnum_agree : ∀ r ≤ m + 1,
-            PowerSeries.coeff r (1 - PowerSeries.C wQ * PowerSeries.X * N₁) =
-            PowerSeries.coeff r (1 - PowerSeries.C wQ * PowerSeries.X * N₂) := by
-          intro r hr
-          rw [map_sub, map_sub, mul_assoc, mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
-              hX_agree N₁ N₂ hN_agree r hr]
-        have hden_agree : ∀ r ≤ m + 1,
-            PowerSeries.coeff r (1 - PowerSeries.C wQ * PowerSeries.X * (1 + N₁)) =
-            PowerSeries.coeff r (1 - PowerSeries.C wQ * PowerSeries.X * (1 + N₂)) := by
-          intro r hr
-          rw [map_sub, map_sub, mul_assoc, mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul]
-          congr 2
-          exact hX_agree (1 + N₁) (1 + N₂) (fun j hj => by rw [map_add, map_add, hN_agree j hj]) r hr
-        have hinv_agree : ∀ r ≤ m + 1,
-            PowerSeries.coeff r (invOne (1 - PowerSeries.C wQ * PowerSeries.X * (1 + N₁))) =
-            PowerSeries.coeff r (invOne (1 - PowerSeries.C wQ * PowerSeries.X * (1 + N₂))) := by
-          intro r
-          induction r using Nat.strong_induction_on with
-          | h r ihr =>
-            intro hr
-            cases r with
-            | zero => rw [coeff_zero_invOne, coeff_zero_invOne]
-            | succ r =>
-                simp only [invOne, PowerSeries.coeff_mk, invOneCoeffs]
-                congr 1
-                refine Finset.sum_congr rfl fun j _ => ?_
-                have hj := j.isLt
-                rw [hden_agree (j.val + 1) (by omega)]
-                congr 1
-                simpa [invOne] using ihr (r - j.val) (by omega) (by omega)
-        rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul,
-            Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-              (fun a b => PowerSeries.coeff a (1 - PowerSeries.C wQ * PowerSeries.X * N₁) *
-                PowerSeries.coeff b (invOne (1 - PowerSeries.C wQ * PowerSeries.X * (1 + N₁)))),
-            Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-              (fun a b => PowerSeries.coeff a (1 - PowerSeries.C wQ * PowerSeries.X * N₂) *
-                PowerSeries.coeff b (invOne (1 - PowerSeries.C wQ * PowerSeries.X * (1 + N₂))))]
-        refine Finset.sum_congr rfl fun a ha => ?_
-        have ham : a ≤ m + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
-        rw [hnum_agree a ham, hinv_agree (m + 1 - a) (by omega)]
+        exact coeff_cfTail_step hN_agree
 
 theorem main_proof :
     ∃ S : PowerSeries ℤ,

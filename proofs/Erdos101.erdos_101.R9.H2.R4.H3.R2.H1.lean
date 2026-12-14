@@ -1,5 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R9_H2_R4_H3_R2
-import Mathlib
+open Finset
 
 -- Step Erdos101.erdos_101.R9.H2.R4.H3.R2.H1: hypothesis H1 of reduction Erdos101.erdos_101.R9.H2.R4.H3.R2
 
@@ -35,19 +35,19 @@ theorem rainbow_core {T L : Type} (V : Finset T) (W : Finset L) (R : L → T →
       | (simp [Fintype.card_perm, Nat.factorial])
       | decide
   have key : ∀ w ∈ W, Fintype.card ((↥V) → Fin 4) * 24
-      ≤ (Finset.univ.filter (fun χ : (↥V) → Fin 4 => good w χ)).card * 256 := by
+      ≤ (univ.filter (fun χ : (↥V) → Fin 4 => good w χ)).card * 256 := by
     intro w hw
     have hQ : (V.filter (fun p => R w p)).card = 4 :=
-      h4 w hw _ (fun p => Finset.mem_filter)
+      h4 w hw _ (fun p => mem_filter)
     have hQ' : Fintype.card (↥(V.filter (fun p => R w p))) = 4 := by
       rw [Fintype.card_coe]
       exact hQ
     obtain ⟨e⟩ : Nonempty (↥(V.filter (fun p => R w p)) ≃ Fin 4) :=
       ⟨Fintype.equivFinOfCardEq hQ'⟩
     have hmemV : ∀ k : Fin 4, ((e.symm k : ↥(V.filter (fun p => R w p))) : T) ∈ V :=
-      fun k => (Finset.mem_filter.mp (e.symm k).2).1
+      fun k => (mem_filter.mp (e.symm k).2).1
     have hmemR : ∀ k : Fin 4, R w ((e.symm k : ↥(V.filter (fun p => R w p))) : T) :=
-      fun k => (Finset.mem_filter.mp (e.symm k).2).2
+      fun k => (mem_filter.mp (e.symm k).2).2
     obtain ⟨Φ1, hΦ1⟩ : ∃ Φ1 : ((↥V) → Fin 4) → Equiv.Perm (Fin 4) → ((↥V) → Fin 4),
         ∀ χ σ q, Φ1 χ σ q
           = if h : (q : T) ∈ V.filter (fun p => R w p) then σ (e ⟨q, h⟩) else χ q :=
@@ -88,13 +88,13 @@ theorem rainbow_core {T L : Type} (V : Finset T) (W : Finset L) (R : L → T →
       intro χ σ
       rw [hgood]
       intro k
-      rw [Finset.card_eq_one]
+      rw [card_eq_one]
       refine ⟨((e.symm (σ.symm k) : ↥(V.filter (fun p => R w p))) : T), ?_⟩
       ext p
-      rw [Finset.mem_filter, Finset.mem_filter, Finset.mem_singleton]
+      rw [mem_filter, mem_filter, mem_singleton]
       constructor
       · rintro ⟨⟨hpV, hpk⟩, hpR⟩
-        have hpQ : p ∈ V.filter (fun p => R w p) := Finset.mem_filter.mpr ⟨hpV, hpR⟩
+        have hpQ : p ∈ V.filter (fun p => R w p) := mem_filter.mpr ⟨hpV, hpR⟩
         rw [hg, dif_pos hpV, hΦ1, dif_pos hpQ] at hpk
         have hk : σ (e ⟨p, hpQ⟩) = k := hpk
         have hk2 : e ⟨p, hpQ⟩ = σ.symm k := by
@@ -113,57 +113,57 @@ theorem rainbow_core {T L : Type} (V : Finset T) (W : Finset L) (R : L → T →
         first
           | (rw [e1, Equiv.apply_symm_apply])
           | simp
-    have hle := Finset.card_le_card_of_injOn
-      (s := (Finset.univ : Finset (((↥V) → Fin 4) × Equiv.Perm (Fin 4))))
-      (t := (Finset.univ.filter (fun χ : (↥V) → Fin 4 => good w χ)) ×ˢ
-        (Finset.univ : Finset (Fin 4 → Fin 4)))
+    have hle := card_le_card_of_injOn
+      (s := (univ : Finset (((↥V) → Fin 4) × Equiv.Perm (Fin 4))))
+      (t := (univ.filter (fun χ : (↥V) → Fin 4 => good w χ)) ×ˢ
+        (univ : Finset (Fin 4 → Fin 4)))
       (fun x => (Φ1 x.1 x.2, Φ2 x.1))
-      (fun x _ => Finset.mem_coe.mpr (Finset.mem_product.mpr
-        ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgoodΦ x.1 x.2⟩, Finset.mem_univ _⟩))
+      (fun x _ => mem_coe.mpr (mem_product.mpr
+        ⟨mem_filter.mpr ⟨mem_univ _, hgoodΦ x.1 x.2⟩, mem_univ _⟩))
       (fun x _ y _ h => Prod.ext
         (hinjχ x.1 y.1 x.2 y.2 (Prod.ext_iff.mp h).1 (Prod.ext_iff.mp h).2)
         (hinjσ x.1 y.1 x.2 y.2 (Prod.ext_iff.mp h).1))
     calc Fintype.card ((↥V) → Fin 4) * 24
-        = (Finset.univ : Finset (((↥V) → Fin 4) × Equiv.Perm (Fin 4))).card := by
-          rw [Finset.card_univ, Fintype.card_prod, h24]
-      _ ≤ ((Finset.univ.filter (fun χ : (↥V) → Fin 4 => good w χ)) ×ˢ
-          (Finset.univ : Finset (Fin 4 → Fin 4))).card := hle
-      _ = (Finset.univ.filter (fun χ : (↥V) → Fin 4 => good w χ)).card * 256 := by
-          rw [Finset.card_product, Finset.card_univ, h256]
-  have hswap : ∑ w ∈ W, (Finset.univ.filter (fun χ : (↥V) → Fin 4 => good w χ)).card
+        = (univ : Finset (((↥V) → Fin 4) × Equiv.Perm (Fin 4))).card := by
+          rw [card_univ, Fintype.card_prod, h24]
+      _ ≤ ((univ.filter (fun χ : (↥V) → Fin 4 => good w χ)) ×ˢ
+          (univ : Finset (Fin 4 → Fin 4))).card := hle
+      _ = (univ.filter (fun χ : (↥V) → Fin 4 => good w χ)).card * 256 := by
+          rw [card_product, card_univ, h256]
+  have hswap : ∑ w ∈ W, (univ.filter (fun χ : (↥V) → Fin 4 => good w χ)).card
       = ∑ χ : (↥V) → Fin 4, (W.filter (fun w => good w χ)).card := by
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
-  obtain ⟨χ, -, hχ⟩ := Finset.exists_max_image (Finset.univ : Finset ((↥V) → Fin 4))
-    (fun χ => (W.filter (fun w => good w χ)).card) Finset.univ_nonempty
+    simp only [card_filter]
+    exact sum_comm
+  obtain ⟨χ, -, hχ⟩ := exists_max_image (univ : Finset ((↥V) → Fin 4))
+    (fun χ => (W.filter (fun w => good w χ)).card) univ_nonempty
   have hN : 0 < Fintype.card ((↥V) → Fin 4) := Fintype.card_pos
   have hmain : 3 * W.card ≤ 32 * (W.filter (fun w => good w χ)).card := by
     have h1 : (W.card * 24) * Fintype.card ((↥V) → Fin 4)
         ≤ (256 * (W.filter (fun w => good w χ)).card) * Fintype.card ((↥V) → Fin 4) := by
       calc (W.card * 24) * Fintype.card ((↥V) → Fin 4)
           = ∑ _w ∈ W, Fintype.card ((↥V) → Fin 4) * 24 := by
-            rw [Finset.sum_const, smul_eq_mul]
+            rw [sum_const, smul_eq_mul]
             ring
-        _ ≤ ∑ w ∈ W, (Finset.univ.filter (fun χ : (↥V) → Fin 4 => good w χ)).card * 256 :=
-            Finset.sum_le_sum key
-        _ = (∑ w ∈ W, (Finset.univ.filter (fun χ : (↥V) → Fin 4 => good w χ)).card) * 256 :=
-            (Finset.sum_mul _ _ _).symm
+        _ ≤ ∑ w ∈ W, (univ.filter (fun χ : (↥V) → Fin 4 => good w χ)).card * 256 :=
+            sum_le_sum key
+        _ = (∑ w ∈ W, (univ.filter (fun χ : (↥V) → Fin 4 => good w χ)).card) * 256 :=
+            (sum_mul _ _ _).symm
         _ = (∑ χ' : (↥V) → Fin 4, (W.filter (fun w => good w χ')).card) * 256 := by
             rw [hswap]
         _ ≤ (∑ _χ' : (↥V) → Fin 4, (W.filter (fun w => good w χ)).card) * 256 :=
             Nat.mul_le_mul_right _
-              (Finset.sum_le_sum (fun χ' _ => hχ χ' (Finset.mem_univ χ')))
+              (sum_le_sum (fun χ' _ => hχ χ' (mem_univ χ')))
         _ = (256 * (W.filter (fun w => good w χ)).card) * Fintype.card ((↥V) → Fin 4) := by
-            rw [Finset.sum_const, smul_eq_mul, Finset.card_univ]
+            rw [sum_const, smul_eq_mul, card_univ]
             ring
     have h2 := Nat.le_of_mul_le_mul_right h1 hN
     omega
-  refine ⟨g χ, W.filter (fun w => good w χ), Finset.filter_subset _ _, hmain, ?_⟩
+  refine ⟨g χ, W.filter (fun w => good w χ), filter_subset _ _, hmain, ?_⟩
   intro w hw k F hF
-  have hgw := (hgood w χ).mp (Finset.mem_filter.mp hw).2 k
+  have hgw := (hgood w χ).mp (mem_filter.mp hw).2 k
   have hFe : F = (V.filter (fun p => g χ p = k)).filter (fun p => R w p) := by
     ext p
-    rw [hF p, Finset.mem_filter, Finset.mem_filter]
+    rw [hF p, mem_filter, mem_filter]
   rw [hFe]
   exact hgw
 
@@ -178,29 +178,29 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R4_H3_R2.H1 := by
     (by
       intro w hw F hF
       have h := h4 w hw
-      refine Eq.trans (congrArg Finset.card ?_) h
+      refine Eq.trans (congrArg card ?_) h
       ext p
       constructor
       · intro hp
-        exact Finset.mem_filter.mpr ((hF p).mp hp)
+        exact mem_filter.mpr ((hF p).mp hp)
       · intro hp
-        exact (hF p).mpr (Finset.mem_filter.mp hp))
-  refine ⟨fun i => V.filter (fun p => g p = i), W', fun i => Finset.filter_subset _ _,
+        exact (hF p).mpr (mem_filter.mp hp))
+  refine ⟨fun i => V.filter (fun p => g p = i), W', fun i => filter_subset _ _,
     hW'W, ?_, ?_, hcount, ?_⟩
   · ext p
     constructor
     · intro hp
-      obtain ⟨i, _, hpi⟩ := Finset.mem_biUnion.mp hp
-      exact (Finset.mem_filter.mp hpi).1
+      obtain ⟨i, _, hpi⟩ := mem_biUnion.mp hp
+      exact (mem_filter.mp hpi).1
     · intro hp
-      exact Finset.mem_biUnion.mpr ⟨g p, Finset.mem_univ _, Finset.mem_filter.mpr ⟨hp, rfl⟩⟩
+      exact mem_biUnion.mpr ⟨g p, mem_univ _, mem_filter.mpr ⟨hp, rfl⟩⟩
   · intro i j hij
-    exact Finset.disjoint_filter.mpr (fun p _ h1 h2 => hij (h1.symm.trans h2))
+    exact disjoint_filter.mpr (fun p _ h1 h2 => hij (h1.symm.trans h2))
   · intro w hw i
     refine hgood w hw i _ ?_
     intro p
     constructor
     · intro hp
-      exact ⟨Finset.mem_filter.mp (Finset.mem_filter.mp hp).1, (Finset.mem_filter.mp hp).2⟩
+      exact ⟨mem_filter.mp (mem_filter.mp hp).1, (mem_filter.mp hp).2⟩
     · intro hp
-      exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr hp.1, hp.2⟩
+      exact mem_filter.mpr ⟨mem_filter.mpr hp.1, hp.2⟩

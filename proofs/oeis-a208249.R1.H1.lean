@@ -1,120 +1,109 @@
 import OMAReductions.R_oeis_a208249_R1
+import Mathlib
 
--- Step oeis-a208249.R1.H1: hypothesis H1 of reduction oeis-a208249.R1
--- Credit: @edward
+namespace PracAux
 
-open OMA.S_oeis_a208249
+def Good (s : Finset ℕ) : Prop := ∀ k ≤ ∑ d ∈ s, d, ∃ t ⊆ s, ∑ d ∈ t, d = k
 
-private def chainOk (s : ℕ) : List ℕ → Bool
-  | [] => true
-  | d :: rest => decide (d ≤ s + 1) && chainOk (s + d) rest
+lemma good_empty : Good ∅ := by
+  intro k hk
+  exact ⟨∅, by simp, by simp at hk; simp [hk]⟩
 
-private lemma chainOk_append (s : ℕ) (l1 : List ℕ) (d : ℕ) :
-    chainOk s (l1 ++ [d]) = true ↔ chainOk s l1 = true ∧ d ≤ s + l1.sum + 1 := by
-  induction l1 generalizing s with
-  | nil => simp [chainOk]
-  | cons a t ih =>
-    simp only [List.cons_append, chainOk, Bool.and_eq_true, decide_eq_true_eq, List.sum_cons]
-    rw [ih (s + a)]
-    simp only [and_assoc, Nat.add_assoc]
+lemma good_insert (s : Finset ℕ) (x : ℕ) (hs : Good s) (hx : x ∉ s)
+    (hle : x ≤ ∑ d ∈ s, d + 1) : Good (insert x s) := by
+  intro k hk
+  rw [Finset.sum_insert hx] at hk
+  by_cases h : k ≤ ∑ d ∈ s, d
+  · obtain ⟨t, ht, hts⟩ := hs k h
+    exact ⟨t, ht.trans (Finset.subset_insert _ _), hts⟩
+  · obtain ⟨t, ht, hts⟩ := hs (k - x) (by omega)
+    have hxt : x ∉ t := fun h => hx (ht h)
+    refine ⟨insert x t, Finset.insert_subset_insert _ ht, ?_⟩
+    rw [Finset.sum_insert hxt, hts]; omega
 
-private lemma practical_of_ds (m : ℕ) (hm : 0 < m) (ds : List ℕ)
-    (hdvd : ∀ d ∈ ds, d ∣ m) (hnd : ds.Nodup)
-    (hchain : chainOk 0 ds = true) (hsum : m ≤ ds.sum) : IsPractical m := by
-  have hsub : ∀ d ∈ ds, d ∈ m.divisors := fun d hd => Nat.mem_divisors.mpr ⟨hdvd d hd, hm.ne'⟩
-  have hgen : ∀ l : List ℕ, chainOk 0 l = true → l.Nodup → (∀ d ∈ l, d ∈ m.divisors) →
-      ∀ k ≤ l.sum, ∃ s ⊆ m.divisors, s ⊆ l.toFinset ∧ ∑ x ∈ s, x = k := by
-    intro l
-    induction l using List.reverseRecOn with
-    | nil =>
-      intro _ _ _ k hk
-      simp only [List.sum_nil, Nat.le_zero] at hk
-      subst hk
-      exact ⟨∅, Finset.empty_subset _, Finset.empty_subset _, by simp⟩
-    | append_singleton l d ih =>
-      intro hc hndl hsubl k hk
-      rw [chainOk_append] at hc
-      have hnd' : l.Nodup := hndl.of_append_left
-      have hd_not : d ∉ l := fun h => (List.nodup_append.mp hndl).2.2 d h d (by simp) rfl
-      have hsub' : ∀ x ∈ l, x ∈ m.divisors := fun x hx => hsubl x (by simp [hx])
-      have hdm : d ∈ m.divisors := hsubl d (by simp)
-      simp only [List.sum_append, List.sum_singleton] at hk
-      by_cases hkle : k ≤ l.sum
-      · obtain ⟨s, hs1, hs2, hs3⟩ := ih hc.1 hnd' hsub' k hkle
-        refine ⟨s, hs1, hs2.trans ?_, hs3⟩
-        intro x hx; simp [List.mem_toFinset.mp hx]
-      · obtain ⟨s, hs1, hs2, hs3⟩ := ih hc.1 hnd' hsub' (k - d) (by omega)
-        have hd_not_s : d ∉ s := fun h => hd_not (List.mem_toFinset.mp (hs2 h))
-        refine ⟨insert d s, Finset.insert_subset_iff.mpr ⟨hdm, hs1⟩, ?_, ?_⟩
-        · intro x hx
-          rcases Finset.mem_insert.mp hx with rfl | hx
-          · simp
-          · simp [List.mem_toFinset.mp (hs2 hx)]
-        · rw [Finset.sum_insert hd_not_s, hs3]
-          omega
-  refine ⟨hm, fun k hk => ?_⟩
-  obtain ⟨s, hs1, _, hs3⟩ := hgen ds hchain hnd hsub k (hk.trans hsum)
-  exact ⟨s, hs1, hs3⟩
+def ok (m : ℕ) : ℕ → ℕ → ℕ → Bool
+  | _, _, 0 => true
+  | d, s, r + 1 => if m % d = 0 then (decide (d ≤ s + 1) && ok m (d + 1) (s + d) r)
+      else ok m (d + 1) s r
 
-private lemma good_p (p : ℕ) (hp : p.Prime) (hp1 : IsPractical (p - 1)) (hp2 : IsPractical (p + 1))
-    (n : ℕ) (hlo : n < p) (hhi : p < 2 * n) :
-    ∃ p : ℕ, n < p ∧ p < 2 * n ∧ Nat.Prime p ∧ IsPractical (p - 1) ∧ IsPractical (p + 1) :=
-  ⟨p, hlo, hhi, hp, hp1, hp2⟩
+def F (m d : ℕ) : Finset ℕ := (Finset.Ico 1 d).filter (· ∣ m)
 
-private lemma p17_ok : Nat.Prime 17 ∧ IsPractical (17 - 1) ∧ IsPractical (17 + 1) :=
-  ⟨by norm_num, practical_of_ds (17 - 1) (by omega) [1, 2, 4, 8, 16] (by decide) (by decide) (by decide) (by decide),
-    practical_of_ds (17 + 1) (by omega) [1, 2, 3, 6, 9, 18] (by decide) (by decide) (by decide) (by decide)⟩
-private lemma p31_ok : Nat.Prime 31 ∧ IsPractical (31 - 1) ∧ IsPractical (31 + 1) :=
-  ⟨by norm_num, practical_of_ds (31 - 1) (by omega) [1, 2, 3, 5, 6, 10, 15, 30] (by decide) (by decide) (by decide) (by decide),
-    practical_of_ds (31 + 1) (by omega) [1, 2, 4, 8, 16, 32] (by decide) (by decide) (by decide) (by decide)⟩
-private lemma p41_ok : Nat.Prime 41 ∧ IsPractical (41 - 1) ∧ IsPractical (41 + 1) :=
-  ⟨by norm_num, practical_of_ds (41 - 1) (by omega) [1, 2, 4, 5, 8, 10, 20, 40] (by decide) (by decide) (by decide) (by decide),
-    practical_of_ds (41 + 1) (by omega) [1, 2, 3, 6, 7, 14, 21, 42] (by decide) (by decide) (by decide) (by decide)⟩
-private lemma p79_ok : Nat.Prime 79 ∧ IsPractical (79 - 1) ∧ IsPractical (79 + 1) :=
-  ⟨by norm_num, practical_of_ds (79 - 1) (by omega) [1, 2, 3, 6, 13, 26, 39, 78] (by decide) (by decide) (by decide) (by decide),
-    practical_of_ds (79 + 1) (by omega) [1, 2, 4, 5, 8, 10, 16, 20, 40, 80] (by decide) (by decide) (by decide) (by decide)⟩
-private lemma p127_ok : Nat.Prime 127 ∧ IsPractical (127 - 1) ∧ IsPractical (127 + 1) :=
-  ⟨by norm_num, practical_of_ds (127 - 1) (by omega) [1, 2, 3, 6, 7, 9, 14, 18, 21, 42, 63, 126] (by decide) (by decide) (by decide) (by decide),
-    practical_of_ds (127 + 1) (by omega) [1, 2, 4, 8, 16, 32, 64, 128] (by decide) (by decide) (by decide) (by decide)⟩
-private lemma p199_ok : Nat.Prime 199 ∧ IsPractical (199 - 1) ∧ IsPractical (199 + 1) :=
-  ⟨by norm_num, practical_of_ds (199 - 1) (by omega) [1, 2, 3, 6, 9, 11, 18, 22, 33, 66, 99, 198] (by decide) (by decide) (by decide) (by decide),
-    practical_of_ds (199 + 1) (by omega) [1, 2, 4, 5, 8, 10, 20, 25, 40, 50, 100, 200] (by decide) (by decide) (by decide) (by decide)⟩
-private lemma p379_ok : Nat.Prime 379 ∧ IsPractical (379 - 1) ∧ IsPractical (379 + 1) :=
-  ⟨by norm_num, practical_of_ds (379 - 1) (by omega) [1, 2, 3, 6, 7, 9, 14, 18, 21, 27, 42, 54, 63, 126, 189, 378] (by decide) (by decide) (by decide) (by decide),
-    practical_of_ds (379 + 1) (by omega) [1, 2, 4, 5, 10, 19, 20, 38, 76, 95, 190, 380] (by decide) (by decide) (by decide) (by decide)⟩
-private lemma p727_ok : Nat.Prime 727 ∧ IsPractical (727 - 1) ∧ IsPractical (727 + 1) :=
-  ⟨by norm_num, practical_of_ds (727 - 1) (by omega) [1, 2, 3, 6, 11, 22, 33, 66, 121, 242, 363, 726] (by decide) (by decide) (by decide) (by decide),
-    practical_of_ds (727 + 1) (by omega) [1, 2, 4, 7, 8, 13, 14, 26, 28, 52, 56, 91, 104, 182, 364, 728] (by decide) (by decide) (by decide) (by decide)⟩
-private lemma p1409_ok : Nat.Prime 1409 ∧ IsPractical (1409 - 1) ∧ IsPractical (1409 + 1) :=
-  ⟨by norm_num, practical_of_ds (1409 - 1) (by omega) [1, 2, 4, 8, 11, 16, 22, 32, 44, 64, 88, 128, 176, 352, 704, 1408] (by decide) (by decide) (by decide) (by decide),
-    practical_of_ds (1409 + 1) (by omega) [1, 2, 3, 5, 6, 10, 15, 30, 47, 94, 141, 235, 282, 470, 705, 1410] (by decide) (by decide) (by decide) (by decide)⟩
-private lemma p2753_ok : Nat.Prime 2753 ∧ IsPractical (2753 - 1) ∧ IsPractical (2753 + 1) :=
-  ⟨by norm_num, practical_of_ds (2753 - 1) (by omega) [1, 2, 4, 8, 16, 32, 43, 64, 86, 172, 344, 688, 1376, 2752] (by decide) (by decide) (by decide) (by decide),
-    practical_of_ds (2753 + 1) (by omega) [1, 2, 3, 6, 9, 17, 18, 27, 34, 51, 54, 81, 102, 153, 162, 306, 459, 918, 1377, 2754] (by decide) (by decide) (by decide) (by decide)⟩
-private lemma p3041_ok : Nat.Prime 3041 ∧ IsPractical (3041 - 1) ∧ IsPractical (3041 + 1) :=
-  ⟨by norm_num, practical_of_ds (3041 - 1) (by omega) [1, 2, 4, 5, 8, 10, 16, 19, 20, 32, 38, 40, 76, 80, 95, 152, 160, 190, 304, 380, 608, 760, 1520, 3040] (by decide) (by decide) (by decide) (by decide),
-    practical_of_ds (3041 + 1) (by omega) [1, 2, 3, 6, 9, 13, 18, 26, 39, 78, 117, 169, 234, 338, 507, 1014, 1521, 3042] (by decide) (by decide) (by decide) (by decide)⟩
+lemma F_succ (m d : ℕ) (hd : 1 ≤ d) :
+    F m (d + 1) = if d ∣ m then insert d (F m d) else F m d := by
+  unfold F
+  rw [Nat.Ico_succ_right_eq_insert_Ico hd, Finset.filter_insert]
+
+lemma ok_good (m : ℕ) : ∀ r d s, 1 ≤ d → Good (F m d) → s = ∑ e ∈ F m d, e →
+    ok m d s r = true → Good (F m (d + r)) := by
+  intro r
+  induction r with
+  | zero => intro d s _ h _ _; simpa using h
+  | succ r ih =>
+    intro d s hd hg hs hok
+    have hnot : d ∉ F m d := by simp [F]
+    rw [show d + (r + 1) = (d + 1) + r by omega]
+    simp only [ok] at hok
+    split_ifs at hok with hm
+    · have hdm : d ∣ m := Nat.dvd_of_mod_eq_zero hm
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
+      apply ih (d + 1) (s + d) (by omega) _ _ hok.2
+      · rw [F_succ m d hd, if_pos hdm]; exact good_insert _ _ hg hnot (by omega)
+      · rw [F_succ m d hd, if_pos hdm, Finset.sum_insert hnot]; omega
+    · have hdm : ¬ d ∣ m := fun h => hm (Nat.mod_eq_zero_of_dvd h)
+      apply ih (d + 1) s (by omega) _ _ hok
+      · rw [F_succ m d hd, if_neg hdm]; exact hg
+      · rw [F_succ m d hd, if_neg hdm]; exact hs
+
+lemma good_divisors (m : ℕ) (h : ok m 1 0 m = true) : Good m.divisors := by
+  have := ok_good m m 1 0 le_rfl (by simp [F]; exact good_empty) (by simp [F]) h
+  have e : F m (1 + m) = m.divisors := by
+    ext x; simp [F, Nat.mem_divisors]
+    constructor
+    · rintro ⟨⟨h1, h2⟩, h3⟩; refine ⟨h3, ?_⟩; rintro rfl; omega
+    · rintro ⟨h3, h4⟩; refine ⟨⟨Nat.pos_of_dvd_of_pos h3 (Nat.pos_of_ne_zero h4), ?_⟩, h3⟩
+      have := Nat.le_of_dvd (Nat.pos_of_ne_zero h4) h3; omega
+  rwa [e] at this
+
+end PracAux
+
+open OMA.S_oeis_a208249 in
+lemma prac_of (m : ℕ) (hm : 0 < m) (h : PracAux.ok m 1 0 m = true) : IsPractical m := by
+  refine ⟨hm, fun k hk => PracAux.good_divisors m h k ?_⟩
+  calc k ≤ m := hk
+    _ ≤ ∑ d ∈ m.divisors, d := Finset.single_le_sum (f := id) (by simp) (by simp; omega)
+
+open OMA.S_oeis_a208249 in
+lemma w (p : ℕ) (hp : Nat.Prime p) (h1 : PracAux.ok (p-1) 1 0 (p-1) = true)
+    (h2 : PracAux.ok (p+1) 1 0 (p+1) = true) (h0 : 2 ≤ p) :
+    Nat.Prime p ∧ IsPractical (p - 1) ∧ IsPractical (p + 1) :=
+  ⟨hp, prac_of _ (by omega) h1, prac_of _ (by omega) h2⟩
 
 theorem OMA.solution : OMA.R_oeis_a208249_R1.H1 := by
-  intro n hn1 hn2
-  by_cases h0 : n ≤ 16
-  · exact good_p 17 p17_ok.1 p17_ok.2.1 p17_ok.2.2 n (by omega) (by omega)
-  by_cases h1 : n ≤ 30
-  · exact good_p 31 p31_ok.1 p31_ok.2.1 p31_ok.2.2 n (by omega) (by omega)
-  by_cases h2 : n ≤ 40
-  · exact good_p 41 p41_ok.1 p41_ok.2.1 p41_ok.2.2 n (by omega) (by omega)
-  by_cases h3 : n ≤ 78
-  · exact good_p 79 p79_ok.1 p79_ok.2.1 p79_ok.2.2 n (by omega) (by omega)
-  by_cases h4 : n ≤ 126
-  · exact good_p 127 p127_ok.1 p127_ok.2.1 p127_ok.2.2 n (by omega) (by omega)
-  by_cases h5 : n ≤ 198
-  · exact good_p 199 p199_ok.1 p199_ok.2.1 p199_ok.2.2 n (by omega) (by omega)
-  by_cases h6 : n ≤ 378
-  · exact good_p 379 p379_ok.1 p379_ok.2.1 p379_ok.2.2 n (by omega) (by omega)
-  by_cases h7 : n ≤ 726
-  · exact good_p 727 p727_ok.1 p727_ok.2.1 p727_ok.2.2 n (by omega) (by omega)
-  by_cases h8 : n ≤ 1408
-  · exact good_p 1409 p1409_ok.1 p1409_ok.2.1 p1409_ok.2.2 n (by omega) (by omega)
-  by_cases h9 : n ≤ 2752
-  · exact good_p 2753 p2753_ok.1 p2753_ok.2.1 p2753_ok.2.2 n (by omega) (by omega)
-  · exact good_p 3041 p3041_ok.1 p3041_ok.2.1 p3041_ok.2.2 n (by omega) (by omega)
+  unfold OMA.R_oeis_a208249_R1.H1
+  intro n h8 h3
+  have k : ∀ p, Nat.Prime p → PracAux.ok (p-1) 1 0 (p-1) = true →
+      PracAux.ok (p+1) 1 0 (p+1) = true → n < p → p < 2 * n →
+      ∃ p : ℕ, n < p ∧ p < 2 * n ∧ Nat.Prime p ∧ OMA.S_oeis_a208249.IsPractical (p - 1) ∧
+        OMA.S_oeis_a208249.IsPractical (p + 1) :=
+    fun p hp a b c d => ⟨p, c, d, w p hp a b (hp.two_le)⟩
+  by_cases c1 : n < 17
+  · exact k 17 (by norm_num) (by decide +kernel) (by decide +kernel) (by omega) (by omega)
+  by_cases c2 : n < 31
+  · exact k 31 (by norm_num) (by decide +kernel) (by decide +kernel) (by omega) (by omega)
+  by_cases c3 : n < 41
+  · exact k 41 (by norm_num) (by decide +kernel) (by decide +kernel) (by omega) (by omega)
+  by_cases c4 : n < 79
+  · exact k 79 (by norm_num) (by decide +kernel) (by decide +kernel) (by omega) (by omega)
+  by_cases c5 : n < 127
+  · exact k 127 (by norm_num) (by decide +kernel) (by decide +kernel) (by omega) (by omega)
+  by_cases c6 : n < 199
+  · exact k 199 (by norm_num) (by decide +kernel) (by decide +kernel) (by omega) (by omega)
+  by_cases c7 : n < 379
+  · exact k 379 (by norm_num) (by decide +kernel) (by decide +kernel) (by omega) (by omega)
+  by_cases c8 : n < 727
+  · exact k 727 (by norm_num) (by decide +kernel) (by decide +kernel) (by omega) (by omega)
+  by_cases c9 : n < 1409
+  · exact k 1409 (by norm_num) (by decide +kernel) (by decide +kernel) (by omega) (by omega)
+  by_cases c10 : n < 2753
+  · exact k 2753 (by norm_num) (by decide +kernel) (by decide +kernel) (by omega) (by omega)
+  · exact k 5237 (by norm_num) (by decide +kernel) (by decide +kernel) (by omega) (by omega)

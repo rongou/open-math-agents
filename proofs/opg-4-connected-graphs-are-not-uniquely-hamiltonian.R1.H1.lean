@@ -10,7 +10,6 @@ import OMAReductions.R_opg_4_connected_graphs_are_not_uniquely_hamiltonian_R1
 open SimpleGraph
 open Fin.CommRing
 
-namespace OMA.HamiltonSwap
 
 /-- In the cycle on at least five vertices, two distinct vertices never have the same
 neighbours among the remaining vertices. -/
@@ -55,7 +54,7 @@ lemma cycle_no_twins {n : ℕ} (hn : 5 ≤ n) (a b : Fin n) (hab : a ≠ b)
     · linear_combination -e
   exact h4 (by linear_combination e2 - e1)
 
-theorem swap_cycle : OMA.R_opg_4_connected_graphs_are_not_uniquely_hamiltonian_R1.H1 := by
+theorem OMA.solution : OMA.R_opg_4_connected_graphs_are_not_uniquely_hamiltonian_R1.H1 := by
   intro V _ G hcard _ huw H hHG hiso
   obtain ⟨φ⟩ := hiso
   obtain ⟨u, w, huw, hu, hw⟩ := huw
@@ -94,8 +93,3 @@ theorem swap_cycle : OMA.R_opg_4_connected_graphs_are_not_uniquely_hamiltonian_R
     have k := key _ hxu hxw
     rw [← φ.map_adj_iff, ← φ.map_adj_iff, φ.apply_symm_apply] at k
     exact k
-
-end OMA.HamiltonSwap
-
-theorem OMA.solution : OMA.R_opg_4_connected_graphs_are_not_uniquely_hamiltonian_R1.H1 :=
-  OMA.HamiltonSwap.swap_cycle

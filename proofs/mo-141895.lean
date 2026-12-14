@@ -1,154 +1,146 @@
 import OMAStatements.S_mo_141895
 import Mathlib
 
-namespace OMA.P_mo_141895
+namespace OMA.W247b
 
-open Polynomial OMA.S_mo_141895
+open Polynomial
 
-private noncomputable def fiveTerm (d₀ d₃ d₆ d₉ d₁₂ : ℚ) : ℚ[X] :=
-  C (1 / 4) * (C d₁₂ * X ^ 12 + C d₉ * X ^ 9 + C d₆ * X ^ 6 + C d₃ * X ^ 3 + C d₀)
+noncomputable def Q (m : ℚ) : ℚ[X] := X ^ 2 + C m
 
-private theorem leading (d₀ d₃ d₆ d₉ d₁₂ : ℚ) :
-    (fiveTerm d₀ d₃ d₆ d₉ d₁₂).coeff 12 = (1 / 4) * d₁₂ := by
-  norm_num [fiveTerm, coeff_add, coeff_C_mul, coeff_X_pow, coeff_C]
+theorem cc_eval (a b c : ℚ[X]) (t : ℚ) :
+    (OMA.S_mo_141895.curveCoefficient a b c).eval t =
+      1 / 4 * ((a.eval t) ^ 6 + (b.eval t) ^ 6 + (c.eval t) ^ 6 -
+        2 * (a.eval t) ^ 3 * (b.eval t) ^ 3 - 2 * (b.eval t) ^ 3 * (c.eval t) ^ 3 -
+        2 * (c.eval t) ^ 3 * (a.eval t) ^ 3) := by
+  simp [OMA.S_mo_141895.curveCoefficient, OMA.S_mo_141895.coefficient]
 
-private theorem constant (d₀ d₃ d₆ d₉ d₁₂ : ℚ) :
-    (fiveTerm d₀ d₃ d₆ d₉ d₁₂).coeff 0 = (1 / 4) * d₀ := by
-  norm_num [fiveTerm, coeff_add, coeff_C_mul, coeff_X_pow, coeff_C]
-
-private theorem degree (d₀ d₃ d₆ d₉ d₁₂ : ℚ) (h : d₁₂ ≠ 0) :
-    (fiveTerm d₀ d₃ d₆ d₉ d₁₂).natDegree = 12 := by
-  apply natDegree_eq_of_le_of_coeff_ne_zero
-  · rw [natDegree_le_iff_coeff_eq_zero]
-    intro n hn
-    have h₀ : n ≠ 0 := by omega
-    have h₃ : n ≠ 3 := by omega
-    have h₆ : n ≠ 6 := by omega
-    have h₉ : n ≠ 9 := by omega
-    have h₁₂ : n ≠ 12 := by omega
-    simp [fiveTerm, coeff_add, coeff_C_mul, coeff_X_pow, coeff_C, h₀, h₃, h₆, h₉, h₁₂]
-  · rw [leading]
-    exact mul_ne_zero (by norm_num) h
-
-/-- Reciprocal coefficients come in two pairs, with the middle coefficient free. -/
-private theorem reciprocal (m d₀ d₃ d₆ d₉ d₁₂ : ℚ) (hm : m ≠ 0)
-    (h₀ : d₀ = d₁₂ * m ^ 6) (h₃ : d₃ = d₉ * m ^ 3)
-    (t : ℚ) (ht : t ≠ 0) :
-    (fiveTerm d₀ d₃ d₆ d₉ d₁₂).eval t =
-      (fiveTerm d₀ d₃ d₆ d₉ d₁₂).eval (m / t) * t ^ 12 / m ^ 6 := by
-  subst d₀
-  subst d₃
-  simp only [fiveTerm, eval_mul, eval_add, eval_pow, eval_C, eval_X]
-  field_simp [hm, ht]
+theorem cc_Q (m s : ℚ) :
+    OMA.S_mo_141895.curveCoefficient (Q m) 0 (C s * Q m) = C ((s ^ 3 - 1) ^ 2 / 4) * Q m ^ 6 := by
+  apply Polynomial.funext
+  intro t
+  rw [cc_eval]
+  simp [Q]
   ring
 
-private theorem kihara_expansion :
-    kihara = fiveTerm 31812289600 (-7537564944) 905714433 (-74167002) 3080025 := by
-  simp [kihara, curveCoefficient, coefficient, fiveTerm, map_neg, C_ofNat]
+theorem natDeg_Q (m r : ℚ) (hr : r ≠ 0) : (C r * Q m ^ 6).natDegree = 12 := by
+  rw [natDegree_C_mul hr, natDegree_pow, Q, natDegree_X_pow_add_C]
+
+theorem new_Q (m s : ℚ) (hm : m ≠ 0) (hs : (s ^ 3 - 1) ^ 2 / 4 ≠ 0)
+    (hk : OMA.S_mo_141895.curveCoefficient (Q m) 0 (C s * Q m) ≠ OMA.S_mo_141895.kihara) :
+    OMA.S_mo_141895.IsNewExample m (Q m) 0 (C s * Q m) := by
+  refine ⟨?_, ?_, hk, ?_⟩
+  · rw [cc_Q]; exact natDeg_Q m _ hs
+  · rw [cc_Q, coeff_zero_eq_eval_zero]
+    simp [Q]
+    exact ⟨by simpa using hs, hm⟩
+  · intro t ht
+    rw [cc_Q]
+    simp [Q]
+    field_simp
+    ring
+
+theorem part1 : ∀ m : ℚ, m ≠ 0 → ∃ a b c : ℚ[X], OMA.S_mo_141895.IsNewExample m a b c := by
+  intro m hm
+  by_cases h2 : OMA.S_mo_141895.curveCoefficient (Q m) 0 (C 2 * Q m) = OMA.S_mo_141895.kihara
+  · refine ⟨Q m, 0, C 3 * Q m, new_Q m 3 hm (by norm_num) ?_⟩
+    intro h3
+    rw [← h3, cc_Q, cc_Q] at h2
+    have := congrArg (Polynomial.eval 0) h2
+    simp [Q] at this
+    norm_num at this
+    exact hm this
+  · exact ⟨Q m, 0, C 2 * Q m, new_Q m 2 hm (by norm_num) h2⟩
+
+end OMA.W247b
+
+namespace OMA.W247b
+
+open Polynomial
+
+noncomputable def ka : ℚ[X] := 24 * X ^ 3 - 49
+noncomputable def kb : ℚ[X] := 24 * X ^ 3 + 16
+noncomputable def kc : ℚ[X] := 39
+
+noncomputable def P12 : ℚ[X] := 12615782400 * X ^ 12 - 37973505024 * X ^ 9 +
+  57965723712 * X ^ 6 - 60300519552 * X ^ 3 + 31812289600
+
+theorem kk_eq : OMA.S_mo_141895.curveCoefficient ka kb kc = C (1 / 4) * P12 := by
+  apply Polynomial.funext
+  intro t
+  rw [cc_eval]
+  simp [ka, kb, kc, P12]
   ring
 
-private theorem newExample_of_expansion (m : ℚ) (hm : m ≠ 0) (a b c : ℚ[X])
-    (d₀ d₃ d₆ d₉ d₁₂ : ℚ) (he : curveCoefficient a b c = fiveTerm d₀ d₃ d₆ d₉ d₁₂)
-    (h₁₂ : d₁₂ ≠ 0) (hNew : d₁₂ ≠ 3080025)
-    (h₀ : d₀ = d₁₂ * m ^ 6) (h₃ : d₃ = d₉ * m ^ 3) :
-    IsNewExample m a b c := by
-  unfold IsNewExample
-  dsimp only
-  rw [he]
-  refine ⟨degree _ _ _ _ _ h₁₂, ?_, ?_, reciprocal _ _ _ _ _ _ hm h₀ h₃⟩
-  · rw [constant, h₀]
-    exact mul_ne_zero (by norm_num) (mul_ne_zero h₁₂ (pow_ne_zero _ hm))
-  · intro eq
-    rw [kihara_expansion] at eq
-    have hc := congrArg (fun p : ℚ[X] => p.coeff 12) eq
-    change (fiveTerm d₀ d₃ d₆ d₉ d₁₂).coeff 12 =
-      (fiveTerm 31812289600 (-7537564944) 905714433 (-74167002) 3080025).coeff 12 at hc
-    rw [leading, leading] at hc
-    exact hNew (mul_left_cancel₀ (by norm_num) hc)
+theorem kk_eval (t : ℚ) : (OMA.S_mo_141895.curveCoefficient ka kb kc).eval t =
+    1 / 4 * (12615782400 * t ^ 12 - 37973505024 * t ^ 9 +
+      57965723712 * t ^ 6 - 60300519552 * t ^ 3 + 31812289600) := by
+  rw [kk_eq]; simp [P12]
 
-private theorem quadratic_example (m : ℚ) (hm : m ≠ 0) :
-    IsNewExample m (X ^ 2) (C m) X := by
-  refine newExample_of_expansion m hm _ _ _ (m ^ 6) (-2 * m ^ 3)
-    (1 - 2 * m ^ 3) (-2) 1 ?_ (by norm_num) (by norm_num)
-    (by simp) rfl
-  simp [curveCoefficient, coefficient, fiveTerm, map_pow, map_mul, map_sub, map_neg, C_ofNat]
+theorem P12_deg : P12.natDegree = 12 := by
+  unfold P12
+  compute_degree!
+
+noncomputable def coefR (A B C : ℚ) : ℚ :=
+  1 / 4 * (A ^ 6 + B ^ 6 + C ^ 6 - 2 * A ^ 3 * B ^ 3 - 2 * B ^ 3 * C ^ 3 - 2 * C ^ 3 * A ^ 3)
+
+theorem sym (t : ℚ) (ht : t ≠ 0) :
+    coefR ((24 * (7 / 6 / t) ^ 3 - 49) * (t ^ 2 / (7 / 6)))
+      ((24 * (7 / 6 / t) ^ 3 + 16) * (t ^ 2 / (7 / 6))) (39 * (t ^ 2 / (7 / 6))) =
+    coefR (24 * t ^ 3 - 49) (24 * t ^ 3 + 16) 39 := by
+  unfold coefR
+  field_simp
   ring
 
-private theorem second_example :
-    IsNewExample 1 (9 * X ^ 3 - 9) (9 * X ^ 3 + 5) 14 := by
-  refine newExample_of_expansion 1 (by norm_num) _ _ _
-    11573604 (-18289152) 13431096 (-18289152) 11573604 ?_
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  simp [curveCoefficient, coefficient, fiveTerm, map_neg, C_ofNat]
-  ring
+theorem part2_new : OMA.S_mo_141895.IsNewExample (7 / 6) ka kb kc := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [kk_eq, natDegree_C_mul (by norm_num), P12_deg]
+  · rw [coeff_zero_eq_eval_zero, kk_eval]; norm_num
+  · intro h
+    have := congrArg (Polynomial.eval 1) h
+    rw [kk_eval] at this
+    simp [OMA.S_mo_141895.kihara, OMA.S_mo_141895.curveCoefficient,
+      OMA.S_mo_141895.coefficient] at this
+    norm_num at this
+  · intro t ht
+    simp only [kk_eval]
+    field_simp
+    ring
 
-private theorem eval_curveCoefficient (a b c : ℚ[X]) (t : ℚ) :
-    (curveCoefficient a b c).eval t =
-      coefficient (1 / 4 : ℚ) (a.eval t) (b.eval t) (c.eval t) := by
-  simp [curveCoefficient, coefficient]
+theorem part2 : ∃ m : ℚ, m ≠ 0 ∧ m ≠ 14 / 3 ∧ ∃ a b c : ℚ[X],
+    OMA.S_mo_141895.IsNewExample m a b c ∧
+      (∀ t : ℚ, t ≠ 0 → ∀ i : Fin 6, ∃ y : ℚ,
+        y ^ 2 = OMA.S_mo_141895.xCoordinates m a b c t i ^ 3 +
+          (OMA.S_mo_141895.curveCoefficient a b c).eval t) ∧
+      ∃ t : ℚ, t ≠ 0 ∧ (OMA.S_mo_141895.curveCoefficient a b c).eval t ≠ 0 ∧
+        Function.Injective (OMA.S_mo_141895.xCoordinates m a b c t) := by
+  refine ⟨7 / 6, by norm_num, by norm_num, ka, kb, kc, part2_new, ?_, 1, one_ne_zero, ?_, ?_⟩
+  · intro t ht i
+    rw [cc_eval]
+    simp only [OMA.S_mo_141895.xCoordinates, ka, kb, kc]
+    simp only [eval_sub, eval_add, eval_mul, eval_pow, eval_X, eval_ofNat]
+    fin_cases i <;> simp
+    · exact ⟨((24 * t ^ 3 - 49) ^ 3 + (24 * t ^ 3 + 16) ^ 3 - 39 ^ 3) / 2, by ring⟩
+    · exact ⟨((24 * t ^ 3 + 16) ^ 3 + 39 ^ 3 - (24 * t ^ 3 - 49) ^ 3) / 2, by ring⟩
+    · exact ⟨(39 ^ 3 + (24 * t ^ 3 - 49) ^ 3 - (24 * t ^ 3 + 16) ^ 3) / 2, by ring⟩
+    · refine ⟨(((24 * (7 / 6 / t) ^ 3 - 49) * (t ^ 2 / (7 / 6))) ^ 3 + ((24 * (7 / 6 / t) ^ 3 + 16) * (t ^ 2 / (7 / 6))) ^ 3 - (39 * (t ^ 2 / (7 / 6))) ^ 3) / 2, ?_⟩
+      have := sym t ht
+      unfold coefR at this
+      linear_combination this
+    · refine ⟨(((24 * (7 / 6 / t) ^ 3 + 16) * (t ^ 2 / (7 / 6))) ^ 3 + (39 * (t ^ 2 / (7 / 6))) ^ 3 - ((24 * (7 / 6 / t) ^ 3 - 49) * (t ^ 2 / (7 / 6))) ^ 3) / 2, ?_⟩
+      have := sym t ht
+      unfold coefR at this
+      linear_combination this
+    · refine ⟨((39 * (t ^ 2 / (7 / 6))) ^ 3 + ((24 * (7 / 6 / t) ^ 3 - 49) * (t ^ 2 / (7 / 6))) ^ 3 - ((24 * (7 / 6 / t) ^ 3 + 16) * (t ^ 2 / (7 / 6))) ^ 3) / 2, ?_⟩
+      have := sym t ht
+      unfold coefR at this
+      linear_combination this
+  · rw [kk_eval]; norm_num
+  · intro i j h
+    fin_cases i <;> fin_cases j <;>
+      simp [OMA.S_mo_141895.xCoordinates, ka, kb, kc] at h ⊢
+    all_goals norm_num at h
 
-private theorem transformed_coefficient (m : ℚ) (hm : m ≠ 0) (a b c : ℚ[X])
-    (h : IsNewExample m a b c) (t : ℚ) (ht : t ≠ 0) :
-    (curveCoefficient a b c).eval t =
-      coefficient (1 / 4 : ℚ)
-        (a.eval (m / t) * (t ^ 2 / m))
-        (b.eval (m / t) * (t ^ 2 / m))
-        (c.eval (m / t) * (t ^ 2 / m)) := by
-  rw [h.2.2.2 t ht, eval_curveCoefficient]
-  unfold coefficient
-  field_simp [hm]
+end OMA.W247b
 
-private theorem point_ab (a b c : ℚ) :
-    ((a ^ 3 + b ^ 3 - c ^ 3) / 2) ^ 2 =
-      (a * b) ^ 3 + coefficient (1 / 4 : ℚ) a b c := by
-  unfold coefficient
-  ring
-
-private theorem point_bc (a b c : ℚ) :
-    ((b ^ 3 + c ^ 3 - a ^ 3) / 2) ^ 2 =
-      (b * c) ^ 3 + coefficient (1 / 4 : ℚ) a b c := by
-  unfold coefficient
-  ring
-
-private theorem point_ca (a b c : ℚ) :
-    ((c ^ 3 + a ^ 3 - b ^ 3) / 2) ^ 2 =
-      (c * a) ^ 3 + coefficient (1 / 4 : ℚ) a b c := by
-  unfold coefficient
-  ring
-
-private theorem all_points (m : ℚ) (hm : m ≠ 0) (a b c : ℚ[X])
-    (h : IsNewExample m a b c) (t : ℚ) (ht : t ≠ 0) (i : Fin 6) :
-    ∃ y : ℚ, y ^ 2 = xCoordinates m a b c t i ^ 3 + (curveCoefficient a b c).eval t := by
-  fin_cases i
-  · rw [eval_curveCoefficient]
-    exact ⟨_, point_ab _ _ _⟩
-  · rw [eval_curveCoefficient]
-    exact ⟨_, point_bc _ _ _⟩
-  · rw [eval_curveCoefficient]
-    exact ⟨_, point_ca _ _ _⟩
-  · rw [transformed_coefficient m hm a b c h t ht]
-    exact ⟨_, point_ab _ _ _⟩
-  · rw [transformed_coefficient m hm a b c h t ht]
-    exact ⟨_, point_bc _ _ _⟩
-  · rw [transformed_coefficient m hm a b c h t ht]
-    exact ⟨_, point_ca _ _ _⟩
-
-end OMA.P_mo_141895
-
-open Polynomial OMA.S_mo_141895 OMA.P_mo_141895 in
-theorem OMA.solution : type_of% @OMA.S_mo_141895.main := by
-  constructor
-  · intro m hm
-    exact ⟨X ^ 2, C m, X, quadratic_example m hm⟩
-  · refine ⟨1, by norm_num, by norm_num, 9 * X ^ 3 - 9, 9 * X ^ 3 + 5, 14,
-      second_example, all_points 1 (by norm_num) _ _ _ second_example, 2,
-      by norm_num, ?_, ?_⟩
-    · norm_num [eval_curveCoefficient, coefficient]
-    · have coordinates :
-          xCoordinates 1 (9 * X ^ 3 - 9) (9 * X ^ 3 + 5) 14 2 =
-            ![4851, 1078, 882, -3087 / 4, 1372, -1764] := by
-        funext i
-        fin_cases i <;> norm_num [xCoordinates]
-      rw [coordinates]
-      intro i j hij
-      fin_cases i <;> fin_cases j <;> (norm_num at hij <;> rfl)
+theorem OMA.solution : type_of% @OMA.S_mo_141895.main :=
+  ⟨OMA.W247b.part1, OMA.W247b.part2⟩

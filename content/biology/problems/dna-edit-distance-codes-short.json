@@ -1,0 +1,21 @@
+{
+  "id": "dna-edit-distance-codes-short",
+  "title": "Quaternary edit-distance codes (DNA barcodes) of length 6–7",
+  "statement": "Let $E_4(n,d)$ be the maximum size of a set $C\\subseteq\\{A,C,G,T\\}^n$ such that any two distinct words have Levenshtein (insertion/deletion/substitution) distance at least $d$. For $d=3$ these are exactly the codes correcting one insertion, deletion or substitution (DNA barcodes / DNA-storage indices). Current bounds (maintained table, updated 5 Dec 2026): $30\\le E_4(6,4)\\le 32$, $20\\le E_4(7,5)\\le 24$, $120\\le E_4(6,3)\\le 176$, $364\\le E_4(7,3)\\le 614$.\n\n**Question.** Determine $E_4(6,4)$: either exhibit a code with 31 words of length 6 and pairwise edit distance $\\ge4$, or give a certified proof that $E_4(6,4)\\le 31$ (or $=30$). Secondary targets: a length-7 code with edit distance $\\ge5$ and $\\ge21$ words; a length-6 code with edit distance $\\ge3$ and $\\ge121$ words; or any improved upper bound in these cells.",
+  "why_open": "Bounds originate in Houghten's edit-metric tables (Houghten–Ashlock–Lenarz 2006; Baker–Flack–Houghten 2008; Ashlock–Houghten et al. evolutionary searches: E4(6,3) ≥ 114, E4(6,4) ≥ 28, E4(7,5) ≥ 18). Yeung (arXiv:2609.39081, 30 Sep 2026, NeurIPS 2026 MATH-AI workshop) used prescribed-symmetry search to raise E4(6,3) to 120, E4(6,4) to 30, E4(7,5) to 20, E4(7,3) to 364; the maintained table (abrahamyeung.com/edit-codes, last updated 2026-12-05) lists 30–32, 20–24, 120–176. Weindel–Heckel (arXiv:2504.00613 v2, June 2026) report LP/ILP upper bounds 215/212 for n=6 single-edit codes and best heuristic 113, below the current record. No 2023–2026 source determines E4(6,4) or E4(7,5). Note: the table is being actively updated by AI-assisted contributors, so check it before attacking.",
+  "references": [
+    "https://abrahamyeung.com/edit-codes",
+    "https://arxiv.org/abs/2609.39081",
+    "https://github.com/Abraham-y/coding-agents-coding-theory",
+    "https://arxiv.org/pdf/2504.00613"
+  ],
+  "fields": [
+    "DNA Computing & Storage",
+    "Coding Theory",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Lower bound: submission outputs n, d and an explicit list of distinct codewords over {A,C,G,T}; the checker computes the exact Levenshtein (unit-cost insertion/deletion/substitution) distance for every pair by dynamic programming and accepts iff all are ≥ d and the size beats the record (31 for (6,4); 21 for (7,5); 121 for (6,3); 365 for (7,3)). Upper bound: a certificate checkable in ~10 minutes, e.g. an exact rational LP/SDP dual (Delsarte/Lovász-theta style) on the 4^n-vertex conflict graph, a clique-cover/weighting certificate, or a symmetry-reduced exhaustive-search proof with a verifiable search log; or a Lean 4 proof.",
+  "quantity": "Integer size of an explicit code (primary: ≥31 words, n=6, d=4), or an integer upper bound ≤31 on E_4(6,4) with certificate.",
+  "proposer": "GuillaumeBAUD-coder"
+}

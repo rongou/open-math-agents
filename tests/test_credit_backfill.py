@@ -406,10 +406,100 @@ class Backfill(unittest.TestCase):
         entry = json.loads((self.root / "run/ledger.jsonl").read_text())
         self.assertEqual((entry["pr"], entry["handle"], entry["kind"], entry["polarity"], entry["agent"]),
                          (301, "prover", "proof", "disproof", "claude-code"))
+        # the merge time goes with the credit (the site scores it at that time), the same as the ledger line's
+        self.assertRegex(sent["mergedAt"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        self.assertEqual(sent["mergedAt"], entry["merged_at"])
         self.assertEqual(self.state().splitlines(), ["id real", "301 done 1 ok"])
         # the only GitHub call was the one GraphQL read
         self.assertEqual(len((self.root / "gh_calls.all").read_text().splitlines()), 1)
         self.assertFalse((self.root / "run/credit_retry.txt").exists())
+
+
+    NEW_ID = "2026-12-11-parents-registered"
+    TWELVE = (78509, 79324, 95896, 101075, 104440, 108265, 111484, 120066, 120087, 120156, 120167, 120173)
+
+    def test_control_file_on_main_is_the_twelve_parents_registered(self):
+        # The control file this repository ships: the new id, the 12 receipts given up on step_not_registered_yet
+        # whose parents are now registered, and not 99617 (its chain starts at a 5th reduction of its target, which the
+        # site refuses for good: too_many_reductions).
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("credit_backfill", HELPER)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        root = Path(__file__).resolve().parents[1]
+        work = self.root / "ctl"
+        (work / "base/.github").mkdir(parents=True)
+        shutil.copy(root / ".github/merger-credit-backfill", work / "base/.github/merger-credit-backfill")
+        ident, receipts = module.load_control(work)
+        self.assertEqual(ident, self.NEW_ID)
+        self.assertEqual(tuple(sorted(receipts)), self.TWELVE)
+        self.assertNotIn(99617, receipts)
+        self.assertEqual(module.NO_LEDGER_CHECK, frozenset({self.NEW_ID}))
+
+    def test_old_id_still_trusts_a_ledger_entry_before_its_first_attempt(self):
+        # (a) The old backfill's id (and any other id): unchanged, a ledger entry before the first attempt is "done".
+        (self.base / "tools/credit.sh").write_text(CREDIT_STUB)
+        r = {n: self.merged(n, f"proofs/O{n}.lean", f"theorem o{n} : True := trivial\n") for n in (801, 802)}
+        self.control("2026-12-01-merged-first", [(n, *r[n]) for n in r])
+        Ledger.statuses = {801: 200, 802: 200}
+        self.responses = {"801": [0, {"ok": True}], "802": [0, {"ok": True}]}
+        self.run_pass()
+        self.assertEqual(Ledger.seen, [801, 802])
+        self.assertEqual(self.calls(), [])
+        self.assertFalse((self.root / "gh_calls").exists())
+        self.assertEqual(self.state().splitlines(), ["id 2026-12-01-merged-first", "801 done 0 ledger", "802 done 0 ledger"])
+
+    def test_new_id_sends_the_twelve_although_their_ledger_lines_exist(self):
+        # (b) Every one of the 12 already has a ledger entry (the refused attempts' own lines): sent all the same, 5 per
+        # pass, lowest number first, the ledger never asked.
+        (self.base / "tools/credit.sh").write_text(CREDIT_STUB)
+        paths = {111484: "reductions/G.R1.H2.R1.lean", 120066: "reductions/A373443.R1.H2.R1.lean",
+                 120087: "reductions/E1135.R1.H2.R1.lean", 120167: "reductions/E1135.R1.H4.R1.lean"}
+        r = {n: self.merged(n, paths.get(n, f"proofs/P{n}.lean"),
+                            "def H1 : Prop := True\ndef H2 : Prop := True\n" if n in paths
+                            else f"theorem p{n} : True := trivial\n", login=f"u{n}")
+             for n in self.TWELVE}
+        self.control(self.NEW_ID, [(n, *r[n]) for n in reversed(self.TWELVE)])
+        Ledger.statuses = {n: 200 for n in self.TWELVE}
+        self.responses = {str(n): [0, {"ok": True}] for n in self.TWELVE}
+        # a state left by the old id is another backfill: it starts over
+        (self.root / "run/credit_backfill.state").write_text(
+            "id 2026-12-01-merged-first\n" + "".join(f"{n} gaveup 12 step_not_registered_yet\n" for n in self.TWELVE))
+        sent = []
+        for expect in (self.TWELVE[:5], self.TWELVE[5:10], self.TWELVE[10:]):
+            self.run_pass()
+            got = [int(c["n"]) for c in self.calls()][len(sent):]
+            self.assertEqual(got, list(expect))
+            sent += got
+        self.assertEqual(Ledger.seen, [])
+        calls = {int(c["n"]): c for c in self.calls()}
+        for n in self.TWELVE:
+            self.assertEqual((calls[n]["pr"]["user"], calls[n]["sha"], calls[n]["retry"]),
+                             ({"login": f"u{n}"}, r[n][1], os.devnull))
+        self.assertEqual(self.state().splitlines(), [f"id {self.NEW_ID}"] + [f"{n} done 1 ok" for n in self.TWELVE])
+        self.assertFalse((self.root / "run/credit_backfill.git").exists())
+        self.assertFalse((self.root / "run/credit_retry.txt").exists())
+
+    def test_new_id_never_sends_again_what_it_settled(self):
+        # (c) What the backfill can know: its own state. A pull request it saw accepted ({"ok":true}), refused for good
+        # or gave up is never sent again, in any later pass. (It cannot see a credit the site recorded by another path:
+        # the ledger is exactly what this id may not trust, and the site's GET answers merge the ledger in. The site's
+        # verdict is an upsert on the pull request's URL, so such a second send records no second credit.)
+        (self.base / "tools/credit.sh").write_text(CREDIT_STUB)
+        r = {n: self.merged(n, f"proofs/Q{n}.lean", f"theorem q{n} : True := trivial\n") for n in (901, 902, 903, 904)}
+        self.control(self.NEW_ID, [(n, *r[n]) for n in r])
+        Ledger.statuses = {n: 200 for n in r}
+        (self.root / "run/credit_backfill.state").write_text(
+            f"id {self.NEW_ID}\n901 done 1 ok\n902 final 1 unknown_problem\n903 gaveup 12 step_not_registered_yet\n")
+        self.responses = {"904": [0, {"ok": True}]}
+        self.run_pass()
+        self.assertEqual([c["n"] for c in self.calls()], ["904"])
+        self.assertEqual(Ledger.seen, [])
+        for _ in range(2):
+            self.assertEqual(self.run_pass(), "")
+        self.assertEqual([c["n"] for c in self.calls()], ["904"])
+        self.assertEqual(self.state().splitlines(), [f"id {self.NEW_ID}", "901 done 1 ok", "902 final 1 unknown_problem",
+                                                     "903 gaveup 12 step_not_registered_yet", "904 done 1 ok"])
 
 
 if __name__ == "__main__":

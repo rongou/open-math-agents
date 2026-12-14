@@ -18,165 +18,32 @@ namespace Supplier332
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts kernel_balance_one one_add_pow_dvd_of_odd_mul)
 
-private def modPower (a n m : ℕ) : ℕ :=
-  Nat.binaryRec (motive := fun _ => ℕ) (1 % m)
-    (fun b _ t => (if b then a * (t * t) else t * t) % m) n
+theorem L (p a : ℕ) (l : List ℕ) (h : p - 1 = l.prod ∧ (∀ x ∈ l, x.Prime) ∧ (a : ZMod p) ^ (p - 1) = 1 ∧ ∀ x ∈ l, (a : ZMod p) ^ ((p - 1) / x) ≠ 1 := by simp; norm_num; reduce_mod_char; decide) : p.Prime :=
+  lucas_primality p a h.2.2.1 fun q hq hd => by
+    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).1 (h.1 ▸ hd)
+    exact (Nat.prime_dvd_prime_iff_eq hq (h.2.1 x hx)).1 hqx ▸ h.2.2.2 x hx
 
-private theorem cast_modPower (a n m : ℕ) :
-    (modPower a n m : ZMod m) = (a : ZMod m) ^ n := by
-  induction n using Nat.binaryRec with
-  | zero => simp [modPower, ZMod.natCast_mod]
-  | bit b n ih =>
-    unfold modPower
-    rw [Nat.binaryRec_eq b n (Or.inl (by
-      change ((1 % m) * (1 % m)) % m = 1 % m
-      simpa only [one_mul] using (Nat.mul_mod 1 1 m).symm))]
-    change (((if b then a * (modPower a n m * modPower a n m)
-      else modPower a n m * modPower a n m) % m : ℕ) : ZMod m) =
-      (a : ZMod m) ^ (n.bit b)
-    rw [ZMod.natCast_mod]
-    cases b
-    · simp [Nat.bit, two_mul, pow_add, ih]
-    · simp [Nat.bit, pow_add, ih, mul_comm, pow_mul, pow_two]
-
-private theorem modPower_lt (a n m : ℕ) (hm : 0 < m) : modPower a n m < m := by
-  induction n using Nat.binaryRec with
-  | zero => exact Nat.mod_lt _ hm
-  | bit b n _ =>
-    unfold modPower
-    rw [Nat.binaryRec_eq b n (Or.inl (by
-      change ((1 % m) * (1 % m)) % m = 1 % m
-      simpa only [one_mul] using (Nat.mul_mod 1 1 m).symm))]
-    exact Nat.mod_lt _ hm
-
-private theorem mem_prime_factors {q : ℕ} (hq : q.Prime) (factors : List ℕ)
-    (hf : ∀ d ∈ factors, Nat.Prime d) (h : q ∣ factors.prod) : q ∈ factors := by
-  induction factors with
-  | nil => exact (hq.not_dvd_one h).elim
-  | cons d ds ih =>
-    rcases hq.dvd_mul.mp (show q ∣ d * ds.prod from h) with hd | hd
-    · exact List.mem_cons.mpr (Or.inl
-        ((Nat.prime_dvd_prime_iff_eq hq (hf d (by simp))).mp hd))
-    · exact List.mem_cons.mpr (Or.inr (ih (fun x hx => hf x (by simp [hx])) hd))
-
-private theorem prime_from_factors (N a : ℕ) (factors : List ℕ) (hN : 1 < N)
-    (hprod : factors.prod = N - 1) (hf : ∀ d ∈ factors, Nat.Prime d)
-    (hfirst : modPower a (N - 1) N = 1)
-    (hrest : ∀ d ∈ factors, modPower a ((N - 1) / d) N ≠ 1) : N.Prime := by
-  apply lucas_primality N (a : ZMod N)
-  · simpa only [hfirst, Nat.cast_one] using (cast_modPower a (N - 1) N).symm
-  · intro q hq hd hpow
-    have hmem := mem_prime_factors hq factors hf (hprod.symm ▸ hd)
-    have hcast : (modPower a ((N - 1) / q) N : ZMod N) = (1 : ℕ) := by
-      rw [cast_modPower, Nat.cast_one, hpow]
-    have hcong := (ZMod.natCast_eq_natCast_iff _ _ _).mp hcast
-    have hlt : modPower a ((N - 1) / q) N < N := modPower_lt a _ N (by omega)
-    exact hrest q hmem (by
-      simpa only [Nat.ModEq, Nat.mod_eq_of_lt hlt,
-        Nat.mod_eq_of_lt hN] using hcong)
-
-private theorem prime_11953 : Nat.Prime 11953 := by norm_num
-
-private theorem prime_10909 : Nat.Prime 10909 := by norm_num
-
-private theorem prime_11717 : Nat.Prime 11717 := by norm_num
+@[simp] theorem prime_11953 : Nat.Prime 11953 := L _ 5 [2, 2, 2, 2, 3, 3, 83]
+@[simp] theorem c2 : Nat.Prime 490520489 := L _ 3 [2, 2, 2, 5233, 11717]
+@[simp] theorem c6 : Nat.Prime 859638761 := L _ 3 [2, 2, 2, 5, 37, 580837]
+@[simp] theorem c5 : Nat.Prime 6877110089 := L _ 3 [2, 2, 2, 859638761]
+@[simp] theorem c4 : Nat.Prime 715219449257 := L _ 3 [2, 2, 2, 13, 6877110089]
+@[simp] theorem c7 : Nat.Prime 53807065687951 := L _ 6 [2, 3, 5, 5, 47, 131, 257, 226697]
+@[simp] theorem c3 : Nat.Prime 692709477974487648734443327 := L _ 3 [2, 3, 3, 715219449257, 53807065687951]
+@[simp] theorem prime_14767689550320172808742174828062347720350769 : Nat.Prime 14767689550320172808742174828062347720350769 := L _ 7 [2, 2, 2, 2, 3, 83, 10909, 490520489, 692709477974487648734443327]
 
 set_option maxRecDepth 8000 in
-private theorem prime_490520489 : Nat.Prime 490520489 := by
-  refine prime_from_factors 490520489 3 [2, 2, 2, 5233, 11717] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 2, 2, 5233, 11717].all (fun x : ℕ => decide (x ∈ [2, 5233, 11717]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact (by norm_num : Nat.Prime 5233)
-  · exact prime_11717
-
-private theorem prime_580837 : Nat.Prime 580837 := by norm_num
-
 set_option maxRecDepth 8000 in
-private theorem prime_859638761 : Nat.Prime 859638761 := by
-  refine prime_from_factors 859638761 3 [2, 2, 2, 5, 37, 580837] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 2, 2, 5, 37, 580837].all (fun x : ℕ => decide (x ∈ [2, 5, 37, 580837]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl | rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact (by norm_num : Nat.Prime 5)
-  · exact (by norm_num : Nat.Prime 37)
-  · exact prime_580837
-
 set_option maxRecDepth 8000 in
-private theorem prime_6877110089 : Nat.Prime 6877110089 := by
-  refine prime_from_factors 6877110089 3 [2, 2, 2, 859638761] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 2, 2, 859638761].all (fun x : ℕ => decide (x ∈ [2, 859638761]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact prime_859638761
-
 set_option maxRecDepth 8000 in
-private theorem prime_715219449257 : Nat.Prime 715219449257 := by
-  refine prime_from_factors 715219449257 3 [2, 2, 2, 13, 6877110089] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 2, 2, 13, 6877110089].all (fun x : ℕ => decide (x ∈ [2, 13, 6877110089]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact (by norm_num : Nat.Prime 13)
-  · exact prime_6877110089
-
-private theorem prime_226697 : Nat.Prime 226697 := by norm_num
-
 set_option maxRecDepth 8000 in
-private theorem prime_53807065687951 : Nat.Prime 53807065687951 := by
-  refine prime_from_factors 53807065687951 6 [2, 3, 5, 5, 47, 131, 257, 226697] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 3, 5, 5, 47, 131, 257, 226697].all (fun x : ℕ => decide (x ∈ [2, 3, 5, 47, 131, 257, 226697]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact (by norm_num : Nat.Prime 3)
-  · exact (by norm_num : Nat.Prime 5)
-  · exact (by norm_num : Nat.Prime 47)
-  · exact (by norm_num : Nat.Prime 131)
-  · exact (by norm_num : Nat.Prime 257)
-  · exact prime_226697
-
 set_option maxRecDepth 8000 in
-private theorem prime_692709477974487648734443327 : Nat.Prime 692709477974487648734443327 := by
-  refine prime_from_factors 692709477974487648734443327 3 [2, 3, 3, 715219449257, 53807065687951] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 3, 3, 715219449257, 53807065687951].all (fun x : ℕ => decide (x ∈ [2, 3, 715219449257, 53807065687951]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl | rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact (by norm_num : Nat.Prime 3)
-  · exact prime_715219449257
-  · exact prime_53807065687951
-
 set_option maxRecDepth 8000 in
-private theorem prime_14767689550320172808742174828062347720350769 : Nat.Prime 14767689550320172808742174828062347720350769 := by
-  refine prime_from_factors 14767689550320172808742174828062347720350769 7 [2, 2, 2, 2, 3, 83, 10909, 490520489, 692709477974487648734443327] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 2, 2, 2, 3, 83, 10909, 490520489, 692709477974487648734443327].all (fun x : ℕ => decide (x ∈ [2, 3, 83, 10909, 490520489, 692709477974487648734443327]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact (by norm_num : Nat.Prime 3)
-  · exact (by norm_num : Nat.Prime 83)
-  · exact prime_10909
-  · exact prime_490520489
-  · exact prime_692709477974487648734443327
-
+set_option maxRecDepth 8000 in
+set_option maxRecDepth 8000 in
+set_option maxRecDepth 8000 in
+set_option maxRecDepth 8000 in
+set_option maxRecDepth 8000 in
 theorem impossible {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hu : ∀ p, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n ↔ p=3)
     (hm : padicValNat 2 n % 664=332) : False := by
@@ -208,7 +75,6 @@ theorem impossible {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
       (by decide) (by decide))
 
 end Supplier332
-
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in

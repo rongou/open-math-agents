@@ -680,6 +680,8 @@ private abbrev Hur (q : ℕ) := ℕ → GaussMod q
 
 namespace Hur
 
+open GaussMod
+
 private def hmul {q : ℕ} (a b : Hur q) : Hur q :=
   fun n => ∑ k ∈ Finset.range (n + 1), (n.choose k : GaussMod q) * a k * b (n - k)
 
@@ -851,11 +853,6 @@ private theorem expMode_zero {q : ℕ} : (expMode (0 : GaussMod q)) = hone := by
   funext n
   cases n <;> simp [expMode, hone]
 
-private theorem hD_expMode {q : ℕ} (α : GaussMod q) :
-    hD (expMode α) = fun n => α * expMode α n := by
-  funext n
-  simp [hD, expMode, pow_succ']
-
 private theorem scale_hmul {q : ℕ} (c : GaussMod q) (a b : Hur q) :
     scale c (hmul a b) = hmul (scale c a) (scale c b) := by
   funext n
@@ -868,15 +865,6 @@ private theorem scale_hmul {q : ℕ} (c : GaussMod q) (a b : Hur q) :
   rw [hpow]
   ring
 
-private theorem scale_hone {q : ℕ} (c : GaussMod q) : scale c hone = hone := by
-  funext n
-  cases n <;> simp [scale, hone]
-
-private theorem scale_expMode {q : ℕ} (c α : GaussMod q) :
-    scale c (expMode α) = expMode (c * α) := by
-  funext n
-  simp [scale, expMode, mul_pow]
-
 private def hpow {q : ℕ} (a : Hur q) : ℕ → Hur q
   | 0 => hone
   | k + 1 => hmul (hpow a k) a
@@ -884,14 +872,10 @@ private def hpow {q : ℕ} (a : Hur q) : ℕ → Hur q
 private theorem hpow_succ {q : ℕ} (a : Hur q) (k : ℕ) :
     hpow a (k + 1) = hmul (hpow a k) a := rfl
 
-private theorem hmul_hpow_comm {q : ℕ} (a : Hur q) (k : ℕ) :
-    hmul a (hpow a k) = hpow a (k + 1) := by
-  rw [hpow_succ, hmul_comm]
-
 private theorem hpow_expMode_sub_one_eq_zero {p r : ℕ} :
-    hpow (expMode (GaussMod.iG * (p : GaussMod (p ^ r))) - hone) r = 0 := by
+    hpow (expMode (iG * (p : GaussMod (p ^ r))) - hone) r = 0 := by
   have hdiv : ∀ k n, ∃ z : GaussMod (p ^ r),
-      hpow (expMode (GaussMod.iG * (p : GaussMod (p ^ r))) - hone) k n =
+      hpow (expMode (iG * (p : GaussMod (p ^ r))) - hone) k n =
         (p : GaussMod (p ^ r)) ^ k * z := by
     intro k
     induction k with
@@ -900,19 +884,19 @@ private theorem hpow_expMode_sub_one_eq_zero {p r : ℕ} :
       exact ⟨hone n, by simp [hpow]⟩
     | succ k ih =>
       intro n
-      change ∃ z, hmul (hpow (expMode (GaussMod.iG * (p : GaussMod (p ^ r))) - hone) k)
-        (expMode (GaussMod.iG * (p : GaussMod (p ^ r))) - hone) n =
+      change ∃ z, hmul (hpow (expMode (iG * (p : GaussMod (p ^ r))) - hone) k)
+        (expMode (iG * (p : GaussMod (p ^ r))) - hone) n =
         (p : GaussMod (p ^ r)) ^ (k + 1) * z
       dsimp only [hmul]
       choose g hg using ih
       have hv : ∀ m, ∃ w : GaussMod (p ^ r),
-          (expMode (GaussMod.iG * (p : GaussMod (p ^ r))) m - hone m) =
+          (expMode (iG * (p : GaussMod (p ^ r))) m - hone m) =
             (p : GaussMod (p ^ r)) * w := by
         intro m
         cases m with
         | zero => exact ⟨0, by simp [expMode, hone]⟩
         | succ m =>
-          refine ⟨GaussMod.iG ^ (m + 1) * (p : GaussMod (p ^ r)) ^ m, ?_⟩
+          refine ⟨iG ^ (m + 1) * (p : GaussMod (p ^ r)) ^ m, ?_⟩
           simp only [expMode, hone, Nat.succ_ne_zero, ↓reduceIte, sub_zero,
             mul_pow, pow_succ']
           ring
@@ -920,7 +904,7 @@ private theorem hpow_expMode_sub_one_eq_zero {p r : ℕ} :
       refine ⟨∑ j ∈ Finset.range (n + 1), (n.choose j : GaussMod (p ^ r)) * g j * w (n - j), ?_⟩
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ => ?_
-      have hsub_val : ((expMode (GaussMod.iG * (p : GaussMod (p ^ r))) - hone) : Hur (p ^ r)) (n - j) =
+      have hsub_val : ((expMode (iG * (p : GaussMod (p ^ r))) - hone) : Hur (p ^ r)) (n - j) =
           (p : GaussMod (p ^ r)) * w (n - j) := hw (n - j)
       rw [hg j, hsub_val, pow_succ]
       ring
@@ -928,7 +912,7 @@ private theorem hpow_expMode_sub_one_eq_zero {p r : ℕ} :
   obtain ⟨z, hz⟩ := hdiv r n
   rw [hz]
   have hp0 : (p : GaussMod (p ^ r)) ^ r = 0 := by
-    rw [← Nat.cast_pow, ← GaussMod.ofZMod_natCast]
+    rw [← Nat.cast_pow, ← ofZMod_natCast]
     simp [ZMod.natCast_self]
   rw [hp0, zero_mul]
   rfl
@@ -1018,30 +1002,32 @@ private theorem hpow_sub_one_expand {q : ℕ} (α : GaussMod q) (k : ℕ) :
 
 end Hur
 
+open GaussMod Hur
+
 /-! ## Part 4: Algebraic frequency decomposition and proof of `H1` -/
 
 private theorem zigzag_hurwitz_identity {p r : ℕ} (hp : p.Prime) (hodd : p ≠ 2) :
     let q := p ^ r
     let E : Hur q := fun n => (zigzag n : GaussMod q)
-    Hur.hmul (Hur.expMode GaussMod.iG - (fun n => GaussMod.iG * Hur.hone n))
-      (E + (fun n => GaussMod.iG * Hur.hone n)) =
-    fun n => (2 : GaussMod q) * Hur.hone n := by
+    hmul (expMode iG - (fun n => iG * hone n))
+      (E + (fun n => iG * hone n)) =
+    fun n => (2 : GaussMod q) * hone n := by
   intro q E
   have h2unit : IsUnit (2 : GaussMod q) := by
     have hcop : Nat.Coprime 2 q := by
       refine Nat.Coprime.pow_right r ?_
       exact (hp.coprime_iff_not_dvd.mpr (fun h => hodd ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h))).symm
     have hzu : IsUnit (2 : ZMod q) := (ZMod.isUnit_iff_coprime 2 q).mpr hcop
-    have hmap := hzu.map GaussMod.ofZMod
+    have hmap := hzu.map ofZMod
     simpa [map_ofNat] using hmap
-  have hDE : (fun n => (2 : GaussMod q) * Hur.hD E n) = Hur.hmul E E + Hur.hone := by
+  have hDE : (fun n => (2 : GaussMod q) * hD E n) = hmul E E + hone := by
     funext n
     cases n with
     | zero =>
-      simp [Hur.hD, Hur.hmul, Hur.hone, E, zigzag_zero, zigzag_one]
+      simp [hD, hmul, hone, E, zigzag_zero, zigzag_one]
       norm_num
     | succ n =>
-      dsimp only [Hur.hD, Hur.hmul, Hur.hone, Pi.add_apply, E]
+      dsimp only [hD, hmul, hone, Pi.add_apply, E]
       simp only [Nat.succ_ne_zero, ↓reduceIte, add_zero]
       have hrec : 2 * zigzag (n + 1 + 1) =
           ∑ k ∈ Finset.range (n + 1 + 1),
@@ -1052,95 +1038,95 @@ private theorem zigzag_hurwitz_identity {p r : ℕ} (hp : p.Prime) (hodd : p ≠
               (n + 1).choose k * zigzag k * zigzag (n + 1 - k) : ℕ) : GaussMod q) :=
         congrArg (Nat.cast : ℕ → GaussMod q) hrec
       simpa [Nat.cast_mul, Nat.cast_sum] using hcast
-  let G : Hur q := E + fun n => GaussMod.iG * Hur.hone n
-  let A : Hur q := Hur.expMode GaussMod.iG - fun n => GaussMod.iG * Hur.hone n
-  let H : Hur q := Hur.hmul A G - fun n => (2 : GaussMod q) * Hur.hone n
-  have hDG : (fun n => (2 : GaussMod q) * Hur.hD G n) =
-      Hur.hmul G G - fun n => (2 * GaussMod.iG) * G n := by
+  let G : Hur q := E + fun n => iG * hone n
+  let A : Hur q := expMode iG - fun n => iG * hone n
+  let H : Hur q := hmul A G - fun n => (2 : GaussMod q) * hone n
+  have hDG : (fun n => (2 : GaussMod q) * hD G n) =
+      hmul G G - fun n => (2 * iG) * G n := by
     funext n
-    have h1 : Hur.hD G n = Hur.hD E n := by
-      dsimp only [G, Hur.hD, Pi.add_apply]
-      have : (Hur.hone (q := q)) (n + 1) = 0 := by simp [Hur.hone]
+    have h1 : hD G n = hD E n := by
+      dsimp only [G, hD, Pi.add_apply]
+      have : (hone (q := q)) (n + 1) = 0 := by simp [hone]
       simp [this]
     rw [h1]
     have hDE_n := congrFun hDE n
     dsimp only [Pi.add_apply] at hDE_n
     rw [hDE_n]
-    have hGG : Hur.hmul G G =
-        Hur.hmul E E + (fun m => (2 * GaussMod.iG) * E m) - Hur.hone := by
+    have hGG : hmul G G =
+        hmul E E + (fun m => (2 * iG) * E m) - hone := by
       dsimp only [G]
-      rw [Hur.add_hmul, Hur.hmul_add, Hur.hmul_add,
-          Hur.smul_hmul, Hur.hmul_smul, Hur.smul_hmul, Hur.hmul_smul, Hur.hone_hmul, Hur.hmul_hone, Hur.hone_hmul]
+      rw [add_hmul, hmul_add, hmul_add,
+          smul_hmul, hmul_smul, smul_hmul, hmul_smul, hone_hmul, hmul_hone, hone_hmul]
       funext m
       dsimp only [Pi.add_apply, Pi.sub_apply]
-      have hsq : (GaussMod.iG : GaussMod q) * GaussMod.iG = -1 := by
-        rw [← sq, GaussMod.iG_sq]
-      calc Hur.hmul E E m + GaussMod.iG * E m +
-            (GaussMod.iG * E m + GaussMod.iG * (GaussMod.iG * Hur.hone m))
-          = Hur.hmul E E m + (2 * GaussMod.iG) * E m +
-              (GaussMod.iG * GaussMod.iG) * Hur.hone m := by ring
-        _ = Hur.hmul E E m + (2 * GaussMod.iG) * E m - Hur.hone m := by rw [hsq]; ring
+      have hsq : (iG : GaussMod q) * iG = -1 := by
+        rw [← sq, iG_sq]
+      calc hmul E E m + iG * E m +
+            (iG * E m + iG * (iG * hone m))
+          = hmul E E m + (2 * iG) * E m +
+              (iG * iG) * hone m := by ring
+        _ = hmul E E m + (2 * iG) * E m - hone m := by rw [hsq]; ring
     have hGG_n := congrFun hGG n
     dsimp only [Pi.add_apply, Pi.sub_apply] at hGG_n
     dsimp only [Pi.sub_apply]
     rw [hGG_n]
     dsimp only [G, Pi.add_apply]
-    have hsq : (GaussMod.iG : GaussMod q) * GaussMod.iG = -1 := by rw [← sq, GaussMod.iG_sq]
-    calc Hur.hmul E E n + Hur.hone n
-        = Hur.hmul E E n + 2 * GaussMod.iG * E n - Hur.hone n -
-            (2 * GaussMod.iG * E n + 2 * (GaussMod.iG * GaussMod.iG) * Hur.hone n) := by
+    have hsq : (iG : GaussMod q) * iG = -1 := by rw [← sq, iG_sq]
+    calc hmul E E n + hone n
+        = hmul E E n + 2 * iG * E n - hone n -
+            (2 * iG * E n + 2 * (iG * iG) * hone n) := by
           rw [hsq]; ring
-      _ = Hur.hmul E E n + 2 * GaussMod.iG * E n - Hur.hone n -
-            2 * GaussMod.iG * (E n + GaussMod.iG * Hur.hone n) := by ring
-  have hDH : (fun n => (2 : GaussMod q) * Hur.hD H n) = Hur.hmul G H := by
+      _ = hmul E E n + 2 * iG * E n - hone n -
+            2 * iG * (E n + iG * hone n) := by ring
+  have hDH : (fun n => (2 : GaussMod q) * hD H n) = hmul G H := by
     funext n
-    have hDH_eq : Hur.hD H n = Hur.hD (Hur.hmul A G) n := by
-      dsimp only [H, Hur.hD, Pi.sub_apply]
-      have : (Hur.hone (q := q)) (n + 1) = 0 := by simp [Hur.hone]
+    have hDH_eq : hD H n = hD (hmul A G) n := by
+      dsimp only [H, hD, Pi.sub_apply]
+      have : (hone (q := q)) (n + 1) = 0 := by simp [hone]
       simp [this]
-    rw [hDH_eq, Hur.hD_hmul]
-    have hDA : Hur.hD A = fun m => GaussMod.iG * Hur.expMode GaussMod.iG m := by
+    rw [hDH_eq, hD_hmul]
+    have hDA : hD A = fun m => iG * expMode iG m := by
       funext m
-      dsimp only [A, Hur.hD, Pi.sub_apply]
-      have : (Hur.hone (q := q)) (m + 1) = 0 := by simp [Hur.hone]
-      simp [this, Hur.expMode, pow_succ']
+      dsimp only [A, hD, Pi.sub_apply]
+      have : (hone (q := q)) (m + 1) = 0 := by simp [hone]
+      simp [this, expMode, pow_succ']
     dsimp only [Pi.add_apply]
     rw [hDA, mul_add]
-    have h1 : (2 : GaussMod q) * Hur.hmul A (Hur.hD G) n =
-        Hur.hmul A (fun m => (2 : GaussMod q) * Hur.hD G m) n := by
-      rw [Hur.hmul_smul]
-    rw [h1, hDG, Hur.hmul_sub, Hur.hmul_smul]
+    have h1 : (2 : GaussMod q) * hmul A (hD G) n =
+        hmul A (fun m => (2 : GaussMod q) * hD G m) n := by
+      rw [hmul_smul]
+    rw [h1, hDG, hmul_sub, hmul_smul]
     dsimp only [Pi.sub_apply]
-    have h2 : (2 : GaussMod q) * Hur.hmul (fun m => GaussMod.iG * Hur.expMode GaussMod.iG m) G n =
-        (2 * GaussMod.iG) * Hur.hmul (Hur.expMode GaussMod.iG) G n := by
-      rw [Hur.smul_hmul]; ring
+    have h2 : (2 : GaussMod q) * hmul (fun m => iG * expMode iG m) G n =
+        (2 * iG) * hmul (expMode iG) G n := by
+      rw [smul_hmul]; ring
     rw [h2]
-    have hAexp : Hur.hmul (Hur.expMode GaussMod.iG) G =
-        Hur.hmul A G + fun m => GaussMod.iG * G m := by
-      have : Hur.expMode GaussMod.iG = A + fun m => GaussMod.iG * Hur.hone m := by
+    have hAexp : hmul (expMode iG) G =
+        hmul A G + fun m => iG * G m := by
+      have : expMode iG = A + fun m => iG * hone m := by
         funext m; simp [A]
-      rw [this, Hur.add_hmul, Hur.smul_hmul, Hur.hone_hmul]
+      rw [this, add_hmul, smul_hmul, hone_hmul]
     have hAexp_n := congrFun hAexp n
     dsimp only [Pi.add_apply] at hAexp_n
     rw [hAexp_n]
-    have hGH : Hur.hmul G H n = Hur.hmul A (Hur.hmul G G) n - (2 : GaussMod q) * G n := by
+    have hGH : hmul G H n = hmul A (hmul G G) n - (2 : GaussMod q) * G n := by
       dsimp only [H]
-      rw [Hur.hmul_sub, Hur.hmul_smul, Hur.hmul_hone, Hur.hmul_comm G (Hur.hmul A G),
-          Hur.hmul_assoc]
+      rw [hmul_sub, hmul_smul, hmul_hone, hmul_comm G (hmul A G),
+          hmul_assoc]
       rfl
     rw [hGH]
-    have hsq : (GaussMod.iG : GaussMod q) * GaussMod.iG = -1 := by rw [← sq, GaussMod.iG_sq]
-    calc 2 * GaussMod.iG * (Hur.hmul A G n + GaussMod.iG * G n) +
-          (Hur.hmul A (Hur.hmul G G) n - 2 * GaussMod.iG * Hur.hmul A G n)
-        = Hur.hmul A (Hur.hmul G G) n + 2 * (GaussMod.iG * GaussMod.iG) * G n := by ring
-      _ = Hur.hmul A (Hur.hmul G G) n - 2 * G n := by rw [hsq]; ring
+    have hsq : (iG : GaussMod q) * iG = -1 := by rw [← sq, iG_sq]
+    calc 2 * iG * (hmul A G n + iG * G n) +
+          (hmul A (hmul G G) n - 2 * iG * hmul A G n)
+        = hmul A (hmul G G) n + 2 * (iG * iG) * G n := by ring
+      _ = hmul A (hmul G G) n - 2 * G n := by rw [hsq]; ring
   have hH0 : H 0 = 0 := by
-    have hsq : (GaussMod.iG : GaussMod q) * GaussMod.iG = -1 := by rw [← sq, GaussMod.iG_sq]
-    have hval : H 0 = (1 - GaussMod.iG) * (1 + GaussMod.iG) - 2 := by
-      simp [H, A, G, Hur.hmul, Hur.expMode, Hur.hone, E, zigzag_zero]
+    have hsq : (iG : GaussMod q) * iG = -1 := by rw [← sq, iG_sq]
+    have hval : H 0 = (1 - iG) * (1 + iG) - 2 := by
+      simp [H, A, G, hmul, expMode, hone, E, zigzag_zero]
     rw [hval]
-    calc (1 - GaussMod.iG) * (1 + GaussMod.iG) - 2
-        = 1 - GaussMod.iG * GaussMod.iG - 2 := by ring
+    calc (1 - iG) * (1 + iG) - 2
+        = 1 - iG * iG - 2 := by ring
       _ = 0 := by rw [hsq]; ring
   have hHzero : ∀ n, H n = 0 := by
     intro n
@@ -1150,14 +1136,14 @@ private theorem zigzag_hurwitz_identity {p r : ℕ} (hp : p.Prime) (hodd : p ≠
       | zero => exact hH0
       | succ m =>
         have hstep := congrFun hDH m
-        have hsum0 : Hur.hmul G H m = 0 := by
-          dsimp only [Hur.hmul]
+        have hsum0 : hmul G H m = 0 := by
+          dsimp only [hmul]
           refine Finset.sum_eq_zero fun k hk => ?_
           have hkm : m - k < m + 1 := by
             have := Finset.mem_range.mp hk; omega
           rw [ih (m - k) hkm, mul_zero]
         rw [hsum0] at hstep
-        dsimp only [Hur.hD] at hstep
+        dsimp only [hD] at hstep
         exact h2unit.mul_right_eq_zero.mp hstep
   funext n
   have := hHzero n
@@ -1176,7 +1162,7 @@ private theorem H1_proof : OMA.R_arxiv_2608_27058_R1.H1 := by
       refine Nat.Coprime.pow_right r ?_
       exact (hp.coprime_iff_not_dvd.mpr (fun h => hodd ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h))).symm
     have hzu : IsUnit (2 : ZMod q) := (ZMod.isUnit_iff_coprime 2 q).mpr hcop
-    have hmap := hzu.map GaussMod.ofZMod
+    have hmap := hzu.map ofZMod
     simpa [map_ofNat] using hmap
   obtain ⟨u2, hu2⟩ := h2unit
   let inv2 : GaussMod q := ↑u2⁻¹
@@ -1189,15 +1175,15 @@ private theorem H1_proof : OMA.R_arxiv_2608_27058_R1.H1 := by
     omega
   have hε_sq : ε * ε = 1 := by
     rcases hpmod4 with h | h <;> simp [ε, h]
-  have hi_pow_pred : (GaussMod.iG : GaussMod q) ^ (p - 1) = ε := by
+  have hi_pow_pred : (iG : GaussMod q) ^ (p - 1) = ε := by
     rcases hpmod4 with h1 | h3
     · have hdecomp : p - 1 = 4 * (p / 4) := by omega
-      rw [hdecomp, pow_mul, GaussMod.iG_pow_four, one_pow]
+      rw [hdecomp, pow_mul, iG_pow_four, one_pow]
       simp [ε, h1]
     · have hdecomp : p - 1 = 4 * (p / 4) + 2 := by omega
-      rw [hdecomp, pow_add, pow_mul, GaussMod.iG_pow_four, one_pow, one_mul, GaussMod.iG_sq]
+      rw [hdecomp, pow_add, pow_mul, iG_pow_four, one_pow, one_mul, iG_sq]
       simp [ε, h3]
-  have hi_pow : (GaussMod.iG : GaussMod q) ^ p = ε * GaussMod.iG := by
+  have hi_pow : (iG : GaussMod q) ^ p = ε * iG := by
     have hp1 : p = (p - 1) + 1 := by omega
     conv_lhs => rw [hp1]
     rw [pow_succ, hi_pow_pred]
@@ -1205,27 +1191,27 @@ private theorem H1_proof : OMA.R_arxiv_2608_27058_R1.H1 := by
   have hcore := zigzag_hurwitz_identity (r := r) hp hodd
   -- Multiply by ∑_{j=0}^{p-1} i^{p-1-j} exp(i j z):
   let S_all : Hur q := fun n =>
-    ∑ j ∈ Finset.range p, GaussMod.iG ^ (p - 1 - j) * Hur.expMode ((j : GaussMod q) * GaussMod.iG) n
-  have htele : Hur.hmul (Hur.expMode GaussMod.iG - fun n => GaussMod.iG * Hur.hone n) S_all =
-      Hur.expMode ((p : GaussMod q) * GaussMod.iG) - fun n => GaussMod.iG ^ p * Hur.hone n := by
+    ∑ j ∈ Finset.range p, iG ^ (p - 1 - j) * expMode ((j : GaussMod q) * iG) n
+  have htele : hmul (expMode iG - fun n => iG * hone n) S_all =
+      expMode ((p : GaussMod q) * iG) - fun n => iG ^ p * hone n := by
     funext n
     have hhmul_sum : ∀ (a : Hur q) (f : ℕ → Hur q) (s : Finset ℕ),
-        Hur.hmul a (fun m => ∑ j ∈ s, f j m) n = ∑ j ∈ s, Hur.hmul a (f j) n := by
+        hmul a (fun m => ∑ j ∈ s, f j m) n = ∑ j ∈ s, hmul a (f j) n := by
       intro a f s
-      dsimp only [Hur.hmul]
+      dsimp only [hmul]
       simp_rw [Finset.mul_sum]
       rw [Finset.sum_comm]
     rw [hhmul_sum]
     have hterm : ∀ j, j < p →
-        Hur.hmul (Hur.expMode GaussMod.iG - fun m => GaussMod.iG * Hur.hone m)
-          (fun m => GaussMod.iG ^ (p - 1 - j) * Hur.expMode ((j : GaussMod q) * GaussMod.iG) m) n =
-        GaussMod.iG ^ (p - 1 - j) * Hur.expMode (((j + 1 : ℕ) : GaussMod q) * GaussMod.iG) n -
-        GaussMod.iG ^ (p - j) * Hur.expMode ((j : GaussMod q) * GaussMod.iG) n := by
+        hmul (expMode iG - fun m => iG * hone m)
+          (fun m => iG ^ (p - 1 - j) * expMode ((j : GaussMod q) * iG) m) n =
+        iG ^ (p - 1 - j) * expMode (((j + 1 : ℕ) : GaussMod q) * iG) n -
+        iG ^ (p - j) * expMode ((j : GaussMod q) * iG) n := by
       intro j hj
-      rw [Hur.hmul_smul, Hur.sub_hmul, Hur.expMode_hmul, Hur.smul_hmul, Hur.hone_hmul]
+      rw [hmul_smul, sub_hmul, expMode_hmul, smul_hmul, hone_hmul]
       dsimp only [Pi.sub_apply]
-      have hadd : GaussMod.iG + (j : GaussMod q) * GaussMod.iG =
-          ((j + 1 : ℕ) : GaussMod q) * GaussMod.iG := by push_cast; ring
+      have hadd : iG + (j : GaussMod q) * iG =
+          ((j + 1 : ℕ) : GaussMod q) * iG := by push_cast; ring
       have hexp : p - j = (p - 1 - j) + 1 := by omega
       rw [hadd, hexp, pow_succ]
       ring
@@ -1233,10 +1219,10 @@ private theorem H1_proof : OMA.R_arxiv_2608_27058_R1.H1 := by
     -- Telescope sum
     have htel : ∀ m, m ≤ p →
         ∑ j ∈ Finset.range m,
-          (GaussMod.iG ^ (p - 1 - j) * Hur.expMode (((j + 1 : ℕ) : GaussMod q) * GaussMod.iG) n -
-           GaussMod.iG ^ (p - j) * Hur.expMode ((j : GaussMod q) * GaussMod.iG) n) =
-        GaussMod.iG ^ (p - m) * Hur.expMode ((m : GaussMod q) * GaussMod.iG) n -
-        GaussMod.iG ^ p * Hur.expMode 0 n := by
+          (iG ^ (p - 1 - j) * expMode (((j + 1 : ℕ) : GaussMod q) * iG) n -
+           iG ^ (p - j) * expMode ((j : GaussMod q) * iG) n) =
+        iG ^ (p - m) * expMode ((m : GaussMod q) * iG) n -
+        iG ^ p * expMode 0 n := by
       intro m
       induction m with
       | zero => intro _; simp
@@ -1247,176 +1233,176 @@ private theorem H1_proof : OMA.R_arxiv_2608_27058_R1.H1 := by
         rw [hsub]
         ring
     rw [htel p le_rfl]
-    simp [Hur.expMode_zero]
-  have hleft : Hur.hmul (Hur.expMode ((p : GaussMod q) * GaussMod.iG) -
-        fun n => GaussMod.iG ^ p * Hur.hone n)
-      (E + fun n => GaussMod.iG * Hur.hone n) =
+    simp [expMode_zero]
+  have hleft : hmul (expMode ((p : GaussMod q) * iG) -
+        fun n => iG ^ p * hone n)
+      (E + fun n => iG * hone n) =
       fun n => (2 : GaussMod q) * S_all n := by
-    rw [← htele, Hur.hmul_comm _ S_all, Hur.hmul_assoc, hcore, Hur.hmul_smul, Hur.hmul_hone]
+    rw [← htele, hmul_comm _ S_all, hmul_assoc, hcore, hmul_smul, hmul_hone]
   -- Scaled identity for the nilpotent part ε • scale (ε * p) E
-  let N : Hur q := fun n => ε * Hur.scale (ε * (p : GaussMod q)) E n
-  have hnil : Hur.hmul (Hur.expMode ((p : GaussMod q) * GaussMod.iG) -
-        fun n => GaussMod.iG ^ p * Hur.hone n)
-      (N + fun n => GaussMod.iG * Hur.hone n) =
-      fun n => (2 * ε) * Hur.hone n := by
-    have hsc := congrArg (Hur.scale (ε * (p : GaussMod q))) hcore
-    rw [Hur.scale_hmul] at hsc
-    have hsc_lhs1 : Hur.scale (ε * (p : GaussMod q))
-        (Hur.expMode GaussMod.iG - fun n => GaussMod.iG * Hur.hone n) =
-        Hur.expMode (ε * (p : GaussMod q) * GaussMod.iG) - fun n => GaussMod.iG * Hur.hone n := by
+  let N : Hur q := fun n => ε * scale (ε * (p : GaussMod q)) E n
+  have hnil : hmul (expMode ((p : GaussMod q) * iG) -
+        fun n => iG ^ p * hone n)
+      (N + fun n => iG * hone n) =
+      fun n => (2 * ε) * hone n := by
+    have hsc := congrArg (scale (ε * (p : GaussMod q))) hcore
+    rw [scale_hmul] at hsc
+    have hsc_lhs1 : scale (ε * (p : GaussMod q))
+        (expMode iG - fun n => iG * hone n) =
+        expMode (ε * (p : GaussMod q) * iG) - fun n => iG * hone n := by
       funext n
-      cases n <;> simp [Hur.scale, Hur.expMode, Hur.hone, mul_pow]
-    have hsc_lhs2 : Hur.scale (ε * (p : GaussMod q))
-        (E + fun n => GaussMod.iG * Hur.hone n) =
-        Hur.scale (ε * (p : GaussMod q)) E + fun n => GaussMod.iG * Hur.hone n := by
+      cases n <;> simp [scale, expMode, hone, mul_pow]
+    have hsc_lhs2 : scale (ε * (p : GaussMod q))
+        (E + fun n => iG * hone n) =
+        scale (ε * (p : GaussMod q)) E + fun n => iG * hone n := by
       funext n
-      cases n <;> simp [Hur.scale, Hur.hone]
-    have hsc_rhs : Hur.scale (ε * (p : GaussMod q)) (fun n => (2 : GaussMod q) * Hur.hone n) =
-        fun n => (2 : GaussMod q) * Hur.hone n := by
+      cases n <;> simp [scale, hone]
+    have hsc_rhs : scale (ε * (p : GaussMod q)) (fun n => (2 : GaussMod q) * hone n) =
+        fun n => (2 : GaussMod q) * hone n := by
       funext n
-      cases n <;> simp [Hur.scale, Hur.hone]
+      cases n <;> simp [scale, hone]
     rw [hsc_lhs1, hsc_lhs2, hsc_rhs] at hsc
     rcases hpmod4 with h1 | h3
     · have hε1 : ε = 1 := by simp [ε, h1]
-      have hN : N = Hur.scale (ε * (p : GaussMod q)) E := by
+      have hN : N = scale (ε * (p : GaussMod q)) E := by
         funext n; simp [N, hε1]
       rw [hN, hi_pow]
       simpa [hε1] using hsc
     · have hεm : ε = -1 := by simp [ε, h3]
-      have hN : N = fun n => -Hur.scale (ε * (p : GaussMod q)) E n := by
+      have hN : N = fun n => -scale (ε * (p : GaussMod q)) E n := by
         funext n; simp [N, hεm]
-      have hmul_i : Hur.hmul (fun n => GaussMod.iG * Hur.expMode ((p : GaussMod q) * GaussMod.iG) n)
-          (Hur.expMode (ε * (p : GaussMod q) * GaussMod.iG) - fun n => GaussMod.iG * Hur.hone n) =
-          Hur.expMode ((p : GaussMod q) * GaussMod.iG) - fun n => GaussMod.iG ^ p * Hur.hone n := by
-        rw [Hur.smul_hmul, Hur.hmul_sub, Hur.expMode_hmul, Hur.hmul_smul, Hur.hmul_hone, hi_pow]
+      have hmul_i : hmul (fun n => iG * expMode ((p : GaussMod q) * iG) n)
+          (expMode (ε * (p : GaussMod q) * iG) - fun n => iG * hone n) =
+          expMode ((p : GaussMod q) * iG) - fun n => iG ^ p * hone n := by
+        rw [smul_hmul, hmul_sub, expMode_hmul, hmul_smul, hmul_hone, hi_pow]
         funext n
         dsimp only [Pi.sub_apply]
-        have hzero : (p : GaussMod q) * GaussMod.iG + ε * (p : GaussMod q) * GaussMod.iG = 0 := by
+        have hzero : (p : GaussMod q) * iG + ε * (p : GaussMod q) * iG = 0 := by
           rw [hεm]; ring
-        rw [hzero, Hur.expMode_zero]
-        have hsq : (GaussMod.iG : GaussMod q) * GaussMod.iG = -1 := by rw [← sq, GaussMod.iG_sq]
+        rw [hzero, expMode_zero]
+        have hsq : (iG : GaussMod q) * iG = -1 := by rw [← sq, iG_sq]
         rw [hεm]
-        calc GaussMod.iG * (Hur.hone n - GaussMod.iG * Hur.expMode ((p : GaussMod q) * GaussMod.iG) n)
-            = GaussMod.iG * Hur.hone n - (GaussMod.iG * GaussMod.iG) * Hur.expMode ((p : GaussMod q) * GaussMod.iG) n := by ring
-          _ = Hur.expMode ((p : GaussMod q) * GaussMod.iG) n - (-1 * GaussMod.iG) * Hur.hone n := by rw [hsq]; ring
-      have hstep : Hur.hmul (Hur.expMode ((p : GaussMod q) * GaussMod.iG) -
-            fun n => GaussMod.iG ^ p * Hur.hone n)
-          (Hur.scale (ε * (p : GaussMod q)) E + fun n => GaussMod.iG * Hur.hone n) =
-          fun n => (2 * GaussMod.iG) * Hur.expMode ((p : GaussMod q) * GaussMod.iG) n := by
-        rw [← hmul_i, Hur.hmul_assoc, hsc, Hur.hmul_smul, Hur.hmul_hone]
+        calc iG * (hone n - iG * expMode ((p : GaussMod q) * iG) n)
+            = iG * hone n - (iG * iG) * expMode ((p : GaussMod q) * iG) n := by ring
+          _ = expMode ((p : GaussMod q) * iG) n - (-1 * iG) * hone n := by rw [hsq]; ring
+      have hstep : hmul (expMode ((p : GaussMod q) * iG) -
+            fun n => iG ^ p * hone n)
+          (scale (ε * (p : GaussMod q)) E + fun n => iG * hone n) =
+          fun n => (2 * iG) * expMode ((p : GaussMod q) * iG) n := by
+        rw [← hmul_i, hmul_assoc, hsc, hmul_smul, hmul_hone]
         funext n; ring
-      have hdiff : N + (fun n => GaussMod.iG * Hur.hone n) =
-          (fun n => (2 * GaussMod.iG) * Hur.hone n) -
-          (Hur.scale (ε * (p : GaussMod q)) E + fun n => GaussMod.iG * Hur.hone n) := by
+      have hdiff : N + (fun n => iG * hone n) =
+          (fun n => (2 * iG) * hone n) -
+          (scale (ε * (p : GaussMod q)) E + fun n => iG * hone n) := by
         funext n; dsimp only [Pi.add_apply, Pi.sub_apply]; rw [hN]; ring
-      rw [hdiff, Hur.hmul_sub, hstep, Hur.hmul_smul, Hur.hmul_hone, hi_pow]
+      rw [hdiff, hmul_sub, hstep, hmul_smul, hmul_hone, hi_pow]
       funext n
       dsimp only [Pi.sub_apply]
-      have hsq : (GaussMod.iG : GaussMod q) * GaussMod.iG = -1 := by rw [← sq, GaussMod.iG_sq]
+      have hsq : (iG : GaussMod q) * iG = -1 := by rw [← sq, iG_sq]
       rw [hεm]
-      calc 2 * GaussMod.iG * (Hur.expMode ((p : GaussMod q) * GaussMod.iG) n -
-              (-1 * GaussMod.iG) * Hur.hone n) -
-            2 * GaussMod.iG * Hur.expMode ((p : GaussMod q) * GaussMod.iG) n
-          = 2 * (GaussMod.iG * GaussMod.iG) * Hur.hone n := by ring
-        _ = 2 * (-1) * Hur.hone n := by rw [hsq]
+      calc 2 * iG * (expMode ((p : GaussMod q) * iG) n -
+              (-1 * iG) * hone n) -
+            2 * iG * expMode ((p : GaussMod q) * iG) n
+          = 2 * (iG * iG) * hone n := by ring
+        _ = 2 * (-1) * hone n := by rw [hsq]
   -- Subtract: (exp(i p z) - i^p) ⋆ (E - N) = 2 * S_unit
   let S_unit : Hur q := fun n =>
     ∑ j ∈ Finset.Ico 1 p,
-      GaussMod.iG ^ (p - 1 - j) * Hur.expMode ((j : GaussMod q) * GaussMod.iG) n
-  have hS_split : S_all = (fun n => ε * Hur.hone n) + S_unit := by
+      iG ^ (p - 1 - j) * expMode ((j : GaussMod q) * iG) n
+  have hS_split : S_all = (fun n => ε * hone n) + S_unit := by
     funext n
     dsimp only [S_all, S_unit, Pi.add_apply]
     have hrange : Finset.range p = insert 0 (Finset.Ico 1 p) := by
       ext j; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
     rw [hrange, Finset.sum_insert (by simp)]
-    simp [hi_pow_pred, Hur.expMode_zero]
-  have hsub_eq : Hur.hmul (Hur.expMode ((p : GaussMod q) * GaussMod.iG) -
-        fun n => GaussMod.iG ^ p * Hur.hone n) (E - N) =
+    simp [hi_pow_pred, expMode_zero]
+  have hsub_eq : hmul (expMode ((p : GaussMod q) * iG) -
+        fun n => iG ^ p * hone n) (E - N) =
       fun n => (2 : GaussMod q) * S_unit n := by
-    have hEN : E - N = (E + fun n => GaussMod.iG * Hur.hone n) -
-        (N + fun n => GaussMod.iG * Hur.hone n) := by
+    have hEN : E - N = (E + fun n => iG * hone n) -
+        (N + fun n => iG * hone n) := by
       funext n; dsimp only [Pi.add_apply, Pi.sub_apply]; ring
-    rw [hEN, Hur.hmul_sub, hleft, hnil, hS_split]
+    rw [hEN, hmul_sub, hleft, hnil, hS_split]
     funext n; dsimp only [Pi.add_apply, Pi.sub_apply]; ring
   -- Explicit inverse of (exp(i p z) - i^p) using nilpotency of v = exp(i p z) - 1
-  let c0 : GaussMod q := inv2 * (1 + ε * GaussMod.iG)
-  have hc0 : c0 * (1 - ε * GaussMod.iG) = 1 := by
+  let c0 : GaussMod q := inv2 * (1 + ε * iG)
+  have hc0 : c0 * (1 - ε * iG) = 1 := by
     dsimp only [c0]
-    have hsq : (GaussMod.iG : GaussMod q) * GaussMod.iG = -1 := by rw [← sq, GaussMod.iG_sq]
-    calc inv2 * (1 + ε * GaussMod.iG) * (1 - ε * GaussMod.iG)
-        = inv2 * (1 - (ε * ε) * (GaussMod.iG * GaussMod.iG)) := by ring
+    have hsq : (iG : GaussMod q) * iG = -1 := by rw [← sq, iG_sq]
+    calc inv2 * (1 + ε * iG) * (1 - ε * iG)
+        = inv2 * (1 - (ε * ε) * (iG * iG)) := by ring
       _ = inv2 * 2 := by rw [hε_sq, hsq]; ring
       _ = 1 := hinv2
-  let v : Hur q := Hur.expMode ((p : GaussMod q) * GaussMod.iG) - Hur.hone
+  let v : Hur q := expMode ((p : GaussMod q) * iG) - hone
   let invD : Hur q := fun n =>
-    ∑ k ∈ Finset.range r, (c0 * (-c0) ^ k) * Hur.hpow v k n
-  have hinvD : Hur.hmul invD
-      (Hur.expMode ((p : GaussMod q) * GaussMod.iG) - fun n => GaussMod.iG ^ p * Hur.hone n) =
-      Hur.hone := by
-    have hD_decomp : Hur.expMode ((p : GaussMod q) * GaussMod.iG) -
-        (fun n => GaussMod.iG ^ p * Hur.hone n) =
-        (fun n => (1 - ε * GaussMod.iG) * Hur.hone n) + v := by
+    ∑ k ∈ Finset.range r, (c0 * (-c0) ^ k) * hpow v k n
+  have hinvD : hmul invD
+      (expMode ((p : GaussMod q) * iG) - fun n => iG ^ p * hone n) =
+      hone := by
+    have hD_decomp : expMode ((p : GaussMod q) * iG) -
+        (fun n => iG ^ p * hone n) =
+        (fun n => (1 - ε * iG) * hone n) + v := by
       funext n; dsimp only [v, Pi.add_apply, Pi.sub_apply]; rw [hi_pow]; ring
-    rw [hD_decomp, Hur.hmul_add]
+    rw [hD_decomp, hmul_add]
     have hhmul_sum : ∀ (f : ℕ → Hur q) (s : Finset ℕ) (b : Hur q),
-        Hur.hmul (fun n => ∑ k ∈ s, f k n) b = fun n => ∑ k ∈ s, Hur.hmul (f k) b n := by
+        hmul (fun n => ∑ k ∈ s, f k n) b = fun n => ∑ k ∈ s, hmul (f k) b n := by
       intro f s b
       funext n
-      dsimp only [Hur.hmul]
+      dsimp only [hmul]
       simp_rw [Finset.mul_sum, Finset.sum_mul]
       rw [Finset.sum_comm]
     rw [hhmul_sum, hhmul_sum]
     funext n
     dsimp only [Pi.add_apply]
     have h1 : ∑ k ∈ Finset.range r,
-        Hur.hmul (fun m => (c0 * (-c0) ^ k) * Hur.hpow v k m)
-          (fun m => (1 - ε * GaussMod.iG) * Hur.hone m) n =
-        ∑ k ∈ Finset.range r, (-c0) ^ k * Hur.hpow v k n := by
+        hmul (fun m => (c0 * (-c0) ^ k) * hpow v k m)
+          (fun m => (1 - ε * iG) * hone m) n =
+        ∑ k ∈ Finset.range r, (-c0) ^ k * hpow v k n := by
       refine Finset.sum_congr rfl fun k _ => ?_
-      rw [Hur.smul_hmul, Hur.hmul_smul, Hur.hmul_hone]
-      calc c0 * (-c0) ^ k * ((1 - ε * GaussMod.iG) * Hur.hpow v k n)
-          = (c0 * (1 - ε * GaussMod.iG)) * (-c0) ^ k * Hur.hpow v k n := by ring
-        _ = (-c0) ^ k * Hur.hpow v k n := by rw [hc0, one_mul]
+      rw [smul_hmul, hmul_smul, hmul_hone]
+      calc c0 * (-c0) ^ k * ((1 - ε * iG) * hpow v k n)
+          = (c0 * (1 - ε * iG)) * (-c0) ^ k * hpow v k n := by ring
+        _ = (-c0) ^ k * hpow v k n := by rw [hc0, one_mul]
     have h2 : ∑ k ∈ Finset.range r,
-        Hur.hmul (fun m => (c0 * (-c0) ^ k) * Hur.hpow v k m) v n =
-        ∑ k ∈ Finset.range r, -((-c0) ^ (k + 1) * Hur.hpow v (k + 1) n) := by
+        hmul (fun m => (c0 * (-c0) ^ k) * hpow v k m) v n =
+        ∑ k ∈ Finset.range r, -((-c0) ^ (k + 1) * hpow v (k + 1) n) := by
       refine Finset.sum_congr rfl fun k _ => ?_
-      rw [Hur.smul_hmul, ← Hur.hpow_succ, pow_succ]
+      rw [smul_hmul, ← hpow_succ, pow_succ]
       ring
     rw [h1, h2, ← Finset.sum_add_distrib]
     -- Telescope: ∑_{k=0}^{r-1} (a_k - a_{k+1}) = a_0 - a_r
     have htel : ∀ m, ∑ k ∈ Finset.range m,
-        ((-c0) ^ k * Hur.hpow v k n + -((-c0) ^ (k + 1) * Hur.hpow v (k + 1) n)) =
-        Hur.hone n - (-c0) ^ m * Hur.hpow v m n := by
+        ((-c0) ^ k * hpow v k n + -((-c0) ^ (k + 1) * hpow v (k + 1) n)) =
+        hone n - (-c0) ^ m * hpow v m n := by
       intro m
       induction m with
-      | zero => simp [Hur.hpow]
+      | zero => simp [hpow]
       | succ m ih =>
         rw [Finset.sum_range_succ, ih]
         ring
     rw [htel r]
-    have hvr : Hur.hpow v r n = 0 := by
-      have hv_comm : v = Hur.expMode (GaussMod.iG * (p : GaussMod q)) - Hur.hone := by
+    have hvr : hpow v r n = 0 := by
+      have hv_comm : v = expMode (iG * (p : GaussMod q)) - hone := by
         dsimp only [v]; rw [mul_comm]
-      rw [hv_comm, Hur.hpow_expMode_sub_one_eq_zero]
+      rw [hv_comm, hpow_expMode_sub_one_eq_zero]
       rfl
     rw [hvr, mul_zero, sub_zero]
   -- Therefore U := E - N = invD ⋆ (2 * S_unit)
   let U : Hur q := E - N
-  have hU_eq : U = Hur.hmul invD (fun n => (2 : GaussMod q) * S_unit n) := by
-    calc U = Hur.hmul Hur.hone U := (Hur.hone_hmul U).symm
-      _ = Hur.hmul (Hur.hmul invD (Hur.expMode ((p : GaussMod q) * GaussMod.iG) -
-            fun n => GaussMod.iG ^ p * Hur.hone n)) U := by rw [hinvD]
-      _ = Hur.hmul invD (Hur.hmul (Hur.expMode ((p : GaussMod q) * GaussMod.iG) -
-            fun n => GaussMod.iG ^ p * Hur.hone n) U) := Hur.hmul_assoc _ _ _
-      _ = Hur.hmul invD (fun n => (2 : GaussMod q) * S_unit n) := by rw [hsub_eq]
+  have hU_eq : U = hmul invD (fun n => (2 : GaussMod q) * S_unit n) := by
+    calc U = hmul hone U := (hone_hmul U).symm
+      _ = hmul (hmul invD (expMode ((p : GaussMod q) * iG) -
+            fun n => iG ^ p * hone n)) U := by rw [hinvD]
+      _ = hmul invD (hmul (expMode ((p : GaussMod q) * iG) -
+            fun n => iG ^ p * hone n) U) := hmul_assoc _ _ _
+      _ = hmul invD (fun n => (2 : GaussMod q) * S_unit n) := by rw [hsub_eq]
   -- Show U is purely periodic with period Q = Fintype.card (GaussMod q)ˣ > 0
   let Q : ℕ := Fintype.card (GaussMod q)ˣ
   have hQpos : 0 < Q := Fintype.card_pos
-  have hunit_per : ∀ (α : GaussMod q), IsUnit α → ∀ n, Hur.expMode α (n + Q) = Hur.expMode α n := by
+  have hunit_per : ∀ (α : GaussMod q), IsUnit α → ∀ n, expMode α (n + Q) = expMode α n := by
     intro α hα n
     obtain ⟨u, rfl⟩ := hα
-    dsimp only [Hur.expMode]
+    dsimp only [expMode]
     rw [pow_add]
     have huQ : (u : GaussMod q) ^ Q = 1 := by
       have hcard : u ^ Q = 1 := pow_card_eq_one
@@ -1425,40 +1411,40 @@ private theorem H1_proof : OMA.R_arxiv_2608_27058_R1.H1 := by
     rw [huQ, mul_one]
   have hU_per : ∀ n, U (n + Q) = U n := by
     intro n
-    rw [hU_eq, Hur.hmul_smul]
+    rw [hU_eq, hmul_smul]
     apply congrArg (fun x => (2 : GaussMod q) * x)
     -- Expand invD ⋆ S_unit into linear combination of unit expModes
     have hhmul_sumL : ∀ (f : ℕ → Hur q) (s : Finset ℕ) (b : Hur q) (m : ℕ),
-        Hur.hmul (fun x => ∑ k ∈ s, f k x) b m = ∑ k ∈ s, Hur.hmul (f k) b m := by
+        hmul (fun x => ∑ k ∈ s, f k x) b m = ∑ k ∈ s, hmul (f k) b m := by
       intro f s b m
-      dsimp only [Hur.hmul]
+      dsimp only [hmul]
       simp_rw [Finset.mul_sum, Finset.sum_mul]
       rw [Finset.sum_comm]
     have hhmul_sumR : ∀ (a : Hur q) (f : ℕ → Hur q) (s : Finset ℕ) (m : ℕ),
-        Hur.hmul a (fun x => ∑ j ∈ s, f j x) m = ∑ j ∈ s, Hur.hmul a (f j) m := by
+        hmul a (fun x => ∑ j ∈ s, f j x) m = ∑ j ∈ s, hmul a (f j) m := by
       intro a f s m
-      dsimp only [Hur.hmul]
+      dsimp only [hmul]
       simp_rw [Finset.mul_sum]
       rw [Finset.sum_comm]
-    change Hur.hmul (fun x => ∑ k ∈ Finset.range r, (c0 * (-c0) ^ k) * Hur.hpow v k x) S_unit (n + Q) =
-      Hur.hmul (fun x => ∑ k ∈ Finset.range r, (c0 * (-c0) ^ k) * Hur.hpow v k x) S_unit n
+    change hmul (fun x => ∑ k ∈ Finset.range r, (c0 * (-c0) ^ k) * hpow v k x) S_unit (n + Q) =
+      hmul (fun x => ∑ k ∈ Finset.range r, (c0 * (-c0) ^ k) * hpow v k x) S_unit n
     rw [hhmul_sumL, hhmul_sumL]
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Hur.smul_hmul]
+    rw [smul_hmul]
     apply congrArg (fun x => (c0 * (-c0) ^ k) * x)
-    rw [Hur.hpow_sub_one_expand ((p : GaussMod q) * GaussMod.iG) k]
+    rw [hpow_sub_one_expand ((p : GaussMod q) * iG) k]
     rw [hhmul_sumL, hhmul_sumL]
     refine Finset.sum_congr rfl fun m _ => ?_
-    rw [Hur.smul_hmul]
+    rw [smul_hmul]
     apply congrArg (fun x => ((-1 : GaussMod q) ^ (k - m) * (k.choose m : GaussMod q)) * x)
-    change Hur.hmul (Hur.expMode ((m : GaussMod q) * ((p : GaussMod q) * GaussMod.iG)))
-      (fun x => ∑ j ∈ Finset.Ico 1 p, GaussMod.iG ^ (p - 1 - j) * Hur.expMode ((j : GaussMod q) * GaussMod.iG) x) (n + Q) =
-      Hur.hmul (Hur.expMode ((m : GaussMod q) * ((p : GaussMod q) * GaussMod.iG)))
-      (fun x => ∑ j ∈ Finset.Ico 1 p, GaussMod.iG ^ (p - 1 - j) * Hur.expMode ((j : GaussMod q) * GaussMod.iG) x) n
+    change hmul (expMode ((m : GaussMod q) * ((p : GaussMod q) * iG)))
+      (fun x => ∑ j ∈ Finset.Ico 1 p, iG ^ (p - 1 - j) * expMode ((j : GaussMod q) * iG) x) (n + Q) =
+      hmul (expMode ((m : GaussMod q) * ((p : GaussMod q) * iG)))
+      (fun x => ∑ j ∈ Finset.Ico 1 p, iG ^ (p - 1 - j) * expMode ((j : GaussMod q) * iG) x) n
     rw [hhmul_sumR, hhmul_sumR]
     refine Finset.sum_congr rfl fun j hj => ?_
-    rw [Hur.hmul_smul, Hur.expMode_hmul]
-    apply congrArg (fun x => GaussMod.iG ^ (p - 1 - j) * x)
+    rw [hmul_smul, expMode_hmul]
+    apply congrArg (fun x => iG ^ (p - 1 - j) * x)
     have hj_bounds := Finset.mem_Ico.mp hj
     have hcop_jm : Nat.Coprime (m * p + j) q := by
       refine Nat.Coprime.pow_right r ?_
@@ -1470,20 +1456,20 @@ private theorem H1_proof : OMA.R_arxiv_2608_27058_R1.H1 := by
     have hunit_jm : IsUnit ((m * p + j : ℕ) : GaussMod q) := by
       have hzu : IsUnit ((m * p + j : ℕ) : ZMod q) :=
         (ZMod.isUnit_iff_coprime (m * p + j) q).mpr hcop_jm
-      simpa [GaussMod.ofZMod_natCast] using hzu.map GaussMod.ofZMod
-    have hfreq_eq : (m : GaussMod q) * ((p : GaussMod q) * GaussMod.iG) +
-        (j : GaussMod q) * GaussMod.iG =
-        ((m * p + j : ℕ) : GaussMod q) * GaussMod.iG := by
+      simpa [ofZMod_natCast] using hzu.map ofZMod
+    have hfreq_eq : (m : GaussMod q) * ((p : GaussMod q) * iG) +
+        (j : GaussMod q) * iG =
+        ((m * p + j : ℕ) : GaussMod q) * iG := by
       push_cast; ring
     rw [hfreq_eq]
-    exact hunit_per _ (hunit_jm.mul GaussMod.isUnit_iG) n
+    exact hunit_per _ (hunit_jm.mul isUnit_iG) n
   -- For n ≥ r, N n = 0 so E n = U n
   have hN_zero : ∀ n, r ≤ n → N n = 0 := by
     intro n hnr
-    dsimp only [N, Hur.scale]
+    dsimp only [N, scale]
     rw [mul_pow]
     have hp0 : (p : GaussMod q) ^ n = 0 := by
-      rw [← Nat.cast_pow, ← GaussMod.ofZMod_natCast]
+      rw [← Nat.cast_pow, ← ofZMod_natCast]
       have hdvd : q ∣ p ^ n := pow_dvd_pow p hnr
       simp [(ZMod.natCast_eq_zero_iff (p ^ n) q).mpr hdvd]
     rw [hp0, mul_zero, zero_mul, mul_zero]
@@ -1497,9 +1483,9 @@ private theorem H1_proof : OMA.R_arxiv_2608_27058_R1.H1 := by
     refine ⟨Q, hQpos, fun n hnr => ?_⟩
     have hEq : E (n + Q) = E n := by
       rw [hE_eq_U (n + Q) (by omega), hU_per n, ← hE_eq_U n hnr]
-    have hre := congrArg GaussMod.re hEq
+    have hre := congrArg re hEq
     dsimp only [E] at hre
-    rw [GaussMod.natCast_re, GaussMod.natCast_re] at hre
+    rw [natCast_re, natCast_re] at hre
     exact (ZMod.natCast_eq_natCast_iff _ _ q).mp hre
   -- By preperiod (p^r) ≤ t, E is periodic from t with some period P > 0
   have hpre_mem : preperiod q ∈ S_per := Nat.sInf_mem ⟨r, hr_mem⟩
@@ -1532,7 +1518,7 @@ private theorem H1_proof : OMA.R_arxiv_2608_27058_R1.H1 := by
     have hz : (zigzag (t + K * P) : ZMod q) = (zigzag t : ZMod q) :=
       (ZMod.natCast_eq_natCast_iff _ _ q).mpr hmod
     dsimp only [E]
-    rw [← GaussMod.ofZMod_natCast, ← GaussMod.ofZMod_natCast, hz]
+    rw [← ofZMod_natCast, ← ofZMod_natCast, hz]
   have hEtKP_eq_Ut : E (t + K * P) = U t := by
     rw [hE_eq_U (t + K * P) hKge]
     have hcomm : t + K * P = t + (r * P) * Q := by dsimp only [K]; ring
@@ -1543,7 +1529,7 @@ private theorem H1_proof : OMA.R_arxiv_2608_27058_R1.H1 := by
     exact sub_eq_self.mp hEq.symm
   -- Extract p^(r - t) ∣ zigzag t from N t = 0
   have hptE_zero : (p : GaussMod q) ^ t * (zigzag t : GaussMod q) = 0 := by
-    dsimp only [N, Hur.scale, E] at hNt_zero
+    dsimp only [N, scale, E] at hNt_zero
     rw [mul_pow] at hNt_zero
     have hεu : IsUnit ε := ⟨⟨ε, ε, hε_sq, hε_sq⟩, rfl⟩
     have hunit_fac : IsUnit (ε * ε ^ t) := hεu.mul (hεu.pow t)
@@ -1553,11 +1539,11 @@ private theorem H1_proof : OMA.R_arxiv_2608_27058_R1.H1 := by
         _ = 0 := hNt_zero
     exact hunit_fac.mul_right_eq_zero.mp hrearr
   have hre0 : ((p : GaussMod q) ^ t * (zigzag t : GaussMod q)).re = 0 := by
-    have h := congrArg GaussMod.re hptE_zero
+    have h := congrArg re hptE_zero
     exact h
   have hcast : ((p ^ t * zigzag t : ℕ) : GaussMod q).re = 0 := by
     simpa [Nat.cast_mul, Nat.cast_pow] using hre0
-  rw [GaussMod.natCast_re] at hcast
+  rw [natCast_re] at hcast
   have hdvd : p ^ r ∣ p ^ t * zigzag t := (ZMod.natCast_eq_zero_iff (p ^ t * zigzag t) (p ^ r)).mp hcast
   have hsplit : p ^ r = p ^ t * p ^ (r - t) := by
     rw [← pow_add, Nat.add_sub_of_le (le_of_lt htr)]

@@ -1,32 +1,27 @@
 import OMAReductions.R_mo_480766_R1_H2_R1
-import Mathlib
 
--- Credit: @csjune
+/- Bogdan Grechuk’s MO 480766. This factors the polynomial family of the
+first proof, PR #106497. Write v = t(t+1), g = 2(t+1)v+3t+2. The factored
+coordinates also give u ≡ 3, a ≡ 1 and b ≡ 5 modulo every divisor of t.
 
-/-!
-Take s = 2t² + 2t + 2, k = 2t + 1 and u = s² − 1. The identities
-u − 1 = (s − 1)² + k² and u² + u + 1 = u² + s² give a representation
-of u³ − 1 by multiplying the two sums of squares. We use the coordinates
-(s − 1)u − ks and (s − 1)s + ku, expanded with nonnegative coefficients.
-At t = 0 they are 1 and 5. Choosing t divisible by q preserves the
-first coordinate modulo q and permits arbitrarily large u.
--/
+In fact a and b are coprime. To see this, write s=2v+2, j=2t+1,
+so 2(s−1)=j²+1, u=s²−1 and a+ib=(s−1+ij)(u+is).
+Each Gaussian factor has coprime coordinates. A rational prime dividing
+both coordinates of the product must divide both norms, since each
+factor with nonzero norm modulo that prime is invertible there.
+The norms are u−1 and u²+u+1, whose common primes divide 3.
+But u=s²−1 is never 1 modulo 3. -/
 
 theorem OMA.solution : OMA.R_mo_480766_R1_H2_R1.H1 := by
   intro L q hq
-  let t := q * (L + 1)
-  let h := 8 + t * (12 + t * (8 + 4 * t))
-  let p := 8 + t * (28 + t * (44 + t * (44 + t * (24 + 8 * t))))
-  let u := 3 + t * h
-  let a := 1 + t * p
-  let b := 5 + t * (20 + t * (38 + t * (40 + t * (24 + 8 * t))))
-  have ht : L + 1 ≤ t := by
-    simpa [t] using Nat.mul_le_mul_right (L + 1) (show 1 ≤ q from hq)
-  have htu : t ≤ t * h := by
-    simpa using Nat.mul_le_mul_left t (show 1 ≤ h by dsimp [h]; omega)
-  refine ⟨u, by dsimp [u]; omega, a, b, 1, ?_, ?_⟩
-  · dsimp [u, a, b, h, p]
+  let t := q * (L+1)
+  let v := t * (t+1)
+  let g := 2*(t+1)*v + 3*t + 2
+  have ht : L+1 ≤ t := Nat.le_mul_of_pos_left _ hq
+  refine ⟨3+4*(v*(v+2)), ?_, 1+t*(4*(v+1)*g), (2*v+1)*(2*g+1), 1, ?_, ?_⟩
+  · have hv : t ≤ v := Nat.le_mul_of_pos_right t (Nat.succ_pos t)
+    have hd : v ≤ v*(v+2) := Nat.le_mul_of_pos_right v (by omega)
+    omega
+  · dsimp [v,g]
     ring
-  · have ha : a = q * ((L + 1) * p) + 1 := by dsimp [a, t]; ring
-    rw [ha, one_pow]
-    exact Nat.ModEq.modulus_mul_add.symm
+  · simp [t, Nat.ModEq, Nat.add_mod, Nat.mul_assoc]

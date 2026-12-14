@@ -34,6 +34,8 @@ namespace OMA.AlspachFinite
 
 open SimpleGraph AlspachConjecture
 
+private abbrev H := PLift
+
 private abbrev K (n : Nat) := completeGraph (Fin n)
 
 private def chain {n : Nat} (a b : Fin n) : List (Fin n) → Bool
@@ -263,12 +265,13 @@ private theorem bulk_sound {n : Nat} {hn : 0<n} {front : List Nat} (ds : List (L
       · exact accept_sound hn _ z hp h
       · exact ih zs hs a hm hp
 
-private theorem from_bulk {n : Nat} {hn : 0<n} {front : List Nat} {fuel lo t : Nat} (zs : List Nat)
-    (ok : bulk hn front (partitions n fuel lo t) zs=true) : Verified n front fuel lo t :=
+private theorem from_bulk {n : Nat} {front : List Nat} {fuel lo t : Nat} (zs : List Nat)
+    (hn : 0<n := by decide)
+    (ok : bulk hn front (partitions n fuel lo t) zs=true := by decide +kernel) : Verified n front fuel lo t :=
   bulk_sound _ _ ok
 
-private theorem branch {n lo t fuel : Nat} {front : List Nat} (ht : 0<t)
-    (kids : ∀ d : Nat, lo≤d → d≤n → d≤t → Verified n (d::front) fuel d (t-d)) :
+private theorem branch {n lo t fuel : Nat} {front : List Nat}
+    (kids : ∀ d : Nat, lo≤d → d≤n → d≤t → Verified n (d::front) fuel d (t-d)) (ht : 0<t := by decide) :
     Verified n front (fuel+1) lo t := by
   intro ds hm hp
   rw [partitions,if_neg ht.ne'] at hm
@@ -303,17 +306,13 @@ private theorem start {n : Nat} (all : Verified n [] (n.choose 2) 3 (n.choose 2)
   have done := all l has (by simpa using fun d hd => (by have := range' d hd; omega : 0<d))
   simpa [e] using done
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part5_root : Verified 5 [] 10 3 10 :=
-  from_bulk (hn:=by decide) [
+private def part5_root : H (Verified 5 [] 10 3 10) := ⟨
+  from_bulk [
     0x4230413210,
-    0x3142043210] (by rfl)
+    0x3142043210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part7_root : Verified 7 [] 21 3 21 :=
-  from_bulk (hn:=by decide) [
+private def part7_root : H (Verified 7 [] 21 3 21) := ⟨
+  from_bulk [
     0x642352651431540630210,
     0x642351652431540630210,
     0x623515642431540630210,
@@ -333,12 +332,10 @@ private theorem part7_root : Verified 7 [] 21 3 21 :=
     0x463152065342506143210,
     0x562431536402506143210,
     0x426531645032061543210,
-    0x524613041536206543210] (by rfl)
+    0x524613041536206543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_3_3_3 : Verified 9 [3,3,3,3] 32 3 24 :=
-  from_bulk (hn:=by decide) [
+private def part9_3_3_3_3 : H (Verified 9 [3,3,3,3] 32 3 24) := ⟨
+  from_bulk [
     0x874653582642732541381671430860750210,
     0x748563827642532541381671430860750210,
     0x785634826742532541381671430860750210,
@@ -393,12 +390,10 @@ private theorem part9_3_3_3_3 : Verified 9 [3,3,3,3] 32 3 24 :=
     0x784563615824725314832671430860750210,
     0x862745130418732560463582483761750210,
     0x425618730582746314532671843860750210,
-    0x873652416472853154032671843860750210] (by rfl)
+    0x873652416472853154032671843860750210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_3_3_4 : Verified 9 [4,3,3,3] 32 4 23 :=
-  from_bulk (hn:=by decide) [
+private def part9_3_3_3_4 : H (Verified 9 [4,3,3,3] 32 4 23) := ⟨
+  from_bulk [
     0x627354167436524328178514830860750210,
     0x736452653427614328178514830860750210,
     0x746536254327614328178514830860750210,
@@ -414,49 +409,32 @@ private theorem part9_3_3_3_4 : Verified 9 [4,3,3,3] 32 4 23 :=
     0x823174560416872530483624673581750210,
     0x427165830826745314632517843860750210,
     0x456271830674253146328517843860750210,
-    0x835426716527403146328517843860750210] (by rfl)
+    0x835426716527403146328517843860750210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_3_3_5 : Verified 9 [5,3,3,3] 32 5 22 :=
-  from_bulk (hn:=by decide) [
+private def part9_3_3_3_5 : H (Verified 9 [5,3,3,3] 32 5 22) := ⟨
+  from_bulk [
     0x852643167351654234827147830860750210,
     0x853761526431654234827147830860750210,
     0x471652830853726415423167843860750210,
     0x472856130462538154237167843860750210,
     0x461528308562473145327167843860750210,
-    0x461852305624731453827167843860750210] (by rfl)
+    0x461852305624731453827167843860750210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_3_3_6 : Verified 9 [6,3,3,3] 32 6 21 :=
-  from_bulk (hn:=by decide) [
+private def part9_3_3_3_6 : H (Verified 9 [6,3,3,3] 32 6 21) := ⟨
+  from_bulk [
     0x472651830853642541732167843860750210,
     0x827463516583042541732167843860750210,
-    0x836425185304726541732167843860750210] (by rfl)
+    0x836425185304726541732167843860750210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_3_3_9 : Verified 9 [9,3,3,3] 32 9 18 :=
-  from_bulk (hn:=by decide) [
-    0x852736140624831750746518230786543210] (by rfl)
+private def part9_3_3_3_9 : H (Verified 9 [9,3,3,3] 32 9 18) := ⟨
+  from_bulk [
+    0x852736140624831750746518230786543210]⟩
 
-private theorem part9_3_3_3 : Verified 9 [3,3,3] 33 3 27 := by
-  apply branch (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact part9_3_3_3_3
-  · exact part9_3_3_3_4
-  · exact part9_3_3_3_5
-  · exact part9_3_3_3_6
-  · exact no_parts (by rfl)
-  · exact no_parts (by rfl)
-  · exact part9_3_3_3_9
+private def part9_3_3_3 : H (Verified 9 [3,3,3] 33 3 27) := ⟨by
+  refine branch fun d hlo hn ht => ?_; interval_cases d; exacts [part9_3_3_3_3.1, part9_3_3_3_4.1, part9_3_3_3_5.1, part9_3_3_3_6.1, no_parts (by rfl), no_parts (by rfl), part9_3_3_3_9.1]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_3_4 : Verified 9 [4,3,3] 33 4 26 :=
-  from_bulk (hn:=by decide) [
+private def part9_3_3_4 : H (Verified 9 [4,3,3] 33 4 26) := ⟨
+  from_bulk [
     0x643852865436154231827147803760750210,
     0x648538654326154231827147803760750210,
     0x741826350657317251642085403210843768,
@@ -480,12 +458,10 @@ private theorem part9_3_3_4 : Verified 9 [4,3,3] 33 4 26 :=
     0x863524085164726541832317843760750210,
     0x826351406543816852742317843760750210,
     0x835614054362816852742317843760750210,
-    0x837165240647285130453267814863750210] (by rfl)
+    0x837165240647285130453267814863750210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_3_5 : Verified 9 [5,3,3] 33 5 25 :=
-  from_bulk (hn:=by decide) [
+private def part9_3_3_5 : H (Verified 9 [5,3,3] 33 5 25) := ⟨
+  from_bulk [
     0x786542631542816432714853083760750210,
     0x468517230635241654823187483760750210,
     0x461725305863241654823187483760750210,
@@ -493,40 +469,25 @@ private theorem part9_3_3_5 : Verified 9 [5,3,3] 33 5 25 :=
     0x425863035164826541723187483760750210,
     0x725846186354265143203187483760750210,
     0x816372540624785130432867184653750210,
-    0x852736140624781305432867184653750210] (by rfl)
+    0x852736140624781305432867184653750210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_3_6 : Verified 9 [6,3,3] 33 6 24 :=
-  from_bulk (hn:=by decide) [
+private def part9_3_3_6 : H (Verified 9 [6,3,3] 33 6 24) := ⟨
+  from_bulk [
     0x746351826541685231342780483760750210,
     0x638152740854267130432861784653750210,
     0x867132540627418306342851784653750210,
-    0x867132406254183063472851784653750210] (by rfl)
+    0x867132406254183063472851784653750210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_3_7 : Verified 9 [7,3,3] 33 7 23 :=
-  from_bulk (hn:=by decide) [
+private def part9_3_3_7 : H (Verified 9 [7,3,3] 33 7 23) := ⟨
+  from_bulk [
     0x815236740628543041683721784653750210,
-    0x815263406745823041683721784653750210] (by rfl)
+    0x815263406745823041683721784653750210]⟩
 
-private theorem part9_3_3 : Verified 9 [3,3] 34 3 30 := by
-  apply branch (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact part9_3_3_3
-  · exact part9_3_3_4
-  · exact part9_3_3_5
-  · exact part9_3_3_6
-  · exact part9_3_3_7
-  · exact no_parts (by rfl)
-  · exact no_parts (by rfl)
+private def part9_3_3 : H (Verified 9 [3,3] 34 3 30) := ⟨by
+  refine branch fun d hlo hn ht => ?_; interval_cases d; exacts [part9_3_3_3.1, part9_3_3_4.1, part9_3_3_5.1, part9_3_3_6.1, part9_3_3_7.1, no_parts (by rfl), no_parts (by rfl)]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_4 : Verified 9 [4,3] 34 4 29 :=
-  from_bulk (hn:=by decide) [
+private def part9_3_4 : H (Verified 9 [4,3] 34 4 29) := ⟨
+  from_bulk [
     0x658432718647862514231453083706750210,
     0x876543210148352716281586046307420753,
     0x827436516487185264231453083706750210,
@@ -559,12 +520,10 @@ private theorem part9_3_4 : Verified 9 [4,3] 34 4 29 :=
     0x837256140742685315432810784636750210,
     0x816523740426853154382710784636750210,
     0x853261408652473154382710784636750210,
-    0x852613403814270865473251784636750210] (by rfl)
+    0x852613403814270865473251784636750210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_5 : Verified 9 [5,3] 34 5 28 :=
-  from_bulk (hn:=by decide) [
+private def part9_3_5 : H (Verified 9 [5,3] 34 5 28) := ⟨
+  from_bulk [
     0x735482618564152431632704783086750210,
     0x735846182654152431632704783086750210,
     0x845261735641582431632704783086750210,
@@ -575,45 +534,28 @@ private theorem part9_3_5 : Verified 9 [5,3] 34 5 28 :=
     0x471652830853264154273160784386750210,
     0x835264716582304154273160784386750210,
     0x746238514035281654273160784386750210,
-    0x415283037465816354271260784386750210] (by rfl)
+    0x415283037465816354271260784386750210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_6 : Verified 9 [6,3] 34 6 27 :=
-  from_bulk (hn:=by decide) [
+private def part9_3_6 : H (Verified 9 [6,3] 34 6 27) := ⟨
+  from_bulk [
     0x825613740463581543271260784386750210,
     0x856137404635281543271260784386750210,
     0x851374046352816543271260784386750210,
-    0x738152640582741630654231780486753210] (by rfl)
+    0x738152640582741630654231780486753210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_7 : Verified 9 [7,3] 34 7 26 :=
-  from_bulk (hn:=by decide) [
-    0x852731460742638150654328710486753210] (by rfl)
+private def part9_3_7 : H (Verified 9 [7,3] 34 7 26) := ⟨
+  from_bulk [
+    0x852731460742638150654328710486753210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_3_8 : Verified 9 [8,3] 34 8 25 :=
-  from_bulk (hn:=by decide) [
-    0x617843250365824706451837214086753210] (by rfl)
+private def part9_3_8 : H (Verified 9 [8,3] 34 8 25) := ⟨
+  from_bulk [
+    0x617843250365824706451837214086753210]⟩
 
-private theorem part9_3 : Verified 9 [3] 35 3 33 := by
-  apply branch (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact part9_3_3
-  · exact part9_3_4
-  · exact part9_3_5
-  · exact part9_3_6
-  · exact part9_3_7
-  · exact part9_3_8
-  · exact no_parts (by rfl)
+private def part9_3 : H (Verified 9 [3] 35 3 33) := ⟨by
+  refine branch fun d hlo hn ht => ?_; interval_cases d; exacts [part9_3_3.1, part9_3_4.1, part9_3_5.1, part9_3_6.1, part9_3_7.1, part9_3_8.1, no_parts (by rfl)]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_4 : Verified 9 [4] 35 4 32 :=
-  from_bulk (hn:=by decide) [
+private def part9_4 : H (Verified 9 [4] 35 4 32) := ⟨
+  from_bulk [
     0x856487263516824174314520837067503210,
     0x726358418651742864314520837067503210,
     0x748635162785142864314520837067503210,
@@ -660,12 +602,10 @@ private theorem part9_4 : Verified 9 [4] 35 4 32 :=
     0x728513640537481620652417803867543210,
     0x627185340847361520564287013867543210,
     0x827165340584736206425187013867543210,
-    0x847263507831564071685243182067543210] (by rfl)
+    0x847263507831564071685243182067543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_5 : Verified 9 [5] 35 5 31 :=
-  from_bulk (hn:=by decide) [
+private def part9_5 : H (Verified 9 [5] 35 5 31) := ⟨
+  from_bulk [
     0x845362658147152461370278308675043210,
     0x735281460584263165471278308675043210,
     0x582647314253607165481278308675043210,
@@ -679,42 +619,27 @@ private theorem part9_5 : Verified 9 [5] 35 5 31 :=
     0x627138450736851420647528130876543210,
     0x627483150716854204637528130876543210,
     0x628147350716845204638572130876543210,
-    0x718264506847352041638572130876543210] (by rfl)
+    0x718264506847352041638572130876543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_6 : Verified 9 [6] 35 6 30 :=
-  from_bulk (hn:=by decide) [
+private def part9_6 : H (Verified 9 [6] 35 6 30) := ⟨
+  from_bulk [
     0x847261073564315286241780385760543210,
     0x461583720684253170476281308756543210,
     0x683517420648527314076281308756543210,
     0x627158407683142064735281308756543210,
     0x718536240647382051486721308756543210,
-    0x735826406381742051486721308756543210] (by rfl)
+    0x735826406381742051486721308756543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_7 : Verified 9 [7] 35 7 29 :=
-  from_bulk (hn:=by decide) [
-    0x517846208253741408367203168576543210] (by rfl)
+private def part9_7 : H (Verified 9 [7] 35 7 29) := ⟨
+  from_bulk [
+    0x517846208253741408367203168576543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem part9_9 : Verified 9 [9] 35 9 27 :=
-  from_bulk (hn:=by decide) [
-    0x374158620648135270428361750876543210] (by rfl)
+private def part9_9 : H (Verified 9 [9] 35 9 27) := ⟨
+  from_bulk [
+    0x374158620648135270428361750876543210]⟩
 
-private theorem part9_root : Verified 9 [] 36 3 36 := by
-  apply branch (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact part9_3
-  · exact part9_4
-  · exact part9_5
-  · exact part9_6
-  · exact part9_7
-  · exact no_parts (by rfl)
-  · exact part9_9
+private def part9_root : H (Verified 9 [] 36 3 36) := ⟨by
+  refine branch fun d hlo hn ht => ?_; interval_cases d; exacts [part9_3.1, part9_4.1, part9_5.1, part9_6.1, part9_7.1, no_parts (by rfl), part9_9.1]⟩
 
 private def Covers (n mask : Nat) (m : Multiset Nat) : Prop :=
   ∃ C : Multiset (Cycle (K n)), lengths C=m ∧ ∀ q : Fin n × Fin n,
@@ -812,12 +737,13 @@ private theorem certs_sound {n : Nat} {hn : 0<n} {front : List Nat} (mask : Nat)
       · exact False.elim (hc hs)
       · exact ih zs ht d hm hp hs
 
-private theorem of_certs {n : Nat} {hn : 0<n} {front : List Nat} {fuel lo t : Nat} {mask : Nat}
-    {k : Option Nat} (zs : List Nat) (ok : certs hn mask front k (partitions n fuel lo t) zs=true) :
+private theorem of_certs {n : Nat} {front : List Nat} {fuel lo t : Nat} {mask : Nat}
+    {k : Option Nat} (zs : List Nat) (hn : 0<n := by decide)
+    (ok : certs hn mask front k (partitions n fuel lo t) zs=true := by decide +kernel) :
     Region n mask front fuel lo t k := certs_sound mask k _ _ ok
 
-private theorem split_region {n mask lo t fuel : Nat} {front : List Nat} {k : Option Nat} (ht : 0<t)
-    (kids : ∀ d : Nat, lo≤d → d≤n → d≤t → Region n mask (d::front) fuel d (t-d) k) :
+private theorem split_region {n mask lo t fuel : Nat} {front : List Nat} {k : Option Nat}
+    (kids : ∀ d : Nat, lo≤d → d≤n → d≤t → Region n mask (d::front) fuel d (t-d) k) (ht : 0<t := by decide) :
     Region n mask front (fuel+1) lo t k := by
   intro ds hm hp sel
   rw [partitions,if_neg ht.ne'] at hm
@@ -829,7 +755,7 @@ private theorem split_region {n mask lo t fuel : Nat} {front : List Nat} {k : Op
   · simp [h] at hd'
 
 private theorem absent_region {n mask lo t fuel : Nat} {front : List Nat} {k : Option Nat}
-    (empty : partitions n fuel lo t = []) : Region n mask front fuel lo t k := by
+    (empty : partitions n fuel lo t = [] := by decide +kernel) : Region n mask front fuel lo t k := by
   intro ds h
   simp [empty] at h
 
@@ -937,10 +863,8 @@ private lemma pruned_right {n mask fuel lo t k j : Nat} {front : List Nat}
 
 private abbrev n11a_mask : Nat := 0x18c002ea000c008c0220120b0632
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11a_3 : Region 11 n11a_mask [3] 26 3 24 none :=
-  of_certs (hn:=by decide) [
+private def n11a_3 : H (Region 11 n11a_mask [3] 26 3 24 none) := ⟨
+  of_certs [
     0x965a83982a72761341530490210,
     0x3498216598a3a72761410290350,
     0x67a318943695a82721410290350,
@@ -1015,12 +939,10 @@ private theorem n11a_3 : Region 11 n11a_mask [3] 26 3 24 none :=
     0x9217a83403a2765941698201350,
     0x956128a3407a298314967201350,
     0x7a382956134098a214967201350,
-    0x76592a3169043821498a7201350] (by rfl)
+    0x76592a3169043821498a7201350]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11a_4 : Region 11 n11a_mask [4] 26 4 23 none :=
-  of_certs (hn:=by decide) [
+private def n11a_4 : H (Region 11 n11a_mask [4] 26 4 23 none) := ⟨
+  of_certs [
     0x956714038948a7269213a201350,
     0x95614098a3467297a2138201350,
     0x41765983a208a72961294301350,
@@ -1044,12 +966,10 @@ private theorem n11a_4 : Region 11 n11a_mask [4] 26 4 23 none :=
     0x49617a283043a89210956721350,
     0x43a7169209412a8308956721350,
     0x43a7169203821490a8956721350,
-    0x943a712041692830a8956721350] (by rfl)
+    0x943a712041692830a8956721350]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11a_5 : Region 11 n11a_mask [5] 26 5 22 none :=
-  of_certs (hn:=by decide) [
+private def n11a_5 : H (Region 11 n11a_mask [5] 26 5 22 none) := ⟨
+  of_certs [
     0x4382710a896765941312902a350,
     0x8956721438a716940312902a350,
     0x349567a8210413890729612a350,
@@ -1059,57 +979,36 @@ private theorem n11a_5 : Region 11 n11a_mask [5] 26 5 22 none :=
     0x927a8314034967102895612a350,
     0x928a7140349672103895612a350,
     0x9672143049283107a895612a350,
-    0x289567a3410496172a835031290] (by rfl)
+    0x289567a3410496172a835031290]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11a_6 : Region 11 n11a_mask [6] 26 6 21 none :=
-  of_certs (hn:=by decide) [
+private def n11a_6 : H (Region 11 n11a_mask [6] 26 6 21 none) := ⟨
+  of_certs [
     0x4956721307a896143820192a350,
     0x49567130698a72143820192a350,
     0x417a8303496721659820192a350,
-    0x43895617a203a82769410921350] (by rfl)
+    0x43895617a203a82769410921350]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11a_7 : Region 11 n11a_mask [7] 26 7 20 none :=
-  of_certs (hn:=by decide) [
+private def n11a_7 : H (Region 11 n11a_mask [7] 26 7 20 none) := ⟨
+  of_certs [
     0x2a8349567103a72961409821350,
-    0x2a3495671038a72961409821350] (by rfl)
+    0x2a3495671038a72961409821350]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11a_8 : Region 11 n11a_mask [8] 26 8 19 none :=
-  of_certs (hn:=by decide) [
+private def n11a_8 : H (Region 11 n11a_mask [8] 26 8 19 none) := ⟨
+  of_certs [
     0x9567a821430498317201692a350,
-    0x95672831403498a71201692a350] (by rfl)
+    0x95672831403498a71201692a350]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11a_9 : Region 11 n11a_mask [9] 26 9 18 none :=
-  of_certs (hn:=by decide) [
-    0x38a76921028956134094172a350] (by rfl)
+private def n11a_9 : H (Region 11 n11a_mask [9] 26 9 18 none) := ⟨
+  of_certs [
+    0x38a76921028956134094172a350]⟩
 
-private theorem n11a_root : Region 11 n11a_mask [] 27 3 27 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n11a_3
-  · exact n11a_4
-  · exact n11a_5
-  · exact n11a_6
-  · exact n11a_7
-  · exact n11a_8
-  · exact n11a_9
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n11a_root : H (Region 11 n11a_mask [] 27 3 27 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n11a_3.1, n11a_4.1, n11a_5.1, n11a_6.1, n11a_7.1, n11a_8.1, n11a_9.1, absent_region, absent_region]⟩
 
 private abbrev n11b_mask : Nat := 0x2730011400f3007201d02c040800
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11b_3 : Region 11 n11b_mask [3] 27 3 25 none :=
-  of_certs (hn:=by decide) [
+private def n11b_3 : H (Region 11 n11b_mask [3] 27 3 25 none) := ⟨
+  of_certs [
     0xa570847a64973542632a91851860,
     0xa524870754a64973632a91851860,
     0x875a64a074397542632a91851860,
@@ -1195,12 +1094,10 @@ private theorem n11b_3 : Region 11 n11b_mask [3] 27 3 25 none :=
     0xa6391852470a97845162375a4860,
     0xa639185470a978425162375a4860,
     0xa639745819a078425162375a4860,
-    0xa152364706a978542819375a4860] (by rfl)
+    0xa152364706a978542819375a4860]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11b_4 : Region 11 n11b_mask [4] 27 4 24 none :=
-  of_certs (hn:=by decide) [
+private def n11b_4 : H (Region 11 n11b_mask [4] 27 4 24 none) := ⟨
+  of_certs [
     0x9a63584a645247329751786081a0,
     0xa6452391a97486248751a5807360,
     0xa4523916a97486248751a5807360,
@@ -1230,12 +1127,10 @@ private theorem n11b_4 : Region 11 n11b_mask [4] 27 4 24 none :=
     0x68574a9326a087915481a5247360,
     0x9326a4785180a9754681a5247360,
     0x6a4857932780a9154681a5247360,
-    0xa6475180586239a48791a5247360] (by rfl)
+    0xa6475180586239a48791a5247360]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11b_5 : Region 11 n11b_mask [5] 27 5 23 none :=
-  of_certs (hn:=by decide) [
+private def n11b_5 : H (Region 11 n11b_mask [5] 27 5 23 none) := ⟨
+  of_certs [
     0xa45863912578479a64a518073260,
     0xa4863916a975425874a518073260,
     0xa4785163975486a524a918073260,
@@ -1246,222 +1141,128 @@ private theorem n11b_5 : Region 11 n11b_mask [5] 27 5 23 none :=
     0xa639157480a978524681a5473260,
     0x936a4875179a08524681a5473260,
     0xa9364758025186a48791a5473260,
-    0xa6425180758639a48791a5473260] (by rfl)
+    0xa6425180758639a48791a5473260]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11b_6 : Region 11 n11b_mask [6] 27 6 22 none :=
-  of_certs (hn:=by decide) [
+private def n11b_6 : H (Region 11 n11b_mask [6] 27 6 22 none) := ⟨
+  of_certs [
     0xa63918457079a5246851a4873260,
     0xa918425707936a546851a4873260,
     0xa91845707936a5246851a4873260,
     0xa681547025a936485791a4873260,
-    0x819a5237460793624851a0a68754] (by rfl)
+    0x819a5237460793624851a0a68754]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11b_7 : Region 11 n11b_mask [7] 27 7 21 none :=
-  of_certs (hn:=by decide) [
+private def n11b_7 : H (Region 11 n11b_mask [7] 27 7 21 none) := ⟨
+  of_certs [
     0x846397051a6874a918524a573260,
-    0xa5237918460a936247851a680754] (by rfl)
+    0xa5237918460a936247851a680754]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11b_8 : Region 11 n11b_mask [8] 27 8 20 none :=
-  of_certs (hn:=by decide) [
+private def n11b_8 : H (Region 11 n11b_mask [8] 27 8 20 none) := ⟨
+  of_certs [
     0xa193624758079a518460a6873254,
-    0xa158463970819a574260a6873254] (by rfl)
+    0xa158463970819a574260a6873254]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11b_9 : Region 11 n11b_mask [9] 27 9 19 none :=
-  of_certs (hn:=by decide) [
-    0x846a519370a18574260a97863254] (by rfl)
+private def n11b_9 : H (Region 11 n11b_mask [9] 27 9 19 none) := ⟨
+  of_certs [
+    0x846a519370a18574260a97863254]⟩
 
-private theorem n11b_root : Region 11 n11b_mask [] 28 3 28 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n11b_3
-  · exact n11b_4
-  · exact n11b_5
-  · exact n11b_6
-  · exact n11b_7
-  · exact n11b_8
-  · exact n11b_9
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n11b_root : H (Region 11 n11b_mask [] 28 3 28 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n11b_3.1, n11b_4.1, n11b_5.1, n11b_6.1, n11b_7.1, n11b_8.1, n11b_9.1, absent_region, absent_region]⟩
 
 private abbrev n11rest_mask : Nat := 0x3ff003fe00ff00fe03f03e0f0e32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_3_3 : Region 11 n11rest_mask [3,3,3,3] 51 3 43 (some 27) :=
-  of_certs (hn:=by decide) [
-    0x852364a970847561a392a86915437267a5983142817a60490350210] (by rfl)
+private def n11rest_3_3_3_3 : H (Region 11 n11rest_mask [3,3,3,3] 51 3 43 (some 27)) := ⟨
+  of_certs [
+    0x852364a970847561a392a86915437267a5983142817a60490350210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_3_4 : Region 11 n11rest_mask [4,3,3,3] 51 4 42 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_3_3_4 : H (Region 11 n11rest_mask [4,3,3,3] 51 4 42 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_3_5 : Region 11 n11rest_mask [5,3,3,3] 51 5 41 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_3_3_5 : H (Region 11 n11rest_mask [5,3,3,3] 51 5 41 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_3_6 : Region 11 n11rest_mask [6,3,3,3] 51 6 40 (some 27) :=
-  of_certs (hn:=by decide) [
-    0x62973a48519382a067415708a963427a64598132871a56490350210] (by rfl)
+private def n11rest_3_3_3_6 : H (Region 11 n11rest_mask [6,3,3,3] 51 6 40 (some 27)) := ⟨
+  of_certs [
+    0x62973a48519382a067415708a963427a64598132871a56490350210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_3_7 : Region 11 n11rest_mask [7,3,3,3] 51 7 39 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_3_3_7 : H (Region 11 n11rest_mask [7,3,3,3] 51 7 39 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_3_8 : Region 11 n11rest_mask [8,3,3,3] 51 8 38 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_3_3_8 : H (Region 11 n11rest_mask [8,3,3,3] 51 8 38 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_3_9 : Region 11 n11rest_mask [9,3,3,3] 51 9 37 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_3_3_9 : H (Region 11 n11rest_mask [9,3,3,3] 51 9 37 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-private theorem n11rest_3_3_3 : Region 11 n11rest_mask [3,3,3] 52 3 46 (some 27) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n11rest_3_3_3_3
-  · exact n11rest_3_3_3_4
-  · exact n11rest_3_3_3_5
-  · exact n11rest_3_3_3_6
-  · exact n11rest_3_3_3_7
-  · exact n11rest_3_3_3_8
-  · exact n11rest_3_3_3_9
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n11rest_3_3_3 : H (Region 11 n11rest_mask [3,3,3] 52 3 46 (some 27)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n11rest_3_3_3_3.1, n11rest_3_3_3_4.1, n11rest_3_3_3_5.1, n11rest_3_3_3_6.1, n11rest_3_3_3_7.1, n11rest_3_3_3_8.1, n11rest_3_3_3_9.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_4 : Region 11 n11rest_mask [4,3,3] 52 4 45 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_3_4 : H (Region 11 n11rest_mask [4,3,3] 52 4 45 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_5 : Region 11 n11rest_mask [5,3,3] 52 5 44 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_3_5 : H (Region 11 n11rest_mask [5,3,3] 52 5 44 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_6 : Region 11 n11rest_mask [6,3,3] 52 6 43 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_3_6 : H (Region 11 n11rest_mask [6,3,3] 52 6 43 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_7 : Region 11 n11rest_mask [7,3,3] 52 7 42 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_3_7 : H (Region 11 n11rest_mask [7,3,3] 52 7 42 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_8 : Region 11 n11rest_mask [8,3,3] 52 8 41 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_3_8 : H (Region 11 n11rest_mask [8,3,3] 52 8 41 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_3_9 : Region 11 n11rest_mask [9,3,3] 52 9 40 (some 27) :=
-  of_certs (hn:=by decide) [
-    0x9657432a80a3827914607158639a407a624598138761a5294350210] (by rfl)
+private def n11rest_3_3_9 : H (Region 11 n11rest_mask [9,3,3] 52 9 40 (some 27)) := ⟨
+  of_certs [
+    0x9657432a80a3827914607158639a407a624598138761a5294350210]⟩
 
-private theorem n11rest_3_3 : Region 11 n11rest_mask [3,3] 53 3 49 (some 27) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n11rest_3_3_3
-  · exact n11rest_3_3_4
-  · exact n11rest_3_3_5
-  · exact n11rest_3_3_6
-  · exact n11rest_3_3_7
-  · exact n11rest_3_3_8
-  · exact n11rest_3_3_9
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n11rest_3_3 : H (Region 11 n11rest_mask [3,3] 53 3 49 (some 27)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n11rest_3_3_3.1, n11rest_3_3_4.1, n11rest_3_3_5.1, n11rest_3_3_6.1, n11rest_3_3_7.1, n11rest_3_3_8.1, n11rest_3_3_9.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_4 : Region 11 n11rest_mask [4,3] 53 4 48 (some 27) :=
-  of_certs (hn:=by decide) [
+private def n11rest_3_4 : H (Region 11 n11rest_mask [4,3] 53 4 48 (some 27)) := ⟨
+  of_certs [
     0x619475a2830859372641a07189a653240a4879637a8654319250210,
     0x93a251864708294a163750a789562413048a53271960a9768543210,
-    0x6832a715940a572641398035824a61970847369a1a8765439250210] (by rfl)
+    0x6832a715940a572641398035824a61970847369a1a8765439250210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_5 : Region 11 n11rest_mask [5,3] 53 5 47 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_5 : H (Region 11 n11rest_mask [5,3] 53 5 47 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_6 : Region 11 n11rest_mask [6,3] 53 6 46 (some 27) :=
-  of_certs (hn:=by decide) [
-    0x79168a354096238147a072856a94317642a598038751a4639250210] (by rfl)
+private def n11rest_3_6 : H (Region 11 n11rest_mask [6,3] 53 6 46 (some 27)) := ⟨
+  of_certs [
+    0x79168a354096238147a072856a94317642a598038751a4639250210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_7 : Region 11 n11rest_mask [7,3] 53 7 45 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_3_7 : H (Region 11 n11rest_mask [7,3] 53 7 45 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_8 : Region 11 n11rest_mask [8,3] 53 8 44 (some 27) :=
-  of_certs (hn:=by decide) [
-    0x917485a326041a2759863081529a64370a42879316508a769453210] (by rfl)
+private def n11rest_3_8 : H (Region 11 n11rest_mask [8,3] 53 8 44 (some 27)) := ⟨
+  of_certs [
+    0x917485a326041a2759863081529a64370a42879316508a769453210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_9 : Region 11 n11rest_mask [9,3] 53 9 43 (some 27) :=
-  of_certs (hn:=by decide) [
-    0x98173a42650748519632a082761a9543068a579314087a649253210] (by rfl)
+private def n11rest_3_9 : H (Region 11 n11rest_mask [9,3] 53 9 43 (some 27)) := ⟨
+  of_certs [
+    0x98173a42650748519632a082761a9543068a579314087a649253210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_3_10 : Region 11 n11rest_mask [10,3] 53 10 42 (some 27) :=
-  of_certs (hn:=by decide) [
-    0x973a2451680756239148a05827a96340674a598130871a649253210] (by rfl)
+private def n11rest_3_10 : H (Region 11 n11rest_mask [10,3] 53 10 42 (some 27)) := ⟨
+  of_certs [
+    0x973a2451680756239148a05827a96340674a598130871a649253210]⟩
 
-private theorem n11rest_3 : Region 11 n11rest_mask [3] 54 3 52 (some 27) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n11rest_3_3
-  · exact n11rest_3_4
-  · exact n11rest_3_5
-  · exact n11rest_3_6
-  · exact n11rest_3_7
-  · exact n11rest_3_8
-  · exact n11rest_3_9
-  · exact n11rest_3_10
-  · exact absent_region (by rfl)
+private def n11rest_3 : H (Region 11 n11rest_mask [3] 54 3 52 (some 27)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n11rest_3_3.1, n11rest_3_4.1, n11rest_3_5.1, n11rest_3_6.1, n11rest_3_7.1, n11rest_3_8.1, n11rest_3_9.1, n11rest_3_10.1, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_4 : Region 11 n11rest_mask [4] 54 4 51 (some 27) :=
-  of_certs (hn:=by decide) [
+private def n11rest_4 : H (Region 11 n11rest_mask [4] 54 4 51 (some 27)) := ⟨
+  of_certs [
     0x8271a3459607689135a2408a79461a9385748736514a62092503210,
     0xa513682749083571629a402a659184370a39678524198a764503210,
     0x83914a56270248951673a049753182a6069a785471a863492503210,
@@ -1480,12 +1281,10 @@ private theorem n11rest_4 : Region 11 n11rest_mask [4] 54 4 51 (some 27) :=
     0x85a637194206475182a390726895341a04a978316508a7692543210,
     0xa16835724902643a59817082a47319650679a8514087a6392543210,
     0x9743561a2806249158a370271864a950a57698314087a6392543210,
-    0x72689a3415085691374a095382a7640618a579420871a6392543210] (by rfl)
+    0x72689a3415085691374a095382a7640618a579420871a6392543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_5 : Region 11 n11rest_mask [5] 54 5 50 (some 27) :=
-  of_certs (hn:=by decide) [
+private def n11rest_5 : H (Region 11 n11rest_mask [5] 54 5 50 (some 27)) := ⟨
+  of_certs [
     0x84563687a49a576a8972942615374128590a318071a603925043210,
     0x97542a83617896284a765a9465374128590a318071a603925043210,
     0xa836975427a4862198765a9465374128590a318071a603925043210,
@@ -1504,67 +1303,46 @@ private theorem n11rest_5 : Region 11 n11rest_mask [5] 54 5 50 (some 27) :=
     0x894a571620597248a1837460916530a28769a314587a63925043210,
     0x89715a4206275948a1837460916530a28769a314587a63925043210,
     0x64198a357208425a617903682a95470a49678315081a73926543210,
-    0xa528764190513698a47086172a95306a38579420481a73926543210] (by rfl)
+    0xa528764190513698a47086172a95306a38579420481a73926543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_6 : Region 11 n11rest_mask [6] 54 6 49 (some 27) :=
-  of_certs (hn:=by decide) [
+private def n11rest_6 : H (Region 11 n11rest_mask [6] 54 6 49 (some 27)) := ⟨
+  of_certs [
     0x96425317485a26a897183a941867a409578203651a0739260543210,
     0x4a6953178206472589183a941867a24a579083651a0739260543210,
     0x478196a352064a98317285941867a24a579083651a0739260543210,
     0x496a3875207619a842a1859074137a286498036517a539260543210,
     0x496a3872057619a842a1859074137a286498036517a539260543210,
     0xa379425815968027148a670914630a287a98316574a539260543210,
-    0x8a536794209a485172603a28916470a69578314081a739256543210] (by rfl)
+    0x8a536794209a485172603a28916470a69578314081a739256543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_7 : Region 11 n11rest_mask [7] 54 7 48 (some 27) :=
-  of_certs (hn:=by decide) [
+private def n11rest_7 : H (Region 11 n11rest_mask [7] 54 7 48 (some 27)) := ⟨
+  of_certs [
     0x762a13894086427a3078419a53a81695749028517a6392506543210,
     0x7a1386240894672a3078419a53a81695749028517a6392506543210,
     0x75a81624087694130a2735984791a3864a9028517a6392506543210,
     0x973a51684208726a419530749631a2850a9817640a8392576543210,
-    0x73894261468027a15a8470919530a28769a318574a6392506543210] (by rfl)
+    0x73894261468027a15a8470919530a28769a318574a6392506543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_8 : Region 11 n11rest_mask [8] 54 8 47 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_8 : H (Region 11 n11rest_mask [8] 54 8 47 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_9 : Region 11 n11rest_mask [9] 54 9 46 (some 27) :=
-  of_certs (hn:=by decide) [
-    ] (by rfl)
+private def n11rest_9 : H (Region 11 n11rest_mask [9] 54 9 46 (some 27)) := ⟨
+  of_certs [
+    ]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n11rest_11 : Region 11 n11rest_mask [11] 54 11 44 (some 27) :=
-  of_certs (hn:=by decide) [
-    0x62791583a40357a24186907316495a8208471a639250a9876543210] (by rfl)
+private def n11rest_11 : H (Region 11 n11rest_mask [11] 54 11 44 (some 27)) := ⟨
+  of_certs [
+    0x62791583a40357a24186907316495a8208471a639250a9876543210]⟩
 
-private theorem n11rest_root : Region 11 n11rest_mask [] 55 3 55 (some 27) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n11rest_3
-  · exact n11rest_4
-  · exact n11rest_5
-  · exact n11rest_6
-  · exact n11rest_7
-  · exact n11rest_8
-  · exact n11rest_9
-  · exact absent_region (by rfl)
-  · exact n11rest_11
+private def n11rest_root : H (Region 11 n11rest_mask [] 55 3 55 (some 27)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n11rest_3.1, n11rest_4.1, n11rest_5.1, n11rest_6.1, n11rest_7.1, n11rest_8.1, n11rest_9.1, absent_region, n11rest_11.1]⟩
 
 private theorem verified11 (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤11)
     (sm : m.sum=55) : realizes 11 m := by
   apply patched (left:=27) (right:=28) (total:=55) (p:=0x18c002ea000c008c0220120b0632) (q:=0x2730011400f3007201d02c040800)
-    (by decide) (by rfl) (by decide) n11a_root n11b_root
-    (show Region 11 (full 11) [] 55 3 55 (some 27) from n11rest_root) m bound sm
+    (by decide) (by rfl) (by decide) n11a_root.1 n11b_root.1
+    (show Region 11 (full 11) [] 55 3 55 (some 27) from n11rest_root.1) m bound sm
 
 private def double13 : Fin 13 ≃ Fin 13 where
   toFun x := 2*x
@@ -1610,8 +1388,8 @@ private theorem complementary13
 private def Library (n mask : Nat) (lists : List (List Nat)) : Prop :=
   ∀ ds ∈ lists, (∀ d∈ds,0<d) → Covers n mask ds
 
-private theorem check_library {n mask : Nat} (hn : 0<n) (lists : List (List Nat)) (zs : List Nat)
-    (h : certs hn mask [] none lists zs=true) : Library n mask lists := by
+private theorem check_library {n mask : Nat} {lists : List (List Nat)} (zs : List Nat)
+    (hn : 0<n := by decide) (h : certs hn mask [] none lists zs=true := by decide +kernel) : Library n mask lists := by
   intro ds hm pos
   exact certs_sound mask none lists zs h ds hm pos rfl
 
@@ -1853,10 +1631,8 @@ private def lib38 : List (List Nat) := [
   [9,9,10,10],
   [12,13,13]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib38_proof : Library 13 0xb0d000b0c002c3002c200b000b002c02c0b0c20 lib38 :=
-  check_library (by decide) _ [
+private def lib38_proof : H (Library 13 0xb0d000b0c002c3002c200b000b002c02c0b0c20 lib38) := ⟨
+  check_library [
     0x6a7b8432789cba136541b2c3476958c0521a90,
     0xb2c9856347a140cb8762317ba69548c3521a90,
     0xa789cb26341b856740c2317ba69548c3521a90,
@@ -1949,7 +1725,7 @@ private theorem lib38_proof : Library 13 0xb0d000b0c002c3002c200b000b002c02c0b0c
     0xa7b89623416a047859c376548cb213c251ba90,
     0x369547b8c21489c376a1587a0cb2643251ba90,
     0x48b7369c213c895476a1587a0cb2643251ba90,
-    0xc9a7658b1234095148c37b26a036987452cba1] (by rfl)
+    0xc9a7658b1234095148c37b26a036987452cba1]⟩
 
 private def lib40 : List (List Nat) := [
   [3,3,3,3,7,7,7,7],
@@ -2090,10 +1866,8 @@ private def lib40 : List (List Nat) := [
   [9,10,10,11],
   [10,10,10,10]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib40_proof : Library 13 0x4f20004f20013c0013c004f004e013012040212 lib40 :=
-  check_library (by decide) _ [
+private def lib40_proof : H (Library 13 0x4f20004f20013c0013c004f004e013012040212 lib40) := ⟨
+  check_library [
     0xa35c792864917238ac4b96b5a420c617503b0180,
     0x75392a4c6194b6028ac179b5a386427c503b0180,
     0x8a539b4286c194a3ca29716475b6027c503b0180,
@@ -2230,14 +2004,13 @@ private theorem lib40_proof : Library 13 0x4f20004f20013c0013c004f004e0130120402
     0x5b3a286c7910724c539b60b4a57183029461ca80,
     0x7286c5b391053a24c79b60b4a57183029461ca80,
     0x6827c53b910793a4c6b50b42a57183029461ca80,
-    0x35b6c718205a24b938601975c4a3b0729461ca80] (by rfl)
+    0x35b6c718205a24b938601975c4a3b0729461ca80]⟩
 
 private abbrev n13a_mask : Nat := 0xb0d000b0c002c3002c200b000b002c02c0b0a22
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_3_3 : Region 13 n13a_mask [3,3,3,3,3] 34 3 24 none :=
-  of_certs (hn:=by decide) [
+set_option maxHeartbeats 0 in
+private def n13a_3_3_3_3_3 : H (Region 13 n13a_mask [3,3,3,3,3] 34 3 24 none) := ⟨
+  of_certs [
     0xc98b78a76965854473cb2632ab15213c0a90410,
     0x9ab1408c9b87a76965854473cb26322513c0a10,
     0xc8590bc98ba796a8746733c25625412b1430a10,
@@ -2327,12 +2100,10 @@ private theorem n13a_3_3_3_3_3 : Region 13 n13a_mask [3,3,3,3,3] 34 3 24 none :=
     0x958ba6740378c965489a7b14cb26322513c0a10,
     0x9c85674059ab8734896a7b14cb26322513c0a10,
     0x9a6237bc85140c98ba7634526958742b13c0a10,
-    0x9c2367ab85406a98cb7341526958742b13c0a10] (by rfl)
+    0x9c2367ab85406a98cb7341526958742b13c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_3_4 : Region 13 n13a_mask [4,3,3,3,3] 34 4 23 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_3_3_4 : H (Region 13 n13a_mask [4,3,3,3,3] 34 4 23 none) := ⟨
+  of_certs [
     0x89cba659a767843c8b247b195406322513c0a10,
     0x9cba76a98567843c8b247b195406322513c0a10,
     0xb2c8569a741bc98a67b784395406322513c0a10,
@@ -2362,12 +2133,10 @@ private theorem n13a_3_3_3_3_4 : Region 13 n13a_mask [4,3,3,3,3] 34 4 23 none :=
     0xc96a748b2378cb14ba9856795406322513c0a10,
     0x8bc96a74378c2b14ba9856795406322513c0a10,
     0x958c2637ab140bc987654328b74a962513c0a10,
-    0xbc9a62378541ba7634098c28b746952513c0a10] (by rfl)
+    0xbc9a62378541ba7634098c28b746952513c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_3_5 : Region 13 n13a_mask [5,3,3,3,3] 34 5 22 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_3_3_5 : H (Region 13 n13a_mask [5,3,3,3,3] 34 5 22 none) := ⟨
+  of_certs [
     0xc8437b289a67bc95847ab1965406322513c0a10,
     0x7bc84359c2b89a67847ab1965406322513c0a10,
     0xb2c859a673418ba74bc987965406322513c0a10,
@@ -2380,61 +2149,38 @@ private theorem n13a_3_3_3_3_5 : Region 13 n13a_mask [5,3,3,3,3] 34 5 22 none :=
     0x7abc984378c2b14b859a67965406322513c0a10,
     0x9c236587ab1408cb76a95498b264732513c0a10,
     0x9a732658b1406ab78c954389674cb22513c0a10,
-    0xba6378c9541409a7b8562389674cb22513c0a10] (by rfl)
+    0xba6378c9541409a7b8562389674cb22513c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_3_6 : Region 13 n13a_mask [6,3,3,3,3] 34 6 21 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_3_3_6 : H (Region 13 n13a_mask [6,3,3,3,3] 34 6 21 none) := ⟨
+  of_certs [
     0xc87459ab2376584bc96a798b1406322513c0a10,
     0xc8769ab2bc958473456a798b1406322513c0a10,
     0xc9547b28cba96734856a798b1406322513c0a10,
     0x9c856237ab14059a67b84789634cb22513c0a10,
     0xb2c859a6734187abc96547b89046322513c0a10,
-    0xc9584376ab2569a78cb147b89046322513c0a10] (by rfl)
+    0xc9584376ab2569a78cb147b89046322513c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_3_7 : Region 13 n13a_mask [7,3,3,3,3] 34 7 20 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_3_3_7 : H (Region 13 n13a_mask [7,3,3,3,3] 34 7 20 none) := ⟨
+  of_certs [
     0x9c856237ab140876a9547b89634cb22513c0a10,
     0xb2c9a65873417abc89548b769046322513c0a10,
     0xb2c87a96541376abc9847b859046322513c0a10,
-    0xbc87a96541376ab2c9847b859046322513c0a10] (by rfl)
+    0xbc87a96541376ab2c9847b859046322513c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_3_8 : Region 13 n13a_mask [8,3,3,3,3] 34 8 19 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_3_3_8 : H (Region 13 n13a_mask [8,3,3,3,3] 34 8 19 none) := ⟨
+  of_certs [
     0xc8965437ab28bc9a6741b7859046322513c0a10,
-    0xb2c9a678415698cba7437b859046322513c0a10] (by rfl)
+    0xb2c9a678415698cba7437b859046322513c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_3_9 : Region 13 n13a_mask [9,3,3,3,3] 34 9 18 none :=
-  of_certs (hn:=by decide) [
-    0xc9a7458b21ba6987348cb7659046322513c0a10] (by rfl)
+private def n13a_3_3_3_3_9 : H (Region 13 n13a_mask [9,3,3,3,3] 34 9 18 none) := ⟨
+  of_certs [
+    0xc9a7458b21ba6987348cb7659046322513c0a10]⟩
 
-private theorem n13a_3_3_3_3 : Region 13 n13a_mask [3,3,3,3] 35 3 27 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13a_3_3_3_3_3
-  · exact n13a_3_3_3_3_4
-  · exact n13a_3_3_3_3_5
-  · exact n13a_3_3_3_3_6
-  · exact n13a_3_3_3_3_7
-  · exact n13a_3_3_3_3_8
-  · exact n13a_3_3_3_3_9
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13a_3_3_3_3 : H (Region 13 n13a_mask [3,3,3,3] 35 3 27 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13a_3_3_3_3_3.1, n13a_3_3_3_3_4.1, n13a_3_3_3_3_5.1, n13a_3_3_3_3_6.1, n13a_3_3_3_3_7.1, n13a_3_3_3_3_8.1, n13a_3_3_3_3_9.1, absent_region, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_4 : Region 13 n13a_mask [4,3,3,3] 35 4 26 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_3_4 : H (Region 13 n13a_mask [4,3,3,3] 35 4 26 none) := ⟨
+  of_certs [
     0x6a7843bc9a8965c8b2376247b145902513c0a10,
     0x65843abc96a987c8b2376247b145902513c0a10,
     0xba98567432bc87a63769c248b145902513c0a10,
@@ -2484,12 +2230,10 @@ private theorem n13a_3_3_3_4 : Region 13 n13a_mask [4,3,3,3] 35 4 26 none :=
     0xba7362c8413476a98b2587bc9645902513c0a10,
     0xb2c89a674137ab85623487bc9645902513c0a10,
     0xba9856732c8b147a623487bc9645902513c0a10,
-    0xc9a763251b840954126ab78c308965743cb2a10] (by rfl)
+    0xc9a763251b840954126ab78c308965743cb2a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_5 : Region 13 n13a_mask [5,3,3,3] 35 5 25 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_3_5 : H (Region 13 n13a_mask [5,3,3,3] 35 5 25 none) := ⟨
+  of_certs [
     0xcba987456ab8762c9632b7341485902513c0a10,
     0xc89a745632abc9678b26b7341485902513c0a10,
     0xcba745632a9c87698b26b7341485902513c0a10,
@@ -2509,12 +2253,10 @@ private theorem n13a_3_3_3_5 : Region 13 n13a_mask [5,3,3,3] 35 5 25 none :=
     0xb8c237654147abc963a987b26485902513c0a10,
     0xbc237654147ab8c963a987b26485902513c0a10,
     0xcba765432741b8963a9c87b26485902513c0a10,
-    0x48c2b1596a73043cba987652158b746329c0a10] (by rfl)
+    0x48c2b1596a73043cba987652158b746329c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_6 : Region 13 n13a_mask [6,3,3,3] 35 6 24 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_3_6 : H (Region 13 n13a_mask [6,3,3,3] 35 6 24 none) := ⟨
+  of_certs [
     0xc96732458cb76a98b2ba78414365902513c0a10,
     0xb237a69c8541678bc2ba98474365902513c0a10,
     0xb23769c85416a78bc2ba98474365902513c0a10,
@@ -2524,58 +2266,35 @@ private theorem n13a_3_3_3_6 : Region 13 n13a_mask [6,3,3,3] 35 6 24 none :=
     0xbc2678541b8c9a732ba698474365902513c0a10,
     0xc8b7a962378541b26abc98474365902513c0a10,
     0x9c856ab12374059a76348bc2b789624513c0a10,
-    0xba76348c952137409a658bc2b789624513c0a10] (by rfl)
+    0xba76348c952137409a658bc2b789624513c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_7 : Region 13 n13a_mask [7,3,3,3] 35 7 23 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_3_7 : H (Region 13 n13a_mask [7,3,3,3] 35 7 23 none) := ⟨
+  of_certs [
     0xb73698541ab2c87648bc9a743265902513c0a10,
     0x748bc9631ba67854b2c89a743265902513c0a10,
     0x9856a732cb14063459c87b28ba96742513c0a10,
-    0x9ab2c87365406a7bc9584321b896742513c0a10] (by rfl)
+    0x9ab2c87365406a7bc9584321b896742513c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_8 : Region 13 n13a_mask [8,3,3,3] 35 8 22 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_3_8 : H (Region 13 n13a_mask [8,3,3,3] 35 8 22 none) := ⟨
+  of_certs [
     0x958c2637ab14087bc9a65432b896742513c0a10,
     0x9ab7658c2340bc95487a621b8963742513c0a10,
-    0x9c87ab26540cb76a9584321b8963742513c0a10] (by rfl)
+    0x9c87ab26540cb76a9584321b8963742513c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_9 : Region 13 n13a_mask [9,3,3,3] 35 9 21 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_3_9 : H (Region 13 n13a_mask [9,3,3,3] 35 9 21 none) := ⟨
+  of_certs [
     0x9587abc263401b76a9c845698b23742513c0a10,
-    0xbc9587a634109ab762c845698b23742513c0a10] (by rfl)
+    0xbc9587a634109ab762c845698b23742513c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_3_10 : Region 13 n13a_mask [10,3,3,3] 35 10 20 none :=
-  of_certs (hn:=by decide) [
-    0xba9587634109c26a7b845698cb23742513c0a10] (by rfl)
+private def n13a_3_3_3_10 : H (Region 13 n13a_mask [10,3,3,3] 35 10 20 none) := ⟨
+  of_certs [
+    0xba9587634109c26a7b845698cb23742513c0a10]⟩
 
-private theorem n13a_3_3_3 : Region 13 n13a_mask [3,3,3] 36 3 30 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13a_3_3_3_3
-  · exact n13a_3_3_3_4
-  · exact n13a_3_3_3_5
-  · exact n13a_3_3_3_6
-  · exact n13a_3_3_3_7
-  · exact n13a_3_3_3_8
-  · exact n13a_3_3_3_9
-  · exact n13a_3_3_3_10
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13a_3_3_3 : H (Region 13 n13a_mask [3,3,3] 36 3 30 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13a_3_3_3_3.1, n13a_3_3_3_4.1, n13a_3_3_3_5.1, n13a_3_3_3_6.1, n13a_3_3_3_7.1, n13a_3_3_3_8.1, n13a_3_3_3_9.1, n13a_3_3_3_10.1, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_4 : Region 13 n13a_mask [4,3,3] 36 4 29 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_4 : H (Region 13 n13a_mask [4,3,3] 36 4 29 none) := ⟨
+  of_certs [
     0x85674ba98cb787a63c962432152b195403c0a10,
     0xc9ab84762bc8756987a63432152b195403c0a10,
     0x748cba6358b7689a7c962432152b195403c0a10,
@@ -2651,12 +2370,10 @@ private theorem n13a_3_3_4 : Region 13 n13a_mask [4,3,3] 36 4 29 none :=
     0x58b7436a9c2137abc8962567841b295403c0a10,
     0x58c9ab73621347a698bc2567841b295403c0a10,
     0x56a98cb7432637ab8512c967841b295403c0a10,
-    0x6347abc85237b89a6512c967841b295403c0a10] (by rfl)
+    0x6347abc85237b89a6512c967841b295403c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_5 : Region 13 n13a_mask [5,3,3] 36 5 28 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_5 : H (Region 13 n13a_mask [5,3,3] 36 5 28 none) := ⟨
+  of_certs [
     0x67abc843259a6c98b2587b147321965403c0a10,
     0x6abc8437a9526c98b2587b147321965403c0a10,
     0x8c21543096ab7a9847658b259c32a1bc0763410,
@@ -2686,12 +2403,10 @@ private theorem n13a_3_3_5 : Region 13 n13a_mask [5,3,3] 36 5 28 none :=
     0xba634789c251b859a73267bc8412965403c0a10,
     0xba63789c251b859a743267bc8412965403c0a10,
     0xc958736ab251b89a743267bc8412965403c0a10,
-    0x598ba67432c9a7851b2637bc8412965403c0a10] (by rfl)
+    0x598ba67432c9a7851b2637bc8412965403c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_6 : Region 13 n13a_mask [6,3,3] 36 6 27 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_6 : H (Region 13 n13a_mask [6,3,3] 36 6 27 none) := ⟨
+  of_certs [
     0x59c847b218ba76589a637432cb19625403c0a10,
     0x5847ab2167b8c9589a637432cb19625403c0a10,
     0x587ab219c84765b89a637432cb19625403c0a10,
@@ -2704,66 +2419,41 @@ private theorem n13a_3_3_6 : Region 13 n13a_mask [6,3,3] 36 6 27 none :=
     0x58b2c9a74123489567b136abc879625403c0a10,
     0xb2c9a765841598b7321436abc879625403c0a10,
     0x48b7659c21589a732b1436abc879625403c0a10,
-    0xb859a7321c984367b24156abc879625403c0a10] (by rfl)
+    0xb859a7321c984367b24156abc879625403c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_7 : Region 13 n13a_mask [7,3,3] 36 7 26 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_7 : H (Region 13 n13a_mask [7,3,3] 36 7 26 none) := ⟨
+  of_certs [
     0x436ab7859c21569a7326748cb298b15403c0a10,
     0x4369ab7852137a659c26748cb298b15403c0a10,
     0x437ba6952136587a9c26748cb298b15403c0a10,
     0x437ba695216587a9c236748cb298b15403c0a10,
     0xc9587ba621437a965236748cb298b15403c0a10,
-    0xc962587ab143045123c8b76a907489563cb2a10] (by rfl)
+    0xc962587ab143045123c8b76a907489563cb2a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_8 : Region 13 n13a_mask [8,3,3] 36 8 25 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_8 : H (Region 13 n13a_mask [8,3,3] 36 8 25 none) := ⟨
+  of_certs [
     0x67bc958437a98c2148ba65237962b15403c0a10,
-    0x9a7362cb8514023459c876ab1b74896523c0a10] (by rfl)
+    0x9a7362cb8514023459c876ab1b74896523c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_9 : Region 13 n13a_mask [9,3,3] 36 9 24 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_9 : H (Region 13 n13a_mask [9,3,3] 36 9 24 none) := ⟨
+  of_certs [
     0x9a736258cb1403487ba659c2b896745123c0a10,
-    0x9cb7a6325840659ab14378c2b896745123c0a10] (by rfl)
+    0x9cb7a6325840659ab14378c2b896745123c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_10 : Region 13 n13a_mask [10,3,3] 36 10 23 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_3_10 : H (Region 13 n13a_mask [10,3,3] 36 10 23 none) := ⟨
+  of_certs [
     0x9a785632cb1406ab7348952b8c96745123c0a10,
-    0x9587a62cb140348c9ab7652b8963745123c0a10] (by rfl)
+    0x9587a62cb140348c9ab7652b8963745123c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_3_11 : Region 13 n13a_mask [11,3,3] 36 11 22 none :=
-  of_certs (hn:=by decide) [
-    0x952cba67840341b7a98562b8c963745123c0a10] (by rfl)
+private def n13a_3_3_11 : H (Region 13 n13a_mask [11,3,3] 36 11 22 none) := ⟨
+  of_certs [
+    0x952cba67840341b7a98562b8c963745123c0a10]⟩
 
-private theorem n13a_3_3 : Region 13 n13a_mask [3,3] 37 3 33 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13a_3_3_3
-  · exact n13a_3_3_4
-  · exact n13a_3_3_5
-  · exact n13a_3_3_6
-  · exact n13a_3_3_7
-  · exact n13a_3_3_8
-  · exact n13a_3_3_9
-  · exact n13a_3_3_10
-  · exact n13a_3_3_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13a_3_3 : H (Region 13 n13a_mask [3,3] 37 3 33 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13a_3_3_3.1, n13a_3_3_4.1, n13a_3_3_5.1, n13a_3_3_6.1, n13a_3_3_7.1, n13a_3_3_8.1, n13a_3_3_9.1, n13a_3_3_10.1, n13a_3_3_11.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_4_4 : Region 13 n13a_mask [4,4,3] 36 4 28 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_4_4 : H (Region 13 n13a_mask [4,4,3] 36 4 28 none) := ⟨
+  of_certs [
     0xcba9678948c37a6358b2b7415621459032c0a10,
     0x76abc84389a7c96358b2b7415621459032c0a10,
     0x76a98438cba7c96358b2b7415621459032c0a10,
@@ -2831,12 +2521,10 @@ private theorem n13a_3_4_4 : Region 13 n13a_mask [4,4,3] 36 4 28 none :=
     0x567843c9ab21b8963741a7bc8526459032c0a10,
     0xba9c3487651473698b21a7bc8526459032c0a10,
     0xba9847365143c9678b21a7bc8526459032c0a10,
-    0xba63c98741567348b219a7bc8526459032c0a10] (by rfl)
+    0xba63c98741567348b219a7bc8526459032c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_4_5 : Region 13 n13a_mask [5,4,3] 36 5 27 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_4_5 : H (Region 13 n13a_mask [5,4,3] 36 5 27 none) := ⟨
+  of_certs [
     0x67a9543cb87358962ba65147b2148c9032c0a10,
     0x7a9543cb876358962ba65147b2148c9032c0a10,
     0x5987a62bc341745639ab76b852148c9032c0a10,
@@ -2862,12 +2550,10 @@ private theorem n13a_3_4_5 : Region 13 n13a_mask [5,4,3] 36 5 27 none :=
     0xba63478951458b7a9621673cb2548c9032c0a10,
     0x459ab8736215896a7b16743cb2548c9032c0a10,
     0x59ab87362145896a7b16743cb2548c9032c0a10,
-    0x458b7a621563789ab196743cb2548c9032c0a10] (by rfl)
+    0x458b7a621563789ab196743cb2548c9032c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_4_6 : Region 13 n13a_mask [6,4,3] 36 6 26 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_4_6 : H (Region 13 n13a_mask [6,4,3] 36 6 26 none) := ⟨
+  of_certs [
     0x56ab87412b7a95698437263cb1458c9032c0a10,
     0x56ab7412b87a95698437263cb1458c9032c0a10,
     0x9abc8736521406a748b2589c345967b132c0a10,
@@ -2879,59 +2565,37 @@ private theorem n13a_3_4_6 : Region 13 n13a_mask [6,4,3] 36 6 26 none :=
     0x43cb876521ba9847362a7b1596458c9032c0a10,
     0xbc34876521b89a7362ab741596458c9032c0a10,
     0xbc34876521b89a7362ab741596458c9032c0a10,
-    0xc2b147a98563048c37ba6215909cb8763452a10] (by rfl)
+    0xc2b147a98563048c37ba6215909cb8763452a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_4_7 : Region 13 n13a_mask [7,4,3] 36 7 25 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_4_7 : H (Region 13 n13a_mask [7,4,3] 36 7 25 none) := ⟨
+  of_certs [
     0xba98437652169547b23cb87a64158c9032c0a10,
     0xba98476521695437b23cb87a64158c9032c0a10,
     0xba96745216598437b23cb87a64158c9032c0a10,
     0xba9547362cb769843521b87a64158c9032c0a10,
-    0x951263cba78404376a9c852b17b8965432c0a10] (by rfl)
+    0x951263cba78404376a9c852b17b8965432c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_4_8 : Region 13 n13a_mask [8,4,3] 36 8 24 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_4_8 : H (Region 13 n13a_mask [8,4,3] 36 8 24 none) := ⟨
+  of_certs [
     0xbc37a9526ab78412451b896743658c9032c0a10,
     0x958cba736214056a9c3478b28967b15432c0a10,
-    0x9abc85263740143c956a78b28967b15432c0a10] (by rfl)
+    0x9abc85263740143c956a78b28967b15432c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_4_9 : Region 13 n13a_mask [9,4,3] 36 9 23 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_4_9 : H (Region 13 n13a_mask [9,4,3] 36 9 23 none) := ⟨
+  of_certs [
     0x9c8ba73652140cb76a9584378962b15432c0a10,
-    0x48ba9c3765216a7bc85904378962b15432c0a10] (by rfl)
+    0x48ba9c3765216a7bc85904378962b15432c0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_4_10 : Region 13 n13a_mask [10,4,3] 36 10 22 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_4_10 : H (Region 13 n13a_mask [10,4,3] 36 10 22 none) := ⟨
+  of_certs [
     0x43cb76a985217ab840956378c962b15432c0a10,
-    0x4376ab89521cb7a904856378c962b15432c0a10] (by rfl)
+    0x4376ab89521cb7a904856378c962b15432c0a10]⟩
 
-private theorem n13a_3_4 : Region 13 n13a_mask [4,3] 37 4 32 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13a_3_4_4
-  · exact n13a_3_4_5
-  · exact n13a_3_4_6
-  · exact n13a_3_4_7
-  · exact n13a_3_4_8
-  · exact n13a_3_4_9
-  · exact n13a_3_4_10
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13a_3_4 : H (Region 13 n13a_mask [4,3] 37 4 32 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13a_3_4_4.1, n13a_3_4_5.1, n13a_3_4_6.1, n13a_3_4_7.1, n13a_3_4_8.1, n13a_3_4_9.1, n13a_3_4_10.1, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_5 : Region 13 n13a_mask [5,3] 37 5 31 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_5 : H (Region 13 n13a_mask [5,3] 37 5 31 none) := ⟨
+  of_certs [
     0xb78952ab8476a9c33456258c219673041bc0a10,
     0xb847a659c3289ab75436258c219673041bc0a10,
     0xb87a659c32489ab75436258c219673041bc0a10,
@@ -2975,12 +2639,10 @@ private theorem n13a_3_5 : Region 13 n13a_mask [5,3] 37 5 31 none :=
     0x9512ba6748c3058b7a96326543789c241bc0a10,
     0x98b21547a6303c9ab785625967348c241bc0a10,
     0x9a78b2156303c98547ba625967348c241bc0a10,
-    0x96ab7851230b89c37456259a76348c241bc0a10] (by rfl)
+    0x96ab7851230b89c37456259a76348c241bc0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_6 : Region 13 n13a_mask [6,3] 37 6 30 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_6 : H (Region 13 n13a_mask [6,3] 37 6 30 none) := ⟨
+  of_certs [
     0xb856329ab748c96a784376213c2590451bc0a10,
     0x47ba9c8563217698432b87a63c2590451bc0a10,
     0x47658c9ab2137b89623487a63c2590451bc0a10,
@@ -3000,12 +2662,10 @@ private theorem n13a_3_6 : Region 13 n13a_mask [6,3] 37 6 30 none :=
     0x9521487a630347658ba9c2698c37b2451bc0a10,
     0x9c2567ab843036a9874126958c37b2451bc0a10,
     0xc98ba743652309a6784126958c37b2451bc0a10,
-    0x47ab89632156784309c26a958c37b2451bc0a10] (by rfl)
+    0x47ab89632156784309c26a958c37b2451bc0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_7 : Region 13 n13a_mask [7,3] 37 7 29 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_7 : H (Region 13 n13a_mask [7,3] 37 7 29 none) := ⟨
+  of_certs [
     0x45987b218ba6374a9c8567962c3403251bc0a10,
     0x9658c37ab2140c9548b762789a6343251bc0a10,
     0x95637ab2c840c9a67b854378962143251bc0a10,
@@ -3014,61 +2674,36 @@ private theorem n13a_3_7 : Region 13 n13a_mask [7,3] 37 7 29 none :=
     0x9ab8562c37406a78c95438967b2143251bc0a10,
     0xc9ab8547362c87a6590438967b2143251bc0a10,
     0xc9ab87345626740958c3896a7b2143251bc0a10,
-    0x9c2658734067459ab8c3896a7b2143251bc0a10] (by rfl)
+    0x9c2658734067459ab8c3896a7b2143251bc0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_8 : Region 13 n13a_mask [8,3] 37 8 28 none :=
-  of_certs (hn:=by decide) [
+private def n13a_3_8 : H (Region 13 n13a_mask [8,3] 37 8 28 none) := ⟨
+  of_certs [
     0x9c21478ba630769548c3589a7b2643251bc0a10,
     0x95412c87630748ba69c3589a7b2643251bc0a10,
     0x9c2148763074596ab8c3589a7b2643251bc0a10,
-    0x4785963c2109c8ba6735489a7b2643251bc0a10] (by rfl)
+    0x4785963c2109c8ba6735489a7b2643251bc0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_9 : Region 13 n13a_mask [9,3] 37 9 27 none :=
-  of_certs (hn:=by decide) [
-    0x459a78b2176589c30437ba62c84963251bc0a10] (by rfl)
+private def n13a_3_9 : H (Region 13 n13a_mask [9,3] 37 9 27 none) := ⟨
+  of_certs [
+    0x459a78b2176589c30437ba62c84963251bc0a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_10 : Region 13 n13a_mask [10,3] 37 10 26 none :=
-  of_certs (hn:=by decide) [
-    0xc9a621458b730432c87ab156905984763cb2a10] (by rfl)
+private def n13a_3_10 : H (Region 13 n13a_mask [10,3] 37 10 26 none) := ⟨
+  of_certs [
+    0xc9a621458b730432c87ab156905984763cb2a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_11 : Region 13 n13a_mask [11,3] 37 11 25 none :=
-  of_certs (hn:=by decide) [
-    0x9a736258cb140c215967b84303c987456ab2a10] (by rfl)
+private def n13a_3_11 : H (Region 13 n13a_mask [11,3] 37 11 25 none) := ⟨
+  of_certs [
+    0x9a736258cb140c215967b84303c987456ab2a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_3_12 : Region 13 n13a_mask [12,3] 37 12 24 none :=
-  of_certs (hn:=by decide) [
-    0xc362548b7a90321bc8596740c98734156ab2a10] (by rfl)
+private def n13a_3_12 : H (Region 13 n13a_mask [12,3] 37 12 24 none) := ⟨
+  of_certs [
+    0xc362548b7a90321bc8596740c98734156ab2a10]⟩
 
-private theorem n13a_3 : Region 13 n13a_mask [3] 38 3 36 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13a_3_3
-  · exact n13a_3_4
-  · exact n13a_3_5
-  · exact n13a_3_6
-  · exact n13a_3_7
-  · exact n13a_3_8
-  · exact n13a_3_9
-  · exact n13a_3_10
-  · exact n13a_3_11
-  · exact n13a_3_12
-  · exact absent_region (by rfl)
+private def n13a_3 : H (Region 13 n13a_mask [3] 38 3 36 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13a_3_3.1, n13a_3_4.1, n13a_3_5.1, n13a_3_6.1, n13a_3_7.1, n13a_3_8.1, n13a_3_9.1, n13a_3_10.1, n13a_3_11.1, n13a_3_12.1, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_4_4 : Region 13 n13a_mask [4,4] 37 4 31 none :=
-  of_certs (hn:=by decide) [
+private def n13a_4_4 : H (Region 13 n13a_mask [4,4] 37 4 31 none) := ⟨
+  of_certs [
     0x59c3741ab878965b7625432bc2148c036a09a10,
     0x52b74159c34ab8789656732bc2148c036a09a10,
     0x567ab89c34178549625b732bc2148c036a09a10,
@@ -3168,12 +2803,10 @@ private theorem n13a_4_4 : Region 13 n13a_mask [4,4] 37 4 31 none :=
     0xc37ab89652140bc958743267b1548c236a09a10,
     0xcba7895621403c967458b251b7348c236a09a10,
     0x4587abc96213c0476598b251b7348c236a09a10,
-    0xcba789625403c958b7412b1567348c236a09a10] (by rfl)
+    0xcba789625403c958b7412b1567348c236a09a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_4_5 : Region 13 n13a_mask [5,4] 37 5 30 none :=
-  of_certs (hn:=by decide) [
+private def n13a_4_5 : H (Region 13 n13a_mask [5,4] 37 5 30 none) := ⟨
+  of_certs [
     0xabc8769c3758432b895147b21362c0456a09a10,
     0x5967ab8432789c3cb15847b21362c0456a09a10,
     0xba769c851237895bc34847b21362c0456a09a10,
@@ -3213,12 +2846,10 @@ private theorem n13a_4_5 : Region 13 n13a_mask [5,4] 37 5 30 none :=
     0x6347ab8c95230cb7698512c37841b2456a09a10,
     0x58ba74369c215987bc032673c841b2456a09a10,
     0xcba7895123058b74369c2673c841b2456a09a10,
-    0x5987abc32158b74369c26730c841b2456a09a10] (by rfl)
+    0x5987abc32158b74369c26730c841b2456a09a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_4_6 : Region 13 n13a_mask [6,4] 37 6 29 none :=
-  of_certs (hn:=by decide) [
+private def n13a_4_6 : H (Region 13 n13a_mask [6,4] 37 6 29 none) := ⟨
+  of_certs [
     0xba789543c217bc963625847c8b2304156a09a10,
     0xba73459c216987bc3625847c8b2304156a09a10,
     0xb73459c216987abc3625847c8b2304156a09a10,
@@ -3234,12 +2865,10 @@ private theorem n13a_4_6 : Region 13 n13a_mask [6,4] 37 6 29 none :=
     0xc2ba78459630589cb7432673c8b124156a09a10,
     0xcba7896345230c95847b2673c8b124156a09a10,
     0xcba789634523c95847b26730c8b124156a09a10,
-    0x59cba78432c3698547b26730c8b124156a09a10] (by rfl)
+    0x59cba78432c3698547b26730c8b124156a09a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_4_7 : Region 13 n13a_mask [7,4] 37 7 28 none :=
-  of_certs (hn:=by decide) [
+private def n13a_4_7 : H (Region 13 n13a_mask [7,4] 37 7 28 none) := ⟨
+  of_certs [
     0x78c9543267ab85963214847b2c30cb156a09a10,
     0x412c958ba763069873452b748c32cb156a09a10,
     0x412c958ba7305436987b26748c32cb156a09a10,
@@ -3247,54 +2876,32 @@ private theorem n13a_4_7 : Region 13 n13a_mask [7,4] 37 7 28 none :=
     0x4587ab2c963067348952147b8c32cb156a09a10,
     0x452ba7896306734859c2147b8c32cb156a09a10,
     0x4589c267305963487ab2147b8c32cb156a09a10,
-    0x452c9876306958437b2147ab8c32cb156a09a10] (by rfl)
+    0x452c9876306958437b2147ab8c32cb156a09a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_4_8 : Region 13 n13a_mask [8,4] 37 8 27 none :=
-  of_certs (hn:=by decide) [
+private def n13a_4_8 : H (Region 13 n13a_mask [8,4] 37 8 27 none) := ⟨
+  of_certs [
     0xc3698ba745240c958731267bc8432b156a09a10,
     0xc958ba7340c254789631267bc8432b156a09a10,
-    0x43c987621c047ab85259637bc8432b156a09a10] (by rfl)
+    0x43c987621c047ab85259637bc8432b156a09a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_4_9 : Region 13 n13a_mask [9,4] 37 9 26 none :=
-  of_certs (hn:=by decide) [
-    0xab1478569c230437a621598bc0548c367b29a10] (by rfl)
+private def n13a_4_9 : H (Region 13 n13a_mask [9,4] 37 9 26 none) := ⟨
+  of_certs [
+    0xab1478569c230437a621598bc0548c367b29a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_4_10 : Region 13 n13a_mask [10,4] 37 10 25 none :=
-  of_certs (hn:=by decide) [
-    0xc9567ab841230437bc25896a063c87451b29a10] (by rfl)
+private def n13a_4_10 : H (Region 13 n13a_mask [10,4] 37 10 25 none) := ⟨
+  of_certs [
+    0xc9567ab841230437bc25896a063c87451b29a10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_4_11 : Region 13 n13a_mask [11,4] 37 11 24 none :=
-  of_certs (hn:=by decide) [
+private def n13a_4_11 : H (Region 13 n13a_mask [11,4] 37 11 24 none) := ⟨
+  of_certs [
     0xc958ba7621430a6523cb7840c89637451b29a10,
-    0xcb87a6521430ab7623c95840c89637451b29a10] (by rfl)
+    0xcb87a6521430ab7623c95840c89637451b29a10]⟩
 
-private theorem n13a_4 : Region 13 n13a_mask [4] 38 4 35 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13a_4_4
-  · exact n13a_4_5
-  · exact n13a_4_6
-  · exact n13a_4_7
-  · exact n13a_4_8
-  · exact n13a_4_9
-  · exact n13a_4_10
-  · exact n13a_4_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13a_4 : H (Region 13 n13a_mask [4] 38 4 35 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13a_4_4.1, n13a_4_5.1, n13a_4_6.1, n13a_4_7.1, n13a_4_8.1, n13a_4_9.1, n13a_4_10.1, n13a_4_11.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_5 : Region 13 n13a_mask [5] 38 5 34 none :=
-  of_certs (hn:=by decide) [
+private def n13a_5 : H (Region 13 n13a_mask [5] 38 5 34 none) := ⟨
+  of_certs [
     0x5476a9c21698b258c32487b1a734095630cba10,
     0x54769c216a98b23c852487b1a734095630cba10,
     0x589a62154769c23c8b2487b1a734095630cba10,
@@ -3357,12 +2964,10 @@ private theorem n13a_5 : Region 13 n13a_mask [5] 38 5 34 none :=
     0x9a7652c8b14304859c37b26a0369874512cba10,
     0xa652341b78c903c267a95840b896374512cba10,
     0xa762341b8590487b256a9c30c896374512cba10,
-    0x41b7a9856230a67843c2590b8c96374512cba10] (by rfl)
+    0x41b7a9856230a67843c2590b8c96374512cba10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_6 : Region 13 n13a_mask [6] 38 6 33 none :=
-  of_certs (hn:=by decide) [
+private def n13a_6 : H (Region 13 n13a_mask [6] 38 6 33 none) := ⟨
+  of_certs [
     0x437896521b84762b159a7c236a0458c903cba10,
     0x43789621b847652b159a7c236a0458c903cba10,
     0xb74896256734128b159a7c236a0458c903cba10,
@@ -3388,12 +2993,10 @@ private theorem n13a_6 : Region 13 n13a_mask [6] 38 6 33 none :=
     0xc95432b876a09a73658c214069847b1523cba10,
     0xc958b214376a09a78c26540369847b1523cba10,
     0xc9a7658b2140a632c874590698437b1523cba10,
-    0xa769c2b8540c87412365906a98437b1523cba10] (by rfl)
+    0xa769c2b8540c87412365906a98437b1523cba10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_7 : Region 13 n13a_mask [7] 38 7 32 none :=
-  of_certs (hn:=by decide) [
+private def n13a_7 : H (Region 13 n13a_mask [7] 38 7 32 none) := ⟨
+  of_certs [
     0xa73c98b25406587b129a6741596348c032cba10,
     0xa678b125406589a7b29c3741596348c032cba10,
     0xb89a765216a04587b29c3741596348c032cba10,
@@ -3405,523 +3008,160 @@ private theorem n13a_7 : Region 13 n13a_mask [7] 38 7 32 none :=
     0xc3476512b89a0458c9637b187a62590432cba10,
     0xc347651b89a0458c9637b2187a62590432cba10,
     0xc374126589a0548c96a7b13678b2590432cba10,
-    0xc96215847a0456a98c37b13678b2590432cba10] (by rfl)
+    0xc96215847a0456a98c37b13678b2590432cba10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_8 : Region 13 n13a_mask [8] 38 8 31 none :=
-  of_certs (hn:=by decide) [
+private def n13a_8 : H (Region 13 n13a_mask [8] 38 8 31 none) := ⟨
+  of_certs [
     0xc9a78562b14305967b8c3216a098473452cba10,
     0xc9a78b15623043c85967b216a098473452cba10,
     0xc9a7658b21430b78c3695126a098473452cba10,
     0x9a78b2651430b76958c3216a0c98473452cba10,
     0xb87a956234158c30967b216a0c98473452cba10,
-    0x95678b2143058c369a7b126a0c98473452cba10] (by rfl)
+    0x95678b2143058c369a7b126a0c98473452cba10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_9 : Region 13 n13a_mask [9] 38 9 30 none :=
-  of_certs (hn:=by decide) [
+private def n13a_9 : H (Region 13 n13a_mask [9] 38 9 30 none) := ⟨
+  of_certs [
     0x9c8b215637404859a67b1987a0c3263452cba10,
     0x9c8b21567404859a637b1987a0c3263452cba10,
-    0x98b215674048c9a637b19587a0c3263452cba10] (by rfl)
+    0x98b215674048c9a637b19587a0c3263452cba10]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13a_13 : Region 13 n13a_mask [13] 38 13 26 none :=
-  of_certs (hn:=by decide) [
-    0xc9a7658b1234095148c37b26a036987452cba10] (by rfl)
+private def n13a_13 : H (Region 13 n13a_mask [13] 38 13 26 none) := ⟨
+  of_certs [
+    0xc9a7658b1234095148c37b26a036987452cba10]⟩
 
-private theorem n13a_root : Region 13 n13a_mask [] 39 3 39 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13a_3
-  · exact n13a_4
-  · exact n13a_5
-  · exact n13a_6
-  · exact n13a_7
-  · exact n13a_8
-  · exact n13a_9
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact n13a_13
+private def n13a_root : H (Region 13 n13a_mask [] 39 3 39 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13a_3.1, n13a_4.1, n13a_5.1, n13a_6.1, n13a_7.1, n13a_8.1, n13a_9.1, absent_region, absent_region, absent_region, n13a_13.1]⟩
 
 private abbrev n13quick_mask : Nat := 0xfff000ffe003ff003fe00ff00fe03f03e0f0e32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3,3,3,3,3,3] 69 3 51 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
+private theorem s13 {front fuel lo t} (zs : List Nat := [])
+    (ok : with_library (by decide : 0<13) n13quick_mask lib38 lib40 front none (screened 13 39 fuel lo t (sums front.reverse)) zs = true := by decide +kernel) :
+    Region 13 n13quick_mask front fuel lo t (some 39) :=
+  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof.1 lib40_proof.1 zs ok
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3,3,3,3,3,3] 69 4 50 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3,3,3,3,3,3] 69 5 49 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3,3,3,3,3,3] 69 6 48 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3,3,3,3,3,3] 69 7 47 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3,3,3,3,3,3] 69 8 46 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3,3,3,3,3,3] 69 9 45 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3,3,3,3,3,3] 69 10 44 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_3_3_3_3_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3,3,3,3,3] 70 3 54 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3_3_3_3_3_3_3_3_3
-  · exact n13quick_3_3_3_3_3_3_3_3_4
-  · exact n13quick_3_3_3_3_3_3_3_3_5
-  · exact n13quick_3_3_3_3_3_3_3_3_6
-  · exact n13quick_3_3_3_3_3_3_3_3_7
-  · exact n13quick_3_3_3_3_3_3_3_3_8
-  · exact n13quick_3_3_3_3_3_3_3_3_9
-  · exact n13quick_3_3_3_3_3_3_3_3_10
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3,3,3,3,3] 70 4 53 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
+private def n13quick_3_3_3_3_3_3_3_3 : H (Region 13 n13quick_mask [3,3,3,3,3,3,3,3] 70 3 54 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [s13, s13, s13, s13, s13, s13, s13, s13, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3,3,3,3,3] 70 5 52 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3,3,3,3,3] 70 6 51 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3,3,3,3,3] 70 7 50 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3,3,3,3,3] 70 8 49 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3,3,3,3,3] 70 9 48 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3,3,3,3,3] 70 10 47 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_3_11 : Region 13 n13quick_mask [11,3,3,3,3,3,3,3] 70 11 46 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_3_3_3_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3,3,3,3] 71 3 57 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3_3_3_3_3_3_3_3
-  · exact n13quick_3_3_3_3_3_3_3_4
-  · exact n13quick_3_3_3_3_3_3_3_5
-  · exact n13quick_3_3_3_3_3_3_3_6
-  · exact n13quick_3_3_3_3_3_3_3_7
-  · exact n13quick_3_3_3_3_3_3_3_8
-  · exact n13quick_3_3_3_3_3_3_3_9
-  · exact n13quick_3_3_3_3_3_3_3_10
-  · exact n13quick_3_3_3_3_3_3_3_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3,3,3,3] 71 4 56 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
+private def n13quick_3_3_3_3_3_3_3 : H (Region 13 n13quick_mask [3,3,3,3,3,3,3] 71 3 57 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_3_3_3_3_3_3_3_3.1, s13, s13, s13, s13, s13, s13, s13, s13, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3,3,3,3] 71 5 55 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3,3,3,3] 71 6 54 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3,3,3,3] 71 7 53 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3,3,3,3] 71 8 52 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3,3,3,3] 71 9 51 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3,3,3,3] 71 10 50 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_11 : Region 13 n13quick_mask [11,3,3,3,3,3,3] 71 11 49 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_3_12 : Region 13 n13quick_mask [12,3,3,3,3,3,3] 71 12 48 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_3_3_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3,3,3] 72 3 60 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3_3_3_3_3_3_3
-  · exact n13quick_3_3_3_3_3_3_4
-  · exact n13quick_3_3_3_3_3_3_5
-  · exact n13quick_3_3_3_3_3_3_6
-  · exact n13quick_3_3_3_3_3_3_7
-  · exact n13quick_3_3_3_3_3_3_8
-  · exact n13quick_3_3_3_3_3_3_9
-  · exact n13quick_3_3_3_3_3_3_10
-  · exact n13quick_3_3_3_3_3_3_11
-  · exact n13quick_3_3_3_3_3_3_12
-  · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3,3,3] 72 4 59 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
+private def n13quick_3_3_3_3_3_3 : H (Region 13 n13quick_mask [3,3,3,3,3,3] 72 3 60 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_3_3_3_3_3_3_3.1, s13, s13, s13, s13, s13, s13, s13, s13, s13, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3,3,3] 72 5 58 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3,3,3] 72 6 57 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3,3,3] 72 7 56 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0xd] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3,3,3] 72 8 55 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
+private def n13quick_3_3_3_3_3_7 : H (Region 13 n13quick_mask [7,3,3,3,3,3] 72 7 56 (some 39)) := ⟨
+  s13 [
+    0xd]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3,3,3] 72 9 54 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3,3,3] 72 10 53 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_11 : Region 13 n13quick_mask [11,3,3,3,3,3] 72 11 52 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_3_12 : Region 13 n13quick_mask [12,3,3,3,3,3] 72 12 51 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_3_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3,3] 73 3 63 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3_3_3_3_3_3
-  · exact n13quick_3_3_3_3_3_4
-  · exact n13quick_3_3_3_3_3_5
-  · exact n13quick_3_3_3_3_3_6
-  · exact n13quick_3_3_3_3_3_7
-  · exact n13quick_3_3_3_3_3_8
-  · exact n13quick_3_3_3_3_3_9
-  · exact n13quick_3_3_3_3_3_10
-  · exact n13quick_3_3_3_3_3_11
-  · exact n13quick_3_3_3_3_3_12
-  · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3,3] 73 4 62 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
+private def n13quick_3_3_3_3_3 : H (Region 13 n13quick_mask [3,3,3,3,3] 73 3 63 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_3_3_3_3_3_3.1, s13, s13, s13, n13quick_3_3_3_3_3_7.1, s13, s13, s13, s13, s13, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3,3] 73 5 61 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+
+private def n13quick_3_3_3_3_5 : H (Region 13 n13quick_mask [5,3,3,3,3] 73 5 61 (some 39)) := ⟨
+  s13 [
     0x401,
-    0x601] (by rfl)
+    0x601]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3,3] 73 6 60 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3,3] 73 7 59 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x97] (by rfl)
+private def n13quick_3_3_3_3_7 : H (Region 13 n13quick_mask [7,3,3,3,3] 73 7 59 (some 39)) := ⟨
+  s13 [
+    0x97]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3,3] 73 8 58 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_3_3_3_8 : H (Region 13 n13quick_mask [8,3,3,3,3] 73 8 58 (some 39)) := ⟨
+  s13 [
     0xe01,
-    0x1001] (by rfl)
+    0x1001]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3,3] 73 9 57 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3,3] 73 10 56 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_3_11 : Region 13 n13quick_mask [11,3,3,3,3] 73 11 55 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3] 74 3 66 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3_3_3_3_3
-  · exact n13quick_3_3_3_3_4
-  · exact n13quick_3_3_3_3_5
-  · exact n13quick_3_3_3_3_6
-  · exact n13quick_3_3_3_3_7
-  · exact n13quick_3_3_3_3_8
-  · exact n13quick_3_3_3_3_9
-  · exact n13quick_3_3_3_3_10
-  · exact n13quick_3_3_3_3_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13quick_3_3_3_3 : H (Region 13 n13quick_mask [3,3,3,3] 74 3 66 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_3_3_3_3_3.1, s13, n13quick_3_3_3_3_5.1, s13, n13quick_3_3_3_3_7.1, n13quick_3_3_3_3_8.1, s13, s13, s13, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3] 74 4 65 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3] 74 5 64 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_3_3_5 : H (Region 13 n13quick_mask [5,3,3,3] 74 5 64 (some 39)) := ⟨
+  s13 [
     0x40f,
     0x2401,
-    0x60f] (by rfl)
+    0x60f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3] 74 6 63 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x80d] (by rfl)
+private def n13quick_3_3_3_6 : H (Region 13 n13quick_mask [6,3,3,3] 74 6 63 (some 39)) := ⟨
+  s13 [
+    0x80d]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3] 74 7 62 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_3_3_7 : H (Region 13 n13quick_mask [7,3,3,3] 74 7 62 (some 39)) := ⟨
+  s13 [
     0xa0d,
-    0xc0d] (by rfl)
+    0xc0d]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3] 74 8 61 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_3_3_8 : H (Region 13 n13quick_mask [8,3,3,3] 74 8 61 (some 39)) := ⟨
+  s13 [
     0x3001,
     0xe0f,
-    0x100f] (by rfl)
+    0x100f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3] 74 9 60 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3] 74 10 59 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_3_11 : Region 13 n13quick_mask [11,3,3,3] 74 11 58 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_3_3_3 : Region 13 n13quick_mask [3,3,3] 75 3 69 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3_3_3_3
-  · exact n13quick_3_3_3_4
-  · exact n13quick_3_3_3_5
-  · exact n13quick_3_3_3_6
-  · exact n13quick_3_3_3_7
-  · exact n13quick_3_3_3_8
-  · exact n13quick_3_3_3_9
-  · exact n13quick_3_3_3_10
-  · exact n13quick_3_3_3_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13quick_3_3_3 : H (Region 13 n13quick_mask [3,3,3] 75 3 69 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_3_3_3_3.1, s13, n13quick_3_3_3_5.1, n13quick_3_3_3_6.1, n13quick_3_3_3_7.1, n13quick_3_3_3_8.1, s13, s13, s13, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_4_4 : Region 13 n13quick_mask [4,4,3,3] 74 4 64 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_3_4_4 : H (Region 13 n13quick_mask [4,4,3,3] 74 4 64 (some 39)) := ⟨
+  s13 [
     0x239,
-    0xc39] (by rfl)
+    0xc39]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_4_5 : Region 13 n13quick_mask [5,4,3,3] 74 5 63 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_4_6 : Region 13 n13quick_mask [6,4,3,3] 74 6 62 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_4_7 : Region 13 n13quick_mask [7,4,3,3] 74 7 61 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_3_4_7 : H (Region 13 n13quick_mask [7,4,3,3] 74 7 61 (some 39)) := ⟨
+  s13 [
     0xc43,
-    0x2e07] (by rfl)
+    0x2e07]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_4_8 : Region 13 n13quick_mask [8,4,3,3] 74 8 60 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x2b3] (by rfl)
+private def n13quick_3_3_4_8 : H (Region 13 n13quick_mask [8,4,3,3] 74 8 60 (some 39)) := ⟨
+  s13 [
+    0x2b3]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_4_9 : Region 13 n13quick_mask [9,4,3,3] 74 9 59 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_4_10 : Region 13 n13quick_mask [10,4,3,3] 74 10 58 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_4_11 : Region 13 n13quick_mask [11,4,3,3] 74 11 57 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_3_3_4 : Region 13 n13quick_mask [4,3,3] 75 4 68 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3_3_4_4
-  · exact n13quick_3_3_4_5
-  · exact n13quick_3_3_4_6
-  · exact n13quick_3_3_4_7
-  · exact n13quick_3_3_4_8
-  · exact n13quick_3_3_4_9
-  · exact n13quick_3_3_4_10
-  · exact n13quick_3_3_4_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13quick_3_3_4 : H (Region 13 n13quick_mask [4,3,3] 75 4 68 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_3_3_4_4.1, s13, s13, n13quick_3_3_4_7.1, n13quick_3_3_4_8.1, s13, s13, s13, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_5 : Region 13 n13quick_mask [5,3,3] 75 5 67 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_3_5 : H (Region 13 n13quick_mask [5,3,3] 75 5 67 (some 39)) := ⟨
+  s13 [
     0x1809,
     0x1a09,
     0x1c09,
@@ -3939,213 +3179,103 @@ private theorem n13quick_3_3_5 : Region 13 n13quick_mask [5,3,3] 75 5 67 (some 3
     0xb401,
     0x2e0b,
     0xbc01,
-    0xc201] (by rfl)
+    0xc201]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_6 : Region 13 n13quick_mask [6,3,3] 75 6 66 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_3_6 : H (Region 13 n13quick_mask [6,3,3] 75 6 66 (some 39)) := ⟨
+  s13 [
     0x897,
     0xdc01,
-    0xe001] (by rfl)
+    0xe001]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_7 : Region 13 n13quick_mask [7,3,3] 75 7 65 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_3_7 : H (Region 13 n13quick_mask [7,3,3] 75 7 65 (some 39)) := ⟨
+  s13 [
     0x280d,
     0xa97,
     0x2e0d,
     0xca7,
-    0xcb3] (by rfl)
+    0xcb3]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_8 : Region 13 n13quick_mask [8,3,3] 75 8 64 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_3_8 : H (Region 13 n13quick_mask [8,3,3] 75 8 64 (some 39)) := ⟨
+  s13 [
     0xfc01,
     0xfe01,
     0x10601,
     0x3017,
-    0x10403] (by rfl)
+    0x10403]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_9 : Region 13 n13quick_mask [9,3,3] 75 9 63 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_10 : Region 13 n13quick_mask [10,3,3] 75 10 62 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_3_10 : H (Region 13 n13quick_mask [10,3,3] 75 10 62 (some 39)) := ⟨
+  s13 [
     0x11003,
-    0x11005] (by rfl)
+    0x11005]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_11 : Region 13 n13quick_mask [11,3,3] 75 11 61 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_3_12 : Region 13 n13quick_mask [12,3,3] 75 12 60 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_3_3 : Region 13 n13quick_mask [3,3] 76 3 72 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3_3_3
-  · exact n13quick_3_3_4
-  · exact n13quick_3_3_5
-  · exact n13quick_3_3_6
-  · exact n13quick_3_3_7
-  · exact n13quick_3_3_8
-  · exact n13quick_3_3_9
-  · exact n13quick_3_3_10
-  · exact n13quick_3_3_11
-  · exact n13quick_3_3_12
-  · exact absent_region (by rfl)
+private def n13quick_3_3 : H (Region 13 n13quick_mask [3,3] 76 3 72 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_3_3_3.1, n13quick_3_3_4.1, n13quick_3_3_5.1, n13quick_3_3_6.1, n13quick_3_3_7.1, n13quick_3_3_8.1, s13, n13quick_3_3_10.1, s13, s13, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_4_4 : Region 13 n13quick_mask [4,4,4,3] 74 4 63 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_4_4_4 : H (Region 13 n13quick_mask [4,4,4,3] 74 4 63 (some 39)) := ⟨
+  s13 [
     0x122b,
     0x162b,
     0x2c2b,
     0x1253,
     0x1635,
-    0x1439] (by rfl)
+    0x1439]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_4_5 : Region 13 n13quick_mask [5,4,4,3] 74 5 62 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x127f] (by rfl)
+private def n13quick_3_4_4_5 : H (Region 13 n13quick_mask [5,4,4,3] 74 5 62 (some 39)) := ⟨
+  s13 [
+    0x127f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_4_6 : Region 13 n13quick_mask [6,4,4,3] 74 6 61 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_4_7 : Region 13 n13quick_mask [7,4,4,3] 74 7 60 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_4_4_7 : H (Region 13 n13quick_mask [7,4,4,3] 74 7 60 (some 39)) := ⟨
+  s13 [
     0x2a39,
     0x2c35,
-    0x2e39] (by rfl)
+    0x2e39]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_4_8 : Region 13 n13quick_mask [8,4,4,3] 74 8 59 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_4_9 : Region 13 n13quick_mask [9,4,4,3] 74 9 58 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_4_10 : Region 13 n13quick_mask [10,4,4,3] 74 10 57 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_4_11 : Region 13 n13quick_mask [11,4,4,3] 74 11 56 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x1653] (by rfl)
+private def n13quick_3_4_4_11 : H (Region 13 n13quick_mask [11,4,4,3] 74 11 56 (some 39)) := ⟨
+  s13 [
+    0x1653]⟩
 
-private theorem n13quick_3_4_4 : Region 13 n13quick_mask [4,4,3] 75 4 67 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3_4_4_4
-  · exact n13quick_3_4_4_5
-  · exact n13quick_3_4_4_6
-  · exact n13quick_3_4_4_7
-  · exact n13quick_3_4_4_8
-  · exact n13quick_3_4_4_9
-  · exact n13quick_3_4_4_10
-  · exact n13quick_3_4_4_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13quick_3_4_4 : H (Region 13 n13quick_mask [4,4,3] 75 4 67 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_3_4_4_4.1, n13quick_3_4_4_5.1, s13, n13quick_3_4_4_7.1, s13, s13, s13, n13quick_3_4_4_11.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_5 : Region 13 n13quick_mask [5,4,3] 75 5 66 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x167f] (by rfl)
+private def n13quick_3_4_5 : H (Region 13 n13quick_mask [5,4,3] 75 5 66 (some 39)) := ⟨
+  s13 [
+    0x167f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_6 : Region 13 n13quick_mask [6,4,3] 75 6 65 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_7 : Region 13 n13quick_mask [7,4,3] 75 7 64 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_4_7 : H (Region 13 n13quick_mask [7,4,3] 75 7 64 (some 39)) := ⟨
+  s13 [
     0x1497,
     0x2e43,
     0x2c53,
     0x16a5,
-    0xf607] (by rfl)
+    0xf607]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_8 : Region 13 n13quick_mask [8,4,3] 75 8 63 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_4_8 : H (Region 13 n13quick_mask [8,4,3] 75 8 63 (some 39)) := ⟨
+  s13 [
     0x16ad,
-    0x14b3] (by rfl)
+    0x14b3]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_9 : Region 13 n13quick_mask [9,4,3] 75 9 62 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x16b5] (by rfl)
+private def n13quick_3_4_9 : H (Region 13 n13quick_mask [9,4,3] 75 9 62 (some 39)) := ⟨
+  s13 [
+    0x16b5]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_10 : Region 13 n13quick_mask [10,4,3] 75 10 61 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x11007] (by rfl)
+private def n13quick_3_4_10 : H (Region 13 n13quick_mask [10,4,3] 75 10 61 (some 39)) := ⟨
+  s13 [
+    0x11007]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_4_11 : Region 13 n13quick_mask [11,4,3] 75 11 60 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_3_4 : Region 13 n13quick_mask [4,3] 76 4 71 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3_4_4
-  · exact n13quick_3_4_5
-  · exact n13quick_3_4_6
-  · exact n13quick_3_4_7
-  · exact n13quick_3_4_8
-  · exact n13quick_3_4_9
-  · exact n13quick_3_4_10
-  · exact n13quick_3_4_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13quick_3_4 : H (Region 13 n13quick_mask [4,3] 76 4 71 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_3_4_4.1, n13quick_3_4_5.1, s13, n13quick_3_4_7.1, n13quick_3_4_8.1, n13quick_3_4_9.1, n13quick_3_4_10.1, s13, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_5 : Region 13 n13quick_mask [5,3] 76 5 70 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_5 : H (Region 13 n13quick_mask [5,3] 76 5 70 (some 39)) := ⟨
+  s13 [
     0x8e09,
     0x9009,
     0x9209,
@@ -4194,23 +3324,19 @@ private theorem n13quick_3_5 : Region 13 n13quick_mask [5,3] 76 5 70 (some 39) :
     0x26ad,
     0x1040b,
     0x1100b,
-    0xc217] (by rfl)
+    0xc217]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_6 : Region 13 n13quick_mask [6,3] 76 6 69 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_6 : H (Region 13 n13quick_mask [6,3] 76 6 69 (some 39)) := ⟨
+  s13 [
     0xce0d,
     0xd60d,
     0xd80d,
     0x308d,
     0xdc0f,
-    0xe00f] (by rfl)
+    0xe00f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_7 : Region 13 n13quick_mask [7,3] 76 7 68 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_7 : H (Region 13 n13quick_mask [7,3] 76 7 68 (some 39)) := ⟨
+  s13 [
     0xe60d,
     0xea0d,
     0xee0d,
@@ -4225,12 +3351,10 @@ private theorem n13quick_3_7 : Region 13 n13quick_mask [7,3] 76 7 68 (some 39) :
     0x32a3,
     0xf217,
     0xfa17,
-    0xfa19] (by rfl)
+    0xfa19]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_8 : Region 13 n13quick_mask [8,3] 76 8 67 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_8 : H (Region 13 n13quick_mask [8,3] 76 8 67 (some 39)) := ⟨
+  s13 [
     0xfc0f,
     0xfc11,
     0xfc13,
@@ -4242,12 +3366,10 @@ private theorem n13quick_3_8 : Region 13 n13quick_mask [8,3] 76 8 67 (some 39) :
     0x10415,
     0x10617,
     0x10619,
-    0x1230e4b7886c0b0d694f2461528ec387705138c8142ea6f61848b2d47364cb590826f8a37500420] (by rfl)
+    0x1230e4b7886c0b0d694f2461528ec387705138c8142ea6f61848b2d47364cb590826f8a37500420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_9 : Region 13 n13quick_mask [9,3] 76 9 66 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_9 : H (Region 13 n13quick_mask [9,3] 76 9 66 (some 39)) := ⟨
+  s13 [
     0x10817,
     0x10a15,
     0x10c17,
@@ -4255,50 +3377,23 @@ private theorem n13quick_3_9 : Region 13 n13quick_mask [9,3] 76 9 66 (some 39) :
     0x10e17,
     0x10e19,
     0xa4f231678c81936b0ce8744d6982f413063524c196ea90e1646b2d49262cb590486f8a37500420,
-    0x138570c74e80aed669835258d4922e0b06312e4c196a90f61446b2c97262cb590486f8a37500420] (by rfl)
+    0x138570c74e80aed669835258d4922e0b06312e4c196a90f61446b2c97262cb590486f8a37500420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_10 : Region 13 n13quick_mask [10,3] 76 10 65 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_3_10 : H (Region 13 n13quick_mask [10,3] 76 10 65 (some 39)) := ⟨
+  s13 [
     0x11015,
     0x11017,
     0x11019,
     0xf0c547738280af64878d5218942ed6b1250326c1968a4f41706b2c92e62cb590864f8a37500420,
-    0xf72346984c0b6738d0e9456c7830a8125134cea196842f41706b2c92e62cb590864f8a37500420] (by rfl)
+    0xf72346984c0b6738d0e9456c7830a8125134cea196842f41706b2c92e62cb590864f8a37500420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_11 : Region 13 n13quick_mask [11,3] 76 11 64 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_3_12 : Region 13 n13quick_mask [12,3] 76 12 63 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_3 : Region 13 n13quick_mask [3] 77 3 75 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3_3
-  · exact n13quick_3_4
-  · exact n13quick_3_5
-  · exact n13quick_3_6
-  · exact n13quick_3_7
-  · exact n13quick_3_8
-  · exact n13quick_3_9
-  · exact n13quick_3_10
-  · exact n13quick_3_11
-  · exact n13quick_3_12
-  · exact absent_region (by rfl)
+private def n13quick_3 : H (Region 13 n13quick_mask [3] 77 3 75 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_3_3.1, n13quick_3_4.1, n13quick_3_5.1, n13quick_3_6.1, n13quick_3_7.1, n13quick_3_8.1, n13quick_3_9.1, n13quick_3_10.1, s13, s13, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4,4,4,4,4] 70 4 46 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_4_4_4_4 : H (Region 13 n13quick_mask [4,4,4,4,4,4,4,4] 70 4 46 (some 39)) := ⟨
+  s13 [
     0x341b,
     0x341d,
     0x341f,
@@ -4411,23 +3506,19 @@ private theorem n13quick_4_4_4_4_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4,4,4,
     0x881f,
     0x3a4b,
     0x3a4d,
-    0x8c1f] (by rfl)
+    0x8c1f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4,4,4,4] 70 5 45 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_4_4_4_5 : H (Region 13 n13quick_mask [5,4,4,4,4,4,4,4] 70 5 45 (some 39)) := ⟨
+  s13 [
     0xfc1d,
     0x1001d,
     0x6225,
     0x8621,
     0x6425,
-    0x8c21] (by rfl)
+    0x8c21]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4,4,4] 70 6 44 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_4_4_4_6 : H (Region 13 n13quick_mask [6,4,4,4,4,4,4,4] 70 6 44 (some 39)) := ⟨
+  s13 [
     0x3e31,
     0x4031,
     0xc61f,
@@ -4440,76 +3531,44 @@ private theorem n13quick_4_4_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4,
     0x3a8d,
     0xdc1f,
     0x4033,
-    0xe21f] (by rfl)
+    0xe21f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_4_7 : Region 13 n13quick_mask [7,4,4,4,4,4,4,4] 70 7 43 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4,4,4,4] 70 8 42 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_4_4_4_8 : H (Region 13 n13quick_mask [8,4,4,4,4,4,4,4] 70 8 42 (some 39)) := ⟨
+  s13 [
     0xfc1f,
     0x6227,
     0x4a2d,
     0x3c4d,
     0x1001f,
     0x6427,
-    0x1041f] (by rfl)
+    0x1041f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_4_9 : Region 13 n13quick_mask [9,4,4,4,4,4,4,4] 70 9 41 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_4_10 : Region 13 n13quick_mask [10,4,4,4,4,4,4,4] 70 10 40 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x1101f] (by rfl)
+private def n13quick_4_4_4_4_4_4_4_10 : H (Region 13 n13quick_mask [10,4,4,4,4,4,4,4] 70 10 40 (some 39)) := ⟨
+  s13 [
+    0x1101f]⟩
 
 private theorem n13quick_4_4_4_4_4_4_4_11 : Region 13 n13quick_mask [11,4,4,4,4,4,4,4] 70 11 39 (some 39) := pruned_left (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_4_12 : Region 13 n13quick_mask [12,4,4,4,4,4,4,4] 70 12 38 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x3ab9] (by rfl)
+private def n13quick_4_4_4_4_4_4_4_12 : H (Region 13 n13quick_mask [12,4,4,4,4,4,4,4] 70 12 38 (some 39)) := ⟨
+  s13 [
+    0x3ab9]⟩
 
-private theorem n13quick_4_4_4_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4,4,4,4] 71 4 50 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_4_4_4_4_4_4_4_4
-  · exact n13quick_4_4_4_4_4_4_4_5
-  · exact n13quick_4_4_4_4_4_4_4_6
-  · exact n13quick_4_4_4_4_4_4_4_7
-  · exact n13quick_4_4_4_4_4_4_4_8
-  · exact n13quick_4_4_4_4_4_4_4_9
-  · exact n13quick_4_4_4_4_4_4_4_10
-  · exact n13quick_4_4_4_4_4_4_4_11
-  · exact n13quick_4_4_4_4_4_4_4_12
-  · exact absent_region (by rfl)
+private def n13quick_4_4_4_4_4_4_4 : H (Region 13 n13quick_mask [4,4,4,4,4,4,4] 71 4 50 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_4_4_4_4_4_4_4_4.1, n13quick_4_4_4_4_4_4_4_5.1, n13quick_4_4_4_4_4_4_4_6.1, s13, n13quick_4_4_4_4_4_4_4_8.1, s13, n13quick_4_4_4_4_4_4_4_10.1, n13quick_4_4_4_4_4_4_4_11, n13quick_4_4_4_4_4_4_4_12.1, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4,4,4] 71 5 49 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_4_4_5 : H (Region 13 n13quick_mask [5,4,4,4,4,4,4] 71 5 49 (some 39)) := ⟨
+  s13 [
     0x403b,
     0x403d,
     0xfc21,
     0x8625,
     0x10021,
-    0x8c25] (by rfl)
+    0x8c25]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4,4] 71 6 48 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_4_4_6 : H (Region 13 n13quick_mask [6,4,4,4,4,4,4] 71 6 48 (some 39)) := ⟨
+  s13 [
     0x4431,
     0x4631,
     0x4831,
@@ -4527,70 +3586,46 @@ private theorem n13quick_4_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4,4]
     0x4a33,
     0x10423,
     0x4839,
-    0x4c33] (by rfl)
+    0x4c33]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_7 : Region 13 n13quick_mask [7,4,4,4,4,4,4] 71 7 47 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x602b] (by rfl)
+private def n13quick_4_4_4_4_4_4_7 : H (Region 13 n13quick_mask [7,4,4,4,4,4,4] 71 7 47 (some 39)) := ⟨
+  s13 [
+    0x602b]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4,4,4] 71 8 46 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_4_4_8 : H (Region 13 n13quick_mask [8,4,4,4,4,4,4] 71 8 46 (some 39)) := ⟨
+  s13 [
     0x6229,
     0x4047,
     0x8627,
     0x4a39,
     0x3cb9,
     0x6429,
-    0x4051] (by rfl)
+    0x4051]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_9 : Region 13 n13quick_mask [9,4,4,4,4,4,4] 71 9 45 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x8c27] (by rfl)
+private def n13quick_4_4_4_4_4_4_9 : H (Region 13 n13quick_mask [9,4,4,4,4,4,4] 71 9 45 (some 39)) := ⟨
+  s13 [
+    0x8c27]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_4_10 : Region 13 n13quick_mask [10,4,4,4,4,4,4] 71 10 44 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_4_4_10 : H (Region 13 n13quick_mask [10,4,4,4,4,4,4] 71 10 44 (some 39)) := ⟨
+  s13 [
     0x4c39,
-    0x682b] (by rfl)
+    0x682b]⟩
 
-private theorem n13quick_4_4_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4,4,4] 72 4 54 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_4_4_4_4_4_4_4
-  · exact n13quick_4_4_4_4_4_4_5
-  · exact n13quick_4_4_4_4_4_4_6
-  · exact n13quick_4_4_4_4_4_4_7
-  · exact n13quick_4_4_4_4_4_4_8
-  · exact n13quick_4_4_4_4_4_4_9
-  · exact n13quick_4_4_4_4_4_4_10
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13quick_4_4_4_4_4_4 : H (Region 13 n13quick_mask [4,4,4,4,4,4] 72 4 54 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_4_4_4_4_4_4_4.1, n13quick_4_4_4_4_4_4_5.1, n13quick_4_4_4_4_4_4_6.1, n13quick_4_4_4_4_4_4_7.1, n13quick_4_4_4_4_4_4_8.1, n13quick_4_4_4_4_4_4_9.1, n13quick_4_4_4_4_4_4_10.1, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4,4] 72 5 53 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_4_5 : H (Region 13 n13quick_mask [5,4,4,4,4,4] 72 5 53 (some 39)) := ⟨
+  s13 [
     0x4a3b,
     0x4c3b,
     0x4c3d,
     0xfc25,
     0x4075,
     0x10025,
-    0x4079] (by rfl)
+    0x4079]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4] 72 6 52 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_4_6 : H (Region 13 n13quick_mask [6,4,4,4,4,4] 72 6 52 (some 39)) := ⟨
+  s13 [
     0x4e31,
     0x5031,
     0x5231,
@@ -4609,18 +3644,14 @@ private theorem n13quick_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4] 72 
     0x4847,
     0x5433,
     0x5633,
-    0x4293] (by rfl)
+    0x4293]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_7 : Region 13 n13quick_mask [7,4,4,4,4,4] 72 7 51 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x822b] (by rfl)
+private def n13quick_4_4_4_4_4_7 : H (Region 13 n13quick_mask [7,4,4,4,4,4] 72 7 51 (some 39)) := ⟨
+  s13 [
+    0x822b]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4,4] 72 8 50 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_4_8 : H (Region 13 n13quick_mask [8,4,4,4,4,4] 72 8 50 (some 39)) := ⟨
+  s13 [
     0x4a47,
     0xfc27,
     0x4a4b,
@@ -4629,57 +3660,32 @@ private theorem n13quick_4_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4,4] 72 
     0x10027,
     0x5439,
     0x42b3,
-    0x642d] (by rfl)
+    0x642d]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_9 : Region 13 n13quick_mask [9,4,4,4,4,4] 72 9 49 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x8c29] (by rfl)
+private def n13quick_4_4_4_4_4_9 : H (Region 13 n13quick_mask [9,4,4,4,4,4] 72 9 49 (some 39)) := ⟨
+  s13 [
+    0x8c29]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_10 : Region 13 n13quick_mask [10,4,4,4,4,4] 72 10 48 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x4c51] (by rfl)
+private def n13quick_4_4_4_4_4_10 : H (Region 13 n13quick_mask [10,4,4,4,4,4] 72 10 48 (some 39)) := ⟨
+  s13 [
+    0x4c51]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_4_11 : Region 13 n13quick_mask [11,4,4,4,4,4] 72 11 47 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_4_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4,4] 73 4 58 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_4_4_4_4_4_4
-  · exact n13quick_4_4_4_4_4_5
-  · exact n13quick_4_4_4_4_4_6
-  · exact n13quick_4_4_4_4_4_7
-  · exact n13quick_4_4_4_4_4_8
-  · exact n13quick_4_4_4_4_4_9
-  · exact n13quick_4_4_4_4_4_10
-  · exact n13quick_4_4_4_4_4_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13quick_4_4_4_4_4 : H (Region 13 n13quick_mask [4,4,4,4,4] 73 4 58 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_4_4_4_4_4_4.1, n13quick_4_4_4_4_4_5.1, n13quick_4_4_4_4_4_6.1, n13quick_4_4_4_4_4_7.1, n13quick_4_4_4_4_4_8.1, n13quick_4_4_4_4_4_9.1, n13quick_4_4_4_4_4_10.1, s13, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4] 73 5 57 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_5 : H (Region 13 n13quick_mask [5,4,4,4,4] 73 5 57 (some 39)) := ⟨
+  s13 [
     0x543b,
     0x543d,
     0x4a75,
     0x622f,
     0x4c75,
     0x642f,
-    0x4c79] (by rfl)
+    0x4c79]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4] 73 6 56 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_6 : H (Region 13 n13quick_mask [6,4,4,4,4] 73 6 56 (some 39)) := ⟨
+  s13 [
     0x4481,
     0x4681,
     0x5e31,
@@ -4702,19 +3708,15 @@ private theorem n13quick_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4] 73 6 56
     0x5247,
     0x48b3,
     0x6433,
-    0x6633] (by rfl)
+    0x6633]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_7 : Region 13 n13quick_mask [7,4,4,4,4] 73 7 55 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_7 : H (Region 13 n13quick_mask [7,4,4,4,4] 73 7 55 (some 39)) := ⟨
+  s13 [
     0xe82b,
-    0xfa2b] (by rfl)
+    0xfa2b]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4] 73 8 54 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_4_8 : H (Region 13 n13quick_mask [8,4,4,4,4] 73 8 54 (some 39)) := ⟨
+  s13 [
     0xfc29,
     0x5447,
     0x6237,
@@ -4724,51 +3726,23 @@ private theorem n13quick_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4] 73 8 54
     0x5451,
     0x6437,
     0x6439,
-    0x1062b] (by rfl)
+    0x1062b]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_9 : Region 13 n13quick_mask [9,4,4,4,4] 73 9 53 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_10 : Region 13 n13quick_mask [10,4,4,4,4] 73 10 52 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x6639] (by rfl)
+private def n13quick_4_4_4_4_10 : H (Region 13 n13quick_mask [10,4,4,4,4] 73 10 52 (some 39)) := ⟨
+  s13 [
+    0x6639]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_11 : Region 13 n13quick_mask [11,4,4,4,4] 73 11 51 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_4_12 : Region 13 n13quick_mask [12,4,4,4,4] 73 12 50 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x8c2d] (by rfl)
+private def n13quick_4_4_4_4_12 : H (Region 13 n13quick_mask [12,4,4,4,4] 73 12 50 (some 39)) := ⟨
+  s13 [
+    0x8c2d]⟩
 
-private theorem n13quick_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4] 74 4 62 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_4_4_4_4_4
-  · exact n13quick_4_4_4_4_5
-  · exact n13quick_4_4_4_4_6
-  · exact n13quick_4_4_4_4_7
-  · exact n13quick_4_4_4_4_8
-  · exact n13quick_4_4_4_4_9
-  · exact n13quick_4_4_4_4_10
-  · exact n13quick_4_4_4_4_11
-  · exact n13quick_4_4_4_4_12
-  · exact absent_region (by rfl)
+private def n13quick_4_4_4_4 : H (Region 13 n13quick_mask [4,4,4,4] 74 4 62 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_4_4_4_4_4.1, n13quick_4_4_4_4_5.1, n13quick_4_4_4_4_6.1, n13quick_4_4_4_4_7.1, n13quick_4_4_4_4_8.1, s13, n13quick_4_4_4_4_10.1, s13, n13quick_4_4_4_4_12.1, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4] 74 5 61 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_5 : H (Region 13 n13quick_mask [5,4,4,4] 74 5 61 (some 39)) := ⟨
+  s13 [
     0x623b,
     0x643b,
     0x643d,
@@ -4776,12 +3750,10 @@ private theorem n13quick_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4] 74 5 61 (so
     0x5475,
     0x862f,
     0x5479,
-    0x8c2f] (by rfl)
+    0x8c2f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4] 74 6 60 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_6 : H (Region 13 n13quick_mask [6,4,4,4] 74 6 60 (some 39)) := ⟨
+  s13 [
     0x7631,
     0x7831,
     0x7a31,
@@ -4810,19 +3782,15 @@ private theorem n13quick_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4] 74 6 60 (so
     0x8833,
     0x5693,
     0x8039,
-    0x8c33] (by rfl)
+    0x8c33]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_7 : Region 13 n13quick_mask [7,4,4,4] 74 7 59 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_7 : H (Region 13 n13quick_mask [7,4,4,4] 74 7 59 (some 39)) := ⟨
+  s13 [
     0x6053,
-    0x8235] (by rfl)
+    0x8235]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4] 74 8 58 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_8 : H (Region 13 n13quick_mask [8,4,4,4] 74 8 58 (some 39)) := ⟨
+  s13 [
     0x6247,
     0x6249,
     0xfc2d,
@@ -4833,47 +3801,27 @@ private theorem n13quick_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4] 74 8 58 (so
     0x8839,
     0x1002d,
     0x644d,
-    0x6451] (by rfl)
+    0x6451]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_9 : Region 13 n13quick_mask [9,4,4,4] 74 9 57 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x8c37] (by rfl)
+private def n13quick_4_4_4_9 : H (Region 13 n13quick_mask [9,4,4,4] 74 9 57 (some 39)) := ⟨
+  s13 [
+    0x8c37]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_10 : Region 13 n13quick_mask [10,4,4,4] 74 10 56 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_4_10 : H (Region 13 n13quick_mask [10,4,4,4] 74 10 56 (some 39)) := ⟨
+  s13 [
     0x1102d,
     0x8c39,
-    0x6853] (by rfl)
+    0x6853]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_4_11 : Region 13 n13quick_mask [11,4,4,4] 74 11 55 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0xed86b370281384f0b6d4876f8854330c7520c3968ae70562a14f2c924cb59062e98a4175006420] (by rfl)
+private def n13quick_4_4_4_11 : H (Region 13 n13quick_mask [11,4,4,4] 74 11 55 (some 39)) := ⟨
+  s13 [
+    0xed86b370281384f0b6d4876f8854330c7520c3968ae70562a14f2c924cb59062e98a4175006420]⟩
 
-private theorem n13quick_4_4_4 : Region 13 n13quick_mask [4,4,4] 75 4 66 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_4_4_4_4
-  · exact n13quick_4_4_4_5
-  · exact n13quick_4_4_4_6
-  · exact n13quick_4_4_4_7
-  · exact n13quick_4_4_4_8
-  · exact n13quick_4_4_4_9
-  · exact n13quick_4_4_4_10
-  · exact n13quick_4_4_4_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13quick_4_4_4 : H (Region 13 n13quick_mask [4,4,4] 75 4 66 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_4_4_4_4.1, n13quick_4_4_4_5.1, n13quick_4_4_4_6.1, n13quick_4_4_4_7.1, n13quick_4_4_4_8.1, n13quick_4_4_4_9.1, n13quick_4_4_4_10.1, n13quick_4_4_4_11.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_5 : Region 13 n13quick_mask [5,4,4] 75 5 65 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_5 : H (Region 13 n13quick_mask [5,4,4] 75 5 65 (some 39)) := ⟨
+  s13 [
     0x5a61,
     0x5a6d,
     0x587f,
@@ -4889,12 +3837,10 @@ private theorem n13quick_4_4_5 : Region 13 n13quick_mask [5,4,4] 75 5 65 (some 3
     0x6479,
     0x5ab5,
     0x5ab7,
-    0x687f] (by rfl)
+    0x687f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_6 : Region 13 n13quick_mask [6,4,4] 75 6 64 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_6 : H (Region 13 n13quick_mask [6,4,4] 75 6 64 (some 39)) := ⟨
+  s13 [
     0xc631,
     0xc831,
     0xca31,
@@ -4927,24 +3873,20 @@ private theorem n13quick_4_4_6 : Region 13 n13quick_mask [6,4,4] 75 6 64 (some 3
     0x10033,
     0x10433,
     0x8a41,
-    0x11033] (by rfl)
+    0x11033]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_7 : Region 13 n13quick_mask [7,4,4] 75 7 63 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_7 : H (Region 13 n13quick_mask [7,4,4] 75 7 63 (some 39)) := ⟨
+  s13 [
     0xe835,
     0x8445,
     0xee39,
     0x8253,
     0xfa35,
     0x8a45,
-    0xf639] (by rfl)
+    0xf639]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_8 : Region 13 n13quick_mask [8,4,4] 75 8 62 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_8 : H (Region 13 n13quick_mask [8,4,4] 75 8 62 (some 39)) := ⟨
+  s13 [
     0x62a9,
     0x8647,
     0xfc37,
@@ -4956,46 +3898,23 @@ private theorem n13quick_4_4_8 : Region 13 n13quick_mask [8,4,4] 75 8 62 (some 3
     0x10039,
     0x10635,
     0x10439,
-    0x8c4b] (by rfl)
+    0x8c4b]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_9 : Region 13 n13quick_mask [9,4,4] 75 9 61 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x8c4d] (by rfl)
+private def n13quick_4_4_9 : H (Region 13 n13quick_mask [9,4,4] 75 9 61 (some 39)) := ⟨
+  s13 [
+    0x8c4d]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_10 : Region 13 n13quick_mask [10,4,4] 75 10 60 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_4_10 : H (Region 13 n13quick_mask [10,4,4] 75 10 60 (some 39)) := ⟨
+  s13 [
     0x11039,
-    0x8c51] (by rfl)
+    0x8c51]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_4_11 : Region 13 n13quick_mask [11,4,4] 75 11 59 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-private theorem n13quick_4_4 : Region 13 n13quick_mask [4,4] 76 4 70 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_4_4_4
-  · exact n13quick_4_4_5
-  · exact n13quick_4_4_6
-  · exact n13quick_4_4_7
-  · exact n13quick_4_4_8
-  · exact n13quick_4_4_9
-  · exact n13quick_4_4_10
-  · exact n13quick_4_4_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13quick_4_4 : H (Region 13 n13quick_mask [4,4] 76 4 70 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_4_4_4.1, n13quick_4_4_5.1, n13quick_4_4_6.1, n13quick_4_4_7.1, n13quick_4_4_8.1, n13quick_4_4_9.1, n13quick_4_4_10.1, s13, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_5 : Region 13 n13quick_mask [5,4] 76 5 69 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_5 : H (Region 13 n13quick_mask [5,4] 76 5 69 (some 39)) := ⟨
+  s13 [
     0x6a7f,
     0x8a59,
     0x8a61,
@@ -5023,12 +3942,10 @@ private theorem n13quick_4_5 : Region 13 n13quick_mask [5,4] 76 5 69 (some 39) :
     0x70b5,
     0x8a7b,
     0x8a7f,
-    0x8c79] (by rfl)
+    0x8c79]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_6 : Region 13 n13quick_mask [6,4] 76 6 68 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_6 : H (Region 13 n13quick_mask [6,4] 76 6 68 (some 39)) := ⟨
+  s13 [
     0x7681,
     0x7683,
     0x7685,
@@ -5083,12 +4000,10 @@ private theorem n13quick_4_6 : Region 13 n13quick_mask [6,4] 76 6 68 (some 39) :
     0x80b3,
     0x8c8f,
     0x10841,
-    0xe251] (by rfl)
+    0xe251]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_7 : Region 13 n13quick_mask [7,4] 76 7 67 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_7 : H (Region 13 n13quick_mask [7,4] 76 7 67 (some 39)) := ⟨
+  s13 [
     0xee43,
     0xe651,
     0xe853,
@@ -5104,12 +4019,10 @@ private theorem n13quick_4_7 : Region 13 n13quick_mask [7,4] 76 7 67 (some 39) :
     0xf44d,
     0xf451,
     0xf64f,
-    0xfa53] (by rfl)
+    0xfa53]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_8 : Region 13 n13quick_mask [8,4] 76 8 66 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_8 : H (Region 13 n13quick_mask [8,4] 76 8 66 (some 39)) := ⟨
+  s13 [
     0xfc47,
     0xfc49,
     0xfc4b,
@@ -5125,59 +4038,34 @@ private theorem n13quick_4_8 : Region 13 n13quick_mask [8,4] 76 8 66 (some 39) :
     0x1104b,
     0x10451,
     0x10653,
-    0xd0f347896a0cf4523970876c30a4e8126d9304142ea85816e6b2d49364cb590628f8a375006420] (by rfl)
+    0xd0f347896a0cf4523970876c30a4e8126d9304142ea85816e6b2d49364cb590628f8a375006420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_9 : Region 13 n13quick_mask [9,4] 76 9 65 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_9 : H (Region 13 n13quick_mask [9,4] 76 9 65 (some 39)) := ⟨
+  s13 [
     0x8ab5,
     0x8ab7,
     0x10a51,
     0x10c53,
     0x10e53,
-    0xce9075256a12f0a4c796818c877122f45936d0340ea83816e6b2d49262cb590484f8a375006420] (by rfl)
+    0xce9075256a12f0a4c796818c877122f45936d0340ea83816e6b2d49262cb590484f8a375006420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_10 : Region 13 n13quick_mask [10,4] 76 10 64 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_4_10 : H (Region 13 n13quick_mask [10,4] 76 10 64 (some 39)) := ⟨
+  s13 [
     0x1104f,
     0x11051,
     0x11053,
-    0xc6b6f099240f4c32b16780a8c5834712152830578cea541686f2cb7262e9590c84f8a375006420] (by rfl)
+    0xc6b6f099240f4c32b16780a8c5834712152830578cea541686f2cb7262e9590c84f8a375006420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_11 : Region 13 n13quick_mask [11,4] 76 11 63 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_4_12 : Region 13 n13quick_mask [12,4] 76 12 62 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x8cb9] (by rfl)
+private def n13quick_4_12 : H (Region 13 n13quick_mask [12,4] 76 12 62 (some 39)) := ⟨
+  s13 [
+    0x8cb9]⟩
 
-private theorem n13quick_4 : Region 13 n13quick_mask [4] 77 4 74 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_4_4
-  · exact n13quick_4_5
-  · exact n13quick_4_6
-  · exact n13quick_4_7
-  · exact n13quick_4_8
-  · exact n13quick_4_9
-  · exact n13quick_4_10
-  · exact n13quick_4_11
-  · exact n13quick_4_12
-  · exact absent_region (by rfl)
+private def n13quick_4 : H (Region 13 n13quick_mask [4] 77 4 74 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_4_4.1, n13quick_4_5.1, n13quick_4_6.1, n13quick_4_7.1, n13quick_4_8.1, n13quick_4_9.1, n13quick_4_10.1, s13, n13quick_4_12.1, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_5_5 : Region 13 n13quick_mask [5,5,5] 75 5 63 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_5_5_5 : H (Region 13 n13quick_mask [5,5,5] 75 5 63 (some 39)) := ⟨
+  s13 [
     0x8e55,
     0x8e57,
     0x8e59,
@@ -5264,12 +4152,10 @@ private theorem n13quick_5_5_5 : Region 13 n13quick_mask [5,5,5] 75 5 63 (some 3
     0xac7f,
     0xae7b,
     0x11065,
-    0xae7f] (by rfl)
+    0xae7f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_5_6 : Region 13 n13quick_mask [6,5,5] 75 6 62 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_5_5_6 : H (Region 13 n13quick_mask [6,5,5] 75 6 62 (some 39)) := ⟨
+  s13 [
     0x9c81,
     0x9c83,
     0x9c85,
@@ -5294,12 +4180,10 @@ private theorem n13quick_5_5_6 : Region 13 n13quick_mask [6,5,5] 75 6 62 (some 3
     0xc073,
     0xae93,
     0x11067,
-    0xa2b9] (by rfl)
+    0xa2b9]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_5_7 : Region 13 n13quick_mask [7,5,5] 75 7 61 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_5_5_7 : H (Region 13 n13quick_mask [7,5,5] 75 7 61 (some 39)) := ⟨
+  s13 [
     0xe669,
     0xea69,
     0xf469,
@@ -5308,12 +4192,10 @@ private theorem n13quick_5_5_7 : Region 13 n13quick_mask [7,5,5] 75 7 61 (some 3
     0xba7b,
     0xaea7,
     0xa8b9,
-    0xf674528b902c0a5172f48c7808e70a334d78414392cf096a636130c4eb589262f8ca5750086420] (by rfl)
+    0xf674528b902c0a5172f48c7808e70a334d78414392cf096a636130c4eb589262f8ca5750086420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_5_8 : Region 13 n13quick_mask [8,5,5] 75 8 60 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_5_5_8 : H (Region 13 n13quick_mask [8,5,5] 75 8 60 (some 39)) := ⟨
+  s13 [
     0xfc6b,
     0xbc75,
     0x1006b,
@@ -5321,46 +4203,27 @@ private theorem n13quick_5_5_8 : Region 13 n13quick_mask [8,5,5] 75 8 60 (some 3
     0x1106b,
     0xaeb3,
     0xc477,
-    0x17228b944c6e0a534c36f0980b674e850d3830a7968cf2143260d7184eb493062f8ca5750086420] (by rfl)
+    0x17228b944c6e0a534c36f0980b674e850d3830a7968cf2143260d7184eb493062f8ca5750086420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_5_9 : Region 13 n13quick_mask [9,5,5] 75 9 59 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_5_5_9 : H (Region 13 n13quick_mask [9,5,5] 75 9 59 (some 39)) := ⟨
+  s13 [
     0x1086d,
     0xc07f,
-    0xc479] (by rfl)
+    0xc479]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_5_10 : Region 13 n13quick_mask [10,5,5] 75 10 58 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0xaeb9] (by rfl)
+private def n13quick_5_5_10 : H (Region 13 n13quick_mask [10,5,5] 75 10 58 (some 39)) := ⟨
+  s13 [
+    0xaeb9]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_5_11 : Region 13 n13quick_mask [11,5,5] 75 11 57 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0xc27f] (by rfl)
+private def n13quick_5_5_11 : H (Region 13 n13quick_mask [11,5,5] 75 11 57 (some 39)) := ⟨
+  s13 [
+    0xc27f]⟩
 
-private theorem n13quick_5_5 : Region 13 n13quick_mask [5,5] 76 5 68 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_5_5_5
-  · exact n13quick_5_5_6
-  · exact n13quick_5_5_7
-  · exact n13quick_5_5_8
-  · exact n13quick_5_5_9
-  · exact n13quick_5_5_10
-  · exact n13quick_5_5_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n13quick_5_5 : H (Region 13 n13quick_mask [5,5] 76 5 68 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_5_5_5.1, n13quick_5_5_6.1, n13quick_5_5_7.1, n13quick_5_5_8.1, n13quick_5_5_9.1, n13quick_5_5_10.1, n13quick_5_5_11.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_6 : Region 13 n13quick_mask [6,5] 76 6 67 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_5_6 : H (Region 13 n13quick_mask [6,5] 76 6 67 (some 39)) := ⟨
+  s13 [
     0x18d734e6916b9274b0572a70c4979122ce594388af02e84ac16f2d406c9441262f80a3750086420,
     0x197530eca864211874c32c58e7364eb94f70838d0522e94a628d6b21699500c70a40f28540a3660,
     0x124d86f4b1682b972907390d6a567530ce594388af02e84ac16f2d406c9441262f80a3750086420,
@@ -5394,12 +4257,10 @@ private theorem n13quick_5_6 : Region 13 n13quick_mask [6,5] 76 6 67 (some 39) :
     0xc28d,
     0xc48f,
     0x10873,
-    0x10c73] (by rfl)
+    0x10c73]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_7 : Region 13 n13quick_mask [7,5] 76 7 66 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_5_7 : H (Region 13 n13quick_mask [7,5] 76 7 66 (some 39)) := ⟨
+  s13 [
     0xb697,
     0xb699,
     0xb69b,
@@ -5414,12 +4275,10 @@ private theorem n13quick_5_7 : Region 13 n13quick_mask [7,5] 76 7 66 (some 39) :
     0xf479,
     0xf27f,
     0xf67b,
-    0xfa7f] (by rfl)
+    0xfa7f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_8 : Region 13 n13quick_mask [8,5] 76 8 65 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_5_8 : H (Region 13 n13quick_mask [8,5] 76 8 65 (some 39)) := ⟨
+  s13 [
     0xfc75,
     0xfc77,
     0xfe75,
@@ -5432,57 +4291,36 @@ private theorem n13quick_5_8 : Region 13 n13quick_mask [8,5] 76 8 65 (some 39) :
     0xbeb7,
     0x10279,
     0x11077,
-    0x1067f] (by rfl)
+    0x1067f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_9 : Region 13 n13quick_mask [9,5] 76 9 64 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_5_9 : H (Region 13 n13quick_mask [9,5] 76 9 64 (some 39)) := ⟨
+  s13 [
     0x1345166ca8372b0e78c528ed60b46f30c1884a596903413826b6f4d2e2c9590604f8a3750086420,
     0xc0b5,
     0x1087b,
     0x1087f,
     0x10c7f,
-    0x10e7f] (by rfl)
+    0x10e7f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_10 : Region 13 n13quick_mask [10,5] 76 10 63 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_5_10 : H (Region 13 n13quick_mask [10,5] 76 10 63 (some 39)) := ⟨
+  s13 [
     0x1107b,
     0x1107d,
-    0x1107f] (by rfl)
+    0x1107f]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_11 : Region 13 n13quick_mask [11,5] 76 11 62 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0xc4b9] (by rfl)
+private def n13quick_5_11 : H (Region 13 n13quick_mask [11,5] 76 11 62 (some 39)) := ⟨
+  s13 [
+    0xc4b9]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_5_12 : Region 13 n13quick_mask [12,5] 76 12 61 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x144c7097922ae1034d728e78a184f4770d2a8213588cf056a641912f62cb485262f8c1750a86420] (by rfl)
+private def n13quick_5_12 : H (Region 13 n13quick_mask [12,5] 76 12 61 (some 39)) := ⟨
+  s13 [
+    0x144c7097922ae1034d728e78a184f4770d2a8213588cf056a641912f62cb485262f8c1750a86420]⟩
 
-private theorem n13quick_5 : Region 13 n13quick_mask [5] 77 5 73 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_5_5
-  · exact n13quick_5_6
-  · exact n13quick_5_7
-  · exact n13quick_5_8
-  · exact n13quick_5_9
-  · exact n13quick_5_10
-  · exact n13quick_5_11
-  · exact n13quick_5_12
-  · exact absent_region (by rfl)
+private def n13quick_5 : H (Region 13 n13quick_mask [5] 77 5 73 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_5_5.1, n13quick_5_6.1, n13quick_5_7.1, n13quick_5_8.1, n13quick_5_9.1, n13quick_5_10.1, n13quick_5_11.1, n13quick_5_12.1, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_6 : Region 13 n13quick_mask [6] 77 6 72 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_6 : H (Region 13 n13quick_mask [6] 77 6 72 (some 39)) := ⟨
+  s13 [
     0x1890b47792506ce57318a4d70b34e832859438caf0296a6e16f2d406c9441262f80c37500a86420,
     0xb4ec537078830d792a4e918a5675312859438caf0296a6e16f2d406c9441262f80c37500a86420,
     0xb24ed787082d1738a5188f4a5675312859438caf0296a6e16f2d406c9441262f80c37500a86420,
@@ -5591,12 +4429,10 @@ private theorem n13quick_6 : Region 13 n13quick_mask [6] 77 6 72 (some 39) :=
     0xe2b9,
     0xe4b9,
     0x127698b4502ec190b6d46e5281708f52c782a4d972af0142840712f62c9584a6338e1750ca86420,
-    0x1276b94508ec178c93470a2e58806f4316d2582972af014c641912f62cb484a6338e1750ca86420] (by rfl)
+    0x1276b94508ec178c93470a2e58806f4316d2582972af014c641912f62cb484a6338e1750ca86420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_7 : Region 13 n13quick_mask [7] 77 7 71 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_7 : H (Region 13 n13quick_mask [7] 77 7 71 (some 39)) := ⟨
+  s13 [
     0x138d4af0529678ec7490a4e996552316e8582b6d12604c6b3612f42c8159062e18a37500ca86420,
     0xb874d2e8305610eca86421924b6c2b18934255076f8c491378f4970c14ae6c812a62e419563260,
     0xe697,
@@ -5645,12 +4481,10 @@ private theorem n13quick_7 : Region 13 n13quick_mask [7] 77 7 71 (some 39) :=
     0x18742b09256ce10778c552ae82f4b70d208582f8973014c6a4072f62c959046338a1750eca86420,
     0xfab9,
     0x19690a3472c4e107652b4d8e82eb7055280782990d7214e6a4112f62c9584c6338a1750eca86420,
-    0x12d18296744e14d650af8728108e2b5378c418852b7034e60a712f62c9584c6338a1750eca86420] (by rfl)
+    0x12d18296744e14d650af8728108e2b5378c418852b7034e60a712f62c9584c6338a1750eca86420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_8 : Region 13 n13quick_mask [8] 77 8 70 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_8 : H (Region 13 n13quick_mask [8] 77 8 70 (some 39)) := ⟨
+  s13 [
     0xfca9,
     0xfcab,
     0xfcad,
@@ -5680,12 +4514,10 @@ private theorem n13quick_8 : Region 13 n13quick_mask [8] 77 8 70 (some 39) :=
     0x122af457098c192b03476c48096b50d24e7839728f014c6a4072f62c9590462f8a17530eca86420,
     0x8f0b23874d64077388314ae4c0b78d27085432971814e6a5012f62c9584c62f8a17530eca86420,
     0xd67509832ae40b4c573870e830b78d26085432971814e6a5012f62c9584c62f8a17530eca86420,
-    0x1928e4d6750a37278c090eb44996b2d43060522971814e6a5012f62c9584c62f8a17530eca86420] (by rfl)
+    0x1928e4d6750a37278c090eb44996b2d43060522971814e6a5012f62c9584c62f8a17530eca86420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_9 : Region 13 n13quick_mask [9] 77 9 69 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_9 : H (Region 13 n13quick_mask [9] 77 9 69 (some 39)) := ⟨
+  s13 [
     0x108b5,
     0x108b7,
     0x10cb5,
@@ -5699,12 +4531,10 @@ private theorem n13quick_9 : Region 13 n13quick_mask [9] 77 9 69 (some 39) :=
     0xd0336b44e78814e938c5670a296d3460ea582917814c6b2412f62c9590462f8a175130eca86420,
     0xe788334a56c1074eb692c582b0d936608542e917814c6b2412f62c9590462f8a175130eca86420,
     0xe50778d4b2281875256d08ea30b69380c5429917214e6a4072f62c9584c62f8a175130eca86420,
-    0xeb0d525782812b478d68e502b6709380c5429917214e6a4072f62c9584c62f8a175130eca86420] (by rfl)
+    0xeb0d525782812b478d68e502b6709380c5429917214e6a4072f62c9584c62f8a175130eca86420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_10 : Region 13 n13quick_mask [10] 77 10 68 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
+private def n13quick_10 : H (Region 13 n13quick_mask [10] 77 10 68 (some 39)) := ⟨
+  s13 [
     0x110b9,
     0x7752f828d0a40f6b850922c74172a78c543009925626f4c12d68eb590684e2a1971530eca86420,
     0x172f82c90a744076b8c50293410c784b2356e09925626f4c12d68eb590684e2a1971530eca86420,
@@ -5712,43 +4542,22 @@ private theorem n13quick_10 : Region 13 n13quick_mask [10] 77 10 68 (some 39) :=
     0x10a56f5278c280f8b3674508c17430c592e60529836a6d4032d68eb590684e2a1971530eca86420,
     0xf8b3674502c10a56f5278c8174290c592e60529836a6d4032d68eb590684e2a1971530eca86420,
     0xf4764b38830c1374b04c6f838b6d270814434d90168ea6052f62c9587284e2a1971530eca86420,
-    0x10c6f564b38833674b04c0f838b6d270814434d90168ea6052f62c9587284e2a1971530eca86420] (by rfl)
+    0x10c6f564b38833674b04c0f838b6d270814434d90168ea6052f62c9587284e2a1971530eca86420]⟩
+
+private def n13quick_11 : H (Region 13 n13quick_mask [11] 77 11 67 (some 39)) := ⟨
+  s13 [
+    0x76d4b23098409564d26eb83390b6e0c7450d8e81626a5012f42c9787284e2a19517530eca86420]⟩
+
+
+private def n13quick_root : H (Region 13 n13quick_mask [] 78 3 78 (some 39)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n13quick_3.1, n13quick_4.1, n13quick_5.1, n13quick_6.1, n13quick_7.1, n13quick_8.1, n13quick_9.1, n13quick_10.1, n13quick_11.1, absent_region, s13]⟩
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_11 : Region 13 n13quick_mask [11] 77 11 67 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    0x76d4b23098409564d26eb83390b6e0c7450d8e81626a5012f42c9787284e2a19517530eca86420] (by rfl)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n13quick_13 : Region 13 n13quick_mask [13] 77 13 65 (some 39) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
-    ] (by rfl)
-
-private theorem n13quick_root : Region 13 n13quick_mask [] 78 3 78 (some 39) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n13quick_3
-  · exact n13quick_4
-  · exact n13quick_5
-  · exact n13quick_6
-  · exact n13quick_7
-  · exact n13quick_8
-  · exact n13quick_9
-  · exact n13quick_10
-  · exact n13quick_11
-  · exact absent_region (by rfl)
-  · exact n13quick_13
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem verified13 (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤13)
     (sm : m.sum=78) : realizes 13 m := by
   apply patched (left:=39) (right:=39) (total:=78) (p:=0xb0d000b0c002c3002c200b000b002c02c0b0a22) (q:=0x4f20004f20013c0013c004f004e013012040410)
-    (by decide) (by rfl) (by decide) n13a_root (complementary13 n13a_root)
-    (show Region 13 (full 13) [] 78 3 78 (some 39) from n13quick_root) m bound sm
+    (by decide) (by rfl) (by decide) n13a_root.1 (complementary13 n13a_root.1)
+    (show Region 13 (full 13) [] 78 3 78 (some 39) from n13quick_root.1) m bound sm
 
 end OMA.AlspachFinite
 
@@ -5761,20 +4570,18 @@ theorem child1_solution : OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H1
   rcases cases with rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact alspach_conjecture.variants.one m hm hs
   · exact alspach_conjecture.variants.three m hm hs
-  · exact start part5_root m hm hs
-  · exact start part7_root m hm hs
-  · exact start part9_root m hm hs
+  · exact start part5_root.1 m hm hs
+  · exact start part7_root.1 m hm hs
+  · exact start part9_root.1 m hm hs
   · exact verified11 m hm hs
   · exact verified13 m hm hs
 
-
 /- Inlined Child 2 (H2) -/
 namespace OMA.AlspachEvenFinite
+open OMA.AlspachFinite
 
 open SimpleGraph AlspachConjecture
 open scoped Classical
-
-private abbrev K (n : Nat) := completeGraph (Fin n)
 
 private def matchSubgraph (n : Nat) (hn : Even n) (hpos : 0 < n) : (K n).Subgraph where
   verts := Set.univ
@@ -5801,123 +4608,6 @@ private theorem matchSubgraph_perfect (n : Nat) (hn : Even n) (hpos : 0 < n) :
     intro y hy
     ext
     rcases hy with h | h <;> dsimp at h ⊢ <;> omega
-
-private def chain {n : Nat} (a b : Fin n) : List (Fin n) → Bool
-  | [] => a != b
-  | x::xs => (a != x) && chain x b xs
-
-private def trail {n : Nat} (a b : Fin n) : (l : List (Fin n)) → chain a b l = true → (K n).Walk a b
-  | [], h => .cons (by simpa [chain] using h) .nil
-  | x::xs, h => .cons (by simpa [chain] using (Bool.and_eq_true_iff.mp h).1)
-      (trail x b xs ((Bool.and_eq_true_iff.mp h).2))
-
-private def arcs {n : Nat} (a b : Fin n) : List (Fin n) → List (Fin n × Fin n)
-  | [] => [(a,b)]
-  | x::xs => (a,x)::arcs x b xs
-
-private lemma trail_length {n : Nat} (a b : Fin n) (l : List (Fin n)) (h) :
-    (trail a b l h).length=l.length+1 := by
-  induction l generalizing a with
-  | nil => rfl
-  | cons x xs ih => simp [trail,ih]
-
-private lemma trail_support {n : Nat} (a b : Fin n) (l : List (Fin n)) (h) :
-    (trail a b l h).support=a::(l++[b]) := by
-  induction l generalizing a with
-  | nil => rfl
-  | cons x xs ih => simp [trail,ih]
-
-private lemma trail_edges {n : Nat} (a b : Fin n) (l : List (Fin n)) (h) :
-    (trail a b l h).edges=(arcs a b l).map (fun p => s(p.1,p.2)) := by
-  induction l generalizing a with
-  | nil => rfl
-  | cons x xs ih => simp [trail,arcs,ih]
-
-private abbrev Code (n : Nat) := Fin n × List (Fin n)
-
-private def good {n : Nat} (c : Code n) : Bool :=
-  chain c.1 c.1 c.2 && decide ((c.2++[c.1]).Nodup) && decide (3≤c.2.length+1)
-
-private def cyc {n : Nat} (c : Code n) (h : good c=true) : Cycle (K n) := by
-  have facts := Bool.and_eq_true_iff.mp h
-  have hface := Bool.and_eq_true_iff.mp facts.1
-  refine ⟨c.1, trail c.1 c.1 c.2 hface.1, Walk.isCycle_iff_isPath_tail_and_le_length.mpr ⟨?_,?_⟩⟩
-  · apply (Walk.isPath_def _).mpr
-    rw [Walk.support_tail_of_not_nil _ (by simp [← Walk.length_eq_zero_iff,trail_length]),trail_support]
-    simpa using of_decide_eq_true hface.2
-  · rw [trail_length]
-    exact of_decide_eq_true facts.2
-
-private lemma cyc_length {n : Nat} (c : Code n) (h : good c=true) :
-    (cyc c h).length=c.2.length+1 := trail_length ..
-
-private lemma cyc_edges {n : Nat} (c : Code n) (h : good c=true) :
-    (cyc c h).edges=(arcs c.1 c.1 c.2).map (fun p => s(p.1,p.2)) := trail_edges ..
-
-private def key {n : Nat} (p : Fin n × Fin n) :=
-  Nat.pair (min p.1.val p.2.val) (max p.1.val p.2.val)
-
-private theorem key_iff {n : Nat} (p q : Fin n × Fin n) :
-    key p=key q ↔ s(p.1,p.2)=s(q.1,q.2) := by
-  rcases p with ⟨a,b⟩
-  rcases q with ⟨c,d⟩
-  simp only [key,Nat.pair_eq_pair,Sym2.eq_iff,Fin.ext_iff]
-  omega
-
-private def bitmap {n : Nat} : List (Fin n × Fin n) → Nat
-  | [] => 0
-  | p::ps => (1 <<< key p) ||| bitmap ps
-
-private lemma read_bitmap {n : Nat} (ps : List (Fin n × Fin n)) (q : Fin n × Fin n) :
-    (bitmap ps).testBit (key q)=true ↔ s(q.1,q.2) ∈ ps.map (fun p => s(p.1,p.2)) := by
-  induction ps with
-  | nil => simp [bitmap]
-  | cons p ps ih =>
-    rw [bitmap,Nat.testBit_or,Bool.or_eq_true_iff]
-    have bit : (1 <<< key p).testBit (key q) = decide (key p=key q) := by
-      rw [Nat.shiftLeft_eq,one_mul,Nat.testBit_two_pow]
-    rw [bit, decide_eq_true_eq, key_iff,ih,List.map_cons,List.mem_cons]
-    exact or_congr_left eq_comm
-
-private def pack {n : Nat} : List (Code n) → Option Nat
-  | [] => some 0
-  | c::cs => do
-    let rest ← pack cs
-    let b := bitmap (arcs c.1 c.1 c.2)
-    if good c && (b &&& rest == 0) then some (b ||| rest) else none
-
-private lemma packed {n : Nat} (cs : List (Code n)) (k : Nat) (hc : pack cs=some k) :
-    ∃ C : Multiset (Cycle (K n)), lengths C = ((cs.map fun c => c.2.length+1) : List Nat) ∧
-      ∀ q : Fin n × Fin n, (C.filter fun c => s(q.1,q.2) ∈ c.edges).card =
-        (k.testBit (key q)).toNat := by
-  classical
-  induction cs generalizing k with
-  | nil =>
-    have z : k=0 := by simpa [pack,eq_comm] using hc
-    exact ⟨0,rfl,fun q => by simp [z]⟩
-  | cons c cs ih =>
-    cases h : pack cs with
-    | none => simp [pack,h] at hc
-    | some r =>
-      let bits := bitmap (arcs c.1 c.1 c.2)
-      have facts : (good c=true ∧ bits &&& r=0) ∧ bits ||| r=k := by
-        simpa [pack,h,bits] using hc
-      obtain ⟨⟨cgood,dis⟩,get'⟩ := facts
-      have get := get'.symm
-      obtain ⟨C,lens,count⟩ := ih r h
-      refine ⟨cyc c cgood ::ₘ C,?_,?_⟩
-      · simpa [lengths,cyc_length] using congrArg (Multiset.cons (c.2.length+1)) lens
-      · intro q
-        have mem : s(q.1,q.2) ∈ (cyc c cgood).edges ↔ bits.testBit (key q)=true := by
-          rw [cyc_edges]; exact (read_bitmap _ _).symm
-        have distinct := congrArg (fun m : Nat => m.testBit (key q)) dis
-        rw [get,Nat.testBit_or]
-        by_cases own : bits.testBit (key q)=true
-        · have zero : r.testBit (key q)=false := by simpa [own] using distinct
-          rw [Multiset.filter_cons_of_pos (p:=fun v : Cycle (K n) => s(q.1,q.2) ∈ v.edges) C (mem.mpr own),Multiset.card_cons,count]
-          simp [own,zero]
-        · rw [Multiset.filter_cons_of_neg (p:=fun v : Cycle (K n) => s(q.1,q.2) ∈ v.edges) C (fun e => own (mem.mp e)),count]
-          simp [own]
 
 private def minusMatch (n : Nat) : Nat :=
   bitmap ((List.finRange n).flatMap fun a =>
@@ -5947,37 +4637,6 @@ private lemma minusMatch_iff {n : Nat} (a b : Fin n) :
     simp only [List.mem_filter, List.mem_finRange, true_and, Bool.and_eq_true, bne_iff_ne,
       Bool.not_eq_true', Bool.or_eq_false_iff, beq_eq_false_iff_ne]
     exact ⟨hne.symm, fun h => hnm (Or.inl h), fun h => hnm (Or.inr h)⟩
-
-private def digit {n : Nat} (hn : 0<n) (z : Nat) : Fin n :=
-  ⟨(z%16)%n,Nat.mod_lt _ hn⟩
-
-private def digits {n : Nat} (hn : 0<n) : Nat → Nat → List (Fin n)
-  | 0,_ => []
-  | k+1,z => digit hn z :: digits hn k (z >>> 4)
-
-private lemma digits_length {n : Nat} (hn : 0<n) (k z : Nat) : (digits hn k z).length=k := by
-  induction k generalizing z with
-  | zero => rfl
-  | succ k ih => simp [digits,ih]
-
-private def decode {n : Nat} (hn : 0<n) : List Nat → Nat → List (Code n)
-  | [],_ => []
-  | d::ds,z => (digit hn z,digits hn (d-1) (z >>> 4)) :: decode hn ds (z >>> (4*d))
-
-private lemma decode_lengths {n : Nat} (hn : 0<n) (ds : List Nat) (z : Nat) (hd : ∀ d∈ds,0<d) :
-    (decode hn ds z).map (fun c => c.2.length+1)=ds := by
-  induction ds generalizing z with
-  | nil => rfl
-  | cons d ds ih =>
-    simp only [decode,List.map_cons,digits_length]
-    rw [ih _ (fun e he => hd e (List.mem_cons_of_mem _ he))]
-    have := hd d (List.mem_cons_self ..)
-    congr 1
-    omega
-
-private def Covers (n mask : Nat) (m : Multiset Nat) : Prop :=
-  ∃ C : Multiset (Cycle (K n)), lengths C=m ∧ ∀ q : Fin n × Fin n,
-    (C.filter fun c => s(q.1,q.2) ∈ c.edges).card=(mask.testBit (key q)).toNat
 
 private def Realizes (n : Nat) (m : Multiset Nat) : Prop :=
   ∃ J : (K n).Subgraph, J.IsPerfectMatching ∧
@@ -6058,161 +4717,6 @@ private theorem realizes_of_cover {n : Nat} (hn : Even n) (hpos : 0 < n) {m : Mu
       rfl
     exact hlenD.trans hlen
 
-private theorem raw_cover {n : Nat} (hn : 0<n) (mask : Nat) (ds : List Nat) (z : Nat)
-    (pos : ∀ d∈ds,0<d) (ok : pack (decode hn ds z)=some mask) : Covers n mask ds := by
-  obtain ⟨C,hl,hc⟩ := packed _ _ ok
-  exact ⟨C,hl.trans (congrArg (fun l : List Nat => (l : Multiset Nat)) (decode_lengths hn ds z pos)),hc⟩
-
-private theorem union_cover {n a b : Nat} {s t : Multiset Nat} (dis : a &&& b=0)
-    (A : Covers n a s) (B : Covers n b t) : Covers n (a ||| b) (s+t) := by
-  classical
-  obtain ⟨C,lc,hc⟩ := A
-  obtain ⟨D,ld,hd⟩ := B
-  refine ⟨C+D,by simpa [lengths] using congrArg₂ (·+·) lc ld,?_⟩
-  intro q
-  rw [Multiset.filter_add,Multiset.card_add,hc,hd,Nat.testBit_or]
-  have h := congrArg (fun z : Nat => z.testBit (key q)) dis
-  change (a &&& b).testBit (key q) = Nat.testBit 0 (key q) at h
-  rw [Nat.testBit_and,Nat.zero_testBit] at h
-  cases ha : a.testBit (key q) <;> cases hb : b.testBit (key q) <;> simp_all
-
-private def partitions (n : Nat) : Nat → Nat → Nat → List (List Nat)
-  | 0,_,t => if t=0 then [[]] else []
-  | fuel+1,lo,t =>
-    if t=0 then [[]] else
-    (List.range (n+1)).flatMap (fun d => if lo≤d ∧ d≤t then
-      (partitions n fuel d (t-d)).map (d::·) else [])
-
-private theorem in_partitions {n lo t fuel : Nat} (l : List Nat) (hs : l.Pairwise (·≤·))
-    (hr : ∀ d∈l,lo≤d ∧ d≤n) (hl : l.length≤fuel) (ht : l.sum=t) (hlo : 0<lo) :
-    l ∈ partitions n fuel lo t := by
-  induction fuel generalizing l lo t with
-  | zero =>
-    have : l=[] := List.length_eq_zero_iff.mp (by omega)
-    subst l
-    simp_all [partitions]
-  | succ fuel ih =>
-    cases l with
-    | nil => simp_all [partitions]
-    | cons d ds =>
-      have hdl := hr d (List.mem_cons_self ..)
-      have hlen : ds.length≤fuel := by simpa using hl
-      have hsum : d+ds.sum=t := by simpa using ht
-      have htpos : t≠0 := by omega
-      rw [partitions,if_neg htpos]
-      apply List.mem_flatMap.mpr
-      refine ⟨d,List.mem_range.mpr (by omega),?_⟩
-      rw [if_pos (show lo≤d ∧ d≤t by omega)]
-      apply List.mem_map.mpr
-      obtain ⟨hbefore,hs'⟩ := List.pairwise_cons.mp hs
-      exact ⟨ds,ih ds hs' (fun e he => ⟨hbefore e he,(hr e (List.mem_cons_of_mem _ he)).2⟩)
-        hlen (by omega) (by omega),rfl⟩
-
-private def sums : List Nat → Nat
-  | [] => 1
-  | d::ds => let f := sums ds; f ||| (f <<< d)
-
-private theorem split_sum (ds : List Nat) (k : Nat) (h : (sums ds).testBit k=true) :
-    ∃ a b : Multiset Nat, (ds : Multiset Nat)=a+b ∧ a.sum=k := by
-  induction ds generalizing k with
-  | nil =>
-    have eq : k=0 := by
-      rw [show sums []=2^0 by rfl,Nat.testBit_two_pow,decide_eq_true_eq] at h
-      exact h.symm
-    exact ⟨0,0,by simp,by simp [eq]⟩
-  | cons d ds ih =>
-    rw [sums,Nat.testBit_or,Bool.or_eq_true_iff] at h
-    rcases h with h|h
-    · obtain ⟨a,b,e,s⟩ := ih k h
-      exact ⟨a,d::ₘ b,by change d ::ₘ (ds : Multiset Nat) = _; rw [e]; simp,s⟩
-    · rw [Nat.testBit_shiftLeft,Bool.and_eq_true_iff] at h
-      obtain ⟨a,b,e,s⟩ := ih (k-d) h.2
-      have d_le := of_decide_eq_true h.1
-      exact ⟨d::ₘ a,b,by change d ::ₘ (ds : Multiset Nat) = _; rw [e]; simp,by simp [s]; omega⟩
-
-private def selected (k : Option Nat) (l : List Nat) : Bool :=
-  match k with
-  | none => true
-  | some q => !(sums l).testBit q
-
-private def certs {n : Nat} (hn : 0<n) (mask : Nat) (front : List Nat) (k : Option Nat) :
-    List (List Nat) → List Nat → Bool
-  | [],zs => zs.isEmpty
-  | l::ls,zs =>
-    let ds := front.reverse++l
-    if selected k ds then
-      match zs with
-      | [] => false
-      | z::zs' => (pack (decode hn ds z) == some mask) && certs hn mask front k ls zs'
-    else certs hn mask front k ls zs
-
-private def Region (n mask : Nat) (front : List Nat) (fuel lo t : Nat) (k : Option Nat) : Prop :=
-  ∀ ds ∈ partitions n fuel lo t, (∀ d ∈ front.reverse++ds,0<d) →
-    selected k (front.reverse++ds) = true → Covers n mask ((front.reverse++ds : List Nat) : Multiset Nat)
-
-private theorem certs_sound {n : Nat} {hn : 0<n} {front : List Nat} (mask : Nat) (k : Option Nat)
-    (ls : List (List Nat)) (zs : List Nat) (ok : certs hn mask front k ls zs=true) :
-    ∀ l∈ls, (∀ j∈front.reverse++l,0<j) → selected k (front.reverse++l)=true →
-      Covers n mask ((front.reverse++l : List Nat) : Multiset Nat) := by
-  induction ls generalizing zs with
-  | nil => simp
-  | cons l ls ih =>
-    by_cases hc : selected k (front.reverse++l)=true
-    · cases zs with
-      | nil => simp [certs,hc] at ok
-      | cons z zs =>
-        obtain ⟨this,rest⟩ := Bool.and_eq_true_iff.mp (show _ from (by simpa only [certs,if_pos hc] using ok))
-        intro d hd hpos hsel
-        rcases List.mem_cons.mp hd with rfl|hm
-        · exact raw_cover hn mask _ z hpos (eq_of_beq this)
-        · exact ih zs rest d hm hpos hsel
-    · have ht : certs hn mask front k ls zs=true := by simpa [certs,hc] using ok
-      intro d hd hp hs
-      rcases List.mem_cons.mp hd with rfl|hm
-      · exact False.elim (hc hs)
-      · exact ih zs ht d hm hp hs
-
-private theorem of_certs {n : Nat} {hn : 0<n} {front : List Nat} {fuel lo t : Nat} {mask : Nat}
-    {k : Option Nat} (zs : List Nat) (ok : certs hn mask front k (partitions n fuel lo t) zs=true) :
-    Region n mask front fuel lo t k := certs_sound mask k _ _ ok
-
-private theorem split_region {n mask lo t fuel : Nat} {front : List Nat} {k : Option Nat} (ht : 0<t)
-    (kids : ∀ d : Nat, lo≤d → d≤n → d≤t → Region n mask (d::front) fuel d (t-d) k) :
-    Region n mask front (fuel+1) lo t k := by
-  intro ds hm hp sel
-  rw [partitions,if_neg ht.ne'] at hm
-  obtain ⟨d,hd,hd'⟩ := List.mem_flatMap.mp hm
-  by_cases h : lo≤d ∧ d≤t
-  · rw [if_pos h] at hd'
-    obtain ⟨ds',hs,rfl⟩ := List.mem_map.mp hd'
-    simpa using kids d h.1 (by simpa using hd) h.2 ds' hs (by simpa using hp) (by simpa using sel)
-  · simp [h] at hd'
-
-private theorem absent_region {n mask lo t fuel : Nat} {front : List Nat} {k : Option Nat}
-    (empty : partitions n fuel lo t = []) : Region n mask front fuel lo t k := by
-  intro ds h
-  simp [empty] at h
-
-private theorem top_region {n mask t : Nat} {k : Option Nat}
-    (all : Region n mask [] t 3 t k) (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤n)
-    (total : m.sum=t) (sel : selected k (m.sort (·≤·))=true) : Covers n mask m := by
-  let l := m.sort (·≤·)
-  have e : (l : Multiset Nat)=m := Multiset.sort_eq ..
-  have ls : l.sum=t := by convert total using 1; exact congrArg Multiset.sum e
-  have lim (d : Nat) (hd : d∈l) : 3≤d ∧ d≤n := bound d (by simpa [l] using hd)
-  have length_le_sum (xs : List Nat) (pos : ∀ d∈xs,0<d) : xs.length≤xs.sum := by
-    induction xs with
-    | nil => simp
-    | cons a as ih =>
-      have h := ih (fun d hd => pos d (List.mem_cons_of_mem _ hd))
-      have ha := pos a (List.mem_cons_self ..)
-      simp only [List.length_cons,List.sum_cons]
-      omega
-  have hl := length_le_sum l (fun d hd => by have := lim d hd; omega)
-  have has := in_partitions l (Multiset.pairwise_sort ..) lim (hl.trans_eq ls) ls (by decide)
-  have done := all l has (by simpa using fun d hd => (by have := lim d hd; omega : 0<d)) (by simpa [l] using sel)
-  simpa [e] using done
-
 private theorem patched {n p q left right total : Nat} (hn : Even n) (hpos : 0 < n)
     (parts : left+right=total) (union : p ||| q=minusMatch n) (dis : p &&& q=0)
     (A : Region n p [] left 3 left none) (B : Region n q [] right 3 right none)
@@ -6230,140 +4734,8 @@ private theorem patched {n p q left right total : Nat} (hn : Even n) (hpos : 0 <
     exact union_cover dis aa bb
   · exact top_region others m bound sm (by simpa [selected,l] using hit)
 
-private lemma can_zero (l : List Nat) : (sums l).testBit 0=true := by
-  induction l with
-  | nil => rfl
-  | cons d ds ih =>
-    rw [sums,Nat.testBit_or,Bool.or_eq_true_iff]
-    exact Or.inl ih
-
-private lemma can_total (l : List Nat) : (sums l).testBit l.sum=true := by
-  induction l with
-  | nil => rfl
-  | cons d ds ih =>
-    rw [sums,Nat.testBit_or,Bool.or_eq_true_iff]
-    apply Or.inr
-    simpa [Nat.testBit_shiftLeft] using ih
-
-private theorem extend_sum (u v : List Nat) (k h : Nat) (hu : (sums u).testBit k=true)
-    (hv : (sums v).testBit h=true) : (sums (u++v)).testBit (k+h)=true := by
-  induction u generalizing k with
-  | nil =>
-    have z : k=0 := by
-      rw [show sums []=2^0 by rfl,Nat.testBit_two_pow,decide_eq_true_eq] at hu
-      exact hu.symm
-    simpa [z] using hv
-  | cons d ds ih =>
-    rw [sums,Nat.testBit_or,Bool.or_eq_true_iff] at hu
-    rw [List.cons_append,sums,Nat.testBit_or,Bool.or_eq_true_iff]
-    rcases hu with hu|hu
-    · exact Or.inl (ih k hu)
-    · rw [Nat.testBit_shiftLeft,Bool.and_eq_true_iff] at hu
-      have le := of_decide_eq_true hu.1
-      right
-      rw [Nat.testBit_shiftLeft,Bool.and_eq_true_iff]
-      exact ⟨decide_eq_true (by omega),by rw [show k+h-d=(k-d)+h by omega];exact ih _ hu.2⟩
-
-private lemma partition_sum {n fuel lo t : Nat} {l : List Nat} (hm : l∈partitions n fuel lo t) : l.sum=t := by
-  induction fuel generalizing l lo t with
-  | zero =>
-    by_cases h : t=0
-    · simp_all [partitions]
-    · simp [partitions,h] at hm
-  | succ fuel ih =>
-    by_cases h : t=0
-    · simp_all [partitions]
-    · rw [partitions,if_neg h] at hm
-      obtain ⟨d,_,in'⟩ := List.mem_flatMap.mp hm
-      split at in'
-      next cond =>
-        obtain ⟨ds,hs,rfl⟩ := List.mem_map.mp in'
-        have ht := ih hs
-        simp only [List.sum_cons]
-        omega
-      next => simp at in'
-
-private lemma pruned_left {n mask fuel lo t k : Nat} {front : List Nat}
-    (h : (sums front.reverse).testBit k=true) : Region n mask front fuel lo t (some k) := by
-  intro ds _ _ sel
-  have ht : (sums (front.reverse++ds)).testBit k=true := by simpa using extend_sum _ ds k 0 h (can_zero ds)
-  simp [selected,ht] at sel
-
-private lemma pruned_right {n mask fuel lo t k j : Nat} {front : List Nat}
-    (sum : j+t=k) (h : (sums front.reverse).testBit j=true) : Region n mask front fuel lo t (some k) := by
-  intro ds hm _ sel
-  have ht := extend_sum _ ds j ds.sum h (can_total ds)
-  rw [partition_sum hm,sum] at ht
-  simp [selected,ht] at sel
-
-private lemma push_sum (u : List Nat) (d : Nat) : sums (u++[d]) = sums u ||| (sums u <<< d) := by
-  induction u with
-  | nil => rfl
-  | cons a u ih =>
-    simp only [List.cons_append,sums,ih,Nat.shiftLeft_or_distrib,←Nat.shiftLeft_add]
-    rw [Nat.add_comm d a]
-    ac_rfl
-
-private def screened (n k : Nat) : Nat → Nat → Nat → Nat → List (List Nat)
-  | 0,_,t,b => if t=0 ∧ b.testBit k=false then [[]] else []
-  | fuel+1,lo,t,b =>
-    if b.testBit k || (decide (t≤k) && b.testBit (k-t)) then [] else
-    if t=0 then [[]] else
-    (List.range (n+1)).flatMap (fun d => if lo≤d ∧ d≤t then
-      (screened n k fuel d (t-d) (b ||| (b <<< d))).map (d::·) else [])
-
-private theorem available_branch {n fuel lo t k : Nat} {front ds : List Nat}
-    (part : ds∈partitions n fuel lo t) (sel : selected (some k) (front.reverse++ds)=true) :
-    (sums front.reverse).testBit k=false ∧
-      ¬(t≤k ∧ (sums front.reverse).testBit (k-t)=true) := by
-  have miss : (sums (front.reverse++ds)).testBit k=false := by simpa [selected] using sel
-  have first : (sums front.reverse).testBit k=false := by
-    cases h : (sums front.reverse).testBit k with
-    | false => rfl
-    | true =>
-      have res := extend_sum _ ds k 0 h (can_zero ds)
-      simp [miss] at res
-  have last : ¬(t≤k ∧ (sums front.reverse).testBit (k-t)=true) := by
-    rintro ⟨le,h⟩
-    have res := extend_sum _ ds (k-t) ds.sum h (can_total ds)
-    rw [partition_sum part,Nat.sub_add_cancel le,miss] at res
-    contradiction
-  exact ⟨first,last⟩
-
-private theorem screened_complete {n fuel lo t k : Nat} {front ds : List Nat}
-    (part : ds∈partitions n fuel lo t) (sel : selected (some k) (front.reverse++ds)=true) :
-    ds∈screened n k fuel lo t (sums front.reverse) := by
-  induction fuel generalizing front lo t ds with
-  | zero =>
-    have first := (available_branch part sel).1
-    by_cases h : t=0
-    · simpa [screened,h,first] using (show ds=[] by simpa [partitions,h] using part)
-    · simp [partitions,h] at part
-  | succ fuel ih =>
-    obtain ⟨first,last⟩ := available_branch part sel
-    simp only [screened,first,Bool.false_or]
-    have no : (decide (t≤k) && (sums front.reverse).testBit (k-t))=false := by
-      simpa using last
-    rw [no,if_neg (by decide : ¬false=true)]
-    by_cases h : t=0
-    · simpa [h] using (show ds=[] by simpa [partitions,h] using part)
-    rw [if_neg h]
-    rw [partitions,if_neg h] at part
-    obtain ⟨d,hd,hin⟩ := List.mem_flatMap.mp part
-    refine List.mem_flatMap.mpr ⟨d,hd,?_⟩
-    split at hin
-    next cond =>
-      rw [if_pos cond]
-      obtain ⟨ls,hm,rfl⟩ := List.mem_map.mp hin
-      apply List.mem_map.mpr
-      refine ⟨ls,?_,rfl⟩
-      have hm' : selected (some k) ((d::front).reverse++ls)=true := by simpa using sel
-      rw [←push_sum,←List.reverse_cons]
-      exact ih hm hm'
-    next => simp at hin
-
 private theorem empty_screened {n mask k fuel lo t : Nat} {front : List Nat}
-    (empty : screened n k fuel lo t (sums front.reverse) = []) :
+    (empty : screened n k fuel lo t (sums front.reverse) = [] := by decide +kernel) :
     Region n mask front fuel lo t (some k) := by
   intro ds hm _ hs
   have h := screened_complete hm hs
@@ -6376,20 +4748,12 @@ private theorem of_screened {n : Nat} {hn : 0<n} {front : List Nat} {mask : Nat}
   intro ds hm hp hs
   exact certs_sound mask none _ zs ok ds (screened_complete hm hs) hp rfl
 
-private def Library (n mask : Nat) (lists : List (List Nat)) : Prop :=
-  ∀ ds ∈ lists, (∀ d∈ds,0<d) → Covers n mask ds
-
 private lemma library_append {n mask : Nat} {A B : List (List Nat)}
     (ha : Library n mask A) (hb : Library n mask B) : Library n mask (A ++ B) := by
   intro ds hm hp
   rcases List.mem_append.mp hm with h | h
   · exact ha ds h hp
   · exact hb ds h hp
-
-private theorem check_library {n mask : Nat} (hn : 0<n) (lists : List (List Nat)) (zs : List Nat)
-    (h : certs hn mask [] none lists zs=true) : Library n mask lists := by
-  intro ds hm pos
-  exact certs_sound mask none lists zs h ds hm pos rfl
 
 private def alternate {n : Nat} (hn : 0<n) (mask : Nat) (A B : List (List Nat)) (ds : List Nat) (z : Nat) : Bool :=
   if z%2=0 then pack (decode hn ds (z/2)) == some mask
@@ -6462,30 +4826,6 @@ private theorem from_screened {n : Nat} {hn : 0<n} {front : List Nat} {mask p q 
   apply library_sound dis un ha hb none _ zs ok ds (screened_complete hm hs) hp
   rfl
 
-private def moveCycle {n : Nat} (f : K n ≃g K n) (c : Cycle (K n)) : Cycle (K n) :=
-  ⟨f c.base,c.walk.map f.toHom,c.isCycle.map f.injective⟩
-
-private lemma moveMem {n : Nat} (f : K n ≃g K n) (c : Cycle (K n)) (a b : Fin n) :
-    s(f a,f b) ∈ (moveCycle f c).edges ↔ s(a,b) ∈ c.edges := by
-  change s(f a,f b) ∈ (c.walk.map f.toHom).edges ↔ _
-  rw [Walk.edges_map]
-  change Sym2.map f s(a,b) ∈ List.map (Sym2.map f) c.edges ↔ s(a,b) ∈ c.edges
-  exact List.mem_map_of_injective (Sym2.map.injective f.injective)
-
-private theorem moveCover {n a b : Nat} (f : K n ≃g K n)
-    (bits : ∀ x y : Fin n, a.testBit (key (x,y))=b.testBit (key (f x,f y)))
-    {m : Multiset Nat} (h : Covers n a m) : Covers n b m := by
-  classical
-  obtain ⟨C,hl,hc⟩ := h
-  refine ⟨C.map (moveCycle f),?_,?_⟩
-  · have len (c : Cycle (K n)) : (moveCycle f c).length=c.length := Walk.length_map _ _
-    simpa [lengths,Multiset.map_map,Function.comp_def,len] using hl
-  · rintro ⟨x,y⟩
-    obtain ⟨v,rfl⟩ := f.surjective x
-    obtain ⟨w,rfl⟩ := f.surjective y
-    rw [Multiset.filter_map,Multiset.card_map,←bits]
-    simpa [Function.comp_def,moveMem] using hc (v,w)
-
 private theorem verified2 (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤2) (sm : m.sum=0) :
     Realizes 2 m := by
   have hm0 : m = 0 := by
@@ -6507,46 +4847,36 @@ private theorem verified2 (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤2)
 
 private abbrev n4_mask : Nat := 0xa22
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n4_root : Region 4 n4_mask [] 4 3 4 none :=
-  of_certs (hn:=by decide) [
-  0x3210] (by rfl)
+private def n4_root : H (Region 4 n4_mask [] 4 3 4 none) := ⟨
+  of_certs [
+  0x3210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem verified4 (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤4)
     (sm : m.sum=4) : Realizes 4 m :=
   realizes_of_cover (by decide) (by decide)
     (show Covers 4 (minusMatch 4) m from
-      top_region (show Region 4 (minusMatch 4) [] 4 3 4 none from n4_root) m bound sm rfl)
+      top_region (show Region 4 (minusMatch 4) [] 4 3 4 none from n4_root.1) m bound sm rfl)
 
 private abbrev n6_mask : Nat := 0x360d0c32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n6_root : Region 6 n6_mask [] 12 3 12 none :=
-  of_certs (hn:=by decide) [
+private def n6_root : H (Region 6 n6_mask [] 12 3 12 none) := ⟨
+  of_certs [
   0x432531540210,
   0x513240543210,
   0x532404513210,
   0x543153204210,
-  0x513420453210] (by rfl)
+  0x513420453210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem verified6 (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤6)
     (sm : m.sum=12) : Realizes 6 m :=
   realizes_of_cover (by decide) (by decide)
     (show Covers 6 (minusMatch 6) m from
-      top_region (show Region 6 (minusMatch 6) [] 12 3 12 none from n6_root) m bound sm rfl)
+      top_region (show Region 6 (minusMatch 6) [] 12 3 12 none from n6_root.1) m bound sm rfl)
 
 private abbrev n8_mask : Nat := 0xee03b03a0e0e32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n8_root : Region 8 n8_mask [] 24 3 24 none :=
-  of_certs (hn:=by decide) [
+private def n8_root : H (Region 8 n8_mask [] 24 3 24 none) := ⟨
+  of_certs [
   0x654752423741631760530210,
   0x752361645742431760530210,
   0x756324716542431760530210,
@@ -6588,22 +4918,19 @@ private theorem n8_root : Region 8 n8_mask [] 24 3 24 none :=
   0x725643075420617631453210,
   0x725436146570276031453210,
   0x746352657130761420543210,
-  0x527461306357142076543210] (by rfl)
+  0x527461306357142076543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem verified8 (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤8)
     (sm : m.sum=24) : Realizes 8 m :=
   realizes_of_cover (by decide) (by decide)
     (show Covers 8 (minusMatch 8) m from
-      top_region (show Region 8 (minusMatch 8) [] 24 3 24 none from n8_root) m bound sm rfl)
+      top_region (show Region 8 (minusMatch 8) [] 24 3 24 none from n8_root.1) m bound sm rfl)
 
 private abbrev n10_mask : Nat := 0x3de00f700f603d03c0f0e32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_3_3_3 : Region 10 n10_mask [3,3,3,3,3] 35 3 25 none :=
-  of_certs (hn:=by decide) [
+set_option maxHeartbeats 0 in
+private def n10_3_3_3_3_3 : H (Region 10 n10_mask [3,3,3,3,3] 35 3 25 none) := ⟨
+  of_certs [
   0x9281758965864973542632741531980760430210,
   0x9645781865973952842632741531980760430210,
   0x9657829185648973542632741531980760430210,
@@ -6677,12 +5004,10 @@ private theorem n10_3_3_3_3_3 : Region 10 n10_mask [3,3,3,3,3] 35 3 25 none :=
   0x9523647180937586241879654928531760430210,
   0x9876543210685314208264751963730804952971,
   0x9632574817395826419786542315980760430210,
-  0x8426593719682574197854632315980760430210] (by rfl)
+  0x8426593719682574197854632315980760430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_3_3_4 : Region 10 n10_mask [4,3,3,3,3] 35 4 24 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_3_3_4 : H (Region 10 n10_mask [4,3,3,3,3] 35 4 24 none) := ⟨
+  of_certs [
   0x9786857464539562937182514231980760430210,
   0x9748536278659645937182514231980760430210,
   0x9574862879654635937182514231980760430210,
@@ -6708,12 +5033,10 @@ private theorem n10_3_3_3_3_4 : Region 10 n10_mask [4,3,3,3,3] 35 4 24 none :=
   0x8295364719375862418796542315980760430210,
   0x9876543210817463075314206840962825973951,
   0x9264735818793654286957142315980760430210,
-  0x9357468284596371978562412315980760430210] (by rfl)
+  0x9357468284596371978562412315980760430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_3_3_5 : Region 10 n10_mask [5,3,3,3,3] 35 5 23 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_3_3_5 : H (Region 10 n10_mask [5,3,3,3,3] 35 5 23 none) := ⟨
+  of_certs [
   0x9635847197865739258264154231980760430210,
   0x7485963978653719258264154231980760430210,
   0x8695749785639253718264154231980760430210,
@@ -6722,52 +5045,32 @@ private theorem n10_3_3_3_3_5 : Region 10 n10_mask [5,3,3,3,3] 35 5 23 none :=
   0x9876543210753142048263096471973952851860,
   0x9284635718569374197862542315980760430210,
   0x9284653718695741879362542315980760430210,
-  0x9537468196571482879362542315980760430210] (by rfl)
+  0x9537468196571482879362542315980760430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_3_3_6 : Region 10 n10_mask [6,3,3,3,3] 35 6 22 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_3_3_6 : H (Region 10 n10_mask [6,3,3,3,3] 35 6 22 none) := ⟨
+  of_certs [
   0x9876543210819370471530631420975852926864,
   0x8296354719375841978625642315980760430210,
   0x9635847193754182978625642315980760430210,
-  0x9684537182957418793625642315980760430210] (by rfl)
+  0x9684537182957418793625642315980760430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_3_3_7 : Region 10 n10_mask [7,3,3,3,3] 35 7 21 none :=
-  of_certs (hn:=by decide) [
-  0x7485963782935197526418654231980760430210] (by rfl)
+private def n10_3_3_3_3_7 : H (Region 10 n10_mask [7,3,3,3,3] 35 7 21 none) := ⟨
+  of_certs [
+  0x7485963782935197526418654231980760430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_3_3_8 : Region 10 n10_mask [8,3,3,3,3] 35 8 20 none :=
-  of_certs (hn:=by decide) [
-  0x8697531420987654321084629371740603852951] (by rfl)
+private def n10_3_3_3_3_8 : H (Region 10 n10_mask [8,3,3,3,3] 35 8 20 none) := ⟨
+  of_certs [
+  0x8697531420987654321084629371740603852951]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_3_3_9 : Region 10 n10_mask [9,3,3,3,3] 35 9 19 none :=
-  of_certs (hn:=by decide) [
-  0x9263517480825739641978654231985760430210] (by rfl)
+private def n10_3_3_3_3_9 : H (Region 10 n10_mask [9,3,3,3,3] 35 9 19 none) := ⟨
+  of_certs [
+  0x9263517480825739641978654231985760430210]⟩
 
-private theorem n10_3_3_3_3 : Region 10 n10_mask [3,3,3,3] 36 3 28 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n10_3_3_3_3_3
-  · exact n10_3_3_3_3_4
-  · exact n10_3_3_3_3_5
-  · exact n10_3_3_3_3_6
-  · exact n10_3_3_3_3_7
-  · exact n10_3_3_3_3_8
-  · exact n10_3_3_3_3_9
-  · exact absent_region (by rfl)
+private def n10_3_3_3_3 : H (Region 10 n10_mask [3,3,3,3] 36 3 28 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n10_3_3_3_3_3.1, n10_3_3_3_3_4.1, n10_3_3_3_3_5.1, n10_3_3_3_3_6.1, n10_3_3_3_3_7.1, n10_3_3_3_3_8.1, n10_3_3_3_3_9.1, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_3_4 : Region 10 n10_mask [4,3,3,3] 36 4 27 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_3_4 : H (Region 10 n10_mask [4,3,3,3] 36 4 27 none) := ⟨
+  of_certs [
   0x9847563978659286452735142319180760430210,
   0x8965748793659286452735142319180760430210,
   0x9687598563974826452735142319180760430210,
@@ -6801,12 +5104,10 @@ private theorem n10_3_3_3_4 : Region 10 n10_mask [4,3,3,3] 36 4 27 none :=
   0x9684753958736279825416423159180760430210,
   0x8697531420987654321074826309371952851640,
   0x9362571480965824731978645329815760430210,
-  0x7396258419245786319746532809815760430210] (by rfl)
+  0x7396258419245786319746532809815760430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_3_5 : Region 10 n10_mask [5,3,3,3] 36 5 26 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_3_5 : H (Region 10 n10_mask [5,3,3,3] 36 5 26 none) := ⟨
+  of_certs [
   0x9756829874584625963715324193180760430210,
   0x9876543210631420952818574071530864973962,
   0x9285463716984752978653241593180760430210,
@@ -6819,43 +5120,27 @@ private theorem n10_3_3_3_5 : Region 10 n10_mask [5,3,3,3] 36 5 26 none :=
   0x8697531420987654321084637162930852951740,
   0x9175236480826953741978654289315760430210,
   0x9173652480826957419786453289315760430210,
-  0x9573628419652471809786453289315760430210] (by rfl)
+  0x9573628419652471809786453289315760430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_3_6 : Region 10 n10_mask [6,3,3,3] 36 6 25 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_3_6 : H (Region 10 n10_mask [6,3,3,3] 36 6 25 none) := ⟨
+  of_certs [
   0x9645873719865974825362415923180760430210,
   0x9253647180937586241879654982315760430210,
   0x9173526480936875427965814982315760430210,
   0x9253647819375426808569714982315760430210,
-  0x9253647816809754285693714982315760430210] (by rfl)
+  0x9253647816809754285693714982315760430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_3_7 : Region 10 n10_mask [7,3,3,3] 36 7 24 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_3_7 : H (Region 10 n10_mask [7,3,3,3] 36 7 24 none) := ⟨
+  of_certs [
   0x9264537180965874179368259842315760430210,
   0x8296453719086574187936259842315760430210,
-  0x9368745296285371975641809842315760430210] (by rfl)
+  0x9368745296285371975641809842315760430210]⟩
 
-private theorem n10_3_3_3 : Region 10 n10_mask [3,3,3] 37 3 31 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n10_3_3_3_3
-  · exact n10_3_3_3_4
-  · exact n10_3_3_3_5
-  · exact n10_3_3_3_6
-  · exact n10_3_3_3_7
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n10_3_3_3 : H (Region 10 n10_mask [3,3,3] 37 3 31 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n10_3_3_3_3.1, n10_3_3_3_4.1, n10_3_3_3_5.1, n10_3_3_3_6.1, n10_3_3_3_7.1, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_4 : Region 10 n10_mask [4,3,3] 37 4 30 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_4 : H (Region 10 n10_mask [4,3,3] 37 4 30 none) := ⟨
+  of_certs [
   0x7958649876573693528451423191708260430210,
   0x8697598765473693528451423191708260430210,
   0x9876543210857469539251817041306420973862,
@@ -6908,12 +5193,10 @@ private theorem n10_3_3_4 : Region 10 n10_mask [4,3,3] 37 4 30 none :=
   0x5873964295367481986541707923158260430210,
   0x9814563709648753867192597423158260430210,
   0x9375648178963541867092597423158260430210,
-  0x7481932560829517364097586241309876543210] (by rfl)
+  0x7481932560829517364097586241309876543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_5 : Region 10 n10_mask [5,3,3] 37 5 29 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_5 : H (Region 10 n10_mask [5,3,3] 37 5 29 none) := ⟨
+  of_certs [
   0x9253684717896597645824159318073260430210,
   0x9536487179865476925824159318073260430210,
   0x6487953986547176925824159318073260430210,
@@ -6930,52 +5213,34 @@ private theorem n10_3_3_5 : Region 10 n10_mask [5,3,3] 37 5 29 none :=
   0x9356742819648752580971498631573260430210,
   0x9356784296475281580971498631573260430210,
   0x8296547176809358791425984631573260430210,
-  0x9285364170847391526086975423198765430210] (by rfl)
+  0x9285364170847391526086975423198765430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_6 : Region 10 n10_mask [6,3,3] 37 6 28 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_6 : H (Region 10 n10_mask [6,3,3] 37 6 28 none) := ⟨
+  of_certs [
   0x9876543210964852819370471530631420975862,
   0x9257364817908654876935982415713260430210,
   0x9357468197365480876925982415713260430210,
   0x9374658169784537680925982415713260430210,
   0x9685473975648298763519524180713260430210,
   0x9256318470857391426087964532986715430210,
-  0x8192536470937584260879654132986715430210] (by rfl)
+  0x8192536470937584260879654132986715430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_7 : Region 10 n10_mask [7,3,3] 37 7 27 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_7 : H (Region 10 n10_mask [7,3,3] 37 7 27 none) := ⟨
+  of_certs [
   0x8146529370917485326086975429876315430210,
   0x8146529370917584260869745329876315430210,
-  0x9375642818692541709748532609876315430210] (by rfl)
+  0x9375642818692541709748532609876315430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_3_8 : Region 10 n10_mask [8,3,3] 37 8 26 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_3_8 : H (Region 10 n10_mask [8,3,3] 37 8 26 none) := ⟨
+  of_certs [
   0x8192537460863975428569071498762315430210,
-  0x9375246818297453608569071498762315430210] (by rfl)
+  0x9375246818297453608569071498762315430210]⟩
 
-private theorem n10_3_3 : Region 10 n10_mask [3,3] 38 3 34 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n10_3_3_3
-  · exact n10_3_3_4
-  · exact n10_3_3_5
-  · exact n10_3_3_6
-  · exact n10_3_3_7
-  · exact n10_3_3_8
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n10_3_3 : H (Region 10 n10_mask [3,3] 38 3 34 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n10_3_3_3.1, n10_3_3_4.1, n10_3_3_5.1, n10_3_3_6.1, n10_3_3_7.1, n10_3_3_8.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_4 : Region 10 n10_mask [4,3] 38 4 33 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_4 : H (Region 10 n10_mask [4,3] 38 4 33 none) := ⟨
+  of_certs [
   0x8967593478637564295328451917082604130210,
   0x8765432105748795393628251917041306420986,
   0x5873964279865743695328451917082604130210,
@@ -7045,12 +5310,10 @@ private theorem n10_3_4 : Region 10 n10_mask [4,3] 38 4 33 none :=
   0x9185234670847539260879654298637154130210,
   0x9876543210471526306853142064807392819975,
   0x9264735819367524808796543298607154130210,
-  0x9253674817580964397865423982607154130210] (by rfl)
+  0x9253674817580964397865423982607154130210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_5 : Region 10 n10_mask [5,3] 38 5 32 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_5 : H (Region 10 n10_mask [5,3] 38 5 32 none) := ⟨
+  of_certs [
   0x9753682698458762593471951807324064130210,
   0x6897539654828762593471951807324064130210,
   0x9175263480968745389765928157324064130210,
@@ -7074,12 +5337,10 @@ private theorem n10_3_5 : Region 10 n10_mask [5,3] 38 5 32 none :=
   0x9185263740486975329876543928071564130210,
   0x9347625819637542809786532984071564130210,
   0x9362475818096735297865432984071564130210,
-  0x8547936295673481869251709875324064130210] (by rfl)
+  0x8547936295673481869251709875324064130210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_6 : Region 10 n10_mask [6,3] 38 6 31 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_6 : H (Region 10 n10_mask [6,3] 38 6 31 none) := ⟨
+  of_certs [
   0x8295671893746978536451908752340624130210,
   0x8192536470957682340879654893715624130210,
   0x9182573640967485329786543980715624130210,
@@ -7087,45 +5348,27 @@ private theorem n10_3_6 : Region 10 n10_mask [6,3] 38 6 31 none :=
   0x9285367407569184397864523980715624130210,
   0x9186325740796485398765439280715624130210,
   0x9253746816908754397658239840715624130210,
-  0x9346875296374581976532809840715624130210] (by rfl)
+  0x9346875296374581976532809840715624130210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_7 : Region 10 n10_mask [7,3] 38 7 30 none :=
-  of_certs (hn:=by decide) [
+private def n10_3_7 : H (Region 10 n10_mask [7,3] 38 7 30 none) := ⟨
+  of_certs [
   0x9263574816780954869371598234076524130210,
   0x9536478192675480869371598234076524130210,
-  0x7482915360958173264086975241309876543210] (by rfl)
+  0x7482915360958173264086975241309876543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_8 : Region 10 n10_mask [8,3] 38 8 29 none :=
-  of_certs (hn:=by decide) [
-  0x8436925170953741826097586423198765403210] (by rfl)
+private def n10_3_8 : H (Region 10 n10_mask [8,3] 38 8 29 none) := ⟨
+  of_certs [
+  0x8436925170953741826097586423198765403210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_3_9 : Region 10 n10_mask [9,3] 38 9 28 none :=
-  of_certs (hn:=by decide) [
-  0x9182463570843795260968547132987651403210] (by rfl)
+private def n10_3_9 : H (Region 10 n10_mask [9,3] 38 9 28 none) := ⟨
+  of_certs [
+  0x9182463570843795260968547132987651403210]⟩
 
-private theorem n10_3 : Region 10 n10_mask [3] 39 3 37 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n10_3_3
-  · exact n10_3_4
-  · exact n10_3_5
-  · exact n10_3_6
-  · exact n10_3_7
-  · exact n10_3_8
-  · exact n10_3_9
-  · exact absent_region (by rfl)
+private def n10_3 : H (Region 10 n10_mask [3] 39 3 37 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n10_3_3.1, n10_3_4.1, n10_3_5.1, n10_3_6.1, n10_3_7.1, n10_3_8.1, n10_3_9.1, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_4_4 : Region 10 n10_mask [4,4] 38 4 32 none :=
-  of_certs (hn:=by decide) [
+private def n10_4_4 : H (Region 10 n10_mask [4,4] 38 4 32 none) := ⟨
+  of_certs [
   0x9765987396826352857454319180714064203210,
   0x9358476298759637865254319180714064203210,
   0x9567482869758937635254319180714064203210,
@@ -7191,12 +5434,10 @@ private theorem n10_4_4 : Region 10 n10_mask [4,4] 38 4 32 none :=
   0x7182963540937568418097625987431564203210,
   0x9284563717539681408097625987431564203210,
   0x7193568408296754180973625987431564203210,
-  0x8547936295673481869251709875314064203210] (by rfl)
+  0x8547936295673481869251709875314064203210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_4_5 : Region 10 n10_mask [5,4] 38 5 31 none :=
-  of_certs (hn:=by decide) [
+private def n10_4_5 : H (Region 10 n10_mask [5,4] 38 5 31 none) := ⟨
+  of_certs [
   0x7985648675482937963519526081340714203210,
   0x9153748260697854986756392581340714203210,
   0x9378254606974853986756291581340714203210,
@@ -7217,12 +5458,10 @@ private theorem n10_4_5 : Region 10 n10_mask [5,4] 38 5 31 none :=
   0x9647352819087654385792604986315714203210,
   0x6291853740978456376908259864315714203210,
   0x8293657407691845387906259864315714203210,
-  0x9635748293785260976540819864315714203210] (by rfl)
+  0x9635748293785260976540819864315714203210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_4_6 : Region 10 n10_mask [6,4] 38 6 30 none :=
-  of_certs (hn:=by decide) [
+private def n10_4_6 : H (Region 10 n10_mask [6,4] 38 6 30 none) := ⟨
+  of_certs [
   0x9586739874629754819652807153406314203210,
   0x9182675340937468528796549807156314203210,
   0x9374625819286753408796549807156314203210,
@@ -7231,44 +5470,27 @@ private theorem n10_4_6 : Region 10 n10_mask [6,4] 38 6 30 none :=
   0x9375846296745281978653409807156314203210,
   0x9264735819786543769082598407156314203210,
   0x9653478293754681809762598407156314203210,
-  0x8152937460719582634096875314208976543210] (by rfl)
+  0x8152937460719582634096875314208976543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_4_7 : Region 10 n10_mask [7,4] 38 7 29 none :=
-  of_certs (hn:=by decide) [
+private def n10_4_7 : H (Region 10 n10_mask [7,4] 38 7 29 none) := ⟨
+  of_certs [
   0x9574628196784528093715986340765314203210,
-  0x9286415370817459362096785243189756043210] (by rfl)
+  0x9286415370817459362096785243189756043210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_4_8 : Region 10 n10_mask [8,4] 38 8 28 none :=
-  of_certs (hn:=by decide) [
+private def n10_4_8 : H (Region 10 n10_mask [8,4] 38 8 28 none) := ⟨
+  of_certs [
   0x9281536470859371426096875431897652043210,
-  0x8296351470937185460957862431897652043210] (by rfl)
+  0x8296351470937185460957862431897652043210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_4_9 : Region 10 n10_mask [9,4] 38 9 27 none :=
-  of_certs (hn:=by decide) [
-  0x9736452817485392608695713409876514203210] (by rfl)
+private def n10_4_9 : H (Region 10 n10_mask [9,4] 38 9 27 none) := ⟨
+  of_certs [
+  0x9736452817485392608695713409876514203210]⟩
 
-private theorem n10_4 : Region 10 n10_mask [4] 39 4 36 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n10_4_4
-  · exact n10_4_5
-  · exact n10_4_6
-  · exact n10_4_7
-  · exact n10_4_8
-  · exact n10_4_9
-  · exact absent_region (by rfl)
+private def n10_4 : H (Region 10 n10_mask [4] 39 4 36 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n10_4_4.1, n10_4_5.1, n10_4_6.1, n10_4_7.1, n10_4_8.1, n10_4_9.1, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_5 : Region 10 n10_mask [5] 39 5 35 none :=
-  of_certs (hn:=by decide) [
+private def n10_5 : H (Region 10 n10_mask [5] 39 5 35 none) := ⟨
+  of_certs [
   0x6785498653974829637195180752603142043210,
   0x9876543210869747395191852753608264031420,
   0x8293564718679549873651908752603142043210,
@@ -7300,12 +5522,10 @@ private theorem n10_5 : Region 10 n10_mask [5] 39 5 35 none :=
   0x7392581460917482653086975420987631543210,
   0x7391825460847926530968571420987631543210,
   0x9173562480825793641968547029876031543210,
-  0x9745362818465293709685714209876031543210] (by rfl)
+  0x9745362818465293709685714209876031543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_6 : Region 10 n10_mask [6] 39 6 34 none :=
-  of_certs (hn:=by decide) [
+private def n10_6 : H (Region 10 n10_mask [6] 39 6 34 none) := ⟨
+  of_certs [
   0x4578192630976853690825984715731420643210,
   0x4579286309187653809625984715731420643210,
   0x9368754097653082819625984715731420643210,
@@ -7317,49 +5537,31 @@ private theorem n10_6 : Region 10 n10_mask [6] 39 6 34 none :=
   0x9176352480856293741869754029870315643210,
   0x9256374818267935409685714209870315643210,
   0x9147352680936758425698170497820315643210,
-  0x9268537419367524805698170497820315643210] (by rfl)
+  0x9268537419367524805698170497820315643210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_7 : Region 10 n10_mask [7] 39 7 33 none :=
-  of_certs (hn:=by decide) [
+private def n10_7 : H (Region 10 n10_mask [7] 39 7 33 none) := ⟨
+  of_certs [
   0x9152863740784629531967580398142076543210,
   0x9263517480968257319587640398142076543210,
   0x9268475319637152809587640398142076543210,
-  0x9285367406481975296803715893142076543210] (by rfl)
+  0x9285367406481975296803715893142076543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_8 : Region 10 n10_mask [8] 39 8 32 none :=
-  of_certs (hn:=by decide) [
-  0x8469375168291740879526309853142076543210] (by rfl)
+private def n10_8 : H (Region 10 n10_mask [8] 39 8 32 none) := ⟨
+  of_certs [
+  0x8469375168291740879526309853142076543210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n10_10 : Region 10 n10_mask [10] 39 10 30 none :=
-  of_certs (hn:=by decide) [
-  0x7392518460471958263086975314209876543210] (by rfl)
+private def n10_10 : H (Region 10 n10_mask [10] 39 10 30 none) := ⟨
+  of_certs [
+  0x7392518460471958263086975314209876543210]⟩
 
-private theorem n10_root : Region 10 n10_mask [] 40 3 40 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n10_3
-  · exact n10_4
-  · exact n10_5
-  · exact n10_6
-  · exact n10_7
-  · exact n10_8
-  · exact absent_region (by rfl)
-  · exact n10_10
+private def n10_root : H (Region 10 n10_mask [] 40 3 40 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n10_3.1, n10_4.1, n10_5.1, n10_6.1, n10_7.1, n10_8.1, absent_region, n10_10.1]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem verified10 (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤10)
     (sm : m.sum=40) : Realizes 10 m :=
   realizes_of_cover (by decide) (by decide)
     (show Covers 10 (minusMatch 10) m from
-      top_region (show Region 10 (minusMatch 10) [] 40 3 40 none from n10_root) m bound sm rfl)
+      top_region (show Region 10 (minusMatch 10) [] 40 3 40 none from n10_root.1) m bound sm rfl)
 
 private abbrev n12a_mask : Nat := 0x4a800149002660093003801e016020c00
 private abbrev n12b_mask : Nat := 0xb16002a600188006800c20200280d0232
@@ -7367,10 +5569,8 @@ private abbrev n12_mask : Nat := 0xfbe003ef003ee00fb00fa03e03e0f0e32
 private abbrev n12_28_mask : Nat := 0x4a800149002660090003801e016020a00
 private abbrev n12_32_mask : Nat := 0xb16002a600188006b00c20200280d0432
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_3_3 : Region 12 n12a_mask [3,3,3] 27 3 21 none :=
-  of_certs (hn:=by decide) [
+private def n12a_3_3_3 : H (Region 12 n12a_mask [3,3,3] 27 3 21 none) := ⟨
+  of_certs [
   0xb94847981416b6272363a315a80950,
   0xb6a37294b874632981641531a80950,
   0x73a62b632b94874981641531a80950,
@@ -7419,12 +5619,10 @@ private theorem n12a_3_3_3 : Region 12 n12a_mask [3,3,3] 27 3 21 none :=
   0xa6b49873819b264723614531a80950,
   0x7894b639b26481614723a531a80950,
   0xa35194b62780b98a64732814631950,
-  0x94b6278a351b980a64732814631950] (by rfl)
+  0x94b6278a351b980a64732814631950]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_3_4 : Region 12 n12a_mask [4,3,3] 27 4 20 none :=
-  of_certs (hn:=by decide) [
+private def n12a_3_3_4 : H (Region 12 n12a_mask [4,3,3] 27 4 20 none) := ⟨
+  of_certs [
   0x9b6498417813b472623a3615a80950,
   0x84b2735198746a329b614631a80950,
   0x946a35172b63b98487416231a80950,
@@ -7443,68 +5641,44 @@ private theorem n12a_3_3_4 : Region 12 n12a_mask [4,3,3] 27 4 20 none :=
   0xa6498739b27481b635146231a80950,
   0xa64b273519806b948a327814631950,
   0x94872b6a35189b4732614631a80950,
-  0x9b6a32748137894b26154631a80950] (by rfl)
+  0x9b6a32748137894b26154631a80950]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_3_5 : Region 12 n12a_mask [5,3,3] 27 5 19 none :=
-  of_certs (hn:=by decide) [
+private def n12a_3_3_5 : H (Region 12 n12a_mask [5,3,3] 27 5 19 none) := ⟨
+  of_certs [
   0x984b6a3519b2748736146231a80950,
   0x94b6378189b2746a35146231a80950,
   0x7894b639b274816a35146231a80950,
   0x8473a61b278949b635146231a80950,
   0xa351946b27806a84732b9814631950,
   0x94872b6a35189b4736146231a80950,
-  0x849b273a619874b635146231a80950] (by rfl)
+  0x849b273a619874b635146231a80950]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_3_6 : Region 12 n12a_mask [6,3,3] 27 6 18 none :=
-  of_certs (hn:=by decide) [
+private def n12a_3_3_6 : H (Region 12 n12a_mask [6,3,3] 27 6 18 none) := ⟨
+  of_certs [
   0x873a61b63194b98472326415a80950,
   0xa62b49153780748a326b9814631950,
   0x53a6b2789419b47361846231a80950,
   0x9874b6a3516372b941846231a80950,
-  0x9874b6351b9416a372846231a80950] (by rfl)
+  0x9874b6351b9416a372846231a80950]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_3_7 : Region 12 n12a_mask [7,3,3] 27 7 17 none :=
-  of_certs (hn:=by decide) [
+private def n12a_3_3_7 : H (Region 12 n12a_mask [7,3,3] 27 7 17 none) := ⟨
+  of_certs [
   0x984b273a61536b9418746231a80950,
-  0x94b273a61536b98418746231a80950] (by rfl)
+  0x94b273a61536b98418746231a80950]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_3_8 : Region 12 n12a_mask [8,3,3] 27 8 16 none :=
-  of_certs (hn:=by decide) [
-  0x94b63781b98461323a627415a80950] (by rfl)
+private def n12a_3_3_8 : H (Region 12 n12a_mask [8,3,3] 27 8 16 none) := ⟨
+  of_certs [
+  0x94b63781b98461323a627415a80950]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_3_12 : Region 12 n12a_mask [12,3,3] 27 12 12 none :=
-  of_certs (hn:=by decide) [
-  0xa64b273591809b623a874150984631] (by rfl)
+private def n12a_3_3_12 : H (Region 12 n12a_mask [12,3,3] 27 12 12 none) := ⟨
+  of_certs [
+  0xa64b273591809b623a874150984631]⟩
 
-private theorem n12a_3_3 : Region 12 n12a_mask [3,3] 28 3 24 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n12a_3_3_3
-  · exact n12a_3_3_4
-  · exact n12a_3_3_5
-  · exact n12a_3_3_6
-  · exact n12a_3_3_7
-  · exact n12a_3_3_8
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact n12a_3_3_12
+private def n12a_3_3 : H (Region 12 n12a_mask [3,3] 28 3 24 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n12a_3_3_3.1, n12a_3_3_4.1, n12a_3_3_5.1, n12a_3_3_6.1, n12a_3_3_7.1, n12a_3_3_8.1, absent_region, absent_region, absent_region, n12a_3_3_12.1]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_4 : Region 12 n12a_mask [4,3] 28 4 23 none :=
-  of_certs (hn:=by decide) [
+private def n12a_3_4 : H (Region 12 n12a_mask [4,3] 28 4 23 none) := ⟨
+  of_certs [
   0xa635180b946a873b47298416231950,
   0xa63780a81539b64b47298416231950,
   0xa3519462780b984b6328a614731950,
@@ -7531,12 +5705,10 @@ private theorem n12a_3_4 : Region 12 n12a_mask [4,3] 28 4 23 none :=
   0x9472b6a81b980a3648735146231950,
   0xa374b91809872b648a635146231950,
   0x946b2781a374b9808a635146231950,
-  0xa372b61849509b478a623514631980] (by rfl)
+  0xa372b61849509b478a623514631980]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_5 : Region 12 n12a_mask [5,3] 28 5 22 none :=
-  of_certs (hn:=by decide) [
+private def n12a_3_5 : H (Region 12 n12a_mask [5,3] 28 5 22 none) := ⟨
+  of_certs [
   0x7849b62b473298a6153641a3180950,
   0xb9487274b62398a6153641a3180950,
   0xa6b273519480b9874a361846231950,
@@ -7548,58 +5720,36 @@ private theorem n12a_3_5 : Region 12 n12a_mask [5,3] 28 5 22 none :=
   0xb6a894729b487361623514a3180950,
   0xb946a8728916374b623514a3180950,
   0xa62b491537806b98a3274184631950,
-  0x53a89b62741a6194b2378084631950] (by rfl)
+  0x53a89b62741a6194b2378084631950]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_6 : Region 12 n12a_mask [6,3] 28 6 21 none :=
-  of_certs (hn:=by decide) [
+private def n12a_3_6 : H (Region 12 n12a_mask [6,3] 28 6 21 none) := ⟨
+  of_certs [
   0x98a374b619b2784623514a63180950,
   0x94872b61b98a374623514a63180950,
   0xb948a329874b613726415a63180950,
   0xa635194b27806b98a3741846231950,
-  0xa6b4915378063a89b2741846231950] (by rfl)
+  0xa6b4915378063a89b2741846231950]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_7 : Region 12 n12a_mask [7,3] 28 7 20 none :=
-  of_certs (hn:=by decide) [
+private def n12a_3_7 : H (Region 12 n12a_mask [7,3] 28 7 20 none) := ⟨
+  of_certs [
   0xa615372b49809b63a8418746231950,
   0x6a894b273519b63a08418746231950,
-  0x98a6372b41a3516b94808746231950] (by rfl)
+  0x98a6372b41a3516b94808746231950]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_8 : Region 12 n12a_mask [8,3] 28 8 19 none :=
-  of_certs (hn:=by decide) [
+private def n12a_3_8 : H (Region 12 n12a_mask [8,3] 28 8 19 none) := ⟨
+  of_certs [
   0xa615372b4808a36b94198746231950,
-  0x6a84b2735180a36b94198746231950] (by rfl)
+  0x6a84b2735180a36b94198746231950]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_3_9 : Region 12 n12a_mask [9,3] 28 9 18 none :=
-  of_certs (hn:=by decide) [
-  0x6b498a351b91487362a64723180950] (by rfl)
+private def n12a_3_9 : H (Region 12 n12a_mask [9,3] 28 9 18 none) := ⟨
+  of_certs [
+  0x6b498a351b91487362a64723180950]⟩
 
-private theorem n12a_3 : Region 12 n12a_mask [3] 29 3 27 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n12a_3_3
-  · exact n12a_3_4
-  · exact n12a_3_5
-  · exact n12a_3_6
-  · exact n12a_3_7
-  · exact n12a_3_8
-  · exact n12a_3_9
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n12a_3 : H (Region 12 n12a_mask [3] 29 3 27 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n12a_3_3.1, n12a_3_4.1, n12a_3_5.1, n12a_3_6.1, n12a_3_7.1, n12a_3_8.1, n12a_3_9.1, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_4 : Region 12 n12a_mask [4] 29 4 26 none :=
-  of_certs (hn:=by decide) [
+private def n12a_4 : H (Region 12 n12a_mask [4] 29 4 26 none) := ⟨
+  of_certs [
   0xb9487273646a326b419531a8908150,
   0x78463b94726a326b419531a8908150,
   0xb6a35948727463b9146231a8908150,
@@ -7644,12 +5794,10 @@ private theorem n12a_4 : Region 12 n12a_mask [4] 29 4 26 none :=
   0xa3784b261907498a63259b64138150,
   0x98a374b26178490a63259b64138150,
   0xa3784b61906a89472359b264138150,
-  0x7894b6a32a8473619059b264138150] (by rfl)
+  0x7894b6a32a8473619059b264138150]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_5 : Region 12 n12a_mask [5] 29 5 25 none :=
-  of_certs (hn:=by decide) [
+private def n12a_5 : H (Region 12 n12a_mask [5] 29 5 25 none) := ⟨
+  of_certs [
   0xb6a8478953746329b26194180a3150,
   0x6a874b9532b63724891694180a3150,
   0xb98a64732784b623591694180a3150,
@@ -7666,12 +5814,10 @@ private theorem n12a_5 : Region 12 n12a_mask [5] 29 5 25 none :=
   0x953274b6a81780946389b2614a3150,
   0x95374b6a8164809b239872614a3150,
   0x9b4736a819532b64809872614a3150,
-  0x9472b6a81b908736489532614a3150] (by rfl)
+  0x9472b6a81b908736489532614a3150]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_6 : Region 12 n12a_mask [6] 29 6 24 none :=
-  of_certs (hn:=by decide) [
+private def n12a_6 : H (Region 12 n12a_mask [6] 29 6 24 none) := ⟨
+  of_certs [
   0xa89473b648729532619b4180a63150,
   0xa6b41872359094736189b2648a3150,
   0x953a8472b616498732b90814a63150,
@@ -7680,55 +5826,33 @@ private theorem n12a_6 : Region 12 n12a_mask [6] 29 6 24 none :=
   0x98a374b26178495326b90814a63150,
   0x9b6473a8159084b239872614a63150,
   0x6b498a32953784619b274180a63150,
-  0xa816b4723590873a62b94150984631] (by rfl)
+  0xa816b4723590873a62b94150984631]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_7 : Region 12 n12a_mask [7] 29 7 23 none :=
-  of_certs (hn:=by decide) [
+private def n12a_7 : H (Region 12 n12a_mask [7] 29 7 23 none) := ⟨
+  of_certs [
   0x94b273a817809b648953614a623150,
   0x9b473a81946b27808953614a623150,
-  0xa6b2735941809b478a361509846231] (by rfl)
+  0xa6b2735941809b478a361509846231]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_8 : Region 12 n12a_mask [8] 29 8 22 none :=
-  of_certs (hn:=by decide) [
+private def n12a_8 : H (Region 12 n12a_mask [8] 29 8 22 none) := ⟨
+  of_certs [
   0xa6184b2735908a36b9415098746231,
-  0x872b4953a61a89b637415090846231] (by rfl)
+  0x872b4953a61a89b637415090846231]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_9 : Region 12 n12a_mask [9] 29 9 21 none :=
-  of_certs (hn:=by decide) [
+private def n12a_9 : H (Region 12 n12a_mask [9] 29 9 21 none) := ⟨
+  of_certs [
   0xa816372b495053a6b9841908746231,
-  0x6a372b489518a0536b941908746231] (by rfl)
+  0x6a372b489518a0536b941908746231]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12a_10 : Region 12 n12a_mask [10] 29 10 20 none :=
-  of_certs (hn:=by decide) [
-  0x948a372b61a6359b41809874623150] (by rfl)
+private def n12a_10 : H (Region 12 n12a_mask [10] 29 10 20 none) := ⟨
+  of_certs [
+  0x948a372b61a6359b41809874623150]⟩
 
-private theorem n12a_root : Region 12 n12a_mask [] 30 3 30 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n12a_3
-  · exact n12a_4
-  · exact n12a_5
-  · exact n12a_6
-  · exact n12a_7
-  · exact n12a_8
-  · exact n12a_9
-  · exact n12a_10
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n12a_root : H (Region 12 n12a_mask [] 30 3 30 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n12a_3.1, n12a_4.1, n12a_5.1, n12a_6.1, n12a_7.1, n12a_8.1, n12a_9.1, n12a_10.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_3_3 : Region 12 n12b_mask [3,3,3] 27 3 21 none :=
-  of_certs (hn:=by decide) [
+private def n12b_3_3_3 : H (Region 12 n12b_mask [3,3,3] 27 3 21 none) := ⟨
+  of_certs [
   0x976a75658a92524b83b70430ba1201,
   0xa79685765b83a92542ba1b70430210,
   0x86975a765b83a92542ba1b70430210,
@@ -7777,12 +5901,10 @@ private theorem n12b_3_3_3 : Region 12 n12b_mask [3,3,3] 27 3 21 none :=
   0xba9756838b1a245a76925b70430210,
   0xba97583967a542b8652a1b70430210,
   0x79652a1b83409ab768542a75b30210,
-  0xb79683452a19ab8567042a75b30210] (by rfl)
+  0xb79683452a19ab8567042a75b30210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_3_4 : Region 12 n12b_mask [4,3,3] 27 4 20 none :=
-  of_certs (hn:=by decide) [
+private def n12b_3_3_4 : H (Region 12 n12b_mask [4,3,3] 27 4 20 none) := ⟨
+  of_certs [
   0x8b76a97585439652ba217a10b30420,
   0xb38679a1b8579652a542ba70430210,
   0xb8679a1b38579652a542ba70430210,
@@ -7801,68 +5923,44 @@ private theorem n12b_3_3_4 : Region 12 n12b_mask [4,3,3] 27 4 20 none :=
   0xa967542b3865a18b7925ba70430210,
   0x79652a1b83409a768542ab75b30210,
   0xb38542967a1a970b8652ab75430210,
-  0xb3865297a1b8542a9670ab75430210] (by rfl)
+  0xb3865297a1b8542a9670ab75430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_3_5 : Region 12 n12b_mask [5,3,3] 27 5 19 none :=
-  of_certs (hn:=by decide) [
+private def n12b_3_3_5 : H (Region 12 n12b_mask [5,3,3] 27 5 19 none) := ⟨
+  of_certs [
   0x9683ba542a765297b1ab8570430210,
   0x9683ba52a7654297b1ab8570430210,
   0x967a542ba2568397b1ab8570430210,
   0xab3865297a542967b1ab8570430210,
   0x7b1a529683408ba97657a245b30210,
   0xb3869245a708b1a97657ba25430210,
-  0xb869245a7083b1a97657ba25430210] (by rfl)
+  0xb869245a7083b1a97657ba25430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_3_6 : Region 12 n12b_mask [6,3,3] 27 6 18 none :=
-  of_certs (hn:=by decide) [
+private def n12b_3_3_6 : H (Region 12 n12b_mask [6,3,3] 27 6 18 none) := ⟨
+  of_certs [
   0x9a7b86976542b385a1ba2570430210,
   0x79652a1b8340ab76857a9245b30210,
   0xb3869a245708b1a765ab7925430210,
   0xb869a2457083b1a765ab7925430210,
-  0xb385769a1b86542a70ab7925430210] (by rfl)
+  0xb385769a1b86542a70ab7925430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_3_7 : Region 12 n12b_mask [7,3,3] 27 7 17 none :=
-  of_certs (hn:=by decide) [
+private def n12b_3_3_7 : H (Region 12 n12b_mask [7,3,3] 27 7 17 none) := ⟨
+  of_certs [
   0xb38542a9707a1b865ab76925430210,
-  0xb386579a18b07a245ab76925430210] (by rfl)
+  0xb386579a18b07a245ab76925430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_3_8 : Region 12 n12b_mask [8,3,3] 27 8 16 none :=
-  of_certs (hn:=by decide) [
-  0xb769a58397ab8652b1a24570430210] (by rfl)
+private def n12b_3_3_8 : H (Region 12 n12b_mask [8,3,3] 27 8 16 none) := ⟨
+  of_certs [
+  0xb769a58397ab8652b1a24570430210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_3_12 : Region 12 n12b_mask [12,3,3] 27 12 12 none :=
-  of_certs (hn:=by decide) [
-  0x43b1a758692038ba97654210a52b70] (by rfl)
+private def n12b_3_3_12 : H (Region 12 n12b_mask [12,3,3] 27 12 12 none) := ⟨
+  of_certs [
+  0x43b1a758692038ba97654210a52b70]⟩
 
-private theorem n12b_3_3 : Region 12 n12b_mask [3,3] 28 3 24 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n12b_3_3_3
-  · exact n12b_3_3_4
-  · exact n12b_3_3_5
-  · exact n12b_3_3_6
-  · exact n12b_3_3_7
-  · exact n12b_3_3_8
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact n12b_3_3_12
+private def n12b_3_3 : H (Region 12 n12b_mask [3,3] 28 3 24 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n12b_3_3_3.1, n12b_3_3_4.1, n12b_3_3_5.1, n12b_3_3_6.1, n12b_3_3_7.1, n12b_3_3_8.1, absent_region, absent_region, absent_region, n12b_3_3_12.1]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_4 : Region 12 n12b_mask [4,3] 28 4 23 none :=
-  of_certs (hn:=by decide) [
+private def n12b_3_4 : H (Region 12 n12b_mask [4,3] 28 4 23 none) := ⟨
+  of_certs [
   0x79ab34068579652a542b7a1b830210,
   0xa97685b342a9652b7a17540b830210,
   0x768529ab3407965a245b7a1b830210,
@@ -7889,12 +5987,10 @@ private theorem n12b_3_4 : Region 12 n12b_mask [4,3] 28 4 23 none :=
   0xb758692a1679ab345a70425b830210,
   0xb758692a167ab345a970425b830210,
   0xba768543b75692a1a970425b830210,
-  0x79683b1a2540b8567a92430ab75210] (by rfl)
+  0x79683b1a2540b8567a92430ab75210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_5 : Region 12 n12b_mask [5,3] 28 5 22 none :=
-  of_certs (hn:=by decide) [
+private def n12b_3_5 : H (Region 12 n12b_mask [5,3] 28 5 22 none) := ⟨
+  of_certs [
   0xb7a968379256b85a1ba24075430210,
   0xb796839a7652b85a1ba24075430210,
   0xb1a2579683408b765a92457ab30210,
@@ -7906,58 +6002,36 @@ private theorem n12b_3_5 : Region 12 n12b_mask [5,3] 28 5 22 none :=
   0xb769a58397ab8652240b1a75430210,
   0xab3867929a7b8565240b1a75430210,
   0x76583b1a9240b8697a54307ba25210,
-  0xb8567a92430b38697045a17ba25210] (by rfl)
+  0xb8567a92430b38697045a17ba25210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_6 : Region 12 n12b_mask [6,3] 28 6 21 none :=
-  of_certs (hn:=by decide) [
+private def n12b_3_6 : H (Region 12 n12b_mask [6,3] 28 6 21 none) := ⟨
+  of_certs [
   0xa7b3856928ba976540b1a752430210,
   0xab3867929a7b856540b1a752430210,
   0xb79a583b8692a1ba76540752430210,
   0x796583b1a240b867a54307ba925210,
-  0x769a1b38540b8657a2430ab7925210] (by rfl)
+  0x769a1b38540b8657a2430ab7925210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_7 : Region 12 n12b_mask [7,3] 28 7 20 none :=
-  of_certs (hn:=by decide) [
+private def n12b_3_7 : H (Region 12 n12b_mask [7,3] 28 7 20 none) := ⟨
+  of_certs [
   0x792a1b865430ba967583a7b0425210,
   0xb1a29765830b869a7543ab70425210,
-  0xb3856792a1b869a75430ab70425210] (by rfl)
+  0xb3856792a1b869a75430ab70425210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_8 : Region 12 n12b_mask [8,3] 28 8 19 none :=
-  of_certs (hn:=by decide) [
+private def n12b_3_8 : H (Region 12 n12b_mask [8,3] 28 8 19 none) := ⟨
+  of_certs [
   0xb1a968345708ba29765a7b30425210,
-  0xb1a2968570679ab8345a7b30425210] (by rfl)
+  0xb1a2968570679ab8345a7b30425210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_3_9 : Region 12 n12b_mask [9,3] 28 9 18 none :=
-  of_certs (hn:=by decide) [
-  0x9683b7a52ba9765430b857042a1210] (by rfl)
+private def n12b_3_9 : H (Region 12 n12b_mask [9,3] 28 9 18 none) := ⟨
+  of_certs [
+  0x9683b7a52ba9765430b857042a1210]⟩
 
-private theorem n12b_3 : Region 12 n12b_mask [3] 29 3 27 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n12b_3_3
-  · exact n12b_3_4
-  · exact n12b_3_5
-  · exact n12b_3_6
-  · exact n12b_3_7
-  · exact n12b_3_8
-  · exact n12b_3_9
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n12b_3 : H (Region 12 n12b_mask [3] 29 3 27 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n12b_3_3.1, n12b_3_4.1, n12b_3_5.1, n12b_3_6.1, n12b_3_7.1, n12b_3_8.1, n12b_3_9.1, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_4 : Region 12 n12b_mask [4] 29 4 26 none :=
-  of_certs (hn:=by decide) [
+private def n12b_4 : H (Region 12 n12b_mask [4] 29 4 26 none) := ⟨
+  of_certs [
   0xab34528675a965b7a1b83079204210,
   0xba543a96528675b7a1b83079204210,
   0xab34586792a9657b1ab83075204210,
@@ -8002,12 +6076,10 @@ private theorem n12b_4 : Region 12 n12b_mask [4] 29 4 26 none :=
   0xb1a968345708ba29765a7b30254210,
   0xb1a2968570679ab8345a7b30254210,
   0xb1a2968570679ab345a7b830254210,
-  0xba9768543b1a296570a7b830254210] (by rfl)
+  0xba9768543b1a296570a7b830254210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_5 : Region 12 n12b_mask [5] 29 5 25 none :=
-  of_certs (hn:=by decide) [
+private def n12b_5 : H (Region 12 n12b_mask [5] 29 5 25 none) := ⟨
+  of_certs [
   0x7a965b8543ab79276830b0421a5201,
   0xb38692a5408ba7597b1a7652034210,
   0xb8692a54083ba7597b1a7652034210,
@@ -8024,12 +6096,10 @@ private theorem n12b_5 : Region 12 n12b_mask [5] 29 5 25 none :=
   0xb386792a5407b1a9658ba702534210,
   0xb3865792a1a967b0458ba702534210,
   0xa57b38692b1a9765408ba702534210,
-  0xa7b38569279a1b045ab86702534210] (by rfl)
+  0xa7b38569279a1b045ab86702534210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_6 : Region 12 n12b_mask [6] 29 6 24 none :=
-  of_certs (hn:=by decide) [
+private def n12b_6 : H (Region 12 n12b_mask [6] 29 6 24 none) := ⟨
+  of_certs [
   0x79a540857b03ab8692a76521b34201,
   0x457b1a2968308ba765a97025b34210,
   0x457ba2968308b1a765a97025b34210,
@@ -8038,50 +6108,30 @@ private theorem n12b_6 : Region 12 n12b_mask [6] 29 6 24 none :=
   0x45a1b768308ba297569a7025b34210,
   0x45ab768308b1a297569a7025b34210,
   0x9768ba527a965830b75402a1b34210,
-  0x7b1a296583403b8679a54210ba7520] (by rfl)
+  0x7b1a296583403b8679a54210ba7520]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_7 : Region 12 n12b_mask [7] 29 7 23 none :=
-  of_certs (hn:=by decide) [
+private def n12b_7 : H (Region 12 n12b_mask [7] 29 7 23 none) := ⟨
+  of_certs [
   0x7b1a96540a2976857ab3025b834210,
   0x7569ab30a7685402a1b7925b834210,
-  0x7b1a296583403b8679a5420ba75210] (by rfl)
+  0x7b1a296583403b8679a5420ba75210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_8 : Region 12 n12b_mask [8] 29 8 22 none :=
-  of_certs (hn:=by decide) [
+private def n12b_8 : H (Region 12 n12b_mask [8] 29 8 22 none) := ⟨
+  of_certs [
   0x7b1a296583403b8679a520ba754210,
-  0x43b7685a920b83079652a1ba754210] (by rfl)
+  0x43b7685a920b83079652a1ba754210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_9 : Region 12 n12b_mask [9] 29 9 21 none :=
-  of_certs (hn:=by decide) [
+private def n12b_9 : H (Region 12 n12b_mask [9] 29 9 21 none) := ⟨
+  of_certs [
   0x456792a1b830b7a96852075ab34210,
-  0xb1a2976854038b7a9652075ab34210] (by rfl)
+  0xb1a2976854038b7a9652075ab34210]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12b_10 : Region 12 n12b_mask [10] 29 10 20 none :=
-  of_certs (hn:=by decide) [
-  0x792a568b30a967b04521ba75834201] (by rfl)
+private def n12b_10 : H (Region 12 n12b_mask [10] 29 10 20 none) := ⟨
+  of_certs [
+  0x792a568b30a967b04521ba75834201]⟩
 
-private theorem n12b_root : Region 12 n12b_mask [] 30 3 30 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n12b_3
-  · exact n12b_4
-  · exact n12b_5
-  · exact n12b_6
-  · exact n12b_7
-  · exact n12b_8
-  · exact n12b_9
-  · exact n12b_10
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n12b_root : H (Region 12 n12b_mask [] 30 3 30 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n12b_3.1, n12b_4.1, n12b_5.1, n12b_6.1, n12b_7.1, n12b_8.1, n12b_9.1, n12b_10.1, absent_region, absent_region]⟩
 
 private def lib12_28 : List (List Nat) := [
   [7,7,7,7],
@@ -8132,10 +6182,8 @@ private def lib12_28 : List (List Nat) := [
   [4,4,5,5,5,5],
   [3,4,4,4,5,8]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib12_28_proof : Library 12 n12_28_mask lib12_28 :=
-  check_library (hn:=by decide) lib12_28 [
+private def lib12_28_proof : H (Library 12 n12_28_mask lib12_28) := ⟨
+  check_library [
     0x6478953b48a372a6b91509416230,
     0x6274b98a351a6b23784190649503,
     0xa61984b2735059b623a874164903,
@@ -8182,7 +6230,7 @@ private theorem lib12_28_proof : Library 12 n12_28_mask lib12_28 :=
     0xb463a8726b94732a051698419530,
     0xb9463a8726b4732a051698419530,
     0x74b63b9462a3278a615098419530,
-    0xb4873a6274632b9165941a890530] (by rfl)
+    0xb4873a6274632b9165941a890530]⟩
 
 private def lib12_32_0 : List (List Nat) := [
   [8,8,8,8],
@@ -8246,10 +6294,8 @@ private def lib12_32_0 : List (List Nat) := [
   [3,6,11,12],
   [6,6,8,12]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib12_32_0_proof : Library 12 n12_32_mask lib12_32_0 :=
-  check_library (hn:=by decide) lib12_32_0 [
+private def lib12_32_0_proof : H (Library 12 n12_32_mask lib12_32_0) := ⟨
+  check_library [
     0xb85a7921b769a180ba25704386542013,
     0x8b767965ba7058025a24a921b1834013,
     0x792a1b386540b769a58134208ba75210,
@@ -8309,7 +6355,7 @@ private theorem lib12_32_0_proof : Library 12 n12_32_mask lib12_32_0 :=
     0x8b792a5431ba9658367a1b0875204210,
     0x8b345769210a97865a52b70204ba1813,
     0x83b1a5429670ba9756813408b7a25210,
-    0xb318692a7540b85679a1ab7025834210] (by rfl)
+    0xb318692a7540b85679a1ab7025834210]⟩
 
 private def lib12_32_1 : List (List Nat) := [
   [5,6,6,6,9],
@@ -8333,10 +6379,8 @@ private def lib12_32_1 : List (List Nat) := [
   [3,3,4,4,7,11],
   [4,6,7,7,8]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib12_32_1_proof : Library 12 n12_32_mask lib12_32_1 :=
-  check_library (hn:=by decide) lib12_32_1 [
+private def lib12_32_1_proof : H (Library 12 n12_32_mask lib12_32_1) := ⟨
+  check_library [
     0xa7b3856928ba9765a1b0781342045210,
     0x86975a1b3408ba76592a542831b70210,
     0x867a543ab8569297b1ab318075240210,
@@ -8356,26 +6400,27 @@ private theorem lib12_32_1_proof : Library 12 n12_32_mask lib12_32_1 :=
     0x8b792a5431ba9658367a1b0875240210,
     0x83b1a75692408ba54318679a25b70210,
     0xa2457968b31ba76581a9258340b70210,
-    0xa2967b318ba9756a581b078345204210] (by rfl)
+    0xa2967b318ba9756a581b078345204210]⟩
 
 private def lib12_32 : List (List Nat) :=
   lib12_32_0 ++ lib12_32_1
 
-private theorem lib12_32_proof : Library 12 n12_32_mask lib12_32 :=
-  library_append (lib12_32_0_proof) lib12_32_1_proof
+private def lib12_32_proof : H (Library 12 n12_32_mask lib12_32) := ⟨
+  library_append (lib12_32_0_proof.1) lib12_32_1_proof.1⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_3_3 : Region 12 n12_mask [3,3] 58 3 54 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private theorem s12 {front fuel lo t} (zs : List Nat := [])
+    (ok : with_library (by decide : 0<12) n12_mask lib12_28 lib12_32 front none (screened 12 30 fuel lo t (sums front.reverse)) zs = true := by decide +kernel) :
+    Region 12 n12_mask front fuel lo t (some 30) :=
+  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof.1 lib12_32_proof.1 zs ok
+
+private def n12quick_3_3 : H (Region 12 n12_mask [3,3] 58 3 54 (some 30)) := ⟨
+  s12 [
   58379,58371,41995,62467,49163,24587,41987,22539,47115,49155,
   29707,53259,73729,79873,24579,64513,24577,24593,69633,23563,
-  78849,76801,30731,9227,10251,6155] (by rfl)
+  78849,76801,30731,9227,10251,6155]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_3_4 : Region 12 n12_mask [4,3] 58 4 53 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_3_4 : H (Region 12 n12_mask [4,3] 58 4 53 (some 30)) := ⟨
+  s12 [
   1071,1073,17417,17427,1075,17433,1055,1059,1057,17421,
   4143,7199,17429,7201,8223,47,5129,8225,28707,5139,
   49,2097,93,5145,34883,31775,4127,31779,4131,34817,
@@ -8385,72 +6430,44 @@ private theorem n12quick_3_4 : Region 12 n12_mask [4,3] 58 4 53 (some 30) :=
   0x10936f44a2c61516d2ea628417530eca86420e765230c8168e4d43470b2a0,
   31,2079,10271,
   0x14d648b06f236744b290ec35168eac65216f52c86a3015730c4e0a8260420,
-  6217] (by rfl)
+  6217]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_3_5 : Region 12 n12_mask [5,3] 58 5 52 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_3_5 : H (Region 12 n12_mask [5,3] 58 5 52 (some 30)) := ⟨
+  s12 [
   83,63489,81,48129,48135,79,5125,77825,5121,5127,
-  35,75,5141,5135] (by rfl)
+  35,75,5141,5135]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_3_6 : Region 12 n12_mask [6,3] 58 6 51 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
-  47107,59395,29699,53251] (by rfl)
+private def n12quick_3_6 : H (Region 12 n12_mask [6,3] 58 6 51 (some 30)) := ⟨
+  s12 [
+  47107,59395,29699,53251]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_3_7 : Region 12 n12_mask [7,3] 58 7 50 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_3_7 : H (Region 12 n12_mask [7,3] 58 7 50 (some 30)) := ⟨
+  s12 [
   51201,38913,29697,51217,
   0x10936f44a2c61516d2ea628417530eca86421674c8e54b0c522e7036812a0,
-  38919,29713,69,12321] (by rfl)
+  38919,29713,69,12321]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_3_8 : Region 12 n12_mask [8,3] 58 8 49 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
-  33,2081] (by rfl)
+private def n12quick_3_8 : H (Region 12 n12_mask [8,3] 58 8 49 (some 30)) := ⟨
+  s12 [
+  33,2081]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_3_9 : Region 12 n12_mask [9,3] 58 9 48 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
-  0xe765234b0c810936f44a2c61516d2ea628417530eca8642168e4d47032a0] (by rfl)
+private def n12quick_3_9 : H (Region 12 n12_mask [9,3] 58 9 48 (some 30)) := ⟨
+  s12 [
+  0xe765234b0c810936f44a2c61516d2ea628417530eca8642168e4d47032a0]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_3_10 : Region 12 n12_mask [10,3] 58 10 47 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
-  0x122c568eb47014d630924a6e17144f2c682a14f72b0c84637530eca806420] (by rfl)
+private def n12quick_3_10 : H (Region 12 n12_mask [10,3] 58 10 47 (some 30)) := ⟨
+  s12 [
+  0x122c568eb47014d630924a6e17144f2c682a14f72b0c84637530eca806420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_3_11 : Region 12 n12_mask [11,3] 58 11 46 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
-  0x14364c6e92b01686b4d0324e12d6f47084a15172ea8c2657530eca2806420] (by rfl)
+private def n12quick_3_11 : H (Region 12 n12_mask [11,3] 58 11 46 (some 30)) := ⟨
+  s12 [
+  0x14364c6e92b01686b4d0324e12d6f47084a15172ea8c2657530eca2806420]⟩
 
-private theorem n12quick_3 : Region 12 n12_mask [3] 59 3 57 (some 30) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n12quick_3_3
-  · exact n12quick_3_4
-  · exact n12quick_3_5
-  · exact n12quick_3_6
-  · exact n12quick_3_7
-  · exact n12quick_3_8
-  · exact n12quick_3_9
-  · exact n12quick_3_10
-  · exact n12quick_3_11
-  · exact empty_screened (by rfl)
+private def n12quick_3 : H (Region 12 n12_mask [3] 59 3 57 (some 30)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n12quick_3_3.1, n12quick_3_4.1, n12quick_3_5.1, n12quick_3_6.1, n12quick_3_7.1, n12quick_3_8.1, n12quick_3_9.1, n12quick_3_10.1, n12quick_3_11.1, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_4_4 : Region 12 n12_mask [4,4] 58 4 52 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_4_4 : H (Region 12 n12_mask [4,4] 58 4 52 (some 30)) := ⟨
+  s12 [
   0x1570f734d512b0ceb6f2908e76744c6a52ca2c863634124e10280a8406420,
   1033,1085,1043,1069,1065,1049,25609,8201,1063,25619,
   46089,45065,1037,8211,25625,1029,1031,1045,1039,7191,
@@ -8462,12 +6479,10 @@ private theorem n12quick_4_4 : Region 12 n12_mask [4,4] 58 4 52 (some 30) :=
   3163,27711,3161,87,21527,32781,3111,3143,4101,67585,
   27707,57345,57361,18471,31751,
   0x168f4d2b076d092eb45730ec8743516e6c3217524ca300e4a6280a8406420,
-  4103,21517,39,4117,4111] (by rfl)
+  4103,21517,39,4117,4111]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_4_5 : Region 12 n12_mask [5,4] 58 5 51 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_4_5 : H (Region 12 n12_mask [5,4] 58 5 51 (some 30)) := ⟨
+  s12 [
   16407,3135,
   0x10936f44a2c61516d2ea628417530eca86420c967564d02e70a124e814b22,
   15383,19521,39941,19513,27703,
@@ -8475,69 +6490,44 @@ private theorem n12quick_4_5 : Region 12 n12_mask [5,4] 58 5 51 (some 30) :=
   32773,39939,3131,32771,23,2071,10263,
   0x14764ec8b1216e92b44c701690d4e6a5235172cae0863752f02ca28406420,
   14349,21509,
-  0x165470aec921690cb24e1432d4f66a81035172e6c4b7530e862ca28406420] (by rfl)
+  0x165470aec921690cb24e1432d4f66a81035172e6c4b7530e862ca28406420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_4_6 : Region 12 n12_mask [6,4] 58 6 50 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
-  19493,66563,19459,80897,11267,18491,19473] (by rfl)
+private def n12quick_4_6 : H (Region 12 n12_mask [6,4] 58 6 50 (some 30)) := ⟨
+  s12 [
+  19493,66563,19459,80897,11267,18491,19473]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_4_7 : Region 12 n12_mask [7,4] 58 7 49 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_4_7 : H (Region 12 n12_mask [7,4] 58 7 49 (some 30)) := ⟨
+  s12 [
   11265,11281,11293,
   0x164f2d068b43690e6d44b21476e8c523013714eca097530a2cea628406420,
   6211,12301,21511,
-  0x168c6f0b254364ecb4703216f410d2875172e8a4d753080a2cea628406420] (by rfl)
+  0x168c6f0b254364ecb4703216f410d2875172e8a4d753080a2cea628406420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_4_8 : Region 12 n12_mask [8,4] 58 8 48 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_4_8 : H (Region 12 n12_mask [8,4] 58 8 48 (some 30)) := ⟨
+  s12 [
   13,2061,9229,
-  0xe5632b470c810936f44a2c61516d2ea628417530eca8642124d430a168e6] (by rfl)
+  0xe5632b470c810936f44a2c61516d2ea628417530eca8642124d430a168e6]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_4_9 : Region 12 n12_mask [9,4] 58 9 47 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_4_9 : H (Region 12 n12_mask [9,4] 58 9 47 (some 30)) := ⟨
+  s12 [
   0x1654c8e70b23290d674e5614312ea97152c4a0f74a2c68130eca628406420,
   27675,
-  0x10936f44a2c61516d2ea628417530eca864212b4306e4c808e0b0d4776522] (by rfl)
+  0x10936f44a2c61516d2ea628417530eca864212b4306e4c808e0b0d4776522]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_4_10 : Region 12 n12_mask [10,4] 58 10 46 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_4_10 : H (Region 12 n12_mask [10,4] 58 10 46 (some 30)) := ⟨
+  s12 [
   0x16542c6e92b014a76c90324e136f470c482a1714d2ea8637530eca4086420,
-  0x128ea6d4563014a9076c324e17146f2c82a14f72b0c48637530eca4086420] (by rfl)
+  0x128ea6d4563014a9076c324e17146f2c82a14f72b0c48637530eca4086420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_4_11 : Region 12 n12_mask [11,4] 58 11 45 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
-  0x143652a8e6d0128d670b44e16f4d23086a15172eac48277530ec2a4086420] (by rfl)
+private def n12quick_4_11 : H (Region 12 n12_mask [11,4] 58 11 45 (some 30)) := ⟨
+  s12 [
+  0x143652a8e6d0128d670b44e16f4d23086a15172eac48277530ec2a4086420]⟩
 
-private theorem n12quick_4 : Region 12 n12_mask [4] 59 4 56 (some 30) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n12quick_4_4
-  · exact n12quick_4_5
-  · exact n12quick_4_6
-  · exact n12quick_4_7
-  · exact n12quick_4_8
-  · exact n12quick_4_9
-  · exact n12quick_4_10
-  · exact n12quick_4_11
-  · exact empty_screened (by rfl)
+private def n12quick_4 : H (Region 12 n12_mask [4] 59 4 56 (some 30)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n12quick_4_4.1, n12quick_4_5.1, n12quick_4_6.1, n12quick_4_7.1, n12quick_4_8.1, n12quick_4_9.1, n12quick_4_10.1, n12quick_4_11.1, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_5 : Region 12 n12_mask [5] 59 5 55 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_5 : H (Region 12 n12_mask [5] 59 5 55 (some 30)) := ⟨
+  s12 [
   35905,52229,33795,33793,33799,14379,3115,16389,52227,16387,
   16385,16391,20537,43,35877,40965,35843,37891,37889,
   0x1516d2ea628417530eca8642129670a10324c80e4a2c610d4e972b456e742,
@@ -8553,73 +6543,50 @@ private theorem n12quick_5 : Region 12 n12_mask [5] 59 5 55 (some 30) :=
   5,14365,3087,3101,2053,3099,
   0x1432cae764901296d4702a4e170b254e82c616f350c8a635730ec40a86420,
   9221,10245,6149,
-  0x1654c8e70b2308b476d24e1296f430c6a15172ea4c2617530eca284086420] (by rfl)
+  0x1654c8e70b2308b476d24e1296f430c6a15172ea4c2617530eca284086420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_6 : Region 12 n12_mask [6] 59 6 54 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_6 : H (Region 12 n12_mask [6] 59 6 54 (some 30)) := ⟨
+  s12 [
   54273,55333,54287,74753,23555,6181,60417,44039,23573,75777,
   56321,30723,18435,56349,
   0x1632ace90741692f4b0c6d36543009516e6124d7530e4a2cea62840a86420,
   55323,26639,26653,26651,
   0x16e92d0b452af4d67033096346e15172e4c817524a2c610eca62840a86420,
-  9219,10243,6147] (by rfl)
+  9219,10243,6147]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_7 : Region 12 n12_mask [7] 59 7 53 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_7 : H (Region 12 n12_mask [7] 59 7 53 (some 30)) := ⟨
+  s12 [
   30721,43009,2049,10241,6145,30749,18447,43035,18459,
   0x10c743296e4a12b44ce7630814d2570e82a6172f50ac841753062cea86420,
   7,17,12303,12317,12315,
   0x166e912d456cf074b23296f430a15172e4c817524a2c610ca62840ea86420,
   2055,10247,
   0x16744e90ad232b4c856e701692f430c6a15370ec4a28175124062cea86420,
-  6161] (by rfl)
+  6161]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_8 : Region 12 n12_mask [8] 59 8 52 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
+private def n12quick_8 : H (Region 12 n12_mask [8] 59 8 52 (some 30)) := ⟨
+  s12 [
   21,15,29,27,
   0x14d07692e56d308e7434f65230a17152a4c8174a2c6130ea62840eca86420,
-  2069,9237] (by rfl)
+  2069,9237]⟩
+
+private def n12quick_9 : H (Region 12 n12_mask [9] 59 9 51 (some 30)) := ⟨
+  s12 [
+  0x16546eb2c903670d4324e814f6930a4c617152e0a2d74a6284130eca86420]⟩
+
+private def n12quick_12 : H (Region 12 n12_mask [12] 59 12 48 (some 30)) := ⟨
+  s12 [
+  0x124d4368e70a0e5674b230c810936f44a2c61516d2ea628417530eca86420]⟩
+
+private def n12quick_root : H (Region 12 n12_mask [] 60 3 60 (some 30)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n12quick_3.1, n12quick_4.1, n12quick_5.1, n12quick_6.1, n12quick_7.1, n12quick_8.1, n12quick_9.1, empty_screened, empty_screened, n12quick_12.1]⟩
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_9 : Region 12 n12_mask [9] 59 9 51 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
-  0x16546eb2c903670d4324e814f6930a4c617152e0a2d74a6284130eca86420] (by rfl)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n12quick_12 : Region 12 n12_mask [12] 59 12 48 (some 30) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib12_28_proof lib12_32_proof [
-  0x124d4368e70a0e5674b230c810936f44a2c61516d2ea628417530eca86420] (by rfl)
-
-private theorem n12quick_root : Region 12 n12_mask [] 60 3 60 (some 30) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n12quick_3
-  · exact n12quick_4
-  · exact n12quick_5
-  · exact n12quick_6
-  · exact n12quick_7
-  · exact n12quick_8
-  · exact n12quick_9
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact n12quick_12
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem verified12 (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤12)
     (sm : m.sum=60) : Realizes 12 m :=
   patched (left:=30) (right:=30) (total:=60) (p:=n12a_mask) (q:=n12b_mask)
-    (by decide) (by decide) (by decide) (by rfl) (by decide) n12a_root n12b_root
-    (show Region 12 (minusMatch 12) [] 60 3 60 (some 30) from n12quick_root) m bound sm
+    (by decide) (by decide) (by decide) (by rfl) (by decide) n12a_root.1 n12b_root.1
+    (show Region 12 (minusMatch 12) [] 60 3 60 (some 30) from n12quick_root.1) m bound sm
 
 private abbrev n14a_mask : Nat := 0x103e00019d0006c200273001c400cc00b001000e040620
 private abbrev n14b_mask : Nat := 0x2f40000e4200091c00184002320031004c02f0300b0812
@@ -8655,10 +6622,9 @@ private theorem complementary14 (A : Region 14 n14a_mask [] 42 3 42 none) :
   apply moveCover perm14Graph _ (A ds hm hp hs)
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_3_3 : Region 14 n14a_mask [3,3,3,3,3,3,3] 35 3 21 none :=
-  of_certs (hn:=by decide) [
+set_option maxHeartbeats 0 in
+private def n14a_3_3_3_3_3_3_3 : H (Region 14 n14a_mask [3,3,3,3,3,3,3] 35 3 21 none) := ⟨
+  of_certs [
   0xc74a46769b68b95c82a9152142d873d13db0a50c30,
   0xd47c82b68976b95a64873c42a91d31521db0a50c30,
   0xd4782c837b68976b95a64c42a91d31521db0a50c30,
@@ -8712,12 +6678,10 @@ private theorem n14a_3_3_3_3_3_3_3 : Region 14 n14a_mask [3,3,3,3,3,3,3] 35 3 21
   0xa19768b52d4c30c742150c82db0d31b96a95a64873,
   0xa95b647c82d31d4a68b91976873c42521db0a50c30,
   0xd4a6b597c831d28b96473876c42a91521db0a50c30,
-  0xd4a6b597c837469b82d13876c42a91521db0a50c30] (by rfl)
+  0xd4a6b597c837469b82d13876c42a91521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_3_4 : Region 14 n14a_mask [4,3,3,3,3,3,3] 35 4 20 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_3_3_4 : H (Region 14 n14a_mask [4,3,3,3,3,3,3] 35 4 20 none) := ⟨
+  of_certs [
   0xd4c282466a47b879b6958c73a91d31521db0a50c30,
   0xa695b874b976c837d4c28642a91d31521db0a50c30,
   0xa6b59749b876c837d4c28642a91d31521db0a50c30,
@@ -8738,12 +6702,10 @@ private theorem n14a_3_3_3_3_3_3_4 : Region 14 n14a_mask [4,3,3,3,3,3,3] 35 4 20
   0xa4d2c8376b5918b9a6429786c74d31521db0a50c30,
   0xd4a6b59738c28b967c427864a91d31521db0a50c30,
   0xd4a6b9738c28b5967c427864a91d31521db0a50c30,
-  0xd4c7695b828c24a6b9737864a91d31521db0a50c30] (by rfl)
+  0xd4c7695b828c24a6b9737864a91d31521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_3_5 : Region 14 n14a_mask [5,3,3,3,3,3,3] 35 5 19 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_3_3_5 : H (Region 14 n14a_mask [5,3,3,3,3,3,3] 35 5 19 none) := ⟨
+  of_certs [
   0x8c4a6b97395b86d47c287642a91d31521db0a50c30,
   0xc8b596a4b97386d47c287642a91d31521db0a50c30,
   0xc8b96a486b5973d47c287642a91d31521db0a50c30,
@@ -8752,70 +6714,42 @@ private theorem n14a_3_3_3_3_3_3_5 : Region 14 n14a_mask [5,3,3,3,3,3,3] 35 5 19
   0xa4d2c8376b5918b9642a9786c74d31521db0a50c30,
   0xd4a6b59738c2c78b96476824a91d31521db0a50c30,
   0xd4a6b9738c2c78b596476824a91d31521db0a50c30,
-  0xd4a6b978c2c738b596476824a91d31521db0a50c30] (by rfl)
+  0xd4a6b978c2c738b596476824a91d31521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_3_6 : Region 14 n14a_mask [6,3,3,3,3,3,3] 35 6 18 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_3_3_6 : H (Region 14 n14a_mask [6,3,3,3,3,3,3] 35 6 18 none) := ⟨
+  of_certs [
   0xb87695c79b64d4a6828c2473a91d31521db0a50c30,
   0xd4a6b59738c278b964c76824a91d31521db0a50c30,
   0xd4a695b87c2c86b974673824a91d31521db0a50c30,
   0xd4a69b87c2c86b5974673824a91d31521db0a50c30,
-  0xc78b596a4d479b68c2673824a91d31521db0a50c30] (by rfl)
+  0xc78b596a4d479b68c2673824a91d31521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_3_7 : Region 14 n14a_mask [7,3,3,3,3,3,3] 35 7 17 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_3_3_7 : H (Region 14 n14a_mask [7,3,3,3,3,3,3] 35 7 17 none) := ⟨
+  of_certs [
   0xd4795b68c2c78b964a673824a91d31521db0a50c30,
-  0xd479b68c2c78b5964a673824a91d31521db0a50c30] (by rfl)
+  0xd479b68c2c78b5964a673824a91d31521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_3_8 : Region 14 n14a_mask [8,3,3,3,3,3,3] 35 8 16 none :=
-  of_certs (hn:=by decide) [
-  0xd4a678c2b6824c798b596473a91d31521db0a50c30] (by rfl)
+private def n14a_3_3_3_3_3_3_8 : H (Region 14 n14a_mask [8,3,3,3,3,3,3] 35 8 16 none) := ⟨
+  of_certs [
+  0xd4a678c2b6824c798b596473a91d31521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_3_10 : Region 14 n14a_mask [10,3,3,3,3,3,3] 35 10 14 none :=
-  of_certs (hn:=by decide) [
-  0xc31d25974a68b05bd4673821b96c42d03a50a91c87] (by rfl)
+private def n14a_3_3_3_3_3_3_10 : H (Region 14 n14a_mask [10,3,3,3,3,3,3] 35 10 14 none) := ⟨
+  of_certs [
+  0xc31d25974a68b05bd4673821b96c42d03a50a91c87]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_3_11 : Region 14 n14a_mask [11,3,3,3,3,3,3] 35 11 13 none :=
-  of_certs (hn:=by decide) [
-  0xa9647c8b52d31d4a6b973821876c42951db0a50c30] (by rfl)
+private def n14a_3_3_3_3_3_3_11 : H (Region 14 n14a_mask [11,3,3,3,3,3,3] 35 11 13 none) := ⟨
+  of_certs [
+  0xa9647c8b52d31d4a6b973821876c42951db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_3_12 : Region 14 n14a_mask [12,3,3,3,3,3,3] 35 12 12 none :=
-  of_certs (hn:=by decide) [
-  0xa9b647c82d31b83796a4d125876c42951db0a50c30] (by rfl)
+private def n14a_3_3_3_3_3_3_12 : H (Region 14 n14a_mask [12,3,3,3,3,3,3] 35 12 12 none) := ⟨
+  of_certs [
+  0xa9b647c82d31b83796a4d125876c42951db0a50c30]⟩
 
-private theorem n14a_3_3_3_3_3_3 : Region 14 n14a_mask [3,3,3,3,3,3] 36 3 24 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_3_3_3_3_3_3_3
-  · exact n14a_3_3_3_3_3_3_4
-  · exact n14a_3_3_3_3_3_3_5
-  · exact n14a_3_3_3_3_3_3_6
-  · exact n14a_3_3_3_3_3_3_7
-  · exact n14a_3_3_3_3_3_3_8
-  · exact absent_region (by rfl)
-  · exact n14a_3_3_3_3_3_3_10
-  · exact n14a_3_3_3_3_3_3_11
-  · exact n14a_3_3_3_3_3_3_12
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_3_3_3_3_3_3 : H (Region 14 n14a_mask [3,3,3,3,3,3] 36 3 24 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_3_3_3_3_3_3_3.1, n14a_3_3_3_3_3_3_4.1, n14a_3_3_3_3_3_3_5.1, n14a_3_3_3_3_3_3_6.1, n14a_3_3_3_3_3_3_7.1, n14a_3_3_3_3_3_3_8.1, absent_region, n14a_3_3_3_3_3_3_10.1, n14a_3_3_3_3_3_3_11.1, n14a_3_3_3_3_3_3_12.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_4 : Region 14 n14a_mask [4,3,3,3,3,3] 36 4 23 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_3_4 : H (Region 14 n14a_mask [4,3,3,3,3,3] 36 4 23 none) := ⟨
+  of_certs [
   0xa95b8749b67c837d4c28642a691d31521db0a50c30,
   0xa9b87495b67c837d4c28642a691d31521db0a50c30,
   0xd4a95b837c29b678c478642a691d31521db0a50c30,
@@ -8847,12 +6781,10 @@ private theorem n14a_3_3_3_3_3_4 : Region 14 n14a_mask [4,3,3,3,3,3] 36 4 23 non
   0xc78b59a4d46738c279b6824a691d31521db0a50c30,
   0xc3152879bd46a0a596b8c748673d21d03b50a91c42,
   0xd4a6b597c2831d3769b8c427864a91521db0a50c30,
-  0xd4c28b596731d38c79b6a427864a91521db0a50c30] (by rfl)
+  0xd4c28b596731d38c79b6a427864a91521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_5 : Region 14 n14a_mask [5,3,3,3,3,3] 36 5 22 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_3_5 : H (Region 14 n14a_mask [5,3,3,3,3,3] 36 5 22 none) := ⟨
+  of_certs [
   0xd4c7682b59a68b973c8742a4691d31521db0a50c30,
   0xd4c7828c2476b6a958b973a4691d31521db0a50c30,
   0xa4d2c876b591a9b8697c4683742d31521db0a50c30,
@@ -8866,69 +6798,44 @@ private theorem n14a_3_3_3_3_3_5 : Region 14 n14a_mask [5,3,3,3,3,3] 36 5 22 non
   0xc28b9731d46a50b69524a05bd21d30c74876a91c83,
   0xd2c4a6b597831d469b8c7376824a91521db0a50c30,
   0xd38795b6a4c27c8b964d1376824a91521db0a50c30,
-  0xd4a6b597c83d2c469b873176824a91521db0a50c30] (by rfl)
+  0xd4a6b597c83d2c469b873176824a91521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_6 : Region 14 n14a_mask [6,3,3,3,3,3] 36 6 21 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_3_6 : H (Region 14 n14a_mask [6,3,3,3,3,3] 36 6 21 none) := ⟨
+  of_certs [
   0xd4a9b87c2c86974673824a6b591d31521db0a50c30,
   0xd479b8c2c7869a4673824a6b591d31521db0a50c30,
   0xc879a4282d4c768b96473a6b591d31521db0a50c30,
   0xc8764a59bd2130d4796a0d38251b50c42c73a91b86,
   0xa4d2c8376b591c78b9a64796824d31521db0a50c30,
   0xd4a95b6738c2c78b91a64796824d31521db0a50c30,
-  0xd4a9b6738c2c78b591a64796824d31521db0a50c30] (by rfl)
+  0xd4a9b6738c2c78b591a64796824d31521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_7 : Region 14 n14a_mask [7,3,3,3,3,3] 36 7 20 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_3_7 : H (Region 14 n14a_mask [7,3,3,3,3,3] 36 7 20 none) := ⟨
+  of_certs [
   0xa4d2c8376b59178b9a64c796824d31521db0a50c30,
   0xa4d2c786b591c8b9a6746973824d31521db0a50c30,
   0xd4a95b687c2c8b91a6746973824d31521db0a50c30,
-  0xd476a9b8c2a4c786b5916973824d31521db0a50c30] (by rfl)
+  0xd476a9b8c2a4c786b5916973824d31521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_8 : Region 14 n14a_mask [8,3,3,3,3,3] 36 8 19 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_3_8 : H (Region 14 n14a_mask [8,3,3,3,3,3] 36 8 19 none) := ⟨
+  of_certs [
   0xa64d2c78b91c86b5974a9673824d31521db0a50c30,
-  0xd4795b68c2c78b91a64a9673824d31521db0a50c30] (by rfl)
+  0xd4795b68c2c78b91a64a9673824d31521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_9 : Region 14 n14a_mask [9,3,3,3,3,3] 36 9 18 none :=
-  of_certs (hn:=by decide) [
-  0x8b9a67c428c2d46973a4786b591d31521db0a50c30] (by rfl)
+private def n14a_3_3_3_3_3_9 : H (Region 14 n14a_mask [9,3,3,3,3,3] 36 9 18 none) := ⟨
+  of_certs [
+  0x8b9a67c428c2d46973a4786b591d31521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_3_13 : Region 14 n14a_mask [13,3,3,3,3,3] 36 13 14 none :=
-  of_certs (hn:=by decide) [
-  0xdb82c4697315a0d38c74a6b9521876d42a91b50c30] (by rfl)
+private def n14a_3_3_3_3_3_13 : H (Region 14 n14a_mask [13,3,3,3,3,3] 36 13 14 none) := ⟨
+  of_certs [
+  0xdb82c4697315a0d38c74a6b9521876d42a91b50c30]⟩
 
-private theorem n14a_3_3_3_3_3 : Region 14 n14a_mask [3,3,3,3,3] 37 3 27 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_3_3_3_3_3_3
-  · exact n14a_3_3_3_3_3_4
-  · exact n14a_3_3_3_3_3_5
-  · exact n14a_3_3_3_3_3_6
-  · exact n14a_3_3_3_3_3_7
-  · exact n14a_3_3_3_3_3_8
-  · exact n14a_3_3_3_3_3_9
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact n14a_3_3_3_3_3_13
-  · exact absent_region (by rfl)
+private def n14a_3_3_3_3_3 : H (Region 14 n14a_mask [3,3,3,3,3] 37 3 27 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_3_3_3_3_3_3.1, n14a_3_3_3_3_3_4.1, n14a_3_3_3_3_3_5.1, n14a_3_3_3_3_3_6.1, n14a_3_3_3_3_3_7.1, n14a_3_3_3_3_3_8.1, n14a_3_3_3_3_3_9.1, absent_region, absent_region, absent_region, n14a_3_3_3_3_3_13.1, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_4 : Region 14 n14a_mask [4,3,3,3,3] 37 4 26 none :=
-  of_certs (hn:=by decide) [
+set_option maxHeartbeats 0 in
+private def n14a_3_3_3_3_4 : H (Region 14 n14a_mask [4,3,3,3,3] 37 4 26 none) := ⟨
+  of_certs [
   0xa9b876b5968c46d382c742d4a19731521db0a50c30,
   0xa9b86d38c2b695c7648742d4a19731521db0a50c30,
   0xd38b9a67c2b596c8748642d4a19731521db0a50c30,
@@ -8983,12 +6890,10 @@ private theorem n14a_3_3_3_3_4 : Region 14 n14a_mask [4,3,3,3,3] 37 4 26 none :=
   0xd4a9b687c2c8b596746a1d38249731521db0a50c30,
   0xc786b59a4d4769b8c26a1d38249731521db0a50c30,
   0xd38c791524a6b0a95bd4c28731b968764d21a50c30,
-  0xa6bd378c42591d4a97c28315b0b968764d21a50c30] (by rfl)
+  0xa6bd378c42591d4a97c28315b0b968764d21a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_5 : Region 14 n14a_mask [5,3,3,3,3] 37 5 25 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_5 : H (Region 14 n14a_mask [5,3,3,3,3] 37 5 25 none) := ⟨
+  of_certs [
   0x87c42d2c83d4a91a13769746bb8695521db0a50c30,
   0x8b59a67c42b9786c2d38d4691a4731521db0a50c30,
   0x86b597c42a9b876c2d38d4691a4731521db0a50c30,
@@ -9010,12 +6915,10 @@ private theorem n14a_3_3_3_3_5 : Region 14 n14a_mask [5,3,3,3,3] 37 5 25 none :=
   0xd4c769b83d2c86b591a978246a4731521db0a50c30,
   0xd4c769b83a91d2c86b5978246a4731521db0a50c30,
   0xd315a6b97428c0a46952db830d4c21c73b50a91876,
-  0xa4d25b968c731d38b6a974c2187642951db0a50c30] (by rfl)
+  0xa4d25b968c731d38b6a974c2187642951db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_6 : Region 14 n14a_mask [6,3,3,3,3] 37 6 24 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_6 : H (Region 14 n14a_mask [6,3,3,3,3] 37 6 24 none) := ⟨
+  of_certs [
   0xa9b674d4c873c79682d246a1b83195521db0a50c30,
   0xa4d382c76b91a95b86978c46d24731521db0a50c30,
   0xc76b9a4d382a195b86978c46d24731521db0a50c30,
@@ -9026,61 +6929,37 @@ private theorem n14a_3_3_3_3_6 : Region 14 n14a_mask [6,3,3,3,3] 37 6 24 none :=
   0xd4697c83c4a9b682a678b591d24731521db0a50c30,
   0xdb96a5137428c0a4c2597830d467c3b86b50a91d21,
   0xa4c2d3876b591d46a9b8c731796824521db0a50c30,
-  0xd4a95b67c831d378b91a64c2796824521db0a50c30] (by rfl)
+  0xd4a95b67c831d378b91a64c2796824521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_7 : Region 14 n14a_mask [7,3,3,3,3] 37 7 23 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_7 : H (Region 14 n14a_mask [7,3,3,3,3] 37 7 23 none) := ⟨
+  of_certs [
   0xd2c86b591a4d3876b97c428a964731521db0a50c30,
   0xd4a678c2d386b591b97c428a964731521db0a50c30,
   0xdb96a5137428c0c3d467952a4c7830d21b50a91b86,
   0xa95b6874c2d31d4a67c8b916973824521db0a50c30,
-  0xd2c4a678b591a9b68c74d316973824521db0a50c30] (by rfl)
+  0xd2c4a678b591a9b68c74d316973824521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_8 : Region 14 n14a_mask [8,3,3,3,3] 37 8 22 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_8 : H (Region 14 n14a_mask [8,3,3,3,3] 37 8 22 none) := ⟨
+  of_certs [
   0xa4db68213c7950d25b8730c83d19b0c42a51a96764,
   0xa64795b8c2d31d4c786b91a9673824521db0a50c30,
   0xd3795b68c4a1d2c78b9a6476913824521db0a50c30,
-  0xd46a95b87c2d379b68c4a176913824521db0a50c30] (by rfl)
+  0xd46a95b87c2d379b68c4a176913824521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_9 : Region 14 n14a_mask [9,3,3,3,3] 37 9 21 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_3_9 : H (Region 14 n14a_mask [9,3,3,3,3] 37 9 21 none) := ⟨
+  of_certs [
   0xd2c86b5974a1d378b9a64c76913824521db0a50c30,
-  0xd4a6b5978c273d1a9b864c76913824521db0a50c30] (by rfl)
+  0xd4a6b5978c273d1a9b864c76913824521db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_3_10 : Region 14 n14a_mask [10,3,3,3,3] 37 10 20 none :=
-  of_certs (hn:=by decide) [
-  0xd4c76a9b83d2c87964a1b682473195521db0a50c30] (by rfl)
+private def n14a_3_3_3_3_10 : H (Region 14 n14a_mask [10,3,3,3,3] 37 10 20 none) := ⟨
+  of_certs [
+  0xd4c76a9b83d2c87964a1b682473195521db0a50c30]⟩
 
-private theorem n14a_3_3_3_3 : Region 14 n14a_mask [3,3,3,3] 38 3 30 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_3_3_3_3_3
-  · exact n14a_3_3_3_3_4
-  · exact n14a_3_3_3_3_5
-  · exact n14a_3_3_3_3_6
-  · exact n14a_3_3_3_3_7
-  · exact n14a_3_3_3_3_8
-  · exact n14a_3_3_3_3_9
-  · exact n14a_3_3_3_3_10
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_3_3_3_3 : H (Region 14 n14a_mask [3,3,3,3] 38 3 30 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_3_3_3_3_3.1, n14a_3_3_3_3_4.1, n14a_3_3_3_3_5.1, n14a_3_3_3_3_6.1, n14a_3_3_3_3_7.1, n14a_3_3_3_3_8.1, n14a_3_3_3_3_9.1, n14a_3_3_3_3_10.1, absent_region, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_4_4 : Region 14 n14a_mask [4,4,3,3,3] 37 4 25 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_4_4 : H (Region 14 n14a_mask [4,4,3,3,3] 37 4 25 none) := ⟨
+  of_certs [
   0x9b831a6796b59c864d473c782d251a421db0a50c30,
   0xd476a9b83b5968c46c782d2519731a421db0a50c30,
   0xd4769b83b59a68c46c782d2519731a421db0a50c30,
@@ -9125,12 +7004,10 @@ private theorem n14a_3_3_3_4_4 : Region 14 n14a_mask [4,4,3,3,3] 37 4 25 none :=
   0xd4c769b83d2c86a951b5287469731a421db0a50c30,
   0xd4c869b51b83d2c76a95287469731a421db0a50c30,
   0xdb96a5137428c0a4d12597830c764d3c2b50a91b86,
-  0xd382c746a9b51952d4c8b67319786a421db0a50c30] (by rfl)
+  0xd382c746a9b51952d4c8b67319786a421db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_4_5 : Region 14 n14a_mask [5,4,3,3,3] 37 5 24 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_4_5 : H (Region 14 n14a_mask [5,4,3,3,3] 37 5 24 none) := ⟨
+  of_certs [
   0xd386a97c278c46b952896b51d4731a421db0a50c30,
   0xd38764c2a97c86b952896b51d4731a421db0a50c30,
   0xa9b8c76d3864c27952896b51d4731a421db0a50c30,
@@ -9150,12 +7027,10 @@ private theorem n14a_3_3_3_4_5 : Region 14 n14a_mask [5,4,3,3,3] 37 5 24 none :=
   0xc8b59a64d38697c29b678251d4731a421db0a50c30,
   0xdb5a97c8642130a674c3d250c28b0d4a1b96951873,
   0xd382c479a6b51952d468c7319b876a421db0a50c30,
-  0xd4c25b6837919513d28c746a9b876a421db0a50c30] (by rfl)
+  0xd4c25b6837919513d28c746a9b876a421db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_4_6 : Region 14 n14a_mask [6,4,3,3,3] 37 6 23 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_4_6 : H (Region 14 n14a_mask [6,4,3,3,3] 37 6 23 none) := ⟨
+  of_certs [
   0xc4d3876b952a97c86b51d28964731a421db0a50c30,
   0xd4c8b6a95183d2c7679b528964731a421db0a50c30,
   0xd4c879b51c2d38b676a9528964731a421db0a50c30,
@@ -9163,53 +7038,32 @@ private theorem n14a_3_3_3_4_6 : Region 14 n14a_mask [6,4,3,3,3] 37 6 23 none :=
   0xd4c79b83d2c86b5176a9528964731a421db0a50c30,
   0xdb96a5137428c0a4d3c7950c46b52b830d21a91876,
   0xd4c73825b6a9159768c2d319b8746a421db0a50c30,
-  0xd382c79a6b51952d4c867319b8746a421db0a50c30] (by rfl)
+  0xd382c79a6b51952d4c867319b8746a421db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_4_7 : Region 14 n14a_mask [7,4,3,3,3] 37 7 22 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_4_7 : H (Region 14 n14a_mask [7,4,3,3,3] 37 7 22 none) := ⟨
+  of_certs [
   0xd4c76b8391d2c876a9b5285964731a421db0a50c30,
   0xdb5a97c8642130a1d3c250c4d28b0a674b96951873,
   0x9a6b5287c4d31d2c8679519b83746a421db0a50c30,
   0xd4c7825b6a9159768c2d319b83746a421db0a50c30,
-  0xd4c25b68791d28c76a95139b83746a421db0a50c30] (by rfl)
+  0xd4c25b68791d28c76a95139b83746a421db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_4_8 : Region 14 n14a_mask [8,4,3,3,3] 37 8 21 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_4_8 : H (Region 14 n14a_mask [8,4,3,3,3] 37 8 21 none) := ⟨
+  of_certs [
   0x5b9a682d4c731c8b6795291d38746a421db0a50c30,
   0xd382c79a6b51d4c8769528b913746a421db0a50c30,
-  0xd28c79a6b51c4d38769528b913746a421db0a50c30] (by rfl)
+  0xd28c79a6b51c4d38769528b913746a421db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_4_9 : Region 14 n14a_mask [9,4,3,3,3] 37 9 20 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_4_9 : H (Region 14 n14a_mask [9,4,3,3,3] 37 9 20 none) := ⟨
+  of_certs [
   0xd4c879a6b52c7691d3828b9513746a421db0a50c30,
-  0xd38c796b52d4c2876a918b9513746a421db0a50c30] (by rfl)
+  0xd38c796b52d4c2876a918b9513746a421db0a50c30]⟩
 
-private theorem n14a_3_3_3_4 : Region 14 n14a_mask [4,3,3,3] 38 4 29 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_3_3_3_4_4
-  · exact n14a_3_3_3_4_5
-  · exact n14a_3_3_3_4_6
-  · exact n14a_3_3_3_4_7
-  · exact n14a_3_3_3_4_8
-  · exact n14a_3_3_3_4_9
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_3_3_3_4 : H (Region 14 n14a_mask [4,3,3,3] 38 4 29 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_3_3_3_4_4.1, n14a_3_3_3_4_5.1, n14a_3_3_3_4_6.1, n14a_3_3_3_4_7.1, n14a_3_3_3_4_8.1, n14a_3_3_3_4_9.1, absent_region, absent_region, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_5 : Region 14 n14a_mask [5,3,3,3] 38 5 28 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_5 : H (Region 14 n14a_mask [5,3,3,3] 38 5 28 none) := ⟨
+  of_certs [
   0xd4c76b51a9b86d38c287952a473196421db0a50c30,
   0xd386b51a9b876c4d28c7952a473196421db0a50c30,
   0xd386b9a47c251b8795c4d28a673196421db0a50c30,
@@ -9243,12 +7097,10 @@ private theorem n14a_3_3_3_5 : Region 14 n14a_mask [5,3,3,3] 38 5 28 none :=
   0xd4a95b687c2c83d1a6749b82513796421db0a50c30,
   0xd4a9b687c2d38b5976a14c82513796421db0a50c30,
   0xd4c876b9a1c2d38b5974a682513796421db0a50c30,
-  0xd1382c4796b5a0b8c73d246a1950db9a4876521c30] (by rfl)
+  0xd1382c4796b5a0b8c73d246a1950db9a4876521c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_6 : Region 14 n14a_mask [6,3,3,3] 38 6 27 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_6 : H (Region 14 n14a_mask [6,3,3,3] 38 6 27 none) := ⟨
+  of_certs [
   0xd4a9b87c2c869745b6a19d38251376421db0a50c30,
   0xd479b8c2c7869a45b6a19d38251376421db0a50c30,
   0xd4a9683c478b52d28c791a6b951376421db0a50c30,
@@ -9263,70 +7115,45 @@ private theorem n14a_3_3_3_6 : Region 14 n14a_mask [6,3,3,3] 38 6 27 none :=
   0xd4a695b87c2b9a1d386c4791528376421db0a50c30,
   0xd4a69b87c2b59a1d386c4791528376421db0a50c30,
   0xc786b59a4d2c8b96a1d47915283376421db0a50c30,
-  0xd387c24a6915b0a9528c4db673179b864d21a50c30] (by rfl)
+  0xd387c24a6915b0a9528c4db673179b864d21a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_7 : Region 14 n14a_mask [7,3,3,3] 38 7 26 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_7 : H (Region 14 n14a_mask [7,3,3,3] 38 7 26 none) := ⟨
+  of_certs [
   0x9b6a4d2c7831c8b597469a1528d376421db0a50c30,
   0xd4a695b87c2c831a9746b91528d376421db0a50c30,
   0xd4a95b87c2c831a69746b91528d376421db0a50c30,
   0xd4a69b87c2b59a1386c4791528d376421db0a50c30,
   0xc786b59a4974d2c831b96a1528d376421db0a50c30,
   0xa4c7386bd21950c879b524d130d3c28b0a51a96764,
-  0xa9b67c4d38251d2c8b596a47319786421db0a50c30] (by rfl)
+  0xa9b67c4d38251d2c8b596a47319786421db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_8 : Region 14 n14a_mask [8,3,3,3] 38 8 25 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_8 : H (Region 14 n14a_mask [8,3,3,3] 38 8 25 none) := ⟨
+  of_certs [
   0xd4c795b82c869a152b6a47319d3876421db0a50c30,
   0xc379b821d46a508674c2db513b69524a0c87a91d30,
-  0xa4d382c796b51d259a68c47319b876421db0a50c30] (by rfl)
+  0xa4d382c796b51d259a68c47319b876421db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_9 : Region 14 n14a_mask [9,3,3,3] 38 9 24 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_9 : H (Region 14 n14a_mask [9,3,3,3] 38 9 24 none) := ⟨
+  of_certs [
   0xdb5a97c8642130a674d3c250c4a1d28b0b96951873,
   0xa95b6874c2d31d4a697c82519b8376421db0a50c30,
-  0xd2c4786b59a1d4a697c825139b8376421db0a50c30] (by rfl)
+  0xd2c4786b59a1d4a697c825139b8376421db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_10 : Region 14 n14a_mask [10,3,3,3] 38 10 23 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_3_10 : H (Region 14 n14a_mask [10,3,3,3] 38 10 23 none) := ⟨
+  of_certs [
   0x52c786b9a4d31d28c4796a195b8376421db0a50c30,
-  0xd4a9b687c251a6974c82d3195b8376421db0a50c30] (by rfl)
+  0xd4a9b687c251a6974c82d3195b8376421db0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_3_11 : Region 14 n14a_mask [11,3,3,3] 38 11 22 none :=
-  of_certs (hn:=by decide) [
-  0xd2c4786b9a1d4a679152837c8b5964213db0a50c30] (by rfl)
+private def n14a_3_3_3_11 : H (Region 14 n14a_mask [11,3,3,3] 38 11 22 none) := ⟨
+  of_certs [
+  0xd2c4786b9a1d4a679152837c8b5964213db0a50c30]⟩
 
-private theorem n14a_3_3_3 : Region 14 n14a_mask [3,3,3] 39 3 33 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_3_3_3_3
-  · exact n14a_3_3_3_4
-  · exact n14a_3_3_3_5
-  · exact n14a_3_3_3_6
-  · exact n14a_3_3_3_7
-  · exact n14a_3_3_3_8
-  · exact n14a_3_3_3_9
-  · exact n14a_3_3_3_10
-  · exact n14a_3_3_3_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_3_3_3 : H (Region 14 n14a_mask [3,3,3] 39 3 33 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_3_3_3_3.1, n14a_3_3_3_4.1, n14a_3_3_3_5.1, n14a_3_3_3_6.1, n14a_3_3_3_7.1, n14a_3_3_3_8.1, n14a_3_3_3_9.1, n14a_3_3_3_10.1, n14a_3_3_3_11.1, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_4_4 : Region 14 n14a_mask [4,4,3,3] 38 4 28 none :=
-  of_certs (hn:=by decide) [
+set_option maxHeartbeats 0 in
+private def n14a_3_3_4_4 : H (Region 14 n14a_mask [4,4,3,3] 38 4 28 none) := ⟨
+  of_certs [
   0xd4c282478c76a469b6a5db839731d1a0b950521c30,
   0xd476a9b0b5968c46db83c782d2519731a421a50c30,
   0xd4769b0b59a68c46db83c782d2519731a421a50c30,
@@ -9401,12 +7228,10 @@ private theorem n14a_3_3_4_4 : Region 14 n14a_mask [4,4,3,3] 38 4 28 none :=
   0xc4d386a9b52967c8bd15b0d287469731a421a50c30,
   0xd4c7695b83db9a68c251b0d287469731a421a50c30,
   0xd4c86a95b09b83d2c76bd15287469731a421a50c30,
-  0xb67c4d382591a0db8c24a6973150b9a57864d21c30] (by rfl)
+  0xb67c4d382591a0db8c24a6973150b9a57864d21c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_4_5 : Region 14 n14a_mask [5,4,3,3] 38 5 27 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_4_5 : H (Region 14 n14a_mask [5,4,3,3] 38 5 27 none) := ⟨
+  of_certs [
   0xdb9a683b8c46d47c28795296731d15b0a421a50c30,
   0xd47c83db64c2a9b868795296731d15b0a421a50c30,
   0xc4783db6a952c8b9764d2896731d15b0a421a50c30,
@@ -9435,12 +7260,10 @@ private theorem n14a_3_3_4_5 : Region 14 n14a_mask [5,4,3,3] 38 5 27 none :=
   0xc4d3876a952db697c828b913746d15b0a421a50c30,
   0xc79a6bd382d4c8769528b913746d15b0a421a50c30,
   0xdb6a978c4d38b967c2952864731d15b0a421a50c30,
-  0xd3825197c4a6b0a95bd2c8647319b876d421a50c30] (by rfl)
+  0xd3825197c4a6b0a95bd2c8647319b876d421a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_4_6 : Region 14 n14a_mask [6,4,3,3] 38 6 26 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_4_6 : H (Region 14 n14a_mask [6,4,3,3] 38 6 26 none) := ⟨
+  of_certs [
   0xdb9a68c2b87c46379528d47691d315b0a421a50c30,
   0xc8b9a64db687c2379528d47691d315b0a421a50c30,
   0xdb5a97c8642130d376a1b874a0c38250d4c2b96951,
@@ -9454,63 +7277,40 @@ private theorem n14a_3_3_4_6 : Region 14 n14a_mask [6,4,3,3] 38 6 26 none :=
   0xd4c78b6a918c2db97695283746d315b0a421a50c30,
   0xdb9a687c4d2c8b679195283746d315b0a421a50c30,
   0xd3825197c4a6b0a95bd2c867319b8746d421a50c30,
-  0xa4c76bd382591d2c86a97315b09b8746d421a50c30] (by rfl)
+  0xa4c76bd382591d2c86a97315b09b8746d421a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_4_7 : Region 14 n14a_mask [7,4,3,3] 38 7 25 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_4_7 : H (Region 14 n14a_mask [7,4,3,3] 38 7 25 none) := ⟨
+  of_certs [
   0x9a68c2d4731db679519b87c46d3825b0a421a50c30,
   0xd4c78b6a918c2db9769513746d3825b0a421a50c30,
   0xdb9a687c4d2c8b67919513746d3825b0a421a50c30,
   0xd4c78b6918c2db976a9513746d3825b0a421a50c30,
   0xd382c476a915b0d259b68c731978bd46a421a50c30,
-  0xd382c76a915b0d259b68c4731978bd46a421a50c30] (by rfl)
+  0xd382c76a915b0d259b68c4731978bd46a421a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_4_8 : Region 14 n14a_mask [8,4,3,3] 38 8 24 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_4_8 : H (Region 14 n14a_mask [8,4,3,3] 38 8 24 none) := ⟨
+  of_certs [
   0xdb6a9783c768b952d28c4691d47315b0a421a50c30,
   0xd4c251379a68b0d38c76b5919bd28746a421a50c30,
   0xd376a9152c8b0d4c795b68319bd28746a421a50c30,
-  0xd4c25976b831d37c86a915b09bd28746a421a50c30] (by rfl)
+  0xd4c25976b831d37c86a915b09bd28746a421a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_4_9 : Region 14 n14a_mask [9,4,3,3] 38 9 23 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_4_9 : H (Region 14 n14a_mask [9,4,3,3] 38 9 23 none) := ⟨
+  of_certs [
   0xd4c2513879a6b0db5967c828b91d3746a421a50c30,
   0xd319a687c25b0d4c8b679519bd283746a421a50c30,
-  0xd4c25b876a91597c86b0d319bd283746a421a50c30] (by rfl)
+  0xd4c25b876a91597c86b0d319bd283746a421a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_4_10 : Region 14 n14a_mask [10,4,3,3] 38 10 22 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_4_10 : H (Region 14 n14a_mask [10,4,3,3] 38 10 22 none) := ⟨
+  of_certs [
   0xc4d3879a6b52967c8b0d1582db913746a421a50c30,
-  0xd38b697c251d4c876a95b082db913746a421a50c30] (by rfl)
+  0xd38b697c251d4c876a95b082db913746a421a50c30]⟩
 
-private theorem n14a_3_3_4 : Region 14 n14a_mask [4,3,3] 39 4 32 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_3_3_4_4
-  · exact n14a_3_3_4_5
-  · exact n14a_3_3_4_6
-  · exact n14a_3_3_4_7
-  · exact n14a_3_3_4_8
-  · exact n14a_3_3_4_9
-  · exact n14a_3_3_4_10
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_3_3_4 : H (Region 14 n14a_mask [4,3,3] 39 4 32 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_3_3_4_4.1, n14a_3_3_4_5.1, n14a_3_3_4_6.1, n14a_3_3_4_7.1, n14a_3_3_4_8.1, n14a_3_3_4_9.1, n14a_3_3_4_10.1, absent_region, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_5 : Region 14 n14a_mask [5,3,3] 39 5 31 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_5 : H (Region 14 n14a_mask [5,3,3] 39 5 31 none) := ⟨
+  of_certs [
   0xdb67c4a9b86d38c287952a473196421d15b0a50c30,
   0xc783db6a9528b976c4d28a473196421d15b0a50c30,
   0xd4c76a9b83bd2c8679528a473196421d15b0a50c30,
@@ -9560,12 +7360,10 @@ private theorem n14a_3_3_5 : Region 14 n14a_mask [5,3,3] 39 5 31 none :=
   0xa6bd387c42591d4a9768c28b9647312d15b0a50c30,
   0xa6783d4c2591db68c79a428b9647312d15b0a50c30,
   0xc83db679a42a687c4d25918b9647312d15b0a50c30,
-  0xa6bd4c28791d38c769a4259b8647312d15b0a50c30] (by rfl)
+  0xa6bd4c28791d38c769a4259b8647312d15b0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_6 : Region 14 n14a_mask [6,3,3] 39 6 30 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_6 : H (Region 14 n14a_mask [6,3,3] 39 6 30 none) := ⟨
+  of_certs [
   0xa68c74db69a178b913c4d382976425d215b0a50c30,
   0xd38b952c76a1bd4c8679a428964731d215b0a50c30,
   0xd3867c259a19bd4c87b6a428964731d215b0a50c30,
@@ -9588,12 +7386,10 @@ private theorem n14a_3_3_6 : Region 14 n14a_mask [6,3,3] 39 6 30 none :=
   0xa9b8c764d31c4a6bd1978273869524d215b0a50c30,
   0xd382c476b9a1db8c796a4687319524d215b0a50c30,
   0xc79b6a4d382c8bd1a9674687319524d215b0a50c30,
-  0xc4d379b682db8c74a6919a13876425d215b0a50c30] (by rfl)
+  0xc4d379b682db8c74a6919a13876425d215b0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_7 : Region 14 n14a_mask [7,3,3] 39 7 29 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_7 : H (Region 14 n14a_mask [7,3,3] 39 7 29 none) := ⟨
+  of_certs [
   0xc79b86a4bd2c8763d19528a964731d4215b0a50c30,
   0xdb5a97c8642130c476a150d3c2591b82d4a0b96873,
   0xa4c795286bd31d2c876a919b83746d4215b0a50c30,
@@ -9603,66 +7399,40 @@ private theorem n14a_3_3_7 : Region 14 n14a_mask [7,3,3] 39 7 29 none :=
   0xc4a6bd387952d1a967c828b913746d4215b0a50c30,
   0xdb69782c4a1d38c76a9528b913746d4215b0a50c30,
   0xd38b697c4a1a9bd2c876825913746d4215b0a50c30,
-  0xd38b6a97c2db9678c4a1825913746d4215b0a50c30] (by rfl)
+  0xd38b6a97c2db9678c4a1825913746d4215b0a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_8 : Region 14 n14a_mask [8,3,3] 39 8 28 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_8 : H (Region 14 n14a_mask [8,3,3] 39 8 28 none) := ⟨
+  of_certs [
   0xd2c4a96b8731db97c86476a19524d38215b0a50c30,
   0xd2c478b69a1db97c86a467319524d38215b0a50c30,
   0xd479a6b8c2db9687c4a167319524d38215b0a50c30,
   0xd47c8b69a1c2db97864a67319524d38215b0a50c30,
-  0xd1382c4769b5a0b68c73d24a1950db879a64521c30] (by rfl)
+  0xd1382c4769b5a0b68c73d24a1950db879a64521c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_9 : Region 14 n14a_mask [9,3,3] 39 9 27 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_9 : H (Region 14 n14a_mask [9,3,3] 39 9 27 none) := ⟨
+  of_certs [
   0xd4a9b6782db8c796a1864c25913d374215b0a50c30,
-  0xd382519a4c76b0a695b8c2d4731db9786421a50c30] (by rfl)
+  0xd382519a4c76b0a695b8c2d4731db9786421a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_10 : Region 14 n14a_mask [10,3,3] 39 10 26 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_10 : H (Region 14 n14a_mask [10,3,3] 39 10 26 none) := ⟨
+  of_certs [
   0xd4c731a96825b0d2c8b6a479519bd3876421a50c30,
-  0x59a6b8c2d4731d1a4c796825b09bd3876421a50c30] (by rfl)
+  0x59a6b8c2d4731d1a4c796825b09bd3876421a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_11 : Region 14 n14a_mask [11,3,3] 39 11 25 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_3_11 : H (Region 14 n14a_mask [11,3,3] 39 11 25 none) := ⟨
+  of_certs [
   0xd4c7315286a9b0d2c8b6974a195bd3876421a50c30,
-  0xd2c8b596a4731a97c4db682519b0d3876421a50c30] (by rfl)
+  0xd2c8b596a4731a97c4db682519b0d3876421a50c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_3_12 : Region 14 n14a_mask [12,3,3] 39 12 24 none :=
-  of_certs (hn:=by decide) [
-  0xd47c8259b6a1768bd2c4a913d387964215b0a50c30] (by rfl)
+private def n14a_3_3_12 : H (Region 14 n14a_mask [12,3,3] 39 12 24 none) := ⟨
+  of_certs [
+  0xd47c8259b6a1768bd2c4a913d387964215b0a50c30]⟩
 
-private theorem n14a_3_3 : Region 14 n14a_mask [3,3] 40 3 36 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_3_3_3
-  · exact n14a_3_3_4
-  · exact n14a_3_3_5
-  · exact n14a_3_3_6
-  · exact n14a_3_3_7
-  · exact n14a_3_3_8
-  · exact n14a_3_3_9
-  · exact n14a_3_3_10
-  · exact n14a_3_3_11
-  · exact n14a_3_3_12
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_3_3 : H (Region 14 n14a_mask [3,3] 40 3 36 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_3_3_3.1, n14a_3_3_4.1, n14a_3_3_5.1, n14a_3_3_6.1, n14a_3_3_7.1, n14a_3_3_8.1, n14a_3_3_9.1, n14a_3_3_10.1, n14a_3_3_11.1, n14a_3_3_12.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_4_4 : Region 14 n14a_mask [4,4,4,3] 38 4 27 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_4_4 : H (Region 14 n14a_mask [4,4,4,3] 38 4 27 none) := ⟨
+  of_certs [
   0xd25a9b0b695a674c864db83c7829731d421a150c30,
   0xa9b67483d0ba695c864c782db529731d421a150c30,
   0xd382c74a9b08b67a695c864db529731d421a150c30,
@@ -9723,12 +7493,10 @@ private theorem n14a_3_4_4_4 : Region 14 n14a_mask [4,4,4,3] 38 4 27 none :=
   0xd38c769a5b0a4c2db86b95287469731d421a150c30,
   0xd2c4a968b0a5bd38c76b95287469731d421a150c30,
   0xdb6a47c83c468b9a52d287695b09731d421a150c30,
-  0xd4c25a687319b0d38c76b59a4217964db82a150c30] (by rfl)
+  0xd4c25a687319b0d38c76b59a4217964db82a150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_4_5 : Region 14 n14a_mask [5,4,4,3] 38 5 26 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_4_5 : H (Region 14 n14a_mask [5,4,4,3] 38 5 26 none) := ⟨
+  of_certs [
   0xdb8c7395a6ba9764c478296831d25b0d421a150c30,
   0xdb64a597c83a9b8674c2896731d25b0d421a150c30,
   0xdb6a597c838b9a4764c2896731d25b0d421a150c30,
@@ -9754,12 +7522,10 @@ private theorem n14a_3_4_4_5 : Region 14 n14a_mask [5,4,4,3] 38 5 26 none :=
   0xdb6a597c839a4c28768b913746d25b0d421a150c30,
   0xdb6a97c83c4a5967828b913746d25b0d421a150c30,
   0xd2c7468319a5b08c4a6bd379529b876d421a150c30,
-  0x95a47c2db6831d379a64c825b09b876d421a150c30] (by rfl)
+  0x95a47c2db6831d379a64c825b09b876d421a150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_4_6 : Region 14 n14a_mask [6,4,4,3] 38 6 25 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_4_6 : H (Region 14 n14a_mask [6,4,4,3] 38 6 25 none) := ⟨
+  of_certs [
   0xc86a974a5b964db87c2952831d376b0d421a150c30,
   0x96a5bd2c47831a9b864c79528d376b0d421a150c30,
   0x9a5bd2c46831a69b874c79528d376b0d421a150c30,
@@ -9770,61 +7536,38 @@ private theorem n14a_3_4_4_6 : Region 14 n14a_mask [6,4,4,3] 38 6 25 none :=
   0xdb86a97c29b5a4c8317469528d376b0d421a150c30,
   0xdb879a4c26a5b9138c7469528d376b0d421a150c30,
   0xd286a4c73195b0c83db679a529b8746d421a150c30,
-  0xd2c768319a5b08c4a6bd379529b8746d421a150c30] (by rfl)
+  0xd2c768319a5b08c4a6bd379529b8746d421a150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_4_7 : Region 14 n14a_mask [7,4,4,3] 38 7 24 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_4_7 : H (Region 14 n14a_mask [7,4,4,3] 38 7 24 none) := ⟨
+  of_certs [
   0xdb86a597c29a4c876b913746d3825b0d421a150c30,
   0xc78b695a48c2db976a913746d3825b0d421a150c30,
   0xc87695a4db6a97c29b864731d3825b0d421a150c30,
   0xd3195287c4a6b0db5a9768c29b83746d421a150c30,
   0xd3197c286a5b0db678c4a9529b83746d421a150c30,
-  0x9a52c786bd31d28c4a6795b09b83746d421a150c30] (by rfl)
+  0x9a52c786bd31d28c4a6795b09b83746d421a150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_4_8 : Region 14 n14a_mask [8,4,4,3] 38 8 23 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_4_8 : H (Region 14 n14a_mask [8,4,4,3] 38 8 23 none) := ⟨
+  of_certs [
   0xd3197c4a5286b0db9a678c295b83746d421a150c30,
   0xd387952c4a6b0db5a967c828b913746d421a150c30,
-  0xd382c769a5b0db6a4c879528b913746d421a150c30] (by rfl)
+  0xd382c769a5b0db6a4c879528b913746d421a150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_4_9 : Region 14 n14a_mask [9,4,4,3] 38 9 22 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_4_9 : H (Region 14 n14a_mask [9,4,4,3] 38 9 22 none) := ⟨
+  of_certs [
   0xd3825a4c796b0db9a678c28b5913746d421a150c30,
   0xd25a4c8769b0c79a6bd3828b5913746d421a150c30,
-  0xc783db96a52d28c4a976b08b5913746d421a150c30] (by rfl)
+  0xc783db96a52d28c4a976b08b5913746d421a150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_4_10 : Region 14 n14a_mask [10,4,4,3] 38 10 21 none :=
-  of_certs (hn:=by decide) [
-  0xdb5a4c79683a9b0d2c876b825913746d421a150c30] (by rfl)
+private def n14a_3_4_4_10 : H (Region 14 n14a_mask [10,4,4,3] 38 10 21 none) := ⟨
+  of_certs [
+  0xdb5a4c79683a9b0d2c876b825913746d421a150c30]⟩
 
-private theorem n14a_3_4_4 : Region 14 n14a_mask [4,4,3] 39 4 31 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_3_4_4_4
-  · exact n14a_3_4_4_5
-  · exact n14a_3_4_4_6
-  · exact n14a_3_4_4_7
-  · exact n14a_3_4_4_8
-  · exact n14a_3_4_4_9
-  · exact n14a_3_4_4_10
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_3_4_4 : H (Region 14 n14a_mask [4,4,3] 39 4 31 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_3_4_4_4.1, n14a_3_4_4_5.1, n14a_3_4_4_6.1, n14a_3_4_4_7.1, n14a_3_4_4_8.1, n14a_3_4_4_9.1, n14a_3_4_4_10.1, absent_region, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_5 : Region 14 n14a_mask [5,4,3] 39 5 30 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_5 : H (Region 14 n14a_mask [5,4,3] 39 5 30 none) := ⟨
+  of_certs [
   0x8c742d4c21db913b83769786aa4695d25b0a150c30,
   0xc4a59bd382c76b879a68d473196421d25b0a150c30,
   0xdb95a4c83b6a97867c28d473196421d25b0a150c30,
@@ -9869,12 +7612,10 @@ private theorem n14a_3_4_5 : Region 14 n14a_mask [5,4,3] 39 5 30 none :=
   0xc73d46a9b82db678c4a59179683124d25b0a150c30,
   0xd47c28b6a591c83db9764a96873124d25b0a150c30,
   0xd47c8b6a591c283db9764a96873124d25b0a150c30,
-  0xdb9a467c83d4c2869731a6b8742195d25b0a150c30] (by rfl)
+  0xdb9a467c83d4c2869731a6b8742195d25b0a150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_6 : Region 14 n14a_mask [6,4,3] 39 6 29 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_6 : H (Region 14 n14a_mask [6,4,3] 39 6 29 none) := ⟨
+  of_certs [
   0xd4c76a59b83bd2c8679a428964731d125b0a150c30,
   0xd4c795a683bd2c876b9a428964731d125b0a150c30,
   0xdb95a68c4b83d2c7679a428964731d125b0a150c30,
@@ -9892,12 +7633,10 @@ private theorem n14a_3_4_6 : Region 14 n14a_mask [6,4,3] 39 6 29 none :=
   0xd3786b95a4c2db8c79a6476913824d125b0a150c30,
   0xd4c8b6a5973a9bd2c786476913824d125b0a150c30,
   0xd4795a6b8c2a9bd37864c76913824d125b0a150c30,
-  0xdb95a46873d479a6b8c2c76913824d125b0a150c30] (by rfl)
+  0xdb95a46873d479a6b8c2c76913824d125b0a150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_7 : Region 14 n14a_mask [7,4,3] 39 7 28 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_7 : H (Region 14 n14a_mask [7,4,3] 39 7 28 none) := ⟨
+  of_certs [
   0xb8c79a6db96874c467382d24a591d3125b0a150c30,
   0xdb5a97c8642130c476952c3d28b0a6b9150d4a1873,
   0xd2c738b64a591db9678c479a6824d3125b0a150c30,
@@ -9907,58 +7646,35 @@ private theorem n14a_3_4_7 : Region 14 n14a_mask [7,4,3] 39 7 28 none :=
   0xd47c8b6a591c2db97864a9673824d3125b0a150c30,
   0xdb95a687c4d2c8b64791a9673824d3125b0a150c30,
   0xdb6879a4c27c8b95a64d19673824d3125b0a150c30,
-  0xd38691a47c25b0a9bd28c4673150a6b8795d421c30] (by rfl)
+  0xd38691a47c25b0a9bd28c4673150a6b8795d421c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_8 : Region 14 n14a_mask [8,4,3] 39 8 27 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_8 : H (Region 14 n14a_mask [8,4,3] 39 8 27 none) := ⟨
+  of_certs [
   0xd4c79a6b8319bd2c87682195a46d37425b0a150c30,
   0xd4c796b831a9bd2c87682195a46d37425b0a150c30,
   0xd4a59b682db8c76a9187964c213d37425b0a150c30,
-  0xd47c283196a5b0d376b8c4a9521db978642a150c30] (by rfl)
+  0xd47c283196a5b0d376b8c4a9521db978642a150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_9 : Region 14 n14a_mask [9,4,3] 39 9 26 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_9 : H (Region 14 n14a_mask [9,4,3] 39 9 26 none) := ⟨
+  of_certs [
   0xd138259a4c76b0c86a5b973d42db8746912a150c30,
-  0xd4a59b67c2831d379a68c425b0db8746912a150c30] (by rfl)
+  0xd4a59b67c2831d379a68c425b0db8746912a150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_10 : Region 14 n14a_mask [10,4,3] 39 10 25 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_10 : H (Region 14 n14a_mask [10,4,3] 39 10 25 none) := ⟨
+  of_certs [
   0xdb5a97c8642130b82c4769150c3d259b6a0d4a1873,
-  0xd387952c4a6b0d19a5b8c7642869bd47312a150c30] (by rfl)
+  0xd387952c4a6b0d19a5b8c7642869bd47312a150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_4_11 : Region 14 n14a_mask [11,4,3] 39 11 24 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_4_11 : H (Region 14 n14a_mask [11,4,3] 39 11 24 none) := ⟨
+  of_certs [
   0xd3825a64c79b0c876b591d42db869a47312a150c30,
-  0xd4c7825a6b91d38c246795b0db869a47312a150c30] (by rfl)
+  0xd4c7825a6b91d38c246795b0db869a47312a150c30]⟩
 
-private theorem n14a_3_4 : Region 14 n14a_mask [4,3] 40 4 35 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_3_4_4
-  · exact n14a_3_4_5
-  · exact n14a_3_4_6
-  · exact n14a_3_4_7
-  · exact n14a_3_4_8
-  · exact n14a_3_4_9
-  · exact n14a_3_4_10
-  · exact n14a_3_4_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_3_4 : H (Region 14 n14a_mask [4,3] 40 4 35 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_3_4_4.1, n14a_3_4_5.1, n14a_3_4_6.1, n14a_3_4_7.1, n14a_3_4_8.1, n14a_3_4_9.1, n14a_3_4_10.1, n14a_3_4_11.1, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_5 : Region 14 n14a_mask [5,3] 40 5 34 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_5 : H (Region 14 n14a_mask [5,3] 40 5 34 none) := ⟨
+  of_certs [
   0xdb69a4c83a5b86c795287642d4731b91a0d2150c30,
   0xdb6a4c839a5b86c795287642d4731b91a0d2150c30,
   0xc8b69a4db5a683c795287642d4731b91a0d2150c30,
@@ -10032,12 +7748,10 @@ private theorem n14a_3_5 : Region 14 n14a_mask [5,3] 40 5 34 none :=
   0xdb5a97c8642130b674c3d1a0c2d4a69150b9528873,
   0xdb5a9764c2831d4a0b968c7378b6a19524d2150c30,
   0xc4679a5bd382b968c731d4a078b6a19524d2150c30,
-  0xd47c2869b5a1c83db0a9764a6b87319524d2150c30] (by rfl)
+  0xd47c2869b5a1c83db0a9764a6b87319524d2150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_6 : Region 14 n14a_mask [6,3] 40 6 33 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_6 : H (Region 14 n14a_mask [6,3] 40 6 33 none) := ⟨
+  of_certs [
   0xd4c769b83bd2c8679a528a64731d195b0a42150c30,
   0xd4c79b838c2db6769a528a64731d195b0a42150c30,
   0xdb978c48b69a52d2c7683a64731d195b0a42150c30,
@@ -10068,12 +7782,10 @@ private theorem n14a_3_6 : Region 14 n14a_mask [6,3] 40 6 33 none :=
   0xa5976b8c4d31d19a687c25b09bd283746a42150c30,
   0xd4c25a19786b0bd38c76a959b82d13746a42150c30,
   0xc4d3879a6b52a1d0b8c769582db913746a42150c30,
-  0xdb95a6874c2a97c8b64d31d19673825b0a42150c30] (by rfl)
+  0xdb95a6874c2a97c8b64d31d19673825b0a42150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_7 : Region 14 n14a_mask [7,3] 40 7 32 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_7 : H (Region 14 n14a_mask [7,3] 40 7 32 none) := ⟨
+  of_certs [
   0xd2c478b95a1db679a4c869137d3825b0a642150c30,
   0xd4c78b69a18c2db9764a59137d3825b0a642150c30,
   0xdb879a4c2d476b95a1c869137d3825b0a642150c30,
@@ -10088,67 +7800,42 @@ private theorem n14a_3_7 : Region 14 n14a_mask [7,3] 40 7 32 none :=
   0xd382c4769b5a1d0b68c79a48bd259137a642150c30,
   0xc769b5a4d382c86b0d1a9748bd259137a642150c30,
   0xd38697c4a5b0b9a1d2c8764db8259137a642150c30,
-  0xd386b97c4a1d2c8769a5b04db8259137a642150c30] (by rfl)
+  0xd386b97c4a1d2c8769a5b04db8259137a642150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_8 : Region 14 n14a_mask [8,3] 40 8 31 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_8 : H (Region 14 n14a_mask [8,3] 40 8 31 none) := ⟨
+  of_certs [
   0xd3874c25b691a0db9a67c8295a4d137b8642150c30,
   0xd38796b52c4a1db95a67c824d0a9137b8642150c30,
   0xd382c769b5a1db6a4c879524d0a9137b8642150c30,
   0xd38796b52c4a1db9a67c824d0a59137b8642150c30,
   0xd25b9678c4a1c79a6bd3824d0a59137b8642150c30,
   0xd38c79a6b52db96782c4a14d0a59137b8642150c30,
-  0xd38c796b5a1a9bd4c28764a0d259137b8642150c30] (by rfl)
+  0xd38c796b5a1a9bd4c28764a0d259137b8642150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_9 : Region 14 n14a_mask [9,3] 40 9 30 none :=
-  of_certs (hn:=by decide) [
+private def n14a_3_9 : H (Region 14 n14a_mask [9,3] 40 9 30 none) := ⟨
+  of_certs [
   0xd4c796a5b831a9bd2c8746b0a19528d37642150c30,
   0xd4c79a5b831a69bd2c8746b0a19528d37642150c30,
-  0xdb9a6874c2d4a5b8c791b6952831a0d37642150c30] (by rfl)
+  0xdb9a6874c2d4a5b8c791b6952831a0d37642150c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_11 : Region 14 n14a_mask [11,3] 40 11 28 none :=
-  of_certs (hn:=by decide) [
-  0xb67c4d382591a0d2c8b96a473150db5a9786421c30] (by rfl)
+private def n14a_3_11 : H (Region 14 n14a_mask [11,3] 40 11 28 none) := ⟨
+  of_certs [
+  0xb67c4d382591a0d2c8b96a473150db5a9786421c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_12 : Region 14 n14a_mask [12,3] 40 12 27 none :=
-  of_certs (hn:=by decide) [
-  0xd137c4a52869b0a6b8c2d479150a95bd3876421c30] (by rfl)
+private def n14a_3_12 : H (Region 14 n14a_mask [12,3] 40 12 27 none) := ⟨
+  of_certs [
+  0xd137c4a52869b0a6b8c2d479150a95bd3876421c30]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_3_13 : Region 14 n14a_mask [13,3] 40 13 26 none :=
-  of_certs (hn:=by decide) [
-  0x95a6b8c2d4731d1a4c796825b0a9bd387642150c30] (by rfl)
+private def n14a_3_13 : H (Region 14 n14a_mask [13,3] 40 13 26 none) := ⟨
+  of_certs [
+  0x95a6b8c2d4731d1a4c796825b0a9bd387642150c30]⟩
 
-private theorem n14a_3 : Region 14 n14a_mask [3] 41 3 39 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_3_3
-  · exact n14a_3_4
-  · exact n14a_3_5
-  · exact n14a_3_6
-  · exact n14a_3_7
-  · exact n14a_3_8
-  · exact n14a_3_9
-  · exact absent_region (by rfl)
-  · exact n14a_3_11
-  · exact n14a_3_12
-  · exact n14a_3_13
-  · exact absent_region (by rfl)
+private def n14a_3 : H (Region 14 n14a_mask [3] 41 3 39 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_3_3.1, n14a_3_4.1, n14a_3_5.1, n14a_3_6.1, n14a_3_7.1, n14a_3_8.1, n14a_3_9.1, absent_region, n14a_3_11.1, n14a_3_12.1, n14a_3_13.1, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_4_4 : Region 14 n14a_mask [4,4,4,4] 38 4 26 none :=
-  of_certs (hn:=by decide) [
+set_option maxHeartbeats 0 in
+private def n14a_4_4_4_4 : H (Region 14 n14a_mask [4,4,4,4] 38 4 26 none) := ⟨
+  of_certs [
   0xdb6973b5a9a674c783d4c286429521c8b0d1a05130,
   0xb69a5db973a674c783d4c286429521c8b0d1a05130,
   0x86a5bd4c73b9769a46d3c287429521c8b0d1a05130,
@@ -10203,12 +7890,10 @@ private theorem n14a_4_4_4_4 : Region 14 n14a_mask [4,4,4,4] 38 4 26 none :=
   0xdb5a6874c3d2c79b64a96738249521c8b0d1a05130,
   0xd4a5b67c3db96874c26a9738249521c8b0d1a05130,
   0xc3d4678219a5b0db6a4c8379529b86c742d1a05130,
-  0x95a4c8376bd21c3d46a97825b09b86c742d1a05130] (by rfl)
+  0x95a4c8376bd21c3d46a97825b09b86c742d1a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_4_5 : Region 14 n14a_mask [5,4,4,4] 38 5 25 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_4_4_5 : H (Region 14 n14a_mask [5,4,4,4] 38 5 25 none) := ⟨
+  of_certs [
   0xb6a95db974c7683d3782c4a5296421c8b0d1a05130,
   0xd479a5b683c76a482c37db95296421c8b0d1a05130,
   0xc4db9a683a5b674d37c28795296421c8b0d1a05130,
@@ -10230,12 +7915,10 @@ private theorem n14a_4_4_4_5 : Region 14 n14a_mask [5,4,4,4] 38 5 25 none :=
   0xd4a5b97c3c4786a9526bd283796421c8b0d1a05130,
   0xd4a5b97c3c2db68746a95283796421c8b0d1a05130,
   0xc4783d2196a5b0c376bd4a952c8b978642d1a05130,
-  0x9a5b6783d4c21db8c374a6952c0b978642d1a05130] (by rfl)
+  0x9a5b6783d4c21db8c374a6952c0b978642d1a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_4_6 : Region 14 n14a_mask [6,4,4,4] 38 6 24 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_4_4_6 : H (Region 14 n14a_mask [6,4,4,4] 38 6 24 none) := ⟨
+  of_certs [
   0x86b973d3c782db52c459674a9a6421c8b0d1a05130,
   0x83db967c4a52b687954d2c379a6421c8b0d1a05130,
   0xd4a5b9687c39a6bd25c47382976421c8b0d1a05130,
@@ -10246,60 +7929,37 @@ private theorem n14a_4_4_4_6 : Region 14 n14a_mask [6,4,4,4] 38 6 24 none :=
   0xd4c79b52db6782c35968374a9a6421c8b0d1a05130,
   0xc4783d2196a5b0c76bd4a9529b8c378642d1a05130,
   0x9a5b6874d3c21db96a4c7382597642c8b0d1a05130,
-  0xd4c379b5a682c783db64a952476912c8b0d1a05130] (by rfl)
+  0xd4c379b5a682c783db64a952476912c8b0d1a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_4_7 : Region 14 n14a_mask [7,4,4,4] 38 7 23 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_4_4_7 : H (Region 14 n14a_mask [7,4,4,4] 38 7 23 none) := ⟨
+  of_certs [
   0xc4a5b9673d47c283db6a9529786421c8b0d1a05130,
   0xdb5a9673c4a6b952d47c3829786421c8b0d1a05130,
   0xdb5a97c8642130c28769150d38b952c473d4a1b6a0,
   0x95b6a4c783d21c374db96825a97642c8b0d1a05130,
-  0xd4c7386a9b52c3db6795a428746912c8b0d1a05130] (by rfl)
+  0xd4c7386a9b52c3db6795a428746912c8b0d1a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_4_8 : Region 14 n14a_mask [8,4,4,4] 38 8 22 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_4_4_8 : H (Region 14 n14a_mask [8,4,4,4] 38 8 22 none) := ⟨
+  of_certs [
   0xdb5a97c8642130c478b952c3769150d382d4a1b6a0,
   0xc8b5a97642130bd2869150c4a6b952c783d374d1a0,
   0xd3c7864a9b52c4db697382476a5912c8b0d1a05130,
-  0xd3786b9a4c2bd4697c3825476a5912c8b0d1a05130] (by rfl)
+  0xd3786b9a4c2bd4697c3825476a5912c8b0d1a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_4_9 : Region 14 n14a_mask [9,4,4,4] 38 9 21 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_4_4_9 : H (Region 14 n14a_mask [9,4,4,4] 38 9 21 none) := ⟨
+  of_certs [
   0xd4c7386a9b52c3db697428764a5912c8b0d1a05130,
-  0xd4c73869b52c3db6a97428764a5912c8b0d1a05130] (by rfl)
+  0xd4c73869b52c3db6a97428764a5912c8b0d1a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_4_10 : Region 14 n14a_mask [10,4,4,4] 38 10 20 none :=
-  of_certs (hn:=by decide) [
-  0xd4a9b687c2c4796a528395bd376421c8b0d1a05130] (by rfl)
+private def n14a_4_4_4_10 : H (Region 14 n14a_mask [10,4,4,4] 38 10 20 none) := ⟨
+  of_certs [
+  0xd4a9b687c2c4796a528395bd376421c8b0d1a05130]⟩
 
-private theorem n14a_4_4_4 : Region 14 n14a_mask [4,4,4] 39 4 30 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_4_4_4_4
-  · exact n14a_4_4_4_5
-  · exact n14a_4_4_4_6
-  · exact n14a_4_4_4_7
-  · exact n14a_4_4_4_8
-  · exact n14a_4_4_4_9
-  · exact n14a_4_4_4_10
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_4_4_4 : H (Region 14 n14a_mask [4,4,4] 39 4 30 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_4_4_4_4.1, n14a_4_4_4_5.1, n14a_4_4_4_6.1, n14a_4_4_4_7.1, n14a_4_4_4_8.1, n14a_4_4_4_9.1, n14a_4_4_4_10.1, absent_region, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_5 : Region 14 n14a_mask [5,4,4] 39 5 29 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_4_5 : H (Region 14 n14a_mask [5,4,4] 39 5 29 none) := ⟨
+  of_certs [
   0xd4a9b87c395a674c837db68296421c25b0d1a05130,
   0xd4a597c38b9a674c837db68296421c25b0d1a05130,
   0xa678b95d4a97c34c837db68296421c25b0d1a05130,
@@ -10337,12 +7997,10 @@ private theorem n14a_4_4_5 : Region 14 n14a_mask [5,4,4] 39 5 29 none :=
   0xd3c795a46b8286a9bd473c8769124c25b0d1a05130,
   0xc795a4db683d28b9a6473c8769124c25b0d1a05130,
   0xdb64a97c382d4c8b9673786a59124c25b0d1a05130,
-  0xd4a976b8c3db964c7382786a59124c25b0d1a05130] (by rfl)
+  0xd4a976b8c3db964c7382786a59124c25b0d1a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_6 : Region 14 n14a_mask [6,4,4] 39 6 28 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_4_6 : H (Region 14 n14a_mask [6,4,4] 39 6 28 none) := ⟨
+  of_certs [
   0xdb69a478c3a59b867c2d46973821c425b0d1a05130,
   0xdb95a68c3b874a967c2d46973821c425b0d1a05130,
   0xa596b874db9a68c37c2d46973821c425b0d1a05130,
@@ -10360,12 +8018,10 @@ private theorem n14a_4_4_6 : Region 14 n14a_mask [6,4,4] 39 6 28 none :=
   0xd4a5976b8c3a9bd2c78691283746c425b0d1a05130,
   0xdb6a5978c3d4a9b867c291283746c425b0d1a05130,
   0xdb86a597c39a4d2c876b91283746c425b0d1a05130,
-  0xc4a52d197386b0d3c8b5967421a0db9a64c7825130] (by rfl)
+  0xc4a52d197386b0d3c8b5967421a0db9a64c7825130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_7 : Region 14 n14a_mask [7,4,4] 39 7 27 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_4_7 : H (Region 14 n14a_mask [7,4,4] 39 7 27 none) := ⟨
+  of_certs [
   0x95a4d376b8c21db9a6829783c46c7425b0d1a05130,
   0xc4db95a67382d3c86912b879a46c7425b0d1a05130,
   0xc4db9a67382d3c8b69128795a46c7425b0d1a05130,
@@ -10373,58 +8029,35 @@ private theorem n14a_4_4_7 : Region 14 n14a_mask [7,4,4] 39 7 27 none :=
   0xc4db9a67382d3c86912b8795a46c7425b0d1a05130,
   0xc4db6a9783d2c8b967382195a46c7425b0d1a05130,
   0xd4a96b8c3db97864c295a673821c7425b0d1a05130,
-  0xd4738c2591a6b0d3c78b5a96421db97682c4a05130] (by rfl)
+  0xd4738c2591a6b0d3c78b5a96421db97682c4a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_8 : Region 14 n14a_mask [8,4,4] 39 8 26 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_4_8 : H (Region 14 n14a_mask [8,4,4] 39 8 26 none) := ⟨
+  of_certs [
   0xd46a59b8c3c2db6874a9673824c79125b0d1a05130,
   0xc46a9b873d4a5968c276bd3824c79125b0d1a05130,
   0xc4d3782196a5b0db683c74a952c8b97642d1a05130,
-  0x95a6bd47c3821c4a96873d25b0c8b97642d1a05130] (by rfl)
+  0x95a6bd47c3821c4a96873d25b0c8b97642d1a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_9 : Region 14 n14a_mask [9,4,4] 39 9 25 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_4_9 : H (Region 14 n14a_mask [9,4,4] 39 9 25 none) := ⟨
+  of_certs [
   0xdb5a97c8642130c3d28769150c4738b952d4a1b6a0,
-  0xc7386a4d259b08c3db5a97642c478b6912d1a05130] (by rfl)
+  0xc7386a4d259b08c3db5a97642c478b6912d1a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_10 : Region 14 n14a_mask [10,4,4] 39 10 24 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_4_10 : H (Region 14 n14a_mask [10,4,4] 39 10 24 none) := ⟨
+  of_certs [
   0xdb5a97c8642130d259b874a1c283769150d4c3b6a0,
   0xc4d3769a528b0db97c386a42c8746b5912d1a05130,
-  0x5a683c79bd42c4a9673d28b0c8746b5912d1a05130] (by rfl)
+  0x5a683c79bd42c4a9673d28b0c8746b5912d1a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_4_11 : Region 14 n14a_mask [11,4,4] 39 11 23 none :=
-  of_certs (hn:=by decide) [
-  0x86a973c4db52d38c0b96742c78b64a5912d1a05130] (by rfl)
+private def n14a_4_4_11 : H (Region 14 n14a_mask [11,4,4] 39 11 23 none) := ⟨
+  of_certs [
+  0x86a973c4db52d38c0b96742c78b64a5912d1a05130]⟩
 
-private theorem n14a_4_4 : Region 14 n14a_mask [4,4] 40 4 34 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_4_4_4
-  · exact n14a_4_4_5
-  · exact n14a_4_4_6
-  · exact n14a_4_4_7
-  · exact n14a_4_4_8
-  · exact n14a_4_4_9
-  · exact n14a_4_4_10
-  · exact n14a_4_4_11
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_4_4 : H (Region 14 n14a_mask [4,4] 40 4 34 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_4_4_4.1, n14a_4_4_5.1, n14a_4_4_6.1, n14a_4_4_7.1, n14a_4_4_8.1, n14a_4_4_9.1, n14a_4_4_10.1, n14a_4_4_11.1, absent_region, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_5 : Region 14 n14a_mask [5,4] 40 5 33 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_5 : H (Region 14 n14a_mask [5,4] 40 5 33 none) := ⟨
+  of_certs [
   0xc786b9a4a5976db8c383742d4691d25b0c21a05130,
   0xc76b9a4a59786db8c383742d4691d25b0c21a05130,
   0xd3c76b824a591a97869bd468c473d25b0c21a05130,
@@ -10489,12 +8122,10 @@ private theorem n14a_4_5 : Region 14 n14a_mask [5,4] 40 5 33 none :=
   0xd2837c4a6b91d3c86479a5b0db8769524c21a05130,
   0xd283c7964a5b0d4c8b9a673786bd19524c21a05130,
   0xd46a5b97c382d0b8c4a9673786bd19524c21a05130,
-  0xd476a59b8c3db69a4c7382d19786425b0c21a05130] (by rfl)
+  0xd476a59b8c3db69a4c7382d19786425b0c21a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_6 : Region 14 n14a_mask [6,4] 40 6 32 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_6 : H (Region 14 n14a_mask [6,4] 40 6 32 none) := ⟨
+  of_certs [
   0xdb9a67c38c2d4796b837864a52d195b0c421a05130,
   0xb8c79a6db967834d2c37864a52d195b0c421a05130,
   0xdb5a97c86421303c4d28d374a1c259b0a69150b876,
@@ -10523,12 +8154,10 @@ private theorem n14a_4_6 : Region 14 n14a_mask [6,4] 40 6 32 none :=
   0xd4a52c38796b0db59a67c828b91d3746c421a05130,
   0xc3d4a9786b52a67c8b0d1959bd283746c421a05130,
   0xc3d4a9786b52a67c8bd1959b0d283746c421a05130,
-  0xc8679a4db52d3c78b6a5919b0d283746c421a05130] (by rfl)
+  0xc8679a4db52d3c78b6a5919b0d283746c421a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_7 : Region 14 n14a_mask [7,4] 40 7 31 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_7 : H (Region 14 n14a_mask [7,4] 40 7 31 none) := ⟨
+  of_certs [
   0xdb5a6978c38b9a476c4d2837d1952c0b6421a05130,
   0xdb9a678c3974a5b86c4d2837d1952c0b6421a05130,
   0xc8b5a974d4a687c3db967382d1952c0b6421a05130,
@@ -10541,66 +8170,41 @@ private theorem n14a_4_7 : Region 14 n14a_mask [7,4] 40 7 31 none :=
   0xd3c28b5a47691db9a687c4952d0c837b6421a05130,
   0xd3c4a678b952db5a968c7491d0c2837b6421a05130,
   0xd4a5b9687c3db8c476a95291d0c2837b6421a05130,
-  0xd4a5b9678c3c2db86a974c0d1952837b6421a05130] (by rfl)
+  0xd4a5b9678c3c2db86a974c0d1952837b6421a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_8 : Region 14 n14a_mask [8,4] 40 8 30 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_8 : H (Region 14 n14a_mask [8,4] 40 8 30 none) := ⟨
+  of_certs [
   0xd19a68374c25b0db6978c3b95a4d28c76421a05130,
   0xd2c3874a5b691d0b9a68c4bd379528c76421a05130,
   0xd4a5b69783c2db9a68c473b0d19528c76421a05130,
   0xdb5a6974c83d4a9b6873c2b0d19528c76421a05130,
   0xd4796a5b83c2db9a4c8736b0d19528c76421a05130,
   0xc4db5a69783d2c8b9a4736b0d19528c76421a05130,
-  0xd4a596b8c3db9a6874c2d1973825b0c76421a05130] (by rfl)
+  0xd4a596b8c3db9a6874c2d1973825b0c76421a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_9 : Region 14 n14a_mask [9,4] 40 9 29 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_9 : H (Region 14 n14a_mask [9,4] 40 9 29 none) := ⟨
+  of_certs [
   0xd4c796a5b83a9bd2c8746b0d19528c376421a05130,
-  0xdb5a6978c4d38b9a47c26b0d19528c376421a05130] (by rfl)
+  0xdb5a6978c4d38b9a47c26b0d19528c376421a05130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_10 : Region 14 n14a_mask [10,4] 40 10 28 none :=
-  of_certs (hn:=by decide) [
-  0xc28691d374a5b0d4c3876b9521a0db8c79a6425130] (by rfl)
+private def n14a_4_10 : H (Region 14 n14a_mask [10,4] 40 10 28 none) := ⟨
+  of_certs [
+  0xc28691d374a5b0d4c3876b9521a0db8c79a6425130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_11 : Region 14 n14a_mask [11,4] 40 11 27 none :=
-  of_certs (hn:=by decide) [
-  0xc246783d1a95b0d4c379b6825a0db8c74a69125130] (by rfl)
+private def n14a_4_11 : H (Region 14 n14a_mask [11,4] 40 11 27 none) := ⟨
+  of_certs [
+  0xc246783d1a95b0d4c379b6825a0db8c74a69125130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_4_12 : Region 14 n14a_mask [12,4] 40 12 26 none :=
-  of_certs (hn:=by decide) [
+private def n14a_4_12 : H (Region 14 n14a_mask [12,4] 40 12 26 none) := ⟨
+  of_certs [
   0xd1a96b524783c0b973d4c286a0db8c764a59125130,
-  0xd425b9a6873c0d382c4796b0a1db8c764a59125130] (by rfl)
+  0xd425b9a6873c0d382c4796b0a1db8c764a59125130]⟩
 
-private theorem n14a_4 : Region 14 n14a_mask [4] 41 4 38 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_4_4
-  · exact n14a_4_5
-  · exact n14a_4_6
-  · exact n14a_4_7
-  · exact n14a_4_8
-  · exact n14a_4_9
-  · exact n14a_4_10
-  · exact n14a_4_11
-  · exact n14a_4_12
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_4 : H (Region 14 n14a_mask [4] 41 4 38 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_4_4.1, n14a_4_5.1, n14a_4_6.1, n14a_4_7.1, n14a_4_8.1, n14a_4_9.1, n14a_4_10.1, n14a_4_11.1, n14a_4_12.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_5_5 : Region 14 n14a_mask [5,5] 40 5 32 none :=
-  of_certs (hn:=by decide) [
+private def n14a_5_5 : H (Region 14 n14a_mask [5,5] 40 5 32 none) := ⟨
+  of_certs [
   0xa9b8c7695a47c4683d3782db691d42c0b51a052130,
   0xc8b9a4a64795c7683d3782db691d42c0b51a052130,
   0xd3c764a59b82a97864c837db691d42c0b51a052130,
@@ -10658,12 +8262,10 @@ private theorem n14a_5_5 : Region 14 n14a_mask [5,5] 40 5 32 none :=
   0xd2c38b674a591db9a64c873d0c796824b51a052130,
   0xd3876b95a4c2c8bd19a6473d0c796824b51a052130,
   0xd374a59b68c2c0db879a64d1967c3824b51a052130,
-  0xd374a9b68c2db8795a64c0d1967c3824b51a052130] (by rfl)
+  0xd374a9b68c2db8795a64c0d1967c3824b51a052130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_5_6 : Region 14 n14a_mask [6,5] 40 6 31 none :=
-  of_certs (hn:=by decide) [
+private def n14a_5_6 : H (Region 14 n14a_mask [6,5] 40 6 31 none) := ⟨
+  of_certs [
   0xb8c79a586bd476a4c37d24691d382c0b951a052130,
   0xd2473c86b5a91c796a4db8764d382c0b951a052130,
   0xd4c378b5a691a97c86476bd24d382c0b951a052130,
@@ -10687,12 +8289,10 @@ private theorem n14a_5_6 : Region 14 n14a_mask [6,5] 40 6 31 none :=
   0xd2c374a5b8691db6a978c467c0d3824b951a052130,
   0xd2c478b5a691a973d0c864db67c3824b951a052130,
   0xd479a5b68c2db873c4a69167c0d3824b951a052130,
-  0xd4796a5b8c3a91d2c7864c0db673824b951a052130] (by rfl)
+  0xd4796a5b8c3a91d2c7864c0db673824b951a052130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_5_7 : Region 14 n14a_mask [7,5] 40 7 30 none :=
-  of_certs (hn:=by decide) [
+private def n14a_5_7 : H (Region 14 n14a_mask [7,5] 40 7 30 none) := ⟨
+  of_certs [
   0xc4db9a683a5b8764c791d28d3742c0b6951a052130,
   0xa5b8c764c4db97836a91d28d3742c0b6951a052130,
   0xd19b5a467382c0db86a97c478c3d24b6951a052130,
@@ -10704,63 +8304,39 @@ private theorem n14a_5_7 : Region 14 n14a_mask [7,5] 40 7 30 none :=
   0xdb5a97468c3d2c4a678b91d0c73824b6951a052130,
   0xd2c4678b5a91a68c0d374db97c3824b6951a052130,
   0xd3768b9a4c278c0db5a64d197c3824b6951a052130,
-  0xd4a5b97c82d3c4786a91db837642c0b6951a052130] (by rfl)
+  0xd4a5b97c82d3c4786a91db837642c0b6951a052130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_5_8 : Region 14 n14a_mask [8,5] 40 8 29 none :=
-  of_certs (hn:=by decide) [
+private def n14a_5_8 : H (Region 14 n14a_mask [8,5] 40 8 29 none) := ⟨
+  of_certs [
   0xd3c24786a5b91db8c79a46b0d2837c46951a052130,
   0xd3c24a5b8791db9a68c746b0d2837c46951a052130,
   0xd3c8b5a4791c2d0b9a6876bd42837c46951a052130,
   0xd3c8b5a4791c2db9a6876b0d42837c46951a052130,
-  0xdb974a68c3d2c78b5a916b0d42837c46951a052130] (by rfl)
+  0xdb974a68c3d2c78b5a916b0d42837c46951a052130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_5_9 : Region 14 n14a_mask [9,5] 40 9 28 none :=
-  of_certs (hn:=by decide) [
+private def n14a_5_9 : H (Region 14 n14a_mask [9,5] 40 9 28 none) := ⟨
+  of_certs [
   0xd4c79a68b0a5bd3c8746b91d2837c246951a052130,
-  0xc378691d24a5b0d382c476b951a0db8c79a6452130] (by rfl)
+  0xc378691d24a5b0d382c476b951a0db8c79a6452130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_5_10 : Region 14 n14a_mask [10,5] 40 10 27 none :=
-  of_certs (hn:=by decide) [
-  0xc2d1973864a5b0d3c478b6951a0db9a67c82452130] (by rfl)
+private def n14a_5_10 : H (Region 14 n14a_mask [10,5] 40 10 27 none) := ⟨
+  of_certs [
+  0xc2d1973864a5b0d3c478b6951a0db9a67c82452130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_5_11 : Region 14 n14a_mask [11,5] 40 11 26 none :=
-  of_certs (hn:=by decide) [
+private def n14a_5_11 : H (Region 14 n14a_mask [11,5] 40 11 26 none) := ⟨
+  of_certs [
   0xc2d374a15968b0d1978c46b5a0db9a67c382452130,
-  0xd374c8691a5b0d15978b64a0c2db9a67c382452130] (by rfl)
+  0xd374c8691a5b0d15978b64a0c2db9a67c382452130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_5_12 : Region 14 n14a_mask [12,5] 40 12 25 none :=
-  of_certs (hn:=by decide) [
-  0xb597468c3d1a096b87c2d4a51c0db9a67382452130] (by rfl)
+private def n14a_5_12 : H (Region 14 n14a_mask [12,5] 40 12 25 none) := ⟨
+  of_certs [
+  0xb597468c3d1a096b87c2d4a51c0db9a67382452130]⟩
 
-private theorem n14a_5 : Region 14 n14a_mask [5] 41 5 37 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_5_5
-  · exact n14a_5_6
-  · exact n14a_5_7
-  · exact n14a_5_8
-  · exact n14a_5_9
-  · exact n14a_5_10
-  · exact n14a_5_11
-  · exact n14a_5_12
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
+private def n14a_5 : H (Region 14 n14a_mask [5] 41 5 37 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_5_5.1, n14a_5_6.1, n14a_5_7.1, n14a_5_8.1, n14a_5_9.1, n14a_5_10.1, n14a_5_11.1, n14a_5_12.1, absent_region, absent_region]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_6 : Region 14 n14a_mask [6] 41 6 36 none :=
-  of_certs (hn:=by decide) [
+private def n14a_6 : H (Region 14 n14a_mask [6] 41 6 36 none) := ⟨
+  of_certs [
   0xa68b95c46783d47c82d379a1db52c0b69150a42130,
   0xd3c4678b95a1a97c864d2837db52c0b69150a42130,
   0xd3c768b95a1a978c464d2837db52c0b69150a42130,
@@ -10805,12 +8381,10 @@ private theorem n14a_6 : Region 14 n14a_mask [6] 41 6 36 none :=
   0xa6b9783d4c251d19a5b86473c0967c82db05a42130,
   0xdb96a1528374c0d3c768b5a91978c2d46b05a42130,
   0xd38b5a19674c0db9a6873c25197c82d46b05a42130,
-  0xd4c2876b95a1c79a683d25b0db8c37469150a42130] (by rfl)
+  0xd4c2876b95a1c79a683d25b0db8c37469150a42130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_7 : Region 14 n14a_mask [7] 41 7 35 none :=
-  of_certs (hn:=by decide) [
+private def n14a_7 : H (Region 14 n14a_mask [7] 41 7 35 none) := ⟨
+  of_certs [
   0xc86b9a4db873c2d4795a1d3825b0c769150a642130,
   0xd1a952c47386b0db978c3b5a4d28c769150a642130,
   0xd2c47386b59a1d0b978c3bd4a528c769150a642130,
@@ -10830,12 +8404,10 @@ private theorem n14a_7 : Region 14 n14a_mask [7] 41 7 35 none :=
   0xd19b68374a52c0a9678c4db5197c3d28b05a642130,
   0xd19a5b68374c0a4db9678c25197c3d28b05a642130,
   0xd3869b51a47c0c4db825a97391d2c876b05a642130,
-  0x869bd37c4a52d479a15b83c091d2c876b05a642130] (by rfl)
+  0x869bd37c4a52d479a15b83c091d2c876b05a642130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_8 : Region 14 n14a_mask [8] 41 8 34 none :=
-  of_certs (hn:=by decide) [
+private def n14a_8 : H (Region 14 n14a_mask [8] 41 8 34 none) := ⟨
+  of_certs [
   0xd4c879b6a1a95bd37452c38b0ad2869150c7642130,
   0xdb9a478c3d4c25b6a159738b0ad2869150c7642130,
   0xb52c4d197386a0a478c3db6951a9b82d05c7642130,
@@ -10845,48 +8417,28 @@ private theorem n14a_8 : Region 14 n14a_mask [8] 41 8 34 none :=
   0xd152c47386a9b0d4a596b8c3bd28791a05c7642130,
   0xd387952c4a6b0c8b9a51d473bd28691a05c7642130,
   0xd4a9b873c251d38c4795a6b0bd28691a05c7642130,
-  0xd4795a6b83c28c4a9b0d152bd378691a05c7642130] (by rfl)
+  0xd4795a6b83c28c4a9b0d152bd378691a05c7642130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_9 : Region 14 n14a_mask [9] 41 9 33 none :=
-  of_certs (hn:=by decide) [
+private def n14a_9 : H (Region 14 n14a_mask [9] 41 9 33 none) := ⟨
+  of_certs [
   0xd374a6b91528c0c4db5a968397c2d1a05b87642130,
   0xd4a6b915283c0db5a968c47397c2d1a05b87642130,
   0x9bd374c86a51d4a96b5283c097c2d1a05b87642130,
   0xd374a6b9528c0c4d15a9683bd2c791a05b87642130,
   0xd4a6b95283c0d15a968c473bd2c791a05b87642130,
-  0xd3c4795b6a1db9a52837c0a4d2c869150b87642130] (by rfl)
+  0xd3c4795b6a1db9a52837c0a4d2c869150b87642130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_10 : Region 14 n14a_mask [10] 41 10 32 none :=
-  of_certs (hn:=by decide) [
+private def n14a_10 : H (Region 14 n14a_mask [10] 41 10 32 none) := ⟨
+  of_certs [
   0xb96837c2d1a0db6a5974c3a4d0c825195b87642130,
-  0xdb95a6837c2b6974c3d1a0a4d0c825195b87642130] (by rfl)
+  0xdb95a6837c2b6974c3d1a0a4d0c825195b87642130]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14a_14 : Region 14 n14a_mask [14] 41 14 28 none :=
-  of_certs (hn:=by decide) [
-  0xc38259b674d1a0b873d2c4a69150db5a97c8642130] (by rfl)
+private def n14a_14 : H (Region 14 n14a_mask [14] 41 14 28 none) := ⟨
+  of_certs [
+  0xc38259b674d1a0b873d2c4a69150db5a97c8642130]⟩
 
-private theorem n14a_root : Region 14 n14a_mask [] 42 3 42 none := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14a_3
-  · exact n14a_4
-  · exact n14a_5
-  · exact n14a_6
-  · exact n14a_7
-  · exact n14a_8
-  · exact n14a_9
-  · exact n14a_10
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact absent_region (by rfl)
-  · exact n14a_14
+private def n14a_root : H (Region 14 n14a_mask [] 42 3 42 none) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14a_3.1, n14a_4.1, n14a_5.1, n14a_6.1, n14a_7.1, n14a_8.1, n14a_9.1, n14a_10.1, absent_region, absent_region, absent_region, n14a_14.1]⟩
 
 private def lib14_40_0 : List (List Nat) := [
   [10,10,10,10],
@@ -10950,10 +8502,8 @@ private def lib14_40_0 : List (List Nat) := [
   [4,7,7,11,11],
   [4,4,7,7,7,11]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib14_40_0_proof : Library 14 n14_40_mask lib14_40_0 :=
-  check_library (hn:=by decide) lib14_40_0 [
+private def lib14_40_0_proof : H (Library 14 n14_40_mask lib14_40_0) := ⟨
+  check_library [
     0xc86a9bd473d2c796b5a0a4c0b82591d387642051,
     0xc78b69a4db5a68c3d47382c0d259b0a197642051,
     0xd4c2876b95a1c79a683d25b0db8c37469150a420,
@@ -11013,7 +8563,7 @@ private theorem lib14_40_0_proof : Library 14 n14_40_mask lib14_40_0 :=
     0xc86b9a4db873c2d4795a1d3825b0c769150a6420,
     0xa67382c4db591d3c786b9a529746c8b0d150a420,
     0xc3d478b9a52d1a68c795b06bd2837c469150a420,
-    0xa674d3c8b91bd2c7869a52837c4695b0d150a420] (by rfl)
+    0xa674d3c8b91bd2c7869a52837c4695b0d150a420]⟩
 
 private def lib14_40_1 : List (List Nat) := [
   [4,4,10,11,11],
@@ -11077,10 +8627,8 @@ private def lib14_40_1 : List (List Nat) := [
   [5,5,7,10,13],
   [4,4,4,4,7,7,10]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib14_40_1_proof : Library 14 n14_40_mask lib14_40_1 :=
-  check_library (hn:=by decide) lib14_40_1 [
+private def lib14_40_1_proof : H (Library 14 n14_40_mask lib14_40_1) := ⟨
+  check_library [
     0xd4c8b679a52a687c3db5919b0c283746d150a420,
     0xd3c768b95a19a4c874d2837db52c0b69150a6420,
     0xa682c374db591d38c79a528b967c46b0d150a420,
@@ -11140,7 +8688,7 @@ private theorem lib14_40_1_proof : Library 14 n14_40_mask lib14_40_1 :=
     0xdb87c4b674a5c86973d259a1d382c0b9150a6420,
     0xd2c386479b5a18bd4c76a9528c0d37b69150a420,
     0xd3c2596b874a1db5a9768c4c0d2837b9150a6420,
-    0xd4c79a6b529bd387682c3746a591c8b0d150a420] (by rfl)
+    0xd4c79a6b529bd387682c3746a591c8b0d150a420]⟩
 
 private def lib14_40_2 : List (List Nat) := [
   [5,5,5,6,6,6,7],
@@ -11149,21 +8697,19 @@ private def lib14_40_2 : List (List Nat) := [
   [4,4,4,9,9,10],
   [3,5,7,11,14]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib14_40_2_proof : Library 14 n14_40_mask lib14_40_2 :=
-  check_library (hn:=by decide) lib14_40_2 [
+private def lib14_40_2_proof : H (Library 14 n14_40_mask lib14_40_2) := ⟨
+  check_library [
     0xc4a5b83d2c874679528db69a1d37c0b9150a6420,
     0xdb59768c4d2c38b6a19a528746d37c0b9150a420,
     0xd4c386b9a1a5bd2c876b0d379528c7469150a420,
     0xa5bd387691b97c4d286a952c3746c8b0d150a420,
-    0xd15b6a974283c0db8695a4c73d2c8764b91a0520] (by rfl)
+    0xd15b6a974283c0db8695a4c73d2c8764b91a0520]⟩
 
 private def lib14_40 : List (List Nat) :=
   lib14_40_0 ++ lib14_40_1 ++ lib14_40_2
 
-private theorem lib14_40_proof : Library 14 n14_40_mask lib14_40 :=
-  library_append (library_append (lib14_40_0_proof) lib14_40_1_proof) lib14_40_2_proof
+private def lib14_40_proof : H (Library 14 n14_40_mask lib14_40) := ⟨
+  library_append (library_append (lib14_40_0_proof.1) lib14_40_1_proof.1) lib14_40_2_proof.1⟩
 
 private def lib14_44_0 : List (List Nat) := [
   [11,11,11,11],
@@ -11227,10 +8773,8 @@ private def lib14_44_0 : List (List Nat) := [
   [6,8,10,10,10],
   [4,9,9,9,13]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib14_44_0_proof : Library 14 n14_44_mask lib14_44_0 :=
-  check_library (hn:=by decide) lib14_44_0 [
+private def lib14_44_0_proof : H (Library 14 n14_44_mask lib14_44_0) := ⟨
+  check_library [
     0xcda2b398571635d7acb140948ab7261308d9c6543210,
     0xc658a2b349d719845dca7b13608dabc9357214062301,
     0xca2b35849d7189cbad543160936cd8a72140b7562301,
@@ -11290,7 +8834,7 @@ private theorem lib14_44_0_proof : Library 14 n14_44_mask lib14_44_0 :=
     0xc65439d8a27b1dabc985cd7ab3627531948061403210,
     0xbc9d8a793458dc65ad72b362cab17531948061403210,
     0x7abcd85361b1ca89d57262ad7b39409c654130843210,
-    0xc634985da72b18d9cab754dcb3906178a26531403210] (by rfl)
+    0xc634985da72b18d9cab754dcb3906178a26531403210]⟩
 
 private def lib14_44_1 : List (List Nat) := [
   [4,4,4,8,8,8,8],
@@ -11354,10 +8898,8 @@ private def lib14_44_1 : List (List Nat) := [
   [4,4,4,4,4,5,7,12],
   [4,7,8,8,8,9]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib14_44_1_proof : Library 14 n14_44_mask lib14_44_1 :=
-  check_library (hn:=by decide) lib14_44_1 [
+private def lib14_44_1_proof : H (Library 14 n14_44_mask lib14_44_1) := ⟨
+  check_library [
     0x7bad9c65bca7d893cd5362b158a27134948061403210,
     0xc635849da7b1d89cab275dcb3906178a265413043210,
     0x9d758ac63bcda78945db3562ba2719c1608413043210,
@@ -11417,7 +8959,7 @@ private theorem lib14_44_1_proof : Library 14 n14_44_mask lib14_44_1 :=
     0xb2a8dc936571cad53b7261cba7d94806985413043210,
     0xa8549dcb72ca75d893b1dab26179c634806532140310,
     0xad7b34589c62bcd8a729365dcab17531948061403210,
-    0xbcd7a8493d562bac975436c1b8da2716098531403210] (by rfl)
+    0xbcd7a8493d562bac975436c1b8da2716098531403210]⟩
 
 private def lib14_44_2 : List (List Nat) := [
   [4,5,8,13,14],
@@ -11481,10 +9023,8 @@ private def lib14_44_2 : List (List Nat) := [
   [7,8,9,10,10],
   [3,5,8,8,8,12]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib14_44_2_proof : Library 14 n14_44_mask lib14_44_2 :=
-  check_library (hn:=by decide) lib14_44_2 [
+private def lib14_44_2_proof : H (Library 14 n14_44_mask lib14_44_2) := ⟨
+  check_library [
     0x93456cd71b2a80cad94853b7261d89cba75631403210,
     0xb2ac985d71badc1627538a7bc639409d841306543210,
     0x65d72ac1b3940bc9d8a75362cdab7169854130843210,
@@ -11544,7 +9084,7 @@ private theorem lib14_44_2_proof : Library 14 n14_44_mask lib14_44_2 :=
     0x8ab7d9c6543210985da7261303571bcd84163940bca2,
     0x8d9c654321062a894130dcba75cad7b1b36172935840,
     0xba8936cd728da7b1c94053bca26179d5841306543210,
-    0xc65498da2b71dc93ba857acb16359d72348062140310] (by rfl)
+    0xc65498da2b71dc93ba857acb16359d72348062140310]⟩
 
 private def lib14_44_3 : List (List Nat) := [
   [4,4,4,5,7,8,12],
@@ -11608,10 +9148,8 @@ private def lib14_44_3 : List (List Nat) := [
   [3,3,3,7,8,10,10],
   [3,4,4,6,7,10,10]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib14_44_3_proof : Library 14 n14_44_mask lib14_44_3 :=
-  check_library (hn:=by decide) lib14_44_3 [
+private def lib14_44_3_proof : H (Library 14 n14_44_mask lib14_44_3) := ⟨
+  check_library [
     0xc6539d8a72b1d7bac985dcb362a75431948061403210,
     0x9436ca2b17d580c93bad8457261bcd98a76531403210,
     0xbac9d75362a8dcb72ad56c1761b39409854130843210,
@@ -11671,7 +9209,7 @@ private theorem lib14_44_3_proof : Library 14 n14_44_mask lib14_44_3 :=
     0xbca7548d9362badc9437d56c1b8a2716098531403210,
     0x9d572ac1b3480bcd7a8549362bad89c6176532140310,
     0xb7549cd8a2cb3985da716cab14359d72360621840310,
-    0x98d7bac653c9d58a72b1dcb362a75432194806140310] (by rfl)
+    0x98d7bac653c9d58a72b1dcb362a75432194806140310]⟩
 
 private def lib14_44_4 : List (List Nat) := [
   [3,3,3,7,7,7,7,7],
@@ -11716,10 +9254,8 @@ private def lib14_44_4 : List (List Nat) := [
   [4,4,4,4,7,9,12],
   [3,3,3,3,3,5,8,8,8]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem lib14_44_4_proof : Library 14 n14_44_mask lib14_44_4 :=
-  check_library (hn:=by decide) lib14_44_4 [
+private def lib14_44_4_proof : H (Library 14 n14_44_mask lib14_44_4) := ⟨
+  check_library [
     0x8dabc6598acd54c9357b1b3417a29d72360621840310,
     0xbc65498da71cd58a2b3417bac9359d72360621840310,
     0x62bcad571489308ab7d9c6543210cd85361a72b31940,
@@ -11760,272 +9296,128 @@ private theorem lib14_44_4_proof : Library 14 n14_44_mask lib14_44_4 :=
     0xbc9da756248dcab397d536c1b8a27160985413043210,
     0xb2ac654398d71c9d58a7b3621dcba753294806140310,
     0xc9345d8a72b189d7bac65dcb362a7531948061403210,
-    0xd7abc985a8dc6572cad9354194360b32b71621840310] (by rfl)
+    0xd7abc985a8dc6572cad9354194360b32b71621840310]⟩
 
 private def lib14_44 : List (List Nat) :=
   lib14_44_0 ++ lib14_44_1 ++ lib14_44_2 ++ lib14_44_3 ++ lib14_44_4
 
-private theorem lib14_44_proof : Library 14 n14_44_mask lib14_44 :=
-  library_append (library_append (library_append (library_append (lib14_44_0_proof) lib14_44_1_proof) lib14_44_2_proof) lib14_44_3_proof) lib14_44_4_proof
+private def lib14_44_proof : H (Library 14 n14_44_mask lib14_44) := ⟨
+  library_append (library_append (library_append (library_append (lib14_44_0_proof.1) lib14_44_1_proof.1) lib14_44_2_proof.1) lib14_44_3_proof.1) lib14_44_4_proof.1⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_3_3_3_3 : Region 14 n14_mask [3,3,3,3,3,3,3] 77 3 63 (some 42) :=
-  empty_screened (by rfl)
+private theorem s14 {front fuel lo t} (zs : List Nat := [])
+    (ok : with_library (by decide : 0<14) n14_mask lib14_40 lib14_44 front none (screened 14 42 fuel lo t (sums front.reverse)) zs = true := by decide +kernel) :
+    Region 14 n14_mask front fuel lo t (some 42) :=
+  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof.1 lib14_44_proof.1 zs ok
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_3_3_3_4 : Region 14 n14_mask [4,3,3,3,3,3,3] 77 4 62 (some 42) :=
-  empty_screened (by rfl)
 
-private theorem n14quick_3_3_3_3_3_3 : Region 14 n14_mask [3,3,3,3,3,3] 78 3 66 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_3_3_3_3_3_3_3
-  · exact n14quick_3_3_3_3_3_3_4
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_3_3_4 : Region 14 n14_mask [4,3,3,3,3,3] 78 4 65 (some 42) :=
-  empty_screened (by rfl)
+private def n14quick_3_3_3_3_3_3 : H (Region 14 n14_mask [3,3,3,3,3,3] 78 3 66 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [empty_screened, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_3_3_5 : Region 14 n14_mask [5,3,3,3,3,3] 78 5 64 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  286723] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_3_3_8 : Region 14 n14_mask [8,3,3,3,3,3] 78 8 61 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  274435] (by rfl)
+private def n14quick_3_3_3_3_3_5 : H (Region 14 n14_mask [5,3,3,3,3,3] 78 5 64 (some 42)) := ⟨
+  s14 [
+  286723]⟩
 
-private theorem n14quick_3_3_3_3_3 : Region 14 n14_mask [3,3,3,3,3] 79 3 69 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_3_3_3_3_3_3
-  · exact n14quick_3_3_3_3_3_4
-  · exact n14quick_3_3_3_3_3_5
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact n14quick_3_3_3_3_3_8
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_3_3_3_3_3_8 : H (Region 14 n14_mask [8,3,3,3,3,3] 78 8 61 (some 42)) := ⟨
+  s14 [
+  274435]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_3_4 : Region 14 n14_mask [4,3,3,3,3] 79 4 68 (some 42) :=
-  empty_screened (by rfl)
+private def n14quick_3_3_3_3_3 : H (Region 14 n14_mask [3,3,3,3,3] 79 3 69 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_3_3_3_3_3_3.1, empty_screened, n14quick_3_3_3_3_3_5.1, empty_screened, empty_screened, n14quick_3_3_3_3_3_8.1, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_3_5 : Region 14 n14_mask [5,3,3,3,3] 79 5 67 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  160795] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_3_6 : Region 14 n14_mask [6,3,3,3,3] 79 6 66 (some 42) :=
-  empty_screened (by rfl)
+private def n14quick_3_3_3_3_5 : H (Region 14 n14_mask [5,3,3,3,3] 79 5 67 (some 42)) := ⟨
+  s14 [
+  160795]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_3_8 : Region 14 n14_mask [8,3,3,3,3] 79 8 64 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  160771,160805] (by rfl)
 
-private theorem n14quick_3_3_3_3 : Region 14 n14_mask [3,3,3,3] 80 3 72 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_3_3_3_3_3
-  · exact n14quick_3_3_3_3_4
-  · exact n14quick_3_3_3_3_5
-  · exact n14quick_3_3_3_3_6
-  · exact empty_screened (by rfl)
-  · exact n14quick_3_3_3_3_8
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_3_3_3_3_8 : H (Region 14 n14_mask [8,3,3,3,3] 79 8 64 (some 42)) := ⟨
+  s14 [
+  160771,160805]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_4 : Region 14 n14_mask [4,3,3,3] 80 4 71 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  238593,266241,267265,260097] (by rfl)
+private def n14quick_3_3_3_3 : H (Region 14 n14_mask [3,3,3,3] 80 3 72 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_3_3_3_3_3.1, empty_screened, n14quick_3_3_3_3_5.1, empty_screened, empty_screened, n14quick_3_3_3_3_8.1, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_5 : Region 14 n14_mask [5,3,3,3] 80 5 70 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_3_3_3_4 : H (Region 14 n14_mask [4,3,3,3] 80 4 71 (some 42)) := ⟨
+  s14 [
+  238593,266241,267265,260097]⟩
+
+private def n14quick_3_3_3_5 : H (Region 14 n14_mask [5,3,3,3] 80 5 70 (some 42)) := ⟨
+  s14 [
   100361,100369,100371,100363,100353,168979,168971,230403,231427,162843,
-  168961] (by rfl)
+  168961]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_6 : Region 14 n14_mask [6,3,3,3] 80 6 69 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  239619] (by rfl)
+private def n14quick_3_3_3_6 : H (Region 14 n14_mask [6,3,3,3] 80 6 69 (some 42)) := ⟨
+  s14 [
+  239619]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_7 : Region 14 n14_mask [7,3,3,3] 80 7 68 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  245761,270337,246785,243713,247809] (by rfl)
+private def n14quick_3_3_3_7 : H (Region 14 n14_mask [7,3,3,3] 80 7 68 (some 42)) := ⟨
+  s14 [
+  245761,270337,246785,243713,247809]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_8 : Region 14 n14_mask [8,3,3,3] 80 8 67 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  162819,252931,162853] (by rfl)
+private def n14quick_3_3_3_8 : H (Region 14 n14_mask [8,3,3,3] 80 8 67 (some 42)) := ⟨
+  s14 [
+  162819,252931,162853]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_3_10 : Region 14 n14_mask [10,3,3,3] 80 10 65 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  258049] (by rfl)
+private def n14quick_3_3_3_10 : H (Region 14 n14_mask [10,3,3,3] 80 10 65 (some 42)) := ⟨
+  s14 [
+  258049]⟩
 
-private theorem n14quick_3_3_3 : Region 14 n14_mask [3,3,3] 81 3 75 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_3_3_3_3
-  · exact n14quick_3_3_3_4
-  · exact n14quick_3_3_3_5
-  · exact n14quick_3_3_3_6
-  · exact n14quick_3_3_3_7
-  · exact n14quick_3_3_3_8
-  · exact empty_screened (by rfl)
-  · exact n14quick_3_3_3_10
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_3_3_3 : H (Region 14 n14_mask [3,3,3] 81 3 75 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_3_3_3_3.1, n14quick_3_3_3_4.1, n14quick_3_3_3_5.1, n14quick_3_3_3_6.1, n14quick_3_3_3_7.1, n14quick_3_3_3_8.1, empty_screened, n14quick_3_3_3_10.1, empty_screened, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_4_4 : Region 14 n14_mask [4,4,3,3] 80 4 70 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  9387,171,3211,207907,207873] (by rfl)
+private def n14quick_3_3_4_4 : H (Region 14 n14_mask [4,4,3,3] 80 4 70 (some 42)) := ⟨
+  s14 [
+  9387,171,3211,207907,207873]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_4_5 : Region 14 n14_mask [5,4,3,3] 80 5 69 (some 42) :=
-  empty_screened (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_4_7 : Region 14 n14_mask [7,4,3,3] 80 7 67 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  212003,211969,210979,9353] (by rfl)
+private def n14quick_3_3_4_7 : H (Region 14 n14_mask [7,4,3,3] 80 7 67 (some 42)) := ⟨
+  s14 [
+  212003,211969,210979,9353]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_4_8 : Region 14 n14_mask [8,4,3,3] 80 8 66 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  3221] (by rfl)
+private def n14quick_3_3_4_8 : H (Region 14 n14_mask [8,4,3,3] 80 8 66 (some 42)) := ⟨
+  s14 [
+  3221]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_4_10 : Region 14 n14_mask [10,4,3,3] 80 10 64 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  210945,19603] (by rfl)
+private def n14quick_3_3_4_10 : H (Region 14 n14_mask [10,4,3,3] 80 10 64 (some 42)) := ⟨
+  s14 [
+  210945,19603]⟩
 
-private theorem n14quick_3_3_4 : Region 14 n14_mask [4,3,3] 81 4 74 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_3_3_4_4
-  · exact n14quick_3_3_4_5
-  · exact empty_screened (by rfl)
-  · exact n14quick_3_3_4_7
-  · exact n14quick_3_3_4_8
-  · exact empty_screened (by rfl)
-  · exact n14quick_3_3_4_10
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_3_3_4 : H (Region 14 n14_mask [4,3,3] 81 4 74 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_3_3_4_4.1, empty_screened, empty_screened, n14quick_3_3_4_7.1, n14quick_3_3_4_8.1, empty_screened, n14quick_3_3_4_10.1, empty_screened, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_5 : Region 14 n14_mask [5,3,3] 81 5 73 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_3_3_5 : H (Region 14 n14_mask [5,3,3] 81 5 73 (some 42)) := ⟨
+  s14 [
   128009,81929,128017,81937,128019,81939,103433,81931,128001,81921,
   103443,3245,219147,49245,103435,225,166939,193,253955,156699,
-  49179,49225,3261,219137] (by rfl)
+  49179,49225,3261,219137]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_6 : Region 14 n14_mask [6,3,3] 81 6 72 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  166915,166949] (by rfl)
+private def n14quick_3_3_6 : H (Region 14 n14_mask [6,3,3] 81 6 72 (some 42)) := ⟨
+  s14 [
+  166915,166949]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_7 : Region 14 n14_mask [7,3,3] 81 7 71 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  223267,223233,222243,222209,204835,49197,103459,204801,195619] (by rfl)
+private def n14quick_3_3_7 : H (Region 14 n14_mask [7,3,3] 81 7 71 (some 42)) := ⟨
+  s14 [
+  223267,223233,222243,222209,204835,49197,103459,204801,195619]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_8 : Region 14 n14_mask [8,3,3] 81 8 70 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  156675,254979,49155,156709,49189,49221,103425,3177] (by rfl)
+private def n14quick_3_3_8 : H (Region 14 n14_mask [8,3,3] 81 8 70 (some 42)) := ⟨
+  s14 [
+  156675,254979,49155,156709,49189,49221,103425,3177]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_10 : Region 14 n14_mask [10,3,3] 81 10 68 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  195585,46227,147,5257] (by rfl)
+private def n14quick_3_3_10 : H (Region 14 n14_mask [10,3,3] 81 10 68 (some 42)) := ⟨
+  s14 [
+  195585,46227,147,5257]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_3_11 : Region 14 n14_mask [11,3,3] 81 11 67 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  137] (by rfl)
+private def n14quick_3_3_11 : H (Region 14 n14_mask [11,3,3] 81 11 67 (some 42)) := ⟨
+  s14 [
+  137]⟩
 
-private theorem n14quick_3_3 : Region 14 n14_mask [3,3] 82 3 78 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_3_3_3
-  · exact n14quick_3_3_4
-  · exact n14quick_3_3_5
-  · exact n14quick_3_3_6
-  · exact n14quick_3_3_7
-  · exact n14quick_3_3_8
-  · exact empty_screened (by rfl)
-  · exact n14quick_3_3_10
-  · exact n14quick_3_3_11
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_3_3 : H (Region 14 n14_mask [3,3] 82 3 78 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_3_3_3.1, n14quick_3_3_4.1, n14quick_3_3_5.1, n14quick_3_3_6.1, n14quick_3_3_7.1, n14quick_3_3_8.1, empty_screened, n14quick_3_3_10.1, n14quick_3_3_11.1, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_4_4 : Region 14 n14_mask [4,4,4,3] 80 4 69 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_3_4_4_4 : H (Region 14 n14_mask [4,4,4,3] 80 4 69 (some 42)) := ⟨
+  s14 [
   37929,47145,37927,35881,37921,47143,37917,35879,47137,37911,
   47133,35873,53287,134185,35869,47127,53281,91175,35863,131105,
   53277,170017,99357,131101,7225,53271,37893,50217,99351,36905,
@@ -12034,128 +9426,72 @@ private theorem n14quick_3_4_4_4 : Region 14 n14_mask [4,4,4,3] 80 4 69 (some 42
   53253,50205,107543,36893,99333,131077,53251,53273,11287,99331,
   131075,99353,91141,20537,169987,163845,134149,195,9407,91139,
   284675,91161,97285,193541,201,163843,134147,144389,9355,97283,
-  193539,97305,202757,44089,177157,191] (by rfl)
+  193539,97305,202757,44089,177157,191]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_4_5 : Region 14 n14_mask [5,4,4,3] 80 5 68 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  197645,144387,113669,216069,215053] (by rfl)
+private def n14quick_3_4_4_5 : H (Region 14 n14_mask [5,4,4,3] 80 5 68 (some 42)) := ⟨
+  s14 [
+  197645,144387,113669,216069,215053]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_4_6 : Region 14 n14_mask [6,4,4,3] 80 6 67 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  244737] (by rfl)
+private def n14quick_3_4_4_6 : H (Region 14 n14_mask [6,4,4,3] 80 6 67 (some 42)) := ⟨
+  s14 [
+  244737]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_4_7 : Region 14 n14_mask [7,4,4,3] 80 7 66 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  3191,3203,175139,139] (by rfl)
+private def n14quick_3_4_4_7 : H (Region 14 n14_mask [7,4,4,3] 80 7 66 (some 42)) := ⟨
+  s14 [
+  3191,3203,175139,139]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_4_8 : Region 14 n14_mask [8,4,4,3] 80 8 65 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  202755,190467,177155,107525,217093,3193] (by rfl)
+private def n14quick_3_4_4_8 : H (Region 14 n14_mask [8,4,4,3] 80 8 65 (some 42)) := ⟨
+  s14 [
+  202755,190467,177155,107525,217093,3193]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_4_9 : Region 14 n14_mask [9,4,4,3] 80 9 64 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  13393,13457] (by rfl)
+private def n14quick_3_4_4_9 : H (Region 14 n14_mask [9,4,4,3] 80 9 64 (some 42)) := ⟨
+  s14 [
+  13393,13457]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_4_10 : Region 14 n14_mask [10,4,4,3] 80 10 63 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  175105] (by rfl)
+private def n14quick_3_4_4_10 : H (Region 14 n14_mask [10,4,4,3] 80 10 63 (some 42)) := ⟨
+  s14 [
+  175105]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_4_12 : Region 14 n14_mask [12,4,4,3] 80 12 61 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  16441] (by rfl)
+private def n14quick_3_4_4_12 : H (Region 14 n14_mask [12,4,4,3] 80 12 61 (some 42)) := ⟨
+  s14 [
+  16441]⟩
 
-private theorem n14quick_3_4_4 : Region 14 n14_mask [4,4,3] 81 4 73 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_3_4_4_4
-  · exact n14quick_3_4_4_5
-  · exact n14quick_3_4_4_6
-  · exact n14quick_3_4_4_7
-  · exact n14quick_3_4_4_8
-  · exact n14quick_3_4_4_9
-  · exact n14quick_3_4_4_10
-  · exact empty_screened (by rfl)
-  · exact n14quick_3_4_4_12
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_3_4_4 : H (Region 14 n14_mask [4,4,3] 81 4 73 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_3_4_4_4.1, n14quick_3_4_4_5.1, n14quick_3_4_4_6.1, n14quick_3_4_4_7.1, n14quick_3_4_4_8.1, n14quick_3_4_4_9.1, n14quick_3_4_4_10.1, empty_screened, n14quick_3_4_4_12.1, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_5 : Region 14 n14_mask [5,4,3] 81 5 72 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  159749,197647,113667,216067,183301,52237,215055,11269] (by rfl)
+private def n14quick_3_4_5 : H (Region 14 n14_mask [5,4,3] 81 5 72 (some 42)) := ⟨
+  s14 [
+  159749,197647,113667,216067,183301,52237,215055,11269]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_6 : Region 14 n14_mask [6,4,3] 81 6 71 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  271361,280577,235521] (by rfl)
+private def n14quick_3_4_6 : H (Region 14 n14_mask [6,4,3] 81 6 71 (some 42)) := ⟨
+  s14 [
+  271361,280577,235521]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_7 : Region 14 n14_mask [7,4,3] 81 7 70 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  108575,9401,3189,153613,108579,242693,108545,108551,101381,9303] (by rfl)
+private def n14quick_3_4_7 : H (Region 14 n14_mask [7,4,3] 81 7 70 (some 42)) := ⟨
+  s14 [
+  108575,9401,3189,153613,108579,242693,108545,108551,101381,9303]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_8 : Region 14 n14_mask [8,4,3] 81 8 69 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  107523,217091,107545,50181,149509,36869,3171] (by rfl)
+private def n14quick_3_4_8 : H (Region 14 n14_mask [8,4,3] 81 8 69 (some 42)) := ⟨
+  s14 [
+  107523,217091,107545,50181,149509,36869,3171]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_9 : Region 14 n14_mask [9,4,3] 81 9 68 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  130061,60497,214029,226309] (by rfl)
+private def n14quick_3_4_9 : H (Region 14 n14_mask [9,4,3] 81 9 68 (some 42)) := ⟨
+  s14 [
+  130061,60497,214029,226309]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_10 : Region 14 n14_mask [10,4,3] 81 10 67 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  19551,19561,5269] (by rfl)
+private def n14quick_3_4_10 : H (Region 14 n14_mask [10,4,3] 81 10 67 (some 42)) := ⟨
+  s14 [
+  19551,19561,5269]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_4_11 : Region 14 n14_mask [11,4,3] 81 11 66 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  149] (by rfl)
+private def n14quick_3_4_11 : H (Region 14 n14_mask [11,4,3] 81 11 66 (some 42)) := ⟨
+  s14 [
+  149]⟩
 
-private theorem n14quick_3_4 : Region 14 n14_mask [4,3] 82 4 77 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_3_4_4
-  · exact n14quick_3_4_5
-  · exact n14quick_3_4_6
-  · exact n14quick_3_4_7
-  · exact n14quick_3_4_8
-  · exact n14quick_3_4_9
-  · exact n14quick_3_4_10
-  · exact n14quick_3_4_11
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_3_4 : H (Region 14 n14_mask [4,3] 82 4 77 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_3_4_4.1, n14quick_3_4_5.1, n14quick_3_4_6.1, n14quick_3_4_7.1, n14quick_3_4_8.1, n14quick_3_4_9.1, n14quick_3_4_10.1, n14quick_3_4_11.1, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_5 : Region 14 n14_mask [5,3] 82 5 76 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_3_5 : H (Region 14 n14_mask [5,3] 82 5 76 (some 42)) := ⟨
+  s14 [
   104457,117769,104465,76809,154633,117777,104467,76817,78857,154641,
   117779,104459,76819,78865,86025,54281,104449,76811,78867,86033,
   117761,161811,76801,78859,154625,54291,161803,220171,3161,78849,
@@ -12163,79 +9499,51 @@ private theorem n14quick_3_5 : Region 14 n14_mask [5,3] 82 5 76 (some 42) :=
   11329,54283,205,11307,282627,281603,165915,161793,11311,203,
   11313,11315,249,183299,50203,277507,48155,11267,3099,220161,
   48201,11289,52303,36907,3175,3145,52239,52279,52231,233473,
-  189,11285] (by rfl)
+  189,11285]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_6 : Region 14 n14_mask [6,3] 82 6 75 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  275459,248833,269313,237569,273409,234497,165891,272387,165925,236545] (by rfl)
+private def n14quick_3_6 : H (Region 14 n14_mask [6,3] 82 6 75 (some 42)) := ⟨
+  s14 [
+  275459,248833,269313,237569,273409,234497,165891,272387,165925,236545]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_7 : Region 14 n14_mask [7,3] 82 7 74 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_3_7 : H (Region 14 n14_mask [7,3] 82 7 74 (some 42)) := ⟨
+  s14 [
   119839,101423,119843,3225,119809,119815,101425,
   0x9b0a127654395ab22e704c81b3708e4a2c61950d2ea628417530eca86421a7900d6b4d9a37294fa5996e,
   153615,153655,101427,141347,54303,185,228353,48173,86051,3117,
   0x18d4f2ba9167931af6b4983a5572cfb596d0a9307a185635b904e7217522e8c6a10ea2c4680ca48260420,
   45137,141313,54307,141319,101397,
   0x1a5836728eb0d41a7890f2d6b4351ab38164ec9b3718f44c6a995b6e650122db97530680a2eca48260420,
-  6201] (by rfl)
+  6201]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_8 : Region 14 n14_mask [8,3] 82 8 73 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_3_8 : H (Region 14 n14_mask [8,3] 82 8 73 (some 42)) := ⟨
+  s14 [
   50179,48131,149507,50213,36867,3075,214019,48165,149529,36889,
   48197,3109,4325,65617,3141,4177,4241,94303,2193,86017,
-  3079,2135,2153,2105] (by rfl)
+  3079,2135,2153,2105]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_9 : Region 14 n14_mask [9,3] 82 9 72 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_3_9 : H (Region 14 n14_mask [9,3] 82 9 72 (some 42)) := ⟨
+  s14 [
   0x1af58d730b1b38f74a989b714d27b492b6583907a54361b966e50c1522e8c6a12ea2c46810eca48260420,
   130063,14417,130103,130055,226325,26719,
   0x1a5634b26e90d8189aaf2d6714583af5370a8c7b18f614922a77b59304e2c0bb974c468130eca48260420,
   70713,18519,26681,18489,
-  0x1af6d4a907385b0af8d2945635189ab66e32173a7834e50c195b712e8c6a1b9752a2c46810eca48260420] (by rfl)
+  0x1af6d4a907385b0af8d2945635189ab66e32173a7834e50c195b712e8c6a1b9752a2c46810eca48260420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_10 : Region 14 n14_mask [10,3] 82 10 71 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_3_10 : H (Region 14 n14_mask [10,3] 82 10 71 (some 42)) := ⟨
+  s14 [
   54273,46175,54279,21591,22585,21561,95,5207,5225,5177,
-  0x18f6d27a90b458d5165aea92363ab3894e701b367942e50c191b752e8c6a1b96a2c4681530eca48260420] (by rfl)
+  0x18f6d27a90b458d5165aea92363ab3894e701b367942e50c191b752e8c6a1b96a2c4681530eca48260420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_3_11 : Region 14 n14_mask [11,3] 82 11 70 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_3_11 : H (Region 14 n14_mask [11,3] 82 11 70 (some 42)) := ⟨
+  s14 [
   87,105,57,
-  0x1a9072f4b6d85a6f714d2a98390bae9456321b387742e50c1b59728c6a11b8ea2c46817530eca48260420] (by rfl)
+  0x1a9072f4b6d85a6f714d2a98390bae9456321b387742e50c1b59728c6a11b8ea2c46817530eca48260420]⟩
 
-private theorem n14quick_3 : Region 14 n14_mask [3] 83 3 81 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_3_3
-  · exact n14quick_3_4
-  · exact n14quick_3_5
-  · exact n14quick_3_6
-  · exact n14quick_3_7
-  · exact n14quick_3_8
-  · exact n14quick_3_9
-  · exact n14quick_3_10
-  · exact n14quick_3_11
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_3 : H (Region 14 n14_mask [3] 83 3 81 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_3_3.1, n14quick_3_4.1, n14quick_3_5.1, n14quick_3_6.1, n14quick_3_7.1, n14quick_3_8.1, n14quick_3_9.1, n14quick_3_10.1, n14quick_3_11.1, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_4_4 : Region 14 n14_mask [4,4,4,4,4,4] 78 4 60 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_4_4_4_4_4 : H (Region 14 n14_mask [4,4,4,4,4,4] 78 4 60 (some 42)) := ⟨
+  s14 [
   7209,7207,58409,7201,42025,41001,7197,58407,57385,7191,
   55337,58401,42023,40999,24617,7283,20521,58397,42017,57383,
   40993,68649,55335,58391,42013,40989,57377,24615,7303,20519,
@@ -12247,325 +9555,190 @@ private theorem n14quick_4_4_4_4_4_4 : Region 14 n14_mask [4,4,4,4,4,4] 78 4 60 
   6183,40965,61463,39975,32807,2087,18471,73761,29729,41987,
   42009,40963,43041,40985,57349,33821,24711,88087,39969,32801,
   2081,55301,73757,29725,120837,145437,176133,57347,121879,6173,
-  98309,33815,55299,32797,24581,18461,20571,20485] (by rfl)
+  98309,33815,55299,32797,24581,18461,20571,20485]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_4_5 : Region 14 n14_mask [5,4,4,4,4,4] 78 5 59 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  198669,120835,74757,24603,20507,208909,20523] (by rfl)
+private def n14quick_4_4_4_4_4_5 : H (Region 14 n14_mask [5,4,4,4,4,4] 78 5 59 (some 42)) := ⟨
+  s14 [
+  198669,120835,74757,24603,20507,208909,20523]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_4_7 : Region 14 n14_mask [7,4,4,4,4,4] 78 7 57 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  98307,43031,98329,106501,20531] (by rfl)
+private def n14quick_4_4_4_4_4_7 : H (Region 14 n14_mask [7,4,4,4,4,4] 78 7 57 (some 42)) := ⟨
+  s14 [
+  98307,43031,98329,106501,20531]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_4_8 : Region 14 n14_mask [8,4,4,4,4,4] 78 8 56 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  24579,24613,20483,39959,20517,68613,129029] (by rfl)
+private def n14quick_4_4_4_4_4_8 : H (Region 14 n14_mask [8,4,4,4,4,4] 78 8 56 (some 42)) := ⟨
+  s14 [
+  24579,24613,20483,39959,20517,68613,129029]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_4_9 : Region 14 n14_mask [9,4,4,4,4,4] 78 9 55 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  174093,13397] (by rfl)
+private def n14quick_4_4_4_4_4_9 : H (Region 14 n14_mask [9,4,4,4,4,4] 78 9 55 (some 42)) := ⟨
+  s14 [
+  174093,13397]⟩
 
-private theorem n14quick_4_4_4_4_4 : Region 14 n14_mask [4,4,4,4,4] 79 4 64 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_4_4_4_4_4_4
-  · exact n14quick_4_4_4_4_4_5
-  · exact empty_screened (by rfl)
-  · exact n14quick_4_4_4_4_4_7
-  · exact n14quick_4_4_4_4_4_8
-  · exact n14quick_4_4_4_4_4_9
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_4_4_4_4_4 : H (Region 14 n14_mask [4,4,4,4,4] 79 4 64 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_4_4_4_4_4_4.1, n14quick_4_4_4_4_4_5.1, empty_screened, n14quick_4_4_4_4_4_7.1, n14quick_4_4_4_4_4_8.1, n14quick_4_4_4_4_4_9.1, empty_screened, empty_screened, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_5 : Region 14 n14_mask [5,4,4,4,4] 79 5 63 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  198671,74755,74777,184325,68635,68651,87053,208911] (by rfl)
+private def n14quick_4_4_4_4_5 : H (Region 14 n14_mask [5,4,4,4,4] 79 5 63 (some 42)) := ⟨
+  s14 [
+  198671,74755,74777,184325,68635,68651,87053,208911]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_6 : Region 14 n14_mask [6,4,4,4,4] 79 6 62 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  219] (by rfl)
+private def n14quick_4_4_4_4_6 : H (Region 14 n14_mask [6,4,4,4,4] 79 6 62 (some 42)) := ⟨
+  s14 [
+  219]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_7 : Region 14 n14_mask [7,4,4,4,4] 79 7 61 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  256045,279597,239,106499,285699,106521,77829,9301,221189] (by rfl)
+private def n14quick_4_4_4_4_7 : H (Region 14 n14_mask [7,4,4,4,4] 79 7 61 (some 42)) := ⟨
+  s14 [
+  256045,279597,239,106499,285699,106521,77829,9301,221189]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_8 : Region 14 n14_mask [8,4,4,4,4] 79 8 60 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  68611,129027,68645,61445,129049,2163,44037] (by rfl)
+private def n14quick_4_4_4_4_8 : H (Region 14 n14_mask [8,4,4,4,4] 79 8 60 (some 42)) := ⟨
+  s14 [
+  68611,129027,68645,61445,129049,2163,44037]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_9 : Region 14 n14_mask [9,4,4,4,4] 79 9 59 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  164877,174095,60501,225285] (by rfl)
+private def n14quick_4_4_4_4_9 : H (Region 14 n14_mask [9,4,4,4,4] 79 9 59 (some 42)) := ⟨
+  s14 [
+  164877,174095,60501,225285]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_10 : Region 14 n14_mask [10,4,4,4,4] 79 10 58 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  227] (by rfl)
+private def n14quick_4_4_4_4_10 : H (Region 14 n14_mask [10,4,4,4,4] 79 10 58 (some 42)) := ⟨
+  s14 [
+  227]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_4_11 : Region 14 n14_mask [11,4,4,4,4] 79 11 57 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  115] (by rfl)
+private def n14quick_4_4_4_4_11 : H (Region 14 n14_mask [11,4,4,4,4] 79 11 57 (some 42)) := ⟨
+  s14 [
+  115]⟩
 
-private theorem n14quick_4_4_4_4 : Region 14 n14_mask [4,4,4,4] 80 4 68 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_4_4_4_4_4
-  · exact n14quick_4_4_4_4_5
-  · exact n14quick_4_4_4_4_6
-  · exact n14quick_4_4_4_4_7
-  · exact n14quick_4_4_4_4_8
-  · exact n14quick_4_4_4_4_9
-  · exact n14quick_4_4_4_4_10
-  · exact n14quick_4_4_4_4_11
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_4_4_4_4 : H (Region 14 n14_mask [4,4,4,4] 80 4 68 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_4_4_4_4_4.1, n14quick_4_4_4_4_5.1, n14quick_4_4_4_4_6.1, n14quick_4_4_4_4_7.1, n14quick_4_4_4_4_8.1, n14quick_4_4_4_4_9.1, n14quick_4_4_4_4_10.1, n14quick_4_4_4_4_11.1, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_5 : Region 14 n14_mask [5,4,4,4] 80 5 67 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_4_4_5 : H (Region 14 n14_mask [5,4,4,4] 80 5 67 (some 42)) := ⟨
+  s14 [
   1203,14515,87115,13395,31869,27731,1181,184323,171013,173061,
-  61467,44059,87119,44075,87055,87047,1271,1109] (by rfl)
+  61467,44059,87119,44075,87055,87047,1271,1109]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_6 : Region 14 n14_mask [6,4,4,4] 80 6 66 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  66637,14493,231,31821] (by rfl)
+private def n14quick_4_4_4_6 : H (Region 14 n14_mask [6,4,4,4] 80 6 66 (some 42)) := ⟨
+  s14 [
+  66637,14493,231,31821]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_7 : Region 14 n14_mask [7,4,4,4] 80 7 65 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_4_4_7 : H (Region 14 n14_mask [7,4,4,4] 80 7 65 (some 42)) := ⟨
+  s14 [
   9335,9347,77827,221187,77849,150533,44083,9337,
-  0xd67a9234590a17ab382e704c815b3708e4a2c61b950d2ea6284197530eca86421278fb016f4b8d49a562] (by rfl)
+  0xd67a9234590a17ab382e704c815b3708e4a2c61b950d2ea6284197530eca86421278fb016f4b8d49a562]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_8 : Region 14 n14_mask [8,4,4,4] 80 8 64 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  61443,61477,44035,225283,44069,88069,136197,224269,4181] (by rfl)
+private def n14quick_4_4_4_8 : H (Region 14 n14_mask [8,4,4,4] 80 8 64 (some 42)) := ⟨
+  s14 [
+  61443,61477,44035,225283,44069,88069,136197,224269,4181]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_9 : Region 14 n14_mask [9,4,4,4] 80 9 63 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_4_4_9 : H (Region 14 n14_mask [9,4,4,4] 80 9 63 (some 42)) := ⟨
+  s14 [
   13325,164879,27661,164871,115771,
-  0x17ab382e704c815b3708e4a2c61b950d2ea6284197530eca86420d67234590a1294b63b018f4da987af64] (by rfl)
+  0x17ab382e704c815b3708e4a2c61b950d2ea6284197530eca86420d67234590a1294b63b018f4da987af64]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_10 : Region 14 n14_mask [10,4,4,4] 80 10 62 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  27707] (by rfl)
+private def n14quick_4_4_4_10 : H (Region 14 n14_mask [10,4,4,4] 80 10 62 (some 42)) := ⟨
+  s14 [
+  27707]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_11 : Region 14 n14_mask [11,4,4,4] 80 11 61 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_4_4_11 : H (Region 14 n14_mask [11,4,4,4] 80 11 61 (some 42)) := ⟨
+  s14 [
   85,
   0x1a548eb0736d83ab5092ce7856189b0f2ac76341b3916f4c4a77b58e50122bb97530c862ec280a8406420,
-  16475] (by rfl)
+  16475]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_4_12 : Region 14 n14_mask [12,4,4,4] 80 12 60 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  16389] (by rfl)
+private def n14quick_4_4_4_12 : H (Region 14 n14_mask [12,4,4,4] 80 12 60 (some 42)) := ⟨
+  s14 [
+  16389]⟩
 
-private theorem n14quick_4_4_4 : Region 14 n14_mask [4,4,4] 81 4 72 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_4_4_4_4
-  · exact n14quick_4_4_4_5
-  · exact n14quick_4_4_4_6
-  · exact n14quick_4_4_4_7
-  · exact n14quick_4_4_4_8
-  · exact n14quick_4_4_4_9
-  · exact n14quick_4_4_4_10
-  · exact n14quick_4_4_4_11
-  · exact n14quick_4_4_4_12
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_4_4_4 : H (Region 14 n14_mask [4,4,4] 81 4 72 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_4_4_4_4.1, n14quick_4_4_4_5.1, n14quick_4_4_4_6.1, n14quick_4_4_4_7.1, n14quick_4_4_4_8.1, n14quick_4_4_4_9.1, n14quick_4_4_4_10.1, n14quick_4_4_4_11.1, n14quick_4_4_4_12.1, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_5 : Region 14 n14_mask [5,4,4] 81 5 71 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_4_5 : H (Region 14 n14_mask [5,4,4] 81 5 71 (some 42)) := ⟨
+  s14 [
   114697,89097,114705,89105,114707,89107,64521,89099,114689,89089,
   64531,1149,178187,64523,4221,227341,14461,31827,1101,171011,
   173059,212997,88091,16411,13387,122893,13377,13375,115775,27711,
-  178177,16427] (by rfl)
+  178177,16427]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_6 : Region 14 n14_mask [6,4,4] 81 6 70 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  9397,64547,15437,14413,64573,26701,64513,77] (by rfl)
+private def n14quick_4_4_6 : H (Region 14 n14_mask [6,4,4] 81 6 70 (some 42)) := ⟨
+  s14 [
+  9397,64547,15437,14413,64573,26701,64513,77]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_7 : Region 14 n14_mask [7,4,4] 81 7 69 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_4_7 : H (Region 14 n14_mask [7,4,4] 81 7 69 (some 42)) := ⟨
+  s14 [
   259117,10359,119,9385,27679,150531,189443,150553,121861,10371,
-  16517,276481,16435,27683,131] (by rfl)
+  16517,276481,16435,27683,131]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_8 : Region 14 n14_mask [8,4,4] 81 8 68 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_4_8 : H (Region 14 n14_mask [8,4,4] 81 8 68 (some 42)) := ⟨
+  s14 [
   88067,136195,88101,16387,136217,16421,16409,13391,224271,115791,
-  16525,10361,135] (by rfl)
+  16525,10361,135]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_9 : Region 14 n14_mask [9,4,4] 81 9 67 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  13327,13413,13333,13319,27663,115719] (by rfl)
+private def n14quick_4_4_9 : H (Region 14 n14_mask [9,4,4] 81 9 67 (some 42)) := ⟨
+  s14 [
+  13327,13413,13333,13319,27663,115719]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_10 : Region 14 n14_mask [10,4,4] 81 10 66 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  27649,121,27655] (by rfl)
+private def n14quick_4_4_10 : H (Region 14 n14_mask [10,4,4] 81 10 66 (some 42)) := ⟨
+  s14 [
+  27649,121,27655]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_4_11 : Region 14 n14_mask [11,4,4] 81 11 65 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  0xd67a9234590a17ab382e704c815b3708e4a2c61b950d2ea6284197530eca8642127894b63b018f4daf64] (by rfl)
+private def n14quick_4_4_11 : H (Region 14 n14_mask [11,4,4] 81 11 65 (some 42)) := ⟨
+  s14 [
+  0xd67a9234590a17ab382e704c815b3708e4a2c61b950d2ea6284197530eca8642127894b63b018f4daf64]⟩
 
-private theorem n14quick_4_4 : Region 14 n14_mask [4,4] 82 4 76 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_4_4_4
-  · exact n14quick_4_4_5
-  · exact n14quick_4_4_6
-  · exact n14quick_4_4_7
-  · exact n14quick_4_4_8
-  · exact n14quick_4_4_9
-  · exact n14quick_4_4_10
-  · exact n14quick_4_4_11
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_4_4 : H (Region 14 n14_mask [4,4] 82 4 76 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_4_4_4.1, n14quick_4_4_5.1, n14quick_4_4_6.1, n14quick_4_4_7.1, n14quick_4_4_8.1, n14quick_4_4_9.1, n14quick_4_4_10.1, n14quick_4_4_11.1, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_5 : Region 14 n14_mask [5,4] 82 5 75 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_5 : H (Region 14 n14_mask [5,4] 82 5 75 (some 42)) := ⟨
+  s14 [
   56329,56337,95241,140297,90121,56339,95249,56409,140305,90129,
   56331,95251,56423,79881,90131,56321,95243,180243,79889,90123,
   19473,95233,133125,180235,140289,17491,90113,19475,34821,203787,
   105477,1267,19545,1107,79883,151565,199693,17421,122943,17467,
   227343,14419,262145,19467,38917,72709,1207,203777,138253,212995,
   73733,29701,137229,118789,33819,33835,167949,145413,60491,122895,
-  1269,122887,62477,60481,1037,31807,19559,1083] (by rfl)
+  1269,122887,62477,60481,1037,31807,19559,1083]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_6 : Region 14 n14_mask [6,4] 82 6 74 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_6 : H (Region 14 n14_mask [6,4] 82 6 74 (some 42)) := ⟨
+  s14 [
   199,213,215,235,197,146463,146433,146439,66613,250881,
   185345,217,185351,14519,181,31797,79933,
   0xd6fa7234590a17ab382e704c815b3708e4a2c61b950d2ea6284197530eca86421298763b00b65a958f4c,
   79873,19631,
-  0x1a72caf6550983a92b078ed436185b0d6b48e3214fb3966c8a501b59172e4c2b9b7530e680ca628406420] (by rfl)
+  0x1a72caf6550983a92b078ed436185b0d6b48e3214fb3966c8a501b59172e4c2b9b7530e680ca628406420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_7 : Region 14 n14_mask [7,4] 82 7 73 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_7 : H (Region 14 n14_mask [7,4] 82 7 73 (some 42)) := ⟨
+  s14 [
   92173,241709,9369,66591,96269,240641,66595,9265,10357,148493,
   66561,5237,117,66567,121859,33925,121881,43013,139269,169,
   0xd6fa9234590a17ab382e704c815b3708e4a2c61b950d2ea6284197530eca86421a7894b632765b018f4c,
-  45069,102413,232449,19491,31779,15419,9237,6149] (by rfl)
+  45069,102413,232449,19491,31779,15419,9237,6149]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_8 : Region 14 n14_mask [8,4] 82 8 72 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_8 : H (Region 14 n14_mask [8,4] 82 8 72 (some 42)) := ⟨
+  s14 [
   33795,33829,33817,33933,116827,116741,39941,65549,51213,4109,
   94221,12301,31823,94267,
   0x17ab382e704c815b3708e4a2c61b950d2ea6284197530eca86420d67234590a101294b63b65a78d4faf88,
   12347,10339,
   0x1a5092d6b4e783a6d512ae985618f3ab0762c941b59370ec4a991b6e54320db9752680a2f0ca628406420,
-  32773,2053] (by rfl)
+  32773,2053]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_9 : Region 14 n14_mask [9,4] 82 9 71 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_4_9 : H (Region 14 n14_mask [9,4] 82 9 71 (some 42)) := ⟨
+  s14 [
   85005,14349,70669,60437,60423,14395,85091,19517,26683,70661,
-  26629,18437] (by rfl)
+  26629,18437]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_10 : Region 14 n14_mask [10,4] 82 10 70 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  19457,31745,22587,22533,21509,5219,59,5211,5125] (by rfl)
+private def n14quick_4_10 : H (Region 14 n14_mask [10,4] 82 10 70 (some 42)) := ⟨
+  s14 [
+  19457,31745,22587,22533,21509,5219,59,5211,5125]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_11 : Region 14 n14_mask [11,4] 82 11 69 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  99,91,5] (by rfl)
+private def n14quick_4_11 : H (Region 14 n14_mask [11,4] 82 11 69 (some 42)) := ⟨
+  s14 [
+  99,91,5]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_4_13 : Region 14 n14_mask [13,4] 82 13 67 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  31751] (by rfl)
+private def n14quick_4_13 : H (Region 14 n14_mask [13,4] 82 13 67 (some 42)) := ⟨
+  s14 [
+  31751]⟩
 
-private theorem n14quick_4 : Region 14 n14_mask [4] 83 4 80 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_4_4
-  · exact n14quick_4_5
-  · exact n14quick_4_6
-  · exact n14quick_4_7
-  · exact n14quick_4_8
-  · exact n14quick_4_9
-  · exact n14quick_4_10
-  · exact n14quick_4_11
-  · exact empty_screened (by rfl)
-  · exact n14quick_4_13
-  · exact empty_screened (by rfl)
+private def n14quick_4 : H (Region 14 n14_mask [4] 83 4 80 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_4_4.1, n14quick_4_5.1, n14quick_4_6.1, n14quick_4_7.1, n14quick_4_8.1, n14quick_4_9.1, n14quick_4_10.1, n14quick_4_11.1, empty_screened, n14quick_4_13.1, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_5_5 : Region 14 n14_mask [5,5,5,5] 80 5 64 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_5_5_5_5 : H (Region 14 n14_mask [5,5,5,5] 80 5 64 (some 42)) := ⟨
+  s14 [
   63497,111625,112649,83977,93193,63505,111633,155657,158729,112657,
   157705,82953,83985,80905,93201,75785,63507,111635,155665,172041,
   158737,17417,63577,112659,157713,82961,83987,80913,93203,75793,
@@ -12574,136 +9747,82 @@ private theorem n14quick_5_5_5_5 : Region 14 n14_mask [5,5,5,5] 80 5 64 (some 42
   126993,71697,17551,109585,12305,67601,112641,22545,82955,83969,
   133167,133169,133171,34927,1167,80907,93185,17505,75787,132115,
   34881,23571,1043,34859,59411,155649,71699,34863,34865,12431,
-  34867,158721,12307,67603,46099,157697,34837,1121] (by rfl)
+  34867,158721,12307,67603,46099,157697,34837,1121]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_5_6 : Region 14 n14_mask [6,5,5,5] 80 6 63 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  28905,72827,241,28849,72831,72833,207,82945,201739] (by rfl)
+private def n14quick_5_5_5_6 : H (Region 14 n14_mask [6,5,5,5] 80 6 63 (some 42)) := ⟨
+  s14 [
+  28905,72827,241,28849,72831,72833,207,82945,201739]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_5_7 : Region 14 n14_mask [7,5,5,5] 80 7 62 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_5_5_5_7 : H (Region 14 n14_mask [7,5,5,5] 80 7 62 (some 42)) := ⟨
+  s14 [
   105519,105521,
   0x189a730b4ed65ab2d956708e5b36af186c943af714ca92381b793451b8e36152e6a4c10c2a06284086420,
   105523,209,39023,1261,
-  0x1a54367092ead816f87a94d2b0583ab5136c8e593b1614ec6a97b590e720c4bb97522f0c2a06284086420] (by rfl)
+  0x1a54367092ead816f87a94d2b0583ab5136c8e593b1614ec6a97b590e720c4bb97522f0c2a06284086420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_5_8 : Region 14 n14_mask [8,5,5,5] 80 8 61 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  80897,17471,196619,12385,10329] (by rfl)
+private def n14quick_5_5_5_8 : H (Region 14 n14_mask [8,5,5,5] 80 8 61 (some 42)) := ⟨
+  s14 [
+  80897,17471,196619,12385,10329]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_5_9 : Region 14 n14_mask [9,5,5,5] 80 9 60 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_5_5_5_9 : H (Region 14 n14_mask [9,5,5,5] 80 9 60 (some 42)) := ⟨
+  s14 [
   75777,14433,132107,38977,
-  0x14b6f8d29a705ab2789516ce5b734e90ac58395b12ea8c761b390e6a56341b974c122f0c2a06284086420] (by rfl)
+  0x14b6f8d29a705ab2789516ce5b734e90ac58395b12ea8c761b390e6a56341b974c122f0c2a06284086420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_5_10 : Region 14 n14_mask [10,5,5,5] 80 10 59 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  23563,1035,38955] (by rfl)
+private def n14quick_5_5_5_10 : H (Region 14 n14_mask [10,5,5,5] 80 10 59 (some 42)) := ⟨
+  s14 [
+  23563,1035,38955]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_5_11 : Region 14 n14_mask [11,5,5,5] 80 11 58 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  89,97,72747] (by rfl)
+private def n14quick_5_5_5_11 : H (Region 14 n14_mask [11,5,5,5] 80 11 58 (some 42)) := ⟨
+  s14 [
+  89,97,72747]⟩
 
-private theorem n14quick_5_5_5 : Region 14 n14_mask [5,5,5] 81 5 69 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_5_5_5_5
-  · exact n14quick_5_5_5_6
-  · exact n14quick_5_5_5_7
-  · exact n14quick_5_5_5_8
-  · exact n14quick_5_5_5_9
-  · exact n14quick_5_5_5_10
-  · exact n14quick_5_5_5_11
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_5_5_5 : H (Region 14 n14_mask [5,5,5] 81 5 69 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_5_5_5_5.1, n14quick_5_5_5_6.1, n14quick_5_5_5_7.1, n14quick_5_5_5_8.1, n14quick_5_5_5_9.1, n14quick_5_5_5_10.1, n14quick_5_5_5_11.1, empty_screened, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_6 : Region 14 n14_mask [6,5,5] 81 6 68 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  28795,28799,28801,28699,59403,126987,172033,177,28715] (by rfl)
+private def n14quick_5_5_6 : H (Region 14 n14_mask [6,5,5] 81 6 68 (some 42)) := ⟨
+  s14 [
+  28795,28799,28801,28699,59403,126987,172033,177,28715]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_7 : Region 14 n14_mask [7,5,5] 81 7 67 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_5_5_7 : H (Region 14 n14_mask [7,5,5] 81 7 67 (some 42)) := ⟨
+  s14 [
   1137,38959,1095,17439,38961,
   0x189a72d0b4f65ab2f8d670945b5316ae8c783951aeca92361b73904a6e341b974c130e4c2a06284086420,
-  17443,151567,151607,38963,72749,1135] (by rfl)
+  17443,151567,151607,38963,72749,1135]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_8 : Region 14 n14_mask [8,5,5] 81 8 66 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  109579,23579,199695,10333,62539,1099,17409,93,17429,17415] (by rfl)
+private def n14quick_5_5_8 : H (Region 14 n14_mask [8,5,5] 81 8 66 (some 42)) := ⟨
+  s14 [
+  109579,23579,199695,10333,62539,1099,17409,93,17429,17415]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_9 : Region 14 n14_mask [9,5,5] 81 9 65 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_5_5_9 : H (Region 14 n14_mask [9,5,5] 81 9 65 (some 42)) := ⟨
+  s14 [
   0x1a92b6f14d879172fab49a385752d181a543673b596cae33b8ec8b0174e904a6c1306e4c2a06284086420,
-  62527,67595,1089,1087] (by rfl)
+  62527,67595,1089,1087]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_10 : Region 14 n14_mask [10,5,5] 81 10 64 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  46091,22539,38933,1175] (by rfl)
+private def n14quick_5_5_10 : H (Region 14 n14_mask [10,5,5] 81 10 64 (some 42)) := ⟨
+  s14 [
+  46091,22539,38933,1175]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_11 : Region 14 n14_mask [11,5,5] 81 11 63 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  23625] (by rfl)
+private def n14quick_5_5_11 : H (Region 14 n14_mask [11,5,5] 81 11 63 (some 42)) := ⟨
+  s14 [
+  23625]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_5_12 : Region 14 n14_mask [12,5,5] 81 12 62 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  0x1a34d2b08e76581a9278d70eb45b18372f48ca793af6150c4a97b58ec70122bb975304e2c0a6284086420] (by rfl)
+private def n14quick_5_5_12 : H (Region 14 n14_mask [12,5,5] 81 12 62 (some 42)) := ⟨
+  s14 [
+  0x1a34d2b08e76581a9278d70eb45b18372f48ca793af6150c4a97b58ec70122bb975304e2c0a6284086420]⟩
 
-private theorem n14quick_5_5 : Region 14 n14_mask [5,5] 82 5 74 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_5_5_5
-  · exact n14quick_5_5_6
-  · exact n14quick_5_5_7
-  · exact n14quick_5_5_8
-  · exact n14quick_5_5_9
-  · exact n14quick_5_5_10
-  · exact n14quick_5_5_11
-  · exact n14quick_5_5_12
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
+private def n14quick_5_5 : H (Region 14 n14_mask [5,5] 82 5 74 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_5_5_5.1, n14quick_5_5_6.1, n14quick_5_5_7.1, n14quick_5_5_8.1, n14quick_5_5_9.1, n14quick_5_5_10.1, n14quick_5_5_11.1, n14quick_5_5_12.1, empty_screened, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_6 : Region 14 n14_mask [6,5] 82 6 73 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_5_6 : H (Region 14 n14_mask [6,5] 82 6 73 (some 42)) := ⟨
+  s14 [
   28835,5243,123,8305,8263,205855,28837,8303,205831,1183,
   1133,1131,110645,135195,223,5247,127,1091,25713,25671,
   110623,200735,5249,129,110613,110599,249859,194587,69659,69705,
-  211,200711,1077,251905,1179,201729] (by rfl)
+  211,200711,1077,251905,1179,201729]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_7 : Region 14 n14_mask [7,5] 82 7 72 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_5_7 : H (Region 14 n14_mask [7,5] 82 7 72 (some 42)) := ⟨
+  s14 [
   29743,118831,113,1071,2119,138255,138295,21575,
   0x1a78950ed2b65a92f6d0b45818d4ebb072163b39166e8a14395b7308c4fb97522f04a2c60ca6284086420,
   71,283651,29747,
@@ -12713,68 +9832,42 @@ private theorem n14quick_5_7 : Region 14 n14_mask [7,5] 82 7 72 (some 42) :=
   137231,137271,118805,1059,
   0x18728eb0d43a5618f2d6ba709458372b41b0ec9b3914f66c4a995b704e6122db975300a2eca6284086420,
   23597,
-  0x1a7092b4f8d656fb2d0a985436ba3914ce72149b67922e50195b172e8c4a1b97530ea2c60ca6284086420] (by rfl)
+  0x1a7092b4f8d656fb2d0a985436ba3914ce72149b67922e50195b172e8c4a1b97530ea2c60ca6284086420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_8 : Region 14 n14_mask [8,5] 82 8 71 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_5_8 : H (Region 14 n14_mask [8,5] 82 8 71 (some 42)) := ⟨
+  s14 [
   167939,116763,39963,23555,10267,2075,27,4171,167951,257025,
   23589,4161,4159,1103,1191,2113,196609,12439,10343,10313,
-  2091] (by rfl)
+  2091]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_9 : Region 14 n14_mask [9,5] 82 9 70 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_5_9 : H (Region 14 n14_mask [9,5] 82 9 70 (some 42)) := ⟨
+  s14 [
   0x1632785aeb490c1a98f4d30b67a38d7152ba19572e7193b6e3451b964c8a1528e4a2c610eca6284086420,
   62479,62519,62471,1039,132157,1125,132097,21569,
   0x1a8af8d350765ab1894d6e7236b291ae38541a793634e50c195b712e8c4a1b974a2c6130eca6284086420,
-  18475] (by rfl)
+  18475]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_10 : Region 14 n14_mask [10,5] 82 10 69 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  23553,1025,21547,103,151,5163] (by rfl)
+private def n14quick_5_10 : H (Region 14 n14_mask [10,5] 82 10 69 (some 42)) := ⟨
+  s14 [
+  23553,1025,21547,103,151,5163]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_11 : Region 14 n14_mask [11,5] 82 11 68 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  73,43] (by rfl)
+private def n14quick_5_11 : H (Region 14 n14_mask [11,5] 82 11 68 (some 42)) := ⟨
+  s14 [
+  73,43]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_12 : Region 14 n14_mask [12,5] 82 12 67 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  1045] (by rfl)
+private def n14quick_5_12 : H (Region 14 n14_mask [12,5] 82 12 67 (some 42)) := ⟨
+  s14 [
+  1045]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_5_13 : Region 14 n14_mask [13,5] 82 13 66 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  1031] (by rfl)
+private def n14quick_5_13 : H (Region 14 n14_mask [13,5] 82 13 66 (some 42)) := ⟨
+  s14 [
+  1031]⟩
 
-private theorem n14quick_5 : Region 14 n14_mask [5] 83 5 79 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_5_5
-  · exact n14quick_5_6
-  · exact n14quick_5_7
-  · exact n14quick_5_8
-  · exact n14quick_5_9
-  · exact n14quick_5_10
-  · exact n14quick_5_11
-  · exact n14quick_5_12
-  · exact n14quick_5_13
-  · exact empty_screened (by rfl)
+private def n14quick_5 : H (Region 14 n14_mask [5] 83 5 79 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_5_5.1, n14quick_5_6.1, n14quick_5_7.1, n14quick_5_8.1, n14quick_5_9.1, n14quick_5_10.1, n14quick_5_11.1, n14quick_5_12.1, n14quick_5_13.1, empty_screened]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_6 : Region 14 n14_mask [6] 83 6 78 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_6 : H (Region 14 n14_mask [6] 83 6 78 (some 42)) := ⟨
+  s14 [
   30829,30827,192543,30787,192519,181315,8351,8301,8299,30773,
   163,8259,30767,30769,30751,218143,30741,30727,218119,8245,
   181269,8347,8239,8241,8223,8325,142403,8207,5281,161,
@@ -12790,12 +9883,10 @@ private theorem n14quick_6 : Region 14 n14_mask [6] 83 6 78 (some 42) :=
   265219,69635,125955,69669,69701,14389,59453,26677,59393,53,
   142337,142357,25615,126977,71741,71681,125953,175,5307,187,
   125959,25621,25607,
-  0x3a6d0eb299404cf42a1277908581a8714d2e3655af833016c8a56e8260d9b34b0957386e5aac211b6a64] (by rfl)
+  0x3a6d0eb299404cf42a1277908581a8714d2e3655af833016c8a56e8260d9b34b0957386e5aac211b6a64]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_7 : Region 14 n14_mask [7] 83 7 77 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_7 : H (Region 14 n14_mask [7] 83 7 77 (some 42)) := ⟨
+  s14 [
   92163,191533,92175,92215,92161,143391,15407,6191,191491,2095,
   0x1a930f4b6d87a57518f2b71a3934cfb5972d08fa18943673b8506ea1722e4c8144a2c610a62840ca86420,
   123935,21551,47,96259,188461,153,
@@ -12812,12 +9903,10 @@ private theorem n14quick_7 : Region 14 n14_mask [7] 83 7 77 (some 42) :=
   0x1658d2f0ba94387af6d4b309738f51a0b45a381673b75906e33b9704c81528e4a2c610cea62840ca86420,
   45157,45111,45117,102415,45057,102455,102401,21555,179201,15361,
   5165,179207,45,15381,15367,6165,6151,
-  0x165870ba8d2f4345a76d188eb216b4d83b26e5018f71b4922c6a1b73950ec4a281b9753084062eca86420] (by rfl)
+  0x165870ba8d2f4345a76d188eb216b4d83b26e5018f71b4922c6a1b73950ec4a281b9753084062eca86420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_8 : Region 14 n14_mask [8] 83 8 76 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_8 : H (Region 14 n14_mask [8] 83 8 76 (some 42)) := ⟨
+  s14 [
   116739,39939,51203,94211,10243,32771,2051,26627,18435,3,
   51237,39937,51367,109569,51269,10277,2085,2073,4175,65551,
   4237,65637,4165,65597,51215,65537,18457,10309,37,4111,
@@ -12825,12 +9914,10 @@ private theorem n14quick_8 : Region 14 n14_mask [8] 83 8 76 (some 42) :=
   12309,12295,10247,32789,32775,
   0x1a5094d8e72b636d2eb07a983413ab518764e8c1b16f45922c6a195b730ec4a281b975284062f0ca86420,
   2069,2055,
-  0x185ab4c7092f638d650b3a6e9417189a344ea721b14f87722a4c17b5930ec280bb9752c84062f0ca86420] (by rfl)
+  0x185ab4c7092f638d650b3a6e9417189a344ea721b14f87722a4c17b5930ec280bb9752c84062f0ca86420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_9 : Region 14 n14_mask [9] 83 9 75 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_9 : H (Region 14 n14_mask [9] 83 9 75 (some 42)) := ⟨
+  s14 [
   0x16f89a72b0d45af5138d6ba38773491a594a16337a1906e35b9704c81528e4a2c60d2ea628410eca86420,
   0x1a98d0b34f678fab6d5127a39365491a594a16337a1906e35b9704c81528e4a2c60d2ea628410eca86420,
   0x1ab136f4d89af93490d67b1456b2783a594a16337a1906e35b9704c81528e4a2c60d2ea628410eca86420,
@@ -12840,12 +9927,10 @@ private theorem n14quick_9 : Region 14 n14_mask [9] 83 9 75 (some 42) :=
   26645,26631,18453,18439,
   0x187a50d492eb6384e916d2ba3416fa993506c4a1b18f456722c8195b730a2e60db974a6284130eca86420,
   0x1a34b6506d28f816d0987ab2e5419149af6722c5b163934c80a595b730a2e60db974ea6284130eca86420,
-  0x1ab456c7098f23a76b2d148e5816fa927904c341b163934c80a595b730a2e60db974ea6284130eca86420] (by rfl)
+  0x1ab456c7098f23a76b2d148e5816fa927904c341b163934c80a595b730a2e60db974ea6284130eca86420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_10 : Region 14 n14_mask [10] 83 10 74 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_10 : H (Region 14 n14_mask [10] 83 10 74 (some 42)) := ⟨
+  s14 [
   46081,22529,46087,22549,22535,21525,21511,
   0x172d0987a4eb436d4e92ba3850191a952f66c4a1af94570722c8193b750a2e60db96a62841530eca86420,
   0x1a72b4d08e583618f29ab6542c701af498772c50a3b39516c80a591b7522e60db96ea62841530eca86420,
@@ -12854,53 +9939,35 @@ private theorem n14quick_10 : Region 14 n14_mask [10] 83 10 74 (some 42) :=
   0x1ab66d2e9438501a7098e56d4b234fa9278170c5b195362c80a593b750a2e60db96ea62841530eca86420,
   0x1ab28f456d0783a916b4c72e58167af89432c501b195362c80a593b750a2e60db96ea62841530eca86420,
   0x1908e54b2c7a361ab658f528d01af71498722c5b3834d670a09957b04a2e60db972ea62841530eca86420,
-  0x1a6d092b654f81ab52c8e590163af71498722c5b3834d670a09957b04a2e60db972ea62841530eca86420] (by rfl)
+  0x1a6d092b654f81ab52c8e590163af71498722c5b3834d670a09957b04a2e60db972ea62841530eca86420]⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_11 : Region 14 n14_mask [11] 83 11 73 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
+private def n14quick_11 : H (Region 14 n14_mask [11] 83 11 73 (some 42)) := ⟨
+  s14 [
   21,7,
   0x1a388e54b2d67016ba9058f4c7236fa7812950c5b371942c80a5975b0a2e60db92ea628417530eca86420,
   0x1a714d6b28e5838f654ba90c721af4987632c501b371942c80a5975b0a2e60db92ea628417530eca86420,
   0x1a3456b278e8d019092d67ab4e5af71498122c5b36394c70a09975b04a2e60db92ea628417530eca86420,
   0x1a790d6b28e543ab4f85672c901af71498122c5b36394c70a09975b04a2e60db92ea628417530eca86420,
-  0x1ab6728f4590c18fa34b36c907a571498122e7b38374c50a09b596e4a2c611b8d2ea628417530eca86420] (by rfl)
+  0x1ab6728f4590c18fa34b36c907a571498122e7b38374c50a09b596e4a2c611b8d2ea628417530eca86420]⟩
+
+private def n14quick_12 : H (Region 14 n14_mask [12] 83 12 72 (some 42)) := ⟨
+  s14 [
+  0x129ab516d86e31a72b658f4c136fa543890a1593a36704c8197b48e4a2c61b90d2ea628417530eca86420]⟩
+
+private def n14quick_root : H (Region 14 n14_mask [] 84 3 84 (some 42)) := ⟨by
+  refine split_region fun d hlo hn ht => ?_; interval_cases d; exacts [n14quick_3.1, n14quick_4.1, n14quick_5.1, n14quick_6.1, n14quick_7.1, n14quick_8.1, n14quick_9.1, n14quick_10.1, n14quick_11.1, n14quick_12.1, empty_screened, empty_screened]⟩
 
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
-private theorem n14quick_12 : Region 14 n14_mask [12] 83 12 72 (some 42) :=
-  from_screened (hn:=by decide) (by decide) (by rfl) lib14_40_proof lib14_44_proof [
-  0x129ab516d86e31a72b658f4c136fa543890a1593a36704c8197b48e4a2c61b90d2ea628417530eca86420] (by rfl)
-
-private theorem n14quick_root : Region 14 n14_mask [] 84 3 84 (some 42) := by
-  apply split_region (by decide)
-  intro d hlo hn ht
-  interval_cases d
-  · exact n14quick_3
-  · exact n14quick_4
-  · exact n14quick_5
-  · exact n14quick_6
-  · exact n14quick_7
-  · exact n14quick_8
-  · exact n14quick_9
-  · exact n14quick_10
-  · exact n14quick_11
-  · exact n14quick_12
-  · exact empty_screened (by rfl)
-  · exact empty_screened (by rfl)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem verified14 (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤14)
     (sm : m.sum=84) : Realizes 14 m :=
   patched (left:=42) (right:=42) (total:=84) (p:=n14a_mask) (q:=n14b_mask)
-    (by decide) (by decide) (by decide) (by rfl) (by decide) n14a_root (complementary14 n14a_root)
-    (show Region 14 (minusMatch 14) [] 84 3 84 (some 42) from n14quick_root) m bound sm
+    (by decide) (by decide) (by decide) (by rfl) (by decide) n14a_root.1 (complementary14 n14a_root.1)
+    (show Region 14 (minusMatch 14) [] 84 3 84 (some 42) from n14quick_root.1) m bound sm
 
 end OMA.AlspachEvenFinite
 
 open OMA.AlspachEvenFinite
+open OMA.AlspachFinite
 
 open SimpleGraph AlspachConjecture
 open scoped Classical
@@ -13011,7 +10078,6 @@ theorem matching_iso {V : Type*} [Fintype V] [DecidableEq V]
     rw [← index] at hj
     exact G.adj_of_mem_incidenceSet ne hi hj
 
-
 theorem matchings_complements_iso {n : ℕ}
     (I J : (completeGraph (Fin n)).Subgraph) (hi : I.IsPerfectMatching)
     (hj : J.IsPerfectMatching) :
@@ -13057,7 +10123,6 @@ theorem child2_solution : OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H1
   · obtain ⟨J, hJ, C, hc, hl⟩ := basePositive n hn (Nat.pos_of_ne_zero hn0) upper m hm hsum
     obtain ⟨f⟩ := matchings_complements_iso J I hJ hI
     exact iso_decomposition f hc hl
-
 
 /- Final Assembly -/
 

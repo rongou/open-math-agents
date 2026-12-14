@@ -9,11 +9,11 @@ addition of bits with an independent fair mask N. L is a finite memoryless chann
 whose relay alphabet consists of four two-use strategies. Its second input can
 depend on the first observed source bit.
 
-The four-strategy witness embeds in BK, the channel allowing all 32 causal policies.
-The proof establishes T₇(K) = 3/2 and T₇(BK) > 3. It then runs every code for BK
-over K in consecutive pairs, preserving its average error. Padding and message
-restriction implement the floor convention at every sufficiently large length.
-Applying the proposed universal equality to K and BK yields a contradiction.
+Based on the refutation by @YOHSUKE-TAKAHASHI (PR #40259) and
+the shorter proof by @hafidh561. Simplification by Umberto Perna with Codex.
+Use L directly in the universal equality. Only its four strategies
+need a causal implementation. This avoids enlarging the relay alphabet,
+transporting the witness and bounding the enlarged rate separately.
 -/
 
 /-! Scalar entropy inequalities for the masked binary-adder relay counterexample.
@@ -1495,197 +1495,30 @@ lemma incompatible {X' R' Y' Z' : Type} [Fintype X'] [Fintype R'] [Fintype Y'] [
 end RelayDisproof
 
 namespace RelayPolicies
-open RelayEntropy RelayMaskedLaw RelayAdderUpper RelayFullObservation RelayAdderCertificate RelayRelabel RelayConcrete
-  RelayDisproof OMA.S_itp_relay_channel
-open scoped BigOperators Classical
-variable {Ω X R Y Z R' Q A U V D : Type} [Fintype Ω] [Fintype X] [Fintype R] [Fintype Y]
-  [Fintype Z] [Fintype R'] [Fintype Q] [Fintype A] [Fintype U] [Fintype V] [Fintype D]
+open RelayConcrete RelayAdderCertificate RelayMaskedLaw
 
-omit [Fintype X] in
-lemma q94 (p : Ω → ℝ) (hp : ∀ i, 0 ≤ p i) (f : Ω → X) (x : X) : 0 ≤ push f p x :=
-  Finset.sum_nonneg fun i _ => by split_ifs <;> simp [hp]
-
-/-- Each conditional entropy is a weighted average of entropies on its output alphabet. -/
-lemma q59 [Nonempty X] (p : Ω → ℝ) (hp : IsPmf p) (x : Ω → X) (c : Ω → D) :
-    0 ≤ CE p x c ∧ CE p x c ≤ Fintype.card X / Real.log 2 := by
-  let m := push c p
-  let j := push (fun i => (c i,x i)) p
-  have hj (d : D) (b : X) : 0 ≤ j (d,b) := q94 p hp.1 _ _
-  have hs (d : D) : ∑ b, j (d,b) = m d := by
-    unfold j m push
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro i _
-    by_cases he : c i = d <;> simp [he]
-  have hb (d : D) (b : X) : j (d,b) ≤ m d := hs d ▸ Finset.single_le_sum (fun b _ => hj d b) (Finset.mem_univ b)
-  let k (d : D) (b : X) := if m d = 0 then q95 X b else j (d,b) / m d
-  have hk (d : D) : IsPmf (k d) := by
-    by_cases he : m d = 0
-    · simpa [k,he] using (uniform_pmf (G := X))
-    · constructor
-      · intro b; simp only [k,if_neg he]; exact div_nonneg (hj d b) (q94 p hp.1 c d)
-      · simp [k,he,← Finset.sum_div,hs]
-  have hd (d : D) (b : X) : j (d,b) = m d * k d b := by
-    by_cases he : m d = 0
-    · have := hb d b; have := hj d b; simp [he]; linarith
-    · simp only [k,if_neg he]; field_simp
-  have hav : CE p x c = ∑ d, m d * ent (k d) := by
-    rw [CE,q75 p c x k (fun d => (hk d).2) hd,add_sub_cancel_left]
-  have hn (d : D) : 0 ≤ ent (k d) := by
-    apply Finset.sum_nonneg
-    intro b _
-    have h1 : k d b ≤ 1 := (hk d).2 ▸ Finset.single_le_sum (fun b _ => (hk d).1 b) (Finset.mem_univ b)
-    exact div_nonneg (Real.negMulLog_nonneg ((hk d).1 b) h1) (Real.log_pos (by norm_num)).le
-  rw [hav]
-  refine ⟨Finset.sum_nonneg fun d _ => mul_nonneg (q94 _ hp.1 c d) (hn d),?_⟩
-  calc
-    _ ≤ ∑ d, m d * (Fintype.card X / Real.log 2) :=
-      Finset.sum_le_sum fun d _ => mul_le_mul_of_nonneg_left (q62 _ (hk d).1) (q94 _ hp.1 c d)
-    _ = _ := by rw [← Finset.sum_mul, show ∑ d, m d = 1 from (q56 p c).trans hp.2,one_mul]
-
-lemma q63 (K : X × R → Y × Z → ℝ) (pq : Q → ℝ) (pa : Q → A → ℝ)
-    (pu : A × Q → U → ℝ) (px : U × Q → X → ℝ) (pr : A × Q → R → ℝ) (pv : U × R × Z × Q → V → ℝ)
-    (hK : IsKernel K) (hq : IsPmf pq) (ha : IsKernel pa) (hu : IsKernel pu)
-    (hx : IsKernel px) (hr : IsKernel pr) (hv : IsKernel pv) :
-    IsPmf (thm7Joint K pq pa pu px pr pv) := by
-  constructor
-  · rintro ⟨q,a,u,x,r,y,z,v⟩
-    exact mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg
-      (hq.1 _) (ha.1 _ _)) (hu.1 _ _)) (hx.1 _ _)) (hr.1 _ _)) (hK.1 _ _)) (hv.1 _ _)
-  · have ht (x : X) (r : R) : ∑ y, ∑ z, K (x,r) (y,z) = 1 := by
-      simpa [Fintype.sum_prod_type] using hK.2 (x,r)
-    simp [thm7Joint,Fintype.sum_prod_type,← Finset.mul_sum,hv.2,ht,hr.2,hx.2,hu.2,ha.2,hq.2]
-
-lemma q9 [Nonempty X] [Nonempty Z] (p : Q × A × U × X × R × Y × Z × V → ℝ)
-    (hp : IsPmf p) : thm7MinRate p ≤ Fintype.card X / Real.log 2 + Fintype.card Z / Real.log 2 := by
-  rw [q5]
-  apply le_trans ((min_le_right _ _).trans (min_le_left _ _))
-  let x (t : Q × A × U × X × R × Y × Z × V) := t.2.2.2.1
-  let z (t : Q × A × U × X × R × Y × Z × V) := t.2.2.2.2.2.2.1
-  change MI p x (fun t => (t.2.2.2.2.2.2.2,t.2.2.2.2.2.1)) (fun t => (t.2.2.1,t.2.2.2.2.1,t.1)) +
-    MI p (fun t => t.2.2.1) z (fun t => (t.2.1,t.2.2.2.2.1,t.1)) ≤ _
-  rw [q87,q104 p _ z]
-  apply add_le_add
-  · exact (sub_le_self _ (q59 p hp x
-      (fun t => ((t.2.2.1,t.2.2.2.2.1,t.1),t.2.2.2.2.2.2.2,t.2.2.2.2.2.1))).1).trans
-      (q59 p hp x (fun t => (t.2.2.1,t.2.2.2.2.1,t.1))).2
-  · exact (sub_le_self _ (q59 p hp z (fun t => ((t.2.1,t.2.2.2.2.1,t.1),t.2.2.1))).1).trans
-      (q59 p hp z (fun t => (t.2.1,t.2.2.2.2.1,t.1))).2
-
-def q44 (g : R → R') (t : RelayRelabel.Row Q A U X R Y Z V) : RelayRelabel.Row Q A U X R' Y Z V :=
-  (t.1,t.2.1,t.2.2.1,t.2.2.2.1,g t.2.2.2.2.1,t.2.2.2.2.2.1,t.2.2.2.2.2.2.1,t.2.2.2.2.2.2.2)
-
-lemma q90 (g : R → R') (hg : Function.Injective g) (p : RelayRelabel.Row Q A U X R Y Z V → ℝ) :
-    thm7MinRate (push (q44 g) p) = thm7MinRate p := by
-  rw [q5,q5]
-  apply congrArg q92
-  unfold q44
-  rw [q58]
-  unfold q82 three
-  repeat' first
-    | (apply q77 <;> intro i j <;> solve | simp only [Prod.mk.injEq,hg.eq_iff])
-    | apply congrArg₂ Prod.mk
-    | apply congrArg₂ HSub.hSub
-    | apply congrArg₂ HAdd.hAdd
-
-omit [Fintype R'] in
-lemma q15 (g : R → R') (ret : R' → R) (hret : Function.LeftInverse ret g)
-    (L : X × R → Y × Z → ℝ) (W : X × R' → Y × Z → ℝ) (he : ∀ x r, W (x,g r) = L (x,r))
-    (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
-    (px : U × Q → X → ℝ) (pr : A × Q → R → ℝ) (pv : U × R × Z × Q → V → ℝ) :
-    thm7Joint W pq pa pu px (fun i => push g (pr i)) (fun i => pv (i.1,ret i.2.1,i.2.2.1,i.2.2.2)) =
-      push (q44 g) (thm7Joint L pq pa pu px pr pv) := by
-  have hmap : Function.Injective (q44 (Q:=Q) (A:=A) (U:=U) (X:=X) (Y:=Y) (Z:=Z) (V:=V) g) := by
-    rintro ⟨q,a,u,x,r,y,z,v⟩ ⟨q',a',u',x',r',y',z',v'⟩
-    simp [q44,hret.injective.eq_iff]
-  funext ⟨q,a,u,x,s,y,z,v⟩
-  by_cases h : ∃ r, g r=s
-  · obtain ⟨r,rfl⟩ := h
-    change _ = push (q44 g) _ (q44 g (q,a,u,x,r,y,z,v))
-    simp only [push,hmap.eq_iff,Finset.sum_ite_eq',Finset.mem_univ,ite_true]
-    simp [thm7Joint,push,hret.injective.eq_iff,hret r,he]
-  · have hf (r) : g r ≠ s := fun hr => h ⟨r,hr⟩
-    have hn (t : RelayRelabel.Row Q A U X R Y Z V) : q44 g t ≠ (q,a,u,x,s,y,z,v) :=
-      fun ht => hf _ (congrArg (fun w : RelayRelabel.Row Q A U X R' Y Z V => w.2.2.2.2.1) ht)
-    simp [thm7Joint,push,hf,hn]
-
-abbrev q97 := Bit × (q41 → Bit)
-
-def q102 (x : BB × BB) (s : q97) (n : BB) : (TT × BB) × (BB × BB) :=
-  (((q53 x.1.1 s.1,q53 x.1.2 (s.2 (x.1.1,n.1))),x.2+n),(x.1,n))
-
-noncomputable def BK (i : (BB × BB) × q97) := push (q102 i.1 i.2) (q95 BB)
-
-lemma BK_kernel : IsKernel BK :=
-  ⟨fun _ _ => q94 _ uniform_pmf.1 _ _,fun _ => (q56 _ _).trans q25⟩
-
-lemma q73 (x : BB × BB) (s : q97) (y : TT × BB) (z : BB × BB) :
-    BK (x,s) (y,z) = if q102 x s z.2 = (y,z) then q95 BB z.2 else 0 := by
-  unfold BK push
-  calc
-    _ = _ := Finset.sum_eq_single z.2 (fun n _ hn => if_neg (fun h => hn
-      (congrArg (fun o : (TT × BB) × (BB × BB) => o.2.2) h))) (by simp)
-    _ = _ := by by_cases h : q102 x s z.2 = (y,z) <;> simp [h]
-
-/-- Each of the 32 deterministic policies executes as two strictly causal uses of K. -/
-def allSim : RelayCodeSimulation.PairSim K BK where
+/-- The second relay action only reads the first observed source bit.
+    The second coordinate of the observation is irrelevant to q47. -/
+def fourSim : RelayCodeSimulation.PairSim K L where
   src := q72
   dest := q72
   obs := q72
   first := Prod.fst
-  next := Prod.snd
+  next := fun s z => q47 s.1 s.2 z
   factor := by
     rintro ⟨⟨b₁,b₂⟩,⟨m₁,m₂⟩⟩ ⟨r,h⟩ ⟨⟨t₁,t₂⟩,⟨d₁,d₂⟩⟩ ⟨⟨o₁,o₂⟩,⟨n₁,n₂⟩⟩
-    simp only [K,q73,q102,q34,q64,q72,Equiv.coe_fn_mk,Prod.mk.injEq]
+    simp only [K,L,q101,q47,q34,q64,q72,Equiv.coe_fn_mk,Prod.mk.injEq]
     by_cases he : b₁=o₁
     · subst o₁
       by_cases hb : b₂=o₂
       · subst o₂
         simp only [and_true,q95,Fintype.card_prod,Fintype.card_fin]
-        split_ifs <;> simp_all
-        norm_num
+        split_ifs <;> simp_all <;> norm_num
       · simp [hb]
     · simp [he]
-
-def policy (s : BB) : q97 := (s.1,q47 s.1 s.2)
-def q57 (s : q97) : BB := (s.1,s.2 (s.1,0))
-
-lemma read_policy : Function.LeftInverse q57 policy := by
-  rintro ⟨r,j⟩
-  simp [q57,policy,q47]
-
-/-- The unrestricted two-use alphabet contains every first input and every causal response. -/
-theorem unrestricted_lower : 11/6 + 3/4 * Real.logb 2 3 ≤ coverElGamalTheorem7Rate BK := by
-  let pm := pmask (G:=BB) q106
-  let e := Fintype.equivFin (BB × BB)
-  let pv (i : Tiny × BB × (BB × BB) × Tiny) := point (e i.2.2.1)
-  let J := thm7Joint L single (fun _ => single) (fun _ => single) (fun _ => pm)
-    (fun _ => q95 BB) pv
-  have hh : thm7MinRate J = 11/6 + 3/4 * Real.logb 2 3 := by
-    change q92 (q10 q101 _ _ _) = _
-    rw [q20]
-    exact min_eq_left (le_min (by linarith only [strict_gap]) le_rfl)
-  rw [← hh]
-  unfold coverElGamalTheorem7Rate
-  apply le_csSup
-  · refine ⟨Fintype.card (BB × BB) / Real.log 2 + Fintype.card (BB × BB) / Real.log 2,?_⟩
-    rintro r ⟨_,_,_,_,pq,pa,pu,px,pr,v,hq,ha,hu,hx,hr,hv,rfl⟩
-    exact q9 _ (q63 _ _ _ _ _ _ _ BK_kernel hq ha hu hx hr hv)
-  · refine ⟨1,1,1,Fintype.card (BB × BB),single,fun _ => single,fun _ => single,fun _ => pm,
-      (fun _ => push policy (q95 BB)),(fun i => pv (i.1,q57 i.2.1,i.2.2.1,i.2.2.2)),
-      single_pmf,q23,q23,⟨fun _ => (q68 _ q60).1,fun _ => (q68 _ q60).2⟩,
-      ⟨fun _ _ => q94 _ uniform_pmf.1 _ _,fun _ => (q56 _ _).trans q25⟩,
-      ⟨fun i => (q36 (fun i : Tiny × BB × (BB × BB) × Tiny => e i.2.2.1)).1 _,fun i =>
-        (q36 (fun i : Tiny × BB × (BB × BB) × Tiny => e i.2.2.1)).2 _⟩,?_⟩
-    rw [q15 policy q57 read_policy L BK (fun _ _ => rfl) single (fun _ => single)
-      (fun _ => single) (fun _ => pm) (fun _ => q95 BB) pv,q90 policy read_policy.injective]
-
-theorem unrestricted_separation : 2 * coverElGamalTheorem7Rate K < coverElGamalTheorem7Rate BK := by
-  rw [q37]
-  exact lt_of_eq_of_lt (by norm_num : 2*(3/2:ℝ)=3) (strict_gap.trans_le unrestricted_lower)
 
 end RelayPolicies
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_itp_relay_channel.main) :=
-  RelayDisproof.incompatible RelayPolicies.allSim RelayPolicies.BK_kernel
-    (RelayAdderCertificate.strict_gap.trans_le RelayPolicies.unrestricted_lower)
+  RelayDisproof.incompatible RelayPolicies.fourSim
+    (RelayConcrete.q21 RelayConcrete.q101) RelayDisproof.q29

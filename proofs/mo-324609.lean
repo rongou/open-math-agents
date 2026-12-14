@@ -6,7 +6,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_324609.main := by
  let r : ℝ := s^2/4 + dist x y ^ 2/c
  have hr : 0 < r := by
   dsimp [r]
-  have : 0 ≤ dist x y ^ 2 / c := div_nonneg (sq_nonneg _) hc.le
   positivity
  have hpoint (u : ℝ) (hu : u ∈ Ioi (0 : ℝ)) :
    u ^ (-(1/2 : ℝ)) * Real.exp (-(s^2/4*u)) * h (1/u) x y ≤
@@ -24,12 +23,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_324609.main := by
      · congr 1
        ring
      · congr 1
-       change -(s^2/4*u) + -(dist x y ^ 2/c*u) = -((s^2/4 + dist x y ^ 2/c)*u)
+       rw [show r = s^2/4 + dist x y ^ 2/c from rfl]
        ring
  have hb := setIntegral_mono_on (hi s x y hs) ((hg r hr).const_mul C) measurableSet_Ioi hpoint
  rw [integral_const_mul, Real.integral_rpow_mul_exp_neg_mul_Ioi ha hr] at hb
  rw [hsub s x y hs]
- have hw : 0 ≤ s / (2 * Real.sqrt Real.pi) := by positivity
- have hb' := mul_le_mul_of_nonneg_left hb hw
+ have hb' := mul_le_mul_of_nonneg_left hb (show 0 ≤ s / (2 * Real.sqrt Real.pi) by positivity)
  dsimp [r] at hb'
  nlinarith [hb']
+

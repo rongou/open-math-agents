@@ -1,10 +1,10 @@
 import OMAReductions.R_Erdos396_erdos_396_R1_H2_R2_H2_R2_H2_R3_H3_R2_H2_R1
-import Mathlib
+open Finset
 
 namespace OMA.Fable
 
 theorem class_card (M q T c : ℕ) (hq : 0 < q) (hcop : Nat.Coprime q M) :
-    ((Finset.range T).filter (fun u => q ∣ M * (u + 1) - c ∧ c ≤ M * (u + 1))).card ≤
+    ((range T).filter (fun u => q ∣ M * (u + 1) - c ∧ c ≤ M * (u + 1))).card ≤
       T / q + 1 := by
   have key : ∀ a b : ℕ, a ≤ b → q ∣ M * (a + 1) - c → c ≤ M * (a + 1) →
       q ∣ M * (b + 1) - c → a / q = b / q → a = b := by
@@ -23,44 +23,44 @@ theorem class_card (M q T c : ℕ) (hq : 0 < q) (hcop : Nat.Coprime q M) :
       calc a / q + 1 = (a + q) / q := (Nat.add_div_right a hq).symm
         _ ≤ b / q := Nat.div_le_div_right (by omega)
     omega
-  have h : ((Finset.range T).filter (fun u => q ∣ M * (u + 1) - c ∧ c ≤ M * (u + 1))).card ≤
-      (Finset.range (T / q + 1)).card := by
-    refine Finset.card_le_card_of_injOn (fun u => u / q) ?_ ?_
+  have h : ((range T).filter (fun u => q ∣ M * (u + 1) - c ∧ c ≤ M * (u + 1))).card ≤
+      (range (T / q + 1)).card := by
+    refine card_le_card_of_injOn (fun u => u / q) ?_ ?_
     · intro u hu
-      rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_range] at hu
-      rw [Finset.mem_coe, Finset.mem_range]
+      rw [mem_coe, mem_filter, mem_range] at hu
+      rw [mem_coe, mem_range]
       exact Nat.lt_succ_of_le (Nat.div_le_div_right (Nat.le_of_lt hu.1))
     · intro u hu v hv huv
-      rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_range] at hu hv
+      rw [mem_coe, mem_filter, mem_range] at hu hv
       have huv' : u / q = v / q := huv
       rcases Nat.le_total u v with h | h
       · exact key u v h hu.2.1 hu.2.2 hv.2.1 huv'
       · exact (key v u h hv.2.1 hv.2.2 hu.2.1 huv'.symm).symm
-  rw [Finset.card_range] at h
+  rw [card_range] at h
   exact h
 
 theorem sum_inv_sq_floor (T B S : ℕ) (hB : 0 < B) :
-    ∑ n ∈ Finset.Ioc B S, T / n ^ 2 ≤ T / B := by
+    ∑ n ∈ Ioc B S, T / n ^ 2 ≤ T / B := by
   rcases Nat.lt_or_ge S B with hSB | hSB
-  · rw [Finset.Ioc_eq_empty (by omega)]
+  · rw [Ioc_eq_empty (by omega)]
     simp
   have hB0 : B ≠ 0 := by omega
   rw [Nat.le_div_iff_mul_le hB]
-  have h1 : ((∑ n ∈ Finset.Ioc B S, T / n ^ 2 : ℕ) : ℝ) ≤
-      ∑ n ∈ Finset.Ioc B S, (T : ℝ) * (((n : ℝ) ^ 2)⁻¹) := by
+  have h1 : ((∑ n ∈ Ioc B S, T / n ^ 2 : ℕ) : ℝ) ≤
+      ∑ n ∈ Ioc B S, (T : ℝ) * (((n : ℝ) ^ 2)⁻¹) := by
     rw [Nat.cast_sum]
-    refine Finset.sum_le_sum (fun n _ => ?_)
+    refine sum_le_sum (fun n _ => ?_)
     calc ((T / n ^ 2 : ℕ) : ℝ) ≤ (T : ℝ) / ((n ^ 2 : ℕ) : ℝ) := Nat.cast_div_le
       _ = (T : ℝ) * (((n : ℝ) ^ 2)⁻¹) := by rw [Nat.cast_pow, div_eq_mul_inv]
-  have h2 : ∑ n ∈ Finset.Ioc B S, (T : ℝ) * (((n : ℝ) ^ 2)⁻¹) ≤ (T : ℝ) * ((B : ℝ)⁻¹) := by
-    rw [← Finset.mul_sum]
+  have h2 : ∑ n ∈ Ioc B S, (T : ℝ) * (((n : ℝ) ^ 2)⁻¹) ≤ (T : ℝ) * ((B : ℝ)⁻¹) := by
+    rw [← mul_sum]
     refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg T)
     have h3 := sum_Ioc_inv_sq_le_sub (α := ℝ) hB0 hSB
     have h4 : (0 : ℝ) ≤ ((S : ℝ))⁻¹ := inv_nonneg.mpr (Nat.cast_nonneg S)
     linarith
   have hBpos : (0 : ℝ) < (B : ℝ) := by exact_mod_cast hB
-  have hreal : ((∑ n ∈ Finset.Ioc B S, T / n ^ 2 : ℕ) : ℝ) * (B : ℝ) ≤ (T : ℝ) := by
-    calc ((∑ n ∈ Finset.Ioc B S, T / n ^ 2 : ℕ) : ℝ) * (B : ℝ)
+  have hreal : ((∑ n ∈ Ioc B S, T / n ^ 2 : ℕ) : ℝ) * (B : ℝ) ≤ (T : ℝ) := by
+    calc ((∑ n ∈ Ioc B S, T / n ^ 2 : ℕ) : ℝ) * (B : ℝ)
         ≤ ((T : ℝ) * ((B : ℝ)⁻¹)) * (B : ℝ) :=
           mul_le_mul_of_nonneg_right (le_trans h1 h2) hBpos.le
       _ = (T : ℝ) := by field_simp
@@ -69,17 +69,17 @@ theorem sum_inv_sq_floor (T B S : ℕ) (hB : 0 < B) :
 theorem sq_div_cover (k C B T M S : ℕ) (hM : M = B.factorial ^ (k + 1))
     (hS : S = Nat.sqrt (M * T)) (hB : 2 * C * (k + 1) + 2 ≤ B)
     (hT : 4 * C ^ 2 * (k + 1) ^ 2 * M ≤ T) (X : Finset ℕ)
-    (hX : X ⊆ (Finset.range (k + 1)).biUnion (fun i =>
-      ((Finset.Ioc B S).filter Nat.Prime).biUnion (fun p =>
-        (Finset.range T).filter
+    (hX : X ⊆ (range (k + 1)).biUnion (fun i =>
+      ((Ioc B S).filter Nat.Prime).biUnion (fun p =>
+        (range T).filter
           (fun u => p ^ 2 ∣ M * (u + 1) - (1 + i) ∧ 1 + i ≤ M * (u + 1))))) :
     C * X.card ≤ T := by
-  have hclass : ∀ i ∈ Finset.range (k + 1), ∀ p ∈ (Finset.Ioc B S).filter Nat.Prime,
-      ((Finset.range T).filter
+  have hclass : ∀ i ∈ range (k + 1), ∀ p ∈ (Ioc B S).filter Nat.Prime,
+      ((range T).filter
         (fun u => p ^ 2 ∣ M * (u + 1) - (1 + i) ∧ 1 + i ≤ M * (u + 1))).card ≤
         T / p ^ 2 + 1 := by
     intro i _ p hp
-    rw [Finset.mem_filter, Finset.mem_Ioc] at hp
+    rw [mem_filter, mem_Ioc] at hp
     have hpp : p.Prime := hp.2
     have hcop : Nat.Coprime (p ^ 2) M := by
       rw [hM]
@@ -87,33 +87,33 @@ theorem sq_div_cover (k C B T M S : ℕ) (hM : M = B.factorial ^ (k + 1))
       rw [Nat.Prime.coprime_iff_not_dvd hpp, Nat.Prime.dvd_factorial hpp]
       omega
     exact class_card M (p ^ 2) T (1 + i) (Nat.pow_pos hpp.pos) hcop
-  have hprimes : ∑ p ∈ (Finset.Ioc B S).filter Nat.Prime, (T / p ^ 2 + 1) ≤ T / B + S := by
-    rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, Nat.mul_one]
-    have h1 : ∑ p ∈ (Finset.Ioc B S).filter Nat.Prime, T / p ^ 2 ≤
-        ∑ n ∈ Finset.Ioc B S, T / n ^ 2 :=
-      Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-    have h2 : ((Finset.Ioc B S).filter Nat.Prime).card ≤ S := by
-      calc ((Finset.Ioc B S).filter Nat.Prime).card ≤ (Finset.Ioc B S).card :=
-            Finset.card_filter_le _ _
+  have hprimes : ∑ p ∈ (Ioc B S).filter Nat.Prime, (T / p ^ 2 + 1) ≤ T / B + S := by
+    rw [sum_add_distrib, sum_const, smul_eq_mul, Nat.mul_one]
+    have h1 : ∑ p ∈ (Ioc B S).filter Nat.Prime, T / p ^ 2 ≤
+        ∑ n ∈ Ioc B S, T / n ^ 2 :=
+      sum_le_sum_of_subset (filter_subset _ _)
+    have h2 : ((Ioc B S).filter Nat.Prime).card ≤ S := by
+      calc ((Ioc B S).filter Nat.Prime).card ≤ (Ioc B S).card :=
+            card_filter_le _ _
         _ = S - B := Nat.card_Ioc B S
         _ ≤ S := Nat.sub_le _ _
     exact Nat.add_le_add (le_trans h1 (sum_inv_sq_floor T B S (by omega))) h2
   have hcard : X.card ≤ (k + 1) * (T / B + S) := by
-    calc X.card ≤ ((Finset.range (k + 1)).biUnion (fun i =>
-          ((Finset.Ioc B S).filter Nat.Prime).biUnion (fun p =>
-            (Finset.range T).filter
+    calc X.card ≤ ((range (k + 1)).biUnion (fun i =>
+          ((Ioc B S).filter Nat.Prime).biUnion (fun p =>
+            (range T).filter
               (fun u => p ^ 2 ∣ M * (u + 1) - (1 + i) ∧ 1 + i ≤ M * (u + 1))))).card :=
-          Finset.card_le_card hX
-      _ ≤ ∑ i ∈ Finset.range (k + 1), (((Finset.Ioc B S).filter Nat.Prime).biUnion (fun p =>
-            (Finset.range T).filter
+          card_le_card hX
+      _ ≤ ∑ i ∈ range (k + 1), (((Ioc B S).filter Nat.Prime).biUnion (fun p =>
+            (range T).filter
               (fun u => p ^ 2 ∣ M * (u + 1) - (1 + i) ∧ 1 + i ≤ M * (u + 1)))).card :=
-          Finset.card_biUnion_le
-      _ ≤ ∑ i ∈ Finset.range (k + 1), ∑ p ∈ (Finset.Ioc B S).filter Nat.Prime,
+          card_biUnion_le
+      _ ≤ ∑ i ∈ range (k + 1), ∑ p ∈ (Ioc B S).filter Nat.Prime,
             (T / p ^ 2 + 1) :=
-          Finset.sum_le_sum (fun i hi => le_trans Finset.card_biUnion_le
-            (Finset.sum_le_sum (fun p hp => hclass i hi p hp)))
-      _ ≤ ∑ _i ∈ Finset.range (k + 1), (T / B + S) := Finset.sum_le_sum (fun _ _ => hprimes)
-      _ = (k + 1) * (T / B + S) := by rw [Finset.sum_const, Finset.card_range, smul_eq_mul]
+          sum_le_sum (fun i hi => le_trans card_biUnion_le
+            (sum_le_sum (fun p hp => hclass i hi p hp)))
+      _ ≤ ∑ _i ∈ range (k + 1), (T / B + S) := sum_le_sum (fun _ _ => hprimes)
+      _ = (k + 1) * (T / B + S) := by rw [sum_const, card_range, smul_eq_mul]
   have ha : 2 * (C * (k + 1) * (T / B)) ≤ T := by
     calc 2 * (C * (k + 1) * (T / B)) = (2 * C * (k + 1)) * (T / B) := by ring
       _ ≤ B * (T / B) := Nat.mul_le_mul_right _ (by omega)
@@ -133,14 +133,14 @@ theorem sq_div_cover (k C B T M S : ℕ) (hM : M = B.factorial ^ (k + 1))
   omega
 
 theorem sq_div_mem (k C B T u : ℕ) (hB : 2 * C * (k + 1) + 2 ≤ B)
-    (hu : u ∈ Finset.range T ∧ ∃ i ≤ k, ∃ p : ℕ, p.Prime ∧ B < p ∧
+    (hu : u ∈ range T ∧ ∃ i ≤ k, ∃ p : ℕ, p.Prime ∧ B < p ∧
       p ^ 2 ∣ B.factorial ^ (k + 1) * (u + 1) - 1 - i) :
-    u ∈ (Finset.range (k + 1)).biUnion (fun i =>
-      ((Finset.Ioc B (Nat.sqrt (B.factorial ^ (k + 1) * T))).filter Nat.Prime).biUnion (fun p =>
-        (Finset.range T).filter (fun u => p ^ 2 ∣ B.factorial ^ (k + 1) * (u + 1) - (1 + i) ∧
+    u ∈ (range (k + 1)).biUnion (fun i =>
+      ((Ioc B (Nat.sqrt (B.factorial ^ (k + 1) * T))).filter Nat.Prime).biUnion (fun p =>
+        (range T).filter (fun u => p ^ 2 ∣ B.factorial ^ (k + 1) * (u + 1) - (1 + i) ∧
           1 + i ≤ B.factorial ^ (k + 1) * (u + 1)))) := by
   obtain ⟨huT, i, hik, p, hp, hBp, hdvd⟩ := hu
-  rw [Finset.mem_range] at huT
+  rw [mem_range] at huT
   have h1 : 2 ≤ B.factorial := le_trans (by omega) (Nat.self_le_factorial B)
   have h2 : 2 ^ (k + 1) ≤ B.factorial ^ (k + 1) := Nat.pow_le_pow_left h1 _
   have h3 : k + 1 < 2 ^ (k + 1) := Nat.lt_two_pow_self
@@ -153,11 +153,11 @@ theorem sq_div_mem (k C B T u : ℕ) (hB : 2 * C * (k + 1) + 2 ≤ B)
   have hpS : p ≤ Nat.sqrt (B.factorial ^ (k + 1) * T) := by
     rw [Nat.le_sqrt']
     omega
-  rw [Finset.mem_biUnion]
-  refine ⟨i, Finset.mem_range.mpr (by omega), ?_⟩
-  rw [Finset.mem_biUnion]
-  refine ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨hBp, hpS⟩, hp⟩, ?_⟩
-  rw [Finset.mem_filter, Finset.mem_range]
+  rw [mem_biUnion]
+  refine ⟨i, mem_range.mpr (by omega), ?_⟩
+  rw [mem_biUnion]
+  refine ⟨p, mem_filter.mpr ⟨mem_Ioc.mpr ⟨hBp, hpS⟩, hp⟩, ?_⟩
+  rw [mem_filter, mem_range]
   refine ⟨huT, ?_, by omega⟩
   have e : B.factorial ^ (k + 1) * (u + 1) - (1 + i) =
       B.factorial ^ (k + 1) * (u + 1) - 1 - i := by omega
@@ -174,4 +174,4 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R2_H2_R2_H2_R3_H3_R2_H2_R1
   have hB1 : 2 * C * (k + 1) + 2 ≤ B := le_trans (le_max_left _ _) hB
   refine OMA.Fable.sq_div_cover k C B T _ _ rfl rfl hB1 hT _ ?_
   intro u hu
-  exact OMA.Fable.sq_div_mem k C B T u hB1 (Finset.mem_filter.mp hu)
+  exact OMA.Fable.sq_div_mem k C B T u hB1 (mem_filter.mp hu)

@@ -8,7 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a164008.main := by
   have E (r) (hr : r ≤ 7) : lowerDiv (n * (n + r)) = n := by
     unfold lowerDiv
     refine le_antisymm (Finset.sup_le fun d hd => ?_) (Finset.le_sup (f := id) (by simp; exact ⟨by omega, by nlinarith⟩))
-    simp only [mem_filter, Nat.mem_divisors] at hd
+    simp at hd
     obtain ⟨⟨⟨c, hc⟩, -⟩, hsq⟩ := hd
     by_contra hlt
     obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le (show n + 1 ≤ d by simp at hlt; omega)
@@ -18,14 +18,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a164008.main := by
     interval_cases r <;> interval_cases s <;> interval_cases u <;> linarith
   have C : (range (n * (n + 7))).filter (lowerDiv · = n) = (range 7).image (fun r => n * (n + r)) := by
     ext j
-    simp only [mem_filter, mem_range, mem_image]
+    simp
     constructor
     · rintro ⟨hj, hl⟩
       have hj0 : 0 < j := Nat.pos_of_ne_zero (by rintro rfl; simp [lowerDiv] at hl; omega)
       obtain ⟨d, hd, h⟩ := exists_mem_eq_sup ((Nat.divisors j).filter fun d => d * d ≤ j) ⟨1, by simp; omega⟩ id
       rw [lowerDiv, h, id] at hl
       subst d
-      simp only [mem_filter, Nat.mem_divisors] at hd
+      simp at hd
       obtain ⟨⟨⟨m, rfl⟩, -⟩, hkk⟩ := hd
       have : n ≤ m := Nat.le_of_mul_le_mul_left hkk (by omega)
       have : m < n + 7 := Nat.lt_of_mul_lt_mul_left hj

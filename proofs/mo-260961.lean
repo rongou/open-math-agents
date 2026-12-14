@@ -1,54 +1,25 @@
--- Credit: @zhibuzhibu
 import OMAStatements.S_mo_260961
-
+import Mathlib
 open scoped Manifold ContDiff
-
-namespace OMA.Work
-
 open OMA.S_mo_260961
-
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (E n) M]
-  [IsManifold 𝓘(ℝ, E n) ∞ M]
-
-theorem coeff_after_pullback
-    (F : Diffeomorph 𝓘(ℝ, E n) 𝓘(ℝ, E n) M M ∞)
-    (g : Tensor n M) {s : E n → M}
-    (hs : ContMDiff 𝓘(ℝ, E n) 𝓘(ℝ, E n) ∞ s) :
-    coeff (pb F g) s = coeff g (F ∘ s) := by
-  funext x i j
-  unfold coeff pb
-  rw [mfderiv_comp x (F.mdifferentiable (by simp) (s x))
-    (hs.mdifferentiable (by simp) x)]
+section
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (E n) M] [IsManifold 𝓘(ℝ,E n) ∞ M] (F : Diffeomorph 𝓘(ℝ,E n) 𝓘(ℝ,E n) M M ∞) {s : E n → M} (hs : ContMDiff 𝓘(ℝ,E n) 𝓘(ℝ,E n) ∞ s)
+include hs
+lemma C (g : Tensor n M) : coeff (pb F g) s = coeff g (F ∘ s) := by
+  funext y i j
+  simp [coeff, pb, mfderiv_comp y (F.contMDiff.mdifferentiable (by decide) _) (hs.mdifferentiable (by decide) _)]
   rfl
-
-theorem regular_after_comp
-    (F : Diffeomorph 𝓘(ℝ, E n) 𝓘(ℝ, E n) M M ∞)
-    {s : E n → M} (hs : ContMDiff 𝓘(ℝ, E n) 𝓘(ℝ, E n) ∞ s)
-    {x : E n} (hx : Function.Bijective (mfderiv 𝓘(ℝ, E n) 𝓘(ℝ, E n) s x)) :
-    Function.Bijective (mfderiv 𝓘(ℝ, E n) 𝓘(ℝ, E n) (F ∘ s) x) := by
-  rw [mfderiv_comp x (F.mdifferentiable (by simp) (s x))
-    (hs.mdifferentiable (by simp) x)]
+lemma R (x) (hx : Function.Bijective (mfderiv 𝓘(ℝ,E n) 𝓘(ℝ,E n) s x)) : Function.Bijective (mfderiv 𝓘(ℝ,E n) 𝓘(ℝ,E n) (F ∘ s) x) := by
+  rw [mfderiv_comp x (F.contMDiff.mdifferentiable (by decide) _) (hs.mdifferentiable (by decide) _)]
   exact (F.mfderivToContinuousLinearEquiv (by simp) (s x)).bijective.comp hx
-
-theorem positive_pullback_iff
-    (F : Diffeomorph 𝓘(ℝ, E n) 𝓘(ℝ, E n) M M ∞)
-    (g : Tensor n M) : positive g ↔ positive (pb F g) := by
-  constructor
-  · intro h s hs x hx
-    rw [coeff_after_pullback F g hs]
-    exact h (F ∘ s) (F.contMDiff.comp hs) x (regular_after_comp F hs hx)
-  · intro h s hs x hx
-    have hs' : ContMDiff 𝓘(ℝ, E n) 𝓘(ℝ, E n) ∞ (F.symm ∘ s) :=
-      F.symm.contMDiff.comp hs
-    have htest := h (F.symm ∘ s) hs' x (regular_after_comp F.symm hs hx)
-    rw [coeff_after_pullback F g hs'] at htest
-    have hcancel : (F : M → M) ∘ ((F.symm : M → M) ∘ s) = s :=
-      funext fun y => F.apply_symm_apply (s y)
-    rw [hcancel] at htest
-    exact htest
-
-end OMA.Work
-
+end
 theorem OMA.solution : type_of% @OMA.S_mo_260961.main := by
   intro n M _ _ _ _ g _ _ F
-  exact OMA.Work.positive_pullback_iff F g
+  constructor
+  · intro h s hS x hx v hv
+    rw [C F hS]
+    exact h _ (F.contMDiff.comp hS) x (R F hS x hx) v hv
+  · intro h s hS x hx v hv
+    have hT := F.symm.contMDiff.comp hS
+    have hh := h _ hT x (R F.symm hS x hx) v hv
+    rwa [C F hT, ← Function.comp_assoc, show ⇑F ∘ ⇑F.symm = id from funext F.apply_symm_apply, Function.id_comp] at hh

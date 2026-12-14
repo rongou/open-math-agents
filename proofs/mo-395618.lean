@@ -20,14 +20,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_395618.main := by
     fun x hx hxe => ?_⟩
   · have h1 : error (C c * X ^ d) ≤ 1 := (hm 0 (by simp) fun _ => by simp).trans (err_le 0 fun _ _ => by simp)
     have h2 := (le_err (C c * X ^ d) ⟨zero_le_one, le_rfl⟩).trans h1
-    simp only [eval_mul, eval_C, eval_pow, eval_X, one_pow, mul_one] at h2
+    simp at h2
     exact ⟨by linarith [(abs_le.mp h2).1, (abs_le.mp h2).2], by linarith [(abs_le.mp h2).1, (abs_le.mp h2).2]⟩
   · refine (err_le _ fun x hx => abs_le.mpr ?_).trans (one_le_odd hq)
-    simp only [eval_mul, eval_C, eval_pow, eval_X]
+    simp
     have hx0 := pow_nonneg hx.1 d; have hx1 := pow_le_one₀ (n := d) hx.1 hx.2
-    exact ⟨by nlinarith [mul_nonneg hc0 (sub_nonneg.mpr hx1)], by nlinarith [mul_nonneg hc0 hx0]⟩
+    exact ⟨by nlinarith, by nlinarith⟩
   · have h1 : 1 ≤ error ((X : ℝ[X]) ^ d) := by simpa using one_le_odd (hodd 1)
-    rw [← hxe] at h1; simp only [eval_pow, eval_X] at h1
+    rw [← hxe] at h1; simp at h1
     have hx0 := pow_nonneg hx.1 d; have hx1 := pow_le_one₀ (n := d) hx.1 hx.2
     rw [abs_of_nonneg (by linarith)] at h1
     exact (pow_eq_zero_iff hd.pos.ne').mp (by linarith)

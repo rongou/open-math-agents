@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_428247
-import Mathlib
 
 open MeasureTheory
 open scoped ENNReal
@@ -29,20 +28,19 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_428247.main) := by
     intro n times shift
     simp [movingAverage, a]
   have he : stationary μ e :=
-    (h Bool μ hprob a e (by simp [a]) (fun t => measurable_of_finite (e t))
+    (h Bool μ hprob a e (by simp [a]) (fun _ => measurable_of_finite _)
       (fun _ => Integrable.of_finite) hmean hcov (by intro t; simp [a])).mp hY
   let A : Set (Fin 1 → ℝ) := {v | v 0 = 0}
   have hA : MeasurableSet A := measurable_pi_apply 0 (measurableSet_singleton 0)
   have hz := congrArg (fun ν : Measure (Fin 1 → ℝ) => ν A) (he 1 (fun _ => 0) 1)
-  change Measure.map (fun (ω : Bool) (_ : Fin 1) => e 1 ω) μ A =
-    Measure.map (fun (ω : Bool) (_ : Fin 1) => e 0 ω) μ A at hz
-  rw [Measure.map_apply (measurable_of_finite _) hA,
-    Measure.map_apply (measurable_of_finite _) hA] at hz
-  have hone : (fun (ω : Bool) (_ : Fin 1) => e 1 ω) ⁻¹' A = Set.univ := by
+  change Measure.map (fun ω (_ : Fin 1) => e 1 ω) μ A =
+    Measure.map (fun ω (_ : Fin 1) => e 0 ω) μ A at hz
+  simp only [Measure.map_apply (measurable_of_finite _) hA] at hz
+  have hone : (fun ω (_ : Fin 1) => e 1 ω) ⁻¹' A = Set.univ := by
     ext ω
     simp [A, e]
-  have hzero : (fun (ω : Bool) (_ : Fin 1) => e 0 ω) ⁻¹' A = ∅ := by
+  have hzero : (fun ω (_ : Fin 1) => e 0 ω) ⁻¹' A = ∅ := by
     ext ω
     cases ω <;> simp [A, e]
   rw [hone, hzero, hprob.measure_univ, measure_empty] at hz
-  exact (one_ne_zero : (1 : ℝ≥0∞) ≠ 0) hz
+  exact one_ne_zero hz

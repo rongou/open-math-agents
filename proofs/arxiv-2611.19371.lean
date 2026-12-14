@@ -1,124 +1,89 @@
 import OMAStatements.S_arxiv_2611_19371
 
--- Problem: Bumpless pipe dreams for involutions and shifted plane partitions
--- Upstream: formal-conjectures statements/arxiv-2611.19371.lean:0 (declaration OMA.S_arxiv_2611_19371.main)
--- Credit: @sdphadke (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+open OMA.S_arxiv_2611_19371
 
-lemma mem_rothe {n : ℕ} {w : Equiv.Perm (Fin n)} {i j : Fin n} :
-    toLex (i, j) ∈ OMA.S_arxiv_2611_19371.rothe w ↔ j < w i ∧ i < w.symm j := by
-  simp [OMA.S_arxiv_2611_19371.rothe]
+namespace Arx261119371Proof
 
-lemma mem_inversions {n : ℕ} {w : Equiv.Perm (Fin n)} {i j : Fin n} :
-    toLex (i, j) ∈ OMA.S_arxiv_2611_19371.inversions w ↔ i < j ∧ w j < w i := by
-  simp [OMA.S_arxiv_2611_19371.inversions]
+variable {n : ℕ} (w : Equiv.Perm (Fin n))
 
-lemma lex_le {n : ℕ} {a b c d : Fin n} :
-    toLex (a, b) ≤ toLex (c, d) ↔ a < c ∨ a = c ∧ b ≤ d :=
+lemma mem_rothe (i j : Fin n) : toLex (i, j) ∈ rothe w ↔ j < w i ∧ i < w.symm j := Iff.rfl
+
+lemma mem_inv (i k : Fin n) : toLex (i, k) ∈ inversions w ↔ i < k ∧ w k < w i := Iff.rfl
+
+lemma rothe_iff (i j : Fin n) : toLex (i, j) ∈ rothe w ↔ toLex (i, w.symm j) ∈ inversions w := by
+  rw [mem_rothe, mem_inv, Equiv.apply_symm_apply]
+  exact and_comm
+
+lemma lex_le (a b c d : Fin n) : toLex (a, b) ≤ toLex (c, d) ↔ a < c ∨ (a = c ∧ b ≤ d) :=
   Prod.Lex.toLex_le_toLex
 
-lemma rothe_of_inversion {n : ℕ} {w : Equiv.Perm (Fin n)} {i j : Fin n}
-    (hij : i < j) (hw : w j < w i) : toLex (i, w j) ∈ OMA.S_arxiv_2611_19371.rothe w := by
-  rw [mem_rothe]
-  exact ⟨hw, by rw [Equiv.symm_apply_apply]; exact hij⟩
+end Arx261119371Proof
 
-lemma inversion_of_rothe {n : ℕ} {w : Equiv.Perm (Fin n)} {i j : Fin n}
-    (hj : j < w i) (hi : i < w.symm j) : toLex (i, w.symm j) ∈ OMA.S_arxiv_2611_19371.inversions w := by
-  rw [mem_inversions]
-  exact ⟨hi, by rw [Equiv.apply_symm_apply]; exact hj⟩
-
-lemma mono_above {n : ℕ} {w : Equiv.Perm (Fin n)} {q : Fin n}
-    (h : ∀ i j : Fin n, q < i → i < j → ¬ w j < w i) :
-    ∀ j₁ j₂ : Fin n, q < j₁ → j₁ < j₂ → w j₁ < w j₂ := by
-  intro j₁ j₂ hq h12
-  rcases lt_trichotomy (w j₁) (w j₂) with hlt | heq | hgt
-  · exact hlt
-  · exact absurd (w.injective heq) (ne_of_lt h12)
-  · exact absurd hgt (h j₁ j₂ hq h12)
+open Arx261119371Proof
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2611_19371.main := by
   intro n w q p
   constructor
   · rintro ⟨hmem, hub⟩
-    rw [mem_rothe] at hmem
-    obtain ⟨hpwq, hqwp⟩ := hmem
-    have hmemI : toLex (q, w.symm p) ∈ OMA.S_arxiv_2611_19371.inversions w :=
-      inversion_of_rothe hpwq hqwp
-    have hmax : ∀ i j : Fin n, i < j → w j < w i → i ≤ q := by
-      intro i j hij hw
-      have hle := hub (rothe_of_inversion hij hw)
-      rw [lex_le] at hle
-      rcases hle with h | ⟨h, -⟩
-      · exact le_of_lt h
-      · exact le_of_eq h
-    have hno : ∀ i j : Fin n, q < i → i < j → ¬ w j < w i := by
-      intro i j hqi hij hw
-      exact (not_le_of_gt hqi) (hmax i j hij hw)
-    have hmono := mono_above hno
-    refine ⟨hmemI, ?_⟩
-    intro y hy
-    obtain ⟨i, j, rfl, hij, hw⟩ : ∃ i j, y = toLex (i, j) ∧ i < j ∧ w j < w i := by
-      refine ⟨(ofLex y).1, (ofLex y).2, ?_, hy.1, hy.2⟩
-      simp
-    rw [lex_le]
-    rcases lt_or_eq_of_le (hmax i j hij hw) with hiq | hiq
-    · exact Or.inl hiq
+    refine ⟨(rothe_iff w q p).mp hmem, ?_⟩
+    intro x hik
+    obtain ⟨⟨i, k⟩, rfl⟩ : ∃ y : Fin n × Fin n, toLex y = x := ⟨ofLex x, rfl⟩
+    change toLex (i, k) ≤ toLex (q, w.symm p)
+    have hr : toLex (i, w k) ∈ rothe w := by
+      rw [rothe_iff, Equiv.symm_apply_apply]; exact hik
+    have hle := hub hr
+    rw [lex_le] at hle ⊢
+    rcases hle with h | ⟨rfl, h⟩
+    · exact Or.inl h
     · right
-      refine ⟨hiq, ?_⟩
-      have hle := hub (rothe_of_inversion hij hw)
-      rw [lex_le] at hle
-      have hwp : w j ≤ p := by
-        rcases hle with h | ⟨h, h2⟩
-        · exact absurd (hiq ▸ h) (lt_irrefl q)
-        · exact h2
-      by_contra hcon
-      rw [not_le] at hcon
-      have hlt := hmono (w.symm p) j hqwp hcon
-      rw [Equiv.apply_symm_apply] at hlt
-      exact (not_lt_of_ge hwp) hlt
+      refine ⟨rfl, ?_⟩
+      by_contra hgt
+      push Not at hgt
+      have hq0 := ((rothe_iff w i p).mp hmem)
+      rw [mem_inv] at hq0 hik
+      have hwlt : w k < w (w.symm p) := by
+        rw [Equiv.apply_symm_apply]
+        rcases lt_or_eq_of_le h with h' | h'
+        · exact h'
+        · exfalso
+          have : k = w.symm p := by rw [← h', Equiv.symm_apply_apply]
+          exact absurd this (ne_of_gt hgt)
+      have hr2 : toLex (w.symm p, w k) ∈ rothe w := by
+        rw [rothe_iff, Equiv.symm_apply_apply, mem_inv]
+        exact ⟨hgt, hwlt⟩
+      have := hub hr2
+      rw [lex_le] at this
+      rcases this with h3 | ⟨h3, _⟩
+      · exact absurd (lt_trans h3 hq0.1) (lt_irrefl _)
+      · exact absurd h3 (ne_of_gt hq0.1)
   · rintro ⟨hmem, hub⟩
-    rw [mem_inversions] at hmem
-    obtain ⟨hqj, hpwq⟩ := hmem
-    rw [Equiv.apply_symm_apply] at hpwq
-    have hmemR : toLex (q, p) ∈ OMA.S_arxiv_2611_19371.rothe w := by
-      rw [mem_rothe]
-      exact ⟨hpwq, hqj⟩
-    have hmax : ∀ i j : Fin n, j < w i → i < w.symm j → i ≤ q := by
-      intro i j hj hi
-      have hle := hub (inversion_of_rothe hj hi)
-      rw [lex_le] at hle
-      rcases hle with h | ⟨h, -⟩
-      · exact le_of_lt h
-      · exact le_of_eq h
-    have hno : ∀ i j : Fin n, q < i → i < j → ¬ w j < w i := by
-      intro i j hqi hij hw
-      exact (not_le_of_gt hqi)
-        (hmax i (w j) hw (by rw [Equiv.symm_apply_apply]; exact hij))
-    have hmono := mono_above hno
-    refine ⟨hmemR, ?_⟩
-    intro y hy
-    obtain ⟨i, j, rfl, hj, hi⟩ : ∃ i j, y = toLex (i, j) ∧ j < w i ∧ i < w.symm j := by
-      refine ⟨(ofLex y).1, (ofLex y).2, ?_, hy.1, hy.2⟩
-      simp
-    rw [lex_le]
-    rcases lt_or_eq_of_le (hmax i j hj hi) with hiq | hiq
-    · exact Or.inl hiq
+    refine ⟨(rothe_iff w q p).mpr hmem, ?_⟩
+    intro x hij
+    obtain ⟨⟨i, j⟩, rfl⟩ : ∃ y : Fin n × Fin n, toLex y = x := ⟨ofLex x, rfl⟩
+    change toLex (i, j) ≤ toLex (q, p)
+    have hle := hub ((rothe_iff w i j).mp hij)
+    rw [lex_le] at hle ⊢
+    rcases hle with h | ⟨rfl, h⟩
+    · exact Or.inl h
     · right
-      refine ⟨hiq, ?_⟩
-      have hle := hub (inversion_of_rothe hj hi)
-      rw [lex_le] at hle
-      have hwp : w.symm j ≤ w.symm p := by
-        rcases hle with h | ⟨h, h2⟩
-        · exact absurd (hiq ▸ h) (lt_irrefl q)
-        · exact h2
-      by_contra hcon
-      rw [not_le] at hcon
-      rcases lt_trichotomy (w.symm j) (w.symm p) with hlt | heq | hgt
-      · have h2 := hmono (w.symm j) (w.symm p) (hiq ▸ hi) hlt
-        rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h2
-        exact (not_lt_of_ge (le_of_lt hcon)) h2
-      · have hjeq : j = p := by
-          rw [← Equiv.apply_symm_apply w j, heq, Equiv.apply_symm_apply]
-        exact (lt_irrefl p) (hjeq ▸ hcon)
-      · exact (not_le_of_gt hgt) hwp
-
+      refine ⟨rfl, ?_⟩
+      have hq0 := hmem
+      rw [mem_inv] at hq0
+      have hij' := (rothe_iff w i j).mp hij
+      rw [mem_inv] at hij'
+      rcases lt_or_eq_of_le h with h' | h'
+      · by_contra hgt
+        push Not at hgt
+        have hgt' : w (w.symm p) < w (w.symm j) := by
+          rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]; exact hgt
+        have hinv : toLex (w.symm j, w.symm p) ∈ inversions w := by
+          rw [mem_inv]; exact ⟨h', hgt'⟩
+        have := hub hinv
+        rw [lex_le] at this
+        rcases this with h3 | ⟨h3, _⟩
+        · exact absurd (lt_trans h3 hij'.1) (lt_irrefl _)
+        · exact absurd h3 (ne_of_gt hij'.1)
+      · have : j = p := by
+          have := congrArg w h'
+          rwa [Equiv.apply_symm_apply, Equiv.apply_symm_apply] at this
+        exact le_of_eq this

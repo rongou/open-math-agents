@@ -11,13 +11,12 @@ import Mathlib
 open ArithmeticFunction
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a128607.main := by
-  have m : ∀ a b, Nat.Coprime a b → sigma 1 (a * b) = sigma 1 a * sigma 1 b :=
-    fun _ _ => isMultiplicative_sigma.map_mul_of_coprime
-  refine ⟨⟨2^3*3^3*5^3*13^3*41^3*47^3, by norm_num, by norm_num, ⟨751530, _, by norm_num, le_rfl, by norm_num⟩,
-    1292054400, _, by norm_num, le_rfl, ?_⟩, 7^2*11^2*29^2*163^2*191^2*439^2, by norm_num,
-    ⟨30519275171, _, by norm_num, le_rfl, by norm_num⟩, 10773399, _, by norm_num, le_rfl, ?_⟩
+  have multiplicative {a b : ℕ} (h : a.Coprime b) :
+      sigma 1 (a * b) = sigma 1 a * sigma 1 b := isMultiplicative_sigma.map_mul_of_coprime h
+  refine ⟨⟨2^3*3^3*5^3*13^3*41^3*47^3, ?_, ?_, ⟨751530, _, ?_, le_rfl, ?_⟩,
+    1292054400, _, ?_, le_rfl, ?_⟩, 7^2*11^2*29^2*163^2*191^2*439^2, ?_,
+    ⟨30519275171, _, ?_, le_rfl, ?_⟩, 10773399, _, ?_, le_rfl, ?_⟩ <;> try (norm_num; done)
   all_goals
-    repeat rewrite [m]
-    iterate 6 rewrite [sigma_one_apply_prime_pow]
+    repeat rw [multiplicative]
+    iterate 6 rw [sigma_one_apply_prime_pow]
     all_goals norm_num [Finset.sum_range_succ]
-

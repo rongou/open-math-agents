@@ -3,7 +3,7 @@ import Mathlib
 
 /-! Step H1 of reduction RiemannZetaMoments.moment_isEquiv-83.R1.H2.R1 (off-diagonal terms).
 
-Everything in the namespace `ZetaMomentsH2Proof` up to `offDiag_sum_bound` is copied unchanged
+Everything in the namespace `ZetaMomentsH2Proof` up to `q13` is copied unchanged
 from the merged proof `proofs/RiemannZetaMoments.moment_isEquiv-83.R1.H2.lean` on main (the
 proof of the parent step; credit to its author). That lemma bounds the off-diagonal sum by
 `200 N (log 2N + 1)^3` with `N = ⌊T/(2π)⌋`; the last theorem below rewrites the step's sum into
@@ -24,19 +24,19 @@ open scoped BigOperators Topology ComplexConjugate
 
 /- ### Section 1: Elementary Harmonic, Square-Root, and Divisor Bounds -/
 
-private abbrev divFn (n : ℕ) : ℝ := ((ArithmeticFunction.sigma 0 n : ℕ) : ℝ)
+abbrev q20 (n : ℕ) : ℝ := ((ArithmeticFunction.sigma 0 n : ℕ) : ℝ)
 
-private lemma divFn_nonneg (n : ℕ) : 0 ≤ divFn n := Nat.cast_nonneg _
+lemma q18 (n : ℕ) : 0 ≤ q20 n := Nat.cast_nonneg _
 
-private lemma divFn_eq_card_divisors (n : ℕ) : divFn n = (n.divisors.card : ℝ) := by
-  simp [divFn, ArithmeticFunction.sigma_apply]
+lemma q6 (n : ℕ) : q20 n = (n.divisors.card : ℝ) := by
+  simp [q20, ArithmeticFunction.sigma_apply]
 
-private lemma harmonic_Icc_le (M : ℕ) (hM : 1 ≤ M) :
+lemma q15 (M : ℕ) (hM : 1 ≤ M) :
     ∑ k ∈ Finset.Icc 1 M, (1 : ℝ) / (k : ℝ) ≤ Real.log (M : ℝ) + 1 := by
   induction M, hM using Nat.le_induction with
   | base => simp
   | succ m hm ih =>
-    rw [Finset.sum_Icc_succ_top (by omega)]
+    rw [sum_Icc_succ_top (by omega)]
     have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
     have hm1_pos : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
     have hstep : (1 : ℝ) / ((m + 1 : ℕ) : ℝ) ≤ Real.log ((m + 1 : ℕ) : ℝ) - Real.log (m : ℝ) := by
@@ -50,15 +50,15 @@ private lemma harmonic_Icc_le (M : ℕ) (hM : 1 ≤ M) :
       linarith
     linarith
 
-private lemma harmonic_Icc_le_max (M : ℕ) :
+lemma q9 (M : ℕ) :
     ∑ k ∈ Finset.Icc 1 M, (1 : ℝ) / (k : ℝ) ≤ Real.log (max (M : ℝ) 1) + 1 := by
   rcases Nat.eq_zero_or_pos M with rfl | hM
   · simp
   · have hmax : max (M : ℝ) 1 = (M : ℝ) := max_eq_left (by exact_mod_cast hM)
     rw [hmax]
-    exact harmonic_Icc_le M hM
+    exact q15 M hM
 
-private lemma inv_sq_sum_le_two (N : ℕ) :
+lemma q12 (N : ℕ) :
     ∑ k ∈ Finset.Icc 1 N, (1 : ℝ) / ((k : ℝ) ^ 2) ≤ 2 := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
@@ -68,7 +68,7 @@ private lemma inv_sq_sum_le_two (N : ℕ) :
     induction N, hN using Nat.le_induction with
     | base => norm_num
     | succ m hm ih =>
-      rw [Finset.sum_Icc_succ_top (by omega)]
+      rw [sum_Icc_succ_top (by omega)]
       have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
       have hm1_pos : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
       have hstep : (1 : ℝ) / ((m + 1 : ℕ) : ℝ) ^ 2 ≤ 1 / (m : ℝ) - 1 / ((m + 1 : ℕ) : ℝ) := by
@@ -78,12 +78,12 @@ private lemma inv_sq_sum_le_two (N : ℕ) :
         nlinarith
       linarith
 
-private lemma inv_sqrt_sum_le (M : ℕ) :
+lemma q16 (M : ℕ) :
     ∑ k ∈ Finset.Icc 1 M, (1 : ℝ) / Real.sqrt (k : ℝ) ≤ 2 * Real.sqrt (M : ℝ) := by
   induction M with
   | zero => simp
   | succ m ih =>
-    rw [Finset.sum_Icc_succ_top (by omega)]
+    rw [sum_Icc_succ_top (by omega)]
     have hm1_pos : (0 : ℝ) < Real.sqrt ((m + 1 : ℕ) : ℝ) := Real.sqrt_pos.mpr (by positivity)
     have hsum_pos : (0 : ℝ) < Real.sqrt ((m + 1 : ℕ) : ℝ) + Real.sqrt (m : ℝ) := by positivity
     have hsq : (Real.sqrt ((m + 1 : ℕ) : ℝ) - Real.sqrt (m : ℝ)) *
@@ -106,17 +106,17 @@ private lemma inv_sqrt_sum_le (M : ℕ) :
       nlinarith
     linarith
 
-private lemma sum_divFn_eq_double_sum {N : ℕ} (f : ℕ → ℝ) :
-    ∑ n ∈ Finset.Icc 1 N, divFn n * f n =
+lemma q5 {N : ℕ} (f : ℕ → ℝ) :
+    ∑ n ∈ Finset.Icc 1 N, q20 n * f n =
       ∑ a ∈ Finset.Icc 1 N, ∑ b ∈ Finset.Icc 1 (N / a), f (a * b) := by
   have h1 : ∀ n ∈ Finset.Icc 1 N,
-      divFn n * f n = ∑ a ∈ n.divisors, f n := by
+      q20 n * f n = ∑ a ∈ n.divisors, f n := by
     intro n _
-    rw [divFn_eq_card_divisors, Finset.sum_const, nsmul_eq_mul]
-  rw [Finset.sum_congr rfl h1, Finset.sum_sigma', Finset.sum_sigma']
-  refine Finset.sum_nbij (fun p => ⟨p.2, p.1 / p.2⟩) ?_ ?_ ?_ ?_
+    rw [q6, sum_const, nsmul_eq_mul]
+  rw [sum_congr rfl h1, sum_sigma', sum_sigma']
+  refine sum_nbij (fun p => ⟨p.2, p.1 / p.2⟩) ?_ ?_ ?_ ?_
   · intro ⟨n, a⟩ hp
-    simp only [Finset.mem_sigma, Finset.mem_Icc, Nat.mem_divisors] at hp ⊢
+    simp only [mem_sigma, Finset.mem_Icc, Nat.mem_divisors] at hp ⊢
     rcases hp with ⟨⟨hn1, hnN⟩, ⟨ha_dvd, hn0⟩⟩
     have ha1 : 1 ≤ a := Nat.pos_of_dvd_of_pos ha_dvd (by omega)
     have haN : a ≤ N := le_trans (Nat.le_of_dvd (by omega) ha_dvd) hnN
@@ -124,7 +124,7 @@ private lemma sum_divFn_eq_double_sum {N : ℕ} (f : ℕ → ℝ) :
     have hbN : n / a ≤ N / a := Nat.div_le_div_right hnN
     exact ⟨⟨ha1, haN⟩, ⟨hb1, hbN⟩⟩
   · intro ⟨n₁, a₁⟩ hp₁ ⟨n₂, a₂⟩ hp₂ heq
-    simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_Icc, Nat.mem_divisors] at hp₁ hp₂
+    simp only [mem_coe, mem_sigma, Finset.mem_Icc, Nat.mem_divisors] at hp₁ hp₂
     simp only [Sigma.mk.inj_iff, heq_eq_eq] at heq
     rcases heq with ⟨ha, hdiv⟩
     subst ha
@@ -134,46 +134,46 @@ private lemma sum_divFn_eq_double_sum {N : ℕ} (f : ℕ → ℝ) :
     subst hn
     rfl
   · intro ⟨a, b⟩ hp
-    simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_Icc] at hp
+    simp only [mem_coe, mem_sigma, Finset.mem_Icc] at hp
     rcases hp with ⟨⟨ha1, haN⟩, ⟨hb1, hbN⟩⟩
     have hab1 : 1 ≤ a * b := Nat.one_le_iff_ne_zero.mpr (mul_ne_zero (by omega) (by omega))
     have habN : a * b ≤ N := by
       calc a * b ≤ a * (N / a) := Nat.mul_le_mul_left a hbN
         _ ≤ N := Nat.mul_div_le N a
     refine ⟨⟨a * b, a⟩, ?_, ?_⟩
-    · simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_Icc, Nat.mem_divisors]
+    · simp only [mem_coe, mem_sigma, Finset.mem_Icc, Nat.mem_divisors]
       exact ⟨⟨hab1, habN⟩, ⟨dvd_mul_right a b, by omega⟩⟩
     · simp [Nat.mul_div_cancel_left b (by omega : 0 < a)]
   · intro ⟨n, a⟩ hp
-    simp only [Finset.mem_sigma, Nat.mem_divisors] at hp
+    simp only [mem_sigma, Nat.mem_divisors] at hp
     dsimp only
     rw [Nat.mul_div_cancel' hp.2.1]
 
-private lemma sum_divFn_div_sqrt_le {N : ℕ} (hN : 1 ≤ N) :
-    ∑ n ∈ Finset.Icc 1 N, divFn n / Real.sqrt (n : ℝ) ≤
+lemma q7 {N : ℕ} (hN : 1 ≤ N) :
+    ∑ n ∈ Finset.Icc 1 N, q20 n / Real.sqrt (n : ℝ) ≤
       2 * Real.sqrt (N : ℝ) * (Real.log (N : ℝ) + 1) := by
-  have hrw : ∑ n ∈ Finset.Icc 1 N, divFn n / Real.sqrt (n : ℝ) =
-      ∑ n ∈ Finset.Icc 1 N, divFn n * ((Real.sqrt (n : ℝ))⁻¹) := by
-    refine Finset.sum_congr rfl fun n _ => by ring
-  rw [hrw, sum_divFn_eq_double_sum]
+  have hrw : ∑ n ∈ Finset.Icc 1 N, q20 n / Real.sqrt (n : ℝ) =
+      ∑ n ∈ Finset.Icc 1 N, q20 n * ((Real.sqrt (n : ℝ))⁻¹) := by
+    refine sum_congr rfl fun n _ => by ring
+  rw [hrw, q5]
   calc ∑ a ∈ Finset.Icc 1 N, ∑ b ∈ Finset.Icc 1 (N / a), (Real.sqrt ((a * b : ℕ) : ℝ))⁻¹
       = ∑ a ∈ Finset.Icc 1 N, (1 / Real.sqrt (a : ℝ)) *
           ∑ b ∈ Finset.Icc 1 (N / a), (1 : ℝ) / Real.sqrt (b : ℝ) := by
-        refine Finset.sum_congr rfl fun a _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun b _ => ?_
+        refine sum_congr rfl fun a _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun b _ => ?_
         rw [Nat.cast_mul, Real.sqrt_mul (Nat.cast_nonneg a)]
         ring
     _ ≤ ∑ a ∈ Finset.Icc 1 N, (1 / Real.sqrt (a : ℝ)) * (2 * Real.sqrt ((N / a : ℕ) : ℝ)) := by
-        refine Finset.sum_le_sum fun a _ => ?_
-        exact mul_le_mul_of_nonneg_left (inv_sqrt_sum_le (N / a)) (by positivity)
+        refine sum_le_sum fun a _ => ?_
+        exact mul_le_mul_of_nonneg_left (q16 (N / a)) (by positivity)
     _ ≤ ∑ a ∈ Finset.Icc 1 N, (1 / Real.sqrt (a : ℝ)) * (2 * Real.sqrt ((N : ℝ) / (a : ℝ))) := by
-        refine Finset.sum_le_sum fun a _ => ?_
+        refine sum_le_sum fun a _ => ?_
         gcongr
         exact Nat.cast_div_le
     _ = 2 * Real.sqrt (N : ℝ) * ∑ a ∈ Finset.Icc 1 N, (1 : ℝ) / (a : ℝ) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun a ha => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun a ha => ?_
         have ha_pos : (0 : ℝ) < (a : ℝ) := Nat.cast_pos.mpr (by exact (Finset.mem_Icc.mp ha).1)
         rw [Real.sqrt_div (Nat.cast_nonneg N)]
         have hsq : Real.sqrt (a : ℝ) ^ 2 = (a : ℝ) := Real.sq_sqrt ha_pos.le
@@ -181,19 +181,19 @@ private lemma sum_divFn_div_sqrt_le {N : ℕ} (hN : 1 ≤ N) :
         field_simp [hne, ha_pos.ne']
         exact hsq.symm
     _ ≤ 2 * Real.sqrt (N : ℝ) * (Real.log (N : ℝ) + 1) := by
-        exact mul_le_mul_of_nonneg_left (harmonic_Icc_le N hN) (by positivity)
+        exact mul_le_mul_of_nonneg_left (q15 N hN) (by positivity)
 
-private lemma divFn_le_two_mul_small_divisors {x R : ℕ} (hx : 1 ≤ x) (hR : Nat.sqrt x ≤ R) :
-    divFn x ≤ 2 * ∑ a ∈ Finset.Icc 1 R, if a ∣ x then (1 : ℝ) else 0 := by
-  rw [divFn_eq_card_divisors]
+lemma q0 {x R : ℕ} (hx : 1 ≤ x) (hR : Nat.sqrt x ≤ R) :
+    q20 x ≤ 2 * ∑ a ∈ Finset.Icc 1 R, if a ∣ x then (1 : ℝ) else 0 := by
+  rw [q6]
   set sLo := x.divisors.filter (fun a => a ≤ Nat.sqrt x)
   set sHi := x.divisors.filter (fun a => ¬ (a ≤ Nat.sqrt x))
   have hcard_add : x.divisors.card = sLo.card + sHi.card := by
-    rw [← Finset.card_filter_add_card_filter_not (p := fun a => a ≤ Nat.sqrt x)]
+    rw [← card_filter_add_card_filter_not (p := fun a => a ≤ Nat.sqrt x)]
   have hhi_le : sHi.card ≤ sLo.card := by
-    refine Finset.card_le_card_of_injOn (fun a => x / a) ?_ ?_
+    refine card_le_card_of_injOn (fun a => x / a) ?_ ?_
     · intro a ha
-      simp only [Finset.mem_coe, sHi, sLo, Finset.mem_filter, Nat.mem_divisors] at ha ⊢
+      simp only [mem_coe, sHi, sLo, mem_filter, Nat.mem_divisors] at ha ⊢
       rcases ha with ⟨⟨ha_dvd, hx0⟩, hgt⟩
       have hgt' : Nat.sqrt x < a := Nat.lt_of_not_ge hgt
       have hdiv_dvd : x / a ∣ x := Nat.div_dvd_of_dvd ha_dvd
@@ -208,7 +208,7 @@ private lemma divFn_le_two_mul_small_divisors {x R : ℕ} (hx : 1 ≤ x) (hR : N
       omega
     · intro a₁ ha₁ a₂ ha₂ heq
       dsimp only at heq
-      simp only [Finset.mem_coe, sHi, Finset.mem_filter, Nat.mem_divisors] at ha₁ ha₂
+      simp only [mem_coe, sHi, mem_filter, Nat.mem_divisors] at ha₁ ha₂
       have h1 : a₁ * (x / a₁) = x := Nat.mul_div_cancel' ha₁.1.1
       have h2 : a₂ * (x / a₂) = x := Nat.mul_div_cancel' ha₂.1.1
       have hpos : 0 < x / a₁ := Nat.div_pos (Nat.le_of_dvd (by omega) ha₁.1.1)
@@ -217,18 +217,18 @@ private lemma divFn_le_two_mul_small_divisors {x R : ℕ} (hx : 1 ≤ x) (hR : N
       exact Nat.eq_of_mul_eq_mul_right (by omega : 0 < x / a₂) (h1.trans h2.symm)
   have hlo_sub : sLo ⊆ (Finset.Icc 1 R).filter (fun a => a ∣ x) := by
     intro a ha
-    simp only [sLo, Finset.mem_filter, Nat.mem_divisors, Finset.mem_Icc] at ha ⊢
+    simp only [sLo, mem_filter, Nat.mem_divisors, Finset.mem_Icc] at ha ⊢
     exact ⟨⟨Nat.pos_of_dvd_of_pos ha.1.1 (by omega), ha.2.trans hR⟩, ha.1.1⟩
   have hcard_le : x.divisors.card ≤ 2 * ((Finset.Icc 1 R).filter (fun a => a ∣ x)).card := by
     have hsub := Finset.card_le_card hlo_sub
     omega
   have hrw : (((Finset.Icc 1 R).filter (fun a => a ∣ x)).card : ℝ) =
       ∑ a ∈ Finset.Icc 1 R, if a ∣ x then (1 : ℝ) else 0 := by
-    simp [Finset.sum_boole]
+    simp [sum_boole]
   rw [← hrw]
   exact_mod_cast hcard_le
 
-private lemma card_shifted_congruence_le {N k a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
+lemma q3 {N k a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
     (((Finset.Icc 1 N).filter (fun m => a ∣ m ∧ b ∣ m + k)).card : ℝ) ≤
       if Nat.gcd a b ∣ k then (N : ℝ) * (Nat.gcd a b : ℝ) / ((a : ℝ) * (b : ℝ)) + 1 else 0 := by
   set S := (Finset.Icc 1 N).filter (fun m => a ∣ m ∧ b ∣ m + k)
@@ -236,26 +236,26 @@ private lemma card_shifted_congruence_le {N k a b : ℕ} (ha : 1 ≤ a) (hb : 1 
   · rw [if_pos hg]
     by_cases hS : S.Nonempty
     · set m₀ := S.min' hS
-      have hm₀ : m₀ ∈ S := Finset.min'_mem S hS
-      simp only [S, Finset.mem_filter, Finset.mem_Icc] at hm₀
+      have hm₀ : m₀ ∈ S := min'_mem S hS
+      simp only [S, mem_filter, Finset.mem_Icc] at hm₀
       set L := Nat.lcm a b
       have hL_pos : 0 < L := Nat.lcm_pos (by omega) (by omega)
       have hcard : S.card ≤ N / L + 1 := by
-        have hcard_range : (Finset.range (N / L + 1)).card = N / L + 1 := Finset.card_range _
+        have hcard_range : (range (N / L + 1)).card = N / L + 1 := card_range _
         rw [← hcard_range]
-        refine Finset.card_le_card_of_injOn (fun m => (m - m₀) / L) ?_ ?_
+        refine card_le_card_of_injOn (fun m => (m - m₀) / L) ?_ ?_
         · intro m hm
           have hm' := hm
-          simp only [Finset.mem_coe, S, Finset.mem_filter, Finset.mem_Icc] at hm'
-          have hle : m₀ ≤ m := Finset.min'_le S m (Finset.mem_coe.mp hm)
-          simp only [Finset.mem_coe, Finset.mem_range]
+          simp only [mem_coe, S, mem_filter, Finset.mem_Icc] at hm'
+          have hle : m₀ ≤ m := min'_le S m (mem_coe.mp hm)
+          simp only [mem_coe, Finset.mem_range]
           have hsub_le : m - m₀ ≤ N := by omega
           exact Nat.lt_succ_of_le (Nat.div_le_div_right hsub_le)
         · intro m₁ hm₁ m₂ hm₂ heq
           have h1 := hm₁; have h2 := hm₂
-          simp only [Finset.mem_coe, S, Finset.mem_filter, Finset.mem_Icc] at h1 h2
-          have hle₁ : m₀ ≤ m₁ := Finset.min'_le S m₁ (Finset.mem_coe.mp hm₁)
-          have hle₂ : m₀ ≤ m₂ := Finset.min'_le S m₂ (Finset.mem_coe.mp hm₂)
+          simp only [mem_coe, S, mem_filter, Finset.mem_Icc] at h1 h2
+          have hle₁ : m₀ ≤ m₁ := min'_le S m₁ (mem_coe.mp hm₁)
+          have hle₂ : m₀ ≤ m₂ := min'_le S m₂ (mem_coe.mp hm₂)
           have hdvd₁ : L ∣ m₁ - m₀ := by
             refine Nat.lcm_dvd (Nat.dvd_sub h1.2.1 hm₀.2.1) ?_
             have hsub : m₁ + k - (m₀ + k) = m₁ - m₀ := by omega
@@ -290,14 +290,14 @@ private lemma card_shifted_congruence_le {N k a b : ℕ} (ha : 1 ≤ a) (hb : 1 
     have hempty : S = ∅ := by
       rw [Finset.eq_empty_iff_forall_notMem]
       intro m hm
-      simp only [S, Finset.mem_filter, Finset.mem_Icc] at hm
+      simp only [S, mem_filter, Finset.mem_Icc] at hm
       have h1 : Nat.gcd a b ∣ m := dvd_trans (Nat.gcd_dvd_left a b) hm.2.1
       have h2 : Nat.gcd a b ∣ m + k := dvd_trans (Nat.gcd_dvd_right a b) hm.2.2
       exact hg ((Nat.dvd_add_right h1).mp h2)
     rw [hempty]
     simp
 
-private lemma sum_le_sum_of_injOn {α β : Type*} [DecidableEq β]
+lemma q10 {α β : Type*} [DecidableEq β]
     {s : Finset α} {t : Finset β} {f : α → ℝ} {g : β → ℝ} (e : α → β)
     (he_maps : ∀ a ∈ s, f a ≠ 0 → e a ∈ t)
     (he_inj : ∀ a₁ ∈ s, f a₁ ≠ 0 → ∀ a₂ ∈ s, f a₂ ≠ 0 → e a₁ = e a₂ → a₁ = a₂)
@@ -307,36 +307,36 @@ private lemma sum_le_sum_of_injOn {α β : Type*} [DecidableEq β]
   classical
   set s' := s.filter (fun a => f a ≠ 0)
   have h1 : ∑ a ∈ s, f a = ∑ a ∈ s', f a :=
-    (Finset.sum_filter_of_ne (fun _ _ h => h)).symm
+    (sum_filter_of_ne (fun _ _ h => h)).symm
   rw [h1]
   have h2 : ∑ a ∈ s', f a ≤ ∑ a ∈ s', g (e a) :=
-    Finset.sum_le_sum fun a ha => hfg a (Finset.mem_filter.mp ha).1 (Finset.mem_filter.mp ha).2
+    sum_le_sum fun a ha => hfg a (mem_filter.mp ha).1 (mem_filter.mp ha).2
   have h3 : ∑ a ∈ s', g (e a) = ∑ b ∈ s'.image e, g b := by
-    rw [Finset.sum_image]
+    rw [sum_image]
     intro a₁ ha₁ a₂ ha₂ heq
-    exact he_inj a₁ (Finset.mem_filter.mp ha₁).1 (Finset.mem_filter.mp ha₁).2
-      a₂ (Finset.mem_filter.mp ha₂).1 (Finset.mem_filter.mp ha₂).2 heq
+    exact he_inj a₁ (mem_filter.mp ha₁).1 (mem_filter.mp ha₁).2
+      a₂ (mem_filter.mp ha₂).1 (mem_filter.mp ha₂).2 heq
   have hsub : s'.image e ⊆ t := by
     intro b hb
-    rcases Finset.mem_image.mp hb with ⟨a, ha, rfl⟩
-    exact he_maps a (Finset.mem_filter.mp ha).1 (Finset.mem_filter.mp ha).2
-  exact h2.trans (h3.le.trans (Finset.sum_le_sum_of_subset_of_nonneg hsub fun b hb _ => hg_nn b hb))
+    rcases mem_image.mp hb with ⟨a, ha, rfl⟩
+    exact he_maps a (mem_filter.mp ha).1 (mem_filter.mp ha).2
+  exact h2.trans (h3.le.trans (sum_le_sum_of_subset_of_nonneg hsub fun b hb _ => hg_nn b hb))
 
-private lemma shifted_divFn_fixed_k_le {N k : ℕ} (hN : 1 ≤ N) (hk1 : 1 ≤ k) (hkN : k ≤ N) :
-    ∑ m ∈ Finset.Icc 1 N, divFn m * divFn (m + k) ≤
+lemma q4 {N k : ℕ} (hN : 1 ≤ N) (hk1 : 1 ≤ k) (hkN : k ≤ N) :
+    ∑ m ∈ Finset.Icc 1 N, q20 m * q20 (m + k) ≤
       8 * (N : ℝ) + 4 * (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) ^ 2 *
         ∑ g ∈ k.divisors, (1 : ℝ) / (g : ℝ) := by
   set R := Nat.sqrt (2 * N)
-  have h1 : ∑ m ∈ Finset.Icc 1 N, divFn m * divFn (m + k) ≤
+  have h1 : ∑ m ∈ Finset.Icc 1 N, q20 m * q20 (m + k) ≤
       ∑ m ∈ Finset.Icc 1 N,
         (2 * ∑ a ∈ Finset.Icc 1 R, if a ∣ m then (1 : ℝ) else 0) *
         (2 * ∑ b ∈ Finset.Icc 1 R, if b ∣ m + k then (1 : ℝ) else 0) := by
-    refine Finset.sum_le_sum fun m hm => ?_
+    refine sum_le_sum fun m hm => ?_
     have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
     have hmN : m ≤ N := (Finset.mem_Icc.mp hm).2
-    refine mul_le_mul ?_ ?_ (divFn_nonneg _) (by positivity)
-    · exact divFn_le_two_mul_small_divisors hm1 (Nat.sqrt_le_sqrt (by omega))
-    · exact divFn_le_two_mul_small_divisors (by omega) (Nat.sqrt_le_sqrt (by omega))
+    refine mul_le_mul ?_ ?_ (q18 _) (by positivity)
+    · exact q0 hm1 (Nat.sqrt_le_sqrt (by omega))
+    · exact q0 (by omega) (Nat.sqrt_le_sqrt (by omega))
   have h2 : ∑ m ∈ Finset.Icc 1 N,
         (2 * ∑ a ∈ Finset.Icc 1 R, if a ∣ m then (1 : ℝ) else 0) *
         (2 * ∑ b ∈ Finset.Icc 1 R, if b ∣ m + k then (1 : ℝ) else 0) =
@@ -353,17 +353,17 @@ private lemma shifted_divFn_fixed_k_le {N k : ℕ} (hN : 1 ≤ N) (hk1 : 1 ≤ k
           4 * ((∑ a ∈ Finset.Icc 1 R, if a ∣ m then (1 : ℝ) else 0) *
             (∑ b ∈ Finset.Icc 1 R, if b ∣ m + k then (1 : ℝ) else 0)) by ring]
       congr 1
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun b _ => ?_
+      rw [sum_mul]
+      refine sum_congr rfl fun a _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun b _ => ?_
       by_cases ha : a ∣ m <;> by_cases hb : b ∣ m + k <;> simp [ha, hb]
-    rw [Finset.sum_congr rfl hre, ← Finset.mul_sum, Finset.sum_comm]
+    rw [sum_congr rfl hre, ← mul_sum, sum_comm]
     congr 1
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    simp [Finset.sum_boole]
+    refine sum_congr rfl fun a _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun b _ => ?_
+    simp [sum_boole]
   have h3 : ∑ a ∈ Finset.Icc 1 R, ∑ b ∈ Finset.Icc 1 R,
         (((Finset.Icc 1 N).filter (fun m => a ∣ m ∧ b ∣ m + k)).card : ℝ) ≤
       2 * (N : ℝ) + (N : ℝ) * ∑ a ∈ Finset.Icc 1 R, ∑ b ∈ Finset.Icc 1 R,
@@ -372,17 +372,17 @@ private lemma shifted_divFn_fixed_k_le {N k : ℕ} (hN : 1 ≤ N) (hk1 : 1 ≤ k
             (((Finset.Icc 1 N).filter (fun m => a ∣ m ∧ b ∣ m + k)).card : ℝ)
         ≤ ∑ a ∈ Finset.Icc 1 R, ∑ b ∈ Finset.Icc 1 R,
             (if Nat.gcd a b ∣ k then (N : ℝ) * (Nat.gcd a b : ℝ) / ((a : ℝ) * (b : ℝ)) + 1 else 0) := by
-          refine Finset.sum_le_sum fun a ha => Finset.sum_le_sum fun b hb => ?_
-          exact card_shifted_congruence_le (Finset.mem_Icc.mp ha).1 (Finset.mem_Icc.mp hb).1
+          refine sum_le_sum fun a ha => sum_le_sum fun b hb => ?_
+          exact q3 (Finset.mem_Icc.mp ha).1 (Finset.mem_Icc.mp hb).1
       _ ≤ ∑ a ∈ Finset.Icc 1 R, ∑ b ∈ Finset.Icc 1 R,
             ((1 : ℝ) + (N : ℝ) * (if Nat.gcd a b ∣ k then (Nat.gcd a b : ℝ) / ((a : ℝ) * (b : ℝ)) else 0)) := by
-          refine Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun b _ => ?_
+          refine sum_le_sum fun a _ => sum_le_sum fun b _ => ?_
           split_ifs
           · ring_nf; exact le_rfl
           · norm_num
       _ = (R : ℝ) ^ 2 + (N : ℝ) * ∑ a ∈ Finset.Icc 1 R, ∑ b ∈ Finset.Icc 1 R,
             if Nat.gcd a b ∣ k then (Nat.gcd a b : ℝ) / ((a : ℝ) * (b : ℝ)) else 0 := by
-          simp_rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Nat.card_Icc]
+          simp_rw [sum_add_distrib, ← mul_sum, sum_const, Nat.card_Icc]
           simp [sq]
       _ ≤ 2 * (N : ℝ) + (N : ℝ) * ∑ a ∈ Finset.Icc 1 R, ∑ b ∈ Finset.Icc 1 R,
             if Nat.gcd a b ∣ k then (Nat.gcd a b : ℝ) / ((a : ℝ) * (b : ℝ)) else 0 := by
@@ -399,18 +399,18 @@ private lemma shifted_divFn_fixed_k_le {N k : ℕ} (hN : 1 ≤ N) (hk1 : 1 ≤ k
     have hLHS : ∑ a ∈ Finset.Icc 1 R, ∑ b ∈ Finset.Icc 1 R,
           (if Nat.gcd a b ∣ k then (Nat.gcd a b : ℝ) / ((a : ℝ) * (b : ℝ)) else 0) =
         ∑ p ∈ P, (Nat.gcd p.1 p.2 : ℝ) / ((p.1 : ℝ) * (p.2 : ℝ)) := by
-      rw [← Finset.sum_product', Finset.sum_filter]
+      rw [← sum_product', sum_filter]
     have hRHS : ∑ q ∈ Q, ((1 : ℝ) / (q.1 : ℝ)) * ((1 : ℝ) / (q.2.1 : ℝ)) * ((1 : ℝ) / (q.2.2 : ℝ)) =
         (∑ a' ∈ Finset.Icc 1 R, (1 : ℝ) / (a' : ℝ)) ^ 2 *
           ∑ g ∈ k.divisors, (1 : ℝ) / (g : ℝ) := by
-      rw [Finset.sum_product]
-      simp_rw [Finset.sum_product, mul_assoc, ← Finset.mul_sum, ← Finset.sum_mul]
+      rw [sum_product]
+      simp_rw [sum_product, mul_assoc, ← mul_sum, ← sum_mul]
       ring
     have hinj : ∑ p ∈ P, (Nat.gcd p.1 p.2 : ℝ) / ((p.1 : ℝ) * (p.2 : ℝ)) ≤
         ∑ q ∈ Q, ((1 : ℝ) / (q.1 : ℝ)) * ((1 : ℝ) / (q.2.1 : ℝ)) * ((1 : ℝ) / (q.2.2 : ℝ)) := by
-      refine sum_le_sum_of_injOn (fun p => (Nat.gcd p.1 p.2, (p.1 / Nat.gcd p.1 p.2, p.2 / Nat.gcd p.1 p.2))) ?_ ?_ ?_ ?_
+      refine q10 (fun p => (Nat.gcd p.1 p.2, (p.1 / Nat.gcd p.1 p.2, p.2 / Nat.gcd p.1 p.2))) ?_ ?_ ?_ ?_
       · intro p hp _
-        simp only [P, Q, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc,
+        simp only [P, Q, mem_filter, mem_product, Finset.mem_Icc,
           Nat.mem_divisors] at hp ⊢
         rcases hp with ⟨⟨⟨ha1, haR⟩, ⟨hb1, hbR⟩⟩, hgk⟩
         have hg_pos : 0 < Nat.gcd p.1 p.2 := Nat.gcd_pos_of_pos_left p.2 (by omega)
@@ -437,7 +437,7 @@ private lemma shifted_divFn_fixed_k_le {N k : ℕ} (hN : 1 ≤ N) (hk1 : 1 ≤ k
       · intro q _
         positivity
       · intro p hp _
-        simp only [P, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp
+        simp only [P, mem_filter, mem_product, Finset.mem_Icc] at hp
         have hg_pos : (0 : ℝ) < (Nat.gcd p.1 p.2 : ℝ) :=
           Nat.cast_pos.mpr (Nat.gcd_pos_of_pos_left p.2 (by omega))
         have ha_eq : (p.1 : ℝ) = (Nat.gcd p.1 p.2 : ℝ) * ((p.1 / Nat.gcd p.1 p.2 : ℕ) : ℝ) := by
@@ -462,7 +462,7 @@ private lemma shifted_divFn_fixed_k_le {N k : ℕ} (hN : 1 ≤ N) (hk1 : 1 ≤ k
     refine hinj.trans ?_
     rw [hRHS]
     have hH_le : ∑ a' ∈ Finset.Icc 1 R, (1 : ℝ) / (a' : ℝ) ≤ Real.log (2 * (N : ℝ)) + 1 := by
-      refine (harmonic_Icc_le_max R).trans ?_
+      refine (q9 R).trans ?_
       have hR_le : max (R : ℝ) 1 ≤ 2 * (N : ℝ) := by
         apply max_le
         · exact_mod_cast Nat.sqrt_le_self (2 * N)
@@ -471,30 +471,30 @@ private lemma shifted_divFn_fixed_k_le {N k : ℕ} (hN : 1 ≤ N) (hk1 : 1 ≤ k
       have hmax_pos : (0 : ℝ) < max (R : ℝ) 1 := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
       linarith [Real.log_le_log hmax_pos hR_le]
     have hH_nn : 0 ≤ ∑ a' ∈ Finset.Icc 1 R, (1 : ℝ) / (a' : ℝ) :=
-      Finset.sum_nonneg fun _ _ => by positivity
+      sum_nonneg fun _ _ => by positivity
     have hg_nn : 0 ≤ ∑ g ∈ k.divisors, (1 : ℝ) / (g : ℝ) :=
-      Finset.sum_nonneg fun _ _ => by positivity
+      sum_nonneg fun _ _ => by positivity
     exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hH_nn hH_le 2) hg_nn
   have hN_nn : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
   nlinarith
 
-private lemma sum_inv_divisors_weighted_le {N : ℕ} (hN : 1 ≤ N) :
+lemma q1 {N : ℕ} (hN : 1 ≤ N) :
     ∑ k ∈ Finset.Icc 1 N, ((1 : ℝ) / (k : ℝ)) * ∑ g ∈ k.divisors, (1 : ℝ) / (g : ℝ) ≤
       2 * (Real.log (N : ℝ) + 1) := by
   have h1 : ∑ k ∈ Finset.Icc 1 N, ((1 : ℝ) / (k : ℝ)) * ∑ g ∈ k.divisors, (1 : ℝ) / (g : ℝ) =
       ∑ g ∈ Finset.Icc 1 N, ∑ r ∈ Finset.Icc 1 (N / g),
         ((1 : ℝ) / ((g * r : ℕ) : ℝ)) * ((1 : ℝ) / (g : ℝ)) := by
-    simp_rw [Finset.mul_sum]
-    rw [Finset.sum_sigma', Finset.sum_sigma']
-    refine Finset.sum_nbij (fun p => ⟨p.2, p.1 / p.2⟩) ?_ ?_ ?_ ?_
+    simp_rw [mul_sum]
+    rw [sum_sigma', sum_sigma']
+    refine sum_nbij (fun p => ⟨p.2, p.1 / p.2⟩) ?_ ?_ ?_ ?_
     · intro ⟨k, g⟩ hp
-      simp only [Finset.mem_sigma, Finset.mem_Icc, Nat.mem_divisors] at hp ⊢
+      simp only [mem_sigma, Finset.mem_Icc, Nat.mem_divisors] at hp ⊢
       rcases hp with ⟨⟨hk1, hkN⟩, ⟨hg_dvd, hk0⟩⟩
       have hg1 : 1 ≤ g := Nat.pos_of_dvd_of_pos hg_dvd (by omega)
       have hgN : g ≤ N := le_trans (Nat.le_of_dvd (by omega) hg_dvd) hkN
       exact ⟨⟨hg1, hgN⟩, ⟨Nat.div_pos (Nat.le_of_dvd (by omega) hg_dvd) hg1, Nat.div_le_div_right hkN⟩⟩
     · intro ⟨k₁, g₁⟩ hp₁ ⟨k₂, g₂⟩ hp₂ heq
-      simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_Icc, Nat.mem_divisors] at hp₁ hp₂
+      simp only [mem_coe, mem_sigma, Finset.mem_Icc, Nat.mem_divisors] at hp₁ hp₂
       simp only [Sigma.mk.inj_iff, heq_eq_eq] at heq
       rcases heq with ⟨hg, hdiv⟩
       subst hg
@@ -503,16 +503,16 @@ private lemma sum_inv_divisors_weighted_le {N : ℕ} (hN : 1 ≤ N) :
       subst hk
       rfl
     · intro ⟨g, r⟩ hp
-      simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_Icc] at hp
+      simp only [mem_coe, mem_sigma, Finset.mem_Icc] at hp
       rcases hp with ⟨⟨hg1, hgN⟩, ⟨hr1, hrN⟩⟩
       have hgr1 : 1 ≤ g * r := Nat.one_le_iff_ne_zero.mpr (mul_ne_zero (by omega) (by omega))
       have hgrN : g * r ≤ N := (Nat.mul_le_mul_left g hrN).trans (Nat.mul_div_le N g)
       refine ⟨⟨g * r, g⟩, ?_, ?_⟩
-      · simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_Icc, Nat.mem_divisors]
+      · simp only [mem_coe, mem_sigma, Finset.mem_Icc, Nat.mem_divisors]
         exact ⟨⟨hgr1, hgrN⟩, ⟨dvd_mul_right g r, by omega⟩⟩
       · simp [Nat.mul_div_cancel_left r (by omega : 0 < g)]
     · intro ⟨k, g⟩ hp
-      simp only [Finset.mem_sigma, Nat.mem_divisors] at hp
+      simp only [mem_sigma, Nat.mem_divisors] at hp
       dsimp only
       rw [Nat.mul_div_cancel' hp.2.1]
   rw [h1]
@@ -520,14 +520,14 @@ private lemma sum_inv_divisors_weighted_le {N : ℕ} (hN : 1 ≤ N) :
           ((1 : ℝ) / ((g * r : ℕ) : ℝ)) * ((1 : ℝ) / (g : ℝ))
       = ∑ g ∈ Finset.Icc 1 N, ((1 : ℝ) / (g : ℝ) ^ 2) *
           ∑ r ∈ Finset.Icc 1 (N / g), (1 : ℝ) / (r : ℝ) := by
-        refine Finset.sum_congr rfl fun g _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun r _ => ?_
+        refine sum_congr rfl fun g _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun r _ => ?_
         rw [Nat.cast_mul]; ring
     _ ≤ ∑ g ∈ Finset.Icc 1 N, ((1 : ℝ) / (g : ℝ) ^ 2) * (Real.log (N : ℝ) + 1) := by
-        refine Finset.sum_le_sum fun g hg => ?_
+        refine sum_le_sum fun g hg => ?_
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        refine (harmonic_Icc_le_max (N / g)).trans ?_
+        refine (q9 (N / g)).trans ?_
         have hle : max ((N / g : ℕ) : ℝ) 1 ≤ (N : ℝ) := by
           apply max_le
           · exact_mod_cast Nat.div_le_self N g
@@ -535,15 +535,15 @@ private lemma sum_inv_divisors_weighted_le {N : ℕ} (hN : 1 ≤ N) :
         have hpos : (0 : ℝ) < max ((N / g : ℕ) : ℝ) 1 := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
         linarith [Real.log_le_log hpos hle]
     _ = (∑ g ∈ Finset.Icc 1 N, (1 : ℝ) / (g : ℝ) ^ 2) * (Real.log (N : ℝ) + 1) := by
-        rw [Finset.sum_mul]
+        rw [sum_mul]
     _ ≤ 2 * (Real.log (N : ℝ) + 1) := by
         have hlog_nn : 0 ≤ Real.log (N : ℝ) + 1 := by
           have := Real.log_nonneg (show (1 : ℝ) ≤ (N : ℝ) by exact_mod_cast hN)
           linarith
-        exact mul_le_mul_of_nonneg_right (inv_sq_sum_le_two N) hlog_nn
+        exact mul_le_mul_of_nonneg_right (q12 N) hlog_nn
 
-private lemma shifted_divFn_sum_le {N : ℕ} (hN : 1 ≤ N) :
-    ∑ k ∈ Finset.Icc 1 N, ((1 : ℝ) / (k : ℝ)) * ∑ m ∈ Finset.Icc 1 N, divFn m * divFn (m + k) ≤
+lemma q8 {N : ℕ} (hN : 1 ≤ N) :
+    ∑ k ∈ Finset.Icc 1 N, ((1 : ℝ) / (k : ℝ)) * ∑ m ∈ Finset.Icc 1 N, q20 m * q20 (m + k) ≤
       16 * (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) ^ 3 := by
   have hlog_ge1 : 1 ≤ Real.log (2 * (N : ℝ)) + 1 := by
     have : (1 : ℝ) ≤ 2 * (N : ℝ) := by
@@ -553,27 +553,27 @@ private lemma shifted_divFn_sum_le {N : ℕ} (hN : 1 ≤ N) :
   have hlogN_le : Real.log (N : ℝ) + 1 ≤ Real.log (2 * (N : ℝ)) + 1 := by
     have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
     linarith [Real.log_le_log hN_pos (show (N : ℝ) ≤ 2 * (N : ℝ) by linarith)]
-  calc ∑ k ∈ Finset.Icc 1 N, ((1 : ℝ) / (k : ℝ)) * ∑ m ∈ Finset.Icc 1 N, divFn m * divFn (m + k)
+  calc ∑ k ∈ Finset.Icc 1 N, ((1 : ℝ) / (k : ℝ)) * ∑ m ∈ Finset.Icc 1 N, q20 m * q20 (m + k)
       ≤ ∑ k ∈ Finset.Icc 1 N, ((1 : ℝ) / (k : ℝ)) *
           (8 * (N : ℝ) + 4 * (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) ^ 2 *
             ∑ g ∈ k.divisors, (1 : ℝ) / (g : ℝ)) := by
-        refine Finset.sum_le_sum fun k hk => ?_
+        refine sum_le_sum fun k hk => ?_
         have hk' := Finset.mem_Icc.mp hk
-        exact mul_le_mul_of_nonneg_left (shifted_divFn_fixed_k_le hN hk'.1 hk'.2) (by positivity)
+        exact mul_le_mul_of_nonneg_left (q4 hN hk'.1 hk'.2) (by positivity)
     _ = 8 * (N : ℝ) * (∑ k ∈ Finset.Icc 1 N, (1 : ℝ) / (k : ℝ)) +
         4 * (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) ^ 2 *
           (∑ k ∈ Finset.Icc 1 N, ((1 : ℝ) / (k : ℝ)) * ∑ g ∈ k.divisors, (1 : ℝ) / (g : ℝ)) := by
-        simp_rw [mul_add, Finset.sum_add_distrib]
+        simp_rw [mul_add, sum_add_distrib]
         congr 1
-        · rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun k _ => by ring
-        · rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun k _ => by ring
+        · rw [mul_sum]
+          refine sum_congr rfl fun k _ => by ring
+        · rw [mul_sum]
+          refine sum_congr rfl fun k _ => by ring
     _ ≤ 8 * (N : ℝ) * (Real.log (N : ℝ) + 1) +
         4 * (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) ^ 2 * (2 * (Real.log (N : ℝ) + 1)) := by
         gcongr
-        · exact harmonic_Icc_le N hN
-        · exact sum_inv_divisors_weighted_le hN
+        · exact q15 N hN
+        · exact q1 hN
     _ ≤ 16 * (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) ^ 3 := by
         have hN_nn : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
         set L := Real.log (2 * (N : ℝ)) + 1
@@ -593,13 +593,13 @@ private lemma shifted_divFn_sum_le {N : ℕ} (hN : 1 ≤ N) :
 
 /- ### Section 2: Model Definitions, Unimodularity, and Indicator Integrals -/
 
-private noncomputable def dirTerm (n : ℕ) (t : ℝ) : ℂ :=
+noncomputable def q19 (n : ℕ) (t : ℝ) : ℂ :=
   ((ArithmeticFunction.sigma 0 n : ℕ) : ℂ) * (n : ℂ) ^ (-(1 / 2 : ℂ) - Complex.I * (t : ℂ))
 
-private lemma dirTerm_eq_exp {n : ℕ} (hn : 1 ≤ n) (t : ℝ) :
-    dirTerm n t = ((divFn n / Real.sqrt (n : ℝ) : ℝ) : ℂ) *
+lemma q17 {n : ℕ} (hn : 1 ≤ n) (t : ℝ) :
+    q19 n t = ((q20 n / Real.sqrt (n : ℝ) : ℝ) : ℂ) *
       Complex.exp (-Complex.I * ((Real.log (n : ℝ) * t : ℝ) : ℂ)) := by
-  unfold dirTerm
+  unfold q19
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
   have hn_ne : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hlogn : Complex.log (n : ℂ) = ((Real.log (n : ℝ) : ℝ) : ℂ) := by
@@ -617,18 +617,18 @@ private lemma dirTerm_eq_exp {n : ℕ} (hn : 1 ≤ n) (t : ℝ) :
   push_cast
   ring
 
-private lemma continuous_dirTerm {n : ℕ} (hn : 1 ≤ n) : Continuous (dirTerm n) := by
-  have heq : dirTerm n = fun t : ℝ => ((divFn n / Real.sqrt (n : ℝ) : ℝ) : ℂ) *
+lemma q11 {n : ℕ} (hn : 1 ≤ n) : Continuous (q19 n) := by
+  have heq : q19 n = fun t : ℝ => ((q20 n / Real.sqrt (n : ℝ) : ℝ) : ℂ) *
       Complex.exp (-Complex.I * ((Real.log (n : ℝ) * t : ℝ) : ℂ)) :=
-    funext (dirTerm_eq_exp hn)
+    funext (q17 hn)
   rw [heq]
   fun_prop
 
-private lemma dirTerm_mul_star {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (t : ℝ) :
-    dirTerm m t * star (dirTerm n t) =
-      ((divFn m * divFn n / Real.sqrt ((m * n : ℕ) : ℝ) : ℝ) : ℂ) *
+lemma q14 {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (t : ℝ) :
+    q19 m t * star (q19 n t) =
+      ((q20 m * q20 n / Real.sqrt ((m * n : ℕ) : ℝ) : ℝ) : ℂ) *
         Complex.exp (Complex.I * (((Real.log (n : ℝ) - Real.log (m : ℝ)) * t : ℝ) : ℂ)) := by
-  rw [dirTerm_eq_exp hm, dirTerm_eq_exp hn, star_mul', Complex.star_def, Complex.conj_ofReal,
+  rw [q17 hm, q17 hn, star_mul', Complex.star_def, Complex.conj_ofReal,
     ← Complex.exp_conj]
   simp only [map_mul, map_neg, Complex.conj_I, Complex.conj_ofReal, neg_neg]
   have hexp : Complex.exp (-Complex.I * ((Real.log (m : ℝ) * t : ℝ) : ℂ)) *
@@ -636,17 +636,17 @@ private lemma dirTerm_mul_star {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (t : �
       Complex.exp (Complex.I * (((Real.log (n : ℝ) - Real.log (m : ℝ)) * t : ℝ) : ℂ)) := by
     rw [← Complex.exp_add]
     congr 1; push_cast; ring
-  rw [show ((divFn m / Real.sqrt (m : ℝ) : ℝ) : ℂ) *
+  rw [show ((q20 m / Real.sqrt (m : ℝ) : ℝ) : ℂ) *
       Complex.exp (-Complex.I * ((Real.log (m : ℝ) * t : ℝ) : ℂ)) *
-      (((divFn n / Real.sqrt (n : ℝ) : ℝ) : ℂ) *
+      (((q20 n / Real.sqrt (n : ℝ) : ℝ) : ℂ) *
         Complex.exp (Complex.I * ((Real.log (n : ℝ) * t : ℝ) : ℂ))) =
-      (((divFn m / Real.sqrt (m : ℝ)) * (divFn n / Real.sqrt (n : ℝ)) : ℝ) : ℂ) *
+      (((q20 m / Real.sqrt (m : ℝ)) * (q20 n / Real.sqrt (n : ℝ)) : ℝ) : ℂ) *
         (Complex.exp (-Complex.I * ((Real.log (m : ℝ) * t : ℝ) : ℂ)) *
           Complex.exp (Complex.I * ((Real.log (n : ℝ) * t : ℝ) : ℂ))) by push_cast; ring]
   rw [hexp, Nat.cast_mul, Real.sqrt_mul (Nat.cast_nonneg m)]
   congr 1; push_cast; ring
 
-private lemma norm_integral_cexp_linear_le {a b ω : ℝ} (hω : ω ≠ 0) :
+lemma q2 {a b ω : ℝ} (hω : ω ≠ 0) :
     ‖∫ t in a..b, Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ))‖ ≤ 2 / |ω| := by
   let F : ℝ → ℂ := fun t => Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) / (Complex.I * (ω : ℂ))
   have hIω : Complex.I * (ω : ℂ) ≠ 0 := mul_ne_zero Complex.I_ne_zero (Complex.ofReal_ne_zero.mpr hω)
@@ -674,12 +674,12 @@ private lemma norm_integral_cexp_linear_le {a b ω : ℝ} (hω : ω ≠ 0) :
         ‖Complex.exp (Complex.I * ((ω * a : ℝ) : ℂ))‖ := norm_sub_le _ _
     _ = 2 := by rw [hnorm1, hnorm1]; norm_num
 
-private lemma offDiag_sum_bound {T : ℝ} (hT : 2 * Real.pi ≤ T) :
+lemma q13 {T : ℝ} (hT : 2 * Real.pi ≤ T) :
     let N := ⌊T / (2 * Real.pi)⌋₊
     |∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
       if m ≠ n then
         ∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-          (dirTerm m t * star (dirTerm n t)).re
+          (q19 m t * star (q19 n t)).re
       else 0| ≤
       200 * (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) ^ 3 := by
   intro N
@@ -693,58 +693,58 @@ private lemma offDiag_sum_bound {T : ℝ} (hT : 2 * Real.pi ≤ T) :
   -- Symmetry: bound by 2 * ∑_{1 ≤ m < n ≤ N} |∫|
   have hsym : ∀ m n : ℕ, 1 ≤ m → 1 ≤ n →
       |∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-        (dirTerm m t * star (dirTerm n t)).re| =
+        (q19 m t * star (q19 n t)).re| =
       |∫ t in (max (2 * Real.pi * (n : ℝ)) (2 * Real.pi * (m : ℝ)))..T,
-        (dirTerm n t * star (dirTerm m t)).re| := by
+        (q19 n t * star (q19 m t)).re| := by
     intro m n _ _
     rw [max_comm]
     congr 1
     refine intervalIntegral.integral_congr fun t _ => ?_
-    have hconj : (dirTerm m t * star (dirTerm n t)).re =
-        (star (dirTerm m t * star (dirTerm n t))).re := by
+    have hconj : (q19 m t * star (q19 n t)).re =
+        (star (q19 m t * star (q19 n t))).re := by
       simp
     rw [hconj, star_mul', star_star, mul_comm]
   have htri : |∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
       if m ≠ n then
         ∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-          (dirTerm m t * star (dirTerm n t)).re
+          (q19 m t * star (q19 n t)).re
       else 0| ≤
       2 * ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
         if m < n then
           |∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-            (dirTerm m t * star (dirTerm n t)).re|
+            (q19 m t * star (q19 n t)).re|
         else 0 := by
     have h1 : |∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
           if m ≠ n then
             ∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-              (dirTerm m t * star (dirTerm n t)).re
+              (q19 m t * star (q19 n t)).re
           else 0| ≤
         ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
           |if m ≠ n then
             ∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-              (dirTerm m t * star (dirTerm n t)).re
+              (q19 m t * star (q19 n t)).re
           else 0| :=
-      (Finset.abs_sum_le_sum_abs _ _).trans
-        (Finset.sum_le_sum fun m _ => Finset.abs_sum_le_sum_abs _ _)
+      (abs_sum_le_sum_abs _ _).trans
+        (sum_le_sum fun m _ => abs_sum_le_sum_abs _ _)
     have hsplit : ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
           |if m ≠ n then
             ∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-              (dirTerm m t * star (dirTerm n t)).re
+              (q19 m t * star (q19 n t)).re
           else 0| =
         (∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
           if m < n then
             |∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-              (dirTerm m t * star (dirTerm n t)).re|
+              (q19 m t * star (q19 n t)).re|
           else 0) +
         (∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
           if n < m then
             |∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-              (dirTerm m t * star (dirTerm n t)).re|
+              (q19 m t * star (q19 n t)).re|
           else 0) := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun m _ => ?_
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun n _ => ?_
+      rw [← sum_add_distrib]
+      refine sum_congr rfl fun m _ => ?_
+      rw [← sum_add_distrib]
+      refine sum_congr rfl fun n _ => ?_
       rcases lt_trichotomy m n with hlt | rfl | hgt
       · simp [hlt, hlt.ne, hlt.not_gt]
       · simp
@@ -752,15 +752,15 @@ private lemma offDiag_sum_bound {T : ℝ} (hT : 2 * Real.pi ≤ T) :
     have hswap : ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
           (if n < m then
             |∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-              (dirTerm m t * star (dirTerm n t)).re|
+              (q19 m t * star (q19 n t)).re|
           else 0) =
         ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
           (if m < n then
             |∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-              (dirTerm m t * star (dirTerm n t)).re|
+              (q19 m t * star (q19 n t)).re|
           else 0) := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun m hm => Finset.sum_congr rfl fun n hn => ?_
+      rw [sum_comm]
+      refine sum_congr rfl fun m hm => sum_congr rfl fun n hn => ?_
       by_cases h : m < n
       · simp only [if_pos h]
         exact hsym n m (Finset.mem_Icc.mp hn).1 (Finset.mem_Icc.mp hm).1
@@ -769,9 +769,9 @@ private lemma offDiag_sum_bound {T : ℝ} (hT : 2 * Real.pi ≤ T) :
   -- Bound each term m < n
   have hpair : ∀ m ∈ Finset.Icc 1 N, ∀ n ∈ Finset.Icc 1 N, m < n →
       |∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-        (dirTerm m t * star (dirTerm n t)).re| ≤
-      (if 2 * m ≤ n then 4 * (divFn m / Real.sqrt (m : ℝ)) * (divFn n / Real.sqrt (n : ℝ)) else 0) +
-      (if n < 2 * m then 4 * divFn m * divFn n / ((n - m : ℕ) : ℝ) else 0) := by
+        (q19 m t * star (q19 n t)).re| ≤
+      (if 2 * m ≤ n then 4 * (q20 m / Real.sqrt (m : ℝ)) * (q20 n / Real.sqrt (n : ℝ)) else 0) +
+      (if n < 2 * m then 4 * q20 m * q20 n / ((n - m : ℕ) : ℝ) else 0) := by
     intro m hm n hn hlt
     have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
     have hn1 : 1 ≤ n := (Finset.mem_Icc.mp hn).1
@@ -780,25 +780,25 @@ private lemma offDiag_sum_bound {T : ℝ} (hT : 2 * Real.pi ≤ T) :
     have hlog_pos : 0 < Real.log (n : ℝ) - Real.log (m : ℝ) :=
       sub_pos.mpr (Real.log_lt_log hm_pos (by exact_mod_cast hlt))
     have hre_le : |∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-        (dirTerm m t * star (dirTerm n t)).re| ≤
-        (divFn m * divFn n / Real.sqrt ((m * n : ℕ) : ℝ)) *
+        (q19 m t * star (q19 n t)).re| ≤
+        (q20 m * q20 n / Real.sqrt ((m * n : ℕ) : ℝ)) *
           (2 / (Real.log (n : ℝ) - Real.log (m : ℝ))) := by
       set a := max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ))
-      have hC : ∫ t in a..T, (dirTerm m t * star (dirTerm n t)).re =
-          (∫ t in a..T, dirTerm m t * star (dirTerm n t)).re := by
-        have hcont : Continuous (fun t => dirTerm m t * star (dirTerm n t)) :=
-          (continuous_dirTerm hm1).mul (continuous_star.comp (continuous_dirTerm hn1))
+      have hC : ∫ t in a..T, (q19 m t * star (q19 n t)).re =
+          (∫ t in a..T, q19 m t * star (q19 n t)).re := by
+        have hcont : Continuous (fun t => q19 m t * star (q19 n t)) :=
+          (q11 hm1).mul (continuous_star.comp (q11 hn1))
         exact Complex.reCLM.intervalIntegral_comp_comm (hcont.intervalIntegrable a T)
       rw [hC]
       refine (Complex.abs_re_le_norm _).trans ?_
-      have heq : (fun t => dirTerm m t * star (dirTerm n t)) =
-          fun t => ((divFn m * divFn n / Real.sqrt ((m * n : ℕ) : ℝ) : ℝ) : ℂ) *
+      have heq : (fun t => q19 m t * star (q19 n t)) =
+          fun t => ((q20 m * q20 n / Real.sqrt ((m * n : ℕ) : ℝ) : ℝ) : ℂ) *
             Complex.exp (Complex.I * (((Real.log (n : ℝ) - Real.log (m : ℝ)) * t : ℝ) : ℂ)) :=
-        funext (dirTerm_mul_star hm1 hn1)
+        funext (q14 hm1 hn1)
       rw [heq, intervalIntegral.integral_const_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs,
         abs_of_nonneg (by positivity)]
       refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      have hb := norm_integral_cexp_linear_le (a := a) (b := T) hlog_pos.ne'
+      have hb := q2 (a := a) (b := T) hlog_pos.ne'
       rwa [abs_of_pos hlog_pos] at hb
     refine hre_le.trans ?_
     by_cases h2m : 2 * m ≤ n
@@ -811,11 +811,11 @@ private lemma offDiag_sum_bound {T : ℝ} (hT : 2 * Real.pi ≤ T) :
       have hfrac : 2 / (Real.log (n : ℝ) - Real.log (m : ℝ)) ≤ 4 := by
         rw [div_le_iff₀ hlog_pos]; linarith
       rw [Nat.cast_mul, Real.sqrt_mul hm_pos.le]
-      calc (divFn m * divFn n / (Real.sqrt (m : ℝ) * Real.sqrt (n : ℝ))) *
+      calc (q20 m * q20 n / (Real.sqrt (m : ℝ) * Real.sqrt (n : ℝ))) *
             (2 / (Real.log (n : ℝ) - Real.log (m : ℝ)))
-          ≤ (divFn m * divFn n / (Real.sqrt (m : ℝ) * Real.sqrt (n : ℝ))) * 4 :=
+          ≤ (q20 m * q20 n / (Real.sqrt (m : ℝ) * Real.sqrt (n : ℝ))) * 4 :=
             mul_le_mul_of_nonneg_left hfrac (by positivity)
-        _ = 4 * (divFn m / Real.sqrt (m : ℝ)) * (divFn n / Real.sqrt (n : ℝ)) := by ring
+        _ = 4 * (q20 m / Real.sqrt (m : ℝ)) * (q20 n / Real.sqrt (n : ℝ)) := by ring
     · have hlt2m : n < 2 * m := by omega
       simp only [if_neg h2m, if_pos hlt2m, zero_add]
       set k : ℕ := n - m
@@ -850,34 +850,34 @@ private lemma offDiag_sum_bound {T : ℝ} (hT : 2 * Real.pi ≤ T) :
         rw [Real.le_sqrt hm_pos.le (by positivity)]
         have : m * m ≤ m * n := Nat.mul_le_mul_left m hlt.le
         rw [sq]; exact_mod_cast this
-      calc (divFn m * divFn n / Real.sqrt ((m * n : ℕ) : ℝ)) *
+      calc (q20 m * q20 n / Real.sqrt ((m * n : ℕ) : ℝ)) *
             (2 / (Real.log (n : ℝ) - Real.log (m : ℝ)))
-          ≤ (divFn m * divFn n / (m : ℝ)) * (4 * (m : ℝ) / (k : ℝ)) := by
+          ≤ (q20 m * q20 n / (m : ℝ)) * (4 * (m : ℝ) / (k : ℝ)) := by
             refine mul_le_mul ?_ hfrac (by positivity) (by positivity)
-            exact div_le_div_of_nonneg_left (mul_nonneg (divFn_nonneg m) (divFn_nonneg n))
+            exact div_le_div_of_nonneg_left (mul_nonneg (q18 m) (q18 n))
               hm_pos hsqrt_ge
-        _ = 4 * divFn m * divFn n / (k : ℝ) := by field_simp [hm_pos.ne', hk_pos.ne']
+        _ = 4 * q20 m * q20 n / (k : ℝ) := by field_simp [hm_pos.ne', hk_pos.ne']
   -- Sum the two regimes
   have hsum_le : ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
         (if m < n then
           |∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-            (dirTerm m t * star (dirTerm n t)).re|
+            (q19 m t * star (q19 n t)).re|
         else 0) ≤
-      (4 * (∑ n ∈ Finset.Icc 1 N, divFn n / Real.sqrt (n : ℝ)) ^ 2) +
-      (4 * ∑ k ∈ Finset.Icc 1 N, ((1 : ℝ) / (k : ℝ)) * ∑ m ∈ Finset.Icc 1 N, divFn m * divFn (m + k)) := by
+      (4 * (∑ n ∈ Finset.Icc 1 N, q20 n / Real.sqrt (n : ℝ)) ^ 2) +
+      (4 * ∑ k ∈ Finset.Icc 1 N, ((1 : ℝ) / (k : ℝ)) * ∑ m ∈ Finset.Icc 1 N, q20 m * q20 (m + k)) := by
     have hstep1 : ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
           (if m < n then
             |∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-              (dirTerm m t * star (dirTerm n t)).re|
+              (q19 m t * star (q19 n t)).re|
           else 0) ≤
         (∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
-          4 * (divFn m / Real.sqrt (m : ℝ)) * (divFn n / Real.sqrt (n : ℝ))) +
+          4 * (q20 m / Real.sqrt (m : ℝ)) * (q20 n / Real.sqrt (n : ℝ))) +
         (∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
-          if m < n ∧ n < 2 * m then 4 * divFn m * divFn n / ((n - m : ℕ) : ℝ) else 0) := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_le_sum fun m hm => ?_
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_le_sum fun n hn => ?_
+          if m < n ∧ n < 2 * m then 4 * q20 m * q20 n / ((n - m : ℕ) : ℝ) else 0) := by
+      rw [← sum_add_distrib]
+      refine sum_le_sum fun m hm => ?_
+      rw [← sum_add_distrib]
+      refine sum_le_sum fun n hn => ?_
       by_cases hlt : m < n
       · rw [if_pos hlt]
         refine (hpair m hm n hn hlt).trans ?_
@@ -894,25 +894,25 @@ private lemma offDiag_sum_bound {T : ℝ} (hT : 2 * Real.pi ≤ T) :
         positivity
     refine hstep1.trans (add_le_add ?_ ?_)
     · have heq : ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
-          4 * (divFn m / Real.sqrt (m : ℝ)) * (divFn n / Real.sqrt (n : ℝ)) =
-          4 * (∑ n ∈ Finset.Icc 1 N, divFn n / Real.sqrt (n : ℝ)) ^ 2 := by
-        simp_rw [mul_assoc, ← Finset.mul_sum, ← Finset.sum_mul]
+          4 * (q20 m / Real.sqrt (m : ℝ)) * (q20 n / Real.sqrt (n : ℝ)) =
+          4 * (∑ n ∈ Finset.Icc 1 N, q20 n / Real.sqrt (n : ℝ)) ^ 2 := by
+        simp_rw [mul_assoc, ← mul_sum, ← sum_mul]
         ring
       exact le_of_eq heq
     · -- Reindex (m, n) with m < n < 2m to (k, m) with k = n - m ∈ Icc 1 N
-      rw [← Finset.sum_product']
+      rw [← sum_product']
       have hRHS : 4 * ∑ k ∈ Finset.Icc 1 N, ((1 : ℝ) / (k : ℝ)) *
-            ∑ m ∈ Finset.Icc 1 N, divFn m * divFn (m + k) =
+            ∑ m ∈ Finset.Icc 1 N, q20 m * q20 (m + k) =
           ∑ p ∈ (Finset.Icc 1 N) ×ˢ (Finset.Icc 1 N),
-            4 * divFn p.2 * divFn (p.2 + p.1) / (p.1 : ℝ) := by
-        rw [Finset.sum_product, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Finset.mul_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun m _ => by ring
+            4 * q20 p.2 * q20 (p.2 + p.1) / (p.1 : ℝ) := by
+        rw [sum_product, mul_sum]
+        refine sum_congr rfl fun k _ => ?_
+        rw [mul_sum, mul_sum]
+        refine sum_congr rfl fun m _ => by ring
       rw [hRHS]
-      refine sum_le_sum_of_injOn (fun p => (p.2 - p.1, p.1)) ?_ ?_ ?_ ?_
+      refine q10 (fun p => (p.2 - p.1, p.1)) ?_ ?_ ?_ ?_
       · intro p hp hne
-        simp only [Finset.mem_product, Finset.mem_Icc] at hp ⊢
+        simp only [mem_product, Finset.mem_Icc] at hp ⊢
         have hcond : p.1 < p.2 ∧ p.2 < 2 * p.1 := by
           by_contra hc; simp [hc] at hne
         exact ⟨⟨by omega, by omega⟩, hp.1⟩
@@ -939,20 +939,20 @@ private lemma offDiag_sum_bound {T : ℝ} (hT : 2 * Real.pi ≤ T) :
   have hlogN_le : Real.log (N : ℝ) + 1 ≤ Real.log (2 * (N : ℝ)) + 1 := by
     have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
     linarith [Real.log_le_log hN_pos (show (N : ℝ) ≤ 2 * (N : ℝ) by linarith)]
-  have hb1 : (∑ n ∈ Finset.Icc 1 N, divFn n / Real.sqrt (n : ℝ)) ^ 2 ≤
+  have hb1 : (∑ n ∈ Finset.Icc 1 N, q20 n / Real.sqrt (n : ℝ)) ^ 2 ≤
       4 * (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) ^ 2 := by
-    have h1 := sum_divFn_div_sqrt_le hN1
-    have hnn : 0 ≤ ∑ n ∈ Finset.Icc 1 N, divFn n / Real.sqrt (n : ℝ) :=
-      Finset.sum_nonneg fun _ _ => by positivity
-    have h2 : ∑ n ∈ Finset.Icc 1 N, divFn n / Real.sqrt (n : ℝ) ≤
+    have h1 := q7 hN1
+    have hnn : 0 ≤ ∑ n ∈ Finset.Icc 1 N, q20 n / Real.sqrt (n : ℝ) :=
+      sum_nonneg fun _ _ => by positivity
+    have h2 : ∑ n ∈ Finset.Icc 1 N, q20 n / Real.sqrt (n : ℝ) ≤
         2 * Real.sqrt (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) := by
       refine h1.trans (mul_le_mul_of_nonneg_left hlogN_le (by positivity))
-    calc (∑ n ∈ Finset.Icc 1 N, divFn n / Real.sqrt (n : ℝ)) ^ 2
+    calc (∑ n ∈ Finset.Icc 1 N, q20 n / Real.sqrt (n : ℝ)) ^ 2
         ≤ (2 * Real.sqrt (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1)) ^ 2 :=
           pow_le_pow_left₀ hnn h2 2
       _ = 4 * (Real.sqrt (N : ℝ) ^ 2) * (Real.log (2 * (N : ℝ)) + 1) ^ 2 := by ring
       _ = 4 * (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) ^ 2 := by rw [Real.sq_sqrt hN_nn]
-  have hb2 := shifted_divFn_sum_le hN1
+  have hb2 := q8 hN1
   nlinarith
 
 theorem offDiag_littleO : OMA.R_RiemannZetaMoments_moment_isEquiv_83_R1_H2_R1.H1 := by
@@ -962,7 +962,7 @@ theorem offDiag_littleO : OMA.R_RiemannZetaMoments_moment_isEquiv_83_R1_H2_R1.H1
     ∑ n ∈ Finset.Icc 1 ⌊T / (2 * Real.pi)⌋₊,
       if m ≠ n then
         ∫ t in (max (2 * Real.pi * (m : ℝ)) (2 * Real.pi * (n : ℝ)))..T,
-          (dirTerm m t * star (dirTerm n t)).re
+          (q19 m t * star (q19 n t)).re
       else 0
   have hbound : ∀ᶠ T : ℝ in atTop, ‖F T‖ ≤ 1600 * T * Real.log T ^ 3 := by
     filter_upwards [eventually_ge_atTop (10000 : ℝ)] with T hT
@@ -1000,7 +1000,7 @@ theorem offDiag_littleO : OMA.R_RiemannZetaMoments_moment_isEquiv_83_R1_H2_R1.H1
     have hcube1 : (Real.log (2 * (N : ℝ)) + 1) ^ 3 ≤ 8 * Real.log T ^ 3 := by
       have := pow_le_pow_left₀ hlog2N_nn hlog2N_bound 3
       linarith [show (2 * Real.log T) ^ 3 = 8 * Real.log T ^ 3 by ring]
-    have hoff := offDiag_sum_bound (show 2 * Real.pi ≤ T by linarith [Real.pi_lt_four])
+    have hoff := q13 (show 2 * Real.pi ≤ T by linarith [Real.pi_lt_four])
     have hb_off : 200 * (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) ^ 3 ≤ 1600 * T * Real.log T ^ 3 := by
       have h1 : 200 * (N : ℝ) * (Real.log (2 * (N : ℝ)) + 1) ^ 3 ≤ 200 * T * (8 * Real.log T ^ 3) :=
         mul_le_mul (by linarith) hcube1 (by positivity) (by positivity)
@@ -1027,9 +1027,9 @@ theorem offDiag_littleO : OMA.R_RiemannZetaMoments_moment_isEquiv_83_R1_H2_R1.H1
     linarith
   refine hF.congr_left ?_
   intro T
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
   by_cases hij : i = j
   · subst hij

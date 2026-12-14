@@ -1,16 +1,4 @@
 import OMAReductions.R_Erdos757_erdos_757_variants_lowerBound_R1_H1_R1_H3_R1_H2_R1
-import Mathlib.Data.Finite.Sum
-import Mathlib.Data.Fintype.Lattice
-import Mathlib.Combinatorics.SimpleGraph.Tutte
-import Mathlib.Data.Finset.Card
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
-import Mathlib.Data.Real.Basic
-import Mathlib.Tactic.Choose
-import Mathlib.Tactic.Push
-import Mathlib.Tactic.SimpRw
-import Mathlib.Tactic.FinCases
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Data.Fintype.Fin
 
 /-!
 # A localized degree-three case of the Henning–Yeo transversal bound
@@ -50,7 +38,7 @@ variable {V : Type*}
 `SimpleGraph.IsTutteViolator`). -/
 noncomputable def oddCount (G : SimpleGraph V) (U : Set V) : ℕ :=
   ((⊤ : G.Subgraph).deleteVerts U).coe.oddComponents.ncard
-private lemma ncard_oddComponents_congr {W W' : Type*} {H : SimpleGraph W} {H' : SimpleGraph W'}
+lemma ncard_oddComponents_congr {W W' : Type*} {H : SimpleGraph W} {H' : SimpleGraph W'}
     (e : H ≃g H') : H.oddComponents.ncard = H'.oddComponents.ncard := by
   rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   refine Nat.card_congr (e.connectedComponentEquiv.subtypeEquiv fun c => ?_)
@@ -59,7 +47,7 @@ private lemma ncard_oddComponents_congr {W W' : Type*} {H : SimpleGraph W} {H' :
     Nat.card_congr (ConnectedComponent.isoEquivSupp e c)]
 
 open Finset in
-private lemma ncard_verts_eq_two_mul [Finite V] {G : SimpleGraph V} {M : G.Subgraph}
+lemma ncard_verts_eq_two_mul [Finite V] {G : SimpleGraph V} {M : G.Subgraph}
     (hM : M.IsMatching) : M.verts.ncard = 2 * M.edgeSet.ncard := by
   classical
   have := Fintype.ofFinite V
@@ -78,7 +66,7 @@ private lemma ncard_verts_eq_two_mul [Finite V] {G : SimpleGraph V} {M : G.Subgr
   rw [e1, e2, h]
 
 /-- The graph `G` with `d` extra universal vertices. -/
-private def aug (G : SimpleGraph V) (d : ℕ) : SimpleGraph (V ⊕ Fin d) where
+def aug (G : SimpleGraph V) (d : ℕ) : SimpleGraph (V ⊕ Fin d) where
   Adj x y := x ≠ y ∧ ∀ a b, x = .inl a → y = .inl b → G.Adj a b
   symm := ⟨fun _ _ h => ⟨h.1.symm, fun a b hx hy => (h.2 b a hy hx).symm⟩⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
@@ -99,7 +87,7 @@ private def aug (G : SimpleGraph V) (d : ℕ) : SimpleGraph (V ⊕ Fin d) where
   aug_adj_inl_inr.symm
 
 /-- The set of vertices of `aug G d` corresponding to `U` together with all new vertices. -/
-private def augSet (U : Set V) (d : ℕ) : Set (V ⊕ Fin d) := Sum.inl '' U ∪ Set.range Sum.inr
+def augSet (U : Set V) (d : ℕ) : Set (V ⊕ Fin d) := Sum.inl '' U ∪ Set.range Sum.inr
 
 @[simp] private lemma inl_mem_augSet {U : Set V} {d : ℕ} {a : V} :
     (Sum.inl a : V ⊕ Fin d) ∈ augSet U d ↔ a ∈ U := by
@@ -109,14 +97,12 @@ private def augSet (U : Set V) (d : ℕ) : Set (V ⊕ Fin d) := Sum.inl '' U ∪
     (Sum.inr i : V ⊕ Fin d) ∈ augSet U d := by
   simp [augSet]
 
-private lemma ncard_augSet [Finite V] (U : Set V) (d : ℕ) : (augSet U d).ncard = U.ncard + d := by
+lemma ncard_augSet [Finite V] (U : Set V) (d : ℕ) : (augSet U d).ncard = U.ncard + d := by
   rw [augSet, Set.ncard_union_eq, Set.ncard_image_of_injective _ Sum.inl_injective,
     Set.ncard_range_of_injective Sum.inr_injective, Nat.card_eq_fintype_card, Fintype.card_fin]
-  rw [Set.disjoint_left]
-  rintro _ ⟨a, _, rfl⟩ ⟨i, hi⟩
-  cases hi
+  simp
 
-private lemma oddCount_aug_augSet [Finite V] (G : SimpleGraph V) (U : Set V) (d : ℕ) :
+lemma oddCount_aug_augSet [Finite V] (G : SimpleGraph V) (U : Set V) (d : ℕ) :
     oddCount (aug G d) (augSet U d) = oddCount G U := by
   let f : ((⊤ : G.Subgraph).deleteVerts U).verts →
       ((⊤ : (aug G d).Subgraph).deleteVerts (augSet U d)).verts :=
@@ -146,12 +132,10 @@ private lemma oddCount_aug_augSet [Finite V] (G : SimpleGraph V) (U : Set V) (d 
   exact (ncard_oddComponents_congr e).symm
 
 /-- The copy of a subgraph `M` of `G` inside `aug G d`. -/
-private def liftSub {G : SimpleGraph V} (M : G.Subgraph) (d : ℕ) : (aug G d).Subgraph where
+def liftSub {G : SimpleGraph V} (M : G.Subgraph) (d : ℕ) : (aug G d).Subgraph where
   verts := Sum.inl '' M.verts
   Adj x y := ∃ a b, x = .inl a ∧ y = .inl b ∧ M.Adj a b
-  adj_sub := by
-    rintro _ _ ⟨a, b, rfl, rfl, h⟩
-    exact aug_adj_inl_inl.2 (M.adj_sub h)
+  adj_sub := by grind [aug_adj_inl_inl.2]
   edge_vert := by
     rintro _ _ ⟨a, b, rfl, rfl, h⟩
     exact ⟨a, M.edge_vert h, rfl⟩
@@ -159,7 +143,7 @@ private def liftSub {G : SimpleGraph V} (M : G.Subgraph) (d : ℕ) : (aug G d).S
     rintro _ _ ⟨a, b, rfl, rfl, h⟩
     exact ⟨b, a, rfl, rfl, h.symm⟩⟩
 
-private lemma liftSub_isMatching {G : SimpleGraph V} {M : G.Subgraph} (hM : M.IsMatching) (d : ℕ) :
+lemma liftSub_isMatching {G : SimpleGraph V} {M : G.Subgraph} (hM : M.IsMatching) (d : ℕ) :
     (liftSub M d).IsMatching := by
   rintro _ ⟨a, ha, rfl⟩
   obtain ⟨b, hb, hu⟩ := hM ha
@@ -173,7 +157,7 @@ lemma card_deleteVerts_add [Finite V] (G : SimpleGraph V) (U : Set V) :
   have : ((⊤ : G.Subgraph).deleteVerts U).verts = Uᶜ := by ext; simp
   rw [this, Nat.card_coe_set_eq, add_comm, Set.ncard_add_ncard_compl]
 
-private lemma aug_no_tutteViolator [Finite V] (G : SimpleGraph V) (d : ℕ)
+lemma aug_no_tutteViolator [Finite V] (G : SimpleGraph V) (d : ℕ)
     (hd : ∀ U : Set V, oddCount G U ≤ U.ncard + d) (hpar : Even (Nat.card V + d))
     (W : Set (V ⊕ Fin d)) : ¬ (aug G d).IsTutteViolator W := by
   intro hW
@@ -210,14 +194,13 @@ private lemma aug_no_tutteViolator [Finite V] (G : SimpleGraph V) (d : ℕ)
       refine (Set.ncard_le_one (Set.toFinite _)).2 fun c _ c' _ => ?_
       induction c using ConnectedComponent.ind
       induction c' using ConnectedComponent.ind
-      exact (hconn _).trans (hconn _).symm
+      grind
     have hW0 : W.ncard = 0 := by
       change W.ncard < H.oddComponents.ncard at hW
       omega
     have hodd : Odd H.oddComponents.ncard := by
       change W.ncard < H.oddComponents.ncard at hW
-      have : H.oddComponents.ncard = 1 := by omega
-      rw [this]; exact odd_one
+      grind
     rw [odd_ncard_oddComponents] at hodd
     have := card_deleteVerts_add (aug G d) W
     rw [hW0, Nat.card_sum, Nat.card_eq_fintype_card (α := Fin d), Fintype.card_fin] at this
@@ -231,10 +214,7 @@ theorem two_mul_card_add_le [Finite V] {G : SimpleGraph V} {M : G.Subgraph} (hM 
   set d := (M.vertsᶜ).ncard with hd
   let s : Set (V ⊕ Fin d) := Sum.inl '' M.vertsᶜ
   let t : Set (V ⊕ Fin d) := Set.range Sum.inr
-  have hst : Disjoint s t := by
-    rw [Set.disjoint_left]
-    rintro _ ⟨a, _, rfl⟩ ⟨i, hi⟩
-    cases hi
+  have hst : Disjoint s t := by aesop
   have hcard : Nat.card s = Nat.card t := by
     rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq, Set.ncard_image_of_injective _ Sum.inl_injective,
       Set.ncard_range_of_injective Sum.inr_injective, Nat.card_eq_fintype_card, Fintype.card_fin]
@@ -243,7 +223,7 @@ theorem two_mul_card_add_le [Finite V] {G : SimpleGraph V} {M : G.Subgraph} (hM 
     rintro ⟨_, a, _, rfl⟩
     generalize f _ = y
     obtain ⟨_, i, rfl⟩ := y
-    exact aug_adj_inl_inr
+    simp
   obtain ⟨M2, hM2v, hM2⟩ := Subgraph.IsMatching.exists_of_disjoint_sets_of_equiv hst f hadj
   have hM1 := liftSub_isMatching hM d
   have hdisj : Disjoint (liftSub M d).support M2.support := by
@@ -262,8 +242,8 @@ theorem two_mul_card_add_le [Finite V] {G : SimpleGraph V} {M : G.Subgraph} (hM 
     rcases x with a | i
     · by_cases ha : a ∈ M.verts
       · exact Or.inl ⟨a, ha, rfl⟩
-      · exact Or.inr (Or.inl ⟨a, ha, rfl⟩)
-    · exact Or.inr (Or.inr ⟨i, rfl⟩)
+      · aesop
+    · tauto
   have h1 := not_isTutteViolator_of_isPerfectMatching hperf (augSet U d)
   rw [IsTutteViolator, not_lt] at h1
   have h2 : oddCount (aug G d) (augSet U d) ≤ U.ncard + d := by
@@ -285,25 +265,12 @@ theorem exists_tutte_berge [Finite V] (G : SimpleGraph V) :
     simp only [Set.ncard_empty, Nat.cast_zero, sub_zero] at this
     omega
   set d := oddCount G U0 - U0.ncard with hd
-  have hdU : ∀ U : Set V, oddCount G U ≤ U.ncard + d := by
-    intro U
-    have := hU0 U
-    omega
+  have hdU : ∀ U : Set V, oddCount G U ≤ U.ncard + d := by grind
   have hpar : Even (Nat.card V + d) := by
     have h1 := (odd_ncard_oddComponents (G := ((⊤ : G.Subgraph).deleteVerts U0).coe))
     have h2 := card_deleteVerts_add G U0
     change Odd (oddCount G U0) ↔ _ at h1
-    rw [← h2]
-    rcases Nat.even_or_odd (oddCount G U0) with he | ho
-    · have : Even (Nat.card ((⊤ : G.Subgraph).deleteVerts U0).verts) := by
-        rw [← Nat.not_odd_iff_even, ← h1, Nat.not_odd_iff_even]; exact he
-      have : Nat.card ((⊤ : G.Subgraph).deleteVerts U0).verts + U0.ncard + d =
-          Nat.card ((⊤ : G.Subgraph).deleteVerts U0).verts + oddCount G U0 := by omega
-      rw [this]; exact Even.add (by assumption) he
-    · have h3 := h1.1 ho
-      have : Nat.card ((⊤ : G.Subgraph).deleteVerts U0).verts + U0.ncard + d =
-          Nat.card ((⊤ : G.Subgraph).deleteVerts U0).verts + oddCount G U0 := by omega
-      rw [this]; exact Odd.add_odd h3 ho
+    grind
   obtain ⟨M', hM'⟩ := tutte.2 (aug_no_tutteViolator G d hdU hpar)
   let M : G.Subgraph :=
     { verts := {a | ∃ b, M'.Adj (.inl a) (.inl b)}
@@ -323,7 +290,7 @@ theorem exists_tutte_berge [Finite V] (G : SimpleGraph V) :
         Fintype.card_fin] at this
     · intro a ha
       rcases hpa : p a with b | i
-      · exact absurd ⟨b, hpa ▸ hp a⟩ ha
+      · grind
       · exact ⟨i, rfl⟩
     · intro a _ a' _ h
       have := hM'.1.eq_of_adj_right (hp a) (h ▸ hp a')
@@ -362,9 +329,8 @@ lemma extract {A : Finset ℝ} {E : Finset (Finset ℝ)}
   have both (z) : L (w z) = {(i z).val,(j z).val} := by
     symm
     apply eq_of_subset_of_card_le
-    · apply insert_subset (mem_filter.mpr ⟨(i z).property,(mem_inter.mp (hw z)).1⟩)
-      exact singleton_subset_iff.mpr (mem_filter.mpr ⟨(j z).property,(mem_inter.mp (hw z)).2⟩)
-    · simpa [ne z] using deg (w z) (inside z)
+    · grind
+    · grind
   have recover (z) (e) (he : e ∈ L (w z)) :
       ∃ t : M.verts, t.val.val = e ∧ hm.toEdge t = z := by
     rw [both] at he
@@ -379,21 +345,15 @@ lemma extract {A : Finset ℝ} {E : Finset (Finset ℝ)}
   have same (z z') (e) (he : e ∈ L (w z)) (he' : e ∈ L (w z')) : z=z' := by
     obtain ⟨t,ht,eq⟩ := recover z e he
     obtain ⟨t',ht',eq'⟩ := recover z' e he'
-    have h : t = t' := Subtype.ext (Subtype.ext (ht.trans ht'.symm))
-    subst t'
-    exact eq.symm.trans eq'
+    grind
   have inj : Function.Injective w := by
     intro z z' h
     have he : (i z).val ∈ L (w z) := by rw [both]; simp
     exact same z z' _ he (h ▸ he)
   refine ⟨univ.image w,?_,?_,?_,?_⟩
-  · intro v hv
-    obtain ⟨z,_,rfl⟩ := mem_image.mp hv
-    exact inside z
+  · grind
   · rw [card_image_of_injective _ inj,card_univ,← Nat.card_eq_fintype_card,Nat.card_coe_set_eq]
-  · intro v hv
-    obtain ⟨z,_,rfl⟩ := mem_image.mp hv
-    simp [both z,ne z]
+  · grind
   · intro v hv u hu ne
     obtain ⟨z,_,rfl⟩ := mem_image.mp hv
     obtain ⟨z',_,rfl⟩ := mem_image.mp hu
@@ -423,9 +383,7 @@ lemma union_three_lower {A : Finset ℝ} {E V : Finset (Finset ℝ)}
   have bc := linear b hb c hc hbc
   have uab := card_union_add_card_inter a b
   have uabc := card_union_add_card_inter (a ∪ b) c
-  have iabc : ((a ∪ b) ∩ c).card ≤ (a ∩ c).card + (b ∩ c).card := by
-    rw [union_inter_distrib_right]
-    exact card_union_le _ _
+  have iabc : ((a ∪ b) ∩ c).card ≤ (a ∩ c).card + (b ∩ c).card := by grind [union_inter_distrib_right]
   have size : 6 ≤ ((a ∪ b) ∪ c).card := by omega
   simpa [biUnion_insert, biUnion_singleton, union_assoc] using size
 
@@ -438,10 +396,7 @@ lemma incidence_count {A : Finset ℝ} {E V : Finset (Finset ℝ)}
   classical
   intro X
   have each {e} (he : e ∈ V) : e ⊆ X := fun v hv => mem_biUnion.mpr ⟨e,he,hv⟩
-  have toA : X ⊆ A := by
-    intro v hv
-    obtain ⟨e,he,hve⟩ := mem_biUnion.mp hv
-    exact (uniform e (sub he)).1 hve
+  have toA : X ⊆ A := by grind
   have lo (e) (he : e ∈ V) : 3 ≤ (X.bipartiteAbove (fun e v => v ∈ e) e).card := by
     rw [show X.bipartiteAbove (fun e v => v ∈ e) e = e by
       ext v
@@ -487,19 +442,11 @@ lemma barrier_bound {A : Finset ℝ} {E : Finset (Finset ℝ)}
   have ei : Function.Injective edge := fun _ _ h => Subtype.ext (Subtype.ext h)
   let V (c : C) := c.supp.toFinset.image edge
   let X (c : C) := (V c).biUnion id
-  have vsub (c : C) : V c ⊆ E := by
-    rintro e he
-    obtain ⟨i,_,rfl⟩ := mem_image.mp he
-    exact i.val.property
-  have xsub (c : C) : X c ⊆ A := by
-    rintro x hx
-    obtain ⟨e,he,hxe⟩ := mem_biUnion.mp hx
-    exact (uniform e (vsub c he)).1 hxe
+  have vsub (c : C) : V c ⊆ E := by grind
+  have xsub (c : C) : X c ⊆ A := by grind
   have vc (c : C) : (V c).card = c.supp.ncard := by
     rw [show (V c).card = c.supp.toFinset.card from card_image_of_injective _ ei,Set.ncard_eq_toFinset_card']
-  have fiber (c : C) : c.supp.toFinset = univ.filter (fun i : R.verts => R.coe.connectedComponentMk i = c) := by
-    ext i
-    simp [ConnectedComponent.mem_supp_iff]
+  have fiber (c : C) : c.supp.toFinset = univ.filter (fun i : R.verts => R.coe.connectedComponentMk i = c) := by aesop
   have total : (∑ c : C, (V c).card) = Nat.card R.verts := by
     simp_rw [vc,Set.ncard_eq_toFinset_card',fiber]
     simpa using (card_eq_sum_card_fiberwise (s:=univ) (t:=(univ : Finset C))
@@ -513,8 +460,7 @@ lemma barrier_bound {A : Finset ℝ} {E : Finset (Finset ℝ)}
     change (univ.filter fun c : C => Odd c.supp.ncard).card = R.coe.oddComponents.ncard
     rw [Set.ncard_eq_toFinset_card']
     congr 1
-    ext c
-    simp [SimpleGraph.oddComponents]
+    grind
   have disj : ((univ : Finset C) : Set C).PairwiseDisjoint X := by
     intro c _ d _ ne
     apply Finset.disjoint_left.mpr
@@ -575,10 +521,7 @@ lemma transversal_strong {A : Finset ℝ} {E : Finset (Finset ℝ)}
   let L := fun v : ℝ => E.filter fun e => v ∈ e
   obtain ⟨M,hM,two,disj,lower⟩ := matching_strong uniform linear deg large
   let B := M.biUnion L
-  have sub : B ⊆ E := by
-    intro e he
-    obtain ⟨v,hv,h⟩ := mem_biUnion.mp he
-    exact (mem_filter.mp h).1
+  have sub : B ⊆ E := by aesop
   have size : B.card = 2*M.card := by
     calc
       B.card = ∑ v ∈ M, (L v).card := card_biUnion disj
@@ -589,7 +532,7 @@ lemma transversal_strong {A : Finset ℝ} {E : Finset (Finset ℝ)}
   let rep (e : Finset ℝ) := if h : e.Nonempty then h.choose else 0
   have repMem (e) (he : e ∈ E) : rep e ∈ e := by
     have h := card_pos.mp (show 0 < e.card by rw [(uniform e he).2]; decide)
-    simpa [rep,h] using h.choose_spec
+    grind
   let T := M ∪ F.image rep
   refine ⟨T,union_subset hM ?_,?_,?_⟩
   · intro x hx
@@ -602,9 +545,7 @@ lemma transversal_strong {A : Finset ℝ} {E : Finset (Finset ℝ)}
       exact ⟨v,mem_inter.mpr ⟨(mem_filter.mp hev).2,mem_union_left _ hv⟩⟩
     · exact ⟨rep e,mem_inter.mpr ⟨repMem e he,
         mem_union_right _ (mem_image_of_mem _ (mem_sdiff.mpr ⟨he,h⟩))⟩⟩
-  · have ht : T.card ≤ M.card + (F.image rep).card := card_union_le _ _
-    have hi : (F.image rep).card ≤ F.card := card_image_le
-    omega
+  · grind
 
 end OMA757Strong
 
@@ -626,12 +567,7 @@ theorem localized_large (A : Finset ℝ) (E : Finset (Finset ℝ))
   obtain ⟨x,hx,dx,locality⟩ := loc
   let F := E.filter fun e => x ∉ e
   have sub : F ⊆ E := filter_subset _ _
-  have uniform' (e) (he : e ∈ F) : e ⊆ A.erase x ∧ e.card = 3 := by
-    refine ⟨?_,(uniform e (sub he)).2⟩
-    intro v hv
-    refine mem_erase.mpr ⟨?_,(uniform e (sub he)).1 hv⟩
-    rintro rfl
-    exact (mem_filter.mp he).2 hv
+  have uniform' (e) (he : e ∈ F) : e ⊆ A.erase x ∧ e.card = 3 := by grind
   have max2 (v) (hv : v ∈ A.erase x) : (F.filter fun e => v ∈ e).card ≤ 2 := by
     have va := (mem_erase.mp hv).2
     have ne := (mem_erase.mp hv).1
@@ -681,32 +617,16 @@ theorem triple_transversal {P Q R F : Finset α}
     (hP : (F ∩ P).card ≤ 1) (hQ : (F ∩ Q).card ≤ 1)
     (hR : (F ∩ R).card ≤ 1) :
     ∃ a ∈ P, ∃ c ∈ Q, ∃ e ∈ R, F = {a, c, e} := by
-  have hs : (F ∩ P) ∪ (F ∩ Q) ∪ (F ∩ R) = F := by
-    ext z
-    simp only [mem_union, mem_inter]
-    constructor
-    · rintro ((⟨h, _⟩ | ⟨h, _⟩) | ⟨h, _⟩) <;> exact h
-    · intro h
-      have hz := hsub h
-      simp only [mem_union] at hz
-      rcases hz with (hz | hz) | hz
-      · exact Or.inl (Or.inl ⟨h, hz⟩)
-      · exact Or.inl (Or.inr ⟨h, hz⟩)
-      · exact Or.inr ⟨h, hz⟩
-  have hsum : 3 ≤ (F ∩ P).card + (F ∩ Q).card + (F ∩ R).card := by
-    have h₁ := card_union_le (F ∩ P) (F ∩ Q)
-    have h₂ := card_union_le ((F ∩ P) ∪ (F ∩ Q)) (F ∩ R)
-    rw [hs, hF] at h₂
-    omega
+  have hs : (F ∩ P) ∪ (F ∩ Q) ∪ (F ∩ R) = F := by grind
+  have hsum : 3 ≤ (F ∩ P).card + (F ∩ Q).card + (F ∩ R).card := by grind
   obtain ⟨a, ha⟩ := card_eq_one.mp (show (F ∩ P).card = 1 by omega)
   obtain ⟨c, hc⟩ := card_eq_one.mp (show (F ∩ Q).card = 1 by omega)
   obtain ⟨e, he⟩ := card_eq_one.mp (show (F ∩ R).card = 1 by omega)
   refine ⟨a, ?_, c, ?_, e, ?_, ?_⟩
-  · exact (mem_inter.mp (ha.symm ▸ mem_singleton_self a)).2
-  · exact (mem_inter.mp (hc.symm ▸ mem_singleton_self c)).2
-  · exact (mem_inter.mp (he.symm ▸ mem_singleton_self e)).2
-  · rw [ha, hc, he] at hs
-    simpa [union_assoc] using hs.symm
+  · grind
+  · grind
+  · grind
+  · grind
 
 /-- Two disjoint triple transversals of three pairs are complementary, with a
 labeling that displays the five forbidden Fano-minus-two edges. -/
@@ -723,26 +643,20 @@ theorem complementary_triples {P Q R F G : Finset α}
       F = {a,c,e} ∧ G = {b,d,f} := by
   obtain ⟨a, ha, c, hc, e, he, rfl⟩ := triple_transversal hF hFs hFP hFQ hFR
   obtain ⟨b, hb, d, hd', f, hf, rfl⟩ := triple_transversal hG hGs hGP hGQ hGR
-  have hab : a ≠ b := by
-    intro h
-    exact disjoint_left.mp hd (show a ∈ {a,c,e} by simp) (by simp [h])
-  have hcd : c ≠ d := by
-    intro h
-    exact disjoint_left.mp hd (show c ∈ {a,c,e} by simp) (by simp [h])
-  have hef : e ≠ f := by
-    intro h
-    exact disjoint_left.mp hd (show e ∈ {a,c,e} by simp) (by simp [h])
+  have hab : a ≠ b := by grind
+  have hcd : c ≠ d := by grind
+  have hef : e ≠ f := by grind
   have hp : ({a,b} : Finset α) = P := by
     refine eq_of_subset_of_card_le ?_ ?_
-    · exact insert_subset ha (singleton_subset_iff.mpr hb)
+    · grind
     · simpa [hab] using hPc.le
   have hq : ({c,d} : Finset α) = Q := by
     refine eq_of_subset_of_card_le ?_ ?_
-    · exact insert_subset hc (singleton_subset_iff.mpr hd')
+    · grind
     · simpa [hcd] using hQc.le
   have hr : ({e,f} : Finset α) = R := by
     refine eq_of_subset_of_card_le ?_ ?_
-    · exact insert_subset he (singleton_subset_iff.mpr hf)
+    · grind
     · simpa [hef] using hRc.le
   exact ⟨a,b,c,d,e,f,hp.symm,hq.symm,hr.symm,rfl,rfl⟩
 
@@ -758,9 +672,7 @@ theorem forbidden_of_pair_label {E : Finset (Finset α)} {x a b c d e f : α}
   have hi : univ.image v = insert x ({a,b} ∪ {c,d} ∪ {e,f}) := by
     ext z
     simp [v, Fin.exists_fin_succ, eq_comm, or_left_comm]
-  have hc : (univ.image v).card = (univ : Finset (Fin 7)).card := by
-    rw [hi, hseven]
-    decide
+  have hc : (univ.image v).card = (univ : Finset (Fin 7)).card := by aesop
   have hinj : Function.Injective v := fun i j h =>
     (card_image_iff.mp hc) (mem_univ i) (mem_univ j) h
   let g : Fin 7 ↪ α := ⟨v, hinj⟩
@@ -795,7 +707,7 @@ theorem extras_intersect {E : Finset (Finset α)} {x : α} {P Q R F G : Finset �
   apply hfree
   apply forbidden_of_pair_label (x := x) (a := a) (b := b) (c := c) (d := d)
     (e := e) (f := f)
-  · simpa [hP, hQ, hR] using hseven
+  · grind
   · simpa [hP] using h₁
   · simpa [hQ] using h₂
   · simpa [hR] using h₃
@@ -815,22 +727,19 @@ theorem star_parts {A : Finset α} {E : Finset (Finset α)} {x : α}
   obtain ⟨S₁,S₂,S₃,h₁₂,h₁₃,h₂₃,hs⟩ := card_eq_three.mp dx
   have he₁ : S₁ ∈ E ∧ x ∈ S₁ := by
     apply mem_filter.mp
-    rw [hs]
-    simp
+    grind
   have he₂ : S₂ ∈ E ∧ x ∈ S₂ := by
     apply mem_filter.mp
-    rw [hs]
-    simp
+    grind
   have he₃ : S₃ ∈ E ∧ x ∈ S₃ := by
     apply mem_filter.mp
-    rw [hs]
-    simp
+    grind
   let P := S₁.erase x
   let Q := S₂.erase x
   let R := S₃.erase x
-  have hp : P.card = 2 := by simp [P, card_erase_of_mem he₁.2, (three S₁ he₁.1).2]
-  have hq : Q.card = 2 := by simp [Q, card_erase_of_mem he₂.2, (three S₂ he₂.1).2]
-  have hr : R.card = 2 := by simp [R, card_erase_of_mem he₃.2, (three S₃ he₃.1).2]
+  have hp : P.card = 2 := by grind
+  have hq : Q.card = 2 := by grind
+  have hr : R.card = 2 := by grind
   have dis (S T : Finset α) (hS : S ∈ E ∧ x ∈ S) (hT : T ∈ E ∧ x ∈ T)
       (hne : S ≠ T) : Disjoint (S.erase x) (T.erase x) := by
     apply Finset.disjoint_left.mpr
@@ -839,13 +748,8 @@ theorem star_parts {A : Finset α} {E : Finset (Finset α)} {x : α}
       (mem_inter.mpr ⟨hS.2,hT.2⟩) y
       (mem_inter.mpr ⟨(mem_erase.mp hy).2,(mem_erase.mp hz).2⟩)
     exact (mem_erase.mp hy).1 hxy.symm
-  have hpq : Disjoint P Q := dis S₁ S₂ he₁ he₂ h₁₂
-  have hpr : Disjoint P R := dis S₁ S₃ he₁ he₃ h₁₃
-  have hqr : Disjoint Q R := dis S₂ S₃ he₂ he₃ h₂₃
   have hxn : x ∉ P ∪ Q ∪ R := by simp [P,Q,R]
-  have hseven : (insert x (P ∪ Q ∪ R)).card = 7 := by
-    rw [card_insert_of_notMem hxn, card_union_of_disjoint
-      (disjoint_union_left.mpr ⟨hpr,hqr⟩), card_union_of_disjoint hpq, hp,hq,hr]
+  have hseven : (insert x (P ∪ Q ∪ R)).card = 7 := by aesop
   have hsub : insert x (P ∪ Q ∪ R) ⊆ A := by
     apply insert_subset hx
     exact union_subset (union_subset
@@ -853,9 +757,9 @@ theorem star_parts {A : Finset α} {E : Finset (Finset α)} {x : α}
       ((erase_subset _ _).trans (three S₂ he₂.1).1))
       ((erase_subset _ _).trans (three S₃ he₃.1).1)
   refine ⟨P,Q,R,hp,hq,hr,hxn,hseven,hsub,?_,?_,?_⟩
-  · simpa [P, insert_erase he₁.2] using he₁.1
-  · simpa [Q, insert_erase he₂.2] using he₂.1
-  · simpa [R, insert_erase he₃.2] using he₃.1
+  · aesop
+  · aesop
+  · aesop
 
 /-- Pick one vertex from each edge, with no more chosen vertices than edges. -/
 theorem cover_card_le {A : Finset α} {E : Finset (Finset α)}
@@ -866,13 +770,11 @@ theorem cover_card_le {A : Finset α} {E : Finset (Finset α)}
   have hp (e : E) : pick e ∈ e.val := (he e e.property).2.choose_spec
   let T := E.attach.image pick
   refine ⟨T,?_,?_,?_⟩
-  · intro x hx
-    obtain ⟨e,_,rfl⟩ := mem_image.mp hx
-    exact (he e e.property).1 (hp e)
+  · grind
   · intro e he'
     refine ⟨pick ⟨e,he'⟩,mem_inter.mpr ⟨hp ⟨e,he'⟩,?_⟩⟩
     exact mem_image.mpr ⟨⟨e,he'⟩,mem_attach _ _,rfl⟩
-  · exact (card_image_le).trans_eq card_attach
+  · grind
 
 /-- The small-edge case of the Henning--Yeo bound, around any degree-three
 vertex. Neither a global degree bound nor localization is needed here. -/
@@ -897,16 +799,12 @@ theorem small_case {A : Finset α} {E : Finset (Finset α)} {x : α}
   have liftHit : ∀ e ∈ E, (e ∩ insert x T).Nonempty := by
     intro e he
     by_cases hxe : x ∈ e
-    · exact ⟨x,mem_inter.mpr ⟨hxe,mem_insert_self _ _⟩⟩
-    · obtain ⟨z,hz⟩ := hit e (mem_filter.mpr ⟨he,hxe⟩)
-      exact ⟨z,mem_inter.mpr ⟨(mem_inter.mp hz).1,
-        mem_insert_of_mem (mem_inter.mp hz).2⟩⟩
+    · aesop
+    · grind
   by_cases paid : 17*(D.card+1) ≤ 5*A.card+3*E.card
   · refine ⟨insert x T,insert_subset hx hTA,liftHit,?_⟩
     have := card_insert_le x T
     omega
-  have ha : A.card = 7 := by omega
-  have hm : E.card = 5 := by omega
   have hd : D.card = 2 := by omega
   have hA : insert x (P ∪ Q ∪ R) = A :=
     eq_of_subset_of_card_le hsub (by omega)
@@ -916,15 +814,10 @@ theorem small_case {A : Finset α} {E : Finset (Finset α)} {x : α}
   have extra_sub (S : Finset α) (hS : S ∈ D) : S ⊆ P ∪ Q ∪ R := by
     intro z hz
     have hzA := (three S (hDsub hS)).1 hz
-    rw [← hA] at hzA
-    rcases mem_insert.mp hzA with rfl | hzA
-    · exact ((mem_filter.mp hS).2 hz).elim
-    · exact hzA
+    grind
   have extra_cap (S B : Finset α) (hS : S ∈ D) (hB : insert x B ∈ E) :
       (S ∩ B).card ≤ 1 := by
-    have hne' : S ≠ insert x B := by
-      intro heq
-      exact (mem_filter.mp hS).2 (heq.symm ▸ mem_insert_self x B)
+    have hne' : S ≠ insert x B := by grind
     apply (card_le_card (inter_subset_inter (Subset.refl S) (subset_insert x B))).trans
     exact linear S (hDsub hS) (insert x B) hB hne'
   obtain ⟨y,hy⟩ := extras_intersect hPc hQc hRc hseven hP hQ hR
@@ -936,13 +829,13 @@ theorem small_case {A : Finset α} {E : Finset (Finset α)} {x : α}
   refine ⟨{x,y},insert_subset hx (singleton_subset_iff.mpr hyA),?_,?_⟩
   · intro e he
     by_cases hxe : x ∈ e
-    · exact ⟨x,mem_inter.mpr ⟨hxe,by simp⟩⟩
+    · aesop
     · have heD : e ∈ D := mem_filter.mpr ⟨he,hxe⟩
       rw [hD] at heD
       simp only [mem_insert,mem_singleton] at heD
       rcases heD with rfl | rfl
-      · exact ⟨y,mem_inter.mpr ⟨(mem_inter.mp hy).1,by simp⟩⟩
-      · exact ⟨y,mem_inter.mpr ⟨(mem_inter.mp hy).2,by simp⟩⟩
+      · aesop
+      · aesop
   · have hc : ({x,y} : Finset α).card ≤ 2 := by
       simpa using card_insert_le x ({y} : Finset α)
     omega
@@ -954,6 +847,6 @@ theorem OMA.solution :
   classical
   intro A E uniform linear free max3 exists3 loc
   by_cases large : 6 ≤ E.card
-  · exact OMA757Strong.localized_large A E uniform linear max3 loc large
+  · simp_all [OMA757Strong.localized_large]
   · obtain ⟨x,hx,dx⟩ := exists3
     exact Erdos757Small.small_case uniform linear free hx dx (by omega)

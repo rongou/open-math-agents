@@ -596,125 +596,74 @@ def T : ℕ → ℕ
   | 0 => pk (fun c => if ZA 0 (dig 6 (by norm_num) c) = true then 1 else 0) 216
   | m + 1 => step m (T m)
 
-def t0 (r : Fin 3 → Fin 6) : ℕ := T 0 >>> (18 * code r) % 262144
-
-def t1 (r : Fin 3 → Fin 6) : ℕ := T 1 >>> (18 * code r) % 262144
-
-def t2 (r : Fin 3 → Fin 6) : ℕ := T 2 >>> (18 * code r) % 262144
-
-def t3 (r : Fin 3 → Fin 6) : ℕ := T 3 >>> (18 * code r) % 262144
-
-def t4 (r : Fin 3 → Fin 6) : ℕ := T 4 >>> (18 * code r) % 262144
-
-def t5 (r : Fin 3 → Fin 6) : ℕ := T 5 >>> (18 * code r) % 262144
-
-def t6 (r : Fin 3 → Fin 6) : ℕ := T 6 >>> (18 * code r) % 262144
-
-def t7 (r : Fin 3 → Fin 6) : ℕ := T 7 >>> (18 * code r) % 262144
-
-def t8 (r : Fin 3 → Fin 6) : ℕ := T 8 >>> (18 * code r) % 262144
-
-def t9 (r : Fin 3 → Fin 6) : ℕ := T 9 >>> (18 * code r) % 262144
-
-def t10 (r : Fin 3 → Fin 6) : ℕ := T 10 >>> (18 * code r) % 262144
+def t (k : ℕ) (r : Fin 3 → Fin 6) : ℕ := T k >>> (18 * code r) % 262144
 
 
-lemma Cnt0 (r : Fin 3 → Fin 6) : Cnt 0 r = t0 r := by
-  have h : ∀ c0 c1 c2 : Fin 6,
-      (if ZA 0 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) = true then 1 else 0) = t0 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+lemma Cnt0 (r : Fin 3 → Fin 6) : Cnt 0 r = t 0 r := by
+  have h : ∀ r : Fin 3 → Fin 6, (if ZA 0 r = true then 1 else 0) = t 0 r := by
     decide +kernel
-  rw [Cnt_zero, ← dig_code r]
-  exact h (r 0) (r 1) (r 2)
+  rw [Cnt_zero]
+  exact h r
 
-lemma Cnt1 (r : Fin 3 → Fin 6) : Cnt 1 r = t1 r := by
-  have hf : Cnt 0 = t0 := funext Cnt0
-  have h : ∀ c0 c1 c2 : Fin 6,
-      (if ZA (min 1 5) (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) = true then spSum (min 0 5) t0 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) else 0) =
-        t1 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+lemma Cnt1 (r : Fin 3 → Fin 6) : Cnt 1 r = t 1 r := by
+  have h : ∀ r : Fin 3 → Fin 6, (if ZA 1 r = true then spSum 0 (t 0) r else 0) = t 1 r := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2)
+  rw [Cnt_sp, funext Cnt0]
+  exact h r
 
-lemma Cnt2 (r : Fin 3 → Fin 6) : Cnt 2 r = t2 r := by
-  have hf : Cnt 1 = t1 := funext Cnt1
-  have h : ∀ c0 c1 c2 : Fin 6,
-      (if ZA (min 2 5) (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) = true then spSum (min 1 5) t1 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) else 0) =
-        t2 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+lemma Cnt2 (r : Fin 3 → Fin 6) : Cnt 2 r = t 2 r := by
+  have h : ∀ r : Fin 3 → Fin 6, (if ZA 2 r = true then spSum 1 (t 1) r else 0) = t 2 r := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2)
+  rw [Cnt_sp, funext Cnt1]
+  exact h r
 
-lemma Cnt3 (r : Fin 3 → Fin 6) : Cnt 3 r = t3 r := by
-  have hf : Cnt 2 = t2 := funext Cnt2
-  have h : ∀ c0 c1 c2 : Fin 6,
-      (if ZA (min 3 5) (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) = true then spSum (min 2 5) t2 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) else 0) =
-        t3 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+lemma Cnt3 (r : Fin 3 → Fin 6) : Cnt 3 r = t 3 r := by
+  have h : ∀ r : Fin 3 → Fin 6, (if ZA 3 r = true then spSum 2 (t 2) r else 0) = t 3 r := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2)
+  rw [Cnt_sp, funext Cnt2]
+  exact h r
 
-lemma Cnt4 (r : Fin 3 → Fin 6) : Cnt 4 r = t4 r := by
-  have hf : Cnt 3 = t3 := funext Cnt3
-  have h : ∀ c0 c1 c2 : Fin 6,
-      (if ZA (min 4 5) (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) = true then spSum (min 3 5) t3 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) else 0) =
-        t4 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+lemma Cnt4 (r : Fin 3 → Fin 6) : Cnt 4 r = t 4 r := by
+  have h : ∀ r : Fin 3 → Fin 6, (if ZA 4 r = true then spSum 3 (t 3) r else 0) = t 4 r := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2)
+  rw [Cnt_sp, funext Cnt3]
+  exact h r
 
-lemma Cnt5 (r : Fin 3 → Fin 6) : Cnt 5 r = t5 r := by
-  have hf : Cnt 4 = t4 := funext Cnt4
-  have h : ∀ c0 c1 c2 : Fin 6,
-      (if ZA (min 5 5) (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) = true then spSum (min 4 5) t4 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) else 0) =
-        t5 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+lemma Cnt5 (r : Fin 3 → Fin 6) : Cnt 5 r = t 5 r := by
+  have h : ∀ r : Fin 3 → Fin 6, (if ZA 5 r = true then spSum 4 (t 4) r else 0) = t 5 r := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2)
+  rw [Cnt_sp, funext Cnt4]
+  exact h r
 
-lemma Cnt6 (r : Fin 3 → Fin 6) : Cnt 6 r = t6 r := by
-  have hf : Cnt 5 = t5 := funext Cnt5
-  have h : ∀ c0 c1 c2 : Fin 6,
-      (if ZA (min 6 5) (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) = true then spSum (min 5 5) t5 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) else 0) =
-        t6 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+lemma Cnt6 (r : Fin 3 → Fin 6) : Cnt 6 r = t 6 r := by
+  have h : ∀ r : Fin 3 → Fin 6, (if ZA 5 r = true then spSum 5 (t 5) r else 0) = t 6 r := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2)
+  rw [Cnt_sp, funext Cnt5]
+  exact h r
 
-lemma Cnt7 (r : Fin 3 → Fin 6) : Cnt 7 r = t7 r := by
-  have hf : Cnt 6 = t6 := funext Cnt6
-  have h : ∀ c0 c1 c2 : Fin 6,
-      (if ZA (min 7 5) (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) = true then spSum (min 6 5) t6 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) else 0) =
-        t7 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+lemma Cnt7 (r : Fin 3 → Fin 6) : Cnt 7 r = t 7 r := by
+  have h : ∀ r : Fin 3 → Fin 6, (if ZA 5 r = true then spSum 5 (t 6) r else 0) = t 7 r := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2)
+  rw [Cnt_sp, funext Cnt6]
+  exact h r
 
-lemma Cnt8 (r : Fin 3 → Fin 6) : Cnt 8 r = t8 r := by
-  have hf : Cnt 7 = t7 := funext Cnt7
-  have h : ∀ c0 c1 c2 : Fin 6,
-      (if ZA (min 8 5) (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) = true then spSum (min 7 5) t7 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) else 0) =
-        t8 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+lemma Cnt8 (r : Fin 3 → Fin 6) : Cnt 8 r = t 8 r := by
+  have h : ∀ r : Fin 3 → Fin 6, (if ZA 5 r = true then spSum 5 (t 7) r else 0) = t 8 r := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2)
+  rw [Cnt_sp, funext Cnt7]
+  exact h r
 
-lemma Cnt9 (r : Fin 3 → Fin 6) : Cnt 9 r = t9 r := by
-  have hf : Cnt 8 = t8 := funext Cnt8
-  have h : ∀ c0 c1 c2 : Fin 6,
-      (if ZA (min 9 5) (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) = true then spSum (min 8 5) t8 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) else 0) =
-        t9 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+lemma Cnt9 (r : Fin 3 → Fin 6) : Cnt 9 r = t 9 r := by
+  have h : ∀ r : Fin 3 → Fin 6, (if ZA 5 r = true then spSum 5 (t 8) r else 0) = t 9 r := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2)
+  rw [Cnt_sp, funext Cnt8]
+  exact h r
 
-lemma Cnt10 (r : Fin 3 → Fin 6) : Cnt 10 r = t10 r := by
-  have hf : Cnt 9 = t9 := funext Cnt9
-  have h : ∀ c0 c1 c2 : Fin 6,
-      (if ZA (min 10 5) (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) = true then spSum (min 9 5) t9 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) else 0) =
-        t10 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+lemma Cnt10 (r : Fin 3 → Fin 6) : Cnt 10 r = t 10 r := by
+  have h : ∀ r : Fin 3 → Fin 6, (if ZA 5 r = true then spSum 5 (t 9) r else 0) = t 10 r := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2)
+  rw [Cnt_sp, funext Cnt9]
+  exact h r
 
 /-- The difference equation of order 4 on the deficit rows ending with at most 3 (the
 others never reach the lower right condition), from m = 6 on. -/
@@ -724,7 +673,7 @@ theorem Cnt_rec (m : ℕ) : ∀ r : Fin 3 → Fin 6, (r 2 : ℕ) ≤ 3 → (Cnt 
     intro r hr
     simp only [Nat.zero_add, Cnt6, Cnt7, Cnt8, Cnt9, Cnt10]
     have h : ∀ c0 c1 c2 : Fin 6,
-        ((dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) 2 : ℕ) ≤ 3 → (t10 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) : ℤ) = 4 * t9 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) - 6 * t8 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) + 4 * t7 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) - t6 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
+        ((dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) 2 : ℕ) ≤ 3 → (t 10 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) : ℤ) = 4 * t 9 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) - 6 * t 8 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) + 4 * t 7 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) - t 6 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36)) := by
       decide +kernel
     rw [← dig_code r] at hr ⊢
     exact h (r 0) (r 1) (r 2) hr

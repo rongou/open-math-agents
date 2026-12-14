@@ -119,6 +119,8 @@ KIND_STEP = "reduction step"
 KIND_LOOPHOLE = "only exploits a loophole"
 KIND_CONFIRM = "genuinely new"
 CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f​-‏‪-‮⁦-⁩]")
+THROTTLED = re.compile(r"gitmon refuses|fail-fast:network|(HTTP|status)\s*429|429 Too Many Requests|haproxy|secondary rate limit|API rate limit", re.I)
+NOT_FOUND = re.compile(r"(HTTP|status)\s*404|404 Not Found|Not Found \(HTTP 404\)", re.I)
 URL = re.compile(r"https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:/[^\s<>\"'()\[\]`]*)?")
 
 
@@ -143,15 +145,34 @@ def clean(s, n):
     return s[:n].rstrip() + ("…" if len(s) > n else "")
 
 
-def get_file(path):
-    """(json, sha) of a small file on main, or ({}, None) when it does not exist."""
+def get_file(path, local=False):
+    """(json, sha) of a small file on main, or ({}, None) when it does not exist. local: read main's checkout instead
+    (sha None), for the "already recorded?" pre-checks; the commit reads the files again from main's tree (files_in).
+    13 Dec: these reads, one or two per report, drew all of the pass's 1,272 git-backend 429s."""
+    if local:
+        try:
+            with open(os.path.join(ROOT, path), encoding="utf-8") as fh:
+                data = json.load(fh)
+            return (data if isinstance(data, dict) else {}), None
+        except FileNotFoundError:
+            return {}, None
     try:
         r = api(f"repos/{REPO}/contents/{urllib.parse.quote(path)}?ref=main")
     except RuntimeError as e:
-        if "404" in str(e) or "Not Found" in str(e):
+        if NOT_FOUND.search(str(e)):
             return {}, None
         raise
     return json.loads(base64.b64decode(r["content"]).decode("utf-8")), r["sha"]
+
+
+def records(path, pid, keys):
+    """The JSON of CR_PATH / SE_PATH for the "already recorded?" pre-checks: main's checkout when `pid` is under none of
+    `keys` there (a stale miss is safe: the commit reads main's tree again and apply_finding decides), else main itself
+    through the API (a stale hit would close or answer a report on an entry no longer on main)."""
+    data, _ = get_file(path, local=True)
+    if any(pid in (data.get(k) or {}) for k in keys):
+        data, _ = get_file(path)
+    return data
 
 
 def put_file(path, data, sha, message):
@@ -163,11 +184,18 @@ def put_file(path, data, sha, message):
 
 
 def exists_on_main(path):
+    # main's checkout first (13 Dec: one contents read per report went to GitHub's throttled git backend). A file in the
+    # checkout was on main when it was taken; a proof is not removed from main, so only an absent one is asked again.
+    if os.path.isfile(os.path.join(ROOT, path)):
+        return True
     try:
         api(f"repos/{REPO}/contents/{urllib.parse.quote(path)}?ref=main")
         return True
-    except RuntimeError:
-        return False
+    except RuntimeError as e:
+        # only a 404 means absent: a throttled or failed read must not route a finding (13 Dec review), it stops the pass
+        if NOT_FOUND.search(str(e)):
+            return False
+        raise
 
 
 def proof_authors(pid):
@@ -175,7 +203,9 @@ def proof_authors(pid):
     None when it cannot be read: a check is then not recorded this time."""
     try:
         cs = api(f"repos/{REPO}/commits?sha=main&path={urllib.parse.quote('proofs/' + pid + '.lean')}&per_page=100") or []
-    except RuntimeError:
+    except RuntimeError as e:
+        if THROTTLED.search(str(e)):
+            raise   # stops the pass (13 Dec)
         return None
     return {(c.get("author") or {}).get("login", "").lower() for c in cs} - {""}
 
@@ -359,8 +389,9 @@ def process(issue, ids, reviewed):
     if LABEL not in labels and not DRY:
         try:
             write(f"repos/{REPO}/issues/{num}/labels", "POST", {"labels": [LABEL]})
-        except RuntimeError:
-            pass
+        except RuntimeError as e:
+            if THROTTLED.search(str(e)):
+                raise   # stops the pass (13 Dec)
     sec = sections(issue.get("body"))
     pid = clean(sec.get("problem or step id", ""), 200).strip("` ")
     finding = sec.get("finding", "").lower()
@@ -481,7 +512,7 @@ def process(issue, ids, reviewed):
     mine = lambda e: isinstance(e, dict) and str(e.get("issue", "")) in (str(num), issue_url)
     done_text = None
     if check:
-        path, (data, _) = CR_PATH, get_file(CR_PATH)
+        path, data = CR_PATH, records(CR_PATH, pid, ("checked", "flagged", "known"))
         state = "checked"
         what = "checked by the community (statement faithful, result new), awaiting maintainer sign-off"
         if mine(data.get("checked", {}).get(pid)):
@@ -493,7 +524,7 @@ def process(issue, ids, reviewed):
             comment(num, "\n".join(lines + ["Already recorded."]))
             return
     elif KIND_SETTLED in finding and not has_proof:
-        path, (data, _) = SE_PATH, get_file(SE_PATH)
+        path, data = SE_PATH, records(SE_PATH, pid, ("entries",))
         state = "entries"
         entry = {"reason": reason, "source": (links or [issue_url])[0], "issue": issue_url,
                  "date": entry["date"], "reporter": reporter, "confirmed_by": confirms}
@@ -505,7 +536,7 @@ def process(issue, ids, reviewed):
             return
     else:
         state = "known" if KIND_SETTLED in finding else "flagged"
-        path, (data, _) = CR_PATH, get_file(CR_PATH)
+        path, data = CR_PATH, records(CR_PATH, pid, ("flagged", "known"))
         what = "recorded as " + ("already known" if state == "known" else "mis-stated (the proof does not solve the problem)")
         if mine(data.get(state, {}).get(pid)):
             done_text = what
@@ -687,6 +718,9 @@ def main():
                 raise
             except Exception as e:
                 print(f"#{it['number']}: error {e}")
+                if THROTTLED.search(str(e)):
+                    print("GitHub is throttling this repository: the rest waits for the next pass")
+                    break
                 continue
             if r == "pending":
                 waiting[it["number"]] = it

@@ -1,534 +1,607 @@
 import OMAReductions.R_mo_446494_R2
-import Mathlib
 
 /-!
-# Proof of reduction step mo-446494.R2.H1
-
-Given four rational polynomials `α : Fin 4 → Polynomial ℚ` that are integer-valued at all integers,
-whose coefficients after scaling by `9` have denominators prime to `3`, and whose cubes sum to
-`P * X + Q` with `P, Q : ℤ`, we prove `(3 : ℤ) ∣ P`.
+An elementary coefficient proof of the bounded denominator case.
+Reduction credit: @alecsadl3r-eng.
+License: Apache-2.0.
 -/
 
-namespace OMA.P_mo_446494_R2_H1
-
 open Polynomial
+open scoped BigOperators
 
-private lemma rat_mul_den_eq_num (q : ℚ) : (q.den : ℚ) * q = (q.num : ℚ) := by
-  have hpos : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.pos.ne'
+namespace CubeDenNine
+
+private def down : ZMod 9 →+* ZMod 3 :=
+  ZMod.castHom (by decide : 3 ∣ 9) (ZMod 3)
+
+private theorem unit9 (a : ZMod 9) :
+    down a ≠ 0 → a ^ 6 = 1 := by
+  fin_cases a <;> decide
+
+private theorem cube3 (a : ZMod 3) :
+    a ^ 3 = a := by
+  have hsmall : ∀ n : ℕ, n < 3 →
+      (n : ZMod 3) ^ 3 = (n : ZMod 3) := by
+    intro n hn
+    interval_cases n <;> decide
+  have ha : (a.val : ZMod 3) = a :=
+    ZMod.natCast_zmod_val a
   calc
-    (q.den : ℚ) * q = (q.den : ℚ) * ((q.num : ℚ) / (q.den : ℚ)) := by rw [Rat.num_div_den]
-    _ = (q.num : ℚ) := by field_simp [hpos]
+    a ^ 3 = (a.val : ZMod 3) ^ 3 :=
+      congrArg (fun x : ZMod 3 => x ^ 3) ha.symm
+    _ = (a.val : ZMod 3) :=
+      hsmall a.val (ZMod.val_lt a)
+    _ = a := ha
 
-private lemma coeff_comp_add_three_X_dvd_nine (f : Polynomial ℤ) (z₀ : ℤ)
-    (h0 : (9 : ℤ) ∣ f.eval z₀) (h1 : (9 : ℤ) ∣ f.eval (z₀ + 3)) :
-    ∀ k : ℕ, (9 : ℤ) ∣ (f.comp (C z₀ + C 3 * X)).coeff k := by
-  let q : Polynomial ℤ := C z₀ + C 3 * X
-  let g : Polynomial ℤ := f.comp q
-  have hpow_ge2 : ∀ j k : ℕ, 2 ≤ k → (9 : ℤ) ∣ (q ^ j).coeff k := by
-    intro j k hk
-    have hexp : q ^ j = ∑ m ∈ Finset.range (j + 1),
-        C ((j.choose m : ℤ) * z₀ ^ (j - m) * 3 ^ m) * X ^ m := by
-      dsimp [q]
-      rw [add_comm, add_pow]
-      refine Finset.sum_congr rfl fun m _ => ?_
-      rw [mul_pow, ← C_pow, ← C_pow, ← C_eq_natCast]
+private theorem cubeCases (a : ZMod 9) :
+    a ^ 3 = 0 ∨ a ^ 3 = 1 ∨ a ^ 3 = -1 := by
+  fin_cases a <;> decide
+
+private theorem cubeOne (a : ZMod 9) :
+    a ^ 3 = 1 → down a = 1 := by
+  fin_cases a <;> decide
+
+set_option maxHeartbeats 1000000 in
+private theorem fourCubes
+    (a b c d : ZMod 9)
+    (h : a ^ 3 + b ^ 3 + c ^ 3 + d ^ 3 = 4) :
+    down a = 1 ∧ down b = 1 ∧
+      down c = 1 ∧ down d = 1 := by
+  have hall :
+      a ^ 3 = 1 ∧ b ^ 3 = 1 ∧
+        c ^ 3 = 1 ∧ d ^ 3 = 1 := by
+    rcases cubeCases a with ha | ha | ha <;>
+      rcases cubeCases b with hb | hb | hb <;>
+      rcases cubeCases c with hc | hc | hc <;>
+      rcases cubeCases d with hd | hd | hd <;>
+      rw [ha, hb, hc, hd] at h ⊢ <;>
+      first
+      | decide
+      | exfalso
+        revert h
+        decide
+  exact ⟨cubeOne a hall.1,
+    cubeOne b hall.2.1,
+    cubeOne c hall.2.2.1,
+    cubeOne d hall.2.2.2⟩
+
+private theorem shiftExists
+    (P Q : ℤ) (hP : (P : ZMod 3) ≠ 0) :
+    ∃ t : ℤ,
+      (P : ZMod 9) * (t : ZMod 9) +
+        (Q : ZMod 9) = 4 := by
+  have hp : down (P : ZMod 9) ≠ 0 := by
+    simpa only [map_intCast] using hP
+  have hu := unit9 (P : ZMod 9) hp
+  refine ⟨(4 - Q) * P ^ 5, ?_⟩
+  push_cast
+  calc
+    (P : ZMod 9) * ((4 - (Q : ZMod 9)) *
+        (P : ZMod 9) ^ 5) + (Q : ZMod 9) =
+        (4 - (Q : ZMod 9)) * (P : ZMod 9) ^ 6 +
+          (Q : ZMod 9) := by ring
+    _ = 4 := by rw [hu]; ring
+
+private theorem valuesOne
+    (α : Fin 4 → Polynomial ℚ) (P Q : ℤ)
+    (hv : ∀ i : Fin 4, ∀ z : ℤ,
+      ∃ w : ℤ, (α i).eval (z : ℚ) = (w : ℚ))
+    (hs : ∑ i : Fin 4, α i ^ 3 =
+      C (P : ℚ) * X + C (Q : ℚ))
+    (z : ℤ)
+    (hz : (P : ZMod 9) * (z : ZMod 9) +
+      (Q : ZMod 9) = 4) :
+    ∃ a : Fin 4 → ℤ,
+      (∀ i, (α i).eval (z : ℚ) = (a i : ℚ)) ∧
+      (∀ i, (a i : ZMod 3) = 1) := by
+  classical
+  choose a ha using fun i : Fin 4 => hv i z
+  have he := congrArg
+    (fun f : Polynomial ℚ => f.eval (z : ℚ)) hs
+  simp only [Polynomial.eval_finsetSum,
+    Polynomial.eval_pow, ha, Polynomial.eval_add,
+    Polynomial.eval_mul, Polynomial.eval_C,
+    Polynomial.eval_X] at he
+  have heZ : ∑ i : Fin 4, a i ^ 3 = P * z + Q := by
+    exact_mod_cast he
+  have he9 := congrArg (Int.castRingHom (ZMod 9)) heZ
+  simp only [map_sum, map_pow, map_add, map_mul] at he9
+  simp only [Int.coe_castRingHom] at he9
+  have hsum9 :
+      ∑ i : Fin 4, (a i : ZMod 9) ^ 3 = 4 :=
+    he9.trans hz
+  have hh := fourCubes
+    (a 0 : ZMod 9) (a 1 : ZMod 9)
+    (a 2 : ZMod 9) (a 3 : ZMod 9)
+    (by simpa [Fin.sum_univ_succ, add_assoc] using hsum9)
+  refine ⟨a, ha, ?_⟩
+  intro i
+  have hlt : i.val < 4 := i.isLt
+  have hi :
+      i.val = 0 ∨ i.val = 1 ∨
+        i.val = 2 ∨ i.val = 3 := by
+    omega
+  rcases hi with hi | hi | hi | hi
+  · have ei : i = (0 : Fin 4) := by
+      apply Fin.ext
+      exact hi
+    rw [ei]
+    simpa only [map_intCast] using hh.1
+  · have ei : i = (1 : Fin 4) := by
+      apply Fin.ext
+      exact hi
+    rw [ei]
+    simpa only [map_intCast] using hh.2.1
+  · have ei : i = (2 : Fin 4) := by
+      apply Fin.ext
+      exact hi
+    rw [ei]
+    simpa only [map_intCast] using hh.2.2.1
+  · have ei : i = (3 : Fin 4) := by
+      apply Fin.ext
+      exact hi
+    rw [ei]
+    simpa only [map_intCast] using hh.2.2.2
+
+private theorem prodNotThree
+    {ι : Type*} (s : Finset ι) (g : ι → ℕ)
+    (h : ∀ i ∈ s, ¬ (3 : ℕ) ∣ g i) :
+    ¬ (3 : ℕ) ∣ ∏ i ∈ s, g i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+      simp
+  | insert a s ha ih =>
+      rw [Finset.prod_insert ha]
+      intro hd
+      rcases (show Nat.Prime 3 by decide).dvd_mul.mp hd
+        with hd | hd
+      · exact h a (Finset.mem_insert_self a s) hd
+      · exact (ih (fun i hi =>
+          h i (Finset.mem_insert_of_mem hi))) hd
+
+private theorem rationalNum (q : ℚ) :
+    (q.num : ℚ) = (q.den : ℚ) * q := by
+  have hd : (q.den : ℚ) ≠ 0 := by
+    exact_mod_cast Rat.den_ne_zero q
+  calc
+    (q.num : ℚ) =
+        ((q.num : ℚ) / (q.den : ℚ)) * (q.den : ℚ) := by
+          rw [div_mul_cancel₀ _ hd]
+    _ = (q.den : ℚ) * q := by
+      rw [Rat.num_div_den]
+      exact mul_comm _ _
+
+private theorem clearDen
+    (α : Fin 4 → Polynomial ℚ)
+    (hd : ∀ i : Fin 4, ∀ j : ℕ,
+      ¬ (3 : ℕ) ∣ ((9 : ℚ) * (α i).coeff j).den) :
+    ∃ D : ℕ, ¬ (3 : ℕ) ∣ D ∧
+      ∃ p : Fin 4 → Polynomial ℤ,
+        ∀ i, (p i).map (Int.castRingHom ℚ) =
+          C (9 * (D : ℚ)) * α i := by
+  classical
+  let r : Fin 4 → ℕ → ℚ :=
+    fun i j => 9 * (α i).coeff j
+  let d : Fin 4 → ℕ :=
+    fun i => ∏ j ∈ (α i).support, (r i j).den
+  let D : ℕ := ∏ i : Fin 4, d i
+  have hD : ¬ (3 : ℕ) ∣ D := by
+    apply prodNotThree
+    intro i hi
+    apply prodNotThree
+    intro j hj
+    exact hd i j
+  have hwitness :
+      ∀ i : Fin 4, ∀ j : ℕ, ∃ w : ℤ,
+        (w : ℚ) = (9 * (D : ℚ)) * (α i).coeff j := by
+    intro i j
+    by_cases hj : j ∈ (α i).support
+    · have h₁ : (r i j).den ∣ d i := by
+        exact Finset.dvd_prod_of_mem
+          (fun k => (r i k).den) hj
+      have h₂ : d i ∣ D := by
+        exact Finset.dvd_prod_of_mem d (Finset.mem_univ i)
+      obtain ⟨m, hm⟩ := dvd_trans h₁ h₂
+      refine ⟨(m : ℤ) * (r i j).num, ?_⟩
+      have hmq :
+          (D : ℚ) = ((r i j).den : ℚ) * (m : ℚ) := by
+        exact_mod_cast hm
+      push_cast
       calc
-        C (3 ^ m) * X ^ m * C (z₀ ^ (j - m)) * C (j.choose m : ℤ)
-            = (C (j.choose m : ℤ) * C (z₀ ^ (j - m)) * C (3 ^ m)) * X ^ m := by ring
-        _ = C ((j.choose m : ℤ) * z₀ ^ (j - m) * 3 ^ m) * X ^ m := by
-          simp only [← C_mul]
-    rw [hexp, finsetSum_coeff]
-    apply Finset.dvd_sum
-    intro m _
-    rw [coeff_C_mul_X_pow]
-    split_ifs with hm
-    · rw [← hm]
-      have h3k : (9 : ℤ) ∣ (3 : ℤ) ^ k := by
-        have h9 : (9 : ℤ) = (3 : ℤ) ^ 2 := by norm_num
-        rw [h9]
-        exact pow_dvd_pow (3 : ℤ) hk
-      exact dvd_mul_of_dvd_right h3k _
-    · exact dvd_zero _
-  have hge2 : ∀ k : ℕ, 2 ≤ k → (9 : ℤ) ∣ g.coeff k := by
-    intro k hk
-    dsimp [g]
-    rw [comp_eq_sum_left, Polynomial.sum_def, finsetSum_coeff]
-    apply Finset.dvd_sum
-    intro j _
-    rw [coeff_C_mul]
-    exact dvd_mul_of_dvd_right (hpow_ge2 j k hk) _
-  have hq0 : q.eval 0 = z₀ := by simp [q]
-  have hq1 : q.eval 1 = z₀ + 3 := by
-    simp only [q, eval_add, eval_C, eval_mul, eval_X]
-    ring
-  have hk0 : (9 : ℤ) ∣ g.coeff 0 := by
-    have hev : g.coeff 0 = f.eval z₀ := by
-      rw [coeff_zero_eq_eval_zero]
-      dsimp [g]
-      rw [eval_comp, hq0]
-    rwa [hev]
-  have hk1 : (9 : ℤ) ∣ g.coeff 1 := by
-    have hev1 : g.eval 1 = f.eval (z₀ + 3) := by
-      dsimp [g]
-      rw [eval_comp, hq1]
-    have hdvd_ev : (9 : ℤ) ∣ g.eval 1 := hev1 ▸ h1
-    by_cases hdeg : g.natDegree = 0
-    · have hzero : g.coeff 1 = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
-      rw [hzero]
-      exact dvd_zero _
-    · have hsum : g.eval 1 = ∑ i ∈ Finset.range (g.natDegree + 1), g.coeff i := by
-        rw [eval_eq_sum_range]
-        simp
-      have hsplit : g.eval 1 = g.coeff 0 + g.coeff 1 +
-          ∑ i ∈ Finset.range (g.natDegree - 1), g.coeff (2 + i) := by
-        rw [hsum]
-        have hpos : 1 ≤ g.natDegree := Nat.pos_of_ne_zero hdeg
-        have hlen : g.natDegree + 1 = 2 + (g.natDegree - 1) := by omega
-        rw [hlen, Finset.sum_range_add]
-        simp [Finset.sum_range_succ, add_assoc]
-      have htail : (9 : ℤ) ∣ ∑ i ∈ Finset.range (g.natDegree - 1), g.coeff (2 + i) :=
-        Finset.dvd_sum fun i _ => hge2 (2 + i) (by omega)
-      rw [hsplit] at hdvd_ev
-      obtain ⟨t₁, ht₁⟩ := hdvd_ev
-      obtain ⟨t₂, ht₂⟩ := hk0
-      obtain ⟨t₃, ht₃⟩ := htail
-      refine ⟨t₁ - t₂ - t₃, ?_⟩
-      linarith
-  intro k
-  rcases k with _ | _ | k
-  · exact hk0
-  · exact hk1
-  · exact hge2 (k + 2) (by omega)
+        (m : ℚ) * ((r i j).num : ℚ) =
+            (m : ℚ) * (((r i j).den : ℚ) *
+              r i j) := by rw [rationalNum (r i j)]
+        _ = (9 * (D : ℚ)) * (α i).coeff j := by
+          rw [hmq]
+          dsimp [r]
+          ring
+    · have hc : (α i).coeff j = 0 := by
+        by_contra hc
+        exact hj (Polynomial.mem_support_iff.mpr hc)
+      exact ⟨0, by simp [hc]⟩
+  choose w hw using hwitness
+  let p : Fin 4 → Polynomial ℤ :=
+    fun i => ∑ j ∈ (α i).support, monomial j (w i j)
+  refine ⟨D, hD, p, ?_⟩
+  intro i
+  ext j
+  rw [Polynomial.coeff_map, Polynomial.coeff_C_mul]
+  change (↑((p i).coeff j) : ℚ) =
+    (9 * (D : ℚ)) * (α i).coeff j
+  have hc : (p i).coeff j =
+      if j ∈ (α i).support then w i j else 0 := by
+    simp [p, Polynomial.finsetSum_coeff,
+      Polynomial.coeff_monomial]
+  rw [hc]
+  split_ifs with hj
+  · exact hw i j
+  · have hz : (α i).coeff j = 0 := by
+      by_contra hn
+      exact hj (Polynomial.mem_support_iff.mpr hn)
+    simp [hz]
 
-private lemma coeff_cube_one (g : Polynomial ℤ) :
-    (g ^ 3).coeff 1 = 3 * g.coeff 0 ^ 2 * g.coeff 1 := by
-  have h1 : ∀ p : Polynomial ℤ, p.coeff 1 = p.derivative.eval 0 := by
-    intro p
-    rw [← coeff_zero_eq_eval_zero, coeff_derivative]
-    simp
-  rw [h1 (g ^ 3), derivative_pow, h1 g]
-  simp only [eval_mul, eval_pow, eval_C, coeff_zero_eq_eval_zero]
+private theorem evalNine (p : Polynomial ℤ) :
+    (↑(Polynomial.eval (R := ℤ) 9 p) : ZMod 27) =
+      (↑(p.coeff 0) : ZMod 27) +
+        9 * (↑(p.coeff 1) : ZMod 27) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq =>
+      simp only [Polynomial.eval_add, Polynomial.coeff_add,
+        Int.cast_add, hp, hq]
+      ring
+  | monomial n a =>
+      simp only [Polynomial.eval_monomial,
+        Polynomial.coeff_monomial]
+      cases n with
+      | zero =>
+          simp
+      | succ n =>
+          cases n with
+          | zero =>
+              simp [mul_comm]
+          | succ n =>
+              have hh : (9 : ZMod 27) ^ n.succ.succ = 0 := by
+                calc
+                  (9 : ZMod 27) ^ n.succ.succ =
+                      (9 : ZMod 27) ^ n * (9 * 9) := by
+                        simp only [pow_succ]
+                        ring
+                  _ = 0 := by
+                    rw [show (9 : ZMod 27) * 9 = 0 by decide]
+                    simp
+              simp [hh]
+
+private theorem coeffCubeOne (p : Polynomial ℤ) :
+    (p ^ 3).coeff 1 =
+      3 * p.coeff 0 ^ 2 * p.coeff 1 := by
+  rw [show p ^ 3 = p * p * p by ring]
+  simp only [Polynomial.mul_coeff_one,
+    Polynomial.mul_coeff_zero]
   ring
 
-private lemma dvd9_of_zmod9_eq_zero {m : ℤ} (h : (m : ZMod 9) = 0) : (9 : ℤ) ∣ m :=
-  by exact_mod_cast (ZMod.intCast_zmod_eq_zero_iff_dvd m 9).mp h
+private theorem coeffMulTwo (p q : Polynomial ℤ) :
+    (p * q).coeff 2 =
+      p.coeff 0 * q.coeff 2 +
+      p.coeff 1 * q.coeff 1 +
+      p.coeff 2 * q.coeff 0 := by
+  rw [Polynomial.coeff_mul,
+    Finset.Nat.antidiagonal_eq_map,
+    Finset.sum_map]
+  change
+    (∑ i ∈ Finset.range 3,
+      p.coeff i * q.coeff (2 - i)) =
+      p.coeff 0 * q.coeff 2 +
+      p.coeff 1 * q.coeff 1 +
+      p.coeff 2 * q.coeff 0
+  norm_num [Finset.sum_range_succ] <;> ring
 
-private lemma zmod3_of_zmod9_eq {m a : ℤ} (h : (m : ZMod 9) = (a : ZMod 9)) :
-    (m : ZMod 3) = (a : ZMod 3) := by
-  have h9 : (9 : ℤ) ∣ (m - a) := dvd9_of_zmod9_eq_zero (by push_cast; exact sub_eq_zero.mpr h)
-  have h3 : (3 : ℤ) ∣ (m - a) := dvd_trans (by norm_num) h9
-  obtain ⟨k, hk⟩ := h3
-  have hm : m = a + 3 * k := by linarith
-  rw [hm]
-  push_cast
-  have h30 : (3 : ZMod 3) = 0 := by decide
-  rw [h30, zero_mul, add_zero]
+private theorem coeffMulThree (p q : Polynomial ℤ) :
+    (p * q).coeff 3 =
+      p.coeff 0 * q.coeff 3 +
+      p.coeff 1 * q.coeff 2 +
+      p.coeff 2 * q.coeff 1 +
+      p.coeff 3 * q.coeff 0 := by
+  rw [Polynomial.coeff_mul,
+    Finset.Nat.antidiagonal_eq_map,
+    Finset.sum_map]
+  change
+    (∑ i ∈ Finset.range 4,
+      p.coeff i * q.coeff (3 - i)) =
+      p.coeff 0 * q.coeff 3 +
+      p.coeff 1 * q.coeff 2 +
+      p.coeff 2 * q.coeff 1 +
+      p.coeff 3 * q.coeff 0
+  norm_num [Finset.sum_range_succ] <;> ring
 
-private lemma zmod3_eq_zero_of_dvd {m : ℤ} (h : (3 : ℤ) ∣ m) : (m : ZMod 3) = 0 := by
-  obtain ⟨k, rfl⟩ := h
-  push_cast
-  have h30 : (3 : ZMod 3) = 0 := by decide
-  rw [h30, zero_mul]
+private theorem coeffCubeThree (p : Polynomial ℤ) :
+    (p ^ 3).coeff 3 =
+      p.coeff 1 ^ 3 +
+      6 * p.coeff 0 * p.coeff 1 * p.coeff 2 +
+      3 * p.coeff 0 ^ 2 * p.coeff 3 := by
+  rw [show p ^ 3 = p * p * p by ring]
+  simp only [coeffMulThree, coeffMulTwo,
+    Polynomial.mul_coeff_one, Polynomial.mul_coeff_zero]
+  ring
 
-private lemma dvd3_of_zmod3_eq_zero {m : ℤ} (h : (m : ZMod 3) = 0) : (3 : ℤ) ∣ m :=
-  by exact_mod_cast (ZMod.intCast_zmod_eq_zero_iff_dvd m 3).mp h
+private theorem coeffLinearOne (u v : ℤ) :
+    (C u * X + C v : Polynomial ℤ).coeff 1 = u := by
+  simp only [Polynomial.coeff_add,
+    Polynomial.coeff_C_mul_X, Polynomial.coeff_C]
+  norm_num
 
-private lemma exists_inv_zmod9 {x : ℤ} (hx : ¬ (3 : ℤ) ∣ x) :
-    ∃ y : ℤ, ((x * y : ℤ) : ZMod 9) = 1 := by
-  set m : ℤ := x % 9
-  have hm_nonneg : 0 ≤ m := Int.emod_nonneg x (by norm_num)
-  have hm_lt : m < 9 := Int.emod_lt_of_pos x (by norm_num)
-  have hm_n3 : m % 3 ≠ 0 := by
-    intro h0
-    apply hx
-    omega
-  have hx_eq_m : (x : ZMod 9) = (m : ZMod 9) := by
-    have h9 : (9 : ℤ) ∣ (x - m) := ⟨x / 9, by dsimp [m]; omega⟩
-    obtain ⟨k, hk⟩ := h9
-    have hx' : x = m + 9 * k := by linarith
-    rw [hx']
+private theorem coeffLinearThree (u v : ℤ) :
+    (C u * X + C v : Polynomial ℤ).coeff 3 = 0 := by
+  simp only [Polynomial.coeff_add,
+    Polynomial.coeff_C_mul_X, Polynomial.coeff_C]
+  norm_num
+
+private theorem firstCoeffThree
+    (p : Polynomial ℤ) (D a b : ℤ)
+    (ha : (a : ZMod 3) = 1)
+    (hb : (b : ZMod 3) = 1)
+    (h0 : p.coeff 0 = 9 * D * a)
+    (h9 : p.eval 9 = 9 * D * b) :
+    (3 : ℤ) ∣ p.coeff 1 := by
+  have hdiff : (3 : ℤ) ∣ b - a := by
+    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 3).mp
     push_cast
-    have h90 : (9 : ZMod 9) = 0 := by decide
-    rw [h90, zero_mul, add_zero]
-  have hinv_m : ∃ y : ℤ, ((m * y : ℤ) : ZMod 9) = 1 := by
-    interval_cases m
-    · exact False.elim (hm_n3 (by omega))
-    · exact ⟨1, by decide⟩
-    · exact ⟨5, by decide⟩
-    · exact False.elim (hm_n3 (by omega))
-    · exact ⟨7, by decide⟩
-    · exact ⟨2, by decide⟩
-    · exact False.elim (hm_n3 (by omega))
-    · exact ⟨4, by decide⟩
-    · exact ⟨8, by decide⟩
-  obtain ⟨y, hy⟩ := hinv_m
-  refine ⟨y, ?_⟩
-  push_cast
-  rw [hx_eq_m]
-  exact_mod_cast hy
-
-private def cubeWt (x : ZMod 9) : ℤ :=
-  if x ^ 3 = 1 then 1 else if x ^ 3 = 8 then -1 else 0
-
-private lemma cubeWt_cube (x : ZMod 9) : (cubeWt x : ZMod 9) = x ^ 3 := by
-  fin_cases x <;> decide
-
-private lemma zmod3_of_cubeWt_one (x : ZMod 9) (hx : cubeWt x = 1) :
-    (x.val : ZMod 3) = 1 := by
-  fin_cases x <;> revert hx <;> decide
-
-private lemma zmod9_four_cubes (a b c d : ZMod 9) (h : a ^ 3 + b ^ 3 + c ^ 3 + d ^ 3 = 4) :
-    (a.val : ZMod 3) = 1 ∧ (b.val : ZMod 3) = 1 ∧
-      (c.val : ZMod 3) = 1 ∧ (d.val : ZMod 3) = 1 := by
-  have hwt : ((cubeWt a + cubeWt b + cubeWt c + cubeWt d : ℤ) : ZMod 9) = 4 := by
+    rw [ha, hb]
+    ring
+  obtain ⟨k, hk⟩ := hdiff
+  have hh :
+      (27 : ℤ) ∣
+        p.eval 9 - (p.coeff 0 + 9 * p.coeff 1) := by
+    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 27).mp
     push_cast
-    rw [cubeWt_cube, cubeWt_cube, cubeWt_cube, cubeWt_cube]
-    exact h
-  have hsub : (9 : ℤ) ∣ (cubeWt a + cubeWt b + cubeWt c + cubeWt d - 4) :=
-    dvd9_of_zmod9_eq_zero (by rw [Int.cast_sub, hwt]; norm_num)
-  have ha : -1 ≤ cubeWt a ∧ cubeWt a ≤ 1 := by fin_cases a <;> decide
-  have hb : -1 ≤ cubeWt b ∧ cubeWt b ≤ 1 := by fin_cases b <;> decide
-  have hc : -1 ≤ cubeWt c ∧ cubeWt c ≤ 1 := by fin_cases c <;> decide
-  have hd : -1 ≤ cubeWt d ∧ cubeWt d ≤ 1 := by fin_cases d <;> decide
-  have heq : cubeWt a = 1 ∧ cubeWt b = 1 ∧ cubeWt c = 1 ∧ cubeWt d = 1 := by
-    obtain ⟨m, hm⟩ := hsub
-    omega
-  exact ⟨zmod3_of_cubeWt_one a heq.1, zmod3_of_cubeWt_one b heq.2.1,
-    zmod3_of_cubeWt_one c heq.2.2.1, zmod3_of_cubeWt_one d heq.2.2.2⟩
+    rw [evalNine]
+    ring
+  rw [h0, h9] at hh
+  obtain ⟨l, hl⟩ := hh
+  refine ⟨D * k - l, ?_⟩
+  have he :
+      9 * (p.coeff 1 - 3 * (D * k - l)) = 0 := by
+    linear_combination (9 * D) * hk - hl
+  omega
 
-private lemma poly_zmod3_three_zero : (3 : Polynomial (ZMod 3)) = 0 := by
-  change ((3 : ℕ) : Polynomial (ZMod 3)) = 0
-  rw [← C_eq_natCast]
-  have h3z : ((3 : ℕ) : ZMod 3) = 0 := by decide
-  rw [h3z, C_0]
-
-private lemma poly_zmod3_add_cube (u v : Polynomial (ZMod 3)) :
-    (u + v) ^ 3 = u ^ 3 + v ^ 3 := by
-  calc
-    (u + v) ^ 3 = u ^ 3 + v ^ 3 + (3 : Polynomial (ZMod 3)) * (u ^ 2 * v + u * v ^ 2) := by ring
-    _ = u ^ 3 + v ^ 3 := by rw [poly_zmod3_three_zero, zero_mul, add_zero]
-
-private lemma poly_zmod3_sum4_cube (f : Fin 4 → Polynomial (ZMod 3)) :
-    (∑ i : Fin 4, f i) ^ 3 = ∑ i : Fin 4, f i ^ 3 := by
-  rw [Fin.sum_univ_four, Fin.sum_univ_four]
-  rw [poly_zmod3_add_cube, poly_zmod3_add_cube, poly_zmod3_add_cube]
-
-private lemma poly_zmod3_eq_of_cube_eq {u v : Polynomial (ZMod 3)} (h : u ^ 3 = v ^ 3) :
-    u = v := by
-  have hsub : (u - v) ^ 3 = 0 := by
-    calc
-      (u - v) ^ 3 = u ^ 3 - v ^ 3 - (3 : Polynomial (ZMod 3)) * (u ^ 2 * v - u * v ^ 2) := by ring
-      _ = 0 := by rw [h, poly_zmod3_three_zero, sub_self, zero_mul, sub_zero]
-  have hzero : u - v = 0 := by
-    rw [pow_three] at hsub
-    rcases mul_eq_zero.mp hsub with h0 | h0
-    · exact h0
-    · exact mul_self_eq_zero.mp h0
-  exact sub_eq_zero.mp hzero
-
-theorem solution_aux : OMA.R_mo_446494_R2.H1 := by
+/-
+The common denominator is nine times an integer prime to three.
+Comparing the third and first coefficients after translation gives
+the required divisibility of the linear coefficient.
+-/
+set_option maxHeartbeats 3000000 in
+theorem boundedDenominator :
+    ∀ (α : Fin 4 → Polynomial ℚ) (P Q : ℤ),
+      (∀ i : Fin 4, ∀ z : ℤ,
+        ∃ w : ℤ,
+          (α i).eval (z : ℚ) = (w : ℚ)) →
+      (∀ i : Fin 4, ∀ j : ℕ,
+        ¬ (3 : ℕ) ∣ ((9 : ℚ) * (α i).coeff j).den) →
+      (∑ i : Fin 4, α i ^ 3 =
+        C (P : ℚ) * X + C (Q : ℚ)) →
+      (3 : ℤ) ∣ P := by
+  classical
+  letI : Fact (Nat.Prime 3) := ⟨by decide⟩
   intro α P Q hval hden hsum
-  by_contra hP_ndvd
-  let D : ℕ := ∏ i : Fin 4, ∏ j ∈ Finset.range ((α i).natDegree + 1),
-    ((9 : ℚ) * (α i).coeff j).den
-  have hD_pos : 0 < D :=
-    Finset.prod_pos fun i _ => Finset.prod_pos fun j _ => Rat.pos _
-  have hD_ndvd3 : ¬ (3 ∣ D) := by
-    intro h3
-    rw [Nat.prime_three.prime.dvd_finsetProd_iff] at h3
-    obtain ⟨i, _, hi⟩ := h3
-    rw [Nat.prime_three.prime.dvd_finsetProd_iff] at hi
-    obtain ⟨j, _, hj⟩ := hi
-    exact hden i j hj
-  have hD_ndvd3_int : ¬ ((3 : ℤ) ∣ (D : ℤ)) := by
-    intro h3
-    exact hD_ndvd3 (Int.natCast_dvd_natCast.mp h3)
-  have hex_num : ∀ (i : Fin 4) (j : ℕ),
-      ∃ m : ℤ, (9 * (D : ℚ)) * (α i).coeff j = (m : ℚ) := by
-    intro i j
-    by_cases hj : j ≤ (α i).natDegree
-    · set q : ℚ := 9 * (α i).coeff j
-      have hdvd : q.den ∣ D := by
-        have h1 : q.den ∣ ∏ j' ∈ Finset.range ((α i).natDegree + 1),
-            ((9 : ℚ) * (α i).coeff j').den :=
-          Finset.dvd_prod_of_mem _ (Finset.mem_range.mpr (Nat.lt_succ_of_le hj))
-        exact h1.trans (Finset.dvd_prod_of_mem _ (Finset.mem_univ i))
-      obtain ⟨k, hk⟩ := hdvd
-      refine ⟨(k : ℤ) * q.num, ?_⟩
-      have hD_cast : (D : ℚ) = (k : ℚ) * (q.den : ℚ) := by
-        rw [hk]
-        push_cast
-        ring
-      calc
-        (9 * (D : ℚ)) * (α i).coeff j = (D : ℚ) * q := by dsimp [q]; ring
-        _ = (k : ℚ) * ((q.den : ℚ) * q) := by rw [hD_cast]; ring
-        _ = (k : ℚ) * (q.num : ℚ) := by rw [rat_mul_den_eq_num]
-        _ = (((k : ℤ) * q.num : ℤ) : ℚ) := by push_cast; ring
-    · refine ⟨0, ?_⟩
-      have hc : (α i).coeff j = 0 := coeff_eq_zero_of_natDegree_lt (Nat.lt_of_not_ge hj)
-      simp [hc]
-  let c : Fin 4 → ℕ → ℤ := fun i j => (hex_num i j).choose
-  have hc_spec : ∀ i j, (9 * (D : ℚ)) * (α i).coeff j = (c i j : ℚ) :=
-    fun i j => (hex_num i j).choose_spec
-  let β : Fin 4 → Polynomial ℤ := fun i =>
-    ∑ j ∈ Finset.range ((α i).natDegree + 1), Polynomial.monomial j (c i j)
-  have hβ_map : ∀ i : Fin 4,
-      (β i).map (Int.castRingHom ℚ) = Polynomial.C (9 * (D : ℚ)) * α i := by
-    intro i
-    ext j
-    simp only [coeff_map, Int.coe_castRingHom, coeff_C_mul]
-    dsimp [β]
-    rw [finsetSum_coeff]
-    by_cases hj : j ≤ (α i).natDegree
-    · have hsum_j : (∑ x ∈ Finset.range ((α i).natDegree + 1),
-          (Polynomial.monomial x (c i x)).coeff j) = c i j := by
-        rw [Finset.sum_eq_single j]
-        · simp
-        · intro x _ hxj
-          simp [coeff_monomial, hxj]
-        · intro hmem
-          exact False.elim (hmem (Finset.mem_range.mpr (Nat.lt_succ_of_le hj)))
-      rw [hsum_j]
-      exact (hc_spec i j).symm
-    · have hc0 : (α i).coeff j = 0 := coeff_eq_zero_of_natDegree_lt (Nat.lt_of_not_ge hj)
-      have hsum0 : (∑ x ∈ Finset.range ((α i).natDegree + 1),
-          (Polynomial.monomial x (c i x)).coeff j) = 0 := by
-        apply Finset.sum_eq_zero
-        intro x hx
-        have hxlt : x ≠ j := by
-          have := Finset.mem_range.mp hx
-          omega
-        simp [coeff_monomial, hxlt]
-      rw [hsum0, hc0, mul_zero, Int.cast_zero]
-  have hβ_sum_rat : (∑ i : Fin 4, β i ^ 3).map (Int.castRingHom ℚ) =
-      (Polynomial.C ((729 * (D : ℤ) ^ 3) : ℤ) *
-        (Polynomial.C P * X + Polynomial.C Q)).map (Int.castRingHom ℚ) := by
-    rw [Polynomial.map_sum]
-    simp only [Polynomial.map_pow, hβ_map, mul_pow, ← Polynomial.C_pow]
-    rw [← Finset.mul_sum, hsum]
-    simp only [Polynomial.map_mul, Polynomial.map_add, Polynomial.map_C, Polynomial.map_X,
-      Int.coe_castRingHom]
+  by_contra hP
+  have hp3 : (P : ZMod 3) ≠ 0 := by
+    intro h
+    exact hP
+      ((ZMod.intCast_zmod_eq_zero_iff_dvd P 3).mp h)
+  obtain ⟨t, ht⟩ := shiftExists P Q hp3
+  have ht9 :
+      (P : ZMod 9) * ((t + 9 : ℤ) : ZMod 9) +
+        (Q : ZMod 9) = 4 := by
     push_cast
+    rw [show (9 : ZMod 9) = 0 by decide, add_zero]
+    exact ht
+  obtain ⟨a, ha, ham⟩ :=
+    valuesOne α P Q hval hsum t ht
+  obtain ⟨a', ha', ham'⟩ :=
+    valuesOne α P Q hval hsum (t + 9) ht9
+  obtain ⟨D, hD, p, hp⟩ := clearDen α hden
+  have hDne : D ≠ 0 := by
+    intro h
+    subst D
+    exact hD (dvd_zero _)
+  have hDm : (D : ZMod 3) ≠ 0 := by
+    intro h
+    exact hD ((ZMod.natCast_eq_zero_iff D 3).mp h)
+  let L : ℤ := 9 * (D : ℤ)
+  have hLne : L ≠ 0 := by
+    intro h
+    apply hDne
+    have hz : (D : ℤ) = 0 := by
+      dsimp [L] at h
+      omega
+    exact_mod_cast hz
+  have hp' : ∀ i : Fin 4,
+      (p i).map (Int.castRingHom ℚ) =
+        C (L : ℚ) * α i := by
+    intro i
+    simpa [L] using hp i
+  have hpre : ∑ i : Fin 4, p i ^ 3 =
+      C (L ^ 3) * (C P * X + C Q) := by
+    apply Polynomial.map_injective
+      (Int.castRingHom ℚ) Rat.intCast_injective
+    simp only [Polynomial.map_sum, Polynomial.map_pow,
+      hp', Polynomial.map_mul, Polynomial.map_add,
+      Polynomial.map_C, Polynomial.map_X, map_pow]
+    change
+      (∑ i : Fin 4, (C (L : ℚ) * α i) ^ 3) =
+        (C (L : ℚ)) ^ 3 *
+          (C (P : ℚ) * X + C (Q : ℚ))
+    calc
+      (∑ i : Fin 4, (C (L : ℚ) * α i) ^ 3) =
+          (C (L : ℚ)) ^ 3 *
+            (∑ i : Fin 4, α i ^ 3) := by
+              rw [Finset.mul_sum]
+              apply Finset.sum_congr rfl
+              intro i hi
+              exact mul_pow _ _ _
+      _ = (C (L : ℚ)) ^ 3 *
+          (C (P : ℚ) * X + C (Q : ℚ)) := by
+            rw [hsum]
+  let f : Fin 4 → Polynomial ℤ :=
+    fun i => (p i).comp (X + C t)
+  have hshift := congrArg
+    (fun g : Polynomial ℤ => g.comp (X + C t)) hpre
+  simp only [Polynomial.sum_comp, Polynomial.pow_comp,
+    Polynomial.mul_comp, Polynomial.add_comp,
+    Polynomial.C_comp, Polynomial.X_comp] at hshift
+  change ∑ i : Fin 4, f i ^ 3 =
+    C (L ^ 3) * (C P * (X + C t) + C Q) at hshift
+  have hs : ∑ i : Fin 4, f i ^ 3 =
+      C (L ^ 3 * P) * X +
+        C (L ^ 3 * (P * t + Q)) := by
+    rw [hshift]
+    simp only [map_mul, map_add]
     ring
-  have hβ_sum : ∑ i : Fin 4, β i ^ 3 =
-      Polynomial.C ((729 * (D : ℤ) ^ 3) : ℤ) * (Polynomial.C P * X + Polynomial.C Q) :=
-    Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective hβ_sum_rat
-  have hβ_eval_dvd : ∀ (i : Fin 4) (z : ℤ), (9 : ℤ) ∣ (β i).eval z := by
+
+  have hvalp : ∀ (i : Fin 4) (z : ℤ),
+      (↑(Polynomial.eval (R := ℤ) z (p i)) : ℚ) =
+        (L : ℚ) * (α i).eval (z : ℚ) := by
     intro i z
-    obtain ⟨w, hw⟩ := hval i z
-    have hev_rat : ((Polynomial.eval z (β i) : ℤ) : ℚ) = ((9 * (D : ℤ) * w : ℤ) : ℚ) := by
-      have h1 : ((Polynomial.eval z (β i) : ℤ) : ℚ) =
-          ((β i).map (Int.castRingHom ℚ)).eval (z : ℚ) := by
-        rw [Polynomial.eval_map]
-        simp
-      rw [h1, hβ_map i, eval_mul, eval_C, hw]
-      push_cast
-      ring
-    have hev : Polynomial.eval z (β i) = 9 * (D : ℤ) * w := by exact_mod_cast hev_rat
-    rw [hev]
-    exact ⟨(D : ℤ) * w, by ring⟩
-  obtain ⟨invP, hinvP⟩ := exists_inv_zmod9 hP_ndvd
-  let z₀ : ℤ := invP * (4 - Q)
-  have hz₀_mod9 : ((P * z₀ + Q : ℤ) : ZMod 9) = 4 := by
-    have hPinv : ((P * invP : ℤ) : ZMod 9) = 1 := hinvP
-    calc
-      ((P * z₀ + Q : ℤ) : ZMod 9)
-          = ((P * invP : ℤ) : ZMod 9) * (4 - (Q : ZMod 9)) + (Q : ZMod 9) := by
-            dsimp [z₀]; push_cast; ring
-      _ = 1 * (4 - (Q : ZMod 9)) + (Q : ZMod 9) := by rw [hPinv]
-      _ = 4 := by ring
-  let q : Polynomial ℤ := C z₀ + C 3 * X
-  let B : Fin 4 → Polynomial ℤ := fun i => (β i).comp q
-  have hB_dvd9 : ∀ (i : Fin 4) (k : ℕ), (9 : ℤ) ∣ (B i).coeff k :=
-    fun i => coeff_comp_add_three_X_dvd_nine (β i) z₀ (hβ_eval_dvd i z₀) (hβ_eval_dvd i (z₀ + 3))
-  let γ : Fin 4 → Polynomial ℤ := fun i =>
-    ∑ k ∈ Finset.range ((B i).natDegree + 1), Polynomial.monomial k ((B i).coeff k / 9)
-  have hγ_mul : ∀ i : Fin 4, Polynomial.C 9 * γ i = B i := by
+    have he := congrArg
+      (fun g : Polynomial ℚ => g.eval (z : ℚ)) (hp' i)
+    change
+      ((p i).map (Int.castRingHom ℚ)).eval (z : ℚ) =
+        (C (L : ℚ) * α i).eval (z : ℚ) at he
+    rw [Polynomial.eval_intCast_map,
+      Polynomial.eval_mul, Polynomial.eval_C] at he
+    simpa only [Int.coe_castRingHom, Int.cast_id] using he
+
+  have hc0 : ∀ i : Fin 4, (f i).coeff 0 = L * a i := by
     intro i
-    ext k
-    rw [coeff_C_mul]
-    dsimp [γ]
-    rw [finsetSum_coeff]
-    by_cases hk : k ≤ (B i).natDegree
-    · have hsum_k : (∑ x ∈ Finset.range ((B i).natDegree + 1),
-          (Polynomial.monomial x ((B i).coeff x / 9)).coeff k) = (B i).coeff k / 9 := by
-        rw [Finset.sum_eq_single k]
-        · simp
-        · intro x _ hxk
-          simp [coeff_monomial, hxk]
-        · intro hmem
-          exact False.elim (hmem (Finset.mem_range.mpr (Nat.lt_succ_of_le hk)))
-      rw [hsum_k]
-      exact Int.mul_ediv_cancel' (hB_dvd9 i k)
-    · have hc0 : (B i).coeff k = 0 := coeff_eq_zero_of_natDegree_lt (Nat.lt_of_not_ge hk)
-      have hsum0 : (∑ x ∈ Finset.range ((B i).natDegree + 1),
-          (Polynomial.monomial x ((B i).coeff x / 9)).coeff k) = 0 := by
-        apply Finset.sum_eq_zero
-        intro x hx
-        have hxlt : x ≠ k := by
-          have := Finset.mem_range.mp hx
-          omega
-        simp [coeff_monomial, hxlt]
-      rw [hsum0, hc0, mul_zero]
-  have hγ_sum_mul : Polynomial.C (729 : ℤ) * ∑ i : Fin 4, γ i ^ 3 =
-      Polynomial.C (729 : ℤ) *
-        (Polynomial.C ((D : ℤ) ^ 3 * (P * z₀ + Q)) + Polynomial.C (3 * (D : ℤ) ^ 3 * P) * X) := by
-    have h729 : (Polynomial.C (729 : ℤ)) = (Polynomial.C (9 : ℤ)) ^ 3 := by
-      rw [← Polynomial.C_pow]; norm_num
-    rw [h729, Finset.mul_sum]
-    have hleft : (∑ i : Fin 4, Polynomial.C 9 ^ 3 * γ i ^ 3) = ∑ i : Fin 4, B i ^ 3 := by
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [← mul_pow, hγ_mul i]
-    rw [hleft]
-    dsimp [B]
-    have hcomp_sum : (∑ i : Fin 4, (β i).comp q ^ 3) = (∑ i : Fin 4, β i ^ 3).comp q := by
-      simp [Polynomial.sum_comp, Polynomial.pow_comp]
-    rw [hcomp_sum, hβ_sum]
-    simp only [Polynomial.mul_comp, Polynomial.add_comp, Polynomial.C_comp, Polynomial.X_comp, q]
-    rw [← Polynomial.C_pow]
-    norm_num
+    rw [Polynomial.coeff_zero_eq_eval_zero]
+    have he := hvalp i t
+    rw [ha i] at he
+    have he' : (p i).eval t = L * a i := by
+      exact_mod_cast he
+    simpa [f] using he'
+
+  have hc9 : ∀ i : Fin 4, (f i).eval 9 = L * a' i := by
+    intro i
+    have he := hvalp i (t + 9)
+    rw [ha' i] at he
+    have he' : (p i).eval (t + 9) = L * a' i := by
+      exact_mod_cast he
+    simpa [f, add_comm] using he'
+
+  have hdiv : ∀ i : Fin 4, (3 : ℤ) ∣ (f i).coeff 1 := by
+    intro i
+    exact firstCoeffThree (f i) (D : ℤ) (a i) (a' i)
+      (ham i) (ham' i)
+      (by simpa [L] using hc0 i)
+      (by simpa [L] using hc9 i)
+
+  choose b hb using hdiv
+
+  have hS3 : ∑ i : Fin 4, (f i ^ 3).coeff 3 = 0 := by
+    have he := congrArg
+      (fun g : Polynomial ℤ => g.coeff 3) hs
+    change
+      (∑ i : Fin 4, f i ^ 3).coeff 3 =
+        (C (L ^ 3 * P) * X +
+          C (L ^ 3 * (P * t + Q)) :
+            Polynomial ℤ).coeff 3 at he
+    simpa only [Polynomial.finsetSum_coeff,
+      coeffLinearThree] using he
+
+  let G : Fin 4 → ℤ := fun i =>
+    b i ^ 3 +
+    6 * (D : ℤ) * a i * b i * (f i).coeff 2 +
+    9 * (D : ℤ) ^ 2 * a i ^ 2 * (f i).coeff 3
+
+  have hfactor3 : ∀ i : Fin 4,
+      (f i ^ 3).coeff 3 = 27 * G i := by
+    intro i
+    rw [coeffCubeThree, hc0 i, hb i]
+    dsimp [G, L]
     ring
-  have h729_ne : (Polynomial.C (729 : ℤ) : Polynomial ℤ) ≠ 0 := by simp
-  have hγ_sum : ∑ i : Fin 4, γ i ^ 3 =
-      Polynomial.C ((D : ℤ) ^ 3 * (P * z₀ + Q)) + Polynomial.C (3 * (D : ℤ) ^ 3 * P) * X :=
-    mul_left_cancel₀ h729_ne hγ_sum_mul
-  have hcoeff0_cube : ∀ g : Polynomial ℤ, (g ^ 3).coeff 0 = g.coeff 0 ^ 3 := by
-    intro g
-    rw [coeff_zero_eq_eval_zero, eval_pow, ← coeff_zero_eq_eval_zero]
-  have hc0_sum : ∑ i : Fin 4, (((γ i).coeff 0 : ℤ) : ZMod 9) ^ 3 =
-      ((D : ℤ) : ZMod 9) ^ 3 * 4 := by
-    have h0 := congrArg (fun f : Polynomial ℤ => f.coeff 0) hγ_sum
-    rw [finsetSum_coeff] at h0
-    have h0' : (∑ i : Fin 4, (γ i).coeff 0 ^ 3) = (D : ℤ) ^ 3 * (P * z₀ + Q) := by
-      have hL : (∑ i : Fin 4, (γ i ^ 3).coeff 0) = ∑ i : Fin 4, (γ i).coeff 0 ^ 3 :=
-        Finset.sum_congr rfl fun i _ => hcoeff0_cube (γ i)
-      have hR : (Polynomial.C ((D : ℤ) ^ 3 * (P * z₀ + Q)) +
-          Polynomial.C (3 * (D : ℤ) ^ 3 * P) * X).coeff 0 = (D : ℤ) ^ 3 * (P * z₀ + Q) := by
-        rw [coeff_add, coeff_C_zero, coeff_mul_X_zero, add_zero]
-      linarith
-    calc
-      ∑ i : Fin 4, (((γ i).coeff 0 : ℤ) : ZMod 9) ^ 3
-          = ((∑ i : Fin 4, (γ i).coeff 0 ^ 3 : ℤ) : ZMod 9) := by push_cast; rfl
-      _ = (((D : ℤ) ^ 3 * (P * z₀ + Q) : ℤ) : ZMod 9) := by rw [h0']
-      _ = ((D : ℤ) : ZMod 9) ^ 3 * ((P * z₀ + Q : ℤ) : ZMod 9) := by push_cast; rfl
-      _ = ((D : ℤ) : ZMod 9) ^ 3 * 4 := by rw [hz₀_mod9]
-  obtain ⟨invD, hinvD⟩ := exists_inv_zmod9 hD_ndvd3_int
-  have hc0_scaled :
-      (((invD : ℤ) : ZMod 9) * ((γ 0).coeff 0 : ZMod 9)) ^ 3 +
-      (((invD : ℤ) : ZMod 9) * ((γ 1).coeff 0 : ZMod 9)) ^ 3 +
-      (((invD : ℤ) : ZMod 9) * ((γ 2).coeff 0 : ZMod 9)) ^ 3 +
-      (((invD : ℤ) : ZMod 9) * ((γ 3).coeff 0 : ZMod 9)) ^ 3 = 4 := by
-    have hsum4 : ((γ 0).coeff 0 : ZMod 9) ^ 3 + ((γ 1).coeff 0 : ZMod 9) ^ 3 +
-        ((γ 2).coeff 0 : ZMod 9) ^ 3 + ((γ 3).coeff 0 : ZMod 9) ^ 3 =
-        ((D : ℤ) : ZMod 9) ^ 3 * 4 := by
-      simpa [Fin.sum_univ_four] using hc0_sum
-    have hinvD9 : ((D : ℤ) : ZMod 9) * ((invD : ℤ) : ZMod 9) = 1 := by exact_mod_cast hinvD
-    calc
-      (((invD : ℤ) : ZMod 9) * ((γ 0).coeff 0 : ZMod 9)) ^ 3 +
-      (((invD : ℤ) : ZMod 9) * ((γ 1).coeff 0 : ZMod 9)) ^ 3 +
-      (((invD : ℤ) : ZMod 9) * ((γ 2).coeff 0 : ZMod 9)) ^ 3 +
-      (((invD : ℤ) : ZMod 9) * ((γ 3).coeff 0 : ZMod 9)) ^ 3
-          = ((invD : ℤ) : ZMod 9) ^ 3 *
-              (((γ 0).coeff 0 : ZMod 9) ^ 3 + ((γ 1).coeff 0 : ZMod 9) ^ 3 +
-               ((γ 2).coeff 0 : ZMod 9) ^ 3 + ((γ 3).coeff 0 : ZMod 9) ^ 3) := by ring
-      _ = ((invD : ℤ) : ZMod 9) ^ 3 * (((D : ℤ) : ZMod 9) ^ 3 * 4) := by rw [hsum4]
-      _ = (((D : ℤ) : ZMod 9) * ((invD : ℤ) : ZMod 9)) ^ 3 * 4 := by ring
-      _ = 4 := by rw [hinvD9]; norm_num
-  have h4c := zmod9_four_cubes _ _ _ _ hc0_scaled
-  have hc0_mod3 : ∀ i : Fin 4, (((γ i).coeff 0 : ℤ) : ZMod 3) = ((D : ℤ) : ZMod 3) := by
-    have hinvD3 : ((D : ℤ) : ZMod 3) * ((invD : ℤ) : ZMod 3) = 1 := by
-      have h3 := zmod3_of_zmod9_eq (m := (D : ℤ) * invD) (a := 1) hinvD
-      simpa using h3
-    have hval3 : ∀ m : ℤ, ((m : ZMod 9).val : ZMod 3) = (m : ZMod 3) := by
-      intro m
-      have hm9 : (((m : ZMod 9).val : ℤ) : ZMod 9) = (m : ZMod 9) := by simp
-      exact zmod3_of_zmod9_eq hm9
+
+  simp_rw [hfactor3] at hS3
+  rw [← Finset.mul_sum] at hS3
+  have hG : ∑ i : Fin 4, G i = 0 :=
+    (mul_eq_zero.mp hS3).resolve_left (by norm_num)
+
+  have hGm : ∀ i : Fin 4,
+      (G i : ZMod 3) = (b i : ZMod 3) := by
     intro i
-    have hi : (((invD : ℤ) : ZMod 3) * ((γ i).coeff 0 : ZMod 3)) = 1 := by
-      have hmi : ((invD * (γ i).coeff 0 : ℤ) : ZMod 3) =
-          (((invD * (γ i).coeff 0 : ℤ) : ZMod 9).val : ZMod 3) := (hval3 _).symm
-      have hcast : ((invD * (γ i).coeff 0 : ℤ) : ZMod 3) =
-          ((invD : ℤ) : ZMod 3) * ((γ i).coeff 0 : ZMod 3) := by push_cast; rfl
-      rw [← hcast, hmi]
-      fin_cases i
-      · simpa using h4c.1
-      · simpa using h4c.2.1
-      · simpa using h4c.2.2.1
-      · simpa using h4c.2.2.2
+    simp only [G, Int.cast_add, Int.cast_mul,
+      Int.cast_pow, Int.cast_ofNat, Int.cast_natCast]
+    rw [show (6 : ZMod 3) = 0 by decide,
+      show (9 : ZMod 3) = 0 by decide]
+    simpa only [zero_mul, add_zero] using cube3 (b i : ZMod 3)
+
+  have hbm : ∑ i : Fin 4, (b i : ZMod 3) = 0 := by
+    have he := congrArg (Int.castRingHom (ZMod 3)) hG
+    simp only [map_sum, map_zero] at he
+    simp only [Int.coe_castRingHom] at he
+    simpa only [hGm] using he
+
+  have hS1 : ∑ i : Fin 4, (f i ^ 3).coeff 1 =
+      L ^ 3 * P := by
+    have he := congrArg
+      (fun g : Polynomial ℤ => g.coeff 1) hs
+    change
+      (∑ i : Fin 4, f i ^ 3).coeff 1 =
+        (C (L ^ 3 * P) * X +
+          C (L ^ 3 * (P * t + Q)) :
+            Polynomial ℤ).coeff 1 at he
+    simpa only [Polynomial.finsetSum_coeff,
+      coeffLinearOne] using he
+
+  have hfactor1 : ∀ i : Fin 4,
+      (f i ^ 3).coeff 1 =
+        (9 * L ^ 2) * (a i ^ 2 * b i) := by
+    intro i
+    rw [coeffCubeOne, hc0 i, hb i]
+    ring
+
+  simp_rw [hfactor1] at hS1
+  rw [← Finset.mul_sum] at hS1
+
+  have heq0 :
+      (9 * L ^ 2) *
+        ((∑ i : Fin 4, a i ^ 2 * b i) -
+          (D : ℤ) * P) = 0 := by
     calc
-      ((γ i).coeff 0 : ZMod 3) =
-          (((D : ℤ) : ZMod 3) * ((invD : ℤ) : ZMod 3)) * ((γ i).coeff 0 : ZMod 3) := by
-        rw [hinvD3, one_mul]
-      _ = ((D : ℤ) : ZMod 3) * (((invD : ℤ) : ZMod 3) * ((γ i).coeff 0 : ZMod 3)) := by ring
-      _ = ((D : ℤ) : ZMod 3) := by rw [hi, mul_one]
-  let φ : Polynomial ℤ →+* Polynomial (ZMod 3) := Polynomial.mapRingHom (Int.castRingHom (ZMod 3))
-  have hφ_sum : (∑ i : Fin 4, φ (γ i)) ^ 3 = (Polynomial.C ((D : ℤ) : ZMod 3)) ^ 3 := by
-    rw [poly_zmod3_sum4_cube]
-    have h1 : (∑ i : Fin 4, φ (γ i) ^ 3) = φ (∑ i : Fin 4, γ i ^ 3) := by
-      simp only [map_sum, map_pow]
-    rw [h1, hγ_sum]
-    have hPQ3 : (((P * z₀ + Q : ℤ) : ZMod 3)) = 1 := by
-      have h43 : ((4 : ℤ) : ZMod 3) = 1 := by decide
-      exact (zmod3_of_zmod9_eq (m := P * z₀ + Q) (a := 4) hz₀_mod9).trans h43
-    have h3z : (((3 * (D : ℤ) ^ 3 * P : ℤ) : ZMod 3)) = 0 :=
-      zmod3_eq_zero_of_dvd ⟨(D : ℤ) ^ 3 * P, by ring⟩
-    rw [map_add, φ.map_mul]
-    simp only [φ, Polynomial.coe_mapRingHom, Polynomial.map_C, Polynomial.map_X,
-      Int.coe_castRingHom]
-    rw [h3z, Polynomial.C_0, zero_mul, add_zero]
-    rw [Int.cast_mul, Int.cast_pow, Int.cast_natCast, hPQ3, mul_one, Polynomial.C_pow]
-  have hlin_sum3 : ∑ i : Fin 4, ((γ i).coeff 1 : ZMod 3) = 0 := by
-    have hpoly := poly_zmod3_eq_of_cube_eq hφ_sum
-    have hc1 := congrArg (fun f : Polynomial (ZMod 3) => f.coeff 1) hpoly
-    simp only [finsetSum_coeff, φ, Polynomial.coe_mapRingHom, Polynomial.coeff_map,
-      Int.coe_castRingHom, Polynomial.coeff_C] at hc1
-    simpa using hc1
-  have h1_int : (∑ i : Fin 4, 3 * (γ i).coeff 0 ^ 2 * (γ i).coeff 1) = 3 * (D : ℤ) ^ 3 * P := by
-    have hc := congrArg (fun f : Polynomial ℤ => f.coeff 1) hγ_sum
-    rw [finsetSum_coeff] at hc
-    have hL : (∑ i : Fin 4, (γ i ^ 3).coeff 1) =
-        ∑ i : Fin 4, 3 * (γ i).coeff 0 ^ 2 * (γ i).coeff 1 :=
-      Finset.sum_congr rfl fun i _ => coeff_cube_one (γ i)
-    have hR : (Polynomial.C ((D : ℤ) ^ 3 * (P * z₀ + Q)) +
-        Polynomial.C (3 * (D : ℤ) ^ 3 * P) * X).coeff 1 = 3 * (D : ℤ) ^ 3 * P := by
-      rw [coeff_add, coeff_C, coeff_C_mul_X]
-      simp
-    linarith
-  have h1_div3 : (∑ i : Fin 4, (γ i).coeff 0 ^ 2 * (γ i).coeff 1) = (D : ℤ) ^ 3 * P := by
-    have h3L : (∑ i : Fin 4, 3 * (γ i).coeff 0 ^ 2 * (γ i).coeff 1) =
-        3 * ∑ i : Fin 4, (γ i).coeff 0 ^ 2 * (γ i).coeff 1 := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => by ring
-    linarith
-  have h1_mod3 : ((D : ℤ) : ZMod 3) ^ 3 * (P : ZMod 3) = 0 := by
-    have hz : ((∑ i : Fin 4, (γ i).coeff 0 ^ 2 * (γ i).coeff 1 : ℤ) : ZMod 3) =
-        (((D : ℤ) ^ 3 * P : ℤ) : ZMod 3) := congrArg Int.cast h1_div3
-    push_cast at hz
-    have hsum0 : (∑ i : Fin 4, ((γ i).coeff 0 : ZMod 3) ^ 2 * ((γ i).coeff 1 : ZMod 3)) = 0 := by
-      calc
-        (∑ i : Fin 4, ((γ i).coeff 0 : ZMod 3) ^ 2 * ((γ i).coeff 1 : ZMod 3))
-            = ∑ i : Fin 4, ((D : ℤ) : ZMod 3) ^ 2 * ((γ i).coeff 1 : ZMod 3) := by
-              refine Finset.sum_congr rfl fun i _ => ?_
-              rw [hc0_mod3 i]
-        _ = ((D : ℤ) : ZMod 3) ^ 2 * ∑ i : Fin 4, ((γ i).coeff 1 : ZMod 3) := by
-              rw [← Finset.mul_sum]
-        _ = 0 := by rw [hlin_sum3, mul_zero]
-    rw [hsum0] at hz
-    exact hz.symm
-  have hD3_ne : ((D : ℤ) : ZMod 3) ≠ 0 := by
-    intro h0
-    exact hD_ndvd3_int (dvd3_of_zmod3_eq_zero h0)
-  have hP3_zero : (P : ZMod 3) = 0 := by
-    rcases mul_eq_zero.mp h1_mod3 with hDpow | hP0
-    · have hD2 : ((D : ℤ) : ZMod 3) * (((D : ℤ) : ZMod 3) * ((D : ℤ) : ZMod 3)) = 0 := by
-        simpa [pow_three, mul_assoc] using hDpow
-      rcases mul_eq_zero.mp hD2 with h0 | h2
-      · exact False.elim (hD3_ne h0)
-      · exact False.elim (hD3_ne (mul_self_eq_zero.mp h2))
-    · exact hP0
-  exact hP_ndvd (dvd3_of_zmod3_eq_zero hP3_zero)
+      _ = (9 * L ^ 2) *
+            (∑ i : Fin 4, a i ^ 2 * b i) -
+            L ^ 3 * P := by
+          dsimp [L]
+          ring
+      _ = 0 := by rw [hS1]; ring
 
-end OMA.P_mo_446494_R2_H1
+  have hfac : 9 * L ^ 2 ≠ 0 := by
+    simp [hLne]
 
-theorem OMA.solution : OMA.R_mo_446494_R2.H1 :=
-  OMA.P_mo_446494_R2_H1.solution_aux
+  have heq :
+      (∑ i : Fin 4, a i ^ 2 * b i) = (D : ℤ) * P :=
+    sub_eq_zero.mp
+      ((mul_eq_zero.mp heq0).resolve_left hfac)
+
+  have hem :
+      (∑ i : Fin 4,
+        (a i : ZMod 3) ^ 2 * (b i : ZMod 3)) =
+          (D : ZMod 3) * (P : ZMod 3) := by
+    have he := congrArg (Int.castRingHom (ZMod 3)) heq
+    simp only [map_sum, map_mul, map_pow] at he
+    simpa only [Int.coe_castRingHom, Int.cast_natCast]
+      using he
+
+  have hem' :
+      (∑ i : Fin 4, (b i : ZMod 3)) =
+        (D : ZMod 3) * (P : ZMod 3) := by
+    simpa only [ham, one_pow, one_mul] using hem
+
+  rw [hbm] at hem'
+  have hpzero : (P : ZMod 3) = 0 :=
+    (mul_eq_zero.mp hem'.symm).resolve_left hDm
+  exact hp3 hpzero
+
+end CubeDenNine
+
+theorem OMA.solution : OMA.R_mo_446494_R2.H1 := by
+  exact CubeDenNine.boundedDenominator

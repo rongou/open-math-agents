@@ -1,531 +1,267 @@
 import OMAStatements.S_mo_243932
-import Mathlib.Order.CountableDenseLinearOrder
-import Mathlib.Data.Rat.Denumerable
+import Mathlib
 
-namespace OMA.P_mo_243932
+namespace OMA.Mo243932
 
-private def B : ℕ → ℕ
-  | 0 => 1
-  | k + 1 => Nat.factorial (k + 4)
+open Set
 
-private def m (k : ℕ) : ℕ :=
-  match k with
-  | 0 => 24
-  | k + 1 => k + 5
+def modulus (n : ℕ) : ℤ := ((n + 4).factorial : ℤ)
 
-private lemma B_pos (k : ℕ) : 0 < B k := by
-  cases k with
-  | zero => simp [B]
-  | succ k => exact Nat.factorial_pos _
+lemma modulus_pos (n : ℕ) : 0 < modulus n := by
+  unfold modulus
+  exact_mod_cast Nat.factorial_pos (n + 4)
 
-private lemma m_ge_five (k : ℕ) : 5 ≤ m k := by
-  cases k with
-  | zero => norm_num [m]
-  | succ k => dsimp [m]; omega
+lemma index_le_modulus (n : ℕ) : (n : ℤ) ≤ modulus n := by
+  unfold modulus
+  exact_mod_cast (show n ≤ (n + 4).factorial from
+    (Nat.le_add_right n 4).trans (Nat.self_le_factorial _))
 
-private lemma B_succ (k : ℕ) : B (k + 1) = B k * m k := by
-  cases k with
-  | zero => decide
-  | succ k =>
-    change Nat.factorial (k + 5) = Nat.factorial (k + 4) * (k + 5)
-    rw [show k + 5 = (k + 4) + 1 by omega, Nat.factorial_succ]
+lemma modulus_dvd {i n : ℕ} (h : i ≤ n) : modulus i ∣ modulus n := by
+  unfold modulus
+  exact_mod_cast Nat.factorial_dvd_factorial (Nat.add_le_add_right h 4)
+
+lemma modulus_grows (n : ℕ) : 4 * modulus n ≤ modulus (n + 1) := by
+  unfold modulus
+  rw [show n + 1 + 4 = (n + 4) + 1 by omega, Nat.factorial_succ, Nat.cast_mul]
+  have h : (4 : ℤ) ≤ (((n + 4).succ : ℕ) : ℤ) := by omega
+  exact mul_le_mul_of_nonneg_right h (modulus_pos n).le
+
+/-- The representative in the interval centered at zero. -/
+def residue (x : ℤ) (n : ℕ) : ℤ :=
+  (x + modulus n / 2) % modulus n - modulus n / 2
+
+lemma residue_eq_iff (x y : ℤ) (n : ℕ) :
+    residue x n = residue y n ↔ modulus n ∣ y - x := by
+  unfold residue
+  rw [sub_left_inj]
+  change Int.ModEq (modulus n) (x + modulus n / 2) (y + modulus n / 2) ↔ _
+  rw [Int.modEq_iff_dvd, show y + modulus n / 2 - (x + modulus n / 2) = y - x by ring]
+
+lemma residue_eq_self {x : ℤ} {n : ℕ}
+    (hl : -(modulus n / 2) ≤ x) (hu : x < modulus n - modulus n / 2) :
+    residue x n = x := by
+  unfold residue
+  rw [Int.emod_eq_of_lt (by omega) (by omega)]
+  omega
+
+lemma residue_injective : Function.Injective residue := by
+  intro x y h
+  let n := 2 * (x.natAbs + y.natAbs) + 4
+  have hn : (n : ℤ) = 2 * ((x.natAbs : ℤ) + (y.natAbs : ℤ)) + 4 := by
+    dsimp only [n]
+    push_cast
     ring
+  have hmod := index_le_modulus n
+  rw [hn] at hmod
+  have hx : residue x n = x := residue_eq_self (by omega) (by omega)
+  have hy : residue y n = y := residue_eq_self (by omega) (by omega)
+  exact hx.symm.trans ((congrFun h n).trans hy)
 
-private lemma B_dvd_B_of_le {j k : ℕ} (hjk : j ≤ k) : B j ∣ B k := by
-  induction k with
-  | zero =>
-    have hj : j = 0 := by omega
-    subst hj; exact dvd_rfl
-  | succ k ih =>
-    rcases eq_or_lt_of_le hjk with rfl | hlt
-    · exact dvd_rfl
-    · have hk : j ≤ k := Nat.lt_succ_iff.mp hlt
-      exact dvd_trans (ih hk) ⟨m k, B_succ k⟩
+structure OrderedInt where
+  val : ℤ
 
-private lemma B_mono {j k : ℕ} (hjk : j ≤ k) : B j ≤ B k :=
-  Nat.le_of_dvd (B_pos k) (B_dvd_B_of_le hjk)
+lemma val_injective : Function.Injective OrderedInt.val := by
+  intro x y h
+  cases x
+  cases y
+  congr
 
-private lemma exists_dvd_B {b : ℤ} (hb : 0 < b) : ∃ k : ℕ, b ∣ (B k : ℤ) := by
-  refine ⟨b.natAbs + 1, ?_⟩
-  have h1 : 1 ≤ b.natAbs := Int.natAbs_pos.mpr hb.ne'
-  have h2 : b.natAbs ≤ b.natAbs + 4 := by omega
-  have hd : b.natAbs ∣ Nat.factorial (b.natAbs + 4) := Nat.dvd_factorial h1 h2
-  change b ∣ (Nat.factorial (b.natAbs + 4) : ℤ)
-  have hbz : b = (b.natAbs : ℤ) := by
-    rw [Int.natAbs_of_nonneg hb.le]
-  rw [hbz]
-  exact_mod_cast hd
+instance : Countable OrderedInt := val_injective.countable
 
-private lemma exists_lt_B (M : ℕ) : ∃ k : ℕ, M < B k := by
-  refine ⟨M + 1, ?_⟩
-  change M < Nat.factorial (M + 4)
-  have h1 : M + 4 ≤ Nat.factorial (M + 4) := Nat.self_le_factorial (M + 4)
-  omega
+instance : Nonempty OrderedInt := ⟨⟨0⟩⟩
 
-private def digit (k : ℕ) (x : ℤ) : ℕ :=
-  ((x / (B k : ℤ)) % (m k : ℤ)).toNat
+noncomputable instance : LinearOrder OrderedInt :=
+  LinearOrder.lift' (fun x : OrderedInt => toLex (residue x.val))
+    (fun _ _ h => val_injective (residue_injective (congrArg ofLex h)))
 
-private lemma digit_lt (k : ℕ) (x : ℤ) : digit k x < m k := by
-  dsimp [digit]
-  have hm : (0 : ℤ) < (m k : ℤ) := by exact_mod_cast (by have := m_ge_five k; omega : 0 < m k)
-  have h1 : 0 ≤ (x / (B k : ℤ)) % (m k : ℤ) := Int.emod_nonneg _ hm.ne'
-  have h2 : (x / (B k : ℤ)) % (m k : ℤ) < (m k : ℤ) := Int.emod_lt_of_pos _ hm
-  omega
+lemma lt_iff_residue (x y : OrderedInt) :
+    x < y ↔ ∃ n : ℕ, (∀ i < n, residue x.val i = residue y.val i) ∧
+      residue x.val n < residue y.val n := Iff.rfl
 
-private lemma digit_cast (k : ℕ) (x : ℤ) :
-    (digit k x : ℤ) = (x / (B k : ℤ)) % (m k : ℤ) := by
-  dsimp [digit]
-  have hm : (0 : ℤ) < (m k : ℤ) := by exact_mod_cast (by have := m_ge_five k; omega : 0 < m k)
-  exact Int.toNat_of_nonneg (Int.emod_nonneg _ hm.ne')
-
-private lemma emod_B_succ (k : ℕ) (x : ℤ) :
-    x % (B (k + 1) : ℤ) = x % (B k : ℤ) + (B k : ℤ) * (digit k x : ℤ) := by
-  have hBk : (0 : ℤ) < (B k : ℤ) := by exact_mod_cast B_pos k
-  have hmk : (0 : ℤ) < (m k : ℤ) := by exact_mod_cast (by have := m_ge_five k; omega : 0 < m k)
-  have hBsucc : (B (k + 1) : ℤ) = (B k : ℤ) * (m k : ℤ) := by exact_mod_cast B_succ k
-  have hdiv1 : x = (B k : ℤ) * (x / (B k : ℤ)) + x % (B k : ℤ) := by
-    have := Int.mul_ediv_add_emod x (B k : ℤ)
-    linarith
-  have hdiv2 : x / (B k : ℤ) = (m k : ℤ) * ((x / (B k : ℤ)) / (m k : ℤ)) + (digit k x : ℤ) := by
-    rw [digit_cast]
-    have := Int.mul_ediv_add_emod (x / (B k : ℤ)) (m k : ℤ)
-    linarith
-  have hx_eq : x = (x % (B k : ℤ) + (B k : ℤ) * (digit k x : ℤ)) +
-      (B (k + 1) : ℤ) * ((x / (B k : ℤ)) / (m k : ℤ)) := by
-    rw [hBsucc]
-    calc x = (B k : ℤ) * (x / (B k : ℤ)) + x % (B k : ℤ) := hdiv1
-      _ = (B k : ℤ) * ((m k : ℤ) * ((x / (B k : ℤ)) / (m k : ℤ)) + (digit k x : ℤ)) +
-          x % (B k : ℤ) := by conv_lhs => lhs; rhs; rw [hdiv2]
-      _ = (x % (B k : ℤ) + (B k : ℤ) * (digit k x : ℤ)) +
-          ((B k : ℤ) * (m k : ℤ)) * ((x / (B k : ℤ)) / (m k : ℤ)) := by ring
-  have hlo : 0 ≤ x % (B k : ℤ) + (B k : ℤ) * (digit k x : ℤ) := by
-    have h1 := Int.emod_nonneg x hBk.ne'
-    have h2 : (0 : ℤ) ≤ (digit k x : ℤ) := Int.natCast_nonneg _
-    nlinarith
-  have hhi : x % (B k : ℤ) + (B k : ℤ) * (digit k x : ℤ) < (B (k + 1) : ℤ) := by
-    have h1 := Int.emod_lt_of_pos x hBk
-    have h2 : (digit k x : ℤ) + 1 ≤ (m k : ℤ) := by exact_mod_cast digit_lt k x
-    rw [hBsucc]
-    nlinarith
-  conv_lhs => rw [hx_eq, Int.add_mul_emod_self_left]
-  exact Int.emod_eq_of_lt hlo hhi
-
-private lemma mod_B_eq_iff (k : ℕ) (x y : ℤ) :
-    x % (B k : ℤ) = y % (B k : ℤ) ↔ ∀ j < k, digit j x = digit j y := by
-  induction k with
-  | zero =>
-    simp [B]
-  | succ k ih =>
-    constructor
-    · intro hmod
-      have hdvd : (B k : ℤ) ∣ (B (k + 1) : ℤ) := by exact_mod_cast B_dvd_B_of_le (Nat.le_succ k)
-      have hmod_k : x % (B k : ℤ) = y % (B k : ℤ) := by
-        calc x % (B k : ℤ) = (x % (B (k + 1) : ℤ)) % (B k : ℤ) := (Int.emod_emod_of_dvd x hdvd).symm
-          _ = (y % (B (k + 1) : ℤ)) % (B k : ℤ) := by rw [hmod]
-          _ = y % (B k : ℤ) := Int.emod_emod_of_dvd y hdvd
-      have hprev := ih.mp hmod_k
-      have hk_eq : digit k x = digit k y := by
-        rw [emod_B_succ, emod_B_succ, hmod_k] at hmod
-        have hmul : (B k : ℤ) * (digit k x : ℤ) = (B k : ℤ) * (digit k y : ℤ) := by linarith
-        have hBk : (B k : ℤ) ≠ 0 := by exact_mod_cast (B_pos k).ne'
-        exact Int.ofNat.inj (mul_left_cancel₀ hBk hmul)
-      intro j hj
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hlt | rfl
-      · exact hprev j hlt
-      · exact hk_eq
-    · intro hdigits
-      have hmod_k : x % (B k : ℤ) = y % (B k : ℤ) :=
-        ih.mpr fun j hj => hdigits j (Nat.lt_succ_of_lt hj)
-      have hk_eq : digit k x = digit k y := hdigits k (Nat.lt_succ_self k)
-      rw [emod_B_succ, emod_B_succ, hmod_k, hk_eq]
-
-private lemma exists_digit_ne {x y : ℤ} (hxy : x ≠ y) : ∃ k : ℕ, digit k x ≠ digit k y := by
-  by_contra h
-  push Not at h
-  obtain ⟨k, hk⟩ := exists_lt_B (x.natAbs + y.natAbs)
-  have hmod : x % (B k : ℤ) = y % (B k : ℤ) := (mod_B_eq_iff k x y).mpr fun j _ => h j
-  have hdvd : (B k : ℤ) ∣ x - y := Int.dvd_iff_emod_eq_zero.mpr (by
-    rw [Int.sub_emod, hmod, sub_self, Int.zero_emod])
-  rcases hdvd with ⟨q, hq⟩
-  have hq0 : q = 0 := by
-    by_contra hq_ne
-    have hq1 : 1 ≤ q.natAbs := Int.natAbs_pos.mpr hq_ne
-    have h1 : B k ≤ (x - y).natAbs := by
-      rw [hq, Int.natAbs_mul, Int.natAbs_natCast]
-      exact Nat.le_mul_of_pos_right _ (by omega)
-    have h2 : (x - y).natAbs ≤ x.natAbs + y.natAbs := Int.natAbs_sub_le x y
+/-- Every integer has neighbors on both sides with any prescribed initial residues. -/
+lemma neighbors (x : OrderedInt) (k : ℕ) :
+    ∃ a b : OrderedInt, a < x ∧ x < b ∧
+      (∀ i ≤ k, residue a.val i = residue x.val i) ∧
+      (∀ i ≤ k, residue x.val i = residue b.val i) := by
+  let n := 2 * x.val.natAbs + k + 4
+  have hk : k ≤ n := by dsimp [n]; omega
+  have hn : (n : ℤ) = 2 * (x.val.natAbs : ℤ) + k + 4 := by
+    dsimp only [n]
+    push_cast
+    ring
+  have hmod : 2 * (x.val.natAbs : ℤ) + 4 ≤ modulus n := by
+    have h := index_le_modulus n
+    rw [hn] at h
     omega
-  rw [hq0, mul_zero] at hq
-  exact hxy (sub_eq_zero.mp hq)
+  have hg := modulus_grows n
+  have ha : ∀ i ≤ n, residue (x.val - modulus n) i = residue x.val i := by
+    intro i hi
+    apply (residue_eq_iff _ _ _).2
+    convert modulus_dvd hi using 1
+    ring
+  have hb : ∀ i ≤ n, residue x.val i = residue (x.val + modulus n) i := by
+    intro i hi
+    apply (residue_eq_iff _ _ _).2
+    convert modulus_dvd hi using 1
+    ring
+  have hneg : residue (x.val - modulus n) (n + 1) = x.val - modulus n :=
+    residue_eq_self (by omega) (by omega)
+  have hzero : residue x.val (n + 1) = x.val :=
+    residue_eq_self (by omega) (by omega)
+  have hpos : residue (x.val + modulus n) (n + 1) = x.val + modulus n :=
+    residue_eq_self (by omega) (by omega)
+  have hp := modulus_pos n
+  refine ⟨⟨x.val - modulus n⟩, ⟨x.val + modulus n⟩, ?_, ?_,
+    fun i hi => ha i (hi.trans hk), fun i hi => hb i (hi.trans hk)⟩
+  · exact (lt_iff_residue _ _).2 ⟨n + 1, fun i hi => ha i (by omega), by
+      change residue (x.val - modulus n) (n + 1) < residue x.val (n + 1)
+      rw [hneg, hzero]
+      omega⟩
+  · exact (lt_iff_residue _ _).2 ⟨n + 1, fun i hi => hb i (by omega), by
+      change residue x.val (n + 1) < residue (x.val + modulus n) (n + 1)
+      rw [hzero, hpos]
+      omega⟩
 
-private lemma digit_add_B_mul_lt {K j : ℕ} (hj : j < K) (x c : ℤ) :
-    digit j (x + c * (B K : ℤ)) = digit j x := by
-  have hdvd : (B (j + 1) : ℤ) ∣ (B K : ℤ) := by exact_mod_cast B_dvd_B_of_le hj
-  have hmod : (x + c * (B K : ℤ)) % (B (j + 1) : ℤ) = x % (B (j + 1) : ℤ) := by
-    rcases hdvd with ⟨q, hq⟩
-    rw [hq, show c * ((B (j + 1) : ℤ) * q) = (B (j + 1) : ℤ) * (c * q) by ring,
-      Int.add_mul_emod_self_left]
-  exact (mod_B_eq_iff (j + 1) _ x).mp hmod j (Nat.lt_succ_self j)
+instance : NoMinOrder OrderedInt :=
+  ⟨fun x => by
+    obtain ⟨a, _, ha, _, _, _⟩ := neighbors x 0
+    exact ⟨a, ha⟩⟩
 
-private lemma digit_add_B_mul_self (K : ℕ) (x c : ℤ) :
-    (digit K (x + c * (B K : ℤ)) : ℤ) = ((x / (B K : ℤ) + c) % (m K : ℤ)) := by
-  rw [digit_cast]
-  have hBk : (B K : ℤ) ≠ 0 := by exact_mod_cast (B_pos K).ne'
-  rw [Int.add_mul_ediv_right _ _ hBk]
+instance : NoMaxOrder OrderedInt :=
+  ⟨fun x => by
+    obtain ⟨_, b, _, hb, _, _⟩ := neighbors x 0
+    exact ⟨b, hb⟩⟩
 
-private lemma digit_tail (x : ℤ) :
-    ∃ K : ℕ, ∀ k, K ≤ k → digit k x = 0 ∨ digit k x = m k - 1 := by
-  obtain ⟨K, hK⟩ := exists_lt_B x.natAbs
-  refine ⟨K, fun k hk => ?_⟩
-  have hBk : x.natAbs < B k := lt_of_lt_of_le hK (B_mono hk)
-  have hBk_pos : (0 : ℤ) < (B k : ℤ) := by exact_mod_cast B_pos k
-  have hdiv_val : x / (B k : ℤ) = 0 ∨ x / (B k : ℤ) = -1 := by
-    rcases le_or_gt 0 x with hx | hx
-    · left
-      have hxlt : x < (B k : ℤ) := by
-        have := Int.natAbs_of_nonneg hx
-        omega
-      exact Int.ediv_eq_zero_of_lt hx hxlt
-    · right
-      have hx_lo : -(B k : ℤ) ≤ x := by
-        have := Int.ofNat_natAbs_of_nonpos hx.le
-        omega
-      have hx_hi : x < 0 := hx
-      have hadd_nn : 0 ≤ x + (B k : ℤ) := by linarith
-      have hadd_lt : x + (B k : ℤ) < (B k : ℤ) := by linarith
-      have hdiv0 : (x + (B k : ℤ)) / (B k : ℤ) = 0 := Int.ediv_eq_zero_of_lt hadd_nn hadd_lt
-      have hdiv1 : (x + (B k : ℤ)) / (B k : ℤ) = x / (B k : ℤ) + 1 := by
-        have h := Int.add_mul_ediv_right x 1 hBk_pos.ne'
-        simpa [one_mul] using h
-      linarith
-  rcases hdiv_val with hd | hd
-  · left
-    have h0 : (digit k x : ℤ) = 0 := by rw [digit_cast, hd, Int.zero_emod]
-    exact Int.ofNat.inj h0
-  · right
-    have hm_pos : (0 : ℤ) < (m k : ℤ) := by exact_mod_cast (by have := m_ge_five k; omega : 0 < m k)
-    have hneg1 : ((-1 : ℤ) % (m k : ℤ)) = (m k : ℤ) - 1 := by
-      have h1 : ((-1 : ℤ)) = (m k : ℤ) - 1 + (m k : ℤ) * (-1) := by ring
-      conv_lhs => rw [h1, Int.add_mul_emod_self_left]
-      exact Int.emod_eq_of_lt (by linarith) (by linarith)
-    have hm1 : (digit k x : ℤ) = ((m k - 1 : ℕ) : ℤ) := by
-      rw [digit_cast, hd, hneg1]
-      have : 1 ≤ m k := by have := m_ge_five k; omega
-      omega
-    exact Int.ofNat.inj hm1
+instance : DenselyOrdered OrderedInt :=
+  ⟨fun x y h => by
+    obtain ⟨k, heq, hlt⟩ := (lt_iff_residue x y).1 h
+    obtain ⟨_, b, _, hb, _, hs⟩ := neighbors x k
+    refine ⟨b, hb, (lt_iff_residue b y).2 ⟨k, ?_, ?_⟩⟩
+    · exact fun i hi => (hs i hi.le).symm.trans (heq i hi)
+    · rwa [← hs k le_rfl]⟩
 
-private def twist (k d : ℕ) : ℕ :=
-  if d = 0 then 1
-  else if d = 1 then 0
-  else if d = m k - 1 then 2
-  else if d = 2 then m k - 1
-  else d
+noncomputable instance : TopologicalSpace OrderedInt := Preorder.topology OrderedInt
 
-private lemma twist_two (k : ℕ) : twist k 2 = m k - 1 := by
-  have hm1 : 4 ≤ m k - 1 := by have := m_ge_five k; omega
-  have hne : (2 : ℕ) ≠ m k - 1 := by omega
-  dsimp [twist]
-  rw [if_neg hne]
+instance : OrderTopology OrderedInt := ⟨rfl⟩
 
-private lemma twist_involutive (k d : ℕ) : twist k (twist k d) = d := by
-  have hm : 5 ≤ m k := m_ge_five k
-  by_cases h0 : d = 0
-  · subst h0; simp [twist]
-  by_cases h1 : d = 1
-  · subst h1; simp [twist]
-  by_cases hm1 : d = m k - 1
-  · subst hm1
-    have hne0 : m k - 1 ≠ 0 := by omega
-    have hne1 : m k - 1 ≠ 1 := by omega
-    have htw : twist k (m k - 1) = 2 := by
-      dsimp [twist]; rw [if_neg hne0, if_neg hne1, if_pos rfl]
-    rw [htw, twist_two]
-  by_cases h2 : d = 2
-  · subst h2
-    rw [twist_two]
-    have hne0 : m k - 1 ≠ 0 := by omega
-    have hne1 : m k - 1 ≠ 1 := by omega
-    dsimp [twist]; rw [if_neg hne0, if_neg hne1, if_pos rfl]
-  · have htw : twist k d = d := by
-      dsimp [twist]; rw [if_neg h0, if_neg h1, if_neg hm1, if_neg h2]
-    rw [htw, htw]
+def progression (a b : ℤ) : Set ℤ := {x | b ∣ x - a}
 
-private lemma twist_inj (k : ℕ) : Function.Injective (twist k) :=
-  Function.Involutive.injective (twist_involutive k)
+abbrev furstenberg : TopologicalSpace ℤ :=
+  TopologicalSpace.generateFrom {S | ∃ a b : ℤ, 0 < b ∧ S = progression a b}
 
-private lemma twist_lt {k d : ℕ} (hd : d < m k) : twist k d < m k := by
-  have hm := m_ge_five k
-  dsimp [twist]
-  split_ifs <;> omega
+lemma progression_open (a b : ℤ) (hb : 0 < b) :
+    @IsOpen ℤ furstenberg (progression a b) :=
+  TopologicalSpace.GenerateOpen.basic _ ⟨a, b, hb, rfl⟩
 
-private lemma twist_one (k : ℕ) : twist k 1 = 0 := by simp [twist]
+lemma lt_of_agree_left {x y z : OrderedInt} {k : ℕ}
+    (heq : ∀ i < k, residue x.val i = residue y.val i)
+    (hlt : residue x.val k < residue y.val k)
+    (hz : residue x.val k = residue z.val k) : z < y := by
+  refine (lt_iff_residue _ _).2 ⟨k, ?_, by rwa [← hz]⟩
+  intro i hi
+  have hd := (residue_eq_iff _ _ _).1 hz
+  have h := (residue_eq_iff _ _ _).2 ((modulus_dvd hi.le).trans hd)
+  exact h.symm.trans (heq i hi)
 
-private lemma twist_tail_bounds (k : ℕ) {d : ℕ} (hd : d = 0 ∨ d = m k - 1) :
-    1 ≤ twist k d ∧ twist k d ≤ 2 := by
-  have hm : 5 ≤ m k := m_ge_five k
-  rcases hd with rfl | rfl
-  · simp [twist]
-  · have hne0 : m k - 1 ≠ 0 := by omega
-    have hne1 : m k - 1 ≠ 1 := by omega
-    dsimp [twist]
-    rw [if_neg hne0, if_neg hne1, if_pos rfl]
-    omega
+lemma lt_of_agree_right {x y z : OrderedInt} {k : ℕ}
+    (heq : ∀ i < k, residue x.val i = residue y.val i)
+    (hlt : residue x.val k < residue y.val k)
+    (hz : residue y.val k = residue z.val k) : x < z := by
+  refine (lt_iff_residue _ _).2 ⟨k, ?_, by rwa [← hz]⟩
+  intro i hi
+  have hd := (residue_eq_iff _ _ _).1 hz
+  exact (heq i hi).trans ((residue_eq_iff _ _ _).2 ((modulus_dvd hi.le).trans hd))
 
-private def lt_f (x y : ℤ) : Prop :=
-  ∃ k : ℕ, (∀ j < k, digit j x = digit j y) ∧ twist k (digit k x) < twist k (digit k y)
+lemma open_preimage_Ioi (a : OrderedInt) :
+    @IsOpen ℤ furstenberg ((fun x : ℤ => OrderedInt.mk x) ⁻¹' Ioi a) := by
+  let _ : TopologicalSpace ℤ := furstenberg
+  rw [isOpen_iff_forall_mem_open]
+  intro x hx
+  obtain ⟨k, heq, hlt⟩ := (lt_iff_residue a ⟨x⟩).1 hx
+  refine ⟨progression x (modulus k), ?_, progression_open _ _ (modulus_pos _), by
+    change modulus k ∣ x - x
+    simp⟩
+  intro y hy
+  exact lt_of_agree_right (z := ⟨y⟩) heq hlt ((residue_eq_iff _ _ _).2 hy)
 
-private lemma lt_f_irrefl : ∀ x : ℤ, ¬ lt_f x x := by
-  intro x ⟨k, _, hlt⟩
-  exact Nat.lt_irrefl _ hlt
+lemma open_preimage_Iio (a : OrderedInt) :
+    @IsOpen ℤ furstenberg ((fun x : ℤ => OrderedInt.mk x) ⁻¹' Iio a) := by
+  let _ : TopologicalSpace ℤ := furstenberg
+  rw [isOpen_iff_forall_mem_open]
+  intro x hx
+  obtain ⟨k, heq, hlt⟩ := (lt_iff_residue ⟨x⟩ a).1 hx
+  refine ⟨progression x (modulus k), ?_, progression_open _ _ (modulus_pos _), by
+    change modulus k ∣ x - x
+    simp⟩
+  intro y hy
+  exact lt_of_agree_left (z := ⟨y⟩) heq hlt ((residue_eq_iff _ _ _).2 hy)
 
-private lemma lt_f_trans : ∀ x y z : ℤ, lt_f x y → lt_f y z → lt_f x z := by
-  intro x y z ⟨k₁, h1, hlt1⟩ ⟨k₂, h2, hlt2⟩
-  rcases lt_trichotomy k₁ k₂ with hlt | rfl | hgt
-  · refine ⟨k₁, fun j hj => (h1 j hj).trans (h2 j (lt_trans hj hlt)), ?_⟩
-    rw [← h2 k₁ hlt]
-    exact hlt1
-  · exact ⟨k₁, fun j hj => (h1 j hj).trans (h2 j hj), lt_trans hlt1 hlt2⟩
-  · refine ⟨k₂, fun j hj => (h1 j (lt_trans hj hgt)).trans (h2 j hj), ?_⟩
-    rw [h1 k₂ hgt]
-    exact hlt2
+lemma mk_continuous :
+    @Continuous ℤ OrderedInt furstenberg inferInstance OrderedInt.mk := by
+  let _ : TopologicalSpace ℤ := furstenberg
+  change @Continuous ℤ OrderedInt furstenberg (Preorder.topology OrderedInt) OrderedInt.mk
+  rw [Preorder.topology, continuous_generateFrom_iff]
+  rintro s ⟨a, rfl | rfl⟩
+  · exact open_preimage_Ioi a
+  · exact open_preimage_Iio a
 
-private lemma lt_f_trichotomy : ∀ x y : ℤ, lt_f x y ∨ x = y ∨ lt_f y x := by
-  intro x y
-  by_cases hxy : x = y
-  · exact Or.inr (Or.inl hxy)
-  · classical
-    have hex := exists_digit_ne hxy
-    let k : ℕ := Nat.find hex
-    have hk_ne : digit k x ≠ digit k y := Nat.find_spec hex
-    have hk_min : ∀ j < k, digit j x = digit j y := by
-      intro j hj
-      by_contra hne
-      exact Nat.find_min hex hj hne
-    have htw_ne : twist k (digit k x) ≠ twist k (digit k y) :=
-      fun heq => hk_ne (twist_inj k heq)
-    rcases lt_trichotomy (twist k (digit k x)) (twist k (digit k y)) with h1 | h2 | h3
-    · exact Or.inl ⟨k, hk_min, h1⟩
-    · exact absurd h2 htw_ne
-    · exact Or.inr (Or.inr ⟨k, fun j hj => (hk_min j hj).symm, h3⟩)
+/-- A common initial segment of the residue sequences defines an order-convex set. -/
+lemma agree_of_between {a x b z : OrderedInt} {k : ℕ}
+    (ha : ∀ i ≤ k, residue a.val i = residue x.val i)
+    (hb : ∀ i ≤ k, residue x.val i = residue b.val i)
+    (haz : a < z) (hzb : z < b) : residue x.val k = residue z.val k := by
+  by_contra hne
+  have hex : ∃ i, residue x.val i ≠ residue z.val i := ⟨k, hne⟩
+  let i := Nat.find hex
+  have hi : i ≤ k := Nat.find_min' hex hne
+  have hdiff : residue x.val i ≠ residue z.val i := Nat.find_spec hex
+  have heq : ∀ j < i, residue x.val j = residue z.val j := by
+    intro j hj
+    exact not_ne_iff.mp (Nat.find_min hex hj)
+  rcases lt_or_gt_of_ne hdiff with hlt | hgt
+  · have hbz : b < z := (lt_iff_residue _ _).2 ⟨i,
+      fun j hj => (hb j (hj.le.trans hi)).symm.trans (heq j hj), by
+        rwa [← hb i hi]⟩
+    exact (lt_asymm hbz hzb)
+  · have hza : z < a := (lt_iff_residue _ _).2 ⟨i,
+      fun j hj => ((ha j (hj.le.trans hi)).trans (heq j hj)).symm, by
+        rwa [ha i hi]⟩
+    exact (lt_asymm hza haz)
 
-private lemma shift_digit_eq {K : ℕ} (x : ℤ) (d : ℕ) (hd : d < m K) :
-    let y : ℤ := x + ((d : ℤ) - (digit K x : ℤ)) * (B K : ℤ)
-    (∀ j < K, digit j y = digit j x) ∧ digit K y = d := by
-  intro y
-  refine ⟨fun j hj => digit_add_B_mul_lt hj x _, ?_⟩
-  have h_self := digit_add_B_mul_self K x ((d : ℤ) - (digit K x : ℤ))
-  have hm_pos : (0 : ℤ) < (m K : ℤ) := by exact_mod_cast (by have := m_ge_five K; omega : 0 < m K)
-  have hx_eq : x / (B K : ℤ) + ((d : ℤ) - (digit K x : ℤ)) =
-      (d : ℤ) + (m K : ℤ) * ((x / (B K : ℤ)) / (m K : ℤ)) := by
-    rw [digit_cast]
-    have := Int.mul_ediv_add_emod (x / (B K : ℤ)) (m K : ℤ)
-    linarith
-  have hmod : (x / (B K : ℤ) + ((d : ℤ) - (digit K x : ℤ))) % (m K : ℤ) = (d : ℤ) := by
-    rw [hx_eq, Int.add_mul_emod_self_left]
-    exact Int.emod_eq_of_lt (Int.natCast_nonneg d) (by exact_mod_cast hd)
-  rw [hmod] at h_self
-  exact Int.ofNat.inj h_self
+lemma val_continuous :
+    @Continuous OrderedInt ℤ inferInstance furstenberg OrderedInt.val := by
+  rw [furstenberg, continuous_generateFrom_iff]
+  rintro s ⟨a, b, hb, rfl⟩
+  let k := b.toNat
+  have hk : (k : ℤ) = b := Int.toNat_of_nonneg hb.le
+  have hdvd : b ∣ modulus k := by
+    rw [← hk]
+    unfold modulus
+    exact_mod_cast Nat.dvd_factorial (show 0 < k by omega) (Nat.le_add_right k 4)
+  rw [isOpen_iff_forall_mem_open]
+  intro x hx
+  obtain ⟨l, r, hl, hr, heql, heqr⟩ := neighbors x k
+  refine ⟨Ioo l r, ?_, isOpen_Ioo, hl, hr⟩
+  intro z hz
+  have h := (residue_eq_iff _ _ _).1 (agree_of_between heql heqr hz.1 hz.2)
+  change b ∣ z.val - a
+  change b ∣ x.val - a at hx
+  convert Int.dvd_add (hdvd.trans h) hx using 1
+  ring
 
-private lemma exists_lt_f_in_coset (K₀ : ℕ) (x : ℤ) :
-    ∃ y : ℤ, (B K₀ : ℤ) ∣ y - x ∧ lt_f y x := by
-  obtain ⟨K₁, hK₁⟩ := digit_tail x
-  let K : ℕ := max K₀ K₁
-  have hKx := hK₁ K (le_max_right _ _)
-  have htw := twist_tail_bounds K hKx
-  have h1_lt : 1 < m K := by have := m_ge_five K; omega
-  obtain ⟨hprev, hdig⟩ := shift_digit_eq x 1 h1_lt
-  let y : ℤ := x + (((1 : ℕ) : ℤ) - (digit K x : ℤ)) * (B K : ℤ)
-  have hprev' : ∀ j < K, digit j y = digit j x := hprev
-  have hdig' : digit K y = 1 := hdig
-  refine ⟨y, ?_, K, hprev', ?_⟩
-  · have hdvd : (B K₀ : ℤ) ∣ (B K : ℤ) := by exact_mod_cast B_dvd_B_of_le (le_max_left _ _)
-    rcases hdvd with ⟨q, hq⟩
-    refine ⟨(((1 : ℕ) : ℤ) - (digit K x : ℤ)) * q, ?_⟩
-    dsimp [y]; rw [hq]; ring
-  · rw [hdig', twist_one]
-    omega
+noncomputable def intHomeomorph : @Homeomorph ℤ OrderedInt furstenberg inferInstance := by
+  letI : TopologicalSpace ℤ := furstenberg
+  exact
+    { toFun := OrderedInt.mk
+      invFun := OrderedInt.val
+      left_inv := fun _ => rfl
+      right_inv := fun x => by cases x; rfl
+      continuous_toFun := mk_continuous
+      continuous_invFun := val_continuous }
 
-private lemma exists_gt_f_in_coset (K₀ : ℕ) (x : ℤ) :
-    ∃ z : ℤ, (B K₀ : ℤ) ∣ z - x ∧ lt_f x z := by
-  obtain ⟨K₁, hK₁⟩ := digit_tail x
-  let K : ℕ := max K₀ K₁
-  have hKx := hK₁ K (le_max_right _ _)
-  have htw := twist_tail_bounds K hKx
-  have h2_lt : 2 < m K := by have := m_ge_five K; omega
-  obtain ⟨hprev, hdig⟩ := shift_digit_eq x 2 h2_lt
-  let z : ℤ := x + (((2 : ℕ) : ℤ) - (digit K x : ℤ)) * (B K : ℤ)
-  have hprev' : ∀ j < K, digit j z = digit j x := hprev
-  have hdig' : digit K z = 2 := hdig
-  refine ⟨z, ?_, K, fun j hj => (hprev' j hj).symm, ?_⟩
-  · have hdvd : (B K₀ : ℤ) ∣ (B K : ℤ) := by exact_mod_cast B_dvd_B_of_le (le_max_left _ _)
-    rcases hdvd with ⟨q, hq⟩
-    refine ⟨(((2 : ℕ) : ℤ) - (digit K x : ℤ)) * q, ?_⟩
-    dsimp [z]; rw [hq]; ring
-  · rw [hdig', twist_two]
-    have hm := m_ge_five K
-    omega
+end OMA.Mo243932
 
-private lemma exists_between_f {x y : ℤ} (hxy : lt_f x y) :
-    ∃ z : ℤ, lt_f x z ∧ lt_f z y := by
-  rcases hxy with ⟨k, hk_eq, hk_lt⟩
-  obtain ⟨K₁, hK₁⟩ := digit_tail x
-  let K : ℕ := max (k + 1) K₁
-  have hKx := hK₁ K (le_max_right _ _)
-  have htw := twist_tail_bounds K hKx
-  have h2_lt : 2 < m K := by have := m_ge_five K; omega
-  obtain ⟨hprev, hdig⟩ := shift_digit_eq x 2 h2_lt
-  let z : ℤ := x + (((2 : ℕ) : ℤ) - (digit K x : ℤ)) * (B K : ℤ)
-  have hprev' : ∀ j < K, digit j z = digit j x := hprev
-  have hdig' : digit K z = 2 := hdig
-  refine ⟨z, ⟨K, fun j hj => (hprev' j hj).symm, ?_⟩, ⟨k, fun j hj => ?_, ?_⟩⟩
-  · rw [hdig', twist_two]
-    have hm := m_ge_five K
-    omega
-  · exact (hprev' j (lt_of_lt_of_le hj (Nat.le_trans (Nat.le_succ k) (le_max_left _ _)))).trans
-      (hk_eq j hj)
-  · rw [hprev' k (lt_of_lt_of_le (Nat.lt_succ_self k) (le_max_left _ _))]
-    exact hk_lt
-
-private def Furst : Type := ℤ
-private def toZ (x : Furst) : ℤ := x
-private def ofZ (x : ℤ) : Furst := x
-
-theorem main_proof :
-    let furstTop : TopologicalSpace ℤ :=
-      TopologicalSpace.generateFrom {S : Set ℤ | ∃ (a b : ℤ), 0 < b ∧ S = {n : ℤ | b ∣ n - a}}
-    Nonempty (@Homeomorph ℤ ℚ furstTop inferInstance) := by
-  classical
-  intro furstTop
-  have hsto : IsStrictTotalOrder Furst (fun a b : Furst => lt_f (toZ a) (toZ b)) :=
-    { irrefl := fun a => lt_f_irrefl (toZ a),
-      trans := fun a b c => lt_f_trans (toZ a) (toZ b) (toZ c),
-      trichotomous := fun a b hab hba => by
-        rcases lt_f_trichotomy (toZ a) (toZ b) with h | heq | h
-        · exact absurd h hab
-        · exact heq
-        · exact absurd h hba }
-  let _instOrd : LinearOrder Furst :=
-    @linearOrderOfSTO Furst (fun a b : Furst => lt_f (toZ a) (toZ b))
-      hsto (fun _ _ => Classical.propDecidable _)
-  have h_lt_eq : ∀ x y : Furst, (x < y) ↔ lt_f (toZ x) (toZ y) := fun _ _ => Iff.rfl
-  have : Countable Furst := inferInstanceAs (Countable ℤ)
-  have : Nonempty Furst := ⟨ofZ 0⟩
-  have : NoMinOrder Furst := ⟨fun x => by
-    obtain ⟨y, _, hyx⟩ := exists_lt_f_in_coset 0 (toZ x)
-    exact ⟨ofZ y, hyx⟩⟩
-  have : NoMaxOrder Furst := ⟨fun x => by
-    obtain ⟨z, _, hxz⟩ := exists_gt_f_in_coset 0 (toZ x)
-    exact ⟨ofZ z, hxz⟩⟩
-  have : DenselyOrdered Furst := ⟨fun x y hxy => by
-    obtain ⟨z, h1, h2⟩ := exists_between_f hxy
-    exact ⟨ofZ z, h1, h2⟩⟩
-  let furstTopF : TopologicalSpace Furst :=
-    TopologicalSpace.generateFrom
-      {S : Set Furst | ∃ (a b : ℤ), 0 < b ∧ S = {n : Furst | b ∣ toZ n - a}}
-  have htop_le : furstTopF ≤ Preorder.topology Furst := by
-    rw [Preorder.topology, TopologicalSpace.le_generateFrom_iff_subset_isOpen]
-    rintro s ⟨a, rfl | rfl⟩
-    · let _instT : TopologicalSpace Furst := furstTopF
-      change IsOpen (Set.Ioi a)
-      rw [isOpen_iff_forall_mem_open]
-      intro w hw
-      rw [Set.mem_Ioi, h_lt_eq] at hw
-      rcases hw with ⟨k, hk_eq, hk_lt⟩
-      refine ⟨{n : Furst | (B (k + 1) : ℤ) ∣ toZ n - toZ w}, fun u hu => ?_, ?_, ?_⟩
-      · change lt_f (toZ a) (toZ u)
-        have hmod : toZ u % (B (k + 1) : ℤ) = toZ w % (B (k + 1) : ℤ) := by
-          rcases hu with ⟨q, hq⟩
-          have huw : toZ u = toZ w + (B (k + 1) : ℤ) * q := by linarith
-          rw [huw, Int.add_mul_emod_self_left]
-        have hdig := (mod_B_eq_iff (k + 1) (toZ u) (toZ w)).mp hmod
-        refine ⟨k, fun j hj => (hk_eq j hj).trans (hdig j (Nat.lt_succ_of_lt hj)).symm, ?_⟩
-        rw [hdig k (Nat.lt_succ_self k)]
-        exact hk_lt
-      · exact TopologicalSpace.isOpen_generateFrom_of_mem ⟨toZ w, (B (k + 1) : ℤ),
-          by exact_mod_cast B_pos (k + 1), rfl⟩
-      · exact ⟨0, by simp⟩
-    · let _instT : TopologicalSpace Furst := furstTopF
-      change IsOpen (Set.Iio a)
-      rw [isOpen_iff_forall_mem_open]
-      intro w hw
-      rw [Set.mem_Iio, h_lt_eq] at hw
-      rcases hw with ⟨k, hk_eq, hk_lt⟩
-      refine ⟨{n : Furst | (B (k + 1) : ℤ) ∣ toZ n - toZ w}, fun u hu => ?_, ?_, ?_⟩
-      · change lt_f (toZ u) (toZ a)
-        have hmod : toZ u % (B (k + 1) : ℤ) = toZ w % (B (k + 1) : ℤ) := by
-          rcases hu with ⟨q, hq⟩
-          have huw : toZ u = toZ w + (B (k + 1) : ℤ) * q := by linarith
-          rw [huw, Int.add_mul_emod_self_left]
-        have hdig := (mod_B_eq_iff (k + 1) (toZ u) (toZ w)).mp hmod
-        refine ⟨k, fun j hj => (hdig j (Nat.lt_succ_of_lt hj)).trans (hk_eq j hj), ?_⟩
-        rw [hdig k (Nat.lt_succ_self k)]
-        exact hk_lt
-      · exact TopologicalSpace.isOpen_generateFrom_of_mem ⟨toZ w, (B (k + 1) : ℤ),
-          by exact_mod_cast B_pos (k + 1), rfl⟩
-      · exact ⟨0, by simp⟩
-  have hle_top : Preorder.topology Furst ≤ furstTopF := by
-    rw [TopologicalSpace.le_generateFrom_iff_subset_isOpen]
-    rintro s ⟨a, b, hb, rfl⟩
-    let _instPreTop : TopologicalSpace Furst := Preorder.topology Furst
-    have : OrderTopology Furst := ⟨rfl⟩
-    change IsOpen {n : Furst | b ∣ toZ n - a}
-    rw [isOpen_iff_forall_mem_open]
-    intro w hw
-    obtain ⟨k, hbk⟩ := exists_dvd_B hb
-    obtain ⟨y, hyw_dvd, hyw_lt⟩ := exists_lt_f_in_coset k (toZ w)
-    obtain ⟨z, hzw_dvd, hwz_lt⟩ := exists_gt_f_in_coset k (toZ w)
-    refine ⟨Set.Ioo (ofZ y) (ofZ z), fun u hu => ?_, isOpen_Ioo, ⟨hyw_lt, hwz_lt⟩⟩
-    have hu' : lt_f y (toZ u) ∧ lt_f (toZ u) z := hu
-    have hmod_uw : (B k : ℤ) ∣ toZ u - toZ w := by
-      by_contra hdvd
-      have hne : toZ u % (B k : ℤ) ≠ toZ w % (B k : ℤ) := fun heq =>
-        hdvd (Int.dvd_iff_emod_eq_zero.mpr (by rw [Int.sub_emod, heq, sub_self, Int.zero_emod]))
-      have hnot := mt (mod_B_eq_iff k (toZ u) (toZ w)).mpr hne
-      push Not at hnot
-      have hex : ∃ j < k, digit j (toZ u) ≠ digit j (toZ w) := hnot
-      let j₀ : ℕ := Nat.find hex
-      have hj₀_lt : j₀ < k := (Nat.find_spec hex).1
-      have hj₀_ne : digit j₀ (toZ u) ≠ digit j₀ (toZ w) := (Nat.find_spec hex).2
-      have hj₀_min : ∀ j < j₀, digit j (toZ u) = digit j (toZ w) := fun j hj => by
-        by_contra hne_j
-        exact Nat.find_min hex hj ⟨lt_trans hj hj₀_lt, hne_j⟩
-      have hyw_mod : y % (B k : ℤ) = toZ w % (B k : ℤ) := by
-        rcases hyw_dvd with ⟨q, hq⟩
-        rw [show y = toZ w + (B k : ℤ) * q by linarith, Int.add_mul_emod_self_left]
-      have hzw_mod : z % (B k : ℤ) = toZ w % (B k : ℤ) := by
-        rcases hzw_dvd with ⟨q, hq⟩
-        rw [show z = toZ w + (B k : ℤ) * q by linarith, Int.add_mul_emod_self_left]
-      have hyw_dig := (mod_B_eq_iff k y (toZ w)).mp hyw_mod
-      have hzw_dig := (mod_B_eq_iff k z (toZ w)).mp hzw_mod
-      have htw_ne : twist j₀ (digit j₀ (toZ u)) ≠ twist j₀ (digit j₀ (toZ w)) :=
-        fun heq => hj₀_ne (twist_inj j₀ heq)
-      rcases lt_trichotomy (twist j₀ (digit j₀ (toZ u))) (twist j₀ (digit j₀ (toZ w))) with hlt | heq | hgt
-      · have huy : lt_f (toZ u) y := ⟨j₀, fun j hj => (hj₀_min j hj).trans
-          (hyw_dig j (lt_trans hj hj₀_lt)).symm, by rw [hyw_dig j₀ hj₀_lt]; exact hlt⟩
-        exact lt_f_irrefl y (lt_f_trans y (toZ u) y hu'.1 huy)
-      · exact htw_ne heq
-      · have hzu : lt_f z (toZ u) := ⟨j₀, fun j hj => (hzw_dig j (lt_trans hj hj₀_lt)).trans
-          (hj₀_min j hj).symm, by rw [hzw_dig j₀ hj₀_lt]; exact hgt⟩
-        exact lt_f_irrefl z (lt_f_trans z (toZ u) z hzu hu'.2)
-    have hbuw : b ∣ toZ u - toZ w := dvd_trans hbk hmod_uw
-    have hbua : b ∣ (toZ u - toZ w) + (toZ w - a) := dvd_add hbuw hw
-    simpa [sub_add_sub_cancel] using hbua
-  have htop_eq : furstTopF = Preorder.topology Furst :=
-    le_antisymm htop_le hle_top
-  let _instFurstTop : TopologicalSpace Furst := furstTopF
-  have : OrderTopology Furst := ⟨htop_eq⟩
-  obtain ⟨e⟩ := Order.iso_of_countable_dense Furst ℚ
-  let eH : @Homeomorph Furst ℚ furstTopF inferInstance := e.toHomeomorph
-  exact ⟨{
-    toFun := fun n => eH (ofZ n)
-    invFun := fun q => toZ (eH.symm q)
-    left_inv := eH.left_inv
-    right_inv := eH.right_inv
-    continuous_toFun := eH.continuous_toFun
-    continuous_invFun := eH.continuous_invFun
-  }⟩
-
-end OMA.P_mo_243932
-
-theorem OMA.solution : type_of% @OMA.S_mo_243932.main :=
-  OMA.P_mo_243932.main_proof
+theorem OMA.solution : type_of% @OMA.S_mo_243932.main := by
+  let _ : TopologicalSpace ℤ := OMA.Mo243932.furstenberg
+  obtain ⟨e⟩ := Order.iso_of_countable_dense OMA.Mo243932.OrderedInt ℚ
+  exact ⟨OMA.Mo243932.intHomeomorph.trans e.toHomeomorph⟩

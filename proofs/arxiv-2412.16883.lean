@@ -1,257 +1,156 @@
 import OMAStatements.S_arxiv_2412_16883
-import Mathlib
-
-namespace OMA.P_arxiv_2412_16883
 
 open MeasureTheory Filter
 open scoped Topology
+
+namespace OMA.S_arxiv_2412_16883
+
+private lemma q0 {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) :
+    ‖Real.exp (-(r ^ 2) / 2) - Real.exp (-(s ^ 2) / 2)‖ ≤ ‖r - s‖ := by
+  have hderiv (x : ℝ) :
+      HasDerivAt (fun t : ℝ => Real.exp (-(t ^ 2) / 2))
+        (Real.exp (-(x ^ 2) / 2) * (-x)) x := by
+    convert (((hasDerivAt_id x).pow 2).neg.div_const 2).exp using 1 <;> simp
+    ring
+  have hbound (x : ℝ) (hx : x ∈ Set.Ici (0 : ℝ)) :
+      ‖Real.exp (-(x ^ 2) / 2) * (-x)‖ ≤ 1 := by
+    have hx' : 0 ≤ x := hx
+    rw [norm_mul, Real.norm_eq_abs, Real.abs_exp, norm_neg, Real.norm_of_nonneg hx',
+      neg_div, Real.exp_neg, inv_mul_eq_div, div_le_iff₀ (Real.exp_pos _), one_mul]
+    exact (show x ≤ x ^ 2 / 2 + 1 by nlinarith [sq_nonneg (x - 1)]).trans
+      (Real.add_one_le_exp _)
+  simpa only [one_mul] using
+    (convex_Ici (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
+      (fun x _ => (hderiv x).hasDerivWithinAt) hbound hs hr
+
+private lemma q1 {X : Type} {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
+    (G H : X → EuclideanSpace ℝ (Fin d)) (w : X) :
+    ‖likelihood y G w - likelihood y H w‖ ≤ ‖H w - G w‖ := by
+  unfold likelihood
+  refine (q0 (norm_nonneg _) (norm_nonneg _)).trans ?_
+  rw [Real.norm_eq_abs]
+  calc
+    |‖y - G w‖ - ‖y - H w‖| ≤ ‖(y - G w) - (y - H w)‖ := abs_norm_sub_norm_le _ _
+    _ = ‖H w - G w‖ := by rw [show (y - G w) - (y - H w) = H w - G w by abel]
+
+private lemma q2 {X : Type} [MeasurableSpace X] {μ : Measure X}
+    [IsProbabilityMeasure μ] {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
+    {G : X → EuclideanSpace ℝ (Fin d)} (hG : Measurable G) :
+    Integrable (likelihood y G) μ := by
+  have hL : Measurable (likelihood y G) := by
+    unfold likelihood
+    fun_prop
+  refine (integrable_const (1 : ℝ)).mono' hL.aestronglyMeasurable (ae_of_all _ fun w => ?_)
+  rw [likelihood, Real.norm_eq_abs, Real.abs_exp, Real.exp_le_one_iff]
+  exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) (by norm_num)
+
+private lemma q3 {X : Type} [MeasurableSpace X] {μ : Measure X}
+    [IsProbabilityMeasure μ] {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
+    {G H : X → EuclideanSpace ℝ (Fin d)} (hG : Measurable G) (hH : Measurable H)
+    {ε : ℝ} (hε : 0 ≤ ε) (herr : eLpNorm (H - G) 2 μ ≤ ENNReal.ofReal ε) :
+    (∫ w, ‖likelihood y G w - likelihood y H w‖ ∂μ) ≤ ε := by
+  have hi : Integrable (likelihood y G - likelihood y H) μ :=
+    (q2 y hG).sub (q2 y hH)
+  apply (ENNReal.ofReal_le_ofReal_iff hε).mp
+  change ENNReal.ofReal (∫ w, ‖(likelihood y G - likelihood y H) w‖ ∂μ) ≤ ENNReal.ofReal ε
+  rw [ofReal_integral_norm_eq_lintegral_enorm hi, ← eLpNorm_one_eq_lintegral_enorm]
+  exact (eLpNorm_mono (q1 y G H)).trans
+    ((eLpNorm_le_eLpNorm_of_exponent_le (by norm_num) (hH.sub hG).aestronglyMeasurable).trans herr)
+
+private lemma q4 {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) :
+    (Real.sqrt u - Real.sqrt v) ^ 2 ≤ |u - v| := by
+  have hsum : 0 ≤ Real.sqrt u + Real.sqrt v := by positivity
+  have hdiff : |Real.sqrt u - Real.sqrt v| ≤ Real.sqrt u + Real.sqrt v :=
+    abs_le.mpr ⟨by linarith [Real.sqrt_nonneg u], by linarith [Real.sqrt_nonneg v]⟩
+  calc
+    (Real.sqrt u - Real.sqrt v) ^ 2 = |Real.sqrt u - Real.sqrt v| * |Real.sqrt u - Real.sqrt v| := by
+      rw [← abs_mul, ← sq, abs_of_nonneg (sq_nonneg _)]
+    _ ≤ |Real.sqrt u - Real.sqrt v| * (Real.sqrt u + Real.sqrt v) :=
+      mul_le_mul_of_nonneg_left hdiff (abs_nonneg _)
+    _ = |u - v| := by
+      rw [← abs_of_nonneg hsum, ← abs_mul]
+      congr 1
+      calc
+        (Real.sqrt u - Real.sqrt v) * (Real.sqrt u + Real.sqrt v) =
+            Real.sqrt u ^ 2 - Real.sqrt v ^ 2 := by ring
+        _ = u - v := by rw [Real.sq_sqrt hu, Real.sq_sqrt hv]
+
+private lemma q5 {X : Type} [MeasurableSpace X] {μ : Measure X}
+    {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrable g μ)
+    (hf₀ : ∀ x, 0 ≤ f x) (hg₀ : ∀ x, 0 ≤ g x)
+    (hF : 0 < ∫ x, f x ∂μ) (hG : 0 < ∫ x, g x ∂μ) :
+    (∫ x, (Real.sqrt (f x / (∫ w, f w ∂μ)) - Real.sqrt (g x / (∫ w, g w ∂μ))) ^ 2 ∂μ)
+      ≤ 2 * (∫ x, ‖f x - g x‖ ∂μ) / (∫ x, f x ∂μ) := by
+  let F := ∫ x, f x ∂μ
+  let G := ∫ x, g x ∂μ
+  let e := ∫ x, ‖f x - g x‖ ∂μ
+  change 0 < F at hF
+  change 0 < G at hG
+  change (∫ x, (Real.sqrt (f x / F) - Real.sqrt (g x / G)) ^ 2 ∂μ) ≤ 2 * e / F
+  have hEvidence : |G - F| ≤ e := by
+    rw [abs_sub_comm, ← Real.norm_eq_abs]
+    change ‖(∫ x, f x ∂μ) - (∫ x, g x ∂μ)‖ ≤ e
+    rw [← integral_sub hf hg]
+    exact norm_integral_le_integral_norm _
+  have hError : Integrable (fun x => ‖f x - g x‖) μ := (hf.sub hg).norm
+  have hCorrection : Integrable (fun x => |G - F| * (g x / G)) μ :=
+    (hg.div_const G).const_mul _
+  have hMajorant : Integrable (fun x => (‖f x - g x‖ + |G - F| * (g x / G)) / F) μ :=
+    (hError.add hCorrection).div_const _
+  have hPointwise (x : X) :
+      (Real.sqrt (f x / F) - Real.sqrt (g x / G)) ^ 2 ≤
+        (‖f x - g x‖ + |G - F| * (g x / G)) / F := by
+    have hfg : 0 ≤ g x / G := div_nonneg (hg₀ x) hG.le
+    refine (q4 (div_nonneg (hf₀ x) hF.le) hfg).trans ?_
+    have hsplit : f x / F - g x / G = ((f x - g x) + (G - F) * (g x / G)) / F := by
+      field_simp [hF.ne', hG.ne']
+      ring
+    rw [hsplit, abs_div, abs_of_pos hF]
+    apply div_le_div_of_nonneg_right _ hF.le
+    simpa only [abs_mul, abs_of_nonneg hfg, Real.norm_eq_abs] using
+      abs_add_le (f x - g x) ((G - F) * (g x / G))
+  have hSquare : Integrable (fun x => (Real.sqrt (f x / F) - Real.sqrt (g x / G)) ^ 2) μ := by
+    refine hMajorant.mono' ?_ (ae_of_all _ fun x => ?_)
+    · exact (((hf.div_const F).aemeasurable.sqrt.sub
+        (hg.div_const G).aemeasurable.sqrt).pow_const (2 : ℕ)).aestronglyMeasurable
+    · rw [Real.norm_of_nonneg (sq_nonneg _)]
+      exact hPointwise x
+  have hNormalized : (∫ x, g x / G ∂μ) = 1 := by
+    rw [integral_div]
+    exact div_self hG.ne'
+  calc
+    _ ≤ ∫ x, (‖f x - g x‖ + |G - F| * (g x / G)) / F ∂μ :=
+      integral_mono hSquare hMajorant hPointwise
+    _ = (e + |G - F|) / F := by
+      rw [integral_div, integral_add hError hCorrection, integral_const_mul, hNormalized, mul_one]
+    _ ≤ 2 * e / F := by
+      exact div_le_div_of_nonneg_right (by linarith) hF.le
+
+end OMA.S_arxiv_2412_16883
+
 open OMA.S_arxiv_2412_16883
 
-lemma gauss_lip (t s : ℝ) :
-    |Real.exp (-(t ^ 2) / 4) - Real.exp (-(s ^ 2) / 4)| ≤ |t - s| := by
-  have hd : ∀ x : ℝ, HasDerivAt (fun t : ℝ => Real.exp (-(t ^ 2) / 4))
-      (Real.exp (-(x ^ 2) / 4) * (-(2 * x) / 4)) x := by
-    intro x
-    have h1 : HasDerivAt (fun t : ℝ => -(t ^ 2) / 4) (-(2 * x) / 4) x := by
-      have := ((hasDerivAt_pow 2 x).neg).div_const 4
-      simpa using this
-    exact h1.exp
-  have hL : LipschitzWith 1 (fun t : ℝ => Real.exp (-(t ^ 2) / 4)) := by
-    apply lipschitzWith_of_nnnorm_deriv_le (fun x => (hd x).differentiableAt)
-    intro x
-    rw [(hd x).deriv, ← NNReal.coe_le_coe, coe_nnnorm, Real.norm_eq_abs]
-    simp only [NNReal.coe_one]
-    have he : 0 < Real.exp (-(x ^ 2) / 4) := Real.exp_pos _
-    have h2 : |x| / 2 ≤ Real.exp (x ^ 2 / 4) := by
-      have := Real.add_one_le_exp (x ^ 2 / 4)
-      have hx : x ^ 2 = |x| ^ 2 := (sq_abs x).symm
-      nlinarith [sq_nonneg (|x| - 2), abs_nonneg x]
-    have h3 : Real.exp (-(x ^ 2) / 4) * Real.exp (x ^ 2 / 4) = 1 := by
-      rw [← Real.exp_add]; ring_nf; simp
-    rw [abs_mul, abs_of_pos he, abs_div, abs_neg, abs_mul]
-    norm_num
-    nlinarith [abs_nonneg x]
-  have := hL.dist_le_mul t s
-  simpa [Real.dist_eq] using this
-
-lemma sqrt_lik {X : Type} {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
-    (G : X → EuclideanSpace ℝ (Fin d)) (w : X) :
-    Real.sqrt (likelihood y G w) = Real.exp (-(‖y - G w‖ ^ 2) / 4) := by
-  unfold likelihood
-  rw [← Real.exp_half]
-  congr 1
-  ring
-
-lemma lik_pos {X : Type} {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
-    (G : X → EuclideanSpace ℝ (Fin d)) (w : X) : 0 < likelihood y G w :=
-  Real.exp_pos _
-
-lemma lik_le_one {X : Type} {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
-    (G : X → EuclideanSpace ℝ (Fin d)) (w : X) : likelihood y G w ≤ 1 := by
-  unfold likelihood
-  rw [Real.exp_le_one_iff]
-  have := sq_nonneg ‖y - G w‖
-  linarith
-
-lemma sqrt_lik_sub {X : Type} {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
-    (G H : X → EuclideanSpace ℝ (Fin d)) (w : X) :
-    |Real.sqrt (likelihood y G w) - Real.sqrt (likelihood y H w)| ≤ ‖H w - G w‖ := by
-  rw [sqrt_lik, sqrt_lik]
-  refine (gauss_lip _ _).trans ?_
-  have := abs_norm_sub_norm_le (y - G w) (y - H w)
-  have e : y - G w - (y - H w) = H w - G w := by abel
-  rw [e] at this
-  exact this
-
-lemma lik_sub {X : Type} {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
-    (G H : X → EuclideanSpace ℝ (Fin d)) (w : X) :
-    |likelihood y G w - likelihood y H w| ≤ 2 * ‖H w - G w‖ := by
-  have hG := Real.sq_sqrt (lik_pos y G w).le
-  have hH := Real.sq_sqrt (lik_pos y H w).le
-  have s1 := Real.sqrt_le_one.mpr (lik_le_one y G w)
-  have s2 := Real.sqrt_le_one.mpr (lik_le_one y H w)
-  have n1 := Real.sqrt_nonneg (likelihood y G w)
-  have n2 := Real.sqrt_nonneg (likelihood y H w)
-  have hb := sqrt_lik_sub y G H w
-  set a := Real.sqrt (likelihood y G w)
-  set b := Real.sqrt (likelihood y H w)
-  have e : likelihood y G w - likelihood y H w = (a - b) * (a + b) := by
-    rw [← hG, ← hH]; ring
-  rw [e, abs_mul, abs_of_nonneg (by linarith : (0 : ℝ) ≤ a + b)]
-  have := abs_nonneg (a - b)
-  nlinarith
-
-lemma lik_meas {X : Type} [MeasurableSpace X] {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
-    (G : X → EuclideanSpace ℝ (Fin d)) (hG : Measurable G) :
-    Measurable (likelihood y G) := by
-  unfold likelihood
-  exact Real.measurable_exp.comp ((((hG.const_sub y).norm).pow_const 2).neg.div_const 2)
-
-lemma lik_int {X : Type} [MeasurableSpace X] {d : ℕ} (μ : Measure X) [IsFiniteMeasure μ]
-    (y : EuclideanSpace ℝ (Fin d))
-    (G : X → EuclideanSpace ℝ (Fin d)) (hG : Measurable G) :
-    Integrable (likelihood y G) μ := by
-  refine Integrable.of_bound (lik_meas y G hG).aestronglyMeasurable 1 (ae_of_all _ fun w => ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (lik_pos y G w)]
-  exact lik_le_one y G w
-
-lemma evidence_pos {X : Type} [MeasurableSpace X] {d : ℕ} (μ : Measure X)
-    [IsProbabilityMeasure μ] (y : EuclideanSpace ℝ (Fin d))
-    (G : X → EuclideanSpace ℝ (Fin d)) (hG : Measurable G) : 0 < evidence μ y G := by
-  unfold evidence
-  rw [integral_pos_iff_support_of_nonneg (fun w => (lik_pos y G w).le) (lik_int μ y G hG)]
-  have : Function.support (likelihood y G) = Set.univ := by
-    ext w; simp [(lik_pos y G w).ne']
-  rw [this]
-  simp
-
-lemma l2_bound {X : Type} [MeasurableSpace X] {d : ℕ} (μ : Measure X)
-    (f : X → EuclideanSpace ℝ (Fin d)) (hf : Measurable f) (ε : ℝ) (hε : 0 < ε)
-    (h : eLpNorm f 2 μ ≤ ENNReal.ofReal ε) :
-    MemLp f 2 μ ∧ ∫ w, ‖f w‖ ^ 2 ∂μ ≤ ε ^ 2 := by
-  have hm : MemLp f 2 μ := ⟨hf.aestronglyMeasurable, lt_of_le_of_lt h ENNReal.ofReal_lt_top⟩
-  refine ⟨hm, ?_⟩
-  have e := hm.eLpNorm_eq_integral_rpow_norm (by norm_num) (by norm_num)
-  rw [e] at h
-  have h2 : ((2 : ENNReal)).toReal = 2 := by norm_num
-  simp only [h2] at h
-  have hI : 0 ≤ ∫ w, ‖f w‖ ^ (2 : ℝ) ∂μ := integral_nonneg fun w => by positivity
-  rw [ENNReal.ofReal_le_ofReal_iff hε.le] at h
-  have e2 : (fun w => ‖f w‖ ^ (2 : ℝ)) = fun w => ‖f w‖ ^ 2 := by
-    funext w; exact Real.rpow_two _
-  rw [e2] at h hI
-  have hs : (∫ w, ‖f w‖ ^ 2 ∂μ) ^ (2 : ℝ)⁻¹ = Real.sqrt (∫ w, ‖f w‖ ^ 2 ∂μ) := by
-    rw [Real.sqrt_eq_rpow]; norm_num
-  rw [hs] at h
-  have := Real.sq_sqrt hI
-  nlinarith [Real.sqrt_nonneg (∫ w, ‖f w‖ ^ 2 ∂μ)]
-
-lemma evidence_diff {X : Type} [MeasurableSpace X] {d : ℕ} (μ : Measure X)
-    [IsProbabilityMeasure μ] (y : EuclideanSpace ℝ (Fin d))
-    (G H : X → EuclideanSpace ℝ (Fin d)) (hG : Measurable G) (hH : Measurable H)
-    (hm : MemLp (H - G) 2 μ) (ε : ℝ) (hε : 0 < ε)
-    (hI : ∫ w, ‖(H - G) w‖ ^ 2 ∂μ ≤ ε ^ 2) :
-    |evidence μ y G - evidence μ y H| ≤ 2 * ε := by
-  unfold evidence
-  rw [← integral_sub (lik_int μ y G hG) (lik_int μ y H hH)]
-  have hsq : Integrable (fun w => ‖(H - G) w‖ ^ 2) μ := hm.integrable_norm_pow' (p := 2)
-  have hbi : Integrable (fun w => ε + ‖(H - G) w‖ ^ 2 / ε) μ :=
-    (integrable_const ε).add (hsq.div_const ε)
-  calc |∫ w, (likelihood y G w - likelihood y H w) ∂μ|
-      ≤ ∫ w, |likelihood y G w - likelihood y H w| ∂μ := abs_integral_le_integral_abs
-    _ ≤ ∫ w, (ε + ‖(H - G) w‖ ^ 2 / ε) ∂μ := by
-        refine integral_mono_of_nonneg (ae_of_all _ fun w => abs_nonneg _) hbi
-          (ae_of_all _ fun w => ?_)
-        have h1 := lik_sub y G H w
-        have h2 : 2 * ‖(H - G) w‖ ≤ ε + ‖(H - G) w‖ ^ 2 / ε := by
-          have h3 : 2 * ‖(H - G) w‖ - ε ≤ ‖(H - G) w‖ ^ 2 / ε := by
-            rw [le_div_iff₀ hε]
-            nlinarith [sq_nonneg (‖(H - G) w‖ - ε)]
-          linarith
-        simp only [Pi.sub_apply] at h2 ⊢
-        linarith
-    _ = ε + (∫ w, ‖(H - G) w‖ ^ 2 ∂μ) / ε := by
-        rw [integral_add (integrable_const ε) (hsq.div_const ε), integral_const,
-          integral_div]
-        simp
-    _ ≤ 2 * ε := by
-        have : (∫ w, ‖(H - G) w‖ ^ 2 ∂μ) / ε ≤ ε := by
-          rw [div_le_iff₀ hε]; nlinarith
-        linarith
-
-lemma hell_bound {X : Type} [MeasurableSpace X] {d : ℕ} (μ : Measure X)
-    [IsProbabilityMeasure μ] (y : EuclideanSpace ℝ (Fin d))
-    (G H : X → EuclideanSpace ℝ (Fin d)) (hG : Measurable G)
-    (hm : MemLp (H - G) 2 μ) :
-    ∫ w, (Real.sqrt (likelihood y G w / evidence μ y G) -
-          Real.sqrt (likelihood y H w / evidence μ y H)) ^ 2 ∂μ ≤
-      2 / evidence μ y G * ∫ w, ‖(H - G) w‖ ^ 2 ∂μ +
-        2 * (1 / Real.sqrt (evidence μ y G) - 1 / Real.sqrt (evidence μ y H)) ^ 2 := by
-  have ha := evidence_pos μ y G hG
-  set a := evidence μ y G
-  set b := evidence μ y H
-  set D := 1 / Real.sqrt a - 1 / Real.sqrt b
-  have hsq : Integrable (fun w => ‖(H - G) w‖ ^ 2) μ := hm.integrable_norm_pow' (p := 2)
-  have hbi : Integrable (fun w => 2 / a * ‖(H - G) w‖ ^ 2 + 2 * D ^ 2) μ :=
-    (hsq.const_mul (2 / a)).add (integrable_const _)
-  calc _ ≤ ∫ w, (2 / a * ‖(H - G) w‖ ^ 2 + 2 * D ^ 2) ∂μ := by
-        refine integral_mono_of_nonneg (ae_of_all _ fun w => sq_nonneg _) hbi
-          (ae_of_all _ fun w => ?_)
-        have hsa := Real.sqrt_pos.mpr ha
-        dsimp only
-        rw [Real.sqrt_div (lik_pos y G w).le, Real.sqrt_div (lik_pos y H w).le]
-        have hb1 := sqrt_lik_sub y G H w
-        have s2 := Real.sqrt_le_one.mpr (lik_le_one y H w)
-        have n2 := Real.sqrt_nonneg (likelihood y H w)
-        have hsqa : Real.sqrt a ^ 2 = a := Real.sq_sqrt ha.le
-        set sG := Real.sqrt (likelihood y G w)
-        set sH := Real.sqrt (likelihood y H w)
-        have e : sG / Real.sqrt a - sH / Real.sqrt b = (sG - sH) / Real.sqrt a + sH * D := by
-          simp only [D]; field_simp; ring
-        have hx : ((sG - sH) / Real.sqrt a) ^ 2 ≤ 2 / a * ‖(H - G) w‖ ^ 2 / 2 := by
-          rw [div_pow, hsqa]
-          have : (sG - sH) ^ 2 ≤ ‖(H - G) w‖ ^ 2 := by
-            simp only [Pi.sub_apply]
-            exact sq_le_sq' (abs_le.mp hb1).1 (abs_le.mp hb1).2
-          rw [div_le_iff₀ ha]
-          have e2 : 2 / a * ‖(H - G) w‖ ^ 2 / 2 * a = ‖(H - G) w‖ ^ 2 := by
-            field_simp
-          rw [e2]; exact this
-        have hy : (sH * D) ^ 2 ≤ D ^ 2 := by
-          rw [mul_pow]
-          have : sH ^ 2 ≤ 1 := by nlinarith
-          nlinarith [sq_nonneg D]
-        rw [e]
-        nlinarith [sq_nonneg ((sG - sH) / Real.sqrt a - sH * D)]
-    _ = _ := by
-        rw [integral_add (hsq.const_mul (2 / a)) (integrable_const _), integral_const,
-          integral_const_mul]
-        simp
-
-theorem solution_main : type_of% @OMA.S_arxiv_2412_16883.main := by
-  intro X _ μ _ d y G Gε hG hGε hL
-  have ha := evidence_pos μ y G hG
-  set a := evidence μ y G with ha_def
-  have hbound : ∀ ε > 0, hellinger μ y G (Gε ε) ≤
-      Real.sqrt ((2 / a * ε ^ 2 +
-        2 * (1 / Real.sqrt a - 1 / Real.sqrt (evidence μ y (Gε ε))) ^ 2) / 2) := by
-    intro ε hε
-    obtain ⟨hm, hI⟩ := l2_bound μ (Gε ε - G) ((hGε ε).sub hG) ε hε (hL ε hε)
+theorem OMA.solution : type_of% @OMA.S_arxiv_2412_16883.main := by
+  intro X _ μ _ d y G Gε hG hGε herr
+  have hi := q2 (μ := μ) y hG
+  have hiε (ε : ℝ) := q2 (μ := μ) y (hGε ε)
+  have hZ : 0 < evidence μ y G := integral_exp_pos hi
+  have hZε (ε : ℝ) : 0 < evidence μ y (Gε ε) := integral_exp_pos (hiε ε)
+  have hbound (ε : ℝ) (hε : 0 < ε) :
+      hellinger μ y G (Gε ε) ≤ Real.sqrt (ε / evidence μ y G) := by
+    have hL := q3 y hG (hGε ε) hε.le (herr ε hε)
+    have hS := q5 hi (hiε ε)
+      (fun w => (Real.exp_pos _).le) (fun w => (Real.exp_pos _).le) hZ (hZε ε)
     unfold hellinger
     apply Real.sqrt_le_sqrt
-    have h1 := hell_bound μ y G (Gε ε) hG hm
-    have h2a : 0 ≤ 2 / a := by positivity
-    have h3 := mul_le_mul_of_nonneg_left hI h2a
-    apply div_le_div_of_nonneg_right _ (by norm_num : (0 : ℝ) ≤ 2)
-    linarith
-  have hb : Tendsto (fun ε => evidence μ y (Gε ε)) (𝓝[>] (0 : ℝ)) (𝓝 a) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    have h2 : Tendsto (fun ε : ℝ => 2 * ε) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-      have : Tendsto (fun ε : ℝ => 2 * ε) (𝓝 (0 : ℝ)) (𝓝 (2 * 0)) :=
-        (continuous_const.mul continuous_id).tendsto 0
-      rw [mul_zero] at this
-      exact this.mono_left nhdsWithin_le_nhds
-    refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _)
-      (eventually_nhdsWithin_of_forall fun ε hε => ?_) h2
-    have hε' : (0 : ℝ) < ε := hε
-    obtain ⟨hm, hI⟩ := l2_bound μ (Gε ε - G) ((hGε ε).sub hG) ε hε' (hL ε hε')
-    have := evidence_diff μ y G (Gε ε) hG (hGε ε) hm ε hε' hI
-    rw [Real.norm_eq_abs, abs_sub_comm]
-    exact this
-  have hε0 : Tendsto (fun ε : ℝ => ε) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
+    calc
+      _ ≤ (2 * (∫ w, ‖likelihood y G w - likelihood y (Gε ε) w‖ ∂μ) / evidence μ y G) / 2 :=
+        div_le_div_of_nonneg_right hS (by norm_num)
+      _ = (∫ w, ‖likelihood y G w - likelihood y (Gε ε) w‖ ∂μ) / evidence μ y G := by ring
+      _ ≤ ε / evidence μ y G := div_le_div_of_nonneg_right hL hZ.le
+  have hId : Tendsto (fun ε : ℝ => ε) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
     tendsto_id.mono_left nhdsWithin_le_nhds
-  have hsa : Real.sqrt a ≠ 0 := (Real.sqrt_pos.mpr ha).ne'
-  have hsb : Tendsto (fun ε => 1 / Real.sqrt (evidence μ y (Gε ε))) (𝓝[>] (0 : ℝ))
-      (𝓝 (1 / Real.sqrt a)) := tendsto_const_nhds.div hb.sqrt hsa
-  have full := ((((hε0.pow 2).const_mul (2 / a)).add
-    (((tendsto_const_nhds (x := 1 / Real.sqrt a)).sub hsb).pow 2 |>.const_mul 2)).div_const 2).sqrt
-  have hlim : Real.sqrt ((2 / a * (0 : ℝ) ^ 2 +
-      2 * (1 / Real.sqrt a - 1 / Real.sqrt a) ^ 2) / 2) = 0 := by simp
-  rw [hlim] at full
-  exact squeeze_zero' (Eventually.of_forall fun _ => Real.sqrt_nonneg _)
-    (eventually_nhdsWithin_of_forall fun ε hε => hbound ε hε) full
-
-end OMA.P_arxiv_2412_16883
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2412_16883.main :=
-  OMA.P_arxiv_2412_16883.solution_main
+  have hLimit : Tendsto (fun ε : ℝ => Real.sqrt (ε / evidence μ y G)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    simpa only [zero_div, Real.sqrt_zero] using (hId.div_const (evidence μ y G)).sqrt
+  refine squeeze_zero' (Eventually.of_forall fun _ => Real.sqrt_nonneg _) ?_ hLimit
+  exact (eventually_mem_nhdsWithin (a := (0 : ℝ)) (s := Set.Ioi 0)).mono fun ε hε => hbound ε hε

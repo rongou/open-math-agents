@@ -20,21 +20,14 @@ lemma sg_sq (j : ℕ) : sg j ^ 2 = 1 := by
   exact Even.neg_one_pow ⟨j + 1, by ring⟩
 
 lemma P_zero : P 0 = (682, 61) := by
-  unfold P
-  have e : 2 * 0 + 1 = 0 + 1 := by norm_num
-  rw [e, pw_succ, pw]
-  norm_num
+  decide
 
 lemma P_succ (j : ℕ) : P (j + 1)
     = (930249 * (P j).1 + 125 * 83204 * (P j).2, 83204 * (P j).1 + 930249 * (P j).2) := by
   unfold P
   have e : 2 * (j + 1) + 1 = (2 * j + 1) + 1 + 1 := by ring
   rw [e, pw_succ, pw_succ]
-  apply Prod.ext
-  · dsimp only
-    ring
-  · dsimp only
-    ring
+  apply Prod.ext <;> dsimp only <;> ring
 
 lemma P_norm (j : ℕ) : (P j).1 ^ 2 - 125 * (P j).2 ^ 2 = -1 := by
   induction j with
@@ -139,18 +132,8 @@ open OMA.S_oeis_a200218 OMA.P200218 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a200218.main := by
   intro n hn
   obtain ⟨j, rfl⟩ : ∃ j, n = j + 4 := ⟨n - 4, by omega⟩
-  have e1 : j + 4 - 1 = j + 3 := by omega
-  have e2 : j + 4 - 2 = j + 2 := by omega
-  have e3 : j + 4 - 3 = j + 1 := by omega
-  rw [e1, e2, e3]
-  have h4 : a (j + 4) = _ := a_eq (j + 3)
-  have h3 : a (j + 3) = _ := a_eq (j + 2)
-  have h2 : a (j + 2) = _ := a_eq (j + 1)
-  have h1 : a (j + 1) = _ := a_eq (j)
-  rw [h4, h3, h2, h1]
-  have p3 : P (j + 3) = _ := P_succ (j + 2)
-  have p2 : P (j + 2) = _ := P_succ (j + 1)
-  have p1 : P (j + 1) = _ := P_succ (j)
-  simp only [p3, p2, p1, sg]
+  change a (j + 4) = -1860497 * a (j + 3) + 1860497 * a (j + 2) + a (j + 1)
+  rw [a_eq (j + 3), a_eq (j + 2), a_eq (j + 1), a_eq j]
+  simp only [P_succ (j + 2), P_succ (j + 1), P_succ j, sg]
   push_cast
   ring

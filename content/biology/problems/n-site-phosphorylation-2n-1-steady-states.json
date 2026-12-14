@@ -1,0 +1,22 @@
+{
+  "id": "n-site-phosphorylation-2n-1-steady-states",
+  "title": "Can the n-site phosphorylation network attain 2n−1 positive steady states for n ≥ 5?",
+  "statement": "The sequential distributive $n$-site phosphorylation/dephosphorylation network with kinase $E$ and phosphatase $F$ has, for $i=0,\\dots,n-1$, the reactions $S_i+E\\rightleftharpoons ES_i\\to S_{i+1}+E$ and $S_{i+1}+F\\rightleftharpoons FS_{i+1}\\to S_i+F$. These are $6n$ reactions with positive rate constants under mass-action kinetics. It has three conservation laws (total kinase, total phosphatase, total substrate). Wang–Sontag (2008) proved that every stoichiometric compatibility class contains at most $2n-1$ positive steady states. Parameters realizing $2n-1$ are known for $n=2$ (3 steady states), $n=3$ (5) and $n=4$ (7) (Flockerzi–Holstein–Conradi 2014). For general $n$ only $n+1$ ($n$ even) or $n$ ($n$ odd) are established (Wang–Sontag; Giaroli et al. give parameter regions for $2\\lfloor n/2\\rfloor+1$). Flockerzi et al. sketch how their construction gives at least $n+1$ for $n>4$. It is conjectured that $2n-1$ is attained for every $n$.\n\n**Question.** For $n=5$, exhibit positive rational rate constants and total amounts for which the network has 9 nondegenerate positive steady states in one compatibility class. Exhibiting 8 counts as partial progress, and $2n-1$ for any larger $n$ also counts.",
+  "why_open": "Feliu, Kaihnsa, de Wolff and Yürük (arXiv 2206.08908, v2 Mar 2023) write: 'It is conjectured that there exist parameter values for which the system has 2n − 1 positive steady states, but this has only been established for n ≤ 4 [Flockerzi–Holstein–Conradi]'. Flockerzi et al. (arXiv 1312.4774; Bull. Math. Biol. 76 (2014)) built 5 and 7 steady states for n=3 and n=4, refuting Wang–Sontag's tighter conjecture. They 'do not provide any information' about the general case. Giaroli–Rischter–Pérez Millán–Dickenstein (arXiv 1904.11633, MBE 2019) give regions with 2⌊n/2⌋+1. Two Dec 2026 searches for n ≥ 5 results from 2023–2026 found nothing newer. Confidence is moderate: a specialized algebraic-geometry paper could have settled n=5 without appearing in my searches.",
+  "references": [
+    "https://arxiv.org/abs/2206.08908",
+    "https://arxiv.org/pdf/2206.08908",
+    "https://arxiv.org/abs/1312.4774",
+    "https://arxiv.org/pdf/1312.4774",
+    "https://arxiv.org/abs/1904.11633"
+  ],
+  "fields": [
+    "Chemical Reaction Networks",
+    "Systems Biology"
+  ],
+  "verify": "certified",
+  "verify_note": "The submission gives n, 6n positive rational rate constants and three positive rational totals. The checker forms the steady-state equations plus the conservation laws exactly. It eliminates them to a univariate polynomial using the standard rational parametrization of the steady-state variety (Wang–Sontag / Flockerzi et al.; every concentration is a rational function of free kinase, phosphatase and S_0 with positive coefficients), or uses a Gröbner/resultant computation over Q. It isolates the real roots with Sturm sequences or Descartes/Vincent–Collins–Akritas in exact arithmetic. It then checks that each root yields all concentrations > 0 (exact sign checks on interval enclosures) and that the Jacobian restricted to the compatibility class is nonsingular there. The certified count of nondegenerate positive steady states is reported. Run time is seconds.",
+  "quantity": "Integer N = number of certified nondegenerate positive steady states in one compatibility class for the n-site network; for n=5 the target is 9 (Wang–Sontag upper bound), and any N >= 8 is progress.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Find rate values for which a protein that carries up to five chemical tags, added and removed by two enzymes (a common cell switch), has 9 distinct steady states, the theoretical maximum."
+}

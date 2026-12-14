@@ -1,66 +1,39 @@
 import OMAStatements.S_mo_363035
+import Mathlib
 
-/-!
-Disproof for MathOverflow 363035 (answer by the MO community: “On `ℂ`, try `ω = sin(|z|²) dz`”).
-On `E = ℂ`, the smooth `1`-form `form z = sin(‖z‖²) dz` is bounded, while
-`dω(r; 1, i) = 2 r cos(r²) i` for real `r`, which is unbounded along `r = √(2πn)`.
--/
-
-open scoped ContDiff RealInnerProductSpace
-
-namespace OMA.P363035
-
-/-- The real `1`-form `dz` on `ℂ`. -/
-noncomputable def dz : ℂ [⋀^Fin 1]→L[ℝ] ℂ :=
-  ContinuousAlternatingMap.ofSubsingleton ℝ ℂ ℂ (0 : Fin 1) (ContinuousLinearMap.id ℝ ℂ)
-
-/-- The form `form = sin(‖z‖²) dz`. -/
-noncomputable def form (z : ℂ) : ℂ [⋀^Fin 1]→L[ℝ] ℂ := Real.sin (‖z‖ ^ 2) • dz
-
-theorem form_smooth : ContDiff ℝ ∞ form :=
-  (Real.contDiff_sin.comp (contDiff_norm_sq ℝ)).smul contDiff_const
-
-theorem form_bdd (x : ℂ) : ‖form x‖ ≤ ‖dz‖ := by
-  unfold form
-  rw [norm_smul, Real.norm_eq_abs]
-  exact mul_le_of_le_one_left (norm_nonneg _) (Real.abs_sin_le_one _)
-
-theorem hasFDerivAt_coef (x c : ℂ) :
-    HasFDerivAt (fun z : ℂ => Real.sin (‖z‖ ^ 2) • c)
-      ((Real.cos (‖x‖ ^ 2) • (2 • innerSL ℝ x)).smulRight c) x :=
-  ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.sin).smul_const c
-
-theorem form_apply (z : ℂ) (w : Fin 1 → ℂ) : form z w = Real.sin (‖z‖ ^ 2) • w 0 := by
-  simp [form, dz]
-
-theorem extDeriv_real (r : ℝ) :
-    extDeriv form (r : ℂ) ![1, Complex.I] = ((Real.cos (r ^ 2) * (2 * r) : ℝ) : ℂ) * Complex.I := by
-  have hd : DifferentiableAt ℝ form (r : ℂ) :=
-    (form_smooth.differentiable (by simp)).differentiableAt
-  rw [extDeriv_apply hd, Fin.sum_univ_two]
-  simp only [form_apply]
-  rw [(hasFDerivAt_coef _ _).fderiv, (hasFDerivAt_coef _ _).fderiv]
-  simp [Fin.removeNth_apply, Complex.inner, Complex.norm_real, sq_abs]
-
-end OMA.P363035
-
-open OMA.P363035 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_363035.main) := by
   intro h
-  obtain ⟨C, hC⟩ := h ℂ 1 form form_smooth ⟨‖dz‖, form_bdd⟩
-  obtain ⟨n, hn⟩ := exists_nat_gt (C ^ 2)
-  set r := Real.sqrt (2 * Real.pi * n) with hrdef
-  have hr2 : r ^ 2 = 2 * Real.pi * n := Real.sq_sqrt (by positivity)
-  have hcos : Real.cos (r ^ 2) = 1 := by
-    rw [hr2, show 2 * Real.pi * n = n * (2 * Real.pi) by ring]
-    exact Real.cos_nat_mul_two_pi n
-  have hr0 : 0 ≤ r := Real.sqrt_nonneg _
-  have hr : |C| < r := by
-    rw [hrdef, Real.lt_sqrt (abs_nonneg _), sq_abs]
-    have : (n : ℝ) ≤ 2 * Real.pi * n := by nlinarith [Real.pi_gt_three, (Nat.cast_nonneg n : (0:ℝ) ≤ n)]
-    linarith
-  have key := (extDeriv form (r : ℂ)).le_opNorm ![1, Complex.I]
-  rw [extDeriv_real, hcos] at key
-  simp [Fin.prod_univ_two, abs_of_nonneg hr0] at key
-  have := hC r
-  linarith [le_abs_self C]
+  have hn : ∀ t : ℝ, ‖Complex.exp ((t : ℂ) ^ 2 * Complex.I)‖ = 1 := by
+    intro t
+    rw [← Complex.ofReal_pow]
+    exact Complex.norm_exp_ofReal_mul_I _
+  have hg : ∀ t : ℝ, HasDerivAt (fun s : ℝ => Complex.exp ((s : ℂ) ^ 2 * Complex.I))
+      (Complex.exp ((t : ℂ) ^ 2 * Complex.I) * (2 * (t : ℂ) * Complex.I)) t := by
+    intro t
+    have h1 := ((hasDerivAt_pow 2 t).ofReal_comp).mul_const Complex.I
+    simpa using h1.cexp
+  have hgs : ContDiff ℝ (⊤ : ℕ∞) (fun s : ℝ => Complex.exp ((s : ℂ) ^ 2 * Complex.I)) :=
+    Complex.contDiff_exp.comp ((Complex.ofRealCLM.contDiff.pow 2).mul contDiff_const)
+  have hfs : ContDiff ℝ (⊤ : ℕ∞) (fun x : ℂ => Complex.exp ((x.re : ℂ) ^ 2 * Complex.I)) :=
+    hgs.comp Complex.reCLM.contDiff
+  obtain ⟨C, hC⟩ := h ℂ 0 (fun x => ContinuousAlternatingMap.constOfIsEmpty ℝ ℂ (Fin 0)
+      (Complex.exp ((x.re : ℂ) ^ 2 * Complex.I)))
+    ((ContinuousAlternatingMap.constOfIsEmptyLIE ℝ ℂ ℂ (Fin 0)).contDiff.comp hfs)
+    ⟨1, fun x => by simp [hn]⟩
+  have hd : ∀ x : ℂ, fderiv ℝ (fun x : ℂ => Complex.exp ((x.re : ℂ) ^ 2 * Complex.I)) x 1 =
+      Complex.exp ((x.re : ℂ) ^ 2 * Complex.I) * (2 * (x.re : ℂ) * Complex.I) := by
+    intro x
+    have h2 : HasFDerivAt (fun x : ℂ => Complex.exp ((x.re : ℂ) ^ 2 * Complex.I)) _ x :=
+      (hg x.re).hasFDerivAt.comp x Complex.reCLM.hasFDerivAt
+    rw [h2.fderiv]
+    simp
+  have key : ∀ t : ℝ, 2 * |t| ≤ C := by
+    intro t
+    have h3 := hC (t : ℂ)
+    rw [extDeriv_constOfIsEmpty] at h3
+    have h4 := ContinuousAlternatingMap.le_of_opNorm_le h3 (fun _ => (1 : ℂ))
+    simpa [hd, hn] using h4
+  have := key (|C| + 1)
+  have h5 : |(|C| + 1)| = |C| + 1 := abs_of_nonneg (by positivity)
+  rw [h5] at this
+  linarith [le_abs_self C, abs_nonneg C]

@@ -64,7 +64,7 @@ def layer (q:Raw):ℕ→ Rows
  | n+1=>step q (layer q n)
 def accepts (q:Raw) (n:ℕ):Bool:=
  decide (normalize q.1 q.2.2.2.2∈ layer q n)
-private theorem normalize_code {d:ℕ} (v:Fin d→ ℤ):
+private theorem zz8a {d:ℕ} (v:Fin d→ ℤ):
   normalize d (List.ofFn v)=List.ofFn v:=by
  unfold normalize
  rw [← ofFn_vecOfList,vecOfList_ofFn]
@@ -84,7 +84,7 @@ private theorem nonneg_code {d:ℕ} (v:Fin d→ ℤ):
 private theorem mem_initial {p:Input} {w:VecCode}:
     w∈ layer (pack p) 0 ↔
       (∃ v∈ p.2.1.1,List.ofFn v=w)∧ nonneg w=true:=by
-  simp only [layer,seeds,pack,List.map_map,Function.comp_def,normalize_code,
+  simp only [layer,seeds,pack,List.map_map,Function.comp_def,zz8a,
     List.mem_filter,List.mem_map]
 private theorem mem_next {p:Input} {s:Rows} {w:VecCode}:
     w∈ step (pack p) s↔ w∈ s ∨
@@ -135,7 +135,7 @@ private theorem accepts_spec (p:Input):
   (∃ n,accepts (pack p) n=true)↔ Reach p:=by
  have test (n:ℕ):accepts (pack p) n=true↔ List.ofFn p.2.2∈ layer (pack p) n:=by
   change decide (normalize p.1 (List.ofFn p.2.2)∈ layer (pack p) n)=true↔ _
-  rw [normalize_code,decide_eq_true_eq]
+  rw [zz8a,decide_eq_true_eq]
  simp only [test]
  refine ⟨?_,complete p⟩
  rintro ⟨n,hn⟩
@@ -157,11 +157,11 @@ private def balance (z:ℤ):ℕ× ℕ:=
 private theorem pr_balance:Primrec balance:=
  Primrec.ite pr_sign (Primrec.encode.pair (const 0))
   ((const 0).pair (Primrec.succ.comp Primrec.encode))
-private theorem balance_spec (z:ℤ):
+private theorem zzaf (z:ℤ):
   ((balance z).1:ℤ) - (balance z).2=2* z:=by
  cases z <;> simp only [balance,code_nat,code_neg] <;> split_ifs <;>
   simp only [Int.ofNat_eq_natCast,Int.negSucc_eq] at* <;> push_cast <;> omega
-private theorem encode_difference (z:ℤ) (p n:ℕ) (h:(p:ℤ) - n=2* z):
+private theorem zz9v (z:ℤ) (p n:ℕ) (h:(p:ℤ) - n=2* z):
   p - n+(n - p - 1)=Encodable.encode z:=by
  cases z <;> simp only [code_nat,code_neg] <;>
   simp only [Int.ofNat_eq_natCast,Int.negSucc_eq] at h <;> omega
@@ -173,10 +173,10 @@ private theorem pr_int_add:Primrec₂ (fun a b:ℤ=>a+ b):=by
  apply Primrec₂.encode_iff.mp
  refine (combine.comp₂ (total (fst.comp pr_balance)) (total (snd.comp pr_balance))).of_eq ?_
  intro a b
- apply encode_difference
+ apply zz9v
  simp only [Nat.cast_add]
- have ha:=balance_spec a
- have hb:=balance_spec b
+ have ha:=zzaf a
+ have hb:=zzaf b
  omega
 private theorem pr_filter:Primrec (List.filter nonneg):=by
  have h:PrimrecPred (fun v:VecCode=>nonneg v=true):=
@@ -244,7 +244,7 @@ structure Separators where
  computable:Computable₂ check
  sound:∀ p c,check p c=true→¬ Reach p
  complete:∀ p,¬ Reach p→ ∃ c,check p c=true
-theorem re_of_exists_check {q:Input→ Prop} (f:Input→ ℕ→ Bool) (hf:Computable₂ f)
+theorem zz93 {q:Input→ Prop} (f:Input→ ℕ→ Bool) (hf:Computable₂ f)
   (h:∀ a,q a↔ ∃ c,f a c=true):REPred q:=by
  have hpr:=Partrec.rfind hf.partrec₂
  refine (Partrec.dom_re hpr).of_eq fun a=>?_
@@ -257,11 +257,11 @@ theorem re_of_exists_check {q:Input→ Prop} (f:Input→ ℕ→ Bool) (hf:Comput
   obtain ⟨n,hn, -⟩:=Nat.rfind_min' (p:=f a) hc
   exact Part.dom_iff_mem.2 ⟨n,hn⟩
 theorem not_reach_re (S:Separators):REPred fun p=>¬ Reach p:=
- re_of_exists_check S.check S.computable fun p =>
+ zz93 S.check S.computable fun p =>
   ⟨S.complete p,fun ⟨c,hc⟩=>S.sound p c hc⟩
 theorem reach_computable (S:Separators):ComputablePred Reach:=
  ComputablePred.computable_iff_re_compl_re'.2 ⟨reach_re,not_reach_re S⟩
-theorem reachability_decidable_of (S:Separators):
+theorem zz55 (S:Separators):
   ComputablePred fun p:Σ d:ℕ,Bvas d×(Fin d→ ℤ)=>p.2.1.Reachable p.2.2:=
  reach_computable S
 end BvasReach
@@ -333,9 +333,9 @@ noncomputable def separators_of_checker (C:Checker) (h:Theorem33):Separators:=by
       refine ⟨Encodable.encode c,?_⟩
       rw [Encodable.encodek]
       exact (C.spec p c).2 ⟨hI,hex⟩ }
-theorem reachability_decidable_of_checker (C:Checker) (h:Theorem33):
+theorem zz2c (C:Checker) (h:Theorem33):
   ComputablePred fun p:Σ d:ℕ,Bvas d×(Fin d→ ℤ)=>p.2.1.Reachable p.2.2:=
- reachability_decidable_of (separators_of_checker C h)
+ zz55 (separators_of_checker C h)
 end BvasReach
 end
 section
@@ -350,7 +350,7 @@ def vecOfListN (d:ℕ) (l:List ℕ):Fin d→ ℕ:=
 theorem vecOfListN_nil (d:ℕ):vecOfListN d []=0:=by
  funext i
  simp [vecOfListN]
-theorem vecOfListN_ofFn {d:ℕ} (v:Fin d→ ℕ):
+theorem zz0v {d:ℕ} (v:Fin d→ ℕ):
   vecOfListN d (List.ofFn v)=v:=by
  funext i
  simp [vecOfListN,List.getD_eq_getElem?_getD]
@@ -369,10 +369,10 @@ theorem periods_ofFinset {d:ℕ} (t:Finset (Fin d→ ℕ)):
  simp only [periods,List.mem_toFinset,List.mem_map,Finset.mem_toList]
  constructor
  ·rintro ⟨p,⟨u,hu,rfl⟩,hp⟩
-  rw [vecOfListN_ofFn] at hp
+  rw [zz0v] at hp
   exact hp ▸ hu
  ·intro hv
-  exact ⟨List.ofFn v,⟨v,hv,rfl⟩,vecOfListN_ofFn v⟩
+  exact ⟨List.ofFn v,⟨v,hv,rfl⟩,zz0v v⟩
 theorem represent_linear (d:ℕ) (I:Set (Fin d→ ℕ))
   (hI:IsLinearSet I):
   ∃ l:LinearCode,linearDenote d l=I:=by
@@ -383,7 +383,7 @@ theorem represent_linear (d:ℕ) (I:Set (Fin d→ ℕ))
   (AddSubmonoid.closure
    (periods d (t.toList.map List.ofFn):Set (Fin d→ ℕ)):
     Set (Fin d→ ℕ))=I
- rw [vecOfListN_ofFn,periods_ofFinset]
+ rw [zz0v,periods_ofFinset]
  exact ht.symm
 theorem represent (d:ℕ) (I:Set (Fin d→ ℕ))
     (hI:IsSemilinearSet I):
@@ -450,7 +450,7 @@ theorem toZ_injective (d:ℕ):
  funext i
  have hi:(u i:ℤ)=(v i:ℤ):=congrFun h i
  exact_mod_cast hi
-theorem inclShift_comp {α:Type} [Primcodable α]
+theorem zz23 {α:Type} [Primcodable α]
   {d:α→ ℕ} {r:α→ List ℤ} {a b:α→ Code}
   (hd:Computable d) (hr:Computable r) (ha:Computable a) (hb:Computable b):
   Computable fun x=>O.inclShift (d x) (r x) (a x) (b x):=
@@ -460,7 +460,7 @@ theorem sum_comp {α:Type} [Primcodable α]
   (hd:Computable d) (ha:Computable a) (hb:Computable b):
   Computable fun x=>O.sum (d x) (a x) (b x):=
  O.sum_computable.comp (hd.pair (ha.pair hb))
-theorem inclShift_zero_iff (d:ℕ) (r:List ℤ) (b:Code):
+theorem zz2l (d:ℕ) (r:List ℤ) (b:Code):
   O.inclShift d r zeroCode b=true↔ ∀ w,toZ w=vecOfList d r→ w∈ denote d b:=by
  rw [O.inclShift_spec,denote_zeroCode]
  constructor
@@ -478,34 +478,34 @@ def binaryTest (q:ℕ× Code) (r:List ℤ):Bool:=
  O.inclShift q.1 r (O.sum q.1 q.2 q.2) q.2
 def targetTest (q:ℕ× Code) (r:List ℤ):Bool:=
  O.inclShift q.1 r zeroCode [] || !(O.inclShift q.1 r zeroCode q.2)
-theorem computable_axiomTest:Computable₂ (axiomTest O):=by
+theorem zz87:Computable₂ (axiomTest O):=by
  change Computable fun x:(ℕ× Code)× List ℤ=>O.inclShift x.1.1 x.2 zeroCode x.1.2
- exact inclShift_comp O (Computable.fst.comp Computable.fst) Computable.snd
+ exact zz23 O (Computable.fst.comp Computable.fst) Computable.snd
   (Computable.const zeroCode) (Computable.snd.comp Computable.fst)
-theorem computable_unaryTest:Computable₂ (unaryTest O):=by
+theorem zz86:Computable₂ (unaryTest O):=by
  change Computable fun x:(ℕ× Code)× List ℤ=>O.inclShift x.1.1 x.2 x.1.2 x.1.2
- exact inclShift_comp O (Computable.fst.comp Computable.fst) Computable.snd
+ exact zz23 O (Computable.fst.comp Computable.fst) Computable.snd
   (Computable.snd.comp Computable.fst) (Computable.snd.comp Computable.fst)
-theorem computable_binaryTest:Computable₂ (binaryTest O):=by
+theorem zz7a:Computable₂ (binaryTest O):=by
  change Computable fun x:(ℕ× Code)× List ℤ =>
   O.inclShift x.1.1 x.2 (O.sum x.1.1 x.1.2 x.1.2) x.1.2
- exact inclShift_comp O (Computable.fst.comp Computable.fst) Computable.snd
+ exact zz23 O (Computable.fst.comp Computable.fst) Computable.snd
   (sum_comp O (Computable.fst.comp Computable.fst)
    (Computable.snd.comp Computable.fst) (Computable.snd.comp Computable.fst))
   (Computable.snd.comp Computable.fst)
-theorem computable_targetTest:Computable₂ (targetTest O):=by
+theorem zz79:Computable₂ (targetTest O):=by
  have hd:Computable fun x:(ℕ× Code)× List ℤ=>x.1.1:=
   Computable.fst.comp Computable.fst
  have hc:Computable fun x:(ℕ× Code)× List ℤ=>x.1.2:=
   Computable.snd.comp Computable.fst
  exact Primrec.or.to_comp.comp
-  (inclShift_comp O hd Computable.snd (Computable.const zeroCode) (Computable.const []))
+  (zz23 O hd Computable.snd (Computable.const zeroCode) (Computable.const []))
   (Primrec.not.to_comp.comp
-   (inclShift_comp O hd Computable.snd (Computable.const zeroCode) hc))
+   (zz23 O hd Computable.snd (Computable.const zeroCode) hc))
 theorem axiomTest_true (d:ℕ) (c:Code) (r:List ℤ):
   axiomTest O (d,c) r=true ↔
    ∀ w,toZ w=vecOfList d r→ w∈ denote d c:=
- inclShift_zero_iff O d r c
+ zz2l O d r c
 theorem unaryTest_true (d:ℕ) (c:Code) (r:List ℤ):
     unaryTest O (d,c) r=true ↔
       ∀ v∈ denote d c,∀ w,
@@ -526,7 +526,7 @@ theorem targetTest_true (d:ℕ) (c:Code) (r:List ℤ):
   targetTest O (d,c) r=true ↔
    ∀ w∈ denote d c,toZ w≠ vecOfList d r:=by
  rw [targetTest,Bool.or_eq_true,Bool.not_eq_true',Bool.eq_false_iff,ne_eq,
-  inclShift_zero_iff,inclShift_zero_iff,denote_nil]
+  zz2l,zz2l,denote_nil]
  constructor
  ·rintro (hempty | hnot) w hw heq
   ·exact (hempty w heq).elim
@@ -557,7 +557,7 @@ theorem allBelow_true (f:ℕ→ Bool) (n:ℕ):
         simpa only [heq] using hn
     · intro h
       exact ⟨fun k hk=>h k (by omega),h n (by omega)⟩
-theorem computable_allBelow {α:Type} [Primcodable α]
+theorem zz8w {α:Type} [Primcodable α]
   {n:α→ ℕ} {f:α→ ℕ→ Bool}
   (hn:Computable n) (hf:Computable₂ f):
   Computable fun a=>allBelow (f a) (n a):=by
@@ -582,13 +582,13 @@ theorem allOnList_true (f:List ℤ→ Bool) (l:List (List ℤ)):
  ·intro h i hi
   rw [hget i hi]
   exact h _ (List.mem_iff_getElem.mpr ⟨i,hi,rfl⟩)
-theorem computable_allOnList {α:Type} [Primcodable α]
+theorem zz1w {α:Type} [Primcodable α]
   {l:α→ List (List ℤ)} {f:α→ List ℤ→ Bool}
   (hl:Computable l) (hf:Computable₂ f):
   Computable fun a=>allOnList (f a) (l a):=by
  change Computable fun a =>
   allBelow (fun i=>f a ((l a).getD i [])) (l a).length
- exact computable_allBelow (Computable.list_length.comp hl)
+ exact zz8w (Computable.list_length.comp hl)
   (hf.comp Computable.fst
    ((Primrec.list_getD ([]:List ℤ)).to_comp.comp
     (hl.comp Computable.fst) Computable.snd))
@@ -607,7 +607,7 @@ def rawCheck (p:RawInput) (c:Code):Bool:=
   (allOnList (unaryTest O (p.1,c)) p.2.2.1 &&
    (allOnList (binaryTest O (p.1,c)) p.2.2.2.1 &&
     targetTest O (p.1,c) p.2.2.2.2))
-theorem computable_rawCheck:Computable₂ (rawCheck O):=by
+theorem zz8v:Computable₂ (rawCheck O):=by
  have hd:Computable fun x:RawInput× Code=>x.1.1:=
   Computable.fst.comp Computable.fst
  have hc:Computable fun x:RawInput× Code=>x.2:=
@@ -630,27 +630,27 @@ theorem computable_rawCheck:Computable₂ (rawCheck O):=by
   Computable.snd.comp hrest₃
  have hA:Computable fun x:RawInput× Code =>
    allOnList (axiomTest O (x.1.1,x.2)) x.1.2.1:=
-  computable_allOnList ha
-   ((computable_axiomTest O).comp
+  zz1w ha
+   ((zz87 O).comp
     (hctx.comp Computable.fst) Computable.snd)
  have hU:Computable fun x:RawInput× Code =>
    allOnList (unaryTest O (x.1.1,x.2)) x.1.2.2.1:=
-  computable_allOnList hu
-   ((computable_unaryTest O).comp
+  zz1w hu
+   ((zz86 O).comp
     (hctx.comp Computable.fst) Computable.snd)
  have hB:Computable fun x:RawInput× Code =>
    allOnList (binaryTest O (x.1.1,x.2)) x.1.2.2.2.1:=
-  computable_allOnList hb
-   ((computable_binaryTest O).comp
+  zz1w hb
+   ((zz7a O).comp
     (hctx.comp Computable.fst) Computable.snd)
  exact Primrec.and.to_comp.comp hA
   (Primrec.and.to_comp.comp hU
    (Primrec.and.to_comp.comp hB
-    ((computable_targetTest O).comp hctx ht)))
+    ((zz79 O).comp hctx ht)))
 def check (p:Input) (c:Code):Bool:=
  rawCheck O (serialize p) c
 theorem computable_check:Computable₂ (check O):=
- (computable_rawCheck O).comp₂
+ (zz8v O).comp₂
   (computable_serialize.comp₂ Primrec₂.left.to_comp)
   Primrec₂.right.to_comp
 theorem check_spec (p:Input) (c:Code):
@@ -684,9 +684,9 @@ def checkerOfOps (O:SemilinearOps):Checker where
  computable:=CheckerConstruction.computable_check O
  spec:=CheckerConstruction.check_spec O
 open BranchingVAS in
-theorem reachability_decidable_of_ops (O:SemilinearOps) (h:Theorem33):
+theorem zz3l (O:SemilinearOps) (h:Theorem33):
   ComputablePred fun p:Σ d:ℕ,Bvas d×(Fin d→ ℤ)=>p.2.1.Reachable p.2.2:=
- reachability_decidable_of_checker (checkerOfOps O) h
+ zz2c (checkerOfOps O) h
 end BvasReach
 end
 section
@@ -695,7 +695,7 @@ open scoped Pointwise
 namespace SemilinearCode
 def baseAdd (d:ℕ) (a b:List ℕ):List ℕ:=
  (List.range d).map fun i=>a.getD i 0+ b.getD i 0
-theorem vecOfListN_baseAdd (d:ℕ) (a b:List ℕ):
+theorem zz8y (d:ℕ) (a b:List ℕ):
   vecOfListN d (baseAdd d a b)=vecOfListN d a+ vecOfListN d b:=by
  funext i
  simp [vecOfListN,baseAdd,List.getD_eq_getElem?_getD,i.isLt]
@@ -708,10 +708,10 @@ theorem mem_linearDenote' (d:ℕ) (l:LinearCode) (w:Fin d→ ℕ):
     w∈ linearDenote d l ↔
       ∃ p∈ AddSubmonoid.closure (periods d l.2:Set (Fin d→ ℕ)),vecOfListN d l.1+ p=w:=by
   simp only [linearDenote,Set.mem_vadd_set,vadd_eq_add,SetLike.mem_coe]
-theorem mem_linearDenote_linSum (d:ℕ) (l₁ l₂:LinearCode) (w:Fin d→ ℕ):
+theorem zz2g (d:ℕ) (l₁ l₂:LinearCode) (w:Fin d→ ℕ):
     w∈ linearDenote d (linSum d l₁ l₂) ↔
       ∃ u∈ linearDenote d l₁,∃ v∈ linearDenote d l₂,u+ v=w:=by
-  simp only [mem_linearDenote',linSum,vecOfListN_baseAdd,periods_append,Finset.coe_union,
+  simp only [mem_linearDenote',linSum,zz8y,periods_append,Finset.coe_union,
     AddSubmonoid.closure_union,AddSubmonoid.mem_sup]
   constructor
   · rintro ⟨_,⟨p,hp,q,hq,rfl⟩,rfl⟩
@@ -727,11 +727,11 @@ theorem sumCode_spec (d:ℕ) (c₁ c₂:Code):
  ·rintro ⟨l,hl,hw⟩
   obtain ⟨l₁,hl₁,hl'⟩:=List.mem_flatMap.1 hl
   obtain ⟨l₂,hl₂,rfl⟩:=List.mem_map.1 hl'
-  obtain ⟨u,hu,v,hv,huv⟩:=(mem_linearDenote_linSum d l₁ l₂ w).1 hw
+  obtain ⟨u,hu,v,hv,huv⟩:=(zz2g d l₁ l₂ w).1 hw
   exact ⟨u,⟨l₁,hl₁,hu⟩,v,⟨l₂,hl₂,hv⟩,huv⟩
  ·rintro ⟨u,⟨l₁,hl₁,hu⟩,v,⟨l₂,hl₂,hv⟩,huv⟩
   exact ⟨linSum d l₁ l₂,List.mem_flatMap.2 ⟨l₁,hl₁,List.mem_map.2 ⟨l₂,hl₂,rfl⟩⟩,
-   (mem_linearDenote_linSum d l₁ l₂ w).2 ⟨u,hu,v,hv,huv⟩⟩
+   (zz2g d l₁ l₂ w).2 ⟨u,hu,v,hv,huv⟩⟩
 theorem primrec_baseAdd:Primrec fun q:ℕ× List ℕ× List ℕ=>baseAdd q.1 q.2.1 q.2.2:=by
  have hg:Primrec₂ fun (q:ℕ× List ℕ× List ℕ) (i:ℕ)=>q.2.1.getD i 0+ q.2.2.getD i 0:=
   Primrec.nat_add.comp₂
@@ -756,7 +756,7 @@ theorem primrec_sumCode:Primrec fun q:ℕ× Code× Code=>sumCode q.1 q.2.1 q.2.2
    q.2.2.map fun l₂=>linSum q.1 l₁ l₂:=
   (Primrec.list_map (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)) hinner).to₂
  exact (Primrec.list_flatMap (Primrec.fst.comp Primrec.snd) hg).of_eq fun _=>rfl
-theorem computable_sumCode:Computable fun q:ℕ× Code× Code=>sumCode q.1 q.2.1 q.2.2:=
+theorem zz9f:Computable fun q:ℕ× Code× Code=>sumCode q.1 q.2.1 q.2.2:=
  primrec_sumCode.to_comp
 end SemilinearCode
 end BvasReach
@@ -774,11 +774,11 @@ def opsOfDecider (D:InclShiftDecider):SemilinearOps where
  inclShift_computable:=D.computable
  inclShift_spec:=D.spec
  sum:=sumCode
- sum_computable:=computable_sumCode
+ sum_computable:=zz9f
  sum_spec:=sumCode_spec
-theorem reachability_decidable_of_decider (D:InclShiftDecider) (h:Theorem33):
+theorem zz2b (D:InclShiftDecider) (h:Theorem33):
   ComputablePred fun p:Σ d:ℕ,Bvas d×(Fin d→ ℤ)=>p.2.1.Reachable p.2.2:=
- reachability_decidable_of_ops (opsOfDecider D) h
+ zz3l (opsOfDecider D) h
 end BvasReach
 end
 section
@@ -793,7 +793,7 @@ def vmax {d:ℕ} (x:Fin d→ ℕ):ℕ:=
  Finset.univ.sup x
 theorem le_vmax {d:ℕ} (x:Fin d→ ℕ) (i:Fin d):x i≤ vmax x:=
  Finset.le_sup (f:=x) (Finset.mem_univ i)
-theorem periods_coe_eq_range (d:ℕ) (ps:List (List ℕ)):
+theorem zz7v (d:ℕ) (ps:List (List ℕ)):
   (periods d ps:Set (Fin d→ ℕ))=Set.range (periodAt d ps):=by
  ext x
  simp only [periods,Finset.mem_coe,List.mem_toFinset,List.mem_map,Set.mem_range,periodAt]
@@ -803,9 +803,9 @@ theorem periods_coe_eq_range (d:ℕ) (ps:List (List ℕ)):
   exact ⟨j,rfl⟩
  ·rintro ⟨j,rfl⟩
   exact ⟨_,List.mem_iff_get.2 ⟨j,rfl⟩,rfl⟩
-theorem mem_linearDenote_iff_coefficients (d:ℕ) (l:LinearCode) (x:Fin d→ ℕ):
+theorem zz07 (d:ℕ) (l:LinearCode) (x:Fin d→ ℕ):
   x∈ linearDenote d l↔ ∃ coef:Fin l.2.length→ ℕ,evalLinear d l coef=x:=by
- simp only [linearDenote,periods_coe_eq_range,Set.mem_vadd_set,vadd_eq_add,SetLike.mem_coe,
+ simp only [linearDenote,zz7v,Set.mem_vadd_set,vadd_eq_add,SetLike.mem_coe,
   AddSubmonoid.mem_closure_range_iff_of_fintype,evalLinear]
  constructor
  ·rintro ⟨_,⟨coef,rfl⟩,rfl⟩
@@ -814,7 +814,7 @@ theorem mem_linearDenote_iff_coefficients (d:ℕ) (l:LinearCode) (x:Fin d→ ℕ
   exact ⟨_,⟨coef,rfl⟩,rfl⟩
 def dropZero (d:ℕ) (l:LinearCode) (coef:Fin l.2.length→ ℕ):Fin l.2.length→ ℕ:=
  fun j=>if periodAt d l.2 j=0 then 0 else coef j
-theorem evalLinear_dropZero (d:ℕ) (l:LinearCode) (coef:Fin l.2.length→ ℕ):
+theorem zz8r (d:ℕ) (l:LinearCode) (coef:Fin l.2.length→ ℕ):
   evalLinear d l (dropZero d l coef)=evalLinear d l coef:=by
  simp only [evalLinear,dropZero]
  congr 1
@@ -822,13 +822,13 @@ theorem evalLinear_dropZero (d:ℕ) (l:LinearCode) (coef:Fin l.2.length→ ℕ):
  split_ifs with h
  ·rw [h,smul_zero,smul_zero]
  ·rfl
-theorem mem_linearDenote_iff_bounded_coefficients (d:ℕ) (l:LinearCode) (x:Fin d→ ℕ):
+theorem zz1a (d:ℕ) (l:LinearCode) (x:Fin d→ ℕ):
     x∈ linearDenote d l ↔
       ∃ coef:Fin l.2.length→ ℕ,evalLinear d l coef=x∧ ∀ j,coef j≤ vmax x:=by
-  rw [mem_linearDenote_iff_coefficients]
+  rw [zz07]
   constructor
   · rintro ⟨coef,hx⟩
-    refine ⟨dropZero d l coef,(evalLinear_dropZero d l coef).trans hx,fun j=>?_⟩
+    refine ⟨dropZero d l coef,(zz8r d l coef).trans hx,fun j=>?_⟩
     unfold dropZero
     split_ifs with h0
     · exact Nat.zero_le _
@@ -857,7 +857,7 @@ namespace BvasReach
 namespace Search
 section Generic
 variable {α β:Type*} [Primcodable α] [Primcodable β]
-theorem primrec_list_all {f:α→ List β} {p:α→ β→ Bool} (hf:Primrec f) (hp:Primrec₂ p):
+theorem zz3u {f:α→ List β} {p:α→ β→ Bool} (hf:Primrec f) (hp:Primrec₂ p):
   Primrec fun a=>(f a).all (p a):=by
  have hstep:Primrec₂ fun (a:α) (x:β× Bool)=>p a x.1 && x.2:=
   Primrec.and.comp (hp.comp Primrec.fst (Primrec.fst.comp Primrec.snd))
@@ -867,7 +867,7 @@ theorem primrec_list_all {f:α→ List β} {p:α→ β→ Bool} (hf:Primrec f) (
  induction l with
  | nil=>rfl
  | cons b l ih=>simp only [List.foldr_cons,List.all_cons,ih]
-theorem primrec_list_any {f:α→ List β} {p:α→ β→ Bool} (hf:Primrec f) (hp:Primrec₂ p):
+theorem zz6c {f:α→ List β} {p:α→ β→ Bool} (hf:Primrec f) (hp:Primrec₂ p):
   Primrec fun a=>(f a).any (p a):=by
  have hstep:Primrec₂ fun (a:α) (x:β× Bool)=>p a x.1 || x.2:=
   Primrec.or.comp (hp.comp Primrec.fst (Primrec.fst.comp Primrec.snd))
@@ -877,7 +877,7 @@ theorem primrec_list_any {f:α→ List β} {p:α→ β→ Bool} (hf:Primrec f) (
  induction l with
  | nil=>rfl
  | cons b l ih=>simp only [List.foldr_cons,List.any_cons,ih]
-theorem primrec_list_sum_map {f:α→ List β} {g:α→ β→ ℕ} (hf:Primrec f) (hg:Primrec₂ g):
+theorem zz1v {f:α→ List β} {g:α→ β→ ℕ} (hf:Primrec f) (hg:Primrec₂ g):
   Primrec fun a=>((f a).map (g a)).sum:=by
  have hstep:Primrec₂ fun (a:α) (x:β× ℕ)=>g a x.1+ x.2:=
   Primrec.nat_add.comp (hg.comp Primrec.fst (Primrec.fst.comp Primrec.snd))
@@ -887,7 +887,7 @@ theorem primrec_list_sum_map {f:α→ List β} {g:α→ β→ ℕ} (hf:Primrec f
  induction l with
  | nil=>rfl
  | cons b l ih=>simp only [List.foldr_cons,List.map_cons,List.sum_cons,ih]
-theorem primrec_list_prod_map {f:α→ List β} {g:α→ β→ ℕ} (hf:Primrec f)
+theorem zz70 {f:α→ List β} {g:α→ β→ ℕ} (hf:Primrec f)
   (hg:Primrec₂ g):Primrec fun a=>((f a).map (g a)).prod:=by
  have hstep:Primrec₂ fun (a:α) (x:β× ℕ)=>g a x.1* x.2:=
   Primrec.nat_mul.comp (hg.comp Primrec.fst (Primrec.fst.comp Primrec.snd))
@@ -906,37 +906,37 @@ theorem primrec_nat_pow:Primrec₂ fun a b:ℕ=>a^ b:=
  (Primrec.nat_iterate Primrec.snd (Primrec.const 1)
   (Primrec.nat_mul.comp (Primrec.fst.comp Primrec.fst) Primrec.snd).to₂).of_eq
   fun p=>(pow_eq_iterate p.1 p.2).symm
-private theorem encode_ofNat (n:ℕ):Encodable.encode (Int.ofNat n)=2* n:=rfl
-private theorem encode_negSucc (n:ℕ):Encodable.encode (Int.negSucc n)=2* n+1:=rfl
-private theorem primrec_even_encode:PrimrecPred fun z:ℤ=>Encodable.encode z % 2=0:=
+private theorem zzac (n:ℕ):Encodable.encode (Int.ofNat n)=2* n:=rfl
+private theorem zz8f (n:ℕ):Encodable.encode (Int.negSucc n)=2* n+1:=rfl
+private theorem zz4e:PrimrecPred fun z:ℤ=>Encodable.encode z % 2=0:=
  Primrec.eq.comp (Primrec.nat_mod.comp Primrec.encode (Primrec.const 2)) (Primrec.const 0)
 theorem primrec_int_toNat:Primrec Int.toNat:=by
- refine (Primrec.ite primrec_even_encode (Primrec.nat_div.comp Primrec.encode (Primrec.const 2))
+ refine (Primrec.ite zz4e (Primrec.nat_div.comp Primrec.encode (Primrec.const 2))
   (Primrec.const 0)).of_eq fun z=>?_
  cases z with
  | ofNat n =>
    have hm:2* n % 2=0:=by omega
    have hd:2* n / 2=n:=by omega
-   rw [encode_ofNat,if_pos hm,hd]
+   rw [zzac,if_pos hm,hd]
    rfl
  | negSucc n =>
    have hm:¬(2* n+1) % 2=0:=by omega
-   rw [encode_negSucc,if_neg hm]
+   rw [zz8f,if_neg hm]
    rfl
 theorem primrec_int_negToNat:Primrec fun z:ℤ=>(-z).toNat:=by
- refine (Primrec.ite primrec_even_encode (Primrec.const 0)
+ refine (Primrec.ite zz4e (Primrec.const 0)
   (Primrec.succ.comp (Primrec.nat_div.comp Primrec.encode (Primrec.const 2)))).of_eq fun z=>?_
  cases z with
  | ofNat n =>
    have hm:2* n % 2=0:=by omega
-   rw [encode_ofNat,if_pos hm]
+   rw [zzac,if_pos hm]
    symm
    rw [Int.toNat_eq_zero,Int.ofNat_eq_natCast]
    omega
  | negSucc n =>
    have hm:¬(2* n+1) % 2=0:=by omega
    have hd:(2* n+1) / 2=n:=by omega
-   rw [encode_negSucc,if_neg hm,hd]
+   rw [zz8f,if_neg hm,hd]
    rfl
 def boxStep (B:ℕ) (L:List (List ℕ)):List (List ℕ):=
  L.flatMap fun xs=>(List.range B).map fun x=>x :: xs
@@ -1016,9 +1016,9 @@ theorem primrec_combo:
    ((Primrec.list_getD 0).comp
     ((Primrec.list_getD ([]:List ℕ)).comp (Primrec.fst.comp Primrec.fst) Primrec.snd)
     (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)))).to₂
- exact (primrec_list_sum_map (Primrec.list_range.comp (Primrec.list_length.comp Primrec.fst))
+ exact (zz1v (Primrec.list_range.comp (Primrec.list_length.comp Primrec.fst))
   hg).of_eq fun _=>rfl
-theorem primrec_combo_comp {ps:α→ List (List ℕ)} {coef:α→ List ℕ} {i:α→ ℕ}
+theorem zz4z {ps:α→ List (List ℕ)} {coef:α→ List ℕ} {i:α→ ℕ}
   (h₁:Primrec ps) (h₂:Primrec coef) (h₃:Primrec i):
   Primrec fun a=>combo (ps a) (coef a) (i a):=
  primrec_combo.comp (h₁.pair (h₂.pair h₃))
@@ -1029,7 +1029,7 @@ theorem primrec_evalAt:
   (Primrec.nat_add.comp
    ((Primrec.list_getD 0).comp
     (Primrec.fst.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))) Primrec.snd)
-   (primrec_combo_comp (Primrec.snd.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.fst)))
+   (zz4z (Primrec.snd.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.fst)))
     (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)) Primrec.snd)).to₂
  exact (Primrec.list_map (Primrec.list_range.comp Primrec.fst) hg).of_eq fun _=>rfl
 theorem primrec_trunc:Primrec₂ trunc:=
@@ -1048,7 +1048,7 @@ theorem primrec_lhsShift:
   (Primrec.nat_add.comp
    (Primrec.nat_add.comp
     ((Primrec.list_getD 0).comp (Primrec.fst.comp hl) Primrec.snd)
-    (primrec_combo_comp (Primrec.snd.comp hl)
+    (zz4z (Primrec.snd.comp hl)
      (Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))))
      Primrec.snd))
    (primrec_int_toNat.comp hr)).to₂
@@ -1068,7 +1068,7 @@ theorem primrec_shiftEqB:
  (Primrec.eq.decide.comp primrec_lhsShift
   (primrec_rhsShift.comp (Primrec.fst.pair ((Primrec.fst.comp Primrec.snd).pair
    (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd))))))).of_eq fun _=>rfl
-theorem primrec_shiftEqB_comp {d:α→ ℕ} {r:α→ List ℤ} {l:α→ List ℕ× List (List ℕ)}
+theorem zz6z {d:α→ ℕ} {r:α→ List ℤ} {l:α→ List ℕ× List (List ℕ)}
   {coef w:α→ List ℕ} (hd:Primrec d) (hr:Primrec r) (hl:Primrec l)
   (hc:Primrec coef) (hw:Primrec w):
   Primrec fun a=>shiftEqB (d a) (r a) (l a) (coef a) (w a):=
@@ -1091,10 +1091,10 @@ theorem primrec_memberBelow:
     (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)))))))).to₂
  have h₁:Primrec₂ fun (q:MemIn) (l:List ℕ× List (List ℕ)) =>
    (box q.2.1 l.2.length).any fun μ=>linEqB q.1 l μ q.2.2.2:=
-  (primrec_list_any
+  (zz6c
    (primrec_box.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))
     (Primrec.list_length.comp (Primrec.snd.comp Primrec.snd))) h₂).to₂
- exact (primrec_list_any (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)) h₁).of_eq fun _=>rfl
+ exact (zz6c (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)) h₁).of_eq fun _=>rfl
 abbrev CheckIn:=ℕ× ℕ× List ℤ×(List ℕ× List (List ℕ))× List (List ℕ× List (List ℕ))
 theorem primrec_checkLinear:
   Primrec fun q:CheckIn=>checkLinear q.1 q.2.1 q.2.2.1 q.2.2.2.1 q.2.2.2.2:=by
@@ -1109,7 +1109,7 @@ theorem primrec_checkLinear:
    !(shiftEqB x.1.1 x.1.2.2.1 x.1.2.2.2.1 x.2 w) || memberBelow x.1.1 x.1.2.1 x.1.2.2.2.2 w:=
   (Primrec.or.comp
    (Primrec.not.comp
-    (primrec_shiftEqB_comp (pd.comp (Primrec.fst.comp Primrec.fst))
+    (zz6z (pd.comp (Primrec.fst.comp Primrec.fst))
      (pr.comp (Primrec.fst.comp Primrec.fst)) (pl.comp (Primrec.fst.comp Primrec.fst))
      (Primrec.snd.comp Primrec.fst) Primrec.snd))
    (primrec_memberBelow.comp ((pd.comp (Primrec.fst.comp Primrec.fst)).pair
@@ -1118,8 +1118,8 @@ theorem primrec_checkLinear:
  have h₁:Primrec₂ fun (q:CheckIn) (coef:List ℕ) =>
    (box q.2.1 q.1).all fun w =>
     !(shiftEqB q.1 q.2.2.1 q.2.2.2.1 coef w) || memberBelow q.1 q.2.1 q.2.2.2.2 w:=
-  (primrec_list_all (primrec_box.comp (pB.comp Primrec.fst) (pd.comp Primrec.fst)) h₂).to₂
- exact (primrec_list_all
+  (zz3u (primrec_box.comp (pB.comp Primrec.fst) (pd.comp Primrec.fst)) h₂).to₂
+ exact (zz3u
   (primrec_box.comp pB (Primrec.list_length.comp (Primrec.snd.comp pl))) h₁).of_eq fun _=>rfl
 theorem primrec_capAt:
   Primrec fun q:List ℤ×(List ℕ× List (List ℕ))× ℕ=>capAt q.1 q.2.1 q.2.2:=by
@@ -1127,7 +1127,7 @@ theorem primrec_capAt:
   (Primrec.list_getD 0).comp Primrec.fst (Primrec.snd.comp Primrec.snd)
  have hsum:Primrec fun q:List ℤ×(List ℕ× List (List ℕ))× ℕ =>
    (q.2.1.2.map fun p=>p.getD q.2.2 0).sum:=
-  primrec_list_sum_map (Primrec.snd.comp (Primrec.fst.comp Primrec.snd))
+  zz1v (Primrec.snd.comp (Primrec.fst.comp Primrec.snd))
    ((Primrec.list_getD 0).comp Primrec.snd
     (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))).to₂
  exact (Primrec.nat_add.comp
@@ -1149,10 +1149,10 @@ theorem primrec_stateBound:
     (primrec_capAt.comp ((Primrec.fst.comp (Primrec.snd.comp Primrec.fst)).pair
      ((Primrec.snd.comp (Primrec.snd.comp Primrec.fst)).pair Primrec.snd))))
    (Primrec.const 2)).to₂
- exact (primrec_list_prod_map (Primrec.list_range.comp Primrec.fst) hg).of_eq fun _=>rfl
+ exact (zz70 (Primrec.list_range.comp Primrec.fst) hg).of_eq fun _=>rfl
 theorem primrec_rhsStateBound:
   Primrec₂ fun (d:ℕ) (b:List (List ℕ× List (List ℕ)))=>rhsStateBound d b:=
- (primrec_list_sum_map Primrec.snd
+ (zz1v Primrec.snd
   (primrec_stateBound.comp ((Primrec.fst.comp Primrec.fst).pair
    ((Primrec.const []).pair Primrec.snd))).to₂).of_eq fun _=>rfl
 abbrev DeciderIn:=ℕ× List ℤ× List (List ℕ× List (List ℕ))× List (List ℕ× List (List ℕ))
@@ -1179,9 +1179,9 @@ theorem primrec_inclShiftSearch:
   (primrec_checkLinear.comp (pd.pair
    ((primrec_bound.comp (pd.pair (pr.pair (Primrec.snd.pair pb)))).pair
     (pr.pair (Primrec.snd.pair pb))))).to₂
- exact (primrec_list_all (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)) hg).of_eq
+ exact (zz3u (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)) hg).of_eq
   fun _=>rfl
-theorem computable_inclShiftSearch:
+theorem zz4t:
   Computable fun q:DeciderIn=>inclShiftSearch q.1 q.2.1 q.2.2.1 q.2.2.2:=
  primrec_inclShiftSearch.to_comp
 end Primrec
@@ -1196,10 +1196,10 @@ theorem shiftEqB_iff (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ)) (coef w
 theorem linEqB_iff (d:ℕ) (l:List ℕ× List (List ℕ)) (μ w:List ℕ):
   linEqB d l μ w=true↔ ∀ i< d,l.1.getD i 0+ combo l.2 μ i=w.getD i 0:=by
  simp only [linEqB,evalAt,trunc,decide_eq_true_eq,List.map_inj_left,List.mem_range]
-theorem memberBelow_iff (d B:ℕ) (b:List (List ℕ× List (List ℕ))) (w:List ℕ):
+theorem zz7e (d B:ℕ) (b:List (List ℕ× List (List ℕ))) (w:List ℕ):
   memberBelow d B b w=true↔ ∃ l∈ b,∃ μ∈ box B l.2.length,linEqB d l μ w=true:=by
  simp only [memberBelow,List.any_eq_true]
-theorem checkLinear_iff (d B:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
+theorem zz7l (d B:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
     (b:List (List ℕ× List (List ℕ))):
     checkLinear d B r l b=true ↔
       ∀ coef∈ box B l.2.length,∀ w∈ box B d,
@@ -1207,7 +1207,7 @@ theorem checkLinear_iff (d B:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
   simp only [checkLinear,List.all_eq_true]
   refine forall₂_congr fun coef _=>forall₂_congr fun w _=>?_
   cases shiftEqB d r l coef w <;> cases memberBelow d B b w <;> simp
-theorem inclShiftSearch_iff (d:ℕ) (r:List ℤ) (a b:List (List ℕ× List (List ℕ))):
+theorem zz8q (d:ℕ) (r:List ℤ) (a b:List (List ℕ× List (List ℕ))):
   inclShiftSearch d r a b=true↔ ∀ l∈ a,checkLinear d (bound d r l b) r l b=true:=by
  simp only [inclShiftSearch,List.all_eq_true]
 theorem bound_pos (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
@@ -1221,7 +1221,7 @@ namespace BvasReach
 open BranchingVAS SemilinearCode
 open scoped BigOperators
 namespace Search
-theorem list_sum_map_range (n:ℕ) (f:ℕ→ ℕ):
+theorem zz99 (n:ℕ) (f:ℕ→ ℕ):
   ((List.range n).map f).sum = ∑ j:Fin n,f j:=by
  induction n with
  | zero=>simp
@@ -1231,12 +1231,12 @@ theorem list_sum_map_range (n:ℕ) (f:ℕ→ ℕ):
 theorem combo_eq (d:ℕ) (l:LinearCode) (coef:List ℕ) (i:Fin d):
   l.1.getD i 0+ combo l.2 coef i=evalLinear d l (vecOfListN l.2.length coef) i:=by
  simp only [combo,evalLinear,Pi.add_apply,Finset.sum_apply,Pi.smul_apply,smul_eq_mul,
-  list_sum_map_range]
+  zz99]
  congr 1
  refine Finset.sum_congr rfl fun j _=>?_
  rw [List.getD_eq_getElem _ _ j.isLt]
  rfl
-theorem shiftEqB_iff_toZ (d:ℕ) (r:List ℤ) (l:LinearCode) (coef w:List ℕ):
+theorem zz6a (d:ℕ) (r:List ℤ) (l:LinearCode) (coef w:List ℕ):
   shiftEqB d r l coef w=true ↔
    toZ (vecOfListN d w)=toZ (evalLinear d l (vecOfListN l.2.length coef))+ vecOfList d r:=by
  rw [shiftEqB_iff]
@@ -1257,7 +1257,7 @@ theorem shiftEqB_iff_toZ (d:ℕ) (r:List ℤ) (l:LinearCode) (coef w:List ℕ):
    combo_eq d l coef ⟨i,hi⟩
   rw [e]
   exact h1.symm
-theorem linEqB_iff_eval (d:ℕ) (l:LinearCode) (μ w:List ℕ):
+theorem zz7f (d:ℕ) (l:LinearCode) (μ w:List ℕ):
   linEqB d l μ w=true↔ evalLinear d l (vecOfListN l.2.length μ)=vecOfListN d w:=by
  rw [linEqB_iff]
  constructor
@@ -1271,12 +1271,12 @@ theorem linEqB_iff_eval (d:ℕ) (l:LinearCode) (μ w:List ℕ):
    combo_eq d l μ ⟨i,hi⟩
   rw [e,h]
   rfl
-theorem ofFn_mem_box {n B:ℕ} (c:Fin n→ ℕ) (hc:∀ j,c j< B):List.ofFn c∈ box B n:=by
+theorem zz7p {n B:ℕ} (c:Fin n→ ℕ) (hc:∀ j,c j< B):List.ofFn c∈ box B n:=by
  refine (mem_box_iff _ _ _).2 ⟨by simp,fun x hx=>?_⟩
  simp only [List.mem_ofFn] at hx
  obtain ⟨j,rfl⟩:=hx
  exact hc j
-theorem vecOfListN_lt_of_mem_box {d B:ℕ} {w:List ℕ} (hw:w∈ box B d) (i:Fin d):
+theorem zz5j {d B:ℕ} {w:List ℕ} (hw:w∈ box B d) (i:Fin d):
   vecOfListN d w i< B:=by
  obtain ⟨hlen,hlt⟩:=(mem_box_iff _ _ _).1 hw
  have hi:(i:ℕ)< w.length:=hlen ▸ i.isLt
@@ -1290,46 +1290,46 @@ def SmallCounterexample:Prop:=
     ∃ (coef':Fin l.2.length→ ℕ) (w':Fin d→ ℕ),
       toZ w'=toZ (evalLinear d l coef')+ vecOfList d r∧ w'∉ denote d b ∧
       (∀ k,coef' k< bound d r l b)∧(∀ i,w' i< bound d r l b)
-theorem inclShiftSearch_spec (hS:SmallCounterexample) (d:ℕ) (r:List ℤ) (a b:Code):
+theorem zz82 (hS:SmallCounterexample) (d:ℕ) (r:List ℤ) (a b:Code):
   inclShiftSearch d r a b=true ↔
    ∀ v∈ denote d a,∀ w,toZ w=toZ v+ vecOfList d r→ w∈ denote d b:=by
- rw [inclShiftSearch_iff]
+ rw [zz8q]
  constructor
  ·rintro hall v ⟨l,hl,hv⟩ w hw
   by_contra hwb
-  obtain ⟨coef,rfl⟩:=(mem_linearDenote_iff_coefficients d l v).1 hv
+  obtain ⟨coef,rfl⟩:=(zz07 d l v).1 hv
   obtain ⟨coef',w',hw',hwb',hc',hwlt⟩:=hS d r l b coef w hw hwb
-  have hcheck:=(checkLinear_iff _ _ _ _ _).1 (hall l hl)
+  have hcheck:=(zz7l _ _ _ _ _).1 (hall l hl)
   have hshift:shiftEqB d r l (List.ofFn coef') (List.ofFn w')=true:=by
-   rw [shiftEqB_iff_toZ,vecOfListN_ofFn,vecOfListN_ofFn]
+   rw [zz6a,zz0v,zz0v]
    exact hw'
-  obtain ⟨l',hl',μ, -,hlin⟩:=(memberBelow_iff _ _ _ _).1
-   (hcheck _ (ofFn_mem_box coef' hc') _ (ofFn_mem_box w' hwlt) hshift)
-  rw [linEqB_iff_eval,vecOfListN_ofFn] at hlin
-  exact hwb' ⟨l',hl',(mem_linearDenote_iff_coefficients d l' w').2 ⟨_,hlin⟩⟩
+  obtain ⟨l',hl',μ, -,hlin⟩:=(zz7e _ _ _ _).1
+   (hcheck _ (zz7p coef' hc') _ (zz7p w' hwlt) hshift)
+  rw [zz7f,zz0v] at hlin
+  exact hwb' ⟨l',hl',(zz07 d l' w').2 ⟨_,hlin⟩⟩
  ·intro hincl l hl
-  rw [checkLinear_iff]
+  rw [zz7l]
   intro coef _ wL hwL hshift
-  rw [shiftEqB_iff_toZ] at hshift
+  rw [zz6a] at hshift
   obtain ⟨l',hl',hmem⟩:=
-   hincl _ ⟨l,hl,(mem_linearDenote_iff_coefficients d l _).2 ⟨_,rfl⟩⟩ _ hshift
-  obtain ⟨μ,hμ,hμb⟩:=(mem_linearDenote_iff_bounded_coefficients d l' _).1 hmem
+   hincl _ ⟨l,hl,(zz07 d l _).2 ⟨_,rfl⟩⟩ _ hshift
+  obtain ⟨μ,hμ,hμb⟩:=(zz1a d l' _).1 hmem
   have hv:vmax (vecOfListN d wL)< bound d r l b:=
    (Finset.sup_lt_iff (by simpa using bound_pos d r l b)).2 fun i _ =>
-    vecOfListN_lt_of_mem_box hwL i
-  rw [memberBelow_iff]
-  refine ⟨l',hl',List.ofFn μ,ofFn_mem_box μ fun j=>lt_of_le_of_lt (hμb j) hv,?_⟩
-  rw [linEqB_iff_eval,vecOfListN_ofFn]
+    zz5j hwL i
+  rw [zz7e]
+  refine ⟨l',hl',List.ofFn μ,zz7p μ fun j=>lt_of_le_of_lt (hμb j) hv,?_⟩
+  rw [zz7f,zz0v]
   exact hμ
 def inclShiftDeciderOfSmall (hS:SmallCounterexample):InclShiftDecider where
  f:=inclShiftSearch
- computable:=computable_inclShiftSearch
- spec:=inclShiftSearch_spec hS
+ computable:=zz4t
+ spec:=zz82 hS
 end Search
 open Search in
-theorem reachability_decidable_of_small (hS:SmallCounterexample) (h:Theorem33):
+theorem zz30 (hS:SmallCounterexample) (h:Theorem33):
   ComputablePred fun p:Σ d:ℕ,Bvas d×(Fin d→ ℤ)=>p.2.1.Reachable p.2.2:=
- reachability_decidable_of_decider (inclShiftDeciderOfSmall hS) h
+ zz2b (inclShiftDeciderOfSmall hS) h
 end BvasReach
 end
 section
@@ -1341,20 +1341,20 @@ def wordValue {ι:Type*}:List (Bits ι)→ ι→ ℕ
  | []=>fun _=>0
  | c :: u=>fun i=>(c i).toNat+2* wordValue u i
 @[simp] theorem wordValue_nil {ι:Type*} (i:ι):wordValue ([]:List (Bits ι)) i=0:=rfl
-@[simp] theorem wordValue_cons {ι:Type*} (c:Bits ι) (u:List (Bits ι)) (i:ι):
+@[simp] theorem zz1e {ι:Type*} (c:Bits ι) (u:List (Bits ι)) (i:ι):
   wordValue (c :: u) i=(c i).toNat+2* wordValue u i:=rfl
-theorem wordValue_lt {ι:Type*} (u:List (Bits ι)) (i:ι):wordValue u i<2^ u.length:=by
+theorem zz7n {ι:Type*} (u:List (Bits ι)) (i:ι):wordValue u i<2^ u.length:=by
  induction u with
  | nil=>simp
  | cons c u ih =>
    have hc:=Bool.toNat_le (c i)
-   rw [wordValue_cons,List.length_cons,pow_succ]
+   rw [zz1e,List.length_cons,pow_succ]
    omega
 def lowBit (x:ℕ):Bool:=decide (x % 2=1)
 theorem lowBit_toNat (x:ℕ):(lowBit x).toNat=x % 2:=by
  unfold lowBit
  rcases Nat.mod_two_eq_zero_or_one x with h | h <;> simp [h]
-theorem exists_word_of_lt {ι:Type*} (t:ℕ) (x:ι→ ℕ) (hx:∀ i,x i<2^ t):
+theorem zz5w {ι:Type*} (t:ℕ) (x:ι→ ℕ) (hx:∀ i,x i<2^ t):
   ∃ u:List (Bits ι),u.length=t∧ wordValue u=x:=by
  induction t generalizing x with
  | zero =>
@@ -1368,29 +1368,29 @@ theorem exists_word_of_lt {ι:Type*} (t:ℕ) (x:ι→ ℕ) (hx:∀ i,x i<2^ t):
     rw [pow_succ] at this
     omega
    refine ⟨(fun i=>lowBit (x i)) :: u,by simp [hlen],funext fun i=>?_⟩
-   rw [wordValue_cons,lowBit_toNat,hu]
+   rw [zz1e,lowBit_toNat,hu]
    dsimp only
    omega
 theorem exists_word {ι:Type*} [Fintype ι] (x:ι→ ℕ):∃ u:List (Bits ι),wordValue u=x:=by
- obtain ⟨u, -,hu⟩:=exists_word_of_lt (∑ i,x i) x fun i =>
+ obtain ⟨u, -,hu⟩:=zz5w (∑ i,x i) x fun i =>
   lt_of_lt_of_le (Nat.lt_two_pow_self)
    (Nat.pow_le_pow_right (by decide)
     (Finset.single_le_sum (f:=x) (fun _ _=>Nat.zero_le _) (Finset.mem_univ i)))
  exact ⟨u,hu⟩
-theorem wordValue_map_comp {κ ι:Type*} (f:κ→ ι) (u:List (Bits ι)):
+theorem zz8x {κ ι:Type*} (f:κ→ ι) (u:List (Bits ι)):
   wordValue (u.map fun c=>c∘ f)=fun i=>wordValue u (f i):=by
  induction u with
  | nil=>rfl
  | cons c u ih =>
    funext i
-   simp only [List.map_cons,wordValue_cons,ih,Function.comp]
+   simp only [List.map_cons,zz1e,ih,Function.comp]
 abbrev CarryState (H:ℕ):=Option (Fin (2* H+1))
 theorem card_carryState (H:ℕ):Fintype.card (CarryState H)=2* H+2:=by
  simp [CarryState,Fintype.card_option,Fintype.card_fin]
 def carryVal (H:ℕ) (q:Fin (2* H+1)):ℤ:=(q:ℤ) - H
 def carryOf (H:ℕ) (z:ℤ):CarryState H:=
  if h : -(H:ℤ)≤ z∧ z≤ H then some ⟨(z+ H).toNat,by omega⟩ else none
-theorem carryOf_of_le {H:ℕ} {z:ℤ} (hz : |z| ≤ H):
+theorem zz4c {H:ℕ} {z:ℤ} (hz : |z| ≤ H):
   ∃ q,carryOf H z=some q∧ carryVal H q=z:=by
  have h:=abs_le.1 hz
  refine ⟨⟨(z+ H).toNat,by omega⟩,?_,?_⟩
@@ -1402,8 +1402,8 @@ theorem carryOf_of_le {H:ℕ} {z:ℤ} (hz : |z| ≤ H):
 theorem carryOf_inj {H:ℕ} {z z':ℤ} (hz : |z| ≤ H) (hz' : |z'| ≤ H):
   carryOf H z=carryOf H z'↔ z=z':=by
  refine ⟨fun h=>?_,fun h=>h ▸ rfl⟩
- obtain ⟨q,hq,rfl⟩:=carryOf_of_le hz
- obtain ⟨q',hq',rfl⟩:=carryOf_of_le hz'
+ obtain ⟨q,hq,rfl⟩:=zz4c hz
+ obtain ⟨q',hq',rfl⟩:=zz4c hz'
  rw [hq,hq'] at h
  cases h
  rfl
@@ -1431,12 +1431,12 @@ theorem none_not_accept {ι:Type*} [Fintype ι] (a:ι→ ℤ) (k:ℤ) (H:ℕ):
   (none:CarryState H)∉(equationDFA a k H).accept:=by
  intro h
  change (none:CarryState H)=carryOf H 0 at h
- obtain ⟨q,hq, -⟩:=carryOf_of_le (H:=H) (z:=0) (by simp)
+ obtain ⟨q,hq, -⟩:=zz4c (H:=H) (z:=0) (by simp)
  rw [hq] at h
  cases h
-theorem sum_wordValue_cons {ι:Type*} [Fintype ι] (a:ι→ ℤ) (c:Bits ι) (u:List (Bits ι)):
+theorem zz90 {ι:Type*} [Fintype ι] (a:ι→ ℤ) (c:Bits ι) (u:List (Bits ι)):
   ∑ j,a j*(wordValue (c :: u) j:ℤ)=colSum a c+2* ∑ j,a j*(wordValue u j:ℤ):=by
- simp only [wordValue_cons,Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat,mul_add,colSum,
+ simp only [zz1e,Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat,mul_add,colSum,
   Finset.sum_add_distrib,Finset.mul_sum]
  congr 1
  refine Finset.sum_congr rfl fun j _=>?_
@@ -1452,10 +1452,10 @@ theorem evalFrom_carryOf {ι:Type*} [Fintype ι] (a:ι→ ℤ) (k:ℤ) (H:ℕ) (
    change carryOf H v=carryOf H 0↔ v=0
    exact carryOf_inj hv (by simp)
  | cons c u ih =>
-   obtain ⟨q,hq,hqv⟩:=carryOf_of_le hv
+   obtain ⟨q,hq,hqv⟩:=zz4c hv
    have hstep:(equationDFA a k H).evalFrom (carryOf H v) (c :: u) =
      (equationDFA a k H).evalFrom (carryStep a H (carryOf H v) c) u:=rfl
-   rw [hstep,sum_wordValue_cons,hq]
+   rw [hstep,zz90,hq]
    simp only [carryStep,hqv]
    have hcs:=abs_le.1 ((abs_colSum_le a c).trans ha)
    have hvb:=abs_le.1 hv
@@ -1468,7 +1468,7 @@ theorem evalFrom_carryOf {ι:Type*} [Fintype ι] (a:ι→ ℤ) (k:ℤ) (H:ℕ) (
    ·rw [evalFrom_none]
     simp only [none_not_accept,false_iff]
     omega
-theorem equationDFA_correct {ι:Type*} [Fintype ι] (a:ι→ ℤ) (k:ℤ) (H:ℕ) (hk : |k| ≤ H)
+theorem zz8s {ι:Type*} [Fintype ι] (a:ι→ ℤ) (k:ℤ) (H:ℕ) (hk : |k| ≤ H)
   (ha : ∑ j, |a j| ≤ H) (u:List (Bits ι)):
   u∈(equationDFA a k H).accepts↔ k+ ∑ j,a j*(wordValue u j:ℤ)=0:=by
  rw [DFA.mem_accepts]
@@ -1484,7 +1484,7 @@ theorem piDFA_evalFrom (M:∀ i,DFA α (σ i)) (s:∀ i,σ i) (u:List α):
  induction u generalizing s with
  | nil=>rfl
  | cons c u ih=>exact ih _
-theorem mem_accepts_piDFA (M:∀ i,DFA α (σ i)) (u:List α):
+theorem zz5t (M:∀ i,DFA α (σ i)) (u:List α):
   u∈(piDFA M).accepts↔ ∀ i,u∈(M i).accepts:=by
  simp only [DFA.mem_accepts]
  change (piDFA M).evalFrom (piDFA M).start u∈ {s | ∀ i,s i∈(M i).accept}↔ _
@@ -1506,7 +1506,7 @@ theorem sum_fin_get {β M:Type*} [AddCommMonoid M] (ps:List β) (f:β→ M):
  | cons p ps ih =>
    rw [List.map_cons,List.sum_cons,← ih]
    exact Fin.sum_univ_succ (f:=fun k:Fin (ps.length+1)=>f ((p :: ps).get k))
-theorem list_prod_map_range (d:ℕ) (f:ℕ→ ℕ):
+theorem zz8p (d:ℕ) (f:ℕ→ ℕ):
   ((List.range d).map f).prod = ∏ i:Fin d,f i:=by
  induction d with
  | zero=>simp
@@ -1533,7 +1533,7 @@ theorem abs_srcConst_le (r:List ℤ) (l:List ℕ× List (List ℕ)) (i:ℕ):
  unfold srcConst capAt
  apply abs_le.2
  constructor <;> omega
-theorem sum_abs_srcCoef_le (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ)) (i:Fin d):
+theorem zz91 (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ)) (i:Fin d):
   ∑ j, |srcCoef d l i j| ≤ capAt r l i:=by
  rw [sum_abs_srcCoef]
  unfold capAt
@@ -1543,9 +1543,9 @@ abbrev SourceState (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ)):=
 def sourceDFA (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ)):
     DFA (Bits (Fin l.2.length ⊕ Fin d)) (SourceState d r l):=
   piDFA fun i=>equationDFA (srcCoef d l i) (srcConst r l i) (capAt r l i)
-theorem card_sourceState (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ)):
+theorem zz6f (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ)):
   Fintype.card (SourceState d r l)=stateBound d r l:=by
- rw [Fintype.card_pi,stateBound,list_prod_map_range]
+ rw [Fintype.card_pi,stateBound,zz8p]
  exact Finset.prod_congr rfl fun i _=>card_carryState _
 theorem srcSum_eq (d:ℕ) (l:List ℕ× List (List ℕ)) (i:Fin d)
     (x:Fin l.2.length ⊕ Fin d→ ℕ):
@@ -1555,14 +1555,14 @@ theorem srcSum_eq (d:ℕ) (l:List ℕ× List (List ℕ)) (i:Fin d)
   simp only [srcCoef,ite_mul,neg_one_mul,zero_mul]
   rw [Finset.sum_ite_eq' Finset.univ i,if_pos (Finset.mem_univ i)]
   ring
-theorem sourceDFA_correct (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
+theorem zz33 (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
     (u:List (Bits (Fin l.2.length ⊕ Fin d))):
     u∈(sourceDFA d r l).accepts ↔
       ∀ i:Fin d,srcConst r l i+ ∑ k,((l.2.get k).getD i 0:ℤ)* wordValue u (.inl k) =
         wordValue u (.inr i):=by
-  rw [sourceDFA,mem_accepts_piDFA]
+  rw [sourceDFA,zz5t]
   refine forall_congr' fun i=>?_
-  rw [equationDFA_correct _ _ _ (abs_srcConst_le r l i) (sum_abs_srcCoef_le d r l i),srcSum_eq]
+  rw [zz8s _ _ _ (abs_srcConst_le r l i) (zz91 d r l i),srcSum_eq]
   constructor <;> intro h <;> linarith
 end Auto
 end BvasReach
@@ -1572,27 +1572,27 @@ namespace BvasReach
 namespace Auto
 open scoped BigOperators
 open Search
-theorem wordValue_inj {ι:Type*}:
+theorem zz9h {ι:Type*}:
     ∀ {u v:List (Bits ι)},u.length=v.length→ wordValue u=wordValue v→ u=v
   | [],[],_,_=>rfl
   | c :: u,c' :: v,hl,h=>by
       have hc:c=c':=funext fun i=>by
         have:=congrFun h i
-        simp only [wordValue_cons] at this
+        simp only [zz1e] at this
         cases hci:c i <;> cases hc'i:c' i <;> simp [hci,hc'i] at this ⊢ <;> omega
       subst hc
       have hu:wordValue u=wordValue v:=funext fun i=>by
         have:=congrFun h i
-        simp only [wordValue_cons] at this
+        simp only [zz1e] at this
         omega
-      rw [wordValue_inj (by simpa using hl) hu]
+      rw [zz9h (by simpa using hl) hu]
 section Proj
 variable {γ α σ:Type*}
 def projNFA (M:DFA γ σ) (π:γ→ α):NFA α σ where
  step s a:={s' | ∃ g,π g=a∧ M.step s g=s'}
  start:={M.start}
  accept:=M.accept
-theorem projNFA_evalFrom (M:DFA γ σ) (π:γ→ α) (S:Set σ) (u:List α) (s':σ):
+theorem zz6b (M:DFA γ σ) (π:γ→ α) (S:Set σ) (u:List α) (s':σ):
   s'∈(projNFA M π).evalFrom S u ↔
    ∃ s∈ S,∃ v:List γ,v.map π=u∧ M.evalFrom s v=s':=by
  induction u generalizing S with
@@ -1617,18 +1617,18 @@ theorem projNFA_evalFrom (M:DFA γ σ) (π:γ→ α) (S:Set σ) (u:List α) (s':
     | cons g v =>
       simp only [List.map_cons,List.cons.injEq] at hv
       exact ⟨M.step s g,(NFA.mem_stepSet).2 ⟨s,hs,g,hv.1,rfl⟩,v,hv.2,rfl⟩
-theorem mem_accepts_projNFA (M:DFA γ σ) (π:γ→ α) (u:List α):
+theorem zz8n (M:DFA γ σ) (π:γ→ α) (u:List α):
   u∈(projNFA M π).accepts↔ ∃ v:List γ,v.map π=u∧ v∈ M.accepts:=by
  change (∃ S∈(projNFA M π).accept,S∈(projNFA M π).evalFrom {M.start} u)↔ _
  constructor
  ·rintro ⟨s',hs',hev⟩
-  obtain ⟨s,hs,v,hv,rfl⟩:=(projNFA_evalFrom M π _ u s').1 hev
+  obtain ⟨s,hs,v,hv,rfl⟩:=(zz6b M π _ u s').1 hev
   rw [Set.mem_singleton_iff] at hs
   subst hs
   exact ⟨v,hv,(DFA.mem_accepts M).2 hs'⟩
  ·rintro ⟨v,hv,hacc⟩
   exact ⟨_,(DFA.mem_accepts M).1 hacc,
-   (projNFA_evalFrom M π _ u _).2 ⟨M.start,rfl,v,hv,rfl⟩⟩
+   (zz6b M π _ u _).2 ⟨M.start,rfl,v,hv,rfl⟩⟩
 end Proj
 theorem same_width_pure {d m:ℕ} (c:Fin d→ ℕ) (Q:Fin m→ Fin d→ ℕ) (μ:Fin m→ ℕ)
   (w:Fin d→ ℕ) (t:ℕ) (h:∀ i,(c i:ℤ)+ ∑ k,(Q k i:ℤ)* μ k=w i)
@@ -1661,39 +1661,39 @@ def InLin (d:ℕ) (l:List ℕ× List (List ℕ)) (w:Fin d→ ℕ):Prop:=
   ∃ μ:Fin l.2.length→ ℕ,
     ∀ i:Fin d,(l.1.getD i 0:ℤ)+ ∑ k,((l.2.get k).getD i 0:ℤ)* μ k=w i
 def visible {m d:ℕ} (g:Bits (Fin m ⊕ Fin d)):Bits (Fin d):=g∘ Sum.inr
-theorem wordValue_map_visible {m d:ℕ} (v:List (Bits (Fin m ⊕ Fin d))):
+theorem zz1l {m d:ℕ} (v:List (Bits (Fin m ⊕ Fin d))):
   wordValue (v.map visible)=fun i=>wordValue v (.inr i):=
- wordValue_map_comp Sum.inr v
+ zz8x Sum.inr v
 def memberNFA (d:ℕ) (l:List ℕ× List (List ℕ)):
     NFA (Bits (Fin d)) (SourceState d [] l):=
   projNFA (sourceDFA d [] l) visible
-theorem sourceDFA_nil_correct (d:ℕ) (l:List ℕ× List (List ℕ))
+theorem zz3c (d:ℕ) (l:List ℕ× List (List ℕ))
     (v:List (Bits (Fin l.2.length ⊕ Fin d))):
     v∈(sourceDFA d [] l).accepts ↔
       ∀ i:Fin d,(l.1.getD i 0:ℤ)+ ∑ k,((l.2.get k).getD i 0:ℤ)* wordValue v (.inl k) =
         wordValue v (.inr i):=by
-  rw [sourceDFA_correct]
+  rw [zz33]
   simp only [srcConst,List.getD_nil,add_zero]
-theorem memberNFA_correct (d:ℕ) (l:List ℕ× List (List ℕ)) (u:List (Bits (Fin d))):
+theorem zz9q (d:ℕ) (l:List ℕ× List (List ℕ)) (u:List (Bits (Fin d))):
   u∈(memberNFA d l).accepts↔ InLin d l (wordValue u):=by
- rw [memberNFA,mem_accepts_projNFA]
+ rw [memberNFA,zz8n]
  constructor
  ·rintro ⟨v,rfl,hv⟩
-  rw [sourceDFA_nil_correct] at hv
+  rw [zz3c] at hv
   refine ⟨fun k=>wordValue v (.inl k),fun i=>?_⟩
-  rw [hv i,wordValue_map_visible]
+  rw [hv i,zz1l]
  ·rintro ⟨μ,hμ⟩
   obtain ⟨μ',hμ',hlt⟩:=same_width_pure (fun i:Fin d=>l.1.getD i 0)
-   (fun k i=>(l.2.get k).getD i 0) μ (wordValue u) u.length hμ (wordValue_lt u)
-  obtain ⟨v,hlen,hv⟩:=exists_word_of_lt u.length (Sum.elim μ' (wordValue u)) fun x=>by
+   (fun k i=>(l.2.get k).getD i 0) μ (wordValue u) u.length hμ (zz7n u)
+  obtain ⟨v,hlen,hv⟩:=zz5w u.length (Sum.elim μ' (wordValue u)) fun x=>by
    cases x with
    | inl k=>exact hlt k
-   | inr i=>exact wordValue_lt u i
+   | inr i=>exact zz7n u i
   have hmap:v.map visible=u:=by
-   refine wordValue_inj (by simp [hlen]) ?_
-   rw [wordValue_map_visible,hv]
+   refine zz9h (by simp [hlen]) ?_
+   rw [zz1l,hv]
    rfl
-  refine ⟨v,hmap,(sourceDFA_nil_correct d l v).2 fun i=>?_⟩
+  refine ⟨v,hmap,(zz3c d l v).2 fun i=>?_⟩
   rw [hv]
   exact hμ' i
 end Auto
@@ -1715,7 +1715,7 @@ theorem prodDFA_evalFrom (M₁:DFA α σ₁) (M₂:DFA α σ₂) (s:σ₁× σ�
  induction u generalizing s with
  | nil=>rfl
  | cons a u ih=>exact ih _
-theorem mem_accepts_prodDFA (M₁:DFA α σ₁) (M₂:DFA α σ₂) (u:List α):
+theorem zz8o (M₁:DFA α σ₁) (M₂:DFA α σ₂) (u:List α):
   u∈(prodDFA M₁ M₂).accepts↔ u∈ M₁.accepts∧ u∈ M₂.accepts:=by
  simp only [DFA.mem_accepts]
  change (prodDFA M₁ M₂).evalFrom (M₁.start,M₂.start) u∈ {s | s.1∈ M₁.accept∧ s.2∈ M₂.accept}↔ _
@@ -1725,26 +1725,26 @@ def comapDFA (f:β→ α) (M:DFA α σ):DFA β σ where
  step s b:=M.step s (f b)
  start:=M.start
  accept:=M.accept
-theorem comapDFA_evalFrom (f:β→ α) (M:DFA α σ) (s:σ) (u:List β):
+theorem zz9z (f:β→ α) (M:DFA α σ) (s:σ) (u:List β):
   (comapDFA f M).evalFrom s u=M.evalFrom s (u.map f):=by
  induction u generalizing s with
  | nil=>rfl
  | cons a u ih=>exact ih _
-theorem mem_accepts_comapDFA (f:β→ α) (M:DFA α σ) (u:List β):
+theorem zz7y (f:β→ α) (M:DFA α σ) (u:List β):
   u∈(comapDFA f M).accepts↔ u.map f∈ M.accepts:=by
  simp only [DFA.mem_accepts]
  change (comapDFA f M).evalFrom M.start u∈ M.accept↔ _
- rw [comapDFA_evalFrom]
+ rw [zz9z]
  rfl
 def complDFA (M:DFA α σ):DFA α σ where
  step:=M.step
  start:=M.start
  accept:=M.acceptᶜ
-theorem mem_accepts_complDFA (M:DFA α σ) (u:List α):
+theorem zz7x (M:DFA α σ) (u:List α):
   u∈(complDFA M).accepts↔ u∉ M.accepts:=by
  simp only [DFA.mem_accepts]
  rfl
-theorem exists_short_word [Fintype σ] (M:DFA α σ) (u:List α) (hu:u∈ M.accepts):
+theorem zz9t [Fintype σ] (M:DFA α σ) (u:List α) (hu:u∈ M.accepts):
     ∃ v∈ M.accepts,v.length< Fintype.card σ:=by
   suffices H:∀ n,∀ u:List α,u.length=n→ u∈ M.accepts →
       ∃ v∈ M.accepts,v.length< Fintype.card σ from H _ u rfl hu
@@ -1775,20 +1775,20 @@ def badDFA (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
     DFA (Bits (Fin l.2.length ⊕ Fin d)) (BadState d r l b):=
   prodDFA (sourceDFA d r l)
     (comapDFA visible (piDFA fun j=>complDFA (memberNFA d (b.get j)).toDFA))
-theorem mem_accepts_badDFA (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
+theorem zz51 (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
     (b:List (List ℕ× List (List ℕ))) (u:List (Bits (Fin l.2.length ⊕ Fin d))):
     u∈(badDFA d r l b).accepts ↔
       u∈(sourceDFA d r l).accepts ∧
         ∀ j:Fin b.length,¬ InLin d (b.get j) (fun i=>wordValue u (.inr i)):=by
-  rw [badDFA,mem_accepts_prodDFA,mem_accepts_comapDFA,mem_accepts_piDFA]
+  rw [badDFA,zz8o,zz7y,zz5t]
   refine and_congr Iff.rfl (forall_congr' fun j=>?_)
-  rw [mem_accepts_complDFA,NFA.toDFA_correct,memberNFA_correct,wordValue_map_visible]
+  rw [zz7x,NFA.toDFA_correct,zz9q,zz1l]
 theorem card_badState (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
   (b:List (List ℕ× List (List ℕ))):
   Fintype.card (BadState d r l b)=stateBound d r l*2^ rhsStateBound d b:=by
- rw [Fintype.card_prod,card_sourceState,Fintype.card_pi]
+ rw [Fintype.card_prod,zz6f,Fintype.card_pi]
  congr 1
- simp only [Fintype.card_set,card_sourceState]
+ simp only [Fintype.card_set,zz6f]
  rw [Finset.prod_pow_eq_pow_sum,rhsStateBound,sum_fin_get b (fun l=>stateBound d [] l)]
 theorem small_bad (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
     (b:List (List ℕ× List (List ℕ))) (x:Fin l.2.length ⊕ Fin d→ ℕ)
@@ -1802,12 +1802,12 @@ theorem small_bad (d:ℕ) (r:List ℤ) (l:List ℕ× List (List ℕ))
       ∀ y,x' y< bound d r l b:=by
   obtain ⟨u,rfl⟩:=exists_word x
   have hu:u∈(badDFA d r l b).accepts:=
-    (mem_accepts_badDFA d r l b u).2 ⟨(sourceDFA_correct d r l u).2 hsrc,hnot⟩
-  obtain ⟨v,hv,hlen⟩:=exists_short_word _ u hu
+    (zz51 d r l b u).2 ⟨(zz33 d r l u).2 hsrc,hnot⟩
+  obtain ⟨v,hv,hlen⟩:=zz9t _ u hu
   rw [card_badState] at hlen
-  obtain ⟨hvs,hvn⟩:=(mem_accepts_badDFA d r l b v).1 hv
-  refine ⟨wordValue v,(sourceDFA_correct d r l v).1 hvs,hvn,fun y=>?_⟩
-  exact (wordValue_lt v y).trans (Nat.pow_lt_pow_right (by decide) hlen)
+  obtain ⟨hvs,hvn⟩:=(zz51 d r l b v).1 hv
+  refine ⟨wordValue v,(zz33 d r l v).1 hvs,hvn,fun y=>?_⟩
+  exact (zz7n v y).trans (Nat.pow_lt_pow_right (by decide) hlen)
 end Auto
 end BvasReach
 end
@@ -1816,7 +1816,7 @@ namespace BvasReach
 open BranchingVAS SemilinearCode
 open scoped BigOperators
 namespace Search
-theorem evalLinear_apply (d:ℕ) (l:LinearCode) (coef:Fin l.2.length→ ℕ) (i:Fin d):
+theorem zz27 (d:ℕ) (l:LinearCode) (coef:Fin l.2.length→ ℕ) (i:Fin d):
   ((evalLinear d l coef i:ℕ):ℤ) =
    (l.1.getD i 0:ℤ)+ ∑ k,((l.2.get k).getD i 0:ℤ)* coef k:=by
  simp only [evalLinear,periodAt,vecOfListN,Pi.add_apply,Finset.sum_apply,Pi.smul_apply,
@@ -1825,17 +1825,17 @@ theorem evalLinear_apply (d:ℕ) (l:LinearCode) (coef:Fin l.2.length→ ℕ) (i:
  exact Finset.sum_congr rfl fun k _=>mul_comm _ _
 theorem inLin_iff (d:ℕ) (l:LinearCode) (w:Fin d→ ℕ):
   Auto.InLin d l w↔ w∈ linearDenote d l:=by
- rw [mem_linearDenote_iff_coefficients]
+ rw [zz07]
  refine exists_congr fun μ=>?_
  constructor
  ·intro h
   funext i
   have:=h i
-  rw [← evalLinear_apply] at this
+  rw [← zz27] at this
   exact_mod_cast this
  ·rintro rfl i
-  rw [evalLinear_apply]
-theorem mem_denote_iff_inLin (d:ℕ) (b:Code) (w:Fin d→ ℕ):
+  rw [zz27]
+theorem zz3z (d:ℕ) (b:Code) (w:Fin d→ ℕ):
   w∈ denote d b↔ ∃ j:Fin b.length,Auto.InLin d (b.get j) w:=by
  constructor
  ·rintro ⟨l',hl',hw⟩
@@ -1843,7 +1843,7 @@ theorem mem_denote_iff_inLin (d:ℕ) (b:Code) (w:Fin d→ ℕ):
   exact ⟨j,(inLin_iff _ _ _).2 hw⟩
  ·rintro ⟨j,hj⟩
   exact ⟨_,List.mem_iff_get.2 ⟨j,rfl⟩,(inLin_iff _ _ _).1 hj⟩
-theorem smallCounterexample:SmallCounterexample:=by
+theorem zz8j:SmallCounterexample:=by
  intro d r l b coef w hw hwb
  have hsrc:∀ i:Fin d,Auto.srcConst r l i +
    ∑ k,((l.2.get k).getD i 0:ℤ)*(Sum.elim coef w) (.inl k)=(Sum.elim coef w) (.inr i):=by
@@ -1851,24 +1851,24 @@ theorem smallCounterexample:SmallCounterexample:=by
   have h:=congrFun hw i
   change ((w i:ℕ):ℤ)=((evalLinear d l coef i:ℕ):ℤ)+ r.getD i 0 at h
   simp only [Sum.elim_inl,Sum.elim_inr]
-  rw [h,evalLinear_apply,Auto.srcConst]
+  rw [h,zz27,Auto.srcConst]
   ring
  have hnot:∀ j:Fin b.length,¬ Auto.InLin d (b.get j) (fun i=>Sum.elim coef w (.inr i)):=
-  fun j hj=>hwb ((mem_denote_iff_inLin d b w).2 ⟨j,hj⟩)
+  fun j hj=>hwb ((zz3z d b w).2 ⟨j,hj⟩)
  obtain ⟨x',h1,h2,h3⟩:=Auto.small_bad d r l b _ hsrc hnot
  refine ⟨fun k=>x' (.inl k),fun i=>x' (.inr i),?_,?_,fun k=>h3 _,fun i=>h3 _⟩
  ·funext i
   change ((x' (.inr i):ℕ):ℤ) =
    ((evalLinear d l (fun k=>x' (.inl k)) i:ℕ):ℤ)+ r.getD i 0
-  rw [evalLinear_apply,← h1 i,Auto.srcConst]
+  rw [zz27,← h1 i,Auto.srcConst]
   ring
  ·intro hmem
-  obtain ⟨j,hj⟩:=(mem_denote_iff_inLin d b _).1 hmem
+  obtain ⟨j,hj⟩:=(zz3z d b _).1 hmem
   exact h2 j hj
 end Search
-theorem reachability_decidable_of_theorem33 (h:Theorem33):
+theorem zz22 (h:Theorem33):
   ComputablePred fun p:Σ d:ℕ,Bvas d×(Fin d→ ℤ)=>p.2.1.Reachable p.2.2:=
- reachability_decidable_of_small Search.smallCounterexample h
+ zz30 Search.zz8j h
 end BvasReach
 end
 section
@@ -1887,18 +1887,18 @@ def natToInt:NVec d →+ ZVec d where
   funext i
   exact Nat.cast_add (x i) (y i)
 @[simp]
-theorem natToInt_apply (x:NVec d) (i:Fin d):
+theorem zz0h (x:NVec d) (i:Fin d):
   natToInt x i=(x i:ℤ):=
  rfl
 @[simp]
-theorem natToInt_zero:
+theorem zz68:
   natToInt (0:NVec d)=0:=
  map_zero natToInt
 @[simp]
-theorem natToInt_add (x y:NVec d):
+theorem zz0g (x y:NVec d):
   natToInt (x+ y)=natToInt x+ natToInt y:=
  map_add natToInt x y
-theorem natToInt_injective:
+theorem zz06:
   Function.Injective (natToInt:NVec d→ ZVec d):=by
  intro x y h
  funext i
@@ -1906,9 +1906,9 @@ theorem natToInt_injective:
  change (x i:ℤ)=(y i:ℤ) at hi
  exact Int.ofNat.inj hi
 @[simp]
-theorem natToInt_eq_iff {x y:NVec d}:
+theorem zz15 {x y:NVec d}:
   natToInt x=natToInt y↔ x=y:=
- ⟨fun h=>natToInt_injective h,congrArg natToInt⟩
+ ⟨fun h=>zz06 h,congrArg natToInt⟩
 end Casts
 section PeriodicOrder
 variable {M:Type*} [AddCommMonoid M]
@@ -1964,15 +1964,15 @@ def linearCombination (g:ι→ M):(ι→ ℕ) →+ M where
    (∑ i,a i• g i)+ ∑ i,b i• g i
   simp only [add_nsmul,Finset.sum_add_distrib]
 @[simp]
-theorem linearCombination_apply (g:ι→ M) (a:ι→ ℕ):
+theorem zz60 (g:ι→ M) (a:ι→ ℕ):
   linearCombination g a = ∑ i,a i• g i:=
  rfl
-theorem linearCombination_mem (P:AddSubmonoid M)
+theorem zz0m (P:AddSubmonoid M)
   (g:ι→ M) (hg:∀ i,g i∈ P) (a:ι→ ℕ):
   linearCombination g a∈ P:=by
  change (∑ i,a i• g i)∈ P
  exact P.sum_mem (fun i _=>P.nsmul_mem (hg i) (a i))
-theorem generator_is_linearCombination (g:ι→ M) (i:ι):
+theorem zz39 (g:ι→ M) (i:ι):
   ∃ a:ι→ ℕ,linearCombination g a=g i:=by
  classical
  refine ⟨fun j=>if j=i then 1 else 0,?_⟩
@@ -1987,7 +1987,7 @@ theorem generator_is_linearCombination (g:ι→ M) (i:ι):
     simp
    ·simp [hji]
   _=g i:=by simp
-theorem mem_closure_range_iff (g:ι→ M) (x:M):
+theorem zz71 (g:ι→ M) (x:M):
     x∈ AddSubmonoid.closure (Set.range g) ↔
       ∃ a:ι→ ℕ,linearCombination g a=x:=by
   constructor
@@ -2000,15 +2000,15 @@ theorem mem_closure_range_iff (g:ι→ M) (x:M):
           exact ⟨a+ b,map_add (linearCombination g) a b⟩ }
     have hgen:Set.range g⊆ R:=by
       rintro z ⟨i,rfl⟩
-      exact generator_is_linearCombination g i
+      exact zz39 g i
     have hle:AddSubmonoid.closure (Set.range g)≤ R:=
       AddSubmonoid.closure_le.mpr hgen
     exact hle hx
   · rintro ⟨a,rfl⟩
-    exact linearCombination_mem
+    exact zz0m
       (AddSubmonoid.closure (Set.range g)) g
       (fun i=>AddSubmonoid.subset_closure ⟨i,rfl⟩) a
-theorem fg_iff_exists_fin_generators (P:AddSubmonoid M):
+theorem zz46 (P:AddSubmonoid M):
     P.FG ↔
       ∃ (k:ℕ) (g:Fin k→ M),
         AddSubmonoid.closure (Set.range g)=P:=by
@@ -2037,37 +2037,37 @@ theorem fg_iff_exists_fin_generators (P:AddSubmonoid M):
       simp
     rw [hrange]
     exact hg
-theorem fg_exists_fin_generators (P:AddSubmonoid M) (hP:P.FG):
+theorem zz13 (P:AddSubmonoid M) (hP:P.FG):
     ∃ (k:ℕ) (g:Fin k→ M),
       (∀ i,g i∈ P) ∧
       ∀ x:M,x∈ P ↔
         ∃ a:NVec k,linearCombination g a=x:=by
-  obtain ⟨k,g,hg⟩:=(fg_iff_exists_fin_generators P).mp hP
+  obtain ⟨k,g,hg⟩:=(zz46 P).mp hP
   refine ⟨k,g,?_,?_⟩
   · intro i
     rw [← hg]
     exact AddSubmonoid.subset_closure ⟨i,rfl⟩
   · intro x
     rw [← hg]
-    exact mem_closure_range_iff g x
+    exact zz71 g x
 theorem nvec_wqo (d:ℕ):
   WellQuasiOrdered (fun x y:NVec d=>x≤ y):=
  WellQuasiOrdered.pi
   (fun _:Fin d =>
    (wellQuasiOrdered_le:
     WellQuasiOrdered (fun a b:ℕ=>a≤ b)))
-theorem periodic_wqo_of_fg (P:AddSubmonoid M) (hP:P.FG):
+theorem zz96 (P:AddSubmonoid M) (hP:P.FG):
     WQOOn (P:Set M) (PLe P):=by
-  obtain ⟨k,g,hg,hrep⟩:=fg_exists_fin_generators P hP
+  obtain ⟨k,g,hg,hrep⟩:=zz13 P hP
   let f:
       (fun a b:NVec k=>a≤ b) →r
         (fun x y:P=>PLe P x.val y.val):=
     ⟨fun a =>
-        ⟨linearCombination g a,linearCombination_mem P g hg a⟩,
+        ⟨linearCombination g a,zz0m P g hg a⟩,
       by
         intro a b hab
         refine ⟨linearCombination g (b - a),
-          linearCombination_mem P g hg (b - a),?_⟩
+          zz0m P g hg (b - a),?_⟩
         change linearCombination g b =
           linearCombination g a+ linearCombination g (b - a)
         rw [← map_add]
@@ -2087,15 +2087,15 @@ section NaturalConverse
 def coordinateSum (x:NVec d):ℕ:=
  ∑ i,x i
 @[simp]
-theorem coordinateSum_zero:
+theorem zz9d:
   coordinateSum (0:NVec d)=0:=by
  simp [coordinateSum]
 @[simp]
-theorem coordinateSum_add (x y:NVec d):
+theorem zz5y (x y:NVec d):
   coordinateSum (x+ y)=coordinateSum x+ coordinateSum y:=by
  change (∑ i,(x i+ y i))=(∑ i,x i)+ ∑ i,y i
  exact Finset.sum_add_distrib
-theorem coordinateSum_eq_zero_iff (x:NVec d):
+theorem zz59 (x:NVec d):
   coordinateSum x=0↔ x=0:=by
  constructor
  ·intro hx
@@ -2107,12 +2107,12 @@ theorem coordinateSum_eq_zero_iff (x:NVec d):
   change x i=0
   exact le_antisymm hi (Nat.zero_le _)
  ·rintro rfl
-  exact coordinateSum_zero
-theorem coordinateSum_pos {x:NVec d} (hx:x≠0):
+  exact zz9d
+theorem zz5x {x:NVec d} (hx:x≠0):
   0< coordinateSum x:=
  Nat.pos_of_ne_zero
-  (fun h=>hx ((coordinateSum_eq_zero_iff x).mp h))
-theorem coordinateSum_lt_of_pLe_ne
+  (fun h=>hx ((zz59 x).mp h))
+theorem zz4s
   {P:AddSubmonoid (NVec d)} {x y:NVec d}
   (hxy:PLe P x y) (hne:x≠ y):
   coordinateSum x< coordinateSum y:=by
@@ -2121,13 +2121,13 @@ theorem coordinateSum_lt_of_pLe_ne
   intro hp0
   apply hne
   simp [hp0]
- have hpSum:=coordinateSum_pos hp0
- rw [coordinateSum_add]
+ have hpSum:=zz5x hp0
+ rw [zz5y]
  linarith
 def natMinimalNonzero (P:AddSubmonoid (NVec d)):Set (NVec d):=
  {x | x∈ P∧ x≠0 ∧
   ∀ y,y∈ P→ y≠0→ PLe P y x→ y=x}
-theorem exists_natMinimalNonzero_le
+theorem zz48
     (P:AddSubmonoid (NVec d)) {x:NVec d}
     (hx:x∈ P) (hx0:x≠0):
     ∃ m∈ natMinimalNonzero P,PLe P m x:=by
@@ -2142,13 +2142,13 @@ theorem exists_natMinimalNonzero_le
   intro y hyP hy0 hym
   by_contra hyne
   have hlt:coordinateSum y< coordinateSum m:=
-    coordinateSum_lt_of_pLe_ne hym hyne
+    zz4s hym hyne
   have hmin:Nat.find hex≤ coordinateSum y:=
     Nat.find_min' hex
       ⟨y,hyP,hy0,PLe.trans hym hmx,rfl⟩
   rw [hmSum] at hlt
   exact (Nat.not_lt_of_ge hmin) hlt
-theorem natMinimalNonzero_finite
+theorem zz5n
   (P:AddSubmonoid (NVec d))
   (hP:WQOOn (P:Set (NVec d)) (PLe P)):
   (natMinimalNonzero P).Finite:=by
@@ -2163,12 +2163,12 @@ theorem natMinimalNonzero_finite
  apply (hA.image (fun x:P=>x.val)).subset
  intro x hx
  exact ⟨⟨x,hx.1⟩,hx,rfl⟩
-theorem nat_periodic_fg_of_wqo
+theorem zz6k
     (P:AddSubmonoid (NVec d))
     (hP:WQOOn (P:Set (NVec d)) (PLe P)):
     P.FG:=by
   classical
-  have hfinite:=natMinimalNonzero_finite P hP
+  have hfinite:=zz5n P hP
   let B:Finset (NVec d):=hfinite.toFinset
   have hB:∀ x,x∈ B↔ x∈ natMinimalNonzero P:=by
     intro x
@@ -2189,13 +2189,13 @@ theorem nat_periodic_fg_of_wqo
           by_cases hx0:x=0
           · subst x
             exact (AddSubmonoid.closure (B:Set (NVec d))).zero_mem
-          obtain ⟨m,hm,hmx⟩:=exists_natMinimalNonzero_le P hx hx0
+          obtain ⟨m,hm,hmx⟩:=zz48 P hx hx0
           rcases hmx with ⟨p,hp,hxp⟩
           have hmPos:0< coordinateSum m:=
-            coordinateSum_pos hm.2.1
+            zz5x hm.2.1
           have hsum:
               coordinateSum x=coordinateSum m+ coordinateSum p:=by
-            rw [hxp,coordinateSum_add]
+            rw [hxp,zz5y]
           have hpLt:coordinateSum p< n:=by
             linarith
           have hpGen:
@@ -2300,7 +2300,7 @@ theorem orthant_wqo
  refine ⟨m,n,hmn,?_⟩
  apply (orthant_pLe_iff P s (f m).val (f n).val).mpr
  exact ⟨hle,hperiod⟩
-theorem exists_orthant_representation (z:ZVec d):
+theorem zz3n (z:ZVec d):
   ∃ (s:Fin d→ Bool) (x:NVec d),orthantMap s x=z:=by
  let s:Fin d→ Bool:=fun i =>
   match z i with
@@ -2316,14 +2316,14 @@ theorem exists_orthant_representation (z:ZVec d):
  cases hzi:z i <;> simp only [s,x,hzi] <;> rfl
 end Orthants
 section IntegerConverse
-theorem periodic_fg_of_wqo
+theorem zz97
   (P:AddSubmonoid (ZVec d))
   (hP:WQOOn (P:Set (ZVec d)) (PLe P)):
   P.FG:=by
  classical
  have horthant:∀ s:Fin d→ Bool,(orthantMonoid P s).FG:=by
   intro s
-  exact nat_periodic_fg_of_wqo (orthantMonoid P s) (orthant_wqo hP s)
+  exact zz6k (orthantMonoid P s) (orthant_wqo hP s)
  let G:(Fin d→ Bool)→ Finset (NVec d):=
   fun s=>Classical.choose (horthant s)
  have hG:∀ s,
@@ -2356,7 +2356,7 @@ theorem periodic_fg_of_wqo
   exact AddSubmonoid.subset_closure (hBmem s x hx)
  refine ⟨B,le_antisymm (AddSubmonoid.closure_le.mpr hBsub) ?_⟩
  intro z hz
- obtain ⟨s,x,hxz⟩:=exists_orthant_representation z
+ obtain ⟨s,x,hxz⟩:=zz3n z
  have hx:x∈ orthantMonoid P s:=by
   change orthantMap s x∈ P
   rw [hxz]
@@ -2374,7 +2374,7 @@ theorem WQOOn.mono {S T:Set α}
  obtain ⟨m,n,hmn,hrel⟩:=
   hS (fun n=>⟨(f n).val,hTS (f n).property⟩)
  exact ⟨m,n,hmn,hrel⟩
-theorem wqo_exists_finset_basis (h:WellQuasiOrdered r):
+theorem zz0e (h:WellQuasiOrdered r):
   ∃ B:Finset α,∀ x:α,∃ b∈ B,r b x:=by
  classical
  by_contra hnone
@@ -2407,14 +2407,14 @@ theorem wqo_exists_finset_basis (h:WellQuasiOrdered r):
  have hmem:pick (A m)∈ A n:=
   hmono (Nat.succ_le_of_lt hmn) hm
  exact hpick (A n) (pick (A m)) hmem hrel
-theorem wqoOn_finite_basis
+theorem zz4v
     {S T:Set α} (hS:WQOOn S r) (hTS:T⊆ S):
     ∃ B:Finset α,
       (B:Set α)⊆ T ∧
       ∀ x∈ T,∃ b∈ B,r b x:=by
   classical
   obtain ⟨C,hC⟩:=
-    wqo_exists_finset_basis (hS.mono hTS)
+    zz0e (hS.mono hTS)
   refine ⟨C.image Subtype.val,?_,?_⟩
   · intro x hx
     obtain ⟨b,hb,rfl⟩:=Finset.mem_image.mp hx
@@ -2445,7 +2445,7 @@ theorem FinitaryCylindric.wqo
   have hB:WellQuasiOrdered (@Eq ↥B):=
     Finite.wellQuasiOrdered _
   have hQw:WellQuasiOrdered (fun p q:Q=>PLe Q p.val q.val):=
-    periodic_wqo_of_fg Q hQ
+    zz96 Q hQ
   let f : ↥B× Q→((B:Set M)+(Q:Set M)):=
     fun t =>
       ⟨t.1.val+ t.2.val,
@@ -2468,7 +2468,7 @@ theorem FinitaryCylindric.wqo
       rw [← hbase]
       exact PLe.add_left a.1.val hab.2⟩
   exact (hB.prod hQw).of_surjective F hf
-theorem finitaryCylindric_iff_wqo
+theorem zz20
   (Q:AddSubmonoid M)
   (hQ:Q.FG) (S:Set M)
   (hS:Cylindric Q S):
@@ -2478,7 +2478,7 @@ theorem finitaryCylindric_iff_wqo
   exact h.wqo hQ
  ·intro h
   obtain ⟨B,hBS,hcover⟩:=
-   wqoOn_finite_basis h (Set.Subset.refl S)
+   zz4v h (Set.Subset.refl S)
   refine ⟨B,?_⟩
   apply Set.Subset.antisymm
   ·intro x hx
@@ -2486,15 +2486,15 @@ theorem finitaryCylindric_iff_wqo
    exact ⟨b,hb,p,hp,hxp.symm⟩
   ·rintro x ⟨b,hb,p,hp,rfl⟩
    exact hS ⟨b,hBS hb,p,hp,rfl⟩
-theorem finitaryCylindric_of_subset
+theorem zz1i
   (hQ:Q.FG)
   (hS:Cylindric Q S)
   (hT:FinitaryCylindric Q T)
   (hST:S⊆ T):
   FinitaryCylindric Q S:=
- (finitaryCylindric_iff_wqo Q hQ S hS).mpr
+ (zz20 Q hQ S hS).mpr
   ((hT.wqo hQ).mono hST)
-theorem finitaryCylindric_isSemilinearSet
+theorem zz0w
   (hQ:Q.FG) (hS:FinitaryCylindric Q S):
   IsSemilinearSet S:=by
  rcases hS with ⟨B,rfl⟩
@@ -2534,14 +2534,14 @@ theorem toZ_add (x y:NVec d):
    BvasReach.toZ x+ BvasReach.toZ y:=by
  funext i
  simp [BvasReach.toZ]
-theorem unary_raise_eq {v w:NVec d} {r:ZVec d}
+theorem zz5f {v w:NVec d} {r:ZVec d}
   (h:BvasReach.toZ w=BvasReach.toZ v+ r)
   (a:NVec d):
   BvasReach.toZ (w+ a)=BvasReach.toZ (v+ a)+ r:=by
  simp only [toZ_add]
  rw [h]
  abel
-theorem binary_raise_eq {v₁ v₂ w:NVec d} {r:ZVec d}
+theorem zz4n {v₁ v₂ w:NVec d} {r:ZVec d}
   (h:BvasReach.toZ w =
    BvasReach.toZ v₁+ BvasReach.toZ v₂+ r)
   (a₁ a₂:NVec d):
@@ -2562,16 +2562,16 @@ theorem leavesIn_nil (X:Set (NVec d)):
   LeavesIn X []:=by
  simp [LeavesIn]
 @[simp]
-theorem leavesIn_cons (X:Set (NVec d)) (x:NVec d)
+theorem zz1z (X:Set (NVec d)) (x:NVec d)
   (xs:List (NVec d)):
   LeavesIn X (x :: xs)↔ x∈ X∧ LeavesIn X xs:=by
  simp [LeavesIn,or_imp,forall_and]
 @[simp]
-theorem leavesIn_singleton (X:Set (NVec d)) (x:NVec d):
+theorem zz01 (X:Set (NVec d)) (x:NVec d):
   LeavesIn X [x]↔ x∈ X:=by
  simp
 @[simp]
-theorem leavesIn_append (X:Set (NVec d))
+theorem zz00 (X:Set (NVec d))
   (xs ys:List (NVec d)):
   LeavesIn X (xs ++ ys)↔ LeavesIn X xs∧ LeavesIn X ys:=by
  simp [LeavesIn,or_imp,forall_and]
@@ -2585,11 +2585,11 @@ theorem leavesHit_cons (X:Set (NVec d)) (x:NVec d)
   LeavesHit X (x :: xs)↔ x∈ X∨ LeavesHit X xs:=by
  simp [LeavesHit,or_and_right,exists_or]
 @[simp]
-theorem leavesHit_singleton (X:Set (NVec d)) (x:NVec d):
+theorem zz17 (X:Set (NVec d)) (x:NVec d):
   LeavesHit X [x]↔ x∈ X:=by
  simp
 @[simp]
-theorem leavesHit_append (X:Set (NVec d))
+theorem zz26 (X:Set (NVec d))
   (xs ys:List (NVec d)):
   LeavesHit X (xs ++ ys)↔ LeavesHit X xs∨ LeavesHit X ys:=by
  simp [LeavesHit,or_and_right,exists_or]
@@ -2603,7 +2603,7 @@ theorem LeavesHit.mono {X Y:Set (NVec d)} {xs:List (NVec d)}
   LeavesHit Y xs:=by
  obtain ⟨x,hx,hX⟩:=h
  exact ⟨x,hx,hXY hX⟩
-theorem LeavesIn.resolve_left {X Y:Set (NVec d)}
+theorem LeavesIn.zz7o {X Y:Set (NVec d)}
   {xs:List (NVec d)}
   (h:LeavesIn (X∪ Y) xs) (hn:¬ LeavesHit X xs):
   LeavesIn Y xs:=by
@@ -2621,10 +2621,10 @@ theorem oneSource_nil (X I:Set (NVec d)):
   ¬ OneSource X I []:=by
  simp [OneSource]
 @[simp]
-theorem oneSource_singleton (X I:Set (NVec d)) (x:NVec d):
+theorem zz4g (X I:Set (NVec d)) (x:NVec d):
   OneSource X I [x]↔ x∈ X:=by
  simp [OneSource]
-theorem oneSource_append (X I:Set (NVec d))
+theorem zz6d (X I:Set (NVec d))
   (xs ys:List (NVec d)):
   OneSource X I (xs ++ ys) ↔
    (OneSource X I xs∧ LeavesIn I ys) ∨
@@ -2633,10 +2633,10 @@ theorem oneSource_append (X I:Set (NVec d))
  | nil =>
    simp [OneSource]
  | cons x xs ih =>
-   simp only [List.cons_append,OneSource,leavesIn_append,
-    leavesIn_cons,ih]
+   simp only [List.cons_append,OneSource,zz00,
+    zz1z,ih]
    tauto
-theorem oneSource_iff_split (X I:Set (NVec d))
+theorem zz0s (X I:Set (NVec d))
     (xs:List (NVec d)):
     OneSource X I xs ↔
       ∃ pre x post,
@@ -2658,7 +2658,7 @@ theorem oneSource_iff_split (X I:Set (NVec d))
           refine ⟨c :: pre,x,post,?_,hx,?_,hpost⟩
           · simpa only [List.cons_append] using
               congrArg (List.cons c) heq
-          · exact (leavesIn_cons I c pre).mpr ⟨hc,hpre⟩
+          · exact (zz1z I c pre).mpr ⟨hc,hpre⟩
       · rintro ⟨pre,x,post,heq,hx,hpre,hpost⟩
         cases pre with
         | nil =>
@@ -2669,7 +2669,7 @@ theorem oneSource_iff_split (X I:Set (NVec d))
             have hh:c=a∧ cs=pre ++ x :: post:=
               List.cons.inj heq
             rcases hh with ⟨rfl,htail⟩
-            obtain ⟨ha,hpre'⟩:=(leavesIn_cons I _ pre).mp hpre
+            obtain ⟨ha,hpre'⟩:=(zz1z I _ pre).mp hpre
             exact Or.inr
               ⟨ha,ih.mpr ⟨pre,x,post,htail,hx,hpre',hpost⟩⟩
 theorem OneSource.mono {X X' I I':Set (NVec d)}
@@ -2677,11 +2677,11 @@ theorem OneSource.mono {X X' I I':Set (NVec d)}
   (h:OneSource X I xs) (hX:X⊆ X') (hI:I⊆ I'):
   OneSource X' I' xs:=by
  obtain ⟨pre,x,post,heq,hx,hpre,hpost⟩:=
-  (oneSource_iff_split X I xs).mp h
- exact (oneSource_iff_split X' I' xs).mpr
+  (zz0s X I xs).mp h
+ exact (zz0s X' I' xs).mpr
   ⟨pre,x,post,heq,hX hx,
    LeavesIn.mono hpre hI,LeavesIn.mono hpost hI⟩
-theorem oneSource_union_iff (X I:Set (NVec d))
+theorem zz4f (X I:Set (NVec d))
   (xs:List (NVec d)):
   OneSource X (X∪ I) xs ↔
    LeavesIn (X∪ I) xs∧ LeavesHit X xs:=by
@@ -2689,14 +2689,14 @@ theorem oneSource_union_iff (X I:Set (NVec d))
  | nil =>
    simp [OneSource]
  | cons x xs ih =>
-   simp only [OneSource,leavesIn_cons,leavesHit_cons,
+   simp only [OneSource,zz1z,leavesHit_cons,
     ih,Set.mem_union]
    tauto
 end SourcePredicates
 section Runs
 def Initial (b:Bvas d):Set (NVec d):=
  {x | BvasReach.toZ x∈ b.1}
-theorem initial_finite (b:Bvas d):(Initial b).Finite:=by
+theorem zz8d (b:Bvas d):(Initial b).Finite:=by
  have hfin:Set.Finite {z:ZVec d | z∈ b.1}:=
   b.1.finite_toSet
  apply (hfin.image BvasReach.toN).subset
@@ -2747,7 +2747,7 @@ theorem Derivation.reachable {x:NVec d} (ρ:Derivation b x):
  | leaf c =>
    intro h
    have hc:c∈ Initial b:=by
-    simpa only [Derivation.src,leavesIn_singleton] using h
+    simpa only [Derivation.src,zz01] using h
    exact .base hc (toZ_nonneg c)
  | @unary v w r hr ρ hw ih =>
    intro h
@@ -2755,9 +2755,9 @@ theorem Derivation.reachable {x:NVec d} (ρ:Derivation b x):
  | @binary v₁ v₂ w r hr ρ₁ ρ₂ hw ih₁ ih₂ =>
    intro h
    obtain ⟨h₁,h₂⟩:=
-    (leavesIn_append (Initial b) ρ₁.src ρ₂.src).mp h
+    (zz00 (Initial b) ρ₁.src ρ₂.src).mp h
    exact .binary (ih₁ h₁) (ih₂ h₂) hr (toZ_nonneg w) hw
-theorem reachable_has_derivation {z:ZVec d} (h:b.Reachable z):
+theorem zz5m {z:ZVec d} (h:b.Reachable z):
     ∃ x:NVec d,∃ ρ:Derivation b x,
       BvasReach.toZ x=z∧ LeavesIn (Initial b) ρ.src:=by
   induction h with
@@ -2765,7 +2765,7 @@ theorem reachable_has_derivation {z:ZVec d} (h:b.Reachable z):
       refine ⟨BvasReach.toN v, .leaf (BvasReach.toN v),
         BvasReach.toZ_toN hcfg,?_⟩
       change LeavesIn (Initial b) [BvasReach.toN v]
-      apply (leavesIn_singleton _ _).mpr
+      apply (zz01 _ _).mpr
       change BvasReach.toZ (BvasReach.toN v)∈ b.1
       rw [BvasReach.toZ_toN hcfg]
       exact hmem
@@ -2788,13 +2788,13 @@ theorem reachable_has_derivation {z:ZVec d} (h:b.Reachable z):
         exact hw
       refine ⟨BvasReach.toN w, .binary r hr ρ₁ ρ₂ heq,
         BvasReach.toZ_toN hcfg,?_⟩
-      exact (leavesIn_append _ _ _).mpr ⟨hρ₁,hρ₂⟩
+      exact (zz00 _ _ _).mpr ⟨hρ₁,hρ₂⟩
 theorem reachable_iff_irun {x:NVec d}:
   b.Reachable (BvasReach.toZ x) ↔
    ∃ ρ:IRun b,ρ.val.tgt=x:=by
  constructor
  ·intro h
-  obtain ⟨y,ρ,hy,hρ⟩:=reachable_has_derivation h
+  obtain ⟨y,ρ,hy,hρ⟩:=zz5m h
   refine ⟨⟨⟨y,ρ⟩,hρ⟩,?_⟩
   exact toZ_injective hy
  ·rintro ⟨ρ,ht⟩
@@ -2831,7 +2831,7 @@ theorem Derivation.graft_exists
       refine ⟨σ,hσ,?_⟩
       intro hp
       apply hmark
-      simpa only [Derivation.src,leavesHit_singleton] using hp
+      simpa only [Derivation.src,zz17] using hp
   | unary r hr ρ hw ih =>
       intro h
       exact ih h
@@ -2850,11 +2850,11 @@ theorem Derivation.graft_exists
       obtain ⟨s₁,hs₁,hm₁⟩:=ih₁ h₁
       obtain ⟨s₂,hs₂,hm₂⟩:=ih₂ h₂
       refine ⟨(s₁,s₂),?_,?_⟩
-      · exact (leavesIn_append _ _ _).mpr ⟨hs₁,hs₂⟩
+      · exact (zz00 _ _ _).mpr ⟨hs₁,hs₂⟩
       · intro hm
-        rcases (leavesHit_append _ _ _).mp hm with hm | hm
-        · exact (leavesHit_append _ _ _).mpr (Or.inl (hm₁ hm))
-        · exact (leavesHit_append _ _ _).mpr (Or.inr (hm₂ hm))
+        rcases (zz26 _ _ _).mp hm with hm | hm
+        · exact (zz26 _ _ _).mpr (Or.inl (hm₁ hm))
+        · exact (zz26 _ _ _).mpr (Or.inr (hm₂ hm))
 theorem Derivation.substitute
     {P Q R:Set (NVec d)} {x:NVec d} (ρ:Derivation b x)
     (h:∀ c∈ ρ.src,∃ σ:Derivation b c,
@@ -2880,21 +2880,21 @@ def ReachSet (b:Bvas d):Set (NVec d):=
  ReachAll b (Initial b)
 variable {b:Bvas d}
 variable {X X' Y Y' I:Set (NVec d)}
-theorem subset_reachAll (b:Bvas d) (X:Set (NVec d)):
+theorem zz4l (b:Bvas d) (X:Set (NVec d)):
   X⊆ ReachAll b X:=by
  intro x hx
- exact ⟨.leaf x,(leavesIn_singleton X x).mpr hx⟩
+ exact ⟨.leaf x,(zz01 X x).mpr hx⟩
 theorem subset_reachOne (b:Bvas d) (X I:Set (NVec d)):
   X⊆ ReachOne b X I:=by
  intro x hx
- exact ⟨.leaf x,(oneSource_singleton X I x).mpr hx⟩
-theorem subset_reachMany (b:Bvas d) (X I:Set (NVec d)):
+ exact ⟨.leaf x,(zz4g X I x).mpr hx⟩
+theorem zzaj (b:Bvas d) (X I:Set (NVec d)):
   X⊆ ReachMany b X I:=by
  intro x hx
  refine ⟨.leaf x,?_,?_⟩
- ·exact (leavesIn_singleton _ _).mpr (Or.inl hx)
- ·exact (leavesHit_singleton _ _).mpr hx
-theorem reachAll_mono (h:X⊆ X'):
+ ·exact (zz01 _ _).mpr (Or.inl hx)
+ ·exact (zz17 _ _).mpr hx
+theorem zz9i (h:X⊆ X'):
   ReachAll b X⊆ ReachAll b X':=by
  rintro x ⟨ρ,hρ⟩
  exact ⟨ρ,LeavesIn.mono hρ h⟩
@@ -2902,7 +2902,7 @@ theorem reachOne_mono (hX:X⊆ X') (hY:Y⊆ Y'):
   ReachOne b X Y⊆ ReachOne b X' Y':=by
  rintro x ⟨ρ,hρ⟩
  exact ⟨ρ,OneSource.mono hρ hX hY⟩
-theorem reachMany_mono (hX:X⊆ X') (hY:Y⊆ Y'):
+theorem zz5h (hX:X⊆ X') (hY:Y⊆ Y'):
   ReachMany b X Y⊆ ReachMany b X' Y':=by
  rintro x ⟨ρ,hρ,hm⟩
  refine ⟨ρ,?_,LeavesHit.mono hm hX⟩
@@ -2917,20 +2917,20 @@ theorem mem_reachOne_iff_split {x:NVec d}:
           c∈ X∧ LeavesIn I pre∧ LeavesIn I post:=by
   constructor
   · rintro ⟨ρ,hρ⟩
-    exact ⟨ρ,(oneSource_iff_split X I ρ.src).mp hρ⟩
+    exact ⟨ρ,(zz0s X I ρ.src).mp hρ⟩
   · rintro ⟨ρ,hρ⟩
-    exact ⟨ρ,(oneSource_iff_split X I ρ.src).mpr hρ⟩
-theorem reachMany_eq_reachOne:
+    exact ⟨ρ,(zz0s X I ρ.src).mpr hρ⟩
+theorem zz3d:
   ReachMany b X I=ReachOne b X (X∪ I):=by
  apply Set.ext
  intro x
  constructor
  ·rintro ⟨ρ,hρ,hm⟩
-  exact ⟨ρ,(oneSource_union_iff X I ρ.src).mpr ⟨hρ,hm⟩⟩
+  exact ⟨ρ,(zz4f X I ρ.src).mpr ⟨hρ,hm⟩⟩
  ·rintro ⟨ρ,hρ⟩
-  obtain ⟨hall,hhit⟩:=(oneSource_union_iff X I ρ.src).mp hρ
+  obtain ⟨hall,hhit⟩:=(zz4f X I ρ.src).mp hρ
   exact ⟨ρ,hall,hhit⟩
-theorem reachAll_subset_reachMany:
+theorem zz56:
   ReachAll b X⊆ ReachMany b X I:=by
  rintro x ⟨ρ,hρ⟩
  obtain ⟨c,hc⟩:=ρ.exists_leaf
@@ -2948,10 +2948,10 @@ theorem mem_reachSet_iff_irun {x:NVec d}:
 theorem mem_reachSet_iff_reachable {x:NVec d}:
   x∈ ReachSet b↔ b.Reachable (BvasReach.toZ x):=
  mem_reachSet_iff_irun.trans reachable_iff_irun.symm
-theorem initial_subset_reachSet:
+theorem zz04:
   Initial b⊆ ReachSet b:=
- subset_reachAll b (Initial b)
-theorem reachAll_idempotent:
+ zz4l b (Initial b)
+theorem zz28:
     ReachAll b (ReachAll b X)=ReachAll b X:=by
   apply Set.ext
   intro x
@@ -2967,12 +2967,12 @@ theorem reachAll_idempotent:
       exact ⟨σ,hσ,fun h=>False.elim h⟩
     obtain ⟨σ,hσ,_⟩:=ρ.substitute hrep
     exact ⟨σ,hσ⟩
-  · exact fun h=>reachAll_mono (subset_reachAll b X) h
+  · exact fun h=>zz9i (zz4l b X) h
 @[simp]
-theorem reachAll_reachSet:
+theorem zz5s:
   ReachAll b (ReachSet b)=ReachSet b:=
- reachAll_idempotent
-theorem reachMany_substitute:
+ zz28
+theorem zz7u:
     ReachMany b (ReachMany b X Y) (ReachAll b Y) ⊆
       ReachMany b X Y:=by
   classical
@@ -2994,12 +2994,12 @@ theorem reachMany_substitute:
         fun hp=>False.elim (hmarked hp)⟩
   obtain ⟨σ,hσ,hmark⟩:=ρ.substitute hrep
   exact ⟨σ,hσ,hmark hm⟩
-theorem reachMany_flatten:
+theorem zz5r:
   ReachMany b (ReachMany b X Y) Y⊆ ReachMany b X Y:=by
  intro x hx
- apply reachMany_substitute
- exact reachMany_mono (fun _ h=>h) (subset_reachAll b Y) hx
-theorem reachMany_reachSet_eq:
+ apply zz7u
+ exact zz5h (fun _ h=>h) (zz4l b Y) hx
+theorem zz6x:
     ReachMany b X (ReachSet b)=ReachMany b X (Initial b):=by
   classical
   apply Set.ext
@@ -3013,9 +3013,9 @@ theorem reachMany_reachSet_eq:
       intro c hc
       by_cases hX:c∈ X
       · refine ⟨.leaf c,?_,?_⟩
-        · exact (leavesIn_singleton _ _).mpr (Or.inl hX)
+        · exact (zz01 _ _).mpr (Or.inl hX)
         · intro _
-          exact (leavesHit_singleton _ _).mpr hX
+          exact (zz17 _ _).mpr hX
       · have hcR:c∈ ReachSet b:=by
           rcases hρ c hc with hx | hr
           · exact False.elim (hX hx)
@@ -3025,7 +3025,7 @@ theorem reachMany_reachSet_eq:
           fun hx=>False.elim (hX hx)⟩
     obtain ⟨σ,hσ,hmark⟩:=ρ.substitute hrep
     exact ⟨σ,hσ,hmark hm⟩
-  · exact fun h=>reachMany_mono (fun _ h=>h) initial_subset_reachSet h
+  · exact fun h=>zz5h (fun _ h=>h) zz04 h
 end ReachabilitySets
 section Contexts
 inductive Context (b:Bvas d) (x:NVec d):NVec d→ Type
@@ -3106,24 +3106,24 @@ theorem Context.sideIn_mono {x y:NVec d} (C:Context b x y)
  obtain ⟨hpre,hpost⟩:=(C.sideIn_iff I).mp h
  exact (C.sideIn_iff J).mpr
   ⟨LeavesIn.mono hpre hIJ,LeavesIn.mono hpost hIJ⟩
-theorem Context.leavesIn_plug {x y:NVec d} (C:Context b x y)
+theorem Context.zz2p {x y:NVec d} (C:Context b x y)
   {I:Set (NVec d)} (hC:C.SideIn I)
   (ρ:Derivation b x) (hρ:LeavesIn I ρ.src):
   LeavesIn I (C.plug ρ).src:=by
  obtain ⟨hpre,hpost⟩:=(C.sideIn_iff I).mp hC
  rw [C.src_plug]
- exact (leavesIn_append _ _ _).mpr
-  ⟨(leavesIn_append _ _ _).mpr ⟨hpre,hρ⟩,hpost⟩
-theorem Context.oneSource_plug_leaf {x y:NVec d}
+ exact (zz00 _ _ _).mpr
+  ⟨(zz00 _ _ _).mpr ⟨hpre,hρ⟩,hpost⟩
+theorem Context.zz8m {x y:NVec d}
   (C:Context b x y) {X I:Set (NVec d)}
   (hx:x∈ X) (hC:C.SideIn I):
   OneSource X I (C.plug (.leaf x)).src:=by
  obtain ⟨hpre,hpost⟩:=(C.sideIn_iff I).mp hC
- apply (oneSource_iff_split X I _).mpr
+ apply (zz0s X I _).mpr
  refine ⟨C.before,x,C.after,?_,hx,hpre,hpost⟩
  simpa only [Derivation.src,List.append_assoc,
   List.singleton_append] using C.src_plug (.leaf x)
-theorem Derivation.context_of_oneSource
+theorem Derivation.zz85
   {X I:Set (NVec d)} {y:NVec d} (ρ:Derivation b y):
   OneSource X I ρ.src →
    ∃ x∈ X,∃ C:Context b x y,C.SideIn I:=by
@@ -3131,7 +3131,7 @@ theorem Derivation.context_of_oneSource
  | leaf c =>
    intro h
    have hc:c∈ X:=by
-    simpa only [Derivation.src,oneSource_singleton] using h
+    simpa only [Derivation.src,zz4g] using h
    exact ⟨c,hc, .hole,True.intro⟩
  | unary r hr ρ hw ih =>
    intro h
@@ -3139,7 +3139,7 @@ theorem Derivation.context_of_oneSource
    exact ⟨x,hx, .unary r hr C hw,hC⟩
  | binary r hr ρ₁ ρ₂ hw ih₁ ih₂ =>
    intro h
-   rcases (oneSource_append X I ρ₁.src ρ₂.src).mp h with h | h
+   rcases (zz6d X I ρ₁.src ρ₂.src).mp h with h | h
    ·obtain ⟨x,hx,C,hC⟩:=ih₁ h.1
     exact ⟨x,hx, .left r hr C ρ₂ hw,hC,h.2⟩
    ·obtain ⟨x,hx,C,hC⟩:=ih₂ h.2
@@ -3149,9 +3149,9 @@ theorem reachOne_iff_context {X I:Set (NVec d)} {y:NVec d}:
       ∃ x∈ X,∃ C:Context b x y,C.SideIn I:=by
   constructor
   · rintro ⟨ρ,hρ⟩
-    exact ρ.context_of_oneSource hρ
+    exact ρ.zz85 hρ
   · rintro ⟨x,hx,C,hC⟩
-    exact ⟨C.plug (.leaf x),C.oneSource_plug_leaf hx hC⟩
+    exact ⟨C.plug (.leaf x),C.zz8m hx hC⟩
 def ContextReach (b:Bvas d) (x y:NVec d):Prop:=
  y∈ ReachOne b {x} (Initial b)
 theorem contextReach_iff_context {x y:NVec d}:
@@ -3192,9 +3192,9 @@ theorem Context.plug_comp {x y z:NVec d}
   (C:Context b y z) (D:Context b x y) (ρ:Derivation b x):
   (C.comp D).plug ρ=C.plug (D.plug ρ):=by
  induction C <;> simp_all [Context.comp,Context.plug]
-theorem contextReach_refl (x:NVec d):ContextReach b x x:=
+theorem zz5z (x:NVec d):ContextReach b x x:=
  contextReach_iff_context.mpr ⟨.hole,True.intro⟩
-theorem contextReach_trans {x y z:NVec d}
+theorem zz9e {x y z:NVec d}
   (hxy:ContextReach b x y) (hyz:ContextReach b y z):
   ContextReach b x z:=by
  obtain ⟨D,hD⟩:=contextReach_iff_context.mp hxy
@@ -3206,20 +3206,20 @@ def Context.raise:
       (a:NVec d)→ Context b (x+ a) (y+ a)
   | _,_, .hole,_ => .hole
   | _,_, .unary r hr C hw,a =>
-      .unary r hr (C.raise a) (unary_raise_eq hw a)
+      .unary r hr (C.raise a) (zz5f hw a)
   | _,_, .left r hr C σ hw,a =>
       .left r hr (C.raise a) σ
-        (by simpa only [add_zero] using binary_raise_eq hw a 0)
+        (by simpa only [add_zero] using zz4n hw a 0)
   | _,_, .right r hr σ C hw,a =>
       .right r hr σ (C.raise a)
-        (by simpa only [zero_add,add_zero] using binary_raise_eq hw 0 a)
-theorem Context.sideIn_raise {x y:NVec d} (C:Context b x y)
+        (by simpa only [zero_add,add_zero] using zz4n hw 0 a)
+theorem Context.zz1t {x y:NVec d} (C:Context b x y)
   (a:NVec d) (I:Set (NVec d)):
   (C.raise a).SideIn I↔ C.SideIn I:=by
  induction C <;> simp_all [Context.raise,Context.SideIn]
 def IContext.raise {x y:NVec d} (C:IContext b x y)
     (a:NVec d):IContext b (x+ a) (y+ a):=
-  ⟨C.val.raise a,(C.val.sideIn_raise a (Initial b)).mpr C.property⟩
+  ⟨C.val.raise a,(C.val.zz1t a (Initial b)).mpr C.property⟩
 theorem Context.substituteSides {x y:NVec d}
   (C:Context b x y) {Y:Set (NVec d)}:
   C.SideIn (ReachAll b Y) →
@@ -3236,17 +3236,17 @@ theorem Context.substituteSides {x y:NVec d}
    rintro ⟨hC,hσ⟩
    obtain ⟨D,hD⟩:=ih hC
    have hs:v₂∈ ReachAll b (ReachAll b Y):=⟨σ,hσ⟩
-   rw [reachAll_idempotent] at hs
+   rw [zz28] at hs
    obtain ⟨τ,hτ⟩:=hs
    exact ⟨.left r hr D τ hw,hD,hτ⟩
  | @right v₁ v₂ w r hr σ C hw ih =>
    rintro ⟨hσ,hC⟩
    obtain ⟨D,hD⟩:=ih hC
    have hs:v₁∈ ReachAll b (ReachAll b Y):=⟨σ,hσ⟩
-   rw [reachAll_idempotent] at hs
+   rw [zz28] at hs
    obtain ⟨τ,hτ⟩:=hs
    exact ⟨.right r hr τ D hw,hτ,hD⟩
-theorem reachOne_reachSet_eq {X:Set (NVec d)}:
+theorem zz7t {X:Set (NVec d)}:
   ReachOne b X (ReachSet b)=ReachOne b X (Initial b):=by
  apply Set.ext
  intro y
@@ -3255,11 +3255,11 @@ theorem reachOne_reachSet_eq {X:Set (NVec d)}:
   obtain ⟨x,hx,C,hC⟩:=reachOne_iff_context.mp hy
   obtain ⟨D,hD⟩:=C.substituteSides hC
   exact reachOne_iff_context.mpr ⟨x,hx,D,hD⟩
- ·exact fun h=>reachOne_mono (fun _ h=>h) initial_subset_reachSet h
+ ·exact fun h=>reachOne_mono (fun _ h=>h) zz04 h
 end Contexts
 section Inductivity
 variable {b:Bvas d} {I:Set (NVec d)}
-theorem initial_subset_of_inductive
+theorem zz0d
   (hI:BvasReach.IsInductive b I):
   Initial b⊆ I:=by
  intro x hx
@@ -3271,15 +3271,15 @@ theorem Derivation.mem_of_leaves
  induction ρ with
  | leaf c =>
    intro h
-   exact (leavesIn_singleton I c).mp h
+   exact (zz01 I c).mp h
  | @unary v w r hr ρ hw ih =>
    intro h
    exact hI.2.1 v (ih h) r hr w hw
  | @binary v₁ v₂ w r hr ρ₁ ρ₂ hw ih₁ ih₂ =>
    intro h
-   obtain ⟨h₁,h₂⟩:=(leavesIn_append _ _ _).mp h
+   obtain ⟨h₁,h₂⟩:=(zz00 _ _ _).mp h
    exact hI.2.2 v₁ (ih₁ h₁) v₂ (ih₂ h₂) r hr w hw
-theorem reachAll_subset_of_inductive
+theorem zz0p
   (hI:BvasReach.IsInductive b I):
   ReachAll b I⊆ I:=by
  rintro x ⟨ρ,hρ⟩
@@ -3289,8 +3289,8 @@ theorem isInductive_iff_initial_reachAll:
    Initial b⊆ I∧ ReachAll b I⊆ I:=by
  constructor
  ·intro hI
-  exact ⟨initial_subset_of_inductive hI,
-   reachAll_subset_of_inductive hI⟩
+  exact ⟨zz0d hI,
+   zz0p hI⟩
  ·rintro ⟨hinit,hclosed⟩
   refine ⟨?_,?_,?_⟩
   ·intro a ha w hw
@@ -3301,26 +3301,26 @@ theorem isInductive_iff_initial_reachAll:
   ·intro v hv r hr w hw
    apply hclosed
    refine ⟨.unary r hr (.leaf v) hw,?_⟩
-   exact (leavesIn_singleton I v).mpr hv
+   exact (zz01 I v).mpr hv
   ·intro v₁ hv₁ v₂ hv₂ r hr w hw
    apply hclosed
    refine ⟨.binary r hr (.leaf v₁) (.leaf v₂) hw,?_⟩
-   exact (leavesIn_append _ _ _).mpr
-    ⟨(leavesIn_singleton _ _).mpr hv₁,
-     (leavesIn_singleton _ _).mpr hv₂⟩
-theorem reachSet_inductive (b:Bvas d):
+   exact (zz00 _ _ _).mpr
+    ⟨(zz01 _ _).mpr hv₁,
+     (zz01 _ _).mpr hv₂⟩
+theorem zz4x (b:Bvas d):
   BvasReach.IsInductive b (ReachSet b):=by
  apply isInductive_iff_initial_reachAll.mpr
- refine ⟨initial_subset_reachSet,?_⟩
+ refine ⟨zz04,?_⟩
  intro x hx
- rw [reachAll_reachSet] at hx
+ rw [zz5s] at hx
  exact hx
-theorem reachSet_subset_of_inductive
+theorem zz43
   (hI:BvasReach.IsInductive b I):
   ReachSet b⊆ I:=by
  intro x hx
- apply reachAll_subset_of_inductive hI
- exact reachAll_mono (initial_subset_of_inductive hI) hx
+ apply zz0p hI
+ exact zz9i (zz0d hI) hx
 end Inductivity
 section Attractors
 def Attractor (b:Bvas d) (A:Set (NVec d)):Prop:=
@@ -3339,24 +3339,24 @@ theorem attractor_univ (b:Bvas d):
 theorem attractor_iff_reachSet:
   Attractor b A↔ ReachMany b A (ReachSet b)⊆ A:=by
  unfold Attractor
- rw [reachMany_reachSet_eq]
-theorem attractor_inductive_iff (hA:Attractor b A):
+ rw [zz6x]
+theorem zz2i (hA:Attractor b A):
   BvasReach.IsInductive b A↔ Initial b⊆ A:=by
  constructor
- ·exact initial_subset_of_inductive
+ ·exact zz0d
  ·intro hinit
   apply isInductive_iff_initial_reachAll.mpr
   refine ⟨hinit,?_⟩
   intro x hx
-  exact hA (reachAll_subset_reachMany hx)
-theorem attractor_union_reach_inductive
+  exact hA (zz56 hx)
+theorem zz32
   (hA:Attractor b A):
   BvasReach.IsInductive b (A∪ ReachSet b):=by
  classical
  apply isInductive_iff_initial_reachAll.mpr
  refine ⟨?_,?_⟩
  ·intro x hx
-  exact Or.inr (initial_subset_reachSet hx)
+  exact Or.inr (zz04 hx)
  ·rintro x ⟨ρ,hρ⟩
   by_cases hhit:LeavesHit A ρ.src
   ·apply Or.inl
@@ -3364,9 +3364,9 @@ theorem attractor_union_reach_inductive
    exact ⟨ρ,hρ,hhit⟩
   ·apply Or.inr
    have hall:LeavesIn (ReachSet b) ρ.src:=
-    LeavesIn.resolve_left hρ hhit
+    LeavesIn.zz7o hρ hhit
    have hx:x∈ ReachAll b (ReachSet b):=⟨ρ,hall⟩
-   rw [reachAll_reachSet] at hx
+   rw [zz5s] at hx
    exact hx
 theorem attractor_extend
   (hA:Attractor b A)
@@ -3377,14 +3377,14 @@ theorem attractor_extend
  rintro x ⟨ρ,hρ,hhit⟩
  by_cases hnew:LeavesHit (ReachMany b X I) ρ.src
  ·apply Or.inr
-  apply reachMany_flatten
+  apply zz5r
   refine ⟨ρ,?_,hnew⟩
   intro c hc
   rcases hρ c hc with hE | hinit
   ·rcases hE with hA' | hnew'
    ·exact Or.inr (hAI hA')
    ·exact Or.inl hnew'
-  ·exact Or.inr (initial_subset_of_inductive hI hinit)
+  ·exact Or.inr (zz0d hI hinit)
  ·apply Or.inl
   apply hA
   refine ⟨ρ,?_,?_⟩
@@ -3420,7 +3420,7 @@ def zToQ:ZVec d →+ QVec d where
 theorem zToQ_apply (x:ZVec d) (i:Fin d):
   zToQ x i=(x i:ℚ):=
  rfl
-theorem zToQ_injective:
+theorem zz5e:
   Function.Injective (zToQ:ZVec d→ QVec d):=by
  intro x y h
  funext i
@@ -3500,7 +3500,7 @@ def coneSpan (S:Set (QVec d)):RatCone d where
  smul_mem:=by
   intro a x ha hx C hC
   exact C.smul_mem ha (hx C hC)
-theorem subset_coneSpan (S:Set (QVec d)):
+theorem zz0a (S:Set (QVec d)):
   S⊆ coneSpan S:=by
  intro x hx C hC
  exact hC hx
@@ -3508,42 +3508,42 @@ theorem coneSpan_le {S:Set (QVec d)} {C:RatCone d}:
   coneSpan S≤ C↔ S⊆ C:=by
  constructor
  ·intro h x hx
-  exact h (subset_coneSpan S hx)
+  exact h (zz0a S hx)
  ·intro h x hx
   exact hx C h
-theorem coneSpan_mono {S T:Set (QVec d)}
+theorem zz9m {S T:Set (QVec d)}
   (hST:S⊆ T):
   coneSpan S≤ coneSpan T:=by
  apply coneSpan_le.mpr
  intro x hx
- exact subset_coneSpan T (hST hx)
+ exact zz0a T (hST hx)
 @[simp]
 theorem coneSpan_coe (C:RatCone d):
   coneSpan (C:Set (QVec d))=C:=by
  apply le_antisymm
  ·exact coneSpan_le.mpr (fun _ hx=>hx)
- ·exact subset_coneSpan _
+ ·exact zz0a _
 def RatCone.FG (C:RatCone d):Prop:=
  ∃ B:Finset (QVec d),coneSpan (B:Set (QVec d))=C
 def groupHull (P:AddSubmonoid (ZVec d)):AddSubgroup (ZVec d):=
  AddSubgroup.closure (P:Set (ZVec d))
-theorem mem_groupHull_of_mem {P:AddSubmonoid (ZVec d)}
+theorem zz09 {P:AddSubmonoid (ZVec d)}
   {x:ZVec d} (hx:x∈ P):
   x∈ groupHull P:=
  AddSubgroup.subset_closure hx
 def coneOf (P:AddSubmonoid (ZVec d)):RatCone d:=
  coneSpan (zToQ '' (P:Set (ZVec d)))
-theorem zToQ_mem_coneOf {P:AddSubmonoid (ZVec d)}
+theorem zz05 {P:AddSubmonoid (ZVec d)}
   {x:ZVec d} (hx:x∈ P):
   zToQ x∈ coneOf P:=
- subset_coneSpan _ ⟨x,hx,rfl⟩
+ zz0a _ ⟨x,hx,rfl⟩
 theorem coneOf_mono:
   Monotone (@coneOf d):=by
  intro P Q hPQ
- apply coneSpan_mono
+ apply zz9m
  rintro x ⟨p,hp,rfl⟩
  exact ⟨p,hPQ hp,rfl⟩
-private theorem rat_clear_denominator (a:ℚ) (ha:0≤ a):
+private theorem zz6y (a:ℚ) (ha:0≤ a):
     ∃ p n:ℕ,0< n∧(n:ℚ)* a=(p:ℚ):=by
   have hnum:0≤ a.num:=Rat.num_nonneg.mpr ha
   have hden:(a.den:ℚ)≠0:=by
@@ -3580,7 +3580,7 @@ private def denominatorCone (P:AddSubmonoid (ZVec d)):
   smul_mem:=by
     intro a x ha hx
     rcases hx with ⟨n,hn,p,hp,hpx⟩
-    obtain ⟨r,s,hs,hsa⟩:=rat_clear_denominator a ha
+    obtain ⟨r,s,hs,hsa⟩:=zz6y a ha
     refine ⟨n* s,Nat.mul_pos hn hs,r• p,P.nsmul_mem hp r,?_⟩
     calc
       ((n* s:ℕ):ℚ)•(a• x) =
@@ -3594,7 +3594,7 @@ private def denominatorCone (P:AddSubmonoid (ZVec d)):
           _=(r:ℚ)*(n:ℚ):=mul_comm _ _
       _=(r:ℚ)• zToQ p:=by rw [hpx]
       _=zToQ (r• p):=(zToQ_nsmul r p).symm
-theorem mem_coneOf_iff (P:AddSubmonoid (ZVec d)) (x:QVec d):
+theorem zz03 (P:AddSubmonoid (ZVec d)) (x:QVec d):
     x∈ coneOf P ↔
       ∃ n:ℕ,0< n∧ ∃ p∈ P,(n:ℚ)• x=zToQ p:=by
   constructor
@@ -3613,7 +3613,7 @@ theorem mem_coneOf_iff (P:AddSubmonoid (ZVec d)) (x:QVec d):
     rw [hx]
     exact (coneOf P).smul_mem
       (inv_nonneg.mpr (Nat.cast_nonneg n))
-      (zToQ_mem_coneOf hp)
+      (zz05 hp)
 theorem coneOf_inf_le (P Q:AddSubmonoid (ZVec d)):
   coneOf (P ⊓ Q)≤ coneOf P ⊓ coneOf Q:=by
  intro x hx
@@ -3622,8 +3622,8 @@ theorem coneOf_inf (P Q:AddSubmonoid (ZVec d)):
     coneOf (P ⊓ Q)=coneOf P ⊓ coneOf Q:=by
   apply le_antisymm (coneOf_inf_le P Q)
   intro x hx
-  obtain ⟨n,hn,p,hp,hpx⟩:=(mem_coneOf_iff P x).mp hx.1
-  obtain ⟨m,hm,q,hq,hqx⟩:=(mem_coneOf_iff Q x).mp hx.2
+  obtain ⟨n,hn,p,hp,hpx⟩:=(zz03 P x).mp hx.1
+  obtain ⟨m,hm,q,hq,hqx⟩:=(zz03 Q x).mp hx.2
   have hp':
       ((n* m:ℕ):ℚ)• x=zToQ (m• p):=by
     calc
@@ -3641,13 +3641,13 @@ theorem coneOf_inf (P Q:AddSubmonoid (ZVec d)):
       _=(n:ℚ)• zToQ q:=by rw [hqx]
       _=zToQ (n• q):=(zToQ_nsmul n q).symm
   have hpq:m• p=n• q:=
-    zToQ_injective (hp'.symm.trans hq')
-  apply (mem_coneOf_iff (P ⊓ Q) x).mpr
+    zz5e (hp'.symm.trans hq')
+  apply (zz03 (P ⊓ Q) x).mpr
   refine ⟨n* m,Nat.mul_pos hn hm,m• p,?_,hp'⟩
   refine ⟨P.nsmul_mem hp m,?_⟩
   rw [hpq]
   exact Q.nsmul_mem hq n
-private theorem closure_mapsTo_closed
+private theorem zz1o
   {S T:Set (QVec d)} {f:QVec d→ QVec d}
   (hf:Continuous f) (hT:IsClosed T)
   (h:S⊆ f ⁻¹' T):
@@ -3666,7 +3666,7 @@ def topologicalClosure (C:RatCone d):RatCone d where
      closure (C:Set (QVec d)) ⊆
       (fun b:QVec d=>a+ b) ⁻¹'
        closure (C:Set (QVec d)):=
-    closure_mapsTo_closed
+    zz1o
      (continuous_const.add continuous_id)
      isClosed_closure
      (fun b hb=>subset_closure (C.add_mem ha hb))
@@ -3675,7 +3675,7 @@ def topologicalClosure (C:RatCone d):RatCone d where
     closure (C:Set (QVec d)) ⊆
      (fun a:QVec d=>a+ y) ⁻¹'
       closure (C:Set (QVec d)):=
-   closure_mapsTo_closed
+   zz1o
     (continuous_id.add continuous_const)
     isClosed_closure
     hleft
@@ -3686,13 +3686,13 @@ def topologicalClosure (C:RatCone d):RatCone d where
     closure (C:Set (QVec d)) ⊆
      (fun y:QVec d=>a• y) ⁻¹'
       closure (C:Set (QVec d)):=
-   closure_mapsTo_closed
+   zz1o
     (continuous_const_smul a)
     isClosed_closure
     (fun y hy=>subset_closure (C.smul_mem ha hy))
   exact h hx
 @[simp]
-theorem mem_topologicalClosure (C:RatCone d) (x:QVec d):
+theorem zz0k (C:RatCone d) (x:QVec d):
   x∈ C.topologicalClosure↔ x∈ closure (C:Set (QVec d)):=
  Iff.rfl
 end RatCone
@@ -3707,21 +3707,21 @@ theorem mem_lin (P:AddSubmonoid (ZVec d)) (x:ZVec d):
   x∈ lin P↔ x∈ groupHull P∧ zToQ x∈ coneOf P:=
  Iff.rfl
 @[simp]
-theorem mem_closedLin (P:AddSubmonoid (ZVec d)) (x:ZVec d):
+theorem zz0c (P:AddSubmonoid (ZVec d)) (x:ZVec d):
     x∈ closedLin P ↔
       x∈ groupHull P∧ zToQ x∈ closure (coneOf P:Set (QVec d)):=
   Iff.rfl
-theorem lin_extensive (P:AddSubmonoid (ZVec d)):
+theorem zz9k (P:AddSubmonoid (ZVec d)):
   P≤ lin P:=by
  intro x hx
- exact ⟨mem_groupHull_of_mem hx,zToQ_mem_coneOf hx⟩
+ exact ⟨zz09 hx,zz05 hx⟩
 theorem lin_le_closedLin (P:AddSubmonoid (ZVec d)):
   lin P≤ closedLin P:=by
  intro x hx
  exact ⟨hx.1,subset_closure hx.2⟩
-theorem closedLin_extensive (P:AddSubmonoid (ZVec d)):
+theorem zz0t (P:AddSubmonoid (ZVec d)):
   P≤ closedLin P:=
- le_trans (lin_extensive P) (lin_le_closedLin P)
+ le_trans (zz9k P) (lin_le_closedLin P)
 def Full (P:AddSubmonoid (ZVec d)):Prop:=
  lin P=P
 theorem full_iff_lin_eq (P:AddSubmonoid (ZVec d)):
@@ -3733,7 +3733,7 @@ theorem full_iff_lin_le (P:AddSubmonoid (ZVec d)):
  ·intro h
   exact le_of_eq h
  ·intro h
-  exact le_antisymm h (lin_extensive P)
+  exact le_antisymm h (zz9k P)
 def dot (a x:ZVec d):ℤ:=
  ∑ i,a i* x i
 @[simp]
@@ -3773,7 +3773,7 @@ theorem mem_integerPolyhedron
   x∈ integerPolyhedron a c↔ ∀ i,c i≤ dot (a i) x:=
  Iff.rfl
 @[simp]
-theorem mem_integerRecessionCone
+theorem zz12
   (a:Fin k→ ZVec d) (x:ZVec d):
   x∈ integerRecessionCone a↔ ∀ i,0≤ dot (a i) x:=
  Iff.rfl
@@ -3841,13 +3841,13 @@ def liftEncode
     | .inr (.inl t)=>(-x t).toNat
     | .inr (.inr i)=>(dot (a i) x - c i).toNat
 @[simp]
-theorem liftProject_encode
+theorem zz9a
   (a:Fin k→ ZVec d) (c:Fin k→ ℤ) (x:ZVec d):
   liftProject (liftEncode a c x)=x:=by
  funext j
  change ((x j).toNat:ℤ) - ((-x j).toNat:ℤ)=x j
  omega
-theorem liftEncode_system
+theorem zz9s
   (a:Fin k→ ZVec d) (c:Fin k→ ℤ) (x:ZVec d)
   (hx:x∈ integerPolyhedron a c):
   liftSystem a (liftEncode a c x)=c:=by
@@ -3855,7 +3855,7 @@ theorem liftEncode_system
  change
   dot (a i) (liftProject (liftEncode a c x)) -
    ((dot (a i) x - c i).toNat:ℤ)=c i
- rw [liftProject_encode]
+ rw [zz9a]
  have hnonneg:0≤ dot (a i) x - c i:=sub_nonneg.mpr (hx i)
  rw [Int.toNat_of_nonneg hnonneg]
  omega
@@ -3870,12 +3870,12 @@ theorem project_solution
  have hs:0≤(u (.inr (.inr i)):ℤ):=
   Int.ofNat_nonneg _
  omega
-theorem project_homogeneous
+theorem zz8l
   (a:Fin k→ ZVec d) (u:LiftVec d k)
   (hu:liftSystem a u=0):
   liftProject u∈ integerRecessionCone a:=
  project_solution a 0 u hu
-theorem lifted_difference
+theorem zz9r
     (a:Fin k→ ZVec d) (c:Fin k→ ℤ)
     {u v:LiftVec d k}
     (hu:liftSystem a u=c)
@@ -3899,24 +3899,24 @@ theorem lifted_difference
         c+ liftSystem a (v - u)=c+0:=by
       simpa only [add_zero] using hsystem.symm
     exact add_left_cancel hcancel
-  refine ⟨liftProject (v - u),project_homogeneous a (v - u) hzero,?_⟩
+  refine ⟨liftProject (v - u),zz8l a (v - u) hzero,?_⟩
   exact (congrArg liftProject hdecomp).trans
     (map_add liftProject u (v - u))
 end PolyhedronAux
-theorem integerRecessionCone_fg (a:Fin k→ ZVec d):
+theorem zz2h (a:Fin k→ ZVec d):
   (integerRecessionCone a).FG:=by
  classical
- apply periodic_fg_of_wqo (integerRecessionCone a)
+ apply zz97 (integerRecessionCone a)
  intro f
  let F:ℕ→ PolyhedronAux.LiftVec d k:=
   fun n=>PolyhedronAux.liftEncode a 0 (f n).val
  have hF (n:ℕ):
    PolyhedronAux.liftSystem a (F n)=0:=
-  PolyhedronAux.liftEncode_system a 0 (f n).val (f n).property
+  PolyhedronAux.zz9s a 0 (f n).val (f n).property
  obtain ⟨p,q,hpq,hle⟩:=
   PolyhedronAux.nat_family_wqo (PolyhedronAux.LiftIndex d k) F
  obtain ⟨r,hr,hdecomp⟩:=
-  PolyhedronAux.lifted_difference a 0 (hF p) (hF q) hle
+  PolyhedronAux.zz9r a 0 (hF p) (hF q) hle
  refine ⟨p,q,hpq,r,hr,?_⟩
  simpa [F] using hdecomp
 def generatorMap (g:Fin m→ ZVec d):ZVec m →+ ZVec d where
@@ -3929,7 +3929,7 @@ def generatorMap (g:Fin m→ ZVec d):ZVec m →+ ZVec d where
     (∑ j,z j• g j)+ ∑ j,w j• g j
   simp only [add_zsmul,Finset.sum_add_distrib]
 @[simp]
-theorem generatorMap_apply (g:Fin m→ ZVec d) (z:ZVec m):
+theorem zz9c (g:Fin m→ ZVec d) (z:ZVec m):
   generatorMap g z = ∑ j,z j• g j:=
  rfl
 theorem generatorMap_mem
@@ -3953,14 +3953,14 @@ theorem mem_generatorGroup
   (g:Fin m→ ZVec d) (x:ZVec d):
   x∈ generatorGroup g↔ ∃ z:ZVec m,generatorMap g z=x:=
  Iff.rfl
-theorem generator_mem_generatorGroup
+theorem zz44
   (g:Fin m→ ZVec d) (j:Fin m):
   g j∈ generatorGroup g:=by
  classical
  refine ⟨fun i=>if i=j then 1 else 0,?_⟩
  change (∑ i,(if i=j then (1:ℤ) else 0)• g i)=g j
  simp [ite_smul]
-theorem generatorGroup_eq_closure (g:Fin m→ ZVec d):
+theorem zz57 (g:Fin m→ ZVec d):
   generatorGroup g=AddSubgroup.closure (Set.range g):=by
  apply le_antisymm
  ·rintro x ⟨z,rfl⟩
@@ -3969,7 +3969,7 @@ theorem generatorGroup_eq_closure (g:Fin m→ ZVec d):
    (fun j=>AddSubgroup.subset_closure ⟨j,rfl⟩) z
  ·apply (AddSubgroup.closure_le _).mpr
   rintro x ⟨j,rfl⟩
-  exact generator_mem_generatorGroup g j
+  exact zz44 g j
 def pullbackRows (g:Fin m→ ZVec d) (a:Fin k→ ZVec d):
     Fin k→ ZVec m:=
   fun i j=>dot (a i) (g j)
@@ -3985,7 +3985,7 @@ theorem dot_generatorMap
  intro j hj
  rw [map_zsmul,smul_eq_mul]
  exact mul_comm _ _
-theorem mem_recession_generatorMap_iff
+theorem zz14
   (g:Fin m→ ZVec d)
   (a:Fin k→ ZVec d) (z:ZVec m):
   generatorMap g z∈ integerRecessionCone a ↔
@@ -4000,12 +4000,12 @@ def latticeRecessionCone
     AddSubmonoid (ZVec d):=
   G.toAddSubmonoid ⊓ integerRecessionCone a
 @[simp]
-theorem mem_latticeRecessionCone
+theorem zz5p
     (G:AddSubgroup (ZVec d)) (a:Fin k→ ZVec d) (x:ZVec d):
     x∈ latticeRecessionCone G a ↔
       x∈ G∧ x∈ integerRecessionCone a:=
   Iff.rfl
-theorem latticeRecessionCone_eq_map
+theorem zz47
   (G:AddSubgroup (ZVec d)) (g:Fin m→ ZVec d)
   (hG:generatorGroup g=G) (a:Fin k→ ZVec d):
   latticeRecessionCone G a =
@@ -4018,11 +4018,11 @@ theorem latticeRecessionCone_eq_map
    exact hx.1
   obtain ⟨z,hz⟩:=hxG
   refine ⟨z,?_,hz⟩
-  apply (mem_recession_generatorMap_iff g a z).mp
+  apply (zz14 g a z).mp
   rw [hz]
   exact hx.2
  ·rintro ⟨z,hz,rfl⟩
-  refine ⟨?_,(mem_recession_generatorMap_iff g a z).mpr hz⟩
+  refine ⟨?_,(zz14 g a z).mpr hz⟩
   rw [← hG]
   exact ⟨z,rfl⟩
 private theorem fg_map_of_fg
@@ -4049,15 +4049,15 @@ private theorem fg_map_of_fg
   exact AddSubmonoid.subset_closure hx
  ·rintro y ⟨x,hx,rfl⟩
   exact hPR hx
-theorem latticeRecessionCone_fg
+theorem zz61
   (G:AddSubgroup (ZVec d)) (g:Fin m→ ZVec d)
   (hG:generatorGroup g=G) (a:Fin k→ ZVec d):
   (latticeRecessionCone G a).FG:=by
- rw [latticeRecessionCone_eq_map G g hG a]
+ rw [zz47 G g hG a]
  exact fg_map_of_fg
   (integerRecessionCone (pullbackRows g a))
   (generatorMap g)
-  (integerRecessionCone_fg (pullbackRows g a))
+  (zz2h (pullbackRows g a))
 end BvasReach.M4
 end
 section
@@ -4143,25 +4143,25 @@ theorem emb_child {s t u:BTree α}
  | unary=>exact Emb.intoUnary h
  | left=>exact Emb.intoLeft h
  | right=>exact Emb.intoRight h
-private theorem exists_leaf_of_arity {t:BTree α}
+private theorem zz83 {t:BTree α}
   (h:arity t=0):∃ a,t = .leaf a:=by
  cases t with
  | leaf a=>exact ⟨a,rfl⟩
  | node1 a t=>simp [arity] at h
  | node2 a t₁ t₂=>simp [arity] at h
-private theorem exists_node1_of_arity {t:BTree α}
+private theorem zz75 {t:BTree α}
   (h:arity t=1):∃ a s,t = .node1 a s:=by
  cases t with
  | leaf a=>simp [arity] at h
  | node1 a s=>exact ⟨a,s,rfl⟩
  | node2 a t₁ t₂=>simp [arity] at h
-private theorem exists_node2_of_arity {t:BTree α}
+private theorem zz74 {t:BTree α}
   (h:arity t=2):∃ a s₁ s₂,t = .node2 a s₁ s₂:=by
  cases t with
  | leaf a=>simp [arity] at h
  | node1 a t=>simp [arity] at h
  | node2 a s₁ s₂=>exact ⟨a,s₁,s₂,rfl⟩
-private theorem wqo_strict_subsequence
+private theorem zz2r
   {γ:Type*} {q:γ→ γ→ Prop}
   (hq:WellQuasiOrdered q) (htq:∀ a b c:γ,q a b→ q b c→ q a c) (f:ℕ→ γ):
   ∃ g:ℕ ↪o ℕ,∀ i j,i< j→ q (f (g i)) (f (g j)):=by
@@ -4178,13 +4178,13 @@ private theorem wqo_prod
    (fun x y:γ× δ=>q x.1 y.1∧ p x.2 y.2):=by
  intro f
  obtain ⟨g,hg⟩:=
-  wqo_strict_subsequence hq htq (fun n=>(f n).1)
+  zz2r hq htq (fun n=>(f n).1)
  obtain ⟨i,j,hij,hpij⟩:=hp (fun n=>(f (g n)).2)
  exact ⟨g i,g j,g.strictMono hij,hg i j hij,hpij⟩
 def immediateSubtrees (f:ℕ→ BTree α):Set (BTree α):=
  {t | ∃ n,Child t (f n)}
 open Set.PartiallyWellOrderedOn
-private theorem minimal_bad_children_wqo
+private theorem zz5o
   (f:ℕ→ BTree α)
   (hf:IsBadSeq (Emb r) Set.univ f)
   (hmin:∀ n,IsMinBadSeq (Emb r) size Set.univ n f):
@@ -4236,7 +4236,7 @@ private theorem minimal_bad_children_wqo
     linarith
    apply hbad (g (i - k)) (g (j - k)) (g.strictMono hsub)
    simpa only [splice,if_neg hi,if_neg hj] using hemb
-private theorem pair_of_children_wqo
+private theorem zz7w
     (hrt:Transitive r)
     (hr:WellQuasiOrdered r)
     (f:ℕ→ BTree α)
@@ -4247,7 +4247,7 @@ private theorem pair_of_children_wqo
   have harity:WellQuasiOrdered (fun i j:Fin 3=>i=j):=
     Finite.wellQuasiOrdered _
   obtain ⟨g,hg⟩:=
-    wqo_strict_subsequence harity (fun _ _ _ h1 h2=>h1.trans h2) (fun n=>arity (f n))
+    zz2r harity (fun _ _ _ h1 h2=>h1.trans h2) (fun n=>arity (f n))
   have hconstant:
       ∀ n,arity (f (g n))=arity (f (g 0)):=by
     intro n
@@ -4262,7 +4262,7 @@ private theorem pair_of_children_wqo
   | leaf a₀ =>
       have hshape:∀ n,∃ a,f (g n) = .leaf a:=by
         intro n
-        apply exists_leaf_of_arity
+        apply zz83
         simpa only [hzero,arity] using hconstant n
       let a:ℕ→ α:=fun n=>Classical.choose (hshape n)
       have ha:∀ n,f (g n) = .leaf (a n):=
@@ -4278,7 +4278,7 @@ private theorem pair_of_children_wqo
         intro n
         have hn:arity (f (g n))=1:=by
           simpa only [hzero,arity] using hconstant n
-        obtain ⟨a,t,ht⟩:=exists_node1_of_arity hn
+        obtain ⟨a,t,ht⟩:=zz75 hn
         have htmem:t∈ immediateSubtrees f:=by
           refine ⟨g n,?_⟩
           rw [ht]
@@ -4299,7 +4299,7 @@ private theorem pair_of_children_wqo
         intro n
         have hn:arity (f (g n))=2:=by
           simpa only [hzero,arity] using hconstant n
-        obtain ⟨a,t,u,htu⟩:=exists_node2_of_arity hn
+        obtain ⟨a,t,u,htu⟩:=zz74 hn
         have htmem:t∈ immediateSubtrees f:=by
           refine ⟨g n,?_⟩
           rw [htu]
@@ -4321,7 +4321,7 @@ private theorem pair_of_children_wqo
       refine ⟨g i,g j,g.strictMono hij,?_⟩
       rw [hd i,hd j]
       exact Emb.binary hab hleft hright
-theorem wellQuasiOrdered_emb (hrt:Transitive r) (hr:WellQuasiOrdered r):
+theorem zz7r (hrt:Transitive r) (hr:WellQuasiOrdered r):
   WellQuasiOrdered (Emb r):=by
  classical
  intro seq
@@ -4332,10 +4332,10 @@ theorem wellQuasiOrdered_emb (hrt:Transitive r) (hr:WellQuasiOrdered r):
   exact hpair ⟨i,j,hij,hemb⟩
  obtain ⟨f,hf,hmin⟩:=
   exists_min_bad_of_exists_bad (Emb r) size Set.univ ⟨seq,hbad⟩
- have hchildren:=minimal_bad_children_wqo f hf hmin
- obtain ⟨i,j,hij,hemb⟩:=pair_of_children_wqo hrt hr f hchildren
+ have hchildren:=zz5o f hf hmin
+ obtain ⟨i,j,hij,hemb⟩:=zz7w hrt hr f hchildren
  exact hf.2 i j hij hemb
-theorem wellQuasiOrdered_of_tree_map
+theorem zz42
   {β:Type v} {s:β→ β→ Prop}
   (hrt:Transitive r)
   (hr:WellQuasiOrdered r)
@@ -4344,7 +4344,7 @@ theorem wellQuasiOrdered_of_tree_map
   WellQuasiOrdered s:=by
  intro seq
  obtain ⟨i,j,hij,hemb⟩:=
-  wellQuasiOrdered_emb hrt hr (fun n=>f (seq n))
+  zz7r hrt hr (fun n=>f (seq n))
  exact ⟨i,j,hij,hf (seq i) (seq j) hemb⟩
 end BTree
 end BvasReach.M4
@@ -4382,7 +4382,7 @@ namespace ListEmbedding
 variable {α β:Type*}
 variable {r:α→ β→ Prop}
 variable {xs:List α} {ys:List β}
-theorem eq_nil_of_right_nil
+theorem zz8t
   (h:ListEmbedding r xs []):xs=[]:=by
  cases h
  rfl
@@ -4424,7 +4424,7 @@ theorem trans {r:α→ α→ Prop} (hr:Transitive r)
   ListEmbedding r xs zs:=by
  induction hyz generalizing xs with
  | nil zs =>
-   have hx:xs=[]:=eq_nil_of_right_nil hxy
+   have hx:xs=[]:=zz8t hxy
    subst xs
    exact .nil zs
  | skip h ih =>
@@ -4467,12 +4467,12 @@ theorem iff_sublistForall₂:
  rw [List.sublistForall₂_iff]
  exact iff_exists_forall₂_sublist
 end ListEmbedding
-private theorem wsv_le_add_right (x a:NVec d):
+private theorem zz24 (x a:NVec d):
   x≤ x+ a:=by
  intro i
  change x i≤ x i+ a i
  omega
-private theorem wsv_toZ_add_sub
+private theorem zz7c
   (a:NVec d) {b c:NVec d} (h:c≤ b):
   BvasReach.toZ (a+(b - c)) =
    BvasReach.toZ a+ BvasReach.toZ b - BvasReach.toZ c:=by
@@ -4481,7 +4481,7 @@ private theorem wsv_toZ_add_sub
  change ((a i+(b i - c i):ℕ):ℤ) =
   (a i:ℤ)+(b i:ℤ) - (c i:ℤ)
  omega
-private theorem wsv_add_sub_comm
+private theorem zzag
   {a b c:NVec d} (ha:c≤ a) (hb:c≤ b):
   a+(b - c)=b+(a - c):=by
  funext i
@@ -4494,11 +4494,11 @@ abbrev TransitionLabel (V:WSVAS d):=
 def transitionLabelLE (V:WSVAS d)
     (a b:TransitionLabel V):Prop:=
   a.1≤ b.1∧ V.le a.2.1 b.2.1∧ a.2.2≤ b.2.2
-theorem transitionLabelLE_refl (V:WSVAS d):
+theorem zz2t (V:WSVAS d):
   Reflexive (transitionLabelLE V):=by
  intro a
  exact ⟨le_rfl,V.refl _,le_rfl⟩
-theorem transitionLabelLE_trans (V:WSVAS d):
+theorem zz2f (V:WSVAS d):
   Transitive (transitionLabelLE V):=by
  intro a b c hab hbc
  exact ⟨le_trans hab.1 hbc.1,
@@ -4506,8 +4506,8 @@ theorem transitionLabelLE_trans (V:WSVAS d):
   le_trans hab.2.2 hbc.2.2⟩
 instance transitionLabelIsPreorder (V:WSVAS d):
   IsPreorder (TransitionLabel V) (transitionLabelLE V) where
- refl:=transitionLabelLE_refl V
- trans:=fun _ _ _ hab hbc=>transitionLabelLE_trans V hab hbc
+ refl:=zz2t V
+ trans:=fun _ _ _ hab hbc=>zz2f V hab hbc
 inductive WPath (V:WSVAS d):NVec d→ NVec d→ Type where
  | nil (c:NVec d):WPath V c c
  | cons {a b c:NVec d}
@@ -4543,7 +4543,7 @@ def raise {a b:NVec d}
   match p with
   | .nil c => .nil (c+ x)
   | .cons t h tail =>
-      .cons t (unary_raise_eq h x) (raise tail x)
+      .cons t (zz5f h x) (raise tail x)
 def append {a b c:NVec d}
     (p:WPath V a b) (q:WPath V b c):
     WPath V a c:=
@@ -4565,7 +4565,7 @@ theorem encode_append
  | cons t h tail ih =>
    simp only [append,encode_cons,List.cons_append,ih]
 @[simp]
-theorem encode_appendEq
+theorem zz7k
   (p:WPath V a b) (q:WPath V c e)
   (h:b=c):
   (p.appendEq q h).encode=p.encode ++ q.encode:=by
@@ -4584,7 +4584,7 @@ def Emb
 theorem emb_refl (p:WPath V a b):
   Emb p p:=
  ⟨le_rfl,le_rfl,
-  ListEmbedding.refl (transitionLabelLE_refl V) p.encode⟩
+  ListEmbedding.refl (zz2t V) p.encode⟩
 theorem emb_trans
   {a₀ a₁ b₀ b₁ c₀ c₁:NVec d}
   {p:WPath V a₀ a₁}
@@ -4594,9 +4594,9 @@ theorem emb_trans
   Emb p r:=
  ⟨le_trans hpq.1 hqr.1,
   le_trans hpq.2.1 hqr.2.1,
-  ListEmbedding.trans (transitionLabelLE_trans V)
+  ListEmbedding.trans (zz2f V)
    hpq.2.2 hqr.2.2⟩
-theorem encode_raise_embedding
+theorem zz2w
   (p:WPath V a b) (x:NVec d):
   ListEmbedding (transitionLabelLE V)
    p.encode (p.raise x).encode:=by
@@ -4605,7 +4605,7 @@ theorem encode_raise_embedding
    exact .nil []
  | @cons a b c t h tail ih =>
    exact .cons
-    ⟨wsv_le_add_right a x,V.refl t,wsv_le_add_right b x⟩
+    ⟨zz24 a x,V.refl t,zz24 b x⟩
     ih
 end WPath
 structure WRun (V:WSVAS d) where
@@ -4676,7 +4676,7 @@ theorem tgt_append
 theorem encode_append
   (ρ σ:WRun V) (h:ρ.tgt=σ.src):
   (ρ.append σ h).encode=ρ.encode ++ σ.encode:=
- WPath.encode_appendEq ρ.path σ.path h
+ WPath.zz7k ρ.path σ.path h
 @[simp]
 theorem length_append
   (ρ σ:WRun V) (h:ρ.tgt=σ.src):
@@ -4700,17 +4700,17 @@ end WRun
 def WRunEmb {V:WSVAS d} (ρ σ:WRun V):Prop:=
  WPath.Emb ρ.path σ.path
 variable {V:WSVAS d}
-theorem wrunEmb_refl (ρ:WRun V):
+theorem zza3 (ρ:WRun V):
   WRunEmb ρ ρ:=
  WPath.emb_refl ρ.path
-theorem wrunEmb_trans {ρ σ τ:WRun V}
+theorem zz9g {ρ σ τ:WRun V}
   (hρσ:WRunEmb ρ σ) (hστ:WRunEmb σ τ):
   WRunEmb ρ τ:=
  WPath.emb_trans hρσ hστ
 instance wrunEmbIsPreorder:
   IsPreorder (WRun V) WRunEmb where
- refl:=wrunEmb_refl
- trans:=fun _ _ _ h₁ h₂=>wrunEmb_trans h₁ h₂
+ refl:=zza3
+ trans:=fun _ _ _ h₁ h₂=>zz9g h₁ h₂
 namespace WPath
 variable {a b:NVec d}
 theorem split_first
@@ -4748,14 +4748,14 @@ theorem split_first
           exact ⟨a,m,u, .nil a,tail,
             hu,rfl,hlabel,hrest⟩
 end WPath
-private theorem wsv_univ_pwo
+private theorem zza2
   {α:Type*} {r:α→ α→ Prop}
   (h:WellQuasiOrdered r):
   (Set.univ:Set α).PartiallyWellOrderedOn r:=by
  rw [Set.partiallyWellOrderedOn_iff_exists_lt]
  intro f hf
  exact h f
-private theorem wsv_wqo_prod
+private theorem zz5b
   {α β:Type*}
   {r:α→ α→ Prop} {s:β→ β→ Prop}
   [IsPreorder α r]
@@ -4764,13 +4764,13 @@ private theorem wsv_wqo_prod
    (fun a b:α× β=>r a.1 b.1∧ s a.2 b.2):=by
  intro f
  obtain ⟨g,hg⟩:=
-  (wsv_univ_pwo hr).exists_monotone_subseq
+  (zza2 hr).exists_monotone_subseq
    (f:=fun n=>(f n).1)
    (fun _=>Set.mem_univ _)
  obtain ⟨i,j,hij,hsij⟩:=hs (fun n=>(f (g n)).2)
  exact ⟨g i,g j,g.lt_iff_lt.2 hij,
   hg i j (Nat.le_of_lt hij),hsij⟩
-private theorem wsv_nvec_wqo:
+private theorem zz5c:
     WellQuasiOrdered ((· ≤ ·):NVec d→ NVec d→ Prop):=by
   first
   | exact Pi.wellQuasiOrderedLE
@@ -4778,17 +4778,17 @@ private theorem wsv_nvec_wqo:
       WellQuasiOrderedLE (NVec d)).wqo
   | letI:WellQuasiOrderedLE (NVec d):=Pi.wellQuasiOrderedLE
     exact wellQuasiOrdered_le
-theorem transitionLabel_wqo (V:WSVAS d):
+theorem zz8g (V:WSVAS d):
   WellQuasiOrdered (transitionLabelLE V):=by
- exact wsv_wqo_prod (wsv_nvec_wqo (d:=d))
-  (wsv_wqo_prod V.wqo (wsv_nvec_wqo (d:=d)))
-theorem transitionWord_wqo (V:WSVAS d):
+ exact zz5b (zz5c (d:=d))
+  (zz5b V.wqo (zz5c (d:=d)))
+theorem zz8z (V:WSVAS d):
   WellQuasiOrdered
    (ListEmbedding (transitionLabelLE V)):=by
  have hlabels:
    (Set.univ:Set (TransitionLabel V)).PartiallyWellOrderedOn
     (transitionLabelLE V):=
-  wsv_univ_pwo (transitionLabel_wqo V)
+  zza2 (zz8g V)
  have hwords:
    Set.PartiallyWellOrderedOn
     {l:List (TransitionLabel V) |
@@ -4810,15 +4810,15 @@ theorem wrunEmb_wqo:
      a.1≤ b.1 ∧
      a.2.1≤ b.2.1 ∧
      ListEmbedding (transitionLabelLE V) a.2.2 b.2.2):=
-  wsv_wqo_prod (wsv_nvec_wqo (d:=d))
-   (wsv_wqo_prod (wsv_nvec_wqo (d:=d))
-    (transitionWord_wqo V))
+  zz5b (zz5c (d:=d))
+   (zz5b (zz5c (d:=d))
+    (zz8z V))
  intro f
  obtain ⟨i,j,hij,h⟩:=
   hp (fun n=>((f n).src,(f n).tgt,(f n).encode))
  exact ⟨i,j,hij,h⟩
 namespace WPath
-theorem gap_amalgamation
+theorem zz6e
     (c:NVec d)
     {a₀ a₁ b₀ b₁:NVec d}
     (p:WPath V a₀ a₁) (q:WPath V b₀ b₁)
@@ -4832,26 +4832,26 @@ theorem gap_amalgamation
         BvasReach.toZ a₁+ BvasReach.toZ b₁:=by
   have hjoin:
       a₁+(b₀ - c)=b₀+(a₁ - c):=
-    wsv_add_sub_comm ha₁ hb₀
+    zzag ha₁ hb₀
   let r:WPath V (a₀+(b₀ - c)) (b₁+(a₁ - c)):=
     (p.raise (b₀ - c)).appendEq (q.raise (a₁ - c)) hjoin
   have hr:
       r.encode =
         (p.raise (b₀ - c)).encode ++
           (q.raise (a₁ - c)).encode:=
-    encode_appendEq (p.raise (b₀ - c)) (q.raise (a₁ - c)) hjoin
+    zz7k (p.raise (b₀ - c)) (q.raise (a₁ - c)) hjoin
   have hpr:Emb p r:=by
-    refine ⟨wsv_le_add_right a₀ (b₀ - c),?_,?_⟩
+    refine ⟨zz24 a₀ (b₀ - c),?_,?_⟩
     · intro i
       have hi:c i≤ b₁ i:=hb₁ i
       change a₁ i≤ b₁ i+(a₁ i - c i)
       omega
     · rw [hr]
       exact ListEmbedding.suffix
-        (encode_raise_embedding p (b₀ - c))
+        (zz2w p (b₀ - c))
         (q.raise (a₁ - c)).encode
   have hqr:Emb q r:=by
-    refine ⟨?_,wsv_le_add_right b₁ (a₁ - c),?_⟩
+    refine ⟨?_,zz24 b₁ (a₁ - c),?_⟩
     · intro i
       have hi:c i≤ a₀ i:=ha₀ i
       change b₀ i≤ a₀ i+(b₀ i - c i)
@@ -4859,12 +4859,12 @@ theorem gap_amalgamation
     · rw [hr]
       exact ListEmbedding.prepend
         (p.raise (b₀ - c)).encode
-        (encode_raise_embedding q (a₁ - c))
+        (zz2w q (a₁ - c))
   refine ⟨a₀+(b₀ - c),b₁+(a₁ - c),r,
     hpr,hqr,?_,?_⟩
-  · rw [wsv_toZ_add_sub a₀ hb₀]
+  · rw [zz7c a₀ hb₀]
     abel
-  · rw [wsv_toZ_add_sub b₁ ha₁]
+  · rw [zz7c b₁ ha₁]
     abel
 theorem amalgamation
     {x y:NVec d} (p:WPath V x y):
@@ -4880,7 +4880,7 @@ theorem amalgamation
   induction p with
   | nil c =>
       intro a₀ a₁ b₀ b₁ α β hα hβ
-      exact gap_amalgamation c α β
+      exact zz6e c α β
         hα.1 hα.2.1 hβ.1 hβ.2.1
   | @cons x y z u hu tail ih =>
       intro a₀ a₁ b₀ b₁ α β hα hβ
@@ -4895,7 +4895,7 @@ theorem amalgamation
       have htailβ:Emb tail β₁:=
         ⟨hβlabel.2.2,hβ.2.1,hβrest⟩
       obtain ⟨s₀,t₀,σ₀,hα₀,hβ₀,hsrc₀,htgt₀⟩:=
-        gap_amalgamation x α₀ β₀
+        zz6e x α₀ β₀
           hα.1 hαlabel.1 hβ.1 hβlabel.1
       obtain ⟨s₁,t₁,σ₁,hα₁,hβ₁,hsrc₁,htgt₁⟩:=
         ih α₁ β₁ htailα htailβ
@@ -4931,7 +4931,7 @@ theorem amalgamation
           (.cons ⟨hβ₀.2.1,hwu',hβ₁.1⟩ hβ₁.2.2)
       exact ⟨s₀,t₁,σ,hασ,hβσ,hsrc₀,htgt₁⟩
 end WPath
-theorem wrun_amalgamation
+theorem zz9n
     {ρ α β:WRun V}
     (hρα:WRunEmb ρ α)
     (hρβ:WRunEmb ρ β):
@@ -4955,14 +4955,14 @@ theorem wrun_pump
     intro n
     induction n with
     | zero =>
-        refine ⟨σ,wrunEmb_refl σ,?_⟩
+        refine ⟨σ,zza3 σ,?_⟩
         simp only [zero_add,one_nsmul]
         abel
     | succ n ih =>
         obtain ⟨τ,hστ,hτ⟩:=ih
-        have hρτ:WRunEmb ρ τ:=wrunEmb_trans h hστ
+        have hρτ:WRunEmb ρ τ:=zz9g h hστ
         obtain ⟨υ,hσυ,hτυ,hsum⟩:=
-          wrun_amalgamation h hρτ
+          zz9n h hρτ
         have hυ:
             υ.dirZ=σ.dirZ+ τ.dirZ - ρ.dirZ:=by
           calc
@@ -4992,7 +4992,7 @@ def dotZQ (a:ZVec d) (x:QVec d):ℚ:=
 namespace MinkowskiWeylAux
 noncomputable local instance propDecidable₁ (p:Prop):Decidable p:=Classical.propDecidable p
 @[simp]
-theorem dotQ_zero_left (x:QVec d):
+theorem zz3j (x:QVec d):
   dotQ (0:QVec d) x=0:=by
  simp [dotQ]
 @[simp]
@@ -5008,13 +5008,13 @@ theorem dotQ_comm (x y:QVec d):
 theorem dotQ_add_left (a b x:QVec d):
   dotQ (a+ b) x=dotQ a x+ dotQ b x:=by
  simp [dotQ,add_mul,Finset.sum_add_distrib]
-theorem dotQ_smul_left (t:ℚ) (a x:QVec d):
+theorem zz5i (t:ℚ) (a x:QVec d):
   dotQ (t• a) x=t*(dotQ a x):=by
  simp [dotQ,Finset.mul_sum,mul_assoc]
-theorem dotQ_smul_right (t:ℚ) (a x:QVec d):
+theorem zz0o (t:ℚ) (a x:QVec d):
   dotQ a (t• x)=t*(dotQ a x):=by
- rw [dotQ_comm,dotQ_smul_left,dotQ_comm x a]
-theorem dotQ_neg_left (a x:QVec d):
+ rw [dotQ_comm,zz5i,dotQ_comm x a]
+theorem zz10 (a x:QVec d):
   dotQ (-a) x = -(dotQ a x):=by
  simp [dotQ,Finset.sum_neg_distrib]
 theorem dotQ_sum_left {I:Type*} [Fintype I]
@@ -5190,7 +5190,7 @@ theorem mix_sum {R:Type u} [Fintype R]
  classical
  simp only [mix,Finset.sum_mul,Finset.mul_sum,mul_assoc]
  exact Finset.sum_comm
-theorem fm_eliminate_at {R:Type u} [Fintype R]
+theorem zz7g {R:Type u} [Fintype R]
   (A:R→ QVec (d+1)) (c:R→ ℚ) (x:QVec d):
   (∃ t:ℚ,∀ r,dotQ (A r) (Fin.cons t x)≤ c r) ↔
    ∀ s,dotQ (fmA A s) x≤ mix (fun r=>A r 0) c s:=by
@@ -5241,18 +5241,18 @@ theorem fm_eliminate_at {R:Type u} [Fintype R]
    simp only [fmA_dot,mix_pair] at hh
    dsimp [a,b]
    nlinarith
-theorem fm_eliminate {R:Type u} [Fintype R]
+theorem zzab {R:Type u} [Fintype R]
     (A:R→ QVec (d+1)) (c:R→ ℚ):
     (∃ x:QVec (d+1),∀ r,dotQ (A r) x≤ c r) ↔
       ∃ x:QVec d,
         ∀ s,dotQ (fmA A s) x≤ mix (fun r=>A r 0) c s:=by
   constructor
   · rintro ⟨x,hx⟩
-    refine ⟨tail x,(fm_eliminate_at A c (tail x)).1 ?_⟩
+    refine ⟨tail x,(zz7g A c (tail x)).1 ?_⟩
     refine ⟨x 0,?_⟩
     simpa only [cons_head_tail] using hx
   · rintro ⟨x,hx⟩
-    rcases (fm_eliminate_at A c x).2 hx with ⟨t,ht⟩
+    rcases (zz7g A c x).2 hx with ⟨t,ht⟩
     exact ⟨Fin.cons t x,ht⟩
 end MinkowskiWeylAux
 open MinkowskiWeylAux
@@ -5288,7 +5288,7 @@ theorem rational_farkas (d:ℕ):
       let a:R→ ℚ:=fun r=>A r 0
       rcases ih (fmA A) (mix a c) with hfeasible | hcertificate
       · left
-        exact (fm_eliminate A c).2 hfeasible
+        exact (zzab A c).2 hfeasible
       · rcases hcertificate with ⟨y,hy,hyA,hyc⟩
         let Y:R→ ℚ:=fun r => ∑ s,y s* fmWeight a s r
         right
@@ -5323,7 +5323,7 @@ theorem rational_farkas (d:ℕ):
           exact hyc
 namespace MinkowskiWeylAux
 noncomputable local instance propDecidable₂ (p:Prop):Decidable p:=Classical.propDecidable p
-theorem project_halfspaces (n:ℕ):
+theorem zz4y (n:ℕ):
     ∀ {d:ℕ} {R:Type u} [Fintype R]
       (A:R→ QVec n) (B:R→ QVec d),
       ∃ E:Finset (QVec d),
@@ -5351,15 +5351,15 @@ theorem project_halfspaces (n:ℕ):
       rcases ih (fmA A) (mixVec (fun r=>A r 0) B) with ⟨E,hE⟩
       refine ⟨E,?_⟩
       intro x
-      rw [fm_eliminate]
+      rw [zzab]
       simpa only [mixVec_dot] using hE x
-theorem cone_sum_mem {I:Type*} [Fintype I]
+theorem zzad {I:Type*} [Fintype I]
   (C:RatCone d) (f:I→ QVec d)
   (hf:∀ i,f i∈ C):
   (∑ i,f i)∈ C:=by
  classical
  exact C.toAddSubmonoid.sum_mem (fun i _=>hf i)
-theorem mem_coneSpan_range_iff {I:Type*} [Fintype I]
+theorem zz2u {I:Type*} [Fintype I]
     (g:I→ QVec d) (x:QVec d):
     x∈ coneSpan (Set.range g) ↔
       ∃ w:I→ ℚ,(∀ i,0≤ w i)∧ ∑ i,w i• g i=x:=by
@@ -5397,10 +5397,10 @@ theorem mem_coneSpan_range_iff {I:Type*} [Fintype I]
   · intro hx
     exact hle hx
   · rintro ⟨w,hw,rfl⟩
-    apply cone_sum_mem
+    apply zzad
     intro i
     exact (coneSpan (Set.range g)).smul_mem (hw i)
-      (subset_coneSpan _ ⟨i,rfl⟩)
+      (zz0a _ ⟨i,rfl⟩)
 def halfspaceCone (x:QVec d):RatCone d where
  carrier:={a | 0≤ dotQ a x}
  zero_mem':=by simp
@@ -5412,16 +5412,16 @@ def halfspaceCone (x:QVec d):RatCone d where
  smul_mem:=by
   intro t a ht ha
   change 0≤ dotQ (t• a) x
-  rw [dotQ_smul_left]
+  rw [zz5i]
   exact mul_nonneg ht ha
-theorem nonneg_on_coneSpan {S:Set (QVec d)}
+theorem zz50 {S:Set (QVec d)}
   (x:QVec d) (hS:∀ a∈ S,0≤ dotQ a x)
   {a:QVec d} (ha:a∈ coneSpan S):
   0≤ dotQ a x:=by
  have hle:coneSpan S≤ halfspaceCone x:=
   coneSpan_le.2 hS
  exact hle ha
-theorem finset_range {α:Type*} (s:Finset α):
+theorem zz3r {α:Type*} (s:Finset α):
   ∃ k:ℕ,∃ g:Fin k→ α,Set.range g=(s:Set α):=by
  classical
  let e:=Fintype.equivFin ↥s
@@ -5433,7 +5433,7 @@ theorem finset_range {α:Type*} (s:Finset α):
  ·intro hx
   refine ⟨e ⟨x,hx⟩,?_⟩
   simp
-theorem cone_fg_presentation {C:RatCone d} (hC:C.FG):
+theorem zz40 {C:RatCone d} (hC:C.FG):
     ∃ k:ℕ,∃ g:Fin k→ QVec d,
       coneSpan (Set.range g)=C:=by
   classical
@@ -5442,9 +5442,9 @@ theorem cone_fg_presentation {C:RatCone d} (hC:C.FG):
     first
     | exact hs
     | exact hs.symm
-  rcases finset_range s with ⟨k,g,hg⟩
+  rcases zz3r s with ⟨k,g,hg⟩
   exact ⟨k,g,by rw [hg,hs']⟩
-theorem coneSpan_range_fg {I:Type*} [Fintype I]
+theorem zz9y {I:Type*} [Fintype I]
   (g:I→ QVec d):
   (coneSpan (Set.range g)).FG:=by
  classical
@@ -5458,7 +5458,7 @@ theorem coneSpan_range_fg {I:Type*} [Fintype I]
  | exact congrArg coneSpan he
  | exact (congrArg coneSpan he).symm
 end MinkowskiWeylAux
-theorem rational_cone_farkas {I:Type*} [Fintype I]
+theorem zz3x {I:Type*} [Fintype I]
     (g:I→ QVec d) (x:QVec d):
     x∈ coneSpan (Set.range g) ∨
       ∃ e:QVec d,(∀ i,0≤ dotQ e (g i))∧ dotQ e x<0:=by
@@ -5476,7 +5476,7 @@ theorem rational_cone_farkas {I:Type*} [Fintype I]
     · intro i
       have hi:=he (some i)
       change dotQ (-g i) e≤0 at hi
-      rw [dotQ_neg_left,dotQ_comm (g i) e] at hi
+      rw [zz10,dotQ_comm (g i) e] at hi
       linarith
     · have hi:=he none
       change dotQ x e≤ -1 at hi
@@ -5499,17 +5499,17 @@ theorem rational_cone_farkas {I:Type*} [Fintype I]
     rw [← hx]
     apply (coneSpan (Set.range g)).smul_mem
       (inv_nonneg.mpr (le_of_lt hn))
-    apply cone_sum_mem
+    apply zzad
     intro i
     exact (coneSpan (Set.range g)).smul_mem (hy (some i))
-      (subset_coneSpan _ ⟨i,rfl⟩)
+      (zz0a _ ⟨i,rfl⟩)
 namespace MinkowskiWeylAux
-theorem fg_finite_rational_halfspaces {C:RatCone d}
+theorem zz0n {C:RatCone d}
     (hC:C.FG):
     ∃ E:Finset (QVec d),
       ∀ x,x∈ C↔ ∀ e∈ E,0≤ dotQ e x:=by
   classical
-  rcases cone_fg_presentation hC with ⟨k,g,hg⟩
+  rcases zz40 hC with ⟨k,g,hg⟩
   let R:=Fin d ⊕ (Fin d ⊕ Fin k)
   let A:R→ QVec k
     | .inl j=>fun i=>g i j
@@ -5522,14 +5522,14 @@ theorem fg_finite_rational_halfspaces {C:RatCone d}
   have hsystem (x:QVec d):
       (∃ w:QVec k,∀ r,dotQ (A r) w≤ dotQ (B r) x) ↔
         x∈ C:=by
-    rw [← hg,mem_coneSpan_range_iff]
+    rw [← hg,zz2u]
     constructor
     · rintro ⟨w,hw⟩
       refine ⟨w,?_,?_⟩
       · intro i
         have hi:=hw (.inr (.inr i))
         change dotQ (Pi.single i (-1)) w≤ dotQ (0:QVec d) x at hi
-        rw [dotQ_single,dotQ_zero_left] at hi
+        rw [dotQ_single,zz3j] at hi
         linarith
       · ext j
         have h₁:=hw (.inl j)
@@ -5540,7 +5540,7 @@ theorem fg_finite_rational_halfspaces {C:RatCone d}
           dotQ (-(fun i=>g i j)) w ≤
             dotQ (Pi.single j (-1)) x at h₂
         rw [dotQ_single] at h₁
-        rw [dotQ_neg_left,dotQ_single] at h₂
+        rw [zz10,dotQ_single] at h₂
         have he:dotQ (fun i=>g i j) w=x j:=by
           linarith
         simpa [dotQ,Finset.sum_apply,mul_comm] using he
@@ -5563,7 +5563,7 @@ theorem fg_finite_rational_halfspaces {C:RatCone d}
               change
                 dotQ (-(fun i=>g i j)) w ≤
                   dotQ (Pi.single j (-1)) x
-              rw [dotQ_neg_left,dotQ_single]
+              rw [zz10,dotQ_single]
               have hj:=congrFun heq j
               have he:dotQ (fun i=>g i j) w=x j:=by
                 simpa [dotQ,Finset.sum_apply,mul_comm] using hj
@@ -5572,11 +5572,11 @@ theorem fg_finite_rational_halfspaces {C:RatCone d}
           | inr i =>
               change
                 dotQ (Pi.single i (-1)) w≤ dotQ (0:QVec d) x
-              rw [dotQ_single,dotQ_zero_left]
+              rw [dotQ_single,zz3j]
               linarith [hw i]
-  rcases project_halfspaces k A B with ⟨E,hE⟩
+  rcases zz4y k A B with ⟨E,hE⟩
   exact ⟨E,fun x=>(hsystem x).symm.trans (hE x)⟩
-theorem integer_multiple (x:QVec d):
+theorem zz3w (x:QVec d):
     ∃ N:ℕ,0< N ∧
       ∃ z:ZVec d,zToQ z=(N:ℚ)• x:=by
   classical
@@ -5616,16 +5616,16 @@ theorem integer_multiple (x:QVec d):
 theorem integer_normal (a:QVec d):
     ∃ z:ZVec d,∀ x:QVec d,
       0≤ dotQ a x↔0≤ dotZQ z x:=by
-  rcases integer_multiple a with ⟨N,hN,z,hz⟩
+  rcases zz3w a with ⟨N,hN,z,hz⟩
   have hNQ:(0:ℚ)< N:=by exact_mod_cast hN
   refine ⟨z,?_⟩
   intro x
-  rw [dotZQ,hz,dotQ_smul_left]
+  rw [dotZQ,hz,zz5i]
   constructor
   · exact fun h=>mul_nonneg (le_of_lt hNQ) h
   · intro h
     nlinarith
-theorem clear_halfspace_denominators
+theorem zz1d
     (E:Finset (QVec d)):
     ∃ F:Finset (ZVec d),∀ x:QVec d,
       (∀ a∈ E,0≤ dotQ a x) ↔
@@ -5641,12 +5641,12 @@ theorem clear_halfspace_denominators
   · intro hx a ha
     exact (hf a x).2
       (hx (f a) (Finset.mem_image.mpr ⟨a,ha,rfl⟩))
-theorem coneOf_le_of_mem
+theorem zz0j
   (P:AddSubmonoid (ZVec d)) (C:RatCone d)
   (h:∀ p∈ P,zToQ p∈ C):
   coneOf P≤ C:=by
  intro x hx
- rcases (mem_coneOf_iff P x).1 hx with ⟨N,hN,p,hp,heq⟩
+ rcases (zz03 P x).1 hx with ⟨N,hN,p,hp,heq⟩
  have hNQ:(0:ℚ)< N:=by exact_mod_cast hN
  have hm:=C.smul_mem (inv_nonneg.mpr (le_of_lt hNQ)) (h p hp)
  rw [← heq,smul_smul,inv_mul_cancel₀ (ne_of_gt hNQ),one_smul] at hm
@@ -5667,15 +5667,15 @@ theorem coneOf_fg {P:AddSubmonoid (ZVec d)} (hP:P.FG):
   apply AddSubmonoid.closure_le.2
   intro z hz
   change zToQ z∈ C
-  apply subset_coneSpan
+  apply zz0a
   exact Finset.mem_image.mpr ⟨z,hz,rfl⟩
  have h₁:coneOf P≤ C:=
-  coneOf_le_of_mem P C (fun p hp=>hPC hp)
+  zz0j P C (fun p hp=>hPC hp)
  have h₂:C≤ coneOf P:=by
   apply coneSpan_le.2
   intro x hx
   rcases Finset.mem_image.mp hx with ⟨z,hz,rfl⟩
-  apply zToQ_mem_coneOf
+  apply zz05
   rw [← hs']
   exact AddSubmonoid.subset_closure hz
  have heq:C=coneOf P:=le_antisymm h₂ h₁
@@ -5684,12 +5684,12 @@ theorem coneOf_fg {P:AddSubmonoid (ZVec d)} (hP:P.FG):
  | exact heq
  | exact heq.symm
 namespace MinkowskiWeylAux
-theorem finite_integer_halfspaces_fg
+theorem zz45
   (C:RatCone d) (E:Finset (ZVec d))
   (hE:∀ x,x∈ C↔ ∀ e∈ E,0≤ dotZQ e x):
   C.FG:=by
  classical
- rcases finset_range E with ⟨k,a,ha⟩
+ rcases zz3r E with ⟨k,a,ha⟩
  have hdesc (x:QVec d):
    x∈ C↔ ∀ i:Fin k,0≤ dotZQ (a i) x:=by
   rw [hE x]
@@ -5704,50 +5704,50 @@ theorem finite_integer_halfspaces_fg
  let H:=coneOf P
  let g:Fin k→ QVec d:=fun i=>zToQ (a i)
  let D:=coneSpan (Set.range g)
- have hH:H.FG:=coneOf_fg (integerRecessionCone_fg a)
+ have hH:H.FG:=coneOf_fg (zz2h a)
  have hHC:H≤ C:=by
-  apply coneOf_le_of_mem
+  apply zz0j
   intro p hp
   apply (hdesc (zToQ p)).2
   intro i
   rw [dotZQ_zToQ]
-  have hi:=(mem_integerRecessionCone a p).1 hp i
+  have hi:=(zz12 a p).1 hp i
   exact_mod_cast hi
  have hpolar (e:QVec d)
    (he:∀ p∈ P,0≤ dotQ e (zToQ p)):
    e∈ D:=by
-  rcases rational_cone_farkas g e with hed | hsep
+  rcases zz3x g e with hed | hsep
   ·exact hed
   ·rcases hsep with ⟨v,hv,hve⟩
-   rcases integer_multiple v with ⟨N,hN,z,hz⟩
+   rcases zz3w v with ⟨N,hN,z,hz⟩
    have hNQ:(0:ℚ)< N:=by exact_mod_cast hN
    have hzP:z∈ P:=by
-    apply (mem_integerRecessionCone a z).2
+    apply (zz12 a z).2
     intro i
     have hi:(0:ℚ)≤(dot (a i) z:ℚ):=by
      rw [← dotZQ_zToQ]
      change 0≤ dotQ (g i) (zToQ z)
-     rw [hz,dotQ_smul_right]
+     rw [hz,zz0o]
      apply mul_nonneg (le_of_lt hNQ)
      rw [dotQ_comm]
      exact hv i
     exact_mod_cast hi
    have hh:=he z hzP
-   rw [hz,dotQ_smul_right,dotQ_comm e v] at hh
+   rw [hz,zz0o,dotQ_comm e v] at hh
    have hnegative:(N:ℚ)*(dotQ v e)<0:=
     mul_neg_of_pos_of_neg hNQ hve
    exact (not_lt_of_ge hh hnegative).elim
- rcases cone_fg_presentation hH with ⟨m,b,hb⟩
+ rcases zz40 hH with ⟨m,b,hb⟩
  have hCH:C≤ H:=by
   intro x hx
-  rcases rational_cone_farkas b x with hxb | hsep
+  rcases zz3x b x with hxb | hsep
   ·rwa [hb] at hxb
   ·rcases hsep with ⟨e,he,hex⟩
    have heH (v:QVec d) (hv:v∈ H):
      0≤ dotQ e v:=by
     rw [← hb] at hv
     have hh:0≤ dotQ v e:=
-     nonneg_on_coneSpan e
+     zz50 e
       (by
        rintro _ ⟨i,rfl⟩
        rw [dotQ_comm]
@@ -5757,9 +5757,9 @@ theorem finite_integer_halfspaces_fg
    have heD:e∈ D:=by
     apply hpolar
     intro p hp
-    exact heH (zToQ p) (zToQ_mem_coneOf hp)
+    exact heH (zToQ p) (zz05 hp)
    have hnonnegative:0≤ dotQ e x:=by
-    apply nonneg_on_coneSpan x ?_ heD
+    apply zz50 x ?_ heD
     rintro _ ⟨i,rfl⟩
     exact (hdesc x).1 hx i
    exact (not_lt_of_ge hnonnegative hex).elim
@@ -5767,20 +5767,20 @@ theorem finite_integer_halfspaces_fg
  rw [hCH_eq]
  exact hH
 end MinkowskiWeylAux
-theorem fgCone_iff_finite_halfspaces (C:RatCone d):
+theorem zz0b (C:RatCone d):
     C.FG ↔
       ∃ E:Finset (ZVec d),
         ∀ x,x∈ C↔ ∀ e∈ E,0≤ dotZQ e x:=by
   constructor
   · intro hC
-    rcases fg_finite_rational_halfspaces hC with ⟨E,hE⟩
-    rcases clear_halfspace_denominators E with ⟨F,hF⟩
+    rcases zz0n hC with ⟨E,hE⟩
+    rcases zz1d E with ⟨F,hF⟩
     exact ⟨F,fun x=>(hE x).trans (hF x)⟩
   · rintro ⟨E,hE⟩
-    exact finite_integer_halfspaces_fg C E hE
-theorem fg_cone_closed {C:RatCone d} (hC:C.FG):
+    exact zz45 C E hE
+theorem zz3i {C:RatCone d} (hC:C.FG):
   IsClosed (C:Set (QVec d)):=by
- rcases (fgCone_iff_finite_halfspaces C).1 hC with ⟨E,hE⟩
+ rcases (zz0b C).1 hC with ⟨E,hE⟩
  have hset:
    (C:Set (QVec d)) =
     ⋂ e∈ E,{x:QVec d | 0≤ dotZQ e x}:=by
@@ -5806,12 +5806,12 @@ def latticeConeIntersection
     refine ⟨G.add_mem hx.1 hy.1,?_⟩
     simpa only [map_add] using C.add_mem hx.2 hy.2
 @[simp]
-theorem mem_latticeConeIntersection
+theorem zz1h
   (G:AddSubgroup (ZVec d)) (C:RatCone d) (z:ZVec d):
   z∈ latticeConeIntersection G C↔ z∈ G∧ zToQ z∈ C:=
  Iff.rfl
 namespace MinkowskiWeylAux
-theorem subgroup_generators (G:AddSubgroup (ZVec d)):
+theorem zz8i (G:AddSubgroup (ZVec d)):
   ∃ m:ℕ,∃ g:Fin m→ ZVec d,generatorGroup g=G:=by
  classical
  let L:Submodule ℤ (ZVec d):=
@@ -5850,17 +5850,17 @@ theorem subgroup_generators (G:AddSubgroup (ZVec d)):
    apply hspan
    rw [hs']
    exact hz
- rcases finset_range s with ⟨m,g,hg⟩
+ rcases zz3r s with ⟨m,g,hg⟩
  refine ⟨m,g,?_⟩
- rw [generatorGroup_eq_closure,hg,hclosure]
-theorem latticeConeIntersection_eq_recession
+ rw [zz57,hg,hclosure]
+theorem zz1y
   (G:AddSubgroup (ZVec d)) (C:RatCone d)
   {k:ℕ} (a:Fin k→ ZVec d)
   (ha:∀ x,x∈ C↔ ∀ i,0≤ dotZQ (a i) x):
   latticeConeIntersection G C=latticeRecessionCone G a:=by
  ext z
- rw [mem_latticeConeIntersection,mem_latticeRecessionCone,
-  mem_integerRecessionCone,ha]
+ rw [zz1h,zz5p,
+  zz12,ha]
  constructor
  ·rintro ⟨hzG,hz⟩
   refine ⟨hzG,?_⟩
@@ -5873,13 +5873,13 @@ theorem latticeConeIntersection_eq_recession
   intro i
   rw [dotZQ_zToQ]
   exact_mod_cast hz i
-theorem integer_halfspace_presentation
+theorem zz38
     (C:RatCone d) (hC:C.FG):
     ∃ k:ℕ,∃ a:Fin k→ ZVec d,
       ∀ x,x∈ C↔ ∀ i,0≤ dotZQ (a i) x:=by
   classical
-  rcases (fgCone_iff_finite_halfspaces C).1 hC with ⟨E,hE⟩
-  rcases finset_range E with ⟨k,a,ha⟩
+  rcases (zz0b C).1 hC with ⟨E,hE⟩
+  rcases zz3r E with ⟨k,a,ha⟩
   refine ⟨k,a,?_⟩
   intro x
   rw [hE x]
@@ -5893,28 +5893,28 @@ theorem integer_halfspace_presentation
     rcases he' with ⟨i,rfl⟩
     exact hx i
 end MinkowskiWeylAux
-theorem group_inter_fgCone_fg
+theorem zz3f
   (G:AddSubgroup (ZVec d)) {C:RatCone d} (hC:C.FG):
   (latticeConeIntersection G C).FG:=by
  classical
- rcases integer_halfspace_presentation C hC with ⟨k,a,ha⟩
- rcases subgroup_generators G with ⟨m,g,hg⟩
- rw [latticeConeIntersection_eq_recession G C a ha]
- exact latticeRecessionCone_fg G g hg a
-theorem closedLin_idempotent (P:AddSubmonoid (ZVec d)):
+ rcases zz38 C hC with ⟨k,a,ha⟩
+ rcases zz8i G with ⟨m,g,hg⟩
+ rw [zz1y G C a ha]
+ exact zz61 G g hg a
+theorem zz88 (P:AddSubmonoid (ZVec d)):
   closedLin (closedLin P)=closedLin P:=by
  have hgroup:groupHull (closedLin P)≤ groupHull P:=by
   change
    AddSubgroup.closure (closedLin P:Set (ZVec d))≤ groupHull P
   apply (AddSubgroup.closure_le _).2
   intro z hz
-  exact ((mem_closedLin P z).1 hz).1
+  exact ((zz0c P z).1 hz).1
  have hcone:
    coneOf (closedLin P)≤(coneOf P).topologicalClosure:=by
-  apply coneOf_le_of_mem
+  apply zz0j
   intro p hp
-  apply ((coneOf P).mem_topologicalClosure (zToQ p)).2
-  exact ((mem_closedLin P p).1 hp).2
+  apply ((coneOf P).zz0k (zToQ p)).2
+  exact ((zz0c P p).1 hp).2
  have hclosures:
    closure (coneOf (closedLin P):Set (QVec d)) ⊆
     closure (coneOf P:Set (QVec d)):=by
@@ -5922,25 +5922,25 @@ theorem closedLin_idempotent (P:AddSubmonoid (ZVec d)):
     (coneOf (closedLin P):Set (QVec d)) ⊆
      closure (coneOf P:Set (QVec d)):=by
    intro x hx
-   exact ((coneOf P).mem_topologicalClosure x).1 (hcone hx)
+   exact ((coneOf P).zz0k x).1 (hcone hx)
   have hh:=closure_mono hsub
   simpa only [closure_closure] using hh
  apply le_antisymm
  ·intro z hz
-  rcases (mem_closedLin (closedLin P) z).1 hz with ⟨hzG,hzC⟩
-  exact (mem_closedLin P z).2 ⟨hgroup hzG,hclosures hzC⟩
- ·exact closedLin_extensive (closedLin P)
-theorem closedLin_eq_lin_of_fg
+  rcases (zz0c (closedLin P) z).1 hz with ⟨hzG,hzC⟩
+  exact (zz0c P z).2 ⟨hgroup hzG,hclosures hzC⟩
+ ·exact zz0t (closedLin P)
+theorem zz6t
   {P:AddSubmonoid (ZVec d)} (hP:P.FG):
   closedLin P=lin P:=by
- have hclosed:=fg_cone_closed (coneOf_fg hP)
+ have hclosed:=zz3i (coneOf_fg hP)
  ext z
- rw [mem_closedLin,mem_lin,hclosed.closure_eq]
+ rw [zz0c,mem_lin,hclosed.closure_eq]
  simp only [SetLike.mem_coe]
-theorem fg_full_iff_closedLin_eq
+theorem zz5q
   {P:AddSubmonoid (ZVec d)} (hP:P.FG):
   Full P↔ closedLin P=P:=by
- rw [full_iff_lin_eq,closedLin_eq_lin_of_fg hP]
+ rw [full_iff_lin_eq,zz6t hP]
 end BvasReach.M4
 end
 end
@@ -5976,11 +5976,11 @@ def LabelLE {L:Type*}:
         a.2.2.1≤ c.2.2.1 ∧
         a.2.2.2≤ c.2.2.2
   | _,_=>False
-theorem labelLE_refl {L:Type*}:
+theorem zzaa {L:Type*}:
   Reflexive (LabelLE (b:=b) (L:=L)):=by
  intro a
  rcases a with a | (a | a) <;> simp [LabelLE]
-theorem labelLE_trans {L:Type*}:
+theorem zz4b {L:Type*}:
   Transitive (LabelLE (b:=b) (L:=L)):=by
  intro a c e hac hce
  rcases a with a | (a | a) <;>
@@ -5998,7 +5998,7 @@ theorem labelLE_trans {L:Type*}:
 def forgetDecoration:Decoration b→ RawDecoration b
  | .inl a => .inl a.val
  | .inr a => .inr a
-theorem forgetDecoration_le_iff (a c:Decoration b):
+theorem zz62 (a c:Decoration b):
   LabelLE (forgetDecoration a) (forgetDecoration c) ↔
    LabelLE a c:=by
  rcases a with a | (a | a) <;>
@@ -6029,7 +6029,7 @@ theorem emb_mapLabels
    exact .intoLeft ih
  | intoRight _ ih =>
    exact .intoRight ih
-theorem emb_mapLabels_iff
+theorem zz9w
   {r:A→ A→ Prop} {s:B→ B→ Prop}
   (f:A→ B)
   (hf:∀ a c,s (f a) (f c)↔ r a c)
@@ -6129,12 +6129,12 @@ def Derivation.initializedTree:
       .node2
         (.inr (.inr (w,⟨r,hr⟩,ρ₁.rootTarget,ρ₂.rootTarget)))
         (ρ₁.initializedTree
-          ((leavesIn_append (Initial b) ρ₁.src ρ₂.src).mp h).1)
+          ((zz00 (Initial b) ρ₁.src ρ₂.src).mp h).1)
         (ρ₂.initializedTree
-          ((leavesIn_append (Initial b) ρ₁.src ρ₂.src).mp h).2)
+          ((zz00 (Initial b) ρ₁.src ρ₂.src).mp h).2)
 def IRun.tree (ρ:IRun b):BTree (Decoration b):=
  ρ.val.2.initializedTree ρ.property
-theorem Derivation.erase_initializedTree
+theorem Derivation.zz76
     {x:NVec d} (ρ:Derivation b x):
     ∀ h:LeavesIn (Initial b) ρ.src,
       BTree.mapLabels forgetDecoration (ρ.initializedTree h) =
@@ -6154,19 +6154,19 @@ theorem Derivation.erase_initializedTree
         forgetDecoration,Derivation.tree,ih₁,ih₂]
 theorem IRun.erase_tree (ρ:IRun b):
   BTree.mapLabels forgetDecoration (IRun.tree ρ)=ρ.val.tree:=
- ρ.val.2.erase_initializedTree ρ.property
+ ρ.val.2.zz76 ρ.property
 def Subrun (ρ σ:Run b):Prop:=
  ∃ C:Context b ρ.tgt σ.tgt,C.plug ρ.2=σ.2
 theorem subrun_refl:Reflexive (@Subrun d b):=by
  intro ρ
  exact ⟨.hole,rfl⟩
-theorem subrun_trans:Transitive (@Subrun d b):=by
+theorem zz5d:Transitive (@Subrun d b):=by
  intro ρ σ τ hρσ hστ
  obtain ⟨C,hC⟩:=hρσ
  obtain ⟨D,hD⟩:=hστ
  refine ⟨D.comp C,?_⟩
  exact (Context.plug_comp D C ρ.2).trans (by rw [hC]; exact hD)
-theorem subrun_unary
+theorem zza4
   {v w:NVec d} {r:ZVec d}
   {hr:r∈ b.unaryRules} {ρ:Derivation b v}
   {hw:toZ w=toZ v+ r}:
@@ -6179,7 +6179,7 @@ theorem subrun_left
   {hw:toZ w=toZ v₁+ toZ v₂+ r}:
   Subrun ⟨v₁,ρ₁⟩ ⟨w, .binary r hr ρ₁ ρ₂ hw⟩:=by
  exact ⟨.left r hr .hole ρ₂ hw,rfl⟩
-theorem subrun_right
+theorem zza5
   {v₁ v₂ w:NVec d} {r:ZVec d}
   {hr:r∈ b.binaryRules}
   {ρ₁:Derivation b v₁} {ρ₂:Derivation b v₂}
@@ -6192,7 +6192,7 @@ theorem Subrun.intoUnary
   {hw:toZ w=toZ v+ r}
   (h:Subrun α ⟨v,ρ⟩):
   Subrun α ⟨w, .unary r hr ρ hw⟩:=
- subrun_trans h subrun_unary
+ zz5d h zza4
 theorem Subrun.intoLeft
   {α:Run b} {v₁ v₂ w:NVec d} {r:ZVec d}
   {hr:r∈ b.binaryRules}
@@ -6200,7 +6200,7 @@ theorem Subrun.intoLeft
   {hw:toZ w=toZ v₁+ toZ v₂+ r}
   (h:Subrun α ⟨v₁,ρ₁⟩):
   Subrun α ⟨w, .binary r hr ρ₁ ρ₂ hw⟩:=
- subrun_trans h subrun_left
+ zz5d h subrun_left
 theorem Subrun.intoRight
   {α:Run b} {v₁ v₂ w:NVec d} {r:ZVec d}
   {hr:r∈ b.binaryRules}
@@ -6208,13 +6208,13 @@ theorem Subrun.intoRight
   {hw:toZ w=toZ v₁+ toZ v₂+ r}
   (h:Subrun α ⟨v₂,ρ₂⟩):
   Subrun α ⟨w, .binary r hr ρ₁ ρ₂ hw⟩:=
- subrun_trans h subrun_right
+ zz5d h zza5
 theorem Context.tree_emb_plug
   {x y:NVec d} (C:Context b x y) (ρ:Derivation b x):
   BTree.Emb LabelLE ρ.tree (C.plug ρ).tree:=by
  induction C with
  | hole =>
-   exact BTree.emb_refl labelLE_refl _
+   exact BTree.emb_refl zzaa _
  | unary r hr C hw ih =>
    exact .intoUnary ih
  | left r hr C σ hw ih =>
@@ -6237,17 +6237,17 @@ theorem RunEmb.tgt_le {ρ σ:Run b} (h:RunEmb ρ σ):
  h.1
 theorem runEmb_refl:Reflexive (@RunEmb d b):=by
  intro ρ
- exact ⟨le_rfl,BTree.emb_refl labelLE_refl _⟩
-theorem runEmb_trans:Transitive (@RunEmb d b):=by
+ exact ⟨le_rfl,BTree.emb_refl zzaa _⟩
+theorem zza6:Transitive (@RunEmb d b):=by
  intro ρ σ τ hρσ hστ
  exact ⟨le_trans hρσ.1 hστ.1,
-  BTree.emb_trans labelLE_trans hρσ.2 hστ.2⟩
-theorem irunEmb_refl:Reflexive (@IRunEmb d b):=by
+  BTree.emb_trans zz4b hρσ.2 hστ.2⟩
+theorem zz1u:Reflexive (@IRunEmb d b):=by
  intro ρ
  exact runEmb_refl ρ.val
-theorem irunEmb_trans:Transitive (@IRunEmb d b):=by
+theorem zz2q:Transitive (@IRunEmb d b):=by
  intro ρ σ τ hρσ hστ
- exact runEmb_trans hρσ hστ
+ exact zza6 hρσ hστ
 inductive RootMatch (R:Run b→ Run b→ Prop):
   Run b→ Run b→ Prop
  | leaf (c:NVec d):
@@ -6294,11 +6294,11 @@ theorem RootMatch.tree_emb
    exact .unary ⟨ht,rfl,hc.1⟩ hc.2
  | binary ht h₁ h₂ =>
    exact .binary ⟨ht,rfl,h₁.1,h₂.1⟩ h₁.2 h₂.2
-theorem runEmb_of_rootMatch
+theorem zz08
   {ρ σ:Run b} (h:RootMatch RunEmb ρ σ):
   RunEmb ρ σ:=
  ⟨h.tgt_le,h.tree_emb⟩
-theorem tree_emb_has_rootMatch (σ:Run b):
+theorem zz6h (σ:Run b):
     ∀ ρ:Run b,BTree.Emb LabelLE ρ.tree σ.tree →
       ∃ τ:Run b,Subrun τ σ∧ RootMatch RunEmb ρ τ:=by
   rcases σ with ⟨y,q⟩
@@ -6387,29 +6387,29 @@ theorem tree_emb_has_rootMatch (σ:Run b):
           | intoRight h =>
               obtain ⟨τ,hτ,hm⟩:=ih₂ ⟨_, .binary r' hr' p₁ p₂ hw'⟩ h
               exact ⟨τ,hτ.intoRight,hm⟩
-theorem tree_emb_iff_rootMatch (ρ σ:Run b):
+theorem zz2s (ρ σ:Run b):
   BTree.Emb LabelLE ρ.tree σ.tree ↔
    ∃ τ:Run b,Subrun τ σ∧ RootMatch RunEmb ρ τ:=by
  constructor
- ·exact tree_emb_has_rootMatch σ ρ
+ ·exact zz6h σ ρ
  ·rintro ⟨τ,hsub,hm⟩
-  exact BTree.emb_trans labelLE_trans hm.tree_emb hsub.tree_emb
+  exact BTree.emb_trans zz4b hm.tree_emb hsub.tree_emb
 theorem runEmb_iff (ρ σ:Run b):
   RunEmb ρ σ ↔
    ρ.tgt≤ σ.tgt ∧
     ∃ τ:Run b,Subrun τ σ∧ RootMatch RunEmb ρ τ:=by
  constructor
  ·intro h
-  exact ⟨h.1,(tree_emb_iff_rootMatch ρ σ).mp h.2⟩
+  exact ⟨h.1,(zz2s ρ σ).mp h.2⟩
  ·rintro ⟨ht,hm⟩
-  exact ⟨ht,(tree_emb_iff_rootMatch ρ σ).mpr hm⟩
-theorem runEmb_of_subrun
+  exact ⟨ht,(zz2s ρ σ).mpr hm⟩
+theorem zz3t
   {ρ σ τ:Run b}
   (hρσ:RunEmb ρ σ) (hsub:Subrun σ τ)
   (ht:ρ.tgt≤ τ.tgt):
   RunEmb ρ τ:=
- ⟨ht,BTree.emb_trans labelLE_trans hρσ.2 hsub.tree_emb⟩
-theorem irunEmb_iff_decoration (ρ σ:IRun b):
+ ⟨ht,BTree.emb_trans zz4b hρσ.2 hsub.tree_emb⟩
+theorem zz6o (ρ σ:IRun b):
   IRunEmb ρ σ ↔
    ρ.val.tgt≤ σ.val.tgt ∧
     BTree.Emb LabelLE (IRun.tree ρ) (IRun.tree σ):=by
@@ -6417,9 +6417,9 @@ theorem irunEmb_iff_decoration (ρ σ:IRun b):
    BTree.Emb LabelLE ρ.val.tree σ.val.tree ↔
     BTree.Emb LabelLE (IRun.tree ρ) (IRun.tree σ):=by
   simpa only [IRun.erase_tree] using
-   (BTree.emb_mapLabels_iff
+   (BTree.zz9w
     (forgetDecoration (b:=b))
-    (fun a c=>forgetDecoration_le_iff a c)
+    (fun a c=>zz62 a c)
     (IRun.tree ρ) (IRun.tree σ))
  constructor
  ·intro h
@@ -6430,7 +6430,7 @@ private def SequenceWQO {A:Type*} (r:A→ A→ Prop):Prop:=
   ∀ f:ℕ→ A,
     ∃ g:ℕ→ ℕ,StrictMono g ∧
       ∀ i j,i≤ j→ r (f (g i)) (f (g j))
-private theorem cofinal_subsequence
+private theorem zz4j
   (P:ℕ→ Prop)
   (hP:∀ n,∃ k,n≤ k∧ P k):
   ∃ g:ℕ→ ℕ,StrictMono g∧ ∀ n,P (g n):=by
@@ -6464,10 +6464,10 @@ private theorem nat_sequenceWQO:
   rw [hk]
   exact Nat.find_min' hex ⟨l,le_trans hnk hkl,rfl⟩
  obtain ⟨g,hg,hgood⟩:=
-  cofinal_subsequence
+  zz4j
    (fun k=>∀ l,k≤ l→ f k≤ f l) hmin
  exact ⟨g,hg,fun i j hij=>hgood i (g j) (hg.monotone hij)⟩
-private theorem finite_eq_sequenceWQO
+private theorem zz73
   {A:Type*} [Fintype A]:
   SequenceWQO ((· = ·):A→ A→ Prop):=by
  classical
@@ -6485,9 +6485,9 @@ private theorem finite_eq_sequenceWQO
   exact hbound (f N) N hle rfl
  obtain ⟨a,ha⟩:=hrec
  obtain ⟨g,hg,hga⟩:=
-  cofinal_subsequence (fun k=>f k=a) ha
+  zz4j (fun k=>f k=a) ha
  exact ⟨g,hg,fun i j _=>(hga i).trans (hga j).symm⟩
-private theorem sequenceWQO_prod
+private theorem zz25
   {A B:Type*} {r:A→ A→ Prop} {s:B→ B→ Prop}
   (hr:SequenceWQO r) (hs:SequenceWQO s):
   SequenceWQO
@@ -6498,7 +6498,7 @@ private theorem sequenceWQO_prod
  refine ⟨fun n=>g (k n),hg.comp hk,?_⟩
  intro i j hij
  exact ⟨hrg _ _ (hk.monotone hij),hsk _ _ hij⟩
-private theorem sequenceWQO_of_map
+private theorem zz4w
   {A B:Type*} {r:A→ A→ Prop} {s:B→ B→ Prop}
   (hs:SequenceWQO s)
   (f:A→ B)
@@ -6507,7 +6507,7 @@ private theorem sequenceWQO_of_map
  intro u
  obtain ⟨g,hg,h⟩:=hs (fun n=>f (u n))
  exact ⟨g,hg,fun i j hij=>hf _ _ (h i j hij)⟩
-private theorem nvec_sequenceWQO:
+private theorem zz3v:
     ∀ n:ℕ,
       SequenceWQO
         ((· ≤ ·):(Fin n→ ℕ)→(Fin n→ ℕ)→ Prop)
@@ -6519,9 +6519,9 @@ private theorem nvec_sequenceWQO:
       · intro i j hij k
         exact Fin.elim0 k
   | n+1=>by
-      have hp:=sequenceWQO_prod nat_sequenceWQO
-        (nvec_sequenceWQO n)
-      apply sequenceWQO_of_map hp
+      have hp:=zz25 nat_sequenceWQO
+        (zz3v n)
+      apply zz4w hp
         (fun x:Fin (n+1)→ ℕ =>
           (x 0,fun i:Fin n=>x i.succ))
       intro x y h i
@@ -6546,7 +6546,7 @@ def decorationCoordinates:
   | .inl _=>(0,0,0)
   | .inr (.inl a)=>(a.1,a.2.2,0)
   | .inr (.inr a)=>(a.1,a.2.2.1,a.2.2.2)
-theorem decorationLE_code (a c:Decoration b):
+theorem zz9x (a c:Decoration b):
   LabelLE a c ↔
    decorationKey a=decorationKey c ∧
     (decorationCoordinates a).1 ≤
@@ -6563,17 +6563,17 @@ theorem decoration_wqo:
   WellQuasiOrdered
    (LabelLE (b:=b) (L:=InitialLabel b)):=by
  classical
- letI:Fintype (InitialLabel b):=(initial_finite b).fintype
+ letI:Fintype (InitialLabel b):=(zz8d b).fintype
  letI:Fintype (UnaryRule b):=Fintype.ofFinite (UnaryRule b)
  letI:Fintype (BinaryRule b):=Fintype.ofFinite (BinaryRule b)
  have hv:
    SequenceWQO ((· ≤ ·):NVec d→ NVec d→ Prop):=
-  nvec_sequenceWQO d
+  zz3v d
  have hcoords:
    SequenceWQO
     (fun x y:NVec d× NVec d× NVec d =>
      x.1≤ y.1∧ x.2.1≤ y.2.1∧ x.2.2≤ y.2.2):=
-  sequenceWQO_prod hv (sequenceWQO_prod hv hv)
+  zz25 hv (zz25 hv hv)
  have hcode:
    SequenceWQO
     (fun x y:
@@ -6582,15 +6582,15 @@ theorem decoration_wqo:
       x.2.1≤ y.2.1 ∧
       x.2.2.1≤ y.2.2.1 ∧
       x.2.2.2≤ y.2.2.2):=
-  sequenceWQO_prod
-   (finite_eq_sequenceWQO (A:=DecorationKey b))
+  zz25
+   (zz73 (A:=DecorationKey b))
    hcoords
  have hlabels:
    SequenceWQO
     (LabelLE (b:=b) (L:=InitialLabel b)):=
-  sequenceWQO_of_map hcode
+  zz4w hcode
    (fun a=>(decorationKey a,decorationCoordinates a))
-   (fun a c h=>(decorationLE_code a c).mpr h)
+   (fun a c h=>(zz9x a c).mpr h)
  exact sequenceWQO_wqo hlabels
 theorem irunEmb_wqo:
   WellQuasiOrdered (@IRunEmb d b):=by
@@ -6598,18 +6598,18 @@ theorem irunEmb_wqo:
    WellQuasiOrdered
     (fun ρ σ:IRun b =>
      BTree.Emb LabelLE (IRun.tree ρ) (IRun.tree σ)):=
-  BTree.wellQuasiOrdered_of_tree_map
-   labelLE_trans decoration_wqo
+  BTree.zz42
+   zz4b decoration_wqo
    (IRun.tree (b:=b))
    (fun _ _ h=>h)
  change ∀ f:ℕ→ IRun b,
   ∃ i j,i< j∧ IRunEmb (f i) (f j)
  intro f
  obtain ⟨g,hg,htargets⟩:=
-  nvec_sequenceWQO d (fun n=>(f n).val.tgt)
+  zz3v d (fun n=>(f n).val.tgt)
  obtain ⟨i,j,hij,he⟩:=htree (fun n=>f (g n))
  refine ⟨g i,g j,hg hij,?_⟩
- exact (irunEmb_iff_decoration _ _).mpr
+ exact (zz6o _ _).mpr
   ⟨htargets i j (le_of_lt hij),he⟩
 def Derivation.size {x:NVec d} (ρ:Derivation b x):ℕ:=
  BTree.size ρ.tree
@@ -6647,7 +6647,7 @@ theorem Context.size_plug
     ρ.size+(σ.size+ C.nodeCount+1)
    rw [ih]
    omega
-theorem Context.nodeCount_raise
+theorem Context.zz7d
   {x y:NVec d} (C:Context b x y) (a:NVec d):
   (C.raise a).nodeCount=C.nodeCount:=by
  induction C with
@@ -6672,7 +6672,7 @@ private theorem nvec_exists_add
  have hi:x i≤ y i:=h i
  change y i=x i+(y i - x i)
  omega
-theorem Context.plug_raise_embedding
+theorem Context.zz3y
   {x y:NVec d} (C:Context b x y)
   (a:NVec d)
   (ρ:Derivation b x) (σ:Derivation b (x+ a))
@@ -6685,26 +6685,26 @@ theorem Context.plug_raise_embedding
    simpa only [Context.raise,Context.plug] using h
  | unary r hr C hw ih =>
    simp only [Context.raise,Context.plug]
-   apply runEmb_of_rootMatch
+   apply zz08
    exact .unary (nvec_le_add _ _) ih
  | left r hr C τ hw ih =>
    simp only [Context.raise,Context.plug]
-   apply runEmb_of_rootMatch
+   apply zz08
    exact .binary (nvec_le_add _ _) ih (runEmb_refl _)
  | right r hr τ C hw ih =>
    simp only [Context.raise,Context.plug]
-   apply runEmb_of_rootMatch
+   apply zz08
    exact .binary (nvec_le_add _ _) (runEmb_refl _) ih
-theorem Context.sideIn_of_leavesIn_plug
+theorem Context.zz0f
   {x y:NVec d} (C:Context b x y)
   (ρ:Derivation b x) {I:Set (NVec d)}
   (h:LeavesIn I (C.plug ρ).src):
   C.SideIn I:=by
  apply (C.sideIn_iff I).mpr
  rw [Context.src_plug] at h
- simp only [leavesIn_append] at h
+ simp only [zz00] at h
  tauto
-theorem replace_subrun_embedding_size
+theorem zz18
     {α β α':IRun b}
     (hsub:Subrun α.val β.val)
     (hemb:IRunEmb α α'):
@@ -6725,17 +6725,17 @@ theorem replace_subrun_embedding_size
   obtain ⟨C,hC⟩:=hsub
   subst hC
   have hside:C.SideIn (Initial b):=
-    C.sideIn_of_leavesIn_plug p hq
+    C.zz0f p hq
   have hside':(C.raise a).SideIn (Initial b):=
-    (C.sideIn_raise a (Initial b)).mpr hside
+    (C.zz1t a (Initial b)).mpr hside
   let β':IRun b:=
     ⟨⟨y+ a,(C.raise a).plug p'⟩,
-      (C.raise a).leavesIn_plug hside' p' hp'⟩
+      (C.raise a).zz2p hside' p' hp'⟩
   refine ⟨β',?_,?_,?_⟩
   · change RunEmb
       ⟨y,C.plug p⟩
       ⟨y+ a,(C.raise a).plug p'⟩
-    exact C.plug_raise_embedding a p p' hemb
+    exact C.zz3y a p p' hemb
   · change toZ (y+ a) - toZ y =
       toZ (x+ a) - toZ x
     rw [toZ_add,toZ_add]
@@ -6743,9 +6743,9 @@ theorem replace_subrun_embedding_size
   · change p.size+((C.raise a).plug p').size =
       p'.size+(C.plug p).size
     rw [Context.size_plug,Context.size_plug,
-      Context.nodeCount_raise]
+      Context.zz7d]
     omega
-theorem replace_subrun_embedding
+theorem zz5l
     {α β α':IRun b}
     (hsub:Subrun α.val β.val)
     (hemb:IRunEmb α α'):
@@ -6754,7 +6754,7 @@ theorem replace_subrun_embedding
         toZ β'.val.tgt - toZ β.val.tgt =
           toZ α'.val.tgt - toZ α.val.tgt:=by
   obtain ⟨β',hβ',hdiff,_⟩:=
-    replace_subrun_embedding_size hsub hemb
+    zz18 hsub hemb
   exact ⟨β',hβ',hdiff⟩
 end BvasReach.M4
 end
@@ -6762,7 +6762,7 @@ section
 namespace BvasReach.M4
 open BranchingVAS
 variable {d:ℕ} {b:Bvas d}
-private theorem amalgamation_exists_add
+private theorem zz2j
   {x y:NVec d} (h:x≤ y):
   ∃ a:NVec d,y=x+ a:=by
  refine ⟨fun i=>y i - x i,?_⟩
@@ -6770,12 +6770,12 @@ private theorem amalgamation_exists_add
  have hi:x i≤ y i:=h i
  change y i=x i+(y i - x i)
  omega
-private theorem amalgamation_target
+private theorem zz4k
     {x y z:NVec d} (hxy:x≤ y) (hxz:x≤ z):
     ∃ t:NVec d,
       y≤ t∧ z≤ t ∧
         toZ x+ toZ t=toZ y+ toZ z:=by
-  obtain ⟨a,rfl⟩:=amalgamation_exists_add hxz
+  obtain ⟨a,rfl⟩:=zz2j hxz
   refine ⟨y+ a,?_,?_,?_⟩
   · intro i
     change y i≤ y i+ a i
@@ -6786,7 +6786,7 @@ private theorem amalgamation_target
     omega
   · simp only [toZ_add]
     abel
-private theorem amalgamation_le_of_balance
+private theorem zz1q
   {x y z t:NVec d}
   (heq:toZ x+ toZ t=toZ y+ toZ z)
   (hxy:x≤ y):
@@ -6798,7 +6798,7 @@ private theorem amalgamation_le_of_balance
   (y i:ℤ)+(z i:ℤ) at ei
  show z i≤ t i
  omega
-private theorem amalgamation_initialized_subrun
+private theorem zz11
   {ρ σ:Run b} (hsub:Subrun ρ σ)
   (hσ:Initialized σ):
   Initialized ρ:=by
@@ -6814,7 +6814,7 @@ private theorem amalgamation_initialized_subrun
  rw [Context.src_plug]
  simp only [List.mem_append]
  tauto
-private theorem amalgamation_replace
+private theorem zz41
     {α β α':IRun b}
     (hsub:Subrun α.val β.val)
     (hemb:IRunEmb α α'):
@@ -6829,19 +6829,19 @@ private theorem amalgamation_replace
   rcases α' with ⟨⟨z,p'⟩,hp'⟩
   have hle:x≤ z:=
     (show RunEmb ⟨x,p⟩ ⟨z,p'⟩ from hemb).tgt_le
-  obtain ⟨a,hz⟩:=amalgamation_exists_add hle
+  obtain ⟨a,hz⟩:=zz2j hle
   subst z
   change ∃ C:Context b x y,C.plug p=q at hsub
   obtain ⟨C,hC⟩:=hsub
   subst q
   have hside:C.SideIn (Initial b):=
-    C.sideIn_of_leavesIn_plug p hq
+    C.zz0f p hq
   let β':IRun b:=
     ⟨⟨y+ a,(C.raise a).plug p'⟩,
-      (C.raise a).leavesIn_plug
-        ((C.sideIn_raise a (Initial b)).mpr hside) p' hp'⟩
+      (C.raise a).zz2p
+        ((C.zz1t a (Initial b)).mpr hside) p' hp'⟩
   refine ⟨β',?_,?_,?_,?_⟩
-  · exact C.plug_raise_embedding a p p' hemb
+  · exact C.zz3y a p p' hemb
   · exact ⟨C.raise a,rfl⟩
   · change toZ (y+ a) - toZ y =
       toZ (x+ a) - toZ x
@@ -6849,7 +6849,7 @@ private theorem amalgamation_replace
     abel
   · change p.size+((C.raise a).plug p').size =
       p'.size+(C.plug p).size
-    simp only [Context.size_plug,Context.nodeCount_raise]
+    simp only [Context.size_plug,Context.zz7d]
     omega
 private def AmalgamationAt (ρ:Run b):Prop:=
   ∀ α β:IRun b,
@@ -6860,7 +6860,7 @@ private def AmalgamationAt (ρ:Run b):Prop:=
       toZ ρ.tgt+ toZ σ.val.tgt =
         toZ α.val.tgt+ toZ β.val.tgt ∧
       ρ.size+ σ.size=α.size+ β.size
-private theorem amalgamation_of_root
+private theorem zz1x
     {ρ:Run b}
     (H:
       ∀ α β:IRun b,
@@ -6878,13 +6878,13 @@ private theorem amalgamation_of_root
   obtain ⟨_,c,hsubc,hmatchc⟩:=
     (runEmb_iff ρ β.val).mp hρβ
   let aI:IRun b:=
-    ⟨a,amalgamation_initialized_subrun hsuba α.property⟩
+    ⟨a,zz11 hsuba α.property⟩
   let cI:IRun b:=
-    ⟨c,amalgamation_initialized_subrun hsubc β.property⟩
+    ⟨c,zz11 hsubc β.property⟩
   obtain ⟨κ,haκ,hcκ,hκt,hκs⟩:=
     H aI cI hmatcha hmatchc
   obtain ⟨τ,hατ,hκτ,hτt,hτs⟩:=
-    amalgamation_replace
+    zz41
       (α:=aI) (β:=α) (α':=κ) hsuba haκ
   have hbalanceτ:
       toZ ρ.tgt+ toZ τ.val.tgt =
@@ -6895,10 +6895,10 @@ private theorem amalgamation_of_root
     simp only [Pi.add_apply,Pi.sub_apply] at e₁ e₂ ⊢
     omega
   have hcτ:IRunEmb cI τ:=
-    runEmb_of_subrun hcκ hκτ
-      (amalgamation_le_of_balance hbalanceτ hρα.tgt_le)
+    zz3t hcκ hκτ
+      (zz1q hbalanceτ hρα.tgt_le)
   obtain ⟨σ,hβσ,hτσ,hσt,hσs⟩:=
-    amalgamation_replace
+    zz41
       (α:=cI) (β:=β) (α':=τ) hsubc hcτ
   have hbalanceσ:
       toZ ρ.tgt+ toZ σ.val.tgt =
@@ -6909,18 +6909,18 @@ private theorem amalgamation_of_root
     simp only [Pi.add_apply,Pi.sub_apply] at e₁ e₂ ⊢
     omega
   have hασ:IRunEmb α σ:=
-    runEmb_of_subrun hατ hτσ
-      (amalgamation_le_of_balance
+    zz3t hατ hτσ
+      (zz1q
         (hbalanceσ.trans (add_comm _ _)) hρβ.tgt_le)
   refine ⟨σ,hασ,hβσ,hbalanceσ,?_⟩
   omega
-private theorem amalgamation_leaf_inv
+private theorem zz3h
   {c:NVec d} {α:Run b}
   (h:RootMatch RunEmb ⟨c, .leaf c⟩ α):
   α=⟨c, .leaf c⟩:=by
  cases h
  rfl
-private theorem amalgamation_unary_inv
+private theorem zz2x
     {v w:NVec d} {r:ZVec d}
     {hr:r∈ b.unaryRules}
     {p:Derivation b v}
@@ -6935,7 +6935,7 @@ private theorem amalgamation_unary_inv
   cases h with
   | unary ht hp =>
       exact ⟨_,_,_,_,rfl,ht,hp⟩
-private theorem amalgamation_binary_inv
+private theorem zz2k
     {v₁ v₂ w:NVec d} {r:ZVec d}
     {hr:r∈ b.binaryRules}
     {p₁:Derivation b v₁} {p₂:Derivation b v₂}
@@ -6953,31 +6953,31 @@ private theorem amalgamation_binary_inv
   cases h with
   | binary ht h₁ h₂ =>
       exact ⟨_,_,_,_,_,_,rfl,ht,h₁,h₂⟩
-private theorem amalgamation_derivation
+private theorem zz67
   {x:NVec d} (p:Derivation b x):
   AmalgamationAt ⟨x,p⟩:=by
  induction p with
  | leaf c =>
-   apply amalgamation_of_root
+   apply zz1x
    intro α β hA hB
    have ha:α.val=⟨c, .leaf c⟩:=
-    amalgamation_leaf_inv hA
+    zz3h hA
    have hb:β.val=⟨c, .leaf c⟩:=
-    amalgamation_leaf_inv hB
+    zz3h hB
    have hab:α=β:=Subtype.ext (ha.trans hb.symm)
    subst β
-   refine ⟨α,irunEmb_refl α,irunEmb_refl α,?_,?_⟩
+   refine ⟨α,zz1u α,zz1u α,?_,?_⟩
    ·simp only [ha]
    ·simp only [IRun.size,ha]
  | @unary v w r hr p hw ih =>
-   apply amalgamation_of_root
+   apply zz1x
    intro α β hA hB
    rcases α with ⟨α,hα⟩
    rcases β with ⟨β,hβ⟩
    obtain ⟨vA,wA,pA,hwA,rfl,htA,hpA⟩:=
-    amalgamation_unary_inv hA
+    zz2x hA
    obtain ⟨vB,wB,pB,hwB,rfl,htB,hpB⟩:=
-    amalgamation_unary_inv hB
+    zz2x hB
    obtain ⟨s,hAs,hBs,hchild,hsize⟩:=
     ih
      (⟨⟨vA,pA⟩,hα⟩:IRun b)
@@ -6988,7 +6988,7 @@ private theorem amalgamation_derivation
    change p.size+ s.val.2.size =
     pA.size+ pB.size at hsize
    obtain ⟨t,hAt,hBt,htarget⟩:=
-    amalgamation_target htA htB
+    zz4k htA htB
    have hrule:toZ t=toZ s.val.tgt+ r:=by
     funext i
     have e₀:=congrFun hw i
@@ -7001,32 +7001,32 @@ private theorem amalgamation_derivation
    let q:IRun b:=
     ⟨⟨t, .unary r hr s.val.2 hrule⟩,s.property⟩
    refine ⟨q,?_,?_,?_,?_⟩
-   ·exact runEmb_of_rootMatch (.unary hAt hAs)
-   ·exact runEmb_of_rootMatch (.unary hBt hBs)
+   ·exact zz08 (.unary hAt hAs)
+   ·exact zz08 (.unary hBt hBs)
    ·exact htarget
    ·
     change (p.size+1)+(s.val.2.size+1) =
      (pA.size+1)+(pB.size+1)
     omega
  | @binary v₁ v₂ w r hr p₁ p₂ hw ih₁ ih₂ =>
-   apply amalgamation_of_root
+   apply zz1x
    intro α β hA hB
    rcases α with ⟨α,hα⟩
    rcases β with ⟨β,hβ⟩
    obtain ⟨vA₁,vA₂,wA,pA₁,pA₂,hwA,
      rfl,htA,hpA₁,hpA₂⟩:=
-    amalgamation_binary_inv hA
+    zz2k hA
    obtain ⟨vB₁,vB₂,wB,pB₁,pB₂,hwB,
      rfl,htB,hpB₁,hpB₂⟩:=
-    amalgamation_binary_inv hB
+    zz2k hB
    have hαsrc:
      LeavesIn (Initial b) (pA₁.src ++ pA₂.src):=hα
    have hβsrc:
      LeavesIn (Initial b) (pB₁.src ++ pB₂.src):=hβ
    obtain ⟨hα₁,hα₂⟩:=
-    (leavesIn_append (Initial b) pA₁.src pA₂.src).mp hαsrc
+    (zz00 (Initial b) pA₁.src pA₂.src).mp hαsrc
    obtain ⟨hβ₁,hβ₂⟩:=
-    (leavesIn_append (Initial b) pB₁.src pB₂.src).mp hβsrc
+    (zz00 (Initial b) pB₁.src pB₂.src).mp hβsrc
    obtain ⟨s₁,hAs₁,hBs₁,hchild₁,hsize₁⟩:=
     ih₁
      (⟨⟨vA₁,pA₁⟩,hα₁⟩:IRun b)
@@ -7046,7 +7046,7 @@ private theorem amalgamation_derivation
    change p₂.size+ s₂.val.2.size =
     pA₂.size+ pB₂.size at hsize₂
    obtain ⟨t,hAt,hBt,htarget⟩:=
-    amalgamation_target htA htB
+    zz4k htA htB
    have hrule:
      toZ t=toZ s₁.val.tgt+ toZ s₂.val.tgt+ r:=by
     funext i
@@ -7060,12 +7060,12 @@ private theorem amalgamation_derivation
     omega
    let q:IRun b:=
     ⟨⟨t, .binary r hr s₁.val.2 s₂.val.2 hrule⟩,
-     (leavesIn_append
+     (zz00
       (Initial b) s₁.val.2.src s₂.val.2.src).mpr
        ⟨s₁.property,s₂.property⟩⟩
    refine ⟨q,?_,?_,?_,?_⟩
-   ·exact runEmb_of_rootMatch (.binary hAt hAs₁ hAs₂)
-   ·exact runEmb_of_rootMatch (.binary hBt hBs₁ hBs₂)
+   ·exact zz08 (.binary hAt hAs₁ hAs₂)
+   ·exact zz08 (.binary hBt hBs₁ hBs₂)
    ·exact htarget
    ·
     change
@@ -7074,7 +7074,7 @@ private theorem amalgamation_derivation
       (pA₁.size+ pA₂.size+1) +
        (pB₁.size+ pB₂.size+1)
     omega
-theorem run_amalgamation
+theorem zzak
     {ρ:Run b} {α β:IRun b}
     (hρα:RunEmb ρ α.val) (hρβ:RunEmb ρ β.val):
     ∃ σ:IRun b,
@@ -7083,8 +7083,8 @@ theorem run_amalgamation
         toZ α.val.tgt+ toZ β.val.tgt ∧
       ρ.size+ σ.size=α.size+ β.size:=by
   rcases ρ with ⟨x,p⟩
-  exact amalgamation_derivation p α β hρα hρβ
-theorem irun_amalgamation
+  exact zz67 p α β hρα hρβ
+theorem zz1r
     {ρ α β:IRun b}
     (hρα:IRunEmb ρ α) (hρβ:IRunEmb ρ β):
     ∃ σ:IRun b,
@@ -7092,8 +7092,8 @@ theorem irun_amalgamation
       toZ ρ.val.tgt+ toZ σ.val.tgt =
         toZ α.val.tgt+ toZ β.val.tgt ∧
       ρ.size+ σ.size=α.size+ β.size:=by
-  exact run_amalgamation (ρ:=ρ.val) hρα hρβ
-theorem irun_amalgamation_size
+  exact zzak (ρ:=ρ.val) hρα hρβ
+theorem zz6n
     {ρ α β:IRun b}
     (hρα:IRunEmb ρ α) (hρβ:IRunEmb ρ β):
     ∃ σ:IRun b,
@@ -7101,7 +7101,7 @@ theorem irun_amalgamation_size
       toZ ρ.val.tgt+ toZ σ.val.tgt =
         toZ α.val.tgt+ toZ β.val.tgt ∧
       ρ.size+ σ.size=α.size+ β.size:=
-  irun_amalgamation hρα hρβ
+  zz1r hρα hρβ
 end BvasReach.M4
 end
 section
@@ -7129,7 +7129,7 @@ def AlmostSemilinear (S:Set (ZVec d)):Prop:=
   ∃ (k:ℕ) (a:Fin k→ ZVec d) (P:Fin k→ AddSubmonoid (ZVec d)),
     (∀ i,AsymptoticallyDefinable (P i)) ∧
     S = ⋃ i,({a i}+(P i:Set (ZVec d)))
-private theorem formulaCongr {S T:Set (QVec d)} (h:HasConeFormula S)
+private theorem zz3q {S T:Set (QVec d)} (h:HasConeFormula S)
   (he:∀ x,x∈ T↔ x∈ S):HasConeFormula T:=
  (Set.ext he:T=S) ▸ h
 private theorem allForm {ι:Type*} (s:Finset ι) (F:ι→ Set (QVec d))
@@ -7137,7 +7137,7 @@ private theorem allForm {ι:Type*} (s:Finset ι) (F:ι→ Set (QVec d))
     HasConeFormula {x | ∀ i∈ s,x∈ F i}:=by
   classical
   induction s using Finset.induction_on with
-  | empty=>exact ⟨.half 0,by simp [ConeFormula.Holds,dotQ_zero_left]⟩
+  | empty=>exact ⟨.half 0,by simp [ConeFormula.Holds,zz3j]⟩
   | insert i s _ ih =>
     obtain ⟨p,hp⟩:=h i
     obtain ⟨q,hq⟩:=ih
@@ -7157,8 +7157,8 @@ private theorem someForm {ι:Type*} (s:Finset ι) (F:ι→ Set (QVec d))
  change (∃ i∈ s,x∈ F i)↔¬ p.Holds x
  simp [← hp]
 private theorem fgFormula {C:RatCone d} (h:C.FG):RatDefinableCone C:=by
- obtain ⟨E,hE⟩:=fg_finite_rational_halfspaces h
- exact formulaCongr (allForm E (fun a=>{x | 0≤ dotQ a x})
+ obtain ⟨E,hE⟩:=zz0n h
+ exact zz3q (allForm E (fun a=>{x | 0≤ dotQ a x})
   (fun a=>⟨.half a,fun _=>Iff.rfl⟩)) hE
 private theorem dotAdd (a x y:QVec d):dotQ a (x+y)=dotQ a x+ dotQ a y:=by
  simp [dotQ,mul_add,Finset.sum_add_distrib]
@@ -7180,11 +7180,11 @@ private def weakCone (E:Finset (QVec d)):RatCone d where
  add_mem':=fun hx hy a ha=>(dotAdd a _ _).symm ▸ add_nonneg (hx a ha) (hy a ha)
  smul_mem:=fun {t x} ht hx a ha=>by
   show 0≤ dotQ a (t• x)
-  rw [dotQ_smul_right]
+  rw [zz0o]
   exact mul_nonneg ht (hx a ha)
 private theorem weakFG (E:Finset (QVec d)):(weakCone E).FG:=
- (fgCone_iff_finite_halfspaces _).2 (by
-  obtain ⟨F,hF⟩:=clear_halfspace_denominators E
+ (zz0b _).2 (by
+  obtain ⟨F,hF⟩:=zz1d E
   exact ⟨F,hF⟩)
 private def eps (n:ℕ):ℚ:=(((n+1:ℕ):ℚ))⁻¹
 private theorem eps_pos (n:ℕ):0< eps n:=by unfold eps; positivity
@@ -7216,7 +7216,7 @@ private theorem eventualRow (c b:ℚ):
 private theorem cutForm (c:ℚ) (a:QVec d):
   HasConeFormula {x | cut c (dotQ a x)}:=by
  by_cases hc:c<0
- ·exact ⟨.neg (.half (-a)),by simp [cut,hc,ConeFormula.Holds,dotQ_neg_left]⟩
+ ·exact ⟨.neg (.half (-a)),by simp [cut,hc,ConeFormula.Holds,zz10]⟩
  ·exact ⟨.half a,by simp [cut,hc,ConeFormula.Holds]⟩
 private def bias (b:Bool):ℚ:=if b then 0 else -1
 private def signedRow {A:Finset (QVec d)} (s : ↥A→ Bool) (i : ↥A):QVec d:=
@@ -7227,7 +7227,7 @@ private theorem cell_iff {A:Finset (QVec d)} (s : ↥A→ Bool) (x:QVec d):
   cell s x↔ ∀ i,s i=true↔0≤ dotQ i.1 x:=by
  apply forall_congr'
  intro i
- cases h:s i <;> simp [cut,bias,signedRow,h,dotQ_neg_left]
+ cases h:s i <;> simp [cut,bias,signedRow,h,zz10]
 private theorem atoms (p:ConeFormula d):
     ∃ A:Finset (QVec d),∀ x y,(∀ a∈ A,(0≤ dotQ a x↔0≤ dotQ a y)) →
       (p.Holds x↔ p.Holds y):=by
@@ -7272,8 +7272,8 @@ private theorem projectCell {A:Finset (QVec (d+e))} (s : ↥A→ Bool):
  let v:=signedRow s
  let L (i : ↥A):QVec d := -(fun j=>v i (Fin.castAdd e j))
  let R (i : ↥A):QVec (e+1):=Fin.cons (bias (s i)) (fun j=>v i (Fin.natAdd d j))
- obtain ⟨E,hE⟩:=project_halfspaces d L R
- apply formulaCongr (allForm E (fun b=>{y | cut (b 0) (dotQ (tail b) y)})
+ obtain ⟨E,hE⟩:=zz4y d L R
+ apply zz3q (allForm E (fun b=>{y | cut (b 0) (dotQ (tail b) y)})
   (fun b=>cutForm _ _))
  intro y
  let row (n:ℕ) (x:QVec d) (i : ↥A):=
@@ -7288,7 +7288,7 @@ private theorem projectCell {A:Finset (QVec (d+e))} (s : ↥A→ Bool):
   change 0≤ _+ dotQ (v i) (Fin.append x y) ↔
    dotQ (-(fun j=>v i (Fin.castAdd e j))) x≤ dotQ (R i) _
   rw [dotSplit,dotQ_cons,show tail (R i)=(fun j=>v i (Fin.natAdd d j)) from rfl,
-   show R i 0=bias (s i) from rfl,dotQ_neg_left]
+   show R i 0=bias (s i) from rfl,zz10]
   constructor <;> intro h <;> linarith
  have cert:(∀ᶠ n in atTop,∃ x,∀ i,row n x i) ↔
    ∀ b∈ E,cut (b 0) (dotQ (tail b) y):=by
@@ -7306,11 +7306,11 @@ private theorem projectCell {A:Finset (QVec (d+e))} (s : ↥A→ Bool):
    have ht:=eps_pos n
    change cut (bias (s i)) (dotQ (v i) (Fin.append x y))
    cases hs:s i <;> simp [row,cut,bias,hs] at hi ⊢ <;> linarith⟩
-theorem hasConeFormula_project {S:Set (QVec (d+ e))}
+theorem zz1c {S:Set (QVec (d+ e))}
   (h:HasConeFormula S):
   HasConeFormula {y:QVec e | ∃ x:QVec d,Fin.append x y∈ S}:=by
  obtain ⟨A,B,hB,_⟩:=cells h
- apply formulaCongr (someForm B _ (fun s=>projectCell (d:=d) (e:=e) s))
+ apply zz3q (someForm B _ (fun s=>projectCell (d:=d) (e:=e) s))
  intro y
  change (∃ x,Fin.append x y∈ S)↔ ∃ s∈ B,∃ x,cell s (Fin.append x y)
  simp only [hB]
@@ -7335,7 +7335,7 @@ private theorem pullPair {k:ℕ} {S:Set (QVec k)} (h:HasConeFormula S)
 private theorem leftPair (e:ℕ) {S:Set (QVec d)} (h:HasConeFormula S):
   PairForm (fun x (_:QVec e)=>x∈ S):=
  pullPair h (fun x _=>x) (fun a=>Fin.append a (0:QVec e))
-  (by simp [dotPair,dotQ_zero_left])
+  (by simp [dotPair,zz3j])
 private theorem projectAnd {F G:QVec d→ QVec e→ Prop} {S:Set (QVec e)}
   (hf:PairForm F) (hg:PairForm G) (h:∀ y,y∈ S↔ ∃ x,F x y∧ G x y):
   HasConeFormula S:=by
@@ -7343,20 +7343,20 @@ private theorem projectAnd {F G:QVec d→ QVec e→ Prop} {S:Set (QVec e)}
  obtain ⟨q,hq⟩:=hg
  let r:=ConeFormula.conj p q
  have hr:HasConeFormula {w | r.Holds w}:=⟨r,fun _=>Iff.rfl⟩
- apply formulaCongr (hasConeFormula_project (d:=d) (e:=e) hr)
+ apply zz3q (zz1c (d:=d) (e:=e) hr)
  intro y
  change y∈ S↔ ∃ x,r.Holds (Fin.append x y)
  simpa only [r,ConeFormula.Holds,hp,hq] using h y
 private theorem fraction {P:AddSubmonoid (ZVec d)} {x:QVec d} (hx:x∈ coneOf P):
   ∃ n:ℕ,0< n∧ ∃ p∈ P,x=(n:ℚ)⁻¹• zToQ p:=by
- obtain ⟨n,hn,p,hp,he⟩:=(mem_coneOf_iff P x).1 hx
+ obtain ⟨n,hn,p,hp,he⟩:=(zz03 P x).1 hx
  refine ⟨n,hn,p,hp,?_⟩
  rw [← he,smul_smul,inv_mul_cancel₀ (by positivity:(n:ℚ)≠0),one_smul]
 private theorem multiple {P:AddSubmonoid (ZVec d)} {z:ZVec d} (h:zToQ z∈ coneOf P):
   ∃ n:ℕ,0< n∧ n• z∈ P:=by
- obtain ⟨n,hn,p,hp,he⟩:=(mem_coneOf_iff P _).1 h
- exact ⟨n,hn,(zToQ_injective ((zToQ_nsmul n z).trans he)).symm ▸ hp⟩
-theorem asymptoticallyDefinable_inf {P Q:AddSubmonoid (ZVec d)}
+ obtain ⟨n,hn,p,hp,he⟩:=(zz03 P _).1 h
+ exact ⟨n,hn,(zz5e ((zToQ_nsmul n z).trans he)).symm ▸ hp⟩
+theorem zz1k {P Q:AddSubmonoid (ZVec d)}
   (hP:AsymptoticallyDefinable P) (hQ:AsymptoticallyDefinable Q):
   AsymptoticallyDefinable (P ⊓ Q):=by
  obtain ⟨p,hp⟩:=hP
@@ -7365,19 +7365,19 @@ theorem asymptoticallyDefinable_inf {P Q:AddSubmonoid (ZVec d)}
  change x∈ coneOf (P ⊓ Q)↔ _
  rw [coneOf_inf,RatCone.mem_inf]
  exact and_congr (hp x) (hq x)
-theorem asymptoticallyDefinable_sup {P Q:AddSubmonoid (ZVec d)}
+theorem zz4a {P Q:AddSubmonoid (ZVec d)}
   (hP:AsymptoticallyDefinable P) (hQ:AsymptoticallyDefinable Q):
   AsymptoticallyDefinable (P ⊔ Q):=by
  apply projectAnd (leftPair d hP) (pullPair hQ (fun x y:QVec d=>y-x)
-  (fun a=>Fin.append (-a) a) (by intros; rw [dotPair,dotQ_neg_left,dotSub]; ring))
+  (fun a=>Fin.append (-a) a) (by intros; rw [dotPair,zz10,dotSub]; ring))
  intro y
  constructor
  ·intro hy
   obtain ⟨n,hn,z,hz,rfl⟩:=fraction hy
   obtain ⟨p,hp,q,hq,rfl⟩:=AddSubmonoid.mem_sup.mp hz
   have ht:0≤(n:ℚ)⁻¹:=by positivity
-  refine ⟨_,(coneOf P).smul_mem ht (zToQ_mem_coneOf hp),?_⟩
-  have hq':=(coneOf Q).smul_mem ht (zToQ_mem_coneOf hq)
+  refine ⟨_,(coneOf P).smul_mem ht (zz05 hp),?_⟩
+  have hq':=(coneOf Q).smul_mem ht (zz05 hq)
   simp only [map_add,smul_add,add_sub_cancel_left]
   exact hq'
  ·rintro ⟨x,hx,hd⟩
@@ -7389,7 +7389,7 @@ private theorem partsExt {α:Type*} {u v:Fin (d+e)→ α}
   (hl:∀ i,u (Fin.castAdd e i)=v (Fin.castAdd e i))
   (hr:∀ i,u (Fin.natAdd d i)=v (Fin.natAdd d i)):u=v:=
  funext (Fin.addCases (motive:=fun i=>u i=v i) hl hr)
-theorem asymptoticallyDefinable_relImage
+theorem zz0z
   (P:AddSubmonoid (ZVec d)) (R:AddSubmonoid (ZVec (d+ e)))
   (T:AddSubmonoid (ZVec e))
   (hP:AsymptoticallyDefinable P) (hR:AsymptoticallyDefinable R)
@@ -7404,15 +7404,15 @@ theorem asymptoticallyDefinable_relImage
   obtain ⟨n,hn,b,hb,rfl⟩:=fraction hy
   obtain ⟨a,ha,hab⟩:=(hT b).1 hb
   have ht:0≤(n:ℚ)⁻¹:=by positivity
-  refine ⟨_,(coneOf P).smul_mem ht (zToQ_mem_coneOf ha),?_⟩
+  refine ⟨_,(coneOf P).smul_mem ht (zz05 ha),?_⟩
   have he:Fin.append ((n:ℚ)⁻¹• zToQ a) ((n:ℚ)⁻¹• zToQ b) =
     (n:ℚ)⁻¹• zToQ (Fin.append a b):=by
    apply partsExt <;> intro i <;> simp only [Fin.append_left,Fin.append_right,
     Pi.smul_apply,zToQ_apply]
   rw [he]
-  exact (coneOf R).smul_mem ht (zToQ_mem_coneOf hab)
+  exact (coneOf R).smul_mem ht (zz05 hab)
  ·rintro ⟨x,hx,hxy⟩
-  obtain ⟨m,hm,w,hw,he⟩:=(mem_coneOf_iff R _).1 hxy
+  obtain ⟨m,hm,w,hw,he⟩:=(zz03 R _).1 hxy
   let a:ZVec d:=fun i=>w (Fin.castAdd e i)
   let b:ZVec e:=fun i=>w (Fin.natAdd d i)
   have ha:(m:ℚ)• x=zToQ a:=by
@@ -7425,14 +7425,14 @@ theorem asymptoticallyDefinable_relImage
    (ha ▸ (coneOf P).smul_mem (by positivity:0≤(m:ℚ)) hx)
   have pair:Fin.append (n• a) (n• b)=n• w:=by
    apply partsExt <;> intro i <;> simp only [a,b,Fin.append_left,Fin.append_right,Pi.smul_apply]
-  refine (mem_coneOf_iff T y).2 ⟨n*m,Nat.mul_pos hn hm,n• b,
+  refine (zz03 T y).2 ⟨n*m,Nat.mul_pos hn hm,n• b,
    (hT _).2 ⟨_,hp,pair.symm ▸ R.nsmul_mem hw n⟩,?_⟩
   rw [Nat.cast_mul,← smul_smul,hb,zToQ_nsmul]
 private def coords (s:Fin e→ Fin d):ZVec d →+ ZVec e where
  toFun x:=x∘ s
  map_zero':=rfl
  map_add' _ _:=rfl
-theorem asymptoticallyDefinable_map {P:AddSubmonoid (ZVec d)}
+theorem zz0q {P:AddSubmonoid (ZVec d)}
   (hP:AsymptoticallyDefinable P) (f:ZVec d →+ ZVec e):
   AsymptoticallyDefinable (P.map f):=by
  let G:=(f.comp (coords (Fin.castAdd e)) - coords (Fin.natAdd d)).ker
@@ -7441,27 +7441,27 @@ theorem asymptoticallyDefinable_map {P:AddSubmonoid (ZVec d)}
   have h0:zToQ (Fin.append x y)∈ weakCone ∅ := by
    show ∀ a∈(∅ : Finset (QVec (d+e))),0≤ dotQ a (zToQ (Fin.append x y))
    simp
-  rw [mem_latticeConeIntersection,and_iff_left h0,AddMonoidHom.mem_ker,
+  rw [zz1h,and_iff_left h0,AddMonoidHom.mem_ker,
    AddMonoidHom.sub_apply,sub_eq_zero]
   change f (fun i=>Fin.append x y (Fin.castAdd e i)) =
    (fun i=>Fin.append x y (Fin.natAdd d i))↔ _
   simp only [Fin.append_left,Fin.append_right]
- apply asymptoticallyDefinable_relImage P R _ hP
-  (fgFormula (coneOf_fg (group_inter_fgCone_fg G (weakFG ∅))))
+ apply zz0z P R _ hP
+  (fgFormula (coneOf_fg (zz3f G (weakFG ∅))))
  intro y
  change (∃ x∈ P,f x=y)↔ _
  simp only [graph]
-theorem asymptoticallyDefinable_restrict {P:AddSubmonoid (ZVec d)}
+theorem zz2o {P:AddSubmonoid (ZVec d)}
   (hP:AsymptoticallyDefinable P) {C:RatCone d} (hC:C.FG):
   AsymptoticallyDefinable (P ⊓ C.toAddSubmonoid.comap zToQ):=by
- apply asymptoticallyDefinable_inf hP
+ apply zz1k hP
  let M:=C.toAddSubmonoid.comap zToQ
  have he:coneOf M=C:=by
-  refine le_antisymm (coneOf_le_of_mem M C fun _ h=>h) ?_
+  refine le_antisymm (zz0j M C fun _ h=>h) ?_
   intro x hx
-  obtain ⟨n,hn,z,hz⟩:=integer_multiple x
+  obtain ⟨n,hn,z,hz⟩:=zz3w x
   have hzC:zToQ z∈ C:=by rw [hz]; exact C.smul_mem (by positivity) hx
-  exact (mem_coneOf_iff M x).2 ⟨n,hn,z,hzC,hz.symm⟩
+  exact (zz03 M x).2 ⟨n,hn,z,hzC,hz.symm⟩
  change RatDefinableCone (coneOf M)
  rw [he]
  exact fgFormula hC
@@ -7486,14 +7486,14 @@ private theorem closureFG {C:RatCone d} (h:RatDefinableCone C):C.topologicalClos
  have limit (s) (hs:s∈ B):K s≤ C.topologicalClosure:=by
   obtain ⟨y,hy⟩:=inhabited s hs
   intro x hx
-  apply (RatCone.mem_topologicalClosure C x).2
+  apply (RatCone.zz0k C x).2
   apply rayClosure (y:=y)
   intro n
   apply (cover _).2
   refine ⟨s,hs,fun i=>?_⟩
   have hl:=(memK s x).1 hx i
   have hr:=hy i
-  rw [dotAdd,dotQ_smul_right]
+  rw [dotAdd,zz0o]
   have hn:=eps_pos n
   unfold cut at hr ⊢
   split_ifs at hr ⊢ <;> positivity
@@ -7501,22 +7501,22 @@ private theorem closureFG {C:RatCone d} (h:RatDefinableCone C):C.topologicalClos
  have contains:(C:Set (QVec d))⊆ coneSpan (D:Set (QVec d)):=by
   intro x hx
   obtain ⟨s,hs,hc⟩:=(cover x).1 hx
-  apply coneSpan_mono (S:=(G s:Set (QVec d))) (fun b hb=>Finset.mem_biUnion.2 ⟨s,hs,hb⟩)
+  apply zz9m (S:=(G s:Set (QVec d))) (fun b hb=>Finset.mem_biUnion.2 ⟨s,hs,hb⟩)
   rw [hG s]
   exact inside s x hc
  refine ⟨D,le_antisymm (coneSpan_le.2 ?_)
-  (closure_minimal contains (fg_cone_closed (show (coneSpan (D:Set (QVec d))).FG from ⟨D,rfl⟩)))⟩
+  (closure_minimal contains (zz3i (show (coneSpan (D:Set (QVec d))).FG from ⟨D,rfl⟩)))⟩
  intro g hg
  obtain ⟨s,hs,hm⟩:=Finset.mem_biUnion.1 hg
  apply limit s hs
  rw [← hG s]
- exact subset_coneSpan _ hm
-theorem closedLin_fg {P:AddSubmonoid (ZVec d)}
+ exact zz0a _ hm
+theorem zzae {P:AddSubmonoid (ZVec d)}
   (hP:AsymptoticallyDefinable P):(closedLin P).FG:=by
  have he:closedLin P=latticeConeIntersection (groupHull P) (coneOf P).topologicalClosure:=
   SetLike.ext fun _=>Iff.rfl
  rw [he]
- exact group_inter_fgCone_fg _ (closureFG hP)
+ exact zz3f _ (closureFG hP)
 private theorem pieceForm (b:QVec d) {V:Set (QVec d)} (hV:HasConeFormula V):
   HasConeFormula {x:QVec d | ∃ t:ℚ,0< t∧ x - t• b∈ V}:=by
  have pos:HasConeFormula {u:QVec 1 | 0< u 0}:=by
@@ -7525,7 +7525,7 @@ private theorem pieceForm (b:QVec d) {V:Set (QVec d)} (hV:HasConeFormula V):
  refine projectAnd (leftPair d pos) (pullPair hV (fun (u:QVec 1) x=>x - u 0• b)
   (fun a=>Fin.append (fun _:Fin 1 => -dotQ a b) a) ?_) ?_
  ·intro a u x
-  rw [dotPair,dotSub,dotQ_smul_right]
+  rw [dotPair,dotSub,zz0o]
   simp only [dotQ,Fin.sum_univ_one]
   ring
  ·intro x
@@ -7533,16 +7533,16 @@ private theorem pieceForm (b:QVec d) {V:Set (QVec d)} (hV:HasConeFormula V):
 private theorem absorbPiece {P D:AddSubmonoid (ZVec d)} {a:ZVec d}
     (h:∀ q∈ D,a+ q∈ P) {w:QVec d} (hw:w∈ coneOf D):
     zToQ a+ w∈ coneOf P:=by
-  obtain ⟨n,hn,q,hq,he⟩:=(mem_coneOf_iff D _).1 hw
+  obtain ⟨n,hn,q,hq,he⟩:=(zz03 D _).1 hw
   have ha:a∈ P:=by simpa using h 0 D.zero_mem
-  refine (mem_coneOf_iff P _).2 ⟨n,hn,n• a+ q,?_,?_⟩
+  refine (zz03 P _).2 ⟨n,hn,n• a+ q,?_,?_⟩
   · cases n with
     | zero=>omega
     | succ m =>
       rw [succ_nsmul,add_assoc]
       exact P.add_mem (P.nsmul_mem ha m) (h q hq)
   · rw [smul_add,he,map_add,zToQ_nsmul]
-theorem almostSemilinear_periodic_asymptoticallyDefinable
+theorem zz0u
   (P:AddSubmonoid (ZVec d)) (h:AlmostSemilinear (P:Set (ZVec d))):
   AsymptoticallyDefinable P:=by
  obtain ⟨k,a,D,hD,hP⟩:=h
@@ -7552,7 +7552,7 @@ theorem almostSemilinear_periodic_asymptoticallyDefinable
    SetLike.mem_coe]
  let S (i:Fin k):={x:QVec d | ∃ t:ℚ,0< t∧ x - t• zToQ (a i)∈ coneOf (D i)}
  have cert i:HasConeFormula (S i):=pieceForm _ (hD i)
- apply formulaCongr (someForm Finset.univ S cert)
+ apply zz3q (someForm Finset.univ S cert)
  intro x
  constructor
  ·intro hx
@@ -7560,7 +7560,7 @@ theorem almostSemilinear_periodic_asymptoticallyDefinable
   obtain ⟨i,q,hq,rfl⟩:=(pieces z).1 hz
   refine ⟨i,Finset.mem_univ _,(n:ℚ)⁻¹,by positivity,?_⟩
   rw [map_add,smul_add,add_sub_cancel_left]
-  exact (coneOf (D i)).smul_mem (by positivity) (zToQ_mem_coneOf hq)
+  exact (coneOf (D i)).smul_mem (by positivity) (zz05 hq)
  ·rintro ⟨i,_,t,ht,hv⟩
   have h:=absorbPiece (P:=P) (D:=D i) (a:=a i)
    (fun q hq=>(pieces _).2 ⟨i,q,hq,rfl⟩)
@@ -7569,12 +7569,12 @@ theorem almostSemilinear_periodic_asymptoticallyDefinable
   simp only [smul_add,smul_smul,mul_inv_cancel₀ ht.ne',one_smul] at hx
   simp only [add_sub_cancel] at hx
   exact hx
-theorem AlmostSemilinear.image_addMonoidHom {S:Set (ZVec d)}
+theorem AlmostSemilinear.zz2m {S:Set (ZVec d)}
   (h:AlmostSemilinear S) (f:ZVec d →+ ZVec e):
   AlmostSemilinear (f '' S):=by
  obtain ⟨k,a,D,hD,rfl⟩:=h
  refine ⟨k,fun i=>f (a i),fun i=>(D i).map f,
-  fun i=>asymptoticallyDefinable_map (hD i) f,?_⟩
+  fun i=>zz0q (hD i) f,?_⟩
  simp only [Set.image_iUnion,Set.image_add f,Set.image_singleton]
  rfl
 theorem AlmostSemilinear.translate {S:Set (ZVec d)}
@@ -7594,7 +7594,7 @@ private theorem finiteCore (P:AddSubmonoid (ZVec d)):
   obtain ⟨s,hs,he⟩:=(Submodule.fg_span_iff_fg_span_finset_subset (R:=ℤ)
     (P:Set (ZVec d))).1 (IsNoetherian.noetherian V)
   let M:=AddSubmonoid.closure (s:Set (ZVec d))
-  obtain ⟨k,b,hb⟩:=finset_range s
+  obtain ⟨k,b,hb⟩:=zz3r s
   have hm i:b i∈ M:=AddSubmonoid.subset_closure (hb ▸ Set.mem_range_self i)
   have hG:groupHull P≤ V.toAddSubgroup:=
     (AddSubgroup.closure_le _).2 fun _ hx=>Submodule.subset_span hx
@@ -7622,17 +7622,17 @@ private theorem buffered {P M:AddSubmonoid (ZVec d)} (hle:M≤ P) (hfg:M.FG)
   {p:ZVec d} (hp:p∈ M) (hit:∀ g∈ groupHull P,∃ r:ℕ,g+ r• p∈ M)
   {q:ZVec d} (hq:q∈ closedLin P):zToQ (p+q)∈ coneOf P:=by
  classical
- obtain ⟨E,rows⟩:=fg_finite_rational_halfspaces (coneOf_fg hfg)
- obtain ⟨hqg,hqc⟩:=(mem_closedLin P q).1 hq
+ obtain ⟨E,rows⟩:=zz0n (coneOf_fg hfg)
+ obtain ⟨hqg,hqc⟩:=(zz0c P q).1 hq
  have ann {a} (ha:a∈ E) (hz:dotQ a (zToQ p)=0):
    ∀ g∈ groupHull P,dotQ a (zToQ g)=0:=by
   have nn (g) (hg:g∈ groupHull P):0≤ dotQ a (zToQ g):=by
    obtain ⟨r,hr⟩:=hit g hg
-   simpa only [map_add,zToQ_nsmul,dotAdd,dotQ_smul_right,hz,mul_zero,add_zero]
-    using (rows _).1 (zToQ_mem_coneOf hr) a ha
+   simpa only [map_add,zToQ_nsmul,dotAdd,zz0o,hz,mul_zero,add_zero]
+    using (rows _).1 (zz05 hr) a ha
   intro g hg
   have neg:=nn (-g) ((groupHull P).neg_mem hg)
-  rw [map_neg,dotQ_comm,dotQ_neg_left,dotQ_comm] at neg
+  rw [map_neg,dotQ_comm,zz10,dotQ_comm] at neg
   linarith [nn g hg]
  let U:Set (QVec d) := ⋂ a : ↥E,
   {y | 0< dotQ a.1 (zToQ p)→ dotQ a.1 y< dotQ a.1 (zToQ (p+q))}
@@ -7657,10 +7657,10 @@ private theorem buffered {P M:AddSubmonoid (ZVec d)} (hle:M≤ P) (hfg:M.FG)
   intro a ha
   rw [dotSub]
   apply sub_nonneg.2
-  rcases ((rows _).1 (zToQ_mem_coneOf hp) a ha).lt_or_eq with h | h
+  rcases ((rows _).1 (zz05 hp) a ha).lt_or_eq with h | h
   ·exact (Set.mem_iInter.1 hyU ⟨a,ha⟩ h).le
   ·obtain ⟨n,_,z,hz,rfl⟩:=fraction hy
-   rw [dotQ_smul_right,ann ha h.symm z (mem_groupHull_of_mem hz),map_add,dotAdd,
+   rw [zz0o,ann ha h.symm z (zz09 hz),map_add,dotAdd,
     ann ha h.symm q hqg,← h]
    simp
  have hm:=(coneOf P).add_mem (coneOf_mono hle hd) hy
@@ -7687,7 +7687,7 @@ private theorem rayFromStep (P:AddSubmonoid (ZVec d)) {x:ZVec d}
  rw [add_assoc,← add_nsmul,show r i+(R - r i+ n/N)=R+ n/N by omega,
   ← mul_smul,add_assoc,← add_nsmul,count] at hm
  exact hm
-theorem exists_center_translate (P:AddSubmonoid (ZVec d)):
+theorem zz63 (P:AddSubmonoid (ZVec d)):
     ∃ p∈ P,∀ g∈ groupHull P,
       ∀ x∈({p}+(closedLin P:Set (ZVec d))),
         ∃ r:ℕ,∀ n:ℕ,g+(r+ n)• x∈ P:=by
@@ -7709,13 +7709,13 @@ theorem exists_center_translate (P:AddSubmonoid (ZVec d)):
       dsimp [w]
       abel
     apply rayFromStep P (N:=k+1) _ (Nat.succ_pos k) (step.symm ▸ P.add_mem hp' hw') _ g hg
-    · exact (groupHull P).add_mem (mem_groupHull_of_mem (P.add_mem hp' hp')) ((mem_closedLin P q).1 hq).1
+    · exact (groupHull P).add_mem (zz09 (P.add_mem hp' hp')) ((zz0c P q).1 hq).1
     · intro z hz
       obtain ⟨r,hr⟩:=hit z hz
       refine ⟨r,?_⟩
       rw [step,nsmul_add,← add_assoc]
       exact P.add_mem (hle hr) (P.nsmul_mem hw' r)
-theorem closedLin_le_of_translate {P Q:AddSubmonoid (ZVec d)}
+theorem zz5a {P Q:AddSubmonoid (ZVec d)}
   {a:ZVec d} (h:{a}+(P:Set (ZVec d))⊆ Q):
   closedLin P≤ closedLin Q:=by
  have shift (p) (hp:p∈ P):a+p∈ Q:=h ⟨a,rfl,p,hp,rfl⟩
@@ -7723,22 +7723,22 @@ theorem closedLin_le_of_translate {P Q:AddSubmonoid (ZVec d)}
  have grp:groupHull P≤ groupHull Q:=by
   apply (AddSubgroup.closure_le _).2
   intro p hp
-  simpa using (groupHull Q).sub_mem (mem_groupHull_of_mem (shift p hp)) (mem_groupHull_of_mem ha)
+  simpa using (groupHull Q).sub_mem (zz09 (shift p hp)) (zz09 ha)
  have sub:coneOf P≤(coneOf Q).topologicalClosure:=by
-  apply coneOf_le_of_mem
+  apply zz0j
   intro p hp
-  apply ((coneOf Q).mem_topologicalClosure _).2
+  apply ((coneOf Q).zz0k _).2
   apply rayClosure (y:=zToQ a)
   intro n
   have hh:=(coneOf Q).smul_mem (eps_pos n).le
-   (zToQ_mem_coneOf (shift _ (P.nsmul_mem hp (n+1))))
+   (zz05 (shift _ (P.nsmul_mem hp (n+1))))
   simp only [map_add,zToQ_nsmul,smul_add,smul_smul,eps,
    inv_mul_cancel₀ (by positivity:((n+1:ℕ):ℚ)≠0),one_smul] at hh
   rwa [add_comm]
  intro x hx
- obtain ⟨hg,hc⟩:=(mem_closedLin P x).1 hx
- exact (mem_closedLin Q x).2 ⟨grp hg,closure_minimal
-  (fun y hy=>((coneOf Q).mem_topologicalClosure y).1 (sub hy)) isClosed_closure hc⟩
+ obtain ⟨hg,hc⟩:=(zz0c P x).1 hx
+ exact (zz0c Q x).2 ⟨grp hg,closure_minimal
+  (fun y hy=>((coneOf Q).zz0k y).1 (sub hy)) isClosed_closure hc⟩
 end BvasReach.M4
 end
 section
@@ -7754,7 +7754,7 @@ def CanReach (A:List (ZVec d)):NVec d→ NVec d→ Prop:=
  Relation.ReflTransGen (Step A)
 def ReachSet (V:VAS d):Set (NVec d):=
  {y | ∃ x∈ V.init,CanReach V.actions x y}
-theorem canReach_trans {A:List (ZVec d)} {x y z:NVec d}
+theorem zz0i {A:List (ZVec d)} {x y z:NVec d}
   (h₁:CanReach A x y) (h₂:CanReach A y z):CanReach A x z:=
  Relation.ReflTransGen.trans h₁ h₂
 end VAS
@@ -7769,7 +7769,7 @@ variable {d:ℕ}
 def VASGeometry:Prop:=
   ∀ (n:ℕ) (V:VAS n) (T:Set (NVec n)),IsSemilinearSet T →
     AlmostSemilinear (zImage (V.ReachSet∩ T))
-theorem section_inter_almostSemilinear (hV:VASGeometry) {X:Set (NVec d)}
+theorem zz36 (hV:VASGeometry) {X:Set (NVec d)}
   (hX:IsVASSection X) (S:Set (NVec d)) (hS:IsSemilinearSet S):
   AlmostSemilinear (zImage (X∩ S)):=by
  obtain ⟨e,V,z,hXV⟩:=hX
@@ -7800,7 +7800,7 @@ theorem section_inter_almostSemilinear (hV:VASGeometry) {X:Set (NVec d)}
   {toFun:=fun v i=>v (Fin.castAdd e i)
    map_zero':=rfl
    map_add':=fun _ _=>rfl }
- have hs:=(hV (d+ e) V _ hL).image_addMonoidHom p
+ have hs:=(hV (d+ e) V _ hL).zz2m p
  have hproj:(fun v:NVec (d+ e)=>fun i=>v (Fin.castAdd e i)) ''
    (V.ReachSet∩(fun x=>Fin.append x z) '' S)=X∩ S:=by
   ext x
@@ -7860,7 +7860,7 @@ private theorem coversEmpty:Covers A []=CanReach A:=by
    (motive:=fun s _=>Covers A [] s y) h ⟨[], .nil _, .nil⟩ ?_
   rintro s u ⟨a,ha,he⟩ _ ⟨k,ht,_⟩
   exact ⟨(a,u) :: k, .cons ha he ht, .nil⟩
-theorem canReach_iff_executes (x y:NVec d):
+theorem zz02 (x y:NVec d):
   CanReach A x y↔ ∃ w,Executes A x w y:=by
  rw [← coversEmpty]
  constructor
@@ -7879,12 +7879,12 @@ private theorem admitsStep (x y:NVec d) (a:ZVec d) (w:Word d):
         using h (j+1) (Nat.succ_le_succ hj) i
     · intro h j hj i
       cases j with
-      | zero=>simp [natToInt_apply]
+      | zero=>simp [zz0h]
       | succ j =>
         simpa only [List.take_succ_cons,List.sum_cons,Pi.add_apply,add_assoc]
           using h j (Nat.le_of_succ_le_succ hj) i
   simp only [Admits,List.forall_mem_cons,List.sum_cons,tail,add_assoc,and_assoc]
-theorem executes_iff_prefixes (x y:NVec d) (w:Word d):
+theorem zz1m (x y:NVec d) (w:Word d):
     Executes A x w y ↔
       (∀ a∈ w,a∈ A)∧ natToInt y=natToInt x+ w.sum ∧
       ∀ j≤ w.length,∀ i:Fin d,0≤ natToInt x i+(w.take j).sum i:=by
@@ -7892,12 +7892,12 @@ theorem executes_iff_prefixes (x y:NVec d) (w:Word d):
   constructor
   · rintro ⟨ms,rfl,h⟩
     induction h with
-    | nil=>simp [Admits,Tests,natToInt_apply]
+    | nil=>simp [Admits,Tests,zz0h]
     | cons ha he _ ih=>exact (admitsStep _ _ _ _).2 ⟨ha,he ▸ ih⟩
   · induction w generalizing x with
     | nil =>
       intro h
-      obtain rfl:y=x:=natToInt_injective (by simpa using h.2.1)
+      obtain rfl:y=x:=zz06 (by simpa using h.2.1)
       exact ⟨[],rfl, .nil _⟩
     | cons a w ih =>
       intro h
@@ -7914,37 +7914,37 @@ theorem executes_iff_prefixes (x y:NVec d) (w:Word d):
 private theorem shiftEq {x y:NVec d} {a:ZVec d}
   (h:natToInt y=natToInt x+ a) (t:NVec d):
   natToInt (y+ t)=natToInt (x+ t)+ a:=by
- simp only [natToInt_add,h,add_right_comm]
-theorem executes_translate {x y:NVec d} {w:Word d}
+ simp only [zz0g,h,add_right_comm]
+theorem zz1f {x y:NVec d} {w:Word d}
   (hw:Executes A x w y) (t:NVec d):
   Executes A (x+ t) w (y+ t):=by
- obtain ⟨ha,he,hp⟩:=(executes_iff_prefixes _ _ _).1 hw
- refine (executes_iff_prefixes _ _ _).2 ⟨ha,shiftEq he t,?_⟩
+ obtain ⟨ha,he,hp⟩:=(zz1m _ _ _).1 hw
+ refine (zz1m _ _ _).2 ⟨ha,shiftEq he t,?_⟩
  intro j hj i
  have h:=hp j hj i
- simp only [Pi.add_apply,natToInt_apply] at h ⊢
+ simp only [Pi.add_apply,zz0h] at h ⊢
  omega
 private theorem joinTrace {x y z:NVec d} {m n:List (Mark d)} (h:Trace A x m y):
   Trace A y n z→ Trace A x (m ++ n) z:=by
  induction h with
  | nil=>exact id
  | cons ha he _ ih=>exact fun k => .cons ha he (ih k)
-private theorem executeTogether {c u v s t:NVec d} {p q:Word d}
+private theorem zz7j {c u v s t:NVec d} {p q:Word d}
   (h:Executes A (c+ u) p (c+ v)) (k:Executes A (c+ s) q (c+ t)):
   Executes A (c+(u+ s)) (p ++ q) (c+(v+ t)):=by
- obtain ⟨m,hm,h₁⟩:=executes_translate h s
- obtain ⟨n,hn,h₂⟩:=executes_translate k v
+ obtain ⟨m,hm,h₁⟩:=zz1f h s
+ obtain ⟨n,hn,h₂⟩:=zz1f k v
  rw [show c+ s+ v=c+ v+ s by ac_rfl] at h₂
  exact ⟨m ++ n,by simp only [List.map_append,hm,hn],
   by simpa only [add_assoc,add_comm,add_left_comm] using joinTrace h₁ h₂⟩
-theorem executes_repeat {c x y:NVec d} {w:Word d}
+theorem zz7i {c x y:NVec d} {w:Word d}
     (hw:Executes A (c+ x) w (c+ y)) (n:ℕ):
     Executes A (c+ n• x) (List.replicate n w).flatten (c+ n• y):=by
   induction n with
   | zero=>simpa using (show Executes A c [] c from ⟨[],rfl, .nil _⟩)
   | succ n ih =>
     simpa only [List.replicate_succ,List.flatten_cons,succ_nsmul,add_comm]
-      using executeTogether hw ih
+      using zz7j hw ih
 theorem runLE_wqo (A:List (ZVec d)):
   WellQuasiOrdered (RunLE (A:=A)):=by
  letI:IsPreorder (Mark d) MarkLE:=
@@ -7978,13 +7978,13 @@ def offsetPairs (A:List (ZVec d)) (c:NVec d):Set (ZVec (d+ d)):=
  {z | ∃ u v:NVec d,z=natToInt (Fin.append u v)∧ CanReach A (c+ u) (c+ v)}
 def Transformer (A:List (ZVec d)) (c:NVec d):AddSubmonoid (ZVec (d+ d)) where
  carrier:=offsetPairs A c
- zero_mem':=⟨0,0,by rw [appendZero,natToInt_zero],ReflTransGen.refl⟩
+ zero_mem':=⟨0,0,by rw [appendZero,zz68],ReflTransGen.refl⟩
  add_mem':=by
   rintro _ _ ⟨u,v,rfl,h⟩ ⟨s,t,rfl,k⟩
-  obtain ⟨p,hp⟩:=(canReach_iff_executes _ _).1 h
-  obtain ⟨q,hq⟩:=(canReach_iff_executes _ _).1 k
-  exact ⟨u+s,v+t,by rw [appendAdd,natToInt_add],
-   (canReach_iff_executes _ _).2 ⟨_,executeTogether hp hq⟩⟩
+  obtain ⟨p,hp⟩:=(zz02 _ _).1 h
+  obtain ⟨q,hq⟩:=(zz02 _ _).1 k
+  exact ⟨u+s,v+t,by rw [appendAdd,zz0g],
+   (zz02 _ _).2 ⟨_,zz7j hp hq⟩⟩
 def relComp (R S:AddSubmonoid (ZVec (d+ d))):AddSubmonoid (ZVec (d+ d)) where
  carrier:={z | ∃ x y t:ZVec d,z=Fin.append x t ∧
   Fin.append x y∈ R∧ Fin.append y t∈ S}
@@ -8001,7 +8001,7 @@ private def Models (R:AddSubmonoid (ZVec (d+ d))) (P:NVec d→ NVec d→ Prop):=
  ∀ z,z∈ R↔ ∃ u v,z=natToInt (Fin.append u v)∧ P u v
 private theorem castParts {x y:ZVec d} {u v:NVec d}:
   Fin.append x y=natToInt (Fin.append u v)↔ x=natToInt u∧ y=natToInt v:=by
- simp only [funext_iff,Fin.forall_fin_add,Fin.append_left,Fin.append_right,natToInt_apply]
+ simp only [funext_iff,Fin.forall_fin_add,Fin.append_left,Fin.append_right,zz0h]
 private theorem modelsComp {R S:AddSubmonoid (ZVec (d+ d))} {P Q}
   (h:Models R P) (k:Models S Q):Models (relComp R S) (Comp P Q):=by
  intro z
@@ -8011,7 +8011,7 @@ private theorem modelsComp {R S:AddSubmonoid (ZVec (d+ d))} {P Q}
   obtain ⟨j,v,hj,hq⟩:=(k _).1 ht
   obtain ⟨rfl,rfl⟩:=castParts.1 hi
   obtain ⟨he,rfl⟩:=castParts.1 hj
-  cases natToInt_injective he
+  cases zz06 he
   exact ⟨u,v,castParts.2 ⟨rfl,rfl⟩,i,hp,hq⟩
  ·rintro ⟨u,v,rfl,i,hp,hq⟩
   have pair (s t:NVec d) := @castParts d (natToInt s) (natToInt t) s t
@@ -8035,7 +8035,7 @@ private theorem firstMatch {c b x z:NVec d} {a:ZVec d} {k ms:List (Mark d)}
       change a=act∧ b≤ B at hm
       obtain ⟨rfl,hle⟩:=hm
       obtain ⟨t,rfl⟩:=exists_add_of_le hle
-      have hx:x=c+t:=natToInt_injective (add_right_cancel (hs.symm.trans (shiftEq hb t)))
+      have hx:x=c+t:=zz06 (add_right_cancel (hs.symm.trans (shiftEq hb t)))
       subst x
       exact ⟨t,ReflTransGen.refl,rest,ht,em⟩
     | cons_right em =>
@@ -8069,7 +8069,7 @@ private theorem foldModel {c f:NVec d} {ms} (h:Trace A c ms f):
     intro R P hR
     rw [List.foldl_cons,coverStep ha he,← comp_assoc]
     exact ih (modelsComp hR (modelsGap A _))
-theorem mem_runPeriod_iff_extension (r:Run A) (z:ZVec (d+ d)):
+theorem zz1g (r:Run A) (z:ZVec (d+ d)):
     z∈ r.period↔ ∃ s:Run A,RunLE r s ∧
       natToInt s.ends=natToInt r.ends+ z:=by
   have h:=foldModel r.valid (R:=Transformer A r.src) (P:=Eq)
@@ -8080,14 +8080,14 @@ theorem mem_runPeriod_iff_extension (r:Run A) (z:ZVec (d+ d)):
   · rintro ⟨u,v,rfl,k,ht,e⟩
     refine ⟨⟨_,_,k,ht⟩,⟨le_self_add,le_self_add,e⟩,?_⟩
     change natToInt (Fin.append (r.src+u) (r.dst+v))=_
-    rw [appendAdd,natToInt_add]
+    rw [appendAdd,zz0g]
     rfl
   · rintro ⟨s,⟨hs,hd,e⟩,he⟩
     obtain ⟨u,hu⟩:=exists_add_of_le hs
     obtain ⟨v,hv⟩:=exists_add_of_le hd
     refine ⟨u,v,?_,s.marks,?_,e⟩
     · exact add_left_cancel (by
-        simpa only [Run.ends,hu,hv,appendAdd,natToInt_add] using he.symm)
+        simpa only [Run.ends,hu,hv,appendAdd,zz0g] using he.symm)
     · simpa only [← hu,← hv] using s.valid
 end BvasReach.M4.VAS
 end
@@ -8119,20 +8119,20 @@ private theorem bound_iff {i:Fin d}:
  simp [bounded]
 private theorem shiftReach {x y:NVec d} (h:CanReach A x y) (t:NVec d):
   CanReach A (x+ t) (y+ t):=by
- obtain ⟨w,hw⟩:=(canReach_iff_executes _ _).1 h
- exact (canReach_iff_executes _ _).2 ⟨w,executes_translate hw t⟩
+ obtain ⟨w,hw⟩:=(zz02 _ _).1 h
+ exact (zz02 _ _).2 ⟨w,zz1f hw t⟩
 private theorem insertVisit {q h:NVec d} (hq:q∈ g.visited) (hh:h∈ g.intra):
   q+ h∈ g.visited:=by
  obtain ⟨n,a,b⟩:=hq
  obtain ⟨m,u,v⟩:=hh
- refine ⟨m+ n,canReach_trans ?_ (shiftReach a h),canReach_trans (shiftReach b h) ?_⟩
+ refine ⟨m+ n,zz0i ?_ (shiftReach a h),zz0i (shiftReach b h) ?_⟩
  ·simpa only [add_nsmul,add_assoc,add_comm,add_left_comm] using shiftReach u (n• g.input)
  ·simpa only [add_nsmul,add_assoc,add_comm,add_left_comm] using shiftReach v (n• g.output)
-private theorem capacityVisit:g.capacity∈ g.visited:=by
+private theorem zz69:g.capacity∈ g.visited:=by
  refine ⟨0,?_,?_⟩ <;> simp only [zero_smul,add_zero] <;> exact Relation.ReflTransGen.refl
 private def periods:AddSubmonoid (NVec d) where
  carrier:=g.intra
- zero_mem':=by change g.capacity+0∈ g.visited; simpa using g.capacityVisit
+ zero_mem':=by change g.capacity+0∈ g.visited; simpa using g.zz69
  add_mem':=by
   intro h k hh hk
   change g.capacity+(h+ k)∈ g.visited
@@ -8157,21 +8157,21 @@ private theorem comparable {q t:NVec d} (hq:q∈ g.visited) (ht:t∈ g.visited)
  let x:=m• g.input
  let y:=m• g.output
  refine ⟨v+ x+ y,⟨n+ m,?_,?_⟩,?_⟩
- ·apply canReach_trans (y:=(q+ v)+ x)
+ ·apply zz0i (y:=(q+ v)+ x)
   ·simpa only [x,add_nsmul,add_assoc] using shiftReach tin x
   ·simpa only [x,y,add_assoc,add_left_comm,add_comm] using shiftReach qout (v+ x)
- ·apply canReach_trans (y:=(q+ v)+ y)
+ ·apply zz0i (y:=(q+ v)+ y)
   ·simpa only [x,y,add_assoc,add_left_comm,add_comm] using shiftReach qin (v+ y)
   ·simpa only [y,add_nsmul,add_assoc] using shiftReach tout y
  ·intro i
   change q i+ v i≤ q i+(v i+ x i+ y i)
   omega
-theorem simultaneous_growth:
+theorem zz4d:
   ∃ h∈ g.intra,∀ i,h i=0↔ i∈ g.bounded:=by
  classical
  have hw:WellQuasiOrdered (fun x y:g.visited=>x.val≤ y.val):=
   fun f=>nvec_wqo d (fun n=>(f n).val)
- obtain ⟨B,basis⟩:=wqo_exists_finset_basis hw
+ obtain ⟨B,basis⟩:=zz0e hw
  have one (i:Fin d):∃ h:g.periods,h.val i=0→ i∈ g.bounded:=by
   by_cases ex:∃ h:g.periods,h.val i≠0
   ·obtain ⟨h,hh⟩:=ex
@@ -8244,7 +8244,7 @@ private theorem scaledRoot (n:ℕ):
   rw [Pi.add_apply,g.zeroBound (g.periods.nsmul_mem hv n) hi,add_zero]
  constructor <;> apply root <;> refine ⟨1,?_,?_⟩ <;>
   simp only [one_smul] <;> first | exact g.reachable | exact Relation.ReflTransGen.refl
-theorem projected_endpoints {r:Run A} (hr:r∈ g.runs):
+theorem zz8k {r:Run A} (hr:r∈ g.runs):
   projectState g.bounded r.src=g.special ∧
   projectState g.bounded r.dst=g.special:=by
  obtain ⟨n,hx,hy⟩:=hr
@@ -8253,7 +8253,7 @@ theorem projected_endpoints {r:Run A} (hr:r∈ g.runs):
 private theorem rigid {x t:NVec d} (hx:projectState g.bounded x∈ g.states)
   (ht:t∈ g.visited) (hle:x≤ t):∀ i∈ g.bounded,x i=t i:=by
  obtain ⟨q,hq,eq⟩:=hx
- obtain ⟨v,hv,zeros⟩:=g.simultaneous_growth
+ obtain ⟨v,hv,zeros⟩:=g.zz4d
  let m:=Finset.univ.sup q
  have lift:q≤ t+ m• v:=by
   intro i
@@ -8274,17 +8274,17 @@ private theorem rigid {x t:NVec d} (hx:projectState g.bounded x∈ g.states)
  omega
 private theorem traceReach {x z:NVec d} {l:List (Mark d)} (t:Trace A x l z):
   CanReach A x z:=
- (canReach_iff_executes _ _).2 ⟨l.map Prod.fst,l,rfl,t⟩
+ (zz02 _ _).2 ⟨l.map Prod.fst,l,rfl,t⟩
 private theorem asTrace {x z:NVec d} (h:CanReach A x z):∃ l,Trace A x l z:=by
- obtain ⟨_,l,_,ht⟩:=(canReach_iff_executes _ _).1 h
+ obtain ⟨_,l,_,ht⟩:=(zz02 _ _).1 h
  exact ⟨l,ht⟩
 private abbrev Fits (n:ℕ) (x z:NVec d):=
  CanReach A (g.entryAt n) x∧ CanReach A z (g.exitAt n)
 private theorem advance {n x y z a} (w:g.Fits n x z) (ha:a∈ A)
   (hxy:natToInt y=natToInt x+ a):g.Fits n y z:=
- ⟨canReach_trans w.1 (Relation.ReflTransGen.single (show Step A x y from ⟨a,ha,hxy⟩)),w.2⟩
+ ⟨zz0i w.1 (Relation.ReflTransGen.single (show Step A x y from ⟨a,ha,hxy⟩)),w.2⟩
 private theorem atStart {n x l z} (w:g.Fits n x z) (ht:Trace A x l z):
-  x∈ g.visited:=⟨n,w.1,canReach_trans (traceReach ht) w.2⟩
+  x∈ g.visited:=⟨n,w.1,zz0i (traceReach ht) w.2⟩
 private theorem fitsRun {r:Run A} (hr:r∈ g.runs):∃ n,g.Fits n r.src r.dst:=by
  obtain ⟨n,hs,ht⟩:=hr
  refine ⟨n,?_,?_⟩
@@ -8324,7 +8324,7 @@ private theorem maskCover (A:List (ZVec d)) (c:NVec d) (I:Finset (Fin d)):
   let S:={r:Run A | projectState I r.dst=projectState I c}
   have hw:WellQuasiOrdered (fun b r:S=>RunLE b.val r.val):=
     fun f=>runLE_wqo A (fun n=>(f n).val)
-  obtain ⟨B,basis⟩:=wqo_exists_finset_basis hw
+  obtain ⟨B,basis⟩:=zz0e hw
   refine ⟨B.image (fun b=>projectState I b.val.src),?_⟩
   intro g hc hI
   subst c
@@ -8338,7 +8338,7 @@ private theorem maskCover (A:List (ZVec d)) (c:NVec d) (I:Finset (Fin d)):
   have emb:RunLE b.val r:=hbr
   have root:projectState g.bounded b.val.dst∈ g.states:=by
     rw [show projectState g.bounded b.val.dst=g.special from b.property]
-    exact ⟨_,g.capacityVisit,rfl⟩
+    exact ⟨_,g.zz69,rfl⟩
   have fit:g.Fits n r.src r.dst:=⟨hin,Relation.ReflTransGen.refl⟩
   have src:=g.pullSuffix emb.2.2 b.val.valid r.valid fit root
   exact Finset.mem_image.mpr
@@ -8382,21 +8382,21 @@ private theorem covers (A:List (ZVec d)) (c:NVec d):
   obtain ⟨hs,ha,ht⟩:=g.incidence he
   exact Finset.mem_image.mpr ⟨(e.src,e.act,e.dst),Finset.mem_product.mpr
     ⟨hv hs,Finset.mem_product.mpr ⟨List.mem_toFinset.mpr ha,hv ht⟩⟩,rfl⟩
-theorem graph_finite:g.states.Finite∧ g.transitions.Finite:=by
+theorem zz7q:g.states.Finite∧ g.transitions.Finite:=by
  obtain ⟨V,E,cover⟩:=covers A g.capacity
  obtain ⟨hv,he⟩:=cover g rfl
  exact ⟨V.finite_toSet.subset hv,E.finite_toSet.subset he⟩
 noncomputable def graph:ProductionGraph d:=
- ⟨g.graph_finite.1.toFinset,g.graph_finite.2.toFinset⟩
+ ⟨g.zz7q.1.toFinset,g.zz7q.2.toFinset⟩
 private theorem vertex_iff {s}:s∈ g.graph.vertices↔ s∈ g.states:=
  Set.Finite.mem_toFinset _
 private theorem edge_iff {e}:e∈ g.graph.edges↔ e∈ g.transitions:=
  Set.Finite.mem_toFinset _
-theorem graph_incidence:
+theorem zz16:
   g.special∈ g.graph.vertices∧ ∀ e∈ g.graph.edges,
    e.src∈ g.graph.vertices∧ e.act∈ A∧ e.dst∈ g.graph.vertices:=by
  simp only [graph,Set.Finite.mem_toFinset]
- exact ⟨⟨_,g.capacityVisit,rfl⟩,fun _=>g.incidence⟩
+ exact ⟨⟨_,g.zz69,rfl⟩,fun _=>g.incidence⟩
 private theorem prependEdge (I:Finset (Fin d)) {u x p} (hp:Trace A u p x):
     ∀ {q z e},Trace A x q z→ e∈ projectedArcs I x q →
       ∃ l,Trace A u l z∧ e∈ projectedArcs I u l:=by
@@ -8418,13 +8418,13 @@ private theorem walkFit {n x l z} (t:Trace A x l z):
     let e:Arc d:=⟨projectState g.bounded x,a,projectState g.bounded y⟩
     refine Walk.cons (e:=e) (g.edge_iff.mpr ?_) (ih (g.advance w ha he))
     obtain ⟨p,hp⟩:=asTrace w.1
-    obtain ⟨q,hq⟩:=asTrace (canReach_trans (traceReach tail) w.2)
+    obtain ⟨q,hq⟩:=asTrace (zz0i (traceReach tail) w.2)
     have hm:e∈ projectedArcs g.bounded x ((a,y) :: q):=List.mem_cons.mpr (.inl rfl)
     obtain ⟨ms,hms,hm'⟩:=prependEdge g.bounded hp (Trace.cons ha he hq) hm
     exact ⟨⟨_,_,ms,hms⟩,⟨n,rfl,rfl⟩,hm'⟩
 theorem run_cycle {r:Run A} (hr:r∈ g.runs):
   Walk g.graph g.special (projectedArcs g.bounded r.src r.marks) g.special:=by
- obtain ⟨hs,ht⟩:=g.projected_endpoints hr
+ obtain ⟨hs,ht⟩:=g.zz8k hr
  obtain ⟨_,w⟩:=g.fitsRun hr
  simpa only [hs,ht] using g.walkFit r.valid w
 private theorem joinWalk {G:ProductionGraph d} {s t p} (h:Walk G s p t):
@@ -8461,7 +8461,7 @@ private theorem walkValue {s t p i} (hi:i∈ g.bounded) (hp:Walk g.graph s p t):
     refine ⟨n,hn,?_⟩
     simp only [List.map_cons,List.sum_cons,Pi.add_apply]
     omega
-theorem walk_coordinates {s:Vertex d} {p:List (Arc d)}
+theorem zzah {s:Vertex d} {p:List (Arc d)}
     (hp:Walk g.graph g.special p s):
     ∀ i∈ g.bounded,∃ n:ℕ,s i=(n:WithTop ℕ) ∧
       (n:ℤ)=natToInt g.capacity i+(p.map Arc.act).sum i:=by
@@ -8478,7 +8478,7 @@ noncomputable def productionDescription (g:ProductionTriple A):
   Finset.univ.filter (fun i=>0< g.output i)⟩
 def descriptions (A:List (ZVec d)) (c:NVec d):Set (ProductionDescription d):=
  {D | ∃ g:ProductionTriple A,g.capacity=c∧ productionDescription g=D}
-theorem productionDescriptions_finite (A:List (ZVec d)) (c:NVec d):
+theorem zz3m (A:List (ZVec d)) (c:NVec d):
     (descriptions A c).Finite:=by
   classical
   obtain ⟨V,E,cover⟩:=ProductionTriple.covers A c
@@ -8609,7 +8609,7 @@ theorem drain (g:ProductionTriple A) (n:ℕ):
       simp only [Pi.add_apply,Finset.sum_add_distrib,h1]
     have lt:(∑ i,l i)< n:=by omega
     obtain ⟨p,r,hp,splitL,balanced,skipP⟩:=
-      ih _ lt l c.val.dst b (g.graph_incidence.2 _ c.property).2.2 le_rfl (by
+      ih _ lt l c.val.dst b (g.zz16.2 _ c.property).2.2 le_rfl (by
         intro s hs
         have h:=law s hs
         rw [read_chip] at h
@@ -8659,7 +8659,7 @@ theorem positiveCircuit (g:ProductionTriple A) (k:EdgeIndex g.graph→ ℕ)
   ∃ p,Walk g.graph g.special p g.special∧ counts g.graph p=k:=by
  classical
  obtain ⟨p,r,hp,splitK,_,skip⟩:=
-  drain g _ k _ _ g.graph_incidence.1 le_rfl law
+  drain g _ k _ _ g.zz16.1 le_rfl law
  let V:=g.special :: p.map Arc.dst
  have dry (i:EdgeIndex g.graph) (h:i.val.src∈ V):r i=0:=by
   by_contra hn
@@ -8678,7 +8678,7 @@ theorem positiveCircuit (g:ProductionTriple A) (k:EdgeIndex g.graph→ ℕ)
   | nil=>exact id
   | cons he _ ih=>exact fun hs=>ih (step _ he hs)
  refine ⟨p,hp,funext fun i=>?_⟩
- obtain ⟨q,hq⟩:=g.graph_connected _ g.graph_incidence.1 _ (g.graph_incidence.2 _ i.2).1
+ obtain ⟨q,hq⟩:=g.graph_connected _ g.zz16.1 _ (g.zz16.2 _ i.2).1
  simpa only [Pi.add_apply,dry i (along hq List.mem_cons_self),add_zero] using
   (congrFun splitK i).symm
 def Measured (g:ProductionTriple A) (n:ℕ) (p:List (Arc d)):=
@@ -8702,21 +8702,21 @@ theorem measureRun (g:ProductionTriple A) (r:Run A) (n:ℕ)
  rw [coord_sum]
  exact_mod_cast (show delta i=(n:ℤ)*((g.output i:ℤ) - (g.input i:ℤ)) by
   rw [mul_sub]; linarith only [h])
-theorem measureReach (g:ProductionTriple A) (n:ℕ)
+theorem zza9 (g:ProductionTriple A) (n:ℕ)
   (h:CanReach A (g.capacity+ n• g.input) (g.capacity+ n• g.output)):
   ∃ p,Measured g n p:=by
- obtain ⟨_,ms,_,hm⟩:=(canReach_iff_executes _ _).mp h
+ obtain ⟨_,ms,_,hm⟩:=(zz02 _ _).mp h
  exact ⟨_,measureRun g ⟨_,_,ms,hm⟩ n rfl rfl⟩
 theorem cover (g:ProductionTriple A) (S:Finset (EdgeIndex g.graph)):
     ∃ n p,0< n∧ Measured g n p∧ ∀ e∈ S,e.val∈ p:=by
   classical
   induction S using Finset.induction_on with
   | empty =>
-    obtain ⟨p,hp⟩:=measureReach g 1 (by simpa using g.reachable)
+    obtain ⟨p,hp⟩:=zza9 g 1 (by simpa using g.reachable)
     exact ⟨1,p,by decide,hp,by simp⟩
   | @insert e S _ ih =>
     obtain ⟨n,p,hn,hp,hall⟩:=ih
-    have he:e.val∈ g.transitions:=g.graph_finite.2.mem_toFinset.mp e.property
+    have he:e.val∈ g.transitions:=g.zz7q.2.mem_toFinset.mp e.property
     obtain ⟨r,⟨k,hs,ht⟩,hit⟩:=he
     have hq:=measureRun g r k hs ht
     refine ⟨n+ k,p ++ _,by omega,⟨joinWalk hp.1 hq.1,fun i=>?_⟩,?_⟩
@@ -8763,9 +8763,9 @@ theorem walkFacts (g:ProductionTriple A) (hp:Walk g.graph a p b):
   | @nil s hs=>exact ⟨by simp,fun j=>⟨s,by simpa using (Walk.nil (G:=g.graph) hs)⟩⟩
   | @cons e p t he _ ih =>
     constructor
-    · exact List.forall_mem_cons.mpr ⟨(g.graph_incidence.2 e he).2.1,ih.1⟩
+    · exact List.forall_mem_cons.mpr ⟨(g.zz16.2 e he).2.1,ih.1⟩
     · rintro (_ | j)
-      · exact ⟨_,by simpa using (Walk.nil (G:=g.graph) (g.graph_incidence.2 e he).1)⟩
+      · exact ⟨_,by simpa using (Walk.nil (G:=g.graph) (g.zz16.2 e he).1)⟩
       · obtain ⟨u,hu⟩:=ih.2 j
         exact ⟨u,by simpa using Walk.cons he hu⟩
 theorem pump (g:ProductionTriple A) (stock a b:NVec d)
@@ -8780,7 +8780,7 @@ theorem pump (g:ProductionTriple A) (stock a b:NVec d)
   let c:=g.capacity+ m• stock
   obtain ⟨labels,walks⟩:=walkFacts g hp
   have one:Executes A (c+ a) w (c+ b):=by
-    apply (executes_iff_prefixes _ _ _).2
+    apply (zz1m _ _ _).2
     refine ⟨labels,?_,?_⟩
     · funext i
       have h:=he i
@@ -8794,9 +8794,9 @@ theorem pump (g:ProductionTriple A) (stock a b:NVec d)
       simp only [Nat.cast_add]
       by_cases hi:i∈ g.bounded
       · obtain ⟨u,hu⟩:=walks j
-        obtain ⟨n,_,hn⟩:=g.walk_coordinates hu i hi
+        obtain ⟨n,_,hn⟩:=g.zzah hu i hi
         have:(n:ℤ)=(g.capacity i:ℤ)+(w.take j).sum i:=by
-          simpa only [w,List.map_take,natToInt_apply] using hn
+          simpa only [w,List.map_take,zz0h] using hn
         omega
       · let t:Fin (p.length+1)× Fin d:=(⟨j,by omega⟩,i)
         have hd:debt t≤ m:=(Finset.le_sup (f:=debt) (Finset.mem_univ t)).trans
@@ -8805,18 +8805,18 @@ theorem pump (g:ProductionTriple A) (stock a b:NVec d)
         have:(-((w.take j).sum i)).toNat≤(m• stock) i:=
           hd.trans (by simpa only [Pi.smul_apply,smul_eq_mul] using Nat.le_mul_of_pos_right m pos)
         omega
-  refine ⟨m,Nat.zero_lt_succ _,(canReach_iff_executes _ _).2
+  refine ⟨m,Nat.zero_lt_succ _,(zz02 _ _).2
     ⟨(List.replicate m w).flatten,?_⟩⟩
-  simpa only [c,smul_add,add_assoc] using (executes_repeat (c:=c) one m)
+  simpa only [c,smul_add,add_assoc] using (zz7i (c:=c) one m)
 theorem flank {c x y:NVec d} (h:CanReach A (c+ x) (c+ y)) (z:NVec d) (m:ℕ):
   CanReach A (c+ m•(x+ z)) (c+ m•(y+ z)):=by
- obtain ⟨w,hw⟩:=(canReach_iff_executes _ _).mp h
+ obtain ⟨w,hw⟩:=(zz02 _ _).mp h
  have leg:Executes A (c+(x+ z)) w (c+(y+ z)):=by
-  simpa only [add_assoc] using executes_translate hw z
- exact (canReach_iff_executes _ _).2 ⟨_,executes_repeat (c:=c) leg m⟩
+  simpa only [add_assoc] using zz1f hw z
+ exact (zz02 _ _).2 ⟨_,zz7i (c:=c) leg m⟩
 end CirculationAux
 open CirculationAux
-theorem triple_mem_region (g:ProductionTriple A):
+theorem zz9o (g:ProductionTriple A):
   Fin.append (fun i=>(g.input i:ℚ)) (fun i=>(g.output i:ℚ)) ∈
    region (productionDescription g):=by
  classical
@@ -8848,8 +8848,8 @@ theorem region_realized (g:ProductionTriple A) {z:Fin (d+ d)→ ℚ}
       CanReach A (g.capacity+ x) (g.capacity+ y):=by
   classical
   rcases hz with ⟨u,v,f,rfl,hu,hv,hf,hb,he⟩
-  obtain ⟨stock,⟨t,hin,hout⟩,hstock⟩:=g.simultaneous_growth
-  obtain ⟨p,hp⟩:=measureReach g t (canReach_trans hin hout)
+  obtain ⟨stock,⟨t,hin,hout⟩,hstock⟩:=g.zz4d
+  obtain ⟨p,hp⟩:=zza9 g t (zz0i hin hout)
   let x:=t• g.input
   let y:=t• g.output
   let q:(Fin d ⊕ (Fin d ⊕ EdgeIndex g.graph))→ ℚ:=Sum.elim u (Sum.elim v f)
@@ -8898,7 +8898,7 @@ theorem region_realized (g:ProductionTriple A) {z:Fin (d+ d)→ ℚ}
     simp only [x,y,Pi.smul_apply,smul_eq_mul,Nat.cast_mul] at h
     linarith only [h])
   refine ⟨m* N,m•(x+ a),m•(y+ b),Nat.mul_pos hm hN,?_,
-    canReach_trans (flank hin a m) (canReach_trans mid (flank hout b m))⟩
+    zz0i (flank hin a m) (zz0i mid (flank hout b m))⟩
   refine Fin.addCases (m:=d) (n:=d) ?_ ?_ <;> intro i
   · simp only [Fin.append_left,Pi.smul_apply,smul_eq_mul,Pi.add_apply,
       Nat.cast_mul,Nat.cast_add,mul_assoc,left]
@@ -8954,7 +8954,7 @@ private theorem m46t1_all {ι:Type*} [Fintype ι] {n:ℕ}
   m46t1Pred (fun w=>∀ i,P i w):=by
  classical
  simpa using (m46t1_ball (Finset.univ:Finset ι) P hP)
-private theorem m46t1_weight {n:ℕ} (i:Fin n) (c:ℚ):
+private theorem zz3p {n:ℕ} (i:Fin n) (c:ℚ):
   m46t1Row (fun w:QVec n=>w i* c):=by
  refine ⟨fun j=>if j=i then c else 0,?_⟩
  intro w
@@ -8962,7 +8962,7 @@ private theorem m46t1_weight {n:ℕ} (i:Fin n) (c:ℚ):
   (mul_comm c (w i))
 private theorem m46t1_coord {n:ℕ} (i:Fin n):
   m46t1Row (fun w:QVec n=>w i):=by
- simpa only [mul_one] using (m46t1_weight i 1)
+ simpa only [mul_one] using (zz3p i 1)
 private theorem m46t1_sub {n:ℕ} {f g:QVec n→ ℚ}
   (hf:m46t1Row f) (hg:m46t1Row g):
   m46t1Row (fun w=>f w - g w):=by
@@ -9012,13 +9012,13 @@ private theorem m46t1_nonneg {n:ℕ} (i:Fin n):
  rw [ha w]
 private theorem m46t1_pos {n:ℕ} (i:Fin n):
   m46t1Pred (fun w:QVec n=>0< w i):=by
- obtain ⟨a,ha⟩:=m46t1_weight i (-1)
+ obtain ⟨a,ha⟩:=zz3p i (-1)
  refine ⟨.neg (.half a),?_⟩
  intro w
  change 0< w i↔¬ 0≤ dotQ a w
  rw [ha w]
  simp [not_le]
-private theorem m46t1_support {n:ℕ} (I:Finset (Fin d))
+private theorem zz9j {n:ℕ} (I:Finset (Fin d))
   (p:Fin d→ Fin n):
   m46t1Pred (fun w:QVec n=>HasSupport I (fun i=>w (p i))):=by
  refine m46t1_all (fun (i:Fin d) (w:QVec n) =>
@@ -9040,19 +9040,19 @@ private theorem m46t1_balance {n:ℕ} (G:ProductionGraph d)
   intro e
   by_cases h:e.val.src=s
   ·simpa only [if_pos h] using (m46t1_coord (p e))
-  ·simpa only [if_neg h,mul_zero] using (m46t1_weight (p e) 0)
+  ·simpa only [if_neg h,mul_zero] using (zz3p (p e) 0)
  ·refine m46t1_sum (ι:=EdgeIndex G) _ ?_
   intro e
   by_cases h:e.val.dst=s
   ·simpa only [if_pos h] using (m46t1_coord (p e))
-  ·simpa only [if_neg h,mul_zero] using (m46t1_weight (p e) 0)
+  ·simpa only [if_neg h,mul_zero] using (zz3p (p e) 0)
 private theorem m46t1_effect {n:ℕ} (G:ProductionGraph d)
   (p:EdgeIndex G→ Fin n) (i:Fin d):
   m46t1Row (fun w:QVec n=>flowEffect G (fun e=>w (p e)) i):=by
  exact m46t1_sum
   (fun (e:EdgeIndex G) (w:QVec n)=>w (p e)*(e.val.act i:ℚ))
-  (fun e=>m46t1_weight (p e) (e.val.act i:ℚ))
-theorem liftedRegion_formula {k:ℕ} (D:ProductionDescription d)
+  (fun e=>zz3p (p e) (e.val.act i:ℚ))
+theorem zz81 {k:ℕ} (D:ProductionDescription d)
   (idx:EdgeIndex D.graph ≃ Fin k):HasConeFormula (liftedRegion D idx):=by
  classical
  let u:Fin d→ Fin (k+(d+ d)):=fun i=>Fin.natAdd k (Fin.castAdd d i)
@@ -9062,8 +9062,8 @@ theorem liftedRegion_formula {k:ℕ} (D:ProductionDescription d)
  change m46t1Pred (fun w:QVec (k+(d+ d)) =>
   FlowWitness D (fun i=>w (u i)) (fun i=>w (v i)) (fun e=>w (p e)))
  unfold FlowWitness
- refine m46t1_and (m46t1_support D.inputSupport u) ?_
- refine m46t1_and (m46t1_support D.outputSupport v) ?_
+ refine m46t1_and (zz9j D.inputSupport u) ?_
+ refine m46t1_and (zz9j D.outputSupport v) ?_
  refine m46t1_and (m46t1_all
   (fun (e:EdgeIndex D.graph) (w:QVec (k+(d+ d)))=>0< w (p e))
   (fun e=>m46t1_pos (p e))) ?_
@@ -9072,7 +9072,7 @@ theorem liftedRegion_formula {k:ℕ} (D:ProductionDescription d)
  intro i
  exact m46t1_eq (m46t1_sub (m46t1_coord (v i)) (m46t1_coord (u i)))
   (m46t1_effect D.graph p i)
-theorem region_projection (D:ProductionDescription d):
+theorem zz9p (D:ProductionDescription d):
     ∃ (k:ℕ) (idx:EdgeIndex D.graph ≃ Fin k),
       region D={z:QVec (d+ d) |
         ∃ t:QVec k,Fin.append t z∈ liftedRegion D idx}:=by
@@ -9094,9 +9094,9 @@ theorem region_projection (D:ProductionDescription d):
     · simpa only [liftedRegion,Set.mem_setOf_eq,Fin.append_left,
         Fin.append_right] using ht
 theorem region_formula (D:ProductionDescription d):HasConeFormula (region D):=by
- obtain ⟨k,idx,h⟩:=region_projection D
+ obtain ⟨k,idx,h⟩:=zz9p D
  rw [h]
- exact hasConeFormula_project (liftedRegion_formula D idx)
+ exact zz1c (zz81 D idx)
 theorem region_smul_pos (D:ProductionDescription d) {z:QVec (d+ d)}
   (hz:z∈ region D) {t:ℚ} (ht:0< t):t• z∈ region D:=by
  classical
@@ -9119,7 +9119,7 @@ theorem region_smul_pos (D:ProductionDescription d) {z:QVec (d+ d)}
   change t* v i - t* u i=flowEffect D.graph (fun e=>t* f e) i
   rw [← mul_sub,he i]
   simp only [flowEffect,Finset.mul_sum,mul_assoc]
-theorem transformerCone_eq_regions (A:List (ZVec d)) (c:NVec d):
+theorem zz4p (A:List (ZVec d)) (c:NVec d):
   (coneOf (Transformer A c):Set (QVec (d+ d))) =
    {z | ∃ D∈ descriptions A c,z∈ region D}:=by
  apply Set.ext
@@ -9128,7 +9128,7 @@ theorem transformerCone_eq_regions (A:List (ZVec d)) (c:NVec d):
   ∃ D∈ descriptions A c,z∈ region D
  constructor
  ·intro hz
-  obtain ⟨n,hn,p,hp,hscale⟩:=(mem_coneOf_iff (Transformer A c) z).mp hz
+  obtain ⟨n,hn,p,hp,hscale⟩:=(zz03 (Transformer A c) z).mp hz
   change ∃ x y:NVec d,p=natToInt (Fin.append x y) ∧
    CanReach A (c+ x) (c+ y) at hp
   rcases hp with ⟨x,y,rfl,hxy⟩
@@ -9143,20 +9143,20 @@ theorem transformerCone_eq_regions (A:List (ZVec d)) (c:NVec d):
     simp only [Fin.append_left,Fin.append_right,Int.cast_natCast]
   have hm:(n:ℚ)• z∈ region (productionDescription g):=by
    rw [hscaled]
-   exact triple_mem_region g
+   exact zz9o g
   have hnq:0<(n:ℚ):=by exact_mod_cast hn
   have h:=region_smul_pos (productionDescription g) hm (inv_pos.mpr hnq)
   simpa only [smul_smul,inv_mul_cancel₀ hnq.ne',one_smul] using h
  ·rintro ⟨D,hD,hz⟩
   rcases hD with ⟨g,hc,rfl⟩
   obtain ⟨n,x,y,hn,he,hr⟩:=region_realized g hz
-  refine (mem_coneOf_iff (Transformer A c) z).mpr
+  refine (zz03 (Transformer A c) z).mpr
    ⟨n,hn,natToInt (Fin.append x y),?_,?_⟩
   ·exact ⟨x,y,rfl,by simpa only [hc] using hr⟩
   ·funext i
    change (n:ℚ)* z i=(((Fin.append x y i:ℕ):ℤ):ℚ)
    simpa only [Int.cast_natCast] using he i
-theorem finite_regions_formula {ι:Type*} {n:ℕ} (F:Set ι)
+theorem zz6q {ι:Type*} {n:ℕ} (F:Set ι)
   (hF:F.Finite) (U:ι→ Set (QVec n))
   (hU:∀ i∈ F,HasConeFormula (U i)):
   HasConeFormula {z | ∃ i∈ F,z∈ U i}:=by
@@ -9177,20 +9177,20 @@ theorem finite_regions_formula {ι:Type*} {n:ℕ} (F:Set ι)
   apply Classical.byContradiction
   intro he
   exact hn (fun i hw=>he ⟨i.val,i.property,hw⟩)
-theorem transformerCone_has_certificate (A:List (ZVec d)) (c:NVec d):
+theorem zz2y (A:List (ZVec d)) (c:NVec d):
   RatDefinableCone (coneOf (Transformer A c)):=by
  change HasConeFormula (coneOf (Transformer A c):Set (QVec (d+ d)))
- rw [transformerCone_eq_regions]
- exact finite_regions_formula _ (productionDescriptions_finite A c) region
+ rw [zz4p]
+ exact zz6q _ (zz3m A c) region
   (fun D _=>region_formula D)
 theorem transformer_asymptoticallyDefinable (A:List (ZVec d)) (c:NVec d):
   AsymptoticallyDefinable (Transformer A c):=
- transformerCone_has_certificate A c
-private theorem m46tc3_split {α:Type*} (w:Fin (d+ d)→ α):
+ zz2y A c
+private theorem zz3o {α:Type*} (w:Fin (d+ d)→ α):
   ∃ a b:Fin d→ α,w=Fin.append a b:=
  ⟨fun i=>w (Fin.castAdd d i),fun i=>w (Fin.natAdd d i),
   Fin.append_castAdd_natAdd.symm⟩
-private theorem m46tc3_scale_pair (s:ℚ) (x y:QVec d) (a b:ZVec d):
+private theorem zz0r (s:ℚ) (x y:QVec d) (a b:ZVec d):
   (s• Fin.append x y=zToQ (Fin.append a b)) ↔
    s• x=zToQ a∧ s• y=zToQ b:=by
  constructor
@@ -9210,7 +9210,7 @@ private theorem m46tc3_scale_pair (s:ℚ) (x y:QVec d) (a b:ZVec d):
    simpa only [Pi.smul_apply,zToQ_apply,Fin.append_left] using congrFun hx j
   ·intro j
    simpa only [Pi.smul_apply,zToQ_apply,Fin.append_right] using congrFun hy j
-private theorem m46tc3_enlarge {k n:ℕ} {u:QVec k} {a:ZVec k}
+private theorem zz8c {k n:ℕ} {u:QVec k} {a:ZVec k}
   (m:ℕ) (h:(n:ℚ)• u=zToQ a):
   ((n* m:ℕ):ℚ)• u=zToQ (m• a):=by
  rw [zToQ_nsmul,← h,smul_smul,Nat.cast_mul,mul_comm (n:ℚ) (m:ℚ)]
@@ -9219,40 +9219,40 @@ theorem coneOf_relComp (R S:AddSubmonoid (ZVec (d+ d))) (z:QVec (d+ d)):
       Fin.append x y∈ coneOf R∧ Fin.append y t∈ coneOf S:=by
   constructor
   · intro hz
-    obtain ⟨x,t,hxt⟩:=m46tc3_split z
-    obtain ⟨n,hn,p,hp,he⟩:=(mem_coneOf_iff _ _).mp hz
+    obtain ⟨x,t,hxt⟩:=zz3o z
+    obtain ⟨n,hn,p,hp,he⟩:=(zz03 _ _).mp hz
     change ∃ a b c:ZVec d,p=Fin.append a c ∧
       Fin.append a b∈ R∧ Fin.append b c∈ S at hp
     obtain ⟨a,b,c,hac,hab,hbc⟩:=hp
     rw [hxt,hac] at he
-    obtain ⟨hx,ht⟩:=(m46tc3_scale_pair _ _ _ _ _).mp he
+    obtain ⟨hx,ht⟩:=(zz0r _ _ _ _ _).mp he
     let y:QVec d:=(n:ℚ)⁻¹• zToQ b
     have hn0:(n:ℚ)≠0:=by exact_mod_cast (ne_of_gt hn)
     have hy:(n:ℚ)• y=zToQ b:=by
       simp [y,smul_smul,hn0]
-    refine ⟨x,y,t,hxt,(mem_coneOf_iff _ _).mpr ?_,(mem_coneOf_iff _ _).mpr ?_⟩
-    · exact ⟨n,hn,Fin.append a b,hab,(m46tc3_scale_pair _ _ _ _ _).mpr ⟨hx,hy⟩⟩
-    · exact ⟨n,hn,Fin.append b c,hbc,(m46tc3_scale_pair _ _ _ _ _).mpr ⟨hy,ht⟩⟩
+    refine ⟨x,y,t,hxt,(zz03 _ _).mpr ?_,(zz03 _ _).mpr ?_⟩
+    · exact ⟨n,hn,Fin.append a b,hab,(zz0r _ _ _ _ _).mpr ⟨hx,hy⟩⟩
+    · exact ⟨n,hn,Fin.append b c,hbc,(zz0r _ _ _ _ _).mpr ⟨hy,ht⟩⟩
   · rintro ⟨x,y,t,rfl,hR,hS⟩
-    obtain ⟨n,hn,p,hp,ep⟩:=(mem_coneOf_iff _ _).mp hR
-    obtain ⟨m,hm,q,hq,eqn⟩:=(mem_coneOf_iff _ _).mp hS
-    obtain ⟨a,b,hab⟩:=m46tc3_split (m• p)
-    obtain ⟨b',c,hbc⟩:=m46tc3_split (n• q)
-    have er:=m46tc3_enlarge m ep
-    have es:=m46tc3_enlarge n eqn
+    obtain ⟨n,hn,p,hp,ep⟩:=(zz03 _ _).mp hR
+    obtain ⟨m,hm,q,hq,eqn⟩:=(zz03 _ _).mp hS
+    obtain ⟨a,b,hab⟩:=zz3o (m• p)
+    obtain ⟨b',c,hbc⟩:=zz3o (n• q)
+    have er:=zz8c m ep
+    have es:=zz8c n eqn
     rw [hab] at er
     rw [Nat.mul_comm m n,hbc] at es
-    obtain ⟨hx,hy⟩:=(m46tc3_scale_pair _ _ _ _ _).mp er
-    obtain ⟨hy',ht⟩:=(m46tc3_scale_pair _ _ _ _ _).mp es
-    have hmid:b=b':=zToQ_injective (hy.symm.trans hy')
+    obtain ⟨hx,hy⟩:=(zz0r _ _ _ _ _).mp er
+    obtain ⟨hy',ht⟩:=(zz0r _ _ _ _ _).mp es
+    have hmid:b=b':=zz5e (hy.symm.trans hy')
     have hcomp:Fin.append a c∈ relComp R S:=by
       refine ⟨a,b,c,rfl,?_,?_⟩
       · rw [← hab]
         exact R.nsmul_mem hp m
       · rw [hmid,← hbc]
         exact S.nsmul_mem hq n
-    exact (mem_coneOf_iff _ _).mpr ⟨n* m,Nat.mul_pos hn hm,Fin.append a c,
-      hcomp,(m46tc3_scale_pair _ _ _ _ _).mpr ⟨hx,ht⟩⟩
+    exact (zz03 _ _).mpr ⟨n* m,Nat.mul_pos hn hm,Fin.append a c,
+      hcomp,(zz0r _ _ _ _ _).mpr ⟨hx,ht⟩⟩
 private theorem m46tc3_dot_pair {j k:ℕ} (a x:QVec j) (b y:QVec k):
   dotQ (Fin.append a b) (Fin.append x y)=dotQ a x+ dotQ b y:=by
  have h:=Fin.sum_univ_add (fun i:Fin (j+ k) =>
@@ -9261,13 +9261,13 @@ private theorem m46tc3_dot_pair {j k:ℕ} (a x:QVec j) (b y:QVec k):
  exact h
 private theorem m46tc3_zero_dot (x:QVec d):dotQ 0 x=0:=by
  simp [dotQ]
-private theorem m46tc3_lift_formula (p:ConeFormula (d+ d)):
+private theorem zz4h (p:ConeFormula (d+ d)):
     ∃ l r:ConeFormula (d+(d+ d)),∀ x y t:QVec d,
       (p.Holds (Fin.append x y)↔ l.Holds (Fin.append y (Fin.append x t))) ∧
       (p.Holds (Fin.append y t)↔ r.Holds (Fin.append y (Fin.append x t))):=by
   induction p with
   | half v =>
-    obtain ⟨a,b,rfl⟩:=m46tc3_split v
+    obtain ⟨a,b,rfl⟩:=zz3o v
     refine ⟨.half (Fin.append b (Fin.append a (0:QVec d))),
       .half (Fin.append a (Fin.append (0:QVec d) b)),?_⟩
     intro x y t
@@ -9288,7 +9288,7 @@ private theorem m46tc3_lift_formula (p:ConeFormula (d+ d)):
     obtain ⟨hpl,hpr⟩:=hp x y t
     obtain ⟨hql,hqr⟩:=hq x y t
     exact ⟨and_congr hpl hql,and_congr hpr hqr⟩
-theorem relComp_asymptoticallyDefinable {R S:AddSubmonoid (ZVec (d+ d))}
+theorem zz2z {R S:AddSubmonoid (ZVec (d+ d))}
   (hR:AsymptoticallyDefinable R) (hS:AsymptoticallyDefinable S):
   AsymptoticallyDefinable (relComp R S):=by
  change HasConeFormula (coneOf R:Set (QVec (d+ d))) at hR
@@ -9296,8 +9296,8 @@ theorem relComp_asymptoticallyDefinable {R S:AddSubmonoid (ZVec (d+ d))}
  change HasConeFormula (coneOf (relComp R S):Set (QVec (d+ d)))
  obtain ⟨p,hp⟩:=hR
  obtain ⟨q,hq⟩:=hS
- obtain ⟨pl,pr,hliftP⟩:=m46tc3_lift_formula p
- obtain ⟨ql,qr,hliftQ⟩:=m46tc3_lift_formula q
+ obtain ⟨pl,pr,hliftP⟩:=zz4h p
+ obtain ⟨ql,qr,hliftQ⟩:=zz4h q
  let U:Set (QVec (d+(d+ d))):={w | (ConeFormula.conj pl qr).Holds w}
  have hU:HasConeFormula U:=⟨.conj pl qr,fun _=>Iff.rfl⟩
  have heval (x y t:QVec d):
@@ -9306,7 +9306,7 @@ theorem relComp_asymptoticallyDefinable {R S:AddSubmonoid (ZVec (d+ d))}
   exact and_congr
    ((hliftP x y t).1.symm.trans (hp _).symm)
    ((hliftQ x y t).2.symm.trans (hq _).symm)
- obtain ⟨cert,hcert⟩:=hasConeFormula_project (d:=d) (e:=d+ d) hU
+ obtain ⟨cert,hcert⟩:=zz1c (d:=d) (e:=d+ d) hU
  refine ⟨cert,?_⟩
  intro z
  refine (coneOf_relComp R S z).trans (Iff.trans ?_ (hcert z))
@@ -9314,10 +9314,10 @@ theorem relComp_asymptoticallyDefinable {R S:AddSubmonoid (ZVec (d+ d))}
  ·rintro ⟨x,y,t,rfl,hxy,hyt⟩
   exact ⟨y,(heval x y t).mpr ⟨hxy,hyt⟩⟩
  ·rintro ⟨y,hy⟩
-  obtain ⟨x,t,hz⟩:=m46tc3_split z
+  obtain ⟨x,t,hz⟩:=zz3o z
   rw [hz] at hy
   exact ⟨x,y,t,hz,(heval x y t).mp hy⟩
-theorem runPeriod_asymptoticallyDefinable (r:Run A):
+theorem zz2a (r:Run A):
     AsymptoticallyDefinable r.period:=by
   have hfold (l:List (Mark d)):∀ R:AddSubmonoid (ZVec (d+ d)),
       AsymptoticallyDefinable R →
@@ -9329,7 +9329,7 @@ theorem runPeriod_asymptoticallyDefinable (r:Run A):
     | cons p l ih =>
       intro R hR
       exact ih (relComp R (Transformer A p.2))
-        (relComp_asymptoticallyDefinable hR (transformer_asymptoticallyDefinable A p.2))
+        (zz2z hR (transformer_asymptoticallyDefinable A p.2))
   exact hfold r.marks (Transformer A r.src) (transformer_asymptoticallyDefinable A r.src)
 end BvasReach.M4.VAS
 end
@@ -9344,13 +9344,13 @@ def maskRuns (A:List (ZVec d)) (b:NVec (d+ d))
   {r | PLe P b r.ends}
 def MaskLE (P:AddSubmonoid (NVec (d+ d))) (r s:Run A):Prop:=
  RunLE r s∧ PLe P r.ends s.ends
-theorem mask_sequence_lift (A:List (ZVec d)) (b:NVec (d+ d))
+theorem zz98 (A:List (ZVec d)) (b:NVec (d+ d))
     (P:AddSubmonoid (NVec (d+ d))) (hP:P.FG)
     (s:ℕ→ ↥(maskRuns A b P)):
     ∃ (k:ℕ) (g:Fin k→ NVec (d+ d)) (a:ℕ→ NVec k),
       (∀ i,g i∈ P) ∧
       ∀ j,(s j).val.ends=b+ linearCombination g (a j):=by
-  obtain ⟨k,g,hg,hgen⟩:=fg_exists_fin_generators P hP
+  obtain ⟨k,g,hg,hgen⟩:=zz13 P hP
   have liftAt (j:ℕ):
       ∃ u:NVec k,(s j).val.ends=b+ linearCombination g u:=by
     have hj:PLe P b (s j).val.ends:=(s j).property
@@ -9359,7 +9359,7 @@ theorem mask_sequence_lift (A:List (ZVec d)) (b:NVec (d+ d))
     exact ⟨u,he.trans (congrArg (fun x=>b+ x) hu.symm)⟩
   exact ⟨k,g,fun j=>Classical.choose (liftAt j),hg,
     fun j=>Classical.choose_spec (liftAt j)⟩
-theorem maskLE_of_coefficients {k:ℕ} (b:NVec (d+ d))
+theorem zz6l {k:ℕ} (b:NVec (d+ d))
     (P:AddSubmonoid (NVec (d+ d))) (g:Fin k→ NVec (d+ d))
     (hg:∀ i,g i∈ P) {r s:Run A} {u v:NVec k}
     (hr:r.ends=b+ linearCombination g u)
@@ -9371,7 +9371,7 @@ theorem maskLE_of_coefficients {k:ℕ} (b:NVec (d+ d))
     change u i+(v i - u i)=v i
     have hi:u i≤ v i:=huv i
     omega
-  refine ⟨hrs,linearCombination g w,linearCombination_mem P g hg w,?_⟩
+  refine ⟨hrs,linearCombination g w,zz0m P g hg w,?_⟩
   calc
     s.ends=b+ linearCombination g v:=hs
     _=b+ linearCombination g (u+ w):=by rw [hw]
@@ -9381,24 +9381,24 @@ theorem maskRuns_wqo (A:List (ZVec d)) (b:NVec (d+ d))
   (P:AddSubmonoid (NVec (d+ d))) (hP:P.FG):
   WQOOn (maskRuns A b P) (MaskLE P):=by
  intro s
- obtain ⟨k,g,a,hg,ha⟩:=mask_sequence_lift A b P hP s
+ obtain ⟨k,g,a,hg,ha⟩:=zz98 A b P hP s
  have hprod:WellQuasiOrdered (fun x y:NVec k× Run A =>
    x.1≤ y.1∧ RunLE x.2 y.2):=
   WellQuasiOrdered.prod (nvec_wqo k) (runLE_wqo A)
  obtain ⟨i,j,hij,hc,hrun⟩:=hprod (fun n=>(a n,(s n).val))
- exact ⟨i,j,hij,maskLE_of_coefficients b P g hg (ha i) (ha j) hrun hc⟩
+ exact ⟨i,j,hij,zz6l b P g hg (ha i) (ha j) hrun hc⟩
 theorem maskRuns_basis (A:List (ZVec d)) (b:NVec (d+ d))
     (P:AddSubmonoid (NVec (d+ d))) (hP:P.FG):
     ∃ B:Finset (Run A),(B:Set (Run A))⊆ maskRuns A b P ∧
       ∀ s∈ maskRuns A b P,∃ r∈ B,MaskLE P r s:=
-  wqoOn_finite_basis (maskRuns_wqo A b P hP) (fun _ h=>h)
+  zz4v (maskRuns_wqo A b P hP) (fun _ h=>h)
 def maskedRelation (A:List (ZVec d)) (b:NVec (d+ d))
     (P:AddSubmonoid (NVec (d+ d))):Set (ZVec (d+ d)):=
   zImage (Run.ends '' maskRuns A b P)
 def maskPeriod (r:Run A) (P:AddSubmonoid (NVec (d+ d))):
     AddSubmonoid (ZVec (d+ d)):=
   r.period ⊓ P.map natToInt
-theorem mask_translate_eq (b:NVec (d+ d))
+theorem zz5u (b:NVec (d+ d))
   (P:AddSubmonoid (NVec (d+ d))) (r:Run A) (hr:r∈ maskRuns A b P):
   ({natToInt r.ends}+(maskPeriod r P:Set (ZVec (d+ d)))) =
    zImage (Run.ends '' {s:Run A | s∈ maskRuns A b P∧ MaskLE P r s}):=by
@@ -9409,13 +9409,13 @@ theorem mask_translate_eq (b:NVec (d+ d))
   obtain ⟨x,hx,q,hq,hxq⟩:=Set.mem_add.mp hz
   rw [Set.mem_singleton_iff.mp hx] at hxq
   change q∈ r.period∧ q∈ P.map natToInt at hq
-  obtain ⟨s,hrs,he⟩:=(mem_runPeriod_iff_extension r q).1 hq.1
+  obtain ⟨s,hrs,he⟩:=(zz1g r q).1 hq.1
   obtain ⟨p,hp,hpq⟩:=hq.2
   have hn:s.ends=r.ends+ p:=by
-   apply natToInt_injective
+   apply zz06
    calc
     natToInt s.ends=natToInt r.ends+ q:=he
-    _=natToInt (r.ends+ p):=by rw [natToInt_add,hpq]
+    _=natToInt (r.ends+ p):=by rw [zz0g,hpq]
   have hle:PLe P r.ends s.ends:=⟨p,hp,hn⟩
   have hs:s∈ maskRuns A b P:=
    PLe.trans (show PLe P b r.ends from hr) hle
@@ -9424,12 +9424,12 @@ theorem mask_translate_eq (b:NVec (d+ d))
   change s∈ maskRuns A b P∧ MaskLE P r s at hs
   obtain ⟨p,hp,he⟩:=hs.2.2
   have hz:natToInt s.ends=natToInt r.ends+ natToInt p:=by
-   rw [he,natToInt_add]
+   rw [he,zz0g]
   have hper:natToInt p∈ r.period:=
-   (mem_runPeriod_iff_extension r _).2 ⟨s,hs.2.1,hz⟩
+   (zz1g r _).2 ⟨s,hs.2.1,hz⟩
   refine Set.mem_add.mpr ⟨natToInt r.ends,rfl,natToInt p,?_,hz.symm⟩
   exact ⟨hper,p,hp,rfl⟩
-theorem masked_decomposition (b:NVec (d+ d))
+theorem zz7z (b:NVec (d+ d))
   (P:AddSubmonoid (NVec (d+ d))) (B:Finset (Run A))
   (hB:(B:Set (Run A))⊆ maskRuns A b P)
   (hc:∀ s∈ maskRuns A b P,∃ r∈ B,MaskLE P r s):
@@ -9442,18 +9442,18 @@ theorem masked_decomposition (b:NVec (d+ d))
   obtain ⟨r,hr,hrs⟩:=hc s hs
   refine Set.mem_iUnion.mpr ⟨⟨r,hr⟩,?_⟩
   change natToInt s.ends∈ {natToInt r.ends}+(maskPeriod r P:Set (ZVec (d+ d)))
-  rw [mask_translate_eq b P r (hB hr)]
+  rw [zz5u b P r (hB hr)]
   exact ⟨s.ends,⟨s,⟨hs,hrs⟩,rfl⟩,rfl⟩
  ·intro hz
   obtain ⟨r,hr⟩:=Set.mem_iUnion.mp hz
-  rw [mask_translate_eq b P r.val (hB r.property)] at hr
+  rw [zz5u b P r.val (hB r.property)] at hr
   obtain ⟨y,⟨s,hs,rfl⟩,rfl⟩:=hr
   change s∈ maskRuns A b P∧ MaskLE P r.val s at hs
   exact ⟨s.ends,⟨s,hs.1,rfl⟩,rfl⟩
-theorem embedded_fg_definable {n:ℕ} (P:AddSubmonoid (NVec n))
+theorem zz77 {n:ℕ} (P:AddSubmonoid (NVec n))
   (hP:P.FG):AsymptoticallyDefinable (P.map natToInt):=by
  classical
- obtain ⟨k,g,hg,hmem⟩:=fg_exists_fin_generators P hP
+ obtain ⟨k,g,hg,hmem⟩:=zz13 P hP
  let D:=Transformer ([]:List (ZVec k)) (0:NVec k)
  let leftZ:ZVec (k+ k) →+ ZVec k:=
   {toFun:=fun z i=>z (Fin.castAdd k i)
@@ -9465,7 +9465,7 @@ theorem embedded_fg_definable {n:ℕ} (P:AddSubmonoid (NVec n))
   change generatorMap (fun i=>natToInt (g i))
    (fun i=>natToInt (Fin.append u v) (Fin.castAdd k i)) =
     natToInt (linearCombination g u)
-  simp only [generatorMap_apply,linearCombination_apply,natToInt_apply,
+  simp only [zz9c,zz60,zz0h,
    Fin.append_left,map_sum,map_nsmul,Nat.cast_smul_eq_nsmul ℤ]
  have hmap:D.map f=P.map natToInt:=by
   ext z
@@ -9473,19 +9473,19 @@ theorem embedded_fg_definable {n:ℕ} (P:AddSubmonoid (NVec n))
   ·rintro ⟨w,hw,rfl⟩
    change w∈ offsetPairs ([]:List (ZVec k)) (0:NVec k) at hw
    obtain ⟨u,v,rfl,_⟩:=hw
-   exact ⟨linearCombination g u,linearCombination_mem P g hg u,(hf u v).symm⟩
+   exact ⟨linearCombination g u,zz0m P g hg u,(hf u v).symm⟩
   ·rintro ⟨p,hp,rfl⟩
    obtain ⟨u,hu⟩:=(hmem p).1 hp
    refine ⟨natToInt (Fin.append u u),?_,by rw [hf u u,hu]⟩
    exact ⟨u,u,rfl,Relation.ReflTransGen.refl⟩
  rw [← hmap]
- exact asymptoticallyDefinable_map
+ exact zz0q
   (transformer_asymptoticallyDefinable ([]:List (ZVec k)) (0:NVec k)) f
-theorem maskPeriod_definable (r:Run A) (P:AddSubmonoid (NVec (d+ d)))
+theorem zz80 (r:Run A) (P:AddSubmonoid (NVec (d+ d)))
   (hP:P.FG):AsymptoticallyDefinable (maskPeriod r P):=
- asymptoticallyDefinable_inf (runPeriod_asymptoticallyDefinable r)
-  (embedded_fg_definable P hP)
-theorem finite_translates {ι:Type*} [Fintype ι] {n:ℕ}
+ zz1k (zz2a r)
+  (zz77 P hP)
+theorem zz5v {ι:Type*} [Fintype ι] {n:ℕ}
   (a:ι→ ZVec n) (P:ι→ AddSubmonoid (ZVec n))
   (hP:∀ i,AsymptoticallyDefinable (P i)):
   AlmostSemilinear (⋃ i,({a i}+(P i:Set (ZVec n)))):=by
@@ -9503,12 +9503,12 @@ theorem finite_translates {ι:Type*} [Fintype ι] {n:ℕ}
  ·intro hz
   obtain ⟨j,hj⟩:=Set.mem_iUnion.mp hz
   exact Set.mem_iUnion.mpr ⟨e.symm j,hj⟩
-theorem maskedRelation_almostSemilinear (A:List (ZVec d)) (b:NVec (d+ d))
+theorem zz31 (A:List (ZVec d)) (b:NVec (d+ d))
   (P:AddSubmonoid (NVec (d+ d))) (hP:P.FG):
   AlmostSemilinear (maskedRelation A b P):=by
  obtain ⟨B,hB,hc⟩:=maskRuns_basis A b P hP
- rw [masked_decomposition b P B hB hc]
- exact finite_translates _ _ (fun r=>maskPeriod_definable r.val P hP)
+ rw [zz7z b P B hB hc]
+ exact zz5v _ _ (fun r=>zz80 r.val P hP)
 def outputInclusion (d:ℕ):NVec d →+ NVec (d+ d) where
  toFun v:=Fin.append (0:NVec d) v
  map_zero':=by
@@ -9531,20 +9531,20 @@ def postComponent (A:List (ZVec d)) (x b:NVec d)
 theorem outputMask_fg (P:AddSubmonoid (NVec d)) (hP:P.FG):
   (P.map (outputInclusion d)).FG:=by
  exact AddSubmonoid.FG.map hP (outputInclusion d)
-private theorem m46m3_append_output (x b p:NVec d):
+private theorem zz4i (x b p:NVec d):
   Fin.append x b+ outputInclusion d p=Fin.append x (b+ p):=by
  change Fin.append x b+ Fin.append (0:NVec d) p=Fin.append x (b+ p)
  funext j
  refine Fin.addCases ?_ ?_ j <;> intro i <;>
   simp only [Pi.add_apply,Fin.append_left,Fin.append_right,Pi.zero_apply,add_zero]
-private theorem m46m3_output_mask_iff (x b:NVec d)
+private theorem zz3e (x b:NVec d)
     (P:AddSubmonoid (NVec d)) (r:Run A):
     r∈ maskRuns A (Fin.append x b) (P.map (outputInclusion d)) ↔
       r.src=x∧ PLe P b r.dst:=by
   constructor
   · rintro ⟨q,hq,he⟩
     obtain ⟨p,hp,rfl⟩:=AddSubmonoid.mem_map.mp hq
-    rw [m46m3_append_output] at he
+    rw [zz4i] at he
     constructor
     · funext i
       simpa only [Run.ends,Fin.append_left] using congrFun he (Fin.castAdd d i)
@@ -9553,13 +9553,13 @@ private theorem m46m3_output_mask_iff (x b:NVec d)
       simpa only [Run.ends,Fin.append_right] using congrFun he (Fin.natAdd d i)
   · rintro ⟨hs,p,hp,hd⟩
     refine ⟨outputInclusion d p,AddSubmonoid.mem_map.mpr ⟨p,hp,rfl⟩,?_⟩
-    rw [Run.ends,hs,hd,m46m3_append_output]
-private theorem m46m3_project_ends (r:Run A):
+    rw [Run.ends,hs,hd,zz4i]
+private theorem zz52 (r:Run A):
   outputProjection d (natToInt r.ends)=natToInt r.dst:=by
  funext i
  change ((Fin.append r.src r.dst (Fin.natAdd d i):ℕ):ℤ)=((r.dst i:ℕ):ℤ)
  rw [Fin.append_right]
-theorem postComponent_eq_image (A:List (ZVec d)) (x b:NVec d)
+theorem zz6j (A:List (ZVec d)) (x b:NVec d)
   (P:AddSubmonoid (NVec d)):
   postComponent A x b P=outputProjection d ''
    maskedRelation A (Fin.append x b) (P.map (outputInclusion d)):=by
@@ -9568,26 +9568,26 @@ theorem postComponent_eq_image (A:List (ZVec d)) (x b:NVec d)
  constructor
  ·rintro ⟨y,hy,rfl⟩
   change CanReach A x y∧ PLe P b y at hy
-  obtain ⟨w,marks,_,ht⟩:=(canReach_iff_executes (A:=A) x y).mp hy.1
+  obtain ⟨w,marks,_,ht⟩:=(zz02 (A:=A) x y).mp hy.1
   let r:Run A:=⟨x,y,marks,ht⟩
   have hr:r∈ maskRuns A (Fin.append x b) (P.map (outputInclusion d)):=
-   (m46m3_output_mask_iff x b P r).mpr ⟨rfl,hy.2⟩
-  refine ⟨natToInt r.ends,?_,m46m3_project_ends r⟩
+   (zz3e x b P r).mpr ⟨rfl,hy.2⟩
+  refine ⟨natToInt r.ends,?_,zz52 r⟩
   exact ⟨r.ends,⟨r,hr,rfl⟩,rfl⟩
  ·rintro ⟨u,hu,rfl⟩
   rcases hu with ⟨v,hv,rfl⟩
   rcases hv with ⟨r,hr,rfl⟩
-  obtain ⟨hs,hd⟩:=(m46m3_output_mask_iff x b P r).mp hr
+  obtain ⟨hs,hd⟩:=(zz3e x b P r).mp hr
   have hc:CanReach A r.src r.dst:=
-   (canReach_iff_executes (A:=A) r.src r.dst).mpr
+   (zz02 (A:=A) r.src r.dst).mpr
     ⟨r.word,r.marks,rfl,r.valid⟩
   rw [hs] at hc
-  exact ⟨r.dst,⟨hc,hd⟩,(m46m3_project_ends r).symm⟩
-theorem postComponent_almostSemilinear (A:List (ZVec d)) (x b:NVec d)
+  exact ⟨r.dst,⟨hc,hd⟩,(zz52 r).symm⟩
+theorem zz37 (A:List (ZVec d)) (x b:NVec d)
   (P:AddSubmonoid (NVec d)) (hP:P.FG):
   AlmostSemilinear (postComponent A x b P):=by
- rw [postComponent_eq_image]
- exact (maskedRelation_almostSemilinear A _ _ (outputMask_fg P hP)).image_addMonoidHom
+ rw [zz6j]
+ exact (zz31 A _ _ (outputMask_fg P hP)).zz2m
   (outputProjection d)
 theorem mask_components (T:Set (NVec d)) (hT:IsSemilinearSet T):
     ∃ (k:ℕ) (b:Fin k→ NVec d) (P:Fin k→ AddSubmonoid (NVec d)),
@@ -9618,7 +9618,7 @@ theorem mask_components (T:Set (NVec d)) (hT:IsSemilinearSet T):
     exact hys
   · rintro ⟨i,hi⟩
     exact Set.mem_sUnion.mpr ⟨(e i).val,(e i).property,(hb i y).mpr hi⟩
-theorem finite_union_almostSemilinear {ι:Type*} [Fintype ι] {n:ℕ}
+theorem zz19 {ι:Type*} [Fintype ι] {n:ℕ}
   (S:ι→ Set (ZVec n)) (hS:∀ i,AlmostSemilinear (S i)):
   AlmostSemilinear (⋃ i,S i):=by
  classical
@@ -9640,9 +9640,9 @@ theorem finite_union_almostSemilinear {ι:Type*} [Fintype ι] {n:ℕ}
    rw [he i]
    exact Set.mem_iUnion.mpr ⟨j,hj⟩
  rw [hu]
- exact finite_translates (ι:=Σ i:ι,Fin (k i))
+ exact zz5v (ι:=Σ i:ι,Fin (k i))
   (fun t=>a t.1 t.2) (fun t=>P t.1 t.2) (fun t=>hP t.1 t.2)
-theorem initialized_mask_union (V:VAS d) (T:Set (NVec d)) {k:ℕ}
+theorem zz6p (V:VAS d) (T:Set (NVec d)) {k:ℕ}
   (b:Fin k→ NVec d) (P:Fin k→ AddSubmonoid (NVec d))
   (hT:∀ y,y∈ T↔ ∃ j,PLe (P j) (b j) y):
   zImage (V.ReachSet∩ T) = ⋃ i:Fin V.init.length, ⋃ j:Fin k,
@@ -9669,19 +9669,19 @@ end
 section
 namespace BvasReach.M4
 variable {d:ℕ}
-theorem vas_reach_inter_almostSemilinear (V:VAS d) (T:Set (NVec d))
+theorem zz2n (V:VAS d) (T:Set (NVec d))
   (hT:IsSemilinearSet T):
   AlmostSemilinear (zImage (V.ReachSet∩ T)):=by
  obtain ⟨k,b,P,hP,hmask⟩:=VAS.mask_components T hT
- rw [VAS.initialized_mask_union V T b P hmask]
- apply VAS.finite_union_almostSemilinear
+ rw [VAS.zz6p V T b P hmask]
+ apply VAS.zz19
  intro i
- apply VAS.finite_union_almostSemilinear
+ apply VAS.zz19
  intro j
- exact VAS.postComponent_almostSemilinear V.actions (V.init.get i)
+ exact VAS.zz37 V.actions (V.init.get i)
   (b j) (P j) (hP j)
 theorem vasGeometry:VASGeometry:=
- fun _ V T hT=>vas_reach_inter_almostSemilinear V T hT
+ fun _ V T hT=>zz2n V T hT
 end BvasReach.M4
 end
 section
@@ -9697,7 +9697,7 @@ noncomputable def extendByReachable (b:Bvas d) (F:Finset (NVec d)):
  let one:=absorbOne b.binaryRules xs
  Bvas.mk (b.1 ++ absorbOne b.unaryRules xs ++ absorbOne one xs)
   (b.unaryRules ++ one) b.binaryRules
-private theorem extendE1_mem_absorbOne
+private theorem zz2v
     (rules:List (ZVec d)) (F:Finset (NVec d)) (a:ZVec d):
     a∈ absorbOne rules F.toList ↔
       ∃ r∈ rules,∃ x∈ F,a=r+ BvasReach.toZ x:=by
@@ -9707,7 +9707,7 @@ private theorem extendE1_mem_absorbOne
     exact ⟨r,hr,x,hx,h.symm⟩
   · rintro ⟨r,hr,x,hx,h⟩
     exact ⟨r,hr,x,hx,h.symm⟩
-theorem initial_extend_iff (F:Finset (NVec d)) (w:NVec d):
+theorem zz0x (F:Finset (NVec d)) (w:NVec d):
     w∈ Initial (extendByReachable b F) ↔
       w∈ Initial b ∨
       (∃ r∈ b.unaryRules,∃ x∈ F,
@@ -9717,7 +9717,7 @@ theorem initial_extend_iff (F:Finset (NVec d)) (w:NVec d):
   change BvasReach.toZ w ∈
     (b.1 ++ absorbOne b.unaryRules F.toList ++
       absorbOne (absorbOne b.binaryRules F.toList) F.toList)↔ _
-  simp only [List.mem_append,or_assoc,extendE1_mem_absorbOne]
+  simp only [List.mem_append,or_assoc,zz2v]
   refine or_congr Iff.rfl (or_congr ?_ ?_)
   · constructor
     · rintro ⟨r,hr,x,hx,hw⟩
@@ -9733,52 +9733,52 @@ theorem initial_extend_iff (F:Finset (NVec d)) (w:NVec d):
       refine ⟨r+ BvasReach.toZ x,⟨r,hr,x,hx,rfl⟩,
         y,hy,hw.trans ?_⟩
       ac_rfl
-theorem unary_extend_iff (F:Finset (NVec d)) (a:ZVec d):
+theorem zz1b (F:Finset (NVec d)) (a:ZVec d):
     a∈(extendByReachable b F).unaryRules ↔
       a∈ b.unaryRules ∨
       ∃ r∈ b.binaryRules,∃ x∈ F,a=r+ BvasReach.toZ x:=by
   change a∈(b.unaryRules ++ absorbOne b.binaryRules F.toList)↔ _
-  rw [List.mem_append,extendE1_mem_absorbOne]
-private theorem extendE1_irun_of_inductive_reach {c:Bvas d}
+  rw [List.mem_append,zz2v]
+private theorem zz0y {c:Bvas d}
   (h:BvasReach.IsInductive b (ReachSet c)) (ρ:IRun b):
   ∃ σ:IRun c,σ.tgt=ρ.tgt:=by
  have hρ:ρ.tgt∈ ReachSet b:=
   (mem_reachSet_iff_irun (b:=b) (x:=ρ.tgt)).mpr ⟨ρ,rfl⟩
  exact (mem_reachSet_iff_irun (b:=c) (x:=ρ.tgt)).mp
-  (reachSet_subset_of_inductive h hρ)
+  (zz43 h hρ)
 theorem lift_irun_extend (F:Finset (NVec d)) (α:IRun b):
   ∃ η:IRun (extendByReachable b F),η.tgt=α.tgt:=by
- refine extendE1_irun_of_inductive_reach (c:=extendByReachable b F) ?_ α
- have hclosed:=reachSet_inductive (extendByReachable b F)
+ refine zz0y (c:=extendByReachable b F) ?_ α
+ have hclosed:=zz4x (extendByReachable b F)
  refine ⟨?_,?_,?_⟩
  ·intro a ha w hw
   have hi:w∈ Initial b:=by
    change BvasReach.toZ w∈ b.1
    rwa [hw]
-  exact initial_subset_reachSet
-   ((initial_extend_iff (b:=b) F w).mpr (Or.inl hi))
+  exact zz04
+   ((zz0x (b:=b) F w).mpr (Or.inl hi))
  ·intro v hv r hr w hw
   exact hclosed.2.1 v hv r
-   ((unary_extend_iff (b:=b) F r).mpr (Or.inl hr)) w hw
+   ((zz1b (b:=b) F r).mpr (Or.inl hr)) w hw
  ·exact hclosed.2.2
-theorem reattach_irun_extend (F:Finset (NVec d))
+theorem zz7s (F:Finset (NVec d))
   (hF:(↑F:Set (NVec d))⊆ ReachSet b)
   (η:IRun (extendByReachable b F)):
   ∃ α:IRun b,α.tgt=η.tgt:=by
- refine extendE1_irun_of_inductive_reach (c:=b) ?_ η
- have hclosed:=reachSet_inductive b
+ refine zz0y (c:=b) ?_ η
+ have hclosed:=zz4x b
  refine ⟨?_,?_,?_⟩
  ·intro a ha w hw
   have hi:w∈ Initial (extendByReachable b F):=by
    change BvasReach.toZ w∈(extendByReachable b F).1
    rwa [hw]
-  rcases (initial_extend_iff (b:=b) F w).mp hi with
+  rcases (zz0x (b:=b) F w).mp hi with
    hbase | ⟨r,hr,x,hx,hcut⟩ | ⟨r,hr,x,hx,y,hy,hcut⟩
-  ·exact initial_subset_reachSet hbase
+  ·exact zz04 hbase
   ·exact hclosed.2.1 x (hF hx) r hr w hcut
   ·exact hclosed.2.2 x (hF hx) y (hF hy) r hr w hcut
  ·intro v hv a ha w hw
-  rcases (unary_extend_iff (b:=b) F a).mp ha with
+  rcases (zz1b (b:=b) F a).mp ha with
    horig | ⟨r,hr,x,hx,he⟩
   ·exact hclosed.2.1 v hv a horig w hw
   ·refine hclosed.2.2 v hv x (hF hx) r hr w (hw.trans ?_)
@@ -9792,7 +9792,7 @@ theorem reach_extend_eq {F:Finset (NVec d)}
  rw [mem_reachSet_iff_irun,mem_reachSet_iff_irun]
  constructor
  ·rintro ⟨η,rfl⟩
-  exact reattach_irun_extend F hF η
+  exact zz7s F hF η
  ·rintro ⟨α,rfl⟩
   exact lift_irun_extend F α
 def IsRunBasis (S:Finset (IRun b)):Prop:=
@@ -9831,7 +9831,7 @@ theorem exists_run_basis (b:Bvas d):
 noncomputable def basisTargets (S:Finset (IRun b)):Finset (NVec d):=by
  classical
  exact S.image fun σ=>σ.tgt
-theorem basisTargets_reachable (S:Finset (IRun b)):
+theorem zz6v (S:Finset (IRun b)):
   (↑(basisTargets S):Set (NVec d))⊆ ReachSet b:=by
  classical
  intro x hx
@@ -9853,7 +9853,7 @@ def IRun.branchDepth (α:IRun b):ℕ:=
  α.val.2.branchDepth
 def DepthReach (b:Bvas d) (k:ℕ):Set (NVec d):=
  {x | ∃ α:IRun b,α.tgt=x∧ α.branchDepth≤ k}
-theorem depthReach_subset_reachSet (b:Bvas d) (k:ℕ):
+theorem zz4r (b:Bvas d) (k:ℕ):
   DepthReach b k⊆ ReachSet b:=
  fun _ ⟨α,ht,_⟩=>mem_reachSet_iff_irun.mpr ⟨α,ht⟩
 namespace DepthReduction
@@ -9865,7 +9865,7 @@ def childrenOf:
   | _, .leaf _,_=>[]
   | _, .unary _ _ p _,h=>[⟨⟨_,p⟩,h⟩]
   | _, .binary _ _ p q _,h =>
-      let hs:=(leavesIn_append (Initial b) p.src q.src).mp h
+      let hs:=(zz00 (Initial b) p.src q.src).mp h
       [⟨⟨_,p⟩,hs.1⟩,⟨⟨_,q⟩,hs.2⟩]
 def children (α:IRun b):List (IRun b):=
  childrenOf α.val.2 α.property
@@ -9894,14 +9894,14 @@ theorem support_congr (S:Finset (IRun b)) {α β:IRun b}
  intro σ
  simp only [support,Finset.mem_filter]
  simp only [SameTargetSize,ht,hs]
-theorem support_nonempty {S:Finset (IRun b)} (hS:IsRunBasis S)
+theorem zzai {S:Finset (IRun b)} (hS:IsRunBasis S)
   (α:IRun b):(support S α).Nonempty:=by
  classical
  obtain ⟨σ,hσ,hemb⟩:=hS α
  refine ⟨σ,?_⟩
  simp only [support,Finset.mem_filter]
  exact ⟨hσ,α,α,⟨rfl,rfl⟩,subrun_refl α.val,hemb⟩
-private theorem depthD1_replace_equivalent_subrun {α β γ:IRun b}
+private theorem zz2d {α β γ:IRun b}
   (h:Subrun α.val β.val) (heq:SameTargetSize α γ):
   ∃ δ:IRun b,SameTargetSize β δ∧ Subrun γ.val δ.val:=by
  rcases α with ⟨⟨x,p⟩,hp⟩
@@ -9915,20 +9915,20 @@ private theorem depthD1_replace_equivalent_subrun {α β γ:IRun b}
  subst q
  change LeavesIn (Initial b) (C.plug p).src at hq
  have hside:C.SideIn (Initial b):=
-  C.sideIn_of_leavesIn_plug p hq
- refine ⟨⟨⟨y,C.plug t⟩,C.leavesIn_plug hside t ht⟩,
+  C.zz0f p hq
+ refine ⟨⟨⟨y,C.plug t⟩,C.zz2p hside t ht⟩,
   ⟨rfl,?_⟩,⟨C,rfl⟩⟩
  change (C.plug p).size=(C.plug t).size
  rw [C.size_plug p,C.size_plug t,hs]
-theorem support_subset_of_subrun (S:Finset (IRun b)) {α β:IRun b}
+theorem zz29 (S:Finset (IRun b)) {α β:IRun b}
   (h:Subrun α.val β.val):support S α⊆ support S β:=by
  classical
  intro σ hσ
  simp only [support,Finset.mem_filter] at hσ ⊢
  obtain ⟨hmem,γ,τ,heq,hτ,hemb⟩:=hσ
- obtain ⟨δ,hβδ,hγδ⟩:=depthD1_replace_equivalent_subrun h heq
- exact ⟨hmem,δ,τ,hβδ,subrun_trans hτ hγδ,hemb⟩
-private theorem depthD1_of_mem_childrenOf {x:NVec d}
+ obtain ⟨δ,hβδ,hγδ⟩:=zz2d h heq
+ exact ⟨hmem,δ,τ,hβδ,zz5d hτ hγδ,hemb⟩
+private theorem zz58 {x:NVec d}
   (p:Derivation b x) (hp:LeavesIn (Initial b) p.src)
   (γ:IRun b) (hγ:γ∈ childrenOf p hp):
   Subrun γ.val ⟨x,p⟩∧ γ.size< p.size:=by
@@ -9938,7 +9938,7 @@ private theorem depthD1_of_mem_childrenOf {x:NVec d}
  | unary r hr p hw =>
    simp only [childrenOf,List.mem_cons,List.not_mem_nil,or_false] at hγ
    subst γ
-   refine ⟨subrun_unary,?_⟩
+   refine ⟨zza4,?_⟩
    change p.size< p.size+1
    omega
  | binary r hr p q hw =>
@@ -9949,14 +9949,14 @@ private theorem depthD1_of_mem_childrenOf {x:NVec d}
     change p.size< p.size+ q.size+1
     omega
    ·subst γ
-    refine ⟨subrun_right,?_⟩
+    refine ⟨zza5,?_⟩
     change q.size< p.size+ q.size+1
     omega
-theorem child_subrun_size (α:IRun b) (i:Slot α):
+theorem zz1s (α:IRun b) (i:Slot α):
   Subrun (child α i).val α.val∧(child α i).size< α.size:=by
- exact depthD1_of_mem_childrenOf α.val.2 α.property (child α i)
+ exact zz58 α.val.2 α.property (child α i)
   (List.get_mem (children α) i)
-theorem exists_minimal_outside (F:Finset (NVec d)) (α:IRun b):
+theorem zz6r (F:Finset (NVec d)) (α:IRun b):
   ∃ β:IRun b,SameTargetSize α β∧ MinimalOutside F β:=by
  classical
  let P:ℕ→ Prop:=fun n =>
@@ -9970,7 +9970,7 @@ theorem exists_minimal_outside (F:Finset (NVec d)) (α:IRun b):
   ⟨hαβ.1.trans hβγ.1,hαβ.2.trans hβγ.2⟩
  rw [hcount]
  exact Nat.find_min' hex (show P (outsideCount F γ) from ⟨γ,hαγ,rfl⟩)
-private theorem d2_distinct_slot_data (α:IRun b) (i j:Slot α)
+private theorem zz3g (α:IRun b) (i j:Slot α)
     (hne:i≠ j):
     ∃ r∈ b.binaryRules,
       toZ α.tgt=toZ (child α i).tgt+ toZ (child α j).tgt+ r ∧
@@ -9999,7 +9999,7 @@ private theorem d2_distinct_slot_data (α:IRun b) (i j:Slot α)
       · exact hw.trans (congrArg (fun z:ZVec d=>z+ r)
           (add_comm (toZ p.rootTarget) (toZ q.rootTarget)))
       · exact congrArg (fun k:ℕ=>k+1) (Nat.add_comm p.size q.size)
-private theorem d2_pair_outside_count (F:Finset (NVec d))
+private theorem zz1n (F:Finset (NVec d))
   {α u v:IRun b}
   (h:children α=[u,v]∨ children α=[v,u]):
   outsideCount F α =
@@ -10009,7 +10009,7 @@ private theorem d2_pair_outside_count (F:Finset (NVec d))
   by_cases hu:u.tgt∈ F <;>
   by_cases hv:v.tgt∈ F <;>
   simp [outsideCount,h,List.filter_cons,hu,hv]
-private theorem d2_recipient_balance {S:Finset (IRun b)}
+private theorem zz84 {S:Finset (IRun b)}
     {p q σ:IRun b} (hemb:IRunEmb σ q) (hsupp:σ∈ support S p):
     ∃ u:IRun b,σ.tgt∈ basisTargets S ∧
       toZ p.tgt+ toZ q.tgt=toZ u.tgt+ toZ σ.tgt ∧
@@ -10018,9 +10018,9 @@ private theorem d2_recipient_balance {S:Finset (IRun b)}
   unfold support at hsupp
   obtain ⟨hσS,rep,τ,⟨ht,hs⟩,hsub,hστ⟩:=
     Finset.mem_filter.mp hsupp
-  obtain ⟨γ,hτγ,_,hat,has⟩:=irun_amalgamation_size hστ hemb
+  obtain ⟨γ,hτγ,_,hat,has⟩:=zz6n hστ hemb
   obtain ⟨u,_,hrt,hrs⟩:=
-    replace_subrun_embedding_size (α:=τ) (β:=rep) (α':=γ) hsub hτγ
+    zz18 (α:=τ) (β:=rep) (α':=γ) hsub hτγ
   refine ⟨u,?_,?_,?_⟩
   · unfold basisTargets
     exact Finset.mem_image.mpr ⟨σ,hσS,rfl⟩
@@ -10033,7 +10033,7 @@ private theorem d2_recipient_balance {S:Finset (IRun b)}
     simp only [Pi.add_apply,Pi.sub_apply] at ha hr ⊢
     omega
   · omega
-theorem transfer_to_sibling {S:Finset (IRun b)} (α:IRun b)
+theorem zz8h {S:Finset (IRun b)} (α:IRun b)
     (i j:Slot α) (hne:i≠ j)
     (hi:(child α i).tgt∉ basisTargets S)
     (hj:(child α j).tgt∉ basisTargets S)
@@ -10042,24 +10042,24 @@ theorem transfer_to_sibling {S:Finset (IRun b)} (α:IRun b)
     ∃ β:IRun b,SameTargetSize α β ∧
       outsideCount (basisTargets S) β< outsideCount (basisTargets S) α:=by
   classical
-  obtain ⟨r,hr,hw,hs,hchildren⟩:=d2_distinct_slot_data α i j hne
-  obtain ⟨u,hσF,htargets,hsizes⟩:=d2_recipient_balance hemb hsupp
+  obtain ⟨r,hr,hw,hs,hchildren⟩:=zz3g α i j hne
+  obtain ⟨u,hσF,htargets,hsizes⟩:=zz84 hemb hsupp
   have hw':toZ α.tgt=toZ u.tgt+ toZ σ.tgt+ r:=
     hw.trans (congrArg (fun z:ZVec d=>z+ r) htargets)
   let β:IRun b:=
     ⟨⟨α.tgt, .binary r hr u.val.2 σ.val.2 hw'⟩,
-      (leavesIn_append (Initial b) u.val.2.src σ.val.2.src).mpr
+      (zz00 (Initial b) u.val.2.src σ.val.2.src).mpr
         ⟨u.property,σ.property⟩⟩
   have hβ:children β=[u,σ]:=rfl
   refine ⟨β,⟨rfl,?_⟩,?_⟩
   · change α.size=u.size+ σ.size+1
     exact hs.trans (congrArg (fun k:ℕ=>k+1) hsizes)
   · have hold:outsideCount (basisTargets S) α=2:=by
-      rw [d2_pair_outside_count (basisTargets S) hchildren]
+      rw [zz1n (basisTargets S) hchildren]
       simp [hi,hj]
-    rw [hold,d2_pair_outside_count (basisTargets S) (Or.inl hβ)]
+    rw [hold,zz1n (basisTargets S) (Or.inl hβ)]
     by_cases hu:u.tgt∈ basisTargets S <;> simp [hu,hσF]
-private theorem d2_other_outside_slot (F:Finset (NVec d)) (α:IRun b)
+private theorem zz78 (F:Finset (NVec d)) (α:IRun b)
   (htwo:2≤ outsideCount F α) (i:Slot α):
   ∃ j:Slot α,i≠ j∧(child α i).tgt∉ F∧(child α j).tgt∉ F:=by
  classical
@@ -10076,31 +10076,31 @@ private theorem d2_other_outside_slot (F:Finset (NVec d)) (α:IRun b)
   ·refine ⟨⟨0,by omega⟩,?_⟩
    intro hij
    exact hz (congrArg Fin.val hij)
- obtain ⟨_,_,_,_,hchildren⟩:=d2_distinct_slot_data α i j hne
- rw [d2_pair_outside_count F hchildren] at htwo
+ obtain ⟨_,_,_,_,hchildren⟩:=zz3g α i j hne
+ rw [zz1n F hchildren] at htwo
  refine ⟨j,hne,?_⟩
  by_cases hi:(child α i).tgt∈ F
  ·by_cases hj:(child α j).tgt∈ F <;> simp [hi,hj] at htwo
  ·refine ⟨hi,?_⟩
   intro hj
   simp [hi,hj] at htwo
-theorem child_support_strict {S:Finset (IRun b)} (hS:IsRunBasis S)
+theorem zz89 {S:Finset (IRun b)} (hS:IsRunBasis S)
   (α:IRun b) (hm:MinimalOutside (basisTargets S) α)
   (htwo:2≤ outsideCount (basisTargets S) α) (i:Slot α):
   support S (child α i) ⊂ support S α:=by
  classical
  obtain ⟨j,hne,hi,hj⟩:=
-  d2_other_outside_slot (basisTargets S) α htwo i
+  zz78 (basisTargets S) α htwo i
  obtain ⟨σ,hσS,hemb⟩:=hS (child α j)
  have hparent:σ∈ support S α:=by
   unfold support
   exact Finset.mem_filter.mpr
-   ⟨hσS,α,child α j,⟨rfl,rfl⟩,(child_subrun_size α j).1,hemb⟩
- refine ⟨support_subset_of_subrun S (α:=child α i) (β:=α)
-  (child_subrun_size α i).1,?_⟩
+   ⟨hσS,α,child α j,⟨rfl,rfl⟩,(zz1s α j).1,hemb⟩
+ refine ⟨zz29 S (α:=child α i) (β:=α)
+  (zz1s α i).1,?_⟩
  intro hback
  obtain ⟨β,heq,hlt⟩:=
-  transfer_to_sibling α i j hne hi hj hemb (hback hparent)
+  zz8h α i j hne hi hj hemb (hback hparent)
  exact (not_lt_of_ge (hm β heq)) hlt
 theorem cut_at_most_one {S:Finset (IRun b)} (hS:IsRunBasis S)
   (α:IRun b) (hcount:outsideCount (basisTargets S) α≤1)
@@ -10111,8 +10111,8 @@ theorem cut_at_most_one {S:Finset (IRun b)} (hS:IsRunBasis S)
  have seed (h:α.tgt∈ Initial (extendByReachable b (basisTargets S))):
    HasRepresentative S α:=by
   refine ⟨⟨⟨α.tgt, .leaf α.tgt⟩,?_⟩,rfl,?_⟩
-  ·exact (leavesIn_singleton _ α.tgt).2 h
-  ·exact Finset.card_pos.mpr (support_nonempty hS α)
+  ·exact (zz01 _ α.tgt).2 h
+  ·exact Finset.card_pos.mpr (zzai hS α)
  have keep (i:Slot α) (hout:(child α i).tgt∉ basisTargets S)
    (a:ZVec d) (ha:a∈(extendByReachable b (basisTargets S)).unaryRules)
    (hbal:toZ α.tgt=toZ (child α i).tgt+ a):
@@ -10121,8 +10121,8 @@ theorem cut_at_most_one {S:Finset (IRun b)} (hS:IsRunBasis S)
   have hbal':toZ α.tgt=toZ η.tgt+ a:=by
    rw [ht]
    exact hbal
-  have hsub:=support_subset_of_subrun S (α:=child α i) (β:=α)
-   (child_subrun_size α i).1
+  have hsub:=zz29 S (α:=child α i) (β:=α)
+   (zz1s α i).1
   refine ⟨⟨⟨α.tgt, .unary a ha η.val.2 hbal'⟩,η.property⟩,rfl,?_⟩
   change η.branchDepth<(support S α).card
   exact lt_of_lt_of_le hd (Finset.card_le_card hsub)
@@ -10130,29 +10130,29 @@ theorem cut_at_most_one {S:Finset (IRun b)} (hS:IsRunBasis S)
  cases p with
  | leaf _ =>
    apply seed
-   exact (initial_extend_iff (b:=b) (basisTargets S) _).2
-    (Or.inl ((leavesIn_singleton (Initial b) _).1 hinit))
+   exact (zz0x (b:=b) (basisTargets S) _).2
+    (Or.inl ((zz01 (Initial b) _).1 hinit))
  | @unary v w r hr p hw =>
    by_cases hv:v∈ basisTargets S
    ·apply seed
-    exact (initial_extend_iff (b:=b) (basisTargets S) w).2
+    exact (zz0x (b:=b) (basisTargets S) w).2
      (Or.inr (Or.inl ⟨r,hr,v,hv,hw⟩))
    ·exact keep ⟨0,by change 0<1; decide⟩ hv r
-     ((unary_extend_iff (b:=b) (basisTargets S) r).2 (Or.inl hr)) hw
+     ((zz1b (b:=b) (basisTargets S) r).2 (Or.inl hr)) hw
  | @binary x y w r hr p q hw =>
    by_cases hx:x∈ basisTargets S
    ·by_cases hy:y∈ basisTargets S
     ·apply seed
-     exact (initial_extend_iff (b:=b) (basisTargets S) w).2
+     exact (zz0x (b:=b) (basisTargets S) w).2
       (Or.inr (Or.inr ⟨r,hr,x,hx,y,hy,hw⟩))
     ·refine keep ⟨1,by change 1<2; decide⟩ hy (r+ toZ x) ?_ ?_
-     ·exact (unary_extend_iff (b:=b) (basisTargets S) _).2
+     ·exact (zz1b (b:=b) (basisTargets S) _).2
        (Or.inr ⟨r,hr,x,hx,rfl⟩)
      ·change toZ w=toZ y+(r+ toZ x)
       exact hw.trans (by ac_rfl)
    ·by_cases hy:y∈ basisTargets S
     ·refine keep ⟨0,by change 0<2; decide⟩ hx (r+ toZ y) ?_ ?_
-     ·exact (unary_extend_iff (b:=b) (basisTargets S) _).2
+     ·exact (zz1b (b:=b) (basisTargets S) _).2
        (Or.inr ⟨r,hr,y,hy,rfl⟩)
      ·change toZ w=toZ x+(r+ toZ y)
       exact hw.trans (by ac_rfl)
@@ -10178,7 +10178,7 @@ theorem keep_two {S:Finset (IRun b)} (α:IRun b)
    exact hbal
   have hr':r∈(extendByReachable b (basisTargets S)).binaryRules:=hr
   have hinit:=
-   (leavesIn_append (Initial (extendByReachable b (basisTargets S)))
+   (zz00 (Initial (extendByReachable b (basisTargets S)))
     η₁.val.2.src η₂.val.2.src).2 ⟨η₁.property,η₂.property⟩
   refine ⟨⟨⟨α.tgt, .binary r hr' η₁.val.2 η₂.val.2 hbal'⟩,hinit⟩,
    rfl,?_⟩
@@ -10201,54 +10201,54 @@ theorem keep_two {S:Finset (IRun b)} (α:IRun b)
  | binary r hr p q hw =>
    exact join ⟨0,by change 0<2; decide⟩ ⟨1,by change 1<2; decide⟩
     r hr hw
-theorem representative_lt_support {S:Finset (IRun b)} (hS:IsRunBasis S)
+theorem zz54 {S:Finset (IRun b)} (hS:IsRunBasis S)
     (α:IRun b):HasRepresentative S α:=by
   have bySize (n:ℕ):
       ∀ γ:IRun b,γ.size=n→ HasRepresentative S γ:=by
     induction n using Nat.strongRecOn with
     | ind n ih =>
       intro γ hγ
-      obtain ⟨β,heq,hmin⟩:=exists_minimal_outside (basisTargets S) γ
+      obtain ⟨β,heq,hmin⟩:=zz6r (basisTargets S) γ
       have hβsize:β.size=n:=heq.2.symm.trans hγ
       have hchildren (i:Slot β):HasRepresentative S (child β i):=by
         have hlt:(child β i).size< n:=calc
-          (child β i).size< β.size:=(child_subrun_size β i).2
+          (child β i).size< β.size:=(zz1s β i).2
           _=n:=hβsize
         exact ih (child β i).size hlt (child β i) rfl
       have hβ:HasRepresentative S β:=by
         by_cases hone:outsideCount (basisTargets S) β≤1
         · exact cut_at_most_one hS β hone (fun i _=>hchildren i)
         · have htwo:2≤ outsideCount (basisTargets S) β:=by omega
-          exact keep_two β htwo (child_support_strict hS β hmin htwo) hchildren
+          exact keep_two β htwo (zz89 hS β hmin htwo) hchildren
       obtain ⟨η,ht,hd⟩:=hβ
       refine ⟨η,ht.trans heq.1.symm,?_⟩
       rw [support_congr S heq]
       exact hd
   exact bySize α.size α rfl
-theorem basis_depth_bound {S:Finset (IRun b)} (hS:IsRunBasis S)
+theorem zza1 {S:Finset (IRun b)} (hS:IsRunBasis S)
   (α:IRun b):
   α.tgt∈ DepthReach (extendByReachable b (basisTargets S)) (S.card - 1):=by
  classical
- obtain ⟨η,ht,hd⟩:=representative_lt_support hS α
+ obtain ⟨η,ht,hd⟩:=zz54 hS α
  have hcard:(support S α).card≤ S.card:=by
   unfold support
   exact Finset.card_filter_le S _
  exact ⟨η,ht,by omega⟩
 end DepthReduction
-theorem exists_bounded_depth_extension (b:Bvas d):
+theorem zz3a (b:Bvas d):
     ∃ F:Finset (NVec d),∃ k:ℕ,
       (↑F:Set (NVec d))⊆ ReachSet b ∧
       ReachSet b=DepthReach (extendByReachable b F) k:=by
   obtain ⟨S,hS⟩:=exists_run_basis b
-  have hF:=basisTargets_reachable S
+  have hF:=zz6v S
   refine ⟨basisTargets S,S.card - 1,hF,?_⟩
   apply Set.Subset.antisymm
   · intro x hx
     obtain ⟨α,rfl⟩:=mem_reachSet_iff_irun.mp hx
-    exact DepthReduction.basis_depth_bound hS α
+    exact DepthReduction.zza1 hS α
   · intro x hx
     rw [← reach_extend_eq hF]
-    exact depthReach_subset_reachSet (extendByReachable b (basisTargets S)) (S.card - 1) hx
+    exact zz4r (extendByReachable b (basisTargets S)) (S.card - 1) hx
 end BvasReach.M4
 end
 section
@@ -10337,7 +10337,7 @@ private theorem appendAdd {A:Type} [Add A] {m k:ℕ}
 private theorem castAppend {m k:ℕ} (x:NVec m) (y:NVec k):
   natToInt (Fin.append x y)=Fin.append (natToInt x) (natToInt y):=by
  funext i
- induction i using Fin.addCases <;> simp only [natToInt_apply,Fin.append_left,Fin.append_right]
+ induction i using Fin.addCases <;> simp only [zz0h,Fin.append_left,Fin.append_right]
 private theorem appendUpdate {m k:ℕ} {x y:NVec m} {u v:NVec k}
   {a:ZVec m} {b:ZVec k}:
   natToInt (Fin.append y v)=natToInt (Fin.append x u)+ Fin.append a b ↔
@@ -10364,7 +10364,7 @@ private def hot {m:ℕ} (i:Fin m):NVec m:=fun j=>if j=i then 1 else 0
 private def unitZ {m:ℕ} (i:Fin m):ZVec m:=fun j=>if j=i then 1 else 0
 private theorem hotCast (i:Fin d):natToInt (hot i)=unitZ i:=by
  funext j
- by_cases h:j=i <;> simp [natToInt_apply,hot,unitZ,h]
+ by_cases h:j=i <;> simp [zz0h,hot,unitZ,h]
 abbrev CopySpace (d e:ℕ):=(d+ e)+(d+ e)
 abbrev DeltaState (Q:Type):=Option (Option (Q× Q))
 def pairState (p q:Q):DeltaState Q:=some (some (p,q))
@@ -10405,13 +10405,13 @@ private theorem negCastPad (a:NVec d):
   -natToInt (pad e a)=Fin.append (-natToInt a) (0:ZVec e):=by
  funext i
  induction i using Fin.addCases <;>
-  simp only [pad,Pi.neg_apply,natToInt_apply,Fin.append_left,Fin.append_right,
+  simp only [pad,Pi.neg_apply,zz0h,Fin.append_left,Fin.append_right,
    Pi.zero_apply,Nat.cast_zero,neg_zero]
 private theorem debitUpdate (a b:NVec d) {x y:NVec d} {s t u v:NVec (d+ e)}:
   natToInt (blocks y s t)=natToInt (blocks x u v)+(debit Q e a b).effect ↔
    y=x+(a+ b)∧ s+ pad e a=u∧ t+ pad e b=v:=by
  simp only [debit,blocksUpdate,← sub_eq_add_neg,eq_sub_iff_add_eq,
-  ← natToInt_add,natToInt_eq_iff]
+  ← zz0g,zz15]
 section
 variable (V:VASS Q (d+ e)) (out:Q) (r:ZVec d)
 private theorem deltaEdges (z:VASSEdge (DeltaState Q) (d+ CopySpace d e)):
@@ -10423,7 +10423,7 @@ private theorem deltaEdges (z:VASSEdge (DeltaState Q) (d+ CopySpace d e)):
       z=leave Q (d+ e) r:=by
   simp only [binaryDelta,List.mem_append,List.mem_flatMap,List.mem_map,enumerated,
     true_and,List.mem_cons,List.not_mem_nil,or_false,or_assoc,debit,add_zero,
-    zero_add,negCastPad,hotCast,natToInt_zero,neg_zero,appendZero]
+    zero_add,negCastPad,hotCast,zz68,neg_zero,appendZero]
 private def account (k:DeltaState Q) (x:NVec d) (u v:NVec (d+ e)):Prop:=
  match k with
  | some (some (p,q))=>x=0∧(p,u)∈ V.ReachSet∧(q,v)∈ V.ReachSet
@@ -10462,14 +10462,14 @@ private theorem accounted {k x u v}
    rcases (deltaEdges V out r z).mp hz with
     ⟨q,a,ha,rfl⟩ | ⟨p,a,ha,rfl⟩ | rfl | ⟨i,hi | hi⟩ | rfl
    ·obtain ⟨hy,hs,ht⟩:=blocksUpdate.mp he
-    simp only [add_zero,natToInt_eq_iff] at hy ht
+    simp only [add_zero,zz15] at hy ht
     subst t
     exact ⟨hy.trans ih.1,advance ih.2.1 ⟨a,ha,rfl,rfl,hs⟩,ih.2.2⟩
    ·obtain ⟨hy,hs,ht⟩:=blocksUpdate.mp he
-    simp only [add_zero,natToInt_eq_iff] at hy hs
+    simp only [add_zero,zz15] at hy hs
     subst s
     exact ⟨hy.trans ih.1,ih.2.1,advance ih.2.2 ⟨a,ha,rfl,rfl,ht⟩⟩
-   ·have same:=natToInt_injective (he.trans (add_zero _))
+   ·have same:=zz06 (he.trans (add_zero _))
     simp only [blocks,appendEq] at same
     obtain ⟨rfl,rfl,rfl⟩:=same
     obtain ⟨hg,hl,hk⟩:=ih
@@ -10479,7 +10479,7 @@ private theorem accounted {k x u v}
    ·exact loopCase _ _ hi
    ·exact loopCase _ _ hi
    ·obtain ⟨hy,hs,ht⟩:=blocksUpdate.mp he
-    simp only [add_zero,natToInt_eq_iff] at hs ht
+    simp only [add_zero,zz15] at hs ht
     subst s
     subst t
     obtain ⟨j,f,hg,hl,hk⟩:=ih
@@ -10544,7 +10544,7 @@ private theorem withdraw (a b x:NVec d) (l k:NVec (d+ e)):
  have both:P a b:=by
   simpa only [add_zero,zero_add] using plus (pureRuns a).1 (pureRuns b).2
  exact both x l k
-theorem binaryDelta_slice_iff (x:NVec d):
+theorem zz7b (x:NVec d):
     x∈(binaryDelta V out r).slice (deltaOut Q) ↔
       ∃ u∈ V.slice out,∃ v∈ V.slice out,
         natToInt x=natToInt u+ natToInt v+ r:=by
@@ -10557,7 +10557,7 @@ theorem binaryDelta_slice_iff (x:NVec d):
   · intro h
     obtain ⟨a,b,he,ha,hb⟩:=accounted V out r h
     simp only [zero_add] at ha hb
-    exact ⟨a,ha,b,hb,by simpa only [natToInt_add] using he⟩
+    exact ⟨a,ha,b,hb,by simpa only [zz0g] using he⟩
   · rintro ⟨a,ha,b,hb,he⟩
     have pair:paired d (out,pad e a) (out,pad e b)∈ D.ReachSet:=
       pairReach V out r ha hb
@@ -10568,7 +10568,7 @@ theorem binaryDelta_slice_iff (x:NVec d):
     simp only [zero_add] at path
     apply advance (along entry path)
     apply fire (leave Q (d+ e) r) ((deltaEdges V out r _).2 (.inr (.inr (.inr (.inr rfl)))))
-    exact blocksUpdate.mpr ⟨by simpa only [natToInt_add] using he,
+    exact blocksUpdate.mpr ⟨by simpa only [zz0g] using he,
       (add_zero _).symm,(add_zero _).symm⟩
 end
 noncomputable def joinAtOutput {I:Type} [Fintype I] [Fintype Q]
@@ -10604,7 +10604,7 @@ private theorem joinEdges (b:VASSEdge (Option (I× Q)) (d+ e)):
       (∃ a∈ unary,VASSEdge.mk none (Fin.append a (0:ZVec e)) none=b):=by
   simp only [joinAtOutput,List.mem_append,List.mem_flatMap,List.mem_map,enumerated,
     true_and,or_assoc]
-theorem joinAtOutput_slice_iff (x:NVec d):
+theorem zz6m (x:NVec d):
     x∈(joinAtOutput V out seeds unary).slice none ↔
       ∃ y:NVec d,(y∈ seeds∨ ∃ i,y∈(V i).slice (out i)) ∧
         VAS.CanReach unary y x:=by
@@ -10630,7 +10630,7 @@ theorem joinAtOutput_slice_iff (x:NVec d):
       · intro b hb u v he ih
         rcases (je b).1 hb with ⟨i,a,ha,rfl⟩ | ⟨i,rfl⟩ | ⟨a,ha,rfl⟩
         · exact advance ih ⟨a,ha,rfl,rfl,he⟩
-        · have hv:=natToInt_injective (he.trans (add_zero _))
+        · have hv:=zz06 (he.trans (add_zero _))
           intro z hz
           have hu:u=pad e z:=hv.symm.trans hz
           rw [hu] at ih
@@ -10640,7 +10640,7 @@ theorem joinAtOutput_slice_iff (x:NVec d):
           subst v
           obtain ⟨y,c,rfl⟩:=splitAppend (m:=d) u
           obtain ⟨hy,hc⟩:=appendUpdate.mp he
-          simp only [add_zero,natToInt_eq_iff] at hc
+          simp only [add_zero,zz15] at hc
           subst c
           obtain ⟨w,hw,path⟩:=ih y rfl
           exact ⟨w,hw,ReflTransGen.tail path (show VAS.Step unary y z from ⟨a,ha,hy⟩)⟩
@@ -10705,11 +10705,11 @@ private theorem tokenUpdate (V:VASS Q n) (a b k:Place V) (c:NVec V.controlCount)
   have hk:k=a:=by
    by_contra hn
    have neg:=congrFun h (slot V a)
-   simp only [natToInt_apply,Pi.add_apply,Pi.sub_apply,readMark,if_neg hne,
+   simp only [zz0h,Pi.add_apply,Pi.sub_apply,readMark,if_neg hne,
     if_neg (Ne.symm hn), ↓reduceIte,Nat.cast_zero,Nat.cast_one] at neg
    omega
   subst k
-  exact ⟨rfl,natToInt_injective (h.trans cancel)⟩
+  exact ⟨rfl,zz06 (h.trans cancel)⟩
  ·rintro ⟨rfl,rfl⟩
   exact cancel.symm
 private noncomputable def action (V:VASS Q n) (a b:Place V) (f:ZVec n):=
@@ -10742,7 +10742,7 @@ private theorem codedStep (V:VASS Q n) (k:Place V) (x y:NVec n)
  have finish (i:Fin V.edges.length):=
   tokenUpdate V (.inr i) (.inl (V.edges.get i).dst) k c (by intro h; cases h)
  simp only [encode,choiceUpdate,action,appendUpdate,reserve,finish,add_zero,
-  natToInt_eq_iff] <;> exact Iff.rfl
+  zz15] <;> exact Iff.rfl
 private def owner (V:VASS Q n):Place V→ Q
  | .inl q=>q
  | .inr i=>(V.edges.get i).src
@@ -10797,7 +10797,7 @@ private theorem castReach {a b:ℕ} (h:a=b) (U:VAS a) (z:NVec b):
  subst b
  exact Iff.rfl
 end VASS
-theorem vassSection_isVASSection {d:ℕ} {X:Set (NVec d)}
+theorem zz5k {d:ℕ} {X:Set (NVec d)}
   (h:IsVASSSection X):IsVASSection X:=by
  obtain ⟨e,Q,V,out,rfl⟩:=h
  let dim:=Nat.add_assoc d e V.controlCount
@@ -10815,7 +10815,7 @@ open BranchingVAS
 variable {d:ℕ}
 namespace BoundedDepth
 noncomputable def seeds (b:Bvas d):List (NVec d):=
- (initial_finite b).toFinset.toList
+ (zz8d b).toFinset.toList
 noncomputable def base (b:Bvas d):VASS Unit (d+0):=
  {states:=inferInstance
   init:=(seeds b).map fun x=>((),x)
@@ -10830,10 +10830,10 @@ private theorem bdB1_tree_iff {b:Bvas d} {k:ℕ} {x:NVec d}:
     exact ⟨p,hi,hd⟩
   · rintro ⟨p,hi,hd⟩
     exact ⟨⟨⟨x,p⟩,hi⟩,rfl,hd⟩
-private theorem bdB1_leaf_depth {b:Bvas d} {k:ℕ} {x:NVec d}
+private theorem zz7m {b:Bvas d} {k:ℕ} {x:NVec d}
   (hx:x∈ Initial b):x∈ DepthReach b k:=by
  exact bdB1_tree_iff.mpr
-  ⟨.leaf x,(leavesIn_singleton (Initial b) x).mpr hx,Nat.zero_le k⟩
+  ⟨.leaf x,(zz01 (Initial b) x).mpr hx,Nat.zero_le k⟩
 private theorem bdB1_replay {b:Bvas d} {k:ℕ} {y x:NVec d}
     (hy:y∈ DepthReach b k) (h:VAS.CanReach b.unaryRules y x):
     x∈ DepthReach b k:=by
@@ -10854,14 +10854,14 @@ private theorem bdB1_base_edge {b:Bvas d} {a:VASSEdge Unit d}:
       ∃ r∈ b.unaryRules,(⟨(),r,()⟩:VASSEdge Unit d)=a:=by
   change a∈ b.unaryRules.map (fun r=>(⟨(),r,()⟩:VASSEdge Unit d))↔ _
   exact List.mem_map
-private theorem bdB1_base_of_tree {b:Bvas d} {x:NVec d}
+private theorem zza0 {b:Bvas d} {x:NVec d}
     (p:Derivation b x):
     LeavesIn (Initial b) p.src→ p.branchDepth≤0 →
       ((),x)∈(base b).ReachSet:=by
   induction p with
   | leaf c =>
     intro hi _
-    have hc:=(leavesIn_singleton (Initial b) c).mp hi
+    have hc:=(zz01 (Initial b) c).mp hi
     exact ⟨((),c),bdB1_base_init.mpr ⟨c,hc,rfl⟩,Relation.ReflTransGen.refl⟩
   | unary r hr p hw ih =>
     intro hi hd
@@ -10872,7 +10872,7 @@ private theorem bdB1_base_of_tree {b:Bvas d} {x:NVec d}
     intro _ hd
     change (max p.branchDepth q.branchDepth).succ≤0 at hd
     omega
-private theorem bdB1_project_base_path {b:Bvas d} {s t:Unit× NVec d}
+private theorem zz6u {b:Bvas d} {s t:Unit× NVec d}
     (h:(base b).CanReach s t):VAS.CanReach b.unaryRules s.2 t.2:=by
   change Relation.ReflTransGen (base b).Step s t at h
   induction h with
@@ -10894,10 +10894,10 @@ theorem base_slice (b:Bvas d):
  constructor
  ·intro hx
   obtain ⟨p,hi,hd⟩:=bdB1_tree_iff.mp hx
-  exact bdB1_base_of_tree p hi hd
+  exact zza0 p hi hd
  ·rintro ⟨s,hs,hpath⟩
   obtain ⟨y,hy,rfl⟩:=bdB1_base_init.mp hs
-  exact bdB1_replay (bdB1_leaf_depth hy) (bdB1_project_base_path hpath)
+  exact bdB1_replay (zz7m hy) (zz6u hpath)
 def SucSeed (b:Bvas d) (k:ℕ) (y:NVec d):Prop:=
   y∈ Initial b ∨
     ∃ r∈ b.binaryRules,∃ u∈ DepthReach b k,∃ v∈ DepthReach b k,
@@ -10909,7 +10909,7 @@ private theorem bdB1_strip_succ {b:Bvas d} (k:ℕ) {x:NVec d}
   induction p with
   | leaf c =>
     intro hi _
-    exact ⟨c,Or.inl ((leavesIn_singleton (Initial b) c).mp hi),
+    exact ⟨c,Or.inl ((zz01 (Initial b) c).mp hi),
       Relation.ReflTransGen.refl⟩
   | unary r hr p hw ih =>
     intro hi hd
@@ -10917,7 +10917,7 @@ private theorem bdB1_strip_succ {b:Bvas d} (k:ℕ) {x:NVec d}
     exact ⟨y,hy,Relation.ReflTransGen.tail hpath ⟨r,hr,hw⟩⟩
   | @binary u v w r hr p q hw _ _ =>
     intro hi hd
-    obtain ⟨hp,hq⟩:=(leavesIn_append (Initial b) p.src q.src).mp hi
+    obtain ⟨hp,hq⟩:=(zz00 (Initial b) p.src q.src).mp hi
     have hm:max p.branchDepth q.branchDepth≤ k:=
       Nat.le_of_succ_le_succ hd
     have hu:u∈ DepthReach b k:=
@@ -10925,7 +10925,7 @@ private theorem bdB1_strip_succ {b:Bvas d} (k:ℕ) {x:NVec d}
     have hv:v∈ DepthReach b k:=
       bdB1_tree_iff.mpr ⟨q,hq,le_trans (le_max_right _ _) hm⟩
     exact ⟨w,Or.inr ⟨r,hr,u,hu,v,hv,hw⟩,Relation.ReflTransGen.refl⟩
-theorem depthReach_succ_iff (b:Bvas d) (k:ℕ) (x:NVec d):
+theorem zz8u (b:Bvas d) (k:ℕ) (x:NVec d):
     x∈ DepthReach b (k+1) ↔
       ∃ y:NVec d,SucSeed b k y∧ VAS.CanReach b.unaryRules y x:=by
   constructor
@@ -10935,12 +10935,12 @@ theorem depthReach_succ_iff (b:Bvas d) (k:ℕ) (x:NVec d):
   · rintro ⟨y,hy,hpath⟩
     refine bdB1_replay ?_ hpath
     rcases hy with hi | ⟨r,hr,u,hu,v,hv,hw⟩
-    · exact bdB1_leaf_depth hi
+    · exact zz7m hi
     · obtain ⟨p,hp,hdp⟩:=bdB1_tree_iff.mp hu
       obtain ⟨q,hq,hdq⟩:=bdB1_tree_iff.mp hv
       exact bdB1_tree_iff.mpr
         ⟨.binary r hr p q hw,
-          (leavesIn_append (Initial b) p.src q.src).mpr ⟨hp,hq⟩,
+          (zz00 (Initial b) p.src q.src).mpr ⟨hp,hq⟩,
           Nat.succ_le_succ (max_le hdp hdq)⟩
 abbrev SucState (b:Bvas d) (Q:Type):=
  Option (Fin b.binaryRules.length× VASS.DeltaState Q)
@@ -10969,7 +10969,7 @@ theorem succNet_slice {e:ℕ} {Q:Type}
     rw [hV]
     apply or_congr
     · simp [seeds]
-    · simp only [component,VASS.binaryDelta_slice_iff]
+    · simp only [component,VASS.zz7b]
       constructor
       · rintro ⟨r,hr,hchildren⟩
         obtain ⟨i,hi⟩:=List.get_of_mem hr
@@ -10978,11 +10978,11 @@ theorem succNet_slice {e:ℕ} {Q:Type}
         exact ⟨b.binaryRules.get i,List.get_mem b.binaryRules i,hchildren⟩
   apply Set.ext
   intro x
-  simp only [depthReach_succ_iff b k x,hseed]
-  exact (VASS.joinAtOutput_slice_iff (d:=d) (e:=VASS.CopySpace d e)
+  simp only [zz8u b k x,hseed]
+  exact (VASS.zz6m (d:=d) (e:=VASS.CopySpace d e)
     component (fun _=>VASS.deltaOut Q) (seeds b) b.unaryRules x).symm
 end BoundedDepth
-theorem bounded_depth_isVASSSection (b:Bvas d) (k:ℕ):
+theorem zz49 (b:Bvas d) (k:ℕ):
     IsVASSSection (DepthReach b k):=by
   induction k with
   | zero =>
@@ -10991,19 +10991,19 @@ theorem bounded_depth_isVASSSection (b:Bvas d) (k:ℕ):
     obtain ⟨e,Q,V,out,hV⟩:=ih
     exact ⟨VASS.CopySpace d e,BoundedDepth.SucState b Q,
       BoundedDepth.succNet b V out,none,BoundedDepth.succNet_slice b k V out hV⟩
-theorem bounded_depth_isVASSection (b:Bvas d) (k:ℕ):
+theorem zz4u (b:Bvas d) (k:ℕ):
   IsVASSection (DepthReach b k):=
- vassSection_isVASSection (bounded_depth_isVASSSection b k)
+ zz5k (zz49 b k)
 end BvasReach.M4
 end
 section
 namespace BvasReach.M4
 open BranchingVAS
 variable {d:ℕ}
-theorem bvas_reach_isVASSection (b:Bvas d):IsVASSection (ReachSet b):=by
- obtain ⟨F,k,_,h⟩:=exists_bounded_depth_extension b
+theorem zz66 (b:Bvas d):IsVASSection (ReachSet b):=by
+ obtain ⟨F,k,_,h⟩:=zz3a b
  rw [h]
- exact bounded_depth_isVASSection (extendByReachable b F) k
+ exact zz4u (extendByReachable b F) k
 end BvasReach.M4
 end
 section
@@ -11013,9 +11013,9 @@ variable {d:ℕ}
 def ReachIntersectionGeometry (b:Bvas d):Prop:=
   ∀ S:Set (NVec d),IsSemilinearSet S →
     AlmostSemilinear (zImage (ReachSet b∩ S))
-theorem bvas_reach_inter_almostSemilinear (b:Bvas d):
+theorem zz2e (b:Bvas d):
   ReachIntersectionGeometry b:=
- fun S hS=>section_inter_almostSemilinear vasGeometry (bvas_reach_isVASSection b) S hS
+ fun S hS=>zz36 vasGeometry (zz66 b) S hS
 end BvasReach.M4
 end
 section
@@ -11091,7 +11091,7 @@ private theorem runBinary {u v w:NVec d} {r:ZVec d} (hr:r∈ b.binaryRules)
   (e:toZ w=toZ u+ toZ v+ r):w∈ ReachSet b:=by
  obtain ⟨p,hp⟩:=hu
  obtain ⟨q,hq⟩:=hv
- exact ⟨.binary r hr p q e,(leavesIn_append _ _ _).mpr ⟨hp,hq⟩⟩
+ exact ⟨.binary r hr p q e,(zz00 _ _ _).mpr ⟨hp,hq⟩⟩
 private theorem liftUnary {a t:ℕ} {x v w:NVec d} {r:ZVec d}
   (hr:r∈ b.unaryRules) (hv:Seen b a t x v) (e:toZ w=toZ v+ r):
   Seen b a t x w:=by
@@ -11107,14 +11107,14 @@ private theorem liftPlain {v:NVec d} (p:Derivation b v):
   induction p with
   | leaf c =>
     intro h
-    have hc:toZ c∈ b.1:=(leavesIn_singleton _ c).mp h
-    apply initial_subset_reachSet
+    have hc:toZ c∈ b.1:=(zz01 _ c).mp h
+    apply zz04
     apply List.mem_cons.mpr
     exact .inr (List.mem_map.mpr ⟨toZ c,hc,by simp [ordinary,cell_cast,castZero]⟩)
   | unary r hr p e ih=>exact fun h=>liftUnary hr (ih h) e
   | binary r hr p q e ih jh =>
     intro h
-    obtain ⟨hp,hq⟩:=(leavesIn_append _ p.src q.src).mp h
+    obtain ⟨hp,hq⟩:=(zz00 _ p.src q.src).mp h
     simpa only [zero_add] using liftBinary hr (ih hp) (jh hq) e
 private theorem switchSeen {a t a' t':ℕ} {s:ℤ} {u x y:NVec d}
   (hm:(s,u)∈ moves d) (h:Seen b a t x y)
@@ -11125,7 +11125,7 @@ private theorem switchSeen {a t a' t':ℕ} {s:ℤ} {u x y:NVec d}
 private theorem diagonal (b:Bvas d) (x:NVec d):Seen b 1 0 x x:=by
  let P (v:NVec d):=Seen b 1 0 v v
  have seed:P 0:=by
-  apply initial_subset_reachSet
+  apply zz04
   apply List.mem_cons.mpr
   exact .inl (by simp only [cell_cast,Nat.cast_one,Nat.cast_zero,castZero])
  let S:AddSubmonoid (NVec d):=
@@ -11158,7 +11158,7 @@ private theorem liftHole {x y:NVec d} (C:Context b x y):
 private def Reads (b:Bvas d) (mass:ℕ) (x y:NVec d):=
  (mass=0→ x=0∧ y∈ ReachSet b) ∧
  (mass=1→ ∃ C:Context b x y,C.SideIn (Initial b))
-private theorem sum_eq_of_cast {x y z:NVec d} (h:toZ x=toZ y+ toZ z):
+private theorem zz5g {x y z:NVec d} (h:toZ x=toZ y+ toZ z):
   x=y+ z:=toZ_injective (h.trans (toZ_add _ _).symm)
 private theorem decode {w:NVec (d+ d+2)} (p:Derivation (marked b) w):
     LeavesIn (Initial (marked b)) p.src →
@@ -11166,16 +11166,16 @@ private theorem decode {w:NVec (d+ d+2)} (p:Derivation (marked b) w):
   induction p with
   | leaf w =>
     intro hp a t x y ew
-    have hi:toZ w∈(marked b).1:=(leavesIn_singleton _ w).mp hp
+    have hi:toZ w∈(marked b).1:=(zz01 _ w).mp hp
     rw [ew,cell_cast] at hi
     rcases List.mem_cons.mp hi with h | h
     · obtain ⟨ha,ht,hx,hy⟩:=cell_eq.mp h
       obtain rfl:x=y:=toZ_injective (hx.trans hy.symm)
-      exact ⟨fun h=>by omega,fun _=>contextReach_iff_context.mp (contextReach_refl _)⟩
+      exact ⟨fun h=>by omega,fun _=>contextReach_iff_context.mp (zz5z _)⟩
     · obtain ⟨r,hr,he⟩:=List.mem_map.mp h
       obtain ⟨ha,ht,hx,hy⟩:=cell_eq.mp he.symm
       have hy':y∈ Initial b:=by change toZ y∈ b.1; rwa [hy]
-      exact ⟨fun _=>⟨toZ_injective (hx.trans castZero.symm),initial_subset_reachSet hy'⟩,
+      exact ⟨fun _=>⟨toZ_injective (hx.trans castZero.symm),zz04 hy'⟩,
         fun h=>by omega⟩
   | @unary v w r hr p e ih =>
     intro hp a t x y ew
@@ -11202,16 +11202,16 @@ private theorem decode {w:NVec (d+ d+2)} (p:Derivation (marked b) w):
           exact .inr (congrArg Prod.fst he.symm)
       simp only [move,cell_add,cell_eq] at e
       obtain ⟨ha,ht,hx,hy⟩:=e
-      rw [sum_eq_of_cast hx,sum_eq_of_cast hy]
+      rw [zz5g hx,zz5g hy]
       constructor
       · intro h
         rcases sign with h' | h' <;> omega
       · intro h
         obtain ⟨C,hC⟩:=H.2 (by omega)
-        exact ⟨C.raise n,(C.sideIn_raise _ _).mpr hC⟩
+        exact ⟨C.raise n,(C.zz1t _ _).mpr hC⟩
   | @binary u v w r hr p q e ih jh =>
     intro hpq a t x y ew
-    obtain ⟨hp,hq⟩:=(leavesIn_append _ p.src q.src).mp hpq
+    obtain ⟨hp,hq⟩:=(zz00 _ p.src q.src).mp hpq
     obtain ⟨c,k,x₁,y₁,eu⟩:=parts u
     obtain ⟨s,l,x₂,y₂,ev⟩:=parts v
     have H:=ih hp c k x₁ y₁ eu
@@ -11219,7 +11219,7 @@ private theorem decode {w:NVec (d+ d+2)} (p:Derivation (marked b) w):
     obtain ⟨r₀,hr₀,rfl⟩:=List.mem_map.mp hr
     simp only [ew,eu,ev,cell_cast,ordinary,cell_add,add_zero,cell_eq] at e
     obtain ⟨ha,ht,hx,hy⟩:=e
-    rw [sum_eq_of_cast hx]
+    rw [zz5g hx]
     constructor
     · intro h
       obtain ⟨h₁,hv₁⟩:=H.1 (by omega)
@@ -11235,7 +11235,7 @@ private theorem decode {w:NVec (d+ d+2)} (p:Derivation (marked b) w):
         obtain ⟨C,hC⟩:=K.2 (by omega)
         rw [h₁,zero_add]
         exact ⟨.right r₀ hr₀ p' C hy,hp',hC⟩
-private theorem marked_context (b:Bvas d) (x y:NVec d):
+private theorem zz8b (b:Bvas d) (x y:NVec d):
   Seen b 1 0 x y↔ ContextReach b x y:=by
  rw [contextReach_iff_context]
  constructor
@@ -11243,24 +11243,24 @@ private theorem marked_context (b:Bvas d) (x y:NVec d):
   exact (decode p hp _ _ _ _ rfl).2 rfl
  ·rintro ⟨C,hC⟩
   exact liftHole C hC
-private theorem raiseContext {x y:NVec d} (h:ContextReach b x y) (a:NVec d):
+private theorem zza8 {x y:NVec d} (h:ContextReach b x y) (a:NVec d):
   ContextReach b (x+ a) (y+ a):=by
  obtain ⟨C,hC⟩:=contextReach_iff_context.mp h
- exact contextReach_iff_context.mpr ⟨C.raise a,(C.sideIn_raise _ _).mpr hC⟩
+ exact contextReach_iff_context.mpr ⟨C.raise a,(C.zz1t _ _).mpr hC⟩
 def Transformer (b:Bvas d) (c:NVec d):AddSubmonoid (ZVec (d+ d)) where
  carrier:={z | ∃ x y:NVec d,z=Fin.append (natToInt x) (natToInt y) ∧
   ContextReach b (c+ x) (c+ y)}
  zero_mem':=by
-  refine ⟨0,0,?_,contextReach_refl _⟩
+  refine ⟨0,0,?_,zz5z _⟩
   funext i
   refine Fin.addCases ?_ ?_ i <;> intro j <;>
-   simp only [natToInt_zero,Fin.append_left,Fin.append_right,Pi.zero_apply]
+   simp only [zz68,Fin.append_left,Fin.append_right,Pi.zero_apply]
  add_mem':=by
   rintro _ _ ⟨x,y,rfl,h⟩ ⟨u,v,rfl,k⟩
-  refine ⟨x+ u,y+ v,by rw [pair_add,natToInt_add,natToInt_add],?_⟩
-  apply contextReach_trans (y:=c+ y+ u)
-  ·simpa only [add_assoc] using raiseContext h u
-  ·simpa only [add_assoc,add_comm,add_left_comm] using raiseContext k y
+  refine ⟨x+ u,y+ v,by rw [pair_add,zz0g,zz0g],?_⟩
+  apply zz9e (y:=c+ y+ u)
+  ·simpa only [add_assoc] using zza8 h u
+  ·simpa only [add_assoc,add_comm,add_left_comm] using zza8 k y
 theorem transformer_asymptoticallyDefinable (b:Bvas d) (c:NVec d):
   AsymptoticallyDefinable (Transformer b c):=by
  let k:=Fin.append c c
@@ -11288,9 +11288,9 @@ theorem transformer_asymptoticallyDefinable (b:Bvas d) (c:NVec d):
   change -toZ k+ toZ (k+ v)=_
   rw [toZ_add]
   abel
- have hs:=((bvas_reach_inter_almostSemilinear (marked b) S hS).image_addMonoidHom proj).translate
+ have hs:=((zz2e (marked b) S hS).zz2m proj).translate
   (-toZ k)
- apply almostSemilinear_periodic_asymptoticallyDefinable
+ apply zz0u
  suffices he:(Transformer b c:Set _)=(fun z => -toZ k+ z) ''
    (proj '' zImage (ReachSet (marked b)∩ S)) by rw [he]; exact hs
  ext z
@@ -11298,12 +11298,12 @@ theorem transformer_asymptoticallyDefinable (b:Bvas d) (c:NVec d):
  ·rintro ⟨x,y,rfl,h⟩
   have hv:tag 1 0 (k+ Fin.append x y)∈ ReachSet (marked b):=by
    rw [show k+ Fin.append x y=_ from pair_add c c x y]
-   exact (marked_context b _ _).mpr h
+   exact (zz8b b _ _).mpr h
   exact ⟨_,⟨_,⟨_,⟨hv,Fin.append x y,trivial,rfl⟩,rfl⟩,rfl⟩,
    (out _).trans (pair_cast x y)⟩
  ·rintro ⟨_,⟨_,⟨_,⟨hw,v,_,rfl⟩,rfl⟩,rfl⟩,rfl⟩
   obtain ⟨x,y,rfl⟩:=splitPair (m:=d) (n:=d) v
-  exact ⟨x,y,(out _).trans (pair_cast x y),(marked_context b _ _).mp
+  exact ⟨x,y,(out _).trans (pair_cast x y),(zz8b b _ _).mp
    (by simpa only [k,pair_add] using hw)⟩
 private theorem balance {a p q s:ZVec d} (h:a+ s=p+ q):s - p=q - a:=by
  calc
@@ -11311,11 +11311,11 @@ private theorem balance {a p q s:ZVec d} (h:a+ s=p+ q):s - p=q - a:=by
   _=_:=by rw [h]; abel
 def runPeriods (r:IRun b):AddSubmonoid (ZVec d) where
  carrier:={z | ∃ s:IRun b,RunEmb r.val s.val∧ z=toZ s.tgt - toZ r.tgt}
- zero_mem':=⟨r,irunEmb_refl r,(sub_self _).symm⟩
+ zero_mem':=⟨r,zz1u r,(sub_self _).symm⟩
  add_mem':=by
   rintro _ _ ⟨p,hp,rfl⟩ ⟨q,hq,rfl⟩
-  obtain ⟨s,hs,_,h,_⟩:=irun_amalgamation (ρ:=r) (α:=p) (β:=q) hp hq
-  refine ⟨s,runEmb_trans hp hs,?_⟩
+  obtain ⟨s,hs,_,h,_⟩:=zz1r (ρ:=r) (α:=p) (β:=q) hp hq
+  refine ⟨s,zza6 hp hs,?_⟩
   change toZ r.tgt+ toZ s.tgt=toZ p.tgt+ toZ q.tgt at h
   rw [← balance h]
   abel
@@ -11339,7 +11339,7 @@ private theorem viaRoot (ρ:IRun b) {P:AddSubmonoid (ZVec d)}
   (hP:AsymptoticallyDefinable P)
   (root:∀ a,a∈ P↔ ∃ s:IRun b,RootMatch RunEmb ρ.val s.val ∧
    a=toZ s.tgt - toZ ρ.tgt):AsymptoticallyDefinable (runPeriods ρ):=by
- apply asymptoticallyDefinable_relImage P (Transformer b ρ.tgt) (runPeriods ρ)
+ apply zz0z P (Transformer b ρ.tgt) (runPeriods ρ)
   hP (transformer_asymptoticallyDefinable b ρ.tgt)
  intro z
  constructor
@@ -11361,15 +11361,15 @@ private theorem viaRoot (ρ:IRun b) {P:AddSubmonoid (ZVec d)}
   ·rw [← gain_eq.mpr ev]
    rfl
   ·rw [← eu,← ev]
-   exact contextReach_iff_context.mpr ⟨C,C.sideIn_of_leavesIn_plug _ hp⟩
+   exact contextReach_iff_context.mpr ⟨C,C.zz0f _ hp⟩
  ·rintro ⟨a,ha,u,v,ep,hc⟩
   obtain ⟨eu,ev⟩:=pair_eq.mp ep
   obtain ⟨⟨⟨k,p⟩,hk⟩,hm,h⟩:=(root _).mp ha
   obtain rfl:k=ρ.tgt+ u:=gain_eq.mp (eu.symm.trans h)
   obtain ⟨C,hC⟩:=contextReach_iff_context.mp hc
-  let s:IRun b:=⟨⟨_,C.plug p⟩,C.leavesIn_plug hC p hk⟩
+  let s:IRun b:=⟨⟨_,C.plug p⟩,C.zz2p hC p hk⟩
   have sub:Subrun (⟨_,p⟩:Run b) s.val:=⟨C,rfl⟩
-  exact ⟨s,runEmb_of_subrun (runEmb_of_rootMatch hm) sub (le_self_add),
+  exact ⟨s,zz3t (zz08 hm) sub (le_self_add),
    ev.trans (gain_eq.mpr rfl)⟩
 private theorem unaryGain {x y X Y r:ZVec d} (h:y=x+ r) (k:Y=X+ r):
   Y - y=X - x:=by rw [h,k]; abel
@@ -11384,7 +11384,7 @@ private theorem periodsDef (r:IRun b):AsymptoticallyDefinable (runPeriods r):=by
     intro hp
     let f:ZVec (d+ d) →+ ZVec d:=0
     let P:=(Transformer b c).map f
-    apply viaRoot _ (P:=P) (asymptoticallyDefinable_map (transformer_asymptoticallyDefinable b c) f)
+    apply viaRoot _ (P:=P) (zz0q (transformer_asymptoticallyDefinable b c) f)
     intro a
     constructor
     · rintro ⟨_,_,rfl⟩
@@ -11402,7 +11402,7 @@ private theorem periodsDef (r:IRun b):AsymptoticallyDefinable (runPeriods r):=by
     constructor
     · intro ha
       obtain ⟨u,q,hq,he,rfl⟩:=realized t ha
-      exact ⟨⟨⟨y+ u, .unary r hr q (unary_raise_eq hy u)⟩,hq⟩,
+      exact ⟨⟨⟨y+ u, .unary r hr q (zz5f hy u)⟩,hq⟩,
         .unary (le_self_add) he,gain_eq.mpr rfl⟩
     · rintro ⟨⟨s,hs⟩,hm,ha⟩
       cases hm with
@@ -11412,24 +11412,24 @@ private theorem periodsDef (r:IRun b):AsymptoticallyDefinable (runPeriods r):=by
         · exact ha.trans (unaryGain hy (by assumption))
   | @binary x y z r hr p q hz ih jh =>
     intro h
-    obtain ⟨hp,hq⟩:=(leavesIn_append _ p.src q.src).mp h
+    obtain ⟨hp,hq⟩:=(zz00 _ p.src q.src).mp h
     let s:IRun b:=⟨⟨x,p⟩,hp⟩
     let t:IRun b:=⟨⟨y,q⟩,hq⟩
     apply viaRoot _ (P:=runPeriods s ⊔ runPeriods t)
-      (asymptoticallyDefinable_sup (ih hp) (jh hq))
+      (zz4a (ih hp) (jh hq))
     intro a
     rw [AddSubmonoid.mem_sup]
     constructor
     · rintro ⟨a₁,h₁,a₂,h₂,rfl⟩
       obtain ⟨u,p',hp',he,rfl⟩:=realized s h₁
       obtain ⟨v,q',hq',hf,rfl⟩:=realized t h₂
-      exact ⟨⟨⟨z+(u+ v), .binary r hr p' q' (binary_raise_eq hz u v)⟩,
-        (leavesIn_append _ _ _).mpr ⟨hp',hq'⟩⟩, .binary (le_self_add) he hf,
+      exact ⟨⟨⟨z+(u+ v), .binary r hr p' q' (zz4n hz u v)⟩,
+        (zz00 _ _ _).mpr ⟨hp',hq'⟩⟩, .binary (le_self_add) he hf,
         (toZ_add u v).symm.trans (gain_eq.mpr rfl)⟩
     · rintro ⟨⟨w,hw⟩,hm,ha⟩
       cases hm with
       | binary ht he hf =>
-        obtain ⟨hp',hq'⟩:=(leavesIn_append _ _ _).mp hw
+        obtain ⟨hp',hq'⟩:=(zz00 _ _ _).mp hw
         exact ⟨_,⟨⟨⟨_,_⟩,hp'⟩,he,rfl⟩,_,⟨⟨⟨_,_⟩,hq'⟩,hf,rfl⟩,
           (binaryGain hz (by assumption)).trans ha.symm⟩
 structure DirectedIRun (b:Bvas d) where
@@ -11453,7 +11453,7 @@ def DirectedEdge (u v:DirectedIRun b):Prop:=
  ∃ α∈ u.concretization,∃ β∈ v.concretization,Subrun α.val β.val
 def rebase (w:DirectedIRun b) (r:IRun b):DirectedIRun b:=
  {w with base:=r }
-theorem directedTargets_eq (w:DirectedIRun b):
+theorem zz53 (w:DirectedIRun b):
   directedTargets w={w.base.tgt}+(w.periods.comap natToInt:Set (NVec d)):=by
  ext y
  constructor
@@ -11467,10 +11467,10 @@ theorem directedTargets_eq (w:DirectedIRun b):
   obtain rfl:a=w.base.tgt:=ha
   have e:toZ n=toZ r.tgt - toZ w.base.tgt:=hd
   exact ⟨r,⟨he,by rw [← e]; exact hc⟩,gain_eq.mp e⟩
-theorem directed_periods_asymptoticallyDefinable (w:DirectedIRun b):
+theorem zz0l (w:DirectedIRun b):
   AsymptoticallyDefinable w.periods:=
- asymptoticallyDefinable_restrict (periodsDef w.base) w.cone_fg
-theorem directed_periods_transport (w:DirectedIRun b):
+ zz2o (periodsDef w.base) w.cone_fg
+theorem zz1p (w:DirectedIRun b):
   (w.periods.comap natToInt).map natToInt=w.periods ∧
   (linearPeriodsNat w).map natToInt=w.linearPeriods:=by
  have transport (P:AddSubmonoid (ZVec d)) (h:∀ z∈ P,zToQ z∈ w.cone):
@@ -11485,22 +11485,22 @@ theorem directed_periods_transport (w:DirectedIRun b):
     exact_mod_cast hi)
    exact ⟨toN z,(show natToInt (toN z)∈ P by rwa [e]),e⟩
  have h:∀ z∈ w.periods,zToQ z∈ w.cone:=fun _ hz=>hz.2
- have H:=closure_minimal (MinkowskiWeylAux.coneOf_le_of_mem w.periods w.cone h)
-  (fg_cone_closed w.cone_fg)
- exact ⟨transport _ h,transport w.linearPeriods fun z hz=>H (((mem_closedLin w.periods z).1 hz).2)⟩
-theorem directed_linearPeriods_fg (w:DirectedIRun b):w.linearPeriods.FG:=
- closedLin_fg (directed_periods_asymptoticallyDefinable w)
-theorem directed_linearPeriods_mono {u v:DirectedIRun b}
+ have H:=closure_minimal (MinkowskiWeylAux.zz0j w.periods w.cone h)
+  (zz3i w.cone_fg)
+ exact ⟨transport _ h,transport w.linearPeriods fun z hz=>H (((zz0c w.periods z).1 hz).2)⟩
+theorem zz21 (w:DirectedIRun b):w.linearPeriods.FG:=
+ zzae (zz0l w)
+theorem zz1j {u v:DirectedIRun b}
   (h:DirectedEdge u v) (hC:u.cone≤ v.cone):
   u.linearPeriods≤ v.linearPeriods:=by
  obtain ⟨α,⟨hu,_⟩,β,⟨hv,hc⟩,sub⟩:=h
  let z:=toZ β.tgt - toZ v.base.tgt
- apply closedLin_le_of_translate (P:=u.periods) (Q:=v.periods) (a:=z)
+ apply zz5a (P:=u.periods) (Q:=v.periods) (a:=z)
  rintro _ ⟨s,hs,p,⟨⟨γ,hg,hp⟩,hpc⟩,rfl⟩
  obtain rfl:s=z:=hs
- obtain ⟨δ,hα,_,hb,_⟩:=irun_amalgamation (ρ:=u.base) (α:=α) (β:=γ) hu hg
- obtain ⟨ε,hβ,he⟩:=replace_subrun_embedding (α:=α) (β:=β) (α':=δ) sub hα
- refine ⟨⟨ε,irunEmb_trans hv hβ,?_⟩,?_⟩
+ obtain ⟨δ,hα,_,hb,_⟩:=zz1r (ρ:=u.base) (α:=α) (β:=γ) hu hg
+ obtain ⟨ε,hβ,he⟩:=zz5l (α:=α) (β:=β) (α':=δ) sub hα
+ refine ⟨⟨ε,zz2q hv hβ,?_⟩,?_⟩
  ·have e:toZ ε.tgt - toZ β.tgt=p:=he.trans ((balance hb).trans hp.symm)
   change (toZ β.tgt - toZ v.base.tgt)+ p=toZ ε.tgt - toZ v.base.tgt
   rw [← e]
@@ -11514,18 +11514,18 @@ theorem directed_rebase {w:DirectedIRun b} {r:IRun b}
   (rebase w r).periods≤ w.linearPeriods:=by
  constructor
  ·rintro s ⟨hs,hc⟩
-  refine ⟨irunEmb_trans hr.1 hs,?_⟩
+  refine ⟨zz2q hr.1 hs,?_⟩
   have e:toZ s.tgt - toZ w.base.tgt =
     (toZ r.tgt - toZ w.base.tgt)+(toZ s.tgt - toZ r.tgt):=by abel
   change zToQ (toZ s.tgt - toZ w.base.tgt)∈ w.cone
   rw [e,map_add]
   exact w.cone.add_mem hr.2 hc
  ·have self:r∈(rebase w r).concretization:=by
-   refine ⟨irunEmb_refl r,?_⟩
+   refine ⟨zz1u r,?_⟩
    change zToQ (toZ r.tgt - toZ r.tgt)∈ w.cone
    simp only [sub_self,map_zero,w.cone.zero_mem]
-  exact (closedLin_extensive (rebase w r).periods).trans
-   (directed_linearPeriods_mono (u:=rebase w r) (v:=w)
+  exact (zz0t (rebase w r).periods).trans
+   (zz1j (u:=rebase w r) (v:=w)
     ⟨r,self,r,hr,subrun_refl r.val⟩ le_rfl)
 end BvasReach.M4
 end
@@ -11574,14 +11574,14 @@ private theorem safePaths (V:WSVAS d) (a:NVec d)
   ∃ p∈ P,fromBase V (a+ p) (closedLinNat P)⊆ T:=by
  classical
  let C:=closedLin (P.map natToInt)
- have hC:C.FG:=closedLin_fg hP
+ have hC:C.FG:=zzae hP
  obtain ⟨l,f,hf⟩:=fg_iff_exists_fin_addMonoidHom.mp hC
  have inside (u:NVec l):f u∈ C:=by
   rw [← hf]
   exact ⟨u,rfl⟩
- obtain ⟨_,⟨p,hp,rfl⟩,center⟩:=exists_center_translate (P.map natToInt)
+ obtain ⟨_,⟨p,hp,rfl⟩,center⟩:=zz63 (P.map natToInt)
  let z:=natToInt p
- have hz:z∈ C:=closedLin_extensive (P.map natToInt) ⟨p,hp,rfl⟩
+ have hz:z∈ C:=zz0t (P.map natToInt) ⟨p,hp,rfl⟩
  by_contra hnone
  have bad (n:ℕ):∃ (u:NVec l) (r:WRun V),
    natToInt r.src=natToInt a+(n• z+ f u)∧ r.tgt∉ T:=by
@@ -11618,7 +11618,7 @@ private theorem safePaths (V:WSVAS d) (a:NVec d)
   simp only [v,add_nsmul,one_nsmul] <;> abel
  have dt:(r (g n)).tgt=(r (g m)).tgt+ D i dw:=by
   rw [← hw n,← hw m,hdw,map_add,add_assoc]
- obtain ⟨j,hj⟩:=center y ((mem_closedLin _ _).mp hy).1 (z+ v)
+ obtain ⟨j,hj⟩:=center y ((zz0c _ _).mp hy).1 (z+ v)
   ⟨z,rfl,v,hv,rfl⟩
  obtain ⟨q,hq,eqn⟩:=hj 1
  obtain ⟨τ,_,pump⟩:=wrun_pump emb (j+1) (by omega)
@@ -11626,14 +11626,14 @@ private theorem safePaths (V:WSVAS d) (a:NVec d)
   have e:=congrArg Prod.fst pump
   change natToInt τ.src=natToInt (r (g m)).src +
    (j+1)•(natToInt (r (g n)).src - natToInt (r (g m)).src) at e
-  apply natToInt_injective
+  apply zz06
   rw [diff,src] at e
   simpa only [map_add,eqn,y,add_assoc] using e
  have finish:τ.tgt=(r (g m)).tgt+(j+1)• D i dw:=by
   have e:=congrArg Prod.snd pump
   change natToInt τ.tgt=natToInt (r (g m)).tgt +
    (j+1)•(natToInt (r (g n)).tgt - natToInt (r (g m)).tgt) at e
-  apply natToInt_injective
+  apply zz06
   simpa only [dt,map_add,add_sub_cancel_left,map_nsmul] using e
  have badEnd:τ.tgt∈ Tᶜ:=(desc _).2 ⟨i,w m+(j+1)• dw,by
   rw [map_add,map_nsmul,← add_assoc,hw m,finish]⟩
@@ -11690,8 +11690,8 @@ private def linearAlphabet {k:ℕ} (a:NVec d) (f:NVec k →+ NVec d):WSVAS d whe
 private def runAlphabet (b:Bvas d):WSVAS d where
  Transition:=IRun b
  le:=IRunEmb
- refl:=irunEmb_refl
- trans:=fun _ _ _ h k=>irunEmb_trans h k
+ refl:=zz1u
+ trans:=fun _ _ _ h k=>zz2q h k
  wqo:=irunEmb_wqo
  action r:=toZ r.tgt
  action_mono:=by
@@ -11701,7 +11701,7 @@ private def runAlphabet (b:Bvas d):WSVAS d where
   exact_mod_cast hi
  action_diamond:=by
   intro x u v h k
-  obtain ⟨w,hu,hv,e,_⟩:=irun_amalgamation h k
+  obtain ⟨w,hu,hv,e,_⟩:=zz1r h k
   exact ⟨w,hu,hv,e⟩
 private def simAlphabet (b:Bvas d) {I:Type} (a:I→ NVec d) (k:I→ ℕ)
   (D:∀ i,NVec (k i) →+ NVec d):UnaryRule b ⊕ BinaryRule b ⊕ (BinaryRule b× I)→ WSVAS d
@@ -11751,8 +11751,8 @@ private theorem paths_one (sim:Simulates V b I) (a:NVec d) (P:AddSubmonoid (NVec
       rcases (sim _ _).2 ⟨t,ht⟩ with ⟨r,hr,h⟩ | ⟨r,hr,z,hz,h⟩
       · exact ⟨.unary r hr ρ h,hρ⟩
       · exact ⟨.binary r hr ρ (.leaf z) (h.trans (add_assoc _ _ _).symm),
-          (oneSource_append X I ρ.src [z]).2
-            (Or.inl ⟨hρ,(leavesIn_singleton I z).2 hz⟩)⟩
+          (zz6d X I ρ.src [z]).2
+            (Or.inl ⟨hρ,(zz01 I z).2 hz⟩)⟩
   rintro y ⟨q,hq,⟨p⟩⟩
   exact follow p (subset_reachOne b X I ⟨a,rfl,q,hq,rfl⟩)
 private theorem many_paths (sim:Simulates V b I) (closed:ReachAll b I⊆ I)
@@ -11776,13 +11776,13 @@ private theorem many_paths (sim:Simulates V b I) (closed:ReachAll b I⊆ I)
       (ih:LeavesHit X ρ.src→ v∈ U):v∈ I+(Q:Set (NVec d)):=by
     by_cases hit:LeavesHit X ρ.src
     · exact bound (ih hit)
-    · exact ⟨v,closed ⟨ρ,hall.resolve_left hit⟩,0,Q.zero_mem,add_zero _⟩
+    · exact ⟨v,closed ⟨ρ,hall.zz7o hit⟩,0,Q.zero_mem,add_zero _⟩
   have go {v} (ρ:Derivation b v):
       LeavesIn (X∪ I) ρ.src→ LeavesHit X ρ.src→ v∈ U:=by
     induction ρ with
     | leaf c =>
       intro _ hit
-      obtain ⟨x,hx,q,hq,he⟩:=(leavesHit_singleton X c).1 hit
+      obtain ⟨x,hx,q,hq,he⟩:=(zz17 X c).1 hit
       change x=a at hx
       subst x
       have e:a+ q=c:=he
@@ -11791,8 +11791,8 @@ private theorem many_paths (sim:Simulates V b I) (closed:ReachAll b I⊆ I)
       exact fun hall hit=>step (ih hall hit) (Or.inl ⟨r,hr,h⟩)
     | binary r hr p q h ih jh =>
       intro hall hit
-      obtain ⟨hp,hq⟩:=(leavesIn_append (X∪ I) p.src q.src).1 hall
-      rcases (leavesHit_append X p.src q.src).1 hit with left | right
+      obtain ⟨hp,hq⟩:=(zz00 (X∪ I) p.src q.src).1 hall
+      rcases (zz26 X p.src q.src).1 hit with left | right
       · exact combine hr (ih hp left) (side q hq (jh hq)) h
       · exact combine hr (jh hq right) (side p hp (ih hp)) (by simpa only [add_comm] using h)
   rintro v ⟨ρ,hall,hit⟩
@@ -11800,7 +11800,7 @@ private theorem many_paths (sim:Simulates V b I) (closed:ReachAll b I⊆ I)
 end SafeLinAux
 open SafeLinAux
 variable {A:Set (NVec d)}
-theorem bvas_safe_linearization (b:Bvas d) (hA:IsSemilinearSet A)
+theorem zz65 (b:Bvas d) (hA:IsSemilinearSet A)
     (hI:IsInductive b (A∪ ReachSet b)) (a:NVec d)
     (P:AddSubmonoid (NVec d)) (hP:AsymptoticallyDefinable (P.map natToInt))
     (T:Set (NVec d)) (hT:IsSemilinearSet T)
@@ -11810,7 +11810,7 @@ theorem bvas_safe_linearization (b:Bvas d) (hA:IsSemilinearSet A)
       (A∪ ReachSet b)⊆ T:=by
   obtain ⟨V,sim⟩:=simulation b hA
   obtain ⟨p,hp,safe⟩:=safePaths V a P hP T hT ((paths_one sim a P).trans hs)
-  exact ⟨p,hp,(many_paths sim (reachAll_subset_of_inductive hI) (a+ p)
+  exact ⟨p,hp,(many_paths sim (zz0p hI) (a+ p)
     (closedLinNat P) (safe.trans hb)).trans safe⟩
 end BvasReach.M4
 end
@@ -11835,11 +11835,11 @@ structure FaceEnumeration (C:RatCone d) where
 private noncomputable def faceRow (a:ZVec d):QVec d →ₗ[ℚ] ℚ where
  toFun:=dotZQ a
  map_add' x y:=by simp [dotZQ,dotQ,mul_add,Finset.sum_add_distrib]
- map_smul' t x:=dotQ_smul_right t (zToQ a) x
+ map_smul' t x:=zz0o t (zToQ a) x
 private theorem face_le {C F:RatCone d} (h:IsFace C F):F≤ C:=by
  obtain ⟨_,_,hf⟩:=h
  exact fun x hx=>((hf x).mp hx).1
-private theorem face_summands {C F:RatCone d} (h:IsFace C F)
+private theorem zz9l {C F:RatCone d} (h:IsFace C F)
   {x y:QVec d} (hx:x∈ C) (hy:y∈ C) (hs:x+ y∈ F):
   x∈ F∧ y∈ F:=by
  obtain ⟨a,hn,hf⟩:=h
@@ -11855,21 +11855,21 @@ private theorem unscale {C:RatCone d} {t:ℚ} {x:QVec d}
  have h:=C.smul_mem (inv_nonneg.mpr ht.le) hx
  rw [smul_smul,inv_mul_cancel₀ ht.ne',one_smul] at h
  exact h
-private theorem face_generators {C F:RatCone d} (B:Finset (QVec d))
+private theorem zz7h {C F:RatCone d} (B:Finset (QVec d))
   (hB:coneSpan (B:Set _)=C) (hf:IsFace C F):
   ∃ T:Finset (QVec d),T⊆ B∧ coneSpan (T:Set _)=F:=by
  classical
  let T:=B.filter (· ∈ F)
  let D:=coneSpan (↑T:Set (QVec d))
  have gen:∀ ⦃x⦄,x∈(↑B:Set (QVec d))→ x∈ C:=fun x hx=>by
-  rw [← hB]; exact subset_coneSpan _ hx
+  rw [← hB]; exact zz0a _ hx
  let U:RatCone d:=
   {carrier:={x | x∈ C∧(x∈ F→ x∈ D)}
    zero_mem':=⟨C.zero_mem,fun _=>D.zero_mem⟩
    add_mem':=by
     rintro x y ⟨hx,ix⟩ ⟨hy,iy⟩
     refine ⟨C.add_mem hx hy,fun h=>?_⟩
-    obtain ⟨fx,fy⟩:=face_summands hf hx hy h
+    obtain ⟨fx,fy⟩:=zz9l hf hx hy h
     exact D.add_mem (ix fx) (iy fy)
    smul_mem:=by
     rintro t x ht ⟨hx,ih⟩
@@ -11880,11 +11880,11 @@ private theorem face_generators {C F:RatCone d} (B:Finset (QVec d))
  have hCU:C≤ U:=by
   rw [← hB]
   exact coneSpan_le.mpr fun x hx=>⟨gen hx,fun fx =>
-   subset_coneSpan (↑T:Set (QVec d)) (Finset.mem_filter.mpr ⟨hx,fx⟩:x∈ T)⟩
+   zz0a (↑T:Set (QVec d)) (Finset.mem_filter.mpr ⟨hx,fx⟩:x∈ T)⟩
  exact ⟨T,Finset.filter_subset _ _,le_antisymm
   (coneSpan_le.mpr fun _ hx=>(Finset.mem_filter.mp hx).2)
   (fun _ hx=>(hCU (face_le hf hx)).2 hx)⟩
-theorem exists_faceEnumeration {C:RatCone d} (hC:C.FG):
+theorem zz6s {C:RatCone d} (hC:C.FG):
   Nonempty (FaceEnumeration C):=by
  classical
  let S:Set (RatCone d):={F | IsFace C F}
@@ -11892,7 +11892,7 @@ theorem exists_faceEnumeration {C:RatCone d} (hC:C.FG):
  have finite:S.Finite:=by
   apply (B.powerset.finite_toSet.image (fun T:Finset (QVec d)=>coneSpan (↑T:Set (QVec d)))).subset
   intro F hf
-  obtain ⟨T,ht,he⟩:=face_generators B hB hf
+  obtain ⟨T,ht,he⟩:=zz7h B hB hf
   exact ⟨T,Finset.mem_powerset.mpr ht,he⟩
  let L:=LinearExtension (OrderDual ↥S)
  letI:Fintype L:=finite.fintype
@@ -11910,9 +11910,9 @@ theorem exists_faceEnumeration {C:RatCone d} (hC:C.FG):
    (show (show OrderDual ↥S from e i)≤(show OrderDual ↥S from e j) from h)
 theorem face_fg {C F:RatCone d} (hC:C.FG) (hF:IsFace C F):F.FG:=by
  obtain ⟨B,hB⟩:=hC
- obtain ⟨T,_,ht⟩:=face_generators B hB hF
+ obtain ⟨T,_,ht⟩:=zz7h B hB hF
  exact ⟨T,ht⟩
-theorem proper_face_dim_lt {C F:RatCone d} (hF:IsFace C F) (hne:F≠ C):
+theorem zz95 {C F:RatCone d} (hF:IsFace C F) (hne:F≠ C):
   F.dim< C.dim:=by
  have sub:=face_le hF
  obtain ⟨a,_,hf⟩:=hF
@@ -11922,7 +11922,7 @@ theorem proper_face_dim_lt {C F:RatCone d} (hF:IsFace C F) (hne:F≠ C):
  refine lt_of_le_not_ge (Submodule.span_mono sub) fun h=>hne (le_antisymm sub ?_)
  exact fun x hx=>(hf x).mpr ⟨hx,hk (h (Submodule.subset_span hx))⟩
 variable {Q:AddSubmonoid (ZVec d)} {X Y:Set (ZVec d)} {F:RatCone d}
-theorem facePeriods_fg (hQ:Q.FG) (hF:IsFace (coneOf Q) F):
+theorem zz8e (hQ:Q.FG) (hF:IsFace (coneOf Q) F):
   (facePeriods Q F).FG:=by
  classical
  obtain ⟨B,hB⟩:=hQ
@@ -11941,8 +11941,8 @@ theorem facePeriods_fg (hQ:Q.FG) (hF:IsFace (coneOf Q) F):
    Finset.mem_filter.mpr ⟨hz,hp⟩)
  ·intro u v hu hv iu iv hs
   have h:zToQ u+ zToQ v∈ F:=by rw [← map_add]; exact hs.2
-  obtain ⟨fu,fv⟩:=face_summands hF (zToQ_mem_coneOf (sub hu))
-   (zToQ_mem_coneOf (sub hv)) h
+  obtain ⟨fu,fv⟩:=zz9l hF (zz05 (sub hu))
+   (zz05 (sub hv)) h
   exact D.add_mem (iu ⟨sub hu,fu⟩) (iv ⟨sub hv,fv⟩)
 def Extract (Q:AddSubmonoid (ZVec d)) (F:RatCone d)
     (X Y:Set (ZVec d)):Set (ZVec d):=
@@ -11951,7 +11951,7 @@ private def Avoids (Q:AddSubmonoid (ZVec d)) (F:RatCone d)
   (X:Set (ZVec d)) (x:ZVec d):=∀ p∈ facePeriods Q F,x+ p∉ X
 private theorem outside {x:ZVec d} (h:Avoids Q F X x):x∉ X:=by
  simpa only [add_zero] using h 0 (facePeriods Q F).zero_mem
-private theorem extract_test (hY:Cylindric Q Y) {x:ZVec d}:
+private theorem zz3s (hY:Cylindric Q Y) {x:ZVec d}:
   x∈ Extract Q F X Y↔ x∈ Y∧ Avoids Q F X x:=by
  constructor
  ·intro h
@@ -11990,11 +11990,11 @@ private theorem face_potential (hQ:Q.FG) (hfull:Full Q) (hX:FinitaryCylindric Q 
       ∀ p∈ Q,cost x≤ cost (x+ p)→ zToQ p∈ H:=by
   classical
   obtain ⟨B,hB⟩:=hX
-  obtain ⟨E,hE⟩:=(fgCone_iff_finite_halfspaces _).mp (coneOf_fg hQ)
+  obtain ⟨E,hE⟩:=(zz0b _).mp (coneOf_fg hQ)
   let bound (a:ZVec d):=B.sup fun b=>(dot a b).toNat
   let gap (x a:ZVec d):=((bound a:ℤ) - dot a x).toNat
   have nn a (ha:a∈ E) p (hp:p∈ Q):0≤ dot a p:=by
-    have h:=(hE _).mp (zToQ_mem_coneOf hp) a ha
+    have h:=(hE _).mp (zz05 hp) a ha
     rw [dotZQ_zToQ] at h
     exact_mod_cast h
   refine ⟨fun x=>E.sum (gap x),fun x hx=>?_⟩
@@ -12014,8 +12014,8 @@ private theorem face_potential (hQ:Q.FG) (hfull:Full Q) (hX:FinitaryCylindric Q 
         x - b=(x+ p) - p - b:=by abel
         _=w - p:=by rw [← eqn]; abel
       rw [hid]
-      exact (groupHull Q).sub_mem (mem_groupHull_of_mem hw)
-        (mem_groupHull_of_mem (show p∈ Q from hp.1))
+      exact (groupHull Q).sub_mem (zz09 hw)
+        (zz09 (show p∈ Q from hp.1))
     · apply (hE _).mpr
       intro a ha
       rw [dotZQ_zToQ,dot_sub]
@@ -12030,7 +12030,7 @@ private theorem face_potential (hQ:Q.FG) (hfull:Full Q) (hX:FinitaryCylindric Q 
       · have h:(dot a b).toNat≤ bound a:=Finset.le_sup (f:=fun z=>(dot a z).toNat) hb
         omega
   · intro p hp hcost
-    refine (rows _).mpr ⟨zToQ_mem_coneOf hp,fun a ha=>?_⟩
+    refine (rows _).mpr ⟨zz05 hp,fun a ha=>?_⟩
     obtain ⟨ha,small⟩:=Finset.mem_filter.mp ha
     rw [dotZQ_zToQ,Int.cast_eq_zero]
     by_contra hne
@@ -12083,7 +12083,7 @@ private theorem strip_test (fs:FaceEnumeration (coneOf Q))
       have step:R (n+1)=R n \ strips Q fs X Y j:=strip_step fs X Y j
       rw [step]
       change (x∈ R n∧ x∉ Extract Q (fs.face j) X (R n))↔ _
-      rw [extract_test (hc j)]
+      rw [zz3s (hc j)]
       have prev:=ih (Nat.le_of_lt j.isLt)
       constructor
       · rintro ⟨hr,h⟩
@@ -12095,7 +12095,7 @@ private theorem strip_test (fs:FaceEnumeration (coneOf Q))
       · rintro ⟨hy,h⟩
         exact ⟨prev.mpr ⟨hy,fun k hk=>h k (by omega)⟩,
           fun ha=>h j (Nat.lt_succ_self n) ha.2⟩
-  exact (extract_test (hc i)).trans (and_congr (hist i.val i.isLt.le) Iff.rfl)
+  exact (zz3s (hc i)).trans (and_congr (hist i.val i.isLt.le) Iff.rfl)
 theorem face_stripping (hQ:Q.FG) (hfull:Full Q)
     (hX:FinitaryCylindric Q X) (hY:FinitaryCylindric Q Y)
     (hXY:X⊆ Y) (fs:FaceEnumeration (coneOf Q)):
@@ -12110,9 +12110,9 @@ theorem face_stripping (hQ:Q.FG) (hfull:Full Q)
       let i:Fin fs.length:=⟨n,hn⟩
       obtain ⟨hu,hxu⟩:=ih i.isLt.le
       have test {x}:x∈ S i↔ x∈ R n∧ Avoids Q (fs.face i) X x:=
-        extract_test hu.cylindric
+        zz3s hu.cylindric
       rw [show R (n+1)=R n \ S i from strip_step fs X Y i]
-      refine ⟨finitaryCylindric_of_subset hQ ?_ hu (fun _ hz=>hz.1),
+      refine ⟨zz1i hQ ?_ hu (fun _ hz=>hz.1),
         fun x hx=>⟨hxu hx,fun hs=>outside (test.mp hs).2 hx⟩⟩
       rintro _ ⟨x,⟨hr,hs⟩,q,hq,rfl⟩
       refine ⟨hu.cylindric ⟨x,hr,q,hq,rfl⟩,fun he=>hs (test.mpr ⟨hr,?_⟩)⟩
@@ -12149,11 +12149,11 @@ theorem face_stripping (hQ:Q.FG) (hfull:Full Q)
     let P:=facePeriods Q (fs.face i)
     have cyl:Cylindric P (S i):=by
       rintro _ ⟨x,hx,p,hp,rfl⟩
-      obtain ⟨hr,ha⟩:=(extract_test (hc i)).mp hx
-      apply (extract_test (hc i)).mpr
+      obtain ⟨hr,ha⟩:=(zz3s (hc i)).mp hx
+      apply (zz3s (hc i)).mpr
       exact ⟨hc i ⟨x,hr,p,hp.1,rfl⟩,fun w hw=>by
         simpa only [add_assoc] using ha (p+w) (P.add_mem hp hw)⟩
-    apply (finitaryCylindric_iff_wqo _ (facePeriods_fg hQ (fs.isFace i)) _ cyl).mpr
+    apply (zz20 _ (zz8e hQ (fs.isFace i)) _ cyl).mpr
     intro s
     let z (n:ℕ):=(s n).val
     have ex (n):∃ k:ℕ,∃ p∈ P,cost (z n+ p)=k:=⟨_,0,P.zero_mem,rfl⟩
@@ -12173,7 +12173,7 @@ theorem face_stripping (hQ:Q.FG) (hfull:Full Q)
     obtain ⟨j,rfl⟩:=fs.complete H hf
     have sub:fs.face i≤ fs.face j:=by
       intro x hx
-      obtain ⟨a,ha,w,hw,ew⟩:=(mem_coneOf_iff Q x).mp (face_le (fs.isFace i) hx)
+      obtain ⟨a,ha,w,hw,ew⟩:=(zz03 Q x).mp (face_le (fs.isFace i) hx)
       have pos:0<(a:ℚ):=by exact_mod_cast ha
       have hwF:zToQ w∈ fs.face i:=ew ▸ (fs.face i).smul_mem pos.le hx
       apply unscale pos
@@ -12192,9 +12192,9 @@ theorem face_stripping (hQ:Q.FG) (hfull:Full Q)
     intro x hx
     obtain ⟨⟨hy,_⟩,ha⟩:=(test i).mp hx
     obtain ⟨b,hb,q,hq,rfl⟩:=bound hy
-    have hp:q∈ facePeriods Q (fs.face i):=by rw [hi]; exact ⟨hq,zToQ_mem_coneOf hq⟩
+    have hp:q∈ facePeriods Q (fs.face i):=by rw [hi]; exact ⟨hq,zz05 hq⟩
     exact False.elim (ha q hp (by simpa only [sub_add_cancel] using hb))
-theorem strip_translate_into_X {fs:FaceEnumeration (coneOf Q)}
+theorem zz6i {fs:FaceEnumeration (coneOf Q)}
   {S:Fin fs.length→ Set (ZVec d)} (h:FaceStrippingSpec Q X Y fs S)
   {i j:Fin fs.length} (hij:i< j) {x:ZVec d} (hx:x∈ S j):
   ∃ q∈ facePeriods Q (fs.face i),x+ q∈ X:=by
@@ -12235,7 +12235,7 @@ def RankLT (u v:Fin (d+1)→ ℕ):Prop:=
  ∃ i,u i< v i∧ ∀ j,i< j→ u j=v j
 def WitnessLT (U W:Finset (DirectedIRun b)):Prop:=
  RankLT (rank U) (rank W)
-theorem rankLT_wellFounded:WellFounded (@RankLT d):=by
+theorem zz94:WellFounded (@RankLT d):=by
  have hwf:WellFounded
    ((· < ·):Colex (Fin (d+1)→ ℕ)→ Colex (Fin (d+1)→ ℕ)→ Prop):=
   wellFounded_lt
@@ -12245,19 +12245,19 @@ theorem rankLT_wellFounded:WellFounded (@RankLT d):=by
  obtain ⟨i,hlt,heq⟩:=huv
  change ∃ i:Fin (d+1),(∀ j,i< j→ u j=v j)∧ u i< v i
  exact ⟨i,heq,hlt⟩
-theorem witnessLT_wellFounded:WellFounded (@WitnessLT d b):=by
- exact InvImage.wf (@rank d b) (rankLT_wellFounded (d:=d))
+theorem zz6w:WellFounded (@WitnessLT d b):=by
+ exact InvImage.wf (@rank d b) (zz94 (d:=d))
 open scoped BigOperators in
-private theorem witness_exists_orthant (d:ℕ):
+private theorem zz6g (d:ℕ):
   ∃ C:RatCone d,C.FG∧ ∀ x:QVec d,x∈ C↔0≤ x:=by
  classical
  let e (i:Fin d):QVec d:=fun j=>if i=j then 1 else 0
  have hcoords (a:QVec d):(∑ i,a i• e i)=a:=by
   funext j
   simp [Finset.sum_apply,Pi.smul_apply,smul_eq_mul,e,mul_ite]
- refine ⟨coneSpan (Set.range e),MinkowskiWeylAux.coneSpan_range_fg e,?_⟩
+ refine ⟨coneSpan (Set.range e),MinkowskiWeylAux.zz9y e,?_⟩
  intro x
- rw [MinkowskiWeylAux.mem_coneSpan_range_iff]
+ rw [MinkowskiWeylAux.zz2u]
  constructor
  ·rintro ⟨a,ha,hax⟩
   have heq:a=x:=(hcoords a).symm.trans hax
@@ -12265,11 +12265,11 @@ private theorem witness_exists_orthant (d:ℕ):
   exact ha
  ·intro hx
   exact ⟨x,hx,hcoords x⟩
-theorem initial_safetyWitness (b:Bvas d) (Φ:Set (NVec d)):
+theorem zz72 (b:Bvas d) (Φ:Set (NVec d)):
   ∃ s:SafetyWitness b Φ,s.attractor = ∅ := by
  classical
- obtain ⟨C,hfg,hC⟩:=witness_exists_orthant d
- obtain ⟨B,hB⟩:=wqo_exists_finset_basis (irunEmb_wqo (b:=b))
+ obtain ⟨C,hfg,hC⟩:=zz6g d
+ obtain ⟨B,hB⟩:=zz0e (irunEmb_wqo (b:=b))
  let node (a:IRun b):DirectedIRun b:=
   ⟨a,C,hfg,fun x hx=>(hC x).1 hx⟩
  refine ⟨{
@@ -12297,16 +12297,16 @@ theorem initial_safetyWitness (b:Bvas d) (Φ:Set (NVec d)):
   have hz:(0:ℤ)≤(r.tgt i:ℤ) - (a.tgt i:ℤ):=by omega
   change (0:ℚ)≤(((r.tgt i:ℤ) - (a.tgt i:ℤ):ℤ):ℚ)
   exact_mod_cast hz
-theorem empty_witness_inductive {Φ:Set (NVec d)} (s:SafetyWitness b Φ)
+theorem zz64 {Φ:Set (NVec d)} (s:SafetyWitness b Φ)
   (he:s.nodes = ∅):IsInductive b s.attractor:=by
- apply (attractor_inductive_iff s.isAttractor).2
+ apply (zz2i s.isAttractor).2
  intro x hx
  let r:IRun b:=
-  ⟨⟨x, .leaf x⟩,(leavesIn_singleton (Initial b) x).2 hx⟩
+  ⟨⟨x, .leaf x⟩,(zz01 (Initial b) x).2 hx⟩
  rcases s.covers r with hr | ⟨w,hw,_⟩
  ·exact hr
  ·simp [he] at hw
-theorem exists_bottom_scc (W:Finset (DirectedIRun b)) (hW:W.Nonempty):
+theorem zz9u (W:Finset (DirectedIRun b)) (hW:W.Nonempty):
   ∃ Γ:Finset (DirectedIRun b),IsBottomSCC W Γ:=by
  classical
  let candidates:Set (Finset (DirectedIRun b)):=
@@ -12345,7 +12345,7 @@ noncomputable def sccPeriods (Γ:Finset (DirectedIRun b)):
  (sccPeriodsZ Γ).comap natToInt
 def sccEnvelope (Γ:Finset (DirectedIRun b)):Set (NVec d):=
  ⋃ w∈ Γ,linearEnvelope w
-private theorem witness_nodePath_mono {S T:Finset (DirectedIRun b)}
+private theorem zz3b {S T:Finset (DirectedIRun b)}
   (hST:S⊆ T) {u v:DirectedIRun b} (p:NodePath S u v):
   NodePath T u v:=by
  obtain ⟨hu,hv,hp⟩:=p
@@ -12355,7 +12355,7 @@ private theorem witness_nodePath_mono {S T:Finset (DirectedIRun b)}
   (r:=fun x y : ↥S=>DirectedEdge x.val y.val)
   (p:=fun x y : ↥T=>DirectedEdge x.val y.val)
   f (fun _ _ he=>he) _ _ hp
-private theorem witness_path_linearPeriods {Γ:Finset (DirectedIRun b)}
+private theorem zz4o {Γ:Finset (DirectedIRun b)}
   (hC:∀ x y : ↥Γ,x.val.cone=y.val.cone)
   {x y : ↥Γ}
   (p:Relation.ReflTransGen (fun a c : ↥Γ=>DirectedEdge a.val c.val) x y):
@@ -12363,15 +12363,15 @@ private theorem witness_path_linearPeriods {Γ:Finset (DirectedIRun b)}
  induction p with
  | refl=>exact le_rfl
  | @tail a c _ he ih =>
-   exact le_trans ih (directed_linearPeriods_mono he (hC a c).le)
-theorem bottom_periods_eq {W Γ:Finset (DirectedIRun b)}
+   exact le_trans ih (zz1j he (hC a c).le)
+theorem zz34 {W Γ:Finset (DirectedIRun b)}
   (hW:Homogeneous W) (hΓ:IsBottomSCC W Γ):
   ∀ w∈ Γ,sccPeriodsZ Γ=w.linearPeriods:=by
  have hC (x y : ↥Γ):x.val.cone=y.val.cone:=
   hW x.val y.val
-   (witness_nodePath_mono hΓ.subset
+   (zz3b hΓ.subset
     (hΓ.connected x.val x.property y.val y.property))
-   (witness_nodePath_mono hΓ.subset
+   (zz3b hΓ.subset
     (hΓ.connected y.val y.property x.val x.property))
  intro w hw
  unfold sccPeriodsZ
@@ -12380,28 +12380,28 @@ theorem bottom_periods_eq {W Γ:Finset (DirectedIRun b)}
   intro x
   obtain ⟨_,_,hp⟩:=hΓ.connected x.val x.property w hw
   intro z hz
-  exact witness_path_linearPeriods hC hp hz
+  exact zz4o hC hp hz
  ·intro z hz
   exact AddSubmonoid.mem_iSup_of_mem (S:=fun x : ↥Γ=>x.val.linearPeriods) ⟨w,hw⟩ hz
-private theorem witness_linearPeriods_cone_le (w:DirectedIRun b):
+private theorem zz3k (w:DirectedIRun b):
   coneOf w.linearPeriods≤ w.cone:=by
  have hcone:coneOf w.periods≤ w.cone:=
-  MinkowskiWeylAux.coneOf_le_of_mem w.periods w.cone (fun _ hp=>hp.2)
+  MinkowskiWeylAux.zz0j w.periods w.cone (fun _ hp=>hp.2)
  have hsub:(coneOf w.periods:Set (QVec d))⊆(w.cone:Set (QVec d)):=by
   intro x hx
   exact hcone hx
- apply MinkowskiWeylAux.coneOf_le_of_mem
+ apply MinkowskiWeylAux.zz0j
  intro z hz
- exact closure_minimal hsub (fg_cone_closed w.cone_fg)
-  ((mem_closedLin w.periods z).1 hz).2
-theorem bottom_geometry {W Γ:Finset (DirectedIRun b)}
+ exact closure_minimal hsub (zz3i w.cone_fg)
+  ((zz0c w.periods z).1 hz).2
+theorem zz4m {W Γ:Finset (DirectedIRun b)}
   (hW:Homogeneous W) (hΓ:IsBottomSCC W Γ):
   (sccPeriodsZ Γ).FG∧ Full (sccPeriodsZ Γ) ∧
   (sccPeriods Γ).FG∧(sccPeriods Γ).map natToInt=sccPeriodsZ Γ ∧
   FinitaryCylindric (sccPeriods Γ) (sccEnvelope Γ) ∧
   ∀ w∈ Γ,coneOf (sccPeriodsZ Γ)≤ w.cone:=by
  classical
- have hZ:=bottom_periods_eq hW hΓ
+ have hZ:=zz34 hW hΓ
  have hN (w:DirectedIRun b) (hw:w∈ Γ):
    sccPeriods Γ=linearPeriodsNat w:=by
   unfold sccPeriods linearPeriodsNat
@@ -12409,17 +12409,17 @@ theorem bottom_geometry {W Γ:Finset (DirectedIRun b)}
  obtain ⟨w₀,hw₀⟩:=hΓ.nonempty
  have hfg:(sccPeriodsZ Γ).FG:=by
   rw [hZ w₀ hw₀]
-  exact directed_linearPeriods_fg w₀
+  exact zz21 w₀
  have hfull:Full (sccPeriodsZ Γ):=by
   rw [hZ w₀ hw₀]
-  exact (fg_full_iff_closedLin_eq (directed_linearPeriods_fg w₀)).2
-   (closedLin_idempotent w₀.periods)
+  exact (zz5q (zz21 w₀)).2
+   (zz88 w₀.periods)
  have hmap:(sccPeriods Γ).map natToInt=sccPeriodsZ Γ:=by
   rw [hN w₀ hw₀,hZ w₀ hw₀]
-  exact (directed_periods_transport w₀).2
+  exact (zz1p w₀).2
  refine ⟨hfg,hfull,?_,hmap,?_,?_⟩
  ·
-  apply AddSubmonoid.FG.map_injective natToInt natToInt_injective
+  apply AddSubmonoid.FG.map_injective natToInt zz06
   rwa [hmap]
  ·refine ⟨Γ.image (fun w=>w.base.tgt),?_⟩
   ext x
@@ -12439,7 +12439,7 @@ theorem bottom_geometry {W Γ:Finset (DirectedIRun b)}
    exact ⟨w.base.tgt,rfl,p,hp,rfl⟩
  ·intro w hw
   rw [hZ w hw]
-  exact witness_linearPeriods_cone_le w
+  exact zz3k w
 noncomputable def replaceNodes (W Γ N:Finset (DirectedIRun b)):
   Finset (DirectedIRun b):=by
  classical
@@ -12510,7 +12510,7 @@ private theorem pathInd {u v:DirectedIRun b} (p:NodePath W u v)
   | refl=>exact id
   | @tail x y _ e ih=>exact fun ha=>step _ x.property _ y.property e (ih ha)
  exact walk h (start hu)
-private theorem restrictPath {V:Finset (DirectedIRun b)} {P:DirectedIRun b→ Prop}
+private theorem zza7 {V:Finset (DirectedIRun b)} {P:DirectedIRun b→ Prop}
   (mem:∀ x∈ W,P x→ x∈ V)
   (back:∀ x∈ W,∀ y∈ W,DirectedEdge x y→ P y→ P x)
   {u v:DirectedIRun b} (p:NodePath W u v):P v→ P u∧ NodePath V u v:=by
@@ -12526,21 +12526,21 @@ private theorem inEnvelope {x:NVec d}:
 private theorem runEnvelope {v:DirectedIRun b} {r:IRun b}
   (hr:r∈ v.concretization):r.tgt∈ linearEnvelope v:=by
  have ht:r.tgt∈ directedTargets v:=⟨r,hr,rfl⟩
- rw [directedTargets_eq] at ht
+ rw [zz53] at ht
  obtain ⟨a,ha,p,hp,he⟩:=ht
- exact ⟨a,ha,p,closedLin_extensive v.periods (show natToInt p∈ v.periods from hp),he⟩
+ exact ⟨a,ha,p,zz0t v.periods (show natToInt p∈ v.periods from hp),he⟩
 private theorem alongSubrun {A:Set (NVec d)} (hA:Attractor b A)
   {a c:IRun b} (e:Subrun a.val c.val) {p:NVec d}
   (ha:a.tgt+ p∈ A):c.tgt+ p∈ A:=by
  obtain ⟨C,he⟩:=e
  have hC:C.SideIn (Initial b):=by
-  apply C.sideIn_of_leavesIn_plug a.val.2
+  apply C.zz0f a.val.2
   rw [he]
   exact c.property
  apply hA
- rw [reachMany_eq_reachOne]
+ rw [zz3d]
  exact reachOne_iff_context.mpr ⟨_,ha,C.raise p,
-  (C.raise p).sideIn_mono ((C.sideIn_raise p (Initial b)).mpr hC) (fun _ hz=>Or.inr hz)⟩
+  (C.raise p).sideIn_mono ((C.zz1t p (Initial b)).mpr hC) (fun _ hz=>Or.inr hz)⟩
 private theorem bottomStep (s:SafetyWitness b Φ) (hr:ReachSet b⊆ Φ)
   (hΓ:IsBottomSCC s.nodes Γ) {w:DirectedIRun b} (hw:w∈ Γ):
   ReachOne b (directedTargets w) (s.attractor∪ ReachSet b) ⊆
@@ -12551,19 +12551,19 @@ private theorem bottomStep (s:SafetyWitness b Φ) (hr:ReachSet b⊆ Φ)
  obtain ⟨r,hrw,rfl⟩:=hx
  have hall:LeavesIn (s.attractor∪ ReachSet b) ρ.src:=by
   rw [hsrc]
-  exact (leavesIn_append _ _ _).mpr ⟨hpre,(leavesIn_cons _ _ _).mpr
+  exact (zz00 _ _ _).mpr ⟨hpre,(zz1z _ _ _).mpr
    ⟨Or.inr (mem_reachSet_iff_irun.mpr ⟨r,rfl⟩),hpost⟩⟩
  by_cases hit:LeavesHit s.attractor ρ.src
  ·exact Or.inl ((attractor_iff_reachSet.mp s.isAttractor) ⟨ρ,hall,hit⟩)
  have hi:y∈ ReachOne b (directedTargets w) (Initial b):=by
-  have h:=LeavesIn.resolve_left hall hit
+  have h:=LeavesIn.zz7o hall hit
   rw [hsrc] at h
-  obtain ⟨hl,ht⟩:=(leavesIn_append _ _ _).mp h
-  rw [← reachOne_reachSet_eq]
+  obtain ⟨hl,ht⟩:=(zz00 _ _ _).mp h
+  rw [← zz7t]
   exact mem_reachOne_iff_split.mpr
-   ⟨ρ,pre,_,post,hsrc,⟨r,hrw,rfl⟩,hl,((leavesIn_cons _ _ _).mp ht).2⟩
+   ⟨ρ,pre,_,post,hsrc,⟨r,hrw,rfl⟩,hl,((zz1z _ _ _).mp ht).2⟩
  obtain ⟨_,⟨a,ha,rfl⟩,C,hC⟩:=reachOne_iff_context.mp hi
- let t:IRun b:=⟨⟨y,C.plug a.val.2⟩,C.leavesIn_plug hC a.val.2 a.property⟩
+ let t:IRun b:=⟨⟨y,C.plug a.val.2⟩,C.zz2p hC a.val.2 a.property⟩
  rcases s.covers t with h | ⟨v,hv,ht⟩
  ·exact Or.inl h
  ·have edge:DirectedEdge w v:=⟨a,ha,t,ht,C,rfl⟩
@@ -12580,24 +12580,24 @@ private theorem expandRegion (s:SafetyWitness b Φ) (hΦ:IsSemilinearSet Φ)
   let E:=sccEnvelope Γ
   let I:=s.attractor∪ ReachSet b
   let T:=s.attractor∪(E∩ Φ)
-  obtain ⟨_,_,hfg,_,hfin,_⟩:=bottom_geometry s.homogeneous hΓ
+  obtain ⟨_,_,hfg,_,hfin,_⟩:=zz4m s.homogeneous hΓ
   have common {v:DirectedIRun b} (hv:v∈ Γ):linearPeriodsNat v=Q:=by
     change v.linearPeriods.comap natToInt=(sccPeriodsZ Γ).comap natToInt
-    rw [bottom_periods_eq s.homogeneous hΓ v hv]
+    rw [zz34 s.homogeneous hΓ v hv]
   have offset {v:DirectedIRun b} (hv:v∈ Γ) {x:NVec d}
       (hx:x∈ linearEnvelope v):∃ k∈ Q,v.base.tgt+ k=x:=by
     obtain ⟨a,ha,k,hk,he⟩:=hx
     have eq:a=v.base.tgt:=ha
     exact ⟨k,by rw [← common hv]; exact hk,eq ▸ he⟩
   let P:=w.periods.comap natToInt
-  have hm:P.map natToInt=w.periods:=(directed_periods_transport w).1
+  have hm:P.map natToInt=w.periods:=(zz1p w).1
   have hlin:closedLinNat P=Q:=by rw [closedLinNat,hm]; exact common hw
-  have hind:=attractor_union_reach_inductive s.isAttractor
+  have hind:=zz32 s.isAttractor
   have hT:IsSemilinearSet T:=
-    s.semilinear.union ((finitaryCylindric_isSemilinearSet hfg hfin).inter hΦ)
-  obtain ⟨p,hp,hsafe⟩:=bvas_safe_linearization b s.semilinear hind w.base.tgt P
-    (by rw [hm]; exact directed_periods_asymptoticallyDefinable w) T hT
-    (by simpa only [directedTargets_eq] using bottomStep s hr hΓ hw) (by
+    s.semilinear.union ((zz0w hfg hfin).inter hΦ)
+  obtain ⟨p,hp,hsafe⟩:=zz65 b s.semilinear hind w.base.tgt P
+    (by rw [hm]; exact zz0l w) T hT
+    (by simpa only [zz53] using bottomStep s hr hΓ hw) (by
       rw [hlin]
       rintro x (ha | ⟨he,_⟩)
       · exact ⟨x,Or.inl ha,0,Q.zero_mem,add_zero _⟩
@@ -12609,22 +12609,22 @@ private theorem expandRegion (s:SafetyWitness b Φ) (hΦ:IsSemilinearSet Φ)
   let R:=ReachMany b B I
   have hA:Attractor b R:=by
     intro y hy
-    apply reachMany_flatten (b:=b) (X:=B) (Y:=I)
-    exact reachMany_mono (fun _ hz=>hz) (fun _ hz=>Or.inr (initial_subset_reachSet hz)) hy
+    apply zz5r (b:=b) (X:=B) (Y:=I)
+    exact zz5h (fun _ hz=>hz) (fun _ hz=>Or.inr (zz04 hz)) hy
   have cyl:Cylindric Q R:=by
     have base:Cylindric Q B:=by
       rintro _ ⟨_,⟨a,ha,k,hk,rfl⟩,q,hq,rfl⟩
       exact ⟨a,ha,k+ q,Q.add_mem hk hq,(add_assoc ..).symm⟩
     change Cylindric Q (ReachMany b B I)
-    rw [reachMany_eq_reachOne]
+    rw [zz3d]
     rintro _ ⟨z,hz,q,hq,rfl⟩
     obtain ⟨x,hx,C,hC⟩:=reachOne_iff_context.mp hz
     exact reachOne_iff_context.mpr ⟨x+ q,base ⟨x,hx,q,hq,rfl⟩,
-      C.raise q,(C.sideIn_raise q (B∪ I)).mpr hC⟩
+      C.raise q,(C.zz1t q (B∪ I)).mpr hC⟩
   have interCyl:Cylindric Q (R∩ E):=by
     rintro _ ⟨y,⟨hy,he⟩,q,hq,rfl⟩
     exact ⟨cyl ⟨y,hy,q,hq,rfl⟩,hfin.cylindric ⟨y,he,q,hq,rfl⟩⟩
-  refine ⟨R,hA,finitaryCylindric_of_subset hfg interCyl hfin (fun _ hx=>hx.2),?_,?_,?_⟩
+  refine ⟨R,hA,zz1i hfg interCyl hfin (fun _ hx=>hx.2),?_,?_,?_⟩
   · have eq:s.attractor∪(R∩ E)=s.attractor∪ R:=by
       ext x
       have bound:x∈ R→ x∈ s.attractor∨(x∈ E∧ x∈ Φ):=fun h=>hsafe h
@@ -12641,9 +12641,9 @@ private theorem expandRegion (s:SafetyWitness b Φ) (hΦ:IsSemilinearSet Φ)
       obtain ⟨k,hk,rfl⟩:=offset hv hx
       exact cyl ⟨_,hit,k,hk,by change (v.base.tgt+ q)+ k=_; ac_rfl⟩
     have seed:Touch w:=by
-      refine ⟨p,?_,subset_reachMany b B I ⟨_,rfl,0,Q.zero_mem,add_zero _⟩⟩
+      refine ⟨p,?_,zzaj b B I ⟨_,rfl,0,Q.zero_mem,add_zero _⟩⟩
       rw [← common hw]
-      exact closedLin_extensive w.periods hp
+      exact zz0t w.periods hp
     have touch {v:DirectedIRun b} (hv:v∈ Γ):Touch v:=by
       apply pathInd (hΓ.connected w hw v hv) (P:=Touch) (fun _=>seed)
       rintro i hi j hj ⟨a,ha,c,hc,edge⟩ ⟨q,hq,hit⟩
@@ -12665,7 +12665,7 @@ private theorem liftFinitary {Q:AddSubmonoid (NVec d)} {A:Set (NVec d)}
  exact Set.image_add natToInt
 private theorem liftMem {A:Set (NVec d)} {x:NVec d}:
   natToInt x∈ zImage A↔ x∈ A:=
- ⟨fun ⟨y,hy,he⟩=>natToInt_injective he ▸ hy,fun h=>⟨x,h,rfl⟩⟩
+ ⟨fun ⟨y,hy,he⟩=>zz06 he ▸ hy,fun h=>⟨x,h,rfl⟩⟩
 private structure StripNode (Γ:Finset (DirectedIRun b)) (F:RatCone d)
   (S:Set (ZVec d)) (u:DirectedIRun b):Prop where
  face:u.cone=F
@@ -12679,7 +12679,7 @@ private theorem stripBasis (hW:Homogeneous W) (hΓ:IsBottomSCC W Γ)
       ∀ r:IRun b,(∃ w∈ Γ,r∈ w.concretization)→ toZ r.tgt∈ S →
         ∃ u∈ N,r∈ u.concretization:=by
   classical
-  obtain ⟨fg,_,_,_,_,cones⟩:=bottom_geometry hW hΓ
+  obtain ⟨fg,_,_,_,_,cones⟩:=zz4m hW hΓ
   have sub:F≤ coneOf (sccPeriodsZ Γ):=by
     obtain ⟨_,_,h⟩:=hf
     exact fun x hx=>((h x).mp hx).1
@@ -12693,16 +12693,16 @@ private theorem stripBasis (hW:Homogeneous W) (hΓ:IsBottomSCC W Γ)
       cone_nonneg:=fun x hx=>w₀.cone_nonneg x (cones w₀ hw₀ (sub hx)) }
   let L (a c:A):=IRunEmb a.val c.val∧ PLe D (toZ a.val.tgt) (toZ c.val.tgt)
   letI:IsPreorder (IRun b) (@IRunEmb d b):=
-    { refl:=irunEmb_refl,trans:=fun _ _ _ h k=>irunEmb_trans h k }
+    { refl:=zz1u,trans:=fun _ _ _ h k=>zz2q h k }
   letI:IsPreorder A L:=
-    { refl:=fun a=>⟨irunEmb_refl _,PLe.refl D _⟩
-      trans:=fun _ _ _ h k=>⟨irunEmb_trans h.1 k.1,PLe.trans h.2 k.2⟩ }
+    { refl:=fun a=>⟨zz1u _,PLe.refl D _⟩
+      trans:=fun _ _ _ h k=>⟨zz2q h.1 k.1,PLe.trans h.2 k.2⟩ }
   have order:WellQuasiOrdered L:=by
     intro f
-    have ht:=hs.wqo (facePeriods_fg fg hf)
+    have ht:=hs.wqo (zz8e fg hf)
     exact ((irunEmb_wqo (b:=b)).prod ht)
       (fun n=>((f n).val,(⟨toZ (f n).val.tgt,(f n).property.2⟩ : ↥S)))
-  obtain ⟨B,basis⟩:=wqo_exists_finset_basis order
+  obtain ⟨B,basis⟩:=zz0e order
   refine ⟨B.image node,?_,?_⟩
   · intro u hu
     obtain ⟨a,_,rfl⟩:=Finset.mem_image.mp hu
@@ -12713,7 +12713,7 @@ private theorem stripBasis (hW:Homogeneous W) (hΓ:IsBottomSCC W Γ)
     intro r hr
     have hd:toZ r.tgt - toZ a.val.tgt∈ D:=by
       refine ⟨?_,hr.2⟩
-      rw [bottom_periods_eq hW hΓ w hw]
+      rw [zz34 hW hΓ w hw]
       exact periods ⟨⟨r,hr.1,rfl⟩,leCone hr.2⟩
     exact hs.cylindric ⟨_,a.property.2,_,hd,by
       change toZ a.val.tgt+(toZ r.tgt - toZ a.val.tgt)=toZ r.tgt
@@ -12726,7 +12726,7 @@ private theorem stripBasis (hW:Homogeneous W) (hΓ:IsBottomSCC W Γ)
     change zToQ (toZ r.tgt - toZ a.val.tgt)∈ F
     rw [hd]
     exact hp.2
-private theorem layeredHomogeneous {O:Finset (DirectedIRun b)} {n:ℕ}
+private theorem zz9b {O:Finset (DirectedIRun b)} {n:ℕ}
   {N:Fin n→ Finset (DirectedIRun b)} {F:Fin n→ RatCone d}
   (hO:Homogeneous O) (inj:Function.Injective F)
   (label:∀ i,∀ u∈ N i,u.cone=F i)
@@ -12740,7 +12740,7 @@ private theorem layeredHomogeneous {O:Finset (DirectedIRun b)} {n:ℕ}
   rintro x _ y hy e ⟨k,hk,hik⟩
   obtain ⟨j,hj,hkj⟩:=step k x hk y hy e
   exact ⟨j,hj,hik.trans hkj⟩
- have backward {u v} (p:NodePath W u v):=restrictPath
+ have backward {u v} (p:NodePath W u v):=zza7
   (P:=fun x=>¬ ∃ i,x∈ N i) old (by
    rintro x _ y hy e hn ⟨i,hi⟩
    obtain ⟨j,hj,_⟩:=step i x hi y hy e
@@ -12755,18 +12755,18 @@ private theorem layeredHomogeneous {O:Finset (DirectedIRun b)} {n:ℕ}
   exact (label i u hi).trans ((congrArg F (le_antisymm hij hjk)).trans (label j v hj).symm)
  ·obtain ⟨hv,q⟩:=backward hq hu
   exact hO u v (backward hp hv).2 q
-theorem safetyWitness_step (s:SafetyWitness b Φ) (hΦ:IsSemilinearSet Φ)
+theorem zz92 (s:SafetyWitness b Φ) (hΦ:IsSemilinearSet Φ)
   (hr:ReachSet b⊆ Φ) (hne:s.nodes.Nonempty):
   ∃ t:SafetyWitness b Φ,WitnessLT t.nodes s.nodes:=by
  classical
- obtain ⟨Γ,hΓ⟩:=exists_bottom_scc s.nodes hne
+ obtain ⟨Γ,hΓ⟩:=zz9u s.nodes hne
  obtain ⟨w,hw⟩:=hΓ.nonempty
  obtain ⟨R,hR,hX,attract,safe,cofinal⟩:=expandRegion s hΦ hr hΓ hw
  let E:=sccEnvelope Γ
  let X:=R∩ E
  let Q:=sccPeriodsZ Γ
- obtain ⟨fg,full,fgN,hmap,env,cones⟩:=bottom_geometry s.homogeneous hΓ
- obtain ⟨fs⟩:=exists_faceEnumeration (coneOf_fg fg)
+ obtain ⟨fg,full,fgN,hmap,env,cones⟩:=zz4m s.homogeneous hΓ
+ obtain ⟨fs⟩:=zz6s (coneOf_fg fg)
  let S:=strips Q fs (zImage X) (zImage E)
  have lifted {A:Set (NVec d)} (h:FinitaryCylindric (sccPeriods Γ) A):
    FinitaryCylindric Q (zImage A):=by
@@ -12789,12 +12789,12 @@ theorem safetyWitness_step (s:SafetyWitness b Φ) (hΦ:IsSemilinearSet Φ)
   ·refine ⟨j,hj,le_of_not_gt ?_⟩
    intro hji
    obtain ⟨q,hq,hit⟩:=
-    strip_translate_into_X hs hji ((spec i u hu).targets a ha)
+    zz6i hs hji ((spec i u hu).targets a ha)
    have hqQ:q∈(sccPeriods Γ).map natToInt:=by rw [hmap]; exact hq.1
    obtain ⟨p,_,rfl⟩:=hqQ
-   have source:a.tgt+ p∈ X:=liftMem.mp (by rw [natToInt_add]; exact hit)
+   have source:a.tgt+ p∈ X:=liftMem.mp (by rw [zz0g]; exact hit)
    have dest:natToInt (c.tgt+ p)∈ S j:=by
-    rw [natToInt_add]
+    rw [zz0g]
     exact (hs.finitary j).cylindric ⟨_,(spec j v hj).targets c hc,_,hq,rfl⟩
    have diff:natToInt (c.tgt+ p)∈ zImage E \ zImage X:=by
     rw [← hs.covers]
@@ -12803,10 +12803,10 @@ theorem safetyWitness_step (s:SafetyWitness b Φ) (hΦ:IsSemilinearSet Φ)
  refine ⟨{
   attractor:=s.attractor∪ X
   nodes:=W
-  semilinear:=s.semilinear.union (finitaryCylindric_isSemilinearSet fgN hX)
+  semilinear:=s.semilinear.union (zz0w fgN hX)
   isAttractor:=attract
   safe:=safe
-  homogeneous:=layeredHomogeneous s.homogeneous fs.injective
+  homogeneous:=zz9b s.homogeneous fs.injective
    (fun i u hu=>(spec i u hu).face)
    (fun _ hu hn=>((memW.mp hu).resolve_right hn).1) advance
   covers:=?_
@@ -12825,7 +12825,7 @@ theorem safetyWitness_step (s:SafetyWitness b Φ) (hΦ:IsSemilinearSet Φ)
    exact Or.inr ⟨u,memW.mpr (Or.inr ⟨i,hu⟩),hru⟩
   ·exact Or.inr ⟨v,memW.mpr (Or.inl ⟨hv,h⟩),hrv⟩
  ·have liftPath {u v} (p:NodePath Γ u v):NodePath s.nodes u v:=
-   (restrictPath (P:=fun _=>True) (fun _ h _=>hΓ.subset h)
+   (zza7 (P:=fun _=>True) (fun _ h _=>hΓ.subset h)
     (fun _ _ _ _ _ _=>True.intro) p True.intro).2
   have bound:w.cone.dim≤ d:=by
    calc
@@ -12843,7 +12843,7 @@ theorem safetyWitness_step (s:SafetyWitness b Φ) (hΦ:IsSemilinearSet Φ)
     have hx:=node.base_mem
     simpa [hs.full_empty cofinal i he] using hx
    rw [node.face]
-   apply lt_of_lt_of_le (proper_face_dim_lt (fs.isFace i) proper)
+   apply lt_of_lt_of_le (zz95 (fs.isFace i) proper)
    have sub:(coneOf Q:Set (QVec d))⊆(w.cone:Set (QVec d)):=
     fun _ hx=>cones w hw hx
    exact Submodule.finrank_mono (Submodule.span_mono sub)
@@ -12852,7 +12852,7 @@ end
 section
 namespace BvasReach.M4
 open BranchingVAS
-theorem semilinear_inductive_invariant {d:ℕ} (b:Bvas d) (Φ:Set (NVec d))
+theorem zz35 {d:ℕ} (b:Bvas d) (Φ:Set (NVec d))
     (hΦ:IsSemilinearSet Φ) (hr:ReachSet b⊆ Φ):
     ∃ I:Set (NVec d),IsSemilinearSet I∧ IsInductive b I∧ I⊆ Φ:=by
   classical
@@ -12860,16 +12860,16 @@ theorem semilinear_inductive_invariant {d:ℕ} (b:Bvas d) (Φ:Set (NVec d))
     ∃ I:Set (NVec d),IsSemilinearSet I∧ IsInductive b I∧ I⊆ Φ
   have descend (W:Finset (DirectedIRun b)):
       ∀ s:SafetyWitness b Φ,s.nodes=W→ Goal:=by
-    induction W using (witnessLT_wellFounded (b:=b)).induction with
+    induction W using (zz6w (b:=b)).induction with
     | h W ih =>
       intro s hs
       by_cases he:s.nodes = ∅
-      · exact ⟨s.attractor,s.semilinear,empty_witness_inductive s he,s.safe⟩
-      · obtain ⟨t,ht⟩:=safetyWitness_step s hΦ hr (Finset.nonempty_iff_ne_empty.mpr he)
+      · exact ⟨s.attractor,s.semilinear,zz64 s he,s.safe⟩
+      · obtain ⟨t,ht⟩:=zz92 s hΦ hr (Finset.nonempty_iff_ne_empty.mpr he)
         exact ih t.nodes (hs ▸ ht) t rfl
-  obtain ⟨s,_⟩:=initial_safetyWitness b Φ
+  obtain ⟨s,_⟩:=zz72 b Φ
   exact descend s.nodes s rfl
-theorem invariant_excluding_target (d:ℕ) (b:Bvas d) (t:ZVec d)
+theorem zz4q (d:ℕ) (b:Bvas d) (t:ZVec d)
     (ht:¬ b.Reachable t):
     ∃ I:Set (NVec d),IsSemilinearSet I∧ IsInductive b I ∧
       ∀ w∈ I,toZ w≠ t:=by
@@ -12884,7 +12884,7 @@ theorem invariant_excluding_target (d:ℕ) (b:Bvas d) (t:ZVec d)
       have hreach:=mem_reachSet_iff_reachable.mp hw
       exact ht (by simpa only [hwc,hc] using hreach)
     obtain ⟨I,hsl,hi,hsub⟩:=
-      semilinear_inductive_invariant b ({c}:Set (NVec d))ᶜ
+      zz35 b ({c}:Set (NVec d))ᶜ
         (IsSemilinearSet.singleton c).compl hsafe
     refine ⟨I,hsl,hi,?_⟩
     intro w hw he
@@ -12892,12 +12892,12 @@ theorem invariant_excluding_target (d:ℕ) (b:Bvas d) (t:ZVec d)
     exact hne (toZ_injective (he.trans hc.symm))
   ·
     refine ⟨Set.univ,IsSemilinearSet.univ,?_,?_⟩
-    · exact (attractor_inductive_iff (attractor_univ b)).2 (fun _ _=>Set.mem_univ _)
+    · exact (zz2i (attractor_univ b)).2 (fun _ _=>Set.mem_univ _)
     · intro w _ he
       exact ht0 (he ▸ toZ_nonneg w)
 theorem theorem33:BvasReach.Theorem33:=
- invariant_excluding_target
+ zz4q
 end BvasReach.M4
 end
 theorem OMA.solution:type_of% @BranchingVAS.reachability_decidable:=
- BvasReach.reachability_decidable_of_theorem33 BvasReach.M4.theorem33
+ BvasReach.zz22 BvasReach.M4.theorem33

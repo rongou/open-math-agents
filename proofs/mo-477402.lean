@@ -63,7 +63,7 @@ def meanGap {n : ℕ} (p q : Fin n → ℝ) : ℝ :=
 def tailDiff {n : ℕ} (p q : Fin n → ℝ) (k : ℕ) : ℝ :=
   pbTail p k - pbTail q k
 
-theorem pbMassOn_eq_sum_powerset (p : ι → ℝ) (s : Finset ι) (k : ℕ) :
+theorem zz2n (p : ι → ℝ) (s : Finset ι) (k : ℕ) :
     pbMassOn p s k =
       ∑ A ∈ s.powerset, if A.card = k then bernoulliWeight p s A else 0 := by
   simp only [pbMassOn, powersetCard_eq_filter, sum_filter]
@@ -75,12 +75,12 @@ theorem bernoulliWeight_nonneg {p : ι → ℝ} {s A : Finset ι}
   · exact prod_nonneg fun i hi ↦ (hp i (hA hi)).1
   · exact prod_nonneg fun i hi ↦ sub_nonneg.mpr (hp i (mem_sdiff.mp hi).1).2
 
-theorem pbMassOn_nonneg {p : ι → ℝ} {s : Finset ι}
+theorem zz1n {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (k : ℕ) :
     0 ≤ pbMassOn p s k := by
   exact sum_nonneg fun A hA ↦ bernoulliWeight_nonneg hp (mem_powersetCard.mp hA).1
 
-theorem sum_bernoulliWeight (p : ι → ℝ) (s : Finset ι) :
+theorem zz1o (p : ι → ℝ) (s : Finset ι) :
     ∑ A ∈ s.powerset, bernoulliWeight p s A = 1 := by
   simpa [bernoulliWeight] using (prod_add p (fun i ↦ 1 - p i) s).symm
 
@@ -88,7 +88,7 @@ theorem sum_pbMassOn (p : ι → ℝ) (s : Finset ι) :
     ∑ k ∈ range (s.card + 1), pbMassOn p s k = 1 := by
   simp only [pbMassOn]
   rw [← sum_powerset s (bernoulliWeight p s)]
-  exact sum_bernoulliWeight p s
+  exact zz1o p s
 
 theorem pbTailOn_eq_sum_mass (p : ι → ℝ) (s : Finset ι) (k : ℕ) :
     pbTailOn p s k = ∑ j ∈ Icc k s.card, pbMassOn p s j := by
@@ -119,7 +119,7 @@ theorem pbMassOn_eq_zero_of_card_lt (p : ι → ℝ) {s : Finset ι} {k : ℕ}
 
 @[simp] theorem pbTailOn_zero (p : ι → ℝ) (s : Finset ι) :
     pbTailOn p s 0 = 1 := by
-  simpa [pbTailOn] using sum_bernoulliWeight p s
+  simpa [pbTailOn] using zz1o p s
 
 theorem pbTailOn_eq_zero_of_card_lt (p : ι → ℝ) {s : Finset ι} {k : ℕ}
     (hk : s.card < k) : pbTailOn p s k = 0 := by
@@ -143,7 +143,7 @@ theorem pbMassOn_insert_succ (p : ι → ℝ) {s : Finset ι} {i : ι}
     (hi : i ∉ s) (k : ℕ) :
     pbMassOn p (insert i s) (k + 1) =
       (1 - p i) * pbMassOn p s (k + 1) + p i * pbMassOn p s k := by
-  simp only [pbMassOn_eq_sum_powerset, sum_powerset_insert hi, mul_sum]
+  simp only [zz2n, sum_powerset_insert hi, mul_sum]
   congr 1
   · apply sum_congr rfl
     intro A hA
@@ -161,7 +161,7 @@ theorem pbMassOn_insert_zero (p : ι → ℝ) {s : Finset ι} {i : ι}
     pbMassOn p (insert i s) 0 = (1 - p i) * pbMassOn p s 0 := by
   simp [prod_insert, hi]
 
-theorem pbTailOn_insert_succ (p : ι → ℝ) {s : Finset ι} {i : ι}
+theorem zz0c (p : ι → ℝ) {s : Finset ι} {i : ι}
     (hi : i ∉ s) (k : ℕ) :
     pbTailOn p (insert i s) (k + 1) =
       (1 - p i) * pbTailOn p s (k + 1) + p i * pbTailOn p s k := by
@@ -180,14 +180,14 @@ theorem pbTailOn_insert_succ (p : ι → ℝ) {s : Finset ι} {i : ι}
 
 variable {n : ℕ}
 
-theorem pbMass_nonneg {p : Fin n → ℝ} (hp : ∀ i, 0 ≤ p i ∧ p i ≤ 1)
+theorem zz1h {p : Fin n → ℝ} (hp : ∀ i, 0 ≤ p i ∧ p i ≤ 1)
     (k : ℕ) : 0 ≤ pbMass p k :=
-  pbMassOn_nonneg (fun i _ ↦ hp i) k
+  zz1n (fun i _ ↦ hp i) k
 
 theorem sum_pbMass (p : Fin n → ℝ) : ∑ k ∈ range (n + 1), pbMass p k = 1 := by
   simpa [pbMass] using sum_pbMassOn p univ
 
-theorem pbTail_eq_sum_mass (p : Fin n → ℝ) (k : ℕ) :
+theorem zz2r (p : Fin n → ℝ) (k : ℕ) :
     pbTail p k = ∑ j ∈ Icc k n, pbMass p j := by
   simpa [pbTail, pbMass] using pbTailOn_eq_sum_mass p univ k
 
@@ -201,28 +201,28 @@ theorem pbMass_eq_zero_of_lt (p : Fin n → ℝ) {k : ℕ} (hk : n < k) :
 @[simp] theorem pbTail_zero (p : Fin n → ℝ) : pbTail p 0 = 1 :=
   pbTailOn_zero p univ
 
-theorem pbTail_eq_zero_of_lt (p : Fin n → ℝ) {k : ℕ} (hk : n < k) :
+theorem zz1z (p : Fin n → ℝ) {k : ℕ} (hk : n < k) :
     pbTail p k = 0 :=
   pbTailOn_eq_zero_of_card_lt p (by simpa using hk)
 
-theorem pbMass_delete_succ (p : Fin n → ℝ) (i : Fin n) (k : ℕ) :
+theorem zz2t (p : Fin n → ℝ) (i : Fin n) (k : ℕ) :
     pbMass p (k + 1) =
       (1 - p i) * pbMassOn p (univ.erase i) (k + 1) +
         p i * pbMassOn p (univ.erase i) k := by
   simpa [pbMass] using pbMassOn_insert_succ p (notMem_erase i univ) k
 
-theorem pbTail_delete_succ (p : Fin n → ℝ) (i : Fin n) (k : ℕ) :
+theorem zz2s (p : Fin n → ℝ) (i : Fin n) (k : ℕ) :
     pbTail p (k + 1) =
       (1 - p i) * pbTailOn p (univ.erase i) (k + 1) +
         p i * pbTailOn p (univ.erase i) k := by
-  simpa [pbTail] using pbTailOn_insert_succ p (notMem_erase i univ) k
+  simpa [pbTail] using zz0c p (notMem_erase i univ) k
 
-theorem meanGap_eq_sum (p q : Fin n → ℝ) : meanGap p q = ∑ i, (p i - q i) := by
+theorem zz2m (p q : Fin n → ℝ) : meanGap p q = ∑ i, (p i - q i) := by
   exact (sum_sub_distrib p q).symm
 
 theorem tailDiff_eq_sum_mass (p q : Fin n → ℝ) (k : ℕ) :
     tailDiff p q k = ∑ j ∈ Icc k n, (pbMass p j - pbMass q j) := by
-  simp only [tailDiff, pbTail_eq_sum_mass, sum_sub_distrib]
+  simp only [tailDiff, zz2r, sum_sub_distrib]
 
 end
 
@@ -244,7 +244,7 @@ def ValidParameters (p : ι → ℝ) : Prop :=
 def AdmissiblePair (p q : ι → ℝ) : Prop :=
   ValidParameters p ∧ ValidParameters q ∧ q ≤ p
 
-theorem admissiblePair_iff (p q : ι → ℝ) :
+theorem zz0a (p q : ι → ℝ) :
     AdmissiblePair p q ↔ ∀ i, 0 ≤ q i ∧ q i ≤ p i ∧ p i ≤ 1 := by
   constructor
   · rintro ⟨hp, hq, hqp⟩ i
@@ -258,7 +258,7 @@ theorem sum_pbTailOn [DecidableEq ι] (p : ι → ℝ) (s : Finset ι) :
   induction s using Finset.induction_on with
   | empty => simp
   | @insert i s hi ih =>
-    simp only [card_insert_of_notMem hi, pbTailOn_insert_succ p hi,
+    simp only [card_insert_of_notMem hi, zz0c p hi,
       sum_add_distrib, ← mul_sum]
     rw [sum_range_succ (fun k ↦ pbTailOn p s (k + 1)),
       pbTailOn_eq_zero_of_card_lt p (Nat.lt_succ_self s.card), add_zero,
@@ -292,17 +292,17 @@ theorem tailObjective_eq_sup' (p q : Fin n → ℝ) (hn : 0 < n) :
 @[simp] theorem tailObjective_zero (p q : Fin 0 → ℝ) : tailObjective p q = 0 := by
   simp [tailObjective]
 
-theorem tailDiff_le_tailObjective (p q : Fin n → ℝ) {k : ℕ}
+theorem zz00 (p q : Fin n → ℝ) {k : ℕ}
     (hk : k ∈ Icc 1 n) : tailDiff p q k ≤ tailObjective p q := by
   have hn : 0 < n := (mem_Icc.mp hk).1.trans (mem_Icc.mp hk).2
   rw [tailObjective_eq_sup' p q hn]
   exact le_sup' (tailDiff p q) hk
 
-theorem tailObjective_le_iff (p q : Fin n → ℝ) (hn : 0 < n) (a : ℝ) :
+theorem zz0h (p q : Fin n → ℝ) (hn : 0 < n) (a : ℝ) :
     tailObjective p q ≤ a ↔ ∀ k ∈ Icc 1 n, tailDiff p q k ≤ a := by
   rw [tailObjective_eq_sup' p q hn, sup'_le_iff]
 
-theorem tailObjective_attained (p q : Fin n → ℝ) (hn : 0 < n) :
+theorem zz24 (p q : Fin n → ℝ) (hn : 0 < n) :
     ∃ k ∈ Icc 1 n, tailObjective p q = tailDiff p q k := by
   rw [tailObjective_eq_sup' p q hn]
   exact exists_mem_eq_sup' (nonempty_Icc.mpr hn) (tailDiff p q)
@@ -329,7 +329,7 @@ theorem bernoulliWeight_congr {p q : ι → ℝ} {s A : Finset ι}
   · exact prod_congr rfl fun i hi ↦ h i (hA hi)
   · exact prod_congr rfl fun i hi ↦ congrArg (1 - ·) (h i (mem_sdiff.mp hi).1)
 
-theorem pbMassOn_congr {p q : ι → ℝ} {s : Finset ι}
+theorem zz2l {p q : ι → ℝ} {s : Finset ι}
     (h : ∀ i ∈ s, p i = q i) (k : ℕ) :
     pbMassOn p s k = pbMassOn q s k := by
   exact sum_congr rfl fun A hA ↦ bernoulliWeight_congr h (mem_powersetCard.mp hA).1
@@ -342,9 +342,9 @@ theorem pbTailOn_congr {p q : ι → ℝ} {s : Finset ι}
   intro A hA
   rw [bernoulliWeight_congr h (mem_powerset.mp hA)]
 
-theorem pbTailOn_sub_succ (p : ι → ℝ) (s : Finset ι) (k : ℕ) :
+theorem zz1c (p : ι → ℝ) (s : Finset ι) (k : ℕ) :
     pbTailOn p s k - pbTailOn p s (k + 1) = pbMassOn p s k := by
-  rw [pbTailOn, pbTailOn, ← sum_sub_distrib, pbMassOn_eq_sum_powerset]
+  rw [pbTailOn, pbTailOn, ← sum_sub_distrib, zz2n]
   apply sum_congr rfl
   intro A _
   by_cases h : A.card = k
@@ -358,7 +358,7 @@ theorem pbTailOn_sub_succ (p : ι → ℝ) (s : Finset ι) (k : ℕ) :
 theorem pbMassOn_update_of_notMem (p : ι → ℝ) {s : Finset ι} {i : ι}
     (hi : i ∉ s) (a : ℝ) (k : ℕ) :
     pbMassOn (Function.update p i a) s k = pbMassOn p s k := by
-  apply pbMassOn_congr
+  apply zz2l
   intro j hj
   have hji : j ≠ i := by
     intro h
@@ -382,9 +382,9 @@ theorem pbTailOn_update_sub (p : ι → ℝ) {s : Finset ι} {i : ι}
     pbTailOn (Function.update p i b) (insert i s) (k + 1) -
       pbTailOn (Function.update p i a) (insert i s) (k + 1) =
         (b - a) * pbMassOn p s k := by
-  rw [pbTailOn_insert_succ _ hi, pbTailOn_insert_succ _ hi]
+  rw [zz0c _ hi, zz0c _ hi]
   simp only [Function.update_self, pbTailOn_update_of_notMem p hi]
-  rw [← pbTailOn_sub_succ p s k]
+  rw [← zz1c p s k]
   ring
 
 theorem pbTailOn_mono {p q : ι → ℝ} (s : Finset ι)
@@ -404,7 +404,7 @@ theorem pbTailOn_mono {p q : ι → ℝ} (s : Finset ι)
     cases k with
     | zero => simp
     | succ k =>
-      rw [pbTailOn_insert_succ _ hi, pbTailOn_insert_succ _ hi]
+      rw [zz0c _ hi, zz0c _ hi]
       calc
         (1 - p i) * pbTailOn p s (k + 1) + p i * pbTailOn p s k ≤
             (1 - p i) * pbTailOn q s (k + 1) + p i * pbTailOn q s k :=
@@ -419,17 +419,17 @@ theorem pbTailOn_mono {p q : ι → ℝ} (s : Finset ι)
               (1 - q i) * pbTailOn q s (k + 1) + q i * pbTailOn q s k -
                 ((1 - p i) * pbTailOn q s (k + 1) + p i * pbTailOn q s k) =
                   (q i - p i) * pbMassOn q s k := by
-            rw [← pbTailOn_sub_succ q s k]
+            rw [← zz1c q s k]
             ring
           rw [heq]
           exact mul_nonneg (sub_nonneg.mpr (hpq i (mem_insert_self i s)))
-            (pbMassOn_nonneg hqs k)
+            (zz1n hqs k)
 
 variable {n : ℕ}
 
-theorem pbTail_sub_succ (p : Fin n → ℝ) (k : ℕ) :
+theorem zz1m (p : Fin n → ℝ) (k : ℕ) :
     pbTail p k - pbTail p (k + 1) = pbMass p k :=
-  pbTailOn_sub_succ p univ k
+  zz1c p univ k
 
 theorem pbTail_update_sub (p : Fin n → ℝ) (i : Fin n) (a b : ℝ) (k : ℕ) :
     pbTail (Function.update p i b) (k + 1) -
@@ -540,7 +540,7 @@ variable {ι : Type*} [DecidableEq ι]
 def pbMassIntOn (p : ι → ℝ) (s : Finset ι) (k : ℤ) : ℝ :=
   if 0 ≤ k then pbMassOn p s k.toNat else 0
 
-@[simp] theorem pbMassIntOn_natCast (p : ι → ℝ) (s : Finset ι) (k : ℕ) :
+@[simp] theorem zz04 (p : ι → ℝ) (s : Finset ι) (k : ℕ) :
     pbMassIntOn p s k = pbMassOn p s k := by
   simp [pbMassIntOn]
 
@@ -548,15 +548,15 @@ theorem pbMassIntOn_of_neg (p : ι → ℝ) (s : Finset ι) {k : ℤ} (hk : k < 
     pbMassIntOn p s k = 0 := by
   simp [pbMassIntOn, not_le.mpr hk]
 
-theorem pbMassIntOn_nonneg {p : ι → ℝ} {s : Finset ι}
+theorem zz0f {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (k : ℤ) :
     0 ≤ pbMassIntOn p s k := by
   unfold pbMassIntOn
   split
-  · exact pbMassOn_nonneg hp _
+  · exact zz1n hp _
   · exact le_rfl
 
-theorem pbMassIntOn_insert (p : ι → ℝ) {s : Finset ι} {i : ι}
+theorem zz05 (p : ι → ℝ) {s : Finset ι} {i : ι}
     (hi : i ∉ s) (k : ℤ) :
     pbMassIntOn p (insert i s) k =
       (1 - p i) * pbMassIntOn p s k + p i * pbMassIntOn p s (k - 1) := by
@@ -566,7 +566,7 @@ theorem pbMassIntOn_insert (p : ι → ℝ) {s : Finset ι} {i : ι}
     | zero => simp [pbMassIntOn, pbMassOn_insert_zero p hi]
     | succ k =>
       have hcast : ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) := by omega
-      simp only [hcast, pbMassIntOn_natCast]
+      simp only [hcast, zz04]
       exact pbMassOn_insert_succ p hi k
   · have hk' : ¬0 ≤ k - 1 := by omega
     simp only [pbMassIntOn, hk, hk', ite_false, mul_zero, add_zero]
@@ -578,11 +578,11 @@ theorem pbMassIntOn_insert (p : ι → ℝ) {s : Finset ι} {i : ι}
     by_cases hk0 : k = 0
     · subst k
       simp [pbMassIntOn]
-    · simp [pbMassOn_eq_sum_powerset, bernoulliWeight, hk0, Ne.symm hk0]
+    · simp [zz2n, bernoulliWeight, hk0, Ne.symm hk0]
   · have hk' : k ≠ 0 := by omega
     simp [pbMassIntOn, hk, hk']
 
-theorem pbMassIntOn_cross {p : ι → ℝ} (s : Finset ι)
+theorem zz1d {p : ι → ℝ} (s : Finset ι)
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) :
     MassCrossInequalities (pbMassIntOn p s) := by
   induction s using Finset.induction_on with
@@ -600,11 +600,11 @@ theorem pbMassIntOn_cross {p : ι → ℝ} (s : Finset ι)
     have hpi := hp i (mem_insert_self i s)
     have heq : pbMassIntOn p (insert i s) =
         (fun k ↦ (1 - p i) * pbMassIntOn p s k + p i * pbMassIntOn p s (k - 1)) :=
-      funext (pbMassIntOn_insert p hi)
+      funext (zz05 p hi)
     rw [heq]
     exact (ih hps).convolve hpi.1 (sub_nonneg.mpr hpi.2)
 
-theorem pbMassIntOn_strictLogConcavity {p : ι → ℝ} (s : Finset ι)
+theorem zz0p {p : ι → ℝ} (s : Finset ι)
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) :
     StrictMassLogConcavity (pbMassIntOn p s) := by
   induction s using Finset.induction_on with
@@ -621,9 +621,9 @@ theorem pbMassIntOn_strictLogConcavity {p : ι → ℝ} (s : Finset ι)
     have hpi := hp i (mem_insert_self i s)
     have heq : pbMassIntOn p (insert i s) =
         (fun k ↦ (1 - p i) * pbMassIntOn p s k + p i * pbMassIntOn p s (k - 1)) :=
-      funext (pbMassIntOn_insert p hi)
+      funext (zz05 p hi)
     rw [heq]
-    exact (ih hps).convolve (pbMassIntOn_nonneg hps) (pbMassIntOn_cross s hps)
+    exact (ih hps).convolve (zz0f hps) (zz1d s hps)
       hpi.1 (sub_nonneg.mpr hpi.2)
 
 theorem pbMassIntOn_positive_between {p : ι → ℝ} (s : Finset ι)
@@ -631,9 +631,9 @@ theorem pbMassIntOn_positive_between {p : ι → ℝ} (s : Finset ι)
     {i j k : ℤ} (hij : i ≤ j) (hjk : j ≤ k)
     (hi : 0 < pbMassIntOn p s i) (hk : 0 < pbMassIntOn p s k) :
     0 < pbMassIntOn p s j :=
-  (pbMassIntOn_cross s hp).positive_between (pbMassIntOn_nonneg hp) hij hjk hi hk
+  (zz1d s hp).positive_between (zz0f hp) hij hjk hi hk
 
-theorem pbMassOn_positive_between {p : ι → ℝ} (s : Finset ι)
+theorem zz0u {p : ι → ℝ} (s : Finset ι)
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1)
     {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k)
     (hi : 0 < pbMassOn p s i) (hk : 0 < pbMassOn p s k) :
@@ -648,7 +648,7 @@ variable {n : ℕ}
 theorem pbMass_positive_between {p : Fin n → ℝ} (hp : ValidParameters p)
     {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k)
     (hi : 0 < pbMass p i) (hk : 0 < pbMass p k) : 0 < pbMass p j :=
-  pbMassOn_positive_between univ (fun i _ ↦ hp i) hij hjk hi hk
+  zz0u univ (fun i _ ↦ hp i) hij hjk hi hk
 
 end
 
@@ -718,7 +718,7 @@ theorem bernoulliConvolve_determinant (f : ℤ → ℝ) (a b : ℝ) (i j : ℤ) 
   unfold bernoulliConvolve
   ring
 
-theorem bernoulliConvolve_likelihoodRatio {f : ℤ → ℝ}
+theorem zz0w {f : ℤ → ℝ}
     (hf : MassCrossInequalities f) {a b : ℝ} (hab : a ≤ b) :
     LikelihoodRatioLE (bernoulliConvolve f a) (bernoulliConvolve f b) := by
   intro i j hij
@@ -747,7 +747,7 @@ theorem bernoulliConvolve_middle_pos {f : ℤ → ℝ}
   rw [hk, zero_mul] at hcross
   exact (not_lt_of_ge hcross) (mul_pos hl hr)
 
-theorem bernoulliConvolve_strict_adjacent {f : ℤ → ℝ}
+theorem zz1t {f : ℤ → ℝ}
     (hf : ∀ k, 0 ≤ f k) (hc : MassCrossInequalities f)
     (hs : StrictMassLogConcavity f) {a b : ℝ}
     (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hab : a < b) (k : ℤ)
@@ -761,7 +761,7 @@ theorem bernoulliConvolve_strict_adjacent {f : ℤ → ℝ}
   simp only [add_sub_cancel_right]
   exact mul_pos (sub_pos.mpr hab) (by nlinarith)
 
-theorem bernoulliConvolve_nonneg {f : ℤ → ℝ} (hf : ∀ k, 0 ≤ f k)
+theorem zz2o {f : ℤ → ℝ} (hf : ∀ k, 0 ≤ f k)
     {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (k : ℤ) :
     0 ≤ bernoulliConvolve f t k :=
   add_nonneg (mul_nonneg (sub_nonneg.mpr ht1) (hf k)) (mul_nonneg ht0 (hf (k - 1)))
@@ -795,7 +795,7 @@ theorem pbMassIntOn_congr {p q : ι → ℝ} {s : Finset ι}
     pbMassIntOn p s k = pbMassIntOn q s k := by
   unfold pbMassIntOn
   split
-  · exact pbMassOn_congr h _
+  · exact zz2l h _
   · rfl
 
 theorem pbMassIntOn_update_of_notMem (p : ι → ℝ) {s : Finset ι} {i : ι}
@@ -811,7 +811,7 @@ theorem pbMassIntOn_update_insert (p : ι → ℝ) {s : Finset ι} {i : ι}
     pbMassIntOn (Function.update p i a) (insert i s) =
       bernoulliConvolve (pbMassIntOn p s) a := by
   funext k
-  rw [pbMassIntOn_insert _ hi]
+  rw [zz05 _ hi]
   simp only [Function.update_self, pbMassIntOn_update_of_notMem p hi, bernoulliConvolve]
 
 theorem pbMassIntOn_exists_pos {p : ι → ℝ} (s : Finset ι)
@@ -819,7 +819,7 @@ theorem pbMassIntOn_exists_pos {p : ι → ℝ} (s : Finset ι)
   have hsum : 0 < ∑ k ∈ range (s.card + 1), pbMassOn p s k := by
     rw [sum_pbMassOn]
     norm_num
-  obtain ⟨k, _, hk⟩ := (sum_pos_iff_of_nonneg (fun k _ ↦ pbMassOn_nonneg hp k)).mp hsum
+  obtain ⟨k, _, hk⟩ := (sum_pos_iff_of_nonneg (fun k _ ↦ zz1n hp k)).mp hsum
   exact ⟨k, by simpa using hk⟩
 
 theorem pbMassIntOn_likelihoodRatio {p q : ι → ℝ} (s : Finset ι)
@@ -841,15 +841,15 @@ theorem pbMassIntOn_likelihoodRatio {p q : ι → ℝ} (s : Finset ι)
     have hpi := hp i (mem_insert_self i s)
     have hqi := hq i (mem_insert_self i s)
     have heqp : pbMassIntOn p (insert i s) = bernoulliConvolve (pbMassIntOn p s) (p i) :=
-      funext (pbMassIntOn_insert p hi)
+      funext (zz05 p hi)
     have heqq : pbMassIntOn q (insert i s) = bernoulliConvolve (pbMassIntOn q s) (q i) :=
-      funext (pbMassIntOn_insert q hi)
+      funext (zz05 q hi)
     rw [heqp, heqq]
     exact ((ih hps hqs hpqs).convolve hpi.1 hpi.2).trans
-      (bernoulliConvolve_likelihoodRatio (pbMassIntOn_cross s hqs) (hpq i (mem_insert_self i s)))
-      (bernoulliConvolve_nonneg (pbMassIntOn_nonneg hps) hpi.1 hpi.2)
-      (bernoulliConvolve_nonneg (pbMassIntOn_nonneg hqs) hqi.1 hqi.2)
-      (bernoulliConvolve_exists_pos (pbMassIntOn_nonneg hqs) (pbMassIntOn_exists_pos s hqs)
+      (zz0w (zz1d s hqs) (hpq i (mem_insert_self i s)))
+      (zz2o (zz0f hps) hpi.1 hpi.2)
+      (zz2o (zz0f hqs) hqi.1 hqi.2)
+      (bernoulliConvolve_exists_pos (zz0f hqs) (pbMassIntOn_exists_pos s hqs)
         hpi.1 hpi.2)
 
 theorem pbMassIntOn_update_strict_adjacent (p : ι → ℝ) {s : Finset ι} {i : ι}
@@ -863,8 +863,8 @@ theorem pbMassIntOn_update_strict_adjacent (p : ι → ℝ) {s : Finset ι} {i :
         pbMassIntOn (Function.update p i a) (insert i s) k := by
   rw [pbMassIntOn_update_insert p hi a] at h0 h1
   rw [pbMassIntOn_update_insert p hi a, pbMassIntOn_update_insert p hi b]
-  exact bernoulliConvolve_strict_adjacent (pbMassIntOn_nonneg hp) (pbMassIntOn_cross s hp)
-    (pbMassIntOn_strictLogConcavity s hp) ha0 ha1 hab k h0 h1
+  exact zz1t (zz0f hp) (zz1d s hp)
+    (zz0p s hp) ha0 ha1 hab k h0 h1
 
 theorem pbMassIntOn_strict_adjacent {p q : ι → ℝ} (s : Finset ι)
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1)
@@ -896,11 +896,11 @@ theorem pbMassIntOn_strict_adjacent {p q : ι → ℝ} (s : Finset ι)
       (by simpa [Function.update_eq_self, insert_erase hi] using hp0)
       (by simpa [Function.update_eq_self, insert_erase hi] using hp1)
   exact (pbMassIntOn_likelihoodRatio s hr hq hrq).strict_adjacent_trans
-    (pbMassIntOn_nonneg hp) (pbMassIntOn_nonneg hr) k hpr hq1
+    (zz0f hp) (zz0f hr) k hpr hq1
 
 variable {n : ℕ}
 
-theorem pbMass_likelihoodRatio {p q : Fin n → ℝ} (h : AdmissiblePair p q)
+theorem zz1i {p q : Fin n → ℝ} (h : AdmissiblePair p q)
     (i j : ℕ) (hij : i ≤ j) :
     pbMass p i * pbMass q j ≤ pbMass p j * pbMass q i := by
   have h' := pbMassIntOn_likelihoodRatio univ (fun i _ ↦ h.2.1 i)
@@ -916,10 +916,10 @@ theorem pbMass_strict_adjacent_likelihoodRatio {p q : Fin n → ℝ}
   have hc : (k : ℤ) + 1 = ((k + 1 : ℕ) : ℤ) := by omega
   have h' := pbMassIntOn_strict_adjacent univ (fun i _ ↦ h.2.1 i)
     (fun i _ ↦ h.1 i) (fun i _ ↦ h.2.2 i) hs (k : ℤ)
-    (by simpa only [pbMassIntOn_natCast, pbMass] using hq0)
-    (by simpa only [hc, pbMassIntOn_natCast, pbMass] using hq1)
-    (by simpa only [hc, pbMassIntOn_natCast, pbMass] using hp1)
-  simpa only [hc, pbMassIntOn_natCast, pbMass] using h'
+    (by simpa only [zz04, pbMass] using hq0)
+    (by simpa only [hc, zz04, pbMass] using hq1)
+    (by simpa only [hc, zz04, pbMass] using hp1)
+  simpa only [hc, zz04, pbMass] using h'
 
 end
 
@@ -936,11 +936,11 @@ noncomputable section
 variable {n : ℕ} {p q : Fin n → ℝ}
 
 theorem meanGap_nonneg (h : AdmissiblePair p q) : 0 ≤ meanGap p q := by
-  rw [meanGap_eq_sum]
+  rw [zz2m]
   exact sum_nonneg fun i _ ↦ sub_nonneg.mpr (h.2.2 i)
 
 theorem meanGap_le_dimension (h : AdmissiblePair p q) : meanGap p q ≤ n := by
-  rw [meanGap_eq_sum]
+  rw [zz2m]
   calc
     ∑ i, (p i - q i) ≤ ∑ _i : Fin n, (1 : ℝ) := by
       apply sum_le_sum
@@ -954,7 +954,7 @@ theorem meanGap_eq_zero_iff (h : AdmissiblePair p q) :
     meanGap p q = 0 ↔ p = q := by
   constructor
   · intro hz
-    rw [meanGap_eq_sum] at hz
+    rw [zz2m] at hz
     have hall := (sum_eq_zero_iff_of_nonneg
       (fun i (_ : i ∈ (univ : Finset (Fin n))) ↦ sub_nonneg.mpr (h.2.2 i))).mp hz
     funext i
@@ -999,7 +999,7 @@ private theorem pbTailOn_const_zero {ι : Type*} [DecidableEq ι]
   | @insert i s hi ih =>
     cases k with
     | zero => simp
-    | succ k => simp [pbTailOn_insert_succ _ hi, ih]
+    | succ k => simp [zz0c _ hi, ih]
 
 private theorem pbTailOn_const_one {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (k : ℕ) :
@@ -1010,7 +1010,7 @@ private theorem pbTailOn_const_one {ι : Type*} [DecidableEq ι]
   | @insert i s hi ih =>
     cases k with
     | zero => simp
-    | succ k => simp [pbTailOn_insert_succ _ hi, ih, card_insert_of_notMem hi]
+    | succ k => simp [zz0c _ hi, ih, card_insert_of_notMem hi]
 
 theorem pbTail_const_zero (k : ℕ) :
     pbTail (fun _ : Fin n ↦ (0 : ℝ)) k = if k = 0 then 1 else 0 :=
@@ -1022,18 +1022,18 @@ theorem pbTail_const_one (k : ℕ) :
 
 @[simp] theorem tailObjective_self (p : Fin n → ℝ) : tailObjective p p = 0 := by
   by_cases hn : 0 < n
-  · obtain ⟨k, _, hk⟩ := tailObjective_attained p p hn
+  · obtain ⟨k, _, hk⟩ := zz24 p p hn
     simpa [tailDiff] using hk
   · simp [tailObjective, hn]
 
 theorem tailObjective_const_one_zero (hn : 0 < n) :
     tailObjective (fun _ : Fin n ↦ (1 : ℝ)) (fun _ ↦ 0) = 1 := by
-  obtain ⟨k, hk, heq⟩ := tailObjective_attained
+  obtain ⟨k, hk, heq⟩ := zz24
     (fun _ : Fin n ↦ (1 : ℝ)) (fun _ ↦ 0) hn
   have hk0 : k ≠ 0 := by have := (mem_Icc.mp hk).1; omega
   simpa [tailDiff, pbTail_const_one, pbTail_const_zero, (mem_Icc.mp hk).2, hk0] using heq
 
-theorem tailObjective_eq_zero_of_meanGap_eq_zero (h : AdmissiblePair p q)
+theorem zz29 (h : AdmissiblePair p q)
     (hgap : meanGap p q = 0) : tailObjective p q = 0 := by
   rw [(meanGap_eq_zero_iff h).mp hgap]
   exact tailObjective_self q
@@ -1060,7 +1060,7 @@ variable {n : ℕ} {p q : Fin n → ℝ}
 def activeThresholds (p q : Fin n → ℝ) : Finset ℕ :=
   (Icc 1 n).filter (fun k ↦ tailDiff p q k = tailObjective p q)
 
-theorem mem_activeThresholds (p q : Fin n → ℝ) (k : ℕ) :
+theorem zz01 (p q : Fin n → ℝ) (k : ℕ) :
     k ∈ activeThresholds p q ↔
       1 ≤ k ∧ k ≤ n ∧ tailDiff p q k = tailObjective p q := by
   simp only [activeThresholds, mem_filter, mem_Icc]
@@ -1068,12 +1068,12 @@ theorem mem_activeThresholds (p q : Fin n → ℝ) (k : ℕ) :
 
 theorem activeThresholds_nonempty (p q : Fin n → ℝ) (hn : 0 < n) :
     (activeThresholds p q).Nonempty := by
-  obtain ⟨k, hk, heq⟩ := tailObjective_attained p q hn
+  obtain ⟨k, hk, heq⟩ := zz24 p q hn
   exact ⟨k, mem_filter.mpr ⟨hk, heq.symm⟩⟩
 
-theorem exists_strict_coordinate_of_meanGap_pos (h : AdmissiblePair p q)
+theorem zz08 (h : AdmissiblePair p q)
     (hgap : 0 < meanGap p q) : ∃ i, q i < p i := by
-  rw [meanGap_eq_sum] at hgap
+  rw [zz2m] at hgap
   obtain ⟨i, _, hi⟩ := (sum_pos_iff_of_nonneg
     (fun i (_ : i ∈ (univ : Finset (Fin n))) ↦ sub_nonneg.mpr (h.2.2 i))).mp hgap
   exact ⟨i, sub_pos.mp hi⟩
@@ -1084,14 +1084,14 @@ theorem tailObjective_pos_of_meanGap_pos (hgap : 0 < meanGap p q) :
   have hsum : ∑ k ∈ Icc 1 n, tailDiff p q k ≤ 0 := by
     apply sum_nonpos
     intro k hk
-    exact (tailDiff_le_tailObjective p q hk).trans (le_of_not_gt hnot)
+    exact (zz00 p q hk).trans (le_of_not_gt hnot)
   rw [sum_tailDiff] at hsum
   exact not_lt_of_ge hsum hgap
 
-theorem tailDiff_sub_succ (p q : Fin n → ℝ) (k : ℕ) :
+theorem zz1b (p q : Fin n → ℝ) (k : ℕ) :
     tailDiff p q k - tailDiff p q (k + 1) = pbMass p k - pbMass q k := by
-  have hp := pbTail_sub_succ p k
-  have hq := pbTail_sub_succ q k
+  have hp := zz1m p k
+  have hq := zz1m q k
   unfold tailDiff
   linarith
 
@@ -1103,15 +1103,15 @@ theorem pbMass_strict_likelihoodRatio (h : AdmissiblePair p q)
   · have hqm : 0 < pbMass q (i + 1) :=
       pbMass_positive_between h.2.1 (by omega) (by omega) hq0 hq1
     have hpm : 0 < pbMass p (i + 1) := pos_of_mul_pos_left
-      ((mul_pos hp0 hqm).trans_le (pbMass_likelihoodRatio h i (i + 1) (by omega)))
-      (pbMass_nonneg h.2.1 i)
+      ((mul_pos hp0 hqm).trans_le (zz1i h i (i + 1) (by omega)))
+      (zz1h h.2.1 i)
     have hs := pbMass_strict_adjacent_likelihoodRatio h hstrict i hq0 hqm hpm
-    have hw := pbMass_likelihoodRatio h (i + 1) j (by omega)
+    have hw := zz1i h (i + 1) j (by omega)
     apply (mul_lt_mul_iff_right₀ hqm).mp
     have h1 := mul_lt_mul_of_pos_right hs hq1
     have h2 := mul_le_mul_of_nonneg_right hw hq0.le
     nlinarith
-  · have hz : pbMass p i = 0 := le_antisymm (le_of_not_gt hp0) (pbMass_nonneg h.1 i)
+  · have hz : pbMass p i = 0 := le_antisymm (le_of_not_gt hp0) (zz1h h.1 i)
     rw [hz, zero_mul]
     exact mul_pos hp1 hq0
 
@@ -1121,7 +1121,7 @@ theorem pbTail_eq_one_of_mass_zero_below (p : Fin n → ℝ) (k : ℕ)
   | zero => simp
   | succ k ih =>
     have hprev := ih (fun j hj ↦ hz j (by omega))
-    have hdiff := pbTail_sub_succ p k
+    have hdiff := zz1m p k
     rw [hz k (by omega), hprev] at hdiff
     linarith
 
@@ -1130,11 +1130,11 @@ theorem pbTail_eq_zero_or_one_of_mass_zero (hp : ValidParameters p) (k : ℕ)
   by_cases hbelow : ∃ j < k, 0 < pbMass p j
   · obtain ⟨j, hj, hpj⟩ := hbelow
     left
-    rw [pbTail_eq_sum_mass]
+    rw [zz2r]
     apply sum_eq_zero
     intro l hl
     have hkl := (mem_Icc.mp hl).1
-    apply le_antisymm _ (pbMass_nonneg hp l)
+    apply le_antisymm _ (zz1h hp l)
     by_contra hnot
     have hpk := pbMass_positive_between hp hj.le hkl hpj (lt_of_not_ge hnot)
     rw [hz] at hpk
@@ -1142,7 +1142,7 @@ theorem pbTail_eq_zero_or_one_of_mass_zero (hp : ValidParameters p) (k : ℕ)
   · right
     apply pbTail_eq_one_of_mass_zero_below
     intro j hj
-    apply le_antisymm _ (pbMass_nonneg hp j)
+    apply le_antisymm _ (zz1h hp j)
     exact le_of_not_gt (fun hpos ↦ hbelow ⟨j, hj, hpos⟩)
 
 theorem mass_pair_pos_of_tailDiff_between (h : AdmissiblePair p q) (k : ℕ)
@@ -1150,8 +1150,8 @@ theorem mass_pair_pos_of_tailDiff_between (h : AdmissiblePair p q) (k : ℕ)
     0 < pbMass p k ∨ 0 < pbMass q k := by
   by_contra hnot
   push Not at hnot
-  have hpz := le_antisymm hnot.1 (pbMass_nonneg h.1 k)
-  have hqz := le_antisymm hnot.2 (pbMass_nonneg h.2.1 k)
+  have hpz := le_antisymm hnot.1 (zz1h h.1 k)
+  have hqz := le_antisymm hnot.2 (zz1h h.2.1 k)
   rcases pbTail_eq_zero_or_one_of_mass_zero h.1 k hpz with hp | hp <;>
     rcases pbTail_eq_zero_or_one_of_mass_zero h.2.1 k hqz with hq | hq <;>
     simp only [tailDiff, hp, hq] at h0 h1 <;> norm_num at *
@@ -1161,36 +1161,36 @@ theorem mass_pair_pos_of_succ_tailDiff_between (h : AdmissiblePair p q) (k : ℕ
     0 < pbMass p k ∨ 0 < pbMass q k := by
   by_contra hnot
   push Not at hnot
-  have hpz := le_antisymm hnot.1 (pbMass_nonneg h.1 k)
-  have hqz := le_antisymm hnot.2 (pbMass_nonneg h.2.1 k)
+  have hpz := le_antisymm hnot.1 (zz1h h.1 k)
+  have hqz := le_antisymm hnot.2 (zz1h h.2.1 k)
   have heq : tailDiff p q k = tailDiff p q (k + 1) := by
-    have hd := tailDiff_sub_succ p q k
+    have hd := zz1b p q k
     rw [hpz, hqz] at hd
     linarith
   rcases mass_pair_pos_of_tailDiff_between h k (by rwa [heq]) (by rwa [heq]) with hp | hq
   · exact not_lt_of_ge hnot.1 hp
   · exact not_lt_of_ge hnot.2 hq
 
-theorem activeThresholds_distance_le_one (h : AdmissiblePair p q)
+theorem zz21 (h : AdmissiblePair p q)
     (hgap : 0 < meanGap p q) (hT : tailObjective p q < 1)
     {k l : ℕ} (hk : k ∈ activeThresholds p q) (hl : l ∈ activeThresholds p q) :
     l ≤ k + 1 := by
   by_contra hfar
-  have hk' := (mem_activeThresholds p q k).mp hk
-  have hl' := (mem_activeThresholds p q l).mp hl
+  have hk' := (zz01 p q k).mp hk
+  have hl' := (zz01 p q l).mp hl
   have hpos := tailObjective_pos_of_meanGap_pos hgap
-  have hstrict := exists_strict_coordinate_of_meanGap_pos h hgap
+  have hstrict := zz08 h hgap
   have hkstep : k + 1 ∈ Icc 1 n := mem_Icc.mpr ⟨by omega, by omega⟩
   have hlstep : l - 1 ∈ Icc 1 n := mem_Icc.mpr ⟨by omega, by omega⟩
   have hlpred : l - 1 + 1 = l := by omega
   have hleft : pbMass q k ≤ pbMass p k := by
-    have hb := tailDiff_le_tailObjective p q hkstep
-    have hd := tailDiff_sub_succ p q k
+    have hb := zz00 p q hkstep
+    have hd := zz1b p q k
     rw [hk'.2.2] at hd
     linarith
   have hright : pbMass p (l - 1) ≤ pbMass q (l - 1) := by
-    have hb := tailDiff_le_tailObjective p q hlstep
-    have hd := tailDiff_sub_succ p q (l - 1)
+    have hb := zz00 p q hlstep
+    have hd := zz1b p q (l - 1)
     rw [hlpred, hl'.2.2] at hd
     linarith
   have hpk : 0 < pbMass p k := by
@@ -1203,10 +1203,10 @@ theorem activeThresholds_distance_le_one (h : AdmissiblePair p q)
       (by rwa [hlpred, hl'.2.2]) (by rwa [hlpred, hl'.2.2]) with hp | hq
     · exact hp.trans_le hright
     · exact hq
-  have hw := pbMass_likelihoodRatio h k (l - 1) (by omega)
+  have hw := zz1i h k (l - 1) (by omega)
   have hprod := (mul_pos hpk hql).trans_le hw
-  have hpl := pos_of_mul_pos_left hprod (pbMass_nonneg h.2.1 k)
-  have hqk := pos_of_mul_pos_right hprod (pbMass_nonneg h.1 (l - 1))
+  have hpl := pos_of_mul_pos_left hprod (zz1h h.2.1 k)
+  have hqk := pos_of_mul_pos_right hprod (zz1h h.1 (l - 1))
   have hs := pbMass_strict_likelihoodRatio h hstrict (by omega : k < l - 1) hqk hql hpl
   have hreverse : pbMass p (l - 1) * pbMass q k ≤ pbMass p k * pbMass q (l - 1) := by
     calc
@@ -1216,25 +1216,25 @@ theorem activeThresholds_distance_le_one (h : AdmissiblePair p q)
       _ = pbMass p k * pbMass q (l - 1) := mul_comm _ _
   exact not_lt_of_ge hreverse hs
 
-theorem activeThresholds_singleton_or_adjacent (h : AdmissiblePair p q)
+theorem zz2k (h : AdmissiblePair p q)
     (hgap : 0 < meanGap p q) (hT : tailObjective p q < 1) :
     ∃ k, 1 ≤ k ∧ k ≤ n ∧
       (activeThresholds p q = {k} ∨
         (k + 1 ≤ n ∧ activeThresholds p q = {k, k + 1})) := by
-  obtain ⟨i, _⟩ := exists_strict_coordinate_of_meanGap_pos h hgap
+  obtain ⟨i, _⟩ := zz08 h hgap
   have hn : 0 < n := lt_of_le_of_lt (Nat.zero_le i.val) i.isLt
   have hne := activeThresholds_nonempty p q hn
   let k := (activeThresholds p q).min' hne
   have hk : k ∈ activeThresholds p q := min'_mem _ hne
-  have hk' := (mem_activeThresholds p q k).mp hk
+  have hk' := (zz01 p q k).mp hk
   have hbounds : ∀ l ∈ activeThresholds p q, k ≤ l ∧ l ≤ k + 1 := by
     intro l hl
     have hmin : k ≤ l := min'_le _ l hl
-    exact ⟨hmin, activeThresholds_distance_le_one h hgap hT hk hl⟩
+    exact ⟨hmin, zz21 h hgap hT hk hl⟩
   refine ⟨k, hk'.1, hk'.2.1, ?_⟩
   by_cases hnext : k + 1 ∈ activeThresholds p q
   · right
-    refine ⟨((mem_activeThresholds p q (k + 1)).mp hnext).2.1, ?_⟩
+    refine ⟨((zz01 p q (k + 1)).mp hnext).2.1, ?_⟩
     ext l
     simp only [mem_insert, mem_singleton]
     constructor
@@ -1277,22 +1277,22 @@ def randomizedSlopeOn (p : ι → ℝ) (s : Finset ι) (w : ℝ) (k : ℕ) : ℝ
 def randomizedCoefficientOn (p : ι → ℝ) (s : Finset ι) (w : ℝ) (k : ℕ) : ℝ :=
   (if k = 0 then 0 else randomizedSlopeOn p s w (k - 1)) - randomizedSlopeOn p s w k
 
-private theorem RandomizedThreshold_randomizedTailOn_congr {p q : ι → ℝ} {s : Finset ι}
+private theorem zz0t {p q : ι → ℝ} {s : Finset ι}
     (h : ∀ i ∈ s, p i = q i) (w : ℝ) (k : ℕ) :
     randomizedTailOn p s w k = randomizedTailOn q s w k := by
   simp only [randomizedTailOn, pbTailOn_congr h]
 
-private theorem RandomizedThreshold_randomizedSlopeOn_congr {p q : ι → ℝ} {s : Finset ι}
+private theorem zz0g {p q : ι → ℝ} {s : Finset ι}
     (h : ∀ i ∈ s, p i = q i) (w : ℝ) (k : ℕ) :
     randomizedSlopeOn p s w k = randomizedSlopeOn q s w k := by
-  simp only [randomizedSlopeOn, pbMassOn_congr h]
+  simp only [randomizedSlopeOn, zz2l h]
 
 private theorem RandomizedThreshold_randomizedCoefficientOn_congr {p q : ι → ℝ} {s : Finset ι}
     (h : ∀ i ∈ s, p i = q i) (w : ℝ) (k : ℕ) :
     randomizedCoefficientOn p s w k = randomizedCoefficientOn q s w k := by
-  simp only [randomizedCoefficientOn, RandomizedThreshold_randomizedSlopeOn_congr h]
+  simp only [randomizedCoefficientOn, zz0g h]
 
-theorem randomizedSlopeOn_eq_adjoin (p : ι → ℝ) {s : Finset ι} {e : ι}
+theorem zz0k (p : ι → ℝ) {s : Finset ι} {e : ι}
     (he : e ∉ s) (w : ℝ) (k : ℕ) :
     randomizedSlopeOn p s w k =
       pbMassOn (Function.update p e w) (insert e s) k := by
@@ -1304,25 +1304,25 @@ theorem randomizedSlopeOn_eq_adjoin (p : ι → ℝ) {s : Finset ι} {e : ι}
     rw [pbMassOn_insert_succ _ he]
     simp [randomizedSlopeOn, pbMassOn_update_of_notMem p he]
 
-theorem randomizedTailOn_insert (p : ι → ℝ) {s : Finset ι} {i : ι}
+theorem zz1w (p : ι → ℝ) {s : Finset ι} {i : ι}
     (hi : i ∉ s) (w : ℝ) (k : ℕ) :
     randomizedTailOn p (insert i s) w k =
       randomizedTailOn p s w k + p i * randomizedSlopeOn p s w k := by
   cases k with
   | zero =>
-    simp only [randomizedTailOn, pbTailOn_zero, pbTailOn_insert_succ p hi,
+    simp only [randomizedTailOn, pbTailOn_zero, zz0c p hi,
       randomizedSlopeOn, ite_true, mul_zero, add_zero]
-    have h := pbTailOn_sub_succ p s 0
+    have h := zz1c p s 0
     simp only [pbTailOn_zero] at h
     rw [← h]
     ring
   | succ k =>
-    simp only [randomizedTailOn, pbTailOn_insert_succ p hi, randomizedSlopeOn,
+    simp only [randomizedTailOn, zz0c p hi, randomizedSlopeOn,
       Nat.succ_ne_zero, ite_false, Nat.add_sub_cancel]
-    rw [← pbTailOn_sub_succ p s k, ← pbTailOn_sub_succ p s (k + 1)]
+    rw [← zz1c p s k, ← zz1c p s (k + 1)]
     ring
 
-theorem randomizedSlopeOn_insert (p : ι → ℝ) {s : Finset ι} {i : ι}
+theorem zz0l (p : ι → ℝ) {s : Finset ι} {i : ι}
     (hi : i ∉ s) (w : ℝ) (k : ℕ) :
     randomizedSlopeOn p (insert i s) w k =
       randomizedSlopeOn p s w k + p i * randomizedCoefficientOn p s w k := by
@@ -1347,16 +1347,16 @@ theorem randomizedSlopeOn_insert_sub (p : ι → ℝ) {s : Finset ι} {i j : ι}
     (hi : i ∉ s) (hj : j ∉ s) (w : ℝ) (k : ℕ) :
     randomizedSlopeOn p (insert j s) w k - randomizedSlopeOn p (insert i s) w k =
       (p j - p i) * randomizedCoefficientOn p s w k := by
-  rw [randomizedSlopeOn_insert p hj, randomizedSlopeOn_insert p hi]
+  rw [zz0l p hj, zz0l p hi]
   ring
 
-theorem randomizedTailOn_insert_insert (p : ι → ℝ) {s : Finset ι} {i j : ι}
+theorem zz2c (p : ι → ℝ) {s : Finset ι} {i j : ι}
     (hi : i ∉ s) (hj : j ∉ s) (hij : i ≠ j) (w : ℝ) (k : ℕ) :
     randomizedTailOn p (insert i (insert j s)) w k =
       randomizedTailOn p s w k + (p i + p j) * randomizedSlopeOn p s w k +
         p i * p j * randomizedCoefficientOn p s w k := by
-  rw [randomizedTailOn_insert p (by simp [hi, hij]),
-    randomizedTailOn_insert p hj, randomizedSlopeOn_insert p hj]
+  rw [zz1w p (by simp [hi, hij]),
+    zz1w p hj, zz0l p hj]
   ring
 
 theorem randomizedTailOn_update_sub (p : ι → ℝ) {s : Finset ι} {i : ι}
@@ -1371,9 +1371,9 @@ theorem randomizedTailOn_update_sub (p : ι → ℝ) {s : Finset ι} {i : ι}
       subst j
       exact hi hj
     exact Function.update_of_ne hji x p
-  rw [randomizedTailOn_insert _ hi, randomizedTailOn_insert _ hi,
-    RandomizedThreshold_randomizedTailOn_congr (heq b), RandomizedThreshold_randomizedTailOn_congr (heq a),
-    RandomizedThreshold_randomizedSlopeOn_congr (heq b), RandomizedThreshold_randomizedSlopeOn_congr (heq a)]
+  rw [zz1w _ hi, zz1w _ hi,
+    zz0t (heq b), zz0t (heq a),
+    zz0g (heq b), zz0g (heq a)]
   simp only [Function.update_self]
   ring
 
@@ -1393,8 +1393,8 @@ theorem randomizedTailOn_update_update (p : ι → ℝ) {s : Finset ι} {i j : �
       subst l
       exact hi hl
     rw [Function.update_of_ne hlj, Function.update_of_ne hli]
-  rw [randomizedTailOn_insert_insert _ hi hj hij,
-    RandomizedThreshold_randomizedTailOn_congr heq, RandomizedThreshold_randomizedSlopeOn_congr heq,
+  rw [zz2c _ hi hj hij,
+    zz0t heq, zz0g heq,
     RandomizedThreshold_randomizedCoefficientOn_congr heq]
   simp [Function.update_of_ne hij]
 
@@ -1416,7 +1416,7 @@ theorem randomizedTail_update_sub (p : Fin n → ℝ) (i : Fin n) (a b w : ℝ) 
   simpa [randomizedTail, randomizedGradient] using
     randomizedTailOn_update_sub p (notMem_erase i univ) a b w k
 
-theorem randomizedGradient_sub (p : Fin n → ℝ) {i j : Fin n}
+theorem zz0x (p : Fin n → ℝ) {i j : Fin n}
     (hij : i ≠ j) (w : ℝ) (k : ℕ) :
     randomizedGradient p w k i - randomizedGradient p w k j =
       (p j - p i) * randomizedMixedCoefficient p w k i j := by
@@ -1554,7 +1554,7 @@ theorem pbMassOn_const (t : ℝ) (s : Finset ι) (k : ℕ) :
         (mem_powersetCard.mp hA).2]
     _ = _ := by simp [card_powersetCard, mul_assoc]
 
-theorem pbMass_const (n k : ℕ) (t : ℝ) :
+theorem zz0r (n k : ℕ) (t : ℝ) :
     pbMass (fun _ : Fin n ↦ t) k =
       (n.choose k : ℝ) * t ^ k * (1 - t) ^ (n - k) := by
   simpa [pbMass] using pbMassOn_const t (univ : Finset (Fin n)) k
@@ -1562,7 +1562,7 @@ theorem pbMass_const (n k : ℕ) (t : ℝ) :
 theorem pbTail_const (n k : ℕ) (t : ℝ) :
     pbTail (fun _ : Fin n ↦ t) k =
       ∑ j ∈ Icc k n, (n.choose j : ℝ) * t ^ j * (1 - t) ^ (n - j) := by
-  simp only [pbTail_eq_sum_mass, pbMass_const]
+  simp only [zz2r, zz0r]
 
 theorem meanGap_const (n : ℕ) (a b : ℝ) :
     meanGap (fun _ : Fin n ↦ a) (fun _ : Fin n ↦ b) = n * (a - b) := by
@@ -1573,12 +1573,12 @@ theorem pbMass_const_eq_iff {n j : ℕ} (hj : j ≤ n) (a b : ℝ) :
       a ^ j * (1 - a) ^ (n - j) = b ^ j * (1 - b) ^ (n - j) := by
   have hchoose : (n.choose j : ℝ) ≠ 0 := by
     exact_mod_cast (Nat.choose_pos hj).ne'
-  simp only [pbMass_const, mul_assoc]
+  simp only [zz0r, mul_assoc]
   exact ⟨mul_left_cancel₀ hchoose, congrArg ((n.choose j : ℝ) * ·)⟩
 
 theorem IsSwitch.pbMass_eq {n j : ℕ} {γ a b : ℝ} (h : IsSwitch n j γ a b) :
     pbMass (fun _ : Fin n ↦ a) j = pbMass (fun _ : Fin n ↦ b) j := by
-  simp only [pbMass_const, mul_assoc, h.2.2.2.2]
+  simp only [zz0r, mul_assoc, h.2.2.2.2]
 
 end PoissonBinomialComparison
 
@@ -1651,7 +1651,7 @@ theorem isClosed_admissiblePairs :
   convert! isClosed_iInter hc using 1
   ext x
   simp only [Set.mem_ofPred_eq, Set.mem_iInter]
-  exact admissiblePair_iff x.1 x.2
+  exact zz0a x.1 x.2
 
 theorem isClosed_feasiblePairs (Δ : ℝ) : IsClosed (feasiblePairs n Δ) :=
   isClosed_admissiblePairs.inter (isClosed_eq continuous_meanGap continuous_const)
@@ -1681,7 +1681,7 @@ theorem feasiblePairs_nonempty (Δ : ℝ) (h0 : 0 ≤ Δ) (hn : Δ ≤ n) :
   by_cases hnp : 0 < n
   · have hnr : (0 : ℝ) < n := by exact_mod_cast hnp
     refine ⟨((fun _ ↦ Δ / n), (fun _ ↦ 0)), ?_, ?_⟩
-    · rw [admissiblePair_iff]
+    · rw [zz0a]
       intro i
       exact ⟨le_rfl, div_nonneg h0 hnr.le, (div_le_one hnr).mpr hn⟩
     · rw [meanGap_const]
@@ -1689,7 +1689,7 @@ theorem feasiblePairs_nonempty (Δ : ℝ) (h0 : 0 ≤ Δ) (hn : Δ ≤ n) :
   · have hn0 : n = 0 := by omega
     have hΔ : Δ = 0 := by simp [hn0] at hn; linarith
     refine ⟨((fun _ ↦ 0), (fun _ ↦ 0)), ?_, ?_⟩
-    · rw [admissiblePair_iff]
+    · rw [zz0a]
       intro i
       norm_num
     · simp [meanGap, hΔ]
@@ -1872,7 +1872,7 @@ theorem eventually_admissible_of_feasibleDirection {n : ℕ} {p q : Fin n → �
     (h : AdmissiblePair p q) {d : (Fin n → ℝ) × (Fin n → ℝ)}
     (hd : d ∈ feasibleDirections p q) :
     ∀ᶠ t in 𝓝[>] (0 : ℝ), AdmissiblePair (p+t • d.1) (q+t • d.2) := by
-  have hpq := (admissiblePair_iff p q).mp h
+  have hpq := (zz0a p q).mp h
   have he : ∀ i, ∀ᶠ t in 𝓝[>] (0 : ℝ),
       0 ≤ q i+t*d.2 i ∧ q i+t*d.2 i ≤ p i+t*d.1 i ∧ p i+t*d.1 i ≤ 1 := by
     intro i
@@ -1885,13 +1885,13 @@ theorem eventually_admissible_of_feasibleDirection {n : ℕ} {p q : Fin n → �
     exact ⟨htq, by nlinarith, by nlinarith⟩
   have hall := (eventually_all.mpr he)
   filter_upwards [hall] with t ht
-  rw [admissiblePair_iff]
+  rw [zz0a]
   exact ht
 
 theorem meanGap_add_feasibleDirection {n : ℕ} {p q : Fin n → ℝ}
     {d : (Fin n → ℝ) × (Fin n → ℝ)} (hd : d ∈ feasibleDirections p q) (t : ℝ) :
     meanGap (p+t • d.1) (q+t • d.2) = meanGap p q := by
-  simp only [meanGap_eq_sum, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [zz2m, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   simp_rw [show ∀ i, p i+t*d.1 i-(q i+t*d.2 i) =
     (p i-q i)+t*(d.1 i-d.2 i) by intro i; ring]
   rw [sum_add_distrib, ← mul_sum, hd.1, mul_zero, add_zero]
@@ -2044,11 +2044,11 @@ noncomputable section
 
 variable {n : ℕ} {p q : Fin n → ℝ}
 
-theorem tailObjective_eventually_eq_max {k l : ℕ} (hk : k ∈ activeThresholds p q)
+theorem zz26 {k l : ℕ} (hk : k ∈ activeThresholds p q)
     (hl : l ∈ Icc 1 n) (hactive : activeThresholds p q ⊆ {k,l}) :
     (fun x : (Fin n → ℝ) × (Fin n → ℝ) ↦ tailObjective x.1 x.2) =ᶠ[𝓝 (p,q)]
       (fun x ↦ max (tailDiff x.1 x.2 k) (tailDiff x.1 x.2 l)) := by
-  have hk' := (mem_activeThresholds p q k).mp hk
+  have hk' := (zz01 p q k).mp hk
   have hn : 0 < n := by omega
   have he : ∀ h ∈ Icc 1 n, ∀ᶠ x : (Fin n → ℝ) × (Fin n → ℝ) in 𝓝 (p,q),
       tailDiff x.1 x.2 h ≤ max (tailDiff x.1 x.2 k) (tailDiff x.1 x.2 l) := by
@@ -2060,7 +2060,7 @@ theorem tailObjective_eventually_eq_max {k l : ℕ} (hk : k ∈ activeThresholds
     · subst h
       exact Eventually.of_forall (fun _ ↦ le_max_right _ _)
     have hlt : tailDiff p q h < tailDiff p q k := by
-      have hle := tailDiff_le_tailObjective p q hh
+      have hle := zz00 p q hh
       rw [← hk'.2.2] at hle
       apply lt_of_le_of_ne hle
       intro heq
@@ -2077,9 +2077,9 @@ theorem tailObjective_eventually_eq_max {k l : ℕ} (hk : k ∈ activeThresholds
     exact he
   filter_upwards [hall] with x hx
   apply le_antisymm
-  · exact (tailObjective_le_iff x.1 x.2 hn _).mpr hx
-  · exact max_le (tailDiff_le_tailObjective x.1 x.2 (mem_Icc.mpr ⟨hk'.1,hk'.2.1⟩))
-      (tailDiff_le_tailObjective x.1 x.2 hl)
+  · exact (zz0h x.1 x.2 hn _).mpr hx
+  · exact max_le (zz00 x.1 x.2 (mem_Icc.mpr ⟨hk'.1,hk'.2.1⟩))
+      (zz00 x.1 x.2 hl)
 
 theorem exists_supporting_tail_gradients (h : AdmissiblePair p q)
     (hmin : IsLocalMinOn (fun x : (Fin n → ℝ) × (Fin n → ℝ) ↦ tailObjective x.1 x.2)
@@ -2089,7 +2089,7 @@ theorem exists_supporting_tail_gradients (h : AdmissiblePair p q)
     ∃ w : ℝ, 0 ≤ w ∧ w ≤ 1 ∧ ∀ d ∈ feasibleDirections p q,
       0 ≤ w * fderiv ℝ (fun x : (Fin n → ℝ) × (Fin n → ℝ) ↦ tailDiff x.1 x.2 k) (p,q) d +
         (1-w) * fderiv ℝ (fun x : (Fin n → ℝ) × (Fin n → ℝ) ↦ tailDiff x.1 x.2 l) (p,q) d := by
-  have heq := tailObjective_eventually_eq_max hk hl hactive
+  have heq := zz26 hk hl hactive
   have hm := hmin.congr (heq.filter_mono nhdsWithin_le_nhds) (show (p,q) ∈
     feasiblePairs n (meanGap p q) from ⟨h,rfl⟩)
   exact exists_supporting_gradient_of_localMinOn
@@ -2108,14 +2108,14 @@ theorem exists_stationary_randomized_test_with_activeSet (h : AdmissiblePair p q
       ((activeThresholds p q = {k} ∧ w = 1) ∨ activeThresholds p q = {k,k+1}) ∧
       ∀ d ∈ feasibleDirections p q,
         0 ≤ ∑ i, (d.1 i*randomizedGradient p w k i-d.2 i*randomizedGradient q w k i) := by
-  obtain ⟨k,hk0,hkn,hactive⟩ := activeThresholds_singleton_or_adjacent h hgap hT
+  obtain ⟨k,hk0,hkn,hactive⟩ := zz2k h hgap hT
   have hkr : k ∈ Icc 1 n := mem_Icc.mpr ⟨hk0,hkn⟩
   rcases hactive with hone | ⟨hk1,htwo⟩
   · have hk : k ∈ activeThresholds p q := by rw [hone]; simp
     have hsub : activeThresholds p q ⊆ {k,k} := by simp [hone]
     obtain ⟨w,_,_,hw⟩ := exists_supporting_tail_gradients h hmin hk hkr hsub
     refine ⟨k,1,hk0,hkn,by norm_num,le_rfl,hk,Or.inl rfl,?_,Or.inl ⟨hone,rfl⟩,?_⟩
-    · simpa [randomizedDiff_eq] using (mem_activeThresholds p q k).mp hk |>.2.2
+    · simpa [randomizedDiff_eq] using (zz01 p q k).mp hk |>.2.2
     · intro d hd
       have hv := hw d hd
       rw [← weighted_fderiv_tailDiff_apply p q d.1 d.2 1 k]
@@ -2126,8 +2126,8 @@ theorem exists_stationary_randomized_test_with_activeSet (h : AdmissiblePair p q
     obtain ⟨w,hw0,hw1,hw⟩ := exists_supporting_tail_gradients h hmin hk
       (mem_Icc.mpr ⟨by omega,hk1⟩) (by rw [htwo])
     refine ⟨k,w,hk0,hkn,hw0,hw1,hk,Or.inr hl,?_,Or.inr htwo,?_⟩
-    · rw [randomizedDiff_eq, ((mem_activeThresholds p q k).mp hk).2.2,
-        ((mem_activeThresholds p q (k+1)).mp hl).2.2]
+    · rw [randomizedDiff_eq, ((zz01 p q k).mp hk).2.2,
+        ((zz01 p q (k+1)).mp hl).2.2]
       ring
     · intro d hd
       rw [← weighted_fderiv_tailDiff_apply p q d.1 d.2 w k]
@@ -2329,7 +2329,7 @@ theorem pbTailOn_eq_one_of_mass_zero_below (p : ι → ℝ) (s : Finset ι) (k :
   | zero => simp
   | succ k ih =>
     have hprev := ih (fun j hj ↦ hz j (by omega))
-    have hdiff := pbTailOn_sub_succ p s k
+    have hdiff := zz1c p s k
     rw [hz k (by omega), hprev] at hdiff
     linarith
 
@@ -2339,9 +2339,9 @@ theorem pbTailOn_succ_eq_one_of_mass_zero_of_top_pos {p : ι → ℝ} {s : Finse
     pbTailOn p s (k + 1) = 1 := by
   apply pbTailOn_eq_one_of_mass_zero_below
   intro j hj
-  apply le_antisymm _ (pbMassOn_nonneg hp j)
+  apply le_antisymm _ (zz1n hp j)
   by_contra hnot
-  have hpos := pbMassOn_positive_between s hp (by omega : j ≤ k) hk
+  have hpos := zz0u s hp (by omega : j ≤ k) hk
     (lt_of_not_ge hnot) htop
   rw [hz] at hpos
   exact lt_irrefl _ hpos
@@ -2353,9 +2353,9 @@ theorem pbTailOn_eq_zero_of_mass_zero_of_zero_pos {p : ι → ℝ} {s : Finset �
   rw [pbTailOn_eq_sum_mass]
   apply sum_eq_zero
   intro j hj
-  apply le_antisymm _ (pbMassOn_nonneg hp j)
+  apply le_antisymm _ (zz1n hp j)
   by_contra hnot
-  have hpos := pbMassOn_positive_between s hp (Nat.zero_le k) (mem_Icc.mp hj).1
+  have hpos := zz0u s hp (Nat.zero_le k) (mem_Icc.mp hj).1
     hzero (lt_of_not_ge hnot)
   rw [hz] at hpos
   exact lt_irrefl _ hpos
@@ -2380,28 +2380,28 @@ theorem deleted_mass_pair_pos (h : AdmissiblePair p q)
     rw [pbMassOn_zero]
     exact prod_pos fun j _ ↦ sub_pos.mpr (hq j)
   by_contra hnot
-  have hpnonneg := pbMassOn_nonneg hps (k - 1)
-  have hqnonneg := pbMassOn_nonneg hqs (k - 1)
+  have hpnonneg := zz1n hps (k - 1)
+  have hqnonneg := zz1n hqs (k - 1)
   change ¬ 0 < pbMassOn p s (k - 1) + pbMassOn q s (k - 1) at hnot
   have hpz : pbMassOn p s (k - 1) = 0 := by linarith
   have hqz : pbMassOn q s (k - 1) = 0 := by linarith
   have hpk := pbTailOn_succ_eq_one_of_mass_zero_of_top_pos hps hk htop hpz
   have hqkm := pbTailOn_eq_zero_of_mass_zero_of_zero_pos hqs hzero hqz
-  have hpstep := pbTailOn_sub_succ p s (k - 1)
-  have hqstep := pbTailOn_sub_succ q s (k - 1)
+  have hpstep := zz1c p s (k - 1)
+  have hqstep := zz1c q s (k - 1)
   have hpred : k - 1 + 1 = k := by omega
   rw [hpred] at hpk hpstep hqstep
   have hpkm : pbTailOn p s (k - 1) = 1 := by linarith
   have hqk : pbTailOn q s k = 0 := by linarith
-  have hpfull := pbTail_delete_succ p i (k - 1)
-  have hqfull := pbTail_delete_succ q i (k - 1)
+  have hpfull := zz2s p i (k - 1)
+  have hqfull := zz2s q i (k - 1)
   change pbTail p (k - 1 + 1) = (1 - p i) * pbTailOn p s (k - 1 + 1) +
     p i * pbTailOn p s (k - 1) at hpfull
   change pbTail q (k - 1 + 1) = (1 - q i) * pbTailOn q s (k - 1 + 1) +
     q i * pbTailOn q s (k - 1) at hqfull
   rw [hpred, hpk, hpkm] at hpfull
   rw [hpred, hqk, hqkm] at hqfull
-  have hbound := tailDiff_le_tailObjective p q (mem_Icc.mpr ⟨hk0, hkn⟩)
+  have hbound := zz00 p q (mem_Icc.mpr ⟨hk0, hkn⟩)
   unfold tailDiff at hbound
   rw [hpfull, hqfull] at hbound
   linarith
@@ -2471,14 +2471,14 @@ theorem exists_tail_kkt_with_activeSet {n : ℕ} {p q : Fin n → ℝ} (h : Admi
         randomizedGradient p w k i = c+ν ∧ randomizedGradient q w k i = c+ν) := by
   obtain ⟨k,w,hk0,hkn,hw0,hw1,hactive,hlast,hval,hset,hstat⟩ :=
     exists_stationary_randomized_test_with_activeSet h hgap hT hmin
-  have hchange := exists_strict_coordinate_of_meanGap_pos h hgap
+  have hchange := zz08 h hgap
   obtain ⟨c,hc,hcommon⟩ := exists_gap_multiplier_coordinates hchange (by
     intro i hi
     exact ⟨hi ▸ hp i, hi.symm ▸ hq i⟩) hstat
   have hlast' : k < n ∨ w = 1 := by
     rcases hlast with hw | hk
     · exact Or.inr hw
-    · have := ((mem_activeThresholds p q (k+1)).mp hk).2.1
+    · have := ((zz01 p q (k+1)).mp hk).2.1
       exact Or.inl (by omega)
   obtain ⟨i,hi⟩ := hchange
   have hcpos := randomizedGradient_multiplier_pos h hp hq hT hw0 hw1 hk0 hkn hlast'
@@ -2523,7 +2523,7 @@ theorem pbMassIntOn_map (p : κ → ℝ) (e : ι ↪ κ) (s : Finset ι) (k : �
   | empty => simp
   | @insert i s hi ih =>
     have hei : e i ∉ s.map e := by simpa using hi
-    rw [map_insert, pbMassIntOn_insert p hei, pbMassIntOn_insert _ hi, ih, ih]
+    rw [map_insert, zz05 p hei, zz05 _ hi, ih, ih]
 
 theorem pbMassOn_map (p : κ → ℝ) (e : ι ↪ κ) (s : Finset ι) (k : ℕ) :
     pbMassOn p (s.map e) k = pbMassOn (fun i ↦ p (e i)) s k := by
@@ -2538,7 +2538,7 @@ theorem pbTailOn_map (p : κ → ℝ) (e : ι ↪ κ) (s : Finset ι) (k : ℕ) 
     cases k with
     | zero => simp
     | succ k =>
-      rw [map_insert, pbTailOn_insert_succ p hei, pbTailOn_insert_succ _ hi, ih, ih]
+      rw [map_insert, zz0c p hei, zz0c _ hi, ih, ih]
 
 def finsetParameters (p : ι → ℝ) (s : Finset ι) : Fin s.card → ℝ :=
   fun i ↦ p ((s.equivFin).symm i)
@@ -2559,7 +2559,7 @@ private theorem map_finsetEmbedding (s : Finset ι) : univ.map (finsetEmbedding 
 
 omit [DecidableEq ι] in
 
-theorem valid_finsetParameters {p : ι → ℝ} (s : Finset ι)
+theorem zz23 {p : ι → ℝ} (s : Finset ι)
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) : ValidParameters (finsetParameters p s) :=
   fun i ↦ hp _ (s.equivFin.symm i).property
 
@@ -2589,7 +2589,7 @@ theorem pbMassInt_cons (p : Fin n → ℝ) (t : ℝ) (k : ℤ) :
     pbMassIntOn (Fin.cons t p) univ k =
       (1 - t) * pbMassIntOn p univ k + t * pbMassIntOn p univ (k - 1) := by
   rw [Fin.univ_succ, cons_eq_insert]
-  rw [pbMassIntOn_insert _ (by simp [map_eq_image])]
+  rw [zz05 _ (by simp [map_eq_image])]
   rw [pbMassIntOn_map, pbMassIntOn_map]
   rfl
 
@@ -2597,7 +2597,7 @@ theorem pbTail_cons (p : Fin n → ℝ) (t : ℝ) (k : ℕ) :
     pbTail (Fin.cons t p) (k + 1) = (1 - t) * pbTail p (k + 1) + t * pbTail p k := by
   unfold pbTail
   rw [Fin.univ_succ, cons_eq_insert]
-  rw [pbTailOn_insert_succ _ (by simp [map_eq_image])]
+  rw [zz0c _ (by simp [map_eq_image])]
   rw [pbTailOn_map, pbTailOn_map]
   rfl
 
@@ -2627,8 +2627,8 @@ theorem tailDiff_one_add_two (p q : Fin 2 → ℝ) :
 theorem twoDimensional_lower_bound (p q : Fin 2 → ℝ) :
     meanGap p q / 2 ≤ tailObjective p q := by
   have hsum := tailDiff_one_add_two p q
-  have h1 := tailDiff_le_tailObjective p q (k := 1) (by decide)
-  have h2 := tailDiff_le_tailObjective p q (k := 2) (by decide)
+  have h1 := zz00 p q (k := 1) (by decide)
+  have h2 := zz00 p q (k := 2) (by decide)
   linarith
 
 end
@@ -2674,7 +2674,7 @@ theorem eventDiff_le_productTV {n : ℕ} (p q : Fin n → ℝ)
       if P A then bernoulliWeight p univ A - bernoulliWeight q univ A else 0) ≤
         productTV p q := by
   apply sum_event_le_half_sum_abs
-  rw [sum_sub_distrib, sum_bernoulliWeight, sum_bernoulliWeight, sub_self]
+  rw [sum_sub_distrib, zz1o, zz1o, sub_self]
 
 theorem tailDiff_le_productTV {n : ℕ} (p q : Fin n → ℝ) (k : ℕ) :
     tailDiff p q k ≤ productTV p q := by
@@ -2690,7 +2690,7 @@ theorem tailObjective_le_productTV {n : ℕ} (p q : Fin n → ℝ) :
   cases n with
   | zero => simpa using productTV_nonneg p q
   | succ n =>
-    exact (tailObjective_le_iff p q (Nat.succ_pos n) _).mpr
+    exact (zz0h p q (Nat.succ_pos n) _).mpr
       fun k _ ↦ tailDiff_le_productTV p q k
 
 end
@@ -2721,20 +2721,20 @@ theorem massDiff_nonneg_after_pos (h : AdmissiblePair p q) {i j : ℕ}
     (hij : i ≤ j) (hi : pbMass q i < pbMass p i) : pbMass q j ≤ pbMass p j := by
   by_contra hnot
   have hj : pbMass p j < pbMass q j := lt_of_not_ge hnot
-  have hqj : 0 < pbMass q j := (pbMass_nonneg h.1 j).trans_lt hj
+  have hqj : 0 < pbMass q j := (zz1h h.1 j).trans_lt hj
   have hstrict := mul_lt_mul_of_pos_right hi hqj
-  have hweak := mul_le_mul_of_nonneg_left hj.le (pbMass_nonneg h.2.1 i)
-  have hlr := pbMass_likelihoodRatio h i j hij
+  have hweak := mul_le_mul_of_nonneg_left hj.le (zz1h h.2.1 i)
+  have hlr := zz1i h i j hij
   nlinarith
 
 theorem pbMass_zero_antitone (h : AdmissiblePair p q) : pbMass p 0 ≤ pbMass q 0 := by
-  have hd := tailDiff_sub_succ p q 0
+  have hd := zz1b p q 0
   have hn := tailDiff_nonneg h 1
   simp only [tailDiff, pbTail_zero, sub_self, zero_add, zero_sub] at hd
   change 0 ≤ pbTail p 1 - pbTail q 1 at hn
   linarith
 
-theorem tailDiff_eq_sum_count_indicator (p q : Fin n → ℝ) (k : ℕ) :
+theorem zz27 (p q : Fin n → ℝ) (k : ℕ) :
     tailDiff p q k = ∑ j ∈ range (n + 1),
       if k ≤ j then pbMass p j - pbMass q j else 0 := by
   rw [← sum_filter]
@@ -2761,7 +2761,7 @@ theorem countTV_eq_tailDiff_of_signs (p q : Fin n → ℝ) (k : ℕ)
     · rw [if_neg hj, abs_of_nonpos (sub_nonpos.mpr (hbefore j (by omega)))]
       ring
   rw [sum_sub_distrib, ← mul_sum, sum_massDiff, sub_zero,
-    ← tailDiff_eq_sum_count_indicator] at habs
+    ← zz27] at habs
   unfold countTV
   rw [habs]
   ring
@@ -2770,7 +2770,7 @@ theorem tailObjective_nonneg (h : AdmissiblePair p q) : 0 ≤ tailObjective p q 
   cases n with
   | zero => simp
   | succ n =>
-    obtain ⟨k, _, hk⟩ := tailObjective_attained p q (by omega)
+    obtain ⟨k, _, hk⟩ := zz24 p q (by omega)
     rw [hk]
     exact tailDiff_nonneg h k
 
@@ -2797,10 +2797,10 @@ theorem countTV_eq_tailObjective (h : AdmissiblePair p q) :
     have hafter : ∀ j, k ≤ j → pbMass q j ≤ pbMass p j :=
       fun j hj ↦ massDiff_nonneg_after_pos h hj hkm.2
     rw [countTV_eq_tailDiff_of_signs p q k hbefore hafter]
-    apply le_antisymm (tailDiff_le_tailObjective p q (mem_Icc.mpr ⟨hk1, hkn⟩))
-    rw [tailObjective_le_iff p q (by omega)]
+    apply le_antisymm (zz00 p q (mem_Icc.mpr ⟨hk1, hkn⟩))
+    rw [zz0h p q (by omega)]
     intro l _
-    rw [tailDiff_eq_sum_count_indicator p q l, tailDiff_eq_sum_count_indicator p q k]
+    rw [zz27 p q l, zz27 p q k]
     apply sum_le_sum
     intro j _
     by_cases hjl : l ≤ j <;> by_cases hjk : k ≤ j
@@ -2826,7 +2826,7 @@ theorem countTV_eq_tailObjective (h : AdmissiblePair p q) :
     cases n with
     | zero => simp
     | succ n =>
-      rw [tailObjective_le_iff p q (by omega)]
+      rw [zz0h p q (by omega)]
       intro k _
       rw [tailDiff_eq_sum_mass]
       exact sum_nonpos fun j _ ↦ sub_nonpos.mpr (hnonpos j)
@@ -2840,7 +2840,7 @@ namespace PoissonBinomialComparison
 
 theorem pbMass_const_eq_bernstein_eval (n k : ℕ) (t : ℝ) :
     pbMass (fun _ : Fin n ↦ t) k = (bernsteinPolynomial ℝ n k).eval t := by
-  simp [pbMass_const, bernsteinPolynomial]
+  simp [zz0r, bernsteinPolynomial]
 
 theorem hasDerivAt_pbMass_const_zero (n : ℕ) (t : ℝ) :
     HasDerivAt (fun u : ℝ ↦ pbMass (fun _ : Fin n ↦ u) 0)
@@ -2857,7 +2857,7 @@ theorem hasDerivAt_pbMass_const_succ (n k : ℕ) (t : ℝ) :
     Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_natCast] using
     (bernsteinPolynomial ℝ n (k + 1)).hasDerivAt t
 
-theorem hasDerivAt_pbTail_const_succ (n k : ℕ) (t : ℝ) :
+theorem zz1q (n k : ℕ) (t : ℝ) :
     HasDerivAt (fun u : ℝ ↦ pbTail (fun _ : Fin n ↦ u) (k + 1))
       ((n : ℝ) * pbMass (fun _ : Fin (n - 1) ↦ t) k) t := by
   induction k with
@@ -2866,7 +2866,7 @@ theorem hasDerivAt_pbTail_const_succ (n k : ℕ) (t : ℝ) :
     convert! hd using 1
     · funext u
       simp only [Pi.sub_apply, zero_add]
-      have h := pbTail_sub_succ (fun _ : Fin n ↦ u) 0
+      have h := zz1m (fun _ : Fin n ↦ u) 0
       simp only [pbTail_zero, zero_add] at h
       linarith
     · ring
@@ -2875,7 +2875,7 @@ theorem hasDerivAt_pbTail_const_succ (n k : ℕ) (t : ℝ) :
     convert! hd using 1
     · funext u
       simp only [Pi.sub_apply]
-      have h := pbTail_sub_succ (fun _ : Fin n ↦ u) (k + 1)
+      have h := zz1m (fun _ : Fin n ↦ u) (k + 1)
       linarith
     · ring
 
@@ -2883,13 +2883,13 @@ theorem hasDerivAt_pbTail_const (n k : ℕ) (hk : 0 < k) (t : ℝ) :
     HasDerivAt (fun u : ℝ ↦ pbTail (fun _ : Fin n ↦ u) k)
       ((n : ℝ) * pbMass (fun _ : Fin (n - 1) ↦ t) (k - 1)) t := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-  simpa using hasDerivAt_pbTail_const_succ n j t
+  simpa using zz1q n j t
 
 theorem IsSwitch.tailDiff_eq {n j : ℕ} {γ a b : ℝ} (h : IsSwitch n j γ a b) :
     tailDiff (fun _ : Fin n ↦ a) (fun _ : Fin n ↦ b) j =
       tailDiff (fun _ : Fin n ↦ a) (fun _ : Fin n ↦ b) (j + 1) := by
-  have ha := pbTail_sub_succ (fun _ : Fin n ↦ a) j
-  have hb := pbTail_sub_succ (fun _ : Fin n ↦ b) j
+  have ha := zz1m (fun _ : Fin n ↦ a) j
+  have hb := zz1m (fun _ : Fin n ↦ b) j
   have hm := h.pbMass_eq
   unfold tailDiff
   linarith
@@ -3022,7 +3022,7 @@ private theorem sum_powerset_complement (f : Finset (Fin n) → ℝ) :
 
 theorem pbMass_complement (p : Fin n → ℝ) (k : ℕ) (hk : k ≤ n) :
     pbMass (fun i ↦ 1 - p i) k = pbMass p (n - k) := by
-  simp only [pbMass, pbMassOn_eq_sum_powerset]
+  simp only [pbMass, zz2n]
   rw [sum_powerset_complement]
   simp only [bernoulliWeight_complement, compl_compl]
   apply sum_congr rfl
@@ -3037,7 +3037,7 @@ theorem pbTail_complement (p : Fin n → ℝ) (k : ℕ) (hk : k ≤ n + 1) :
   unfold pbTail pbTailOn
   rw [sum_powerset_complement]
   simp only [bernoulliWeight_complement, compl_compl]
-  rw [← sum_bernoulliWeight p (univ : Finset (Fin n)), ← sum_sub_distrib]
+  rw [← zz1o p (univ : Finset (Fin n)), ← sum_sub_distrib]
   apply sum_congr rfl
   intro A _
   have hcard : A.card ≤ n := by simpa using card_le_univ A
@@ -3048,14 +3048,14 @@ theorem pbTail_complement (p : Fin n → ℝ) (k : ℕ) (hk : k ≤ n + 1) :
   · have hh : k ≤ n - A.card := by omega
     simp [h, hh]
 
-theorem meanGap_reflection (p q : Fin n → ℝ) :
+theorem zz2u (p q : Fin n → ℝ) :
     meanGap (fun i ↦ 1 - q i) (fun i ↦ 1 - p i) = meanGap p q := by
   simp only [meanGap, sum_sub_distrib]
   ring
 
 theorem admissiblePair_reflection {p q : Fin n → ℝ} (h : AdmissiblePair p q) :
     AdmissiblePair (fun i ↦ 1 - q i) (fun i ↦ 1 - p i) := by
-  rw [admissiblePair_iff] at h ⊢
+  rw [zz0a] at h ⊢
   intro i
   obtain ⟨hq, hqp, hp⟩ := h i
   exact ⟨sub_nonneg.mpr hp, sub_le_sub_left hqp 1, by linarith⟩
@@ -3068,11 +3068,11 @@ theorem tailDiff_reflection (p q : Fin n → ℝ) (k : ℕ) (hk : k ≤ n + 1) :
 
 private theorem tailObjective_reflection_le (p q : Fin n → ℝ) (hn : 0 < n) :
     tailObjective (fun i ↦ 1 - q i) (fun i ↦ 1 - p i) ≤ tailObjective p q := by
-  rw [tailObjective_le_iff _ _ hn]
+  rw [zz0h _ _ hn]
   intro k hk
   have hkr := mem_Icc.mp hk
   rw [tailDiff_reflection p q k (by omega)]
-  exact tailDiff_le_tailObjective p q (mem_Icc.mpr (by omega))
+  exact zz00 p q (mem_Icc.mpr (by omega))
 
 theorem tailObjective_reflection (p q : Fin n → ℝ) :
     tailObjective (fun i ↦ 1 - q i) (fun i ↦ 1 - p i) = tailObjective p q := by
@@ -3109,7 +3109,7 @@ def switchMass (n j : ℕ) (γ : ℝ) : ℝ :=
 def benchmark (n : ℕ) (Δ : ℝ) : ℝ :=
   if Δ = 0 then 0 else if Δ = n then 1 else switchValue n (n / 2) (Δ / n)
 
-theorem switchPair_spec {n j : ℕ} (hj : 0 < j) (hjn : j < n)
+theorem zz07 {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     IsSwitch n j γ (switchUpper n j γ) (switchLower n j γ) := by
   have hh : 0 < j ∧ j < n ∧ 0 < γ ∧ γ < 1 := ⟨hj, hjn, hγ0, hγ1⟩
@@ -3121,19 +3121,19 @@ theorem IsSwitch.eq_switchPair {n j : ℕ} {γ a b : ℝ} (h : IsSwitch n j γ a
     a = switchUpper n j γ ∧ b = switchLower n j γ := by
   have hγ0 : 0 < γ := by linarith [h.2.1, h.2.2.2.1]
   have hγ1 : γ < 1 := by linarith [h.1, h.2.2.1, h.2.2.2.1]
-  exact switch_unique hj hjn hγ0 h (switchPair_spec hj hjn hγ0 hγ1)
+  exact switch_unique hj hjn hγ0 h (zz07 hj hjn hγ0 hγ1)
 
-theorem switchUpper_sub_switchLower {n j : ℕ} (hj : 0 < j) (hjn : j < n)
+theorem zz1u {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     switchUpper n j γ - switchLower n j γ = γ :=
-  (switchPair_spec hj hjn hγ0 hγ1).2.2.2.1
+  (zz07 hj hjn hγ0 hγ1).2.2.2.1
 
 theorem switchPair_admissible {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     AdmissiblePair (fun _ : Fin n ↦ switchUpper n j γ)
       (fun _ : Fin n ↦ switchLower n j γ) := by
-  have h := switchPair_spec hj hjn hγ0 hγ1
-  rw [admissiblePair_iff]
+  have h := zz07 hj hjn hγ0 hγ1
+  rw [zz0a]
   intro i
   exact ⟨h.1.le, h.2.1.le, h.2.2.1.le⟩
 
@@ -3141,7 +3141,7 @@ theorem meanGap_switchPair {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     meanGap (fun _ : Fin n ↦ switchUpper n j γ)
       (fun _ : Fin n ↦ switchLower n j γ) = n * γ := by
-  rw [meanGap_const, switchUpper_sub_switchLower hj hjn hγ0 hγ1]
+  rw [meanGap_const, zz1u hj hjn hγ0 hγ1]
 
 @[simp] theorem switchPair_zero (n j : ℕ) :
     switchPair n j 0 = ((j : ℝ) / n, (j : ℝ) / n) := by
@@ -3172,27 +3172,27 @@ theorem meanGap_switchPair {n j : ℕ} (hj : 0 < j) (hjn : j < n)
 @[simp] theorem switchMass_zero (n j : ℕ) :
     switchMass n j 0 = (n.choose j : ℝ) * ((j : ℝ) / n) ^ j *
       (1 - (j : ℝ) / n) ^ (n - j) := by
-  simp [switchMass, pbMass_const]
+  simp [switchMass, zz0r]
 
 @[simp] theorem switchMass_one {n j : ℕ} (hjn : j < n) : switchMass n j 1 = 0 := by
-  simp [switchMass, pbMass_const, zero_pow (by omega : n - j ≠ 0)]
+  simp [switchMass, zz0r, zero_pow (by omega : n - j ≠ 0)]
 
 theorem switchMass_eq_lower {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     switchMass n j γ = pbMass (fun _ : Fin n ↦ switchLower n j γ) j :=
-  (switchPair_spec hj hjn hγ0 hγ1).pbMass_eq
+  (zz07 hj hjn hγ0 hγ1).pbMass_eq
 
 theorem switchValue_eq_succ {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     switchValue n j γ = tailDiff (fun _ : Fin n ↦ switchUpper n j γ)
       (fun _ : Fin n ↦ switchLower n j γ) (j + 1) :=
-  (switchPair_spec hj hjn hγ0 hγ1).tailDiff_eq
+  (zz07 hj hjn hγ0 hγ1).tailDiff_eq
 
 theorem switchPair_reflection {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     switchUpper n (n - j) γ = 1 - switchLower n j γ ∧
       switchLower n (n - j) γ = 1 - switchUpper n j γ := by
-  have h := ((switchPair_spec hj hjn hγ0 hγ1).reflect hjn.le).eq_switchPair
+  have h := ((zz07 hj hjn hγ0 hγ1).reflect hjn.le).eq_switchPair
     (by omega : 0 < n - j) (by omega : n - j < n)
   exact ⟨h.1.symm, h.2.symm⟩
 
@@ -3214,7 +3214,7 @@ theorem switchPair_even {m : ℕ} (hm : 0 < m)
   have hh := switchPair_reflection hm hn hγ0 hγ1
   have hid : 2 * m - m = m := by omega
   rw [hid] at hh
-  have hg := switchUpper_sub_switchLower hm hn hγ0 hγ1
+  have hg := zz1u hm hn hγ0 hγ1
   constructor <;> linarith [hh.1]
 
 private theorem switchPair_of_nonpos (n j : ℕ) {γ : ℝ} (hγ : γ ≤ 0) :
@@ -3226,7 +3226,7 @@ private theorem switchPair_of_one_le (n j : ℕ) {γ : ℝ} (hγ : 1 ≤ γ) :
   have hγ0 : ¬γ ≤ 0 := by linarith
   simp [switchPair, not_lt.mpr hγ, hγ0]
 
-theorem continuousAt_switchUpper_zero {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
+theorem zz2q {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
     ContinuousAt (switchUpper n j) 0 := by
   apply Metric.continuousAt_iff.mpr
   intro ε hε
@@ -3236,7 +3236,7 @@ theorem continuousAt_switchUpper_zero {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
   have hγ1 : γ < 1 := lt_of_le_of_lt (le_abs_self γ) (lt_min_iff.mp hdist).2
   by_cases hγ0 : γ ≤ 0
   · simp [switchUpper, switchPair_of_nonpos n j hγ0, hε]
-  · have hs := switchPair_spec hj hjn (lt_of_not_ge hγ0) hγ1
+  · have hs := zz07 hj hjn (lt_of_not_ge hγ0) hγ1
     have hc := hs.center_bounds hj hjn
     rw [switchUpper_zero, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hc.2.le)]
     have hg := hs.2.2.2.1
@@ -3253,7 +3253,7 @@ theorem continuousAt_switchLower_zero {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
   have hγ1 : γ < 1 := lt_of_le_of_lt (le_abs_self γ) (lt_min_iff.mp hdist).2
   by_cases hγ0 : γ ≤ 0
   · simp [switchLower, switchPair_of_nonpos n j hγ0, hε]
-  · have hs := switchPair_spec hj hjn (lt_of_not_ge hγ0) hγ1
+  · have hs := zz07 hj hjn (lt_of_not_ge hγ0) hγ1
     have hc := hs.center_bounds hj hjn
     rw [switchLower_zero, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hc.1.le)]
     have hg := hs.2.2.2.1
@@ -3270,7 +3270,7 @@ theorem continuousAt_switchUpper_one {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
   have hγ0 : 0 < γ := by have := (abs_lt.mp ((lt_min_iff.mp hdist).2)).1; linarith
   by_cases hγ1 : 1 ≤ γ
   · simp [switchUpper, switchPair_of_one_le n j hγ1, hε]
-  · have hs := switchPair_spec hj hjn hγ0 (lt_of_not_ge hγ1)
+  · have hs := zz07 hj hjn hγ0 (lt_of_not_ge hγ1)
     rw [switchUpper_one, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hs.2.2.1.le)]
     have hg := hs.2.2.2.1
     have hγε := (abs_lt.mp ((lt_min_iff.mp hdist).1)).1
@@ -3286,13 +3286,13 @@ theorem continuousAt_switchLower_one {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
   have hγ0 : 0 < γ := by have := (abs_lt.mp ((lt_min_iff.mp hdist).2)).1; linarith
   by_cases hγ1 : 1 ≤ γ
   · simp [switchLower, switchPair_of_one_le n j hγ1, hε]
-  · have hs := switchPair_spec hj hjn hγ0 (lt_of_not_ge hγ1)
+  · have hs := zz07 hj hjn hγ0 (lt_of_not_ge hγ1)
     rw [switchLower_one, Real.dist_eq, sub_zero, abs_of_nonneg hs.1.le]
     have hg := hs.2.2.2.1
     have hγε := (abs_lt.mp ((lt_min_iff.mp hdist).1)).1
     linarith [hs.2.2.1]
 
-theorem continuousAt_switchValue_of_parameters (n j : ℕ) (γ : ℝ)
+theorem zz2j (n j : ℕ) (γ : ℝ)
     (ha : ContinuousAt (switchUpper n j) γ) (hb : ContinuousAt (switchLower n j) γ) :
     ContinuousAt (switchValue n j) γ := by
   change ContinuousAt (fun u ↦ tailDiff (fun _ : Fin n ↦ switchUpper n j u)
@@ -3303,22 +3303,22 @@ theorem continuousAt_switchValue_of_parameters (n j : ℕ) (γ : ℝ)
 theorem continuousAt_switchMass_of_upper (n j : ℕ) (γ : ℝ)
     (ha : ContinuousAt (switchUpper n j) γ) : ContinuousAt (switchMass n j) γ := by
   change ContinuousAt (fun u ↦ pbMass (fun _ : Fin n ↦ switchUpper n j u) j) γ
-  simp only [pbMass_const]
+  simp only [zz0r]
   fun_prop
 
 theorem continuousAt_switchValue_zero {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
     ContinuousAt (switchValue n j) 0 :=
-  continuousAt_switchValue_of_parameters n j 0
-    (continuousAt_switchUpper_zero hj hjn) (continuousAt_switchLower_zero hj hjn)
+  zz2j n j 0
+    (zz2q hj hjn) (continuousAt_switchLower_zero hj hjn)
 
 theorem continuousAt_switchValue_one {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
     ContinuousAt (switchValue n j) 1 :=
-  continuousAt_switchValue_of_parameters n j 1
+  zz2j n j 1
     (continuousAt_switchUpper_one hj hjn) (continuousAt_switchLower_one hj hjn)
 
 theorem continuousAt_switchMass_zero {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
     ContinuousAt (switchMass n j) 0 :=
-  continuousAt_switchMass_of_upper n j 0 (continuousAt_switchUpper_zero hj hjn)
+  continuousAt_switchMass_of_upper n j 0 (zz2q hj hjn)
 
 theorem continuousAt_switchMass_one {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
     ContinuousAt (switchMass n j) 1 :=
@@ -3330,7 +3330,7 @@ theorem continuousAt_switchMass_one {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   simp [benchmark, hn']
 
-theorem benchmark_eq_switchValue {n : ℕ} {Δ : ℝ} (hΔ0 : 0 < Δ) (hΔn : Δ < n) :
+theorem zz10 {n : ℕ} {Δ : ℝ} (hΔ0 : 0 < Δ) (hΔn : Δ < n) :
     benchmark n Δ = switchValue n (n / 2) (Δ / n) := by
   simp [benchmark, hΔ0.ne', hΔn.ne]
 
@@ -3348,7 +3348,7 @@ noncomputable section
 
 variable {n : ℕ} {p q : Fin n → ℝ}
 
-theorem productTV_lt_one_of_common_atom (hp : ValidParameters p) (hq : ValidParameters q)
+theorem zz28 (hp : ValidParameters p) (hq : ValidParameters q)
     (A : Finset (Fin n)) (hAp : 0 < bernoulliWeight p univ A)
     (hAq : 0 < bernoulliWeight q univ A) : productTV p q < 1 := by
   have hs : (∑ B ∈ (univ : Finset (Fin n)).powerset,
@@ -3361,29 +3361,29 @@ theorem productTV_lt_one_of_common_atom (hp : ValidParameters p) (hq : ValidPara
       have hBq := bernoulliWeight_nonneg (fun i _ ↦ hq i) (mem_powerset.mp hB)
       exact abs_le.mpr ⟨by linarith, by linarith⟩
     · exact ⟨A, by simp, abs_lt.mpr ⟨by linarith, by linarith⟩⟩
-  rw [sum_add_distrib, sum_bernoulliWeight, sum_bernoulliWeight] at hs
+  rw [sum_add_distrib, zz1o, zz1o] at hs
   unfold productTV
   linarith
 
-theorem tailObjective_eq_tailDiff_of_equal_mass (h : AdmissiblePair p q) (k : ℕ)
+theorem zz2a (h : AdmissiblePair p q) (k : ℕ)
     (heq : pbMass p k = pbMass q k) (hpos : 0 < pbMass q k) :
     tailObjective p q = tailDiff p q k := by
   rw [← countTV_eq_tailObjective h]
   apply countTV_eq_tailDiff_of_signs
   · intro l hl
     apply (mul_le_mul_iff_left₀ hpos).mp
-    simpa [heq, mul_comm] using pbMass_likelihoodRatio h l k hl.le
+    simpa [heq, mul_comm] using zz1i h l k hl.le
   · intro l hl
     apply (mul_le_mul_iff_left₀ hpos).mp
-    simpa [heq, mul_comm] using pbMass_likelihoodRatio h k l hl
+    simpa [heq, mul_comm] using zz1i h k l hl
 
 theorem IsSwitch.tailObjective_eq {n j : ℕ} {γ a b : ℝ}
     (h : IsSwitch n j γ a b) (_hj : 0 < j) (hjn : j < n) :
     tailObjective (fun _ : Fin n ↦ a) (fun _ ↦ b) =
       tailDiff (fun _ : Fin n ↦ a) (fun _ ↦ b) j := by
-  apply tailObjective_eq_tailDiff_of_equal_mass
-    ((admissiblePair_iff _ _).mpr (fun _ ↦ ⟨h.1.le, h.2.1.le, h.2.2.1.le⟩)) j h.pbMass_eq
-  rw [pbMass_const]
+  apply zz2a
+    ((zz0a _ _).mpr (fun _ ↦ ⟨h.1.le, h.2.1.le, h.2.2.1.le⟩)) j h.pbMass_eq
+  rw [zz0r]
   have hc : (0 : ℝ) < n.choose j := by exact_mod_cast Nat.choose_pos hjn.le
   exact mul_pos (mul_pos hc (pow_pos h.1 _)) (pow_pos (by linarith [h.2.1, h.2.2.1]) _)
 
@@ -3391,7 +3391,7 @@ theorem tailObjective_switchPair {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     tailObjective (fun _ : Fin n ↦ switchUpper n j γ)
       (fun _ ↦ switchLower n j γ) = switchValue n j γ :=
-  (switchPair_spec hj hjn hγ0 hγ1).tailObjective_eq hj hjn
+  (zz07 hj hjn hγ0 hγ1).tailObjective_eq hj hjn
 
 theorem IsSwitch.tailObjective_lt_one {n j : ℕ} {γ a b : ℝ}
     (h : IsSwitch n j γ a b) :
@@ -3401,7 +3401,7 @@ theorem IsSwitch.tailObjective_lt_one {n j : ℕ} {γ a b : ℝ}
   have hq : ValidParameters (fun _ : Fin n ↦ b) :=
     fun _ ↦ ⟨h.1.le, (h.2.1.trans h.2.2.1).le⟩
   apply (tailObjective_le_productTV _ _).trans_lt
-    (productTV_lt_one_of_common_atom hp hq ∅ ?_ ?_)
+    (zz28 hp hq ∅ ?_ ?_)
   · simp [bernoulliWeight]
     exact pow_pos (sub_pos.mpr h.2.2.1) n
   · simp [bernoulliWeight]
@@ -3413,22 +3413,22 @@ theorem IsSwitch.activeThresholds_eq {n j : ℕ} {γ a b : ℝ}
   let p : Fin n → ℝ := fun _ ↦ a
   let q : Fin n → ℝ := fun _ ↦ b
   have hpq : AdmissiblePair p q :=
-    (admissiblePair_iff _ _).mpr (fun _ ↦ ⟨h.1.le, h.2.1.le, h.2.2.1.le⟩)
+    (zz0a _ _).mpr (fun _ ↦ ⟨h.1.le, h.2.1.le, h.2.2.1.le⟩)
   have hgap : 0 < meanGap p q := by
     rw [meanGap_const]
     exact mul_pos (by exact_mod_cast (show 0 < n by omega)) (sub_pos.mpr h.2.1)
   have hmax : tailObjective p q = tailDiff p q j := h.tailObjective_eq hj hjn
   have hjmem : j ∈ activeThresholds p q :=
-    (mem_activeThresholds p q j).mpr ⟨hj, hjn.le, hmax.symm⟩
+    (zz01 p q j).mpr ⟨hj, hjn.le, hmax.symm⟩
   have hjmem' : j + 1 ∈ activeThresholds p q :=
-    (mem_activeThresholds p q (j + 1)).mpr ⟨by omega, by omega,
+    (zz01 p q (j + 1)).mpr ⟨by omega, by omega,
       h.tailDiff_eq.symm.trans hmax.symm⟩
   ext k
   simp only [mem_insert, mem_singleton]
   constructor
   · intro hk
-    have hleft := activeThresholds_distance_le_one hpq hgap h.tailObjective_lt_one hk hjmem'
-    have hright := activeThresholds_distance_le_one hpq hgap h.tailObjective_lt_one hjmem hk
+    have hleft := zz21 hpq hgap h.tailObjective_lt_one hk hjmem'
+    have hright := zz21 hpq hgap h.tailObjective_lt_one hjmem hk
     omega
   · rintro (rfl | rfl)
     · exact hjmem
@@ -3458,17 +3458,17 @@ theorem adjacent_mass_equal_impossible {p q : ι → ℝ} {s : Finset ι}
     (hpos : 0 < pbMassOn p s (k-1) ∨ 0 < pbMassOn p s k) : False := by
   have hp1 : 0 < pbMassOn p s k := by
     rcases hpos with hprev | hnext
-    · exact pbMassOn_positive_between s hp (by omega) hks hprev htop
+    · exact zz0u s hp (by omega) hks hprev htop
     · exact hnext
   have hq1 : 0 < pbMassOn q s k := heq1 ▸ hp1
   have hq0 : 0 < pbMassOn q s (k-1) :=
-    pbMassOn_positive_between s hq (Nat.zero_le _) (by omega) hzero hq1
+    zz0u s hq (Nat.zero_le _) (by omega) hzero hq1
   have hcast : ((k-1 : ℕ) : ℤ)+1 = (k : ℤ) := by omega
   have hlr := pbMassIntOn_strict_adjacent s hq hp hpq hstrict ((k-1 : ℕ) : ℤ)
-    (by simpa only [pbMassIntOn_natCast] using hq0)
-    (by simpa only [hcast,pbMassIntOn_natCast] using hq1)
-    (by simpa only [hcast,pbMassIntOn_natCast] using hp1)
-  simp only [hcast,pbMassIntOn_natCast,heq0,heq1] at hlr
+    (by simpa only [zz04] using hq0)
+    (by simpa only [hcast,zz04] using hq1)
+    (by simpa only [hcast,zz04] using hp1)
+  simp only [hcast,zz04,heq0,heq1] at hlr
   nlinarith
 
 variable {n : ℕ} {p q : Fin n → ℝ}
@@ -3489,8 +3489,8 @@ theorem common_parameter_eq_weight (h : AdmissiblePair p q)
     obtain ⟨j,hji,hj⟩ := hstrict
     exact ⟨j,by simp [s,hji],hj⟩
   have hpred : k-1+1 = k := by omega
-  have hP := pbMass_delete_succ p i (k-1)
-  have hQ := pbMass_delete_succ q i (k-1)
+  have hP := zz2t p i (k-1)
+  have hQ := zz2t q i (k-1)
   rw [hpred] at hP hQ
   change pbMass p k = (1-p i)*pbMassOn p s k+p i*pbMassOn p s (k-1) at hP
   change pbMass q k = (1-q i)*pbMassOn q s k+q i*pbMassOn q s (k-1) at hQ
@@ -3522,10 +3522,10 @@ theorem common_parameter_eq_weight (h : AdmissiblePair p q)
     (by rw [pbMassOn_zero]; exact prod_pos (fun j _ ↦ sub_pos.mpr (hq j)))
     hk0 (by omega) heq0 heq1 hmpos
 
-theorem randomizedGradient_eq_mass_of_parameter_eq {p : Fin n → ℝ} {w : ℝ}
+theorem zz0s {p : Fin n → ℝ} {w : ℝ}
     {k : ℕ} (hk : 1 ≤ k) (i : Fin n) (hi : p i = w) :
     randomizedGradient p w k i = pbMass p k := by
-  have hp := pbMass_delete_succ p i (k-1)
+  have hp := zz2t p i (k-1)
   rw [show k-1+1 = k by omega, hi] at hp
   simpa [randomizedGradient,randomizedSlopeOn,show k ≠ 0 by omega] using hp.symm
 
@@ -3541,22 +3541,22 @@ theorem exists_deleted_pair_of_stationary_active (h : AdmissiblePair p q)
       tailObjective r t = tailObjective p q := by
     let r := finsetParameters p s
     let t := finsetParameters q s
-    have hrs : AdmissiblePair r t := ⟨valid_finsetParameters _ (fun j _ ↦ h.1 j),
-      valid_finsetParameters _ (fun j _ ↦ h.2.1 j), fun _ ↦ h.2.2 _⟩
+    have hrs : AdmissiblePair r t := ⟨zz23 _ (fun j _ ↦ h.1 j),
+      zz23 _ (fun j _ ↦ h.2.1 j), fun _ ↦ h.2.2 _⟩
     have hm : pbMass r (k-1) = pbMass t (k-1) := by
       simpa only [r,t,pbMass_finsetParameters] using heq
     have hmp : 0 < pbMass t (k-1) := by
       simpa only [t,pbMass_finsetParameters] using hpos
-    have hmax := tailObjective_eq_tailDiff_of_equal_mass hrs (k-1) hm hmp
-    have hk' := (mem_activeThresholds p q k).mp hk
+    have hmax := zz2a hrs (k-1) hm hmp
+    have hk' := (zz01 p q k).mp hk
     have hpred : k-1+1 = k := by omega
-    have hadj := tailDiff_sub_succ r t (k-1)
+    have hadj := zz1b r t (k-1)
     rw [hpred,hm,sub_self] at hadj
     have hrec : tailDiff p q k = (1-p i)*tailDiff r t k+p i*tailDiff r t (k-1) := by
       unfold tailDiff
       simp only [r,t,pbTail_finsetParameters]
-      have hP := pbTail_delete_succ p i (k-1)
-      have hQ := pbTail_delete_succ q i (k-1)
+      have hP := zz2s p i (k-1)
+      have hQ := zz2s q i (k-1)
       rw [hpred] at hP hQ
       rw [hP,hQ,← hi]
       dsimp [s]
@@ -3593,8 +3593,8 @@ theorem exists_deleted_common_pair {n : ℕ} {p q : Fin n → ℝ}
       meanGap r s = meanGap p q ∧ ∀ k, tailDiff p q (k + 1) =
         (1 - p i) * tailDiff r s (k + 1) + p i * tailDiff r s k := by
     refine ⟨finsetParameters p u, finsetParameters q u, ?_, ?_, ?_⟩
-    · exact ⟨valid_finsetParameters _ (fun j _ => h.1 j),
-        valid_finsetParameters _ (fun j _ => h.2.1 j), fun j => h.2.2 _⟩
+    · exact ⟨zz23 _ (fun j _ => h.1 j),
+        zz23 _ (fun j _ => h.2.1 j), fun j => h.2.2 _⟩
     · simp only [meanGap, sum_finsetParameters]
       have hp := sum_erase_add univ p (mem_univ i)
       have hq := sum_erase_add univ q (mem_univ i)
@@ -3602,7 +3602,7 @@ theorem exists_deleted_common_pair {n : ℕ} {p q : Fin n → ℝ}
       linarith
     · intro k
       simp only [tailDiff, pbTail_finsetParameters]
-      rw [pbTail_delete_succ p i, pbTail_delete_succ q i, ← heq]
+      rw [zz2s p i, zz2s q i, ← heq]
       dsimp [u]
       ring
   rwa [hcard] at hex
@@ -3614,18 +3614,18 @@ theorem exists_deleted_deterministic_pair {n : ℕ} (hn : 2 ≤ n) {p q : Fin n 
       tailObjective r s = tailObjective p q := by
   obtain ⟨r,s,hrs,hgap,hrec⟩ := exists_deleted_common_pair h i heq
   refine ⟨r,s,hrs,hgap,le_antisymm ?_ ?_⟩
-  · obtain ⟨k,hk,hmax⟩ := tailObjective_attained r s (by omega)
+  · obtain ⟨k,hk,hmax⟩ := zz24 r s (by omega)
     rcases hdet with hz | ho
     · have he := hrec (k-1)
       have hk1 : k - 1 + 1 = k := by have := (mem_Icc.mp hk).1; omega
       simp only [hz, sub_zero, one_mul, zero_mul, add_zero, hk1] at he
       rw [hmax, ← he]
-      exact tailDiff_le_tailObjective p q (mem_Icc.mpr ⟨(mem_Icc.mp hk).1, by have := (mem_Icc.mp hk).2; omega⟩)
+      exact zz00 p q (mem_Icc.mpr ⟨(mem_Icc.mp hk).1, by have := (mem_Icc.mp hk).2; omega⟩)
     · have he := hrec k
       simp only [ho, sub_self, zero_mul, one_mul, zero_add] at he
       rw [hmax, ← he]
-      exact tailDiff_le_tailObjective p q (mem_Icc.mpr ⟨by omega, by have := (mem_Icc.mp hk).2; omega⟩)
-  · apply (tailObjective_le_iff p q (by omega) _).mpr
+      exact zz00 p q (mem_Icc.mpr ⟨by omega, by have := (mem_Icc.mp hk).2; omega⟩)
+  · apply (zz0h p q (by omega) _).mpr
     intro k hk
     have hk0 := (mem_Icc.mp hk).1
     have hkn := (mem_Icc.mp hk).2
@@ -3636,19 +3636,19 @@ theorem exists_deleted_deterministic_pair {n : ℕ} (hn : 2 ≤ n) {p q : Fin n 
     · simp only [hz, sub_zero, one_mul, zero_mul, add_zero] at he
       rw [he]
       by_cases hkm : k ≤ n-1
-      · exact tailDiff_le_tailObjective r s (mem_Icc.mpr ⟨hk0,hkm⟩)
+      · exact zz00 r s (mem_Icc.mpr ⟨hk0,hkm⟩)
       · have hz' : tailDiff r s k = 0 := by
-          simp [tailDiff, pbTail_eq_zero_of_lt r (by omega : n-1 < k),
-            pbTail_eq_zero_of_lt s (by omega : n-1 < k)]
+          simp [tailDiff, zz1z r (by omega : n-1 < k),
+            zz1z s (by omega : n-1 < k)]
         rw [hz']
-        exact (tailDiff_nonneg hrs 1).trans (tailDiff_le_tailObjective r s (by simp; omega))
+        exact (tailDiff_nonneg hrs 1).trans (zz00 r s (by simp; omega))
     · simp only [ho, sub_self, zero_mul, one_mul, zero_add] at he
       rw [he]
       by_cases hk2 : 1 ≤ k-1
-      · exact tailDiff_le_tailObjective r s (mem_Icc.mpr ⟨hk2, by omega⟩)
+      · exact zz00 r s (mem_Icc.mpr ⟨hk2, by omega⟩)
       · have hkz : k-1 = 0 := by omega
         simp only [hkz, tailDiff, pbTail_zero, sub_self]
-        exact (tailDiff_nonneg hrs 1).trans (tailDiff_le_tailObjective r s (by simp; omega))
+        exact (tailDiff_nonneg hrs 1).trans (zz00 r s (by simp; omega))
 
 end PoissonBinomialComparison
 
@@ -3743,10 +3743,10 @@ private theorem log_atomFactor_succ (m : ℕ) :
 
 theorem integerMeanBinomialMass_eq_pbMass (M ℓ : ℕ) :
     integerMeanBinomialMass M ℓ = pbMass (fun _ : Fin M ↦ (ℓ : ℝ) / M) ℓ := by
-  rw [pbMass_const]
+  rw [zz0r]
   rfl
 
-private theorem integerMeanBinomialMass_factor {M ℓ : ℕ} (hℓ : ℓ ≤ M) :
+private theorem zz1f {M ℓ : ℕ} (hℓ : ℓ ≤ M) :
     integerMeanBinomialMass M ℓ = atomFactor ℓ * atomFactor (M - ℓ) / atomFactor M := by
   by_cases hM : M = 0
   · subst M
@@ -3775,22 +3775,22 @@ private theorem integerMeanBinomialMass_factor {M ℓ : ℕ} (hℓ : ℓ ≤ M) 
   rw [← hpower]
   ring
 
-theorem integerMeanBinomialMass_pos {M ℓ : ℕ} (hℓ : ℓ ≤ M) :
+theorem zz14 {M ℓ : ℕ} (hℓ : ℓ ≤ M) :
     0 < integerMeanBinomialMass M ℓ := by
-  rw [integerMeanBinomialMass_factor hℓ]
+  rw [zz1f hℓ]
   exact div_pos (mul_pos (atomFactor_pos ℓ) (atomFactor_pos (M - ℓ))) (atomFactor_pos M)
 
-private theorem log_integerMeanBinomialMass {M ℓ : ℕ} (hℓ : ℓ ≤ M) :
+private theorem zz1v {M ℓ : ℕ} (hℓ : ℓ ≤ M) :
     Real.log (integerMeanBinomialMass M ℓ) =
       Real.log (atomFactor ℓ) + Real.log (atomFactor (M - ℓ)) - Real.log (atomFactor M) := by
-  rw [integerMeanBinomialMass_factor hℓ,
+  rw [zz1f hℓ,
     Real.log_div (mul_ne_zero (atomFactor_pos ℓ).ne' (atomFactor_pos (M - ℓ)).ne')
       (atomFactor_pos M).ne', Real.log_mul (atomFactor_pos ℓ).ne' (atomFactor_pos (M - ℓ)).ne']
 
 theorem integerMeanBinomialMass_log_step_count {M ℓ : ℕ} (hℓ : ℓ + 1 ≤ M) :
     Real.log (integerMeanBinomialMass M ℓ) - Real.log (integerMeanBinomialMass M (ℓ + 1)) =
       atomLogIncrement (M - ℓ - 1 : ℕ) - atomLogIncrement ℓ := by
-  rw [log_integerMeanBinomialMass (by omega), log_integerMeanBinomialMass hℓ]
+  rw [zz1v (by omega), zz1v hℓ]
   have h1 := log_atomFactor_succ ℓ
   have h2 := log_atomFactor_succ (M - ℓ - 1)
   have hr : M - ℓ - 1 + 1 = M - ℓ := by omega
@@ -3802,7 +3802,7 @@ theorem integerMeanBinomialMass_log_step_count {M ℓ : ℕ} (hℓ : ℓ + 1 ≤
 theorem integerMeanBinomialMass_log_step_dimension {M ℓ : ℕ} (hℓ : ℓ ≤ M) :
     Real.log (integerMeanBinomialMass (M + 1) ℓ) - Real.log (integerMeanBinomialMass M ℓ) =
       atomLogIncrement (M - ℓ : ℕ) - atomLogIncrement M := by
-  rw [log_integerMeanBinomialMass (by omega), log_integerMeanBinomialMass hℓ]
+  rw [zz1v (by omega), zz1v hℓ]
   have h1 := log_atomFactor_succ M
   have h2 := log_atomFactor_succ (M - ℓ)
   have hr : M + 1 - ℓ = (M - ℓ) + 1 := by omega
@@ -3811,27 +3811,27 @@ theorem integerMeanBinomialMass_log_step_dimension {M ℓ : ℕ} (hℓ : ℓ ≤
 
 theorem integerMeanBinomialMass_symm {M ℓ : ℕ} (hℓ : ℓ ≤ M) :
     integerMeanBinomialMass M (M - ℓ) = integerMeanBinomialMass M ℓ := by
-  rw [integerMeanBinomialMass_factor (by omega), integerMeanBinomialMass_factor hℓ,
+  rw [zz1f (by omega), zz1f hℓ,
     Nat.sub_sub_self hℓ]
   ring
 
 theorem integerMeanBinomialMass_succ_count_le {M ℓ : ℕ} (hℓ : ℓ < M / 2) :
     integerMeanBinomialMass M (ℓ + 1) ≤ integerMeanBinomialMass M ℓ := by
   have hℓM : ℓ + 1 ≤ M := by omega
-  apply (Real.log_le_log_iff (integerMeanBinomialMass_pos hℓM)
-    (integerMeanBinomialMass_pos (by omega))).mp
+  apply (Real.log_le_log_iff (zz14 hℓM)
+    (zz14 (by omega))).mp
   have h := integerMeanBinomialMass_log_step_count hℓM
   have hinc : atomLogIncrement (ℓ : ℝ) ≤ atomLogIncrement ((M - ℓ - 1 : ℕ) : ℝ) := by
     apply atomLogIncrement_mono (by simp) (by simp)
     exact_mod_cast (show ℓ ≤ M - ℓ - 1 by omega)
   linarith
 
-private theorem integerMeanBinomialMass_central_le_of_le_half {M ℓ : ℕ}
+private theorem zz0m {M ℓ : ℕ}
     (hℓ : ℓ ≤ M / 2) : integerMeanBinomialMass M (M / 2) ≤ integerMeanBinomialMass M ℓ := by
   by_cases heq : ℓ = M / 2
   · simp [heq]
   · have hlt : ℓ < M / 2 := by omega
-    exact (integerMeanBinomialMass_central_le_of_le_half (ℓ := ℓ + 1) (by omega)).trans
+    exact (zz0m (ℓ := ℓ + 1) (by omega)).trans
       (integerMeanBinomialMass_succ_count_le hlt)
 termination_by M / 2 - ℓ
 decreasing_by omega
@@ -3840,15 +3840,15 @@ theorem kappa_le_integerMeanBinomialMass {M ℓ : ℕ} (hℓ : ℓ ≤ M) :
     kappa M ≤ integerMeanBinomialMass M ℓ := by
   unfold kappa
   by_cases hhalf : ℓ ≤ M / 2
-  · exact integerMeanBinomialMass_central_le_of_le_half hhalf
+  · exact zz0m hhalf
   · have hother : M - ℓ ≤ M / 2 := by omega
     simpa only [integerMeanBinomialMass_symm hℓ] using
-      integerMeanBinomialMass_central_le_of_le_half hother
+      zz0m hother
 
 theorem integerMeanBinomialMass_succ_dimension_le {M ℓ : ℕ} (hℓ : ℓ ≤ M) :
     integerMeanBinomialMass (M + 1) ℓ ≤ integerMeanBinomialMass M ℓ := by
-  apply (Real.log_le_log_iff (integerMeanBinomialMass_pos (by omega))
-    (integerMeanBinomialMass_pos hℓ)).mp
+  apply (Real.log_le_log_iff (zz14 (by omega))
+    (zz14 hℓ)).mp
   have h := integerMeanBinomialMass_log_step_dimension hℓ
   have hinc : atomLogIncrement ((M - ℓ : ℕ) : ℝ) ≤ atomLogIncrement (M : ℝ) := by
     apply atomLogIncrement_mono (by simp) (by simp)
@@ -3874,7 +3874,7 @@ theorem kappa_le_pbMass_integerMean {n M ℓ : ℕ} (hℓ : ℓ ≤ M) (hMn : M 
   exact kappa_le_integerMeanBinomialMass_of_le hℓ hMn
 
 theorem kappa_pos (n : ℕ) : 0 < kappa n :=
-  integerMeanBinomialMass_pos (Nat.div_le_self n 2)
+  zz14 (Nat.div_le_self n 2)
 
 end
 
@@ -3906,7 +3906,7 @@ theorem pbMassIntOn_insert_le {p : ι → ℝ} {s : Finset ι} {i : ι}
     (hi : i ∉ s) (hpi : 0 ≤ p i) (k : ℤ)
     (hadj : pbMassIntOn p s (k - 1) ≤ pbMassIntOn p s k) :
     pbMassIntOn p (insert i s) k ≤ pbMassIntOn p s k := by
-  rw [pbMassIntOn_insert p hi]
+  rw [zz05 p hi]
   have h := mul_le_mul_of_nonneg_left hadj hpi
   linarith
 
@@ -3914,16 +3914,16 @@ theorem pbMassIntOn_insert_lt {p : ι → ℝ} {s : Finset ι} {i : ι}
     (hi : i ∉ s) (hpi : 0 < p i) (k : ℤ)
     (hadj : pbMassIntOn p s (k - 1) < pbMassIntOn p s k) :
     pbMassIntOn p (insert i s) k < pbMassIntOn p s k := by
-  rw [pbMassIntOn_insert p hi]
+  rw [zz05 p hi]
   have h := mul_lt_mul_of_pos_left hadj hpi
   linarith
 
-theorem pbMassIntOn_insert_prefix_order {p : ι → ℝ} {s : Finset ι} {i : ι}
+theorem zz18 {p : ι → ℝ} {s : Finset ι} {i : ι}
     (hi : i ∉ s) (hpi : 0 ≤ p i ∧ p i ≤ 1) (k : ℤ)
     (hprefix : ∀ j ≤ k, pbMassIntOn p s (j - 1) ≤ pbMassIntOn p s j) :
     ∀ j ≤ k, pbMassIntOn p (insert i s) (j - 1) ≤ pbMassIntOn p (insert i s) j := by
   intro j hj
-  rw [pbMassIntOn_insert p hi, pbMassIntOn_insert p hi]
+  rw [zz05 p hi, zz05 p hi]
   exact add_le_add
     (mul_le_mul_of_nonneg_left (hprefix j hj) (sub_nonneg.mpr hpi.2))
     (mul_le_mul_of_nonneg_left (hprefix (j - 1) (by omega)) hpi.1)
@@ -3932,7 +3932,7 @@ theorem pbMassIntOn_insert_eq_of_tie {p : ι → ℝ} {s : Finset ι} {i : ι}
     (hi : i ∉ s) (k : ℤ)
     (htie : pbMassIntOn p s (k - 1) = pbMassIntOn p s k) :
     pbMassIntOn p (insert i s) k = pbMassIntOn p s k := by
-  rw [pbMassIntOn_insert p hi, htie]
+  rw [zz05 p hi, htie]
   ring
 
 theorem pbMassIntOn_insert_adjacent_lt_of_tie {p : ι → ℝ} {s : Finset ι} {i : ι}
@@ -3941,11 +3941,11 @@ theorem pbMassIntOn_insert_adjacent_lt_of_tie {p : ι → ℝ} {s : Finset ι} {
     (htie : pbMassIntOn p s (k - 1) = pbMassIntOn p s k) :
     pbMassIntOn p (insert i s) (k - 1) < pbMassIntOn p (insert i s) k := by
   have hprev : 0 < pbMassIntOn p s (k - 1) := by rw [htie]; exact hk
-  have hstrict := pbMassIntOn_strictLogConcavity s hp (k - 1) hprev
+  have hstrict := zz0p s hp (k - 1) hprev
   simp only [show k - 1 + 1 = k by omega, htie, pow_two] at hstrict
   have hsmall : pbMassIntOn p s (k - 1 - 1) < pbMassIntOn p s k :=
     (mul_lt_mul_iff_left₀ hk).mp hstrict
-  rw [pbMassIntOn_insert_eq_of_tie hi k htie, pbMassIntOn_insert p hi, htie]
+  rw [pbMassIntOn_insert_eq_of_tie hi k htie, zz05 p hi, htie]
   have hmul := mul_lt_mul_of_pos_left hsmall hpi
   linarith
 
@@ -3978,7 +3978,7 @@ theorem pbMassIntOn_union_prefix_order {p : ι → ℝ} (s t : Finset ι)
     · rw [insert_eq_of_mem him]
       exact ⟨hle, hpre⟩
     · exact ⟨(pbMassIntOn_insert_le him hpi.1 k (hpre k le_rfl)).trans hle,
-        pbMassIntOn_insert_prefix_order him hpi k hpre⟩
+        zz18 him hpi k hpre⟩
 
 theorem pbMassIntOn_union_lt_of_two_positive_of_tie {p : ι → ℝ} (s t : Finset ι)
     {i j : ι} (hi : i ∉ s) (hj : j ∉ s) (hij : i ≠ j)
@@ -3992,10 +3992,10 @@ theorem pbMassIntOn_union_lt_of_two_positive_of_tie {p : ι → ℝ} (s t : Fins
   have hpi' : 0 ≤ p i ∧ p i ≤ 1 := hp i (by simp)
   have hpj' : 0 ≤ p j ∧ p j ≤ 1 := hp j (by simp)
   have hj' : j ∉ insert i s := by simp [hj, Ne.symm hij]
-  have hprefix := (pbMassIntOn_cross s hps).prefix_order
-    (pbMassIntOn_nonneg hps) hk htie.le
-  have hprefix' := pbMassIntOn_insert_prefix_order hj' hpj' k
-    (pbMassIntOn_insert_prefix_order hi hpi' k hprefix)
+  have hprefix := (zz1d s hps).prefix_order
+    (zz0f hps) hk htie.le
+  have hprefix' := zz18 hj' hpj' k
+    (zz18 hi hpi' k hprefix)
   exact (pbMassIntOn_union_prefix_order (insert j (insert i s)) t hp k hprefix').1.trans_lt
     (pbMassIntOn_insert_insert_lt_of_tie hi hj hij hps hpi hpj k hk htie)
 
@@ -4018,16 +4018,16 @@ def homogeneousBlockMass (p : ι → ℝ) (s : Finset ι) : ℕ → ℝ → ℤ 
   | M + 1, t, k => (1 - t) * homogeneousBlockMass p s M t k +
       t * homogeneousBlockMass p s M t (k - 1)
 
-@[simp] theorem homogeneousBlockMass_zero (p : ι → ℝ) (s : Finset ι) (t : ℝ) (k : ℤ) :
+@[simp] theorem zz0v (p : ι → ℝ) (s : Finset ι) (t : ℝ) (k : ℤ) :
     homogeneousBlockMass p s 0 t k = pbMassIntOn p s k := rfl
 
-theorem homogeneousBlockMass_succ (p : ι → ℝ) (s : Finset ι)
+theorem zz02 (p : ι → ℝ) (s : Finset ι)
     (M : ℕ) (t : ℝ) (k : ℤ) :
     homogeneousBlockMass p s (M + 1) t k =
       (1 - t) * homogeneousBlockMass p s M t k +
         t * homogeneousBlockMass p s M t (k - 1) := rfl
 
-theorem homogeneousBlockMass_eq_union (p : ι → ℝ) (s u : Finset ι)
+theorem zz2p (p : ι → ℝ) (s u : Finset ι)
     (hdisj : Disjoint s u) (t : ℝ) (hconst : ∀ i ∈ u, p i = t) (k : ℤ) :
     homogeneousBlockMass p s u.card t k = pbMassIntOn p (s ∪ u) k := by
   induction u using Finset.induction_on generalizing k with
@@ -4039,9 +4039,9 @@ theorem homogeneousBlockMass_eq_union (p : ι → ℝ) (s u : Finset ι)
     have hdu : Disjoint s u := hdisj.mono_right (subset_insert i u)
     have hcu : ∀ j ∈ u, p j = t := fun j hj ↦ hconst j (mem_insert_of_mem hj)
     have hpi := hconst i (mem_insert_self i u)
-    rw [card_insert_of_notMem hi, homogeneousBlockMass_succ,
+    rw [card_insert_of_notMem hi, zz02,
       ih hdu hcu k, ih hdu hcu (k - 1), union_insert,
-      pbMassIntOn_insert p (by simp [hdi, hi]), hpi]
+      zz05 p (by simp [hdi, hi]), hpi]
 
 theorem homogeneousBlockMass_insert (p : ι → ℝ) {s : Finset ι} {i : ι}
     (hi : i ∉ s) (M : ℕ) (t : ℝ) (k : ℤ) :
@@ -4049,35 +4049,35 @@ theorem homogeneousBlockMass_insert (p : ι → ℝ) {s : Finset ι} {i : ι}
       (1 - p i) * homogeneousBlockMass p s M t k +
         p i * homogeneousBlockMass p s M t (k - 1) := by
   induction M generalizing k with
-  | zero => exact pbMassIntOn_insert p hi k
+  | zero => exact zz05 p hi k
   | succ M ih =>
-    simp only [homogeneousBlockMass_succ, ih]
+    simp only [zz02, ih]
     ring
 
-theorem homogeneousBlockMass_nonneg {p : ι → ℝ} {s : Finset ι}
+theorem zz03 {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {t : ℝ}
     (ht : 0 ≤ t ∧ t ≤ 1) (k : ℤ) : 0 ≤ homogeneousBlockMass p s M t k := by
   induction M generalizing k with
-  | zero => exact pbMassIntOn_nonneg hp k
+  | zero => exact zz0f hp k
   | succ M ih =>
     exact add_nonneg (mul_nonneg (sub_nonneg.mpr ht.2) (ih k))
       (mul_nonneg ht.1 (ih (k - 1)))
 
-theorem homogeneousBlockMass_cross {p : ι → ℝ} {s : Finset ι}
+theorem zz0e {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {t : ℝ}
     (ht : 0 ≤ t ∧ t ≤ 1) : MassCrossInequalities (homogeneousBlockMass p s M t) := by
   induction M with
-  | zero => exact pbMassIntOn_cross s hp
+  | zero => exact zz1d s hp
   | succ M ih => exact ih.convolve ht.1 (sub_nonneg.mpr ht.2)
 
-theorem homogeneousBlockMass_strictLogConcavity {p : ι → ℝ} {s : Finset ι}
+theorem zz2b {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {t : ℝ}
     (ht : 0 ≤ t ∧ t ≤ 1) : StrictMassLogConcavity (homogeneousBlockMass p s M t) := by
   induction M with
-  | zero => exact pbMassIntOn_strictLogConcavity s hp
+  | zero => exact zz0p s hp
   | succ M ih =>
-    exact ih.convolve (homogeneousBlockMass_nonneg hp M ht)
-      (homogeneousBlockMass_cross hp M ht) ht.1 (sub_nonneg.mpr ht.2)
+    exact ih.convolve (zz03 hp M ht)
+      (zz0e hp M ht) ht.1 (sub_nonneg.mpr ht.2)
 
 theorem hasDerivAt_homogeneousBlockMass_succ (p : ι → ℝ) (s : Finset ι)
     (M : ℕ) (t : ℝ) (k : ℤ) :
@@ -4090,17 +4090,17 @@ theorem hasDerivAt_homogeneousBlockMass_succ (p : ι → ℝ) (s : Finset ι)
       (hasDerivAt_const t (pbMassIntOn p s k))).add
       ((hasDerivAt_id t).mul (hasDerivAt_const t (pbMassIntOn p s (k - 1))))
     convert! hd using 1
-    · simp only [homogeneousBlockMass_zero, zero_sub,
+    · simp only [zz0v, zero_sub,
         Pi.sub_apply, id_eq, mul_zero, add_zero, one_mul]
       ring
   | succ M ih =>
     have hd := (((hasDerivAt_const t (1 : ℝ)).sub (hasDerivAt_id t)).mul (ih k)).add
       ((hasDerivAt_id t).mul (ih (k - 1)))
     convert! hd using 1
-    · simp only [homogeneousBlockMass_succ, Nat.cast_add, Nat.cast_one, Pi.sub_apply, id_eq]
+    · simp only [zz02, Nat.cast_add, Nat.cast_one, Pi.sub_apply, id_eq]
       ring
 
-theorem hasDerivAt_homogeneousBlockMass (p : ι → ℝ) (s : Finset ι)
+theorem zz19 (p : ι → ℝ) (s : Finset ι)
     (M : ℕ) (t : ℝ) (k : ℤ) :
     HasDerivAt (fun u ↦ homogeneousBlockMass p s M u k)
       ((M : ℝ) * (homogeneousBlockMass p s (M - 1) t (k - 1) -
@@ -4109,7 +4109,7 @@ theorem hasDerivAt_homogeneousBlockMass (p : ι → ℝ) (s : Finset ι)
   | zero => simpa using hasDerivAt_const t (pbMassIntOn p s k)
   | succ M => simpa using hasDerivAt_homogeneousBlockMass_succ p s M t k
 
-theorem deriv_homogeneousBlockMass_succ (p : ι → ℝ) (s : Finset ι)
+theorem zz09 (p : ι → ℝ) (s : Finset ι)
     (M : ℕ) (t : ℝ) (k : ℤ) :
     deriv (fun u ↦ homogeneousBlockMass p s (M + 1) u k) t =
       (M + 1 : ℕ) * (homogeneousBlockMass p s M t (k - 1) -
@@ -4121,7 +4121,7 @@ theorem deriv_homogeneousBlockMass (p : ι → ℝ) (s : Finset ι)
     deriv (fun u ↦ homogeneousBlockMass p s M u k) t =
       (M : ℝ) * (homogeneousBlockMass p s (M - 1) t (k - 1) -
         homogeneousBlockMass p s (M - 1) t k) :=
-  (hasDerivAt_homogeneousBlockMass p s M t k).deriv
+  (zz19 p s M t k).deriv
 
 theorem homogeneousBlockMass_adjacent_le_of_deriv_nonpos {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {t : ℝ}
@@ -4130,19 +4130,19 @@ theorem homogeneousBlockMass_adjacent_le_of_deriv_nonpos {p : ι → ℝ} {s : F
     (hd : deriv (fun u ↦ homogeneousBlockMass p s (M + 1) u k) t ≤ 0) :
     homogeneousBlockMass p s (M + 1) t (k - 1) ≤
       homogeneousBlockMass p s (M + 1) t k := by
-  rw [deriv_homogeneousBlockMass_succ] at hd
+  rw [zz09] at hd
   have hM : (0 : ℝ) < (M + 1 : ℕ) := by exact_mod_cast Nat.succ_pos M
   have hadj : homogeneousBlockMass p s M t (k - 1) ≤ homogeneousBlockMass p s M t k := by
     have hdiff : homogeneousBlockMass p s M t (k - 1) -
         homogeneousBlockMass p s M t k ≤ 0 := by nlinarith
     linarith
   have hbase : 0 < homogeneousBlockMass p s M t k := by
-    rw [homogeneousBlockMass_succ] at hk
+    rw [zz02] at hk
     have hmul := mul_le_mul_of_nonneg_left hadj ht.1
     linarith
-  have hprefix := (homogeneousBlockMass_cross hp M ht).prefix_order
-    (homogeneousBlockMass_nonneg hp M ht) hbase hadj
-  rw [homogeneousBlockMass_succ, homogeneousBlockMass_succ]
+  have hprefix := (zz0e hp M ht).prefix_order
+    (zz03 hp M ht) hbase hadj
+  rw [zz02, zz02]
   exact add_le_add (mul_le_mul_of_nonneg_left hadj (sub_nonneg.mpr ht.2))
     (mul_le_mul_of_nonneg_left (hprefix (k - 1) (by omega)) ht.1)
 
@@ -4183,9 +4183,9 @@ theorem parameterSlice_nonempty (μ : ℝ) (h0 : 0 ≤ μ) (hn : μ ≤ n) :
   obtain ⟨⟨p, q⟩, h, hg⟩ := feasiblePairs_nonempty μ h0 hn
   refine ⟨fun i ↦ p i - q i, ?_, ?_⟩
   · intro i
-    have hi := (admissiblePair_iff p q).mp h i
+    have hi := (zz0a p q).mp h i
     exact ⟨sub_nonneg.mpr hi.2.1, by linarith⟩
-  · rw [← meanGap_eq_sum]
+  · rw [← zz2m]
     exact hg
 
 theorem exists_lexicographic_minimizer {α : Type*} [TopologicalSpace α]
@@ -4231,7 +4231,7 @@ theorem pbMass_symmetricQuadraticUpdates (k : ℕ) :
     randomizedCoefficientOn p s 1 k - randomizedCoefficientOn p s 0 k, ?_⟩
   intro u v
   dsimp only
-  rw [← pbTail_sub_succ]
+  rw [← zz1m]
   have he (x : Fin n → ℝ) : pbTail x k - pbTail x (k + 1) =
       randomizedTailOn x univ 1 k - randomizedTailOn x univ 0 k := by
     simp [randomizedTailOn, pbTail]
@@ -4355,13 +4355,13 @@ theorem homogeneousBlockMass_empty_eq {κ : Type*} [DecidableEq κ]
     homogeneousBlockMass p ∅ M t k = homogeneousBlockMass q ∅ M t k := by
   induction M generalizing k with
   | zero => simp
-  | succ M ih => simp only [homogeneousBlockMass_succ, ih]
+  | succ M ih => simp only [zz02, ih]
 
-theorem homogeneousBlockMass_empty_eq_pbMassInt (p : ι → ℝ) (M : ℕ) (t : ℝ) (k : ℤ) :
+theorem zz12 (p : ι → ℝ) (M : ℕ) (t : ℝ) (k : ℤ) :
     homogeneousBlockMass p ∅ M t k =
       pbMassIntOn (fun _ : Fin M ↦ t) univ k := by
   rw [homogeneousBlockMass_empty_eq p (fun _ : Fin M ↦ t)]
-  simpa using homogeneousBlockMass_eq_union (fun _ : Fin M ↦ t) ∅ univ
+  simpa using zz2p (fun _ : Fin M ↦ t) ∅ univ
     (by simp) t (by simp) k
 
 theorem exists_deterministic_binomial_decomposition (p : ι → ℝ) (s : Finset ι)
@@ -4383,7 +4383,7 @@ theorem exists_deterministic_binomial_decomposition (p : ι → ℝ) (s : Finset
         omega
       · rw [sum_insert hi, hz, zero_add, hsum]
       · intro k
-        rw [pbMassIntOn_insert p hi, hz]
+        rw [zz05 p hi, hz]
         simpa using hmass k
     · refine ⟨J + 1, M, ?_, ?_, ?_⟩
       · rw [card_insert_of_notMem hi]
@@ -4391,7 +4391,7 @@ theorem exists_deterministic_binomial_decomposition (p : ι → ℝ) (s : Finset
       · rw [sum_insert hi, ho, hsum, Nat.cast_add, Nat.cast_one]
         ring
       · intro k
-        rw [pbMassIntOn_insert p hi, ho]
+        rw [zz05 p hi, ho]
         simp only [sub_self, zero_mul, one_mul, zero_add, hmass]
         congr 1
         omega
@@ -4401,7 +4401,7 @@ theorem exists_deterministic_binomial_decomposition (p : ι → ℝ) (s : Finset
       · rw [sum_insert hi, ht, hsum, Nat.cast_add, Nat.cast_one]
         ring
       · intro k
-        rw [pbMassIntOn_insert p hi, ht, hmass, hmass, homogeneousBlockMass_succ]
+        rw [zz05 p hi, ht, hmass, hmass, zz02]
         rw [show k - 1 - (J : ℤ) = k - J - 1 by omega]
 
 variable {n : ℕ}
@@ -4437,7 +4437,7 @@ theorem equal_interior_binomial_decomposition {p : Fin n → ℝ}
   refine ⟨t, J, M, ht.1, ht.2, ?_, hsum, ?_⟩
   · simpa using hcard
   · intro k
-    rw [hmass, homogeneousBlockMass_empty_eq_pbMassInt]
+    rw [hmass, zz12]
 
 theorem integer_mean_binomial_decomposition {p : Fin n → ℝ}
     (hp : ValidParameters p) (k : ℕ) (hmean : (∑ i, p i) = k)
@@ -4457,7 +4457,7 @@ theorem integer_mean_binomial_decomposition {p : Fin n → ℝ}
   have hcast : (k : ℤ) - J = (ℓ : ℤ) := by dsimp [ℓ]; omega
   have hmass' : pbMass p k = pbMass (fun _ : Fin M ↦ t) ℓ := by
     have h := hmass (k : ℤ)
-    rw [hcast, pbMassIntOn_natCast, pbMassIntOn_natCast] at h
+    rw [hcast, zz04, zz04] at h
     exact h
   refine ⟨M, ℓ, by omega, hℓ, ?_⟩
   by_cases hM : M = 0
@@ -4531,7 +4531,7 @@ theorem exists_pbMass_ge_kappa_succ {p : Fin n → ℝ} (hp : ValidParameters p)
       (1 - t) * pbMass p (k + 1) + t * pbMass p k := by
     have h := pbMassInt_cons p t ((k + 1 : ℕ) : ℤ)
     have hc : ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) := by omega
-    simpa only [hc, pbMassIntOn_natCast, pbMass] using h
+    simpa only [hc, zz04, pbMass] using h
   rw [hrec] at hnew
   have hmax : kappa (n + 1) ≤ max (pbMass p (k + 1)) (pbMass p k) := by
     have h1 := mul_le_mul_of_nonneg_left (le_max_left (pbMass p (k + 1)) (pbMass p k))
@@ -4584,20 +4584,20 @@ theorem midpointParameters_valid {p q : ι → ℝ}
 private theorem coefficient_congr {p q : ι → ℝ} {s : Finset ι}
     (h : ∀ i ∈ s, p i = q i) (k : ℕ) :
     randomizedCoefficientOn p s 0 k = randomizedCoefficientOn q s 0 k := by
-  simp only [randomizedCoefficientOn, randomizedSlopeOn, pbMassOn_congr h]
+  simp only [randomizedCoefficientOn, randomizedSlopeOn, zz2l h]
 
-theorem pbMassOn_insert_affine (p : ι → ℝ) {s : Finset ι} {i : ι}
+theorem zz25 (p : ι → ℝ) {s : Finset ι} {i : ι}
     (hi : i ∉ s) (k : ℕ) :
     pbMassOn p (insert i s) k = pbMassOn p s k +
       p i * randomizedCoefficientOn p s 0 k := by
-  simpa [randomizedSlopeOn] using randomizedSlopeOn_insert p hi 0 k
+  simpa [randomizedSlopeOn] using zz0l p hi 0 k
 
 theorem pbTailOn_insert_insert_polynomial (p : ι → ℝ) {s : Finset ι} {i j : ι}
     (hi : i ∉ s) (hj : j ∉ s) (hij : i ≠ j) (k : ℕ) :
     pbTailOn p (insert i (insert j s)) (k + 1) = pbTailOn p s (k + 1) +
       (p i + p j) * pbMassOn p s k + p i * p j * randomizedCoefficientOn p s 0 k := by
   simpa [randomizedTailOn, randomizedSlopeOn] using
-    randomizedTailOn_insert_insert p hi hj hij 0 k
+    zz2c p hi hj hij 0 k
 
 theorem pbTailOn_two_coordinate_midpoint (p q : ι → ℝ) {s : Finset ι} {i j : ι}
     (hi : i ∉ s) (hj : j ∉ s) (hij : i ≠ j)
@@ -4614,9 +4614,9 @@ theorem pbTailOn_two_coordinate_midpoint (p q : ι → ℝ) {s : Finset ι} {i j
     fun l hl ↦ (heq l hl).symm.trans (hpr l hl)
   rw [pbTailOn_insert_insert_polynomial p hi hj hij,
     pbTailOn_insert_insert_polynomial q hi hj hij,
-    pbMassOn_insert_affine _ hj, pbMassOn_insert_affine _ hi,
-    pbTailOn_congr hpr, pbTailOn_congr hqr, pbMassOn_congr hpr,
-    pbMassOn_congr hqr, coefficient_congr hpr, coefficient_congr hqr]
+    zz25 _ hj, zz25 _ hi,
+    pbTailOn_congr hpr, pbTailOn_congr hqr, zz2l hpr,
+    zz2l hqr, coefficient_congr hpr, coefficient_congr hqr]
   simp only [midpointParameters]
   ring
 
@@ -4628,8 +4628,8 @@ theorem pbMassOn_two_deletion_mixture (r : ι → ℝ) {s : Finset ι} {i j : ι
     intro l hl
     have hlj : l ≠ j := by intro he; subst l; exact hj hl
     exact Function.update_of_ne hlj _ r
-  rw [pbMassOn_insert_affine r hj, pbMassOn_insert_affine r hi,
-    pbMassOn_insert_affine _ hj, pbMassOn_congr hr, coefficient_congr hr,
+  rw [zz25 r hj, zz25 r hi,
+    zz25 _ hj, zz2l hr, coefficient_congr hr,
     Function.update_self]
   calc
     _ = (u + v) * pbMassOn r s k +
@@ -4707,14 +4707,14 @@ theorem tailDiff_one_coordinate_midpoint (p q : Fin n → ℝ) (i : Fin n)
     simp only [midpointParameters, heq l (mem_erase.mp hl).1]
     ring
   have ht := pbTail_update_sub q i (q i) (p i) k
-  rw [hp, Function.update_eq_self, pbMassOn_congr hr] at ht
+  rw [hp, Function.update_eq_self, zz2l hr] at ht
   exact ht
 
 private theorem two_gap_cases {p q : Fin n → ℝ} (h : AdmissiblePair p q)
     (hcard : (positiveGapCoordinates p q).card ≤ 2) (hgap : 0 < meanGap p q) :
     (∃ i, ∀ l, l ≠ i → p l = q l) ∨
       (∃ i j, i ≠ j ∧ ∀ l, l ≠ i → l ≠ j → p l = q l) := by
-  obtain ⟨i, hi⟩ := exists_strict_coordinate_of_meanGap_pos h hgap
+  obtain ⟨i, hi⟩ := zz08 h hgap
   by_cases hsecond : ∃ j, j ≠ i ∧ q j < p j
   · obtain ⟨j, hji, hj⟩ := hsecond
     right
@@ -4745,7 +4745,7 @@ theorem exists_deleted_law_of_two_gaps {p q : Fin n → ℝ} (h : AdmissiblePair
   rcases two_gap_cases h hcard hgap with ⟨i, heq⟩ | ⟨i, j, hij, heq⟩
   · refine ⟨midpointParameters p q, i, hr, ?_⟩
     have hmean : meanGap p q = p i - q i := by
-      rw [meanGap_eq_sum]
+      rw [zz2m]
       apply sum_eq_single i
       · intro l _ hli
         rw [heq l hli, sub_self]
@@ -4760,7 +4760,7 @@ theorem exists_deleted_law_of_two_gaps {p q : Fin n → ℝ} (h : AdmissiblePair
     have hu : 0 ≤ u := div_nonneg (sub_nonneg.mpr (h.2.2 i)) hgap.le
     have hv : 0 ≤ v := div_nonneg (sub_nonneg.mpr (h.2.2 j)) hgap.le
     have hmean : meanGap p q = (p i - q i) + (p j - q j) := by
-      rw [meanGap_eq_sum]
+      rw [zz2m]
       exact sum_eq_two hij (fun l hli hlj ↦ by rw [heq l hli hlj, sub_self])
     have huv : u + v = 1 := by
       change (p i - q i) / meanGap p q + (p j - q j) / meanGap p q = 1
@@ -4793,7 +4793,7 @@ theorem exists_bernoulli_law_of_two_gaps {p q : Fin n → ℝ} (h : AdmissiblePa
   have hex : ∃ t : Fin (univ.erase i : Finset (Fin n)).card → ℝ,
       ValidParameters t ∧ ∀ k, tailDiff p q (k + 1) / meanGap p q = pbMass t k := by
     refine ⟨finsetParameters r (univ.erase i),
-      valid_finsetParameters _ (fun j _ ↦ hr j), ?_⟩
+      zz23 _ (fun j _ ↦ hr j), ?_⟩
     intro k
     rw [pbMass_finsetParameters]
     exact heq k
@@ -4806,13 +4806,13 @@ theorem two_gap_lower_bound_of_maximal_atom {p q : Fin n → ℝ}
       ∃ k, k < n ∧ κ ≤ pbMass r k) :
     κ * meanGap p q ≤ tailObjective p q := by
   by_cases hz : meanGap p q = 0
-  · rw [tailObjective_eq_zero_of_meanGap_eq_zero h hz, hz, mul_zero]
+  · rw [zz29 h hz, hz, mul_zero]
   · have hgap : 0 < meanGap p q := lt_of_le_of_ne (meanGap_nonneg h) (Ne.symm hz)
     obtain ⟨r, hr, heq⟩ := exists_bernoulli_law_of_two_gaps h hcard hgap
     obtain ⟨k, hk, hmass⟩ := hAtom r hr
     rw [← heq k] at hmass
     have hscaled := (le_div_iff₀ hgap).mp hmass
-    exact hscaled.trans (tailDiff_le_tailObjective p q (mem_Icc.mpr ⟨by omega, by omega⟩))
+    exact hscaled.trans (zz00 p q (mem_Icc.mpr ⟨by omega, by omega⟩))
 
 theorem two_gap_lower_bound {p q : Fin n → ℝ} (hn : 1 ≤ n)
     (h : AdmissiblePair p q) (hcard : (positiveGapCoordinates p q).card ≤ 2) :
@@ -4839,11 +4839,11 @@ def IsContinuousSwitch (c γ a b : ℝ) : Prop :=
   0 < b ∧ b < a ∧ a < 1 ∧ a - b = γ ∧
     continuousSwitchLogHeight c a = continuousSwitchLogHeight c b
 
-theorem continuousSwitchHeight_pos (c : ℝ) {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
+theorem zz1a (c : ℝ) {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
     0 < continuousSwitchHeight c x :=
   mul_pos (Real.rpow_pos_of_pos hx0 c) (Real.rpow_pos_of_pos (sub_pos.mpr hx1) (1 - c))
 
-theorem log_continuousSwitchHeight (c : ℝ) {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
+theorem zz22 (c : ℝ) {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
     Real.log (continuousSwitchHeight c x) = continuousSwitchLogHeight c x := by
   rw [continuousSwitchHeight, Real.log_mul
     (Real.rpow_pos_of_pos hx0 c).ne'
@@ -4857,13 +4857,13 @@ theorem continuousSwitchHeight_eq_iff (c : ℝ) {a b : ℝ}
       continuousSwitchLogHeight c a = continuousSwitchLogHeight c b := by
   constructor
   · intro h
-    simpa only [log_continuousSwitchHeight c ha0 ha1,
-      log_continuousSwitchHeight c hb0 hb1] using congrArg Real.log h
+    simpa only [zz22 c ha0 ha1,
+      zz22 c hb0 hb1] using congrArg Real.log h
   · intro h
-    apply Real.log_injOn_pos (continuousSwitchHeight_pos c ha0 ha1)
-      (continuousSwitchHeight_pos c hb0 hb1)
-    simpa only [log_continuousSwitchHeight c ha0 ha1,
-      log_continuousSwitchHeight c hb0 hb1] using h
+    apply Real.log_injOn_pos (zz1a c ha0 ha1)
+      (zz1a c hb0 hb1)
+    simpa only [zz22 c ha0 ha1,
+      zz22 c hb0 hb1] using h
 
 theorem exists_continuousSwitch {c γ : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
     (hγ0 : 0 < γ) (hγ1 : γ < 1) : ∃ a b : ℝ, IsContinuousSwitch c γ a b := by
@@ -4873,11 +4873,11 @@ theorem exists_continuousSwitch {c γ : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
     simp [continuousSwitchHeight, Real.zero_rpow hc0.ne']
   have hone : continuousSwitchHeight c 1 = 0 := by
     simp [continuousSwitchHeight, Real.zero_rpow hc'.ne']
-  have H0 : 0 < H 0 := by simpa [H, hzero] using continuousSwitchHeight_pos c hγ0 hγ1
+  have H0 : 0 < H 0 := by simpa [H, hzero] using zz1a c hγ0 hγ1
   have H1 : H (1 - γ) < 0 := by
     have heq : 1 - γ + γ = 1 := by ring
     simp only [H, heq, hone, zero_sub, neg_neg_iff_pos]
-    exact continuousSwitchHeight_pos c (by linarith) (by linarith)
+    exact zz1a c (by linarith) (by linarith)
   have hheight : Continuous (continuousSwitchHeight c) := by
     exact (Real.continuous_rpow_const hc0.le).mul
       ((Real.continuous_rpow_const hc'.le).comp (continuous_const.sub continuous_id))
@@ -4927,7 +4927,7 @@ private theorem continuous_switch_ratio_eq_one {c γ a b : ℝ} (h : IsContinuou
   rw [hab, Real.div_rpow ha0.le h.1.le,
     Real.div_rpow (sub_nonneg.mpr h.2.2.1.le) (sub_nonneg.mpr hb1.le), div_mul_div_comm]
   change continuousSwitchHeight c a / continuousSwitchHeight c b = 1
-  rw [heq, div_self (continuousSwitchHeight_pos c h.1 hb1).ne']
+  rw [heq, div_self (zz1a c h.1 hb1).ne']
 
 theorem continuousSwitch_unique {c γ a₁ b₁ a₂ b₂ : ℝ}
     (hc0 : 0 < c) (hc1 : c < 1) (hγ : 0 < γ)
@@ -4947,7 +4947,7 @@ theorem existsUnique_continuousSwitch {c γ : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
   exact Prod.ext (continuousSwitch_unique hc0 hc1 hγ0 hab h).1
     (continuousSwitch_unique hc0 hc1 hγ0 hab h).2
 
-theorem hasStrictDerivAt_continuousSwitchLogHeight (c : ℝ) {x : ℝ}
+theorem zz06 (c : ℝ) {x : ℝ}
     (hx0 : 0 < x) (hx1 : x < 1) :
     HasStrictDerivAt (continuousSwitchLogHeight c) ((c - x) / (x * (1 - x))) x := by
   have hx1' : 1 - x ≠ 0 := (sub_pos.mpr hx1).ne'
@@ -4962,10 +4962,10 @@ theorem IsContinuousSwitch.center_bounds {c γ a b : ℝ} (h : IsContinuousSwitc
     b < c ∧ c < a := by
   have hcont : ContinuousOn (continuousSwitchLogHeight c) (Set.Icc b a) := by
     intro x hx
-    exact (hasStrictDerivAt_continuousSwitchLogHeight c (lt_of_lt_of_le h.1 hx.1)
+    exact (zz06 c (lt_of_lt_of_le h.1 hx.1)
       (lt_of_le_of_lt hx.2 h.2.2.1)).hasDerivAt.continuousAt.continuousWithinAt
   obtain ⟨x, hx, hd⟩ := exists_hasDerivAt_eq_zero h.2.1 hcont h.2.2.2.2.symm
-    (fun x hx ↦ (hasStrictDerivAt_continuousSwitchLogHeight c (lt_trans h.1 hx.1)
+    (fun x hx ↦ (zz06 c (lt_trans h.1 hx.1)
       (lt_trans hx.2 h.2.2.1)).hasDerivAt)
   have hx0 : 0 < x := lt_trans h.1 hx.1
   have hx1 : 0 < 1 - x := sub_pos.mpr (lt_trans hx.2 h.2.2.1)
@@ -5033,7 +5033,7 @@ noncomputable def continuousSwitchLower (c γ : ℝ) : ℝ := (continuousSwitchP
 noncomputable def continuousSwitchRatio (c γ : ℝ) : ℝ :=
   (continuousSwitchUpper c γ - c) * (c - continuousSwitchLower c γ) / (c * (1 - c))
 
-theorem continuousSwitchPair_spec {c γ : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
+theorem zz1j {c γ : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
     (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     IsContinuousSwitch c γ (continuousSwitchUpper c γ) (continuousSwitchLower c γ) := by
   have h : 0 < c ∧ c < 1 ∧ 0 < γ ∧ γ < 1 := ⟨hc0, hc1, hγ0, hγ1⟩
@@ -5045,7 +5045,7 @@ theorem IsContinuousSwitch.eq_continuousSwitchPair {c γ a b : ℝ}
     a = continuousSwitchUpper c γ ∧ b = continuousSwitchLower c γ := by
   have hγ0 : 0 < γ := by linarith [h.2.1, h.2.2.2.1]
   have hγ1 : γ < 1 := by linarith [h.1, h.2.2.1, h.2.2.2.1]
-  exact continuousSwitch_unique hc0 hc1 hγ0 h (continuousSwitchPair_spec hc0 hc1 hγ0 hγ1)
+  exact continuousSwitch_unique hc0 hc1 hγ0 h (zz1j hc0 hc1 hγ0 hγ1)
 
 theorem continuousSwitch_at_ratio {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
@@ -5054,7 +5054,7 @@ theorem continuousSwitch_at_ratio {n j : ℕ} (hj : 0 < j) (hjn : j < n)
   have hn : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
   have hc0 : (0 : ℝ) < (j : ℝ) / n := div_pos (by exact_mod_cast hj) hn
   have hc1 : (j : ℝ) / n < 1 := (div_lt_one hn).2 (by exact_mod_cast hjn)
-  have hs := (isSwitch_iff_isContinuousSwitch hj hjn γ _ _).mp (switchPair_spec hj hjn hγ0 hγ1)
+  have hs := (isSwitch_iff_isContinuousSwitch hj hjn γ _ _).mp (zz07 hj hjn hγ0 hγ1)
   have heq := hs.eq_continuousSwitchPair hc0 hc1
   exact ⟨heq.1.symm, heq.2.symm⟩
 
@@ -5066,7 +5066,7 @@ namespace PoissonBinomialComparison
 open Filter
 open scoped Topology
 
-private theorem hasStrictDerivAt_height {n j : ℕ} (hj : 0 < j) (hjn : j < n)
+private theorem zz1x {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     (x : ℝ) :
     HasStrictDerivAt (fun u : ℝ ↦ u ^ j * (1 - u) ^ (n - j))
       (x ^ (j - 1) * (1 - x) ^ (n - j - 1) * ((j : ℝ) - n * x)) x := by
@@ -5110,12 +5110,12 @@ private theorem implicit_height_solution {g : ℝ → ℝ} {γ b da db : ℝ}
     hF.tendsto_implicitFunctionOfProdDomain hinv, ?_⟩
   exact hF.eventually_apply_implicitFunctionOfProdDomain hinv
 
-theorem differentiableAt_switchLower {n j : ℕ} (hj : 0 < j) (hjn : j < n)
+theorem zz0z {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     DifferentiableAt ℝ (switchLower n j) γ := by
   let a := switchUpper n j γ
   let b := switchLower n j γ
-  have hs : IsSwitch n j γ a b := switchPair_spec hj hjn hγ0 hγ1
+  have hs : IsSwitch n j γ a b := zz07 hj hjn hγ0 hγ1
   have hc := hs.center_bounds hj hjn
   have hn : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
   have ha0 : 0 < a := lt_trans hs.1 hs.2.1
@@ -5129,8 +5129,8 @@ theorem differentiableAt_switchLower {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     exact mul_pos (mul_pos (pow_pos hs.1 _) (pow_pos hb1 _)) (by nlinarith)
   have hab : γ + b = a := by linarith [hs.2.2.2.1]
   obtain ⟨ψ, hψd, hψt, hψeq⟩ := implicit_height_solution (γ := γ) (b := b)
-    (by rw [hab]; exact hasStrictDerivAt_height hj hjn a)
-    (hasStrictDerivAt_height hj hjn b) (by linarith :
+    (by rw [hab]; exact zz1x hj hjn a)
+    (zz1x hj hjn b) (by linarith :
       a ^ (j - 1) * (1 - a) ^ (n - j - 1) * ((j : ℝ) - n * a) -
         b ^ (j - 1) * (1 - b) ^ (n - j - 1) * ((j : ℝ) - n * b) ≠ 0)
   have heq : (switchLower n j) =ᶠ[𝓝 γ] ψ := by
@@ -5146,14 +5146,14 @@ theorem differentiableAt_switchLower {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     exact (htS.eq_switchPair hj hjn).2.symm
   exact hψd.congr_of_eventuallyEq heq
 
-theorem differentiableAt_switchUpper {n j : ℕ} (hj : 0 < j) (hjn : j < n)
+theorem zz0y {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     DifferentiableAt ℝ (switchUpper n j) γ := by
   have heq : switchUpper n j =ᶠ[𝓝 γ] (fun t ↦ t + switchLower n j t) := by
     filter_upwards [Ioo_mem_nhds hγ0 hγ1] with t ht
-    have h := switchUpper_sub_switchLower hj hjn ht.1 ht.2
+    have h := zz1u hj hjn ht.1 ht.2
     linarith
-  exact (differentiableAt_id.add (differentiableAt_switchLower hj hjn hγ0 hγ1)).congr_of_eventuallyEq heq
+  exact (differentiableAt_id.add (zz0z hj hjn hγ0 hγ1)).congr_of_eventuallyEq heq
 
 private theorem height_derivative_times {n j : ℕ} (hj : 0 < j) (hjn : j < n) (x : ℝ) :
     (x ^ (j - 1) * (1 - x) ^ (n - j - 1) * ((j : ℝ) - n * x)) * (x * (1 - x)) =
@@ -5168,11 +5168,11 @@ private theorem height_derivative_times {n j : ℕ} (hj : 0 < j) (hjn : j < n) (
 theorem deriv_switchUpper_sub_lower {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     deriv (switchUpper n j) γ - deriv (switchLower n j) γ = 1 := by
-  have hd := (differentiableAt_switchUpper hj hjn hγ0 hγ1).hasDerivAt.sub
-    (differentiableAt_switchLower hj hjn hγ0 hγ1).hasDerivAt
+  have hd := (zz0y hj hjn hγ0 hγ1).hasDerivAt.sub
+    (zz0z hj hjn hγ0 hγ1).hasDerivAt
   have heq : (fun t : ℝ ↦ t) =ᶠ[𝓝 γ] (switchUpper n j - switchLower n j) := by
     filter_upwards [Ioo_mem_nhds hγ0 hγ1] with t ht
-    exact (switchUpper_sub_switchLower hj hjn ht.1 ht.2).symm
+    exact (zz1u hj hjn ht.1 ht.2).symm
   exact (hd.congr_of_eventuallyEq heq).unique (hasDerivAt_id γ)
 
 private theorem deriv_height_equation {n j : ℕ} (hj : 0 < j) (hjn : j < n)
@@ -5184,15 +5184,15 @@ private theorem deriv_height_equation {n j : ℕ} (hj : 0 < j) (hjn : j < n)
   dsimp
   let a := switchUpper n j γ
   let b := switchLower n j γ
-  have hs : IsSwitch n j γ a b := switchPair_spec hj hjn hγ0 hγ1
-  have hdA := (hasStrictDerivAt_height hj hjn a).hasDerivAt.comp γ
-    (differentiableAt_switchUpper hj hjn hγ0 hγ1).hasDerivAt
-  have hdB := (hasStrictDerivAt_height hj hjn b).hasDerivAt.comp γ
-    (differentiableAt_switchLower hj hjn hγ0 hγ1).hasDerivAt
+  have hs : IsSwitch n j γ a b := zz07 hj hjn hγ0 hγ1
+  have hdA := (zz1x hj hjn a).hasDerivAt.comp γ
+    (zz0y hj hjn hγ0 hγ1).hasDerivAt
+  have hdB := (zz1x hj hjn b).hasDerivAt.comp γ
+    (zz0z hj hjn hγ0 hγ1).hasDerivAt
   have heq : (fun t ↦ (switchUpper n j t) ^ j * (1 - switchUpper n j t) ^ (n - j))
       =ᶠ[𝓝 γ] (fun t ↦ (switchLower n j t) ^ j * (1 - switchLower n j t) ^ (n - j)) := by
     filter_upwards [Ioo_mem_nhds hγ0 hγ1] with t ht
-    exact (switchPair_spec hj hjn ht.1 ht.2).2.2.2.2
+    exact (zz07 hj hjn ht.1 ht.2).2.2.2.2
   have hdEq := hdA.unique (hdB.congr_of_eventuallyEq heq)
   have hm : a ^ j * (1 - a) ^ (n - j) ≠ 0 := by
     have ha0 : 0 < a := lt_trans hs.1 hs.2.1
@@ -5214,10 +5214,10 @@ noncomputable def switchRatio (n j : ℕ) (γ : ℝ) : ℝ :=
   let c := (j : ℝ) / n
   (switchUpper n j γ - c) * (c - switchLower n j γ) / (c * (1 - c))
 
-theorem switchRatio_bounds {n j : ℕ} (hj : 0 < j) (hjn : j < n)
+theorem zz0b {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     0 < switchRatio n j γ ∧ switchRatio n j γ < 1 :=
-  (switchPair_spec hj hjn hγ0 hγ1).geometric_ratio_bounds hj hjn
+  (zz07 hj hjn hγ0 hγ1).geometric_ratio_bounds hj hjn
 
 private theorem deriv_switch_equations {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
@@ -5247,11 +5247,11 @@ theorem deriv_switchUpper {n j : ℕ} (hj : 0 < j) (hjn : j < n)
   let a := switchUpper n j γ
   let b := switchLower n j γ
   let c := (j : ℝ) / n
-  have hs : IsSwitch n j γ a b := switchPair_spec hj hjn hγ0 hγ1
+  have hs : IsSwitch n j γ a b := zz07 hj hjn hγ0 hγ1
   have hc := hs.center_bounds hj hjn
   have hv : 0 < c * (1 - c) :=
     mul_pos (lt_trans hs.1 hc.1) (by linarith [hc.2, hs.2.2.1])
-  have hR : 0 < 1 - switchRatio n j γ := sub_pos.mpr (switchRatio_bounds hj hjn hγ0 hγ1).2
+  have hR : 0 < 1 - switchRatio n j γ := sub_pos.mpr (zz0b hj hjn hγ0 hγ1).2
   have hden : γ * (c * (1 - c)) * (1 - switchRatio n j γ) ≠ 0 :=
     (mul_pos (mul_pos hγ0 hv) hR).ne'
   apply (eq_div_iff hden).2
@@ -5282,11 +5282,11 @@ theorem deriv_switchLower {n j : ℕ} (hj : 0 < j) (hjn : j < n)
   let a := switchUpper n j γ
   let b := switchLower n j γ
   let c := (j : ℝ) / n
-  have hs : IsSwitch n j γ a b := switchPair_spec hj hjn hγ0 hγ1
+  have hs : IsSwitch n j γ a b := zz07 hj hjn hγ0 hγ1
   have hc := hs.center_bounds hj hjn
   have hv : 0 < c * (1 - c) :=
     mul_pos (lt_trans hs.1 hc.1) (by linarith [hc.2, hs.2.2.1])
-  have hR : 0 < 1 - switchRatio n j γ := sub_pos.mpr (switchRatio_bounds hj hjn hγ0 hγ1).2
+  have hR : 0 < 1 - switchRatio n j γ := sub_pos.mpr (zz0b hj hjn hγ0 hγ1).2
   have hden : γ * (c * (1 - c)) * (1 - switchRatio n j γ) ≠ 0 :=
     (mul_pos (mul_pos hγ0 hv) hR).ne'
   apply (eq_div_iff hden).2
@@ -5308,11 +5308,11 @@ theorem deriv_switchLower {n j : ℕ} (hj : 0 < j) (hjn : j < n)
 
 theorem switchMass_pos {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) : 0 < switchMass n j γ := by
-  have hs := switchPair_spec hj hjn hγ0 hγ1
+  have hs := zz07 hj hjn hγ0 hγ1
   have ha0 : 0 < switchUpper n j γ := lt_trans hs.1 hs.2.1
   have ha1 : 0 < 1 - switchUpper n j γ := by linarith [hs.2.2.1]
   have hc : (0 : ℝ) < n.choose j := by exact_mod_cast Nat.choose_pos hjn.le
-  simp only [switchMass, pbMass_const]
+  simp only [switchMass, zz0r]
   exact mul_pos (mul_pos hc (pow_pos ha0 _)) (pow_pos ha1 _)
 
 private theorem hasDerivAt_switchMass_raw {n j : ℕ} (hj : 0 < j) (hjn : j < n)
@@ -5321,23 +5321,23 @@ private theorem hasDerivAt_switchMass_raw {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     HasDerivAt (switchMass n j)
       (switchMass n j γ * ((j : ℝ) - n * a) / (a * (1 - a)) * deriv (switchUpper n j) γ) γ := by
   let a := switchUpper n j γ
-  have hs := switchPair_spec hj hjn hγ0 hγ1
+  have hs := zz07 hj hjn hγ0 hγ1
   have ha0 : a ≠ 0 := (lt_trans hs.1 hs.2.1).ne'
   have ha1 : 1 - a ≠ 0 := (sub_pos.mpr hs.2.2.1).ne'
-  have hd := ((hasStrictDerivAt_height hj hjn a).hasDerivAt.comp γ
-    (differentiableAt_switchUpper hj hjn hγ0 hγ1).hasDerivAt).const_mul (n.choose j : ℝ)
+  have hd := ((zz1x hj hjn a).hasDerivAt.comp γ
+    (zz0y hj hjn hγ0 hγ1).hasDerivAt).const_mul (n.choose j : ℝ)
   convert hd using 1 <;> try rfl
   · funext t
-    simp [switchMass, pbMass_const, mul_assoc]
+    simp [switchMass, zz0r, mul_assoc]
   · change switchMass n j γ * ((j : ℝ) - n * a) / (a * (1 - a)) * _ = _
     rw [div_mul_eq_mul_div]
     apply (div_eq_iff (mul_ne_zero ha0 ha1)).2
     have ht := height_derivative_times hj hjn a
-    simp only [switchMass, pbMass_const]
+    simp only [switchMass, zz0r]
     convert congrArg (fun z : ℝ ↦ (n.choose j : ℝ) * z * deriv (switchUpper n j) γ)
       ht.symm using 1 <;> dsimp [a] <;> ring
 
-theorem hasDerivAt_switchMass {n j : ℕ} (hj : 0 < j) (hjn : j < n)
+theorem zz15 {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     HasDerivAt (switchMass n j)
       (-(n : ℝ) * switchRatio n j γ / (γ * (1 - switchRatio n j γ)) * switchMass n j γ) γ := by
@@ -5349,12 +5349,12 @@ theorem hasDerivAt_switchMass {n j : ℕ} (hj : 0 < j) (hjn : j < n)
   let c := (j : ℝ) / n
   let v := c * (1 - c)
   let R := switchRatio n j γ
-  have hs : IsSwitch n j γ a b := switchPair_spec hj hjn hγ0 hγ1
+  have hs : IsSwitch n j γ a b := zz07 hj hjn hγ0 hγ1
   have hc := hs.center_bounds hj hjn
   have ha0 : a ≠ 0 := (lt_trans hs.1 hs.2.1).ne'
   have ha1 : 1 - a ≠ 0 := (sub_pos.mpr hs.2.2.1).ne'
   have hv : v ≠ 0 := (mul_pos (lt_trans hs.1 hc.1) (by linarith [hc.2, hs.2.2.1])).ne'
-  have hR : 1 - R ≠ 0 := (sub_pos.mpr (switchRatio_bounds hj hjn hγ0 hγ1).2).ne'
+  have hR : 1 - R ≠ 0 := (sub_pos.mpr (zz0b hj hjn hγ0 hγ1).2).ne'
   have hn : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
   have hnc : (n : ℝ) * c = j := mul_div_cancel₀ _ hn
   have hRv : R * v = (a - c) * (c - b) := div_mul_cancel₀ _ hv
@@ -5378,7 +5378,7 @@ private theorem tail_density_times {n j : ℕ} (hj : 0 < j) (hjn : j < n) (t : �
   have hexp : n - 1 - (j - 1) = n - j := by omega
   have hpow : t ^ j = t ^ (j - 1) * t := by
     rw [← pow_succ, Nat.sub_add_cancel (by omega : 1 ≤ j)]
-  simp only [pbMass_const, hexp]
+  simp only [zz0r, hexp]
   rw [hpow]
   linear_combination (t ^ (j - 1) * (1 - t) ^ (n - j) * t) * hcoeff
 
@@ -5401,18 +5401,18 @@ theorem hasDerivAt_switchValue {n j : ℕ} (hj : 0 < j) (hjn : j < n)
   let c := (j : ℝ) / n
   let v := c * (1 - c)
   let R := switchRatio n j γ
-  have hs : IsSwitch n j γ a b := switchPair_spec hj hjn hγ0 hγ1
+  have hs : IsSwitch n j γ a b := zz07 hj hjn hγ0 hγ1
   have hc := hs.center_bounds hj hjn
   have ha0 : a ≠ 0 := (lt_trans hs.1 hs.2.1).ne'
   have hb0 : b ≠ 0 := hs.1.ne'
   have hv : v ≠ 0 := (mul_pos (lt_trans hs.1 hc.1) (by linarith [hc.2, hs.2.2.1])).ne'
-  have hR : 1 - R ≠ 0 := (sub_pos.mpr (switchRatio_bounds hj hjn hγ0 hγ1).2).ne'
+  have hR : 1 - R ≠ 0 := (sub_pos.mpr (zz0b hj hjn hγ0 hγ1).2).ne'
   have hn : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
   have hnc : (n : ℝ) * c = j := mul_div_cancel₀ _ hn
   have hdA := (hasDerivAt_tail_density_div hj hjn ha0).comp γ
-    (differentiableAt_switchUpper hj hjn hγ0 hγ1).hasDerivAt
+    (zz0y hj hjn hγ0 hγ1).hasDerivAt
   have hdB := (hasDerivAt_tail_density_div hj hjn hb0).comp γ
-    (differentiableAt_switchLower hj hjn hγ0 hγ1).hasDerivAt
+    (zz0z hj hjn hγ0 hγ1).hasDerivAt
   convert hdA.sub hdB using 1 <;> try rfl
   · change (n : ℝ) * switchMass n j γ / (1 - R) =
       ((j : ℝ) * switchMass n j γ / a) * deriv (switchUpper n j) γ -
@@ -5436,9 +5436,9 @@ theorem deriv_switchValue_eq_mass_sub {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     deriv (switchValue n j) γ =
       (n : ℝ) * switchMass n j γ - γ * deriv (switchMass n j) γ := by
-  rw [deriv_switchValue hj hjn hγ0 hγ1, (hasDerivAt_switchMass hj hjn hγ0 hγ1).deriv]
+  rw [deriv_switchValue hj hjn hγ0 hγ1, (zz15 hj hjn hγ0 hγ1).deriv]
   have hR : 1 - switchRatio n j γ ≠ 0 :=
-    (sub_pos.mpr (switchRatio_bounds hj hjn hγ0 hγ1).2).ne'
+    (sub_pos.mpr (zz0b hj hjn hγ0 hγ1).2).ne'
   field_simp
   ring
 
@@ -5451,7 +5451,7 @@ theorem continuousOn_switchMass {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
   by_cases h1 : γ = 1
   · subst γ
     exact (continuousAt_switchMass_one hj hjn).continuousWithinAt
-  exact (hasDerivAt_switchMass hj hjn (lt_of_le_of_ne hγ.1 (Ne.symm h0))
+  exact (zz15 hj hjn (lt_of_le_of_ne hγ.1 (Ne.symm h0))
     (lt_of_le_of_ne hγ.2 h1)).continuousAt.continuousWithinAt
 
 theorem continuousOn_switchValue {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
@@ -5521,7 +5521,7 @@ theorem IsContinuousSwitch.ratio_partial_pos {c γ a b : ℝ} (h : IsContinuousS
   have hlog1 := Real.log_lt_log (sub_pos.mpr h.2.2.1) (by linarith [h.2.1] : 1 - a < 1 - b)
   linarith
 
-theorem hasDerivAt_continuousSwitchLower_count {c γ : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
+theorem zz16 {c γ : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
     (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     let a := continuousSwitchUpper c γ
     let b := continuousSwitchLower c γ
@@ -5533,7 +5533,7 @@ theorem hasDerivAt_continuousSwitchLower_count {c γ : ℝ} (hc0 : 0 < c) (hc1 :
   let A := Real.log a - Real.log b - Real.log (1 - a) + Real.log (1 - b)
   let B := (c - a) / (a * (1 - a)) - (c - b) / (b * (1 - b))
   let L : (ℝ × ℝ) →L[ℝ] ℝ := A • ContinuousLinearMap.fst ℝ ℝ ℝ + B • ContinuousLinearMap.snd ℝ ℝ ℝ
-  have hs : IsContinuousSwitch c γ a b := continuousSwitchPair_spec hc0 hc1 hγ0 hγ1
+  have hs : IsContinuousSwitch c γ a b := zz1j hc0 hc1 hγ0 hγ1
   have hab : γ + b = a := by linarith [hs.2.2.2.1]
   have hB : B ≠ 0 := hs.lower_partial_neg.ne
   have hF : HasStrictFDerivAt
@@ -5579,22 +5579,22 @@ theorem hasDerivAt_continuousSwitchUpper_count {c γ : ℝ} (hc0 : 0 < c) (hc1 :
     (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     HasDerivAt (fun d ↦ continuousSwitchUpper d γ)
       (deriv (fun d ↦ continuousSwitchLower d γ) c) c := by
-  have hd := (hasDerivAt_continuousSwitchLower_count hc0 hc1 hγ0 hγ1).differentiableAt.hasDerivAt
+  have hd := (zz16 hc0 hc1 hγ0 hγ1).differentiableAt.hasDerivAt
   have heq : (fun d ↦ continuousSwitchUpper d γ) =ᶠ[𝓝 c]
       (fun d ↦ γ + continuousSwitchLower d γ) := by
     filter_upwards [Ioo_mem_nhds hc0 hc1] with d hd
-    have h := (continuousSwitchPair_spec hd.1 hd.2 hγ0 hγ1).2.2.2.1
+    have h := (zz1j hd.1 hd.2 hγ0 hγ1).2.2.2.1
     linarith
   simpa only [zero_add] using ((hasDerivAt_const c γ).add hd).congr_of_eventuallyEq heq
 
 theorem deriv_continuousSwitchLower_count_pos {c γ : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
     (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     0 < deriv (fun d ↦ continuousSwitchLower d γ) c := by
-  rw [(hasDerivAt_continuousSwitchLower_count hc0 hc1 hγ0 hγ1).deriv]
-  have hs := continuousSwitchPair_spec hc0 hc1 hγ0 hγ1
+  rw [(zz16 hc0 hc1 hγ0 hγ1).deriv]
+  have hs := zz1j hc0 hc1 hγ0 hγ1
   exact div_pos_of_neg_of_neg (neg_neg_of_pos hs.ratio_partial_pos) hs.lower_partial_neg
 
-theorem hasDerivAt_continuousSwitchRatio_count {c γ : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
+theorem zz2h {c γ : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
     (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     let e := continuousSwitchUpper c γ + continuousSwitchLower c γ - 2 * c
     let t := deriv (fun d ↦ continuousSwitchLower d γ) c
@@ -5606,7 +5606,7 @@ theorem hasDerivAt_continuousSwitchRatio_count {c γ : ℝ} (hc0 : 0 < c) (hc1 :
   let v := c * (1 - c)
   let R := continuousSwitchRatio c γ
   have ha := hasDerivAt_continuousSwitchUpper_count hc0 hc1 hγ0 hγ1
-  have hb := (hasDerivAt_continuousSwitchLower_count hc0 hc1 hγ0 hγ1).differentiableAt.hasDerivAt
+  have hb := (zz16 hc0 hc1 hγ0 hγ1).differentiableAt.hasDerivAt
   have hv : v ≠ 0 := (mul_pos hc0 (sub_pos.mpr hc1)).ne'
   have hd := (((ha.sub (hasDerivAt_id c)).mul ((hasDerivAt_id c).sub hb)).div
     ((hasDerivAt_id c).mul ((hasDerivAt_const c (1 : ℝ)).sub (hasDerivAt_id c))) hv)
@@ -5652,14 +5652,14 @@ theorem hasDerivAt_switchRatio_gap {n j : ℕ} (hj : 0 < j) (hjn : j < n)
   let a := switchUpper n j γ
   let b := switchLower n j γ
   let c := (j : ℝ) / n
-  have hs : IsSwitch n j γ a b := switchPair_spec hj hjn hγ0 hγ1
+  have hs : IsSwitch n j γ a b := zz07 hj hjn hγ0 hγ1
   have hc := hs.center_bounds hj hjn
   have hv : c * (1 - c) ≠ 0 :=
     (mul_pos (lt_trans hs.1 hc.1) (by linarith [hc.2, hs.2.2.1])).ne'
   have hR : 1 - (a - c) * (c - b) / (c * (1 - c)) ≠ 0 :=
-    (sub_pos.mpr (switchRatio_bounds hj hjn hγ0 hγ1).2).ne'
-  have hA := (differentiableAt_switchUpper hj hjn hγ0 hγ1).hasDerivAt
-  have hB := (differentiableAt_switchLower hj hjn hγ0 hγ1).hasDerivAt
+    (sub_pos.mpr (zz0b hj hjn hγ0 hγ1).2).ne'
+  have hA := (zz0y hj hjn hγ0 hγ1).hasDerivAt
+  have hB := (zz0z hj hjn hγ0 hγ1).hasDerivAt
   have hd := ((hA.sub_const c).mul ((hasDerivAt_const γ c).sub hB)).div_const (c * (1 - c))
   convert hd using 1 <;> try rfl
   · rw [deriv_switchUpper hj hjn hγ0 hγ1, deriv_switchLower hj hjn hγ0 hγ1]
@@ -5685,14 +5685,14 @@ namespace PoissonBinomialComparison
 
 noncomputable section
 
-theorem continuousSwitchLogHeight_strictAntiOn {c : ℝ} (hc : 0 < c) :
+theorem zz2i {c : ℝ} (hc : 0 < c) :
     StrictAntiOn (continuousSwitchLogHeight c) (Set.Ioo c 1) := by
   apply strictAntiOn_of_deriv_neg (convex_Ioo c 1)
   · intro x hx
-    exact (hasStrictDerivAt_continuousSwitchLogHeight c (hc.trans hx.1) hx.2).hasDerivAt.continuousAt.continuousWithinAt
+    exact (zz06 c (hc.trans hx.1) hx.2).hasDerivAt.continuousAt.continuousWithinAt
   · intro x hx
     have hx' : x ∈ Set.Ioo c 1 := interior_subset hx
-    rw [(hasStrictDerivAt_continuousSwitchLogHeight c (hc.trans hx'.1) hx'.2).hasDerivAt.deriv]
+    rw [(zz06 c (hc.trans hx'.1) hx'.2).hasDerivAt.deriv]
     exact div_neg_of_neg_of_pos (sub_neg.mpr hx'.1)
       (mul_pos (hc.trans hx'.1) (sub_pos.mpr hx'.2))
 
@@ -5707,9 +5707,9 @@ private theorem additive_reflection_height_pos {c b : ℝ}
       HasDerivAt G ((c - x) / ((2 * c - x) * (1 - (2 * c - x))) -
         (c - x) / (x * (1 - x))) x := by
     obtain ⟨hxb, hAb⟩ := hbounds x hx
-    have hd := (((hasStrictDerivAt_continuousSwitchLogHeight c hAb.1 hAb.2).hasDerivAt).comp x
+    have hd := (((zz06 c hAb.1 hAb.2).hasDerivAt).comp x
       ((hasDerivAt_const x (2 * c)).sub (hasDerivAt_id x))).sub
-      (hasStrictDerivAt_continuousSwitchLogHeight c hxb.1 hxb.2).hasDerivAt
+      (zz06 c hxb.1 hxb.2).hasDerivAt
     convert hd using 1 <;> try rfl
     · simp only [zero_sub]
       congr 1
@@ -5739,7 +5739,7 @@ theorem IsContinuousSwitch.additive_centering_pos {c γ a b : ℝ}
   have href : 2 * c - b < a := by
     by_contra hn
     have haR : a ≤ 2 * c - b := le_of_not_gt hn
-    have hmono := (continuousSwitchLogHeight_strictAntiOn hc0).antitoneOn
+    have hmono := (zz2i hc0).antitoneOn
       ⟨hcb.2, h.2.2.1⟩ ⟨by linarith [hcb.1], by linarith [h.1]⟩ haR
     rw [h.2.2.2.2] at hmono
     linarith
@@ -5794,8 +5794,8 @@ private theorem odds_reflection_height_neg {c b : ℝ}
     have hnum := ((hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_id x)).const_mul (c ^ 2)
     have hden := (hasDerivAt_const x (c ^ 2)).add ((hasDerivAt_id x).const_mul (1 - 2 * c))
     have hRderiv := hnum.div hden (hD x hx).ne'
-    have hd := (((hasStrictDerivAt_continuousSwitchLogHeight c hR.1 hR.2).hasDerivAt).comp x
-      hRderiv).sub (hasStrictDerivAt_continuousSwitchLogHeight c hx0 hx1).hasDerivAt
+    have hd := (((zz06 c hR.1 hR.2).hasDerivAt).comp x
+      hRderiv).sub (zz06 c hx0 hx1).hasDerivAt
     convert hd using 1 <;> try rfl
     · dsimp only [Pi.sub_apply, Pi.add_apply, id_eq]
       have hc1' : 1 - c ≠ 0 := by linarith
@@ -5830,7 +5830,7 @@ theorem IsContinuousSwitch.odds_centering_pos {c γ a b : ℝ}
   have haR : a < oddsReflection c b := by
     by_contra hn
     have hRa : oddsReflection c b ≤ a := le_of_not_gt hn
-    have hmono := (continuousSwitchLogHeight_strictAntiOn hc0).antitoneOn
+    have hmono := (zz2i hc0).antitoneOn
       ⟨oddsReflection_gt_center hc0 hc h.1 hcb.1, hR.2⟩ ⟨hcb.2, h.2.2.1⟩ hRa
     rw [h.2.2.2.2] at hmono
     linarith
@@ -5910,8 +5910,8 @@ theorem deriv_continuousSwitchRatio_count_neg {c γ : ℝ} (hc0 : 0 < c) (hc2 : 
     (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     deriv (fun d ↦ continuousSwitchRatio d γ) c < 0 := by
   have hc1 : c < 1 := by linarith
-  rw [(hasDerivAt_continuousSwitchRatio_count hc0 hc1 hγ0 hγ1).deriv]
-  have hs := continuousSwitchPair_spec hc0 hc1 hγ0 hγ1
+  rw [(zz2h hc0 hc1 hγ0 hγ1).deriv]
+  have hs := zz1j hc0 hc1 hγ0 hγ1
   have he := hs.additive_centering_pos hc2
   have hz := hs.geometric_centering_nonneg hc2.le
   have ht := deriv_continuousSwitchLower_count_pos hc0 hc1 hγ0 hγ1
@@ -5922,7 +5922,7 @@ theorem continuousSwitchRatio_strictAntiOn {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ
     StrictAntiOn (fun c ↦ continuousSwitchRatio c γ) (Set.Ioc 0 (1 / 2 : ℝ)) := by
   apply strictAntiOn_of_deriv_neg (convex_Ioc 0 (1 / 2 : ℝ))
   · intro c hc
-    exact (hasDerivAt_continuousSwitchRatio_count hc.1 (by linarith [hc.2]) hγ0 hγ1).continuousAt.continuousWithinAt
+    exact (zz2h hc.1 (by linarith [hc.2]) hγ0 hγ1).continuousAt.continuousWithinAt
   · intro c hc
     rw [interior_Ioc] at hc
     exact deriv_continuousSwitchRatio_count_neg hc.1 hc.2 hγ0 hγ1
@@ -5949,14 +5949,14 @@ theorem deriv_switchRatio_le {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     deriv (switchRatio n j) γ ≤ 2 * switchRatio n j γ / γ := by
   rw [deriv_switchRatio_gap hj hjn hγ0 hγ1]
   apply sub_le_self
-  have hs := switchPair_spec hj hjn hγ0 hγ1
+  have hs := zz07 hj hjn hγ0 hγ1
   have hc := hs.center_bounds hj hjn
   have hcont := (isSwitch_iff_isContinuousSwitch hj hjn γ _ _).mp hs
   have hprod := hcont.centering_product_nonneg
   have hv : 0 < ((j : ℝ) / n) * (1 - (j : ℝ) / n) :=
     mul_pos (lt_trans hs.1 hc.1) (by linarith [hc.2, hs.2.2.1])
   exact div_nonneg hprod (mul_pos (mul_pos hγ0 hv)
-    (sub_pos.mpr (switchRatio_bounds hj hjn hγ0 hγ1).2)).le
+    (sub_pos.mpr (zz0b hj hjn hγ0 hγ1).2)).le
 
 end PoissonBinomialComparison
 
@@ -5971,10 +5971,10 @@ theorem hasDerivAt_deriv_switchValue {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     HasDerivAt (deriv (switchValue n j))
       ((n : ℝ) * (deriv (switchMass n j) γ * (1 - switchRatio n j γ) +
         switchMass n j γ * deriv (switchRatio n j) γ) / (1 - switchRatio n j γ)^2) γ := by
-  have hf := (hasDerivAt_switchMass hj hjn hγ0 hγ1).differentiableAt.hasDerivAt
+  have hf := (zz15 hj hjn hγ0 hγ1).differentiableAt.hasDerivAt
   have hR := (hasDerivAt_switchRatio_gap hj hjn hγ0 hγ1).differentiableAt.hasDerivAt
   have hd := (hf.const_mul (n : ℝ)).div ((hasDerivAt_const γ 1).sub hR)
-    (sub_pos.mpr (switchRatio_bounds hj hjn hγ0 hγ1).2).ne'
+    (sub_pos.mpr (zz0b hj hjn hγ0 hγ1).2).ne'
   have heq : deriv (switchValue n j) =ᶠ[𝓝 γ]
       (fun x => (n : ℝ) * switchMass n j x / (1 - switchRatio n j x)) := by
     filter_upwards [Ioo_mem_nhds hγ0 hγ1] with x hx
@@ -5988,12 +5988,12 @@ theorem deriv2_switchValue_neg {n j : ℕ} (hn : 3 ≤ n) (hj : 0 < j) (hjn : j 
     deriv (deriv (switchValue n j)) γ < 0 := by
   rw [(hasDerivAt_deriv_switchValue hj hjn hγ0 hγ1).deriv]
   have hf := switchMass_pos hj hjn hγ0 hγ1
-  obtain ⟨hR0,hR1⟩ := switchRatio_bounds hj hjn hγ0 hγ1
+  obtain ⟨hR0,hR1⟩ := zz0b hj hjn hγ0 hγ1
   have hRp := deriv_switchRatio_le hj hjn hγ0 hγ1
   have hnR : (2 : ℝ) < n := by exact_mod_cast (show 2 < n by omega)
   have hf' : deriv (switchMass n j) γ * (1 - switchRatio n j γ) =
       -(n : ℝ) * switchRatio n j γ / γ * switchMass n j γ := by
-    rw [(hasDerivAt_switchMass hj hjn hγ0 hγ1).deriv]
+    rw [(zz15 hj hjn hγ0 hγ1).deriv]
     field_simp [(sub_pos.mpr hR1).ne']
   rw [hf']
   apply div_neg_of_neg_of_pos
@@ -6015,7 +6015,7 @@ theorem strictConcaveOn_switchValue {n j : ℕ} (hn : 3 ≤ n) (hj : 0 < j) (hjn
 theorem continuousAt_switchRatio_zero {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
     ContinuousAt (switchRatio n j) 0 := by
   unfold switchRatio
-  exact (((continuousAt_switchUpper_zero hj hjn).sub continuousAt_const).mul
+  exact (((zz2q hj hjn).sub continuousAt_const).mul
     (continuousAt_const.sub (continuousAt_switchLower_zero hj hjn))).div_const _
 
 @[simp] theorem switchRatio_zero (n j : ℕ) : switchRatio n j 0 = 0 := by
@@ -6050,7 +6050,7 @@ theorem strictMonoOn_switchValue {n j : ℕ} (hj : 0 < j) (hjn : j < n) :
   rw [deriv_switchValue hj hjn hx.1 hx.2]
   exact div_pos (mul_pos (by exact_mod_cast (lt_trans hj hjn))
     (switchMass_pos hj hjn hx.1 hx.2))
-    (sub_pos.mpr (switchRatio_bounds hj hjn hx.1 hx.2).2)
+    (sub_pos.mpr (zz0b hj hjn hx.1 hx.2).2)
 
 theorem switchValue_strict_bounds {n j : ℕ} (hn : 3 ≤ n) (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
@@ -6076,7 +6076,7 @@ theorem benchmark_strict_bounds {n : ℕ} (hn : 3 ≤ n) {Δ : ℝ}
     (hΔ0 : 0 < Δ) (hΔn : Δ < n) :
     0 < benchmark n Δ ∧ benchmark n Δ < min (kappa n * Δ) 1 := by
   have hn0 : (0 : ℝ) < n := by positivity
-  rw [benchmark_eq_switchValue hΔ0 hΔn]
+  rw [zz10 hΔ0 hΔn]
   have h := switchValue_strict_bounds hn (by omega : 0 < n / 2)
     (by omega : n / 2 < n) (div_pos hΔ0 hn0) ((div_lt_one hn0).mpr hΔn)
   rw [switchMass_central_zero] at h
@@ -6107,7 +6107,7 @@ theorem pbMass_const_deleted_lower {n j : ℕ} (hj : 0 < j) (hjn : j < n)
   have hpow : t ^ j = t ^ (j - 1) * t := by
     rw [← pow_succ, Nat.sub_add_cancel (by omega : 1 ≤ j)]
   apply (eq_div_iff (mul_ne_zero hn ht)).mpr
-  simp only [pbMass_const, hexp, hpow]
+  simp only [zz0r, hexp, hpow]
   linear_combination (t ^ (j - 1) * (1 - t) ^ (n - j) * t) * hcoeff
 
 theorem pbMass_const_deleted_upper {n j : ℕ} (hjn : j < n)
@@ -6123,7 +6123,7 @@ theorem pbMass_const_deleted_upper {n j : ℕ} (hjn : j < n)
   have hpow : (1 - t) ^ (n - j) = (1 - t) ^ (n - 1 - j) * (1 - t) := by
     rw [← pow_succ, hexp]
   apply (eq_div_iff (mul_ne_zero hn ht)).mpr
-  simp only [pbMass_const, hpow]
+  simp only [zz0r, hpow]
   linear_combination (t ^ j * (1 - t) ^ (n - 1 - j) * (1 - t)) * hcoeff
 
 private theorem rho_density_algebra (c a b f : ℝ)
@@ -6195,7 +6195,7 @@ theorem switchRhoDensity_eq_switchMass {n j : ℕ} (hj : 0 < j) (hjn : j < n)
         switchMass n j γ / (1 - switchRatio n j γ) ∧
       switchRhoDensity n j (switchUpper n j γ) (switchLower n j γ) (switchLower n j γ) =
         switchMass n j γ / (1 - switchRatio n j γ) :=
-  (switchPair_spec hj hjn hγ0 hγ1).rhoDensity_eq hj hjn
+  (zz07 hj hjn hγ0 hγ1).rhoDensity_eq hj hjn
 
 theorem switchRhoDensity_improvement_neg {n j : ℕ} (hj : 0 < j) (hjn : j < n)
     {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1) :
@@ -6205,7 +6205,7 @@ theorem switchRhoDensity_improvement_neg {n j : ℕ} (hj : 0 < j) (hjn : j < n)
   obtain ⟨ha, hb⟩ := switchRhoDensity_eq_switchMass hj hjn hγ0 hγ1
   rw [ha, hb]
   have hf := switchMass_pos hj hjn hγ0 hγ1
-  have hR := switchRatio_bounds hj hjn hγ0 hγ1
+  have hR := zz0b hj hjn hγ0 hγ1
   have hlt : switchMass n j γ < switchMass n j γ / (1 - switchRatio n j γ) := by
     apply (lt_div_iff₀ (sub_pos.mpr hR.2)).mpr
     nlinarith
@@ -6227,29 +6227,29 @@ variable {n : ℕ} {p q : Fin n → ℝ}
 theorem admissiblePair_cons (h : AdmissiblePair p q) {a b : ℝ}
     (hb : 0 ≤ b) (hba : b ≤ a) (ha : a ≤ 1) :
     AdmissiblePair (Fin.cons a p) (Fin.cons b q) := by
-  rw [admissiblePair_iff]
-  exact Fin.cases ⟨hb, hba, ha⟩ (fun i ↦ (admissiblePair_iff p q).mp h i)
+  rw [zz0a]
+  exact Fin.cases ⟨hb, hba, ha⟩ (fun i ↦ (zz0a p q).mp h i)
 
-theorem tailDiff_le_tailObjective_all (h : AdmissiblePair p q) (k : ℕ) :
+theorem zz1l (h : AdmissiblePair p q) (k : ℕ) :
     tailDiff p q k ≤ tailObjective p q := by
   by_cases hk : k ∈ Icc 1 n
-  · exact tailDiff_le_tailObjective p q hk
+  · exact zz00 p q hk
   by_cases hk0 : k = 0
   · simpa [hk0, tailDiff] using tailObjective_nonneg h
   · have hkn : n < k := by simp only [mem_Icc] at hk; omega
-    simpa [tailDiff, pbTail_eq_zero_of_lt p hkn, pbTail_eq_zero_of_lt q hkn] using
+    simpa [tailDiff, zz1z p hkn, zz1z q hkn] using
       tailObjective_nonneg h
 
 theorem tailObjective_cons_common_le (h : AdmissiblePair p q) {t : ℝ}
     (ht : 0 ≤ t ∧ t ≤ 1) :
     tailObjective (Fin.cons t p) (Fin.cons t q) ≤ tailObjective p q := by
-  rw [tailObjective_le_iff _ _ (Nat.succ_pos n)]
+  rw [zz0h _ _ (Nat.succ_pos n)]
   intro k hk
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by have := (mem_Icc.mp hk).1; omega : k ≠ 0)
   rw [tailDiff_cons_common]
   have h0 := mul_nonneg (sub_nonneg.mpr ht.2)
-    (sub_nonneg.mpr (tailDiff_le_tailObjective_all h (j + 1)))
-  have h1 := mul_nonneg ht.1 (sub_nonneg.mpr (tailDiff_le_tailObjective_all h j))
+    (sub_nonneg.mpr (zz1l h (j + 1)))
+  have h1 := mul_nonneg ht.1 (sub_nonneg.mpr (zz1l h j))
   nlinarith
 
 end
@@ -6273,7 +6273,7 @@ private theorem threshold_mem_of_tailDiff_pos (p q : Fin n → ℝ) (k : ℕ)
   have hkn : k ≤ n := by
     by_contra hnot
     have hnk : n < k := by omega
-    simp [tailDiff, pbTail_eq_zero_of_lt p hnk, pbTail_eq_zero_of_lt q hnk] at hk
+    simp [tailDiff, zz1z p hnk, zz1z q hnk] at hk
   exact mem_Icc.mpr ⟨by omega, hkn⟩
 
 theorem activeThresholds_cons_common (h : AdmissiblePair p q) {j : ℕ}
@@ -6283,24 +6283,24 @@ theorem activeThresholds_cons_common (h : AdmissiblePair p q) {j : ℕ}
       activeThresholds (Fin.cons ρ p) (Fin.cons ρ q) = {j + 1} := by
   have hjmem : j ∈ activeThresholds p q := by rw [hactive]; simp
   have hjmem' : j + 1 ∈ activeThresholds p q := by rw [hactive]; simp
-  have hj := (mem_activeThresholds p q j).mp hjmem
-  have hj' := (mem_activeThresholds p q (j + 1)).mp hjmem'
+  have hj := (zz01 p q j).mp hjmem
+  have hj' := (zz01 p q (j + 1)).mp hjmem'
   have heq : tailDiff (Fin.cons ρ p) (Fin.cons ρ q) (j + 1) = tailObjective p q := by
     rw [tailDiff_cons_common, hj.2.2, hj'.2.2]
     ring
   have hmax : tailObjective (Fin.cons ρ p) (Fin.cons ρ q) = tailObjective p q := by
     apply le_antisymm (tailObjective_cons_common_le h ⟨hρ0.le, hρ1.le⟩)
     rw [← heq]
-    exact tailDiff_le_tailObjective _ _ (mem_Icc.mpr ⟨by omega, by omega⟩)
+    exact zz00 _ _ (mem_Icc.mpr ⟨by omega, by omega⟩)
   refine ⟨hmax, eq_singleton_iff_unique_mem.mpr ⟨?_, ?_⟩⟩
-  · exact (mem_activeThresholds _ _ (j + 1)).mpr ⟨by omega, by omega, heq.trans hmax.symm⟩
+  · exact (zz01 _ _ (j + 1)).mpr ⟨by omega, by omega, heq.trans hmax.symm⟩
   · intro k hk
-    have hk' := (mem_activeThresholds _ _ k).mp hk
+    have hk' := (zz01 _ _ k).mp hk
     obtain ⟨l, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
     have hnew := hk'.2.2
     rw [tailDiff_cons_common, hmax] at hnew
-    have hl := tailDiff_le_tailObjective_all h l
-    have hl' := tailDiff_le_tailObjective_all h (l + 1)
+    have hl := zz1l h l
+    have hl' := zz1l h (l + 1)
     have hleq : tailDiff p q l = tailObjective p q := by
       have hnonneg := mul_nonneg (sub_nonneg.mpr hρ1.le) (sub_nonneg.mpr hl')
       have he : ρ * (tailObjective p q - tailDiff p q l) ≤ 0 := by nlinarith
@@ -6324,7 +6324,7 @@ theorem tailObjective_curve_eventually_eq_of_unique {m k : ℕ}
     (hunique : activeThresholds (P t) (Q t) = {k}) :
     (fun u ↦ tailObjective (P u) (Q u)) =ᶠ[𝓝 t] (fun u ↦ tailDiff (P u) (Q u) k) := by
   have hk : k ∈ activeThresholds (P t) (Q t) := by rw [hunique]; simp
-  have hk' := (mem_activeThresholds _ _ k).mp hk
+  have hk' := (zz01 _ _ k).mp hk
   have hm : 0 < m := by omega
   have hc (l : ℕ) : Continuous (fun u ↦ tailDiff (P u) (Q u) l) :=
     (continuous_tailDiff l).comp (hP.prodMk hQ)
@@ -6335,7 +6335,7 @@ theorem tailObjective_curve_eventually_eq_of_unique {m k : ℕ}
     · subst l
       exact Eventually.of_forall (fun _ ↦ le_rfl)
     have hlt : tailDiff (P t) (Q t) l < tailDiff (P t) (Q t) k := by
-      have hle := tailDiff_le_tailObjective (P t) (Q t) hl
+      have hle := zz00 (P t) (Q t) hl
       rw [← hk'.2.2] at hle
       apply lt_of_le_of_ne hle
       intro heq
@@ -6345,8 +6345,8 @@ theorem tailObjective_curve_eventually_eq_of_unique {m k : ℕ}
     exact ((hc l).continuousAt.eventually_lt (hc k).continuousAt hlt).mono (fun _ ht ↦ ht.le)
   filter_upwards [hevent] with u hu
   apply le_antisymm
-  · exact (tailObjective_le_iff _ _ hm _).mpr hu
-  · exact tailDiff_le_tailObjective _ _ (mem_Icc.mpr ⟨hk'.1, hk'.2.1⟩)
+  · exact (zz0h _ _ hm _).mpr hu
+  · exact zz00 _ _ (mem_Icc.mpr ⟨hk'.1, hk'.2.1⟩)
 
 private theorem eventually_descends {f : ℝ → ℝ} {d : ℝ}
     (hd : HasDerivAt f d 0) (hneg : d < 0) :
@@ -6393,14 +6393,14 @@ theorem hasDerivAt_pbTail_cons_const_curve {n j : ℕ} (hj : 0 < j)
       (dr * pbMass (fun _ : Fin n ↦ a) j + da * n *
         ((1 - ρ) * pbMass (fun _ : Fin (n - 1) ↦ a) j +
           ρ * pbMass (fun _ : Fin (n - 1) ↦ a) (j - 1))) 0 := by
-  have hnext := (hasDerivAt_pbTail_const_succ n j (A 0)).comp 0 hA
+  have hnext := (zz1q n j (A 0)).comp 0 hA
   have hprev := (hasDerivAt_pbTail_const n j hj (A 0)).comp 0 hA
   have hd := (((hasDerivAt_const 0 (1 : ℝ)).sub hR).mul hnext).add (hR.mul hprev)
   convert! hd using 1
   · funext ε
     exact pbTail_cons (fun _ : Fin n ↦ A ε) (R ε) j
   · simp only [Pi.sub_apply, Function.comp_apply, ha, hr, zero_sub]
-    rw [← pbTail_sub_succ (fun _ : Fin n ↦ a) j]
+    rw [← zz1m (fun _ : Fin n ↦ a) j]
     ring
 
 theorem IsSwitch.hasDerivAt_dimensionPath {n j : ℕ} {γ a b : ℝ}
@@ -6445,7 +6445,7 @@ theorem dimensionPath_eventually_admissible {n : ℕ} {a b ρ : ℝ}
   filter_upwards [hR0.filter_mono nhdsWithin_le_nhds, hR1.filter_mono nhdsWithin_le_nhds,
     hB0.filter_mono nhdsWithin_le_nhds, hBA.filter_mono nhdsWithin_le_nhds,
     hA1.filter_mono nhdsWithin_le_nhds, hpos] with ε hR0 hR1 hB0 hBA hA1 hε
-  exact admissiblePair_cons ((admissiblePair_iff _ _).mpr (fun _ ↦ ⟨hB0.le, hBA.le, hA1.le⟩))
+  exact admissiblePair_cons ((zz0a _ _).mpr (fun _ ↦ ⟨hB0.le, hBA.le, hA1.le⟩))
     hR0.le (by linarith) hR1.le
 
 theorem switch_dimension_improvement {n j : ℕ} (hj : 0 < j) (hjn : j < n)
@@ -6463,7 +6463,7 @@ theorem switch_dimension_improvement {n j : ℕ} (hj : 0 < j) (hjn : j < n)
   let ρ := switchRho n j a b
   let P := dimensionUpperPath n a ρ
   let Q := dimensionLowerPath n b ρ
-  have hs : IsSwitch n j γ a b := switchPair_spec hj hjn hγ0 hγ1
+  have hs : IsSwitch n j γ a b := zz07 hj hjn hγ0 hγ1
   have hρ := hs.switchRho_mem_Ioo hj hjn
   have hpq : AdmissiblePair (fun _ : Fin n ↦ a) (fun _ ↦ b) := switchPair_admissible hj hjn hγ0 hγ1
   have hT : 0 < tailObjective (fun _ : Fin n ↦ a) (fun _ ↦ b) := by
@@ -6515,14 +6515,14 @@ theorem exists_dimension_endpoint_improvement (n : ℕ) (hn : 0 < n) :
   have hq : ValidParameters (fun _ : Fin (n + 1) ↦ b) :=
     fun _ ↦ ⟨hb0.le, (hba.trans ha1).le⟩
   refine ⟨(fun _ ↦ a), (fun _ ↦ b),
-    (admissiblePair_iff _ _).mpr (fun _ ↦ ⟨hb0.le, hba.le, ha1.le⟩), ?_, ?_⟩
+    (zz0a _ _).mpr (fun _ ↦ ⟨hb0.le, hba.le, ha1.le⟩), ?_, ?_⟩
   · rw [meanGap_const]
     push_cast
     dsimp [a, b, γ]
     field_simp
     ring
   · apply (tailObjective_le_productTV _ _).trans_lt
-      (productTV_lt_one_of_common_atom hp hq ∅ ?_ ?_)
+      (zz28 hp hq ∅ ?_ ?_)
     · simp [bernoulliWeight]
       exact pow_pos (sub_pos.mpr ha1) (n + 1)
     · simp [bernoulliWeight]
@@ -6546,7 +6546,7 @@ theorem dimension_improvement {n : ℕ} (hn : 2 ≤ n) {Δ : ℝ}
     refine ⟨_, _, hfeasible, ?_, ?_⟩
     · rw [hgap]
       field_simp
-    · rw [benchmark_eq_switchValue hΔ0 hlt]
+    · rw [zz10 hΔ0 hlt]
       exact himprove
 
 end
@@ -6567,7 +6567,7 @@ def homogeneousTailDiff (n : ℕ) (γ : ℝ) (k : ℕ) (b : ℝ) : ℝ :=
 def homogeneousObjective (n : ℕ) (γ b : ℝ) : ℝ :=
   tailObjective (fun _ : Fin n ↦ b + γ) (fun _ ↦ b)
 
-theorem continuous_homogeneousTailDiff (n k : ℕ) (γ : ℝ) :
+theorem zz2f (n k : ℕ) (γ : ℝ) :
     Continuous (homogeneousTailDiff n γ k) := by
   exact (continuous_tailDiff k).comp (show Continuous (fun b : ℝ ↦ ((fun _ : Fin n ↦ b+γ), (fun _ : Fin n ↦ b))) by fun_prop)
 
@@ -6577,18 +6577,18 @@ theorem continuous_homogeneousObjective (n : ℕ) (γ : ℝ) :
   have h := (continuous_tailObjective (n := n)).comp hmap
   exact h
 
-theorem hasDerivAt_homogeneousTailDiff (n k : ℕ) (γ b : ℝ) :
+theorem zz2e (n k : ℕ) (γ b : ℝ) :
     HasDerivAt (homogeneousTailDiff n γ (k + 1))
       ((n : ℝ) * (pbMass (fun _ : Fin (n - 1) ↦ b + γ) k -
         pbMass (fun _ : Fin (n - 1) ↦ b) k)) b := by
-  have h := ((hasDerivAt_pbTail_const_succ n k (b + γ)).comp b
-    ((hasDerivAt_id b).add_const γ)).sub (hasDerivAt_pbTail_const_succ n k b)
+  have h := ((zz1q n k (b + γ)).comp b
+    ((hasDerivAt_id b).add_const γ)).sub (zz1q n k b)
   convert! h using 1
   · ring
 
 theorem pbMass_const_pos_of_interior (m k : ℕ) (hk : k ≤ m) {b : ℝ}
     (hb0 : 0 < b) (hb1 : b < 1) : 0 < pbMass (fun _ : Fin m ↦ b) k := by
-  rw [pbMass_const]
+  rw [zz0r]
   have hc : (0 : ℝ) < m.choose k := by exact_mod_cast Nat.choose_pos hk
   exact mul_pos (mul_pos hc (pow_pos hb0 _)) (pow_pos (sub_pos.mpr hb1) _)
 
@@ -6626,7 +6626,7 @@ private theorem density_ratio_eq {m k : ℕ} (hk : k ≤ m) {γ b : ℝ}
       ((b + γ) / b) ^ k * ((1 - (b + γ)) / (1 - b)) ^ (m - k) := by
   have hc : (m.choose k : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hk).ne'
   have hb1 : 1 - b ≠ 0 := ne_of_gt (by linarith [hb.2] : 0 < 1 - b)
-  rw [pbMass_const, pbMass_const]
+  rw [zz0r, zz0r]
   simp only [div_pow]
   field_simp [hc, hb.1.ne', hb1]
 
@@ -6640,7 +6640,7 @@ theorem homogeneousTailDiff_lt_at_critical {n k : ℕ} (hn : 2 ≤ n) (hk : k < 
   have hmasspos := pbMass_const_pos_of_interior (n - 1) k hkp hb.1 (by linarith [hb.2])
   have hmass : pbMass (fun _ : Fin (n - 1) ↦ b + γ) k =
       pbMass (fun _ : Fin (n - 1) ↦ b) k := by
-    rw [(hasDerivAt_homogeneousTailDiff n k γ b).deriv] at hcrit
+    rw [(zz2e n k γ b).deriv] at hcrit
     rcases mul_eq_zero.mp hcrit with hz | hz
     · exact False.elim (hnpos.ne' hz)
     · exact sub_eq_zero.mp hz
@@ -6648,7 +6648,7 @@ theorem homogeneousTailDiff_lt_at_critical {n k : ℕ} (hn : 2 ≤ n) (hk : k < 
     rw [← density_ratio_eq hkp hb hγ, hmass, div_self hmasspos.ne']
   have hmono : StrictMonoOn (homogeneousTailDiff n γ (k + 1)) (Set.Icc x b) := by
     apply strictMonoOn_of_deriv_pos (convex_Icc x b)
-      (continuous_homogeneousTailDiff n (k + 1) γ).continuousOn
+      (zz2f n (k + 1) γ).continuousOn
     intro t ht
     rw [interior_Icc] at ht
     have ht' : t ∈ Set.Ioo 0 (1 - γ) := ⟨hx0.trans ht.1, ht.2.trans hb.2⟩
@@ -6660,7 +6660,7 @@ theorem homogeneousTailDiff_lt_at_critical {n k : ℕ} (hn : 2 ≤ n) (hk : k < 
         pbMass (fun _ : Fin (n - 1) ↦ t) k := by
       have hgt := (one_lt_div hden).mp hrat
       linarith
-    rw [(hasDerivAt_homogeneousTailDiff n k γ t).deriv]
+    rw [(zz2e n k γ t).deriv]
     exact mul_pos hnpos hdiff
   exact hmono ⟨le_rfl, hxb.le⟩ ⟨hxb.le, le_rfl⟩ hxb
 
@@ -6676,11 +6676,11 @@ theorem not_isLocalMin_homogeneousTailDiff {n k : ℕ} (hn : 2 ≤ n) (hk : k < 
   have hlow := hsub ⟨hxl, hxb.trans hb'.2⟩
   exact not_lt_of_ge hlow (homogeneousTailDiff_lt_at_critical hn hk hγ hb hx0 hxb hcrit)
 
-theorem homogeneousObjective_eventually_eq_of_unique {n k : ℕ} {γ b : ℝ}
+theorem zz1r {n k : ℕ} {γ b : ℝ}
     (hunique : activeThresholds (fun _ : Fin n ↦ b + γ) (fun _ ↦ b) = {k}) :
     homogeneousObjective n γ =ᶠ[𝓝 b] homogeneousTailDiff n γ k := by
   have hk : k ∈ activeThresholds (fun _ : Fin n ↦ b + γ) (fun _ ↦ b) := by rw [hunique]; simp
-  have hk' := (mem_activeThresholds _ _ k).mp hk
+  have hk' := (zz01 _ _ k).mp hk
   have hn : 0 < n := by omega
   have hevent : ∀ᶠ t in 𝓝 b, ∀ l ∈ Icc 1 n,
       homogeneousTailDiff n γ l t ≤ homogeneousTailDiff n γ k t := by
@@ -6690,7 +6690,7 @@ theorem homogeneousObjective_eventually_eq_of_unique {n k : ℕ} {γ b : ℝ}
     · subst l
       exact Eventually.of_forall (fun _ ↦ le_rfl)
     have hlt : homogeneousTailDiff n γ l b < homogeneousTailDiff n γ k b := by
-      have hle := tailDiff_le_tailObjective (fun _ : Fin n ↦ b + γ) (fun _ ↦ b) hl
+      have hle := zz00 (fun _ : Fin n ↦ b + γ) (fun _ ↦ b) hl
       rw [← hk'.2.2] at hle
       apply lt_of_le_of_ne hle
       intro heq
@@ -6698,32 +6698,32 @@ theorem homogeneousObjective_eventually_eq_of_unique {n k : ℕ} {γ b : ℝ}
         mem_filter.mpr ⟨hl, heq.trans hk'.2.2⟩
       rw [hunique, mem_singleton] at hlmem
       exact hlk hlmem
-    exact ((continuous_homogeneousTailDiff n l γ).continuousAt.eventually_lt
-      (continuous_homogeneousTailDiff n k γ).continuousAt hlt).mono (fun _ ht ↦ ht.le)
+    exact ((zz2f n l γ).continuousAt.eventually_lt
+      (zz2f n k γ).continuousAt hlt).mono (fun _ ht ↦ ht.le)
   filter_upwards [hevent] with t ht
   apply le_antisymm
-  · exact (tailObjective_le_iff _ _ hn _).mpr ht
-  · exact tailDiff_le_tailObjective _ _ (mem_Icc.mpr ⟨hk'.1, hk'.2.1⟩)
+  · exact (zz0h _ _ hn _).mpr ht
+  · exact zz00 _ _ (mem_Icc.mpr ⟨hk'.1, hk'.2.1⟩)
 
 theorem homogeneous_localMin_is_switch {n : ℕ} (hn : 2 ≤ n) {γ b : ℝ}
     (hγ : 0 < γ) (hb : b ∈ Set.Ioo 0 (1 - γ))
     (hmin : IsLocalMin (homogeneousObjective n γ) b) :
     ∃ j, 1 ≤ j ∧ j < n ∧ IsSwitch n j γ (b + γ) b := by
   have hpq : AdmissiblePair (fun _ : Fin n ↦ b + γ) (fun _ ↦ b) :=
-    (admissiblePair_iff _ _).mpr (fun _ ↦ ⟨hb.1.le, by linarith, by linarith [hb.2]⟩)
+    (zz0a _ _).mpr (fun _ ↦ ⟨hb.1.le, by linarith, by linarith [hb.2]⟩)
   have hgap : 0 < meanGap (fun _ : Fin n ↦ b + γ) (fun _ ↦ b) := by
     rw [meanGap_const]
     exact mul_pos (by exact_mod_cast (show 0 < n by omega)) (by linarith)
   have hT : tailObjective (fun _ : Fin n ↦ b + γ) (fun _ ↦ b) < 1 := by
     apply (tailObjective_le_productTV _ _).trans_lt
-      (productTV_lt_one_of_common_atom hpq.1 hpq.2.1 ∅ ?_ ?_)
+      (zz28 hpq.1 hpq.2.1 ∅ ?_ ?_)
     · simp [bernoulliWeight]
       exact pow_pos (by linarith [hb.2]) n
     · simp [bernoulliWeight]
       exact pow_pos (by linarith [hb.2]) n
-  obtain ⟨j, hj, hjn, hactive⟩ := activeThresholds_singleton_or_adjacent hpq hgap hT
+  obtain ⟨j, hj, hjn, hactive⟩ := zz2k hpq hgap hT
   rcases hactive with hsingle | ⟨hjnext, hpair⟩
-  · have hlocal := hmin.congr (homogeneousObjective_eventually_eq_of_unique hsingle)
+  · have hlocal := hmin.congr (zz1r hsingle)
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
     exact False.elim (not_isLocalMin_homogeneousTailDiff hn (by omega) hγ hb hlocal)
   · refine ⟨j, hj, by omega, hb.1, by linarith, by linarith [hb.2], by ring, ?_⟩
@@ -6731,9 +6731,9 @@ theorem homogeneous_localMin_is_switch {n : ℕ} (hn : 2 ≤ n) {γ b : ℝ}
       rw [hpair]; simp
     have hjmem' : j + 1 ∈ activeThresholds (fun _ : Fin n ↦ b + γ) (fun _ ↦ b) := by
       rw [hpair]; simp
-    have heq := (mem_activeThresholds _ _ j).mp hjmem |>.2.2
-    have heq' := (mem_activeThresholds _ _ (j + 1)).mp hjmem' |>.2.2
-    have hd := tailDiff_sub_succ (fun _ : Fin n ↦ b + γ) (fun _ ↦ b) j
+    have heq := (zz01 _ _ j).mp hjmem |>.2.2
+    have heq' := (zz01 _ _ (j + 1)).mp hjmem' |>.2.2
+    have hd := zz1b (fun _ : Fin n ↦ b + γ) (fun _ ↦ b) j
     have hm : pbMass (fun _ : Fin n ↦ b + γ) j = pbMass (fun _ : Fin n ↦ b) j := by
       linarith
     exact (pbMass_const_eq_iff hjn (b + γ) b).mp hm
@@ -6747,12 +6747,12 @@ theorem homogeneous_localMinOn_interior_is_switch {n : ℕ} (hn : 2 ≤ n) {γ b
 theorem pbTail_antitone {n : ℕ} {p : Fin n → ℝ} (hp : ValidParameters p) :
     Antitone (pbTail p) := by
   intro k l hkl
-  rw [pbTail_eq_sum_mass, pbTail_eq_sum_mass]
+  rw [zz2r, zz2r]
   apply sum_le_sum_of_subset_of_nonneg
   · intro j hj
     exact mem_Icc.mpr ⟨hkl.trans (mem_Icc.mp hj).1, (mem_Icc.mp hj).2⟩
   · intro j _ _
-    exact pbMass_nonneg hp j
+    exact zz1h hp j
 
 theorem homogeneous_activeThresholds_left {n : ℕ} (hn : 2 ≤ n) {γ : ℝ}
     (hγ0 : 0 < γ) (hγ1 : γ < 1) :
@@ -6764,21 +6764,21 @@ theorem homogeneous_activeThresholds_left {n : ℕ} (hn : 2 ≤ n) {γ : ℝ}
   have hmax : tailObjective (fun _ : Fin n ↦ 0 + γ) (fun _ ↦ 0) =
       pbTail (fun _ : Fin n ↦ γ) 1 := by
     apply le_antisymm
-    · rw [tailObjective_le_iff _ _ (by omega)]
+    · rw [zz0h _ _ (by omega)]
       intro k hk
       rw [hd k (mem_Icc.mp hk).1]
       exact pbTail_antitone hp (mem_Icc.mp hk).1
     · rw [← hd 1 le_rfl]
-      exact tailDiff_le_tailObjective _ _ (mem_Icc.mpr ⟨le_rfl, by omega⟩)
+      exact zz00 _ _ (mem_Icc.mpr ⟨le_rfl, by omega⟩)
   have hstrict : pbTail (fun _ : Fin n ↦ γ) 2 < pbTail (fun _ : Fin n ↦ γ) 1 := by
     have hmass := pbMass_const_pos_of_interior n 1 (by omega) hγ0 hγ1
-    have htail := pbTail_sub_succ (fun _ : Fin n ↦ γ) 1
+    have htail := zz1m (fun _ : Fin n ↦ γ) 1
     linarith
   apply eq_singleton_iff_unique_mem.mpr
   constructor
-  · exact (mem_activeThresholds _ _ 1).mpr ⟨le_rfl, by omega, (hd 1 le_rfl).trans hmax.symm⟩
+  · exact (zz01 _ _ 1).mpr ⟨le_rfl, by omega, (hd 1 le_rfl).trans hmax.symm⟩
   · intro k hk
-    have hk' := (mem_activeThresholds _ _ k).mp hk
+    have hk' := (zz01 _ _ k).mp hk
     by_contra hk1
     have hge : 2 ≤ k := by omega
     have hlt := (pbTail_antitone hp hge).trans_lt hstrict
@@ -6799,15 +6799,15 @@ private theorem nonneg_derivative_of_localMinOn_left {f : ℝ → ℝ} {d a b : 
   have h := hmin.hasFDerivWithinAt_nonneg hd.hasFDerivAt.hasFDerivWithinAt htan
   simpa using h
 
-theorem not_isLocalMinOn_homogeneousObjective_left {n : ℕ} (hn : 2 ≤ n) {γ : ℝ}
+theorem zz1y {n : ℕ} (hn : 2 ≤ n) {γ : ℝ}
     (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     ¬IsLocalMinOn (homogeneousObjective n γ) (Set.Icc 0 (1 - γ)) 0 := by
   intro hmin
   have hunique := homogeneous_activeThresholds_left hn hγ0 hγ1
-  have hevent := homogeneousObjective_eventually_eq_of_unique hunique
+  have hevent := zz1r hunique
   have hlocal := hmin.congr (hevent.filter_mono nhdsWithin_le_nhds)
     (show (0 : ℝ) ∈ Set.Icc 0 (1 - γ) from ⟨le_rfl, by linarith⟩)
-  have hder := hasDerivAt_homogeneousTailDiff n 0 γ 0
+  have hder := zz2e n 0 γ 0
   have hnonneg := nonneg_derivative_of_localMinOn_left (by linarith : (0 : ℝ) < 1 - γ) hlocal hder
   simp only [zero_add, pbMass_zero, prod_const, card_univ, Fintype.card_fin, sub_zero, one_pow] at hnonneg
   have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
@@ -6840,7 +6840,7 @@ theorem not_isLocalMinOn_homogeneousObjective_right {n : ℕ} (hn : 2 ≤ n) {γ
     funext t
     exact homogeneousObjective_reflection n γ t
   rw [heq] at hcomp
-  exact not_isLocalMinOn_homogeneousObjective_left hn hγ0 hγ1 hcomp
+  exact zz1y hn hγ0 hγ1 hcomp
 
 theorem homogeneous_localMinOn_is_switch {n : ℕ} (hn : 2 ≤ n) {γ b : ℝ}
     (hγ0 : 0 < γ) (hγ1 : γ < 1) (hb : b ∈ Set.Icc 0 (1 - γ))
@@ -6850,7 +6850,7 @@ theorem homogeneous_localMinOn_is_switch {n : ℕ} (hn : 2 ≤ n) {γ b : ℝ}
     apply lt_of_le_of_ne hb.1
     intro heq
     subst b
-    exact not_isLocalMinOn_homogeneousObjective_left hn hγ0 hγ1 hmin
+    exact zz1y hn hγ0 hγ1 hmin
   have hb1 : b < 1 - γ := by
     apply lt_of_le_of_ne hb.2
     intro heq
@@ -6893,7 +6893,7 @@ theorem hasDerivAt_switchValue_add_mul_mass {n j : ℕ} (hj : 0 < j) (hjn : j < 
     HasDerivAt (fun u ↦ switchValue n j u + u * switchMass n j u)
       (((n : ℝ) + 1) * switchMass n j γ) γ := by
   have hF := (hasDerivAt_switchValue hj hjn hγ0 hγ1).differentiableAt.hasDerivAt
-  have hf := (hasDerivAt_switchMass hj hjn hγ0 hγ1).differentiableAt.hasDerivAt
+  have hf := (zz15 hj hjn hγ0 hγ1).differentiableAt.hasDerivAt
   convert! hF.add ((hasDerivAt_id γ).mul hf) using 1
   · rw [deriv_switchValue_eq_mass_sub hj hjn hγ0 hγ1]
     simp only [id_eq]
@@ -7045,8 +7045,8 @@ theorem switchValue_strict_order {n i j : ℕ} (hi : 0 < i) (hij : i < j)
   let B := fun x ↦ (n : ℝ) * switchRatio n j x / (x * (1 - switchRatio n j x))
   have hrate : ∀ x ∈ Ioo (0 : ℝ) 1, B x < A x := by
     intro x hx
-    have hRi := switchRatio_bounds hi hin hx.1 hx.2
-    have hRj := switchRatio_bounds hj0 hjn hx.1 hx.2
+    have hRi := zz0b hi hin hx.1 hx.2
+    have hRj := zz0b hj0 hjn hx.1 hx.2
     have hR := switchRatio_strict_order hi hij hj hx.1 hx.2
     apply (div_lt_div_iff₀ (mul_pos hx.1 (sub_pos.mpr hRj.2))
       (mul_pos hx.1 (sub_pos.mpr hRi.2))).mpr
@@ -7055,17 +7055,17 @@ theorem switchValue_strict_order {n i j : ℕ} (hi : 0 < i) (hij : i < j)
   have hf : ∀ x ∈ Ioo (0 : ℝ) 1,
       HasDerivAt (switchMass n i) (-A x * switchMass n i x) x := by
     intro x hx
-    simpa [A, neg_div] using hasDerivAt_switchMass hi hin hx.1 hx.2
+    simpa [A, neg_div] using zz15 hi hin hx.1 hx.2
   have hg : ∀ x ∈ Ioo (0 : ℝ) 1,
       HasDerivAt (switchMass n j) (-B x * switchMass n j x) x := by
     intro x hx
-    simpa [B, neg_div] using hasDerivAt_switchMass hj0 hjn hx.1 hx.2
+    simpa [B, neg_div] using zz15 hj0 hjn hx.1 hx.2
   have hcomp := integral_endpoint_strict_comparison hn hγ0 hγ1
     (continuousOn_switchMass hi hin) (continuousOn_switchMass hj0 hjn)
     hf hg (fun x hx ↦ switchMass_pos hi hin hx.1 hx.2)
     (fun x hx ↦ switchMass_pos hj0 hjn hx.1 hx.2)
-    (fun x hx ↦ div_pos (mul_pos hn (switchRatio_bounds hj0 hjn hx.1 hx.2).1)
-      (mul_pos hx.1 (sub_pos.mpr (switchRatio_bounds hj0 hjn hx.1 hx.2).2)))
+    (fun x hx ↦ div_pos (mul_pos hn (zz0b hj0 hjn hx.1 hx.2).1)
+      (mul_pos hx.1 (sub_pos.mpr (zz0b hj0 hjn hx.1 hx.2).2)))
     hrate (by simp [switchMass_one hin, switchMass_one hjn])
     (by rw [integral_switchMass hi hin, integral_switchMass hj0 hjn])
   simpa only [switchValue_eq_integral_mass hi hin hγ0.le hγ1.le,
@@ -7112,7 +7112,7 @@ namespace PoissonBinomialComparison
 
 noncomputable section
 
-theorem IsSwitch.tailObjective_eq_switchValue {n j : ℕ} {γ a b : ℝ}
+theorem IsSwitch.zz1p {n j : ℕ} {γ a b : ℝ}
     (h : IsSwitch n j γ a b) (hj : 0 < j) (hjn : j < n) :
     tailObjective (fun _ : Fin n ↦ a) (fun _ ↦ b) = switchValue n j γ := by
   obtain ⟨ha, hb⟩ := h.eq_switchPair hj hjn
@@ -7124,7 +7124,7 @@ theorem benchmark_mul_gap {n : ℕ} (hn : 0 < n) {γ : ℝ}
     (hγ0 : 0 < γ) (hγ1 : γ < 1) :
     benchmark n (n * γ) = switchValue n (n / 2) γ := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [benchmark_eq_switchValue (mul_pos hn0 hγ0) (by nlinarith)]
+  rw [zz10 (mul_pos hn0 hγ0) (by nlinarith)]
   congr 1
   field_simp
 
@@ -7133,7 +7133,7 @@ theorem switchValue_le_homogeneousObjective {n : ℕ} (hn : 2 ≤ n) {γ b : ℝ
     switchValue n (n / 2) γ ≤ homogeneousObjective n γ b := by
   obtain ⟨j, c, hj, hjn, hs, hmin⟩ := exists_homogeneous_minimizing_switch hn hγ0 hγ1
   have heq : homogeneousObjective n γ c = switchValue n j γ :=
-    hs.tailObjective_eq_switchValue (by omega) hjn
+    hs.zz1p (by omega) hjn
   exact (switchValue_central_le (by omega) hjn hγ0 hγ1).trans (heq ▸ hmin hb)
 
 theorem homogeneousObjective_eq_central_iff {n : ℕ} (hn : 2 ≤ n) {γ b : ℝ}
@@ -7148,15 +7148,15 @@ theorem homogeneousObjective_eq_central_iff {n : ℕ} (hn : 2 ≤ n) {γ b : ℝ
       rw [heq]
       exact switchValue_le_homogeneousObjective hn hγ0 hγ1 hc
     obtain ⟨j, hj, hjn, hs⟩ := homogeneous_minimizer_is_switch hn hγ0 hγ1 hb hmin
-    have hval := hs.tailObjective_eq_switchValue (by omega) hjn
+    have hval := hs.zz1p (by omega) hjn
     have hindex := (switchValue_eq_central_iff (by omega) hjn hγ0 hγ1).mp
       (hval.symm.trans heq)
     rcases hindex with rfl | rfl
     · exact Or.inl hs
     · exact Or.inr hs
   · rintro (hs | hs)
-    · exact hs.tailObjective_eq_switchValue (by omega) (by omega)
-    · exact (hs.tailObjective_eq_switchValue (by omega) (by omega)).trans
+    · exact hs.zz1p (by omega) (by omega)
+    · exact (hs.zz1p (by omega) (by omega)).trans
         ((switchValue_eq_central_iff (by omega : 0 < n - n / 2)
           (by omega) hγ0 hγ1).mpr (Or.inr rfl))
 
@@ -7222,10 +7222,10 @@ theorem IsGapMinimizer.le_benchmark {n : ℕ} (hn : 2 ≤ n) {p q : Fin n → �
     (show meanGap (fun _ : Fin n => switchUpper n (n/2) (meanGap p q/n))
       (fun _ => switchLower n (n/2) (meanGap p q/n)) = meanGap p q by
       rw [meanGap_switchPair hj hjn hg0 hg1]; field_simp)
-  rw [tailObjective_switchPair hj hjn hg0 hg1, ← benchmark_eq_switchValue hgap0 hgapn] at hh
+  rw [tailObjective_switchPair hj hjn hg0 hg1, ← zz10 hgap0 hgapn] at hh
   exact hh
 
-theorem IsGapMinimizer.three_le_positiveGapCoordinates {n : ℕ} (hn : 3 ≤ n)
+theorem IsGapMinimizer.zz17 {n : ℕ} (hn : 3 ≤ n)
     {p q : Fin n → ℝ} (h : AdmissiblePair p q) (hm : IsGapMinimizer p q)
     (hgap0 : 0 < meanGap p q) (hgapn : meanGap p q < n) :
     3 ≤ (positiveGapCoordinates p q).card := by
@@ -7283,13 +7283,13 @@ theorem IsGapMinimizer.parameter_bounds {n : ℕ} (hn : 3 ≤ n)
 theorem IsGapMinimizer.reflection {n : ℕ} {p q : Fin n → ℝ} (hm : IsGapMinimizer p q) :
     IsGapMinimizer (fun i => 1-q i) (fun i => 1-p i) := by
   intro r s h hgap
-  rw [meanGap_reflection] at hgap
+  rw [zz2u] at hgap
   have hh := hm _ _ (admissiblePair_reflection h)
-    (by rw [meanGap_reflection]; exact hgap)
+    (by rw [zz2u]; exact hgap)
   simpa only [tailObjective_reflection] using hh
 
 theorem pbTail_at_dimension (n : ℕ) (p : Fin n → ℝ) : pbTail p n = ∏ i, p i := by
-  rw [pbTail_eq_sum_mass]
+  rw [zz2r]
   simp only [Finset.Icc_self, sum_singleton]
   unfold pbMass pbMassOn
   have hs : (univ : Finset (Fin n)).powersetCard n = {Finset.univ} := by
@@ -7303,14 +7303,14 @@ theorem tailObjective_one_left {n : ℕ} (hn : 0 < n) {q : Fin n → ℝ}
   have hd : tailDiff (fun _ : Fin n => 1) q n = 1 - ∏ i, q i := by
     simp [tailDiff, pbTail_at_dimension]
   apply le_antisymm
-  · apply (tailObjective_le_iff _ _ hn _).mpr
+  · apply (zz0h _ _ hn _).mpr
     intro k hk
     have hkn := (mem_Icc.mp hk).2
     simp only [tailDiff, pbTail_const_one, if_pos hkn]
     rw [← pbTail_at_dimension n q]
     exact sub_le_sub_left (pbTail_antitone hq hkn) 1
   · rw [← hd]
-    exact tailDiff_le_tailObjective _ _ (mem_Icc.mpr ⟨hn,le_rfl⟩)
+    exact zz00 _ _ (mem_Icc.mpr ⟨hn,le_rfl⟩)
 
 theorem product_le_mean_pow {n : ℕ} (hn : 0 < n) (q : Fin n → ℝ)
     (hq : ∀ i, 0 ≤ q i) : (∏ i, q i) ≤ ((∑ i, q i) / n)^n := by
@@ -7380,7 +7380,7 @@ theorem IsGapMinimizer.not_pure_common_stationarity (hn : 3 ≤ n)
     {k : ℕ} (hk : k ∈ activeThresholds p q) (i : Fin n) (hi : p i = q i)
     (hgrad : randomizedGradient p 1 k i = randomizedGradient q 1 k i)
     (hpos : 0 < randomizedGradient p 1 k i) : False := by
-  have hk0 := ((mem_activeThresholds p q k).mp hk).1
+  have hk0 := ((zz01 p q k).mp hk).1
   have hmass : pbMassOn p (univ.erase i) (k-1) = pbMassOn q (univ.erase i) (k-1) := by
     simpa [randomizedGradient,randomizedSlopeOn,show k ≠ 0 by omega] using hgrad
   have hmasspos : 0 < pbMassOn q (univ.erase i) (k-1) := by
@@ -7419,15 +7419,15 @@ theorem common_coordinates_of_kkt (hn : 3 ≤ n)
     subst w
     exact hm.not_pure_common_stationarity hn hind h hgap hk i hi hg.1 hpos
   have hk1 := hlast.resolve_left hwne
-  have hk' := (mem_activeThresholds p q k).mp hk
-  have hk1' := (mem_activeThresholds p q (k+1)).mp hk1
+  have hk' := (zz01 p q k).mp hk
+  have hk1' := (zz01 p q (k+1)).mp hk1
   have hkn : k < n := by omega
-  have hdiff := tailDiff_sub_succ p q k
+  have hdiff := zz1b p q k
   rw [hk'.2.2,hk1'.2.2,sub_self] at hdiff
   have htie : pbMass p k = pbMass q k := by linarith
   have hparam (j : Fin n) (hj : p j = q j) : p j = w := by
     have hs : ∃ l, l ≠ j ∧ q l < p l := by
-      obtain ⟨l,hl⟩ := exists_strict_coordinate_of_meanGap_pos h hgap
+      obtain ⟨l,hl⟩ := zz08 h hgap
       refine ⟨l,?_,hl⟩
       intro heq
       subst l
@@ -7435,7 +7435,7 @@ theorem common_coordinates_of_kkt (hn : 3 ≤ n)
     exact common_parameter_eq_weight h hp hq hw0 hw1 hk'.1 hkn htie j hj hs
       (hgrad j hj).1 (hc.trans_le (hgrad j hj).2)
   have hiw := hparam i hi
-  have hmass := randomizedGradient_eq_mass_of_parameter_eq hk'.1 i hiw
+  have hmass := zz0s hk'.1 i hiw
   have hmp : 0 < pbMass p k := by rwa [hmass] at hpos
   have hmc : c ≤ pbMass p k := by simpa only [hmass] using hg.2
   refine ⟨hk1, hiw ▸ hp i, ?_, htie,hmp,hmc,?_⟩
@@ -7443,7 +7443,7 @@ theorem common_coordinates_of_kkt (hn : 3 ≤ n)
     exact hq i
   · intro j hj
     have hjw := hparam j hj
-    have hmj := randomizedGradient_eq_mass_of_parameter_eq hk'.1 j hjw
+    have hmj := zz0s hk'.1 j hjw
     exact ⟨hjw,hmj, (hgrad j hj).1.symm.trans hmj⟩
 
 end
@@ -7488,8 +7488,8 @@ theorem randomizedSlopeOn_likelihoodRatio {p q : ι → ℝ} {s : Finset ι} {e 
   have h := pbMassIntOn_likelihoodRatio (insert e s)
     (valid_update_insert hq hw0 hw1) (valid_update_insert hp hw0 hw1)
     (order_update_insert hpq w) (a : ℤ) (b : ℤ) (by omega)
-  simpa only [pbMassIntOn_natCast, ← randomizedSlopeOn_eq_adjoin p he,
-    ← randomizedSlopeOn_eq_adjoin q he] using h
+  simpa only [zz04, ← zz0k p he,
+    ← zz0k q he] using h
 
 theorem randomizedSlopeOn_strict_adjacent {p q : ι → ℝ} {s : Finset ι} {e : ι}
     (he : e ∉ s) (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1)
@@ -7509,21 +7509,21 @@ theorem randomizedSlopeOn_strict_adjacent {p q : ι → ℝ} {s : Finset ι} {e 
   have h := pbMassIntOn_strict_adjacent (insert e s)
     (valid_update_insert hq hw0 hw1) (valid_update_insert hp hw0 hw1)
     (order_update_insert hpq w) hs (k : ℤ)
-    (by simpa only [pbMassIntOn_natCast, ← randomizedSlopeOn_eq_adjoin q he] using hq0)
-    (by simpa only [hc, pbMassIntOn_natCast, ← randomizedSlopeOn_eq_adjoin q he] using hq1)
-    (by simpa only [hc, pbMassIntOn_natCast, ← randomizedSlopeOn_eq_adjoin p he] using hp1)
-  simpa only [hc, pbMassIntOn_natCast, ← randomizedSlopeOn_eq_adjoin p he,
-    ← randomizedSlopeOn_eq_adjoin q he] using h
+    (by simpa only [zz04, ← zz0k q he] using hq0)
+    (by simpa only [hc, zz04, ← zz0k q he] using hq1)
+    (by simpa only [hc, zz04, ← zz0k p he] using hp1)
+  simpa only [hc, zz04, ← zz0k p he,
+    ← zz0k q he] using h
 
 theorem randomizedSlopeOn_nonneg {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) {w : ℝ}
     (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (k : ℕ) : 0 ≤ randomizedSlopeOn p s w k := by
   unfold randomizedSlopeOn
-  apply add_nonneg (mul_nonneg (sub_nonneg.mpr hw1) (pbMassOn_nonneg hp k))
+  apply add_nonneg (mul_nonneg (sub_nonneg.mpr hw1) (zz1n hp k))
   apply mul_nonneg hw0
   split
   · exact le_rfl
-  · exact pbMassOn_nonneg hp (k - 1)
+  · exact zz1n hp (k - 1)
 
 variable {n : ℕ} {p q : Fin n → ℝ}
 
@@ -7534,7 +7534,7 @@ theorem randomizedMixedCoefficient_nonneg_of_upper_kkt (hp : ValidParameters p)
     (hfj : p j < 1 → randomizedGradient p w k j = c) :
     0 ≤ randomizedMixedCoefficient p w k i j := by
   have hij : i ≠ j := fun heq ↦ hne (congrArg p heq)
-  have hd := randomizedGradient_sub p hij w k
+  have hd := zz0x p hij w k
   rcases lt_or_gt_of_ne hne with hijp | hjip
   · have heq := hfi (hijp.trans_le (hp j).2)
     have hprod : 0 ≤ (p j - p i) * randomizedMixedCoefficient p w k i j := by linarith
@@ -7550,7 +7550,7 @@ theorem randomizedMixedCoefficient_nonpos_of_lower_kkt (hq : ValidParameters q)
     (hfj : 0 < q j → randomizedGradient q w k j = c) :
     randomizedMixedCoefficient q w k i j ≤ 0 := by
   have hij : i ≠ j := fun heq ↦ hne (congrArg q heq)
-  have hd := randomizedGradient_sub q hij w k
+  have hd := zz0x q hij w k
   rcases lt_or_gt_of_ne hne with hijq | hjiq
   · have heq := hfj ((hq i).1.trans_lt hijq)
     have hprod : (q j - q i) * randomizedMixedCoefficient q w k i j ≤ 0 := by linarith
@@ -7559,7 +7559,7 @@ theorem randomizedMixedCoefficient_nonpos_of_lower_kkt (hq : ValidParameters q)
     have hprod : (q i - q j) * randomizedMixedCoefficient q w k i j ≤ 0 := by nlinarith
     exact nonpos_of_mul_nonpos_right hprod (sub_pos.mpr hjiq)
 
-theorem randomizedGradient_eq_double_delete (p : Fin n → ℝ) {i j : Fin n}
+theorem zz0j (p : Fin n → ℝ) {i j : Fin n}
     (hij : i ≠ j) (w : ℝ) (k : ℕ) :
     randomizedGradient p w k i =
       randomizedSlopeOn p ((univ.erase i).erase j) w k +
@@ -7568,7 +7568,7 @@ theorem randomizedGradient_eq_double_delete (p : Fin n → ℝ) {i j : Fin n}
     apply insert_erase
     simp [hij.symm]
   simpa only [hs, randomizedGradient, randomizedMixedCoefficient] using
-    randomizedSlopeOn_insert p (notMem_erase j (univ.erase i)) w k
+    zz0l p (notMem_erase j (univ.erase i)) w k
 
 theorem pair_eq_or_eq_of_kkt (h : AdmissiblePair p q) {w c : ℝ}
     (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (hc : 0 < c) {k : ℕ} (hk : 1 ≤ k)
@@ -7598,10 +7598,10 @@ theorem pair_eq_or_eq_of_kkt (h : AdmissiblePair p q) {w c : ℝ}
   rw [hcq] at hCq
   have hswap : ((univ : Finset (Fin n)).erase j).erase i = s := by
     exact erase_right_comm
-  have hGi := randomizedGradient_eq_double_delete p hij w k
-  have hGj := randomizedGradient_eq_double_delete p hij.symm w k
-  have hQi := randomizedGradient_eq_double_delete q hij w k
-  have hQj := randomizedGradient_eq_double_delete q hij.symm w k
+  have hGi := zz0j p hij w k
+  have hGj := zz0j p hij.symm w k
+  have hQi := zz0j q hij w k
+  have hQj := zz0j q hij.symm w k
   rw [hcp] at hGi
   rw [hcq] at hQi
   have hcp' : randomizedMixedCoefficient p w k j i = Ap - Bp := by
@@ -7727,7 +7727,7 @@ theorem pbMassIntOn_union_zero_parameters (p : ι → ℝ) (s t : Finset ι)
     rw [union_insert]
     by_cases him : i ∈ s ∪ t
     · rw [insert_eq_of_mem him, ih hz']
-    · rw [pbMassIntOn_insert p him, hz i (mem_insert_self i t)
+    · rw [zz05 p him, hz i (mem_insert_self i t)
         (fun hs => him (mem_union_left t hs))]
       simpa using ih hz'
 
@@ -7743,9 +7743,9 @@ theorem pbMassIntOn_univ_lt_of_two_positive {n : ℕ} {p : Fin n → ℝ}
   · simpa only [hU] using pbMassIntOn_union_lt_of_two_positive_of_tie s univ hi hj hij
       (fun l _ => hp l) hpi hpj k hk heq
   · have hstrict := pbMassIntOn_insert_lt hi hpi k hlt
-    have hprefix := (pbMassIntOn_cross s (fun l _ => hp l)).prefix_order
-      (pbMassIntOn_nonneg (fun l _ => hp l)) hk hadj
-    have hprefix' := pbMassIntOn_insert_prefix_order hi (hp i) k hprefix
+    have hprefix := (zz1d s (fun l _ => hp l)).prefix_order
+      (zz0f (fun l _ => hp l)) hk hadj
+    have hprefix' := zz18 hi (hp i) k hprefix
     have hle := (pbMassIntOn_union_prefix_order (insert i s) univ
       (fun l _ => hp l) k hprefix').1
     simp only [hU] at hle
@@ -7768,7 +7768,7 @@ theorem pbMass_lt_of_upper_one_block {n k : ℕ} {p q : Fin n → ℝ}
       simp [P,hone l hl]
     simpa only [union_eq_right.mpr (subset_univ s)] using (pbMassIntOn_union_zero_parameters P s univ hz z).symm
   have href (l : ℕ) (hl : l ≤ n) : pbMassIntOn P univ (n-l : ℕ) = pbMass p l := by
-    simp only [pbMassIntOn_natCast]
+    simp only [zz04]
     change pbMass (fun l => 1-p l) (n-l) = _
     rw [pbMass_complement p (n-l) (by omega), Nat.sub_sub_self hl]
   have hcount : ((n-k : ℕ) : ℤ)-1 = ((n-(k+1) : ℕ) : ℤ) := by omega
@@ -7779,15 +7779,15 @@ theorem pbMass_lt_of_upper_one_block {n k : ℕ} {p q : Fin n → ℝ}
   have hlt := pbMassIntOn_univ_lt_of_two_positive hQ s hi hj hij
     (show 0 < Q i from sub_pos.mpr hqi) (show 0 < Q j from sub_pos.mpr hqj)
     (n-k : ℕ) hbasepos hbaseadj
-  rw [hbase,href k hk.le,pbMassIntOn_natCast] at hlt
+  rw [hbase,href k hk.le,zz04] at hlt
   change pbMass (fun l => 1-q l) (n-k) < _ at hlt
   rwa [pbMass_complement q (n-k) (by omega),Nat.sub_sub_self hk.le] at hlt
 
 theorem randomizedGradient_of_parameter_one {n k : ℕ} {p : Fin n → ℝ}
     (hk : 1 ≤ k) (j : Fin n) (hj : p j = 1) (w : ℝ) :
     randomizedGradient p w k j = w * pbMass p k + (1-w) * pbMass p (k+1) := by
-  have h0 := pbMass_delete_succ p j (k-1)
-  have h1 := pbMass_delete_succ p j k
+  have h0 := zz2t p j (k-1)
+  have h1 := zz2t p j k
   simp only [hj, sub_self, zero_mul, one_mul, zero_add, show k-1+1 = k by omega] at h0 h1
   simp only [randomizedGradient,randomizedSlopeOn,show k ≠ 0 by omega,ite_false]
   rw [h0,h1]
@@ -7798,7 +7798,7 @@ theorem upper_adjacent_le_of_gradient_order {n k : ℕ} {p : Fin n → ℝ}
     (hi : p i = w) (hj : p j = 1)
     (hgrad : randomizedGradient p w k j ≤ randomizedGradient p w k i) :
     pbMass p (k+1) ≤ pbMass p k := by
-  rw [randomizedGradient_eq_mass_of_parameter_eq hk i hi,
+  rw [zz0s hk i hi,
     randomizedGradient_of_parameter_one hk j hj] at hgrad
   nlinarith
 
@@ -7873,7 +7873,7 @@ theorem IsGapMinimizer.one_changing_vector_constant (hn : 3 ≤ n)
   obtain ⟨k,w,c,_,_,hw0,hw1,hc,_,_,_,hchanging,_⟩ :=
     exists_tail_kkt h (fun i ↦ (hb i).1) (fun i ↦ (hb i).2) hg0
       (hm.tailObjective_lt_one hn hg0 hgn) hm.isLocalMinOn
-  have hcard := hm.three_le_positiveGapCoordinates hn h hg0 hgn
+  have hcard := hm.zz17 hn h hg0 hgn
   have hI : ∀ i ∈ positiveGapCoordinates p q, q i < p i := fun i hi ↦ (mem_filter.mp hi).2
   have hcst := exists_constant_vector_of_kkt h hcard hI hw0 hw1 hc
     (by assumption)
@@ -7881,13 +7881,13 @@ theorem IsGapMinimizer.one_changing_vector_constant (hn : 3 ≤ n)
     (fun i hi ↦ ⟨(hchanging i (hI i hi)).2.1,(hchanging i (hI i hi)).2.2.2⟩)
   simpa [positiveGapCoordinates] using hcst
 
-theorem IsGapMinimizer.upper_changing_constant_interior (hn : 3 ≤ n)
+theorem IsGapMinimizer.zz11 (hn : 3 ≤ n)
     (hind : ∀ r s : Fin (n-1) → ℝ, AdmissiblePair r s →
       benchmark (n-1) (meanGap r s) ≤ tailObjective r s)
     (h : AdmissiblePair p q) (hm : IsGapMinimizer p q)
     (hg0 : 0 < meanGap p q) (hgn : meanGap p q < n)
     {a : ℝ} (hconst : ∀ i, q i < p i → p i = a) : 0 < a ∧ a < 1 := by
-  obtain ⟨i,hi⟩ := exists_strict_coordinate_of_meanGap_pos h hg0
+  obtain ⟨i,hi⟩ := zz08 h hg0
   have hb := hm.parameter_bounds hn hind h hg0
   have ha0 : 0 < a := hconst i hi ▸ (hb i).1
   have ha1 : a ≤ 1 := hconst i hi ▸ (h.1 i).2
@@ -7903,9 +7903,9 @@ theorem IsGapMinimizer.upper_changing_constant_interior (hn : 3 ≤ n)
       exact ⟨hP.trans hQ.symm,by linarith⟩
     obtain ⟨hk1,_,hwlt,htie,hpos,_,hparams⟩ := common_coordinates_of_kkt hn hind h hm hg0
       (fun i ↦ (hb i).1) (fun i ↦ (hb i).2) hw0 hw1 hc hk hlast hcommon hgrad
-    have hk1n := ((mem_activeThresholds p q (k+1)).mp hk1).2.1
+    have hk1n := ((zz01 p q (k+1)).mp hk1).2.1
     exact homogeneous_upper_changing_lt_one h hk0 (by omega)
-      (by have := hm.three_le_positiveGapCoordinates hn h hg0 hgn; omega) hwlt hconst
+      (by have := hm.zz17 hn h hg0 hgn; omega) hwlt hconst
       (fun j hj ↦ (hparams j hj).1) (hm.upper_ne_one hn h hg0 hgn) hpos
       (fun j l hj hl ↦ (hchanging j hj).1.trans (hgrad l hl).2) htie
   · apply lt_of_le_of_ne ha1
@@ -7917,15 +7917,15 @@ theorem IsGapMinimizer.upper_changing_constant_interior (hn : 3 ≤ n)
       exact hcommon ⟨j,heq.symm⟩)
     exact (hconst j hj).trans ha
 
-theorem IsGapMinimizer.lower_changing_constant_interior (hn : 3 ≤ n)
+theorem IsGapMinimizer.zz20 (hn : 3 ≤ n)
     (hind : ∀ r s : Fin (n-1) → ℝ, AdmissiblePair r s →
       benchmark (n-1) (meanGap r s) ≤ tailObjective r s)
     (h : AdmissiblePair p q) (hm : IsGapMinimizer p q)
     (hg0 : 0 < meanGap p q) (hgn : meanGap p q < n)
     {b : ℝ} (hconst : ∀ i, q i < p i → q i = b) : 0 < b ∧ b < 1 := by
-  have hh := hm.reflection.upper_changing_constant_interior hn hind (admissiblePair_reflection h)
-    (by simpa only [meanGap_reflection] using hg0)
-    (by simpa only [meanGap_reflection] using hgn)
+  have hh := hm.reflection.zz11 hn hind (admissiblePair_reflection h)
+    (by simpa only [zz2u] using hg0)
+    (by simpa only [zz2u] using hgn)
     (a := 1-b) (by
       intro i hi
       have hqi : q i < p i := by linarith
@@ -7952,16 +7952,16 @@ theorem homogeneousBlockMass_exists_pos {p : ι → ℝ} {s : Finset ι}
   induction M with
   | zero => exact pbMassIntOn_exists_pos s hp
   | succ M ih =>
-    exact bernoulliConvolve_exists_pos (homogeneousBlockMass_nonneg hp M ht) ih ht.1 ht.2
+    exact bernoulliConvolve_exists_pos (zz03 hp M ht) ih ht.1 ht.2
 
 private theorem homogeneousBlockMass_succ_pos_iff {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {t : ℝ}
     (ht : 0 < t ∧ t < 1) (k : ℤ) :
     0 < homogeneousBlockMass p s (M + 1) t k ↔
       0 < homogeneousBlockMass p s M t k ∨ 0 < homogeneousBlockMass p s M t (k - 1) := by
-  have h0 := homogeneousBlockMass_nonneg hp M ⟨ht.1.le, ht.2.le⟩ k
-  have h1 := homogeneousBlockMass_nonneg hp M ⟨ht.1.le, ht.2.le⟩ (k - 1)
-  rw [homogeneousBlockMass_succ]
+  have h0 := zz03 hp M ⟨ht.1.le, ht.2.le⟩ k
+  have h1 := zz03 hp M ⟨ht.1.le, ht.2.le⟩ (k - 1)
+  rw [zz02]
   constructor
   · intro h
     by_contra hn
@@ -7973,7 +7973,7 @@ private theorem homogeneousBlockMass_succ_pos_iff {p : ι → ℝ} {s : Finset �
     · exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.mpr ht.2) h) (mul_nonneg ht.1.le h1)
     · exact add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr ht.2.le) h0) (mul_pos ht.1 h)
 
-theorem homogeneousBlockMass_pos_iff {p : ι → ℝ} {s : Finset ι}
+theorem zz0i {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {a b : ℝ}
     (ha : 0 < a ∧ a < 1) (hb : 0 < b ∧ b < 1) (k : ℤ) :
     0 < homogeneousBlockMass p s M a k ↔ 0 < homogeneousBlockMass p s M b k := by
@@ -7991,13 +7991,13 @@ theorem homogeneousBlockMass_likelihoodRatio {p : ι → ℝ} {s : Finset ι}
   | zero => exact LikelihoodRatioLE.refl _
   | succ M ih =>
     exact (ih.convolve ha.1 ha.2).trans
-      (bernoulliConvolve_likelihoodRatio (homogeneousBlockMass_cross hp M hb) hab)
-      (homogeneousBlockMass_nonneg hp (M + 1) ha)
-      (homogeneousBlockMass_nonneg hp (M + 1) hb)
-      (bernoulliConvolve_exists_pos (homogeneousBlockMass_nonneg hp M hb)
+      (zz0w (zz0e hp M hb) hab)
+      (zz03 hp (M + 1) ha)
+      (zz03 hp (M + 1) hb)
+      (bernoulliConvolve_exists_pos (zz03 hp M hb)
         (homogeneousBlockMass_exists_pos hp M hb) ha.1 ha.2)
 
-theorem homogeneousBlockMass_strict_adjacent {p : ι → ℝ} {s : Finset ι}
+theorem zz1g {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {a b : ℝ}
     (ha : 0 ≤ a ∧ a ≤ 1) (hb : 0 ≤ b ∧ b ≤ 1) (hab : a < b) (k : ℤ)
     (ha0 : 0 < homogeneousBlockMass p s (M + 1) a k)
@@ -8005,12 +8005,12 @@ theorem homogeneousBlockMass_strict_adjacent {p : ι → ℝ} {s : Finset ι}
     (hb1 : 0 < homogeneousBlockMass p s (M + 1) b (k + 1)) :
     homogeneousBlockMass p s (M + 1) b k * homogeneousBlockMass p s (M + 1) a (k + 1) <
       homogeneousBlockMass p s (M + 1) b (k + 1) * homogeneousBlockMass p s (M + 1) a k := by
-  have hstep := bernoulliConvolve_strict_adjacent
-    (homogeneousBlockMass_nonneg hp M ha) (homogeneousBlockMass_cross hp M ha)
-    (homogeneousBlockMass_strictLogConcavity hp M ha) ha.1 ha.2 hab k ha0 ha1
+  have hstep := zz1t
+    (zz03 hp M ha) (zz0e hp M ha)
+    (zz2b hp M ha) ha.1 ha.2 hab k ha0 ha1
   have hrest := (homogeneousBlockMass_likelihoodRatio hp M ha hb hab.le).convolve hb.1 hb.2
-  exact hrest.strict_adjacent_trans (homogeneousBlockMass_nonneg hp (M + 1) ha)
-    (bernoulliConvolve_nonneg (homogeneousBlockMass_nonneg hp M ha) hb.1 hb.2) k hstep hb1
+  exact hrest.strict_adjacent_trans (zz03 hp (M + 1) ha)
+    (zz2o (zz03 hp M ha) hb.1 hb.2) k hstep hb1
 
 theorem homogeneousBlockMass_adjacent_sign_mono {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {a b : ℝ}
@@ -8021,14 +8021,14 @@ theorem homogeneousBlockMass_adjacent_sign_mono {p : ι → ℝ} {s : Finset ι}
   · have hlr := homogeneousBlockMass_likelihoodRatio hp M ⟨ha.1.le, ha.2.le⟩
       ⟨hb.1.le, hb.2.le⟩ hab (k - 1) k (by omega)
     have hmul := mul_le_mul_of_nonneg_left hadj
-      (homogeneousBlockMass_nonneg hp M ⟨hb.1.le, hb.2.le⟩ k)
+      (zz03 hp M ⟨hb.1.le, hb.2.le⟩ k)
     exact (mul_le_mul_iff_left₀ hpos).mp (hlr.trans hmul)
   · have hzero : homogeneousBlockMass p s M a k = 0 :=
-      le_antisymm (le_of_not_gt hpos) (homogeneousBlockMass_nonneg hp M ⟨ha.1.le, ha.2.le⟩ k)
+      le_antisymm (le_of_not_gt hpos) (zz03 hp M ⟨ha.1.le, ha.2.le⟩ k)
     have hprev : ¬0 < homogeneousBlockMass p s M a (k - 1) := by rw [hzero] at hadj; exact not_lt.mpr hadj
     have hprevb : ¬0 < homogeneousBlockMass p s M b (k - 1) :=
-      fun hh ↦ hprev ((homogeneousBlockMass_pos_iff hp M ha hb (k - 1)).mpr hh)
-    exact (le_of_not_gt hprevb).trans (homogeneousBlockMass_nonneg hp M ⟨hb.1.le, hb.2.le⟩ k)
+      fun hh ↦ hprev ((zz0i hp M ha hb (k - 1)).mpr hh)
+    exact (le_of_not_gt hprevb).trans (zz03 hp M ⟨hb.1.le, hb.2.le⟩ k)
 
 theorem homogeneousBlockMass_deriv_nonpos_mono {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {a b : ℝ}
@@ -8038,7 +8038,7 @@ theorem homogeneousBlockMass_deriv_nonpos_mono {p : ι → ℝ} {s : Finset ι}
   cases M with
   | zero => simp
   | succ M =>
-    rw [deriv_homogeneousBlockMass_succ] at hd ⊢
+    rw [zz09] at hd ⊢
     have hM : (0 : ℝ) < (M + 1 : ℕ) := by exact_mod_cast Nat.succ_pos M
     have hadj : homogeneousBlockMass p s M a (k - 1) ≤ homogeneousBlockMass p s M a k := by
       nlinarith
@@ -8051,16 +8051,16 @@ private theorem homogeneousBlockMass_deleted_tie {p : ι → ℝ} {s : Finset ι
     (hd : deriv (fun t ↦ homogeneousBlockMass p s (M + 1) t k) u = 0) :
     homogeneousBlockMass p s M u (k - 1) = homogeneousBlockMass p s M u k ∧
       0 < homogeneousBlockMass p s M u k := by
-  rw [deriv_homogeneousBlockMass_succ] at hd
+  rw [zz09] at hd
   have hM : (M + 1 : ℝ) ≠ 0 := by positivity
   have heq : homogeneousBlockMass p s M u (k - 1) = homogeneousBlockMass p s M u k := by
     have hz := (mul_eq_zero.mp hd).resolve_left (by exact_mod_cast hM)
     exact sub_eq_zero.mp hz
   refine ⟨heq, ?_⟩
-  rw [homogeneousBlockMass_succ, heq] at hpos
+  rw [zz02, heq] at hpos
   nlinarith
 
-theorem homogeneousBlockMass_deriv_neg_after_critical {p : ι → ℝ} {s : Finset ι}
+theorem zz0n {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {u t : ℝ}
     (hu : 0 < u ∧ u < 1) (ht : u < t ∧ t < 1) (k : ℤ)
     (hpos : 0 < homogeneousBlockMass p s (M + 2) u k)
@@ -8068,16 +8068,16 @@ theorem homogeneousBlockMass_deriv_neg_after_critical {p : ι → ℝ} {s : Fins
     deriv (fun v ↦ homogeneousBlockMass p s (M + 2) v k) t < 0 := by
   obtain ⟨heq, hupper⟩ := homogeneousBlockMass_deleted_tie (M + 1) u k hpos hd
   have ht' : 0 < t ∧ t < 1 := ⟨hu.1.trans ht.1, ht.2⟩
-  have hnew := (homogeneousBlockMass_pos_iff hp (M + 1) hu ht' k).mp hupper
-  have hstrict := homogeneousBlockMass_strict_adjacent hp M ⟨hu.1.le, hu.2.le⟩
+  have hnew := (zz0i hp (M + 1) hu ht' k).mp hupper
+  have hstrict := zz1g hp M ⟨hu.1.le, hu.2.le⟩
     ⟨ht'.1.le, ht'.2.le⟩ ht.1 (k - 1) (by rw [heq]; exact hupper)
     (by simpa using hupper) (by simpa using hnew)
   simp only [sub_add_cancel, heq] at hstrict
   have hadj := (mul_lt_mul_iff_left₀ hupper).mp hstrict
-  rw [show M + 2 = (M + 1) + 1 by omega, deriv_homogeneousBlockMass_succ]
+  rw [show M + 2 = (M + 1) + 1 by omega, zz09]
   exact mul_neg_of_pos_of_neg (by positivity) (sub_neg.mpr hadj)
 
-theorem homogeneousBlockMass_deriv_pos_before_critical {p : ι → ℝ} {s : Finset ι}
+theorem zz1k {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {u t : ℝ}
     (hu : 0 < u ∧ u < 1) (ht : 0 < t ∧ t < u) (k : ℤ)
     (hpos : 0 < homogeneousBlockMass p s (M + 2) u k)
@@ -8085,25 +8085,25 @@ theorem homogeneousBlockMass_deriv_pos_before_critical {p : ι → ℝ} {s : Fin
     0 < deriv (fun v ↦ homogeneousBlockMass p s (M + 2) v k) t := by
   obtain ⟨heq, hupper⟩ := homogeneousBlockMass_deleted_tie (M + 1) u k hpos hd
   have ht' : 0 < t ∧ t < 1 := ⟨ht.1, ht.2.trans hu.2⟩
-  have htupper := (homogeneousBlockMass_pos_iff hp (M + 1) hu ht' k).mp hupper
-  have htlower := (homogeneousBlockMass_pos_iff hp (M + 1) hu ht' (k - 1)).mp
+  have htupper := (zz0i hp (M + 1) hu ht' k).mp hupper
+  have htlower := (zz0i hp (M + 1) hu ht' (k - 1)).mp
     (by rw [heq]; exact hupper)
-  have hstrict := homogeneousBlockMass_strict_adjacent hp M ⟨ht'.1.le, ht'.2.le⟩
+  have hstrict := zz1g hp M ⟨ht'.1.le, ht'.2.le⟩
     ⟨hu.1.le, hu.2.le⟩ ht.2 (k - 1) htlower
     (by simpa using htupper) (by simpa using hupper)
   simp only [sub_add_cancel, heq] at hstrict
   have hadj := (mul_lt_mul_iff_right₀ hupper).mp hstrict
-  rw [show M + 2 = (M + 1) + 1 by omega, deriv_homogeneousBlockMass_succ]
+  rw [show M + 2 = (M + 1) + 1 by omega, zz09]
   exact mul_pos (by positivity) (sub_pos.mpr hadj)
 
 theorem homogeneousBlockMass_one_eq_of_deriv_eq_zero (p : ι → ℝ) (s : Finset ι)
     (u t : ℝ) (k : ℤ)
     (hd : deriv (fun v ↦ homogeneousBlockMass p s 1 v k) u = 0) :
     homogeneousBlockMass p s 1 t k = homogeneousBlockMass p s 1 u k := by
-  rw [deriv_homogeneousBlockMass_succ] at hd
-  norm_num only [homogeneousBlockMass_zero, Nat.zero_add, Nat.cast_one, one_mul] at hd
+  rw [zz09] at hd
+  norm_num only [zz0v, Nat.zero_add, Nat.cast_one, one_mul] at hd
   have heq := sub_eq_zero.mp hd
-  simp only [homogeneousBlockMass_succ, homogeneousBlockMass_zero, heq]
+  simp only [zz02, zz0v, heq]
   ring
 
 theorem homogeneousBlockMass_lt_of_critical {p : ι → ℝ} {s : Finset ι}
@@ -8113,7 +8113,7 @@ theorem homogeneousBlockMass_lt_of_critical {p : ι → ℝ} {s : Finset ι}
     (hd : deriv (fun v ↦ homogeneousBlockMass p s (M + 2) v k) u = 0) :
     homogeneousBlockMass p s (M + 2) t k < homogeneousBlockMass p s (M + 2) u k := by
   have hdiff : Differentiable ℝ (fun v ↦ homogeneousBlockMass p s (M + 2) v k) :=
-    fun v ↦ (hasDerivAt_homogeneousBlockMass p s (M + 2) v k).differentiableAt
+    fun v ↦ (zz19 p s (M + 2) v k).differentiableAt
   have hcont := hdiff.continuous
   rcases lt_or_gt_of_ne htu with htu | hut
   · have hmono : StrictMonoOn (fun v ↦ homogeneousBlockMass p s (M + 2) v k)
@@ -8121,17 +8121,17 @@ theorem homogeneousBlockMass_lt_of_critical {p : ι → ℝ} {s : Finset ι}
       apply strictMonoOn_of_deriv_pos (convex_Icc 0 u) hcont.continuousOn
       intro x hx
       rw [interior_Icc] at hx
-      exact homogeneousBlockMass_deriv_pos_before_critical hp M hu hx k hpos hd
+      exact zz1k hp M hu hx k hpos hd
     exact hmono ⟨ht.1, htu.le⟩ ⟨hu.1.le, le_rfl⟩ htu
   · have hanti : StrictAntiOn (fun v ↦ homogeneousBlockMass p s (M + 2) v k)
         (Set.Icc u 1) := by
       apply strictAntiOn_of_deriv_neg (convex_Icc u 1) hcont.continuousOn
       intro x hx
       rw [interior_Icc] at hx
-      exact homogeneousBlockMass_deriv_neg_after_critical hp M hu hx k hpos hd
+      exact zz0n hp M hu hx k hpos hd
     exact hanti ⟨le_rfl, hu.2.le⟩ ⟨hut.le, ht.2⟩ hut
 
-theorem homogeneousBlockMass_exists_critical_between {p : ι → ℝ} {s : Finset ι}
+theorem zz1s {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) (M : ℕ) {a b : ℝ}
     (ha : 0 < a) (hab : a < b) (hb : b < 1) (k : ℤ)
     (hpos : 0 < homogeneousBlockMass p s M a k)
@@ -8139,9 +8139,9 @@ theorem homogeneousBlockMass_exists_critical_between {p : ι → ℝ} {s : Finse
     ∃ u, a < u ∧ u < b ∧ 0 < homogeneousBlockMass p s M u k ∧
       deriv (fun v ↦ homogeneousBlockMass p s M v k) u = 0 := by
   have hdiff : Differentiable ℝ (fun v ↦ homogeneousBlockMass p s M v k) :=
-    fun v ↦ (hasDerivAt_homogeneousBlockMass p s M v k).differentiableAt
+    fun v ↦ (zz19 p s M v k).differentiableAt
   obtain ⟨u, hu, hd⟩ := exists_deriv_eq_zero hab hdiff.continuous.continuousOn heq
-  exact ⟨u, hu.1, hu.2, (homogeneousBlockMass_pos_iff hp M
+  exact ⟨u, hu.1, hu.2, (zz0i hp M
     ⟨ha, hab.trans hb⟩ ⟨ha.trans hu.1, hu.2.trans hb⟩ k).mp hpos, hd⟩
 
 end
@@ -8158,7 +8158,7 @@ noncomputable section
 
 variable {ι : Type*} [DecidableEq ι] {p : ι → ℝ} {s : Finset ι}
 
-theorem homogeneousBlockMass_add_prefix (M b : ℕ) {t : ℝ}
+theorem zz0o (M b : ℕ) {t : ℝ}
     (ht : 0 ≤ t ∧ t ≤ 1) (k : ℤ)
     (hprefix : ∀ j ≤ k, homogeneousBlockMass p s M t (j - 1) ≤ homogeneousBlockMass p s M t j) :
     homogeneousBlockMass p s (M + b) t k ≤ homogeneousBlockMass p s M t k ∧
@@ -8169,14 +8169,14 @@ theorem homogeneousBlockMass_add_prefix (M b : ℕ) {t : ℝ}
   | succ b ih =>
     have hadj := ih.2 k le_rfl
     constructor
-    · rw [show M + (b + 1) = (M + b) + 1 by omega, homogeneousBlockMass_succ]
+    · rw [show M + (b + 1) = (M + b) + 1 by omega, zz02]
       have hstep : (1 - t) * homogeneousBlockMass p s (M + b) t k +
           t * homogeneousBlockMass p s (M + b) t (k - 1) ≤ homogeneousBlockMass p s (M + b) t k := by
         nlinarith [mul_nonneg ht.1 (sub_nonneg.mpr hadj)]
       exact hstep.trans ih.1
     · intro j hj
       rw [show M + (b + 1) = (M + b) + 1 by omega,
-        homogeneousBlockMass_succ, homogeneousBlockMass_succ]
+        zz02, zz02]
       exact add_le_add
         (mul_le_mul_of_nonneg_left (ih.2 j hj) (sub_nonneg.mpr ht.2))
         (mul_le_mul_of_nonneg_left (ih.2 (j - 1) (by omega)) ht.1)
@@ -8188,9 +8188,9 @@ theorem homogeneousBlockMass_add_pos (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1)
   induction b with
   | zero => simpa using hk
   | succ b ih =>
-    rw [show M + (b + 1) = (M + b) + 1 by omega, homogeneousBlockMass_succ]
+    rw [show M + (b + 1) = (M + b) + 1 by omega, zz02]
     exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.mpr ht.2) ih)
-      (mul_nonneg ht.1.le (homogeneousBlockMass_nonneg hp _ ⟨ht.1.le, ht.2.le⟩ _))
+      (mul_nonneg ht.1.le (zz03 hp _ ⟨ht.1.le, ht.2.le⟩ _))
 
 theorem homogeneousBlockMass_lt_after_nonpos (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1)
     (M : ℕ) {v a : ℝ} (hv : 0 < v) (hva : v < a) (ha : a < 1) (k : ℤ)
@@ -8198,7 +8198,7 @@ theorem homogeneousBlockMass_lt_after_nonpos (hp : ∀ i ∈ s, 0 ≤ p i ∧ p 
     (hd : deriv (fun t ↦ homogeneousBlockMass p s (M + 2) t k) v ≤ 0) :
     homogeneousBlockMass p s (M + 2) a k < homogeneousBlockMass p s (M + 2) v k := by
   have hdiff : Differentiable ℝ (fun t ↦ homogeneousBlockMass p s (M + 2) t k) :=
-    fun t ↦ (hasDerivAt_homogeneousBlockMass p s _ t k).differentiableAt
+    fun t ↦ (zz19 p s _ t k).differentiableAt
   have hanti : AntitoneOn (fun t ↦ homogeneousBlockMass p s (M + 2) t k) (Icc v a) := by
     apply antitoneOn_of_deriv_nonpos (convex_Icc v a) hdiff.continuous.continuousOn hdiff.differentiableOn
     intro t ht
@@ -8208,7 +8208,7 @@ theorem homogeneousBlockMass_lt_after_nonpos (hp : ∀ i ∈ s, 0 ≤ p i ∧ p 
   have hle := hanti ⟨le_rfl, hva.le⟩ ⟨hva.le, le_rfl⟩ hva.le
   apply lt_of_le_of_ne hle
   intro heq
-  obtain ⟨u, hvu, hua, hupos, hdu⟩ := homogeneousBlockMass_exists_critical_between hp _ hv hva ha k hk heq.symm
+  obtain ⟨u, hvu, hua, hupos, hdu⟩ := zz1s hp _ hv hva ha k hk heq.symm
   have hlt := homogeneousBlockMass_lt_of_critical hp M ⟨hv.trans hvu, hua.trans ha⟩
     ⟨hv.le, (hva.trans ha).le⟩ hvu.ne k hupos hdu
   exact not_lt_of_ge (hanti ⟨le_rfl, hva.le⟩ ⟨hvu.le, hua.le⟩ hvu.le) hlt
@@ -8218,11 +8218,11 @@ theorem homogeneousBlockMass_succ_adjacent_lt_of_tie
     (ht : 0 < t ∧ t ≤ 1) (k : ℤ) (hk : 0 < homogeneousBlockMass p s M t k)
     (heq : homogeneousBlockMass p s M t (k - 1) = homogeneousBlockMass p s M t k) :
     homogeneousBlockMass p s (M + 1) t (k - 1) < homogeneousBlockMass p s (M + 1) t k := by
-  have hlc := homogeneousBlockMass_strictLogConcavity hp M ⟨ht.1.le, ht.2⟩ (k - 1)
+  have hlc := zz2b hp M ⟨ht.1.le, ht.2⟩ (k - 1)
     (by rw [heq]; exact hk)
   simp only [sub_add_cancel, heq, pow_two] at hlc
   have hprev := (mul_lt_mul_iff_left₀ hk).mp hlc
-  simp only [homogeneousBlockMass_succ, heq]
+  simp only [zz02, heq]
   nlinarith [mul_pos ht.1 (sub_pos.mpr hprev)]
 
 theorem lower_two_values_block_lt (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1)
@@ -8240,29 +8240,29 @@ theorem lower_two_values_block_lt (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1)
     have hconst := homogeneousBlockMass_one_eq_of_deriv_eq_zero p s v a k hd
     have hk1 : 0 < homogeneousBlockMass p s 1 a k := by rwa [hconst]
     have htie : pbMassIntOn p s (k - 1) = pbMassIntOn p s k := by
-      simpa only [deriv_homogeneousBlockMass_succ, homogeneousBlockMass_zero,
+      simpa only [zz09, zz0v,
         Nat.zero_add, Nat.cast_one, one_mul, sub_eq_zero] using hd
     have hk0 : 0 < homogeneousBlockMass p s 0 a k := by
-      simpa only [homogeneousBlockMass_succ, homogeneousBlockMass_zero, htie,
+      simpa only [zz02, zz0v, htie,
         show (1 - a) * pbMassIntOn p s k + a * pbMassIntOn p s k = pbMassIntOn p s k by ring] using hk1
     have hadj := homogeneousBlockMass_succ_adjacent_lt_of_tie hp 0 ⟨ha'.1, ha.le⟩ k hk0 htie
-    have hprefix := (homogeneousBlockMass_cross hp 1 ha0).prefix_order
-      (homogeneousBlockMass_nonneg hp 1 ha0) hk1 hadj.le
+    have hprefix := (zz0e hp 1 ha0).prefix_order
+      (zz03 hp 1 ha0) hk1 hadj.le
     have hlt : homogeneousBlockMass p s 2 a k < homogeneousBlockMass p s 1 a k := by
-      rw [show 2 = 1 + 1 by rfl, homogeneousBlockMass_succ]
+      rw [show 2 = 1 + 1 by rfl, zz02]
       nlinarith [mul_pos ha'.1 (sub_pos.mpr hadj)]
-    have hprefix2 := (homogeneousBlockMass_add_prefix 1 1 ha0 k hprefix).2
-    have hle := (homogeneousBlockMass_add_prefix 2 (b - 1) ha0 k hprefix2).1
+    have hprefix2 := (zz0o 1 1 ha0 k hprefix).2
+    have hle := (zz0o 2 (b - 1) ha0 k hprefix2).1
     rw [show 2 + (b - 1) = 1 + b by omega] at hle
     exact (hle.trans_lt hlt).trans_eq hconst
   · obtain ⟨L, rfl⟩ : ∃ L, M = L + 2 := ⟨M - 2, by omega⟩
     have hlt := homogeneousBlockMass_lt_of_critical hp L hv' ha0 hva.ne' k hk hd
-    have hpos := (homogeneousBlockMass_pos_iff hp (L + 2) hv' ha' k).mp hk
-    have hder := homogeneousBlockMass_deriv_neg_after_critical hp L hv' ⟨hva, ha⟩ k hk hd
+    have hpos := (zz0i hp (L + 2) hv' ha' k).mp hk
+    have hder := zz0n hp L hv' ⟨hva, ha⟩ k hk hd
     have hadj := homogeneousBlockMass_adjacent_le_of_deriv_nonpos hp (L + 1) ha0 k hpos hder.le
-    have hprefix := (homogeneousBlockMass_cross hp (L + 2) ha0).prefix_order
-      (homogeneousBlockMass_nonneg hp (L + 2) ha0) hpos hadj
-    exact (homogeneousBlockMass_add_prefix (L + 2) b ha0 k hprefix).1.trans_lt hlt
+    have hprefix := (zz0e hp (L + 2) ha0).prefix_order
+      (zz03 hp (L + 2) ha0) hpos hadj
+    exact (zz0o (L + 2) b ha0 k hprefix).1.trans_lt hlt
 
 theorem lower_positive_and_zero_block_lt (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1)
     {M b : ℕ} (hM : 1 ≤ M) (hb : 1 ≤ b) (hr : 3 ≤ M + b) {v a : ℝ}
@@ -8273,15 +8273,15 @@ theorem lower_positive_and_zero_block_lt (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i �
   have hv' : 0 < v ∧ v < 1 := ⟨hv, hva.trans ha⟩
   have hv0 : 0 ≤ v ∧ v ≤ 1 := ⟨hv.le, (hva.trans ha).le⟩
   have hadj : homogeneousBlockMass p s (M - 1) v (k - 1) ≤ homogeneousBlockMass p s (M - 1) v k := by
-    rw [show M = (M - 1) + 1 by omega, homogeneousBlockMass_succ] at hzero
+    rw [show M = (M - 1) + 1 by omega, zz02] at hzero
     simp only [Nat.add_sub_cancel] at hzero
     nlinarith
-  have hprefix := (homogeneousBlockMass_cross hp (M - 1) hv0).prefix_order
-    (homogeneousBlockMass_nonneg hp (M - 1) hv0) hk hadj
-  have hle := (homogeneousBlockMass_add_prefix (M - 1) b hv0 k hprefix).1
+  have hprefix := (zz0e hp (M - 1) hv0).prefix_order
+    (zz03 hp (M - 1) hv0) hk hadj
+  have hle := (zz0o (M - 1) b hv0 k hprefix).1
   have hpos := homogeneousBlockMass_add_pos hp (M - 1) b hv' k hk
   rw [show M - 1 + b = M + b - 1 by omega] at hle hpos
-  have hdeleted := (homogeneousBlockMass_add_prefix (M - 1) (b - 1) hv0 k hprefix).2 k le_rfl
+  have hdeleted := (zz0o (M - 1) (b - 1) hv0 k hprefix).2 k le_rfl
   have hd : deriv (fun t ↦ homogeneousBlockMass p s (M + b - 1) t k) v ≤ 0 := by
     rw [deriv_homogeneousBlockMass]
     apply mul_nonpos_of_nonneg_of_nonpos (by positivity)
@@ -8332,13 +8332,13 @@ variable {ι : Type*} [DecidableEq ι]
 def randomizedMassIntOn (p : ι → ℝ) (s : Finset ι) (w : ℝ) (k : ℤ) : ℝ :=
   bernoulliConvolve (pbMassIntOn p s) w k
 
-@[simp] theorem randomizedMassIntOn_natCast (p : ι → ℝ) (s : Finset ι) (w : ℝ) (k : ℕ) :
+@[simp] theorem zz13 (p : ι → ℝ) (s : Finset ι) (w : ℝ) (k : ℕ) :
     randomizedMassIntOn p s w k = randomizedSlopeOn p s w k := by
   cases k with
   | zero => simp [randomizedMassIntOn, bernoulliConvolve, randomizedSlopeOn, pbMassIntOn]
   | succ k =>
     have heq : ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) := by omega
-    simp only [randomizedMassIntOn, bernoulliConvolve, heq, pbMassIntOn_natCast,
+    simp only [randomizedMassIntOn, bernoulliConvolve, heq, zz04,
       randomizedSlopeOn, Nat.succ_ne_zero, ite_false, Nat.add_sub_cancel]
 
 theorem randomizedMassIntOn_of_neg (p : ι → ℝ) (s : Finset ι) (w : ℝ)
@@ -8346,42 +8346,42 @@ theorem randomizedMassIntOn_of_neg (p : ι → ℝ) (s : Finset ι) (w : ℝ)
   simp [randomizedMassIntOn, bernoulliConvolve, pbMassIntOn_of_neg p s hk,
     pbMassIntOn_of_neg p s (by omega : k - 1 < 0)]
 
-theorem randomizedMassIntOn_insert (p : ι → ℝ) {s : Finset ι} {i : ι}
+theorem zz0d (p : ι → ℝ) {s : Finset ι} {i : ι}
     (hi : i ∉ s) (w : ℝ) (k : ℤ) :
     randomizedMassIntOn p (insert i s) w k =
       (1 - p i) * randomizedMassIntOn p s w k +
         p i * randomizedMassIntOn p s w (k - 1) := by
-  simp only [randomizedMassIntOn, bernoulliConvolve, pbMassIntOn_insert p hi]
+  simp only [randomizedMassIntOn, bernoulliConvolve, zz05 p hi]
   ring
 
 theorem randomizedMassIntOn_nonneg {p : ι → ℝ} {s : Finset ι}
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) {w : ℝ} (hw0 : 0 ≤ w) (hw1 : w ≤ 1)
     (k : ℤ) : 0 ≤ randomizedMassIntOn p s w k :=
-  bernoulliConvolve_nonneg (pbMassIntOn_nonneg hp) hw0 hw1 k
+  zz2o (zz0f hp) hw0 hw1 k
 
 theorem randomizedMassIntOn_cross {p : ι → ℝ} (s : Finset ι)
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) {w : ℝ} (hw0 : 0 ≤ w) (hw1 : w ≤ 1) :
     MassCrossInequalities (randomizedMassIntOn p s w) :=
-  (pbMassIntOn_cross s hp).convolve hw0 (sub_nonneg.mpr hw1)
+  (zz1d s hp).convolve hw0 (sub_nonneg.mpr hw1)
 
-theorem randomizedMassIntOn_strictLogConcavity {p : ι → ℝ} (s : Finset ι)
+theorem zz2g {p : ι → ℝ} (s : Finset ι)
     (hp : ∀ i ∈ s, 0 ≤ p i ∧ p i ≤ 1) {w : ℝ} (hw0 : 0 ≤ w) (hw1 : w ≤ 1) :
     StrictMassLogConcavity (randomizedMassIntOn p s w) :=
-  StrictMassLogConcavity.convolve (pbMassIntOn_nonneg hp) (pbMassIntOn_cross s hp)
-    (pbMassIntOn_strictLogConcavity s hp) hw0 (sub_nonneg.mpr hw1)
+  StrictMassLogConcavity.convolve (zz0f hp) (zz1d s hp)
+    (zz0p s hp) hw0 (sub_nonneg.mpr hw1)
 
-theorem randomizedCoefficientOn_eq_int (p : ι → ℝ) (s : Finset ι) (w : ℝ) (k : ℕ) :
+theorem zz1e (p : ι → ℝ) (s : Finset ι) (w : ℝ) (k : ℕ) :
     randomizedCoefficientOn p s w k =
       randomizedMassIntOn p s w ((k : ℤ) - 1) - randomizedMassIntOn p s w k := by
   cases k with
   | zero =>
     have hz : randomizedMassIntOn p s w (0 : ℤ) = randomizedSlopeOn p s w 0 :=
-      randomizedMassIntOn_natCast p s w 0
+      zz13 p s w 0
     simp [randomizedCoefficientOn, randomizedMassIntOn_of_neg, hz]
   | succ k =>
     have heq : ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) := by omega
     simp only [randomizedCoefficientOn, Nat.succ_ne_zero, ite_false, Nat.add_sub_cancel,
-      heq, randomizedMassIntOn_natCast]
+      heq, zz13]
 
 variable {n : ℕ} {q : Fin n → ℝ}
 
@@ -8395,11 +8395,11 @@ theorem not_three_distinct_of_equal_positive_gradients (hq : ValidParameters q)
   have hil : i ≠ l := fun heq ↦ hilq (congrArg q heq)
   have hjl : j ≠ l := fun heq ↦ hjlq (congrArg q heq)
   have hCij : randomizedMixedCoefficient q w k i j = 0 := by
-    have hd := randomizedGradient_sub q hij w k
+    have hd := zz0x q hij w k
     rw [hGi, hGj, sub_self] at hd
     exact (mul_eq_zero.mp hd.symm).resolve_left (sub_ne_zero.mpr hijq.symm)
   have hCil : randomizedMixedCoefficient q w k i l = 0 := by
-    have hd := randomizedGradient_sub q hil w k
+    have hd := zz0x q hil w k
     rw [hGi, hGl, sub_self] at hd
     exact (mul_eq_zero.mp hd.symm).resolve_left (sub_ne_zero.mpr hilq.symm)
   let s := (((univ : Finset (Fin n)).erase i).erase j).erase l
@@ -8422,8 +8422,8 @@ theorem not_three_distinct_of_equal_positive_gradients (hq : ValidParameters q)
   have heq (t : Fin n) (ht : t ∉ s) :
       randomizedCoefficientOn q (insert t s) w k =
         (1 - q t) * (Y - Z) + q t * (X - Y) := by
-    rw [randomizedCoefficientOn_eq_int, randomizedMassIntOn_insert q ht,
-      randomizedMassIntOn_insert q ht]
+    rw [zz1e, zz0d q ht,
+      zz0d q ht]
     dsimp [X, Y, Z]
     rw [show (k : ℤ) - 1 - 1 = (k : ℤ) - 2 by omega]
     ring
@@ -8441,9 +8441,9 @@ theorem not_three_distinct_of_equal_positive_gradients (hq : ValidParameters q)
   have hXY : X = Y := by linarith
   have hgrad : randomizedGradient q w k i = Y := by
     change randomizedSlopeOn q (univ.erase i) w k = Y
-    rw [← randomizedMassIntOn_natCast, ← hsi,
-      randomizedMassIntOn_insert q (by simp [hjl, hj]),
-      randomizedMassIntOn_insert q hl, randomizedMassIntOn_insert q hl]
+    rw [← zz13, ← hsi,
+      zz0d q (by simp [hjl, hj]),
+      zz0d q hl, zz0d q hl]
     change (1 - q j) * ((1 - q l) * Z + q l * Y) +
       q j * ((1 - q l) * Y + q l * randomizedMassIntOn q s w ((k : ℤ) - 1 - 1)) = Y
     rw [show (k : ℤ) - 1 - 1 = (k : ℤ) - 2 by omega]
@@ -8452,7 +8452,7 @@ theorem not_three_distinct_of_equal_positive_gradients (hq : ValidParameters q)
     rw [hXY, ← hYZ]
     ring
   have hY : 0 < Y := by linarith
-  have hLC := randomizedMassIntOn_strictLogConcavity s (fun t _ ↦ hq t) hw0 hw1
+  have hLC := zz2g s (fun t _ ↦ hq t) hw0 hw1
     ((k : ℤ) - 1) hY
   have hcast : (k : ℤ) - 1 + 1 = (k : ℤ) := by omega
   have hcast' : (k : ℤ) - 1 - 1 = (k : ℤ) - 2 := by omega
@@ -8489,7 +8489,7 @@ theorem randomizedMassIntOn_union_zero (p : ι → ℝ) (S Z : Finset ι) (w : �
     by_cases him : i ∈ S ∪ Z
     · rw [insert_eq_of_mem him]
       exact ih (fun j hj ↦ hz j (mem_insert_of_mem hj))
-    · rw [randomizedMassIntOn_insert p him, hz i (mem_insert_self _ _)]
+    · rw [zz0d p him, hz i (mem_insert_self _ _)]
       simp only [sub_zero, one_mul, zero_mul, add_zero]
       exact ih (fun j hj ↦ hz j (mem_insert_of_mem hj))
 
@@ -8497,12 +8497,12 @@ theorem randomizedMassIntOn_common (p : ι → ℝ) (C : Finset ι) (w : ℝ)
     (hc : ∀ i ∈ C, p i = w) (k : ℤ) :
     randomizedMassIntOn p C w k =
       pbMassIntOn (fun _ : Fin (C.card + 1) ↦ w) univ k := by
-  rw [← homogeneousBlockMass_empty_eq_pbMassInt p]
+  rw [← zz12 p]
   induction C using Finset.induction_on generalizing k with
-  | empty => simp [randomizedMassIntOn, bernoulliConvolve, homogeneousBlockMass_succ]
+  | empty => simp [randomizedMassIntOn, bernoulliConvolve, zz02]
   | @insert i C hi ih =>
-    rw [card_insert_of_notMem hi, randomizedMassIntOn_insert p hi, hc i (mem_insert_self _ _),
-      homogeneousBlockMass_succ]
+    rw [card_insert_of_notMem hi, zz0d p hi, hc i (mem_insert_self _ _),
+      zz02]
     rw [ih (fun j hj ↦ hc j (mem_insert_of_mem hj)), ih (fun j hj ↦ hc j (mem_insert_of_mem hj))]
 
 theorem randomizedMassIntOn_common_union (p : ι → ℝ) (C H : Finset ι) (w t : ℝ)
@@ -8514,9 +8514,9 @@ theorem randomizedMassIntOn_common_union (p : ι → ℝ) (C H : Finset ι) (w t
     have hiC : i ∉ C := fun hic ↦ disjoint_left.mp hdisj hic (mem_insert_self _ _)
     have hdisj' : Disjoint C H := hdisj.mono_right (subset_insert _ _)
     have hh' : ∀ j ∈ H, p j = t := fun j hj ↦ hh j (mem_insert_of_mem hj)
-    rw [union_insert, randomizedMassIntOn_insert p (by simp [hiC, hi]),
+    rw [union_insert, zz0d p (by simp [hiC, hi]),
       hh i (mem_insert_self _ _), card_insert_of_notMem hi]
-    simp only [binomialBackgroundMass, homogeneousBlockMass_succ]
+    simp only [binomialBackgroundMass, zz02]
     rw [ih hdisj' hh', ih hdisj' hh']
     rfl
 
@@ -8533,24 +8533,24 @@ theorem binomialBackgroundMass_eq_insert_common (p : ι → ℝ) (C : Finset ι)
     binomialBackgroundMass C.card w M t k = homogeneousBlockMass p (insert z C) M t k := by
   induction M generalizing k with
   | zero =>
-    simp only [binomialBackgroundMass, homogeneousBlockMass_zero]
-    rw [← homogeneousBlockMass_empty_eq_pbMassInt p]
-    have hh := homogeneousBlockMass_eq_union p ∅ (insert z C) (by simp) w
+    simp only [binomialBackgroundMass, zz0v]
+    rw [← zz12 p]
+    have hh := zz2p p ∅ (insert z C) (by simp) w
       (fun i hi ↦ by rcases mem_insert.mp hi with rfl | hi; exact hzv; exact hc i hi) k
     rw [card_insert_of_notMem hz] at hh
     simpa using hh
   | succ M ih =>
-    simp only [binomialBackgroundMass, homogeneousBlockMass_succ] at ih ⊢
+    simp only [binomialBackgroundMass, zz02] at ih ⊢
     rw [ih, ih]
 
 variable {n : ℕ}
 
-theorem randomizedGradient_pattern (p : Fin n → ℝ) (C H Z : Finset (Fin n)) (i : Fin n)
+theorem zz0q (p : Fin n → ℝ) (C H Z : Finset (Fin n)) (i : Fin n)
     (w t : ℝ) (k : ℕ) (hpart : univ.erase i = C ∪ H ∪ Z)
     (hdisj : Disjoint C H) (hc : ∀ j ∈ C, p j = w) (hh : ∀ j ∈ H, p j = t)
     (hz : ∀ j ∈ Z, p j = 0) :
     randomizedGradient p w k i = binomialBackgroundMass C.card w H.card t k := by
-  rw [randomizedGradient, ← randomizedMassIntOn_natCast, hpart]
+  rw [randomizedGradient, ← zz13, hpart]
   exact randomizedMassIntOn_pattern p C H Z w t hdisj hc hh hz k
 
 theorem randomizedMixedCoefficient_pattern (p : Fin n → ℝ) (C H Z : Finset (Fin n))
@@ -8560,7 +8560,7 @@ theorem randomizedMixedCoefficient_pattern (p : Fin n → ℝ) (C H Z : Finset (
     randomizedMixedCoefficient p w k i j =
       binomialBackgroundMass C.card w H.card t ((k : ℤ) - 1) -
         binomialBackgroundMass C.card w H.card t k := by
-  rw [randomizedMixedCoefficient, randomizedCoefficientOn_eq_int, hpart]
+  rw [randomizedMixedCoefficient, zz1e, hpart]
   rw [randomizedMassIntOn_pattern p C H Z w t hdisj hc hh hz,
     randomizedMassIntOn_pattern p C H Z w t hdisj hc hh hz]
 
@@ -8577,8 +8577,8 @@ theorem not_two_positive_coordinate_pattern (p q : Fin n → ℝ)
     (hqiGrad : randomizedGradient q w k i = c)
     (hqHGrad : ∀ l ∈ H, randomizedGradient q w k l = c) : False := by
   have hdel : univ.erase i = C ∪ H ∪ Z := by rw [hpart, erase_insert hi]
-  have hvg := randomizedGradient_pattern q C H Z i w v k hdel hCH hqC hqH hqZ
-  have hag := randomizedGradient_pattern p C (H ∪ Z) ∅ i w a k
+  have hvg := zz0q q C H Z i w v k hdel hCH hqC hqH hqZ
+  have hag := zz0q p C (H ∪ Z) ∅ i w a k
     (by simpa [union_assoc] using hdel) (disjoint_union_right.mpr ⟨hCH, hCZ⟩)
     hpC hpI (by simp)
   rw [card_union_of_disjoint hHZ] at hag
@@ -8592,7 +8592,7 @@ theorem not_two_positive_coordinate_pattern (p q : Fin n → ℝ)
     (hCH.mono_right (erase_subset _ _)) hqC
     (fun l hl ↦ hqH l (mem_erase.mp hl).2) hqZ
   rw [card_erase_of_mem hj] at hcoef
-  have hgrad := randomizedGradient_sub q hij w k
+  have hgrad := zz0x q hij w k
   rw [hqiGrad, hqHGrad j hj, hqH j hj, hqi, sub_self] at hgrad
   have hcoef0 : randomizedMixedCoefficient q w k i j = 0 :=
     (mul_eq_zero.mp hgrad.symm).resolve_left (sub_pos.mpr huv).ne'
@@ -8627,12 +8627,12 @@ theorem not_positive_zero_coordinate_pattern (p q : Fin n → ℝ)
     rw [hpart, erase_union_distrib, erase_union_distrib, erase_eq_of_notMem hiC, erase_eq_of_notMem hiZ]
   have hdelj : univ.erase j = C ∪ H ∪ Z.erase j := by
     rw [hpart, erase_union_distrib, erase_union_distrib, erase_eq_of_notMem hjC, erase_eq_of_notMem hjH]
-  have hvg := randomizedGradient_pattern q C (H.erase i) Z i w v k hdeli
+  have hvg := zz0q q C (H.erase i) Z i w v k hdeli
     (hCH.mono_right (erase_subset _ _)) hqC (fun l hl ↦ hqH l (mem_erase.mp hl).2) hqZ
   rw [card_erase_of_mem hi] at hvg
-  have hzg := randomizedGradient_pattern q C H (Z.erase j) j w v k hdelj hCH hqC hqH
+  have hzg := zz0q q C H (Z.erase j) j w v k hdelj hCH hqC hqH
     (fun l hl ↦ hqZ l (mem_erase.mp hl).2)
-  have hag := randomizedGradient_pattern p C (H.erase i ∪ Z) ∅ i w a k
+  have hag := zz0q p C (H.erase i ∪ Z) ∅ i w a k
     (by simpa [union_assoc] using hdeli)
     (disjoint_union_right.mpr ⟨hCH.mono_right (erase_subset _ _), hCZ⟩)
     hpC (fun l hl ↦ hpI l (by
@@ -8832,16 +8832,16 @@ theorem homogeneous_blocks_common_multiplier_impossible
     rcases mem_insert.mp hi with rfl | hi
     · rw [hpz]; exact ⟨hw0.le,hw1.le⟩
     · exact hp i hi
-  have hapos := (homogeneousBlockMass_pos_iff hp (M+2) hb ha k).mp hbk
+  have hapos := (zz0i hp (M+2) hb ha k).mp hbk
   have hgpos : 0 < homogeneousBlockMass p (insert z s) (M+2) b k := by
     rw [homogeneousBlockMass_insert p hz,hpz]
     exact add_pos (mul_pos (sub_pos.mpr hw1) hbk) (mul_pos hw0 hbprev)
-  obtain ⟨u,hbu,hua,hupos,hdu⟩ := homogeneousBlockMass_exists_critical_between
+  obtain ⟨u,hbu,hua,hupos,hdu⟩ := zz1s
     hps (M+2) hb0 hba ha1 k hgpos heq
   have hu : 0 < u ∧ u < 1 := ⟨hb0.trans hbu,hua.trans ha1⟩
-  have hda := homogeneousBlockMass_deriv_neg_after_critical hps M hu ⟨hua,ha1⟩ k hupos hdu
-  have hdb := homogeneousBlockMass_deriv_pos_before_critical hps M hu ⟨hb0,hbu⟩ k hupos hdu
-  rw [show M+2 = (M+1)+1 by omega,deriv_homogeneousBlockMass_succ] at hda hdb
+  have hda := zz0n hps M hu ⟨hua,ha1⟩ k hupos hdu
+  have hdb := zz1k hps M hu ⟨hb0,hbu⟩ k hupos hdu
+  rw [show M+2 = (M+1)+1 by omega,zz09] at hda hdb
   have hDa : homogeneousBlockMass p (insert z s) (M+1) a (k-1) <
       homogeneousBlockMass p (insert z s) (M+1) a k := by
     have hM : (0 : ℝ) < (M+1+1 : ℕ) := by positivity
@@ -8855,9 +8855,9 @@ theorem homogeneous_blocks_common_multiplier_impossible
     have hA : homogeneousBlockMass p s (M+2) a k ≤
         homogeneousBlockMass p s (M+2) a (k-1) := by
       nlinarith
-    have hlr := bernoulliConvolve_likelihoodRatio
-      (homogeneousBlockMass_cross hp (M+1) ⟨ha.1.le,ha.2.le⟩) hwa.le (k-1) k (by omega)
-    have hDa0 := homogeneousBlockMass_nonneg hps (M+1) ⟨ha.1.le,ha.2.le⟩ (k-1)
+    have hlr := zz0w
+      (zz0e hp (M+1) ⟨ha.1.le,ha.2.le⟩) hwa.le (k-1) k (by omega)
+    have hDa0 := zz03 hps (M+1) ⟨ha.1.le,ha.2.le⟩ (k-1)
     have hDa1 : 0 < homogeneousBlockMass p (insert z s) (M+1) a k := hDa0.trans_lt hDa
     have hform (l : ℤ) : bernoulliConvolve (homogeneousBlockMass p s (M+1) a) w l =
         homogeneousBlockMass p (insert z s) (M+1) a l := by
@@ -8873,8 +8873,8 @@ theorem homogeneous_blocks_common_multiplier_impossible
     · have hbw' : b < w := hba.trans_le haw
       have hB : homogeneousBlockMass p s (M+2) b (k-1) ≤
           homogeneousBlockMass p s (M+2) b k := by nlinarith
-      have hlr := bernoulliConvolve_likelihoodRatio
-        (homogeneousBlockMass_cross hp (M+1) ⟨hb.1.le,hb.2.le⟩) hbw'.le (k-1) k (by omega)
+      have hlr := zz0w
+        (zz0e hp (M+1) ⟨hb.1.le,hb.2.le⟩) hbw'.le (k-1) k (by omega)
       have hform (l : ℤ) : bernoulliConvolve (homogeneousBlockMass p s (M+1) b) w l =
           homogeneousBlockMass p (insert z s) (M+1) b l := by
         simp only [homogeneousBlockMass_insert p hz,hpz,bernoulliConvolve]
@@ -8883,13 +8883,13 @@ theorem homogeneous_blocks_common_multiplier_impossible
         homogeneousBlockMass p s (M+2) b k ≤
         homogeneousBlockMass p (insert z s) (M+1) b k *
         homogeneousBlockMass p s (M+2) b (k-1) at hlr
-      have hDb0 := homogeneousBlockMass_nonneg hps (M+1) ⟨hb.1.le,hb.2.le⟩ k
+      have hDb0 := zz03 hps (M+1) ⟨hb.1.le,hb.2.le⟩ k
       nlinarith only [hlr, mul_pos (sub_pos.mpr hDb) hbk, mul_nonneg hDb0 (sub_nonneg.mpr hB)]
     · have hA : homogeneousBlockMass p s (M+2) a k ≤
           homogeneousBlockMass p s (M+2) a (k-1) := by nlinarith
       have hB : homogeneousBlockMass p s (M+2) b (k-1) ≤
           homogeneousBlockMass p s (M+2) b k := by nlinarith
-      have hstrict := homogeneousBlockMass_strict_adjacent hp (M+1)
+      have hstrict := zz1g hp (M+1)
         ⟨hb.1.le,hb.2.le⟩ ⟨ha.1.le,ha.2.le⟩ hba (k-1) hbprev
         (by simpa using hbk) (by simpa using hapos)
       simp only [sub_add_cancel] at hstrict
@@ -8909,12 +8909,12 @@ private theorem block_congr_background {ι : Type*} [DecidableEq ι]
     homogeneousBlockMass p s M t k = homogeneousBlockMass q s M t k := by
   induction M generalizing k with
   | zero => exact pbMassIntOn_congr h k
-  | succ M ih => simp only [homogeneousBlockMass_succ, ih]
+  | succ M ih => simp only [zz02, ih]
 
 private theorem mass_pos_interior {ι : Type*} [DecidableEq ι]
     {p : ι → ℝ} (s : Finset ι) (hp : ∀ i ∈ s, 0 < p i ∧ p i < 1)
     {k : ℕ} (hk : k ≤ s.card) : 0 < pbMassOn p s k := by
-  apply pbMassOn_positive_between s (fun i hi => ⟨(hp i hi).1.le,(hp i hi).2.le⟩)
+  apply zz0u s (fun i hi => ⟨(hp i hi).1.le,(hp i hi).2.le⟩)
     (Nat.zero_le k) hk
   · rw [pbMassOn_zero]
     exact prod_pos fun i hi => sub_pos.mpr (hp i hi).2
@@ -8928,9 +8928,9 @@ theorem IsGapMinimizer.no_common_of_changing_constants {n : ℕ} (hn : 3 ≤ n)
     (hg0 : 0 < meanGap p q) (hgn : meanGap p q < n)
     {a b : ℝ} (hpa : ∀ i, q i < p i → p i = a)
     (hqb : ∀ i, q i < p i → q i = b) : ∀ i, q i < p i := by
-  have ha := hm.upper_changing_constant_interior hn hind h hg0 hgn hpa
-  have hb := hm.lower_changing_constant_interior hn hind h hg0 hgn hqb
-  obtain ⟨i,hi⟩ := exists_strict_coordinate_of_meanGap_pos h hg0
+  have ha := hm.zz11 hn hind h hg0 hgn hpa
+  have hb := hm.zz20 hn hind h hg0 hgn hqb
+  obtain ⟨i,hi⟩ := zz08 h hg0
   have hba : b < a := by simpa only [hpa i hi,hqb i hi] using hi
   by_contra hnot
   push Not at hnot
@@ -8948,7 +8948,7 @@ theorem IsGapMinimizer.no_common_of_changing_constants {n : ℕ} (hn : 3 ≤ n)
   obtain ⟨hactive1,hwpos,hwlt,htie,_,hcmass,hparams⟩ :=
     common_coordinates_of_kkt hn hind h hm hg0 (fun j => (hbds j).1)
       (fun j => (hbds j).2) hw0 hw1 hc hactive hlast ⟨l,hlcommon⟩ hgrad
-  have hkn' : k < n := by have := ((mem_activeThresholds p q (k+1)).mp hactive1).2.1; omega
+  have hkn' : k < n := by have := ((zz01 p q (k+1)).mp hactive1).2.1; omega
   let C := (univ : Finset (Fin n)).filter (fun j => p j = q j)
   let I := positiveGapCoordinates p q
   let H := I.erase i
@@ -8974,7 +8974,7 @@ theorem IsGapMinimizer.no_common_of_changing_constants {n : ℕ} (hn : 3 ≤ n)
     rw [hC j hjC] at hh
     exact lt_irrefl _ hh
   have hcard : 2 ≤ H.card := by
-    have hh := hm.three_le_positiveGapCoordinates hn h hg0 hgn
+    have hh := hm.zz17 hn h hg0 hgn
     change 3 ≤ I.card at hh
     simpa only [H,card_erase_of_mem hiI] using (show 2 ≤ I.card-1 by omega)
   have hsize : H.card-2+2 = H.card := by omega
@@ -8987,11 +8987,11 @@ theorem IsGapMinimizer.no_common_of_changing_constants {n : ℕ} (hn : 3 ≤ n)
       (hvH : ∀ j ∈ H, v j = t) (z : ℤ) :
       homogeneousBlockMass P C H.card t z = pbMassIntOn v (univ.erase i) z := by
     rw [block_congr_background (q := v) (fun j hj => (hvC j hj).symm)]
-    rw [homogeneousBlockMass_eq_union v C H hdisj t hvH,← hpart]
+    rw [zz2p v C H hdisj t hvH,← hpart]
   have gradbridge (v : Fin n → ℝ) (t : ℝ) (hvC : ∀ j ∈ C, v j = w)
       (hvH : ∀ j ∈ H, v j = t) :
       homogeneousBlockMass P (insert i C) H.card t k = randomizedGradient v w k i := by
-    rw [randomizedGradient_pattern v C H ∅ i w t k (by simpa using hpart)
+    rw [zz0q v C H ∅ i w t k (by simpa using hpart)
       hdisj hvC hvH (by simp)]
     exact (binomialBackgroundMass_eq_insert_common P C hiC w (fun _ _ => rfl) rfl _ _ _).symm
   have hgP : randomizedGradient p w k i = c := (hchanging i hi).2.2.1 (by rw [hpa i hi]; exact ha.2)
@@ -9004,15 +9004,15 @@ theorem IsGapMinimizer.no_common_of_changing_constants {n : ℕ} (hn : 3 ≤ n)
     · rw [hqb j hlt]; exact hb
   have hpred : (k : ℤ)-1 = ((k-1 : ℕ) : ℤ) := by omega
   have hpos (z : ℕ) (hz : z ≤ n-1) : 0 < homogeneousBlockMass P C H.card b z := by
-    rw [bridge q b hcQ hhQ,pbMassIntOn_natCast]
+    rw [bridge q b hcQ hhQ,zz04]
     exact mass_pos_interior _ (fun j _ => hqinterior j) (by simpa using hz)
   have hnu (v : Fin n → ℝ) (t : ℝ) (hvi : v i = t)
       (hvC : ∀ j ∈ C, v j = w) (hvH : ∀ j ∈ H, v j = t)
       (hgv : randomizedGradient v w k i = c) (hmv : c ≤ pbMass v k) :
       0 ≤ (t-w) * (homogeneousBlockMass P C H.card t ((k : ℤ)-1) -
         homogeneousBlockMass P C H.card t k) := by
-    rw [hpred,bridge v t hvC hvH,bridge v t hvC hvH,pbMassIntOn_natCast,pbMassIntOn_natCast]
-    have hrec := pbMass_delete_succ v i (k-1)
+    rw [hpred,bridge v t hvC hvH,bridge v t hvC hvH,zz04,zz04]
+    have hrec := zz2t v i (k-1)
     rw [show k-1+1=k by omega,hvi] at hrec
     simp only [randomizedGradient,randomizedSlopeOn,show k ≠ 0 by omega,ite_false] at hgv
     nlinarith only [hrec,hgv,hmv]
@@ -9054,16 +9054,16 @@ theorem randomized_double_delete_masses_eq {w c : ℝ} (k : ℕ) {i j : Fin n}
       randomizedMassIntOn q ((univ.erase i).erase j) w k = c := by
   have hij : i ≠ j := fun heq ↦ hneq (congrArg q heq)
   have hC : randomizedMixedCoefficient q w k i j = 0 := by
-    have hd := randomizedGradient_sub q hij w k
+    have hd := zz0x q hij w k
     rw [hGi, hGj, sub_self] at hd
     exact (mul_eq_zero.mp hd.symm).resolve_left (sub_ne_zero.mpr hneq.symm)
-  have hgrad := randomizedGradient_eq_double_delete q hij w k
+  have hgrad := zz0j q hij w k
   rw [hGi, hC, mul_zero, add_zero] at hgrad
   have hB : randomizedMassIntOn q ((univ.erase i).erase j) w k = c := by
-    rw [randomizedMassIntOn_natCast]
+    rw [zz13]
     exact hgrad.symm
   change randomizedCoefficientOn q ((univ.erase i).erase j) w k = 0 at hC
-  rw [randomizedCoefficientOn_eq_int, hB] at hC
+  rw [zz1e, hB] at hC
   exact ⟨by linarith, hB⟩
 
 theorem randomizedMixedCoefficient_neg_of_repeated_smaller (hq : ValidParameters q)
@@ -9087,16 +9087,16 @@ theorem randomizedMixedCoefficient_neg_of_repeated_smaller (hq : ValidParameters
   let f := randomizedMassIntOn q s w
   have hconv (t : Fin n) (ht : t ∉ s) (a : ℤ) :
       randomizedMassIntOn q (insert t s) w a = bernoulliConvolve f (q t) a := by
-    exact randomizedMassIntOn_insert q ht w a
+    exact zz0d q ht w a
   obtain ⟨hA, hB⟩ := randomized_double_delete_masses_eq k hlt.ne hGi hGl
   rw [← hsil, hconv j hj] at hA hB
   have hApos : 0 < bernoulliConvolve f (q j) ((k : ℤ) - 1) := by rwa [hA]
   have hBpos : 0 < bernoulliConvolve f (q j) ((k : ℤ) - 1 + 1) := by
     simpa only [sub_add_cancel] using (hB ▸ hc : 0 < bernoulliConvolve f (q j) k)
-  have hdet := bernoulliConvolve_strict_adjacent
+  have hdet := zz1t
     (randomizedMassIntOn_nonneg (fun t (_ : t ∈ s) ↦ hq t) hw0 hw1)
     (randomizedMassIntOn_cross s (fun t _ ↦ hq t) hw0 hw1)
-    (randomizedMassIntOn_strictLogConcavity s (fun t _ ↦ hq t) hw0 hw1)
+    (zz2g s (fun t _ ↦ hq t) hw0 hw1)
     (hq j).1 (hq j).2 (by linarith : q j < q l) ((k : ℤ) - 1) hApos hBpos
   change bernoulliConvolve f (q l) ((k : ℤ) - 1) *
     bernoulliConvolve f (q j) ((k : ℤ) - 1 + 1) <
@@ -9105,7 +9105,7 @@ theorem randomizedMixedCoefficient_neg_of_repeated_smaller (hq : ValidParameters
   simp only [sub_add_cancel, hA, hB] at hdet
   have hsign := (mul_lt_mul_iff_left₀ hc).mp hdet
   change randomizedCoefficientOn q ((univ.erase i).erase j) w k < 0
-  rw [randomizedCoefficientOn_eq_int, ← hsij, hconv l hl, hconv l hl]
+  rw [zz1e, ← hsij, hconv l hl, hconv l hl]
   exact sub_neg.mpr hsign
 
 theorem double_deleted_second_difference_ne_zero (hq : ValidParameters q)
@@ -9133,7 +9133,7 @@ theorem double_deleted_second_difference_ne_zero (hq : ValidParameters q)
   have hXY' : X = Y := by linarith
   have hY : Y = c := by rw [← hYZ] at hB; nlinarith [hB]
   have hpos : 0 < pbMassIntOn q s ((k : ℤ) - 1) := by change 0 < Y; rwa [hY]
-  have hLC := pbMassIntOn_strictLogConcavity s (fun t _ ↦ hq t) ((k : ℤ) - 1) hpos
+  have hLC := zz0p s (fun t _ ↦ hq t) ((k : ℤ) - 1) hpos
   rw [show (k : ℤ) - 1 - 1 = (k : ℤ) - 2 by omega,
     show (k : ℤ) - 1 + 1 = (k : ℤ) by omega] at hLC
   change X * Z < Y ^ 2 at hLC
@@ -9229,13 +9229,13 @@ noncomputable section
 
 variable {ι : Type*} [DecidableEq ι]
 
-theorem randomizedCoefficientOn_insert (p : ι → ℝ) {s : Finset ι} {i : ι}
+theorem zz2d (p : ι → ℝ) {s : Finset ι} {i : ι}
     (hi : i ∉ s) (w : ℝ) {k : ℕ} (hk : 1 ≤ k) :
     randomizedCoefficientOn p (insert i s) w k = randomizedCoefficientOn p s w k +
       p i * (randomizedCoefficientOn p s w (k - 1) - randomizedCoefficientOn p s w k) := by
   unfold randomizedCoefficientOn
   simp only [show k ≠ 0 by omega, ite_false]
-  rw [randomizedSlopeOn_insert p hi, randomizedSlopeOn_insert p hi]
+  rw [zz0l p hi, zz0l p hi]
   unfold randomizedCoefficientOn
   simp only [show k ≠ 0 by omega, ite_false]
   ring
@@ -9248,9 +9248,9 @@ theorem randomizedTailOn_insert_three (p : ι → ℝ) {s : Finset ι} {i j l : 
       (p i * p j + p i * p l + p j * p l) * randomizedCoefficientOn p s w k +
       p i * p j * p l *
         (randomizedCoefficientOn p s w (k - 1) - randomizedCoefficientOn p s w k) := by
-  rw [randomizedTailOn_insert_insert p (by simp [hi, hil]) (by simp [hj, hjl]) hij,
-    randomizedTailOn_insert p hl, randomizedSlopeOn_insert p hl,
-    randomizedCoefficientOn_insert p hl w hk]
+  rw [zz2c p (by simp [hi, hil]) (by simp [hj, hjl]) hij,
+    zz1w p hl, zz0l p hl,
+    zz2d p hl w hk]
   ring
 
 theorem pbMassIntOn_insert_three (p : ι → ℝ) {s : Finset ι} {i j l : ι}
@@ -9264,8 +9264,8 @@ theorem pbMassIntOn_insert_three (p : ι → ℝ) {s : Finset ι} {i j l : ι}
       p i * p j * p l *
         (pbMassIntOn p s (k - 3) - 3 * pbMassIntOn p s (k - 2) +
           3 * pbMassIntOn p s (k - 1) - pbMassIntOn p s k) := by
-  simp only [pbMassIntOn_insert p (by simp [hi, hij, hil] : i ∉ insert j (insert l s)),
-    pbMassIntOn_insert p (by simp [hj, hjl] : j ∉ insert l s), pbMassIntOn_insert p hl]
+  simp only [zz05 p (by simp [hi, hij, hil] : i ∉ insert j (insert l s)),
+    zz05 p (by simp [hj, hjl] : j ∉ insert l s), zz05 p hl]
   rw [show k - 1 - 1 = k - 2 by omega, show k - 2 - 1 = k - 3 by omega]
   ring
 
@@ -9297,7 +9297,7 @@ private theorem SplitPerturbation_randomizedTailOn_congr' {p q : Fin n → ℝ} 
 private theorem SplitPerturbation_randomizedSlopeOn_congr' {p q : Fin n → ℝ} {s : Finset (Fin n)}
     (h : ∀ t ∈ s, p t = q t) (w : ℝ) (k : ℕ) :
     randomizedSlopeOn p s w k = randomizedSlopeOn q s w k := by
-  simp only [randomizedSlopeOn, pbMassOn_congr h]
+  simp only [randomizedSlopeOn, zz2l h]
 
 private theorem SplitPerturbation_randomizedCoefficientOn_congr' {p q : Fin n → ℝ} {s : Finset (Fin n)}
     (h : ∀ t ∈ s, p t = q t) (w : ℝ) (k : ℕ) :
@@ -9342,17 +9342,17 @@ theorem randomizedTail_splitTransfer (q : Fin n → ℝ) {i j l : Fin n}
   have hfull : insert i (insert j (insert l s)) = univ := by
     rw [hsij, insert_erase (by simp [hij.symm]), insert_erase (mem_univ i)]
   have hCil : randomizedMixedCoefficient q w k i l = 0 := by
-    have hd := randomizedGradient_sub q hil w k
+    have hd := zz0x q hil w k
     rw [hGi, hGl, sub_self] at hd
     exact (mul_eq_zero.mp hd.symm).resolve_left (sub_ne_zero.mpr hneq.symm)
   change randomizedCoefficientOn q ((univ.erase i).erase l) w k = 0 at hCil
-  rw [← hsil, randomizedCoefficientOn_insert q hj w hk, ← heq] at hCil
+  rw [← hsil, zz2d q hj w hk, ← heq] at hCil
   have hbase : randomizedCoefficientOn q s w k = -q i * D := by
     change randomizedCoefficientOn q s w k + q i * D = 0 at hCil
     linarith
   have hCij : randomizedMixedCoefficient q w k i j = randomizedCoefficientOn q s w k + q l * D := by
     change randomizedCoefficientOn q ((univ.erase i).erase j) w k = _
-    rw [← hsij, randomizedCoefficientOn_insert q hl w hk]
+    rw [← hsij, zz2d q hl w hk]
   have hold := randomizedTailOn_insert_three q hi hj hl hij hil hjl w hk
   have hnew := randomizedTailOn_insert_three (splitTransfer q i j l z) hi hj hl hij hil hjl w hk
   have hcongr := splitTransfer_congr q z hi hj hl
@@ -9393,7 +9393,7 @@ theorem pbMass_splitTransfer (q : Fin n → ℝ) {i j l : Fin n}
   have hold := pbMassIntOn_insert_three q hi hj hl hij hil hjl (k : ℤ)
   have hnew := pbMassIntOn_insert_three (splitTransfer q i j l z) hi hj hl hij hil hjl (k : ℤ)
   have hcongr := splitTransfer_congr q z hi hj hl
-  rw [hfull, pbMassIntOn_natCast] at hold hnew
+  rw [hfull, zz04] at hold hnew
   simp only [pbMassIntOn_congr hcongr] at hnew
   simp only [splitTransfer, Function.update_of_ne hil, Function.update_of_ne hij,
     Function.update_of_ne hjl, Function.update_self] at hnew
@@ -9422,7 +9422,7 @@ theorem hasStrictFDerivAt_pbMass_splitTransfer (q : Fin n → ℝ) {i j l : Fin 
       2 * pbMassIntOn q ((univ.erase i).erase l) ((k : ℤ) - 1) +
         pbMassIntOn q ((univ.erase i).erase l) k = C + q i * D := by
     rw [← hsil]
-    simp only [pbMassIntOn_insert q hj]
+    simp only [zz05 q hj]
     dsimp [C, D]
     rw [show (k : ℤ) - 2 - 1 = (k : ℤ) - 3 by omega,
       show (k : ℤ) - 1 - 1 = (k : ℤ) - 2 by omega, ← heq]
@@ -9537,35 +9537,35 @@ theorem eq_of_repeated_smaller_at_localMin {p q : Fin n → ℝ}
     hwithin.eventually hmin
   have hkm : k ∈ activeThresholds p q := by
     rcases hactive with ⟨hh, _⟩ | hh <;> simp [hh]
-  have hkr : k ∈ Icc 1 n := mem_Icc.mpr ⟨hk, ((mem_activeThresholds p q k).mp hkm).2.1⟩
+  have hkr : k ∈ Icc 1 n := mem_Icc.mpr ⟨hk, ((zz01 p q k).mp hkm).2.1⟩
   have hbase : J (0, 0) = tailObjective p q := by
     dsimp [J]
     rw [splitTransfer_zero, randomizedDiff_eq]
-    have he := ((mem_activeThresholds p q k).mp hkm).2.2
+    have he := ((zz01 p q k).mp hkm).2.2
     rcases hactive with ⟨_, rfl⟩ | hh
     · simpa using he
     · have hk1 : k + 1 ∈ activeThresholds p q := by simp [hh]
-      rw [he, ((mem_activeThresholds p q (k+1)).mp hk1).2.2]
+      rw [he, ((zz01 p q (k+1)).mp hk1).2.2]
       ring
   have hobj : ∀ᶠ t in 𝓝 (0 : ℝ), tailObjective p (Q t) = J (t, s t) := by
     rcases hactive with ⟨hh, hw⟩ | hh
-    · have hloc := tailObjective_eventually_eq_max hkm hkr (by simp [hh])
+    · have hloc := zz26 hkm hkr (by simp [hh])
       have he := hQ.eventually hloc
       filter_upwards [he] with t ht
       simpa [J, randomizedDiff_eq, hw] using ht
     · have hk1 : k + 1 ∈ activeThresholds p q := by simp [hh]
       have hk1r : k + 1 ∈ Icc 1 n := mem_Icc.mpr
-        ⟨by omega, ((mem_activeThresholds p q (k+1)).mp hk1).2.1⟩
-      have hloc := tailObjective_eventually_eq_max hkm hk1r (by rw [hh])
+        ⟨by omega, ((zz01 p q (k+1)).mp hk1).2.1⟩
+      have hloc := zz26 hkm hk1r (by rw [hh])
       have htie0 : G (0, 0) = 0 := by
-        have hd := tailDiff_sub_succ p q k
-        rw [((mem_activeThresholds p q k).mp hkm).2.2,
-          ((mem_activeThresholds p q (k+1)).mp hk1).2.2] at hd
+        have hd := zz1b p q k
+        rw [((zz01 p q k).mp hkm).2.2,
+          ((zz01 p q (k+1)).mp hk1).2.2] at hd
         simpa [G] using hd.symm
       filter_upwards [hQ.eventually hloc, htie] with t ht hgt
       have hmass : pbMass p k - pbMass (Q t) k = 0 := hgt.trans htie0
       have hdiff : tailDiff p (Q t) k = tailDiff p (Q t) (k+1) := by
-        have hd := tailDiff_sub_succ p (Q t) k
+        have hd := zz1b p (Q t) k
         linarith
       rw [hdiff, max_self] at ht
       change tailObjective p (Q t) = randomizedTail p w k - randomizedTail (Q t) w k
@@ -9588,7 +9588,7 @@ noncomputable section
 
 variable {n : ℕ} {p q : Fin n → ℝ}
 
-theorem IsGapMinimizer.lower_constant_of_upper_constant_of_no_smaller_repeat
+theorem IsGapMinimizer.zz2v
     (hn : 3 ≤ n)
     (hind : ∀ r s : Fin (n - 1) → ℝ, AdmissiblePair r s →
       benchmark (n - 1) (meanGap r s) ≤ tailObjective r s)
@@ -9599,7 +9599,7 @@ theorem IsGapMinimizer.lower_constant_of_upper_constant_of_no_smaller_repeat
       0 < q i → q i = q j → q i < q l → i = j) :
     ∃ b : ℝ, 0 < b ∧ b < a ∧ ∀ i, q i < p i → q i = b := by
   classical
-  have ha := hm.upper_changing_constant_interior hn hind h hg0 hgn hpa
+  have ha := hm.zz11 hn hind h hg0 hgn hpa
   have hb := hm.parameter_bounds hn hind h hg0
   obtain ⟨k, w, c, _, _, hw0, hw1, hc, hk, hlast, _, hchange, hcomm⟩ :=
     exists_tail_kkt h (fun i ↦ (hb i).1) (fun i ↦ (hb i).2) hg0
@@ -9626,7 +9626,7 @@ theorem IsGapMinimizer.lower_constant_of_upper_constant_of_no_smaller_repeat
     apply disjoint_left.mpr
     intro i hiC hiI
     exact (mem_sdiff.mp hiC).2 hiI
-  have hcard : 3 ≤ I.card := hm.three_le_positiveGapCoordinates hn h hg0 hgn
+  have hcard : 3 ≤ I.card := hm.zz17 hn h hg0 hgn
   obtain ⟨b, _, hba, hqb⟩ := lower_changing_coordinates_constant h.2.1 I C hpart hCI hcard
     ⟨hw0, hw1⟩ ha.2 hc k
     (fun i hi ↦ hcommon i ((hC i).mp hi))
@@ -9638,7 +9638,7 @@ theorem IsGapMinimizer.lower_constant_of_upper_constant_of_no_smaller_repeat
     (fun i hi _ ↦ (hchange i ((hI i).mp hi)).2.1)
     (fun i hi j hj l hl ↦ hsmall i j l ((hI i).mp hi) ((hI j).mp hj) ((hI l).mp hl))
   have hqb' : ∀ i, q i < p i → q i = b := fun i hi ↦ hqb i ((hI i).mpr hi)
-  exact ⟨b, (hm.lower_changing_constant_interior hn hind h hg0 hgn hqb').1, hba, hqb'⟩
+  exact ⟨b, (hm.zz20 hn hind h hg0 hgn hqb').1, hba, hqb'⟩
 
 theorem IsGapMinimizer.no_repeated_smaller_lower (hn : 3 ≤ n)
     (hind : ∀ r s : Fin (n - 1) → ℝ, AdmissiblePair r s →
@@ -9662,7 +9662,7 @@ theorem IsGapMinimizer.lower_constant_of_upper_constant (hn : 3 ≤ n)
     (hg0 : 0 < meanGap p q) (hgn : meanGap p q < n)
     {a : ℝ} (hpa : ∀ i, q i < p i → p i = a) :
     ∃ b : ℝ, 0 < b ∧ b < a ∧ ∀ i, q i < p i → q i = b :=
-  hm.lower_constant_of_upper_constant_of_no_smaller_repeat hn hind h hg0 hgn hpa
+  hm.zz2v hn hind h hg0 hgn hpa
     (hm.no_repeated_smaller_lower hn hind h hg0 hgn)
 
 theorem IsGapMinimizer.homogeneous (hn : 3 ≤ n)
@@ -9673,19 +9673,19 @@ theorem IsGapMinimizer.homogeneous (hn : 3 ≤ n)
     ∃ a b : ℝ, 0 < b ∧ b < a ∧ a < 1 ∧ p = (fun _ ↦ a) ∧ q = (fun _ ↦ b) := by
   rcases hm.one_changing_vector_constant hn hind h hg0 hgn with ⟨a, hpa⟩ | ⟨b, hqb⟩
   · obtain ⟨b, hb0, hba, hqb⟩ := hm.lower_constant_of_upper_constant hn hind h hg0 hgn hpa
-    have ha := hm.upper_changing_constant_interior hn hind h hg0 hgn hpa
+    have ha := hm.zz11 hn hind h hg0 hgn hpa
     exact ⟨a, b, hb0, hba, ha.2, hm.homogeneous_of_changing_constants hn hind h hg0 hgn hpa hqb⟩
   · have hpa' : ∀ i, 1 - p i < 1 - q i → 1 - q i = 1 - b := by
       intro i hi
       rw [hqb i (by linarith)]
     obtain ⟨b', hb'0, hb'a, hqb'⟩ := hm.reflection.lower_constant_of_upper_constant hn hind
-      (admissiblePair_reflection h) (by simpa only [meanGap_reflection] using hg0)
-      (by simpa only [meanGap_reflection] using hgn) hpa'
+      (admissiblePair_reflection h) (by simpa only [zz2u] using hg0)
+      (by simpa only [zz2u] using hgn) hpa'
     have hpa : ∀ i, q i < p i → p i = 1 - b' := by
       intro i hi
       have hh := hqb' i (by linarith)
       linarith
-    have hb := hm.lower_changing_constant_interior hn hind h hg0 hgn hqb
+    have hb := hm.zz20 hn hind h hg0 hgn hqb
     refine ⟨1 - b', b, hb.1, ?_, ?_, hm.homogeneous_of_changing_constants hn hind h hg0 hgn hpa hqb⟩
     · linarith
     · linarith
@@ -9713,7 +9713,7 @@ theorem benchmark_two {Δ : ℝ} (h0 : 0 ≤ Δ) (h2 : Δ ≤ 2) :
     ring
   have hs := switchPair_even (m := 1) (by decide) (γ := Δ / 2)
     (by linarith) (by linarith)
-  rw [benchmark_eq_switchValue hpos (by simpa using hlt)]
+  rw [zz10 hpos (by simpa using hlt)]
   change tailDiff (fun _ : Fin 2 ↦ switchUpper 2 1 (Δ/2)) (fun _ ↦ switchLower 2 1 (Δ/2)) 1 = Δ/2
   rw [tailDiff, hs.1, hs.2, ht, ht]
   ring
@@ -9727,7 +9727,7 @@ theorem benchmark_le_of_homogeneous_minimizers {n : ℕ} (hn : 2 ≤ n)
   have hg0 := meanGap_nonneg h
   have hgn := meanGap_le_dimension h
   rcases hg0.eq_or_lt with hz | hpos
-  · rw [← hz,benchmark_zero,tailObjective_eq_zero_of_meanGap_eq_zero h hz.symm]
+  · rw [← hz,benchmark_zero,zz29 h hz.symm]
   rcases hgn.eq_or_lt with heq | hlt
   · rw [heq,benchmark_at_dimension (by omega),
       tailObjective_eq_one_of_meanGap_eq_dimension h (by omega) heq]
@@ -9823,7 +9823,7 @@ private theorem board_benchmark_even (n : ℕ) (hn : 2 ≤ n) (he : Even n)
     rw [pbTail_const_one, pbTail_const_zero]
     simp [show m ≤ 2 * m by omega, hmpos.ne']
   · have hs := switchPair_even hmpos (div_pos hpos hnreal) ((div_lt_one hnreal).mpr hlt)
-    rw [benchmark_eq_switchValue hpos hlt, show 2 * m / 2 = m by omega,
+    rw [zz10 hpos hlt, show 2 * m / 2 = m by omega,
       switchValue, tailDiff, hs.1, hs.2]
     rw [show (1 : ℝ) / 2 + d / (2 * m : ℕ) / 2 = (1 + d / (2 * m : ℕ)) / 2 by ring,
       show (1 : ℝ) / 2 - d / (2 * m : ℕ) / 2 = (1 - d / (2 * m : ℕ)) / 2 by ring]
@@ -9833,9 +9833,9 @@ end PoissonBoardWork
 open PoissonBinomialComparison PoissonBoardWork in
 theorem OMA.solution : type_of% @OMA.S_mo_477402.main := by
   intro n p q hn he hpq
-  have h : AdmissiblePair p q := (admissiblePair_iff p q).mpr hpq
+  have h : AdmissiblePair p q := (zz0a p q).mpr hpq
   dsimp only
   apply exists_threshold_of_le_objective (by omega)
-  rw [← meanGap_eq_sum p q,
+  rw [← zz2m p q,
     board_benchmark_even n hn he _ (meanGap_nonneg h) (meanGap_le_dimension h)]
   exact benchmark_le_tailObjective hn h

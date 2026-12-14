@@ -1,84 +1,54 @@
 import OMAStatements.S_mo_215026
-import Mathlib
-
+open OMA.S_mo_215026
 open MeasureTheory Set
 open scoped ContDiff Manifold
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_215026.main) := by
   intro h
   let D : ℝ → Submodule ℝ ℝ := fun _ => ⊥
-  let F : ℝ × ℝ → ℝ := fun x => x.1 * x.1 + x.2
+  let F : ℝ × ℝ → ℝ := Prod.snd
   have hp : ∀ y : ℝ, ∃ (U : Set ℝ) (p : ℝ → ℝ), IsOpen U ∧ y ∈ U ∧
-      ContMDiffOn 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) ∞ p U ∧
-      ∀ z ∈ U, Function.Surjective (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) p z) ∧
-        LinearMap.ker (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) p z).toLinearMap = D z := by
+        ContMDiffOn 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) ∞ p U ∧
+        ∀ z ∈ U, Function.Surjective (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) p z) ∧
+          LinearMap.ker (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) p z).toLinearMap = D z := by
     intro y
     refine ⟨univ, id, isOpen_univ, mem_univ _, contMDiff_id.contMDiffOn, ?_⟩
-    intro z _
-    rw [mfderiv_id]
-    constructor
-    · intro v
-      exact ⟨v, rfl⟩
-    · show LinearMap.ker (LinearMap.id : ℝ →ₗ[ℝ] ℝ) = (⊥ : Submodule ℝ ℝ)
-      exact LinearMap.ker_id
-  have hF : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) ∞ F :=
-    (contMDiff_fst.mul contMDiff_fst).add contMDiff_snd
-  have htr : ∀ x : ℝ × ℝ, LinearMap.range
-      (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) F x).toLinearMap ⊔ D (F x) = ⊤ := by
+    intro z hz
+    simp [D, Function.Surjective]
+    rfl
+  have hF : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) ∞ F := contMDiff_snd
+  have hr : ∀ x : ℝ × ℝ, LinearMap.range
+        (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) F x).toLinearMap ⊔ D (F x) = ⊤ := by
     intro x
-    have hFd : MDifferentiableAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) F x :=
-      (hF x).mdifferentiableAt (by simp)
-    have hi : MDifferentiableAt 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ))
-        (fun t : ℝ => (x.1, t)) x.2 :=
-      mdifferentiableAt_const.prodMk mdifferentiableAt_id
-    have hc := mfderiv_comp x.2 (g := F) (f := fun t : ℝ => (x.1, t)) hFd hi
-    have h1 : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (F ∘ fun t : ℝ => (x.1, t)) x.2
-        (ContinuousLinearMap.id ℝ ℝ) := by
-      apply HasFDerivAt.hasMFDerivAt
-      exact (hasFDerivAt_id x.2).const_add (x.1 * x.1)
-    have h2 := h1.mfderiv.symm.trans hc
-    show LinearMap.range
-      (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) F x).toLinearMap ⊔ ⊥ = ⊤
-    rw [sup_bot_eq, LinearMap.range_eq_top]
-    intro v
-    refine ⟨mfderiv 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) (fun t : ℝ => (x.1, t)) x.2 v, ?_⟩
-    exact (DFunLike.congr_fun h2 v).symm
-  have key := h ℝ ℝ ℝ ℝ ℝ ℝ ℝ D F hp hF htr (0 : ℝ)
-  have hbad : ∀ s : ℝ, ¬ ∀ m : ℝ, LinearMap.range
-      (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun x : ℝ => F (x, s)) m).toLinearMap ⊔
-        D (F (m, s)) = ⊤ := by
+    have hsurj : Function.Surjective
+        (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) Prod.snd x) := by
+      rw [mfderiv_snd]
+      intro s
+      exact ⟨(0, s), rfl⟩
+    have hrange : LinearMap.range
+        (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) F x).toLinearMap = ⊤ :=
+      LinearMap.range_eq_top.mpr hsurj
+    calc
+      _ = ⊤ ⊔ D (F x) := congrArg (fun q : Submodule ℝ ℝ => q ⊔ D (F x)) hrange
+      _ = ⊤ := top_sup_eq _
+  have he := h ℝ ℝ ℝ ℝ ℝ ℝ ℝ D F hp hF hr 0
+  have hb : ∀ s : ℝ, ¬ ∀ m : ℝ, LinearMap.range
+       (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun x : ℝ => F (x, s)) m).toLinearMap ⊔
+            D (F (m, s)) = ⊤ := by
     intro s hs
-    have hd1 : HasDerivAt (fun x : ℝ => x * x + s) (0 : ℝ) (0 : ℝ) := by
-      have h3 : HasDerivAt (fun x : ℝ => x * x) (1 * (0 : ℝ) + (0 : ℝ) * 1) (0 : ℝ) :=
-        (hasDerivAt_id (0 : ℝ)).mul (hasDerivAt_id (0 : ℝ))
-      have h4 : (1 * (0 : ℝ) + (0 : ℝ) * 1) = 0 := by ring
-      rw [h4] at h3
-      exact h3.add_const s
-    have hd : HasFDerivAt (𝕜 := ℝ) (E := ℝ) (F := ℝ)
-        (fun x : ℝ => x * x + s) (0 : ℝ →L[ℝ] ℝ) (0 : ℝ) := by
-      have h5 := hd1.hasFDerivAt
-      refine h5.congr_fderiv ?_
-      apply ContinuousLinearMap.ext
-      intro v
-      simp
-    have hm : mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun x : ℝ => F (x, s)) (0 : ℝ)
-        = (0 : ℝ →L[ℝ] ℝ) :=
-      hd.hasMFDerivAt.mfderiv
-    have h0 : LinearMap.range
-        (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun x : ℝ => F (x, s)) (0 : ℝ)).toLinearMap ⊔
-          ⊥ = ⊤ := hs 0
-    rw [sup_bot_eq, LinearMap.range_eq_top] at h0
-    obtain ⟨v, hv⟩ := h0 (1 : ℝ)
-    rw [hm] at hv
-    exact zero_ne_one (α := ℝ) hv
-  have hset : (chartAt ℝ (0 : ℝ)) '' ((chartAt ℝ (0 : ℝ)).source ∩
-      {s | ¬ ∀ m : ℝ, LinearMap.range
-        (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun x : ℝ => F (x, s)) m).toLinearMap ⊔
-          D (F (m, s)) = ⊤}) = univ := by
-    rw [eq_univ_iff_forall]
-    intro s
-    refine ⟨s, ⟨?_, hbad s⟩, ?_⟩
-    · simp [chartAt_self_eq]
-    · simp [chartAt_self_eq]
-  rw [hset] at key
-  simp at key
+    have ht := hs 0
+    simp only [F, D, mfderiv_const, ContinuousLinearMap.toLinearMap_zero,
+      LinearMap.range_zero] at ht
+    have hbot : (⊥ : Submodule ℝ ℝ) ⊔ ⊥ = ⊤ := ht
+    have hne : (⊥ : Submodule ℝ ℝ) ≠ ⊤ := bot_ne_top
+    exact hne (by simpa only [sup_idem] using hbot)
+  have hset : {s : ℝ | ¬ ∀ m : ℝ, LinearMap.range
+       (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun x : ℝ => F (x, s)) m).toLinearMap ⊔
+            D (F (m, s)) = ⊤} = univ := eq_univ_of_forall hb
+  rw [hset, inter_univ] at he
+  change volume ((id : ℝ → ℝ) '' univ) = 0 at he
+  rw [image_id] at he
+  have hI : volume (Icc (0 : ℝ) 1) ≤ volume (univ : Set ℝ) :=
+    measure_mono (subset_univ _)
+  rw [Real.volume_Icc, he] at hI
+  norm_num at hI

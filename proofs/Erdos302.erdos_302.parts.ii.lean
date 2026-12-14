@@ -1,4 +1,5 @@
 import FormalConjectures.ErdosProblems.«302»
+open Finset
 
 -- Problem: Erdős Problem 302 — ii
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/302.lean:76 (declaration Erdos302.erdos_302.parts.ii)
@@ -20,15 +21,15 @@ theorem OMA.solution : type_of% @Erdos302.erdos_302.parts.ii := by
   intro f hf ht
   obtain ⟨n, hn⟩ := Filter.eventually_atTop.1 ((tendsto_order.1 ht).2 (5 / 8) (by norm_num))
   set m := n + 1
-  have k : ∀ a ∈ (Finset.range m).image (2 * · + 1) ∪ .Icc (4 * m + 1) (8 * m),
+  have k : ∀ a ∈ (range m).image (2 * · + 1) ∪ .Icc (4 * m + 1) (8 * m),
       0 < a ∧ a ≤ 8 * m ∧ (a % 2 = 1 ∧ a < 2 * m ∨ 4 * m < a) := by
-    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_range, Finset.mem_Icc]
+    simp only [mem_union, mem_image, mem_range, mem_Icc]
     rintro a (⟨x, hx, rfl⟩ | h) <;> omega
-  have := (hf (8 * m)).2 ⟨_, fun a h => Finset.mem_Icc.2 ⟨(k a h).1, (k a h).2.1⟩,
+  have := (hf (8 * m)).2 ⟨_, fun a h => mem_Icc.2 ⟨(k a h).1, (k a h).2.1⟩,
     fun a ha b hb c hc _ _ _ h => ?_, rfl⟩
-  · rw [Finset.card_union_of_disjoint (Finset.disjoint_left.2 fun a h h' => by
-        obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 h; simp at hx h'; omega),
-      Finset.card_image_of_injective _ (fun x y h => by simpa using h), Finset.card_range,
+  · rw [card_union_of_disjoint (disjoint_left.2 fun a h h' => by
+        obtain ⟨x, hx, rfl⟩ := mem_image.1 h; simp at hx h'; omega),
+      card_image_of_injective _ (fun x y h => by simpa using h), card_range,
       Nat.card_Icc] at this
     have h1 := hn (8 * m) (by omega)
     rw [div_lt_iff₀ (by positivity)] at h1

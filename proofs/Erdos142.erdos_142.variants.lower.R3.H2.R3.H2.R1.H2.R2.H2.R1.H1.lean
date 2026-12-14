@@ -1,105 +1,62 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H2_R1_H2_R2_H2_R1
-import Mathlib
 
-/-!
-# Behrend's lower bound for r_3
-
-Step H1 of reduction R3.H2.R3.H2.R1.H2.R2.H2.R1 of Erdős 142 (reduction by @DPS0340): there is
-C > 0 with N exp(-C √(log N)) ≤ r_3(N) for all large N. This is Behrend's theorem (1946), a
-known result, not a new one.
-
-Proof. Mathlib's formalization of Behrend's construction (`Behrend.roth_lower_bound`, by
-Yaël Dillies and Bhavik Mehta) gives N exp(-4 √(log N)) ≤ rothNumberNat N for every N, where
-rothNumberNat N is the largest size of a three-term-progression-free subset of {0, ..., N - 1}.
-Shifting such a set by one gives a subset of [1, N] with no progression a, a + d, a + 2d,
-d > 0, so rothNumberNat N ≤ r_3(N) (`roth_le_r`). Hence C = 4 works for every N.
-
-The lemmas apFree_iff and card_le_r are copied from reduction R3 of Erdős 142
-(credit @mucoucah).
--/
-
-namespace OMABehrendR3
-
-open Erdos142
-
-lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
-    A.IsAPOfLengthFree k ↔ ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A := by
-  have hk' : (1 : ℕ∞) < (k : ℕ∞) := by exact_mod_cast hk
-  constructor
-  · rintro hA ⟨a, d, hd, hterms⟩
-    let f (i : ℕ) := a + i * d
-    let T := (Finset.range k).image f
-    have hf : Function.Injective f := fun i j hij =>
-      Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hij)
-    have hT : ((T : Finset ℕ) : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (k : ℕ∞))} := by
-      ext x
-      simp [T, f]
-    have hcard : T.card = k := by simp [T, Finset.card_image_of_injective _ hf]
-    have hsub : (T : Set ℕ) ⊆ A := by
-      intro x hx
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-      exact hterms i (Finset.mem_range.mp hi)
-    exact hk'.not_ge (hA _ hsub ⟨a, d, by simp [hcard], hT⟩)
-  · intro hno T hsub hT
-    obtain ⟨a, d, hcard, hterms⟩ := hT
-    have hmem (i : ℕ) (hi : i < k) : a + i * d ∈ T := by
-      rw [hterms]
-      exact ⟨i, by exact_mod_cast hi, by simp⟩
-    have hd : 0 < d := by
-      by_contra! h
-      have he : d = 0 := Nat.eq_zero_of_le_zero h
-      have hs : T = {a} := by
-        apply Set.Subset.antisymm
-        · rw [hterms, he]
-          rintro _ ⟨i, -, rfl⟩
-          simp
-        · apply Set.singleton_subset_iff.mpr
-          simpa using hmem 0 (by omega)
-      rw [hs] at hcard
-      exact hk'.ne (by simpa using hcard)
-    exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
-
-lemma card_le_r {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
-    (hf : (S : Set ℕ).IsAPOfLengthFree k) : S.card ≤ r k N := by
-  unfold r Set.IsAPOfLengthFree.maxCard
-  refine le_csSup ?_ ⟨S, hS, hf, rfl⟩
-  refine ⟨N, ?_⟩
-  rintro _ ⟨U, hU, -, rfl⟩
-  simpa using Finset.card_le_card hU
-
-/-- Mathlib's Roth number of {0, ..., N - 1} is at most r_3(N): shift an extremal set by one. -/
-theorem roth_le_r (N : ℕ) : rothNumberNat N ≤ r 3 N := by
-  classical
-  obtain ⟨t, ht, hcard, hfree⟩ := rothNumberNat_spec N
-  have hS : t.image (fun x => x + 1) ⊆ Finset.Icc 1 N := by
-    intro s hs
-    rw [Finset.mem_image] at hs
-    obtain ⟨x, hx, rfl⟩ := hs
-    have h := Finset.mem_range.mp (ht hx)
-    rw [Finset.mem_Icc]
-    omega
-  have hf : ((t.image (fun x => x + 1) : Finset ℕ) : Set ℕ).IsAPOfLengthFree (3 : ℕ) := by
-    rw [apFree_iff (by norm_num)]
-    rintro ⟨a, d, hd, hterms⟩
-    have hmem : ∀ i < 3, ∃ x ∈ t, x + 1 = a + i * d := by
-      intro i hi
-      have h := hterms i hi
-      rw [Finset.mem_coe, Finset.mem_image] at h
-      exact h
-    obtain ⟨x, hx, ex⟩ := hmem 0 (by norm_num)
-    obtain ⟨y, hy, ey⟩ := hmem 1 (by norm_num)
-    obtain ⟨z, hz, ez⟩ := hmem 2 (by norm_num)
-    have hxy := hfree (Finset.mem_coe.mpr hx) (Finset.mem_coe.mpr hy) (Finset.mem_coe.mpr hz)
-      (by omega)
-    omega
-  have h := card_le_r hS hf
-  rw [Finset.card_image_of_injective _ (fun x y hxy => Nat.add_right_cancel hxy), hcard] at h
-  exact h
-
-end OMABehrendR3
+-- Step Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R2.H2.R2.H2.R1.H1
+-- Shorter proof of the identical statement: port of the merged proof of Erdos142.erdos_142.variants.lower.R3.H2.R2.H2.R1.H2.R2.H2.R1.H1 on main.
+-- Submitted by @McCune1 (LeanSolver). Original author credit stays with that proof.
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H2_R1_H2_R2_H2_R1.H1 := by
-  refine ⟨4, by norm_num, Filter.Eventually.of_forall (fun N => ?_)⟩
-  have h1 : (rothNumberNat N : ℝ) ≤ (Erdos142.r 3 N : ℝ) := by
-    exact_mod_cast OMABehrendR3.roth_le_r N
-  exact le_trans Behrend.roth_lower_bound h1
+  refine ⟨4, by norm_num, Filter.Eventually.of_forall fun N => ?_⟩
+  obtain ⟨T, hTsub, hTcard, hTfree⟩ := addRothNumber_spec (s := Finset.range N)
+  have hbound := Behrend.roth_lower_bound (N := N)
+  have hS1 : T.image (fun x => x + 1) ⊆ Finset.Icc 1 N := by
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
+    have := Finset.mem_range.mp (hTsub hy)
+    exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+  have hScard : (T.image (fun x => x + 1)).card = T.card :=
+    Finset.card_image_of_injective _ (fun a b h => Nat.add_right_cancel h)
+  have hSfree : ((T.image (fun x => x + 1) : Finset ℕ) : Set ℕ).IsAPOfLengthFree ((3 : ℕ) : ℕ∞) := by
+    intro t ht hAP
+    exfalso
+    obtain ⟨a, d, hcard, heq⟩ := hAP
+    have h0 : a ∈ t := by
+      rw [heq]
+      exact ⟨0, by exact_mod_cast (by norm_num : (0 : ℕ) < 3), by simp⟩
+    have h1 : a + d ∈ t := by
+      rw [heq]
+      exact ⟨1, by exact_mod_cast (by norm_num : (1 : ℕ) < 3), by simp⟩
+    have h2 : a + 2 * d ∈ t := by
+      rw [heq]
+      exact ⟨2, by exact_mod_cast (by norm_num : (2 : ℕ) < 3), by simp⟩
+    have hd : d ≠ 0 := by
+      rintro rfl
+      have ht1 : t = {a} := by
+        rw [heq]
+        ext x
+        constructor
+        · rintro ⟨n, _, rfl⟩
+          simp
+        · intro hx
+          exact ⟨0, by exact_mod_cast (by norm_num : (0 : ℕ) < 3), by simpa using hx.symm⟩
+      rw [ht1] at hcard
+      simp at hcard
+    obtain ⟨x, hx, hxa⟩ := Finset.mem_image.mp (Finset.mem_coe.mp (ht h0))
+    obtain ⟨y, hy, hya⟩ := Finset.mem_image.mp (Finset.mem_coe.mp (ht h1))
+    obtain ⟨z, hz, hza⟩ := Finset.mem_image.mp (Finset.mem_coe.mp (ht h2))
+    have hxa' : x + 1 = a := hxa
+    have hya' : y + 1 = a + d := hya
+    have hza' : z + 1 = a + 2 * d := hza
+    have hxy : x = y := hTfree (Finset.mem_coe.mpr hx) (Finset.mem_coe.mpr hy) (Finset.mem_coe.mpr hz) (by omega)
+    omega
+  have hle : T.card ≤ Erdos142.r 3 N := by
+    rw [← hScard]
+    show (T.image (fun x => x + 1)).card ≤
+      sSup {Finset.card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree ((3 : ℕ) : ℕ∞))}
+    apply le_csSup
+    · refine ⟨N, ?_⟩
+      rintro m ⟨S, hS, _, rfl⟩
+      simpa using Finset.card_le_card hS
+    · exact ⟨T.image (fun x => x + 1), hS1, hSfree, rfl⟩
+  calc (N : ℝ) * Real.exp (-4 * Real.sqrt (Real.log (N : ℝ))) ≤ (rothNumberNat N : ℝ) := hbound
+    _ = (T.card : ℝ) := by rw [rothNumberNat_def, hTcard]
+    _ ≤ (Erdos142.r 3 N : ℝ) := by exact_mod_cast hle

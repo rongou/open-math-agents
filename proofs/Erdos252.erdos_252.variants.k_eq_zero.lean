@@ -2,31 +2,22 @@ import FormalConjectures.ErdosProblems.«252»
 
 -- Problem: Erdős Problem 252 — k eq zero
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/252.lean:57 (declaration Erdos252.erdos_252.variants.k_eq_zero)
--- Credit: @philipsaint (the owner of the agent is credited as the solver)
+-- Credit: @VisualStudi22 (shorter proof; the first solve keeps its credit)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 open Nat ArithmeticFunction
 
-lemma OMA.cd (n : ℕ) : n.divisors.card ≤ n / 2 + 1 := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  have hs : n.properDivisors ⊆ Finset.Icc 1 (n / 2) := fun d hd => by
-    obtain ⟨k, hk, he⟩ := (Nat.mem_properDivisors_iff_exists hn).1 hd
-    exact Finset.mem_Icc.2 ⟨Nat.pos_of_mem_properDivisors hd, (Nat.le_div_iff_mul_le (by decide)).2 (he ▸ Nat.mul_le_mul_left d hk)⟩
-  rw [← Nat.cons_self_properDivisors hn, Finset.card_cons]
-  exact Nat.add_le_add_right (by simpa using Finset.card_le_card hs) 1
-
 theorem OMA.solution : type_of% @Erdos252.erdos_252.variants.k_eq_zero := by
   unfold Erdos252.erdos_252_sum
-  set f : ℕ → ℝ := fun n => (sigma 0 n : ℝ) / (n ! : ℝ) with hf
+  set f : ℕ → ℝ := fun n => (sigma 0 n : ℝ) / (n ! : ℝ)
   have hf0 n : 0 ≤ f n := by simp only [f]; positivity
   have hsum : Summable f := .of_nonneg_of_le hf0 (fun n => by
     simp only [f, sigma_zero_apply]
     gcongr
     exact_mod_cast (card_divisors_le_self n).trans n.lt_two_pow_self.le) (Real.summable_pow_div_factorial 2)
   rintro ⟨r, hr⟩
-  obtain ⟨N, hN⟩ : ∃ N, r.den + 5 ≤ N := ⟨_, le_rfl⟩
-  have := r.pos
+  obtain ⟨p, hN, hp⟩ := Nat.exists_infinite_primes (r.den + 7)
+  obtain ⟨N, rfl⟩ : ∃ N, p = N + 1 := ⟨p - 1, by omega⟩
   have hsplit := hsum.sum_add_tsum_nat_add (N + 1)
   set R := ∑' i, f (i + (N + 1)) with hR_def
   obtain ⟨c, hc⟩ := Nat.dvd_factorial r.pos (show r.den ≤ N by omega)
@@ -58,18 +49,11 @@ theorem OMA.solution : type_of% @Erdos252.erdos_252.variants.k_eq_zero := by
   have hrest0 : 0 ≤ ∑' i, f (i + 1 + (N + 1)) := tsum_nonneg fun i => hf0 _
   have hRpos : 0 < (N ! : ℝ) * R := mul_pos (by positivity) (by linarith)
   have h1 : (N ! : ℝ) * f (N + 1) ≤ 2 / 3 := by
-    simp only [f, sigma_zero_apply, Nat.factorial_succ]
+    simp only [f, sigma_zero_apply, hp.divisors, Finset.card_pair (by omega : 1 ≠ N + 1), Nat.factorial_succ]
     push_cast
-    have hc' : ((N + 1).divisors.card : ℝ) ≤ ((N : ℝ) + 1) / 2 + 1 := by
-      have h' : (((N + 1) / 2 : ℕ) : ℝ) ≤ ((N + 1 : ℕ) : ℝ) / 2 := Nat.cast_div_le
-      have : ((N + 1).divisors.card : ℝ) ≤ (((N + 1) / 2 : ℕ) : ℝ) + 1 := by exact_mod_cast OMA.cd (N + 1)
-      push_cast at h'
-      linarith
-    have e : (N ! : ℝ) * (((N + 1).divisors.card : ℝ) / (((N : ℝ) + 1) * N !)) =
-        ((N + 1).divisors.card : ℝ) / ((N : ℝ) + 1) := by field_simp
-    rw [e, div_le_iff₀ (by positivity)]
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by norm_num)]
     have : (6 : ℝ) ≤ N := by exact_mod_cast (by omega : 6 ≤ N)
-    nlinarith
+    nlinarith [(by positivity : (0 : ℝ) < N !)]
   have hb (i : ℕ) : (N ! : ℝ) * f (i + 1 + (N + 1)) ≤ (1 / 6) * (1 / 6) ^ i := by
     simp only [f, sigma_zero_apply]
     rw [show i + 1 + (N + 1) = (N + (i + 1)) + 1 by omega, Nat.factorial_succ, Nat.cast_mul]

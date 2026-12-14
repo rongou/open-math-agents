@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a221465
 import Mathlib
 
+open PowerSeries
+
 namespace OMA.A221465Proof
 
 open OMA.S_oeis_a221465
@@ -81,30 +83,30 @@ theorem a_eq (n : ℕ) : a n = n ^ 5 + 3 * n ^ 4 + n ^ 3 := by
   ring
 
 theorem coeff_a (k : ℕ) :
-    PowerSeries.coeff k (PowerSeries.mk (fun n => (a n : ℤ))) =
+    coeff k (mk (fun n => (a n : ℤ))) =
       (k : ℤ) ^ 5 + 3 * (k : ℤ) ^ 4 + (k : ℤ) ^ 3 := by
   simp [a_eq]
 
-theorem gf : (1 - PowerSeries.X) ^ 6 * PowerSeries.mk (fun n => (a n : ℤ)) =
-      PowerSeries.X * (5 + 58 * PowerSeries.X + 60 * PowerSeries.X ^ 2 - 2 * PowerSeries.X ^ 3
-        - PowerSeries.X ^ 4) := by
-  have h : (1 - PowerSeries.X : PowerSeries ℤ) ^ 6 =
-      1 - PowerSeries.C 6 * PowerSeries.X ^ 1 + PowerSeries.C 15 * PowerSeries.X ^ 2
-        - PowerSeries.C 20 * PowerSeries.X ^ 3 + PowerSeries.C 15 * PowerSeries.X ^ 4
-        - PowerSeries.C 6 * PowerSeries.X ^ 5 + PowerSeries.X ^ 6 := by
+theorem gf : (1 - X) ^ 6 * mk (fun n => (a n : ℤ)) =
+      X * (5 + 58 * X + 60 * X ^ 2 - 2 * X ^ 3
+        - X ^ 4) := by
+  have h : (1 - X : PowerSeries ℤ) ^ 6 =
+      1 - C 6 * X ^ 1 + C 15 * X ^ 2
+        - C 20 * X ^ 3 + C 15 * X ^ 4
+        - C 6 * X ^ 5 + X ^ 6 := by
     simp only [map_ofNat]
     ring
-  have h2 : (PowerSeries.X * (5 + 58 * PowerSeries.X + 60 * PowerSeries.X ^ 2
-      - 2 * PowerSeries.X ^ 3 - PowerSeries.X ^ 4) : PowerSeries ℤ) =
-      PowerSeries.C 5 * PowerSeries.X ^ 1 + PowerSeries.C 58 * PowerSeries.X ^ 2
-        + PowerSeries.C 60 * PowerSeries.X ^ 3 - PowerSeries.C 2 * PowerSeries.X ^ 4
-        - PowerSeries.X ^ 5 := by
+  have h2 : (X * (5 + 58 * X + 60 * X ^ 2
+      - 2 * X ^ 3 - X ^ 4) : PowerSeries ℤ) =
+      C 5 * X ^ 1 + C 58 * X ^ 2
+        + C 60 * X ^ 3 - C 2 * X ^ 4
+        - X ^ 5 := by
     simp only [map_ofNat]
     ring
   rw [h, h2]
   ext k
   simp only [sub_mul, add_mul, mul_assoc, one_mul, map_sub, map_add,
-    PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow, coeff_a]
+    coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, coeff_a]
   rcases k with _ | _ | _ | _ | _ | _ | k
   · norm_num
   · norm_num

@@ -7,9 +7,8 @@ theorem OMA.solution : OMA.R_erdos_176_R1.H1 := by
   have s (b) (_ : 1 ≤ b) (_ : b + k ≤ N) : f (b + k) = f b := by
     have := h b 1 (by omega) le_rfl (by omega)
     have := h (b + 1) 1 (by omega) le_rfl (by omega)
-    have := sum_range_succ (fun i => f (b + i)) k
-    have := sum_range_succ' (fun i => f (b + i)) k
-    simp_all [add_assoc, add_comm 1]
+    have := sum_range_sub (fun i => f (b + i)) k
+    simp_all [add_assoc, add_comm 1]; omega
   have p (i) (_ : i < k) : f (1 + i * k) = f 1 := by
     induction i with
     | zero => simp

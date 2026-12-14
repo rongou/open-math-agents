@@ -6,15 +6,15 @@ open CollatzConjecture
 
 def g (p : ℕ × ℕ) := if p.2 % 2 = 0 then (p.1 / 2, p.2 / 2) else (3 * p.1, 3 * p.2 + 1)
 
-theorem t (q : ℕ) : ∀ i (p : ℕ × ℕ), (∀ j < i, 2 ∣ (g^[j] p).1) →
+theorem t (q : ℕ) : ∀ i p, (∀ j < i, 2 ∣ (g^[j] p).1) →
     collatzStep^[i] (p.1 * q + p.2) = (g^[i] p).1 * q + (g^[i] p).2
   | 0, _, _ => rfl
   | i + 1, (_, c), h => by
     obtain ⟨b, rfl⟩ := h 0 i.succ_pos
-    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ← t q i _ fun j _ => h (j + 1) (by omega)]
+    simp only [Function.iterate_succ_apply]
+    rw [← t q i _ fun j _ => h (j + 1) (by omega)]
     congr 1
-    have e : 2 * b * q = 2 * (b * q) := by ring
-    simp only [collatzStep, g, e]
+    simp only [collatzStep, g, mul_assoc]
     split_ifs <;> simp only [Nat.mul_div_cancel_left _ two_pos, Nat.even_iff] at * <;> first | omega | ring
 
 theorem OMA.solution : OMA.R_Erdos1135_erdos_1135_R1_H2_R2.H3 := by
@@ -25,3 +25,4 @@ theorem OMA.solution : OMA.R_Erdos1135_erdos_1135_R1_H2_R2.H3 := by
   have := t (n / 8192) i _ a
   have := Nat.mul_le_mul_right (n / 8192) b
   exact ⟨i, by simp_all only [Nat.div_add_mod]; omega⟩
+

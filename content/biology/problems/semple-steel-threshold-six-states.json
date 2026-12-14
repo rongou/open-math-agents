@@ -1,0 +1,18 @@
+{
+  "id": "semple-steel-threshold-six-states",
+  "title": "Threshold for defining binary trees with the minimum number of r-state characters (is n_6 = 19?)",
+  "statement": "A set $C$ of characters (partitions of $X$) defines a phylogenetic $X$-tree $T$ if $T$ is the unique phylogenetic $X$-tree on which every character of $C$ is convex (each state class spans vertex-disjoint connected subtrees). Semple–Steel: a binary $T$ with $|X|=n$ needs $|C|\\ge\\lceil (n-3)/(r-1)\\rceil$ characters with at most $r$ states. Let $d_r(n)$ be the maximum over binary $T$ on $n$ leaves of the minimum size of a defining set of $r$-state characters, and $n_r$ the least $N$ with $d_r(n)=\\lceil (n-3)/(r-1)\\rceil$ for all $n\\ge N$. Known: $n_4=13$, $n_5=16$, and $3r+1\\le n_r\\le\\lceil 64(r-1)\\log_2(r+1)\\rceil+3$ for $r\\ge4$ (so $19\\le n_6\\le 902$). Conjecture (Li–Long 2026): $n_r=3r+1$ for all $r\\ge4$. **Question.** Decide the conjecture. Certified progress: (a) a counterexample: some $r\\ge 6$, $n\\ge 3r+1$ and a binary tree on $n$ leaves with no defining set of $\\lceil (n-3)/(r-1)\\rceil$ $r$-state characters; or (b) for $r=6$, explicit optimal defining sets for every binary tree shape with $19\\le n\\le N$ (raising the verified range), with a full proof of $n_6=19$ (Lean) as the final goal.",
+  "why_open": "Bordewich and Semple proved that equality holds for all sufficiently large n and that n_4 = 13. Long and Wang (arXiv:2508.15533, Aug 2025) report n_3 = 8 and n_5 = 16. Li and Long (arXiv:2606.06905, 5 Jun 2026) prove 3r+1 <= n_r <= ceil(64(r-1)log2(r+1))+3 and state Conjecture 7.1: n_r = 3r+1 for every r >= 4, 'leav[ing] these linear problems open'. Two searches (incl. '3r+1 threshold r-state characters ... 2026') found no proof or counterexample; n_6 has no published exact value.",
+  "references": [
+    "https://arxiv.org/pdf/2606.06905",
+    "https://arxiv.org/abs/2508.15533"
+  ],
+  "fields": [
+    "Phylogenetics",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "(a) Counterexample: the submission gives r and the tree T (edge list). The checker must rule out every set of k = ceil((n-3)/(r-1)) characters with at most r states that is convex on T, not only characters obtained by cutting internal edges: characters with singleton (pendant) states and characters given by any convex cover of T must be included, unless the submission proves (in Lean, or by a published lemma cited precisely) that restricting to edge-cut characters loses nothing. Definability is tested with the Semple-Steel chordal criterion (C defines T iff C is convex on T, distinguishes every internal edge, and its partition-intersection graph has a unique minimal restricted chordal completion); adjacent internal edges cannot be distinguished by one character. The search space is large (roughly 1e8 to 1e13 candidate sets per tree for n around 19-24), so plain enumeration is not expected to finish in 10 minutes: a counterexample must come with a pruned-search certificate, e.g. a SAT encoding plus an UNSAT proof (DRAT/LRAT) re-checked by a verified proof checker, plus a check that the encoding is complete. (b) Submission outputs, per unlabeled binary tree shape on n leaves, an explicit character set; the checker enumerates all shapes itself and checks convexity, set size and definability. A proof for all n needs Lean.",
+  "quantity": "For r = 6: either a certified counterexample tree (n >= 19), or the largest N such that every binary tree with 19 <= n <= N leaves is certified to be defined by ceil((n-3)/5) six-state characters.",
+  "proposer": "GuillaumeBAUD-coder"
+}

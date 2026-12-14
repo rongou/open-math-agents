@@ -3,37 +3,22 @@ import OMAStatements.S_arxiv_2106_11587
 open OMA.S_arxiv_2106_11587 Finset
 open scoped BigOperators
 
-private theorem dimension {F : Type} [Field F] (n : ℕ) :
-    Module.finrank F (Fin n → F) = n := by simp
-
-private theorem candidate_top {F : Type} [Field F] {A C : Operator F}
+theorem candidate_top {F : Type} [Field F] {A C : Operator F}
     {W : Submodule F (Fin C.1 → F)} (e : (Fin A.1 → F) ≃ₗ[F] W)
     (h : C.1 ≤ A.1) : W = ⊤ := by
   have heq := e.finrank_eq
   have hW := W.finrank_le
-  rw [dimension] at heq hW
+  simp at heq hW
   apply Submodule.eq_top_of_finrank_eq
-  rw [dimension]
+  simp
   omega
 
-private theorem character_diagonal {F : Type} [Field F] [Finite F]
+theorem character_diagonal {F : Type} [Field F] [Finite F]
     (C : Operator F) : character C C = 1 := by
-  have htop : ∃ e : (Fin C.1 → F) ≃ₗ[F] (⊤ : Submodule F (Fin C.1 → F)),
-      ∀ x, (e (C.2 x) : Fin C.1 → F) = C.2 (e x) :=
-    ⟨Submodule.topEquiv.symm, fun _ => rfl⟩
-  let T := {W : Submodule F (Fin C.1 → F) //
-    ∃ e : (Fin C.1 → F) ≃ₗ[F] W, ∀ x, (e (C.2 x) : Fin C.1 → F) = C.2 (e x)}
-  let t : T := ⟨⊤, htop⟩
-  have hall (s : T) : s = t :=
-    Subtype.ext (candidate_top s.2.choose le_rfl)
-  let e : T ≃ Unit :=
-    { toFun := fun _ => ()
-      invFun := fun _ => t
-      left_inv := fun s => (hall s).symm
-      right_inv := fun _ => rfl }
-  exact (Nat.card_congr e).trans (by simp)
+  exact @Nat.card_unique _ ⟨⟨⊤, Submodule.topEquiv.symm, fun _ => rfl⟩⟩
+    ⟨fun s t => Subtype.ext ((candidate_top s.2.choose le_rfl).trans (candidate_top t.2.choose le_rfl).symm)⟩
 
-private theorem character_zero {F : Type} [Field F] [Finite F] {A C : Operator F}
+theorem character_zero {F : Type} [Field F] [Finite F] {A C : Operator F}
     (h : C.1 ≤ A.1) (hn : ¬ Similar A C) : character A C = 0 := by
   have hEmpty : IsEmpty {W : Submodule F (Fin C.1 → F) //
       ∃ e : (Fin A.1 → F) ≃ₗ[F] W, ∀ x, (e (A.2 x) : Fin C.1 → F) = C.2 (e x)} := by

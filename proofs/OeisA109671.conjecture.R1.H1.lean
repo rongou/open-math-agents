@@ -8,9 +8,9 @@ Self-Similarity*, Fibonacci Quarterly 58 (2020), Sections 2 and 3. https://www.f
 open OeisA109671 Finset
 open OMA.R_OeisA109671_conjecture_R1 (a_even a_odd)
 
-private theorem firstValue : a 1 = 1 := by rw [a.eq_def]; decide
+private theorem q0 : a 1 = 1 := by rw [a.eq_def]; decide
 
-private theorem parity (n : ℕ) : a n % 2 = if n % 3 = 0 then 0 else 1 := by
+private theorem q1 (n : ℕ) : a n % 2 = if n % 3 = 0 then 0 else 1 := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
@@ -20,121 +20,110 @@ private theorem parity (n : ℕ) : a n % 2 = if n % 3 = 0 then 0 else 1 := by
       rw [a_even, ih k (by omega)]
       split <;> split <;> omega
     · rcases Nat.eq_zero_or_pos k with rfl | hk
-      · simp [firstValue]
+      · simp [q0]
       have hp := ih (2 * k - 1) (by omega)
       have hq := ih k (by omega)
       rw [a_odd k hk]
-      generalize hx : a (2 * k - 1) = x at hp ⊢
-      generalize hy : a k = y at hq ⊢
-      have hshift : 2 * k - 1 + 1 = 2 * k := Nat.sub_add_cancel (by omega)
-      have hprev : (2 * k - 1) % 3 = (2 * (k % 3) + 2) % 3 := by omega
-      have hnext : (2 * k + 1) % 3 = (2 * (k % 3) + 1) % 3 := by omega
-      rw [hprev] at hp
-      rw [hnext]
-      have hc : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2 := by omega
-      rcases hc with h | h | h <;> simp [h] at hp hq ⊢ <;> split <;> omega
+      rw [show (2 * k - 1) % 3 = (2 * (k % 3) + 2) % 3 by omega] at hp
+      rw [show (2 * k + 1) % 3 = (2 * (k % 3) + 1) % 3 by omega]
+      rcases (show k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2 by omega) with h | h | h <;>
+        simp [h] at hp hq ⊢ <;> split <;> omega
 
-private def prefixSum (s : ℕ → ℕ) (k : ℕ) : ℕ := ∑ i ∈ range k, s i
+private def q2 (s : ℕ → ℕ) (k : ℕ) : ℕ := ∑ i ∈ range k, s i
 
-private theorem prefixSucc (s : ℕ → ℕ) (k : ℕ) :
-    prefixSum s (k + 1) = prefixSum s k + s k := by
+private theorem q3 (s : ℕ → ℕ) (k : ℕ) :
+    q2 s (k + 1) = q2 s k + s k := by
   exact sum_range_succ s k
 
-private theorem oddSumLe (s t : ℕ → ℕ) (k : ℕ)
+private theorem q4 (s t : ℕ → ℕ) (k : ℕ)
     (h : ∀ i < k, s i = t (2 * i + 1)) :
-    prefixSum s k ≤ prefixSum t (2 * k) := by
+    q2 s k ≤ q2 t (2 * k) := by
   induction k with
-  | zero => simp [prefixSum]
+  | zero => simp [q2]
   | succ k ih =>
-    rw [prefixSucc, show 2 * (k + 1) = (2 * k + 1) + 1 by omega,
-      prefixSucc, prefixSucc, h k (by omega)]
+    rw [q3, show 2 * (k + 1) = (2 * k + 1) + 1 by omega,
+      q3, q3, h k (by omega)]
     have hle := ih fun i hi => h i (by omega)
     omega
 
-private def Focus (s : ℕ → ℕ) (m : ℕ) : Prop :=
-  ∀ i < m, 2 * s i ≤ prefixSum s i + 2
+private def q5 (s : ℕ → ℕ) (m : ℕ) : Prop :=
+  ∀ i < m, 2 * s i ≤ q2 s i + 2
 
-private theorem focusInterleave {s t : ℕ → ℕ} {m n : ℕ}
-    (hs : Focus s m) (hn : n ≤ 2 * m + 1)
+private theorem q6 {s t : ℕ → ℕ} {m n : ℕ}
+    (hs : q5 s m) (hn : n ≤ 2 * m + 1)
     (hseed : t 0 = 1) (heven : ∀ j < m, s j = t (2 * j + 1))
     (hstep : ∀ j, 2 * j + 2 < n → t (2 * j + 2) ≤ t (2 * j) + t (2 * j + 1)) :
-    Focus t n := by
+    q5 t n := by
   intro i
   induction i using Nat.strong_induction_on with
   | h i ih =>
     intro hi
     rcases Nat.even_or_odd' i with ⟨k, rfl | rfl⟩
     · cases k with
-      | zero => simp [hseed, prefixSum]
+      | zero => simp [hseed, q2]
       | succ k =>
         have hi' : 2 * k + 2 < n := by omega
         have hk : k < m := by omega
         have hf := ih (2 * k) (by omega) (by omega)
         have hg := hs k hk
         rw [heven k hk] at hg
-        have hle := oddSumLe s t k fun j hj => heven j (by omega)
+        have hle := q4 s t k fun j hj => heven j (by omega)
         have ht := hstep k hi'
-        rw [Nat.mul_succ, prefixSucc t (2 * k + 1), prefixSucc t (2 * k)]
+        rw [Nat.mul_succ, q3 t (2 * k + 1), q3 t (2 * k)]
         omega
     · have hk : k < m := by omega
       have hf := hs k hk
-      have ht := oddSumLe s t k fun j hj => heven j (by omega)
+      have ht := q4 s t k fun j hj => heven j (by omega)
       rw [heven k hk] at hf
-      rw [prefixSucc]
+      rw [q3]
       omega
 
-private def reverseBlock (n i : ℕ) : ℕ := a (n - (i + 1))
+private def q7 (n i : ℕ) : ℕ := a (n - (i + 1))
 
 -- Reading the old block backward bounds the new odd terms by the remaining budget.
-private theorem firstDouble {n : ℕ} (hn : 0 < n) (hm : 3 ∣ n)
-    (hfocus : Focus (reverseBlock n) (n - 1)) :
-    reverseBlock (2 * n) 0 = 1 := by
+private theorem q8 {n : ℕ} (hn : 0 < n) (hm : 3 ∣ n)
+    (hfocus : q5 (q7 n) (n - 1)) :
+    q7 (2 * n) 0 = 1 := by
   have bound (j : ℕ) (hj : j < n) :
-      a (2 * j + 1) ≤ prefixSum (reverseBlock n) (n - 1 - j) + 2 := by
+      a (2 * j + 1) ≤ q2 (q7 n) (n - 1 - j) + 2 := by
     induction j with
     | zero =>
-      simpa only [Nat.mul_zero, Nat.zero_add, firstValue] using
-        (show 1 ≤ prefixSum (reverseBlock n) (n - 1 - 0) + 2 by omega)
+      simpa only [Nat.mul_zero, Nat.zero_add, q0] using
+        (show 1 ≤ q2 (q7 n) (n - 1 - 0) + 2 by omega)
     | succ j ih =>
-      have hj' : j < n := by omega
       let k := n - 1 - (j + 1)
-      have eq : n - 1 - j = k + 1 := by dsimp [k]; omega
-      have hk : k < n - 1 := by dsimp [k]; omega
-      have ha : reverseBlock n k = a (j + 1) := by
-        unfold reverseBlock
+      have hb := ih (by omega)
+      have ha : q7 n k = a (j + 1) := by
+        unfold q7
         congr 1
         dsimp [k]
         omega
-      have hb := ih hj'
-      rw [eq, prefixSucc, ha] at hb
-      have hc := hfocus k hk
+      rw [show n - 1 - j = k + 1 by dsimp [k]; omega, q3, ha] at hb
+      have hc := hfocus k (by dsimp [k]; omega)
       rw [ha] at hc
       rw [a_odd (j + 1) (by omega), show 2 * (j + 1) - 1 = 2 * j + 1 by omega]
-      change (if a (2 * j + 1) > a (j + 1) then a (2 * j + 1) - a (j + 1)
-        else a (2 * j + 1) + a (j + 1)) ≤ prefixSum (reverseBlock n) k + 2
+      change _ ≤ q2 (q7 n) k + 2
       split <;> omega
   have hlast := bound (n - 1) (by omega)
   rw [show 2 * (n - 1) + 1 = 2 * n - 1 by omega, Nat.sub_self] at hlast
-  simp only [prefixSum, sum_range_zero, Nat.zero_add] at hlast
-  have hmod : (2 * n - 1) % 3 ≠ 0 := by
-    obtain ⟨q, hq⟩ := hm
-    omega
-  have hp := parity (2 * n - 1)
-  rw [if_neg hmod] at hp
+  simp only [q2, sum_range_zero, Nat.zero_add] at hlast
+  have hp := q1 (2 * n - 1)
+  have hmod := Nat.dvd_iff_mod_eq_zero.mp hm
+  rw [if_neg (by omega)] at hp
   change a (2 * n - 1) = 1
   omega
 
-private theorem focusDouble {n : ℕ} (hn : 0 < n) (hm : 3 ∣ n)
-    (hfocus : Focus (reverseBlock n) (n - 1)) :
-    Focus (reverseBlock (2 * n)) (2 * n - 1) := by
-  refine focusInterleave hfocus (by omega) (firstDouble hn hm hfocus) ?_ ?_
+private theorem q9 {n : ℕ} (hn : 0 < n) (hm : 3 ∣ n)
+    (hfocus : q5 (q7 n) (n - 1)) :
+    q5 (q7 (2 * n)) (2 * n - 1) := by
+  refine q6 hfocus (by omega) (q8 hn hm hfocus) ?_ ?_
   · intro j hj
-    unfold reverseBlock
+    unfold q7
     rw [show 2 * n - (2 * j + 1 + 1) = 2 * (n - (j + 1)) by omega, a_even]
   · intro j hj
     let k := n - (j + 1)
     have hk : 0 < k := by dsimp [k]; omega
-    unfold reverseBlock
+    unfold q7
     rw [show 2 * n - (2 * j + 2 + 1) = 2 * k - 1 by dsimp [k]; omega,
       show 2 * n - (2 * j + 1) = 2 * k + 1 by dsimp [k]; omega,
       show 2 * n - (2 * j + 1 + 1) = 2 * k by dsimp [k]; omega,
@@ -144,20 +133,15 @@ private theorem focusDouble {n : ℕ} (hn : 0 < n) (hm : 3 ∣ n)
 theorem OMA.solution : OMA.R_OeisA109671_conjecture_R1.H1 := by
   intro k hk
   rcases Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hk) with ⟨j, rfl⟩
-  have hf (j : ℕ) : Focus (reverseBlock (3 * 2 ^ j)) (3 * 2 ^ j - 1) := by
+  have hf (j : ℕ) : q5 (q7 (3 * 2 ^ j)) (3 * 2 ^ j - 1) := by
     induction j with
     | zero =>
       intro i hi
-      have hi' : i = 0 ∨ i = 1 := by simpa using (show i < 2 → i = 0 ∨ i = 1 by omega) hi
-      rcases hi' with rfl | rfl
-      · change 2 * a 2 ≤ prefixSum (reverseBlock 3) 0 + 2
-        have h : a 2 = 1 := by rw [show (2 : ℕ) = 2 * 1 by decide, a_even, firstValue]
-        simp [h, prefixSum]
-      · change 2 * a 1 ≤ prefixSum (reverseBlock 3) 1 + 2
-        rw [firstValue]
-        omega
+      have hi' : i < 2 := by simpa using hi
+      have two : a 2 = 1 := (a_even 1).trans q0
+      interval_cases i <;> simp [q7, q2, two, q0]
     | succ j ih =>
       rw [pow_succ, show 3 * (2 ^ j * 2) = 2 * (3 * 2 ^ j) by ring]
-      exact focusDouble (by positivity) (dvd_mul_right 3 _) ih
+      exact q9 (by positivity) (dvd_mul_right 3 _) ih
   rw [pow_succ, show 3 * (2 ^ j * 2) = 2 * (3 * 2 ^ j) by ring]
-  exact firstDouble (by positivity) (dvd_mul_right 3 _) (hf j)
+  exact q8 (by positivity) (dvd_mul_right 3 _) (hf j)

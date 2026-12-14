@@ -1,143 +1,106 @@
 import OMAStatements.S_mo_261373
-
-/-!
-# Proof for MO 261373
-
-Proves the three inclusions relating the mean parameter space `M = meanSpace ν` and the
-convex support `K = convexSupport ν = closure (convexHull ℝ ν.support)` of a
-`σ`-finite Borel measure `ν` on `EuclideanSpace ℝ (Fin d)`:
-1. `M ⊆ K`: every `P ≪ ν` is supported on `ν.support ⊆ K`, so `Convex.integral_mem`
-   gives `∫ x, x ∂P ∈ K`.
-2. `K ⊆ closure M`: `M` is convex, and every `x₀ ∈ ν.support` is approximated by the
-   mean of `(ν T)⁻¹ • ν.restrict T` for a positive-finite-measure subset `T ⊆ ball x₀ (ε / 2)`.
-3. `interior K ⊆ M`: from `K = closure M`, whenever `interior K` is nonempty we get
-   `affineSpan ℝ M = ⊤`, hence `(interior M).Nonempty`, and therefore
-   `interior K = interior (closure M) = interior M ⊆ M`.
--/
+import Mathlib
 
 open MeasureTheory
 
-private lemma meanSpace_subset_convexSupport {d : ℕ}
-    (ν : Measure (EuclideanSpace ℝ (Fin d))) :
-    OMA.S_mo_261373.meanSpace ν ⊆ OMA.S_mo_261373.convexSupport ν := by
-  rintro _ ⟨P, hP_prob, hP_ac, hP_int, rfl⟩
-  have hsupp : ∀ᵐ x ∂P, x ∈ ν.support :=
-    Filter.eventually_of_mem P.support_mem_ae fun _ hx => hP_ac.support_mono hx
-  have hmem : ∀ᵐ x ∂P, x ∈ OMA.S_mo_261373.convexSupport ν :=
-    hsupp.mono fun _ hx => subset_closure (subset_convexHull ℝ ν.support hx)
-  exact (convex_convexHull ℝ ν.support).closure.integral_mem isClosed_closure hmem hP_int
-
-private lemma meanSpace_convex {d : ℕ}
-    (ν : Measure (EuclideanSpace ℝ (Fin d))) :
+private lemma bl261373_conv {d : ℕ} (ν : Measure (EuclideanSpace ℝ (Fin d))) :
     Convex ℝ (OMA.S_mo_261373.meanSpace ν) := by
-  rintro _ ⟨P₁, hP₁_prob, hP₁_ac, hP₁_int, rfl⟩ _ ⟨P₂, hP₂_prob, hP₂_ac, hP₂_int, rfl⟩
-    a b ha hb hab
-  let P : Measure (EuclideanSpace ℝ (Fin d)) :=
-    ENNReal.ofReal a • P₁ + ENNReal.ofReal b • P₂
-  have hP_prob : IsProbabilityMeasure P := by
-    refine ⟨?_⟩
-    simp [P, Measure.add_apply, Measure.smul_apply, smul_eq_mul,
-      hP₁_prob.measure_univ, hP₂_prob.measure_univ, ← ENNReal.ofReal_add ha hb, hab]
-  have hP_ac : P ≪ ν :=
-    (hP₁_ac.smul_left _).add_left (hP₂_ac.smul_left _)
-  have hP₁_smul : Integrable (fun x => x) (ENNReal.ofReal a • P₁) :=
-    hP₁_int.smul_measure ENNReal.ofReal_lt_top.ne
-  have hP₂_smul : Integrable (fun x => x) (ENNReal.ofReal b • P₂) :=
-    hP₂_int.smul_measure ENNReal.ofReal_lt_top.ne
-  have hP_int : Integrable id P := hP₁_smul.add_measure hP₂_smul
-  have hint : ∫ x, x ∂P = a • (∫ x, x ∂P₁) + b • (∫ x, x ∂P₂) := by
-    dsimp [P]
-    rw [integral_add_measure hP₁_smul hP₂_smul, integral_smul_measure, integral_smul_measure,
+  rintro x ⟨P, hP, hac, hint, hx⟩ y ⟨Q, hQ, hacQ, hintQ, hy⟩ a b ha hb hab
+  refine ⟨ENNReal.ofReal a • P + ENNReal.ofReal b • Q, ?_, ?_, ?_, ?_⟩
+  · constructor
+    simp only [Measure.coe_add, Measure.coe_smul, Pi.add_apply, Pi.smul_apply, measure_univ,
+      smul_eq_mul, mul_one]
+    rw [← ENNReal.ofReal_add ha hb, hab, ENNReal.ofReal_one]
+  · intro s hs
+    simp only [Measure.coe_add, Measure.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+      hac hs, hacQ hs, mul_zero, add_zero]
+  · exact (hint.smul_measure ENNReal.ofReal_ne_top).add_measure
+      (hintQ.smul_measure ENNReal.ofReal_ne_top)
+  · have hint' : Integrable (fun x => x) P := hint
+    have hintQ' : Integrable (fun x => x) Q := hintQ
+    rw [integral_add_measure (hint'.smul_measure ENNReal.ofReal_ne_top)
+      (hintQ'.smul_measure ENNReal.ofReal_ne_top), integral_smul_measure, integral_smul_measure,
       ENNReal.toReal_ofReal ha, ENNReal.toReal_ofReal hb]
-  exact ⟨P, hP_prob, hP_ac, hP_int, hint⟩
+    rw [hx, hy]
 
-private lemma support_subset_closure_meanSpace {d : ℕ}
-    (ν : Measure (EuclideanSpace ℝ (Fin d))) [SigmaFinite ν] :
+private lemma bl261373_supp {d : ℕ} (ν : Measure (EuclideanSpace ℝ (Fin d))) [SigmaFinite ν] :
     ν.support ⊆ closure (OMA.S_mo_261373.meanSpace ν) := by
-  intro x₀ hx₀
+  intro x hx
   rw [Metric.mem_closure_iff]
-  intro ε hε
-  have hball_pos : 0 < ν (Metric.ball x₀ (ε / 2)) := by
-    rw [Measure.support_eq_forall_isOpen] at hx₀
-    exact hx₀ _ (Metric.mem_ball_self (half_pos hε)) Metric.isOpen_ball
-  obtain ⟨T, hT_meas, hT_sub, hT_pos, hT_lt⟩ :=
-    ν.exists_subset_measure_lt_top Metric.isOpen_ball.measurableSet hball_pos
-  let P : Measure (EuclideanSpace ℝ (Fin d)) := (ν T)⁻¹ • ν.restrict T
-  have hP_prob : IsProbabilityMeasure P := by
-    refine ⟨?_⟩
-    rw [Measure.smul_apply, smul_eq_mul, Measure.restrict_apply_univ,
-      ENNReal.inv_mul_cancel hT_pos.ne' hT_lt.ne]
-  have hP_ac : P ≪ ν := by
-    intro s hs
-    have hle : ν.restrict T s ≤ ν s := Measure.restrict_le_self s
-    have h0 : ν.restrict T s = 0 := nonpos_iff_eq_zero.mp (hle.trans hs.le)
-    simp [P, Measure.smul_apply, h0]
-  have hP_compl : P Tᶜ = 0 := by
-    rw [Measure.smul_apply, smul_eq_mul, Measure.restrict_apply hT_meas.compl,
-      Set.compl_inter_self, measure_empty, mul_zero]
-  have hP_ae_ball : ∀ᵐ x ∂P, x ∈ Metric.ball x₀ (ε / 2) :=
-    (Filter.eventually_of_mem (mem_ae_iff.mpr hP_compl) fun _ hx => hx).mono
-      fun _ hx => hT_sub hx
-  have hP_int : Integrable (fun x => x) P := by
-    refine Integrable.of_bound continuous_id.aestronglyMeasurable (‖x₀‖ + ε / 2) ?_
-    filter_upwards [hP_ae_ball] with x hx
-    have hx' : ‖x - x₀‖ < ε / 2 := by
-      simpa [Metric.mem_ball, dist_eq_norm] using hx
-    calc
-      ‖x‖ = ‖x₀ + (x - x₀)‖ := by abel_nf
-      _ ≤ ‖x₀‖ + ‖x - x₀‖ := norm_add_le _ _
-      _ ≤ ‖x₀‖ + ε / 2 := by linarith
-  refine ⟨∫ x, x ∂P, ⟨P, hP_prob, hP_ac, hP_int, rfl⟩, ?_⟩
-  have hsub_int : Integrable (fun x => x - x₀) P := hP_int.sub (integrable_const x₀)
-  have hdiff_eq : ∫ x, (x - x₀) ∂P = (∫ x, x ∂P) - x₀ := by
-    rw [integral_sub hP_int (integrable_const x₀), integral_const, probReal_univ, one_smul]
-  have hnorm_le : ‖∫ x, (x - x₀) ∂P‖ ≤ ε / 2 := by
-    calc
-      ‖∫ x, (x - x₀) ∂P‖ ≤ ∫ x, ‖x - x₀‖ ∂P := norm_integral_le_integral_norm _
-      _ ≤ ∫ _, (ε / 2) ∂P := by
-          refine integral_mono_ae hsub_int.norm (integrable_const _) ?_
-          filter_upwards [hP_ae_ball] with x hx
-          exact (by simpa [Metric.mem_ball, dist_eq_norm] using hx : ‖x - x₀‖ < ε / 2).le
-      _ = ε / 2 := by simp
-  rw [dist_eq_norm, norm_sub_rev, ← hdiff_eq]
-  linarith
+  intro r hr
+  have hr2 : 0 < r / 2 := half_pos hr
+  have hpos : 0 < ν (Metric.ball x (r / 2)) :=
+    (Measure.mem_support_iff_forall x).mp hx _ (Metric.ball_mem_nhds x hr2)
+  obtain ⟨k, hk⟩ : ∃ k, ν (Metric.ball x (r / 2) ∩ spanningSets ν k) ≠ 0 := by
+    by_contra hcon
+    push Not at hcon
+    have : ν (⋃ k, Metric.ball x (r / 2) ∩ spanningSets ν k) = 0 := measure_iUnion_null hcon
+    rw [← Set.inter_iUnion, iUnion_spanningSets, Set.inter_univ] at this
+    exact hpos.ne' this
+  set A := Metric.ball x (r / 2) ∩ spanningSets ν k with hA
+  have hAm : MeasurableSet A := measurableSet_ball.inter (measurableSet_spanningSets ν k)
+  have hAfin : ν A ≠ ⊤ :=
+    (lt_of_le_of_lt (measure_mono Set.inter_subset_right) (measure_spanningSets_lt_top ν k)).ne
+  set P := (ν A)⁻¹ • ν.restrict A with hPdef
+  have hPprob : IsProbabilityMeasure P := by
+    constructor
+    simp only [hPdef, Measure.coe_smul, Pi.smul_apply, Measure.restrict_apply_univ, smul_eq_mul]
+    exact ENNReal.inv_mul_cancel hk hAfin
+  have hcinv : (ν A)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.mpr hk
+  have hint : Integrable id P := by
+    have h1 : IntegrableOn id A ν := by
+      refine Measure.integrableOn_of_bounded (M := ‖x‖ + r / 2) hAfin
+        measurable_id.aestronglyMeasurable ?_
+      refine ae_restrict_of_forall_mem hAm (fun y hy => ?_)
+      have hy' : dist y x < r / 2 := hy.1
+      calc ‖id y‖ = ‖y‖ := rfl
+        _ ≤ ‖x‖ + ‖y - x‖ := by
+            have := norm_add_le x (y - x)
+            simpa using this
+        _ ≤ ‖x‖ + r / 2 := by
+            rw [← dist_eq_norm]; linarith
+    exact h1.smul_measure hcinv
+  have hae : ∀ᵐ y ∂P, id y ∈ Metric.closedBall x (r / 2) := by
+    have : ∀ᵐ y ∂(ν.restrict A), id y ∈ Metric.closedBall x (r / 2) :=
+      ae_restrict_of_forall_mem hAm (fun y hy => Metric.ball_subset_closedBall hy.1)
+    exact Measure.ae_smul_measure this _
+  have hmem := (convex_closedBall x (r / 2)).integral_mem Metric.isClosed_closedBall hae hint
+  refine ⟨∫ y, y ∂P, ⟨P, hPprob, ?_, hint, rfl⟩, ?_⟩
+  · exact Measure.smul_absolutelyContinuous.trans
+      (Measure.absolutelyContinuous_of_le Measure.restrict_le_self)
+  · rw [Metric.mem_closedBall] at hmem
+    rw [dist_comm]
+    calc dist (∫ y, y ∂P) x ≤ r / 2 := hmem
+      _ < r := by linarith
 
 theorem OMA.solution : type_of% @OMA.S_mo_261373.main := by
-  intro d ν _
-  have h1 : OMA.S_mo_261373.meanSpace ν ⊆ OMA.S_mo_261373.convexSupport ν :=
-    meanSpace_subset_convexSupport ν
-  have h2 : OMA.S_mo_261373.convexSupport ν ⊆ closure (OMA.S_mo_261373.meanSpace ν) := by
-    have hcl_conv : Convex ℝ (closure (OMA.S_mo_261373.meanSpace ν)) :=
-      (meanSpace_convex ν).closure
-    exact closure_minimal
-      (convexHull_min (support_subset_closure_meanSpace ν) hcl_conv) isClosed_closure
-  refine ⟨h1, h2, ?_⟩
-  intro x hx
-  have hK_eq : OMA.S_mo_261373.convexSupport ν = closure (OMA.S_mo_261373.meanSpace ν) :=
-    subset_antisymm h2 (closure_minimal h1 isClosed_closure)
-  have h_int_cl_ne : (interior (closure (OMA.S_mo_261373.meanSpace ν))).Nonempty :=
-    ⟨x, hK_eq ▸ hx⟩
-  have hspan_cl : affineSpan ℝ (closure (OMA.S_mo_261373.meanSpace ν)) = ⊤ :=
-    ((meanSpace_convex ν).closure.interior_nonempty_iff_affineSpan_eq_top).mp h_int_cl_ne
-  have hcl_sub_span : closure (OMA.S_mo_261373.meanSpace ν) ⊆
-      (affineSpan ℝ (OMA.S_mo_261373.meanSpace ν) : Set (EuclideanSpace ℝ (Fin d))) :=
-    closure_minimal (subset_affineSpan ℝ _)
-      (affineSpan ℝ (OMA.S_mo_261373.meanSpace ν)).closed_of_finiteDimensional
-  have hspan_M : affineSpan ℝ (OMA.S_mo_261373.meanSpace ν) = ⊤ := by
-    refine top_unique ?_
-    calc
-      (⊤ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin d)))
-          = affineSpan ℝ (closure (OMA.S_mo_261373.meanSpace ν)) := hspan_cl.symm
-      _ ≤ affineSpan ℝ
-            (affineSpan ℝ (OMA.S_mo_261373.meanSpace ν) : Set (EuclideanSpace ℝ (Fin d))) :=
-          affineSpan_mono ℝ hcl_sub_span
-      _ = affineSpan ℝ (OMA.S_mo_261373.meanSpace ν) := by simp
-  have h_int_M_ne : (interior (OMA.S_mo_261373.meanSpace ν)).Nonempty :=
-    (meanSpace_convex ν).interior_nonempty_iff_affineSpan_eq_top.mpr hspan_M
-  have hint_eq : interior (closure (OMA.S_mo_261373.meanSpace ν)) =
-      interior (OMA.S_mo_261373.meanSpace ν) :=
-    (meanSpace_convex ν).interior_closure_eq_interior_of_nonempty_interior h_int_M_ne
-  have hx_int : x ∈ interior (OMA.S_mo_261373.meanSpace ν) := by
-    rw [← hint_eq, ← hK_eq]
-    exact hx
-  exact interior_subset hx_int
+  intro d ν hν
+  set M := OMA.S_mo_261373.meanSpace ν with hM
+  have hMconv : Convex ℝ M := bl261373_conv ν
+  have hsc : Convex ℝ (OMA.S_mo_261373.convexSupport ν) := (convex_convexHull ℝ _).closure
+  have h2 : OMA.S_mo_261373.convexSupport ν ⊆ closure M :=
+    closure_minimal (convexHull_min (bl261373_supp ν) hMconv.closure) isClosed_closure
+  refine ⟨?_, h2, ?_⟩
+  · rintro μ ⟨P, hP, hac, hint, hmean⟩
+    have hae : ∀ᵐ x ∂P, id x ∈ OMA.S_mo_261373.convexSupport ν := by
+      have h0 : ν ν.supportᶜ = 0 := Measure.measure_compl_support
+      have h0P : P ν.supportᶜ = 0 := hac h0
+      refine ae_iff.mpr (measure_mono_null (fun x hx => ?_) h0P)
+      simp only [Set.mem_setOf_eq] at hx
+      intro hxs
+      exact hx (subset_closure (subset_convexHull ℝ _ hxs))
+    rw [← hmean]
+    exact hsc.integral_mem isClosed_closure hae hint
+  · intro μ hμ
+    have h1 : μ ∈ interior (closure M) := interior_mono h2 hμ
+    have hMint : (interior M).Nonempty := by
+      rw [hMconv.interior_nonempty_iff_affineSpan_eq_top]
+      have htop : affineSpan ℝ (closure M) = ⊤ :=
+        hMconv.closure.interior_nonempty_iff_affineSpan_eq_top.mp ⟨μ, h1⟩
+      apply eq_top_iff.mpr
+      rw [← htop]
+      apply affineSpan_le.mpr
+      exact closure_minimal (subset_affineSpan ℝ M)
+        (AffineSubspace.closed_of_finiteDimensional _)
+    rw [hMconv.interior_closure_eq_interior_of_nonempty_interior hMint] at h1
+    exact interior_subset h1

@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a266250
-import Mathlib
-open OMA.S_oeis_a266250
+
+open OMA.S_oeis_a266250 PowerSeries
 
 namespace A266250Aux
 
@@ -142,16 +142,15 @@ lemma a_6 : (a 6 : ℚ) = 18 := by
 lemma a_7 : (a 7 : ℚ) = 27 := by
   rw [a_cl 7 (by norm_num)]; norm_num
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
 end A266250Aux
+open A266250Aux
 
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a266250 A266250Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a266250.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
@@ -163,15 +162,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266250.main := by
     rw [a_cl (m + 8) (by omega), a_cl (m + 7) (by omega), a_cl (m + 6) (by omega), a_cl (m + 5) (by omega), a_cl (m + 4) (by omega), a_cl (m + 3) (by omega)]
     push_cast
     ring
-  · have hD : ((1 - PowerSeries.X) ^ 3 * (1 + PowerSeries.X) ^ 2 : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-1) * PowerSeries.X ^ 1 + PowerSeries.C (-2) * PowerSeries.X ^ 2 + PowerSeries.C 2 * PowerSeries.X ^ 3 + PowerSeries.C 1 * PowerSeries.X ^ 4 + PowerSeries.C (-1) * PowerSeries.X ^ 5 := by
+  · have hD : ((1 - X) ^ 3 * (1 + X) ^ 2 : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C (-1) * X ^ 1 + C (-2) * X ^ 2 + C 2 * X ^ 3 + C 1 * X ^ 4 + C (-1) * X ^ 5 := by
       simp only [map_one, map_ofNat, map_neg]; ring
-    have hN : (1 + 2 * PowerSeries.X ^ 3 + PowerSeries.X ^ 4 + PowerSeries.X ^ 5 - 2 * PowerSeries.X ^ 6 + PowerSeries.X ^ 7 : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 2 * PowerSeries.X ^ 3 + PowerSeries.C 1 * PowerSeries.X ^ 4 + PowerSeries.C 1 * PowerSeries.X ^ 5 + PowerSeries.C (-2) * PowerSeries.X ^ 6 + PowerSeries.C 1 * PowerSeries.X ^ 7 := by
+    have hN : (1 + 2 * X ^ 3 + X ^ 4 + X ^ 5 - 2 * X ^ 6 + X ^ 7 : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C 2 * X ^ 3 + C 1 * X ^ 4 + C 1 * X ^ 5 + C (-2) * X ^ 6 + C 1 * X ^ 7 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases n with _ | _ | _ | _ | _ | _ | _ | _ | n
     · simp [a_0] <;> norm_num
     · simp [a_0, a_1] <;> norm_num

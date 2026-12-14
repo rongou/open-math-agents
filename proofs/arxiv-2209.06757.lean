@@ -1,24 +1,23 @@
 import OMAStatements.S_arxiv_2209_06757
-import Mathlib
 
-open scoped Matrix.Norms.L2Operator
+open scoped Matrix Matrix.Norms.L2Operator
+open OMA.S_arxiv_2209_06757
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2209_06757.main := by
-  intro n A₀ Aτ τ hτ root ⟨v, hv0, hv⟩
-  set M := OMA.S_arxiv_2209_06757.characteristicMatrix A₀ Aτ τ root
-  set x : EuclideanSpace ℂ (Fin n) := (EuclideanSpace.equiv (Fin n) ℂ).symm v with hxdef
-  have h := M.l2_opNorm_mulVec x
-  have hx : (EuclideanSpace.equiv (Fin n) ℂ).symm (M.mulVec x.ofLp) = root • x := by
-    rw [hxdef]
-    simp only [ContinuousLinearEquiv.symm_apply_apply, EuclideanSpace.equiv]
-    first
-      | simp [hv]
-      | (simp; rw [hv]; rfl)
-  rw [hx, norm_smul] at h
-  have hxpos : 0 < ‖x‖ := by
-    rw [norm_pos_iff]
+  intro n A₀ Aτ τ _hτ root ⟨v, hv, heig⟩
+  let M := characteristicMatrix A₀ Aτ τ root
+  let w : EuclideanSpace ℂ (Fin n) := WithLp.toLp 2 v
+  have hw : w ≠ 0 := by
     intro h0
-    apply hv0
-    have := congrArg (EuclideanSpace.equiv (Fin n) ℂ) h0
-    simpa [hxdef] using this
-  exact le_of_mul_le_mul_right h hxpos
+    apply hv
+    exact congrArg WithLp.ofLp h0
+  have hwpos : 0 < ‖w‖ := norm_pos_iff.mpr hw
+  have hle : ‖M.toEuclideanLin w‖ ≤ ‖M‖ * ‖w‖ := by
+    rw [Matrix.l2_opNorm_def]
+    exact M.toEuclideanLin.toContinuousLinearMap.le_opNorm w
+  have hmul : M.toEuclideanLin w = root • w := by
+    change WithLp.toLp 2 (M *ᵥ v) = root • WithLp.toLp 2 v
+    rw [heig]
+    rfl
+  rw [hmul, norm_smul] at hle
+  exact le_of_mul_le_mul_right hle hwpos

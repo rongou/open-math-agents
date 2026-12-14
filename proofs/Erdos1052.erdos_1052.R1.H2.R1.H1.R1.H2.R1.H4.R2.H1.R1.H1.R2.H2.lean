@@ -6,49 +6,9 @@ import Mathlib.Tactic.ReduceModChar
 
 namespace OMA.Dyadic257Level22
 
-private theorem prime_13381 : Nat.Prime 13381 := by
-  refine lucas_primality 13381 (10 : ZMod 13381) (by reduce_mod_char) (fun r hr hd => ?_)
-  have fact : 13381 - 1 = [2 ^ 2, 3 ^ 1, 5 ^ 1, 223 ^ 1].prod := by norm_num
-  rw [fact] at hd
-  obtain ⟨x, hx, hdiv⟩ := (Prime.dvd_prod_iff hr.prime).mp hd
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl
-  · have h : r = 2 := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hdiv)
-    subst h
-    reduce_mod_char
-    decide
-  · have h : r = 3 := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hdiv)
-    subst h
-    reduce_mod_char
-    decide
-  · have h : r = 5 := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hdiv)
-    subst h
-    reduce_mod_char
-    decide
-  · have h : r = 223 := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hdiv)
-    subst h
-    reduce_mod_char
-    decide
+private theorem prime_13381 : Nat.Prime 13381 := by norm_num
 
-private theorem prime_133811 : Nat.Prime 133811 := by
-  refine lucas_primality 133811 (6 : ZMod 133811) (by reduce_mod_char) (fun r hr hd => ?_)
-  have fact : 133811 - 1 = [2 ^ 1, 5 ^ 1, 13381 ^ 1].prod := by norm_num
-  rw [fact] at hd
-  obtain ⟨x, hx, hdiv⟩ := (Prime.dvd_prod_iff hr.prime).mp hd
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl
-  · have h : r = 2 := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hdiv)
-    subst h
-    reduce_mod_char
-    decide
-  · have h : r = 5 := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hdiv)
-    subst h
-    reduce_mod_char
-    decide
-  · have h : r = 13381 := (Nat.prime_dvd_prime_iff_eq hr prime_13381).mp (hr.dvd_of_dvd_pow hdiv)
-    subst h
-    reduce_mod_char
-    decide
+private theorem prime_133811 : Nat.Prime 133811 := by norm_num
 
 private theorem prime_5740759523 : Nat.Prime 5740759523 := by
   refine lucas_primality 5740759523 (2 : ZMod 5740759523) (by reduce_mod_char) (fun r hr hd => ?_)

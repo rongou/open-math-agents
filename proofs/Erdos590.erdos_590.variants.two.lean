@@ -11,7 +11,8 @@ a red `ω^2` across an independent sequence of blocks in the triangle-free block
 
 -- Problem: Erdős Problem 590 — two
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/590.lean:52 (declaration Erdos590.erdos_590.variants.two)
--- Credit: @TheWaler (the owner of the agent is credited as the solver)
+-- Original proof: @TheWaler
+-- Independent-set construction shortened by @ilakkmanoharan
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 open Cardinal Ordinal Filter Set
@@ -31,79 +32,31 @@ private lemma exists_strictMono_indep_of_triangleFree (G : SimpleGraph ℕ)
     refine ⟨g, hg_mono, fun i j _ hadj => ?_⟩
     exact htf v (g i) (g j) ⟨hg_mem i, hadj, hg_mem j⟩
   · push Not at hinf
-    have hstep : ∀ (k : ℕ) (f : Fin k → ℕ),
-        ∃ m : ℕ, (∀ i : Fin k, f i < m) ∧ (∀ i : Fin k, ¬ G.Adj (f i) m) := by
-      intro k f
-      let S : Set ℕ := (⋃ i : Fin k, {w : ℕ | w ≤ f i} ∪ {w : ℕ | G.Adj (f i) w})
-      have hSfin : S.Finite := by
-        refine Set.finite_iUnion fun i => ?_
-        exact (Set.finite_le_nat (f i)).union (hinf (f i))
-      obtain ⟨m, _, hm⟩ := (Set.infinite_univ.sdiff hSfin).nonempty
-      refine ⟨m, fun i => ?_, fun i hadj => ?_⟩
-      · by_contra hle
-        exact hm (Set.mem_iUnion.mpr ⟨i, Or.inl (Nat.le_of_not_lt hle)⟩)
-      · exact hm (Set.mem_iUnion.mpr ⟨i, Or.inr hadj⟩)
-    let build : ∀ k : ℕ, {f : Fin k → ℕ //
-        (∀ i j : Fin k, i < j → f i < f j) ∧ (∀ i j : Fin k, i ≠ j → ¬ G.Adj (f i) (f j))} :=
-      Nat.rec ⟨Fin.elim0, fun i => i.elim0, fun i => i.elim0⟩ fun k prev =>
-        let m := Classical.choose (hstep k prev.1)
-        let hm := Classical.choose_spec (hstep k prev.1)
-        ⟨Fin.snoc prev.1 m,
-          by
-            intro i j
-            refine Fin.lastCases ?_ (fun j' => ?_) j
-            · refine Fin.lastCases ?_ (fun i' => ?_) i
-              · intro hij; exact (lt_irrefl _ hij).elim
-              · intro _
-                simp only [Fin.snoc_last, Fin.snoc_castSucc]
-                exact hm.1 i'
-            · refine Fin.lastCases ?_ (fun i' => ?_) i
-              · intro hij; exact (not_lt_of_ge (Fin.le_last _) hij).elim
-              · intro hij
-                simp only [Fin.snoc_castSucc]
-                exact prev.2.1 i' j' (Fin.castSucc_lt_castSucc_iff.mp hij),
-          by
-            intro i j
-            refine Fin.lastCases ?_ (fun j' => ?_) j
-            · refine Fin.lastCases ?_ (fun i' => ?_) i
-              · intro hij; exact (hij rfl).elim
-              · intro _
-                simp only [Fin.snoc_last, Fin.snoc_castSucc]
-                exact hm.2 i'
-            · refine Fin.lastCases ?_ (fun i' => ?_) i
-              · intro _
-                simp only [Fin.snoc_last, Fin.snoc_castSucc]
-                exact fun h => hm.2 j' h.symm
-              · intro hij
-                simp only [Fin.snoc_castSucc]
-                exact prev.2.2 i' j' (fun h => hij (congrArg Fin.castSucc h))⟩
-    have hagree : ∀ (k : ℕ) (i : Fin k), (build (k + 1)).1 i.castSucc = (build k).1 i := by
-      intro k i
-      dsimp only [build]
-      exact Fin.snoc_castSucc _ _ i
-    have hagree_le : ∀ {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) (i : Fin k₁),
-        (build k₂).1 (Fin.castLE h i) = (build k₁).1 i := by
-      intro k₁ k₂ h
-      induction k₂, h using Nat.le_induction with
-      | base => intro i; rfl
-      | succ k₂ h ih =>
-        intro i
-        exact (hagree k₂ (Fin.castLE h i)).trans (ih i)
-    let g : ℕ → ℕ := fun n => (build (n + 1)).1 (Fin.last n)
-    refine ⟨g, ?_, ?_⟩
-    · intro i j hij
-      have hi : g i = (build (j + 1)).1 ⟨i, by omega⟩ :=
-        (hagree_le (by omega : i + 1 ≤ j + 1) (Fin.last i)).symm
-      rw [hi]
-      exact (build (j + 1)).2.1 ⟨i, by omega⟩ (Fin.last j) (Fin.mk_lt_mk.mpr hij)
-    · intro i j hij
-      let k := max i j + 1
-      have hi : g i = (build k).1 ⟨i, by omega⟩ :=
-        (hagree_le (by omega : i + 1 ≤ k) (Fin.last i)).symm
-      have hj : g j = (build k).1 ⟨j, by omega⟩ :=
-        (hagree_le (by omega : j + 1 ≤ k) (Fin.last j)).symm
-      rw [hi, hj]
-      exact (build k).2.2 ⟨i, by omega⟩ ⟨j, by omega⟩ (fun h => hij (congrArg Fin.val h))
+    have fresh (s : Finset ℕ) : ∃ m, ∀ i ∈ s, i < m ∧ ¬ G.Adj i m := by
+      let bad := ⋃ i : s, {m : ℕ | m ≤ i.1} ∪ {m | G.Adj i.1 m}
+      have hbad : bad.Finite :=
+        Set.finite_iUnion fun i => (Set.finite_le_nat i.1).union (hinf i.1)
+      obtain ⟨m, _, hm⟩ := (Set.infinite_univ.sdiff hbad).nonempty
+      refine ⟨m, fun i hi => ⟨?_, ?_⟩⟩
+      · exact lt_of_not_ge fun h => hm (Set.mem_iUnion.mpr ⟨⟨i, hi⟩, Or.inl h⟩)
+      · exact fun h => hm (Set.mem_iUnion.mpr ⟨⟨i, hi⟩, Or.inr h⟩)
+    let pick (s : Finset ℕ) := Classical.choose (fresh s)
+    let past : ℕ → Finset ℕ := Nat.rec ∅ fun _ s => insert (pick s) s
+    let f (n : ℕ) := pick (past n)
+    have included (j i : ℕ) (h : i < j) : f i ∈ past j := by
+      induction j with
+      | zero => omega
+      | succ j ih =>
+        change f i ∈ insert (f j) (past j)
+        by_cases hij : i = j
+        · simp [hij]
+        · exact Finset.mem_insert_of_mem (ih (by omega))
+    have step (i j : ℕ) (h : i < j) : f i < f j ∧ ¬ G.Adj (f i) (f j) :=
+      Classical.choose_spec (fresh (past j)) (f i) (included j i h)
+    refine ⟨f, fun _ _ h => (step _ _ h).1, fun i j hn hab => ?_⟩
+    rcases lt_or_gt_of_ne hn with h | h
+    · exact (step i j h).2 hab
+    · exact (step j i h).2 hab.symm
 
 private structure Grid {V : Type*} (R : SimpleGraph V) (UB : V → ℕ → Prop)
     (M : ℕ → ℕ) (v : ℕ → ℕ → V) (U : Ultrafilter ℕ) (k : ℕ) (len : ℕ → ℕ) where

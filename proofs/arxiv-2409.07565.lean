@@ -1,165 +1,139 @@
 import OMAStatements.S_arxiv_2409_07565
-import Mathlib
 
-open Filter Topology
+namespace OMA.S_arxiv_2409_07565
+open Filter
+open scoped Topology
 
-theorem OMA.p1_07565 {R : Type} [Ring R] [Algebra ℝ R] (tr : R →ₗ[ℝ] ℝ)
+lemma part1 {R : Type} [Ring R] [Algebra ℝ R] (tr : R →ₗ[ℝ] ℝ)
     (htr : ∀ U V, tr (U * V) = tr (V * U)) (g : ℝ) (A B : R) :
-    OMA.S_arxiv_2409_07565.doubleAction tr g A B =
-      OMA.S_arxiv_2409_07565.singleAction tr (2 * g) ((Real.sqrt 2)⁻¹ • (A + B)) +
-      OMA.S_arxiv_2409_07565.singleAction tr (2 * g) ((Real.sqrt 2)⁻¹ • (A - B)) := by
-  unfold OMA.S_arxiv_2409_07565.doubleAction OMA.S_arxiv_2409_07565.singleAction
-  set s : ℝ := (Real.sqrt 2)⁻¹ with hs
-  have hs2 : s ^ 2 = 1 / 2 := by
-    rw [hs, inv_pow, Real.sq_sqrt (by norm_num)]; norm_num
-  have hs4 : s ^ 4 = 1 / 4 := by
-    rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hs2]; norm_num
-  simp only [smul_pow, map_smul, smul_eq_mul]
-  rw [hs2, hs4]
-  have H2 : tr ((A + B) ^ 2) + tr ((A - B) ^ 2) = 2 * tr (A ^ 2 + B ^ 2) := by
-    rw [← map_add, show (A + B) ^ 2 + (A - B) ^ 2 = (2 : ℝ) • (A ^ 2 + B ^ 2) by
-      rw [two_smul]; noncomm_ring, map_smul, smul_eq_mul]
-  have c1 : tr (A * A * B * B) = tr (A ^ 2 * B ^ 2) := by congr 1; noncomm_ring
-  have c2 : tr (A * B * B * A) = tr (A ^ 2 * B ^ 2) := by
-    rw [show A * B * B * A = A * (B * B * A) by noncomm_ring, htr,
-      show B * B * A * A = B ^ 2 * A ^ 2 by noncomm_ring, htr]
-  have c3 : tr (B * A * A * B) = tr (A ^ 2 * B ^ 2) := by
-    rw [show B * A * A * B = B * (A * A * B) by noncomm_ring, htr, c1]
-  have c4 : tr (B * B * A * A) = tr (A ^ 2 * B ^ 2) := by
-    rw [show B * B * A * A = B ^ 2 * A ^ 2 by noncomm_ring, htr]
-  have c5 : tr (B * A * B * A) = tr (A * B * A * B) := by
-    rw [show B * A * B * A = B * (A * B * A) by noncomm_ring, htr]
-  have H4 : tr ((A + B) ^ 4) + tr ((A - B) ^ 4) =
-      2 * tr (A ^ 4 + B ^ 4) + 8 * tr (A ^ 2 * B ^ 2) + 4 * tr (A * B * A * B) := by
-    rw [← map_add, show (A + B) ^ 4 + (A - B) ^ 4 = (2 : ℝ) • (A ^ 4 + B ^ 4) +
-      (2 : ℝ) • (A * A * B * B) + (2 : ℝ) • (A * B * A * B) + (2 : ℝ) • (A * B * B * A) +
-      (2 : ℝ) • (B * A * A * B) + (2 : ℝ) • (B * A * B * A) + (2 : ℝ) • (B * B * A * A) by
-      simp only [two_smul]; noncomm_ring]
-    simp only [map_add, map_smul, smul_eq_mul]
-    rw [c1, c2, c3, c4, c5]
-    ring
-  linear_combination (-1 / 4 : ℝ) * H2 - (g / 8) * H4
+    doubleAction tr g A B =
+      singleAction tr (2 * g) ((Real.sqrt 2)⁻¹ • (A + B)) +
+      singleAction tr (2 * g) ((Real.sqrt 2)⁻¹ • (A - B)) := by
+  unfold doubleAction singleAction
+  have h2 : ((Real.sqrt 2)⁻¹) ^ 2 = 1 / 2 := by
+    rw [inv_pow, Real.sq_sqrt (by norm_num)]; norm_num
+  have h4 : ((Real.sqrt 2)⁻¹) ^ 4 = 1 / 4 := by
+    rw [show (4:ℕ) = 2 * 2 from rfl, pow_mul, h2]; norm_num
+  simp only [smul_pow, map_smul, smul_eq_mul, h2, h4]
+  have e2 : (A + B) ^ 2 + (A - B) ^ 2 = 2 • (A ^ 2 + B ^ 2) := by noncomm_ring
+  have e4 : (A + B) ^ 4 + (A - B) ^ 4 = 2 • (A ^ 4 + B ^ 4 + (A*A*B*B + A*B*A*B + A*B*B*A
+      + B*A*A*B + B*A*B*A + B*B*A*A)) := by noncomm_ring
+  have t2 : tr ((A + B) ^ 2) + tr ((A - B) ^ 2) = 2 * tr (A ^ 2 + B ^ 2) := by
+    rw [← map_add, e2, map_nsmul]; simp; ring
+  have t4 : tr ((A + B) ^ 4) + tr ((A - B) ^ 4) = 2 * (tr (A ^ 4 + B ^ 4) +
+      (4 * tr (A ^ 2 * B ^ 2) + 2 * tr (A * B * A * B))) := by
+    rw [← map_add, e4, map_nsmul, map_add, map_add, map_add, map_add, map_add, map_add, map_add]
+    have a1 : tr (A*A*B*B) = tr (A ^ 2 * B ^ 2) := by
+      rw [sq, sq]; simp only [mul_assoc]
+    have a2 : tr (A*B*B*A) = tr (A ^ 2 * B ^ 2) := by
+      rw [htr (A*B*B) A]; congr 1; noncomm_ring
+    have a3 : tr (B*A*A*B) = tr (A ^ 2 * B ^ 2) := by
+      rw [htr (B*A*A) B, show B*(B*A*A) = (B*B)*(A*A) by noncomm_ring, htr]; congr 1; noncomm_ring
+    have a4 : tr (B*B*A*A) = tr (A ^ 2 * B ^ 2) := by
+      rw [show B*B*A*A = (B*B)*(A*A) by noncomm_ring, htr]; congr 1; noncomm_ring
+    have a5 : tr (B*A*B*A) = tr (A*B*A*B) := by
+      rw [show B*A*B*A = B*(A*B*A) by noncomm_ring, htr]
+    rw [a1, a2, a3, a4, a5]; simp; ring
+  linear_combination (-1/4 : ℝ) * t2 - (g / 8) * t4
 
-theorem OMA.p2_07565 (g : ℝ) (hg : OMA.S_arxiv_2409_07565.critical < g) (hg0 : g ≠ 0) :
-    OMA.S_arxiv_2409_07565.freeEnergyDerivative g =
-      (OMA.S_arxiv_2409_07565.secondMoment g - 1) / (2 * g) := by
-  unfold OMA.S_arxiv_2409_07565.critical at hg
-  simp only [OMA.S_arxiv_2409_07565.freeEnergyDerivative, OMA.S_arxiv_2409_07565.secondMoment]
-  set s := Real.sqrt (1 + 24 * g) with hs
-  have hpos : 0 ≤ 1 + 24 * g := by linarith
-  have hs2 : s ^ 2 = 1 + 24 * g := Real.sq_sqrt hpos
-  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-  have hg' : g = (s ^ 2 - 1) / 24 := by linarith
-  have hs1 : s ≠ 1 := by
-    intro h; apply hg0; rw [hg', h]; norm_num
-  have h1 : (1 + s) ≠ 0 := by linarith
-  have h2 : s - 1 ≠ 0 := sub_ne_zero.mpr hs1
-  rw [hg']
-  have h3 : (s ^ 2 - 1) ≠ 0 := by
-    rw [show s ^ 2 - 1 = (s - 1) * (s + 1) by ring]
-    exact mul_ne_zero h2 (by linarith)
-  field_simp
-  ring
+lemma fED (h : ℝ) (_hh : 0 < h) : freeEnergyDerivative (critical + h) =
+    -4 * (1 + 3 * (Real.sqrt 24 * Real.sqrt h)) / (1 + Real.sqrt 24 * Real.sqrt h) ^ 3 := by
+  unfold freeEnergyDerivative
+  rw [show 1 + 24 * (critical + h) = 24 * h by unfold critical; ring, Real.sqrt_mul (by norm_num) h]
 
-theorem OMA.hu_07565 : Tendsto (fun h : ℝ => Real.sqrt h) (𝓝[>] 0) (𝓝 0) := by
-  have := (Real.continuous_sqrt.tendsto 0)
-  rw [Real.sqrt_zero] at this
-  exact this.mono_left nhdsWithin_le_nhds
-
-theorem OMA.hs_07565 (h : ℝ) (hh : 0 ≤ h) :
-    Real.sqrt (1 + 24 * (OMA.S_arxiv_2409_07565.critical + h)) = Real.sqrt 24 * Real.sqrt h := by
-  unfold OMA.S_arxiv_2409_07565.critical
-  rw [show 1 + 24 * (-1 / 24 + h) = 24 * h by ring, Real.sqrt_mul (by norm_num)]
-
-theorem OMA.p4_07565 : Tendsto (fun h : ℝ =>
-    (OMA.S_arxiv_2409_07565.freeEnergyDerivative (OMA.S_arxiv_2409_07565.critical + h) + 4) /
-      Real.sqrt h) (𝓝[>] 0) (𝓝 0) := by
-  set k := Real.sqrt 24 with hk
-  have hk2 : k ^ 2 = 24 := Real.sq_sqrt (by norm_num)
-  have hk0 : 0 ≤ k := Real.sqrt_nonneg _
-  let G : ℝ → ℝ := fun y => 4 * k ^ 2 * y * (3 + k * y) / (1 + k * y) ^ 3
-  have hG : ContinuousAt G 0 := by
-    apply ContinuousAt.div (by fun_prop) (by fun_prop)
-    simp
-  have hT : Tendsto (fun h => G (Real.sqrt h)) (𝓝[>] 0) (𝓝 (G 0)) :=
-    hG.tendsto.comp OMA.hu_07565
-  have hG0 : G 0 = 0 := by simp [G]
-  rw [hG0] at hT
-  refine hT.congr' ?_
+lemma tl (F : ℝ → ℝ) (G : ℝ → ℝ) (hG : ContinuousAt G 0)
+    (hF : ∀ h : ℝ, 0 < h → F h = G (Real.sqrt h)) :
+    Tendsto F (𝓝[>] 0) (𝓝 (G 0)) := by
+  have hs : Tendsto Real.sqrt (𝓝[>] 0) (𝓝 0) := by
+    have := (Real.continuous_sqrt.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
+    simpa using this
+  have := hG.tendsto.comp hs
+  refine this.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with h hh
-  have hh' : (0 : ℝ) < h := hh
-  simp only [OMA.S_arxiv_2409_07565.freeEnergyDerivative, G]
-  rw [OMA.hs_07565 h hh'.le, ← hk]
-  set y := Real.sqrt h with hy
-  have hy0 : 0 < y := Real.sqrt_pos.mpr hh'
-  have h1 : (1 + k * y) ≠ 0 := by nlinarith
+  exact (hF h hh).symm
+
+lemma part2 (g : ℝ) (hg : critical < g) (hg0 : g ≠ 0) :
+    freeEnergyDerivative g = (secondMoment g - 1) / (2 * g) := by
+  unfold critical at hg
+  have hs : Real.sqrt (1 + 24 * g) ^ 2 = 1 + 24 * g := Real.sq_sqrt (by linarith)
+  have hs0 := Real.sqrt_nonneg (1 + 24 * g)
+  unfold freeEnergyDerivative secondMoment
+  simp only
+  set s := Real.sqrt (1 + 24 * g)
+  have h1 : 1 + s ≠ 0 := by positivity
+  have hs1 : s ^ 2 - 1 ≠ 0 := by intro h; apply hg0; linarith
+  rw [show 2 * g = (s ^ 2 - 1) / 12 by linarith]
   field_simp
   ring
 
-theorem OMA.p5_07565 : Tendsto (fun h : ℝ =>
-    (OMA.S_arxiv_2409_07565.freeEnergyDerivative (OMA.S_arxiv_2409_07565.critical + h) + 4
-      - 288 * h) / (h * Real.sqrt h)) (𝓝[>] 0) (𝓝 (-768 * Real.sqrt 24)) := by
-  set k := Real.sqrt 24 with hk
-  have hk2 : k ^ 2 = 24 := Real.sq_sqrt (by norm_num)
-  have hk0 : 0 ≤ k := Real.sqrt_nonneg _
-  let G : ℝ → ℝ := fun y => 4 * k ^ 3 * (-8 - 9 * (k * y) - 3 * (k * y) ^ 2) / (1 + k * y) ^ 3
-  have hG : ContinuousAt G 0 := by
-    apply ContinuousAt.div (by fun_prop) (by fun_prop)
-    simp
-  have hT : Tendsto (fun h => G (Real.sqrt h)) (𝓝[>] 0) (𝓝 (G 0)) :=
-    hG.tendsto.comp OMA.hu_07565
-  have hG0 : G 0 = -768 * k := by
-    simp only [G]
-    have : k ^ 3 = 24 * k := by rw [pow_succ, hk2]
-    rw [this]; ring
-  rw [hG0] at hT
-  refine hT.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with h hh
-  have hh' : (0 : ℝ) < h := hh
-  simp only [OMA.S_arxiv_2409_07565.freeEnergyDerivative, G]
-  rw [OMA.hs_07565 h hh'.le, ← hk]
-  have hyh : h = (Real.sqrt h) ^ 2 := (Real.sq_sqrt hh'.le).symm
-  set y := Real.sqrt h with hy
-  have hy0 : 0 < y := Real.sqrt_pos.mpr hh'
-  rw [hyh]
-  have h1 : (1 + k * y) ≠ 0 := by nlinarith
-  have e288 : (288 : ℝ) = 12 * k ^ 2 := by rw [hk2]; norm_num
-  rw [e288]
-  field_simp
-  ring
+lemma part4 : Tendsto (fun h : ℝ => (freeEnergyDerivative (critical + h) + 4) / Real.sqrt h)
+      (𝓝[>] 0) (𝓝 0) := by
+  have hu : Real.sqrt 24 ^ 2 = 24 := Real.sq_sqrt (by norm_num)
+  have hu0 : 0 ≤ Real.sqrt 24 := Real.sqrt_nonneg _
+  have := tl (fun h : ℝ => (freeEnergyDerivative (critical + h) + 4) / Real.sqrt h) (fun t => 4 * Real.sqrt 24 ^ 2 * t * (3 + Real.sqrt 24 * t) / (1 + Real.sqrt 24 * t) ^ 3)
+    (by fun_prop (disch := norm_num)) (fun h hh => by
+      rw [fED h hh]
+      have ht : 0 < Real.sqrt h := Real.sqrt_pos.mpr hh
+      have h1 : 1 + Real.sqrt 24 * Real.sqrt h ≠ 0 := by positivity
+      field_simp
+      ring)
+  simpa using this
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2409_07565.main := by
-  refine ⟨fun tr htr g A B => OMA.p1_07565 tr htr g A B, fun g hg hg0 => OMA.p2_07565 g hg hg0,
-    fun c d hcd => ?_, OMA.p4_07565, OMA.p5_07565⟩
-  have hF : Tendsto (fun h : ℝ =>
-      OMA.S_arxiv_2409_07565.freeEnergyDerivative (OMA.S_arxiv_2409_07565.critical + h))
-      (𝓝[>] 0) (𝓝 (-4)) := by
-    have := OMA.p4_07565.mul OMA.hu_07565
-    rw [zero_mul] at this
-    have h2 := this.add_const (-4 : ℝ)
-    rw [zero_add] at h2
+lemma part5 : Tendsto
+      (fun h : ℝ => (freeEnergyDerivative (critical + h) + 4 - 288 * h) /
+        (h * Real.sqrt h))
+      (𝓝[>] 0) (𝓝 (-768 * Real.sqrt 24)) := by
+  have hu : Real.sqrt 24 ^ 2 = 24 := Real.sq_sqrt (by norm_num)
+  have hu0 : 0 ≤ Real.sqrt 24 := Real.sqrt_nonneg _
+  have := tl (fun h : ℝ => (freeEnergyDerivative (critical + h) + 4 - 288 * h) /
+        (h * Real.sqrt h)) (fun t => -24 * Real.sqrt 24 * (32 + 36 * (Real.sqrt 24 * t) + 12 * (Real.sqrt 24 * t) ^ 2)
+      / (1 + Real.sqrt 24 * t) ^ 3)
+    (by fun_prop (disch := norm_num)) (fun h hh => by
+      rw [fED h hh]
+      have ht : 0 < Real.sqrt h := Real.sqrt_pos.mpr hh
+      have hh' : h = Real.sqrt h ^ 2 := (Real.sq_sqrt hh.le).symm
+      have h1 : 1 + Real.sqrt 24 * Real.sqrt h ≠ 0 := by positivity
+      rw [hh']
+      simp only [Real.sqrt_sq ht.le]
+      field_simp
+      linear_combination (12 * Real.sqrt h ^ 2 + 4 * Real.sqrt 24 * Real.sqrt h ^ 3) * hu)
+  convert this using 2
+  norm_num; ring
+
+theorem part3 : ∀ c d : ℝ, Tendsto
+      (fun h : ℝ => (freeEnergyDerivative (critical + h) - c) / Real.sqrt h)
+      (𝓝[>] 0) (𝓝 d) → c = -4 ∧ d = 0 := by
+  intro c d hcd
+  have hs : Tendsto Real.sqrt (𝓝[>] 0) (𝓝 0) := by
+    have := (Real.continuous_sqrt.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0:ℝ)))
+    simpa using this
+  have hf : Tendsto (fun h : ℝ => freeEnergyDerivative (critical + h)) (𝓝[>] 0) (𝓝 (-4)) := by
+    have := part4.mul hs
+    have h2 := this.add_const (-4)
+    simp only [zero_mul, zero_add] at h2
     refine h2.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with h hh
-    have hy0 : 0 < Real.sqrt h := Real.sqrt_pos.mpr hh
-    field_simp
-    ring
-  have hF2 : Tendsto (fun h : ℝ =>
-      OMA.S_arxiv_2409_07565.freeEnergyDerivative (OMA.S_arxiv_2409_07565.critical + h))
-      (𝓝[>] 0) (𝓝 c) := by
-    have := hcd.mul OMA.hu_07565
-    rw [mul_zero] at this
+    have : Real.sqrt h ≠ 0 := (Real.sqrt_pos.mpr hh).ne'
+    field_simp; ring
+  have hc : Tendsto (fun h : ℝ => freeEnergyDerivative (critical + h)) (𝓝[>] 0) (𝓝 c) := by
+    have := hcd.mul hs
     have h2 := this.add_const c
-    rw [zero_add] at h2
+    simp only [mul_zero, zero_add] at h2
     refine h2.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with h hh
-    have hy0 : 0 < Real.sqrt h := Real.sqrt_pos.mpr hh
-    field_simp
-    ring
-  have hc : c = -4 := tendsto_nhds_unique hF2 hF
-  refine ⟨hc, ?_⟩
-  subst hc
-  have h4 := OMA.p4_07565
-  refine tendsto_nhds_unique hcd ?_
-  refine h4.congr' ?_
-  filter_upwards with h
-  ring_nf
+    have : Real.sqrt h ≠ 0 := (Real.sqrt_pos.mpr hh).ne'
+    field_simp; ring
+  have c4 : c = -4 := tendsto_nhds_unique hc hf
+  subst c4
+  refine ⟨rfl, ?_⟩
+  have := part4
+  simp only [sub_neg_eq_add] at hcd
+  exact tendsto_nhds_unique hcd this
+
+
+end OMA.S_arxiv_2409_07565
+
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2409_07565.main :=
+  ⟨fun tr htr g A B => OMA.S_arxiv_2409_07565.part1 tr htr g A B, OMA.S_arxiv_2409_07565.part2,
+    OMA.S_arxiv_2409_07565.part3, OMA.S_arxiv_2409_07565.part4, OMA.S_arxiv_2409_07565.part5⟩

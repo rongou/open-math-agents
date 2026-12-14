@@ -1,6 +1,6 @@
 import FormalConjectures.GreensOpenProblems.«24»
 
-/-! Uses the interval construction from jacklarmer’s proof on main. -/
+/-! Original proof by @Deldor14 (PR #162). Uses the interval construction from @jacklarmer’s proof. -/
 open Green24 Green24.variants Filter Finset
 
 theorem OMA.solution : type_of% @Green24.variants.lower_HL := by
@@ -18,11 +18,9 @@ theorem OMA.solution : type_of% @Green24.variants.lower_HL := by
     · rintro _ ⟨B, hb, rfl⟩
       exact (card_filter_le ..).trans_eq (by simp [hb])
     · let f (u : Fin (3 * m) × Fin m) : ℤ × ℤ := (u.1, (u.1 : ℤ) + u.2 + 1)
-      simpa using Fintype.card_le_of_embedding (⟨fun u => ⟨f u, by
-        have := u.1.isLt; have := u.2.isLt; simp [f, A]; omega⟩, fun u v h => by
-        have e : f u = f v := congrArg Subtype.val h
-        simp [f] at e
-        ext <;> omega⟩ : Fin (3 * m) × Fin m ↪ ↥((A ×ˢ A).filter fun (x, y) => x ≠ y ∧ x + 3 * (y - x) ∈ A))
+      simpa using card_le_card_of_injOn (s := univ) f
+        (fun u _ => by have := u.1.isLt; have := u.2.isLt; simp [f, A]; omega)
+        (fun u _ v _ h => by simp [f, Prod.ext_iff] at h ⊢; omega)
   push_cast
   have : (3 : ℝ) * m * m ≤ max013AffineTranslates (6 * m) := mod_cast h
   apply (le_div_iff₀ (by positivity)).2

@@ -65,10 +65,7 @@ lemma iter_add (n : ℕ) : ∀ (m : ℕ) (u v : ℕ → ℕ),
     rw [Function.iterate_succ_apply, Function.iterate_succ_apply, Function.iterate_succ_apply,
       stp_add, ih]
 
-lemma S_add (n m : ℕ) (u v : ℕ → ℕ) : S n m (u + v) = S n m u + S n m v := by
-  unfold S
-  rw [iter_add, ← sum_add_distrib]
-  rfl
+lemma S_add (n m : ℕ) (u v : ℕ → ℕ) : S n m (u + v) = S n m u + S n m v := by simp [S, iter_add, sum_add_distrib]
 
 lemma S_zero (n m : ℕ) : S n m 0 = 0 := by
   unfold S
@@ -90,17 +87,11 @@ lemma S_smul (n m c : ℕ) (v : ℕ → ℕ) : S n m (c • v) = c * S n m v := 
     ring
 
 lemma S_mono (n m : ℕ) (u v : ℕ → ℕ) (huv : ∀ j, u j ≤ v j) : S n m u ≤ S n m v := by
-  have h : v = u + fun j => v j - u j := by
-    funext j
-    have := huv j
-    simp only [Pi.add_apply]
-    omega
+  have h : v = u + fun j => v j - u j := by aesop
   rw [h, S_add]
-  exact Nat.le_add_right _ _
+  simp
 
-lemma S_succ_eq (n m : ℕ) (v : ℕ → ℕ) : S n (m + 1) v = S n m (stp n v) := by
-  unfold S
-  rw [Function.iterate_succ_apply]
+lemma S_succ_eq (n m : ℕ) (v : ℕ → ℕ) : S n (m + 1) v = S n m (stp n v) := by tauto
 
 lemma sum_stp (n : ℕ) (hn : 1 ≤ n) (w : ℕ → ℕ) :
     (∑ t ∈ range n, stp n w t) + w 0 = 2 * ∑ t ∈ range n, w t := by
@@ -149,14 +140,10 @@ lemma S_growth (n m : ℕ) (hn : 2 ≤ n) (w : ℕ → ℕ) :
   have h3 : (stp n)^[m + 1] w 0 = (stp n)^[m] w 1 := by
     rw [Function.iterate_succ_apply']
     simp only [stp]
-    rw [if_pos (by omega)]
+    grind
   have h4 : (stp n)^[m] w 0 + (stp n)^[m] w 1 ≤ S n m w := by
     unfold S
-    have hsub : ({0, 1} : Finset ℕ) ⊆ range n := by
-      intro x hx
-      rw [mem_insert, mem_singleton] at hx
-      rw [mem_range]
-      omega
+    have hsub : ({0, 1} : Finset ℕ) ⊆ range n := by grind
     have hpair : ∑ t ∈ ({0, 1} : Finset ℕ), (stp n)^[m] w t
         = (stp n)^[m] w 0 + (stp n)^[m] w 1 := sum_pair (by norm_num)
     rw [← hpair]
@@ -176,9 +163,7 @@ lemma S_growth_pow (n : ℕ) (hn : 2 ≤ n) (w : ℕ → ℕ) (m : ℕ) :
       _ ≤ 2 * S n (m + 2 * t) w := Nat.mul_le_mul_left 2 ih
       _ ≤ S n (m + 2 * t + 2) w := h
 
-lemma sum_unit (n i : ℕ) (hi : i < n) : ∑ t ∈ range n, unit i t = 1 := by
-  unfold unit
-  rw [sum_ite_eq' (range n) i (fun _ => 1), if_pos (mem_range.mpr hi)]
+lemma sum_unit (n i : ℕ) (hi : i < n) : ∑ t ∈ range n, unit i t = 1 := by simp_all [unit]
 
 lemma S_zero_unit (n i : ℕ) (hi : i < n) : S n 0 (unit i) = 1 := by
   unfold S
@@ -188,17 +173,13 @@ lemma stp_unit_zero (n : ℕ) (hn : 1 ≤ n) : stp n (unit 0) = unit (n - 1) := 
   funext j
   unfold stp
   by_cases h1 : j + 1 < n
-  · rw [if_pos h1]
-    unfold unit
-    split_ifs <;> omega
+  · grind [unit]
   · rw [if_neg h1]
     by_cases h2 : j + 1 = n
     · rw [if_pos h2, sum_unit n 0 (by omega)]
       unfold unit
       split_ifs <;> omega
-    · rw [if_neg h2]
-      unfold unit
-      split_ifs <;> omega
+    · grind [unit]
 
 lemma stp_unit_succ (n i : ℕ) (hi1 : 1 ≤ i) (hin : i < n) :
     stp n (unit i) = unit (i - 1) + unit (n - 1) := by
@@ -206,17 +187,13 @@ lemma stp_unit_succ (n i : ℕ) (hi1 : 1 ≤ i) (hin : i < n) :
   rw [Pi.add_apply]
   unfold stp
   by_cases h1 : j + 1 < n
-  · rw [if_pos h1]
-    unfold unit
-    split_ifs <;> omega
+  · grind [unit]
   · rw [if_neg h1]
     by_cases h2 : j + 1 = n
     · rw [if_pos h2, sum_unit n i hin]
       unfold unit
       split_ifs <;> omega
-    · rw [if_neg h2]
-      unfold unit
-      split_ifs <;> omega
+    · grind [unit]
 
 /-- `S n m (unit i)` is nondecreasing in `i`. -/
 lemma S_unit_step (n : ℕ) : ∀ i, i + 1 < n → ∀ m,
@@ -268,13 +245,9 @@ lemma S_expand (n m : ℕ) (v : ℕ → ℕ) (hv : ∀ j, n ≤ j → v j = 0) :
   have hv' : v = ∑ j ∈ range n, v j • unit j := by
     funext k
     rw [Finset.sum_apply]
-    have hterm : ∀ j ∈ range n, (v j • unit j) k = if k = j then v j else 0 := by
-      intro j _
-      simp [unit]
+    have hterm : ∀ j ∈ range n, (v j • unit j) k = if k = j then v j else 0 := by simp [unit]
     rw [sum_congr rfl hterm, sum_ite_eq]
-    by_cases hk : k < n
-    · rw [if_pos (mem_range.mpr hk)]
-    · rw [if_neg (fun h => hk (mem_range.mp h)), hv k (by omega)]
+    grind
   conv_lhs => rw [hv']
   rw [S_sum]
   refine sum_congr rfl fun j _ => ?_
@@ -344,9 +317,7 @@ lemma list_eq_map (L : List ℕ) :
   | nil => simp
   | cons a t ih =>
     rw [List.length_cons, List.range_succ_eq_map, List.map_cons, List.map_map]
-    have h1 : ((fun j => (a :: t).getD j 0) ∘ Nat.succ) = fun j => t.getD j 0 := by
-      funext j
-      simp
+    have h1 : ((fun j => (a :: t).getD j 0) ∘ Nat.succ) = fun j => t.getD j 0 := by grind
     rw [h1, ← ih]
     simp
 
@@ -355,9 +326,7 @@ lemma kws_map (n : ℕ) (hn : 1 ≤ n) (w : ℕ → ℕ) :
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
   unfold KeithNumber.keithWindowStep
   rw [list_sum_range]
-  have h1 : ((List.range (k + 1)).map w).tail = (List.range k).map (fun j => w (j + 1)) := by
-    rw [List.range_succ_eq_map, List.map_cons, List.tail_cons, List.map_map]
-    rfl
+  have h1 : ((List.range (k + 1)).map w).tail = (List.range k).map (fun j => w (j + 1)) := by simp [List.range_succ_eq_map]
   have h2 : (List.range (k + 1)).map (stp (k + 1) w)
       = (List.range k).map (fun j => w (j + 1)) ++ [∑ t ∈ range (k + 1), w t] := by
     rw [List.range_succ, List.map_append, List.map_singleton]
@@ -397,10 +366,7 @@ lemma keith_model (N : ℕ) (hK : KeithNumber.IsKeithNumber N) :
   obtain ⟨-, hN, m, hm, hlast⟩ := hK
   have hpos : 1 ≤ (Nat.digits 10 N).length := by
     have h1 := Nat.lt_base_pow_length_digits (b := 10) (m := N) (by norm_num)
-    by_contra h
-    have h0 : (Nat.digits 10 N).length = 0 := by omega
-    rw [h0] at h1
-    omega
+    grind
   have hLmap : (Nat.digits 10 N).reverse
       = (List.range (Nat.digits 10 N).length).map (fun j => (Nat.digits 10 N).reverse.getD j 0) := by
     have h := list_eq_map (Nat.digits 10 N).reverse
@@ -418,9 +384,7 @@ lemma keith_model (N : ℕ) (hK : KeithNumber.IsKeithNumber N) :
   rw [hk] at hlast ⊢
   rw [getLast_map, Function.iterate_succ_apply'] at hlast
   have h3 := Option.some.inj hlast
-  have h4 : ∀ W : ℕ → ℕ, stp (k + 1) W k = ∑ t ∈ range (k + 1), W t := by
-    intro W
-    simp [stp]
+  have h4 : ∀ W : ℕ → ℕ, stp (k + 1) W k = ∑ t ∈ range (k + 1), W t := by simp [stp]
   rw [h4] at h3
   unfold S
   exact h3
@@ -445,9 +409,7 @@ lemma hat_lt (n : ℕ) (d : Fin n → Fin 10) (j : ℕ) (hj : j < n) :
   unfold hat
   rw [dif_pos hj]
 
-lemma hat_ge (n : ℕ) (d : Fin n → Fin 10) (j : ℕ) (hj : n ≤ j) : hat n d j = 0 := by
-  unfold hat
-  rw [dif_neg (by omega)]
+lemma hat_ge (n : ℕ) (d : Fin n → Fin 10) (j : ℕ) (hj : n ≤ j) : hat n d j = 0 := by grind [hat]
 
 lemma hat_le (n : ℕ) (d : Fin n → Fin 10) (j : ℕ) : hat n d j ≤ 9 := by
   by_cases hj : j < n
@@ -500,13 +462,8 @@ lemma hat_cube {n h : ℕ} (blk : Fin h → Fin n) (hblk : Function.Injective bl
     · obtain ⟨i, hi, hij⟩ := hex
       have hsum : ∑ i' ∈ sig blk d' \ sig blk d, unit (blk i') j = 1 := by
         rw [sum_eq_single_of_mem i hi]
-        · unfold unit
-          rw [if_pos hij.symm]
-        · intro i' _ hne
-          unfold unit
-          rw [if_neg]
-          intro h'
-          exact hne (hblk (Fin.ext (h'.symm.trans hij.symm)))
+        · grind [unit]
+        · grind [= unit]
       rw [hsum]
       have he : (⟨j, hj⟩ : Fin n) = blk i := Fin.ext hij.symm
       rw [he]
@@ -583,10 +540,7 @@ lemma lo_fiber (n h : ℕ) (blk : Fin h → Fin n) (hblk : Function.Injective bl
     obtain ⟨hsol', hdF'⟩ := hfib d' hd'
     have hrho : rho blk d = rho blk d' := hdF.trans hdF'.symm
     have hcube := hat_cube blk hblk d d' hrho hsub
-    have hne' : (sig blk d' \ sig blk d).Nonempty := by
-      rw [nonempty_iff_ne_empty]
-      intro hempty
-      exact hne (Subset.antisymm hsub (sdiff_eq_empty_iff_subset.mp hempty))
+    have hne' : (sig blk d' \ sig blk d).Nonempty := by grind
     rw [hcube, hA, hB] at hsol'
     rcases hsign with hs | hs
     · have hlt := sum_lt_sum_of_nonempty hne' (fun i _ => hs i)
@@ -611,10 +565,6 @@ lemma lo (n h : ℕ) (blk : Fin h → Fin n) (hblk : Function.Injective blk)
   have hE : (univ.image evn : Finset (Fin 10)).card = 5 := by decide
   have himg : (univ.image blk).card = h := by
     rw [card_image_of_injective _ hblk, card_univ, Fintype.card_fin]
-  have hhn : h ≤ n := by
-    have h1 := card_le_univ (univ.image blk)
-    rw [himg, Fintype.card_fin] at h1
-    exact h1
   have hT : (Fintype.piFinset (fun j : Fin n =>
       if j ∈ univ.image blk then (univ.image evn : Finset (Fin 10))
       else univ)).card = 5 ^ h * 10 ^ (n - h) := by
@@ -628,8 +578,7 @@ lemma lo (n h : ℕ) (blk : Fin h → Fin n) (hblk : Function.Injective blk)
       · simp
     rw [prod_congr rfl (fun j _ => hprod j), prod_ite, prod_const,
       prod_const]
-    have h1 : (univ.filter (fun j : Fin n => j ∈ univ.image blk)).card = h := by
-      rw [filter_mem_eq_inter, univ_inter, himg]
+    have h1 : (univ.filter (fun j : Fin n => j ∈ univ.image blk)).card = h := by aesop
     have h2 := card_filter_add_card_filter_not (s := (univ : Finset (Fin n)))
       (fun j : Fin n => j ∈ univ.image blk)
     rw [h1, card_univ, Fintype.card_fin] at h2
@@ -638,16 +587,7 @@ lemma lo (n h : ℕ) (blk : Fin h → Fin n) (hblk : Function.Injective blk)
     rw [h1, h3]
   rw [← hT]
   refine card_le_mul_card_image_of_maps_to (f := rho blk) ?_ (h.choose (h / 2)) ?_
-  · intro d _
-    rw [Fintype.mem_piFinset]
-    intro j
-    by_cases hj : j ∈ univ.image blk
-    · rw [if_pos hj]
-      unfold rho
-      rw [if_pos hj]
-      exact mem_image_of_mem _ (mem_univ _)
-    · rw [if_neg hj]
-      exact mem_univ _
+  · grind [rho, Fintype.mem_piFinset]
   · intro F _
     exact lo_fiber n h blk hblk A B hA hB hsign F _ (fun d hd =>
       ⟨(mem_filter.mp (mem_filter.mp hd).1).2, (mem_filter.mp hd).2⟩)
@@ -676,7 +616,6 @@ lemma lo_main (n : ℕ) (hn : 2 ≤ n) (m : ℕ) :
       have e : n - (n - 1) / 2 + (i : ℕ) = n - (n - 1) / 2 + (i' : ℕ) := congrArg Fin.val hii
       exact Fin.ext (by omega)
     · intro i
-      have hi := i.isLt
       show valr n (unit (n - (n - 1) / 2 + (i : ℕ)))
         < S n m (unit (n - (n - 1) / 2 + (i : ℕ)))
       have h1 : valr n (unit (n - (n - 1) / 2 + (i : ℕ)))
@@ -691,7 +630,6 @@ lemma lo_main (n : ℕ) (hn : 2 ≤ n) (m : ℕ) :
       have e : (i : ℕ) = (i' : ℕ) := congrArg (@Fin.val n) hii
       exact Fin.ext e
     · intro i
-      have hi := i.isLt
       show S n m (unit (i : ℕ)) < valr n (unit (i : ℕ))
       have h1 : valr n (unit ((n - 1) / 2)) < valr n (unit (i : ℕ)) := by
         rw [valr_unit n _ (by omega), valr_unit n _ (by omega)]
@@ -719,10 +657,7 @@ lemma card_atyp (n : ℕ) :
     have hs : ∑ j : Fin n, (9 - ((d j : Fin 10) : ℕ)) + ∑ j : Fin n, ((d j : Fin 10) : ℕ)
         = 9 * n := by
       rw [← sum_add_distrib]
-      have hj : ∀ j : Fin n, 9 - ((d j : Fin 10) : ℕ) + ((d j : Fin 10) : ℕ) = 9 := by
-        intro j
-        have := (d j).isLt
-        omega
+      have hj : ∀ j : Fin n, 9 - ((d j : Fin 10) : ℕ) + ((d j : Fin 10) : ℕ) = 9 := by omega
       rw [sum_congr rfl (fun j _ => hj j), sum_const, card_univ,
         Fintype.card_fin, smul_eq_mul, mul_comm]
     omega
@@ -735,7 +670,7 @@ lemma card_atyp (n : ℕ) :
   have h3 : (1023 : ℕ) ^ n ≤ 4 ^ n * 2 ^ (8 * n) := by
     have e : (4 : ℕ) ^ n * 2 ^ (8 * n) = 1024 ^ n := by
       rw [pow_mul, ← mul_pow]
-      norm_num
+      ring
     rw [e]
     exact Nat.pow_le_pow_left (by norm_num) n
   exact Nat.le_of_mul_le_mul_right (le_trans h1 (le_trans h2 h3)) (by positivity)
@@ -752,28 +687,16 @@ lemma range_bound (n : ℕ) (U : ℕ → ℕ) (hmono : ∀ m, U m ≤ U (m + 1))
     have hm0 := Nat.find_spec hex
     have hle : U (Nat.find hex + 2 * 8) ≤ U m := monotone_nat_of_le_succ hmono (by omega)
     have hg := hgrow (Nat.find hex) 8
-    have hn1 : 1 ≤ n := by
-      rcases Nat.eq_zero_or_pos n with h0 | h0
-      · exfalso
-        rw [h0] at h2
-        simp at h2
-      · exact h0
+    have hn1 : 1 ≤ n := by grind
     have e : 10 ^ n = 10 * 10 ^ (n - 1) := by
       obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-      rw [Nat.add_sub_cancel, pow_succ, mul_comm]
-    have hP : 1 ≤ 10 ^ (n - 1) := Nat.one_le_pow _ _ (by norm_num)
-    have h256 : 256 * U (Nat.find hex) ≤ U m := by
-      have e2 : (2 : ℕ) ^ 8 = 256 := by norm_num
-      rw [e2] at hg
-      exact le_trans hg hle
-    have h3 : 256 * (n * U (Nat.find hex)) ≤ n * U m := by
-      calc 256 * (n * U (Nat.find hex)) = n * (256 * U (Nat.find hex)) := by ring
-        _ ≤ n * U m := Nat.mul_le_mul_left n h256
+      grind
+    have h3 : 256 * (n * U (Nat.find hex)) ≤ n * U m := by nlinarith
     have h4 : 18 * n * U (Nat.find hex) = 18 * (n * U (Nat.find hex)) := by ring
     rw [h4] at hm0
     rw [e] at h1
     omega
-  · exact ⟨0, fun m _ h2 => absurd ⟨m, h2⟩ hex⟩
+  · aesop
 
 /-- The index of a solution with digit sum at least `n` is confined by `ω_0`. -/
 lemma index_bounds (n : ℕ) (d : Fin n → Fin 10) (m : ℕ)
@@ -800,15 +723,8 @@ lemma index_bounds (n : ℕ) (d : Fin n → Fin 10) (m : ℕ)
       _ = 9 * n := by rw [sum_const, card_range, smul_eq_mul, mul_comm]
   rw [← hsum] at hσ
   constructor
-  · have a1 : n * S n m (unit 0)
-        ≤ (∑ j ∈ range n, hat n d j) * S n m (unit 0) :=
-      Nat.mul_le_mul_right _ hσ
-    exact lt_of_le_of_lt (le_trans a1 (le_trans hlow (le_of_eq hm))) hlt
-  · calc 10 ^ (n - 1) ≤ valr n (hat n d) := hval
-      _ = S n m (hat n d) := hm.symm
-      _ ≤ (∑ j ∈ range n, hat n d j) * (2 * S n m (unit 0)) := hup
-      _ ≤ 9 * n * (2 * S n m (unit 0)) := Nat.mul_le_mul_right _ hσ9
-      _ = 18 * n * S n m (unit 0) := by ring
+  · nlinarith
+  · nlinarith
 
 /-- The number of digit vectors of length `n` that solve the Keith equation. -/
 lemma card_keith_vec (n : ℕ) (hn : 2 ≤ n) (X : Finset (Fin n → Fin 10))
@@ -827,7 +743,7 @@ lemma card_keith_vec (n : ℕ) (hn : 2 ≤ n) (X : Finset (Fin n → Fin 10))
     intro d hd
     obtain ⟨⟨m, hm⟩, hval⟩ := hX d hd
     by_cases hσ : ∑ j, ((d j : Fin 10) : ℕ) < n
-    · exact mem_union_left _ (mem_filter.mpr ⟨mem_univ _, hσ⟩)
+    · grind
     · refine mem_union_right _ ?_
       have hidx := index_bounds n d m hm (by omega) hval
       obtain ⟨h1, h2⟩ := hm₀ m hidx.1 hidx.2
@@ -871,7 +787,7 @@ lemma card_keith_len (n : ℕ) (hn : 2 ≤ n) (K : Finset ℕ)
     obtain ⟨hk, hlen⟩ := hK N hN
     have h1 := (keith_model N hk).2
     rw [hlen, ← hat_dig n N hlen] at h1
-    exact h1
+    omega
   have hinj : Set.InjOn (dig n) (K : Set ℕ) := by
     intro N hN N' hN' hdd
     calc N = valr n (hat n (dig n N)) := (hvalN N (mem_coe.mp hN)).symm
@@ -891,7 +807,7 @@ lemma card_keith_len (n : ℕ) (hn : 2 ≤ n) (K : Finset ℕ)
   rw [hlen] at h10
   have e : 10 ^ n = 10 * 10 ^ (n - 1) := by
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-    rw [Nat.add_sub_cancel, pow_succ, mul_comm]
+    grind
   omega
 
 lemma cb_bound (j : ℕ) : (2 * j + 1) * (Nat.centralBinom j) ^ 2 ≤ 16 ^ j := by
@@ -926,10 +842,7 @@ lemma mid_bound (h : ℕ) : (h + 1) * (h.choose (h / 2)) ^ 2 ≤ 4 ^ h := by
     exact h1
   · subst hj
     have h1 := cb_bound (j + 1)
-    have hcb : Nat.centralBinom (j + 1) = 2 * (2 * j + 1).choose j := by
-      rw [Nat.centralBinom_eq_two_mul_choose, show 2 * (j + 1) = 2 * j + 1 + 1 by ring,
-        Nat.choose_succ_succ, Nat.choose_symm_half]
-      ring
+    have hcb : Nat.centralBinom (j + 1) = 2 * (2 * j + 1).choose j := by grind [Nat.centralBinom_eq_two_mul_choose, Nat.choose_succ_succ, Nat.choose_symm_half]
     have e1 : (2 * j + 1) / 2 = j := by omega
     have e2 : (4 : ℕ) ^ (2 * j + 1) = 4 * 16 ^ j := by rw [pow_succ, pow_mul, h16, mul_comm]
     have e3 : (16 : ℕ) ^ (j + 1) = 16 * 16 ^ j := by ring
@@ -952,17 +865,16 @@ lemma num_b (n : ℕ) (hn : 1 ≤ n) :
   rw [← hh] at hmid ⊢
   obtain ⟨C, hC⟩ : ∃ C, C = h.choose (h / 2) := ⟨_, rfl⟩
   rw [← hC] at hmid ⊢
-  have hle : h ≤ n := by omega
   have hn2 : n ≤ 2 * (h + 1) := by omega
   have e1 : (C * (5 ^ h * 10 ^ (n - h))) ^ 2 = C ^ 2 * (25 ^ h * 100 ^ (n - h)) := by
     rw [mul_pow, mul_pow, ← pow_mul, ← pow_mul, pow_mul', pow_mul']
-    norm_num
+    ring
   have e2 : (4 : ℕ) ^ h * (25 ^ h * 100 ^ (n - h)) = 100 ^ n := by
     calc (4 : ℕ) ^ h * (25 ^ h * 100 ^ (n - h)) = (4 * 25) ^ h * 100 ^ (n - h) := by
           rw [mul_pow, mul_assoc]
       _ = 100 ^ h * 100 ^ (n - h) := by norm_num
       _ = 100 ^ (h + (n - h)) := (pow_add 100 h (n - h)).symm
-      _ = 100 ^ n := by rw [Nat.add_sub_cancel' hle]
+      _ = 100 ^ n := by grind
   rw [e1]
   calc C ^ 2 * (25 ^ h * 100 ^ (n - h)) * n
       ≤ C ^ 2 * (25 ^ h * 100 ^ (n - h)) * (2 * (h + 1)) := Nat.mul_le_mul_left _ hn2
@@ -986,19 +898,18 @@ lemma per_len_real (n : ℕ) (hn : 2 ≤ n) :
     apply le_of_pow_le_pow_left₀ (by norm_num : (2 : ℕ) ≠ 0) (by positivity)
     have h1 : ((4 : ℝ) ^ n * sqrt n) ^ 2 = (16 : ℝ) ^ n * n := by
       rw [mul_pow, hsq, ← pow_mul, mul_comm n 2, pow_mul]
-      norm_num
+      ring
     have h2 : ((10 : ℝ) ^ n) ^ 2 = (100 : ℝ) ^ n := by
       rw [← pow_mul, mul_comm n 2, pow_mul]
-      norm_num
+      ring
     rw [h1, h2]
     exact_mod_cast ha
   have hB : (LO : ℝ) * sqrt n ≤ 2 * 10 ^ n := by
     apply le_of_pow_le_pow_left₀ (by norm_num : (2 : ℕ) ≠ 0) (by positivity)
-    have h1 : ((LO : ℝ) * sqrt n) ^ 2 = (LO : ℝ) ^ 2 * n := by
-      rw [mul_pow, hsq]
+    have h1 : ((LO : ℝ) * sqrt n) ^ 2 = (LO : ℝ) ^ 2 * n := by grind
     have h2 : (2 * (10 : ℝ) ^ n) ^ 2 = 4 * (100 : ℝ) ^ n := by
       rw [mul_pow, ← pow_mul, mul_comm n 2, pow_mul]
-      norm_num
+      ring
     rw [h1, h2]
     exact_mod_cast hb
   push_cast
@@ -1019,7 +930,7 @@ lemma geo (L : ℕ) (hL : 1 ≤ L) :
       rw [mul_pow, sq_sqrt (Nat.cast_nonneg L)]
       push_cast
       have h1 : (1 : ℝ) ≤ L := by exact_mod_cast hL
-      linarith
+      grind
     have hstep : 2 * ((10 : ℝ) ^ L / sqrt L)
         ≤ (10 : ℝ) ^ (L + 1) / sqrt ((L + 1 : ℕ) : ℝ) := by
       rw [← mul_div_assoc, div_le_div_iff₀ hpos hpos', pow_succ]
@@ -1034,27 +945,18 @@ theorem OMA.solution : type_of% @KeithNumber.klazar_luca_keith_counting_bound :=
   refine ⟨1980, by norm_num, fun x hx => ?_⟩
   obtain ⟨K, hKdef⟩ : ∃ K : Finset ℕ,
       K = (Icc 10 x).filter (fun N => KeithNumber.IsKeithNumber N) := ⟨_, rfl⟩
-  have hmemK : ∀ N, N ∈ K ↔ (10 ≤ N ∧ N ≤ x) ∧ KeithNumber.IsKeithNumber N := by
-    intro N
-    rw [hKdef, mem_filter, mem_Icc]
+  have hmemK : ∀ N, N ∈ K ↔ (10 ≤ N ∧ N ≤ x) ∧ KeithNumber.IsKeithNumber N := by grind
   have hset : {N : ℕ | N ≤ x ∧ KeithNumber.IsKeithNumber N} = (K : Set ℕ) := by
     ext N
     rw [mem_coe, hmemK]
     constructor
     · rintro ⟨h1, h2⟩
       exact ⟨⟨h2.2.1, h1⟩, h2⟩
-    · rintro ⟨⟨_, h1⟩, h2⟩
-      exact ⟨h1, h2⟩
+    · grind
   rw [hset, Set.ncard_coe_finset]
   obtain ⟨L, hLdef⟩ : ∃ L, L = (Nat.digits 10 x).length := ⟨_, rfl⟩
-  have hxL : x < 10 ^ L := by
-    rw [hLdef]
-    exact Nat.lt_base_pow_length_digits (by norm_num)
-  have hL1 : 1 ≤ L := by
-    by_contra h
-    have h0 : L = 0 := by omega
-    rw [h0] at hxL
-    omega
+  have hxL : x < 10 ^ L := by simp [hLdef, Nat.lt_base_pow_length_digits]
+  have hL1 : 1 ≤ L := by grind
   have hlenN : ∀ N ∈ K, (Nat.digits 10 N).length ∈ Icc 2 L := by
     intro N hN
     obtain ⟨⟨h10, hNx⟩, -⟩ := (hmemK N).mp hN
@@ -1065,8 +967,7 @@ theorem OMA.solution : type_of% @KeithNumber.klazar_luca_keith_counting_bound :=
       have h2 := Nat.lt_base_pow_length_digits (b := 10) (m := N) (by norm_num)
       have h3 : 10 ^ (Nat.digits 10 N).length ≤ 10 ^ 1 := Nat.pow_le_pow_right (by norm_num) h1
       omega
-    · rw [hLdef]
-      exact Nat.le_length_digits_le 10 N x hNx
+    · simp_all [Nat.le_length_digits_le]
   have hcard : K.card = ∑ n ∈ Icc 2 L,
       (K.filter (fun N => (Nat.digits 10 N).length = n)).card :=
     card_eq_sum_card_fiberwise hlenN
@@ -1091,7 +992,7 @@ theorem OMA.solution : type_of% @KeithNumber.klazar_luca_keith_counting_bound :=
       _ ≤ 33 * (2 * ((10 : ℝ) ^ L / sqrt L)) :=
           mul_le_mul_of_nonneg_left (geo L hL1) (by norm_num)
       _ = 66 * ((10 : ℝ) ^ L / sqrt L) := by ring
-  have hxpos : (0 : ℝ) < x := by exact_mod_cast (by omega : 0 < x)
+  have hxpos : (0 : ℝ) < x := by positivity
   have hlogpos : 0 < log (x : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < x))
   have hspos : 0 < sqrt (log (x : ℝ)) := sqrt_pos.mpr hlogpos
   have h10L : (10 : ℝ) ^ L ≤ 10 * x := by
@@ -1104,14 +1005,13 @@ theorem OMA.solution : type_of% @KeithNumber.klazar_luca_keith_counting_bound :=
     rw [log_pow] at h1
     have h2 : log 10 ≤ 9 := by
       have := log_le_sub_one_of_pos (show (0 : ℝ) < 10 by norm_num)
-      linarith
-    have h3 : (0 : ℝ) ≤ L := Nat.cast_nonneg L
+      grind
     nlinarith
   have hs3 : sqrt (log (x : ℝ)) ≤ 3 * sqrt L := by
     rw [sqrt_le_iff]
     refine ⟨by positivity, ?_⟩
     rw [mul_pow, sq_sqrt (Nat.cast_nonneg L)]
-    linarith
+    grind
   have hfin : 66 * ((10 : ℝ) ^ L / sqrt L)
       ≤ 1980 * ((x : ℝ) / sqrt (log (x : ℝ))) := by
     have e1 : (10 : ℝ) ^ L / sqrt L ≤ 10 * x / sqrt L :=
@@ -1120,8 +1020,7 @@ theorem OMA.solution : type_of% @KeithNumber.klazar_luca_keith_counting_bound :=
       rw [div_le_iff₀ hLpos]
       have h1 : (x : ℝ) / sqrt (log (x : ℝ)) * sqrt (log (x : ℝ)) = x :=
         div_mul_cancel₀ _ hspos.ne'
-      have h2 : 0 ≤ (x : ℝ) / sqrt (log (x : ℝ)) := by positivity
-      nlinarith [mul_le_mul_of_nonneg_left hs3 h2]
+      nlinarith
     linarith
-  exact le_trans hcount hfin
+  grind
 

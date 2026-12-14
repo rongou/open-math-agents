@@ -1,71 +1,53 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R4_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1
 import Mathlib
 
-/- Published progression mathematics by OpenAI. Registry port and source extraction
-by Thomas Fredrickson with Codex. Registry reduction R3 by @mucoucah. -/
+-- Step Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R3.H1.R1.H1.R1.H1.R1.H1.R1.H2.R1.H1: hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R3.H1.R1.H1.R1.H1.R1.H1.R1.H2.R1
+-- Credit: @futurum-dev
 
-section
-namespace OAI
+/-! Expand the product of 1 + (g_j - 1) over all subsets; the empty subset gives the subtracted 1. The average is
+then a sum of fewer than 2^k averages indexed by nonempty subsets, so if each had norm at most eps / 2^k the total
+would have norm at most eps. -/
 
-section
+namespace OMA142Expand
 
-namespace Erdos3
-
+open Finset
 open scoped BigOperators
 
-theorem weighted_product_count_of_centered {I X : Type*} [DecidableEq I] [Fintype X]
-    (S : Finset I) (F : I → X → ℂ) (W : X → ℂ) {error : ℝ} (herror : 0 ≤ error)
-    (hcentered : ∀ U ⊆ S, U.Nonempty →
-      ‖𝔼 x, W x * (∏ i ∈ U, (F i x - 1))‖ ≤ error) :
-    ‖(𝔼 x, W x * (∏ i ∈ S, F i x)) - (𝔼 x, W x)‖ ≤ (2 : ℝ) ^ S.card * error := by
-  have hp (x : X) : (∏ i ∈ S, F i x) =
-      ∑ U ∈ S.powerset, ∏ i ∈ U, (F i x - 1) := by
-    simpa only [sub_add_cancel] using (Finset.prod_add_one (f := fun i => F i x - 1) S)
-  have he : (𝔼 x, W x * (∏ i ∈ S, F i x)) - (𝔼 x, W x) =
-      ∑ U ∈ S.powerset.erase ∅, 𝔼 x, W x * (∏ i ∈ U, (F i x - 1)) := by
-    simp only [hp, Finset.mul_sum, Finset.expect_sum_comm]
-    rw [← Finset.sum_erase_add _ _ (show ∅ ∈ S.powerset by simp)]
-    simp
-  rw [he]
-  calc
-    _ ≤ ∑ U ∈ S.powerset.erase ∅, ‖𝔼 x, W x * (∏ i ∈ U, (F i x - 1))‖ := norm_sum_le _ _
-    _ ≤ ∑ _U ∈ S.powerset.erase ∅, error := by
-      apply Finset.sum_le_sum
-      intro U hU
-      exact hcentered U (Finset.mem_powerset.mp (Finset.mem_of_mem_erase hU))
-        (Finset.nonempty_iff_ne_empty.mpr (Finset.ne_of_mem_erase hU))
-    _ = ((S.powerset.erase ∅).card : ℝ) * error := by simp
-    _ ≤ (S.powerset.card : ℝ) * error := mul_le_mul_of_nonneg_right
-      (by exact_mod_cast Finset.card_le_card (Finset.erase_subset ∅ S.powerset)) herror
-    _ = _ := by simp
-
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-/-! OpenAI’s published weighted counting proof, specialized to the registry by Thomas Fredrickson with Codex. -/
-namespace Erdos142Fourier
-open OAI.Erdos3
-open scoped BigOperators
-
-theorem centeredSubset : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R4_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1.H1 := by
+lemma expand_aux {ι : Type*} [Fintype ι] (k : ℕ) (χ : ι → ℂ) (g : ι → Fin k → ℂ) (ε : ℝ) (hε : 0 < ε)
+    (h : ε < ‖𝔼 z, χ z * ((∏ j : Fin k, g z j) - 1)‖) :
+    ∃ U : Finset (Fin k), U.Nonempty ∧ ε / (2 : ℝ) ^ k < ‖𝔼 z, χ z * (∏ j ∈ U, (g z j - 1))‖ := by
   classical
-  intro k N _ μ χ ε hε hgap
-  let F := fun (j : Fin k) (z : ZMod N × ZMod N) => (μ (z.1+(j.val:ZMod N)*z.2).val : ℂ)
-  let δ := ε/(2:ℝ)^k
-  have hd : (2:ℝ)^k * δ = ε := by dsimp [δ]; field_simp
-  by_contra hnone
-  have h := weighted_product_count_of_centered (Finset.univ : Finset (Fin k)) F
-    (fun z => χ z) (show 0 ≤ δ by dsimp [δ]; positivity) (by
-      intro U _ hU
-      exact le_of_not_gt (fun h => hnone ⟨U,hU,h⟩))
-  apply (not_le_of_gt hgap)
-  simpa only [F,Finset.card_univ,Fintype.card_fin,hd,mul_sub,mul_one,Finset.expect_sub_distrib] using h
-end Erdos142Fourier
-end
+  by_contra! hc
+  have e1 : ∀ z, (∏ j : Fin k, g z j) - 1 =
+      ∑ t ∈ (univ : Finset (Fin k)).powerset.erase ∅, ∏ j ∈ t, (g z j - 1) := by
+    intro z
+    have hp := Finset.prod_one_add (f := fun j => g z j - 1) (univ : Finset (Fin k))
+    rw [Finset.sum_erase_eq_sub (Finset.mem_powerset.2 (Finset.empty_subset _)), ← hp]
+    simp
+  have e2 : 𝔼 z, χ z * ((∏ j : Fin k, g z j) - 1) =
+      ∑ t ∈ (univ : Finset (Fin k)).powerset.erase ∅, 𝔼 z, χ z * ∏ j ∈ t, (g z j - 1) := by
+    simp_rw [e1, Finset.mul_sum]
+    exact Finset.expect_sum_comm _ _ _
+  rw [e2] at h
+  have hb : ‖∑ t ∈ (univ : Finset (Fin k)).powerset.erase ∅, 𝔼 z, χ z * ∏ j ∈ t, (g z j - 1)‖
+      ≤ ((univ : Finset (Fin k)).powerset.erase ∅).card • (ε / (2 : ℝ) ^ k) := by
+    refine (norm_sum_le _ _).trans (Finset.sum_le_card_nsmul _ _ _ (fun t ht => ?_))
+    exact hc t (Finset.nonempty_iff_ne_empty.2 (Finset.mem_erase.1 ht).1)
+  have hcard : (((univ : Finset (Fin k)).powerset.erase ∅).card : ℝ) ≤ (2 : ℝ) ^ k := by
+    have h1 : ((univ : Finset (Fin k)).powerset.erase ∅).card ≤ 2 ^ k := by
+      refine (Finset.card_erase_le).trans ?_
+      simp
+    exact_mod_cast h1
+  have hpos : 0 < ε / (2 : ℝ) ^ k := by positivity
+  rw [nsmul_eq_mul] at hb
+  have h3 : (((univ : Finset (Fin k)).powerset.erase ∅).card : ℝ) * (ε / (2 : ℝ) ^ k)
+      ≤ (2 : ℝ) ^ k * (ε / (2 : ℝ) ^ k) := mul_le_mul_of_nonneg_right hcard hpos.le
+  have h4 : (2 : ℝ) ^ k * (ε / (2 : ℝ) ^ k) = ε := by field_simp
+  linarith
 
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R4_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1.H1 := Erdos142Fourier.centeredSubset
+end OMA142Expand
+
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R4_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1.H1 := by
+  intro k N _ μ χ ε hε h
+  exact OMA142Expand.expand_aux k (fun z => χ z)
+    (fun z j => ((μ (z.1 + (j.val : ZMod N) * z.2).val : ℝ) : ℂ)) ε hε h

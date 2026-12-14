@@ -1,46 +1,51 @@
 import OMAStatements.S_mo_215178
 import Mathlib
 
-open OMA.S_mo_215178 Filter Topology
+-- Credit: @Oceanswave
 
-theorem m215178_zero_inv : ∀ x y : Simplex, RelationOnSimplex x y → ((x.1 = 0) = (y.1 = 0)) := by
-  intro x y h
-  unfold RelationOnSimplex half at h
-  subst h
-  apply propext
-  constructor
-  · intro hx; simp [hx]
-  · intro hy; simp only at hy; linarith
+/-!
+Proof that the coequalizer of `id` and `x ↦ x / 2` on `[0, 1]` is not `T1` (`mo-215178`).
 
-noncomputable def m215178_pt (n : ℕ) : Simplex :=
-  ⟨(1/2 : ℝ)^n, by constructor <;> [positivity; exact pow_le_one₀ (by norm_num) (by norm_num)]⟩
+In `Coequalizer`, every point `1 / 2^n` is identified with `1`, while `0` is not identified with
+`1` since the predicate `x = 0` is invariant under `x ↦ x / 2`. If `Coequalizer` were `T1`, the
+preimage of `{[1]}` in `[0, 1]` would be closed and contain `1 / 2^n` for all `n`, hence also its
+limit `0`, forcing `[0] = [1]`.
+-/
 
-theorem m215178_cls (n : ℕ) : (Quot.mk _ (m215178_pt n) : Coequalizer) = Quot.mk _ (m215178_pt 0) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [← ih]
-    symm
-    apply Quot.sound
-    unfold RelationOnSimplex half m215178_pt
-    apply Subtype.ext
-    simp only
-    rw [pow_succ]; ring
+open OMA.S_mo_215178 Filter
+open scoped Topology
 
 theorem OMA.solution : type_of% @OMA.S_mo_215178.main := by
-  intro hT
-  have hcl : IsClosed ({Quot.mk _ (m215178_pt 0)} : Set Coequalizer) := isClosed_singleton
-  have hpre : IsClosed ((Quot.mk RelationOnSimplex) ⁻¹' {Quot.mk _ (m215178_pt 0)}) :=
-    hcl.preimage continuous_quot_mk
-  let z : Simplex := ⟨0, by constructor <;> norm_num⟩
-  have htend : Tendsto m215178_pt atTop (𝓝 z) := by
+  intro hT1
+  let x₀ : Simplex := ⟨0, ⟨le_rfl, zero_le_one⟩⟩
+  let x₁ : Simplex := ⟨1, ⟨zero_le_one, le_rfl⟩⟩
+  let seq : ℕ → Simplex := fun n =>
+    ⟨(1 / 2 : ℝ) ^ n,
+      ⟨by positivity, pow_le_one₀ (by norm_num) (by norm_num)⟩⟩
+  have hseq_eq : ∀ n : ℕ, Quot.mk RelationOnSimplex (seq n) = Quot.mk RelationOnSimplex x₁ := by
+    intro n
+    induction n with
+    | zero =>
+      congr 1
+    | succ n ih =>
+      have hrel : RelationOnSimplex (seq n) (seq (n + 1)) := by
+        apply Subtype.ext
+        change (1 / 2 : ℝ) ^ n / 2 = (1 / 2 : ℝ) ^ (n + 1)
+        ring
+      exact (Quot.sound hrel).symm.trans ih
+  have hclosed : IsClosed ((Quot.mk RelationOnSimplex) ⁻¹' {Quot.mk RelationOnSimplex x₁}) :=
+    IsClosed.preimage continuous_quot_mk (hT1.t1 (Quot.mk RelationOnSimplex x₁))
+  have htend : Tendsto seq atTop (𝓝 x₀) := by
     rw [tendsto_subtype_rng]
     exact tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-  have hz : z ∈ (Quot.mk RelationOnSimplex) ⁻¹' {Quot.mk _ (m215178_pt 0)} :=
-    hpre.mem_of_tendsto htend (Eventually.of_forall fun n => by
-      simp only [Set.mem_preimage, Set.mem_singleton_iff]; exact m215178_cls n)
-  simp only [Set.mem_preimage, Set.mem_singleton_iff] at hz
-  have := congrArg (Quot.lift (fun x : Simplex => (x.1 = 0)) m215178_zero_inv) hz
-  simp only [m215178_pt, z] at this
-  have h1 : ((1/2 : ℝ)^0 = 0) := by rw [← this]; trivial
-  norm_num at h1
+  have h0_mem : x₀ ∈ (Quot.mk RelationOnSimplex) ⁻¹' {Quot.mk RelationOnSimplex x₁} :=
+    hclosed.mem_of_tendsto htend (Eventually.of_forall hseq_eq)
+  have hq_eq : Quot.mk RelationOnSimplex x₀ = Quot.mk RelationOnSimplex x₁ := h0_mem
+  let isZero : Coequalizer → Prop :=
+    Quot.lift (fun x : Simplex => x.1 = 0) fun x y hxy => by
+      have hval : x.1 / 2 = y.1 := congrArg Subtype.val hxy
+      exact propext ⟨fun hx => by linarith, fun hy => by linarith⟩
+  have htrue : isZero (Quot.mk RelationOnSimplex x₀) := rfl
+  rw [hq_eq] at htrue
+  change (1 : ℝ) = 0 at htrue
+  exact one_ne_zero htrue

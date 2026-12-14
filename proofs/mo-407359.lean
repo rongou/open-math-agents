@@ -1,16 +1,18 @@
 import OMAStatements.S_mo_407359
 
+open OMA.S_mo_407359
+
 open Finset
 
 /-- The tuples of `d`-subsets that avoid every element of `t` are the tuples of `d`-subsets of
 the complement of `t`. -/
 theorem OMA.card_avoid (n k d : ℕ) (t : Finset (Fin n)) :
-    ((OMA.S_mo_407359.samples n k d).filter fun A => ∀ j ∈ t, ∀ i, j ∉ A i).card
+    ((samples n k d).filter fun A => ∀ j ∈ t, ∀ i, j ∉ A i).card
       = ((n - t.card).choose d) ^ k := by
-  have h : ((OMA.S_mo_407359.samples n k d).filter fun A => ∀ j ∈ t, ∀ i, j ∉ A i)
+  have h : ((samples n k d).filter fun A => ∀ j ∈ t, ∀ i, j ∉ A i)
       = Fintype.piFinset fun _ : Fin k => powersetCard d tᶜ := by
     ext A
-    simp [OMA.S_mo_407359.samples]
+    simp [samples]
     constructor
     · rintro ⟨h1, h2⟩ i
       refine ⟨fun x hx => ?_, h1 i⟩
@@ -26,17 +28,17 @@ theorem OMA.card_avoid (n k d : ℕ) (t : Finset (Fin n)) :
 
 /-- Inclusion-exclusion count of the covering tuples. -/
 theorem OMA.card_covering (n k d : ℕ) :
-    ((OMA.S_mo_407359.covering n k d).card : ℤ)
+    ((covering n k d).card : ℤ)
       = ∑ r ∈ range (n + 1), (-1 : ℤ) ^ r * (n.choose r : ℤ) * ((n - r).choose d : ℤ) ^ k := by
   classical
   have key := inclusion_exclusion_sum_inf_compl (G := ℤ) (univ : Finset (Fin n))
     (fun j => (univ.filter fun A : Fin k → Finset (Fin n) => ∀ i, j ∉ A i))
-    (fun A => if A ∈ OMA.S_mo_407359.samples n k d then 1 else 0)
+    (fun A => if A ∈ samples n k d then 1 else 0)
   have hL : (univ.inf fun j : Fin n =>
       (univ.filter fun A : Fin k → Finset (Fin n) => ∀ i, j ∉ A i)ᶜ).filter
-        (fun A => A ∈ OMA.S_mo_407359.samples n k d) = OMA.S_mo_407359.covering n k d := by
+        (fun A => A ∈ samples n k d) = covering n k d := by
     ext A
-    simp only [OMA.S_mo_407359.covering, mem_filter, Finset.mem_inf, mem_compl, mem_univ,
+    simp only [covering, mem_filter, Finset.mem_inf, mem_compl, mem_univ,
       true_and, not_forall, not_not, true_imp_iff]
     rw [and_comm]
     refine and_congr_right fun _ => ?_
@@ -50,8 +52,8 @@ theorem OMA.card_covering (n k d : ℕ) :
       simpa using hj
   have hR : ∀ t : Finset (Fin n),
       (t.inf fun j => (univ.filter fun A : Fin k → Finset (Fin n) => ∀ i, j ∉ A i)).filter
-        (fun A => A ∈ OMA.S_mo_407359.samples n k d)
-      = (OMA.S_mo_407359.samples n k d).filter fun A => ∀ j ∈ t, ∀ i, j ∉ A i := by
+        (fun A => A ∈ samples n k d)
+      = (samples n k d).filter fun A => ∀ j ∈ t, ∀ i, j ∉ A i := by
     intro t
     ext A
     simp only [mem_filter, Finset.mem_inf, mem_univ, true_and]
@@ -68,17 +70,18 @@ theorem OMA.card_covering (n k d : ℕ) :
 
 theorem OMA.solution : type_of% @OMA.S_mo_407359.main := by
   intro n k d hdn
-  unfold OMA.S_mo_407359.coverProbability
-  have h1 : ((OMA.S_mo_407359.samples n k d).card : ℚ) = (n.choose d : ℚ) ^ k := by
+  unfold coverProbability
+  have h1 : ((samples n k d).card : ℚ) = (n.choose d : ℚ) ^ k := by
     have := OMA.card_avoid n k d ∅
     simp at this
     rw [this]
     push_cast
     rfl
   have h2 := OMA.card_covering n k d
-  have h3 : ((OMA.S_mo_407359.covering n k d).card : ℚ)
+  have h3 : ((covering n k d).card : ℚ)
       = ∑ r ∈ range (n + 1), (-1 : ℚ) ^ r * (n.choose r : ℚ) * ((n - r).choose d : ℚ) ^ k := by
     have := congrArg (Int.cast : ℤ → ℚ) h2
     push_cast at this
     exact this
   rw [h1, h3]
+

@@ -9,6 +9,8 @@ We follow Borwein and Van Assche via shifted little q-Legendre partial fractions
 
 namespace Erdos1049R1H1
 
+open Finset Polynomial
+
 /-- Helper giving `2 * m.choose 2 = m * (m - 1)`. -/
 lemma two_mul_choose_two (m : ℕ) : 2 * m.choose 2 = m * (m - 1) := by
   rw [Nat.choose_two_right]
@@ -45,10 +47,10 @@ lemma qFact_pos {b : ℕ} (hb : 2 ≤ b) : ∀ m : ℕ, 0 < qFact b m
           _ ≤ b ^ (m + 1) := Nat.pow_le_pow_right (by omega) (by omega)
       exact Nat.mul_pos (qFact_pos hb m) (by omega)
 
-lemma qFact_eq_prod (b : ℕ) : ∀ m : ℕ, qFact b m = ∏ s ∈ Finset.range m, (b ^ (s + 1) - 1)
+lemma qFact_eq_prod (b : ℕ) : ∀ m : ℕ, qFact b m = ∏ s ∈ range m, (b ^ (s + 1) - 1)
   | 0 => by simp [qFact]
   | m + 1 => by
-      rw [qFact, Finset.prod_range_succ, qFact_eq_prod b m]
+      rw [qFact, prod_range_succ, qFact_eq_prod b m]
 
 lemma qFact_le_pow {b : ℕ} (hb : 2 ≤ b) : ∀ m : ℕ, qFact b m ≤ b ^ ((m + 1).choose 2)
   | 0 => by simp [qFact]
@@ -61,20 +63,20 @@ lemma qFact_le_pow {b : ℕ} (hb : 2 ≤ b) : ∀ m : ℕ, qFact b m ≤ b ^ ((m
 
 lemma dvd_qFact {b n s : ℕ} (hs1 : 1 ≤ s) (hsn : s ≤ n) : b ^ s - 1 ∣ qFact b n := by
   rw [qFact_eq_prod]
-  have hmem : s - 1 ∈ Finset.range n := Finset.mem_range.mpr (by omega)
+  have hmem : s - 1 ∈ range n := mem_range.mpr (by omega)
   have hsub : b ^ (s - 1 + 1) - 1 = b ^ s - 1 := by
     have : s - 1 + 1 = s := by omega
     rw [this]
   rw [← hsub]
-  exact Finset.dvd_prod_of_mem (fun i => b ^ (i + 1) - 1) hmem
+  exact dvd_prod_of_mem (fun i => b ^ (i + 1) - 1) hmem
 
 lemma qFact_add (b k : ℕ) :
-    ∀ n : ℕ, qFact b (n + k) = qFact b k * ∏ i ∈ Finset.range n, (b ^ (k + i + 1) - 1)
+    ∀ n : ℕ, qFact b (n + k) = qFact b k * ∏ i ∈ range n, (b ^ (k + i + 1) - 1)
   | 0 => by simp
   | n + 1 => by
       have hidx : n + 1 + k = (n + k) + 1 := by omega
       have hidx2 : k + n + 1 = n + k + 1 := by omega
-      rw [hidx, qFact, qFact_add b k n, Finset.prod_range_succ, mul_assoc, hidx2]
+      rw [hidx, qFact, qFact_add b k n, prod_range_succ, mul_assoc, hidx2]
 
 /-- Gaussian `q`-binomial coefficient `[n choose k]_b` in `ℕ`. -/
 def qBinom (b : ℕ) : ℕ → ℕ → ℕ
@@ -149,7 +151,7 @@ lemma qBinom_mul_qFact {b : ℕ} (hb : 2 ≤ b) :
           _ = (qFact b n : ℤ) * ((b : ℤ) ^ (n + 1) - 1) := by rw [hpow]
 
 lemma qBinom_add_mul_qFact {b : ℕ} (hb : 2 ≤ b) (n k : ℕ) :
-    qBinom b (n + k) k * qFact b n = ∏ i ∈ Finset.range n, (b ^ (k + i + 1) - 1) := by
+    qBinom b (n + k) k * qFact b n = ∏ i ∈ range n, (b ^ (k + i + 1) - 1) := by
   have h1 := qBinom_mul_qFact hb (n := n + k) (k := k) (Nat.le_add_left k n)
   have hsub : n + k - k = n := by omega
   rw [hsub, qFact_add] at h1
@@ -157,7 +159,7 @@ lemma qBinom_add_mul_qFact {b : ℕ} (hb : 2 ≤ b) (n k : ℕ) :
   calc
     qFact b k * (qBinom b (n + k) k * qFact b n) = qBinom b (n + k) k * qFact b k * qFact b n := by
       ring
-    _ = qFact b k * ∏ i ∈ Finset.range n, (b ^ (k + i + 1) - 1) := h1
+    _ = qFact b k * ∏ i ∈ range n, (b ^ (k + i + 1) - 1) := h1
 
 /-- Integer partial-fraction coefficients of the shifted little q-Legendre polynomial. -/
 def aCoeff (b n r : ℕ) : ℤ :=
@@ -194,66 +196,66 @@ lemma choose_two_add_mul {n k : ℕ} (hk : k ≤ n) :
     nlinarith
 
 noncomputable def polyLHS (b n : ℕ) : Polynomial ℝ :=
-  ∑ r ∈ Finset.range (n + 1),
-    Polynomial.C (aCoeff b n r : ℝ) *
-      ∏ s ∈ (Finset.range (n + 1)).erase r, (Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1)
+  ∑ r ∈ range (n + 1),
+    C (aCoeff b n r : ℝ) *
+      ∏ s ∈ (range (n + 1)).erase r, (C ((b : ℝ) ^ s) * X - 1)
 
 noncomputable def polyRHS (b n : ℕ) : Polynomial ℝ :=
-  Polynomial.C ((b : ℝ) ^ (n.choose 2)) *
-    ∏ i ∈ Finset.range n, (Polynomial.X - Polynomial.C ((b : ℝ) ^ (i + 1)))
+  C ((b : ℝ) ^ (n.choose 2)) *
+    ∏ i ∈ range n, (X - C ((b : ℝ) ^ (i + 1)))
 
 lemma natDegree_polyLHS_le (b n : ℕ) : (polyLHS b n).natDegree ≤ n := by
   unfold polyLHS
-  have hlin : ∀ s : ℕ, (Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1).natDegree ≤ 1 := by
+  have hlin : ∀ s : ℕ, (C ((b : ℝ) ^ s) * X - 1).natDegree ≤ 1 := by
     intro s
-    refine (Polynomial.natDegree_sub_le _ _).trans ?_
-    rw [Polynomial.natDegree_one, Nat.max_zero]
-    refine (Polynomial.natDegree_mul_le).trans ?_
+    refine (natDegree_sub_le _ _).trans ?_
+    rw [natDegree_one, Nat.max_zero]
+    refine (natDegree_mul_le).trans ?_
     simp
-  have hsum : (∑ r ∈ Finset.range (n + 1), Polynomial.C (aCoeff b n r : ℝ) *
-      ∏ s ∈ (Finset.range (n + 1)).erase r,
-        (Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1)).natDegree ≤
-      Finset.fold max 0 (fun r => (Polynomial.C (aCoeff b n r : ℝ) *
-        ∏ s ∈ (Finset.range (n + 1)).erase r,
-          (Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1)).natDegree) (Finset.range (n + 1)) :=
-    Polynomial.natDegree_sum_le _ _
+  have hsum : (∑ r ∈ range (n + 1), C (aCoeff b n r : ℝ) *
+      ∏ s ∈ (range (n + 1)).erase r,
+        (C ((b : ℝ) ^ s) * X - 1)).natDegree ≤
+      fold max 0 (fun r => (C (aCoeff b n r : ℝ) *
+        ∏ s ∈ (range (n + 1)).erase r,
+          (C ((b : ℝ) ^ s) * X - 1)).natDegree) (range (n + 1)) :=
+    natDegree_sum_le _ _
   refine hsum.trans ?_
-  rw [Finset.fold_max_le]
+  rw [fold_max_le]
   refine ⟨Nat.zero_le n, fun r hr => ?_⟩
-  have hprod : (∏ s ∈ (Finset.range (n + 1)).erase r,
-      (Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1)).natDegree ≤ n := by
-    have hdp := Polynomial.natDegree_prod_le ((Finset.range (n + 1)).erase r)
-      (fun s => Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1)
-    have hsum1 : ∑ s ∈ (Finset.range (n + 1)).erase r,
-        (Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1).natDegree ≤
-        ∑ _s ∈ (Finset.range (n + 1)).erase r, 1 :=
-      Finset.sum_le_sum fun s _ => hlin s
-    have hcard1 : ∑ _s ∈ (Finset.range (n + 1)).erase r, 1 = n := by
-      rw [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_erase_of_mem hr,
-        Finset.card_range, Nat.add_sub_cancel]
+  have hprod : (∏ s ∈ (range (n + 1)).erase r,
+      (C ((b : ℝ) ^ s) * X - 1)).natDegree ≤ n := by
+    have hdp := natDegree_prod_le ((range (n + 1)).erase r)
+      (fun s => C ((b : ℝ) ^ s) * X - 1)
+    have hsum1 : ∑ s ∈ (range (n + 1)).erase r,
+        (C ((b : ℝ) ^ s) * X - 1).natDegree ≤
+        ∑ _s ∈ (range (n + 1)).erase r, 1 :=
+      sum_le_sum fun s _ => hlin s
+    have hcard1 : ∑ _s ∈ (range (n + 1)).erase r, 1 = n := by
+      rw [sum_const, smul_eq_mul, mul_one, card_erase_of_mem hr,
+        card_range, Nat.add_sub_cancel]
     exact hdp.trans (hsum1.trans hcard1.le)
-  refine (Polynomial.natDegree_mul_le).trans ?_
+  refine (natDegree_mul_le).trans ?_
   simpa using hprod
 
 lemma natDegree_polyRHS_le (b n : ℕ) : (polyRHS b n).natDegree ≤ n := by
   unfold polyRHS
-  refine (Polynomial.natDegree_mul_le).trans ?_
-  simp only [Polynomial.natDegree_C, zero_add]
-  refine (Polynomial.natDegree_prod_le _ _).trans ?_
+  refine (natDegree_mul_le).trans ?_
+  simp only [natDegree_C, zero_add]
+  refine (natDegree_prod_le _ _).trans ?_
   calc
-    ∑ i ∈ Finset.range n, (Polynomial.X - Polynomial.C ((b : ℝ) ^ (i + 1))).natDegree
-        ≤ ∑ _i ∈ Finset.range n, 1 := by
-            refine Finset.sum_le_sum fun i _ => ?_
-            rw [Polynomial.natDegree_X_sub_C]
+    ∑ i ∈ range n, (X - C ((b : ℝ) ^ (i + 1))).natDegree
+        ≤ ∑ _i ∈ range n, 1 := by
+            refine sum_le_sum fun i _ => ?_
+            rw [natDegree_X_sub_C]
     _ = n := by simp
 
 lemma prod_erase_split (n k : ℕ) (hk : k ≤ n) (f : ℕ → ℝ) :
-    ∏ s ∈ (Finset.range (n + 1)).erase k, f s =
-      (∏ s ∈ Finset.range k, f s) * ∏ j ∈ Finset.range (n - k), f (k + j + 1) := by
-  have hunion : (Finset.range (n + 1)).erase k =
-      Finset.range k ∪ (Finset.range (n - k)).image (fun j => k + j + 1) := by
+    ∏ s ∈ (range (n + 1)).erase k, f s =
+      (∏ s ∈ range k, f s) * ∏ j ∈ range (n - k), f (k + j + 1) := by
+  have hunion : (range (n + 1)).erase k =
+      range k ∪ (range (n - k)).image (fun j => k + j + 1) := by
     ext s
-    simp only [Finset.mem_erase, Finset.mem_range, Finset.mem_union, Finset.mem_image]
+    simp only [mem_erase, mem_range, mem_union, mem_image]
     constructor
     · rintro ⟨hne, hlt⟩
       rcases lt_or_gt_of_ne hne with h | h
@@ -262,24 +264,24 @@ lemma prod_erase_split (n k : ℕ) (hk : k ≤ n) (f : ℕ → ℝ) :
     · rintro (h | ⟨j, hj, rfl⟩)
       · exact ⟨by omega, by omega⟩
       · exact ⟨by omega, by omega⟩
-  have hdisj : Disjoint (Finset.range k) ((Finset.range (n - k)).image (fun j => k + j + 1)) := by
-    rw [Finset.disjoint_left]
+  have hdisj : Disjoint (range k) ((range (n - k)).image (fun j => k + j + 1)) := by
+    rw [disjoint_left]
     intro s hs1 hs2
-    rw [Finset.mem_range] at hs1
-    rw [Finset.mem_image] at hs2
+    rw [mem_range] at hs1
+    rw [mem_image] at hs2
     rcases hs2 with ⟨j, _, rfl⟩
     omega
-  rw [hunion, Finset.prod_union hdisj, Finset.prod_image (fun a _ b _ h => by omega)]
+  rw [hunion, prod_union hdisj, prod_image (fun a _ b _ h => by omega)]
 
 lemma prod_range_factor_lt {b : ℕ} (hb : 2 ≤ b) :
-    ∀ k : ℕ, ∏ s ∈ Finset.range k, ((b : ℝ) ^ s * ((b : ℝ) ^ k)⁻¹ - 1) =
+    ∀ k : ℕ, ∏ s ∈ range k, ((b : ℝ) ^ s * ((b : ℝ) ^ k)⁻¹ - 1) =
       (-1 : ℝ) ^ k * (qFact b k : ℝ) * ((b : ℝ) ^ ((k + 1).choose 2))⁻¹
   | 0 => by simp [qFact]
   | k + 1 => by
       have hb0 : (b : ℝ) ≠ 0 := by positivity
-      have hcongr : ∏ s ∈ Finset.range k, ((b : ℝ) ^ (s + 1) * ((b : ℝ) ^ (k + 1))⁻¹ - 1) =
-          ∏ s ∈ Finset.range k, ((b : ℝ) ^ s * ((b : ℝ) ^ k)⁻¹ - 1) := by
-        refine Finset.prod_congr rfl fun s _ => ?_
+      have hcongr : ∏ s ∈ range k, ((b : ℝ) ^ (s + 1) * ((b : ℝ) ^ (k + 1))⁻¹ - 1) =
+          ∏ s ∈ range k, ((b : ℝ) ^ s * ((b : ℝ) ^ k)⁻¹ - 1) := by
+        refine prod_congr rfl fun s _ => ?_
         rw [pow_succ, pow_succ, mul_inv,
           show (b : ℝ) ^ s * (b : ℝ) * (((b : ℝ) ^ k)⁻¹ * (b : ℝ)⁻¹) =
             (b : ℝ) ^ s * ((b : ℝ) ^ k)⁻¹ by field_simp]
@@ -287,7 +289,7 @@ lemma prod_range_factor_lt {b : ℕ} (hb : 2 ≤ b) :
           (b : ℝ) ^ ((k + 2).choose 2) := by
         rw [← pow_add, choose_two_succ k]
       have h1b : 1 ≤ b ^ (k + 1) := Nat.one_le_pow _ _ (by omega)
-      rw [Finset.prod_range_succ', pow_zero, one_mul, hcongr, prod_range_factor_lt hb k, qFact]
+      rw [prod_range_succ', pow_zero, one_mul, hcongr, prod_range_factor_lt hb k, qFact]
       push_cast [h1b]
       have hterm : ((b : ℝ) ^ (k + 1))⁻¹ - 1 =
           (-1 : ℝ) * ((b : ℝ) ^ (k + 1) - 1) * ((b : ℝ) ^ (k + 1))⁻¹ := by
@@ -306,39 +308,39 @@ lemma prod_range_factor_lt {b : ℕ} (hb : 2 ≤ b) :
             rw [hpow]
 
 lemma prod_range_factor_gt {b : ℕ} (hb : 2 ≤ b) (k m : ℕ) :
-    ∏ j ∈ Finset.range m, ((b : ℝ) ^ (k + j + 1) * ((b : ℝ) ^ k)⁻¹ - 1) = (qFact b m : ℝ) := by
+    ∏ j ∈ range m, ((b : ℝ) ^ (k + j + 1) * ((b : ℝ) ^ k)⁻¹ - 1) = (qFact b m : ℝ) := by
   have hb0 : (b : ℝ) ≠ 0 := by positivity
   rw [qFact_eq_prod]
   push_cast
-  refine Finset.prod_congr rfl fun j _ => ?_
+  refine prod_congr rfl fun j _ => ?_
   have h1j : 1 ≤ b ^ (j + 1) := Nat.one_le_pow _ _ (by omega)
   rw [Nat.cast_sub h1j, Nat.cast_pow, Nat.cast_one]
   rw [show k + j + 1 = k + (j + 1) by omega, pow_add]
   field_simp
 
 lemma eval_polyLHS_inv_pow {b : ℕ} (hb : 2 ≤ b) (n k : ℕ) (hk : k ≤ n) :
-    Polynomial.eval (((b : ℝ) ^ k)⁻¹) (polyLHS b n) =
+    eval (((b : ℝ) ^ k)⁻¹) (polyLHS b n) =
       (aCoeff b n k : ℝ) * (-1 : ℝ) ^ k * (qFact b k : ℝ) *
         ((b : ℝ) ^ ((k + 1).choose 2))⁻¹ * (qFact b (n - k) : ℝ) := by
   have hb0 : (b : ℝ) ≠ 0 := by positivity
   unfold polyLHS
-  rw [Polynomial.eval_finsetSum]
-  have hkmem : k ∈ Finset.range (n + 1) := Finset.mem_range.mpr (by omega)
-  have hzero : ∀ r ∈ Finset.range (n + 1), r ≠ k →
-      Polynomial.eval (((b : ℝ) ^ k)⁻¹)
-        (Polynomial.C (aCoeff b n r : ℝ) *
-          ∏ s ∈ (Finset.range (n + 1)).erase r, (Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1)) = 0 := by
+  rw [eval_finsetSum]
+  have hkmem : k ∈ range (n + 1) := mem_range.mpr (by omega)
+  have hzero : ∀ r ∈ range (n + 1), r ≠ k →
+      eval (((b : ℝ) ^ k)⁻¹)
+        (C (aCoeff b n r : ℝ) *
+          ∏ s ∈ (range (n + 1)).erase r, (C ((b : ℝ) ^ s) * X - 1)) = 0 := by
     intro r hr hne
-    rw [Polynomial.eval_mul, Polynomial.eval_prod]
-    have hkill : (∏ s ∈ (Finset.range (n + 1)).erase r,
-        Polynomial.eval (((b : ℝ) ^ k)⁻¹) (Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1)) = 0 := by
-      refine Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hne.symm, hkmem⟩) ?_
+    rw [eval_mul, eval_prod]
+    have hkill : (∏ s ∈ (range (n + 1)).erase r,
+        eval (((b : ℝ) ^ k)⁻¹) (C ((b : ℝ) ^ s) * X - 1)) = 0 := by
+      refine prod_eq_zero (mem_erase.mpr ⟨hne.symm, hkmem⟩) ?_
       simp [mul_inv_cancel₀ (pow_ne_zero k hb0)]
     rw [hkill, mul_zero]
-  rw [Finset.sum_eq_single k hzero (fun hkabs => absurd hkmem hkabs)]
-  rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod]
-  have hev : ∀ s, Polynomial.eval (((b : ℝ) ^ k)⁻¹)
-      (Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1) = (b : ℝ) ^ s * ((b : ℝ) ^ k)⁻¹ - 1 := by
+  rw [sum_eq_single k hzero (fun hkabs => absurd hkmem hkabs)]
+  rw [eval_mul, eval_C, eval_prod]
+  have hev : ∀ s, eval (((b : ℝ) ^ k)⁻¹)
+      (C ((b : ℝ) ^ s) * X - 1) = (b : ℝ) ^ s * ((b : ℝ) ^ k)⁻¹ - 1 := by
     intro s
     simp
   simp only [hev]
@@ -346,44 +348,44 @@ lemma eval_polyLHS_inv_pow {b : ℕ} (hb : 2 ≤ b) (n k : ℕ) (hk : k ≤ n) :
   ring
 
 lemma eval_polyRHS_inv_pow {b : ℕ} (hb : 2 ≤ b) (n k : ℕ) :
-    Polynomial.eval (((b : ℝ) ^ k)⁻¹) (polyRHS b n) =
+    eval (((b : ℝ) ^ k)⁻¹) (polyRHS b n) =
       (b : ℝ) ^ (n.choose 2) * (-1 : ℝ) ^ n * ((b : ℝ) ^ (k * n))⁻¹ *
-        ∏ i ∈ Finset.range n, ((b : ℝ) ^ (k + i + 1) - 1) := by
+        ∏ i ∈ range n, ((b : ℝ) ^ (k + i + 1) - 1) := by
   have hb0 : (b : ℝ) ≠ 0 := by positivity
   unfold polyRHS
-  rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod]
-  have hev : ∏ i ∈ Finset.range n,
-        Polynomial.eval (((b : ℝ) ^ k)⁻¹) (Polynomial.X - Polynomial.C ((b : ℝ) ^ (i + 1))) =
-      ∏ i ∈ Finset.range n, ((-1 : ℝ) * ((b : ℝ) ^ k)⁻¹ * ((b : ℝ) ^ (k + i + 1) - 1)) := by
-    refine Finset.prod_congr rfl fun i _ => ?_
-    simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+  rw [eval_mul, eval_C, eval_prod]
+  have hev : ∏ i ∈ range n,
+        eval (((b : ℝ) ^ k)⁻¹) (X - C ((b : ℝ) ^ (i + 1))) =
+      ∏ i ∈ range n, ((-1 : ℝ) * ((b : ℝ) ^ k)⁻¹ * ((b : ℝ) ^ (k + i + 1) - 1)) := by
+    refine prod_congr rfl fun i _ => ?_
+    simp only [eval_sub, eval_X, eval_C]
     rw [show k + i + 1 = k + (i + 1) by omega, pow_add]
     field_simp
     ring
-  rw [hev, Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_const, Finset.prod_const,
-    Finset.card_range, inv_pow, ← pow_mul]
+  rw [hev, prod_mul_distrib, prod_mul_distrib, prod_const, prod_const,
+    card_range, inv_pow, ← pow_mul]
   ring
 
 lemma polyLHS_eq_polyRHS {b : ℕ} (hb : 2 ≤ b) (n : ℕ) : polyLHS b n = polyRHS b n := by
   have hb1 : (1 : ℝ) < (b : ℝ) := by exact_mod_cast (show 1 < b by omega)
   have hb0 : (b : ℝ) ≠ 0 := by positivity
-  let S : Finset ℝ := (Finset.range (n + 1)).image (fun k : ℕ => ((b : ℝ) ^ k)⁻¹)
+  let S : Finset ℝ := (range (n + 1)).image (fun k : ℕ => ((b : ℝ) ^ k)⁻¹)
   have hinj : Function.Injective (fun k : ℕ => ((b : ℝ) ^ k)⁻¹) := by
     intro i j hij
     have hpow : (b : ℝ) ^ i = (b : ℝ) ^ j := inv_injective hij
     exact (pow_right_injective₀ (by positivity) hb1.ne') hpow
   have hScard : S.card = n + 1 := by
-    rw [Finset.card_image_of_injective _ hinj, Finset.card_range]
+    rw [card_image_of_injective _ hinj, card_range]
   have hdeg : (polyLHS b n - polyRHS b n).natDegree < S.card := by
     rw [hScard]
-    refine (Polynomial.natDegree_sub_le _ _).trans_lt ?_
+    refine (natDegree_sub_le _ _).trans_lt ?_
     exact Nat.lt_succ_of_le (max_le (natDegree_polyLHS_le b n) (natDegree_polyRHS_le b n))
-  have hzero : ∀ x ∈ S, Polynomial.eval x (polyLHS b n - polyRHS b n) = 0 := by
+  have hzero : ∀ x ∈ S, eval x (polyLHS b n - polyRHS b n) = 0 := by
     intro x hx
-    rw [Finset.mem_image] at hx
+    rw [mem_image] at hx
     rcases hx with ⟨k, hk, rfl⟩
-    have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    rw [Polynomial.eval_sub, sub_eq_zero, eval_polyLHS_inv_pow hb n k hkn,
+    have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
+    rw [eval_sub, sub_eq_zero, eval_polyLHS_inv_pow hb n k hkn,
       eval_polyRHS_inv_pow hb n k]
     have ha : (aCoeff b n k : ℝ) = (-1 : ℝ) ^ (n - k) * (b : ℝ) ^ ((n - k).choose 2) *
         (qBinom b (n + k) k : ℝ) * (qBinom b n k : ℝ) := by
@@ -395,11 +397,11 @@ lemma polyLHS_eq_polyRHS {b : ℕ} (hb : 2 ≤ b) (n : ℕ) : polyLHS b n = poly
     have hq1 : (qBinom b n k : ℝ) * (qFact b k : ℝ) * (qFact b (n - k) : ℝ) = (qFact b n : ℝ) := by
       exact_mod_cast qBinom_mul_qFact hb hkn
     have hq2 : (qBinom b (n + k) k : ℝ) * (qFact b n : ℝ) =
-        ∏ i ∈ Finset.range n, ((b : ℝ) ^ (k + i + 1) - 1) := by
+        ∏ i ∈ range n, ((b : ℝ) ^ (k + i + 1) - 1) := by
       have hnat := qBinom_add_mul_qFact hb n k
       have hcast := congrArg (Nat.cast : ℕ → ℝ) hnat
       push_cast at hcast
-      refine hcast.trans (Finset.prod_congr rfl fun i _ => ?_)
+      refine hcast.trans (prod_congr rfl fun i _ => ?_)
       have h1ki : 1 ≤ b ^ (k + i + 1) := Nat.one_le_pow _ _ (by omega)
       rw [Nat.cast_sub h1ki, Nat.cast_pow, Nat.cast_one]
     have hc1 : (b : ℝ) ^ ((k + 1).choose 2) ≠ 0 := pow_ne_zero _ hb0
@@ -421,57 +423,57 @@ lemma polyLHS_eq_polyRHS {b : ℕ} (hb : 2 ≤ b) (n : ℕ) : polyLHS b n = poly
             ((qBinom b (n + k) k : ℝ) * (qFact b n : ℝ)) := by
           rw [hsign, hq1]
       _ = (-1 : ℝ) ^ n * ((b : ℝ) ^ ((n - k).choose 2) * ((b : ℝ) ^ ((k + 1).choose 2))⁻¹) *
-            ∏ i ∈ Finset.range n, ((b : ℝ) ^ (k + i + 1) - 1) := by
+            ∏ i ∈ range n, ((b : ℝ) ^ (k + i + 1) - 1) := by
           rw [hq2]
       _ = (b : ℝ) ^ (n.choose 2) * (-1 : ℝ) ^ n * ((b : ℝ) ^ (k * n))⁻¹ *
-            ∏ i ∈ Finset.range n, ((b : ℝ) ^ (k + i + 1) - 1) := by
+            ∏ i ∈ range n, ((b : ℝ) ^ (k + i + 1) - 1) := by
           rw [hexp]
           ring
-  exact sub_eq_zero.mp (Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero' _ S hzero hdeg)
+  exact sub_eq_zero.mp (eq_zero_of_natDegree_lt_card_of_eval_eq_zero' _ S hzero hdeg)
 
 lemma partial_fraction_identity {b : ℕ} (hb : 2 ≤ b) (n j : ℕ) :
-    ∑ r ∈ Finset.range (n + 1), (aCoeff b n r : ℝ) / ((b : ℝ) ^ (j + 1 + r) - 1) =
+    ∑ r ∈ range (n + 1), (aCoeff b n r : ℝ) / ((b : ℝ) ^ (j + 1 + r) - 1) =
       (b : ℝ) ^ (n.choose 2) *
-        (∏ i ∈ Finset.range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1))) /
-        ∏ r ∈ Finset.range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1) := by
+        (∏ i ∈ range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1))) /
+        ∏ r ∈ range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1) := by
   have hb1 : (1 : ℝ) < (b : ℝ) := by exact_mod_cast (show 1 < b by omega)
   have hden_ne : ∀ r : ℕ, (b : ℝ) ^ (j + 1 + r) - 1 ≠ 0 := by
     intro r
     have hgt : (1 : ℝ) < (b : ℝ) ^ (j + 1 + r) := one_lt_pow₀ hb1 (by omega)
     linarith
-  have hprod_ne : (∏ r ∈ Finset.range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun r _ => hden_ne r
-  have heval := congrArg (Polynomial.eval ((b : ℝ) ^ (j + 1))) (polyLHS_eq_polyRHS hb n)
+  have hprod_ne : (∏ r ∈ range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1)) ≠ 0 :=
+    prod_ne_zero_iff.mpr fun r _ => hden_ne r
+  have heval := congrArg (eval ((b : ℝ) ^ (j + 1))) (polyLHS_eq_polyRHS hb n)
   unfold polyLHS polyRHS at heval
-  rw [Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod] at heval
+  rw [eval_finsetSum, eval_mul, eval_C, eval_prod] at heval
   have hleft :
-      ∑ r ∈ Finset.range (n + 1),
-        Polynomial.eval ((b : ℝ) ^ (j + 1)) (Polynomial.C (aCoeff b n r : ℝ) *
-          ∏ s ∈ (Finset.range (n + 1)).erase r, (Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1))
-      = (∏ r ∈ Finset.range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1)) *
-          ∑ r ∈ Finset.range (n + 1), (aCoeff b n r : ℝ) / ((b : ℝ) ^ (j + 1 + r) - 1) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r hr => ?_
-    rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod]
+      ∑ r ∈ range (n + 1),
+        eval ((b : ℝ) ^ (j + 1)) (C (aCoeff b n r : ℝ) *
+          ∏ s ∈ (range (n + 1)).erase r, (C ((b : ℝ) ^ s) * X - 1))
+      = (∏ r ∈ range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1)) *
+          ∑ r ∈ range (n + 1), (aCoeff b n r : ℝ) / ((b : ℝ) ^ (j + 1 + r) - 1) := by
+    rw [mul_sum]
+    refine sum_congr rfl fun r hr => ?_
+    rw [eval_mul, eval_C, eval_prod]
     have hprod_erase :
-        (∏ s ∈ (Finset.range (n + 1)).erase r,
-          Polynomial.eval ((b : ℝ) ^ (j + 1)) (Polynomial.C ((b : ℝ) ^ s) * Polynomial.X - 1)) =
-        ∏ s ∈ (Finset.range (n + 1)).erase r, ((b : ℝ) ^ (j + 1 + s) - 1) := by
-      refine Finset.prod_congr rfl fun s _ => ?_
-      simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X,
-        Polynomial.eval_one]
+        (∏ s ∈ (range (n + 1)).erase r,
+          eval ((b : ℝ) ^ (j + 1)) (C ((b : ℝ) ^ s) * X - 1)) =
+        ∏ s ∈ (range (n + 1)).erase r, ((b : ℝ) ^ (j + 1 + s) - 1) := by
+      refine prod_congr rfl fun s _ => ?_
+      simp only [eval_sub, eval_mul, eval_C, eval_X,
+        eval_one]
       rw [← pow_add, add_comm s (j + 1)]
-    rw [hprod_erase, ← Finset.mul_prod_erase (Finset.range (n + 1))
+    rw [hprod_erase, ← mul_prod_erase (range (n + 1))
       (fun s => (b : ℝ) ^ (j + 1 + s) - 1) hr]
     field_simp [hden_ne r]
   have hright :
       (b : ℝ) ^ (n.choose 2) *
-          ∏ i ∈ Finset.range n,
-            Polynomial.eval ((b : ℝ) ^ (j + 1)) (Polynomial.X - Polynomial.C ((b : ℝ) ^ (i + 1)))
+          ∏ i ∈ range n,
+            eval ((b : ℝ) ^ (j + 1)) (X - C ((b : ℝ) ^ (i + 1)))
         = (b : ℝ) ^ (n.choose 2) *
-            ∏ i ∈ Finset.range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1)) := by
+            ∏ i ∈ range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1)) := by
     congr 1
-    exact Finset.prod_congr rfl fun i _ => by simp
+    exact prod_congr rfl fun i _ => by simp
   rw [hleft, hright] at heval
   exact (eq_div_iff_mul_eq hprod_ne).mpr (by linarith)
 
@@ -479,17 +481,17 @@ lemma partial_fraction_identity {b : ℕ} (hb : 2 ≤ b) (n j : ℕ) :
 noncomputable def L (b : ℕ) : ℝ := ∑' k : ℕ, 1 / ((b : ℝ) ^ (k + 1) - 1)
 
 noncomputable def Ptilde (b n : ℕ) (u : ℝ) : ℝ :=
-  ∑ r ∈ Finset.range (n + 1), (aCoeff b n r : ℝ) * u ^ r
+  ∑ r ∈ range (n + 1), (aCoeff b n r : ℝ) * u ^ r
 
 def PtildeInt (b n : ℕ) : ℤ :=
-  ∑ r ∈ Finset.range (n + 1), aCoeff b n r * (b : ℤ) ^ (n * r)
+  ∑ r ∈ range (n + 1), aCoeff b n r * (b : ℤ) ^ (n * r)
 
 def Aint (b n : ℕ) : ℤ := (qFact b n : ℤ) * PtildeInt b n
 
 def Cint (b n : ℕ) : ℤ :=
-  PtildeInt b n * (∑ s ∈ Finset.range n, ((qFact b n / (b ^ (s + 1) - 1) : ℕ) : ℤ)) +
-    ∑ r ∈ Finset.range (n + 1), aCoeff b n r *
-      ∑ i ∈ Finset.range r, (b : ℤ) ^ (n * (r - 1 - i)) * ((qFact b n / (b ^ (i + 1) - 1) : ℕ) : ℤ)
+  PtildeInt b n * (∑ s ∈ range n, ((qFact b n / (b ^ (s + 1) - 1) : ℕ) : ℤ)) +
+    ∑ r ∈ range (n + 1), aCoeff b n r *
+      ∑ i ∈ range r, (b : ℤ) ^ (n * (r - 1 - i)) * ((qFact b n / (b ^ (i + 1) - 1) : ℕ) : ℤ)
 
 noncomputable def Rtilde (b n : ℕ) : ℝ :=
   ∑' k : ℕ, Ptilde b n (((b : ℝ) ^ (k + 1))⁻¹) / ((b : ℝ) ^ (n + k + 1) - 1)
@@ -497,7 +499,7 @@ noncomputable def Rtilde (b n : ℕ) : ℝ :=
 lemma PtildeInt_cast (b n : ℕ) : (PtildeInt b n : ℝ) = Ptilde b n ((b : ℝ) ^ n) := by
   unfold PtildeInt Ptilde
   push_cast
-  refine Finset.sum_congr rfl fun r _ => ?_
+  refine sum_congr rfl fun r _ => ?_
   rw [← pow_mul]
 
 lemma inv_pow_sub_one_le {b : ℕ} (hb : 2 ≤ b) (k : ℕ) :
@@ -537,14 +539,14 @@ lemma tsum_inv_pow_succ {b m : ℕ} (hb : 2 ≤ b) (hm : 1 ≤ m) :
 
 lemma summable_Rtilde {b : ℕ} (hb : 2 ≤ b) (n : ℕ) :
     Summable (fun k : ℕ => Ptilde b n (((b : ℝ) ^ (k + 1))⁻¹) / ((b : ℝ) ^ (n + k + 1) - 1)) := by
-  let M : ℝ := ∑ r ∈ Finset.range (n + 1), |(aCoeff b n r : ℝ)|
+  let M : ℝ := ∑ r ∈ range (n + 1), |(aCoeff b n r : ℝ)|
   have hb2 : (2 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb
   have hgeom : Summable (fun k : ℕ => M * ((b : ℝ)⁻¹) ^ k) :=
     (summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ (by linarith))).mul_left M
   refine Summable.of_norm_bounded hgeom fun k => ?_
   have hP : ‖Ptilde b n (((b : ℝ) ^ (k + 1))⁻¹)‖ ≤ M := by
     unfold Ptilde
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun r _ => ?_)
+    refine (norm_sum_le _ _).trans (sum_le_sum fun r _ => ?_)
     rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_inv, abs_pow]
     have hle1 : |(b : ℝ)| ^ (k + 1) ≥ 1 := by
       rw [abs_of_nonneg (by positivity)]
@@ -566,11 +568,11 @@ lemma summable_Rtilde {b : ℕ} (hb : 2 ≤ b) (n : ℕ) :
     rw [one_div] at hk_le
     exact hinv.trans hk_le
   rw [norm_div, Real.norm_of_nonneg hden.le, div_eq_mul_inv]
-  exact mul_le_mul hP hden_le (by positivity) (Finset.sum_nonneg fun _ _ => abs_nonneg _)
+  exact mul_le_mul hP hden_le (by positivity) (sum_nonneg fun _ _ => abs_nonneg _)
 
 lemma telescope_term {b : ℕ} (hb : 2 ≤ b) (n r k : ℕ) :
     ((b : ℝ) ^ (n * r) - (((b : ℝ) ^ (k + 1))⁻¹) ^ r) / ((b : ℝ) ^ (n + k + 1) - 1) =
-      ∑ i ∈ Finset.range r, (b : ℝ) ^ (n * (r - 1 - i)) * (((b : ℝ) ^ (i + 1))⁻¹) ^ (k + 1) := by
+      ∑ i ∈ range r, (b : ℝ) ^ (n * (r - 1 - i)) * (((b : ℝ) ^ (i + 1))⁻¹) ^ (k + 1) := by
   have hb2 : (2 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb
   have hb0 : (b : ℝ) ≠ 0 := by positivity
   have hden : (b : ℝ) ^ (n + k + 1) - 1 ≠ 0 := by
@@ -578,11 +580,11 @@ lemma telescope_term {b : ℕ} (hb : 2 ≤ b) (n r k : ℕ) :
     linarith
   rw [div_eq_iff hden]
   let f : ℕ → ℝ := fun i => (b : ℝ) ^ (n * (r - i)) * (((b : ℝ) ^ (k + 1))⁻¹) ^ i
-  have hstep : ∀ i ∈ Finset.range r,
+  have hstep : ∀ i ∈ range r,
       (b : ℝ) ^ (n * (r - 1 - i)) * (((b : ℝ) ^ (i + 1))⁻¹) ^ (k + 1) *
           ((b : ℝ) ^ (n + k + 1) - 1) = f i - f (i + 1) := by
     intro i hi
-    rw [Finset.mem_range] at hi
+    rw [mem_range] at hi
     dsimp [f]
     have hexp1 : n * (r - i) = n * (r - 1 - i) + n := by
       have : r - i = (r - 1 - i) + 1 := by omega
@@ -599,8 +601,8 @@ lemma telescope_term {b : ℕ} (hb : 2 ≤ b) (n r k : ℕ) :
     rw [hsub1, mul_sub, mul_one, mul_assoc, hsub2, hexp1, hexp2,
       pow_add (b : ℝ) (n * (r - 1 - i)) n, pow_succ (((b : ℝ) ^ (k + 1))⁻¹) i]
     ring
-  rw [Finset.sum_mul]
-  rw [Finset.sum_congr rfl hstep, Finset.sum_range_sub' f r]
+  rw [sum_mul]
+  rw [sum_congr rfl hstep, sum_range_sub' f r]
   simp [f]
 
 lemma linear_form_eq {b : ℕ} (hb : 2 ≤ b) (n : ℕ) :
@@ -612,7 +614,7 @@ lemma linear_form_eq {b : ℕ} (hb : 2 ≤ b) (n : ℕ) :
     refine hshift.congr fun k => ?_
     rw [show k + n + 1 = n + k + 1 by omega]
   have hsum_split : ∑' k : ℕ, 1 / ((b : ℝ) ^ (n + k + 1) - 1) =
-      L b - ∑ s ∈ Finset.range n, 1 / ((b : ℝ) ^ (s + 1) - 1) := by
+      L b - ∑ s ∈ range n, 1 / ((b : ℝ) ^ (s + 1) - 1) := by
     have h1 := hLsum.sum_add_tsum_nat_add n
     have hcongr : (∑' k : ℕ, 1 / ((b : ℝ) ^ (k + n + 1) - 1)) =
         ∑' k : ℕ, 1 / ((b : ℝ) ^ (n + k + 1) - 1) := by
@@ -624,7 +626,7 @@ lemma linear_form_eq {b : ℕ} (hb : 2 ≤ b) (n : ℕ) :
   have hLHS_eval : (∑' k : ℕ,
       (Ptilde b n ((b : ℝ) ^ n) - Ptilde b n (((b : ℝ) ^ (k + 1))⁻¹)) /
         ((b : ℝ) ^ (n + k + 1) - 1)) =
-      Ptilde b n ((b : ℝ) ^ n) * (L b - ∑ s ∈ Finset.range n, 1 / ((b : ℝ) ^ (s + 1) - 1)) -
+      Ptilde b n ((b : ℝ) ^ n) * (L b - ∑ s ∈ range n, 1 / ((b : ℝ) ^ (s + 1) - 1)) -
         Rtilde b n := by
     have heq : (fun k : ℕ => (Ptilde b n ((b : ℝ) ^ n) - Ptilde b n (((b : ℝ) ^ (k + 1))⁻¹)) /
           ((b : ℝ) ^ (n + k + 1) - 1)) =
@@ -637,16 +639,16 @@ lemma linear_form_eq {b : ℕ} (hb : 2 ≤ b) (n : ℕ) :
   have hpoint : ∀ k : ℕ,
       (Ptilde b n ((b : ℝ) ^ n) - Ptilde b n (((b : ℝ) ^ (k + 1))⁻¹)) /
           ((b : ℝ) ^ (n + k + 1) - 1) =
-        ∑ r ∈ Finset.range (n + 1), ∑ i ∈ Finset.range r,
+        ∑ r ∈ range (n + 1), ∑ i ∈ range r,
           (aCoeff b n r : ℝ) * (b : ℝ) ^ (n * (r - 1 - i)) *
             (((b : ℝ) ^ (i + 1))⁻¹) ^ (k + 1) := by
     intro k
     unfold Ptilde
-    rw [← Finset.sum_sub_distrib, Finset.sum_div]
-    refine Finset.sum_congr rfl fun r _ => ?_
+    rw [← sum_sub_distrib, sum_div]
+    refine sum_congr rfl fun r _ => ?_
     have hpow : ((b : ℝ) ^ n) ^ r = (b : ℝ) ^ (n * r) := (pow_mul _ n r).symm
-    rw [← mul_sub, mul_div_assoc, hpow, telescope_term hb n r k, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => by ring
+    rw [← mul_sub, mul_div_assoc, hpow, telescope_term hb n r k, mul_sum]
+    refine sum_congr rfl fun i _ => by ring
   have hterm_sum : ∀ r i : ℕ, Summable (fun k : ℕ =>
       (aCoeff b n r : ℝ) * (b : ℝ) ^ (n * (r - 1 - i)) * (((b : ℝ) ^ (i + 1))⁻¹) ^ (k + 1)) := by
     intro r i
@@ -660,20 +662,20 @@ lemma linear_form_eq {b : ℕ} (hb : 2 ≤ b) (n : ℕ) :
       rw [heq]
       exact hgeom.mul_left _
     exact hgeom1.mul_left _
-  have hRHS_eval : (∑' k : ℕ, ∑ r ∈ Finset.range (n + 1), ∑ i ∈ Finset.range r,
+  have hRHS_eval : (∑' k : ℕ, ∑ r ∈ range (n + 1), ∑ i ∈ range r,
       (aCoeff b n r : ℝ) * (b : ℝ) ^ (n * (r - 1 - i)) * (((b : ℝ) ^ (i + 1))⁻¹) ^ (k + 1)) =
-      ∑ r ∈ Finset.range (n + 1), (aCoeff b n r : ℝ) * ∑ i ∈ Finset.range r,
+      ∑ r ∈ range (n + 1), (aCoeff b n r : ℝ) * ∑ i ∈ range r,
         (b : ℝ) ^ (n * (r - 1 - i)) / ((b : ℝ) ^ (i + 1) - 1) := by
     rw [Summable.tsum_finsetSum (fun r _ =>
         summable_sum fun i _ => hterm_sum r i)]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [Summable.tsum_finsetSum (fun i _ => hterm_sum r i), Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine sum_congr rfl fun r _ => ?_
+    rw [Summable.tsum_finsetSum (fun i _ => hterm_sum r i), mul_sum]
+    refine sum_congr rfl fun i _ => ?_
     rw [tsum_mul_left, tsum_inv_pow_succ hb (m := i + 1) (by omega)]
     ring
-  have hcomb : Ptilde b n ((b : ℝ) ^ n) * (L b - ∑ s ∈ Finset.range n, 1 / ((b : ℝ) ^ (s + 1) - 1)) -
+  have hcomb : Ptilde b n ((b : ℝ) ^ n) * (L b - ∑ s ∈ range n, 1 / ((b : ℝ) ^ (s + 1) - 1)) -
       Rtilde b n =
-      ∑ r ∈ Finset.range (n + 1), (aCoeff b n r : ℝ) * ∑ i ∈ Finset.range r,
+      ∑ r ∈ range (n + 1), (aCoeff b n r : ℝ) * ∑ i ∈ range r,
         (b : ℝ) ^ (n * (r - 1 - i)) / ((b : ℝ) ^ (i + 1) - 1) := by
     rw [← hLHS_eval, ← hRHS_eval]
     congr 1
@@ -697,31 +699,31 @@ lemma linear_form_eq {b : ℕ} (hb : 2 ≤ b) (n : ℕ) :
     unfold Aint
     rw [Int.cast_mul, Int.cast_natCast, PtildeInt_cast]
   have hC1 : (qFact b n : ℝ) * (Ptilde b n ((b : ℝ) ^ n) *
-      ∑ s ∈ Finset.range n, 1 / ((b : ℝ) ^ (s + 1) - 1)) =
-      (PtildeInt b n : ℝ) * ∑ s ∈ Finset.range n, ((qFact b n / (b ^ (s + 1) - 1) : ℕ) : ℝ) := by
-    rw [PtildeInt_cast, mul_left_comm, Finset.mul_sum]
+      ∑ s ∈ range n, 1 / ((b : ℝ) ^ (s + 1) - 1)) =
+      (PtildeInt b n : ℝ) * ∑ s ∈ range n, ((qFact b n / (b ^ (s + 1) - 1) : ℕ) : ℝ) := by
+    rw [PtildeInt_cast, mul_left_comm, mul_sum]
     congr 1
-    refine Finset.sum_congr rfl fun s hs => ?_
-    rw [Finset.mem_range] at hs
+    refine sum_congr rfl fun s hs => ?_
+    rw [mem_range] at hs
     rw [mul_one_div, hdiv_cast (Nat.succ_pos s) (by omega)]
-  have hC2 : (qFact b n : ℝ) * (∑ r ∈ Finset.range (n + 1), (aCoeff b n r : ℝ) *
-      ∑ i ∈ Finset.range r, (b : ℝ) ^ (n * (r - 1 - i)) / ((b : ℝ) ^ (i + 1) - 1)) =
-      ∑ r ∈ Finset.range (n + 1), (aCoeff b n r : ℝ) *
-        ∑ i ∈ Finset.range r, (b : ℝ) ^ (n * (r - 1 - i)) *
+  have hC2 : (qFact b n : ℝ) * (∑ r ∈ range (n + 1), (aCoeff b n r : ℝ) *
+      ∑ i ∈ range r, (b : ℝ) ^ (n * (r - 1 - i)) / ((b : ℝ) ^ (i + 1) - 1)) =
+      ∑ r ∈ range (n + 1), (aCoeff b n r : ℝ) *
+        ∑ i ∈ range r, (b : ℝ) ^ (n * (r - 1 - i)) *
           ((qFact b n / (b ^ (i + 1) - 1) : ℕ) : ℝ) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r hr => ?_
-    have hrn : r ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
-    rw [mul_left_comm, Finset.mul_sum]
+    rw [mul_sum]
+    refine sum_congr rfl fun r hr => ?_
+    have hrn : r ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hr)
+    rw [mul_left_comm, mul_sum]
     congr 1
-    refine Finset.sum_congr rfl fun i hi => ?_
-    rw [Finset.mem_range] at hi
+    refine sum_congr rfl fun i hi => ?_
+    rw [mem_range] at hi
     rw [mul_comm ((qFact b n : ℝ)) _, div_mul_eq_mul_div, mul_div_assoc,
       hdiv_cast (s := i + 1) (by omega) (by omega)]
   have hC : (Cint b n : ℝ) =
-      (PtildeInt b n : ℝ) * ∑ s ∈ Finset.range n, ((qFact b n / (b ^ (s + 1) - 1) : ℕ) : ℝ) +
-      ∑ r ∈ Finset.range (n + 1), (aCoeff b n r : ℝ) *
-        ∑ i ∈ Finset.range r, (b : ℝ) ^ (n * (r - 1 - i)) *
+      (PtildeInt b n : ℝ) * ∑ s ∈ range n, ((qFact b n / (b ^ (s + 1) - 1) : ℕ) : ℝ) +
+      ∑ r ∈ range (n + 1), (aCoeff b n r : ℝ) *
+        ∑ i ∈ range r, (b : ℝ) ^ (n * (r - 1 - i)) *
           ((qFact b n / (b ^ (i + 1) - 1) : ℕ) : ℝ) := by
     unfold Cint
     push_cast
@@ -732,8 +734,8 @@ lemma linear_form_eq {b : ℕ} (hb : 2 ≤ b) (n : ℕ) :
 
 noncomputable def W (b n j : ℕ) : ℝ :=
   (((b : ℝ) ^ n)⁻¹) ^ (j + 1) *
-    ((b : ℝ) ^ (n.choose 2) * (∏ i ∈ Finset.range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1))) /
-      ∏ r ∈ Finset.range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1))
+    ((b : ℝ) ^ (n.choose 2) * (∏ i ∈ range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1))) /
+      ∏ r ∈ range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1))
 
 lemma Rtilde_eq_tsum_W {b : ℕ} (hb : 2 ≤ b) {n : ℕ} (hn : 1 ≤ n) :
     Rtilde b n = ∑' j : ℕ, W b n j ∧ Summable (W b n) := by
@@ -759,12 +761,12 @@ lemma Rtilde_eq_tsum_W {b : ℕ} (hb : 2 ≤ b) {n : ℕ} (hn : 1 ≤ n) :
     intro j
     have hcongr : (fun k : ℕ => g k j) = fun k : ℕ =>
         (((b : ℝ) ^ n)⁻¹) ^ (j + 1) *
-          ∑ r ∈ Finset.range (n + 1), (aCoeff b n r : ℝ) *
+          ∑ r ∈ range (n + 1), (aCoeff b n r : ℝ) *
             (((b : ℝ) ^ (j + 1 + r))⁻¹) ^ (k + 1) := by
       ext k
       dsimp [g, Ptilde]
-      rw [Finset.sum_mul, Finset.sum_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun r _ => ?_
+      rw [sum_mul, sum_mul, mul_sum]
+      refine sum_congr rfl fun r _ => ?_
       have h1 : (((((b : ℝ) ^ (k + 1))⁻¹) ^ r) * (((b : ℝ) ^ (j + 1))⁻¹) ^ (k + 1)) =
           (((b : ℝ) ^ (j + 1 + r))⁻¹) ^ (k + 1) := by
         rw [inv_pow, inv_pow, inv_pow, ← mul_inv, ← pow_mul, ← pow_mul, ← pow_mul,
@@ -789,14 +791,14 @@ lemma Rtilde_eq_tsum_W {b : ℕ} (hb : 2 ≤ b) {n : ℕ} (hn : 1 ≤ n) :
         exact (summable_geometric_of_lt_one (by positivity) hlt).mul_left _
       exact hgeom.mul_left _
     rw [hcongr, tsum_mul_left, Summable.tsum_finsetSum (fun r _ => hterm r)]
-    have hsum_eval : (∑ r ∈ Finset.range (n + 1),
+    have hsum_eval : (∑ r ∈ range (n + 1),
         ∑' k : ℕ, (aCoeff b n r : ℝ) * (((b : ℝ) ^ (j + 1 + r))⁻¹) ^ (k + 1)) =
-        ∑ r ∈ Finset.range (n + 1), (aCoeff b n r : ℝ) / ((b : ℝ) ^ (j + 1 + r) - 1) := by
-      refine Finset.sum_congr rfl fun r _ => ?_
+        ∑ r ∈ range (n + 1), (aCoeff b n r : ℝ) / ((b : ℝ) ^ (j + 1 + r) - 1) := by
+      refine sum_congr rfl fun r _ => ?_
       rw [tsum_mul_left, tsum_inv_pow_succ hb (by omega), mul_one_div]
     rw [hsum_eval, partial_fraction_identity hb n j]
     rfl
-  let M : ℝ := ∑ r ∈ Finset.range (n + 1), |(aCoeff b n r : ℝ)|
+  let M : ℝ := ∑ r ∈ range (n + 1), |(aCoeff b n r : ℝ)|
   have hg_unc : Summable (Function.uncurry g) := by
     have hs1 : Summable (fun k : ℕ => M * ((b : ℝ)⁻¹) ^ (k + 1)) := by
       simp_rw [pow_succ']
@@ -812,7 +814,7 @@ lemma Rtilde_eq_tsum_W {b : ℕ} (hb : 2 ≤ b) {n : ℕ} (hn : 1 ≤ n) :
     dsimp [Function.uncurry, g]
     have hP : |Ptilde b n (((b : ℝ) ^ (p.1 + 1))⁻¹)| ≤ M := by
       unfold Ptilde
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun r _ => ?_)
+      refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun r _ => ?_)
       rw [abs_mul, abs_pow, abs_inv, abs_pow]
       have hle1 : 1 ≤ |(b : ℝ)| ^ (p.1 + 1) := by
         rw [abs_of_nonneg (by positivity)]
@@ -862,7 +864,7 @@ lemma Rtilde_eq_tsum_W {b : ℕ} (hb : 2 ≤ b) {n : ℕ} (hn : 1 ≤ n) :
       intro k
       have hP : ‖Ptilde b n (((b : ℝ) ^ (k + 1))⁻¹)‖ ≤ M := by
         unfold Ptilde
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun r _ => ?_)
+        refine (norm_sum_le _ _).trans (sum_le_sum fun r _ => ?_)
         rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_inv, abs_pow]
         have hle1 : 1 ≤ |(b : ℝ)| ^ (k + 1) := by
           rw [abs_of_nonneg (by positivity)]
@@ -917,8 +919,8 @@ lemma Rtilde_eq_tsum_W {b : ℕ} (hb : 2 ≤ b) {n : ℕ} (hn : 1 ≤ n) :
 
 lemma W_eq_zero_of_lt (b n j : ℕ) (hjn : j < n) : W b n j = 0 := by
   unfold W
-  have hprod : ∏ i ∈ Finset.range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1)) = 0 :=
-    Finset.prod_eq_zero (Finset.mem_range.mpr hjn) (sub_self _)
+  have hprod : ∏ i ∈ range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1)) = 0 :=
+    prod_eq_zero (mem_range.mpr hjn) (sub_self _)
   rw [hprod, mul_zero, zero_div, mul_zero]
 
 lemma W_pos {b : ℕ} (hb : 2 ≤ b) {n j : ℕ} (hnj : n ≤ j) : 0 < W b n j := by
@@ -926,15 +928,15 @@ lemma W_pos {b : ℕ} (hb : 2 ≤ b) {n j : ℕ} (hnj : n ≤ j) : 0 < W b n j :
   unfold W
   have hpref : 0 < (((b : ℝ) ^ n)⁻¹) ^ (j + 1) := by positivity
   have hnum : 0 < (b : ℝ) ^ (n.choose 2) *
-      ∏ i ∈ Finset.range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1)) := by
-    refine mul_pos (by positivity) (Finset.prod_pos fun i hi => ?_)
-    rw [Finset.mem_range] at hi
+      ∏ i ∈ range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1)) := by
+    refine mul_pos (by positivity) (prod_pos fun i hi => ?_)
+    rw [mem_range] at hi
     have hlt : i + 1 < j + 1 := by omega
     have hpow : (b : ℝ) ^ (i + 1) < (b : ℝ) ^ (j + 1) :=
       pow_lt_pow_right₀ (by linarith) hlt
     linarith
-  have hden : 0 < ∏ r ∈ Finset.range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1) := by
-    refine Finset.prod_pos fun r _ => ?_
+  have hden : 0 < ∏ r ∈ range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1) := by
+    refine prod_pos fun r _ => ?_
     have hgt : (1 : ℝ) < (b : ℝ) ^ (j + 1 + r) := one_lt_pow₀ (by linarith) (by omega)
     linarith
   exact mul_pos hpref (div_pos hnum hden)
@@ -945,10 +947,10 @@ lemma W_nonneg {b : ℕ} (hb : 2 ≤ b) (n j : ℕ) : 0 ≤ W b n j := by
   · exact (W_pos hb (not_lt.mp h)).le
 
 lemma prod_pow_add_range (a : ℝ) (j : ℕ) :
-    ∀ m : ℕ, ∏ r ∈ Finset.range m, a ^ (j + r) = a ^ (m * j + m.choose 2)
+    ∀ m : ℕ, ∏ r ∈ range m, a ^ (j + r) = a ^ (m * j + m.choose 2)
   | 0 => by simp
   | m + 1 => by
-      rw [Finset.prod_range_succ, prod_pow_add_range a j m, ← pow_add]
+      rw [prod_range_succ, prod_pow_add_range a j m, ← pow_add]
       congr 1
       have h := choose_two_succ_zero m
       rw [Nat.succ_mul]
@@ -958,13 +960,13 @@ lemma W_le {b : ℕ} (hb : 2 ≤ b) {n j : ℕ} (hnj : n ≤ j) :
     W b n j ≤ ((b : ℝ) ^ (n + (n + 1) * j))⁻¹ := by
   have hb2 : (2 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb
   have hb0 : (b : ℝ) ≠ 0 := by positivity
-  have hnum_le : ∏ i ∈ Finset.range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1)) ≤
+  have hnum_le : ∏ i ∈ range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1)) ≤
       (b : ℝ) ^ (n * (j + 1)) := by
     calc
-      ∏ i ∈ Finset.range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1))
-          ≤ ∏ _i ∈ Finset.range n, (b : ℝ) ^ (j + 1) := by
-            refine Finset.prod_le_prod (fun i hi => ?_) (fun i _ => ?_)
-            · rw [Finset.mem_range] at hi
+      ∏ i ∈ range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1))
+          ≤ ∏ _i ∈ range n, (b : ℝ) ^ (j + 1) := by
+            refine prod_le_prod (fun i hi => ?_) (fun i _ => ?_)
+            · rw [mem_range] at hi
               have hlt : i + 1 < j + 1 := by omega
               have hpow : (b : ℝ) ^ (i + 1) < (b : ℝ) ^ (j + 1) :=
                 pow_lt_pow_right₀ (by linarith) hlt
@@ -972,11 +974,11 @@ lemma W_le {b : ℕ} (hb : 2 ≤ b) {n j : ℕ} (hnj : n ≤ j) :
             · have : 0 ≤ (b : ℝ) ^ (i + 1) := by positivity
               linarith
       _ = (b : ℝ) ^ (n * (j + 1)) := by
-          rw [Finset.prod_const, Finset.card_range, ← pow_mul, mul_comm]
+          rw [prod_const, card_range, ← pow_mul, mul_comm]
   have hden_ge : (b : ℝ) ^ ((n + 1) * j + (n + 1).choose 2) ≤
-      ∏ r ∈ Finset.range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1) := by
+      ∏ r ∈ range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1) := by
     rw [← prod_pow_add_range (b : ℝ) j (n + 1)]
-    refine Finset.prod_le_prod (fun _ _ => by positivity) fun r _ => ?_
+    refine prod_le_prod (fun _ _ => by positivity) fun r _ => ?_
     have hpow : (b : ℝ) ^ (j + 1 + r) = (b : ℝ) ^ (j + r) * (b : ℝ) := by
       rw [show j + 1 + r = (j + r) + 1 by omega, pow_succ]
     have hge1 : (1 : ℝ) ≤ (b : ℝ) ^ (j + r) := one_le_pow₀ (by linarith)
@@ -985,8 +987,8 @@ lemma W_le {b : ℕ} (hb : 2 ≤ b) {n j : ℕ} (hnj : n ≤ j) :
   have hch : (n + 1).choose 2 = n.choose 2 + n := (choose_two_succ_zero n).symm
   unfold W
   have h1 : (b : ℝ) ^ (n.choose 2) *
-        (∏ i ∈ Finset.range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1))) /
-        (∏ r ∈ Finset.range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1)) ≤
+        (∏ i ∈ range n, ((b : ℝ) ^ (j + 1) - (b : ℝ) ^ (i + 1))) /
+        (∏ r ∈ range (n + 1), ((b : ℝ) ^ (j + 1 + r) - 1)) ≤
       ((b : ℝ) ^ (n.choose 2) * (b : ℝ) ^ (n * (j + 1))) /
         (b : ℝ) ^ ((n + 1) * j + (n + 1).choose 2) := by
     refine div_le_div₀ (by positivity)
@@ -1011,8 +1013,8 @@ lemma Rtilde_le {b : ℕ} (hb : 2 ≤ b) {n : ℕ} (hn : 1 ≤ n) :
   have hb2 : (2 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb
   obtain ⟨hEq, hW_sum⟩ := Rtilde_eq_tsum_W hb hn
   have hsplit := hW_sum.sum_add_tsum_nat_add n
-  have hzero : ∑ i ∈ Finset.range n, W b n i = 0 :=
-    Finset.sum_eq_zero fun i hi => W_eq_zero_of_lt b n i (Finset.mem_range.mp hi)
+  have hzero : ∑ i ∈ range n, W b n i = 0 :=
+    sum_eq_zero fun i hi => W_eq_zero_of_lt b n i (mem_range.mp hi)
   rw [hzero, zero_add, ← hEq] at hsplit
   let r : ℝ := ((b : ℝ) ^ (n + 1))⁻¹
   have hr0 : 0 ≤ r := by positivity

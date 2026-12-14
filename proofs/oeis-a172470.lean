@@ -1,711 +1,461 @@
-/-
-SPDX-License-Identifier: Apache-2.0
-Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
-
-Formal statement by Paul Holden (@hulkholden), statement commit 985783aec2fad638417369053bec074ff574c194, based on Stephen Crowley and OEIS A172470, A172468, and A167389.
-Proof adapted from @cdev9, lefttosolve2/open-math-agents PR #226794.
-Source: https://github.com/cdev9/open-math-agents/blob/10d0c917d6112387afcf048038a8e00c958f93ec/proofs/oeis-a172470.lean
-Source commit: 10d0c917d6112387afcf048038a8e00c958f93ec
-Changes: added attribution and normalized line endings.
--/
-
 import OMAStatements.S_oeis_a172470
-import Mathlib
 
-namespace OMA.Aux172470
+namespace A172470Proof
+open Real OMA.S_oeis_a172470
 
-open Real
+noncomputable abbrev shift (n : ℕ) : ℝ := 2 * π * (n : ℝ)
+noncomputable abbrev scalar (v : ℝ) : ℝ := v * exp (-(v * cos v / sin v)) / sin v
+noncomputable abbrev arg (n : ℕ) : ℝ := ((n:ℝ)+2)/log 2
+noncomputable abbrev phase (n : ℕ) : ℝ := Int.fract (arg n)
+noncomputable abbrev width (n : ℕ) (v : ℝ) : ℝ := arg n - (v/(2*π*log 2)+5/2)
+noncomputable abbrev c : ℝ := 7/(4*log 2)-5/2
+noncomputable abbrev alpha : ℝ := 13 - 9/log 2
+noncomputable abbrev beta : ℝ := 52/log 2 - 75
+abbrev Term := qualifyingIndex
 
-noncomputable def cc : ℝ := Real.log 2 / 2
+lemma loglo : (69/100 : ℝ) < log 2 := by linarith [Real.log_two_gt_d9]
+lemma logpos : 0 < log 2 := by linarith [loglo]
+lemma recip : (1.442695 : ℝ) < 1/log 2 ∧ 1/log 2 < (1.442696 : ℝ) := by
+  constructor
+  · apply (lt_div_iff₀ logpos).2
+    nlinarith [Real.log_two_lt_d9]
+  · apply (div_lt_iff₀ logpos).2
+    nlinarith [Real.log_two_gt_d9]
 
-lemma log2_pos : 0 < Real.log 2 := Real.log_pos one_lt_two
+lemma constants : 0 < alpha ∧ alpha < beta ∧ beta < c ∧ (31/1000 : ℝ) < 2*alpha ∧ c < 1/40 := by
+  have hr := recip
+  have hc : c = (7/4:ℝ)*(1/log 2)-5/2 := by dsimp [c]; ring
+  rw [hc]
+  have ha : alpha = 13 - 9*(1/log 2) := by dsimp [alpha]; ring
+  have hb : beta = 52*(1/log 2) - 75 := by dsimp [beta]; ring
+  rw [ha, hb]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> linarith [hr.1, hr.2]
 
-lemma cc_pos : 0 < cc := by unfold cc; linarith [log2_pos]
+lemma exp_cert {x C : ℝ} (hx : 0 ≤ x)
+    (hc : C < ∑ k ∈ Finset.range 8, x ^ k / (Nat.factorial k : ℝ)) : C < exp x :=
+  hc.trans_le (Real.sum_le_exp_of_nonneg hx 8)
 
-lemma cc_lt_one : cc < 1 := by
-  unfold cc
-  have := Real.log_two_lt_d9
+lemma scalar_small {v V d : ℝ} (hV : V ≤ v) (hd : 0 < d)
+    (h0 : 1 ≤ V*d) (hb : 3*V*(1+d) < exp (V*d))
+    (hs : 0 < sin v) (hc : 0 ≤ cos v) (hcut : d ≤ cos v / sin v) :
+    scalar v < 1/3 := by
+  let x := V*d
+  let y := v * cos v / sin v
+  have hVp : 0 < V := by
+    by_contra! hh
+    linarith [mul_nonpos_of_nonpos_of_nonneg hh hd.le]
+  have hv : 0 ≤ v := hVp.le.trans hV
+  have hyv : v*d ≤ y := by
+    rw [show y = v*(cos v/sin v) by dsimp [y]; ring]
+    exact mul_le_mul_of_nonneg_left hcut hv
+  have hxy : x ≤ y := (mul_le_mul_of_nonneg_right hV hd.le).trans hyv
+  have hx : 1 ≤ x := h0
+  have he : exp x * (1 + (y-x)) ≤ exp y := calc
+    _ ≤ exp x * exp (y-x) := mul_le_mul_of_nonneg_left (by simpa [add_comm] using Real.add_one_le_exp (y-x)) (Real.exp_pos _).le
+    _ = exp y := by rw [← Real.exp_add]; congr 1; ring
+  have hm : y ≤ x * (1+(y-x)) := by nlinarith [mul_nonneg (sub_nonneg.mpr hx) (sub_nonneg.mpr hxy)]
+  have hb' : 3*(1+1/d)*x < exp x := by
+    convert hb using 1
+    dsimp [x]
+    field_simp
+    ring
+  have hyexp : 3*(1+1/d)*y < exp y := calc
+    _ ≤ 3*(1+1/d)*(x*(1+(y-x))) := mul_le_mul_of_nonneg_left hm (by positivity)
+    _ = (3*(1+1/d)*x)*(1+(y-x)) := by ring
+    _ < exp x * (1+(y-x)) := mul_lt_mul_of_pos_right hb' (by linarith)
+    _ ≤ _ := he
+  have hsum : 1 ≤ sin v + cos v := by
+    nlinarith [Real.sin_sq_add_cos_sq v, mul_nonneg hs.le hc, sq_nonneg (sin v + cos v - 1)]
+  have hys : y * sin v = v * cos v := by dsimp [y]; field_simp
+  have hvs : v / sin v ≤ v + y := by
+    apply (div_le_iff₀ hs).2
+    nlinarith [mul_nonneg hv (sub_nonneg.mpr hsum)]
+  have hlast : v + y ≤ (1+1/d)*y := by
+    have := (le_div_iff₀ hd).2 hyv
+    calc
+      v+y ≤ y/d+y := by linarith
+      _ = _ := by ring
+  change v * exp (-y) / sin v < _
+  rw [show v * exp (-y) / sin v = (v / sin v) * exp (-y) by ring, Real.exp_neg, ← div_eq_mul_inv]
+  apply (div_lt_iff₀ (Real.exp_pos _)).2
+  linarith [hvs.trans hlast]
+
+lemma trig_sub (n : ℕ) (v : ℝ) : sin (v - shift n) = sin v ∧ cos (v - shift n) = cos v := by
+  constructor
+  · simpa [shift, mul_comm, mul_left_comm, mul_assoc] using Real.sin_sub_nat_mul_two_pi v n
+  · simpa [shift, mul_comm, mul_left_comm, mul_assoc] using Real.cos_sub_nat_mul_two_pi v n
+
+lemma sin_strip {n : ℕ} {v : ℝ} (hlo : shift n < v) (hhi : v ≤ shift n + π/2) : 0 < sin v := by
+  rw [← (trig_sub n v).1]
+  exact Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith [Real.pi_pos])
+
+lemma cot_complex {v : ℝ} (hs : sin v ≠ 0) :
+    (⟨-(v*cos v/sin v), v⟩ : ℂ) * Complex.exp ⟨-(v*cos v/sin v), v⟩ = Complex.ofReal (-(scalar v)) := by
+  have htrig := Real.sin_sq_add_cos_sq v
+  apply Complex.ext <;>
+    simp only [Complex.mul_re, Complex.mul_im, Complex.exp_re, Complex.exp_im, Complex.ofReal_re, Complex.ofReal_im, scalar] <;>
+    field_simp [hs]
+  · linear_combination -v * htrig
+  · ring
+
+lemma scalar_eq {z : ℂ} (hs : 0 < sin z.im) (hz : z * Complex.exp z = Complex.ofReal (-(log 2)/2)) :
+    scalar z.im = log 2/2 := by
+  have he := congrArg Complex.im hz
+  simp only [Complex.mul_im, Complex.exp_re, Complex.exp_im, Complex.ofReal_im] at he
+  have hzero : (z.re * sin z.im + z.im * cos z.im) * exp z.re = 0 := by linear_combination he
+  have hre : z.re = -(z.im * cos z.im / sin z.im) := by
+    have h := (mul_eq_zero.mp hzero).resolve_right (Real.exp_ne_zero _)
+    field_simp [hs.ne']
+    linarith
+  have heq : z = ⟨-(z.im * cos z.im / sin z.im), z.im⟩ := Complex.ext hre rfl
+  have heq' := cot_complex (v := z.im) hs.ne'
+  rw [← heq, hz] at heq'
+  have h := congrArg Complex.re heq'
+  simp only [Complex.ofReal_re] at h
   linarith
 
-lemma sin_pos_of_mem (n : ℕ) (v : ℝ) (h1 : 2 * π * n < v) (h2 : v < 2 * π * n + π) :
-    0 < sin v := by
-  have h : sin v = sin (v - 2 * π * n) := by
-    rw [show v = (v - 2 * π * n) + n * (2 * π) by ring, sin_add_nat_mul_two_pi]
-    ring_nf
-  rw [h]
-  apply Real.sin_pos_of_pos_of_lt_pi <;> linarith
+lemma cutoff {n N : ℕ} {v d : ℝ} (hn : N ≤ n) (hlo : shift n < v)
+    (hhi : v < shift n + π/2) (he : scalar v = log 2/2)
+    (hd : 0 < d) (h0 : 1 ≤ (6*(N:ℝ))*d)
+    (hb : 3*(6*(N:ℝ))*(1+d) < exp ((6*(N:ℝ))*d)) : shift n + π/2 - v < d := by
+  obtain ⟨hs, hc⟩ := trig_sub n v
+  have ht : 0 < v - shift n := by linarith
+  have ht' : v - shift n < π/2 := by linarith
+  have hsin := sin_strip hlo hhi.le
+  have hcos : 0 ≤ cos v := hc ▸ (Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], ht'⟩).le
+  have htang := Real.le_tan (show 0 ≤ π/2 - (v - shift n) by linarith) (show π/2 - (v - shift n) < π/2 by linarith)
+  rw [Real.tan_eq_sin_div_cos, Real.sin_pi_div_two_sub, Real.cos_pi_div_two_sub, hs, hc] at htang
+  have hN : (N:ℝ) ≤ (n:ℝ) := by exact_mod_cast hn
+  have hV : 6*(N:ℝ) ≤ v := by nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) n) (show 0 ≤ 2*π-6 by linarith [Real.pi_gt_three])]
+  by_contra! hh
+  have hh' : d ≤ cos v / sin v := by linarith
+  have hx := scalar_small hV hd h0 hb hsin hcos hh'
+  linarith [loglo]
 
-lemma calc_z (u v : ℝ) : ((u : ℂ) + (v : ℂ) * Complex.I) * Complex.exp ((u : ℂ) + (v : ℂ) * Complex.I) =
-    ((exp u * (u * cos v - v * sin v) : ℝ) : ℂ) +
-      ((exp u * (u * sin v + v * cos v) : ℝ) : ℂ) * Complex.I := by
-  apply Complex.ext
-  · simp [Complex.mul_re, Complex.mul_im, Complex.exp_re, Complex.exp_im,
-      Complex.cos_ofReal_re, Complex.sin_ofReal_re]
-    ring
-  · simp [Complex.mul_re, Complex.mul_im, Complex.exp_re, Complex.exp_im,
-      Complex.cos_ofReal_re, Complex.sin_ofReal_re]
-    ring
+lemma branch {n : ℕ} (hn : 0 < n) :
+    ∃ v, shift n < v ∧ v < shift n + π/2 ∧ scalar v = log 2/2 := by
+  let a := shift n + π/4
+  let b := shift n + π/2
+  have hab : a ≤ b := by dsimp [a,b]; linarith [Real.pi_pos]
+  have has : shift n < a := by dsimp [a]; linarith [Real.pi_pos]
+  have hs : ∀ v ∈ Set.Icc a b, 0 < sin v := fun v hv => sin_strip (has.trans_le hv.1) hv.2
+  have hcont : ContinuousOn scalar (Set.Icc a b) := by
+    have hsin := Real.continuous_sin.continuousOn (s := Set.Icc a b)
+    have hcos := Real.continuous_cos.continuousOn (s := Set.Icc a b)
+    have hquot := ((continuous_id.continuousOn.mul hcos).div hsin (fun v hv => (hs v hv).ne')).neg
+    exact (continuous_id.continuousOn.mul (Real.continuous_exp.comp_continuousOn hquot)).div hsin (fun v hv => (hs v hv).ne')
+  have han : (1:ℝ) ≤ (n:ℝ) := by exact_mod_cast hn
+  have h6 : 6 ≤ shift n := by
+    dsimp [shift]
+    nlinarith [mul_nonneg (sub_nonneg.mpr han) (show 0 ≤ 2*π by positivity), Real.pi_gt_three]
+  have hsa : 0 < sin a := hs a ⟨le_rfl, hab⟩
+  have heq : sin a = cos a := by
+    rw [← (trig_sub n a).1, ← (trig_sub n a).2, show a - shift n = π/4 by dsimp [a]; ring]
+    rw [← Real.sin_pi_div_two_sub, show π/2-π/4 = π/4 by ring]
+  have hsmall : scalar a < log 2 / 2 := by
+    have hexp : 3*(6:ℝ)*(1+1) < exp (6*1) := by
+      apply exp_cert (by norm_num)
+      norm_num [Finset.sum_range_succ, Nat.factorial]
+    have h := scalar_small (h6.trans has.le) (d := 1) (by norm_num) (by norm_num) hexp hsa (heq ▸ hsa.le) (by rw [← heq, div_self hsa.ne'])
+    linarith [loglo]
+  have hlarge : log 2 / 2 < scalar b := by
+    have hsb := (trig_sub n b).1
+    have hcb := (trig_sub n b).2
+    rw [show b-shift n = π/2 by dsimp [b]; ring, Real.sin_pi_div_two] at hsb
+    rw [show b-shift n = π/2 by dsimp [b]; ring, Real.cos_pi_div_two] at hcb
+    simp only [scalar, ← hsb, ← hcb, mul_zero, neg_zero, Real.exp_zero, mul_one, div_one]
+    dsimp [b]
+    linarith [Real.log_two_lt_d9, Real.pi_pos]
+  obtain ⟨v, hv, he⟩ := (intermediate_value_Icc hab hcont) ⟨hsmall.le, hlarge.le⟩
+  refine ⟨v, has.trans_le hv.1, lt_of_le_of_ne hv.2 ?_, he⟩
+  rintro rfl
+  linarith
 
-lemma rhs_eq : (-(Real.log 2) / 2 : ℂ) = ((-(Real.log 2) / 2 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) * Complex.I := by
-  push_cast
+noncomputable def slope (v : ℝ) : ℝ := exp (-(v*cos v/sin v)) *
+    ((v*cos v-sin v)^2+(v*sin v)^2) / sin v^3
+
+lemma deriv_scalar (v : ℝ) (hs : sin v ≠ 0) : HasDerivAt scalar (slope v) v := by
+  have hv : HasDerivAt (fun x : ℝ => x) 1 v := hasDerivAt_id v
+  have hz : HasDerivAt (fun x : ℝ => x * cos x / sin x)
+      (cos v / sin v - v / sin v ^ 2) v := by
+    apply ((hv.mul (hasDerivAt_cos v)).div (hasDerivAt_sin v) hs).congr_deriv
+    dsimp
+    field_simp [hs]
+    linear_combination -v * Real.sin_sq_add_cos_sq v
+  have hnum : (v*cos v-sin v)^2+(v*sin v)^2 = sin v^2-2*v*cos v*sin v+v^2 := by
+    linear_combination v^2 * Real.sin_sq_add_cos_sq v
+  apply ((hv.mul hz.neg.exp).div (hasDerivAt_sin v) hs).congr_deriv
+  dsimp [slope]
+  rw [hnum]
+  field_simp [hs]
   ring
 
-lemma ofReal_pair_eq (a b c d : ℝ) :
-    ((a : ℂ) + (b : ℂ) * Complex.I = (c : ℂ) + (d : ℂ) * Complex.I) ↔ a = c ∧ b = d := by
-  constructor
-  · intro h
-    have h1 := congrArg Complex.re h
-    have h2 := congrArg Complex.im h
-    simp at h1 h2
-    exact ⟨h1, h2⟩
-  · rintro ⟨rfl, rfl⟩
-    rfl
+lemma mono_scalar (n : ℕ) : StrictMonoOn scalar (Set.Ioo (shift n) (shift n + π/2)) := by
+  have hd (v : ℝ) (hv : v ∈ Set.Ioo (shift n) (shift n+π/2)) :=
+    deriv_scalar v (sin_strip hv.1 hv.2.le).ne'
+  apply strictMonoOn_of_deriv_pos (convex_Ioo _ _)
+    (fun v hv => (hd v hv).continuousAt.continuousWithinAt)
+  intro v hv
+  have hv' : v ∈ Set.Ioo (shift n) (shift n+π/2) := by simpa using hv
+  rw [(hd v hv').deriv]
+  have hs := sin_strip hv'.1 hv'.2.le
+  have hp : 0 < v := (show 0 ≤ shift n by positivity).trans_lt hv'.1
+  exact div_pos (mul_pos (Real.exp_pos _) (add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos (mul_pos hp hs)))) (pow_pos hs 3)
 
-lemma mem_set_iff (n : ℕ) (v : ℝ) (h1 : 2 * π * n < v) (h2 : v < 2 * π * n + π / 2) :
-    (∃ u : ℝ, ((u : ℂ) + (v : ℂ) * Complex.I) * Complex.exp ((u : ℂ) + (v : ℂ) * Complex.I) =
-        (-(Real.log 2) / 2 : ℂ)) ↔
-      v * exp (-(v * cos v / sin v)) = cc * sin v := by
-  have hs : 0 < sin v := sin_pos_of_mem n v h1 (by linarith [pi_pos])
-  have hs' : sin v ≠ 0 := hs.ne'
-  have hsc := sin_sq_add_cos_sq v
-  simp only [calc_z, rhs_eq, ofReal_pair_eq]
-  constructor
-  · rintro ⟨u, hre, him⟩
-    have hu' : u = -(v * cos v / sin v) := by
-      rcases mul_eq_zero.mp him with h | h
-      · exact absurd h (exp_pos u).ne'
-      · field_simp
-        linarith
-    rw [← hu']
-    have h3 : u * cos v - v * sin v = -(v / sin v) := by
-      rw [hu']
-      field_simp
-      linear_combination (-v) * hsc
-    rw [h3] at hre
-    unfold cc
-    field_simp at hre
-    linarith
-  · intro h
-    refine ⟨-(v * cos v / sin v), ?_, ?_⟩
-    · have h3 : -(v * cos v / sin v) * cos v - v * sin v = -(v / sin v) := by
-        field_simp
-        linear_combination (-v) * hsc
-      rw [h3]
-      unfold cc at h
-      have : exp (-(v * cos v / sin v)) * -(v / sin v) = -(v * exp (-(v * cos v / sin v))) / sin v := by
-        field_simp
-      rw [this, h]
-      field_simp
-    · have : -(v * cos v / sin v) * sin v + v * cos v = 0 := by
-        field_simp
-        ring
-      rw [this, mul_zero]
+lemma of_coords (u v : ℝ) : ((u : ℂ) + (v : ℂ) * Complex.I) = ⟨u,v⟩ := by
+  apply Complex.ext <;> simp [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im]
 
-
-lemma key_ineq (v θ : ℝ) (hθ0 : 0 < θ) (hθ1 : θ < π / 2) (hv : 1 < v)
-    (h : cc * sin θ ≤ v * exp (-(v * (cos θ / sin θ)))) :
-    cos θ / sin θ ≤ Real.log (v / cc) / (v - 1) := by
-  have hs : 0 < sin θ := Real.sin_pos_of_pos_of_lt_pi hθ0 (by linarith [pi_pos])
-  have hc : 0 < cos θ := Real.cos_pos_of_mem_Ioo ⟨by linarith, hθ1⟩
-  set C := cos θ / sin θ with hC
-  have hC0 : 0 ≤ C := div_nonneg hc.le hs.le
-  -- s (1 + C) ≥ 1
-  have hsc := sin_sq_add_cos_sq θ
-  have h1 : 1 ≤ sin θ * (1 + C) := by
-    rw [hC, mul_add, mul_one, mul_div_cancel₀ _ hs.ne']
-    have hs1 : sin θ ≤ 1 := sin_le_one θ
-    have hc1 : cos θ ≤ 1 := cos_le_one θ
-    nlinarith
-  have h2 : -Real.log (sin θ) ≤ C := by
-    have h3 : 0 < 1 + C := by linarith
-    have h4 : Real.log (1 / sin θ) ≤ Real.log (1 + C) := by
-      apply Real.log_le_log (by positivity)
-      rw [div_le_iff₀ hs]
-      linarith
-    have h5 : Real.log (1 + C) ≤ C := by
-      have := Real.log_le_sub_one_of_pos h3
-      linarith
-    rw [one_div, Real.log_inv] at h4
-    linarith
-  -- take logs of h
-  have h6 : Real.log (cc * sin θ) ≤ Real.log (v * exp (-(v * C))) :=
-    Real.log_le_log (mul_pos cc_pos hs) h
-  rw [Real.log_mul cc_pos.ne' hs.ne', Real.log_mul (by linarith) (exp_pos _).ne',
-    Real.log_exp] at h6
-  have h7 : Real.log (v / cc) = Real.log v - Real.log cc :=
-    Real.log_div (by linarith) cc_pos.ne'
-  rw [le_div_iff₀ (by linarith), h7]
-  nlinarith
-
-noncomputable def M (n : ℕ) : ℝ :=
-  Real.log ((2 * π * n + π / 2) / cc) / (2 * π * n - 1)
-
-lemma two_pi_n_gt (n : ℕ) (hn : 1 ≤ n) : 6 < 2 * π * n := by
-  have : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have := pi_gt_three
-  nlinarith
-
-lemma M_pos (n : ℕ) (hn : 1 ≤ n) : 0 < M n := by
-  have h6 := two_pi_n_gt n hn
-  unfold M
-  apply div_pos
-  · apply Real.log_pos
-    rw [one_lt_div cc_pos]
-    have := cc_lt_one
-    linarith [pi_pos]
-  · linarith
-
-lemma bound_of_sol (n : ℕ) (hn : 1 ≤ n) (v : ℝ) (h1 : 2 * π * n < v) (h2 : v ≤ 2 * π * n + π / 2)
-    (h : cc * sin v ≤ v * exp (-(v * cos v / sin v))) :
-    cos v / sin v ≤ M n := by
-  have h6 := two_pi_n_gt n hn
-  set θ := v - 2 * π * n with hθ
-  have hsv : sin v = sin θ := by
-    rw [show v = θ + n * (2 * π) by rw [hθ]; ring, sin_add_nat_mul_two_pi]
-  have hcv : cos v = cos θ := by
-    rw [show v = θ + n * (2 * π) by rw [hθ]; ring, cos_add_nat_mul_two_pi]
-  rw [hsv, hcv] at h ⊢
-  rcases eq_or_lt_of_le h2 with h2 | h2
-  · have : θ = π / 2 := by rw [hθ]; linarith
-    rw [this, cos_pi_div_two, zero_div]
-    exact (M_pos n hn).le
-  have hθ0 : 0 < θ := by rw [hθ]; linarith
-  have hθ1 : θ < π / 2 := by rw [hθ]; linarith
-  have hk := key_ineq v θ hθ0 hθ1 (by linarith) (by rw [mul_div_assoc] at h; exact h)
-  refine hk.trans ?_
-  unfold M
-  have hvc : 1 ≤ v / cc := by
-    rw [le_div_iff₀ cc_pos]; have := cc_lt_one; linarith
-  have hlog0 : 0 ≤ Real.log (v / cc) := Real.log_nonneg hvc
-  calc Real.log (v / cc) / (v - 1) ≤ Real.log ((2 * π * n + π / 2) / cc) / (v - 1) := by
-        apply div_le_div_of_nonneg_right _ (by linarith)
-        apply Real.log_le_log (by linarith)
-        exact div_le_div_of_nonneg_right h2.le cc_pos.le
-    _ ≤ Real.log ((2 * π * n + π / 2) / cc) / (2 * π * n - 1) := by
-        apply div_le_div_of_nonneg_left _ (by linarith) (by linarith)
-        exact hlog0.trans (Real.log_le_log (by linarith) (div_le_div_of_nonneg_right h2.le cc_pos.le))
-
-
-lemma sol_lower (n : ℕ) (hn : 1 ≤ n) (v : ℝ) (h1 : 2 * π * n < v) (h2 : v < 2 * π * n + π / 2)
-    (h : v * exp (-(v * cos v / sin v)) = cc * sin v) :
-    2 * π * n + π / 2 - M n < v := by
-  have hb := bound_of_sol n hn v h1 h2.le h.symm.le
-  set θ := v - 2 * π * n with hθ
-  have hsv : sin v = sin θ := by
-    rw [show v = θ + n * (2 * π) by rw [hθ]; ring, sin_add_nat_mul_two_pi]
-  have hcv : cos v = cos θ := by
-    rw [show v = θ + n * (2 * π) by rw [hθ]; ring, cos_add_nat_mul_two_pi]
-  rw [hsv, hcv] at hb
-  set δ := π / 2 - θ with hδ
-  have hδ0 : 0 < δ := by rw [hδ, hθ]; linarith
-  have hδ1 : δ < π / 2 := by
-    have : 0 < θ := by rw [hθ]; linarith
-    rw [hδ]; linarith
-  have htan : tan δ = cos θ / sin θ := by
-    rw [hδ, Real.tan_pi_div_two_sub, Real.tan_eq_sin_div_cos, inv_div]
-  have := Real.lt_tan hδ0 hδ1
-  rw [htan] at this
-  have : δ < M n := lt_of_lt_of_le this hb
-  rw [hδ, hθ] at this
-  linarith
-
-noncomputable def hfun (v : ℝ) : ℝ := v * exp (-(v * cos v / sin v)) - cc * sin v
-
-lemma exists_sol (n : ℕ) (hn : 1 ≤ n) :
-    ∃ v, 2 * π * n < v ∧ v < 2 * π * n + π / 2 ∧ v * exp (-(v * cos v / sin v)) = cc * sin v := by
-  have hM := M_pos n hn
-  have h6 := two_pi_n_gt n hn
-  set θa := Real.arctan (1 / (2 * M n)) with hθa
-  have hθa0 : 0 < θa := Real.arctan_pos.mpr (by positivity)
-  have hθa1 : θa < π / 2 := Real.arctan_lt_pi_div_two _
-  set a := 2 * π * n + θa with ha
-  set b := 2 * π * n + π / 2 with hb
-  have hab : a ≤ b := by rw [ha, hb]; linarith
-  have hsin_pos : ∀ v ∈ Set.Icc a b, 0 < sin v := by
-    intro v hv
-    exact sin_pos_of_mem n v (by rw [ha] at hv; linarith [hv.1]) (by rw [hb] at hv; linarith [hv.2, pi_pos])
-  have hcont : ContinuousOn hfun (Set.Icc a b) := by
-    unfold hfun
-    apply ContinuousOn.sub
-    · apply ContinuousOn.mul continuousOn_id
-      apply Real.continuous_exp.comp_continuousOn
-      apply ContinuousOn.neg
-      apply ContinuousOn.div (by fun_prop) (by fun_prop)
-      intro v hv
-      exact (hsin_pos v hv).ne'
-    · fun_prop
-  have hfa : hfun a < 0 := by
-    by_contra hcon
-    push Not at hcon
-    unfold hfun at hcon
-    have hbd := bound_of_sol n hn a (by rw [ha]; linarith) (by rw [ha]; linarith) (by linarith)
-    have hsa : sin a = sin θa := by
-      rw [ha, show 2 * π * n + θa = θa + n * (2 * π) by ring, sin_add_nat_mul_two_pi]
-    have hca : cos a = cos θa := by
-      rw [ha, show 2 * π * n + θa = θa + n * (2 * π) by ring, cos_add_nat_mul_two_pi]
-    rw [hsa, hca] at hbd
-    have htan : tan θa = 1 / (2 * M n) := by rw [hθa, Real.tan_arctan]
-    rw [Real.tan_eq_sin_div_cos] at htan
-    have hcot : cos θa / sin θa = 2 * M n := by
-      rw [← inv_div, htan]; field_simp
-    rw [hcot] at hbd
-    linarith
-  have hfb : 0 < hfun b := by
-    unfold hfun
-    have hsb : sin b = 1 := by
-      rw [hb, show 2 * π * n + π / 2 = π / 2 + n * (2 * π) by ring, sin_add_nat_mul_two_pi,
-        sin_pi_div_two]
-    have hcb : cos b = 0 := by
-      rw [hb, show 2 * π * n + π / 2 = π / 2 + n * (2 * π) by ring, cos_add_nat_mul_two_pi,
-        cos_pi_div_two]
-    rw [hsb, hcb]
-    simp
-    have := cc_lt_one
-    linarith
-  obtain ⟨v, hv, hv0⟩ := intermediate_value_Icc hab hcont ⟨hfa.le, hfb.le⟩
-  have hvb : v ≠ b := by
-    rintro rfl
-    linarith
-  refine ⟨v, by rw [ha] at hv; linarith [hv.1], lt_of_le_of_ne hv.2 hvb, ?_⟩
-  unfold hfun at hv0
-  linarith
-
-lemma bI_bounds (n : ℕ) (hn : 1 ≤ n) :
-    2 * π * n + π / 2 - M n ≤ OMA.S_oeis_a172470.branchImag n ∧
-      OMA.S_oeis_a172470.branchImag n < 2 * π * n + π / 2 := by
-  obtain ⟨v, hv1, hv2, hv3⟩ := exists_sol n hn
-  have hmem : v ∈ {v : ℝ | 2 * Real.pi * (n : ℝ) < v ∧
-      v < 2 * Real.pi * (n : ℝ) + Real.pi / 2 ∧
-      ∃ u : ℝ, ((u : ℂ) + (v : ℂ) * Complex.I) * Complex.exp ((u : ℂ) + (v : ℂ) * Complex.I) =
-        (-(Real.log 2) / 2 : ℂ)} := ⟨hv1, hv2, (mem_set_iff n v hv1 hv2).mpr hv3⟩
-  have hbdd : BddBelow {v : ℝ | 2 * Real.pi * (n : ℝ) < v ∧
-      v < 2 * Real.pi * (n : ℝ) + Real.pi / 2 ∧
-      ∃ u : ℝ, ((u : ℂ) + (v : ℂ) * Complex.I) * Complex.exp ((u : ℂ) + (v : ℂ) * Complex.I) =
-        (-(Real.log 2) / 2 : ℂ)} := ⟨2 * π * n, fun w hw => hw.1.le⟩
-  unfold OMA.S_oeis_a172470.branchImag
-  constructor
-  · apply le_csInf ⟨v, hmem⟩
-    intro w hw
-    exact (sol_lower n hn w hw.1 hw.2.1 ((mem_set_iff n w hw.1 hw.2.1).mp hw.2.2)).le
-  · exact lt_of_le_of_lt (csInf_le hbdd hmem) hv2
-
-
-noncomputable def α : ℝ := (Real.log 2)⁻¹
-noncomputable def L : ℝ := 7 * α / 4 - 5 / 2
-noncomputable def x (n : ℕ) : ℝ := n * α + α / 4 + 1 / 2
-noncomputable def η (n : ℕ) : ℝ :=
-  x n - (OMA.S_oeis_a172470.branchImag n / (2 * π * Real.log 2) + 1 / 2)
-
-lemma α_lo : (14426950403 / 10000000000 : ℝ) ≤ α := by
-  unfold α
-  rw [le_inv_comm₀ (by norm_num) log2_pos]
-  have := Real.log_two_lt_d9
-  norm_num at this ⊢
-  linarith
-
-lemma α_hi : α ≤ 14426950415 / 10000000000 := by
-  unfold α
-  rw [inv_le_comm₀ log2_pos (by norm_num)]
-  have := Real.log_two_gt_d9
-  norm_num at this ⊢
-  linarith
-
-lemma L_lo : (247163 / 10000000 : ℝ) ≤ L := by
-  have := α_lo
-  unfold L
-  linarith
-
-lemma L_hi : L ≤ 2471633 / 100000000 := by
-  have := α_hi
-  unfold L
-  linarith
-
-lemma η_pos (n : ℕ) (hn : 1 ≤ n) : 0 < η n := by
-  have h := (bI_bounds n hn).2
-  have hl := log2_pos
-  have hp := pi_pos
-  have hd : 0 < 2 * π * Real.log 2 := by positivity
-  have h1 : OMA.S_oeis_a172470.branchImag n / (2 * π * Real.log 2) <
-      (2 * π * n + π / 2) / (2 * π * Real.log 2) := div_lt_div_of_pos_right h hd
-  have e : (2 * π * n + π / 2) / (2 * π * Real.log 2) = n * (Real.log 2)⁻¹ + (Real.log 2)⁻¹ / 4 := by
-    field_simp
-    ring
-  unfold η x α
-  linarith
-
-lemma η_le_M (n : ℕ) (hn : 1 ≤ n) : η n ≤ M n / (2 * π * Real.log 2) := by
-  have h := (bI_bounds n hn).1
-  have hl := log2_pos
-  have hp := pi_pos
-  have hd : 0 < 2 * π * Real.log 2 := by positivity
-  have h1 : (2 * π * n + π / 2 - M n) / (2 * π * Real.log 2) ≤
-      OMA.S_oeis_a172470.branchImag n / (2 * π * Real.log 2) := div_le_div_of_nonneg_right h hd.le
-  have e : (2 * π * n + π / 2 - M n) / (2 * π * Real.log 2) =
-      n * (Real.log 2)⁻¹ + (Real.log 2)⁻¹ / 4 - M n / (2 * π * Real.log 2) := by
-    field_simp
-    ring
-  unfold η x α
-  linarith
-
-lemma log_le_aux (z : ℝ) (hz : 0 < z) (j : ℝ) : Real.log z ≤ z / exp j + j - 1 := by
-  have h := Real.log_le_sub_one_of_pos (div_pos hz (exp_pos j))
-  rw [Real.log_div hz.ne' (exp_pos j).ne', Real.log_exp] at h
-  linarith
-
-lemma exp_nat_ge (j : ℕ) : (27182818283 / 10000000000 : ℝ) ^ j ≤ exp j := by
-  have h : exp (j : ℝ) = exp 1 ^ j := by rw [← Real.exp_nat_mul, mul_one]
-  rw [h]
-  apply pow_le_pow_left₀ (by norm_num)
-  have := Real.exp_one_gt_d9
-  norm_num at this ⊢
-  linarith
-
-lemma η_tail (a : ℕ) (ha : 1 ≤ a) (j : ℕ) (c Kb Rb : ℝ)
-    (hK : 2 / (6931471803 / 10000000000 * (27182818283 / 10000000000) ^ j) ≤ Kb)
-    (hR : Rb ≤ c * 2 * (3141592 / 1000000) * (6931471803 / 10000000000))
-    (hKR : Kb ≤ Rb)
-    (hnum : Kb * (2 * (3141593 / 1000000) * a + 3141593 / 1000000 / 2) + j - 1 ≤
-      Rb * (2 * (3141592 / 1000000) * a - 1))
-    (n : ℕ) (hn : a ≤ n) : η n ≤ c := by
-  have hn1 : 1 ≤ n := le_trans ha hn
-  have hl1 := Real.log_two_gt_d9
-  have hp1 := Real.pi_gt_d6
-  have hp2 := Real.pi_lt_d6
-  have hl := log2_pos
-  have hp := pi_pos
-  have hη := η_le_M n hn1
-  have h6 := two_pi_n_gt n hn1
-  have hd : 0 < 2 * π * Real.log 2 := by positivity
-  have hEpos : 0 < (27182818283 / 10000000000 : ℝ) ^ j := by positivity
-  have hKpos : 0 < Kb := lt_of_lt_of_le (by positivity) hK
-  have hRpos : 0 < Rb := lt_of_lt_of_le hKpos hKR
-  have hc : 0 < c := by
-    by_contra hc
-    push Not at hc
-    have : c * 2 * (3141592 / 1000000) * (6931471803 / 10000000000) ≤ 0 := by
-      have : c * 2 ≤ 0 := by linarith
-      have h2 : 0 ≤ (3141592 / 1000000 : ℝ) * (6931471803 / 10000000000) := by norm_num
-      nlinarith
-    linarith
-  refine hη.trans ?_
-  rw [div_le_iff₀ hd]
-  unfold M
-  rw [div_le_iff₀ (by linarith)]
-  have hz : 0 < (2 * π * n + π / 2) / cc := div_pos (by positivity) cc_pos
-  have h1 := log_le_aux _ hz j
-  have hE := exp_nat_ge j
-  have hK' : 2 / (Real.log 2 * exp j) ≤ Kb := by
-    refine le_trans ?_ hK
-    apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
-    apply mul_le_mul (by norm_num at hl1 ⊢; linarith) hE hEpos.le hl.le
-  have hz' : (2 * π * n + π / 2) / cc / exp j = (2 * π * n + π / 2) * (2 / (Real.log 2 * exp j)) := by
-    unfold cc
-    field_simp
-  rw [hz'] at h1
-  have hy : 0 < 2 * π * n + π / 2 := by positivity
-  have h2 : (2 * π * n + π / 2) * (2 / (Real.log 2 * exp j)) ≤ (2 * π * n + π / 2) * Kb :=
-    mul_le_mul_of_nonneg_left hK' hy.le
-  have hR' : Rb ≤ c * (2 * π * Real.log 2) := by
-    refine hR.trans ?_
-    have h3 : (3141592 / 1000000 : ℝ) * (6931471803 / 10000000000) ≤ π * Real.log 2 := by
-      apply mul_le_mul (by norm_num at hp1 ⊢; linarith) (by norm_num at hl1 ⊢; linarith)
-        (by norm_num) hp.le
-    nlinarith
-  have hn' : (a : ℝ) ≤ n := by exact_mod_cast hn
-  have ha' : (1 : ℝ) ≤ a := by exact_mod_cast ha
-  have p1 : 2 * (3141592 / 1000000) * a * (Rb - Kb) ≤ 2 * π * n * (Rb - Kb) := by
-    apply mul_le_mul_of_nonneg_right _ (by linarith)
-    have : (3141592 / 1000000 : ℝ) * a ≤ π * n := by
-      apply mul_le_mul (by norm_num at hp1 ⊢; linarith) hn' (by positivity) hp.le
-    linarith
-  have p2 : π / 2 * Kb ≤ 3141593 / 1000000 / 2 * Kb := by
-    apply mul_le_mul_of_nonneg_right _ hKpos.le
-    norm_num at hp2 ⊢
-    linarith
-  have p3 : 2 * (3141592 / 1000000) * a * Kb ≤ 2 * (3141593 / 1000000) * a * Kb := by
-    apply mul_le_mul_of_nonneg_right _ hKpos.le
-    nlinarith
-  have p4 : Rb * (2 * π * n - 1) ≤ c * (2 * π * Real.log 2) * (2 * π * n - 1) :=
-    mul_le_mul_of_nonneg_right hR' (by linarith)
-  nlinarith
-
-lemma η_le_fifth (n : ℕ) (hn : 1 ≤ n) : η n ≤ 2 / 10 :=
-  η_tail 1 le_rfl 3 (2 / 10) (1437 / 10000) (871 / 1000) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) n hn
-
-lemma η_small (n : ℕ) (hn : 50 ≤ n) : η n ≤ 59 / 10000 :=
-  η_tail 50 (by norm_num) 6 (59 / 10000) (716 / 100000) (256 / 10000) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) n hn
-
-
-lemma floor_iff (y l e : ℝ) (_hl : 0 < l) (_he : 0 < e) (hle : l + e < 1) :
-    ⌊y + l⌋ - ⌊y - e⌋ = 1 ↔ ∃ m : ℤ, (m : ℝ) - l ≤ y ∧ y < m + e := by
-  constructor
-  · intro h
-    refine ⟨⌊y + l⌋, ?_, ?_⟩
-    · have := Int.floor_le (y + l)
-      linarith
-    · have h2 : ⌊y - e⌋ = ⌊y + l⌋ - 1 := by omega
-      have := Int.lt_floor_add_one (y - e)
-      rw [h2] at this
-      push_cast at this
-      linarith
-  · rintro ⟨m, h1, h2⟩
-    have e1 : ⌊y + l⌋ = m := by
-      rw [Int.floor_eq_iff]
-      constructor <;> linarith
-    have e2 : ⌊y - e⌋ = m - 1 := by
-      rw [Int.floor_eq_iff]
-      push_cast
-      constructor <;> linarith
-    rw [e1, e2]
-    ring
-
-lemma Q_iff (n : ℕ) (hn : 1 ≤ n) :
-    OMA.S_oeis_a172470.qualifyingIndex n ↔ ∃ m : ℤ, (m : ℝ) - L ≤ x n ∧ x n < m + η n := by
-  have hl0 := log2_pos.ne'
-  have e1 : ((n : ℝ) + 2) / Real.log 2 = (x n + L) + ((2 : ℤ) : ℝ) := by
-    unfold x L α
+lemma branch_spec {n : ℕ} (hn : 0 < n) : shift n < branchImag n ∧ branchImag n < shift n+π/2 ∧ scalar (branchImag n) = log 2/2 := by
+  obtain ⟨v, hv, hv', he⟩ := branch hn
+  let S := {w : ℝ | shift n < w ∧ w < shift n+π/2 ∧ ∃ u : ℝ,
+    ((u : ℂ) + (w : ℂ) * Complex.I) * Complex.exp ((u : ℂ) + (w : ℂ) * Complex.I) = (-(log 2)/2 : ℂ)}
+  have hm : v ∈ S := by
+    refine ⟨hv, hv', -(v*cos v/sin v), ?_⟩
+    rw [of_coords, cot_complex (sin_strip hv hv'.le).ne', he]
     push_cast
-    field_simp
     ring
-  have e2 : OMA.S_oeis_a172470.branchImag n / (2 * π * Real.log 2) + 1 / 2 = x n - η n := by
-    unfold η
-    ring
-  have hL := L_lo
-  have hL2 := L_hi
-  have hp := η_pos n hn
-  have hq := η_le_fifth n hn
-  unfold OMA.S_oeis_a172470.qualifyingIndex
-  rw [e1, e2, Int.floor_add_intCast]
-  rw [← floor_iff (x n) L (η n) (by linarith) hp (by linarith)]
+  have hS : S = {v} := by
+    ext w
+    constructor
+    · intro hw
+      obtain ⟨hlo, hhi, u, hu⟩ := hw
+      rw [of_coords] at hu
+      have hh : scalar w = log 2/2 := by
+        apply scalar_eq (z := ⟨u,w⟩) (sin_strip hlo hhi.le)
+        push_cast
+        exact hu
+      exact Set.mem_singleton_iff.mpr ((mono_scalar n).injOn ⟨hlo,hhi⟩ ⟨hv,hv'⟩ (hh.trans he.symm))
+    · rintro hw
+      rcases Set.mem_singleton_iff.mp hw with rfl
+      exact hm
+  have h : branchImag n = v := by
+    change sInf S = v
+    rw [hS, csInf_singleton]
+  rw [h]
+  exact ⟨hv, hv', he⟩
+
+lemma width_id (n : ℕ) (v : ℝ) : width n v = c + (shift n+π/2-v)/(2*π*log 2) := by
+  dsimp [width, arg, c, shift]
+  field_simp [logpos.ne', Real.pi_ne_zero]
+  ring
+
+lemma width_lo {n : ℕ} {v : ℝ} (hv : v < shift n + π/2) : c < width n v := by
+  rw [width_id]
+  have : 0 < (shift n+π/2-v)/(2*π*log 2) := div_pos (by linarith) (by positivity)
+  linarith
+
+lemma width_hi {n : ℕ} {v : ℝ} (hv : shift n < v) : width n v < 1 := by
+  have h : (n:ℝ)/log 2 < v/(2*π*log 2) := by
+    apply (lt_div_iff₀ (by positivity : 0 < 2*π*log 2)).2
+    rwa [show (n:ℝ)/log 2 * (2*π*log 2) = shift n by dsimp [shift]; field_simp]
+  have hi : (2:ℝ)/log 2 < 3 := (div_lt_iff₀ logpos).2 (by linarith [loglo])
+  dsimp [width, arg]
+  rw [add_div]
+  linarith
+
+lemma width_cut {n N : ℕ} {v d b : ℝ} (hn : N ≤ n) (hlo : shift n < v)
+    (hhi : v < shift n + π/2) (he : scalar v = log 2/2)
+    (hd : 0 < d) (h0 : 1 ≤ (6*(N:ℝ))*d)
+    (hb : 3*(6*(N:ℝ))*(1+d) < ∑ k ∈ Finset.range 8, ((6*(N:ℝ))*d) ^ k / (Nat.factorial k : ℝ))
+    (hb' : (1/40:ℝ)+(7/30)*d ≤ b) : width n v < b := by
+  have hh := cutoff hn hlo hhi he hd h0 (exp_cert (by linarith) hb)
+  have hden : 0 < 2*π*log 2 := by positivity
+  have hrat : 1 / (2*π*log 2) < 7/30 := by
+    apply (div_lt_iff₀ hden).2
+    have hp := mul_lt_mul_of_pos_right Real.pi_gt_d2 logpos
+    nlinarith [loglo]
+  have h := mul_lt_mul_of_pos_left hrat hd
+  rw [mul_one_div] at h
+  rw [width_id]
+  linarith [div_lt_div_of_pos_right hh hden, constants.2.2.2.2]
+
+lemma floor_iff {a x : ℝ} (hx : x < 1) :
+    (⌊a⌋ - 2 - ⌊a - 2 - x⌋ = (1 : ℤ)) ↔ Int.fract a < x := by
+  have h : (⌊a⌋ - 2 - ⌊a - 2 - x⌋ = (1 : ℤ)) ↔ ⌊a - 2 - x⌋ = ⌊a⌋ - 3 := by omega
+  rw [h, Int.floor_eq_iff]
+  push_cast
+  have hn := Int.fract_nonneg a
+  unfold Int.fract at *
   constructor
-  · rintro ⟨_, h⟩
+  · intro h
+    linarith [h.2]
+  · intro h
+    constructor <;> linarith
+
+lemma qual_iff {n : ℕ} (hn : 0 < n) : Term n ↔ phase n < width n (branchImag n) := by
+  have h := floor_iff (a := arg n) (width_hi (branch_spec hn).1)
+  have he : arg n - 2 - width n (branchImag n) = branchImag n / (2*π*log 2) + 1/2 := by
+    dsimp [width]
+    ring
+  rw [he] at h
+  change (1 ≤ n ∧ (⌊arg n⌋ : ℤ) - 2 - ⌊branchImag n / (2*π*log 2) + 1/2⌋ = 1) ↔ _
+  rw [h]
+  exact and_iff_right hn
+
+lemma data_of_term {n : ℕ} (hn : Term n) :
+    0 < n ∧ ∃ v, shift n < v ∧ v < shift n+π/2 ∧ scalar v = log 2/2 ∧ phase n < width n v := by
+  have hp : 0 < n := hn.1
+  obtain ⟨hlo, hhi, he⟩ := branch_spec hp
+  exact ⟨hp, branchImag n, hlo, hhi, he, (qual_iff hp).1 hn⟩
+
+lemma term_of_small {n : ℕ} (hn : 0 < n) (hp : phase n < c) : Term n :=
+  (qual_iff hn).2 (hp.trans (width_lo (branch_spec hn).2.1))
+
+lemma arg_bounds (n : ℕ) : ((n:ℝ)+2)*1.442695 < arg n ∧ arg n < ((n:ℝ)+2)*1.442696 := by
+  have hp : 0 < (n:ℝ)+2 := by positivity
+  exact ⟨by simpa only [mul_one_div] using mul_lt_mul_of_pos_left recip.1 hp,
+    by simpa only [mul_one_div] using mul_lt_mul_of_pos_left recip.2 hp⟩
+
+lemma phase_cert (n : ℕ) (B : ℤ) (h : phase n < (B:ℝ)/1000000) :
+    1442695*((n:ℤ)+2) < 1000000*⌊arg n⌋+B ∧ 1000000*⌊arg n⌋ < 1442696*((n:ℤ)+2) := by
+  obtain ⟨hlo, hhi⟩ := arg_bounds n
+  have hf := Int.floor_le (arg n)
+  unfold phase Int.fract at h
+  constructor
+  · exact_mod_cast (show 1442695*((n:ℝ)+2) < 1000000*(⌊arg n⌋:ℝ)+(B:ℝ) by linarith)
+  · exact_mod_cast (show 1000000*(⌊arg n⌋:ℝ) < 1442696*((n:ℝ)+2) by linarith)
+
+lemma no_initial {n : ℕ} (hterm : Term n) : 50 ≤ n := by
+  obtain ⟨hn, v, hlo, hhi, he, hp⟩ := data_of_term hterm
+  by_contra! h50
+  have hc : ∀ (N : ℕ) (d b : ℝ), N ≤ n → 0 < d → 1 ≤ (6*(N:ℝ))*d →
+      3*(6*(N:ℝ))*(1+d) < ∑ k ∈ Finset.range 8, ((6*(N:ℝ))*d) ^ k / (Nat.factorial k : ℝ) →
+      (1/40:ℝ)+(7/30)*d ≤ b → phase n < b :=
+    fun N d b hN hd ht hs hb => hp.trans (width_cut hN hlo hhi he hd ht hs hb)
+  have h1 : n ≠ 1 := by
+    intro h
+    have := phase_cert n 166667 (hc 1 (3/5) _ (by omega) (by norm_num) (by norm_num)
+      (by norm_num [Finset.sum_range_succ, Nat.factorial]) (by norm_num))
+    subst n
+    norm_num at this
     omega
-  · intro h
-    exact ⟨hn, by omega⟩
+  have hcases : n = 5 ∨ n = 14 ∨ n = 23 ∨ n = 32 ∨ n = 41 := by
+    have hh := phase_cert n 125000 (hc 2 (2/5) _ (by omega) (by norm_num) (by norm_num)
+      (by norm_num [Finset.sum_range_succ, Nat.factorial]) (by norm_num))
+    interval_cases n <;> norm_num at hh ⊢ <;> omega
+  rcases hcases with rfl | rfl | rfl | rfl | rfl
+  · have hh := phase_cert 5 90000 (hc 5 (1/4) _ (by omega) (by norm_num) (by norm_num)
+      (by norm_num [Finset.sum_range_succ, Nat.factorial]) (by norm_num))
+    norm_num at hh
+    omega
+  · have hh := phase_cert 14 80000 (hc 14 (1/8) _ (by omega) (by norm_num) (by norm_num)
+      (by norm_num [Finset.sum_range_succ, Nat.factorial]) (by norm_num))
+    norm_num at hh
+    omega
+  · have hh := phase_cert 23 60000 (hc 14 (1/8) _ (by omega) (by norm_num) (by norm_num)
+      (by norm_num [Finset.sum_range_succ, Nat.factorial]) (by norm_num))
+    norm_num at hh
+    omega
+  · have hh := phase_cert 32 50000 (hc 32 (1/10) _ (by omega) (by norm_num) (by norm_num)
+      (by norm_num [Finset.sum_range_succ, Nat.factorial]) (by norm_num))
+    norm_num at hh
+    omega
+  · have hh := phase_cert 41 35000 (hc 41 (1/25) _ (by omega) (by norm_num) (by norm_num)
+      (by norm_num [Finset.sum_range_succ, Nat.factorial]) (by norm_num))
+    norm_num at hh
+    omega
 
-lemma x_add (n k : ℕ) : x (n + k) = x n + k * α := by
-  unfold x
-  push_cast
+lemma phase_upper {n : ℕ} (hn : Term n) : phase n < 31/1000 := by
+  obtain ⟨_, v, hlo, hhi, he, hp⟩ := data_of_term hn
+  refine hp.trans (width_cut (no_initial hn) hlo hhi he (d := 1/40) ?_ ?_ ?_ ?_) <;>
+    norm_num [Finset.sum_range_succ, Nat.factorial]
+
+lemma phase_shift {n d : ℕ} {k : ℤ} {x : ℝ} (h : (d:ℝ)/log 2 = (k:ℝ)+x) :
+    phase (n+d) = Int.fract (phase n+x) := by
+  unfold phase
+  apply Int.fract_eq_fract.mpr
+  refine ⟨k + ⌊arg n⌋, ?_⟩
+  have hd : arg (n+d) = arg n + (d:ℝ)/log 2 := by
+    dsimp only [arg]
+    rw [Nat.cast_add]
+    ring
+  rw [hd, h, Int.cast_add]
+  unfold Int.fract
   ring
 
-lemma no_gap (n k : ℕ) (hn : 50 ≤ n) (p : ℤ)
-    (hr1 : (307164 / 10000000 : ℝ) ≤ k * α - p) (hr2 : k * α - p ≤ 9692836 / 10000000)
-    (hQ : OMA.S_oeis_a172470.qualifyingIndex n) :
-    ¬ OMA.S_oeis_a172470.qualifyingIndex (n + k) := by
-  intro hQk
-  have hn1 : 1 ≤ n := by omega
-  have hnk1 : 1 ≤ n + k := by omega
-  have hη1 := η_small n hn
-  have hη2 := η_small (n + k) (by omega)
-  obtain ⟨m, h1, h2⟩ := (Q_iff n hn1).mp hQ
-  obtain ⟨m', h3, h4⟩ := (Q_iff (n + k) hnk1).mp hQk
-  rw [x_add] at h3 h4
-  have hL1 := L_lo
-  have hL2 := L_hi
-  have hp1 := η_pos n hn1
-  have hp2 := η_pos (n + k) hnk1
-  have c1 : (m' : ℝ) < m + p + 1 := by linarith
-  have c2 : (m + p : ℝ) < m' := by linarith
-  have c1' : m' < m + p + 1 := by exact_mod_cast c1
-  have c2' : m + p < m' := by exact_mod_cast c2
-  omega
-
-lemma cert_k : ∀ k < 61, k ≠ 0 → k ≠ 9 → k ≠ 52 →
-    (k * 14426950403 / 10000000000) * 10000000000 + 307164000 ≤ k * 14426950403 ∧
-    k * 14426950415 ≤ (k * 14426950403 / 10000000000) * 10000000000 + 9692836000 := by
-  decide
-
-lemma no_gap' (n k : ℕ) (hn : 50 ≤ n) (hQ : OMA.S_oeis_a172470.qualifyingIndex n)
-    (hk0 : 0 < k) (hk : k < 61) (hk9 : k ≠ 9) (hk52 : k ≠ 52) :
-    ¬ OMA.S_oeis_a172470.qualifyingIndex (n + k) := by
-  obtain ⟨c1, c2⟩ := cert_k k hk (by omega) hk9 hk52
-  generalize hq : k * 14426950403 / 10000000000 = q at c1 c2
-  have c1' : (q : ℝ) * 10000000000 + 307164000 ≤ k * 14426950403 := by exact_mod_cast c1
-  have c2' : (k : ℝ) * 14426950415 ≤ q * 10000000000 + 9692836000 := by exact_mod_cast c2
-  have ha1 := α_lo
-  have ha2 := α_hi
-  have hk' : (0 : ℝ) ≤ k := by positivity
-  have m1 : (k : ℝ) * (14426950403 / 10000000000) ≤ k * α := mul_le_mul_of_nonneg_left ha1 hk'
-  have m2 : (k : ℝ) * α ≤ k * (14426950415 / 10000000000) := mul_le_mul_of_nonneg_left ha2 hk'
-  apply no_gap n k hn (q : ℤ) _ _ hQ
-  · push_cast
+lemma phase_return {n : ℕ} (hn : Term n) : Term (n+9) ∨ Term (n+61) := by
+  obtain ⟨ha, hab, hbc, hB, _⟩ := constants
+  have hup := phase_upper hn
+  have hnon : 0 ≤ phase n := Int.fract_nonneg (arg n)
+  have hf (x : ℝ) (hx : 0 ≤ x) : Int.fract x ≤ x := by
+    have hh : (0:ℝ) ≤ (⌊x⌋:ℝ) := by exact_mod_cast (Int.floor_nonneg.mpr hx)
+    unfold Int.fract
     linarith
-  · push_cast
-    linarith
+  by_cases hh : alpha ≤ phase n
+  · left
+    apply term_of_small (by omega)
+    rw [phase_shift (k := 13) (x := -alpha) (by norm_num [alpha])]
+    exact (hf _ (by linarith)).trans_lt (by linarith)
+  · right
+    apply term_of_small (by omega)
+    rw [phase_shift (k := 88) (x := beta-alpha) (by norm_num [alpha,beta]; ring)]
+    exact (hf _ (by linarith)).trans_lt (by linarith)
 
+lemma residue (d : ℕ) (k : ℤ) (hd : 1 ≤ d) (hd' : d ≤ 61)
+    (hh : |(d:ℝ)/log 2 - (k:ℝ)| < 31/1000) : d = 9 ∨ d = 52 ∨ d = 61 := by
+  have dp : 0 < (d:ℝ) := by exact_mod_cast hd
+  have hlo := mul_lt_mul_of_pos_left recip.1 dp
+  have hhi := mul_lt_mul_of_pos_left recip.2 dp
+  simp only [mul_one_div] at hlo hhi
+  obtain ⟨hl, hu⟩ := abs_lt.mp hh
+  have hzi : 1442695*(d:ℤ) < 1000000*k+31000 := by
+    exact_mod_cast (show 1442695*(d:ℝ) < 1000000*(k:ℝ)+31000 by linarith)
+  have hzj : 1000000*k < 1442696*(d:ℤ)+31000 := by
+    exact_mod_cast (show 1000000*(k:ℝ) < 1442696*(d:ℝ)+31000 by linarith)
+  interval_cases d <;> norm_num at hzi hzj ⊢ <;> omega
 
-lemma gap_61 (n : ℕ) (hn : 50 ≤ n) (hQ : OMA.S_oeis_a172470.qualifyingIndex n)
-    (h9 : ¬ OMA.S_oeis_a172470.qualifyingIndex (n + 9))
-    (h52 : ¬ OMA.S_oeis_a172470.qualifyingIndex (n + 52)) :
-    OMA.S_oeis_a172470.qualifyingIndex (n + 61) := by
-  have hn1 : 1 ≤ n := by omega
-  obtain ⟨m, h1, h2⟩ := (Q_iff n hn1).mp hQ
-  have hη1 := η_small n hn
-  have hL1 := L_lo
-  have hL2 := L_hi
-  have ha1 := α_lo
-  have ha2 := α_hi
-  have hp9 := η_pos (n + 9) (by omega)
-  have hp52 := η_pos (n + 52) (by omega)
-  have hp61 := η_pos (n + 61) (by omega)
-  have s1 : x n < m - L + (13 - 9 * α) := by
-    by_contra h
-    push Not at h
-    apply h9
-    rw [Q_iff (n + 9) (by omega), x_add]
-    refine ⟨m + 13, ?_, ?_⟩ <;> push_cast <;> linarith
-  have s2 : (m : ℝ) + η (n + 52) ≤ x n + 52 * α - 75 := by
-    by_contra h
-    push Not at h
-    apply h52
-    rw [Q_iff (n + 52) (by omega), x_add]
-    refine ⟨m + 75, ?_, ?_⟩ <;> push_cast <;> linarith
-  rw [Q_iff (n + 61) (by omega), x_add]
-  refine ⟨m + 88, ?_, ?_⟩ <;> push_cast <;> linarith
+lemma shift_diff {m n : ℕ} (hmn : m ≤ n) :
+    ((n-m:ℕ):ℝ)/log 2 - ((⌊arg n⌋ - ⌊arg m⌋ : ℤ) : ℝ) = phase n - phase m := by
+  rw [Nat.cast_sub hmn, Int.cast_sub]
+  unfold phase Int.fract
+  simp only [arg]
+  ring
 
-lemma not_small (n : ℕ) (hn : 1 ≤ n) (m0 : ℤ) (c : ℝ) (hη : η n ≤ c) (h1 : (m0 : ℝ) + c ≤ x n)
-    (h2 : x n ≤ m0 + 9752836 / 10000000) : ¬ OMA.S_oeis_a172470.qualifyingIndex n := by
-  intro hQ
-  obtain ⟨m, h3, h4⟩ := (Q_iff n hn).mp hQ
-  have hL1 := L_lo
-  have hL2 := L_hi
-  have c1 : (m : ℝ) < m0 + 1 := by linarith
-  have c2 : (m0 : ℝ) < m := by linarith
-  have c1' : m < m0 + 1 := by exact_mod_cast c1
-  have c2' : m0 < m := by exact_mod_cast c2
-  omega
+lemma gaps {m n : ℕ} (hmn : m < n) (hm : Term m) (hn : Term n)
+    (ha : ∀ j, m < j → j < n → ¬ Term j) : n-m = 9 ∨ n-m = 52 ∨ n-m = 61 := by
+  have hbound : n ≤ m+61 := by
+    by_contra! hh
+    rcases phase_return hm with h | h
+    · exact ha (m+9) (by omega) (by omega) h
+    · exact ha (m+61) (by omega) (by omega) h
+  apply residue (n-m) (⌊arg n⌋ - ⌊arg m⌋) (by omega) (by omega)
+  rw [shift_diff hmn.le, abs_lt]
+  have hm0 : 0 ≤ phase m := Int.fract_nonneg _
+  have hn0 : 0 ≤ phase n := Int.fract_nonneg _
+  constructor <;> linarith [phase_upper hm, phase_upper hn]
 
-def cS (n : ℕ) : ℕ :=
-  if n < 3 then 2000 else if n < 5 then 1000 else if n < 8 then 600 else
-    if n < 32 then 400 else if n < 41 then 200 else 100
+lemma term_fifty : Term 50 := by
+  apply term_of_small (by norm_num)
+  obtain ⟨hl, hu⟩ := arg_bounds 50
+  have hf : ⌊arg 50⌋ = (75 : ℤ) := Int.floor_eq_iff.mpr ⟨by norm_num at hl ⊢; linarith, by norm_num at hu ⊢; linarith⟩
+  have he : phase 50 = beta := by
+    unfold phase Int.fract
+    rw [hf]
+    norm_num [arg, beta]
+  rw [he]
+  exact constants.2.2.1
 
-lemma cert_small : ∀ n < 50, 1 ≤ n →
-    ((4 * n + 1) * 14426950403 + 20000000000) / 40000000000 * 40000000000 + cS n * 4000000 ≤
-      (4 * n + 1) * 14426950403 + 20000000000 ∧
-    (4 * n + 1) * 14426950415 + 20000000000 ≤
-      ((4 * n + 1) * 14426950403 + 20000000000) / 40000000000 * 40000000000 + 39011344000 := by
-  decide
+lemma infinite_terms : (Set.ofPred Term).Infinite := by
+  intro hfin
+  obtain ⟨m, hm, hmax⟩ := Set.exists_max_image (Set.ofPred Term) id hfin ⟨50, term_fifty⟩
+  rcases phase_return hm with h | h
+  · have hh := hmax (m+9) h
+    dsimp at hh
+    omega
+  · have hh := hmax (m+61) h
+    dsimp at hh
+    omega
 
-lemma η_le_cS (n : ℕ) (hn : 1 ≤ n) : η n ≤ (cS n : ℝ) / 10000 := by
-  unfold cS
-  split_ifs with h1 h2 h3 h4 h5
-  · push_cast
-    exact (η_le_fifth n hn).trans (by norm_num)
-  · push_cast
-    exact η_tail 3 (by norm_num) 4 (1 / 10) (529 / 10000) (4355 / 10000) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) n (by omega) |>.trans (by norm_num)
-  · push_cast
-    exact η_tail 5 (by norm_num) 4 (6 / 100) (529 / 10000) (2613 / 10000) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) n (by omega) |>.trans (by norm_num)
-  · push_cast
-    exact η_tail 8 (by norm_num) 5 (4 / 100) (1945 / 100000) (1742 / 10000) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) n (by omega) |>.trans (by norm_num)
-  · push_cast
-    exact η_tail 32 (by norm_num) 6 (2 / 100) (716 / 100000) (871 / 10000) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) n (by omega) |>.trans (by norm_num)
-  · push_cast
-    exact η_tail 41 (by norm_num) 6 (1 / 100) (716 / 100000) (4355 / 100000) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) n (by omega) |>.trans (by norm_num)
+end A172470Proof
 
-lemma small_none (n : ℕ) (hn : 1 ≤ n) (hn50 : n < 50) : ¬ OMA.S_oeis_a172470.qualifyingIndex n := by
-  obtain ⟨c1, c2⟩ := cert_small n hn50 hn
-  generalize hq : ((4 * n + 1) * 14426950403 + 20000000000) / 40000000000 = q at c1 c2
-  have c1' : (q : ℝ) * 40000000000 + (cS n : ℝ) * 4000000 ≤ (4 * n + 1) * 14426950403 + 20000000000 := by
-    exact_mod_cast c1
-  have c2' : ((4 * n + 1 : ℕ) : ℝ) * 14426950415 + 20000000000 ≤ q * 40000000000 + 39011344000 := by
-    exact_mod_cast c2
-  push_cast at c2'
-  have ha1 := α_lo
-  have ha2 := α_hi
-  have hk' : (0 : ℝ) ≤ 4 * n + 1 := by positivity
-  have m1 : ((4 : ℝ) * n + 1) * (14426950403 / 10000000000) ≤ (4 * n + 1) * α :=
-    mul_le_mul_of_nonneg_left ha1 hk'
-  have m2 : ((4 : ℝ) * n + 1) * α ≤ (4 * n + 1) * (14426950415 / 10000000000) :=
-    mul_le_mul_of_nonneg_left ha2 hk'
-  have hx : x n = ((4 * n + 1) * α + 2) / 4 := by
-    unfold x
-    ring
-  apply not_small n hn (q : ℤ) ((cS n : ℝ) / 10000) (η_le_cS n hn)
-  · rw [hx]
-    push_cast
-    linarith
-  · rw [hx]
-    push_cast
-    linarith
-
-lemma Q50 : OMA.S_oeis_a172470.qualifyingIndex 50 := by
-  rw [Q_iff 50 (by norm_num)]
-  have hL1 := L_lo
-  have ha1 := α_lo
-  have ha2 := α_hi
-  have hp := η_pos 50 (by norm_num)
-  refine ⟨73, ?_, ?_⟩ <;> unfold x <;> push_cast <;> linarith
-
-lemma ge_50 (b : ℕ) (hb : OMA.S_oeis_a172470.qualifyingIndex b) : 50 ≤ b := by
-  by_contra h
-  push Not at h
-  exact small_none b hb.1 h hb
-
-lemma step (b : ℕ) (hb : OMA.S_oeis_a172470.qualifyingIndex b) :
-    ∃ g, (g = 9 ∨ g = 52 ∨ g = 61) ∧ OMA.S_oeis_a172470.qualifyingIndex (b + g) ∧
-      ∀ k, 0 < k → k < g → ¬ OMA.S_oeis_a172470.qualifyingIndex (b + k) := by
-  have hb50 := ge_50 b hb
-  by_cases h9 : OMA.S_oeis_a172470.qualifyingIndex (b + 9)
-  · exact ⟨9, Or.inl rfl, h9, fun k hk1 hk2 =>
-      no_gap' b k hb50 hb hk1 (by omega) (by omega) (by omega)⟩
-  by_cases h52 : OMA.S_oeis_a172470.qualifyingIndex (b + 52)
-  · refine ⟨52, Or.inr (Or.inl rfl), h52, fun k hk1 hk2 => ?_⟩
-    by_cases hk9 : k = 9
-    · subst hk9
-      exact h9
-    · exact no_gap' b k hb50 hb hk1 (by omega) hk9 (by omega)
-  · refine ⟨61, Or.inr (Or.inr rfl), gap_61 b hb50 hb h9 h52, fun k hk1 hk2 => ?_⟩
-    by_cases hk9 : k = 9
-    · subst hk9
-      exact h9
-    by_cases hk52 : k = 52
-    · subst hk52
-      exact h52
-    exact no_gap' b k hb50 hb hk1 hk2 hk9 hk52
-
-lemma exists_gt (a : ℕ) : ∃ b, OMA.S_oeis_a172470.qualifyingIndex b ∧ a < b := by
-  induction a with
-  | zero => exact ⟨50, Q50, by norm_num⟩
-  | succ a ih =>
-    obtain ⟨b, hb, hab⟩ := ih
-    by_cases h : a + 1 < b
-    · exact ⟨b, hb, h⟩
-    · obtain ⟨g, hg, hbg, -⟩ := step b hb
-      exact ⟨b + g, hbg, by omega⟩
-
-lemma inf : (Set.ofPred OMA.S_oeis_a172470.qualifyingIndex).Infinite :=
-  Set.infinite_of_forall_exists_gt (fun a => by
-    obtain ⟨b, hb, h⟩ := exists_gt a
-    exact ⟨b, hb, h⟩)
-
-end OMA.Aux172470
+open A172470Proof OMA.S_oeis_a172470
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a172470.main := by
   intro n hn
-  unfold OMA.S_oeis_a172470.a172468
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  simp only [Nat.add_sub_cancel]
-  have hinf := OMA.Aux172470.inf
-  have hb := Nat.nth_mem_of_infinite hinf k
-  have hc := Nat.nth_mem_of_infinite hinf (k + 1)
-  have hlt := Nat.nth_strictMono hinf (Nat.lt_add_one k)
-  obtain ⟨g, hg, hbg, hnone⟩ := OMA.Aux172470.step _ hb
-  have h1 : Nat.nth OMA.S_oeis_a172470.qualifyingIndex (k + 1) =
-      Nat.nth OMA.S_oeis_a172470.qualifyingIndex k + g := by
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with h | h
-    · have := hnone (Nat.nth OMA.S_oeis_a172470.qualifyingIndex (k + 1) -
-        Nat.nth OMA.S_oeis_a172470.qualifyingIndex k) (by omega) (by omega)
-      rw [Nat.add_sub_cancel' hlt.le] at this
-      exact this hc
-    · have := Nat.le_nth_of_lt_nth_succ h hbg
-      omega
-  rw [h1]
-  omega
+  let k := n-1
+  have he : n+1-1 = k+1 := by dsimp [k]; omega
+  simp only [a172468, he]
+  apply gaps ((Nat.nth_lt_nth infinite_terms).2 (by omega : k < k+1))
+    (Nat.nth_mem_of_infinite infinite_terms k) (Nat.nth_mem_of_infinite infinite_terms (k+1))
+  intro j hj hj' hterm
+  exact (not_le_of_gt hj) (Nat.le_nth_of_lt_nth_succ hj' hterm)

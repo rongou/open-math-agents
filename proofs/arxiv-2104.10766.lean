@@ -7,14 +7,15 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2104_10766.main := by
   have hzb : z ∉ spectrum ℂ b := fun hm => by
     rw [Metric.infDist_zero_of_mem hm] at h
     linarith [norm_nonneg (a - b)]
-  have hd : 0 < Metric.infDist z (spectrum ℂ b) := lt_of_le_of_lt (norm_nonneg _) h
+  set r := Metric.infDist z (spectrum ℂ b)
+  have hd : 0 < r := lt_of_le_of_lt (norm_nonneg _) h
   set f : ℂ → ℂ := fun w => (z - w)⁻¹ with hf
   have hne : ∀ w ∈ spectrum ℂ b, z - w ≠ 0 := fun w hw h0 => hzb (by
     rwa [sub_eq_zero.mp h0])
   have hfc : ContinuousOn f (spectrum ℂ b) :=
     (continuousOn_const.sub continuousOn_id).inv₀ hne
   set c := cfc f b
-  have hcn : ‖c‖ ≤ (Metric.infDist z (spectrum ℂ b))⁻¹ := by
+  have hcn : ‖c‖ ≤ r⁻¹ := by
     refine norm_cfc_le (inv_nonneg.mpr hd.le) fun w hw => ?_
     rw [hf, norm_inv]
     gcongr
@@ -31,8 +32,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2104_10766.main := by
       _ < 1 := by
         rcases (norm_nonneg c).eq_or_lt with h0 | h0
         · rw [← h0]; simp
-        calc ‖c‖ * ‖a - b‖ < ‖c‖ * Metric.infDist z (spectrum ℂ b) := by gcongr
-          _ ≤ (Metric.infDist z (spectrum ℂ b))⁻¹ * Metric.infDist z (spectrum ℂ b) := by gcongr
+        calc ‖c‖ * ‖a - b‖ < ‖c‖ * r := by gcongr
+          _ ≤ r⁻¹ * r := by gcongr
           _ = 1 := inv_mul_cancel₀ hd.ne'
   have hu : IsUnit (algebraMap ℂ A z - b) := spectrum.notMem_iff.mp hzb
   have key : algebraMap ℂ A z - a = (algebraMap ℂ A z - b) * (1 - c * (a - b)) := by

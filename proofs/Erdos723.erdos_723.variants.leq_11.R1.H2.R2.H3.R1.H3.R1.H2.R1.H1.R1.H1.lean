@@ -10,9 +10,9 @@ private instance (priority := 2000) catalogueAll {α : Type} (s : Finset α) (p 
 
 private abbrev P := Fin 111
 private def base : Finset P := ([0,1,2,3,4,5] : List P).toFinset
-private def pairAt : Fin 15 → Finset P := ![{0, 1}, {0, 2}, {0, 3}, {0, 4}, {0, 5}, {1, 2}, {1, 3}, {1, 4}, {1, 5}, {2, 3}, {2, 4}, {2, 5}, {3, 4}, {3, 5}, {4, 5}]
-private def matchingAt : Fin 15 → Finset (Finset P) := ![{pairAt 0, pairAt 14, pairAt 9}, {pairAt 0, pairAt 10, pairAt 13}, {pairAt 0, pairAt 11, pairAt 12}, {pairAt 1, pairAt 14, pairAt 6}, {pairAt 1, pairAt 13, pairAt 7}, {pairAt 1, pairAt 12, pairAt 8}, {pairAt 14, pairAt 2, pairAt 5}, {pairAt 11, pairAt 2, pairAt 7}, {pairAt 10, pairAt 2, pairAt 8}, {pairAt 13, pairAt 3, pairAt 5}, {pairAt 11, pairAt 3, pairAt 6}, {pairAt 3, pairAt 8, pairAt 9}, {pairAt 12, pairAt 4, pairAt 5}, {pairAt 10, pairAt 4, pairAt 6}, {pairAt 4, pairAt 7, pairAt 9}]
-private def labelAt : Fin 60 → Finset (Finset (Finset P)) := ![{matchingAt 0, matchingAt 4}, {matchingAt 0, matchingAt 5}, {matchingAt 0, matchingAt 7}, {matchingAt 0, matchingAt 8}, {matchingAt 0, matchingAt 9}, {matchingAt 0, matchingAt 10}, {matchingAt 0, matchingAt 12}, {matchingAt 0, matchingAt 13}, {matchingAt 1, matchingAt 3}, {matchingAt 1, matchingAt 5}, {matchingAt 1, matchingAt 6}, {matchingAt 1, matchingAt 7}, {matchingAt 1, matchingAt 10}, {matchingAt 1, matchingAt 11}, {matchingAt 1, matchingAt 12}, {matchingAt 1, matchingAt 14}, {matchingAt 2, matchingAt 3}, {matchingAt 2, matchingAt 4}, {matchingAt 2, matchingAt 6}, {matchingAt 2, matchingAt 8}, {matchingAt 2, matchingAt 9}, {matchingAt 11, matchingAt 2}, {matchingAt 13, matchingAt 2}, {matchingAt 14, matchingAt 2}, {matchingAt 3, matchingAt 7}, {matchingAt 3, matchingAt 8}, {matchingAt 3, matchingAt 9}, {matchingAt 11, matchingAt 3}, {matchingAt 12, matchingAt 3}, {matchingAt 14, matchingAt 3}, {matchingAt 4, matchingAt 6}, {matchingAt 4, matchingAt 8}, {matchingAt 10, matchingAt 4}, {matchingAt 11, matchingAt 4}, {matchingAt 12, matchingAt 4}, {matchingAt 13, matchingAt 4}, {matchingAt 5, matchingAt 6}, {matchingAt 5, matchingAt 7}, {matchingAt 5, matchingAt 9}, {matchingAt 10, matchingAt 5}, {matchingAt 13, matchingAt 5}, {matchingAt 14, matchingAt 5}, {matchingAt 10, matchingAt 6}, {matchingAt 11, matchingAt 6}, {matchingAt 13, matchingAt 6}, {matchingAt 14, matchingAt 6}, {matchingAt 7, matchingAt 9}, {matchingAt 11, matchingAt 7}, {matchingAt 12, matchingAt 7}, {matchingAt 13, matchingAt 7}, {matchingAt 8, matchingAt 9}, {matchingAt 10, matchingAt 8}, {matchingAt 12, matchingAt 8}, {matchingAt 14, matchingAt 8}, {matchingAt 13, matchingAt 9}, {matchingAt 14, matchingAt 9}, {matchingAt 10, matchingAt 12}, {matchingAt 10, matchingAt 14}, {matchingAt 11, matchingAt 12}, {matchingAt 11, matchingAt 13}]
+private def X1 : Fin 15 → Finset P := ![{0, 1}, {0, 2}, {0, 3}, {0, 4}, {0, 5}, {1, 2}, {1, 3}, {1, 4}, {1, 5}, {2, 3}, {2, 4}, {2, 5}, {3, 4}, {3, 5}, {4, 5}]
+private def X0 : Fin 15 → Finset (Finset P) := ![{X1 0, X1 14, X1 9}, {X1 0, X1 10, X1 13}, {X1 0, X1 11, X1 12}, {X1 1, X1 14, X1 6}, {X1 1, X1 13, X1 7}, {X1 1, X1 12, X1 8}, {X1 14, X1 2, X1 5}, {X1 11, X1 2, X1 7}, {X1 10, X1 2, X1 8}, {X1 13, X1 3, X1 5}, {X1 11, X1 3, X1 6}, {X1 3, X1 8, X1 9}, {X1 12, X1 4, X1 5}, {X1 10, X1 4, X1 6}, {X1 4, X1 7, X1 9}]
+private def X2 : Fin 60 → Finset (Finset (Finset P)) := ![{X0 0, X0 4}, {X0 0, X0 5}, {X0 0, X0 7}, {X0 0, X0 8}, {X0 0, X0 9}, {X0 0, X0 10}, {X0 0, X0 12}, {X0 0, X0 13}, {X0 1, X0 3}, {X0 1, X0 5}, {X0 1, X0 6}, {X0 1, X0 7}, {X0 1, X0 10}, {X0 1, X0 11}, {X0 1, X0 12}, {X0 1, X0 14}, {X0 2, X0 3}, {X0 2, X0 4}, {X0 2, X0 6}, {X0 2, X0 8}, {X0 2, X0 9}, {X0 11, X0 2}, {X0 13, X0 2}, {X0 14, X0 2}, {X0 3, X0 7}, {X0 3, X0 8}, {X0 3, X0 9}, {X0 11, X0 3}, {X0 12, X0 3}, {X0 14, X0 3}, {X0 4, X0 6}, {X0 4, X0 8}, {X0 10, X0 4}, {X0 11, X0 4}, {X0 12, X0 4}, {X0 13, X0 4}, {X0 5, X0 6}, {X0 5, X0 7}, {X0 5, X0 9}, {X0 10, X0 5}, {X0 13, X0 5}, {X0 14, X0 5}, {X0 10, X0 6}, {X0 11, X0 6}, {X0 13, X0 6}, {X0 14, X0 6}, {X0 7, X0 9}, {X0 11, X0 7}, {X0 12, X0 7}, {X0 13, X0 7}, {X0 8, X0 9}, {X0 10, X0 8}, {X0 12, X0 8}, {X0 14, X0 8}, {X0 13, X0 9}, {X0 14, X0 9}, {X0 10, X0 12}, {X0 10, X0 14}, {X0 11, X0 12}, {X0 11, X0 13}]
 private def matching (M : Finset (Finset P)) : Prop :=
   M.card = 3 ∧ (∀ e ∈ M, e ⊆ base ∧ e.card = 2) ∧
     ∀ l ∈ base, ∃! e, e ∈ M ∧ l ∈ e
@@ -21,25 +21,25 @@ private def valid (C : Finset (Finset (Finset P))) : Prop :=
     ∀ M ∈ C, ∀ N ∈ C, M ≠ N → Disjoint M N
 
 
-private def allM := Finset.univ.image matchingAt
-private def allC := Finset.univ.image labelAt
+private def allM := Finset.univ.image X0
+private def allC := Finset.univ.image X2
 
-private theorem pairOK (g : Fin 15) : pairAt g ∈ base.powersetCard 2 := by
-  exact (by decide +kernel : ∀ g, pairAt g ∈ base.powersetCard 2) g
+private theorem pairOK (g : Fin 15) : X1 g ∈ base.powersetCard 2 := by
+  exact (by decide +kernel : ∀ g, X1 g ∈ base.powersetCard 2) g
 
-private theorem mediumOK (j : Fin 15) : matching (matchingAt j) := by
-  have cert : ∀ i, (matchingAt i).card = 3 ∧
-      (∀ e ∈ matchingAt i, e ⊆ base ∧ e.card = 2) ∧
-      ∀ x ∈ base, ∃ e ∈ matchingAt i, x ∈ e ∧
-        ∀ f ∈ matchingAt i, x ∈ f → f = e := by decide +kernel
+private theorem mediumOK (j : Fin 15) : matching (X0 j) := by
+  have cert : ∀ i, (X0 i).card = 3 ∧
+      (∀ e ∈ X0 i, e ⊆ base ∧ e.card = 2) ∧
+      ∀ x ∈ base, ∃ e ∈ X0 i, x ∈ e ∧
+        ∀ f ∈ X0 i, x ∈ f → f = e := by decide +kernel
   obtain ⟨a,b,c⟩ := cert j
   refine ⟨a,b, fun x hx => ?_⟩
   obtain ⟨e, he, hx', h⟩ := c x hx
   exact ⟨e, ⟨he,hx'⟩, fun f hf => h f hf.1 hf.2⟩
 
-private theorem exteriorOK (p : Fin 60) : valid (labelAt p) := by
-  have cert : ∀ i, (labelAt i).card = 2 ∧ (labelAt i ⊆ allM) ∧
-      ∀ m ∈ labelAt i, ∀ n ∈ labelAt i, m ≠ n → Disjoint m n := by decide +kernel
+private theorem exteriorOK (p : Fin 60) : valid (X2 p) := by
+  have cert : ∀ i, (X2 i).card = 2 ∧ (X2 i ⊆ allM) ∧
+      ∀ m ∈ X2 i, ∀ n ∈ X2 i, m ≠ n → Disjoint m n := by decide +kernel
   obtain ⟨a,b,c⟩ := cert p
   refine ⟨a,fun m hm => ?_,c⟩
   obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp (b hm)
@@ -56,7 +56,7 @@ private theorem matchComplete {M : Finset (Finset P)} (h : matching M) : M ∈ a
   exact ⟨e,he⟩
 
 private theorem labelComplete {C : Finset (Finset (Finset P))} (h : valid C) :
-    ∃ p, labelAt p = C := by
+    ∃ p, X2 p = C := by
   have hc : C ∈ allM.powersetCard 2 := mem_powersetCard.mpr
     ⟨fun m hm => matchComplete (h.2.1 m hm), h.1⟩
   have cert : ∀ c ∈ allM.powersetCard 2,
@@ -68,20 +68,20 @@ private def allowed (g : Fin 15) (p : Fin 60) := (0xfffc3ef80fafa00f3bbfb03bed00
 private def required (g m : Fin 15) := (0x1fedbef6efdbf6f77bf5bff76df7edf6fdf6df8fffe3fff8fffe3fff8:Nat).testBit (15 * g.val + m.val) = true
 private def endpoint (p : Fin 60) (m : Fin 15) := (0x5000600220014008400880208011000a000c01040108011000a0202020401080110201020200840088005000604020404040804100220014200410081010082008400888008801040202040208011000a000c80044008401040201040108011000a400240042008201020202040108011:Nat).testBit (15 * p.val + m.val) = true
 
-private theorem groupInj : ∀ i j, pairAt i = pairAt j → i = j := by decide +kernel
-private theorem labelInj : ∀ i j, labelAt i = labelAt j → i = j := by decide +kernel
-private theorem tableA : ∀ g p, allowed g p ↔ ∀ m ∈ labelAt p, pairAt g ∉ m := by 
+private theorem groupInj : ∀ i j, X1 i = X1 j → i = j := by decide +kernel
+private theorem labelInj : ∀ i j, X2 i = X2 j → i = j := by decide +kernel
+private theorem tableA : ∀ g p, allowed g p ↔ ∀ m ∈ X2 p, X1 g ∉ m := by 
   unfold allowed
   decide +kernel
-private theorem tableR : ∀ g m, required g m ↔ pairAt g ∉ matchingAt m := by 
+private theorem tableR : ∀ g m, required g m ↔ X1 g ∉ X0 m := by 
   unfold required
   decide +kernel
-private theorem tableE : ∀ p m, endpoint p m ↔ matchingAt m ∈ labelAt p := by 
+private theorem tableE : ∀ p m, endpoint p m ↔ X0 m ∈ X2 p := by 
   unfold endpoint
   decide +kernel
 
 theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H3_R1_H3_R1_H2_R1_H1_R1.H1 := by
-  refine ⟨matchingAt, labelAt, fun i => ⟨pairAt i, pairOK i⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨X0, X2, fun i => ⟨X1 i, pairOK i⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j h
     exact groupInj i j (congrArg Subtype.val h)
   · intro i j h

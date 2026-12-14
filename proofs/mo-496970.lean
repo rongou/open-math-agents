@@ -1,135 +1,95 @@
 import OMAStatements.S_mo_496970
 
-/-!
-# Proof for MathOverflow 496970
-
-We establish the metric properties of `fourierDist` on `ProbabilityMeasure ℝ` using
-boundedness `‖charFun μ t‖ ≤ 1` and uniqueness of characteristic functions
-(`Measure.ext_of_charFun`), and prove `fourierDist μ ν ≤ C / n` under `TestBound (C / n) μ ν`
-by testing against `f z = Complex.exp (Complex.I * t * z)` on `Metric.ball 0 2`.
--/
+namespace OMA.S_mo_496970
 
 open MeasureTheory Complex
 
-namespace OMA.S_mo_496970_Proof
+noncomputable def fourierTerm (μ ν : ProbabilityMeasure ℝ) (t : ℝ) : ℝ :=
+  ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ / Real.exp (2 * |t|)
 
-private lemma norm_charFun_le_one' (μ : ProbabilityMeasure ℝ) (t : ℝ) :
-    ‖charFun (μ : Measure ℝ) t‖ ≤ 1 := by
-  rw [charFun_apply_real]
-  calc ‖∫ x : ℝ, Complex.exp ((t : ℂ) * (x : ℂ) * Complex.I) ∂(μ : Measure ℝ)‖
-      ≤ ∫ x : ℝ, ‖Complex.exp ((t : ℂ) * (x : ℂ) * Complex.I)‖ ∂(μ : Measure ℝ) :=
-        norm_integral_le_integral_norm _
-    _ = ∫ _x : ℝ, (1 : ℝ) ∂(μ : Measure ℝ) := by
-        refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-        dsimp only
-        rw [Complex.norm_exp]
-        simp
-    _ = 1 := by simp
-
-private lemma bddAbove_fourierDist (μ ν : ProbabilityMeasure ℝ) :
-    BddAbove (Set.range fun t : ℝ =>
-      ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ / Real.exp (2 * |t|)) := by
+lemma fourierTerm_le_dist (μ ν : ProbabilityMeasure ℝ) (t : ℝ) :
+    fourierTerm μ ν t ≤ fourierDist μ ν := by
+  change fourierTerm μ ν t ≤ ⨆ s : ℝ, fourierTerm μ ν s
+  refine le_ciSup ?_ t
   refine ⟨2, ?_⟩
-  rintro _ ⟨t, rfl⟩
-  have hexp : 1 ≤ Real.exp (2 * |t|) := Real.one_le_exp (by positivity)
-  have hnum : ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ ≤ 2 := by
-    calc ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖
-        ≤ ‖charFun (μ : Measure ℝ) t‖ + ‖charFun (ν : Measure ℝ) t‖ := norm_sub_le _ _
-      _ ≤ 1 + 1 := add_le_add (norm_charFun_le_one' μ t) (norm_charFun_le_one' ν t)
-      _ = 2 := by norm_num
-  calc ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ / Real.exp (2 * |t|)
-      ≤ 2 / Real.exp (2 * |t|) := div_le_div_of_nonneg_right hnum (Real.exp_pos _).le
-    _ ≤ 2 / 1 := div_le_div_of_nonneg_left (by norm_num) (by norm_num) hexp
-    _ = 2 := by norm_num
+  rintro _ ⟨s, rfl⟩
+  have hden : 1 ≤ Real.exp (2 * |s|) := Real.one_le_exp (by positivity)
+  unfold fourierTerm
+  calc
+    _ ≤ ‖charFun (μ : Measure ℝ) s - charFun (ν : Measure ℝ) s‖ :=
+      div_le_self (norm_nonneg _) hden
+    _ ≤ ‖charFun (μ : Measure ℝ) s‖ + ‖charFun (ν : Measure ℝ) s‖ := norm_sub_le _ _
+    _ ≤ 2 := by
+      simpa only [one_add_one_eq_two] using
+        add_le_add (norm_charFun_le_one (μ := (μ : Measure ℝ)) s)
+          (norm_charFun_le_one (μ := (ν : Measure ℝ)) s)
 
-private lemma fourierDist_nonneg (μ ν : ProbabilityMeasure ℝ) :
-    0 ≤ OMA.S_mo_496970.fourierDist μ ν := by
-  unfold OMA.S_mo_496970.fourierDist
-  refine le_trans ?_ (le_ciSup (bddAbove_fourierDist μ ν) 0)
-  positivity
+lemma fourierDist_le_of_testBound {ε : ℝ} {μ ν : ProbabilityMeasure ℝ}
+    (h : TestBound ε μ ν) : fourierDist μ ν ≤ ε := by
+  change (⨆ t : ℝ, fourierTerm μ ν t) ≤ ε
+  apply ciSup_le
+  intro t
+  let f : ℂ → ℂ := fun z => Complex.exp ((t : ℂ) * z * I)
+  have hdiff : DifferentiableOn ℂ f (Metric.ball 0 2) := by
+    dsimp [f]
+    fun_prop
+  have hbound (z : ℂ) (hz : z ∈ Metric.ball (0 : ℂ) 2) :
+      ‖f z‖ ≤ Real.exp (2 * |t|) := by
+    have hz' : ‖z‖ < 2 := by simpa only [Metric.mem_ball, dist_zero_right] using hz
+    calc
+      ‖f z‖ ≤ Real.exp ‖(t : ℂ) * z * I‖ := Complex.norm_exp_le_exp_norm _
+      _ ≤ Real.exp (2 * |t|) := by
+        apply Real.exp_le_exp.mpr
+        rw [norm_mul, norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs, mul_comm 2]
+        exact mul_le_mul_of_nonneg_left hz'.le (abs_nonneg t)
+  have hintegral (ρ : ProbabilityMeasure ℝ) :
+      charFun (ρ : Measure ℝ) t = ∫ x : ℝ, f x ∂(ρ : Measure ℝ) := by
+    simp only [charFun_apply_real, f]
+  have htest := h f (Real.exp (2 * |t|)) hdiff hbound
+  change ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ / _ ≤ ε
+  rw [div_le_iff₀ (Real.exp_pos _), hintegral μ, hintegral ν]
+  exact htest
 
-end OMA.S_mo_496970_Proof
+end OMA.S_mo_496970
+
+open OMA.S_mo_496970 MeasureTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_496970.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · exact OMA.S_mo_496970_Proof.fourierDist_nonneg
+  · intro μ ν
+    calc
+      0 ≤ fourierTerm μ ν 0 := div_nonneg (norm_nonneg _) (Real.exp_pos _).le
+      _ ≤ fourierDist μ ν := fourierTerm_le_dist μ ν 0
   · intro μ ν
     constructor
-    · intro h0
-      have := μ.prop
-      have := ν.prop
-      apply Subtype.ext
+    · intro h
+      apply ProbabilityMeasure.toMeasure_injective
       apply Measure.ext_of_charFun
-      ext t
-      have hterm : ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ /
-          Real.exp (2 * |t|) ≤ 0 := by
-        have hle := le_ciSup (OMA.S_mo_496970_Proof.bddAbove_fourierDist μ ν) t
-        change ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ / Real.exp (2 * |t|) ≤
-          OMA.S_mo_496970.fourierDist μ ν at hle
-        linarith
-      have hnonneg : 0 ≤ ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ /
-          Real.exp (2 * |t|) := by positivity
-      have hzero : ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ /
-          Real.exp (2 * |t|) = 0 := le_antisymm hterm hnonneg
-      rw [div_eq_zero_iff] at hzero
-      rcases hzero with hn | he
-      · exact sub_eq_zero.mp (norm_eq_zero.mp hn)
-      · exact absurd he (Real.exp_pos _).ne'
-    · intro hEq
-      subst hEq
-      simp [OMA.S_mo_496970.fourierDist]
+      funext t
+      have ht := fourierTerm_le_dist μ ν t
+      rw [h, fourierTerm, div_le_iff₀ (Real.exp_pos _), zero_mul] at ht
+      exact sub_eq_zero.mp (norm_le_zero_iff.mp ht)
+    · rintro rfl
+      simp [fourierDist]
   · intro μ ν
-    simp [OMA.S_mo_496970.fourierDist, norm_sub_rev]
+    unfold fourierDist
+    exact congrArg iSup (funext fun t => by rw [norm_sub_rev])
   · intro μ ν ξ
-    unfold OMA.S_mo_496970.fourierDist
-    refine ciSup_le fun t => ?_
-    have htri : ‖charFun (μ : Measure ℝ) t - charFun (ξ : Measure ℝ) t‖ ≤
-        ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ +
-        ‖charFun (ν : Measure ℝ) t - charFun (ξ : Measure ℝ) t‖ := by
-      calc ‖charFun (μ : Measure ℝ) t - charFun (ξ : Measure ℝ) t‖
-          = ‖(charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t) +
-              (charFun (ν : Measure ℝ) t - charFun (ξ : Measure ℝ) t)‖ := by ring_nf
-        _ ≤ _ := norm_add_le _ _
-    have h1 : ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ / Real.exp (2 * |t|) ≤
-        ⨆ s : ℝ, ‖charFun (μ : Measure ℝ) s - charFun (ν : Measure ℝ) s‖ / Real.exp (2 * |s|) :=
-      le_ciSup (OMA.S_mo_496970_Proof.bddAbove_fourierDist μ ν) t
-    have h2 : ‖charFun (ν : Measure ℝ) t - charFun (ξ : Measure ℝ) t‖ / Real.exp (2 * |t|) ≤
-        ⨆ s : ℝ, ‖charFun (ν : Measure ℝ) s - charFun (ξ : Measure ℝ) s‖ / Real.exp (2 * |s|) :=
-      le_ciSup (OMA.S_mo_496970_Proof.bddAbove_fourierDist ν ξ) t
-    calc ‖charFun (μ : Measure ℝ) t - charFun (ξ : Measure ℝ) t‖ / Real.exp (2 * |t|)
-        ≤ (‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ +
-            ‖charFun (ν : Measure ℝ) t - charFun (ξ : Measure ℝ) t‖) / Real.exp (2 * |t|) :=
-          div_le_div_of_nonneg_right htri (Real.exp_pos _).le
-      _ = ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ / Real.exp (2 * |t|) +
-            ‖charFun (ν : Measure ℝ) t - charFun (ξ : Measure ℝ) t‖ / Real.exp (2 * |t|) :=
-          add_div _ _ _
-      _ ≤ _ := add_le_add h1 h2
-  · intro n C μ ν hn hC _ _ htb
-    unfold OMA.S_mo_496970.fourierDist
-    refine ciSup_le fun t => ?_
-    rw [div_le_iff₀ (Real.exp_pos _)]
-    let f : ℂ → ℂ := fun z => Complex.exp (Complex.I * (t : ℂ) * z)
-    have hf_diff : DifferentiableOn ℂ f (Metric.ball 0 2) := by
-      refine Differentiable.differentiableOn ?_
-      exact ((differentiable_const (Complex.I * (t : ℂ))).mul differentiable_id).cexp
-    have hf_bd : ∀ z ∈ Metric.ball (0 : ℂ) 2, ‖f z‖ ≤ Real.exp (2 * |t|) := by
-      intro z hz
-      rw [Metric.mem_ball, dist_zero_right] at hz
-      have him : |z.im| ≤ 2 := (Complex.abs_im_le_norm z).trans hz.le
-      have hre : (Complex.I * (t : ℂ) * z).re ≤ 2 * |t| := by
-        have hcalc : (Complex.I * (t : ℂ) * z).re = -t * z.im := by
-          simp [mul_assoc]
-        rw [hcalc]
-        calc -t * z.im ≤ |-t * z.im| := le_abs_self _
-          _ = |t| * |z.im| := by rw [abs_mul, abs_neg]
-          _ ≤ |t| * 2 := mul_le_mul_of_nonneg_left him (abs_nonneg t)
-          _ = 2 * |t| := by ring
-      simpa [f, Complex.norm_exp] using Real.exp_le_exp.mpr hre
-    have hbound := htb f (Real.exp (2 * |t|)) hf_diff hf_bd
-    have hch_eq : ∀ (ρ : ProbabilityMeasure ℝ),
-        ∫ x : ℝ, f x ∂(ρ : Measure ℝ) = charFun (ρ : Measure ℝ) t := by
-      intro ρ
-      rw [charFun_apply_real]
-      refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-      simp [f, mul_comm, mul_left_comm]
-    rwa [hch_eq μ, hch_eq ν] at hbound
+    change (⨆ t : ℝ, fourierTerm μ ξ t) ≤ fourierDist μ ν + fourierDist ν ξ
+    apply ciSup_le
+    intro t
+    have htriangle :
+        ‖charFun (μ : Measure ℝ) t - charFun (ξ : Measure ℝ) t‖ ≤
+          ‖charFun (μ : Measure ℝ) t - charFun (ν : Measure ℝ) t‖ +
+            ‖charFun (ν : Measure ℝ) t - charFun (ξ : Measure ℝ) t‖ := by
+      simpa only [dist_eq_norm] using
+        dist_triangle (charFun (μ : Measure ℝ) t) (charFun (ν : Measure ℝ) t)
+          (charFun (ξ : Measure ℝ) t)
+    calc
+      fourierTerm μ ξ t ≤ fourierTerm μ ν t + fourierTerm ν ξ t := by
+        simp only [fourierTerm, ← add_div]
+        exact div_le_div_of_nonneg_right htriangle (Real.exp_pos _).le
+      _ ≤ fourierDist μ ν + fourierDist ν ξ :=
+        add_le_add (fourierTerm_le_dist μ ν t) (fourierTerm_le_dist ν ξ t)
+  · intro n C μ ν _ _ _ _ h
+    exact fourierDist_le_of_testBound h

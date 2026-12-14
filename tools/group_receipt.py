@@ -17,7 +17,7 @@ def git(repo, *args, data=None):
 
 
 def remote_receipt(repo):
-    result = git(repo, 'ls-remote', '--refs', 'origin', REF).decode('ascii').splitlines()
+    result = git(repo, 'ls-remote', '--refs', '--heads', 'origin', REF).decode('ascii').splitlines()
     if not result:
         return None
     if len(result) == 1:

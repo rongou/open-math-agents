@@ -1,19 +1,26 @@
 import FormalConjectures.ErdosProblems.«1148»
 
-/-! With m = sqrt n and n - m^2 = e: e = 0 gives (m,0,0), e odd gives (m,j+1,j), e = 2(i+1) gives (m+1,k,k+1). Every square is at most n + 2m. -/
+/-! For input `n + 1`, choose `m = n.sqrt`. The remainder after `m ^ 2` is positive
+and at most `2 * m + 1`. Its parity determines which consecutive squares to subtract. -/
 
 theorem OMA.solution : type_of% @Erdos1148.erdos_1148.variants.weaker := by
-  intro n
-  have h1 := Nat.sqrt_le' n
-  have h2 := Nat.lt_succ_sqrt' n
-  generalize n.sqrt = m at *
-  have hm : (m : ℝ) ≤ √n := Real.le_sqrt_of_sq_le (by exact_mod_cast h1)
-  have b {x : ℕ} (h : x ^ 2 ≤ n + 2 * m) : (x : ℝ) ^ 2 ≤ n + 2 * √n :=
-    (show (x : ℝ) ^ 2 ≤ n + 2 * m by exact_mod_cast h).trans (by linarith)
-  rcases Nat.even_or_odd (n - m ^ 2) with ⟨_ | i, hi⟩ | ⟨j, hi⟩ <;>
-    have hn := (Nat.sub_eq_iff_eq_add h1).1 hi
-  · refine ⟨m, 0, 0, ?_, b ?_, b ?_, b ?_⟩ <;> omega
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (show i + 1 ≤ m by nlinarith)
-    refine ⟨i + k + 2, k, k + 1, Nat.eq_sub_of_add_eq ?_, b ?_, b ?_, b ?_⟩ <;> nlinarith
-  · have : j < m := by nlinarith
-    refine ⟨m, j + 1, j, Nat.eq_sub_of_add_eq ?_, b ?_, b ?_, b ?_⟩ <;> nlinarith
+  rintro (_ | n)
+  · exact ⟨0, 0, 0, by simp⟩
+  have hl := Nat.sqrt_le' n
+  have hu := Nat.lt_succ_sqrt' n
+  generalize n.sqrt = m at hl hu
+  have h : m ^ 2 ≤ n + 1 := by omega
+  have hm : (m : ℝ) ≤ √(n + 1 : ℕ) := Real.le_sqrt_of_sq_le (by exact_mod_cast h)
+  rcases Nat.even_or_odd (n + 1 - m ^ 2) with ⟨j, hj⟩ | ⟨j, hj⟩ <;>
+    have e := (Nat.sub_eq_iff_eq_add h).mp hj
+  case' inl =>
+    obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (show j ≤ m by nlinarith)
+    refine ⟨m + 1, k, k + 1, Nat.eq_sub_of_add_eq ?_, ?_, ?_, ?_⟩
+  case' inr =>
+    refine ⟨m, j + 1, j, Nat.eq_sub_of_add_eq ?_, ?_, ?_, ?_⟩
+  all_goals
+    first
+    | nlinarith
+    | grw [← hm]
+      norm_cast
+      nlinarith

@@ -1,601 +1,542 @@
 import OMAStatements.S_mo_256078
-import Mathlib
 
-namespace OMA.Aux256078
+/-!
+A single inversion preserves a fiber over the Klein group. It reverses the
+square of a Nielsen twist. Lifting both to the abelian subgroup of outer
+automorphisms forces the twist-square class to have order at most two.
+
+After quotienting by the elements of order dividing two in that subgroup,
+the two Nielsen generators are involutions and their product has order
+dividing three. Their six normal forms have different images in the Klein
+group. Therefore the quotient identifies every member of each fiber, and
+the entire acting subgroup must have exponent dividing two.
+
+Source: https://mathoverflow.net/questions/256078/looking-for-a-finite-group-satisfying-certain-properties
+Credit: @Ho2ru
+-/
+
+namespace MO256078
+
 open OMA.S_mo_256078
 
-abbrev X0 : F₂ := FreeGroup.of (0 : Fin 2)
-abbrev Y0 : F₂ := FreeGroup.of (1 : Fin 2)
-
-def mkE (u v : F₂) : F₂ →* F₂ := FreeGroup.lift (fun i : Fin 2 => if i = 0 then u else v)
-
-lemma mkE_x (u v : F₂) : mkE u v X0 = u := by
-  simp [mkE, FreeGroup.lift_apply_of]
-
-lemma mkE_y (u v : F₂) : mkE u v Y0 = v := by
-  simp [mkE, FreeGroup.lift_apply_of]
-
-lemma hom_ext2 {M : Type} [Group M] (φ ψ : F₂ →* M) (hx : φ X0 = ψ X0) (hy : φ Y0 = ψ Y0) :
-    φ = ψ := by
-  apply FreeGroup.ext_hom
-  intro i
-  match i with
-  | 0 => exact hx
-  | 1 => exact hy
-
-lemma surj_of (ψ : F₂ →* F₂) (p q : F₂) (hp : ψ p = X0) (hq : ψ q = Y0) :
-    Function.Surjective ψ := by
-  rw [← MonoidHom.range_eq_top, eq_top_iff, ← FreeGroup.closure_range_of, Subgroup.closure_le]
-  rintro _ ⟨i, rfl⟩
-  match i with
-  | 0 => exact ⟨p, hp⟩
-  | 1 => exact ⟨q, hq⟩
-
-def eS : F₂ →* F₂ := mkE Y0⁻¹ X0
-def eT : F₂ →* F₂ := mkE X0 (X0 * Y0)
-def eA : F₂ →* F₂ := mkE X0 (X0 * X0 * Y0)
-def eAi : F₂ →* F₂ := mkE X0 (X0⁻¹ * X0⁻¹ * Y0)
-def eB : F₂ →* F₂ := mkE (X0 * Y0 * Y0) Y0
-def eBi : F₂ →* F₂ := mkE (X0 * Y0⁻¹ * Y0⁻¹) Y0
-def eJ : F₂ →* F₂ := mkE X0⁻¹ Y0⁻¹
-def eR : F₂ →* F₂ := mkE X0 Y0⁻¹
-
-lemma sS : Function.Surjective eS := surj_of _ Y0 X0⁻¹ (by simp [mkE_x, mkE_y, eS]) (by simp [mkE_x, mkE_y, eS])
-lemma sT : Function.Surjective eT := surj_of _ X0 (X0⁻¹ * Y0) (by simp [mkE_x, mkE_y, eT]) (by simp [mkE_x, mkE_y, eT])
-lemma sA : Function.Surjective eA :=
-  surj_of _ X0 (X0⁻¹ * X0⁻¹ * Y0) (by simp [mkE_x, mkE_y, eA]) (by simp [mkE_x, mkE_y, eA, mul_assoc])
-lemma sAi : Function.Surjective eAi :=
-  surj_of _ X0 (X0 * X0 * Y0) (by simp [mkE_x, mkE_y, eAi]) (by simp [mkE_x, mkE_y, eAi, mul_assoc])
-lemma sB : Function.Surjective eB :=
-  surj_of _ (X0 * Y0⁻¹ * Y0⁻¹) Y0 (by simp [mkE_x, mkE_y, eB, mul_assoc]) (by simp [mkE_x, mkE_y, eB])
-lemma sBi : Function.Surjective eBi :=
-  surj_of _ (X0 * Y0 * Y0) Y0 (by simp [mkE_x, mkE_y, eBi, mul_assoc]) (by simp [mkE_x, mkE_y, eBi])
-lemma sJ : Function.Surjective eJ := surj_of _ X0⁻¹ Y0⁻¹ (by simp [mkE_x, mkE_y, eJ]) (by simp [mkE_x, mkE_y, eJ])
-lemma sR : Function.Surjective eR := surj_of _ X0 Y0⁻¹ (by simp [mkE_x, mkE_y, eR]) (by simp [mkE_x, mkE_y, eR])
+def genX : F₂ := FreeGroup.of (0 : Fin 2)
+def genY : F₂ := FreeGroup.of (1 : Fin 2)
 
 variable {G : Type} [Group G]
 
-def preH (ψ : F₂ →* F₂) (hψ : Function.Surjective ψ) (a : SurjHom G) : SurjHom G :=
-  ⟨a.val.comp ψ, a.property.comp hψ⟩
+theorem pairExt {a b : SurjHom G}
+    (hx : a.val genX = b.val genX) (hy : a.val genY = b.val genY) : a = b :=
+  Subtype.ext (FreeGroup.ext_hom a.val b.val (Fin.forall_fin_two.mpr ⟨hx, hy⟩))
 
-def pre (ψ : F₂ →* F₂) (hψ : Function.Surjective ψ) : GenClasses G → GenClasses G :=
-  Quotient.map (preH ψ hψ) (by
-    rintro a b ⟨g, hg⟩
-    exact ⟨g, fun x => hg (ψ x)⟩)
+private def wordMap (x y : F₂) : F₂ →* F₂ := FreeGroup.lift ![x, y]
 
-lemma pre_mk (ψ : F₂ →* F₂) (hψ : Function.Surjective ψ) (a : SurjHom G) :
-    pre ψ hψ (Quotient.mk _ a : GenClasses G) = Quotient.mk _ (preH ψ hψ a) := rfl
+@[simp] private theorem wordMap_x (x y : F₂) : wordMap x y genX = x := by
+  simp [wordMap, genX]
 
-lemma pre_pre (ψ₁ ψ₂ : F₂ →* F₂) (h₁ : Function.Surjective ψ₁) (h₂ : Function.Surjective ψ₂)
-    (c : GenClasses G) : pre ψ₂ h₂ (pre ψ₁ h₁ c) = pre (ψ₁.comp ψ₂) (h₁.comp h₂) c := by
-  induction c using Quotient.ind
-  rfl
+@[simp] private theorem wordMap_y (x y : F₂) : wordMap x y genY = y := by
+  simp [wordMap, genY]
 
-lemma pre_rel (ψ₁ ψ₂ : F₂ →* F₂) (h₁ : Function.Surjective ψ₁) (h₂ : Function.Surjective ψ₂)
-    (u : F₂) (hx : ψ₂ X0 = u * ψ₁ X0 * u⁻¹) (hy : ψ₂ Y0 = u * ψ₁ Y0 * u⁻¹)
-    (c : GenClasses G) : pre ψ₁ h₁ c = pre ψ₂ h₂ c := by
-  have he : ψ₂ = (MulAut.conj u).toMonoidHom.comp ψ₁ :=
-    hom_ext2 _ _ (by simp [mkE_x, mkE_y, hx]) (by simp [mkE_x, mkE_y, hy])
-  induction c using Quotient.ind with
-  | _ a =>
-    apply Quotient.sound
-    refine ⟨a.val u, fun w => ?_⟩
-    show a.val (ψ₂ w) = a.val u * a.val (ψ₁ w) * (a.val u)⁻¹
-    rw [he]
-    simp
+private theorem wordMap_surjective (x y u v : F₂)
+    (hx : wordMap x y u = genX) (hy : wordMap x y v = genY) :
+    Function.Surjective (wordMap x y) := by
+  have inverse : (wordMap x y).comp (wordMap u v) = MonoidHom.id F₂ := by
+    apply FreeGroup.ext_hom
+    intro i
+    fin_cases i
+    · change wordMap x y (wordMap u v genX) = genX
+      simpa only [wordMap_x] using hx
+    · change wordMap x y (wordMap u v genY) = genY
+      simpa only [wordMap_y] using hy
+  intro g
+  exact ⟨wordMap u v g, DFunLike.congr_fun inverse g⟩
 
-lemma pre_id (ψ : F₂ →* F₂) (h : Function.Surjective ψ) (hx : ψ X0 = X0) (hy : ψ Y0 = Y0)
-    (c : GenClasses G) : pre ψ h c = c := by
-  have he : ψ = MonoidHom.id F₂ := hom_ext2 _ _ (by simp [mkE_x, mkE_y, hx]) (by simp [mkE_x, mkE_y, hy])
-  induction c using Quotient.ind with
-  | _ a =>
-    apply Quotient.sound
-    refine ⟨1, fun w => ?_⟩
-    show a.val w = 1 * a.val (ψ w) * 1⁻¹
-    rw [he]
-    simp
+/-- The Nielsen move sending the generating pair `(x, y)` to `(y⁻¹, x)`. -/
+def moveS (a : SurjHom G) : SurjHom G :=
+  ⟨a.val.comp (wordMap genY⁻¹ genX),
+    a.property.comp (wordMap_surjective genY⁻¹ genX genY genX⁻¹ (by simp) (by simp))⟩
 
-lemma aut_mul (φ ψ : MulAut G) (c : GenClasses G) :
-    autOnClasses (φ * ψ) c = autOnClasses φ (autOnClasses ψ c) := by
-  induction c using Quotient.ind with
-  | _ a =>
-    apply Quotient.sound
-    refine ⟨1, fun w => ?_⟩
-    simp [mkE_x, mkE_y, postcompose]
+/-- The Nielsen move sending `(x, y)` to `(x, x*y)`. -/
+def moveT (a : SurjHom G) : SurjHom G :=
+  ⟨a.val.comp (wordMap genX (genX * genY)),
+    a.property.comp
+      (wordMap_surjective genX (genX * genY) genX (genX⁻¹ * genY)
+        (by simp) (by simp))⟩
 
-lemma aut_one (c : GenClasses G) : autOnClasses (1 : MulAut G) c = c := by
-  induction c using Quotient.ind with
-  | _ a =>
-    apply Quotient.sound
-    refine ⟨1, fun w => ?_⟩
-    simp [mkE_x, mkE_y, postcompose]
+/-- Invert the first generator of a generating pair. -/
+def moveI (a : SurjHom G) : SurjHom G :=
+  ⟨a.val.comp (wordMap genX⁻¹ genY),
+    a.property.comp (wordMap_surjective genX⁻¹ genY genX⁻¹ genY (by simp) (by simp))⟩
 
-lemma aut_pre (φ : MulAut G) (ψ : F₂ →* F₂) (h : Function.Surjective ψ) (c : GenClasses G) :
-    autOnClasses φ (pre ψ h c) = pre ψ h (autOnClasses φ c) := by
-  induction c using Quotient.ind with
-  | _ a =>
-    apply Quotient.sound
-    refine ⟨1, fun w => ?_⟩
-    simp [mkE_x, mkE_y, postcompose, preH]
+@[simp] theorem moveS_x (a : SurjHom G) : (moveS a).val genX = (a.val genY)⁻¹ := by
+  simp [moveS]
 
-lemma aut_conj (g : G) (c : GenClasses G) : autOnClasses (MulAut.conj g) c = c := by
-  induction c using Quotient.ind with
-  | _ a =>
-    apply Quotient.sound
-    refine ⟨g⁻¹, fun w => ?_⟩
-    simp [mkE_x, mkE_y, postcompose, mul_assoc]
+@[simp] theorem moveS_y (a : SurjHom G) : (moveS a).val genY = a.val genX := by
+  simp [moveS]
 
-lemma aut_congr (φ φ' : MulAut G) (h : (QuotientGroup.mk φ : Outer G) = QuotientGroup.mk φ')
-    (c : GenClasses G) : autOnClasses φ c = autOnClasses φ' c := by
-  rw [QuotientGroup.eq] at h
+@[simp] theorem moveT_x (a : SurjHom G) : (moveT a).val genX = a.val genX := by
+  simp [moveT]
+
+@[simp] theorem moveT_y (a : SurjHom G) : (moveT a).val genY = a.val genX * a.val genY := by
+  simp [moveT]
+
+@[simp] theorem moveI_x (a : SurjHom G) : (moveI a).val genX = (a.val genX)⁻¹ := by
+  simp [moveI]
+
+@[simp] theorem moveI_y (a : SurjHom G) : (moveI a).val genY = a.val genY := by
+  simp [moveI]
+
+theorem generatorCases {a b : SurjHom G} (h : generatorStep a b) :
+    conjugate a b ∨ b = moveS a ∨ b = moveT a := by
+  change conjugate a b ∨ (b.val genX = (a.val genY)⁻¹ ∧ b.val genY = a.val genX) ∨
+    (b.val genX = a.val genX ∧ b.val genY = a.val genX * a.val genY) at h
+  rcases h with hc | ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · exact Or.inl hc
+  · exact Or.inr (Or.inl (pairExt (by simpa only [moveS_x] using hx)
+      (by simpa only [moveS_y] using hy)))
+  · exact Or.inr (Or.inr (pairExt (by simpa only [moveT_x] using hx)
+      (by simpa only [moveT_y] using hy)))
+
+theorem moveCycle (a : SurjHom G) :
+    moveS (moveT (moveS (moveT (moveS (moveT a))))) = a := by
+  apply pairExt <;> simp
+
+end MO256078
+
+namespace MO256078
+
+/-- Two involutions whose composition has cube equal to the identity have orbits
+contained in the six displayed states. -/
+theorem orbitSix {X : Type*} (s t : X → X)
+    (hs : Function.Involutive s) (ht : Function.Involutive t)
+    (hc : ∀ x, s (t (s (t (s (t x))))) = x) {a b : X}
+    (h : Relation.EqvGen (fun u v => v = s u ∨ v = t u) a b) :
+    b = a ∨ b = s a ∨ b = t a ∨ b = s (t a) ∨
+      b = t (s a) ∨ b = s (t (s a)) := by
+  have s_sq (x : X) : s (s x) = x := hs x
+  have t_sq (x : X) : t (t x) = x := ht x
+  have braid (x : X) : t (s (t x)) = s (t (s x)) := by
+    symm
+    simpa only [t_sq, s_sq] using hc (t (s (t x)))
+  let inOrbit (x : X) : Prop :=
+    x = a ∨ x = s a ∨ x = t a ∨ x = s (t a) ∨
+      x = t (s a) ∨ x = s (t (s a))
+  have stepS {x : X} (hx : inOrbit x) : inOrbit (s x) := by
+    dsimp only [inOrbit] at hx ⊢
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [s_sq]
+  have stepT {x : X} (hx : inOrbit x) : inOrbit (t x) := by
+    dsimp only [inOrbit] at hx ⊢
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [s_sq, t_sq, braid]
+  have preserve {u v : X}
+      (huv : Relation.EqvGen (fun x y => y = s x ∨ y = t x) u v) :
+      inOrbit u ↔ inOrbit v := by
+    induction huv with
+    | rel x y hxy =>
+        rcases hxy with rfl | rfl
+        · exact ⟨stepS, fun hy => by simpa only [s_sq] using stepS hy⟩
+        · exact ⟨stepT, fun hy => by simpa only [t_sq] using stepT hy⟩
+    | refl => rfl
+    | symm _ _ _ ih => exact ih.symm
+    | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  exact (preserve h).mp (Or.inl rfl)
+
+end MO256078
+
+namespace MO256078
+
+open OMA.S_mo_256078
+
+private def kleinX : Klein := Multiplicative.ofAdd ((1 : ZMod 2), 0)
+private def kleinY : Klein := Multiplicative.ofAdd ((0 : ZMod 2), 1)
+
+private theorem kleinCases : ∀ g : Klein,
+    g = 1 ∨ g = kleinX ∨ g = kleinY ∨ g = kleinX * kleinY := by
+  decide
+
+theorem kleinSquare (x : Klein) : x ^ 2 = 1 :=
+  (by decide : ∀ g : Klein, g ^ 2 = 1) x
+
+theorem kleinInv (x : Klein) : x⁻¹ = x :=
+  inv_eq_of_mul_eq_one_right (by simpa only [pow_two] using kleinSquare x)
+
+theorem nonemptySurjK : Nonempty (SurjHom Klein) := by
+  let assignments (i : Fin 2) := if i = 0 then kleinX else kleinY
+  let f : F₂ →* Klein := FreeGroup.lift assignments
+  have hx : f genX = kleinX := by simp [f, assignments, genX]
+  have hy : f genY = kleinY := by simp [f, assignments, genY]
+  refine ⟨⟨f, ?_⟩⟩
+  intro g
+  rcases kleinCases g with hg | hg | hg | hg
+  · exact ⟨1, (map_one f).trans hg.symm⟩
+  · exact ⟨genX, hx.trans hg.symm⟩
+  · exact ⟨genY, hy.trans hg.symm⟩
+  · exact ⟨genX * genY, by rw [map_mul, hx, hy, ← hg]⟩
+
+private theorem kleinRangePair (q : SurjHom Klein) (a : Klein)
+    (hx : q.val genX = 1 ∨ q.val genX = a)
+    (hy : q.val genY = 1 ∨ q.val genY = a) : False := by
+  have images (w : F₂) : q.val w = 1 ∨ q.val w = a := by
+    refine FreeGroup.induction_on (C := fun z => q.val z = 1 ∨ q.val z = a)
+      w (Or.inl (map_one q.val)) ?_ ?_ ?_
+    · intro i
+      fin_cases i
+      · exact hx
+      · exact hy
+    · intro i hi
+      rcases hi with hi | hi
+      · exact Or.inl (by rw [map_inv, hi, inv_one])
+      · exact Or.inr (by rw [map_inv, hi, kleinInv])
+    · intro u v hu hv
+      have ha : a * a = 1 := by simpa only [pow_two] using kleinSquare a
+      rcases hu with hu | hu <;> rcases hv with hv | hv <;> simp [map_mul, hu, hv, ha]
+  have missing : ∀ a : Klein, ∃ b : Klein, b ≠ 1 ∧ b ≠ a := by decide
+  obtain ⟨b, hb, hba⟩ := missing a
+  obtain ⟨w, hw⟩ := q.property b
+  rcases images w with h | h
+  · exact hb (hw.symm.trans h)
+  · exact hba (hw.symm.trans h)
+
+theorem kleinBasis (q : SurjHom Klein) :
+    q.val genX ≠ 1 ∧ q.val genY ≠ 1 ∧ q.val genX ≠ q.val genY := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro hx
+    exact kleinRangePair q (q.val genY) (Or.inl hx) (Or.inr rfl)
+  · intro hy
+    exact kleinRangePair q (q.val genX) (Or.inr rfl) (Or.inl hy)
+  · intro hxy
+    exact kleinRangePair q (q.val genY) (Or.inr hxy) (Or.inr rfl)
+
+theorem nLeTwo {n : ℕ} (_hn : 0 < n)
+    (h : ∀ g : Multiplicative (ZMod n × ZMod n), g ^ 2 = 1) : n ≤ 2 := by
+  let x : Multiplicative (ZMod n × ZMod n) := Multiplicative.ofAdd ((1 : ZMod n), 0)
+  have hx := h x
+  rw [pow_two] at hx
+  have heq := congrArg (fun g : Multiplicative (ZMod n × ZMod n) => g.toAdd.1) hx
+  change (1 : ZMod n) + 1 = 0 at heq
+  have hcast : ((2 : ℕ) : ZMod n) = 0 := by
+    calc
+      _ = (1 : ZMod n) + 1 := by norm_num
+      _ = 0 := heq
+  exact Nat.le_of_dvd (by decide) ((ZMod.natCast_eq_zero_iff 2 n).mp hcast)
+
+theorem kleinDistinct (q : SurjHom Klein) :
+    moveS q ≠ q ∧ moveT q ≠ q ∧ moveS (moveT q) ≠ q ∧
+    moveT (moveS q) ≠ q ∧ moveS (moveT (moveS q)) ≠ q := by
+  obtain ⟨hx, hy, hxy⟩ := kleinBasis q
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro h
+    have he := congrArg (fun p : SurjHom Klein => p.val genX) h
+    rw [moveS_x, kleinInv] at he
+    exact hxy he.symm
+  · intro h
+    have he := congrArg (fun p : SurjHom Klein => p.val genY) h
+    rw [moveT_y] at he
+    exact hx (mul_right_cancel (he.trans (one_mul _).symm))
+  · intro h
+    have he := congrArg (fun p : SurjHom Klein => p.val genX) h
+    rw [moveS_x, kleinInv, moveT_y] at he
+    exact hy (mul_left_cancel (he.trans (mul_one _).symm))
+  · intro h
+    have he := congrArg (fun p : SurjHom Klein => p.val genX) h
+    rw [moveT_x, moveS_x, kleinInv] at he
+    exact hxy he.symm
+  · intro h
+    have he := congrArg (fun p : SurjHom Klein => p.val genX) h
+    rw [moveS_x, kleinInv, moveT_y, moveS_x, moveS_y, kleinInv] at he
+    exact hy (mul_right_cancel (he.trans (one_mul _).symm))
+
+end MO256078
+
+namespace MO256078
+
+open OMA.S_mo_256078
+
+private abbrev out {G : Type} [Group G] : MulAut G →* Outer G :=
+  QuotientGroup.mk' (inner G)
+
+private def postAut {G : Type} [Group G] (φ : MulAut G) (a : SurjHom G) : SurjHom G :=
+  postcompose φ.toMonoidHom φ.surjective a
+
+private theorem postEval {G H : Type} [Group G] [Group H]
+    (f : G →* H) (hf : Function.Surjective f) (a : SurjHom G) (w : F₂) :
+    (postcompose f hf a).val w = f (a.val w) := rfl
+
+private theorem postAutEval {G : Type} [Group G]
+    (φ : MulAut G) (a : SurjHom G) (w : F₂) :
+    (postAut φ a).val w = φ (a.val w) := rfl
+
+private theorem postOne {G : Type} [Group G] (a : SurjHom G) : postAut 1 a = a := by
+  apply Subtype.ext
+  exact MonoidHom.ext fun _ => rfl
+
+private theorem postMul {G : Type} [Group G] (φ ψ : MulAut G) (a : SurjHom G) :
+    postAut (φ * ψ) a = postAut φ (postAut ψ a) := by
+  apply Subtype.ext
+  exact MonoidHom.ext fun _ => rfl
+
+private theorem innerOut {G : Type} [Group G] (g : G) : out (MulAut.conj g) = 1 :=
+  (QuotientGroup.eq_one_iff (N := inner G) (MulAut.conj g)).mpr ⟨g, rfl⟩
+
+private theorem postConj {G : Type} [Group G] {a b : SurjHom G} (g : G)
+    (h : ∀ w : F₂, b.val w = g * a.val w * g⁻¹) : postAut (MulAut.conj g) a = b := by
+  apply Subtype.ext
+  exact MonoidHom.ext fun w => (h w).symm
+
+private theorem postMoveS {G H : Type} [Group G] [Group H] (f : G →* H)
+    (hf : Function.Surjective f) (a : SurjHom G) :
+    postcompose f hf (moveS a) = moveS (postcompose f hf a) := by
+  apply pairExt <;> simp only [postEval, moveS_x, moveS_y, map_inv]
+
+private theorem postMoveT {G H : Type} [Group G] [Group H] (f : G →* H)
+    (hf : Function.Surjective f) (a : SurjHom G) :
+    postcompose f hf (moveT a) = moveT (postcompose f hf a) := by
+  apply pairExt <;> simp only [postEval, moveT_x, moveT_y, map_mul]
+
+private theorem autExt {G : Type} [Group G] (a : SurjHom G) {φ ψ : MulAut G}
+    (hx : φ (a.val genX) = ψ (a.val genX)) (hy : φ (a.val genY) = ψ (a.val genY)) : φ = ψ := by
+  have h : postAut φ a = postAut ψ a := pairExt hx hy
+  ext g
+  obtain ⟨w, rfl⟩ := a.property g
+  exact congrArg (fun b : SurjHom G => b.val w) h
+
+private theorem outerComm {G : Type} [Group G] {n : ℕ} {P : Subgroup (Outer G)}
+    (e : P ≃* Multiplicative (ZMod n × ZMod n)) :
+    ∀ u v : Outer G, u ∈ P → v ∈ P → Commute u v := by
+  intro u v hu hv
+  have h : (⟨u, hu⟩ : P) * (⟨v, hv⟩ : P) = ⟨v, hv⟩ * ⟨u, hu⟩ := by
+    apply e.injective
+    simp only [map_mul]
+    exact mul_comm _ _
+  exact congrArg Subtype.val h
+
+private theorem liftFiber {G : Type} [Group G] {P : Subgroup (Outer G)}
+    {f : G →* Klein} {hf : Function.Surjective f}
+    (reg : regularOnFibers f hf P) {a b : SurjHom G}
+    (same : postcompose f hf a = postcompose f hf b) :
+    ∃ φ : MulAut G, out φ ∈ P ∧ postAut φ a = b := by
+  let qa : GenClasses G := Quotient.mk _ a
+  let qb : GenClasses G := Quotient.mk _ b
+  have h : induced f hf qa = induced f hf qb := same
+  obtain ⟨p, ⟨φ, hφ, heq⟩, _⟩ := reg.2 qa qb h
+  have conj : conjugate (postAut φ a) b := Quotient.exact heq
+  obtain ⟨g, hg⟩ := conj
+  refine ⟨MulAut.conj g * φ, ?_, ?_⟩
+  · rw [map_mul, innerOut, one_mul, show out φ = p.val from hφ]
+    exact p.property
+  · rw [postMul]
+    exact postConj g hg
+
+/-- Two epimorphisms are related if an outer automorphism of exponent at
+most two in P carries one to the other. Inner conjugation is included. -/
+private def small {G : Type} [Group G] (P : Subgroup (Outer G)) (a b : SurjHom G) : Prop :=
+  ∃ φ : MulAut G, out φ ∈ P ∧ (out φ)^2 = 1 ∧ postAut φ a = b
+
+private theorem smallOfConj {G : Type} [Group G] {P : Subgroup (Outer G)}
+    {a b : SurjHom G} (h : conjugate a b) : small P a b := by
   obtain ⟨g, hg⟩ := h
-  have : φ' = φ * MulAut.conj g := by rw [hg]; group
-  rw [this, aut_mul, aut_conj]
+  refine ⟨MulAut.conj g, ?_, ?_, postConj g hg⟩
+  · rw [innerOut]
+    exact P.one_mem
+  · rw [innerOut, one_pow]
 
+private def smallSetoid {G : Type} [Group G] (P : Subgroup (Outer G))
+    (comm : ∀ u v : Outer G, u ∈ P → v ∈ P → Commute u v) : Setoid (SurjHom G) where
+  r := small P
+  iseqv := by
+    constructor
+    · intro a
+      exact ⟨1, by simpa only [map_one] using P.one_mem, by simp, postOne a⟩
+    · intro a b hab
+      obtain ⟨φ, hφ, hs, rfl⟩ := hab
+      refine ⟨φ⁻¹, ?_, ?_, ?_⟩
+      · rw [map_inv]
+        exact P.inv_mem hφ
+      · rw [map_inv, inv_pow, hs, inv_one]
+      · rw [← postMul, inv_mul_cancel, postOne]
+    · intro a b c hab hbc
+      obtain ⟨φ, hφ, hsφ, heqφ⟩ := hab
+      obtain ⟨ψ, hψ, hsψ, heqψ⟩ := hbc
+      refine ⟨ψ * φ, ?_, ?_, ?_⟩
+      · rw [map_mul]
+        exact P.mul_mem hψ hφ
+      · rw [map_mul, (comm _ _ hψ hφ).mul_pow, hsψ, hsφ, one_mul]
+      · rw [postMul, heqφ, heqψ]
 
-def Mv (P : Subgroup (Outer G)) (p : P) (c d : GenClasses G) : Prop :=
-  ∃ φ : MulAut G, (QuotientGroup.mk φ : Outer G) = p.val ∧ autOnClasses φ c = d
+private theorem sameOnSmall {G : Type} [Group G] {P : Subgroup (Outer G)}
+    {f : G →* Klein} {hf : Function.Surjective f}
+    (reg : regularOnFibers f hf P) {a b : SurjHom G} (h : small P a b) :
+    postcompose f hf a = postcompose f hf b := by
+  obtain ⟨φ, hφ, _, rfl⟩ := h
+  exact (reg.1 φ hφ (Quotient.mk _ a)).symm
 
-lemma Mv_one (P : Subgroup (Outer G)) (c : GenClasses G) : Mv P 1 c c :=
-  ⟨1, by simp, aut_one c⟩
+private theorem smallMoveS {G : Type} [Group G] {P : Subgroup (Outer G)}
+    {a b : SurjHom G} (h : small P a b) : small P (moveS a) (moveS b) := by
+  obtain ⟨φ, hφ, hs, rfl⟩ := h
+  exact ⟨φ, hφ, hs, postMoveS φ.toMonoidHom φ.surjective a⟩
 
-lemma Mv_trans {P : Subgroup (Outer G)} {p q : P} {c d e : GenClasses G}
-    (h1 : Mv P p c d) (h2 : Mv P q d e) : Mv P (q * p) c e := by
-  obtain ⟨φ, hφ, rfl⟩ := h1
-  obtain ⟨ψ, hψ, rfl⟩ := h2
-  exact ⟨ψ * φ, by simp [mkE_x, mkE_y, QuotientGroup.mk_mul, hφ, hψ], aut_mul _ _ _⟩
+private theorem smallMoveT {G : Type} [Group G] {P : Subgroup (Outer G)}
+    {a b : SurjHom G} (h : small P a b) : small P (moveT a) (moveT b) := by
+  obtain ⟨φ, hφ, hs, rfl⟩ := h
+  exact ⟨φ, hφ, hs, postMoveT φ.toMonoidHom φ.surjective a⟩
 
-lemma Mv_pre {P : Subgroup (Outer G)} {p : P} {c d : GenClasses G} (h : Mv P p c d)
-    (ψ : F₂ →* F₂) (hψ : Function.Surjective ψ) : Mv P p (pre ψ hψ c) (pre ψ hψ d) := by
-  obtain ⟨φ, hφ, rfl⟩ := h
-  exact ⟨φ, hφ, aut_pre _ _ _ _⟩
+private theorem smallSquareS {G : Type} [Group G] {P : Subgroup (Outer G)}
+    {f : G →* Klein} {hf : Function.Surjective f}
+    (reg : regularOnFibers f hf P) (a : SurjHom G) : small P a (moveS (moveS a)) := by
+  have same : postcompose f hf a = postcompose f hf (moveS (moveS a)) := by
+    apply pairExt <;> simp only [postEval, moveS_x, moveS_y, map_inv, kleinInv]
+  obtain ⟨φ, hφ, heq⟩ := liftFiber reg same
+  have hx : φ (a.val genX) = (a.val genX)⁻¹ := by
+    simpa only [postAutEval, moveS_x, moveS_y] using congrArg (fun p : SurjHom G => p.val genX) heq
+  have hy : φ (a.val genY) = (a.val genY)⁻¹ := by
+    simpa only [postAutEval, moveS_x, moveS_y] using congrArg (fun p : SurjHom G => p.val genY) heq
+  have square : φ^2 = 1 := by
+    apply autExt a
+    · change φ (φ (a.val genX)) = a.val genX
+      rw [hx, map_inv, hx, inv_inv]
+    · change φ (φ (a.val genY)) = a.val genY
+      rw [hy, map_inv, hy, inv_inv]
+  exact ⟨φ, hφ, by simpa only [map_pow, map_one] using congrArg out square, heq⟩
 
-lemma Mv_inv {P : Subgroup (Outer G)} {p : P} {c d : GenClasses G} (h : Mv P p c d) :
-    Mv P p⁻¹ d c := by
-  obtain ⟨φ, hφ, rfl⟩ := h
-  refine ⟨φ⁻¹, by simp [mkE_x, mkE_y, QuotientGroup.mk_inv, hφ], ?_⟩
-  rw [← aut_mul, inv_mul_cancel, aut_one]
+private theorem smallSquareT {G : Type} [Group G] {P : Subgroup (Outer G)}
+    {f : G →* Klein} {hf : Function.Surjective f}
+    (comm : ∀ u v : Outer G, u ∈ P → v ∈ P → Commute u v)
+    (reg : regularOnFibers f hf P) (a : SurjHom G) : small P a (moveT (moveT a)) := by
+  have sameI : postcompose f hf a = postcompose f hf (moveI a) := by
+    apply pairExt <;> simp only [postEval, moveI_x, moveI_y, map_inv, kleinInv]
+  have sameT : postcompose f hf a = postcompose f hf (moveT (moveT a)) := by
+    apply pairExt
+    · simp only [postEval, moveT_x]
+    · simp only [postEval, moveT_x, moveT_y, map_mul]
+      rw [← mul_assoc, ← pow_two, kleinSquare, one_mul]
+  obtain ⟨ρ, hρ, heqρ⟩ := liftFiber reg sameI
+  obtain ⟨τ, hτ, heqτ⟩ := liftFiber reg sameT
+  have hxρ : ρ (a.val genX) = (a.val genX)⁻¹ := by
+    simpa only [postAutEval, moveI_x] using congrArg (fun p : SurjHom G => p.val genX) heqρ
+  have hyρ : ρ (a.val genY) = a.val genY := by
+    simpa only [postAutEval, moveI_y] using congrArg (fun p : SurjHom G => p.val genY) heqρ
+  have hxτ : τ (a.val genX) = a.val genX := by
+    simpa only [postAutEval, moveT_x] using congrArg (fun p : SurjHom G => p.val genX) heqτ
+  have hyτ : τ (a.val genY) = (a.val genX)^2 * a.val genY := by
+    simpa only [postAutEval, moveT_x, moveT_y, pow_two, mul_assoc] using
+      congrArg (fun p : SurjHom G => p.val genY) heqτ
+  have squareρ : ρ^2 = 1 := by
+    apply autExt a
+    · change ρ (ρ (a.val genX)) = a.val genX
+      rw [hxρ, map_inv, hxρ, inv_inv]
+    · change ρ (ρ (a.val genY)) = a.val genY
+      rw [hyρ, hyρ]
+  let θ := τ * ρ
+  have hθx : θ (a.val genX) = (a.val genX)⁻¹ := by
+    change τ (ρ (a.val genX)) = (a.val genX)⁻¹
+    rw [hxρ, map_inv, hxτ]
+  have hθy : θ (a.val genY) = (a.val genX)^2 * a.val genY := by
+    change τ (ρ (a.val genY)) = _
+    rw [hyρ, hyτ]
+  have squareθ : θ^2 = 1 := by
+    apply autExt a
+    · change θ (θ (a.val genX)) = a.val genX
+      rw [hθx, map_inv, hθx, inv_inv]
+    · change θ (θ (a.val genY)) = a.val genY
+      rw [hθy, map_mul, map_pow, hθx, hθy]
+      group
+  have qρ : (out ρ)^2 = 1 := by simpa only [map_pow, map_one] using congrArg out squareρ
+  have qθ : (out τ * out ρ)^2 = 1 := by
+    simpa only [θ, map_pow, map_mul, map_one] using congrArg out squareθ
+  rw [(comm _ _ hτ hρ).mul_pow, qρ, mul_one] at qθ
+  exact ⟨τ, hτ, qθ, heqτ⟩
 
-lemma Mv_func {P : Subgroup (Outer G)} {p : P} {c d d' : GenClasses G} (h : Mv P p c d)
-    (h' : Mv P p c d') : d = d' := by
-  obtain ⟨φ, hφ, rfl⟩ := h
-  obtain ⟨φ', hφ', rfl⟩ := h'
-  exact aut_congr φ φ' (hφ.trans hφ'.symm) c
+end MO256078
 
-lemma ksq (k : Klein) : k * k = 1 := by revert k; decide
-lemma kinv (k : Klein) : k⁻¹ = k := by revert k; decide
-lemma ksq' (k l : Klein) : k * (k * l) = l := by rw [← mul_assoc, ksq, one_mul]
-lemma kfin : ∀ u v : Klein, u ≠ 1 → v ≠ 1 → u ≠ v → u * v ≠ v ∧ v * u ≠ u := by decide
-lemma kother : ∀ k : Klein, ∃ z : Klein, z ≠ 1 ∧ z ≠ k := by decide
-lemma kfour (kx ky : Klein) (hx : kx = Multiplicative.ofAdd ((1 : ZMod 2), (0 : ZMod 2)))
-    (hy : ky = Multiplicative.ofAdd ((0 : ZMod 2), (1 : ZMod 2))) :
-    ∀ k : Klein, k = 1 ∨ k = kx ∨ k = ky ∨ k = kx * ky := by
-  subst hx hy; decide
+namespace MO256078
 
-lemma klein_gen (f : G →* Klein) (a : SurjHom G) (hs : Function.Surjective (f.comp a.val))
-    (k : Klein) (hx : f (a.val X0) = 1 ∨ f (a.val X0) = k)
-    (hy : f (a.val Y0) = 1 ∨ f (a.val Y0) = k) : False := by
-  have hk : k * k = 1 := ksq k
-  have key : ∀ w : F₂, f (a.val w) = 1 ∨ f (a.val w) = k := by
+open OMA.S_mo_256078
+
+private theorem sameFiberSmall {G : Type} [Group G] {P : Subgroup (Outer G)}
+    {f : G →* Klein} {hf : Function.Surjective f}
+    (comm : ∀ u v : Outer G, u ∈ P → v ∈ P → Commute u v)
+    (reg : regularOnFibers f hf P) (connected : ∀ a b : SurjHom G, Relation.EqvGen generatorStep a b)
+    (a b : SurjHom G) (same : postcompose f hf a = postcompose f hf b) :
+    small P a b := by
+  let K := smallSetoid P comm
+  let cls : SurjHom G → Quotient K := Quotient.mk K
+  let s : Quotient K → Quotient K := Quotient.map moveS (fun _ _ h => smallMoveS h)
+  let t : Quotient K → Quotient K := Quotient.map moveT (fun _ _ h => smallMoveT h)
+  have hs : Function.Involutive s := by
+    intro u
+    refine Quotient.inductionOn u ?_
     intro w
-    have hw : w ∈ Subgroup.closure (Set.range (FreeGroup.of : Fin 2 → F₂)) := by
-      rw [FreeGroup.closure_range_of]; trivial
-    induction hw using Subgroup.closure_induction with
-    | mem x hx' =>
-      obtain ⟨i, rfl⟩ := hx'
-      match i with
-      | 0 => exact hx
-      | 1 => exact hy
-    | one => left; simp
-    | mul x y _ _ h1 h2 =>
-      rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> simp [mkE_x, mkE_y, h1, h2, hk]
-    | inv x _ h1 =>
-      rcases h1 with h1 | h1 <;> simp [mkE_x, mkE_y, h1, kinv]
-  obtain ⟨z, hz1, hzk⟩ := kother k
-  obtain ⟨w, hw⟩ := hs z
-  rcases key w with h | h
-  · exact hz1 (hw.symm.trans h)
-  · exact hzk (hw.symm.trans h)
+    change cls (moveS (moveS w)) = cls w
+    exact (Quotient.sound (smallSquareS reg w)).symm
+  have ht : Function.Involutive t := by
+    intro u
+    refine Quotient.inductionOn u ?_
+    intro w
+    change cls (moveT (moveT w)) = cls w
+    exact (Quotient.sound (smallSquareT comm reg w)).symm
+  have hc (u : Quotient K) : s (t (s (t (s (t u))))) = u := by
+    refine Quotient.inductionOn u ?_
+    intro w
+    exact congrArg cls (moveCycle w)
+  let q : Quotient K → SurjHom Klein :=
+    Quotient.lift (postcompose f hf) (fun _ _ h => sameOnSmall reg h)
+  have qs (u : Quotient K) : q (s u) = moveS (q u) := by
+    refine Quotient.inductionOn u ?_
+    exact postMoveS f hf
+  have qt (u : Quotient K) : q (t u) = moveT (q u) := by
+    refine Quotient.inductionOn u ?_
+    exact postMoveT f hf
+  have reachable (u v : SurjHom G) (h : Relation.EqvGen generatorStep u v) :
+      Relation.EqvGen (fun p r : Quotient K => r = s p ∨ r = t p) (cls u) (cls v) := by
+    induction h with
+    | rel x y h =>
+      rcases generatorCases h with hc | hs | ht
+      · have eq : cls x = cls y := Quotient.sound (smallOfConj hc)
+        rw [← eq]
+        exact .refl _
+      · subst y
+        exact .rel _ _ (Or.inl rfl)
+      · subst y
+        exact .rel _ _ (Or.inr rfl)
+    | refl x => exact .refl _
+    | symm _ _ _ ih => exact .symm _ _ ih
+    | trans _ _ _ _ _ ih1 ih2 => exact .trans _ _ _ ih1 ih2
+  have hq : q (cls b) = q (cls a) := same.symm
+  obtain ⟨ds, dt, dst, dts, dsts⟩ := kleinDistinct (q (cls a))
+  rcases orbitSix s t hs ht hc (reachable a b (connected a b)) with e | e | e | e | e | e
+  · exact Quotient.exact e.symm
+  · exact (ds (by simpa only [qs] using (congrArg q e).symm.trans hq)).elim
+  · exact (dt (by simpa only [qt] using (congrArg q e).symm.trans hq)).elim
+  · exact (dst (by simpa only [qs, qt] using (congrArg q e).symm.trans hq)).elim
+  · exact (dts (by simpa only [qs, qt] using (congrArg q e).symm.trans hq)).elim
+  · exact (dsts (by simpa only [qs, qt] using (congrArg q e).symm.trans hq)).elim
 
-lemma ind_pre (f : G →* Klein) (hf : Function.Surjective f) (ψ : F₂ →* F₂)
-    (h : Function.Surjective ψ)
-    (hx : ∀ a : SurjHom G, f (a.val (ψ X0)) = f (a.val X0))
-    (hy : ∀ a : SurjHom G, f (a.val (ψ Y0)) = f (a.val Y0)) (c : GenClasses G) :
-    induced f hf (pre ψ h c) = induced f hf c := by
-  induction c using Quotient.ind with
-  | _ a =>
+theorem disprove : ¬ (type_of% @OMA.S_mo_256078.main) := by
+  rintro ⟨G, groupG, finiteG, n, hn, hn1, hn2, _, _, f, hf, surj, _, ⟨P, ⟨e⟩, reg⟩, connected⟩
+  letI : Group G := groupG
+  letI : Fintype G := finiteG
+  obtain ⟨q⟩ := nonemptySurjK
+  obtain ⟨c, _⟩ := surj q
+  have existsA : Nonempty (SurjHom G) := Quotient.inductionOn c fun a => ⟨a⟩
+  obtain ⟨a⟩ := existsA
+  have expP : ∀ u : P, u^2 = 1 := by
+    intro u
+    obtain ⟨φ, hφ⟩ := (QuotientGroup.mk'_surjective (inner G)) (u : Outer G)
+    have hp : out φ ∈ P := by rw [hφ]; exact u.property
+    have same : postcompose f hf a = postcompose f hf (postAut φ a) :=
+      (reg.1 φ hp (Quotient.mk _ a)).symm
+    obtain ⟨ψ, _, hpow, hpost⟩ := sameFiberSmall (outerComm e) reg connected a (postAut φ a) same
+    have eq : ψ = φ := autExt a (congrArg (fun b : SurjHom G => b.val genX) hpost)
+      (congrArg (fun b : SurjHom G => b.val genY) hpost)
     apply Subtype.ext
-    exact hom_ext2 _ _ (hx a) (hy a)
-
-lemma kl_eval (f : G →* Klein) (hf : Function.Surjective f) (ψ : F₂ →* F₂)
-    (h : Function.Surjective ψ) (a : SurjHom G)
-    (heq : induced f hf (pre ψ h (Quotient.mk _ a)) = induced f hf (Quotient.mk _ a)) :
-    f (a.val (ψ X0)) = f (a.val X0) ∧ f (a.val (ψ Y0)) = f (a.val Y0) := by
-  have := congrArg Subtype.val heq
-  exact ⟨congrArg (fun φ : F₂ →* Klein => φ X0) this,
-    congrArg (fun φ : F₂ →* Klein => φ Y0) this⟩
-
-lemma pow_mod2 {M : Type} [Monoid M] (x : M) (hx : x * x = 1) (a : ℕ) :
-    x ^ a = x ^ (a % 2) := by
-  conv_lhs => rw [← Nat.mod_add_div a 2]
-  rw [pow_add, pow_mul, sq, hx, one_pow, mul_one]
-
-lemma step_S (a b : SurjHom G) (h1 : b.val X0 = (a.val Y0)⁻¹) (h2 : b.val Y0 = a.val X0) :
-    (Quotient.mk _ b : GenClasses G) = pre eS sS (Quotient.mk _ a) := by
-  rw [pre_mk]
-  congr 1
-  apply Subtype.ext
-  exact hom_ext2 _ _ (by simp [mkE_x, mkE_y, preH, eS, h1]) (by simp [mkE_x, mkE_y, preH, eS, h2])
-
-lemma step_T (a b : SurjHom G) (h1 : b.val X0 = a.val X0) (h2 : b.val Y0 = a.val X0 * a.val Y0) :
-    (Quotient.mk _ b : GenClasses G) = pre eT sT (Quotient.mk _ a) := by
-  rw [pre_mk]
-  congr 1
-  apply Subtype.ext
-  exact hom_ext2 _ _ (by simp [mkE_x, mkE_y, preH, eT, h1]) (by simp [mkE_x, mkE_y, preH, eT, h2])
-
-lemma kl_eval2 (f : G →* Klein) (hf : Function.Surjective f) (ψ₁ ψ₂ : F₂ →* F₂)
-    (h₁ : Function.Surjective ψ₁) (h₂ : Function.Surjective ψ₂) (a : SurjHom G)
-    (heq : induced f hf (pre ψ₂ h₂ (pre ψ₁ h₁ (Quotient.mk _ a : GenClasses G))) =
-      induced f hf (Quotient.mk _ a : GenClasses G)) :
-    f (a.val (ψ₁ (ψ₂ X0))) = f (a.val X0) ∧ f (a.val (ψ₁ (ψ₂ Y0))) = f (a.val Y0) := by
-  exact kl_eval f hf (ψ₁.comp ψ₂) (h₁.comp h₂) a
-    ((congrArg (induced f hf) (pre_pre ψ₁ ψ₂ h₁ h₂ (Quotient.mk _ a))).symm.trans heq)
-
-lemma kl_eval3 (f : G →* Klein) (hf : Function.Surjective f) (ψ₁ ψ₂ ψ₃ : F₂ →* F₂)
-    (h₁ : Function.Surjective ψ₁) (h₂ : Function.Surjective ψ₂) (h₃ : Function.Surjective ψ₃)
-    (a : SurjHom G)
-    (heq : induced f hf (pre ψ₃ h₃ (pre ψ₂ h₂ (pre ψ₁ h₁ (Quotient.mk _ a : GenClasses G)))) =
-      induced f hf (Quotient.mk _ a : GenClasses G)) :
-    f (a.val (ψ₁ (ψ₂ (ψ₃ X0)))) = f (a.val X0) ∧ f (a.val (ψ₁ (ψ₂ (ψ₃ Y0)))) = f (a.val Y0) := by
-  have e1 := pre_pre ψ₁ ψ₂ h₁ h₂ (Quotient.mk _ a : GenClasses G)
-  have e2 := pre_pre (ψ₁.comp ψ₂) ψ₃ (h₁.comp h₂) h₃ (Quotient.mk _ a : GenClasses G)
-  exact kl_eval f hf ((ψ₁.comp ψ₂).comp ψ₃) ((h₁.comp h₂).comp h₃) a
-    ((congrArg (induced f hf) ((congrArg (pre ψ₃ h₃) e1).trans e2)).symm.trans heq)
-
-lemma r1 (c : GenClasses G) : pre eS sS (pre eS sS c) = pre eJ sJ c := by
-  simp only [pre_pre]
-  exact pre_rel _ _ _ _ 1
-    (by simp only [eS, eJ, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eS, eJ, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma r2 (c : GenClasses G) :
-    pre eS sS (pre eS sS (pre eT sT c)) = pre eT sT (pre eJ sJ c) := by
-  simp only [pre_pre]
-  exact pre_rel _ _ _ _ X0⁻¹
-    (by simp only [eS, eT, eJ, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eS, eT, eJ, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma r3 (c : GenClasses G) :
-    pre eS sS (pre eS sS (pre eT sT (pre eS sS c))) = pre eT sT (pre eS sS (pre eJ sJ c)) := by
-  simp only [pre_pre]
-  exact pre_rel _ _ _ _ Y0
-    (by simp only [eS, eT, eJ, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eS, eT, eJ, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma r4 (c : GenClasses G) : pre eT sT (pre eT sT c) = pre eA sA c := by
-  simp only [pre_pre]
-  exact pre_rel _ _ _ _ 1
-    (by simp only [eT, eA, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eT, eA, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma r5 (c : GenClasses G) :
-    pre eT sT (pre eT sT (pre eS sS c)) = pre eS sS (pre eBi sBi c) := by
-  simp only [pre_pre]
-  exact pre_rel _ _ _ _ (Y0 * Y0)
-    (by simp only [eS, eT, eBi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eS, eT, eBi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma r6 (c : GenClasses G) :
-    pre eT sT (pre eS sS (pre eT sT c)) = pre eS sS (pre eT sT (pre eS sS (pre eB sB c))) := by
-  simp only [pre_pre]
-  exact pre_rel _ _ _ _ Y0⁻¹
-    (by simp only [eS, eT, eB, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eS, eT, eB, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma r7 (c : GenClasses G) :
-    pre eT sT (pre eS sS (pre eT sT (pre eS sS c))) =
-      pre eS sS (pre eT sT (pre eJ sJ (pre eAi sAi c))) := by
-  simp only [pre_pre]
-  exact pre_rel _ _ _ _ X0⁻¹
-    (by simp only [eS, eT, eJ, eAi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eS, eT, eJ, eAi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma r8 (c : GenClasses G) : pre eS sS (pre eS sS (pre eS sS (pre eS sS c))) = c := by
-  simp only [pre_pre]
-  exact pre_id _ _
-    (by simp only [eS, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eS, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma r9 (c : GenClasses G) :
-    pre eS sS (pre eT sT (pre eS sS (pre eT sT (pre eS sS (pre eT sT c))))) = c := by
-  simp only [pre_pre]
-  exact pre_id _ _
-    (by simp only [eS, eT, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eS, eT, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma rAA (c : GenClasses G) : pre eAi sAi (pre eA sA c) = c := by
-  simp only [pre_pre]
-  exact pre_id _ _
-    (by simp only [eA, eAi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eA, eAi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma rBB (c : GenClasses G) : pre eBi sBi (pre eB sB c) = c := by
-  simp only [pre_pre]
-  exact pre_id _ _
-    (by simp only [eB, eBi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eB, eBi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma rJJ (c : GenClasses G) : pre eJ sJ (pre eJ sJ c) = c := by
-  simp only [pre_pre]
-  exact pre_id _ _
-    (by simp only [eJ, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eJ, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma rRR (c : GenClasses G) : pre eR sR (pre eR sR c) = c := by
-  simp only [pre_pre]
-  exact pre_id _ _
-    (by simp only [eR, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eR, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma rRAR (c : GenClasses G) : pre eR sR (pre eA sA (pre eR sR c)) = pre eAi sAi c := by
-  simp only [pre_pre]
-  exact pre_rel _ _ _ _ (X0⁻¹ * X0⁻¹)
-    (by simp only [eR, eA, eAi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eR, eA, eAi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-lemma rRBR (c : GenClasses G) : pre eR sR (pre eB sB (pre eR sR c)) = pre eBi sBi c := by
-  simp only [pre_pre]
-  exact pre_rel _ _ _ _ 1
-    (by simp only [eR, eB, eBi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group)
-    (by simp only [eR, eB, eBi, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv] <;> group) c
-
-theorem final : ¬ (type_of% @OMA.S_mo_256078.main) := by
-  rintro ⟨G, _, _, n, hn0, hn1, hn2, -, -, f, hf, hsurj, hcard, ⟨P, ⟨e⟩, hreg⟩, htrans⟩
-  -- a surjection onto Klein
-  let kx : Klein := Multiplicative.ofAdd ((1 : ZMod 2), (0 : ZMod 2))
-  let ky : Klein := Multiplicative.ofAdd ((0 : ZMod 2), (1 : ZMod 2))
-  let kq0 : F₂ →* Klein := FreeGroup.lift (fun i : Fin 2 => if i = 0 then kx else ky)
-  have hkq : Function.Surjective kq0 := by
-    intro k
-    rcases kfour kx ky rfl rfl k with h | h | h | h
-    · exact ⟨1, by simp [mkE_x, mkE_y, h]⟩
-    · exact ⟨X0, by simp [mkE_x, mkE_y, kq0, h, FreeGroup.lift_apply_of]⟩
-    · exact ⟨Y0, by simp [mkE_x, mkE_y, kq0, h, FreeGroup.lift_apply_of]⟩
-    · exact ⟨X0 * Y0, by simp [mkE_x, mkE_y, kq0, h, FreeGroup.lift_apply_of]⟩
-  obtain ⟨c0, -⟩ := hsurj ⟨kq0, hkq⟩
-  induction c0 using Quotient.inductionOn with
-  | _ a0 =>
-  set c0 : GenClasses G := Quotient.mk _ a0 with hc0
-  -- P is commutative
-  have hcomm : ∀ p q : P, p * q = q * p := fun p q =>
-    e.injective (by rw [map_mul, map_mul, mul_comm])
-  letI : CommGroup P := { (inferInstance : Group P) with mul_comm := hcomm }
-  -- uniqueness
-  have huniq : ∀ (p : P) (c : GenClasses G), Mv P p c c → p = 1 := by
-    intro p c h
-    obtain ⟨p0, -, hu⟩ := hreg.2 c c rfl
-    exact (hu p h).trans (hu 1 (Mv_one P c)).symm
-  -- P preserves induced
-  have hPind : ∀ (p : P) (c d : GenClasses G), Mv P p c d → induced f hf d = induced f hf c := by
-    rintro p c d ⟨φ, hφ, rfl⟩
-    exact hreg.1 φ (by rw [hφ]; exact p.prop) c
-  -- Klein basis
-  have hs0 : Function.Surjective (f.comp a0.val) := (induced f hf c0).property
-  have hu : f (a0.val X0) ≠ 1 := fun h =>
-    klein_gen f a0 hs0 (f (a0.val Y0)) (Or.inl h) (Or.inr rfl)
-  have hv : f (a0.val Y0) ≠ 1 := fun h =>
-    klein_gen f a0 hs0 (f (a0.val X0)) (Or.inr rfl) (Or.inl h)
-  have huv : f (a0.val X0) ≠ f (a0.val Y0) := fun h =>
-    klein_gen f a0 hs0 (f (a0.val X0)) (Or.inr rfl) (Or.inr h.symm)
-  -- fibers kept by A, Ai, B, Bi, J, R
-  have iA : ∀ c, induced f hf (pre eA sA c) = induced f hf c :=
-    ind_pre f hf _ _ (fun a => by simp [mkE_x, mkE_y, eA])
-      (fun a => by simp [mkE_x, mkE_y, eA, mul_assoc, ksq'])
-  have iAi : ∀ c, induced f hf (pre eAi sAi c) = induced f hf c :=
-    ind_pre f hf _ _ (fun a => by simp [mkE_x, mkE_y, eAi])
-      (fun a => by simp [mkE_x, mkE_y, eAi, mul_assoc, ksq', kinv])
-  have iB : ∀ c, induced f hf (pre eB sB c) = induced f hf c :=
-    ind_pre f hf _ _ (fun a => by simp [mkE_x, mkE_y, eB, mul_assoc, ksq])
-      (fun a => by simp [mkE_x, mkE_y, eB])
-  have iBi : ∀ c, induced f hf (pre eBi sBi c) = induced f hf c :=
-    ind_pre f hf _ _ (fun a => by simp [mkE_x, mkE_y, eBi, mul_assoc, ksq, kinv])
-      (fun a => by simp [mkE_x, mkE_y, eBi])
-  have iJ : ∀ c, induced f hf (pre eJ sJ c) = induced f hf c :=
-    ind_pre f hf _ _ (fun a => by simp [mkE_x, mkE_y, eJ, kinv]) (fun a => by simp [mkE_x, mkE_y, eJ, kinv])
-  have iR : ∀ c, induced f hf (pre eR sR c) = induced f hf c :=
-    ind_pre f hf _ _ (fun a => by simp [mkE_x, mkE_y, eR]) (fun a => by simp [mkE_x, mkE_y, eR, kinv])
-  -- the elements of P
-  obtain ⟨pA, hpA, -⟩ := hreg.2 c0 (pre eA sA c0) (iA c0).symm
-  obtain ⟨pB, hpB, -⟩ := hreg.2 c0 (pre eB sB c0) (iB c0).symm
-  obtain ⟨pJ, hpJ, -⟩ := hreg.2 c0 (pre eJ sJ c0) (iJ c0).symm
-  obtain ⟨d, hpR, -⟩ := hreg.2 c0 (pre eR sR c0) (iR c0).symm
-  change Mv P pA c0 (pre eA sA c0) at hpA
-  change Mv P pB c0 (pre eB sB c0) at hpB
-  change Mv P pJ c0 (pre eJ sJ c0) at hpJ
-  change Mv P d c0 (pre eR sR c0) at hpR
-  have hJ2 : pJ * pJ = 1 := by
-    have h := Mv_pre hpJ eJ sJ
-    rw [rJJ] at h
-    exact huniq _ _ (Mv_trans hpJ h)
-  have hd2 : d * d = 1 := by
-    have h := Mv_pre hpR eR sR
-    rw [rRR] at h
-    exact huniq _ _ (Mv_trans hpR h)
-  have hAinv : Mv P pA (pre eAi sAi c0) c0 := by
-    have h := Mv_pre hpA eAi sAi
-    rwa [rAA] at h
-  have hBinv : Mv P pB (pre eBi sBi c0) c0 := by
-    have h := Mv_pre hpB eBi sBi
-    rwa [rBB] at h
-  have hA2 : pA * pA = 1 := by
-    have h1 := Mv_trans hpA (Mv_pre hpR eA sA)
-    have h2 := Mv_trans hpR (Mv_pre h1 eR sR)
-    rw [rRAR] at h2
-    have h3 := huniq _ _ (Mv_trans h2 hAinv)
-    have : pA * (d * pA * d) = pA * pA * (d * d) := by
-      rw [mul_comm d pA]; group
-    rw [this, hd2, mul_one] at h3
-    exact h3
-  have hB2 : pB * pB = 1 := by
-    have h1 := Mv_trans hpB (Mv_pre hpR eB sB)
-    have h2 := Mv_trans hpR (Mv_pre h1 eR sR)
-    rw [rRBR] at h2
-    have h3 := huniq _ _ (Mv_trans h2 hBinv)
-    have : pB * (d * pB * d) = pB * pB * (d * d) := by
-      rw [mul_comm d pB]; group
-    rw [this, hd2, mul_one] at h3
-    exact h3
-  have hpAi : Mv P pA c0 (pre eAi sAi c0) := by
-    have h := Mv_inv hAinv
-    rwa [inv_eq_of_mul_eq_one_right hA2] at h
-  have hpBi : Mv P pB c0 (pre eBi sBi c0) := by
-    have h := Mv_inv hBinv
-    rwa [inv_eq_of_mul_eq_one_right hB2] at h
-  -- the set Z
-  let Z : GenClasses G → Prop := fun c =>
-    ∃ a b k : ℕ, Mv P (pA ^ a * pB ^ b * pJ ^ k) c0 c
-  have Z0 : Z c0 := ⟨0, 0, 0, by simpa using Mv_one P c0⟩
-  have Zstep : ∀ (ψ : F₂ →* F₂) (h : Function.Surjective ψ) (p : P),
-      (p = pA ∨ p = pB ∨ p = pJ) → Mv P p c0 (pre ψ h c0) → ∀ c, Z c → Z (pre ψ h c) := by
-    rintro ψ h p hp hmv c ⟨a, b, k, hc⟩
-    have h1 := Mv_trans hmv (Mv_pre hc ψ h)
-    rcases hp with hp | hp | hp <;> rw [hp] at h1
-    · refine ⟨a + 1, b, k, ?_⟩
-      have hh : pA ^ (a + 1) * pB ^ b * pJ ^ k = pA ^ a * pB ^ b * pJ ^ k * pA := by
-        rw [pow_succ]; simp only [mul_comm, mul_left_comm, mul_assoc]
-      rw [hh]; exact h1
-    · refine ⟨a, b + 1, k, ?_⟩
-      have hh : pA ^ a * pB ^ (b + 1) * pJ ^ k = pA ^ a * pB ^ b * pJ ^ k * pB := by
-        rw [pow_succ]; simp only [mul_comm, mul_left_comm, mul_assoc]
-      rw [hh]; exact h1
-    · refine ⟨a, b, k + 1, ?_⟩
-      have hh : pA ^ a * pB ^ b * pJ ^ (k + 1) = pA ^ a * pB ^ b * pJ ^ k * pJ := by
-        rw [pow_succ]; simp only [mul_comm, mul_left_comm, mul_assoc]
-      rw [hh]; exact h1
-  have ZA := Zstep eA sA pA (Or.inl rfl) hpA
-  have ZAi := Zstep eAi sAi pA (Or.inl rfl) hpAi
-  have ZB := Zstep eB sB pB (Or.inr (Or.inl rfl)) hpB
-  have ZBi := Zstep eBi sBi pB (Or.inr (Or.inl rfl)) hpBi
-  have ZJ := Zstep eJ sJ pJ (Or.inr (Or.inr rfl)) hpJ
-  -- the set Y
-  let pS := pre (G := G) eS sS
-  let pT := pre (G := G) eT sT
-  let Y : GenClasses G → Prop := fun c => Z c ∨ ∃ d, Z d ∧
-    (c = pS d ∨ c = pT d ∨ c = pT (pS d) ∨ c = pS (pT d) ∨ c = pS (pT (pS d)))
-  have YS : ∀ c, Y c → Y (pS c) := by
-    rintro c (hc | ⟨d, hd, rfl | rfl | rfl | rfl | rfl⟩)
-    · exact Or.inr ⟨c, hc, Or.inl rfl⟩
-    · exact Or.inl (by show Z (pre eS sS (pre eS sS d)); rw [r1]; exact ZJ d hd)
-    · exact Or.inr ⟨d, hd, Or.inr (Or.inr (Or.inr (Or.inl rfl)))⟩
-    · exact Or.inr ⟨d, hd, Or.inr (Or.inr (Or.inr (Or.inr rfl)))⟩
-    · refine Or.inr ⟨pre eJ sJ d, ZJ d hd, Or.inr (Or.inl ?_)⟩
-      exact r2 d
-    · refine Or.inr ⟨pre eJ sJ d, ZJ d hd, Or.inr (Or.inr (Or.inl ?_))⟩
-      exact r3 d
-  have YT : ∀ c, Y c → Y (pT c) := by
-    rintro c (hc | ⟨d, hd, rfl | rfl | rfl | rfl | rfl⟩)
-    · exact Or.inr ⟨c, hc, Or.inr (Or.inl rfl)⟩
-    · exact Or.inr ⟨d, hd, Or.inr (Or.inr (Or.inl rfl))⟩
-    · exact Or.inl (by show Z (pre eT sT (pre eT sT d)); rw [r4]; exact ZA d hd)
-    · refine Or.inr ⟨pre eBi sBi d, ZBi d hd, Or.inl ?_⟩
-      exact r5 d
-    · refine Or.inr ⟨pre eB sB d, ZB d hd, Or.inr (Or.inr (Or.inr (Or.inr ?_)))⟩
-      exact r6 d
-    · refine Or.inr ⟨pre eJ sJ (pre eAi sAi d), ZJ _ (ZAi d hd), Or.inr (Or.inr (Or.inr (Or.inl ?_)))⟩
-      exact r7 d
-  have YSi : ∀ c, Y (pS c) → Y c := by
-    intro c h
-    have := YS _ (YS _ (YS _ h))
-    rwa [show pS (pS (pS (pS c))) = c from r8 c] at this
-  have YTi : ∀ c, Y (pT c) → Y c := by
-    intro c h
-    have := YS _ (YT _ (YS _ (YT _ (YS _ h))))
-    rwa [show pS (pT (pS (pT (pS (pT c))))) = c from r9 c] at this
-  have Yall : ∀ a : SurjHom G, Y (Quotient.mk _ a) := by
-    intro a
-    have key : ∀ a b : SurjHom G, Relation.EqvGen generatorStep a b →
-        (Y (Quotient.mk _ a) ↔ Y (Quotient.mk _ b)) := by
-      intro a b h
-      induction h with
-      | rel a b hab =>
-        simp only [generatorStep] at hab
-        rcases hab with hab | ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · rw [Quotient.sound hab]
-        · rw [step_S a b h1 h2]
-          exact ⟨YS _, YSi _⟩
-        · rw [step_T a b h1 h2]
-          exact ⟨YT _, YTi _⟩
-      | refl => exact Iff.rfl
-      | symm _ _ _ ih => exact ih.symm
-      | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
-    exact (key a0 a (htrans a0 a)).mp (Or.inl Z0)
-  -- every class in the fiber of c0 lies in Z
-  have Zfib : ∀ c, induced f hf c = induced f hf c0 → Z c := by
-    intro c hc
-    rcases (show Y c by induction c using Quotient.inductionOn with | _ a => exact Yall a)
-      with hz | ⟨d, ⟨a', b', k', hd⟩, hW⟩
-    · exact hz
-    exfalso
-    have hdi : induced f hf d = induced f hf c0 := hPind _ _ _ hd
-    induction d using Quotient.inductionOn with
-    | _ a =>
-    have hx0 : f (a.val X0) = f (a0.val X0) :=
-      congrArg (fun φ : F₂ →* Klein => φ X0) (congrArg Subtype.val hdi)
-    have hy0 : f (a.val Y0) = f (a0.val Y0) :=
-      congrArg (fun φ : F₂ →* Klein => φ Y0) (congrArg Subtype.val hdi)
-    have kf := kfin _ _ hu hv huv
-    rcases hW with rfl | rfl | rfl | rfl | rfl
-    · obtain ⟨e1, -⟩ := kl_eval f hf eS sS a (hc.trans hdi.symm)
-      simp only [eS, mkE_x, map_inv, kinv, hx0, hy0] at e1
-      exact huv e1.symm
-    · obtain ⟨-, e2⟩ := kl_eval f hf eT sT a (hc.trans hdi.symm)
-      simp only [eT, mkE_y, map_mul, hx0, hy0] at e2
-      exact kf.1 e2
-    · have hc' := hc.trans hdi.symm
-      obtain ⟨e1, -⟩ := kl_eval2 f hf eS eT sS sT a hc'
-      simp only [eS, eT, MonoidHom.comp_apply, mkE_x, map_inv, kinv, hx0, hy0] at e1
-      exact huv e1.symm
-    · have hc' := hc.trans hdi.symm
-      obtain ⟨-, e2⟩ := kl_eval2 f hf eT eS sT sS a hc'
-      simp only [eS, eT, MonoidHom.comp_apply, mkE_x, mkE_y, hx0, hy0] at e2
-      exact huv e2
-    · have hc' := hc.trans hdi.symm
-      obtain ⟨e1, -⟩ := kl_eval3 f hf eS eT eS sS sT sS a hc'
-      simp only [eS, eT, MonoidHom.comp_apply, mkE_x, mkE_y, map_mul, map_inv, kinv,
-        hx0, hy0] at e1
-      exact kf.2 e1
-  -- counting
-  have hc8 : Nat.card {c : GenClasses G // induced f hf c = induced f hf c0} ≤ 8 := by
-    let F : {c : GenClasses G // induced f hf c = induced f hf c0} → Fin 2 × Fin 2 × Fin 2 :=
-      fun c => (⟨(Classical.choose (Zfib c.1 c.2)) % 2, Nat.mod_lt _ (by norm_num)⟩,
-        ⟨(Classical.choose (Classical.choose_spec (Zfib c.1 c.2))) % 2,
-          Nat.mod_lt _ (by norm_num)⟩,
-        ⟨(Classical.choose (Classical.choose_spec (Classical.choose_spec (Zfib c.1 c.2)))) % 2,
-          Nat.mod_lt _ (by norm_num)⟩)
-    have hpar : ∀ (a b k a' b' k' : ℕ) (c c' : GenClasses G), a % 2 = a' % 2 → b % 2 = b' % 2 →
-        k % 2 = k' % 2 → Mv P (pA ^ a * pB ^ b * pJ ^ k) c0 c →
-        Mv P (pA ^ a' * pB ^ b' * pJ ^ k') c0 c' → c = c' := by
-      intro a b k a' b' k' c c' h1 h2 h3 s s'
-      rw [pow_mod2 pA hA2, pow_mod2 pB hB2, pow_mod2 pJ hJ2, h1, h2, h3] at s
-      rw [pow_mod2 pA hA2, pow_mod2 pB hB2, pow_mod2 pJ hJ2] at s'
-      exact Mv_func s s'
-    have hF : Function.Injective F := by
-      rintro ⟨c, hc⟩ ⟨c', hc'⟩ h
-      simp only [F, Prod.mk.injEq, Fin.mk.injEq] at h
-      obtain ⟨h1, h2, h3⟩ := h
-      exact Subtype.ext (hpar _ _ _ _ _ _ c c' h1 h2 h3
-        (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec (Zfib c hc))))
-        (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec (Zfib c' hc')))))
-    have := Nat.card_le_card_of_injective F hF
-    simpa using this
-  have hn3 : 3 ≤ n := by omega
-  have h9 : 9 ≤ n ^ 2 := by
-    have := Nat.pow_le_pow_left hn3 2
-    simpa using this
-  have := hcard (induced f hf c0)
+    change (u : Outer G)^2 = 1
+    rw [← hφ, ← eq]
+    exact hpow
+  have expTarget : ∀ u : Multiplicative (ZMod n × ZMod n), u^2 = 1 := by
+    intro u
+    obtain ⟨p, rfl⟩ := e.surjective u
+    simpa only [map_pow, map_one] using congrArg e (expP p)
+  have hn' := nLeTwo hn expTarget
   omega
 
-end OMA.Aux256078
+end MO256078
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_256078.main) := OMA.Aux256078.final
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_256078.main) := MO256078.disprove

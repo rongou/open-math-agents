@@ -4,7 +4,7 @@ namespace OMA.S_mo_262174
 
 open Polynomial Filter Topology
 
-private theorem gal_card_le_factorial (p : ℚ[X]) : Nat.card p.Gal ≤ p.natDegree.factorial := by
+private theorem q0 (p : ℚ[X]) : Nat.card p.Gal ≤ p.natDegree.factorial := by
   let hs : Fact ((p.map (algebraMap ℚ p.SplittingField)).Splits) := ⟨SplittingField.splits p⟩
   calc
     Nat.card p.Gal ≤ Nat.card (Equiv.Perm (p.rootSet p.SplittingField)) :=
@@ -14,7 +14,7 @@ private theorem gal_card_le_factorial (p : ℚ[X]) : Nat.card p.Gal ≤ p.natDeg
       rw [Nat.card_perm, Nat.card_coe_set_eq]
       exact Nat.factorial_le (ncard_rootSet_le p p.SplittingField)
 
-private theorem zero_coeff_gal_small (p : ℚ[X]) (h : p.coeff 0 = 0) :
+private theorem q1 (p : ℚ[X]) (h : p.coeff 0 = 0) :
     Nat.card p.Gal ≤ (p.natDegree - 1).factorial := by
   have he : X * p.divX = p := by simpa [h] using X_mul_divX_add p
   calc
@@ -25,29 +25,29 @@ private theorem zero_coeff_gal_small (p : ℚ[X]) (h : p.coeff 0 = 0) :
     _ ≤ (p.natDegree - 1).factorial := by
       rw [Nat.card_prod, Nat.card_unique (α := (X : ℚ[X]).Gal), one_mul,
         ← natDegree_divX_eq_natDegree_tsub_one]
-      exact gal_card_le_factorial p.divX
+      exact q0 p.divX
 
-private theorem favorable_constant_ne_zero {m N : ℕ} (hm : 2 ≤ m)
+private theorem q2 {m N : ℕ} (hm : 2 ≤ m)
     (f : favorable m N) : f.val.coeff 0 ≠ 0 := by
   intro h0
   obtain ⟨hmonic, hdeg, _, ⟨e⟩⟩ := f.property
   let p := f.val.map (Int.castRingHom ℚ)
   have hp : p.natDegree = m := (hmonic.natDegree_map _).trans hdeg
   have hpc : p.coeff 0 = 0 := by simp [p, h0]
-  have hgal := zero_coeff_gal_small p hpc
+  have hgal := q1 p hpc
   have hcard : Nat.card p.Gal = m.factorial := by
     rw [Nat.card_congr e.toEquiv, Nat.card_perm, Nat.card_fin]
   rw [hp, hcard] at hgal
   exact (not_le_of_gt (Nat.factorial_lt_of_lt (by omega) (by omega))) hgal
 
-private theorem favorable_card_bound (m N : ℕ) (hm : 2 ≤ m) :
+private theorem q3 (m N : ℕ) (hm : 2 ≤ m) :
     Nat.card (favorable m N) ≤ 2 * N * (2 * N + 1) ^ (m - 1) := by
   let I := Finset.Icc (-(N : ℤ)) (N : ℤ)
   let J := I.erase 0
   have hI (f : favorable m N) (i : ℕ) : f.val.coeff i ∈ I :=
     Finset.mem_Icc.mpr (abs_le.mp (f.property.2.2.1 i))
   let coeffs : favorable m N → J × (Fin (m - 1) → I) := fun f =>
-    (⟨f.val.coeff 0, Finset.mem_erase.mpr ⟨favorable_constant_ne_zero hm f, hI f 0⟩⟩,
+    (⟨f.val.coeff 0, Finset.mem_erase.mpr ⟨q2 hm f, hI f 0⟩⟩,
       fun j => ⟨f.val.coeff (j.val + 1), hI f _⟩)
   have hinj : Function.Injective coeffs := by
     intro f g h
@@ -89,13 +89,13 @@ private theorem favorable_card_bound (m N : ℕ) (hm : 2 ≤ m) :
     _ = _ := by rw [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fun,
       Fintype.card_fin, Fintype.card_coe, Fintype.card_coe, hcardI, hcardJ]
 
-private theorem favorable_ratio_bound {m N : ℕ} (hm : 2 ≤ m) :
+private theorem q4 {m N : ℕ} (hm : 2 ≤ m) :
     (Nat.card (favorable m N) : ℝ) / (2 * (N : ℝ) + 1) ^ m ≤
       (2 * (N : ℝ)) / (2 * (N : ℝ) + 1) := by
   have hbase : 0 < 2 * (N : ℝ) + 1 := by positivity
   have hcast : (Nat.card (favorable m N) : ℝ) ≤
       (2 * (N : ℝ)) * (2 * (N : ℝ) + 1) ^ (m - 1) := by
-    exact_mod_cast favorable_card_bound m N hm
+    exact_mod_cast q3 m N hm
   apply (div_le_div_iff₀ (pow_pos hbase _) hbase).mpr
   calc
     _ ≤ ((2 * (N : ℝ)) * (2 * (N : ℝ) + 1) ^ (m - 1)) * (2 * (N : ℝ) + 1) :=
@@ -108,9 +108,9 @@ end OMA.S_mo_262174
 open OMA.S_mo_262174 Filter Topology in
 theorem OMA.solution : type_of% @OMA.S_mo_262174.main := by
   intro N _
-  refine ⟨fun m hm => favorable_card_bound m N hm, ?_⟩
+  refine ⟨fun m hm => q3 m N hm, ?_⟩
   intro h
-  have he := Filter.eventually_atTop.mpr ⟨2, fun _ hm => favorable_ratio_bound (N := N) hm⟩
+  have he := Filter.eventually_atTop.mpr ⟨2, fun _ hm => q4 (N := N) hm⟩
   have hle := le_of_tendsto h he
   have hbase : 0 < 2 * (N : ℝ) + 1 := by positivity
   have hlt : (2 * (N : ℝ)) / (2 * (N : ℝ) + 1) < 1 := by

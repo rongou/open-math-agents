@@ -9,7 +9,7 @@ open Matrix Filter Topology OMA.S_mo_111814
 
 /-- The nilpotent part: a single `1` in block `(1, 0)`. -/
 def N : Matrix (Fin 3 × Fin 1) (Fin 3 × Fin 1) ℝ :=
-  Matrix.of fun p q => if p.1 = 1 ∧ q.1 = 0 then 1 else 0
+  fun p q => if p.1 = 1 ∧ q.1 = 0 then 1 else 0
 
 theorem M_eq : blockM (1 : Matrix (Fin 1) (Fin 1) ℝ) 1 0 0 = 1 + N := by
   ext ⟨a, i⟩ ⟨b, j⟩
@@ -44,15 +44,13 @@ theorem diag_zero : IsDiagonalizable (0 : Matrix (Fin 1) (Fin 1) ℝ) :=
 
 end OMA.P111814
 
-open OMA.P111814 Filter Topology in
+open OMA.P111814 Filter Topology OMA.S_mo_111814 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_111814.main) := by
   intro h
-  have hA : OMA.S_mo_111814.GoodA (1 : Matrix (Fin 1) (Fin 1) ℝ) :=
-    ⟨1, isUnit_one, fun _ => 1, by simp, ⟨0, rfl⟩, fun _ => Or.inl rfl⟩
-  obtain ⟨L, hL⟩ := h 1 1 1 0 0 hA diag_one diag_zero diag_zero
-  have h1 : Tendsto (fun k : ℕ =>
-      (OMA.S_mo_111814.blockM (1 : Matrix (Fin 1) (Fin 1) ℝ) 1 0 0 ^ k) (1, 0) (0, 0)) atTop
-      (𝓝 (L (1, 0) (0, 0))) :=
+  obtain ⟨L, hL⟩ := h 1 1 1 0 0 ⟨1, isUnit_one, fun _ => 1, by simp, ⟨0, rfl⟩, fun _ => Or.inl rfl⟩
+    diag_one diag_zero diag_zero
+  have h1 :=
     tendsto_pi_nhds.1 (tendsto_pi_nhds.1 hL (1, 0)) (0, 0)
   simp only [entry] at h1
   exact not_tendsto_nhds_of_tendsto_atTop tendsto_natCast_atTop_atTop _ h1
+

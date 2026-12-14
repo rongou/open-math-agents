@@ -1,0 +1,19 @@
+{
+  "id": "random-rna-max-base-pairs-constant",
+  "title": "Expected maximum number of base pairs of random RNA (Nussinov constant)",
+  "statement": "For $x\\in\\{A,C,G,U\\}^n$ let $N(x)$ be the maximum number of base pairs in a secondary structure of $x$: a set of pairs $(i,j)$, $1\\le i\\lt j\\le n$, with $j-i-1\\ge3$ (minimum hairpin loop 3), each position in at most one pair, no crossing pairs ($i\\lt k\\lt j\\lt l$ forbidden), and $\\{x_i,x_j\\}\\in\\{\\{A,U\\},\\{G,C\\},\\{G,U\\}\\}$. For $X_n$ uniform on $\\{A,C,G,U\\}^n$, $N$ is superadditive under concatenation, so $\\beta=\\lim_n\\mathbb{E}[N(X_n)]/n=\\sup_n\\mathbb{E}[N(X_n)]/n$ exists (Clote–Kranakis–Krizanc–Stacho 2007). Monte Carlo suggests $\\beta\\approx0.39$. Trivially $\\beta\\le1/2$, and exact enumeration gives $\\beta\\ge\\mathbb{E}[N(X_{11})]/11=10143452/(11\\cdot4^{11})\\approx0.21985$.\n\n**Question.** Give a certified enclosure $L\\le\\beta\\le U$ with $L>0.30$ and/or $U<0.49$ (milestone: $U-L<0.1$); ultimately determine $\\beta$.",
+  "why_open": "Clote, Kranakis, Krizanc and Stacho (Discrete Applied Math. 155 (2007), 'Asymptotic expected number of base pairs in optimal secondary structure for random RNA using the Nussinov–Jacobson energy model') prove existence of the limit for any compositional frequency and give rigorous bounds only for a binary {G,C} alphabet; they remark that exact asymptotic values 'seem currently to be an intractable problem'. Later Clote et al. work treats saturated/canonical structures (constants 0.337361, 0.340633), a different quantity. Our 2023–2026 searches (random RNA maximum base pairs, Nussinov asymptotic constant) found no rigorous numeric bounds for the uniform four-letter case. The baseline numbers above (exact value 10143452 for n=11, checked against brute force for n≤7, and the Monte Carlo estimate ≈0.387 at n=1000) are our own computations, not literature values. Confidence moderate: a rigorous bound may exist in unindexed literature, but the constant itself is certainly not known.",
+  "references": [
+    "https://www.sfu.ca/~lstacho/Ladislav_Stachos_site/Publications_files/longestRNA07.pdf"
+  ],
+  "fields": [
+    "RNA Structure",
+    "Probability",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Lower bound: by superadditivity any exact value E[N(X_n)]/n is a valid lower bound; a submission may output n and the exact integer sum of N over all 4^n strings (re-checkable only for small n), or a compact Lueker/Kiwi–Soto-style certificate (finite-state DP lower bound with an exact inequality check). Upper bound: a counting/automaton certificate (e.g. a first-moment or Dančík–Paterson-type argument with an explicit weighted transfer matrix and positive vector verified in integer arithmetic). Everything must re-verify in exact arithmetic within ~10 minutes, or be a Lean 4 proof.",
+  "quantity": "Rational bounds L ≤ beta ≤ U for beta = lim E[N(X_n)]/n (min hairpin 3, pairs AU/GC/GU, uniform letters); target L > 0.30 or U < 0.49.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Prove tighter bounds on the largest number of base pairs a random RNA sequence can form, per letter on average (simulations suggest about 0.39; proofs give only 0.22 to 0.5)."
+}

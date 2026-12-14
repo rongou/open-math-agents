@@ -1,42 +1,36 @@
 import OMAStatements.S_mo_80532
 import Mathlib
 
-open OMA.S_mo_80532 in
+-- Problem: maximum directed cut in planar graphs (MathOverflow 80532)
+-- Upstream: statements/mo-80532.lean (declaration OMA.S_mo_80532.main)
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+-- Disproof. In `let offset := ∑ v : Fin n, out A v - 1` the big operator binds tighter than `-`
+-- (its body is parsed at precedence 67), so offset = (∑ v, out A v) - 1 = |A| - 1, not
+-- ∑ v, (out A v - 1). Counterexample: n = 3, A = {0 → 1, 2 → 1}, k = 2. The set {0, 2} is
+-- independent of size 2, so the right side of the threshold equivalence holds, while
+-- k + offset = 3 exceeds the maximum cut of the gadget, which is 2 (the statement's own last
+-- conjunct bounds every cut by `compensated A s ≤ 2`).
+
+namespace OMA.P80532
+
+open OMA.S_mo_80532
+
+def A3 : Finset (Fin 3 × Fin 3) := {(0, 1), (2, 1)}
+
+lemma comp_le : ∀ s : Finset (Fin 3), compensated A3 s ≤ 2 := by decide
+
+end OMA.P80532
+
+open OMA.S_mo_80532 OMA.P80532 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_80532.main) := by
   intro h
-  have hA : ∀ e ∈ ({(0,1),(1,2)} : Finset (Fin 3 × Fin 3)),
-      e.1 ≠ e.2 ∧ e.swap ∉ ({(0,1),(1,2)} : Finset (Fin 3 × Fin 3)) := by decide
-  obtain ⟨-, -, h3⟩ := h 3 {(0,1),(1,2)} hA
-  obtain ⟨t, ht⟩ := ((h3 2).1).2 ⟨{0,2}, by decide, by decide⟩
-  have hoff : (∑ v : Fin 3, out ({(0,1),(1,2)} : Finset (Fin 3 × Fin 3)) v - 1) = 1 := by decide
-  have hG : gadget ({(0,1),(1,2)} : Finset (Fin 3 × Fin 3)) =
-      {(.inl 0, .inl 1), (.inl 1, .inl 2), (.inl 2, .inr (2, none))} := by decide
-  rw [hoff, hG] at ht
-  unfold cut at ht
-  by_cases h1 : (Sum.inl 1 : LeafVertex 3) ∈ t
-  · have hsub : ({(.inl 0, .inl 1), (.inl 1, .inl 2), (.inl 2, .inr (2, none))} :
-        Finset (LeafVertex 3 × LeafVertex 3)).filter (fun e => e.1 ∈ t ∧ e.2 ∉ t) ⊆
-        {(.inl 1, .inl 2), (.inl 2, .inr (2, none))} := by
-      intro e he
-      simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton] at he ⊢
-      rcases he with ⟨rfl | rfl | rfl, h2⟩
-      · exact absurd h1 h2.2
-      · exact Or.inl rfl
-      · exact Or.inr rfl
-    have := Finset.card_le_card hsub
-    have h2 : ({(.inl 1, .inl 2), (.inl 2, .inr (2, none))} :
-        Finset (LeafVertex 3 × LeafVertex 3)).card = 2 := by decide
-    omega
-  · have hsub : ({(.inl 0, .inl 1), (.inl 1, .inl 2), (.inl 2, .inr (2, none))} :
-        Finset (LeafVertex 3 × LeafVertex 3)).filter (fun e => e.1 ∈ t ∧ e.2 ∉ t) ⊆
-        {(.inl 0, .inl 1), (.inl 2, .inr (2, none))} := by
-      intro e he
-      simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton] at he ⊢
-      rcases he with ⟨rfl | rfl | rfl, h2⟩
-      · exact Or.inl rfl
-      · exact absurd h2.1 h1
-      · exact Or.inr rfl
-    have := Finset.card_le_card hsub
-    have h2 : ({(.inl 0, .inl 1), (.inl 2, .inr (2, none))} :
-        Finset (LeafVertex 3 × LeafVertex 3)).card = 2 := by decide
-    omega
+  have hA : ∀ e ∈ A3, e.1 ≠ e.2 ∧ e.swap ∉ A3 := by decide
+  obtain ⟨-, -, h3⟩ := h 3 A3 hA
+  obtain ⟨hiff, hbound⟩ := h3 2
+  obtain ⟨t, ht⟩ := hiff.2 ⟨{0, 2}, by decide, by decide⟩
+  have hoff : (∑ v : Fin 3, out A3 v - 1) = 1 := by decide
+  rw [hoff] at ht
+  let s : Finset (Fin 3) := Finset.univ.filter fun v => Sum.inl v ∈ t
+  have hp : projects s t := fun v => by simp [s]
+  have := ((hbound s).2 t hp).trans (comp_le s)
+  omega

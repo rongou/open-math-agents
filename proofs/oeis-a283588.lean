@@ -366,30 +366,37 @@ theorem forced_sound {c e w n s b : Bool} {oc oe ow on os : Option Bool}
   have hs' := List.all_eq_true.mp hn' s (bool_mem s)
   simpa [h1, h2, h3, h4, h5] using hs'
 
+/-- The five arguments of `forced` at a state far from the boundary. -/
+private def fa (t x y : ℕ) (b : Bool) : Bool :=
+  forced (invVal t x y) (invVal t (x + 1) y) (invVal t (x - 1) y)
+    (invVal t x (y + 1)) (invVal t x (if y = 0 then 1 else y - 1)) b
+
 theorem step_front_check :
     ∀ m : Fin 16, ∀ k : Fin 21, ∀ y : Fin 13, ∀ b : Bool,
       let t := 32 + m.1
       let x := t + 1 - k.1
       invVal (t + 1) x y.1 = some b →
-        forced (invVal t x y.1) (invVal t (x + 1) y.1) (invVal t (x - 1) y.1)
-          (invVal t x (y.1 + 1)) (invVal t x (if y.1 = 0 then 1 else y.1 - 1)) b = true := by
+        fa t x y.1 b = true := by
   intro m
   fin_cases m <;> decide +kernel
+
+/-- The five arguments of `forced` at a state on the axis `x = 0`. -/
+private def fa0 (t y : ℕ) (b : Bool) : Bool :=
+  forced (invVal t 0 y) (invVal t 1 y) (invVal t 1 y)
+    (invVal t 0 (y + 1)) (invVal t 0 (if y = 0 then 1 else y - 1)) b
 
 theorem step_zero_base_check :
     ∀ d : Fin 2, ∀ y : Fin 7, ∀ b : Bool,
       let t := 20 + d.1
       invVal (t + 1) 0 y.1 = some b →
-        forced (invVal t 0 y.1) (invVal t 1 y.1) (invVal t 1 y.1)
-          (invVal t 0 (y.1 + 1)) (invVal t 0 (if y.1 = 0 then 1 else y.1 - 1)) b = true := by
+        fa0 t y.1 b = true := by
   decide +kernel
 
 theorem step_zero_gt_check :
     ∀ m : Fin 16, ∀ y : Fin 7, ∀ b : Bool,
       let t := 48 + m.1
       invVal (t + 1) 0 y.1 = some b →
-        forced (invVal t 0 y.1) (invVal t 1 y.1) (invVal t 1 y.1)
-          (invVal t 0 (y.1 + 1)) (invVal t 0 (if y.1 = 0 then 1 else y.1 - 1)) b = true := by
+        fa0 t y.1 b = true := by
   decide +kernel
 
 theorem step_int_boundary_check :
@@ -397,8 +404,7 @@ theorem step_int_boundary_check :
       let t := 48 + m.1
       let x := t - (20 + d.1)
       invVal (t + 1) x y.1 = some b →
-        forced (invVal t x y.1) (invVal t (x + 1) y.1) (invVal t (x - 1) y.1)
-          (invVal t x (y.1 + 1)) (invVal t x (if y.1 = 0 then 1 else y.1 - 1)) b = true := by
+        fa t x y.1 b = true := by
   intro m
   fin_cases m <;> decide +kernel
 
@@ -407,8 +413,7 @@ theorem step_int_gt_check :
       let t := 64 + m.1
       let x := 16 + xm.1
       invVal (t + 1) x y.1 = some b →
-        forced (invVal t x y.1) (invVal t (x + 1) y.1) (invVal t (x - 1) y.1)
-          (invVal t x (y.1 + 1)) (invVal t x (if y.1 = 0 then 1 else y.1 - 1)) b = true := by
+        fa t x y.1 b = true := by
   intro m
   fin_cases m <;> decide +kernel
 
@@ -457,6 +462,50 @@ theorem invVal_congr {t₁ t₂ x₁ x₂ y : ℕ}
       · simp only [if_neg hc, hx16, hk]
 
 
+/-- The six values of `invVal` at a shifted state. -/
+private def invSix (t x t₀ x₀ y y' : ℕ) : Prop :=
+  invVal (t + 1) x y = invVal (t₀ + 1) x₀ y' ∧
+    invVal t x y = invVal t₀ x₀ y' ∧
+    invVal t (x + 1) y = invVal t₀ (x₀ + 1) y' ∧
+    invVal t (if x = 0 then 1 else x - 1) y = invVal t₀ (x₀ - 1) y' ∧
+    invVal t x (y + 1) = invVal t₀ x₀ (y' + 1) ∧
+    invVal t x (if y = 0 then 1 else y - 1) = invVal t₀ x₀ (if y' = 0 then 1 else y' - 1)
+
+/-- The six values of `invVal` at a shifted state, when the coordinates move by a common shift. -/
+private theorem iv {t x t₀ x₀ y y' : ℕ} (hy : y = y')
+    (ht : t % 16 = t₀ % 16)
+    (hx : x % 16 = x₀ % 16) (hx1 : (x + 1) % 16 = (x₀ + 1) % 16)
+    (hxm : (x - 1) % 16 = (x₀ - 1) % 16) (hx0 : x ≠ 0) (hx0' : 1 ≤ x₀)
+    (hd : t + x₀ = t₀ + x) :
+    invSix t x t₀ x₀ y y' := by
+  have ht1 : (t + 1) % 16 = (t₀ + 1) % 16 := by rw [Nat.add_mod, ht, ← Nat.add_mod]
+  unfold invSix
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hy]; exact invVal_congr ht1 hx (by omega) (by omega)
+  · rw [hy]; exact invVal_congr ht hx (by omega) (by omega)
+  · rw [hy]; exact invVal_congr ht hx1 (by omega) (by omega)
+  · rw [if_neg hx0, hy]; exact invVal_congr ht hxm (by omega) (by omega)
+  · rw [hy]; exact invVal_congr ht hx (by omega) (by omega)
+  · rw [hy]; split_ifs <;> exact invVal_congr ht hx (by omega) (by omega)
+
+/-- The same six values, when the state is far inside the interior (`t - x` large). -/
+private theorem ivB {t x t₀ x₀ y y' : ℕ} (hy : y = y')
+    (ht : t % 16 = t₀ % 16)
+    (hx : x % 16 = x₀ % 16) (hx1 : (x + 1) % 16 = (x₀ + 1) % 16)
+    (hxm : (x - 1) % 16 = (x₀ - 1) % 16) (hx0 : x ≠ 0)
+    (hk : 22 ≤ t - x) (hk₀ : 22 ≤ t₀ - x₀) (hy22 : y' < 22) :
+    invSix t x t₀ x₀ y y' := by
+  have ht1 : (t + 1) % 16 = (t₀ + 1) % 16 := by rw [Nat.add_mod, ht, ← Nat.add_mod]
+  unfold invSix
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hy]; exact invVal_congr ht1 hx (by omega) (by omega)
+  · rw [hy]; exact invVal_congr ht hx (by omega) (by omega)
+  · rw [hy]; exact invVal_congr ht hx1 (by omega) (by omega)
+  · rw [if_neg hx0, hy]; exact invVal_congr ht hxm (by omega) (by omega)
+  · rw [hy]; exact invVal_congr ht hx (by omega) (by omega)
+  · rw [hy]; split_ifs <;> exact invVal_congr ht hx (by omega) (by omega)
+
+
 set_option maxHeartbeats 2000000 in
 theorem holds_succ (t : ℕ) (ht : 20 ≤ t) (ih : holds t) : holds (t + 1) := by
   intro x y b hb
@@ -502,14 +551,13 @@ theorem holds_succ (t : ℕ) (ht : 20 ≤ t) (ih : holds t) : holds (t + 1) := b
       have hx1 : 1 ≤ x := by omega
       let m : Fin 16 := ⟨t % 16, Nat.mod_lt _ (by omega)⟩
       let k : Fin 21 := ⟨t + 1 - x, by omega⟩
+      have hk_eq : k.1 = t + 1 - x := rfl
       let yf : Fin 13 := ⟨y, hy13⟩
       have hm_eq : m.1 = t % 16 := rfl
-      have hk_eq : k.1 = t + 1 - x := rfl
       have hy_eq : yf.1 = y := rfl
       set t₀ := 32 + m.1
       set x₀ := t₀ + 1 - k.1
       have ht16 : t % 16 = t₀ % 16 := by simp [t₀, hm_eq]; omega
-      have ht1_16 : (t + 1) % 16 = (t₀ + 1) % 16 := by simp [t₀, hm_eq]; omega
       have hx16 : x % 16 = x₀ % 16 := by
         have hxt : x = t + 1 - k.1 := by omega
         have hx0t : x₀ = 32 + t % 16 + 1 - k.1 := by simp [x₀, t₀, hm_eq]
@@ -521,21 +569,9 @@ theorem holds_succ (t : ℕ) (ht : 20 ≤ t) (ih : holds t) : holds (t + 1) := b
         have h1 : x = (x - 1) + 1 := by omega
         have h2 : x₀ = (x₀ - 1) + 1 := by omega
         omega
-      have hmain : invVal (t + 1) x y = invVal (t₀ + 1) x₀ yf.1 :=
-        invVal_congr ht1_16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-      have hc : invVal t x y = invVal t₀ x₀ yf.1 :=
-        invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-      have he : invVal t (x + 1) y = invVal t₀ (x₀ + 1) yf.1 :=
-        invVal_congr ht16 hx1_16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-      have hw : invVal t (if x = 0 then 1 else x - 1) y = invVal t₀ (x₀ - 1) yf.1 := by
-        simp only [show x ≠ 0 by omega, ↓reduceIte]
-        exact invVal_congr ht16 hxm1_16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-      have hn : invVal t x (y + 1) = invVal t₀ x₀ (yf.1 + 1) :=
-        invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-      have hs : invVal t x (if y = 0 then 1 else y - 1) = invVal t₀ x₀ (if yf.1 = 0 then 1 else yf.1 - 1) := by
-        by_cases hy0 : y = 0
-        · subst hy0; simp only [hy_eq, ↓reduceIte]; exact invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-        · simp only [hy0, hy_eq, ↓reduceIte]; exact invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
+      obtain ⟨hmain, hc, he, hw, hn, hs⟩ :=
+        iv hy_eq.symm ht16 hx16 hx1_16 hxm1_16 (by omega)
+          (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
       rw [hmain] at hb
       rw [hc, he, hw, hn, hs]
       exact step_front_check m k yf b hb
@@ -562,9 +598,7 @@ theorem holds_succ (t : ℕ) (ht : 20 ≤ t) (ih : holds t) : holds (t + 1) := b
           have hb' : invVal (20 + d.1 + 1) 0 yf.1 = some b := by
             rw [hdt]
             exact hb
-          have hchk : forced (invVal (20 + d.1) 0 y) (invVal (20 + d.1) 1 y)
-              (invVal (20 + d.1) 1 y) (invVal (20 + d.1) 0 (y + 1))
-              (invVal (20 + d.1) 0 (if y = 0 then 1 else y - 1)) b = true :=
+          have hchk : fa0 (20 + d.1) y b = true :=
             step_zero_base_check d yf b hb'
           rw [hdt] at hchk
           exact hchk
@@ -603,7 +637,6 @@ theorem holds_succ (t : ℕ) (ht : 20 ≤ t) (ih : holds t) : holds (t + 1) := b
           set x₀ := t₀ - (20 + d.1)
           have hxt : x = t - (20 + d.1) := by rw [hd]; omega
           have ht16 : t % 16 = t₀ % 16 := by simp [t₀, hm_eq]; omega
-          have ht1_16 : (t + 1) % 16 = (t₀ + 1) % 16 := by simp [t₀, hm_eq]; omega
           have hx16 : x % 16 = x₀ % 16 := by
             have hx0t : x₀ = 48 + t % 16 - (20 + d.1) := by simp [x₀, t₀, hm_eq]
             rw [hxt, hx0t]; omega
@@ -611,21 +644,9 @@ theorem holds_succ (t : ℕ) (ht : 20 ≤ t) (ih : holds t) : holds (t + 1) := b
           have hxm1_16 : (x - 1) % 16 = (x₀ - 1) % 16 := by
             have hx0_1 : 1 ≤ x₀ := by simp [x₀, t₀]; omega
             omega
-          have hmain : invVal (t + 1) x y = invVal (t₀ + 1) x₀ yf.1 :=
-            invVal_congr ht1_16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-          have hc : invVal t x y = invVal t₀ x₀ yf.1 :=
-            invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-          have he : invVal t (x + 1) y = invVal t₀ (x₀ + 1) yf.1 :=
-            invVal_congr ht16 hx1_16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-          have hw : invVal t (if x = 0 then 1 else x - 1) y = invVal t₀ (x₀ - 1) yf.1 := by
-            simp only [hx0, ↓reduceIte]
-            exact invVal_congr ht16 hxm1_16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-          have hn : invVal t x (y + 1) = invVal t₀ x₀ (yf.1 + 1) :=
-            invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-          have hs : invVal t x (if y = 0 then 1 else y - 1) = invVal t₀ x₀ (if yf.1 = 0 then 1 else yf.1 - 1) := by
-            by_cases hy0 : y = 0
-            · subst hy0; simp only [hy_eq, ↓reduceIte]; exact invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-            · simp only [hy0, hy_eq, ↓reduceIte]; exact invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
+          obtain ⟨hmain, hc, he, hw, hn, hs⟩ :=
+            iv hy_eq.symm ht16 hx16 hx1_16 hxm1_16 (by omega)
+              (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
           rw [hmain] at hb
           rw [hc, he, hw, hn, hs]
           exact step_int_boundary_check m d yf b hb
@@ -637,27 +658,14 @@ theorem holds_succ (t : ℕ) (ht : 20 ≤ t) (ih : holds t) : holds (t + 1) := b
           set t₀ := 64 + m.1
           set x₀ := 16 + xm.1
           have ht16 : t % 16 = t₀ % 16 := by simp [t₀, hm_eq]; omega
-          have ht1_16 : (t + 1) % 16 = (t₀ + 1) % 16 := by simp [t₀, hm_eq]; omega
           have hx16 : x % 16 = x₀ % 16 := by simp [x₀, hxm_eq]
           have hx1_16 : (x + 1) % 16 = (x₀ + 1) % 16 := by rw [Nat.add_mod, hx16, ← Nat.add_mod]
           have hxm1_16 : (x - 1) % 16 = (x₀ - 1) % 16 := by
             have hx0_1 : 1 ≤ x₀ := by simp [x₀]; omega
             omega
-          have hmain : invVal (t + 1) x y = invVal (t₀ + 1) x₀ yf.1 :=
-            invVal_congr ht1_16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-          have hc : invVal t x y = invVal t₀ x₀ yf.1 :=
-            invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-          have he : invVal t (x + 1) y = invVal t₀ (x₀ + 1) yf.1 :=
-            invVal_congr ht16 hx1_16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-          have hw : invVal t (if x = 0 then 1 else x - 1) y = invVal t₀ (x₀ - 1) yf.1 := by
-            simp only [hx0, ↓reduceIte]
-            exact invVal_congr ht16 hxm1_16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-          have hn : invVal t x (y + 1) = invVal t₀ x₀ (yf.1 + 1) :=
-            invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-          have hs : invVal t x (if y = 0 then 1 else y - 1) = invVal t₀ x₀ (if yf.1 = 0 then 1 else yf.1 - 1) := by
-            by_cases hy0 : y = 0
-            · subst hy0; simp only [hy_eq, ↓reduceIte]; exact invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
-            · simp only [hy0, hy_eq, ↓reduceIte]; exact invVal_congr ht16 hx16 (by simp [t₀, x₀]; omega) (by simp [t₀, x₀]; omega)
+          obtain ⟨hmain, hc, he, hw, hn, hs⟩ :=
+            ivB hy_eq.symm ht16 hx16 hx1_16 hxm1_16 (by omega) hk22
+              (by simp [t₀, x₀]; omega) (by omega)
           rw [hmain] at hb
           rw [hc, he, hw, hn, hs]
           exact step_int_gt_check m xm yf b hb

@@ -92,7 +92,10 @@ def open_index(path, repo):
     db = sqlite3.connect(path)
     with db:
         db.execute("CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY, value TEXT NOT NULL)")
-        db.execute("CREATE TABLE IF NOT EXISTS file_titles(pr INTEGER PRIMARY KEY, head TEXT NOT NULL, problem TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS file_titles(pr INTEGER PRIMARY KEY, head TEXT NOT NULL, problem TEXT, kind TEXT)")
+        cols = {row[1] for row in db.execute("PRAGMA table_info(file_titles)")}
+        if "kind" not in cols:
+            db.execute("ALTER TABLE file_titles ADD COLUMN kind TEXT")
         for table in ("live", "census"):
             db.execute(f"CREATE TABLE IF NOT EXISTS {table}(pr INTEGER PRIMARY KEY, created TEXT NOT NULL, github_id INTEGER NOT NULL, body TEXT NOT NULL)")
         if meta(db, "repo") not in (None, repo):
@@ -133,9 +136,13 @@ def apply_page(db, table, api, page, cutoff=None):
                 raise ValueError("incomplete GitHub labels")
         record = {"number": n, "title": row["title"], "created_at": row["createdAt"], "head": row.get("headRefOid"), "by": by,
                   "review": review, "moreLabels": more}
-        # The site already understands ordinary titles. Only the others need a file lookup.
-        title_id = re.sub(r"^(proof|disproof|statement|reduction|reduce|step|formalize|Proof)\s*:\s*", "", row["title"]).strip()
-        if row.get("baseRefName") == "main" and row.get("id") and record["head"] and not re.fullmatch(r"[A-Za-z0-9_.'-]{1,200}", title_id):
+        # A standard title (Proof:, Disproof:, Statement:, Reduction:, Step:, …) already names the kind,
+        # including a proof or disproof whose id is a hypothesis step (….R<n>.H<m>). oma.sh titles are only
+        # the problem id, so those pull requests into main still need one file lookup.
+        kind = title_kind(row.get("title"))
+        if kind:
+            record["kind"] = kind
+        elif row.get("baseRefName") == "main" and row.get("id") and record["head"]:
             record["file_node"] = row["id"]
         db.execute(f"INSERT OR REPLACE INTO {table} VALUES (?,?,?,?)",
                    (n, row["createdAt"], int(row["fullDatabaseId"]), json.dumps(record, separators=(",", ":"), ensure_ascii=False)))
@@ -206,6 +213,44 @@ def refresh(db, api, now, full_seconds=420, delta_seconds=420):
         print(f"pending index: full reconciliation will resume ({exc})", file=sys.stderr)
 
 
+def title_kind(title):
+    """Kind named by a standard title, or None when the title is only a problem id."""
+    match = re.match(
+        r"^(proof|disproof|statement|reduction|reduce|step|formalize)\s*:\s*(.*)$",
+        title or "",
+        re.I,
+    )
+    if not match:
+        return None
+    prefix, rest = match[1].lower(), match[2].strip()
+    if prefix in ("statement", "formalize"):
+        return "statement"
+    if prefix in ("reduction", "reduce"):
+        return "reduction"
+    if prefix == "step" or (prefix in ("proof", "disproof") and re.search(r"\.R\d+\.H\d+$", rest)):
+        return "step"
+    if prefix == "disproof":
+        return "disproof"
+    return "proof"
+
+
+def file_kind(path, title=""):
+    """Kind from the changed Lean path. A disproof lives under proofs/ and is told apart only by its title."""
+    match = re.fullmatch(r"(proofs|reductions|statements)/([A-Za-z0-9_.'-]{1,200})\.lean", path or "")
+    if not match:
+        return None
+    folder, name = match[1], match[2]
+    if folder == "statements":
+        return "statement"
+    if folder == "reductions":
+        return "reduction"
+    if re.search(r"\.R\d+\.H\d+$", name):
+        return "step"
+    if re.match(r"^disproof\s*:", title or "", re.I):
+        return "disproof"
+    return "proof"
+
+
 def refresh_file_titles(db, api):
     # Preserve the complete feed when optional reads are slow or rate-limited.
     deadline = time.monotonic() + 25
@@ -214,9 +259,9 @@ def refresh_file_titles(db, api):
     if api.remaining < 200:
         return
     query = """
-        SELECT l.pr, json_extract(l.body, '$.head'), json_extract(l.body, '$.file_node')
+        SELECT l.pr, json_extract(l.body, '$.head'), json_extract(l.body, '$.file_node'), json_extract(l.body, '$.title')
         FROM live l LEFT JOIN file_titles f ON f.pr=l.pr AND f.head=json_extract(l.body, '$.head')
-        WHERE f.pr IS NULL AND json_extract(l.body, '$.file_node') IS NOT NULL"""
+        WHERE (f.pr IS NULL OR f.kind IS NULL) AND json_extract(l.body, '$.file_node') IS NOT NULL"""
     # Reserve the first group for older filings even during a sustained surge.
     # The other seven groups fill in the newest entries used by the desk.
     oldest = db.execute(query + " ORDER BY l.created, l.github_id LIMIT 35").fetchall()
@@ -229,15 +274,17 @@ def refresh_file_titles(db, api):
         if api.remaining < 200 or time.monotonic() + 8 > deadline:
             break
         group = pending[start:start+35]
-        expected = {node: (n, head) for n, head, node in group}
+        expected = {node: (n, head, title) for n, head, node, title in group}
         try:
             with db:
                 for row in api.files(list(expected)):
-                    if not row or expected.get(row["id"]) != (row["number"], row["headRefOid"]):
+                    got = expected.get(row["id"]) if row else None
+                    if not got or got[:2] != (row["number"], row["headRefOid"]):
                         continue
                     if row["state"] != "OPEN" or row["baseRefName"] != "main" or type(row["changedFiles"]) is not int:
                         continue
                     problem = None
+                    kind = ""
                     if row["changedFiles"] == 1:
                         files = row["files"]["nodes"]
                         if len(files) != 1:
@@ -246,7 +293,8 @@ def refresh_file_titles(db, api):
                         match = re.fullmatch(r"(proofs|reductions|statements)/([A-Za-z0-9_.'-]{1,200})\.lean", file["path"])
                         if match and (file["changeType"] == "ADDED" or (match[1] == "proofs" and file["changeType"] == "MODIFIED")):
                             problem = match[2]
-                    db.execute("INSERT OR REPLACE INTO file_titles VALUES (?,?,?)", (row["number"], row["headRefOid"], problem))
+                            kind = file_kind(file["path"], got[2] or "") or ""
+                    db.execute("INSERT OR REPLACE INTO file_titles VALUES (?,?,?,?)", (row["number"], row["headRefOid"], problem, kind))
         except (Deferred, KeyError, TypeError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
             print(f"pending index: file lookups will resume ({exc})", file=sys.stderr)
             break
@@ -257,14 +305,20 @@ def write_rows(db, path):
     with temp.open("w") as output:
         # GitHub orders equal creation timestamps by the underlying PR database ID.
         # Concurrently opened PRs can receive repository numbers in a different order.
-        for body, problem in db.execute("""
-                SELECT l.body, f.problem FROM live l LEFT JOIN file_titles f
+        for body, problem, kind in db.execute("""
+                SELECT l.body, f.problem, f.kind FROM live l LEFT JOIN file_titles f
                 ON f.pr=l.pr AND json_extract(l.body, '$.file_node') IS NOT NULL AND f.head=json_extract(l.body, '$.head')
                 ORDER BY l.created DESC, l.github_id DESC"""):
-            # The publisher reads this field as a problem ID. The index keeps the original title.
+            # The publisher reads title as a problem ID. Kind comes from the file path, before that overwrite.
+            row = json.loads(body)
+            changed = False
+            if kind:
+                row["kind"] = kind
+                changed = True
             if problem is not None:
-                row = json.loads(body)
                 row["title"] = problem
+                changed = True
+            if changed:
                 body = json.dumps(row, separators=(",", ":"), ensure_ascii=False)
             output.write(body + "\n")
     os.replace(temp, path)

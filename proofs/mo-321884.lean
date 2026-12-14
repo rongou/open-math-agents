@@ -7,13 +7,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_321884.main := by
   have hp : ∀ t k, ‖phase E t k‖ = 1 := fun t k => Complex.norm_exp_ofReal_mul_I _
   refine ⟨hp, ?_, ?_⟩
   · intro n t k
-    by_cases h : k < n <;> simp [block,h,hp]
+    unfold block; split_ifs <;> simp [hp]
   intro x hx ε hε
   let f := fun k => 4 * ‖x k‖ ^ 2
   have hf : Summable f := hx.mul_left 4
   have ht := hf.hasSum.tendsto_sum_nat
-  have he := (tendsto_order.mp ht).1 (∑' k, f k - ε) (by linarith)
-  obtain ⟨N,hN⟩ := eventually_atTop.1 he
+  obtain ⟨N,hN⟩ := eventually_atTop.1 ((tendsto_order.mp ht).1 (∑' k, f k - ε) (by linarith))
   refine ⟨N, fun n hn t => ?_⟩
   let g := fun k => if k < n then (0:ℝ) else f k
   have hg0 : ∀ k, 0 ≤ g k := by intro k; dsimp [g,f]; split <;> positivity
@@ -26,9 +25,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_321884.main := by
       have hh := norm_sub_le (x k) (phase E t k * x k)
       rw [norm_mul,hp,one_mul] at hh
       dsimp [f]
-      nlinarith [sq_nonneg (2 * ‖x k‖ - ‖x k - phase E t k * x k‖), mul_nonneg (by linarith : 0 ≤ 2 * ‖x k‖ - ‖x k - phase E t k * x k‖) (by positivity : 0 ≤ 2 * ‖x k‖ + ‖x k - phase E t k * x k‖)]
-  have hs := hg.of_nonneg_of_le (fun k => sq_nonneg _) hb
-  apply lt_of_le_of_lt (hs.tsum_le_tsum hb hg)
+      nlinarith [hh, norm_nonneg (x k), norm_nonneg (x k - phase E t k * x k)]
+  apply lt_of_le_of_lt ((hg.of_nonneg_of_le (fun k => sq_nonneg _) hb).tsum_le_tsum hb hg)
   have eq := hg.sum_add_tsum_nat_add n
   have eq' := hf.sum_add_tsum_nat_add n
   have tail (i : ℕ) : g (i+n) = f (i+n) := by simp [g]
@@ -37,3 +35,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_321884.main := by
   rw [hz,zero_add] at eq
   have hh := hN n hn
   linarith
+

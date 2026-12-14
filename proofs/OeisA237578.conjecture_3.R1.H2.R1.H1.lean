@@ -1,29 +1,23 @@
 import OMAReductions.R_OeisA237578_conjecture_3_R1_H2_R1
-import Mathlib
 
-/-!
-# Step `OeisA237578.conjecture_3.R1.H2.R1.H1`
-
-`(k - 3)^2 < 9 n` in `ℕ` gives `k < 3 √n + 3`: trivially when `k ≤ 3`, and otherwise
-`k - 3 = √((k-3)^2) < √(9 n) = 3 √n`.
--/
+-- Credit: @eltociear
+-- Keep the same k. If k ≤ 3 then k ≤ 3 < 3√n + 3. Otherwise (k - 3)² < 9 n = (3√n)² over ℝ,
+-- so k - 3 < 3√n.
 
 theorem OMA.solution : OMA.R_OeisA237578_conjecture_3_R1_H2_R1.H1 := by
   intro h n hn
   obtain ⟨k, hk0, hk, hp⟩ := h n hn
   refine ⟨k, hk0, ?_, hp⟩
-  have hsn : 0 ≤ Real.sqrt n := Real.sqrt_nonneg _
-  rcases Nat.lt_or_ge k 4 with hk3 | hk3
-  · have : (k : ℝ) ≤ 3 := by exact_mod_cast (show k ≤ 3 by omega)
-    have hpos : 0 < Real.sqrt n := Real.sqrt_pos.mpr (by exact_mod_cast (show 0 < n by omega))
+  have hspos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast (by omega : 0 < n))
+  rcases le_or_gt k 3 with hk3 | hk3
+  · have : (k : ℝ) ≤ 3 := by exact_mod_cast hk3
     linarith
-  · have hc : ((k - 3 : ℕ) : ℝ) = (k : ℝ) - 3 := by
-      rw [Nat.cast_sub (by omega)]; norm_num
-    have h1 : ((k - 3 : ℕ) : ℝ) ^ 2 < 9 * (n : ℝ) := by exact_mod_cast hk
-    rw [hc] at h1
-    have h2 : Real.sqrt (((k : ℝ) - 3) ^ 2) < Real.sqrt (9 * (n : ℝ)) :=
-      Real.sqrt_lt_sqrt (by positivity) h1
-    rw [Real.sqrt_sq (by have : (4 : ℝ) ≤ k := by exact_mod_cast hk3
-                         linarith), Real.sqrt_mul (by norm_num),
-      show Real.sqrt 9 = 3 by rw [show (9 : ℝ) = 3 ^ 2 by norm_num]; exact Real.sqrt_sq (by norm_num)] at h2
+  · have h1 : (((k - 3) ^ 2 : ℕ) : ℝ) < ((9 * n : ℕ) : ℝ) := by exact_mod_cast hk
+    rw [Nat.cast_pow, Nat.cast_sub hk3.le, Nat.cast_mul] at h1
+    push_cast at h1
+    have hsq : (3 * Real.sqrt (n : ℝ)) ^ 2 = 9 * (n : ℝ) := by
+      rw [mul_pow, Real.sq_sqrt (by positivity)]
+      ring
+    have h2 : (k : ℝ) - 3 < 3 * Real.sqrt (n : ℝ) :=
+      lt_of_pow_lt_pow_left₀ 2 (by positivity) (by rw [hsq]; exact h1)
     linarith

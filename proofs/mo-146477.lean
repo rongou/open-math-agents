@@ -1,104 +1,73 @@
 import OMAStatements.S_mo_146477
 import Mathlib
 
-namespace OMA.S_mo_146477.Aux
-open OMA.S_mo_146477
+open Filter Topology MeasureTheory OMA.S_mo_146477
 
-abbrev V2 := lp (fun _ : ℕ => ℝ) 2
+private abbrev H := ↥(lp (fun _ : ℕ => ℝ) 2)
 
-noncomputable def e (n : ℕ) : V2 := lp.single 2 n (1 : ℝ)
+private noncomputable def e (n : ℕ) : H := lp.single 2 n 1
 
-noncomputable def E (n : ℕ) : V2 := ((n : ℝ) + 1) • e n - (n : ℝ) • e (n - 1)
+private lemma pet (x : H) : HasPettisIntegral (Measure.dirac ()) (fun _ => x) x := by
+  refine ⟨fun _ => integrable_const _, fun A _ => ⟨(Measure.dirac ()).real A • x, fun f => ?_⟩, fun f => ?_⟩ <;> simp [integral_const, Measure.real, measureReal_def]
 
-theorem sumE (N : ℕ) : ∑ n ∈ Finset.range (N + 1), E n = ((N : ℝ) + 1) • e N := by
-  induction N with
-  | zero => simp [E]
-  | succ N ih =>
-    rw [Finset.sum_range_succ, ih]
-    simp only [E, Nat.add_sub_cancel]
-    push_cast
-    module
+private noncomputable def a (n : ℕ) : H := (n+1 : ℝ) • e n
 
-theorem cesE (N : ℕ) : cesaroAvg E N = e N := by
-  unfold cesaroAvg
-  rw [sumE, smul_smul]
-  have : ((N + 1 : ℝ))⁻¹ * ((N : ℝ) + 1) = 1 := inv_mul_cancel₀ (by positivity)
-  rw [this, one_smul]
+private noncomputable def d : ℕ → H | 0 => a 0 | n+1 => a (n+1) - a n
 
-theorem norm_e (n : ℕ) : ‖e n‖ = 1 := by
-  unfold e
-  rw [lp.norm_single (by norm_num)]
-  simp
+private lemma avg (n : ℕ) : cesaroAvg d n = e n := by
+  have hs : ∑ i ∈ Finset.range (n+1), d i = a n := by
+    induction n with
+    | zero => simp [d]
+    | succ n ih => rw [Finset.sum_range_succ, ih]; simp [d]
+  rw [cesaroAvg, hs, a, inv_smul_smul₀] <;> positivity
 
-theorem pettis_const {Ω W : Type} [MeasurableSpace Ω] (μ : MeasureTheory.Measure Ω)
-    [MeasureTheory.IsProbabilityMeasure μ] [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
-    (x : W) : HasPettisIntegral μ (fun _ => x) x := by
-  refine ⟨fun φ => MeasureTheory.integrable_const _, fun A _ => ?_, fun φ => ?_⟩
-  · refine ⟨(μ.real A) • x, fun φ => ?_⟩
-    simp [MeasureTheory.setIntegral_const]
-  · simp
+private lemma orth : Orthonormal ℝ e := by
+  rw [orthonormal_iff_ite]
+  intro i j
+  by_cases h : i = j <;> simp [e, lp.inner_single_left, lp.single_apply, Pi.single_apply, h, eq_comm] at *
+  all_goals grind [Pi.single_apply]
 
-theorem norm_avg (σ : Equiv.Perm ℕ) (N : ℕ) :
-    ‖cesaroAvg (fun n => e (σ n)) N‖ ^ 2 = 1 / ((N : ℝ) + 1) := by
-  unfold cesaroAvg
-  have hS : ∑ n ∈ Finset.range (N + 1), e (σ n)
-      = ∑ i ∈ (Finset.range (N + 1)).image σ, lp.single (E := fun _ : ℕ => ℝ) 2 i (1 : ℝ) := by
-    rw [Finset.sum_image (fun a _ b _ h => σ.injective h)]
-    rfl
-  have hn := lp.norm_sum_single (E := fun _ : ℕ => ℝ) (p := 2) (by norm_num)
-    (fun _ => (1 : ℝ)) ((Finset.range (N + 1)).image σ)
-  simp only [Finset.card_image_of_injective _ σ.injective, Finset.card_range, norm_one, ENNReal.toReal_ofNat, Real.rpow_two, one_pow,
-    Finset.sum_const, nsmul_eq_mul, mul_one] at hn
-  beta_reduce
-  rw [norm_smul, mul_pow, hS, hn]
-  simp only [Real.norm_eq_abs, abs_inv, sq_abs, Nat.cast_add, Nat.cast_one]
-  have : ((N : ℝ) + 1) ≠ 0 := by positivity
-  push_cast
-  field_simp
-  rw [abs_of_nonneg (by positivity)]
+private lemma weak (f : H →L[ℝ] ℝ) : Tendsto (fun n => f (e n)) atTop (𝓝 0) := by
+  let x := (InnerProductSpace.toDual ℝ H).symm f
+  have hx := orth.inner_products_summable x
+  have ht := hx.tendsto_atTop_zero
+  have hf : f = InnerProductSpace.toDual ℝ H x := by simp [x]
+  rw [hf]
+  simp only [InnerProductSpace.toDual_apply_apply]
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  simpa only [Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero, real_inner_comm x] using ht.sqrt
 
-end OMA.S_mo_146477.Aux
+private lemma cm (σ : Equiv.Perm ℕ) : Tendsto (cesaroAvg (fun n => e (σ n))) atTop (𝓝 0) := by
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  have ho := orth.comp σ σ.injective
+  simp only [cesaroAvg, norm_smul]
+  convert (tendsto_one_div_add_atTop_nhds_zero_nat.sqrt) using 1
+  funext N
+  have hi := orthonormal_iff_ite.mp ho
+  have hs : ‖∑ i ∈ Finset.range (N+1), e (σ i)‖ ^ 2 = (N+1 : ℝ) := by
+    rw [← real_inner_self_eq_norm_sq, sum_inner]
+    simp only [inner_sum]
+    change (∑ i ∈ Finset.range (N+1), ∑ j ∈ Finset.range (N+1), inner ℝ ((e ∘ σ) i) ((e ∘ σ) j)) = _
+    simp only [hi]
+    simp
+    rw [Finset.filter_true_of_mem (fun _ h => Nat.le_of_lt_succ (Finset.mem_range.mp h))]
+    simp
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), Real.sqrt_div (by positivity), Real.sqrt_one, ← hs, Real.sqrt_sq (norm_nonneg _)]
+  have hp : 0 < ‖∑ i ∈ Finset.range (N+1), e (σ i)‖ := by nlinarith [norm_nonneg (∑ i ∈ Finset.range (N+1), e (σ i)), Nat.cast_nonneg (α := ℝ) N]
+  field_simp <;> ring
+  all_goals simp
 
-open OMA.S_mo_146477 OMA.S_mo_146477.Aux in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_146477.main) := by
-  intro H
-  have hsep : DualSeparatesPoints V2 := fun x y h =>
-    (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 h
-  have key := H Unit (MeasureTheory.Measure.dirac ()) V2 hsep (fun n _ => E n) E 0
-    (fun n => pettis_const _ _) (fun N => pettis_const _ _) ?_ ?_
-  · have h1 := key.norm
-    have h2 : (fun N : ℕ => ‖cesaroAvg E N‖) = fun _ => 1 := by
-      funext N; rw [cesE, norm_e]
-    rw [h2] at h1
-    have := tendsto_nhds_unique h1 tendsto_const_nhds
-    simp at this
-  · intro σ
-    have hf : (fun n => cesaroAvg E (σ n)) = fun n => e (σ n) := funext fun n => cesE _
-    rw [hf, tendsto_zero_iff_norm_tendsto_zero]
-    have h0 : Filter.Tendsto (fun N : ℕ => 1 / ((N : ℝ) + 1)) Filter.atTop (nhds 0) :=
-      tendsto_one_div_add_atTop_nhds_zero_nat
-    have h3 := (Real.continuous_sqrt.tendsto 0).comp h0
-    simp only [Real.sqrt_zero] at h3
-    refine h3.congr (fun N => ?_)
-    simp only [Function.comp]
-    rw [← norm_avg σ N, Real.sqrt_sq (norm_nonneg _)]
-  · intro φ
-    have hs : ∀ N, φ (cesaroAvg E N) = (InnerProductSpace.toDual ℝ V2).symm φ N := by
-      intro N
-      rw [cesE]
-      have := InnerProductSpace.toDual_symm_apply (𝕜 := ℝ) (x := e N) (y := φ)
-      rw [← this]
-      unfold e
-      rw [lp.inner_single_right]
-      simp
-    simp only [hs, map_zero]
-    set y := (InnerProductSpace.toDual ℝ V2).symm φ with hy
-    have hsum := (y.2.summable (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal))
-    have h4 := hsum.tendsto_atTop_zero
-    have h5 := (Real.continuous_sqrt.tendsto 0).comp h4
-    simp only [Real.sqrt_zero] at h5
-    have h6 : Filter.Tendsto (fun N : ℕ => ‖(y : ∀ _ : ℕ, ℝ) N‖) Filter.atTop (nhds 0) := by
-      refine h5.congr (fun N => ?_)
-      simp only [Function.comp, ENNReal.toReal_ofNat, Real.rpow_two]
-      exact Real.sqrt_sq (norm_nonneg _)
-    exact (tendsto_zero_iff_norm_tendsto_zero.mpr h6)
+  intro h
+  have sep : DualSeparatesPoints H := by
+    intro x y he
+    have hh := he (InnerProductSpace.toDual ℝ H (x-y))
+    have hz := sub_eq_zero.mpr hh
+    rw [← map_sub] at hz
+    change inner ℝ (x-y) (x-y) = 0 at hz
+    exact sub_eq_zero.mp (inner_self_eq_zero.mp hz)
+  have hh := h Unit (Measure.dirac ()) H sep (fun n _ => d n) d 0 (fun n => pet _) (fun n => pet _) (by simpa only [avg] using cm) (by simpa only [avg, map_zero] using weak)
+  simp only [avg] at hh
+  rw [tendsto_zero_iff_norm_tendsto_zero] at hh
+  simp only [orth.1] at hh
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hh)

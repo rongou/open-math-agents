@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_314527
+open Finset
 
 open scoped BigOperators
 open OMA.S_mo_314527
@@ -67,10 +68,10 @@ lemma orbit_sum {n : ℕ} (f : Pair n → ℝ) (p : Pair n) :
   have h1 : ∑ p' : Pair n, ∑ σ : Equiv.Perm (Fin n), f (relabelPair σ p') =
       (n.choose 2 : ℝ) * ∑ σ : Equiv.Perm (Fin n), f (relabelPair σ p) := by
     simp_rw [orbit_sum_const f _ p]
-    rw [Finset.sum_const, Finset.card_univ, card_pair, nsmul_eq_mul]
-  rw [← h1, Finset.sum_comm]
+    rw [sum_const, card_univ, card_pair, nsmul_eq_mul]
+  rw [← h1, sum_comm]
   simp_rw [sum_relabel]
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rw [sum_const, card_univ, nsmul_eq_mul]
 
 lemma expected_eq {n : ℕ} (hn : 2 ≤ n) (f g : Pair n → ℝ) :
     expectedRevenue f g = (∑ p, f p) * (∑ p, g p) / (n.choose 2 : ℝ) := by
@@ -81,21 +82,21 @@ lemma expected_eq {n : ℕ} (hn : 2 ≤ n) (f g : Pair n → ℝ) :
     have : 0 < Fintype.card (Equiv.Perm (Fin n)) := Fintype.card_pos
     positivity
   unfold expectedRevenue
-  rw [Finset.sum_comm]
-  simp_rw [← Finset.mul_sum]
+  rw [sum_comm]
+  simp_rw [← mul_sum]
   have : ∀ p : Pair n, f p * ∑ σ : Equiv.Perm (Fin n), g (relabelPair σ p) =
       f p * ((Fintype.card (Equiv.Perm (Fin n)) : ℝ) * (∑ q, g q) / (n.choose 2 : ℝ)) := by
     intro p
     congr 1
     rw [eq_div_iff hN, ← orbit_sum g p, mul_comm]
-  simp_rw [this, ← Finset.sum_mul]
+  simp_rw [this, ← sum_mul]
   field_simp
 
 lemma sum_edgeIndicator {n : ℕ} (G : SimpleGraph (Fin n)) :
     ∑ p, edgeIndicator G p = (G.edgeSet.ncard : ℝ) := by
   classical
   unfold edgeIndicator
-  rw [Finset.sum_boole]
+  rw [sum_boole]
   norm_cast
   rw [← Fintype.card_subtype, ← Nat.card_coe_set_eq, ← Nat.card_eq_fintype_card]
   exact Nat.card_congr
@@ -108,27 +109,27 @@ lemma pair_sum_double {n : ℕ} (F : Sym2 (Fin n) → ℝ) :
     2 * ∑ p : Pair n, F p.val =
       ∑ a : Fin n, ∑ b : Fin n, if a ≠ b then F s(a, b) else 0 := by
   have h1 : ∑ p : Pair n, F p.val =
-      ∑ x ∈ (Finset.univ.offDiag : Finset (Fin n × Fin n)) with x.1 < x.2, F s(x.1, x.2) := by
-    rw [← Finset.sum_sym2_filter_not_isDiag]
+      ∑ x ∈ (univ.offDiag : Finset (Fin n × Fin n)) with x.1 < x.2, F s(x.1, x.2) := by
+    rw [← sum_sym2_filter_not_isDiag]
     symm
-    apply Finset.sum_subtype
+    apply sum_subtype
     intro x
     simp
   have h2 : ∑ a : Fin n, ∑ b : Fin n, (if a ≠ b then F s(a, b) else 0) =
-      ∑ x ∈ (Finset.univ.offDiag : Finset (Fin n × Fin n)), F s(x.1, x.2) := by
-    rw [show (Finset.univ.offDiag : Finset (Fin n × Fin n)) =
-        (Finset.univ ×ˢ Finset.univ).filter (fun x => x.1 ≠ x.2) from by ext x; simp,
-      Finset.sum_filter, Finset.sum_product]
-  have h3 : ∑ x ∈ (Finset.univ.offDiag : Finset (Fin n × Fin n)) with ¬ x.1 < x.2, F s(x.1, x.2) =
-      ∑ x ∈ (Finset.univ.offDiag : Finset (Fin n × Fin n)) with x.1 < x.2, F s(x.1, x.2) := by
-    apply Finset.sum_nbij' Prod.swap Prod.swap
+      ∑ x ∈ (univ.offDiag : Finset (Fin n × Fin n)), F s(x.1, x.2) := by
+    rw [show (univ.offDiag : Finset (Fin n × Fin n)) =
+        (univ ×ˢ univ).filter (fun x => x.1 ≠ x.2) from by ext x; simp,
+      sum_filter, sum_product]
+  have h3 : ∑ x ∈ (univ.offDiag : Finset (Fin n × Fin n)) with ¬ x.1 < x.2, F s(x.1, x.2) =
+      ∑ x ∈ (univ.offDiag : Finset (Fin n × Fin n)) with x.1 < x.2, F s(x.1, x.2) := by
+    apply sum_nbij' Prod.swap Prod.swap
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_offDiag, Finset.mem_univ, true_and] at hx ⊢
+      simp only [mem_filter, mem_offDiag, mem_univ, true_and] at hx ⊢
       refine ⟨fun h => hx.1 h.symm, ?_⟩
       simp only [Prod.fst_swap, Prod.snd_swap]
       exact lt_of_le_of_ne (not_lt.mp hx.2) (fun h => hx.1 h.symm)
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_offDiag, Finset.mem_univ, true_and] at hx ⊢
+      simp only [mem_filter, mem_offDiag, mem_univ, true_and] at hx ⊢
       refine ⟨fun h => hx.1 h.symm, ?_⟩
       simp only [Prod.fst_swap, Prod.snd_swap]
       exact not_lt.mpr hx.2.le
@@ -137,11 +138,11 @@ lemma pair_sum_double {n : ℕ} (F : Sym2 (Fin n) → ℝ) :
     · intro x _
       simp only [Prod.fst_swap, Prod.snd_swap]
       exact congrArg F Sym2.eq_swap
-  rw [h2, ← Finset.sum_filter_add_sum_filter_not _ (fun x : Fin n × Fin n => x.1 < x.2), h3, h1]
+  rw [h2, ← sum_filter_add_sum_filter_not _ (fun x : Fin n × Fin n => x.1 < x.2), h3, h1]
   ring
 
 def sz {n k : ℕ} (c : Fin n → Fin k) (i : Fin k) : ℕ :=
-  (Finset.univ.filter (fun x => c x = i)).card
+  (univ.filter (fun x => c x = i)).card
 
 lemma mono_double {n k : ℕ} (c : Fin n → Fin k) :
     2 * ∑ p : Pair n, monoIndicator c p = ∑ i, (sz c i : ℝ) ^ 2 - n := by
@@ -158,25 +159,25 @@ lemma mono_double {n k : ℕ} (c : Fin n → Fin k) :
       by_cases h' : c a = c b
       · simp [h', h]
       · simp [h', Ne.symm h']
-  simp_rw [hpt, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, if_true,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one, Finset.sum_boole]
+  simp_rw [hpt, sum_sub_distrib, sum_ite_eq, mem_univ, if_true,
+    sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one, sum_boole]
   congr 1
-  rw [← Finset.sum_fiberwise Finset.univ c (fun a => ((Finset.univ.filter fun b => c b = c a).card : ℝ))]
-  apply Finset.sum_congr rfl
+  rw [← sum_fiberwise univ c (fun a => ((univ.filter fun b => c b = c a).card : ℝ))]
+  apply sum_congr rfl
   intro i _
   rw [sq]
-  rw [Finset.sum_congr rfl (g := fun _ => (sz c i : ℝ))]
-  · rw [Finset.sum_const, nsmul_eq_mul]
+  rw [sum_congr rfl (g := fun _ => (sz c i : ℝ))]
+  · rw [sum_const, nsmul_eq_mul]
     rfl
   · intro a ha
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
+    simp only [mem_filter, mem_univ, true_and] at ha
     rw [ha]
     rfl
 
 lemma sz_sum {n k : ℕ} (c : Fin n → Fin k) : ∑ i, (sz c i : ℝ) = n := by
-  have := Finset.card_eq_sum_card_fiberwise (s := (Finset.univ : Finset (Fin n)))
-    (t := (Finset.univ : Finset (Fin k))) (f := c) (fun _ _ => Finset.mem_univ _)
-  rw [Finset.card_univ, Fintype.card_fin] at this
+  have := card_eq_sum_card_fiberwise (s := (univ : Finset (Fin n)))
+    (t := (univ : Finset (Fin k))) (f := c) (fun _ _ => mem_univ _)
+  rw [card_univ, Fintype.card_fin] at this
   unfold sz
   exact_mod_cast this.symm
 
@@ -188,14 +189,14 @@ lemma part1 {n k : ℕ} (hk : 0 < k) (i : Fin k) :
   have h := Nat.count_modEq_card (b := n) hk i.val
   rw [Nat.mod_eq_of_lt i.2] at h
   rw [← h, Nat.count_eq_card_filter_range, Fintype.card_subtype]
-  apply Finset.card_bij (fun x _ => x.val)
+  apply card_bij (fun x _ => x.val)
   · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range] at hx ⊢
+    simp only [mem_filter, mem_univ, true_and, mem_range] at hx ⊢
     exact ⟨x.2, (hcol x).1 hx⟩
   · intro a _ b _ h
     exact Fin.ext h
   · intro y hy
-    simp only [Finset.mem_filter, Finset.mem_range] at hy
+    simp only [mem_filter, mem_range] at hy
     exact ⟨⟨y, hy.1⟩, by simpa using (hcol ⟨y, hy.1⟩).2 hy.2, rfl⟩
 
 lemma sq_bound (s q : ℕ) : (2 * (q : ℝ) + 1) * s - q * (q + 1) ≤ (s : ℝ) ^ 2 := by
@@ -223,10 +224,10 @@ lemma mono_le {n k : ℕ} (hk : 0 < k) (c : Fin n → Fin k) :
     split_ifs <;> push_cast <;> ring
   calc ∑ i, (sz (color (n := n) hk) i : ℝ) ^ 2
       = ∑ i, ((2 * (q : ℝ) + 1) * sz (color (n := n) hk) i - q * (q + 1)) :=
-        Finset.sum_congr rfl (fun i _ => hcol i)
+        sum_congr rfl (fun i _ => hcol i)
     _ = ∑ i, ((2 * (q : ℝ) + 1) * sz c i - q * (q + 1)) := by
-        simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, sz_sum]
-    _ ≤ ∑ i, (sz c i : ℝ) ^ 2 := Finset.sum_le_sum (fun i _ => sq_bound _ _)
+        simp only [sum_sub_distrib, ← mul_sum, sz_sum]
+    _ ≤ ∑ i, (sz c i : ℝ) ^ 2 := sum_le_sum (fun i _ => sq_bound _ _)
 
 end OMA.P314527
 
@@ -241,7 +242,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_314527.main := by
       2 * (∑ p : Pair n, monoIndicator c p) - (n.choose 2 : ℝ) := by
     intro c
     unfold edgeRevenue
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, card_pair,
+    rw [sum_sub_distrib, ← mul_sum, sum_const, card_univ, card_pair,
       nsmul_eq_mul, mul_one]
   refine ⟨fun i => part1 hk i, ?_, ?_⟩
   · intro G hG

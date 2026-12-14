@@ -17,11 +17,9 @@ private theorem TensorProduct.inductionOn {R M N : Type*} [CommSemiring R]
 
 /- Adapted from AxiomMath/Stacks, commit f56a316d, Apache-2.0. -/
 
-
 section Worker3External1
 
 /- StacksFrontier.RingTheory.TensorProduct.IsBaseChangeSpan -/
-
 
 /-!
 # A base change is spanned by the image of its source
@@ -33,8 +31,6 @@ spans `N` over `S`.
 
 * `IsBaseChange.span_range_eq_top`: the image of `M` spans the base change `N` over `S`.
 -/
-
-
 
 namespace IsBaseChange
 
@@ -50,14 +46,11 @@ theorem span_range_eq_top {R S M N : Type*} [CommRing R] [CommRing S] [Algebra R
 
 end IsBaseChange
 
-
 end Worker3External1
-
 
 section Worker3External2
 
 /- StacksFrontier.RingTheory.DeRham.Basic -/
-
 
 open ExteriorAlgebra
 namespace DeRhamBaseChange
@@ -232,14 +225,11 @@ lemma isBaseChange_exteriorPower {n : ℕ} {f : M →ₗ[R] N} (hf : IsBaseChang
 end BaseChange
 end DeRhamBaseChange
 
-
 end Worker3External2
-
 
 section Worker3External3
 
 /- StacksFrontier.LinearAlgebra.ExteriorPower.Localization -/
-
 
 /-!
 # Exterior powers of a localized module
@@ -291,7 +281,6 @@ algebra `⋀_{Rₛ}(M')` as a whole; only the individual homogeneous pieces are 
 * [Stacks Project, Tag 00DL](https://stacks.math.columbia.edu/tag/00DL)
 * [Stacks Project, Tag 0C6F](https://stacks.math.columbia.edu/tag/0C6F)
 -/
-
 
 noncomputable section
 
@@ -347,14 +336,11 @@ instance IsLocalization.isLocalizedModule_exteriorPowerMap (S : Submonoid R)
 
 end
 
-
 end Worker3External3
-
 
 section Worker3External4
 
 /- StacksFrontier.LinearAlgebra.ExteriorAlgebra.Prod -/
-
 
 open scoped DirectSum
 variable {R : Type*} [CommRing R]
@@ -441,14 +427,11 @@ theorem blockProj_blockIncl (n : ℕ)
     DirectSum.toModule_lof]
   simp only [h, dif_pos]
 
-
 end Worker3External4
-
 
 section Worker3External5
 
 /- StacksFrontier.LinearAlgebra.ExteriorPower.Prod -/
-
 
 /-!
 # The exterior algebra and the exterior powers of a direct sum
@@ -463,8 +446,6 @@ isomorphic as an algebra to the Koszul-signed graded tensor product `Λ M ⊗̂ 
 * `exteriorPower.prodEquivDirectSum`: the `R`-linear isomorphism
   `⋀ⁿ (M × N) ≃ ⨁_{p + q = n} ⋀ᵖ M ⊗ ⋀^q N`.
 -/
-
-
 
 open scoped DirectSum TensorProduct
 
@@ -927,44 +908,13 @@ noncomputable def prodEquivDirectSum (n : ℕ) :
   LinearEquiv.ofBijective (prodToDirectSum n)
     ⟨prodToDirectSum_injective n, prodToDirectSum_surjective n⟩
 
-/-- `prodEquivDirectSum` is given by `prodToDirectSum`. -/
-theorem prodEquivDirectSum_apply (n : ℕ) (x : ⋀[R]^n (M × N)) :
-    prodEquivDirectSum (N := N) n x = prodToDirectSum n x :=
-  rfl
-
-/-- The inverse of `prodEquivDirectSum` sends the block generator `lof ⟨(p, q), h⟩ (a ⊗ b)` to the
-product of the two embedded factors `(Λ inl) ↑a * (Λ inr) ↑b`. -/
-theorem prodEquivDirectSum_symm_lof_tmul_coe (n p q : ℕ) (h : p + q = n)
-    (a : (⋀[R]^p M)) (b : (⋀[R]^q N)) :
-    (((prodEquivDirectSum (R := R) (M := M) (N := N) n).symm
-          (DirectSum.lof R {pq : ℕ × ℕ // pq.1 + pq.2 = n}
-            (fun pq => TensorProduct R (⋀[R]^pq.1.1 M) (⋀[R]^pq.1.2 N))
-            ⟨(p, q), h⟩ (a ⊗ₜ[R] b)) : ⋀[R]^n (M × N)) : ExteriorAlgebra R (M × N))
-      = (ExteriorAlgebra.map (LinearMap.inl R M N)) (a : ExteriorAlgebra R M)
-          * (ExteriorAlgebra.map (LinearMap.inr R M N)) (b : ExteriorAlgebra R N) := by
-  set y := DirectSum.lof R {pq : ℕ × ℕ // pq.1 + pq.2 = n}
-    (fun pq => TensorProduct R (⋀[R]^pq.1.1 M) (⋀[R]^pq.1.2 N)) ⟨(p, q), h⟩ (a ⊗ₜ[R] b) with hy
-  have hmem := prodDecomposition_symm_lof_tmul_mem (R := R) n p q h a b
-  rw [← hy] at hmem
-  have hsymm : ((prodEquivDirectSum (R := R) (M := M) (N := N) n).symm y)
-      = ⟨prodDecomposition.symm (blockIncl (R := R) n
-          (fun pq => TensorProduct R (⋀[R]^pq.1 M) (⋀[R]^pq.2 N)) y), hmem⟩ := by
-    apply (prodEquivDirectSum (R := R) (M := M) (N := N) n).injective
-    rw [LinearEquiv.apply_symm_apply, prodEquivDirectSum_apply,
-      prodToDirectSum_symm_blockIncl n y hmem]
-  rw [hsymm]
-  exact prodDecomposition_symm_lof_tmul n p q h a b
-
 end exteriorPower
 
-
 end Worker3External5
-
 
 section Worker3External6
 
 /- StacksFrontier.LinearAlgebra.ExteriorPower.VanishingOfSpan -/
-
 
 /-!
 # Exterior powers of a module spanned by few elements
@@ -1010,14 +960,11 @@ end exteriorPower
 
 end
 
-
 end Worker3External6
-
 
 section Worker3External7
 
 /- StacksFrontier.LinearAlgebra.ExteriorPower.ProdInvertible -/
-
 
 /-!
 # Exterior powers of a product with an invertible module
@@ -1172,14 +1119,11 @@ end exteriorPower
 
 end
 
-
 end Worker3External7
-
 
 section Worker3External8
 
 /- StacksFrontier.Examples.Algebra.RankOneSumNotLocallyFree.EulerClass -/
-
 
 /-!
 # Multiplication by `1 + t` on sequences modulo two
@@ -1210,8 +1154,6 @@ module `Q` with `R ^ n × Q ≃ R ^ (n + 1) × P'` has vanishing mod-two Euler c
   `shiftAdd^[n + 1] b` for a sequence `b` vanishing from `N` on, then `∑ k < N + 1, a k = 0` in
   `ZMod 2`.
 -/
-
-
 
 namespace Stacks.Examples
 
@@ -1391,14 +1333,11 @@ end ModTwoInvariant
 
 end Stacks.Examples
 
-
 end Worker3External8
-
 
 section Worker3External9
 
 /- StacksFrontier.Examples.Algebra.RankOneSumNotLocallyFree.Koszul -/
-
 
 /-!
 # The mod-two Euler class of a product of invertible ideals
@@ -1420,8 +1359,6 @@ and the right side is the value of `φ` on `B ⧸ J j`. This is the Koszul compl
 * `Stacks.Examples.ModTwoInvariant.subsingleton_exteriorPower_idealPi`: `⋀^k (Q j) = 0` for
   `j < k`.
 -/
-
-
 
 namespace Stacks.Examples
 
@@ -1582,7 +1519,6 @@ theorem sum_exteriorPower_idealPi_tensor (m : ℕ)
 end ModTwoInvariant
 
 end Stacks.Examples
-
 
 end Worker3External9
 
@@ -1966,7 +1902,6 @@ end NonZeroDivisor
 
 /-- The ideal `(u_i - 1, v_i)` of the rational point `(1, 0)` on the `i`-th circle. -/
 noncomputable def pointIdeal (i : σ) : Ideal (torus σ) := Ideal.span {u i - 1, v i}
-
 
 /-- **An ideal dividing a principal ideal generated by a nonzerodivisor is invertible.** If
 `I * J = (a)` with `a` a nonzerodivisor, then `I` is an invertible `R`-module: in `R[1/a]` the
@@ -2572,7 +2507,6 @@ theorem not_isLocallyFree_pointSum_of_obstruction (hobs : CircleObstruction) :
 
 end Stacks.Examples.CircleTorus
 
-
 open scoped TensorProduct
 open OMA.S_mo_155224
 open TensorProduct.AlgebraTensorModule
@@ -2686,7 +2620,6 @@ theorem disproof_of_small_counterexample {A B M : Type} [CommRing A] [CommRing B
   exact hnot (pullback_locally_free eA (AddEquiv.ulift : M' ≃+ M) (fun _ _ => rfl)
     (descent A' B' M' (Module.Free.of_equiv (σ' := eB.toRingHom) et)))
 
-
 end Worker6Mo155224
 
 namespace Stacks.Examples.CircleTorus
@@ -2709,7 +2642,6 @@ theorem disproof_of_obstruction (h : CircleObstruction) :
     (not_isLocallyFree_pointSum_of_obstruction h)
 
 end Stacks.Examples.CircleTorus
-
 
 section Worker3FiniteCircle
 open scoped TensorProduct nonZeroDivisors Pointwise
@@ -2795,19 +2727,6 @@ theorem evalAt_v_of_not_mem {j : σ} (h : j ∉ S) : evalAt S (v j) = v ⟨j, h�
 
 variable (S)
 
-/-- The inclusion of the remaining coordinates is a section of `evalAt S`. -/
-theorem evalAt_comp_torusMap_val :
-    (evalAt S).comp (torusMap (Subtype.val : {j : σ // j ∉ S} → σ)) = AlgHom.id ℚ _ := by
-  refine algHom_ext (fun j => ?_) (fun j => ?_)
-  · rw [AlgHom.comp_apply, torusMap_u, evalAt_u_of_not_mem j.2, AlgHom.id_apply]
-  · rw [AlgHom.comp_apply, torusMap_v, evalAt_v_of_not_mem j.2, AlgHom.id_apply]
-
-theorem evalAt_surjective : Function.Surjective (evalAt S) := fun y =>
-  ⟨torusMap Subtype.val y, by
-    rw [← AlgHom.comp_apply, evalAt_comp_torusMap_val, AlgHom.id_apply]⟩
-
-/-- **The kernel of evaluation at the point** is the sum of the ideals of the point in the
-coordinates indexed by `S`. -/
 theorem ker_evalAt : RingHom.ker (evalAt S) = ⨆ j ∈ S, pointIdeal j := by
   have hu : ∀ j ∈ S, u j - 1 ∈ ⨆ j ∈ S, pointIdeal j := fun j hj =>
     le_iSup₂ (f := fun j (_ : j ∈ S) => pointIdeal j) j hj (u_sub_one_mem_pointIdeal j)
@@ -2869,7 +2788,6 @@ theorem pointIdealSum_saturated (S : Set σ) {i : σ} (hi : i ∉ S) {x : torus 
   have hxzero : evalAt S x = 0 :=
     (mem_nonZeroDivisors_iff_left.mp hreg) (evalAt S x) hzero
   exact hker.symm ▸ RingHom.mem_ker.mpr hxzero
-
 
 end Stacks.Examples.CircleTorus
 
@@ -3136,7 +3054,6 @@ exist a natural number `r` and elements `a₀, …, aᵣ ∈ A` such that
 
 section
 
-
 open Filter
 
 variable {A : Type*} [AddCommGroup A]
@@ -3163,12 +3080,6 @@ theorem IsNumericalPolynomial.const (c : A) : IsNumericalPolynomial (fun _ : ℤ
 theorem IsNumericalPolynomial.zero : IsNumericalPolynomial (fun _ : ℤ => (0 : A)) :=
   .const 0
 
-/-- For any tuple of coefficients `a : Fin (r + 1) → A`, the function
-`n ↦ ∑_{i=0}^{r} (n choose i) • a i` is itself a numerical polynomial. -/
-theorem IsNumericalPolynomial.binomial_sum (r : ℕ) (a : Fin (r + 1) → A) :
-    IsNumericalPolynomial fun n : ℤ => ∑ i : Fin (r + 1), Ring.choose n i • a i :=
-  ⟨r, a, .of_forall fun _ => rfl⟩
-
 end
 
 /-!
@@ -3176,29 +3087,6 @@ end
 -/
 
 section
-
-open Filter in
-/-- `f : ℤ → A` is a numerical polynomial iff there are a degree bound `r` and coefficients
-`a : Fin (r+1) → A` such that `f n = ∑ i, Ring.choose n i • a i` for all sufficiently large
-integers `n`. -/
-theorem isNumericalPolynomial_iff {A : Type*} [AddCommGroup A] (f : ℤ → A) :
-    IsNumericalPolynomial f ↔
-      ∃ (r : ℕ) (a : Fin (r + 1) → A),
-        ∀ᶠ (n : ℤ) in atTop, f n = ∑ i : Fin (r + 1), Ring.choose n (i : ℕ) • a i :=
-  Iff.rfl
-
-/-- Numerical polynomials are functorial: if `φ : A →+ A'` is a homomorphism of abelian groups
-and `f : ℤ → A` is a numerical polynomial, then `n ↦ φ (f n)` is a numerical polynomial valued in
-`A'`. -/
-theorem numerical_polynomial_functorial
-    {A A' : Type*} [AddCommGroup A] [AddCommGroup A']
-    (φ : A →+ A') (f : ℤ → A) (hf : IsNumericalPolynomial f) :
-    IsNumericalPolynomial (fun n => φ (f n)) := by
-  rw [isNumericalPolynomial_iff] at hf ⊢
-  obtain ⟨r, a, hN⟩ := hf
-  refine ⟨r, fun i => φ (a i), ?_⟩
-  filter_upwards [hN] with n hn
-  simp only [hn, map_sum, map_zsmul]
 
 end
 
@@ -3213,32 +3101,6 @@ def IsNP' {A : Type*} [AddCommGroup A] (f : ℤ → A) : Prop :=
   ∃ (m : ℕ) (c : ℕ → A), ∀ᶠ n in Filter.atTop,
     f n = ∑ i ∈ Finset.range m, Ring.choose n i • c i
 
-/-- `IsNumericalPolynomial` agrees with its `Finset.range`-based reformulation `IsNP'`. -/
-theorem isNP'_iff {A : Type*} [AddCommGroup A] (f : ℤ → A) :
-    IsNumericalPolynomial f ↔ IsNP' f := by
-  rw [isNumericalPolynomial_iff]
-  constructor
-  · rintro ⟨r, a, ha⟩
-    refine ⟨r + 1, fun i => if h : i < r + 1 then a ⟨i, h⟩ else 0, ?_⟩
-    filter_upwards [ha] with n hn
-    rw [hn, ← Fin.sum_univ_eq_sum_range
-      (fun i => Ring.choose n i • (if h : i < r + 1 then a ⟨i, h⟩ else 0)) (r + 1)]
-    exact Finset.sum_congr rfl fun i _ => by simp [i.isLt]
-  · rintro ⟨m, c, hc⟩
-    refine ⟨m, fun i => if (i : ℕ) < m then c (i : ℕ) else 0, ?_⟩
-    filter_upwards [hc] with n hn
-    rw [hn, Fin.sum_univ_eq_sum_range
-      (fun i => Ring.choose n i • (if i < m then c i else 0)) (m + 1), Finset.sum_range_succ]
-    simp only [lt_irrefl, ite_false, smul_zero, add_zero]
-    exact Finset.sum_congr rfl fun i hi => by simp [Finset.mem_range.mp hi]
-
-/-- Closure of `IsNP'` under eventual equality. -/
-theorem IsNP'.congr_eventuallyEq {A : Type*} [AddCommGroup A] {f g : ℤ → A}
-    (h : f =ᶠ[Filter.atTop] g) (hg : IsNP' g) : IsNP' f := by
-  obtain ⟨m, c, hc⟩ := hg
-  exact ⟨m, c, by filter_upwards [h, hc] with n h1 h2 using h1.trans h2⟩
-
-/-- A constant function is numerical (`IsNP'`). -/
 theorem IsNP'.const {A : Type*} [AddCommGroup A] (c : A) :
     IsNP' (fun _ : ℤ => c) :=
   ⟨1, fun _ => c, .of_forall fun _ => by simp⟩
@@ -3268,67 +3130,7 @@ theorem IsNP'.add {A : Type*} [AddCommGroup A] {f g : ℤ → A}
     ← Finset.sum_add_distrib]
   simp only [smul_add]
 
-/-- Shifting the binomial index by one preserves `IsNP'`: the function
-`n ↦ ∑_{i<m} (n choose (i+1)) • c i` is numerical. -/
-theorem IsNP'.shift {A : Type*} [AddCommGroup A] (m : ℕ) (c : ℕ → A) :
-    IsNP' (fun n => ∑ i ∈ Finset.range m, Ring.choose n (i + 1) • c i) := by
-  refine ⟨m + 1, fun j => if j = 0 then 0 else c (j - 1), ?_⟩
-  filter_upwards with n
-  simp [Finset.sum_range_succ']
-
-/-- The Pascal antidifference identity, summed: the backward difference (in the
-upper argument) of `n ↦ ∑_{i<m} (n choose (i+1)) • c i` is
-`n ↦ ∑_{i<m} (n choose i) • c i`. -/
-theorem sum_pascal_diff {A : Type*} [AddCommGroup A] (n : ℤ) (m : ℕ) (c : ℕ → A) :
-    (∑ i ∈ Finset.range m, Ring.choose (n + 1) (i + 1) • c i)
-      - (∑ i ∈ Finset.range m, Ring.choose n (i + 1) • c i)
-      = ∑ i ∈ Finset.range m, Ring.choose n i • c i := by
-  rw [← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun i _ => by rw [Ring.choose_succ_succ n i, add_smul]; abel
-
-/-- If `g n = g (n - 1)` for all `n ≥ N`, then `g n = g (N - 1)` for all `n ≥ N - 1`. -/
-theorem eventually_const_of_diff_zero {A : Type*} [AddCommGroup A] (g : ℤ → A)
-    (N : ℤ) (h : ∀ n ≥ N, g n = g (n - 1)) :
-    ∀ n ≥ N - 1, g n = g (N - 1) := by
-  intro n hn
-  induction n, hn using Int.leInduction with
-  | base => rfl
-  | succ k hk ih => rw [← ih, h (k + 1) (by omega), add_sub_cancel_right]
-
-/-- Let `A` be an abelian group and `f : ℤ → A`. If the backward difference
-`n ↦ f n - f (n - 1)` is a numerical polynomial, then so is `f`. -/
-theorem main_00JZ {A : Type*} [AddCommGroup A] (f : ℤ → A)
-    (hdiff : IsNumericalPolynomial (fun n => f n - f (n - 1))) :
-    IsNumericalPolynomial f := by
-  rw [isNP'_iff] at hdiff ⊢
-  obtain ⟨m, c, hc⟩ := hdiff
-  rw [Filter.eventually_atTop] at hc
-  obtain ⟨N, hN⟩ := hc
-  set g : ℤ → A := fun n => f n - ∑ i ∈ Finset.range m, Ring.choose (n + 1) (i + 1) • c i
-    with hg
-  have hdiffg : ∀ n ≥ N, g n = g (n - 1) := by
-    intro n hn
-    simp only [hg, sub_add_cancel]
-    rw [sub_eq_sub_iff_sub_eq_sub]
-    exact (hN n hn).trans (sum_pascal_diff n m c).symm
-  have hfeq : ∀ n ≥ N - 1, f n
-      = g (N - 1) + ∑ i ∈ Finset.range m, Ring.choose (n + 1) (i + 1) • c i := by
-    intro n hn
-    have := eventually_const_of_diff_zero g N hdiffg n hn
-    simp only [hg] at this ⊢
-    rw [← this]
-    abel
-  refine IsNP'.congr_eventuallyEq (g := fun n => (g (N - 1))
-    + ((∑ i ∈ Finset.range m, Ring.choose n i • c i)
-      + (∑ i ∈ Finset.range m, Ring.choose n (i + 1) • c i))) ?_ ?_
-  · exact Filter.eventually_atTop.2 ⟨N - 1, fun n hn => by
-      rw [hfeq n hn, eq_add_of_sub_eq (sum_pascal_diff n m c)]⟩
-  · have hbase : IsNP' (fun n => ∑ i ∈ Finset.range m, Ring.choose n i • c i) :=
-      ⟨m, c, .of_forall fun _ => rfl⟩
-    exact (IsNP'.const _).add (hbase.add (IsNP'.shift m c))
-
 end
-
 
 end Worker3EulerSource22
 
@@ -3404,7 +3206,6 @@ is Noetherian, each `M_n` is a finite `S_0`-module, giving `φ : ℤ → K'_0(S_
   `zsmul`.
 -/
 
-
 -- needed file-wide: `FinModule.cls_eq_of_linearEquiv`, `FinModule.cls_add_of_ses`,
 -- `KPrime0.hom_ext`, `xpow_four_term_class` and `hilbertFun_xpow_step_identity` all rewrite
 -- through the `FinModule`/`KPrime0` quotient wrappers and the graded-piece subgroup coercions,
@@ -3429,11 +3230,9 @@ structure FinModule (R : Type u) [Ring R] where
 
 namespace FinModule
 
-
 instance {R : Type u} [Ring R] (M : FinModule R) : AddCommGroup M.carrier := M.addCommGroup
 instance {R : Type u} [Ring R] (M : FinModule R) : Module R M.carrier := M.module
 instance {R : Type u} [Ring R] (M : FinModule R) : Module.Finite R M.carrier := M.finite
-
 
 variable (R : Type u) [Ring R]
 
@@ -3474,90 +3273,6 @@ def FinModule.cls {R : Type u} [Ring R] (N : FinModule R) : KPrime0 R :=
 
 /-! ### Correctness statements characterizing `K'_0(R)` -/
 
-/-- Correctness (isomorphism invariance): isomorphic finite modules have equal
-classes in `K'_0(R)`. -/
-theorem FinModule.cls_eq_of_linearEquiv {R : Type u} [Ring R] (N N' : FinModule R)
-    (e : N.carrier ≃ₗ[R] N'.carrier) : N.cls = N'.cls := by
-  change (QuotientAddGroup.mk (FreeAbelianGroup.of N) :
-    FreeAbelianGroup (FinModule R) ⧸ FinModule.relSubgroup R) =
-      QuotientAddGroup.mk (FreeAbelianGroup.of N')
-  rw [← sub_eq_zero, ← QuotientAddGroup.mk_sub, QuotientAddGroup.eq_zero_iff]
-  exact AddSubgroup.subset_closure (FinModule.Rel.iso N N' e)
-
-/-- Correctness (additivity): a short exact sequence `0 → N' → N → N'' → 0` of
-finite `R`-modules induces `[N] = [N'] + [N'']` in `K'_0(R)`. -/
-theorem FinModule.cls_add_of_ses {R : Type u} [Ring R] (N N' N'' : FinModule R)
-    (f : N'.carrier →ₗ[R] N.carrier) (g : N.carrier →ₗ[R] N''.carrier) (hf : Function.Injective f)
-    (hg : Function.Surjective g) (hexact : LinearMap.range f = LinearMap.ker g) :
-    N.cls = N'.cls + N''.cls := by
-  let q : FreeAbelianGroup (FinModule R) →+ KPrime0 R :=
-    QuotientAddGroup.mk' (FinModule.relSubgroup R)
-  have hmem :
-      FreeAbelianGroup.of N - (FreeAbelianGroup.of N' + FreeAbelianGroup.of N'') ∈
-        FinModule.relSubgroup R := by
-    rw [sub_add_eq_sub_sub]
-    exact AddSubgroup.subset_closure (FinModule.Rel.ses N N' N'' f g hf hg hexact)
-  change q (FreeAbelianGroup.of N) = q (FreeAbelianGroup.of N') + q (FreeAbelianGroup.of N'')
-  apply sub_eq_zero.mp
-  rw [← map_add, ← map_sub]
-  exact (QuotientAddGroup.eq_zero_iff _).mpr hmem
-
-/-- A finite `R`-module with trivial (subsingleton) carrier has class `0` in
-`K'_0(R)`: apply additivity to the short exact sequence `0 → N → N → N → 0` with
-zero maps, giving `[N] = [N] + [N]`, hence `[N] = 0`. -/
-theorem FinModule.cls_zero_of_subsingleton {R : Type u} [Ring R] (N : FinModule R)
-    [Subsingleton N.carrier] : N.cls = 0 := by
-  have h :=
-    FinModule.cls_add_of_ses N N N (0 : N.carrier →ₗ[R] N.carrier) (0 : N.carrier →ₗ[R] N.carrier)
-      ?_ ?_ ?_
-  · have hsum : N.cls + N.cls = N.cls := h.symm
-    simpa using add_right_cancel (a := N.cls) (b := N.cls) (c := 0) (by simpa using hsum)
-  · intro a b _; exact Subsingleton.elim a b
-  · intro a; exact ⟨0, Subsingleton.elim _ _⟩
-  · ext x; simp [Subsingleton.elim x 0]
-
-/-- Correctness (universal property — existence): for any abelian group `A`, an
-additive function on finite `R`-modules (an assignment `N ↦ a N` that is
-isomorphism invariant and satisfies `a N = a N' + a N''` for short exact
-sequences) factors through a group homomorphism `K'_0(R) → A`. -/
-theorem KPrime0.universalProperty_existence {R : Type u} [Ring R] {A : Type*} [AddCommGroup A]
-    (a : FinModule R → A)
-    (hiso : ∀ (N N' : FinModule R), (N.carrier ≃ₗ[R] N'.carrier) → a N = a N')
-    (hses :
-      ∀ (N N' N'' : FinModule R) (f : N'.carrier →ₗ[R] N.carrier)
-        (g : N.carrier →ₗ[R] N''.carrier),
-        Function.Injective f →
-          Function.Surjective g → LinearMap.range f = LinearMap.ker g → a N = a N' + a N'') :
-    ∃ φ : KPrime0 R →+ A, ∀ N : FinModule R, φ N.cls = a N := by
-  -- Lift `a` to a hom out of the free abelian group.
-  let F : FreeAbelianGroup (FinModule R) →+ A := FreeAbelianGroup.lift a
-  -- Show the relation subgroup is contained in the kernel of `F`.
-  have hker : FinModule.relSubgroup R ≤ F.ker := by
-    unfold FinModule.relSubgroup
-    rw [AddSubgroup.closure_le]
-    intro x hx
-    simp only [SetLike.mem_coe, AddMonoidHom.mem_ker]
-    cases hx with
-    | iso N N' e =>
-      simp only [F, map_sub, FreeAbelianGroup.lift_apply_of, sub_eq_zero]
-      exact hiso N N' e
-    | ses N N' N'' f g hf hg hexact =>
-      simp only [F, map_sub, FreeAbelianGroup.lift_apply_of, sub_eq_zero]
-      rw [hses N N' N'' f g hf hg hexact, add_sub_cancel_left]
-  -- Descend to the quotient.
-  refine ⟨QuotientAddGroup.lift (FinModule.relSubgroup R) F hker, fun N => ?_⟩
-  change
-    QuotientAddGroup.lift (FinModule.relSubgroup R) F hker
-        (QuotientAddGroup.mk (FreeAbelianGroup.of N)) =
-      a N
-  rw [QuotientAddGroup.lift_mk']
-  simp only [F, FreeAbelianGroup.lift_apply_of]
-
-/-- Correctness (universal property — uniqueness): a group homomorphism out of
-`K'_0(R)` is determined by its values on the classes `[N]`.  Together with
-`KPrime0.universalProperty_existence` this expresses that additive functions on
-finite `R`-modules correspond *bijectively* to group homomorphisms
-`K'_0(R) → A`. -/
 theorem KPrime0.hom_ext {R : Type u} [Ring R] {A : Type*} [AddCommGroup A] (φ ψ : KPrime0 R →+ A)
     (h : ∀ N : FinModule R, φ N.cls = ψ N.cls) : φ = ψ := by
   ext x
@@ -3570,289 +3285,6 @@ theorem KPrime0.hom_ext {R : Type u} [Ring R] {A : Type*} [AddCommGroup A] (φ �
   exact DFunLike.congr_fun key y
 
 /-! ## Numerical polynomials -/
-
-open Filter in
-/-- A function `f : ℤ → A` valued in an abelian group `A` is a *numerical
-polynomial* if there exist `r : ℕ` and coefficients `a : ℕ → A` such that for all
-sufficiently large `n`,
-`f n = ∑_{i=0}^{r} binom(n,i) • (a i)`, where `binom(n,i) = Ring.choose n i ∈ ℤ`
-is the generalized binomial coefficient `n(n-1)⋯(n-i+1)/i!`, acting via the
-integer action `zsmul`. -/
-def IsEventualNumericalPolynomial {A : Type*} [AddCommGroup A] (f : ℤ → A) : Prop :=
-  ∃ (r : ℕ) (a : ℕ → A),
-    ∀ᶠ n in atTop, f n = ∑ i ∈ Finset.range (r + 1), (Ring.choose (n : ℤ) i) • a i
-
-/-! ### Closure properties of numerical polynomials
-
-These two facts about numerical polynomials are purely combinatorial (they only
-involve the generalized binomial coefficients `Ring.choose` and finite sums in an
-abelian group) and are completely independent of the graded-ring theory.  They
-are the engine that converts the inductive step's "first difference is a
-numerical polynomial" conclusion into the desired statement for `φ` itself. -/
-
-open Filter in
-/-- A function that is eventually zero is a numerical polynomial (take `r = 0`,
-`a ≡ 0`). This is the base-case packaging: when `M_n = 0` for `n ≫ 0`, the
-Hilbert function is the zero numerical polynomial.  PROVED. -/
-theorem numpoly_of_eventually_zero {A : Type*} [AddCommGroup A] (f : ℤ → A)
-    (h : ∀ᶠ n in atTop, f n = 0) : IsEventualNumericalPolynomial f := by
-  refine ⟨0, (fun _ => 0), ?_⟩
-  filter_upwards [h] with n hn
-  simp [hn]
-
-open Filter in
-/-- A numerical polynomial plus a (pointwise eventual) constant is a numerical
-polynomial: if `f` is a numerical polynomial then so is `n ↦ f n + c`, since the
-constant `c` is `Ring.choose n 0 • c` (`Ring.choose n 0 = 1`).  Used to absorb the
-integration constant in `numpoly_of_diff`.
-
-PROOF STRATEGY (Mathlib-closable): given `f n = ∑_{i≤r} choose(n,i) • a i` for
-`n ≫ 0`, set `a' 0 := a 0 + c` and `a' i := a i` for `i ≥ 1`; then for `n ≫ 0`,
-`f n + c = ∑_{i≤r} choose(n,i) • a' i` because `choose(n,0) = 1`
-(`Ring.choose_zero_right`) so the `i = 0` term picks up the extra `c`. Split the
-range-sum off the `0` term with `Finset.sum_range_succ'` / `Finset.range_eq_Ico`,
-or just `Finset.sum_congr` after rewriting `a'`. -/
-theorem numpoly_add_const {A : Type*} [AddCommGroup A] (f : ℤ → A) (c : A)
-    (hf : IsEventualNumericalPolynomial f) : IsEventualNumericalPolynomial (fun n => f n + c) := by
-  obtain ⟨r, a, ha⟩ := hf
-  refine ⟨r, (fun i => if i = 0 then a 0 + c else a i), ?_⟩
-  filter_upwards [ha] with n hn
-  rw [hn]
-  rw [Finset.sum_range_succ' _ r, Finset.sum_range_succ' _ r]
-  simp only [Ring.choose_zero_right, one_zsmul, Nat.succ_ne_zero, ite_false, ite_true]
-  rw [add_assoc]
-
-/-- If `P` holds eventually, then so does `n ↦ P (n + c)`. -/
-private theorem eventually_atTop_add_const {P : ℤ → Prop} (h : ∀ᶠ n in Filter.atTop, P n) (c : ℤ) :
-    ∀ᶠ n in Filter.atTop, P (n + c) :=
-  (Filter.tendsto_atTop_add_const_right Filter.atTop c Filter.tendsto_id).eventually h
-
-open Filter in
-/-- Shifting the argument by `+1` preserves the numerical-polynomial property.
-Re-expand each `Ring.choose (n+1) i` via Pascal's rule `Ring.choose_succ_succ`
-(a finite triangular recombination of the coefficients). -/
-theorem numpoly_shift {A : Type*} [AddCommGroup A] (p : ℤ → A)
-    (h : IsEventualNumericalPolynomial p) :
-    IsEventualNumericalPolynomial (fun n => p (n + 1)) := by
-  obtain ⟨r, a, ha⟩ := h
-  refine ⟨r, (fun j => a j + (if j < r then a (j + 1) else 0)), ?_⟩
-  filter_upwards [eventually_atTop_add_const ha 1] with n hn
-  rw [hn]
-  have key :
-    ∑ i ∈ Finset.range (r + 1), Ring.choose (n + 1) i • a i =
-      (∑ j ∈ Finset.range (r + 1), Ring.choose n j • a j) +
-        (∑ i ∈ Finset.range r, Ring.choose n i • a (i + 1)) := by
-    rw [Finset.sum_range_succ' (fun i => Ring.choose (n + 1) i • a i) r]
-    rw [Finset.sum_range_succ' (fun j => Ring.choose n j • a j) r]
-    simp only [Ring.choose_zero_right, one_smul]
-    rw [add_assoc, add_comm (a 0), ← add_assoc]
-    congr 1
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [Ring.choose_succ_succ n i, add_smul]; abel
-  rw [key]
-  rw [show
-      (∑ j ∈ Finset.range (r + 1), Ring.choose n j • (a j + if j < r then a (j + 1) else 0)) =
-        (∑ j ∈ Finset.range (r + 1), Ring.choose n j • a j) +
-          (∑ j ∈ Finset.range (r + 1), Ring.choose n j • (if j < r then a (j + 1) else 0))
-      from by
-      rw [← Finset.sum_add_distrib]; apply Finset.sum_congr rfl; intro i _; rw [smul_add]]
-  congr 1
-  rw [Finset.sum_range_succ (fun j => Ring.choose n j • (if j < r then a (j + 1) else 0)) r]
-  simp only [lt_irrefl, ite_false, smul_zero, add_zero]
-  apply Finset.sum_congr rfl
-  intro i hi
-  rw [Finset.mem_range] at hi
-  rw [if_pos hi]
-
-/-- Negation preserves numerical polynomials (negate the coefficient family). -/
-theorem numpoly_neg {A : Type*} [AddCommGroup A] (p : ℤ → A)
-    (h : IsEventualNumericalPolynomial p) : IsEventualNumericalPolynomial (fun n => -p n) := by
-  obtain ⟨r, a, ha⟩ := h
-  refine ⟨r, (fun j => -a j), ?_⟩
-  filter_upwards [ha] with n hn
-  rw [hn]
-  simp only [smul_neg]
-  rw [Finset.sum_neg_distrib]
-
-/-- Pascal's rule in the form `choose (n + 1) (i + 1) - choose n (i + 1) = choose n i`. -/
-private theorem choose_succ_sub_choose (n : ℤ) (i : ℕ) :
-    Ring.choose (n + 1) (i + 1) - Ring.choose n (i + 1) = Ring.choose n i := by
-  rw [Ring.choose_succ_succ]; abel
-
-/-- Dropping a term past the end of a range: the `if i = k` modification is invisible
-on `range m` when `m ≤ k`. -/
-private theorem sum_range_smul_ite_of_le {A : Type*} [AddCommGroup A] (f : ℕ → ℤ) (a : ℕ → A)
-    (x : A) {m k : ℕ} (hmk : m ≤ k) :
-    ∑ i ∈ Finset.range m, f i • (if i = k then x else a i) = ∑ i ∈ Finset.range m, f i • a i := by
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [ite_eq_right_iff.mpr fun h => absurd h (by have := Finset.mem_range.mp hi; omega)]
-
-/-- Down-shift by one preserves numerical polynomials: `p` numerical ⇒ `n ↦ p (n-1)`
-numerical. Analogue of `numpoly_shift` (which does `n ↦ p (n+1)`); same Pascal
-`Ring.choose_succ_succ` recombination of coefficients (here in the downward direction).
-Mathlib hints: `Ring.choose_succ_succ`, `Finset.sum_range_succ'`,
-`tendsto_atTop_add_const_right atTop (-1)`. -/
-theorem numpoly_shift_down {A : Type*} [AddCommGroup A] (p : ℤ → A)
-    (h : IsEventualNumericalPolynomial p) :
-    IsEventualNumericalPolynomial (fun n => p (n - 1)) := by
-  obtain ⟨r, a, ha⟩ := h
-  -- Key combinatorial fact: the down-shifted sum is again a range-sum, with
-  -- transformed coefficients.  Proved by induction on the degree `R`, peeling the
-  -- top term and using Pascal's rule `choose (n-1) (R+1) = choose n (R+1) - choose (n-1) R`.
-  have key :
-    ∀ (R : ℕ) (a : ℕ → A),
-      ∃ c : ℕ → A,
-        ∀ n : ℤ,
-          ∑ i ∈ Finset.range (R + 1), Ring.choose ((n : ℤ) - 1) i • a i =
-            ∑ j ∈ Finset.range (R + 1), Ring.choose (n : ℤ) j • c j := by
-    intro R
-    induction R with
-    | zero =>
-      intro a
-      refine ⟨a, ?_⟩
-      intro n
-      simp []
-    | succ R ih =>
-      intro a
-      -- coefficients fed to IH: same as `a` except the top one absorbs `- a (R+1)`.
-      obtain ⟨c', hc'⟩ := ih (fun i => if i = R then a R - a (R + 1) else a i)
-      refine ⟨fun j => if j = R + 1 then a (R + 1) else c' j, ?_⟩
-      intro n
-      -- peel the top term i = R+1 from the LHS
-      rw [Finset.sum_range_succ (fun i => Ring.choose ((n : ℤ) - 1) i • a i) (R + 1)]
-      -- Pascal: choose (n-1) (R+1) = choose n (R+1) - choose (n-1) R
-      have hpascal :
-        Ring.choose ((n : ℤ) - 1) (R + 1) =
-          Ring.choose (n : ℤ) (R + 1) - Ring.choose ((n : ℤ) - 1) R := by
-        have := choose_succ_sub_choose ((n : ℤ) - 1) R
-        rw [sub_add_cancel] at this
-        linarith
-      rw [hpascal, sub_smul]
-      -- Now LHS = (∑_{i<R+1} choose(n-1) i • a i) + (choose n (R+1) • a(R+1) - choose(n-1) R •
-      -- a(R+1))
-      -- rewrite the inner sum to match the IH input
-      have hsum_eq :
-        ∑ i ∈ Finset.range (R + 1), Ring.choose ((n : ℤ) - 1) i • a i =
-          (∑ i ∈ Finset.range (R + 1),
-              Ring.choose ((n : ℤ) - 1) i • (if i = R then a R - a (R + 1) else a i)) +
-            Ring.choose ((n : ℤ) - 1) R • a (R + 1) := by
-        rw [Finset.sum_range_succ (fun i => Ring.choose ((n : ℤ) - 1) i • a i) R]
-        rw [Finset.sum_range_succ
-            (fun i => Ring.choose ((n : ℤ) - 1) i • (if i = R then a R - a (R + 1) else a i)) R]
-        rw [sum_range_smul_ite_of_le _ a _ le_rfl, if_pos rfl, smul_sub]
-        abel
-      rw [hsum_eq, hc']
-      -- peel the top term j = R+1 from the RHS
-      rw [Finset.sum_range_succ
-          (fun j => Ring.choose (n : ℤ) j • (if j = R + 1 then a (R + 1) else c' j)) (R + 1)]
-      simp only []
-      rw [sum_range_smul_ite_of_le _ c' _ le_rfl]
-      abel
-  obtain ⟨c, hc⟩ := key r a
-  refine ⟨r, c, ?_⟩
-  filter_upwards [eventually_atTop_add_const ha (-1)] with n hn
-  rw [← hc n]
-  simpa [← sub_eq_add_neg] using hn
-
-open Filter in
-/-- The function `m ↦ ∑_{i≤r} choose(m,i+1) • b i` is a numerical polynomial: it is
-literally of the required form with shifted coefficients `a 0 = 0`, `a (j+1) = b j`
-(via `Finset.sum_range_succ'`). -/
-theorem numpoly_succ_index {A : Type*} [AddCommGroup A] (r : ℕ) (b : ℕ → A) :
-    IsEventualNumericalPolynomial
-      (fun m => ∑ i ∈ Finset.range (r + 1), Ring.choose m (i + 1) • b i) := by
-  refine ⟨r + 1, (fun j => if j = 0 then 0 else b (j - 1)), ?_⟩
-  filter_upwards with n
-  rw [Finset.sum_range_succ' (fun j => Ring.choose n j • (if j = 0 then (0 : A) else b (j - 1)))
-      (r + 1)]
-  simp only [Nat.add_sub_cancel, Nat.succ_ne_zero, ite_false, ite_true, Ring.choose_zero_right,
-    smul_zero, add_zero]
-
-open Filter in
-/-- **Stacks Lemma 10.58.5 (Tag 00JV / numerical-polynomial integration).**
-If the first difference `n ↦ f n - f (n-1)` is a numerical polynomial, then so is
-`f`.  This is the combinatorial heart that "integrates" the inductive step.
-
-RIGOROUS ARGUMENT.  Suppose `f n - f (n-1) = ∑_{i=0}^{r} choose(n,i) • b i` for
-all `n ≥ N`.  The key binomial identity (Pascal's rule, `Ring.choose_succ_succ`
-in the form `choose(n, i+1) - choose(n-1, i+1) = choose(n-1, i)`, equivalently
-after re-indexing `choose(n+1,i+1) - choose(n,i+1) = choose(n,i)`) shows that the
-*difference operator* `Δ` sends `n ↦ choose(n, i+1)` to `n ↦ choose(n-1, i)`.
-A second application of the same identity, summed/telescoped, shows more usefully
-that `Δ (n ↦ choose(n, i+1)) = (n ↦ choose(n, i))` *up to* a numerical polynomial
-of strictly smaller degree; iterating, the ℤ-span of `{n ↦ choose(n,i)}_{i≤r+1}`
-is closed under `Δ` and `Δ` is "upper triangular with unit shift" on this basis.
-Concretely: define `g n := ∑_{i=0}^{r+1} choose(n,i) • c i` where the `c i` are
-obtained by back-substitution so that `Δ g = Δ f` on `[N, ∞)` (this is a finite
-upper-triangular linear system over `ℤ`, solvable because each `choose(·,i+1)` has
-`Δ` equal to `choose(·,i)` plus lower terms with leading coefficient `1`).  Then
-`Δ (f - g) = 0` for `n > N`, so `f - g` is eventually constant, say `= e`;
-hence `f n = g n + e = ∑_{i=0}^{r+1} choose(n,i) • c i + e` for `n ≫ 0`, and
-absorbing `e` into the `i = 0` coefficient via `numpoly_add_const` exhibits `f`
-as a numerical polynomial of degree `≤ r+1`.
-
-The cleanest Lean route: prove the single-step basis identity
-`Ring.choose (n) (i+1) - Ring.choose (n-1) (i+1) = Ring.choose (n-1) i`
-(a rearrangement of `Ring.choose_succ_succ` with `r := n-1`, `k := i`), then
-induct on `r` (the degree of the difference). Natural decomposition: this lemma
-should be branched into (a) the basis difference identity and (b) the telescoping
-induction on `r`. -/
-theorem numpoly_of_diff {A : Type*} [AddCommGroup A] (f : ℤ → A)
-    (h : IsEventualNumericalPolynomial (fun n => f n - f (n - 1))) :
-    IsEventualNumericalPolynomial f := by
-  -- incl. negative args; eventual/atTop quantifier benign). Mathlib-tractable,
-  -- no ring theory needed.
-  obtain ⟨r, b, hb⟩ := h
-  obtain ⟨N, hN⟩ := eventually_atTop.mp hb
-  -- The "antiderivative": g n := ∑_{i≤r} choose(n+1,i+1) • b i.
-  set g : ℤ → A := fun n => ∑ i ∈ Finset.range (r + 1), Ring.choose (n + 1) (i + 1) • b i with hg
-  -- Lemma A (Pascal / discrete first difference of g).
-  have hA : ∀ n : ℤ, g n - g (n - 1) = ∑ i ∈ Finset.range (r + 1), Ring.choose n i • b i := by
-    intro n
-    simp only [hg]
-    rw [← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [sub_add_cancel, ← sub_smul, choose_succ_sub_choose]
-  -- `f - g` has zero first difference on `[N, ∞)`, hence is eventually constant.
-  have hconst : ∀ n : ℤ, N ≤ n → f n - g n = f N - g N := by
-    intro n hn
-    induction n, hn using Int.leInduction with
-    | base => rfl
-    | succ m hm
-      ih =>
-      have hfdiff :
-        f (m + 1) - f m = ∑ i ∈ Finset.range (r + 1), Ring.choose (m + 1 : ℤ) i • b i := by
-        simpa using hN (m + 1) (by omega)
-      have hgdiff :
-        g (m + 1) - g m = ∑ i ∈ Finset.range (r + 1), Ring.choose (m + 1 : ℤ) i • b i := by
-        have := hA (m + 1)
-        rwa [show (m + 1) - 1 = m by ring] at this
-      have hdiff : f (m + 1) - f m = g (m + 1) - g m := by rw [hfdiff, hgdiff]
-      have hstep : f (m + 1) - g (m + 1) = f m - g m := sub_eq_sub_iff_sub_eq_sub.mp hdiff
-      rw [hstep, ih]
-  -- `g` is a numerical polynomial (shift of `numpoly_succ_index`).
-  have hg_poly : IsEventualNumericalPolynomial g := by
-    have h1 := numpoly_succ_index r b
-    have h2 := numpoly_shift _ h1
-    convert h2 using 1
-  -- Absorb the integration constant `e := f N - g N` via `numpoly_add_const`.
-  set e : A := f N - g N with he
-  have hfg : IsEventualNumericalPolynomial (fun n => g n + e) := numpoly_add_const g e hg_poly
-  have hev : ∀ᶠ n : ℤ in atTop, f n = g n + e := by
-    rw [eventually_atTop]
-    refine ⟨N, ?_⟩
-    intro n hn
-    have hcn := hconst n hn
-    rw [add_comm]
-    exact sub_eq_iff_eq_add.mp hcn
-  obtain ⟨s, c, hc⟩ := hfg
-  refine ⟨s, c, ?_⟩
-  filter_upwards [hev, hc] with n h1 h2
-  rw [h1, h2]
-
 
 end Worker3EulerSource23
 
@@ -3869,7 +3301,6 @@ function `hilbertFun`, the quotient grading of a graded module by a homogeneous 
 and the vanishing of the Hilbert function when `S_1 = 0` (the base case of the proof of
 Stacks Proposition 10.58.7, Tag 00K1).
 -/
-
 
 -- needed file-wide: `FinModule.cls_eq_of_linearEquiv`, `FinModule.cls_add_of_ses`,
 -- `KPrime0.hom_ext`, `xpow_four_term_class` and `hilbertFun_xpow_step_identity` all rewrite
@@ -3933,78 +3364,7 @@ section Irrelevant
 
 variable {S : Type u} [CommRing S]
 
-/-- The irrelevant ideal `S_+ = ⨁_{d > 0} S_d`, defined as the ideal of `S`
-generated by all homogeneous elements of positive degree. -/
-def irrelevantIdeal (𝒮 : ℤ → AddSubgroup S) : Ideal S :=
-  Ideal.span {s : S | ∃ d : ℤ, 0 < d ∧ s ∈ 𝒮 d}
-
-/-- `S_+` is *generated in degree 1* if the irrelevant ideal is generated, as an
-ideal of `S`, by the degree-`1` homogeneous elements `S_1`. -/
-def GeneratedInDegreeOne (𝒮 : ℤ → AddSubgroup S) : Prop :=
-  irrelevantIdeal 𝒮 = Ideal.span (𝒮 1 : Set S)
-
 end Irrelevant
-
-/-- The `j`-th component of a decomposed element is nonzero when `j` lies in its support. -/
-private theorem coe_decompose_ne_zero {M : Type u} [AddCommGroup M] (ℳ : ℤ → AddSubgroup M)
-    [DirectSum.Decomposition ℳ] [∀ (i : ℤ) (x : ℳ i), Decidable (x ≠ 0)] {x : M} {j : ℤ}
-    (hj : j ∈ (DirectSum.decompose ℳ x).support) : (DirectSum.decompose ℳ x j : M) ≠ 0 :=
-  fun h => DFinsupp.mem_support_iff.mp hj (Subtype.ext h)
-
-/-- A component of `s • x` is the sum of the components of `s` times the homogeneous parts
-of `x`. -/
-private theorem coe_decompose_smul_eq_sum {S M : Type u} [CommRing S] [AddCommGroup M]
-    [Module S M] (ℳ : ℤ → AddSubgroup M) [DirectSum.Decomposition ℳ]
-    [∀ (i : ℤ) (x : ℳ i), Decidable (x ≠ 0)] (s : S) (x : M) (k : ℤ) :
-    (DirectSum.decompose ℳ (s • x) k : M) = ∑ j ∈ (DirectSum.decompose ℳ x).support,
-      (DirectSum.decompose ℳ (s • (DirectSum.decompose ℳ x j : M)) k : M) := by
-  conv_lhs => rw [← DirectSum.sum_support_decompose ℳ x, Finset.smul_sum]
-  rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
-
-/-- In a nonnegatively graded ring, the degree-`k` component of `s • m`, for `m ∈ ℳ j` with
-`k ≤ j`, is `s₀ • m` if `j = k` and `0` otherwise. -/
-private theorem coe_decompose_smul_of_le {S M : Type u} [CommRing S] [AddCommGroup M]
-    [Module S M] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮] (ℳ : ℤ → AddSubgroup M)
-    [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-    (s : S) {m : M} {j k : ℤ} (hm : m ∈ ℳ j) (hk : k ≤ j) :
-    (DirectSum.decompose ℳ (s • m) k : M) =
-      if j = k then (DirectSum.decompose 𝒮 s 0 : S) • m else 0 := by
-  classical
-  have hmem : ∀ d : ℤ, ((DirectSum.decompose 𝒮 s d : 𝒮 d) : S) • m ∈ ℳ (d + j) := fun d =>
-    SetLike.GradedSMul.smul_mem (DirectSum.decompose 𝒮 s d).property hm
-  have hterm : ∀ d ∈ (DirectSum.decompose 𝒮 s).support, d ≠ 0 →
-      (DirectSum.decompose ℳ ((DirectSum.decompose 𝒮 s d : S) • m) k : M) = 0 := by
-    intro d _ hd
-    rcases lt_or_gt_of_ne hd with h | h
-    · have hz : ((DirectSum.decompose 𝒮 s d : 𝒮 d) : S) ∈ 𝒮 d :=
-        (DirectSum.decompose 𝒮 s d).property
-      simp only [hneg d h, AddSubgroup.mem_bot] at hz
-      simp [hz]
-    · exact DirectSum.decompose_of_mem_ne ℳ (hmem d) (by omega)
-  conv_lhs => rw [← DirectSum.sum_support_decompose 𝒮 s, Finset.sum_smul]
-  rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum,
-    Finset.sum_eq_single 0 hterm]
-  · have h0 : ((DirectSum.decompose 𝒮 s 0 : 𝒮 0) : S) • m ∈ ℳ j := by simpa using hmem 0
-    split_ifs with h
-    · subst h
-      exact DirectSum.decompose_of_mem_same ℳ h0
-    · exact DirectSum.decompose_of_mem_ne ℳ h0 h
-  · intro h0
-    have : DirectSum.decompose 𝒮 s 0 = 0 := by simpa using h0
-    simp [this]
-
-/-! ## The Hilbert function and the main statement (core definitions)
-
-`gradedPiece_finite`, `gradedFinModule`, and `hilbertFun` are placed here, *before*
-any `def` whose signature abstracts the `M`-side `AddSubgroupClass.toAddSubmonoidClass`
-auxiliary (from `[DirectSum.Decomposition ℳ]`) or the `S`-side `SetLike.GradeZero.instRing`
-auxiliary (from `FinModule ↥(𝒮 0)`).  This guarantees that `gradedFinModule` itself owns the
-auto-generated DATA-instance auxiliaries `gradedFinModule._proof_1/2`, matching the
-elaboration of the reference statement exactly (any earlier `def` mentioning
-`[DirectSum.Decomposition ℳ]` in its type would otherwise steal these auxiliaries, breaking that
-match under
-`set_option backward.isDefEq.respectTransparency false`).  The finiteness proof is therefore
-kept self-contained (the reusable `gp_*` helpers live further down, after `hilbertFun`). -/
 
 section MainPieces
 
@@ -4026,103 +3386,6 @@ graded-projection `def`, all of which would otherwise appear earlier and steal
 the auxiliaries) so that `gradedFinModule` remains the first `def` to abstract the
 graded-decomposition auxiliaries. -/
 -- this proof's elaboration needs more than the default heartbeat budget
-/-- Each graded piece `ℳ n` of a finite graded module over a nonnegatively graded ring is
-a finite module over the degree-zero part `𝒮 0`. -/
-theorem gradedPiece_finite (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥) (n : ℤ) :
-    Module.Finite ↥(𝒮 0) ↥(ℳ n) := by
-  classical
-  -- local projection M →+ ↥(ℳ k)
-  let pn : (k : ℤ) → M →+ ↥(ℳ k) := fun k =>
-    (DFinsupp.evalAddMonoidHom k).comp (DirectSum.decomposeAddEquiv ℳ).toAddMonoidHom
-  have pn_coe : ∀ (k : ℤ) (x : M), ((pn k x : ↥(ℳ k)) : M) = (DirectSum.decompose ℳ x k : M) :=
-    fun k x => rfl
-  have pn_of_mem : ∀ (k : ℤ) (m : M) (hm : m ∈ ℳ k), (pn k m : ↥(ℳ k)) = ⟨m, hm⟩ := by
-    intro k m hm; apply Subtype.ext; rw [pn_coe]; exact DirectSum.decompose_of_mem_same ℳ hm
-  -- submodule of elements supported in degrees ≥ k
-  let Mge : ℤ → Submodule S M := fun k =>
-    { carrier := {x : M | ∀ i : ℤ, i < k → (DirectSum.decompose ℳ x i : M) = 0}
-      add_mem' := by
-        intro a b ha hb i hi
-        simp [DirectSum.decompose_add, ha i hi, hb i hi]
-      zero_mem' := by
-        intro i hi; simp
-      smul_mem' := by
-        intro c x hx i hi
-        change (DirectSum.decompose ℳ (c • x) i : M) = 0
-        rw [coe_decompose_smul_eq_sum]
-        apply Finset.sum_eq_zero
-        intro j hj
-        have hjk : k ≤ j := by
-          by_contra h
-          exact coe_decompose_ne_zero ℳ hj (hx j (not_le.mp h))
-        rw [coe_decompose_smul_of_le 𝒮 ℳ hneg c (DirectSum.decompose ℳ x j).property (by omega),
-          if_neg (by omega)] }
-  have mem_Mge_of_mem : ∀ (k : ℤ) (m : M), m ∈ ℳ k → m ∈ Mge k := fun k m hm => fun i hi =>
-    DirectSum.decompose_of_mem_ne ℳ hm (by omega)
-  -- pn (s • m) = s₀ • pn m for m ∈ Mge n
-  have pn_smul_mem :
-    ∀ (s : S) (x : M),
-      x ∈ Mge n →
-        (pn n (s • x) : ↥(ℳ n)) =
-          (⟨(DirectSum.decompose 𝒮 s 0 : S), (DirectSum.decompose 𝒮 s 0).property⟩ : ↥(𝒮 0)) •
-            pn n x := by
-    intro s x hx
-    apply Subtype.ext
-    have h1 := coe_decompose_smul_eq_sum ℳ (1 : S) x n
-    simp only [one_smul] at h1
-    rw [pn_coe, gradePieceSMul_coe, pn_coe, coe_decompose_smul_eq_sum, h1, Finset.smul_sum]
-    apply Finset.sum_congr rfl
-    intro j hj
-    have hxj := (DirectSum.decompose ℳ x j).property
-    have hj' : n ≤ j := by
-      by_contra h
-      exact coe_decompose_ne_zero ℳ hj (hx j (not_le.mp h))
-    rw [coe_decompose_smul_of_le 𝒮 ℳ hneg s hxj hj']
-    by_cases hjn : j = n
-    · subst hjn
-      rw [if_pos rfl, DirectSum.decompose_of_mem_same ℳ hxj]
-    · rw [if_neg hjn, DirectSum.decompose_of_mem_ne ℳ hxj hjn, smul_zero]
-  -- main argument
-  have hNoeth : IsNoetherian S M := isNoetherian_of_isNoetherianRing_of_finite S M
-  obtain ⟨G, hG⟩ := (isNoetherian_def.mp hNoeth) (Mge n)
-  rw [Module.finite_def]
-  refine ⟨G.image (fun g => pn n g), ?_⟩
-  rw [eq_top_iff]
-  intro m _
-  have hmMge : (m : M) ∈ Mge n := mem_Mge_of_mem n m m.property
-  have hmspan : (m : M) ∈ Submodule.span S (G : Set M) := hG ▸ hmMge
-  have hmpn : m = pn n (m : M) := (pn_of_mem n m m.property).symm
-  rw [hmpn]
-  have key :
-    ∀ x ∈ Submodule.span S (G : Set M),
-      (pn n x : ↥(ℳ n)) ∈ Submodule.span ↥(𝒮 0) (↑(G.image (fun g => pn n g)) : Set ↥(ℳ n)) := by
-    intro x hx
-    refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
-    · intro z hz
-      apply Submodule.subset_span
-      simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe]
-      exact ⟨z, hz, rfl⟩
-    · simp
-    · intro a b _ _ ha hb
-      rw [map_add]
-      exact Submodule.add_mem _ ha hb
-    · intro s x hx ihx
-      have hxMge : x ∈ Mge n := hG ▸ hx
-      rw [pn_smul_mem s x hxMge]
-      exact Submodule.smul_mem _ _ ihx
-  exact key (m : M) hmspan
-
-/-- The `n`-th homogeneous piece `M_n = ℳ n`, packaged as a finite
-`↥(𝒮 0)`-module, using finiteness over the degree-zero ring. -/
-def gradedFinModule (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥) (n : ℤ) : FinModule ↥(𝒮 0) where
-  carrier := ↥(ℳ n)
-  finite := gradedPiece_finite 𝒮 ℳ hneg n
-
-/-- The Hilbert function `φ : ℤ → K'_0(S_0)`, `φ(n) = [M_n]`, of a finite graded
-module over a Noetherian graded ring. -/
-noncomputable def hilbertFun (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥) : ℤ → KPrime0 ↥(𝒮 0) := fun n =>
-  (gradedFinModule 𝒮 ℳ hneg n).cls
-
 end MainPieces
 
 /-! ## Generic graded-quotient bundle
@@ -4150,119 +3413,6 @@ variable (ℳ : ℤ → AddSubgroup M) [DirectSum.Decomposition ℳ]
 noncomputable def quotGrading (N : Submodule S M) : ℤ → AddSubgroup (M ⧸ N) := fun i =>
   (ℳ i).map (N.mkQ.toAddMonoidHom)
 
-omit [Decomposition ℳ] in
-/-- The class of a degree-`i` element lies in the degree-`i` piece of the quotient grading. -/
-theorem quotGrading_mem (N : Submodule S M) (i : ℤ) (m : M) (hm : m ∈ ℳ i) :
-    (N.mkQ m) ∈ quotGrading ℳ N i :=
-  ⟨m, hm, rfl⟩
-
-/-- The fibre map `ℳ i →+ (quotGrading ℳ N) i` given by `mkQ`. -/
-noncomputable def quotFiber (N : Submodule S M) (i : ℤ) : ↥(ℳ i) →+ ↥(quotGrading ℳ N i) :=
-  AddMonoidHom.codRestrict ((N.mkQ.toAddMonoidHom).comp (AddSubmonoidClass.subtype (ℳ i)))
-    (quotGrading ℳ N i) (fun z => ⟨z, z.property, rfl⟩)
-
-/-- The decompose map of `M` into the quotient pieces, prior to descending through `N`. -/
-noncomputable def quotDecompM (N : Submodule S M) : M →+ ⨁ i, ↥(quotGrading ℳ N i) :=
-  (DirectSum.map (quotFiber ℳ N)).comp (DirectSum.decomposeAddEquiv ℳ).toAddMonoidHom
-
-omit [Decomposition ℳ] in
-/-- `quotFiber` is the quotient map on underlying elements. -/
-theorem quotFiber_coe (N : Submodule S M) (i : ℤ) (z : ↥(ℳ i)) :
-    ((quotFiber ℳ N i z : ↥(quotGrading ℳ N i)) : M ⧸ N) = N.mkQ (z : M) :=
-  rfl
-
-/-- For a homogeneous submodule `N`, the map `quotDecompM` vanishes on `N`, so it descends
-to `M ⧸ N`. -/
-theorem quotDecompM_ker (N : Submodule S M) (hN : N.IsHomogeneous ℳ) (m : M) (hm : m ∈ N) :
-    quotDecompM ℳ N m = 0 := by
-  classical
-  rw [quotDecompM]
-  simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddEquiv.coe_toAddMonoidHom]
-  ext i
-  rw [DirectSum.map_apply]
-  change ((quotFiber ℳ N i (DirectSum.decompose ℳ m i) : ↥(quotGrading ℳ N i)) : M ⧸ N) = _
-  rw [quotFiber_coe, show ((0 : ⨁ i, ↥(quotGrading ℳ N i)) i : M ⧸ N) = 0 by simp,
-    Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-  exact (Submodule.IsHomogeneous.mem_iff ℳ hN).mp hm i
-
-omit [Decomposition ℳ] in
-/-- Summing the fibrewise quotient maps agrees with taking the quotient of the sum. -/
-theorem coe_map_quotFiber (N : Submodule S M) (y : ⨁ i, ↥(ℳ i)) :
-    DirectSum.coeAddMonoidHom (quotGrading ℳ N) (DirectSum.map (quotFiber ℳ N) y) =
-      N.mkQ (DirectSum.coeAddMonoidHom ℳ y) := by
-  classical
-    induction y using DirectSum.induction_on with
-  | zero => simp
-  | of i z =>
-    rw [DirectSum.map_of, DirectSum.coeAddMonoidHom_of, DirectSum.coeAddMonoidHom_of,
-      quotFiber_coe]
-  | add a b ha hb => rw [map_add, map_add, map_add, ha, hb, map_add]
-
-omit [Decomposition ℳ] in
-/-- Each fibre map `ℳ i → (quotGrading ℳ N) i` is surjective. -/
-theorem quotFiber_surj (N : Submodule S M) (i : ℤ) : Function.Surjective (quotFiber ℳ N i) := by
-  rintro ⟨q, hq⟩
-  simp only [quotGrading, AddSubgroup.mem_map] at hq
-  obtain ⟨m, hm, rfl⟩ := hq
-  exact ⟨⟨m, hm⟩, rfl⟩
-
-/-- The decompose map descended to the quotient `M ⧸ N` (well-defined because `N` is
-homogeneous, so `quotDecompM` kills `N`). -/
-noncomputable def quotDecomp' (N : Submodule S M) (hN : N.IsHomogeneous ℳ) :
-    (M ⧸ N) →+ ⨁ i, ↥(quotGrading ℳ N i) :=
-  QuotientAddGroup.lift N.toAddSubgroup (quotDecompM ℳ N) (fun m hm => quotDecompM_ker ℳ N hN m hm)
-
-/-- `quotDecomp'` computes on a class `N.mkQ m` by applying `quotDecompM` to `m`. -/
-theorem quotDecomp'_mk (N : Submodule S M) (hN : N.IsHomogeneous ℳ) (m : M) :
-    quotDecomp' ℳ N hN (N.mkQ m) = quotDecompM ℳ N m :=
-  rfl
-
-omit [Decomposition ℳ] in
-/-- The direct sum of the fibre maps is surjective. -/
-theorem map_quotFiber_surj (N : Submodule S M) :
-    Function.Surjective (DirectSum.map (quotFiber ℳ N)) := by
-  classical
-  intro y
-  induction y using DirectSum.induction_on with
-  | zero => exact ⟨0, by simp⟩
-  | of i z =>
-    obtain ⟨w, rfl⟩ := quotFiber_surj ℳ N i z
-    exact ⟨DirectSum.of _ i w, by rw [DirectSum.map_of]⟩
-  | add a b ha hb =>
-    obtain ⟨wa, rfl⟩ := ha; obtain ⟨wb, rfl⟩ := hb
-    exact ⟨wa + wb, by rw [map_add]⟩
-
-/-- **The graded `DirectSum.Decomposition` on the quotient `M ⧸ N`** for a
-homogeneous submodule `N`.  This is the key construction absent from Mathlib. -/
-noncomputable abbrev quotDecomposition (N : Submodule S M) (hN : N.IsHomogeneous ℳ) :
-    DirectSum.Decomposition (quotGrading ℳ N)
-    where
-  decompose' := quotDecomp' ℳ N hN
-  left_inv := by
-    intro q
-    obtain ⟨m, rfl⟩ := N.mkQ_surjective q
-    rw [quotDecomp'_mk]
-    change DirectSum.coeAddMonoidHom (quotGrading ℳ N) (quotDecompM ℳ N m) = N.mkQ m
-    rw [quotDecompM]
-    simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddEquiv.coe_toAddMonoidHom]
-    rw [coe_map_quotFiber]
-    congr 1
-    exact DirectSum.Decomposition.left_inv (ℳ := ℳ) m
-  right_inv := by
-    intro y
-    obtain ⟨z, rfl⟩ := map_quotFiber_surj ℳ N y
-    change
-      quotDecomp' ℳ N hN
-          (DirectSum.coeAddMonoidHom (quotGrading ℳ N) (DirectSum.map (quotFiber ℳ N) z)) =
-        _
-    rw [coe_map_quotFiber]
-    show quotDecomp' ℳ N hN (N.mkQ (DirectSum.coeAddMonoidHom ℳ z)) = _
-    rw [quotDecomp'_mk, quotDecompM]
-    simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddEquiv.coe_toAddMonoidHom]
-    rw [show (DirectSum.decomposeAddEquiv ℳ) (DirectSum.coeAddMonoidHom ℳ z) = z from
-        DirectSum.Decomposition.right_inv (ℳ := ℳ) z]
-
-/-- **The graded scalar multiplication on the quotient `M ⧸ N`.** -/
 instance quotGradedSMul [SetLike.GradedSMul 𝒮 ℳ] (N : Submodule S M) :
     SetLike.GradedSMul 𝒮 (quotGrading ℳ N)
     where
@@ -4297,165 +3447,7 @@ variable [AddCommGroup M] [Module S M] [Module.Finite S M]
 variable (ℳ : ℤ → AddSubgroup M)
 variable [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ]
 
-omit [IsNoetherianRing S] [GradedRing 𝒮] [Module.Finite S M] [DirectSum.Decomposition ℳ] in
-/-- Degree-shift for the graded scalar action: `S_d · M_j ⊆ M_{d+j}`. -/
-theorem gp_hsmul_mem (d j : ℤ) (s : S) (hs : s ∈ 𝒮 d) (m : M) (hm : m ∈ ℳ j) :
-    s • m ∈ ℳ (d + j) :=
-  SetLike.GradedSMul.smul_mem hs hm
-
-omit [IsNoetherianRing S] [GradedRing 𝒮] in
-/-- **Base case (Stacks 00K1).** If the degree-one part `S_1` is trivial, then —
-since `S_+` is generated in degree `1` — the irrelevant ideal `S_+` is zero, so
-`S = S_0` and every positive-degree piece `S_d` (`d ≥ 1`) vanishes. A finite
-graded `S = S_0`-module is concentrated in finitely many degrees, hence
-`M_n = 0` for `n ≫ 0`; thus the Hilbert function is eventually `0`.
-
-RIGOROUS ARGUMENT. `GeneratedInDegreeOne 𝒮` gives `S_+ = Ideal.span (𝒮 1)`.
-If `𝒮 1 = ⊥` then `S_+ = 0`, so for every `d ≥ 1` we have `S_d ⊆ S_+ = 0`, i.e.
-`𝒮 d = ⊥`. Combined with `hneg` (`𝒮 d = ⊥` for `d < 0`), the ring is supported
-only in degree `0`. `M` is generated by finitely many homogeneous elements (cf.
-`module_homogeneous_generators` from `gradedPiece_finite`); since `S_d · M_n ⊆
-M_{n+d}` and `S_d = 0` for `d ≠ 0`, the `S`-submodule generated by a homogeneous
-element of degree `e` lives entirely in degree `e`. Hence `M = ⊕_{e ∈ D} M_e`
-for the finite set `D` of generator degrees, so `M_n = 0` for `n ∉ D`, in
-particular for `n` larger than `max D`.
-
-Natural decomposition: split off
-`Sd_bot_of_S1_bot : 𝒮 1 = ⊥ → ∀ d, 1 ≤ d → 𝒮 d = ⊥` and the eventual-vanishing
-`Mn_eventually_bot`. -/
-theorem Sd_bot_of_S1_bot (hgen : GeneratedInDegreeOne 𝒮) (hS1 : 𝒮 1 = ⊥) :
-    ∀ d : ℤ, 1 ≤ d → 𝒮 d = ⊥ := by
-  -- The irrelevant ideal is ⊥.
-  have hbot : irrelevantIdeal 𝒮 = ⊥ := by
-    rw [hgen]
-    have : (𝒮 1 : Set S) = {0} := Set.ext fun x => by simp [hS1]
-    rw [this, Ideal.span_singleton_eq_bot.mpr rfl]
-  intro d hd
-  rw [eq_bot_iff]
-  intro s hs
-  have hsmem : s ∈ irrelevantIdeal 𝒮 := Ideal.subset_span ⟨d, by omega, hs⟩
-  rw [hbot] at hsmem
-  simpa using hsmem
-
-omit [IsNoetherianRing S] in
-/-- Every element of `S` lies in the degree-zero piece when all other graded
-pieces vanish. -/
-theorem mem_grade_zero (hS0 : ∀ d : ℤ, d ≠ 0 → 𝒮 d = ⊥) (s : S) : s ∈ 𝒮 0 := by
-  classical
-  have hsum := DirectSum.sum_support_decompose 𝒮 s
-  rw [← hsum]
-  apply AddSubgroup.sum_mem
-  intro d hd
-  by_cases hd0 : d = 0
-  · subst hd0; exact (DirectSum.decompose 𝒮 s 0).property
-  · have hmem : ((DirectSum.decompose 𝒮 s d : 𝒮 d) : S) ∈ 𝒮 d :=
-      (DirectSum.decompose 𝒮 s d).property
-    have hz : ((DirectSum.decompose 𝒮 s d : 𝒮 d) : S) = 0 := by
-      have hsub : (𝒮 d : AddSubgroup S) = ⊥ := hS0 d hd0
-      simp only [hsub, AddSubgroup.mem_bot] at hmem; exact hmem
-    rw [hz]; exact AddSubgroup.zero_mem _
-
-omit [IsNoetherianRing S] [GradedRing 𝒮] [Module.Finite S M] [DirectSum.Decomposition ℳ] in
-/-- A degree-zero scalar preserves the homogeneous degree of a module element. -/
-theorem smul_mem_grade (s : S) (hs : s ∈ 𝒮 0) (j : ℤ) (m : M) (hm : m ∈ ℳ j) : s • m ∈ ℳ j := by
-  simpa using gp_hsmul_mem 𝒮 ℳ 0 j s hs m hm
-
-omit [IsNoetherianRing S] [Module.Finite S M] in
-/-- If `x` has homogeneous support contained in a finite set `D` and the ring is
-concentrated in degree `0`, then `s • x` also has support in `D` (multiplication
-by a scalar does not move the degrees). -/
-theorem decompose_smul_eq_zero_of_not_mem (hS0 : ∀ d : ℤ, d ≠ 0 → 𝒮 d = ⊥) (D : Finset ℤ) (s : S)
-    (x : M) (hx : ∀ k : ℤ, k ∉ D → (DirectSum.decompose ℳ x k : M) = 0) (k : ℤ) (hk : k ∉ D) :
-    (DirectSum.decompose ℳ (s • x) k : M) = 0 := by
-  classical
-  have hs0 : s ∈ 𝒮 0 := mem_grade_zero 𝒮 hS0 s
-  rw [coe_decompose_smul_eq_sum]
-  apply Finset.sum_eq_zero
-  intro j hj
-  have hjk : j ≠ k := by
-    rintro rfl
-    exact coe_decompose_ne_zero ℳ hj (hx j (fun hjD => hk hjD))
-  exact DirectSum.decompose_of_mem_ne ℳ
-    (smul_mem_grade 𝒮 ℳ s hs0 j _ (DirectSum.decompose ℳ x j).property) hjk
-
-omit [IsNoetherianRing S] in
-/-- **Eventual vanishing of `M_n`.** When the ring is concentrated in degree `0`
-(every `𝒮 d` with `d ≠ 0` is trivial), a finite graded `S`-module is supported in
-finitely many degrees, so `M_n = ⊥` for `n` large. -/
-theorem Mn_eventually_bot (hS0 : ∀ d : ℤ, d ≠ 0 → 𝒮 d = ⊥) : ∀ᶠ n in Filter.atTop, ℳ n = ⊥ := by
-  classical
-  obtain ⟨t, ht⟩ := (Module.Finite.fg_top : (⊤ : Submodule S M).FG)
-  set D : Finset ℤ := t.biUnion (fun x => (DirectSum.decompose ℳ x).support) with hD
-  have hkey : ∀ n : ℤ, n ∉ D → ℳ n = ⊥ := by
-    intro n hn
-    rw [eq_bot_iff]
-    intro y hy
-    have hytop : y ∈ (⊤ : Submodule S M) := Submodule.mem_top
-    rw [← ht] at hytop
-    have hC :
-      ∀ x ∈ Submodule.span S (t : Set M),
-        ∀ k : ℤ, k ∉ D → (DirectSum.decompose ℳ x k : M) = 0 := by
-      intro x hx
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
-      · intro z hz k hk
-        have hzD : (DirectSum.decompose ℳ z).support ⊆ D := by
-          intro i hi
-          rw [hD]
-          exact Finset.mem_biUnion.mpr ⟨z, hz, hi⟩
-        have hknz : k ∉ (DirectSum.decompose ℳ z).support := fun h => hk (hzD h)
-        simp only [DFinsupp.mem_support_toFun, ne_eq, not_not] at hknz
-        rw [hknz]; rfl
-      · intro k hk; simp
-      · intro a b _ _ ha hb k hk
-        have hadd :
-          (DirectSum.decompose ℳ (a + b) k : M) =
-            (DirectSum.decompose ℳ a k : M) + (DirectSum.decompose ℳ b k : M) := by
-          rw [DirectSum.decompose_add, DirectSum.add_apply, AddMemClass.coe_add]
-        rw [hadd, ha k hk, hb k hk, add_zero]
-      · intro s a _ ha k hk
-        exact decompose_smul_eq_zero_of_not_mem 𝒮 ℳ hS0 D s a ha k hk
-    have hyn := hC y hytop n hn
-    rw [DirectSum.decompose_of_mem_same ℳ hy] at hyn
-    rw [AddSubgroup.mem_bot]; exact hyn
-  rw [Filter.eventually_atTop]
-  by_cases hDe : D.Nonempty
-  · refine ⟨D.max' hDe + 1, ?_⟩
-    intro n hn
-    apply hkey
-    intro hnD
-    have hle : n ≤ D.max' hDe := Finset.le_max' D n hnD
-    omega
-  · rw [Finset.not_nonempty_iff_eq_empty] at hDe
-    refine ⟨0, ?_⟩
-    intro n _
-    apply hkey
-    rw [hDe]; simp
-
-/-- If the irrelevant ideal is generated in degree one and `𝒮 1 = ⊥`, then the ring is
-concentrated in degree `0` and the Hilbert function vanishes for large `n`. -/
-theorem hilbertFun_eventually_zero_of_S1_bot (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-    (hgen : GeneratedInDegreeOne 𝒮) (hS1 : 𝒮 1 = ⊥) :
-    ∀ᶠ n in Filter.atTop, hilbertFun 𝒮 ℳ hneg n = 0 := by
-  -- The ring is concentrated in degree 0: 𝒮 d = ⊥ for d ≠ 0.
-  have hSd : ∀ d : ℤ, 1 ≤ d → 𝒮 d = ⊥ := Sd_bot_of_S1_bot 𝒮 hgen hS1
-  have hS0 : ∀ d : ℤ, d ≠ 0 → 𝒮 d = ⊥ := by
-    intro d hd
-    rcases lt_or_gt_of_ne hd with h | h
-    · exact hneg d h
-    · exact hSd d (by omega)
-  -- Hence M_n = ⊥ for n large.
-  have hM := Mn_eventually_bot 𝒮 ℳ hS0
-  filter_upwards [hM] with n hn
-  -- when ℳ n = ⊥, the graded piece is subsingleton, so its class is 0.
-  have hsub : Subsingleton ↥(ℳ n) := by
-    rw [hn]
-    infer_instance
-  change (gradedFinModule 𝒮 ℳ hneg n).cls = 0
-  have : Subsingleton (gradedFinModule 𝒮 ℳ hneg n).carrier := hsub
-  exact FinModule.cls_zero_of_subsingleton (gradedFinModule 𝒮 ℳ hneg n)
-
 end Main
-
 
 end Worker3EulerSource24
 
@@ -4471,7 +3463,6 @@ Finite degree-one generation of `S_+`, the base case `S_+ · M = 0`, homogeneity
 multiplication-by-`xʳ` maps and their kernels, which enter the four-term sequence.
 -/
 
-
 -- needed file-wide: `FinModule.cls_eq_of_linearEquiv`, `FinModule.cls_add_of_ses`,
 -- `KPrime0.hom_ext`, `xpow_four_term_class` and `hilbertFun_xpow_step_identity` all rewrite
 -- through the `FinModule`/`KPrime0` quotient wrappers and the graded-piece subgroup coercions,
@@ -4488,663 +3479,7 @@ variable [AddCommGroup M] [Module S M] [Module.Finite S M]
 variable (ℳ : ℤ → AddSubgroup M)
 variable [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ]
 
-/- **Inductive engine / first-difference is a numerical polynomial (Stacks
-00K1, the heart of Prop 10.58.7).** Overview of the decomposition realized below
-by `irrelevant_fg_degree_one`, `hilbertDiff_numpoly_aux`, and
-`hilbertFun_diff_isNumericalPolynomial`. Under the standing hypotheses, the first
-difference `n ↦ φ(n) - φ(n-1)` of the Hilbert function is a numerical polynomial.
-
-RIGOROUS ARGUMENT (induction on the minimal number `k` of `S_0`-module
-generators of `S_1`; this lemma is the inductive step, with the *outer* induction
-hypothesis being the Main statement for graded modules whose `S_1` needs fewer
-generators).
-  • If `k = 0`, i.e. `S_1 = ⊥`, the difference is eventually `0` (base case
-    `hilbertFun_eventually_zero_of_S1_bot`), hence a numerical polynomial.
-  • If `k ≥ 1`, pick `x ∈ S_1` from a minimal generating set.
-    – Let `M' ⊆ M` be the largest graded submodule on which multiplication by `x`
-      is locally nilpotent (`M' = ⋃_r ker(x^r : M → M)`, a graded `S`-submodule
-      because `x` is homogeneous). Using additivity
-      `[M_d] = [M'_d] + [(M/M')_d]` in `K'_0(S_0)` (`FinModule.cls_add_of_ses`
-      applied to the degreewise-exact `0 → M'_d → M_d → (M/M')_d → 0`), and the
-      fact that `M'` is annihilated by a power `x^N` so is a graded module over
-      `S/x^N S` — whose `S_1` is generated by `< k` elements — the outer IH makes
-      `n ↦ [M'_n]` and its difference numerical polynomials; thus it suffices to
-      treat `M/M'`, on which `x` acts INJECTIVELY.
-    – Assume now `x : M → M` is injective. Put `M̄ = M/xM`. For each `d`, the
-      degree-shifted multiplication-by-`x` and the quotient give a short exact
-      sequence of `S_0`-modules
-        `0 → M_d --(·x)--> M_{d+1} → M̄_{d+1} → 0`
-      (left-exact because `x` is injective; right-exact by definition of `M̄`;
-      `·x` lands in degree `d+1` since `x ∈ S_1`). By `FinModule.cls_add_of_ses`,
-        `[M_{d+1}] = [M_d] + [M̄_{d+1}]`,  i.e.  `φ(d+1) - φ(d) = [M̄_{d+1}]`.
-    – `M̄ = M/xM` is a finite graded module over `S/xS`, whose degree-one part is
-      generated by `k - 1` elements. By the outer induction hypothesis (the Main
-      statement for `M̄` over `S/xS`), `n ↦ [M̄_n]` is a numerical polynomial; in
-      particular `n ↦ [M̄_{n}]`, reindexed, equals `n ↦ φ(n) - φ(n-1)` up to the
-      shift handled by `M' `, so the first difference of `φ` is a numerical
-      polynomial.
-
-Natural decomposition (each a separate lemma):
-  • `xNilpotentSubmodule` and the additivity reduction to `x` injective;
-  • `ses_mul_x` : the degree-shift SES `0 → M_d →(·x) M_{d+1} → M̄_{d+1} → 0`;
-  • `quotient_graded_over_quotient_ring` : `M/xM` is graded over `S/xS` with
-    `S_1` needing one fewer generator (the index for the outer induction);
-  • the outer `Nat.strong_induction` on the generator count, which forces this
-    lemma to be restated with that count as an explicit parameter and the Main
-    theorem proven simultaneously. -/
-omit [GradedRing 𝒮] in
-/-- **`S_1` is a finite generating set for the irrelevant ideal (degree-1 case).**
-Under `GeneratedInDegreeOne 𝒮`, the irrelevant ideal `S_+` is `Ideal.span (𝒮 1)`.
-Since `S` is Noetherian, `S_+` is a finitely generated ideal, and one can choose a
-finite generating set consisting of degree-one elements (because `𝒮 1` spans `S_+`
-and a Noetherian ideal is generated by finitely many elements of any spanning set).
-This finite set's cardinality is the induction parameter `k` for Stacks 00K1.
-
-Note: `IsNoetherian.noetherian`/`Ideal.fg_of_isNoetherian` gives an
-arbitrary finite generating set `G`; intersect with the degree-one spanning set via
-`Submodule.fg_iff_exists_fin_generating_family` / `Ideal.span` membership, expressing
-each generator as a finite `S`-combination of elements of `𝒮 1` and collecting those
-degree-one elements. Mathlib: `isNoetherian_def`, `Ideal.fg_span_of_finite` is the
-wrong direction; the right tool is to start from `IsNoetherianRing` ⇒ `(S_+).FG`
-(`IsNoetherian.noetherian` on `Submodule S S`), then refine to degree-one generators
-using `Ideal.span (𝒮 1)` membership of each generator (`Submodule.mem_span_finset`). -/
-theorem irrelevant_fg_degree_one (hgen : GeneratedInDegreeOne 𝒮) :
-    ∃ t : Finset S, (∀ x ∈ t, x ∈ 𝒮 1) ∧ irrelevantIdeal 𝒮 = Ideal.span (t : Set S) := by
-  classical
-  -- `hgen` : irrelevantIdeal 𝒮 = Ideal.span (𝒮 1 : Set S).
-  -- `S` Noetherian ⟹ this ideal is FG.
-  have hfg : (Ideal.span (𝒮 1 : Set S)).FG := IsNoetherian.noetherian _
-  obtain ⟨G, hG⟩ := hfg
-  -- Each generator g ∈ G lies in span (𝒮 1), hence in span of a finite subset of 𝒮 1.
-  have hgmem : ∀ g ∈ G, g ∈ Ideal.span (𝒮 1 : Set S) := by
-    intro g hg
-    rw [← hG]
-    exact Ideal.subset_span hg
-  have hfin : ∀ g ∈ G, ∃ tt : Finset S, ↑tt ⊆ (𝒮 1 : Set S) ∧ g ∈ Ideal.span (tt : Set S) := by
-    intro g hg
-    exact Submodule.mem_span_finite_of_mem_span (hgmem g hg)
-  choose! tt htt_sub htt_mem using hfin
-  refine ⟨G.biUnion tt, ?_, ?_⟩
-  · -- every element of the biUnion is in 𝒮 1
-    intro x hx
-    rw [Finset.mem_biUnion] at hx
-    obtain ⟨g, hg, hxg⟩ := hx
-    exact htt_sub g hg hxg
-  · -- irrelevantIdeal 𝒮 = Ideal.span (biUnion)
-    rw [hgen]
-    apply le_antisymm
-    · -- span (𝒮 1) = span G ⊆ span (biUnion)
-      rw [← hG, Ideal.span_le]
-      intro g hg
-      refine Ideal.span_mono (fun y hy => ?_) (htt_mem g hg)
-      rw [Finset.coe_biUnion, Set.mem_iUnion]
-      exact ⟨g, by simpa using ⟨hg, hy⟩⟩
-    · -- span (biUnion) ⊆ span (𝒮 1) since biUnion ⊆ 𝒮 1
-      rw [Ideal.span_le]
-      intro x hx
-      rw [Finset.coe_biUnion, Set.mem_iUnion] at hx
-      obtain ⟨g, hg⟩ := hx
-      rw [Set.mem_iUnion] at hg
-      obtain ⟨hgG, hxg⟩ := hg
-      exact Ideal.subset_span (htt_sub g hgG hxg)
-
-/- **Generalized inductive engine (Stacks 00K1, Proposition 10.58.7).** (ORIGINAL
-base-change outline; SUPERSEDED below by the module-level no-base-change engine.)
-The statement is quantified over the graded ring/module data and a bound `k` on the
-number of degree-one ideal generators of the irrelevant ideal, so that the outer
-induction (on `k`) can recurse through a *different* ring `S/xS` (and module `M/xM`).
-The conclusion is that the first difference of the Hilbert function is a numerical
-polynomial.
-
-RIGOROUS ARGUMENT — `Nat.strong_induction` on `k`:
-  • **Base (`k = 0`).** Then `irrelevantIdeal 𝒮 = Ideal.span ∅ = ⊥`, so in
-    particular `𝒮 1 = ⊥` (every element of `𝒮 1` lies in `S_+`). By
-    `hilbertFun_eventually_zero_of_S1_bot` the Hilbert function is eventually `0`,
-    hence so is its first difference (`numpoly_of_eventually_zero`).
-  • **Step (`k = j+1`).** Pick `x` in the generating set `t` (`x ∈ 𝒮 1`).
-    – `x`-nilpotent reduction: let `M' = ⋃_r ker (x^r · : M → M)`, the largest
-      graded submodule on which `x` is locally nilpotent. The degreewise short exact
-      sequences `0 → M'_d → M_d → (M/M')_d → 0` give, via `FinModule.cls_add_of_ses`,
-      `[M_d] = [M'_d] + [(M/M')_d]`; `M'` is a module over `S/x^N S` (`x^N M' = 0`)
-      whose `S_+` needs `≤ j` degree-one generators, and `M/M'` has `x` acting
-      injectively. Both reduce to strictly fewer generators (outer IH) or to the
-      injective case.
-    – Injective case: with `M̄ = M/xM`, the SES of `S_0`-modules
-      `0 → M_d --(·x)--> M_{d+1} → M̄_{d+1} → 0` gives
-      `φ(d+1) - φ(d) = [M̄_{d+1}]` (`FinModule.cls_add_of_ses`). `M̄` is a finite
-      graded `S/xS`-module whose irrelevant ideal needs `≤ j` degree-one generators,
-      so by the outer IH `n ↦ [M̄_n]` has numerical-polynomial first difference; a
-      shift identifies `n ↦ φ(n) - φ(n-1)` with (a reindex of) `n ↦ [M̄_n]`.
-
-DECOMPOSITION CANDIDATES (each a separate open-goal lemma to be branched):
-  • `xNilpotentSubmodule` + additivity reduction to `x` injective;
-  • `ses_mul_x` : the degree-shift SES `0 → M_d →(·x) M_{d+1} → M̄_{d+1} → 0`;
-  • `quotient_ring_graded` : `S/xS` is a Noetherian graded ring with `S_+` needing
-    one fewer degree-one generator, and `M/xM` is a finite graded `S/xS`-module
-    (the base-ring change — the genuine Mathlib gap);
-  • the `Nat.strong_induction` wrapper itself. -/
-
-/-! ### Module-level induction engine (NO base-ring change)
-
-There is a genuine Mathlib gap here: constructing the
-graded quotient ring `S/xS` (with fresh `GradedRing`, `DirectSum.Decomposition`,
-`SetLike.GradedSMul` instances for `M/xM`) is absent from Mathlib and is the only
-obstruction to the standard Stacks proof.
-
-KEY INSIGHT: the base-ring change
-is AVOIDABLE. Promote the induction parameter from "number of degree-one generators
-of the ring ideal `S_+`" to the **module-level invariant**
-`S_+ · M = ∑_{x ∈ t} x · M` (in Lean: `irrelevantIdeal 𝒮 • (⊤ : Submodule S M)
-= Ideal.span ↑t • (⊤ : Submodule S M)`). This invariant is
-  • monotone under quotients (replaces "M/xM is still a graded S/xS-module"), and
-  • **drops by one when `x` annihilates the module** (replaces "S/xS has one fewer
-    degree-one generator") — because if `x · N = 0` then `x · N = 0` contributes
-    nothing to `S_+ · N = x·N + ∑_{y∈t'} y·N = ∑_{y∈t'} y·N`.
-Everything stays over the FIXED ring `S`; the only new infrastructure is gradedness
-of the `x`-power-torsion submodule and of `x·M`, `M/xM` as graded `S`-modules
-(inheriting `DirectSum.Decomposition` from `M`), which needs no new ring.
-
-The engine `hilbertDiff_numpoly_module_aux` carries the module-level invariant and
-is proven by strong induction on `k`. `hilbertDiff_numpoly_aux` reduces to it by the
-trivial observation that under `GeneratedInDegreeOne` a ring-level degree-one
-generating set `t` of `S_+` automatically satisfies the module invariant. -/
-
-/-- The degree-`k` component of a finite sum is the sum of the degree-`k` components. -/
-private theorem coe_decompose_sum {ι R σ κ : Type*} [DecidableEq ι] [AddCommMonoid R]
-    [SetLike σ R] [AddSubmonoidClass σ R] (ℳ : ι → σ) [DirectSum.Decomposition ℳ]
-    (s : Finset κ) (f : κ → R) (k : ι) :
-    (DirectSum.decompose ℳ (∑ j ∈ s, f j) k : R) =
-      ∑ j ∈ s, (DirectSum.decompose ℳ (f j) k : R) := by
-  simp [DirectSum.decompose_sum]
-
-/-- For `s ∈ 𝒮 d`, the degree-`(d+n)` component of `s • m` is `s` times the degree-`n`
-component of `m`. -/
-private theorem coe_decompose_smul_homog {R N : Type u} [CommRing R] [AddCommGroup N] [Module R N]
-    (𝒜 : ℤ → AddSubgroup R) (𝒩 : ℤ → AddSubgroup N) [SetLike.GradedSMul 𝒜 𝒩]
-    [DirectSum.Decomposition 𝒩] (d : ℤ) (s : R) (hs : s ∈ 𝒜 d) (m : N) (n : ℤ) :
-    (DirectSum.decompose 𝒩 (s • m) (d + n) : N) = s • (DirectSum.decompose 𝒩 m n : N) := by
-  classical
-  induction m using DirectSum.Decomposition.inductionOn 𝒩 with
-  | zero => simp
-  | @homogeneous j m =>
-    have h := gp_hsmul_mem 𝒜 𝒩 d j s hs _ m.property
-    by_cases hjn : j = n
-    · subst hjn
-      rw [DirectSum.decompose_of_mem_same 𝒩 h, DirectSum.decompose_of_mem_same 𝒩 m.property]
-    · rw [DirectSum.decompose_of_mem_ne 𝒩 h (by omega),
-        DirectSum.decompose_of_mem_ne 𝒩 m.property hjn, smul_zero]
-  | add x y hx hy => simp [smul_add, hx, hy]
-
-omit [IsNoetherianRing S] in
-/-- **Module-level base case (Sub-lemma B).** If the irrelevant ideal annihilates
-`M` in the sense `S_+ · M = 0`, then every homogeneous piece `M_n` vanishes for
-`n` large, so the Hilbert function is eventually `0`.
-
-RIGOROUS ARGUMENT: `S_+ · M = 0` means `S_d · M = 0` for every `d > 0`. `M` is a
-finite graded `S`-module, hence generated by finitely many homogeneous elements of
-degrees `≤ D` (some `D`). For `n > D`, any `m ∈ M_n` is an `S`-combination
-`∑ sᵢ gᵢ` of the generators `gᵢ` (degree `dᵢ ≤ D`); projecting to degree `n` only
-the components with coefficient in `S_{n-dᵢ}` survive, and `n - dᵢ > 0` so that
-coefficient lies in `S_+`; since `S_+ · M = 0`, `m = 0`. Hence `M_n = ⊥` for `n > D`.
-Mathlib hints: `Module.Finite.fg_top`, the support-degree bound as in
-`Mn_eventually_bot`, `DirectSum.decompose`, `Submodule.smul_mem_smul`. -/
-theorem module_smul_top_eq_bot_eventually_zero (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-    (hann : irrelevantIdeal 𝒮 • (⊤ : Submodule S M) = ⊥) : ∀ᶠ n in Filter.atTop, ℳ n = ⊥ := by
-  classical
-  -- Every positive-degree homogeneous scalar annihilates `M` (from `hann`).
-  have hkill : ∀ d : ℤ, 0 < d → ∀ sd : S, sd ∈ 𝒮 d → ∀ m : M, sd • m = 0 := by
-    intro d hd sd hsd m
-    have hmem : sd ∈ irrelevantIdeal 𝒮 := Ideal.subset_span (Set.mem_ofPred.mpr ⟨d, hd, hsd⟩)
-    have hsm : sd • m ∈ irrelevantIdeal 𝒮 • (⊤ : Submodule S M) :=
-      Submodule.smul_mem_smul hmem Submodule.mem_top
-    rw [hann] at hsm
-    rwa [Submodule.mem_bot] at hsm
-  -- Variant of `decompose_smul_eq_zero_of_not_mem`: when `x` is supported in `D`,
-  -- so is `s • x`.  Positive-degree pieces of `s` annihilate (via `hann`/`hkill`);
-  -- negative-degree pieces vanish (via `hneg`); the degree-`0` piece preserves
-  -- degree, hence support.
-  have hsmulsupp :
-    ∀ (D : Finset ℤ) (s : S) (x : M),
-      (∀ k : ℤ, k ∉ D → (DirectSum.decompose ℳ x k : M) = 0) →
-        ∀ (k : ℤ), k ∉ D → (DirectSum.decompose ℳ (s • x) k : M) = 0 := by
-    intro D s x hx k hk
-    rw [← DirectSum.sum_support_decompose 𝒮 s, Finset.sum_smul, coe_decompose_sum]
-    refine Finset.sum_eq_zero fun d _ => ?_
-    have hsdmem := (DirectSum.decompose 𝒮 s d).property
-    generalize ((DirectSum.decompose 𝒮 s d : 𝒮 d) : S) = sd at hsdmem ⊢
-    by_cases hdpos : 0 < d
-    · rw [hkill d hdpos sd hsdmem x]; simp
-    · rcases (not_lt.1 hdpos).lt_or_eq with hdneg | rfl
-      · rw [hneg d hdneg, AddSubgroup.mem_bot] at hsdmem
-        simp [hsdmem]
-      · rw [← zero_add k, coe_decompose_smul_homog 𝒮 ℳ 0 sd hsdmem x k, hx k hk, smul_zero]
-  obtain ⟨t, ht⟩ := (Module.Finite.fg_top : (⊤ : Submodule S M).FG)
-  set D : Finset ℤ := t.biUnion (fun x => (DirectSum.decompose ℳ x).support) with hD
-  have hkey : ∀ n : ℤ, n ∉ D → ℳ n = ⊥ := by
-    intro n hn
-    rw [eq_bot_iff]
-    intro y hy
-    have hytop : y ∈ (⊤ : Submodule S M) := Submodule.mem_top
-    rw [← ht] at hytop
-    have hC :
-      ∀ x ∈ Submodule.span S (t : Set M),
-        ∀ k : ℤ, k ∉ D → (DirectSum.decompose ℳ x k : M) = 0 := by
-      intro x hx
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
-      · intro z hz k hk
-        have hzD : (DirectSum.decompose ℳ z).support ⊆ D := by
-          intro i hi
-          rw [hD]
-          exact Finset.mem_biUnion.mpr ⟨z, hz, hi⟩
-        have hknz : k ∉ (DirectSum.decompose ℳ z).support := fun h => hk (hzD h)
-        simp only [DFinsupp.mem_support_toFun, ne_eq, not_not] at hknz
-        rw [hknz]; rfl
-      · intro k hk; simp
-      · intro a b _ _ ha hb k hk
-        simp [ha k hk, hb k hk]
-      · intro s a _ ha k hk
-        exact hsmulsupp D s a ha k hk
-    have hyn := hC y hytop n hn
-    rw [DirectSum.decompose_of_mem_same ℳ hy] at hyn
-    rw [AddSubgroup.mem_bot]; exact hyn
-  rw [Filter.eventually_atTop]
-  by_cases hDe : D.Nonempty
-  · refine ⟨D.max' hDe + 1, ?_⟩
-    intro n hn
-    apply hkey
-    intro hnD
-    have hle : n ≤ D.max' hDe := Finset.le_max' D n hnD
-    omega
-  · rw [Finset.not_nonempty_iff_eq_empty] at hDe
-    refine ⟨0, ?_⟩
-    intro n _
-    apply hkey
-    rw [hDe]; simp
-
-omit [IsNoetherianRing S] [GradedRing 𝒮] [Module.Finite S M] in
-/-- For a homogeneous scalar `s ∈ 𝒮 d`, the degree-`(d+n)` component of `s • m`
-equals `s` times the degree-`n` component of `m`. -/
-theorem gp_decompose_smul_homog (d : ℤ) (s : S) (hs : s ∈ 𝒮 d) (m : M) (n : ℤ) :
-    (DirectSum.decompose ℳ (s • m) (d + n) : M) = s • (DirectSum.decompose ℳ m n : M) :=
-  coe_decompose_smul_homog 𝒮 ℳ d s hs m n
-
-omit [IsNoetherianRing S] [Module.Finite S M] in
-/-- **Graded `x`-power-torsion submodule (Sub-lemma C, structural).** For a
-homogeneous `x ∈ 𝒮 1`, the set of `x`-power-torsion elements
-`{m | ∃ r, x^r • m = 0}` is a graded `S`-submodule of `M`; equivalently it carries
-an inherited `DirectSum.Decomposition`. We package only the (homogeneous-closed)
-submodule here; gradedness is used to obtain degreewise short exact sequences. -/
-theorem xtorsion_isHomogeneous (x : S) (hx : x ∈ 𝒮 1) :
-    ∃ N : Submodule S M,
-      (∀ m : M, m ∈ N ↔ ∃ r : ℕ, x ^ r • m = 0) ∧
-        (∀ m ∈ N, ∀ n : ℤ, (DirectSum.decompose ℳ m n : M) ∈ N) := by
-  classical
-  refine
-    ⟨{  carrier := {m : M | ∃ r : ℕ, x ^ r • m = 0}
-        add_mem' := ?_
-        zero_mem' := ?_
-        smul_mem' := ?_ }, ?_, ?_⟩
-  · rintro a b ⟨r, hr⟩ ⟨s, hs⟩
-    refine ⟨max r s, ?_⟩
-    have ha : x ^ (max r s) • a = 0 := by
-      rw [show max r s = (max r s - r) + r by omega, pow_add, mul_smul, hr, smul_zero]
-    have hb : x ^ (max r s) • b = 0 := by
-      rw [show max r s = (max r s - s) + s by omega, pow_add, mul_smul, hs, smul_zero]
-    rw [smul_add, ha, hb, add_zero]
-  · exact ⟨0, by rw [pow_zero, one_smul]⟩
-  · rintro c a ⟨r, hr⟩
-    refine ⟨r, ?_⟩
-    rw [smul_comm, hr, smul_zero]
-  · intro m
-    rfl
-  · rintro m ⟨r, hr⟩ n
-    refine ⟨r, ?_⟩
-    have hxr : x ^ r ∈ 𝒮 r := by simpa using SetLike.pow_mem_graded r hx
-    have hkey := gp_decompose_smul_homog 𝒮 ℳ r (x ^ r) hxr m n
-    have hzero : (DirectSum.decompose ℳ (x ^ r • m) (r + n) : M) = 0 := by
-      rw [hr]; simp
-    rw [hzero] at hkey
-    exact hkey.symm
-
-/-- **Closure of numerical polynomials under addition.** Purely combinatorial:
-pad both coefficient families to the larger degree and add coefficientwise. EASY
-(Mathlib-only; mirror `numpoly_add_const`/`numpoly_shift` padding pattern). -/
-theorem eventualNumpoly_add {A : Type*} [AddCommGroup A] (f g : ℤ → A)
-    (hf : IsEventualNumericalPolynomial f) (hg : IsEventualNumericalPolynomial g) :
-    IsEventualNumericalPolynomial (fun n => f n + g n) := by
-  obtain ⟨rf, a, ha⟩ := hf
-  obtain ⟨rg, b, hb⟩ := hg
-  classical
-  refine ⟨max rf rg, fun i => (if i ≤ rf then a i else 0) + (if i ≤ rg then b i else 0), ?_⟩
-  -- padding helper: a degree-r expansion equals a degree-(max)-expansion with zero-padded coeffs
-  have pad :
-    ∀ (r : ℕ) (c : ℕ → A),
-      r ≤ max rf rg →
-        ∀ n : ℤ,
-          (∑ i ∈ Finset.range (r + 1), Ring.choose n i • c i) =
-            ∑ i ∈ Finset.range (max rf rg + 1), Ring.choose n i • (if i ≤ r then c i else 0) := by
-    intro r c hr n
-    have hsub : Finset.range (r + 1) ⊆ Finset.range (max rf rg + 1) :=
-      Finset.range_subset_range.mpr (Nat.succ_le_succ hr)
-    rw [← Finset.sum_subset hsub]
-    · apply Finset.sum_congr rfl
-      intro i hi
-      rw [Finset.mem_range, Nat.lt_succ_iff] at hi
-      rw [if_pos hi]
-    · intro i _ hni
-      rw [Finset.mem_range, Nat.lt_succ_iff] at hni
-      rw [if_neg hni, smul_zero]
-  filter_upwards [ha, hb] with n hfn hgn
-  rw [hfn, hgn]
-  rw [pad rf a (le_max_left rf rg) n, pad rg b (le_max_right rf rg) n]
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [smul_add]
-
-omit [IsNoetherianRing S] [Module.Finite S M] in
-/-- **`x` annihilates `M` ⇒ drop `x` from the module-generation witness.**
-If `x • m = 0` for all `m`, then `Ideal.span ↑t • ⊤ = Ideal.span ↑(t.erase x) • ⊤`
-as submodules of `M` (the generator `x` contributes nothing to the action). EASY,
-pure submodule/ideal algebra (`Submodule.smul_le`, `Submodule.span_smul`,
-`Finset.coe_erase`, `Ideal.span` monotonicity; the `x` term is killed by `hxann`). -/
-theorem module_inv_drop_annihilator [DecidableEq S] (x : S) (t : Finset S)
-    (hxann : ∀ m : M, x • m = (0 : M)) :
-    Ideal.span (t : Set S) • (⊤ : Submodule S M) =
-      Ideal.span ((t.erase x : Finset S) : Set S) • (⊤ : Submodule S M) := by
-  classical
-  by_cases hx : x ∈ t
-  · have hcoe : (t : Set S) = insert x ((t.erase x : Finset S) : Set S) := by
-      rw [Finset.coe_erase, Set.insert_sdiff_singleton, Set.insert_eq_of_mem hx]
-    have hxtop : Ideal.span {x} • (⊤ : Submodule S M) = ⊥ := by
-      refine le_antisymm ?_ bot_le
-      rw [Submodule.smul_le]
-      intro r hr n _
-      rw [Ideal.mem_span_singleton] at hr
-      obtain ⟨c, rfl⟩ := hr
-      rw [Submodule.mem_bot, mul_smul, hxann (c • n)]
-    rw [hcoe, Ideal.span_insert, Submodule.sup_smul, hxtop, bot_sup_eq]
-  · rw [Finset.erase_eq_of_notMem hx]
-
-/- ⛔ DEAD STRATEGY (branch-5, UNSOUND): the additive x-torsion split
-`hilbertFun_split_of_xtorsion` + `hilbertDiff_xinjective` + `hilbertDiff_xnilpotent`
-required the x-torsion SUBMODULE to inherit the module-generation invariant
-(`module_inv_restrict`), which is FALSE (verified counterexample
-`S=k[x,y,z]`, `t={y,z}`, `r₀=2`; `e₀∈N` torsion but `x·e₀=ye₁+ze₂ ∉ J·N`).
-These three lemmas have been REMOVED from the critical path and replaced by the
-SOUND quotient-only route below. -/
-
-/-! ### SOUND quotient-only route (replaces the dead torsion-split)
-
-The inductive step is now proved WITHOUT ever forming the x-power-torsion submodule
-and WITHOUT any generation witness on a submodule of `M`. The decisive device
-is:
-
-* Four-term degreewise exact sequence for `·xʳ` (`x ∈ 𝒮 1`, raises degree by `r`):
-  `0 → (ker xʳ)_n → M_n →^{·xʳ} M_{n+r} → (M/xʳM)_{n+r} → 0`,
-  so by `K'_0(S_0)` additivity `[ker xʳ_n] = [M_n] − [M_{n+r}] + [(M/xʳM)_{n+r}]`.
-* The kernel chain `ker xʳ` STABILIZES (`M` Noetherian): `ker x^{r₀+1} = ker x^{r₀}`.
-  Subtracting the additivity identity at `r₀+1` and `r₀` KILLS the kernel term, giving,
-  for all `m ∈ ℤ`,  `Δφ_M(m) = c_{r₀}(m−1) − c_{r₀+1}(m)`, where `c_r := φ_{M/xʳM}`.
-* Each `c_r = φ_{M/xʳM}` is the Hilbert function of a QUOTIENT of `M`. It is a numerical
-  polynomial because `M/xʳM` has a finite filtration by the graded subquotients
-  `P_j := xʲM/x^{j+1}M` (`j = 0..r−1`), each a QUOTIENT of `M` (via `xʲ : M ↠ xʲM ↠ P_j`)
-  with `x·P_j = 0`; so `module_inv_quotient` + `module_inv_drop_annihilator` give `P_j` the
-  witness `t.erase x` (size `< k`), the strong `IH` gives `Δφ_{P_j}` numerical, and
-  `numpoly_of_diff` upgrades to `φ_{P_j}` numerical. Then `φ_{M/xʳM} = Σⱼ φ_{P_j}` (finite
-  `K'_0` additivity along the filtration) is numerical (`eventualNumpoly_add`).
-
-No submodule ever needs a witness; the false counterexample is therefore never invoked.
-The two new open-goal sub-lemmas below isolate (i) the x-annihilated quotient IH-consumer and
-(ii) the four-term/stabilization identity producing the two quotient gradings. -/
-
-/-- **(N1) x-annihilated quotient is numerical (the IH consumer).** Self-quantified
-over the graded data so it can be applied to a fresh `S`-module. If `x ∈ 𝒮 1`,
-`x ∈ t`, `t.card ≤ k`, `x` annihilates `Q` (`∀ q, x • q = 0`), and `Q` carries the
-module-generation invariant with witness `t`, then, given the strong `IH`, the Hilbert
-function `φ_Q` itself is a numerical polynomial.
-
-PROOF (clean, no further infra): `x · Q = 0` ⇒ by `module_inv_drop_annihilator` the
-invariant holds with `t' = t.erase x`, `|t'| = t.card − 1 < k` (since `x ∈ t`); the
-strong `IH` at `m = t'.card` gives `Δφ_Q` numerical; `numpoly_of_diff` (with `Q_n = 0`
-for `n ≪ 0`, from `Module.Finite` + nonneg grading) upgrades `Δφ_Q` to `φ_Q`. -/
-theorem hilbertFun_xann_quotient_isNumpoly (k : ℕ)
-    (IH :
-      ∀ m : ℕ,
-        m < k →
-          ∀ {S M : Type u} [CommRing S] [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮]
-            [AddCommGroup M] [Module S M] [Module.Finite S M] (ℳ : ℤ → AddSubgroup M)
-            [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-            (_ : GeneratedInDegreeOne 𝒮) (t : Finset S) (_ : t.card ≤ m) (_ : ∀ x ∈ t, x ∈ 𝒮 1)
-            (_ :
-              irrelevantIdeal 𝒮 • (⊤ : Submodule S M) =
-                Ideal.span (t : Set S) • (⊤ : Submodule S M)),
-            IsEventualNumericalPolynomial
-              (fun n => hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n - 1))) :
-    ∀ {S Q : Type u} [CommRing S] [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮]
-      [AddCommGroup Q] [Module S Q] [Module.Finite S Q] (𝒬 : ℤ → AddSubgroup Q)
-      [SetLike.GradedSMul 𝒮 𝒬] [DirectSum.Decomposition 𝒬] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-      (_ : GeneratedInDegreeOne 𝒮) (x : S) (_ : x ∈ 𝒮 1) (t : Finset S) (_ : x ∈ t)
-      (_ : t.card ≤ k) (_ : ∀ y ∈ t, y ∈ 𝒮 1) (_ : ∀ q : Q, x • q = (0 : Q))
-      (_ : irrelevantIdeal 𝒮 • (⊤ : Submodule S Q) = Ideal.span (t : Set S) • (⊤ : Submodule S Q)),
-      IsEventualNumericalPolynomial (hilbertFun 𝒮 𝒬 hneg) := by
-  intro S Q _ _ 𝒮 _ _ _ _ 𝒬 _ _ hneg hgen x hx t hxt hcard ht1 hxann hinv
-  classical
-  set t' : Finset S := t.erase x with ht'
-  have hdrop :
-    Ideal.span (t : Set S) • (⊤ : Submodule S Q) =
-      Ideal.span ((t' : Finset S) : Set S) • (⊤ : Submodule S Q) :=
-    module_inv_drop_annihilator x t hxann
-  have hinv' :
-    irrelevantIdeal 𝒮 • (⊤ : Submodule S Q) =
-      Ideal.span ((t' : Finset S) : Set S) • (⊤ : Submodule S Q) := by
-    rw [hinv, hdrop]
-  have hcard' : t'.card < k := by
-    have he : t'.card = t.card - 1 := Finset.card_erase_of_mem hxt
-    have hpos : 1 ≤ t.card := Finset.one_le_card.mpr ⟨x, hxt⟩
-    omega
-  have ht1' : ∀ y ∈ t', y ∈ 𝒮 1 := fun y hy => ht1 y (Finset.mem_of_mem_erase hy)
-  have hdiff := IH t'.card hcard' 𝒮 𝒬 hneg hgen t' (le_refl t'.card) ht1' hinv'
-  exact numpoly_of_diff (hilbertFun 𝒮 𝒬 hneg) hdiff
-
-omit [IsNoetherianRing S] in
-omit [Module.Finite S M] in
-/-- **(N2a) `Ideal.span {xʳ} • ⊤` is a homogeneous submodule of `M`.** For `x ∈ 𝒮 1`,
-`xʳ ∈ 𝒮 r`, so every element of `Ideal.span {xʳ} • ⊤` has its graded components again in
-the submodule (using `gp_decompose_smul_homog` to move the degree-`r` scalar `xʳ` past the
-projection). This is what lets the generic `quotGrading`/`quotDecomposition`/`quotGradedSMul`
-bundle equip `M ⧸ (Ideal.span {xʳ} • ⊤)` with its graded `S`-module structure.
-
-PROOF SKETCH: an element of `Ideal.span {xʳ} • ⊤` is a finite sum `∑ cᵢ • (xʳ • mᵢ)`; each
-`decompose ℳ (xʳ • m) n` is `xʳ • decompose ℳ m (n-r)` (shifted `gp_decompose_smul_homog`
-with `d = r`, `xʳ ∈ 𝒮 r` via `SetLike.pow_mem_graded`), hence again in
-`Ideal.span {xʳ} • ⊤`. Use `Submodule.smul_induction_on` / `Submodule.IsHomogeneous`
-componentwise membership + `decompose` additivity. Mirror the homogeneity part of
-`xtorsion_isHomogeneous`. -/
-theorem idealSpanPow_smul_top_homog (x : S) (hx : x ∈ 𝒮 1) (r : ℕ) :
-    (Ideal.span {x ^ r} • (⊤ : Submodule S M)).IsHomogeneous ℳ := by
-  classical
-  intro n m hm
-  refine Submodule.smul_induction_on hm ?_ ?_
-  · intro a ha b _
-    rw [Ideal.mem_span_singleton] at ha
-    obtain ⟨c, rfl⟩ := ha
-    have hxr : x ^ r ∈ 𝒮 r := by simpa using SetLike.pow_mem_graded r hx
-    have hcomm : (x ^ r * c) • b = x ^ r • (c • b) := by rw [mul_smul]
-    rw [hcomm]
-    have hkey := gp_decompose_smul_homog 𝒮 ℳ r (x ^ r) hxr (c • b) (n - r)
-    rw [show (r : ℤ) + (n - r) = n by ring] at hkey
-    rw [hkey]
-    refine Submodule.smul_mem_smul ?_ Submodule.mem_top
-    rw [Ideal.mem_span_singleton]
-  · intro y z hy hz
-    simpa using Submodule.add_mem _ hy hz
-
-omit [IsNoetherianRing S] [GradedRing 𝒮] [Module.Finite S M] in
-/-- **(N2b) The module-generation invariant descends to a homogeneous quotient.**
-If `N ⊆ M` is `ℳ`-homogeneous and `M` carries the witness `t`, then so does `M ⧸ N`
-(the `module_inv_quotient` of the informal proof). PROOF: for any ideal `I`,
-`Submodule.map N.mkQ (I • ⊤_M) = I • Submodule.map N.mkQ ⊤_M = I • ⊤_{M⧸N}` (the last step
-because `N.mkQ` is surjective so `Submodule.map N.mkQ ⊤ = ⊤`); apply `Submodule.map N.mkQ`
-to both sides of `hinv`. Mathlib: `Submodule.map_smul''`, `Submodule.map_top`,
-`Submodule.mkQ_surjective`/`Submodule.range_mkQ`. -/
-theorem module_inv_quotient (t : Finset S) (N : Submodule S M)
-    (hinv :
-      irrelevantIdeal 𝒮 • (⊤ : Submodule S M) = Ideal.span (t : Set S) • (⊤ : Submodule S M)) :
-    irrelevantIdeal 𝒮 • (⊤ : Submodule S (M ⧸ N)) =
-      Ideal.span (t : Set S) • (⊤ : Submodule S (M ⧸ N)) := by
-  have hmap :
-    ∀ (I : Ideal S),
-      Submodule.map N.mkQ (I • (⊤ : Submodule S M)) = I • (⊤ : Submodule S (M ⧸ N)) := by
-    intro I
-    rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ]
-  calc
-    irrelevantIdeal 𝒮 • (⊤ : Submodule S (M ⧸ N)) =
-        Submodule.map N.mkQ (irrelevantIdeal 𝒮 • (⊤ : Submodule S M)) :=
-      (hmap _).symm
-    _ = Submodule.map N.mkQ (Ideal.span (t : Set S) • (⊤ : Submodule S M)) := by rw [hinv]
-    _ = Ideal.span (t : Set S) • (⊤ : Submodule S (M ⧸ N)) := hmap _
-
-/- **(N2c) `φ_Q` is a numerical polynomial for an `xʳ`-annihilated quotient `Q = M/xʳM`
-(consumes IH).** Stated over an abstract finite graded `S`-module `Q` carrying the witness
-`t` and annihilated by `xʳ` (the caller `hilbertDiff_eq_xpow_quot` instantiates
-`Q = M ⧸ (Ideal.span {xʳ} • ⊤)`), to avoid threading the quotient bundle's
-`DirectSum.Decomposition` instance through this signature.
-
-PROOF (fixing the `x` versus `xʳ` gap): refine `Q` by the finite filtration
-with subquotients `P_j = xʲQ / x^{j+1}Q` (`j = 0..r-1`); each `P_j` is a QUOTIENT of `Q`
-(hence of `M`), x-annihilated (`x · P_j = 0`), carrying witness `t` (`module_inv_quotient`),
-hence witness `t.erase x` of card `< k` (`module_inv_drop_annihilator`);
-`hilbertFun_xann_quotient_isNumpoly k IH … P_j` gives `φ_{P_j}` numerical; finite `K'_0`
-additivity along the filtration `φ_Q = Σⱼ φ_{P_j}` (`FinModule.cls_add_of_ses`) +
-`eventualNumpoly_add` ⇒ numerical. (Needs the graded structures on `xʲQ`, `P_j` from the `quot*`
-bundle + `idealSpanPow_smul_top_homog`.) -/
-
-/-! ### Per-degree `·xʳ` multiplication map and its kernel (for the four-term sequence) -/
-
-/-- **The degree-zero subring `𝒮 0` of a non-negatively graded Noetherian ring is Noetherian.**
-For non-negative gradings (`hneg`) the degree-0 projection `S → 𝒮 0` is a surjective ring
-homomorphism (cross terms of a product of degree-0 elements land in nonzero degrees, so it
-respects multiplication), whence `𝒮 0` is Noetherian as a quotient of the Noetherian `S`.
-(Mathlib's `GradedRing.projZeroRingHom'_surjective` / `GradedRing.GradeZero.isNoetherianRing`
-both require `CanonicallyOrderedAdd ι`, unavailable for `ι = ℤ`; this rebuilds the projection
-ring hom using `hneg`.) -/
-theorem gradeZero_isNoetherianRing (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥) :
-    IsNoetherianRing ↥(𝒮 0) := by
-  classical
-  -- The degree-0 projection respects multiplication (the place where `hneg` is essential).
-  have hmul :
-    ∀ a b : S,
-      (DirectSum.decompose 𝒮 (a * b) 0 : S) =
-        (DirectSum.decompose 𝒮 a 0 : S) * (DirectSum.decompose 𝒮 b 0 : S) := by
-    intro a b
-    -- A homogeneous factor of strictly positive degree contributes nothing to the
-    -- degree-0 component of a product (its cross terms land in nonzero degrees).
-    have hpos :
-      ∀ (d : ℤ), 0 < d → ∀ (c : S), c ∈ 𝒮 d → (DirectSum.decompose 𝒮 (c * b) 0 : S) = 0 := by
-      intro d hd c hc
-      rw [← DirectSum.sum_support_decompose 𝒮 b, Finset.mul_sum, coe_decompose_sum]
-      refine Finset.sum_eq_zero fun e _ => ?_
-      by_cases he0 : e < 0
-      · have hsub : (𝒮 e : AddSubgroup S) = ⊥ := hneg e he0
-        have hmem : ((DirectSum.decompose 𝒮 b e : 𝒮 e) : S) ∈ 𝒮 e :=
-          (DirectSum.decompose 𝒮 b e).property
-        simp only [hsub, AddSubgroup.mem_bot] at hmem
-        rw [hmem, mul_zero]; simp
-      · push Not at he0
-        have hbe : ((DirectSum.decompose 𝒮 b e : 𝒮 e) : S) ∈ 𝒮 e :=
-          (DirectSum.decompose 𝒮 b e).property
-        have hcbe : c * ((DirectSum.decompose 𝒮 b e : 𝒮 e) : S) ∈ 𝒮 (d + e) :=
-          SetLike.mul_mem_graded hc hbe
-        have hne : d + e ≠ 0 := by omega
-        exact DirectSum.decompose_of_mem_ne 𝒮 hcbe hne
-    set a0 : S := (DirectSum.decompose 𝒮 a 0 : S) with ha0def
-    have ha0mem : a0 ∈ 𝒮 0 := (DirectSum.decompose 𝒮 a 0).property
-    set a' : S := a - a0 with ha'def
-    have hga' : (DirectSum.decompose 𝒮 a' 0 : S) = 0 := by
-      simp [ha'def, ha0def]
-    have habsplit : a * b = a0 * b + a' * b := by
-      rw [ha'def]; ring
-    have key1 : (DirectSum.decompose 𝒮 (a0 * b) 0 : S) = a0 * (DirectSum.decompose 𝒮 b 0 : S) :=
-      DirectSum.coe_decompose_mul_of_left_mem_zero 𝒮 ha0mem
-    have key2 : (DirectSum.decompose 𝒮 (a' * b) 0 : S) = 0 := by
-      rw [← DirectSum.sum_support_decompose 𝒮 a', Finset.sum_mul, coe_decompose_sum]
-      refine Finset.sum_eq_zero fun d hd => ?_
-      rw [DFinsupp.mem_support_toFun] at hd
-      have hmemd : ((DirectSum.decompose 𝒮 a' d : 𝒮 d) : S) ∈ 𝒮 d :=
-        (DirectSum.decompose 𝒮 a' d).property
-      by_cases hdneg : d < 0
-      · exfalso
-        have hsub : (𝒮 d : AddSubgroup S) = ⊥ := hneg d hdneg
-        apply hd; apply Subtype.ext
-        simp only [hsub, AddSubgroup.mem_bot] at hmemd
-        simp [hmemd]
-      · push Not at hdneg
-        by_cases hd0 : d = 0
-        · exfalso; apply hd; subst hd0
-          exact
-            Subtype.ext
-              (by
-                rw [hga']; rfl)
-        · have hdpos : 0 < d := lt_of_le_of_ne hdneg (Ne.symm hd0)
-          exact hpos d hdpos _ hmemd
-    rw [habsplit, DirectSum.decompose_add, DirectSum.add_apply, AddMemClass.coe_add, key1, key2,
-      add_zero, ha0def]
-  -- The degree-0 component of `1` is `1`.
-  have hone : (DirectSum.decompose 𝒮 (1 : S) 0 : S) = 1 :=
-    DirectSum.decompose_of_mem_same 𝒮 (SetLike.one_mem_graded 𝒮)
-  -- Assemble the degree-0 projection as a surjective ring homomorphism `S →+* ↥(𝒮 0)`.
-  let π : S →+* ↥(𝒮 0) :=
-    { toFun := fun a => ⟨(DirectSum.decompose 𝒮 a 0 : S), (DirectSum.decompose 𝒮 a 0).property⟩
-      map_one' := by
-        apply Subtype.ext; simpa using hone
-      map_mul' := by
-        intro a b; apply Subtype.ext; simpa using hmul a b
-      map_zero' := by
-        apply Subtype.ext; simp
-      map_add' := by
-        intro a b; apply Subtype.ext; simp }
-  have hsurj : Function.Surjective π := by
-    intro y
-    refine ⟨(y : S), ?_⟩
-    apply Subtype.ext
-    change (DirectSum.decompose 𝒮 (y : S) 0 : S) = (y : S)
-    exact DirectSum.decompose_of_mem_same 𝒮 y.property
-  exact isNoetherianRing_of_surjective S ↥(𝒮 0) π hsurj
-
-/-- For `x ∈ 𝒮 1`, multiplication by `xʳ` sends `ℳ n` into `ℳ (n+r)` (degree shift by `r`),
-giving an `𝒮 0`-linear map `μ_{r,n} : ℳ n → ℳ (n+r)`. -/
-noncomputable def xpowDegMap (x : S) (hx : x ∈ 𝒮 1) (r : ℕ) (n : ℤ) :
-    ↥(ℳ n) →ₗ[↥(𝒮 0)] ↥(ℳ (n + r)) where
-  toFun m :=
-    ⟨x ^ r • (m : M), by
-      have hxr : x ^ r ∈ 𝒮 r := by simpa using SetLike.pow_mem_graded r hx
-      have := gp_hsmul_mem 𝒮 ℳ r n (x ^ r) hxr (m : M) m.property
-      simpa [add_comm] using this⟩
-  map_add' a b := by
-    ext; simp [smul_add]
-  map_smul' s m := by
-    ext
-    simp only [gradePieceSMul_coe, RingHom.id_apply]
-    rw [smul_comm]
-
-/-- The kernel submodule of `μ_{r,n}` (a submodule of the finite `𝒮 0`-module `ℳ n`). -/
-noncomputable def xpowDegKerSub (x : S) (hx : x ∈ 𝒮 1) (r : ℕ) (n : ℤ) : Submodule ↥(𝒮 0) ↥(ℳ n) :=
-  LinearMap.ker (xpowDegMap 𝒮 ℳ x hx r n)
-
-/-- The kernel of `μ_{r,n}`, packaged as a finite `𝒮 0`-module (it is a submodule of the
-finite module `ℳ n`, and `𝒮 0` is Noetherian since `S` is). -/
-noncomputable def xpowDegKerFin (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥) (x : S) (hx : x ∈ 𝒮 1) (r : ℕ)
-    (n : ℤ) : FinModule ↥(𝒮 0)
-    where
-  carrier := ↥(xpowDegKerSub 𝒮 ℳ x hx r n)
-  finite := by
-    have : Module.Finite ↥(𝒮 0) ↥(ℳ n) := gradedPiece_finite 𝒮 ℳ hneg n
-    have : IsNoetherianRing ↥(𝒮 0) := gradeZero_isNoetherianRing 𝒮 hneg
-    have : IsNoetherian ↥(𝒮 0) ↥(ℳ n) := isNoetherian_of_isNoetherianRing_of_finite _ _
-    exact Module.Finite.of_injective (xpowDegKerSub 𝒮 ℳ x hx r n).subtype Subtype.val_injective
 end Main
-
 
 end Worker3EulerSource25
 
@@ -5159,46 +3494,12 @@ The four-term class identity for multiplication by `xʳ`, the `x`-power inductio
 the main theorem `hilbertFun_isNumericalPolynomial` (Stacks Proposition 10.58.7, Tag 00K1).
 -/
 
-
 -- needed file-wide: `FinModule.cls_eq_of_linearEquiv`, `FinModule.cls_add_of_ses`,
 -- `KPrime0.hom_ext`, `xpow_four_term_class` and `hilbertFun_xpow_step_identity` all rewrite
 -- through the `FinModule`/`KPrime0` quotient wrappers and the graded-piece subgroup coercions,
 -- which only unfold with defeq transparency relaxed.  See also the note before
 -- `section MainPieces`, which depends on this option holding for the whole file.
 universe u
-
-/-- The fibre map `ℳ i → quotGrading ℳ N i` is `𝒮 0`-linear and surjective, with kernel `N`. -/
-private theorem exists_quotFiber_linearMap {S M : Type u} [CommRing S] (𝒮 : ℤ → AddSubgroup S)
-    [GradedRing 𝒮] [AddCommGroup M] [Module S M] (ℳ : ℤ → AddSubgroup M)
-    [SetLike.GradedSMul 𝒮 ℳ] (N : Submodule S M) (i : ℤ) :
-    ∃ g : ↥(ℳ i) →ₗ[↥(𝒮 0)] ↥(quotGrading ℳ N i),
-      Function.Surjective g ∧ ∀ m : ↥(ℳ i), g m = 0 ↔ (m : M) ∈ N := by
-  refine ⟨{ toFun := fun m => quotFiber ℳ N i m
-            map_add' := fun a b => by simp
-            map_smul' := fun s m => by
-              apply Subtype.ext
-              rw [RingHom.id_apply, quotFiber_coe, gradePieceSMul_coe, gradePieceSMul_coe,
-                quotFiber_coe, Submodule.mkQ_apply, Submodule.mkQ_apply,
-                Submodule.Quotient.mk_smul] }, quotFiber_surj ℳ N i, fun m => ?_⟩
-  rw [Subtype.ext_iff]
-  exact Submodule.Quotient.mk_eq_zero N
-
-/-- `a` annihilates the quotient of a module by `Ideal.span {a} • ⊤`. -/
-private theorem smul_eq_zero_of_mem_quot_span_smul_top {S M : Type u} [CommRing S]
-    [AddCommGroup M] [Module S M] (a : S)
-    (q : M ⧸ (Ideal.span {a} • (⊤ : Submodule S M))) : a • q = 0 := by
-  obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective _ q
-  rw [Submodule.mkQ_apply, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top
-
-/-- The Hilbert function vanishes in degrees whose graded piece is a subsingleton. -/
-private theorem hilbertFun_eq_zero_of_subsingleton {S M : Type u} [CommRing S]
-    [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮] [AddCommGroup M] [Module S M]
-    [Module.Finite S M] (ℳ : ℤ → AddSubgroup M) [SetLike.GradedSMul 𝒮 ℳ]
-    [DirectSum.Decomposition ℳ] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥) (n : ℤ)
-    [Subsingleton ↥(ℳ n)] : hilbertFun 𝒮 ℳ hneg n = 0 := by
-  have : Subsingleton (gradedFinModule 𝒮 ℳ hneg n).carrier := ‹Subsingleton ↥(ℳ n)›
-  exact FinModule.cls_zero_of_subsingleton (gradedFinModule 𝒮 ℳ hneg n)
 
 section Main
 
@@ -5209,685 +3510,7 @@ variable [AddCommGroup M] [Module S M] [Module.Finite S M]
 variable (ℳ : ℤ → AddSubgroup M)
 variable [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ]
 
-/-- **(4a) Per-degree four-term `·xʳ` additivity identity.** For `x ∈ 𝒮 1`,
-`r : ℕ`, a homogeneous `N = Ideal.span {xʳ} • ⊤` with its quotient grading `𝒬 = quotGrading ℳ N`
-(decomposition supplied as `dec`), and any degree `n`:
-`[ker μ_{r,n}] = [ℳ n] − [ℳ (n+r)] + [(M/xʳM)_{n+r}]` in `K'_0(𝒮 0)`.
-
-PROOF: two SES of finite `𝒮 0`-modules together with `FinModule.cls_add_of_ses`:
-(i) `0 → ker μ → ℳ n → im μ → 0` ⇒ `[ℳ n] = [ker μ] + [im μ]`;
-(ii) `0 → im μ → ℳ (n+r) → (M/xʳM)_{n+r} → 0` ⇒ `[ℳ (n+r)] = [im μ] + [(M/xʳM)_{n+r}]`,
-using `(xʳM)_{n+r} = xʳ·M_n = im μ` (homogeneous decomposition uniqueness, `(∗)`) and the
-quotient-grading identification `(M/xʳM)_{n+r} ≅ M_{n+r}/(xʳM)_{n+r}` (`(∗∗)`, the `quotGrading`
-bundle). Eliminate `[im μ]`. -/
-theorem xpow_four_term_class (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥) (x : S) (hx : x ∈ 𝒮 1) (r : ℕ)
-    (n : ℤ)
-    [dec : DirectSum.Decomposition (quotGrading ℳ (Ideal.span {x ^ r} • (⊤ : Submodule S M)))] :
-    (xpowDegKerFin 𝒮 ℳ hneg x hx r n).cls =
-      hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n + r) +
-        hilbertFun 𝒮 (quotGrading ℳ (Ideal.span {x ^ r} • (⊤ : Submodule S M))) hneg (n + r) := by
-  -- two SES + FinModule.cls_add_of_ses.
-  classical
-  have : IsNoetherianRing ↥(𝒮 0) := gradeZero_isNoetherianRing 𝒮 hneg
-  set N : Submodule S M := Ideal.span {x ^ r} • (⊤ : Submodule S M) with hN
-  have hNhomog : N.IsHomogeneous ℳ := idealSpanPow_smul_top_homog 𝒮 ℳ x hx r
-  set μ := xpowDegMap 𝒮 ℳ x hx r n with hμ
-  -- coercion fact for μ
-  have hμcoe : ∀ m : ↥(ℳ n), ((μ m : ↥(ℳ (n + r))) : M) = x ^ r • (m : M) := fun m => rfl
-  -- finiteness of ℳ (n+r) over 𝒮 0
-  have hfinnr : Module.Finite ↥(𝒮 0) ↥(ℳ (n + r)) := gradedPiece_finite 𝒮 ℳ hneg (n + r)
-  have : IsNoetherian ↥(𝒮 0) ↥(ℳ (n + r)) := isNoetherian_of_isNoetherianRing_of_finite _ _
-  -- the image FinModule
-  have himfin : Module.Finite ↥(𝒮 0) ↥(LinearMap.range μ) :=
-    Module.Finite.of_injective (LinearMap.range μ).subtype Subtype.val_injective
-  let imFin : FinModule ↥(𝒮 0) := { carrier := ↥(LinearMap.range μ), finite := himfin }
-  -- SES (I): 0 → ker μ → ℳ n → im μ → 0
-  have hI :
-    (gradedFinModule 𝒮 ℳ hneg n).cls = (xpowDegKerFin 𝒮 ℳ hneg x hx r n).cls + imFin.cls := by
-    refine
-      FinModule.cls_add_of_ses (gradedFinModule 𝒮 ℳ hneg n) (xpowDegKerFin 𝒮 ℳ hneg x hx r n) imFin
-        (LinearMap.ker μ).subtype μ.rangeRestrict Subtype.val_injective μ.surjective_rangeRestrict
-        ?_
-    exact (Submodule.range_subtype (LinearMap.ker μ)).trans (LinearMap.ker_rangeRestrict μ).symm
-  -- the surjection g : ℳ (n+r) → (quotGrading)_{n+r}, with kernel `N ∩ ℳ (n+r)`
-  obtain ⟨g, hgsurj, hg0⟩ := exists_quotFiber_linearMap 𝒮 ℳ N (n + r)
-  -- range μ = ker g (the (∗) identification)
-  have hkerg : LinearMap.range μ = LinearMap.ker g := by
-    ext w
-    rw [LinearMap.mem_ker, hg0]
-    constructor
-    · rintro ⟨m, rfl⟩
-      rw [hμcoe, hN]
-      exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top
-    · -- the homogeneity argument (∗)
-      intro hwN
-      -- (w:M) = x^r • y for some y
-      have hex : ∃ y : M, (w : M) = x ^ r • y := by
-        rw [hN] at hwN
-        refine Submodule.smul_induction_on hwN ?_ ?_
-        · intro a ha b _
-          rw [Ideal.mem_span_singleton] at ha
-          obtain ⟨c, rfl⟩ := ha
-          exact ⟨c • b, by rw [mul_smul]⟩
-        · rintro y z ⟨py, hpy⟩ ⟨pz, hpz⟩
-          exact ⟨py + pz, by rw [smul_add, ← hpy, ← hpz]⟩
-      obtain ⟨y, hy⟩ := hex
-      -- the degree-n component of y maps onto w
-      set yn : M := (DirectSum.decompose ℳ y n : M) with hyn
-      have hynmem : yn ∈ ℳ n := (DirectSum.decompose ℳ y n).property
-      have hxr : x ^ r ∈ 𝒮 r := by simpa using SetLike.pow_mem_graded r hx
-      have hwhomog : (DirectSum.decompose ℳ (w : M) (n + r) : M) = (w : M) :=
-        DirectSum.decompose_of_mem_same ℳ w.property
-      have hkey : (DirectSum.decompose ℳ (x ^ r • y) (r + n) : M) = x ^ r • yn :=
-        gp_decompose_smul_homog 𝒮 ℳ r (x ^ r) hxr y n
-      have hwxy : (w : M) = x ^ r • yn := by
-        rw [← hwhomog, hy, show n + (r : ℤ) = r + n by ring, hkey]
-      exact ⟨⟨yn, hynmem⟩, Subtype.ext (by rw [hμcoe]; exact hwxy.symm)⟩
-  -- SES (II): 0 → im μ → ℳ (n+r) → (quotGrading)_{n+r} → 0
-  have hII :
-    (gradedFinModule 𝒮 ℳ hneg (n + r)).cls =
-      imFin.cls + (gradedFinModule 𝒮 (quotGrading ℳ N) hneg (n + r)).cls := by
-    refine
-      FinModule.cls_add_of_ses (gradedFinModule 𝒮 ℳ hneg (n + r)) imFin
-        (gradedFinModule 𝒮 (quotGrading ℳ N) hneg (n + r)) (LinearMap.range μ).subtype g
-        Subtype.val_injective hgsurj ?_
-    exact (Submodule.range_subtype (LinearMap.range μ)).trans hkerg
-  -- combine: hilbertFun unfolds to gradedFinModule.cls
-  change (xpowDegKerFin 𝒮 ℳ hneg x hx r n).cls = _
-  rw [hilbertFun, hilbertFun, hilbertFun]
-  -- hI: [ℳ n] = ker.cls + imFin.cls ; hII: [ℳ(n+r)] = imFin.cls + [quot]
-  change
-    (xpowDegKerFin 𝒮 ℳ hneg x hx r n).cls =
-      (gradedFinModule 𝒮 ℳ hneg n).cls - (gradedFinModule 𝒮 ℳ hneg (n + r)).cls +
-        (gradedFinModule 𝒮 (quotGrading ℳ N) hneg (n + r)).cls
-  rw [hI, hII]; abel
-/-- **(N2c-step identity) One step of the x-power induction, as a class identity.**
-For `x ∈ 𝒮 1` and a finite graded module `Q` with `x^{r+1} • Q = 0`, with the two
-homogeneous submodules `xQ := Ideal.span {x} • ⊤` and `K := LinearMap.ker (·x : Q →ₗ Q)`
-(both homogeneous), one has, for ALL `m : ℤ`,
-  `φ_Q(m) = φ_{Q/K}(m-1) + φ_{Q/xQ}(m)`,
-where `Q/K` carries the `quotGrading` `quotDecomposition` from `hK` and `Q/xQ` from `hxQ`.
-
-PROOF: the four-term `·x` identity `xpow_four_term_class` at
-exponent `1` and degree `n = m-1` gives `[ker μ_{1,n}] = φ_Q(n) - φ_Q(n+1) + φ_{Q/xQ}(n+1)`;
-the SES `0 → (K)_n → Q_n → (Q/K)_n → 0` (the `quotGrading` of `K` at degree `n`)
-gives `φ_{Q/K}(n) = φ_Q(n) - [ker μ_{1,n}]` (here `(K)_n = ker μ_{1,n}` since `K = ker(·x)`).
-Substitute and reindex `m = n+1`. -/
-theorem hilbertFun_xpow_step_identity (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥) (x : S) (hx : x ∈ 𝒮 1)
-    [decxQ : DirectSum.Decomposition (quotGrading ℳ (Ideal.span {x} • (⊤ : Submodule S M)))]
-    [decK :
-      DirectSum.Decomposition (quotGrading ℳ (LinearMap.ker (DistribSMul.toLinearMap S M x)))] :
-    ∀ m : ℤ,
-      hilbertFun 𝒮 ℳ hneg m =
-        hilbertFun 𝒮 (quotGrading ℳ (LinearMap.ker (DistribSMul.toLinearMap S M x))) hneg (m - 1) +
-          hilbertFun 𝒮 (quotGrading ℳ (Ideal.span {x} • (⊤ : Submodule S M))) hneg m := by
-  classical
-  have : IsNoetherianRing ↥(𝒮 0) := gradeZero_isNoetherianRing 𝒮 hneg
-  intro m
-  set n : ℤ := m - 1 with hndef
-  have hn1 : n + (1 : ℤ) = m := by
-    rw [hndef]; ring
-  set N : Submodule S M := Ideal.span {x} • (⊤ : Submodule S M) with hN
-  set K : Submodule S M := LinearMap.ker (DistribSMul.toLinearMap S M x) with hK
-  -- Step A: the four-term identity at exponent 1.
-  let decN1 :
-    DirectSum.Decomposition (quotGrading ℳ (Ideal.span {x ^ 1} • (⊤ : Submodule S M))) := by
-    rw [pow_one]; exact decxQ
-  have hA := xpow_four_term_class 𝒮 ℳ hneg x hx 1 n (dec := decN1)
-  -- Reconcile span {x^1} with span {x} = N.
-  -- now hA : (xpowDegKerFin … 1 n).cls
-  --        = hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n + 1)
-  --          + hilbertFun 𝒮 (quotGrading ℳ N) hneg (n + 1)
-  -- Step B: the SES 0 → ker μ → ℳ n → (M/K)_n → 0.
-  set μ := xpowDegMap 𝒮 ℳ x hx 1 n with hμ
-  have hμcoe : ∀ q : ↥(ℳ n), ((μ q : ↥(ℳ (n + 1))) : M) = x ^ 1 • (q : M) := fun q => rfl
-  -- the surjection g : ℳ n → (quotGrading ℳ K) n, with kernel `K ∩ ℳ n`
-  obtain ⟨g, hgsurj, hg0⟩ := exists_quotFiber_linearMap 𝒮 ℳ K n
-  -- ker μ = ker g
-  have hkerμg : LinearMap.ker μ = LinearMap.ker g := by
-    ext q
-    rw [LinearMap.mem_ker, LinearMap.mem_ker, hg0, Subtype.ext_iff, hμcoe, ZeroMemClass.coe_zero,
-      hK, LinearMap.mem_ker, pow_one]
-    rfl
-  -- SES (B): [ℳ n] = [ker μ] + [(M/K)_n]
-  have hB :
-    (gradedFinModule 𝒮 ℳ hneg n).cls =
-      (xpowDegKerFin 𝒮 ℳ hneg x hx 1 n).cls +
-        (gradedFinModule 𝒮 (quotGrading ℳ K) hneg n).cls := by
-    refine
-      FinModule.cls_add_of_ses (gradedFinModule 𝒮 ℳ hneg n) (xpowDegKerFin 𝒮 ℳ hneg x hx 1 n)
-        (gradedFinModule 𝒮 (quotGrading ℳ K) hneg n) (LinearMap.ker μ).subtype g
-        Subtype.val_injective hgsurj ?_
-    exact (Submodule.range_subtype (LinearMap.ker μ)).trans hkerμg
-  -- Step C: assemble. First convert hA's `span {x^1}` term and index `n+1` to `N`, `m`.
-  have hspan : (Ideal.span {x ^ 1} • (⊤ : Submodule S M)) = N := by rw [hN, pow_one]
-  have hidx : n + ((1 : ℕ) : ℤ) = m := by
-    push_cast; rw [hndef]; ring
-  -- Transport the quotient-piece hilbertFun across the submodule equality `span{x^1}•⊤ = N`.
-  have htrans :
-    ∀ (P : Submodule S M) [instP : DirectSum.Decomposition (quotGrading ℳ P)],
-      P = N → hilbertFun 𝒮 (quotGrading ℳ P) hneg m = hilbertFun 𝒮 (quotGrading ℳ N) hneg m := by
-    intro P instP hPN
-    subst hPN
-    congr 1
-  -- Build hA in the N, m form.
-  have hA' :
-    (xpowDegKerFin 𝒮 ℳ hneg x hx 1 n).cls =
-      hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg m + hilbertFun 𝒮 (quotGrading ℳ N) hneg m := by
-    rw [hidx] at hA
-    rw [hA]
-    rw [htrans (Ideal.span {x ^ 1} • (⊤ : Submodule S M)) hspan]
-  -- unfold hilbertFun everywhere to gradedFinModule classes
-  change hilbertFun 𝒮 ℳ hneg m = _
-  -- goal index m-1 = n (defeq), m
-  simp only [hilbertFun] at hA' ⊢
-  rw [hB] at hA'
-  -- hA' : kerfin.cls = (kerfin.cls + (gp (quot K) n).cls) - (gp ℳ m).cls + (gp (quot N) m).cls
-  -- goal : (gp ℳ m).cls = (gp (quot K) n).cls + (gp (quot N) m).cls
-  -- AddCommGroup algebra: cancel kerfin.cls and solve for (gp ℳ m).cls.
-  change
-    (gradedFinModule 𝒮 ℳ hneg m).cls =
-      (gradedFinModule 𝒮 (quotGrading ℳ K) hneg n).cls +
-        (gradedFinModule 𝒮 (quotGrading ℳ N) hneg m).cls
-  have hzero :
-    (gradedFinModule 𝒮 (quotGrading ℳ K) hneg n).cls - (gradedFinModule 𝒮 ℳ hneg m).cls +
-        (gradedFinModule 𝒮 (quotGrading ℳ N) hneg m).cls =
-      0 := by
-    have h := hA'
-    -- h : kerfin = kerfin + (K - M + N), so the parenthesized part is 0
-    rw [eq_comm, ← sub_eq_zero] at h
-    rw [← h]; abel
-  rw [← sub_eq_zero]
-  have hrw :
-    (gradedFinModule 𝒮 ℳ hneg m).cls -
-        ((gradedFinModule 𝒮 (quotGrading ℳ K) hneg n).cls +
-          (gradedFinModule 𝒮 (quotGrading ℳ N) hneg m).cls) =
-      -((gradedFinModule 𝒮 (quotGrading ℳ K) hneg n).cls - (gradedFinModule 𝒮 ℳ hneg m).cls +
-          (gradedFinModule 𝒮 (quotGrading ℳ N) hneg m).cls) := by
-    abel
-  rw [hrw, hzero, neg_zero]
-
-/-- **(N2c-aux) Generalized x-power-annihilated quotient is numerical (induction on the
-exponent `r`).** Self-quantified over fresh graded data so the recursion at exponent `r`
-applies to a fresh quotient. If `x^r • Q = 0` then `φ_Q` is a numerical polynomial.
-
-PROOF (induction on `r`):
-* `r = 0`: `x^0 • q = q = 0`, so `Q` is `Subsingleton`, each `Q_n` subsingleton,
-  `φ_Q ≡ 0` (`FinModule.cls_zero_of_subsingleton`), numpoly (`numpoly_of_eventually_zero`).
-* `r+1`: `x^{r+1} • Q = 0`. Let `xQ = span{x}•⊤`, `K = ker(·x)`.
-  - `Q/xQ` is x-annihilated (quotient ⇒ witness `t`); `hilbertFun_xann_quotient_isNumpoly`
-    ⇒ `φ_{Q/xQ}` numpoly.
-  - `Q/K` is a quotient (witness `t`) and `x^r`-annihilated (`x^{r+1}q=0` ⇒ `x^r q ∈ K`);
-    the IH at `r` gives `φ_{Q/K}` numpoly.
-  - `hilbertFun_xpow_step_identity` ⇒ `φ_Q(m) = φ_{Q/K}(m-1) + φ_{Q/xQ}(m)`, so
-    `φ_Q = numpoly_shift_down φ_{Q/K} + φ_{Q/xQ}` numpoly (`eventualNumpoly_add`). -/
-theorem hilbertFun_xpowann_isNumpoly_aux (k : ℕ)
-    (IH :
-      ∀ m : ℕ,
-        m < k →
-          ∀ {S M : Type u} [CommRing S] [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮]
-            [AddCommGroup M] [Module S M] [Module.Finite S M] (ℳ : ℤ → AddSubgroup M)
-            [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-            (_ : GeneratedInDegreeOne 𝒮) (t : Finset S) (_ : t.card ≤ m) (_ : ∀ x ∈ t, x ∈ 𝒮 1)
-            (_ :
-              irrelevantIdeal 𝒮 • (⊤ : Submodule S M) =
-                Ideal.span (t : Set S) • (⊤ : Submodule S M)),
-            IsEventualNumericalPolynomial
-              (fun n => hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n - 1))) :
-    ∀ (r : ℕ) {S Q : Type u} [CommRing S] [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S)
-      [GradedRing 𝒮] [AddCommGroup Q] [Module S Q] [Module.Finite S Q] (𝒬 : ℤ → AddSubgroup Q)
-      [SetLike.GradedSMul 𝒮 𝒬] [DirectSum.Decomposition 𝒬] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-      (_ : GeneratedInDegreeOne 𝒮) (x : S) (_ : x ∈ 𝒮 1) (t : Finset S) (_ : x ∈ t)
-      (_ : t.card ≤ k) (_ : ∀ y ∈ t, y ∈ 𝒮 1) (_ : ∀ q : Q, x ^ r • q = (0 : Q))
-      (_ : irrelevantIdeal 𝒮 • (⊤ : Submodule S Q) = Ideal.span (t : Set S) • (⊤ : Submodule S Q)),
-      IsEventualNumericalPolynomial (hilbertFun 𝒮 𝒬 hneg) := by
-  intro r
-  induction r with
-  | zero =>
-    intro S Q _ _ 𝒮 _ _ _ _ 𝒬 _ _ hneg hgen x hx t hxt hcard ht1 hxann hinv
-    have hsub0 : Subsingleton Q :=
-      ⟨fun a b => by
-        have ha : x ^ 0 • a = 0 := hxann a
-        have hb : x ^ 0 • b = 0 := hxann b
-        simp only [pow_zero, one_smul] at ha hb
-        rw [ha, hb]⟩
-    apply numpoly_of_eventually_zero
-    apply Filter.Eventually.of_forall
-    intro n
-    have : Subsingleton ↥(𝒬 n) := ⟨fun a b => Subtype.ext (hsub0.elim _ _)⟩
-    exact hilbertFun_eq_zero_of_subsingleton 𝒮 𝒬 hneg n
-  | succ r IHr =>
-    intro S Q _ _ 𝒮 _ _ _ _ 𝒬 _ _ hneg hgen x hx t hxt hcard ht1 hxann hinv
-    classical
-    set xQ : Submodule S Q := Ideal.span {x} • (⊤ : Submodule S Q) with hxQdef
-    set K : Submodule S Q := LinearMap.ker (DistribSMul.toLinearMap S Q x) with hKdef
-    -- Homogeneity of xQ
-    have hxQhomog : xQ.IsHomogeneous 𝒬 := by
-      simpa [hxQdef, pow_one] using idealSpanPow_smul_top_homog 𝒮 𝒬 x hx 1
-    -- Homogeneity of K = ker(·x)
-    have hKhomog : K.IsHomogeneous 𝒬 := by
-      intro n q hq
-      rw [hKdef, LinearMap.mem_ker] at hq
-      have hxq : x • q = 0 := by simpa using hq
-      rw [hKdef, LinearMap.mem_ker]
-      change x • (DirectSum.decompose 𝒬 q n : Q) = 0
-      have hkey := gp_decompose_smul_homog 𝒮 𝒬 1 x hx q n
-      rw [show (1 : ℤ) + n = 1 + n by rfl] at hkey
-      rw [← hkey, hxq]
-      simp
-    -- Decomposition instances for the two quotients
-    let decxQ : DirectSum.Decomposition (quotGrading 𝒬 xQ) := quotDecomposition 𝒬 xQ hxQhomog
-    let decK : DirectSum.Decomposition (quotGrading 𝒬 K) := quotDecomposition 𝒬 K hKhomog
-    -- Q/xQ is x-annihilated
-    have hxann_xQ : ∀ qb : Q ⧸ xQ, x • qb = 0 := smul_eq_zero_of_mem_quot_span_smul_top x
-    have hinv_xQ := module_inv_quotient 𝒮 t xQ hinv
-    have hQxQ :=
-      hilbertFun_xann_quotient_isNumpoly k IH 𝒮 (quotGrading 𝒬 xQ) hneg hgen x hx t hxt hcard ht1
-        hxann_xQ hinv_xQ
-    -- Q/K is x^r-annihilated
-    have hxann_K : ∀ qb : Q ⧸ K, x ^ r • qb = 0 := by
-      intro qb
-      obtain ⟨q, rfl⟩ := K.mkQ_surjective qb
-      rw [Submodule.mkQ_apply, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, hKdef,
-        LinearMap.mem_ker]
-      change x • (x ^ r • q) = 0
-      rw [← mul_smul, ← pow_succ']
-      exact hxann q
-    have hinv_K := module_inv_quotient 𝒮 t K hinv
-    have hQK := IHr 𝒮 (quotGrading 𝒬 K) hneg hgen x hx t hxt hcard ht1 hxann_K hinv_K
-    -- Step identity
-    have hstep := hilbertFun_xpow_step_identity 𝒮 𝒬 hneg x hx
-    -- Assemble
-    have heq :
-      (hilbertFun 𝒮 𝒬 hneg) = fun m =>
-        hilbertFun 𝒮 (quotGrading 𝒬 K) hneg (m - 1) + hilbertFun 𝒮 (quotGrading 𝒬 xQ) hneg m := by
-      funext m; exact hstep m
-    rw [heq]
-    exact eventualNumpoly_add _ _ (numpoly_shift_down _ hQK) hQxQ
-
-/-- Inductive step for a module annihilated by a power of a degree-one element: the Hilbert
-function of such a quotient is eventually a numerical polynomial. -/
-theorem hilbertFun_quot_xpow_isNumpoly (k : ℕ)
-    (IH :
-      ∀ m : ℕ,
-        m < k →
-          ∀ {S M : Type u} [CommRing S] [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮]
-            [AddCommGroup M] [Module S M] [Module.Finite S M] (ℳ : ℤ → AddSubgroup M)
-            [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-            (_ : GeneratedInDegreeOne 𝒮) (t : Finset S) (_ : t.card ≤ m) (_ : ∀ x ∈ t, x ∈ 𝒮 1)
-            (_ :
-              irrelevantIdeal 𝒮 • (⊤ : Submodule S M) =
-                Ideal.span (t : Set S) • (⊤ : Submodule S M)),
-            IsEventualNumericalPolynomial
-              (fun n => hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n - 1))) :
-    ∀ {S Q : Type u} [CommRing S] [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮]
-      [AddCommGroup Q] [Module S Q] [Module.Finite S Q] (𝒬 : ℤ → AddSubgroup Q)
-      [SetLike.GradedSMul 𝒮 𝒬] [DirectSum.Decomposition 𝒬] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-      (_ : GeneratedInDegreeOne 𝒮) (x : S) (_ : x ∈ 𝒮 1) (r : ℕ) (t : Finset S) (_ : x ∈ t)
-      (_ : t.card ≤ k) (_ : ∀ y ∈ t, y ∈ 𝒮 1) (_ : ∀ q : Q, x ^ r • q = (0 : Q))
-      (_ : irrelevantIdeal 𝒮 • (⊤ : Submodule S Q) = Ideal.span (t : Set S) • (⊤ : Submodule S Q)),
-      IsEventualNumericalPolynomial (hilbertFun 𝒮 𝒬 hneg) := by
-  intro S Q _ _ 𝒮 _ _ _ _ 𝒬 _ _ hneg hgen x hx r t hxt hcard ht1 hxann hinv
-  exact hilbertFun_xpowann_isNumpoly_aux k IH r 𝒮 𝒬 hneg hgen x hx t hxt hcard ht1 hxann hinv
-
-omit [DirectSum.Decomposition ℳ] in
-/-- **(4b) Noetherian kernel stabilization.** Since `M` is a finite
-module over the Noetherian ring `S`, the ascending chain `ker(xʳ : M → M)` stabilizes: there is
-`r₀` with `ker(x^{r₀+1} : M → M) = ker(x^{r₀} : M → M)` (as `S`-submodules of `M`). Consequently
-the per-degree kernels of `μ_{r₀+1,n}` and `μ_{r₀,n}` coincide (as `𝒮 0`-submodules of `ℳ n`).
-
-PROOF: `IsNoetherian S M` (from `[IsNoetherianRing S]` + `[Module.Finite S M]`); apply
-`LinearMap.eventually_iSup_ker_pow_eq` (or `monotone`-chain stabilization) to
-`LinearMap.toSpanSingleton`/`(LinearMap.mulLeft ...)`-style `·x` map; the degreewise statement
-follows since `m ∈ ℳ n` with `x^{r₀+1} • m = 0` ⇔ `x^{r₀} • m = 0` once the submodule kernels
-are equal. -/
-theorem xpow_ker_stabilizes (x : S) (hx : x ∈ 𝒮 1) :
-    ∃ r₀ : ℕ, ∀ (n : ℤ), xpowDegKerSub 𝒮 ℳ x hx (r₀ + 1) n = xpowDegKerSub 𝒮 ℳ x hx r₀ n := by
-  have : IsNoetherian S M := isNoetherian_of_isNoetherianRing_of_finite S M
-  -- multiplication-by-x map and the fact that its r-th power is multiplication by x^r
-  set f : M →ₗ[S] M := LinearMap.lsmul S M x with hf
-  have hfpow : ∀ (r : ℕ) (y : M), (f ^ r) y = x ^ r • y := by
-    intro r
-    induction r with
-    | zero =>
-      intro y; simp
-    | succ k ih =>
-      intro y
-      rw [pow_succ, Module.End.mul_apply, ih, hf, LinearMap.lsmul_apply, pow_succ, mul_smul]
-  -- coercion fact for the degreewise map
-  have hcoe :
-    ∀ (r : ℕ) (n : ℤ) (m : ↥(ℳ n)),
-      ((xpowDegMap 𝒮 ℳ x hx r n m : ↥(ℳ (n + r))) : M) = x ^ r • (m : M) :=
-    fun r n m => rfl
-  -- the global kernel chain stabilizes
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (LinearMap.eventually_iSup_ker_pow_eq f)
-  refine ⟨N, ?_⟩
-  intro n
-  have hglob : LinearMap.ker (f ^ (N + 1)) = LinearMap.ker (f ^ N) := by
-    have h1 := hN (N + 1) (Nat.le_succ N)
-    have h2 := hN N (le_refl N)
-    rw [← h1, ← h2]
-  apply Submodule.ext
-  intro m
-  rw [xpowDegKerSub, xpowDegKerSub, LinearMap.mem_ker, LinearMap.mem_ker]
-  rw [Subtype.ext_iff, Subtype.ext_iff, ZeroMemClass.coe_zero, ZeroMemClass.coe_zero, hcoe, hcoe]
-  have e1 : x ^ (N + 1) • (m : M) = 0 ↔ (m : M) ∈ LinearMap.ker (f ^ (N + 1)) := by
-    rw [LinearMap.mem_ker, hfpow]
-  have e2 : x ^ N • (m : M) = 0 ↔ (m : M) ∈ LinearMap.ker (f ^ N) := by
-    rw [LinearMap.mem_ker, hfpow]
-  rw [e1, e2, hglob]
-
-/-- **(N2d) The four-term `·xʳ` additivity identity + Noetherian kernel cancellation.**
-Pure `K'_0` additivity + Noetherian stabilization, NO `IH`. Produces the exponent `r₀` and
-two fresh finite graded `S`-modules `Q1, Q2` (intended `Q1 = M/x^{r₀}M`, `Q2 = M/x^{r₀+1}M`)
-each `xʳ`-annihilated (`r = r₀`, resp. `r₀+1`) and carrying the witness `t`, such that for
-all `m`:  `Δφ_M(m) = φ_{Q2}(m) − φ_{Q1}(m−1)`. Bundles the quotient construction (via
-`idealSpanPow_smul_top_homog` + `quotGrading`/`quotDecomposition`/`quotGradedSMul` +
-`module_inv_quotient`) with the four-term/stabilization identity, so that
-`hilbertDiff_eq_xpow_quot` only combines it with `hilbertFun_quot_xpow_isNumpoly`.
-
-PROOF (Step 2): four-term degreewise exact sequence for `·xʳ`
-`0 → (ker xʳ)_n → M_n →^{·xʳ} M_{n+r} → (M/xʳM)_{n+r} → 0` ⇒ (twice `FinModule.cls_add_of_ses`)
-`[ker xʳ_n] = [M_n] − [M_{n+r}] + [(M/xʳM)_{n+r}]`; `ker xʳ` stabilizes (Noetherian,
-`LinearMap.eventually_iSup_ker_pow_eq`) at `r₀` ⇒ subtracting at `r₀+1`,`r₀` cancels the
-kernel term ⇒ the identity (reindex `m = n+r₀+1`). The witness on each quotient is
-`module_inv_quotient`; `xʳ`-annihilation is `x^r • (M/xʳM) = 0` (immediate). -/
-theorem hilbertDiff_xpow_quot_identity (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥) (x : S) (hx : x ∈ 𝒮 1)
-    (t : Finset S)
-    (hinv :
-      irrelevantIdeal 𝒮 • (⊤ : Submodule S M) = Ideal.span (t : Set S) • (⊤ : Submodule S M)) :
-    ∃ (r₀ : ℕ) (Q1 : Type u) (_ : AddCommGroup Q1) (_ : Module S Q1) (_ : Module.Finite S Q1) (𝒬1 :
-      ℤ → AddSubgroup Q1) (_ : SetLike.GradedSMul 𝒮 𝒬1) (_ : DirectSum.Decomposition 𝒬1) (Q2 :
-      Type u) (_ : AddCommGroup Q2) (_ : Module S Q2) (_ : Module.Finite S Q2) (𝒬2 :
-      ℤ → AddSubgroup Q2) (_ : SetLike.GradedSMul 𝒮 𝒬2) (_ : DirectSum.Decomposition 𝒬2),
-      (∀ q : Q1, x ^ r₀ • q = (0 : Q1)) ∧
-        (∀ q : Q2, x ^ (r₀ + 1) • q = (0 : Q2)) ∧
-        (irrelevantIdeal 𝒮 • (⊤ : Submodule S Q1) =
-          Ideal.span (t : Set S) • (⊤ : Submodule S Q1)) ∧
-        (irrelevantIdeal 𝒮 • (⊤ : Submodule S Q2) =
-          Ideal.span (t : Set S) • (⊤ : Submodule S Q2)) ∧
-        (∀ m : ℤ,
-          hilbertFun 𝒮 ℳ hneg m - hilbertFun 𝒮 ℳ hneg (m - 1) =
-            hilbertFun 𝒮 𝒬2 hneg m - hilbertFun 𝒮 𝒬1 hneg (m - 1)) := by
-  classical
-  -- Stabilization exponent for the `·xʳ` kernel chain.
-  obtain ⟨r₀, hstab⟩ := xpow_ker_stabilizes 𝒮 ℳ x hx
-  -- The two homogeneous submodules `N1 = x^{r₀}M`, `N2 = x^{r₀+1}M`.
-  set N1 : Submodule S M := Ideal.span {x ^ r₀} • (⊤ : Submodule S M) with hN1def
-  set N2 : Submodule S M := Ideal.span {x ^ (r₀ + 1)} • (⊤ : Submodule S M) with hN2def
-  have hN1homog : N1.IsHomogeneous ℳ := idealSpanPow_smul_top_homog 𝒮 ℳ x hx r₀
-  have hN2homog : N2.IsHomogeneous ℳ := idealSpanPow_smul_top_homog 𝒮 ℳ x hx (r₀ + 1)
-  -- Graded-quotient bundles.
-  let dec1 : DirectSum.Decomposition (quotGrading ℳ N1) := quotDecomposition ℳ N1 hN1homog
-  let dec2 : DirectSum.Decomposition (quotGrading ℳ N2) := quotDecomposition ℳ N2 hN2homog
-  refine
-    ⟨r₀, (M ⧸ N1), inferInstance, inferInstance, inferInstance, quotGrading ℳ N1, inferInstance,
-      dec1, (M ⧸ N2), inferInstance, inferInstance, inferInstance, quotGrading ℳ N2, inferInstance,
-      dec2, ?_, ?_, ?_, ?_, ?_⟩
-  · -- `x ^ r₀` annihilates `M ⧸ N1`.
-    exact smul_eq_zero_of_mem_quot_span_smul_top (x ^ r₀)
-  · -- `x ^ (r₀+1)` annihilates `M ⧸ N2`.
-    exact smul_eq_zero_of_mem_quot_span_smul_top (x ^ (r₀ + 1))
-  · -- Witness `t` descends to `M ⧸ N1`.
-    exact module_inv_quotient 𝒮 t N1 hinv
-  · -- Witness `t` descends to `M ⧸ N2`.
-    exact module_inv_quotient 𝒮 t N2 hinv
-  · -- The identity, via the four-term additivity at `r₀` and `r₀+1` + kernel cancellation.
-    intro m
-    -- Per-degree four-term identities at degree `n = m - (r₀+1)`.
-    set n : ℤ := m - (r₀ + 1) with hn
-    have hr0 : n + (r₀ : ℤ) = m - 1 := by
-      rw [hn]; ring
-    have hr1 : n + ((r₀ + 1 : ℕ) : ℤ) = m := by
-      rw [hn]; push_cast; ring
-    have h4a0 := xpow_four_term_class 𝒮 ℳ hneg x hx r₀ n (dec := dec1)
-    have h4a1 := xpow_four_term_class 𝒮 ℳ hneg x hx (r₀ + 1) n (dec := dec2)
-    rw [hr0] at h4a0
-    rw [hr1] at h4a1
-    -- Kernel classes coincide by stabilization.
-    have hkereq :
-      (xpowDegKerFin 𝒮 ℳ hneg x hx (r₀ + 1) n).cls = (xpowDegKerFin 𝒮 ℳ hneg x hx r₀ n).cls :=
-      FinModule.cls_eq_of_linearEquiv _ _ <|
-        LinearEquiv.ofEq (xpowDegKerSub 𝒮 ℳ x hx (r₀ + 1) n) (xpowDegKerSub 𝒮 ℳ x hx r₀ n)
-          (hstab n)
-    -- Combine.
-    rw [hkereq] at h4a1
-    -- h4a0 : [ker r₀ n] = φ_M n - φ_M (m-1) + φ_{Q1} (m-1)
-    -- h4a1 : [ker r₀ n] = φ_M n - φ_M m   + φ_{Q2} m
-    have hcombine := h4a0.symm.trans h4a1
-    -- φ_M n - φ_M (m-1) + φ_{Q1}(m-1) = φ_M n - φ_M m + φ_{Q2} m
-    change
-      hilbertFun 𝒮 ℳ hneg m - hilbertFun 𝒮 ℳ hneg (m - 1) =
-        hilbertFun 𝒮 (quotGrading ℳ N2) hneg m - hilbertFun 𝒮 (quotGrading ℳ N1) hneg (m - 1)
-    have := hcombine
-    abel_nf at this ⊢
-    linear_combination (norm := abel) this
-
-/-- **(N2) Four-term `·xʳ` sequence + Noetherian kernel stabilization.** For `x ∈ 𝒮 1`
-and `M` with the module-generation witness `t`, there is an exponent `r₀` and, for both
-`r = r₀` and `r = r₀+1`, a fresh finite graded `S`-module `Q_r = M/xʳM` (with grading `𝒬_r`)
-that is x-annihilated AFTER the filtration refinement (we only need `φ_{Q_r}` numerical,
-supplied separately) and carries the witness `t`, such that for ALL `m ∈ ℤ`
-  `Δφ_M(m) = φ_{Q_{r₀}}(m−1) − φ_{Q_{r₀+1}}(m)`.
-
-PROOF: build `Q_r = M ⧸ (Ideal.span {xʳ} • ⊤)` (homogeneous quotient via
-`gradedQuotient_bundle`), use the four-term additivity (`gradedSES_cls_additivity`-style
-for `·xʳ`) and the Noetherian stabilization of `ker xʳ` to cancel the kernel class.
-This lemma carries NO `IH` — it is pure `K'_0` additivity + Noetherian stabilization.
-NOTE: the conjunct that each `Q_r` carries the invariant `t` is `module_inv_quotient`. -/
-theorem hilbertDiff_eq_xpow_quot (k : ℕ)
-    (IH :
-      ∀ m : ℕ,
-        m < k →
-          ∀ {S M : Type u} [CommRing S] [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮]
-            [AddCommGroup M] [Module S M] [Module.Finite S M] (ℳ : ℤ → AddSubgroup M)
-            [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-            (_ : GeneratedInDegreeOne 𝒮) (t : Finset S) (_ : t.card ≤ m) (_ : ∀ x ∈ t, x ∈ 𝒮 1)
-            (_ :
-              irrelevantIdeal 𝒮 • (⊤ : Submodule S M) =
-                Ideal.span (t : Set S) • (⊤ : Submodule S M)),
-            IsEventualNumericalPolynomial
-              (fun n => hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n - 1)))
-    (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥) (hgen : GeneratedInDegreeOne 𝒮) (x : S) (hx : x ∈ 𝒮 1)
-    (t : Finset S) (hxt : x ∈ t) (hcard : t.card ≤ k) (ht1 : ∀ y ∈ t, y ∈ 𝒮 1)
-    (hinv :
-      irrelevantIdeal 𝒮 • (⊤ : Submodule S M) = Ideal.span (t : Set S) • (⊤ : Submodule S M)) :
-    ∃ (_ : ℕ) (Q1 : Type u) (_ : AddCommGroup Q1) (_ : Module S Q1) (_ : Module.Finite S Q1) (𝒬1 :
-      ℤ → AddSubgroup Q1) (_ : SetLike.GradedSMul 𝒮 𝒬1) (_ : DirectSum.Decomposition 𝒬1) (Q2 :
-      Type u) (_ : AddCommGroup Q2) (_ : Module S Q2) (_ : Module.Finite S Q2) (𝒬2 :
-      ℤ → AddSubgroup Q2) (_ : SetLike.GradedSMul 𝒮 𝒬2) (_ : DirectSum.Decomposition 𝒬2),
-      IsEventualNumericalPolynomial (hilbertFun 𝒮 𝒬1 hneg) ∧
-        IsEventualNumericalPolynomial (hilbertFun 𝒮 𝒬2 hneg) ∧
-        (∀ m : ℤ,
-          hilbertFun 𝒮 ℳ hneg m - hilbertFun 𝒮 ℳ hneg (m - 1) =
-            hilbertFun 𝒮 𝒬2 hneg m - hilbertFun 𝒮 𝒬1 hneg (m - 1)) := by
-  -- off-by-sign refutation of the previous form and the worked k[x], k[x]/(x²) checks).
-  -- ASSEMBLY: `hilbertDiff_xpow_quot_identity` builds the two graded quotients
-  -- Q1 = M/x^{r₀}M, Q2 = M/x^{r₀+1}M (each xʳ-annihilated, carrying the witness t) plus the
-  -- four-term/stabilization identity; `hilbertFun_quot_xpow_isNumpoly` (consuming IH) shows
-  -- each `φ_{Qᵢ}` is a numerical polynomial.
-  obtain
-    ⟨r₀, Q1, _, _, _, 𝒬1, _, _, Q2, _, _, _, 𝒬2, _, _, hxann1, hxann2, hinv1, hinv2, hidentity⟩ :=
-    hilbertDiff_xpow_quot_identity 𝒮 ℳ hneg x hx t hinv
-  refine ⟨r₀, Q1, _, _, _, 𝒬1, _, _, Q2, _, _, _, 𝒬2, _, _, ?_, ?_, hidentity⟩
-  · exact hilbertFun_quot_xpow_isNumpoly k IH 𝒮 𝒬1 hneg hgen x hx r₀ t hxt hcard ht1 hxann1 hinv1
-  · exact
-      hilbertFun_quot_xpow_isNumpoly k IH 𝒮 𝒬2 hneg hgen x hx (r₀ + 1) t hxt hcard ht1 hxann2 hinv2
-
-/- **Module-level induction engine (Stacks 00K1 heart, no base-ring change).**
-Generalized over all graded data and a bound `k` on the size of a degree-one set
-`t ⊆ 𝒮 1` that generates the action of `S_+` on `M`
-(`irrelevantIdeal 𝒮 • ⊤ = Ideal.span ↑t • ⊤`). The first difference of the Hilbert
-function is a numerical polynomial.
-
-RIGOROUS ARGUMENT — `Nat.strong_induction` on `k`:
-  • Base (`t = ∅`): `hinv` ⇒ `S_+ · M = ⊥`; `module_smul_top_eq_bot_eventually_zero`
-    ⇒ `φ` eventually `0` ⇒ difference eventually `0` (`numpoly_of_eventually_zero`).
-  • Step (`t ≠ ∅`): pick `x ∈ t`, `t' = t.erase x` (`|t'| < k`). Split
-    `M = M'`(x-power-torsion)`⊕`-additively `M'' = M/M'` via `FinModule.cls_add_of_ses`
-    (`xtorsion_isHomogeneous` gives the graded submodule, hence degreewise SES):
-    `Δφ_M = Δφ_{M'} + Δφ_{M''}`.
-    – `M''` (x injective): degree-shift SES `0 → M''_d →(·x) M''_{d+1} → (M''/xM'')_{d+1} → 0`
-      ⇒ `Δφ_{M''}(d+1) = φ_{M''/xM''}(d+1)`. `N = M''/xM''` has `x·N = 0`, so the module
-      invariant for `N` holds with the smaller witness `t'` (the `x·N=0` drop); IH at
-      `|t'| < k` on `N` (plus the antidifference `numpoly_of_diff` to pass from
-      `Δφ_N` to `φ_N`) ⇒ `Δφ_{M''}` numerical.
-    – `M'` (x globally nilpotent, `x^r·M'=0`): secondary induction on `r` using the SES
-      `0 → x·M' → M' → M'/x·M' → 0`; the `r=1` layer has `x` annihilating it ⇒ witness
-      `t'`, IH at `|t'| < k`; `x·M'` is a quotient of `M'` (via `·x`) with exponent
-      `r-1` ⇒ secondary IH. Sum ⇒ `Δφ_{M'}` numerical.
-    Sum the two ⇒ `Δφ_M` numerical. -/
-/-- **Inductive STEP of the module-level engine (Stacks 00K1, `t ≠ ∅` case) —
-SOUND quotient-only route.** The strong-induction recursion is threaded through the
-explicit hypothesis `IH`. Here `t` is nonempty; pick `x ∈ t`, `t' = t.erase x`
-(so `|t'| < k`).
-
-RIGOROUS ARGUMENT (replacing the false torsion-split): the four-term `·xʳ` exact
-sequence together with Noetherian kernel stabilization
-gives an exponent `r₀` and two x-annihilated quotients `Q1 = M/x^{r₀}M`,
-`Q2 = M/x^{r₀+1}M` of `M` (each carrying the witness `t` by `module_inv_quotient`) with
-  `Δφ_M(m) = φ_{Q1}(m−1) − φ_{Q2}(m)`  for all `m`  (`hilbertDiff_eq_xpow_quot`).
-Each `φ_{Qᵢ}` is a numerical polynomial via `hilbertFun_xann_quotient_isNumpoly`
-(consuming the strong `IH` at `|t'| < k`). Then `Δφ_M` is the difference of a
-down-shifted numpoly and a numpoly, hence numpoly (`numpoly_shift_down` + `eventualNumpoly_add`
-+ negation). NO torsion submodule, NO submodule witness — the false counterexample is
-never invoked. -/
-theorem hilbertDiff_module_step (k : ℕ)
-    (IH :
-      ∀ m : ℕ,
-        m < k →
-          ∀ {S M : Type u} [CommRing S] [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮]
-            [AddCommGroup M] [Module S M] [Module.Finite S M] (ℳ : ℤ → AddSubgroup M)
-            [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-            (_ : GeneratedInDegreeOne 𝒮) (t : Finset S) (_ : t.card ≤ m) (_ : ∀ x ∈ t, x ∈ 𝒮 1)
-            (_ :
-              irrelevantIdeal 𝒮 • (⊤ : Submodule S M) =
-                Ideal.span (t : Set S) • (⊤ : Submodule S M)),
-            IsEventualNumericalPolynomial
-              (fun n => hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n - 1))) :
-    ∀ {S M : Type u} [CommRing S] [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮]
-      [AddCommGroup M] [Module S M] [Module.Finite S M] (ℳ : ℤ → AddSubgroup M)
-      [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-      (_ : GeneratedInDegreeOne 𝒮) (t : Finset S) (_ : t.card ≤ k) (_ : ∀ x ∈ t, x ∈ 𝒮 1)
-      (_ : t.Nonempty)
-      (_ : irrelevantIdeal 𝒮 • (⊤ : Submodule S M) = Ideal.span (t : Set S) • (⊤ : Submodule S M)),
-      IsEventualNumericalPolynomial
-        (fun n => hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n - 1)) := by
-  intro S M inst1 inst2 𝒮 inst3 inst4 inst5 inst6 ℳ inst7 inst8 hneg hgen t hcard ht1 hne hinv
-  -- Pick a degree-one generator `x ∈ t`.
-  obtain ⟨x, hxt⟩ := hne
-  have hx1 : x ∈ 𝒮 1 := ht1 x hxt
-  -- Four-term `·xʳ` sequence + Noetherian stabilization: produce r₀ and the two
-  -- quotients Q1 = M/x^{r₀}M, Q2 = M/x^{r₀+1}M with the identity AND the numpoly-ness
-  -- of `φ_{Q1}`, `φ_{Q2}` (each via the `P_j`-filtration consuming the strong `IH`).
-  obtain ⟨r₀, Q1, _, _, _, 𝒬1, _, _, Q2, _, _, _, 𝒬2, _, _, hQ1, hQ2, hidentity⟩ :=
-    hilbertDiff_eq_xpow_quot 𝒮 ℳ k IH hneg hgen x hx1 t hxt hcard ht1 hinv
-  -- `m ↦ -φ_{Q1}(m-1)` is numpoly (down-shift + negation); `m ↦ φ_{Q2}(m)` is numpoly.
-  have hQ1shiftneg : IsEventualNumericalPolynomial (fun m => -hilbertFun 𝒮 𝒬1 hneg (m - 1)) :=
-    numpoly_neg _ (numpoly_shift_down _ hQ1)
-  -- Δφ_M(m) = φ_{Q2}(m) - φ_{Q1}(m-1) = φ_{Q2}(m) + (-φ_{Q1}(m-1)).
-  have hsum := eventualNumpoly_add _ _ hQ2 hQ1shiftneg
-  have hcongr :
-    (fun n => hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n - 1)) =
-      (fun m => hilbertFun 𝒮 𝒬2 hneg m + (-hilbertFun 𝒮 𝒬1 hneg (m - 1))) := by
-    funext m
-    rw [hidentity m]
-    abel
-  rw [hcongr]
-  exact hsum
-
-/-- The module-level induction engine: for a finite graded module whose irrelevant-ideal
-action is generated by at most `k` degree-one elements, the first difference of the Hilbert
-function is eventually a numerical polynomial. -/
-theorem hilbertDiff_numpoly_module_aux (k : ℕ) :
-    ∀ {S M : Type u} [CommRing S] [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮]
-      [AddCommGroup M] [Module S M] [Module.Finite S M] (ℳ : ℤ → AddSubgroup M)
-      [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-      (_ : GeneratedInDegreeOne 𝒮) (t : Finset S) (_ : t.card ≤ k) (_ : ∀ x ∈ t, x ∈ 𝒮 1)
-      (_ : irrelevantIdeal 𝒮 • (⊤ : Submodule S M) = Ideal.span (t : Set S) • (⊤ : Submodule S M)),
-      IsEventualNumericalPolynomial
-        (fun n => hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n - 1)) := by
-  -- Strong induction on `k`. Base case `t = ∅` is discharged inline via
-  -- `module_smul_top_eq_bot_eventually_zero`; the nonempty step is delegated to
-  -- `hilbertDiff_module_step`, threading the strong IH as its hypothesis.
-  induction k using Nat.strong_induction_on with
-  | _ k
-    IH =>
-    intro S M inst1 inst2 𝒮 inst3 inst4 inst5 inst6 ℳ inst7 inst8 hneg hgen t hcard ht1 hinv
-    rcases t.eq_empty_or_nonempty with hempty | hne
-    · -- Base case: t = ∅ ⇒ S_+ · M = ⊥ ⇒ M_n eventually ⊥ ⇒ difference eventually 0.
-      subst hempty
-      have hann : irrelevantIdeal 𝒮 • (⊤ : Submodule S M) = ⊥ := by
-        rw [hinv]; simp
-      have hM := module_smul_top_eq_bot_eventually_zero 𝒮 ℳ hneg hann
-      rw [Filter.eventually_atTop] at hM
-      obtain ⟨N, hN⟩ := hM
-      apply numpoly_of_eventually_zero
-      rw [Filter.eventually_atTop]
-      refine ⟨N + 1, fun n hn => ?_⟩
-      have hsub : Subsingleton ↥(ℳ n) := by
-        rw [hN n (by omega)]; infer_instance
-      have hsub' : Subsingleton ↥(ℳ (n - 1)) := by
-        rw [hN (n - 1) (by omega)]; infer_instance
-      simp [hilbertFun_eq_zero_of_subsingleton 𝒮 ℳ hneg n,
-        hilbertFun_eq_zero_of_subsingleton 𝒮 ℳ hneg (n - 1)]
-    · -- Inductive step: delegate to `hilbertDiff_module_step`.
-      exact hilbertDiff_module_step k IH 𝒮 ℳ hneg hgen t hcard ht1 hne hinv
-
-/-- Ring-level form of the induction engine: if the irrelevant ideal is spanned by at most
-`k` degree-one elements, the first difference of the Hilbert function is eventually a
-numerical polynomial. -/
-theorem hilbertDiff_numpoly_aux (k : ℕ) :
-    ∀ {S M : Type u} [CommRing S] [IsNoetherianRing S] (𝒮 : ℤ → AddSubgroup S) [GradedRing 𝒮]
-      [AddCommGroup M] [Module S M] [Module.Finite S M] (ℳ : ℤ → AddSubgroup M)
-      [SetLike.GradedSMul 𝒮 ℳ] [DirectSum.Decomposition ℳ] (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-      (_ : GeneratedInDegreeOne 𝒮)
-      (_ :
-        ∃ t : Finset S,
-          t.card ≤ k ∧ (∀ x ∈ t, x ∈ 𝒮 1) ∧ irrelevantIdeal 𝒮 = Ideal.span (t : Set S)),
-      IsEventualNumericalPolynomial
-        (fun n => hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n - 1)) := by
-  -- REDUCTION TO THE MODULE-LEVEL ENGINE (no base-ring change). A ring-level
-  -- degree-one generating set `t` of `S_+` (`irrelevantIdeal 𝒮 = Ideal.span ↑t`)
-  -- automatically satisfies the module-level invariant
-  -- `irrelevantIdeal 𝒮 • ⊤ = Ideal.span ↑t • ⊤` (apply `(· • ⊤)` to both sides).
-  intro S M inst1 inst2 𝒮 inst3 inst4 inst5 inst6 ℳ inst7 inst8 hneg hgen hk
-  obtain ⟨t, hcard, ht1, htspan⟩ := hk
-  have hinv :
-    irrelevantIdeal 𝒮 • (⊤ : Submodule S M) = Ideal.span (t : Set S) • (⊤ : Submodule S M) := by
-    rw [htspan]
-  exact hilbertDiff_numpoly_module_aux k 𝒮 ℳ hneg hgen t hcard ht1 hinv
-
-/-- The first difference `n ↦ H(n) - H(n-1)` of the Hilbert function of a finite graded
-module is eventually a numerical polynomial. -/
-theorem hilbertFun_diff_isNumericalPolynomial (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-    (hgen : GeneratedInDegreeOne 𝒮) :
-    IsEventualNumericalPolynomial
-      (fun n => hilbertFun 𝒮 ℳ hneg n - hilbertFun 𝒮 ℳ hneg (n - 1)) := by
-  -- ASSEMBLY: choose a finite degree-one generating set of the irrelevant ideal
-  -- (`irrelevant_fg_degree_one`), take `k = t.card`, and apply the generalized
-  -- inductive engine `hilbertDiff_numpoly_aux` at that bound.
-  obtain ⟨t, ht1, htspan⟩ := irrelevant_fg_degree_one 𝒮 hgen
-  exact hilbertDiff_numpoly_aux t.card 𝒮 ℳ hneg hgen ⟨t, le_rfl, ht1, htspan⟩
-
-/-- **Main statement (Stacks Tag 00K1, Proposition 10.58.7).**
-Let `S` be a Noetherian graded ring with degree-zero ring `S_0 = ↥(𝒮 0)`, graded
-nonnegatively (`𝒮 d = 0` for `d < 0`), and let `M` be a finite graded `S`-module.
-Assume the irrelevant ideal `S_+` is generated by elements of degree `1`
-(`GeneratedInDegreeOne 𝒮`).  Then the Hilbert function
-`n ↦ [M_n] ∈ K'_0(S_0)` is a numerical polynomial. -/
-theorem hilbertFun_isNumericalPolynomial (hneg : ∀ d : ℤ, d < 0 → 𝒮 d = ⊥)
-    (hgen : GeneratedInDegreeOne 𝒮) : IsEventualNumericalPolynomial (hilbertFun 𝒮 ℳ hneg) := by
-  -- ASSEMBLY of the sketch. The first difference of `φ` is a numerical
-  -- polynomial (`hilbertFun_diff_isNumericalPolynomial`); the combinatorial
-  -- integration lemma `numpoly_of_diff` then upgrades this to `φ` itself being
-  -- a numerical polynomial. (The base case `𝒮 1 = ⊥` is already absorbed inside
-  -- `hilbertFun_diff_isNumericalPolynomial`, but `numpoly_of_diff` closes the
-  -- argument uniformly.)
-  exact numpoly_of_diff (hilbertFun 𝒮 ℳ hneg) (hilbertFun_diff_isNumericalPolynomial 𝒮 ℳ hneg hgen)
-
 end Main
-
 
 end Worker3EulerSource26
 
@@ -5922,7 +3545,6 @@ When `d = 1`, the bound `deg P < 0` forces `P = 0`, equivalently
 `dim_k(M_n) = 0` for all sufficiently large `n`.
 -/
 
-
 -- needed file-wide: `FinModule.cls_eq_of_linearEquiv`, `FinModule.cls_add_of_ses`,
 -- `KPrime0.hom_ext`, `xpow_four_term_class` and `hilbertFun_xpow_step_identity` all rewrite
 -- through the `FinModule`/`KPrime0` quotient wrappers and the graded-piece subgroup coercions,
@@ -5951,519 +3573,7 @@ noncomputable instance instGradedAlgebra (k : Type*) [Field k] (d : ℕ) :
 
 variable {k : Type*} [Field k] {d : ℕ}
 
-/-- The degree-`n` graded piece of
-`S = k[X_1, …, X_d]`: the `k`-vector space of homogeneous polynomials of degree
-`n`. -/
-noncomputable def gradedPieceS (k : Type*) [Field k] (d : ℕ) (n : ℕ) :
-    Submodule k (MvPolynomial (Fin d) k) :=
-  MvPolynomial.homogeneousSubmodule (Fin d) k n
-
-/-- For an ideal `I ⊆ S`, its
-degree-`n` graded piece, viewed as a `k`-vector space: the intersection of `I`
-(restricted to a `k`-submodule) with the degree-`n` piece `S_n`. When `I` is a
-graded ideal this is the `n`-th graded piece of `I` in the usual sense. -/
-noncomputable def gradedPieceI (I : Ideal (MvPolynomial (Fin d) k)) (n : ℕ) :
-    Submodule k (MvPolynomial (Fin d) k) :=
-  (I.restrictScalars k) ⊓ gradedPieceS k d n
-
-/-- The Hilbert function of `M = S / I`,
-defined by `H_M(n) = dim_k(M_n) = dim_k(S_n) - dim_k(I_n)`. Since `I_n ⊆ S_n` and
-both are finite dimensional, the truncated subtraction on `ℕ` agrees with the
-honest difference `dim_k(M_n)`. -/
-noncomputable def hilbertFunction (I : Ideal (MvPolynomial (Fin d) k)) (n : ℕ) : ℕ :=
-  Module.finrank k (gradedPieceS k d n) - Module.finrank k (gradedPieceI I n)
-
-/-! ## Correctness statements for the definitions
-
-These auxiliary statements pin down the definitions above and connect them to the
-standard descriptions of the Hilbert function. -/
-
-/-- Correctness of `gradedPieceS`: the degree-`n` piece has dimension
-`binomial(n + d - 1, n)`, the standard dimension count for the number of
-monomials of total degree `n` in `d` variables (equivalently the number of
-weak compositions of `n` into `d` parts). We use the form `(n + d - 1).choose n`
-rather than `(n + d - 1).choose (d - 1)` because the former is valid for *all*
-`d ≥ 0`: for `d = 0` it gives dimension `1` when `n = 0` (the constants `k`) and
-`0` when `n > 0`, matching `S = k[]`, whereas `(n + d - 1).choose (d - 1)` would
-incorrectly give `1` for `d = 0`, `n > 0`. The two forms agree for `d ≥ 1`. -/
-theorem finrank_gradedPieceS (k : Type*) [Field k] (d : ℕ) (n : ℕ) :
-    Module.finrank k (gradedPieceS k d n) = (n + d - 1).choose n := by
-  -- STRATEGY (self-contained combinatorics, independent of `I`):
-  -- `gradedPieceS k d n = homogeneousSubmodule (Fin d) k n`, and by
-  -- `MvPolynomial.homogeneousSubmodule_eq_finsupp_supported` this equals
-  -- `Finsupp.supported k k {f : Fin d →₀ ℕ | Finsupp.degree f = n}`.
-  -- The monomials `{X^f | Finsupp.degree f = n}` form a `k`-basis of this submodule
-  -- (a free module on the index set `s := {f | f.degree = n}`); use
-  -- `Finsupp.supportedEquivFinsupp s : ↥(Finsupp.supported k k s) ≃ₗ[k] (↥s →₀ k)`
-  -- together with `Finsupp.basisSingleOne`/`Module.Basis.ofVectorSpace`-style
-  -- `Finsupp` basis to get `finrank k = Fintype.card ↥s = s.toFinset.card`.
-  -- Then it remains to count weak compositions:
-  --   `Fintype.card {f : Fin d →₀ ℕ // Finsupp.degree f = n} = (n + d - 1).choose n`.
-  -- This count is `Nat.multichoose d n` (number of multisets of size `n` from `d`
-  -- elements): `Sym.card_sym_eq_multichoose (Fin d) n` gives
-  -- `Fintype.card (Sym (Fin d) n) = (Fintype.card (Fin d)).multichoose n = d.multichoose n`,
-  -- and `Nat.multichoose_eq d n : d.multichoose n = (d + n - 1).choose n`; finally
-  -- `(d + n - 1).choose n = (n + d - 1).choose n` by `add_comm`. The remaining glue
-  -- is the bijection `{f : Fin d →₀ ℕ // f.degree = n} ≃ Sym (Fin d) n` (a finsupp
-  -- valued in ℕ with total `n` ⇄ the multiset of its variables with multiplicity),
-  -- which can be assembled from `Finsupp`/`Multiset` API (`Finsupp.toMultiset`,
-  -- `Multiset.toFinsupp`) restricted to total degree `n`.
-  -- NOTE: `d = 0` edge case is consistent: for `d = 0`, `S = k[]`, `S_0 = k`
-  -- (dim 1 = `(0-1).choose 0 = 1` with ℕ truncated subtraction giving `0.choose 0`)
-  -- and `S_n = 0` for `n > 0` (`(n-1).choose n = 0`).
-  unfold gradedPieceS
-  rw [MvPolynomial.homogeneousSubmodule_eq_finsupp_supported]
-  let myEquiv :
-    { f : Fin d →₀ ℕ // f ∈ {f : Fin d →₀ ℕ | Finsupp.degree f = n} } ≃ Sym (Fin d) n :=
-    { toFun := fun f =>
-        ⟨Finsupp.toMultiset f.val, by
-          have h : (Finsupp.toMultiset f.val).card = Finsupp.degree f.val :=
-            Finsupp.card_toMultiset f.val
-          rw [h]; exact f.property⟩
-      invFun := fun s =>
-        ⟨Multiset.toFinsupp s.val, by
-          change Finsupp.degree (Multiset.toFinsupp s.val) = n
-          have h :
-            Finsupp.degree (Multiset.toFinsupp s.val) =
-              (Finsupp.toMultiset (Multiset.toFinsupp s.val)).card := by
-            rw [Finsupp.card_toMultiset]; rfl
-          rw [h, Multiset.toFinsupp_toMultiset]
-          exact s.property⟩
-      left_inv := fun f => by
-        apply Subtype.ext
-        simp
-      right_inv := fun s => by
-        apply Subtype.ext
-        simp }
-  let : Fintype { f : Fin d →₀ ℕ // f ∈ {f : Fin d →₀ ℕ | Finsupp.degree f = n} } :=
-    Fintype.ofEquiv _ myEquiv.symm
-  have hcard :
-    Fintype.card { f : Fin d →₀ ℕ // f ∈ {f : Fin d →₀ ℕ | Finsupp.degree f = n} } =
-      (n + d - 1).choose n := by
-    rw [Fintype.card_congr myEquiv, Sym.card_sym_eq_multichoose, Fintype.card_fin,
-      Nat.multichoose_eq, add_comm]
-  rw [← hcard]
-  exact
-    (LinearEquiv.finrank_eq
-          (AddMonoidAlgebra.supportedEquivFinsupp {f : Fin d →₀ ℕ | Finsupp.degree f = n})).trans
-      (Module.finrank_finsupp_self k)
-
-/-- Correctness of `hilbertFunction`: it really computes `dim_k (S_n / I_n)`, the
-dimension of the `n`-th graded piece `M_n = S_n / I_n` of the quotient module
-`M = S / I`. -/
-theorem hilbertFunction_eq_finrank_quotient (I : Ideal (MvPolynomial (Fin d) k)) (n : ℕ) :
-    hilbertFunction I n =
-      Module.finrank k
-        ((gradedPieceS k d n) ⧸
-          (Submodule.comap (gradedPieceS k d n).subtype (gradedPieceI I n))) := by
-  -- STRATEGY (rank–nullity on the inclusion `gradedPieceI I n ⊆ gradedPieceS k d n`):
-  -- Write `Sn := gradedPieceS k d n`, `In := gradedPieceI I n`. By definition
-  -- `gradedPieceI I n = I.restrictScalars k ⊓ Sn ≤ Sn`, so
-  -- `p := Submodule.comap Sn.subtype In` is a submodule of `↥Sn` and
-  --   `Module.finrank k ↥p = Module.finrank k ↥In`
-  -- via the linear equivalence `Sn.subtype` restricted to `In` (an injection of
-  -- `In` into `↥Sn` with image `p`); use `Submodule.comap_subtype_equiv_of_le`
-  -- (needs `In ≤ Sn`) or `LinearEquiv.finrank_eq` on
-  -- `Submodule.comapSubtypeEquivOfLe`.
-  -- `↥Sn` is finite dimensional (it sits inside `S_n`, dimension `(n+d-1).choose n`),
-  -- so by `Submodule.finrank_quotient_add_finrank p`:
-  --   finrank (↥Sn ⧸ p) + finrank p = finrank ↥Sn.
-  -- Therefore
-  --   finrank (↥Sn ⧸ p) = finrank ↥Sn - finrank p = finrank Sn - finrank In,
-  -- where the ℕ truncated subtraction is exact because `finrank p = finrank In ≤
-  -- finrank Sn`. The left side is the goal's RHS, the right side is
-  -- `hilbertFunction I n` by definition. Key lemmas:
-  -- `Submodule.finrank_quotient_add_finrank`, `LinearEquiv.finrank_eq`,
-  -- `Submodule.comapSubtypeEquivOfLe`, and `inf_le_right` for `In ≤ Sn`.
-  set Sn := gradedPieceS k d n with hSn
-  set In := gradedPieceI I n with hIn
-  have hle : In ≤ Sn := by
-    rw [hIn, hSn, gradedPieceI]
-    exact inf_le_right
-  set p := Submodule.comap Sn.subtype In with hp
-  have : FiniteDimensional k Sn := by
-    rw [hSn, gradedPieceS, MvPolynomial.homogeneousSubmodule_eq_finsupp_supported]
-    have hfin : Finite {x : Fin d →₀ ℕ | Finsupp.degree x = n} := by
-      apply
-        Finite.of_injective (f := fun (x : {x : Fin d →₀ ℕ | Finsupp.degree x = n}) (i : Fin d) =>
-          (⟨(x : Fin d →₀ ℕ) i, by
-              have hx : Finsupp.degree (x : Fin d →₀ ℕ) = n := x.property
-              have hle : (x : Fin d →₀ ℕ) i ≤ Finsupp.degree (x : Fin d →₀ ℕ) :=
-                Finsupp.le_degree i _
-              omega⟩ :
-            Fin (n + 1)))
-      intro a b hab
-      apply Subtype.ext
-      apply Finsupp.ext
-      intro i
-      have := congrFun hab i
-      simpa using congrArg Fin.val this
-    have : Fintype {x : Fin d →₀ ℕ | Finsupp.degree x = n} := Fintype.ofFinite _
-    exact
-      LinearEquiv.finiteDimensional
-        (AddMonoidAlgebra.supportedEquivFinsupp (R := k) (S := k)
-            {x : Fin d →₀ ℕ | Finsupp.degree x = n}).symm
-  have hpIn : Module.finrank k p = Module.finrank k In :=
-    LinearEquiv.finrank_eq (Submodule.comapSubtypeEquivOfLe hle)
-  have hrn := Submodule.finrank_quotient_add_finrank p
-  unfold hilbertFunction
-  rw [← hSn, ← hIn, ← hpIn]
-  omega
-
-/-! ## Decomposition lemmas for the main theorem
-
-The main theorem is reduced to the lemmas below. The proof idea (Stacks) is:
-pick a nonzero homogeneous `f ∈ I` of degree `e`; multiplication by `f` injects
-`S_{n-e}` into `I_n`, so `dim I_n ≥ dim S_{n-e}`, giving an upper bound on `H_M`
-by a binomial difference of degree `< d-1`; combine with the background fact that
-`H_M` is a numerical polynomial to bound the *degree* of its representing
-polynomial. -/
-
-/-- If `I` is a homogeneous
-ideal containing a nonzero homogeneous element of degree `e`, then for every
-`n ≥ e` the dimension of the degree-`n` piece `I_n` is at least the dimension of
-`S_{n-e}`. Concretely there is an integer `e` (the degree of a chosen nonzero
-homogeneous generator) with, for all `n ≥ e`,
-`finrank (gradedPieceI I n) ≥ (n - e + d - 1).choose (n - e)`.
-
-INFORMAL ARGUMENT. Since `I ≠ 0` is homogeneous, `I` has a nonzero homogeneous
-element `f` of some degree `e` (extract from a nonzero element via its
-homogeneous components: a nonzero element has a nonzero homogeneous component,
-which lies in `I` by homogeneity). For `n ≥ e`, multiplication by `f`,
-`g ↦ f * g`, is a `k`-linear map `S_{n-e} → S_n`. It lands in `I_n`: `f * g ∈ I`
-since `f ∈ I`, and `f * g` is homogeneous of degree `e + (n-e) = n`, so
-`f * g ∈ I ∩ S_n = I_n`. It is *injective* because `MvPolynomial (Fin d) k` is an
-integral domain (`k` a field) and `f ≠ 0`, so `f * g = 0 ⟹ g = 0`. An injective
-`k`-linear map gives `finrank (I_n) ≥ finrank (S_{n-e})`
-(`LinearMap.finrank_le_finrank_of_injective` / `Submodule.finrank_mono` on the
-range), and `finrank (S_{n-e}) = (n - e + d - 1).choose (n - e)` by
-`finrank_gradedPieceS`. -/
-theorem exists_finrank_gradedPieceI_ge (I : Ideal (MvPolynomial (Fin d) k))
-    (hI_hom : Ideal.IsHomogeneous (MvPolynomial.homogeneousSubmodule (Fin d) k) I)
-    (hI_ne : I ≠ ⊥) :
-    ∃ e : ℕ,
-      ∀ n : ℕ, e ≤ n → (n - e + d - 1).choose (n - e) ≤ Module.finrank k (gradedPieceI I n) := by
-  -- helper: finiteness of gradedPieceS
-  have hSfin : ∀ m : ℕ, Module.Finite k (gradedPieceS k d m) := by
-    intro m
-    have degree_eq_card : ∀ (f : Fin d →₀ ℕ), Finsupp.degree f = (Finsupp.toMultiset f).card :=
-      fun f => by
-      rw [Finsupp.card_toMultiset]; rfl
-    let myEquiv :
-      { f : Fin d →₀ ℕ // f ∈ {f : Fin d →₀ ℕ | Finsupp.degree f = m} } ≃ Sym (Fin d) m :=
-      { toFun := fun ⟨f, hf⟩ =>
-          ⟨Finsupp.toMultiset f, by
-            rw [← degree_eq_card]; exact hf⟩
-        invFun := fun s =>
-          ⟨Multiset.toFinsupp s.val, by
-            rw [Set.mem_ofPred_eq, degree_eq_card, Multiset.toFinsupp_toMultiset];
-            exact s.property⟩
-        left_inv := by
-          rintro ⟨f, hf⟩; simp
-        right_inv := by
-          rintro ⟨s, hs⟩; apply Subtype.ext; simp }
-    let : Fintype ↥{f : Fin d →₀ ℕ | Finsupp.degree f = m} := Fintype.ofEquiv _ myEquiv.symm
-    rw [gradedPieceS, MvPolynomial.homogeneousSubmodule_eq_finsupp_supported]
-    exact
-      Module.Finite.equiv
-        (AddMonoidAlgebra.supportedEquivFinsupp (S := k) (R := k)
-            {f : Fin d →₀ ℕ | Finsupp.degree f = m}).symm
-  rw [Submodule.ne_bot_iff] at hI_ne
-  obtain ⟨p, hpI, hp0⟩ := hI_ne
-  -- find a nonzero homogeneous component
-  have hex :
-    ∃ e : ℕ,
-      (DirectSum.decompose (MvPolynomial.homogeneousSubmodule (Fin d) k) p e :
-          MvPolynomial (Fin d) k) ≠
-        0 := by
-    by_contra h
-    push Not at h
-    apply hp0
-    have hz : DirectSum.decompose (MvPolynomial.homogeneousSubmodule (Fin d) k) p = 0 := by
-      apply DFinsupp.ext
-      intro e
-      apply Subtype.ext
-      rw [h e]; rfl
-    have h2 :=
-      congrArg (DirectSum.decomposeAddEquiv (MvPolynomial.homogeneousSubmodule (Fin d) k)).symm hz
-    simpa using h2
-  obtain ⟨e, hfe⟩ := hex
-  set f : MvPolynomial (Fin d) k :=
-    (DirectSum.decompose (MvPolynomial.homogeneousSubmodule (Fin d) k) p e :
-      MvPolynomial (Fin d) k) with
-    hf_def
-  have hfI : f ∈ I := hI_hom e hpI
-  have hfhom : f.IsHomogeneous e := by
-    have := (DirectSum.decompose (MvPolynomial.homogeneousSubmodule (Fin d) k) p e).property
-    rwa [MvPolynomial.mem_homogeneousSubmodule] at this
-  refine ⟨e, fun n hen => ?_⟩
-  have : Module.Finite k (gradedPieceS k d n) := hSfin n
-  have : Module.Finite k (gradedPieceI I n) := by
-    have hle : gradedPieceI I n ≤ gradedPieceS k d n := inf_le_right
-    exact Module.Finite.of_injective (Submodule.inclusion hle) (Submodule.inclusion_injective hle)
-  -- the multiplication-by-`f` map `S_{n-e} → I_n`
-  have hdeg : e + (n - e) = n := by omega
-  let φ : gradedPieceS k d (n - e) →ₗ[k] gradedPieceI I n :=
-    { toFun := fun g =>
-        ⟨f * (g : MvPolynomial (Fin d) k), by
-          refine ⟨Ideal.mul_mem_right _ _ hfI, ?_⟩
-          have hmul := hfhom.mul ((MvPolynomial.mem_homogeneousSubmodule _ _).mp g.property)
-          rw [hdeg] at hmul
-          exact (MvPolynomial.mem_homogeneousSubmodule n _).mpr hmul⟩
-      map_add' := fun g h => Subtype.ext (by simp [mul_add])
-      map_smul' := fun c g => Subtype.ext (by simp) }
-  have hinj : Function.Injective φ := by
-    intro g h hgh
-    apply Subtype.ext
-    have heq : f * (g : MvPolynomial (Fin d) k) = f * (h : MvPolynomial (Fin d) k) := by
-      simpa [φ] using Subtype.ext_iff.mp hgh
-    exact mul_left_cancel₀ hfe heq
-  have hrank := LinearMap.finrank_le_finrank_of_injective hinj
-  rwa [finrank_gradedPieceS] at hrank
-
-/-- With `e` as in
-`exists_finrank_gradedPieceI_ge`, for all `n ≥ e` the Hilbert function is bounded
-by the binomial difference
-`H_M(n) ≤ (n + d - 1).choose n - (n - e + d - 1).choose (n - e)`.
-
-INFORMAL ARGUMENT. By definition `H_M(n) = finrank S_n - finrank I_n` (truncated
-ℕ subtraction). Using `finrank_gradedPieceS` for `finrank S_n = (n+d-1).choose n`
-and the lower bound `finrank I_n ≥ (n-e+d-1).choose(n-e)` from
-`exists_finrank_gradedPieceI_ge`, monotonicity of truncated subtraction
-(`Nat.sub_le_sub_left`) gives the claim. -/
-theorem hilbertFunction_le_choose_diff (I : Ideal (MvPolynomial (Fin d) k))
-    (hI_hom : Ideal.IsHomogeneous (MvPolynomial.homogeneousSubmodule (Fin d) k) I)
-    (hI_ne : I ≠ ⊥) :
-    ∃ e : ℕ,
-      ∀ n : ℕ,
-        e ≤ n → hilbertFunction I n ≤ (n + d - 1).choose n - (n - e + d - 1).choose (n - e) := by
-  -- Take `e` from `exists_finrank_gradedPieceI_ge`. Unfold `hilbertFunction`,
-  -- rewrite `finrank (gradedPieceS k d n) = (n+d-1).choose n` via
-  -- `finrank_gradedPieceS`, and apply `Nat.sub_le_sub_left` with the lower bound
-  -- on `finrank (gradedPieceI I n)`.
-  obtain ⟨e, he⟩ := exists_finrank_gradedPieceI_ge I hI_hom hI_ne
-  refine ⟨e, fun n hn => ?_⟩
-  unfold hilbertFunction
-  rw [finrank_gradedPieceS]
-  exact Nat.sub_le_sub_left (he n hn) ((n + d - 1).choose n)
-
-/-- For any `e` and `d ≥ 1`, the function
-`n ↦ (n + d - 1).choose (d - 1) - (n - e + d - 1).choose (d - 1)` agrees, for
-`n ≥ e`, with a polynomial `Q ∈ ℚ[T]` of degree `≤ d - 2` (i.e. `< d - 1`); when
-`d = 1` or `e = 0` it is identically `0`.
-
-INFORMAL ARGUMENT. Over ℚ, `m ↦ (m + d - 1).choose (d - 1)` is the polynomial
-`B_d(m) = (m+d-1)(m+d-2)···(m+1)/(d-1)!`, monic of degree `d - 1` in `m`. The
-difference `B_d(n) - B_d(n - e)` is `B_d(X) - B_d(X - e)` evaluated at `n`; since
-`B_d` has degree `d - 1` and leading term `X^{d-1}/(d-1)!`, the degree-`(d-1)`
-terms cancel (`X^{d-1} - (X-e)^{d-1}` has degree `d - 2`), so the difference has
-degree `≤ d - 2 = (d-1) - 1 < d - 1`. For `d = 1`, `B_1 ≡ 1`, so the difference
-is `1 - 1 = 0`. Note for `n ≥ e ≥ 1` and `d ≥ 1` the ℕ binomials equal these ℚ
-values: `(n + d - 1).choose (d-1)` with `n + d - 1 ≥ d - 1`, and the `n` and
-`d-1` forms of `choose` agree (`(n+d-1).choose n = (n+d-1).choose (d-1)` since
-`(n+d-1) - n = d - 1`). -/
-theorem exists_polynomial_choose_diff (e : ℕ) (hd : 1 ≤ d) :
-    ∃ Q : Polynomial ℚ,
-      Q.degree < ((d - 1 : ℕ) : WithBot ℕ) ∧
-        ∀ n : ℕ,
-          e ≤ n →
-            ((((n + d - 1).choose (d - 1) : ℕ) : ℚ) - (((n - e + d - 1).choose (d - 1) : ℕ) : ℚ)) =
-              Q.eval (n : ℚ) := by
-  -- Build `B : ℚ[X]` with `B.eval m = (m+d-1).choose (d-1)` for all `m : ℕ`,
-  -- e.g. `B = ∏ i in Finset.range (d-1), (X + (i+1))  /  (d-1)!` (the ascending
-  -- factorial). `Polynomial.ascPochhammer`/`Polynomial.descPochhammer` and
-  -- `Nat.choose`–`ascPochhammer` bridge lemmas give `B.eval n = (n+d-1).choose (d-1)`.
-  -- Set `Q := B.comp X - B.comp (X - C e)`. Then:
-  --   * `Q.eval n = B(n) - B(n-e)` for `n ≥ e` (compatibility of ℚ-subtraction).
-  --   * `B` has degree `d-1` with leading coeff `1/(d-1)!`; `B.comp (X - C e)` has
-  --     the same degree and leading coeff, so the `X^{d-1}` terms cancel in `Q`,
-  --     giving `Q.degree ≤ d-2 < d-1` (`Polynomial.degree_sub_lt` when degrees and
-  --     leading coeffs agree). For `d = 1`, `B = C 1`, so `Q = 0`, `degree = ⊥`.
-  set B : Polynomial ℚ :=
-    Polynomial.C (((d - 1).factorial : ℚ))⁻¹ *
-      (ascPochhammer ℚ (d - 1)).comp (Polynomial.X + 1) with
-    hB
-  have hBeval : ∀ m : ℕ, B.eval (m : ℚ) = ((m + d - 1).choose (d - 1) : ℚ) := by
-    intro m
-    rw [hB, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_comp, Polynomial.eval_add,
-      Polynomial.eval_X, Polynomial.eval_one]
-    have hcast : ((m : ℚ) + 1) = ((m + 1 : ℕ) : ℚ) := by
-      push_cast; ring
-    rw [hcast, ← ascPochhammer_eval_cast ℚ (d - 1) (m + 1), ascPochhammer_nat_eq_ascFactorial]
-    have harith :
-      (m + d - 1).choose (d - 1) = (m + 1).ascFactorial (d - 1) / (d - 1).factorial := by
-      rw [Nat.choose_eq_descFactorial_div_factorial]
-      congr 1
-      rw [show m + d - 1 = m + (d - 1) by omega]
-      exact Nat.add_descFactorial_eq_ascFactorial m (d - 1)
-    rw [harith, Nat.cast_div (Nat.factorial_dvd_ascFactorial (m + 1) (d - 1))]
-    · rw [div_eq_inv_mul]
-    · exact_mod_cast (Nat.factorial_ne_zero (d - 1))
-  have hdegB : B.degree = ((d - 1 : ℕ) : WithBot ℕ) := by
-    have hc : (((d - 1).factorial : ℚ))⁻¹ ≠ 0 := by simp [Nat.factorial_ne_zero]
-    rw [hB, Polynomial.degree_C_mul hc, Polynomial.degree_comp]
-    · have hap : (ascPochhammer ℚ (d - 1)).degree = ((d - 1 : ℕ) : WithBot ℕ) := by
-        rw [Polynomial.degree_eq_natDegree (monic_ascPochhammer ℚ (d - 1)).ne_zero,
-          ascPochhammer_natDegree]
-      have hx1 : (Polynomial.X + 1 : Polynomial ℚ).degree = 1 := by
-        rw [show (Polynomial.X + 1 : Polynomial ℚ) = Polynomial.X - Polynomial.C (-1) by
-            rw [map_neg, map_one, sub_neg_eq_add],
-          Polynomial.degree_X_sub_C]
-      rw [hap, hx1, mul_one]
-    · rw [show (Polynomial.X + 1 : Polynomial ℚ) = Polynomial.X - Polynomial.C (-1) by
-          rw [map_neg, map_one, sub_neg_eq_add],
-        Polynomial.degree_X_sub_C]
-      norm_num
-  have hdegcomp : (B.comp (Polynomial.X - Polynomial.C (e : ℚ))).degree = B.degree := by
-    rcases eq_or_ne B 0 with h | h
-    · simp [h]
-    rw [Polynomial.degree_comp]
-    · rw [Polynomial.degree_X_sub_C, mul_one]
-    · rw [Polynomial.degree_X_sub_C]; norm_num
-  have hlccomp : (B.comp (Polynomial.X - Polynomial.C (e : ℚ))).leadingCoeff = B.leadingCoeff := by
-    rw [Polynomial.leadingCoeff_comp]
-    · rw [(Polynomial.monic_X_sub_C (e : ℚ)).leadingCoeff, one_pow, mul_one]
-    · rw [Polynomial.natDegree_X_sub_C]; norm_num
-  refine ⟨B - B.comp (Polynomial.X - Polynomial.C (e : ℚ)), ?_, ?_⟩
-  · rcases eq_or_ne (B - B.comp (Polynomial.X - Polynomial.C (e : ℚ))) 0 with hQ | hQ
-    · rw [hQ]; simp only [Polynomial.degree_zero]
-      exact WithBot.bot_lt_coe _
-    · have hBne : B ≠ 0 := by
-        intro h0; apply hQ; rw [h0]; simp
-      have hlt := Polynomial.degree_sub_lt_left hdegcomp.symm hBne hlccomp.symm
-      rwa [hdegB] at hlt
-  · intro n hn
-    rw [Polynomial.eval_sub, Polynomial.eval_comp, Polynomial.eval_sub, Polynomial.eval_X,
-      Polynomial.eval_C]
-    rw [hBeval n]
-    have hne : ((n : ℚ) - (e : ℚ)) = ((n - e : ℕ) : ℚ) := by rw [Nat.cast_sub hn]
-    rw [hne, hBeval (n - e)]
-
-/-- Auxiliary: the rational binomial polynomial `X·(X-1)···(X-i+1)/i!`, whose
-evaluation at `q : ℚ` equals `Ring.choose q i`. -/
-noncomputable def binomialPoly (i : ℕ) : Polynomial ℚ :=
-  Polynomial.C (1 / (i.factorial : ℚ)) * descPochhammer ℚ i
-
-open Polynomial in
-/-- Evaluation of the rational binomial polynomial equals `Ring.choose`. -/
-theorem binomialPoly_eval (i : ℕ) (q : ℚ) : (binomialPoly i).eval q = Ring.choose q i := by
-  unfold binomialPoly
-  rw [eval_mul, eval_C]
-  have hdp : (descPochhammer ℚ i).eval q = (i.factorial : ℚ) * Ring.choose q i := by
-    rw [← descPochhammer_map (algebraMap ℤ ℚ), ← eval₂_eq_eval_map, ← aeval_def, aeval_eq_smeval,
-      Ring.descPochhammer_eq_factorial_smul_choose, nsmul_eq_mul]
-  rw [hdp]; field_simp
-
-open Polynomial Filter in
-/-- If a rational polynomial is eventually nonnegative along the integers, its
-leading coefficient is nonnegative. -/
-theorem leadingCoeff_nonneg_of_eventually_nonneg (P : Polynomial ℚ)
-    (h : ∀ᶠ n : ℤ in atTop, 0 ≤ P.eval (n : ℚ)) :
-    0 ≤ P.leadingCoeff := by
-  by_contra hlt
-  rw [not_le] at hlt
-  rcases le_or_gt P.degree 0 with hd | hd
-  · obtain ⟨n, hn⟩ := h.exists
-    have hconst : P.eval (n : ℚ) = P.leadingCoeff := by
-      conv_lhs => rw [eq_C_of_degree_le_zero hd]
-      conv_rhs => rw [eq_C_of_degree_le_zero hd]
-      rw [eval_C, leadingCoeff_C]
-    rw [hconst] at hn
-    exact absurd hn (not_le.mpr hlt)
-  · have htb : Tendsto (fun x => eval x P) atTop atBot :=
-      tendsto_atBot_of_leadingCoeff_nonpos P hd hlt.le
-    have hcomp : Tendsto (fun n : ℤ => eval (n : ℚ) P) atTop atBot :=
-      htb.comp tendsto_intCast_atTop_atTop
-    have hev : ∀ᶠ n : ℤ in atTop, eval (n : ℚ) P < 0 := hcomp.eventually_lt_atBot 0
-    obtain ⟨n, hn1, hn2⟩ := (h.and hev).exists
-    exact absurd hn1 (not_le.mpr hn2)
-
-open Polynomial Filter in
-/-- If a rational polynomial is eventually nonpositive along the integers, its
-leading coefficient is nonpositive. -/
-theorem leadingCoeff_nonpos_of_eventually_nonpos (P : Polynomial ℚ)
-    (h : ∀ᶠ n : ℤ in atTop, P.eval (n : ℚ) ≤ 0) :
-    P.leadingCoeff ≤ 0 := by
-  by_contra hlt
-  rw [not_le] at hlt
-  rcases le_or_gt P.degree 0 with hd | hd
-  · obtain ⟨n, hn⟩ := h.exists
-    have hconst : P.eval (n : ℚ) = P.leadingCoeff := by
-      conv_lhs => rw [eq_C_of_degree_le_zero hd]
-      conv_rhs => rw [eq_C_of_degree_le_zero hd]
-      rw [eval_C, leadingCoeff_C]
-    rw [hconst] at hn
-    exact absurd hn (not_le.mpr hlt)
-  · have htt : Tendsto (fun x => eval x P) atTop atTop :=
-      tendsto_atTop_of_leadingCoeff_nonneg P hd hlt.le
-    have hcomp : Tendsto (fun n : ℤ => eval (n : ℚ) P) atTop atTop :=
-      htt.comp tendsto_intCast_atTop_atTop
-    have hev : ∀ᶠ n : ℤ in atTop, 0 < eval (n : ℚ) P := hcomp.eventually_gt_atTop 0
-    obtain ⟨n, hn1, hn2⟩ := (h.and hev).exists
-    exact absurd hn1 (not_le.mpr hn2)
-
-open Polynomial Filter in
-/-- If `0 ≤ P` and `P ≤ Q` eventually along the integers, then `deg P ≤ deg Q`. -/
-theorem degree_le_of_eventually_le (P Q : Polynomial ℚ) (h0 : ∀ᶠ n : ℤ in atTop, 0 ≤ P.eval (n : ℚ))
-    (hle : ∀ᶠ n : ℤ in atTop, P.eval (n : ℚ) ≤ Q.eval (n : ℚ)) : P.degree ≤ Q.degree := by
-  by_contra hdeg
-  rw [not_le] at hdeg
-  have hDlead : (P - Q).leadingCoeff = P.leadingCoeff := leadingCoeff_sub_of_degree_lt hdeg
-  have hPne : P ≠ 0 := by
-    intro hP0
-    rw [hP0, degree_zero] at hdeg
-    exact absurd hdeg (by simp)
-  have hDle : ∀ᶠ n : ℤ in atTop, (P - Q).eval (n : ℚ) ≤ 0 := by
-    filter_upwards [hle] with n hn
-    rw [eval_sub]; linarith
-  have h1 : P.leadingCoeff ≤ 0 := by
-    rw [← hDlead]; exact leadingCoeff_nonpos_of_eventually_nonpos (P - Q) hDle
-  have h2 : 0 ≤ P.leadingCoeff := leadingCoeff_nonneg_of_eventually_nonneg P h0
-  have : P.leadingCoeff = 0 := le_antisymm h1 h2
-  rw [leadingCoeff_eq_zero] at this
-  exact hPne this
-
-open Polynomial Filter in
-/-- If `f : ℤ → ℤ` is an eventually nonnegative numerical polynomial with `f n ≤ Q(n)`
-for `n ≫ 0`, where `Q ∈ ℚ[T]` has `deg Q < d - 1`, then `f` agrees for large `n` with a
-polynomial `P ∈ ℚ[T]` of degree `< d - 1`. -/
-theorem isNumericalPolynomial_degree_lt_of_le (f : ℤ → ℤ) (hf : IsNumericalPolynomial f)
-    (hf_nonneg : ∀ᶠ n : ℤ in Filter.atTop, 0 ≤ f n) (Q : Polynomial ℚ)
-    (hQ : Q.degree < ((d - 1 : ℕ) : WithBot ℕ))
-    (hle : ∀ᶠ n : ℤ in Filter.atTop, (f n : ℚ) ≤ Q.eval (n : ℚ)) :
-    ∃ (P : Polynomial ℚ) (N : ℕ),
-      P.degree < ((d - 1 : ℕ) : WithBot ℕ) ∧ ∀ n : ℕ, N ≤ n → (f n : ℚ) = P.eval (n : ℚ) := by
-  obtain ⟨r, a, ha⟩ := hf
-  set P : Polynomial ℚ := ∑ i : Fin (r + 1), C (a i : ℚ) * binomialPoly ↑i with hP
-  have hPeval : ∀ᶠ n : ℤ in atTop, (f n : ℚ) = P.eval (n : ℚ) := by
-    filter_upwards [ha] with n hn
-    rw [hn, hP, eval_finsetSum]
-    push_cast
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [eval_mul, eval_C, binomialPoly_eval, zsmul_eq_mul]
-    push_cast
-    rw [mul_comm]
-    congr 1
-    simpa using Ring.map_choose (Int.castRingHom ℚ) n i
-  have h0P : ∀ᶠ n : ℤ in atTop, 0 ≤ P.eval (n : ℚ) := by
-    filter_upwards [hf_nonneg, hPeval] with n hnn heq
-    rw [← heq]; exact_mod_cast hnn
-  have hPQ : ∀ᶠ n : ℤ in atTop, P.eval (n : ℚ) ≤ Q.eval (n : ℚ) := by
-    filter_upwards [hle, hPeval] with n hn heq
-    rw [← heq]; exact hn
-  have hdegPQ : P.degree ≤ Q.degree := degree_le_of_eventually_le P Q h0P hPQ
-  rw [eventually_atTop] at hPeval
-  obtain ⟨N₀, hN₀⟩ := hPeval
-  refine ⟨P, N₀.toNat, lt_of_le_of_lt hdegPQ hQ, fun n hn => ?_⟩
-  have hcast : N₀ ≤ (n : ℤ) := by
-    calc
-      N₀ ≤ (N₀.toNat : ℤ) := Int.self_le_toNat N₀
-      _ ≤ (n : ℤ) := by exact_mod_cast hn
-  exact hN₀ n hcast
-
 end Stacks.HilbertFunction.PolynomialQuotient
-
 
 end Worker3EulerSource27
 
@@ -6479,7 +3589,6 @@ first-difference criterion `numerical_polynomial_of_difference`; admissible grad
 over `k[X_1, …, X_d]`; and admissibility of the kernel of multiplication by the last
 variable.
 -/
-
 
 -- needed file-wide: `FinModule.cls_eq_of_linearEquiv`, `FinModule.cls_add_of_ses`,
 -- `KPrime0.hom_ext`, `xpow_four_term_class` and `hilbertFun_xpow_step_identity` all rewrite
@@ -6516,61 +3625,6 @@ def IsNumericalPolynomialByNaturalArgs (f : ℕ → ℤ) : Prop :=
   ∃ (r : ℕ) (a : Fin (r + 1) → ℤ),
     ∀ᶠ n in Filter.atTop, f n = ∑ i : Fin (r + 1), (n.choose (i : ℕ)) • a i
 
-/-- If `g : ℕ → ℤ` is a numerical polynomial in the `ℕ`-indexed sense, then its
-extension by `0` to `ℤ` is a numerical polynomial in the sense of
-`IsNumericalPolynomial`. -/
-theorem IsNumericalPolynomialByNaturalArgs.isNumericalPolynomial_extend (g : ℕ → ℤ)
-    (h : IsNumericalPolynomialByNaturalArgs g) :
-    IsNumericalPolynomial (fun n : ℤ => if 0 ≤ n then (g n.toNat) else 0) := by
-  obtain ⟨r, a, ha⟩ := h
-  refine ⟨r, a, ?_⟩
-  rw [Filter.eventually_atTop] at ha ⊢
-  obtain ⟨N, hN⟩ := ha
-  refine ⟨(N : ℤ), fun n hn => ?_⟩
-  simp only
-  have h0 : 0 ≤ n := le_trans (Int.natCast_nonneg N) hn
-  rw [if_pos h0]
-  have htoNat : (n.toNat : ℤ) = n := Int.toNat_of_nonneg h0
-  have hNle : N ≤ n.toNat := by
-    have : (N : ℤ) ≤ (n.toNat : ℤ) := by
-      rw [htoNat]; exact hn
-    exact_mod_cast this
-  rw [hN n.toNat hNle]
-  apply Finset.sum_congr rfl
-  intro i _
-  have hc : Ring.choose n (i : ℕ) = ((n.toNat.choose (i : ℕ) : ℕ) : ℤ) := by
-    conv_lhs =>
-      rw [← htoNat]; rw [Ring.choose_natCast]
-  rw [hc, natCast_zsmul]
-
-/-! ### CORE LEMMA overview (Stacks Proposition 10.58.7, Tags 00K1/00K2)
-
-For `M = S / I` with `I` a graded ideal, the Hilbert function
-`n ↦ H_M(n) = dim_k(M_n)`, as a `ℕ`-indexed function, is a numerical polynomial in
-the `ℕ`-indexed sense.
-
-Argument. Prove the more general
-statement that the Hilbert function of *any* finitely generated graded
-`S^{(d)} = k[X_1,…,X_d]`-module that is bounded-below with finite-dimensional
-graded pieces ("admissible") is a numerical polynomial, by induction on `d`.
-
-* Base `d = 0`: `S^{(0)} = k`, an admissible graded `k`-module is supported in
-  finitely many degrees, so `H_M(n) = 0` for `n ≫ 0` — numerical (`binomial_sum`
-  with zero coefficients).
-* Step `d ≥ 1`: let `x = X_d`. `K = ker(·x)` and `C = M / xM` are admissible
-  graded modules over `S^{(d)}/(X_d) ≅ S^{(d-1)}`, so by IH `H_K`, `H_C` are
-  numerical. The degreewise rank–nullity identity for `·x : M_{n-1} → M_n` gives
-  `H_M(n) - H_M(n-1) = H_C(n) - H_K(n-1)`. The right-hand side is numerical by the
-  inductive hypothesis and the closure lemmas below. Hence the first difference of
-  `H_M` is numerical, so by `numerical_polynomial_of_difference` `H_M` is numerical. -/
-
-/-! ### Closure lemmas for `IsNumericalPolynomialByNaturalArgs`
-
-`ℕ`-indexed numerical polynomials are closed under eventual equality, addition,
-negation, subtraction, and the unit shift `n ↦ g (n - 1)`. -/
-
-/-- If `f = g` eventually and `g` is a
-`ℕ`-indexed numerical polynomial, so is `f`. -/
 theorem IsNumericalPolynomialByNaturalArgs.congr {f g : ℕ → ℤ}
     (h : ∀ᶠ n in Filter.atTop, f n = g n)
     (hg : IsNumericalPolynomialByNaturalArgs g) : IsNumericalPolynomialByNaturalArgs f := by
@@ -6847,7 +3901,6 @@ structure AdmissibleGradedModule (k : Type u) [Field k] (d : ℕ) where
   /-- `M` is finitely generated as an `S`-module -/
   fg : Module.Finite (MvPolynomial (Fin d) k) M
 
-
 instance {k : Type u} [Field k] {d : ℕ} (A : AdmissibleGradedModule k d) :
     AddCommGroup A.M := A.addCommGroup
 instance {k : Type u} [Field k] {d : ℕ} (A : AdmissibleGradedModule k d) :
@@ -6856,7 +3909,6 @@ instance {k : Type u} [Field k] {d : ℕ} (A : AdmissibleGradedModule k d) :
     Module (MvPolynomial (Fin d) k) A.M := A.moduleS
 instance {k : Type u} [Field k] {d : ℕ} (A : AdmissibleGradedModule k d) :
     IsScalarTower k (MvPolynomial (Fin d) k) A.M := A.tower
-
 
 /-- The **generalized Hilbert function** of an admissible graded module:
 `H_M(n) = dim_k(M_n)`, as a `ℤ`-valued function. -/
@@ -7258,7 +4310,6 @@ theorem exists_kernel_admissible {d : ℕ} (A : AdmissibleGradedModule k (d + 1)
 
 end Stacks.HilbertFunction.PolynomialQuotient
 
-
 end Worker3EulerSource28
 
 section Worker3EulerSource29
@@ -7302,8 +4353,6 @@ forming quotient modules.
 * `AdmissibleGradedModule.eventually_even_finrank_mgr` and
   `AdmissibleGradedModule.eventually_even_hilb`: the evenness lemma.
 -/
-
-
 
 open Module
 
@@ -7462,13 +4511,6 @@ theorem mem_vTorsion {P Q : ℕ → Submodule k A.M} {i : Fin d} {j n : ℕ} {x 
       x ∈ Q n ∧ (MvPolynomial.X i : MvPolynomial (Fin d) k) ^ j • x ∈ P (n + j) := by
   exact Iff.rfl
 
-/-- Membership in `toSubmoduleOfXSMul D hD` is membership in `D`. -/
-theorem mem_toSubmoduleOfXSMul {D : Submodule k A.M}
-    {hD : ∀ (i : Fin d) (x : A.M), x ∈ D → (MvPolynomial.X i : MvPolynomial (Fin d) k) • x ∈ D}
-    {x : A.M} : x ∈ A.toSubmoduleOfXSMul D hD ↔ x ∈ D :=
-  Iff.rfl
-
-/-- `pairMap Q iv iu (a, b) = X_iv • a + X_iu • b`. -/
 theorem pairMap_apply (Q : Submodule k A.M) (iv iu : Fin d) (a b : ↥Q) :
     A.pairMap Q iv iu (a, b) =
       (MvPolynomial.X iv : MvPolynomial (Fin d) k) • (a : A.M) +
@@ -7501,20 +4543,6 @@ theorem IsGradedFamily.pow_smul_mem {F : ℕ → Submodule k A.M} (hF : A.IsGrad
     rw [pow_succ', mul_smul]
     exact hF.smul_mem i (n + j) _ ih
 
-/-- The grading itself is a graded family. -/
-theorem isGradedFamily_mgr (A : AdmissibleGradedModule k d) : A.IsGradedFamily A.Mgr :=
-  ⟨fun _ => le_rfl, A.smul_mem⟩
-
-/-- The zero family is a graded family. -/
-theorem isGradedFamily_bot (A : AdmissibleGradedModule k d) :
-    A.IsGradedFamily (fun _ => ⊥) where
-  le_mgr _ := bot_le
-  smul_mem i n x hx := by
-    have hx0 : x = 0 := (Submodule.mem_bot k).mp hx
-    rw [hx0, smul_zero]
-    exact Submodule.zero_mem _
-
-/-- The termwise sum of two graded families is a graded family. -/
 theorem IsGradedFamily.sup {F E : ℕ → Submodule k A.M} (hF : A.IsGradedFamily F)
     (hE : A.IsGradedFamily E) : A.IsGradedFamily (fun n => F n ⊔ E n) where
   le_mgr n := sup_le (hF.le_mgr n) (hE.le_mgr n)
@@ -7951,53 +4979,11 @@ theorem eventually_even_finrank_iff_of_pairs (hk : ¬ IsSquare (-1 : k)) {r : �
     filter_upwards [hchain J, hTW, hWQ] with n h1 h2 h3
     exact h1.trans (h2.trans h3)
 
-/-- **The evenness lemma.** Let `-1` be a nonsquare in `k` (e.g. `k = ℚ`) and `A` an admissible
-graded module over `k[X_0, …, X_{d-1}]`. Let `w : Fin d` and `u v : Fin r → Fin d`. If `X_w`
-acts as `0`, every `X_{u i}^2 + X_{v i}^2` acts as `0`, and every variable other than
-`w, u i, v i` acts as `0`, then `dim_k A_n` is even for all large `n`. -/
-theorem eventually_even_finrank_mgr (hk : ¬ IsSquare (-1 : k)) {r : ℕ} (u v : Fin r → Fin d)
-    (w : Fin d) (hw : ∀ x : A.M, (MvPolynomial.X w : MvPolynomial (Fin d) k) • x = 0)
-    (huv : ∀ (i : Fin r) (x : A.M),
-      ((MvPolynomial.X (u i) : MvPolynomial (Fin d) k) ^ 2 + MvPolynomial.X (v i) ^ 2) • x = 0)
-    (hother : ∀ j : Fin d, j ≠ w → (∀ i, j ≠ u i ∧ j ≠ v i) →
-      ∀ x : A.M, (MvPolynomial.X j : MvPolynomial (Fin d) k) • x = 0) :
-    ∀ᶠ n in Filter.atTop, Even (finrank k ↥(A.Mgr n)) := by
-  have hzero : ∀ (p : MvPolynomial (Fin d) k) (e : ℕ), (∀ x : A.M, p • x = 0) →
-      A.SMulMapsTo (fun _ => ⊥) A.Mgr p e := by
-    intro p e hp n x _
-    rw [hp x]
-    exact Submodule.zero_mem _
-  have h := eventually_even_finrank_iff_of_pairs A hk u v Finset.univ (fun _ => ⊥) A.Mgr
-    A.isGradedFamily_bot A.isGradedFamily_mgr (fun n => bot_le)
-    (fun j hj => by
-      by_cases hjw : j = w
-      · rw [hjw]
-        exact hzero _ 1 hw
-      · exact hzero _ 1 (hother j hjw fun i => hj i (Finset.mem_univ i)))
-    (fun i _ => hzero _ 2 (huv i))
-  filter_upwards [h] with n hn
-  have hb : Even (finrank k ↥(⊥ : Submodule k A.M)) := by
-    rw [finrank_bot]
-    exact Even.zero
-  exact hn.mp hb
-
-/-- **The evenness lemma**, for the Hilbert function `A.hilb`. -/
-theorem eventually_even_hilb (hk : ¬ IsSquare (-1 : k)) {r : ℕ} (u v : Fin r → Fin d)
-    (w : Fin d) (hw : ∀ x : A.M, (MvPolynomial.X w : MvPolynomial (Fin d) k) • x = 0)
-    (huv : ∀ (i : Fin r) (x : A.M),
-      ((MvPolynomial.X (u i) : MvPolynomial (Fin d) k) ^ 2 + MvPolynomial.X (v i) ^ 2) • x = 0)
-    (hother : ∀ j : Fin d, j ≠ w → (∀ i, j ≠ u i ∧ j ≠ v i) →
-      ∀ x : A.M, (MvPolynomial.X j : MvPolynomial (Fin d) k) • x = 0) :
-    ∀ᶠ n in Filter.atTop, Even (A.hilb n) := by
-  filter_upwards [eventually_even_finrank_mgr A hk u v w hw huv hother] with n hn
-  exact (Int.even_coe_nat _).mpr hn
-
 end Main
 
 end AdmissibleGradedModule
 
 end Stacks.HilbertFunction.PolynomialQuotient
-
 
 end Worker3EulerSource29
 
@@ -8041,8 +5027,6 @@ stable under the `b_j` give graded families of the Rees module.
   `Stacks.Examples.CircleTorus.smulMapsTo_reesFamily_X`,
   `Stacks.Examples.CircleTorus.smulMapsTo_reesFamily_sq`: transport of families.
 -/
-
-
 
 open Module
 
@@ -8519,7 +5503,6 @@ end Rees
 
 end Stacks.Examples.CircleTorus
 
-
 end Worker3EulerSource30
 
 section Worker3EulerSource31
@@ -8533,7 +5516,6 @@ Admissibility of the cokernel of multiplication by the last variable, the Hilber
 induction for admissible graded modules, and the main result `hilbertFunction_degree_lt`
 (Stacks Lemma 10.58.10, Tag 00K3).
 -/
-
 
 -- needed file-wide: `FinModule.cls_eq_of_linearEquiv`, `FinModule.cls_add_of_ses`,
 -- `KPrime0.hom_ext`, `xpow_four_term_class` and `hilbertFun_xpow_step_identity` all rewrite
@@ -8952,285 +5934,7 @@ theorem isNumericalPolynomialByNaturalArgs_hilb :
       exact ⟨1, fun n hn => hid n hn⟩
     exact numerical_polynomial_of_difference A.hilb hAdiff
 
-/-- **Specialization to `M = S/I`.** For a homogeneous ideal `I ⊆ S = k[X_1..X_d]`,
-the quotient `S/I` with its quotient grading is an admissible graded `S`-module whose
-generalized Hilbert function agrees with `hilbertFunction I`. -/
-theorem exists_admissible_of_ideal (I : Ideal (MvPolynomial (Fin d) k))
-    (hI_hom : Ideal.IsHomogeneous (MvPolynomial.homogeneousSubmodule (Fin d) k) I) :
-    ∃ A : AdmissibleGradedModule k d, ∀ n : ℕ, A.hilb n = (hilbertFunction I n : ℤ) := by
-  classical
-  -- the k-linear quotient map S → S/I
-  set π : MvPolynomial (Fin d) k →ₗ[k] (MvPolynomial (Fin d) k ⧸ I) :=
-    (Ideal.Quotient.mkₐ k I).toLinearMap with hπ
-  -- kernel of π = I.restrictScalars k
-  have hkerπ : LinearMap.ker π = I.restrictScalars k := by
-    ext x
-    simp only [hπ, LinearMap.mem_ker, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
-      Submodule.restrictScalars_mem, Ideal.Quotient.eq_zero_iff_mem]
-  -- grading on S/I
-  set Mgr : ℕ → Submodule k (MvPolynomial (Fin d) k ⧸ I) := fun n =>
-    Submodule.map π (gradedPieceS k d n) with hMgr
-  -- homogeneity of the grading of S
-  have hSint : DirectSum.IsInternal (MvPolynomial.homogeneousSubmodule (Fin d) k) :=
-    DirectSum.Decomposition.isInternal _
-  have hindepS : iSupIndep (fun n => gradedPieceS k d n) := hSint.submodule_iSupIndep
-  have htopS : iSup (fun n => gradedPieceS k d n) = ⊤ := hSint.submodule_iSup_eq_top
-  -- homogeneity of the kernel
-  have hkerhom : LinearMap.ker π ≤ ⨆ n, (LinearMap.ker π ⊓ gradedPieceS k d n) := by
-    rw [hkerπ]
-    intro x hx
-    rw [Submodule.restrictScalars_mem] at hx
-    have hdecomp := DirectSum.sum_support_decompose (MvPolynomial.homogeneousSubmodule (Fin d) k) x
-    rw [← hdecomp]
-    apply Submodule.sum_mem
-    intro i _
-    apply Submodule.mem_iSup_of_mem i
-    rw [Submodule.mem_inf]
-    refine ⟨?_, ?_⟩
-    · rw [Submodule.restrictScalars_mem]
-      exact hI_hom i hx
-    · exact (DirectSum.decompose (MvPolynomial.homogeneousSubmodule (Fin d) k) x i).property
-  -- semilinearity: π (s • a) = s • π a
-  have hsmul : ∀ (s a : MvPolynomial (Fin d) k), π (s • a) = s • (π a) := by
-    intro s a
-    simp only [hπ, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, smul_eq_mul]
-    rw [map_mul]; rfl
-  -- finiteness of each graded piece S_n
-  have hSnfin : ∀ n, Module.Finite k (gradedPieceS k d n) := by
-    intro n
-    rw [gradedPieceS]
-    have hle :
-      MvPolynomial.homogeneousSubmodule (Fin d) k n ≤
-        MvPolynomial.restrictTotalDegree (Fin d) k n := by
-      intro p hp
-      rw [MvPolynomial.mem_homogeneousSubmodule] at hp
-      rw [MvPolynomial.mem_restrictTotalDegree]
-      exact hp.totalDegree_le
-    have : Module.Finite k (MvPolynomial.restrictTotalDegree (Fin d) k n) := inferInstance
-    exact Module.Finite.of_injective (Submodule.inclusion hle) (Submodule.inclusion_injective hle)
-  refine
-    ⟨{  M := MvPolynomial (Fin d) k ⧸ I
-        Mgr := Mgr
-        iSupIndep := ?_
-        iSup_eq := ?_
-        finite := ?_
-        smul_mem := ?_
-        fg := ?_ }, ?_⟩
-  · -- iSupIndep
-    exact iSupIndep_map_of_ker_le π (gradedPieceS k d) hindepS hkerhom
-  · -- iSup_eq
-    rw [hMgr, ← Submodule.map_iSup, htopS, Submodule.map_top]
-    rw [hπ]
-    rw [LinearMap.range_eq_top]
-    intro y
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
-    exact ⟨a, rfl⟩
-  · -- finite
-    intro n
-    have : Module.Finite k (gradedPieceS k d n) := hSnfin n
-    exact Module.Finite.map (gradedPieceS k d n) π
-  · -- smul_mem
-    intro i n x hx
-    rw [hMgr] at hx ⊢
-    rw [Submodule.mem_map] at hx
-    obtain ⟨a, ha, rfl⟩ := hx
-    rw [Submodule.mem_map]
-    refine ⟨(MvPolynomial.X i : MvPolynomial (Fin d) k) • a, ?_, ?_⟩
-    · -- X i • a ∈ S_{n+1}
-      rw [gradedPieceS, MvPolynomial.mem_homogeneousSubmodule] at ha ⊢
-      rw [smul_eq_mul]
-      have hXi : (MvPolynomial.X i : MvPolynomial (Fin d) k).IsHomogeneous 1 :=
-        MvPolynomial.isHomogeneous_X k i
-      have := hXi.mul ha
-      rwa [add_comm 1 n] at this
-    · exact (hsmul (MvPolynomial.X i) a).symm
-  · -- fg
-    exact Module.Finite.of_surjective (Submodule.mkQ I) (Submodule.mkQ_surjective I)
-  · -- hilb identity
-    intro n
-    change (Module.finrank k ((gradedPieceS k d n).map π) : ℤ) = (hilbertFunction I n : ℤ)
-    have : Module.Finite k (gradedPieceS k d n) := hSnfin n
-    have hkereq : (LinearMap.ker π).comap (gradedPieceS k d n).subtype =
-        (gradedPieceI I n).comap (gradedPieceS k d n).subtype := by
-      ext y
-      rw [hkerπ, gradedPieceI, Submodule.mem_comap, Submodule.mem_comap, Submodule.mem_inf]
-      exact ⟨fun h => ⟨h, y.property⟩, fun h => h.1⟩
-    have hcomap_rank :
-      Module.finrank k ((gradedPieceI I n).comap (gradedPieceS k d n).subtype) =
-        Module.finrank k (gradedPieceI I n) :=
-      LinearEquiv.finrank_eq (Submodule.comapSubtypeEquivOfLe inf_le_right)
-    have hrn := finrank_map_add_finrank_comap_ker π (gradedPieceS k d n)
-    rw [hkereq, hcomap_rank] at hrn
-    -- hilbertFunction I n = finrank S_n - finrank I_n
-    rw [hilbertFunction]
-    omega
-
-/-- The first difference of the Hilbert function of `S/I` is a `ℕ`-indexed
-numerical polynomial. -/
-theorem isNumericalPolynomialByNaturalArgs_hilbertFunction_sub
-    (I : Ideal (MvPolynomial (Fin d) k))
-    (hI_hom : Ideal.IsHomogeneous (MvPolynomial.homogeneousSubmodule (Fin d) k) I) :
-    IsNumericalPolynomialByNaturalArgs
-      (fun n : ℕ => (hilbertFunction I n : ℤ) - (hilbertFunction I (n - 1) : ℤ)) := by
-  -- Realize `hilbertFunction I` as the Hilbert function of an admissible graded module.
-  obtain ⟨A, hA⟩ := exists_admissible_of_ideal I hI_hom
-  -- `hilbertFunction I` is a numerical polynomial by the generalized induction.
-  have hHil : IsNumericalPolynomialByNaturalArgs (fun n : ℕ => (hilbertFunction I n : ℤ)) :=
-    (isNumericalPolynomialByNaturalArgs_hilb d A).congr
-      (Filter.Eventually.of_forall fun n => (hA n).symm)
-  simpa using hHil.sub hHil.comp_sub_one
-
-/-- The Hilbert function of `S ⧸ I` for a homogeneous ideal `I`, as a function of a natural
-number argument, is a numerical polynomial. -/
-theorem isNumericalPolynomialByNaturalArgs_hilbertFunction (I : Ideal (MvPolynomial (Fin d) k))
-    (hI_hom : Ideal.IsHomogeneous (MvPolynomial.homogeneousSubmodule (Fin d) k) I) :
-    IsNumericalPolynomialByNaturalArgs (fun n : ℕ => (hilbertFunction I n : ℤ)) := by
-  -- Reduce to the first-difference fact via the antidifference closure
-  -- `numerical_polynomial_of_difference` (Stacks Tag 00JZ).
-  exact
-    numerical_polynomial_of_difference (fun n : ℕ => (hilbertFunction I n : ℤ))
-      (isNumericalPolynomialByNaturalArgs_hilbertFunction_sub I hI_hom)
-
-/-- The Hilbert function of `S ⧸ I`, extended by `0` to negative degrees, is a numerical
-polynomial in the sense of tag 00JX. -/
-theorem isNumericalPolynomial_hilbertFunction (I : Ideal (MvPolynomial (Fin d) k))
-    (hI_hom : Ideal.IsHomogeneous (MvPolynomial.homogeneousSubmodule (Fin d) k) I) :
-    IsNumericalPolynomial
-      (fun n : ℤ => (if 0 ≤ n then (hilbertFunction I n.toNat : ℤ) else 0)) :=
-  (isNumericalPolynomialByNaturalArgs_hilbertFunction I hI_hom).isNumericalPolynomial_extend
-
-/-! ## Main results
-
-(Stacks Lemma 10.58.10, Tag 00K3.) -/
-
-/-- **Main Theorem (Stacks Lemma 10.58.10, Tag 00K3).**
-Let `k` be a field, `d ≥ 1`, and `S = k[X_1, …, X_d]` with the standard grading.
-Let `I ⊆ S` be a *nonzero* graded ideal and set `M = S / I`. Then the Hilbert
-function `H_M(n) = dim_k(M_n)` is, for large `n`, given by a rational polynomial
-`P` whose degree is strictly less than `d - 1`.
-
-Concretely: there exist `P ∈ ℚ[T]` with `deg P < d - 1` and an integer `N` such
-that `dim_k(M_n) = P(n)` for all `n ≥ N`. The degree bound `deg P < d - 1` is
-expressed using `Polynomial.degree : ℚ[X] → WithBot ℕ`, which sends the zero
-polynomial to `⊥`; thus `deg P < d - 1` automatically allows `P = 0` (the case
-`-∞ < d - 1`), and when `d = 1` it forces `P = 0`. -/
-theorem hilbertFunction_degree_lt (hd : 1 ≤ d) (I : Ideal (MvPolynomial (Fin d) k))
-    (hI_hom : Ideal.IsHomogeneous (MvPolynomial.homogeneousSubmodule (Fin d) k) I)
-    (hI_ne : I ≠ ⊥) :
-    ∃ (P : Polynomial ℚ) (N : ℕ),
-      P.degree < ((d - 1 : ℕ) : WithBot ℕ) ∧
-        ∀ n : ℕ, N ≤ n → (hilbertFunction I n : ℚ) = P.eval (n : ℚ) := by
-  -- PROOF SKETCH (assembles the decomposition lemmas above). Let
-  --   f : ℤ → ℤ := fun n => if 0 ≤ n then (hilbertFunction I n.toNat : ℤ) else 0
-  -- the extended Hilbert function.
-  classical
-  set f : ℤ → ℤ := fun n => if 0 ≤ n then (hilbertFunction I n.toNat : ℤ) else 0 with hf_def
-  -- (1) `f` is a numerical polynomial — the background fact (Tags 00K1/00K2).
-  have hf_num : IsNumericalPolynomial f := isNumericalPolynomial_hilbertFunction I hI_hom
-  -- (2) `f` is eventually nonnegative (it is a cast of a ℕ-valued function for n ≥ 0).
-  have hf_nonneg : ∀ᶠ n : ℤ in Filter.atTop, 0 ≤ f n := by
-    -- For `n ≥ 0`, `f n = (hilbertFunction I n.toNat : ℤ) ≥ 0`.
-    rw [Filter.eventually_atTop]
-    refine ⟨0, fun n hn => ?_⟩
-    simp only [hf_def]
-    rw [if_pos hn]
-    exact Int.natCast_nonneg _
-  -- (3) Upper bound by the binomial difference. From `hilbertFunction_le_choose_diff`
-  --     get `e` and the bound `H_M(n) ≤ (n+d-1).choose n - (n-e+d-1).choose (n-e)`.
-  obtain ⟨e, he_bound⟩ := hilbertFunction_le_choose_diff I hI_hom hI_ne
-  -- (4) The binomial difference is (eventually) a polynomial `Q` of degree `< d-1`
-  --     (valid for any `e ≥ 0`; for `e = 0` it is the zero polynomial).
-  obtain ⟨Q, hQ_deg, hQ_eval⟩ := exists_polynomial_choose_diff (d := d) e hd
-  -- Relate the `choose n` / `choose (d-1)` forms: for `n ≥ e`, `d ≥ 1`,
-  --   `(n+d-1).choose n = (n+d-1).choose (d-1)` and likewise for `n-e`, so the
-  -- ℕ bound from (3) matches `Q.eval n` in ℚ.
-  have hle : ∀ᶠ n : ℤ in Filter.atTop, (f n : ℚ) ≤ Q.eval (n : ℚ) := by
-    -- For large `n ≥ e`: `f n = (hilbertFunction I n.toNat : ℤ)`, cast to ℚ;
-    -- chain `he_bound`, the `choose`-form identity, and `hQ_eval`. Truncated ℕ
-    -- subtraction `≤` the ℚ subtraction since the subtrahend `(n-e+d-1).choose(d-1)`
-    -- is `≤` the minuend `(n+d-1).choose(d-1)` for `n ≥ e`.
-    rw [Filter.eventually_atTop]
-    refine ⟨(e : ℤ), fun n hn => ?_⟩
-    have hn0 : 0 ≤ n := le_trans (Int.natCast_nonneg e) hn
-    -- set m := n.toNat
-    set m : ℕ := n.toNat with hm
-    have hmn : (m : ℤ) = n := Int.toNat_of_nonneg hn0
-    have hem : e ≤ m := by
-      have : (e : ℤ) ≤ (m : ℤ) := by
-        rw [hmn]; exact hn
-      exact_mod_cast this
-    -- f n = (hilbertFunction I m : ℤ)
-    have hfn : f n = (hilbertFunction I m : ℤ) := by
-      simp only [hf_def]; rw [if_pos hn0]
-    rw [hfn]
-    -- rewrite (n : ℚ) = (m : ℚ)
-    have hnq : (n : ℚ) = (m : ℚ) := by
-      rw [← hmn]; push_cast; ring
-    rw [hnq, ← hQ_eval m hem]
-    -- Now goal: ((hilbertFunction I m : ℤ) : ℚ) ≤ ((m+d-1).choose (d-1):ℚ) - ((m-e+d-1).choose
-    -- (d-1):ℚ)
-    push_cast
-    -- choose-form identities
-    have hsub1 : (m + d - 1) - m = d - 1 := by omega
-    have hc1 : (m + d - 1).choose m = (m + d - 1).choose (d - 1) := by
-      rw [← hsub1, Nat.choose_symm (by omega)]
-    have hsub2 : (m - e + d - 1) - (m - e) = d - 1 := by omega
-    have hc2 : (m - e + d - 1).choose (m - e) = (m - e + d - 1).choose (d - 1) := by
-      rw [← hsub2, Nat.choose_symm (by omega)] -- monotonicity: subtrahend ≤ minuend
-    have hmono : (m - e + d - 1).choose (d - 1) ≤ (m + d - 1).choose (d - 1) :=
-      Nat.choose_le_choose (d - 1) (by omega)
-    have hbound := he_bound m hem
-    rw [hc1, hc2] at hbound
-    -- cast the ℕ bound to ℚ
-    have :
-      (hilbertFunction I m : ℚ) ≤
-        ((m + d - 1).choose (d - 1) : ℚ) - ((m - e + d - 1).choose (d - 1) : ℚ) := by
-      have h2 :
-        ((((m + d - 1).choose (d - 1)) - ((m - e + d - 1).choose (d - 1)) : ℕ) : ℚ) =
-          ((m + d - 1).choose (d - 1) : ℚ) - ((m - e + d - 1).choose (d - 1) : ℚ) := by
-        rw [Nat.cast_sub hmono]
-      rw [← h2]
-      exact_mod_cast hbound
-    convert this using 2
-  -- (5) Conclude via the degree-comparison lemma: a nonnegative numerical polynomial
-  --     bounded above by a degree-`<d-1` polynomial is itself degree `< d-1`.
-  obtain ⟨P, N, hP_deg, hP_eval⟩ :=
-    isNumericalPolynomial_degree_lt_of_le (d := d) f hf_num hf_nonneg Q hQ_deg hle
-  -- Transport `hP_eval` (about `f`) back to `hilbertFunction I n` for `n ≥ N`,
-  -- using `f n = (hilbertFunction I n.toNat)` and `(↑n).toNat = n` for `n : ℕ`.
-  refine ⟨P, N, hP_deg, fun n hn => ?_⟩
-  have := hP_eval n hn
-  -- `f (n:ℤ) = (hilbertFunction I n : ℤ)` since `(0:ℤ) ≤ n` and `(↑n).toNat = n`.
-  simpa [hf_def, Int.toNat_natCast] using this
-
-
-/-- **Main Theorem, special case `d = 1`.**
-When `d = 1`, the Hilbert function of `S / I` for a nonzero graded ideal `I`
-vanishes for all sufficiently large `n`. This is the special case `d = 1` of the
-degree bound `deg P < d - 1 = 0`, where `deg P < 0` forces `P = 0`. -/
-theorem hilbertFunction_eventually_zero_of_dim_one (I : Ideal (MvPolynomial (Fin 1) k))
-    (hI_hom : Ideal.IsHomogeneous (MvPolynomial.homogeneousSubmodule (Fin 1) k) I)
-    (hI_ne : I ≠ ⊥) : ∃ N : ℕ, ∀ n : ℕ, N ≤ n → hilbertFunction I n = 0 := by
-  -- PROOF SKETCH. Apply the main theorem with `d = 1`: get `P : ℚ[X]` and `N` with
-  -- `P.degree < ((1 - 1 : ℕ) : WithBot ℕ) = (0 : WithBot ℕ)` and
-  -- `(hilbertFunction I n : ℚ) = P.eval n` for `n ≥ N`. `degree P < 0` (in
-  -- `WithBot ℕ`, `(0 : WithBot ℕ)` is `↑(0:ℕ)`) forces `P = 0`
-  -- (`Polynomial.degree_lt_zero_iff`-style: only `⊥ < 0`, and `degree = ⊥ ↔ P = 0`
-  -- via `Polynomial.degree_eq_bot`). Hence `(hilbertFunction I n : ℚ) = 0` for
-  -- `n ≥ N`, and since `hilbertFunction I n : ℕ`, the cast being `0` gives
-  -- `hilbertFunction I n = 0` (`Nat.cast_eq_zero`).
-  obtain ⟨P, N, hP_deg, hP_eval⟩ :=
-    hilbertFunction_degree_lt (k := k) (d := 1) le_rfl I hI_hom hI_ne
-  refine ⟨N, fun n hn => ?_⟩
-  have hP0 : P = 0 := by
-    -- `((1 - 1 : ℕ) : WithBot ℕ) = (0 : WithBot ℕ)`; `P.degree < 0` ⟹ `P.degree = ⊥`
-    -- ⟹ `P = 0`.
-    have hlt : P.degree < (0 : WithBot ℕ) := by simpa using hP_deg
-    exact Polynomial.degree_eq_bot.mp (Nat.WithBot.lt_zero_iff.mp hlt)
-  exact_mod_cast (by rw [hP_eval n hn, hP0, Polynomial.eval_zero] : (hilbertFunction I n : ℚ) = 0)
-
 end Stacks.HilbertFunction.PolynomialQuotient
-
 
 end Worker3EulerSource31
 
@@ -9277,8 +5981,6 @@ We also record the value modulo two along `n = 2 ^ K` of a numerical polynomial:
   value exists for a generated filtration (Hilbert–Serre).
 * `Stacks.Examples.CircleTorus.not_isSquare_neg_one_rat`: `-1` is not a square in `ℚ`.
 -/
-
-
 
 open Module Filter
 
@@ -9537,12 +6239,6 @@ theorem eventually_natCast_pow_two_eq {f : ℕ → ℕ} {t : ℕ} {a : Fin (t + 
     rw [nsmul_eq_mul, Int.cast_mul, Int.cast_natCast, (ZMod.natCast_eq_zero_iff _ _).mpr hdvd,
       zero_mul]
 
-/-- **`evenLimit` of a numerical polynomial** is its constant coefficient modulo two. -/
-theorem evenLimit_eq_of_numerical {f : ℕ → ℕ} {t : ℕ} {a : Fin (t + 1) → ℤ}
-    (ha : ∀ᶠ n in atTop, (f n : ℤ) = ∑ i : Fin (t + 1), (n.choose (i : ℕ)) • a i) :
-    evenLimit f = (a 0 : ZMod 2) :=
-  evenLimit_eq (eventually_natCast_pow_two_eq ha)
-
 section Existence
 
 variable {k : Type u} [Field k] {B : Type u} [CommRing B] [Algebra k B]
@@ -9565,7 +6261,6 @@ theorem exists_eventually_finrank_genFiltration_pow_two {s : Set X} (hs : s.Fini
 end Existence
 
 end Stacks.Examples.CircleTorus
-
 
 end Worker3EulerSource32
 
@@ -9619,8 +6314,6 @@ rational point `(1, 0)` of the `i`-th circle.
 
 * [Stacks Project, Tag 05WL](https://stacks.math.columbia.edu/tag/05WL)
 -/
-
-
 
 open Module Filter
 
@@ -9824,10 +6517,6 @@ noncomputable def eulerCharModTwoOf : ModTwoInvariant B where
     have : IsScalarTower k B Z := IsScalarTower.of_algebraMap_smul fun _ _ => rfl
     exact eulerCharAux_shortExact D hk f g hf hfg hg
 
-theorem eulerCharModTwoOf_apply (X : Type u) [AddCommGroup X] [Module B X] :
-    (eulerCharModTwoOf D hk).toFun X = eulerCharAux D X :=
-  rfl
-
 end Invariant
 
 /-! ### The torus -/
@@ -9918,9 +6607,7 @@ noncomputable def eulerCharModTwo (r : ℕ) : ModTwoInvariant (torus (Fin r)) :=
 
 end Stacks.Examples.CircleTorus
 
-
 end Worker3EulerSource33
-
 
 namespace Stacks.Examples.CircleTorus
 

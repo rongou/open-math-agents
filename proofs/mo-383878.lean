@@ -1,19 +1,23 @@
 import OMAStatements.S_mo_383878
 
--- Problem: Number of divisors of $2^k+1$
--- Upstream: formal-conjectures statements/mo-383878.lean:0 (declaration OMA.S_mo_383878.main)
--- Credit: @JamesSlash (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
---
--- Proof idea: for every subset S of the n primes, d = prod_{i in S} p_i is odd, so by Bang's
--- theorem (Zsigmondy for base 2) there is a prime q_S with ord_{q_S}(2) = 2 d. Then q_S divides
--- 2^d + 1, hence 2^k + 1, and the 2^n primes q_S are pairwise distinct. So 2^k + 1 has at least
--- 2^n distinct prime factors and at least 2^(2^n) >= (n + 1) 2^(2^n - n) divisors.
---
--- The lemmas from P_lemma to zsigmondy (Bang's theorem: a prime of order n for every n >= 7) are
--- taken from the merged proof proofs/Erdos977.erdos_977.variants.schinzel.lean
--- (PR #3563, @sebastianbachmaier), with the largest prime factor restated as maxPF so that only
--- Mathlib is needed. The rest is new.
+/-!
+For every positive odd exponent k, each divisor d of k other than 3
+appears as half the order of 2 modulo a prime factor of 2^k + 1.
+Distinct orders therefore give distinct prime factors. This yields the
+divisor bound 2^((k.divisors.erase 3).card) without requiring k to
+be squarefree. For a product of n distinct primes greater than 3,
+all 2^n divisors contribute.
+
+Antoine Labelle suggested the primitive-divisor argument on MathOverflow
+383878. James from Slash Digital Lab formalized it in PR #37183 using
+Sebastian Bachmaier’s proof of Bang’s theorem from PR #3563. The
+contributor wezn shortened that proof in PR #65398. JeremyDevs contributed
+the statement in PR #31879.
+
+OpenAI Codex (gpt-6.2-astra) developed the bound for all odd exponents for
+follperson. OpenAI Codex (gpt-6.1-sol) combined the two cyclotomic norm
+estimates into one factorization argument.
+-/
 
 open Polynomial
 
@@ -40,10 +44,10 @@ lemma le_maxPF {n p : ℕ} (hn : n ≠ 0) (hp : p.Prime) (hpn : p ∣ n) : p ≤
 lemma P_lemma (a : ℤ) (ha : 2 ≤ |a|) (m q : ℕ) (hm : 0 < m) (hq : q.Prime) (hq2 : q ≠ 2)
     (hqm : q ∣ m) (hqd : (q : ℤ) ∣ eval a (cyclotomic m ℤ)) :
     (∀ t, t.Prime → t ∣ m → t ≤ q) ∧ ¬ ((q : ℤ) ^ 2 ∣ eval a (cyclotomic m ℤ)) := by
-  haveI := Fact.mk hq
+  have := Fact.mk hq
   obtain ⟨s, m', hm'q, hmeq⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm.ne' q hq.one_lt.ne'
   have hm'0 : m' ≠ 0 := by rintro rfl; simp at hmeq; omega
-  haveI : NeZero (m' : ZMod q) := ⟨by rw [Ne, ZMod.natCast_eq_zero_iff]; exact hm'q⟩
+  have : NeZero (m' : ZMod q) := ⟨by rw [Ne, ZMod.natCast_eq_zero_iff]; exact hm'q⟩
   have hroot : IsRoot (cyclotomic (q ^ s * m') (ZMod q)) (a : ZMod q) := by
     rw [IsRoot.def, ← hmeq]
     have := cyclotomic.eval_apply a m (Int.castRingHom (ZMod q))
@@ -124,29 +128,21 @@ lemma le_of_prime_factors (N n e : ℕ) (hN : 1 < N) (hn : 0 < n)
   calc q ^ N.factorization q ≤ q ^ e := Nat.pow_le_pow_right hq.pos hqe
     _ ≤ _ := Nat.pow_le_pow_left (le_maxPF hn.ne' hq hqn) e
 
-lemma norm_cyclotomic_le (m : ℕ) (hm : 0 < m) (Y : ℂ) :
-    ‖eval Y (cyclotomic m ℂ)‖ ≤ (‖Y‖ + 1) ^ Nat.totient m := by
-  have hζ := Complex.isPrimitiveRoot_exp m hm.ne'
-  rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, eval_prod, norm_prod,
-    ← Complex.card_primitiveRoots m, ← Finset.prod_const]
-  apply Finset.prod_le_prod (fun _ _ => norm_nonneg _)
-  intro μ hμ
-  rw [mem_primitiveRoots hm] at hμ
+/-- Every primitive-root factor lies between the two radii, so its product does too. -/
+lemma norm_cyclotomic_bounds (m : ℕ) (hm : 0 < m) (Y : ℂ) (hY : 1 ≤ ‖Y‖) :
+    (‖Y‖ - 1) ^ Nat.totient m ≤ ‖eval Y (cyclotomic m ℂ)‖ ∧
+      ‖eval Y (cyclotomic m ℂ)‖ ≤ (‖Y‖ + 1) ^ Nat.totient m := by
+  have bounds (μ : ℂ) (hμ : μ ∈ primitiveRoots m ℂ) :
+      ‖Y‖ - 1 ≤ ‖Y - μ‖ ∧ ‖Y - μ‖ ≤ ‖Y‖ + 1 := by
+    have unit := (mem_primitiveRoots hm).mp hμ |>.norm'_eq_one hm.ne'
+    exact ⟨by simpa [unit] using norm_sub_norm_le Y μ,
+      by simpa [unit] using norm_sub_le Y μ⟩
+  rw [cyclotomic_eq_prod_X_sub_primitiveRoots (Complex.isPrimitiveRoot_exp m hm.ne'),
+    eval_prod, norm_prod, ← Complex.card_primitiveRoots m]
   simp only [eval_sub, eval_X, eval_C]
-  calc ‖Y - μ‖ ≤ ‖Y‖ + ‖μ‖ := norm_sub_le _ _
-    _ = ‖Y‖ + 1 := by rw [hμ.norm'_eq_one hm.ne']
-
-lemma norm_cyclotomic_ge (m : ℕ) (hm : 0 < m) (Y : ℂ) (hY : 1 ≤ ‖Y‖) :
-    (‖Y‖ - 1) ^ Nat.totient m ≤ ‖eval Y (cyclotomic m ℂ)‖ := by
-  have hζ := Complex.isPrimitiveRoot_exp m hm.ne'
-  rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, eval_prod, norm_prod,
-    ← Complex.card_primitiveRoots m, ← Finset.prod_const]
-  apply Finset.prod_le_prod (fun _ _ => sub_nonneg.2 hY)
-  intro μ hμ
-  rw [mem_primitiveRoots hm] at hμ
-  simp only [eval_sub, eval_X, eval_C]
-  calc ‖Y‖ - 1 = ‖Y‖ - ‖μ‖ := by rw [hμ.norm'_eq_one hm.ne']
-    _ ≤ ‖Y - μ‖ := norm_sub_norm_le _ _
+  constructor <;> rw [← Finset.prod_const]
+  · exact Finset.prod_le_prod (fun _ _ => sub_nonneg.mpr hY) (fun μ hμ => (bounds μ hμ).1)
+  · exact Finset.prod_le_prod (fun _ _ => norm_nonneg _) (fun μ hμ => (bounds μ hμ).2)
 
 lemma eval_cyclotomic_mul_pow (R : Type*) [CommRing R] (r : ℕ) (hr : r.Prime) (a : ℕ)
     (har : r ∣ a) : ∀ (t : ℕ) (z : R),
@@ -173,9 +169,9 @@ lemma lower_bound (r s m : ℕ) (hr : r.Prime) (hs : 1 ≤ s) (hm : 0 < m) (hrm 
     rw [← eval_mul, ← cyclotomic_expand_eq_cyclotomic_mul hr hrm, expand_eval]
   have hy : ‖z ^ (r ^ (s - 1))‖ = ‖z‖ ^ (r ^ (s - 1)) := norm_pow _ _
   have hy1 : 1 ≤ ‖z ^ (r ^ (s - 1))‖ := hy ▸ one_le_pow₀ hz
-  have h3 := norm_cyclotomic_ge m hm ((z ^ (r ^ (s - 1))) ^ r)
-    (by rw [norm_pow]; exact one_le_pow₀ hy1)
-  have h4 := norm_cyclotomic_le m hm (z ^ (r ^ (s - 1)))
+  have h3 := (norm_cyclotomic_bounds m hm ((z ^ (r ^ (s - 1))) ^ r)
+    (by rw [norm_pow]; exact one_le_pow₀ hy1)).1
+  have h4 := (norm_cyclotomic_bounds m hm (z ^ (r ^ (s - 1))) hy1).2
   rw [norm_pow, hy] at h3
   rw [hy] at h4
   rw [h1]
@@ -245,8 +241,8 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
     intro q hq hqN
     by_contra hqn
     apply hcon q hq
-    haveI := Fact.mk hq
-    haveI : NeZero (n : ZMod q) := ⟨by rw [Ne, ZMod.natCast_eq_zero_iff]; exact hqn⟩
+    have := Fact.mk hq
+    have : NeZero (n : ZMod q) := ⟨by rw [Ne, ZMod.natCast_eq_zero_iff]; exact hqn⟩
     have hroot : IsRoot (cyclotomic n (ZMod q)) (2 : ZMod q) := by
       rw [IsRoot.def]
       have := cyclotomic.eval_apply (2:ℤ) n (Int.castRingHom (ZMod q))
@@ -328,120 +324,78 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
   have : ((eval (2:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) ≤ r := by exact_mod_cast hle
   linarith
 
-/-- A prime `q` with `ord_q(2) = 2 d`, for `d = 1` or `d ≥ 4`. -/
-lemma exists_prime_order (d : ℕ) (hd' : d = 1 ∨ 4 ≤ d) :
-    ∃ q, q.Prime ∧ orderOf (2 : ZMod q) = 2 * d := by
-  rcases hd' with rfl | h4
-  · refine ⟨3, Nat.prime_three, ?_⟩
-    rw [orderOf_eq_iff (by norm_num)]
-    refine ⟨by decide, ?_⟩
-    intro m hm hm0
-    have hm1 : m = 1 := by omega
-    subst hm1
-    decide
-  · exact zsigmondy (2 * d) (by omega)
 
-/-- If `ord_q(2) = 2 d` and `k = d m` with `m` odd, then `q ∣ 2 ^ k + 1`. -/
-lemma dvd_two_pow_add_one {q d k m : ℕ} (hq : q.Prime) (hd : 0 < d)
-    (hord : orderOf (2 : ZMod q) = 2 * d) (hkm : k = d * m) (hm : Odd m) :
-    q ∣ 2 ^ k + 1 := by
-  haveI := Fact.mk hq
-  have h1 : (2 : ZMod q) ^ d * (2 : ZMod q) ^ d = 1 := by
-    rw [← pow_add, ← two_mul, ← hord]
-    exact pow_orderOf_eq_one _
-  have h2 : (2 : ZMod q) ^ d ≠ 1 := by
+end OMAmo383878
+
+
+namespace OMAmo383878
+
+/-- Every divisor of an odd exponent except 3 occurs as half the order of
+2 modulo a prime dividing the corresponding Fermat-type number. -/
+theorem halfOrders {k : ℕ} (hk : Odd k) :
+    k.divisors.erase 3 ⊆ (2 ^ k + 1).primeFactors.image (fun q => orderOf (2 : ZMod q) / 2) := by
+  intro d hd
+  obtain ⟨hd3, hd⟩ := Finset.mem_erase.mp hd
+  obtain ⟨⟨m, hm⟩, hk0⟩ := Nat.mem_divisors.mp hd
+  have oddPair : Odd d ∧ Odd m := Nat.odd_mul.mp (hm ▸ hk)
+  have hd0 : 0 < d := Nat.pos_of_dvd_of_pos (Dvd.intro m hm.symm) (Nat.pos_of_ne_zero hk0)
+  obtain ⟨q, hq, ho⟩ : ∃ q : ℕ, q.Prime ∧ orderOf (2 : ZMod q) = 2 * d := by
+    by_cases h : d = 1
+    · subst d
+      exact ⟨3, Nat.prime_three, by
+        change orderOf (2 : ZMod 3) = 2
+        exact orderOf_eq_prime (by decide) (by decide)⟩
+    · apply zsigmondy
+      obtain ⟨t, ht⟩ := oddPair.1
+      omega
+  have := Fact.mk hq
+  have nontriv : (2 : ZMod q) ^ d ≠ 1 := by
     intro h
-    have h3 := orderOf_dvd_of_pow_eq_one h
-    rw [hord] at h3
-    have h4 := Nat.le_of_dvd hd h3
+    have hle := Nat.le_of_dvd hd0 (orderOf_dvd_of_pow_eq_one h)
     omega
-  have h3 : (2 : ZMod q) ^ d = -1 := by
-    rcases mul_self_eq_one_iff.1 h1 with h | h
-    · exact absurd h h2
-    · exact h
-  have h4 : (2 : ZMod q) ^ k = -1 := by
-    rw [hkm, pow_mul, h3]
-    exact hm.neg_one_pow
-  have h5 : ((2 ^ k + 1 : ℕ) : ZMod q) = 0 := by
-    push_cast
-    rw [h4]
-    exact neg_add_cancel 1
-  exact (ZMod.natCast_eq_zero_iff _ _).1 h5
+  have neg : (2 : ZMod q) ^ d = -1 := by
+    apply Or.resolve_left (mul_self_eq_one_iff.mp ?_) nontriv
+    rw [← pow_add, ← two_mul, ← ho, pow_orderOf_eq_one]
+  refine Finset.mem_image.mpr ⟨q, Nat.mem_primeFactors.mpr ⟨hq, ?_, by positivity⟩, by simp [ho]⟩
+  apply (ZMod.natCast_eq_zero_iff _ _).mp
+  push_cast
+  rw [hm, pow_mul, neg, oddPair.2.neg_one_pow, neg_add_cancel]
+
+theorem divisor_bound {k : ℕ} (hk : Odd k) :
+    2 ^ (k.divisors.erase 3).card ≤ (2 ^ k + 1).divisors.card := by
+  have h := (Finset.card_le_card (halfOrders hk)).trans Finset.card_image_le
+  apply (Nat.pow_le_pow_right (by decide : 0 < 2) h).trans
+  rw [Nat.card_divisors (by positivity), ← Finset.prod_const]
+  exact Finset.prod_le_prod (by simp) fun p hp => by
+    obtain ⟨hp', hd, hn⟩ := Nat.mem_primeFactors.mp hp
+    have := hp'.factorization_pos_of_dvd hn hd
+    omega
 
 end OMAmo383878
 
 theorem OMA.solution : type_of% @OMA.S_mo_383878.main := by
-  intro n p _hn hinj hp
+  intro n p _ hinj hp
   classical
-  have hodd_all : ∀ T : Finset (Fin n), Odd (∏ i ∈ T, p i) := by
-    intro T
-    apply Finset.prod_induction _ Odd (fun a b ha hb => ha.mul hb) odd_one
-    intro i _
-    exact (hp i).1.odd_of_ne_two (by have := (hp i).2; omega)
-  have hdS : ∀ S : Finset (Fin n), ∃ q, q.Prime ∧
-      orderOf (2 : ZMod q) = 2 * ∏ i ∈ S, p i ∧ q ∣ 2 ^ (∏ i, p i) + 1 := by
-    intro S
-    have hpos : 0 < ∏ i ∈ S, p i := Finset.prod_pos (fun i _ => (hp i).1.pos)
-    have hsize : (∏ i ∈ S, p i) = 1 ∨ 4 ≤ ∏ i ∈ S, p i := by
-      rcases S.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
-      · left; simp
-      · right
-        have h1 : p i ∣ ∏ j ∈ S, p j := Finset.dvd_prod_of_mem p hi
-        have h2 := Nat.le_of_dvd hpos h1
-        have h3 := (hp i).2
-        omega
-    obtain ⟨q, hq, hord⟩ := OMAmo383878.exists_prime_order _ hsize
-    refine ⟨q, hq, hord, ?_⟩
-    have hkm : (∏ i, p i) = (∏ i ∈ S, p i) * ∏ i ∈ Sᶜ, p i :=
-      (Finset.prod_mul_prod_compl S p).symm
-    exact OMAmo383878.dvd_two_pow_add_one hq hpos hord hkm (hodd_all Sᶜ)
-  choose f hf using hdS
-  have key : ∀ (i : Fin n) (U : Finset (Fin n)), (p i ∣ ∏ j ∈ U, p j) ↔ i ∈ U := by
-    intro i U
-    constructor
-    · intro h
-      obtain ⟨j, hj, hdvd⟩ := ((hp i).1.prime.dvd_finsetProd_iff p).1 h
-      have hij : p i = p j := (Nat.prime_dvd_prime_iff_eq (hp i).1 (hp j).1).1 hdvd
-      rw [hinj hij]
-      exact hj
-    · intro h
-      exact Finset.dvd_prod_of_mem p h
-  have hfinj : Function.Injective f := by
-    intro S T hST
-    have h1 := (hf S).2.1
-    have h2 := (hf T).2.1
-    rw [hST] at h1
-    have hprod : ∏ i ∈ S, p i = ∏ i ∈ T, p i := by
-      have h3 := h1.symm.trans h2
-      omega
-    ext i
-    rw [← key i S, ← key i T, hprod]
-  have hNne : 2 ^ (∏ i, p i) + 1 ≠ 0 := Nat.succ_ne_zero _
-  have himg : (Finset.univ.image f) ⊆ (2 ^ (∏ i, p i) + 1).primeFactors := by
-    intro q hq
-    obtain ⟨S, -, rfl⟩ := Finset.mem_image.1 hq
-    exact Nat.mem_primeFactors.2 ⟨(hf S).1, (hf S).2.2, hNne⟩
-  have hcard : 2 ^ n ≤ (2 ^ (∏ i, p i) + 1).primeFactors.card := by
-    have h1 : (Finset.univ.image f).card = 2 ^ n := by
-      rw [Finset.card_image_of_injective _ hfinj, Finset.card_univ, Fintype.card_finset,
-        Fintype.card_fin]
-    rw [← h1]
-    exact Finset.card_le_card himg
-  have hdiv : 2 ^ (2 ^ (∏ i, p i) + 1).primeFactors.card ≤
-      (2 ^ (∏ i, p i) + 1).divisors.card := by
-    rw [Nat.card_divisors hNne, ← Finset.prod_const]
-    apply Finset.prod_le_prod
-    · intro x _
-      exact Nat.zero_le _
-    · intro x hx
-      have hx' := Nat.mem_primeFactors.1 hx
-      have h1 := hx'.1.factorization_pos_of_dvd hNne hx'.2.1
-      omega
-  have h1 : n < 2 ^ n := Nat.lt_two_pow_self
-  have hfin : (n + 1) * 2 ^ (2 ^ n - n) ≤ 2 ^ (2 ^ n) := by
-    calc (n + 1) * 2 ^ (2 ^ n - n) ≤ 2 ^ n * 2 ^ (2 ^ n - n) := Nat.mul_le_mul_right _ h1
-      _ = 2 ^ (2 ^ n) := by
-        rw [← pow_add]
-        congr 1
-        omega
-  exact le_trans hfin (le_trans (Nat.pow_le_pow_right (by norm_num) hcard) hdiv)
+  let k := ∏ i, p i
+  have odd : Odd k := Finset.prod_induction _ Odd (fun _ _ => Odd.mul) odd_one
+    fun i _ => (hp i).1.odd_of_ne_two (by have := (hp i).2; omega)
+  have h3 : 3 ∉ k.divisors := by
+    intro h
+    obtain ⟨i, _, hi⟩ := (Nat.prime_three.prime.dvd_finsetProd_iff p).mp (Nat.mem_divisors.mp h).1
+    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hp i).1).mp hi
+    have := (hp i).2
+    omega
+  have count (s : Finset (Fin n)) : (∏ i ∈ s, p i).divisors.card = 2 ^ s.card := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | @insert i s hi ih =>
+      have cop : (p i).Coprime (∏ j ∈ s, p j) := Nat.coprime_prod_right_iff.mpr fun j hj =>
+        (Nat.coprime_primes (hp i).1 (hp j).1).mpr (fun eq => hi (hinj eq ▸ hj))
+      simp [Finset.prod_insert hi, cop.card_divisors_mul, (hp i).1.divisors, ih,
+        Finset.card_insert_of_notMem hi, pow_succ, mul_comm, (hp i).1.ne_one.symm]
+  have H := OMAmo383878.divisor_bound odd
+  rw [Finset.erase_eq_of_notMem h3, show k.divisors.card = 2 ^ n by simpa [k] using count Finset.univ] at H
+  apply le_trans _ H
+  calc
+    _ ≤ 2 ^ n * 2 ^ (2 ^ n - n) := Nat.mul_le_mul_right _ Nat.lt_two_pow_self
+    _ = _ := by rw [← pow_add, Nat.add_sub_of_le Nat.lt_two_pow_self.le]

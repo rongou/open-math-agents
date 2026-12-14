@@ -9,7 +9,7 @@ element is that infimum (the set of such families is nonempty: the unit square).
 This proves existence only; it does not determine the value of Radó's constant.
 -/
 
-open OMA.S_wp_covering_problem_of_rado
+open OMA.S_wp_covering_problem_of_rado MeasureTheory
 
 namespace Rado
 
@@ -41,17 +41,14 @@ theorem G_iff (c : ℝ) :
         (s : Set Square).Pairwise fun a b => Disjoint a.points b.points) ⟨∅, by simp⟩ unionArea
     rw [Finset.mem_filter] at hmem
     refine ⟨sel, Finset.mem_powerset.mp hmem.1, hmem.2, ?_⟩
-    have h1 := h F hF
-    unfold M at h1
-    rw [heq] at h1
-    exact h1
+    simpa only [M, heq] using h F hF
 
 def sq0 : Square := ⟨(0, 0), 1, one_pos⟩
 
 theorem unit_area : unionArea {sq0} = 1 := by
-  have key : MeasureTheory.volume ((Set.Icc (0 : ℝ) 1).prod (Set.Icc (0 : ℝ) 1)) = 1 := by
-    change MeasureTheory.volume ((Set.Icc (0 : ℝ) 1) ×ˢ (Set.Icc (0 : ℝ) 1)) = 1
-    rw [MeasureTheory.Measure.volume_eq_prod, MeasureTheory.Measure.prod_prod]
+  have key : volume ((Set.Icc (0 : ℝ) 1).prod (Set.Icc (0 : ℝ) 1)) = 1 := by
+    change volume (_ ×ˢ _) = 1
+    rw [Measure.volume_eq_prod, Measure.prod_prod]
     simp
   simp [unionArea, Square.points, sq0, key]
 
@@ -66,5 +63,6 @@ theorem OMA.solution : type_of% @OMA.S_wp_covering_problem_of_rado.main := by
   · intro c hc
     have hc' : GuaranteedArea c := hc
     rw [Rado.G_iff] at hc'
-    exact le_csInf ⟨Rado.M {Rado.sq0}, {Rado.sq0}, Rado.unit_area, rfl⟩
+    exact le_csInf ⟨_, {Rado.sq0}, Rado.unit_area, rfl⟩
       (by rintro _ ⟨F, hF, rfl⟩; exact hc' F hF)
+

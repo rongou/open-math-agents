@@ -1,24 +1,14 @@
 import OMAStatements.S_mo_419890
-
-open OMA.S_mo_419890
-
+import Mathlib
 theorem OMA.solution : type_of% @OMA.S_mo_419890.main := by
-  constructor
-  · intro A B
-    refine ⟨classProd A B, fun z => Iff.rfl, ?_⟩
-    intro C hC
-    funext z
-    exact propext (hC z)
-  constructor
+  refine ⟨fun A B => ⟨_, fun z => Iff.rfl, fun C hC => funext fun z => propext (hC z)⟩, ?_, ?_⟩
   · intro A B a b
     constructor
-    · rintro ⟨x, hx, y, hy, h⟩
-      have hxy : a = x ∧ b = y := by
-        first | simpa only [ZFSet.pair_inj] using h | exact?
-      obtain ⟨rfl, rfl⟩ := hxy
-      exact ⟨hx, hy⟩
+    · rintro ⟨a', ha, b', hb, h⟩
+      obtain ⟨h1, h2⟩ := ZFSet.pair_inj.1 h
+      exact ⟨h1 ▸ ha, h2 ▸ hb⟩
     · rintro ⟨ha, hb⟩
       exact ⟨a, ha, b, hb, rfl⟩
   · intro s t z
-    unfold classProd
-    first | exact ZFSet.mem_prod.symm | exact?
+    rw [ZFSet.mem_prod]
+    simp [OMA.S_mo_419890.classProd, eq_comm]

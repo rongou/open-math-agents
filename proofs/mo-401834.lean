@@ -1,104 +1,92 @@
 import OMAStatements.S_mo_401834
 import Mathlib
 
-open OMA.S_mo_401834
+namespace OMA.W209B
 
-namespace OMA.P_mo_401834
+def TT : List (List ℤ) :=
+  [[-3, -2, -1, -1, -1, 0, 0, 0],
+    [-2, -3, -1, -1, 0, -1, 0, 0],
+    [-3, 2, -1, 1, -1, 0, 0, 0],
+    [2, -3, 1, -1, 0, -1, 0, 0],
+    [-1, 1, 2, -3, 0, 0, 0, -1],
+    [1, -1, -3, 2, 0, 0, -1, 0],
+    [-1, -1, 2, 3, 0, 0, 0, 1],
+    [-1, -1, 3, 2, 0, 0, 1, 0],
+    [0, 0, 0, 1, 1, -1, 2, -3],
+    [0, 0, 1, 0, -1, 1, -3, 2],
+    [0, 0, 0, -1, 1, 1, 2, 3],
+    [0, 0, -1, 0, 1, 1, 3, 2],
+    [1, 0, 0, 0, -3, -2, 1, 1],
+    [0, 1, 0, 0, -2, -3, 1, 1],
+    [1, 0, 0, 0, -3, 2, 1, -1],
+    [0, 1, 0, 0, 2, -3, -1, 1]]
 
-/-- Ten integer vectors in `ℤ^5`, in five classes of two: the class planes are
-`span(e1,e2)`, `span(e1+e2,e3)`, `span(e3,e4)`, `span(e4,e5)`, `span(e1-e2,e5)`, and each plane
-is orthogonal to the planes two steps away (cyclically). -/
-def U : Fin 10 → Fin 5 → ℤ :=
-  ![![1, 2, 0, 0, 0], ![2, -1, 0, 0, 0], ![1, 1, 1, 0, 0], ![1, 1, -2, 0, 0],
-    ![0, 0, 1, 1, 0], ![0, 0, 1, -1, 0], ![0, 0, 0, 1, 1], ![0, 0, 0, 1, -1],
-    ![1, -1, 0, 0, 1], ![1, -1, 0, 0, -2]]
+def tt (i k : ℕ) : ℤ := (TT.getD i []).getD k 0
 
-/-- Integer dot products. -/
-def D (i j : Fin 10) : ℤ := ∑ k, U i k * U j k
+def DD (i j : ℕ) : ℤ :=
+  tt i 0 * tt j 0 + tt i 1 * tt j 1 + tt i 2 * tt j 2 + tt i 3 * tt j 3 +
+    tt i 4 * tt j 4 + tt i 5 * tt j 5 + tt i 6 * tt j 6 + tt i 7 * tt j 7
 
-noncomputable def u (i : Fin 10) : EuclideanSpace ℝ (Fin 5) :=
-  WithLp.toLp 2 (fun k => (U i k : ℝ))
+noncomputable def vv (i : Fin (2 * 8)) : EuclideanSpace ℝ (Fin 8) :=
+  WithLp.toLp 2 (fun k : Fin 8 => ((tt i.val k.val : ℤ) : ℝ) / 4)
 
-noncomputable def v (i : Fin 10) : EuclideanSpace ℝ (Fin 5) := ‖u i‖⁻¹ • u i
-
-theorem inner_u (i j : Fin 10) : inner ℝ (u i) (u j) = (D i j : ℝ) := by
-  rw [u, u, EuclideanSpace.inner_toLp_toLp]
-  simp [dotProduct, D, mul_comm]
-
-theorem D_self_ne (i : Fin 10) : D i i ≠ 0 := by
-  revert i
-  decide +kernel
-
-theorem u_ne (i : Fin 10) : u i ≠ 0 := by
-  intro h
-  have := inner_u i i
-  rw [h, inner_zero_left] at this
-  exact D_self_ne i (by exact_mod_cast this.symm)
-
-theorem inner_v (i j : Fin 10) :
-    inner ℝ (v i) (v j) = ‖u i‖⁻¹ * ‖u j‖⁻¹ * (D i j : ℝ) := by
-  rw [v, v, real_inner_smul_left, real_inner_smul_right, inner_u]
+theorem inner_vv (i j : Fin (2 * 8)) :
+    inner ℝ (vv i) (vv j) = ((DD i.val j.val : ℤ) : ℝ) / 16 := by
+  rw [PiLp.inner_apply, Fin.sum_univ_eight]
+  simp only [vv, DD]
+  push_cast
+  simp only [Fin.val_zero, Fin.val_one, Fin.val_two, RCLike.inner_apply, conj_trivial]
+  norm_num
   ring
 
-theorem inner_v_eq_zero (i j : Fin 10) : inner ℝ (v i) (v j) = 0 ↔ D i j = 0 := by
-  rw [inner_v]
-  have hi : ‖u i‖⁻¹ ≠ 0 := inv_ne_zero (norm_ne_zero_iff.2 (u_ne i))
-  have hj : ‖u j‖⁻¹ ≠ 0 := inv_ne_zero (norm_ne_zero_iff.2 (u_ne j))
-  simp [hi, hj]
+theorem tri : ∀ i j k : Fin 16, i ≠ j → j ≠ k → i ≠ k →
+    DD i.val j.val = 0 ∨ DD j.val k.val = 0 ∨ DD i.val k.val = 0 := by decide
 
-theorem norm_v (i : Fin 10) : ‖v i‖ = 1 := norm_smul_inv_norm (u_ne i)
+theorem diag : ∀ i : Fin 16, DD i.val i.val = 16 := by decide
 
-theorem triples : ∀ i j k : Fin 10, i ≠ j → j ≠ k → i ≠ k →
-    D i j = 0 ∨ D j k = 0 ∨ D i k = 0 := by
-  decide +kernel
+theorem inj : ∀ i j : Fin 16, DD i.val j.val = 16 → i = j := by decide
 
-theorem separating : ∀ i j : Fin 10, i ≠ j →
-    D i j = 0 ∨ ∃ k, (D i k = 0 ∧ D j k ≠ 0) ∨ (D i k ≠ 0 ∧ D j k = 0) := by
-  decide +kernel
+theorem cyc : ∀ b : Fin 5 → Bool, ∃ k : Fin 5, b k = b (k + 1) := by decide
 
-theorem cycle : D 0 2 ≠ 0 ∧ D 2 4 ≠ 0 ∧ D 4 6 ≠ 0 ∧ D 6 8 ≠ 0 ∧ D 8 0 ≠ 0 := by
-  decide +kernel
+def cy : Fin 5 → Fin (2 * 8) := ![0, 1, 3, 7, 15]
 
-theorem v_injective : Function.Injective v := by
-  intro i j hij
-  by_contra hne
-  rcases separating i j hne with h | ⟨k, hk⟩
-  · have h1 := (inner_v_eq_zero i j).2 h
-    rw [hij, real_inner_self_eq_norm_sq, norm_v] at h1
-    norm_num at h1
-  · have e : inner ℝ (v i) (v k) = inner ℝ (v j) (v k) := by rw [hij]
-    rcases hk with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact h2 ((inner_v_eq_zero j k).1 (e ▸ (inner_v_eq_zero i k).2 h1))
-    · exact h1 ((inner_v_eq_zero i k).1 (e.symm ▸ (inner_v_eq_zero j k).2 h2))
+theorem cyne : ∀ k : Fin 5, cy k ≠ cy (k + 1) ∧ DD (cy k).val (cy (k + 1)).val ≠ 0 := by decide
 
-theorem v_triples : OrthogonalPairInTriples v := by
-  intro i j k hij hjk hik
-  rcases triples i j k hij hjk hik with h | h | h
-  · exact Or.inl ((inner_v_eq_zero i j).2 h)
-  · exact Or.inr (Or.inl ((inner_v_eq_zero j k).2 h))
-  · exact Or.inr (Or.inr ((inner_v_eq_zero i k).2 h))
+end OMA.W209B
 
-theorem not_two_bases : ¬ TwoOrthonormalBases v := by
-  rintro ⟨S, _, hS, hSc⟩
-  have alt : ∀ x y : Fin 10, x ≠ y → D x y ≠ 0 → (x ∈ S ↔ y ∉ S) := by
-    intro x y hxy hD
-    constructor
-    · intro hx hy
-      exact hD ((inner_v_eq_zero x y).1 (hS x hx y hy hxy))
-    · intro hy
-      by_contra hx
-      exact hD ((inner_v_eq_zero x y).1 (hSc x hx y hy hxy))
-  obtain ⟨c1, c2, c3, c4, c5⟩ := cycle
-  have a1 := alt 0 2 (by decide) c1
-  have a2 := alt 2 4 (by decide) c2
-  have a3 := alt 4 6 (by decide) c3
-  have a4 := alt 6 8 (by decide) c4
-  have a5 := alt 8 0 (by decide) c5
-  tauto
-
-end OMA.P_mo_401834
-
-open OMA.P_mo_401834 in
+open OMA.W209B in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_401834.main) := by
   intro h
-  exact not_two_bases (h 5 v v_injective norm_v v_triples)
+  have hinj : Function.Injective vv := by
+    intro i j hij
+    have h1 := inner_vv i j
+    rw [← hij, inner_vv] at h1
+    have h3 : ((DD i.val i.val : ℤ) : ℝ) = ((DD i.val j.val : ℤ) : ℝ) := by linarith
+    have h2 : DD i.val i.val = DD i.val j.val := by exact_mod_cast h3
+    exact inj i j (by rw [← h2]; exact diag i)
+  have hnorm : ∀ i, ‖vv i‖ = 1 := by
+    intro i
+    have h1 := inner_vv i i
+    rw [real_inner_self_eq_norm_sq, diag i] at h1
+    norm_num at h1
+    have := norm_nonneg (vv i)
+    rcases h1 with h1 | h1
+    · exact h1
+    · linarith
+  have htri : OMA.S_mo_401834.OrthogonalPairInTriples vv := by
+    intro i j k hij hjk hik
+    rcases tri i j k hij hjk hik with h1 | h1 | h1
+    · left; rw [inner_vv, h1]; simp
+    · right; left; rw [inner_vv, h1]; simp
+    · right; right; rw [inner_vv, h1]; simp
+  obtain ⟨S, -, hS, hSc⟩ := h 8 vv hinj hnorm htri
+  obtain ⟨k, hk⟩ := cyc (fun k => decide (cy k ∈ S))
+  obtain ⟨hne, hD⟩ := cyne k
+  have hI : inner ℝ (vv (cy k)) (vv (cy (k + 1))) ≠ 0 := by
+    rw [inner_vv]
+    exact div_ne_zero (by exact_mod_cast hD) (by norm_num)
+  by_cases hm : cy k ∈ S
+  · have hm2 : cy (k + 1) ∈ S := by simpa [hm] using hk.symm
+    exact hI (hS _ hm _ hm2 hne)
+  · have hm2 : cy (k + 1) ∉ S := by simpa [hm] using hk.symm
+    exact hI (hSc _ hm _ hm2 hne)

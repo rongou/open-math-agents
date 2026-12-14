@@ -9,11 +9,9 @@ Split the 2-adic valuation balance over `R` and `S` and prove `4 ∣ 1 + q ^ (2k
 Credit: @DPS0340
 -/
 
-namespace ProofR1H2R2H1R3H4R3H1
-
 open OMA.R_Erdos1052_erdos_1052_R1
 
-theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R3_H4_R3.H1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R3_H4_R3.H1 := by
   intro n hn
   dsimp only
   set S := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)
@@ -62,8 +60,3 @@ theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R3_H4_R3.H1 := by
     have h4dvd : 2 ^ 2 ∣ 1 + q ^ (2 * k + 1) := by omega
     exact (Nat.prime_two.pow_dvd_iff_le_factorization (by positivity)).mp h4dvd
   exact ⟨ha1, by omega, hgeR, hgeS, hR3⟩
-
-end ProofR1H2R2H1R3H4R3H1
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R3_H4_R3.H1 :=
-  ProofR1H2R2H1R3H4R3H1.h1

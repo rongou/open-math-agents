@@ -1,12 +1,12 @@
 import OMAStatements.S_oeis_a266725
-import Mathlib
+
+open OMA.S_oeis_a266725 PowerSeries
 
 namespace CAOEISA266725Aux
 
 def F (t : ℕ) (i : ℤ) : Prop :=
   ((t : ℤ) = 0 ∧ i = 0) ∨ ((t : ℤ) % 2 = 1 ∧ ¬(2 * i = (t : ℤ) - 1)) ∨ ((t : ℤ) % 2 = 0 ∧ 2 ≤ (t : ℤ) ∧ (2 * i = (t : ℤ) - 2 ∨ 2 * i = (t : ℤ)))
 
-open OMA.S_oeis_a266725 in
 lemma rule_step (b1 b2 b3 : Bool) (P1 P2 P3 Q : Prop) (h1 : b1 = true ↔ P1) (h2 : b2 = true ↔ P2)
     (h3 : b3 = true ↔ P3)
     (H0 : ¬P1 → ¬P2 → ¬P3 → Q) (H1 : ¬P1 → ¬P2 → P3 → Q)
@@ -25,7 +25,6 @@ lemma rule_step (b1 b2 b3 : Bool) (P1 P2 P3 Q : Prop) (h1 : b1 = true ↔ P1) (h
   · exact ⟨fun h => absurd h (by decide), fun q => absurd q (H7 (h1.mp rfl) (h2.mp rfl) (h3.mp rfl))⟩
 
 set_option maxHeartbeats 4000000 in
-open OMA.S_oeis_a266725 in
 lemma cell_iff : ∀ (t : ℕ) (i : ℤ), cell 59 t i = true ↔ F t i := by
   intro t
   induction t with
@@ -40,10 +39,8 @@ lemma cell_iff : ∀ (t : ℕ) (i : ℤ), cell 59 t i = true ↔ F t i := by
     rw [cell]
     apply rule_step _ _ _ _ _ _ _ (ih (i - 1)) (ih i) (ih (i + 1)) <;> unfold F <;> omega
 
-open OMA.S_oeis_a266725 in
 def w (t j : ℕ) : ℕ := if cell 59 t ((j : ℤ) - t) = true then 1 else 0
 
-open OMA.S_oeis_a266725 in
 lemma onCount_w (t : ℕ) : onCount 59 t = ∑ j ∈ Finset.range (2 * t + 1), w t j := rfl
 
 lemma w_one (t j : ℕ) (h : F t ((j : ℤ) - t)) : w t j = 1 := by
@@ -83,14 +80,12 @@ lemma sum_cut (f g : ℕ → ℕ) (A N s1 s2 s3 : ℕ) (hA : A ≤ N)
   rw [e1, e2, e3]
   ring
 
-open OMA.S_oeis_a266725 in
 lemma oc0 : onCount 59 0 = 1 := by
   rw [onCount_w, show 2 * 0 + 1 = 1 from rfl]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero]
   have v0 : w 0 0 = 1 := w_one _ _ (by unfold F; omega)
   omega
 
-open OMA.S_oeis_a266725 in
 lemma oc1 : onCount 59 1 = 2 := by
   rw [onCount_w, show 2 * 1 + 1 = 3 from rfl]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero]
@@ -99,7 +94,6 @@ lemma oc1 : onCount 59 1 = 2 := by
   have v2 : w 1 2 = 1 := w_one _ _ (by unfold F; omega)
   omega
 
-open OMA.S_oeis_a266725 in
 lemma oc2 : onCount 59 2 = 2 := by
   rw [onCount_w, show 2 * 2 + 1 = 5 from rfl]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero]
@@ -110,7 +104,6 @@ lemma oc2 : onCount 59 2 = 2 := by
   have v4 : w 2 4 = 0 := w_zero _ _ (by unfold F; omega)
   omega
 
-open OMA.S_oeis_a266725 in
 lemma oc3 : onCount 59 3 = 6 := by
   rw [onCount_w, show 2 * 3 + 1 = 7 from rfl]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero]
@@ -124,7 +117,6 @@ lemma oc3 : onCount 59 3 = 6 := by
   omega
 
 set_option maxHeartbeats 4000000 in
-open OMA.S_oeis_a266725 in
 lemma ocstep0 (m : ℕ) : onCount 59 (2 + 2 * (m + 1)) = onCount 59 (2 + 2 * m) + 0 := by
   rw [onCount_w, onCount_w]
   rw [show 2 * (2 + 2 * (m + 1)) + 1 = 3 + (2 * (2 + 2 * m) + 1) + 0 + 1 from by ring]
@@ -138,7 +130,6 @@ lemma ocstep0 (m : ℕ) : onCount 59 (2 + 2 * (m + 1)) = onCount 59 (2 + 2 * m) 
   have v4 : w (2 + 2 * (m + 1)) (3 + (2 * (2 + 2 * m) + 1) + 0 + 0) = 0 := w_zero _ _ (by unfold F; omega)
   omega
 
-open OMA.S_oeis_a266725 in
 lemma ocr0 (m : ℕ) : onCount 59 (2 + 2 * m) = 2 + 0 * m := by
   induction m with
   | zero => exact oc2
@@ -147,7 +138,6 @@ lemma ocr0 (m : ℕ) : onCount 59 (2 + 2 * m) = 2 + 0 * m := by
     ring
 
 set_option maxHeartbeats 4000000 in
-open OMA.S_oeis_a266725 in
 lemma ocstep1 (m : ℕ) : onCount 59 (3 + 2 * (m + 1)) = onCount 59 (3 + 2 * m) + 4 := by
   rw [onCount_w, onCount_w]
   rw [show 2 * (3 + 2 * (m + 1)) + 1 = 3 + (2 * (3 + 2 * m) + 1) + 0 + 1 from by ring]
@@ -161,7 +151,6 @@ lemma ocstep1 (m : ℕ) : onCount 59 (3 + 2 * (m + 1)) = onCount 59 (3 + 2 * m) 
   have v4 : w (3 + 2 * (m + 1)) (3 + (2 * (3 + 2 * m) + 1) + 0 + 0) = 1 := w_one _ _ (by unfold F; omega)
   omega
 
-open OMA.S_oeis_a266725 in
 lemma ocr1 (m : ℕ) : onCount 59 (3 + 2 * m) = 6 + 4 * m := by
   induction m with
   | zero => exact oc3
@@ -169,26 +158,22 @@ lemma ocr1 (m : ℕ) : onCount 59 (3 + 2 * m) = 6 + 4 * m := by
     rw [ocstep1, ih]
     ring
 
-open OMA.S_oeis_a266725 in
 lemma ocE (m : ℕ) : (onCount 59 (2 + 2 * m) : ℤ) = 2 + 0 * (m : ℤ) := by
   rw [ocr0]
   push_cast
   ring
 
-open OMA.S_oeis_a266725 in
 lemma ocO (m : ℕ) : (onCount 59 (2 + 2 * m + 1) : ℤ) = 6 + 4 * (m : ℤ) := by
   rw [show 2 + 2 * m + 1 = 3 + 2 * m from by ring, ocr1]
   push_cast
   ring
 
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
-open OMA.S_oeis_a266725 in
 lemma oc_eq (n : ℕ) (hn : 2 ≤ n) : (onCount 59 n : ℚ) = ((1 : ℚ) + (1 : ℚ) * (n : ℚ)) + (-1 : ℚ) ^ n * ((1 : ℚ) + (-1 : ℚ) * (n : ℚ)) := by
   obtain ⟨m, rfl | rfl⟩ : ∃ m, n = 2 + 2 * m ∨ n = 2 + 2 * m + 1 := ⟨(n - 2) / 2, by omega⟩
   · have hs : (-1 : ℚ) ^ (2 + 2 * m) = 1 := Even.neg_one_pow ⟨1 + m, by ring⟩
@@ -204,7 +189,6 @@ lemma oc_eq (n : ℕ) (hn : 2 ≤ n) : (onCount 59 n : ℚ) = ((1 : ℚ) + (1 : 
     push_cast
     ring
 
-open OMA.S_oeis_a266725 in
 lemma a_eq (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = (((1 : ℚ) / 4) + ((1 : ℚ) / 2) * (n : ℚ) + ((1 : ℚ) / 2) * (n : ℚ) ^ 2) + (-1 : ℚ) ^ n * ((-(1 : ℚ) / 4) + ((1 : ℚ) / 2) * (n : ℚ)) := by
   induction n, hn using Nat.le_induction with
   | base =>
@@ -219,48 +203,40 @@ lemma a_eq (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = (((1 : ℚ) / 4) + ((1 : ℚ
     push_cast
     ring
 
-open OMA.S_oeis_a266725 in
 lemma av0 : (a 0 : ℚ) = 0 := by
   norm_num [a, Finset.sum_range_succ, oc0, oc1, oc2, oc3]
 
-open OMA.S_oeis_a266725 in
 lemma av1 : (a 1 : ℚ) = 1 := by
   norm_num [a, Finset.sum_range_succ, oc0, oc1, oc2, oc3]
 
-open OMA.S_oeis_a266725 in
 lemma av2 : (a 2 : ℚ) = 4 := by
   rw [a_eq 2 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a266725 in
 lemma av3 : (a 3 : ℚ) = 5 := by
   rw [a_eq 3 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a266725 in
 lemma av4 : (a 4 : ℚ) = 12 := by
   rw [a_eq 4 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a266725 in
 lemma av5 : (a 5 : ℚ) = 13 := by
   rw [a_eq 5 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a266725 in
 lemma av6 : (a 6 : ℚ) = 24 := by
   rw [a_eq 6 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a266725 in
 lemma av7 : (a 7 : ℚ) = 25 := by
   rw [a_eq 7 (by norm_num)]
   norm_num
 
 end CAOEISA266725Aux
+open CAOEISA266725Aux
 
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a266725 CAOEISA266725Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a266725.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n
@@ -282,17 +258,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266725.main := by
       rw [a_eq (m + 7) (by omega), a_eq (m + 6) (by omega), a_eq (m + 5) (by omega), a_eq (m + 4) (by omega), a_eq (m + 3) (by omega), a_eq (m + 2) (by omega)]
       push_cast
       ring
-  · have hD : (((1 - PowerSeries.X) ^ 3 * (1 + PowerSeries.X) ^ 2) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-1) * PowerSeries.X ^ 1 + PowerSeries.C (-2) * PowerSeries.X ^ 2 + PowerSeries.C 2 * PowerSeries.X ^ 3 + PowerSeries.C 1 * PowerSeries.X ^ 4 + PowerSeries.C (-1) * PowerSeries.X ^ 5 := by
+  · have hD : (((1 - X) ^ 3 * (1 + X) ^ 2) : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C (-1) * X ^ 1 + C (-2) * X ^ 2 + C 2 * X ^ 3 + C 1 * X ^ 4 + C (-1) * X ^ 5 := by
       simp only [map_one, map_ofNat, map_neg]
       ring
-    have hN : ((PowerSeries.X * (1 + 3 * PowerSeries.X - PowerSeries.X ^ 2 + PowerSeries.X ^ 3)) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 1 + PowerSeries.C 3 * PowerSeries.X ^ 2 + PowerSeries.C (-1) * PowerSeries.X ^ 3 + PowerSeries.C 1 * PowerSeries.X ^ 4 := by
+    have hN : ((X * (1 + 3 * X - X ^ 2 + X ^ 3)) : PowerSeries ℚ) =
+        C 1 * X ^ 1 + C 3 * X ^ 2 + C (-1) * X ^ 3 + C 1 * X ^ 4 := by
       simp only [map_one, map_ofNat, map_neg]
       ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases Nat.lt_or_ge n 7 with h | h
     · interval_cases n
       · norm_num [av0]

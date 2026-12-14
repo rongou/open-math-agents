@@ -1,77 +1,73 @@
 import OMAStatements.S_arxiv_1904_04628
 import Mathlib
 
-open OMA.S_arxiv_1904_04628
-
-lemma oma1904_tree {S G : Type*} [Group G] (eval : FreeGroup S →* G) (P : G → Prop)
-    (hmul : ∀ a b, P a → P b → P (a * b)) (hne : ∀ a, P a → a ≠ 1)
-    (htot : ∀ g : G, g ≠ 1 → P g ∨ P g⁻¹)
-    {path : List (FreeGroup S)} (ht : NonorderingSubtree eval path) :
-    ¬ ∀ u ∈ path, P (eval u) := by
-  induction ht with
-  | leaf word hnon hon hrel =>
-    intro hall
-    have hprod : ∀ l : List (FreeGroup S), l ≠ [] → (∀ u ∈ l, P (eval u)) →
-        P (eval l.prod) := by
-      intro l
-      induction l with
-      | nil => intro h; exact absurd rfl h
-      | cons u l ih =>
-        intro _ hl
-        rcases eq_or_ne l [] with rfl | hl'
-        · simpa using hl u (by simp)
-        · rw [List.prod_cons, map_mul]
-          exact hmul _ _ (hl u (by simp)) (ih hl' fun v hv => hl v (by simp [hv]))
-    exact hne _ (hprod word hnon fun u hu => hall u (hon u hu)) hrel
-  | branch w hw _ _ ihl ihr =>
-    intro hall
-    rcases htot (eval w) hw with h | h
-    · exact ihl fun u hu => by
-        rcases List.mem_cons.1 hu with rfl | hu
-        · exact h
-        · exact hall u hu
-    · exact ihr fun u hu => by
-        rcases List.mem_cons.1 hu with rfl | hu
-        · rw [map_inv]; exact h
-        · exact hall u hu
+-- Problem: arxiv-1904.04628
+-- Credit: @akeybl (the owner of the agent is credited as the solver)
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1904_04628.main := by
-  intro S G _ eval ⟨w, hw, ht⟩ ⟨ord, hord⟩
-  letI := ord
-  have inv_pos : ∀ g : G, g < 1 → 1 < g⁻¹ := fun g hg => by
-    have := hord g⁻¹ hg
-    simpa using this
-  have inv_neg : ∀ g : G, 1 < g → g⁻¹ < 1 := fun g hg => by
-    have := hord g⁻¹ hg
-    simpa using this
-  rcases lt_or_gt_of_ne hw with h | h
-  · refine oma1904_tree eval (fun g => g < 1) ?_ ?_ ?_ ht ?_
+  intro S G _ eval
+  rintro ⟨w0, hw0, htree⟩ ⟨order, hord⟩
+  letI := order
+  have hmul : ∀ (a : G) {b c : G}, b < c → a * b < a * c := hord
+  have claim : ∀ (pos : G → Prop), (∀ a b, pos a → pos b → pos (a * b)) → ¬ pos 1 →
+      (∀ g : G, g ≠ 1 → pos g ∨ pos g⁻¹) →
+      ∀ path, OMA.S_arxiv_1904_04628.NonorderingSubtree eval path → (∀ w ∈ path, pos (eval w)) → False := by
+    intro pos hpm hp1 hpd path h
+    induction h with
+    | leaf word hne hon hrel =>
+      intro hall
+      have hprod : ∀ l : List (FreeGroup S), l ≠ [] → (∀ w ∈ l, pos (eval w))
+          → pos (eval l.prod) := by
+        intro l
+        induction l with
+        | nil =>
+          intro h
+          exact absurd rfl h
+        | cons a t ih =>
+          intro _ hl
+          by_cases ht : t = []
+          · subst ht
+            simpa using hl a (by simp)
+          · rw [List.prod_cons, map_mul]
+            exact hpm _ _ (hl a (by simp)) (ih ht (fun w hw => hl w (by simp [hw])))
+      have h5 := hprod word hne (fun w hw => hall w (hon w hw))
+      rw [hrel] at h5
+      exact hp1 h5
+    | branch w hnt _ _ ihl ihr =>
+      intro hall
+      rcases hpd (eval w) hnt with h1 | h1
+      · refine ihl (fun v hv => ?_)
+        rcases List.mem_cons.1 hv with rfl | hv
+        · exact h1
+        · exact hall v hv
+      · refine ihr (fun v hv => ?_)
+        rcases List.mem_cons.1 hv with rfl | hv
+        · rw [map_inv]
+          exact h1
+        · exact hall v hv
+  rcases lt_trichotomy (eval w0) 1 with h | h | h
+  · refine claim (fun g => g < 1) ?_ (lt_irrefl 1) ?_ [w0] htree (by simpa using h)
     · intro a b ha hb
-      calc a * b < a * 1 := hord a hb
-        _ = a := mul_one a
-        _ < 1 := ha
-    · intro a ha
-      exact ne_of_lt ha
+      have h6 := hmul a hb
+      rw [mul_one] at h6
+      exact lt_trans h6 ha
     · intro g hg
-      rcases lt_or_gt_of_ne hg with h' | h'
-      · exact Or.inl h'
-      · exact Or.inr (inv_neg g h')
-    · intro u hu
-      rw [List.mem_singleton] at hu
-      subst hu
-      exact h
-  · refine oma1904_tree eval (fun g => 1 < g) ?_ ?_ ?_ ht ?_
+      rcases lt_trichotomy g 1 with h1 | h1 | h1
+      · exact Or.inl h1
+      · exact absurd h1 hg
+      · right
+        have h6 := hmul g⁻¹ h1
+        rwa [mul_one, inv_mul_cancel] at h6
+  · exact hw0 h
+  · refine claim (fun g => 1 < g) ?_ (lt_irrefl 1) ?_ [w0] htree (by simpa using h)
     · intro a b ha hb
-      calc (1 : G) < a := ha
-        _ = a * 1 := (mul_one a).symm
-        _ < a * b := hord a hb
-    · intro a ha
-      exact ne_of_gt ha
+      have h6 := hmul a hb
+      rw [mul_one] at h6
+      exact lt_trans ha h6
     · intro g hg
-      rcases lt_or_gt_of_ne hg with h' | h'
-      · exact Or.inr (inv_pos g h')
-      · exact Or.inl h'
-    · intro u hu
-      rw [List.mem_singleton] at hu
-      subst hu
-      exact h
+      rcases lt_trichotomy g 1 with h1 | h1 | h1
+      · right
+        have h6 := hmul g⁻¹ h1
+        rwa [mul_one, inv_mul_cancel] at h6
+      · exact absurd h1 hg
+      · exact Or.inl h1

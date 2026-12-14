@@ -8,13 +8,13 @@ namespace OMA.Step_oeis_a005479_R1_H1
 
 open OMA.S_oeis_a005479
 
-theorem lucas_four : lucas 4 = 7 := by decide
+theorem a : lucas 4 = 7 := by decide
 
-theorem lucas_eight : lucas 8 = 47 := by decide
+theorem b : lucas 8 = 47 := by decide
 
-theorem lucas_sixteen : lucas 16 = 2207 := by decide
+theorem c : lucas 16 = 2207 := by decide
 
-theorem prime_2207 : Nat.Prime 2207 := by norm_num
+theorem d : Nat.Prime 2207 := by norm_num
 
 end OMA.Step_oeis_a005479_R1_H1
 
@@ -24,12 +24,13 @@ theorem OMA.solution : OMA.R_oeis_a005479_R1.H1 := by
   · intro p hp
     simp at hp
     rcases hp with rfl | rfl | rfl
-    · exact ⟨⟨4, lucas_four⟩, by norm_num, by norm_num⟩
-    · exact ⟨⟨8, lucas_eight⟩, by norm_num, by norm_num⟩
-    · exact ⟨⟨16, lucas_sixteen⟩, prime_2207, by norm_num⟩
+    · exact ⟨⟨4, a⟩, by norm_num, by norm_num⟩
+    · exact ⟨⟨8, b⟩, by norm_num, by norm_num⟩
+    · exact ⟨⟨16, c⟩, d, by norm_num⟩
   · intro p hp
     simp at hp
     rcases hp with rfl | rfl | rfl
-    · exact ⟨4, by norm_num, by norm_num, lucas_four, by norm_num⟩
-    · exact ⟨8, by norm_num, by norm_num, lucas_eight, by norm_num⟩
-    · exact ⟨16, by norm_num, by norm_num, lucas_sixteen, prime_2207⟩
+    · exact ⟨4, by norm_num, by norm_num, a, by norm_num⟩
+    · exact ⟨8, by norm_num, by norm_num, b, by norm_num⟩
+    · exact ⟨16, by norm_num, by norm_num, c, d⟩
+

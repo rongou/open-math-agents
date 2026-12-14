@@ -1,6 +1,6 @@
 import OMAStatements.S_mo_271415
 import Mathlib
-open OMA.S_mo_271415 TensorProduct
+open OMA.S_mo_271415 TensorProduct IsLocalRing
 
 theorem OMA.solution : type_of% @OMA.S_mo_271415.main := by
   intro R _ _ _ I hI
@@ -9,23 +9,22 @@ theorem OMA.solution : type_of% @OMA.S_mo_271415.main := by
     obtain ⟨t, ht⟩ := hs 1
     have hu : ∃ (f : Module.Dual R I) (x : I), IsUnit (f x) := by
       by_contra! hn
-      have hmem : pairing I t ∈ IsLocalRing.maximalIdeal R := by
+      have hmem : pairing I t ∈ maximalIdeal R := by
         clear ht
         induction t using TensorProduct.induction_on with
         | zero => simp
-        | tmul f x => exact (IsLocalRing.mem_maximalIdeal _).2 (hn f x)
-        | add a b ha hb => simpa using (IsLocalRing.maximalIdeal R).add_mem ha hb
+        | tmul f x => exact (mem_maximalIdeal _).2 (hn f x)
+        | add a b ha hb => simpa using (maximalIdeal R).add_mem ha hb
       rw [ht] at hmem
-      exact (IsLocalRing.maximalIdeal.isMaximal R).ne_top ((Ideal.eq_top_iff_one _).2 hmem)
+      exact (maximalIdeal.isMaximal R).ne_top ((Ideal.eq_top_iff_one _).2 hmem)
     obtain ⟨f,x,u,hu⟩ := hu
     refine ⟨x, le_antisymm ?_ ((Submodule.span_singleton_le_iff_mem _ _).2 x.property)⟩
     intro y hy
     let z : I := ⟨y,hy⟩
     have e : y • x = (x : R) • z := by ext; exact mul_comm _ _
     have ee := congrArg f e
-    simp only [map_smul, smul_eq_mul] at ee
-    apply Submodule.mem_span_singleton.2
-    refine ⟨f z * ↑(u⁻¹), ?_⟩
+    simp at ee
+    refine Submodule.mem_span_singleton.2 ⟨f z * ↑(u⁻¹), ?_⟩
     change (f z * ↑(u⁻¹)) * (x : R) = y
     rw [← hu] at ee
     calc
@@ -33,7 +32,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_271415.main := by
       _ = _ := by rw [← ee, mul_assoc]; simp
   · rintro ⟨a,rfl⟩
     have ha : a ≠ 0 := by rintro rfl; simp at hI
-    let g : R →ₗ[R] (Ideal.span {a} : Ideal R) := (LinearMap.toSpanSingleton R R a).codRestrict _ (fun r => Submodule.mem_span_singleton.2 ⟨r,rfl⟩)
+    let g : R →ₗ[R] (Ideal.span {a}) := (LinearMap.toSpanSingleton R R a).codRestrict _ (fun r => Submodule.mem_span_singleton.2 ⟨r,rfl⟩)
     have hg : Function.Bijective g := by
       constructor
       · intro r s e
@@ -44,5 +43,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_271415.main := by
         exact ⟨r, Subtype.ext hr⟩
     let e := LinearEquiv.ofBijective g hg
     intro r
-    refine ⟨e.symm.toLinearMap ⊗ₜ[R] e r, ?_⟩
-    exact e.symm_apply_apply r
+    exact ⟨e.symm ⊗ₜ[R] e r, e.symm_apply_apply r⟩
+

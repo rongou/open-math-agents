@@ -1,19 +1,6 @@
 import FormalConjectures.ErdosProblems.«829»
 
-/-! # Mahler's lower bound for positive sums of two cubes
 
-K. Mahler, *On the lattice points on curves of genus 1* (1935), Theorem 6.
-We give a rational, effective argument in the spirit of the height estimates in J. H. Silverman,
-*Taxicabs and sums of two cubes* (1993). On the Mordell curve y²=x³−48, the point
-(73/9,595/27) has infinite order by a parity argument. Projective addition bounds the
-coordinate heights of its multiples. Three explicit alternatives (identity or one of two
-translations, after reflection) cover the real locus by positive cube representations.
-The cover has bounded multiplicity; clearing all denominators gives the fourth-root
-logarithmic estimate for natural cubes, with no equidistribution hypothesis. -/
-
-/- On the cubic y²=x³−48 the point (73/9,595/27) has infinite order.
-Successive doubles of its integral projective representative have odd Y
-and acquire exactly three further factors of two in Z. -/
 namespace OMA.MordellPoint829
 open WeierstrassCurve Projective
 open scoped WeierstrassCurve.Projective
@@ -97,7 +84,6 @@ private theorem unequal {n m:ℕ} (lt:n < m) :
   have even : Even (twice (k+(n+1)) 1*a) := by rw [←h];exact ⟨twice n 1*8^k*4*b,by ring⟩
   exact (Int.not_even_iff_odd.mpr (ym.mul oa)) even
 
-/-- Distinct natural multiples give distinct rational points. -/
 theorem multiples_injective : Function.Injective (fun n:ℕ => n • R) := by
   apply injective_nsmul_iff_not_isOfFinAddOrder.mpr
   intro h
@@ -110,8 +96,6 @@ theorem multiples_injective : Function.Injective (fun n:ℕ => n • R) := by
 
 end OMA.MordellPoint829
 
-/- Quartic homogeneous projective formulas and balanced binary addition
-bound the integer representatives of the first K multiples on y²=x³−48. -/
 namespace OMA.Height829
 open WeierstrassCurve Projective OMA.MordellPoint829
 open scoped WeierstrassCurve.Projective
@@ -146,15 +130,9 @@ private theorem continuous_add : Continuous (fun p:Vec ℝ×Vec ℝ => (E ℝ).a
 private theorem coord_le (p:Vec ℤ) (L:ℕ) :
     (∀i,(p i).natAbs≤L) ↔ ‖castV ℝ p‖≤L := by
   rw [pi_norm_le_iff_of_nonneg (Nat.cast_nonneg L)]
-  constructor <;> intro h i <;> specialize h i
-  · change |(p i:ℝ)| ≤ (L:ℝ)
-    rw [←Int.cast_abs,←Nat.cast_natAbs]
-    exact_mod_cast h
-  · change |(p i:ℝ)| ≤ (L:ℝ) at h
-    rw [←Int.cast_abs,←Nat.cast_natAbs] at h
-    exact_mod_cast h
+  change (∀i,(p i).natAbs≤L) ↔ ∀i, |(p i:ℝ)| ≤ (L:ℝ)
+  simp only [←Int.cast_abs,←Nat.cast_natAbs,Nat.cast_le]
 
-/-- A uniform quartic coefficient bound for the two applicable addition laws. -/
 private theorem coefficient_bound :
     ∃ B:ℕ,595≤B ∧ ∀H:ℕ,0<H → ∀p q:Vec ℤ, (∀i,(p i).natAbs≤H) →
       (∀i,(q i).natAbs≤H) → (∀i,((E ℤ).dblXYZ p i).natAbs≤B*H^4) ∧
@@ -189,12 +167,11 @@ private def Represents (A:(E ℚ).Point) (p:Vec ℤ) : Prop :=
   A.point=⟦castV ℚ p⟧
 
 private lemma combine {B H:ℕ}
-    (form : ∀p q:Vec ℤ, (∀i,(p i).natAbs≤H) → (∀i,(q i).natAbs≤H) →
-      (∀i,((E ℤ).dblXYZ p i).natAbs≤B*H^4) ∧ (∀i,((E ℤ).addXYZ p q i).natAbs≤B*H^4))
     {A C:(E ℚ).Point} {p q:Vec ℤ} (ap:Represents A p) (cq:Represents C q)
-    (pb:∀i,(p i).natAbs≤H) (qb:∀i,(q i).natAbs≤H) :
+    (form : (∀i,((E ℤ).dblXYZ p i).natAbs≤B*H^4) ∧
+      (∀i,((E ℤ).addXYZ p q i).natAbs≤B*H^4)) :
     ∃v:Vec ℤ,Represents (A+C) v ∧ ∀i,(v i).natAbs≤B*H^4 := by
-  obtain ⟨db,ab⟩ := form p q pb qb
+  obtain ⟨db,ab⟩ := form
   by_cases h : castV ℚ p ≈ castV ℚ q
   · refine ⟨(E ℤ).dblXYZ p,?_,db⟩
     unfold Represents at *
@@ -204,15 +181,11 @@ private lemma combine {B H:ℕ}
     rw [Point.add_point,ap,cq,addMap_eq,add_of_not_equiv h,cast_add]
 
 private lemma balanced (n:ℕ) (hn:0<n) : 1+4*(4*(n/2)^3+1) ≤ 4*n^3+1 := by
-  let j:=n/2
-  change 1+4*(4*j^3+1)≤4*n^3+1
-  have h : 2*j≤n := by dsimp [j];omega
-  have hp := Nat.pow_le_pow_left h 3
-  by_cases hj:j=0
-  · have h1 : n=1 := by dsimp [j] at hj;omega
-    rw [hj,h1]
+  have hp := Nat.pow_le_pow_left (show 2*(n/2)≤n by omega) 3
+  by_cases hj : n/2=0
+  · rw [hj,show n=1 by omega]
     decide
-  · have jp : 1≤j^3 := Nat.one_le_pow _ _ (by omega)
+  · have jp : 1≤(n/2)^3 := Nat.one_le_pow _ _ (by omega)
     nlinarith
 
 private theorem multiple_bounds :
@@ -239,7 +212,8 @@ private theorem multiple_bounds :
       apply Nat.pow_le_pow_right (by omega)
       exact Nat.add_le_add_right (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left ij _)) _
     have hp : 0<H := Nat.pow_pos (by omega)
-    obtain ⟨v,rep,coords⟩ := combine (form H hp) ap cq (fun i => (pb i).trans grow) qb
+    obtain ⟨v,rep,coords⟩ := combine (B:=B) (H:=H) ap cq
+      (form H hp p q (fun i => (pb i).trans grow) qb)
     have parts : (i+1)+(j+1)=n+1 := by dsimp [i,j];omega
     rw [←add_nsmul,parts] at rep
     refine ⟨v,rep,fun i => (coords i).trans ?_⟩
@@ -291,20 +265,15 @@ private theorem injective_coord {n m:ℕ} {p q:Vec ℤ}
 private theorem reduced {a d:ℤ} (nz:d≠0) :
     max (((a:ℚ)/d).num.natAbs) (((a:ℚ)/d).den) ≤ max a.natAbs d.natAbs := by
   obtain ⟨k,ka,kd⟩ := Rat.exists_eq_mul_div_num_and_eq_mul_div_den a nz
-  have kn : k≠0 := by intro h;rw [h,zero_mul] at kd;exact nz kd
-  have kp : 1≤k.natAbs := Int.natAbs_pos.mpr kn
+  have kn : k≠0 := by rintro rfl; exact nz (by simpa using kd)
+  have kp := Int.natAbs_pos.mpr kn
   have na := congrArg Int.natAbs ka
   have nd := congrArg Int.natAbs kd
   rw [Int.natAbs_mul] at na nd
   rw [Int.natAbs_natCast] at nd
-  apply max_le_max
-  · calc _ = 1*(((a:ℚ)/d).num.natAbs) := (one_mul _).symm
-         _ ≤ _ := (Nat.mul_le_mul_right _ kp).trans_eq na.symm
-  · calc _ = 1*(((a:ℚ)/d).den) := (one_mul _).symm
-         _ ≤ _ := (Nat.mul_le_mul_right _ kp).trans_eq nd.symm
+  exact max_le_max ((Nat.le_mul_of_pos_left _ kp).trans_eq na.symm)
+    ((Nat.le_mul_of_pos_left _ kp).trans_eq nd.symm)
 
-/-- A fixed integral cubic has arbitrarily many distinct rational solutions
-of bounded reduced numerator and denominator. -/
 theorem points : ∃ B:ℕ, 1<B ∧ ∀K:ℕ,0<K → ∃f:Fin K→ℚ×ℚ,Function.Injective f ∧
     ∀i, (f i).2^2=(f i).1^3-48 ∧
       max (f i).1.num.natAbs (f i).1.den ≤ B^(K^3) ∧
@@ -328,8 +297,6 @@ theorem points : ∃ B:ℕ, 1<B ∧ ∀K:ℕ,0<K → ∃f:Fin K→ℚ×ℚ,Funct
 
 end OMA.Height829
 
-/- Clearing all denominators of a finite family of rational points converts cubic height
-bounds into Mahler's fourth-root logarithmic lower bound for ordered cube representations. -/
 
 namespace OMA.Mahler829
 open Filter AdditiveCombinatorics
@@ -358,23 +325,19 @@ private theorem reps {K D : ℕ} (hD : 0 < D) (p : Fin K → ℚ × ℚ) (hp : F
     have hh : (u i : ℚ)^3 + (v i : ℚ)^3 = 9 * (D : ℚ)^3 := by
       rw [hu, hv, mul_pow, mul_pow, ← mul_add, (h i).2.2.1, mul_comm]
     exact_mod_cast hh
-  have inj : Function.Injective f := by
-    intro i j hij
-    have h₁ : (u i)^3 = (u j)^3 := congrArg Prod.fst hij
-    have h₂ : (v i)^3 = (v j)^3 := congrArg Prod.snd hij
-    have h₁' : (u i : ℚ) = (u j : ℚ) := by exact_mod_cast (Nat.pow_left_injective (by decide : 3 ≠ 0) h₁)
-    have h₂' : (v i : ℚ) = (v j : ℚ) := by exact_mod_cast (Nat.pow_left_injective (by decide : 3 ≠ 0) h₂)
-    rw [hu, hu] at h₁'
-    rw [hv, hv] at h₂'
-    have nz : (D : ℚ) ≠ 0 := by exact_mod_cast hD.ne'
-    exact hp (Prod.ext (mul_left_cancel₀ nz h₁') (mul_left_cancel₀ nz h₂'))
-  rw [sumRep_def]
-  simpa only [Finset.card_univ, Fintype.card_fin] using
-    (Finset.card_le_card_of_injOn (s := (Finset.univ : Finset (Fin K))) f
-      (t := (Finset.HasAntidiagonal.antidiagonal (9 * D^3)).filter fun q =>
-        q.1 ∈ Erdos829.cubes ∧ q.2 ∈ Erdos829.cubes)
-      (fun i _ => Finset.mem_filter.mpr ⟨Finset.HasAntidiagonal.mem_antidiagonal.mpr (fsum i),
-        ⟨u i, rfl⟩, ⟨v i, rfl⟩⟩) (fun _ _ _ _ hh => inj hh))
+  have cancel {a b : ℕ} {x y : ℚ} (ha : (a : ℚ) = D*x) (hb : (b : ℚ) = D*y)
+      (e : a^3=b^3) : x=y := by
+    apply mul_left_cancel₀ (show (D:ℚ) ≠ 0 by exact_mod_cast hD.ne')
+    rw [←ha,←hb]
+    exact_mod_cast (Nat.pow_left_injective (by decide : 3 ≠ 0) e)
+  have inj : Function.Injective f := fun i j hij =>
+    hp (Prod.ext (cancel (hu i) (hu j) (congrArg Prod.fst hij))
+      (cancel (hv i) (hv j) (congrArg Prod.snd hij)))
+  rw [sumRep_def, ← Fintype.card_fin K, ← Finset.card_univ]
+  refine Finset.card_le_card_of_injOn f ?_ (fun _ _ _ _ hh => inj hh)
+  intro i _
+  exact Finset.mem_filter.mpr ⟨Finset.HasAntidiagonal.mem_antidiagonal.mpr (fsum i),
+    ⟨u i, rfl⟩, ⟨v i, rfl⟩⟩
 
 private theorem find {K B : ℕ} (hk : 0 < K) (hb : 2 ≤ B)
     (p : Fin K → ℚ × ℚ) (hp : Function.Injective p)
@@ -384,9 +347,8 @@ private theorem find {K B : ℕ} (hk : 0 < K) (hb : 2 ≤ B)
   let H := B^(K^3)
   let m (i : Fin K) := (p i).1.den * (p i).2.den
   let D := H * ∏ i, m i
-  have hH : 0 < H := pow_pos (by omega : 0 < B) _
   have hprod : 0 < ∏ i, m i := Finset.prod_pos fun i _ => Nat.mul_pos (p i).1.den_pos (p i).2.den_pos
-  have hD : 0 < D := Nat.mul_pos hH hprod
+  have hD : 0 < D := Nat.mul_pos (pow_pos (by omega : 0 < B) _) hprod
   have kH : K ≤ H := calc
     K ≤ 2^K := K.lt_two_pow_self.le
     _ ≤ B^K := Nat.pow_le_pow_left hb _
@@ -448,8 +410,6 @@ theorem lower (B : ℕ) (hB : 2 ≤ B)
 
 end OMA.Mahler829
 
-/- A finite translation cover of y²=x³−48. No real uniformization is needed
-to turn points of controlled height into positive rational cube pairs. -/
 namespace OMA.Map829
 
 abbrev Pair := ℚ × ℚ
@@ -481,14 +441,10 @@ private theorem chord_data {a b : ℚ} {p : Pair} (E : On p) (F : b^2=a^3-48)
   dsimp [u]
   linear_combination (m^2-x-2*a)*K + F
 
-theorem chord_on {a b : ℚ} {p : Pair} (E : On p) (F : b^2=a^3-48)
-    (ne : p.1≠a) : On (chord a b p) := (chord_data E F ne).2.2
 
-/-- Translation by a fixed point is injective where the affine slope is defined. -/
 theorem chord_inj {a b : ℚ} (F : b^2=a^3-48) (bn : b ≠ 0) {p r : Pair}
     (hp : On p) (hr : On r) (pne : p.1≠a) (rne : r.1≠a)
     (eqn : chord a b p=chord a b r) : p=r := by
-  let u := (chord a b p).1
   obtain ⟨lp,tp,_⟩ := chord_data hp F pne
   obtain ⟨lr,tr,_⟩ := chord_data hr F rne
   have fx := congrArg Prod.fst eqn
@@ -506,7 +462,6 @@ theorem chord_inj {a b : ℚ} (F : b^2=a^3-48) (bn : b ≠ 0) {p r : Pair}
   rw [px] at lp
   exact Prod.ext px (by linarith)
 
-/-- On the middle band translate by (28,148); on the outer band use (4,4). -/
 theorem middle {x y : ℚ} (E : y^2=x^3-48) (yn : 0≤y) (low : 11/2≤x) (hi : x≤12) :
     (chord 28 148 (x,y)).1 ≤ 11/2 := by
   have lo : 0≤x-11/2 := by linarith
@@ -547,7 +502,6 @@ theorem outer {x y : ℚ} (E : y^2=x^3-48) (yn : 0≤y) (low : 12≤x) :
 
 end OMA.Map829
 
-/- Injectivity on the six sign-and-translation classes of the finite cover. -/
 
 namespace OMA.Select829
 
@@ -577,14 +531,12 @@ theorem cover {p : Pair} (E : On p) : On (recenter p) ∧ (recenter p).1 ≤ 11/
   by_cases l : p.1≤11/2
   · simpa [recenter,band,shift,l,normal] using And.intro h l
   by_cases u : p.1≤12
-  · have ne : (normal p).1 ≠ 28 := by change p.1≠28; linarith
-    have on := (chord_on (a:=28) (b:=148) h (by norm_num) ne)
-    have le := middle h (abs_nonneg p.2) (le_of_not_ge l) u
-    simpa [recenter,band,shift,l,u,normal] using And.intro on le
-  · have ne : (normal p).1 ≠ 4 := by change p.1≠4; linarith
-    have on := (chord_on (a:=4) (b:=4) h (by norm_num) ne)
-    have le := outer h (abs_nonneg p.2) (le_of_not_ge u)
-    simpa [recenter,band,shift,l,u,normal] using And.intro on le
+  · simpa [recenter,band,shift,l,u,normal] using
+      And.intro (chord_data (a:=28) (b:=148) h (by norm_num) (by change p.1≠28; linarith)).2.2
+        (middle h (abs_nonneg p.2) (le_of_not_ge l) u)
+  · simpa [recenter,band,shift,l,u,normal] using
+      And.intro (chord_data (a:=4) (b:=4) h (by norm_num) (by change p.1≠4; linarith)).2.2
+        (outer h (abs_nonneg p.2) (le_of_not_ge u))
 
 private theorem cubes_pos {p : Pair} (E : On p) (small : p.1≤11/2) :
     0≤(cubesOf p).1 ∧ 0≤(cubesOf p).2 ∧
@@ -624,12 +576,12 @@ private theorem normal_inj {p r : Pair} (sg : decide (0≤p.2) = decide (0≤r.2
   by_cases hp : 0≤p.2 <;> by_cases hr : 0≤r.2 <;> simp_all [abs_of_nonneg,abs_of_neg]
 
 private theorem range_middle {x : ℚ} (s : band x=1) : x≤12 := by
-  by_contra! h
-  simp [band,show ¬x≤11/2 by linarith,not_le.mpr h] at s
+  unfold band at s
+  split_ifs at s <;> simp_all
 
 private theorem range_outer {x : ℚ} (s : band x=2) : 12<x := by
-  by_contra! h
-  by_cases hh : x≤11/2 <;> simp [band,hh,h] at s
+  unfold band at s
+  split_ifs at s <;> simp_all
 
 theorem unique {p r : Pair} (hp : On p) (hr : On r)
     (st : tag p = tag r) (eqn : output p=output r) : p=r := by
@@ -652,8 +604,6 @@ theorem unique {p r : Pair} (hp : On p) (hr : On r)
 
 end OMA.Select829
 
-/- Uniform height control for the three rational maps from the Mordell curve to the
-sum-of-cubes equation. All estimates also hold at the poles, with Lean's total division. -/
 namespace OMA.HeightMap829
 
 private abbrev H (q : ℚ) := max q.num.natAbs q.den
@@ -732,34 +682,21 @@ theorem bound {T : ℕ} (hT : 2 ≤ T) {x y : ℚ}
 
 end OMA.HeightMap829
 
-/- A finite coloring by sign and translation passes a positive proportion of
-the rational points to distinct nonnegative rational cube representations. -/
 namespace OMA.Bridge829
 open OMA.Map829 OMA.Select829
 
-theorem finish
-    (source : ∃ B : ℕ, 2 ≤ B ∧ ∀ k : ℕ, 0 < k → ∃ p : Fin k → Pair,
-      Function.Injective p ∧ ∀ i, On (p i) ∧
-        max (p i).1.num.natAbs (p i).1.den ≤ B^(k^3) ∧
-        max (p i).2.num.natAbs (p i).2.den ≤ B^(k^3))
-    (height : ∀ {T : ℕ}, 2≤T → ∀ {p : Pair},
-      max p.1.num.natAbs p.1.den ≤ T → max p.2.num.natAbs p.2.den ≤ T →
-      (output p).1.den ≤ T^157 ∧ (output p).2.den ≤ T^157) :
-    type_of% @Erdos829.variants.mahler := by
+theorem finish : type_of% @Erdos829.variants.mahler := by
   classical
-  obtain ⟨B,b,src⟩ := source
+  obtain ⟨B,b,src⟩ := OMA.Height829.points
   refine OMA.Mahler829.lower (B^33912) ((Nat.le_pow (by norm_num)).trans' b) ?_
   intro k hk
   obtain ⟨p,inj,good⟩ := src (6*k) (by omega)
   let vals := Finset.univ.image fun i => output (p i)
   let f (i : Fin (6*k)) : (Bool × Fin 3) × ↥vals :=
     (tag (p i),⟨output (p i),Finset.mem_image.mpr ⟨i,Finset.mem_univ _,rfl⟩⟩)
-  have fi : Function.Injective f := by
-    intro i j eqn
-    apply inj
-    have tags := congrArg Prod.fst eqn
-    have outs := congrArg (fun a : (Bool×Fin 3)×↥vals => a.2.val) eqn
-    exact unique (good i).1 (good j).1 tags outs
+  have fi : Function.Injective f := fun i j eqn =>
+    inj (unique (good i).1 (good j).1 (congrArg Prod.fst eqn)
+      (congrArg (fun a : (Bool×Fin 3)×↥vals => a.2.val) eqn))
   have size := Fintype.card_le_of_injective f fi
   simp only [Fintype.card_fin,Fintype.card_prod,Fintype.card_bool,Fintype.card_coe] at size
   have sk : k ≤ Fintype.card ↥vals := by rw [Fintype.card_coe]; omega
@@ -771,8 +708,12 @@ theorem finish
   dsimp only
   rw [←eqn]
   have hc := output_correct (good j).1
-  have hp := height (T:=B^((6*k)^3)) ((Nat.le_pow (by positivity)).trans' b)
-    (good j).2.1 (good j).2.2
+  have hp : (output (p j)).1.den ≤ (B^((6*k)^3))^157 ∧
+      (output (p j)).2.den ≤ (B^((6*k)^3))^157 := by
+    apply HeightMap829.bound ((Nat.le_pow (by positivity)).trans' b)
+      (good j).2.1 (good j).2.2 (q:=recenter (p j))
+    unfold recenter shift
+    split_ifs <;> simp [normal]
   have he : (B^((6*k)^3))^157=(B^33912)^(k^3) := by
     rw [←pow_mul,←pow_mul]; congr 1; ring
   rw [he] at hp
@@ -780,19 +721,4 @@ theorem finish
 
 end OMA.Bridge829
 
-/- The rational translations all have fixed degree, uniformly in the height of the input. -/
-namespace OMA.Mahler829
-
-theorem height_finish (source : ∃ B : ℕ, 2 ≤ B ∧ ∀ k : ℕ, 0<k → ∃ p : Fin k → Map829.Pair,
-    Function.Injective p ∧ ∀ i, Map829.On (p i) ∧
-    max (p i).1.num.natAbs (p i).1.den ≤ B^(k^3) ∧
-    max (p i).2.num.natAbs (p i).2.den ≤ B^(k^3)) : type_of% @Erdos829.variants.mahler := by
-  apply OMA.Bridge829.finish source
-  intro T hT p hx hy
-  apply HeightMap829.bound hT hx hy (q:=Select829.recenter p)
-  unfold Select829.recenter Select829.shift
-  split_ifs <;> simp [Select829.normal]
-
-end OMA.Mahler829
-
-theorem OMA.solution : type_of% @Erdos829.variants.mahler := OMA.Mahler829.height_finish OMA.Height829.points
+theorem OMA.solution : type_of% @Erdos829.variants.mahler := OMA.Bridge829.finish

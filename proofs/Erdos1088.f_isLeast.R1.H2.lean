@@ -12,7 +12,6 @@ private theorem avoid {I J E : Type*} [Fintype I] [Fintype J] [Fintype E]
     (f : I → J → ℝ) (g : E → ℝ) (hinj : ∀ i, Function.Injective (f i))
     (hcard : Fintype.card (I × E) < Fintype.card J) :
     ∃ j, ∀ i e, f i j ≠ g e := by
-  classical
   by_contra! h
   choose a b hab using h
   let code (j : J) : I × E := (a j,b j)
@@ -26,28 +25,26 @@ private theorem avoid {I J E : Type*} [Fintype I] [Fintype J] [Fintype E]
 
 private theorem insert_lengths {d : ℕ} (A : Finset (ℝ^d)) (x : ℝ^d) (hx : x ∉ A) :
     distanceSet (insert x A) = distanceSet A ∪ A.image (dist x) := by
-  classical
   ext r
-  simp only [distanceSet, Finset.mem_image, Finset.mem_union]
+  simp only [distanceSet, mem_image, mem_union]
   constructor
   · rintro ⟨⟨p,q⟩,hpq,rfl⟩
-    obtain ⟨hp,hq,hne⟩ := Finset.mem_offDiag.mp hpq
+    obtain ⟨hp,hq,hne⟩ := mem_offDiag.1 hpq
     change p ∈ insert x A at hp
     change q ∈ insert x A at hq
     change p ≠ q at hne
-    rcases Finset.mem_insert.mp hp with ep | inp <;> rcases Finset.mem_insert.mp hq with eq | inq
+    rcases mem_insert.1 hp with ep | inp <;> rcases mem_insert.1 hq with eq | inq
     · exact (hne (ep.trans eq.symm)).elim
     · exact Or.inr ⟨q,inq,by change dist x q = dist p q; rw [ep]⟩
     · exact Or.inr ⟨p,inp,by change dist x p = dist p q; rw [eq, dist_comm]⟩
-    · exact Or.inl ⟨(p,q), Finset.mem_offDiag.mpr ⟨inp,inq,hne⟩,rfl⟩
+    · exact Or.inl ⟨(p,q), mem_offDiag.2 ⟨inp,inq,hne⟩,rfl⟩
   · rintro (⟨⟨p,q⟩,hpq,rfl⟩ | ⟨q,hq,rfl⟩)
-    · obtain ⟨hp,hq,hne⟩ := Finset.mem_offDiag.mp hpq
-      exact ⟨(p,q),Finset.mem_offDiag.mpr ⟨mem_insert_of_mem hp,mem_insert_of_mem hq,hne⟩,rfl⟩
-    · exact ⟨(x,q),Finset.mem_offDiag.mpr ⟨mem_insert_self _ _,mem_insert_of_mem hq,
+    · obtain ⟨hp,hq,hne⟩ := mem_offDiag.1 hpq
+      exact ⟨(p,q),mem_offDiag.2 ⟨mem_insert_of_mem hp,mem_insert_of_mem hq,hne⟩,rfl⟩
+    · exact ⟨(x,q),mem_offDiag.2 ⟨mem_insert_self _ _,mem_insert_of_mem hq,
           fun he => hx (by change x = q at he; rw [he]; exact hq)⟩,rfl⟩
 
 theorem thin : OMA.R_Erdos1088_f_isLeast_R1.H2 := by
-  classical
   intro n
   induction n with
   | zero =>
@@ -75,19 +72,19 @@ theorem thin : OMA.R_Erdos1088_f_isLeast_R1.H2 := by
     let x := p (b j)
     have hx : x ∉ A := by
       intro hmem
-      obtain ⟨i,_,he⟩ := mem_map.mp (hA hmem)
+      obtain ⟨i,_,he⟩ := mem_map.1 (hA hmem)
       exact (hab i j).ne (p.injective he)
     have label (v : ℝ^d) (hv : v ∈ A) : ∃ i : Fin k, pp i = v := by
-      obtain ⟨i,_,he⟩ := mem_map.mp (hA hv)
+      obtain ⟨i,_,he⟩ := mem_map.1 (hA hv)
       exact ⟨i,he⟩
     have fresh : Disjoint (distanceSet A) (A.image (dist x)) := by
-      apply Finset.disjoint_left.mpr
+      apply disjoint_left.2
       intro r hr hs
-      obtain ⟨⟨v,w⟩,hvw,rfl⟩ := Finset.mem_image.mp hr
-      obtain ⟨y,hy,he⟩ := Finset.mem_image.mp hs
+      obtain ⟨⟨v,w⟩,hvw,rfl⟩ := mem_image.1 hr
+      obtain ⟨y,hy,he⟩ := mem_image.1 hs
       obtain ⟨i,rfl⟩ := label _ hy
-      obtain ⟨s,rfl⟩ := label _ (Finset.mem_offDiag.mp hvw).1
-      obtain ⟨t,rfl⟩ := label _ (Finset.mem_offDiag.mp hvw).2.1
+      obtain ⟨s,rfl⟩ := label _ (mem_offDiag.1 hvw).1
+      obtain ⟨t,rfl⟩ := label _ (mem_offDiag.1 hvw).2.1
       exact hj i (s,t) ((dist_comm _ _).trans he)
     have unique : Set.InjOn (dist x) A := by
       intro y hy z hz he
@@ -102,13 +99,13 @@ theorem thin : OMA.R_Erdos1088_f_isLeast_R1.H2 := by
       · exact ((flip h).ne he).elim
     refine ⟨insert x A,?_,by simp [hx,hAc],?_⟩
     · intro y hy
-      rcases Finset.mem_insert.mp hy with rfl | hy
-      · exact Finset.mem_map.mpr ⟨b j,mem_univ _,rfl⟩
+      rcases mem_insert.1 hy with rfl | hy
+      · exact mem_map.2 ⟨b j,mem_univ _,rfl⟩
       · obtain ⟨i,rfl⟩ := label _ hy
-        exact Finset.mem_map.mpr ⟨a i,mem_univ _,rfl⟩
+        exact mem_map.2 ⟨a i,mem_univ _,rfl⟩
     · change (distanceSet (insert x A)).card = (insert x A).card.choose 2
-      rw [insert_lengths A x hx, Finset.card_union_of_disjoint fresh,
-        Finset.card_image_of_injOn unique,Finset.card_insert_of_notMem hx]
+      rw [insert_lengths A x hx, card_union_of_disjoint fresh,
+        card_image_of_injOn unique,card_insert_of_notMem hx]
       change distinctDistances A + A.card = _
       rw [show distinctDistances A = A.card.choose 2 from hAd, Nat.choose_succ_succ]
       simp [add_comm]

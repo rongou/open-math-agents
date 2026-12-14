@@ -239,6 +239,48 @@ class PublisherTest(unittest.TestCase):
             self.assertEqual(selected(self.rows), [1, 2, 3])
             self.assertEqual(checks.call_count, 8)
 
+    def test_private_transfer_survives_loss_of_source_and_still_needs_live_evidence(self):
+        self.setup_handoff()
+        cold = self.root / 'cold'
+        writer.git(self.root, 'clone', '-q', '--depth=1', '--single-branch', self.remote.as_uri(), cold)
+        tips = {**self.tips, writer.OWNER: None}
+        # No writes to the remote, including when a freshly read revision moved.
+        with patch.object(writer, 'fetch_refs', side_effect=AssertionError('unexpected network')):
+            self.assertEqual(writer.checkout_inputs(cold, tips, self.rows, self.root), self.rows)
+        self.assertFalse((cold / '.git/objects/info/alternates').exists())
+        self.assertFalse(list(self.root.glob('review-pack-*')))
+        self.assertEqual(writer.git(cold, 'for-each-ref', '--format=%(refname)', 'refs/heads'), 'refs/heads/main')
+        self.repo.rename(self.root / 'offline')
+        for r in self.rows:
+            self.assertEqual(writer.git(cold, '--no-lazy-fetch', 'rev-parse', r['head'] + ':' + r['path']), r['blob'])
+            self.assertEqual(writer.git(cold, '--no-lazy-fetch', 'cat-file', '-t', r['blob']), 'blob')
+        self.assertFalse(writer.publication_guard.eligible_chain(self.github, self.main,
+            [writer.Revision(r['pr'], r['head']) for r in self.rows], lambda m: self.read(m, missing=2), set()))
+
+    def test_mixed_slots_only_request_missing_inputs(self):
+        self.setup_handoff()
+        cold = self.root / 'cold'
+        writer.git(self.root, 'clone', '-q', '--depth=1', '--single-branch', self.remote.as_uri(), cold)
+        slot = self.root / 'base_2'
+        writer.git(self.root, 'clone', '-q', '--depth=1', '--single-branch', self.remote.as_uri(), slot)
+        writer.fetch_refs(slot, ['refs/pull/2/head'])
+        self.repo.rename(self.root / 'unrelated')
+        (self.root / 'base_1').symlink_to(self.root / 'unrelated')
+        tips = {**self.tips, writer.OWNER: None}
+        with patch.object(writer, 'fetch_refs', wraps=writer.fetch_refs) as remote:
+            self.assertEqual(writer.checkout_inputs(cold, tips, self.rows, self.root), self.rows)
+            remote.assert_called_once_with(cold, ['refs/pull/1/head', 'refs/pull/3/head'])
+
+    def test_private_transfer_failure_uses_original_remote_path(self):
+        self.setup_handoff()
+        cold = self.root / 'cold'
+        writer.git(self.root, 'clone', '-q', '--depth=1', '--single-branch', self.remote.as_uri(), cold)
+        with patch.object(writer, 'import_review_objects', side_effect=OSError('busy')), \
+                patch.object(writer, 'fetch_refs', wraps=writer.fetch_refs) as remote:
+            self.assertEqual(writer.checkout_inputs(cold, self.tips, self.rows, self.root), self.rows)
+            self.assertEqual(remote.call_count, 1)
+        self.assertEqual(writer.import_review_objects(cold, self.root, {'../bad'}), set())
+
     def test_fetches_only_missing_commits_and_keeps_exact_heads(self):
         self.setup_handoff()
         cold = self.root / 'cold'

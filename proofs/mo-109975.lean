@@ -334,112 +334,57 @@ private lemma hasDerivAt_auxG (m n : ℕ) (hmn : m < n) {x : ℝ}
   exact hfull
 
 theorem OMA.solution : type_of% @OMA.S_mo_109975.main := by
-  intro m n hm hmn
-  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast lt_of_le_of_lt (zero_le m) hmn
-  have hinv_nonneg : (0 : ℝ) ≤ 1 / (n : ℝ) := by positivity
-  have h0_mem : (0 : ℝ) ∈ Set.Icc (0 : ℝ) (1 / (n : ℝ)) := ⟨le_rfl, hinv_nonneg⟩
-  have h1_mem : (1 / (n : ℝ)) ∈ Set.Icc (0 : ℝ) (1 / (n : ℝ)) := ⟨hinv_nonneg, le_rfl⟩
-  have hg_cont : ContinuousOn (auxG m) (Set.Icc (0 : ℝ) (1 / (n : ℝ))) :=
-    fun x hx => (hasDerivAt_auxG m n hmn hx).continuousAt.continuousWithinAt
-  have hg_diff : DifferentiableOn ℝ (auxG m) (interior (Set.Icc (0 : ℝ) (1 / (n : ℝ)))) :=
-    fun x hx => (hasDerivAt_auxG m n hmn (interior_subset hx)).differentiableAt.differentiableWithinAt
-  have hg_nonneg_deriv :
-      ∀ x ∈ interior (Set.Icc (0 : ℝ) (1 / (n : ℝ))), 0 ≤ deriv (auxG m) x := by
-    intro x hx
-    have hx_mem : x ∈ Set.Icc (0 : ℝ) (1 / (n : ℝ)) := interior_subset hx
-    rw [(hasDerivAt_auxG m n hmn hx_mem).deriv]
-    have hx0 : 0 ≤ x := hx_mem.1
-    have hprod_pos : 0 < ∏ j ∈ range m, (1 - ((j + 1 : ℕ) : ℝ) * x) :=
-      prod_pos fun j hj => factor_pos_on_Icc m n hmn hx_mem hj
-    positivity
-  have hg_mono : MonotoneOn (auxG m) (Set.Icc (0 : ℝ) (1 / (n : ℝ))) :=
-    monotoneOn_of_deriv_nonneg (convex_Icc 0 (1 / (n : ℝ))) hg_cont hg_diff hg_nonneg_deriv
-  have h_lower : 0 ≤ error m n := by
-    rw [← auxG_zero m, ← auxG_inv_nat m n hmn]
-    exact hg_mono h0_mem h1_mem hinv_nonneg
-  let Pend : ℝ := ∏ j ∈ range m, (1 - ((j + 1 : ℕ) : ℝ) * (1 / (n : ℝ)))
-  have hPend_pos : 0 < Pend :=
-    prod_pos fun j hj => factor_pos_on_Icc m n hmn h1_mem hj
-  let M : ℝ := (m.factorial : ℝ) / Pend
-  let auxH : ℝ → ℝ := fun x => M * (x ^ (m + 1) / ((m + 1 : ℕ) : ℝ)) - auxG m x
-  have hH_deriv :
-      ∀ x ∈ Set.Icc (0 : ℝ) (1 / (n : ℝ)),
-        HasDerivAt auxH
-          (M * x ^ m - (m.factorial : ℝ) * x ^ m /
-            ∏ j ∈ range m, (1 - ((j + 1 : ℕ) : ℝ) * x)) x := by
-    intro x hx
-    have hpow := (hasDerivAt_pow (m + 1) x).div_const ((m + 1 : ℕ) : ℝ)
-    have hm1_ne : ((m + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-    have hpow_val : (((m + 1 : ℕ) : ℝ) * x ^ (m + 1 - 1)) / ((m + 1 : ℕ) : ℝ) = x ^ m := by
-      simp only [Nat.add_sub_cancel]
-      field_simp [hm1_ne]
-    rw [hpow_val] at hpow
-    exact (hpow.const_mul M).fun_sub (hasDerivAt_auxG m n hmn hx)
-  have hH_cont : ContinuousOn auxH (Set.Icc (0 : ℝ) (1 / (n : ℝ))) :=
-    fun x hx => (hH_deriv x hx).continuousAt.continuousWithinAt
-  have hH_diff : DifferentiableOn ℝ auxH (interior (Set.Icc (0 : ℝ) (1 / (n : ℝ)))) :=
-    fun x hx => (hH_deriv x (interior_subset hx)).differentiableAt.differentiableWithinAt
-  have hH_nonneg_deriv :
-      ∀ x ∈ interior (Set.Icc (0 : ℝ) (1 / (n : ℝ))), 0 ≤ deriv auxH x := by
-    intro x hx
-    have hx_mem : x ∈ Set.Icc (0 : ℝ) (1 / (n : ℝ)) := interior_subset hx
-    rw [(hH_deriv x hx_mem).deriv]
-    have hx0 : 0 ≤ x := hx_mem.1
-    have hprod_le : Pend ≤ ∏ j ∈ range m, (1 - ((j + 1 : ℕ) : ℝ) * x) := by
-      refine prod_le_prod ?_ ?_
-      · intro j hj
-        exact (factor_pos_on_Icc m n hmn h1_mem hj).le
-      · intro j _
-        have hj_nonneg : (0 : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := by positivity
-        linarith [mul_le_mul_of_nonneg_left hx_mem.2 hj_nonneg]
-    have hfrac_le :
-        (m.factorial : ℝ) / (∏ j ∈ range m, (1 - ((j + 1 : ℕ) : ℝ) * x)) ≤ M := by
-      dsimp [M]
-      exact div_le_div_of_nonneg_left (by positivity) hPend_pos hprod_le
-    have hxpow : 0 ≤ x ^ m := pow_nonneg hx0 m
-    have hmul_le := mul_le_mul_of_nonneg_right hfrac_le hxpow
-    linarith [show M * x ^ m - (m.factorial : ℝ) * x ^ m /
-        ∏ j ∈ range m, (1 - ((j + 1 : ℕ) : ℝ) * x) =
-      M * x ^ m - ((m.factorial : ℝ) /
-        ∏ j ∈ range m, (1 - ((j + 1 : ℕ) : ℝ) * x)) * x ^ m by ring]
-  have hH_mono : MonotoneOn auxH (Set.Icc (0 : ℝ) (1 / (n : ℝ))) :=
-    monotoneOn_of_deriv_nonneg (convex_Icc 0 (1 / (n : ℝ))) hH_cont hH_diff hH_nonneg_deriv
-  have hH0 : auxH 0 = 0 := by
-    dsimp [auxH]
-    rw [auxG_zero, zero_pow (succ_ne_zero m)]
-    simp
-  have hH1 : 0 ≤ auxH (1 / (n : ℝ)) := by
-    rw [← hH0]
-    exact hH_mono h0_mem h1_mem hinv_nonneg
-  have h_upper_aux : error m n ≤ M * ((1 / (n : ℝ)) ^ (m + 1) / ((m + 1 : ℕ) : ℝ)) := by
-    dsimp [auxH] at hH1
-    rw [auxG_inv_nat m n hmn] at hH1
-    linarith
-  have hPend_eq :
-      Pend = (∏ j ∈ range m, ((n : ℝ) - ((j + 1 : ℕ) : ℝ))) / (n : ℝ) ^ m := by
-    dsimp [Pend]
-    have hcongr :
-        ∏ j ∈ range m, (1 - ((j + 1 : ℕ) : ℝ) * (1 / (n : ℝ))) =
-          ∏ j ∈ range m, (((n : ℝ) - ((j + 1 : ℕ) : ℝ)) / (n : ℝ)) := by
-      refine prod_congr rfl fun j _ => ?_
-      field_simp
-    rw [hcongr, prod_div_distrib, prod_const, card_range]
-  have hQ_pos : 0 < ∏ j ∈ range m, ((n : ℝ) - ((j + 1 : ℕ) : ℝ)) := by
-    refine prod_pos fun j hj => ?_
-    have hj_lt : ((j + 1 : ℕ) : ℝ) < (n : ℝ) := by
-      exact_mod_cast lt_of_le_of_lt (mem_range.mp hj) hmn
-    linarith
-  have hM_eq :
-      M * ((1 / (n : ℝ)) ^ (m + 1) / ((m + 1 : ℕ) : ℝ)) =
-        (m.factorial : ℝ) /
-          (((m + 1 : ℕ) : ℝ) * (n : ℝ) *
-            ∏ j ∈ range m, ((n : ℝ) - ((j + 1 : ℕ) : ℝ))) := by
-    dsimp [M]
-    rw [hPend_eq]
-    have hn_ne : (n : ℝ) ≠ 0 := hn_pos.ne'
-    have hm1_ne : ((m + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-    have hQ_ne : (∏ j ∈ range m, ((n : ℝ) - ((j + 1 : ℕ) : ℝ))) ≠ 0 := hQ_pos.ne'
-    rw [one_div_pow, pow_succ]
-    field_simp
-  rw [← hM_eq]
-  exact ⟨h_lower, h_upper_aux⟩
+  intro m n _ hmn
+  let t := 1 / (n : ℝ)
+  let P (x : ℝ) := ∏ j ∈ range m, (1 - ((j+1 : ℕ) : ℝ) * x)
+  have hn : (0 : ℝ) < n := by exact_mod_cast lt_of_le_of_lt (Nat.zero_le _) hmn
+  have ht : 0 < t := one_div_pos.mpr hn
+  have positive {x : ℝ} (hx : x ∈ Set.Icc 0 t) : 0 < P x :=
+    prod_pos fun _ hj => factor_pos_on_Icc m n hmn hx hj
+  have derivative {x : ℝ} (hx : x ∈ Set.Icc 0 t) :
+      HasDerivAt (auxG m) ((m.factorial : ℝ) * x^m / P x) x :=
+    hasDerivAt_auxG m n hmn hx
+  -- Cauchy's mean value theorem compares the error directly with the power function.
+  obtain ⟨c,hc,e⟩ := exists_ratio_hasDerivAt_eq_ratio_slope (auxG m) _ ht
+    (fun x hx => (derivative hx).continuousAt.continuousWithinAt)
+    (fun x hx => derivative ⟨hx.1.le,hx.2.le⟩)
+    (fun x : ℝ => x^(m+1)) (fun x : ℝ => ((m : ℝ)+1)*x^m)
+    (continuous_pow _).continuousOn (fun x _ => by simpa using hasDerivAt_pow (m+1) x)
+  have atC := positive (show c ∈ Set.Icc 0 t from ⟨hc.1.le,hc.2.le⟩)
+  have atT := positive (show t ∈ Set.Icc 0 t from ⟨ht.le,le_rfl⟩)
+  change (t^(m+1)-0^(m+1))*((m.factorial : ℝ)*c^m/P c) =
+    (auxG m t-auxG m 0)*(((m : ℝ)+1)*c^m) at e
+  rw [auxG_zero, auxG_inv_nat m n hmn, zero_pow (Nat.succ_ne_zero _), sub_zero, sub_zero] at e
+  have hc0 : c^m ≠ 0 := pow_ne_zero _ hc.1.ne'
+  have hm0 : (m : ℝ)+1 ≠ 0 := by positivity
+  have value : error m n = (m.factorial : ℝ)*t^(m+1)/(((m : ℝ)+1)*P c) := by
+    apply (eq_div_iff (mul_ne_zero hm0 atC.ne')).mpr
+    apply mul_right_cancel₀ hc0
+    calc
+      _ = (error m n * (((m : ℝ)+1)*c^m))*P c := by ring
+      _ = _ := by rw [← e]; field_simp
+  have leP : P t ≤ P c := by
+    apply prod_le_prod
+    · exact fun j hj => (factor_pos_on_Icc m n hmn ⟨ht.le,le_rfl⟩ hj).le
+    · intro j _
+      gcongr
+      exact hc.2.le
+  have endP : P t = (∏ j ∈ range m, ((n : ℝ)-((j+1 : ℕ) : ℝ))) / (n : ℝ)^m := by
+    dsimp only [P,t]
+    calc
+      _ = ∏ j ∈ range m, (((n : ℝ)-((j+1 : ℕ) : ℝ)) / (n : ℝ)) :=
+        prod_congr rfl fun j _ => by field_simp
+      _ = _ := by rw [prod_div_distrib, prod_const, card_range]
+  have hQ : 0 < ∏ j ∈ range m, ((n : ℝ)-((j+1 : ℕ) : ℝ)) :=
+    prod_pos fun j hj => sub_pos.mpr (by exact_mod_cast lt_of_le_of_lt (mem_range.mp hj) hmn)
+  rw [value]
+  constructor
+  · positivity
+  · calc
+      _ ≤ (m.factorial : ℝ)*t^(m+1)/(((m : ℝ)+1)*P t) :=
+        div_le_div_of_nonneg_left (by positivity) (by positivity) (by gcongr)
+      _ = _ := by
+        rw [endP]
+        dsimp only [t]
+        rw [one_div_pow, pow_succ, Nat.cast_add, Nat.cast_one]
+        field_simp [hn.ne', hQ.ne']

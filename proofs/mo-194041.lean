@@ -17,7 +17,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_194041.main := by
   have memP {z : RatXY} : z ∈ P ↔ swapXY z = z := by simp [P, sub_eq_zero]
   have hmem (z : RatXY) (s : ℚ) :
       ((z + swapXY z) + s * (z - swapXY z) / δ) / 4 ∈ P := memP.mpr <| by
-    simp only [map_div₀, map_add, map_sub, map_mul, map_ofNat, map_ratCast, hinv, hsδ]
+    simp [map_div₀, map_ofNat, map_ratCast, hinv, hsδ]
     field_simp [hδ]; ring
   let e : (P × P) ≃ₗ[ℚ] RatXY :=
     { toFun := fun w => (w.1 : RatXY) * (1 + δ) + (w.2 : RatXY) * (1 - δ)
@@ -29,11 +29,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_194041.main := by
       left_inv := fun ⟨p, q⟩ => Prod.ext
         (Subtype.ext <| by
           dsimp only
-          simp only [map_add, map_mul, map_sub, map_one, Rat.cast_one, hsδ, memP.mp p.2, memP.mp q.2]
+          simp [hsδ, memP.mp p.2, memP.mp q.2]
           field_simp [hδ]; ring)
         (Subtype.ext <| by
           dsimp only
-          simp only [map_add, map_mul, map_sub, map_one, Rat.cast_neg, Rat.cast_one, hsδ, memP.mp p.2, memP.mp q.2]
+          simp [Rat.cast_neg, hsδ, memP.mp p.2, memP.mp q.2]
           field_simp [hδ]; ring)
       right_inv := fun z => by
         dsimp only

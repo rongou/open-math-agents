@@ -245,20 +245,6 @@ lemma sum_prod_weight {V : Type} [Fintype V] [DecidableEq V] {n : ℕ} (pw : Pro
   have h := (Fintype.prod_sum (fun (_ : V) (i : Fin n) => pw.w i)).symm
   simpa [pw.sum_eq_one] using h
 
-lemma homDensityW_le_one {V : Type} [Fintype V] [DecidableEq V] (H : SimpleGraph V)
-    [DecidableRel H.Adj] {n : ℕ} (W : StepGraphon n) (pw : ProbWeight n) :
-    homDensityW H W pw ≤ 1 := by
-  unfold homDensityW
-  calc ∑ φ : V → Fin n, (∏ v : V, pw.w (φ v)) *
-          ∏ e ∈ H.edgeFinset, Sym2.lift ⟨fun a b => W.W (φ a) (φ b), fun a b => W.symm (φ a) (φ b)⟩ e
-      ≤ ∑ φ : V → Fin n, (∏ v : V, pw.w (φ v)) * 1 := by
-        refine Finset.sum_le_sum fun φ _ => mul_le_mul_of_nonneg_left ?_
-          (Finset.prod_nonneg fun v _ => pw.nonneg (φ v))
-        refine Finset.prod_le_one (fun e _ => ?_) (fun e _ => ?_)
-        · induction e using Sym2.ind with | _ a b => exact W.nonneg (φ a) (φ b)
-        · induction e using Sym2.ind with | _ a b => exact W.le_one (φ a) (φ b)
-    _ = 1 := by simp only [mul_one]; exact sum_prod_weight pw
-
 def disjointUnionAdj {V₁ V₂ : Type} (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂) :
     (V₁ ⊕ V₂) → (V₁ ⊕ V₂) → Prop
   | Sum.inl a, Sum.inl b => G₁.Adj a b
@@ -543,9 +529,6 @@ noncomputable def degW {n : ℕ} (M : Fin n → Fin n → ℝ) (pw : ProbWeight 
 noncomputable def tP3W {n : ℕ} (M : Fin n → Fin n → ℝ) (pw : ProbWeight n) : ℝ :=
   ∑ i : Fin n, pw.w i * (degW M pw i) ^ 2
 
-noncomputable def tP4W {n : ℕ} (M : Fin n → Fin n → ℝ) (pw : ProbWeight n) : ℝ :=
-  ∑ b : Fin n, ∑ c : Fin n, pw.w b * pw.w c * degW M pw b * M b c * degW M pw c
-
 noncomputable def tC4W {n : ℕ} (M : Fin n → Fin n → ℝ) (pw : ProbWeight n) : ℝ :=
   ∑ a : Fin n, ∑ c : Fin n, pw.w a * pw.w c * (∑ b : Fin n, pw.w b * M a b * M b c) ^ 2
 
@@ -687,420 +670,55 @@ lemma homDensityW_K2k_ge {n : ℕ} (W : StepGraphon n) (pw : ProbWeight n) (k : 
         rw [homDensityW_completeBipartite_symm]
     _ ≤ homDensityW (completeBipartite (2 * k) (2 * k)) W pw := hstep2
 
-lemma tC4W_sub_p4_ge_two_p2_tP3W {n : ℕ} (W : StepGraphon n) (pw : ProbWeight n) :
+lemma C4_bounds {n : ℕ} (W : StepGraphon n) (pw : ProbWeight n) :
     let p := tK2W W.W pw
     let U : Fin n → Fin n → ℝ := fun i j => W.W i j - p
-    2 * p ^ 2 * tP3W U pw ≤ tC4W W.W pw - p ^ 4 := by
+    2 * p ^ 2 * tP3W U pw ≤ tC4W W.W pw - p ^ 4 ∧ tC4W U pw ≤ 4 * (tC4W W.W pw - p ^ 4) := by
   intro p U
-  have hsum_d : ∑ i : Fin n, pw.w i * degW U pw i = 0 := by
-    have h1 : ∑ i : Fin n, pw.w i * degW U pw i =
-        (∑ i : Fin n, ∑ j : Fin n, pw.w i * pw.w j * W.W i j) -
-        p * (∑ i : Fin n, ∑ j : Fin n, pw.w i * pw.w j) := by
-      unfold degW U
-      simp_rw [Finset.mul_sum, mul_sub, Finset.sum_sub_distrib]
-      congr 1
-      · refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-      · refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-    have hone : ∑ i : Fin n, ∑ j : Fin n, pw.w i * pw.w j = 1 := by
-      simp_rw [← Finset.mul_sum, pw.sum_eq_one, mul_one]; exact pw.sum_eq_one
-    rw [h1, hone, mul_one]; change p - p = 0; ring
-  have htP3W : tP3W W.W pw = p ^ 2 + tP3W U pw := by
-    have hdeg : ∀ i : Fin n, degW W.W pw i = p + degW U pw i := fun i => by
-      unfold degW U
-      simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, pw.sum_eq_one, one_mul]
-      ring
-    unfold tP3W
-    simp_rw [hdeg, add_sq, mul_add, Finset.sum_add_distrib]
-    have h1 : ∑ i : Fin n, pw.w i * p ^ 2 = p ^ 2 := by
-      rw [← Finset.sum_mul, pw.sum_eq_one, one_mul]
-    have h2 : ∑ i : Fin n, pw.w i * (2 * p * degW U pw i) = 0 := by
-      have : ∑ i : Fin n, pw.w i * (2 * p * degW U pw i) =
-          2 * p * ∑ i : Fin n, pw.w i * degW U pw i := by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-      rw [this, hsum_d, mul_zero]
-    rw [h1, h2, add_zero]
-  have htC4_ge : (tP3W W.W pw) ^ 2 ≤ tC4W W.W pw := by
-    let μ : Fin n × Fin n → ℝ := fun q => pw.w q.1 * pw.w q.2
-    let f : Fin n × Fin n → ℝ := fun q => ∑ b : Fin n, pw.w b * W.W q.1 b * W.W b q.2
-    have hμ_nn : ∀ q ∈ (Finset.univ : Finset (Fin n × Fin n)), 0 ≤ μ q := fun q _ =>
-      mul_nonneg (pw.nonneg q.1) (pw.nonneg q.2)
-    have hμ_sum : ∑ q : Fin n × Fin n, μ q = 1 := by
-      rw [Fintype.sum_prod_type]
-      simp_rw [μ, ← Finset.mul_sum, pw.sum_eq_one, mul_one]; exact pw.sum_eq_one
-    have hcs := weighted_cauchy_schwarz Finset.univ μ f (fun _ => 1) hμ_nn
-    simp only [mul_one, one_pow, hμ_sum] at hcs
-    have hlhs : ∑ q : Fin n × Fin n, μ q * f q = tP3W W.W pw := by
-      rw [Fintype.sum_prod_type]
-      dsimp [μ, f]
-      symm
-      unfold tP3W degW
-      have h1 : ∑ b : Fin n, pw.w b * (∑ j : Fin n, pw.w j * W.W b j) ^ 2 =
-          ∑ b : Fin n, ∑ a : Fin n, ∑ c : Fin n, pw.w a * pw.w c * (pw.w b * W.W a b * W.W b c) := by
-        refine Finset.sum_congr rfl fun b _ => ?_
-        rw [sq, Finset.sum_mul, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun a _ => ?_
-        rw [Finset.mul_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun c _ => by rw [W.symm b a]; ring
-      rw [h1, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun c _ => ?_
-      rw [← Finset.mul_sum]
-    have hrhs : ∑ q : Fin n × Fin n, μ q * f q ^ 2 = tC4W W.W pw := by
-      rw [Fintype.sum_prod_type]; rfl
-    rw [hlhs, hrhs] at hcs
-    exact hcs
-  rw [htP3W] at htC4_ge
-  nlinarith [sq_nonneg (tP3W U pw)]
-
-lemma tC4W_expand {n : ℕ} (W : StepGraphon n) (pw : ProbWeight n) :
-    let p := tK2W W.W pw
-    let U : Fin n → Fin n → ℝ := fun i j => W.W i j - p
-    tC4W W.W pw - p ^ 4 = 4 * p ^ 2 * tP3W U pw + 4 * p * tP4W U pw + tC4W U pw := by
-  intro p U
-  have hUsymm : ∀ i j, U i j = U j i := fun i j => by dsimp [U]; rw [W.symm]
-  have hUsum : ∑ i : Fin n, ∑ j : Fin n, pw.w i * pw.w j * U i j = 0 := by
-    have h1 : ∑ i : Fin n, ∑ j : Fin n, pw.w i * pw.w j * (W.W i j - p) =
-        tK2W W.W pw - p * ∑ i : Fin n, ∑ j : Fin n, pw.w i * pw.w j := by
-      unfold tK2W
-      simp_rw [mul_sub, Finset.sum_sub_distrib, Finset.mul_sum]
-      congr 1; refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-    have hone : ∑ i : Fin n, ∑ j : Fin n, pw.w i * pw.w j = 1 := by
-      simp_rw [← Finset.mul_sum, pw.sum_eq_one, mul_one]; exact pw.sum_eq_one
-    change ∑ i : Fin n, ∑ j : Fin n, pw.w i * pw.w j * (W.W i j - p) = 0
-    rw [h1, hone, mul_one]; change p - p = 0; ring
-  have hdeg0 : ∑ i : Fin n, pw.w i * degW U pw i = 0 := by
-    unfold degW
-    simpa only [Finset.mul_sum, mul_assoc] using hUsum
-  -- Expand tC4W as a 4-fold sum over (a, b, c, d)
-  have h4sum : ∀ M : Fin n → Fin n → ℝ, (∀ i j, M i j = M j i) →
-      tC4W M pw = ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n,
-        pw.w a * pw.w b * pw.w c * pw.w d * (M a b * M b c * M c d * M d a) := fun M hMs => by
-    unfold tC4W
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_comm]
-    have hinner : ∀ c : Fin n, pw.w a * pw.w c * (∑ b : Fin n, pw.w b * M a b * M b c) ^ 2 =
-        ∑ b : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (M a b * M b c * M c d * M d a) := fun c => by
-      rw [sq, Finset.sum_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [Finset.mul_sum, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun d _ => ?_
-      rw [hMs c d, hMs d a]; ring
-    simp_rw [hinner]
-  rw [h4sum W.W W.symm, h4sum U hUsymm]
-  have hW_eq : ∀ a b, W.W a b = p + U a b := fun a b => by dsimp [U]; ring
-  simp_rw [hW_eq]
-  have h16 : ∀ a b c d : Fin n,
-      pw.w a * pw.w b * pw.w c * pw.w d * ((p + U a b) * (p + U b c) * (p + U c d) * (p + U d a)) =
-      p ^ 4 * (pw.w a * pw.w b * pw.w c * pw.w d)
-      + p ^ 3 * (pw.w a * pw.w b * pw.w c * pw.w d * U a b)
-      + p ^ 3 * (pw.w a * pw.w b * pw.w c * pw.w d * U b c)
-      + p ^ 3 * (pw.w a * pw.w b * pw.w c * pw.w d * U c d)
-      + p ^ 3 * (pw.w a * pw.w b * pw.w c * pw.w d * U d a)
-      + p ^ 2 * (pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U c d))
-      + p ^ 2 * (pw.w a * pw.w b * pw.w c * pw.w d * (U b c * U d a))
-      + p ^ 2 * (pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U b c))
-      + p ^ 2 * (pw.w a * pw.w b * pw.w c * pw.w d * (U b c * U c d))
-      + p ^ 2 * (pw.w a * pw.w b * pw.w c * pw.w d * (U c d * U d a))
-      + p ^ 2 * (pw.w a * pw.w b * pw.w c * pw.w d * (U d a * U a b))
-      + p * (pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U b c * U c d))
-      + p * (pw.w a * pw.w b * pw.w c * pw.w d * (U b c * U c d * U d a))
-      + p * (pw.w a * pw.w b * pw.w c * pw.w d * (U c d * U d a * U a b))
-      + p * (pw.w a * pw.w b * pw.w c * pw.w d * (U d a * U a b * U b c))
-      + pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U b c * U c d * U d a) := fun a b c d => by ring
-  have hpull : ∀ (c : ℝ) (f : Fin n → Fin n → Fin n → Fin n → ℝ),
-      ∑ a : Fin n, ∑ b : Fin n, ∑ d : Fin n, ∑ e : Fin n, c * f a b d e =
-        c * ∑ a : Fin n, ∑ b : Fin n, ∑ d : Fin n, ∑ e : Fin n, f a b d e := fun c f => by
-    simp_rw [← Finset.mul_sum]
-  simp_rw [h16, Finset.sum_add_distrib, hpull]
-  have s0 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d = 1 := by
-    simp_rw [← Finset.mul_sum, pw.sum_eq_one, mul_one]
-    simp_rw [← Finset.mul_sum, pw.sum_eq_one, mul_one]
-    simp_rw [← Finset.mul_sum, pw.sum_eq_one, mul_one]
-    exact pw.sum_eq_one
-  have s1_ab : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * U a b = 0 := by
-    have : ∀ a b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * U a b =
-        pw.w a * pw.w b * U a b := fun a b => by
-      have h : ∀ c d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * U a b =
-          (pw.w a * pw.w b * U a b) * (pw.w c * pw.w d) := fun c d => by ring
-      simp_rw [h, ← Finset.mul_sum, pw.sum_eq_one, mul_one]
-      rw [pw.sum_eq_one, mul_one]
-    simp_rw [this]; exact hUsum
-  have s1_bc : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * U b c = 0 := by
-    have h : ∀ a b c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * U b c =
-        pw.w a * (pw.w b * pw.w c * U b c) := fun a b c => by
-      have : ∀ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * U b c =
-          (pw.w a * (pw.w b * pw.w c * U b c)) * pw.w d := fun d => by ring
-      simp_rw [this, ← Finset.mul_sum, pw.sum_eq_one, mul_one]
-    simp_rw [h, ← Finset.mul_sum, hUsum, mul_zero, Finset.sum_const_zero]
-  have s1_cd : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * U c d = 0 := by
-    have h : ∀ a b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * U c d = 0 := fun a b => by
-      have : ∀ c d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * U c d =
-          (pw.w a * pw.w b) * (pw.w c * pw.w d * U c d) := fun c d => by ring
-      simp_rw [this, ← Finset.mul_sum, hUsum, mul_zero]
-    simp_rw [h, Finset.sum_const_zero]
-  have s1_da : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * U d a = 0 := by
-    have h : ∀ a b c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * U d a =
-        pw.w b * pw.w c * (pw.w a * degW U pw a) := fun a b c => by
-      unfold degW
-      rw [Finset.mul_sum, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun d _ => by rw [hUsymm d a]; ring
-    simp_rw [h, ← Finset.sum_mul, ← Finset.mul_sum, pw.sum_eq_one, mul_one]
-    rw [pw.sum_eq_one, one_mul]
-    exact hdeg0
-  have s2_opp1 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U c d) = 0 := by
-    have h : ∀ a b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U c d) = 0 := fun a b => by
-      have : ∀ c d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U c d) =
-          (pw.w a * pw.w b * U a b) * (pw.w c * pw.w d * U c d) := fun c d => by ring
-      simp_rw [this, ← Finset.mul_sum, hUsum, mul_zero]
-    simp_rw [h, Finset.sum_const_zero]
-  have s2_opp2 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U b c * U d a) = 0 := by
-    have h : ∀ a b c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U b c * U d a) =
-        (pw.w a * degW U pw a) * (pw.w b * pw.w c * U b c) := fun a b c => by
-      unfold degW; rw [Finset.mul_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun d _ => by rw [hUsymm d a]; ring
-    simp_rw [h, ← Finset.mul_sum, hUsum, mul_zero, Finset.sum_const_zero]
-  have s2_adj1 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U b c) = tP3W U pw := by
-    have hd : ∀ a b c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U b c) =
-        (pw.w a * U a b) * (pw.w b * (pw.w c * U b c)) := fun a b c => by
-      have : ∀ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U b c) =
-          ((pw.w a * U a b) * (pw.w b * (pw.w c * U b c))) * pw.w d := fun d => by ring
-      simp_rw [this, ← Finset.mul_sum, pw.sum_eq_one, mul_one]
-    simp_rw [hd, ← Finset.mul_sum]
-    rw [Finset.sum_comm]
-    unfold tP3W degW
-    refine Finset.sum_congr rfl fun b _ => ?_
-    have h1 : ∑ a : Fin n, pw.w a * U a b * (pw.w b * ∑ c : Fin n, pw.w c * U b c) =
-        pw.w b * (∑ a : Fin n, pw.w a * U b a) * (∑ c : Fin n, pw.w c * U b c) := by
-      rw [← Finset.sum_mul]
-      have : ∑ a : Fin n, pw.w a * U a b = ∑ a : Fin n, pw.w a * U b a :=
-        Finset.sum_congr rfl fun a _ => by rw [hUsymm a b]
-      rw [this]; ring
-    rw [h1, sq]; ring
-  have s2_adj2 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U b c * U c d) = tP3W U pw := by
-    have h : ∀ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U b c * U c d) =
-        pw.w a * tP3W U pw := fun a => by
-      have h1 : ∀ b c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U b c * U c d) =
-          pw.w a * (pw.w c * degW U pw c * (pw.w b * U c b)) := fun b c => by
-        unfold degW
-        rw [Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun d _ => by rw [hUsymm b c]; ring
-      simp_rw [h1, ← Finset.mul_sum]
-      congr 1; rw [Finset.sum_comm]
-      unfold tP3W degW
-      refine Finset.sum_congr rfl fun c _ => ?_
-      rw [← Finset.mul_sum, sq]; ring
-    simp_rw [h, ← Finset.sum_mul, pw.sum_eq_one, one_mul]
-  have s2_adj3 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U c d * U d a) = tP3W U pw := by
-    have h : ∀ a b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U c d * U d a) =
-        pw.w b * ∑ d : Fin n, pw.w d * degW U pw d * (pw.w a * U d a) := fun a b => by
-      rw [Finset.sum_comm, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun d _ => ?_
-      unfold degW
-      rw [Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun c _ => by rw [hUsymm c d]; ring
-    simp_rw [h, ← Finset.sum_mul, pw.sum_eq_one, one_mul]
-    rw [Finset.sum_comm]
-    unfold tP3W degW
-    refine Finset.sum_congr rfl fun d _ => ?_
-    rw [← Finset.mul_sum, sq]; ring
-  have s2_adj4 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U d a * U a b) = tP3W U pw := by
-    have h : ∀ a b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U d a * U a b) =
-        pw.w a * degW U pw a * (pw.w b * U a b) := fun a b => by
-      have hc : ∀ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U d a * U a b) =
-          pw.w c * (pw.w a * degW U pw a * (pw.w b * U a b)) := fun c => by
-        unfold degW
-        rw [Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun d _ => by rw [hUsymm d a]; ring
-      simp_rw [hc, ← Finset.sum_mul, pw.sum_eq_one, one_mul]
-    simp_rw [h, ← Finset.mul_sum]
-    unfold tP3W degW
-    refine Finset.sum_congr rfl fun a _ => by rw [sq]; ring
-  have s3_1 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U b c * U c d) = tP4W U pw := by
-    have hd : ∀ a b c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U a b * U b c * U c d) =
-        (pw.w a * U b a) * (pw.w b * pw.w c * U b c * degW U pw c) := fun a b c => by
-      unfold degW; simp_rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun d _ => by rw [hUsymm a b]; ring
-    simp_rw [hd]
-    rw [Finset.sum_comm]
-    unfold tP4W degW
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun c _ => ?_
-    rw [← Finset.sum_mul]; ring
-  have s3_2 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U b c * U c d * U d a) = tP4W U pw := by
-    have h0 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U b c * U c d * U d a) =
-        ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w b * pw.w c * pw.w d * pw.w a * (U b c * U c d * U d a) :=
-      Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
-        Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => by ring
-    rw [h0, Finset.sum_comm]
-    have h2 : ∀ b : Fin n, ∑ a : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w b * pw.w c * pw.w d * pw.w a * (U b c * U c d * U d a) =
-        ∑ c : Fin n, ∑ d : Fin n, ∑ a : Fin n, pw.w b * pw.w c * pw.w d * pw.w a * (U b c * U c d * U d a) := fun b => by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun c _ => Finset.sum_comm
-    simp_rw [h2]; exact s3_1
-  have s3_3 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U c d * U d a * U a b) = tP4W U pw := by
-    have h0 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U c d * U d a * U a b) =
-        ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w c * pw.w d * pw.w a * pw.w b * (U c d * U d a * U a b) :=
-      Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
-        Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => by ring
-    rw [h0]
-    have hswap : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n,
-          pw.w c * pw.w d * pw.w a * pw.w b * (U c d * U d a * U a b) =
-        ∑ c : Fin n, ∑ d : Fin n, ∑ a : Fin n, ∑ b : Fin n,
-          pw.w c * pw.w d * pw.w a * pw.w b * (U c d * U d a * U a b) := by
-      rw [Finset.sum_comm]
-      have h2 : ∀ b : Fin n, ∑ a : Fin n, ∑ c : Fin n, ∑ d : Fin n,
-            pw.w c * pw.w d * pw.w a * pw.w b * (U c d * U d a * U a b) =
-          ∑ c : Fin n, ∑ d : Fin n, ∑ a : Fin n,
-            pw.w c * pw.w d * pw.w a * pw.w b * (U c d * U d a * U a b) := fun b => by
-        rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-      simp_rw [h2]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun c _ => ?_
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-    rw [hswap]; exact s3_1
-  have s3_4 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U d a * U a b * U b c) = tP4W U pw := by
-    have h0 : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w a * pw.w b * pw.w c * pw.w d * (U d a * U a b * U b c) =
-        ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n, pw.w d * pw.w a * pw.w b * pw.w c * (U d a * U a b * U b c) :=
-      Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
-        Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => by ring
-    rw [h0]
-    have hswap : ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n, ∑ d : Fin n,
-          pw.w d * pw.w a * pw.w b * pw.w c * (U d a * U a b * U b c) =
-        ∑ d : Fin n, ∑ a : Fin n, ∑ b : Fin n, ∑ c : Fin n,
-          pw.w d * pw.w a * pw.w b * pw.w c * (U d a * U a b * U b c) := by
-      have h3 : ∀ a b : Fin n, ∑ c : Fin n, ∑ d : Fin n,
-            pw.w d * pw.w a * pw.w b * pw.w c * (U d a * U a b * U b c) =
-          ∑ d : Fin n, ∑ c : Fin n,
-            pw.w d * pw.w a * pw.w b * pw.w c * (U d a * U a b * U b c) := fun _ _ => Finset.sum_comm
-      simp_rw [h3]
-      have h2 : ∀ a : Fin n, ∑ b : Fin n, ∑ d : Fin n, ∑ c : Fin n,
-            pw.w d * pw.w a * pw.w b * pw.w c * (U d a * U a b * U b c) =
-          ∑ d : Fin n, ∑ b : Fin n, ∑ c : Fin n,
-            pw.w d * pw.w a * pw.w b * pw.w c * (U d a * U a b * U b c) := fun _ => Finset.sum_comm
-      simp_rw [h2]
-      exact Finset.sum_comm
-    rw [hswap]; exact s3_1
-  rw [s0, s1_ab, s1_bc, s1_cd, s1_da, s2_opp1, s2_opp2, s2_adj1, s2_adj2, s2_adj3, s2_adj4,
-    s3_1, s3_2, s3_3, s3_4]
-  ring
-
-lemma abs_tP4W_le {n : ℕ} (U : Fin n → Fin n → ℝ) (hUsymm : ∀ i j, U i j = U j i) (pw : ProbWeight n) :
-    |tP4W U pw| ≤ tP3W U pw * (tC4W U pw) ^ ((1 : ℝ) / 4) := by
-  let g : Fin n → ℝ := fun b => ∑ c : Fin n, pw.w c * U b c * degW U pw c
-  have h1 : tP4W U pw = ∑ b : Fin n, pw.w b * degW U pw b * g b := by
-    unfold tP4W; refine Finset.sum_congr rfl fun b _ => ?_
-    dsimp [g]; rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun c _ => by ring
-  have hcs1 : (tP4W U pw) ^ 2 ≤ tP3W U pw * ∑ b : Fin n, pw.w b * g b ^ 2 := by
-    rw [h1]
-    exact weighted_cauchy_schwarz Finset.univ pw.w (degW U pw) g (fun b _ => pw.nonneg b)
-  have hg2_eq : ∑ b : Fin n, pw.w b * g b ^ 2 =
-      ∑ q : Fin n × Fin n, (pw.w q.1 * pw.w q.2) * (∑ b : Fin n, pw.w b * U q.1 b * U b q.2) *
-        (degW U pw q.1 * degW U pw q.2) := by
-    rw [Fintype.sum_prod_type]
-    have hexp : ∀ b : Fin n, pw.w b * g b ^ 2 =
-        ∑ c : Fin n, ∑ c' : Fin n, (pw.w c * pw.w c') * (pw.w b * U c b * U b c') *
-          (degW U pw c * degW U pw c') := fun b => by
-      dsimp [g]; rw [sq, Finset.sum_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun c _ => ?_
-      rw [Finset.mul_sum, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun c' _ => by rw [hUsymm b c]; ring
-    simp_rw [hexp]
-    rw [Finset.sum_comm]
+  have hdeg : ∀ i, degW U pw i = degW W.W pw i - p := fun i => by
+    simp only [degW, U, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, pw.sum_eq_one, one_mul]
+  have hsd : ∑ i : Fin n, pw.w i * degW W.W pw i = p := by
+    simp only [p, degW, tK2W, Finset.mul_sum, mul_assoc]
+  have hP3 : tP3W U pw = tP3W W.W pw - p ^ 2 := by
+    have : ∀ i, pw.w i * degW U pw i ^ 2 =
+        pw.w i * degW W.W pw i ^ 2 - 2 * p * (pw.w i * degW W.W pw i) + p ^ 2 * pw.w i :=
+      fun i => by rw [hdeg]; ring
+    simp only [tP3W, this, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hsd,
+      pw.sum_eq_one]
+    ring
+  have hY : ∑ a : Fin n, ∑ c : Fin n, pw.w a * pw.w c * (∑ b : Fin n, pw.w b * W.W a b * W.W b c) = tP3W W.W pw := by
+    simp only [tP3W, degW, sq, Finset.mul_sum, Finset.sum_mul]
+    rw [Finset.sum_comm]; conv_rhs => rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun c _ => ?_
     rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun c' _ => ?_
-    rw [← Finset.sum_mul, ← Finset.mul_sum]
-  have hcs2 : (∑ b : Fin n, pw.w b * g b ^ 2) ^ 2 ≤ tC4W U pw * (tP3W U pw) ^ 2 := by
-    rw [hg2_eq]
-    have h := weighted_cauchy_schwarz Finset.univ
-      (fun q : Fin n × Fin n => pw.w q.1 * pw.w q.2)
-      (fun q => ∑ b : Fin n, pw.w b * U q.1 b * U b q.2)
-      (fun q => degW U pw q.1 * degW U pw q.2)
-      (fun q _ => mul_nonneg (pw.nonneg q.1) (pw.nonneg q.2))
-    have hA : ∑ q : Fin n × Fin n, (pw.w q.1 * pw.w q.2) *
-        (∑ b : Fin n, pw.w b * U q.1 b * U b q.2) ^ 2 = tC4W U pw := by
-      rw [Fintype.sum_prod_type]; rfl
-    have hB : ∑ q : Fin n × Fin n, (pw.w q.1 * pw.w q.2) *
-        (degW U pw q.1 * degW U pw q.2) ^ 2 = (tP3W U pw) ^ 2 := by
-      rw [Fintype.sum_prod_type]
-      unfold tP3W
-      rw [sq, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun c _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun c' _ => by ring
-    rw [hA, hB] at h
-    exact h
-  have hP3_nn : 0 ≤ tP3W U pw := tP3W_nonneg U pw
-  have hC4_nn : 0 ≤ tC4W U pw := tC4W_nonneg U pw
-  have hg2_nn : 0 ≤ ∑ b : Fin n, pw.w b * g b ^ 2 := Finset.sum_nonneg fun b _ =>
-    mul_nonneg (pw.nonneg b) (sq_nonneg _)
-  have h4pow : |tP4W U pw| ^ 4 ≤ (tP3W U pw * (tC4W U pw) ^ ((1 : ℝ) / 4)) ^ 4 := by
-    have hsq2 : (tP4W U pw) ^ 4 ≤ (tP3W U pw) ^ 2 * (∑ b : Fin n, pw.w b * g b ^ 2) ^ 2 := by
-      have h := pow_le_pow_left₀ (sq_nonneg (tP4W U pw)) hcs1 2
-      simpa [← pow_mul, mul_pow] using h
-    have hcomb : (tP4W U pw) ^ 4 ≤ (tP3W U pw) ^ 4 * tC4W U pw := by
-      calc (tP4W U pw) ^ 4 ≤ (tP3W U pw) ^ 2 * (∑ b : Fin n, pw.w b * g b ^ 2) ^ 2 := hsq2
-        _ ≤ (tP3W U pw) ^ 2 * (tC4W U pw * (tP3W U pw) ^ 2) :=
-            mul_le_mul_of_nonneg_left hcs2 (sq_nonneg _)
-        _ = (tP3W U pw) ^ 4 * tC4W U pw := by ring
-    have hrhs : (tP3W U pw * (tC4W U pw) ^ ((1 : ℝ) / 4)) ^ 4 = (tP3W U pw) ^ 4 * tC4W U pw := by
-      rw [mul_pow, ← Real.rpow_natCast ((tC4W U pw) ^ ((1 : ℝ) / 4)) 4, ← Real.rpow_mul hC4_nn]
-      norm_num
-    have hlhs : |tP4W U pw| ^ 4 = (tP4W U pw) ^ 4 := by
-      have : |tP4W U pw| ^ 4 = (|tP4W U pw| ^ 2) ^ 2 := by ring
-      rw [this, sq_abs]; ring
-    rw [hlhs, hrhs]; exact hcomb
-  have hrhs_nn : 0 ≤ tP3W U pw * (tC4W U pw) ^ ((1 : ℝ) / 4) :=
-    mul_nonneg hP3_nn (Real.rpow_nonneg hC4_nn _)
-  by_contra hlt
-  push Not at hlt
-  have : (tP3W U pw * (tC4W U pw) ^ ((1 : ℝ) / 4)) ^ 4 < |tP4W U pw| ^ 4 :=
-    pow_lt_pow_left₀ hlt hrhs_nn (by norm_num)
-  linarith
-
-lemma tC4W_U_le_three_div_p_gamma {n : ℕ} (W : StepGraphon n) (pw : ProbWeight n)
-    (hp : 0 < tK2W W.W pw) :
-    let p := tK2W W.W pw
-    let U : Fin n → Fin n → ℝ := fun i j => W.W i j - p
-    tC4W U pw ≤ (3 / p) * (tC4W W.W pw - p ^ 4) := by
-  intro p U
-  have hp_le1 : p ≤ 1 := tK2W_le_one W pw
-  have hUsymm : ∀ i j, U i j = U j i := fun i j => by dsimp [U]; rw [W.symm]
-  have hUabs : ∀ i j, |U i j| ≤ 1 := fun i j => by
-    dsimp [U]; rw [abs_le]
-    have h1 := W.nonneg i j; have h2 := W.le_one i j
-    exact ⟨by linarith, by linarith⟩
-  let γ := tC4W W.W pw - p ^ 4
-  have hP3_le : 2 * p ^ 2 * tP3W U pw ≤ γ := tC4W_sub_p4_ge_two_p2_tP3W W pw
-  have hγ_nn : 0 ≤ γ := le_trans (mul_nonneg (by positivity) (tP3W_nonneg U pw)) hP3_le
-  have hexp : γ = 4 * p ^ 2 * tP3W U pw + 4 * p * tP4W U pw + tC4W U pw := tC4W_expand W pw
-  have hp4 := abs_tP4W_le U hUsymm pw
-  have hC4_nn : 0 ≤ tC4W U pw := tC4W_nonneg U pw
-  have hC4_le1 : tC4W U pw ≤ 1 := tC4W_le_one U hUabs pw
-  have hz_le1 : (tC4W U pw) ^ ((1 : ℝ) / 4) ≤ 1 := by
-    calc (tC4W U pw) ^ ((1 : ℝ) / 4) ≤ (1 : ℝ) ^ ((1 : ℝ) / 4) :=
-          Real.rpow_le_rpow hC4_nn hC4_le1 (by positivity)
-      _ = 1 := Real.one_rpow _
-  have hz_nn : 0 ≤ (tC4W U pw) ^ ((1 : ℝ) / 4) := Real.rpow_nonneg hC4_nn _
-  have hP3_div : tP3W U pw ≤ γ / (2 * p ^ 2) := (le_div_iff₀' (by positivity)).mpr hP3_le
-  have hstep1 : tC4W U pw ≤ γ + 4 * p * (tP3W U pw * (tC4W U pw) ^ ((1 : ℝ) / 4)) := by
-    have hneg : -tP4W U pw ≤ |tP4W U pw| := neg_le_abs _
-    have hP3_nn := tP3W_nonneg U pw
-    nlinarith
-  have hstep2 : 4 * p * (tP3W U pw * (tC4W U pw) ^ ((1 : ℝ) / 4)) ≤ (2 / p) * γ := by
-    have h1 : tP3W U pw * (tC4W U pw) ^ ((1 : ℝ) / 4) ≤ (γ / (2 * p ^ 2)) * 1 :=
-      mul_le_mul hP3_div hz_le1 hz_nn (by positivity)
-    have h2 : 4 * p * ((γ / (2 * p ^ 2)) * 1) = (2 / p) * γ := by field_simp [hp.ne']; ring
-    nlinarith
-  have hstep3 : γ ≤ (1 / p) * γ := by
-    have : 1 ≤ 1 / p := (one_le_div hp).mpr hp_le1
-    nlinarith
-  have hstep4 : (1 / p) * γ + (2 / p) * γ = (3 / p) * γ := by ring
-  linarith
+    refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a _ => ?_
+    rw [W.symm a b]; ring
+  have hX : ∀ a c, ∑ b : Fin n, pw.w b * U a b * U b c =
+      (∑ b : Fin n, pw.w b * W.W a b * W.W b c) - p ^ 2 - p * degW U pw a - p * degW U pw c := by
+    intro a c
+    rw [← mul_one (p ^ 2), ← pw.sum_eq_one]
+    simp only [U, degW, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [W.symm c b]; ring
+  have h1 : 0 ≤ ∑ a : Fin n, ∑ c : Fin n, (pw.w a * pw.w c * (∑ b : Fin n, pw.w b * W.W a b * W.W b c) ^ 2
+      - 2 * p ^ 2 * (pw.w a * pw.w c * (∑ b : Fin n, pw.w b * W.W a b * W.W b c))
+      + p ^ 4 * (pw.w a * pw.w c)) :=
+    Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun c _ => by
+      nlinarith [mul_nonneg (mul_nonneg (pw.nonneg a) (pw.nonneg c))
+        (sq_nonneg ((∑ b : Fin n, pw.w b * W.W a b * W.W b c) - p ^ 2))]
+  have h2 : tC4W U pw ≤ ∑ a : Fin n, ∑ c : Fin n, (2 * (pw.w a * pw.w c * (∑ b : Fin n, pw.w b * W.W a b * W.W b c) ^ 2)
+      - 4 * p ^ 2 * (pw.w a * pw.w c * (∑ b : Fin n, pw.w b * W.W a b * W.W b c))
+      + 2 * p ^ 4 * (pw.w a * pw.w c) + 4 * p ^ 2 * (pw.w c * (pw.w a * degW U pw a ^ 2))
+      + 4 * p ^ 2 * (pw.w a * (pw.w c * degW U pw c ^ 2))) :=
+    Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun c _ => by
+      have hac := mul_nonneg (pw.nonneg a) (pw.nonneg c)
+      rw [hX]
+      nlinarith [mul_nonneg hac (sq_nonneg ((∑ b : Fin n, pw.w b * W.W a b * W.W b c) - p ^ 2
+        + p * degW U pw a + p * degW U pw c)), mul_nonneg hac (sq_nonneg (p * (degW U pw a - degW U pw c)))]
+  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
+    pw.sum_eq_one, hY, mul_one, one_mul] at h1 h2
+  unfold tC4W tP3W at *
+  constructor <;> nlinarith
 
 /- ### Section 4: Triangle-Free Subgraph Kernel Bound and Local Lower Bound -/
 
@@ -1308,22 +926,31 @@ instance instDecidableRelSubgraphOfEdges {V : Type} [Fintype V] [DecidableEq V] 
     DecidableRel (subgraphOfEdges G F hFsub).Adj :=
   fun x y => inferInstanceAs (Decidable (s(x, y) ∈ F))
 
+lemma sq_bound {V : Type} [Fintype V] [DecidableEq V] {n : ℕ}
+    (U : Fin n → Fin n → ℝ) (hUsymm : ∀ i j, U i j = U j i) (hUabs : ∀ i j, |U i j| ≤ 1)
+    (pw : ProbWeight n) (N : Finset V) (hN : N.Nonempty) :
+    ∑ ψ : V → Fin n, (∏ x : V, pw.w (ψ x)) * (∑ a : Fin n, pw.w a * ∏ x ∈ N, U a (ψ x)) ^ 2 ≤
+      max (tP3W U pw) (tC4W U pw) := by
+  rcases Nat.lt_or_ge 1 N.card with h | h
+  · exact (sum_prod_weight_sq_prod_le_tC4W U hUsymm hUabs pw N h).trans (le_max_right _ _)
+  obtain ⟨x0, rfl⟩ := Finset.card_eq_one.mp (le_antisymm h hN.card_pos)
+  simp only [Finset.prod_singleton]
+  rw [sum_prod_weight_eval pw x0 (fun z => (∑ a : Fin n, pw.w a * U a z) ^ 2)]
+  exact le_trans (le_of_eq (Finset.sum_congr rfl fun z _ => by simp only [degW, hUsymm z]))
+    (le_max_left _ _)
+
 lemma abs_homDensityKernelW_case1 {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (F : Finset (Sym2 V)) (hFsub : F ⊆ G.edgeFinset)
     {n : ℕ} (U : Fin n → Fin n → ℝ) (hUsymm : ∀ i j, U i j = U j i)
     (pw : ProbWeight n) (hUzero : tK2W U pw = 0)
     {u v : V} (huv_adj : (subgraphOfEdges G F hFsub).Adj u v)
-    (hdu : (Finset.univ.filter ((subgraphOfEdges G F hFsub).Adj u)).card = 1)
-    (hdv : (Finset.univ.filter ((subgraphOfEdges G F hFsub).Adj v)).card = 1) :
+    (hdu : ∀ z, (subgraphOfEdges G F hFsub).Adj u z → z = v)
+    (hdv : ∀ z, (subgraphOfEdges G F hFsub).Adj v z → z = u) :
     homDensityKernelW F U hUsymm pw = 0 := by
   let HF := subgraphOfEdges G F hFsub
   have huv : u ≠ v := HF.ne_of_adj huv_adj
   have ha0 : Fin n := ⟨0, pw.pos⟩
-  have hv_mem : v ∈ Finset.univ.filter (HF.Adj u) :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ v, huv_adj⟩
-  have hu_mem : u ∈ Finset.univ.filter (HF.Adj v) :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ u, HF.symm.symm _ _ huv_adj⟩
   have hF_avoid : ∀ e ∈ F.erase s(u, v), u ∉ e ∧ v ∉ e := by
     intro e he
     rcases Finset.mem_erase.mp he with ⟨hne, heF⟩
@@ -1332,20 +959,12 @@ lemma abs_homDensityKernelW_case1 {V : Type} [Fintype V] [DecidableEq V]
       constructor
       · intro hu
         rcases Sym2.mem_iff.mp hu with rfl | rfl
-        · have hy : y = v := Finset.card_le_one.mp hdu.le y
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ y, heF⟩) v hv_mem
-          subst hy; exact hne rfl
-        · have hx : x = v := Finset.card_le_one.mp hdu.le x
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ x, HF.symm.symm _ _ heF⟩) v hv_mem
-          subst hx; exact hne Sym2.eq_swap
+        · exact hne (by rw [hdu y heF])
+        · exact hne (by rw [hdu x (HF.adj_symm heF)]; exact Sym2.eq_swap)
       · intro hv
         rcases Sym2.mem_iff.mp hv with rfl | rfl
-        · have hy : y = u := Finset.card_le_one.mp hdv.le y
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ y, heF⟩) u hu_mem
-          subst hy; exact hne Sym2.eq_swap
-        · have hx : x = u := Finset.card_le_one.mp hdv.le x
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ x, HF.symm.symm _ _ heF⟩) u hu_mem
-          subst hx; exact hne rfl
+        · exact hne (by rw [hdv y heF]; exact Sym2.eq_swap)
+        · exact hne (by rw [hdv x (HF.adj_symm heF)])
   unfold homDensityKernelW
   let eS := equivSplit2 huv n
   rw [← Equiv.sum_comp eS.symm, Fintype.sum_prod_type, Finset.sum_comm]
@@ -1388,166 +1007,23 @@ lemma abs_homDensityKernelW_case1 {V : Type} [Fintype V] [DecidableEq V]
     rw [hUzero, zero_mul]
   simp_rw [hinner, Finset.sum_const_zero]
 
-lemma abs_homDensityKernelW_case2 {V : Type} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (F : Finset (Sym2 V)) (hFsub : F ⊆ G.edgeFinset)
-    {n : ℕ} (U : Fin n → Fin n → ℝ) (hUsymm : ∀ i j, U i j = U j i)
-    (hUabs : ∀ i j, |U i j| ≤ 1) (pw : ProbWeight n)
-    {v₁ v₂ : V} (hv₁₂ : v₁ ≠ v₂)
-    (hdv₁ : (Finset.univ.filter ((subgraphOfEdges G F hFsub).Adj v₁)).card = 1)
-    (hdv₂ : (Finset.univ.filter ((subgraphOfEdges G F hFsub).Adj v₂)).card = 1)
-    (hno_adj : ¬ (subgraphOfEdges G F hFsub).Adj v₁ v₂) :
-    |homDensityKernelW F U hUsymm pw| ≤ tP3W U pw := by
-  let HF := subgraphOfEdges G F hFsub
-  have ha0 : Fin n := ⟨0, pw.pos⟩
-  obtain ⟨u₁, hu₁_mem⟩ := Finset.card_pos.mp (hdv₁.symm ▸ Nat.zero_lt_one)
-  obtain ⟨u₂, hu₂_mem⟩ := Finset.card_pos.mp (hdv₂.symm ▸ Nat.zero_lt_one)
-  have hadj1 : HF.Adj v₁ u₁ := (Finset.mem_filter.mp hu₁_mem).2
-  have hadj2 : HF.Adj v₂ u₂ := (Finset.mem_filter.mp hu₂_mem).2
-  have hu₁v₁ : u₁ ≠ v₁ := (HF.ne_of_adj hadj1).symm
-  have hu₁v₂ : u₁ ≠ v₂ := fun h => hno_adj (h ▸ hadj1)
-  have hu₂v₁ : u₂ ≠ v₁ := fun h => hno_adj (HF.symm.symm _ _ (h ▸ hadj2))
-  have hu₂v₂ : u₂ ≠ v₂ := (HF.ne_of_adj hadj2).symm
-  let V' := {x : V // x ≠ v₁ ∧ x ≠ v₂}
-  let u₁' : V' := ⟨u₁, hu₁v₁, hu₁v₂⟩
-  let u₂' : V' := ⟨u₂, hu₂v₁, hu₂v₂⟩
-  have he12_ne : s(v₁, u₁) ≠ s(v₂, u₂) := by
-    intro h
-    have hv1_in : v₁ ∈ s(v₂, u₂) := h ▸ Sym2.mem_mk_left v₁ u₁
-    rcases Sym2.mem_iff.mp hv1_in with h1 | h2
-    · exact hv₁₂ h1
-    · exact hu₂v₁ h2.symm
-  let F₀ := (F.erase s(v₁, u₁)).erase s(v₂, u₂)
-  have hF₀_avoid : ∀ e ∈ F₀, v₁ ∉ e ∧ v₂ ∉ e := by
-    intro e he
-    rcases Finset.mem_erase.mp he with ⟨hne2, he'⟩
-    rcases Finset.mem_erase.mp he' with ⟨hne1, heF⟩
-    induction e using Sym2.ind with
-    | _ x y =>
-      constructor
-      · intro hv1
-        rcases Sym2.mem_iff.mp hv1 with rfl | rfl
-        · have hy : y = u₁ := Finset.card_le_one.mp hdv₁.le y
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ y, heF⟩) u₁ hu₁_mem
-          subst hy; exact hne1 rfl
-        · have hx : x = u₁ := Finset.card_le_one.mp hdv₁.le x
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ x, HF.symm.symm _ _ heF⟩) u₁ hu₁_mem
-          subst hx; exact hne1 Sym2.eq_swap
-      · intro hv2
-        rcases Sym2.mem_iff.mp hv2 with rfl | rfl
-        · have hy : y = u₂ := Finset.card_le_one.mp hdv₂.le y
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ y, heF⟩) u₂ hu₂_mem
-          subst hy; exact hne2 rfl
-        · have hx : x = u₂ := Finset.card_le_one.mp hdv₂.le x
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ x, HF.symm.symm _ _ heF⟩) u₂ hu₂_mem
-          subst hx; exact hne2 Sym2.eq_swap
-  let eS := equivSplit2 hv₁₂ n
-  let g : (V' → Fin n) → ℝ := fun ψ =>
-    ∏ e ∈ F₀,
-      Sym2.lift ⟨fun x y => U (eS.symm ((ha0, ha0), ψ) x) (eS.symm ((ha0, ha0), ψ) y),
-        fun x y => hUsymm _ _⟩ e
-  have hg_le1 : ∀ ψ : V' → Fin n, |g ψ| ≤ 1 := fun ψ => abs_prod_lift_le_one F₀ U hUsymm hUabs _
-  have hker : homDensityKernelW F U hUsymm pw =
-      ∑ ψ : V' → Fin n,
-        (∏ x : V', pw.w (ψ x)) * degW U pw (ψ u₁') * degW U pw (ψ u₂') * g ψ := by
-    unfold homDensityKernelW
-    rw [← Equiv.sum_comp eS.symm, Fintype.sum_prod_type, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun ψ _ => ?_
-    rw [Fintype.sum_prod_type]
-    have hterm : ∀ a b : Fin n,
-        (∏ x : V, pw.w (eS.symm ((a, b), ψ) x)) *
-        (∏ e ∈ F, Sym2.lift ⟨fun x y => U (eS.symm ((a, b), ψ) x) (eS.symm ((a, b), ψ) y),
-          fun x y => hUsymm _ _⟩ e) =
-        (pw.w a * U (ψ u₁') a) * (pw.w b * U (ψ u₂') b) *
-          ((∏ x : V', pw.w (ψ x)) * g ψ) := by
-      intro a b
-      rw [prod_weight_split2 hv₁₂ pw a b ψ]
-      have he2_mem : s(v₂, u₂) ∈ F.erase s(v₁, u₁) :=
-        Finset.mem_erase.mpr ⟨he12_ne.symm, hadj2⟩
-      rw [← Finset.mul_prod_erase F _ hadj1, ← Finset.mul_prod_erase (F.erase s(v₁, u₁)) _ he2_mem]
-      have h1 : Sym2.lift ⟨fun x y => U (eS.symm ((a, b), ψ) x) (eS.symm ((a, b), ψ) y),
-          fun x y => hUsymm _ _⟩ s(v₁, u₁) = U (ψ u₁') a := by
-        simp only [Sym2.lift_mk, eS, equivSplit2, Equiv.coe_fn_symm_mk, ↓reduceDIte,
-          hu₁v₁, hu₁v₂]
-        exact hUsymm a (ψ u₁')
-      have h2 : Sym2.lift ⟨fun x y => U (eS.symm ((a, b), ψ) x) (eS.symm ((a, b), ψ) y),
-          fun x y => hUsymm _ _⟩ s(v₂, u₂) = U (ψ u₂') b := by
-        simp only [Sym2.lift_mk, eS, equivSplit2, Equiv.coe_fn_symm_mk, hv₁₂.symm, ↓reduceDIte,
-          hu₂v₁, hu₂v₂]
-        exact hUsymm b (ψ u₂')
-      have htail : ∏ e ∈ F₀,
-            Sym2.lift ⟨fun x y => U (eS.symm ((a, b), ψ) x) (eS.symm ((a, b), ψ) y),
-              fun x y => hUsymm _ _⟩ e = g ψ := by
-        refine Finset.prod_congr rfl fun e he => ?_
-        obtain ⟨hv1, hv2⟩ := hF₀_avoid e he
-        induction e using Sym2.ind with
-        | _ x y =>
-          have hxv1 : x ≠ v₁ := fun h => hv1 (by rw [h]; exact Sym2.mem_mk_left _ _)
-          have hxv2 : x ≠ v₂ := fun h => hv2 (by rw [h]; exact Sym2.mem_mk_left _ _)
-          have hyv1 : y ≠ v₁ := fun h => hv1 (by rw [h]; exact Sym2.mem_mk_right _ _)
-          have hyv2 : y ≠ v₂ := fun h => hv2 (by rw [h]; exact Sym2.mem_mk_right _ _)
-          simp [eS, equivSplit2, hxv1, hxv2, hyv1, hyv2]
-      rw [h1, h2, htail]; ring
-    simp_rw [hterm]
-    unfold degW
-    have hfactor : ∑ a : Fin n, ∑ b : Fin n,
-          (pw.w a * U (ψ u₁') a) * (pw.w b * U (ψ u₂') b) *
-            ((∏ x : V', pw.w (ψ x)) * g ψ) =
-        (∑ a : Fin n, pw.w a * U (ψ u₁') a) * (∑ b : Fin n, pw.w b * U (ψ u₂') b) *
-          ((∏ x : V', pw.w (ψ x)) * g ψ) := by
-      simp_rw [← Finset.sum_mul, ← Finset.mul_sum]
-      rw [← Finset.sum_mul]
-    rw [hfactor]; ring
-  have habs_le : |homDensityKernelW F U hUsymm pw| ≤
-      ∑ ψ : V' → Fin n,
-        (∏ x : V', pw.w (ψ x)) * |degW U pw (ψ u₁')| * |degW U pw (ψ u₂')| := by
-    rw [hker]
-    calc |∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * degW U pw (ψ u₁') * degW U pw (ψ u₂') * g ψ|
-        ≤ ∑ ψ : V' → Fin n, |(∏ x : V', pw.w (ψ x)) * degW U pw (ψ u₁') * degW U pw (ψ u₂') * g ψ| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * |degW U pw (ψ u₁')| * |degW U pw (ψ u₂')| := by
-          refine Finset.sum_le_sum fun ψ _ => ?_
-          have hμ : 0 ≤ ∏ x : V', pw.w (ψ x) := Finset.prod_nonneg fun x _ => pw.nonneg (ψ x)
-          rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg hμ]
-          have h1 := hg_le1 ψ
-          have hnn : 0 ≤ (∏ x : V', pw.w (ψ x)) * |degW U pw (ψ u₁')| * |degW U pw (ψ u₂')| := by
-            positivity
-          exact mul_le_of_le_one_right hnn h1
-  have hcs := weighted_cauchy_schwarz Finset.univ
-    (fun ψ : V' → Fin n => ∏ x : V', pw.w (ψ x))
-    (fun ψ => |degW U pw (ψ u₁')|)
-    (fun ψ => |degW U pw (ψ u₂')|)
-    (fun ψ _ => Finset.prod_nonneg fun x _ => pw.nonneg (ψ x))
-  have hfac1 : ∑ ψ : V' → Fin n,
-      (∏ x : V', pw.w (ψ x)) * |degW U pw (ψ u₁')| ^ 2 = tP3W U pw := by
-    simp_rw [sq_abs]
-    exact sum_prod_weight_eval pw u₁' (fun z => (degW U pw z) ^ 2)
-  have hfac2 : ∑ ψ : V' → Fin n,
-      (∏ x : V', pw.w (ψ x)) * |degW U pw (ψ u₂')| ^ 2 = tP3W U pw := by
-    simp_rw [sq_abs]
-    exact sum_prod_weight_eval pw u₂' (fun z => (degW U pw z) ^ 2)
-  rw [hfac1, hfac2] at hcs
-  have hsq : |homDensityKernelW F U hUsymm pw| ^ 2 ≤ (tP3W U pw) ^ 2 := by
-    calc |homDensityKernelW F U hUsymm pw| ^ 2
-        ≤ (∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * |degW U pw (ψ u₁')| * |degW U pw (ψ u₂')|) ^ 2 :=
-          pow_le_pow_left₀ (abs_nonneg _) habs_le 2
-      _ ≤ tP3W U pw * tP3W U pw := hcs
-      _ = (tP3W U pw) ^ 2 := (sq _).symm
-  nlinarith [abs_nonneg (homDensityKernelW F U hUsymm pw), tP3W_nonneg U pw]
 
-lemma abs_homDensityKernelW_case3 {V : Type} [Fintype V] [DecidableEq V]
+lemma abs_homDensityKernelW_case23 {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (F : Finset (Sym2 V)) (hFsub : F ⊆ G.edgeFinset)
     {n : ℕ} (U : Fin n → Fin n → ℝ) (hUsymm : ∀ i j, U i j = U j i)
     (hUabs : ∀ i j, |U i j| ≤ 1) (pw : ProbWeight n)
-    {w₁ w₂ : V} (hw₁₂ : w₁ ≠ w₂)
-    (hdw₁ : 2 ≤ (Finset.univ.filter ((subgraphOfEdges G F hFsub).Adj w₁)).card)
-    (hdw₂ : 2 ≤ (Finset.univ.filter ((subgraphOfEdges G F hFsub).Adj w₂)).card)
+    {w₁ w₂ a₁ a₂ : V} (hw₁₂ : w₁ ≠ w₂)
+    (ha₁ : (subgraphOfEdges G F hFsub).Adj w₁ a₁) (ha₂ : (subgraphOfEdges G F hFsub).Adj w₂ a₂)
     (hno_adj : ¬ (subgraphOfEdges G F hFsub).Adj w₁ w₂) :
-    |homDensityKernelW F U hUsymm pw| ≤ tC4W U pw := by
+    |homDensityKernelW F U hUsymm pw| ≤ max (tP3W U pw) (tC4W U pw) := by
   let HF := subgraphOfEdges G F hFsub
   have ha0 : Fin n := ⟨0, pw.pos⟩
   let V' := {x : V // x ≠ w₁ ∧ x ≠ w₂}
+  have hne : ∀ w y, HF.Adj w y → w = w₁ ∨ w = w₂ → y ≠ w₁ ∧ y ≠ w₂ := by
+    rintro w y h (rfl | rfl)
+    · exact ⟨(HF.ne_of_adj h).symm, fun h' => hno_adj (h' ▸ h)⟩
+    · exact ⟨fun h' => hno_adj (HF.adj_symm (h' ▸ h)), (HF.ne_of_adj h).symm⟩
   let F₁ := F.filter (fun e => w₁ ∈ e)
   let F₂ := F.filter (fun e => w₂ ∈ e)
   let F₀ := F.filter (fun e => w₁ ∉ e ∧ w₂ ∉ e)
@@ -1563,7 +1039,7 @@ lemma abs_homDensityKernelW_case3 {V : Type} [Fintype V] [DecidableEq V]
       rcases Sym2.mem_iff.mp hw2_in with h | h
       · exact hw₁₂ h.symm
       · subst h; exact hno_adj heF
-      · subst h; exact hno_adj (HF.symm.symm _ _ heF)
+      · subst h; exact hno_adj (HF.adj_symm heF)
       · exact hw₁₂ h.symm
   have hdisj120 : Disjoint (F₁ ∪ F₂) F₀ := by
     rw [Finset.disjoint_left]
@@ -1576,36 +1052,16 @@ lemma abs_homDensityKernelW_case3 {V : Type} [Fintype V] [DecidableEq V]
     ext e
     simp only [F₁, F₂, F₀, Finset.mem_union, Finset.mem_filter]
     tauto
-  let N₁ : Finset V' := Finset.univ.filter (fun x : V' => HF.Adj w₁ x.1)
-  let N₂ : Finset V' := Finset.univ.filter (fun x : V' => HF.Adj w₂ x.1)
-  have hN₁_card : N₁.card = (Finset.univ.filter (HF.Adj w₁)).card := by
-    refine Finset.card_bij (fun x _ => x.1) ?_ ?_ ?_
-    · intro x hx; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx).2⟩
-    · intro x₁ _ x₂ _ h; exact Subtype.ext h
-    · intro y hy
-      have hadj : HF.Adj w₁ y := (Finset.mem_filter.mp hy).2
-      have hy1 : y ≠ w₁ := (HF.ne_of_adj hadj).symm
-      have hy2 : y ≠ w₂ := fun h => hno_adj (h ▸ hadj)
-      exact ⟨⟨y, hy1, hy2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadj⟩, rfl⟩
-  have hN₂_card : N₂.card = (Finset.univ.filter (HF.Adj w₂)).card := by
-    refine Finset.card_bij (fun x _ => x.1) ?_ ?_ ?_
-    · intro x hx; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx).2⟩
-    · intro x₁ _ x₂ _ h; exact Subtype.ext h
-    · intro y hy
-      have hadj : HF.Adj w₂ y := (Finset.mem_filter.mp hy).2
-      have hy1 : y ≠ w₁ := fun h => hno_adj (HF.symm.symm _ _ (h ▸ hadj))
-      have hy2 : y ≠ w₂ := (HF.ne_of_adj hadj).symm
-      exact ⟨⟨y, hy1, hy2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadj⟩, rfl⟩
+  let N : V → Finset V' := fun w => Finset.univ.filter (fun x : V' => HF.Adj w x.1)
   let eS := equivSplit2 hw₁₂ n
-  let f₁ : (V' → Fin n) → ℝ := fun ψ => ∑ a : Fin n, pw.w a * ∏ x ∈ N₁, U a (ψ x)
-  let f₂ : (V' → Fin n) → ℝ := fun ψ => ∑ b : Fin n, pw.w b * ∏ x ∈ N₂, U b (ψ x)
+  let f : V → Fin n → (V' → Fin n) → ℝ := fun w a ψ => pw.w a * ∏ x ∈ N w, U a (ψ x)
   let g : (V' → Fin n) → ℝ := fun ψ =>
     ∏ e ∈ F₀,
       Sym2.lift ⟨fun x y => U (eS.symm ((ha0, ha0), ψ) x) (eS.symm ((ha0, ha0), ψ) y),
         fun x y => hUsymm _ _⟩ e
   have hg_le1 : ∀ ψ : V' → Fin n, |g ψ| ≤ 1 := fun ψ => abs_prod_lift_le_one F₀ U hUsymm hUabs _
   have hker : homDensityKernelW F U hUsymm pw =
-      ∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * f₁ ψ * f₂ ψ * g ψ := by
+      ∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * (∑ a, f w₁ a ψ) * (∑ b, f w₂ b ψ) * g ψ := by
     unfold homDensityKernelW
     rw [← Equiv.sum_comp eS.symm, Fintype.sum_prod_type, Finset.sum_comm]
     refine Finset.sum_congr rfl fun ψ _ => ?_
@@ -1614,63 +1070,34 @@ lemma abs_homDensityKernelW_case3 {V : Type} [Fintype V] [DecidableEq V]
         (∏ x : V, pw.w (eS.symm ((a, b), ψ) x)) *
         (∏ e ∈ F, Sym2.lift ⟨fun x y => U (eS.symm ((a, b), ψ) x) (eS.symm ((a, b), ψ) y),
           fun x y => hUsymm _ _⟩ e) =
-        (pw.w a * ∏ x ∈ N₁, U a (ψ x)) * (pw.w b * ∏ x ∈ N₂, U b (ψ x)) *
-          ((∏ x : V', pw.w (ψ x)) * g ψ) := by
+        f w₁ a ψ * f w₂ b ψ * ((∏ x : V', pw.w (ψ x)) * g ψ) := by
       intro a b
       rw [prod_weight_split2 hw₁₂ pw a b ψ]
       rw [hF_part, Finset.prod_union hdisj120, Finset.prod_union hdisj12]
-      have hp1 : ∏ e ∈ F₁,
+      have hp : ∀ w c, (w = w₁ ∨ w = w₂) → eS.symm ((a, b), ψ) w = c → ∏ e ∈ F.filter (w ∈ ·),
             Sym2.lift ⟨fun x y => U (eS.symm ((a, b), ψ) x) (eS.symm ((a, b), ψ) y),
-              fun x y => hUsymm _ _⟩ e = ∏ x ∈ N₁, U a (ψ x) := by
+              fun x y => hUsymm _ _⟩ e = ∏ x ∈ N w, U c (ψ x) := by
+        intro w c hw hc
         symm
-        refine Finset.prod_bij (fun x _ => s(w₁, x.1)) ?_ ?_ ?_ ?_
+        refine Finset.prod_bij (fun x _ => s(w, x.1)) ?_ ?_ ?_ ?_
         · intro x hx
           exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hx).2, Sym2.mem_mk_left _ _⟩
         · intro x₁ _ x₂ _ h
           rw [Sym2.eq_iff] at h
           rcases h with ⟨_, h2⟩ | ⟨h1, _⟩
           · exact Subtype.ext h2
-          · exact (x₂.2.1 h1.symm).elim
+          · exact (hw.elim (fun h => x₂.2.1 (h1.symm.trans h)) fun h => x₂.2.2 (h1.symm.trans h)).elim
         · intro e he
-          rcases Finset.mem_filter.mp he with ⟨heF, hw1_in⟩
+          rcases Finset.mem_filter.mp he with ⟨heF, hw_in⟩
           induction e using Sym2.ind with
           | _ x y =>
-            rcases Sym2.mem_iff.mp hw1_in with rfl | rfl
-            · have hy1 : y ≠ w₁ := (HF.ne_of_adj heF).symm
-              have hy2 : y ≠ w₂ := fun h => hno_adj (h ▸ heF)
-              exact ⟨⟨y, hy1, hy2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, heF⟩, rfl⟩
-            · have hx1 : x ≠ w₁ := HF.ne_of_adj heF
-              have hx2 : x ≠ w₂ := fun h => hno_adj (HF.symm.symm _ _ (h ▸ heF))
-              exact ⟨⟨x, hx1, hx2⟩,
-                Finset.mem_filter.mpr ⟨Finset.mem_univ _, HF.symm.symm _ _ heF⟩, Sym2.eq_swap⟩
+            rcases Sym2.mem_iff.mp hw_in with rfl | rfl
+            · exact ⟨⟨y, hne _ y heF hw⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, heF⟩, rfl⟩
+            · exact ⟨⟨x, hne _ x (HF.adj_symm heF) hw⟩,
+                Finset.mem_filter.mpr ⟨Finset.mem_univ _, HF.adj_symm heF⟩, Sym2.eq_swap⟩
         · intro x _
+          rw [← hc]
           simp [eS, equivSplit2, x.2.1, x.2.2]
-      have hp2 : ∏ e ∈ F₂,
-            Sym2.lift ⟨fun x y => U (eS.symm ((a, b), ψ) x) (eS.symm ((a, b), ψ) y),
-              fun x y => hUsymm _ _⟩ e = ∏ x ∈ N₂, U b (ψ x) := by
-        symm
-        refine Finset.prod_bij (fun x _ => s(w₂, x.1)) ?_ ?_ ?_ ?_
-        · intro x hx
-          exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hx).2, Sym2.mem_mk_left _ _⟩
-        · intro x₁ _ x₂ _ h
-          rw [Sym2.eq_iff] at h
-          rcases h with ⟨_, h2⟩ | ⟨h1, _⟩
-          · exact Subtype.ext h2
-          · exact (x₂.2.2 h1.symm).elim
-        · intro e he
-          rcases Finset.mem_filter.mp he with ⟨heF, hw2_in⟩
-          induction e using Sym2.ind with
-          | _ x y =>
-            rcases Sym2.mem_iff.mp hw2_in with rfl | rfl
-            · have hy1 : y ≠ w₁ := fun h => hno_adj (HF.symm.symm _ _ (h ▸ heF))
-              have hy2 : y ≠ w₂ := (HF.ne_of_adj heF).symm
-              exact ⟨⟨y, hy1, hy2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, heF⟩, rfl⟩
-            · have hx1 : x ≠ w₁ := fun h => hno_adj (h ▸ heF)
-              have hx2 : x ≠ w₂ := HF.ne_of_adj heF
-              exact ⟨⟨x, hx1, hx2⟩,
-                Finset.mem_filter.mpr ⟨Finset.mem_univ _, HF.symm.symm _ _ heF⟩, Sym2.eq_swap⟩
-        · intro x _
-          simp [eS, equivSplit2, hw₁₂.symm, x.2.1, x.2.2]
       have hp0 : ∏ e ∈ F₀,
             Sym2.lift ⟨fun x y => U (eS.symm ((a, b), ψ) x) (eS.symm ((a, b), ψ) y),
               fun x y => hUsymm _ _⟩ e = g ψ := by
@@ -1678,152 +1105,33 @@ lemma abs_homDensityKernelW_case3 {V : Type} [Fintype V] [DecidableEq V]
         obtain ⟨hw1, hw2⟩ := (Finset.mem_filter.mp he).2
         induction e using Sym2.ind with
         | _ x y =>
-          have hxw1 : x ≠ w₁ := fun h => hw1 (by rw [h]; exact Sym2.mem_mk_left _ _)
-          have hxw2 : x ≠ w₂ := fun h => hw2 (by rw [h]; exact Sym2.mem_mk_left _ _)
-          have hyw1 : y ≠ w₁ := fun h => hw1 (by rw [h]; exact Sym2.mem_mk_right _ _)
-          have hyw2 : y ≠ w₂ := fun h => hw2 (by rw [h]; exact Sym2.mem_mk_right _ _)
-          simp [eS, equivSplit2, hxw1, hxw2, hyw1, hyw2]
-      rw [hp1, hp2, hp0]; ring
-    simp_rw [hterm]
-    have hfactor : ∑ a : Fin n, ∑ b : Fin n,
-          (pw.w a * ∏ x ∈ N₁, U a (ψ x)) * (pw.w b * ∏ x ∈ N₂, U b (ψ x)) *
-            ((∏ x : V', pw.w (ψ x)) * g ψ) =
-        f₁ ψ * f₂ ψ * ((∏ x : V', pw.w (ψ x)) * g ψ) := by
-      dsimp [f₁, f₂]
-      simp_rw [← Finset.sum_mul, ← Finset.mul_sum]
-      rw [← Finset.sum_mul]
-    rw [hfactor]; ring
+          simp only [Sym2.mem_iff, not_or] at hw1 hw2
+          simp [eS, equivSplit2, Ne.symm hw1.1, Ne.symm hw1.2, Ne.symm hw2.1, Ne.symm hw2.2]
+      rw [hp w₁ a (Or.inl rfl) (by simp [eS, equivSplit2]),
+        hp w₂ b (Or.inr rfl) (by simp [eS, equivSplit2, hw₁₂.symm]), hp0]; ring
+    simp only [hterm, ← Finset.sum_mul, ← Finset.mul_sum]
+    ring
   have habs_le : |homDensityKernelW F U hUsymm pw| ≤
-      ∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * |f₁ ψ| * |f₂ ψ| := by
+      ∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * |∑ a, f w₁ a ψ| * |∑ b, f w₂ b ψ| := by
     rw [hker]
-    calc |∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * f₁ ψ * f₂ ψ * g ψ|
-        ≤ ∑ ψ : V' → Fin n, |(∏ x : V', pw.w (ψ x)) * f₁ ψ * f₂ ψ * g ψ| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * |f₁ ψ| * |f₂ ψ| := by
-          refine Finset.sum_le_sum fun ψ _ => ?_
-          have hμ : 0 ≤ ∏ x : V', pw.w (ψ x) := Finset.prod_nonneg fun x _ => pw.nonneg (ψ x)
-          rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg hμ]
-          have hnn : 0 ≤ (∏ x : V', pw.w (ψ x)) * |f₁ ψ| * |f₂ ψ| := by positivity
-          exact mul_le_of_le_one_right hnn (hg_le1 ψ)
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun ψ _ => ?_)
+    rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg (Finset.prod_nonneg fun x _ => pw.nonneg (ψ x))]
+    exact mul_le_of_le_one_right (mul_nonneg (mul_nonneg (Finset.prod_nonneg fun x _ =>
+      pw.nonneg (ψ x)) (abs_nonneg _)) (abs_nonneg _)) (hg_le1 ψ)
   have hcs := weighted_cauchy_schwarz Finset.univ
     (fun ψ : V' → Fin n => ∏ x : V', pw.w (ψ x))
-    (fun ψ => |f₁ ψ|)
-    (fun ψ => |f₂ ψ|)
+    (fun ψ => |∑ a, f w₁ a ψ|) (fun ψ => |∑ b, f w₂ b ψ|)
     (fun ψ _ => Finset.prod_nonneg fun x _ => pw.nonneg (ψ x))
-  have hf1_le : ∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * |f₁ ψ| ^ 2 ≤ tC4W U pw := by
-    simp_rw [sq_abs]
-    exact sum_prod_weight_sq_prod_le_tC4W U hUsymm hUabs pw N₁ (hN₁_card.symm ▸ hdw₁)
-  have hf2_le : ∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * |f₂ ψ| ^ 2 ≤ tC4W U pw := by
-    simp_rw [sq_abs]
-    exact sum_prod_weight_sq_prod_le_tC4W U hUsymm hUabs pw N₂ (hN₂_card.symm ▸ hdw₂)
-  have hf2_nn : 0 ≤ ∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * |f₂ ψ| ^ 2 :=
+  simp only [sq_abs] at hcs
+  have hS : ∀ w, ∀ y, HF.Adj w y → (w = w₁ ∨ w = w₂) → ∑ ψ : V' → Fin n,
+      (∏ x : V', pw.w (ψ x)) * (∑ a, f w a ψ) ^ 2 ≤ max (tP3W U pw) (tC4W U pw) :=
+    fun w y h hw => sq_bound U hUsymm hUabs pw (N w)
+      ⟨⟨y, hne _ _ h hw⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩
+  have hM : 0 ≤ max (tP3W U pw) (tC4W U pw) := le_max_of_le_left (tP3W_nonneg U pw)
+  have h0 : 0 ≤ ∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * (∑ b, f w₂ b ψ) ^ 2 :=
     Finset.sum_nonneg fun ψ _ => mul_nonneg (Finset.prod_nonneg fun x _ => pw.nonneg (ψ x)) (sq_nonneg _)
-  have hsq : |homDensityKernelW F U hUsymm pw| ^ 2 ≤ (tC4W U pw) ^ 2 := by
-    calc |homDensityKernelW F U hUsymm pw| ^ 2
-        ≤ (∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * |f₁ ψ| * |f₂ ψ|) ^ 2 :=
-          pow_le_pow_left₀ (abs_nonneg _) habs_le 2
-      _ ≤ (∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * |f₁ ψ| ^ 2) *
-          (∑ ψ : V' → Fin n, (∏ x : V', pw.w (ψ x)) * |f₂ ψ| ^ 2) := hcs
-      _ ≤ tC4W U pw * tC4W U pw := mul_le_mul hf1_le hf2_le hf2_nn (tC4W_nonneg U pw)
-      _ = (tC4W U pw) ^ 2 := (sq _).symm
-  nlinarith [abs_nonneg (homDensityKernelW F U hUsymm pw), tC4W_nonneg U pw]
-
-lemma triangleFree_deg_dichotomy {V : Type} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (hG : TriangleFree G)
-    (F : Finset (Sym2 V)) (hFsub : F ⊆ G.edgeFinset) (hFne : F.Nonempty) :
-    let HF := subgraphOfEdges G F hFsub
-    let degF : V → ℕ := fun v => (Finset.univ.filter (HF.Adj v)).card
-    (∃ a b : V, HF.Adj a b ∧ degF a = 1 ∧ degF b = 1) ∨
-    (∃ v₁ v₂ : V, v₁ ≠ v₂ ∧ degF v₁ = 1 ∧ degF v₂ = 1 ∧ ¬ HF.Adj v₁ v₂) ∨
-    (∃ w₁ w₂ : V, w₁ ≠ w₂ ∧ 2 ≤ degF w₁ ∧ 2 ≤ degF w₂ ∧ ¬ HF.Adj w₁ w₂) := by
-  intro HF degF
-  by_cases hC1 : ∃ a b : V, HF.Adj a b ∧ degF a = 1 ∧ degF b = 1
-  · exact Or.inl hC1
-  by_cases hC2 : ∃ v₁ v₂ : V, v₁ ≠ v₂ ∧ degF v₁ = 1 ∧ degF v₂ = 1 ∧ ¬ HF.Adj v₁ v₂
-  · exact Or.inr (Or.inl hC2)
-  by_cases hC3 : ∃ w₁ w₂ : V, w₁ ≠ w₂ ∧ 2 ≤ degF w₁ ∧ 2 ≤ degF w₂ ∧ ¬ HF.Adj w₁ w₂
-  · exact Or.inr (Or.inr hC3)
-  exfalso
-  have hHF_tf : TriangleFree HF := fun a b c hab hbc hac =>
-    hG a b c (SimpleGraph.mem_edgeFinset.mp (hFsub hab))
-      (SimpleGraph.mem_edgeFinset.mp (hFsub hbc)) (SimpleGraph.mem_edgeFinset.mp (hFsub hac))
-  have hdeg_pos : ∀ {x y : V}, HF.Adj x y → 1 ≤ degF x := fun {x y} hxy =>
-    Finset.card_pos.mpr ⟨y, Finset.mem_filter.mpr ⟨Finset.mem_univ y, hxy⟩⟩
-  let D₁ := Finset.univ.filter (fun v : V => degF v = 1)
-  let D₂ := Finset.univ.filter (fun v : V => 2 ≤ degF v)
-  have hD1_le1 : D₁.card ≤ 1 := by
-    refine Finset.card_le_one.mpr fun a ha b hb => ?_
-    by_contra hab
-    have hda : degF a = 1 := (Finset.mem_filter.mp ha).2
-    have hdb : degF b = 1 := (Finset.mem_filter.mp hb).2
-    by_cases hadj : HF.Adj a b
-    · exact hC1 ⟨a, b, hadj, hda, hdb⟩
-    · exact hC2 ⟨a, b, hab, hda, hdb, hadj⟩
-  have hD2_clique : ∀ a ∈ D₂, ∀ b ∈ D₂, a ≠ b → HF.Adj a b := by
-    intro a ha b hb hab
-    by_contra hno
-    exact hC3 ⟨a, b, hab, (Finset.mem_filter.mp ha).2, (Finset.mem_filter.mp hb).2, hno⟩
-  have hD2_le2 : D₂.card ≤ 2 := by
-    by_contra hgt
-    have hlt : 2 < D₂.card := by omega
-    obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := Finset.two_lt_card.mp hlt
-    exact hHF_tf a b c (hD2_clique a ha b hb hab) (hD2_clique b hb c hc hbc)
-      (hD2_clique a ha c hc hac)
-  have hmem_D1 : ∀ x : V, (∃ y, HF.Adj x y) → x ∉ D₂ → x ∈ D₁ := by
-    intro x ⟨y, hxy⟩ hnot2
-    have hpos : 1 ≤ degF x := hdeg_pos hxy
-    have hlt2 : ¬ (2 ≤ degF x) := fun h => hnot2 (Finset.mem_filter.mpr ⟨Finset.mem_univ x, h⟩)
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ x, by omega⟩
-  interval_cases hcard : D₂.card
-  · have hD2_empty : D₂ = ∅ := Finset.card_eq_zero.mp hcard
-    obtain ⟨e, heF⟩ := hFne
-    induction e using Sym2.ind with
-    | _ x y =>
-      have hxy : HF.Adj x y := heF
-      have hx1 : x ∈ D₁ := hmem_D1 x ⟨y, hxy⟩ (by simp [hD2_empty])
-      have hy1 : y ∈ D₁ := hmem_D1 y ⟨x, HF.symm.symm _ _ hxy⟩ (by simp [hD2_empty])
-      exact HF.ne_of_adj hxy (Finset.card_le_one.mp hD1_le1 x hx1 y hy1)
-  · obtain ⟨u, hD2_eq⟩ := Finset.card_eq_one.mp hcard
-    have hu_in : u ∈ D₂ := by rw [hD2_eq]; exact Finset.mem_singleton_self u
-    have hdu : 2 ≤ degF u := (Finset.mem_filter.mp hu_in).2
-    have hdu_lt : 1 < (Finset.univ.filter (HF.Adj u)).card := by change 1 < degF u; omega
-    obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp hdu_lt
-    have hua : HF.Adj u a := (Finset.mem_filter.mp ha).2
-    have hub : HF.Adj u b := (Finset.mem_filter.mp hb).2
-    have ha_not2 : a ∉ D₂ := by
-      rw [hD2_eq, Finset.mem_singleton]; exact (HF.ne_of_adj hua).symm
-    have hb_not2 : b ∉ D₂ := by
-      rw [hD2_eq, Finset.mem_singleton]; exact (HF.ne_of_adj hub).symm
-    have ha1 : a ∈ D₁ := hmem_D1 a ⟨u, HF.symm.symm _ _ hua⟩ ha_not2
-    have hb1 : b ∈ D₁ := hmem_D1 b ⟨u, HF.symm.symm _ _ hub⟩ hb_not2
-    exact hab (Finset.card_le_one.mp hD1_le1 a ha1 b hb1)
-  · obtain ⟨u, v, huv, hD2_eq⟩ := Finset.card_eq_two.mp hcard
-    have hu_in : u ∈ D₂ := by rw [hD2_eq]; simp
-    have hv_in : v ∈ D₂ := by rw [hD2_eq]; simp
-    have huv_adj : HF.Adj u v := hD2_clique u hu_in v hv_in huv
-    have hdu : 2 ≤ degF u := (Finset.mem_filter.mp hu_in).2
-    have hdv : 2 ≤ degF v := (Finset.mem_filter.mp hv_in).2
-    have hnu_pos : 0 < ((Finset.univ.filter (HF.Adj u)).erase v).card := by
-      have hv_mem : v ∈ Finset.univ.filter (HF.Adj u) :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ v, huv_adj⟩
-      rw [Finset.card_erase_of_mem hv_mem]; change 0 < degF u - 1; omega
-    obtain ⟨a, ha⟩ := Finset.card_pos.mp hnu_pos
-    rcases Finset.mem_erase.mp ha with ⟨hav, ha_filt⟩
-    have hua : HF.Adj u a := (Finset.mem_filter.mp ha_filt).2
-    have hau : a ≠ u := (HF.ne_of_adj hua).symm
-    have ha1 : a ∈ D₁ := hmem_D1 a ⟨u, HF.symm.symm _ _ hua⟩ (by rw [hD2_eq]; simp [hau, hav])
-    have hnv_pos : 0 < ((Finset.univ.filter (HF.Adj v)).erase u).card := by
-      have hu_mem : u ∈ Finset.univ.filter (HF.Adj v) :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ u, HF.symm.symm _ _ huv_adj⟩
-      rw [Finset.card_erase_of_mem hu_mem]; change 0 < degF v - 1; omega
-    obtain ⟨b, hb⟩ := Finset.card_pos.mp hnv_pos
-    rcases Finset.mem_erase.mp hb with ⟨hbu, hb_filt⟩
-    have hvb : HF.Adj v b := (Finset.mem_filter.mp hb_filt).2
-    have hbv : b ≠ v := (HF.ne_of_adj hvb).symm
-    have hb1 : b ∈ D₁ := hmem_D1 b ⟨v, HF.symm.symm _ _ hvb⟩ (by rw [hD2_eq]; simp [hbu, hbv])
-    have hab_eq : a = b := Finset.card_le_one.mp hD1_le1 a ha1 b hb1
-    subst hab_eq
-    exact hHF_tf u v a huv_adj hvb hua
+  have := pow_le_pow_left₀ (abs_nonneg _) habs_le 2
+  nlinarith [abs_nonneg (homDensityKernelW F U hUsymm pw), mul_le_mul (hS _ _ ha₁ (Or.inl rfl)) (hS _ _ ha₂ (Or.inr rfl)) h0 hM]
 
 lemma abs_homDensityKernelW_le {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (hG : TriangleFree G)
@@ -1831,14 +1139,23 @@ lemma abs_homDensityKernelW_le {V : Type} [Fintype V] [DecidableEq V]
     {n : ℕ} (U : Fin n → Fin n → ℝ) (hUsymm : ∀ i j, U i j = U j i)
     (hUabs : ∀ i j, |U i j| ≤ 1) (pw : ProbWeight n) (hUzero : tK2W U pw = 0) :
     |homDensityKernelW F U hUsymm pw| ≤ max (tP3W U pw) (tC4W U pw) := by
-  rcases triangleFree_deg_dichotomy G hG F hFsub hFne with
-    ⟨u, v, huv, hdu, hdv⟩ | ⟨v₁, v₂, hv₁₂, hdv₁, hdv₂, hno⟩ | ⟨w₁, w₂, hw₁₂, hdw₁, hdw₂, hno⟩
-  · rw [abs_homDensityKernelW_case1 G F hFsub U hUsymm pw hUzero huv hdu hdv, abs_zero]
-    exact le_trans (tP3W_nonneg U pw) (le_max_left _ _)
-  · exact le_trans (abs_homDensityKernelW_case2 G F hFsub U hUsymm hUabs pw hv₁₂ hdv₁ hdv₂ hno)
-      (le_max_left _ _)
-  · exact le_trans (abs_homDensityKernelW_case3 G F hFsub U hUsymm hUabs pw hw₁₂ hdw₁ hdw₂ hno)
-      (le_max_right _ _)
+  let HF := subgraphOfEdges G F hFsub
+  have tri : ∀ a b c, HF.Adj a b → HF.Adj b c → ¬ HF.Adj a c := fun a b c h1 h2 h3 =>
+    hG a b c (SimpleGraph.mem_edgeFinset.mp (hFsub h1)) (SimpleGraph.mem_edgeFinset.mp (hFsub h2))
+      (SimpleGraph.mem_edgeFinset.mp (hFsub h3))
+  obtain ⟨e, he⟩ := hFne
+  induction e using Sym2.ind with
+  | _ x y =>
+  by_cases h : ∃ w₁ w₂ a₁ a₂, w₁ ≠ w₂ ∧ HF.Adj w₁ a₁ ∧ HF.Adj w₂ a₂ ∧ ¬ HF.Adj w₁ w₂
+  · obtain ⟨w₁, w₂, a₁, a₂, h12, h1, h2, h3⟩ := h
+    exact abs_homDensityKernelW_case23 G F hFsub U hUsymm hUabs pw h12 h1 h2 h3
+  push Not at h
+  have hxy : HF.Adj x y := he
+  rw [abs_homDensityKernelW_case1 G F hFsub U hUsymm pw hUzero hxy
+    (fun z hz => by_contra fun hzy => tri z x y (HF.adj_symm hz) hxy (h z y x x hzy (HF.adj_symm hz) (HF.adj_symm hxy)))
+    (fun z hz => by_contra fun hzx => tri x y z hxy hz (h x z y y (Ne.symm hzx) hxy (HF.adj_symm hz))),
+    abs_zero]
+  exact le_max_of_le_left (tP3W_nonneg U pw)
 
 lemma local_G_lower_bound {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (hG : TriangleFree G)
@@ -1855,26 +1172,14 @@ lemma local_G_lower_bound {V : Type} [Fintype V] [DecidableEq V]
     dsimp [U]; rw [abs_le]
     exact ⟨by linarith [W.nonneg i j], by linarith [W.le_one i j]⟩
   have hUzero : tK2W U pw = 0 := by
-    unfold tK2W U
-    have h1 : ∑ i : Fin n, ∑ j : Fin n, pw.w i * pw.w j * (W.W i j - p) =
-        tK2W W.W pw - p * ∑ i : Fin n, ∑ j : Fin n, pw.w i * pw.w j := by
-      unfold tK2W
-      simp_rw [mul_sub, Finset.sum_sub_distrib, Finset.mul_sum]
-      congr 1; refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-    have hone : ∑ i : Fin n, ∑ j : Fin n, pw.w i * pw.w j = 1 := by
-      simp_rw [← Finset.mul_sum, pw.sum_eq_one, mul_one]; exact pw.sum_eq_one
-    rw [h1, hone, mul_one]; change p - p = 0; ring
+    simp only [p, tK2W, U, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum,
+      pw.sum_eq_one, mul_one, one_mul, sub_self]
   let γ := tC4W W.W pw - p ^ 4
-  have hP3_le : 2 * p ^ 2 * tP3W U pw ≤ γ := tC4W_sub_p4_ge_two_p2_tP3W W pw
-  have hγ_nn : 0 ≤ γ := le_trans (mul_nonneg (by positivity) (tP3W_nonneg U pw)) hP3_le
+  obtain ⟨hP3_le, hC4⟩ : 2 * p ^ 2 * tP3W U pw ≤ γ ∧ tC4W U pw ≤ 4 * γ := C4_bounds W pw
+  have hP3_nn := tP3W_nonneg U pw
   have hP3_bound : tP3W U pw ≤ 12 * γ := by
-    have h2p2 : (1 : ℝ) / 8 ≤ 2 * p ^ 2 := by nlinarith
-    have hP3_nn := tP3W_nonneg U pw
-    nlinarith
-  have hC4_bound : tC4W U pw ≤ 12 * γ := by
-    have h1 := tC4W_U_le_three_div_p_gamma W pw hp0
-    have h3p : 3 / p ≤ 12 := by rw [div_le_iff₀ hp0]; linarith
-    nlinarith
+    nlinarith [mul_le_mul_of_nonneg_right (show (1 : ℝ) / 8 ≤ 2 * p ^ 2 by nlinarith) hP3_nn]
+  have hC4_bound : tC4W U pw ≤ 12 * γ := by nlinarith
   have hmax_le : max (tP3W U pw) (tC4W U pw) ≤ 12 * γ := max_le hP3_bound hC4_bound
   rw [homDensityW_expand G W pw]
   have hmem_empty : (∅ : Finset (Sym2 V)) ∈ G.edgeFinset.powerset := Finset.empty_mem_powerset _
@@ -2346,7 +1651,7 @@ lemma dense_weighted_bound {V : Type} [Fintype V] [DecidableEq V]
   have hp0 : 0 < p := by linarith
   have hp_le1 : p ≤ 1 := tK2W_le_one W pw
   have hγ_nn : 0 ≤ γ := by
-    have h1 := tC4W_sub_p4_ge_two_p2_tP3W W pw
+    have h1 := (C4_bounds W pw).1
     exact le_trans (mul_nonneg (by positivity) (tP3W_nonneg _ pw)) h1
   have hK2k : (tC4W W.W pw) ^ (k ^ 2) ≤ homDensityW (completeBipartite (2 * k) (2 * k)) W pw :=
     homDensityW_K2k_ge W pw k

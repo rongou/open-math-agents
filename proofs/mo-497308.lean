@@ -15,19 +15,17 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_497308.main) := by
   have hf : ContDiffOn ℝ ∞ f U := by
     simpa [f, Function.comp_def] using
       hF.comp (contDiffOn_const.prodMk contDiffOn_id)
-        (by intro x hx; exact ⟨(show (1 : ℝ) ∈ Icc 0 1 by norm_num), hx⟩)
-  have hb := (hbij 1 (by norm_num : (1 : ℝ) ∈ Icc 0 1)).1
+        (by intro x hx; exact ⟨by norm_num, hx⟩)
+  have hb := (hbij 1 (by norm_num)).1
   have eq := lintegral_abs_det_fderiv_eq_addHaar_image volume ho.measurableSet (fun x hx => ((hf.differentiableOn (by simp) x hx).differentiableAt (ho.mem_nhds hx)).hasFDerivAt.hasFDerivWithinAt) hb.injOn
   have he : ∀ x ∈ U, ENNReal.ofReal |(fderiv ℝ f x).det| = 2 := by
     intro x hx
-    have hh : (fderiv ℝ f x).det = 2 := by simpa [f] using hpull x hx
-    norm_num [hh]
+    norm_num [show (fderiv ℝ f x).det = 2 by simpa [f] using hpull x hx]
   rw [setLIntegral_congr_fun ho.measurableSet he, hb.image_eq] at eq
   simp only [lintegral_const, Measure.restrict_apply_univ] at eq
-  have hpos : 0 < (MeasureTheory.volume : Measure Plane) U :=
-    IsOpen.measure_pos volume ho ⟨0, Metric.mem_ball_self one_pos⟩
-  have hfin : (MeasureTheory.volume : Measure Plane) U ≠ ⊤ :=
-    (measure_ball_lt_top (μ := volume) (x := (0 : Plane)) (r := 1)).ne
+  have hpos : 0 < volume U := ho.measure_pos volume ⟨0, Metric.mem_ball_self one_pos⟩
+  have hfin : volume U ≠ ⊤ := (measure_ball_lt_top (μ := volume) (x := (0 : Plane)) (r := 1)).ne
   have hlt : (1 : ENNReal) * volume U < 2 * volume U :=
     ENNReal.mul_lt_mul_left hpos.ne' hfin (by norm_num)
   exact (ne_of_lt hlt) (by simpa using eq.symm)
+

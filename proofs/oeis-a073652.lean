@@ -6,34 +6,7 @@ import Mathlib.Tactic.NormNum.Prime
 namespace OMA.A073652Certificate
 
 -- Lucas certificates for the large primes in the recursive factorization.
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-lemma prime214499 : Nat.Prime 214499 := by
-  refine lucas_primality 214499 (2 : ZMod 214499) ?_ (fun q hq hd => ?_)
-  · rw [show 214499-1 = 214498 by decide]
-    reduce_mod_char
-  · rw [show 214499-1 = ([2 ^ 1, 23 ^ 1, 4663 ^ 1] : List ℕ).prod by norm_num] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · have e := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      rw [show (214499-1)/2 = 107249 by decide]
-      have h : (2 : ZMod 214499) ^ 107249 = 214498 := by reduce_mod_char
-      rw [h]
-      decide
-    · have e := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      rw [show (214499-1)/23 = 9326 by decide]
-      have h : (2 : ZMod 214499) ^ 9326 = 185594 := by reduce_mod_char
-      rw [h]
-      decide
-    · have e := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      rw [show (214499-1)/4663 = 46 by decide]
-      have h : (2 : ZMod 214499) ^ 46 = 179606 := by reduce_mod_char
-      rw [h]
-      decide
+lemma prime214499 : Nat.Prime 214499 := by norm_num
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in

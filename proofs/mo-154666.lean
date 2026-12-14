@@ -2,12 +2,7 @@ import OMAStatements.S_mo_154666
 import Mathlib
 open OMA.S_mo_154666 Filter Topology
 private theorem lower (x : ℝ) (h : x ≤ 1) (m : ℕ) : 1 - m*x ≤ (1-x)^m := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ, Nat.cast_succ]
-    have H := mul_le_mul_of_nonneg_right ih (sub_nonneg.mpr h)
-    nlinarith [mul_nonneg (Nat.cast_nonneg m : 0 ≤ (m:ℝ)) (sq_nonneg x)]
+  simpa [sub_eq_add_neg] using one_add_mul_le_pow (a := -x) (by linarith) m
 theorem OMA.solution : type_of% @OMA.S_mo_154666.main := by
   intro hc
   have he := (tendsto_order.mp hc).2 (3/4) (by norm_num)

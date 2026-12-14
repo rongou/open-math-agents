@@ -852,12 +852,6 @@ theorem site_hooks {M : Type*} [CommGroup M] (l : Coeff → M) {n : ℕ} (p : Na
     Nat.cast_sub (show 1 ≤ (rows p)[i]?.getD 0 - j by omega)]
   congr 3 <;> ring
 
-theorem companion_site_hooks {M : Type*} [CommGroup M] (l : Coeff → M) {n : ℕ} (p : Nat.Partition n) :
-    (∏ b ∈ OMA.S_mo_375271.cells p,
-        l (OMA.S_mo_375271.weight1 p b)*l (OMA.S_mo_375271.weight2 p b)) =
-      tangentWeight l OMA.S_mo_375271.t2 OMA.S_mo_375271.t1
-        (contents OMA.S_mo_375271.t2 OMA.S_mo_375271.t1 0 (OMA.S_mo_375271.rows p)) :=
-  site_hooks l p
 end CornerResidues
 end
 
@@ -1014,11 +1008,6 @@ private theorem row_size {n : ℕ} (p : Nat.Partition n) : (rows p).sum=n := by
 
 noncomputable def addNodes {n : ℕ} (p : Nat.Partition n) := (rowOuter none 0 (rows p)).toFinset
 noncomputable def remNodes {n : ℕ} (p : Nat.Partition n) := (rowInner 0 (rows p)).toFinset
-
-theorem site_up_total {n : ℕ} (p : Nat.Partition n) :
-    ∑ x ∈ addNodes p, residue (addNodes p) (remNodes p) x = 1 := by
-  obtain ⟨na,nb,_⟩ := site_valid p
-  exact up_total _ _ (corner_count t2 t1 (rows p) na nb)
 
 theorem site_down_total {n : ℕ} (hn : 0<n) (p : Nat.Partition n) :
     ∑ y ∈ remNodes p, residue (remNodes p) (addNodes p) y = (n:Coeff)*t2*t1 := by
@@ -1414,16 +1403,6 @@ theorem growth_sum {n : ℕ} (f : Nat.Partition (n+1) → Coeff) :
   rw [←edge_mass (n:=n) ⟨p,x⟩]
   exact mul_assoc .. 
 
-/-- The hook masses sum to one at every size over the exact rational function field. -/
-theorem mass_sum (n : ℕ) : ∑ p : Nat.Partition n, shapeMass p = 1 := by
-  induction n with
-  | zero =>
-    simp [shapeMass,siteDen,cells,rows]
-  | succ n ih =>
-    have h := growth_sum (n:=n) (fun _ => 1)
-    have up (p : Nat.Partition n) : (∑ x : ↥(addNodes p), residue (addNodes p) (remNodes p) x) = 1 :=
-      (sum_coe_sort (addNodes p) (residue (addNodes p) (remNodes p))).trans (site_up_total p)
-    simpa only [mul_one,up,ih] using h
 end CornerResidues
 end
 
@@ -1484,24 +1463,6 @@ theorem corner_product (u v : R) (rs : List ℕ) :
   rw [show (PartitionCorners.boxes logLin u v 0 rs).toMul = cells u v 0 rs from boxes_product ..]
   have hz : linear (0:R) = 1 := Units.ext (by simp)
   simp [hz]
-
-noncomputable def residual (c u v : R) : PowerSeries R :=
-  -(X^2 * (((linear (c+u) * linear (c+v))⁻¹ : (PowerSeries R)ˣ) : PowerSeries R))
-
-/-- Selecting k distinct cells introduces k factors u*v, including when either parameter vanishes. -/
-theorem subset_expansion {ι : Type*} (S : Finset ι) (content : ι → R) (u v : R) :
-    ∏ i ∈ S, (cell (content i) u v : PowerSeries R) =
-      ∑ T ∈ S.powerset, C (u*v)^T.card * ∏ i ∈ T, residual (content i) u v := by
-  classical
-  have h (i : ι) : (cell (content i) u v : PowerSeries R) =
-      1 + C (u*v) * residual (content i) u v := by
-    rw [cell_eq]
-    simp [residual, sub_eq_add_neg, mul_assoc]
-  simp_rw [h]
-  rw [Finset.prod_one_add]
-  apply Finset.sum_congr rfl
-  intro T _
-  simp [Finset.prod_mul_distrib]
 
 end GrowthFactors
 end
@@ -1772,16 +1733,6 @@ theorem history_polynomial (n : ℕ) (P : HistoryPoly) :
     intro p cs perm
     exact (eliminate_head_correct p P perm).symm
 
-/-- A symmetric polynomial observable of the final box contents has a polynomial
-hook-weighted expectation, with the polynomial given by repeated moment elimination. -/
-theorem hook_polynomial {n : ℕ} (P : HistoryPoly)
-    (symm : ∀ p : Nat.Partition n, ∀ cs : List Coeff, cs.Perm (contents t2 t1 0 (rows p)) →
-        historyEval cs P = historyEval (contents t2 t1 0 (rows p)) P) :
-    (∑ p : Nat.Partition n, shapeMass p*historyEval (contents t2 t1 0 (rows p)) P) =
-    algebraMap Axes Coeff (integrateHistory n P) := by
-  rw [←path_forget n (fun p => historyEval (contents t2 t1 0 (rows p)) P),←history_polynomial]
-  exact path_congr _ _ _ fun p cs h => (symm p cs h).symm
-
 end CornerResidues
 end
 
@@ -1886,7 +1837,6 @@ end
 
 section
 /-! Exact finite-degree reductions for the two partition denominator questions. -/
-
 
 section
 open scoped BigOperators PowerSeries
@@ -2157,134 +2107,12 @@ section
 open scoped BigOperators PowerSeries
 open OMA.S_mo_375271
 namespace DrewPartition
-noncomputable def centered (phi : PowerSeries ℚ) :=
-  phi - PowerSeries.C (PowerSeries.constantCoeff phi)
-
-noncomputable def mark {n : ℕ} (p : Nat.Partition n) (q : InnerPartitions p) (phi : PowerSeries ℚ) :=
-  ∑ i, ∑ b ∈ cells (q i), atWeight (location b) phi
-
-theorem mark_split {n : ℕ} (p : Nat.Partition n) (q : InnerPartitions p) (phi : PowerSeries ℚ) :
-    mark p q phi = mark p q (centered phi) +
-    algebraMap ℚ (PowerSeries Coeff) ((n : ℚ)*PowerSeries.constantCoeff phi) := by
-  unfold mark centered
-  simp only [map_sub,Finset.sum_sub_distrib]
-  have hc (w : Coeff) (r : ℚ) : atWeight w (PowerSeries.C r)=algebraMap ℚ (PowerSeries Coeff) r := by
-    simpa [PowerSeries.algebraMap_apply] using (atWeight w).map_rat_algebraMap r
-  simp only [hc,Finset.sum_const,card_cells,nsmul_eq_mul,← Finset.sum_mul,← Nat.cast_sum,sum_rows,map_mul,map_natCast]
-  abel
-
-theorem mark_zero {n : ℕ} (p : Nat.Partition n) (q : InnerPartitions p) {phi : PowerSeries ℚ}
-    (zero : PowerSeries.constantCoeff phi=0) : PowerSeries.X ∣ mark p q phi := by
-  apply PowerSeries.X_dvd_iff.mpr
-  unfold mark
-  simp [←PowerSeries.coeff_zero_eq_constantCoeff_apply, atWeight,PowerSeries.coeff_rescale,
-    PowerSeries.coeff_map,PowerSeries.coeff_zero_eq_constantCoeff_apply phi,zero]
-
-theorem high_exponents_vanish (n k : ℕ) (phi psi g : PowerSeries ℚ) (g0 : PowerSeries.coeff 0 g=0)
-    (g1 : PowerSeries.coeff 1 g≠0) (zero : PowerSeries.constantCoeff phi=0) (large : 2*n<k) :
-    constantTerm n k phi psi g=0 := by
-  rw [constant_regular _ _ _ _ _ g0 g1]
-  simp only [map_sum]
-  apply Finset.sum_eq_zero
-  intro p _
-  apply Finset.sum_eq_zero
-  intro q _
-  apply (PowerSeries.X_pow_dvd_iff (n:=k)).mp _ _ large
-  unfold regularTerm
-  exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (pow_dvd_pow_of_dvd (mark_zero p q zero) _) _) _
-
-noncomputable def binomialWeight (n k j : ℕ) (phi : PowerSeries ℚ) : ℚ :=
-  ((n : ℚ)*PowerSeries.constantCoeff phi)^(k-j)*(k.choose j : ℚ)
-
-private theorem term_expansion {n : ℕ} (p : Nat.Partition n) (q : InnerPartitions p)
-    (k : ℕ) (phi psi g : PowerSeries ℚ) : regularTerm p q k phi psi g =
-    ∑ j ∈ Finset.range (k+1), algebraMap ℚ (PowerSeries Coeff) (binomialWeight n k j phi) *
-      regularTerm p q j (centered phi) psi g := by
-  unfold regularTerm
-  rw [← mark.eq_def p q phi]
-  simp_rw [← mark.eq_def p q (centered phi)]
-  rw [mark_split p q phi,add_pow,Finset.mul_sum,Finset.sum_mul]
-  apply Finset.sum_congr rfl
-  intro j _
-  simp only [binomialWeight,map_mul,map_pow,map_natCast]
-  ring
-
-theorem exponent_expansion (n k : ℕ) (phi psi gamma : PowerSeries ℚ) (g0 : PowerSeries.coeff 0 gamma=0)
-    (g1 : PowerSeries.coeff 1 gamma≠0) :
-    constantTerm n k phi psi gamma = ∑ j ∈ Finset.range (k+1),
-      algebraMap ℚ Coeff (binomialWeight n k j phi) * constantTerm n j (centered phi) psi gamma := by
-  simp_rw [constant_regular n _ _ psi gamma g0 g1]
-  simp only [map_sum,Finset.mul_sum]
-  rw [Finset.sum_comm (s:=Finset.range (k+1))]
-  apply Finset.sum_congr rfl
-  intro p _
-  rw [Finset.sum_comm (s:=Finset.range (k+1))]
-  apply Finset.sum_congr rfl
-  intro q _
-  rw [term_expansion, map_sum]
-  apply Finset.sum_congr rfl
-  intro j _
-  simp [PowerSeries.algebraMap_apply,PowerSeries.coeff_C_mul]
 
 end DrewPartition
 
 namespace DrewPartition
-theorem form_zero : hasRequiredForm 0 := by
-  refine ⟨0,0,?_⟩
-  simp
-
-private theorem form_add {x y : Coeff} (hx : hasRequiredForm x) (hy : hasRequiredForm y) :
-    hasRequiredForm (x+y) := by
-  obtain ⟨a,b,rfl⟩:=hx
-  obtain ⟨c,d,rfl⟩:=hy
-  refine ⟨a+c,b+d,?_⟩
-  rw [← add_div]
-  push_cast
-  ring
-
-private theorem form_scale (r : ℚ) {x : Coeff} (hx : hasRequiredForm x) :
-    hasRequiredForm (algebraMap ℚ Coeff r * x) := by
-  obtain ⟨a,b,rfl⟩:=hx
-  refine ⟨r*a,r*b,?_⟩
-  rw [← mul_div_assoc]
-  push_cast
-  change ((r : Coeff) * _) / _ = _
-  ring
-
-private theorem form_sum {ι : Type*} (s : Finset ι) (f : ι → Coeff) (h : ∀ i∈s,hasRequiredForm (f i)) :
-    hasRequiredForm (∑ i∈s,f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using form_zero
-  | insert x s hx ih => rw [Finset.sum_insert hx]; exact form_add (h _ (Finset.mem_insert_self ..))
-                           (ih (fun j hj => h j (Finset.mem_insert_of_mem hj)))
-
-theorem sufficient_bounded_centered_tests
-    (hp : ∀ (n j : ℕ), 0<n → j≤2*n → ∀ phi psi g : Polynomial ℚ,
-      phi.natDegree≤2*n → phi.coeff 0=0 → psi.natDegree≤2*n → g.natDegree≤2*n+1 →
-      g.coeff 0=0 → g.coeff 1≠0 → hasRequiredForm (constantTerm n j phi psi g)) :
-    type_of% @OMA.S_mo_375271.main := by
-  intro n k hn phi psi g g0 g1
-  change hasRequiredForm _
-  rw [exponent_expansion n k phi psi g g0 g1]
-  apply form_sum
-  intro j _
-  apply form_scale
-  have z : PowerSeries.constantCoeff (centered phi)=0 := by simp [centered]
-  by_cases small : j ≤ 2*n
-  · rw [constant_polynomial_input n j (centered phi) psi g g0 g1]
-    apply hp n j hn small
-    · exact Nat.le_of_lt_succ (PowerSeries.natDegree_trunc_lt _ _)
-    · simp [PowerSeries.coeff_trunc,PowerSeries.coeff_zero_eq_constantCoeff_apply,z]
-    · exact Nat.le_of_lt_succ (PowerSeries.natDegree_trunc_lt _ _)
-    · exact Nat.le_of_lt_succ (PowerSeries.natDegree_trunc_lt _ _)
-    · simp [PowerSeries.coeff_trunc,g0]
-    · simpa [PowerSeries.coeff_trunc] using g1
-  · rw [high_exponents_vanish n j _ psi g g0 g1 z (by omega)]
-    exact form_zero
 
 end DrewPartition
-
 
 end
 
@@ -2339,28 +2167,6 @@ theorem coefficient_regular (n : ℕ) (f : MvPolynomial (Fin n) ℚ) (g : PowerS
   simp only [← Finset.mul_sum,← map_sum,coeff_single_mul,one_mul]
   change ((↑(∑ p : Nat.Partition n, ∑ q : InnerPartitions p, regular p q f g) : Series)).coeff _=_
   rw [PowerSeries.coeff_coe,show k-(-2*(n : ℤ))=k+2*n by ring]
-
-theorem coefficient_polynomial_input (n : ℕ) (f : MvPolynomial (Fin n) ℚ)
-    (g : PowerSeries ℚ) (g0 : PowerSeries.coeff 0 g=0) (g1 : PowerSeries.coeff 1 g≠0) (k : ℤ) :
-    coefficient n f g k = coefficient n f (PowerSeries.trunc ((k+2*(n : ℤ)).toNat+2) g) k := by
-  let d := (k+2*(n : ℤ)).toNat
-  let t : PowerSeries ℚ := PowerSeries.trunc (d+2) g
-  have same : Agree (d+2) g t := by
-    intro i hi
-    simp only [t,Polynomial.coeff_coe,PowerSeries.coeff_trunc,if_pos hi]
-  have z : PowerSeries.coeff 0 t=0 := (same 0 (by omega)).symm.trans g0
-  have o : PowerSeries.coeff 1 t≠0 := by rwa [← same 1 (by omega)]
-  change coefficient n f g k=coefficient n f t k
-  rw [coefficient_regular n f g g0 g1 k,coefficient_regular n f t z o k]
-  split
-  · rfl
-  · have e : (k+2*(n : ℤ)).natAbs=d := by dsimp [d]; omega
-    rw [e]
-    apply agree_sum (N:=d+1) _ (fun p _ => agree_sum _ (fun q _ => ?_)) _ (by omega)
-    unfold regular
-    apply agree_mul (fun _ _ => rfl)
-    exact agree_prod _ (fun i _ => agree_prod _ (fun b _ =>
-      agree_mul (agree_normalized same _) (agree_normalized same _)))
 
 end General
 end DrewPartition
@@ -2425,8 +2231,6 @@ private theorem mark_factor {n : ℕ} (p : Nat.Partition n) (φ ψ g : PowerSeri
     mul_inv_rev,←Finset.prod_inv_distrib,map_mul]
   ring
 
-noncomputable abbrev lifted : Subring (PowerSeries Coeff) := (PowerSeries.map (algebraMap Axes Coeff)).range
-
 noncomputable def shiftedLift (n : ℕ) (φ ψ : PowerSeries ℚ) (k : ℕ) (shift : Axes)
     (h : (PowerSeries ℚ)ˣ) : PowerSeries Axes :=
   PowerSeries.mk (fun d => (algebraMap ℚ Axes (n.factorial : ℚ)⁻¹) *
@@ -2458,9 +2262,6 @@ theorem singleLift_eq {n : ℕ} (φ ψ g : PowerSeries ℚ) (g1 : PowerSeries.co
   simp_rw [mark_factor _ _ _ _ g1]
   exact shiftedLift_eq n φ ψ k 0 (unitGenus g g1)
 
-theorem marked_single {n : ℕ} (φ ψ g : PowerSeries ℚ) (g1 : PowerSeries.coeff 1 g≠0) (k : ℕ) :
-    PowerSeries.C ((t1*t2)^n) * (∑ p : Nat.Partition n, shapeMark p φ ^ k * shapeFactor p ψ g) ∈ lifted :=
-  ⟨singleLift n φ ψ g g1 k,singleLift_eq φ ψ g g1 k⟩
 end CornerResidues
 end
 
@@ -2512,26 +2313,6 @@ theorem outer_lift_with {n : ℕ} (p : Nat.Partition n) (k : ℕ) (φ ψ g : Pow
   rw [factor,←prod_mul_distrib]
   exact B.prod_mem fun i _ => single i _
 
-theorem outer_lift {n : ℕ} (p : Nat.Partition n) (k : ℕ) (φ ψ g : PowerSeries ℚ)
-    (g1 : PowerSeries.coeff 1 g≠0) :
-    PowerSeries.C ((t1*t2)^n) * ∑ q : InnerPartitions p, regularTerm p q k φ ψ g ∈ lifted :=
-  outer_lift_with p k φ ψ g lifted
-    (fun r => ⟨algebraMap ℚ (PowerSeries Axes) r,RingHom.map_rat_algebraMap _ _⟩)
-    (fun _ j => marked_single φ ψ g g1 j)
-
-/-- For the site's exact constant term, all possible poles lie on the two
-coordinate axes and their orders are at most n. -/
-theorem axes_only (n k : ℕ) (φ ψ g : PowerSeries ℚ) (g0 : PowerSeries.coeff 0 g=0)
-    (g1 : PowerSeries.coeff 1 g≠0) :
-    ∃ P : Axes, (t1*t2)^n * constantTerm n k φ ψ g = algebraMap Axes Coeff P := by
-  classical
-  have lift : PowerSeries.C ((t1*t2)^n) *
-      (∑ p : Nat.Partition n, ∑ q : InnerPartitions p, regularTerm p q k φ ψ g) ∈ lifted := by
-    rw [mul_sum]
-    exact lifted.sum_mem fun p _ => outer_lift p k φ ψ g g1
-  obtain ⟨s,hs⟩ := lift
-  refine ⟨PowerSeries.coeff (2*n) s,?_⟩
-  rw [constant_regular n k φ ψ g g0 g1,←PowerSeries.coeff_C_mul,←hs,PowerSeries.coeff_map]
 end CornerResidues
 end
 
@@ -2839,12 +2620,6 @@ theorem sharp_iff (n k : ℕ) (φ ψ g : PowerSeries ℚ) (g0 : PowerSeries.coef
     have rational (r : ℚ) : algebraMap Axes Coeff (C r)=(r:Coeff) := RingHom.map_rat_algebraMap _ _
     rw [mul_comm,(eq_div_iff axis_product_ne).mp h]
     simp only [map_add,map_mul,map_pow,rational,t1,t2]
-/-- Once all but one axis factor cancel, the original follows for any inputs.
-The all-input bound already gives the complete size-one case. -/
-theorem size_one (k : ℕ) (φ ψ g : PowerSeries ℚ) (g0 : PowerSeries.coeff 0 g=0)
-    (g1 : PowerSeries.coeff 1 g≠0) :
-    DrewPartition.hasRequiredForm (constantTerm 1 k φ ψ g) :=
-  (sharp_iff 1 k φ ψ g g0 g1).mp (by simpa using axes_only 1 k φ ψ g g0 g1)
 end PartitionCriterion
 end
 
@@ -3211,11 +2986,6 @@ private theorem normalize_shape {n : ℕ} (p : Nat.Partition n) (ψ g : PowerSer
     map_prod,mul_inv_rev,←Finset.prod_inv_distrib,map_mul]
   ring
 
-theorem oneBasedLift (n : ℕ) (ψ g : PowerSeries ℚ) (g1 : PowerSeries.coeff 1 g≠0) :
-    PowerSeries.C ((t1*t2)^n) * (∑ p : Nat.Partition n, oneBasedShape p ψ g) ∈ lifted := by
-  simp_rw [normalize_shape _ _ _ g1]
-  exact ⟨_, shiftedLift_eq n 0 ψ 0 (MvPolynomial.X 0+MvPolynomial.X 1) (unitGenus g g1)⟩
-
 private theorem eval_one_at (ψ : Polynomial ℚ) (c : Coeff) :
     ψ.eval₂ (algebraMap ℚ (PowerSeries Coeff)) (atWeight c PowerSeries.X) = atWeight c ψ := by
   let h := (atWeight c).comp Polynomial.coeToPowerSeries.ringHom
@@ -3282,21 +3052,6 @@ theorem connected_series_eq (n : ℕ) (ψ : Polynomial ℚ) (g : PowerSeries ℚ
         General.regular p q (diagonal n ψ) g := by
   simp only [connectedSeries,map_sum,outer_series_eq,←mul_sum]
 
-/-- For both signs of the requested exponent and all symmetric inputs,
-the complete coefficient has poles only on the two axes, of order at most n. -/
-theorem coefficient_axes_only (n : ℕ) (f : LabelRing n) (sym : f.IsSymmetric) (g : PowerSeries ℚ)
-    (g0 : PowerSeries.coeff 0 g=0) (g1 : PowerSeries.coeff 1 g≠0) (d : ℤ) :
-    ∃ P : Axes, (t1*t2)^n * coefficient n f g d=algebraMap Axes Coeff P := by
-  apply diagonal_suffices n g d _ _ f sym
-  intro ψ
-  let s := connectedSeries n ψ g g1
-  have eq := connected_series_eq n ψ g g1
-  rw [General.coefficient_regular n _ g g0 g1 d]
-  split
-  · exact ⟨0,by rw [mul_zero,map_zero]⟩
-  · refine ⟨PowerSeries.coeff (d+2*(n:ℤ)).natAbs s,?_⟩
-    rw [←PowerSeries.coeff_C_mul,←eq,PowerSeries.coeff_map]
-
 end PartitionBridge
 end
 
@@ -3362,13 +3117,6 @@ theorem shared_iff :
     apply IsFractionRing.injective Axes Coeff
     rw [signed_coeff _ _ _ h0 h1,map_mul,map_pow,axis_map,pow_succ,mul_assoc,hp]
 
-theorem both_size_one :
-    (∀ (f : LabelRing 1), f.IsSymmetric → ∀ (g : PowerSeries ℚ), PowerSeries.coeff 0 g=0 →
-      PowerSeries.coeff 1 g≠0 → ∀ d : ℤ, ∃ P : Axes, t1*t2*coefficient 1 f g d=algebraMap Axes Coeff P) ∧
-    (∀ (k : ℕ) (φ ψ g : PowerSeries ℚ), PowerSeries.coeff 0 g=0 → PowerSeries.coeff 1 g≠0 →
-      hasRequiredForm (OMA.S_mo_375271.constantTerm 1 k φ ψ g)) :=
-  ⟨fun f h g h0 h1 d => by simpa using coefficient_axes_only 1 f h g h0 h1 d,
-   PartitionCriterion.size_one⟩
 end PartitionBridge
 end
 
@@ -3387,23 +3135,6 @@ theorem one_factor (p : R[X]) (t h : R) : C t ∣ change p t h := by
     rw [eval_map]; rfl
   rw [eq,eq,comp_X] at diff
   exact (show C t ∣ C (t*h) by rw [map_mul]; exact dvd_mul_right ..).trans diff
-
-noncomputable def mixed (t : R) : List R → R[X] → R[X]
-  | [], p => p
-  | h::hs,p => change (mixed t hs p) t h
-
-theorem cost (t : R) (hs : List R) (p : R[X]) : (C t)^hs.length ∣ mixed t hs p := by
-  induction hs with
-  | nil => simp [mixed]
-  | cons h hs ih =>
-    obtain ⟨q,hq⟩:=ih
-    obtain ⟨r,hr⟩:=one_factor q t h
-    refine ⟨r,?_⟩
-    change change (mixed t hs p) t h=_
-    rw [hq]
-    simp only [change,mul_comp,pow_comp,C_comp,List.length_cons,pow_succ,← mul_sub]
-    rw [show q.comp (X+C (t*h))-q=C t*r from hr]
-    ring
 
 end PartitionRows
 end
@@ -3484,85 +3215,7 @@ namespace PartitionBridge
 open Finset CornerResidues
 
 variable {R : Type*} [CommRing R] [Algebra ℚ R]
-noncomputable def zeroHistory (μ : Axes →+* R) : HistoryPoly →+* R := MvPolynomial.eval₂Hom μ (fun _ => 0)
 
-omit [Algebra ℚ R] in
-private theorem zeroMoment (μ : Axes →+* R) (hμ : μ axisProduct=0) (n d : ℕ) :
-    zeroHistory μ (historyMoment n d) = (0:R)^d := by
-  have h : μ (MvPolynomial.X 1)*μ (MvPolynomial.X 0)=0 := by simpa [axisProduct,mul_comm] using hμ
-  rw [historyMoment,←PowerSeries.coeff_map,map_prod]
-  simp_rw [series_cell_map]
-  simp only [zeroHistory,MvPolynomial.eval₂Hom_C,MvPolynomial.eval₂Hom_X',GrowthFactors.cell_eq,h]
-  cases d <;> simp
-
-omit [Algebra ℚ R] in
-private theorem eraseHead (μ : Axes →+* R) (P : HistoryPoly) :
-    (headPolynomial P).eval₂ (zeroHistory μ) 0=zeroHistory μ P := by
-  have eq : (Polynomial.eval₂RingHom (zeroHistory μ) 0).comp headPolynomial = zeroHistory μ := by
-    apply MvPolynomial.ringHom_ext
-    · intro; simp [headPolynomial,zeroHistory]
-    · intro j; cases j <;> simp [headPolynomial,zeroHistory]
-  exact DFunLike.congr_fun eq P
-
-omit [Algebra ℚ R] in
-/-- On the union of the two axes, integrating the growth history sets every
-box content to zero, for arbitrary polynomial observables of all times. -/
-theorem integrate_zero (μ : Axes →+* R) (hμ : μ axisProduct=0) (n : ℕ) (P : HistoryPoly) :
-    μ (integrateHistory n P)=zeroHistory μ P := by
-  induction n generalizing P with
-  | zero =>
-    have eq : μ.comp (MvPolynomial.eval (fun _ : ℕ => (0:Axes))) = zeroHistory μ := by
-      apply MvPolynomial.ringHom_ext <;> intro a <;> simp [zeroHistory]
-    exact DFunLike.congr_fun eq P
-  | succ n ih =>
-    rw [integrateHistory,ih,←eraseHead μ P,Polynomial.eval₂_eq_sum]
-    simp only [eliminateHead,Polynomial.sum_def,map_sum,map_mul,zeroMoment μ hμ]
-
-private theorem paired (μ : Axes →+* R) (hμ : μ axisProduct=0) (h : (PowerSeries ℚ)ˣ) (c : R) :
-    pairWeight (scaledUnit h) (μ (MvPolynomial.X 1)) (μ (MvPolynomial.X 0)) c=1 := by
-  let z := Units.map (PowerSeries.map (algebraMap ℚ R)).toMonoidHom h
-  have unit : IsUnit (PowerSeries.constantCoeff (z : PowerSeries R)) := z.isUnit.map _
-  have hz := PartitionTangent.genus_pair (z : PowerSeries R) unit c (μ (MvPolynomial.X 1)) (μ (MvPolynomial.X 0))
-  have hu : μ (MvPolynomial.X 1)*μ (MvPolynomial.X 0)=0 := by simpa [axisProduct,mul_comm] using hμ
-  obtain ⟨w,eq⟩ := hz
-  simp only [hu,map_zero,zero_mul,add_zero,mul_one] at eq
-  apply div_eq_one.mpr
-  exact Units.ext eq
-
-noncomputable def vertexValue (μ : Axes →+* R) (ψ : Polynomial ℚ) (g : PowerSeries ℚ)
-    (h1 : PowerSeries.coeff 1 g≠0) : PowerSeries R :=
-  let s := μ (MvPolynomial.X 0)+μ (MvPolynomial.X 1)
-  let h := unitGenus g h1
-  scaledRat s ψ * (scaledRat 0 h.val * scaledRat s h.val)
-
-/-- After either axis vanishes, the full normalized single-diagram sum at every size
-is the n-th power of a common vertex factor divided by n factorial. -/
-theorem shape_on_axes (μ : Axes →+* R) (hμ : μ axisProduct=0) (n : ℕ) (ψ : Polynomial ℚ)
-    (g : PowerSeries ℚ) (h1 : PowerSeries.coeff 1 g≠0) :
-    PowerSeries.map μ (shapeSeries n ψ g h1) =
-      algebraMap ℚ (PowerSeries R) ((n.factorial : ℚ)⁻¹) * vertexValue μ ψ g h1 ^ n := by
-  let u := μ (MvPolynomial.X 1)
-  let v := μ (MvPolynomial.X 0)
-  let h := unitGenus g h1
-  let z := zeroHistory μ
-  let obs := markedHistory n 0 ψ 0 (MvPolynomial.X 0+MvPolynomial.X 1) h
-  have coords : (List.ofFn (fun i : Fin n => (MvPolynomial.X i.val : HistoryPoly))).map z =
-      List.replicate n 0 := by simp [List.map_ofFn,z,zeroHistory,Function.comp_def,List.ofFn_const]
-  have obsEq : PowerSeries.map z obs = vertexValue μ ψ g h1 ^ n := by
-    simp only [obs,markedHistory,map_mul,map_marks,map_tangent,coords]
-    have zc (a : Axes) : z (MvPolynomial.C a)=μ a := by simp [z,zeroHistory]
-    simp only [zc,map_add]
-    change marks 0 ψ 0 (v+u) (List.replicate n 0) *
-      (tangentWeight (M:=(PowerSeries R)ˣ) (scaledUnit h) u v (List.replicate n 0) : PowerSeries R)=_
-    have ep (c : R) : pairWeight (scaledUnit h) u v c=1 := paired μ hμ h c
-    simp [marks,tangentWeight,ep,vertexValue,scaledUnit,h,u,v,mul_pow,add_comm]
-  have const (r : ℚ) : algebraMap ℚ (PowerSeries R) r=PowerSeries.C (algebraMap ℚ R r) :=
-    (RingHom.map_rat_algebraMap (PowerSeries.C : R →+* PowerSeries R) r).symm
-  apply PowerSeries.ext; intro d
-  simp only [PowerSeries.coeff_map,shapeSeries,shiftedLift,PowerSeries.coeff_mk,map_mul,RingHom.map_rat_algebraMap,
-    integrate_zero μ hμ]
-  change _ * z (PowerSeries.coeff d obs) = _
-  rw [←PowerSeries.coeff_map,obsEq,const ((n.factorial:ℚ)⁻¹),PowerSeries.coeff_C_mul]
 end PartitionBridge
 end
 
@@ -3675,59 +3328,7 @@ namespace PartitionLog
 open Finset PowerSeries
 
 private noncomputable def E : PowerSeries ℚ := exp ℚ - 1
-def invFact (i : ℕ) : ℚ := (i.factorial : ℚ)⁻¹
 
-private theorem cutoff_agrees (n : ℕ) : DrewPartition.Agree (n+1) (cut n invFact) E := by
-  intro j hj
-  simp only [cut,map_sum,coeff_C_mul,coeff_X_pow,E,map_sub,coeff_exp,coeff_one]
-  by_cases hz : j=0
-  · subst j; simp [invFact]
-  · have h : j∈Icc 1 n := mem_Icc.mpr (by omega)
-    simp [hz,h,invFact,one_div]
-
-private theorem power_agrees (n l : ℕ) : DrewPartition.Agree (n+1) (cut n invFact ^ l) (E^l) := by
-  induction l with
-  | zero => intro i _; simp
-  | succ l ih => simpa only [pow_succ] using DrewPartition.agree_mul ih (cutoff_agrees n)
-
-private noncomputable def truncLog (n : ℕ) :=
-  ∑ j ∈ range n, (((-1:ℚ)^(j+1))/(j+1:ℚ)) • E^(j+1)
-
-private theorem derivative_term (j : ℕ) : derivative ℚ ((((-1:ℚ)^(j+1))/(j+1:ℚ)) • E^(j+1)) =
-    -(exp ℚ * (-E)^j) := by
-  have hn : (j:ℚ)+1≠0 := by positivity
-  have dE : derivative ℚ E=exp ℚ := by simp [E,derivative_exp]
-  rw [Derivation.map_smul,derivative_pow,dE,Nat.add_sub_cancel,Algebra.smul_def]
-  have c : algebraMap ℚ (PowerSeries ℚ) (((-1:ℚ)^(j+1))/(j+1:ℚ)) * ((j+1:ℕ):PowerSeries ℚ)
-      = algebraMap ℚ (PowerSeries ℚ) ((-1:ℚ)^(j+1)) := by
-    have ncast : ((j+1:ℕ):PowerSeries ℚ)=algebraMap ℚ (PowerSeries ℚ) (j+1:ℚ) := by simp
-    rw [ncast,←map_mul,div_mul_cancel₀ _ hn]
-  rw [←mul_assoc,←mul_assoc,c,pow_succ,map_mul,map_pow,map_neg,map_one,neg_eq_neg_one_mul E,mul_pow]
-  ring
-
-private theorem derivative_trunc (n : ℕ) :
-    derivative ℚ (truncLog n)=(-E)^n-1 := by
-  simp only [truncLog,map_sum,derivative_term,Finset.sum_neg_distrib,←mul_sum]
-  have geom := mul_geom_sum (-E) n
-  rw [show -E-1 = -exp ℚ by unfold E; ring,neg_mul] at geom
-  exact geom
-
-theorem scalar_cancel (n : ℕ) (hn : 2≤n) : signedSum n invFact = 0 := by
-  obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n≠0)
-  have hm : m≠0 := by omega
-  have eq : signedSum (m+1) invFact = coeff (m+1) (truncLog (m+1)) := by
-    rw [signed_expansion _ (by omega),sum_range_succ']
-    simp only [pow_zero,Nat.cast_zero,div_zero,map_zero,zero_mul,add_zero,truncLog,map_sum]
-    apply sum_congr rfl
-    intro i _
-    rw [power_agrees (m+1) (i+1) (m+1) (by omega)]
-    simp
-  have dvdE : X ∣ -E := by rw [X_dvd_iff]; simp [E]
-  have vanish := (X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd dvdE (m+1))) m (by omega)
-  have d := congrArg (coeff m) (derivative_trunc (m+1))
-  rw [coeff_derivative,map_sub,vanish,coeff_one,if_neg hm,sub_zero] at d
-  have pos : (m:ℚ)+1≠0 := by positivity
-  exact eq.trans ((mul_eq_zero.mp d).resolve_right pos)
 end PartitionLog
 end
 
@@ -3753,45 +3354,6 @@ theorem connected_partition_sum (n : ℕ) (ψ : Polynomial ℚ) (g : PowerSeries
   rw [←List.map_ofFn,List.ofFn_get]
   rw [←Multiset.prod_coe,←Multiset.map_coe,rows,Multiset.sort_eq]
 
-theorem connected_on_axes {R : Type*} [CommRing R] [Algebra ℚ R] (μ : Axes →+* R)
-    (hμ : μ axisProduct=0) (n : ℕ) (hn : 2≤n) (ψ : Polynomial ℚ) (g : PowerSeries ℚ)
-    (g1 : PowerSeries.coeff 1 g ≠ 0) : PowerSeries.map μ (connectedSeries n ψ g g1)=0 := by
-  let v := vertexValue μ ψ g g1
-  let a := algebraMap ℚ (PowerSeries R)
-  have scalar := PartitionLog.scalar_cancel n hn
-  trans a (PartitionLog.signedSum n PartitionLog.invFact) * v^n
-  · rw [connected_partition_sum]
-    simp only [PartitionLog.signedSum,map_sum,map_mul,RingHom.map_rat_algebraMap,sum_mul]
-    apply sum_congr rfl
-    intro p _
-    have prod (s : Multiset ℕ) :
-        PowerSeries.map μ (s.map (fun j => shapeSeries j ψ g g1)).prod =
-        a (s.map PartitionLog.invFact).prod * v^s.sum := by
-      induction s using Multiset.induction with
-      | empty => simp
-      | cons j s ih =>
-        simp only [Multiset.map_cons,Multiset.prod_cons,map_mul,shape_on_axes μ hμ,ih,Multiset.sum_cons,pow_add]
-        change (a (PartitionLog.invFact j) * v^j)*(a _*v^s.sum)=_
-        ring
-    rw [prod,p.parts_sum]
-    change a _ * (a _ * v^n) = (a _ * a _) * v^n
-    rw [mul_assoc]
-  · rw [scalar,map_zero,zero_mul]
-
-/-- The complete polynomial-coefficient series gains at least one joint axis
-factor for all n≥2, including every unit genus and every polynomial mark. -/
-theorem initial_factor (n : ℕ) (hn : 2≤n) (ψ : Polynomial ℚ) (g : PowerSeries ℚ)
-    (g1 : PowerSeries.coeff 1 g ≠ 0) : PowerSeries.C axisProduct ∣ connectedSeries n ψ g g1 := by
-  let I := Ideal.span ({axisProduct} : Set Axes)
-  let μ := Ideal.Quotient.mk I
-  have kills : μ axisProduct=0 := (Ideal.Quotient.eq_zero_iff_dvd _ _).mpr dvd_rfl
-  have eq := connected_on_axes μ kills n hn ψ g g1
-  have divis (j : ℕ) : axisProduct ∣ PowerSeries.coeff j (connectedSeries n ψ g g1) := by
-    apply (Ideal.Quotient.eq_zero_iff_dvd _ _).mp
-    change μ _=0
-    rw [←PowerSeries.coeff_map,eq,map_zero]
-  choose witness hw using divis
-  exact ⟨PowerSeries.mk witness,PowerSeries.ext (fun j => by rw [PowerSeries.coeff_C_mul,PowerSeries.coeff_mk,hw])⟩
 end PartitionBridge
 end
 
@@ -4095,23 +3657,6 @@ end PartitionLog
 
 namespace PartitionBridge
 open Finset CornerResidues PartitionLog
-/-- A sufficient per-color identity for the two exact problems. The same graph
-and stripped weight are used for every coloring, including interlaced classes. -/
-theorem both_of_colored_weights
-    (h : ∀ (m : ℕ) (ψ : Polynomial ℚ) (g : PowerSeries ℚ), PowerSeries.coeff 0 g=0 →
-      ∀ (g1 : PowerSeries.coeff 1 g≠0), ∃ (s : Finset (SimpleGraph (Fin (m+1))))
-        (w : SimpleGraph (Fin (m+1)) → PowerSeries Axes),
-        ∀ (q : Fin (m+2)) (f : Fin (m+1) → Fin q),
-          ∏ j, classMoment (fun k => shapeSeries k ψ g g1) (occupancy f j) =
-          ∑ G ∈ s, if (∀ v z, G.Adj v z → f v=f z) then
-            (PowerSeries.C axisProduct)^(Nat.card G.edgeSet)*w G else 0) :
-    (CompanionPartitionFormula.Claim) ∧ (type_of% @OMA.S_mo_375271.main) := by
-  let _ : CharZero (PowerSeries Axes) := charZero_of_injective_algebraMap (algebraMap ℚ (PowerSeries Axes)).injective
-  apply shared_iff.mp
-  intro m ψ g g0 g1
-  obtain ⟨s,w,eq⟩ := h m ψ g g0 g1
-  rw [connected_partition_sum,map_pow]
-  exact signed_dvd_of_class_expansion m _ s id _ w eq
 
 end PartitionBridge
 end
@@ -4126,95 +3671,10 @@ variable {V R A : Type*} [Fintype V] [DecidableEq V] [CommRing R] [CommRing A] [
 noncomputable def allPairs (V : Type*) [Fintype V] [DecidableEq V] : Finset (Sym2 V) :=
   (⊤ : SimpleGraph V).edgeFinset
 
-noncomputable def selected (t : Finset (Sym2 V)) : SimpleGraph V := fromEdgeSet t
-
-private theorem selected_set {t : Finset (Sym2 V)} (h : t⊆allPairs V) :
-    (selected t).edgeSet = (t : Set (Sym2 V)) := by
-  rw [selected,edgeSet_fromEdgeSet]
-  ext e
-  simp only [Set.mem_sdiff,Finset.mem_coe,and_iff_left_iff_imp]
-  intro he
-  exact (⊤ : SimpleGraph V).not_isDiag_of_mem_edgeFinset (h he)
-
-theorem edge_count {t : Finset (Sym2 V)} (h : t⊆allPairs V) :
-    Nat.card (selected t).edgeSet=t.card := by rw [selected_set h]; simp
-
-private theorem colors_match {q : ℕ} (f : V → Fin q) {t : Finset (Sym2 V)} (h : t⊆allPairs V) :
-    (∀ e∈t, (e.map f).IsDiag) ↔ (∀ v z, (selected t).Adj v z → f v=f z) := by
-  constructor
-  · intro good v z edge
-    have := good s(v,z) edge.1
-    exact Sym2.mk_isDiag_iff.mp this
-  · intro good e he
-    induction e using Sym2.ind with
-    | _ v z =>
-      exact Sym2.mk_isDiag_iff.mpr (good _ _ ⟨he,fun eq =>
-        (⊤ : SimpleGraph V).not_isDiag_of_mem_edgeFinset (h he) (Sym2.mk_isDiag_iff.mpr eq)⟩)
-
-/-- Expand pair factors before the common linear evaluation. The unselected
-factors may also be arbitrary, allowing polynomial shifts in a finite truncation. -/
-theorem expand_colored_edges {q : ℕ} (f : V → Fin q) (L : A →ₗ[R] R) (vertex : A)
-    (base residual : Sym2 V → A) (d : R) :
-    L (vertex * ∏ e ∈ allPairs V,
-      ((if (e.map f).IsDiag then algebraMap R A d * residual e else 0) + base e)) =
-      ∑ t ∈ (allPairs V).powerset, if (∀ v z, (selected t).Adj v z → f v=f z) then
-        d^(Nat.card (selected t).edgeSet) *
-          L (vertex * (∏ e ∈ t, residual e) * ∏ e ∈ allPairs V \ t, base e) else 0 := by
-  classical
-  rw [prod_add,mul_sum,map_sum]
-  apply sum_congr rfl
-  intro t ht
-  have sub := mem_powerset.mp ht
-  by_cases good : ∀ e∈t, (e.map f).IsDiag
-  · rw [if_pos ((colors_match f sub).mp good),edge_count sub]
-    have prod : (∏ e ∈ t, if (e.map f).IsDiag then algebraMap R A d * residual e else 0) =
-        (algebraMap R A d)^t.card * ∏ e ∈ t, residual e := by
-      rw [←prod_const,←prod_mul_distrib]
-      exact prod_congr rfl (fun e he => if_pos (good e he))
-    rw [prod]
-    set x := ∏ e ∈ t, residual e
-    set y := ∏ e ∈ allPairs V \ t, base e
-    rw [show vertex * ((algebraMap R A d ^ t.card*x)*y)=
-      d^t.card • (vertex*x*y) by rw [Algebra.smul_def,map_pow]; ring,map_smul]
-    rfl
-  · rw [if_neg (fun h => good ((colors_match f sub).mpr h))]
-    push Not at good
-    obtain ⟨e,he,hbad⟩ := good
-    rw [prod_eq_zero he (if_neg hbad),zero_mul,mul_zero,map_zero]
-
 end PartitionLog
 
 namespace PartitionBridge
 open Finset CornerResidues PartitionLog
-
-/-- Each coefficient may use its own finite polynomial expression. Its evaluation,
-vertex factor and pair factors must be shared by all the color assignments. -/
-theorem both_of_pair_integrals
-    (h : ∀ (m : ℕ) (ψ : Polynomial ℚ) (g : PowerSeries ℚ), PowerSeries.coeff 0 g=0 →
-      ∀ (g1 : PowerSeries.coeff 1 g≠0) (k : ℕ), ∃
-        (L : HistoryPoly →ₗ[Axes] Axes) (v : HistoryPoly)
-        (b r : Sym2 (Fin (m+1)) → HistoryPoly),
-        ∀ (q : Fin (m+2)) (f : Fin (m+1) → Fin q),
-          PowerSeries.coeff k (∏ j, classMoment (fun n => shapeSeries n ψ g g1) (occupancy f j)) =
-          L (v * ∏ e ∈ allPairs (Fin (m+1)),
-            ((if (e.map f).IsDiag then algebraMap Axes HistoryPoly axisProduct * r e else 0)+b e))) :
-    (CompanionPartitionFormula.Claim) ∧ (type_of% @OMA.S_mo_375271.main) := by
-  let _ : CharZero (PowerSeries Axes) := charZero_of_injective_algebraMap (algebraMap ℚ (PowerSeries Axes)).injective
-  apply shared_iff.mp
-  intro m ψ g g0 g1
-  choose L v b r eq using h m ψ g g0 g1
-  let E := allPairs (Fin (m+1))
-  let w := fun t : Finset (Sym2 (Fin (m+1))) => PowerSeries.mk fun k =>
-    L k (v k * (∏ e ∈ t, r k e) * ∏ e ∈ E \ t, b k e)
-  rw [connected_partition_sum,map_pow]
-  apply signed_dvd_of_class_expansion m _ E.powerset selected _ w
-  intro q f
-  apply PowerSeries.ext
-  intro k
-  rw [eq k q f,expand_colored_edges (R:=Axes) f (L k) (v k) (b k) (r k) axisProduct,map_sum]
-  apply sum_congr rfl
-  intro t ht
-  split_ifs <;> simp [w,E,←map_pow,PowerSeries.coeff_C_mul]
 
 end PartitionBridge
 end
@@ -4299,14 +3759,6 @@ theorem finite_kernel_grid_budget {ι : Type*} (s : Finset ι) (D E : ℕ) (capa
       rw [←agree k (mem_range.mp hk),Polynomial.coeff_coe]
     _ = _ := by simpa [q,Polynomial.eval_prod] using double_grid D E p q hp (hq.trans capacity)
 
-theorem finite_kernel_grid {ι : Type*} (s : Finset ι) (D : ℕ) (p : Polynomial R)
-    (hp : p.natDegree≤D) (K : ι → PowerSeries R) :
-    p.sum (fun k c => c * PowerSeries.coeff k (∏ t ∈ s, K t)) =
-      ∑ i ∈ range (D+1), ∑ j ∈ range (s.card*D+1),
-        algebraMap ℚ R (gridWeight D (s.card*D) i j) * p.eval (i:R) *
-          ∏ t ∈ s, (PowerSeries.trunc (D+1) (K t)).eval (j:R) :=
-  finite_kernel_grid_budget s D (s.card*D) (le_refl _) p hp K
-
 end PartitionQuadrature
 end
 
@@ -4328,54 +3780,10 @@ theorem local_kernel (D : ℕ) (x u v t : R) :
   unfold growthInteraction
   ring
 
-open scoped Classical in
-theorem selected_predecessors (n D : ℕ) (p : Polynomial HistoryPoly) (hp : p.natDegree≤D)
-    (active : Fin n → Prop) :
-    p.sum (fun k a => a * PowerSeries.coeff k (∏ j : Fin n, if active j then
-      (GrowthFactors.cell (MvPolynomial.X j.val : HistoryPoly)
-          (MvPolynomial.C (MvPolynomial.X 1)) (MvPolynomial.C (MvPolynomial.X 0)) : PowerSeries HistoryPoly)
-      else 1)) =
-    ∑ i ∈ range (D+1), ∑ t ∈ range (n*D+1),
-      algebraMap ℚ HistoryPoly (gridWeight D (n*D) i t) * p.eval (i:HistoryPoly) *
-        ∏ j : Fin n, (1 + if active j then MvPolynomial.C PartitionBridge.axisProduct *
-          growthInteraction D (MvPolynomial.X j.val : HistoryPoly)
-            (MvPolynomial.C (MvPolynomial.X 1)) (MvPolynomial.C (MvPolynomial.X 0)) (t:HistoryPoly) else 0) := by
-  rw [finite_kernel_grid univ D p hp]
-  simp only [card_univ,Fintype.card_fin]
-  apply sum_congr rfl; intro i _
-  apply sum_congr rfl; intro t _
-  congr 1
-  apply prod_congr rfl; intro j _
-  by_cases h : active j
-  · simp only [if_pos h,local_kernel,PartitionBridge.axisProduct,map_mul]
-    ring
-  · simp [h,PowerSeries.trunc_one]
-
-noncomputable def gridStep (n D : ℕ) (p : Polynomial HistoryPoly) : HistoryPoly :=
-  ∑ i ∈ range (D+1), ∑ t ∈ range (n*D+1),
-    algebraMap ℚ HistoryPoly (gridWeight D (n*D) i t) * p.eval (i:HistoryPoly) *
-      ∏ j : Fin n, (1 + MvPolynomial.C PartitionBridge.axisProduct *
-        growthInteraction D (MvPolynomial.X j.val : HistoryPoly)
-          (MvPolynomial.C (MvPolynomial.X 1)) (MvPolynomial.C (MvPolynomial.X 0)) (t:HistoryPoly))
-
-theorem eliminate_grid (n D : ℕ) (P : HistoryPoly) (hp : (headPolynomial P).natDegree≤D) :
-    eliminateHead n P = gridStep n D (headPolynomial P) := by
-  simpa [eliminateHead,historyMoment,gridStep] using selected_predecessors n D (headPolynomial P) hp (fun _ => True)
-
 end PartitionQuadrature
 
 namespace PartitionBridge
 open CornerResidues PartitionQuadrature
-/-- Directly in the two problems' common normalized shape sum: the newest box
-is eliminated by an axis-polynomial grid for every mark, genus and coefficient. -/
-theorem shape_grid (n k D : ℕ) (ψ : Polynomial ℚ) (g : PowerSeries ℚ) (g1 : PowerSeries.coeff 1 g≠0)
-    (P : HistoryPoly) (hP : P=PowerSeries.coeff k (markedHistory (n+1) 0 ψ 0
-      (MvPolynomial.X 0+MvPolynomial.X 1) (unitGenus g g1))) (hp : (headPolynomial P).natDegree≤D) :
-    PowerSeries.coeff k (shapeSeries (n+1) ψ g g1) =
-      algebraMap ℚ Axes ((n+1).factorial:ℚ)⁻¹ *
-        integrateHistory n (gridStep n D (headPolynomial P)) := by
-  rw [←eliminate_grid n D P hp,hP]
-  simp only [shapeSeries,shiftedLift,PowerSeries.coeff_mk,integrateHistory]
 
 end PartitionBridge
 end
@@ -4383,7 +3791,6 @@ end
 section
 namespace PartitionQuadrature
 open Finset CornerResidues
-abbrev Links := ℕ → ℕ → Bool
 
 noncomputable def sampled {R : Type*} [CommRing R] (D : ℕ) (c u v t : R) : R :=
   ((PowerSeries.trunc (D+1) (GrowthFactors.cell c u v : PowerSeries R))).eval t
@@ -4404,87 +3811,10 @@ theorem eval_head (x : Axes) (cs : List Axes) (P : HistoryPoly) :
     · intro j; cases j <;> simp [f,evalList,headPolynomial]
   exact DFunLike.congr_fun h P
 
-noncomputable def maskedHead (links : Links) (n : ℕ) (P : HistoryPoly) : HistoryPoly :=
-  (headPolynomial P).sum (fun k a => a * PowerSeries.coeff k (∏ j : Fin n,
-    if links n (n-1-j.val) then (GrowthFactors.cell (MvPolynomial.X j.val : HistoryPoly)
-      (MvPolynomial.C (MvPolynomial.X 1)) (MvPolynomial.C (MvPolynomial.X 0)) : PowerSeries HistoryPoly) else 1))
-
-noncomputable def maskedIntegral (links : Links) : ℕ → HistoryPoly → Axes
-  | 0,P => evalList [] P
-  | n+1,P => maskedIntegral links n (maskedHead links n P)
-
-theorem all_integral (n : ℕ) (P : HistoryPoly) :
-    maskedIntegral (fun _ _ => true) n P=integrateHistory n P := by
-  induction n generalizing P with
-  | zero => rfl
-  | succ n ih => simp only [maskedIntegral,ih,integrateHistory,maskedHead,eliminateHead,historyMoment,if_true]
-
-noncomputable def gridRow (links : Links) (n D : ℕ) (cs : List Axes) (F : List Axes → Axes) : Axes :=
-  ∑ i ∈ range (D+1), ∑ t ∈ range (n*D+1),
-    algebraMap ℚ Axes (gridWeight D (n*D) i t) * F ((i:Axes)::cs) *
-      ∏ j : Fin n, if links n (n-1-j.val) then sampled D (cs[j.val]?.getD 0)
-        (MvPolynomial.X 1) (MvPolynomial.X 0) (t:Axes) else 1
-
-noncomputable def gridIntegral (links : Links) : List ℕ → (List Axes → Axes) → Axes
-  | [],F => F []
-  | D::ds,F => gridIntegral links ds (fun cs => gridRow links ds.length D cs F)
-
-theorem masked_row (n D : ℕ) (links : Links) (P : HistoryPoly) (hp : (headPolynomial P).natDegree≤D)
-    (cs : List Axes) : evalList cs (maskedHead links n P)=gridRow links n D cs (fun xs => evalList xs P) := by
-  classical
-  rw [maskedHead,finite_kernel_grid univ D _ hp,gridRow]
-  simp only [card_univ,Fintype.card_fin,map_sum,map_mul,map_prod,RingHom.map_rat_algebraMap]
-  apply sum_congr rfl; intro i _
-  apply sum_congr rfl; intro t _
-  congr 1
-  · congr 1
-    rw [←eval_head]
-    congr 2
-  · apply prod_congr rfl; intro j _
-    split_ifs with h
-    · change evalList cs (sampled D _ _ _ _)=_
-      rw [map_sampled]
-      simp [evalList]
-    · simp
-
-/-- A single finite grid works for every member of a finite family, even when
-both its observable and its allowed predecessor pairs vary within the family. -/
-theorem common_grid {ι : Type*} [Fintype ι] (n : ℕ) (links : ι → Links) (P : ι → HistoryPoly) :
-    ∃ ds : List ℕ, ds.length=n ∧ ∀ b, maskedIntegral (links b) n (P b) =
-      gridIntegral (links b) ds (fun cs => evalList cs (P b)) := by
-  classical
-  induction n generalizing P with
-  | zero => exact ⟨[],rfl,fun _ => rfl⟩
-  | succ n ih =>
-    let D := univ.sup (fun b => (headPolynomial (P b)).natDegree)
-    have bound (b : ι) : (headPolynomial (P b)).natDegree≤D := le_sup (f:=fun b => (headPolynomial (P b)).natDegree) (mem_univ b)
-    obtain ⟨ds,len,old⟩ := ih (fun b => maskedHead (links b) n (P b))
-    refine ⟨D::ds,by simp [len],?_⟩
-    intro b
-    rw [maskedIntegral,old b,gridIntegral,len]
-    congr 1
-    funext cs
-    exact masked_row n D _ _ (bound b) cs
-
 end PartitionQuadrature
 
 namespace PartitionBridge
 open PartitionQuadrature CornerResidues
-/-- Every actual normalized shape moment, for an arbitrary finite batch of site
-inputs at this size, has an exact common finite-grid realization over the axes. -/
-theorem shapes_on_common_grid {ι : Type*} [Fintype ι] (n : ℕ) (k : ι → ℕ)
-    (ψ : ι → Polynomial ℚ) (g : ι → PowerSeries ℚ) (g1 : ∀ b, PowerSeries.coeff 1 (g b)≠0) :
-    ∃ ds : List ℕ, ds.length=n ∧ ∀ b, PowerSeries.coeff (k b) (shapeSeries n (ψ b) (g b) (g1 b)) =
-      algebraMap ℚ Axes (n.factorial:ℚ)⁻¹ * gridIntegral (fun _ _ => true) ds
-        (fun cs => evalList cs (PowerSeries.coeff (k b) (markedHistory n 0 (ψ b) 0
-          (MvPolynomial.X 0+MvPolynomial.X 1) (unitGenus (g b) (g1 b))))) := by
-  let P := fun b => PowerSeries.coeff (k b) (markedHistory n 0 (ψ b) 0
-    (MvPolynomial.X 0+MvPolynomial.X 1) (unitGenus (g b) (g1 b)))
-  obtain ⟨ds,len,h⟩ := common_grid n (fun _ : ι => fun _ _ => true) P
-  refine ⟨ds,len,?_⟩
-  intro b
-  simp only [shapeSeries,shiftedLift,PowerSeries.coeff_mk]
-  rw [←all_integral,h b]
 
 end PartitionBridge
 end

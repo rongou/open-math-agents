@@ -12,9 +12,17 @@ open scoped ContDiff BigOperators Topology
 
 noncomputable section
 
--- Section 1: Measures, Fubini, periodicity, and quotient continuity on Torus3
+private abbrev aC := AddCircle (1 : ℝ)
+private abbrev fT := fourier (T := (1 : ℝ))
+private abbrev T3 := Torus3
+private abbrev TC := T3 → ℂ
+private abbrev K3 := Fin 3 → ℤ
+private abbrev V3 := Vec3
+private abbrev SF := SmoothField
 
-def mu1 : Measure (AddCircle (1 : ℝ)) :=
+-- Section 1: Measures, Fubini, periodicity, and quotient continuity on T3
+
+def mu1 : Measure (aC) :=
   letI : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   AddCircle.haarAddCircle
 
@@ -30,13 +38,13 @@ local instance : IsProbabilityMeasure torusMeasure := by
   infer_instance
 
 noncomputable def eTorus :
-    Torus3 ≃ᵐ AddCircle (1 : ℝ) × (AddCircle (1 : ℝ) × AddCircle (1 : ℝ)) :=
-  (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => AddCircle (1 : ℝ)) 0).trans
+    T3 ≃ᵐ aC × (aC × aC) :=
+  (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => aC) 0).trans
     (MeasurableEquiv.prodCongr (MeasurableEquiv.refl _)
-      (MeasurableEquiv.piFinTwo (fun _ : Fin 2 => AddCircle (1 : ℝ))))
+      (MeasurableEquiv.piFinTwo (fun _ : Fin 2 => aC)))
 
 private lemma eTorus_symm_apply
-    (p : AddCircle (1 : ℝ) × (AddCircle (1 : ℝ) × AddCircle (1 : ℝ))) :
+    (p : aC × (aC × aC)) :
     eTorus.symm p = ![p.1, p.2.1, p.2.2] := by
   ext i
   fin_cases i <;> rfl
@@ -44,24 +52,24 @@ private lemma eTorus_symm_apply
 private lemma eTorus_mp :
     MeasurePreserving eTorus torusMeasure (mu1.prod (mu1.prod mu1)) := by
   have h0 : MeasurePreserving
-      (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => AddCircle (1 : ℝ)) 0)
+      (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => aC) 0)
       torusMeasure (mu1.prod (Measure.pi fun _ : Fin 2 => mu1)) :=
     measurePreserving_piFinSuccAbove (fun _ : Fin 3 => mu1) 0
   have h1 : MeasurePreserving
-      (MeasurableEquiv.piFinTwo (fun _ : Fin 2 => AddCircle (1 : ℝ)))
+      (MeasurableEquiv.piFinTwo (fun _ : Fin 2 => aC))
       (Measure.pi fun _ : Fin 2 => mu1) (mu1.prod mu1) :=
     measurePreserving_piFinTwo (fun _ : Fin 2 => mu1)
   exact h0.trans ((MeasurePreserving.id mu1).prod h1)
 
 private lemma integrable_of_continuous_torus
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {F : Torus3 → E} (hF : Continuous F) : Integrable F torusMeasure :=
+    {F : T3 → E} (hF : Continuous F) : Integrable F torusMeasure :=
   hF.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace F)
 
 private lemma integral_torusMeasure
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {F : Torus3 → E} (hF : Continuous F) :
-    ∫ t : Torus3, F t ∂torusMeasure =
+    {F : T3 → E} (hF : Continuous F) :
+    ∫ t : T3, F t ∂torusMeasure =
       ∫ t0, ∫ t1, ∫ t2, F ![t0, t1, t2] ∂mu1 ∂mu1 ∂mu1 := by
   have hF_int : Integrable F torusMeasure := integrable_of_continuous_torus hF
   rw [← eTorus_mp.symm.integral_comp']
@@ -69,38 +77,38 @@ private lemma integral_torusMeasure
     (eTorus_mp.symm.integrable_comp_emb eTorus.symm.measurableEmbedding).2 hF_int
   rw [integral_prod _ hF']
   refine integral_congr_ae (Filter.Eventually.of_forall fun t0 => ?_)
-  have hF0_cont : Continuous (fun q : AddCircle (1 : ℝ) × AddCircle (1 : ℝ) =>
+  have hF0_cont : Continuous (fun q : aC × aC =>
       F ![t0, q.1, q.2]) := by
     refine hF.comp (continuous_pi fun i => ?_)
     fin_cases i
     · exact continuous_const
     · exact continuous_fst
     · exact continuous_snd
-  have hF0 : Integrable (fun q : AddCircle (1 : ℝ) × AddCircle (1 : ℝ) =>
+  have hF0 : Integrable (fun q : aC × aC =>
       F (eTorus.symm (t0, q))) (mu1.prod mu1) := by
     have hEq : (fun q => F (eTorus.symm (t0, q))) = (fun q => F ![t0, q.1, q.2]) := by
       ext q; rw [eTorus_symm_apply]
     rw [hEq]
     exact hF0_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  change (∫ q : AddCircle (1 : ℝ) × AddCircle (1 : ℝ),
+  change (∫ q : aC × aC,
     F (eTorus.symm (t0, q)) ∂mu1.prod mu1) = _
   rw [integral_prod _ hF0]
   dsimp only
   simp_rw [eTorus_symm_apply]
 
-def quot3 (x : Vec3) : Torus3 :=
-  fun i => (x i : AddCircle (1 : ℝ))
+def q3 (x : V3) : T3 :=
+  fun i => (x i : aC)
 
-private lemma continuous_quot3 : Continuous quot3 :=
+private lemma continuous_quot3 : Continuous q3 :=
   continuous_pi fun i => (AddCircle.continuous_mk' 1).comp (continuous_apply i)
 
-private lemma continuous_of_comp_quot3 {E : Type*} [TopologicalSpace E] {u : Torus3 → E}
-    (hu : Continuous (u ∘ quot3)) : Continuous u := by
-  let q1 : ℝ → AddCircle (1 : ℝ) := fun x => (x : AddCircle (1 : ℝ))
+private lemma continuous_of_comp_quot3 {E : Type*} [TopologicalSpace E] {u : T3 → E}
+    (hu : Continuous (u ∘ q3)) : Continuous u := by
+  let q1 : ℝ → aC := fun x => (x : aC)
   have hq1 : IsOpenQuotientMap q1 := QuotientAddGroup.isOpenQuotientMap_mk
   have hq3 : IsOpenQuotientMap (fun p : ℝ × ℝ × ℝ => (q1 p.1, q1 p.2.1, q1 p.2.2)) :=
     hq1.prodMap (hq1.prodMap hq1)
-  let eT : (AddCircle (1 : ℝ) × AddCircle (1 : ℝ) × AddCircle (1 : ℝ)) ≃ₜ Torus3 :=
+  let eT : (aC × aC × aC) ≃ₜ T3 :=
     { toFun := fun p => ![p.1, p.2.1, p.2.2]
       invFun := fun t => (t 0, t 1, t 2)
       left_inv := fun _ => rfl
@@ -114,7 +122,7 @@ private lemma continuous_of_comp_quot3 {E : Type*} [TopologicalSpace E] {u : Tor
         (continuous_apply 0).prodMk ((continuous_apply 1).prodMk (continuous_apply 2)) }
   have hcomp : Continuous (u ∘ eT) := by
     rw [← hq3.continuous_comp_iff]
-    let eR : (ℝ × ℝ × ℝ) → Vec3 := fun p => ![p.1, p.2.1, p.2.2]
+    let eR : (ℝ × ℝ × ℝ) → V3 := fun p => ![p.1, p.2.1, p.2.2]
     have heR : Continuous eR := continuous_pi fun i => by
       fin_cases i
       · exact continuous_fst
@@ -128,20 +136,20 @@ private lemma continuous_of_comp_quot3 {E : Type*} [TopologicalSpace E] {u : Tor
     fin_cases i <;> rfl
   simpa using hcomp.comp eT.symm.continuous
 
-private lemma quot3_add_int (x : Vec3) (z : Fin 3 → ℤ) :
-    quot3 (x + fun i => (z i : ℝ)) = quot3 x := by
+private lemma quot3_add_int (x : V3) (z : K3) :
+    q3 (x + fun i => (z i : ℝ)) = q3 x := by
   ext i
-  have hper : Function.Periodic (fun y : ℝ => (y : AddCircle (1 : ℝ))) 1 :=
+  have hper : Function.Periodic (fun y : ℝ => (y : aC)) 1 :=
     fun y => AddCircle.coe_add_period 1 y
   have h := hper.int_mul (z i) (x i)
   rw [mul_one] at h
   exact h
 
-private lemma exists_quot3_rep (t : Torus3) : ∃ x : Vec3, quot3 x = t := by
+private lemma exists_quot3_rep (t : T3) : ∃ x : V3, q3 x = t := by
   choose x hx using fun i : Fin 3 => Quotient.exists_rep (t i)
   exact ⟨x, funext hx⟩
 
-private lemma mem_unitCube_sub_floor (x : Vec3) :
+private lemma mem_unitCube_sub_floor (x : V3) :
     (x + fun i => -(Int.floor (x i) : ℝ)) ∈ unitCube := by
   intro i _
   have h0 : 0 ≤ x i - (Int.floor (x i) : ℝ) := sub_nonneg.mpr (Int.floor_le (x i))
@@ -150,16 +158,16 @@ private lemma mem_unitCube_sub_floor (x : Vec3) :
   simpa [Pi.add_apply, sub_eq_add_neg] using And.intro h0 h1
 
 private lemma norm_iteratedFDeriv_le_frechetSeminorm
-    (f : SmoothField) (r : ℕ) (x : Vec3) :
+    (f : SF) (r : ℕ) (x : V3) :
     ‖iteratedFDeriv ℝ r (lift f.toFun) x‖ ≤ frechetSeminorm r f := by
-  let z : Fin 3 → ℤ := fun i => -Int.floor (x i)
-  let zr : Vec3 := fun i => (z i : ℝ)
+  let z : K3 := fun i => -Int.floor (x i)
+  let zr : V3 := fun i => (z i : ℝ)
   have hy_mem : x + zr ∈ unitCube := by
     simpa [zr, z, Int.cast_neg] using mem_unitCube_sub_floor x
-  have hper : (fun u : Vec3 => OMA.S_mo_461100.lift f.toFun (u + zr)) =
+  have hper : (fun u : V3 => OMA.S_mo_461100.lift f.toFun (u + zr)) =
       OMA.S_mo_461100.lift f.toFun := by
     ext u i
-    change f.toFun (quot3 (u + fun j => (z j : ℝ))) i = f.toFun (quot3 u) i
+    change f.toFun (q3 (u + fun j => (z j : ℝ))) i = f.toFun (q3 u) i
     rw [quot3_add_int u z]
   have hder : iteratedFDeriv ℝ r (OMA.S_mo_461100.lift f.toFun) (x + zr) =
       iteratedFDeriv ℝ r (OMA.S_mo_461100.lift f.toFun) x := by
@@ -177,44 +185,44 @@ private lemma norm_iteratedFDeriv_le_frechetSeminorm
         (mod_cast (le_top : (r : ℕ∞) ≤ ⊤))).comp continuous_subtype_val).norm).bddAbove
   exact le_ciSup hbdd ⟨x + zr, hy_mem⟩
 
--- Section 2: Complex scalar lifts, smoothness, and partial derivatives on Torus3
+-- Section 2: Complex scalar lifts, smoothness, and partial derivatives on T3
 
-def liftC (u : Torus3 → ℂ) (x : Vec3) : ℂ :=
-  u (quot3 x)
+def lC (u : TC) (x : V3) : ℂ :=
+  u (q3 x)
 
-def IsSmoothC (u : Torus3 → ℂ) : Prop :=
-  ContDiff ℝ ∞ (liftC u)
+def smC (u : TC) : Prop :=
+  ContDiff ℝ ∞ (lC u)
 
-private lemma IsSmoothC.continuous {u : Torus3 → ℂ} (hu : IsSmoothC u) : Continuous u :=
+private lemma smC.continuous {u : TC} (hu : smC u) : Continuous u :=
   continuous_of_comp_quot3 (ContDiff.continuous hu)
 
-private lemma IsSmoothC.add {u v : Torus3 → ℂ} (hu : IsSmoothC u) (hv : IsSmoothC v) :
-    IsSmoothC (u + v) := by
-  change ContDiff ℝ ∞ (liftC u + liftC v)
+private lemma smC.add {u v : TC} (hu : smC u) (hv : smC v) :
+    smC (u + v) := by
+  change ContDiff ℝ ∞ (lC u + lC v)
   exact ContDiff.add hu hv
 
-private lemma IsSmoothC.sub {u v : Torus3 → ℂ} (hu : IsSmoothC u) (hv : IsSmoothC v) :
-    IsSmoothC (u - v) := by
-  change ContDiff ℝ ∞ (liftC u - liftC v)
+private lemma smC.sub {u v : TC} (hu : smC u) (hv : smC v) :
+    smC (u - v) := by
+  change ContDiff ℝ ∞ (lC u - lC v)
   exact ContDiff.sub hu hv
 
-private lemma IsSmoothC.const_smul {u : Torus3 → ℂ} (hu : IsSmoothC u) (c : ℂ) :
-    IsSmoothC (c • u) := by
-  change ContDiff ℝ ∞ (fun x => c * liftC u x)
+private lemma smC.const_smul {u : TC} (hu : smC u) (c : ℂ) :
+    smC (c • u) := by
+  change ContDiff ℝ ∞ (fun x => c * lC u x)
   exact contDiff_const.mul hu
 
-private lemma isSmoothC_comp_smoothField (f : SmoothField) (i : Fin 3) :
-    IsSmoothC (fun t => (f t i : ℂ)) := by
-  have hcomp : liftC (fun t => (f t i : ℂ)) =
+private lemma isSmoothC_comp_smoothField (f : SF) (i : Fin 3) :
+    smC (fun t => (f t i : ℂ)) := by
+  have hcomp : lC (fun t => (f t i : ℂ)) =
       (Complex.ofRealCLM.comp (ContinuousLinearMap.proj i)) ∘ (lift f.toFun) := rfl
-  rw [IsSmoothC, hcomp]
+  rw [smC, hcomp]
   exact (Complex.ofRealCLM.comp (ContinuousLinearMap.proj i)).contDiff.comp f.smooth'
 
-private lemma norm_iteratedFDeriv_comp_smoothField (f : SmoothField) (i : Fin 3) (r : ℕ) (x : Vec3) :
-    ‖iteratedFDeriv ℝ r (liftC (fun t => (f t i : ℂ))) x‖ ≤
+private lemma norm_iteratedFDeriv_comp_smoothField (f : SF) (i : Fin 3) (r : ℕ) (x : V3) :
+    ‖iteratedFDeriv ℝ r (lC (fun t => (f t i : ℂ))) x‖ ≤
       ‖iteratedFDeriv ℝ r (lift f.toFun) x‖ := by
-  let L : Vec3 →L[ℝ] ℂ := Complex.ofRealCLM.comp (ContinuousLinearMap.proj i)
-  have hcomp : liftC (fun t => (f t i : ℂ)) = L ∘ lift f.toFun := rfl
+  let L : V3 →L[ℝ] ℂ := Complex.ofRealCLM.comp (ContinuousLinearMap.proj i)
+  have hcomp : lC (fun t => (f t i : ℂ)) = L ∘ lift f.toFun := rfl
   rw [hcomp, L.iteratedFDeriv_comp_left
     (f.smooth'.contDiffAt.of_le (mod_cast (le_top : (r : ℕ∞) ≤ ⊤))) le_rfl]
   refine (L.norm_compContinuousMultilinearMap_le _).trans ?_
@@ -225,83 +233,83 @@ private lemma norm_iteratedFDeriv_comp_smoothField (f : SmoothField) (i : Fin 3)
       ≤ 1 * ‖iteratedFDeriv ℝ r (lift f.toFun) x‖ := by gcongr
     _ = ‖iteratedFDeriv ℝ r (lift f.toFun) x‖ := one_mul _
 
-def partialC (j : Fin 3) (u : Torus3 → ℂ) (t : Torus3) : ℂ :=
-  deriv (fun s : ℝ => u (Function.update t j (t j + (s : AddCircle (1 : ℝ))))) 0
+def pC (j : Fin 3) (u : TC) (t : T3) : ℂ :=
+  deriv (fun s : ℝ => u (Function.update t j (t j + (s : aC)))) 0
 
-private lemma liftC_partialC {u : Torus3 → ℂ} (hu : IsSmoothC u) (j : Fin 3) (x : Vec3) :
-    liftC (partialC j u) x = fderiv ℝ (liftC u) x (Pi.single j 1) := by
-  have hfun : (fun s : ℝ => u (Function.update (quot3 x) j (quot3 x j + (s : AddCircle (1 : ℝ))))) =
-      fun s : ℝ => liftC u (x + s • Pi.single j 1) := by
+private lemma liftC_partialC {u : TC} (hu : smC u) (j : Fin 3) (x : V3) :
+    lC (pC j u) x = fderiv ℝ (lC u) x (Pi.single j 1) := by
+  have hfun : (fun s : ℝ => u (Function.update (q3 x) j (q3 x j + (s : aC)))) =
+      fun s : ℝ => lC u (x + s • Pi.single j 1) := by
     ext s
-    simp only [liftC]
+    simp only [lC]
     congr 1
     ext i
     by_cases hi : i = j
     · subst hi
-      simp [quot3, Function.update_self]
-    · simp [quot3, Function.update_of_ne hi, Pi.single_eq_of_ne hi]
-  change deriv (fun s : ℝ => u (Function.update (quot3 x) j (quot3 x j + (s : AddCircle (1 : ℝ))))) 0 = _
+      simp [q3, Function.update_self]
+    · simp [q3, Function.update_of_ne hi, Pi.single_eq_of_ne hi]
+  change deriv (fun s : ℝ => u (Function.update (q3 x) j (q3 x j + (s : aC)))) 0 = _
   rw [hfun]
-  have hdiff : HasFDerivAt (liftC u) (fderiv ℝ (liftC u) x) (x + (0 : ℝ) • Pi.single j 1) := by
+  have hdiff : HasFDerivAt (lC u) (fderiv ℝ (lC u) x) (x + (0 : ℝ) • Pi.single j 1) := by
     rw [zero_smul, add_zero]
     exact (hu.differentiable (by simp)).differentiableAt.hasFDerivAt
   have hline : HasDerivAt (fun s : ℝ => x + s • Pi.single j (1 : ℝ)) (Pi.single j 1) 0 := by
     simpa using (hasDerivAt_id (0 : ℝ)).smul_const (Pi.single j (1 : ℝ)) |>.const_add x
   exact (hdiff.comp_hasDerivAt 0 hline).deriv
 
-private lemma IsSmoothC.partialC {u : Torus3 → ℂ} (hu : IsSmoothC u) (j : Fin 3) :
-    IsSmoothC (Proof461100.partialC j u) := by
-  have hEq : liftC (Proof461100.partialC j u) =
-      (ContinuousLinearMap.apply ℝ ℂ (Pi.single j (1 : ℝ) : Vec3)) ∘ fderiv ℝ (liftC u) := by
+private lemma smC.partialC {u : TC} (hu : smC u) (j : Fin 3) :
+    smC (Proof461100.pC j u) := by
+  have hEq : lC (Proof461100.pC j u) =
+      (ContinuousLinearMap.apply ℝ ℂ (Pi.single j (1 : ℝ) : V3)) ∘ fderiv ℝ (lC u) := by
     ext x
     exact liftC_partialC hu j x
-  rw [IsSmoothC, hEq]
-  exact (ContinuousLinearMap.apply ℝ ℂ (Pi.single j (1 : ℝ) : Vec3)).contDiff.comp
+  rw [smC, hEq]
+  exact (ContinuousLinearMap.apply ℝ ℂ (Pi.single j (1 : ℝ) : V3)).contDiff.comp
     (ContDiff.fderiv_right (m := ∞) hu (by simp))
 
-private lemma norm_iteratedFDeriv_partialC {u : Torus3 → ℂ} (hu : IsSmoothC u)
-    (j : Fin 3) (r : ℕ) (x : Vec3) :
-    ‖iteratedFDeriv ℝ r (liftC (partialC j u)) x‖ ≤
-      ‖iteratedFDeriv ℝ (r + 1) (liftC u) x‖ := by
-  let ev : (Vec3 →L[ℝ] ℂ) →L[ℝ] ℂ :=
-    ContinuousLinearMap.apply ℝ ℂ (Pi.single j (1 : ℝ) : Vec3)
-  have hEq : liftC (partialC j u) = ev ∘ fderiv ℝ (liftC u) := by
+private lemma norm_iteratedFDeriv_partialC {u : TC} (hu : smC u)
+    (j : Fin 3) (r : ℕ) (x : V3) :
+    ‖iteratedFDeriv ℝ r (lC (pC j u)) x‖ ≤
+      ‖iteratedFDeriv ℝ (r + 1) (lC u) x‖ := by
+  let ev : (V3 →L[ℝ] ℂ) →L[ℝ] ℂ :=
+    ContinuousLinearMap.apply ℝ ℂ (Pi.single j (1 : ℝ) : V3)
+  have hEq : lC (pC j u) = ev ∘ fderiv ℝ (lC u) := by
     ext y
     exact liftC_partialC hu j y
   rw [hEq]
-  have hfd : ContDiffAt ℝ r (fderiv ℝ (liftC u)) x :=
+  have hfd : ContDiffAt ℝ r (fderiv ℝ (lC u)) x :=
     ((ContDiff.fderiv_right (m := ∞) hu (by simp)).of_le
       (mod_cast (le_top : (r : ℕ∞) ≤ ⊤))).contDiffAt
   rw [ev.iteratedFDeriv_comp_left hfd le_rfl]
   refine (ev.norm_compContinuousMultilinearMap_le _).trans ?_
   have hev : ‖ev‖ ≤ 1 := by
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun L => ?_
-    have hp : ‖(Pi.single j (1 : ℝ) : Vec3)‖ ≤ 1 := by simp [Pi.norm_single]
-    exact (L.le_opNorm (Pi.single j (1 : ℝ) : Vec3)).trans (by nlinarith [norm_nonneg L])
-  calc ‖ev‖ * ‖iteratedFDeriv ℝ r (fderiv ℝ (liftC u)) x‖
-      ≤ 1 * ‖iteratedFDeriv ℝ r (fderiv ℝ (liftC u)) x‖ := by gcongr
-    _ = ‖iteratedFDeriv ℝ (r + 1) (liftC u) x‖ := by rw [one_mul, norm_iteratedFDeriv_fderiv]
+    have hp : ‖(Pi.single j (1 : ℝ) : V3)‖ ≤ 1 := by simp [Pi.norm_single]
+    exact (L.le_opNorm (Pi.single j (1 : ℝ) : V3)).trans (by nlinarith [norm_nonneg L])
+  calc ‖ev‖ * ‖iteratedFDeriv ℝ r (fderiv ℝ (lC u)) x‖
+      ≤ 1 * ‖iteratedFDeriv ℝ r (fderiv ℝ (lC u)) x‖ := by gcongr
+    _ = ‖iteratedFDeriv ℝ (r + 1) (lC u) x‖ := by rw [one_mul, norm_iteratedFDeriv_fderiv]
 
-private lemma hasDerivAt_partialC {u : Torus3 → ℂ} (hu : IsSmoothC u)
-    (t : Torus3) (j : Fin 3) (s : ℝ) :
-    HasDerivAt (fun y : ℝ => u (Function.update t j (y : AddCircle (1 : ℝ))))
-      (partialC j u (Function.update t j (s : AddCircle (1 : ℝ)))) s := by
+private lemma hasDerivAt_partialC {u : TC} (hu : smC u)
+    (t : T3) (j : Fin 3) (s : ℝ) :
+    HasDerivAt (fun y : ℝ => u (Function.update t j (y : aC)))
+      (pC j u (Function.update t j (s : aC))) s := by
   obtain ⟨x, rfl⟩ := exists_quot3_rep t
-  have hfun : (fun y : ℝ => u (Function.update (quot3 x) j (y : AddCircle (1 : ℝ)))) =
-      fun y : ℝ => liftC u (Function.update x j y) := by
+  have hfun : (fun y : ℝ => u (Function.update (q3 x) j (y : aC))) =
+      fun y : ℝ => lC u (Function.update x j y) := by
     ext y
-    simp only [liftC]
+    simp only [lC]
     congr 1
     ext i
-    by_cases hi : i = j <;> simp [quot3, hi]
-  have hpt : partialC j u (Function.update (quot3 x) j (s : AddCircle (1 : ℝ))) =
-      liftC (partialC j u) (Function.update x j s) := by
-    simp only [liftC]
+    by_cases hi : i = j <;> simp [q3, hi]
+  have hpt : pC j u (Function.update (q3 x) j (s : aC)) =
+      lC (pC j u) (Function.update x j s) := by
+    simp only [lC]
     congr 1
     ext i
-    by_cases hi : i = j <;> simp [quot3, hi]
+    by_cases hi : i = j <;> simp [q3, hi]
   rw [hfun, hpt, liftC_partialC hu j (Function.update x j s)]
-  have hdiff : HasFDerivAt (liftC u) (fderiv ℝ (liftC u) (Function.update x j s))
+  have hdiff : HasFDerivAt (lC u) (fderiv ℝ (lC u) (Function.update x j s))
       (Function.update x j s) :=
     (hu.differentiable (by simp)).differentiableAt.hasFDerivAt
   have hline : HasDerivAt (fun y : ℝ => Function.update x j y) (Pi.single j 1) s := by
@@ -315,44 +323,44 @@ private lemma hasDerivAt_partialC {u : Torus3 → ℂ} (hu : IsSmoothC u)
 
 -- Section 3: 3D Fourier basis, 3D IBP, Helmholtz operator, and rapid decay
 
-def fourier3 (k : Fin 3 → ℤ) (t : Torus3) : ℂ :=
-  ∏ i : Fin 3, fourier (T := (1 : ℝ)) (k i) (t i)
+def fourier3 (k : K3) (t : T3) : ℂ :=
+  ∏ i : Fin 3, fT (k i) (t i)
 
-private lemma continuous_fourier3 (k : Fin 3 → ℤ) : Continuous (fourier3 k) :=
+private lemma continuous_fourier3 (k : K3) : Continuous (fourier3 k) :=
   continuous_finsetProd Finset.univ fun i _ =>
-    (map_continuous (fourier (T := (1 : ℝ)) (k i))).comp (continuous_apply i)
+    (map_continuous (fT (k i))).comp (continuous_apply i)
 
-private lemma norm_fourier3 (k : Fin 3 → ℤ) (t : Torus3) : ‖fourier3 k t‖ = 1 := by
+private lemma norm_fourier3 (k : K3) (t : T3) : ‖fourier3 k t‖ = 1 := by
   simp only [fourier3, norm_prod]
   exact Finset.prod_eq_one fun i _ => by rw [fourier_apply, Circle.norm_coe]
 
-private lemma fourier3_zero (t : Torus3) : fourier3 0 t = 1 := by
+private lemma fourier3_zero (t : T3) : fourier3 0 t = 1 := by
   simp [fourier3]
 
 private lemma fourier_integral_unit (n : ℤ) :
-    ∫ s : AddCircle (1 : ℝ), fourier (T := (1 : ℝ)) n s ∂mu1 =
+    ∫ s : aC, fT n s ∂mu1 =
       if n = 0 then 1 else 0 := by
   by_cases hn : n = 0
   · subst hn
     simp
   · rw [if_neg hn]
-    have hcoeff : fourierCoeff (T := (1 : ℝ)) (fourier (T := (1 : ℝ)) (0 : ℤ)) (-n) =
-        ∫ s : AddCircle (1 : ℝ), fourier (T := (1 : ℝ)) n s ∂mu1 := by
+    have hcoeff : fourierCoeff (T := (1 : ℝ)) (fT (0 : ℤ)) (-n) =
+        ∫ s : aC, fT n s ∂mu1 := by
       simp [fourierCoeff, mu1]
     rw [← hcoeff, fourierCoeff_fourier (T := (1 : ℝ)) 0]
     simp [hn]
 
-private lemma integral_fourier3 (k : Fin 3 → ℤ) :
-    ∫ t : Torus3, fourier3 k t ∂torusMeasure = if k = 0 then 1 else 0 := by
+private lemma integral_fourier3 (k : K3) :
+    ∫ t : T3, fourier3 k t ∂torusMeasure = if k = 0 then 1 else 0 := by
   rw [integral_torusMeasure (continuous_fourier3 k)]
   have hprod : (∫ t0, ∫ t1, ∫ t2, fourier3 k ![t0, t1, t2] ∂mu1 ∂mu1 ∂mu1) =
-      (∫ t0, fourier (T := (1 : ℝ)) (k 0) t0 ∂mu1) *
-      (∫ t1, fourier (T := (1 : ℝ)) (k 1) t1 ∂mu1) *
-      (∫ t2, fourier (T := (1 : ℝ)) (k 2) t2 ∂mu1) := by
-    have hfun : ∀ t0 t1 t2 : AddCircle (1 : ℝ),
+      (∫ t0, fT (k 0) t0 ∂mu1) *
+      (∫ t1, fT (k 1) t1 ∂mu1) *
+      (∫ t2, fT (k 2) t2 ∂mu1) := by
+    have hfun : ∀ t0 t1 t2 : aC,
         fourier3 k ![t0, t1, t2] =
-        fourier (T := (1 : ℝ)) (k 0) t0 * (fourier (T := (1 : ℝ)) (k 1) t1 *
-        fourier (T := (1 : ℝ)) (k 2) t2) := by
+        fT (k 0) t0 * (fT (k 1) t1 *
+        fT (k 2) t2) := by
       intro t0 t1 t2
       simp [fourier3, Fin.prod_univ_three, mul_assoc]
     simp_rw [hfun, integral_const_mul, integral_mul_const]
@@ -369,50 +377,50 @@ private lemma integral_fourier3 (k : Fin 3 → ℤ) :
     · simp [hk, h1]
     · simp [hk, h2]
 
-def fourierCoeff3 (u : Torus3 → ℂ) (k : Fin 3 → ℤ) : ℂ :=
-  ∫ t : Torus3, fourier3 (-k) t * u t ∂torusMeasure
+def fC (u : TC) (k : K3) : ℂ :=
+  ∫ t : T3, fourier3 (-k) t * u t ∂torusMeasure
 
-private lemma fourierCoeff3_zero (u : Torus3 → ℂ) :
-    fourierCoeff3 u 0 = ∫ t : Torus3, u t ∂torusMeasure := by
-  simp [fourierCoeff3, neg_zero, fourier3_zero]
+private lemma fourierCoeff3_zero (u : TC) :
+    fC u 0 = ∫ t : T3, u t ∂torusMeasure := by
+  simp [fC, neg_zero, fourier3_zero]
 
-private lemma fourierCoeff3_add {u v : Torus3 → ℂ} (hu : Continuous u) (hv : Continuous v)
-    (k : Fin 3 → ℤ) :
-    fourierCoeff3 (u + v) k = fourierCoeff3 u k + fourierCoeff3 v k := by
+private lemma fourierCoeff3_add {u v : TC} (hu : Continuous u) (hv : Continuous v)
+    (k : K3) :
+    fC (u + v) k = fC u k + fC v k := by
   have h1 : Integrable (fun t => fourier3 (-k) t * u t) torusMeasure :=
     integrable_of_continuous_torus ((continuous_fourier3 (-k)).mul hu)
   have h2 : Integrable (fun t => fourier3 (-k) t * v t) torusMeasure :=
     integrable_of_continuous_torus ((continuous_fourier3 (-k)).mul hv)
-  simp only [fourierCoeff3, Pi.add_apply, mul_add]
+  simp only [fC, Pi.add_apply, mul_add]
   exact integral_add h1 h2
 
-private lemma fourierCoeff3_sub {u v : Torus3 → ℂ} (hu : Continuous u) (hv : Continuous v)
-    (k : Fin 3 → ℤ) :
-    fourierCoeff3 (u - v) k = fourierCoeff3 u k - fourierCoeff3 v k := by
+private lemma fourierCoeff3_sub {u v : TC} (hu : Continuous u) (hv : Continuous v)
+    (k : K3) :
+    fC (u - v) k = fC u k - fC v k := by
   have h1 : Integrable (fun t => fourier3 (-k) t * u t) torusMeasure :=
     integrable_of_continuous_torus ((continuous_fourier3 (-k)).mul hu)
   have h2 : Integrable (fun t => fourier3 (-k) t * v t) torusMeasure :=
     integrable_of_continuous_torus ((continuous_fourier3 (-k)).mul hv)
-  simp only [fourierCoeff3, Pi.sub_apply, mul_sub]
+  simp only [fC, Pi.sub_apply, mul_sub]
   exact integral_sub h1 h2
 
-private lemma fourierCoeff3_smul (c : ℂ) (u : Torus3 → ℂ) (k : Fin 3 → ℤ) :
-    fourierCoeff3 (c • u) k = c * fourierCoeff3 u k := by
-  simp only [fourierCoeff3, Pi.smul_apply, smul_eq_mul]
+private lemma fourierCoeff3_smul (c : ℂ) (u : TC) (k : K3) :
+    fC (c • u) k = c * fC u k := by
+  simp only [fC, Pi.smul_apply, smul_eq_mul]
   have h : (fun t => fourier3 (-k) t * (c * u t)) =
       fun t => c * (fourier3 (-k) t * u t) := funext fun _ => by ring
   rw [h, integral_const_mul]
 
-private lemma fourierCoeff_deriv_unit {w w' : AddCircle (1 : ℝ) → ℂ}
+private lemma fourierCoeff_deriv_unit {w w' : aC → ℂ}
     (hw' : Continuous w')
-    (hd : ∀ x : ℝ, HasDerivAt (fun y : ℝ => w (y : AddCircle (1 : ℝ)))
-      (w' (x : AddCircle (1 : ℝ))) x)
+    (hd : ∀ x : ℝ, HasDerivAt (fun y : ℝ => w (y : aC))
+      (w' (x : aC)) x)
     (n : ℤ) :
     fourierCoeff (T := (1 : ℝ)) w' n =
       (2 * Real.pi * Complex.I * n) * fourierCoeff (T := (1 : ℝ)) w n := by
-  have hw'_int : IntervalIntegrable (fun x : ℝ => w' (x : AddCircle (1 : ℝ))) volume 0 1 :=
+  have hw'_int : IntervalIntegrable (fun x : ℝ => w' (x : aC)) volume 0 1 :=
     (hw'.comp (AddCircle.continuous_mk' _)).intervalIntegrable 0 1
-  have h10 : ((1 : ℝ) : AddCircle (1 : ℝ)) = ((0 : ℝ) : AddCircle (1 : ℝ)) := by
+  have h10 : ((1 : ℝ) : aC) = ((0 : ℝ) : aC) := by
     simp
   by_cases hn : n = 0
   · subst hn
@@ -421,11 +429,11 @@ private lemma fourierCoeff_deriv_unit {w w' : AddCircle (1 : ℝ) → ℂ}
     simp only [neg_zero, fourier_zero, smul_eq_mul, one_mul]
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x) hw'_int, h10, sub_self]
   · have h := fourierCoeffOn_of_hasDerivAt zero_lt_one hn (fun x _ => hd x) hw'_int
-    have heq1 : fourierCoeffOn zero_lt_one (fun y : ℝ => w (y : AddCircle (1 : ℝ))) n =
+    have heq1 : fourierCoeffOn zero_lt_one (fun y : ℝ => w (y : aC)) n =
         fourierCoeff w n := by
       rw [fourierCoeffOn_eq_integral, fourierCoeff_eq_intervalIntegral w n 0]
       simp
-    have heq2 : fourierCoeffOn zero_lt_one (fun y : ℝ => w' (y : AddCircle (1 : ℝ))) n =
+    have heq2 : fourierCoeffOn zero_lt_one (fun y : ℝ => w' (y : aC)) n =
         fourierCoeff w' n := by
       rw [fourierCoeffOn_eq_integral, fourierCoeff_eq_intervalIntegral w' n 0]
       simp
@@ -437,52 +445,52 @@ private lemma fourierCoeff_deriv_unit {w w' : AddCircle (1 : ℝ) → ℂ}
     simp only [Complex.ofReal_one, Complex.ofReal_zero]
     ring
 
-private lemma fourierCoeff3_swap {u : Torus3 → ℂ} (_hu : Continuous u) (σ : Equiv.Perm (Fin 3))
-    (k : Fin 3 → ℤ) :
-    fourierCoeff3 u k =
-      ∫ t : Torus3, fourier3 (-(k ∘ σ)) t * u (t ∘ σ.symm) ∂torusMeasure := by
-  let E := MeasurableEquiv.piCongrLeft (fun _ : Fin 3 => AddCircle (1 : ℝ)) σ
+private lemma fourierCoeff3_swap {u : TC} (_hu : Continuous u) (σ : Equiv.Perm (Fin 3))
+    (k : K3) :
+    fC u k =
+      ∫ t : T3, fourier3 (-(k ∘ σ)) t * u (t ∘ σ.symm) ∂torusMeasure := by
+  let E := MeasurableEquiv.piCongrLeft (fun _ : Fin 3 => aC) σ
   have hmp : MeasurePreserving E torusMeasure torusMeasure := by
     unfold torusMeasure
     change MeasurePreserving E (Measure.pi fun _ : Fin 3 => mu1) (Measure.pi fun _ : Fin 3 => mu1)
     exact measurePreserving_piCongrLeft (fun _ : Fin 3 => mu1) σ
-  have hE : ∀ t : Torus3, E t = t ∘ σ.symm := fun t => by
+  have hE : ∀ t : T3, E t = t ∘ σ.symm := fun t => by
     ext i
-    change (MeasurableEquiv.piCongrLeft (fun _ : Fin 3 => AddCircle (1 : ℝ)) σ) t i = _
+    change (MeasurableEquiv.piCongrLeft (fun _ : Fin 3 => aC) σ) t i = _
     rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
     simp
-  have hfun_eq : (fun t : Torus3 => fourier3 (-k) (E t) * u (E t)) =
-      fun t : Torus3 => fourier3 (-(k ∘ σ)) t * u (t ∘ σ.symm) := by
+  have hfun_eq : (fun t : T3 => fourier3 (-k) (E t) * u (E t)) =
+      fun t : T3 => fourier3 (-(k ∘ σ)) t * u (t ∘ σ.symm) := by
     ext t
     rw [hE t]
     congr 1
     simp only [fourier3, Pi.neg_apply]
     refine Fintype.prod_equiv σ.symm _ _ fun i => ?_
     simp [Function.comp_apply]
-  rw [fourierCoeff3, ← hmp.integral_comp']
-  exact congrArg (fun F : Torus3 → ℂ => ∫ t : Torus3, F t ∂torusMeasure) hfun_eq
+  rw [fC, ← hmp.integral_comp']
+  exact congrArg (fun F : TC => ∫ t : T3, F t ∂torusMeasure) hfun_eq
 
-private lemma fourierCoeff3_partialC {u : Torus3 → ℂ} (hu : IsSmoothC u)
-    (j : Fin 3) (k : Fin 3 → ℤ) :
-    fourierCoeff3 (partialC j u) k =
-      (2 * Real.pi * Complex.I * (k j : ℂ)) * fourierCoeff3 u k := by
+private lemma fourierCoeff3_partialC {u : TC} (hu : smC u)
+    (j : Fin 3) (k : K3) :
+    fC (pC j u) k =
+      (2 * Real.pi * Complex.I * (k j : ℂ)) * fC u k := by
   let σ : Equiv.Perm (Fin 3) := Equiv.swap 2 j
   have hσ2 : σ 2 = j := Equiv.swap_apply_left 2 j
   have hσs : σ.symm = σ := Equiv.symm_swap 2 j
-  have hu' : IsSmoothC (partialC j u) := hu.partialC j
+  have hu' : smC (pC j u) := hu.partialC j
   rw [fourierCoeff3_swap hu'.continuous σ k, fourierCoeff3_swap hu.continuous σ k]
-  have hcont1 : Continuous (fun t : Torus3 => fourier3 (-(k ∘ σ)) t * partialC j u (t ∘ σ.symm)) :=
+  have hcont1 : Continuous (fun t : T3 => fourier3 (-(k ∘ σ)) t * pC j u (t ∘ σ.symm)) :=
     (continuous_fourier3 _).mul (hu'.continuous.comp (continuous_pi fun i => continuous_apply _))
-  have hcont2 : Continuous (fun t : Torus3 => fourier3 (-(k ∘ σ)) t * u (t ∘ σ.symm)) :=
+  have hcont2 : Continuous (fun t : T3 => fourier3 (-(k ∘ σ)) t * u (t ∘ σ.symm)) :=
     (continuous_fourier3 _).mul (hu.continuous.comp (continuous_pi fun i => continuous_apply _))
   rw [integral_torusMeasure hcont1, integral_torusMeasure hcont2, ← integral_const_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun t0 => ?_)
   dsimp only
   rw [← integral_const_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun t1 => ?_)
-  let base : Torus3 := fun i => ![t0, t1, 0] (σ.symm i)
-  have hupd : ∀ s : AddCircle (1 : ℝ),
-      (![t0, t1, s] : Torus3) ∘ σ.symm = Function.update base j s := by
+  let base : T3 := fun i => ![t0, t1, 0] (σ.symm i)
+  have hupd : ∀ s : aC,
+      (![t0, t1, s] : T3) ∘ σ.symm = Function.update base j s := by
     intro s
     ext i
     rw [Function.comp_apply]
@@ -504,47 +512,47 @@ private lemma fourierCoeff3_partialC {u : Torus3 → ℂ} (hu : IsSmoothC u)
       · rfl
       · rfl
       · exact absurd hidx hne2
-  have hfactor : ∀ (F : Torus3 → ℂ) (t2 : AddCircle (1 : ℝ)),
+  have hfactor : ∀ (F : TC) (t2 : aC),
       fourier3 (-(k ∘ σ)) ![t0, t1, t2] * F (![t0, t1, t2] ∘ σ.symm) =
-      (fourier (T := (1 : ℝ)) (-(k (σ 0))) t0 * fourier (T := (1 : ℝ)) (-(k (σ 1))) t1) *
-        (fourier (T := (1 : ℝ)) (-k j) t2 * F (Function.update base j t2)) := by
+      (fT (-(k (σ 0))) t0 * fT (-(k (σ 1))) t1) *
+        (fT (-k j) t2 * F (Function.update base j t2)) := by
     intro F t2
     rw [hupd t2]
     simp only [fourier3, Pi.neg_apply, Function.comp_apply, Fin.prod_univ_three,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hσ2]
     ring
   simp_rw [hfactor, integral_const_mul]
-  have h1d : (∫ s : AddCircle (1 : ℝ),
-      fourier (T := (1 : ℝ)) (-k j) s * partialC j u (Function.update base j s) ∂mu1) =
+  have h1d : (∫ s : aC,
+      fT (-k j) s * pC j u (Function.update base j s) ∂mu1) =
       (2 * Real.pi * Complex.I * (k j : ℂ)) *
-        (∫ s : AddCircle (1 : ℝ),
-          fourier (T := (1 : ℝ)) (-k j) s * u (Function.update base j s) ∂mu1) := by
-    let w : AddCircle (1 : ℝ) → ℂ := fun s => u (Function.update base j s)
-    let w' : AddCircle (1 : ℝ) → ℂ := fun s => partialC j u (Function.update base j s)
+        (∫ s : aC,
+          fT (-k j) s * u (Function.update base j s) ∂mu1) := by
+    let w : aC → ℂ := fun s => u (Function.update base j s)
+    let w' : aC → ℂ := fun s => pC j u (Function.update base j s)
     have hw' : Continuous w' := hu'.continuous.comp (continuous_pi fun i => by
       by_cases hi : i = j
       · subst hi; simp [Function.update_self]; exact continuous_id
       · simp [Function.update_of_ne hi]; exact continuous_const)
-    have hd : ∀ x : ℝ, HasDerivAt (fun y : ℝ => w (y : AddCircle (1 : ℝ)))
-        (w' (x : AddCircle (1 : ℝ))) x := fun x => hasDerivAt_partialC hu base j x
+    have hd : ∀ x : ℝ, HasDerivAt (fun y : ℝ => w (y : aC))
+        (w' (x : aC)) x := fun x => hasDerivAt_partialC hu base j x
     simpa [w, w', fourierCoeff, mu1, smul_eq_mul] using fourierCoeff_deriv_unit hw' hd (k j)
   rw [h1d]
   ring
 
-def helmOp (u : Torus3 → ℂ) : Torus3 → ℂ :=
+def helmOp (u : TC) : TC :=
   u - (1 / (4 * Real.pi ^ 2 : ℂ)) •
-    (partialC 0 (partialC 0 u) + partialC 1 (partialC 1 u) + partialC 2 (partialC 2 u))
+    (pC 0 (pC 0 u) + pC 1 (pC 1 u) + pC 2 (pC 2 u))
 
-private lemma IsSmoothC.helmOp {u : Torus3 → ℂ} (hu : IsSmoothC u) : IsSmoothC (helmOp u) :=
+private lemma smC.helmOp {u : TC} (hu : smC u) : smC (helmOp u) :=
   hu.sub ((((hu.partialC 0).partialC 0).add ((hu.partialC 1).partialC 1)).add
     ((hu.partialC 2).partialC 2) |>.const_smul _)
 
-private lemma fourierCoeff3_helmOp {u : Torus3 → ℂ} (hu : IsSmoothC u) (k : Fin 3 → ℤ) :
-    fourierCoeff3 (helmOp u) k =
-      ((1 + ∑ j : Fin 3, (k j : ℝ) ^ 2 : ℝ) : ℂ) * fourierCoeff3 u k := by
-  have hu0 : IsSmoothC (partialC 0 (partialC 0 u)) := (hu.partialC 0).partialC 0
-  have hu1 : IsSmoothC (partialC 1 (partialC 1 u)) := (hu.partialC 1).partialC 1
-  have hu2 : IsSmoothC (partialC 2 (partialC 2 u)) := (hu.partialC 2).partialC 2
+private lemma fourierCoeff3_helmOp {u : TC} (hu : smC u) (k : K3) :
+    fC (helmOp u) k =
+      ((1 + ∑ j : Fin 3, (k j : ℝ) ^ 2 : ℝ) : ℂ) * fC u k := by
+  have hu0 : smC (pC 0 (pC 0 u)) := (hu.partialC 0).partialC 0
+  have hu1 : smC (pC 1 (pC 1 u)) := (hu.partialC 1).partialC 1
+  have hu2 : smC (pC 2 (pC 2 u)) := (hu.partialC 2).partialC 2
   unfold helmOp
   rw [fourierCoeff3_sub hu.continuous
     (((hu0.add hu1).add hu2).const_smul _).continuous,
@@ -556,21 +564,21 @@ private lemma fourierCoeff3_helmOp {u : Torus3 → ℂ} (hu : IsSmoothC u) (k : 
     fourierCoeff3_partialC (hu.partialC 2) 2 k, fourierCoeff3_partialC hu 2 k]
   have hpi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_pos.ne'
   simp only [Fin.sum_univ_three, ofReal_add, ofReal_one, ofReal_pow, ofReal_intCast]
-  calc fourierCoeff3 u k -
+  calc fC u k -
       1 / (4 * (Real.pi : ℂ) ^ 2) *
-        (2 * Real.pi * I * k 0 * (2 * Real.pi * I * k 0 * fourierCoeff3 u k) +
-         2 * Real.pi * I * k 1 * (2 * Real.pi * I * k 1 * fourierCoeff3 u k) +
-         2 * Real.pi * I * k 2 * (2 * Real.pi * I * k 2 * fourierCoeff3 u k))
-      = fourierCoeff3 u k -
+        (2 * Real.pi * I * k 0 * (2 * Real.pi * I * k 0 * fC u k) +
+         2 * Real.pi * I * k 1 * (2 * Real.pi * I * k 1 * fC u k) +
+         2 * Real.pi * I * k 2 * (2 * Real.pi * I * k 2 * fC u k))
+      = fC u k -
           (4 * (Real.pi : ℂ) ^ 2) / (4 * (Real.pi : ℂ) ^ 2) *
-          (I ^ 2 * ((k 0 : ℂ) ^ 2 + (k 1 : ℂ) ^ 2 + (k 2 : ℂ) ^ 2) * fourierCoeff3 u k) := by ring
-    _ = (1 + ((k 0 : ℂ) ^ 2 + (k 1 : ℂ) ^ 2 + (k 2 : ℂ) ^ 2)) * fourierCoeff3 u k := by
+          (I ^ 2 * ((k 0 : ℂ) ^ 2 + (k 1 : ℂ) ^ 2 + (k 2 : ℂ) ^ 2) * fC u k) := by ring
+    _ = (1 + ((k 0 : ℂ) ^ 2 + (k 1 : ℂ) ^ 2 + (k 2 : ℂ) ^ 2)) * fC u k := by
           rw [div_self (mul_ne_zero (by norm_num) (pow_ne_zero 2 hpi)), I_sq]; ring
 
-private lemma fourierCoeff3_helmOp_iter {u : Torus3 → ℂ} (hu : IsSmoothC u)
-    (m : ℕ) (k : Fin 3 → ℤ) :
-    fourierCoeff3 (helmOp^[m] u) k =
-      (((1 + ∑ j : Fin 3, (k j : ℝ) ^ 2 : ℝ) ^ m) : ℂ) * fourierCoeff3 u k := by
+private lemma fourierCoeff3_helmOp_iter {u : TC} (hu : smC u)
+    (m : ℕ) (k : K3) :
+    fC (helmOp^[m] u) k =
+      (((1 + ∑ j : Fin 3, (k j : ℝ) ^ 2 : ℝ) ^ m) : ℂ) * fC u k := by
   induction m generalizing u with
   | zero => simp
   | succ m ih =>
@@ -581,20 +589,20 @@ private lemma fourierCoeff3_helmOp_iter {u : Torus3 → ℂ} (hu : IsSmoothC u)
       | zero => exact hu
       | succ n ihn => rw [Function.iterate_succ_apply']; exact ihn.helmOp
 
-private lemma helmOp_iter_isSmoothC {u : Torus3 → ℂ} (hu : IsSmoothC u) (m : ℕ) :
-    IsSmoothC (helmOp^[m] u) := by
+private lemma helmOp_iter_isSmoothC {u : TC} (hu : smC u) (m : ℕ) :
+    smC (helmOp^[m] u) := by
   induction m with
   | zero => exact hu
   | succ m ih => rw [Function.iterate_succ_apply']; exact ih.helmOp
 
-private lemma norm_fourierCoeff3_le_sup {u : Torus3 → ℂ} (hu : IsSmoothC u)
-    (m : ℕ) (k : Fin 3 → ℤ) (C : ℝ) (hC : ∀ t : Torus3, ‖helmOp^[m] u t‖ ≤ C) :
-    ‖fourierCoeff3 u k‖ ≤ C / (1 + ∑ j : Fin 3, (k j : ℝ) ^ 2) ^ m := by
+private lemma norm_fourierCoeff3_le_sup {u : TC} (hu : smC u)
+    (m : ℕ) (k : K3) (C : ℝ) (hC : ∀ t : T3, ‖helmOp^[m] u t‖ ≤ C) :
+    ‖fC u k‖ ≤ C / (1 + ∑ j : Fin 3, (k j : ℝ) ^ 2) ^ m := by
   have hpos : 0 < (1 + ∑ j : Fin 3, (k j : ℝ) ^ 2) ^ m :=
     pow_pos (by positivity) m
   have hmul := fourierCoeff3_helmOp_iter hu m k
-  have hnorm_lhs : ‖fourierCoeff3 (helmOp^[m] u) k‖ ≤ C := by
-    rw [fourierCoeff3]
+  have hnorm_lhs : ‖fC (helmOp^[m] u) k‖ ≤ C := by
+    rw [fC]
     exact (norm_integral_le_of_norm_le_const (C := C) (Filter.Eventually.of_forall fun t => by
       rw [norm_mul, norm_fourier3, one_mul]
       exact hC t)).trans_eq (by rw [probReal_univ, mul_one])
@@ -604,17 +612,17 @@ private lemma norm_fourierCoeff3_le_sup {u : Torus3 → ℂ} (hu : IsSmoothC u)
 
 -- Section 4: Summability over Z^3, parametric integrals, and 3D Fourier inversion
 
-def kNormSq (k : Fin 3 → ℤ) : ℝ :=
+def kNS (k : K3) : ℝ :=
   ∑ j : Fin 3, (k j : ℝ) ^ 2
 
-def kL1 (k : Fin 3 → ℤ) : ℝ :=
+def kL (k : K3) : ℝ :=
   ∑ j : Fin 3, |(k j : ℝ)|
 
-private lemma kL1_nonneg (k : Fin 3 → ℤ) : 0 ≤ kL1 k :=
+private lemma kL1_nonneg (k : K3) : 0 ≤ kL k :=
   Finset.sum_nonneg fun _ _ => abs_nonneg _
 
-private lemma kL1_sq_le (k : Fin 3 → ℤ) : kL1 k ^ 2 ≤ 3 * (1 + kNormSq k) := by
-  unfold kL1 kNormSq
+private lemma kL1_sq_le (k : K3) : kL k ^ 2 ≤ 3 * (1 + kNS k) := by
+  unfold kL kNS
   simp only [Fin.sum_univ_three]
   nlinarith [sq_abs (k 0 : ℝ), sq_abs (k 1 : ℝ), sq_abs (k 2 : ℝ),
     sq_nonneg (|(k 0 : ℝ)| - |(k 1 : ℝ)|),
@@ -635,14 +643,14 @@ private lemma summable_int_inv_one_add_sq :
   refine ⟨hnat, ?_⟩
   simpa using hnat
 
-private def eZ3 : (Fin 3 → ℤ) ≃ ℤ × ℤ × ℤ where
+private def eZ3 : (K3) ≃ ℤ × ℤ × ℤ where
   toFun k := (k 0, k 1, k 2)
   invFun p := ![p.1, p.2.1, p.2.2]
   left_inv k := by ext i; fin_cases i <;> rfl
   right_inv _ := rfl
 
 private lemma summable_inv_cube :
-    Summable (fun k : Fin 3 → ℤ => (1 : ℝ) / (1 + kNormSq k) ^ 3) := by
+    Summable (fun k : K3 => (1 : ℝ) / (1 + kNS k) ^ 3) := by
   let f : ℤ → ℝ := fun n => (1 : ℝ) / (1 + (n : ℝ) ^ 2)
   have hf_nn : ∀ n, 0 ≤ f n := fun _ => by positivity
   have h1 : Summable f := summable_int_inv_one_add_sq
@@ -650,88 +658,88 @@ private lemma summable_inv_cube :
     h1.mul_of_nonneg h1 hf_nn hf_nn
   have h3 : Summable (fun p : ℤ × ℤ × ℤ => f p.1 * (f p.2.1 * f p.2.2)) :=
     h1.mul_of_nonneg h2 hf_nn (fun q => mul_nonneg (hf_nn q.1) (hf_nn q.2))
-  have hprod : Summable (fun k : Fin 3 → ℤ => f (k 0) * (f (k 1) * f (k 2))) :=
+  have hprod : Summable (fun k : K3 => f (k 0) * (f (k 1) * f (k 2))) :=
     (eZ3.summable_iff (f := fun p : ℤ × ℤ × ℤ => f p.1 * (f p.2.1 * f p.2.2))).mpr h3
   refine Summable.of_nonneg_of_le (fun k =>
-    div_nonneg zero_le_one (pow_nonneg (by unfold kNormSq; positivity) 3)) (fun k => ?_) hprod
-  have hk_pos : 0 < 1 + kNormSq k := by unfold kNormSq; positivity
-  have h0 : 1 + (k 0 : ℝ) ^ 2 ≤ 1 + kNormSq k := by
-    simp only [kNormSq, Fin.sum_univ_three]; linarith [sq_nonneg (k 1 : ℝ), sq_nonneg (k 2 : ℝ)]
-  have h1' : 1 + (k 1 : ℝ) ^ 2 ≤ 1 + kNormSq k := by
-    simp only [kNormSq, Fin.sum_univ_three]; linarith [sq_nonneg (k 0 : ℝ), sq_nonneg (k 2 : ℝ)]
-  have h2' : 1 + (k 2 : ℝ) ^ 2 ≤ 1 + kNormSq k := by
-    simp only [kNormSq, Fin.sum_univ_three]; linarith [sq_nonneg (k 0 : ℝ), sq_nonneg (k 1 : ℝ)]
-  have hf0 : 1 / (1 + kNormSq k) ≤ f (k 0) :=
+    div_nonneg zero_le_one (pow_nonneg (by unfold kNS; positivity) 3)) (fun k => ?_) hprod
+  have hk_pos : 0 < 1 + kNS k := by unfold kNS; positivity
+  have h0 : 1 + (k 0 : ℝ) ^ 2 ≤ 1 + kNS k := by
+    simp only [kNS, Fin.sum_univ_three]; linarith [sq_nonneg (k 1 : ℝ), sq_nonneg (k 2 : ℝ)]
+  have h1' : 1 + (k 1 : ℝ) ^ 2 ≤ 1 + kNS k := by
+    simp only [kNS, Fin.sum_univ_three]; linarith [sq_nonneg (k 0 : ℝ), sq_nonneg (k 2 : ℝ)]
+  have h2' : 1 + (k 2 : ℝ) ^ 2 ≤ 1 + kNS k := by
+    simp only [kNS, Fin.sum_univ_three]; linarith [sq_nonneg (k 0 : ℝ), sq_nonneg (k 1 : ℝ)]
+  have hf0 : 1 / (1 + kNS k) ≤ f (k 0) :=
     one_div_le_one_div_of_le (by positivity) h0
-  have hf1 : 1 / (1 + kNormSq k) ≤ f (k 1) :=
+  have hf1 : 1 / (1 + kNS k) ≤ f (k 1) :=
     one_div_le_one_div_of_le (by positivity) h1'
-  have hf2 : 1 / (1 + kNormSq k) ≤ f (k 2) :=
+  have hf2 : 1 / (1 + kNS k) ≤ f (k 2) :=
     one_div_le_one_div_of_le (by positivity) h2'
-  have hnn : 0 ≤ (1 : ℝ) / (1 + kNormSq k) := div_nonneg zero_le_one hk_pos.le
-  calc (1 : ℝ) / (1 + kNormSq k) ^ 3
-      = (1 / (1 + kNormSq k)) * ((1 / (1 + kNormSq k)) * (1 / (1 + kNormSq k))) := by
+  have hnn : 0 ≤ (1 : ℝ) / (1 + kNS k) := div_nonneg zero_le_one hk_pos.le
+  calc (1 : ℝ) / (1 + kNS k) ^ 3
+      = (1 / (1 + kNS k)) * ((1 / (1 + kNS k)) * (1 / (1 + kNS k))) := by
           rw [one_div, one_div, ← inv_pow]; ring
     _ ≤ f (k 0) * (f (k 1) * f (k 2)) :=
         mul_le_mul hf0 (mul_le_mul hf1 hf2 hnn (hf_nn _)) (mul_nonneg hnn hnn) (hf_nn _)
 
-private lemma kL1_pow_le_mul_normSq (m : ℕ) (k : Fin 3 → ℤ) :
-    (2 * Real.pi * kL1 k) ^ m ≤
-      (2 * Real.pi * Real.sqrt 3) ^ m * (1 + kNormSq k) ^ ((m + 1) / 2) := by
-  have hk_nn : 0 ≤ kNormSq k := by unfold kNormSq; positivity
-  have hsqrt : kL1 k ≤ Real.sqrt 3 * Real.sqrt (1 + kNormSq k) := by
+private lemma kL1_pow_le_mul_normSq (m : ℕ) (k : K3) :
+    (2 * Real.pi * kL k) ^ m ≤
+      (2 * Real.pi * Real.sqrt 3) ^ m * (1 + kNS k) ^ ((m + 1) / 2) := by
+  have hk_nn : 0 ≤ kNS k := by unfold kNS; positivity
+  have hsqrt : kL k ≤ Real.sqrt 3 * Real.sqrt (1 + kNS k) := by
     have h := Real.sqrt_le_sqrt (kL1_sq_le k)
     rw [Real.sqrt_sq (kL1_nonneg k), Real.sqrt_mul (by norm_num)] at h
     exact h
-  have hpow1 : (2 * Real.pi * kL1 k) ^ m ≤
-      (2 * Real.pi * Real.sqrt 3) ^ m * (Real.sqrt (1 + kNormSq k)) ^ m := by
-    have hle : 2 * Real.pi * kL1 k ≤ (2 * Real.pi * Real.sqrt 3) * Real.sqrt (1 + kNormSq k) := by
+  have hpow1 : (2 * Real.pi * kL k) ^ m ≤
+      (2 * Real.pi * Real.sqrt 3) ^ m * (Real.sqrt (1 + kNS k)) ^ m := by
+    have hle : 2 * Real.pi * kL k ≤ (2 * Real.pi * Real.sqrt 3) * Real.sqrt (1 + kNS k) := by
       have hpi : 0 ≤ 2 * Real.pi := by positivity
-      calc 2 * Real.pi * kL1 k ≤ 2 * Real.pi * (Real.sqrt 3 * Real.sqrt (1 + kNormSq k)) :=
+      calc 2 * Real.pi * kL k ≤ 2 * Real.pi * (Real.sqrt 3 * Real.sqrt (1 + kNS k)) :=
             mul_le_mul_of_nonneg_left hsqrt hpi
-        _ = (2 * Real.pi * Real.sqrt 3) * Real.sqrt (1 + kNormSq k) := by ring
-    calc (2 * Real.pi * kL1 k) ^ m
-        ≤ ((2 * Real.pi * Real.sqrt 3) * Real.sqrt (1 + kNormSq k)) ^ m :=
+        _ = (2 * Real.pi * Real.sqrt 3) * Real.sqrt (1 + kNS k) := by ring
+    calc (2 * Real.pi * kL k) ^ m
+        ≤ ((2 * Real.pi * Real.sqrt 3) * Real.sqrt (1 + kNS k)) ^ m :=
           pow_le_pow_left₀ (mul_nonneg (by positivity) (kL1_nonneg k)) hle m
-      _ = (2 * Real.pi * Real.sqrt 3) ^ m * (Real.sqrt (1 + kNormSq k)) ^ m := mul_pow _ _ m
+      _ = (2 * Real.pi * Real.sqrt 3) ^ m * (Real.sqrt (1 + kNS k)) ^ m := mul_pow _ _ m
   refine hpow1.trans ?_
   gcongr
   have hle_exp : m ≤ 2 * ((m + 1) / 2) := by omega
-  have hge1 : 1 ≤ Real.sqrt (1 + kNormSq k) := by
-    have h1le : (1 : ℝ) ≤ 1 + kNormSq k := by linarith
+  have hge1 : 1 ≤ Real.sqrt (1 + kNS k) := by
+    have h1le : (1 : ℝ) ≤ 1 + kNS k := by linarith
     calc (1 : ℝ) = Real.sqrt 1 := Real.sqrt_one.symm
-      _ ≤ Real.sqrt (1 + kNormSq k) := Real.sqrt_le_sqrt h1le
-  calc (Real.sqrt (1 + kNormSq k)) ^ m
-      ≤ (Real.sqrt (1 + kNormSq k)) ^ (2 * ((m + 1) / 2)) := pow_le_pow_right₀ hge1 hle_exp
-    _ = ((Real.sqrt (1 + kNormSq k)) ^ 2) ^ ((m + 1) / 2) := by rw [pow_mul]
-    _ = (1 + kNormSq k) ^ ((m + 1) / 2) := by
+      _ ≤ Real.sqrt (1 + kNS k) := Real.sqrt_le_sqrt h1le
+  calc (Real.sqrt (1 + kNS k)) ^ m
+      ≤ (Real.sqrt (1 + kNS k)) ^ (2 * ((m + 1) / 2)) := pow_le_pow_right₀ hge1 hle_exp
+    _ = ((Real.sqrt (1 + kNS k)) ^ 2) ^ ((m + 1) / 2) := by rw [pow_mul]
+    _ = (1 + kNS k) ^ ((m + 1) / 2) := by
           rw [Real.sq_sqrt (by linarith)]
 
-private lemma summable_fourierCoeff3_poly {u : Torus3 → ℂ} (hu : IsSmoothC u) (m : ℕ) :
-    Summable (fun k : Fin 3 → ℤ => (2 * Real.pi * kL1 k) ^ m * ‖fourierCoeff3 u k‖) := by
+private lemma summable_fourierCoeff3_poly {u : TC} (hu : smC u) (m : ℕ) :
+    Summable (fun k : K3 => (2 * Real.pi * kL k) ^ m * ‖fC u k‖) := by
   let M : ℕ := (m + 1) / 2 + 3
   have hcont : Continuous (fun t => ‖helmOp^[M] u t‖) :=
     (helmOp_iter_isSmoothC hu M).continuous.norm
-  obtain ⟨t0, -, ht0⟩ := (isCompact_univ : IsCompact (Set.univ : Set Torus3)).exists_isMaxOn
+  obtain ⟨t0, -, ht0⟩ := (isCompact_univ : IsCompact (Set.univ : Set T3)).exists_isMaxOn
     ⟨0, Set.mem_univ _⟩ hcont.continuousOn
   let C : ℝ := ‖helmOp^[M] u t0‖
-  have hC : ∀ t : Torus3, ‖helmOp^[M] u t‖ ≤ C := fun t => ht0 (Set.mem_univ t)
-  have hbound : ∀ k : Fin 3 → ℤ,
-      (2 * Real.pi * kL1 k) ^ m * ‖fourierCoeff3 u k‖ ≤
-        ((2 * Real.pi * Real.sqrt 3) ^ m * C) * (1 / (1 + kNormSq k) ^ 3) := by
+  have hC : ∀ t : T3, ‖helmOp^[M] u t‖ ≤ C := fun t => ht0 (Set.mem_univ t)
+  have hbound : ∀ k : K3,
+      (2 * Real.pi * kL k) ^ m * ‖fC u k‖ ≤
+        ((2 * Real.pi * Real.sqrt 3) ^ m * C) * (1 / (1 + kNS k) ^ 3) := by
     intro k
     have hcoeff := norm_fourierCoeff3_le_sup hu M k C hC
     have hpoly := kL1_pow_le_mul_normSq m k
-    have hk_pos : 0 < 1 + kNormSq k := by unfold kNormSq; positivity
+    have hk_pos : 0 < 1 + kNS k := by unfold kNS; positivity
     have h0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-    calc (2 * Real.pi * kL1 k) ^ m * ‖fourierCoeff3 u k‖
-        ≤ ((2 * Real.pi * Real.sqrt 3) ^ m * (1 + kNormSq k) ^ ((m + 1) / 2)) *
-            (C / (1 + kNormSq k) ^ M) :=
+    calc (2 * Real.pi * kL k) ^ m * ‖fC u k‖
+        ≤ ((2 * Real.pi * Real.sqrt 3) ^ m * (1 + kNS k) ^ ((m + 1) / 2)) *
+            (C / (1 + kNS k) ^ M) :=
           mul_le_mul hpoly hcoeff (norm_nonneg _)
             (mul_nonneg (by positivity) (pow_nonneg hk_pos.le _))
       _ = ((2 * Real.pi * Real.sqrt 3) ^ m * C) *
-            ((1 + kNormSq k) ^ ((m + 1) / 2) / (1 + kNormSq k) ^ ((m + 1) / 2 + 3)) := by
+            ((1 + kNS k) ^ ((m + 1) / 2) / (1 + kNS k) ^ ((m + 1) / 2 + 3)) := by
           simp only [M]; ring
-      _ = ((2 * Real.pi * Real.sqrt 3) ^ m * C) * (1 / (1 + kNormSq k) ^ 3) := by
+      _ = ((2 * Real.pi * Real.sqrt 3) ^ m * C) * (1 / (1 + kNS k) ^ 3) := by
           rw [pow_add, div_mul_eq_div_div, div_self (pow_pos hk_pos _).ne']
   refine Summable.of_nonneg_of_le
     (fun k => mul_nonneg (pow_nonneg (mul_nonneg (by positivity) (kL1_nonneg k)) m) (norm_nonneg _))
@@ -759,16 +767,16 @@ private lemma continuous_integral_param
 private lemma hasDerivAt_integral_param
     {α : Type*} [TopologicalSpace α] [CompactSpace α] [Nonempty α]
     [MeasurableSpace α] [BorelSpace α] (μ : Measure α) [IsFiniteMeasure μ]
-    {g g' : α × AddCircle (1 : ℝ) → ℂ} (hg : Continuous g) (hg' : Continuous g')
-    (hd : ∀ a (x : ℝ), HasDerivAt (fun y : ℝ => g (a, (y : AddCircle (1 : ℝ))))
-      (g' (a, (x : AddCircle (1 : ℝ)))) x) (x₀ : ℝ) :
-    HasDerivAt (fun y : ℝ => ∫ a : α, g (a, (y : AddCircle (1 : ℝ))) ∂μ)
-      (∫ a : α, g' (a, (x₀ : AddCircle (1 : ℝ))) ∂μ) x₀ := by
-  obtain ⟨p0, -, hp0⟩ := (isCompact_univ : IsCompact (Set.univ : Set (α × AddCircle (1 : ℝ)))).exists_isMaxOn
+    {g g' : α × aC → ℂ} (hg : Continuous g) (hg' : Continuous g')
+    (hd : ∀ a (x : ℝ), HasDerivAt (fun y : ℝ => g (a, (y : aC)))
+      (g' (a, (x : aC))) x) (x₀ : ℝ) :
+    HasDerivAt (fun y : ℝ => ∫ a : α, g (a, (y : aC)) ∂μ)
+      (∫ a : α, g' (a, (x₀ : aC)) ∂μ) x₀ := by
+  obtain ⟨p0, -, hp0⟩ := (isCompact_univ : IsCompact (Set.univ : Set (α × aC))).exists_isMaxOn
     ⟨(Classical.arbitrary α, 0), Set.mem_univ _⟩ hg'.norm.continuousOn
   let C : ℝ := ‖g' p0‖
-  let F : ℝ → α → ℂ := fun y a => g (a, (y : AddCircle (1 : ℝ)))
-  let F' : ℝ → α → ℂ := fun y a => g' (a, (y : AddCircle (1 : ℝ)))
+  let F : ℝ → α → ℂ := fun y a => g (a, (y : aC))
+  let F' : ℝ → α → ℂ := fun y a => g' (a, (y : aC))
   have hF_cont : ∀ y, Continuous (F y) := fun y =>
     hg.comp (continuous_id.prodMk continuous_const)
   have hF'_cont : ∀ y, Continuous (F' y) := fun y =>
@@ -778,22 +786,22 @@ private lemma hasDerivAt_integral_param
     (Filter.Eventually.of_forall fun y => (hF_cont y).aestronglyMeasurable)
     ((hF_cont x₀).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
     (hF'_cont x₀).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun a y _ => hp0 (Set.mem_univ (a, (y : AddCircle (1 : ℝ)))))
+    (Filter.Eventually.of_forall fun a y _ => hp0 (Set.mem_univ (a, (y : aC))))
     (integrable_const C)
     (Filter.Eventually.of_forall fun a y _ => hd a y)).2
 
 private lemma hasSum_fourier1_of_c2
-    {w w' w'' : AddCircle (1 : ℝ) → ℂ} (hw : Continuous w) (hw' : Continuous w')
+    {w w' w'' : aC → ℂ} (hw : Continuous w) (hw' : Continuous w')
     (hw'' : Continuous w'')
-    (hd1 : ∀ x : ℝ, HasDerivAt (fun y : ℝ => w (y : AddCircle (1 : ℝ)))
-      (w' (x : AddCircle (1 : ℝ))) x)
-    (hd2 : ∀ x : ℝ, HasDerivAt (fun y : ℝ => w' (y : AddCircle (1 : ℝ)))
-      (w'' (x : AddCircle (1 : ℝ))) x) (t : AddCircle (1 : ℝ)) :
-    HasSum (fun n : ℤ => fourierCoeff (T := (1 : ℝ)) w n • fourier (T := (1 : ℝ)) n t) (w t) := by
-  let fw : C(AddCircle (1 : ℝ), ℂ) := ⟨w, hw⟩
-  obtain ⟨s0, -, hs0⟩ := (isCompact_univ : IsCompact (Set.univ : Set (AddCircle (1 : ℝ)))).exists_isMaxOn
+    (hd1 : ∀ x : ℝ, HasDerivAt (fun y : ℝ => w (y : aC))
+      (w' (x : aC)) x)
+    (hd2 : ∀ x : ℝ, HasDerivAt (fun y : ℝ => w' (y : aC))
+      (w'' (x : aC)) x) (t : aC) :
+    HasSum (fun n : ℤ => fourierCoeff (T := (1 : ℝ)) w n • fT n t) (w t) := by
+  let fw : C(aC, ℂ) := ⟨w, hw⟩
+  obtain ⟨s0, -, hs0⟩ := (isCompact_univ : IsCompact (Set.univ : Set (aC))).exists_isMaxOn
     ⟨0, Set.mem_univ _⟩ hw.norm.continuousOn
-  obtain ⟨s2, -, hs2⟩ := (isCompact_univ : IsCompact (Set.univ : Set (AddCircle (1 : ℝ)))).exists_isMaxOn
+  obtain ⟨s2, -, hs2⟩ := (isCompact_univ : IsCompact (Set.univ : Set (aC))).exists_isMaxOn
     ⟨0, Set.mem_univ _⟩ hw''.norm.continuousOn
   let C : ℝ := ‖w s0‖ + ‖w'' s2‖ / (4 * Real.pi ^ 2)
   have hsum : Summable (fourierCoeff (T := (1 : ℝ)) fw) := by
@@ -834,15 +842,15 @@ private lemma hasSum_fourier1_of_c2
     refine .of_norm_bounded (summable_int_inv_one_add_sq.mul_left C) hb
   exact has_pointwise_sum_fourier_series_of_summable hsum t
 
-private lemma hasSum_fourier3_slice0 {u : Torus3 → ℂ} (hu : IsSmoothC u) (t : Torus3) :
+private lemma hasSum_fourier3_slice0 {u : TC} (hu : smC u) (t : T3) :
     u t = ∑' k0 : ℤ,
-      (∫ s0 : AddCircle (1 : ℝ), fourier (T := (1 : ℝ)) (-k0) s0 * u ![s0, t 1, t 2] ∂mu1) *
-        fourier (T := (1 : ℝ)) k0 (t 0) := by
-  let u0 := partialC 0 u
-  let u00 := partialC 0 u0
-  have hu0 : IsSmoothC u0 := hu.partialC 0
-  have hu00 : IsSmoothC u00 := hu0.partialC 0
-  have hcont_sl : ∀ (v : Torus3 → ℂ), Continuous v → ∀ (a b : AddCircle (1 : ℝ)),
+      (∫ s0 : aC, fT (-k0) s0 * u ![s0, t 1, t 2] ∂mu1) *
+        fT k0 (t 0) := by
+  let u0 := pC 0 u
+  let u00 := pC 0 u0
+  have hu0 : smC u0 := hu.partialC 0
+  have hu00 : smC u00 := hu0.partialC 0
+  have hcont_sl : ∀ (v : TC), Continuous v → ∀ (a b : aC),
       Continuous (fun s => v ![s, a, b]) := fun v hv a b =>
     hv.comp (continuous_pi fun i => by fin_cases i <;> [exact continuous_id; exact continuous_const; exact continuous_const])
   have hs := hasSum_fourier1_of_c2
@@ -851,20 +859,20 @@ private lemma hasSum_fourier3_slice0 {u : Torus3 → ℂ} (hu : IsSmoothC u) (t 
     (hcont_sl u00 hu00.continuous (t 1) (t 2))
     (fun x => by
       have h := hasDerivAt_partialC hu ![0, t 1, t 2] 0 x
-      have heq1 : (fun y : ℝ => u (Function.update ![0, t 1, t 2] 0 (y : AddCircle (1 : ℝ)))) =
-          fun y : ℝ => u ![(y : AddCircle (1 : ℝ)), t 1, t 2] := by
+      have heq1 : (fun y : ℝ => u (Function.update ![0, t 1, t 2] 0 (y : aC))) =
+          fun y : ℝ => u ![(y : aC), t 1, t 2] := by
         ext y; congr 1; ext i; fin_cases i <;> rfl
-      have heq2 : Function.update ![0, t 1, t 2] 0 (x : AddCircle (1 : ℝ)) =
-          ![(x : AddCircle (1 : ℝ)), t 1, t 2] := by
+      have heq2 : Function.update ![0, t 1, t 2] 0 (x : aC) =
+          ![(x : aC), t 1, t 2] := by
         ext i; fin_cases i <;> rfl
       rwa [heq1, heq2] at h)
     (fun x => by
       have h := hasDerivAt_partialC hu0 ![0, t 1, t 2] 0 x
-      have heq1 : (fun y : ℝ => u0 (Function.update ![0, t 1, t 2] 0 (y : AddCircle (1 : ℝ)))) =
-          fun y : ℝ => u0 ![(y : AddCircle (1 : ℝ)), t 1, t 2] := by
+      have heq1 : (fun y : ℝ => u0 (Function.update ![0, t 1, t 2] 0 (y : aC))) =
+          fun y : ℝ => u0 ![(y : aC), t 1, t 2] := by
         ext y; congr 1; ext i; fin_cases i <;> rfl
-      have heq2 : Function.update ![0, t 1, t 2] 0 (x : AddCircle (1 : ℝ)) =
-          ![(x : AddCircle (1 : ℝ)), t 1, t 2] := by
+      have heq2 : Function.update ![0, t 1, t 2] 0 (x : aC) =
+          ![(x : aC), t 1, t 2] := by
         ext i; fin_cases i <;> rfl
       rwa [heq1, heq2] at h) (t 0)
   have htu : u ![t 0, t 1, t 2] = u t := by
@@ -872,82 +880,82 @@ private lemma hasSum_fourier3_slice0 {u : Torus3 → ℂ} (hu : IsSmoothC u) (t 
   rw [← htu]
   simpa [fourierCoeff, mu1, smul_eq_mul] using hs.tsum_eq.symm
 
-private lemma hasSum_fourier3_slice1 {u : Torus3 → ℂ} (hu : IsSmoothC u)
-    (t : Torus3) (k0 : ℤ) :
-    (∫ s0 : AddCircle (1 : ℝ), fourier (T := (1 : ℝ)) (-k0) s0 * u ![s0, t 1, t 2] ∂mu1) =
-      ∑' k1 : ℤ, (∫ p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ),
-        (fourier (T := (1 : ℝ)) (-k0) p.1 * fourier (T := (1 : ℝ)) (-k1) p.2) *
+private lemma hasSum_fourier3_slice1 {u : TC} (hu : smC u)
+    (t : T3) (k0 : ℤ) :
+    (∫ s0 : aC, fT (-k0) s0 * u ![s0, t 1, t 2] ∂mu1) =
+      ∑' k1 : ℤ, (∫ p : aC × aC,
+        (fT (-k0) p.1 * fT (-k1) p.2) *
           u ![p.1, p.2, t 2] ∂(mu1.prod mu1)) *
-        fourier (T := (1 : ℝ)) k1 (t 1) := by
-  let u1 := partialC 1 u
-  let u11 := partialC 1 u1
-  have hu1 : IsSmoothC u1 := hu.partialC 1
-  have hu11 : IsSmoothC u11 := hu1.partialC 1
-  let g1 : AddCircle (1 : ℝ) → ℂ := fun s1 =>
-    ∫ s0, fourier (T := (1 : ℝ)) (-k0) s0 * u ![s0, s1, t 2] ∂mu1
-  let g1' : AddCircle (1 : ℝ) → ℂ := fun s1 =>
-    ∫ s0, fourier (T := (1 : ℝ)) (-k0) s0 * u1 ![s0, s1, t 2] ∂mu1
-  let g1'' : AddCircle (1 : ℝ) → ℂ := fun s1 =>
-    ∫ s0, fourier (T := (1 : ℝ)) (-k0) s0 * u11 ![s0, s1, t 2] ∂mu1
-  have hcont_g : ∀ (v : Torus3 → ℂ), Continuous v →
-      Continuous (fun p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ) =>
-        fourier (T := (1 : ℝ)) (-k0) p.2 * v ![p.2, p.1, t 2]) := fun v hv =>
-    ((map_continuous (fourier (T := (1 : ℝ)) (-k0))).comp continuous_snd).mul
+        fT k1 (t 1) := by
+  let u1 := pC 1 u
+  let u11 := pC 1 u1
+  have hu1 : smC u1 := hu.partialC 1
+  have hu11 : smC u11 := hu1.partialC 1
+  let g1 : aC → ℂ := fun s1 =>
+    ∫ s0, fT (-k0) s0 * u ![s0, s1, t 2] ∂mu1
+  let g1' : aC → ℂ := fun s1 =>
+    ∫ s0, fT (-k0) s0 * u1 ![s0, s1, t 2] ∂mu1
+  let g1'' : aC → ℂ := fun s1 =>
+    ∫ s0, fT (-k0) s0 * u11 ![s0, s1, t 2] ∂mu1
+  have hcont_g : ∀ (v : TC), Continuous v →
+      Continuous (fun p : aC × aC =>
+        fT (-k0) p.2 * v ![p.2, p.1, t 2]) := fun v hv =>
+    ((map_continuous (fT (-k0))).comp continuous_snd).mul
       (hv.comp (continuous_pi fun i => by fin_cases i <;> [exact continuous_snd; exact continuous_fst; exact continuous_const]))
   have hg1c : Continuous g1 := continuous_integral_param mu1 (hcont_g u hu.continuous)
   have hg1'c : Continuous g1' := continuous_integral_param mu1 (hcont_g u1 hu1.continuous)
   have hg1''c : Continuous g1'' := continuous_integral_param mu1 (hcont_g u11 hu11.continuous)
-  have hd_g1 : ∀ x : ℝ, HasDerivAt (fun y : ℝ => g1 (y : AddCircle (1 : ℝ)))
-      (g1' (x : AddCircle (1 : ℝ))) x := fun x =>
+  have hd_g1 : ∀ x : ℝ, HasDerivAt (fun y : ℝ => g1 (y : aC))
+      (g1' (x : aC)) x := fun x =>
     hasDerivAt_integral_param mu1
       ((hcont_g u hu.continuous).comp continuous_swap)
       ((hcont_g u1 hu1.continuous).comp continuous_swap)
       (fun s0 y => by
         have h := hasDerivAt_partialC hu ![s0, 0, t 2] 1 y
-        have heq1 : (fun r : ℝ => u (Function.update ![s0, 0, t 2] 1 (r : AddCircle (1 : ℝ)))) =
-            fun r : ℝ => u ![s0, (r : AddCircle (1 : ℝ)), t 2] := by
+        have heq1 : (fun r : ℝ => u (Function.update ![s0, 0, t 2] 1 (r : aC))) =
+            fun r : ℝ => u ![s0, (r : aC), t 2] := by
           ext r; congr 1; ext i; fin_cases i <;> rfl
-        have heq2 : Function.update ![s0, 0, t 2] 1 (y : AddCircle (1 : ℝ)) =
-            ![s0, (y : AddCircle (1 : ℝ)), t 2] := by
+        have heq2 : Function.update ![s0, 0, t 2] 1 (y : aC) =
+            ![s0, (y : aC), t 2] := by
           ext i; fin_cases i <;> rfl
         rw [heq1, heq2] at h
-        exact (h.const_mul (fourier (T := (1 : ℝ)) (-k0) s0))) x
-  have hd_g1' : ∀ x : ℝ, HasDerivAt (fun y : ℝ => g1' (y : AddCircle (1 : ℝ)))
-      (g1'' (x : AddCircle (1 : ℝ))) x := fun x =>
+        exact (h.const_mul (fT (-k0) s0))) x
+  have hd_g1' : ∀ x : ℝ, HasDerivAt (fun y : ℝ => g1' (y : aC))
+      (g1'' (x : aC)) x := fun x =>
     hasDerivAt_integral_param mu1
       ((hcont_g u1 hu1.continuous).comp continuous_swap)
       ((hcont_g u11 hu11.continuous).comp continuous_swap)
       (fun s0 y => by
         have h := hasDerivAt_partialC hu1 ![s0, 0, t 2] 1 y
-        have heq1 : (fun r : ℝ => u1 (Function.update ![s0, 0, t 2] 1 (r : AddCircle (1 : ℝ)))) =
-            fun r : ℝ => u1 ![s0, (r : AddCircle (1 : ℝ)), t 2] := by
+        have heq1 : (fun r : ℝ => u1 (Function.update ![s0, 0, t 2] 1 (r : aC))) =
+            fun r : ℝ => u1 ![s0, (r : aC), t 2] := by
           ext r; congr 1; ext i; fin_cases i <;> rfl
-        have heq2 : Function.update ![s0, 0, t 2] 1 (y : AddCircle (1 : ℝ)) =
-            ![s0, (y : AddCircle (1 : ℝ)), t 2] := by
+        have heq2 : Function.update ![s0, 0, t 2] 1 (y : aC) =
+            ![s0, (y : aC), t 2] := by
           ext i; fin_cases i <;> rfl
         rw [heq1, heq2] at h
-        exact (h.const_mul (fourier (T := (1 : ℝ)) (-k0) s0))) x
+        exact (h.const_mul (fT (-k0) s0))) x
   have hstep2 : g1 (t 1) =
-      ∑' k1 : ℤ, fourierCoeff (T := (1 : ℝ)) g1 k1 * fourier (T := (1 : ℝ)) k1 (t 1) := by
+      ∑' k1 : ℤ, fourierCoeff (T := (1 : ℝ)) g1 k1 * fT k1 (t 1) := by
     simpa [smul_eq_mul] using (hasSum_fourier1_of_c2 hg1c hg1'c hg1''c hd_g1 hd_g1' (t 1)).tsum_eq.symm
   change g1 (t 1) = _
   rw [hstep2]
   refine tsum_congr fun k1 => ?_
   congr 1
-  have hcont0 : Continuous (fun q : AddCircle (1 : ℝ) × AddCircle (1 : ℝ) =>
-      (fourier (T := (1 : ℝ)) (-k0) q.1 * fourier (T := (1 : ℝ)) (-k1) q.2) *
+  have hcont0 : Continuous (fun q : aC × aC =>
+      (fT (-k0) q.1 * fT (-k1) q.2) *
       u ![q.1, q.2, t 2]) :=
-    (((map_continuous (fourier (T := (1 : ℝ)) (-k0))).comp continuous_fst).mul
-      ((map_continuous (fourier (T := (1 : ℝ)) (-k1))).comp continuous_snd)).mul
+    (((map_continuous (fT (-k0))).comp continuous_fst).mul
+      ((map_continuous (fT (-k1))).comp continuous_snd)).mul
       (hu.continuous.comp (continuous_pi fun i => by
         fin_cases i <;> [exact continuous_fst; exact continuous_snd; exact continuous_const]))
   simp only [fourierCoeff, smul_eq_mul]
-  change (∫ s1 : AddCircle (1 : ℝ), fourier (T := (1 : ℝ)) (-k1) s1 *
-    ∫ s0 : AddCircle (1 : ℝ), fourier (T := (1 : ℝ)) (-k0) s0 * u ![s0, s1, t 2] ∂mu1 ∂mu1) = _
-  have hLHS : (∫ s1 : AddCircle (1 : ℝ), fourier (T := (1 : ℝ)) (-k1) s1 *
-      ∫ s0 : AddCircle (1 : ℝ), fourier (T := (1 : ℝ)) (-k0) s0 * u ![s0, s1, t 2] ∂mu1 ∂mu1) =
-      ∫ s1 : AddCircle (1 : ℝ), ∫ s0 : AddCircle (1 : ℝ),
-        (fourier (T := (1 : ℝ)) (-k0) s0 * fourier (T := (1 : ℝ)) (-k1) s1) *
+  change (∫ s1 : aC, fT (-k1) s1 *
+    ∫ s0 : aC, fT (-k0) s0 * u ![s0, s1, t 2] ∂mu1 ∂mu1) = _
+  have hLHS : (∫ s1 : aC, fT (-k1) s1 *
+      ∫ s0 : aC, fT (-k0) s0 * u ![s0, s1, t 2] ∂mu1 ∂mu1) =
+      ∫ s1 : aC, ∫ s0 : aC,
+        (fT (-k0) s0 * fT (-k1) s1) *
           u ![s0, s1, t 2] ∂mu1 ∂mu1 := by
     refine integral_congr_ae (Filter.Eventually.of_forall fun s1 => ?_)
     dsimp only
@@ -955,111 +963,111 @@ private lemma hasSum_fourier3_slice1 {u : Torus3 → ℂ} (hu : IsSmoothC u)
     refine integral_congr_ae (Filter.Eventually.of_forall fun s0 => ?_)
     ring
   rw [hLHS]
-  exact (integral_prod_symm (fun q : AddCircle (1 : ℝ) × AddCircle (1 : ℝ) =>
-    (fourier (T := (1 : ℝ)) (-k0) q.1 * fourier (T := (1 : ℝ)) (-k1) q.2) * u ![q.1, q.2, t 2])
+  exact (integral_prod_symm (fun q : aC × aC =>
+    (fT (-k0) q.1 * fT (-k1) q.2) * u ![q.1, q.2, t 2])
     (hcont0.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).symm
 
-private lemma hasSum_fourier3_slice2 {u : Torus3 → ℂ} (hu : IsSmoothC u)
-    (t : Torus3) (k0 k1 : ℤ) :
-    (∫ p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ),
-      (fourier (T := (1 : ℝ)) (-k0) p.1 * fourier (T := (1 : ℝ)) (-k1) p.2) *
+private lemma hasSum_fourier3_slice2 {u : TC} (hu : smC u)
+    (t : T3) (k0 k1 : ℤ) :
+    (∫ p : aC × aC,
+      (fT (-k0) p.1 * fT (-k1) p.2) *
         u ![p.1, p.2, t 2] ∂(mu1.prod mu1)) =
-      ∑' k2 : ℤ, fourierCoeff3 u ![k0, k1, k2] * fourier (T := (1 : ℝ)) k2 (t 2) := by
-  let u2 := partialC 2 u
-  let u22 := partialC 2 u2
-  have hu2 : IsSmoothC u2 := hu.partialC 2
-  have hu22 : IsSmoothC u22 := hu2.partialC 2
-  let g2 : AddCircle (1 : ℝ) → ℂ := fun s2 =>
-    ∫ p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ),
-      (fourier (T := (1 : ℝ)) (-k0) p.1 * fourier (T := (1 : ℝ)) (-k1) p.2) *
+      ∑' k2 : ℤ, fC u ![k0, k1, k2] * fT k2 (t 2) := by
+  let u2 := pC 2 u
+  let u22 := pC 2 u2
+  have hu2 : smC u2 := hu.partialC 2
+  have hu22 : smC u22 := hu2.partialC 2
+  let g2 : aC → ℂ := fun s2 =>
+    ∫ p : aC × aC,
+      (fT (-k0) p.1 * fT (-k1) p.2) *
       u ![p.1, p.2, s2] ∂(mu1.prod mu1)
-  let g2' : AddCircle (1 : ℝ) → ℂ := fun s2 =>
-    ∫ p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ),
-      (fourier (T := (1 : ℝ)) (-k0) p.1 * fourier (T := (1 : ℝ)) (-k1) p.2) *
+  let g2' : aC → ℂ := fun s2 =>
+    ∫ p : aC × aC,
+      (fT (-k0) p.1 * fT (-k1) p.2) *
       u2 ![p.1, p.2, s2] ∂(mu1.prod mu1)
-  let g2'' : AddCircle (1 : ℝ) → ℂ := fun s2 =>
-    ∫ p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ),
-      (fourier (T := (1 : ℝ)) (-k0) p.1 * fourier (T := (1 : ℝ)) (-k1) p.2) *
+  let g2'' : aC → ℂ := fun s2 =>
+    ∫ p : aC × aC,
+      (fT (-k0) p.1 * fT (-k1) p.2) *
       u22 ![p.1, p.2, s2] ∂(mu1.prod mu1)
-  have hcont_p : ∀ (v : Torus3 → ℂ), Continuous v →
-      Continuous (fun q : AddCircle (1 : ℝ) × (AddCircle (1 : ℝ) × AddCircle (1 : ℝ)) =>
-        (fourier (T := (1 : ℝ)) (-k0) q.2.1 * fourier (T := (1 : ℝ)) (-k1) q.2.2) *
+  have hcont_p : ∀ (v : TC), Continuous v →
+      Continuous (fun q : aC × (aC × aC) =>
+        (fT (-k0) q.2.1 * fT (-k1) q.2.2) *
         v ![q.2.1, q.2.2, q.1]) := fun v hv =>
-    (((map_continuous (fourier (T := (1 : ℝ)) (-k0))).comp (continuous_fst.comp continuous_snd)).mul
-      ((map_continuous (fourier (T := (1 : ℝ)) (-k1))).comp (continuous_snd.comp continuous_snd))).mul
+    (((map_continuous (fT (-k0))).comp (continuous_fst.comp continuous_snd)).mul
+      ((map_continuous (fT (-k1))).comp (continuous_snd.comp continuous_snd))).mul
       (hv.comp (continuous_pi fun i => by
         fin_cases i <;> [exact continuous_fst.comp continuous_snd; exact continuous_snd.comp continuous_snd; exact continuous_fst]))
   have hg2c : Continuous g2 := continuous_integral_param (mu1.prod mu1) (hcont_p u hu.continuous)
   have hg2'c : Continuous g2' := continuous_integral_param (mu1.prod mu1) (hcont_p u2 hu2.continuous)
   have hg2''c : Continuous g2'' := continuous_integral_param (mu1.prod mu1) (hcont_p u22 hu22.continuous)
-  have hd_g2 : ∀ x : ℝ, HasDerivAt (fun y : ℝ => g2 (y : AddCircle (1 : ℝ)))
-      (g2' (x : AddCircle (1 : ℝ))) x := fun x =>
+  have hd_g2 : ∀ x : ℝ, HasDerivAt (fun y : ℝ => g2 (y : aC))
+      (g2' (x : aC)) x := fun x =>
     hasDerivAt_integral_param (mu1.prod mu1)
       ((hcont_p u hu.continuous).comp continuous_swap)
       ((hcont_p u2 hu2.continuous).comp continuous_swap)
       (fun p y => by
         have h := hasDerivAt_partialC hu ![p.1, p.2, 0] 2 y
-        have heq1 : (fun r : ℝ => u (Function.update ![p.1, p.2, 0] 2 (r : AddCircle (1 : ℝ)))) =
-            fun r : ℝ => u ![p.1, p.2, (r : AddCircle (1 : ℝ))] := by
+        have heq1 : (fun r : ℝ => u (Function.update ![p.1, p.2, 0] 2 (r : aC))) =
+            fun r : ℝ => u ![p.1, p.2, (r : aC)] := by
           ext r; congr 1; ext i; fin_cases i <;> rfl
-        have heq2 : Function.update ![p.1, p.2, 0] 2 (y : AddCircle (1 : ℝ)) =
-            ![p.1, p.2, (y : AddCircle (1 : ℝ))] := by
+        have heq2 : Function.update ![p.1, p.2, 0] 2 (y : aC) =
+            ![p.1, p.2, (y : aC)] := by
           ext i; fin_cases i <;> rfl
         rw [heq1, heq2] at h
         change HasDerivAt (fun r : ℝ =>
-          (fourier (T := (1 : ℝ)) (-k0) p.1 * fourier (T := (1 : ℝ)) (-k1) p.2) *
-            u ![p.1, p.2, (r : AddCircle (1 : ℝ))])
-          ((fourier (T := (1 : ℝ)) (-k0) p.1 * fourier (T := (1 : ℝ)) (-k1) p.2) *
-            u2 ![p.1, p.2, (y : AddCircle (1 : ℝ))]) y
+          (fT (-k0) p.1 * fT (-k1) p.2) *
+            u ![p.1, p.2, (r : aC)])
+          ((fT (-k0) p.1 * fT (-k1) p.2) *
+            u2 ![p.1, p.2, (y : aC)]) y
         exact h.const_mul _) x
-  have hd_g2' : ∀ x : ℝ, HasDerivAt (fun y : ℝ => g2' (y : AddCircle (1 : ℝ)))
-      (g2'' (x : AddCircle (1 : ℝ))) x := fun x =>
+  have hd_g2' : ∀ x : ℝ, HasDerivAt (fun y : ℝ => g2' (y : aC))
+      (g2'' (x : aC)) x := fun x =>
     hasDerivAt_integral_param (mu1.prod mu1)
       ((hcont_p u2 hu2.continuous).comp continuous_swap)
       ((hcont_p u22 hu22.continuous).comp continuous_swap)
       (fun p y => by
         have h := hasDerivAt_partialC hu2 ![p.1, p.2, 0] 2 y
-        have heq1 : (fun r : ℝ => u2 (Function.update ![p.1, p.2, 0] 2 (r : AddCircle (1 : ℝ)))) =
-            fun r : ℝ => u2 ![p.1, p.2, (r : AddCircle (1 : ℝ))] := by
+        have heq1 : (fun r : ℝ => u2 (Function.update ![p.1, p.2, 0] 2 (r : aC))) =
+            fun r : ℝ => u2 ![p.1, p.2, (r : aC)] := by
           ext r; congr 1; ext i; fin_cases i <;> rfl
-        have heq2 : Function.update ![p.1, p.2, 0] 2 (y : AddCircle (1 : ℝ)) =
-            ![p.1, p.2, (y : AddCircle (1 : ℝ))] := by
+        have heq2 : Function.update ![p.1, p.2, 0] 2 (y : aC) =
+            ![p.1, p.2, (y : aC)] := by
           ext i; fin_cases i <;> rfl
         rw [heq1, heq2] at h
         change HasDerivAt (fun r : ℝ =>
-          (fourier (T := (1 : ℝ)) (-k0) p.1 * fourier (T := (1 : ℝ)) (-k1) p.2) *
-            u2 ![p.1, p.2, (r : AddCircle (1 : ℝ))])
-          ((fourier (T := (1 : ℝ)) (-k0) p.1 * fourier (T := (1 : ℝ)) (-k1) p.2) *
-            u22 ![p.1, p.2, (y : AddCircle (1 : ℝ))]) y
+          (fT (-k0) p.1 * fT (-k1) p.2) *
+            u2 ![p.1, p.2, (r : aC)])
+          ((fT (-k0) p.1 * fT (-k1) p.2) *
+            u22 ![p.1, p.2, (y : aC)]) y
         exact h.const_mul _) x
   have hstep3 : g2 (t 2) =
-      ∑' k2 : ℤ, fourierCoeff (T := (1 : ℝ)) g2 k2 * fourier (T := (1 : ℝ)) k2 (t 2) := by
+      ∑' k2 : ℤ, fourierCoeff (T := (1 : ℝ)) g2 k2 * fT k2 (t 2) := by
     simpa [smul_eq_mul] using (hasSum_fourier1_of_c2 hg2c hg2'c hg2''c hd_g2 hd_g2' (t 2)).tsum_eq.symm
   change g2 (t 2) = _
   rw [hstep3]
   refine tsum_congr fun k2 => ?_
   congr 1
-  have hcont_tot : Continuous (fun q : Torus3 => fourier3 (-![k0, k1, k2]) q * u q) :=
+  have hcont_tot : Continuous (fun q : T3 => fourier3 (-![k0, k1, k2]) q * u q) :=
     (continuous_fourier3 _).mul hu.continuous
-  rw [fourierCoeff3, integral_torusMeasure hcont_tot]
+  rw [fC, integral_torusMeasure hcont_tot]
   simp only [fourierCoeff, g2, smul_eq_mul]
-  change (∫ t2 : AddCircle (1 : ℝ), fourier (T := (1 : ℝ)) (-k2) t2 *
-    (∫ p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ),
-      (fourier (T := (1 : ℝ)) (-k0) p.1 * fourier (T := (1 : ℝ)) (-k1) p.2) *
+  change (∫ t2 : aC, fT (-k2) t2 *
+    (∫ p : aC × aC,
+      (fT (-k0) p.1 * fT (-k1) p.2) *
       u ![p.1, p.2, t2] ∂(mu1.prod mu1)) ∂mu1) = _
-  have htot_cont : Continuous (fun q : (AddCircle (1 : ℝ) × AddCircle (1 : ℝ)) × AddCircle (1 : ℝ) =>
+  have htot_cont : Continuous (fun q : (aC × aC) × aC =>
       fourier3 (-![k0, k1, k2]) ![q.1.1, q.1.2, q.2] * u ![q.1.1, q.1.2, q.2]) :=
     hcont_tot.comp (continuous_pi fun i => by
       fin_cases i <;> [exact continuous_fst.comp continuous_fst; exact continuous_snd.comp continuous_fst; exact continuous_snd])
-  have hint : Integrable (fun q : (AddCircle (1 : ℝ) × AddCircle (1 : ℝ)) × AddCircle (1 : ℝ) =>
+  have hint : Integrable (fun q : (aC × aC) × aC =>
       fourier3 (-![k0, k1, k2]) ![q.1.1, q.1.2, q.2] * u ![q.1.1, q.1.2, q.2])
       ((mu1.prod mu1).prod mu1) :=
     htot_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hLHS : (∫ t2, fourier (T := (1 : ℝ)) (-k2) t2 *
-      (∫ p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ),
-        (fourier (T := (1 : ℝ)) (-k0) p.1 * fourier (T := (1 : ℝ)) (-k1) p.2) *
+  have hLHS : (∫ t2, fT (-k2) t2 *
+      (∫ p : aC × aC,
+        (fT (-k0) p.1 * fT (-k1) p.2) *
         u ![p.1, p.2, t2] ∂(mu1.prod mu1)) ∂mu1) =
-      ∫ t2, ∫ p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ),
+      ∫ t2, ∫ p : aC × aC,
         fourier3 (-![k0, k1, k2]) ![p.1, p.2, t2] * u ![p.1, p.2, t2] ∂(mu1.prod mu1) ∂mu1 := by
     refine integral_congr_ae (Filter.Eventually.of_forall fun t2 => ?_)
     dsimp only
@@ -1069,19 +1077,19 @@ private lemma hasSum_fourier3_slice2 {u : Torus3 → ℂ} (hu : IsSmoothC u)
       Matrix.cons_val_one, Matrix.cons_val]
     ring
   rw [hLHS, ← integral_prod_symm _ hint]
-  have hH_cont : Continuous (fun p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ) =>
-      ∫ t2 : AddCircle (1 : ℝ), fourier3 (-![k0, k1, k2]) ![p.1, p.2, t2] * u ![p.1, p.2, t2] ∂mu1) :=
+  have hH_cont : Continuous (fun p : aC × aC =>
+      ∫ t2 : aC, fourier3 (-![k0, k1, k2]) ![p.1, p.2, t2] * u ![p.1, p.2, t2] ∂mu1) :=
     continuous_integral_param mu1 (hcont_tot.comp (continuous_pi fun i => by
       fin_cases i <;> [exact continuous_fst.comp continuous_fst;
         exact continuous_snd.comp continuous_fst; exact continuous_snd]))
-  have hint_H : Integrable (fun p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ) =>
-      ∫ t2 : AddCircle (1 : ℝ), fourier3 (-![k0, k1, k2]) ![p.1, p.2, t2] * u ![p.1, p.2, t2] ∂mu1)
+  have hint_H : Integrable (fun p : aC × aC =>
+      ∫ t2 : aC, fourier3 (-![k0, k1, k2]) ![p.1, p.2, t2] * u ![p.1, p.2, t2] ∂mu1)
       (mu1.prod mu1) :=
     hH_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   rw [integral_prod _ hint, integral_prod _ hint_H]
 
-private lemma tsum_fin3_eq (F : (Fin 3 → ℤ) → ℂ) (hsum : Summable F) :
-    (∑' k : Fin 3 → ℤ, F k) = ∑' k0 : ℤ, ∑' k1 : ℤ, ∑' k2 : ℤ, F ![k0, k1, k2] := by
+private lemma tsum_fin3_eq (F : (K3) → ℂ) (hsum : Summable F) :
+    (∑' k : K3, F k) = ∑' k0 : ℤ, ∑' k1 : ℤ, ∑' k2 : ℤ, F ![k0, k1, k2] := by
   have hsum_prod : Summable (fun p : ℤ × ℤ × ℤ => F (eZ3.symm p)) :=
     (eZ3.symm.summable_iff (f := F)).mpr hsum
   have hk0_prod : ∀ k0 : ℤ, Summable (fun c : ℤ × ℤ => F (eZ3.symm (k0, c))) := fun k0 =>
@@ -1099,9 +1107,9 @@ private lemma tsum_fin3_eq (F : (Fin 3 → ℤ) → ℂ) (hsum : Summable F) :
   rw [ht2 k0]
   rfl
 
-private lemma hasSum_fourier3 {u : Torus3 → ℂ} (hu : IsSmoothC u) (t : Torus3) :
-    HasSum (fun k : Fin 3 → ℤ => fourierCoeff3 u k * fourier3 k t) (u t) := by
-  have hsum : Summable (fun k : Fin 3 → ℤ => fourierCoeff3 u k * fourier3 k t) := by
+private lemma hasSum_fourier3 {u : TC} (hu : smC u) (t : T3) :
+    HasSum (fun k : K3 => fC u k * fourier3 k t) (u t) := by
+  have hsum : Summable (fun k : K3 => fC u k * fourier3 k t) := by
     refine .of_norm_bounded (summable_fourierCoeff3_poly hu 0) fun k => ?_
     simp only [pow_zero, one_mul, norm_mul, norm_fourier3, mul_one, le_rfl]
   refine (hsum.hasSum_iff).mpr ?_
@@ -1117,38 +1125,38 @@ private lemma hasSum_fourier3 {u : Torus3 → ℂ} (hu : IsSmoothC u) (t : Torus
 
 -- Section 5: Fourier series smoothness, termwise derivatives, and uniform C^m bounds
 
-def phase (k : Fin 3 → ℤ) : Vec3 →L[ℝ] ℂ :=
+def phase (k : K3) : V3 →L[ℝ] ℂ :=
   (2 * Real.pi * Complex.I) • ∑ i : Fin 3,
     (k i : ℂ) • (Complex.ofRealCLM.comp (ContinuousLinearMap.proj i))
 
-private lemma phase_apply (k : Fin 3 → ℤ) (x : Vec3) :
+private lemma phase_apply (k : K3) (x : V3) :
     phase k x = 2 * Real.pi * Complex.I * ∑ i : Fin 3, (k i : ℂ) * (x i : ℂ) := by
   simp [phase, Finset.mul_sum]
 
-private lemma phase_single (k : Fin 3 → ℤ) (j : Fin 3) :
+private lemma phase_single (k : K3) (j : Fin 3) :
     phase k (Pi.single j 1) = 2 * Real.pi * Complex.I * (k j : ℂ) := by
   rw [phase_apply]
-  have h : (∑ i : Fin 3, (k i : ℂ) * (((Pi.single j (1 : ℝ) : Vec3) i : ℝ) : ℂ)) = (k j : ℂ) := by
+  have h : (∑ i : Fin 3, (k i : ℂ) * (((Pi.single j (1 : ℝ) : V3) i : ℝ) : ℂ)) = (k j : ℂ) := by
     rw [Finset.sum_eq_single j]
     · simp
     · intro i _ hi; simp [Pi.single_eq_of_ne hi]
     · intro hj; exact absurd (Finset.mem_univ j) hj
   rw [h]
 
-private lemma liftC_fourier3 (k : Fin 3 → ℤ) (x : Vec3) :
-    liftC (fourier3 k) x = Complex.exp (phase k x) := by
-  simp only [liftC, fourier3, quot3, fourier_coe_apply, ofReal_one, div_one,
+private lemma liftC_fourier3 (k : K3) (x : V3) :
+    lC (fourier3 k) x = Complex.exp (phase k x) := by
+  simp only [lC, fourier3, q3, fourier_coe_apply, ofReal_one, div_one,
     phase_apply, ← Complex.exp_sum]
   congr 1
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => by ring
 
-private lemma norm_phase_le (k : Fin 3 → ℤ) :
-    ‖phase k‖ ≤ 2 * Real.pi * kL1 k := by
+private lemma norm_phase_le (k : K3) :
+    ‖phase k‖ ≤ 2 * Real.pi * kL k := by
   refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg (by positivity) (kL1_nonneg k)) fun x => ?_
   rw [phase_apply, norm_mul, norm_mul, norm_mul, Complex.norm_ofNat,
     Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_I, mul_one]
-  have hsum : ‖∑ i : Fin 3, (k i : ℂ) * (x i : ℂ)‖ ≤ kL1 k * ‖x‖ := by
+  have hsum : ‖∑ i : Fin 3, (k i : ℂ) * (x i : ℂ)‖ ≤ kL k * ‖x‖ := by
     refine (norm_sum_le _ _).trans ?_
     calc ∑ i : Fin 3, ‖(k i : ℂ) * (x i : ℂ)‖
         = ∑ i : Fin 3, |(k i : ℝ)| * ‖x i‖ := by
@@ -1156,22 +1164,22 @@ private lemma norm_phase_le (k : Fin 3 → ℤ) :
           rw [norm_mul, Complex.norm_intCast, Complex.norm_real, Real.norm_eq_abs]
       _ ≤ ∑ i : Fin 3, |(k i : ℝ)| * ‖x‖ := by
           refine Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (norm_le_pi_norm x i) (abs_nonneg _)
-      _ = kL1 k * ‖x‖ := by rw [← Finset.sum_mul, kL1]
+      _ = kL k * ‖x‖ := by rw [← Finset.sum_mul, kL]
   calc 2 * Real.pi * ‖∑ i : Fin 3, (k i : ℂ) * (x i : ℂ)‖
-      ≤ 2 * Real.pi * (kL1 k * ‖x‖) := by gcongr
-    _ = 2 * Real.pi * kL1 k * ‖x‖ := by ring
+      ≤ 2 * Real.pi * (kL k * ‖x‖) := by gcongr
+    _ = 2 * Real.pi * kL k * ‖x‖ := by ring
 
-def mulCexpM (v : ℂ) (L : Vec3 →L[ℝ] ℂ) (m : ℕ) :
-    ContinuousMultilinearMap ℝ (fun _ : Fin m => Vec3) ℂ :=
+def mulCexpM (v : ℂ) (L : V3 →L[ℝ] ℂ) (m : ℕ) :
+    ContinuousMultilinearMap ℝ (fun _ : Fin m => V3) ℂ :=
   (v • ContinuousMultilinearMap.mkPiAlgebra ℝ (Fin m) ℂ).compContinuousLinearMap (fun _ => L)
 
 @[simp]
-private lemma mulCexpM_apply (v : ℂ) (L : Vec3 →L[ℝ] ℂ) (m : ℕ) (vs : Fin m → Vec3) :
+private lemma mulCexpM_apply (v : ℂ) (L : V3 →L[ℝ] ℂ) (m : ℕ) (vs : Fin m → V3) :
     mulCexpM v L m vs = v * ∏ j : Fin m, L (vs j) := by
   simp [mulCexpM, ContinuousMultilinearMap.compContinuousLinearMap_apply,
     ContinuousMultilinearMap.mkPiAlgebra_apply]
 
-private lemma iteratedFDeriv_mul_cexp (v : ℂ) (L : Vec3 →L[ℝ] ℂ) (m : ℕ) (x : Vec3) :
+private lemma iteratedFDeriv_mul_cexp (v : ℂ) (L : V3 →L[ℝ] ℂ) (m : ℕ) (x : V3) :
     iteratedFDeriv ℝ m (fun y => v * Complex.exp (L y)) x =
       Complex.exp (L x) • mulCexpM v L m := by
   induction m generalizing x with
@@ -1193,54 +1201,54 @@ private lemma iteratedFDeriv_mul_cexp (v : ℂ) (L : Vec3 →L[ℝ] ℂ) (m : �
     rw [Fin.prod_univ_succ]
     ring
 
-private lemma norm_iteratedFDeriv_mul_fourier3 (v : ℂ) (k : Fin 3 → ℤ) (m : ℕ) (x : Vec3) :
-    ‖iteratedFDeriv ℝ m (fun y => v * liftC (fourier3 k) y) x‖ ≤
-      ‖v‖ * (2 * Real.pi * kL1 k) ^ m := by
-  have hfun : (fun y => v * liftC (fourier3 k) y) = fun y => v * Complex.exp (phase k y) := by
+private lemma norm_iteratedFDeriv_mul_fourier3 (v : ℂ) (k : K3) (m : ℕ) (x : V3) :
+    ‖iteratedFDeriv ℝ m (fun y => v * lC (fourier3 k) y) x‖ ≤
+      ‖v‖ * (2 * Real.pi * kL k) ^ m := by
+  have hfun : (fun y => v * lC (fourier3 k) y) = fun y => v * Complex.exp (phase k y) := by
     ext y; rw [liftC_fourier3]
   rw [hfun, iteratedFDeriv_mul_cexp]
   refine ContinuousMultilinearMap.opNorm_le_bound
     (mul_nonneg (norm_nonneg v) (pow_nonneg (mul_nonneg (by positivity) (kL1_nonneg k)) m))
     fun vs => ?_
   have hnorm_exp : ‖Complex.exp (phase k x)‖ = 1 := by
-    rw [← liftC_fourier3, liftC]
-    exact norm_fourier3 k (quot3 x)
+    rw [← liftC_fourier3, lC]
+    exact norm_fourier3 k (q3 x)
   simp only [smul_apply, smul_eq_mul, mulCexpM_apply, norm_mul, norm_prod, hnorm_exp, one_mul]
-  have hprod : (∏ j : Fin m, ‖phase k (vs j)‖) ≤ (2 * Real.pi * kL1 k) ^ m * ∏ j : Fin m, ‖vs j‖ := by
+  have hprod : (∏ j : Fin m, ‖phase k (vs j)‖) ≤ (2 * Real.pi * kL k) ^ m * ∏ j : Fin m, ‖vs j‖ := by
     calc (∏ j : Fin m, ‖phase k (vs j)‖)
-        ≤ ∏ j : Fin m, (2 * Real.pi * kL1 k) * ‖vs j‖ :=
+        ≤ ∏ j : Fin m, (2 * Real.pi * kL k) * ‖vs j‖ :=
           Finset.prod_le_prod (fun _ _ => norm_nonneg _)
             (fun j _ => ((phase k).le_opNorm _).trans
               (mul_le_mul_of_nonneg_right (norm_phase_le k) (norm_nonneg _)))
-      _ = (2 * Real.pi * kL1 k) ^ m * ∏ j : Fin m, ‖vs j‖ := by
+      _ = (2 * Real.pi * kL k) ^ m * ∏ j : Fin m, ‖vs j‖ := by
           rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   calc ‖v‖ * ∏ j : Fin m, ‖phase k (vs j)‖
-      ≤ ‖v‖ * ((2 * Real.pi * kL1 k) ^ m * ∏ j : Fin m, ‖vs j‖) := by gcongr
-    _ = ‖v‖ * (2 * Real.pi * kL1 k) ^ m * ∏ j : Fin m, ‖vs j‖ := by ring
+      ≤ ‖v‖ * ((2 * Real.pi * kL k) ^ m * ∏ j : Fin m, ‖vs j‖) := by gcongr
+    _ = ‖v‖ * (2 * Real.pi * kL k) ^ m * ∏ j : Fin m, ‖vs j‖ := by ring
 
-def fourierSeries (c : (Fin 3 → ℤ) → ℂ) (t : Torus3) : ℂ :=
-  ∑' k : Fin 3 → ℤ, c k * fourier3 k t
+def fourierSeries (c : (K3) → ℂ) (t : T3) : ℂ :=
+  ∑' k : K3, c k * fourier3 k t
 
-private lemma isSmoothC_fourierSeries (c : (Fin 3 → ℤ) → ℂ)
-    (hc : ∀ m : ℕ, Summable (fun k : Fin 3 → ℤ => ‖c k‖ * (2 * Real.pi * kL1 k) ^ m)) :
-    IsSmoothC (fourierSeries c) := by
-  have hterm_sm : ∀ k : Fin 3 → ℤ,
-      ContDiff ℝ ∞ (fun y => c k * liftC (fourier3 k) y) := fun k => by
-    have hEq : (fun y => c k * liftC (fourier3 k) y) = fun y => c k * Complex.exp (phase k y) :=
+private lemma isSmoothC_fourierSeries (c : (K3) → ℂ)
+    (hc : ∀ m : ℕ, Summable (fun k : K3 => ‖c k‖ * (2 * Real.pi * kL k) ^ m)) :
+    smC (fourierSeries c) := by
+  have hterm_sm : ∀ k : K3,
+      ContDiff ℝ ∞ (fun y => c k * lC (fourier3 k) y) := fun k => by
+    have hEq : (fun y => c k * lC (fourier3 k) y) = fun y => c k * Complex.exp (phase k y) :=
       funext fun y => by rw [liftC_fourier3]
     rw [hEq]
     exact contDiff_const.mul (Complex.contDiff_exp.comp (phase k).contDiff)
-  have hsum := contDiff_tsum (v := fun m k => ‖c k‖ * (2 * Real.pi * kL1 k) ^ m)
+  have hsum := contDiff_tsum (v := fun m k => ‖c k‖ * (2 * Real.pi * kL k) ^ m)
     hterm_sm (fun m _ => hc m) (fun m k x _ => norm_iteratedFDeriv_mul_fourier3 (c k) k m x)
   exact hsum
 
-private lemma hasFDerivAt_fourierSeries (c : (Fin 3 → ℤ) → ℂ)
-    (hc : ∀ m : ℕ, Summable (fun k : Fin 3 → ℤ => ‖c k‖ * (2 * Real.pi * kL1 k) ^ m))
-    (x : Vec3) :
-    HasFDerivAt (liftC (fourierSeries c))
-      (∑' k : Fin 3 → ℤ, (c k * liftC (fourier3 k) x) • phase k) x := by
-  let F : (Fin 3 → ℤ) → Vec3 → ℂ := fun k y => c k * liftC (fourier3 k) y
-  let F' : (Fin 3 → ℤ) → Vec3 → (Vec3 →L[ℝ] ℂ) := fun k y => (c k * liftC (fourier3 k) y) • phase k
+private lemma hasFDerivAt_fourierSeries (c : (K3) → ℂ)
+    (hc : ∀ m : ℕ, Summable (fun k : K3 => ‖c k‖ * (2 * Real.pi * kL k) ^ m))
+    (x : V3) :
+    HasFDerivAt (lC (fourierSeries c))
+      (∑' k : K3, (c k * lC (fourier3 k) x) • phase k) x := by
+  let F : (K3) → V3 → ℂ := fun k y => c k * lC (fourier3 k) y
+  let F' : (K3) → V3 → (V3 →L[ℝ] ℂ) := fun k y => (c k * lC (fourier3 k) y) • phase k
   have hd : ∀ k y, HasFDerivAt (F k) (F' k y) y := fun k y => by
     have hEq : F k = fun z => c k * Complex.exp (phase k z) := funext fun z => by
       simp [F, liftC_fourier3]
@@ -1249,30 +1257,30 @@ private lemma hasFDerivAt_fourierSeries (c : (Fin 3 → ℤ) → ℂ)
         (Complex.exp (phase k y) • phase k) y :=
       (phase k).hasFDerivAt.cexp
     simpa [F', liftC_fourier3, smul_smul] using h1.const_mul (c k)
-  have hb : ∀ k y, ‖F' k y‖ ≤ ‖c k‖ * (2 * Real.pi * kL1 k) ^ 1 := fun k y => by
-    simp only [F', pow_one, norm_smul, norm_mul, liftC, norm_fourier3, mul_one]
+  have hb : ∀ k y, ‖F' k y‖ ≤ ‖c k‖ * (2 * Real.pi * kL k) ^ 1 := fun k y => by
+    simp only [F', pow_one, norm_smul, norm_mul, lC, norm_fourier3, mul_one]
     exact mul_le_mul_of_nonneg_left (norm_phase_le k) (norm_nonneg _)
   have hf0 : Summable (fun k => F k 0) := by
     refine .of_norm_bounded (hc 0) fun k => ?_
-    simp [F, liftC, norm_fourier3]
+    simp [F, lC, norm_fourier3]
   exact hasFDerivAt_tsum (hc 1) hd hb hf0 x
 
-private lemma partialDeriv_re_fourierSeries (c : (Fin 3 → ℤ) → ℂ)
-    (hc : ∀ m : ℕ, Summable (fun k : Fin 3 → ℤ => ‖c k‖ * (2 * Real.pi * kL1 k) ^ m))
-    (j : Fin 3) (x : Vec3) :
-    partialDeriv j (fun y => (liftC (fourierSeries c) y).re) x =
-      (∑' k : Fin 3 → ℤ, c k * (2 * Real.pi * Complex.I * (k j : ℂ)) * liftC (fourier3 k) x).re := by
+private lemma partialDeriv_re_fourierSeries (c : (K3) → ℂ)
+    (hc : ∀ m : ℕ, Summable (fun k : K3 => ‖c k‖ * (2 * Real.pi * kL k) ^ m))
+    (j : Fin 3) (x : V3) :
+    partialDeriv j (fun y => (lC (fourierSeries c) y).re) x =
+      (∑' k : K3, c k * (2 * Real.pi * Complex.I * (k j : ℂ)) * lC (fourier3 k) x).re := by
   have hd := Complex.reCLM.hasFDerivAt.comp x (hasFDerivAt_fourierSeries c hc x)
-  have hcomp : (fun y => (liftC (fourierSeries c) y).re) = Complex.reCLM ∘ liftC (fourierSeries c) := rfl
+  have hcomp : (fun y => (lC (fourierSeries c) y).re) = Complex.reCLM ∘ lC (fourierSeries c) := rfl
   rw [partialDeriv, hcomp, hd.fderiv]
   simp only [ContinuousLinearMap.comp_apply, Complex.reCLM_apply]
-  have hsum_op : Summable (fun k : Fin 3 → ℤ => (c k * liftC (fourier3 k) x) • phase k) := by
+  have hsum_op : Summable (fun k : K3 => (c k * lC (fourier3 k) x) • phase k) := by
     refine .of_norm_bounded (hc 1) fun k => ?_
-    simp only [pow_one, norm_smul, norm_mul, liftC, norm_fourier3, mul_one]
+    simp only [pow_one, norm_smul, norm_mul, lC, norm_fourier3, mul_one]
     exact mul_le_mul_of_nonneg_left (norm_phase_le k) (norm_nonneg _)
-  let ev : (Vec3 →L[ℝ] ℂ) →L[ℝ] ℂ := ContinuousLinearMap.apply ℝ ℂ (Pi.single j (1 : ℝ))
-  have happly : (∑' k : Fin 3 → ℤ, (c k * liftC (fourier3 k) x) • phase k) (Pi.single j 1) =
-      ∑' k : Fin 3 → ℤ, ((c k * liftC (fourier3 k) x) • phase k) (Pi.single j 1) :=
+  let ev : (V3 →L[ℝ] ℂ) →L[ℝ] ℂ := ContinuousLinearMap.apply ℝ ℂ (Pi.single j (1 : ℝ))
+  have happly : (∑' k : K3, (c k * lC (fourier3 k) x) • phase k) (Pi.single j 1) =
+      ∑' k : K3, ((c k * lC (fourier3 k) x) • phase k) (Pi.single j 1) :=
     ev.map_tsum hsum_op
   rw [happly]
   congr 1
@@ -1280,50 +1288,50 @@ private lemma partialDeriv_re_fourierSeries (c : (Fin 3 → ℤ) → ℂ)
   simp only [smul_apply, smul_eq_mul, phase_single]
   ring
 
-private lemma norm_iteratedFDeriv_re_fourierSeries (c : (Fin 3 → ℤ) → ℂ)
-    (hc : ∀ m : ℕ, Summable (fun k : Fin 3 → ℤ => ‖c k‖ * (2 * Real.pi * kL1 k) ^ m))
-    (m : ℕ) (x : Vec3) :
-    ‖iteratedFDeriv ℝ m (fun y => (liftC (fourierSeries c) y).re) x‖ ≤
-      ∑' k : Fin 3 → ℤ, ‖c k‖ * (2 * Real.pi * kL1 k) ^ m := by
+private lemma norm_iteratedFDeriv_re_fourierSeries (c : (K3) → ℂ)
+    (hc : ∀ m : ℕ, Summable (fun k : K3 => ‖c k‖ * (2 * Real.pi * kL k) ^ m))
+    (m : ℕ) (x : V3) :
+    ‖iteratedFDeriv ℝ m (fun y => (lC (fourierSeries c) y).re) x‖ ≤
+      ∑' k : K3, ‖c k‖ * (2 * Real.pi * kL k) ^ m := by
   have hsm := isSmoothC_fourierSeries c hc
-  have hcomp : (fun y => (liftC (fourierSeries c) y).re) = Complex.reCLM ∘ liftC (fourierSeries c) := rfl
+  have hcomp : (fun y => (lC (fourierSeries c) y).re) = Complex.reCLM ∘ lC (fourierSeries c) := rfl
   rw [hcomp, Complex.reCLM.iteratedFDeriv_comp_left
     (hsm.contDiffAt.of_le (mod_cast (le_top : (m : ℕ∞) ≤ ⊤))) le_rfl]
   refine (Complex.reCLM.norm_compContinuousMultilinearMap_le _).trans ?_
   have hre_norm : ‖Complex.reCLM‖ ≤ 1 := by
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z => ?_
     simpa [Complex.reCLM_apply] using Complex.abs_re_le_norm z
-  calc ‖Complex.reCLM‖ * ‖iteratedFDeriv ℝ m (liftC (fourierSeries c)) x‖
-      ≤ 1 * ‖iteratedFDeriv ℝ m (liftC (fourierSeries c)) x‖ := by gcongr
-    _ = ‖iteratedFDeriv ℝ m (fun y => ∑' k, c k * liftC (fourier3 k) y) x‖ := by
+  calc ‖Complex.reCLM‖ * ‖iteratedFDeriv ℝ m (lC (fourierSeries c)) x‖
+      ≤ 1 * ‖iteratedFDeriv ℝ m (lC (fourierSeries c)) x‖ := by gcongr
+    _ = ‖iteratedFDeriv ℝ m (fun y => ∑' k, c k * lC (fourier3 k) y) x‖ := by
           rw [one_mul]; rfl
-    _ = ‖∑' k, iteratedFDeriv ℝ m (fun y => c k * liftC (fourier3 k) y) x‖ := by
+    _ = ‖∑' k, iteratedFDeriv ℝ m (fun y => c k * lC (fourier3 k) y) x‖ := by
           rw [iteratedFDeriv_tsum (fun k => by
-            have hEq : (fun y => c k * liftC (fourier3 k) y) = fun y => c k * Complex.exp (phase k y) :=
+            have hEq : (fun y => c k * lC (fourier3 k) y) = fun y => c k * Complex.exp (phase k y) :=
               funext fun y => by rw [liftC_fourier3]
             rw [hEq]
             exact contDiff_const.mul (Complex.contDiff_exp.comp (phase k).contDiff))
             (fun r _ => hc r) (fun r k y _ => norm_iteratedFDeriv_mul_fourier3 (c k) k r y)
             (mod_cast (le_top : (m : ℕ∞) ≤ ⊤))]
-    _ ≤ ∑' k, ‖iteratedFDeriv ℝ m (fun y => c k * liftC (fourier3 k) y) x‖ :=
+    _ ≤ ∑' k, ‖iteratedFDeriv ℝ m (fun y => c k * lC (fourier3 k) y) x‖ :=
           norm_tsum_le_tsum_norm (Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
             (fun k => norm_iteratedFDeriv_mul_fourier3 (c k) k m x) (hc m))
-    _ ≤ ∑' k, ‖c k‖ * (2 * Real.pi * kL1 k) ^ m :=
+    _ ≤ ∑' k, ‖c k‖ * (2 * Real.pi * kL k) ^ m :=
           (Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
             (fun k => norm_iteratedFDeriv_mul_fourier3 (c k) k m x) (hc m)).tsum_le_tsum
             (fun k => norm_iteratedFDeriv_mul_fourier3 (c k) k m x) (hc m)
 
 -- Section 6: Helmholtz decomposition (existence and uniqueness)
 
-private lemma lift_comp_contDiff (f : SmoothField) (i : Fin 3) :
+private lemma lift_comp_contDiff (f : SF) (i : Fin 3) :
     ContDiff ℝ ∞ (fun y => OMA.S_mo_461100.lift f.toFun y i) :=
-  (ContinuousLinearMap.proj i : Vec3 →L[ℝ] ℝ).contDiff.comp f.smooth'
+  (ContinuousLinearMap.proj i : V3 →L[ℝ] ℝ).contDiff.comp f.smooth'
 
-private lemma lift_comp_diffAt (f : SmoothField) (i : Fin 3) (x : Vec3) :
+private lemma lift_comp_diffAt (f : SF) (i : Fin 3) (x : V3) :
     DifferentiableAt ℝ (fun y => OMA.S_mo_461100.lift f.toFun y i) x :=
   ((lift_comp_contDiff f i).differentiable (by simp)).differentiableAt
 
-private lemma partialDeriv_add (f1 f2 : SmoothField) (j i : Fin 3) (x : Vec3) :
+private lemma partialDeriv_add (f1 f2 : SF) (j i : Fin 3) (x : V3) :
     partialDeriv j (fun y => OMA.S_mo_461100.lift (f1 + f2).toFun y i) x =
       partialDeriv j (fun y => OMA.S_mo_461100.lift f1.toFun y i) x +
       partialDeriv j (fun y => OMA.S_mo_461100.lift f2.toFun y i) x := by
@@ -1332,7 +1340,7 @@ private lemma partialDeriv_add (f1 f2 : SmoothField) (j i : Fin 3) (x : Vec3) :
   rw [fderiv_add (lift_comp_diffAt f1 i x) (lift_comp_diffAt f2 i x), add_apply]
   rfl
 
-private lemma partialDeriv_sub (f1 f2 : SmoothField) (j i : Fin 3) (x : Vec3) :
+private lemma partialDeriv_sub (f1 f2 : SF) (j i : Fin 3) (x : V3) :
     partialDeriv j (fun y => OMA.S_mo_461100.lift (f1 - f2).toFun y i) x =
       partialDeriv j (fun y => OMA.S_mo_461100.lift f1.toFun y i) x -
       partialDeriv j (fun y => OMA.S_mo_461100.lift f2.toFun y i) x := by
@@ -1341,14 +1349,14 @@ private lemma partialDeriv_sub (f1 f2 : SmoothField) (j i : Fin 3) (x : Vec3) :
   rw [fderiv_sub (lift_comp_diffAt f1 i x) (lift_comp_diffAt f2 i x), sub_apply]
   rfl
 
-private lemma partialDeriv_smul (c : ℝ) (f : SmoothField) (j i : Fin 3) (x : Vec3) :
+private lemma partialDeriv_smul (c : ℝ) (f : SF) (j i : Fin 3) (x : V3) :
     partialDeriv j (fun y => OMA.S_mo_461100.lift (c • f).toFun y i) x =
       c * partialDeriv j (fun y => OMA.S_mo_461100.lift f.toFun y i) x := by
   change fderiv ℝ (c • (fun y => OMA.S_mo_461100.lift f.toFun y i)) x (Pi.single j 1) = _
   rw [fderiv_const_smul (lift_comp_diffAt f i x), smul_apply, smul_eq_mul]
   rfl
 
-private lemma curl_eq_zero_iff (f : SmoothField) (x : Vec3) :
+private lemma curl_eq_zero_iff (f : SF) (x : V3) :
     curl f x = 0 ↔
       partialDeriv 1 (fun y => OMA.S_mo_461100.lift f.toFun y 2) x =
         partialDeriv 2 (fun y => OMA.S_mo_461100.lift f.toFun y 1) x ∧
@@ -1367,7 +1375,7 @@ private lemma curl_eq_zero_iff (f : SmoothField) (x : Vec3) :
     ext i
     fin_cases i <;> simp [curl, h12, h20, h01]
 
-private lemma curl_sub_eq_zero {f1 f2 : SmoothField} (x : Vec3)
+private lemma curl_sub_eq_zero {f1 f2 : SF} (x : V3)
     (h1 : curl f1 x = 0) (h2 : curl f2 x = 0) : curl (f1 - f2) x = 0 := by
   obtain ⟨a12, a20, a01⟩ := (curl_eq_zero_iff f1 x).mp h1
   obtain ⟨b12, b20, b01⟩ := (curl_eq_zero_iff f2 x).mp h2
@@ -1376,7 +1384,7 @@ private lemma curl_sub_eq_zero {f1 f2 : SmoothField} (x : Vec3)
      by simp [partialDeriv_sub, a20, b20],
      by simp [partialDeriv_sub, a01, b01]⟩
 
-private lemma curl_add_eq_zero {f1 f2 : SmoothField} (x : Vec3)
+private lemma curl_add_eq_zero {f1 f2 : SF} (x : V3)
     (h1 : curl f1 x = 0) (h2 : curl f2 x = 0) : curl (f1 + f2) x = 0 := by
   obtain ⟨a12, a20, a01⟩ := (curl_eq_zero_iff f1 x).mp h1
   obtain ⟨b12, b20, b01⟩ := (curl_eq_zero_iff f2 x).mp h2
@@ -1385,7 +1393,7 @@ private lemma curl_add_eq_zero {f1 f2 : SmoothField} (x : Vec3)
      by simp [partialDeriv_add, a20, b20],
      by simp [partialDeriv_add, a01, b01]⟩
 
-private lemma curl_smul_eq_zero (c : ℝ) {f : SmoothField} (x : Vec3)
+private lemma curl_smul_eq_zero (c : ℝ) {f : SF} (x : V3)
     (h1 : curl f x = 0) : curl (c • f) x = 0 := by
   obtain ⟨a12, a20, a01⟩ := (curl_eq_zero_iff f x).mp h1
   exact (curl_eq_zero_iff (c • f) x).mpr
@@ -1393,24 +1401,24 @@ private lemma curl_smul_eq_zero (c : ℝ) {f : SmoothField} (x : Vec3)
      by simp [partialDeriv_smul, a20],
      by simp [partialDeriv_smul, a01]⟩
 
-private lemma smoothField_ext {f1 f2 : SmoothField} (h : ∀ t i, f1 t i = f2 t i) : f1 = f2 := by
+private lemma smoothField_ext {f1 f2 : SF} (h : ∀ t i, f1 t i = f2 t i) : f1 = f2 := by
   cases f1
   cases f2
   congr 1
   ext t i
   exact h t i
 
-def fHat (f : SmoothField) (i : Fin 3) (k : Fin 3 → ℤ) : ℂ :=
-  fourierCoeff3 (fun t => (f t i : ℂ)) k
+def fHat (f : SF) (i : Fin 3) (k : K3) : ℂ :=
+  fC (fun t => (f t i : ℂ)) k
 
-def gHat (f : SmoothField) (i : Fin 3) (k : Fin 3 → ℤ) : ℂ :=
+def gHat (f : SF) (i : Fin 3) (k : K3) : ℂ :=
   if k = 0 then 0 else
-    ((∑ m : Fin 3, (k m : ℂ) * fHat f m k) / (kNormSq k : ℂ)) * (k i : ℂ)
+    ((∑ m : Fin 3, (k m : ℂ) * fHat f m k) / (kNS k : ℂ)) * (k i : ℂ)
 
-def hHat (f : SmoothField) (i : Fin 3) (k : Fin 3 → ℤ) : ℂ :=
+def hHat (f : SF) (i : Fin 3) (k : K3) : ℂ :=
   if k = 0 then 0 else fHat f i k - gHat f i k
 
-private lemma kNormSq_ge_one {k : Fin 3 → ℤ} (hk : k ≠ 0) : 1 ≤ kNormSq k := by
+private lemma kNormSq_ge_one {k : K3} (hk : k ≠ 0) : 1 ≤ kNS k := by
   have hne : ∃ j : Fin 3, k j ≠ 0 := by
     by_contra h
     simp only [not_exists, not_not] at h
@@ -1420,19 +1428,19 @@ private lemma kNormSq_ge_one {k : Fin 3 → ℤ} (hk : k ≠ 0) : 1 ≤ kNormSq 
     have habs : 1 ≤ |k j| := Int.one_le_abs hj
     have : (1 : ℤ) ≤ k j ^ 2 := by nlinarith [sq_abs (k j)]
     exact_mod_cast this
-  have hle : (k j : ℝ) ^ 2 ≤ kNormSq k :=
+  have hle : (k j : ℝ) ^ 2 ≤ kNS k :=
     Finset.single_le_sum (fun m _ => sq_nonneg (k m : ℝ)) (Finset.mem_univ j)
   linarith
 
-private lemma norm_gHat_le (f : SmoothField) (i : Fin 3) (k : Fin 3 → ℤ) :
+private lemma norm_gHat_le (f : SF) (i : Fin 3) (k : K3) :
     ‖gHat f i k‖ ≤ ∑ m : Fin 3, ‖fHat f m k‖ := by
   by_cases hk : k = 0
   · subst hk; simp [gHat]; exact Finset.sum_nonneg fun _ _ => norm_nonneg _
   · rw [gHat, if_neg hk]
-    have hpos : 0 < kNormSq k := lt_of_lt_of_le zero_lt_one (kNormSq_ge_one hk)
+    have hpos : 0 < kNS k := lt_of_lt_of_le zero_lt_one (kNormSq_ge_one hk)
     rw [norm_mul, norm_div, Complex.norm_real, Real.norm_of_nonneg hpos.le, Complex.norm_intCast]
     have hsum : ‖∑ m : Fin 3, (k m : ℂ) * fHat f m k‖ * |(k i : ℝ)| ≤
-        kNormSq k * ∑ m : Fin 3, ‖fHat f m k‖ := by
+        kNS k * ∑ m : Fin 3, ‖fHat f m k‖ := by
       calc ‖∑ m : Fin 3, (k m : ℂ) * fHat f m k‖ * |(k i : ℝ)|
           ≤ (∑ m : Fin 3, ‖(k m : ℂ) * fHat f m k‖) * |(k i : ℝ)| :=
             mul_le_mul_of_nonneg_right (norm_sum_le _ _) (abs_nonneg _)
@@ -1441,19 +1449,19 @@ private lemma norm_gHat_le (f : SmoothField) (i : Fin 3) (k : Fin 3 → ℤ) :
             refine Finset.sum_congr rfl fun m _ => ?_
             rw [norm_mul, Complex.norm_intCast]
             ring
-        _ ≤ ∑ m : Fin 3, kNormSq k * ‖fHat f m k‖ := by
+        _ ≤ ∑ m : Fin 3, kNS k * ‖fHat f m k‖ := by
             refine Finset.sum_le_sum fun m _ => mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-            have hm : (k m : ℝ) ^ 2 ≤ kNormSq k :=
+            have hm : (k m : ℝ) ^ 2 ≤ kNS k :=
               Finset.single_le_sum (fun r _ => sq_nonneg (k r : ℝ)) (Finset.mem_univ m)
-            have hi : (k i : ℝ) ^ 2 ≤ kNormSq k :=
+            have hi : (k i : ℝ) ^ 2 ≤ kNS k :=
               Finset.single_le_sum (fun r _ => sq_nonneg (k r : ℝ)) (Finset.mem_univ i)
             nlinarith [sq_abs (k m : ℝ), sq_abs (k i : ℝ),
               sq_nonneg (|(k m : ℝ)| - |(k i : ℝ)|)]
-        _ = kNormSq k * ∑ m : Fin 3, ‖fHat f m k‖ := by rw [← Finset.mul_sum]
+        _ = kNS k * ∑ m : Fin 3, ‖fHat f m k‖ := by rw [← Finset.mul_sum]
     rw [div_mul_eq_mul_div]
     exact (div_le_iff₀' hpos).mpr hsum
 
-private lemma norm_hHat_le (f : SmoothField) (i : Fin 3) (k : Fin 3 → ℤ) :
+private lemma norm_hHat_le (f : SF) (i : Fin 3) (k : K3) :
     ‖hHat f i k‖ ≤ 2 * ∑ m : Fin 3, ‖fHat f m k‖ := by
   by_cases hk : k = 0
   · subst hk; simp [hHat]
@@ -1464,79 +1472,79 @@ private lemma norm_hHat_le (f : SmoothField) (i : Fin 3) (k : Fin 3 → ℤ) :
       Finset.single_le_sum (f := fun m => ‖fHat f m k‖) (fun _ _ => norm_nonneg _) (Finset.mem_univ i)
     linarith [norm_gHat_le f i k]
 
-private lemma summable_gHat (f : SmoothField) (i : Fin 3) (m : ℕ) :
-    Summable (fun k : Fin 3 → ℤ => ‖gHat f i k‖ * (2 * Real.pi * kL1 k) ^ m) := by
-  have hsum : Summable (fun k : Fin 3 → ℤ =>
-      ∑ j : Fin 3, ‖fHat f j k‖ * (2 * Real.pi * kL1 k) ^ m) :=
+private lemma summable_gHat (f : SF) (i : Fin 3) (m : ℕ) :
+    Summable (fun k : K3 => ‖gHat f i k‖ * (2 * Real.pi * kL k) ^ m) := by
+  have hsum : Summable (fun k : K3 =>
+      ∑ j : Fin 3, ‖fHat f j k‖ * (2 * Real.pi * kL k) ^ m) :=
     summable_sum fun j _ =>
       (summable_fourierCoeff3_poly (isSmoothC_comp_smoothField f j) m).congr fun k => mul_comm _ _
   refine Summable.of_nonneg_of_le (fun k =>
     mul_nonneg (norm_nonneg _) (pow_nonneg (mul_nonneg (by positivity) (kL1_nonneg k)) m))
     (fun k => ?_) hsum
-  calc ‖gHat f i k‖ * (2 * Real.pi * kL1 k) ^ m
-      ≤ (∑ j : Fin 3, ‖fHat f j k‖) * (2 * Real.pi * kL1 k) ^ m :=
+  calc ‖gHat f i k‖ * (2 * Real.pi * kL k) ^ m
+      ≤ (∑ j : Fin 3, ‖fHat f j k‖) * (2 * Real.pi * kL k) ^ m :=
         mul_le_mul_of_nonneg_right (norm_gHat_le f i k)
           (pow_nonneg (mul_nonneg (by positivity) (kL1_nonneg k)) m)
-    _ = ∑ j : Fin 3, ‖fHat f j k‖ * (2 * Real.pi * kL1 k) ^ m := Finset.sum_mul _ _ _
+    _ = ∑ j : Fin 3, ‖fHat f j k‖ * (2 * Real.pi * kL k) ^ m := Finset.sum_mul _ _ _
 
-private lemma summable_hHat (f : SmoothField) (i : Fin 3) (m : ℕ) :
-    Summable (fun k : Fin 3 → ℤ => ‖hHat f i k‖ * (2 * Real.pi * kL1 k) ^ m) := by
-  have hsum : Summable (fun k : Fin 3 → ℤ =>
-      2 * ∑ j : Fin 3, ‖fHat f j k‖ * (2 * Real.pi * kL1 k) ^ m) :=
+private lemma summable_hHat (f : SF) (i : Fin 3) (m : ℕ) :
+    Summable (fun k : K3 => ‖hHat f i k‖ * (2 * Real.pi * kL k) ^ m) := by
+  have hsum : Summable (fun k : K3 =>
+      2 * ∑ j : Fin 3, ‖fHat f j k‖ * (2 * Real.pi * kL k) ^ m) :=
     (summable_sum fun j _ =>
       (summable_fourierCoeff3_poly (isSmoothC_comp_smoothField f j) m).congr fun k => mul_comm _ _).mul_left 2
   refine Summable.of_nonneg_of_le (fun k =>
     mul_nonneg (norm_nonneg _) (pow_nonneg (mul_nonneg (by positivity) (kL1_nonneg k)) m))
     (fun k => ?_) hsum
-  calc ‖hHat f i k‖ * (2 * Real.pi * kL1 k) ^ m
-      ≤ (2 * ∑ j : Fin 3, ‖fHat f j k‖) * (2 * Real.pi * kL1 k) ^ m :=
+  calc ‖hHat f i k‖ * (2 * Real.pi * kL k) ^ m
+      ≤ (2 * ∑ j : Fin 3, ‖fHat f j k‖) * (2 * Real.pi * kL k) ^ m :=
         mul_le_mul_of_nonneg_right (norm_hHat_le f i k)
           (pow_nonneg (mul_nonneg (by positivity) (kL1_nonneg k)) m)
-    _ = 2 * ∑ j : Fin 3, ‖fHat f j k‖ * (2 * Real.pi * kL1 k) ^ m := by
+    _ = 2 * ∑ j : Fin 3, ‖fHat f j k‖ * (2 * Real.pi * kL k) ^ m := by
         rw [mul_assoc, Finset.sum_mul]
 
-def lerayG (f : SmoothField) : SmoothField where
+def lerayG (f : SF) : SF where
   toFun t i := (fourierSeries (gHat f i) t).re
   smooth' := contDiff_pi.mpr fun i =>
     Complex.reCLM.contDiff.comp (isSmoothC_fourierSeries (gHat f i) (summable_gHat f i))
 
-def lerayH (f : SmoothField) : SmoothField where
+def lerayH (f : SF) : SF where
   toFun t i := (fourierSeries (hHat f i) t).re
   smooth' := contDiff_pi.mpr fun i =>
     Complex.reCLM.contDiff.comp (isSmoothC_fourierSeries (hHat f i) (summable_hHat f i))
 
-def lerayA (f : SmoothField) : Vec3 :=
+def lerayA (f : SF) : V3 :=
   fun i => (fHat f i 0).re
 
-private lemma integral_re_fourierSeries_zero (c : (Fin 3 → ℤ) → ℂ)
-    (hc : ∀ m : ℕ, Summable (fun k : Fin 3 → ℤ => ‖c k‖ * (2 * Real.pi * kL1 k) ^ m))
+private lemma integral_re_fourierSeries_zero (c : (K3) → ℂ)
+    (hc : ∀ m : ℕ, Summable (fun k : K3 => ‖c k‖ * (2 * Real.pi * kL k) ^ m))
     (hc0 : c 0 = 0) :
-    (∫ t : Torus3, (fourierSeries c t).re ∂torusMeasure) = 0 := by
+    (∫ t : T3, (fourierSeries c t).re ∂torusMeasure) = 0 := by
   have hsm := isSmoothC_fourierSeries c hc
-  change (∫ t : Torus3, Complex.reCLM (fourierSeries c t) ∂torusMeasure) = 0
+  change (∫ t : T3, Complex.reCLM (fourierSeries c t) ∂torusMeasure) = 0
   rw [Complex.reCLM.integral_comp_comm (integrable_of_continuous_torus hsm.continuous)]
-  have hsum_int : HasSum (fun k : Fin 3 → ℤ => ∫ t : Torus3, c k * fourier3 k t ∂torusMeasure)
-      (∫ t : Torus3, fourierSeries c t ∂torusMeasure) := by
+  have hsum_int : HasSum (fun k : K3 => ∫ t : T3, c k * fourier3 k t ∂torusMeasure)
+      (∫ t : T3, fourierSeries c t ∂torusMeasure) := by
     refine hasSum_integral_of_summable_integral_norm
       (fun k => integrable_of_continuous_torus (continuous_const.mul (continuous_fourier3 k))) ?_
-    have hnorm : (fun k : Fin 3 → ℤ => ∫ t : Torus3, ‖c k * fourier3 k t‖ ∂torusMeasure) =
+    have hnorm : (fun k : K3 => ∫ t : T3, ‖c k * fourier3 k t‖ ∂torusMeasure) =
         fun k => ‖c k‖ := by
       ext k
       simp [norm_fourier3, probReal_univ]
     rw [hnorm]
     simpa using hc 0
-  have hint0 : ∀ k : Fin 3 → ℤ, ∫ t : Torus3, c k * fourier3 k t ∂torusMeasure = 0 := by
+  have hint0 : ∀ k : K3, ∫ t : T3, c k * fourier3 k t ∂torusMeasure = 0 := by
     intro k
     rw [integral_const_mul, integral_fourier3]
     split_ifs with hk
     · subst hk; simp [hc0]
     · simp
-  have hzero : (∫ t : Torus3, fourierSeries c t ∂torusMeasure) = 0 := by
+  have hzero : (∫ t : T3, fourierSeries c t ∂torusMeasure) = 0 := by
     rw [← hsum_int.tsum_eq]
     simp [hint0]
   simp [hzero]
 
-private lemma helmholtz_exists (f : SmoothField) :
+private lemma helmholtz_exists (f : SF) :
     IsHelmholtzDecomp f (lerayA f) (lerayG f) (lerayH f) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro t
@@ -1550,11 +1558,11 @@ private lemma helmholtz_exists (f : SmoothField) :
       refine Summable.hasSum (.of_norm_bounded (summable_hHat f i 0) fun k => ?_)
       simp [norm_fourier3]
     have hsum_add := hsum_g.add hsum_h
-    have hsum_a : HasSum (fun k : Fin 3 → ℤ => if k = 0 then fHat f i 0 * fourier3 0 t else 0)
+    have hsum_a : HasSum (fun k : K3 => if k = 0 then fHat f i 0 * fourier3 0 t else 0)
         (fHat f i 0) := by
-      simpa [fourier3_zero] using hasSum_ite_eq (0 : Fin 3 → ℤ) (fHat f i 0 * fourier3 0 t)
+      simpa [fourier3_zero] using hasSum_ite_eq (0 : K3) (fHat f i 0 * fourier3 0 t)
     have hsum_tot := hsum_a.add hsum_add
-    have heq_term : (fun k : Fin 3 → ℤ =>
+    have heq_term : (fun k : K3 =>
         (if k = 0 then fHat f i 0 * fourier3 0 t else 0) +
         (gHat f i k * fourier3 k t + hHat f i k * fourier3 k t)) =
         fun k => fHat f i k * fourier3 k t := by
@@ -1567,26 +1575,26 @@ private lemma helmholtz_exists (f : SmoothField) :
     have hre := congrArg Complex.re hc
     simpa [fHat, add_assoc] using hre.symm
   · ext i
-    change ((ContinuousLinearMap.proj i : Vec3 →L[ℝ] ℝ)
-      (∫ t : Torus3, (lerayG f) t ∂torusMeasure)) = 0
-    rw [← (ContinuousLinearMap.proj i : Vec3 →L[ℝ] ℝ).integral_comp_comm
+    change ((ContinuousLinearMap.proj i : V3 →L[ℝ] ℝ)
+      (∫ t : T3, (lerayG f) t ∂torusMeasure)) = 0
+    rw [← (ContinuousLinearMap.proj i : V3 →L[ℝ] ℝ).integral_comp_comm
       (integrable_of_continuous_torus (continuous_of_comp_quot3 (lerayG f).smooth'.continuous))]
-    change (∫ t : Torus3, (fourierSeries (gHat f i) t).re ∂torusMeasure) = 0
+    change (∫ t : T3, (fourierSeries (gHat f i) t).re ∂torusMeasure) = 0
     exact integral_re_fourierSeries_zero (gHat f i) (summable_gHat f i) (by simp [gHat])
   · ext i
-    change ((ContinuousLinearMap.proj i : Vec3 →L[ℝ] ℝ)
-      (∫ t : Torus3, (lerayH f) t ∂torusMeasure)) = 0
-    rw [← (ContinuousLinearMap.proj i : Vec3 →L[ℝ] ℝ).integral_comp_comm
+    change ((ContinuousLinearMap.proj i : V3 →L[ℝ] ℝ)
+      (∫ t : T3, (lerayH f) t ∂torusMeasure)) = 0
+    rw [← (ContinuousLinearMap.proj i : V3 →L[ℝ] ℝ).integral_comp_comm
       (integrable_of_continuous_torus (continuous_of_comp_quot3 (lerayH f).smooth'.continuous))]
-    change (∫ t : Torus3, (fourierSeries (hHat f i) t).re ∂torusMeasure) = 0
+    change (∫ t : T3, (fourierSeries (hHat f i) t).re ∂torusMeasure) = 0
     exact integral_re_fourierSeries_zero (hHat f i) (summable_hHat f i) (by simp [hHat])
   · intro x
     have hcross : ∀ a b : Fin 3,
         partialDeriv a (fun y => lift (lerayG f).toFun y b) x =
         partialDeriv b (fun y => lift (lerayG f).toFun y a) x := by
       intro a b
-      change partialDeriv a (fun y => (liftC (fourierSeries (gHat f b)) y).re) x =
-        partialDeriv b (fun y => (liftC (fourierSeries (gHat f a)) y).re) x
+      change partialDeriv a (fun y => (lC (fourierSeries (gHat f b)) y).re) x =
+        partialDeriv b (fun y => (lC (fourierSeries (gHat f a)) y).re) x
       rw [partialDeriv_re_fourierSeries (gHat f b) (summable_gHat f b) a x,
         partialDeriv_re_fourierSeries (gHat f a) (summable_gHat f a) b x]
       congr 1
@@ -1600,52 +1608,52 @@ private lemma helmholtz_exists (f : SmoothField) :
     unfold divergence
     have hterm : ∀ j : Fin 3,
         partialDeriv j (fun y => lift (lerayH f).toFun y j) x =
-        (∑' k : Fin 3 → ℤ, hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ)) *
-          liftC (fourier3 k) x).re := fun j =>
+        (∑' k : K3, hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ)) *
+          lC (fourier3 k) x).re := fun j =>
       partialDeriv_re_fourierSeries (hHat f j) (summable_hHat f j) j x
     simp_rw [hterm, ← Complex.re_sum]
-    have hsum_j : ∀ j : Fin 3, Summable (fun k : Fin 3 → ℤ =>
-        hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ)) * liftC (fourier3 k) x) := by
+    have hsum_j : ∀ j : Fin 3, Summable (fun k : K3 =>
+        hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ)) * lC (fourier3 k) x) := by
       intro j
       refine .of_norm_bounded (summable_hHat f j 1) fun k => ?_
-      have hkj : |(k j : ℝ)| ≤ kL1 k :=
+      have hkj : |(k j : ℝ)| ≤ kL k :=
         Finset.single_le_sum (f := fun m => |(k m : ℝ)|) (fun _ _ => abs_nonneg _) (Finset.mem_univ j)
-      simp only [norm_mul, pow_one, liftC, norm_fourier3, mul_one, Complex.norm_ofNat,
+      simp only [norm_mul, pow_one, lC, norm_fourier3, mul_one, Complex.norm_ofNat,
         Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_I, Complex.norm_intCast]
-      have hle1 : 2 * Real.pi * |(k j : ℝ)| ≤ 2 * Real.pi * kL1 k :=
+      have hle1 : 2 * Real.pi * |(k j : ℝ)| ≤ 2 * Real.pi * kL k :=
         mul_le_mul_of_nonneg_left hkj (by positivity)
       calc ‖hHat f j k‖ * (2 * Real.pi * |(k j : ℝ)|)
-          ≤ ‖hHat f j k‖ * (2 * Real.pi * kL1 k) :=
+          ≤ ‖hHat f j k‖ * (2 * Real.pi * kL k) :=
             mul_le_mul_of_nonneg_left hle1 (norm_nonneg _)
-        _ = ‖hHat f j k‖ * (2 * Real.pi * kL1 k) := rfl
+        _ = ‖hHat f j k‖ * (2 * Real.pi * kL k) := rfl
     rw [← Summable.tsum_finsetSum (fun j _ => hsum_j j)]
-    have hzero : (∑' k : Fin 3 → ℤ, ∑ j : Fin 3,
-        hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ)) * liftC (fourier3 k) x) = 0 := by
-      have hall : ∀ k : Fin 3 → ℤ, (∑ j : Fin 3,
-          hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ)) * liftC (fourier3 k) x) = 0 := by
+    have hzero : (∑' k : K3, ∑ j : Fin 3,
+        hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ)) * lC (fourier3 k) x) = 0 := by
+      have hall : ∀ k : K3, (∑ j : Fin 3,
+          hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ)) * lC (fourier3 k) x) = 0 := by
         intro k
         by_cases hk : k = 0
         · subst hk; simp [hHat]
-        · have hnorm_ne : (kNormSq k : ℂ) ≠ 0 :=
+        · have hnorm_ne : (kNS k : ℂ) ≠ 0 :=
             ofReal_ne_zero.mpr (lt_of_lt_of_le zero_lt_one (kNormSq_ge_one hk)).ne'
           have hdot : (∑ j : Fin 3, hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ))) = 0 := by
             simp only [hHat, if_neg hk, gHat, Fin.sum_univ_three]
             field_simp [hnorm_ne]
-            simp only [kNormSq, Fin.sum_univ_three, ofReal_add, ofReal_pow, ofReal_intCast]
+            simp only [kNS, Fin.sum_univ_three, ofReal_add, ofReal_pow, ofReal_intCast]
             ring
-          calc ∑ j : Fin 3, hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ)) * liftC (fourier3 k) x
+          calc ∑ j : Fin 3, hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ)) * lC (fourier3 k) x
               = (∑ j : Fin 3, hHat f j k * (2 * Real.pi * Complex.I * (k j : ℂ))) *
-                  liftC (fourier3 k) x := by rw [Finset.sum_mul]
+                  lC (fourier3 k) x := by rw [Finset.sum_mul]
             _ = 0 := by rw [hdot, zero_mul]
       simp [hall]
     rw [hzero, Complex.zero_re]
 
-private lemma partialC_of_smoothField (f : SmoothField) (i j : Fin 3) (x : Vec3) :
-    partialC j (fun t => (f t i : ℂ)) (quot3 x) =
+private lemma partialC_of_smoothField (f : SF) (i j : Fin 3) (x : V3) :
+    pC j (fun t => (f t i : ℂ)) (q3 x) =
       ((partialDeriv j (fun y => OMA.S_mo_461100.lift f.toFun y i) x : ℝ) : ℂ) := by
-  change liftC (partialC j (fun t => (f t i : ℂ))) x = _
+  change lC (pC j (fun t => (f t i : ℂ))) x = _
   rw [liftC_partialC (isSmoothC_comp_smoothField f i) j x]
-  have hcomp : liftC (fun t => (f t i : ℂ)) =
+  have hcomp : lC (fun t => (f t i : ℂ)) =
       Complex.ofRealCLM ∘ (fun y => OMA.S_mo_461100.lift f.toFun y i) := rfl
   have hd : HasFDerivAt (fun y => OMA.S_mo_461100.lift f.toFun y i)
       (fderiv ℝ (fun y => OMA.S_mo_461100.lift f.toFun y i) x) x :=
@@ -1653,39 +1661,39 @@ private lemma partialC_of_smoothField (f : SmoothField) (i j : Fin 3) (x : Vec3)
   rw [hcomp, (Complex.ofRealCLM.hasFDerivAt.comp x hd).fderiv]
   rfl
 
-private lemma fourierCoeff3_of_zero_curl_div (g : SmoothField)
-    (hmean : (∫ t : Torus3, g t ∂torusMeasure) = 0)
-    (hcurl : ∀ x : Vec3, curl g x = 0) (hdiv : ∀ x : Vec3, divergence g x = 0)
-    (i : Fin 3) (k : Fin 3 → ℤ) :
+private lemma fourierCoeff3_of_zero_curl_div (g : SF)
+    (hmean : (∫ t : T3, g t ∂torusMeasure) = 0)
+    (hcurl : ∀ x : V3, curl g x = 0) (hdiv : ∀ x : V3, divergence g x = 0)
+    (i : Fin 3) (k : K3) :
     fHat g i k = 0 := by
   by_cases hk : k = 0
   · subst hk
     rw [fHat, fourierCoeff3_zero]
-    change (∫ t : Torus3, Complex.ofRealCLM (g t i) ∂torusMeasure) = 0
-    have hg_cont : Continuous (fun t : Torus3 => g t i) :=
-      continuous_of_comp_quot3 (show Continuous ((fun t : Torus3 => g t i) ∘ quot3) from
+    change (∫ t : T3, Complex.ofRealCLM (g t i) ∂torusMeasure) = 0
+    have hg_cont : Continuous (fun t : T3 => g t i) :=
+      continuous_of_comp_quot3 (show Continuous ((fun t : T3 => g t i) ∘ q3) from
         (lift_comp_contDiff g i).continuous)
     rw [Complex.ofRealCLM.integral_comp_comm (integrable_of_continuous_torus hg_cont)]
-    have hproj := (ContinuousLinearMap.proj i : Vec3 →L[ℝ] ℝ).integral_comp_comm
+    have hproj := (ContinuousLinearMap.proj i : V3 →L[ℝ] ℝ).integral_comp_comm
       (integrable_of_continuous_torus (continuous_of_comp_quot3 g.smooth'.continuous))
-    change (∫ t : Torus3, g t i ∂torusMeasure) = (∫ t : Torus3, g t ∂torusMeasure) i at hproj
+    change (∫ t : T3, g t i ∂torusMeasure) = (∫ t : T3, g t ∂torusMeasure) i at hproj
     rw [hmean, Pi.zero_apply] at hproj
-    change ((∫ t : Torus3, g t i ∂torusMeasure : ℝ) : ℂ) = 0
+    change ((∫ t : T3, g t i ∂torusMeasure : ℝ) : ℂ) = 0
     rw [hproj]
     simp
   · have hpair : ∀ a b : Fin 3,
         (k a : ℂ) * fHat g b k = (k b : ℂ) * fHat g a k := by
       have hcomm : ∀ a b : Fin 3,
-          (∀ x : Vec3, partialDeriv a (fun y => lift g.toFun y b) x -
+          (∀ x : V3, partialDeriv a (fun y => lift g.toFun y b) x -
             partialDeriv b (fun y => lift g.toFun y a) x = 0) →
           (k a : ℂ) * fHat g b k = (k b : ℂ) * fHat g a k := by
         intro a b hab
-        have hpc : partialC a (fun t => (g t b : ℂ)) = partialC b (fun t => (g t a : ℂ)) := by
+        have hpc : pC a (fun t => (g t b : ℂ)) = pC b (fun t => (g t a : ℂ)) := by
           ext t
           obtain ⟨x, rfl⟩ := exists_quot3_rep t
           rw [partialC_of_smoothField g b a x, partialC_of_smoothField g a b x,
             sub_eq_zero.mp (hab x)]
-        have hfc := congrArg (fun u => fourierCoeff3 u k) hpc
+        have hfc := congrArg (fun u => fC u k) hpc
         rw [fourierCoeff3_partialC (isSmoothC_comp_smoothField g b) a k,
           fourierCoeff3_partialC (isSmoothC_comp_smoothField g a) b k] at hfc
         have h2pi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
@@ -1718,7 +1726,7 @@ private lemma fourierCoeff3_of_zero_curl_div (g : SmoothField)
       · exact (hcomm 1 2 h12).symm
       · rfl
     have hsum_div : (∑ j : Fin 3, (k j : ℂ) * fHat g j k) = 0 := by
-      have hpc : (∑ j : Fin 3, partialC j (fun t => (g t j : ℂ))) = 0 := by
+      have hpc : (∑ j : Fin 3, pC j (fun t => (g t j : ℂ))) = 0 := by
         ext t
         obtain ⟨x, rfl⟩ := exists_quot3_rep t
         simp only [Finset.sum_apply, Pi.zero_apply]
@@ -1726,12 +1734,12 @@ private lemma fourierCoeff3_of_zero_curl_div (g : SmoothField)
         have hd0 := hdiv x
         unfold divergence at hd0
         exact_mod_cast hd0
-      have hfc := congrArg (fun u => fourierCoeff3 u k) hpc
-      have hf0 : fourierCoeff3 (0 : Torus3 → ℂ) k = 0 := by simp [fourierCoeff3]
+      have hfc := congrArg (fun u => fC u k) hpc
+      have hf0 : fC (0 : TC) k = 0 := by simp [fC]
       rw [hf0] at hfc
-      have hsum_fc : fourierCoeff3 (∑ j : Fin 3, partialC j (fun t => (g t j : ℂ))) k =
-          ∑ j : Fin 3, fourierCoeff3 (partialC j (fun t => (g t j : ℂ))) k := by
-        simp only [fourierCoeff3, Finset.sum_apply, Finset.mul_sum]
+      have hsum_fc : fC (∑ j : Fin 3, pC j (fun t => (g t j : ℂ))) k =
+          ∑ j : Fin 3, fC (pC j (fun t => (g t j : ℂ))) k := by
+        simp only [fC, Finset.sum_apply, Finset.mul_sum]
         exact integral_finsetSum Finset.univ fun j _ =>
           integrable_of_continuous_torus ((continuous_fourier3 (-k)).mul
             ((isSmoothC_comp_smoothField g j).partialC j).continuous)
@@ -1745,26 +1753,26 @@ private lemma fourierCoeff3_of_zero_curl_div (g : SmoothField)
               rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ => by ring
           _ = 0 := hfc
       exact (mul_eq_zero.mp hfact).resolve_left h2pi
-    have hmul : (kNormSq k : ℂ) * fHat g i k = 0 := by
-      have hsq : (kNormSq k : ℂ) * fHat g i k =
+    have hmul : (kNS k : ℂ) * fHat g i k = 0 := by
+      have hsq : (kNS k : ℂ) * fHat g i k =
           ∑ j : Fin 3, (k j : ℂ) * ((k j : ℂ) * fHat g i k) := by
-        simp only [kNormSq, ofReal_sum, ofReal_pow, ofReal_intCast, Finset.sum_mul]
+        simp only [kNS, ofReal_sum, ofReal_pow, ofReal_intCast, Finset.sum_mul]
         refine Finset.sum_congr rfl fun j _ => by ring
       rw [hsq]
       have hswap : ∀ j : Fin 3, (k j : ℂ) * ((k j : ℂ) * fHat g i k) =
           (k i : ℂ) * ((k j : ℂ) * fHat g j k) := fun j => by
         rw [hpair j i]; ring
       simp_rw [hswap, ← Finset.mul_sum, hsum_div, mul_zero]
-    have hnorm_ne : (kNormSq k : ℂ) ≠ 0 :=
+    have hnorm_ne : (kNS k : ℂ) ≠ 0 :=
       ofReal_ne_zero.mpr (lt_of_lt_of_le zero_lt_one (kNormSq_ge_one hk)).ne'
     exact (mul_eq_zero.mp hmul).resolve_left hnorm_ne
 
-private lemma helmholtz_unique (f : SmoothField) (a1 a2 : Vec3) (g1 g2 h1 h2 : SmoothField)
+private lemma helmholtz_unique (f : SF) (a1 a2 : V3) (g1 g2 h1 h2 : SF)
     (hd1 : IsHelmholtzDecomp f a1 g1 h1) (hd2 : IsHelmholtzDecomp f a2 g2 h2) :
     (a1, g1, h1) = (a2, g2, h2) := by
   let dg := g1 - g2
   let dh := h1 - h2
-  have heq_t : ∀ t : Torus3, (a1 - a2) + dg t + dh t = 0 := fun t => by
+  have heq_t : ∀ t : T3, (a1 - a2) + dg t + dh t = 0 := fun t => by
     ext i
     have hi1 := congrFun (hd1.eq_sum t) i
     have hi2 := congrFun (hd2.eq_sum t) i
@@ -1772,24 +1780,24 @@ private lemma helmholtz_unique (f : SmoothField) (a1 a2 : Vec3) (g1 g2 h1 h2 : S
     change f t i = a2 i + g2 t i + h2 t i at hi2
     change (a1 i - a2 i) + (g1 t i - g2 t i) + (h1 t i - h2 t i) = 0
     linarith
-  have hmg : (∫ t : Torus3, dg t ∂torusMeasure) = 0 := by
-    change (∫ t : Torus3, g1 t - g2 t ∂torusMeasure) = 0
+  have hmg : (∫ t : T3, dg t ∂torusMeasure) = 0 := by
+    change (∫ t : T3, g1 t - g2 t ∂torusMeasure) = 0
     rw [integral_sub
       (integrable_of_continuous_torus (continuous_of_comp_quot3 g1.smooth'.continuous))
       (integrable_of_continuous_torus (continuous_of_comp_quot3 g2.smooth'.continuous)),
       hd1.mean_g, hd2.mean_g, sub_zero]
-  have hmh : (∫ t : Torus3, dh t ∂torusMeasure) = 0 := by
-    change (∫ t : Torus3, h1 t - h2 t ∂torusMeasure) = 0
+  have hmh : (∫ t : T3, dh t ∂torusMeasure) = 0 := by
+    change (∫ t : T3, h1 t - h2 t ∂torusMeasure) = 0
     rw [integral_sub
       (integrable_of_continuous_torus (continuous_of_comp_quot3 h1.smooth'.continuous))
       (integrable_of_continuous_torus (continuous_of_comp_quot3 h2.smooth'.continuous)),
       hd1.mean_h, hd2.mean_h, sub_zero]
   have ha : a1 - a2 = 0 := by
-    have hint : (∫ t : Torus3, ((a1 - a2) + dg.toFun t) + dh.toFun t ∂torusMeasure) = 0 := by
+    have hint : (∫ t : T3, ((a1 - a2) + dg.toFun t) + dh.toFun t ∂torusMeasure) = 0 := by
       simp [heq_t]
     have hg_int := integrable_of_continuous_torus (continuous_of_comp_quot3 dg.smooth'.continuous)
     have hh_int := integrable_of_continuous_torus (continuous_of_comp_quot3 dh.smooth'.continuous)
-    have ha1 : Integrable (fun t : Torus3 => (a1 - a2) + dg.toFun t) torusMeasure :=
+    have ha1 : Integrable (fun t : T3 => (a1 - a2) + dg.toFun t) torusMeasure :=
       (integrable_const (a1 - a2)).add hg_int
     rw [integral_add ha1 hh_int,
       integral_add (integrable_const (a1 - a2)) hg_int,
@@ -1800,17 +1808,17 @@ private lemma helmholtz_unique (f : SmoothField) (a1 a2 : Vec3) (g1 g2 h1 h2 : S
     have h := heq_t t
     rw [ha, zero_add] at h
     exact eq_neg_of_add_eq_zero_right h
-  have hcurl_dg : ∀ x : Vec3, curl dg x = 0 := fun x =>
+  have hcurl_dg : ∀ x : V3, curl dg x = 0 := fun x =>
     curl_sub_eq_zero x (hd1.curl_g x) (hd2.curl_g x)
-  have hdiv_dg : ∀ x : Vec3, divergence dg x = 0 := fun x => by
+  have hdiv_dg : ∀ x : V3, divergence dg x = 0 := fun x => by
     have h1' := hd1.div_h x
     have h2' := hd2.div_h x
     have hdg_lift : ∀ y i, OMA.S_mo_461100.lift dg.toFun y i =
         -(OMA.S_mo_461100.lift h1.toFun y i - OMA.S_mo_461100.lift h2.toFun y i) := by
       intro y i
-      have h := congrFun (hdh_neg (quot3 y)) i
-      change h1 (quot3 y) i - h2 (quot3 y) i = -(dg (quot3 y) i) at h
-      change dg (quot3 y) i = -(h1 (quot3 y) i - h2 (quot3 y) i)
+      have h := congrFun (hdh_neg (q3 y)) i
+      change h1 (q3 y) i - h2 (q3 y) i = -(dg (q3 y) i) at h
+      change dg (q3 y) i = -(h1 (q3 y) i - h2 (q3 y) i)
       linarith
     have hsub_pd : ∀ j, partialDeriv j (fun y => OMA.S_mo_461100.lift dg.toFun y j) x =
         -(partialDeriv j (fun y => OMA.S_mo_461100.lift h1.toFun y j) x -
@@ -1825,9 +1833,9 @@ private lemma helmholtz_unique (f : SmoothField) (a1 a2 : Vec3) (g1 g2 h1 h2 : S
     simp_rw [hsub_pd, Finset.sum_neg_distrib, Finset.sum_sub_distrib, h1', h2', sub_zero, neg_zero]
   have hdg0 : dg = 0 := smoothField_ext fun t i => by
     have hsum := hasSum_fourier3 (isSmoothC_comp_smoothField dg i) t
-    have hzero : ∀ k : Fin 3 → ℤ, fHat dg i k * fourier3 k t = 0 := fun k => by
+    have hzero : ∀ k : K3, fHat dg i k * fourier3 k t = 0 := fun k => by
       rw [fourierCoeff3_of_zero_curl_div dg hmg hcurl_dg hdiv_dg i k, zero_mul]
-    have h0 : HasSum (fun k : Fin 3 → ℤ => fHat dg i k * fourier3 k t) 0 := by
+    have h0 : HasSum (fun k : K3 => fHat dg i k * fourier3 k t) 0 := by
       simp [hzero]
     exact Complex.ofReal_eq_zero.mp (hsum.unique h0)
   have hg_eq : g1 = g2 := sub_eq_zero.mp hdg0
@@ -1841,80 +1849,80 @@ private lemma helmholtz_unique (f : SmoothField) (a1 a2 : Vec3) (g1 g2 h1 h2 : S
 
 -- Section 7: Linearity, Frechet boundedness, and continuity of the Leray projection
 
-private lemma norm_iteratedFDeriv_helmOp {u : Torus3 → ℂ} (hu : IsSmoothC u)
-    (n : ℕ) (x : Vec3) :
-    ‖iteratedFDeriv ℝ n (liftC (helmOp u)) x‖ ≤
-      ‖iteratedFDeriv ℝ n (liftC u) x‖ +
-      (3 / (4 * Real.pi ^ 2)) * ‖iteratedFDeriv ℝ (n + 2) (liftC u) x‖ := by
+private lemma norm_iteratedFDeriv_helmOp {u : TC} (hu : smC u)
+    (n : ℕ) (x : V3) :
+    ‖iteratedFDeriv ℝ n (lC (helmOp u)) x‖ ≤
+      ‖iteratedFDeriv ℝ n (lC u) x‖ +
+      (3 / (4 * Real.pi ^ 2)) * ‖iteratedFDeriv ℝ (n + 2) (lC u) x‖ := by
   have horder : (n : ℕ∞ω) ≤ ∞ := mod_cast (le_top : (n : ℕ∞) ≤ ⊤)
-  have hsub : liftC (helmOp u) = liftC u - (1 / (4 * Real.pi ^ 2 : ℂ)) •
-      (liftC (partialC 0 (partialC 0 u)) + liftC (partialC 1 (partialC 1 u)) +
-        liftC (partialC 2 (partialC 2 u))) := rfl
-  have h0 : IsSmoothC (partialC 0 (partialC 0 u)) := (hu.partialC 0).partialC 0
-  have h1 : IsSmoothC (partialC 1 (partialC 1 u)) := (hu.partialC 1).partialC 1
-  have h2 : IsSmoothC (partialC 2 (partialC 2 u)) := (hu.partialC 2).partialC 2
-  have hadd1 : ContDiff ℝ n (liftC (partialC 0 (partialC 0 u)) + liftC (partialC 1 (partialC 1 u))) :=
+  have hsub : lC (helmOp u) = lC u - (1 / (4 * Real.pi ^ 2 : ℂ)) •
+      (lC (pC 0 (pC 0 u)) + lC (pC 1 (pC 1 u)) +
+        lC (pC 2 (pC 2 u))) := rfl
+  have h0 : smC (pC 0 (pC 0 u)) := (hu.partialC 0).partialC 0
+  have h1 : smC (pC 1 (pC 1 u)) := (hu.partialC 1).partialC 1
+  have h2 : smC (pC 2 (pC 2 u)) := (hu.partialC 2).partialC 2
+  have hadd1 : ContDiff ℝ n (lC (pC 0 (pC 0 u)) + lC (pC 1 (pC 1 u))) :=
     (h0.add h1).of_le horder
-  have hadd2 : ContDiff ℝ n (liftC (partialC 0 (partialC 0 u)) + liftC (partialC 1 (partialC 1 u)) +
-      liftC (partialC 2 (partialC 2 u))) :=
+  have hadd2 : ContDiff ℝ n (lC (pC 0 (pC 0 u)) + lC (pC 1 (pC 1 u)) +
+      lC (pC 2 (pC 2 u))) :=
     ((h0.add h1).add h2).of_le horder
   have hsmul_cd : ContDiff ℝ n ((1 / (4 * Real.pi ^ 2 : ℂ)) •
-      (liftC (partialC 0 (partialC 0 u)) + liftC (partialC 1 (partialC 1 u)) +
-        liftC (partialC 2 (partialC 2 u)))) :=
+      (lC (pC 0 (pC 0 u)) + lC (pC 1 (pC 1 u)) +
+        lC (pC 2 (pC 2 u)))) :=
     (contDiff_const (c := (1 / (4 * Real.pi ^ 2 : ℂ)))).smul hadd2
   rw [hsub, iteratedFDeriv_sub (hu.of_le horder) hsmul_cd]
   have hsmul : iteratedFDeriv ℝ n ((1 / (4 * Real.pi ^ 2 : ℂ)) •
-      (liftC (partialC 0 (partialC 0 u)) + liftC (partialC 1 (partialC 1 u)) +
-        liftC (partialC 2 (partialC 2 u)))) x =
+      (lC (pC 0 (pC 0 u)) + lC (pC 1 (pC 1 u)) +
+        lC (pC 2 (pC 2 u)))) x =
       (1 / (4 * Real.pi ^ 2 : ℂ)) • iteratedFDeriv ℝ n
-        (liftC (partialC 0 (partialC 0 u)) + liftC (partialC 1 (partialC 1 u)) +
-          liftC (partialC 2 (partialC 2 u))) x :=
+        (lC (pC 0 (pC 0 u)) + lC (pC 1 (pC 1 u)) +
+          lC (pC 2 (pC 2 u))) x :=
     iteratedFDeriv_const_smul_apply (hadd2.contDiffAt)
   refine (norm_sub_le _ _).trans ?_
   have hsm : ‖iteratedFDeriv ℝ n ((1 / (4 * Real.pi ^ 2 : ℂ)) •
-      (liftC (partialC 0 (partialC 0 u)) + liftC (partialC 1 (partialC 1 u)) +
-        liftC (partialC 2 (partialC 2 u)))) x‖ ≤
-      (3 / (4 * Real.pi ^ 2)) * ‖iteratedFDeriv ℝ (n + 2) (liftC u) x‖ := by
+      (lC (pC 0 (pC 0 u)) + lC (pC 1 (pC 1 u)) +
+        lC (pC 2 (pC 2 u)))) x‖ ≤
+      (3 / (4 * Real.pi ^ 2)) * ‖iteratedFDeriv ℝ (n + 2) (lC u) x‖ := by
     rw [hsmul, norm_smul, norm_div, norm_one, Complex.norm_mul, Complex.norm_ofNat,
       Complex.norm_pow, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le]
-    have hlap : ‖iteratedFDeriv ℝ n (liftC (partialC 0 (partialC 0 u)) +
-        liftC (partialC 1 (partialC 1 u)) + liftC (partialC 2 (partialC 2 u))) x‖ ≤
-        3 * ‖iteratedFDeriv ℝ (n + 2) (liftC u) x‖ := by
+    have hlap : ‖iteratedFDeriv ℝ n (lC (pC 0 (pC 0 u)) +
+        lC (pC 1 (pC 1 u)) + lC (pC 2 (pC 2 u))) x‖ ≤
+        3 * ‖iteratedFDeriv ℝ (n + 2) (lC u) x‖ := by
       have ha1 := congrFun (iteratedFDeriv_add hadd1 (h2.of_le horder)) x
       have ha0 := congrFun (iteratedFDeriv_add (h0.of_le horder) (h1.of_le horder)) x
       change iteratedFDeriv ℝ n (_ + _) x = _ at ha1 ha0
       rw [ha1, Pi.add_apply, ha0, Pi.add_apply]
-      have b0 : ‖iteratedFDeriv ℝ n (liftC (partialC 0 (partialC 0 u))) x‖ ≤
-          ‖iteratedFDeriv ℝ (n + 2) (liftC u) x‖ :=
+      have b0 : ‖iteratedFDeriv ℝ n (lC (pC 0 (pC 0 u))) x‖ ≤
+          ‖iteratedFDeriv ℝ (n + 2) (lC u) x‖ :=
         (norm_iteratedFDeriv_partialC (hu.partialC 0) 0 n x).trans
           (norm_iteratedFDeriv_partialC hu 0 (n + 1) x)
-      have b1 : ‖iteratedFDeriv ℝ n (liftC (partialC 1 (partialC 1 u))) x‖ ≤
-          ‖iteratedFDeriv ℝ (n + 2) (liftC u) x‖ :=
+      have b1 : ‖iteratedFDeriv ℝ n (lC (pC 1 (pC 1 u))) x‖ ≤
+          ‖iteratedFDeriv ℝ (n + 2) (lC u) x‖ :=
         (norm_iteratedFDeriv_partialC (hu.partialC 1) 1 n x).trans
           (norm_iteratedFDeriv_partialC hu 1 (n + 1) x)
-      have b2 : ‖iteratedFDeriv ℝ n (liftC (partialC 2 (partialC 2 u))) x‖ ≤
-          ‖iteratedFDeriv ℝ (n + 2) (liftC u) x‖ :=
+      have b2 : ‖iteratedFDeriv ℝ n (lC (pC 2 (pC 2 u))) x‖ ≤
+          ‖iteratedFDeriv ℝ (n + 2) (lC u) x‖ :=
         (norm_iteratedFDeriv_partialC (hu.partialC 2) 2 n x).trans
           (norm_iteratedFDeriv_partialC hu 2 (n + 1) x)
-      calc ‖iteratedFDeriv ℝ n (liftC (partialC 0 (partialC 0 u))) x +
-            iteratedFDeriv ℝ n (liftC (partialC 1 (partialC 1 u))) x +
-            iteratedFDeriv ℝ n (liftC (partialC 2 (partialC 2 u))) x‖
-          ≤ ‖iteratedFDeriv ℝ n (liftC (partialC 0 (partialC 0 u))) x +
-              iteratedFDeriv ℝ n (liftC (partialC 1 (partialC 1 u))) x‖ +
-            ‖iteratedFDeriv ℝ n (liftC (partialC 2 (partialC 2 u))) x‖ := norm_add_le _ _
-        _ ≤ (‖iteratedFDeriv ℝ n (liftC (partialC 0 (partialC 0 u))) x‖ +
-              ‖iteratedFDeriv ℝ n (liftC (partialC 1 (partialC 1 u))) x‖) +
-            ‖iteratedFDeriv ℝ n (liftC (partialC 2 (partialC 2 u))) x‖ := by
+      calc ‖iteratedFDeriv ℝ n (lC (pC 0 (pC 0 u))) x +
+            iteratedFDeriv ℝ n (lC (pC 1 (pC 1 u))) x +
+            iteratedFDeriv ℝ n (lC (pC 2 (pC 2 u))) x‖
+          ≤ ‖iteratedFDeriv ℝ n (lC (pC 0 (pC 0 u))) x +
+              iteratedFDeriv ℝ n (lC (pC 1 (pC 1 u))) x‖ +
+            ‖iteratedFDeriv ℝ n (lC (pC 2 (pC 2 u))) x‖ := norm_add_le _ _
+        _ ≤ (‖iteratedFDeriv ℝ n (lC (pC 0 (pC 0 u))) x‖ +
+              ‖iteratedFDeriv ℝ n (lC (pC 1 (pC 1 u))) x‖) +
+            ‖iteratedFDeriv ℝ n (lC (pC 2 (pC 2 u))) x‖ := by
             gcongr; exact norm_add_le _ _
-        _ ≤ 3 * ‖iteratedFDeriv ℝ (n + 2) (liftC u) x‖ := by linarith
+        _ ≤ 3 * ‖iteratedFDeriv ℝ (n + 2) (lC u) x‖ := by linarith
     calc (1 / (4 * Real.pi ^ 2)) * ‖iteratedFDeriv ℝ n _ x‖
-        ≤ (1 / (4 * Real.pi ^ 2)) * (3 * ‖iteratedFDeriv ℝ (n + 2) (liftC u) x‖) := by gcongr
-      _ = (3 / (4 * Real.pi ^ 2)) * ‖iteratedFDeriv ℝ (n + 2) (liftC u) x‖ := by ring
+        ≤ (1 / (4 * Real.pi ^ 2)) * (3 * ‖iteratedFDeriv ℝ (n + 2) (lC u) x‖) := by gcongr
+      _ = (3 / (4 * Real.pi ^ 2)) * ‖iteratedFDeriv ℝ (n + 2) (lC u) x‖ := by ring
   linarith
 
 private lemma helmOp_iter_bound :
-    ∀ (r n : ℕ), ∃ C ≥ 0, ∀ (f : SmoothField) (j : Fin 3) (x : Vec3),
-      ‖iteratedFDeriv ℝ n (liftC (helmOp^[r] (fun t => (f t j : ℂ)))) x‖ ≤
+    ∀ (r n : ℕ), ∃ C ≥ 0, ∀ (f : SF) (j : Fin 3) (x : V3),
+      ‖iteratedFDeriv ℝ n (lC (helmOp^[r] (fun t => (f t j : ℂ)))) x‖ ≤
         C * ((Finset.range (2 * r + n + 1)).sup frechetSeminorms) f := by
   intro r
   induction r with
@@ -1946,10 +1954,10 @@ private lemma helmOp_iter_bound :
       (Finset.sup_mono (Finset.range_mono (by omega)) :
         (Finset.range (2 * r + (n + 2) + 1)).sup frechetSeminorms ≤
         (Finset.range (2 * (r + 1) + n + 1)).sup frechetSeminorms) f
-    calc ‖iteratedFDeriv ℝ n (liftC (helmOp (helmOp^[r] (fun t => (f t j : ℂ))))) x‖
-        ≤ ‖iteratedFDeriv ℝ n (liftC (helmOp^[r] (fun t => (f t j : ℂ)))) x‖ +
+    calc ‖iteratedFDeriv ℝ n (lC (helmOp (helmOp^[r] (fun t => (f t j : ℂ))))) x‖
+        ≤ ‖iteratedFDeriv ℝ n (lC (helmOp^[r] (fun t => (f t j : ℂ)))) x‖ +
             (3 / (4 * Real.pi ^ 2)) *
-            ‖iteratedFDeriv ℝ (n + 2) (liftC (helmOp^[r] (fun t => (f t j : ℂ)))) x‖ := hstep
+            ‖iteratedFDeriv ℝ (n + 2) (lC (helmOp^[r] (fun t => (f t j : ℂ)))) x‖ := hstep
       _ ≤ C1 * ((Finset.range (2 * r + n + 1)).sup frechetSeminorms) f +
             (3 / (4 * Real.pi ^ 2)) *
             (C2 * ((Finset.range (2 * r + (n + 2) + 1)).sup frechetSeminorms) f) := by
@@ -1963,7 +1971,7 @@ private lemma helmOp_iter_bound :
       _ = (C1 + (3 / (4 * Real.pi ^ 2)) * C2) *
             ((Finset.range (2 * (r + 1) + n + 1)).sup frechetSeminorms) f := by ring
 
-def lerayLM : SmoothField →ₗ[ℝ] SmoothField where
+def lerayLM : SF →ₗ[ℝ] SF where
   toFun := lerayH
   map_add' f1 f2 := by
     have h1 := helmholtz_exists f1
@@ -1974,11 +1982,11 @@ def lerayLM : SmoothField →ₗ[ℝ] SmoothField where
       · intro t; exact (congrFun (congrArg SmoothField.toFun (by rfl : f1 + f2 = f1 + f2)) t) ▸ by
           change f1 t + f2 t = (lerayA f1 + lerayA f2) + (lerayG f1 t + lerayG f2 t) + (lerayH f1 t + lerayH f2 t)
           rw [h1.eq_sum t, h2.eq_sum t]; ext i; simp; ring
-      · change ∫ t : Torus3, lerayG f1 t + lerayG f2 t ∂torusMeasure = 0
+      · change ∫ t : T3, lerayG f1 t + lerayG f2 t ∂torusMeasure = 0
         rw [integral_add (integrable_of_continuous_torus (continuous_of_comp_quot3 (lerayG f1).smooth'.continuous))
           (integrable_of_continuous_torus (continuous_of_comp_quot3 (lerayG f2).smooth'.continuous)),
           h1.mean_g, h2.mean_g, add_zero]
-      · change ∫ t : Torus3, lerayH f1 t + lerayH f2 t ∂torusMeasure = 0
+      · change ∫ t : T3, lerayH f1 t + lerayH f2 t ∂torusMeasure = 0
         rw [integral_add (integrable_of_continuous_torus (continuous_of_comp_quot3 (lerayH f1).smooth'.continuous))
           (integrable_of_continuous_torus (continuous_of_comp_quot3 (lerayH f2).smooth'.continuous)),
           h1.mean_h, h2.mean_h, add_zero]
@@ -1990,7 +1998,7 @@ def lerayLM : SmoothField →ₗ[ℝ] SmoothField where
         unfold divergence at h1' h2' ⊢
         simp_rw [partialDeriv_add, Finset.sum_add_distrib, h1', h2', add_zero]
     have hu := helmholtz_unique (f1 + f2) _ _ _ _ _ _ (helmholtz_exists (f1 + f2)) hsum_decomp
-    exact congrArg (fun p : Vec3 × SmoothField × SmoothField => p.2.2) hu
+    exact congrArg (fun p : V3 × SF × SF => p.2.2) hu
   map_smul' c f := by
     have h1 := helmholtz_exists f
     have hsm_decomp : IsHelmholtzDecomp (c • f) (c • lerayA f) (c • lerayG f) (c • lerayH f) := by
@@ -1998,9 +2006,9 @@ def lerayLM : SmoothField →ₗ[ℝ] SmoothField where
       · intro t
         change c • f t = c • lerayA f + c • lerayG f t + c • lerayH f t
         rw [h1.eq_sum t, smul_add, smul_add]
-      · change ∫ t : Torus3, c • lerayG f t ∂torusMeasure = 0
+      · change ∫ t : T3, c • lerayG f t ∂torusMeasure = 0
         rw [integral_smul, h1.mean_g, smul_zero]
-      · change ∫ t : Torus3, c • lerayH f t ∂torusMeasure = 0
+      · change ∫ t : T3, c • lerayH f t ∂torusMeasure = 0
         rw [integral_smul, h1.mean_h, smul_zero]
       · intro x
         exact curl_smul_eq_zero c x (h1.curl_g x)
@@ -2009,14 +2017,14 @@ def lerayLM : SmoothField →ₗ[ℝ] SmoothField where
         unfold divergence at h1' ⊢
         simp_rw [partialDeriv_smul, ← Finset.mul_sum, h1', mul_zero]
     have hu := helmholtz_unique (c • f) _ _ _ _ _ _ (helmholtz_exists (c • f)) hsm_decomp
-    exact congrArg (fun p : Vec3 × SmoothField × SmoothField => p.2.2) hu
+    exact congrArg (fun p : V3 × SF × SF => p.2.2) hu
 
 private lemma lerayLM_continuous : Continuous lerayLM := by
   refine WithSeminorms.continuous_of_isBounded ⟨rfl⟩ ⟨rfl⟩ lerayLM ?_
   refine Seminorm.IsBounded.of_real fun m => ?_
   let M : ℕ := (m + 1) / 2 + 3
   obtain ⟨CM, hCM_nonneg, hbM⟩ := helmOp_iter_bound M 0
-  let S : ℝ := ∑' k : Fin 3 → ℤ, (1 : ℝ) / (1 + kNormSq k) ^ 3
+  let S : ℝ := ∑' k : K3, (1 : ℝ) / (1 + kNS k) ^ 3
   let K : ℝ := 3 * (6 * (2 * Real.pi * Real.sqrt 3) ^ m * CM * S)
   refine ⟨Finset.range (2 * M + 1), K, fun f => ?_⟩
   have : Nonempty unitCube := ⟨⟨0, fun _ _ => ⟨le_rfl, zero_le_one⟩⟩⟩
@@ -2026,47 +2034,47 @@ private lemma lerayLM_continuous : Continuous lerayLM := by
         (6 * (2 * Real.pi * Real.sqrt 3) ^ m * CM * S) *
           ((Finset.range (2 * M + 1)).sup frechetSeminorms) f := by
     intro i
-    change ‖iteratedFDeriv ℝ m (fun y => (liftC (fourierSeries (hHat f i)) y).re) x.1‖ ≤ _
+    change ‖iteratedFDeriv ℝ m (fun y => (lC (fourierSeries (hHat f i)) y).re) x.1‖ ≤ _
     refine (norm_iteratedFDeriv_re_fourierSeries (hHat f i) (summable_hHat f i) m x.1).trans ?_
-    have hfhat_bound : ∀ (j : Fin 3) (k : Fin 3 → ℤ),
+    have hfhat_bound : ∀ (j : Fin 3) (k : K3),
         ‖fHat f j k‖ ≤ (CM * ((Finset.range (2 * M + 1)).sup frechetSeminorms) f) /
-          (1 + kNormSq k) ^ M := by
+          (1 + kNS k) ^ M := by
       intro j k
       refine norm_fourierCoeff3_le_sup (isSmoothC_comp_smoothField f j) M k _ fun t => ?_
       obtain ⟨xt, rfl⟩ := exists_quot3_rep t
       have h0 := hbM f j xt
       rw [norm_iteratedFDeriv_zero] at h0
-      simpa [liftC] using h0
-    have hterm : ∀ k : Fin 3 → ℤ,
-        ‖hHat f i k‖ * (2 * Real.pi * kL1 k) ^ m ≤
+      simpa [lC] using h0
+    have hterm : ∀ k : K3,
+        ‖hHat f i k‖ * (2 * Real.pi * kL k) ^ m ≤
           ((6 * (2 * Real.pi * Real.sqrt 3) ^ m * CM *
             ((Finset.range (2 * M + 1)).sup frechetSeminorms) f)) *
-            (1 / (1 + kNormSq k) ^ 3) := by
+            (1 / (1 + kNS k) ^ 3) := by
       intro k
-      have hk_pos : 0 < 1 + kNormSq k := by unfold kNormSq; positivity
+      have hk_pos : 0 < 1 + kNS k := by unfold kNS; positivity
       have hh : ‖hHat f i k‖ ≤ 2 * ∑ j : Fin 3,
-          (CM * ((Finset.range (2 * M + 1)).sup frechetSeminorms) f) / (1 + kNormSq k) ^ M :=
+          (CM * ((Finset.range (2 * M + 1)).sup frechetSeminorms) f) / (1 + kNS k) ^ M :=
         (norm_hHat_le f i k).trans (mul_le_mul_of_nonneg_left
           (Finset.sum_le_sum fun j _ => hfhat_bound j k) (by norm_num))
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hh
       have hpoly := kL1_pow_le_mul_normSq m k
       have hsup_nn : 0 ≤ ((Finset.range (2 * M + 1)).sup frechetSeminorms) f := apply_nonneg _ _
       have hCM0 : 0 ≤ CM := hCM_nonneg
-      calc ‖hHat f i k‖ * (2 * Real.pi * kL1 k) ^ m
+      calc ‖hHat f i k‖ * (2 * Real.pi * kL k) ^ m
           ≤ (2 * (3 * ((CM * ((Finset.range (2 * M + 1)).sup frechetSeminorms) f) /
-              (1 + kNormSq k) ^ M))) *
-              ((2 * Real.pi * Real.sqrt 3) ^ m * (1 + kNormSq k) ^ ((m + 1) / 2)) :=
+              (1 + kNS k) ^ M))) *
+              ((2 * Real.pi * Real.sqrt 3) ^ m * (1 + kNS k) ^ ((m + 1) / 2)) :=
             mul_le_mul hh hpoly
               (pow_nonneg (mul_nonneg (by positivity) (kL1_nonneg k)) m)
               (mul_nonneg (by norm_num) (mul_nonneg (by norm_num)
                 (div_nonneg (mul_nonneg hCM0 hsup_nn) (pow_nonneg hk_pos.le _))))
         _ = (6 * (2 * Real.pi * Real.sqrt 3) ^ m * CM *
               ((Finset.range (2 * M + 1)).sup frechetSeminorms) f) *
-              ((1 + kNormSq k) ^ ((m + 1) / 2) / (1 + kNormSq k) ^ ((m + 1) / 2 + 3)) := by
+              ((1 + kNS k) ^ ((m + 1) / 2) / (1 + kNS k) ^ ((m + 1) / 2 + 3)) := by
             simp only [M]; ring
         _ = (6 * (2 * Real.pi * Real.sqrt 3) ^ m * CM *
               ((Finset.range (2 * M + 1)).sup frechetSeminorms) f) *
-              (1 / (1 + kNormSq k) ^ 3) := by
+              (1 / (1 + kNS k) ^ 3) := by
             rw [pow_add, div_mul_eq_div_div, div_self (pow_pos hk_pos _).ne']
     have hs1 := summable_hHat f i m
     have hs2 := summable_inv_cube.mul_left
@@ -2077,7 +2085,7 @@ private lemma lerayLM_continuous : Continuous lerayLM := by
     ring_nf; rfl
   have hCM0 : 0 ≤ CM := hCM_nonneg
   have hS0 : 0 ≤ S := tsum_nonneg fun _ =>
-    div_nonneg zero_le_one (pow_nonneg (by unfold kNormSq; positivity) 3)
+    div_nonneg zero_le_one (pow_nonneg (by unfold kNS; positivity) 3)
   have hK0 : 0 ≤ K := by
     unfold K
     exact mul_nonneg (by norm_num) (mul_nonneg (mul_nonneg (mul_nonneg (by positivity) (by positivity)) hCM0) hS0)
@@ -2089,8 +2097,8 @@ private lemma lerayLM_continuous : Continuous lerayLM := by
   have hpi : (iteratedFDeriv ℝ m (lift (lerayLM f).toFun) x.1 vs) i =
       iteratedFDeriv ℝ m (fun y => lift (lerayH f).toFun y i) x.1 vs := by
     have hcomp : (fun y => lift (lerayH f).toFun y i) =
-        (ContinuousLinearMap.proj i : Vec3 →L[ℝ] ℝ) ∘ (lift (lerayH f).toFun) := rfl
-    rw [hcomp, (ContinuousLinearMap.proj i : Vec3 →L[ℝ] ℝ).iteratedFDeriv_comp_left
+        (ContinuousLinearMap.proj i : V3 →L[ℝ] ℝ) ∘ (lift (lerayH f).toFun) := rfl
+    rw [hcomp, (ContinuousLinearMap.proj i : V3 →L[ℝ] ℝ).iteratedFDeriv_comp_left
       ((lerayH f).smooth'.contDiffAt.of_le (mod_cast (le_top : (m : ℕ∞) ≤ ⊤))) le_rfl]
     rfl
   rw [hpi]

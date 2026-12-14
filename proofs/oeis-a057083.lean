@@ -42,21 +42,11 @@ private theorem b_two (n : ℕ) : b n 2 = z n := by
   | 0 | 1 | 2 | 3 => decide
   | n+4 =>
     change b (n+4) 2 = 3 * a (n+1) - 3 * a n
-    have h₁ := b_two (n+3)
-    have h₀ := b_two (n+2)
-    change b (n+3) 2 = a (n+1) at h₁
-    change b (n+2) 2 = a n at h₀
+    have h₁ : b (n+3) 2 = a (n+1) := b_two (n+3)
+    have h₀ : b (n+2) 2 = a n := b_two (n+2)
     rw [← h₁, ← h₀]
-    have h : b (n+1) 0 - b (n+1) 1 + b (n+1) 2 = 0 := by
-      rw [b_wrap, b_next n 0, b_next n 1]
-      ring
-    have hu := b_wrap (n+1)
-    have hv := b_next (n+1) 0
-    have hw := b_next (n+1) 1
-    have hv' := b_next (n+2) 0
-    have hw' := b_next (n+2) 1
-    have hw'' := b_next (n+3) 1
-    linarith
+    simp only [b_next, b_wrap]
+    ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a057083.main := by
   intro K V _ _ _ M hM n

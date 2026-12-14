@@ -1,111 +1,75 @@
 import OMAStatements.S_mo_484164
 import Mathlib
 
-namespace OMA.W235
-
 open OMA.S_mo_484164
+noncomputable section
 
-theorem eval_single {K : Type} [Field K] (u : Kˣ × Kˣ) (p : ℤ × ℤ) (c : K) :
-    evaluate u (AddMonoidAlgebra.single p c) = c * ((u.1 : K) ^ p.1 * (u.2 : K) ^ p.2) := by
-  simp [evaluate, AddMonoidAlgebra.lift_single]
+private def mon (i : ℤ × ℤ) : Laurent ℂ := AddMonoidAlgebra.single i 1
 
-theorem mem_point {K : Type} [Field K] (u : Kˣ × Kˣ) (f : Laurent K) :
-    f ∈ point u ↔ evaluate u f = 0 := by
-  simp [point, RingHom.mem_ker]
+private def a : ℂˣ × ℂˣ := (Units.mk0 2 (by norm_num), Units.mk0 3 (by norm_num))
 
-theorem point_inj {K : Type} [Field K] (u w : Kˣ × Kˣ) (h : point u = point w) : u = w := by
-  have h1 : AddMonoidAlgebra.single ((1 : ℤ), (0 : ℤ)) (1 : K) - AddMonoidAlgebra.single 0 (u.1 : K)
-      ∈ point u := by
-    rw [mem_point, map_sub, eval_single, eval_single]; simp
-  have h2 : AddMonoidAlgebra.single ((0 : ℤ), (1 : ℤ)) (1 : K) - AddMonoidAlgebra.single 0 (u.2 : K)
-      ∈ point u := by
-    rw [mem_point, map_sub, eval_single, eval_single]; simp
-  rw [h, mem_point, map_sub, eval_single, eval_single] at h1 h2
-  simp [sub_eq_zero] at h1 h2
-  exact Prod.ext (Units.ext h1.symm) (Units.ext h2.symm)
+private lemma ev (u : ℂˣ × ℂˣ) (i : ℤ × ℤ) : evaluate u (mon i) = (u.1 : ℂ)^i.1 * (u.2 : ℂ)^i.2 := by simp [evaluate, mon, AddMonoidAlgebra.lift_single]
 
-theorem maximal_point {K : Type} [Field K] (u : Kˣ × Kˣ) : (point u).IsMaximal := by
-  unfold point
-  apply RingHom.ker_isMaximal_of_surjective
-  intro c
-  refine ⟨AddMonoidAlgebra.single 0 c, ?_⟩
-  change evaluate u _ = c
-  rw [eval_single]; simp
+private lemma pinj : Function.Injective (point (K := ℂ)) := by
+  intro u v h
+  have aux (i : ℤ × ℤ) : evaluate u (mon i) = evaluate v (mon i) := by
+    have hm : mon i - algebraMap ℂ _ (evaluate u (mon i)) ∈ point u := by simp [mon, a, Laurent, evaluate, point, orbit, fullOrbit, FiniteFixedOrbits, h] at *
+    rw [h] at hm
+    change evaluate v _ = 0 at hm
+    rw [map_sub, AlgHom.commutes] at hm
+    norm_num [Laurent, evaluate, point, orbit, fullOrbit, FiniteFixedOrbits, mon, a] at *
+    grind
+  exact Prod.ext (Units.ext (by simpa [ev] using aux (1,0))) (Units.ext (by simpa [ev] using aux (0,1)))
 
-theorem indep (m n : ℤ) (h : ((2 : ℂ) ^ m * (3 : ℂ) ^ n = 1)) : m = 0 ∧ n = 0 := by
-  have hq : ((2 : ℚ) ^ m * (3 : ℚ) ^ n) = 1 := by
-    have : (((2 : ℚ) ^ m * (3 : ℚ) ^ n : ℚ) : ℂ) = ((1 : ℚ) : ℂ) := by push_cast; exact h
-    exact_mod_cast this
-  have a2 := congrArg (padicValRat 2) hq
-  have a3 := congrArg (padicValRat 3) hq
-  rw [padicValRat.mul (by positivity) (by positivity), padicValRat.zpow, padicValRat.zpow] at a2 a3
-  have p22 : padicValRat 2 (2 : ℚ) = 1 := by
-    have := @padicValRat.self 2 (by norm_num); exact_mod_cast this
-  have p33 : padicValRat 3 (3 : ℚ) = 1 := by
-    have := @padicValRat.self 3 (by norm_num); exact_mod_cast this
-  have p23 : padicValRat 2 (3 : ℚ) = 0 := by
-    have : padicValRat 2 ((3 : ℕ) : ℚ) = padicValNat 2 3 := padicValRat.of_nat
-    rw [show ((3 : ℕ) : ℚ) = 3 by norm_num] at this
-    rw [this]; norm_cast; exact padicValNat.eq_zero_of_not_dvd (by norm_num)
-  have p32 : padicValRat 3 (2 : ℚ) = 0 := by
-    have : padicValRat 3 ((2 : ℕ) : ℚ) = padicValNat 3 2 := padicValRat.of_nat
-    rw [show ((2 : ℕ) : ℚ) = 2 by norm_num] at this
-    rw [this]; norm_cast; exact padicValNat.eq_zero_of_not_dvd (by norm_num)
-  rw [p22, p23, padicValRat.one] at a2
-  rw [p33, p32, padicValRat.one] at a3
-  constructor <;> linarith
+private lemma indep (m n : ℤ) (h : (a.1 : ℂ)^m * (a.2 : ℂ)^n = 1) : m = 0 ∧ n = 0 := by
+  change (2:ℂ)^m * 3^n = 1 at h
+  have q : (2:ℚ)^m * 3^n = 1 := by apply Rat.cast_injective (α := ℂ); push_cast; exact h
+  constructor
+  · have e := congrArg (padicValRat 2) q
+    rw [padicValRat.mul (by positivity) (by positivity), padicValRat.zpow, padicValRat.zpow] at e
+    have h₂ : padicValRat 2 2 = 1 := padicValRat.self (p := 2) (by decide)
+    have h₃ : padicValRat 2 3 = 0 := by norm_num [padicValRat, padicValInt, padicValNat.eq_zero_of_not_dvd (show ¬2 ∣ 3 by decide)]
+    simp [h₂,h₃] at e
+    exact e
+  · letI : Fact (Nat.Prime 3) := ⟨by decide⟩
+    have e := congrArg (padicValRat 3) q
+    rw [padicValRat.mul (by positivity) (by positivity), padicValRat.zpow, padicValRat.zpow] at e
+    have h₃ : padicValRat 3 3 = 1 := padicValRat.self (p := 3) (by decide)
+    have h₂ : padicValRat 3 2 = 0 := by norm_num [padicValRat, padicValInt, padicValNat.eq_zero_of_not_dvd (show ¬3 ∣ 2 by decide)]
+    simp [h₂,h₃] at e
+    exact e
 
-end OMA.W235
-
-open OMA.S_mo_484164 OMA.W235 in
 theorem OMA.solution : type_of% @OMA.S_mo_484164.main := by
-  refine ⟨?_, ?_⟩
+  classical
+  constructor
   · intro K _ _ u v
-    have hall : ∀ w : Kˣ × Kˣ, fullOrbit w = Set.range (fun b : Kˣ × Kˣ => point b) := by
-      intro w
-      ext P
-      constructor
-      · rintro ⟨b, rfl⟩; exact ⟨_, rfl⟩
-      · rintro ⟨b, rfl⟩; exact ⟨b * w⁻¹, by simp⟩
-    rw [hall u, hall v]
-  · intro hF
-    let a : ℂˣ × ℂˣ := (Units.mk0 2 (by norm_num), Units.mk0 3 (by norm_num))
-    let f : Laurent ℂ := AddMonoidAlgebra.single ((1 : ℤ), (0 : ℤ)) (1 : ℂ) -
-      AddMonoidAlgebra.single 0 (1 : ℂ)
-    have hf : 1 < f.coeff.support.card := by
-      have : f.coeff.support = {((1 : ℤ), (0 : ℤ)), 0} := by
-        ext p
-        simp only [f, AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_single, Finsupp.mem_support_iff,
-          Finsupp.sub_apply, Finsupp.single_apply, Finset.mem_insert, Finset.mem_singleton]
-        by_cases h1 : p = ((1 : ℤ), (0 : ℤ))
-        · subst h1
-          have : (0 : ℤ × ℤ) ≠ ((1 : ℤ), (0 : ℤ)) := by simp [Prod.ext_iff]
-          simp [this]
-        · by_cases h0 : p = 0
-          · subst h0; simp
-          · simp [h1, h0, eq_comm]
-      rw [this]
-      decide
-    have hfin := hF ℂ a (fun m n h => indep m n (by simpa [a] using h)) f f hf hf
-    let y : ℕ → ℂˣ := fun k => Units.mk0 ((k : ℂ) + 1) (by exact_mod_cast Nat.succ_ne_zero k)
-    have hmem : ∀ k, f ∈ point ((1 : ℂˣ), y k) := by
-      intro k; rw [mem_point, map_sub, eval_single, eval_single]; simp
-    apply Set.infinite_of_injective_forall_mem (f := fun k => orbit a ((1 : ℂˣ), y k)) _ _ hfin
-    · intro k l hkl
-      simp only at hkl
-      have : point ((1 : ℂˣ), y k) ∈ orbit a ((1 : ℂˣ), y l) := by
-        rw [← hkl]; exact ⟨0, by simp⟩
-      obtain ⟨m, hm⟩ := this
-      have e := point_inj _ _ hm
-      have e1 := congrArg (fun z : ℂˣ × ℂˣ => ((z.1 : ℂˣ) : ℂ)) e
-      have e2 := congrArg (fun z : ℂˣ × ℂˣ => ((z.2 : ℂˣ) : ℂ)) e
-      simp only [Prod.fst_mul, Prod.snd_mul, Prod.pow_fst, Prod.pow_snd, Units.val_mul,
-        Units.val_zpow_eq_zpow_val, Units.val_one, mul_one] at e1 e2
-      have hm0 : m = 0 := (indep m 0 (by simpa [a] using e1)).1
-      subst hm0
-      simp [y] at e2
-      exact_mod_cast e2.symm
-    · intro k
-      refine ⟨?_, (1, y k), rfl, ⟨_, ⟨0, rfl⟩, by simpa using hmem k⟩, ⟨_, ⟨0, rfl⟩, by simpa using hmem k⟩⟩
-      rintro P ⟨m, rfl⟩
-      exact maximal_point _
+    apply Set.Subset.antisymm <;> rintro _ ⟨b,rfl⟩
+    · exact ⟨b*u*v⁻¹, by simp [mul_assoc]⟩
+    · exact ⟨b*v*u⁻¹, by simp [mul_assoc]⟩
+  intro H
+  let f := mon (1,0) - mon (0,0)
+  have hc : 1 < f.coeff.support.card := by
+    apply Finset.one_lt_card.mpr
+    exact ⟨(1,0), by simp [f,mon,Finsupp.mem_support_iff], (0,0), by simp [f,mon,Finsupp.mem_support_iff], by decide⟩
+  have hf := H ℂ a indep f f hc hc
+  let F := fun t : ℂˣ => orbit a (1,t)
+  have hs : (Set.range F).Finite := hf.subset (by
+    rintro _ ⟨t,rfl⟩
+    have hm : point (1,t) ∈ F t := ⟨0,by simp⟩
+    have hz : f ∈ point (1,t) := by change evaluate _ _ = 0; simp [f,ev]
+    refine ⟨?_, (1,t), rfl, ⟨_,hm,hz⟩, ⟨_,hm,hz⟩⟩
+    rintro _ ⟨i,rfl⟩
+    apply RingHom.ker_isMaximal_of_surjective
+    exact fun z => ⟨algebraMap ℂ _ z, (evaluate _).commutes z⟩)
+  letI : Infinite ℂˣ := Infinite.of_injective (fun n : ℕ => Units.mk0 ((n:ℂ)+1) (by exact_mod_cast Nat.succ_ne_zero n)) (by intro i j e; have h := congrArg Units.val e; change (i:ℂ)+1 = j+1 at h; exact_mod_cast add_right_cancel h)
+  apply Set.infinite_range_of_injective (f := F) _ hs
+  intro s t e
+  have hm : point (1,s) ∈ F s := ⟨0,by simp⟩
+  rw [e] at hm
+  obtain ⟨i,hi⟩ := hm
+  have he := pinj hi
+  have hi0 := (indep i 0 (by simpa using congrArg (fun x : ℂˣ × ℂˣ => (x.1 : ℂ)) he)).1
+  subst i
+  simpa using (congrArg Prod.snd he).symm
+
+end

@@ -14,25 +14,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_110240.main := by
   · intro u hu
     have he : ∃ n, u < prefixMass p (n+1) := by
       obtain ⟨k, hk⟩ := (hsum.tendsto_sum_nat.eventually (lt_mem_nhds hu.2)).exists
-      exact ⟨k, lt_of_lt_of_le hk (mono (Nat.le_succ k))⟩
+      exact ⟨k, hk.trans_le (mono k.le_succ)⟩
     let n := Nat.find he
     have upper : u < prefixMass p (n+1) := Nat.find_spec he
     have lower : prefixMass p n ≤ u := by
       cases hn : n with
       | zero => simpa [prefixMass] using hu.1
-      | succ m =>
-        apply le_of_not_gt
-        exact Nat.find_min he (show m < n by omega)
+      | succ m => exact le_of_not_gt (Nat.find_min he (show m < n by omega))
     refine ⟨n, ⟨lower, upper⟩, ?_⟩
     intro m hm
     change prefixMass p m ≤ u ∧ u < prefixMass p (m+1) at hm
     rcases lt_trichotomy m n with h | h | h
-    · exact False.elim ((Nat.find_min he h) hm.2)
+    · exact absurd hm.2 (Nat.find_min he h)
     · exact h
-    · exact False.elim ((not_lt_of_ge (le_trans (mono h) hm.1)) upper)
+    · exact absurd upper (not_lt_of_ge (le_trans (mono h) hm.1))
   · intro n
     constructor
-    · rintro u ⟨hl, hr⟩
-      refine ⟨le_trans (Finset.sum_nonneg (fun k _ => hp k)) hl, lt_of_lt_of_le hr ?_⟩
-      exact ge_of_tendsto hsum.tendsto_sum_nat ((eventually_ge_atTop (n+1)).mono (fun k hk => mono hk))
+    · intro u ⟨hl, hr⟩
+      refine ⟨(Finset.sum_nonneg (fun k _ => hp k)).trans hl, hr.trans_le ?_⟩
+      exact sum_le_hasSum (Finset.range (n+1)) (fun k _ => hp k) hsum
     · rw [bin, Real.volume_Ico, step, add_sub_cancel_left]

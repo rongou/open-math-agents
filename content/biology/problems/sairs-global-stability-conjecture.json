@@ -1,0 +1,20 @@
+{
+  "id": "sairs-global-stability-conjecture",
+  "title": "Global stability of the endemic equilibrium of the SAIRS model with asymptomatic spreaders (Ottaviano–Sensi–Sottile Conjecture 15)",
+  "statement": "The SAIRS model with vaccination (Ottaviano, Sensi, Sottile 2022), on $S+A+I+R=1$:\n$$S'=\\mu-(\\beta_A A+\\beta_I I)S-(\\mu+\\nu)S+\\gamma R,\\quad A'=(\\beta_A A+\\beta_I I)S-(\\alpha+\\delta_A+\\mu)A,$$\n$$I'=\\alpha A-(\\delta_I+\\mu)I,\\quad R'=\\delta_A A+\\delta_I I+\\nu S-(\\gamma+\\mu)R,$$\nwith $R_0=\\big(\\beta_A+\\frac{\\alpha\\beta_I}{\\delta_I+\\mu}\\big)\\frac{\\gamma+\\mu}{(\\alpha+\\delta_A+\\mu)(\\nu+\\gamma+\\mu)}$. For $R_0>1$ there is a unique endemic equilibrium $x^\\ast$; its global asymptotic stability is proved under the extra condition $\\beta_A<\\delta_I$ (and in special sub-cases), and Conjecture 15 asserts it for all parameters with $R_0>1$.\n\n**Question.** Prove Conjecture 15 (Lean), or refute it with a certified counterexample: explicit rational parameters with $R_0>1$ and a periodic orbit (interval-Newton/Poincaré-map certificate). Certified progress: for an explicit rational parameter box of positive volume (every parameter ranging over a non-degenerate interval) inside the region $\\beta_A\\ge\\delta_I$, $R_0>1$, an exact-arithmetic certificate of global stability valid uniformly on the box, e.g. a Li–Muldowney Bendixson certificate (a matrix function $P$ and a verified bound $\\mu(P_fP^{-1}+PJ^{[2]}P^{-1})\\le-\\varepsilon<0$ on a compact absorbing set) or a rational SOS Lyapunov certificate. Certificates at single parameter points are not counted as progress (they may be easy); the record is the certified region.",
+  "why_open": "Stated as Conjecture 15 in Ottaviano–Sensi–Sottile, Nonlinear Anal. RWA 65 (2022) 103501 (arXiv:2109.05122), supported only by simulations with $\\beta_A>\\delta_I$. Avram–Adenane–Halanay (arXiv:2205.03700) cite it as hard and list related SEIRS/SAIRS cases as open. Earn–McCluskey (PNAS Dec 2025, arXiv:2512.11003) prove global stability for all models with uniform susceptibility and *no* return to $S$, and explicitly say the permanent-immunity assumption \"cannot be dropped\"; SAIRS has waning immunity ($\\gamma>0$) and vaccination flow, so it is outside their theorem. Hethcote–Stech–van den Driessche (1981) showed that waning immunity can produce oscillations in related models, the natural template for a counterexample. Two searches in Dec 2026 found no proof of Conjecture 15; per search snippets, the authors' 2023 multi-group follow-up proves endemic GAS only for the SAIR case $\\gamma=0$ (not opened).",
+  "references": [
+    "https://iris.polito.it/bitstream/11583/2993465/1/SAIRS.pdf",
+    "https://arxiv.org/pdf/2205.03700",
+    "https://arxiv.org/pdf/2512.11003"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Dynamical Systems"
+  ],
+  "verify": "certified",
+  "verify_note": "For a parameter box: run.py outputs the rational box, enclosures of the endemic equilibrium over the box, a uniqueness check, and the Bendixson/Lyapunov certificate; the checker verifies all inequalities uniformly on the box by branch-and-bound with rational interval arithmetic on the absorbing set (within 10 minutes). A counterexample needs an interval-Newton certificate for a periodic orbit at one rational parameter point. The general conjecture needs Lean.",
+  "quantity": "parameter region with certified global stability beyond $\\beta_A<\\delta_I$: a union of rational boxes of positive volume inside $\\beta_A\\ge\\delta_I$, $R_0>1$; or a certified periodic orbit with $R_0>1$",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "In an epidemic model with vaccination and people who spread the disease without symptoms, prove that whenever the disease persists it always settles to the same steady level, or find parameters where it oscillates instead."
+}

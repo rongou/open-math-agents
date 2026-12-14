@@ -8,47 +8,47 @@ namespace McEachen
 noncomputable section
 open Finset
 
-private def giNorm (z : GaussianInt) : ℕ := z.norm.natAbs
+private def q2 (z : GaussianInt) : ℕ := z.norm.natAbs
 
-private lemma giNorm_eq (z : GaussianInt) :
-    giNorm z = z.re.natAbs ^ 2 + z.im.natAbs ^ 2 := by
-  simpa [giNorm, sq] using GaussianInt.natAbs_norm_eq z
+private lemma q21 (z : GaussianInt) :
+    q2 z = z.re.natAbs ^ 2 + z.im.natAbs ^ 2 := by
+  simpa [q2, sq] using GaussianInt.natAbs_norm_eq z
 
-private lemma giNorm_mul (z w : GaussianInt) : giNorm (z * w) = giNorm z * giNorm w := by
-  simp [giNorm, Zsqrtd.norm_mul, Int.natAbs_mul]
+private lemma q6 (z w : GaussianInt) : q2 (z * w) = q2 z * q2 w := by
+  simp [q2, Zsqrtd.norm_mul, Int.natAbs_mul]
 
-private lemma giNorm_pow (z : GaussianInt) (k : ℕ) : giNorm (z ^ k) = (giNorm z) ^ k := by
+private lemma q32 (z : GaussianInt) (k : ℕ) : q2 (z ^ k) = (q2 z) ^ k := by
   induction k with
-  | zero => simp [giNorm]
-  | succ k ih => rw [pow_succ, giNorm_mul, ih, pow_succ]
+  | zero => simp [q2]
+  | succ k ih => rw [pow_succ, q6, ih, pow_succ]
 
-private lemma giNorm_star (z : GaussianInt) : giNorm (star z) = giNorm z := by
-  simp [giNorm, Zsqrtd.norm_conj]
+private lemma q58 (z : GaussianInt) : q2 (star z) = q2 z := by
+  simp [q2, Zsqrtd.norm_conj]
 
-private lemma giNorm_natCast (n : ℕ) : giNorm (n : GaussianInt) = n ^ 2 := by
-  simp [giNorm, Zsqrtd.norm_natCast, Int.natAbs_mul, sq]
+private lemma q17 (n : ℕ) : q2 (n : GaussianInt) = n ^ 2 := by
+  simp [q2, Zsqrtd.norm_natCast, Int.natAbs_mul, sq]
 
-private lemma giNorm_eq_one_iff (z : GaussianInt) : giNorm z = 1 ↔ IsUnit z :=
+private lemma q5 (z : GaussianInt) : q2 z = 1 ↔ IsUnit z :=
   Zsqrtd.norm_eq_one_iff
 
-private lemma giNorm_eq_zero_iff (z : GaussianInt) : giNorm z = 0 ↔ z = 0 := by
-  simp only [giNorm, Int.natAbs_eq_zero]
+private lemma q4 (z : GaussianInt) : q2 z = 0 ↔ z = 0 := by
+  simp only [q2, Int.natAbs_eq_zero]
   exact Zsqrtd.norm_eq_zero_iff (d := -1) (by norm_num) z
 
-private lemma giNorm_eq_of_associated {z w : GaussianInt} (h : Associated z w) :
-    giNorm z = giNorm w := by
+private lemma q13 {z w : GaussianInt} (h : Associated z w) :
+    q2 z = q2 w := by
   rcases h with ⟨u, rfl⟩
-  rw [giNorm_mul, (giNorm_eq_one_iff (u : GaussianInt)).mpr u.isUnit, mul_one]
+  rw [q6, (q5 (u : GaussianInt)).mpr u.isUnit, mul_one]
 
-private lemma giNorm_dvd_of_dvd {z w : GaussianInt} (h : z ∣ w) : giNorm z ∣ giNorm w := by
+private lemma q24 {z w : GaussianInt} (h : z ∣ w) : q2 z ∣ q2 w := by
   rcases h with ⟨c, rfl⟩
-  rw [giNorm_mul]
+  rw [q6]
   exact dvd_mul_right _ _
 
-private lemma gi_mul_star (z : GaussianInt) : z * star z = (giNorm z : GaussianInt) := by
+private lemma q26 (z : GaussianInt) : z * star z = (q2 z : GaussianInt) := by
   have h1 : (z.norm : GaussianInt) = z * star z := Zsqrtd.norm_eq_mul_conj z
-  have h2 : (giNorm z : GaussianInt) = (z.norm : GaussianInt) := by
-    simp [giNorm]
+  have h2 : (q2 z : GaussianInt) = (z.norm : GaussianInt) := by
+    simp [q2]
   exact h1.symm.trans h2.symm
 
 private def giI : GaussianInt := ⟨0, 1⟩
@@ -56,15 +56,15 @@ private def giI : GaussianInt := ⟨0, 1⟩
 private def giUnits : Finset GaussianInt := {1, -1, giI, -giI}
 
 
-private lemma mem_giUnits_iff (u : GaussianInt) : u ∈ giUnits ↔ IsUnit u := by
+private lemma q15 (u : GaussianInt) : u ∈ giUnits ↔ IsUnit u := by
   constructor
   · intro hu
-    rw [← giNorm_eq_one_iff]
+    rw [← q5]
     simp only [giUnits, Finset.mem_insert, Finset.mem_singleton] at hu
     rcases hu with rfl | rfl | rfl | rfl <;> decide
   · intro hu
     have hnorm : u.re.natAbs ^ 2 + u.im.natAbs ^ 2 = 1 := by
-      rw [← giNorm_eq, (giNorm_eq_one_iff u).mpr hu]
+      rw [← q21, (q5 u).mpr hu]
     have ha : u.re.natAbs ≤ 1 := by nlinarith
     have hb : u.im.natAbs ≤ 1 := by nlinarith
     have hcases : (u.re = 1 ∧ u.im = 0) ∨ (u.re = -1 ∧ u.im = 0) ∨
@@ -82,17 +82,17 @@ private def InQ1 (z : GaussianInt) : Prop := 0 < z.re ∧ 0 ≤ z.im
 
 private instance : DecidablePred InQ1 := fun z => inferInstanceAs (Decidable (0 < z.re ∧ 0 ≤ z.im))
 
-private def canon (z : GaussianInt) : GaussianInt :=
+private def q22 (z : GaussianInt) : GaussianInt :=
   if 0 < z.re ∧ 0 ≤ z.im then z
   else if z.re ≤ 0 ∧ 0 < z.im then -giI * z
   else if z.re < 0 ∧ z.im ≤ 0 then -z
   else giI * z
 
-private lemma canon_associated (z : GaussianInt) : Associated z (canon z) := by
-  have h2 : IsUnit (-1 : GaussianInt) := (mem_giUnits_iff (-1)).mp (by decide)
-  have h3 : IsUnit giI := (mem_giUnits_iff giI).mp (by decide)
-  have h4 : IsUnit (-giI) := (mem_giUnits_iff (-giI)).mp (by decide)
-  unfold canon
+private lemma q7 (z : GaussianInt) : Associated z (q22 z) := by
+  have h2 : IsUnit (-1 : GaussianInt) := (q15 (-1)).mp (by decide)
+  have h3 : IsUnit giI := (q15 giI).mp (by decide)
+  have h4 : IsUnit (-giI) := (q15 (-giI)).mp (by decide)
+  unfold q22
   split_ifs
   · exact Associated.refl z
   · rcases h4 with ⟨u, hu⟩
@@ -102,22 +102,22 @@ private lemma canon_associated (z : GaussianInt) : Associated z (canon z) := by
   · rcases h3 with ⟨u, hu⟩
     exact ⟨u, by rw [hu, mul_comm]⟩
 
-private lemma canon_inQ1 {z : GaussianInt} (hz : z ≠ 0) : InQ1 (canon z) := by
+private lemma q14 {z : GaussianInt} (hz : z ≠ 0) : InQ1 (q22 z) := by
   have hne : z.re ≠ 0 ∨ z.im ≠ 0 := by
     by_contra h
     push Not at h
     exact hz (by ext <;> simp [h.1, h.2])
-  unfold canon InQ1
+  unfold q22 InQ1
   split_ifs with h1 h2 h3
   · exact h1
   · constructor <;> simp [giI] <;> omega
   · constructor <;> simp <;> omega
   · constructor <;> simp [giI] <;> omega
 
-private lemma eq_of_associated_inQ1 {z w : GaussianInt}
+private lemma q8 {z w : GaussianInt}
     (hz : InQ1 z) (hw : InQ1 w) (h : Associated z w) : z = w := by
   rcases h with ⟨u, hu⟩
-  have hmem : (u : GaussianInt) ∈ giUnits := (mem_giUnits_iff u).mpr u.isUnit
+  have hmem : (u : GaussianInt) ∈ giUnits := (q15 u).mpr u.isUnit
   simp only [giUnits, Finset.mem_insert, Finset.mem_singleton] at hmem
   rcases hmem with h1 | h1 | h1 | h1
   · rw [h1, mul_one] at hu; exact hu
@@ -137,56 +137,56 @@ private lemma eq_of_associated_inQ1 {z w : GaussianInt}
     have : 0 ≤ w.im := hw.2
     omega
 
-private lemma canon_eq_iff_associated {z w : GaussianInt} (hz : z ≠ 0) (hw : w ≠ 0) :
-    canon z = canon w ↔ Associated z w := by
+private lemma q11 {z w : GaussianInt} (hz : z ≠ 0) (hw : w ≠ 0) :
+    q22 z = q22 w ↔ Associated z w := by
   constructor
   · intro h
-    exact (canon_associated z).trans (h ▸ (canon_associated w).symm)
+    exact (q7 z).trans (h ▸ (q7 w).symm)
   · intro h
-    have hass : Associated (canon z) (canon w) :=
-      (canon_associated z).symm.trans (h.trans (canon_associated w))
-    exact eq_of_associated_inQ1 (canon_inQ1 hz) (canon_inQ1 hw) hass
+    have hass : Associated (q22 z) (q22 w) :=
+      (q7 z).symm.trans (h.trans (q7 w))
+    exact q8 (q14 hz) (q14 hw) hass
 
-private lemma canon_eq_self {z : GaussianInt} (hz : InQ1 z) : canon z = z := by
+private lemma q37 {z : GaussianInt} (hz : InQ1 z) : q22 z = z := by
   have hz0 : z ≠ 0 := by
     intro h0; subst h0; exact lt_irrefl 0 hz.1
-  exact eq_of_associated_inQ1 (canon_inQ1 hz0) hz (canon_associated z).symm
+  exact q8 (q14 hz0) hz (q7 z).symm
 
-private lemma giNorm_canon (z : GaussianInt) : giNorm (canon z) = giNorm z :=
-  giNorm_eq_of_associated (canon_associated z).symm
+private lemma q25 (z : GaussianInt) : q2 (q22 z) = q2 z :=
+  q13 (q7 z).symm
 
 /- ### Finite sets of Gaussian integers of norm `n` -/
 
-private def giOfNorm (n : ℕ) : Finset GaussianInt :=
+private def q52 (n : ℕ) : Finset GaussianInt :=
   ((Finset.Icc (-(n : ℤ)) n ×ˢ Finset.Icc (-(n : ℤ)) n).image fun p => (⟨p.1, p.2⟩ : GaussianInt)).filter
-    fun z => giNorm z = n
+    fun z => q2 z = n
 
-private lemma mem_giOfNorm_iff {n : ℕ} {z : GaussianInt} :
-    z ∈ giOfNorm n ↔ giNorm z = n := by
-  simp only [giOfNorm, Finset.mem_filter, Finset.mem_image, Finset.mem_product, Finset.mem_Icc]
+private lemma q46 {n : ℕ} {z : GaussianInt} :
+    z ∈ q52 n ↔ q2 z = n := by
+  simp only [q52, Finset.mem_filter, Finset.mem_image, Finset.mem_product, Finset.mem_Icc]
   constructor
   · exact fun h => h.2
   · intro hn
     refine ⟨⟨(z.re, z.im), ⟨?_, ?_⟩, by ext <;> rfl⟩, hn⟩
     · have hle : z.re.natAbs ≤ n := by
         have hsq : z.re.natAbs ≤ z.re.natAbs ^ 2 := Nat.le_self_pow (by norm_num) _
-        have := giNorm_eq z
+        have := q21 z
         omega
       omega
     · have hle : z.im.natAbs ≤ n := by
         have hsq : z.im.natAbs ≤ z.im.natAbs ^ 2 := Nat.le_self_pow (by norm_num) _
-        have := giNorm_eq z
+        have := q21 z
         omega
       omega
 
-private def Q1Set (n : ℕ) : Finset GaussianInt :=
-  (giOfNorm n).filter InQ1
+private def q27 (n : ℕ) : Finset GaussianInt :=
+  (q52 n).filter InQ1
 
-private lemma mem_Q1Set_iff {n : ℕ} {z : GaussianInt} :
-    z ∈ Q1Set n ↔ giNorm z = n ∧ InQ1 z := by
-  simp [Q1Set, mem_giOfNorm_iff]
+private lemma q1 {n : ℕ} {z : GaussianInt} :
+    z ∈ q27 n ↔ q2 z = n ∧ InQ1 z := by
+  simp [q27, q46]
 
-private lemma isCoprime_natCast {m n : ℕ} (hmn : Nat.Coprime m n) :
+private lemma q28 {m n : ℕ} (hmn : Nat.Coprime m n) :
     IsCoprime (m : GaussianInt) (n : GaussianInt) := by
   have hbez := Nat.gcd_eq_gcd_ab m n
   rw [hmn.gcd_eq_one] at hbez
@@ -197,62 +197,62 @@ private lemma isCoprime_natCast {m n : ℕ} (hmn : Nat.Coprime m n) :
   push_cast at hcast
   linear_combination -hcast
 
-private lemma isCoprime_of_dvd {a b c d : GaussianInt}
+private lemma q30 {a b c d : GaussianInt}
     (h : IsCoprime a b) (hc : c ∣ a) (hd : d ∣ b) : IsCoprime c d := by
   rcases h with ⟨x, y, hxy⟩
   rcases hc with ⟨u, rfl⟩
   rcases hd with ⟨v, rfl⟩
   exact ⟨x * u, y * v, by linear_combination hxy⟩
 
-private lemma isCoprime_of_coprime_giNorm {a b : GaussianInt}
-    (h : Nat.Coprime (giNorm a) (giNorm b)) : IsCoprime a b := by
-  have hmn : IsCoprime (giNorm a : GaussianInt) (giNorm b : GaussianInt) := isCoprime_natCast h
-  have ha : a ∣ (giNorm a : GaussianInt) := ⟨star a, (gi_mul_star a).symm⟩
-  have hb : b ∣ (giNorm b : GaussianInt) := ⟨star b, (gi_mul_star b).symm⟩
-  exact isCoprime_of_dvd hmn ha hb
+private lemma q16 {a b : GaussianInt}
+    (h : Nat.Coprime (q2 a) (q2 b)) : IsCoprime a b := by
+  have hmn : IsCoprime (q2 a : GaussianInt) (q2 b : GaussianInt) := q28 h
+  have ha : a ∣ (q2 a : GaussianInt) := ⟨star a, (q26 a).symm⟩
+  have hb : b ∣ (q2 b : GaussianInt) := ⟨star b, (q26 b).symm⟩
+  exact q30 hmn ha hb
 
-private lemma card_Q1Set_mul {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : Nat.Coprime m n) :
-    (Q1Set (m * n)).card = (Q1Set m).card * (Q1Set n).card := by
+private lemma q53 {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : Nat.Coprime m n) :
+    (q27 (m * n)).card = (q27 m).card * (q27 n).card := by
   rw [← Finset.card_product]
   symm
-  refine Finset.card_bij (fun p _ => canon (p.1 * p.2)) ?_ ?_ ?_
+  refine Finset.card_bij (fun p _ => q22 (p.1 * p.2)) ?_ ?_ ?_
   · intro p hp
     rcases Finset.mem_product.mp hp with ⟨hu, hv⟩
-    have hum := (mem_Q1Set_iff.mp hu).1
-    have hvn := (mem_Q1Set_iff.mp hv).1
+    have hum := (q1.mp hu).1
+    have hvn := (q1.mp hv).1
     have huv0 : p.1 * p.2 ≠ 0 := by
       intro h0
-      have := giNorm_mul p.1 p.2
-      rw [h0, (giNorm_eq_zero_iff 0).mpr rfl, hum, hvn] at this
+      have := q6 p.1 p.2
+      rw [h0, (q4 0).mpr rfl, hum, hvn] at this
       nlinarith
-    exact mem_Q1Set_iff.mpr ⟨by rw [giNorm_canon, giNorm_mul, hum, hvn], canon_inQ1 huv0⟩
+    exact q1.mpr ⟨by rw [q25, q6, hum, hvn], q14 huv0⟩
   · intro p₁ hp₁ p₂ hp₂ heq
     rcases Finset.mem_product.mp hp₁ with ⟨hu₁, hv₁⟩
     rcases Finset.mem_product.mp hp₂ with ⟨hu₂, hv₂⟩
-    have hum₁ := (mem_Q1Set_iff.mp hu₁).1
-    have hvn₁ := (mem_Q1Set_iff.mp hv₁).1
-    have hum₂ := (mem_Q1Set_iff.mp hu₂).1
-    have hvn₂ := (mem_Q1Set_iff.mp hv₂).1
+    have hum₁ := (q1.mp hu₁).1
+    have hvn₁ := (q1.mp hv₁).1
+    have hum₂ := (q1.mp hu₂).1
+    have hvn₂ := (q1.mp hv₂).1
     have hne₁ : p₁.1 * p₁.2 ≠ 0 := by
       intro h0
-      have := giNorm_mul p₁.1 p₁.2
-      rw [h0, (giNorm_eq_zero_iff 0).mpr rfl, hum₁, hvn₁] at this
+      have := q6 p₁.1 p₁.2
+      rw [h0, (q4 0).mpr rfl, hum₁, hvn₁] at this
       nlinarith
     have hne₂ : p₂.1 * p₂.2 ≠ 0 := by
       intro h0
-      have := giNorm_mul p₂.1 p₂.2
-      rw [h0, (giNorm_eq_zero_iff 0).mpr rfl, hum₂, hvn₂] at this
+      have := q6 p₂.1 p₂.2
+      rw [h0, (q4 0).mpr rfl, hum₂, hvn₂] at this
       nlinarith
     have hass : Associated (p₁.1 * p₁.2) (p₂.1 * p₂.2) :=
-      (canon_eq_iff_associated hne₁ hne₂).mp heq
+      (q11 hne₁ hne₂).mp heq
     have hdvd1 : p₁.1 ∣ p₂.1 * p₂.2 := (dvd_mul_right p₁.1 p₁.2).trans hass.dvd
     have hdvd2 : p₂.1 ∣ p₁.1 * p₁.2 := (dvd_mul_right p₂.1 p₂.2).trans hass.symm.dvd
-    have hcop12 : IsCoprime p₁.1 p₂.2 := isCoprime_of_coprime_giNorm (by rwa [hum₁, hvn₂])
-    have hcop21 : IsCoprime p₂.1 p₁.2 := isCoprime_of_coprime_giNorm (by rwa [hum₂, hvn₁])
+    have hcop12 : IsCoprime p₁.1 p₂.2 := q16 (by rwa [hum₁, hvn₂])
+    have hcop21 : IsCoprime p₂.1 p₁.2 := q16 (by rwa [hum₂, hvn₁])
     have hu_ass : Associated p₁.1 p₂.1 :=
       associated_of_dvd_dvd (hcop12.dvd_of_dvd_mul_right hdvd1) (hcop21.dvd_of_dvd_mul_right hdvd2)
     have hu_eq : p₁.1 = p₂.1 :=
-      eq_of_associated_inQ1 (mem_Q1Set_iff.mp hu₁).2 (mem_Q1Set_iff.mp hu₂).2 hu_ass
+      q8 (q1.mp hu₁).2 (q1.mp hu₂).2 hu_ass
     have hv_dvd1 : p₁.2 ∣ p₂.2 := by
       have h1 : p₁.2 ∣ p₂.1 * p₂.2 := (dvd_mul_left p₁.2 p₁.1).trans hass.dvd
       exact hcop21.symm.dvd_of_dvd_mul_left h1
@@ -260,17 +260,17 @@ private lemma card_Q1Set_mul {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : Na
       have h2 : p₂.2 ∣ p₁.1 * p₁.2 := (dvd_mul_left p₂.2 p₂.1).trans hass.symm.dvd
       exact hcop12.symm.dvd_of_dvd_mul_left h2
     have hv_eq : p₁.2 = p₂.2 :=
-      eq_of_associated_inQ1 (mem_Q1Set_iff.mp hv₁).2 (mem_Q1Set_iff.mp hv₂).2
+      q8 (q1.mp hv₁).2 (q1.mp hv₂).2
         (associated_of_dvd_dvd hv_dvd1 hv_dvd2)
     exact Prod.ext hu_eq hv_eq
   · intro w hw
-    have hwn := (mem_Q1Set_iff.mp hw).1
-    have hwq := (mem_Q1Set_iff.mp hw).2
+    have hwn := (q1.mp hw).1
+    have hwq := (q1.mp hw).2
     have hw0 : w ≠ 0 := by
-      intro h0; rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hwn; nlinarith
+      intro h0; rw [h0, (q4 0).mpr rfl] at hwn; nlinarith
     have hw_dvd_mn : w ∣ (m : GaussianInt) * (n : GaussianInt) := by
       refine ⟨star w, ?_⟩
-      rw [gi_mul_star, hwn, Nat.cast_mul]
+      rw [q26, hwn, Nat.cast_mul]
     let g₁ : GaussianInt := EuclideanDomain.gcd w (m : GaussianInt)
     let g₂ : GaussianInt := EuclideanDomain.gcd w (n : GaussianInt)
     have hg1_w : g₁ ∣ w := EuclideanDomain.gcd_dvd_left w (m : GaussianInt)
@@ -278,7 +278,7 @@ private lemma card_Q1Set_mul {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : Na
     have hg2_w : g₂ ∣ w := EuclideanDomain.gcd_dvd_left w (n : GaussianInt)
     have hg2_n : g₂ ∣ (n : GaussianInt) := EuclideanDomain.gcd_dvd_right w (n : GaussianInt)
     have hcop_g : IsCoprime g₁ g₂ :=
-      isCoprime_of_dvd (isCoprime_natCast hmn) hg1_m hg2_n
+      q30 (q28 hmn) hg1_m hg2_n
     have hg12_dvd_w : g₁ * g₂ ∣ w := hcop_g.mul_dvd hg1_w hg2_w
     have hw_dvd_g12 : w ∣ g₁ * g₂ := by
       have h1 := EuclideanDomain.gcd_eq_gcd_ab w (m : GaussianInt)
@@ -295,48 +295,48 @@ private lemma card_Q1Set_mul {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : Na
       rw [hexp]
       exact dvd_add (dvd_mul_right w _) (dvd_mul_of_dvd_left hw_dvd_mn _)
     have hass_w : Associated (g₁ * g₂) w := associated_of_dvd_dvd hg12_dvd_w hw_dvd_g12
-    have hprod_norm : giNorm g₁ * giNorm g₂ = m * n := by
-      rw [← giNorm_mul, giNorm_eq_of_associated hass_w, hwn]
-    have hg1_dvd_m2 : giNorm g₁ ∣ m ^ 2 := by
-      simpa [giNorm_natCast] using giNorm_dvd_of_dvd hg1_m
-    have hg2_dvd_n2 : giNorm g₂ ∣ n ^ 2 := by
-      simpa [giNorm_natCast] using giNorm_dvd_of_dvd hg2_n
-    have hcop_g1_n : Nat.Coprime (giNorm g₁) n :=
+    have hprod_norm : q2 g₁ * q2 g₂ = m * n := by
+      rw [← q6, q13 hass_w, hwn]
+    have hg1_dvd_m2 : q2 g₁ ∣ m ^ 2 := by
+      simpa [q17] using q24 hg1_m
+    have hg2_dvd_n2 : q2 g₂ ∣ n ^ 2 := by
+      simpa [q17] using q24 hg2_n
+    have hcop_g1_n : Nat.Coprime (q2 g₁) n :=
       ((hmn.pow_left 2).coprime_dvd_left hg1_dvd_m2)
-    have hcop_g2_m : Nat.Coprime (giNorm g₂) m :=
+    have hcop_g2_m : Nat.Coprime (q2 g₂) m :=
       ((hmn.symm.pow_left 2).coprime_dvd_left hg2_dvd_n2)
-    have hg1_eq : giNorm g₁ = m := by
-      have hd1 : giNorm g₁ ∣ m := hcop_g1_n.dvd_of_dvd_mul_right ⟨giNorm g₂, hprod_norm.symm⟩
-      have hd2 : m ∣ giNorm g₁ := hcop_g2_m.symm.dvd_of_dvd_mul_right ⟨n, by linarith⟩
+    have hg1_eq : q2 g₁ = m := by
+      have hd1 : q2 g₁ ∣ m := hcop_g1_n.dvd_of_dvd_mul_right ⟨q2 g₂, hprod_norm.symm⟩
+      have hd2 : m ∣ q2 g₁ := hcop_g2_m.symm.dvd_of_dvd_mul_right ⟨n, by linarith⟩
       exact Nat.dvd_antisymm hd1 hd2
-    have hg2_eq : giNorm g₂ = n := by
+    have hg2_eq : q2 g₂ = n := by
       rw [hg1_eq] at hprod_norm
       exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < m) hprod_norm
     have hg1_ne : g₁ ≠ 0 := by
-      intro h0; rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hg1_eq; omega
+      intro h0; rw [h0, (q4 0).mpr rfl] at hg1_eq; omega
     have hg2_ne : g₂ ≠ 0 := by
-      intro h0; rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hg2_eq; omega
-    refine ⟨(canon g₁, canon g₂), Finset.mem_product.mpr ⟨?_, ?_⟩, ?_⟩
-    · exact mem_Q1Set_iff.mpr ⟨by rw [giNorm_canon, hg1_eq], canon_inQ1 hg1_ne⟩
-    · exact mem_Q1Set_iff.mpr ⟨by rw [giNorm_canon, hg2_eq], canon_inQ1 hg2_ne⟩
-    · have hc_ass : Associated (canon g₁ * canon g₂) w :=
-        ((canon_associated g₁).symm.mul_mul (canon_associated g₂).symm).trans hass_w
-      have hc_ne : canon g₁ * canon g₂ ≠ 0 := by
+      intro h0; rw [h0, (q4 0).mpr rfl] at hg2_eq; omega
+    refine ⟨(q22 g₁, q22 g₂), Finset.mem_product.mpr ⟨?_, ?_⟩, ?_⟩
+    · exact q1.mpr ⟨by rw [q25, hg1_eq], q14 hg1_ne⟩
+    · exact q1.mpr ⟨by rw [q25, hg2_eq], q14 hg2_ne⟩
+    · have hc_ass : Associated (q22 g₁ * q22 g₂) w :=
+        ((q7 g₁).symm.mul_mul (q7 g₂).symm).trans hass_w
+      have hc_ne : q22 g₁ * q22 g₂ ≠ 0 := by
         intro h0
-        have := giNorm_eq_of_associated hc_ass
-        rw [h0, (giNorm_eq_zero_iff 0).mpr rfl, hwn] at this
+        have := q13 hc_ass
+        rw [h0, (q4 0).mpr rfl, hwn] at this
         nlinarith
-      rw [← canon_eq_self hwq]
-      exact (canon_eq_iff_associated hc_ne hw0).mpr hc_ass
+      rw [← q37 hwq]
+      exact (q11 hc_ne hw0).mpr hc_ass
 
-/- ### Prime power cases for `(Q1Set (p ^ k)).card` -/
+/- ### Prime power cases for `(q27 (p ^ k)).card` -/
 
-private lemma gi_prime_of_norm_prime {π : GaussianInt} {p : ℕ} (hp : p.Prime)
-    (hπ : giNorm π = p) : Prime π := by
+private lemma q23 {π : GaussianInt} {p : ℕ} (hp : p.Prime)
+    (hπ : q2 π = p) : Prime π := by
   have hπ0 : π ≠ 0 := by
-    intro h0; rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hπ; exact hp.ne_zero hπ.symm
+    intro h0; rw [h0, (q4 0).mpr rfl] at hπ; exact hp.ne_zero hπ.symm
   have hnu : ¬ IsUnit π := by
-    rw [← giNorm_eq_one_iff, hπ]; exact hp.ne_one
+    rw [← q5, hπ]; exact hp.ne_one
   refine ⟨hπ0, hnu, fun x y hxy => ?_⟩
   by_cases hx : π ∣ x
   · exact Or.inl hx
@@ -344,9 +344,9 @@ private lemma gi_prime_of_norm_prime {π : GaussianInt} {p : ℕ} (hp : p.Prime)
     let g := EuclideanDomain.gcd π x
     have hgπ : g ∣ π := EuclideanDomain.gcd_dvd_left π x
     have hgx : g ∣ x := EuclideanDomain.gcd_dvd_right π x
-    have hgdvd : giNorm g ∣ p := by rw [← hπ]; exact giNorm_dvd_of_dvd hgπ
+    have hgdvd : q2 g ∣ p := by rw [← hπ]; exact q24 hgπ
     rcases hp.eq_one_or_self_of_dvd _ hgdvd with hg1 | hgp
-    · rcases (giNorm_eq_one_iff g).mp hg1 with ⟨u, hu⟩
+    · rcases (q5 g).mp hg1 with ⟨u, hu⟩
       have hab := EuclideanDomain.gcd_eq_gcd_ab π x
       change g = π * EuclideanDomain.gcdA π x + x * EuclideanDomain.gcdB π x at hab
       have hy : y = π * (EuclideanDomain.gcdA π x * (u⁻¹ : GaussianIntˣ) * y) +
@@ -369,29 +369,29 @@ private lemma gi_prime_of_norm_prime {π : GaussianInt} {p : ℕ} (hp : p.Prime)
       exact dvd_add (dvd_mul_right π _) (dvd_mul_of_dvd_left hxy _)
     · exfalso
       rcases hgπ with ⟨c, hc⟩
-      have hc1 : giNorm c = 1 := by
-        have hmul := giNorm_mul g c
+      have hc1 : q2 c = 1 := by
+        have hmul := q6 g c
         rw [← hc, hπ, hgp] at hmul
         exact Nat.eq_of_mul_eq_mul_left hp.pos (by linarith)
-      rcases (giNorm_eq_one_iff c).mp hc1 with ⟨u, hu⟩
+      rcases (q5 c).mp hc1 with ⟨u, hu⟩
       have hπg : π ∣ g := ⟨(u⁻¹ : GaussianIntˣ), by rw [hc, ← hu]; simp⟩
       exact hx (hπg.trans hgx)
 
-private lemma card_Q1Set_two_pow (k : ℕ) : (Q1Set (2 ^ k)).card = 1 := by
+private lemma q39 (k : ℕ) : (q27 (2 ^ k)).card = 1 := by
   let π : GaussianInt := ⟨1, 1⟩
-  have hπ_norm : giNorm π = 2 := by decide
-  have hall : ∀ m : ℕ, ∀ z : GaussianInt, giNorm z = 2 ^ m → Associated z (π ^ m) := by
+  have hπ_norm : q2 π = 2 := by decide
+  have hall : ∀ m : ℕ, ∀ z : GaussianInt, q2 z = 2 ^ m → Associated z (π ^ m) := by
     intro m
     induction m with
     | zero =>
       intro z hz
-      rw [pow_zero, giNorm_eq_one_iff] at hz
+      rw [pow_zero, q5] at hz
       rcases hz with ⟨u, hu⟩
       exact ⟨u⁻¹, by rw [pow_zero, ← hu]; simp⟩
     | succ m ih =>
       intro z hz
       have h2dvd : 2 ∣ z.re.natAbs ^ 2 + z.im.natAbs ^ 2 := by
-        rw [← giNorm_eq, hz, pow_succ]
+        rw [← q21, hz, pow_succ]
         exact dvd_mul_left 2 _
       have hpar : (z.re + z.im) % 2 = 0 ∧ (z.im - z.re) % 2 = 0 := by
         have h2int : (2 : ℤ) ∣ z.re ^ 2 + z.im ^ 2 := by
@@ -410,8 +410,8 @@ private lemma card_Q1Set_two_pow (k : ℕ) : (Q1Set (2 ^ k)).card = 1 := by
       let w : GaussianInt := ⟨(z.re + z.im) / 2, (z.im - z.re) / 2⟩
       have hzw : z = π * w := by
         ext <;> simp [π, w] <;> omega
-      have hwn : giNorm w = 2 ^ m := by
-        have hmul := giNorm_mul π w
+      have hwn : q2 w = 2 ^ m := by
+        have hmul := q6 π w
         rw [← hzw, hz, hπ_norm, pow_succ] at hmul
         omega
       have hass := ih w hwn
@@ -419,31 +419,31 @@ private lemma card_Q1Set_two_pow (k : ℕ) : (Q1Set (2 ^ k)).card = 1 := by
       exact (Associated.refl π).mul_mul hass
   have hπk0 : π ^ k ≠ 0 := by
     intro h0
-    have := giNorm_pow π k
-    rw [h0, (giNorm_eq_zero_iff 0).mpr rfl, hπ_norm] at this
+    have := q32 π k
+    rw [h0, (q4 0).mpr rfl, hπ_norm] at this
     exact (pow_ne_zero k (by norm_num : (2 : ℕ) ≠ 0)) this.symm
-  have hset : Q1Set (2 ^ k) = {canon (π ^ k)} := by
+  have hset : q27 (2 ^ k) = {q22 (π ^ k)} := by
     ext z
-    simp only [mem_Q1Set_iff, Finset.mem_singleton]
+    simp only [q1, Finset.mem_singleton]
     constructor
     · rintro ⟨hzn, hzq⟩
-      have hass : Associated z (canon (π ^ k)) :=
-        (hall k z hzn).trans (canon_associated (π ^ k))
-      exact eq_of_associated_inQ1 hzq (canon_inQ1 hπk0) hass
+      have hass : Associated z (q22 (π ^ k)) :=
+        (hall k z hzn).trans (q7 (π ^ k))
+      exact q8 hzq (q14 hπk0) hass
     · rintro rfl
-      exact ⟨by rw [giNorm_canon, giNorm_pow, hπ_norm], canon_inQ1 hπk0⟩
+      exact ⟨by rw [q25, q32, hπ_norm], q14 hπk0⟩
   rw [hset, Finset.card_singleton]
 
-private lemma card_Q1Set_mod4_three {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (k : ℕ) :
-    ((Q1Set (p ^ k)).card : ℤ) = if Even k then 1 else 0 := by
-  have hdvd_both : ∀ z : GaussianInt, p ∣ giNorm z → (p : GaussianInt) ∣ z := by
+private lemma q34 {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (k : ℕ) :
+    ((q27 (p ^ k)).card : ℤ) = if Even k then 1 else 0 := by
+  have hdvd_both : ∀ z : GaussianInt, p ∣ q2 z → (p : GaussianInt) ∣ z := by
     intro z hz
     have hmod : ((z.re : ZMod p) ^ 2 + (z.im : ZMod p) ^ 2) = 0 := by
       have h2 : (p : ℤ) ∣ z.re ^ 2 + z.im ^ 2 := by
         have : (z.re.natAbs ^ 2 + z.im.natAbs ^ 2 : ℤ) = z.re ^ 2 + z.im ^ 2 := by
           simp
         rw [← this]
-        rw [giNorm_eq] at hz
+        rw [q21] at hz
         exact_mod_cast hz
       rcases h2 with ⟨c, hc⟩
       have hcast : (((z.re ^ 2 + z.im ^ 2 : ℤ) : ZMod p)) = ((p : ℤ) * c : ℤ) := by
@@ -474,14 +474,14 @@ private lemma card_Q1Set_mod4_three {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (
     rcases hdim with ⟨b, hb⟩
     refine ⟨⟨a, b⟩, ?_⟩
     ext <;> simp [ha, hb]
-  have hstep : ∀ m : ℕ, (Q1Set (p ^ (m + 2))).card = (Q1Set (p ^ m)).card := by
+  have hstep : ∀ m : ℕ, (q27 (p ^ (m + 2))).card = (q27 (p ^ m)).card := by
     intro m
     symm
     refine Finset.card_bij (fun w _ => (p : GaussianInt) * w) ?_ ?_ ?_
     · intro w hw
-      rcases mem_Q1Set_iff.mp hw with ⟨hwn, hre, him⟩
-      refine mem_Q1Set_iff.mpr ⟨?_, ?_, ?_⟩
-      · rw [giNorm_mul, giNorm_natCast, hwn]; ring
+      rcases q1.mp hw with ⟨hwn, hre, him⟩
+      refine q1.mpr ⟨?_, ?_, ?_⟩
+      · rw [q6, q17, hwn]; ring
       · simp
         have hp_pos : (0 : ℤ) < p := by exact_mod_cast hp.pos
         nlinarith
@@ -492,13 +492,13 @@ private lemma card_Q1Set_mod4_three {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (
       have hp0 : (p : GaussianInt) ≠ 0 := by exact_mod_cast hp.ne_zero
       exact mul_left_cancel₀ hp0 heq
     · intro z hz
-      rcases mem_Q1Set_iff.mp hz with ⟨hzn, hre, him⟩
-      have hpdvd : p ∣ giNorm z := by
+      rcases q1.mp hz with ⟨hzn, hre, him⟩
+      have hpdvd : p ∣ q2 z := by
         rw [hzn, pow_add]; exact dvd_mul_of_dvd_right (dvd_pow_self p (by norm_num)) _
       rcases hdvd_both z hpdvd with ⟨w, hw⟩
-      refine ⟨w, mem_Q1Set_iff.mpr ⟨?_, ?_, ?_⟩, hw.symm⟩
-      · have hmul := giNorm_mul (p : GaussianInt) w
-        rw [← hw, hzn, giNorm_natCast, pow_add] at hmul
+      refine ⟨w, q1.mpr ⟨?_, ?_, ?_⟩, hw.symm⟩
+      · have hmul := q6 (p : GaussianInt) w
+        rw [← hw, hzn, q17, pow_add] at hmul
         have hp2_pos : 0 < p ^ 2 := pow_pos hp.pos 2
         exact Nat.eq_of_mul_eq_mul_left hp2_pos (by linarith)
       · have hre' : z.re = (p : ℤ) * w.re := by rw [hw]; simp
@@ -507,30 +507,30 @@ private lemma card_Q1Set_mod4_three {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (
       · have him' : z.im = (p : ℤ) * w.im := by rw [hw]; simp
         have hp_pos : (0 : ℤ) < p := by exact_mod_cast hp.pos
         nlinarith
-  have hbase0 : (Q1Set 1).card = 1 := by
-    have hset : Q1Set 1 = {1} := by
+  have hbase0 : (q27 1).card = 1 := by
+    have hset : q27 1 = {1} := by
       ext z
-      simp only [mem_Q1Set_iff, Finset.mem_singleton]
+      simp only [q1, Finset.mem_singleton]
       constructor
       · rintro ⟨hz1, hzq⟩
         have hass : Associated z 1 := by
-          rcases (giNorm_eq_one_iff z).mp hz1 with ⟨u, hu⟩
+          rcases (q5 z).mp hz1 with ⟨u, hu⟩
           exact ⟨u⁻¹, by rw [← hu]; simp⟩
-        exact eq_of_associated_inQ1 hzq ⟨by decide, by decide⟩ hass
+        exact q8 hzq ⟨by decide, by decide⟩ hass
       · rintro rfl
         exact ⟨by decide, ⟨by decide, by decide⟩⟩
     rw [hset, Finset.card_singleton]
-  have hbase1 : (Q1Set p).card = 0 := by
+  have hbase1 : (q27 p).card = 0 := by
     rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
     intro z hz
-    have hzn : giNorm z = p := (mem_Q1Set_iff.mp hz).1
+    have hzn : q2 z = p := (q1.mp hz).1
     rcases hdvd_both z (by rw [hzn]) with ⟨w, hw⟩
-    have hmul := giNorm_mul (p : GaussianInt) w
-    rw [← hw, hzn, giNorm_natCast] at hmul
+    have hmul := q6 (p : GaussianInt) w
+    rw [← hw, hzn, q17] at hmul
     have hp2 : p ^ 2 ≤ p := by
-      have hw1 : 1 ≤ giNorm w := by
+      have hw1 : 1 ≤ q2 w := by
         by_contra h0
-        have hw0 : giNorm w = 0 := by omega
+        have hw0 : q2 w = 0 := by omega
         rw [hw0, mul_zero] at hmul
         exact hp.ne_zero hmul
       nlinarith [hp.two_le]
@@ -548,20 +548,20 @@ private lemma card_Q1Set_mod4_three {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (
         · rintro ⟨r, hr⟩; exact ⟨r + 1, by omega⟩
       simp [hev]
 
-private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k : ℕ) :
-    (Q1Set (p ^ k)).card = k + 1 := by
+private lemma q35 {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k : ℕ) :
+    (q27 (p ^ k)).card = k + 1 := by
   have : Fact p.Prime := ⟨hp⟩
   rcases Nat.Prime.sq_add_sq (p := p) (by omega : p % 4 ≠ 3) with ⟨a, b, hab⟩
   let π : GaussianInt := ⟨(a : ℤ), (b : ℤ)⟩
   let π' : GaussianInt := star π
-  have hπ_norm : giNorm π = p := by
-    simp only [giNorm_eq, π, Int.natAbs_natCast]
+  have hπ_norm : q2 π = p := by
+    simp only [q21, π, Int.natAbs_natCast]
     exact hab
-  have hπ'_norm : giNorm π' = p := by rw [giNorm_star, hπ_norm]
-  have hπ_prime : Prime π := gi_prime_of_norm_prime hp hπ_norm
-  have hπ'_prime : Prime π' := gi_prime_of_norm_prime hp hπ'_norm
+  have hπ'_norm : q2 π' = p := by rw [q58, hπ_norm]
+  have hπ_prime : Prime π := q23 hp hπ_norm
+  have hπ'_prime : Prime π' := q23 hp hπ'_norm
   have hmul_p : π * π' = (p : GaussianInt) := by
-    simpa [π', hπ_norm] using gi_mul_star π
+    simpa [π', hπ_norm] using q26 π
   have hnot_ass : ¬ Associated π π' := by
     intro hass
     have ha_ne0 : a ≠ 0 := by
@@ -591,7 +591,7 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
       · omega
       · omega
     rcases hass with ⟨u, hu⟩
-    have hmem := (mem_giUnits_iff u).mpr u.isUnit
+    have hmem := (q15 u).mpr u.isUnit
     simp only [giUnits, Finset.mem_insert, Finset.mem_singleton] at hmem
     rcases hmem with h1 | h1 | h1 | h1
     · rw [h1, mul_one] at hu
@@ -606,19 +606,19 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
     · rw [h1] at hu
       have := congr_arg Zsqrtd.re hu
       simp [π, π', giI] at this; omega
-  have hall : ∀ m : ℕ, ∀ z : GaussianInt, giNorm z = p ^ m →
+  have hall : ∀ m : ℕ, ∀ z : GaussianInt, q2 z = p ^ m →
       ∃ j ≤ m, Associated z (π ^ j * π' ^ (m - j)) := by
     intro m
     induction m with
     | zero =>
       intro z hz
-      rw [pow_zero, giNorm_eq_one_iff] at hz
+      rw [pow_zero, q5] at hz
       rcases hz with ⟨u, hu⟩
       exact ⟨0, le_refl 0, ⟨u⁻¹, by simp [← hu]⟩⟩
     | succ m ih =>
       intro z hz
       have hprod : z * star z = (p ^ (m + 1) : GaussianInt) := by
-        simpa [hz] using gi_mul_star z
+        simpa [hz] using q26 z
       have hπ_dvd_prod : π ∣ z * star z := by
         refine ⟨π' * (p : GaussianInt) ^ m, ?_⟩
         calc
@@ -628,8 +628,8 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
           _ = π * (π' * (p : GaussianInt) ^ m) := by ring
       rcases hπ_prime.dvd_or_dvd hπ_dvd_prod with hπz | hπsz
       · rcases hπz with ⟨w, hw⟩
-        have hwn : giNorm w = p ^ m := by
-          have hmul := giNorm_mul π w
+        have hwn : q2 w = p ^ m := by
+          have hmul := q6 π w
           rw [← hw, hz, hπ_norm, pow_succ'] at hmul
           exact Nat.eq_of_mul_eq_mul_left hp.pos hmul.symm
         rcases ih w hwn with ⟨j, hjm, hass⟩
@@ -641,8 +641,8 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
         have hπ'z : z = π' * star w := by
           have := congr_arg star hw
           simpa [π', star_mul, mul_comm] using this
-        have hwn : giNorm (star w) = p ^ m := by
-          have hmul := giNorm_mul π' (star w)
+        have hwn : q2 (star w) = p ^ m := by
+          have hmul := q6 π' (star w)
           rw [← hπ'z, hz, hπ'_norm, pow_succ'] at hmul
           exact Nat.eq_of_mul_eq_mul_left hp.pos hmul.symm
         rcases ih (star w) hwn with ⟨j, hjm, hass⟩
@@ -652,17 +652,17 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
         exact (Associated.refl π').mul_mul hass
   rw [← Finset.card_range (k + 1)]
   symm
-  refine Finset.card_bij (fun j _ => canon (π ^ j * π' ^ (k - j))) ?_ ?_ ?_
+  refine Finset.card_bij (fun j _ => q22 (π ^ j * π' ^ (k - j))) ?_ ?_ ?_
   · intro j hj
     have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    have hnorm : giNorm (π ^ j * π' ^ (k - j)) = p ^ k := by
-      rw [giNorm_mul, giNorm_pow, giNorm_pow, hπ_norm, hπ'_norm, ← pow_add,
+    have hnorm : q2 (π ^ j * π' ^ (k - j)) = p ^ k := by
+      rw [q6, q32, q32, hπ_norm, hπ'_norm, ← pow_add,
         Nat.add_sub_of_le hjk]
     have hne : π ^ j * π' ^ (k - j) ≠ 0 := by
       intro h0
-      rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hnorm
+      rw [h0, (q4 0).mpr rfl] at hnorm
       exact pow_ne_zero k hp.ne_zero hnorm.symm
-    exact mem_Q1Set_iff.mpr ⟨by rw [giNorm_canon, hnorm], canon_inQ1 hne⟩
+    exact q1.mpr ⟨by rw [q25, hnorm], q14 hne⟩
   · intro j₁ hj₁ j₂ hj₂ heq
     have hjk₁ : j₁ ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj₁)
     have hjk₂ : j₂ ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj₂)
@@ -670,7 +670,7 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
       mul_ne_zero (pow_ne_zero _ hπ_prime.ne_zero) (pow_ne_zero _ hπ'_prime.ne_zero)
     have hne₂ : π ^ j₂ * π' ^ (k - j₂) ≠ 0 :=
       mul_ne_zero (pow_ne_zero _ hπ_prime.ne_zero) (pow_ne_zero _ hπ'_prime.ne_zero)
-    have hass := (canon_eq_iff_associated hne₁ hne₂).mp heq
+    have hass := (q11 hne₁ hne₂).mp heq
     by_contra hne
     have hcontra : ∀ a b : ℕ, a < b → b ≤ k →
         Associated (π ^ a * π' ^ (k - a)) (π ^ b * π' ^ (k - b)) → False := by
@@ -688,58 +688,58 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
         (dvd_pow_self π (by omega : b - a ≠ 0)).trans hpow_dvd
       have hπ_dvd_π' : π ∣ π' := hπ_prime.dvd_of_dvd_pow hπ_dvd_pow
       rcases hπ_dvd_π' with ⟨c, hc⟩
-      have hc1 : giNorm c = 1 := by
-        have hmul := giNorm_mul π c
+      have hc1 : q2 c = 1 := by
+        have hmul := q6 π c
         rw [← hc, hπ'_norm, hπ_norm] at hmul
         exact Nat.eq_of_mul_eq_mul_left hp.pos (by linarith)
-      rcases (giNorm_eq_one_iff c).mp hc1 with ⟨u, hu⟩
+      rcases (q5 c).mp hc1 with ⟨u, hu⟩
       exact hnot_ass ⟨u, by rw [hu, ← hc]⟩
     rcases lt_or_gt_of_ne hne with hlt | hgt
     · exact hcontra j₁ j₂ hlt hjk₂ hass
     · exact hcontra j₂ j₁ hgt hjk₁ hass.symm
   · intro z hz
-    rcases mem_Q1Set_iff.mp hz with ⟨hzn, hzq⟩
+    rcases q1.mp hz with ⟨hzn, hzq⟩
     have hz0 : z ≠ 0 := by
-      intro h0; rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hzn
+      intro h0; rw [h0, (q4 0).mpr rfl] at hzn
       exact pow_ne_zero k hp.ne_zero hzn.symm
     rcases hall k z hzn with ⟨j, hjk, hass⟩
     refine ⟨j, Finset.mem_range.mpr (by omega), ?_⟩
     have hne : π ^ j * π' ^ (k - j) ≠ 0 :=
       mul_ne_zero (pow_ne_zero _ hπ_prime.ne_zero) (pow_ne_zero _ hπ'_prime.ne_zero)
-    rw [← canon_eq_self hzq]
-    exact (canon_eq_iff_associated hne hz0).mpr hass.symm
+    rw [← q37 hzq]
+    exact (q11 hne hz0).mpr hass.symm
 
-def sectors (m : ℕ) : ℕ := (Q1Set m).card
+def q3 (m : ℕ) : ℕ := (q27 m).card
 
-theorem sectors_mul {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hcop : Nat.Coprime m n) : sectors (m*n) = sectors m * sectors n := card_Q1Set_mul hm hn hcop
+theorem q12 {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hcop : Nat.Coprime m n) : q3 (m*n) = q3 m * q3 n := q53 hm hn hcop
 
-theorem sectors_two_pow (k : ℕ) : sectors (2 ^ k) = 1 := card_Q1Set_two_pow k
+theorem q19 (k : ℕ) : q3 (2 ^ k) = 1 := q39 k
 
-theorem sectors_split_pow {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k : ℕ) : sectors (p ^ k) = k + 1 := card_Q1Set_mod4_one hp hp1 k
+theorem q10 {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k : ℕ) : q3 (p ^ k) = k + 1 := q35 hp hp1 k
 
-theorem sectors_inert_pow {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (k : ℕ) : (sectors (p ^ k) : ℤ) = if Even k then 1 else 0 := card_Q1Set_mod4_three hp hp3 k
+theorem q42 {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (k : ℕ) : (q3 (p ^ k) : ℤ) = if Even k then 1 else 0 := q34 hp hp3 k
 
-private def quadrant (m : ℕ) : Finset (ℕ × ℕ) :=
+private def q9 (m : ℕ) : Finset (ℕ × ℕ) :=
   ((Icc 1 m) ×ˢ (Icc 0 m)).filter (fun p => p.1 ^ 2 + p.2 ^ 2 = m)
 
-private theorem sectors_quadrant (m : ℕ) : sectors m = (quadrant m).card := by
+private theorem q45 (m : ℕ) : q3 m = (q9 m).card := by
   classical
-  unfold sectors
+  unfold q3
   apply Finset.card_bij (fun z _ => (z.re.natAbs, z.im.natAbs))
   · intro z hz
-    have h := mem_Q1Set_iff.mp hz
-    have hn := giNorm_eq z
+    have h := q1.mp hz
+    have hn := q21 z
     have hx : 1 ≤ z.re.natAbs := by
       have hzpos : 0 < z.re := h.2.1
       have := Int.natAbs_of_nonneg (le_of_lt hzpos)
       omega
     have hx2 : z.re.natAbs ≤ z.re.natAbs ^ 2 := Nat.le_self_pow (by decide) _
     have hy2 : z.im.natAbs ≤ z.im.natAbs ^ 2 := Nat.le_self_pow (by decide) _
-    simp only [quadrant, mem_filter, mem_product, mem_Icc]
+    simp only [q9, mem_filter, mem_product, mem_Icc]
     exact ⟨⟨⟨hx, by omega⟩, ⟨Nat.zero_le _, by omega⟩⟩, by omega⟩
   · intro a ha b hb hab
-    have ha' := (mem_Q1Set_iff.mp ha).2
-    have hb' := (mem_Q1Set_iff.mp hb).2
+    have ha' := (q1.mp ha).2
+    have hb' := (q1.mp hb).2
     have hx := congrArg Prod.fst hab
     have hy := congrArg Prod.snd hab
     have ar := Int.natAbs_of_nonneg (le_of_lt ha'.1)
@@ -749,29 +749,29 @@ private theorem sectors_quadrant (m : ℕ) : sectors m = (quadrant m).card := by
     ext <;> omega
   · intro p hp
     rcases p with ⟨x,y⟩
-    simp only [quadrant, mem_filter, mem_product, mem_Icc] at hp
+    simp only [q9, mem_filter, mem_product, mem_Icc] at hp
     refine ⟨⟨(x:ℤ), (y:ℤ)⟩, ?_, ?_⟩
-    · rw [mem_Q1Set_iff]
-      simp only [giNorm_eq, Int.natAbs_natCast]
+    · rw [q1]
+      simp only [q21, Int.natAbs_natCast]
       exact ⟨hp.2, by simp [InQ1]; omega⟩
     · simp
 
-private def lower (m : ℕ) := (quadrant m).filter (fun p => 0 < p.2 ∧ p.1 ≤ p.2)
-private def upper (m : ℕ) := (quadrant m).filter (fun p => 0 < p.2 ∧ p.2 < p.1)
-private def axis (m : ℕ) := (quadrant m).filter (fun p => p.2 = 0)
-private def diag (m : ℕ) := (lower m).filter (fun p => p.1 = p.2)
-private def offdiag (m : ℕ) := (lower m).filter (fun p => p.1 ≠ p.2)
+private def q29 (m : ℕ) := (q9 m).filter (fun p => 0 < p.2 ∧ p.1 ≤ p.2)
+private def q55 (m : ℕ) := (q9 m).filter (fun p => 0 < p.2 ∧ p.2 < p.1)
+private def axis (m : ℕ) := (q9 m).filter (fun p => p.2 = 0)
+private def diag (m : ℕ) := (q29 m).filter (fun p => p.1 = p.2)
+private def q43 (m : ℕ) := (q29 m).filter (fun p => p.1 ≠ p.2)
 
-private theorem lower_eq_ways (m : ℕ) : (lower m).card = OMA.S_oeis_a048610.ways m := by
+private theorem q54 (m : ℕ) : (q29 m).card = OMA.S_oeis_a048610.ways m := by
   congr 1
   ext ⟨x,y⟩
-  simp only [lower, quadrant, mem_filter, mem_product, mem_Icc]
+  simp only [q29, q9, mem_filter, mem_product, mem_Icc]
   omega
 
-private theorem upper_eq_offdiag (m : ℕ) : (upper m).card = (offdiag m).card := by
+private theorem q44 (m : ℕ) : (q55 m).card = (q43 m).card := by
   apply Finset.card_bij (fun p _ => (p.2, p.1))
   · intro ⟨x,y⟩ h
-    simp only [upper, offdiag, lower, quadrant, mem_filter, mem_product, mem_Icc] at *
+    simp only [q55, q43, q29, q9, mem_filter, mem_product, mem_Icc] at *
     constructor
     · constructor
       · constructor
@@ -783,7 +783,7 @@ private theorem upper_eq_offdiag (m : ℕ) : (upper m).card = (offdiag m).card :
     cases h
     rfl
   · intro ⟨x,y⟩ h
-    simp only [upper, offdiag, lower, quadrant, mem_filter, mem_product, mem_Icc] at *
+    simp only [q55, q43, q29, q9, mem_filter, mem_product, mem_Icc] at *
     refine ⟨(y,x), ?_, rfl⟩
     dsimp only
     constructor
@@ -794,35 +794,35 @@ private theorem upper_eq_offdiag (m : ℕ) : (upper m).card = (offdiag m).card :
       · omega
     · constructor <;> omega
 
-private theorem quadrant_count (m : ℕ) :
-    (quadrant m).card = (lower m).card + (upper m).card + (axis m).card := by
+private theorem q51 (m : ℕ) :
+    (q9 m).card = (q29 m).card + (q55 m).card + (axis m).card := by
   classical
-  have h1 := Finset.card_filter_add_card_filter_not (s := quadrant m) (fun p => p.2 = 0)
-  have h2 := Finset.card_filter_add_card_filter_not (s := (quadrant m).filter (fun p => p.2 ≠ 0)) (fun p => p.1 ≤ p.2)
-  have hlow : ((quadrant m).filter (fun p => p.2 ≠ 0)).filter (fun p => p.1 ≤ p.2) = lower m := by
-    ext ⟨x,y⟩; simp [lower, Nat.pos_iff_ne_zero, and_assoc]
-  have hupp : ((quadrant m).filter (fun p => p.2 ≠ 0)).filter (fun p => ¬ p.1 ≤ p.2) = upper m := by
-    ext ⟨x,y⟩; simp [upper, Nat.pos_iff_ne_zero, and_assoc]
-  have hn : ((quadrant m).filter (fun p => ¬ p.2 = 0)) = ((quadrant m).filter (fun p => p.2 ≠ 0)) := by rfl
+  have h1 := Finset.card_filter_add_card_filter_not (s := q9 m) (fun p => p.2 = 0)
+  have h2 := Finset.card_filter_add_card_filter_not (s := (q9 m).filter (fun p => p.2 ≠ 0)) (fun p => p.1 ≤ p.2)
+  have hlow : ((q9 m).filter (fun p => p.2 ≠ 0)).filter (fun p => p.1 ≤ p.2) = q29 m := by
+    ext ⟨x,y⟩; simp [q29, Nat.pos_iff_ne_zero, and_assoc]
+  have hupp : ((q9 m).filter (fun p => p.2 ≠ 0)).filter (fun p => ¬ p.1 ≤ p.2) = q55 m := by
+    ext ⟨x,y⟩; simp [q55, Nat.pos_iff_ne_zero, and_assoc]
+  have hn : ((q9 m).filter (fun p => ¬ p.2 = 0)) = ((q9 m).filter (fun p => p.2 ≠ 0)) := by rfl
   rw [hn] at h1
   rw [hlow, hupp] at h2
   change (axis m).card + _ = _ at h1
   omega
 
-private theorem lower_count (m : ℕ) :
-    (lower m).card = (diag m).card + (offdiag m).card := by
+private theorem q57 (m : ℕ) :
+    (q29 m).card = (diag m).card + (q43 m).card := by
   classical
-  simpa only [diag, offdiag] using (Finset.card_filter_add_card_filter_not (s := lower m) (fun p => p.1 = p.2)).symm
+  simpa only [diag, q43] using (Finset.card_filter_add_card_filter_not (s := q29 m) (fun p => p.1 = p.2)).symm
 
-private theorem bridge_count (m : ℕ) :
-    2 * OMA.S_oeis_a048610.ways m + (axis m).card = sectors m + (diag m).card := by
-  have h := quadrant_count m
-  have h' := lower_count m
-  rw [sectors_quadrant, ← lower_eq_ways]
-  rw [upper_eq_offdiag] at h
+private theorem q56 (m : ℕ) :
+    2 * OMA.S_oeis_a048610.ways m + (axis m).card = q3 m + (diag m).card := by
+  have h := q51 m
+  have h' := q57 m
+  rw [q45, ← q54]
+  rw [q44] at h
   omega
 
-private theorem axis_count (m : ℕ) (hm : 0 < m) :
+private theorem q60 (m : ℕ) (hm : 0 < m) :
     (axis m).card = if IsSquare m then 1 else 0 := by
   classical
   by_cases hs : IsSquare m
@@ -833,7 +833,7 @@ private theorem axis_count (m : ℕ) (hm : 0 < m) :
     apply Finset.card_eq_one.mpr
     refine ⟨(x,0), ?_⟩
     ext ⟨u,v⟩
-    simp only [axis, quadrant, mem_filter, mem_product, mem_Icc, mem_singleton, Prod.mk.injEq]
+    simp only [axis, q9, mem_filter, mem_product, mem_Icc, mem_singleton, Prod.mk.injEq]
     constructor
     · rintro ⟨⟨⟨⟨hu, hum⟩, ⟨_, _⟩⟩, heq⟩, rfl⟩
       have : u = x := by nlinarith
@@ -845,7 +845,7 @@ private theorem axis_count (m : ℕ) (hm : 0 < m) :
     apply Finset.card_eq_zero.mpr
     apply Finset.eq_empty_iff_forall_notMem.mpr
     rintro ⟨u,v⟩ h
-    simp only [axis, quadrant, mem_filter, mem_product, mem_Icc] at h
+    simp only [axis, q9, mem_filter, mem_product, mem_Icc] at h
     apply hs
     refine ⟨u, ?_⟩
     have hv : v=0 := h.2
@@ -853,7 +853,7 @@ private theorem axis_count (m : ℕ) (hm : 0 < m) :
 
 open Classical
 
-private theorem diag_count (m : ℕ) (hm : 0 < m) :
+private theorem q59 (m : ℕ) (hm : 0 < m) :
     (diag m).card = if ∃ x : ℕ, m = 2*x^2 then 1 else 0 := by
   classical
   by_cases hs : ∃ x : ℕ, m = 2*x^2
@@ -864,7 +864,7 @@ private theorem diag_count (m : ℕ) (hm : 0 < m) :
     apply Finset.card_eq_one.mpr
     refine ⟨(x,x), ?_⟩
     ext ⟨u,v⟩
-    simp only [diag, lower, quadrant, mem_filter, mem_product, mem_Icc, mem_singleton, Prod.mk.injEq]
+    simp only [diag, q29, q9, mem_filter, mem_product, mem_Icc, mem_singleton, Prod.mk.injEq]
     constructor
     · rintro ⟨⟨⟨⟨⟨hu, hum⟩, ⟨_, _⟩⟩, heq⟩, ⟨_, _⟩⟩, rfl⟩
       have : u = x := by nlinarith
@@ -877,7 +877,7 @@ private theorem diag_count (m : ℕ) (hm : 0 < m) :
     apply Finset.card_eq_zero.mpr
     apply Finset.eq_empty_iff_forall_notMem.mpr
     rintro ⟨u,v⟩ h
-    simp only [diag, lower, quadrant, mem_filter, mem_product, mem_Icc] at h
+    simp only [diag, q29, q9, mem_filter, mem_product, mem_Icc] at h
     apply hs
     refine ⟨u, ?_⟩
     have hv : u=v := h.2
@@ -885,8 +885,8 @@ private theorem diag_count (m : ℕ) (hm : 0 < m) :
 
 theorem sectors_ways (m : ℕ) (hm : 0 < m) :
     2 * OMA.S_oeis_a048610.ways m + (if IsSquare m then 1 else 0) =
-    sectors m + (if ∃ x : ℕ, m = 2*x^2 then 1 else 0) := by
-  simpa [axis_count m hm, diag_count m hm] using bridge_count m
+    q3 m + (if ∃ x : ℕ, m = 2*x^2 then 1 else 0) := by
+  simpa [q60 m hm, q59 m hm] using q56 m
 
 end
 end McEachen
@@ -898,41 +898,41 @@ open OMA.S_oeis_a048610
 
 variable (bridge : ∀ m : ℕ, 0 < m →
   2 * ways m + (if IsSquare m then 1 else 0) =
-    sectors m + (if ∃ x : ℕ, m = 2 * x^2 then 1 else 0))
+    q3 m + (if ∃ x : ℕ, m = 2 * x^2 then 1 else 0))
 
 include bridge
 
-lemma ways_le_of_same_sectors {m t : ℕ} (hm : 0 < m) (ht : 0 < t)
-    (hd : ¬ ∃ x : ℕ, m = 2 * x^2) (hsec : sectors m = sectors t) : ways m ≤ ways t := by
+lemma q20 {m t : ℕ} (hm : 0 < m) (ht : 0 < t)
+    (hd : ¬ ∃ x : ℕ, m = 2 * x^2) (hsec : q3 m = q3 t) : ways m ≤ ways t := by
   have h1 := bridge m hm
   have h2 := bridge t ht
   simp only [hd, if_false] at h1
   split_ifs at h1 h2 <;> omega
 
-lemma ways_le_sector {m : ℕ} (hm : 0 < m) : 2 * ways m ≤ sectors m + 1 := by
+lemma q49 {m : ℕ} (hm : 0 < m) : 2 * ways m ≤ q3 m + 1 := by
   have h := bridge m hm
   split_ifs at h <;> omega
 
-lemma ways_of_sector {m k : ℕ} (hm : 0 < m) (h : 2 * k + 1 ≤ sectors m) : k ≤ ways m := by
+lemma q48 {m k : ℕ} (hm : 0 < m) (h : 2 * k + 1 ≤ q3 m) : k ≤ ways m := by
   have hb := bridge m hm
   split_ifs at hb <;> omega
 
-lemma candidates_nonempty (n : ℕ) : ∃ m : ℕ, 0 < m ∧ n ≤ ways m := by
+lemma q36 (n : ℕ) : ∃ m : ℕ, 0 < m ∧ n ≤ ways m := by
   refine ⟨5 ^ (2*n+1), by positivity, ?_⟩
-  apply ways_of_sector bridge (by positivity)
-  rw [sectors_split_pow (by norm_num : Nat.Prime 5) (by norm_num)]
+  apply q48 bridge (by positivity)
+  rw [q10 (by norm_num : Nat.Prime 5) (by norm_num)]
   omega
 
 omit bridge
 
-lemma exists_split_dvd {m : ℕ} (hm : 0 < m) (h : 1 < sectors m) :
+lemma q31 {m : ℕ} (hm : 0 < m) (h : 1 < q3 m) :
     ∃ p : ℕ, p.Prime ∧ p % 4 = 1 ∧ p ∣ m := by
   induction m using Nat.recOnPrimeCoprime with
   | zero => omega
   | prime_pow p k hp =>
     by_cases hp2 : p = 2
     · subst p
-      rw [sectors_two_pow] at h
+      rw [q19] at h
       omega
     · have hpodd : p % 2 = 1 := by
         have := hp.eq_two_or_odd
@@ -946,14 +946,14 @@ lemma exists_split_dvd {m : ℕ} (hm : 0 < m) (h : 1 < sectors m) :
           by_contra hk
           have : k = 0 := by omega
           subst k
-          rw [sectors_split_pow hp hs] at h
+          rw [q10 hp hs] at h
           omega
         exact dvd_pow_self p (by omega)
-      · have hs := sectors_inert_pow hp hi k
+      · have hs := q42 hp hi k
         split_ifs at hs <;> omega
   | coprime a b ha hb hab iha ihb =>
-    rw [sectors_mul (by omega) (by omega) hab] at h
-    have hor : 1 < sectors a ∨ 1 < sectors b := by
+    rw [q12 (by omega) (by omega) hab] at h
+    have hor : 1 < q3 a ∨ 1 < q3 b := by
       by_contra hh
       push Not at hh
       nlinarith
@@ -963,7 +963,7 @@ lemma exists_split_dvd {m : ℕ} (hm : 0 < m) (h : 1 < sectors m) :
     · obtain ⟨p, hp, hs, hd⟩ := ihb (by omega) h2
       exact ⟨p, hp, hs, dvd_mul_of_dvd_right hd a⟩
 
-lemma split_off_prime {p m : ℕ} (hp : p.Prime) (hm : 0 < m) (hd : p ∣ m) :
+lemma q33 {p m : ℕ} (hp : p.Prime) (hm : 0 < m) (hd : p ∣ m) :
     ∃ k r : ℕ, 0 < k ∧ 0 < r ∧ Nat.Coprime p r ∧ m = p^k * r := by
   let _ : Fact p.Prime := ⟨hp⟩
   refine ⟨padicValNat p m, Nat.divMaxPow m p, ?_, ?_, ?_, ?_⟩
@@ -977,20 +977,20 @@ lemma split_off_prime {p m : ℕ} (hp : p.Prime) (hm : 0 < m) (hd : p ∣ m) :
   · exact hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_divMaxPow hp.one_lt (by omega))
   · exact (Nat.pow_padicValNat_mul_divMaxPow p m).symm
 
-lemma strip_two {m : ℕ} (hm : 0 < m) (he : 2 ∣ m) :
-    ∃ t : ℕ, 0 < t ∧ t < m ∧ sectors t = sectors m := by
-  obtain ⟨k, r, hk, hr, hc, hm_eq⟩ := split_off_prime (by norm_num) hm he
+lemma q61 {m : ℕ} (hm : 0 < m) (he : 2 ∣ m) :
+    ∃ t : ℕ, 0 < t ∧ t < m ∧ q3 t = q3 m := by
+  obtain ⟨k, r, hk, hr, hc, hm_eq⟩ := q33 (by norm_num) hm he
   refine ⟨r, hr, ?_, ?_⟩
   · rw [hm_eq]
     have hpow : 1 < 2 ^ k := one_lt_pow₀ (by norm_num) (by omega)
     nlinarith
-  · rw [hm_eq, sectors_mul (by exact Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by omega))) hr (hc.pow_left _), sectors_two_pow]
+  · rw [hm_eq, q12 (by exact Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by omega))) hr (hc.pow_left _), q19]
     simp
 
-lemma replace_split_five {m p : ℕ} (hm : 0 < m) (hp : p.Prime)
+lemma q38 {m p : ℕ} (hm : 0 < m) (hp : p.Prime)
     (hp4 : p % 4 = 1) (hd : p ∣ m) (h5 : ¬5 ∣ m) :
-    ∃ t : ℕ, 0 < t ∧ t < m ∧ sectors t = sectors m := by
-  obtain ⟨k, r, hk, hr, hc, hm_eq⟩ := split_off_prime hp hm hd
+    ∃ t : ℕ, 0 < t ∧ t < m ∧ q3 t = q3 m := by
+  obtain ⟨k, r, hk, hr, hc, hm_eq⟩ := q33 hp hm hd
   have hp5 : 5 < p := by
     have hp_ne : p ≠ 5 := by
       intro h
@@ -1007,9 +1007,9 @@ lemma replace_split_five {m p : ℕ} (hm : 0 < m) (hp : p.Prime)
   refine ⟨5 ^ k * r, by positivity, ?_, ?_⟩
   · rw [hm_eq]
     exact Nat.mul_lt_mul_of_pos_right (Nat.pow_lt_pow_left hp5 (by omega)) hr
-  · rw [hm_eq, sectors_mul (by exact Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by omega))) hr (hc5.pow_left _),
-      sectors_mul (by exact Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by omega))) hr (hc.pow_left _),
-      sectors_split_pow (by norm_num : Nat.Prime 5) (by norm_num), sectors_split_pow hp hp4]
+  · rw [hm_eq, q12 (by exact Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by omega))) hr (hc5.pow_left _),
+      q12 (by exact Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by omega))) hr (hc.pow_left _),
+      q10 (by norm_num : Nat.Prime 5) (by norm_num), q10 hp hp4]
 
 include bridge
 
@@ -1017,7 +1017,7 @@ theorem final_minimality
     (diagonal : ∀ s : ℕ, 0 < s → 3 ≤ ways (2*s^2) →
       ∃ m, 0 < m ∧ m < 2*s^2 ∧ ways (2*s^2) ≤ ways m)
     (n : ℕ) (hn : 2 < n) : a n % 10 = 5 := by
-  have hne : {m : ℕ | 0 < m ∧ n ≤ ways m}.Nonempty := candidates_nonempty bridge n
+  have hne : {m : ℕ | 0 < m ∧ n ≤ ways m}.Nonempty := q36 bridge n
   have hmem : 0 < a n ∧ n ≤ ways (a n) := Nat.sInf_mem hne
   have hmin : ∀ t : ℕ, 0 < t → n ≤ ways t → a n ≤ t := by
     intro t ht hw
@@ -1037,18 +1037,18 @@ theorem final_minimality
     omega
   have h2 : ¬ 2 ∣ a n := by
     intro hd
-    obtain ⟨t, ht, hlt, heq⟩ := strip_two hmem.1 hd
-    have hw := ways_le_of_same_sectors bridge hmem.1 ht hdiag heq.symm
+    obtain ⟨t, ht, hlt, heq⟩ := q61 hmem.1 hd
+    have hw := q20 bridge hmem.1 ht hdiag heq.symm
     have := hmin t ht (by omega)
     omega
-  have hsec : 1 < sectors (a n) := by
-    have hw := ways_le_sector bridge hmem.1
+  have hsec : 1 < q3 (a n) := by
+    have hw := q49 bridge hmem.1
     omega
-  obtain ⟨p, hp, hp4, hpdiv⟩ := exists_split_dvd hmem.1 hsec
+  obtain ⟨p, hp, hp4, hpdiv⟩ := q31 hmem.1 hsec
   have h5 : 5 ∣ a n := by
     by_contra hnot
-    obtain ⟨t, ht, hlt, heq⟩ := replace_split_five hmem.1 hp hp4 hpdiv hnot
-    have hw := ways_le_of_same_sectors bridge hmem.1 ht hdiag heq.symm
+    obtain ⟨t, ht, hlt, heq⟩ := q38 hmem.1 hp hp4 hpdiv hnot
+    have hw := q20 bridge hmem.1 ht hdiag heq.symm
     have := hmin t ht (by omega)
     omega
   have h5mod := Nat.dvd_iff_mod_eq_zero.mp h5
@@ -1064,7 +1064,7 @@ namespace McEachen
 
 -- Trading some factors 5 for 13, or conversely, can increase the number
 -- of representations while increasing the represented integer by less than a factor of two.
-private theorem small_exchanges (a b : ℕ) (hb : Even b) (hlarge : 16 ≤ a ∨ 10 ≤ b) :
+private theorem q47 (a b : ℕ) (hb : Even b) (hlarge : 16 ≤ a ∨ 10 ≤ b) :
     ∃ i j : ℕ, 5 ^ i * 13 ^ j < 2 * (5 ^ a * 13 ^ b) ∧
       (a+1)*(b+1) < (i+1)*(j+1) := by
   obtain ⟨v, hv⟩ := hb
@@ -1083,7 +1083,7 @@ private theorem small_exchanges (a b : ℕ) (hb : Even b) (hlarge : 16 ≤ a ∨
     · have h' : 3*b+7 < 2*(k+3) := by omega
       nlinarith
 
-theorem small_prime_cover (p : ℕ) (hl : 13 ≤ p) (hu : p < 195313) :
+theorem q41 (p : ℕ) (hl : 13 ≤ p) (hu : p < 195313) :
     ∃ q : ℕ, q.Prime ∧ q % 4 = 1 ∧ p < q ∧ q < 2*p := by
   by_cases h0 : p < 17
   · exact ⟨17, by norm_num, by decide, h0, by omega⟩
@@ -1117,12 +1117,12 @@ theorem small_prime_cover (p : ℕ) (hl : 13 ≤ p) (hu : p < 195313) :
   · exact ⟨188333, by norm_num, by decide, h14, by omega⟩
   exact ⟨376657, by norm_num, by decide, by omega, by omega⟩
 
-theorem exchange_factors {s p q i j : ℕ}
-    (hs : 0 < s) (hsec : 0 < sectors (s^2)) (hp : p.Prime) (hq : q.Prime)
+theorem q18 {s p q i j : ℕ}
+    (hs : 0 < s) (hsec : 0 < q3 (s^2)) (hp : p.Prime) (hq : q.Prime)
     (hp1 : p%4=1) (hq1 : q%4=1) (hpq : p≠q)
     (cost : p^i*q^j < 2*(p^(2*s.factorization p)*q^(2*s.factorization q)))
     (gain : (2*s.factorization p+1)*(2*s.factorization q+1) < (i+1)*(j+1)) :
-    ∃ k, 0<k ∧ k<2*s^2 ∧ sectors (s^2)<sectors k := by
+    ∃ k, 0<k ∧ k<2*s^2 ∧ q3 (s^2)<q3 k := by
   let u := ordCompl[p] s
   let r := ordCompl[q] u
   have hu : 0 < u := Nat.ordCompl_pos p hs.ne'
@@ -1143,16 +1143,16 @@ theorem exchange_factors {s p q i j : ℕ}
     calc
       s^2 = (p ^ s.factorization p * (q ^ s.factorization q * r)) ^ 2 := congrArg (·^2) hs_eq.symm
       _ = _ := by rw [pow_mul,pow_mul]; ring
-  have heval (a b : ℕ) : sectors (p^a*q^b*r^2) = (a+1)*(b+1)*sectors (r^2) := by
-    rw [sectors_mul (Nat.mul_pos (pow_pos hp.pos _) (pow_pos hq.pos _)) (pow_pos hr _)
+  have heval (a b : ℕ) : q3 (p^a*q^b*r^2) = (a+1)*(b+1)*q3 (r^2) := by
+    rw [q12 (Nat.mul_pos (pow_pos hp.pos _) (pow_pos hq.pos _)) (pow_pos hr _)
       ((hp_r.pow a 2).mul_left (hq_r.pow b 2)),
-      sectors_mul (pow_pos hp.pos _) (pow_pos hq.pos _) (hp_q.pow a b),
-      sectors_split_pow hp hp1, sectors_split_pow hq hq1]
-  have horig : sectors (s^2) = (2*s.factorization p+1)*(2*s.factorization q+1)*sectors (r^2) := by
+      q12 (pow_pos hp.pos _) (pow_pos hq.pos _) (hp_q.pow a b),
+      q10 hp hp1, q10 hq hq1]
+  have horig : q3 (s^2) = (2*s.factorization p+1)*(2*s.factorization q+1)*q3 (r^2) := by
     rw [hsq, heval]
-  have hpos : 0 < sectors (r^2) := by
+  have hpos : 0 < q3 (r^2) := by
     by_contra! h
-    rw [horig, show sectors (r^2) = 0 by omega, mul_zero] at hsec
+    rw [horig, show q3 (r^2) = 0 by omega, mul_zero] at hsec
     omega
   refine ⟨p^i*q^j*r^2, Nat.mul_pos (Nat.mul_pos (pow_pos hp.pos _) (pow_pos hq.pos _)) (pow_pos hr _), ?_, ?_⟩
   · rw [hsq, ← mul_assoc]
@@ -1160,7 +1160,7 @@ theorem exchange_factors {s p q i j : ℕ}
   · rw [horig, heval]
     exact Nat.mul_lt_mul_of_pos_right gain hpos
 
-theorem sectors_double {m : ℕ} (hm : 0 < m) : sectors (2*m) = sectors m := by
+theorem q50 {m : ℕ} (hm : 0 < m) : q3 (2*m) = q3 m := by
   obtain ⟨e, r, hnr, hr⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm.ne' 2 (by decide)
   have hrpos : 0 < r := by
     by_contra! h
@@ -1168,32 +1168,32 @@ theorem sectors_double {m : ℕ} (hm : 0 < m) : sectors (2*m) = sectors m := by
     omega
   have hcp : Nat.Coprime 2 r := Nat.prime_two.coprime_iff_not_dvd.mpr hnr
   rw [hr, show 2 * (2^e*r) = 2^(e+1)*r by rw [pow_succ]; ring,
-    sectors_mul (pow_pos (by decide : 0 < (2 : ℕ)) _) hrpos (hcp.pow_left _),
-    sectors_mul (pow_pos (by decide : 0 < (2 : ℕ)) _) hrpos (hcp.pow_left _),
-    sectors_two_pow, sectors_two_pow]
+    q12 (pow_pos (by decide : 0 < (2 : ℕ)) _) hrpos (hcp.pow_left _),
+    q12 (pow_pos (by decide : 0 < (2 : ℕ)) _) hrpos (hcp.pow_left _),
+    q19, q19]
 
 open Classical in
 open OMA.S_oeis_a048610 in
 theorem diagonal_step
     (bridge : ∀ m : ℕ, 0 < m →
       2 * ways m + (if IsSquare m then 1 else 0) =
-      sectors m + (if ∃ x : ℕ, m = 2 * x^2 then 1 else 0))
-    (bounded : ∀ s : ℕ, 0 < s → 5 ≤ sectors (s^2) → 2*s.factorization 5 ≤ 14 →
-      ∃ k, 0 < k ∧ k < 2*s^2 ∧ sectors (s^2) < sectors k)
+      q3 m + (if ∃ x : ℕ, m = 2 * x^2 then 1 else 0))
+    (bounded : ∀ s : ℕ, 0 < s → 5 ≤ q3 (s^2) → 2*s.factorization 5 ≤ 14 →
+      ∃ k, 0 < k ∧ k < 2*s^2 ∧ q3 (s^2) < q3 k)
     (s : ℕ) (hs : 0 < s) (hw : 3 ≤ ways (2*s^2)) :
     ∃ k, 0 < k ∧ k < 2*s^2 ∧ ways (2*s^2) ≤ ways k := by
-  have hd : sectors (2*s^2) = sectors (s^2) := sectors_double (pow_pos hs _)
+  have hd : q3 (2*s^2) = q3 (s^2) := q50 (pow_pos hs _)
   have hb := bridge (2*s^2) (by positivity)
   rw [hd] at hb
-  have hcount : 5 ≤ sectors (s^2) := by
+  have hcount : 5 ≤ q3 (s^2) := by
     split_ifs at hb <;> omega
-  have hbetter : ∃ k, 0 < k ∧ k < 2*s^2 ∧ sectors (s^2) < sectors k := by
+  have hbetter : ∃ k, 0 < k ∧ k < 2*s^2 ∧ q3 (s^2) < q3 k := by
     by_cases ha : 2*s.factorization 5 ≤ 14
     · exact bounded s hs hcount ha
     · obtain ⟨i,j,hcost,hgain⟩ :=
-        small_exchanges (2*s.factorization 5) (2*s.factorization 13)
+        q47 (2*s.factorization 5) (2*s.factorization 13)
           ⟨s.factorization 13, by omega⟩ (Or.inl (by omega))
-      exact exchange_factors hs (by omega) (by norm_num : Nat.Prime 5)
+      exact q18 hs (by omega) (by norm_num : Nat.Prime 5)
         (by norm_num : Nat.Prime 13) (by decide) (by decide) (by decide) hcost hgain
   obtain ⟨k, hk, hlt, hgain⟩ := hbetter
   refine ⟨k, hk, hlt, ?_⟩
@@ -1204,9 +1204,9 @@ end McEachen
 
 namespace McEachen
 
-private lemma small_split_bound (s : ℕ) (hs : 0<s)
+private lemma q40 (s : ℕ) (hs : 0<s)
     (hnone : ∀ p, p.Prime → p%4=1 → p∣s → p<13) :
-    sectors (s^2) ≤ 2*s.factorization 5+1 := by
+    q3 (s^2) ≤ 2*s.factorization 5+1 := by
   let e := s.factorization 5
   let b := s / 5^e
   have hp : Nat.Prime 5 := by norm_num
@@ -1217,9 +1217,9 @@ private lemma small_split_bound (s : ℕ) (hs : 0<s)
     intro hb0
     rw [hb0, mul_zero] at hmul
     omega
-  have hsec : sectors (b^2) ≤ 1 := by
+  have hsec : q3 (b^2) ≤ 1 := by
     by_contra h
-    obtain ⟨p,hp',hmod,hd⟩ := exists_split_dvd (by positivity : 0<b^2) (by omega)
+    obtain ⟨p,hp',hmod,hd⟩ := q31 (by positivity : 0<b^2) (by omega)
     have hpb : p∣b := hp'.dvd_of_dvd_pow hd
     have hps : p∣s := by rw [←hmul]; exact dvd_mul_of_dvd_right hpb _
     have hlt := hnone p hp' hmod hps
@@ -1233,13 +1233,13 @@ private lemma small_split_bound (s : ℕ) (hs : 0<s)
   have hm2 : s^2=(5^e)^2*b^2 := by rw [←hmul, mul_pow]
   have ha2 : 1 ≤ (5^e)^2 := Nat.succ_le_iff.mpr (by positivity)
   have hb2 : 1 ≤ b^2 := Nat.succ_le_iff.mpr (pow_pos hb _)
-  rw [hm2, sectors_mul ha2 hb2 hc2, ←pow_mul,
-    sectors_split_pow hp (by norm_num)]
+  rw [hm2, q12 ha2 hb2 hc2, ←pow_mul,
+    q10 hp (by norm_num)]
   nlinarith
 
-theorem bounded_diagonal (s : ℕ) (hs : 0<s) (hsec : 5 ≤ sectors (s^2))
+theorem bounded_diagonal (s : ℕ) (hs : 0<s) (hsec : 5 ≤ q3 (s^2))
     (ha : 2*s.factorization 5≤14) :
-    ∃ k, 0<k ∧ k<2*s^2 ∧ sectors (s^2)<sectors k := by
+    ∃ k, 0<k ∧ k<2*s^2 ∧ q3 (s^2)<q3 k := by
   classical
   let S := s.primeFactors.filter (fun p => p%4=1 ∧ 13≤p)
   by_cases hS : S.Nonempty
@@ -1257,7 +1257,7 @@ theorem bounded_diagonal (s : ℕ) (hs : 0<s) (hsec : 5 ≤ sectors (s^2))
     have hei : e=i+1 := by dsimp [i]; omega
     have hp5 : p≠5 := by omega
     by_cases hsmall : p<195313
-    · obtain ⟨q,hq,hq1,hpq,hq2⟩ := small_prime_cover p hp13 hsmall
+    · obtain ⟨q,hq,hq1,hpq,hq2⟩ := q41 p hp13 hsmall
       have hqnd : ¬q∣s := by
         intro hqdiv
         have hqS : q∈S := by
@@ -1267,7 +1267,7 @@ theorem bounded_diagonal (s : ℕ) (hs : 0<s) (hsec : 5 ≤ sectors (s^2))
         change q≤p at this
         omega
       have hqf : s.factorization q=0 := Nat.factorization_eq_zero_of_not_dvd hqnd
-      apply exchange_factors hs (by omega) hp hq hp1 hq1 (by omega : p≠q)
+      apply q18 hs (by omega) hp hq hp1 hq1 (by omega : p≠q)
         (i:=i) (j:=1)
       · change p^i*q^1 < 2*(p^e*q^(2*s.factorization q))
         simp only [hqf, mul_zero, pow_zero, pow_one, mul_one]
@@ -1277,7 +1277,7 @@ theorem bounded_diagonal (s : ℕ) (hs : 0<s) (hsec : 5 ≤ sectors (s^2))
       · change (e+1)*(2*s.factorization q+1) < (i+1)*(1+1)
         rw [hqf, mul_zero]
         omega
-    · apply exchange_factors hs (by omega) hp (by norm_num : Nat.Prime 5) hp1 (by norm_num) hp5
+    · apply q18 hs (by omega) hp (by norm_num : Nat.Prime 5) hp1 (by norm_num) hp5
         (i:=i) (j:=2*s.factorization 5+8)
       · change p^i*5^(2*s.factorization 5+8) < 2*(p^e*5^(2*s.factorization 5))
         rw [hei]
@@ -1295,7 +1295,7 @@ theorem bounded_diagonal (s : ℕ) (hs : 0<s) (hsec : 5 ≤ sectors (s^2))
       by_contra hn
       apply hS
       exact ⟨p, Finset.mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨hp,hd,by omega⟩, hp1, by omega⟩⟩
-    have hbound := small_split_bound s hs hnone
+    have hbound := q40 s hs hnone
     have ha4 : 4≤2*s.factorization 5 := by omega
     have h13nd : ¬13∣s := by
       intro hd
@@ -1304,7 +1304,7 @@ theorem bounded_diagonal (s : ℕ) (hs : 0<s) (hsec : 5 ≤ sectors (s^2))
     have h13f : s.factorization 13=0 := Nat.factorization_eq_zero_of_not_dvd h13nd
     let i := 2*s.factorization 5-2
     have hi : 2*s.factorization 5=i+2 := by dsimp [i]; omega
-    apply exchange_factors hs (by omega) (by norm_num : Nat.Prime 5) (by norm_num : Nat.Prime 13)
+    apply q18 hs (by omega) (by norm_num : Nat.Prime 5) (by norm_num : Nat.Prime 13)
       (by norm_num) (by norm_num) (by norm_num : 5≠13) (i:=i) (j:=1)
     · rw [h13f, mul_zero, pow_zero, mul_one, hi, pow_add, pow_one]
       norm_num only [show 5^2=25 by norm_num]

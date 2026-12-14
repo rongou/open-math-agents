@@ -1,1486 +1,1497 @@
 import OMAReductions.R_arxiv_2611_03096_R1
+import Mathlib
 
--- Adapted from the Apache-2.0 open batch PR #187476 by claudevsmith-coder.
+/-!
+# Perturbation of a crossing of five or more wires (arxiv-2611.03096.R1.H1)
 
-namespace Arxiv261103096H1
+A crossing of width `m ≥ 5` at slot `s` in a complete word is replaced by a complete word
+on the same `m` slots, shifted by `s`:
+
+* `m = 5`: the simple pentagram word `pent` (10 crossings of width 2);
+* `m = t + 6`: the word `fam t`, made of one crossing of width `m - 2`, one of width 3
+  and `2 * m - 6` crossings of width 2.
+
+The new word is longer, and `replace_complete` shows that it is still complete.
+
+Triangles are counted gap by gap with a left-to-right scan (`scn`); `triangleCount_eq`
+shows that the scan agrees with `triangleCount`. For each gap, `gap_compare` bounds the
+triangles lost at the two ends of the replaced block and counts the triangles gained
+inside it. The certificate `Cert m V` says that the gains cover the losses. It is checked
+by evaluation for `m ≤ 10`, and by induction on `m` above that (`fam_balance`).
+-/
+
+namespace PerturbH1
 
 open OMA.S_arxiv_2611_03096
+open OMA.R_arxiv_2611_03096_R1
 
-/-! ### Part 1: Explicit Replacement Word `rep c` and Block-Locality -/
+/-! ### Section 1: the gap scan
 
-private def repAt (c : ℕ) : ℕ → Crossing
-  | 0 => ⟨0, c⟩
-  | 1 => ⟨c, 2⟩
-  | 2 => ⟨c - 1, 2⟩
-  | 3 => ⟨c, 2⟩
-  | 4 => ⟨c + 1, 2⟩
-  | 5 => ⟨c, 2⟩
-  | i =>
-    if i < 3 * c + 3 then ⟨c - 2 - (i - 6) / 3 + (i - 6) % 3, 2⟩
-    else ⟨0, 2⟩
+For a fixed gap `g`, a crossing either closes the gap, touches it, or does neither.
+`scn g` reads a word left to right. Its state is `none` before the first closing
+crossing, and `some k` when `k` crossings touched the gap since the last closing one.
+Its counter goes up each time a closing crossing arrives in state `some 1`, which is
+exactly when a triangle of the gap ends. -/
 
-private lemma repAt_ge6 {c i : ℕ} (h6 : 6 ≤ i) (hlt : i < 3 * c + 3) :
-    repAt c i = ⟨c - 2 - (i - 6) / 3 + (i - 6) % 3, 2⟩ := by
-  match i, h6 with
-  | n + 6, _ => simp only [repAt, hlt, ↓reduceIte]
+def stp (g : ℕ) (σ : Option ℕ × ℕ) (c : Crossing) : Option ℕ × ℕ :=
+  if c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width then
+    (some 0, if σ.1 = some 1 then σ.2 + 1 else σ.2)
+  else if c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1 then
+    (σ.1.map (fun x => x + 1), σ.2)
+  else σ
 
-private lemma repAt_last {c : ℕ} (hc : 2 ≤ c) :
-    repAt c (3 * c + 3) = ⟨0, 2⟩ := by
-  obtain ⟨k, hk⟩ : ∃ k, 3 * c + 3 = k + 6 := ⟨3 * c - 3, by omega⟩
-  rw [hk]; simp only [repAt, show ¬ (k + 6 < 3 * c + 3) by omega, ↓reduceIte]
+def scn (g : ℕ) (σ : Option ℕ × ℕ) (w : List Crossing) : Option ℕ × ℕ :=
+  w.foldl (stp g) σ
 
-private def rep (c : ℕ) : List Crossing :=
-  List.ofFn (fun i : Fin (3 * c + 4) => repAt c i.val)
+def tri (g : ℕ) (w : List Crossing) : ℕ := (scn g (none, 0) w).2
 
-private def shiftCrossing (s : ℕ) (cr : Crossing) : Crossing :=
-  ⟨s + cr.startSlot, cr.width⟩
+lemma scn_nil (g : ℕ) (σ : Option ℕ × ℕ) : scn g σ [] = σ := rfl
 
-private def shiftWord (s : ℕ) (L : List Crossing) : List Crossing :=
-  L.map (shiftCrossing s)
+lemma scn_cons (g : ℕ) (σ : Option ℕ × ℕ) (c : Crossing) (w : List Crossing) :
+    scn g σ (c :: w) = scn g (stp g σ c) w := rfl
 
-private lemma rep_length (c : ℕ) : (rep c).length = 3 * c + 4 := by
-  simp [rep]
+lemma scn_append (g : ℕ) (σ : Option ℕ × ℕ) (a b : List Crossing) :
+    scn g σ (a ++ b) = scn g (scn g σ a) b := by
+  unfold scn
+  rw [List.foldl_append]
 
-private lemma rep_getElem (c i : ℕ) (hi : i < (rep c).length) :
-    (rep c)[i] = repAt c i := by
-  simp only [rep, List.getElem_ofFn]
+lemma stp_closes {g : ℕ} {c : Crossing}
+    (hc : c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width) (st : Option ℕ) :
+    stp g (st, 0) c = (some 0, if st = some 1 then 1 else 0) := by
+  unfold stp
+  rw [if_pos hc]
 
-private lemma shiftWord_length (s : ℕ) (L : List Crossing) :
-    (shiftWord s L).length = L.length := by
-  simp [shiftWord]
+lemma stp_touches {g : ℕ} {c : Crossing}
+    (hc : ¬ (c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width))
+    (ht : c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1) (σ : Option ℕ × ℕ) :
+    stp g σ c = (σ.1.map (fun x => x + 1), σ.2) := by
+  unfold stp
+  rw [if_neg hc, if_pos ht]
 
-private lemma shiftWord_getElem (s : ℕ) (L : List Crossing) (i : ℕ)
-    (hi : i < (shiftWord s L).length) :
-    (shiftWord s L)[i] = shiftCrossing s (L[i]'(by simpa [shiftWord] using hi)) := by
-  simp [shiftWord]
+lemma stp_none {g : ℕ} {c : Crossing}
+    (hc : ¬ (c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width))
+    (ht : ¬ (c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1)) (σ : Option ℕ × ℕ) :
+    stp g σ c = σ := by
+  unfold stp
+  rw [if_neg hc, if_neg ht]
 
-private lemma repAt_bounds {c i : ℕ} (hc : 2 ≤ c) (hi : i < 3 * c + 4) :
-    2 ≤ (repAt c i).width ∧ (repAt c i).startSlot + (repAt c i).width ≤ c + 3 := by
-  match i with
-  | 0 => simp [repAt]; omega
-  | 1 | 3 | 4 | 5 => simp [repAt]
-  | 2 => simp [repAt]; omega
-  | n + 6 =>
-      by_cases hlt : n + 6 < 3 * c + 3
-      · rw [repAt_ge6 (by omega) hlt]; simp; omega
-      · have heq : n + 6 = 3 * c + 3 := by omega
-        rw [heq, repAt_last hc]; simp
+lemma stp_shift (g : ℕ) (st : Option ℕ) (k : ℕ) (c : Crossing) :
+    stp g (st, k) c = ((stp g (st, 0) c).1, (stp g (st, 0) c).2 + k) := by
+  by_cases hc : c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width
+  · unfold stp
+    rw [if_pos hc, if_pos hc]
+    by_cases h1 : st = some 1
+    · simp [h1]
+      omega
+    · simp [h1]
+  · by_cases ht : c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1
+    · rw [stp_touches hc ht, stp_touches hc ht]
+      simp
+    · rw [stp_none hc ht, stp_none hc ht]
+      simp
 
-private lemma reverseBlock_length (order : List ℕ) (cr : Crossing) :
-    (reverseBlock order cr).length = order.length := by
-  unfold reverseBlock
-  simp only [List.length_append, List.length_take, List.length_reverse, List.length_drop]
+lemma scn_shift (g : ℕ) (w : List Crossing) : ∀ (st : Option ℕ) (k : ℕ),
+    scn g (st, k) w = ((scn g (st, 0) w).1, (scn g (st, 0) w).2 + k) := by
+  induction w with
+  | nil => intro st k; simp [scn]
+  | cons c w ih =>
+    intro st k
+    have h1 : scn g (st, k) (c :: w) =
+        scn g ((stp g (st, 0) c).1, (stp g (st, 0) c).2 + k) w := by
+      rw [scn_cons, stp_shift]
+    have h2 : scn g (st, 0) (c :: w) =
+        scn g ((stp g (st, 0) c).1, (stp g (st, 0) c).2) w := rfl
+    rw [h1, h2, ih (stp g (st, 0) c).1 ((stp g (st, 0) c).2 + k),
+      ih (stp g (st, 0) c).1 (stp g (st, 0) c).2]
+    simp [Nat.add_assoc]
+
+lemma scn_after_closes {g : ℕ} {c : Crossing}
+    (hc : c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width) (st : Option ℕ)
+    (w : List Crossing) :
+    scn g (stp g (st, 0) c) w =
+      ((scn g (some 0, 0) w).1,
+        (scn g (some 0, 0) w).2 + (if st = some 1 then 1 else 0)) := by
+  rw [stp_closes hc, scn_shift g w (some 0) (if st = some 1 then 1 else 0)]
+
+lemma scn_le_succ (g : ℕ) (w : List Crossing) : ∀ (st st' : Option ℕ),
+    (scn g (st, 0) w).2 ≤ (scn g (st', 0) w).2 + 1 := by
+  induction w with
+  | nil => intro st st'; simp [scn]
+  | cons c w ih =>
+    intro st st'
+    rw [scn_cons, scn_cons]
+    by_cases hc : c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width
+    · rw [scn_after_closes hc, scn_after_closes hc]
+      dsimp only
+      split_ifs <;> omega
+    · by_cases ht : c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1
+      · rw [stp_touches hc ht, stp_touches hc ht]
+        exact ih _ _
+      · rw [stp_none hc ht, stp_none hc ht]
+        exact ih _ _
+
+lemma scn_none_le (g : ℕ) (w : List Crossing) : ∀ st : Option ℕ,
+    (scn g (none, 0) w).2 ≤ (scn g (st, 0) w).2 := by
+  induction w with
+  | nil => intro st; simp [scn]
+  | cons c w ih =>
+    intro st
+    rw [scn_cons, scn_cons]
+    by_cases hc : c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width
+    · rw [scn_after_closes hc, scn_after_closes hc]
+      simp
+    · by_cases ht : c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1
+      · rw [stp_touches hc ht, stp_touches hc ht]
+        exact ih _
+      · rw [stp_none hc ht, stp_none hc ht]
+        exact ih _
+
+lemma scn_state_of_none (g : ℕ) (w : List Crossing) : ∀ t : ℕ,
+    (scn g (none, 0) w).1 = some t → ∀ st : Option ℕ, (scn g (st, 0) w).1 = some t := by
+  induction w with
+  | nil => intro t h; simp [scn] at h
+  | cons c w ih =>
+    intro t h st
+    rw [scn_cons] at h ⊢
+    by_cases hc : c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width
+    · rw [scn_after_closes hc] at h ⊢
+      exact h
+    · by_cases ht : c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1
+      · rw [stp_touches hc ht] at h ⊢
+        exact ih t h _
+      · rw [stp_none hc ht] at h ⊢
+        exact ih t h _
+
+lemma scn_ge_two (g : ℕ) (w : List Crossing) : ∀ k : ℕ, 2 ≤ k →
+    (scn g (some k, 0) w).2 = (scn g (none, 0) w).2 := by
+  induction w with
+  | nil => intro k _; simp [scn]
+  | cons c w ih =>
+    intro k hk
+    rw [scn_cons, scn_cons]
+    by_cases hc : c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width
+    · rw [scn_after_closes hc, scn_after_closes hc]
+      have hk1 : k ≠ 1 := by omega
+      simp [hk1]
+    · by_cases ht : c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1
+      · rw [stp_touches hc ht, stp_touches hc ht]
+        exact ih (k + 1) (by omega)
+      · rw [stp_none hc ht, stp_none hc ht]
+        exact ih k hk
+
+lemma scn_head_closer (g : ℕ) (w : List Crossing) :
+    (scn g (some 1, 0) w).2 = (scn g (none, 0) w).2 + 1 →
+    ∀ st : Option ℕ,
+      (scn g (st, 0) w).2 = (scn g (none, 0) w).2 + (if st = some 1 then 1 else 0) := by
+  induction w with
+  | nil => intro h; simp [scn] at h
+  | cons c w ih =>
+    intro h st
+    simp only [scn_cons] at h ⊢
+    by_cases hc : c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width
+    · rw [scn_after_closes hc, scn_after_closes hc]
+      simp
+    · by_cases ht : c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1
+      · exfalso
+        simp only [stp_touches hc ht] at h
+        have h2 := scn_ge_two g w 2 (le_refl 2)
+        have h' : (scn g (some 2, 0) w).2 = (scn g (none, 0) w).2 + 1 := h
+        omega
+      · simp only [stp_none hc ht] at h ⊢
+        exact ih h st
+
+lemma scn_no_closer (g : ℕ) (w : List Crossing)
+    (hw : ∀ c ∈ w, ¬ (c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width)) :
+    ∀ σ : Option ℕ × ℕ,
+      scn g σ w = (σ.1.map (fun x => x + w.countP
+        (fun c => decide (c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1))), σ.2) := by
+  induction w with
+  | nil =>
+    intro σ
+    obtain ⟨st, k⟩ := σ
+    cases st <;> simp [scn]
+  | cons c w ih =>
+    intro σ
+    have hc := hw c (by simp)
+    have ih' := ih (fun d hd => hw d (List.mem_cons_of_mem _ hd))
+    rw [scn_cons]
+    obtain ⟨st, k⟩ := σ
+    by_cases ht : c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1
+    · rw [stp_touches hc ht, ih', List.countP_cons_of_pos (by simpa using ht)]
+      cases st <;> simp
+      omega
+    · rw [stp_none hc ht, ih', List.countP_cons_of_neg (by simpa using ht)]
+
+lemma scn_all_none (g : ℕ) (w : List Crossing)
+    (hw : ∀ c ∈ w, ¬ (c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width) ∧
+      ¬ (c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1)) :
+    ∀ σ : Option ℕ × ℕ, scn g σ w = σ := by
+  induction w with
+  | nil => intro σ; rfl
+  | cons c w ih =>
+    intro σ
+    rw [scn_cons, stp_none (hw c (by simp)).1 (hw c (by simp)).2]
+    exact ih (fun d hd => hw d (List.mem_cons_of_mem _ hd)) σ
+
+/-! ### Section 2: one gap, before and after a local replacement -/
+
+def lB (g : ℕ) (V : List Crossing) : ℕ :=
+  if (scn g (some 1, 0) V).2 = tri g V + 1 then 0 else 1
+
+def lA (g : ℕ) (V : List Crossing) : ℕ :=
+  if (scn g (none, 0) V).1 = some 0 then 0 else 1
+
+def lT (g : ℕ) (U : List Crossing) : ℕ :=
+  if U.countP (fun u => decide (u.startSlot = g + 1 ∨ u.startSlot + u.width = g + 1)) = 1
+    then 0 else 1
+
+def lL (V : List Crossing) : ℕ :=
+  if V.countP (fun v => decide (v.startSlot = 0)) = 1 then 0 else 1
+
+def lR (m : ℕ) (V : List Crossing) : ℕ :=
+  if V.countP (fun v => decide (v.startSlot + v.width = m)) = 1 then 0 else 1
+
+lemma tri_split (g : ℕ) (pre M post : List Crossing) :
+    tri g (pre ++ M ++ post) =
+      (scn g ((scn g ((scn g (none, 0) pre).1, 0) M).1, 0) post).2
+        + (scn g ((scn g (none, 0) pre).1, 0) M).2 + (scn g (none, 0) pre).2 := by
+  unfold tri
+  rw [scn_append, scn_append]
+  rcases h0 : scn g (none, 0) pre with ⟨st0, k0⟩
+  dsimp only
+  rw [scn_shift g M st0 k0]
+  rcases h1 : scn g (st0, 0) M with ⟨st1, d⟩
+  dsimp only
+  rw [scn_shift g post st1 (d + k0)]
+  dsimp only
   omega
 
-private lemma foldl_reverseBlock_length (word : List Crossing) (order : List ℕ) :
-    (word.foldl reverseBlock order).length = order.length := by
-  induction word generalizing order with
-  | nil => rfl
-  | cons cr ws ih =>
-      simp only [List.foldl_cons, ih, reverseBlock_length]
-
-private lemma reverseBlock_block (pre mid suf : List ℕ) (cr : Crossing)
-    (hbound : cr.startSlot + cr.width ≤ mid.length) :
-    reverseBlock (pre ++ mid ++ suf) (shiftCrossing pre.length cr) =
-      pre ++ reverseBlock mid cr ++ suf := by
-  unfold reverseBlock shiftCrossing
+lemma gap_internal (g : ℕ) (pre post U : List Crossing) (c : Crossing)
+    (hc : c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width) :
+    tri g (pre ++ [c] ++ post) + tri g U ≤
+      tri g (pre ++ U ++ post) + lB g U + lA g U := by
+  rw [tri_split g pre [c] post, tri_split g pre U post]
+  generalize (scn g (none, 0) pre).1 = st0
+  generalize (scn g (none, 0) pre).2 = k0
+  have hc1 : scn g (st0, 0) [c] = (some 0, if st0 = some 1 then 1 else 0) := by
+    rw [scn_cons, scn_nil, stp_closes hc]
+  rw [hc1]
   dsimp only
-  have h1 : (pre ++ mid ++ suf).take (pre.length + cr.startSlot) = pre ++ mid.take cr.startSlot := by
-    rw [List.append_assoc, List.take_append, List.take_of_length_le (by omega)]
-    congr 1
-    rw [Nat.add_sub_cancel_left, List.take_append_of_le_length (by omega)]
-  have h2 : ((pre ++ mid ++ suf).drop (pre.length + cr.startSlot)).take cr.width =
-      (mid.drop cr.startSlot).take cr.width := by
-    rw [List.append_assoc, List.drop_append, List.drop_eq_nil_of_le (by omega), List.nil_append,
-        Nat.add_sub_cancel_left, List.drop_append_of_le_length (by omega),
-        List.take_append_of_le_length (by simp; omega)]
-  have h3 : (pre ++ mid ++ suf).drop (pre.length + cr.startSlot + cr.width) =
-      mid.drop (cr.startSlot + cr.width) ++ suf := by
-    rw [List.append_assoc, Nat.add_assoc, List.drop_append, List.drop_eq_nil_of_le (by omega),
-        List.nil_append, Nat.add_sub_cancel_left, List.drop_append_of_le_length (by omega)]
-  rw [h1, h2, h3]
-  simp only [List.append_assoc]
+  have hd : tri g U ≤ (scn g (st0, 0) U).2 := scn_none_le g U st0
+  have hB : (scn g (some 1, 0) U).2 = tri g U + 1 →
+      (scn g (st0, 0) U).2 = tri g U + (if st0 = some 1 then 1 else 0) :=
+    fun h => scn_head_closer g U h st0
+  have hA : (scn g (none, 0) U).1 = some 0 → (scn g (st0, 0) U).1 = some 0 :=
+    fun h => scn_state_of_none g U 0 h st0
+  have hX : (scn g (some 0, 0) post).2 ≤ (scn g ((scn g (st0, 0) U).1, 0) post).2 + 1 :=
+    scn_le_succ g post _ _
+  have hδ : (if st0 = some 1 then 1 else 0) ≤ 1 := by split_ifs <;> omega
+  generalize (if st0 = some 1 then 1 else 0) = δ at hB hδ ⊢
+  unfold lB lA
+  by_cases h1 : (scn g (some 1, 0) U).2 = tri g U + 1
+  · have e1 := hB h1
+    by_cases h2 : (scn g (none, 0) U).1 = some 0
+    · have e2 := hA h2
+      rw [if_pos h1, if_pos h2, e2]
+      omega
+    · rw [if_pos h1, if_neg h2]
+      omega
+  · by_cases h2 : (scn g (none, 0) U).1 = some 0
+    · have e2 := hA h2
+      rw [if_neg h1, if_pos h2, e2]
+      omega
+    · rw [if_neg h1, if_neg h2]
+      omega
 
-private lemma foldl_shiftWord_block (pre mid suf : List ℕ) (L : List Crossing)
-    (hbounds : ∀ cr ∈ L, cr.startSlot + cr.width ≤ mid.length) :
-    (shiftWord pre.length L).foldl reverseBlock (pre ++ mid ++ suf) =
-      pre ++ L.foldl reverseBlock mid ++ suf := by
-  induction L generalizing mid with
-  | nil => simp [shiftWord]
-  | cons cr rest ih =>
-      have hcr : cr.startSlot + cr.width ≤ mid.length := hbounds cr List.mem_cons_self
-      have hrest : ∀ cr' ∈ rest, cr'.startSlot + cr'.width ≤ (reverseBlock mid cr).length := by
-        intro cr' hmem
-        rw [reverseBlock_length]
-        exact hbounds cr' (List.mem_cons_of_mem _ hmem)
-      simp only [shiftWord, List.map_cons, List.foldl_cons]
-      rw [reverseBlock_block pre mid suf cr hcr]
-      exact ih (reverseBlock mid cr) hrest
-
-private lemma reverseBlock_two (A B : List ℕ) (p q : ℕ) :
-    reverseBlock (A ++ [p, q] ++ B) ⟨A.length, 2⟩ = A ++ [q, p] ++ B := by
-  unfold reverseBlock
+lemma gap_touch (g : ℕ) (pre post U : List Crossing) (c : Crossing)
+    (hc : ¬ (c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width))
+    (ht : c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1)
+    (hU : ∀ u ∈ U, ¬ (u.startSlot ≤ g ∧ g + 1 < u.startSlot + u.width)) :
+    tri g (pre ++ [c] ++ post) ≤ tri g (pre ++ U ++ post) + lT g U := by
+  rw [tri_split g pre [c] post, tri_split g pre U post]
+  generalize (scn g (none, 0) pre).1 = st0
+  generalize (scn g (none, 0) pre).2 = k0
+  have hc1 : scn g (st0, 0) [c] = (st0.map (fun x => x + 1), 0) := by
+    rw [scn_cons, scn_nil, stp_touches hc ht]
+  rw [hc1, scn_no_closer g U hU (st0, 0)]
   dsimp only
-  have h1 : (A ++ [p, q] ++ B).take A.length = A := by
-    rw [List.append_assoc, List.take_left]
-  have h2 : ((A ++ [p, q] ++ B).drop A.length).take 2 = [p, q] := by
-    rw [List.append_assoc, List.drop_left]
+  unfold lT
+  by_cases h1 : U.countP
+      (fun u => decide (u.startSlot = g + 1 ∨ u.startSlot + u.width = g + 1)) = 1
+  · rw [if_pos h1, h1]
+    omega
+  · rw [if_neg h1]
+    have hX := scn_le_succ g post (st0.map (fun x => x + 1))
+      (st0.map (fun x => x + U.countP
+        (fun u => decide (u.startSlot = g + 1 ∨ u.startSlot + u.width = g + 1))))
+    omega
+
+lemma gap_none (g : ℕ) (pre post U : List Crossing) (c : Crossing)
+    (hc : ¬ (c.startSlot ≤ g ∧ g + 1 < c.startSlot + c.width))
+    (ht : ¬ (c.startSlot = g + 1 ∨ c.startSlot + c.width = g + 1))
+    (hU : ∀ u ∈ U, ¬ (u.startSlot ≤ g ∧ g + 1 < u.startSlot + u.width) ∧
+      ¬ (u.startSlot = g + 1 ∨ u.startSlot + u.width = g + 1)) :
+    tri g (pre ++ [c] ++ post) = tri g (pre ++ U ++ post) := by
+  unfold tri
+  simp only [scn_append]
+  rw [scn_all_none g U hU, scn_cons, scn_nil, stp_none hc ht]
+
+/-! ### Section 3: shifting a local word into place -/
+
+def shf (s : ℕ) (v : Crossing) : Crossing := ⟨s + v.startSlot, v.width⟩
+
+lemma stp_shf (s g : ℕ) (σ : Option ℕ × ℕ) (v : Crossing) :
+    stp (s + g) σ (shf s v) = stp g σ v := by
+  have h1 : (s + v.startSlot ≤ s + g ∧ s + g + 1 < s + v.startSlot + v.width) ↔
+      (v.startSlot ≤ g ∧ g + 1 < v.startSlot + v.width) := by omega
+  have h2 : (s + v.startSlot = s + g + 1 ∨ s + v.startSlot + v.width = s + g + 1) ↔
+      (v.startSlot = g + 1 ∨ v.startSlot + v.width = g + 1) := by omega
+  simp only [stp, shf, h1, h2]
+
+lemma scn_shf (s g : ℕ) (V : List Crossing) : ∀ σ : Option ℕ × ℕ,
+    scn (s + g) σ (V.map (shf s)) = scn g σ V := by
+  induction V with
+  | nil => intro σ; rfl
+  | cons v V ih =>
+    intro σ
+    rw [List.map_cons, scn_cons, scn_cons, stp_shf, ih]
+
+lemma tri_shf (s g : ℕ) (V : List Crossing) : tri (s + g) (V.map (shf s)) = tri g V := by
+  unfold tri
+  rw [scn_shf]
+
+lemma lB_shf (s g : ℕ) (V : List Crossing) : lB (s + g) (V.map (shf s)) = lB g V := by
+  unfold lB
+  rw [tri_shf, scn_shf]
+
+lemma lA_shf (s g : ℕ) (V : List Crossing) : lA (s + g) (V.map (shf s)) = lA g V := by
+  unfold lA
+  rw [scn_shf]
+
+lemma gap_compare (s m g : ℕ) (pre post V : List Crossing) (hm : 2 ≤ m)
+    (hV : ∀ v ∈ V, 2 ≤ v.width ∧ v.startSlot + v.width ≤ m) :
+    tri g (pre ++ [⟨s, m⟩] ++ post) +
+        (if s ≤ g ∧ g < s + (m - 1) then tri (g - s) V else 0) ≤
+      tri g (pre ++ V.map (shf s) ++ post) +
+        ((if s ≤ g ∧ g < s + (m - 1) then lB (g - s) V + lA (g - s) V else 0) +
+          (if g + 1 = s then lL V else 0) + (if g + 1 = s + m then lR m V else 0)) := by
+  by_cases h1 : s ≤ g ∧ g < s + (m - 1)
+  · obtain ⟨g', rfl⟩ : ∃ g', g = s + g' := ⟨g - s, by omega⟩
+    have hsub : s + g' - s = g' := by omega
+    have key := gap_internal (s + g') pre post (V.map (shf s)) ⟨s, m⟩
+      (show s ≤ s + g' ∧ s + g' + 1 < s + m by omega)
+    rw [tri_shf, lB_shf, lA_shf] at key
+    rw [if_pos h1, if_pos h1, hsub, if_neg (show ¬ (s + g' + 1 = s) by omega),
+      if_neg (show ¬ (s + g' + 1 = s + m) by omega)]
+    omega
+  · rw [if_neg h1, if_neg h1]
+    by_cases h2 : g + 1 = s
+    · have key := gap_touch g pre post (V.map (shf s)) ⟨s, m⟩
+        (show ¬ (s ≤ g ∧ g + 1 < s + m) by omega)
+        (show s = g + 1 ∨ s + m = g + 1 from Or.inl h2.symm)
+        (by
+          intro u hu
+          obtain ⟨v, _, rfl⟩ := List.mem_map.mp hu
+          simp only [shf]
+          omega)
+      have hcnt : lT g (V.map (shf s)) = lL V := by
+        unfold lT lL
+        rw [List.countP_map]
+        congr 2
+        apply List.countP_congr
+        intro v _
+        have e1 : (shf s v).startSlot = s + v.startSlot := rfl
+        have e2 : (shf s v).width = v.width := rfl
+        show (decide ((shf s v).startSlot = g + 1 ∨
+          (shf s v).startSlot + (shf s v).width = g + 1) = true) ↔
+          (decide (v.startSlot = 0) = true)
+        rw [decide_eq_true_iff, decide_eq_true_iff, e1, e2]
+        omega
+      rw [hcnt] at key
+      rw [if_pos h2, if_neg (show ¬ (g + 1 = s + m) by omega)]
+      omega
+    · by_cases h3 : g + 1 = s + m
+      · have key := gap_touch g pre post (V.map (shf s)) ⟨s, m⟩
+          (show ¬ (s ≤ g ∧ g + 1 < s + m) by omega)
+          (show s = g + 1 ∨ s + m = g + 1 from Or.inr h3.symm)
+          (by
+            intro u hu
+            obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hu
+            have := hV v hv
+            simp only [shf]
+            omega)
+        have hcnt : lT g (V.map (shf s)) = lR m V := by
+          unfold lT lR
+          rw [List.countP_map]
+          congr 2
+          apply List.countP_congr
+          intro v hv
+          have := hV v hv
+          have e1 : (shf s v).startSlot = s + v.startSlot := rfl
+          have e2 : (shf s v).width = v.width := rfl
+          show (decide ((shf s v).startSlot = g + 1 ∨
+            (shf s v).startSlot + (shf s v).width = g + 1) = true) ↔
+            (decide (v.startSlot + v.width = m) = true)
+          rw [decide_eq_true_iff, decide_eq_true_iff, e1, e2]
+          omega
+        rw [hcnt] at key
+        rw [if_neg h2, if_pos h3]
+        omega
+      · have key := gap_none g pre post (V.map (shf s)) ⟨s, m⟩
+          (show ¬ (s ≤ g ∧ g + 1 < s + m) by omega)
+          (show ¬ (s = g + 1 ∨ s + m = g + 1) by omega)
+          (by
+            intro u hu
+            obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hu
+            have := hV v hv
+            simp only [shf]
+            omega)
+        rw [if_neg h2, if_neg h3, key]
+
+/-! ### Section 4: summing over the gaps -/
+
+def sumTo (f : ℕ → ℕ) : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => sumTo f k + f k
+
+def Cert (m : ℕ) (V : List Crossing) : Prop :=
+  lL V + lR m V + sumTo (fun g => lB g V + lA g V) (m - 1) ≤ sumTo (fun g => tri g V) (m - 1)
+
+lemma sum_window (f : ℕ → ℕ) (s N : ℕ) : ∀ k : ℕ, s + k ≤ N →
+    ∑ g ∈ Finset.range N, (if s ≤ g ∧ g < s + k then f (g - s) else 0) = sumTo f k := by
+  intro k
+  induction k with
+  | zero =>
+    intro _
+    rw [sumTo]
+    exact Finset.sum_eq_zero (fun g _ => if_neg (by omega))
+  | succ k ih =>
+    intro hk
+    rw [sumTo, ← ih (by omega)]
+    have hsplit : ∀ g, (if s ≤ g ∧ g < s + (k + 1) then f (g - s) else 0) =
+        (if s ≤ g ∧ g < s + k then f (g - s) else 0) + (if g = s + k then f k else 0) := by
+      intro g
+      by_cases h1 : s ≤ g ∧ g < s + k
+      · rw [if_pos h1, if_pos (show s ≤ g ∧ g < s + (k + 1) by omega),
+          if_neg (show ¬ (g = s + k) by omega)]
+        rfl
+      · by_cases h2 : g = s + k
+        · rw [if_neg h1, if_pos h2, if_pos (show s ≤ g ∧ g < s + (k + 1) by omega)]
+          subst h2
+          simp
+        · rw [if_neg h1, if_neg h2, if_neg (show ¬ (s ≤ g ∧ g < s + (k + 1)) by omega)]
+    rw [Finset.sum_congr rfl (fun g _ => hsplit g), Finset.sum_add_distrib,
+      Finset.sum_ite_eq' (Finset.range N) (s + k) (fun _ => f k),
+      if_pos (Finset.mem_range.mpr (by omega))]
+
+lemma sum_point_le (x a N : ℕ) :
+    ∑ g ∈ Finset.range N, (if g + 1 = a then x else 0) ≤ x := by
+  calc ∑ g ∈ Finset.range N, (if g + 1 = a then x else 0)
+      ≤ ∑ g ∈ Finset.range N, (if g = a - 1 then x else 0) := by
+        refine Finset.sum_le_sum (fun g _ => ?_)
+        split_ifs <;> omega
+    _ = if a - 1 ∈ Finset.range N then x else 0 :=
+        Finset.sum_ite_eq' (Finset.range N) (a - 1) (fun _ => x)
+    _ ≤ x := by split_ifs <;> omega
+
+theorem replace_tri (n s m : ℕ) (pre post V : List Crossing) (hm : 2 ≤ m) (hs : s + m ≤ n)
+    (hV : ∀ v ∈ V, 2 ≤ v.width ∧ v.startSlot + v.width ≤ m) (hcert : Cert m V) :
+    ∑ g ∈ Finset.range (n - 1), tri g (pre ++ [⟨s, m⟩] ++ post) ≤
+      ∑ g ∈ Finset.range (n - 1), tri g (pre ++ V.map (shf s) ++ post) := by
+  have h1 := Finset.sum_le_sum (s := Finset.range (n - 1))
+    (fun g _ => gap_compare s m g pre post V hm hV)
+  simp only [Finset.sum_add_distrib] at h1
+  have hw1 := sum_window (fun g => tri g V) s (n - 1) (m - 1) (by omega)
+  have hw2 := sum_window (fun g => lB g V + lA g V) s (n - 1) (m - 1) (by omega)
+  have hp1 := sum_point_le (lL V) s (n - 1)
+  have hp2 := sum_point_le (lR m V) (s + m) (n - 1)
+  unfold Cert at hcert
+  rw [hw1, hw2] at h1
+  omega
+
+/-! ### Section 5: the scan counts the triangles of a gap -/
+
+lemma take_succ_get (w : List Crossing) (l : ℕ) (hl : l < w.length) :
+    w.take (l + 1) = w.take l ++ [w.get ⟨l, hl⟩] := by
+  rw [List.take_add_one, List.getElem?_eq_getElem hl]
+  simp
+
+lemma last_closer_unique {w : List Crossing} {g l : ℕ} {f1 f2 : Fin w.length}
+    (h1 : f1.val < l) (c1 : ClosesFace (w.get f1) g)
+    (n1 : ∀ j : Fin w.length, f1 < j → j.val < l → ¬ ClosesFace (w.get j) g)
+    (h2 : f2.val < l) (c2 : ClosesFace (w.get f2) g)
+    (n2 : ∀ j : Fin w.length, f2 < j → j.val < l → ¬ ClosesFace (w.get j) g) : f1 = f2 := by
+  rcases lt_trichotomy f1 f2 with h | h | h
+  · exact absurd c2 (n1 f2 h h2)
+  · exact h
+  · exact absurd c1 (n2 f1 h h1)
+
+lemma tri_set_of_not_closes (w : List Crossing) (g l : ℕ) (hl : l < w.length)
+    (hc : ¬ ClosesFace (w.get ⟨l, hl⟩) g) :
+    {p : Fin w.length × Fin w.length | Triangle w g p.1 p.2 ∧ p.2.val < l + 1} =
+      {p : Fin w.length × Fin w.length | Triangle w g p.1 p.2 ∧ p.2.val < l} := by
+  ext p
+  simp only [Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨ht, hp⟩
+    refine ⟨ht, ?_⟩
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hp with h | h
+    · exact h
+    · exfalso
+      have hp2 : p.2 = ⟨l, hl⟩ := Fin.ext h
+      have hcl := ht.2.2.1
+      rw [hp2] at hcl
+      exact hc hcl
+  · rintro ⟨ht, hp⟩
+    exact ⟨ht, Nat.lt_succ_of_lt hp⟩
+
+lemma scan_spec (w : List Crossing) (g : ℕ) : ∀ l : ℕ, l ≤ w.length →
+    ((scn g (none, 0) (w.take l)).1 = none →
+        ∀ j : Fin w.length, j.val < l → ¬ ClosesFace (w.get j) g) ∧
+    (∀ k : ℕ, (scn g (none, 0) (w.take l)).1 = some k →
+        ∃ f : Fin w.length, f.val < l ∧ ClosesFace (w.get f) g ∧
+          (∀ j : Fin w.length, f < j → j.val < l → ¬ ClosesFace (w.get j) g) ∧
+          {j : Fin w.length | f < j ∧ j.val < l ∧ TouchesFace (w.get j) g}.ncard = k) ∧
+    (scn g (none, 0) (w.take l)).2 =
+      {p : Fin w.length × Fin w.length | Triangle w g p.1 p.2 ∧ p.2.val < l}.ncard := by
+  intro l
+  induction l with
+  | zero =>
+    intro _
+    refine ⟨fun _ j hj => absurd hj (Nat.not_lt_zero _), fun k hk => ?_, ?_⟩
+    · simp [scn] at hk
+    · have hempty : {p : Fin w.length × Fin w.length |
+          Triangle w g p.1 p.2 ∧ p.2.val < 0} = ∅ := by
+        ext p
+        simp
+      rw [hempty, Set.ncard_empty]
+      simp [scn]
+  | succ l ih =>
+    intro hl
+    have hl' : l < w.length := hl
+    obtain ⟨ih1, ih2, ih3⟩ := ih (Nat.le_of_lt hl')
+    rw [take_succ_get w l hl', scn_append, scn_cons, scn_nil]
+    generalize scn g (none, 0) (w.take l) = σ at ih1 ih2 ih3 ⊢
+    obtain ⟨st, k0⟩ := σ
+    dsimp only at ih1 ih2 ih3
+    by_cases hc : (w.get ⟨l, hl'⟩).startSlot ≤ g ∧
+        g + 1 < (w.get ⟨l, hl'⟩).startSlot + (w.get ⟨l, hl'⟩).width
+    · have hcF : ClosesFace (w.get ⟨l, hl'⟩) g := hc
+      have hstp : stp g (st, k0) (w.get ⟨l, hl'⟩) =
+          (some 0, if st = some 1 then k0 + 1 else k0) := by
+        unfold stp
+        rw [if_pos hc]
+      rw [hstp]
+      refine ⟨fun h => ?_, fun k hk => ?_, ?_⟩
+      · exact absurd h (by simp)
+      · have hk0 : k = 0 := by
+          have hk' : some 0 = some k := hk
+          exact (Option.some.inj hk').symm
+        subst hk0
+        refine ⟨⟨l, hl'⟩, Nat.lt_succ_self l, hcF, fun j hj1 hj2 => ?_, ?_⟩
+        · exfalso
+          have hlj : l < j.val := hj1
+          omega
+        · have hempty : {j : Fin w.length | (⟨l, hl'⟩ : Fin w.length) < j ∧ j.val < l + 1 ∧
+              TouchesFace (w.get j) g} = ∅ := by
+            ext j
+            simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+            rintro ⟨h1, h2, _⟩
+            have hlj : l < j.val := h1
+            omega
+          rw [hempty, Set.ncard_empty]
+      · dsimp only
+        by_cases hst : st = some 1
+        · rw [if_pos hst]
+          obtain ⟨f0, hf0, hcf0, hnf0, hcard⟩ := ih2 1 hst
+          have htri : Triangle w g f0 ⟨l, hl'⟩ := by
+            refine ⟨hf0, hcf0, hcF, fun j hj1 hj2 => hnf0 j hj1 hj2, ?_⟩
+            obtain ⟨a, ha⟩ := Set.ncard_eq_one.mp hcard
+            have ha_mem : a ∈ {j : Fin w.length |
+                f0 < j ∧ j.val < l ∧ TouchesFace (w.get j) g} := by
+              rw [ha]
+              exact Set.mem_singleton a
+            refine ⟨a, ⟨ha_mem.1, ha_mem.2.1, ha_mem.2.2⟩, fun b hb => ?_⟩
+            have hb_mem : b ∈ {j : Fin w.length |
+                f0 < j ∧ j.val < l ∧ TouchesFace (w.get j) g} :=
+              ⟨hb.1, hb.2.1, hb.2.2⟩
+            rw [ha] at hb_mem
+            exact hb_mem
+          have hset : {p : Fin w.length × Fin w.length |
+              Triangle w g p.1 p.2 ∧ p.2.val < l + 1} =
+              insert (f0, (⟨l, hl'⟩ : Fin w.length))
+                {p : Fin w.length × Fin w.length | Triangle w g p.1 p.2 ∧ p.2.val < l} := by
+            ext p
+            simp only [Set.mem_ofPred_eq, Set.mem_insert_iff]
+            constructor
+            · rintro ⟨hp, hpl⟩
+              rcases Nat.lt_succ_iff_lt_or_eq.mp hpl with h | h
+              · exact Or.inr ⟨hp, h⟩
+              · left
+                have hp2 : p.2 = ⟨l, hl'⟩ := Fin.ext h
+                have hlt : p.1.val < l := by
+                  have h12 : p.1.val < p.2.val := hp.1
+                  omega
+                have hno : ∀ j : Fin w.length, p.1 < j → j.val < l →
+                    ¬ ClosesFace (w.get j) g := by
+                  intro j hj1 hj2
+                  exact hp.2.2.2.1 j hj1 (by rw [hp2]; exact hj2)
+                have hp1 : p.1 = f0 := last_closer_unique hlt hp.2.1 hno hf0 hcf0 hnf0
+                exact Prod.ext hp1 hp2
+            · rintro (h | ⟨hp, hpl⟩)
+              · rw [h]
+                exact ⟨htri, Nat.lt_succ_self l⟩
+              · exact ⟨hp, Nat.lt_succ_of_lt hpl⟩
+          rw [hset, Set.ncard_insert_of_notMem, ← ih3]
+          intro hmem
+          exact absurd hmem.2 (lt_irrefl l)
+        · rw [if_neg hst, ih3]
+          congr 1
+          ext p
+          simp only [Set.mem_ofPred_eq]
+          constructor
+          · rintro ⟨hp, hpl⟩
+            exact ⟨hp, Nat.lt_succ_of_lt hpl⟩
+          · rintro ⟨hp, hpl⟩
+            refine ⟨hp, ?_⟩
+            rcases Nat.lt_succ_iff_lt_or_eq.mp hpl with h | h
+            · exact h
+            · exfalso
+              have hp2 : p.2 = ⟨l, hl'⟩ := Fin.ext h
+              have hlt : p.1.val < l := by
+                have h12 : p.1.val < p.2.val := hp.1
+                omega
+              have hno : ∀ j : Fin w.length, p.1 < j → j.val < l →
+                  ¬ ClosesFace (w.get j) g := by
+                intro j hj1 hj2
+                exact hp.2.2.2.1 j hj1 (by rw [hp2]; exact hj2)
+              cases st with
+              | none => exact ih1 rfl p.1 hlt hp.2.1
+              | some k =>
+                obtain ⟨f0, hf0, hcf0, hnf0, hcard⟩ := ih2 k rfl
+                have hp1 : p.1 = f0 := last_closer_unique hlt hp.2.1 hno hf0 hcf0 hnf0
+                obtain ⟨a, ha, hauniq⟩ := hp.2.2.2.2
+                have hone : {j : Fin w.length |
+                    f0 < j ∧ j.val < l ∧ TouchesFace (w.get j) g} = {a} := by
+                  ext b
+                  simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
+                  constructor
+                  · rintro ⟨hb1, hb2, hb3⟩
+                    exact hauniq b ⟨by rw [hp1]; exact hb1, by rw [hp2]; exact hb2, hb3⟩
+                  · intro hba
+                    rw [hba]
+                    refine ⟨by rw [← hp1]; exact ha.1, ?_, ha.2.2⟩
+                    have ha2 : a.val < p.2.val := ha.2.1
+                    omega
+                rw [hone, Set.ncard_singleton] at hcard
+                exact hst (by rw [← hcard])
+    · have hncF : ¬ ClosesFace (w.get ⟨l, hl'⟩) g := hc
+      have hget : ∀ j : Fin w.length, j.val = l → j = ⟨l, hl'⟩ := fun j hj => Fin.ext hj
+      have hcount : (stp g (st, k0) (w.get ⟨l, hl'⟩)).2 = k0 := by
+        unfold stp
+        rw [if_neg hc]
+        split_ifs <;> rfl
+      have hnoc : ∀ j : Fin w.length, j.val = l → ¬ ClosesFace (w.get j) g := by
+        intro j hj
+        rw [hget j hj]
+        exact hncF
+      refine ⟨?_, ?_, ?_⟩
+      · intro hnone j hj
+        have hstn : st = none := by
+          by_cases ht : (w.get ⟨l, hl'⟩).startSlot = g + 1 ∨
+              (w.get ⟨l, hl'⟩).startSlot + (w.get ⟨l, hl'⟩).width = g + 1
+          · rw [stp_touches hc ht] at hnone
+            cases st with
+            | none => rfl
+            | some x => simp at hnone
+          · rw [stp_none hc ht] at hnone
+            exact hnone
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hj with h | h
+        · exact ih1 hstn j h
+        · exact hnoc j h
+      · intro k hk
+        by_cases ht : (w.get ⟨l, hl'⟩).startSlot = g + 1 ∨
+            (w.get ⟨l, hl'⟩).startSlot + (w.get ⟨l, hl'⟩).width = g + 1
+        · have htF : TouchesFace (w.get ⟨l, hl'⟩) g := ht
+          rw [stp_touches hc ht] at hk
+          cases st with
+          | none => simp at hk
+          | some k' =>
+            have hkk : k' + 1 = k := by
+              have hk' : some (k' + 1) = some k := hk
+              exact Option.some.inj hk'
+            obtain ⟨f0, hf0, hcf0, hnf0, hcard⟩ := ih2 k' rfl
+            refine ⟨f0, Nat.lt_succ_of_lt hf0, hcf0, fun j hj1 hj2 => ?_, ?_⟩
+            · rcases Nat.lt_succ_iff_lt_or_eq.mp hj2 with h | h
+              · exact hnf0 j hj1 h
+              · exact hnoc j h
+            · have hset : {j : Fin w.length |
+                  f0 < j ∧ j.val < l + 1 ∧ TouchesFace (w.get j) g} =
+                  insert (⟨l, hl'⟩ : Fin w.length)
+                    {j : Fin w.length | f0 < j ∧ j.val < l ∧ TouchesFace (w.get j) g} := by
+                ext j
+                simp only [Set.mem_ofPred_eq, Set.mem_insert_iff]
+                constructor
+                · rintro ⟨h1, h2, h3⟩
+                  rcases Nat.lt_succ_iff_lt_or_eq.mp h2 with h | h
+                  · exact Or.inr ⟨h1, h, h3⟩
+                  · exact Or.inl (hget j h)
+                · rintro (h | ⟨h1, h2, h3⟩)
+                  · rw [h]
+                    exact ⟨hf0, Nat.lt_succ_self l, htF⟩
+                  · exact ⟨h1, Nat.lt_succ_of_lt h2, h3⟩
+              rw [hset, Set.ncard_insert_of_notMem, hcard, hkk]
+              intro hmem
+              exact absurd hmem.2.1 (lt_irrefl l)
+        · have hntF : ¬ TouchesFace (w.get ⟨l, hl'⟩) g := ht
+          rw [stp_none hc ht] at hk
+          obtain ⟨f0, hf0, hcf0, hnf0, hcard⟩ := ih2 k hk
+          refine ⟨f0, Nat.lt_succ_of_lt hf0, hcf0, fun j hj1 hj2 => ?_, ?_⟩
+          · rcases Nat.lt_succ_iff_lt_or_eq.mp hj2 with h | h
+            · exact hnf0 j hj1 h
+            · exact hnoc j h
+          · rw [← hcard]
+            congr 1
+            ext j
+            simp only [Set.mem_ofPred_eq]
+            constructor
+            · rintro ⟨h1, h2, h3⟩
+              rcases Nat.lt_succ_iff_lt_or_eq.mp h2 with h | h
+              · exact ⟨h1, h, h3⟩
+              · exfalso
+                rw [hget j h] at h3
+                exact hntF h3
+            · rintro ⟨h1, h2, h3⟩
+              exact ⟨h1, Nat.lt_succ_of_lt h2, h3⟩
+      · rw [hcount, tri_set_of_not_closes w g l hl' hncF]
+        exact ih3
+
+lemma tri_bridge (w : List Crossing) (g : ℕ) :
+    {p : Fin w.length × Fin w.length | Triangle w g p.1 p.2}.ncard = tri g w := by
+  have h := (scan_spec w g w.length (le_refl _)).2.2
+  rw [List.take_length] at h
+  unfold tri
+  rw [h]
+  congr 1
+  ext p
+  simp only [Set.mem_ofPred_eq]
+  exact ⟨fun hp => ⟨hp, p.2.isLt⟩, fun hp => hp.1⟩
+
+lemma triangleCount_eq (n : ℕ) (w : List Crossing) :
+    triangleCount n w = ∑ g ∈ Finset.range (n - 1), tri g w := by
+  classical
+  let T := (Finset.univ : Finset (Fin (n - 1) × Fin w.length × Fin w.length)).filter
+    (fun t => Triangle w t.1.val t.2.1 t.2.2)
+  have hTcard : triangleCount n w = T.card := by
+    unfold triangleCount
+    rw [← Set.ncard_coe_finset T]
+    congr 1; ext t
+    simp only [T, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
     rfl
-  have h3 : (A ++ [p, q] ++ B).drop (A.length + 2) = B := by
-    rw [show A.length + 2 = (A ++ [p, q]).length by simp, List.drop_left]
-  rw [h1, h2, h3]
+  have hfib : T.card = ∑ g : Fin (n - 1),
+      ((Finset.univ : Finset (Fin w.length × Fin w.length)).filter
+        (fun p => Triangle w g.val p.1 p.2)).card := by
+    rw [Finset.card_eq_sum_card_fiberwise (f := fun t => t.1) (t := Finset.univ)
+      (fun _ _ => Finset.mem_univ _)]
+    refine Finset.sum_congr rfl fun g _ => ?_
+    refine Finset.card_bij (fun t _ => t.2) ?_ ?_ ?_
+    · rintro ⟨g', f, l⟩ ht
+      simp only [Finset.mem_filter, T, Finset.mem_univ, true_and] at ht ⊢
+      rcases ht with ⟨htri, rfl⟩; exact htri
+    · rintro ⟨g1, f1, l1⟩ ht1 ⟨g2, f2, l2⟩ ht2 heq
+      simp only [Finset.mem_filter] at ht1 ht2
+      rcases ht1 with ⟨_, rfl⟩; rcases ht2 with ⟨_, rfl⟩
+      rcases Prod.mk.inj heq with ⟨rfl, rfl⟩; rfl
+    · rintro ⟨f, l⟩ hp
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      exact ⟨(g, f, l),
+        Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩, rfl⟩, rfl⟩
+  rw [hTcard, hfib, ← Fin.sum_univ_eq_sum_range (fun g => tri g w) (n - 1)]
+  refine Finset.sum_congr rfl fun g _ => ?_
+  show _ = tri g.val w
+  rw [← tri_bridge w g.val, ← Set.ncard_coe_finset]
+  congr 1
+  ext p
+  simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
+
+/-! ### Section 6: the replaced word is still complete -/
+
+def OkN (n : ℕ) (o : List ℕ) (c : Crossing) : Prop :=
+  2 ≤ c.width ∧ c.startSlot + c.width ≤ n ∧
+    ∀ a b : ℕ, c.startSlot ≤ a → a < b → b < c.startSlot + c.width → o.getD a 0 < o.getD b 0
+
+def ValidN (n : ℕ) : List ℕ → List Crossing → Prop
+  | _, [] => True
+  | o, c :: w => OkN n o c ∧ ValidN n (reverseBlock o c) w
+
+lemma validN_cons (n : ℕ) (o : List ℕ) (c : Crossing) (w : List Crossing) :
+    ValidN n o (c :: w) ↔ OkN n o c ∧ ValidN n (reverseBlock o c) w := Iff.rfl
+
+lemma validN_of_forall (n : ℕ) : ∀ (w : List Crossing) (o : List ℕ),
+    (∀ j : Fin w.length,
+      2 ≤ (w.get j).width ∧ (w.get j).startSlot + (w.get j).width ≤ n ∧
+        ∀ a b : ℕ, (w.get j).startSlot ≤ a → a < b →
+          b < (w.get j).startSlot + (w.get j).width →
+          ((w.take j.val).foldl reverseBlock o).getD a 0 <
+            ((w.take j.val).foldl reverseBlock o).getD b 0) ↔ ValidN n o w := by
+  intro w
+  induction w with
+  | nil =>
+    intro o
+    constructor
+    · intro _
+      trivial
+    · intro _ j
+      exact absurd j.isLt (Nat.not_lt_zero _)
+  | cons c w ih =>
+    intro o
+    rw [validN_cons, ← ih (reverseBlock o c)]
+    constructor
+    · intro h
+      exact ⟨h ⟨0, Nat.succ_pos _⟩, fun j => h ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩⟩
+    · rintro ⟨h0, hs⟩ ⟨j, hj⟩
+      cases j with
+      | zero => exact h0
+      | succ j => exact hs ⟨j, Nat.lt_of_succ_lt_succ hj⟩
+
+lemma complete_iff (n : ℕ) (w : List Crossing) :
+    Complete n w ↔ ValidN n (List.range n) w ∧
+      w.foldl reverseBlock (List.range n) = (List.range n).reverse :=
+  ⟨fun h => ⟨(validN_of_forall n w _).mp h.1, h.2⟩,
+   fun h => (And.intro ((validN_of_forall n w _).mpr h.1) h.2 : Complete n w)⟩
+
+lemma validN_append (n : ℕ) (a b : List Crossing) : ∀ o : List ℕ,
+    ValidN n o (a ++ b) ↔ ValidN n o a ∧ ValidN n (a.foldl reverseBlock o) b := by
+  induction a with
+  | nil =>
+    intro o
+    constructor
+    · intro h
+      exact ⟨trivial, h⟩
+    · intro h
+      exact h.2
+  | cons c a ih =>
+    intro o
+    show OkN n o c ∧ ValidN n (reverseBlock o c) (a ++ b) ↔
+      (OkN n o c ∧ ValidN n (reverseBlock o c) a) ∧
+        ValidN n (a.foldl reverseBlock (reverseBlock o c)) b
+    rw [ih (reverseBlock o c)]
+    tauto
+
+lemma validN_bounds (n : ℕ) : ∀ (V : List Crossing) (o : List ℕ), ValidN n o V →
+    ∀ v ∈ V, 2 ≤ v.width ∧ v.startSlot + v.width ≤ n := by
+  intro V
+  induction V with
+  | nil =>
+    intro o _ v hv
+    exact absurd hv (by simp)
+  | cons c V ih =>
+    intro o h v hv
+    obtain ⟨hok, hrest⟩ := (validN_cons n o c V).mp h
+    rcases List.mem_cons.mp hv with rfl | hv'
+    · exact ⟨hok.1, hok.2.1⟩
+    · exact ih _ hrest v hv'
+
+lemma ext_getD {l₁ l₂ : List ℕ} {n : ℕ} (h1 : l₁.length = n) (h2 : l₂.length = n)
+    (h : ∀ i, i < n → l₁.getD i 0 = l₂.getD i 0) : l₁ = l₂ := by
+  apply List.ext_getElem (h1.trans h2.symm)
+  intro i hi1 hi2
+  have hi := h i (by omega)
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi1,
+    List.getElem?_eq_getElem hi2] at hi
+  exact hi
+
+lemma local_embed (n s m : ℕ) (o : List ℕ) (hs : s + m ≤ n)
+    (hinc : ∀ a b : ℕ, s ≤ a → a < b → b < s + m → o.getD a 0 < o.getD b 0) :
+    ∀ (V : List Crossing) (p o' : List ℕ), p.Perm (List.range m) → o'.length = n →
+      (∀ i, i < n → o'.getD i 0 =
+        if s ≤ i ∧ i < s + m then o.getD (s + p.getD (i - s) 0) 0 else o.getD i 0) →
+      ValidN m p V →
+      ValidN n o' (V.map (shf s)) ∧ ((V.map (shf s)).foldl reverseBlock o').length = n ∧
+        ∀ i, i < n → ((V.map (shf s)).foldl reverseBlock o').getD i 0 =
+          if s ≤ i ∧ i < s + m then o.getD (s + (V.foldl reverseBlock p).getD (i - s) 0) 0
+          else o.getD i 0 := by
+  intro V
+  induction V with
+  | nil =>
+    intro p o' _ ho' hspec _
+    exact ⟨trivial, ho', hspec⟩
+  | cons v V ih =>
+    intro p o' hp ho' hspec hval
+    obtain ⟨⟨hw2, hbound, hincr⟩, hrest⟩ := (validN_cons m p v V).mp hval
+    have hplen : p.length = m := by
+      have hpl := hp.length_eq
+      rw [List.length_range] at hpl
+      exact hpl
+    have hpm : ∀ i, i < m → p.getD i 0 < m := by
+      intro i hi
+      have hmem : p.getD i 0 ∈ p := by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
+        exact List.getElem_mem _
+      exact List.mem_range.mp (hp.mem_iff.mp hmem)
+    have hok : OkN n o' (shf s v) := by
+      unfold OkN
+      refine ⟨hw2, by show s + v.startSlot + v.width ≤ n; omega, ?_⟩
+      intro x y hx hxy hy
+      have hx' : s + v.startSlot ≤ x := hx
+      have hy' : y < s + v.startSlot + v.width := hy
+      rw [hspec x (by omega), hspec y (by omega),
+        if_pos (show s ≤ x ∧ x < s + m by omega), if_pos (show s ≤ y ∧ y < s + m by omega)]
+      apply hinc
+      · omega
+      · have hxy' := hincr (x - s) (y - s) (by omega) (by omega) (by omega)
+        omega
+      · have hym := hpm (y - s) (by omega)
+        omega
+    have hp1 : (reverseBlock p v).Perm (List.range m) := (reverseBlock_perm p v).trans hp
+    have ho1 : (reverseBlock o' (shf s v)).length = n := by
+      rw [(reverseBlock_perm o' (shf s v)).length_eq]
+      exact ho'
+    have hsb : (shf s v).startSlot + (shf s v).width ≤ n := by
+      show s + v.startSlot + v.width ≤ n
+      omega
+    have hspec1 : ∀ i, i < n → (reverseBlock o' (shf s v)).getD i 0 =
+        if s ≤ i ∧ i < s + m then o.getD (s + (reverseBlock p v).getD (i - s) 0) 0
+        else o.getD i 0 := by
+      intro i hi
+      rw [reverseBlock_getD o' (shf s v) ho' hsb hi]
+      by_cases hblk : s + v.startSlot ≤ i ∧ i < s + v.startSlot + v.width
+      · have hblk' : (shf s v).startSlot ≤ i ∧
+            i < (shf s v).startSlot + (shf s v).width := hblk
+        have hidx : 2 * (shf s v).startSlot + (shf s v).width - 1 - i < n := by
+          show 2 * (s + v.startSlot) + v.width - 1 - i < n
+          omega
+        have hwin1 : s ≤ 2 * (shf s v).startSlot + (shf s v).width - 1 - i ∧
+            2 * (shf s v).startSlot + (shf s v).width - 1 - i < s + m := by
+          show s ≤ 2 * (s + v.startSlot) + v.width - 1 - i ∧
+            2 * (s + v.startSlot) + v.width - 1 - i < s + m
+          omega
+        have hidx2 : 2 * (shf s v).startSlot + (shf s v).width - 1 - i - s =
+            2 * v.startSlot + v.width - 1 - (i - s) := by
+          show 2 * (s + v.startSlot) + v.width - 1 - i - s =
+            2 * v.startSlot + v.width - 1 - (i - s)
+          omega
+        rw [if_pos hblk', hspec _ hidx, if_pos hwin1,
+          if_pos (show s ≤ i ∧ i < s + m by omega),
+          reverseBlock_getD p v hplen hbound (show i - s < m by omega),
+          if_pos (show v.startSlot ≤ i - s ∧ i - s < v.startSlot + v.width by omega), hidx2]
+      · have hblk' : ¬ ((shf s v).startSlot ≤ i ∧
+            i < (shf s v).startSlot + (shf s v).width) := hblk
+        rw [if_neg hblk', hspec i hi]
+        by_cases hwin : s ≤ i ∧ i < s + m
+        · rw [if_pos hwin, if_pos hwin,
+            reverseBlock_getD p v hplen hbound (show i - s < m by omega),
+            if_neg (show ¬ (v.startSlot ≤ i - s ∧ i - s < v.startSlot + v.width) by omega)]
+        · rw [if_neg hwin, if_neg hwin]
+    obtain ⟨hv, hl, hsp⟩ :=
+      ih (reverseBlock p v) (reverseBlock o' (shf s v)) hp1 ho1 hspec1 hrest
+    exact ⟨(validN_cons n o' (shf s v) (V.map (shf s))).mpr ⟨hok, hv⟩, hl, hsp⟩
+
+theorem replace_complete (n s m : ℕ) (pre post V : List Crossing)
+    (hC : Complete n (pre ++ [⟨s, m⟩] ++ post)) (hV : Complete m V) :
+    Complete n (pre ++ V.map (shf s) ++ post) := by
+  rw [complete_iff] at hC hV ⊢
+  obtain ⟨hval, hfold⟩ := hC
+  obtain ⟨hVval, hVfold⟩ := hV
+  rw [validN_append, validN_append] at hval
+  obtain ⟨⟨hpre, hc⟩, hpost⟩ := hval
+  simp only [List.foldl_append] at hpost hfold
+  have holen : (pre.foldl reverseBlock (List.range n)).length = n :=
+    foldl_reverseBlock_length n pre
+  rw [validN_append, validN_append]
+  simp only [List.foldl_append]
+  generalize pre.foldl reverseBlock (List.range n) = o at hc hpost hfold holen ⊢
+  obtain ⟨⟨_, hsm, hinc⟩, _⟩ := (validN_cons n o ⟨s, m⟩ []).mp hc
+  have hsm' : s + m ≤ n := hsm
+  have hinit : ∀ i, i < n → o.getD i 0 =
+      if s ≤ i ∧ i < s + m then o.getD (s + (List.range m).getD (i - s) 0) 0
+      else o.getD i 0 := by
+    intro i hi
+    by_cases hw : s ≤ i ∧ i < s + m
+    · have hr : (List.range m).getD (i - s) 0 = i - s := by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_range (by omega)]
+        rfl
+      rw [if_pos hw, hr, show s + (i - s) = i from by omega]
+    · rw [if_neg hw]
+  obtain ⟨hUval, hUlen, hUspec⟩ := local_embed n s m o hsm' hinc V (List.range m) o
+    (List.Perm.refl _) holen hinit hVval
+  have hUfold : (V.map (shf s)).foldl reverseBlock o = reverseBlock o ⟨s, m⟩ := by
+    apply ext_getD hUlen (by rw [(reverseBlock_perm o ⟨s, m⟩).length_eq]; exact holen)
+    intro i hi
+    have e1 : (if (⟨s, m⟩ : Crossing).startSlot ≤ i ∧
+        i < (⟨s, m⟩ : Crossing).startSlot + (⟨s, m⟩ : Crossing).width
+        then o.getD (2 * (⟨s, m⟩ : Crossing).startSlot + (⟨s, m⟩ : Crossing).width - 1 - i) 0
+        else o.getD i 0) =
+        (if s ≤ i ∧ i < s + m then o.getD (2 * s + m - 1 - i) 0 else o.getD i 0) := rfl
+    rw [hUspec i hi, reverseBlock_getD o ⟨s, m⟩ holen hsm hi, e1, hVfold]
+    by_cases hw : s ≤ i ∧ i < s + m
+    · have hr : (List.range m).reverse.getD (i - s) 0 = m - 1 - (i - s) := by
+        rw [List.getD_eq_getElem?_getD,
+          List.getElem?_reverse (by rw [List.length_range]; omega),
+          List.length_range, List.getElem?_range (by omega)]
+        rfl
+      rw [if_pos hw, if_pos hw, hr,
+        show s + (m - 1 - (i - s)) = 2 * s + m - 1 - i from by omega]
+    · rw [if_neg hw, if_neg hw]
+  rw [hUfold]
+  exact ⟨⟨⟨hpre, hUval⟩, hpost⟩, hfold⟩
+
+/-! ### Section 7: a checker for small local words -/
+
+def okB (n : ℕ) (o : List ℕ) (c : Crossing) : Bool :=
+  decide (2 ≤ c.width) && decide (c.startSlot + c.width ≤ n) &&
+    (List.range c.width).all (fun i => (List.range c.width).all (fun j =>
+      decide (i < j → o.getD (c.startSlot + i) 0 < o.getD (c.startSlot + j) 0)))
+
+def validB (n : ℕ) : List ℕ → List Crossing → Bool
+  | _, [] => true
+  | o, c :: w => okB n o c && validB n (reverseBlock o c) w
+
+lemma okB_ok {n : ℕ} {o : List ℕ} {c : Crossing} (h : okB n o c = true) : OkN n o c := by
+  unfold okB at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  unfold OkN
+  refine ⟨h1, h2, fun a b ha hab hb => ?_⟩
+  have hab' := h3 (a - c.startSlot) (by omega) (b - c.startSlot) (by omega) (by omega)
+  have ea : c.startSlot + (a - c.startSlot) = a := by omega
+  have eb : c.startSlot + (b - c.startSlot) = b := by omega
+  rw [ea, eb] at hab'
+  exact hab'
+
+lemma validB_valid {n : ℕ} : ∀ (w : List Crossing) (o : List ℕ),
+    validB n o w = true → ValidN n o w := by
+  intro w
+  induction w with
+  | nil =>
+    intro o _
+    trivial
+  | cons c w ih =>
+    intro o h
+    have h' : (okB n o c && validB n (reverseBlock o c) w) = true := h
+    rw [Bool.and_eq_true] at h'
+    exact (validN_cons n o c w).mpr ⟨okB_ok h'.1, ih _ h'.2⟩
+
+/-! ### Section 8: the local word for a crossing of five wires -/
+
+def pent : List Crossing :=
+  [⟨0, 2⟩, ⟨2, 2⟩, ⟨1, 2⟩, ⟨0, 2⟩, ⟨2, 2⟩, ⟨3, 2⟩, ⟨2, 2⟩, ⟨1, 2⟩, ⟨0, 2⟩, ⟨2, 2⟩]
+
+lemma pent_complete : Complete 5 pent :=
+  (complete_iff 5 pent).mpr ⟨validB_valid pent (List.range 5) (by decide), by decide⟩
+
+lemma pent_cert : Cert 5 pent := by
+  unfold Cert
+  decide
+
+/-! ### Section 9: the local word for a crossing of six or more wires -/
+
+def zig : ℕ → List Crossing
+  | 0 => []
+  | t + 1 => zig t ++ [⟨t + 4, 2⟩, ⟨t + 3, 2⟩]
+
+def p0 : List Crossing := [⟨0, 2⟩, ⟨2, 2⟩, ⟨1, 2⟩, ⟨2, 3⟩]
+
+def fam (t : ℕ) : List Crossing := p0 ++ zig (t + 1) ++ [⟨0, t + 4⟩, ⟨t + 3, 2⟩]
+
+def Desc (n : ℕ) (o : List ℕ) (f : ℕ → ℕ) : Prop :=
+  o.length = n ∧ ∀ i, i < n → o.getD i 0 = f i
+
+lemma desc_range (n : ℕ) : Desc n (List.range n) (fun i => i) := by
+  unfold Desc
+  refine ⟨by simp, fun i hi => ?_⟩
+  rw [List.getD_eq_getElem?_getD, List.getElem?_range hi]
   rfl
 
-private lemma reverseBlock_prefix (xs B : List ℕ) :
-    reverseBlock (xs ++ B) ⟨0, xs.length⟩ = xs.reverse ++ B := by
-  unfold reverseBlock
-  dsimp only
-  simp
+lemma desc_congr {n : ℕ} {o : List ℕ} {f f' : ℕ → ℕ} (hd : Desc n o f)
+    (h : ∀ i, i < n → f i = f' i) : Desc n o f' := by
+  unfold Desc at hd ⊢
+  exact ⟨hd.1, fun i hi => (hd.2 i hi).trans (h i hi)⟩
 
-/-! ### Part 2: Exact Symbolic Trace of `rep c` -/
+lemma desc_step (n s w : ℕ) (o : List ℕ) (f : ℕ → ℕ) (hd : Desc n o f) (hw : 2 ≤ w)
+    (hb : s + w ≤ n) (hmono : ∀ a b, s ≤ a → a < b → b < s + w → f a < f b) :
+    OkN n o ⟨s, w⟩ ∧ Desc n (reverseBlock o ⟨s, w⟩)
+      (fun i => if s ≤ i ∧ i < s + w then f (2 * s + w - 1 - i) else f i) := by
+  unfold Desc at hd
+  obtain ⟨hlen, hf⟩ := hd
+  unfold OkN Desc
+  refine ⟨⟨hw, hb, fun a b ha hab hbb => ?_⟩, ?_, fun i hi => ?_⟩
+  · have ha' : s ≤ a := ha
+    have hbb' : b < s + w := hbb
+    rw [hf a (by omega), hf b (by omega)]
+    exact hmono a b ha' hab hbb'
+  · rw [(reverseBlock_perm o ⟨s, w⟩).length_eq]
+    exact hlen
+  · show (reverseBlock o ⟨s, w⟩).getD i 0 =
+      if s ≤ i ∧ i < s + w then f (2 * s + w - 1 - i) else f i
+    have e1 : (if (⟨s, w⟩ : Crossing).startSlot ≤ i ∧
+        i < (⟨s, w⟩ : Crossing).startSlot + (⟨s, w⟩ : Crossing).width
+        then o.getD (2 * (⟨s, w⟩ : Crossing).startSlot + (⟨s, w⟩ : Crossing).width - 1 - i) 0
+        else o.getD i 0) =
+        (if s ≤ i ∧ i < s + w then o.getD (2 * s + w - 1 - i) 0 else o.getD i 0) := rfl
+    rw [reverseBlock_getD o ⟨s, w⟩ hlen hb hi, e1]
+    by_cases h : s ≤ i ∧ i < s + w
+    · rw [if_pos h, if_pos h, hf _ (by omega)]
+    · rw [if_neg h, if_neg h, hf i hi]
 
-private def stateAfter (c : ℕ) (xs : List ℕ) (y z u : ℕ) (t : ℕ) : List ℕ :=
-  if t = 0 then xs ++ [y, z, u]
-  else if t = 1 then xs.reverse ++ [y, z, u]
-  else if t = 2 then xs.reverse ++ [z, y, u]
-  else if t = 3 then xs.reverse.take (c - 1) ++ [z, xs.getD 0 0, y, u]
-  else if t = 4 then xs.reverse.take (c - 1) ++ [z, y, xs.getD 0 0, u]
-  else if t = 5 then xs.reverse.take (c - 1) ++ [z, y, u, xs.getD 0 0]
-  else if t < 3 * c + 4 then
-    let m := (t - 6) / 3
-    let r := (t - 6) % 3
-    let k := c - 1 - m
-    if r = 0 then xs.reverse.take k ++ [z, u, y] ++ xs.reverse.drop k
-    else if r = 1 then xs.reverse.take (k - 1) ++ [z, xs.reverse.getD (k - 1) 0, u, y] ++ xs.reverse.drop k
-    else xs.reverse.take (k - 1) ++ [z, u, xs.reverse.getD (k - 1) 0, y] ++ xs.reverse.drop k
-  else [u, z, y] ++ xs.reverse
+def ordF (j i : ℕ) : ℕ :=
+  if i = 0 then 1 else if i ≤ j + 2 then i + 2 else if i = j + 3 then 2
+  else if i = j + 4 then 0 else i
 
-private lemma take_append_getD_drop (L : List ℕ) (i : ℕ) (hi : i < L.length) :
-    L.take i ++ [L.getD i 0] ++ L.drop (i + 1) = L := by
-  have hget : L.getD i 0 = L[i] := by simp [List.getD_eq_getElem?_getD, hi]
-  rw [hget]
-  simp
+lemma ordF_zero (j x : ℕ) (h : x = 0) : ordF j x = 1 := by
+  unfold ordF
+  rw [if_pos h]
 
-private lemma take_split_last (L : List ℕ) (k : ℕ) (hk1 : 1 ≤ k) (hk : k ≤ L.length) :
-    L.take k = L.take (k - 1) ++ [L.getD (k - 1) 0] := by
-  have hlt : k - 1 < L.length := by omega
-  have hget : L.getD (k - 1) 0 = L[k - 1] := by simp [List.getD_eq_getElem?_getD, hlt]
-  rw [hget]
-  conv_lhs => rw [show k = (k - 1) + 1 by omega]
-  exact List.take_succ_eq_append_getElem hlt
+lemma ordF_low (j x : ℕ) (h1 : 1 ≤ x) (h2 : x ≤ j + 2) : ordF j x = x + 2 := by
+  unfold ordF
+  rw [if_neg (show ¬ (x = 0) by omega), if_pos h2]
 
-private lemma drop_split_head (L : List ℕ) (k : ℕ) (hk1 : 1 ≤ k) (hk : k ≤ L.length) :
-    L.drop (k - 1) = L.getD (k - 1) 0 :: L.drop k := by
-  have hlt : k - 1 < L.length := by omega
-  have hget : L.getD (k - 1) 0 = L[k - 1] := by simp [List.getD_eq_getElem?_getD, hlt]
-  rw [hget, ← List.cons_getElem_drop_succ (h := hlt), show k - 1 + 1 = k by omega]
+lemma ordF_a (j x : ℕ) (h : x = j + 3) : ordF j x = 2 := by
+  unfold ordF
+  rw [if_neg (show ¬ (x = 0) by omega), if_neg (show ¬ (x ≤ j + 2) by omega), if_pos h]
 
-private lemma rev_getD_eq (xs : List ℕ) {i : ℕ} (hi : i < xs.length) :
-    xs.reverse.getD i 0 = xs.getD (xs.length - 1 - i) 0 := by
-  have hlt1 : i < xs.reverse.length := by simp [hi]
-  have hlt2 : xs.length - 1 - i < xs.length := by omega
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
-      List.getElem?_eq_getElem hlt1, List.getElem?_eq_getElem hlt2]
-  simp only [Option.getD_some, List.getElem_reverse]
+lemma ordF_b (j x : ℕ) (h : x = j + 4) : ordF j x = 0 := by
+  unfold ordF
+  rw [if_neg (show ¬ (x = 0) by omega), if_neg (show ¬ (x ≤ j + 2) by omega),
+    if_neg (show ¬ (x = j + 3) by omega), if_pos h]
 
-private lemma getD_append_two (A B : List ℕ) (p q : ℕ) :
-    (A ++ [p, q] ++ B).getD A.length 0 = p ∧
-    (A ++ [p, q] ++ B).getD (A.length + 1) 0 = q := by
-  have h1 : A.length < (A ++ [p, q] ++ B).length := by simp
-  have h2 : A.length + 1 < (A ++ [p, q] ++ B).length := by simp
-  constructor
-  · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h1]
-    simp only [Option.getD_some, List.append_assoc]
-    rw [List.getElem_append_right (by omega)]; simp
-  · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2]
-    simp only [Option.getD_some, List.append_assoc]
-    rw [List.getElem_append_right (by omega)]; simp
+lemma ordF_high (j x : ℕ) (h : j + 5 ≤ x) : ordF j x = x := by
+  unfold ordF
+  rw [if_neg (show ¬ (x = 0) by omega), if_neg (show ¬ (x ≤ j + 2) by omega),
+    if_neg (show ¬ (x = j + 3) by omega), if_neg (show ¬ (x = j + 4) by omega)]
 
-private lemma stateAfter_step {c : ℕ} (hc : 2 ≤ c) {xs : List ℕ} (hxs : xs.length = c)
-    {y z u : ℕ}
-    (hinc_xs : ∀ a b : ℕ, a < b → b < c → xs.getD a 0 < xs.getD b 0)
-    (hxs_y : ∀ a : ℕ, a < c → xs.getD a 0 < y)
-    (hyz : y < z) (hzu : z < u)
-    {t : ℕ} (ht : t < 3 * c + 4) :
-    reverseBlock (stateAfter c xs y z u t) (repAt c t) = stateAfter c xs y z u (t + 1) ∧
-    (∀ a b : ℕ, (repAt c t).startSlot ≤ a → a < b → b < (repAt c t).startSlot + (repAt c t).width →
-      (stateAfter c xs y z u t).getD a 0 < (stateAfter c xs y z u t).getD b 0) := by
-  have hrev_len : xs.reverse.length = c := by simp [hxs]
-  have hrev_last : xs.reverse = xs.reverse.take (c - 1) ++ [xs.getD 0 0] := by
-    have h1 := take_split_last xs.reverse c (by omega) (by omega)
-    rw [List.take_of_length_le (by omega)] at h1
-    have h2 : xs.reverse.getD (c - 1) 0 = xs.getD 0 0 := by
-      rw [rev_getD_eq xs (by omega), hxs, Nat.sub_self]
-    rw [h2] at h1
-    exact h1
-  have hrev_drop : xs.reverse.drop (c - 1) = [xs.getD 0 0] := by
-    have h1 := drop_split_head xs.reverse c (by omega) (by omega)
-    have hnil : xs.reverse.drop c = [] := List.drop_eq_nil_of_le (by omega)
-    rw [hnil] at h1
-    have h2 : xs.reverse.getD (c - 1) 0 = xs.getD 0 0 := by
-      rw [rev_getD_eq xs (by omega), hxs, Nat.sub_self]
-    rw [h2] at h1
-    exact h1
-  have htake_len : (xs.reverse.take (c - 1)).length = c - 1 := by simp [hrev_len]
-  by_cases ht0 : t = 0
-  · subst ht0
-    simp only [stateAfter, repAt, ↓reduceIte, one_ne_zero, Nat.zero_add]
-    constructor
-    · rw [← hxs]; exact reverseBlock_prefix xs [y, z, u]
-    · intro a b _ hab hb
-      have ha' : a < xs.length := by omega
-      have hb' : b < xs.length := by omega
-      simp only [List.getD_eq_getElem?_getD,
-        List.getElem?_append_left ha', List.getElem?_append_left hb']
-      simpa [List.getD_eq_getElem?_getD] using hinc_xs a b hab hb
-  · by_cases ht1 : t = 1
-    · subst ht1
-      simp only [stateAfter, repAt, ↓reduceIte, Nat.reduceEqDiff, Nat.reduceAdd]
-      constructor
-      · have h := reverseBlock_two xs.reverse [u] y z
-        simpa [hrev_len, List.append_assoc] using h
-      · intro a b ha hab hb
-        have ha' : a = xs.reverse.length := by omega
-        have hb' : b = xs.reverse.length + 1 := by omega
-        rw [ha', hb']
-        have heq : xs.reverse ++ [y, z, u] = xs.reverse ++ [y, z] ++ [u] := by simp [List.append_assoc]
-        have hgd := getD_append_two xs.reverse [u] y z
-        rw [heq, hgd.1, hgd.2]; exact hyz
-    · by_cases ht2 : t = 2
-      · subst ht2
-        simp only [stateAfter, repAt, ↓reduceIte, Nat.reduceEqDiff, Nat.reduceAdd]
-        constructor
-        · have h := reverseBlock_two (xs.reverse.take (c - 1)) [y, u] (xs.getD 0 0) z
-          rw [htake_len] at h
-          have heq : xs.reverse ++ [z, y, u] = xs.reverse.take (c - 1) ++ [xs.getD 0 0, z] ++ [y, u] := by
-            conv_lhs => rw [hrev_last]
-            simp [List.append_assoc]
-          rw [heq]; simpa [List.append_assoc] using h
-        · intro a b ha hab hb
-          have ha' : a = (xs.reverse.take (c - 1)).length := by omega
-          have hb' : b = (xs.reverse.take (c - 1)).length + 1 := by omega
-          have heq : xs.reverse ++ [z, y, u] = xs.reverse.take (c - 1) ++ [xs.getD 0 0, z] ++ [y, u] := by
-            conv_lhs => rw [hrev_last]
-            simp [List.append_assoc]
-          rw [heq, ha', hb']
-          have hgd := getD_append_two (xs.reverse.take (c - 1)) [y, u] (xs.getD 0 0) z
-          rw [hgd.1, hgd.2]
-          exact (hxs_y 0 (by omega)).trans hyz
-      · by_cases ht3 : t = 3
-        · subst ht3
-          simp only [stateAfter, repAt, ↓reduceIte, Nat.reduceEqDiff, Nat.reduceAdd]
-          constructor
-          · have h := reverseBlock_two (xs.reverse.take (c - 1) ++ [z]) [u] (xs.getD 0 0) y
-            have hlen : (xs.reverse.take (c - 1) ++ [z]).length = c := by simp [htake_len]; omega
-            rw [hlen] at h
-            simpa [List.append_assoc] using h
-          · intro a b ha hab hb
-            have hlen : (xs.reverse.take (c - 1) ++ [z]).length = c := by simp [htake_len]; omega
-            have ha' : a = (xs.reverse.take (c - 1) ++ [z]).length := by omega
-            have hb' : b = (xs.reverse.take (c - 1) ++ [z]).length + 1 := by omega
-            have heq : xs.reverse.take (c - 1) ++ [z, xs.getD 0 0, y, u] =
-                (xs.reverse.take (c - 1) ++ [z]) ++ [xs.getD 0 0, y] ++ [u] := by simp [List.append_assoc]
-            rw [heq, ha', hb']
-            have hgd := getD_append_two (xs.reverse.take (c - 1) ++ [z]) [u] (xs.getD 0 0) y
-            rw [hgd.1, hgd.2]
-            exact hxs_y 0 (by omega)
-        · by_cases ht4 : t = 4
-          · subst ht4
-            simp only [stateAfter, repAt, ↓reduceIte, Nat.reduceEqDiff, Nat.reduceAdd]
-            constructor
-            · have h := reverseBlock_two (xs.reverse.take (c - 1) ++ [z, y]) [] (xs.getD 0 0) u
-              have hlen : (xs.reverse.take (c - 1) ++ [z, y]).length = c + 1 := by simp [htake_len]; omega
-              rw [hlen] at h
-              simpa [List.append_assoc] using h
-            · intro a b ha hab hb
-              have hlen : (xs.reverse.take (c - 1) ++ [z, y]).length = c + 1 := by simp [htake_len]; omega
-              have ha' : a = (xs.reverse.take (c - 1) ++ [z, y]).length := by omega
-              have hb' : b = (xs.reverse.take (c - 1) ++ [z, y]).length + 1 := by omega
-              have heq : xs.reverse.take (c - 1) ++ [z, y, xs.getD 0 0, u] =
-                  (xs.reverse.take (c - 1) ++ [z, y]) ++ [xs.getD 0 0, u] ++ [] := by simp [List.append_assoc]
-              rw [heq, ha', hb']
-              have hgd := getD_append_two (xs.reverse.take (c - 1) ++ [z, y]) [] (xs.getD 0 0) u
-              rw [hgd.1, hgd.2]
-              exact ((hxs_y 0 (by omega)).trans hyz).trans hzu
-          · by_cases ht5 : t = 5
-            · subst ht5
-              simp only [stateAfter, repAt, ↓reduceIte, Nat.reduceEqDiff, Nat.reduceAdd,
-                show (6 : ℕ) < 3 * c + 4 by omega, Nat.sub_self, Nat.zero_div, Nat.zero_mod,
-                Nat.sub_zero, hrev_drop]
-              constructor
-              · have h := reverseBlock_two (xs.reverse.take (c - 1) ++ [z]) [xs.getD 0 0] y u
-                have hlen : (xs.reverse.take (c - 1) ++ [z]).length = c := by simp [htake_len]; omega
-                rw [hlen] at h
-                simpa [List.append_assoc] using h
-              · intro a b ha hab hb
-                have hlen : (xs.reverse.take (c - 1) ++ [z]).length = c := by simp [htake_len]; omega
-                have ha' : a = (xs.reverse.take (c - 1) ++ [z]).length := by omega
-                have hb' : b = (xs.reverse.take (c - 1) ++ [z]).length + 1 := by omega
-                have heq : xs.reverse.take (c - 1) ++ [z, y, u, xs.getD 0 0] =
-                    (xs.reverse.take (c - 1) ++ [z]) ++ [y, u] ++ [xs.getD 0 0] := by simp [List.append_assoc]
-                rw [heq, ha', hb']
-                have hgd := getD_append_two (xs.reverse.take (c - 1) ++ [z]) [xs.getD 0 0] y u
-                rw [hgd.1, hgd.2]
-                exact hyz.trans hzu
-            · by_cases ht_last : t = 3 * c + 3
-              · subst ht_last
-                have hdiv : (3 * c + 3 - 6) / 3 = c - 1 := by omega
-                have hmod : (3 * c + 3 - 6) % 3 = 0 := by omega
-                have hk0 : c - 1 - (c - 1) = 0 := Nat.sub_self _
-                rw [repAt_last hc]
-                have hne : ¬ (3 * c + 3 = 0) ∧ ¬ (3 * c + 3 = 1) ∧ ¬ (3 * c + 3 = 2) ∧
-                    ¬ (3 * c + 3 = 3) ∧ ¬ (3 * c + 3 = 4) ∧ ¬ (3 * c + 3 = 5) := by omega
-                simp only [stateAfter, hne.1, hne.2.1, hne.2.2.1, hne.2.2.2.1, hne.2.2.2.2.1,
-                  hne.2.2.2.2.2, show 3 * c + 3 < 3 * c + 4 by omega, hdiv, hmod, hk0,
-                  ↓reduceIte, List.take_zero, List.drop_zero, List.nil_append,
-                  show ¬ (3 * c + 3 + 1 = 0) by omega, show ¬ (3 * c + 3 + 1 = 1) by omega,
-                  show ¬ (3 * c + 3 + 1 = 2) by omega, show ¬ (3 * c + 3 + 1 = 3) by omega,
-                  show ¬ (3 * c + 3 + 1 = 4) by omega, show ¬ (3 * c + 3 + 1 = 5) by omega,
-                  show ¬ (3 * c + 3 + 1 < 3 * c + 4) by omega]
-                constructor
-                · have h := reverseBlock_two [] (y :: xs.reverse) z u
-                  simpa [List.append_assoc] using h
-                · intro a b ha hab hb
-                  have ha' : a = ([] : List ℕ).length := by simp; omega
-                  have hb' : b = ([] : List ℕ).length + 1 := by simp; omega
-                  have heq : [z, u, y] ++ xs.reverse = [] ++ [z, u] ++ (y :: xs.reverse) := rfl
-                  rw [heq, ha', hb']
-                  have hgd := getD_append_two [] (y :: xs.reverse) z u
-                  rw [hgd.1, hgd.2]; exact hzu
-              · -- Loop body: 6 ≤ t < 3 * c + 3
-                have ht_ge6 : 6 ≤ t := by omega
-                have ht_lt : t < 3 * c + 3 := by omega
-                set m := (t - 6) / 3 with hm_def
-                set r := (t - 6) % 3 with hr_def
-                set k := c - 1 - m with hk_def
-                have hm_lt : m < c - 1 := by omega
-                have hk_ge1 : 1 ≤ k := by omega
-                have hk_le : k ≤ xs.reverse.length := by omega
-                have ha_lt_y : xs.reverse.getD (k - 1) 0 < y := by
-                  rw [rev_getD_eq xs (by omega)]
-                  exact hxs_y _ (by omega)
-                have hne_t : t ≠ 0 ∧ t ≠ 1 ∧ t ≠ 2 ∧ t ≠ 3 ∧ t ≠ 4 ∧ t ≠ 5 := by omega
-                have hne_t1 : t + 1 ≠ 0 ∧ t + 1 ≠ 1 ∧ t + 1 ≠ 2 ∧ t + 1 ≠ 3 ∧ t + 1 ≠ 4 ∧ t + 1 ≠ 5 := by omega
-                have hlt_t1 : t + 1 < 3 * c + 4 := by omega
-                have htk_len : (xs.reverse.take (k - 1)).length = k - 1 := by simp [hrev_len]; omega
-                rw [repAt_ge6 ht_ge6 ht_lt]
-                have hmod3 : r = 0 ∨ r = 1 ∨ r = 2 := by omega
-                rcases hmod3 with hr0 | hr1 | hr2
-                · -- r = 0 -> r = 1 (same m)
-                  have hm1 : (t + 1 - 6) / 3 = m := by omega
-                  have hr1' : (t + 1 - 6) % 3 = 1 := by omega
-                  simp only [stateAfter, hne_t.1, hne_t.2.1, hne_t.2.2.1, hne_t.2.2.2.1,
-                    hne_t.2.2.2.2.1, hne_t.2.2.2.2.2, hne_t1.1, hne_t1.2.1, hne_t1.2.2.1,
-                    hne_t1.2.2.2.1, hne_t1.2.2.2.2.1, hne_t1.2.2.2.2.2, ht, hlt_t1,
-                    ← hm_def, ← hr_def, ← hk_def, hr0, hm1, hr1', ↓reduceIte, one_ne_zero]
-                  have heq_st : xs.reverse.take k ++ [z, u, y] ++ xs.reverse.drop k =
-                      xs.reverse.take (k - 1) ++ [xs.reverse.getD (k - 1) 0, z] ++ ([u, y] ++ xs.reverse.drop k) := by
-                    rw [take_split_last xs.reverse k hk_ge1 hk_le]
-                    simp [List.append_assoc]
-                  have hslot : c - 2 - m + 0 = (xs.reverse.take (k - 1)).length := by omega
-                  constructor
-                  · rw [heq_st, hslot, reverseBlock_two]; simp [List.append_assoc]
-                  · intro a b ha hab hb
-                    have ha' : a = (xs.reverse.take (k - 1)).length := by omega
-                    have hb' : b = (xs.reverse.take (k - 1)).length + 1 := by omega
-                    rw [heq_st, ha', hb']
-                    have hgd := getD_append_two (xs.reverse.take (k - 1)) ([u, y] ++ xs.reverse.drop k)
-                      (xs.reverse.getD (k - 1) 0) z
-                    rw [hgd.1, hgd.2]; exact ha_lt_y.trans hyz
-                · -- r = 1 -> r = 2 (same m)
-                  have hm1 : (t + 1 - 6) / 3 = m := by omega
-                  have hr2' : (t + 1 - 6) % 3 = 2 := by omega
-                  simp only [stateAfter, hne_t.1, hne_t.2.1, hne_t.2.2.1, hne_t.2.2.2.1,
-                    hne_t.2.2.2.2.1, hne_t.2.2.2.2.2, hne_t1.1, hne_t1.2.1, hne_t1.2.2.1,
-                    hne_t1.2.2.2.1, hne_t1.2.2.2.2.1, hne_t1.2.2.2.2.2, ht, hlt_t1,
-                    ← hm_def, ← hr_def, ← hk_def, hr1, hm1, hr2', ↓reduceIte, Nat.reduceEqDiff]
-                  have heq_st : xs.reverse.take (k - 1) ++ [z, xs.reverse.getD (k - 1) 0, u, y] ++ xs.reverse.drop k =
-                      (xs.reverse.take (k - 1) ++ [z]) ++ [xs.reverse.getD (k - 1) 0, u] ++ ([y] ++ xs.reverse.drop k) := by
-                    simp [List.append_assoc]
-                  have hslot : c - 2 - m + 1 = (xs.reverse.take (k - 1) ++ [z]).length := by simp [htk_len]; omega
-                  constructor
-                  · rw [heq_st, hslot, reverseBlock_two]; simp [List.append_assoc]
-                  · intro a b ha hab hb
-                    have ha' : a = (xs.reverse.take (k - 1) ++ [z]).length := by omega
-                    have hb' : b = (xs.reverse.take (k - 1) ++ [z]).length + 1 := by omega
-                    rw [heq_st, ha', hb']
-                    have hgd := getD_append_two (xs.reverse.take (k - 1) ++ [z]) ([y] ++ xs.reverse.drop k)
-                      (xs.reverse.getD (k - 1) 0) u
-                    rw [hgd.1, hgd.2]; exact (ha_lt_y.trans hyz).trans hzu
-                · -- r = 2 -> m + 1, r = 0
-                  have hm1 : (t + 1 - 6) / 3 = m + 1 := by omega
-                  have hr0' : (t + 1 - 6) % 3 = 0 := by omega
-                  have hk1 : c - 1 - (m + 1) = k - 1 := by omega
-                  simp only [stateAfter, hne_t.1, hne_t.2.1, hne_t.2.2.1, hne_t.2.2.2.1,
-                    hne_t.2.2.2.2.1, hne_t.2.2.2.2.2, hne_t1.1, hne_t1.2.1, hne_t1.2.2.1,
-                    hne_t1.2.2.2.1, hne_t1.2.2.2.2.1, hne_t1.2.2.2.2.2, ht, hlt_t1,
-                    ← hm_def, ← hr_def, ← hk_def, hr2, hm1, hr0', hk1, ↓reduceIte, Nat.reduceEqDiff]
-                  have heq_st : xs.reverse.take (k - 1) ++ [z, u, xs.reverse.getD (k - 1) 0, y] ++ xs.reverse.drop k =
-                      (xs.reverse.take (k - 1) ++ [z, u]) ++ [xs.reverse.getD (k - 1) 0, y] ++ xs.reverse.drop k := by
-                    simp [List.append_assoc]
-                  have hslot : c - 2 - m + 2 = (xs.reverse.take (k - 1) ++ [z, u]).length := by simp [htk_len]; omega
-                  constructor
-                  · rw [heq_st, hslot, reverseBlock_two, drop_split_head xs.reverse k hk_ge1 hk_le]
-                    simp [List.append_assoc]
-                  · intro a b ha hab hb
-                    have ha' : a = (xs.reverse.take (k - 1) ++ [z, u]).length := by omega
-                    have hb' : b = (xs.reverse.take (k - 1) ++ [z, u]).length + 1 := by omega
-                    rw [heq_st, ha', hb']
-                    have hgd := getD_append_two (xs.reverse.take (k - 1) ++ [z, u]) (xs.reverse.drop k)
-                      (xs.reverse.getD (k - 1) 0) y
-                    rw [hgd.1, hgd.2]; exact ha_lt_y
+lemma p0_spec (n : ℕ) (hn : 5 ≤ n) :
+    ValidN n (List.range n) p0 ∧ Desc n (p0.foldl reverseBlock (List.range n)) (ordF 0) := by
+  obtain ⟨k1, d1⟩ := desc_step n 0 2 _ _ (desc_range n) (le_refl 2) (by omega)
+    (by intro a b _ h2 _; exact h2)
+  obtain ⟨k2, d2⟩ := desc_step n 2 2 _ _ d1 (le_refl 2) (by omega)
+    (by intro a b h1 h2 h3; split_ifs <;> omega)
+  obtain ⟨k3, d3⟩ := desc_step n 1 2 _ _ d2 (le_refl 2) (by omega)
+    (by intro a b h1 h2 h3; split_ifs <;> omega)
+  obtain ⟨k4, d4⟩ := desc_step n 2 3 _ _ d3 (by omega) (by omega)
+    (by intro a b h1 h2 h3; split_ifs <;> omega)
+  refine ⟨(validN_cons _ _ _ _).mpr ⟨k1, (validN_cons _ _ _ _).mpr ⟨k2,
+    (validN_cons _ _ _ _).mpr ⟨k3, (validN_cons _ _ _ _).mpr ⟨k4, trivial⟩⟩⟩⟩, ?_⟩
+  refine desc_congr d4 ?_
+  intro i hi
+  unfold ordF
+  split_ifs <;> omega
 
-private lemma foldl_rep_take {c : ℕ} (hc : 2 ≤ c) {xs : List ℕ} (hxs : xs.length = c)
-    {y z u : ℕ}
-    (hinc_xs : ∀ a b : ℕ, a < b → b < c → xs.getD a 0 < xs.getD b 0)
-    (hxs_y : ∀ a : ℕ, a < c → xs.getD a 0 < y)
-    (hyz : y < z) (hzu : z < u) :
-    ∀ t : ℕ, t ≤ 3 * c + 4 →
-      ((rep c).take t).foldl reverseBlock (xs ++ [y, z, u]) = stateAfter c xs y z u t := by
+lemma zig_spec (n : ℕ) : ∀ j : ℕ, j + 5 ≤ n →
+    ValidN n (List.range n) (p0 ++ zig j) ∧
+      Desc n ((p0 ++ zig j).foldl reverseBlock (List.range n)) (ordF j) := by
+  intro j
+  induction j with
+  | zero =>
+    intro hn
+    have e : p0 ++ zig 0 = p0 := List.append_nil p0
+    rw [e]
+    exact p0_spec n (by omega)
+  | succ j ih =>
+    intro hn
+    obtain ⟨hv, hd⟩ := ih (by omega)
+    have hz : p0 ++ zig (j + 1) = (p0 ++ zig j) ++ [⟨j + 4, 2⟩, ⟨j + 3, 2⟩] :=
+      (List.append_assoc p0 (zig j) [⟨j + 4, 2⟩, ⟨j + 3, 2⟩]).symm
+    rw [hz, validN_append,
+      List.foldl_append (l := p0 ++ zig j) (l' := [⟨j + 4, 2⟩, ⟨j + 3, 2⟩])]
+    obtain ⟨k1, d1⟩ := desc_step n (j + 4) 2 _ _ hd (le_refl 2) (by omega)
+      (by intro a b h1 h2 h3; unfold ordF; split_ifs <;> omega)
+    obtain ⟨k2, d2⟩ := desc_step n (j + 3) 2 _ _ d1 (le_refl 2) (by omega)
+      (by intro a b h1 h2 h3; unfold ordF; split_ifs <;> omega)
+    refine ⟨⟨hv, (validN_cons _ _ _ _).mpr ⟨k1, (validN_cons _ _ _ _).mpr ⟨k2, trivial⟩⟩⟩, ?_⟩
+    refine desc_congr d2 ?_
+    intro i hi
+    show (if j + 3 ≤ i ∧ i < j + 3 + 2 then
+        (if j + 4 ≤ 2 * (j + 3) + 2 - 1 - i ∧ 2 * (j + 3) + 2 - 1 - i < j + 4 + 2
+          then ordF j (2 * (j + 4) + 2 - 1 - (2 * (j + 3) + 2 - 1 - i))
+          else ordF j (2 * (j + 3) + 2 - 1 - i))
+      else (if j + 4 ≤ i ∧ i < j + 4 + 2 then ordF j (2 * (j + 4) + 2 - 1 - i)
+        else ordF j i)) = ordF (j + 1) i
+    rcases (by omega : i = j + 3 ∨ i = j + 4 ∨ i = j + 5 ∨ i ≤ j + 2 ∨ j + 6 ≤ i) with
+      h | h | h | h | h
+    · rw [if_pos (by omega), if_pos (by omega), ordF_high j _ (by omega),
+        ordF_low (j + 1) _ (by omega) (by omega)]
+      omega
+    · rw [if_pos (by omega), if_neg (by omega), ordF_a j _ (by omega),
+        ordF_a (j + 1) _ (by omega)]
+    · rw [if_neg (by omega), if_pos (by omega), ordF_b j _ (by omega),
+        ordF_b (j + 1) _ (by omega)]
+    · rw [if_neg (by omega), if_neg (by omega)]
+      rcases Nat.eq_zero_or_pos i with h0 | h0
+      · rw [ordF_zero j i h0, ordF_zero (j + 1) i h0]
+      · rw [ordF_low j i (by omega) (by omega), ordF_low (j + 1) i (by omega) (by omega)]
+    · rw [if_neg (by omega), if_neg (by omega), ordF_high j i (by omega),
+        ordF_high (j + 1) i (by omega)]
+
+lemma fam_complete (t : ℕ) : Complete (t + 6) (fam t) := by
+  rw [complete_iff]
+  obtain ⟨hv, hd⟩ := zig_spec (t + 6) (t + 1) (by omega)
+  obtain ⟨k1, d1⟩ := desc_step (t + 6) 0 (t + 4) _ _ hd (by omega) (by omega)
+    (by intro a b h1 h2 h3; unfold ordF; split_ifs <;> omega)
+  obtain ⟨k2, d2⟩ := desc_step (t + 6) (t + 3) 2 _ _ d1 (le_refl 2) (by omega)
+    (by intro a b h1 h2 h3; unfold ordF; split_ifs <;> omega)
+  have hfam : fam t = (p0 ++ zig (t + 1)) ++ [⟨0, t + 4⟩, ⟨t + 3, 2⟩] := rfl
+  rw [hfam, validN_append,
+    List.foldl_append (l := p0 ++ zig (t + 1)) (l' := [⟨0, t + 4⟩, ⟨t + 3, 2⟩])]
+  refine ⟨⟨hv, (validN_cons _ _ _ _).mpr ⟨k1, (validN_cons _ _ _ _).mpr ⟨k2, trivial⟩⟩⟩, ?_⟩
+  unfold Desc at d2
+  show reverseBlock (reverseBlock (List.foldl reverseBlock (List.range (t + 6))
+    (p0 ++ zig (t + 1))) ⟨0, t + 4⟩) ⟨t + 3, 2⟩ = (List.range (t + 6)).reverse
+  apply ext_getD d2.1 (by simp)
+  intro i hi
+  have hrev : (List.range (t + 6)).reverse.getD i 0 = t + 6 - 1 - i := by
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_reverse (by rw [List.length_range]; exact hi),
+      List.length_range, List.getElem?_range (by omega)]
+    rfl
+  rw [hrev, d2.2 i hi]
+  unfold ordF
+  (try dsimp only)
+  split_ifs <;> omega
+
+/-! ### Section 10: the accounting of the family, by induction on the width -/
+
+lemma stp_mk_none {g a w : ℕ} (h1 : ¬ (a ≤ g ∧ g + 1 < a + w))
+    (h2 : ¬ (a = g + 1 ∨ a + w = g + 1)) (σ : Option ℕ × ℕ) : stp g σ ⟨a, w⟩ = σ :=
+  stp_none (c := ⟨a, w⟩) h1 h2 σ
+
+lemma stp_mk_eq {g g' a a' w w' : ℕ}
+    (h1 : (a ≤ g ∧ g + 1 < a + w) ↔ (a' ≤ g' ∧ g' + 1 < a' + w'))
+    (h2 : (a = g + 1 ∨ a + w = g + 1) ↔ (a' = g' + 1 ∨ a' + w' = g' + 1))
+    (σ : Option ℕ × ℕ) : stp g σ ⟨a, w⟩ = stp g' σ ⟨a', w'⟩ := by
+  simp only [stp, h1, h2]
+
+lemma scan_congr {g g' : ℕ} {V V' : List Crossing}
+    (h : ∀ σ : Option ℕ × ℕ, scn g σ V = scn g' σ V') :
+    tri g V = tri g' V' ∧ lB g V = lB g' V' ∧ lA g V = lA g' V' := by
+  unfold lB lA tri
+  rw [h (none, 0), h (some 1, 0)]
+  exact ⟨rfl, rfl, rfl⟩
+
+lemma fam_low (t g : ℕ) (hg : g ≤ t + 1) (σ : Option ℕ × ℕ) :
+    scn g σ (fam (t + 1)) = scn g σ (fam t) := by
+  have e1 : fam (t + 1) = (p0 ++ zig (t + 1)) ++
+      [⟨t + 1 + 4, 2⟩, ⟨t + 1 + 3, 2⟩, ⟨0, t + 1 + 4⟩, ⟨t + 1 + 3, 2⟩] := by
+    show p0 ++ (zig (t + 1) ++ [⟨t + 1 + 4, 2⟩, ⟨t + 1 + 3, 2⟩]) ++
+      [⟨0, t + 1 + 4⟩, ⟨t + 1 + 3, 2⟩] = _
+    simp only [List.append_assoc, List.cons_append, List.nil_append]
+  have e2 : fam t = (p0 ++ zig (t + 1)) ++ [⟨0, t + 4⟩, ⟨t + 3, 2⟩] := rfl
+  have h1 : ∀ ρ : Option ℕ × ℕ, stp g ρ ⟨t + 1 + 4, 2⟩ = ρ :=
+    fun ρ => stp_mk_none (by omega) (by omega) ρ
+  have h2 : ∀ ρ : Option ℕ × ℕ, stp g ρ ⟨t + 1 + 3, 2⟩ = ρ :=
+    fun ρ => stp_mk_none (by omega) (by omega) ρ
+  have h3 : ∀ ρ : Option ℕ × ℕ, stp g ρ ⟨t + 3, 2⟩ = ρ :=
+    fun ρ => stp_mk_none (by omega) (by omega) ρ
+  have h4 : ∀ ρ : Option ℕ × ℕ, stp g ρ ⟨0, t + 1 + 4⟩ = stp g ρ ⟨0, t + 4⟩ :=
+    fun ρ => stp_mk_eq (by omega) (by omega) ρ
+  rw [e1, e2]
+  simp only [scn_append, scn_cons, scn_nil, h1, h2, h3, h4]
+
+lemma zig_high (g : ℕ) (hg : 5 ≤ g) : ∀ (k : ℕ) (σ : Option ℕ × ℕ),
+    scn (g + 1) σ (zig (k + 1)) = scn g σ (zig k) := by
+  intro k
+  induction k with
+  | zero =>
+    intro σ
+    have h1 : ∀ ρ : Option ℕ × ℕ, stp (g + 1) ρ ⟨0 + 4, 2⟩ = ρ :=
+      fun ρ => stp_mk_none (by omega) (by omega) ρ
+    have h2 : ∀ ρ : Option ℕ × ℕ, stp (g + 1) ρ ⟨0 + 3, 2⟩ = ρ :=
+      fun ρ => stp_mk_none (by omega) (by omega) ρ
+    show scn (g + 1) σ ([] ++ [⟨0 + 4, 2⟩, ⟨0 + 3, 2⟩]) = σ
+    simp only [List.nil_append, scn_cons, scn_nil, h1, h2]
+  | succ k ih =>
+    intro σ
+    have e1 : zig (k + 1 + 1) = zig (k + 1) ++ [⟨k + 1 + 4, 2⟩, ⟨k + 1 + 3, 2⟩] := rfl
+    have e2 : scn g σ (zig (k + 1)) = scn g (scn g σ (zig k)) [⟨k + 4, 2⟩, ⟨k + 3, 2⟩] :=
+      scn_append g σ (zig k) [⟨k + 4, 2⟩, ⟨k + 3, 2⟩]
+    have h1 : ∀ ρ : Option ℕ × ℕ, stp (g + 1) ρ ⟨k + 1 + 4, 2⟩ = stp g ρ ⟨k + 4, 2⟩ :=
+      fun ρ => stp_mk_eq (by omega) (by omega) ρ
+    have h2 : ∀ ρ : Option ℕ × ℕ, stp (g + 1) ρ ⟨k + 1 + 3, 2⟩ = stp g ρ ⟨k + 3, 2⟩ :=
+      fun ρ => stp_mk_eq (by omega) (by omega) ρ
+    rw [e1, scn_append, ih σ, e2]
+    simp only [scn_cons, scn_nil, h1, h2]
+
+lemma p0_high (g : ℕ) (hg : 5 ≤ g) (ρ : Option ℕ × ℕ) : scn g ρ p0 = ρ := by
+  have a1 : ∀ τ : Option ℕ × ℕ, stp g τ ⟨0, 2⟩ = τ :=
+    fun τ => stp_mk_none (by omega) (by omega) τ
+  have a2 : ∀ τ : Option ℕ × ℕ, stp g τ ⟨2, 2⟩ = τ :=
+    fun τ => stp_mk_none (by omega) (by omega) τ
+  have a3 : ∀ τ : Option ℕ × ℕ, stp g τ ⟨1, 2⟩ = τ :=
+    fun τ => stp_mk_none (by omega) (by omega) τ
+  have a4 : ∀ τ : Option ℕ × ℕ, stp g τ ⟨2, 3⟩ = τ :=
+    fun τ => stp_mk_none (by omega) (by omega) τ
+  simp only [p0, scn_cons, scn_nil, a1, a2, a3, a4]
+
+lemma fam_high (t g : ℕ) (hg : 5 ≤ g) (σ : Option ℕ × ℕ) :
+    scn (g + 1) σ (fam (t + 1)) = scn g σ (fam t) := by
+  have e1 : fam (t + 1) = p0 ++ zig (t + 1 + 1) ++ [⟨0, t + 1 + 4⟩, ⟨t + 1 + 3, 2⟩] := rfl
+  have e2 : fam t = p0 ++ zig (t + 1) ++ [⟨0, t + 4⟩, ⟨t + 3, 2⟩] := rfl
+  have h1 : ∀ ρ : Option ℕ × ℕ, stp (g + 1) ρ ⟨0, t + 1 + 4⟩ = stp g ρ ⟨0, t + 4⟩ :=
+    fun ρ => stp_mk_eq (by omega) (by omega) ρ
+  have h2 : ∀ ρ : Option ℕ × ℕ, stp (g + 1) ρ ⟨t + 1 + 3, 2⟩ = stp g ρ ⟨t + 3, 2⟩ :=
+    fun ρ => stp_mk_eq (by omega) (by omega) ρ
+  rw [e1, e2, scn_append, scn_append, scn_append, scn_append,
+    p0_high (g + 1) (by omega) σ, p0_high g hg σ, zig_high g hg (t + 1) σ]
+  simp only [scn_cons, scn_nil, h1, h2]
+
+lemma fam_generic : ∀ u : ℕ, tri (u + 5) (fam (u + 4)) = 1 ∧
+    lB (u + 5) (fam (u + 4)) = 1 ∧ lA (u + 5) (fam (u + 4)) = 0 := by
+  intro u
+  induction u with
+  | zero => decide
+  | succ u ih =>
+    obtain ⟨e1, e2, e3⟩ := scan_congr (g := u + 1 + 5) (V := fam (u + 1 + 4)) (g' := u + 5)
+      (V' := fam (u + 4)) (fun σ => fam_high (u + 4) (u + 5) (by omega) σ)
+    rw [e1, e2, e3]
+    exact ih
+
+lemma sumTo_congr (f f' : ℕ → ℕ) : ∀ k : ℕ, (∀ g, g < k → f g = f' g) →
+    sumTo f k = sumTo f' k := by
+  intro k
+  induction k with
+  | zero =>
+    intro _
+    rfl
+  | succ k ih =>
+    intro h
+    show sumTo f k + f k = sumTo f' k + f' k
+    rw [ih (fun g hg => h g (by omega)), h k (by omega)]
+
+lemma fam_balance_step (u : ℕ)
+    (ih : sumTo (fun g => tri g (fam (u + 4))) (u + 6 + 3) =
+      sumTo (fun g => lB g (fam (u + 4)) + lA g (fam (u + 4))) (u + 6 + 3) + 1) :
+    sumTo (fun g => tri g (fam (u + 4 + 1))) (u + 6 + 4) =
+      sumTo (fun g => lB g (fam (u + 4 + 1)) + lA g (fam (u + 4 + 1))) (u + 6 + 4) + 1 := by
+  have h6 := scan_congr (g := u + 6) (V := fam (u + 4 + 1)) (g' := u + 5) (V' := fam (u + 4))
+    (fun σ => fam_high (u + 4) (u + 5) (by omega) σ)
+  have h7 := scan_congr (g := u + 6 + 1) (V := fam (u + 4 + 1)) (g' := u + 6)
+    (V' := fam (u + 4)) (fun σ => fam_high (u + 4) (u + 6) (by omega) σ)
+  have h8 := scan_congr (g := u + 6 + 2) (V := fam (u + 4 + 1)) (g' := u + 6 + 1)
+    (V' := fam (u + 4)) (fun σ => fam_high (u + 4) (u + 6 + 1) (by omega) σ)
+  have h9 := scan_congr (g := u + 6 + 3) (V := fam (u + 4 + 1)) (g' := u + 6 + 2)
+    (V' := fam (u + 4)) (fun σ => fam_high (u + 4) (u + 6 + 2) (by omega) σ)
+  have hS : sumTo (fun g => tri g (fam (u + 4 + 1))) (u + 6) =
+      sumTo (fun g => tri g (fam (u + 4))) (u + 6) :=
+    sumTo_congr _ _ (u + 6)
+      (fun g hg => (scan_congr (fun σ => fam_low (u + 4) g (by omega) σ)).1)
+  have hSL : sumTo (fun g => lB g (fam (u + 4 + 1)) + lA g (fam (u + 4 + 1))) (u + 6) =
+      sumTo (fun g => lB g (fam (u + 4)) + lA g (fam (u + 4))) (u + 6) :=
+    sumTo_congr _ _ (u + 6) (fun g hg => by
+      obtain ⟨_, e2, e3⟩ := scan_congr (fun σ => fam_low (u + 4) g (by omega) σ)
+      show lB g (fam (u + 4 + 1)) + lA g (fam (u + 4 + 1)) =
+        lB g (fam (u + 4)) + lA g (fam (u + 4))
+      rw [e2, e3])
+  obtain ⟨g1, g2, g3⟩ := fam_generic u
+  have hA : sumTo (fun g => tri g (fam (u + 4 + 1))) (u + 6 + 4) =
+      sumTo (fun g => tri g (fam (u + 4 + 1))) (u + 6) + tri (u + 6) (fam (u + 4 + 1)) +
+        tri (u + 6 + 1) (fam (u + 4 + 1)) + tri (u + 6 + 2) (fam (u + 4 + 1)) +
+        tri (u + 6 + 3) (fam (u + 4 + 1)) := rfl
+  have hB : sumTo (fun g => lB g (fam (u + 4 + 1)) + lA g (fam (u + 4 + 1))) (u + 6 + 4) =
+      sumTo (fun g => lB g (fam (u + 4 + 1)) + lA g (fam (u + 4 + 1))) (u + 6) +
+        (lB (u + 6) (fam (u + 4 + 1)) + lA (u + 6) (fam (u + 4 + 1))) +
+        (lB (u + 6 + 1) (fam (u + 4 + 1)) + lA (u + 6 + 1) (fam (u + 4 + 1))) +
+        (lB (u + 6 + 2) (fam (u + 4 + 1)) + lA (u + 6 + 2) (fam (u + 4 + 1))) +
+        (lB (u + 6 + 3) (fam (u + 4 + 1)) + lA (u + 6 + 3) (fam (u + 4 + 1))) := rfl
+  have hC : sumTo (fun g => tri g (fam (u + 4))) (u + 6 + 3) =
+      sumTo (fun g => tri g (fam (u + 4))) (u + 6) + tri (u + 6) (fam (u + 4)) +
+        tri (u + 6 + 1) (fam (u + 4)) + tri (u + 6 + 2) (fam (u + 4)) := rfl
+  have hD : sumTo (fun g => lB g (fam (u + 4)) + lA g (fam (u + 4))) (u + 6 + 3) =
+      sumTo (fun g => lB g (fam (u + 4)) + lA g (fam (u + 4))) (u + 6) +
+        (lB (u + 6) (fam (u + 4)) + lA (u + 6) (fam (u + 4))) +
+        (lB (u + 6 + 1) (fam (u + 4)) + lA (u + 6 + 1) (fam (u + 4))) +
+        (lB (u + 6 + 2) (fam (u + 4)) + lA (u + 6 + 2) (fam (u + 4))) := rfl
+  omega
+
+lemma fam_balance : ∀ u : ℕ,
+    sumTo (fun g => tri g (fam (u + 4))) (u + 9) =
+      sumTo (fun g => lB g (fam (u + 4)) + lA g (fam (u + 4))) (u + 9) + 1 := by
+  intro u
+  induction u with
+  | zero => decide
+  | succ u ih => exact fam_balance_step u ih
+
+lemma fam_top : ∀ (t : ℕ) (σ : Option ℕ × ℕ), scn (t + 5) σ (fam t) = scn 5 σ (fam 0) := by
   intro t
   induction t with
   | zero =>
-      intro _; simp [stateAfter]
+    intro σ
+    rfl
   | succ t ih =>
-      intro ht
-      have hlt : t < (rep c).length := by rw [rep_length]; omega
-      rw [List.take_succ_eq_append_getElem hlt, List.foldl_append, ih (by omega),
-          List.foldl_cons, List.foldl_nil, rep_getElem c t hlt]
-      exact (stateAfter_step hc hxs hinc_xs hxs_y hyz hzu (by omega)).1
+    intro σ
+    have h := fam_high t (t + 5) (by omega) σ
+    rw [show t + 1 + 5 = t + 5 + 1 from by omega, h, ih σ]
 
-private lemma foldl_rep_eq_reverse {c : ℕ} (hc : 2 ≤ c) {mid : List ℕ} (hmid : mid.length = c + 3)
-    (hinc : ∀ a b : ℕ, a < b → b < c + 3 → mid.getD a 0 < mid.getD b 0) :
-    (rep c).foldl reverseBlock mid = mid.reverse ∧
-    ∀ t : ℕ, (ht : t < 3 * c + 4) →
-      ∀ a b : ℕ, (repAt c t).startSlot ≤ a → a < b → b < (repAt c t).startSlot + (repAt c t).width →
-        (((rep c).take t).foldl reverseBlock mid).getD a 0 <
-          (((rep c).take t).foldl reverseBlock mid).getD b 0 := by
-  let xs := mid.take c
-  let y := mid.getD c 0
-  let z := mid.getD (c + 1) 0
-  let u := mid.getD (c + 2) 0
-  have hxs : xs.length = c := by simp [xs, hmid]
-  have hmid_eq : mid = xs ++ [y, z, u] := by
-    refine List.ext_getElem (by simp [hmid, hxs]) fun i h1 h2 => ?_
-    have hi : i < c + 3 := by omega
-    by_cases hlt : i < c
-    · rw [List.getElem_append_left (by omega)]
-      simp [xs]
-    · rw [List.getElem_append_right (by omega)]
-      have hc0 : c < mid.length := by omega
-      have hc1 : c + 1 < mid.length := by omega
-      have hc2 : c + 2 < mid.length := by omega
-      have hcases : i = c ∨ i = c + 1 ∨ i = c + 2 := by omega
-      rcases hcases with rfl | rfl | rfl <;>
-        simp [hxs, y, z, u, List.getD_eq_getElem?_getD, hc0, hc1, hc2]
-  have hxs_getD : ∀ a : ℕ, a < c → xs.getD a 0 = mid.getD a 0 := fun a ha => by
-    simp [xs, List.getD_eq_getElem?_getD, ha, show a < mid.length by omega]
-  have hinc_xs : ∀ a b : ℕ, a < b → b < c → xs.getD a 0 < xs.getD b 0 := fun a b hab hb => by
-    rw [hxs_getD a (by omega), hxs_getD b hb]; exact hinc a b hab (by omega)
-  have hxs_y : ∀ a : ℕ, a < c → xs.getD a 0 < y := fun a ha => by
-    rw [hxs_getD a ha]; exact hinc a c ha (by omega)
-  have hyz : y < z := hinc c (c + 1) (by omega) (by omega)
-  have hzu : z < u := hinc (c + 1) (c + 2) (by omega) (by omega)
-  constructor
-  · rw [hmid_eq]
-    have hfull := foldl_rep_take hc hxs hinc_xs hxs_y hyz hzu (3 * c + 4) (le_refl _)
-    rw [List.take_of_length_le (by rw [rep_length])] at hfull
-    rw [hfull]
-    unfold stateAfter
-    have hne : 3 * c + 4 ≠ 0 ∧ 3 * c + 4 ≠ 1 ∧ 3 * c + 4 ≠ 2 ∧ 3 * c + 4 ≠ 3 ∧
-        3 * c + 4 ≠ 4 ∧ 3 * c + 4 ≠ 5 := by omega
-    simp only [hne.1, hne.2.1, hne.2.2.1, hne.2.2.2.1, hne.2.2.2.2.1, hne.2.2.2.2.2,
-      lt_irrefl, ↓reduceIte, List.reverse_append, List.reverse_cons, List.reverse_nil,
-      List.nil_append, List.cons_append]
-  · intro t ht a b ha hab hb
-    rw [hmid_eq, foldl_rep_take hc hxs hinc_xs hxs_y hyz hzu t (by omega)]
-    exact (stateAfter_step hc hxs hinc_xs hxs_y hyz hzu ht).2 a b ha hab hb
-
-/-! ### Part 3: Completeness of `word'` -/
-
-private lemma complete_replace {n : ℕ} {word : List Crossing} (hC : Complete n word)
-    (j : Fin word.length) (hw : 5 ≤ (word.get j).width) :
-    let s := (word.get j).startSlot
-    let c := (word.get j).width - 3
-    let word' := word.take j.val ++ shiftWord s (rep c) ++ word.drop (j.val + 1)
-    Complete n word' := by
-  intro s c word'
-  have hj_prop := hC.1 j
-  dsimp only at hj_prop
-  obtain ⟨_, hsw_le, hinc_j⟩ := hj_prop
-  have hc : 2 ≤ c := by omega
-  have hw_eq : (word.get j).width = c + 3 := by omega
-  have hsc3 : s + (c + 3) ≤ n := by omega
-  let ord_j := (word.take j.val).foldl reverseBlock (List.range n)
-  have hord_len : ord_j.length = n := by
-    rw [foldl_reverseBlock_length, List.length_range]
-  let pre := ord_j.take s
-  let mid := (ord_j.drop s).take (c + 3)
-  let suf := ord_j.drop (s + (c + 3))
-  have hpre_len : pre.length = s := by simp [pre, hord_len]; omega
-  have hmid_len : mid.length = c + 3 := by simp [mid, hord_len]; omega
-  have hord_eq : ord_j = pre ++ mid ++ suf := by
-    dsimp [pre, mid, suf]
-    rw [List.append_assoc, ← List.drop_drop, List.take_append_drop, List.take_append_drop]
-  have hmid_getD : ∀ a : ℕ, a < c + 3 → mid.getD a 0 = ord_j.getD (s + a) 0 := by
-    intro a ha
-    have h1 : a < mid.length := by omega
-    have h2 : s + a < ord_j.length := by omega
-    simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h1, List.getElem?_eq_getElem h2,
-      Option.getD_some, mid, List.getElem_take, List.getElem_drop]
-  have hmid_inc : ∀ a b : ℕ, a < b → b < c + 3 → mid.getD a 0 < mid.getD b 0 := by
-    intro a b hab hb
-    rw [hmid_getD a (by omega), hmid_getD b hb]
-    exact hinc_j (s + a) (s + b) (by omega) (by omega) (by omega)
-  obtain ⟨hrep_rev, hrep_inc⟩ := foldl_rep_eq_reverse hc hmid_len hmid_inc
-  have hrep_bounds : ∀ cr ∈ rep c, cr.startSlot + cr.width ≤ mid.length := by
-    intro cr hcr
-    rw [hmid_len]
-    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hcr
-    rw [rep_getElem c i hi]
-    exact (repAt_bounds hc (by rw [rep_length] at hi; exact hi)).2
-  have hfold_shift_full :
-      (shiftWord s (rep c)).foldl reverseBlock ord_j = reverseBlock ord_j (word.get j) := by
-    rw [hord_eq, ← hpre_len, foldl_shiftWord_block pre mid suf (rep c) hrep_bounds, hrep_rev]
-    rw [← hord_eq]
-    unfold reverseBlock
-    rw [hw_eq]
-  have hword_decomp : word = word.take j.val ++ [word.get j] ++ word.drop (j.val + 1) := by
-    have hget : word.get j = word[j.val] := List.get_eq_getElem
-    rw [hget]
-    simp
-  have htake_len : (word.take j.val).length = j.val := by simp [j.isLt.le]
-  have hshift_len : (shiftWord s (rep c)).length = 3 * c + 4 := by
-    rw [shiftWord_length, rep_length]
-  have hword'_len : word'.length = word.length + (3 * c + 3) := by
-    dsimp [word']
-    simp only [List.length_append, List.length_take, shiftWord_length, rep_length, List.length_drop]
-    have := j.isLt
+lemma fam_lR (t : ℕ) : lR (t + 6) (fam t) = 0 := by
+  have hV := validN_bounds (t + 6) _ _ ((complete_iff (t + 6) (fam t)).mp (fam_complete t)).1
+  have hnc : ∀ u ∈ fam t, ¬ (u.startSlot ≤ t + 5 ∧ t + 5 + 1 < u.startSlot + u.width) := by
+    intro u hu
+    have hu' := hV u hu
     omega
-  constructor
-  · intro i
-    dsimp only
-    by_cases hi1 : i.val < j.val
-    · -- Before j: identical prefix and crossing
-      have htake_eq : word'.take i.val = word.take i.val := by
-        have hgen : ∀ k ≤ j.val, word'.take k = word.take k := fun k hk => by
-          dsimp [word']
-          rw [List.append_assoc, List.take_append_of_le_length (by omega), List.take_take,
-              min_eq_left hk]
-        exact hgen i.val hi1.le
-      have hget_eq : word'.get i = word.get ⟨i.val, by omega⟩ := by
-        rw [List.get_eq_getElem, List.get_eq_getElem]
-        have hgen : ∀ (k : ℕ) (hk1 : k < word'.length) (hk2 : k < word.length),
-            k < j.val → word'[k]'hk1 = word[k]'hk2 := fun k hk1 hk2 hkj => by
-          dsimp [word']
-          rw [List.getElem_append_left (by simp [htake_len, hshift_len]; omega),
-              List.getElem_append_left (by omega), List.getElem_take]
-        exact hgen i.val i.isLt (by omega) hi1
-      rw [htake_eq, hget_eq]
-      exact hC.1 ⟨i.val, by omega⟩
-    · by_cases hi2 : i.val < j.val + (3 * c + 4)
-      · -- Inside shiftWord s (rep c)
-        set t := i.val - j.val with ht_def
-        have ht_lt : t < 3 * c + 4 := by omega
-        have hget_eq : word'.get i = shiftCrossing s (repAt c t) := by
-          rw [List.get_eq_getElem]
-          have hgen : ∀ (k : ℕ) (hk1 : k < word'.length),
-              j.val ≤ k → k < j.val + (3 * c + 4) →
-              word'[k]'hk1 = shiftCrossing s (repAt c (k - j.val)) := fun k hk1 h1 h2 => by
-            dsimp [word']
-            rw [List.getElem_append_left (by simp [htake_len, hshift_len]; omega),
-                List.getElem_append_right (by omega)]
-            simp only [htake_len, shiftWord_getElem, rep_getElem]
-          exact hgen i.val i.isLt (by omega) hi2
-        have htake_eq : word'.take i.val = word.take j.val ++ shiftWord s ((rep c).take t) := by
-          have hgen : ∀ k : ℕ, j.val ≤ k → k < j.val + (3 * c + 4) →
-              word'.take k = word.take j.val ++ shiftWord s ((rep c).take (k - j.val)) := fun k h1 h2 => by
-            dsimp [word']
-            rw [List.take_append_of_le_length (by simp [htake_len, hshift_len]; omega),
-                List.take_append, List.take_of_length_le (by omega), htake_len]
-            congr 1
-            simp [shiftWord, List.map_take]
-          exact hgen i.val (by omega) hi2
-        have hbounds_t : ∀ cr ∈ (rep c).take t, cr.startSlot + cr.width ≤ mid.length :=
-          fun cr hcr => hrep_bounds cr (List.mem_of_mem_take hcr)
-        have hord_i : (word'.take i.val).foldl reverseBlock (List.range n) =
-            pre ++ (((rep c).take t).foldl reverseBlock mid) ++ suf := by
-          rw [htake_eq, List.foldl_append]
-          change (shiftWord s ((rep c).take t)).foldl reverseBlock ord_j = _
-          rw [hord_eq, ← hpre_len]
-          exact foldl_shiftWord_block pre mid suf ((rep c).take t) hbounds_t
-        have hmid_t_len : (((rep c).take t).foldl reverseBlock mid).length = c + 3 := by
-          rw [foldl_reverseBlock_length, hmid_len]
-        obtain ⟨hw_ge, hsw_t⟩ := repAt_bounds hc ht_lt
-        rw [hget_eq, hord_i]
-        refine ⟨hw_ge, by simp [shiftCrossing]; omega, ?_⟩
-        intro a b ha hab hb
-        simp only [shiftCrossing] at ha hb
-        have ha' : a - s < (((rep c).take t).foldl reverseBlock mid).length := by omega
-        have hb' : b - s < (((rep c).take t).foldl reverseBlock mid).length := by omega
-        have hgetD_mid : ∀ x : ℕ, s ≤ x → x - s < (((rep c).take t).foldl reverseBlock mid).length →
-            (pre ++ (((rep c).take t).foldl reverseBlock mid) ++ suf).getD x 0 =
-              (((rep c).take t).foldl reverseBlock mid).getD (x - s) 0 := by
-          intro x hxs hxlt
-          have hxl : x < (pre ++ (((rep c).take t).foldl reverseBlock mid) ++ suf).length := by
-            simp [hpre_len]; omega
-          rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
-              List.getElem?_eq_getElem hxl, List.getElem?_eq_getElem hxlt]
-          simp only [Option.getD_some, List.append_assoc]
-          rw [List.getElem_append_right (by omega), List.getElem_append_left (by omega)]
-          simp [hpre_len]
-        rw [hgetD_mid a (by omega) ha', hgetD_mid b (by omega) hb']
-        exact hrep_inc t ht_lt (a - s) (b - s) (by omega) (by omega) (by omega)
-      · -- After shiftWord s (rep c): identical state and crossing to word[i - (3c + 3)]!
-        set i0 := i.val - (3 * c + 3) with hi0_def
-        have hi0_lt : i0 < word.length := by omega
-        have hi0_gt : j.val < i0 := by omega
-        have hget_eq : word'.get i = word.get ⟨i0, hi0_lt⟩ := by
-          rw [List.get_eq_getElem, List.get_eq_getElem]
-          have hgen : ∀ (k : ℕ) (hk1 : k < word'.length) (hk2 : k - (3 * c + 3) < word.length),
-              j.val + (3 * c + 4) ≤ k → word'[k]'hk1 = word[k - (3 * c + 3)]'hk2 := fun k hk1 hk2 hkj => by
-            dsimp [word']
-            rw [List.getElem_append_right (by simp [htake_len, hshift_len]; omega),
-                List.getElem_drop]
-            congr 1
-            simp only [List.length_append, htake_len, hshift_len]
-            omega
-          exact hgen i.val i.isLt hi0_lt (by omega)
-        have htake_word' : word'.take i.val =
-            word.take j.val ++ shiftWord s (rep c) ++ (word.drop (j.val + 1)).take (i0 - (j.val + 1)) := by
-          have hgen : ∀ k : ℕ, j.val + (3 * c + 4) ≤ k →
-              word'.take k = word.take j.val ++ shiftWord s (rep c) ++
-                (word.drop (j.val + 1)).take (k - (3 * c + 3) - (j.val + 1)) := fun k hk => by
-            dsimp [word']
-            rw [List.take_append, List.take_of_length_le (by simp [htake_len, hshift_len]; omega)]
-            congr 1
-            simp only [List.length_append, htake_len, hshift_len]
-            congr 1; omega
-          exact hgen i.val (by omega)
-        have htake_word : word.take i0 =
-            word.take j.val ++ [word.get j] ++ (word.drop (j.val + 1)).take (i0 - (j.val + 1)) := by
-          conv_lhs => rw [hword_decomp]
-          rw [List.take_append, List.take_of_length_le (by simp; omega)]
-          congr 1
-          simp
-        have hord_eq_after : (word'.take i.val).foldl reverseBlock (List.range n) =
-            (word.take i0).foldl reverseBlock (List.range n) := by
-          rw [htake_word', htake_word, List.foldl_append, List.foldl_append,
-              List.foldl_append, List.foldl_append]
-          congr 1
-        rw [hget_eq, hord_eq_after]
-        exact hC.1 ⟨i0, hi0_lt⟩
-  · -- Final order equals (List.range n).reverse
-    have hfold_eq : word'.foldl reverseBlock (List.range n) = word.foldl reverseBlock (List.range n) := by
-      dsimp [word']
-      conv_rhs => rw [hword_decomp]
-      rw [List.foldl_append, List.foldl_append, List.foldl_append, List.foldl_append]
-      congr 1
-    rw [hfold_eq]
-    exact hC.2
+  have hs := scn_no_closer (t + 5) (fam t) hnc (some 0, 0)
+  have h5 : scn 5 (some 0, 0) (fam 0) = (some 1, 0) := by decide
+  rw [fam_top t (some 0, 0), h5] at hs
+  have hs1 : some 1 = some (0 + (fam t).countP
+      (fun c => decide (c.startSlot = t + 5 + 1 ∨ c.startSlot + c.width = t + 5 + 1))) :=
+    congrArg Prod.fst hs
+  have hcnt1 := Option.some.inj hs1
+  have hcongr : (fam t).countP (fun v => decide (v.startSlot + v.width = t + 6)) =
+      (fam t).countP
+        (fun c => decide (c.startSlot = t + 5 + 1 ∨ c.startSlot + c.width = t + 5 + 1)) := by
+    apply List.countP_congr
+    intro v hv
+    have hv' := hV v hv
+    show (decide (v.startSlot + v.width = t + 6) = true) ↔
+      (decide (v.startSlot = t + 5 + 1 ∨ v.startSlot + v.width = t + 5 + 1) = true)
+    rw [decide_eq_true_iff, decide_eq_true_iff]
+    omega
+  unfold lR
+  rw [if_pos (by rw [hcongr]; omega)]
 
-/-! ### Part 4: Triangle Accounting (`triangleCount n word ≤ triangleCount n word'`) -/
-
-private lemma repAt_no_close_outside {s c gap t : ℕ} (hc : 2 ≤ c) (ht : t < 3 * c + 4)
-    (hnc : ¬ (s ≤ gap ∧ gap + 1 < s + (c + 3))) :
-    ¬ ClosesFace (shiftCrossing s (repAt c t)) gap := by
-  obtain ⟨hw, hsw⟩ := repAt_bounds hc ht
-  unfold ClosesFace shiftCrossing
-  dsimp only
-  omega
-
-private lemma repAt_no_touch_outside {s c gap t : ℕ} (hc : 2 ≤ c) (ht : t < 3 * c + 4)
-    (hnc : ¬ (s ≤ gap ∧ gap + 1 < s + (c + 3)))
-    (hnl : gap + 1 ≠ s) (hnr : gap + 1 ≠ s + (c + 3)) :
-    ¬ TouchesFace (shiftCrossing s (repAt c t)) gap := by
-  obtain ⟨hw, hsw⟩ := repAt_bounds hc ht
-  unfold TouchesFace shiftCrossing
-  dsimp only
-  omega
-
-private lemma repAt_touch_right_iff {s c gap t : ℕ} (hc : 2 ≤ c) (ht : t < 3 * c + 4)
-    (hr : gap + 1 = s + (c + 3)) :
-    TouchesFace (shiftCrossing s (repAt c t)) gap ↔ t = 4 := by
-  match t with
-  | 0 | 1 | 2 | 3 | 4 | 5 => unfold TouchesFace shiftCrossing repAt; simp; omega
-  | n + 6 =>
-      by_cases hlt : n + 6 < 3 * c + 3
-      · rw [repAt_ge6 (by omega) hlt]; unfold TouchesFace shiftCrossing; simp; omega
-      · have heq : n + 6 = 3 * c + 3 := by omega
-        rw [heq, repAt_last hc]; unfold TouchesFace shiftCrossing; simp; omega
-
-private lemma repAt_internal_g {s c g t : ℕ} (hc : 2 ≤ c) (hg : g < c - 1)
-    (ht0 : 0 < t) (htl : t < 6 + 3 * (c - 2 - g)) :
-    ¬ ClosesFace (shiftCrossing s (repAt c t)) (s + g) ∧
-    (TouchesFace (shiftCrossing s (repAt c t)) (s + g) ↔
-      t = if g = c - 2 then 2 else 6 + 3 * (c - 3 - g)) := by
-  match t with
-  | 0 => omega
-  | 1 => unfold ClosesFace TouchesFace shiftCrossing repAt; by_cases hgc : g = c - 2 <;> simp [hgc] <;> omega
-  | 2 => unfold ClosesFace TouchesFace shiftCrossing repAt; by_cases hgc : g = c - 2 <;> simp [hgc] <;> omega
-  | 3 => unfold ClosesFace TouchesFace shiftCrossing repAt; by_cases hgc : g = c - 2 <;> simp [hgc] <;> omega
-  | 4 => unfold ClosesFace TouchesFace shiftCrossing repAt; by_cases hgc : g = c - 2 <;> simp [hgc] <;> omega
-  | 5 => unfold ClosesFace TouchesFace shiftCrossing repAt; by_cases hgc : g = c - 2 <;> simp [hgc] <;> omega
-  | n + 6 =>
-      rw [repAt_ge6 (by omega) (by omega)]
-      unfold ClosesFace TouchesFace shiftCrossing
-      simp only
+lemma fam_cert (t : ℕ) : Cert (t + 6) (fam t) := by
+  by_cases ht : t < 4
+  · interval_cases t <;> (unfold Cert; decide)
+  · obtain ⟨u, rfl⟩ : ∃ u, t = u + 4 := ⟨t - 4, by omega⟩
+    unfold Cert
+    have hbal := fam_balance u
+    have hL : lL (fam (u + 4)) ≤ 1 := by
+      unfold lL
       split_ifs <;> omega
-
-private lemma triangle_unique_straddling {word : List Crossing} {gap : ℕ} {j f1 l1 f2 l2 : Fin word.length}
-    (ht1 : Triangle word gap f1 l1) (ht2 : Triangle word gap f2 l2)
-    (h1 : f1 < j ∧ j < l1) (h2 : f2 < j ∧ j < l2) :
-    f1 = f2 ∧ l1 = l2 := by
-  constructor
-  · by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hlt
-    · exact ht1.2.2.2.1 f2 hlt (h2.1.trans h1.2) ht2.2.1
-    · exact ht2.2.2.2.1 f1 hlt (h1.1.trans h2.2) ht1.2.1
-  · by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hlt
-    · exact ht2.2.2.2.1 l1 (h2.1.trans h1.2) hlt ht1.2.2.1
-    · exact ht1.2.2.2.1 l2 (h1.1.trans h2.2) hlt ht2.2.2.1
-
-private lemma triangle_unique_of_last {word : List Crossing} {gap : ℕ} {f1 f2 l : Fin word.length}
-    (ht1 : Triangle word gap f1 l) (ht2 : Triangle word gap f2 l) : f1 = f2 := by
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with hlt | hlt
-  · exact ht1.2.2.2.1 f2 hlt ht2.1 ht2.2.1
-  · exact ht2.2.2.2.1 f1 hlt ht1.1 ht1.2.1
-
-private lemma triangle_unique_of_first {word : List Crossing} {gap : ℕ} {f l1 l2 : Fin word.length}
-    (ht1 : Triangle word gap f l1) (ht2 : Triangle word gap f l2) : l1 = l2 := by
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with hlt | hlt
-  · exact ht2.2.2.2.1 l1 ht1.1 hlt ht1.2.2.1
-  · exact ht1.2.2.2.1 l2 ht2.1 hlt ht2.2.2.1
-
-private lemma triangleCount_replace {n : ℕ} {word : List Crossing} (hC : Complete n word)
-    (j : Fin word.length) (hw : 5 ≤ (word.get j).width) :
-    let s := (word.get j).startSlot
-    let c := (word.get j).width - 3
-    let word' := word.take j.val ++ shiftWord s (rep c) ++ word.drop (j.val + 1)
-    triangleCount n word ≤ triangleCount n word' := by
-  classical
-  intro s c word'
-  have hj_prop := hC.1 j
-  dsimp only at hj_prop
-  have hsw_le : s + (word.get j).width ≤ n := hj_prop.2.1
-  have hc : 2 ≤ c := by omega
-  have hw_eq : (word.get j).width = c + 3 := by omega
-  have hsc3 : s + (c + 3) ≤ n := by omega
-  have htake_len : (word.take j.val).length = j.val := by simp [j.isLt.le]
-  have hshift_len : (shiftWord s (rep c)).length = 3 * c + 4 := by
-    rw [shiftWord_length, rep_length]
-  have hlen' : word'.length = word.length + (3 * c + 3) := by
-    dsimp [word']
-    simp only [List.length_append, List.length_take, shiftWord_length, rep_length, List.length_drop]
-    have := j.isLt
+    have hR := fam_lR (u + 4)
+    rw [show u + 4 + 6 - 1 = u + 9 from by omega]
     omega
-  -- Element access lemmas for word'
-  have hget_lt : ∀ (i : Fin word'.length) (hi : i.val < j.val),
-      word'.get i = word.get ⟨i.val, by have := j.isLt; omega⟩ := by
-    intro i hi
-    rw [List.get_eq_getElem, List.get_eq_getElem]
-    have hgen : ∀ (k : ℕ) (hk1 : k < word'.length) (hk2 : k < word.length),
-        k < j.val → word'[k]'hk1 = word[k]'hk2 := fun k hk1 hk2 hkj => by
-      dsimp [word']
-      rw [List.getElem_append_left (by simp [htake_len, hshift_len]; omega),
-          List.getElem_append_left (by omega), List.getElem_take]
-    exact hgen i.val i.isLt (by have := j.isLt; omega) hi
-  have hget_mid : ∀ (i : Fin word'.length), j.val ≤ i.val → i.val < j.val + (3 * c + 4) →
-      word'.get i = shiftCrossing s (repAt c (i.val - j.val)) := by
-    intro i h1 h2
-    rw [List.get_eq_getElem]
-    have hgen : ∀ (k : ℕ) (hk1 : k < word'.length),
-        j.val ≤ k → k < j.val + (3 * c + 4) →
-        word'[k]'hk1 = shiftCrossing s (repAt c (k - j.val)) := fun k hk1 ha hb => by
-      dsimp [word']
-      rw [List.getElem_append_left (by simp [htake_len, hshift_len]; omega),
-          List.getElem_append_right (by omega)]
-      simp only [htake_len, shiftWord_getElem, rep_getElem]
-    exact hgen i.val i.isLt h1 h2
-  have hget_gt : ∀ (i : Fin word'.length) (hi : j.val + (3 * c + 4) ≤ i.val),
-      word'.get i = word.get ⟨i.val - (3 * c + 3), by have := i.isLt; omega⟩ := by
-    intro i hi
-    rw [List.get_eq_getElem, List.get_eq_getElem]
-    have hgen : ∀ (k : ℕ) (hk1 : k < word'.length) (hk2 : k - (3 * c + 3) < word.length),
-        j.val + (3 * c + 4) ≤ k → word'[k]'hk1 = word[k - (3 * c + 3)]'hk2 := fun k hk1 hk2 hkj => by
-      dsimp [word']
-      rw [List.getElem_append_right (by simp [htake_len, hshift_len]; omega),
-          List.getElem_drop]
-      congr 1; simp only [List.length_append, htake_len, hshift_len]; omega
-    exact hgen i.val i.isLt (by have := i.isLt; omega) hi
-  -- Helper index constructors into Fin word'.length
-  let mkOff : ∀ t : ℕ, t < 3 * c + 4 → Fin word'.length := fun t ht =>
-    ⟨j.val + t, by have := j.isLt; omega⟩
-  have hget_off : ∀ (t : ℕ) (ht : t < 3 * c + 4),
-      word'.get (mkOff t ht) = shiftCrossing s (repAt c t) := by
-    intro t ht
-    rw [hget_mid (mkOff t ht) (by simp [mkOff]) (by simp [mkOff]; omega)]
-    simp [mkOff]
-  let T_old : Set (Fin (n - 1) × Fin word.length × Fin word.length) :=
-    {t | Triangle word t.1.val t.2.1 t.2.2}
-  let T_new : Set (Fin (n - 1) × Fin word'.length × Fin word'.length) :=
-    {t | Triangle word' t.1.val t.2.1 t.2.2}
-  let isLost : Fin (n - 1) × Fin word.length × Fin word.length → Prop := fun t =>
-    (t.2.1 < j ∧ j < t.2.2 ∧ t.1.val + 1 = s) ∨
-    (t.2.2 = j ∧ (t.1.val = s + (c - 1) ∨ t.1.val = s + (c + 1))) ∨
-    (t.2.1 = j ∧ s ≤ t.1.val ∧ t.1.val < s + (c + 2) ∧ t.1.val ≠ s ∧ t.1.val ≠ s + 2)
-  let L_old := {t ∈ T_old | isLost t}
-  let P_old := {t ∈ T_old | ¬ isLost t}
-  -- 1. Lost triangles have ncard ≤ c + 3 via injective key into Fin (c + 3)
-  let lostKey : Fin (n - 1) × Fin word.length × Fin word.length → ℕ := fun t =>
-    if t.2.1 < j ∧ j < t.2.2 ∧ t.1.val + 1 = s then 0
-    else if t.2.2 = j ∧ t.1.val = s + (c - 1) then 1
-    else if t.2.2 = j ∧ t.1.val = s + (c + 1) then 2
-    else if t.2.1 = j ∧ t.1.val = s + 1 then 3
-    else t.1.val - s + 1
-  have hL_case : ∀ (g : Fin (n - 1)) (f l : Fin word.length),
-      f < l → isLost (g, f, l) →
-      (f < j ∧ j < l ∧ g.val + 1 = s ∧ lostKey (g, f, l) = 0) ∨
-      (l = j ∧ g.val = s + (c - 1) ∧ lostKey (g, f, l) = 1) ∨
-      (l = j ∧ g.val = s + (c + 1) ∧ lostKey (g, f, l) = 2) ∨
-      (f = j ∧ g.val = s + 1 ∧ lostKey (g, f, l) = 3) ∨
-      (f = j ∧ s + 3 ≤ g.val ∧ g.val < s + (c + 2) ∧ lostKey (g, f, l) = g.val - s + 1 ∧ 4 ≤ lostKey (g, f, l)) := by
-    intro g f l hfl hL
-    dsimp only [isLost] at hL
-    rcases hL with ⟨h1, h2, h3⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, h2, h3, h4, h5⟩
-    · left; refine ⟨h1, h2, h3, ?_⟩; simp [lostKey, h1, h2, h3]
-    · right; left; refine ⟨h1, h2, ?_⟩
-      simp [lostKey, h1, h2]
-    · right; right; left; refine ⟨h1, h2, ?_⟩
-      simp [lostKey, h1, h2]; omega
-    · have hne : ¬ l = j := by intro h; rw [h1, h] at hfl; exact lt_irrefl _ hfl
-      by_cases hg1 : g.val = s + 1
-      · right; right; right; left; refine ⟨h1, hg1, ?_⟩
-        simp [lostKey, h1, hne, hg1]
-      · right; right; right; right
-        have hge3 : s + 3 ≤ g.val := by omega
-        have hkv : lostKey (g, f, l) = g.val - s + 1 := by
-          simp [lostKey, h1, hne, hg1]
-        exact ⟨h1, hge3, h3, hkv, by omega⟩
-  have hL_card : L_old.ncard ≤ c + 3 := by
-    have hinj : Set.InjOn lostKey L_old := by
-      intro t1 ht1 t2 ht2 hkey
-      rcases t1 with ⟨g1, f1, l1⟩; rcases t2 with ⟨g2, f2, l2⟩
-      obtain ⟨hT1, hL1⟩ := ht1; obtain ⟨hT2, hL2⟩ := ht2
-      change Triangle word g1.val f1 l1 at hT1
-      change Triangle word g2.val f2 l2 at hT2
-      have c1 := hL_case g1 f1 l1 hT1.1 hL1
-      have c2 := hL_case g2 f2 l2 hT2.1 hL2
-      rcases c1 with ⟨a1, b1, d1, k1⟩ | ⟨a1, d1, k1⟩ | ⟨a1, d1, k1⟩ | ⟨a1, d1, k1⟩ | ⟨a1, d1, d1', k1, k1ge⟩ <;>
-      rcases c2 with ⟨a2, b2, d2, k2⟩ | ⟨a2, d2, k2⟩ | ⟨a2, d2, k2⟩ | ⟨a2, d2, k2⟩ | ⟨a2, d2, d2', k2, k2ge⟩
-      all_goals try omega
-      · have hg : g1 = g2 := Fin.ext (by omega)
-        subst hg
-        have ⟨hf, hl⟩ := triangle_unique_straddling hT1 hT2 ⟨a1, b1⟩ ⟨a2, b2⟩
-        rw [hf, hl]
-      · have hg : g1 = g2 := Fin.ext (by omega)
-        subst hg; rw [a1] at hT1; rw [a2] at hT2
-        have hf := triangle_unique_of_last hT1 hT2
-        rw [hf, a1, a2]
-      · have hg : g1 = g2 := Fin.ext (by omega)
-        subst hg; rw [a1] at hT1; rw [a2] at hT2
-        have hf := triangle_unique_of_last hT1 hT2
-        rw [hf, a1, a2]
-      · have hg : g1 = g2 := Fin.ext (by omega)
-        subst hg; rw [a1] at hT1; rw [a2] at hT2
-        have hl := triangle_unique_of_first hT1 hT2
-        rw [hl, a1, a2]
-      · have hg : g1 = g2 := Fin.ext (by omega)
-        subst hg; rw [a1] at hT1; rw [a2] at hT2
-        have hl := triangle_unique_of_first hT1 hT2
-        rw [hl, a1, a2]
-    have hsub : lostKey '' L_old ⊆ (Finset.range (c + 3) : Set ℕ) := by
-      rintro x ⟨⟨g, f, l⟩, ⟨hT, hL⟩, rfl⟩
-      simp only [Finset.mem_coe, Finset.mem_range]
-      dsimp only [T_old] at hT
-      rcases hL_case g f l hT.1 hL with ⟨_, _, _, k⟩ | ⟨_, _, k⟩ | ⟨_, _, k⟩ | ⟨_, _, k⟩ | ⟨_, _, _, k, _⟩ <;> omega
-    calc L_old.ncard
-        = (lostKey '' L_old).ncard := hinj.ncard_image.symm
-      _ ≤ (Finset.range (c + 3) : Set ℕ).ncard := Set.ncard_le_ncard hsub (Set.toFinite _)
-      _ = c + 3 := by rw [Set.ncard_coe_finset, Finset.card_range]
-  -- 2. Exactly c + 3 brand-new internal triangles inside shiftWord s (rep c)
-  let newTri : Fin (c + 3) → Fin (n - 1) × Fin word'.length × Fin word'.length := fun idx =>
-    if h1 : idx.val < c - 1 then
-      (⟨s + idx.val, by omega⟩, mkOff 0 (by omega), mkOff (6 + 3 * (c - 2 - idx.val)) (by omega))
-    else if idx.val = c - 1 then
-      (⟨s, by omega⟩, mkOff (3 * c) (by omega), mkOff (3 * c + 3) (by omega))
-    else if idx.val = c then
-      (⟨s + c, by omega⟩, mkOff 1 (by omega), mkOff 3 (by omega))
-    else if idx.val = c + 1 then
-      (⟨s + c, by omega⟩, mkOff 3 (by omega), mkOff 5 (by omega))
-    else
-      (⟨s + c, by omega⟩, mkOff 5 (by omega), mkOff 8 (by omega))
-  have hnew_spec : ∀ idx : Fin (c + 3),
-      (idx.val < c - 1 ∧ (newTri idx).1.val = s + idx.val ∧ (newTri idx).2.1.val = j.val) ∨
-      (idx.val = c - 1 ∧ (newTri idx).2.1.val = j.val + 3 * c) ∨
-      (idx.val = c ∧ (newTri idx).2.1.val = j.val + 1) ∨
-      (idx.val = c + 1 ∧ (newTri idx).2.1.val = j.val + 3) ∨
-      (idx.val = c + 2 ∧ (newTri idx).2.1.val = j.val + 5) := by
-    intro idx
-    by_cases h1 : idx.val < c - 1
-    · left; refine ⟨h1, ?_, ?_⟩ <;> simp [newTri, h1, mkOff]
-    · by_cases h2 : idx.val = c - 1
-      · right; left; refine ⟨h2, ?_⟩; simp only [newTri, h1, ↓reduceDIte]; simp [h2, mkOff]
-      · by_cases h3 : idx.val = c
-        · right; right; left; refine ⟨h3, ?_⟩
-          simp only [newTri, h1, ↓reduceDIte]; simp only [h2, ↓reduceIte]; simp only [h3, ↓reduceIte]; rfl
-        · by_cases h4 : idx.val = c + 1
-          · right; right; right; left; refine ⟨h4, ?_⟩
-            simp only [newTri, h1, ↓reduceDIte]; simp only [h2, ↓reduceIte]; simp only [h3, ↓reduceIte]; simp only [h4, ↓reduceIte]; rfl
-          · right; right; right; right; refine ⟨by have := idx.isLt; omega, ?_⟩
-            simp only [newTri, h1, ↓reduceDIte]; simp only [h2, ↓reduceIte]; simp only [h3, ↓reduceIte]; simp only [h4, ↓reduceIte]; rfl
-  have hnew_inj : Function.Injective newTri := by
-    intro a b hab
-    have h1 : (newTri a).1.val = (newTri b).1.val := congrArg (fun p => p.1.val) hab
-    have h2 : (newTri a).2.1.val = (newTri b).2.1.val := congrArg (fun p => p.2.1.val) hab
-    rcases hnew_spec a with ⟨_, ha1, ha2⟩ | ⟨ha, ha2⟩ | ⟨ha, ha2⟩ | ⟨ha, ha2⟩ | ⟨ha, ha2⟩ <;>
-    rcases hnew_spec b with ⟨_, hb1, hb2⟩ | ⟨hb, hb2⟩ | ⟨hb, hb2⟩ | ⟨hb, hb2⟩ | ⟨hb, hb2⟩ <;>
-      exact Fin.ext (by omega)
-  have hnew_range_card : (Set.range newTri).ncard = c + 3 := by
-    rw [← Set.image_univ, Set.ncard_image_of_injective _ hnew_inj, Set.ncard_univ, Nat.card_eq_fintype_card,
-        Fintype.card_fin]
-  have hnew_sub : Set.range newTri ⊆ T_new := by
-    rintro _ ⟨idx, rfl⟩
-    change Triangle word' (newTri idx).1.val (newTri idx).2.1 (newTri idx).2.2
-    by_cases h1 : idx.val < c - 1
-    · simp only [newTri, h1, ↓reduceDIte]
-      set g := idx.val with hg_def
-      have hlt : mkOff 0 (by omega) < mkOff (6 + 3 * (c - 2 - g)) (by omega) := by
-        show j.val + 0 < j.val + (6 + 3 * (c - 2 - g)); omega
-      have hcl1 : ClosesFace (word'.get (mkOff 0 (by omega))) (s + g) := by
-        rw [hget_off 0 (by omega)]; unfold ClosesFace shiftCrossing repAt; simp; omega
-      have hcl2 : ClosesFace (word'.get (mkOff (6 + 3 * (c - 2 - g)) (by omega))) (s + g) := by
-        rw [hget_off (6 + 3 * (c - 2 - g)) (by omega), repAt_ge6 (by omega) (by omega)]
-        unfold ClosesFace shiftCrossing; dsimp only; omega
-      refine ⟨hlt, hcl1, hcl2, ?_, ?_⟩
-      · intro k hk1 hk2
-        have hk1' : j.val + 0 < k.val := hk1
-        have hk2' : k.val < j.val + (6 + 3 * (c - 2 - g)) := hk2
-        rw [hget_mid k (by omega) (by omega)]
-        exact (repAt_internal_g hc h1 (by omega) (by omega)).1
-      · let t0 := if g = c - 2 then 2 else 6 + 3 * (c - 3 - g)
-        have ht0_lt : t0 < 3 * c + 4 := by dsimp [t0]; split_ifs <;> omega
-        have ht0_pos : 0 < t0 := by dsimp [t0]; split_ifs <;> omega
-        have ht0_hi : t0 < 6 + 3 * (c - 2 - g) := by dsimp [t0]; split_ifs <;> omega
-        refine ⟨mkOff t0 ht0_lt, ⟨by show j.val + 0 < j.val + t0; omega,
-            by show j.val + t0 < j.val + (6 + 3 * (c - 2 - g)); omega, ?_⟩, ?_⟩
-        · rw [hget_off t0 ht0_lt]
-          exact (repAt_internal_g hc h1 ht0_pos ht0_hi).2.mpr rfl
-        · intro k ⟨hk1, hk2, htk⟩
-          have hk1' : j.val + 0 < k.val := hk1
-          have hk2' : k.val < j.val + (6 + 3 * (c - 2 - g)) := hk2
-          rw [hget_mid k (by omega) (by omega)] at htk
-          have heq := (repAt_internal_g hc h1 (by omega) (by omega)).2.mp htk
-          exact Fin.ext (by dsimp [mkOff, t0] at heq ⊢; omega)
-    · simp only [newTri, h1, ↓reduceDIte]
-      by_cases h2 : idx.val = c - 1
-      · simp only [h2, ↓reduceIte]
-        refine ⟨by show j.val + 3 * c < j.val + (3 * c + 3); omega,
-          by rw [hget_off (3 * c) (by omega), repAt_ge6 (by omega) (by omega)]; unfold ClosesFace shiftCrossing; dsimp; omega,
-          by rw [hget_off (3 * c + 3) (by omega), repAt_last hc]; unfold ClosesFace shiftCrossing; dsimp; omega, ?_, ?_⟩
-        · intro k hk1 hk2
-          have hk1' : j.val + 3 * c < k.val := hk1
-          have hk2' : k.val < j.val + (3 * c + 3) := hk2
-          rw [hget_mid k (by omega) (by omega), repAt_ge6 (by omega) (by omega)]
-          unfold ClosesFace shiftCrossing; dsimp only; omega
-        · refine ⟨mkOff (3 * c + 1) (by omega), ⟨by show j.val + 3 * c < j.val + (3 * c + 1); omega,
-            by show j.val + (3 * c + 1) < j.val + (3 * c + 3); omega,
-            by rw [hget_off (3 * c + 1) (by omega), repAt_ge6 (by omega) (by omega)]; unfold TouchesFace shiftCrossing; dsimp; omega⟩, ?_⟩
-          intro k ⟨hk1, hk2, htk⟩
-          have hk1' : j.val + 3 * c < k.val := hk1
-          have hk2' : k.val < j.val + (3 * c + 3) := hk2
-          rw [hget_mid k (by omega) (by omega), repAt_ge6 (by omega) (by omega)] at htk
-          unfold TouchesFace shiftCrossing at htk; dsimp only at htk
-          exact Fin.ext (by dsimp [mkOff]; omega)
-      · simp only [h2, ↓reduceIte]
-        by_cases h3 : idx.val = c
-        · simp only [h3, ↓reduceIte]
-          refine ⟨by show j.val + 1 < j.val + 3; omega,
-            by rw [hget_off 1 (by omega)]; unfold ClosesFace shiftCrossing repAt; simp,
-            by rw [hget_off 3 (by omega)]; unfold ClosesFace shiftCrossing repAt; simp, ?_, ?_⟩
-          · intro k hk1 hk2
-            have hk1' : j.val + 1 < k.val := hk1
-            have hk2' : k.val < j.val + 3 := hk2
-            have hk_eq : k.val - j.val = 2 := by omega
-            rw [hget_mid k (by omega) (by omega), hk_eq]
-            unfold ClosesFace shiftCrossing repAt; simp; omega
-          · refine ⟨mkOff 2 (by omega), ⟨by show j.val + 1 < j.val + 2; omega,
-              by show j.val + 2 < j.val + 3; omega,
-              by rw [hget_off 2 (by omega)]; unfold TouchesFace shiftCrossing repAt; simp; omega⟩, ?_⟩
-            intro k ⟨hk1, hk2, _⟩
-            have hk1' : j.val + 1 < k.val := hk1
-            have hk2' : k.val < j.val + 3 := hk2
-            exact Fin.ext (by dsimp [mkOff]; omega)
-        · simp only [h3, ↓reduceIte]
-          by_cases h4 : idx.val = c + 1
-          · simp only [h4, ↓reduceIte]
-            refine ⟨by show j.val + 3 < j.val + 5; omega,
-              by rw [hget_off 3 (by omega)]; unfold ClosesFace shiftCrossing repAt; simp,
-              by rw [hget_off 5 (by omega)]; unfold ClosesFace shiftCrossing repAt; simp, ?_, ?_⟩
-            · intro k hk1 hk2
-              have hk1' : j.val + 3 < k.val := hk1
-              have hk2' : k.val < j.val + 5 := hk2
-              have hk_eq : k.val - j.val = 4 := by omega
-              rw [hget_mid k (by omega) (by omega), hk_eq]
-              unfold ClosesFace shiftCrossing repAt; simp
-            · refine ⟨mkOff 4 (by omega), ⟨by show j.val + 3 < j.val + 4; omega,
-                by show j.val + 4 < j.val + 5; omega,
-                by rw [hget_off 4 (by omega)]; unfold TouchesFace shiftCrossing repAt; simp; omega⟩, ?_⟩
-              intro k ⟨hk1, hk2, _⟩
-              have hk1' : j.val + 3 < k.val := hk1
-              have hk2' : k.val < j.val + 5 := hk2
-              exact Fin.ext (by dsimp [mkOff]; omega)
-          · simp only [h4, ↓reduceIte]
-            refine ⟨by show j.val + 5 < j.val + 8; omega,
-              by rw [hget_off 5 (by omega)]; unfold ClosesFace shiftCrossing repAt; simp,
-              by rw [hget_off 8 (by omega), repAt_ge6 (by omega) (by omega)]; unfold ClosesFace shiftCrossing; dsimp; omega, ?_, ?_⟩
-            · intro k hk1 hk2
-              have hk1' : j.val + 5 < k.val := hk1
-              have hk2' : k.val < j.val + 8 := hk2
-              rw [hget_mid k (by omega) (by omega), repAt_ge6 (by omega) (by omega)]
-              unfold ClosesFace shiftCrossing; dsimp only; omega
-            · refine ⟨mkOff 7 (by omega), ⟨by show j.val + 5 < j.val + 7; omega,
-                by show j.val + 7 < j.val + 8; omega,
-                by rw [hget_off 7 (by omega), repAt_ge6 (by omega) (by omega)]; unfold TouchesFace shiftCrossing; dsimp; omega⟩, ?_⟩
-              intro k ⟨hk1, hk2, htk⟩
-              have hk1' : j.val + 5 < k.val := hk1
-              have hk2' : k.val < j.val + 8 := hk2
-              rw [hget_mid k (by omega) (by omega), repAt_ge6 (by omega) (by omega)] at htk
-              unfold TouchesFace shiftCrossing at htk; dsimp only at htk
-              exact Fin.ext (by dsimp [mkOff]; omega)
-  -- 3. Injective map preserving every t ∈ P_old into T_new, disjoint from Set.range newTri
-  let mapF : Fin (n - 1) → Fin word.length → Fin word'.length := fun g f =>
-    if hf1 : f.val < j.val then ⟨f.val, by have := f.isLt; omega⟩
-    else if hf2 : f.val = j.val then
-      if g.val = s then mkOff (3 * c + 3) (by omega) else mkOff (3 * c + 2) (by omega)
-    else ⟨f.val + (3 * c + 3), by have := f.isLt; omega⟩
-  let mapL : Fin (n - 1) → Fin word.length → Fin word'.length := fun g l =>
-    if hl1 : l.val < j.val then ⟨l.val, by have := l.isLt; omega⟩
-    else if hl2 : l.val = j.val then
-      if g.val = s + c then mkOff 1 (by omega) else mkOff 0 (by omega)
-    else ⟨l.val + (3 * c + 3), by have := l.isLt; omega⟩
-  let mapOld : Fin (n - 1) × Fin word.length × Fin word.length →
-      Fin (n - 1) × Fin word'.length × Fin word'.length := fun t =>
-    (t.1, mapF t.1 t.2.1, mapL t.1 t.2.2)
-  have hmapF_spec : ∀ (g : Fin (n - 1)) (f : Fin word.length),
-      (f.val < j.val → (mapF g f).val = f.val) ∧
-      (f.val = j.val → j.val ≤ (mapF g f).val ∧ (mapF g f).val < j.val + (3 * c + 4)) ∧
-      (j.val < f.val → (mapF g f).val = f.val + (3 * c + 3)) := by
-    intro g f
-    refine ⟨fun h => by simp only [mapF, h, ↓reduceDIte], fun h => by
-      have h1 : ¬ f.val < j.val := by omega
-      simp only [mapF, h1, ↓reduceDIte]; simp only [h, ↓reduceDIte]
-      by_cases hgs : g.val = s <;> simp only [hgs, ↓reduceIte, mkOff] <;> omega,
-      fun h => by
-      have h1 : ¬ f.val < j.val := by omega
-      have h2 : ¬ f.val = j.val := by omega
-      simp only [mapF, h1, h2, ↓reduceDIte]⟩
-  have hmapL_spec : ∀ (g : Fin (n - 1)) (l : Fin word.length),
-      (l.val < j.val → (mapL g l).val = l.val) ∧
-      (l.val = j.val → j.val ≤ (mapL g l).val ∧ (mapL g l).val < j.val + (3 * c + 4)) ∧
-      (j.val < l.val → (mapL g l).val = l.val + (3 * c + 3)) := by
-    intro g l
-    refine ⟨fun h => by simp only [mapL, h, ↓reduceDIte], fun h => by
-      have h1 : ¬ l.val < j.val := by omega
-      simp only [mapL, h1, ↓reduceDIte]; simp only [h, ↓reduceDIte]
-      by_cases hgc : g.val = s + c <;> simp only [hgc, ↓reduceIte, mkOff] <;> omega,
-      fun h => by
-      have h1 : ¬ l.val < j.val := by omega
-      have h2 : ¬ l.val = j.val := by omega
-      simp only [mapL, h1, h2, ↓reduceDIte]⟩
-  have hmap_inj : Function.Injective mapOld := by
-    rintro ⟨g1, f1, l1⟩ ⟨g2, f2, l2⟩ h
-    have hg : g1 = g2 := congrArg Prod.fst h
-    subst hg
-    have hf : (mapF g1 f1).val = (mapF g1 f2).val := congrArg (fun p => p.2.1.val) h
-    have hl : (mapL g1 l1).val = (mapL g1 l2).val := congrArg (fun p => p.2.2.val) h
-    have hf_eq : f1 = f2 := Fin.ext (by
-      have s1 := hmapF_spec g1 f1; have s2 := hmapF_spec g1 f2
-      rcases lt_trichotomy f1.val j.val with a | a | a <;>
-      rcases lt_trichotomy f2.val j.val with b | b | b
-      all_goals omega)
-    have hl_eq : l1 = l2 := Fin.ext (by
-      have s1 := hmapL_spec g1 l1; have s2 := hmapL_spec g1 l2
-      rcases lt_trichotomy l1.val j.val with a | a | a <;>
-      rcases lt_trichotomy l2.val j.val with b | b | b
-      all_goals omega)
-    rw [hf_eq, hl_eq]
-  have hdisj : Disjoint (mapOld '' P_old) (Set.range newTri) := by
-    rw [Set.disjoint_left]
-    rintro _ ⟨⟨g, f, l⟩, ⟨hT, _⟩, rfl⟩ ⟨idx, hEq⟩
-    have hfl : f.val < l.val := hT.1
-    have hf_eq : (newTri idx).2.1.val = (mapF g f).val := congrArg (fun p => p.2.1.val) hEq
-    have hl_eq : (newTri idx).2.2.val = (mapL g l).val := congrArg (fun p => p.2.2.val) hEq
-    have hnew_in : j.val ≤ (newTri idx).2.1.val ∧ (newTri idx).2.2.val < j.val + (3 * c + 4) := by
-      by_cases h1 : idx.val < c - 1
-      · simp only [newTri, h1, ↓reduceDIte, mkOff]; omega
-      · simp only [newTri, h1, ↓reduceDIte]
-        by_cases h2 : idx.val = c - 1
-        · simp only [h2, ↓reduceIte, mkOff]; omega
-        · simp only [h2, ↓reduceIte]
-          by_cases h3 : idx.val = c
-          · simp only [h3, ↓reduceIte, mkOff]; omega
-          · simp only [h3, ↓reduceIte]
-            by_cases h4 : idx.val = c + 1
-            · simp only [h4, ↓reduceIte, mkOff]; omega
-            · simp only [h4, ↓reduceIte, mkOff]; omega
-    by_cases hfj : f.val < j.val
-    · have := (hmapF_spec g f).1 hfj; omega
-    · have hlj : j.val < l.val := by omega
-      have := (hmapL_spec g l).2.2 hlj; omega
-  have hmap_sub : mapOld '' P_old ⊆ T_new := by
-    rintro _ ⟨⟨g, f, l⟩, ⟨hT, hNL⟩, rfl⟩
-    change Triangle word' g.val (mapF g f) (mapL g l)
-    change Triangle word g.val f l at hT
-    obtain ⟨hfl, hcf, hcl, hno, u, ⟨hfu, hul, htu⟩, hu_uniq⟩ := hT
-    have hf_lt : f.val < word.length := f.isLt
-    have hl_lt : l.val < word.length := l.isLt
-    have hu_lt : u.val < word.length := u.isLt
-    have hj_lt : j.val < word.length := j.isLt
-    have hfl_v : f.val < l.val := hfl
-    have hfu_v : f.val < u.val := hfu
-    have hul_v : u.val < l.val := hul
-    -- Case split on relative positions of f < l and j
-    by_cases hlj : l.val < j.val
-    · -- Both f < l < j
-      have hfj : f.val < j.val := lt_trans hfl hlj
-      simp only [mapF, mapL, hfj, hlj, ↓reduceDIte]
-      refine ⟨hfl, by rw [hget_lt _ hfj]; exact hcf, by rw [hget_lt _ hlj]; exact hcl, ?_, ?_⟩
-      · intro k hk1 hk2
-        have hk1' : f.val < k.val := hk1
-        have hk2' : k.val < l.val := hk2
-        rw [hget_lt k (by omega)]
-        exact hno ⟨k.val, by omega⟩ hk1' hk2'
-      · refine ⟨⟨u.val, by omega⟩, ⟨hfu_v, hul_v, by rw [hget_lt ⟨u.val, by omega⟩ (by dsimp; omega)]; exact htu⟩, ?_⟩
-        intro k hk
-        obtain ⟨hk1, hk2, htk⟩ := hk
-        have hk1' : f.val < k.val := hk1
-        have hk2' : k.val < l.val := hk2
-        rw [hget_lt k (by omega)] at htk
-        have hu_eq := hu_uniq ⟨k.val, by omega⟩ ⟨hk1', hk2', htk⟩
-        exact Fin.ext (show k.val = u.val from congrArg Fin.val hu_eq)
-    · by_cases hfj_gt : j.val < f.val
-      · -- Both j < f < l
-        have hlj_gt : j.val < l.val := lt_trans hfj_gt hfl
-        have hfn1 : ¬ f.val < j.val := by omega
-        have hfn2 : ¬ f.val = j.val := by omega
-        have hln1 : ¬ l.val < j.val := by omega
-        have hln2 : ¬ l.val = j.val := by omega
-        simp only [mapF, mapL, hfn1, hfn2, hln1, hln2, ↓reduceDIte]
-        have hf_get : word'.get ⟨f.val + (3 * c + 3), by omega⟩ = word.get f := by
-          rw [hget_gt ⟨f.val + (3 * c + 3), by omega⟩ (by dsimp; omega)]
-          congr 1; exact Fin.ext (by dsimp; omega)
-        have hl_get : word'.get ⟨l.val + (3 * c + 3), by omega⟩ = word.get l := by
-          rw [hget_gt ⟨l.val + (3 * c + 3), by omega⟩ (by dsimp; omega)]
-          congr 1; exact Fin.ext (by dsimp; omega)
-        have hu_get : word'.get ⟨u.val + (3 * c + 3), by omega⟩ = word.get u := by
-          rw [hget_gt ⟨u.val + (3 * c + 3), by omega⟩ (by dsimp; omega)]
-          congr 1; exact Fin.ext (by dsimp; omega)
-        refine ⟨by show f.val + (3 * c + 3) < l.val + (3 * c + 3); omega,
-          by rw [hf_get]; exact hcf, by rw [hl_get]; exact hcl, ?_, ?_⟩
-        · intro k hk1 hk2
-          have hk1' : f.val + (3 * c + 3) < k.val := hk1
-          have hk2' : k.val < l.val + (3 * c + 3) := hk2
-          rw [hget_gt k (by omega)]
-          exact hno ⟨k.val - (3 * c + 3), by omega⟩ (by show f.val < k.val - (3 * c + 3); omega)
-            (by show k.val - (3 * c + 3) < l.val; omega)
-        · refine ⟨⟨u.val + (3 * c + 3), by omega⟩,
-            ⟨by show f.val + (3 * c + 3) < u.val + (3 * c + 3); omega,
-             by show u.val + (3 * c + 3) < l.val + (3 * c + 3); omega,
-             by rw [hu_get]; exact htu⟩, ?_⟩
-          intro k hk
-          obtain ⟨hk1, hk2, htk⟩ := hk
-          have hk1' : f.val + (3 * c + 3) < k.val := hk1
-          have hk2' : k.val < l.val + (3 * c + 3) := hk2
-          rw [hget_gt k (by omega)] at htk
-          have hu_eq := hu_uniq ⟨k.val - (3 * c + 3), by omega⟩
-            ⟨by show f.val < k.val - (3 * c + 3); omega,
-             by show k.val - (3 * c + 3) < l.val; omega, htk⟩
-          exact Fin.ext (by change k.val = u.val + (3 * c + 3); have := congrArg Fin.val hu_eq; dsimp at this; omega)
-      · by_cases hlj_eq : l.val = j.val
-        · -- l = j: g ∈ [s, s + c - 2] or g = s + c
-          have hfj : f.val < j.val := by omega
-          have hcl_j : ClosesFace (word.get j) g.val := by
-            convert hcl using 2; exact Fin.ext hlj_eq.symm
-          have hg_range : s ≤ g.val ∧ g.val < s + (c + 2) := by
-            unfold ClosesFace at hcl_j; omega
-          have hne_cm1 : g.val ≠ s + (c - 1) := fun h => hNL (Or.inr (Or.inl ⟨Fin.ext hlj_eq, Or.inl h⟩))
-          have hne_cp1 : g.val ≠ s + (c + 1) := fun h => hNL (Or.inr (Or.inl ⟨Fin.ext hlj_eq, Or.inr h⟩))
-          have hln1 : ¬ l.val < j.val := by omega
-          simp only [mapF, mapL, hfj, hln1, ↓reduceDIte]
-          simp only [hlj_eq, ↓reduceDIte]
-          by_cases hgc : g.val = s + c
-          · -- g = s + c: maps to (g, f, off 1)
-            simp only [hgc, ↓reduceIte]
-            have h0_nc : ¬ ClosesFace (word'.get (mkOff 0 (by omega))) (s + c) := by
-              rw [hget_off 0 (by omega)]; unfold ClosesFace shiftCrossing repAt; simp
-            have h0_nt : ¬ TouchesFace (word'.get (mkOff 0 (by omega))) (s + c) := by
-              rw [hget_off 0 (by omega)]; unfold TouchesFace shiftCrossing repAt; simp; omega
-            refine ⟨by show f.val < j.val + 1; omega,
-              by rw [hget_lt _ hfj]; simpa [hgc] using hcf,
-              by rw [hget_off 1 (by omega)]; unfold ClosesFace shiftCrossing repAt; simp, ?_, ?_⟩
-            · intro k hk1 hk2
-              have hk1' : f.val < k.val := hk1
-              have hk2' : k.val < j.val + 1 := hk2
-              by_cases hkj : k.val < j.val
-              · rw [hget_lt k hkj]; simpa [hgc] using hno ⟨k.val, by omega⟩ hk1' (by show k.val < l.val; omega)
-              · have hk_eq : k = mkOff 0 (by omega) := Fin.ext (by dsimp [mkOff]; omega)
-                rw [hk_eq]; exact h0_nc
-            · refine ⟨⟨u.val, by omega⟩, ⟨hfu_v, by show u.val < j.val + 1; omega,
-                by rw [hget_lt ⟨u.val, by omega⟩ (by dsimp; omega)]; simpa [hgc] using htu⟩, ?_⟩
-              intro k ⟨hk1, hk2, htk⟩
-              have hk1' : f.val < k.val := hk1
-              have hk2' : k.val < j.val + 1 := hk2
-              by_cases hkj : k.val < j.val
-              · rw [hget_lt k hkj] at htk
-                have hu_eq := hu_uniq ⟨k.val, by omega⟩ ⟨hk1', by show k.val < l.val; omega, by simpa [hgc] using htk⟩
-                exact Fin.ext (show k.val = u.val from congrArg Fin.val hu_eq)
-              · exfalso
-                have hk_eq : k = mkOff 0 (by omega) := Fin.ext (by dsimp [mkOff]; omega)
-                rw [hk_eq] at htk; exact h0_nt htk
-          · -- s ≤ g ≤ s + c - 2: maps to (g, f, off 0)
-            simp only [hgc, ↓reduceIte]
-            refine ⟨by show f.val < j.val + 0; omega,
-              by rw [hget_lt _ hfj]; exact hcf,
-              by rw [hget_off 0 (by omega)]; unfold ClosesFace shiftCrossing repAt; simp; omega, ?_, ?_⟩
-            · intro k hk1 hk2
-              have hk1' : f.val < k.val := hk1
-              have hk2' : k.val < j.val + 0 := hk2
-              have hkj : k.val < j.val := by omega
-              rw [hget_lt k hkj]
-              exact hno ⟨k.val, by omega⟩ hk1' (by show k.val < l.val; omega)
-            · refine ⟨⟨u.val, by omega⟩, ⟨hfu_v, by show u.val < j.val + 0; omega,
-                by rw [hget_lt ⟨u.val, by omega⟩ (by dsimp; omega)]; exact htu⟩, ?_⟩
-              intro k ⟨hk1, hk2, htk⟩
-              have hk1' : f.val < k.val := hk1
-              have hk2' : k.val < j.val + 0 := hk2
-              have hkj : k.val < j.val := by omega
-              rw [hget_lt k hkj] at htk
-              have hu_eq := hu_uniq ⟨k.val, by omega⟩ ⟨hk1', by show k.val < l.val; omega, htk⟩
-              exact Fin.ext (show k.val = u.val from congrArg Fin.val hu_eq)
-        · by_cases hfj_eq : f.val = j.val
-          · -- f = j: g = s or g = s + 2
-            have hlj_gt : j.val < l.val := by omega
-            have hcf_j : ClosesFace (word.get j) g.val := by
-              convert hcf using 2; exact Fin.ext hfj_eq.symm
-            have hg_range : s ≤ g.val ∧ g.val < s + (c + 2) := by
-              unfold ClosesFace at hcf_j; omega
-            have hg_or : g.val = s ∨ g.val = s + 2 := by
-              by_contra h
-              push Not at h
-              exact hNL (Or.inr (Or.inr ⟨Fin.ext hfj_eq, hg_range.1, hg_range.2, h.1, h.2⟩))
-            have hfn1 : ¬ f.val < j.val := by omega
-            have hln1 : ¬ l.val < j.val := by omega
-            have hln2 : ¬ l.val = j.val := by omega
-            simp only [mapF, mapL, hfn1, hln1, hln2, ↓reduceDIte]
-            simp only [hfj_eq, ↓reduceDIte]
-            have hl_get : word'.get ⟨l.val + (3 * c + 3), by omega⟩ = word.get l := by
-              rw [hget_gt ⟨l.val + (3 * c + 3), by omega⟩ (by dsimp; omega)]
-              congr 1; exact Fin.ext (by dsimp; omega)
-            have hu_get : word'.get ⟨u.val + (3 * c + 3), by omega⟩ = word.get u := by
-              rw [hget_gt ⟨u.val + (3 * c + 3), by omega⟩ (by dsimp; omega)]
-              congr 1; exact Fin.ext (by dsimp; omega)
-            rcases hg_or with hgs | hgs2
-            · -- g = s: maps to (s, off (3c + 3), l + 3c + 3)
-              simp only [hgs, ↓reduceIte]
-              refine ⟨by show j.val + (3 * c + 3) < l.val + (3 * c + 3); omega,
-                by rw [hget_off (3 * c + 3) (by omega), repAt_last hc]; unfold ClosesFace shiftCrossing; dsimp; omega,
-                by rw [hl_get]; simpa [hgs] using hcl, ?_, ?_⟩
-              · intro k hk1 hk2
-                have hk1' : j.val + (3 * c + 3) < k.val := hk1
-                have hk2' : k.val < l.val + (3 * c + 3) := hk2
-                have hkg : j.val + (3 * c + 4) ≤ k.val := by omega
-                rw [hget_gt k hkg]
-                simpa [hgs] using hno ⟨k.val - (3 * c + 3), by omega⟩
-                  (by show f.val < k.val - (3 * c + 3); omega)
-                  (by show k.val - (3 * c + 3) < l.val; omega)
-              · refine ⟨⟨u.val + (3 * c + 3), by omega⟩,
-                  ⟨by show j.val + (3 * c + 3) < u.val + (3 * c + 3); omega,
-                   by show u.val + (3 * c + 3) < l.val + (3 * c + 3); omega,
-                   by rw [hu_get]; simpa [hgs] using htu⟩, ?_⟩
-                intro k ⟨hk1, hk2, htk⟩
-                have hk1' : j.val + (3 * c + 3) < k.val := hk1
-                have hk2' : k.val < l.val + (3 * c + 3) := hk2
-                have hkg : j.val + (3 * c + 4) ≤ k.val := by omega
-                rw [hget_gt k hkg] at htk
-                have hu_eq := hu_uniq ⟨k.val - (3 * c + 3), by omega⟩
-                  ⟨by show f.val < k.val - (3 * c + 3); omega,
-                   by show k.val - (3 * c + 3) < l.val; omega, by simpa [hgs] using htk⟩
-                exact Fin.ext (by change k.val = u.val + (3 * c + 3); have := congrArg Fin.val hu_eq; dsimp at this; omega)
-            · -- g = s + 2: maps to (s + 2, off (3c + 2), l + 3c + 3)
-              have hne_s : ¬ (s + 2 = s) := by omega
-              simp only [hgs2, hne_s, ↓reduceIte]
-              have hlast_nc : ¬ ClosesFace (word'.get (mkOff (3 * c + 3) (by omega))) (s + 2) := by
-                rw [hget_off (3 * c + 3) (by omega), repAt_last hc]; unfold ClosesFace shiftCrossing; dsimp; omega
-              have hlast_nt : ¬ TouchesFace (word'.get (mkOff (3 * c + 3) (by omega))) (s + 2) := by
-                rw [hget_off (3 * c + 3) (by omega), repAt_last hc]; unfold TouchesFace shiftCrossing; dsimp; omega
-              refine ⟨by show j.val + (3 * c + 2) < l.val + (3 * c + 3); omega,
-                by rw [hget_off (3 * c + 2) (by omega), repAt_ge6 (by omega) (by omega)]; unfold ClosesFace shiftCrossing; dsimp; omega,
-                by rw [hl_get]; simpa [hgs2] using hcl, ?_, ?_⟩
-              · intro k hk1 hk2
-                have hk1' : j.val + (3 * c + 2) < k.val := hk1
-                have hk2' : k.val < l.val + (3 * c + 3) := hk2
-                by_cases hkg : j.val + (3 * c + 4) ≤ k.val
-                · rw [hget_gt k hkg]
-                  simpa [hgs2] using hno ⟨k.val - (3 * c + 3), by omega⟩
-                    (by show f.val < k.val - (3 * c + 3); omega)
-                    (by show k.val - (3 * c + 3) < l.val; omega)
-                · have hk_eq : k = mkOff (3 * c + 3) (by omega) := Fin.ext (by dsimp [mkOff]; omega)
-                  rw [hk_eq]; exact hlast_nc
-              · refine ⟨⟨u.val + (3 * c + 3), by omega⟩,
-                  ⟨by show j.val + (3 * c + 2) < u.val + (3 * c + 3); omega,
-                   by show u.val + (3 * c + 3) < l.val + (3 * c + 3); omega,
-                   by rw [hu_get]; simpa [hgs2] using htu⟩, ?_⟩
-                intro k ⟨hk1, hk2, htk⟩
-                have hk1' : j.val + (3 * c + 2) < k.val := hk1
-                have hk2' : k.val < l.val + (3 * c + 3) := hk2
-                by_cases hkg : j.val + (3 * c + 4) ≤ k.val
-                · rw [hget_gt k hkg] at htk
-                  have hu_eq := hu_uniq ⟨k.val - (3 * c + 3), by omega⟩
-                    ⟨by show f.val < k.val - (3 * c + 3); omega,
-                     by show k.val - (3 * c + 3) < l.val; omega, by simpa [hgs2] using htk⟩
-                  exact Fin.ext (by change k.val = u.val + (3 * c + 3); have := congrArg Fin.val hu_eq; dsimp at this; omega)
-                · exfalso
-                  have hk_eq : k = mkOff (3 * c + 3) (by omega) := Fin.ext (by dsimp [mkOff]; omega)
-                  rw [hk_eq] at htk; exact hlast_nt htk
-          · -- Straddling: f < j < l, with g + 1 ≠ s
-            have hfj : f.val < j.val := by omega
-            have hlj_gt : j.val < l.val := by omega
-            have hln1 : ¬ l.val < j.val := by omega
-            have hln2 : ¬ l.val = j.val := by omega
-            simp only [mapF, mapL, hfj, hln1, hln2, ↓reduceDIte]
-            have hnc_j : ¬ (s ≤ g.val ∧ g.val + 1 < s + (c + 3)) := by
-              have h := hno j hfj hlj_gt
-              unfold ClosesFace at h; omega
-            have hnl_s : g.val + 1 ≠ s := fun h => hNL (Or.inl ⟨hfj, hlj_gt, h⟩)
-            have hl_get : word'.get ⟨l.val + (3 * c + 3), by omega⟩ = word.get l := by
-              rw [hget_gt ⟨l.val + (3 * c + 3), by omega⟩ (by dsimp; omega)]
-              congr 1; exact Fin.ext (by dsimp; omega)
-            have hno_new : ∀ k : Fin word'.length,
-                ⟨f.val, by omega⟩ < k → k < ⟨l.val + (3 * c + 3), by omega⟩ → ¬ ClosesFace (word'.get k) g.val := by
-              intro k hk1 hk2
-              have hk1' : f.val < k.val := hk1
-              have hk2' : k.val < l.val + (3 * c + 3) := hk2
-              by_cases h1 : k.val < j.val
-              · rw [hget_lt k h1]; exact hno ⟨k.val, by omega⟩ hk1 (by show k.val < l.val; omega)
-              · by_cases h2 : k.val < j.val + (3 * c + 4)
-                · rw [hget_mid k (by omega) h2]
-                  exact repAt_no_close_outside hc (by omega) hnc_j
-                · rw [hget_gt k (by omega)]
-                  exact hno ⟨k.val - (3 * c + 3), by omega⟩
-                    (by show f.val < k.val - (3 * c + 3); omega)
-                    (by show k.val - (3 * c + 3) < l.val; omega)
-            refine ⟨by show f.val < l.val + (3 * c + 3); omega,
-              by rw [hget_lt _ hfj]; exact hcf, by rw [hl_get]; exact hcl, hno_new, ?_⟩
-            by_cases hgr : g.val + 1 = s + (c + 3)
-            · -- Right side gap: j was the unique touch in word; off 4 is the unique touch in word'!
-              have hu_j : u = j := (hu_uniq j ⟨hfj, hlj_gt, by unfold TouchesFace; right; omega⟩).symm
-              refine ⟨mkOff 4 (by omega), ⟨by show f.val < j.val + 4; omega,
-                by show j.val + 4 < l.val + (3 * c + 3); omega,
-                by rw [hget_off 4 (by omega)]; exact (repAt_touch_right_iff hc (by omega) hgr).mpr rfl⟩, ?_⟩
-              intro k ⟨hk1, hk2, htk⟩
-              have hk1' : f.val < k.val := hk1
-              have hk2' : k.val < l.val + (3 * c + 3) := hk2
-              by_cases h1 : k.val < j.val
-              · exfalso
-                rw [hget_lt k h1] at htk
-                have hk_eq := hu_uniq ⟨k.val, by omega⟩ ⟨hk1, by show k.val < l.val; omega, htk⟩
-                have := congrArg Fin.val (hk_eq.trans hu_j); dsimp at this; omega
-              · by_cases h2 : k.val < j.val + (3 * c + 4)
-                · rw [hget_mid k (by omega) h2] at htk
-                  have h4 := (repAt_touch_right_iff hc (by omega) hgr).mp htk
-                  exact Fin.ext (by dsimp [mkOff]; omega)
-                · exfalso
-                  rw [hget_gt k (by omega)] at htk
-                  have hk_eq := hu_uniq ⟨k.val - (3 * c + 3), by omega⟩
-                    ⟨by show f.val < k.val - (3 * c + 3); omega,
-                     by show k.val - (3 * c + 3) < l.val; omega, htk⟩
-                  have := congrArg Fin.val (hk_eq.trans hu_j); dsimp at this; omega
-            · -- Strictly outside: j does not touch g, and neither does any crossing in shiftWord s (rep c)!
-              have huj : u ≠ j := by
-                intro h; rw [h] at htu; unfold TouchesFace at htu; omega
-              let u' : Fin word'.length :=
-                if u.val < j.val then ⟨u.val, by omega⟩ else ⟨u.val + (3 * c + 3), by omega⟩
-              have hu'_get : word'.get u' = word.get u := by
-                by_cases h : u.val < j.val
-                · have hu' : u' = ⟨u.val, by omega⟩ := if_pos h
-                  rw [hu']; exact hget_lt ⟨u.val, by omega⟩ h
-                · have hu' : u' = ⟨u.val + (3 * c + 3), by omega⟩ := if_neg h
-                  have hne : u.val ≠ j.val := Fin.val_ne_of_ne huj
-                  rw [hu', hget_gt ⟨u.val + (3 * c + 3), by omega⟩ (by dsimp; omega)]
-                  congr 1; exact Fin.ext (by dsimp; omega)
-              have hfu' : ⟨f.val, by omega⟩ < u' := by
-                by_cases h : u.val < j.val
-                · have hu' : u' = ⟨u.val, by omega⟩ := if_pos h
-                  rw [hu']; exact hfu_v
-                · have hu' : u' = ⟨u.val + (3 * c + 3), by omega⟩ := if_neg h
-                  rw [hu']; show f.val < u.val + (3 * c + 3); omega
-              have hu'l : u' < ⟨l.val + (3 * c + 3), by omega⟩ := by
-                by_cases h : u.val < j.val
-                · have hu' : u' = ⟨u.val, by omega⟩ := if_pos h
-                  rw [hu']; show u.val < l.val + (3 * c + 3); omega
-                · have hu' : u' = ⟨u.val + (3 * c + 3), by omega⟩ := if_neg h
-                  rw [hu']; show u.val + (3 * c + 3) < l.val + (3 * c + 3); omega
-              refine ⟨u', ⟨hfu', hu'l, by rw [hu'_get]; exact htu⟩, ?_⟩
-              intro k hk
-              obtain ⟨hk1, hk2, htk⟩ := hk
-              have hk1' : f.val < k.val := hk1
-              have hk2' : k.val < l.val + (3 * c + 3) := hk2
-              by_cases h1 : k.val < j.val
-              · rw [hget_lt k h1] at htk
-                have hk_eq := hu_uniq ⟨k.val, by omega⟩ ⟨hk1', by show k.val < l.val; omega, htk⟩
-                have huv : k.val = u.val := congrArg Fin.val hk_eq
-                have hu' : u' = ⟨u.val, by omega⟩ := if_pos (by omega)
-                rw [hu']; exact Fin.ext (by change k.val = u.val; omega)
-              · by_cases h2 : k.val < j.val + (3 * c + 4)
-                · exfalso
-                  rw [hget_mid k (by omega) h2] at htk
-                  exact repAt_no_touch_outside hc (by omega) hnc_j hnl_s hgr htk
-                · rw [hget_gt k (by omega)] at htk
-                  have hk_eq := hu_uniq ⟨k.val - (3 * c + 3), by omega⟩
-                    ⟨by show f.val < k.val - (3 * c + 3); omega,
-                     by show k.val - (3 * c + 3) < l.val; omega, htk⟩
-                  have huv : k.val - (3 * c + 3) = u.val := congrArg Fin.val hk_eq
-                  have hu' : u' = ⟨u.val + (3 * c + 3), by omega⟩ := if_neg (by omega)
-                  rw [hu']; exact Fin.ext (by change k.val = u.val + (3 * c + 3); omega)
-  -- 4. Final accounting: |T_old| = |P_old| + |L_old| ≤ |mapOld '' P_old| + |range newTri| ≤ |T_new|!
-  have hT_split : T_old = P_old ∪ L_old := by
-    ext t
-    change t ∈ T_old ↔ (t ∈ T_old ∧ ¬ isLost t) ∨ (t ∈ T_old ∧ isLost t)
-    by_cases h : isLost t <;> simp [h]
-  have hPL_disj : Disjoint P_old L_old := by
-    rw [Set.disjoint_left]; intro t hp hl; exact hp.2 hl.2
-  have hT_old_card : T_old.ncard = P_old.ncard + L_old.ncard := by
-    rw [hT_split, Set.ncard_union_eq hPL_disj (Set.toFinite _) (Set.toFinite _)]
-  have hP_eq : P_old.ncard = (mapOld '' P_old).ncard :=
-    (Set.ncard_image_of_injective P_old hmap_inj).symm
-  have hunion_sub : mapOld '' P_old ∪ Set.range newTri ⊆ T_new :=
-    Set.union_subset hmap_sub hnew_sub
-  unfold triangleCount
-  change T_old.ncard ≤ T_new.ncard
-  calc T_old.ncard
-      = P_old.ncard + L_old.ncard := hT_old_card
-    _ ≤ (mapOld '' P_old).ncard + (Set.range newTri).ncard := by
-        rw [hP_eq, hnew_range_card]; exact Nat.add_le_add_left hL_card _
-    _ = (mapOld '' P_old ∪ Set.range newTri).ncard :=
-        (Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _)).symm
-    _ ≤ T_new.ncard := Set.ncard_le_ncard hunion_sub (Set.toFinite _)
 
-private theorem solve_H1 : OMA.R_arxiv_2611_03096_R1.H1 := by
-  intro n word _ _ hC ⟨j, hw⟩
-  let s := (word.get j).startSlot
-  let c := (word.get j).width - 3
-  let word' := word.take j.val ++ shiftWord s (rep c) ++ word.drop (j.val + 1)
-  refine ⟨word', complete_replace hC j hw, ?_, triangleCount_replace hC j hw⟩
-  dsimp [word']
-  simp only [List.length_append, List.length_take, shiftWord_length, rep_length, List.length_drop]
-  have := j.isLt
-  omega
+/-! ### Section 11: the perturbation principle -/
 
-end Arxiv261103096H1
+lemma local_word (m : ℕ) (hm : 5 ≤ m) :
+    ∃ V : List Crossing, Complete m V ∧ 2 ≤ V.length ∧ Cert m V := by
+  by_cases h5 : m = 5
+  · subst h5
+    exact ⟨pent, pent_complete, by decide, pent_cert⟩
+  · obtain ⟨t, rfl⟩ : ∃ t, m = t + 6 := ⟨m - 6, by omega⟩
+    refine ⟨fam t, fam_complete t, ?_, fam_cert t⟩
+    have e : fam t = (p0 ++ zig (t + 1)) ++ [⟨0, t + 4⟩, ⟨t + 3, 2⟩] := rfl
+    rw [e, List.length_append]
+    simp only [List.length_cons, List.length_nil]
+    omega
+
+theorem h1_main : H1 := by
+  unfold H1
+  intro n word _ _ hC hex
+  obtain ⟨j, hj⟩ := hex
+  obtain ⟨pre, c, post, rfl, hcw⟩ : ∃ (pre : List Crossing) (c : Crossing)
+      (post : List Crossing), word = pre ++ [c] ++ post ∧ 5 ≤ c.width :=
+    ⟨word.take j.val, word.get j, word.drop (j.val + 1), by simp, hj⟩
+  have hbounds := validN_bounds n _ _ ((complete_iff n _).mp hC).1 c (by simp)
+  obtain ⟨V, hVC, hVlen, hVcert⟩ := local_word c.width hcw
+  have hVb := validN_bounds c.width _ _ ((complete_iff c.width V).mp hVC).1
+  refine ⟨pre ++ V.map (shf c.startSlot) ++ post,
+    replace_complete n c.startSlot c.width pre post V hC hVC, ?_, ?_⟩
+  · simp only [List.length_append, List.length_map, List.length_cons, List.length_nil]
+    omega
+  · rw [triangleCount_eq, triangleCount_eq]
+    exact replace_tri n c.startSlot c.width pre post V (by omega) hbounds.2 hVb hVcert
+
+end PerturbH1
 
 theorem OMA.solution : OMA.R_arxiv_2611_03096_R1.H1 :=
-  Arxiv261103096H1.solve_H1
+  PerturbH1.h1_main

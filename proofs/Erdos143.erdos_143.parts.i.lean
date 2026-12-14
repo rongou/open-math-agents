@@ -28,7 +28,7 @@ def avg (s : ℝ) (f : ℕ → ℝ) : ℝ := ∑' n, weight s n * f n
 
 def bounded (f : ℕ → ℝ) : Prop := ∃ C : ℝ, ∀ n, |f n| ≤ C
 
-lemma bounded_const (c : ℝ) : bounded (fun _ => c) := ⟨|c|, fun _ => le_rfl⟩
+lemma zz0t (c : ℝ) : bounded (fun _ => c) := ⟨|c|, fun _ => le_rfl⟩
 
 lemma bounded_add {f g : ℕ → ℝ} (hf : bounded f) (hg : bounded g) :
     bounded (fun n => f n + g n) := by
@@ -49,7 +49,7 @@ lemma bounded_sum {ι : Type*} (P : Finset ι) (f : ι → ℕ → ℝ)
   exact ⟨∑ p ∈ P, C p, fun n => (Finset.abs_sum_le_sum_abs _ _).trans
     (Finset.sum_le_sum fun p hp => hC p hp n)⟩
 
-lemma weight_nonneg (s : ℝ) (n : ℕ) : 0 ≤ weight s n := Real.rpow_nonneg (by positivity) _
+lemma zz0s (s : ℝ) (n : ℕ) : 0 ≤ weight s n := Real.rpow_nonneg (by positivity) _
 
 lemma weight_mul (s : ℝ) (p n : ℕ) : weight s (p*n) = weight s p * weight s n := by
   simp only [weight, Nat.cast_mul, Real.mul_rpow (Nat.cast_nonneg _) (Nat.cast_nonneg _)]
@@ -57,23 +57,23 @@ lemma weight_mul (s : ℝ) (p n : ℕ) : weight s (p*n) = weight s p * weight s 
 lemma weight_summable {s : ℝ} (hs : 1 < s) : Summable (weight s) :=
   Real.summable_nat_rpow.mpr (by linarith)
 
-lemma weighted_summable {s : ℝ} (hs : 1 < s) {f : ℕ → ℝ} (hf : bounded f) :
+lemma zz14 {s : ℝ} (hs : 1 < s) {f : ℕ → ℝ} (hf : bounded f) :
     Summable (fun n => weight s n * f n) := by
   obtain ⟨C, hC⟩ := hf
   refine Summable.of_norm_bounded ((weight_summable hs).mul_right C) fun n => ?_
-  simpa only [Real.norm_eq_abs, abs_mul, abs_of_nonneg (weight_nonneg s n)] using
-    mul_le_mul_of_nonneg_left (hC n) (weight_nonneg s n)
+  simpa only [Real.norm_eq_abs, abs_mul, abs_of_nonneg (zz0s s n)] using
+    mul_le_mul_of_nonneg_left (hC n) (zz0s s n)
 
 lemma avg_mono {s : ℝ} (hs : 1 < s) {f g : ℕ → ℝ} (hf : bounded f) (hg : bounded g)
     (h : ∀ n, f n ≤ g n) : avg s f ≤ avg s g :=
-  (weighted_summable hs hf).tsum_le_tsum (fun n => mul_le_mul_of_nonneg_left (h n) (weight_nonneg _ _))
-    (weighted_summable hs hg)
+  (zz14 hs hf).tsum_le_tsum (fun n => mul_le_mul_of_nonneg_left (h n) (zz0s _ _))
+    (zz14 hs hg)
 
 lemma avg_add {s : ℝ} (hs : 1 < s) {f g : ℕ → ℝ} (hf : bounded f) (hg : bounded g) :
     avg s (fun n => f n + g n) = avg s f + avg s g := by
-  simpa only [avg, mul_add] using (weighted_summable hs hf).tsum_add (weighted_summable hs hg)
+  simpa only [avg, mul_add] using (zz14 hs hf).tsum_add (zz14 hs hg)
 
-lemma avg_const_mul (s c : ℝ) (f : ℕ → ℝ) :
+lemma zz24 (s c : ℝ) (f : ℕ → ℝ) :
     avg s (fun n => c * f n) = c * avg s f := by
   simp only [avg, mul_left_comm (weight s _) c, tsum_mul_left]
 
@@ -81,7 +81,7 @@ lemma avg_sum {s : ℝ} (hs : 1 < s) {ι : Type*} (P : Finset ι) (f : ι → �
     (hf : ∀ p ∈ P, bounded (f p)) :
     avg s (fun n => ∑ p ∈ P, f p n) = ∑ p ∈ P, avg s (f p) := by
   simp only [avg, Finset.mul_sum]
-  exact Summable.tsum_finsetSum (fun p hp => weighted_summable hs (hf p hp))
+  exact Summable.tsum_finsetSum (fun p hp => zz14 hs (hf p hp))
 
 def divIndicator (p n : ℕ) : ℝ := if p ∣ n then 1 else 0
 
@@ -130,7 +130,7 @@ lemma avg_pair_le (s : ℝ) {p q : ℕ} (hp : p.Prime) (hq : q.Prime) :
     have hf (n : ℕ) : divIndicator p n * divIndicator p n = divIndicator p n := by
       by_cases h : p ∣ n <;> simp [divIndicator, h]
     simp only [hf, avg_div s hp.ne_zero, if_true]
-    apply mul_le_mul_of_nonneg_right _ (tsum_nonneg fun n => mul_nonneg (weight_nonneg s n) (by norm_num))
+    apply mul_le_mul_of_nonneg_right _ (tsum_nonneg fun n => mul_nonneg (zz0s s n) (by norm_num))
     nlinarith [sq_nonneg (weight s p)]
   · have hc := (Nat.coprime_primes hp hq).mpr hpq
     have hf (n : ℕ) : divIndicator p n * divIndicator q n = divIndicator (p*q) n := by
@@ -166,14 +166,14 @@ lemma variance_bound {s : ℝ} (hs : 1 < s) {P : Finset ℕ} (hP : ∀ p ∈ P, 
   let L := mass s P
   let ω := omegaP P
   have hω : bounded ω := bounded_omega _
-  have h1 := avg_add hs (bounded_mul hω hω) (bounded_mul (bounded_const (-2*L)) hω)
-  have h2 := avg_add hs (bounded_add (bounded_mul hω hω) (bounded_mul (bounded_const (-2*L)) hω))
-    (bounded_mul (bounded_const (L^2)) (bounded_const 1))
+  have h1 := avg_add hs (bounded_mul hω hω) (bounded_mul (zz0t (-2*L)) hω)
+  have h2 := avg_add hs (bounded_add (bounded_mul hω hω) (bounded_mul (zz0t (-2*L)) hω))
+    (bounded_mul (zz0t (L^2)) (zz0t 1))
   have hsq (n : ℕ) : (omegaP P n - mass s P)^2 = ω n * ω n + (-2*L) * ω n + L^2 * 1 := by
     dsimp [ω, L]
     ring
   simp_rw [hsq]
-  rw [h2, h1, avg_const_mul, avg_const_mul, show avg s ω = L * avg s (fun _ => 1) from avg_omega hs hP]
+  rw [h2, h1, zz24, zz24, show avg s ω = L * avg s (fun _ => 1) from avg_omega hs hP]
   linarith only [show avg s (fun n => ω n * ω n) ≤ (L*L+L)*avg s (fun _ => 1)
     from second_moment hs hP]
 
@@ -234,7 +234,7 @@ lemma primitive_shift {s : ℝ} (hs : 1 < s) {P S : Finset ℕ} (hP : ∀ p ∈ 
   have hm (p : ℕ) (hp : p ∈ P) :
       weight s p * avg s (charFn U) ≤ avg s (fun n => divIndicator p n * v n) := by
     rw [avg_dilate s (hP p hp).ne_zero]
-    apply mul_le_mul_of_nonneg_left _ (weight_nonneg s p)
+    apply mul_le_mul_of_nonneg_left _ (zz0s s p)
     exact avg_mono hs (bounded_char _) ⟨1, fun n =>
       by by_cases h : V (p*n) <;> simp [v, charFn_eq, h]⟩ (hshift (hP p hp))
   simp only [mass, omegaP, Finset.sum_mul]
@@ -250,25 +250,25 @@ theorem primitive_dirichlet_bound {s K : ℝ} (hs : 1 < s) (hK : 0 < K) {P S : F
   let L := mass s P
   let w := omegaP P
   let Z := avg s (fun _ => 1)
-  have hz : 0 ≤ Z := tsum_nonneg fun n => mul_nonneg (weight_nonneg s n) (by norm_num)
+  have hz : 0 ≤ Z := tsum_nonneg fun n => mul_nonneg (zz0s s n) (by norm_num)
   have hLpos : 0 < L := (sq_pos_of_pos hK).trans_le hL
   have B := bounded_omega P
   have Bc : bounded (fun n => w n - L) := by
-    simpa only [sub_eq_add_neg] using bounded_add B (bounded_const (-L))
+    simpa only [sub_eq_add_neg] using bounded_add B (zz0t (-L))
   have Bsq : bounded (fun n => (w n - L)^2) := by
     simpa only [sq] using bounded_mul Bc Bc
-  have Bv := bounded_mul (bounded_const (K*L)) hv
-  have Bt := bounded_mul (bounded_const (K^2)) (bounded_const 1)
+  have Bv := bounded_mul (zz0t (K*L)) hv
+  have Bt := bounded_mul (zz0t (K^2)) (zz0t 1)
   have hpt (n : ℕ) : K * (w n * v n) ≤ (K*L) * v n + (w n - L)^2 + K^2 * 1 := by
     obtain h | h := hv01 n
     · rw [h]
       nlinarith only [sq_nonneg (w n - L), sq_nonneg K]
     · rw [h]
       nlinarith only [sq_nonneg (w n - L - K/2), sq_nonneg K]
-  have hmajor := avg_mono hs (bounded_mul (bounded_const K) (bounded_mul B hv))
+  have hmajor := avg_mono hs (bounded_mul (zz0t K) (bounded_mul B hv))
     (bounded_add (bounded_add Bv Bsq) Bt) hpt
   rw [avg_add hs (bounded_add Bv Bsq) Bt, avg_add hs Bv Bsq,
-    avg_const_mul, avg_const_mul, avg_const_mul] at hmajor
+    zz24, zz24, zz24] at hmajor
   have hvar : avg s (fun n => (w n - L)^2) ≤ L * Z := variance_bound hs hP
   have hh := mul_le_mul_of_nonneg_left hshift hK.le
   have hsmall := mul_le_mul_of_nonneg_right hL hz
@@ -302,7 +302,7 @@ theorem reciprocal_le_dirichlet {a M : ℕ} (ha : 0 < a) (haM : a ≤ M) (hM : 1
     rw [← Real.rpow_add ha']
     rw [show (1 / Real.log (M : ℝ) + - (1 + 1 / Real.log (M : ℝ))) = (-1 : ℝ) by ring, Real.rpow_neg_one]
   rw [← hfactor]
-  exact mul_le_mul_of_nonneg_right hr (weight_nonneg _ _)
+  exact mul_le_mul_of_nonneg_right hr (zz0s _ _)
 
 end Behrend
 
@@ -411,17 +411,17 @@ noncomputable section
 
 /-- Distinct elements of a well-separated set are at distance at least `1`.
 This and the following two floor-counting lemmas are from the R1 reduction by Need17Bread. -/
-lemma wellSeparated_dist_ge_one {A : Set ℝ} (hA : WellSeparatedSet A)
+lemma zz1k {A : Set ℝ} (hA : WellSeparatedSet A)
     {x y : ℝ} (hx : x ∈ A) (hy : y ∈ A) (hxy : x ≠ y) : 1 ≤ |x - y| := by
   have h := hA.2.2.2 x hx y hy hxy 1 le_rfl
   simpa using h
 
 /-- `Nat.floor` is injective on `A ∩ [1, x]` for any well-separated set `A`. -/
-lemma wellSeparated_floor_injOn {A : Set ℝ} (hA : WellSeparatedSet A) (x : ℝ) :
+lemma zz0l {A : Set ℝ} (hA : WellSeparatedSet A) (x : ℝ) :
     Set.InjOn Nat.floor (A ∩ Set.Icc 1 x) := by
   intro a ha b hb hfl
   by_contra hab
-  have hdist := wellSeparated_dist_ge_one hA ha.1 hb.1 hab
+  have hdist := zz1k hA ha.1 hb.1 hab
   have ha0 : 0 ≤ a := by linarith [ha.2.1]
   have hb0 : 0 ≤ b := by linarith [hb.2.1]
   have ha1 : (⌊a⌋₊ : ℝ) ≤ a := Nat.floor_le ha0
@@ -433,13 +433,13 @@ lemma wellSeparated_floor_injOn {A : Set ℝ} (hA : WellSeparatedSet A) (x : ℝ
   linarith
 
 /-- For a well-separated set `A`, `A ∩ [1, x]` is finite and has at most `⌊x⌋₊` elements. -/
-lemma wellSeparated_finite_and_card_le {A : Set ℝ} (hA : WellSeparatedSet A) (x : ℝ) :
+lemma zz09 {A : Set ℝ} (hA : WellSeparatedSet A) (x : ℝ) :
     (A ∩ Set.Icc 1 x).Finite ∧ (A ∩ Set.Icc 1 x).ncard ≤ ⌊x⌋₊ := by
   have hmaps : Set.MapsTo Nat.floor (A ∩ Set.Icc 1 x) (Finset.Icc 1 ⌊x⌋₊ : Set ℕ) := by
     intro a ha
     rw [Finset.mem_coe, Finset.mem_Icc]
     exact ⟨Nat.le_floor (by simpa using ha.2.1), Nat.floor_mono ha.2.2⟩
-  have hinj := wellSeparated_floor_injOn hA x
+  have hinj := zz0l hA x
   have hfin : (A ∩ Set.Icc 1 x).Finite :=
     Set.Finite.of_finite_image ((Finset.Icc 1 ⌊x⌋₊).finite_toSet.subset hmaps.image_subset) hinj
   have hle : (A ∩ Set.Icc 1 x).ncard ≤ ((Finset.Icc 1 ⌊x⌋₊ : Finset ℕ) : Set ℕ).ncard :=
@@ -453,7 +453,7 @@ def multiples (a : ℝ) : Set ℝ := ⋃ n : ℕ, ⋃ (_ : 1 ≤ n), cell (n * a
 
 def cover (F : Finset ℝ) : Set ℝ := ⋃ a ∈ F, multiples a
 
-lemma cell_disjoint {a b : ℝ} (h : 1 ≤ |a-b|) : Disjoint (cell a) (cell b) := by
+lemma zz1j {a b : ℝ} (h : 1 ≤ |a-b|) : Disjoint (cell a) (cell b) := by
   apply Set.disjoint_left.mpr
   intro z hz hz'
   obtain ⟨hl, hr⟩ := hz
@@ -472,7 +472,7 @@ lemma cell_disjoint_cover {A : Set ℝ} (hA : WellSeparatedSet A)
   simp only [cover, multiples, mem_iUnion] at hz'
   obtain ⟨a, ha, n, hn, hnz⟩ := hz'
   have hne : a ≠ b := fun h => hbF (h ▸ ha)
-  exact (Set.disjoint_left.mp (cell_disjoint (hA.2.2.2 a (hF ha) b hb hne n hn))) hnz hz
+  exact (Set.disjoint_left.mp (zz1j (hA.2.2.2 a (hF ha) b hb hne n hn))) hnz hz
 
 /-- Use the window ending at x+1 so every unit interval counted at x fits fully.
 Only the chosen centers in F can escape the uncovered region. -/
@@ -481,14 +481,14 @@ theorem count_add_covered_le {A : Set ℝ} (hA : WellSeparatedSet A)
     ((A ∩ Icc 1 x).ncard : ℝ) + volume.real (Icc 0 (x+1) ∩ cover F) ≤
       x + 1 + F.card := by
   classical
-  let hf := (wellSeparated_finite_and_card_le hA x).1
+  let hf := (zz09 hA x).1
   let S := hf.toFinset
   let B := S \ F
   have hmem {b : ℝ} (hb : b ∈ B) : b ∈ A ∩ Icc 1 x ∧ b ∉ F := by
     simpa [B, S] using hb
   have hd : PairwiseDisjoint (↑B) cell := by
     intro a ha b hb hab
-    exact cell_disjoint (wellSeparated_dist_ge_one hA (hmem ha).1.1 (hmem hb).1.1 hab)
+    exact zz1j (zz1k hA (hmem ha).1.1 (hmem hb).1.1 hab)
   have hvol : volume.real (⋃ b ∈ B, cell b) = B.card := by
     rw [measureReal_biUnion_finset hd (fun _ _ => measurableSet_Ioo)
       (fun b _ => by simp [cell, Real.volume_Ioo])]
@@ -543,7 +543,7 @@ def Rough (a : ℝ) (m : ℕ) : Prop := 1 ≤ m ∧ ∀ p : ℕ, p.Prime → p �
 
 def roughMultiples (a : ℝ) : Set ℝ := ⋃ m : ℕ, ⋃ (_ : Rough a m), cell (m*a)
 
-lemma measurable_rough (a : ℝ) : MeasurableSet (roughMultiples a) := by
+lemma zz0g (a : ℝ) : MeasurableSet (roughMultiples a) := by
   unfold roughMultiples cell
   measurability
 
@@ -567,7 +567,7 @@ lemma rough_ne_diagonal {a : ℝ} {m n s t : ℕ}
 
 /-- No overlap in the small-bracket case. The condition t ≤ b says that
 the common lattice of the two progressions has spacing at least one. -/
-theorem rough_disjoint_of_small_denominator {a b : ℝ} {s t : ℕ}
+theorem zz1n {a b : ℝ} {s t : ℕ}
     (hab : b ≤ a) (hr : a*t = b*s) (hst : s.Coprime t) (ht : 1 < t)
     (htb : (t : ℝ) ≤ b) : Disjoint (roughMultiples a) (roughMultiples b) := by
   apply Set.disjoint_left.mpr
@@ -591,7 +591,7 @@ theorem rough_disjoint_of_small_denominator {a b : ℝ} {s t : ℕ}
       · rw [abs_of_nonneg (sub_nonneg.mpr (by exact_mod_cast h.le))]
         exact_mod_cast (show (1 : ℤ) ≤ ((m*s : ℕ) : ℤ) - (n*t : ℕ) by omega)
     exact htb.trans (le_mul_of_one_le_left (ht0.trans_le htb).le hunit)
-  exact Set.disjoint_left.mp (cell_disjoint hsep) hmz hnz
+  exact Set.disjoint_left.mp (zz1j hsep) hmz hnz
 
 
 def periodIndex (a : ℝ) : ℕ := primorial ⌊a⌋₊
@@ -599,7 +599,7 @@ def periodIndex (a : ℝ) : ℕ := primorial ⌊a⌋₊
 def kappa (a : ℝ) : ℝ := (periodIndex a).totient / ((periodIndex a : ℝ)*a)
 
 /-- Identify the periodic density with KLL's prime product. -/
-theorem kappa_eq_prime_product (a : ℝ) : kappa a =
+theorem zz0c (a : ℝ) : kappa a =
     (1/a) * ∏ p ∈ Nat.primesLE ⌊a⌋₊, (1 - (p : ℝ)⁻¹) := by
   have h := congrArg (fun r : ℚ => (r : ℝ)) (Nat.totient_eq_mul_prod_factors (periodIndex a))
   simp only [Rat.cast_natCast, Rat.cast_mul, Rat.cast_prod, Rat.cast_sub, Rat.cast_one,
@@ -608,7 +608,7 @@ theorem kappa_eq_prime_product (a : ℝ) : kappa a =
   rw [kappa, periodIndex, h]
   simp [div_eq_mul_inv, hp, mul_comm, mul_left_comm, mul_assoc]
 
-lemma rough_iff_coprime {a : ℝ} (ha : 1 ≤ a) {m : ℕ} (hm : 1 ≤ m) :
+lemma zz0b {a : ℝ} (ha : 1 ≤ a) {m : ℕ} (hm : 1 ≤ m) :
     Rough a m ↔ (periodIndex a).Coprime m := by
   constructor
   · intro h
@@ -644,9 +644,9 @@ theorem rough_volume_blocks {a : ℝ} (ha : 1 ≤ a) (k : ℕ) :
     simp only [S, Finset.mem_filter, Finset.mem_Ico]
     constructor
     · rintro ⟨⟨hm, hN⟩, hc⟩
-      exact ⟨(rough_iff_coprime ha hm).mpr hc, by omega⟩
+      exact ⟨(zz0b ha hm).mpr hc, by omega⟩
     · rintro ⟨hm, hN⟩
-      exact ⟨⟨hm.1, by omega⟩, (rough_iff_coprime ha hm.1).mp hm⟩
+      exact ⟨⟨hm.1, by omega⟩, (zz0b ha hm.1).mp hm⟩
   rw [show (k : ℝ)*((periodIndex a : ℝ)*a) = N*a by simp [N, mul_assoc]]
   have heq : Icc 0 ((N : ℝ)*a+1/2) ∩ roughMultiples a =
       ⋃ m ∈ S, cell (m*a) := by
@@ -669,7 +669,7 @@ theorem rough_volume_blocks {a : ℝ} (ha : 1 ≤ a) (k : ℕ) :
       exact ⟨⟨by linarith [hmx.1], by linarith [hmx.2]⟩, mem_iUnion₂.mpr ⟨m, hr, hmx⟩⟩
   have hd : PairwiseDisjoint (↑S) (fun m : ℕ => cell (m*a)) := by
     intro m _ n _ hne
-    apply cell_disjoint
+    apply zz1j
     rcases lt_or_gt_of_ne hne with h | h
     · have hg : (m : ℝ)+1 ≤ n := by exact_mod_cast h
       have hh := mul_le_mul_of_nonneg_right hg (by linarith : 0 ≤ a)
@@ -685,7 +685,7 @@ theorem rough_volume_blocks {a : ℝ} (ha : 1 ≤ a) (k : ℕ) :
 
 /-- The natural density of each rough-multiple event is the coprime fraction
 of one period divided by its real spacing (KLL §2.3). -/
-theorem tendsto_rough_density {a : ℝ} (ha : 1 ≤ a) :
+theorem zz1c {a : ℝ} (ha : 1 ≤ a) :
     Tendsto (fun T : ℝ => volume.real (Icc 0 T ∩ roughMultiples a) / T)
       atTop (𝓝 (kappa a)) := by
   let P : ℝ := (periodIndex a : ℝ)*a
@@ -804,7 +804,7 @@ theorem diagonal_error_le {A : Set ℝ} (hA : WellSeparatedSet A) {F : Finset �
     (1 + (∑' n : ℕ, 1 / (n : ℝ)^2) / Real.log 2) * ∑ a ∈ F, logWeight a := by
   classical
   have hlog := Real.log_pos (by norm_num : (1 : ℝ) < 2)
-  have hfin (a : ℝ) : (A ∩ Icc 1 a).Finite := (wellSeparated_finite_and_card_le hA a).1
+  have hfin (a : ℝ) : (A ∩ Icc 1 a).Finite := (zz09 hA a).1
   have hs := Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2)
   apply (Finset.sum_le_sum (fun a (ha : a ∈ F) => ?_)).trans_eq (Finset.mul_sum ..).symm
   let B := F.filter (· < a)
@@ -815,11 +815,11 @@ theorem diagonal_error_le {A : Set ℝ} (hA : WellSeparatedSet A) {F : Finset �
   have hc : (B.card : ℝ) ≤ a := by
     have h := Set.ncard_le_ncard hsub (hfin a)
     rw [Set.ncard_coe_finset] at h
-    exact (Nat.cast_le.mpr (h.trans (wellSeparated_finite_and_card_le hA a).2)).trans
+    exact (Nat.cast_le.mpr (h.trans (zz09 hA a).2)).trans
       (Nat.floor_le (by linarith [h2 a ha]))
   have hsum : (∑ b ∈ B, (1 : ℝ) / (⌊b⌋₊ : ℝ)^2) ≤ ∑' n : ℕ, 1/(n : ℝ)^2 := by
     rw [← Finset.sum_image (f := fun n : ℕ => (1 : ℝ) / (n : ℝ)^2)
-      (fun _ hu _ hv he => wellSeparated_floor_injOn hA a (hsub hu) (hsub hv) he)]
+      (fun _ hu _ hv he => zz0l hA a (hsub hu) (hsub hv) he)]
     exact hs.sum_le_tsum _ fun _ _ => by positivity
   have hwa : 0 ≤ logWeight a := by
     exact one_div_nonneg.mpr (mul_nonneg (by linarith [h2 a ha]) (Real.log_nonneg (by linarith [h2 a ha])))
@@ -948,7 +948,7 @@ theorem finite_grids_sparse (G : Finset ℝ) (hg : ∀ g ∈ G, 0 < g) {ε : ℝ
     linarith
 
 private def countingFinset (A : Set ℝ) (hA : WellSeparatedSet A) (t : ℝ) : Finset ℝ :=
-  (wellSeparated_finite_and_card_le hA t).1.toFinset
+  (zz09 hA t).1.toFinset
 
 private lemma mem_prefix {A : Set ℝ} {hA : WellSeparatedSet A} {t a : ℝ} :
     a ∈ countingFinset A hA t ↔ a ∈ A ∩ Icc 1 t := Set.Finite.mem_toFinset _
@@ -987,7 +987,7 @@ theorem geometric_layer {A : Set ℝ} (hA : WellSeparatedSet A) {d : ℝ}
   rw [prefix_card, prefix_card] at hc
   have hcount := (le_div_iff₀ hy0).mp hj
   have hupper : ((A ∩ Icc 1 x).ncard : ℝ) ≤ x :=
-    (Nat.cast_le.mpr (wellSeparated_finite_and_card_le hA x).2).trans (Nat.floor_le hx.le)
+    (Nat.cast_le.mpr (zz09 hA x).2).trans (Nat.floor_le hx.le)
   calc
     d/2 ≤ S.card/y := by
       apply (le_div_iff₀ hy0).mpr
@@ -1148,7 +1148,7 @@ private theorem tilted_product_le_zeta {s : ℝ} (hs : 1 < s) (N : ℕ) :
   change (∏ p ∈ (N+1).primesBelow, (1-f p)⁻¹) ≤ ∑' n, f n
   rw [EulerProduct.prod_primesBelow_geometric_eq_tsum_smoothNumbers hf]
   exact (hf.comp_injective (Subtype.val_injective (p := fun n => n ∈ (N+1).smoothNumbers))).tsum_le_tsum_of_inj
-    Subtype.val Subtype.val_injective (fun n _ => Behrend.weight_nonneg s n) (fun _ => le_rfl) hf
+    Subtype.val Subtype.val_injective (fun n _ => Behrend.zz0s s n) (fun _ => le_rfl) hf
 
 /-- Compare the local Euler factor at 1 to its value at 1+u. -/
 private theorem factor_tilt {p : ℕ} (hp : p.Prime) {u : ℝ} (hu : 0 < u) :
@@ -1222,7 +1222,7 @@ theorem sieve_product_lower {q : ℕ} (hq : 1 < q) :
             _ = _ := by dsimp [u]; rw [hlogN]; field_simp
         apply le_trans (mul_le_mul_of_nonneg_left (tilted_product_le_zeta (by linarith : 1 < 1+u) N)
           (Real.exp_pos _).le)
-        exact mul_le_mul_of_nonneg_right hh (tsum_nonneg (Behrend.weight_nonneg _))
+        exact mul_le_mul_of_nonneg_right hh (tsum_nonneg (Behrend.zz0s _))
   have hz' : u*(∑' n, Behrend.weight (1+u) n) < 2 := by
     simpa only [Behrend.tilt, add_sub_cancel_left, u, N] using hz
   have hzupper : (∑' n, Behrend.weight (1+u) n) ≤ 2*Real.log N := by
@@ -1243,7 +1243,7 @@ theorem sieve_product_lower {q : ℕ} (hq : 1 < q) :
 
 /-- Bounding a harmonic sum by the partial Euler product gives the upper
 bound for the density of rough multiples, with constant one. -/
-theorem kappa_le_logWeight {a : ℝ} (ha : 1 < a) : kappa a ≤ logWeight a := by
+theorem zz0j {a : ℝ} (ha : 1 < a) : kappa a ≤ logWeight a := by
   classical
   let N := ⌊a⌋₊
   let f : ℕ →* ℝ := ⟨⟨fun n => (n : ℝ)⁻¹, by simp⟩, fun m n => by simp [mul_comm]⟩
@@ -1276,7 +1276,7 @@ theorem kappa_le_logWeight {a : ℝ} (ha : 1 < a) : kappa a ≤ logWeight a := b
     rw [show (∏ p ∈ Nat.primesLE N, (1-(p:ℝ)⁻¹)⁻¹) = prod⁻¹ by simp [prod],
       inv_mul_cancel₀ hprod.ne', mul_comm] at h
     exact h
-  rw [kappa_eq_prime_product, logWeight, ← one_div_mul_one_div]
+  rw [zz0c, logWeight, ← one_div_mul_one_div]
   exact mul_le_mul_of_nonneg_left hle (one_div_nonneg.mpr (zero_lt_one.trans ha).le)
 
 /-- Uniform positive lower first-moment mass on a late block carrying the
@@ -1303,7 +1303,7 @@ theorem block_mass_lower {q : ℕ} (hq : 1 < q) {d : ℝ} (hd : 0 < d) :
       rw [Finset.sum_mul]
       apply Finset.sum_le_sum
       intro a ha
-      rw [kappa_eq_prime_product]
+      rw [zz0c]
       apply mul_le_mul_of_nonneg_left _ (one_div_nonneg.mpr (by linarith [(hs a ha).1]))
       have hN : ⌊a⌋₊ ≤ N := Nat.floor_le_of_le (by exact_mod_cast (hs a ha).2)
       exact Finset.prod_le_prod_of_subset_of_le_one (Nat.primesLE_mono hN)
@@ -1324,7 +1324,7 @@ private lemma reciprocal_sum_le {A : Set ℝ} (hA : WellSeparatedSet A) {S : Fin
       rw [← one_div]
       exact one_div_le_one_div_of_le (by exact_mod_cast hpos) (Nat.floor_le (by linarith))
     _ = ∑ n ∈ S.image Nat.floor, (n : ℝ)⁻¹ := (Finset.sum_image (f := fun n : ℕ => (n : ℝ)⁻¹)
-      (fun _ hu _ hv he => wellSeparated_floor_injOn hA N (hS hu) (hS hv) he)).symm
+      (fun _ hu _ hv he => zz0l hA N (hS hu) (hS hv) he)).symm
     _ ≤ ∑ n ∈ Finset.Icc 1 N, (n : ℝ)⁻¹ := by
       apply Finset.sum_le_sum_of_subset_of_nonneg _ (fun _ _ _ => by positivity)
       intro n hn
@@ -1365,7 +1365,7 @@ theorem block_mass_upper {q : ℕ} (hq : 1 < q) {A : Set ℝ} (hA : WellSeparate
     {k : ℕ} (hk : 1 ≤ k) {S : Finset ℝ}
     (hS : ∀ a ∈ S, a ∈ A ∧ (q : ℝ)^k < a ∧ a ≤ (q : ℝ)^(2*k)) :
     (∑ a ∈ S, kappa a) ≤ 2 + 1/Real.log q := by
-  exact (Finset.sum_le_sum fun a ha => kappa_le_logWeight (hA.1 (hS a ha).1)).trans
+  exact (Finset.sum_le_sum fun a ha => zz0j (hA.1 (hS a ha).1)).trans
     (block_logWeight_upper hq hA hk hS)
 
 /-- KLL's block construction with any prescribed number of blocks. The list is
@@ -1446,7 +1446,7 @@ theorem tendsto_firstMoment {F : Finset ℝ} (hF : ∀ a ∈ F, 1 ≤ a) :
     Tendsto (firstMoment F) atTop (𝓝 (∑ a ∈ F, kappa a)) := by
   unfold firstMoment
   simpa only [Finset.sum_apply, windowMass] using
-    tendsto_finsetSum F (fun a ha => tendsto_rough_density (hF a ha))
+    tendsto_finsetSum F (fun a ha => zz1c (hF a ha))
 
 /-- KLL §2.6, equation (CS). The coefficient C is fixed before requesting
 arbitrarily large total weight. The estimates concern ordered distinct pairs. -/
@@ -1741,7 +1741,7 @@ theorem blockCorrelation_of_estimates (hp : ExceptionalPairEstimate) (hb : Bilin
   filter_upwards [hn η hη] with T ht
   exact ht.trans (add_le_add_right herr _)
 
-theorem pairSelection_of_blockCorrelation (h : BlockCorrelation) : PairSelection := by
+theorem zz1y (h : BlockCorrelation) : PairSelection := by
   intro A hA d hd hl
   obtain ⟨q, hq⟩ := exists_nat_gt (max 2 (2/d))
   have hq' : 1 < q := by exact_mod_cast (show (1 : ℝ) < q by linarith [le_max_left 2 (2/d)])
@@ -1795,7 +1795,7 @@ theorem largeMoment_of_pairSelection (h : PairSelection) : LargeMoment := by
   have hmu (s : Set ℝ) (hs : MeasurableSet s) : μ.real s = windowMass T s * T := by
     rw [windowMass, div_mul_cancel₀ _ ht.ne', inter_comm, measureReal_restrict_apply hs]
   have hfirst : (∑ a ∈ F, μ.real (roughMultiples a)) = M*T := by
-    simp only [hmu _ (measurable_rough _), M, firstMoment, Finset.sum_mul]
+    simp only [hmu _ (zz0g _), M, firstMoment, Finset.sum_mul]
   have hsecond : (∑ a ∈ F, ∑ b ∈ F, μ.real (roughMultiples a ∩ roughMultiples b)) =
       (M+O)*T := by
     rw [add_mul]
@@ -1803,7 +1803,7 @@ theorem largeMoment_of_pairSelection (h : PairSelection) : LargeMoment := by
     apply Finset.sum_congr rfl
     intro a ha
     rw [← Finset.add_sum_erase F _ ha]
-    simp only [inter_self, hmu _ (measurable_rough _), hmu _ ((measurable_rough _).inter (measurable_rough _))]
+    simp only [inter_self, hmu _ (zz0g _), hmu _ ((zz0g _).inter (zz0g _))]
   change (1-ε)*T ≤ _ / _
   rw [hfirst, hsecond]
   calc
@@ -1818,7 +1818,7 @@ theorem largeCover_of_remaining (h : LargeMoment) {A : Set ℝ} (hA : WellSepara
   filter_upwards [hT] with T ht
   let μ : Measure ℝ := volume.restrict (Icc 0 T)
   let : IsFiniteMeasure μ := ⟨by simp [μ, Real.volume_Icc]⟩
-  have hbound := secondMoment μ F roughMultiples fun a _ => measurable_rough a
+  have hbound := secondMoment μ F roughMultiples fun a _ => zz0g a
   have hsub : (⋃ a ∈ F, roughMultiples a) ⊆ cover F := by
     intro x hx
     obtain ⟨a, ha, hxa⟩ := mem_iUnion₂.mp hx
@@ -1839,7 +1839,7 @@ theorem OMA.solution_of_largeMoment (h : LargeMoment) : type_of% @Erdos143.erdos
   have hu : ∀ᶠ x : ℝ in atTop, density A x ≤ 1 := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
     apply (div_le_one hx).mpr
-    exact (Nat.cast_le.mpr (wellSeparated_finite_and_card_le hA x).2).trans (Nat.floor_le hx.le)
+    exact (Nat.cast_le.mpr (zz09 hA x).2).trans (Nat.floor_le hx.le)
   apply le_antisymm
   · apply Filter.liminf_le_of_le (show atTop.IsBoundedUnder (· ≥ ·) (density A) from ⟨0, hn⟩)
     intro d hd
@@ -1858,16 +1858,16 @@ theorem OMA.solution_of_pairSelection (h : PairSelection) : type_of% @Erdos143.e
 
 open OMA.KLL in
 theorem OMA.solution_of_blockCorrelation (h : BlockCorrelation) : type_of% @Erdos143.erdos_143.parts.i :=
-  OMA.solution_of_pairSelection (pairSelection_of_blockCorrelation h)
+  OMA.solution_of_pairSelection (zz1y h)
 
 open OMA.KLL in
 theorem OMA.solution_of_remaining (hp : ExceptionalPairEstimate) (hb : BilinearOverlapEstimate) :
     type_of% @Erdos143.erdos_143.parts.i :=
   OMA.solution_of_blockCorrelation (blockCorrelation_of_estimates hp hb)
 
-/- The extension proves `OMA.KLL.bilinearOverlapEstimate` unconditionally.
-`OMA.solution_of_exceptionalPair` requires only the exceptional-pair estimate.
-`OMA.solution_of_rationalThirdWeight` reduces that input to the finite rational
+/- The extension proves `OMA.KLL.zz20` unconditionally.
+`OMA.zz1b` requires only the exceptional-pair estimate.
+`OMA.zz0x` reduces that input to the finite rational
 graph proposition in KLL §6. KLL deduce the proposition in §8 using the
 structural results stated in §7. -/
 
@@ -1882,7 +1882,7 @@ private lemma rough_shift {a x : ℝ} (ha : 1 ≤ a) (hx : 1/2 ≤ x) {N : ℕ}
   obtain ⟨k, rfl⟩ := hN
   let N := periodIndex a*k
   have shift (m : ℕ) (hm : 1 ≤ m) : Rough a (m+N) ↔ Rough a m := by
-    rw [rough_iff_coprime ha (by omega), rough_iff_coprime ha hm]
+    rw [zz0b ha (by omega), zz0b ha hm]
     exact Nat.coprime_add_mul_left_right _ _ _
   change x + (N:ℝ)*a ∈ roughMultiples a ↔ _
   constructor
@@ -2008,12 +2008,12 @@ private lemma rough_window_cells {a : ℝ} (ha : 1 ≤ a) (N : ℕ) :
       have hh := mul_le_mul_of_nonneg_right hgap (by linarith : 0 ≤ a)
       linarith [hz.1,hx.2]
     exact mem_iUnion₂.mpr ⟨m,Finset.mem_filter.mpr
-      ⟨Finset.mem_Icc.mpr ⟨hm.1,hmN⟩,(rough_iff_coprime ha hm.1).mp hm⟩,hz⟩
+      ⟨Finset.mem_Icc.mpr ⟨hm.1,hmN⟩,(zz0b ha hm.1).mp hm⟩,hz⟩
   · intro h
     obtain ⟨m, hm, hz⟩ := mem_iUnion₂.mp h
     obtain ⟨hi,hc⟩ := Finset.mem_filter.mp hm
     obtain ⟨h1,h2⟩ := Finset.mem_Icc.mp hi
-    have hr : x ∈ roughMultiples a := mem_iUnion₂.mpr ⟨m,(rough_iff_coprime ha h1).mpr hc,hz⟩
+    have hr : x ∈ roughMultiples a := mem_iUnion₂.mpr ⟨m,(zz0b ha h1).mpr hc,hz⟩
     have hh := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr h2) (by linarith : 0 ≤ a)
     exact ⟨⟨by linarith [rough_above_half ha hr],by linarith [hz.2]⟩,hr⟩
 
@@ -2026,7 +2026,7 @@ private lemma grid_cells_disjoint {a : ℝ} (ha : 1 ≤ a) {m n : ℕ} (h : m �
   intro i j hij
   have hg : (i:ℝ)+1 ≤ j := by exact_mod_cast hij
   have hh := mul_le_mul_of_nonneg_right hg (by linarith : 0 ≤ a)
-  apply cell_disjoint
+  apply zz1j
   linarith [neg_le_abs ((i:ℝ)*a-j*a)]
 
 lemma cell_inter_volume (x y : ℝ) :
@@ -2082,14 +2082,14 @@ theorem rough_pair_volume_aligned {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b)
 
 /-- For commensurable spacings the limiting correlation is an explicit finite sum.
 M and N count cells of the two grids in any common period. -/
-theorem tendsto_rational_overlap {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b)
+theorem zz1t {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b)
     {M N : ℕ} (hM : 0 < M) (hm : periodIndex a ∣ M) (hn : periodIndex b ∣ N)
     (h : (M:ℝ)*a = N*b) :
     Tendsto (fun T => windowMass T (roughMultiples a ∩ roughMultiples b)) atTop
       (𝓝 (roughTentSum a b M N / (M*a))) := by
   have hp : 0 < (M:ℝ)*a := mul_pos (by exact_mod_cast hM) (by linarith)
   rw [← rough_pair_volume_aligned ha hb h]
-  apply periodic_window_density ((measurable_rough _).inter (measurable_rough _))
+  apply periodic_window_density ((zz0g _).inter (zz0g _))
     (fun _ hx => rough_above_half ha hx.1) hp
   intro x hx
   change (_ ∈ roughMultiples a ∧ _ ∈ roughMultiples b) ↔ _
@@ -2110,15 +2110,6 @@ theorem fejer_sum_exact {t : ℝ} (ht : 0 < t) :
   simp only [Finset.sum_const,Finset.card_range,nsmul_eq_mul,mul_one]
   field_simp
   nlinarith only [sum ⌊t⌋₊]
-
-theorem fejer_sum_error {t : ℝ} (ht : 0 < t) :
-    |2*(∑ j ∈ Finset.range ⌊t⌋₊, (1-((j:ℝ)+1)/t)) - (t-1)| ≤ 1/(4*t) := by
-  have h := Nat.floor_le ht.le
-  have h' := Nat.lt_floor_add_one t
-  rw [fejer_sum_exact ht,add_sub_cancel_left,abs_of_nonneg (div_nonneg
-    (mul_nonneg (by linarith) (by linarith)) ht.le)]
-  rw [div_le_div_iff₀ ht (by positivity)]
-  nlinarith only [mul_nonneg ht.le (sq_nonneg (2*(t-⌊t⌋₊)-1))]
 
 /-- Every rational ratio of positive spacings admits a common period of both sieves. -/
 def CommonPeriod (a b : ℝ) (p : ℕ × ℕ) : Prop := 0 < p.1 ∧
@@ -2142,14 +2133,14 @@ def IrrationalOverlapEstimate : Prop :=
   ∀ a b : ℝ, 1 ≤ a → 1 ≤ b → (¬ ∃ s t : ℕ, 0 < t ∧ a*t = b*s) →
     Tendsto (fun T => windowMass T (roughMultiples a ∩ roughMultiples b)) atTop (𝓝 (kappa a*kappa b))
 
-private theorem tendsto_pairMainTerm (hi : IrrationalOverlapEstimate) {a b : ℝ}
+private theorem zz0p (hi : IrrationalOverlapEstimate) {a b : ℝ}
     (ha : 1 ≤ a) (hb : 1 ≤ b) :
     Tendsto (fun T => windowMass T (roughMultiples a ∩ roughMultiples b)) atTop (𝓝 (pairMainTerm a b)) := by
   classical
   unfold pairMainTerm
   split_ifs with h
   · obtain ⟨hM,hm,hn,he⟩ := h.choose_spec
-    exact tendsto_rational_overlap ha hb hM hm hn he
+    exact zz1t ha hb hM hm hn he
   · exact hi a b ha hb (fun ⟨_,_,ht,he⟩ => h (commonPeriod_of_ratio ht he))
 
 def finitePairSum (F : Finset ℝ) : ℝ :=
@@ -2162,7 +2153,7 @@ theorem tendsto_finitePairSum (hi : IrrationalOverlapEstimate) {F : Finset ℝ}
   unfold offDiagonal finitePairSum
   exact
     tendsto_finsetSum F fun a ha => tendsto_finsetSum (F.erase a) fun b hb =>
-      tendsto_pairMainTerm hi (hF a ha) (hF b (Finset.mem_of_mem_erase hb))
+      zz0p hi (hF a ha) (hF b (Finset.mem_of_mem_erase hb))
 
 /-- The remaining finite sieve inequality, after evaluating the rational correlations. -/
 def FiniteOverlapEstimate : Prop :=
@@ -2198,11 +2189,6 @@ theorem bilinearOverlap_of_finite (hi : IrrationalOverlapEstimate) (hs : FiniteO
 end
 end OMA.KLL
 
-open OMA.KLL in
-theorem OMA.solution_of_finite_overlap (hp : ExceptionalPairEstimate) (hi : IrrationalOverlapEstimate)
-    (hs : FiniteOverlapEstimate) : type_of% @Erdos143.erdos_143.parts.i :=
-  OMA.solution_of_remaining hp (bilinearOverlap_of_finite hi hs)
-
 namespace OMA.KLL
 open Erdos143 Filter MeasureTheory Set
 open scoped BigOperators Topology
@@ -2224,7 +2210,7 @@ theorem reciprocalMass_le_log {A : Set ℝ} (hA : WellSeparatedSet A) {x : ℝ}
       exact one_div_le_one_div_of_le (by exact_mod_cast hf a ha)
         (Nat.floor_le (by linarith [(hS ha).2.1]))
     _ = ∑ n ∈ S.image Nat.floor, (n:ℝ)⁻¹ := (Finset.sum_image
-        (f := fun n : ℕ => (n:ℝ)⁻¹) (fun _ hu _ hv he => wellSeparated_floor_injOn hA x
+        (f := fun n : ℕ => (n:ℝ)⁻¹) (fun _ hu _ hv he => zz0l hA x
           (hS hu) (hS hv) he)).symm
     _ ≤ ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, (n:ℝ)⁻¹ := by
       apply Finset.sum_le_sum_of_subset_of_nonneg _ (fun _ _ _ => by positivity)
@@ -2247,7 +2233,7 @@ def ExceptionalFourthWeightEstimate : Prop :=
       (exceptionalMass S x i r)^4 ≤
         D * ((2:ℝ)^r * Real.log x)^2 * Real.exp (-4*(2:ℝ)^i) * (reciprocalMass S)^6
 
-theorem exceptionalPair_of_fourthWeight (hw : ExceptionalFourthWeightEstimate) :
+theorem zz28 (hw : ExceptionalFourthWeightEstimate) :
     ExceptionalPairEstimate := by
   obtain ⟨D,hD,hw⟩ := hw
   refine ⟨4*(1+D),by positivity,?_⟩
@@ -2335,9 +2321,9 @@ theorem rough_indicator_moebius {a : ℝ} (ha : 1 ≤ a) (z : ℝ) :
       · intro h
         obtain ⟨n,hn,hnz⟩ := mem_iUnion₂.mp h
         rw [← grid_index_unique ha hnz hcell]
-        exact (rough_iff_coprime ha hn.1).mp hn
+        exact (zz0b ha hn.1).mp hn
       · intro h
-        exact mem_iUnion₂.mpr ⟨m,(rough_iff_coprime ha hm).mpr h,hcell⟩
+        exact mem_iUnion₂.mpr ⟨m,(zz0b ha hm).mpr h,hcell⟩
     have hd (d : ℕ) (hd : 0 < d) : z ∈ multiples (d*a) ↔ d ∣ m := by
       constructor
       · intro h
@@ -2359,12 +2345,12 @@ theorem rough_indicator_moebius {a : ℝ} (ha : 1 ≤ a) (z : ℝ) :
     exact Finset.sum_eq_zero fun d hd => by
       rw [Set.indicator_of_notMem (fun h => hz (multiple_scale_subset (Nat.pos_of_mem_divisors hd) h)),mul_zero]
 
-private lemma measurable_multiples (a : ℝ) : MeasurableSet (multiples a) := by
+private lemma zz11 (a : ℝ) : MeasurableSet (multiples a) := by
   unfold multiples cell
   measurability
 
 /-- One-sided inclusion–exclusion in a finite window, with any measurable test event. -/
-theorem windowMass_rough_moebius {a : ℝ} (ha : 1 ≤ a) (T : ℝ) {B : Set ℝ}
+theorem zz12 {a : ℝ} (ha : 1 ≤ a) (T : ℝ) {B : Set ℝ}
     (_hB : MeasurableSet B) :
     windowMass T (roughMultiples a ∩ B) =
       ∑ d ∈ (periodIndex a).divisors, (ArithmeticFunction.moebius d : ℝ) *
@@ -2381,15 +2367,15 @@ theorem windowMass_rough_moebius {a : ℝ} (ha : 1 ≤ a) (T : ℝ) {B : Set ℝ
     congr 2
     ext z
     simp [and_assoc,and_left_comm,and_comm]
-  rw [eval _ (measurable_rough _)]
+  rw [eval _ (zz0g _)]
   simp_rw [rough_indicator_moebius ha]
   rw [integral_finsetSum,Finset.sum_div]
   · apply Finset.sum_congr rfl
     intro d hd
-    rw [integral_const_mul,eval _ (measurable_multiples _)]
+    rw [integral_const_mul,eval _ (zz11 _)]
     ring
   · intro d hd
-    exact ((integrable_const (μ := μ) (1:ℝ)).indicator (measurable_multiples _)).const_mul _
+    exact ((integrable_const (μ := μ) (1:ℝ)).indicator (zz11 _)).const_mul _
 
 /-- Independence for unrestricted grids with incommensurable spacings
 (Haight's intersection formula in §2.4). -/
@@ -2398,12 +2384,12 @@ def OrdinaryGridIndependence : Prop :=
     Tendsto (fun T => windowMass T (multiples a ∩ multiples b) -
       windowMass T (multiples a)*windowMass T (multiples b)) atTop (𝓝 0)
 
-private lemma rough_marginal_expansion {a : ℝ} (ha : 1 ≤ a) (T : ℝ) :
+private lemma zz1u {a : ℝ} (ha : 1 ≤ a) (T : ℝ) :
     windowMass T (roughMultiples a) = ∑ d ∈ (periodIndex a).divisors,
       (ArithmeticFunction.moebius d:ℝ)*windowMass T (multiples (d*a)) := by
-  simpa only [inter_univ] using windowMass_rough_moebius ha T MeasurableSet.univ
+  simpa only [inter_univ] using zz12 ha T MeasurableSet.univ
 
-theorem irrationalOverlap_of_ordinary (h : OrdinaryGridIndependence) : IrrationalOverlapEstimate := by
+theorem zz0e (h : OrdinaryGridIndependence) : IrrationalOverlapEstimate := by
   intro a b ha hb hirr
   let U := (periodIndex a).divisors
   let V := (periodIndex b).divisors
@@ -2427,16 +2413,16 @@ theorem irrationalOverlap_of_ordinary (h : OrdinaryGridIndependence) : Irrationa
   have sumH := tendsto_finsetSum U (fun d hd => tendsto_finsetSum V (H d hd))
   have hac (T : ℝ) : windowMass T (roughMultiples a ∩ roughMultiples b) =
       ∑ d ∈ U, w d * ∑ e ∈ V, w e * windowMass T (multiples (d*a) ∩ multiples (e*b)) := by
-    rw [windowMass_rough_moebius ha _ (measurable_rough b)]
+    rw [zz12 ha _ (zz0g b)]
     apply Finset.sum_congr rfl
     intro d hd
     congr 1
-    rw [inter_comm,windowMass_rough_moebius hb _ (measurable_multiples _)]
+    rw [inter_comm,zz12 hb _ (zz11 _)]
     simp only [V,w,inter_comm]
   have eexp (T : ℝ) : windowMass T (roughMultiples a ∩ roughMultiples b) -
       windowMass T (roughMultiples a)*windowMass T (roughMultiples b) =
         ∑ d ∈ U, ∑ e ∈ V, w d*(w e*err d e T) := by
-    rw [hac,rough_marginal_expansion ha,rough_marginal_expansion hb]
+    rw [hac,zz1u ha,zz1u hb]
     unfold U V w err
     simp only [Finset.sum_mul, Finset.mul_sum,mul_sub,Finset.sum_sub_distrib]
     congr 1
@@ -2449,7 +2435,7 @@ theorem irrationalOverlap_of_ordinary (h : OrdinaryGridIndependence) : Irrationa
   have h0 : Tendsto (fun T => windowMass T (roughMultiples a ∩ roughMultiples b) -
       windowMass T (roughMultiples a)*windowMass T (roughMultiples b)) atTop (𝓝 0) := by
     simpa only [eexp,Finset.sum_apply,mul_zero,Finset.sum_const_zero] using sumH
-  have hprod := (tendsto_rough_density ha).mul (tendsto_rough_density hb)
+  have hprod := (zz1c ha).mul (zz1c hb)
   change Tendsto (fun T => windowMass T (roughMultiples a)*windowMass T (roughMultiples b)) _ _ at hprod
   simpa only [sub_add_cancel,zero_add] using h0.add hprod
 
@@ -2684,7 +2670,7 @@ private lemma ordinary_aligned_volume {a : ℝ} (ha : 1 ≤ a) (N : ℕ) {B : Se
     (fun _ _ => measure_ne_top_of_subset inter_subset_left (by simp [Real.volume_Ioo]))
   intro i _ j _ hne
   apply Disjoint.mono inter_subset_left inter_subset_left
-  apply cell_disjoint
+  apply zz1j
   have sep (i j : ℕ) (h : i < j) : 1 ≤ ((j:ℝ)+1)*a-((i:ℝ)+1)*a := by
     have H := mul_le_mul_of_nonneg_right (show (i:ℝ)+1 ≤ j by exact_mod_cast h)
       (by linarith : 0 ≤ a)
@@ -2712,7 +2698,7 @@ private theorem tendsto_grid_mass {a : ℝ} (ha : 1 ≤ a) :
 
 private def integerGrid (b : ℝ) : Set ℝ := ⋃ n : ℤ, cell (n*b)
 
-private lemma mem_integerGrid_pos {b x : ℝ} (hb : 1 ≤ b) (hx : 1/2 ≤ x) :
+private lemma zz1r {b x : ℝ} (hb : 1 ≤ b) (hx : 1/2 ≤ x) :
     x ∈ integerGrid b ↔ x ∈ multiples b := by
   constructor
   · intro h
@@ -2741,7 +2727,7 @@ private lemma integerGrid_shift (b x : ℝ) : x+b ∈ integerGrid b ↔ x ∈ in
     change _ < _ ∧ _ < _
     push_cast; constructor <;> linarith [hn.1,hn.2]
 
-private lemma nonresonance_of_incommensurable {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b)
+private lemma zz27 {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b)
     (hirr : ¬ ∃ s t : ℕ, 0 < t ∧ a*t = b*s) :
     ∀ k : ℤ, k ≠ 0 → k • (a:AddCircle b) ≠ 0 := by
   intro k hk he
@@ -2755,7 +2741,7 @@ private lemma nonresonance_of_incommensurable {a b : ℝ} (ha : 1 ≤ a) (hb : 1
   simpa [Nat.cast_natAbs,Int.cast_abs,mul_comm] using H.symm
 
 /-- Haight's intersection formula for the positive grids of open unit cells. -/
-theorem ordinaryGridIndependence : OrdinaryGridIndependence := by
+theorem zz0m : OrdinaryGridIndependence := by
   classical
   intro a b ha hb hirr
   let B := integerGrid b
@@ -2781,12 +2767,12 @@ theorem ordinaryGridIndependence : OrdinaryGridIndependence := by
       constructor
       · rintro ⟨ht,hB'⟩
         have ht' : t ∈ Icc 0 (b+1/2) ∩ multiples b :=
-          ⟨⟨by linarith [ht.1],by linarith [ht.2]⟩,(mem_integerGrid_pos hb ht.1.le).mp hB'⟩
+          ⟨⟨by linarith [ht.1],by linarith [ht.2]⟩,(zz1r hb ht.1.le).mp hB'⟩
         rwa [H] at ht'
       · intro ht
         have H' : t ∈ Icc 0 (b+1/2) ∩ multiples b := H ▸ ht
         exact ⟨⟨by linarith [ht.1],by linarith [ht.2]⟩,
-          (mem_integerGrid_pos hb (by linarith [ht.1])).mpr H'.2⟩
+          (zz1r hb (by linarith [ht.1])).mpr H'.2⟩
     have H := hp.intervalIntegral_add_eq 0 (1/2)
     rw [zero_add,mass (1/2) (1/2+b) (by linarith),he] at H
     rw [H]
@@ -2800,30 +2786,19 @@ theorem ordinaryGridIndependence : OrdinaryGridIndependence := by
     rw [h1,h2]
     ext x
     change (x ∈ cell _ ∧ x ∈ B) ↔ (x ∈ cell _ ∧ x ∈ multiples b)
-    refine and_congr_right fun hx => mem_integerGrid_pos hb ?_
+    refine and_congr_right fun hx => zz1r hb ?_
     have H := mul_nonneg (Nat.cast_nonneg (α := ℝ) j) (by linarith : 0 ≤ a)
     linarith [hx.1]
   have H := weyl_interval_average (r := a-1/2) (s := a+1/2) (by linarith : 0 < b)
-    (nonresonance_of_incommensurable ha hb hirr) hp hint
+    (zz27 ha hb hirr) hp hint
   simp only [term,mean,show a+1/2-(a-1/2)=1 by ring,one_mul] at H
-  have H' := grid_window_limit ha (measurable_multiples b) H
+  have H' := grid_window_limit ha (zz11 b) H
   have H'' := H'.sub ((tendsto_grid_mass ha).mul (tendsto_grid_mass hb))
   convert H'' using 2; ring
 
 
-/-- KLL §2.4: rough grids with irrational spacing ratio have product density. -/
-theorem irrationalOverlapEstimate : IrrationalOverlapEstimate :=
-  irrationalOverlap_of_ordinary ordinaryGridIndependence
-
 end
 end OMA.KLL
-
-open OMA.KLL in
-theorem OMA.solution_of_finite_estimates (hp : ExceptionalFourthWeightEstimate)
-    (hs : FiniteOverlapEstimate) : type_of% @Erdos143.erdos_143.parts.i :=
-  OMA.solution_of_finite_overlap (exceptionalPair_of_fourthWeight hp)
-    (irrationalOverlap_of_ordinary ordinaryGridIndependence) hs
-
 
 namespace OMA.KLL
 open scoped BigOperators
@@ -2929,7 +2904,7 @@ noncomputable section
 pairs have zero excess by definition of the main term and Weyl's theorem. -/
 def rationalExcess (a b : ℝ) : ℝ := pairMainTerm a b - kappa a*kappa b
 
-theorem rationalExcess_zero_of_incommensurable {a b : ℝ}
+theorem zz1f {a b : ℝ}
     (h : ¬ ∃ s t : ℕ, 0 < t ∧ a*t = b*s) : rationalExcess a b = 0 := by
   have H : ¬ ∃ p, CommonPeriod a b p := by
     rintro ⟨p,hp,_,_,he⟩
@@ -2942,8 +2917,8 @@ theorem rationalExcess_eq_tent {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b)
   unfold rationalExcess
   congr 1
   exact tendsto_nhds_unique
-    (tendsto_pairMainTerm (irrationalOverlap_of_ordinary ordinaryGridIndependence) ha hb)
-    (tendsto_rational_overlap ha hb h.1 h.2.1 h.2.2.1 h.2.2.2)
+    (zz0p (zz0e zz0m) ha hb)
+    (zz1t ha hb h.1 h.2.1 h.2.2.1 h.2.2.2)
 
 theorem finitePairSum_eq_excess (F : Finset ℝ) :
     finitePairSum F = (∑ a ∈ F, kappa a)^2 - (∑ a ∈ F, (kappa a)^2) +
@@ -2967,61 +2942,6 @@ end OMA.KLL
 namespace OMA.KLL
 open scoped BigOperators Classical
 noncomputable section
-
-/-- The even Bonferroni truncation for a finite family of bad divisibility
-conditions. The excess is exactly a binomial coefficient. -/
-theorem brun_even_truncation (P : Finset ℕ) (m k : ℕ) :
-    let bad := P.filter (· ∣ m)
-    (∑ j ∈ Finset.range (2*k+1), ∑ D ∈ P.powersetCard j,
-      if ∀ p ∈ D, p ∣ m then (-1:ℤ)^j else 0) =
-      if bad = ∅ then 1 else ((bad.card-1).choose (2*k) : ℤ) := by
-  classical
-  dsimp only
-  let B := P.filter (· ∣ m)
-  have fibers (j : ℕ) : (P.powersetCard j).filter (fun D => ∀ p ∈ D, p ∣ m) = B.powersetCard j := by
-    ext D
-    simp only [Finset.mem_filter,Finset.mem_powersetCard]
-    constructor
-    · rintro ⟨⟨hD,hj⟩,hm⟩
-      exact ⟨fun p hp => Finset.mem_filter.mpr ⟨hD hp,hm p hp⟩,hj⟩
-    · rintro ⟨hD,hj⟩
-      exact ⟨⟨fun _ hp => (Finset.mem_filter.mp (hD hp)).1,hj⟩,fun _ hp =>
-        (Finset.mem_filter.mp (hD hp)).2⟩
-  simp_rw [← Finset.sum_filter,fibers,Finset.sum_const,Finset.card_powersetCard,nsmul_eq_mul]
-  change (∑ j ∈ Finset.range (2*k+1), (B.card.choose j:ℤ)*(-1)^j) =
-    if B = ∅ then 1 else _
-  by_cases hB : B = ∅
-  · simp [hB,Finset.sum_range_succ',Nat.choose_zero_succ]
-  · rw [if_neg hB]
-    obtain ⟨n,hn⟩ := Nat.exists_eq_succ_of_ne_zero (Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hB))
-    rw [hn,Nat.succ_sub_one]
-    simp_rw [mul_comm (↑(_ : ℕ) : ℤ) ((-1:ℤ)^_)]
-    rw [Int.alternating_sum_range_choose_eq_choose]
-    simp [pow_mul]
-
-/-- Brun's pointwise upper sieve with primes up to the threshold of roughness. -/
-theorem rough_le_brun (a : ℝ) {m : ℕ} (k : ℕ) :
-    (if Rough a m then (1:ℤ) else 0) ≤
-      ∑ j ∈ Finset.range (2*k+1), ∑ D ∈ (Nat.primesLE ⌊a⌋₊).powersetCard j,
-        if ∀ p ∈ D, p ∣ m then (-1:ℤ)^j else 0 := by
-  classical
-  rw [brun_even_truncation]
-  by_cases hr : Rough a m
-  · rw [if_pos hr]
-    have hP : ((Nat.primesLE ⌊a⌋₊).filter (· ∣ m)) = ∅ := by
-      apply Finset.eq_empty_iff_forall_notMem.mpr
-      intro p hp
-      obtain ⟨hpr,hpm⟩ := Finset.mem_filter.mp hp
-      obtain ⟨hle,hprime⟩ := Nat.mem_primesLE.mp hpr
-      have hgt := hr.2 p hprime hpm
-      have h₀ : 0 ≤ a := by
-        by_contra! hneg
-        rw [Nat.floor_of_nonpos hneg.le] at hle
-        exact (not_le_of_gt hprime.pos) hle
-      exact hgt.not_ge ((Nat.cast_le.mpr hle).trans (Nat.floor_le h₀))
-    simp [hP]
-  · rw [if_neg hr]
-    split_ifs <;> positivity
 
 end
 end OMA.KLL
@@ -3053,7 +2973,7 @@ theorem dyadicError_eq_pair_sum (S : Finset ℝ) (x : ℝ) (n : ℕ) :
     rw [Finset.sum_comm]
   rw [Finset.sum_comm]
 
-private lemma pairDyadic_nonneg {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (x : ℝ) (n : ℕ) :
+private lemma zz29 {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (x : ℝ) (n : ℕ) :
     0 ≤ pairDyadic a b x n := by
   apply Finset.sum_nonneg
   intro i hi
@@ -3142,7 +3062,7 @@ theorem finiteOverlap_of_local (hlocal : LocalRationalOverlapEstimate) : FiniteO
     obtain ⟨u,_,rfl⟩ := List.mem_map.mp hz
     unfold blockPairCharge
     split_ifs
-    · exact pairDyadic_nonneg (by linarith [(inside a ha).2]) (by linarith [(inside b hb).2]) _ _
+    · exact zz29 (by linarith [(inside a ha).2]) (by linarith [(inside b hb).2]) _ _
     · rfl
   have maj (a : ℝ) (ha : a ∈ F) (b : ℝ) (hb : b ∈ F) :
       (if b<a then rationalExcess a b else 0) ≤ C*((if b<a then regularPair a b else 0) +
@@ -3193,10 +3113,10 @@ theorem finiteOverlap_of_local (hlocal : LocalRationalOverlapEstimate) : FiniteO
     C*(regularError F + bracketError F + _) at bound
   have symm (a : ℝ) (ha : a ∈ F) (b : ℝ) (hb : b ∈ F) :
       rationalExcess a b = rationalExcess b a := by
-    have hi := irrationalOverlap_of_ordinary ordinaryGridIndependence
-    have h1 := tendsto_pairMainTerm hi (show 1 ≤ a by linarith [(inside a ha).2])
+    have hi := zz0e zz0m
+    have h1 := zz0p hi (show 1 ≤ a by linarith [(inside a ha).2])
       (show 1 ≤ b by linarith [(inside b hb).2])
-    have h2 := tendsto_pairMainTerm hi (show 1 ≤ b by linarith [(inside b hb).2])
+    have h2 := zz0p hi (show 1 ≤ b by linarith [(inside b hb).2])
       (show 1 ≤ a by linarith [(inside a ha).2])
     rw [Set.inter_comm] at h2
     simp only [rationalExcess,tendsto_nhds_unique h1 h2,mul_comm (kappa a)]
@@ -3208,17 +3128,11 @@ theorem finiteOverlap_of_local (hlocal : LocalRationalOverlapEstimate) : FiniteO
   linarith only [bound,hsq]
 
 theorem bilinearOverlap_of_local (h : LocalRationalOverlapEstimate) : BilinearOverlapEstimate :=
-  bilinearOverlap_of_finite (irrationalOverlap_of_ordinary ordinaryGridIndependence)
+  bilinearOverlap_of_finite (zz0e zz0m)
     (finiteOverlap_of_local h)
 
 end
 end OMA.KLL
-
-open OMA.KLL in
-theorem OMA.solution_of_local_estimates (hp : ExceptionalPairEstimate) (hs : LocalRationalOverlapEstimate) :
-    type_of% @Erdos143.erdos_143.parts.i :=
-  OMA.solution_of_remaining hp (bilinearOverlap_of_local hs)
-
 
 namespace OMA.KLL
 open Set Erdos143
@@ -3267,49 +3181,6 @@ theorem exists_exceptional_bands {s t : ℕ} {R : ℝ} (hR : 1 < R)
     have hle : i+1 ≤ i := B.le_max' _ hx
     omega
 
-/-- A prime tail exceeding one requires z log z units of logarithmic height. -/
-theorem primeTail_log_height {s t : ℕ} (hs : 0 < s) (ht : 0 < t) {z : ℝ}
-    (hz : 1 < z) (hL : 1 < primeTail s t z) :
-    z*Real.log z < Real.log ((s*t:ℕ):ℝ) := by
-  let P := (s*t).primeFactors.filter (fun p : ℕ => z < (p:ℝ))
-  have hz0 := zero_lt_one.trans hz
-  have hc : z < P.card := by
-    have hle : primeTail s t z ≤ ∑ _p ∈ P, 1/z := Finset.sum_le_sum (fun p hp =>
-      one_div_le_one_div_of_le hz0 (Finset.mem_filter.mp hp).2.le)
-    simp only [Finset.sum_const,nsmul_eq_mul,mul_one_div] at hle
-    linarith only [(lt_div_iff₀ hz0).mp (hL.trans_le hle)]
-  have hpow : z^P.card ≤ ∏ p ∈ P, (p:ℝ) := by
-    rw [← Finset.prod_const]
-    exact Finset.prod_le_prod (fun _ _ => hz0.le) fun _ hp => (Finset.mem_filter.mp hp).2.le
-  have hd : (∏ p ∈ P, p) ∣ s*t :=
-    (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset ..)).trans (Nat.prod_primeFactors_dvd _)
-  have hp : (∏ p ∈ P, (p:ℝ)) ≤ ((s*t:ℕ):ℝ) := by
-    rw [← Nat.cast_prod]; exact Nat.cast_le.mpr (Nat.le_of_dvd (Nat.mul_pos hs ht) hd)
-  have hl := Real.log_le_log (pow_pos hz0 _) (hpow.trans hp)
-  rw [Real.log_pow] at hl
-  exact (mul_lt_mul_of_pos_right hc (Real.log_pos hz)).trans_le hl
-
-theorem exceptionalMass_eq_zero_of_height {x : ℝ} (hx : 1 ≤ x) (S : Finset ℝ) {i r : ℕ}
-    (hi : 0 < i) (hcut : 6*Real.log x ≤ (2:ℝ)^i*Real.log ((2:ℝ)^i)) :
-    exceptionalMass S x i r = 0 := by
-  apply Finset.sum_eq_zero
-  intro a ha
-  apply Finset.sum_eq_zero
-  intro b hb
-  apply if_neg
-  rintro ⟨s,t,hs,ht,_,_,hheight,_,_,hL⟩
-  have hl := primeTail_log_height hs ht (one_lt_pow₀ (by norm_num) hi.ne') hL
-  have hprod : ((s*t:ℕ):ℝ) ≤ x^6 := by
-    push_cast
-    calc
-      _ ≤ x^3*x^3 := mul_le_mul ((le_max_left _ _).trans hheight)
-        ((le_max_right _ _).trans hheight) (Nat.cast_nonneg _) (by positivity)
-      _ = _ := by ring
-  have H := Real.log_le_log (Nat.cast_pos.mpr (Nat.mul_pos hs ht)) hprod
-  rw [Real.log_pow] at H
-  norm_num only [Nat.cast_ofNat] at H
-  exact (hl.trans_le H).not_ge hcut
-
 end
 end OMA.KLL
 
@@ -3347,10 +3218,10 @@ private theorem reduced_ratio {a b : ℝ} (ha : 0 < a) (_hb : 0 < b)
   have eq : v/d = 1 := by omega
   exact hn ⟨u/d,by simpa [eq,mul_comm] using he'⟩
 
-private lemma kappa_nonneg_pos {a : ℝ} (ha : 0 ≤ a) : 0 ≤ kappa a := by
+private lemma zz0k {a : ℝ} (ha : 0 ≤ a) : 0 ≤ kappa a := by
   unfold kappa; positivity
 
-private lemma regularPair_nonneg {a b : ℝ} (hb : 2 ≤ b) (ha : b < a) :
+private lemma zz1a {a b : ℝ} (hb : 2 ≤ b) (ha : b < a) :
     0 ≤ regularPair a b := by
   have hb0 : 0 < b := by linarith
   have ha0 : 0 < a := by linarith
@@ -3375,8 +3246,8 @@ private lemma kappa_product_in_block {a b x : ℝ} (hb : 2 ≤ b) (hab : b < a)
   have hsq : (Real.log x)^2 ≤ (2*Real.log a)*(2*Real.log b) := by
     rw [pow_two]
     exact mul_le_mul (by linarith) H hlx.le (by positivity)
-  apply (mul_le_mul (kappa_le_logWeight (by linarith : 1 < a))
-    (kappa_le_logWeight (by linarith : 1 < b)) (kappa_nonneg_pos hb0.le)
+  apply (mul_le_mul (zz0j (by linarith : 1 < a))
+    (zz0j (by linarith : 1 < b)) (zz0k hb0.le)
     (by unfold logWeight; positivity)).trans
   unfold logWeight
   field_simp
@@ -3413,8 +3284,8 @@ theorem localOverlap_of_rationalSieve (hsieve : RationalSieveBounds) : LocalRati
   intro a b hb hab hnon
   have ha0 : 0 < a := by linarith
   have hb0 : 0 < b := by linarith
-  have hk : 0 ≤ kappa a*kappa b := mul_nonneg (kappa_nonneg_pos ha0.le) (kappa_nonneg_pos hb0.le)
-  have hreg := regularPair_nonneg hb hab
+  have hk : 0 ≤ kappa a*kappa b := mul_nonneg (zz0k ha0.le) (zz0k hb0.le)
+  have hreg := zz1a hb hab
   have easy (he : rationalExcess a b ≤ C*regularPair a b) :
       (¬smallBracket a b → rationalExcess a b ≤ 4*C*regularPair a b) ∧
       (smallBracket a b → ∀ x : ℝ, a ≤ x → x ≤ b^2 → ∀ n ≥ ⌈x^6⌉₊,
@@ -3423,7 +3294,7 @@ theorem localOverlap_of_rationalSieve (hsieve : RationalSieveBounds) : LocalRati
     · intro _; nlinarith only [he,mul_nonneg hC hreg]
     · intro _ x _ _ n _
       nlinarith only [he,mul_nonneg hC hreg,mul_nonneg hC hk,
-        mul_nonneg hC (pairDyadic_nonneg ha0.le hb0.le x n)]
+        mul_nonneg hC (zz29 ha0.le hb0.le x n)]
   by_cases hrat : ∃ u v : ℕ, 0 < v ∧ a*v=b*u
   · obtain ⟨s,t,hs,ht,hst,he⟩ := reduced_ratio ha0 hb0 hrat hnon
     let R := (t:ℝ)/b
@@ -3435,7 +3306,7 @@ theorem localOverlap_of_rationalSieve (hsieve : RationalSieveBounds) : LocalRati
       have hsmall : smallBracket a b := ⟨s,t,by omega,he,(hlt.trans_le (min_le_right ..)).le⟩
       refine ⟨fun hn => (hn hsmall).elim,?_⟩
       intro _ x hax hxb n hn
-      have hd := pairDyadic_nonneg ha0.le hb0.le x n
+      have hd := zz29 ha0.le hb0.le x n
       by_cases hL : primeTail s t R ≤ 1
       · nlinarith only [htyp hL,mul_nonneg hC hreg,mul_nonneg hC hk,mul_nonneg hC hd]
       obtain ⟨i,r,hri,hi,hr1,hr2,hi1,hi2⟩ := exists_exceptional_bands hR (lt_of_not_ge hL)
@@ -3461,8 +3332,8 @@ theorem localOverlap_of_rationalSieve (hsieve : RationalSieveBounds) : LocalRati
       nlinarith only [hbad (lt_of_not_ge hL) i r hr1 hr2 hi1 hi2,mul_le_mul_of_nonneg_left hat hC,
         mul_le_mul_of_nonneg_left hband hC,mul_nonneg hC hreg,mul_nonneg hC hk]
     · have htb := (div_le_one hb0).mp (le_of_not_gt hR)
-      have hempty := Set.disjoint_iff_inter_eq_empty.mp (rough_disjoint_of_small_denominator hab.le he hst ht htb)
-      have H := tendsto_pairMainTerm (irrationalOverlap_of_ordinary ordinaryGridIndependence)
+      have hempty := Set.disjoint_iff_inter_eq_empty.mp (zz1n hab.le he hst ht htb)
+      have H := zz0p (zz0e zz0m)
         (show 1 ≤ a by linarith) (show 1 ≤ b by linarith)
       simp only [hempty,windowMass,inter_empty,measureReal_empty,zero_div] at H
       have hm : pairMainTerm a b = 0 := tendsto_nhds_unique H tendsto_const_nhds
@@ -3470,21 +3341,15 @@ theorem localOverlap_of_rationalSieve (hsieve : RationalSieveBounds) : LocalRati
       unfold rationalExcess
       rw [hm]; linarith [mul_nonneg hC hreg]
   · apply easy
-    rw [rationalExcess_zero_of_incommensurable hrat]
+    rw [zz1f hrat]
     exact mul_nonneg hC hreg
 
 /-- After §2.6 summation, only the pointwise rational sieve inequalities remain. -/
-theorem bilinearOverlap_of_rationalSieve (h : RationalSieveBounds) : BilinearOverlapEstimate :=
+theorem zz23 (h : RationalSieveBounds) : BilinearOverlapEstimate :=
   bilinearOverlap_of_local (localOverlap_of_rationalSieve h)
 
 end
 end OMA.KLL
-
-open OMA.KLL in
-theorem OMA.solution_of_rational_estimates (hp : ExceptionalPairEstimate) (hs : RationalSieveBounds) :
-    type_of% @Erdos143.erdos_143.parts.i :=
-  OMA.solution_of_local_estimates hp (localOverlap_of_rationalSieve hs)
-
 
 namespace OMA.KLL
 open Set Erdos143
@@ -3759,13 +3624,6 @@ theorem rooted_of_rationalThirdWeight (h : RationalThirdWeightEstimate) : Rooted
 end
 end OMA.KLL
 
-open OMA.KLL in
-theorem OMA.solution_of_sieve_and_rational_graph (hs : RationalSieveBounds) (hg : RationalThirdWeightEstimate) :
-    type_of% @Erdos143.erdos_143.parts.i :=
-  OMA.solution_of_rational_estimates (exceptionalPair_of_fourthWeight
-    (fourthWeight_of_rooted (rooted_of_rationalThirdWeight hg))) hs
-
-
 namespace OMA.KLL
 open Set
 open scoped BigOperators
@@ -3805,7 +3663,7 @@ theorem middle_layer_width (m : ℕ) :
 
 /-- Sperner's bound in §4 for the squarefree quotients of divisors from a
 primitive family. P may be restricted to the small prime divisors of n. -/
-theorem primitive_squarefree_divisor_count (S P : Finset ℕ) {n : ℕ} (hn : 0 < n)
+theorem zz1x (S P : Finset ℕ) {n : ℕ} (hn : 0 < n)
     (hprim : ∀ a ∈ S, ∀ b ∈ S, a ∣ b → a=b)
     (hd : ∀ a ∈ S, a ∣ n ∧ Squarefree (n/a) ∧ (n/a).primeFactors ⊆ P) :
     (P.card+1)*S.card^2 ≤ 4^P.card := by
@@ -3965,7 +3823,7 @@ error, with constant one. This also covers periods for which it vanishes. -/
 theorem diagonal_line_le_regularPair {a b : ℝ} (hb : 2 ≤ b) (hab : b < a)
     {s t : ℕ} (ht : 1 < t) (hc : s.Coprime t) :
     (lineCount a b s t 0:ℝ)/periodLength a t ≤ regularPair a b := by
-  have hreg := regularPair_nonneg hb hab
+  have hreg := zz1a hb hab
   have ha0 : 0<a := by linarith
   have hbl := Real.log_pos (by linarith : 1<b)
   have hal := Real.log_pos (by linarith : 1<a)
@@ -3979,7 +3837,7 @@ theorem diagonal_line_le_regularPair {a b : ℝ} (hb : 2 ≤ b) (hab : b < a)
       obtain ⟨hm,he⟩ := Finset.mem_filter.mp h
       obtain ⟨hm,_⟩ := Finset.mem_product.mp hm
       obtain ⟨hm,hcop⟩ := Finset.mem_filter.mp hm
-      have hr := (rough_iff_coprime (by linarith : 1≤a) (Finset.mem_Icc.mp hm).1).mpr hcop
+      have hr := (zz0b (by linarith : 1≤a) (Finset.mem_Icc.mp hm).1).mpr hcop
       have H := rough_ne_diagonal hc ht hsmall hr (n := p.2)
       apply H
       exact_mod_cast sub_eq_zero.mp he
@@ -3990,7 +3848,7 @@ theorem diagonal_line_le_regularPair {a b : ℝ} (hb : 2 ≤ b) (hab : b < a)
           (by unfold periodLength; positivity)
       _ = kappa a/t := by unfold kappa periodLength; ring
       _ ≤ logWeight a/a := div_le_div₀ (by unfold logWeight; positivity)
-        (kappa_le_logWeight (by linarith)) ha0 (le_of_not_ge hsmall)
+        (zz0j (by linarith)) ha0 (le_of_not_ge hsmall)
       _ = logWeight a*logWeight b*(Real.log b/(a/b)) := by
         unfold logWeight
         field_simp
@@ -4012,7 +3870,7 @@ theorem rationalSieve_of_nonzeroLines (h : NonzeroLineSieveBounds) : RationalSie
   obtain ⟨hl,hw,hbnd⟩ := h a b s t hb hab hs ht hst he hR
   have hj := diagonal_line_le_regularPair hb hab ht hst
   have hmain := pairMainTerm_eq_lines (by linarith : 1≤b) hab.le (by omega : 0<t) he
-  have hK : 0 ≤ kappa a*kappa b := mul_nonneg (kappa_nonneg_pos (by linarith)) (kappa_nonneg_pos (by linarith))
+  have hK : 0 ≤ kappa a*kappa b := mul_nonneg (zz0k (by linarith)) (zz0k (by linarith))
   unfold rationalExcess
   refine ⟨fun H => ?_,fun H => ?_,fun H i r hr1 hr2 hi1 hi2 => ?_⟩
   · nlinarith only [hmain,hl H,hj]
@@ -4022,13 +3880,6 @@ theorem rationalSieve_of_nonzeroLines (h : NonzeroLineSieveBounds) : RationalSie
 
 end
 end OMA.KLL
-
-open OMA.KLL in
-theorem OMA.solution_of_nonzero_sieve_and_rational_graph
-    (hs : NonzeroLineSieveBounds) (hg : RationalThirdWeightEstimate) :
-    type_of% @Erdos143.erdos_143.parts.i :=
-  OMA.solution_of_sieve_and_rational_graph (rationalSieve_of_nonzeroLines hs) hg
-
 
 namespace OMA.KLL
 open Set
@@ -4065,8 +3916,8 @@ theorem lineCount_le_local_product {a b : ℝ} (hb : 1 ≤ b) (hab : b ≤ a)
     obtain ⟨hm,hc⟩ := Finset.mem_filter.mp h₁
     obtain ⟨hn,hd⟩ := Finset.mem_filter.mp h₂
     obtain ⟨hmin,hmax⟩ := Finset.mem_Icc.mp hm
-    exact ⟨hmin,hmax,(rough_iff_coprime (hb.trans hab) hmin).mpr hc,
-      (rough_iff_coprime hb (Finset.mem_Icc.mp hn).1).mpr hd⟩
+    exact ⟨hmin,hmax,(zz0b (hb.trans hab) hmin).mpr hc,
+      (zz0b hb (Finset.mem_Icc.mp hn).1).mpr hd⟩
   let f (z : ↑Z) (p : ↑(Nat.primesLE ⌊a⌋₊)) : ↑(lineResidues a b s t u v j p) := by
     let : NeZero p.val := ⟨(Nat.prime_of_mem_primesLE p.property).ne_zero⟩
     refine ⟨((k z.val:ℤ):ZMod p.val),Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_,?_⟩⟩
@@ -4263,12 +4114,6 @@ theorem nonzeroLines_of_eulerSieve (h : EulerSieveBounds) : NonzeroLineSieveBoun
 end
 end OMA.KLL
 
-open OMA.KLL in
-theorem OMA.solution_of_euler_sieve_and_rational_graph (hs : EulerSieveBounds) (hg : RationalThirdWeightEstimate) :
-    type_of% @Erdos143.erdos_143.parts.i :=
-  OMA.solution_of_nonzero_sieve_and_rational_graph (nonzeroLines_of_eulerSieve hs) hg
-
-
 namespace OMA.KLL
 open scoped Classical BigOperators
 noncomputable section
@@ -4300,30 +4145,6 @@ private lemma divisibility_reindex {d : ℕ} (hd : 0 < d) {x : ℝ} (hx : 0 < x)
   rw [hi,Finset.sum_image]
   exact fun _ _ _ _ h => Nat.eq_of_mul_eq_mul_left hd h
 
-private lemma siftedTent_insert {P : Finset ℕ} {p : ℕ} (hp : p.Prime) (hP : ∀ q ∈ P, q.Prime)
-    (hpP : p ∉ P) {x : ℝ} (hx : 0<x) :
-    siftedTent (insert p P) x = siftedTent P x - siftedTent P (x/p) := by
-  let f (n : ℕ) := if ∀ q ∈ P, ¬q ∣ n then 1-(n:ℝ)/x else 0
-  have filter_eq (n : ℕ) : (if ∀ q ∈ insert p P, ¬q ∣ n then 1-(n:ℝ)/x else 0) =
-      f n-(if p ∣ n then f n else 0) := by
-    by_cases h : p ∣ n <;> by_cases h' : ∀ q ∈ P, ¬q ∣ n <;> simp [f,h,h']
-  have hd (k : ℕ) : (∀ q ∈ P, ¬q ∣ p*k) ↔ ∀ q ∈ P, ¬q ∣ k := by
-    constructor
-    · exact fun H q hq h => H q hq (h.trans (dvd_mul_left ..))
-    · intro H q hq h
-      rcases (hP q hq).dvd_mul.mp h with h|h
-      · have eq := ((Nat.prime_dvd_prime_iff_eq (hP q hq) hp).mp h)
-        exact hpP (eq ▸ hq)
-      · exact H q hq h
-  have hf (k : ℕ) : f (p*k) = if ∀ q ∈ P, ¬q ∣ k then 1-(k:ℝ)/(x/p) else 0 := by
-    dsimp only [f]
-    simp only [hd,Nat.cast_mul]
-    split_ifs
-    · field_simp
-    · rfl
-  simp only [siftedTent,filter_eq,Finset.sum_sub_distrib,← Finset.sum_filter,
-    divisibility_reindex hp.pos hx f,hf,mul_sub,f]
-
 private lemma siftedTent_empty {x : ℝ} (hx : 0 < x) : |siftedTent ∅ x-x| ≤ 1 := by
   have he : Finset.Icc 1 ⌊x⌋₊ = (Finset.range ⌊x⌋₊).image (·+1) := by
     ext m
@@ -4345,24 +4166,6 @@ private lemma siftedTent_empty {x : ℝ} (hx : 0 < x) : |siftedTent ∅ x-x| ≤
   have H2 : y*(1-y)/x ≤ 1 := (div_le_one hx).mpr ((mul_le_of_le_one_right hy (by linarith)).trans hyx)
   dsimp [y] at H1 H2
   constructor <;> linarith
-
-/-- KLL §3.1(b). The coprime triangular sum differs from its Euler-product
-main term by at most 2 to the number of sieving primes, uniformly in x. -/
-theorem siftedTent_error (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) (x : ℝ) (hx : 0<x) :
-    |siftedTent P x-x*∏ p ∈ P, (1-1/(p:ℝ))| ≤ (2:ℝ)^P.card := by
-  induction P using Finset.induction_on generalizing x with
-  | empty => simpa using siftedTent_empty hx
-  | @insert p P hp ih =>
-    have hpr := hP p (Finset.mem_insert_self ..)
-    have hsub (q : ℕ) (hq : q ∈ P) := hP q (Finset.mem_insert_of_mem hq)
-    have hd := ih hsub (x/p) (div_pos hx (Nat.cast_pos.mpr hpr.pos))
-    have H := ih hsub x hx
-    rw [siftedTent_insert hpr hsub hp hx,Finset.prod_insert hp,Finset.card_insert_of_notMem hp,pow_succ]
-    let M := ∏ q ∈ P,(1-1/(q:ℝ))
-    change |siftedTent P x-siftedTent P (x/p)-x*((1-1/(p:ℝ))*M)| ≤ _
-    rw [show siftedTent P x-siftedTent P (x/p)-x*((1-1/(p:ℝ))*M) =
-      (siftedTent P x-x*M)-(siftedTent P (x/p)-(x/p)*M) by ring]
-    exact (abs_sub ..).trans (by linarith only [H,hd])
 
 end
 end OMA.KLL
@@ -4468,7 +4271,7 @@ private lemma localSieveCount_eq {p : ℕ} (hp : p.Prime) (b : ℝ) (s t n : ℕ
     if_false,if_true]
   split_ifs <;> ring
 
-private theorem sieveTentMean_eq_weighted {a b : ℝ} (hb : 0 < b) {s t : ℕ} (ht : 0 < t) :
+private theorem zz1l {a b : ℝ} (hb : 0 < b) {s t : ℕ} (ht : 0 < t) :
     sieveTentMean a b s t = weightedTent (Nat.primesLE ⌊a⌋₊) (sieveBase b s t)
       (sieveIncrement b s t) (t/b) / periodLength a t := by
   let R := (t:ℝ)/b
@@ -4497,7 +4300,7 @@ private theorem sieveTentMean_eq_weighted {a b : ℝ} (hb : 0 < b) {s t : ℕ} (
   congr 1
   exact Finset.prod_congr rfl fun p hp => localSieveCount_eq (Nat.prime_of_mem_primesLE hp) _ _ _ _
 
-private lemma sieve_local_mean {p : ℕ} (hp : p.Prime) (b : ℝ) (s t : ℕ) :
+private lemma zz17 {p : ℕ} (hp : p.Prime) (b : ℝ) (s t : ℕ) :
     sieveBase b s t p+sieveIncrement b s t p/p =
       (p:ℝ)*(1-1/(p:ℝ))*(if (p:ℝ)≤b then 1-1/(p:ℝ) else 1) := by
   have hn : ¬(p:ℤ) ∣ 1 := by exact_mod_cast hp.not_dvd_one
@@ -4509,7 +4312,7 @@ private lemma sieve_mean_product {a b : ℝ} (hab : b ≤ a) (s t : ℕ) :
     (∏ p ∈ Nat.primesLE ⌊a⌋₊, (sieveBase b s t p+sieveIncrement b s t p/p)) =
       (periodIndex a:ℝ) * (∏ p ∈ Nat.primesLE ⌊a⌋₊, (1-1/(p:ℝ))) *
         ∏ p ∈ Nat.primesLE ⌊b⌋₊, (1-1/(p:ℝ)) := by
-  rw [Finset.prod_congr rfl (fun p hp => sieve_local_mean (Nat.prime_of_mem_primesLE hp) b s t),
+  rw [Finset.prod_congr rfl (fun p hp => zz17 (Nat.prime_of_mem_primesLE hp) b s t),
     Finset.prod_mul_distrib,Finset.prod_mul_distrib,← Nat.cast_prod,← primorial_eq_prod_primesLE]
   congr 1
   rw [← Finset.prod_filter]
@@ -4535,11 +4338,11 @@ theorem sieveTentMean_error {a b : ℝ} (hb : 0 < b) (hab : b ≤ a) {s t : ℕ}
     (sieveBase b s t) (sieveIncrement b s t) (t/b) (div_pos (Nat.cast_pos.mpr ht) hb)
   have hmain : ((t:ℝ)/b)*(∏ p ∈ Nat.primesLE ⌊a⌋₊, (sieveBase b s t p+sieveIncrement b s t p/p)) =
       (kappa a*kappa b)*periodLength a t := by
-    rw [sieve_mean_product hab,kappa_eq_prime_product,kappa_eq_prime_product]
+    rw [sieve_mean_product hab,zz0c,zz0c]
     simp only [one_div,periodLength]
     field_simp [(hb.trans_le hab).ne']
   rw [hmain] at H
-  rw [sieveTentMean_eq_weighted hb ht]
+  rw [zz1l hb ht]
   apply le_trans _ (div_le_div_of_nonneg_right H hp.le)
   rw [← abs_of_pos hp,← abs_div]
   rw [abs_of_pos hp,sub_div,mul_div_cancel_right₀ _ hp.ne']
@@ -4566,7 +4369,7 @@ private lemma sieve_local_error_factor {p : ℕ} (hp : p.Prime) (b : ℝ) (s t :
   have hmean : (p:ℝ)*(1-1/(p:ℝ))*(if (p:ℝ)≤b then 1-1/(p:ℝ) else 1)*
       (if (p:ℝ)≤b then (p:ℝ)/(p-1) else 1) = p-1 := by
     split_ifs <;> field_simp [(by linarith : (p:ℝ)-1 ≠ 0)]
-  rw [sieve_local_mean hp,← mul_assoc,hmean]
+  rw [zz17 hp,← mul_assoc,hmean]
   by_cases ht : p ∣ t <;> by_cases hb : (p:ℝ) ≤ b <;> by_cases hs : p ∣ s <;>
     simp [sieveBase,sieveIncrement,localSieveCount,ht,hb,hs,hn,Nat.cast_sub hp.one_le,
       Nat.cast_sub hp.two_le] <;> (try rw [abs_of_nonneg (by linarith)]) <;>
@@ -4604,7 +4407,7 @@ private lemma inverse_prime_product_le {b : ℝ} (hb : 2≤b) :
 private lemma sieve_mean_times_R {a b : ℝ} (hb : 0 < b) (hab : b ≤ a) {s t : ℕ} :
     ((t:ℝ)/b)*(∏ p ∈ Nat.primesLE ⌊a⌋₊, (sieveBase b s t p+sieveIncrement b s t p/p)) =
       (kappa a*kappa b)*periodLength a t := by
-  rw [sieve_mean_product hab,kappa_eq_prime_product,kappa_eq_prime_product]
+  rw [sieve_mean_product hab,zz0c,zz0c]
   simp only [one_div,periodLength]
   field_simp [(hb.trans_le hab).ne']
 
@@ -4635,7 +4438,7 @@ theorem sieveTentMean_error_relative {a b : ℝ} (hb : 2≤b) (hab : b ≤ a) {s
     intro p hp
     have hp' : (2:ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primesLE hp).two_le
     have hf : 0 ≤ 1-1/(p:ℝ) := sub_nonneg.mpr ((div_le_one (by linarith)).mpr (by linarith))
-    rw [show M p = _ from sieve_local_mean (Nat.prime_of_mem_primesLE hp) b s t]
+    rw [show M p = _ from zz17 (Nat.prime_of_mem_primesLE hp) b s t]
     split_ifs <;> positivity
   have hfac : (∏ p ∈ P,(|sieveBase b s t p|+|sieveIncrement b s t p|)) ≤
       (∏ p ∈ P,M p) * ((∏ p ∈ P,Y p)*(∏ p ∈ P,X p)) := by
@@ -4741,8 +4544,8 @@ theorem sieve_large_bracket :
   have hla := Real.log_pos (by linarith : 1<a)
   have hlb := Real.log_pos (by linarith : 1<b)
   have hw : 0≤w := by unfold w logWeight; positivity
-  have hK : kappa a*kappa b ≤ w := mul_le_mul (kappa_le_logWeight (by linarith))
-    (kappa_le_logWeight (by linarith)) (kappa_nonneg_pos hb0.le)
+  have hK : kappa a*kappa b ≤ w := mul_le_mul (zz0j (by linarith))
+    (zz0j (by linarith)) (zz0k hb0.le)
     (by unfold logWeight; positivity [Real.log_pos (by linarith : 1<a)])
   have base : sieveTentMean a b s t - kappa a*kappa b ≤ w*((4:ℝ)^Q.card*b/R) :=
     hrel.trans (mul_le_mul_of_nonneg_right hK (by positivity))
@@ -4760,7 +4563,7 @@ theorem sieve_large_bracket :
       nlinarith only [H',show 0≤1/b by positivity,show Real.log b*b/a=Real.log b*(b/a) by ring]
     have H''' := mul_le_mul_of_nonneg_left H'' hw
     unfold regularPair; change w*(b/a) ≤ 2*(w*_); linarith
-  have hregular := regularPair_nonneg hb hab
+  have hregular := zz1a hb hab
   rcases min_le_iff.mp hbig with hlarge|hlarge
   · have hsub : Q ⊆ (s*t).primeFactors := by
       intro p hp
@@ -4853,11 +4656,11 @@ noncomputable section
 def primeRatio (p : ℕ) : ℝ := (p:ℝ)/(p-1)
 def primeProduct (x : ℝ) : ℝ := ∏ p ∈ Nat.primesLE ⌊x⌋₊, primeRatio p
 
-private lemma primeRatio_one_le {p : ℕ} (hp : p.Prime) : 1 ≤ primeRatio p := by
+private lemma zz00 {p : ℕ} (hp : p.Prime) : 1 ≤ primeRatio p := by
   have h : 1 < (p:ℝ) := by exact_mod_cast hp.one_lt
   exact (one_le_div (by linarith : 0 < (p:ℝ)-1)).mpr (by linarith)
 
-private lemma primeRatio_inv {p : ℕ} (hp : p.Prime) :
+private lemma zz1o {p : ℕ} (hp : p.Prime) :
     (primeRatio p)⁻¹ = 1-(p:ℝ)⁻¹ := by
   unfold primeRatio
   field_simp [Nat.cast_ne_zero.mpr hp.ne_zero]
@@ -4865,13 +4668,13 @@ private lemma primeRatio_inv {p : ℕ} (hp : p.Prime) :
 theorem primeProduct_mono : Monotone primeProduct := by
   intro a b hab
   apply Finset.prod_le_prod_of_subset_of_one_le (Nat.primesLE_mono (Nat.floor_mono hab))
-  · exact fun _ hp => zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primesLE hp))
-  · exact fun _ hp _ => primeRatio_one_le (Nat.prime_of_mem_primesLE hp)
+  · exact fun _ hp => zero_le_one.trans (zz00 (Nat.prime_of_mem_primesLE hp))
+  · exact fun _ hp _ => zz00 (Nat.prime_of_mem_primesLE hp)
 
-private lemma primeProduct_one_le (x : ℝ) : 1 ≤ primeProduct x := Finset.one_le_prod
-  (fun _ hp => primeRatio_one_le (Nat.prime_of_mem_primesLE hp))
+private lemma zz0h (x : ℝ) : 1 ≤ primeProduct x := Finset.one_le_prod
+  (fun _ hp => zz00 (Nat.prime_of_mem_primesLE hp))
 
-theorem primeProduct_upper :
+theorem zz0o :
     ∃ A : ℝ, 1 ≤ A ∧ ∀ x : ℝ, 1≤x → primeProduct x ≤ A*Real.log (2*x) := by
   obtain ⟨c,hc,h⟩ := sieve_product_lower (q := 2) (by decide)
   obtain ⟨k₀,h₀⟩ := eventually_atTop.mp h
@@ -4888,10 +4691,10 @@ theorem primeProduct_upper :
     simp only [show (2:ℝ)^m=((2^m:ℕ):ℝ) by norm_cast, Nat.floor_natCast]
     convert H using 2
     apply Finset.prod_congr rfl
-    exact fun _ hp => primeRatio_inv (Nat.prime_of_mem_primesLE hp)
+    exact fun _ hp => zz1o (Nat.prime_of_mem_primesLE hp)
   have hM : primeProduct ((2:ℝ)^m) ≤ m/c := by
     apply (le_div_iff₀ hc).mpr
-    have hp := zero_lt_one.trans_le (primeProduct_one_le ((2:ℝ)^m))
+    have hp := zero_lt_one.trans_le (zz0h ((2:ℝ)^m))
     rw [← div_eq_mul_inv,le_div_iff₀ hp] at hm
     linarith
   have hkl := Real.log_le_log (by positivity : (0:ℝ)<2^k) hk
@@ -4906,17 +4709,17 @@ theorem primeProduct_upper :
     (mul_le_mul_of_nonneg_right (le_max_right ..) (Real.log_nonneg (by linarith)))
 
 theorem primeProduct_lower {x : ℝ} (hx : 1≤x) : Real.log (2*x) ≤ 2*primeProduct x := by
-  have h1 := primeProduct_one_le x
+  have h1 := zz0h x
   have hx0 := zero_lt_one.trans_le hx
   rw [Real.log_mul (by norm_num) hx0.ne']
   have h2 := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)
   rcases eq_or_lt_of_le hx with rfl|hx'
   · simp only [Real.log_one,add_zero]; linarith
-  have H := kappa_le_logWeight hx'
-  rw [kappa_eq_prime_product,logWeight] at H
+  have H := zz0j hx'
+  rw [zz0c,logWeight] at H
   have he : (∏ p ∈ Nat.primesLE ⌊x⌋₊, (1-(p:ℝ)⁻¹)) = (primeProduct x)⁻¹ := by
     rw [primeProduct,← Finset.prod_inv_distrib]
-    exact Finset.prod_congr rfl fun _ hp => (primeRatio_inv (Nat.prime_of_mem_primesLE hp)).symm
+    exact Finset.prod_congr rfl fun _ hp => (zz1o (Nat.prime_of_mem_primesLE hp)).symm
   rw [he] at H
   have hp := zero_lt_one.trans_le h1
   have hlog := Real.log_pos hx'
@@ -4935,7 +4738,7 @@ noncomputable section
 private def supportWeight (v : ℕ → ℝ) (Q : Finset ℕ) (n : ℕ) : ℝ :=
   if Disjoint n.primeFactors Q then ∏ p ∈ n.primeFactors, v p else 0
 
-private lemma supportWeight_nonneg (v : ℕ → ℝ) (Q : Finset ℕ) (hv : ∀ p : ℕ, p.Prime → 0 ≤ v p) (n : ℕ) : 0 ≤ supportWeight v Q n := by
+private lemma zz1h (v : ℕ → ℝ) (Q : Finset ℕ) (hv : ∀ p : ℕ, p.Prime → 0 ≤ v p) (n : ℕ) : 0 ≤ supportWeight v Q n := by
   unfold supportWeight
   split_ifs
   · exact Finset.prod_nonneg fun _ hp => hv _ (Nat.prime_of_mem_primeFactors hp)
@@ -4949,7 +4752,7 @@ private lemma supportWeight_mul (v : ℕ → ℝ) (Q : Finset ℕ) {m n : ℕ} (
 private abbrev sieveWeight := supportWeight primeRatio
 
 private lemma sieveWeight_nonneg (Q : Finset ℕ) (n : ℕ) : 0 ≤ sieveWeight Q n :=
-  supportWeight_nonneg _ Q (fun _ h => zero_le_one.trans (primeRatio_one_le h)) n
+  zz1h _ Q (fun _ h => zero_le_one.trans (zz00 h)) n
 
 private lemma sieveWeight_mul_primePow (Q : Finset ℕ) {m d : ℕ}
     (hm : 0 < m)
@@ -4958,7 +4761,7 @@ private lemma sieveWeight_mul_primePow (Q : Finset ℕ) {m d : ℕ}
   obtain ⟨p,k,hp,hk,rfl⟩ := (isPrimePow_nat_iff _).mp hd
   have hpos := pow_pos hp.pos k
   have hf : 0 ≤ ∏ q ∈ m.primeFactors, primeRatio q := Finset.prod_nonneg (fun _ h =>
-    zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primeFactors h)))
+    zero_le_one.trans (zz00 (Nat.prime_of_mem_primeFactors h)))
   have hp' : 2 ≤ (p:ℝ) := by exact_mod_cast hp.two_le
   have hr : primeRatio p ≤ 2 := (div_le_iff₀ (by linarith : 0<(p:ℝ)-1)).mpr (by linarith)
   simp only [sieveWeight,supportWeight,Nat.primeFactors_mul hpos.ne' hm.ne',Nat.primeFactors_prime_pow hk.ne' hp,
@@ -4971,12 +4774,12 @@ private lemma sieveWeight_mul_primePow (Q : Finset ℕ) {m d : ℕ}
   · positivity
   · simp
 
-private lemma harmonic_supportWeight (v : ℕ → ℝ) (hv : ∀ p : ℕ, p.Prime → 0 ≤ v p) (Q : Finset ℕ) {x : ℝ} (_hx : 1 ≤ x) :
+private lemma zz19 (v : ℕ → ℝ) (hv : ∀ p : ℕ, p.Prime → 0 ≤ v p) (Q : Finset ℕ) {x : ℝ} (_hx : 1 ≤ x) :
     (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, supportWeight v Q n/n) ≤
       ∏ p ∈ Nat.primesLE ⌊x⌋₊, if p ∈ Q then 1 else 1+v p/(p-1) := by
   let f (n : ℕ) := supportWeight v Q n/n
   have hf : f 1=1 := by simp [f,supportWeight]
-  have hnon (n : ℕ) : 0≤f n := div_nonneg (supportWeight_nonneg v Q hv n) (Nat.cast_nonneg _)
+  have hnon (n : ℕ) : 0≤f n := div_nonneg (zz1h v Q hv n) (Nat.cast_nonneg _)
   have hmul {m n : ℕ} (h : m.Coprime n) : f (m*n)=f m*f n := by
     dsimp only [f]
     rw [supportWeight_mul v Q h,Nat.cast_mul]; ring
@@ -5018,17 +4821,17 @@ private lemma euler_harmonic_factor {p : ℕ} (hp : p.Prime) :
     have eq : 1+primeRatio p/(p-1) = primeRatio p*(1/((p:ℝ)*(p-1))+1) := by
       unfold primeRatio; field_simp [hpos.ne']; ring
     rw [eq]
-    apply mul_le_mul_of_nonneg_left _ (zero_le_one.trans (primeRatio_one_le hp))
+    apply mul_le_mul_of_nonneg_left _ (zero_le_one.trans (zz00 hp))
     apply add_le_add_left
     apply (div_le_div_iff₀ (mul_pos (by linarith) hpos) (by positivity)).mpr
     nlinarith [mul_nonneg (show 0≤(p:ℝ) by linarith) (show 0≤(p:ℝ)-2 by linarith)]
-  exact hs.trans (mul_le_mul_of_nonneg_left H (zero_le_one.trans (primeRatio_one_le hp)))
+  exact hs.trans (mul_le_mul_of_nonneg_left H (zero_le_one.trans (zz00 hp)))
 
 private theorem harmonic_sieveWeight_le (Q : Finset ℕ) {x : ℝ} (hx : 1≤x) :
     (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, sieveWeight Q n/n) ≤
       Real.exp (2*(∑' n : ℕ, 1/(n:ℝ)^2)) * (∏ p ∈ Nat.primesLE ⌊x⌋₊ \ Q, primeRatio p) := by
   let P := Nat.primesLE ⌊x⌋₊
-  apply (harmonic_supportWeight primeRatio (fun _ h => zero_le_one.trans (primeRatio_one_le h)) Q hx).trans
+  apply (zz19 primeRatio (fun _ h => zero_le_one.trans (zz00 h)) Q hx).trans
   have eq : (∏ p ∈ P, if p∈Q then (1:ℝ) else 1+primeRatio p/(p-1)) =
       ∏ p ∈ P \ Q, (1+primeRatio p/(p-1)) := by
     rw [Finset.sdiff_eq_filter,Finset.prod_filter]; simp
@@ -5039,14 +4842,14 @@ private theorem harmonic_sieveWeight_le (Q : Finset ℕ) {x : ℝ} (hx : 1≤x) 
       · intro p hp
         have hpr := Nat.prime_of_mem_primesLE (Finset.mem_sdiff.mp hp).1
         have h2 : (2:ℝ)≤p := by exact_mod_cast hpr.two_le
-        have hpos := zero_le_one.trans (primeRatio_one_le hpr)
+        have hpos := zero_le_one.trans (zz00 hpr)
         exact add_nonneg zero_le_one (div_nonneg hpos (by linarith))
       · intro p hp
         simpa only [mul_comm] using euler_harmonic_factor (Nat.prime_of_mem_primesLE (Finset.mem_sdiff.mp hp).1)
     _ ≤ _ := by
       rw [Finset.prod_mul_distrib,← Real.exp_sum]
       apply mul_le_mul_of_nonneg_right _ (Finset.prod_nonneg (fun _ h =>
-        zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primesLE (Finset.mem_sdiff.mp h).1))))
+        zero_le_one.trans (zz00 (Nat.prime_of_mem_primesLE (Finset.mem_sdiff.mp h).1))))
       apply Real.exp_le_exp.mpr
       have H := (Real.summable_one_div_nat_pow.mpr (by decide : 1<2)).sum_le_tsum (P \ Q)
         (fun _ _ => by positivity)
@@ -5135,7 +4938,7 @@ theorem sieveWeight_count :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (Q : Finset ℕ) (x : ℝ), 1 ≤ x →
       (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, sieveWeight Q n) *
         (∏ p ∈ Nat.primesLE ⌊x⌋₊ ∩ Q, primeRatio p) ≤ C*x := by
-  obtain ⟨A,hA,hA'⟩ := primeProduct_upper
+  obtain ⟨A,hA,hA'⟩ := zz0o
   let B := Real.exp (2*(∑' n : ℕ,1/(n:ℝ)^2))
   let k := 2*(Real.log 4+4)+2
   have hk : 0 ≤ k := by dsimp [k]; positivity
@@ -5149,7 +4952,7 @@ theorem sieveWeight_count :
   change Real.log (2*x)*V ≤ k*x*_ at H
   change _ ≤ B*(∏ p ∈ P \ Q,primeRatio p) at HH
   have hZ : 0 ≤ ∏ p ∈ P ∩ Q, primeRatio p := Finset.prod_nonneg fun _ hp =>
-    zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primesLE (Finset.mem_inter.mp hp).1))
+    zero_le_one.trans (zz00 (Nat.prime_of_mem_primesLE (Finset.mem_inter.mp hp).1))
   have he : (∏ p ∈ P \ Q, primeRatio p)*(∏ p ∈ P ∩ Q,primeRatio p)=primeProduct x := by
     rw [← Finset.prod_union (Finset.disjoint_left.mpr (by
       intro p hp hp'; exact (Finset.mem_sdiff.mp hp).2 (Finset.mem_inter.mp hp').2)),
@@ -5178,7 +4981,7 @@ private lemma local_sieve_majorant {p : ℕ} (hp : p.Prime) (b : ℝ) (s t n : �
   have h2 : (2:ℝ)≤p := by exact_mod_cast hp.two_le
   have hpos : 0 < (p:ℝ)-1 := by linarith
   have hp0 : (0:ℝ)<p := by linarith
-  rw [sieve_local_mean hp]
+  rw [zz17 hp]
   by_cases ht : p ∣ t <;> by_cases hb : (p:ℝ)≤b <;> by_cases hs : p ∣ s <;> by_cases hn : p ∣ n <;>
     simp [localSieveCount,Int.natCast_dvd_natCast,ht,hb,hs,hn,primeRatio,Nat.cast_sub hp.one_le,
       Nat.cast_sub hp.two_le] <;> field_simp [hpos,hp0] <;> nlinarith [sq_nonneg ((p:ℝ)-1)]
@@ -5194,7 +4997,7 @@ private lemma local_mean_nonneg {p : ℕ} (hp : p.Prime) (b : ℝ) (s t : ℕ) :
     0 ≤ sieveBase b s t p+sieveIncrement b s t p/p := by
   have hp' : 1 < (p:ℝ) := by exact_mod_cast hp.one_lt
   have h := sub_nonneg.mpr ((div_le_one (by linarith : (0:ℝ)<p)).mpr hp'.le)
-  rw [sieve_local_mean hp]
+  rw [zz17 hp]
   split_ifs <;> positivity
 
 private lemma local_product_le {a b : ℝ} {s t n : ℕ} (hn : 0 < n) :
@@ -5207,7 +5010,7 @@ private lemma local_product_le {a b : ℝ} {s t n : ℕ} (hn : 0 < n) :
   have hM : 0 ≤ ∏ p ∈ P, M p := Finset.prod_nonneg fun _ hp =>
     local_mean_nonneg (Nat.prime_of_mem_primesLE hp) .. 
   have hQ : 0 ≤ ∏ p ∈ Q, primeRatio p := Finset.prod_nonneg fun _ hp =>
-    zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primesLE (Finset.mem_filter.mp hp).1))
+    zero_le_one.trans (zz00 (Nat.prime_of_mem_primesLE (Finset.mem_filter.mp hp).1))
   by_cases hdis : Disjoint n.primeFactors Q
   · change _ ≤ ((∏ p ∈ P,M p)*∏ p ∈ Q,primeRatio p)*_
     rw [sieveWeight,supportWeight,if_pos hdis]
@@ -5222,8 +5025,8 @@ private lemma local_product_le {a b : ℝ} {s t n : ℕ} (hn : 0 < n) :
         obtain ⟨hp,hd⟩ := Finset.mem_filter.mp hp
         exact Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primesLE hp,hd,hn.ne'⟩
       · intro p hp
-        exact zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primesLE (Finset.mem_filter.mp hp).1))
-      · exact fun _ hp _ => primeRatio_one_le (Nat.prime_of_mem_primeFactors hp)
+        exact zero_le_one.trans (zz00 (Nat.prime_of_mem_primesLE (Finset.mem_filter.mp hp).1))
+      · exact fun _ hp _ => zz00 (Nat.prime_of_mem_primeFactors hp)
     calc
       _ ≤ ∏ p ∈ P, M p*Y p*Z p := Finset.prod_le_prod (fun _ _ => by positivity)
         (fun _ hp => local_sieve_majorant (Nat.prime_of_mem_primesLE hp) ..)
@@ -5256,7 +5059,7 @@ theorem crude_sieveTent :
   let prod (S : Finset ℕ) := ∏ p ∈ S,primeRatio p
   have hM : 0 ≤ M := Finset.prod_nonneg fun _ hp => local_mean_nonneg (Nat.prime_of_mem_primesLE hp) ..
   have hQ (S : Finset ℕ) (hS : S ⊆ Q) : 0 ≤ prod S := Finset.prod_nonneg fun _ hp =>
-    zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primesLE (Finset.mem_filter.mp (hS hp)).1))
+    zero_le_one.trans (zz00 (Nat.prime_of_mem_primesLE (Finset.mem_filter.mp (hS hp)).1))
   have hprod : prod Q = prod E*prod J := by
     dsimp only [prod,E,J]
     rw [Finset.inter_comm,← Finset.prod_union (Finset.disjoint_left.mpr (by
@@ -5275,7 +5078,7 @@ theorem crude_sieveTent :
     exact sub_le_self _ (div_nonneg (Nat.cast_nonneg _) (zero_le_one.trans hR))
   have HH := Finset.sum_le_sum row
   rw [← Finset.mul_sum,hprod] at HH
-  rw [sieveTentMean_eq_weighted (by linarith : 0<b) ht]
+  rw [zz1l (by linarith : 0<b) ht]
   apply (div_le_iff₀ ht').mpr
   have HM := sieve_mean_times_R (s := s) (t := t) (by linarith : 0<b) hab
   change R*M = _ at HM
@@ -5323,7 +5126,7 @@ private lemma tail_product {s t : ℕ} {Q : Finset ℕ} (hQ : Q ⊆ (s*t).primeF
     hsub (fun _ _ _ => by positivity)
   calc
     _ ≤ ∏ p ∈ E, Real.exp (2/(p:ℝ)) := Finset.prod_le_prod
-      (fun p hp => zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primeFactors (hQ (Finset.mem_sdiff.mp hp).1))))
+      (fun p hp => zero_le_one.trans (zz00 (Nat.prime_of_mem_primeFactors (hQ (Finset.mem_sdiff.mp hp).1))))
       (fun p hp => primeRatio_le_exp (Nat.prime_of_mem_primeFactors (hQ (Finset.mem_sdiff.mp hp).1)))
     _ = Real.exp (2*∑ p ∈ E,1/(p:ℝ)) := by
       rw [← Real.exp_sum,Finset.mul_sum]
@@ -5348,23 +5151,23 @@ private lemma split_tail_product {s t : ℕ} {Q : Finset ℕ} (hQ : Q ⊆ (s*t).
     · exact Nat.prime_of_mem_primeFactors (hQ (Finset.mem_sdiff.mp h).1)
     · exact Nat.prime_of_mem_primesLE (Finset.mem_sdiff.mp h).1
   have H := Finset.prod_le_prod_of_subset_of_one_le (f := primeRatio) hsub
-    (fun p hp => zero_le_one.trans (primeRatio_one_le (hpr p (hsub hp))))
-    (fun p hp _ => primeRatio_one_le (hpr p hp))
+    (fun p hp => zero_le_one.trans (zz00 (hpr p (hsub hp))))
+    (fun p hp _ => zz00 (hpr p hp))
   rw [Finset.prod_union (Finset.disjoint_left.mpr (by intro p hp hp'; exact (Finset.mem_sdiff.mp hp).2 (Finset.mem_sdiff.mp hp').1))] at H
   apply H.trans
   have he : (∏ p ∈ Z \ P, primeRatio p) = primeProduct z/primeProduct R := by
-    apply (eq_div_iff (zero_lt_one.trans_le (primeProduct_one_le R)).ne').mpr
+    apply (eq_div_iff (zero_lt_one.trans_le (zz0h R)).ne').mpr
     exact Finset.prod_sdiff hP
   rw [he]
   exact mul_le_mul_of_nonneg_right (tail_product hQ (zero_le_one.trans (hR.trans hRz)) hz)
-    (div_nonneg (zero_le_one.trans (primeProduct_one_le z)) (zero_le_one.trans (primeProduct_one_le R)))
+    (div_nonneg (zero_le_one.trans (zz0h z)) (zero_le_one.trans (zz0h R)))
 
 /-- KLL §3.3: the large-bracket, typical and exceptional estimates for the
 explicit rational sieve. -/
 theorem eulerSieveBounds : EulerSieveBounds := by
   obtain ⟨D,hD,hlarge⟩ := sieve_large_bracket
   obtain ⟨C,hC,hcrude⟩ := crude_sieveTent
-  obtain ⟨A,hA,hupper⟩ := primeProduct_upper
+  obtain ⟨A,hA,hupper⟩ := zz0o
   let B := C*Real.exp 2
   let K := D+B*(1+4*A)
   have hB : 0 ≤ B := mul_nonneg hC (Real.exp_pos _).le
@@ -5374,8 +5177,8 @@ theorem eulerSieveBounds : EulerSieveBounds := by
   let R := (t:ℝ)/b
   let Q := badPrimes a b s t
   let k := kappa a*kappa b
-  have hk : 0≤k := mul_nonneg (kappa_nonneg_pos (by linarith)) (kappa_nonneg_pos (by linarith))
-  have hreg := regularPair_nonneg hb hab
+  have hk : 0≤k := mul_nonneg (zz0k (by linarith)) (zz0k (by linarith))
+  have hreg := zz1a hb hab
   have hE := hcrude a b s t hb hab.le (by omega) hR.le
   change sieveTentMean a b s t ≤ C*k*(∏ p ∈ Q \ Nat.primesLE ⌊R⌋₊, primeRatio p) at hE
   have hQ : Q ⊆ (s*t).primeFactors := bad_subset_primeFactors hs (by omega)
@@ -5406,13 +5209,13 @@ theorem eulerSieveBounds : EulerSieveBounds := by
       have hu := hupper z (hR.le.trans hRz)
       rw [hzlog] at hu
       have hl := hlogR.trans (primeProduct_lower hR.le)
-      apply (div_le_iff₀ (zero_lt_one.trans_le (primeProduct_one_le R))).mpr
+      apply (div_le_iff₀ (zero_lt_one.trans_le (zz0h R))).mpr
       rw [show 4*A*(((i:ℝ)+1)/(r+1))*primeProduct R = (4*A*((i:ℝ)+1)*primeProduct R)/(r+1) by ring]
       apply (le_div_iff₀ (by positivity)).mpr
       have H₁ := mul_le_mul_of_nonneg_right hu (show 0≤(r:ℝ)+1 by positivity)
       have H₂ := mul_le_mul_of_nonneg_left hl (show 0 ≤ A*((i:ℝ)+2) by positivity)
       nlinarith only [H₁,H₂,mul_nonneg (mul_nonneg (show 0≤A by linarith) (Nat.cast_nonneg (α := ℝ) i))
-        (zero_le_one.trans (primeProduct_one_le R))]
+        (zero_le_one.trans (zz0h R))]
     have H := hE.trans (mul_le_mul_of_nonneg_left (htail.trans
       (mul_le_mul_of_nonneg_left hh (Real.exp_pos _).le)) (mul_nonneg hC hk))
     change sieveTentMean a b s t-k ≤ K*(regularPair a b+(((i:ℝ)+1)/(r+1))*k)
@@ -5422,20 +5225,20 @@ theorem eulerSieveBounds : EulerSieveBounds := by
 
 /-- The unconditional average bilinear overlap bound for every admissible
 family of blocks. -/
-theorem bilinearOverlapEstimate : BilinearOverlapEstimate :=
-  bilinearOverlap_of_rationalSieve (rationalSieve_of_nonzeroLines (nonzeroLines_of_eulerSieve eulerSieveBounds))
+theorem zz20 : BilinearOverlapEstimate :=
+  zz23 (rationalSieve_of_nonzeroLines (nonzeroLines_of_eulerSieve eulerSieveBounds))
 
 end
 end OMA.KLL
 
 open OMA.KLL in
-theorem OMA.solution_of_exceptionalPair (h : ExceptionalPairEstimate) : type_of% @Erdos143.erdos_143.parts.i :=
-  OMA.solution_of_remaining h bilinearOverlapEstimate
+theorem OMA.zz1b (h : ExceptionalPairEstimate) : type_of% @Erdos143.erdos_143.parts.i :=
+  OMA.solution_of_remaining h zz20
 
 open OMA.KLL in
-theorem OMA.solution_of_rationalThirdWeight (h : RationalThirdWeightEstimate) :
+theorem OMA.zz0x (h : RationalThirdWeightEstimate) :
     type_of% @Erdos143.erdos_143.parts.i :=
-  OMA.solution_of_exceptionalPair (exceptionalPair_of_fourthWeight
+  OMA.zz1b (zz28
     (fourthWeight_of_rooted (rooted_of_rationalThirdWeight h)))
 
 
@@ -5548,7 +5351,7 @@ def gcdQuality (θ E V W P : ℝ) : ℝ := E^θ/(V*W)^(θ-1)*P
 
 /-- KLL's quality-variation formula for restriction to a pair of p-adic
 valuation levels. k and l are signed since vertices may be rational. -/
-theorem gcdQuality_level_ratio {θ E V W P E' V' W' p : ℝ}
+theorem zz26 {θ E V W P E' V' W' p : ℝ}
     (hE : 0<E) (hV : 0<V) (hW : 0<W) (hP : 0<P)
     (hf : 0≤E') (hv : 0<V') (hw : 0<W') (k l : ℤ) :
     gcdQuality θ E' V' W' (P*p^(k-l).natAbs) / gcdQuality θ E V W P =
@@ -5566,7 +5369,7 @@ open scoped BigOperators Classical
 noncomputable section
 
 /-- A row of the geometric kernel on signed valuation levels has bounded mass. -/
-private lemma valuationKernel_sum (S : Finset ℤ) (i : ℤ) :
+private lemma zz0u (S : Finset ℤ) (i : ℤ) :
     ∑ j ∈ S, (4/5 : ℝ)^(i-j).natAbs ≤ 10 := by
   let f := fun j : ℤ => (i-j).natAbs
   have part (T : Finset ℤ) (hinj : Set.InjOn f T) :
@@ -5601,10 +5404,10 @@ private theorem exists_valuation_cell (I J : Finset ℤ) (a b : ℤ → ℝ) (e 
     ∃ i ∈ I, ∃ j ∈ J, (a i + b j) * (4/5 : ℝ)^(i-j).natAbs < 22 * e i j := by
   by_contra! h
   let K := fun i j : ℤ => (4/5 : ℝ)^(i-j).natAbs
-  have row (i : ℤ) := valuationKernel_sum J i
+  have row (i : ℤ) := zz0u J i
   have col (j : ℤ) : ∑ i ∈ I, K i j ≤ 10 := by
     have sym (i : ℤ) : (j-i).natAbs = (i-j).natAbs := by rw [← Int.natAbs_neg, neg_sub]
-    simpa only [K, sym] using valuationKernel_sum I j
+    simpa only [K, sym] using zz0u I j
   have A : (∑ i ∈ I, ∑ j ∈ J, a i * K i j) ≤ 10 := calc
     _ = ∑ i ∈ I, a i * ∑ j ∈ J, K i j := by simp_rw [Finset.mul_sum]
     _ ≤ ∑ i ∈ I, a i * 10 := Finset.sum_le_sum fun i hi => mul_le_mul_of_nonneg_left (row i) (ha i hi)
@@ -5656,12 +5459,12 @@ private lemma valuation_cell_quality {θ p a b e : ℝ} {d : ℕ} (hθ : 2 ≤ �
       (pow_nonneg (by linarith) _)
 
 
-private lemma edgeMass_nonneg_of_positive (R : ℝ → ℝ → Prop) {U W : Finset ℝ}
+private lemma zz08 (R : ℝ → ℝ → Prop) {U W : Finset ℝ}
     (hu : ∀ a ∈ U, 0 < a) (hw : ∀ b ∈ W, 0 < b) : 0 ≤ inducedEdgeMass R U W :=
   Finset.sum_nonneg fun a ha => Finset.sum_nonneg fun b hb => by
     split_ifs <;> positivity [hu a ha, hw b hb]
 
-private lemma mass_pos_of_edgeMass_pos {R : ℝ → ℝ → Prop} {U W : Finset ℝ}
+private lemma zz01 {R : ℝ → ℝ → Prop} {U W : Finset ℝ}
     (hu : ∀ a ∈ U, 0 < a) (hw : ∀ b ∈ W, 0 < b) (he : 0 < inducedEdgeMass R U W) :
     0 < reciprocalMass U ∧ 0 < reciprocalMass W := by
   have nu : U.Nonempty := by by_contra! h; simp [inducedEdgeMass,h] at he
@@ -5669,7 +5472,7 @@ private lemma mass_pos_of_edgeMass_pos {R : ℝ → ℝ → Prop} {U W : Finset 
   exact ⟨Finset.sum_pos (fun x hx => one_div_pos.mpr (hu x hx)) nu,
     Finset.sum_pos (fun x hx => one_div_pos.mpr (hw x hx)) nw⟩
 
-private lemma sub_mass_ratio_le_one {U V : Finset ℝ} (h : V ⊆ U)
+private lemma zz1e {U V : Finset ℝ} (h : V ⊆ U)
     (hu : ∀ a ∈ U, 0 < a) (hU : 0 < reciprocalMass U) :
     reciprocalMass V / reciprocalMass U ≤ 1 := by
   apply (div_le_one hU).mpr
@@ -5699,7 +5502,7 @@ theorem exists_quality_level {θ p P : ℝ} (hθ : 2 ≤ θ) (hθ' : θ ≤ 3)
   have hZ l : Z l ⊆ W := Finset.filter_subset _ _
   have hv k : ∀ x ∈ V k, 0 < x := fun x hx => hu x (hV _ hx)
   have hz l : ∀ x ∈ Z l, 0 < x := fun x hx => hw x (hZ _ hx)
-  obtain ⟨hU,hW⟩ := mass_pos_of_edgeMass_pos hu hw he
+  obtain ⟨hU,hW⟩ := zz01 hu hw he
   have partU (f : ℝ → ℝ) : ∑ k ∈ I, ∑ x ∈ V k, f x = ∑ x ∈ U, f x :=
     Finset.sum_fiberwise_of_maps_to (fun x hx => Finset.mem_image_of_mem v hx) _
   have partW (f : ℝ → ℝ) : ∑ l ∈ J, ∑ x ∈ Z l, f x = ∑ x ∈ W, f x :=
@@ -5727,16 +5530,16 @@ theorem exists_quality_level {θ p P : ℝ} (hθ : 2 ≤ θ) (hθ' : θ ≤ 3)
     have hn := mul_nonneg (add_nonneg (an k) (bn l)) (pow_nonneg (by norm_num : 0 ≤ (4/5:ℝ)) (k-l).natAbs)
     linarith only [hc,hn]
   have ef : 0 < inducedEdgeMass R (V k) (Z l) := (div_pos_iff_of_pos_right he).mp ep
-  obtain ⟨vk,zl⟩ := mass_pos_of_edgeMass_pos (hv k) (hz l) ef
+  obtain ⟨vk,zl⟩ := zz01 (hv k) (hz l) ef
   refine ⟨k,l,ef,?_⟩
   have aq : 0 < a k := div_pos vk hU
   have bq : 0 < b l := div_pos zl hW
-  have hab := valuation_cell_quality hθ hθ' hp aq bq (sub_mass_ratio_le_one (hV k) hu hU)
-    (sub_mass_ratio_le_one (hZ l) hw hW) hc
+  have hab := valuation_cell_quality hθ hθ' hp aq bq (zz1e (hV k) hu hU)
+    (zz1e (hZ l) hw hW) hc
   have hq : 0 < gcdQuality θ E (reciprocalMass U) (reciprocalMass W) P := by
     unfold gcdQuality; positivity [he]
   apply (le_div_iff₀ hq).mp
-  rw [gcdQuality_level_ratio he hU hW hP ef.le vk zl]
+  rw [zz26 he hU hW hP ef.le vk zl]
   have h1 : reciprocalMass U / reciprocalMass (V k) = (a k)⁻¹ := by simp [a]
   have h2 : reciprocalMass W / reciprocalMass (Z l) = (b l)⁻¹ := by simp [b]
   change (1/11:ℝ)^θ ≤ (e k l)^θ * (reciprocalMass U / reciprocalMass (V k))^(θ-1) *
@@ -5797,7 +5600,7 @@ theorem smallPrimes_exact_levels {θ : ℝ} (hθ : 2 ≤ θ) (hθ' : θ ≤ 3)
 set_option maxHeartbeats 800000 in
 /-- With the prime data fixed, a positive-mass graph has a theta-maximal
 induced subgraph of at least its original quality. -/
-theorem exists_thetaMaximal {θ P : ℝ} (hθ : 1 < θ) (hP : 0 < P)
+theorem zz16 {θ P : ℝ} (hθ : 1 < θ) (hP : 0 < P)
     {R : ℝ → ℝ → Prop} {U W : Finset ℝ} (hu : ∀ a ∈ U, 0 < a) (hw : ∀ b ∈ W, 0 < b)
     (he : 0 < inducedEdgeMass R U W) :
     ∃ V ⊆ U, ∃ Z ⊆ W, 0 < inducedEdgeMass R V Z ∧ thetaMaximal θ R V Z ∧
@@ -5814,25 +5617,25 @@ theorem exists_thetaMaximal {θ P : ℝ} (hθ : 1 < θ) (hP : 0 < P)
   have hZ := Finset.mem_powerset.mp hz
   have hposV : ∀ x ∈ V, 0 < x := fun x hx => hu x (hV hx)
   have hposZ : ∀ x ∈ Z, 0 < x := fun x hx => hw x (hZ hx)
-  obtain ⟨mU,mW⟩ := mass_pos_of_edgeMass_pos hu hw he
+  obtain ⟨mU,mW⟩ := zz01 hu hw he
   have hQ : 0 < Q (U,W) := mul_pos (div_pos (Real.rpow_pos_of_pos he _)
     (Real.rpow_pos_of_pos (mul_pos mU mW) _)) hP
-  have hF : 0 ≤ inducedEdgeMass R V Z := edgeMass_nonneg_of_positive R hposV hposZ
+  have hF : 0 ≤ inducedEdgeMass R V Z := zz08 R hposV hposZ
   have hF' : 0 < inducedEdgeMass R V Z := by
     by_contra! h
     have H' := hQ.trans_le (H _ full)
     simp [Q,gcdQuality,le_antisymm h hF,Real.zero_rpow (by linarith : θ ≠ 0)] at H'
-  obtain ⟨mV,mZ⟩ := mass_pos_of_edgeMass_pos hposV hposZ hF'
+  obtain ⟨mV,mZ⟩ := zz01 hposV hposZ hF'
   refine ⟨V,hV,Z,hZ,hF',?_,H _ full⟩
   intro V' hV' Z' hZ'
-  have he' := edgeMass_nonneg_of_positive R (fun x hx => hposV x (hV' hx))
+  have he' := zz08 R (fun x hx => hposV x (hV' hx))
     (fun x hx => hposZ x (hZ' hx))
   have ma : 0 ≤ reciprocalMass V' := Finset.sum_nonneg fun x hx => (one_div_pos.mpr (hposV x (hV' hx))).le
   have mb : 0 ≤ reciprocalMass Z' := Finset.sum_nonneg fun x hx => (one_div_pos.mpr (hposZ x (hZ' hx))).le
   rcases eq_or_lt_of_le he' with h0|hpos
   · rw [← h0,zero_div,Real.zero_rpow (by linarith : θ ≠ 0)]
     exact Real.rpow_nonneg (mul_nonneg (div_nonneg ma mV.le) (div_nonneg mb mZ.le)) _
-  obtain ⟨mv,mz⟩ := mass_pos_of_edgeMass_pos (fun x hx => hposV x (hV' hx))
+  obtain ⟨mv,mz⟩ := zz01 (fun x hx => hposV x (hV' hx))
     (fun x hx => hposZ x (hZ' hx)) hpos
   have H' := H (V',Z') (mem (hV'.trans hV) (hZ'.trans hZ))
   dsimp only [Q,gcdQuality] at H'
@@ -5884,10 +5687,10 @@ theorem exists_diagonal_or_mixed_cell (S : Finset ℤ) (a b : ℤ → ℝ) (e : 
     (mul_nonneg (hb i hi) (sub_nonneg.mpr (a1 i hi)))
   have kn i j : 0 ≤ K i j := pow_nonneg (by norm_num) _
   have bound : ∑ i ∈ S, ∑ j ∈ S, w i j ≤ 1 := by
-    have row (i : ℤ) : ∑ j ∈ S, K i j ≤ 10 := valuationKernel_sum S i
+    have row (i : ℤ) : ∑ j ∈ S, K i j ≤ 10 := zz0u S i
     have col (j : ℤ) : ∑ i ∈ S, K i j ≤ 10 := by
       have sym (i : ℤ) : (j-i).natAbs=(i-j).natAbs := by rw [← Int.natAbs_neg,neg_sub]
-      simpa only [K,sym] using valuationKernel_sum S j
+      simpa only [K,sym] using zz0u S j
     have M₁ : (∑ i ∈ S, ∑ j ∈ S, m i*K i j) ≤ (∑ i ∈ S, m i)*10 := by
       rw [Finset.sum_mul]; apply Finset.sum_le_sum; intro i hi
       rw [← Finset.mul_sum]; exact mul_le_mul_of_nonneg_left (row _) (mn i hi)
@@ -6005,7 +5808,7 @@ private lemma mixed_cell_gain {θ p c m a b e M : ℝ} {n : ℕ} (hn : 1 ≤ n)
 /-- Large-prime dichotomy on a normalized matrix of valuation levels.
 Either the diagonal quality is preserved or an off-diagonal cell gains M,
 unless both vertex distributions concentrate on a single valuation level. -/
-theorem valuation_increment_or_concentration (S : Finset ℤ) (a b : ℤ → ℝ)
+theorem zz1i (S : Finset ℤ) (a b : ℤ → ℝ)
     (e : ℤ → ℤ → ℝ) {θ p M : ℝ} (hθ : 2 < θ) (hθ' : θ ≤ 3) (hp : 2 ≤ p) (hM : 0 < M)
     (ha : ∀ i ∈ S, 0 ≤ a i) (hb : ∀ i ∈ S, 0 ≤ b i) (he : ∀ i ∈ S, ∀ j ∈ S, 0 ≤ e i j)
     (hA : ∑ i ∈ S, a i = 1) (hB : ∑ i ∈ S, b i = 1)
@@ -6064,7 +5867,7 @@ theorem valuation_increment_or_concentration (S : Finset ℤ) (a b : ℤ → ℝ
 
 /-- The large-prime dichotomy for the actual reciprocal-weight graph and
 signed valuation v, before taking a maximal subgraph of the selected cell. -/
-theorem level_increment_or_concentration {θ p P M : ℝ} (hθ : 2 < θ) (hθ' : θ ≤ 3)
+theorem zz22 {θ p P M : ℝ} (hθ : 2 < θ) (hθ' : θ ≤ 3)
     (hp : 2 ≤ p) (hP : 0 < P) (hM : 0 < M) (v : ℝ → ℤ) {R : ℝ → ℝ → Prop} {U W : Finset ℝ}
     (hu : ∀ a ∈ U, 0 < a) (hw : ∀ b ∈ W, 0 < b) (he : 0 < inducedEdgeMass R U W) :
     let c := ((1/2:ℝ)-1/θ)/40
@@ -6091,7 +5894,7 @@ theorem level_increment_or_concentration {θ p P M : ℝ} (hθ : 2 < θ) (hθ' :
   have hZ l : Z l ⊆ W := Finset.filter_subset _ _
   have hv k : ∀ x ∈ V k, 0 < x := fun x hx => hu x (hV _ hx)
   have hz l : ∀ x ∈ Z l, 0 < x := fun x hx => hw x (hZ _ hx)
-  obtain ⟨hU,hW⟩ := mass_pos_of_edgeMass_pos hu hw he
+  obtain ⟨hU,hW⟩ := zz01 hu hw he
   have partU (f : ℝ → ℝ) : ∑ k ∈ S, ∑ x ∈ V k, f x = ∑ x ∈ U, f x :=
     Finset.sum_fiberwise_of_maps_to (fun x hx => Finset.mem_union_left _ (Finset.mem_image_of_mem v hx)) _
   have partW (f : ℝ → ℝ) : ∑ l ∈ S, ∑ x ∈ Z l, f x = ∑ x ∈ W, f x :=
@@ -6114,23 +5917,23 @@ theorem level_increment_or_concentration {θ p P M : ℝ} (hθ : 2 < θ) (hθ' :
     (one_div_pos.mpr (hv k x hx)).le) hU.le
   have bn l : 0 ≤ b l := div_nonneg (Finset.sum_nonneg fun x hx =>
     (one_div_pos.mpr (hz l x hx)).le) hW.le
-  have en k l : 0 ≤ e k l := div_nonneg (edgeMass_nonneg_of_positive R (hv k) (hz l)) he.le
+  have en k l : 0 ≤ e k l := div_nonneg (zz08 R (hv k) (hz l)) he.le
   have ef {k l} (ep : 0 < e k l) : 0 < inducedEdgeMass R (V k) (Z l) :=
     (div_pos_iff_of_pos_right he).mp ep
   have abscont k l (ep : 0 < e k l) : 0 < a k ∧ 0 < b l := by
-    obtain ⟨vk,zl⟩ := mass_pos_of_edgeMass_pos (hv k) (hz l) (ef ep)
+    obtain ⟨vk,zl⟩ := zz01 (hv k) (hz l) (ef ep)
     exact ⟨div_pos vk hU,div_pos zl hW⟩
-  obtain H|⟨k,_,H⟩ := valuation_increment_or_concentration S a b e hθ hθ' hp hM
+  obtain H|⟨k,_,H⟩ := zz1i S a b e hθ hθ' hp hM
     (fun k _ => an k) (fun l _ => bn l) (fun k _ l _ => en k l) A B H
     (fun k _ l _ => abscont k l) hδ
   · obtain ⟨k,_,l,_,ep,hab⟩ := H
-    obtain ⟨vk,zl⟩ := mass_pos_of_edgeMass_pos (hv k) (hz l) (ef ep)
+    obtain ⟨vk,zl⟩ := zz01 (hv k) (hz l) (ef ep)
     obtain ⟨aq,bq⟩ := abscont k l ep
     refine Or.inl ⟨k,l,ef ep,?_⟩
     have hq : 0 < gcdQuality θ E (reciprocalMass U) (reciprocalMass W) P :=
       mul_pos (div_pos (Real.rpow_pos_of_pos he _) (Real.rpow_pos_of_pos (mul_pos hU hW) _)) hP
     apply (le_div_iff₀ hq).mp
-    rw [gcdQuality_level_ratio he hU hW hP (ef ep).le vk zl]
+    rw [zz26 he hU hW hP (ef ep).le vk zl]
     have h1 : reciprocalMass U / reciprocalMass (V k) = (a k)⁻¹ := by simp [a]
     have h2 : reciprocalMass W / reciprocalMass (Z l) = (b l)⁻¹ := by simp [b]
     change (if k=l then 1 else M) ≤ (e k l)^θ * (reciprocalMass U / reciprocalMass (V k))^(θ-1) *
@@ -6148,7 +5951,7 @@ def vertexRat (a : ℝ) : ℚ := Function.invFun (fun q : ℚ => (q : ℝ)) a
 @[simp] theorem vertexRat_cast (q : ℚ) : vertexRat (q:ℝ) = q :=
   Function.leftInverse_invFun (fun _ _ h => by exact_mod_cast h) q
 
-theorem rationalVertex_cast_vertexRat {X a : ℝ} (ha : rationalVertex X a) :
+theorem zz0n {X a : ℝ} (ha : rationalVertex X a) :
     (vertexRat a : ℝ) = a := by
   obtain ⟨_,u,v,hv,hu,_⟩ := ha
   have h : ((u/v : ℚ) : ℝ) = a := by
@@ -6177,12 +5980,12 @@ theorem mem_residualPrimes {R : ℝ → ℝ → Prop} {U W : Finset ℝ} {P : Fi
   · rintro ⟨⟨a,ha,b,hb,hr,hc⟩,hn⟩
     exact ⟨⟨a,ha,b,⟨hb,hr⟩,hc⟩,hn⟩
 
-theorem prime_of_residual {R : ℝ → ℝ → Prop} {U W : Finset ℝ} {P : Finset ℕ} {p : ℕ}
+theorem zz0a {R : ℝ → ℝ → Prop} {U W : Finset ℝ} {P : Finset ℕ} {p : ℕ}
     (hp : p ∈ residualPrimes R U W P) : p.Prime := by
   obtain ⟨⟨a,_,b,_,_,h⟩,_⟩ := mem_residualPrimes.mp hp
   rcases Finset.mem_union.mp h with h|h <;> exact Nat.prime_of_mem_primeFactors (Finset.mem_inter.mp h).1
 
-theorem residualPrimes_mono {R R' : ℝ → ℝ → Prop} {U W V Z : Finset ℝ} {P P' : Finset ℕ}
+theorem zz0v {R R' : ℝ → ℝ → Prop} {U W V Z : Finset ℝ} {P P' : Finset ℕ}
     (hV : V⊆U) (hZ : Z⊆W) (hR : ∀ a ∈ V, ∀ b ∈ Z, R' a b → R a b) (hP : P⊆P') :
     residualPrimes R' V Z P' ⊆ residualPrimes R U W P := by
   intro p hp
@@ -6202,18 +6005,18 @@ theorem smallPrimes_subgraph {θ Q : ℝ} (hθ : 2 ≤ θ) (hθ' : θ ≤ 3) (N 
         (reciprocalMass W) Q ≤ gcdQuality θ (inducedEdgeMass R V Z) (reciprocalMass V)
         (reciprocalMass Z) (Q*∏ p ∈ S, (p:ℝ)^(f p-g p).natAbs) := by
   let S := (residualPrimes R U W P).filter (· ≤ N)
-  have prime p (hp : p∈S) := prime_of_residual (Finset.mem_filter.mp hp).1
+  have prime p (hp : p∈S) := zz0a (Finset.mem_filter.mp hp).1
   obtain ⟨V,hV,Z,hZ,f,g,ep,hfg,hq⟩ := smallPrimes_exact_levels hθ hθ' vertexVal S
     (fun p hp => (prime p hp).two_le) hu hw he hQ
   refine ⟨V,hV,Z,hZ,f,g,ep,hfg,?_,?_⟩
   · intro p hp
-    have h := residualPrimes_mono hV hZ (fun _ _ _ _ e => e) Finset.subset_union_left hp
+    have h := zz0v hV hZ (fun _ _ _ _ e => e) Finset.subset_union_left hp
     by_contra! hle
     exact (mem_residualPrimes.mp hp).2 (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨h,hle⟩))
   · have hs : S ⊆ Finset.range (N+1) := fun p hp => Finset.mem_range.mpr
           (Nat.lt_succ_of_le (Finset.mem_filter.mp hp).2)
     have hn : S.card ≤ N+1 := by simpa using Finset.card_le_card hs
-    obtain ⟨u,w⟩ := mass_pos_of_edgeMass_pos hu hw he
+    obtain ⟨u,w⟩ := zz01 hu hw he
     refine (mul_le_mul_of_nonneg_right ?_ (show 0 ≤ gcdQuality θ _ _ _ Q from
       (mul_pos (div_pos (Real.rpow_pos_of_pos he _) (Real.rpow_pos_of_pos (mul_pos u w) _)) hQ).le)).trans hq
     exact pow_le_pow_of_le_one (by positivity) (Real.rpow_le_one (by norm_num) (by norm_num) (by linarith)) hn
@@ -6243,21 +6046,21 @@ theorem nonsharp_prime_step {θ Q M : ℝ} (hθ : 2 < θ) (hθ' : θ ≤ 3) (hQ 
   let q := fun A B F => gcdQuality θ (inducedEdgeMass R A B) (reciprocalMass A) (reciprocalMass B) F
   dsimp only
   intro hδ bad
-  have pp : (2:ℝ) ≤ p := by exact_mod_cast (prime_of_residual hp).two_le
+  have pp : (2:ℝ) ≤ p := by exact_mod_cast (zz0a hp).two_le
   have ppos : 0 < (p:ℝ) := by linarith
-  obtain ⟨u,w⟩ := mass_pos_of_edgeMass_pos hu hw he
+  obtain ⟨u,w⟩ := zz01 hu hw he
   have qq : 0 < q U W Q := mul_pos (div_pos (Real.rpow_pos_of_pos he _)
     (Real.rpow_pos_of_pos (mul_pos u w) _)) hQ
   have good : ∃ i j : ℤ, 0 < inducedEdgeMass R (V i) (Z j) ∧
       (if i=j then 1 else M)*q U W Q ≤ q (V i) (Z j) (Q*(p:ℝ)^(i-j).natAbs) := by
-    rcases level_increment_or_concentration hθ hθ' pp hQ hM (vertexVal p) hu hw he hδ with h|h
+    rcases zz22 hθ hθ' pp hQ hM (vertexVal p) hu hw he hδ with h|h
     · exact h
     have H : ¬ ∀ i j : ℤ, i ≠ j → q (V i) (Z j) (Q*(p:ℝ)^(i-j).natAbs) < M*q U W Q :=
       fun h' => bad ⟨h,h'⟩
     push Not at H
     obtain ⟨i,j,hij,hgain⟩ := H
     refine ⟨i,j,?_,by simpa only [if_neg hij] using hgain⟩
-    have hn := edgeMass_nonneg_of_positive R (fun a (ha : a∈V i) => hu a (Finset.mem_filter.mp ha).1)
+    have hn := zz08 R (fun a (ha : a∈V i) => hu a (Finset.mem_filter.mp ha).1)
       (fun b (hb : b∈Z j) => hw b (Finset.mem_filter.mp hb).1)
     by_contra! h0
     have zero := le_antisymm h0 hn
@@ -6265,11 +6068,11 @@ theorem nonsharp_prime_step {θ Q M : ℝ} (hθ : 2 < θ) (hθ' : θ ≤ 3) (hQ 
     change 0 < gcdQuality θ (inducedEdgeMass R (V i) (Z j)) _ _ _ at hh
     simp [gcdQuality,zero,Real.zero_rpow (by linarith : θ ≠ 0)] at hh
   obtain ⟨i,j,ep,gain⟩ := good
-  obtain ⟨A,hA,B,hB,eP,hmax,hgain⟩ := exists_thetaMaximal (by linarith : 1 < θ)
+  obtain ⟨A,hA,B,hB,eP,hmax,hgain⟩ := zz16 (by linarith : 1 < θ)
     (mul_pos hQ (pow_pos ppos (i-j).natAbs)) (fun a (ha : a∈V i) => hu a (Finset.mem_filter.mp ha).1)
     (fun b (hb : b∈Z j) => hw b (Finset.mem_filter.mp hb).1) ep
   refine ⟨i,j,A,hA,B,hB,eP,hmax,?_,gain.trans hgain⟩
-  refine Finset.ssubset_iff_subset_ne.mpr ⟨residualPrimes_mono (hA.trans (Finset.filter_subset _ _))
+  refine Finset.ssubset_iff_subset_ne.mpr ⟨zz0v (hA.trans (Finset.filter_subset _ _))
     (hB.trans (Finset.filter_subset _ _)) (fun _ _ _ _ h => h) (Finset.subset_insert ..),?_⟩
   intro h
   rw [← h] at hp
@@ -6339,20 +6142,6 @@ theorem structured_three_rectangles (e m : Fin 3 → ℝ) {θ p : ℝ}
     apply (div_le_iff₀ pp).mp
     simpa only [one_div,div_eq_inv_mul,mul_one] using h
 
-/-- Above a fixed cutoff the central quality factor 1-2/p absorbs the two
-loss factors in §11. It is enough to take u=1/p^(1+τ/4) with u ≥ 4/p². -/
-theorem structured_central_loss {p u : ℝ} (hp : 2 ≤ p) (hu : 4/p^2 ≤ u) :
-    (1-1/p)^2*(1-u) ≤ 1-2/p := by
-  have pp : 0 < p := by linarith
-  have ip : 0 ≤ 1/p := by positivity
-  have ih : 1/p ≤ 1/2 := by rw [div_le_div_iff₀ pp (by norm_num : (0:ℝ) < 2)]; linarith
-  have hu' : 4*(1/p)^2 ≤ u := by convert hu using 1; ring
-  have hlo : 1/4 ≤ (1-1/p)^2 := by nlinarith [sq_nonneg ((1/2:ℝ)-1/p)]
-  have prod := mul_le_mul hlo hu' (by positivity) (by positivity)
-  simp only [div_eq_mul_inv] at prod ⊢
-  nlinarith only [prod]
-
-
 private def centralLevels (r : ℤ) : Prop := r=0 ∨ r=1
 private def leftRect (i : Fin 3) (r : ℤ) : Prop :=
   if i=0 then centralLevels r else if i=1 then r= -1 else r=0
@@ -6387,11 +6176,11 @@ theorem structured_rectangle_step {θ p P : ℝ} (hθ : 1 < θ) (hp : 2 < p) (hP
   let A := reciprocalMass U * reciprocalMass W
   let e := fun i => inducedEdgeMass R (V i) (Z i)/E
   let m := fun i => (reciprocalMass (V i)*reciprocalMass (Z i))/A
-  obtain ⟨u,w⟩ := mass_pos_of_edgeMass_pos hu hw he
+  obtain ⟨u,w⟩ := zz01 hu hw he
   have ap : 0 < A := mul_pos u w
   have hv (i) : ∀ a ∈ V i, 0 < a := fun a ha => hu a (Finset.mem_filter.mp ha).1
   have hz (i) : ∀ b ∈ Z i, 0 < b := fun b hb => hw b (Finset.mem_filter.mp hb).1
-  have en i : 0 ≤ e i := div_nonneg (edgeMass_nonneg_of_positive R (hv i) (hz i)) he.le
+  have en i : 0 ≤ e i := div_nonneg (zz08 R (hv i) (hz i)) he.le
   have mn i : 0 ≤ m i := div_nonneg (mul_nonneg (Finset.sum_nonneg fun a ha =>
     (one_div_pos.mpr (hv i a ha)).le) (Finset.sum_nonneg fun b hb =>
     (one_div_pos.mpr (hz i b hb)).le)) ap.le
@@ -6426,7 +6215,7 @@ theorem structured_rectangle_step {θ p P : ℝ} (hθ : 1 < θ) (hp : 2 < p) (hP
     split_ifs <;> first | linarith | omega | grind
   obtain ⟨i,ep,H⟩ := structured_three_rectangles e m hθ hp en mn hE hA
   have ep' : 0 < inducedEdgeMass R (V i) (Z i) := (div_pos_iff_of_pos_right he).mp ep
-  obtain ⟨v,z⟩ := mass_pos_of_edgeMass_pos (hv i) (hz i) ep'
+  obtain ⟨v,z⟩ := zz01 (hv i) (hz i) ep'
   have pp : 0 < (if i=0 then (1:ℝ) else p) := by split_ifs <;> linarith
   have hh := H
   dsimp only [e,m,A,E] at hh
@@ -6437,7 +6226,7 @@ theorem structured_rectangle_step {θ p P : ℝ} (hθ : 1 < θ) (hp : 2 < p) (hP
     field_simp [ne_of_gt (Real.rpow_pos_of_pos (mul_pos u w) (θ-1)),
       ne_of_gt (Real.rpow_pos_of_pos he θ),ne_of_gt (Real.rpow_pos_of_pos (mul_pos v z) (θ-1))] at hh ⊢
     exact hh
-  obtain ⟨V',hV,Z',hZ,ep'',hm,hg⟩ := exists_thetaMaximal hθ (mul_pos hP pp) (hv i) (hz i) ep'
+  obtain ⟨V',hV,Z',hZ,ep'',hm,hg⟩ := zz16 hθ (mul_pos hP pp) (hv i) (hz i) ep'
   exact ⟨i,V',hV.trans (Finset.filter_subset ..),Z',hZ.trans (Finset.filter_subset ..),ep'',hm,
     fun a ha => (Finset.mem_filter.mp (hV ha)).2,fun b hb => (Finset.mem_filter.mp (hZ hb)).2,gain.trans hg⟩
 
@@ -6497,12 +6286,12 @@ theorem unbalanced_row_tail (S : Finset ℤ) (k : ℤ) (e : ℤ → ℝ) {B x : 
       (sub_nonneg.mpr (pow_le_pow_left₀ hx hx' ((k-l).natAbs-2)))]
   have H := Finset.sum_le_sum cell
   rw [← Finset.mul_sum] at H
-  exact H.trans ((mul_le_mul_of_nonneg_left (valuationKernel_sum T k) (by positivity)).trans
+  exact H.trans ((mul_le_mul_of_nonneg_left (zz0u T k) (by positivity)).trans
     (by nlinarith [mul_nonneg hB hx]))
 
 
 /-- A finite tail bound independent of how many primes occur in the graph. -/
-theorem reciprocal_square_tail {S : Finset ℕ} {z : ℝ} (hz : 1 ≤ z)
+theorem zz25 {S : Finset ℕ} {z : ℝ} (hz : 1 ≤ z)
     (hS : ∀ n ∈ S, z < (n:ℝ)) : ∑ n ∈ S, 1/(n:ℝ)^2 ≤ 2/z := by
   have hsub : S ⊆ Finset.Ioo ⌊z⌋₊ (S.sup id+1) := by
     intro n hn
@@ -6518,7 +6307,7 @@ def tailWeight (z : ℝ) (n : ℕ) : ℝ :=
   ∏ p ∈ n.primeFactors.filter (fun p : ℕ => z < (p:ℝ)), Real.exp (4*z/p)
 
 /-- The total excess of the local Euler factors is bounded uniformly in z. -/
-theorem tailWeight_prime_average (S : Finset ℕ) {z : ℝ} (hz : 1 ≤ z)
+theorem zz0i (S : Finset ℕ) {z : ℝ} (hz : 1 ≤ z)
     (hs : ∀ p ∈ S, p.Prime) : ∑ p ∈ S, (tailWeight z p-1)/p ≤ 2*(Real.exp 4-1) := by
   let T := S.filter (fun p : ℕ => z < (p:ℝ))
   have piece (p) (hp : p∈S) : (tailWeight z p-1)/(p:ℝ) =
@@ -6540,7 +6329,7 @@ theorem tailWeight_prime_average (S : Finset ℕ) {z : ℝ} (hz : 1 ≤ z)
     nlinarith only [H]
   have H := Finset.sum_le_sum cell
   rw [← Finset.mul_sum] at H
-  have bound := reciprocal_square_tail hz (fun p (hp : p∈T) => (Finset.mem_filter.mp hp).2)
+  have bound := zz25 hz (fun p (hp : p∈T) => (Finset.mem_filter.mp hp).2)
   refine H.trans ((mul_le_mul_of_nonneg_left bound (mul_nonneg pos zn.le)).trans_eq ?_)
   field_simp
 
@@ -6596,7 +6385,7 @@ theorem tailWeight_transfer {S P : Finset ℕ} (a : ℕ → ℝ) {A z : ℝ} (hA
       apply (Finset.prod_le_prod (fun p hp => add_nonneg zero_le_one (div_nonneg (pos p hp) (Nat.cast_nonneg _)))
         fun p _ => (by linarith only [Real.add_one_le_exp (g p/p)] : 1+g p/p ≤ Real.exp (g p/p))).trans
       rw [← Real.exp_sum]
-      exact Real.exp_le_exp.mpr (tailWeight_prime_average P hz hP)
+      exact Real.exp_le_exp.mpr (zz0i P hz hP)
 
 
 /-- KLL §10 edge pruning. Each prime supplies a negligible set of forbidden
@@ -6784,7 +6573,7 @@ private def record (G : ExactRationalGCDGraph R) {p : ℕ} (h : p ∈ G.residual
   g := Function.update G.g p j
   primes q hq := by
     rcases Finset.mem_insert.mp hq with rfl | hq
-    · exact prime_of_residual h
+    · exact zz0a h
     · exact G.primes q hq
   levels q hq := by
     rcases Finset.mem_insert.mp hq with rfl | hq
@@ -6872,7 +6661,7 @@ noncomputable section
 
 /-- A uniform unweighted bound for primitive families with a fixed coprimality
 condition also controls the tail-weighted sum at the same height and modulus. -/
-theorem primitive_tailWeight_of_unweighted {x A z : ℝ} {m : ℕ} (hA : 0 ≤ A) (hz : 1 ≤ z)
+theorem zz1w {x A z : ℝ} {m : ℕ} (hA : 0 ≤ A) (hz : 1 ≤ z)
     (H : ∀ T : Finset ℕ, (∀ a ∈ T, 0 < a ∧ (a:ℝ) ≤ x ∧ a.Coprime m) →
       (∀ a ∈ T, ∀ b ∈ T, a ∣ b → a=b) → (∑ a ∈ T, 1/(a:ℝ)) ≤ A)
     (S : Finset ℕ) (hs : ∀ a ∈ S, 0 < a ∧ (a:ℝ) ≤ x ∧ a.Coprime m)
@@ -6942,9 +6731,9 @@ theorem sharp_exact_subgraph {θ M : ℝ} (hθ : 2 < θ) (hθ' : θ ≤ 3) (hM :
   obtain ⟨V,hV,Z,hZ,f,g,ep,exactS,large,q⟩ := smallPrimes_subgraph hθ.le hθ' N ∅
     (by norm_num : (0:ℝ) < 1) hu hw he
   let F := ∏ p ∈ S, (p:ℝ)^(f p-g p).natAbs
-  have primes (p) (hp : p ∈ S) : p.Prime := prime_of_residual (Finset.mem_filter.mp hp).1
+  have primes (p) (hp : p ∈ S) : p.Prime := zz0a (Finset.mem_filter.mp hp).1
   have hF : 0 < F := Finset.prod_pos fun p hp => pow_pos (by exact_mod_cast (primes p hp).pos) _
-  obtain ⟨A,hA,B,hB,e,m,q'⟩ := exists_thetaMaximal (by linarith : 1 < θ) hF
+  obtain ⟨A,hA,B,hB,e,m,q'⟩ := zz16 (by linarith : 1 < θ) hF
     (fun a ha => hu a (hV ha)) (fun b hb => hw b (hZ hb)) ep
   let G : ExactRationalGCDGraph R := {
     U := A, W := B, P := S, f := f, g := g, primes := primes,
@@ -6954,7 +6743,7 @@ theorem sharp_exact_subgraph {θ M : ℝ} (hθ : 2 < θ) (hθ' : θ ≤ 3) (hM :
   have lb (p) (hp : p ∈ G.residual) : N < p := by
     apply large p
     simp only [Finset.empty_union]
-    exact residualPrimes_mono hA hB (fun _ _ _ _ h => h) (Finset.Subset.refl S) hp
+    exact zz0v hA hB (fun _ _ _ _ h => h) (Finset.Subset.refl S) hp
   obtain ⟨H,u,w,_,_,hm,hs,gain⟩ := iterate_nonsharp hθ hθ' hM N cut G m lb
   refine ⟨H,u.trans (hA.trans hV),w.trans (hB.trans hZ),hm,hs,?_⟩
   have one : G.bonus N M = 1 := by
@@ -6975,7 +6764,7 @@ namespace OMA.KLL
 open scoped BigOperators Classical
 noncomputable section
 
-private theorem prime_subset_dvd {D P : Finset ℕ} (h : D ⊆ P) (prime : ∀ p ∈ P, p.Prime)
+private theorem zz1p {D P : Finset ℕ} (h : D ⊆ P) (prime : ∀ p ∈ P, p.Prime)
     {n : ℕ} (hn : n ≠ 0) :
     D ⊆ n.primeFactors ↔ (∏ p ∈ D, p) ∣ n := by
   constructor
@@ -7002,10 +6791,10 @@ private theorem mean_divisor_subsets {Q : ℕ} (hQ : 0 < Q) :
       simp only [Finset.mem_filter,Finset.mem_powerset]
       constructor
       · rintro ⟨hs,hd⟩
-        exact (prime_subset_dvd hs pr (Nat.gcd_ne_zero_left hQ.ne')).mpr
-          (Nat.dvd_gcd ((prime_subset_dvd hs pr hQ.ne').mp hs) hd)
+        exact (zz1p hs pr (Nat.gcd_ne_zero_left hQ.ne')).mpr
+          (Nat.dvd_gcd ((zz1p hs pr hQ.ne').mp hs) hd)
       · intro hs
-        exact ⟨hs.trans hsub,((prime_subset_dvd (hs.trans hsub) pr (Nat.gcd_ne_zero_left hQ.ne')).mp hs).trans
+        exact ⟨hs.trans hsub,((zz1p (hs.trans hsub) pr (Nat.gcd_ne_zero_left hQ.ne')).mp hs).trans
           (Nat.gcd_dvd_right Q n)⟩
     rw [← Finset.sum_filter,hset,Finset.sum_const,Finset.card_powerset]
     simp
@@ -7013,13 +6802,13 @@ private theorem mean_divisor_subsets {Q : ℕ} (hQ : 0 < Q) :
   apply Finset.sum_congr rfl
   intro D hD
   have hs := Finset.mem_powerset.mp hD
-  have hd := (prime_subset_dvd hs pr hQ.ne').mp hs
+  have hd := (zz1p hs pr hQ.ne').mp hs
   have pos : 0 < ∏ p ∈ D, p := Nat.pos_of_dvd_of_pos hd hQ
   rw [← Finset.sum_filter,Finset.sum_const,Nat.Ioc_filter_dvd_card_eq_div]
   simp only [nsmul_eq_mul,mul_one,one_div,Finset.prod_inv_distrib]
   rw [Nat.cast_div hd (Nat.cast_ne_zero.mpr pos.ne'),div_eq_mul_inv,Nat.cast_prod]
 
-private theorem prime_reciprocal_squares (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime) :
+private theorem zz13 (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime) :
     (∑ p ∈ P, 1/(p:ℝ)^2) ≤ 11/12 := by
   let S := insert 2 (Finset.Ioo 2 (P.sup id + 1))
   have sub : P ⊆ S := by
@@ -7074,7 +6863,7 @@ private theorem squarefree_quotient_frequency {Q a : ℕ} (hQ : 0 < Q) (ha : a �
     rw [← Finset.sum_filter,Finset.sum_const,nsmul_eq_mul,mul_one]
   rw [ct] at agg
   have hcost : (∑ p ∈ P, (↑(Q/(a*(p*p))):ℝ)) ≤ (Q:ℝ)/a * (11/12) := by
-    apply le_trans _ (mul_le_mul_of_nonneg_left (prime_reciprocal_squares P
+    apply le_trans _ (mul_le_mul_of_nonneg_left (zz13 P
       (fun _ h => Nat.prime_of_mem_primeFactors h)) (by positivity : 0 ≤ (Q:ℝ)/a))
     rw [Finset.mul_sum]
     apply Finset.sum_le_sum
@@ -7097,7 +6886,7 @@ noncomputable section
 
 /-- Finite Behrend bound in terms of the allowed primes. The period Q may be
 any common multiple of the primitive family. -/
-theorem primitive_harmonic_prime_bound {Q : ℕ} (hQ : 0 < Q) (S : Finset ℕ)
+theorem zz2d {Q : ℕ} (hQ : 0 < Q) (S : Finset ℕ)
     (hs : ∀ a ∈ S, a ∣ Q) (prim : ∀ a ∈ S, ∀ b ∈ S, a ∣ b → a=b) (k : ℕ) :
     (∑ a ∈ S, 1/(a:ℝ)) ≤
       12*((2:ℝ)^k + (∏ p ∈ Q.primeFactors, (1+1/(p:ℝ)))/Real.sqrt (k+1)) := by
@@ -7109,7 +6898,7 @@ theorem primitive_harmonic_prime_bound {Q : ℕ} (hQ : 0 < Q) (S : Finset ℕ)
   have localBound (n : ℕ) :
       ((F n).card:ℝ) ≤ (2:ℝ)^k + (2:ℝ)^(width n)/t := by
     have hp : 0 < Q.gcd n := Nat.gcd_pos_of_pos_left n hQ
-    have H := primitive_squarefree_divisor_count (F n) (Q.gcd n).primeFactors hp
+    have H := zz1x (F n) (Q.gcd n).primeFactors hp
       (fun a ha b hb => prim a (Finset.mem_filter.mp ha).1 b (Finset.mem_filter.mp hb).1)
       (fun a ha => by
         obtain ⟨ha,hd,hf⟩ := Finset.mem_filter.mp ha
@@ -7159,18 +6948,18 @@ noncomputable section
 
 private def modulusRatio (m : ℕ) := ∏ p ∈ m.primeFactors, primeRatio p
 
-private theorem modulusRatio_pos (m : ℕ) : 0 < modulusRatio m :=
-  zero_lt_one.trans_le (Finset.one_le_prod fun _ hp => primeRatio_one_le (Nat.prime_of_mem_primeFactors hp))
+private theorem zz06 (m : ℕ) : 0 < modulusRatio m :=
+  zero_lt_one.trans_le (Finset.one_le_prod fun _ hp => zz00 (Nat.prime_of_mem_primeFactors hp))
 
-private theorem totient_mul_modulusRatio (m : ℕ) :
+private theorem zz1s (m : ℕ) :
     (m.totient:ℝ)*modulusRatio m = m := by
   have h : (m.totient:ℝ) = m * ∏ p ∈ m.primeFactors, (1-(p:ℝ)⁻¹) := by
     simpa only [Rat.cast_natCast,Rat.cast_mul,Rat.cast_prod,Rat.cast_sub,Rat.cast_one,Rat.cast_inv]
       using congrArg (fun r : ℚ => (r:ℝ)) (Nat.totient_eq_mul_prod_factors m)
   have e : (∏ p ∈ m.primeFactors, (1-(p:ℝ)⁻¹)) = (modulusRatio m)⁻¹ := by
     rw [modulusRatio,← Finset.prod_inv_distrib]
-    exact Finset.prod_congr rfl fun _ hp => (primeRatio_inv (Nat.prime_of_mem_primeFactors hp)).symm
-  rw [h,e,mul_assoc,inv_mul_cancel₀ (modulusRatio_pos m).ne',mul_one]
+    exact Finset.prod_congr rfl fun _ hp => (zz1o (Nat.prime_of_mem_primeFactors hp)).symm
+  rw [h,e,mul_assoc,inv_mul_cancel₀ (zz06 m).ne',mul_one]
 
 private theorem coprime_prime_product {Q m : ℕ} (hm : 0 < m) (hcop : Q.Coprime m)
     {x : ℝ} (hmx : (m:ℝ) ≤ x) (hs : ∀ p ∈ Q.primeFactors, (p:ℝ) ≤ x) :
@@ -7182,7 +6971,7 @@ private theorem coprime_prime_product {Q m : ℕ} (hm : 0 < m) (hcop : Q.Coprime
     field_simp
     linarith
   apply (mul_le_mul_of_nonneg_right (Finset.prod_le_prod (fun p _ => by positivity) loc)
-    (modulusRatio_pos m).le).trans
+    (zz06 m).le).trans
   rw [modulusRatio,← Finset.prod_union hcop.disjoint_primeFactors]
   apply Finset.prod_le_prod_of_subset_of_one_le
   · intro p hp
@@ -7191,15 +6980,15 @@ private theorem coprime_prime_product {Q m : ℕ} (hm : 0 < m) (hcop : Q.Coprime
     · exact Nat.mem_primesLE.mpr ⟨Nat.le_floor
         ((by exact_mod_cast Nat.le_of_dvd hm (Nat.dvd_of_mem_primeFactors h) : (p:ℝ) ≤ m).trans hmx),Nat.prime_of_mem_primeFactors h⟩
   · intro p hp
-    rcases Finset.mem_union.mp hp with h|h <;> exact zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primeFactors h))
-  · exact fun p hp _ => primeRatio_one_le (Nat.prime_of_mem_primesLE hp)
+    rcases Finset.mem_union.mp hp with h|h <;> exact zero_le_one.trans (zz00 (Nat.prime_of_mem_primeFactors h))
+  · exact fun p hp _ => zz00 (Nat.prime_of_mem_primesLE hp)
 
 /-- Removing the primes of a modulus at most x squared costs at most a
 constant times one plus log log x. -/
 private theorem modulusRatio_loglog :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ (x : ℝ) (m : ℕ), 1 ≤ Real.log x → 0 < x → 0 < m →
       (m:ℝ) ≤ x^2 → modulusRatio m ≤ C*(1+Real.log (Real.log x)) := by
-  obtain ⟨A,hA,upper⟩ := primeProduct_upper
+  obtain ⟨A,hA,upper⟩ := zz0o
   let B := Real.exp (2/Real.log 2)
   have hl2 := Real.log_pos (by norm_num : (1:ℝ)<2)
   refine ⟨max 1 (4*A*B),le_max_left ..,?_⟩
@@ -7216,8 +7005,8 @@ private theorem modulusRatio_loglog :
     apply Finset.prod_le_prod_of_subset_of_one_le
     · intro p hp
       exact Nat.mem_primesLE.mpr ⟨Nat.le_floor (Finset.mem_filter.mp hp).2,pr p (Finset.mem_filter.mp hp).1⟩
-    · exact fun p hp => zero_le_one.trans (primeRatio_one_le (pr p (Finset.mem_filter.mp hp).1))
-    · exact fun p hp _ => primeRatio_one_le (Nat.prime_of_mem_primesLE hp)
+    · exact fun p hp => zero_le_one.trans (zz00 (pr p (Finset.mem_filter.mp hp).1))
+    · exact fun p hp _ => zz00 (Nat.prime_of_mem_primesLE hp)
   have card : (P.card:ℝ)*Real.log 2 ≤ 2*L := by
     have hpow : 2^P.card ≤ m := by
       calc
@@ -7236,7 +7025,7 @@ private theorem modulusRatio_loglog :
       apply (div_le_iff₀ den).mpr
       field_simp
       nlinarith only [gt,hL]
-    apply (Finset.prod_le_prod (fun p hp => (primeRatio_one_le (pr p (Finset.mem_filter.mp hp).1)).trans' zero_le_one) point).trans
+    apply (Finset.prod_le_prod (fun p hp => (zz00 (pr p (Finset.mem_filter.mp hp).1)).trans' zero_le_one) point).trans
     rw [Finset.prod_const,← Real.exp_nat_mul]
     apply Real.exp_le_exp.mpr
     have hc : (big.card:ℝ) ≤ P.card := by exact_mod_cast Finset.card_le_card (Finset.filter_subset _ P)
@@ -7246,7 +7035,7 @@ private theorem modulusRatio_loglog :
     Finset.prod_filter_mul_prod_filter_not .. 
   rw [← e]
   apply (mul_le_mul lo hi (Finset.prod_nonneg fun p hp => zero_le_one.trans
-    (primeRatio_one_le (pr p (Finset.mem_filter.mp hp).1))) (by positivity [Real.log_nonneg (by linarith : 1 ≤ 2*(2*L))])).trans
+    (zz00 (pr p (Finset.mem_filter.mp hp).1))) (by positivity [Real.log_nonneg (by linarith : 1 ≤ 2*(2*L))])).trans
   have hlog : Real.log (2*(2*L)) ≤ 4*(1+Real.log L) := by
     rw [show 2*(2*L)=4*L by ring,Real.log_mul (by norm_num) lp.ne']
     linarith only [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<4),Real.log_nonneg hL]
@@ -7269,7 +7058,7 @@ theorem coprime_behrend_bound :
     ∀ S : Finset ℕ, (∀ a ∈ S, 0 < a ∧ (a:ℝ) ≤ x ∧ a.Coprime m) →
       (∀ a ∈ S, ∀ b ∈ S, a ∣ b → a=b) →
       (∑ a ∈ S, 1/(a:ℝ)) ≤ C*(m.totient/m:ℝ)*Real.log x/Real.sqrt (Real.log (Real.log x)) := by
-  obtain ⟨A,hA,hprime⟩ := primeProduct_upper
+  obtain ⟨A,hA,hprime⟩ := zz0o
   obtain ⟨B,hB,hmod⟩ := modulusRatio_loglog
   refine ⟨12*(16*B+6*A),by positivity,?_⟩
   intro x m hx hm hmx S hs prim
@@ -7320,7 +7109,7 @@ theorem coprime_behrend_bound :
   have hmod' := hmod x m lp.le xp hm hmx
   change modulusRatio m ≤ B*(1+u) at hmod'
   have b1 : (2:ℝ)^k*modulusRatio m*Real.sqrt u ≤ 16*B*L := by
-    apply (mul_le_mul (mul_le_mul small hmod' (modulusRatio_pos m).le (Real.exp_pos _).le)
+    apply (mul_le_mul (mul_le_mul small hmod' (zz06 m).le (Real.exp_pos _).le)
       sqrts (Real.sqrt_nonneg _) (by positivity)).trans
     calc
       _ = B*Real.exp (u/2)*(1+u)^2 := by ring
@@ -7330,19 +7119,19 @@ theorem coprime_behrend_bound :
         linear_combination 16*B*e
   have fn : 0 ≤ F := Finset.prod_nonneg fun _ _ => by positivity
   have b2 : F/Real.sqrt ((k:ℝ)+1)*modulusRatio m*Real.sqrt u ≤ 6*A*L := by
-    apply (mul_le_mul_of_nonneg_left sqrtk (mul_nonneg (div_nonneg fn (Real.sqrt_nonneg _)) (modulusRatio_pos m).le)).trans
+    apply (mul_le_mul_of_nonneg_left sqrtk (mul_nonneg (div_nonneg fn (Real.sqrt_nonneg _)) (zz06 m).le)).trans
     have ht : 0 < Real.sqrt ((k:ℝ)+1) := Real.sqrt_pos.mpr (by positivity)
     calc
       _ = 2*(F*modulusRatio m) := by field_simp
       _ ≤ _ := by linarith only [fm]
-  have bound := primitive_harmonic_prime_bound qpos S (fun a ha => Finset.dvd_prod_of_mem id ha) prim k
+  have bound := zz2d qpos S (fun a ha => Finset.dvd_prod_of_mem id ha) prim k
   change (∑ a ∈ S, 1/(a:ℝ)) ≤ 12*(2^k+F/Real.sqrt ((k:ℝ)+1)) at bound
-  have H := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right bound (modulusRatio_pos m).le)
+  have H := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right bound (zz06 m).le)
     (Real.sqrt_nonneg u)
   apply (le_div_iff₀ (Real.sqrt_pos.mpr up)).mpr
-  apply (le_of_mul_le_mul_right _ (modulusRatio_pos m))
+  apply (le_of_mul_le_mul_right _ (zz06 m))
   have htot : (m.totient:ℝ)/m * modulusRatio m = 1 := by
-    rw [div_mul_eq_mul_div,totient_mul_modulusRatio,div_self (by exact_mod_cast hm.ne')]
+    rw [div_mul_eq_mul_div,zz1s,div_self (by exact_mod_cast hm.ne')]
   change _ ≤ 12*(16*B+6*A)*((m.totient:ℝ)/m)*L*modulusRatio m
   rw [show 12*(16*B+6*A)*((m.totient:ℝ)/m)*L*modulusRatio m =
     12*(16*B+6*A)*L*((m.totient:ℝ)/m*modulusRatio m) by ring,htot,mul_one]
@@ -7355,7 +7144,7 @@ namespace OMA.KLL
 open scoped BigOperators Classical
 noncomputable section
 
-theorem weighted_coprime_behrend_bound :
+theorem zz2b :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (x z : ℝ) (m : ℕ), 3 ≤ x → 1 ≤ z → 0 < m → (m:ℝ) ≤ x^2 →
     ∀ S : Finset ℕ, (∀ a ∈ S, 0 < a ∧ (a:ℝ) ≤ x ∧ a.Coprime m) →
       (∀ a ∈ S, ∀ b ∈ S, a ∣ b → a=b) →
@@ -7364,10 +7153,10 @@ theorem weighted_coprime_behrend_bound :
   refine ⟨C*Real.exp (2*(Real.exp 4-1)),by positivity,?_⟩
   intro x z m hx hz hm hmx S hs hp
   have hl : 0 ≤ Real.log x := Real.log_nonneg (by linarith)
-  apply (primitive_tailWeight_of_unweighted (by positivity) hz (H x m hx hm hmx) S hs hp).trans_eq
+  apply (zz1w (by positivity) hz (H x m hx hm hmx) S hs hp).trans_eq
   ring
 
-private theorem tailWeight_one_le {z : ℝ} (hz : 1≤z) (n : ℕ) : 1 ≤ tailWeight z n :=
+private theorem zz05 {z : ℝ} (hz : 1≤z) (n : ℕ) : 1 ≤ tailWeight z n :=
   Finset.one_le_prod fun p _ => Real.one_le_exp (div_nonneg (by linarith) (Nat.cast_nonneg _))
 
 private theorem tailWeight_prime_le {z : ℝ} {p : ℕ} (hp : p.Prime) :
@@ -7377,29 +7166,6 @@ private theorem tailWeight_prime_le {z : ℝ} {p : ℕ} (hp : p.Prime) :
     apply Real.exp_le_exp.mpr
     exact (div_le_iff₀ (Nat.cast_pos.mpr hp.pos)).mpr (by linarith)
   · simpa only [tailWeight,hp.primeFactors,Finset.prod_filter,Finset.prod_singleton,if_neg h] using (Real.one_le_exp (by norm_num : (0:ℝ) ≤ 4))
-
-/-- The uniform Euler-product bound for H(N) in the large-denominator part
-of §8. A prime divides the first divisor, the second divisor, or neither. -/
-theorem tailWeight_divisor_pair_bound (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime)
-    {z : ℝ} (hz : 1 ≤ z) :
-    (∑ A ∈ P.powerset, (∏ p ∈ A, tailWeight z p/p) *
-      ∑ B ∈ (P \ A).powerset, (∏ p ∈ B, tailWeight z p/p) *
-        ∏ p ∈ (P \ A) \ B, (1-1/(p:ℝ))^2) ≤ Real.exp (4*(Real.exp 4-1)+11/12) := by
-  let f := fun p : ℕ => tailWeight z p/p
-  let g := fun p : ℕ => (1-1/(p:ℝ))^2
-  change (∑ A ∈ P.powerset, (∏ p ∈ A, f p) *
-      ∑ B ∈ (P \ A).powerset, (∏ p ∈ B, f p)*∏ p ∈ (P \ A) \ B, g p) ≤ _
-  simp_rw [← Finset.prod_add]
-  have loc p (hp : p ∈ P) : f p+(f p+g p) ≤ Real.exp (2*((tailWeight z p-1)/p)+1/(p:ℝ)^2) := by
-    have pn : (p:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (pr p hp).ne_zero
-    apply le_trans _ (Real.add_one_le_exp _)
-    dsimp only [f,g]
-    apply le_of_eq
-    field_simp
-    ring
-  apply (Finset.prod_le_prod (fun p hp => by dsimp [f,g]; positivity [tailWeight_one_le hz p]) loc).trans
-  rw [← Real.exp_sum,Finset.sum_add_distrib,← Finset.mul_sum]
-  exact Real.exp_le_exp.mpr (by linarith only [tailWeight_prime_average P hz pr,prime_reciprocal_squares P pr])
 
 end
 end OMA.KLL
@@ -7426,14 +7192,14 @@ private theorem supportWeight_prime_pow (v : ℕ → ℝ) (Q : Finset ℕ) {K : 
   · exact mul_nonneg (zero_le_one.trans hK) nn
   · simp
 
-private theorem support_euler_product (T : Finset ℕ) (v : ℕ → ℝ)
+private theorem zz1d (T : Finset ℕ) (v : ℕ → ℝ)
     (pr : ∀ p ∈ T, p.Prime) (hv : ∀ p : ℕ, p.Prime → 0 ≤ v p)
     {B : ℝ} (avg : (∑ p ∈ T, (v p-1)/p) ≤ B) :
     (∏ p ∈ T, (1+v p/(p-1))) ≤ Real.exp B * ∏ p ∈ T, primeRatio p := by
   have loc (p) (hp : p∈T) : 1+v p/(p-1) ≤ Real.exp ((v p-1)/p) * primeRatio p := by
     have pn : (1:ℝ) < p := by exact_mod_cast (pr p hp).one_lt
     apply le_trans _ (mul_le_mul_of_nonneg_right (Real.add_one_le_exp ((v p-1)/p))
-      (zero_le_one.trans (primeRatio_one_le (pr p hp))))
+      (zero_le_one.trans (zz00 (pr p hp))))
     apply le_of_eq
     unfold primeRatio
     field_simp [show (p:ℝ)-1 ≠ 0 by linarith]
@@ -7442,7 +7208,7 @@ private theorem support_euler_product (T : Finset ℕ) (v : ℕ → ℝ)
     (div_nonneg (hv p (pr p hp)) (sub_nonneg.mpr (by exact_mod_cast (pr p hp).one_le)))) loc
   rw [Finset.prod_mul_distrib,← Real.exp_sum] at H
   exact H.trans (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr avg)
-    (Finset.prod_nonneg fun p hp => zero_le_one.trans (primeRatio_one_le (pr p hp))))
+    (Finset.prod_nonneg fun p hp => zero_le_one.trans (zz00 (pr p hp))))
 
 /-- Mean value estimate with sieving primes for multiplicative functions that
 depend only on the prime support. K bounds the individual factors. -/
@@ -7452,7 +7218,7 @@ private theorem supportWeight_sifted_count {K B : ℝ} (hK : 1 ≤ K) :
     ∀ (Q : Finset ℕ) (x : ℝ), 1 ≤ x →
     (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, supportWeight v Q n) *
       (∏ p ∈ Nat.primesLE ⌊x⌋₊ ∩ Q, primeRatio p) ≤ C*x := by
-  obtain ⟨A,hA,upper⟩ := primeProduct_upper
+  obtain ⟨A,hA,upper⟩ := zz0o
   let k := K*(Real.log 4+4)+2
   have hk : 0 ≤ k := by dsimp [k]; positivity [zero_le_one.trans hK]
   refine ⟨k*Real.exp B*A,by positivity,?_⟩
@@ -7462,7 +7228,7 @@ private theorem supportWeight_sifted_count {K B : ℝ} (hK : 1 ≤ K) :
   let Z := ∏ p ∈ P ∩ Q, primeRatio p
   have pr p (hp : p∈T) := Nat.prime_of_mem_primesLE (Finset.mem_sdiff.mp hp).1
   have hZ : 0 ≤ Z := Finset.prod_nonneg fun _ h => zero_le_one.trans
-    (primeRatio_one_le (Nat.prime_of_mem_primesLE (Finset.mem_inter.mp h).1))
+    (zz00 (Nat.prime_of_mem_primesLE (Finset.mem_inter.mp h).1))
   have hprod : (∏ p ∈ T,primeRatio p)*Z = primeProduct x := by
     have hd : Disjoint (P \ Q) (P ∩ Q) := Finset.disjoint_left.mpr fun p hp h =>
       (Finset.mem_sdiff.mp hp).2 (Finset.mem_inter.mp h).2
@@ -7473,10 +7239,10 @@ private theorem supportWeight_sifted_count {K B : ℝ} (hK : 1 ≤ K) :
       ∏ p ∈ T, (1+v p/(p-1)) := by
     dsimp only [T]
     rw [Finset.sdiff_eq_filter,Finset.prod_filter]; simp
-  have he := support_euler_product T v pr (fun p hp => (hv p hp).1) (avg T pr)
-  have harm := (harmonic_supportWeight v (fun p hp => (hv p hp).1) Q hx).trans (eq.le.trans he)
+  have he := zz1d T v pr (fun p hp => (hv p hp).1) (avg T pr)
+  have harm := (zz19 v (fun p hp => (hv p hp).1) Q hx).trans (eq.le.trans he)
   have H := supportWeight_average (supportWeight v Q) (zero_le_one.trans hK)
-    (supportWeight_nonneg v Q (fun p hp => (hv p hp).1)) (supportWeight_prime_pow v Q hK hv) hx
+    (zz1h v Q (fun p hp => (hv p hp).1)) (supportWeight_prime_pow v Q hK hv) hx
   have hh := mul_le_mul_of_nonneg_right (H.trans (mul_le_mul_of_nonneg_left harm
     (show 0 ≤ k*x by positivity [zero_lt_one.trans_le hx]))) hZ
   apply le_of_mul_le_mul_left (a := Real.log (2*x)) _ (Real.log_pos (by linarith))
@@ -7492,7 +7258,7 @@ namespace OMA.KLL
 open scoped BigOperators Classical
 noncomputable section
 
-private theorem tailWeight_prod_eq (z : ℝ) (n : ℕ) : (∏ p ∈ n.primeFactors, tailWeight z p) = tailWeight z n := by
+private theorem zz21 (z : ℝ) (n : ℕ) : (∏ p ∈ n.primeFactors, tailWeight z p) = tailWeight z n := by
   unfold tailWeight
   rw [Finset.prod_filter]
   apply Finset.prod_congr rfl
@@ -7502,7 +7268,7 @@ private theorem tailWeight_prod_eq (z : ℝ) (n : ℕ) : (∏ p ∈ n.primeFacto
 
 /-- Mean value used for the two denominator ranges of §8. The empty sieving
 set gives the unrestricted estimate with weight h(n)n/φ(n). -/
-theorem tailWeight_sifted_count :
+theorem zz1z :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (Q : Finset ℕ) (x z : ℝ), 1 ≤ x → 1 ≤ z →
     (∑ n ∈ (Finset.Icc 1 ⌊x⌋₊).filter (fun n => Disjoint n.primeFactors Q),
       tailWeight z n * modulusRatio n) *
@@ -7517,8 +7283,8 @@ theorem tailWeight_sifted_count :
     have h2 : (2:ℝ) ≤ p := by exact_mod_cast pp.two_le
     exact (div_le_iff₀ (by linarith : 0 < (p:ℝ)-1)).mpr (by linarith)
   have hv (p) (pp : p.Prime) : 0 ≤ v p ∧ v p ≤ K := by
-    have hp := primeRatio_one_le pp
-    have hh := tailWeight_one_le hz p
+    have hp := zz00 pp
+    have hh := zz05 hz p
     exact ⟨mul_nonneg (by linarith) (by linarith),(mul_le_mul (tailWeight_prime_le pp)
       (ratio p pp) (by linarith) (Real.exp_pos _).le).trans_eq (mul_comm ..)⟩
   have avg (T : Finset ℕ) (ht : ∀ p ∈ T, p.Prime) :
@@ -7532,7 +7298,7 @@ theorem tailWeight_sifted_count :
         have eq : primeRatio p-1 = 1/((p:ℝ)-1) := by unfold primeRatio; field_simp; ring
         rw [eq]
         exact (div_le_div_iff₀ hden pp).mpr (by linarith)
-      have d := mul_le_mul_of_nonneg_left (ratio p (ht p hp)) (sub_nonneg.mpr (tailWeight_one_le hz p))
+      have d := mul_le_mul_of_nonneg_left (ratio p (ht p hp)) (sub_nonneg.mpr (zz05 hz p))
       apply (div_le_iff₀ pp).mpr
       dsimp only [v]
       have eq : (2*((tailWeight z p-1)/p)+2*(1/(p:ℝ)^2))*p = 2*(tailWeight z p-1)+2/p := by field_simp
@@ -7540,9 +7306,9 @@ theorem tailWeight_sifted_count :
       linarith only [d,hr]
     have h := Finset.sum_le_sum loc
     rw [Finset.sum_add_distrib,← Finset.mul_sum,← Finset.mul_sum] at h
-    linarith only [h,tailWeight_prime_average T hz ht,prime_reciprocal_squares T ht]
+    linarith only [h,zz0i T hz ht,zz13 T ht]
   have cell (n : ℕ) : supportWeight v Q n = if Disjoint n.primeFactors Q then tailWeight z n*modulusRatio n else 0 := by
-    simp only [supportWeight,v,Finset.prod_mul_distrib,tailWeight_prod_eq,modulusRatio]
+    simp only [supportWeight,v,Finset.prod_mul_distrib,zz21,modulusRatio]
   simpa only [cell,Finset.sum_filter] using H v hv avg Q x hx
 
 end
@@ -7556,7 +7322,7 @@ noncomputable section
 towards larger absolute valuations, and select the signs of the centers
 to be processed by choosing S. Keeping S fixed before the iteration is
 valid because the cross condition is inherited by induced subgraphs. -/
-theorem structured_rectangle_iteration {θ : ℝ} (hθ : 1 < θ)
+theorem zz2c {θ : ℝ} (hθ : 1 < θ)
     (S : Finset ℕ) (hp : ∀ p ∈ S, 2 < p) (r : ℕ → ℝ → ℤ)
     {U W : Finset ℝ} {R : ℝ → ℝ → Prop} (hu : ∀ a ∈ U, 0 < a)
     (hw : ∀ b ∈ W, 0 < b) (he : 0 < inducedEdgeMass R U W)
@@ -7628,7 +7394,7 @@ theorem cubic_common_neighbor {R : ℝ → ℝ → Prop} {U W : Finset ℝ}
   let E := inducedEdgeMass R U W
   let u := reciprocalMass U
   let w := reciprocalMass W
-  obtain ⟨up,wp⟩ := mass_pos_of_edgeMass_pos hu hw ep
+  obtain ⟨up,wp⟩ := zz01 hu hw ep
   change 0 < u at up
   change 0 < w at wp
   let col := fun b => ∑ a ∈ U, if R a b then 1/a else 0
@@ -7698,13 +7464,13 @@ theorem sharp_cell_cubic {R : ℝ → ℝ → Prop} (G : ExactRationalGCDGraph R
   let Z := reciprocalMass B
   have av a (ha : a∈A) := G.posU a (Finset.mem_filter.mp ha).1
   have bw b (hb : b∈B) := G.posW b (Finset.mem_filter.mp hb).1
-  have nn : 0 ≤ F := edgeMass_nonneg_of_positive R av bw
+  have nn : 0 ≤ F := zz08 R av bw
   change (F/E)^3*(p:ℝ)^(i-j).natAbs ≤ M*((V/U)*(Z/W))^2
   rcases eq_or_lt_of_le nn with hzero|fp
   · rw [← hzero,zero_div,zero_pow (by decide : 3≠0),zero_mul]
     exact mul_nonneg hM (sq_nonneg _)
-  obtain ⟨a,b⟩ := mass_pos_of_edgeMass_pos av bw fp
-  obtain ⟨c,d⟩ := mass_pos_of_edgeMass_pos G.posU G.posW G.posE
+  obtain ⟨a,b⟩ := zz01 av bw fp
+  obtain ⟨c,d⟩ := zz01 G.posU G.posW G.posE
   change 0 < V at a
   change 0 < Z at b
   change 0 < U at c
@@ -7750,7 +7516,7 @@ theorem sharp_cubic_row {R : ℝ → ℝ → Prop} (G : ExactRationalGCDGraph R)
   let a := reciprocalMass A / reciprocalMass G.U
   let b := fun j => reciprocalMass (Z j) / reciprocalMass G.W
   let e := fun j => inducedEdgeMass R A (Z j)/inducedEdgeMass R G.U G.W
-  obtain ⟨up,wp⟩ := mass_pos_of_edgeMass_pos G.posU G.posW G.posE
+  obtain ⟨up,wp⟩ := zz01 G.posU G.posW G.posE
   have av x (hx : x∈A) := G.posU x (Finset.mem_filter.mp hx).1
   have zw j y (hy : y∈Z j) := G.posW y (Finset.mem_filter.mp hy).1
   have h := noncentral_mass (U := G.W) (vertexVal p) wp hc
@@ -7765,9 +7531,9 @@ theorem sharp_cubic_row {R : ℝ → ℝ → Prop} (G : ExactRationalGCDGraph R)
   have H := sharp_row_estimates S k b e (θ := (3:ℝ)) (p := (p:ℝ)) (C := C) (M := M) (a := a)
     (by norm_num) le_rfl (by exact_mod_cast prime.two_le) hC hM
     (div_nonneg (Finset.sum_nonneg fun y hy => (one_div_pos.mpr (av y hy)).le) up.le)
-    (sub_mass_ratio_le_one (Finset.filter_subset ..) G.posU up)
+    (zz1e (Finset.filter_subset ..) G.posU up)
     (fun j _ => div_nonneg (Finset.sum_nonneg fun y hy => (one_div_pos.mpr (zw j y hy)).le) wp.le)
-    (fun j _ => div_nonneg (edgeMass_nonneg_of_positive R av (zw j)) G.posE.le)
+    (fun j _ => div_nonneg (zz08 R av (zw j)) G.posE.le)
     (fun j _ hj => small j hj) (fun j _ hj => by
       simpa only [show (3:ℝ)-1=2 by norm_num,Real.rpow_ofNat] using sharp_cell_cubic G hM sharp k j hj.symm)
   simpa only [show (3:ℝ)-1=2 by norm_num] using H
@@ -7779,7 +7545,7 @@ namespace OMA.KLL
 open scoped BigOperators Classical
 noncomputable section
 
-private theorem inducedEdgeMass_flip (R : ℝ → ℝ → Prop) (U W : Finset ℝ) :
+private theorem zz0q (R : ℝ → ℝ → Prop) (U W : Finset ℝ) :
     inducedEdgeMass (fun b a => R a b) W U = inducedEdgeMass R U W := by
   unfold inducedEdgeMass
   rw [Finset.sum_comm]
@@ -7796,7 +7562,7 @@ private def ExactRationalGCDGraph.transpose {R : ℝ → ℝ → Prop} (G : Exac
   levels := fun p hp => (G.levels p hp).symm
   posU := G.posW
   posW := G.posU
-  posE := (inducedEdgeMass_flip ..).symm ▸ G.posE
+  posE := (zz0q ..).symm ▸ G.posE
 
 private theorem sharp_transpose {R : ℝ → ℝ → Prop} (G : ExactRationalGCDGraph R)
     {θ M : ℝ} {p : ℕ} (hs : G.Sharp θ M p) : G.transpose.Sharp θ M p := by
@@ -7811,31 +7577,24 @@ private theorem sharp_transpose {R : ℝ → ℝ → Prop} (G : ExactRationalGCD
   dsimp only [ExactRationalGCDGraph.quality] at low ⊢
   rw [factor,diff]
   dsimp only [ExactRationalGCDGraph.transpose]
-  rw [inducedEdgeMass_flip R _ _,inducedEdgeMass_flip R G.U G.W]
+  rw [zz0q R _ _,zz0q R G.U G.W]
   simpa only [gcdQuality,mul_assoc,mul_comm,mul_left_comm] using low
 
 private def graphEdges (R : ℝ → ℝ → Prop) (U W : Finset ℝ) := (U ×ˢ W).filter (fun t => R t.1 t.2)
 private def pairWeight (t : ℝ × ℝ) := (1/t.1)*(1/t.2)
 
-private theorem edgeSum_eq_mass (R : ℝ → ℝ → Prop) (U W : Finset ℝ) :
+private theorem zz1g (R : ℝ → ℝ → Prop) (U W : Finset ℝ) :
     (∑ e ∈ graphEdges R U W,pairWeight e) = inducedEdgeMass R U W := by
   simp only [graphEdges,Finset.sum_filter,Finset.sum_product,inducedEdgeMass,pairWeight]
 
 private theorem edge_rect (R : ℝ → ℝ → Prop) (U W : Finset ℝ) (l r : ℝ → Prop) [DecidablePred l] [DecidablePred r] :
     (∑ e ∈ (graphEdges R U W).filter (fun e => l e.1 ∧ r e.2),pairWeight e) =
       inducedEdgeMass R (U.filter l) (W.filter r) := by
-  rw [← edgeSum_eq_mass]
+  rw [← zz1g]
   congr 1
   ext e
   simp only [graphEdges,Finset.mem_filter,Finset.mem_product]
   tauto
-
-private theorem edgeSum_flip (R : ℝ → ℝ → Prop) (U W : Finset ℝ) (f : ℝ × ℝ → Prop) :
-    (∑ e ∈ (graphEdges (fun b a => R a b) W U).filter (fun e => f e.swap),pairWeight e) =
-      ∑ e ∈ (graphEdges R U W).filter f,pairWeight e := by
-  simp only [graphEdges,Finset.sum_filter,Finset.sum_product,pairWeight,Prod.swap_prod_mk]
-  rw [Finset.sum_comm]
-  simp only [mul_comm]
 
 /-- Convert the sum of central-row cells to edge mass for an arbitrary
 condition on the opposite valuation. -/
@@ -7888,7 +7647,7 @@ private theorem sharp_row_edge_bounds {R : ℝ → ℝ → Prop} (G : ExactRatio
   rw [← Finset.sum_div,sum_central_cells R G.U G.W (vertexVal p) k (fun j => (k-j).natAbs=1)] at b
   exact ⟨(div_le_iff₀ G.posE).mp a,(div_le_iff₀ G.posE).mp b⟩
 
-private theorem sum_filter_union_bound {α : Type*} (E : Finset α) (f : α → ℝ)
+private theorem zz18 {α : Type*} (E : Finset α) (f : α → ℝ)
     (hf : ∀ a ∈ E, 0 ≤ f a) (a b c : α → Prop) [DecidablePred a] [DecidablePred b] [DecidablePred c] (cover : ∀ e ∈ E, a e → b e ∨ c e) :
     (∑ e ∈ E.filter a,f e) ≤ (∑ e ∈ E.filter b,f e) + ∑ e ∈ E.filter c,f e := by
   simp only [Finset.sum_filter,← Finset.sum_add_distrib]
@@ -7919,7 +7678,7 @@ theorem sharp_cubic_edge_bounds {R : ℝ → ℝ → Prop} (G : ExactRationalGCD
   obtain ⟨k,h1,h2⟩ := sharp.1
   have c1 : 1-C/p ≤ reciprocalMass (G.U.filter (fun a => v a=k))/reciprocalMass G.U := by linarith only [h1,hδ]
   have c2 : 1-C/p ≤ reciprocalMass (G.W.filter (fun b => v b=k))/reciprocalMass G.W := by linarith only [h2,hδ]
-  obtain ⟨u,w⟩ := mass_pos_of_edgeMass_pos G.posU G.posW G.posE
+  obtain ⟨u,w⟩ := zz01 G.posU G.posW G.posE
   let row := fun (d : ℕ → Prop) (t : ℝ × ℝ) => v t.1=k ∧ d (k-v t.2).natAbs
   let col := fun (d : ℕ → Prop) (t : ℝ × ℝ) => v t.2=k ∧ d (k-v t.1).natAbs
   let both := fun t : ℝ × ℝ => v t.1≠k ∧ v t.2≠k
@@ -7940,8 +7699,8 @@ theorem sharp_cubic_edge_bounds {R : ℝ → ℝ → Prop} (G : ExactRationalGCD
   let F' := graphEdges (fun b a => R a b) G.W G.U
   change (∑ t ∈ F'.filter (row (2 ≤ ·)),pairWeight t) ≤ 16*B*((p:ℝ)^(1/(3:ℝ)))⁻¹*inducedEdgeMass (fun b a => R a b) G.W G.U at cf
   change (∑ t ∈ F'.filter (row (· = 1)),pairWeight t) ≤ 2*B*inducedEdgeMass (fun b a => R a b) G.W G.U at ca
-  rw [flip (2 ≤ ·),inducedEdgeMass_flip] at cf
-  rw [flip (· = 1),inducedEdgeMass_flip] at ca
+  rw [flip (2 ≤ ·),zz0q] at cf
+  rw [flip (· = 1),zz0q] at ca
   have small := maximal_smallSetEdges (by norm_num : (1:ℝ)<3) (div_nonneg hC (Nat.cast_nonneg p))
     maximal (Finset.filter_subset (fun a => v a≠k) G.U) (Finset.filter_subset (fun b => v b≠k) G.W)
     G.posU G.posW G.posE (noncentral_mass v u c1) (noncentral_mass v w c2)
@@ -7950,13 +7709,13 @@ theorem sharp_cubic_edge_bounds {R : ℝ → ℝ → Prop} (G : ExactRationalGCD
     rw [edge_rect R G.U G.W (fun a => v a≠k) (fun b => v b≠k)]
     simpa only [show (2-2/3:ℝ)=4/3 by norm_num] using small
   let far := fun t => row (2 ≤ ·) t ∨ col (2 ≤ ·) t
-  have first := sum_filter_union_bound F pairWeight wu
+  have first := zz18 F pairWeight wu
     (fun t => ¬valuationCross k (v t.1) (v t.2)) both far (by
       intro t _ h
       dsimp only [both,far,row,col,valuationCross] at *
       omega)
-  have second := sum_filter_union_bound F pairWeight wu far (row (2 ≤ ·)) (col (2 ≤ ·)) (fun _ _ h => h)
-  have last := sum_filter_union_bound F pairWeight wu
+  have second := zz18 F pairWeight wu far (row (2 ≤ ·)) (col (2 ≤ ·)) (fun _ _ h => h)
+  have last := zz18 F pairWeight wu
     (fun t => valuationCross k (v t.1) (v t.2) ∧ v t.1≠v t.2) (row (· = 1)) (col (· = 1)) (by
       intro t _ h
       dsimp only [row,col,valuationCross] at *
@@ -8022,7 +7781,7 @@ theorem cubic_structured_pruning {M : ℝ} (hM : 0 < M) :
   let E := inducedEdgeMass R G.U G.W
   let T := graphEdges R G.U G.W
   let w := fun p : ℕ => if z < (p:ℝ) then 1/(p:ℝ) else 0
-  have spec (p) (hp : p ∈ P) := sharp_cubic_edge_bounds G hM.le (prime_of_residual hp) (high p hp).2
+  have spec (p) (hp : p ∈ P) := sharp_cubic_edge_bounds G hM.le (zz0a hp) (high p hp).2
     hm cp.le (by dsimp [ExactRationalGCDGraph.delta,C]; norm_num [Real.rpow_ofNat]; ring_nf; rfl)
   choose! k bad rare using spec
   let good := fun p (t : ℝ × ℝ) => valuationCross (k p) (vertexVal p t.1) (vertexVal p t.2)
@@ -8030,14 +7789,14 @@ theorem cubic_structured_pruning {M : ℝ} (hM : 0 < M) :
   have err (p) (hp : p∈P) : (∑ t ∈ T.filter (fun t => ¬good p t),pairWeight t) ≤
       K*(1/(p:ℝ)^(4/3:ℝ))*E := by
     apply (bad p hp).trans_eq
-    have pp : 0 < (p:ℝ) := Nat.cast_pos.mpr (prime_of_residual hp).pos
+    have pp : 0 < (p:ℝ) := Nat.cast_pos.mpr (zz0a hp).pos
     have poweq : (p:ℝ)^(4/3:ℝ) = p*(p:ℝ)^(1/3:ℝ) := by
       rw [show (4/3:ℝ)=1+1/3 by norm_num,Real.rpow_add pp,Real.rpow_one]
     rw [Real.div_rpow cp.le pp.le,poweq]
     dsimp only [K,B,E]
     ring
   have tot : (∑ p ∈ P,K*(1/(p:ℝ)^(4/3:ℝ))*E) ≤ (∑ t ∈ T,pairWeight t)/16 := by
-    rw [← Finset.sum_mul,edgeSum_eq_mass]
+    rw [← Finset.sum_mul,zz1g]
     have H := tail P (fun p hp => lt_of_le_of_lt ((Nat.le_max_left N 2).trans (Nat.le_max_left ..)) (high p hp).1)
     exact (mul_le_mul_of_nonneg_right H G.posE.le).trans_eq (by ring)
   obtain ⟨F,hF,frac,every⟩ := prune_structured_edges T P pairWeight w good diff
@@ -8047,18 +7806,18 @@ theorem cubic_structured_pruning {M : ℝ} (hM : 0 < M) :
       exact mul_nonneg (one_div_pos.mpr (G.posU _ (Finset.mem_product.mp h).1)).le
         (one_div_pos.mpr (G.posW _ (Finset.mem_product.mp h).2)).le)
     (fun p _ => by dsimp [w]; split <;> positivity) err tot (fun p hp => by simpa only [Finset.sum_filter,T,good,diff,B,E] using rare p hp)
-  refine ⟨F,hF,k,by simpa only [T,edgeSum_eq_mass] using frac,?_⟩
+  refine ⟨F,hF,k,by simpa only [T,zz1g] using frac,?_⟩
   intro t ht
   obtain ⟨g,h⟩ := every t ht
   refine ⟨g,?_⟩
   let L := P.filter (fun p : ℕ => z < (p:ℝ))
-  have sq := reciprocal_square_tail (S := L) hz (fun p hp => (Finset.mem_filter.mp hp).2)
+  have sq := zz25 (S := L) hz (fun p hp => (Finset.mem_filter.mp hp).2)
   have cost : (∑ p ∈ P,w p*(4*(B/p)*E)) = (4*B*E)*∑ p ∈ L, 1/(p:ℝ)^2 := by
     simp only [w,L,Finset.mul_sum,Finset.sum_filter,ite_mul,mul_ite,mul_zero,zero_mul]
     apply Finset.sum_congr rfl
     intro p hp
     split <;> ring
-  rw [cost,edgeSum_eq_mass] at h
+  rw [cost,zz1g] at h
   have hs : (∑ p ∈ P.filter (fun p : ℕ => z < (p:ℝ) ∧ diff p t), 1/(p:ℝ)) =
       ∑ p ∈ P.filter (fun p => diff p t),w p := by
     simp only [w,Finset.sum_filter]
@@ -8083,15 +7842,15 @@ noncomputable section
 def vertexNum (a : ℝ) := (vertexRat a).num.natAbs
 def vertexDen (a : ℝ) := (vertexRat a).den
 
-theorem vertex_reduced (a : ℝ) : (vertexNum a).Coprime (vertexDen a) := (vertexRat a).reduced
+theorem zz0y (a : ℝ) : (vertexNum a).Coprime (vertexDen a) := (vertexRat a).reduced
 
 /-- Passage from an arbitrary bounded-height representation to its canonical
 coprime numerator and denominator preserves the height bound. -/
-theorem reduced_vertex_height {X a : ℝ} (ha : rationalVertex X a) :
+theorem zz07 {X a : ℝ} (ha : rationalVertex X a) :
     0 < vertexNum a ∧ 0 < vertexDen a ∧ a*(vertexDen a)=vertexNum a ∧
       (vertexNum a:ℝ) ≤ X ∧ (vertexDen a:ℝ) ≤ X := by
   let q := vertexRat a
-  have val : (q:ℝ)=a := rationalVertex_cast_vertexRat ha
+  have val : (q:ℝ)=a := zz0n ha
   have pos : (0:ℝ)<a := zero_lt_one.trans_le ha.1
   have qp : 0 < q := by exact_mod_cast (show (0:ℝ)<q by rwa [val])
   have np := Rat.num_pos.mpr qp
@@ -8107,7 +7866,7 @@ theorem reduced_vertex_height {X a : ℝ} (ha : rationalVertex X a) :
   obtain ⟨u,v,hv,e,hbound⟩ := ha.2
   have cross : vertexNum a * v = u*vertexDen a := by
     exact_mod_cast (show (vertexNum a:ℝ)*v=u*(vertexDen a) by rw [← repr,← e]; ring)
-  have den_dvd : vertexDen a ∣ v := (vertex_reduced a).symm.dvd_of_dvd_mul_left
+  have den_dvd : vertexDen a ∣ v := (zz0y a).symm.dvd_of_dvd_mul_left
     (cross ▸ dvd_mul_left ..)
   have dv : (vertexDen a:ℝ) ≤ v := by exact_mod_cast Nat.le_of_dvd hv den_dvd
   have np' : 0 < vertexNum a := Int.natAbs_pos.mpr np.ne'
@@ -8115,7 +7874,7 @@ theorem reduced_vertex_height {X a : ℝ} (ha : rationalVertex X a) :
   rw [← repr]
   exact (mul_le_mul_of_nonneg_left dv pos.le).trans (e ▸ (le_max_left .. |>.trans hbound))
 
-private theorem coprime_exponent_zero {a b : ℕ} (cop : a.Coprime b) (p : ℕ) :
+private theorem zz0w {a b : ℕ} (cop : a.Coprime b) (p : ℕ) :
     a.factorization p = 0 ∨ b.factorization p = 0 := by
   by_cases h : p ∈ a.primeFactors
   · right
@@ -8126,13 +7885,13 @@ private theorem coprime_exponent_zero {a b : ℕ} (cop : a.Coprime b) (p : ℕ) 
 
 /-- Positive and negative parts of a signed vertex valuation give the two
 nonnegative exponents of its reduced fraction. -/
-theorem vertexVal_parts (a : ℝ) {p : ℕ} (hp : p.Prime) :
+theorem zz0f (a : ℝ) {p : ℕ} (hp : p.Prime) :
     (vertexVal p a).toNat = (vertexNum a).factorization p ∧
       (-vertexVal p a).toNat = (vertexDen a).factorization p := by
   have eq : vertexVal p a = ((vertexNum a).factorization p:ℤ) - (vertexDen a).factorization p := by
     simp only [vertexVal,vertexNum,vertexDen,padicValRat_def,padicValInt,Nat.factorization_def _ hp]
   rw [eq]
-  rcases coprime_exponent_zero (vertex_reduced a) p with h|h <;> omega
+  rcases zz0w (zz0y a) p with h|h <;> omega
 
 private theorem gcd_crossed_products {a b q r : ℕ} (ha : 0 < a) (hb : 0 < b)
     (hq : 0 < q) (hr : 0 < r) (aq : a.Coprime q) (br : b.Coprime r) :
@@ -8145,14 +7904,14 @@ private theorem gcd_crossed_products {a b q r : ℕ} (ha : 0 < a) (hb : 0 < b)
     Nat.factorization_mul (Nat.gcd_ne_zero_left ha.ne') (Nat.gcd_ne_zero_left hq.ne'),
     Nat.factorization_gcd ha.ne' hb.ne',Nat.factorization_gcd hq.ne' hr.ne']
   simp only [Finsupp.inf_apply,Finsupp.add_apply]
-  rcases coprime_exponent_zero aq p with h|h <;> rcases coprime_exponent_zero br p with j|j <;> omega
+  rcases zz0w aq p with h|h <;> rcases zz0w br p with j|j <;> omega
 
 theorem reduced_vertex_bracket {X v w : ℝ} (hv : rationalVertex X v) (hw : rationalVertex X w)
     {s t : ℕ} (ht : 0 < t) (st : s.Coprime t) (edge : v*t=w*s) :
     (t:ℝ)/w = ((vertexDen v:ℝ)*vertexDen w)/
       (((vertexNum v).gcd (vertexNum w):ℕ)*((vertexDen v).gcd (vertexDen w):ℕ):ℝ) := by
-  obtain ⟨ap,qp,eqv,_,_⟩ := reduced_vertex_height hv
-  obtain ⟨bp,rp,eqw,_,_⟩ := reduced_vertex_height hw
+  obtain ⟨ap,qp,eqv,_,_⟩ := zz07 hv
+  obtain ⟨bp,rp,eqw,_,_⟩ := zz07 hw
   let a := vertexNum v
   let b := vertexNum w
   let q := vertexDen v
@@ -8164,7 +7923,7 @@ theorem reduced_vertex_bracket {X v w : ℝ} (hv : rationalVertex X v) (hw : rat
   have h1 : a*r = s*c := by
     apply Nat.eq_of_mul_eq_mul_right ht
     rw [natEq,hc]; ring
-  have eq := gcd_crossed_products ap bp qp rp (vertex_reduced v) (vertex_reduced w)
+  have eq := gcd_crossed_products ap bp qp rp (zz0y v) (zz0y w)
   change (a*r).gcd (b*q) = a.gcd b*q.gcd r at eq
   rw [h1,hc,Nat.mul_comm s c,Nat.mul_comm t c,Nat.gcd_mul_left,st.gcd_eq_one,mul_one] at eq
   have h2 : (b:ℝ)*q = (t:ℝ)*(a.gcd b*q.gcd r:ℕ) := by exact_mod_cast eq ▸ hc
@@ -8246,13 +8005,13 @@ theorem modulusRatio_above_cutoff :
       exact Finset.union_subset_union (Finset.filter_subset ..) (Finset.Subset.refl _)
     · intro p hp
       rcases Finset.mem_union.mp hp with h|h
-      · exact zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp h).1))
-      · exact zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primesLE h))
-    · exact fun p hp _ => primeRatio_one_le (Nat.prime_of_mem_primeFactors hp)
+      · exact zero_le_one.trans (zz00 (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp h).1))
+      · exact zero_le_one.trans (zz00 (Nat.prime_of_mem_primesLE h))
+    · exact fun p hp _ => zz00 (Nat.prime_of_mem_primeFactors hp)
   have hlog := primeProduct_lower (x := Z) (Real.one_le_exp lp.le)
   rw [Real.log_mul (by norm_num) (Real.exp_pos L).ne',Real.log_exp] at hlog
   have non : 0 ≤ ∏ p ∈ T, primeRatio p := Finset.prod_nonneg fun p hp =>
-    zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1))
+    zero_le_one.trans (zz00 (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1))
   have tmp := mul_le_mul_of_nonneg_left (show L ≤ 2*primeProduct Z by linarith [Real.log_pos (by norm_num : (1:ℝ)<2)]) non
   apply le_of_mul_le_mul_right _ lp
   change (∏ p ∈ T,primeRatio p)*L ≤ 8*A*L*L
@@ -8274,7 +8033,7 @@ theorem large_denominator_count :
       let L := Real.sqrt (1+Real.log (Real.log x))
       Real.exp L ≤ Y →
       (∑ n ∈ (Finset.Icc 1 ⌊Y⌋₊).filter (fun n => n.Coprime m),tailWeight z n) * modulusRatio m ≤ C*Y*L := by
-  obtain ⟨A,hA,count⟩ := tailWeight_sifted_count
+  obtain ⟨A,hA,count⟩ := zz1z
   obtain ⟨B,hB,cut⟩ := modulusRatio_above_cutoff
   refine ⟨A*B,mul_nonneg hA hB,?_⟩
   intro x z Y m hx hz hm hmx L hY
@@ -8292,9 +8051,9 @@ theorem large_denominator_count :
   have sm : (∑ n ∈ S,tailWeight z n)*(∏ p ∈ small,primeRatio p) ≤ A*Y := by
     apply le_trans _ price
     apply mul_le_mul_of_nonneg_right _ (Finset.prod_nonneg fun p hp =>
-      zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primesLE (Finset.mem_inter.mp hp).1)))
-    exact Finset.sum_le_sum fun n _ => le_mul_of_one_le_right (zero_le_one.trans (tailWeight_one_le hz n))
-      (Finset.one_le_prod fun p hp => primeRatio_one_le (Nat.prime_of_mem_primeFactors hp))
+      zero_le_one.trans (zz00 (Nat.prime_of_mem_primesLE (Finset.mem_inter.mp hp).1)))
+    exact Finset.sum_le_sum fun n _ => le_mul_of_one_le_right (zero_le_one.trans (zz05 hz n))
+      (Finset.one_le_prod fun p hp => zz00 (Nat.prime_of_mem_primeFactors hp))
   have bg : (∏ p ∈ big,primeRatio p) ≤ B*L := by
     apply le_trans _ (cut x m hx hm hmx)
     apply Finset.prod_le_prod_of_subset_of_one_le
@@ -8302,14 +8061,14 @@ theorem large_denominator_count :
       obtain ⟨hp,hn⟩ := Finset.mem_sdiff.mp hp
       refine Finset.mem_filter.mpr ⟨hp,lt_of_not_ge (fun h => hn ?_)⟩
       exact Finset.mem_inter.mpr ⟨Nat.mem_primesLE.mpr ⟨Nat.le_floor (h.trans hY),Nat.prime_of_mem_primeFactors hp⟩,hp⟩
-    · exact fun p hp => zero_le_one.trans (primeRatio_one_le (Nat.prime_of_mem_primeFactors (Finset.mem_sdiff.mp hp).1))
-    · exact fun p hp _ => primeRatio_one_le (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1)
+    · exact fun p hp => zero_le_one.trans (zz00 (Nat.prime_of_mem_primeFactors (Finset.mem_sdiff.mp hp).1))
+    · exact fun p hp _ => zz00 (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1)
   have split : (∏ p ∈ big,primeRatio p)*(∏ p ∈ small,primeRatio p) = modulusRatio m :=
     Finset.prod_sdiff (Finset.inter_subset_right)
   change (∑ n ∈ S,tailWeight z n)*modulusRatio m ≤ A*B*Y*L
   rw [← split,mul_comm (∏ p ∈ big,_),← mul_assoc]
   exact (mul_le_mul sm bg (Finset.prod_nonneg fun _ hp => zero_le_one.trans
-    (primeRatio_one_le (Nat.prime_of_mem_primeFactors (Finset.mem_sdiff.mp hp).1)))
+    (zz00 (Nat.prime_of_mem_primeFactors (Finset.mem_sdiff.mp hp).1)))
     (mul_nonneg hA (by linarith))).trans_eq (by ring)
 
 end
@@ -8322,30 +8081,30 @@ noncomputable section
 theorem tailWeight_harmonic_bound :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (Y z : ℝ), 1 ≤ Y → 1 ≤ z →
     (∑ n ∈ Finset.Icc 1 ⌊Y⌋₊, tailWeight z n/n) ≤ C*Real.log (2*Y) := by
-  obtain ⟨A,hA,upper⟩ := primeProduct_upper
+  obtain ⟨A,hA,upper⟩ := zz0o
   refine ⟨Real.exp (2*(Real.exp 4-1))*A,by positivity,?_⟩
   intro Y z hY hz
   let P := Nat.primesLE ⌊Y⌋₊
-  have nn n := zero_le_one.trans (tailWeight_one_le hz n)
-  have he := support_euler_product P (tailWeight z) (fun p hp => Nat.prime_of_mem_primesLE hp)
-    (fun p _ => nn p) (tailWeight_prime_average P hz (fun _ hp => Nat.prime_of_mem_primesLE hp))
-  have H := harmonic_supportWeight (tailWeight z) (fun p _ => nn p) ∅ hY
-  simp only [supportWeight,Finset.disjoint_empty_right,if_true,tailWeight_prod_eq,Finset.notMem_empty,if_false] at H
+  have nn n := zero_le_one.trans (zz05 hz n)
+  have he := zz1d P (tailWeight z) (fun p hp => Nat.prime_of_mem_primesLE hp)
+    (fun p _ => nn p) (zz0i P hz (fun _ hp => Nat.prime_of_mem_primesLE hp))
+  have H := zz19 (tailWeight z) (fun p _ => nn p) ∅ hY
+  simp only [supportWeight,Finset.disjoint_empty_right,if_true,zz21,Finset.notMem_empty,if_false] at H
   exact (H.trans he).trans ((mul_le_mul_of_nonneg_left (upper Y hY) (Real.exp_pos _).le).trans_eq (by ring))
 
 theorem tailWeight_subset_sum (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime) {z : ℝ} (hz : 1 ≤ z) :
     (∑ A ∈ P.powerset, ∏ p ∈ A, tailWeight z p/p) ≤ Real.exp (2*(Real.exp 4-1)) *
       ∏ p ∈ P,primeRatio p := by
   rw [← Finset.prod_one_add]
-  apply le_trans _ (support_euler_product P (tailWeight z) pr
-    (fun p _ => zero_le_one.trans (tailWeight_one_le hz p)) (tailWeight_prime_average P hz pr))
+  apply le_trans _ (zz1d P (tailWeight z) pr
+    (fun p _ => zero_le_one.trans (zz05 hz p)) (zz0i P hz pr))
   apply Finset.prod_le_prod
   · intro p hp
-    exact add_nonneg zero_le_one (div_nonneg (zero_le_one.trans (tailWeight_one_le hz p)) (Nat.cast_nonneg _))
+    exact add_nonneg zero_le_one (div_nonneg (zero_le_one.trans (zz05 hz p)) (Nat.cast_nonneg _))
   · intro p hp
     have h : (1:ℝ)<p := by exact_mod_cast (pr p hp).one_lt
     apply add_le_add_right
-    exact div_le_div_of_nonneg_left (zero_le_one.trans (tailWeight_one_le hz p)) (by linarith) (by linarith)
+    exact div_le_div_of_nonneg_left (zero_le_one.trans (zz05 hz p)) (by linarith) (by linarith)
 
 /-- After summing the small q range in reverse order, the denominator and
 its totient correction have a uniform convolution bound. -/
@@ -8353,7 +8112,7 @@ theorem small_denominator_count :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (Y Z z : ℝ), 0 ≤ Y → 1 ≤ Z → 1 ≤ z →
       (∑ q ∈ Finset.Icc 1 ⌊Z⌋₊, tailWeight z q *
         ∑ d ∈ Finset.Icc 1 ⌊Y/q⌋₊, tailWeight z d * modulusRatio d) ≤ C*Y*Real.log (2*Z) := by
-  obtain ⟨A,hA,count⟩ := tailWeight_sifted_count
+  obtain ⟨A,hA,count⟩ := zz1z
   obtain ⟨B,hB,harm⟩ := tailWeight_harmonic_bound
   refine ⟨A*B,mul_nonneg hA hB,?_⟩
   intro Y Z z hY hZ hz
@@ -8368,7 +8127,7 @@ theorem small_denominator_count :
   calc
     _ ≤ ∑ q ∈ Finset.Icc 1 ⌊Z⌋₊, A*Y*(tailWeight z q/q) :=
       Finset.sum_le_sum fun q hq => (mul_le_mul_of_nonneg_left (row q hq)
-        (zero_le_one.trans (tailWeight_one_le hz q))).trans_eq (by ring)
+        (zero_le_one.trans (zz05 hz q))).trans_eq (by ring)
     _ ≤ _ := by
       rw [← Finset.mul_sum]
       exact (mul_le_mul_of_nonneg_left (harm Z z hZ hz) (mul_nonneg hA hY)).trans_eq (by ring)
@@ -8382,14 +8141,14 @@ noncomputable section
 
 private def primeSubsetProduct (D : Finset ℕ) := ∏ p ∈ D, p
 
-private theorem primeSubsetProduct_pos {P D : Finset ℕ} (pr : ∀ p ∈ P, p.Prime) (h : D ⊆ P) :
+private theorem zz04 {P D : Finset ℕ} (pr : ∀ p ∈ P, p.Prime) (h : D ⊆ P) :
     0 < primeSubsetProduct D := Finset.prod_pos fun p hp => (pr p (h hp)).pos
 
 private theorem subset_tailWeight (z : ℝ) {D : Finset ℕ} (pr : ∀ p ∈ D, p.Prime) :
     tailWeight z (primeSubsetProduct D) = ∏ p ∈ D,tailWeight z p := by
-  rw [← tailWeight_prod_eq,primeSubsetProduct,Nat.primeFactors_prod pr]
+  rw [← zz21,primeSubsetProduct,Nat.primeFactors_prod pr]
 
-private theorem subset_modulusRatio {D : Finset ℕ} (pr : ∀ p ∈ D, p.Prime) :
+private theorem zz1q {D : Finset ℕ} (pr : ∀ p ∈ D, p.Prime) :
     modulusRatio (primeSubsetProduct D) = ∏ p ∈ D,primeRatio p := by
   rw [modulusRatio,primeSubsetProduct,Nat.primeFactors_prod pr]
 
@@ -8404,19 +8163,19 @@ theorem complementary_divisor_sum (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime) {
       tailWeight z (primeSubsetProduct D)/((primeSubsetProduct D:ℝ)*modulusRatio (primeSubsetProduct (P \ D))) =
       (∏ p ∈ D, f p)*∏ p ∈ P \ D,g p := by
     rw [subset_tailWeight z (fun p hp => pr p (Finset.mem_powerset.mp hd hp)),
-      subset_modulusRatio (fun p hp => pr p (Finset.mem_sdiff.mp hp).1)]
+      zz1q (fun p hp => pr p (Finset.mem_sdiff.mp hp).1)]
     simp only [primeSubsetProduct,Nat.cast_prod,f,g,Finset.prod_div_distrib,Finset.prod_inv_distrib]
     ring
   rw [Finset.sum_congr rfl eq,← Finset.prod_add]
   have loc p (hp : p ∈ P) : f p+g p ≤ Real.exp ((tailWeight z p-1)/p) := by
     dsimp only [f,g]
-    rw [primeRatio_inv (pr p hp)]
+    rw [zz1o (pr p hp)]
     exact (by ring : tailWeight z p/p + (1-(p:ℝ)⁻¹) = (tailWeight z p-1)/p+1).le.trans (Real.add_one_le_exp _)
   have h := Finset.prod_le_prod (fun p hp => add_nonneg
-    (div_nonneg (zero_le_one.trans (tailWeight_one_le hz p)) (Nat.cast_nonneg _))
-    (inv_nonneg.mpr (zero_le_one.trans (primeRatio_one_le (pr p hp))))) loc
+    (div_nonneg (zero_le_one.trans (zz05 hz p)) (Nat.cast_nonneg _))
+    (inv_nonneg.mpr (zero_le_one.trans (zz00 (pr p hp))))) loc
   rw [← Real.exp_sum] at h
-  exact h.trans (Real.exp_le_exp.mpr (tailWeight_prime_average P hz pr))
+  exact h.trans (Real.exp_le_exp.mpr (zz0i P hz pr))
 
 /-- The denominator convolution in §8. Its squarefree divisor chooses the
 minus primes. The complementary modulus has bounded height; the product
@@ -8445,21 +8204,21 @@ theorem denominator_convolution :
       (Real.exp_one_lt_d9.le.trans (by linarith))
     linarith [Real.log_nonneg lx]
   have Z1 : 1 ≤ Z := Real.one_le_exp (by linarith)
-  have nn n := zero_le_one.trans (tailWeight_one_le hz n)
+  have nn n := zero_le_one.trans (zz05 hz n)
   have sub D (hD : D ∈ T) := Finset.mem_powerset.mp (Finset.mem_filter.mp hD).1
-  have dp D (hD : D∈T) : 0 < (d D:ℝ) := Nat.cast_pos.mpr (primeSubsetProduct_pos pr (sub D hD))
-  have mp D : 0 < m D := primeSubsetProduct_pos pr (Finset.sdiff_subset)
+  have dp D (hD : D∈T) : 0 < (d D:ℝ) := Nat.cast_pos.mpr (zz04 pr (sub D hD))
+  have mp D : 0 < m D := zz04 pr (Finset.sdiff_subset)
   let I := fun D => (Finset.Icc 1 ⌊Y/(d D:ℝ)⌋₊).filter (fun q => q.Coprime (m D))
   let J := Finset.Icc 1 ⌊Z⌋₊
   let row := fun D => ∑ q ∈ I D,tailWeight z q
   let low := fun (D : Finset ℕ) => ∑ q ∈ J, if (q:ℝ)*(d D:ℝ) ≤ Y then tailWeight z q else 0
   let top := fun D => A*Y*L / ((d D:ℝ)*modulusRatio (m D))
   have maj D (hD : D∈T) : row D ≤ top D + low D := by
-    have top0 : 0 ≤ top D := by dsimp [top]; positivity [L1,hY,modulusRatio_pos (m D)]
+    have top0 : 0 ≤ top D := by dsimp [top]; positivity [L1,hY,zz06 (m D)]
     have low0 : 0 ≤ low D := Finset.sum_nonneg fun q _ => by split <;> simp [nn q]
     by_cases hy : Z ≤ Y/(d D:ℝ)
     · have h := big x z _ (m D) hx hz (mp D) (Finset.mem_filter.mp hD).2 hy
-      have t := (le_div_iff₀ (modulusRatio_pos (m D))).mpr h
+      have t := (le_div_iff₀ (zz06 (m D))).mpr h
       apply le_add_of_le_of_nonneg _ low0
       exact t.trans_eq (by dsimp [top]; ring)
     · apply le_add_of_nonneg_of_le top0
@@ -8476,7 +8235,7 @@ theorem denominator_convolution :
   have topSum : (∑ D ∈ T,tailWeight z (d D)*top D) ≤ A*Y*L*H := by
     have bound := (Finset.sum_le_sum_of_subset_of_nonneg (show T ⊆ P.powerset from Finset.filter_subset ..)
       (f := fun D => tailWeight z (d D)/((d D:ℝ)*modulusRatio (m D)))
-      (fun D _ _ => div_nonneg (nn _) (mul_nonneg (Nat.cast_nonneg _) (modulusRatio_pos _).le))).trans (complementary_divisor_sum P pr hz)
+      (fun D _ _ => div_nonneg (nn _) (mul_nonneg (Nat.cast_nonneg _) (zz06 _).le))).trans (complementary_divisor_sum P pr hz)
     apply le_trans _ (mul_le_mul_of_nonneg_left bound (show 0≤A*Y*L by positivity [hY,L1]))
     rw [Finset.mul_sum]
     exact Finset.sum_le_sum fun D _ => (by dsimp only [top]; ring : _ = _).le
@@ -8500,18 +8259,18 @@ theorem denominator_convolution :
       intro n hn
       obtain ⟨D,hD,rfl⟩ := Finset.mem_image.mp hn
       obtain ⟨hT,hbound⟩ := Finset.mem_filter.mp hD
-      exact Finset.mem_Icc.mpr ⟨primeSubsetProduct_pos pr (sub D hT),
+      exact Finset.mem_Icc.mpr ⟨zz04 pr (sub D hT),
         Nat.le_floor ((le_div_iff₀ qp).mpr (by simpa [mul_comm] using hbound))⟩
     apply le_trans _ (Finset.sum_le_sum_of_subset_of_nonneg incl
       (f := fun n => tailWeight z q*(tailWeight z n*modulusRatio n))
-      (fun n _ _ => mul_nonneg (nn _) (mul_nonneg (nn _) (modulusRatio_pos _).le)))
+      (fun n _ _ => mul_nonneg (nn _) (mul_nonneg (nn _) (zz06 _).le)))
     rw [Finset.sum_image inj]
     apply Finset.sum_le_sum
     intro D hD
     rw [mul_comm (tailWeight z (d D))]
     apply mul_le_mul_of_nonneg_left _ (nn q)
     apply le_mul_of_one_le_right (nn _)
-    exact Finset.one_le_prod fun p hp => primeRatio_one_le (Nat.prime_of_mem_primeFactors hp)
+    exact Finset.one_le_prod fun p hp => zz00 (Nat.prime_of_mem_primeFactors hp)
   have sum := Finset.sum_le_sum (fun D (hD:D∈T) => mul_le_mul_of_nonneg_left (maj D hD) (nn (d D)))
   simp_rw [mul_add,Finset.sum_add_distrib] at sum
   have logZ : Real.log (2*Z) ≤ 2*L := by
@@ -8532,7 +8291,7 @@ private theorem primitive_weighted_scaled :
     ∀ S : Finset ℕ, (∀ a ∈ S, 0 < a ∧ (a:ℝ) ≤ x ∧ a.Coprime m) →
       (∀ a ∈ S, ∀ b ∈ S, a ∣ b → a=b) →
       (∑ a ∈ S,tailWeight z a/a)*modulusRatio m*Real.sqrt (1+Real.log (Real.log x)) ≤ C*Real.log x := by
-  obtain ⟨A,hA,bound⟩ := weighted_coprime_behrend_bound
+  obtain ⟨A,hA,bound⟩ := zz2b
   let b := Real.sqrt (Real.log (Real.log 3))
   have h0 : 1 < Real.log 3 := (Real.lt_log_iff_exp_lt (by norm_num)).mpr (Real.exp_one_lt_d9.trans (by norm_num))
   have bp : 0 < b := Real.sqrt_pos.mpr (Real.log_pos h0)
@@ -8556,16 +8315,16 @@ private theorem primitive_weighted_scaled :
     linarith
   let s := ∑ a ∈ S,tailWeight z a/a
   have nn : 0 ≤ s := Finset.sum_nonneg fun a _ => div_nonneg
-    (zero_le_one.trans (tailWeight_one_le hz a)) (Nat.cast_nonneg _)
+    (zero_le_one.trans (zz05 hz a)) (Nat.cast_nonneg _)
   have hh := (le_div_iff₀ (Real.sqrt_pos.mpr up)).mp (bound x z m hx hz hm hmx S hs prim)
   have eq : (m.totient:ℝ)/m * modulusRatio m=1 := by
-    rw [div_mul_eq_mul_div,totient_mul_modulusRatio,div_self (by exact_mod_cast hm.ne')]
+    rw [div_mul_eq_mul_div,zz1s,div_self (by exact_mod_cast hm.ne')]
   have sm : s*modulusRatio m*Real.sqrt u ≤ A*Real.log x := by
     change s*Real.sqrt u ≤ _ at hh
-    have H := mul_le_mul_of_nonneg_right hh (modulusRatio_pos m).le
+    have H := mul_le_mul_of_nonneg_right hh (zz06 m).le
     nlinarith only [H,congrArg (A*Real.log x * ·) eq]
   change s*modulusRatio m*Real.sqrt (1+u) ≤ _
-  apply (mul_le_mul_of_nonneg_left bigroot (mul_nonneg nn (modulusRatio_pos m).le)).trans
+  apply (mul_le_mul_of_nonneg_left bigroot (mul_nonneg nn (zz06 m).le)).trans
   nlinarith only [mul_le_mul_of_nonneg_left sm (show 0≤1+1/b by positivity)]
 
 /-- Both S₁ and S₂ of §8, with their individual primitive numerator fibers.
@@ -8596,16 +8355,16 @@ theorem sectionEight_sum_bound :
   have lx : 1 ≤ Real.log x := (Real.le_log_iff_exp_le (by linarith)).mpr (Real.exp_one_lt_d9.le.trans (by linarith))
   have lp : 0 < L := Real.sqrt_pos.mpr (by linarith [Real.log_nonneg lx])
   let scale := modulusRatio J * L
-  have sp : 0 < scale := mul_pos (modulusRatio_pos _) lp
+  have sp : 0 < scale := mul_pos (zz06 _) lp
   let u := fun D A q => ∑ t ∈ S D A q,tailWeight z t/t
   let f := fun A : Finset ℕ => ∏ p ∈ A,tailWeight z p/p
-  have nn n := zero_le_one.trans (tailWeight_one_le hz n)
+  have nn n := zero_le_one.trans (zz05 hz n)
   have fp A : 0 ≤ f A := Finset.prod_nonneg fun p _ => div_nonneg (nn _) (Nat.cast_nonneg _)
   have cell D (hD : D∈T) A (hA : A∈(P \ D).powerset) q (hq : q∈I D) :
       u D A q * scale ≤ K*Real.log x/modulusRatio (m D) := by
-    apply (le_div_iff₀ (modulusRatio_pos _)).mpr
+    apply (le_div_iff₀ (zz06 _)).mpr
     by_cases ne : (S D A q).Nonempty
-    · have mp : 0 < m D := primeSubsetProduct_pos pr Finset.sdiff_subset
+    · have mp : 0 < m D := zz04 pr Finset.sdiff_subset
       have H := behr x z hx hz (m D*J) (mul_pos mp hJ) (by exact_mod_cast height D hD A hA q hq ne)
         _ (family D hD A hA q hq).1 (family D hD A hA q hq).2
       have eq : modulusRatio (m D*J) = modulusRatio (m D)*modulusRatio J := by
@@ -8618,16 +8377,16 @@ theorem sectionEight_sum_bound :
   have row D (hD : D∈T) q (hq : q∈I D) :
       (∑ A ∈ (P \ D).powerset, f A*u D A q)*scale ≤ K*Real.log x*H := by
     have h := tailWeight_subset_sum (P \ D) (fun p hp => pr p (Finset.mem_sdiff.mp hp).1) hz
-    rw [← subset_modulusRatio (fun p (hp:p∈P \ D) => pr p (Finset.mem_sdiff.mp hp).1)] at h
+    rw [← zz1q (fun p (hp:p∈P \ D) => pr p (Finset.mem_sdiff.mp hp).1)] at h
     rw [Finset.sum_mul]
     calc
       _ ≤ ∑ A ∈ (P \ D).powerset, f A*(K*Real.log x/modulusRatio (m D)) :=
         Finset.sum_le_sum fun A hA => by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (cell D hD A hA q hq) (fp A)
       _ = (∑ A ∈ (P \ D).powerset,f A)*(K*Real.log x/modulusRatio (m D)) := (Finset.sum_mul ..).symm
       _ ≤ _ := by
-        apply (mul_le_mul_of_nonneg_right h (show 0 ≤ K*Real.log x/modulusRatio (m D) by positivity [modulusRatio_pos (m D),zero_le_one.trans lx])).trans_eq
+        apply (mul_le_mul_of_nonneg_right h (show 0 ≤ K*Real.log x/modulusRatio (m D) by positivity [zz06 (m D),zero_le_one.trans lx])).trans_eq
         change H*modulusRatio (m D)*(K*Real.log x/modulusRatio (m D))=_
-        field_simp [(modulusRatio_pos (m D)).ne']
+        field_simp [(zz06 (m D)).ne']
   have sumrow D (hD : D∈T) :
       (∑ q ∈ I D, tailWeight z q*(∑ A ∈ (P \ D).powerset,f A*u D A q))*scale ≤
         (∑ q ∈ I D,tailWeight z q)*(K*Real.log x*H) := by
@@ -8658,10 +8417,10 @@ noncomputable section
 /-- Natural number specified by its exponents on a finite set of primes. -/
 def primeBlock (P : Finset ℕ) (v : ℕ → ℕ) := ∏ p ∈ P, p^(v p)
 
-theorem primeBlock_pos (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime) (v : ℕ → ℕ) : 0 < primeBlock P v :=
+theorem zz03 (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime) (v : ℕ → ℕ) : 0 < primeBlock P v :=
   Finset.prod_pos fun p hp => pow_pos (pr p hp).pos _
 
-theorem primeBlock_factorization (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime) (v : ℕ → ℕ) (q : ℕ) :
+theorem zz02 (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime) (v : ℕ → ℕ) (q : ℕ) :
     (primeBlock P v).factorization q = if q∈P then v q else 0 := by
   induction P using Finset.induction_on with
   | empty => simp [primeBlock]
@@ -8671,7 +8430,7 @@ theorem primeBlock_factorization (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime) (v
     rw [primeBlock,Finset.prod_insert fresh]
     change (p^v p*primeBlock T v).factorization q = _
     rw [Nat.factorization_mul (pow_pos pt.pos (v p)).ne'
-      (primeBlock_pos T primes v).ne',Finsupp.add_apply,pt.factorization_pow]
+      (zz03 T primes v).ne',Finsupp.add_apply,pt.factorization_pow]
     change _ + (primeBlock T v).factorization q = _
     rw [ih primes]
     by_cases eq : q=p
@@ -8680,16 +8439,16 @@ theorem primeBlock_factorization (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime) (v
 
 private theorem block_factors_dvd {P : Finset ℕ} (pr : ∀ p ∈ P, p.Prime) {n : ℕ} (hn : 0 < n)
     {v : ℕ → ℕ} (le : ∀ p ∈ P, v p ≤ n.factorization p) : primeBlock P v ∣ n := by
-  apply (Nat.factorization_le_iff_dvd (primeBlock_pos P pr v).ne' hn.ne').mp
+  apply (Nat.factorization_le_iff_dvd (zz03 P pr v).ne' hn.ne').mp
   intro p
-  rw [primeBlock_factorization P pr]
+  rw [zz02 P pr]
   split_ifs with h
   · exact le p h
   · exact Nat.zero_le _
 
-private theorem primeSubsetProduct_exp {P : Finset ℕ} (pr : ∀ p ∈ P, p.Prime) (q : ℕ) :
+private theorem zz0d {P : Finset ℕ} (pr : ∀ p ∈ P, p.Prime) (q : ℕ) :
     (primeSubsetProduct P).factorization q = if q ∈ P then 1 else 0 := by
-  simpa [primeBlock,primeSubsetProduct] using primeBlock_factorization P pr (fun _ => 1) q
+  simpa [primeBlock,primeSubsetProduct] using zz02 P pr (fun _ => 1) q
 
 /-- At a positive center, the two squarefree offset divisors recover the
 numerator contribution of every prime in the structured set. -/
@@ -8702,19 +8461,19 @@ theorem positive_center_factorization (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prim
       primeBlock P (fun p => (k p).toNat)*primeSubsetProduct Aplus := by
   let A := P.filter (fun p => vertexVal p a = k p+1)
   let B := P.filter (fun p => vertexVal p a = k p-1)
-  have ap := primeSubsetProduct_pos pr (show A⊆P from Finset.filter_subset ..)
-  have bp := primeSubsetProduct_pos pr (show B⊆P from Finset.filter_subset ..)
-  apply Nat.eq_of_factorization_eq (mul_pos (primeBlock_pos _ pr _) bp).ne'
-    (mul_pos (primeBlock_pos _ pr _) ap).ne'
+  have ap := zz04 pr (show A⊆P from Finset.filter_subset ..)
+  have bp := zz04 pr (show B⊆P from Finset.filter_subset ..)
+  apply Nat.eq_of_factorization_eq (mul_pos (zz03 _ pr _) bp).ne'
+    (mul_pos (zz03 _ pr _) ap).ne'
   intro p
-  simp only [Nat.factorization_mul (primeBlock_pos _ pr _).ne' bp.ne',
-    Nat.factorization_mul (primeBlock_pos _ pr _).ne' ap.ne',Finsupp.add_apply,
-    primeBlock_factorization P pr,primeSubsetProduct_exp (fun q (hq:q∈A) => pr q (Finset.mem_filter.mp hq).1),
-    primeSubsetProduct_exp (fun q (hq:q∈B) => pr q (Finset.mem_filter.mp hq).1),A,B,Finset.mem_filter]
+  simp only [Nat.factorization_mul (zz03 _ pr _).ne' bp.ne',
+    Nat.factorization_mul (zz03 _ pr _).ne' ap.ne',Finsupp.add_apply,
+    zz02 P pr,zz0d (fun q (hq:q∈A) => pr q (Finset.mem_filter.mp hq).1),
+    zz0d (fun q (hq:q∈B) => pr q (Finset.mem_filter.mp hq).1),A,B,Finset.mem_filter]
   by_cases h : p∈P
   · have pos := hk p h
     have near := close p h
-    have exponent := (vertexVal_parts a (pr p h)).1
+    have exponent := (zz0f a (pr p h)).1
     simp only [h,if_true,true_and]
     split_ifs <;> omega
   · simp [h]
@@ -8736,8 +8495,8 @@ theorem extract_prime_block {n : ℕ} (hn : 0 < n) (P : Finset ℕ) (pr : ∀ p 
   intro p ha hP
   have H := congrArg (fun i : ℕ => i.factorization p) e
   change n.factorization p = (b*a).factorization p at H
-  rw [Nat.factorization_mul (primeBlock_pos _ pr _).ne' ap.ne',Finsupp.add_apply] at H
-  have hb : b.factorization p = n.factorization p := by rw [primeBlock_factorization P pr,if_pos hP]
+  rw [Nat.factorization_mul (zz03 _ pr _).ne' ap.ne',Finsupp.add_apply] at H
+  have hb : b.factorization p = n.factorization p := by rw [zz02 P pr,if_pos hP]
   rw [hb] at H
   have hpos := (Nat.prime_of_mem_primeFactors ha).factorization_pos_of_dvd ap.ne' (Nat.dvd_of_mem_primeFactors ha)
   omega
@@ -8766,24 +8525,24 @@ theorem positive_center_gcd (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime) (k : �
     obtain ⟨hp,h⟩ := Finset.mem_filter.mp ha
     have hb' := (Finset.mem_filter.mp hb).2
     rcases cross p hp with h'|h' <;> omega
-  · have ap := primeBlock_pos P pr (vertexNum a).factorization
-    have bp := primeBlock_pos P pr (vertexNum b).factorization
-    have Apos : 0 < primeSubsetProduct A := primeSubsetProduct_pos pr (Finset.filter_subset ..)
-    have Bpos : 0 < primeSubsetProduct B := primeSubsetProduct_pos pr (Finset.filter_subset ..)
+  · have ap := zz03 P pr (vertexNum a).factorization
+    have bp := zz03 P pr (vertexNum b).factorization
+    have Apos : 0 < primeSubsetProduct A := zz04 pr (Finset.filter_subset ..)
+    have Bpos : 0 < primeSubsetProduct B := zz04 pr (Finset.filter_subset ..)
     have gp := Nat.gcd_pos_of_pos_left (primeBlock P (vertexNum b).factorization) ap
-    apply Nat.eq_of_factorization_eq (mul_pos (mul_pos gp Apos) Bpos).ne' (primeBlock_pos _ pr _).ne'
+    apply Nat.eq_of_factorization_eq (mul_pos (mul_pos gp Apos) Bpos).ne' (zz03 _ pr _).ne'
     intro p
     rw [Nat.factorization_mul (mul_pos gp Apos).ne' Bpos.ne',Nat.factorization_mul gp.ne' Apos.ne',
       Nat.factorization_gcd ap.ne' bp.ne']
-    simp only [Finsupp.add_apply,Finsupp.inf_apply,primeBlock_factorization P pr,
-      primeSubsetProduct_exp (fun q (hq : q∈A) => pr q (Finset.mem_filter.mp hq).1),
-      primeSubsetProduct_exp (fun q (hq : q∈B) => pr q (Finset.mem_filter.mp hq).1),
+    simp only [Finsupp.add_apply,Finsupp.inf_apply,zz02 P pr,
+      zz0d (fun q (hq : q∈A) => pr q (Finset.mem_filter.mp hq).1),
+      zz0d (fun q (hq : q∈B) => pr q (Finset.mem_filter.mp hq).1),
       A,B,Finset.mem_filter]
     by_cases hp : p∈P
     · simp only [hp,true_and,if_true]
       have h := hk p hp
-      have h1 := (vertexVal_parts a (pr p hp)).1
-      have h2 := (vertexVal_parts b (pr p hp)).1
+      have h1 := (zz0f a (pr p hp)).1
+      have h2 := (zz0f b (pr p hp)).1
       rcases cross p hp with h'|h' <;> split_ifs <;> omega
     · simp [hp]
 
@@ -8793,8 +8552,8 @@ theorem prime_of_vertex_ratio {X a b : ℝ} (ha : rationalVertex X a) (hb : rati
     {s t : ℕ} (hs : 0 < s) (ht : 0 < t) (cop : s.Coprime t) (eq : a*t=b*s)
     {p : ℕ} (hp : p.Prime) : p ∈ (s*t).primeFactors ↔ vertexVal p a ≠ vertexVal p b := by
   let : Fact p.Prime := ⟨hp⟩
-  have ae := rationalVertex_cast_vertexRat ha
-  have be := rationalVertex_cast_vertexRat hb
+  have ae := zz0n ha
+  have be := zz0n hb
   have ap : (vertexRat a : ℝ) ≠ 0 := by rw [ae]; linarith [ha.1]
   have bp : (vertexRat b : ℝ) ≠ 0 := by rw [be]; linarith [hb.1]
   have fieldEq : vertexRat a*(t:ℚ) = vertexRat b*(s:ℚ) := by
@@ -8808,7 +8567,7 @@ theorem prime_of_vertex_ratio {X a b : ℝ} (ha : rationalVertex X a) (hb : rati
   change vertexVal p a + _ = vertexVal p b + _ at h
   rw [← Nat.support_factorization,Finsupp.mem_support_iff,Nat.factorization_mul hs.ne' ht.ne',
     Finsupp.add_apply]
-  rcases coprime_exponent_zero cop p with z|z <;> omega
+  rcases zz0w cop p with z|z <;> omega
 
 end
 end OMA.KLL
@@ -8833,23 +8592,23 @@ theorem structured_central_product (S : Finset ℕ) (pr : ∀ p ∈ S,p.Prime)
   have H := Finset.prod_le_prod (fun p (_ : p∈S) => sq_nonneg (1-1/(p:ℝ))) loc
   rw [Finset.prod_mul_distrib,← Real.exp_sum] at H
   have h : (∑ p ∈ S,3/(p:ℝ)^2) ≤ 3 := by
-    have hh := mul_le_mul_of_nonneg_left (prime_reciprocal_squares S pr) (by norm_num : (0:ℝ)≤3)
+    have hh := mul_le_mul_of_nonneg_left (zz13 S pr) (by norm_num : (0:ℝ)≤3)
     rw [Finset.mul_sum] at hh
     simpa only [mul_one_div] using hh.trans (by norm_num)
   exact H.trans (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr h)
     (Finset.prod_nonneg fun p hp => sub_nonneg.mpr ((div_le_one (Nat.cast_pos.mpr (pr p hp).pos)).mpr
       (by exact_mod_cast (large p hp).le))))
 
-theorem nonzero_structured_center {R : ℝ → ℝ → Prop} {U W : Finset ℝ} {P : Finset ℕ} {p : ℕ}
+theorem zz1m {R : ℝ → ℝ → Prop} {U W : Finset ℝ} {P : Finset ℕ} {p : ℕ}
     (hp : p∈residualPrimes R U W P) {k : ℤ}
     (cross : ∀ a ∈ U, ∀ b ∈ W, R a b → valuationCross k (vertexVal p a) (vertexVal p b)) : k≠0 := by
   intro eq
   subst k
-  have pp := prime_of_residual hp
+  have pp := zz0a hp
   obtain ⟨⟨a,ha,b,hb,edge,common⟩,_⟩ := mem_residualPrimes.mp hp
   have nozero (v : ℝ) (z : vertexVal p v=0) :
       p∉(vertexNum v).primeFactors ∧ p∉(vertexDen v).primeFactors := by
-    obtain ⟨l,r⟩ := vertexVal_parts v pp
+    obtain ⟨l,r⟩ := zz0f v pp
     rw [z] at l r
     constructor <;> intro h
     · have h' := Finsupp.mem_support_iff.mp (show p∈(vertexNum v).factorization.support by simpa using h)
@@ -8889,11 +8648,11 @@ private theorem den_record_data {k v w : ℤ} (hk : k<0) (j : Fin 3)
       (denRecorded k j false - denRecorded k j true) := by
   fin_cases j <;> simp [denRecorded] at row col ⊢ <;> rcases cross with h|h <;> omega
 
-private theorem vertexVal_num_factor (a : ℝ) {p : ℕ} (hp : p.Prime) :
-    (vertexNum a).factorization p = (vertexVal p a).toNat := (vertexVal_parts a hp).1.symm
+private theorem zz0z (a : ℝ) {p : ℕ} (hp : p.Prime) :
+    (vertexNum a).factorization p = (vertexVal p a).toNat := (zz0f a hp).1.symm
 
-private theorem vertexVal_den_factor (a : ℝ) {p : ℕ} (hp : p.Prime) :
-    (vertexDen a).factorization p = (-vertexVal p a).toNat := (vertexVal_parts a hp).2.symm
+private theorem zz10 (a : ℝ) {p : ℕ} (hp : p.Prime) :
+    (vertexDen a).factorization p = (-vertexVal p a).toNat := (zz0f a hp).2.symm
 
 /-- Split the reduced numerator into factors supported on two disjoint prime
 sets and a remainder coprime to each set. -/
@@ -8913,15 +8672,15 @@ theorem gcd_blocks {a b : ℕ} (ha : 0<a) (hb : 0<b) (P S : Finset ℕ)
       (primeBlock S a.factorization).gcd (primeBlock S b.factorization) := by
   have pP p (hp:p∈P) := pr p (Finset.mem_union_left _ hp)
   have pS p (hp:p∈S) := pr p (Finset.mem_union_right _ hp)
-  have Ppos (n:ℕ) := primeBlock_pos P pP n.factorization
-  have Spos (n:ℕ) := primeBlock_pos S pS n.factorization
+  have Ppos (n:ℕ) := zz03 P pP n.factorization
+  have Spos (n:ℕ) := zz03 S pS n.factorization
   apply Nat.eq_of_factorization_eq (Nat.gcd_ne_zero_left ha.ne')
     (mul_ne_zero (Nat.gcd_ne_zero_left (Ppos a).ne') (Nat.gcd_ne_zero_left (Spos a).ne'))
   intro p
   rw [Nat.factorization_gcd ha.ne' hb.ne',Nat.factorization_mul (Nat.gcd_ne_zero_left (Ppos a).ne')
     (Nat.gcd_ne_zero_left (Spos a).ne'),Nat.factorization_gcd (Ppos a).ne' (Ppos b).ne',
     Nat.factorization_gcd (Spos a).ne' (Spos b).ne']
-  simp only [Finsupp.add_apply,Finsupp.inf_apply,primeBlock_factorization _ pP,primeBlock_factorization _ pS]
+  simp only [Finsupp.add_apply,Finsupp.inf_apply,zz02 _ pP,zz02 _ pS]
   by_cases x : p ∈ P
   · simp [x,Finset.disjoint_left.mp dis x]
   by_cases y : p ∈ S
@@ -8969,27 +8728,27 @@ theorem prepared_structured_graph {M : ℝ} (hM : 0<M) :
     ext t
     simp only [graphEdges,Finset.mem_filter,R',Prod.mk.eta]
     exact ⟨And.right,fun h => ⟨(Finset.mem_filter.mp (hF h)).1,h⟩⟩
-  rw [← feq,edgeSum_eq_mass] at frac
+  rw [← feq,zz1g] at frac
   have ep := (mul_pos (by norm_num : (0:ℝ)<7/8) H.posE).trans_le frac
-  obtain ⟨V,v,Z,w,e,maximal,q'⟩ := exists_thetaMaximal (by norm_num : (1:ℝ)<3)
+  obtain ⟨V,v,Z,w,e,maximal,q'⟩ := zz16 (by norm_num : (1:ℝ)<3)
     H.factor_pos H.posU H.posW ep
   let G : ExactRationalGCDGraph R' := {
     U := V, W := Z, P := H.P, f := H.f, g := H.g, primes := H.primes,
     levels := fun p hp => ⟨fun a ha => (H.levels p hp).1 a (v ha),fun b hb => (H.levels p hp).2 b (w hb)⟩,
     posU := fun a ha => H.posU a (v ha), posW := fun b hb => H.posW b (w hb), posE := e }
   have rs : G.residual ⊆ H.residual :=
-    residualPrimes_mono v w (fun a _ b _ => rel a b) (Finset.Subset.refl H.P)
+    zz0v v w (fun a _ b _ => rel a b) (Finset.Subset.refl H.P)
   have cross (a) (ha:a∈G.U) (b) (hb:b∈G.W) (edge:R' a b) (p) (hp:p∈G.residual) :
       valuationCross (k p) (vertexVal p a) (vertexVal p b) := (keep (a,b) edge).1 p (rs hp)
   refine ⟨R',G,k,v.trans hU,w.trans hW,rel,maximal,fun p hp =>
-    ⟨(high p (rs hp)).1,nonzero_structured_center hp (fun a ha b hb h => cross a ha b hb h p hp)⟩,
+    ⟨(high p (rs hp)).1,zz1m hp (fun a ha b hb h => cross a ha b hb h p hp)⟩,
     fun a ha b hb h => ⟨cross a ha b hb h,?_⟩,?_⟩
   · exact (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset_filter _ rs)
       (fun p _ _ => by positivity)).trans ((keep (a,b) h).2)
   · apply le_trans _ q'
     have cube := pow_le_pow_left₀ (mul_nonneg (by norm_num) H.posE.le) frac 3
     rw [mul_pow] at cube
-    obtain ⟨up,wp⟩ := mass_pos_of_edgeMass_pos H.posU H.posW H.posE
+    obtain ⟨up,wp⟩ := zz01 H.posU H.posW H.posE
     have leq := mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right cube
       (sq_nonneg (reciprocalMass H.U*reciprocalMass H.W))) H.factor_pos.le
     change (7/8:ℝ)^3*α*H.bonus N' M*gcdQuality 3 _ _ _ 1 ≤ _
@@ -9033,36 +8792,36 @@ theorem clear_negative_centers {R : ℝ → ℝ → Prop} (G : ExactRationalGCDG
   intro T
   let r := fun p v => k p-vertexVal p v
   have hp (p) (h:p∈T) := (Finset.mem_filter.mp h).1
-  have pr p (h:p∈T) := prime_of_residual (hp p h)
+  have pr p (h:p∈T) := zz0a (hp p h)
   have step (p) (h:p∈T) (a) (ha:a∈G.U) (b) (hb:b∈G.W) (edge:R a b) :
       (r p a=0 ∧ (r p b= -1 ∨ r p b=0 ∨ r p b=1)) ∨ ((r p a= -1 ∨ r p a=1) ∧ r p b=0) := by
     dsimp only [r]
     rcases cross a ha b hb edge p (hp p h) with h'|h' <;> omega
-  obtain ⟨V,hV,W,hW,j,ep,hm,data,gain⟩ := structured_rectangle_iteration (by norm_num : (1:ℝ)<3)
+  obtain ⟨V,hV,W,hW,j,ep,hm,data,gain⟩ := zz2c (by norm_num : (1:ℝ)<3)
     T (fun p h => large p (hp p h)) r G.posU G.posW G.posE maximal G.factor_pos step
   refine ⟨V,hV,W,hW,j,ep,hm,?_,?_,?_⟩
   · intro p h
-    have orig := residualPrimes_mono hV hW (fun _ _ _ _ e => e) Finset.subset_union_left h
-    have ne := nonzero_structured_center orig (fun a ha b hb e => cross a ha b hb e p orig)
+    have orig := zz0v hV hW (fun _ _ _ _ e => e) Finset.subset_union_left h
+    have ne := zz1m orig (fun a ha b hb e => cross a ha b hb e p orig)
     by_contra! hneg
     exact (mem_residualPrimes.mp h).2 (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨orig,lt_of_le_of_ne hneg ne⟩))
   · intro a ha b hb e p h
     have D := den_record_data (Finset.mem_filter.mp h).2 (j p) (cross a (hV ha) b (hW hb) e p (hp p h))
       ((data p h).1 a ha) ((data p h).2 b hb)
-    simpa only [vertexVal_num_factor _ (pr p h),vertexVal_den_factor _ (pr p h)] using
+    simpa only [zz0z _ (pr p h),zz10 _ (pr p h)] using
       (show _ from And.intro D.1 ⟨D.2.1,D.2.2.1,D.2.2.2.1,D.2.2.2.2.1⟩)
   · let S := T.filter (fun p => j p=0)
     let J := primeSubsetProduct S
     have ps p (h:p∈S) := pr p (Finset.mem_filter.mp h).1
     have euler : (∏ p ∈ S,(1-1/(p:ℝ)))=(modulusRatio J)⁻¹ := by
-      rw [subset_modulusRatio ps,← Finset.prod_inv_distrib]
-      exact Finset.prod_congr rfl fun p h => by simpa only [one_div] using (primeRatio_inv (ps p h)).symm
+      rw [zz1q ps,← Finset.prod_inv_distrib]
+      exact Finset.prod_congr rfl fun p h => by simpa only [one_div] using (zz1o (ps p h)).symm
     have price := structured_central_product S ps (fun p h => large p (hp p (Finset.mem_filter.mp h).1))
-    rw [euler,inv_pow,← one_div,div_le_iff₀ (sq_pos_of_pos (modulusRatio_pos _))] at price
+    rw [euler,inv_pow,← one_div,div_le_iff₀ (sq_pos_of_pos (zz06 _))] at price
     have loss : (∏ p ∈ T,if j p=0 then 1-2/(p:ℝ) else 1) = (∏ p ∈ S,(1-2/(p:ℝ))) :=
       (Finset.prod_filter ..).symm
     rw [← loss] at price
-    obtain ⟨u,w⟩ := mass_pos_of_edgeMass_pos G.posU G.posW G.posE
+    obtain ⟨u,w⟩ := zz01 G.posU G.posW G.posE
     have qpos : 0 ≤ G.quality 3 :=
       mul_nonneg (div_nonneg (Real.rpow_nonneg G.posE.le _) (Real.rpow_nonneg (mul_pos u w).le _)) G.factor_pos.le
     have H := mul_le_mul_of_nonneg_right price qpos
@@ -9070,32 +8829,6 @@ theorem clear_negative_centers {R : ℝ → ℝ → Prop} (G : ExactRationalGCDG
     change _ ≤ Real.exp 3*(modulusRatio J)^2*_ 
     dsimp only [ExactRationalGCDGraph.quality] at H ⊢
     linarith only [H,L]
-
-/-- If both signs are to be exhausted, process every residual prime of the
-structured graph. The final recorded set then covers every common edge prime.
-The §8 factorization uses the earlier stopping point at negative centers. -/
-theorem clear_all_structured_primes {R : ℝ → ℝ → Prop} (G : ExactRationalGCDGraph R)
-    (hm : thetaMaximal 3 R G.U G.W) (k : ℕ → ℤ) (large : ∀ p∈G.residual,2<p)
-    (cross : ∀ a∈G.U,∀ b∈G.W,R a b → ∀ p∈G.residual,valuationCross (k p) (vertexVal p a) (vertexVal p b)) :
-    let r := fun p a => if k p<0 then k p-vertexVal p a else vertexVal p a-k p
-    ∃ V ⊆ G.U, ∃ W ⊆ G.W, ∃ i : ℕ → Fin 3,
-      0 < inducedEdgeMass R V W ∧ thetaMaximal 3 R V W ∧
-      residualPrimes R V W (G.P∪G.residual) = ∅ ∧
-      (∀ p ∈ G.residual, (∀ a∈V, if i p=0 then r p a=0 ∨ r p a=1 else if i p=1 then r p a= -1 else r p a=0) ∧
-        (∀ b∈W, if i p=0 then r p b=0 ∨ r p b=1 else if i p=1 then r p b=0 else r p b= -1)) ∧
-      (∏ p ∈ G.residual, if i p=0 then 1-2/(p:ℝ) else 1)*G.quality 3 ≤
-        gcdQuality 3 (inducedEdgeMass R V W) (reciprocalMass V) (reciprocalMass W)
-          (G.factor*∏ p ∈ G.residual, if i p=0 then 1 else (p:ℝ)) := by
-  intro r
-  obtain ⟨V,hV,W,hW,i,e,m,recP,gain⟩ := structured_rectangle_iteration (by norm_num : (1:ℝ)<3)
-    G.residual large r G.posU G.posW G.posE hm G.factor_pos (by
-      intro p hp a ha b hb edge
-      dsimp only [r]
-      rcases cross a ha b hb edge p hp with h|h <;> split_ifs <;> omega)
-  refine ⟨V,hV,W,hW,i,e,m,Finset.eq_empty_iff_forall_notMem.mpr ?_,recP,gain⟩
-  intro p hp
-  have old : p∈G.residual := residualPrimes_mono hV hW (fun _ _ _ _ h => h) Finset.subset_union_left hp
-  exact (mem_residualPrimes.mp hp).2 (Finset.mem_union_right _ old)
 
 end
 end OMA.KLL
@@ -9119,7 +8852,7 @@ private theorem primeReciprocalTail_mono {S T : Finset ℕ} (h:S⊆T) (z : ℝ) 
     primeReciprocalTail S z ≤ primeReciprocalTail T z :=
   Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset_filter _ h) (fun _ _ _ => by positivity)
 
-private theorem primeReciprocalTail_card (S : Finset ℕ) {z : ℝ} (zp : 0<z) :
+private theorem zz1v (S : Finset ℕ) {z : ℝ} (zp : 0<z) :
     primeReciprocalTail S z ≤ (S.card:ℝ)/z := by
   let T := S.filter (fun p : ℕ => z<(p:ℝ))
   calc
@@ -9129,7 +8862,7 @@ private theorem primeReciprocalTail_card (S : Finset ℕ) {z : ℝ} (zp : 0<z) :
       rw [Finset.sum_const,nsmul_eq_mul,mul_one_div]
       exact div_le_div_of_nonneg_right (by exact_mod_cast Finset.card_le_card (Finset.filter_subset _ S)) zp.le
 
-private theorem exp_primeReciprocalTail (z : ℝ) (n : ℕ) :
+private theorem zz0r (z : ℝ) (n : ℕ) :
     Real.exp (4*z*primeReciprocalTail n.primeFactors z)=tailWeight z n := by
   rw [primeReciprocalTail,Finset.mul_sum,Real.exp_sum]
   apply Finset.prod_congr rfl
@@ -9154,14 +8887,14 @@ theorem pay_prime_tail {z D : ℝ} (zp : 0 < z) (N : ℕ) (J B : Finset ℕ)
     linarith only [uni a b,uni (a∪b) c,uni (a∪b∪c) d,uni (a∪b∪c∪d) e,uni (a∪b∪c∪d∪e) f,uni (a∪b∪c∪d∪e∪f) g]
   have hsum := hh.trans (bound ..)
   change 1 < primeReciprocalTail (s*t).primeFactors z at high
-  have small := primeReciprocalTail_card (Finset.range (N+1)) zp
+  have small := zz1v (Finset.range (N+1)) zp
   simp only [Finset.card_range,Nat.cast_add,Nat.cast_one] at small
   have e := high.le.trans hsum
   have h : 1 ≤ ((N:ℝ)+1+J.card+D)/z+primeReciprocalTail n.primeFactors z+
       primeReciprocalTail q.primeFactors z+primeReciprocalTail m.primeFactors z+primeReciprocalTail r.primeFactors z := by
     simp only [add_div] at small ⊢
-    linarith only [e,small,primeReciprocalTail_card J zp,bad]
-  rw [← exp_primeReciprocalTail,← exp_primeReciprocalTail,← exp_primeReciprocalTail,← exp_primeReciprocalTail,
+    linarith only [e,small,zz1v J zp,bad]
+  rw [← zz0r,← zz0r,← zz0r,← zz0r,
     ← Real.exp_nat_mul]
   simp only [← Real.exp_add]
   apply Real.exp_le_exp.mpr
@@ -9210,7 +8943,7 @@ def Fits (G : VertexPrimeData) (a : ℝ) : Prop :=
 
 theorem positive (G : VertexPrimeData) :
     0 < G.dplus ∧ 0 < G.dminus ∧ 0 < G.N :=
-  ⟨primeBlock_pos _ G.primesP _,mul_pos (primeBlock_pos _ G.primesP _) (primeBlock_pos _ G.primesT _),primeBlock_pos _ G.primesS _⟩
+  ⟨zz03 _ G.primesP _,mul_pos (zz03 _ G.primesP _) (zz03 _ G.primesT _),zz03 _ G.primesS _⟩
 
 theorem num_factors {G : VertexPrimeData} {a : ℝ} (ha : 0 < vertexNum a) (h : G.Fits a) :
     vertexNum a = G.dplus * G.part a * G.numRest a ∧ 0 < G.numRest a ∧
@@ -9218,9 +8951,9 @@ theorem num_factors {G : VertexPrimeData} {a : ℝ} (ha : 0 < vertexNum a) (h : 
   have primes p (hp : p∈G.P∪G.S) : p.Prime := (Finset.mem_union.mp hp).elim (G.primesP p) (G.primesS p)
   obtain ⟨t,ht,e,dis⟩ := split_numerator_primes (vertexNum a) ha G.P G.S G.disPS primes
   have eq : primeBlock G.P (vertexNum a).factorization = G.dplus :=
-    Finset.prod_congr rfl fun p hp => by rw [vertexVal_num_factor _ (G.primesP p hp),h.1 p hp]
+    Finset.prod_congr rfl fun p hp => by rw [zz0z _ (G.primesP p hp),h.1 p hp]
   rw [eq] at e
-  have base := mul_pos G.positive.1 (primeBlock_pos _ G.primesS (vertexNum a).factorization)
+  have base := mul_pos G.positive.1 (zz03 _ G.primesS (vertexNum a).factorization)
   have val : G.numRest a=t := by
     change vertexNum a/(G.dplus*G.part a) = t
     conv_lhs => lhs; rw [e]
@@ -9235,22 +8968,22 @@ theorem den_factors {G : VertexPrimeData} {a : ℝ} (h : G.Fits a) :
   have d : G.dminus ∣ vertexDen a := by
     apply (Nat.factorization_le_iff_dvd G.positive.2.1.ne' hd.ne').mp
     intro p
-    simp only [dminus,Nat.factorization_mul (primeBlock_pos _ G.primesP _).ne' (primeBlock_pos _ G.primesT _).ne',
-      Finsupp.add_apply,primeBlock_factorization _ G.primesP,primeBlock_factorization _ G.primesT]
+    simp only [dminus,Nat.factorization_mul (zz03 _ G.primesP _).ne' (zz03 _ G.primesT _).ne',
+      Finsupp.add_apply,zz02 _ G.primesP,zz02 _ G.primesT]
     by_cases hp : p∈G.P
-    · simp [hp,Finset.disjoint_left.mp G.disPT hp,vertexVal_den_factor _ (G.primesP p hp),h.1 p hp]
+    · simp [hp,Finset.disjoint_left.mp G.disPT hp,zz10 _ (G.primesP p hp),h.1 p hp]
     by_cases ht : p∈G.T
     · simpa [hp,ht] using h.2.1 p ht
     · simp [hp,ht]
   refine ⟨(Nat.mul_div_cancel' d).symm,Nat.div_pos (Nat.le_of_dvd hd d) G.positive.2.1,Finset.disjoint_left.mpr ?_⟩
   intro p hd' hp
-  have e := (vertexVal_parts a (G.primesS p hp)).2
+  have e := (zz0f a (G.primesS p hp)).2
   have pos := (G.primesS p hp).factorization_pos_of_dvd hd.ne' (Nat.dvd_of_mem_primeFactors hd')
   have := G.kpos p hp
   have := h.2.2 p hp
   omega
 
-theorem offset_properties {G : VertexPrimeData} {a : ℝ} (h : G.Fits a) :
+theorem zz15 {G : VertexPrimeData} {a : ℝ} (h : G.Fits a) :
     G.part a * primeSubsetProduct (G.minus a) = G.N * primeSubsetProduct (G.plus a) ∧
     G.plus a ⊆ G.S \ G.minus a ∧ primeSubsetProduct (G.S \ G.minus a) ∣ G.part a := by
   refine ⟨positive_center_factorization _ G.primesS _ G.kpos a h.2.2,?_,?_⟩
@@ -9259,17 +8992,17 @@ theorem offset_properties {G : VertexPrimeData} {a : ℝ} (h : G.Fits a) :
     refine Finset.mem_sdiff.mpr ⟨hs,fun h' => ?_⟩
     have := (Finset.mem_filter.mp (show p∈G.minus a from h')).2
     omega
-  · apply (Nat.factorization_le_iff_dvd (primeSubsetProduct_pos G.primesS Finset.sdiff_subset).ne'
-      (primeBlock_pos _ G.primesS _).ne').mp
+  · apply (Nat.factorization_le_iff_dvd (zz04 G.primesS Finset.sdiff_subset).ne'
+      (zz03 _ G.primesS _).ne').mp
     intro p
-    rw [primeSubsetProduct_exp (fun p (hp:p∈G.S \ G.minus a) => G.primesS p (Finset.mem_sdiff.mp hp).1),
-      primeBlock_factorization _ G.primesS]
+    rw [zz0d (fun p (hp:p∈G.S \ G.minus a) => G.primesS p (Finset.mem_sdiff.mp hp).1),
+      zz02 _ G.primesS]
     by_cases hp : p∈G.S \ G.minus a
     · obtain ⟨hs,hm⟩ := Finset.mem_sdiff.mp hp
       have neq : vertexVal p a≠G.k p-1 := fun e => hm (Finset.mem_filter.mpr ⟨hs,e⟩)
       have := h.2.2 p hs
       have := G.kpos p hs
-      have := (vertexVal_parts a (G.primesS p hs)).1
+      have := (zz0f a (G.primesS p hs)).1
       simp only [if_pos hp,if_pos hs]; omega
     · simp [hp]
 end VertexPrimeData
@@ -9286,7 +9019,7 @@ theorem num_identity {G : VertexPrimeData} {a : ℝ} (ha : 0 < vertexNum a) (h :
     vertexNum a*primeSubsetProduct (G.minus a) =
       G.dplus*G.N*primeSubsetProduct (G.plus a)*G.numRest a := by
   have e := (G.num_factors ha h).1
-  have e' := (G.offset_properties h).1
+  have e' := (G.zz15 h).1
   calc
     _ = G.dplus*(G.part a*primeSubsetProduct (G.minus a))*G.numRest a := by
       conv_lhs => lhs; rw [e]
@@ -9295,17 +9028,17 @@ theorem num_identity {G : VertexPrimeData} {a : ℝ} (ha : 0 < vertexNum a) (h :
 
 private theorem same_fiber_factor {G : VertexPrimeData} {a b : ℝ} (ha : G.Fits a) (hb : G.Fits b)
     (sm : G.minus a=G.minus b) (sp : G.plus a=G.plus b) : G.part a=G.part b := by
-  have e := (G.offset_properties ha).1
-  rw [sm,sp,← (G.offset_properties hb).1] at e
-  exact Nat.eq_of_mul_eq_mul_right (primeSubsetProduct_pos G.primesS (Finset.filter_subset ..)) e
+  have e := (G.zz15 ha).1
+  rw [sm,sp,← (G.zz15 hb).1] at e
+  exact Nat.eq_of_mul_eq_mul_right (zz04 G.primesS (Finset.filter_subset ..)) e
 
 private theorem same_fiber_primitive {G : VertexPrimeData} {V : Finset ℝ} {x a b : ℝ}
     (prim : primitiveNumerators V) (av : a∈V) (bv : b∈V) (ra : rationalVertex x a)
     (rb : rationalVertex x b) (ha : G.Fits a) (hb : G.Fits b)
     (sm : G.minus a=G.minus b) (sp : G.plus a=G.plus b) (sd : G.denRest a=G.denRest b)
     (dvd : G.numRest a ∣ G.numRest b) : a=b := by
-  obtain ⟨ap,aq,eqA,_,_⟩ := reduced_vertex_height ra
-  obtain ⟨bp,bq,eqB,_,_⟩ := reduced_vertex_height rb
+  obtain ⟨ap,aq,eqA,_,_⟩ := zz07 ra
+  obtain ⟨bp,bq,eqB,_,_⟩ := zz07 rb
   have eqQ : vertexDen a = vertexDen b := by
     rw [(G.den_factors ha).1,(G.den_factors hb).1,sd]
   have nA := (G.num_factors ap ha).1
@@ -9317,17 +9050,17 @@ private theorem same_fiber_primitive {G : VertexPrimeData} {V : Finset ℝ} {x a
     rw [e]
     exact mul_dvd_mul (dvd_refl _) dvd
   rw [eqQ] at eqA
-  have dna := vertex_reduced a
+  have dna := zz0y a
   rw [eqQ] at dna
   have denpos : (vertexDen b:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr bq.ne'
   have A := (eq_div_iff denpos).mpr eqA
   have B := (eq_div_iff denpos).mpr eqB
-  have eqN := prim _ _ _ bq dna (vertex_reduced b) (A ▸ av) (B ▸ bv) d
+  have eqN := prim _ _ _ bq dna (zz0y b) (A ▸ av) (B ▸ bv) d
   exact A.trans ((congrArg (fun n : ℕ => (n:ℝ)/(vertexDen b:ℝ)) eqN).trans B.symm)
 
 private theorem coprime_prime_product {n : ℕ} {P : Finset ℕ} (pr : ∀ p ∈ P,p.Prime)
     (dis : Disjoint n.primeFactors P) (hn : 0<n) : n.Coprime (primeSubsetProduct P) :=
-  (Nat.disjoint_primeFactors hn.ne' (primeSubsetProduct_pos pr (Finset.Subset.refl P)).ne').mp
+  (Nat.disjoint_primeFactors hn.ne' (zz04 pr (Finset.Subset.refl P)).ne').mp
     (by simpa only [primeSubsetProduct,Nat.primeFactors_prod pr] using dis)
 
 /-- Sum of the two outside weights over vertices once the product of the
@@ -9354,8 +9087,8 @@ theorem vertex_weight_bound :
   let g := fun a => 1/a*tailWeight z (G.numRest a)*tailWeight z (G.denRest a)
   let Q := (G.dplus:ℝ)*G.N
   let K := (G.dminus:ℝ)*Y
-  have nn n := zero_le_one.trans (tailWeight_one_le hz n)
-  have mp D : 0 < m D := primeSubsetProduct_pos G.primesS Finset.sdiff_subset
+  have nn n := zero_le_one.trans (zz05 hz n)
+  have mp D : 0 < m D := zz04 G.primesS Finset.sdiff_subset
   have vd {a D} (h:a∈Vd D) := Finset.mem_filter.mp h
   have vq {a D q} (h:a∈Vq D q) := Finset.mem_filter.mp h
   have va {a D q A} (h:a∈Va D q A) := Finset.mem_filter.mp h
@@ -9367,22 +9100,22 @@ theorem vertex_weight_bound :
       (m (G.minus a):ℝ) ≤ x ∧ (G.numRest a:ℝ) ≤ x ∧ 0 < G.numRest a ∧
       (G.numRest a).Coprime (m (G.minus a)*J) ∧ G.denRest a∈I (G.minus a) := by
     obtain ⟨ra,hit,jd,cap⟩ := hyp a h
-    obtain ⟨ap,qp,_,height,_⟩ := reduced_vertex_height ra
+    obtain ⟨ap,qp,_,height,_⟩ := zz07 ra
     obtain ⟨na,nt,tdis⟩ := G.num_factors ap hit
     obtain ⟨qa,qt,qdis⟩ := G.den_factors hit
     have ndiv : G.numRest a ∣ vertexNum a := ⟨_,by rw [mul_comm (G.numRest a)]; exact na⟩
     have qdiv : G.denRest a ∣ vertexDen a := ⟨_,by rw [mul_comm (G.denRest a)]; exact qa⟩
     have partdiv : G.part a ∣ vertexNum a :=
       (dvd_mul_left ..).trans (show G.dplus*G.part a ∣ vertexNum a from ⟨_,na⟩)
-    have mdiv := (G.offset_properties hit).2.2.trans partdiv
+    have mdiv := (G.zz15 hit).2.2.trans partdiv
     have cpr (s : ℕ) (hs : Disjoint s.primeFactors G.S) (pos : 0<s) : s.Coprime (m (G.minus a)) :=
       coprime_prime_product (fun p hp => G.primesS p (Finset.mem_sdiff.mp hp).1)
         (hs.mono_right Finset.sdiff_subset) pos
     have qcop := (cpr _ qdis qp).coprime_dvd_left qdiv
     have tcop := cpr _ (tdis.mono_right Finset.subset_union_right) nt
-    have jb := ((vertex_reduced a).coprime_dvd_left ndiv).coprime_dvd_right jd
+    have jb := ((zz0y a).coprime_dvd_left ndiv).coprime_dvd_right jd
     have dpos : 0 < (d (G.minus a):ℝ) := Nat.cast_pos.mpr
-      (primeSubsetProduct_pos G.primesS (Finset.filter_subset ..))
+      (zz04 G.primesS (Finset.filter_subset ..))
     refine ⟨(by exact_mod_cast Nat.le_of_dvd ap mdiv : (m (G.minus a):ℝ)≤vertexNum a).trans height,
       (by exact_mod_cast Nat.le_of_dvd ap ndiv : (G.numRest a:ℝ)≤vertexNum a).trans height,
       nt,tcop.mul_right jb,Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨qt,?_⟩,qcop⟩⟩
@@ -9392,7 +9125,7 @@ theorem vertex_weight_bound :
   have inA {a D q} (h:a∈Vq D q) : G.plus a∈(G.S \ D).powerset := by
     obtain ⟨v,e⟩ := vd (vq h).1
     rw [← e]
-    exact Finset.mem_powerset.mpr (G.offset_properties (hyp a v).2.1).2.1
+    exact Finset.mem_powerset.mpr (G.zz15 (hyp a v).2.1).2.1
   have cf := count G.S G.primesS x Y z J hx hY hz hJ F
     (fun D _ => (coprime_prime_product (fun p hp => G.primesS p (Finset.mem_sdiff.mp hp).1)
       (disJ.mono_right Finset.sdiff_subset) hJ).symm) (by
@@ -9401,7 +9134,7 @@ theorem vertex_weight_bound :
       obtain ⟨a,ha,_⟩ := Finset.mem_image.mp hn
       have v := base ha
       have r := hyp a v
-      have hj := ((by exact_mod_cast Nat.le_of_dvd (reduced_vertex_height r.1).2.1 r.2.2.1 : (J:ℝ)≤vertexDen a)).trans (reduced_vertex_height r.1).2.2.2.2
+      have hj := ((by exact_mod_cast Nat.le_of_dvd (zz07 r.1).2.1 r.2.2.1 : (J:ℝ)≤vertexDen a)).trans (zz07 r.1).2.2.2.2
       rw [← (vd (vq (va ha).1).1).2,pow_two]
       exact mul_le_mul (arith a v).1 hj (Nat.cast_nonneg _) hxpos) (by
       intro D _ A _ q _
@@ -9423,7 +9156,7 @@ theorem vertex_weight_bound :
       Q*g a ≤ K * (tailWeight z (d (G.minus a)) * (tailWeight z (G.denRest a) *
         (f (G.plus a)*(tailWeight z (G.numRest a)/G.numRest a)))) := by
     obtain ⟨ra,hit,jd,cap⟩ := hyp a h
-    obtain ⟨np,dp,repr,_,_⟩ := reduced_vertex_height ra
+    obtain ⟨np,dp,repr,_,_⟩ := zz07 ra
     have scale : (G.dplus:ℝ)*G.N*(d (G.plus a):ℝ)*G.numRest a =
         a*((G.dminus:ℝ)*G.denRest a)*(d (G.minus a):ℝ) := by
       have eq := G.num_identity np hit
@@ -9434,10 +9167,10 @@ theorem vertex_weight_bound :
     have factor : 1/(d (G.plus a):ℝ) ≤ f (G.plus a) := by
       dsimp only [d,f,primeSubsetProduct]
       rw [Nat.cast_prod,Finset.prod_div_distrib]
-      exact div_le_div_of_nonneg_right (Finset.one_le_prod fun p _ => tailWeight_one_le hz p)
+      exact div_le_div_of_nonneg_right (Finset.one_le_prod fun p _ => zz05 hz p)
         (Finset.prod_nonneg fun _ _ => Nat.cast_nonneg _)
     have ap : 0 < a := zero_lt_one.trans_le ra.1
-    have fp : 0 < (d (G.plus a):ℝ) := Nat.cast_pos.mpr (primeSubsetProduct_pos G.primesS (Finset.filter_subset ..))
+    have fp : 0 < (d (G.plus a):ℝ) := Nat.cast_pos.mpr (zz04 G.primesS (Finset.filter_subset ..))
     have tp : 0 < (G.numRest a:ℝ) := Nat.cast_pos.mpr (arith a h).2.2.1
     have val : Q*(1/a) ≤ K*(1/(d (G.plus a):ℝ))*(1/(G.numRest a:ℝ)) := by
       dsimp only [Q,K]; field_simp
@@ -9445,7 +9178,7 @@ theorem vertex_weight_bound :
     have bound := mul_le_mul_of_nonneg_right val (mul_nonneg (nn (G.numRest a)) (nn (G.denRest a)))
     have fpos : 0 ≤ f (G.plus a) := (one_div_pos.mpr fp).le.trans factor
     have bound' := mul_le_mul_of_nonneg_left factor (show 0 ≤ K*(tailWeight z (G.numRest a)/G.numRest a)*tailWeight z (G.denRest a) by positivity [nn (G.numRest a),nn (G.denRest a)])
-    have b' := le_mul_of_one_le_right (show 0 ≤ K*(tailWeight z (G.denRest a)*(f (G.plus a)*(tailWeight z (G.numRest a)/G.numRest a))) by positivity [nn (G.denRest a),nn (G.numRest a),fpos]) (tailWeight_one_le hz (d (G.minus a)))
+    have b' := le_mul_of_one_le_right (show 0 ≤ K*(tailWeight z (G.denRest a)*(f (G.plus a)*(tailWeight z (G.numRest a)/G.numRest a))) by positivity [nn (G.denRest a),nn (G.numRest a),fpos]) (zz05 hz (d (G.minus a)))
     dsimp only [g]
     simp only [div_eq_mul_inv,one_mul] at bound bound' b' ⊢
     linarith only [bound,bound',b']
@@ -9478,7 +9211,7 @@ theorem vertex_weight_bound :
   rw [← Finset.mul_sum,← Finset.mul_sum] at b
   change Q*∑ a ∈ V,g a ≤ K*∑ a ∈ V,cost (G.minus a) (G.denRest a) (G.plus a) (G.numRest a) at b
   rw [← sumeq] at b
-  have fin := mul_le_mul_of_nonneg_right b (modulusRatio_pos J).le
+  have fin := mul_le_mul_of_nonneg_right b (zz06 J).le
   have cfin := mul_le_mul_of_nonneg_left cf kp
   change (∑ a ∈ V,g a)*(Q*modulusRatio J) ≤ _
   dsimp only [K] at fin cfin
@@ -9500,8 +9233,8 @@ def sideData (G : ExactRationalGCDGraph R) (k : ℕ → ℤ) (j : ℕ → Fin 3)
   T := G.residual.filter (fun p => k p<0)
   S := G.residual.filter (fun p => 0<k p)
   primesP := G.primes
-  primesT := fun _ h => prime_of_residual (Finset.mem_filter.mp h).1
-  primesS := fun _ h => prime_of_residual (Finset.mem_filter.mp h).1
+  primesT := fun _ h => zz0a (Finset.mem_filter.mp h).1
+  primesS := fun _ h => zz0a (Finset.mem_filter.mp h).1
   disPT := Finset.disjoint_left.mpr fun _ hp h => (mem_residualPrimes.mp (Finset.mem_filter.mp h).1).2 hp
   disPS := Finset.disjoint_left.mpr fun _ hp h => (mem_residualPrimes.mp (Finset.mem_filter.mp h).1).2 hp
   disTS := Finset.disjoint_left.mpr fun _ h h' => (Finset.mem_filter.mp h).2.not_gt (Finset.mem_filter.mp h').2
@@ -9526,11 +9259,11 @@ def centralJ (G : ExactRationalGCDGraph R) (k : ℕ → ℤ) (j : ℕ → Fin 3)
 def newFactor (G : ExactRationalGCDGraph R) (k : ℕ → ℤ) (j : ℕ → Fin 3) :=
   G.factor*∏ p ∈ G.residual.filter (fun p => k p<0), if j p=0 then 1 else (p:ℝ)
 
-private theorem gcd_constants_pos (G : ExactRationalGCDGraph R) (k : ℕ → ℤ) (j : ℕ → Fin 3) :
+private theorem zz2a (G : ExactRationalGCDGraph R) (k : ℕ → ℤ) (j : ℕ → Fin 3) :
     0<G.commonNum ∧ 0<G.commonDen k j ∧ 0<G.centralJ k j := by
   let A := G.sideData k j true
-  exact ⟨primeBlock_pos _ G.primes _,mul_pos (primeBlock_pos _ G.primes _) (primeBlock_pos _ A.primesT _),
-    primeSubsetProduct_pos A.primesT (Finset.filter_subset ..)⟩
+  exact ⟨zz03 _ G.primes _,mul_pos (zz03 _ G.primes _) (zz03 _ A.primesT _),
+    zz04 A.primesT (Finset.filter_subset ..)⟩
 
 theorem centralJ_aux (G : ExactRationalGCDGraph R) (k : ℕ → ℤ) (j : ℕ → Fin 3) (b : Bool) :
     let A := G.sideData k j b
@@ -9540,10 +9273,10 @@ theorem centralJ_aux (G : ExactRationalGCDGraph R) (k : ℕ → ℤ) (j : ℕ �
   have pr p (h:p∈T) := A.primesT p (Finset.mem_filter.mp h).1
   constructor
   · apply dvd_trans _ (dvd_mul_left ..)
-    apply (Nat.factorization_le_iff_dvd (G.gcd_constants_pos k j).2.2.ne' (primeBlock_pos _ A.primesT A.d).ne').mp
+    apply (Nat.factorization_le_iff_dvd (G.zz2a k j).2.2.ne' (zz03 _ A.primesT A.d).ne').mp
     intro p
     change (primeSubsetProduct T).factorization p ≤ (primeBlock A.T A.d).factorization p
-    rw [primeSubsetProduct_exp pr,primeBlock_factorization _ A.primesT]
+    rw [zz0d pr,zz02 _ A.primesT]
     by_cases h : p∈T
     · obtain ⟨ht,hj⟩ := Finset.mem_filter.mp h
       have hk := (Finset.mem_filter.mp (show p∈G.residual.filter (fun p => k p<0) from ht)).2
@@ -9603,10 +9336,10 @@ noncomputable section
 private theorem gcd_primeBlock (P : Finset ℕ) (pr : ∀ p∈P,p.Prime) (f g h : ℕ → ℕ)
     (cell : ∀ p∈P,min (f p) (g p)=h p) :
     (primeBlock P f).gcd (primeBlock P g)=primeBlock P h := by
-  apply Nat.eq_of_factorization_eq (Nat.gcd_ne_zero_left (primeBlock_pos _ pr _).ne') (primeBlock_pos _ pr _).ne'
+  apply Nat.eq_of_factorization_eq (Nat.gcd_ne_zero_left (zz03 _ pr _).ne') (zz03 _ pr _).ne'
   intro p
-  rw [Nat.factorization_gcd (primeBlock_pos _ pr _).ne' (primeBlock_pos _ pr _).ne',Finsupp.inf_apply,
-    primeBlock_factorization P pr,primeBlock_factorization P pr,primeBlock_factorization P pr]
+  rw [Nat.factorization_gcd (zz03 _ pr _).ne' (zz03 _ pr _).ne',Finsupp.inf_apply,
+    zz02 P pr,zz02 P pr,zz02 P pr]
   by_cases hp : p∈P <;> simp [hp,cell p]
 
 namespace ExactRationalGCDGraph
@@ -9644,18 +9377,18 @@ theorem edge_gcd_identities (G : ExactRationalGCDGraph R) {k : ℕ → ℤ} {j :
       G.commonNum*A.N ∧ (vertexDen a).gcd (vertexDen b) = G.commonDen k j := by
   intro A B
   obtain ⟨fa,fb⟩ := G.edge_fits ha hb cross recD
-  obtain ⟨ap,aq,_,_,_⟩ := reduced_vertex_height ra
-  obtain ⟨bp,bq,_,_,_⟩ := reduced_vertex_height rb
+  obtain ⟨ap,aq,_,_,_⟩ := zz07 ra
+  obtain ⟨bp,bq,_,_,_⟩ := zz07 rb
   have residual {p} (h : p∈commonPrimes a b) (fresh : p∉G.P) : p∈G.residual :=
     mem_residualPrimes.mpr ⟨⟨a,ha,b,hb,edge,h⟩,fresh⟩
   have leftnum p (h:p∈G.P) : (vertexNum a).factorization p=(G.f p).toNat := by
-    rw [vertexVal_num_factor _ (G.primes p h),(G.levels p h).1 a ha]
+    rw [zz0z _ (G.primes p h),(G.levels p h).1 a ha]
   have rightnum p (h:p∈G.P) : (vertexNum b).factorization p=(G.g p).toNat := by
-    rw [vertexVal_num_factor _ (G.primes p h),(G.levels p h).2 b hb]
+    rw [zz0z _ (G.primes p h),(G.levels p h).2 b hb]
   have leftden p (h:p∈G.P) : (vertexDen a).factorization p=(-G.f p).toNat := by
-    rw [vertexVal_den_factor _ (G.primes p h),(G.levels p h).1 a ha]
+    rw [zz10 _ (G.primes p h),(G.levels p h).1 a ha]
   have rightden p (h:p∈G.P) : (vertexDen b).factorization p=(-G.g p).toNat := by
-    rw [vertexVal_den_factor _ (G.primes p h),(G.levels p h).2 b hb]
+    rw [zz10 _ (G.primes p h),(G.levels p h).2 b hb]
   have coverNum p (hp:p∈(vertexNum a).primeFactors ∩ (vertexNum b).primeFactors) : p∈G.P ∪ A.S := by
     by_cases h:p∈G.P
     · exact Finset.mem_union_left _ h
@@ -9663,7 +9396,7 @@ theorem edge_gcd_identities (G : ExactRationalGCDGraph R) {k : ℕ → ℤ} {j :
     refine Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨r,?_⟩)
     by_contra! le
     have zero := (recD p (Finset.mem_filter.mpr ⟨r,lt_of_le_of_ne le (nonzero p r)⟩)).1
-    exact ((prime_of_residual r).factorization_pos_of_dvd ap.ne'
+    exact ((zz0a r).factorization_pos_of_dvd ap.ne'
       (Nat.dvd_of_mem_primeFactors (Finset.mem_inter.mp hp).1)).ne' zero
   have coverDen p (hp:p∈(vertexDen a).primeFactors ∩ (vertexDen b).primeFactors) : p∈G.P ∪ A.T := by
     by_cases h:p∈G.P
@@ -9700,8 +9433,8 @@ theorem edge_offset_bracket (G : ExactRationalGCDGraph R) {k : ℕ → ℤ} {j :
   obtain ⟨fa,fb⟩ := G.edge_fits ha hb cross recD
   have bracket := reduced_vertex_bracket ra rb ht cop eq
   have nd : (0:ℝ) < ↑((vertexNum a).gcd (vertexNum b)) := Nat.cast_pos.mpr
-    (Nat.gcd_pos_of_pos_left _ (reduced_vertex_height ra).1)
-  have dd : (0:ℝ) < ↑(G.commonDen k j) := Nat.cast_pos.mpr (G.gcd_constants_pos k j).2.1
+    (Nat.gcd_pos_of_pos_left _ (zz07 ra).1)
+  have dd : (0:ℝ) < ↑(G.commonDen k j) := Nat.cast_pos.mpr (G.zz2a k j).2.1
   rw [den] at bracket
   have br := (div_eq_iff (by positivity : (↑((vertexNum a).gcd (vertexNum b)):ℝ)*G.commonDen k j ≠ 0)).mp bracket.symm
   have n : (↑((vertexNum a).gcd (vertexNum b)):ℝ)*primeSubsetProduct (A.minus a)*primeSubsetProduct (B.minus b)=
@@ -9725,20 +9458,20 @@ private theorem outside_exponents (A : VertexPrimeData) {x v : ℝ} (rv : ration
     (fit : A.Fits v) {p : ℕ} (hp : p∉A.P) (ht : p∉A.T) (hs : p∉A.S) :
     (vertexNum v).factorization p = (A.numRest v).factorization p ∧
       (vertexDen v).factorization p = (A.denRest v).factorization p := by
-  have ⟨e,nt,_⟩ := A.num_factors (reduced_vertex_height rv).1 fit
+  have ⟨e,nt,_⟩ := A.num_factors (zz07 rv).1 fit
   obtain ⟨d,qt,_⟩ := A.den_factors fit
   have ep := congrArg (fun n : ℕ => n.factorization p) e
   have dp := congrArg (fun n : ℕ => n.factorization p) d
   change (vertexNum v).factorization p = (A.dplus*A.part v*A.numRest v).factorization p at ep
   change (vertexDen v).factorization p = (A.dminus*A.denRest v).factorization p at dp
-  have ap := primeBlock_pos _ A.primesP (fun p => (A.f p).toNat)
-  have bp := primeBlock_pos _ A.primesS (vertexNum v).factorization
+  have ap := zz03 _ A.primesP (fun p => (A.f p).toNat)
+  have bp := zz03 _ A.primesS (vertexNum v).factorization
   simp only [VertexPrimeData.dplus,VertexPrimeData.part,Nat.factorization_mul (mul_pos ap bp).ne' nt.ne',
-    Nat.factorization_mul ap.ne' bp.ne',Finsupp.add_apply,primeBlock_factorization _ A.primesP,
-    primeBlock_factorization _ A.primesS,if_neg hp,if_neg hs,zero_add] at ep
+    Nat.factorization_mul ap.ne' bp.ne',Finsupp.add_apply,zz02 _ A.primesP,
+    zz02 _ A.primesS,if_neg hp,if_neg hs,zero_add] at ep
   rw [Nat.factorization_mul A.positive.2.1.ne' qt.ne',Finsupp.add_apply] at dp
-  simp only [VertexPrimeData.dminus,Nat.factorization_mul (primeBlock_pos _ A.primesP _).ne' (primeBlock_pos _ A.primesT _).ne',
-    Finsupp.add_apply,primeBlock_factorization _ A.primesP,primeBlock_factorization _ A.primesT,if_neg hp,if_neg ht,zero_add] at dp
+  simp only [VertexPrimeData.dminus,Nat.factorization_mul (zz03 _ A.primesP _).ne' (zz03 _ A.primesT _).ne',
+    Finsupp.add_apply,zz02 _ A.primesP,zz02 _ A.primesT,if_neg hp,if_neg ht,zero_add] at dp
   exact ⟨ep,dp⟩
 
 private theorem pay_vertex_edge {R : ℝ → ℝ → Prop} (G : ExactRationalGCDGraph R)
@@ -9774,8 +9507,8 @@ private theorem pay_vertex_edge {R : ℝ → ℝ → Prop} (G : ExactRationalGCD
       Finsupp.notMem_support_iff.mp (by simpa using h)
     have e1 := outside_exponents A ra fitA nP nT nS
     have e2 := outside_exponents B rb fitB nP nT nS
-    obtain ⟨x1,y1⟩ := vertexVal_parts a pp
-    obtain ⟨x2,y2⟩ := vertexVal_parts b pp
+    obtain ⟨x1,y1⟩ := zz0f a pp
+    obtain ⟨x2,y2⟩ := zz0f b pp
     simp only [zero na,zero qa,zero nb,zero qb] at e1 e2
     omega
   · simpa only [primeReciprocalTail,F,Finset.filter_filter,and_comm] using tail
@@ -9845,14 +9578,14 @@ private theorem terminal_cubic_bound {R : ℝ → ℝ → Prop} (G : ExactRation
   let Z := y*g*A.N/((A.dminus:ℝ)*B.dminus)
   have hpA := A.positive
   have hpB := B.positive
-  have pp := G.gcd_constants_pos k j
+  have pp := G.zz2a k j
   have gp : 0<g := mul_pos (Nat.cast_pos.mpr pp.1) (Nat.cast_pos.mpr pp.2.1)
   have mpos : 0<M := G.bonus_pos N (Real.exp_pos _)
   have jp : 0<J := pp.2.2
   have total : 0 < (A.dminus:ℝ)*B.dminus := by positivity [hpA.2.1,hpB.2.1]
   have zp : 0<Z := by dsimp [Z]; positivity [hpA.2.2,hy]
   have fp : 0<F := mul_pos G.factor_pos (Finset.prod_pos fun p hp => by
-    have ppos := (prime_of_residual (Finset.mem_filter.mp hp).1).pos
+    have ppos := (zz0a (Finset.mem_filter.mp hp).1).pos
     split <;> positivity)
   have info a (ha:a∈V) b (hb:b∈W) (e:R a b) :
       A.Fits a ∧ B.Fits b ∧ 1≤f a ∧ 1≤h b ∧ Z<f a*h b ∧ f a*h b≤2*Z ∧
@@ -9866,7 +9599,7 @@ private theorem terminal_cubic_bound {R : ℝ → ℝ → Prop} (G : ExactRation
     have bracket := G.edge_offset_bracket hk (hV ha) (hW hb) e ra rb cr recD tp cp eq
     change (t:ℝ)/b*g*A.N = (A.dminus:ℝ)*B.dminus*f a*h b at bracket
     have offset {L : VertexPrimeData} {v} (fit : L.Fits v) : 0 < ExactRationalGCDGraph.offsetSize L v :=
-      Nat.mul_pos (L.den_factors fit).2.1 (primeSubsetProduct_pos L.primesS (Finset.filter_subset ..))
+      Nat.mul_pos (L.den_factors fit).2.1 (zz04 L.primesS (Finset.filter_subset ..))
     have factor : 0<g*(A.N:ℝ) := by positivity [hpA.2.2]
     have oneA : (1:ℝ) ≤ (ExactRationalGCDGraph.offsetSize A a:ℝ) := by exact_mod_cast (show 1 ≤ ExactRationalGCDGraph.offsetSize A a from offset fa)
     have oneB : (1:ℝ) ≤ (ExactRationalGCDGraph.offsetSize B b:ℝ) := by exact_mod_cast (show 1 ≤ ExactRationalGCDGraph.offsetSize B b from offset fb)
@@ -9879,7 +9612,7 @@ private theorem terminal_cubic_bound {R : ℝ → ℝ → Prop} (G : ExactRation
       linarith only [bracket,mul_le_mul_of_nonneg_right bu factor.le]
   obtain ⟨b₀,hb₀,U,u,T,t,root,meet,cube⟩ := cubic_common_neighbor (fun a ha => G.posU a (hV ha))
     (fun b hb => G.posW b (hW hb)) ep maximal
-  obtain ⟨vpos,wpos⟩ := mass_pos_of_edgeMass_pos (fun a ha => G.posU a (hV ha)) (fun b hb => G.posW b (hW hb)) ep
+  obtain ⟨vpos,wpos⟩ := zz01 (fun a ha => G.posU a (hV ha)) (fun b hb => G.posW b (hW hb)) ep
   have baseQ : 0 < gcdQuality 3 (inducedEdgeMass R V W) (reciprocalMass V) (reciprocalMass W) 1 :=
     mul_pos (div_pos (Real.rpow_pos_of_pos ep _) (Real.rpow_pos_of_pos (mul_pos vpos wpos) _)) zero_lt_one
   have rootU : U.Nonempty := by
@@ -9919,7 +9652,7 @@ private theorem terminal_cubic_bound {R : ℝ → ℝ → Prop} (G : ExactRation
   have right := vc B T x Y z J hx Y1 hz jp (G.centralJ_aux k j false).2 (restrict (t.trans hW) primW)
     (ctx B Y (fun b hb => ratW b (hW (t hb))) (G.centralJ_aux k j false).1 by')
   have Wnon : 0≤W' := Finset.sum_nonneg fun b hb => by
-    positivity [G.posW b (hW (t hb)),tailWeight_one_le hz (B.numRest b),tailWeight_one_le hz (B.denRest b)]
+    positivity [G.posW b (hW (t hb)),zz05 hz (B.numRest b),zz05 hz (B.denRest b)]
   have charge : Real.exp (4*z)*inducedEdgeMass R U T ≤ H*M*L*W' := by
     dsimp only [inducedEdgeMass,L,W']
     simp only [Finset.mul_sum,Finset.sum_mul,mul_ite,mul_zero]
@@ -9935,8 +9668,8 @@ private theorem terminal_cubic_bound {R : ℝ → ℝ → Prop} (G : ExactRation
       simpa only [wA,wB,mul_assoc,mul_comm,mul_left_comm] using
         mul_le_mul_of_nonneg_right pay (show 0≤1/a*(1/b) by positivity)
     · have hh : 0 ≤ H := (Real.exp_pos _).le
-      positivity [tailWeight_one_le hz (A.numRest a),tailWeight_one_le hz (A.denRest a),
-        tailWeight_one_le hz (B.numRest b),tailWeight_one_le hz (B.denRest b)]
+      positivity [zz05 hz (A.numRest a),zz05 hz (A.denRest a),
+        zz05 hz (B.numRest b),zz05 hz (B.denRest b)]
   have qsum : C*M*q ≤ (Real.exp 3*(modulusRatio J)^2)*((3/2)*inducedEdgeMass R U T*F) := by
     apply (q0.trans quality).trans
     apply mul_le_mul_of_nonneg_left _ (by positivity)
@@ -9947,7 +9680,7 @@ private theorem terminal_cubic_bound {R : ℝ → ℝ → Prop} (G : ExactRation
     field_simp [bhp.ne',(Nat.cast_ne_zero.mpr hpA.2.1.ne' : (A.dminus:ℝ)≠0),(Nat.cast_ne_zero.mpr hpB.2.1.ne' : (B.dminus:ℝ)≠0)]
     ring
   exact scalar_edge_estimate cp mpos (Nat.cast_pos.mpr hpA.1) (Nat.cast_pos.mpr hpB.1) (Nat.cast_pos.mpr hpA.2.1)
-    (Nat.cast_pos.mpr hpB.2.1) (Nat.cast_pos.mpr hpA.2.2) (modulusRatio_pos J) fp (Real.exp_pos _).le hK
+    (Nat.cast_pos.mpr hpB.2.1) (Nat.cast_pos.mpr hpA.2.2) (zz06 J) fp (Real.exp_pos _).le hK
     (Real.log_nonneg (by linarith)) Wnon
     qsum charge left right (G.factor_identity k j) size
 
@@ -9967,7 +9700,7 @@ theorem rationalThirdWeightEstimate : RationalThirdWeightEstimate := by
   intro x y z hx hy hz U W ru rw pu pw R edge
   have hu a (h:a∈U) := zero_lt_one.trans_le (ru a h).1
   have hw b (h:b∈W) := zero_lt_one.trans_le (rw b h).1
-  have E := edgeMass_nonneg_of_positive R hu hw
+  have E := zz08 R hu hw
   rcases eq_or_lt_of_le E with zero|ep
   · rw [← zero,zero_pow (by decide : 3≠0)]
     positivity
@@ -9978,7 +9711,7 @@ theorem rationalThirdWeightEstimate : RationalThirdWeightEstimate := by
     (fun m n q hq hm hn ha hb => pu m n q hq hm hn (v ha) (v hb))
     (fun m n q hq hm hn ha hb => pw m n q hq hm hn (w ha) (w hb))
     (fun a ha b hb e => edge a (v ha) b (w hb) (sub a b e))
-  obtain ⟨up,wp⟩ := mass_pos_of_edgeMass_pos hu hw ep
+  obtain ⟨up,wp⟩ := zz01 hu hw ep
   simp only [gcdQuality,show (3:ℝ)-1=2 by norm_num,Real.rpow_ofNat,mul_one] at bound
   exact (div_le_iff₀ (sq_pos_of_pos (mul_pos up wp))).mp bound
 
@@ -9986,4 +9719,4 @@ end
 end OMA.KLL
 
 theorem OMA.solution : type_of% @Erdos143.erdos_143.parts.i :=
-  OMA.solution_of_rationalThirdWeight OMA.KLL.rationalThirdWeightEstimate
+  OMA.zz0x OMA.KLL.rationalThirdWeightEstimate

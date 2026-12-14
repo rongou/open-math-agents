@@ -24,9 +24,9 @@ namespace Mse2937341
 
 open scoped Classical
 
-private abbrev fac (N : ℕ) : ℕ := N.factorial
-private abbrev fR (N : ℕ) : ℝ := (N.factorial : ℝ)
-private abbrev fQ (N : ℕ) : ℚ := (N.factorial : ℚ)
+abbrev fac (N : ℕ) : ℕ := N.factorial
+abbrev fR (N : ℕ) : ℝ := (N.factorial : ℝ)
+abbrev fQ (N : ℕ) : ℚ := (N.factorial : ℚ)
 
 open Finset
 
@@ -87,7 +87,7 @@ lemma μ_empty : μ ∅ = 0 := by
     funext N
     simp [μN, countN, gridSet]
   rw [h0]
-  exact tendsto_const_nhds
+  simp
 
 lemma μ_unit : μ {q : ℚ | 0 ≤ q ∧ q < 1} = 1 := by
   refine μ_eq_of_tendsto _ 1 ?_
@@ -105,9 +105,9 @@ lemma μ_unit : μ {q : ℚ | 0 ≤ q ∧ q < 1} = 1 := by
         rw [div_lt_one hMpos]
         exact_mod_cast hjlt
     unfold μN countN
-    rw [hfilt, card_range, div_self hMne]
+    grind
   rw [h1]
-  exact tendsto_const_nhds
+  simp
 
 lemma μ_singleton (q : ℚ) : μ {q} = 0 := by
   refine μ_eq_of_tendsto {q} 0 ?_
@@ -119,9 +119,7 @@ lemma μ_singleton (q : ℚ) : μ {q} = 0 := by
       have h1 : (j₁ : ℚ) / fQ N = q := (mem_gridSet.mp hj₁).2
       have h2 : (j₂ : ℚ) / fQ N = q := (mem_gridSet.mp hj₂).2
       have hMne : (N.factorial : ℚ) ≠ 0 := by positivity
-      have heq : (j₁ : ℚ) = (j₂ : ℚ) := by
-        have := h1.trans h2.symm
-        rwa [div_left_inj' hMne] at this
+      have heq : (j₁ : ℚ) = (j₂ : ℚ) := by grind
       exact_mod_cast heq
     have hNpos : (0 : ℝ) < (N : ℝ) := by positivity
     have hMle : (N : ℝ) ≤ (N.factorial : ℝ) := by exact_mod_cast Nat.self_le_factorial N
@@ -139,10 +137,7 @@ lemma μ_union (S T : Set ℚ) (h : Disjoint S T) : μ (S ∪ T) = μ S + μ T :
   have hN : ∀ N : ℕ, μN N (S ∪ T) = μN N S + μN N T := by
     intro N
     unfold μN countN
-    have hunion : gridSet N (S ∪ T) = gridSet N S ∪ gridSet N T := by
-      ext j
-      simp only [mem_union, mem_gridSet, Set.mem_union]
-      tauto
+    have hunion : gridSet N (S ∪ T) = gridSet N S ∪ gridSet N T := by grind [mem_union, mem_gridSet, Set.mem_union]
     have hdisj : Disjoint (gridSet N S) (gridSet N T) := by
       rw [disjoint_left]
       intro j hjS hjT
@@ -150,7 +145,7 @@ lemma μ_union (S T : Set ℚ) (h : Disjoint S T) : μ (S ∪ T) = μ S + μ T :
     rw [hunion, card_union_of_disjoint hdisj, Nat.cast_add, add_div]
   have hT : Filter.Tendsto (fun N => μN N (S ∪ T)) (U : Filter ℕ) (nhds (μ S + μ T)) := by
     have hsum := (μ_tendsto_and_mem S).2.add (μ_tendsto_and_mem T).2
-    exact hsum.congr fun N => (hN N).symm
+    grind
   exact tendsto_nhds_unique (μ_tendsto_and_mem (S ∪ T)).2 hT
 
 lemma μ_mono (S T : Set ℚ) (h : S ⊆ T) : μ S ≤ μ T := by
@@ -179,13 +174,10 @@ lemma μ_Ico (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 1) :
       simp only [Set.mem_ofPred_eq, Rat.cast_div, Rat.cast_natCast]
       rw [le_div_iff₀ hMpos, div_lt_iff₀ hMpos, ← Nat.ceil_le, ← Nat.lt_ceil]
       constructor
-      · rintro ⟨_, h1, h2⟩
-        exact ⟨h1, h2⟩
+      · simp
       · rintro ⟨h1, h2⟩
         refine ⟨?_, h1, h2⟩
-        have hceil_le : Nat.ceil (b * fR N) ≤ fac N := by
-          rw [Nat.ceil_le]
-          nlinarith
+        have hceil_le : Nat.ceil (b * fR N) ≤ fac N := by aesop
         exact lt_of_lt_of_le h2 hceil_le
     unfold countN
     rw [hfilt, Nat.card_Ico]
@@ -203,12 +195,9 @@ lemma μ_Ico (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 1) :
     have h1 : (b - a) - 1 / fR N ≤ μN N {q : ℚ | a ≤ (q : ℝ) ∧ (q : ℝ) < b} := by
       unfold μN
       rw [hcount N, Nat.cast_sub hle_ceil, le_div_iff₀ hMpos]
-      have hdiv : ((b - a) - 1 / fR N) * fR N =
-          (b - a) * fR N - 1 := by
-        field_simp
-      linarith
+      grind
     have h2 : 1 / fR N ≤ 1 / (N : ℝ) := one_div_le_one_div_of_le hNpos hMle
-    linarith
+    grind
   have hhi : ∀ N : ℕ, 1 ≤ N → μN N {q : ℚ | a ≤ (q : ℝ) ∧ (q : ℝ) < b} ≤ (b - a) + 1 / (N : ℝ) := by
     intro N hN
     have hMpos : (0 : ℝ) < (N.factorial : ℝ) := by positivity
@@ -223,12 +212,9 @@ lemma μ_Ico (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 1) :
     have h1 : μN N {q : ℚ | a ≤ (q : ℝ) ∧ (q : ℝ) < b} ≤ (b - a) + 1 / fR N := by
       unfold μN
       rw [hcount N, Nat.cast_sub hle_ceil, div_le_iff₀ hMpos]
-      have hdiv : ((b - a) + 1 / fR N) * fR N =
-          (b - a) * fR N + 1 := by
-        field_simp
-      linarith
+      grind
     have h2 : 1 / fR N ≤ 1 / (N : ℝ) := one_div_le_one_div_of_le hNpos hMle
-    linarith
+    grind
   have ht_lo : Filter.Tendsto (fun N : ℕ => (b - a) - 1 / (N : ℝ)) Filter.atTop (nhds (b - a)) := by
     simpa only [sub_zero] using
       (tendsto_const_nhds (x := b - a)).sub tendsto_one_div_atTop_nhds_zero_nat
@@ -265,8 +251,7 @@ lemma μ_Ioo (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 1) :
           · exact ⟨le_of_lt hq, hltb⟩
       have hdisj : Disjoint ({q₀} : Set ℚ) {q : ℚ | (q₀ : ℝ) < (q : ℝ) ∧ (q : ℝ) < b} := by
         rw [Set.disjoint_singleton_left]
-        intro hmem
-        exact lt_irrefl _ hmem.1
+        simp
       have hIco := μ_Ico (q₀ : ℝ) b ha (le_of_lt hlt) hb
       rw [hunion, μ_union _ _ hdisj, μ_singleton q₀, zero_add] at hIco
       exact hIco
@@ -288,11 +273,7 @@ lemma rat_eq_nat_div_factorial (r : ℚ) (hr0 : 0 ≤ r) (hr1 : r < 1)
   have hnum_nonneg : 0 ≤ r.num := Rat.num_nonneg.mpr hr0
   have hdvd : r.den ∣ (N.factorial : ℕ) := Nat.dvd_factorial r.pos hN
   obtain ⟨m, hm⟩ := hdvd
-  have hm_pos : 0 < m := by
-    by_contra h0
-    have hm0 : m = 0 := by omega
-    rw [hm0, mul_zero] at hm
-    exact (Nat.factorial_pos N).ne' hm
+  have hm_pos : 0 < m := by grind
   let p : ℕ := r.num.toNat
   have hp_eq : (p : ℤ) = r.num := Int.toNat_of_nonneg hnum_nonneg
   have hp_lt : p < r.den := by
@@ -301,11 +282,10 @@ lemma rat_eq_nat_div_factorial (r : ℚ) (hr0 : 0 ≤ r) (hr1 : r < 1)
       rw [this, Rat.num_div_den]
     have hltq : (p : ℚ) < (r.den : ℚ) := by
       rw [← div_lt_one (by positivity : (0 : ℚ) < (r.den : ℚ)), hr_eq]
-      exact hr1
+      omega
     exact_mod_cast hltq
   refine ⟨p * m, ?_, ?_⟩
-  · rw [hm]
-    exact Nat.mul_lt_mul_of_pos_right hp_lt hm_pos
+  · aesop
   · have hm_ne : (m : ℚ) ≠ 0 := by positivity
     have hpq : (p : ℚ) = (r.num : ℚ) := by exact_mod_cast hp_eq
     rw [hm]
@@ -326,25 +306,18 @@ lemma μ_shift_right (r : ℚ) (hr0 : 0 ≤ r) (hr1 : r < 1) (A : Set ℚ)
       rcases mem_filter.mp hj with ⟨hj_range, hjA⟩
       have hj_lt : (j : ℚ) / fQ N < 1 - r := (hA hjA).2
       have hjk_lt : j + k < fac N := by
-        have h1 : ((j + k : ℕ) : ℚ) / fQ N < 1 := by
-          push_cast
-          rw [add_div, ← hr_eq]
-          linarith
+        have h1 : ((j + k : ℕ) : ℚ) / fQ N < 1 := by grind
         rw [div_lt_one hMpos] at h1
         exact_mod_cast h1
       refine mem_filter.mpr ⟨mem_range.mpr hjk_lt, ?_⟩
       refine ⟨(j : ℚ) / fQ N, hjA, ?_⟩
       push_cast
       rw [add_div, ← hr_eq]
-    · intro j₁ _ j₂ _ heq
-      omega
+    · omega
     · intro j' hj'
       rcases mem_filter.mp hj' with ⟨hj'_range, x, hxA, hx_eq⟩
-      have hx0 : 0 ≤ x := (hA hxA).1
       have hk_le : k ≤ j' := by
-        have h1 : (k : ℚ) / fQ N ≤ (j' : ℚ) / fQ N := by
-          rw [← hr_eq, ← hx_eq]
-          linarith
+        have h1 : (k : ℚ) / fQ N ≤ (j' : ℚ) / fQ N := by grind
         rw [div_le_div_iff_of_pos_right hMpos] at h1
         exact_mod_cast h1
       refine ⟨j' - k, ?_, by omega⟩
@@ -373,28 +346,18 @@ lemma μ_shift_wrap (r : ℚ) (hr0 : 0 ≤ r) (hr1 : r < 1) (A : Set ℚ)
     refine card_bij (fun (j' : ℕ) _ => j' + k') ?_ ?_ ?_
     · intro j' hj'
       rcases mem_filter.mp hj' with ⟨_, x, hxA, hx_eq⟩
-      have hx_lt1 : x < 1 := (hA hxA).2
       have hjk'_lt : j' + k' < fac N := by
-        have h1 : ((j' + k' : ℕ) : ℚ) / fQ N < 1 := by
-          push_cast
-          rw [add_div, hk'_eq, ← hx_eq]
-          linarith
+        have h1 : ((j' + k' : ℕ) : ℚ) / fQ N < 1 := by grind
         rw [div_lt_one hMpos] at h1
         exact_mod_cast h1
       refine mem_filter.mpr ⟨mem_range.mpr hjk'_lt, ?_⟩
-      have hval : ((j' + k' : ℕ) : ℚ) / fQ N = x := by
-        push_cast
-        rw [add_div, hk'_eq, ← hx_eq]
-        ring
+      have hval : ((j' + k' : ℕ) : ℚ) / fQ N = x := by grind
       rwa [hval]
-    · intro j₁ _ j₂ _ heq
-      omega
+    · omega
     · intro j hj
       rcases mem_filter.mp hj with ⟨hj_range, hjA⟩
-      have hj_ge : 1 - r ≤ (j : ℚ) / fQ N := (hA hjA).1
       have hk'_le : k' ≤ j := by
-        have h1 : (k' : ℚ) / fQ N ≤ (j : ℚ) / fQ N := by
-          rwa [hk'_eq]
+        have h1 : (k' : ℚ) / fQ N ≤ (j : ℚ) / fQ N := by grind
         rw [div_le_div_iff_of_pos_right hMpos] at h1
         exact_mod_cast h1
       refine ⟨j - k', ?_, by omega⟩
@@ -427,19 +390,7 @@ lemma m_univ : m Set.univ = ⊤ := by
     have hs : slice Set.univ n = {y : ℚ | 0 ≤ y ∧ y < 1} := by ext y; simp [slice]
     rw [hs, μ_unit, ENNReal.ofReal_one]
   simp_rw [h1]
-  refine eq_top_iff.mpr (le_of_forall_lt fun c hc => ?_)
-  obtain ⟨k, hk⟩ := exists_nat_gt c.toReal
-  let F : Finset ℤ := (range k).image Int.ofNat
-  have hF_card : F.card = k := by
-    rw [card_image_of_injective _ (fun _ _ h => Int.ofNat.inj h), card_range]
-  have hle_tsum : (k : ENNReal) ≤ ∑' _ : ℤ, (1 : ENNReal) := by
-    have hsum := ENNReal.sum_le_tsum F (f := fun _ : ℤ => (1 : ENNReal))
-    rw [sum_const, nsmul_eq_mul, mul_one, hF_card] at hsum
-    exact hsum
-  have hc_lt : c < (k : ENNReal) := by
-    rw [← ENNReal.ofReal_toReal hc.ne, ← ENNReal.ofReal_natCast k]
-    exact ENNReal.ofReal_lt_ofReal_iff (lt_of_le_of_lt ENNReal.toReal_nonneg hk) |>.mpr hk
-  exact lt_of_lt_of_le hc_lt hle_tsum
+  simp
 
 lemma m_singleton (q : ℚ) : m {q} = 0 := by
   unfold m
@@ -448,8 +399,7 @@ lemma m_singleton (q : ℚ) : m {q} = 0 := by
     have hsub : slice {q} n ⊆ {q - (n : ℚ)} := by
       intro y hy
       have : y + (n : ℚ) = q := hy.2.2
-      simp only [Set.mem_singleton_iff]
-      linarith
+      grind
     have hle : μ (slice {q} n) ≤ 0 := (μ_mono _ _ hsub).trans_eq (μ_singleton _)
     have heq : μ (slice {q} n) = 0 := le_antisymm hle (μ_nonneg _)
     rw [heq, ENNReal.ofReal_zero]
@@ -486,9 +436,7 @@ lemma sum_Icc_min_sub_max (a b : ℝ) (hab : a < b) :
     let L := Int.floor a
     let U := Int.floor b
     let k : ℕ := (U - L).toNat
-    have hk : L + (k : ℤ) = U := by
-      have : (k : ℤ) = U - L := Int.toNat_of_nonneg (sub_nonneg.mpr hLU)
-      omega
+    have hk : L + (k : ℤ) = U := by omega
     change ∑ n ∈ Icc L U, (min 1 (b - (n : ℝ)) - max 0 (a - (n : ℝ))) = b - a
     rw [← hk]
     exact h k L a b (Int.floor_le a) (Int.lt_floor_add_one a) (le_of_lt hab)
@@ -505,24 +453,18 @@ lemma sum_Icc_min_sub_max (a b : ℝ) (hab : a < b) :
     ring
   | succ k ih =>
     intro L a b hLa haL hab hLb hbL
-    have hL_le : L ≤ L + (k : ℤ) + 1 := by omega
     have hsplit : Icc L (L + ((k + 1 : ℕ) : ℤ)) =
         insert (L + (k : ℤ) + 1) (Icc L (L + (k : ℤ))) := by
       ext n
       simp only [mem_Icc, mem_insert]
       omega
-    have hnotmem : L + (k : ℤ) + 1 ∉ Icc L (L + (k : ℤ)) := by
-      simp only [mem_Icc]
-      omega
+    have hnotmem : L + (k : ℤ) + 1 ∉ Icc L (L + (k : ℤ)) := by simp
     rw [hsplit, sum_insert hnotmem]
-    have htop_min : min 1 (b - ((L + (k : ℤ) + 1 : ℤ) : ℝ)) = b - ((L + (k : ℤ) + 1 : ℤ) : ℝ) := by
-      apply min_eq_right
-      push_cast at hbL ⊢
-      linarith
+    have htop_min : min 1 (b - ((L + (k : ℤ) + 1 : ℤ) : ℝ)) = b - ((L + (k : ℤ) + 1 : ℤ) : ℝ) := by grind
     have htop_max : max 0 (a - ((L + (k : ℤ) + 1 : ℤ) : ℝ)) = 0 := by
       apply max_eq_left
       push_cast
-      linarith
+      grind
     have hrest : ∑ n ∈ Icc L (L + (k : ℤ)),
         (min 1 (b - (n : ℝ)) - max 0 (a - (n : ℝ))) =
         ∑ n ∈ Icc L (L + (k : ℤ)),
@@ -533,12 +475,12 @@ lemma sum_Icc_min_sub_max (a b : ℝ) (hab : a < b) :
         apply min_eq_left
         have hn_r : (n : ℝ) ≤ (L : ℝ) + (k : ℝ) := by exact_mod_cast hn_le
         push_cast at hLb
-        linarith
+        grind
       have h2 : min 1 (((L + (k : ℤ) + 1 : ℤ) : ℝ) - (n : ℝ)) = 1 := by
         apply min_eq_left
         have hn_r : (n : ℝ) ≤ (L : ℝ) + (k : ℝ) := by exact_mod_cast hn_le
         push_cast
-        linarith
+        grind
       rw [h1, h2]
     rw [hrest, ih L a ((L + (k : ℤ) + 1 : ℤ) : ℝ) hLa haL
       (by push_cast; linarith) (by push_cast; linarith) (by push_cast; linarith),
@@ -586,9 +528,7 @@ lemma m_Ioo (a b : ℝ) (hab : a < b) :
         have hy1' : (y : ℝ) < 1 := by exact_mod_cast hy1
         have hya' : a < (y : ℝ) + (n : ℝ) := by exact_mod_cast hya
         have hyb' : (y : ℝ) + (n : ℝ) < b := by exact_mod_cast hyb
-        have h1 : lo ≤ (y : ℝ) := max_le hy0' (by linarith)
-        have h2 : (y : ℝ) < hi := lt_min hy1' (by linarith)
-        linarith
+        grind
       rw [hempty, μ_empty, max_eq_left (sub_nonpos.mpr hle)]
   change ∑' n : ℤ, ENNReal.ofReal (μ (slice I n)) = ENNReal.ofReal (b - a)
   simp_rw [hslice_val]
@@ -626,11 +566,8 @@ lemma m_Ioo (a b : ℝ) (hab : a < b) :
     have hb_gt : (n : ℝ) < b ∨ (n : ℝ) = b := by
       have : (n : ℝ) ≤ (Int.floor b : ℝ) := by exact_mod_cast hnU
       have hle : (n : ℝ) ≤ b := le_trans this (Int.floor_le b)
-      exact lt_or_eq_of_le hle
-    have hlo_le : max 0 (a - (n : ℝ)) ≤ min 1 (b - (n : ℝ)) := by
-      refine max_le (le_min zero_le_one ?_) (le_min (by linarith) (by linarith))
-      rcases hb_gt with h | h <;> linarith
-    linarith
+      grind
+    grind
   have hmax_in : ∀ n ∈ S,
       ENNReal.ofReal (max 0 (min 1 (b - (n : ℝ)) - max 0 (a - (n : ℝ)))) =
         ENNReal.ofReal (min 1 (b - (n : ℝ)) - max 0 (a - (n : ℝ))) := by
@@ -641,17 +578,7 @@ lemma m_Ioo (a b : ℝ) (hab : a < b) :
 
 lemma m_translate_int (A : Set ℚ) (k : ℤ) : m ((· + (k : ℚ)) '' A) = m A := by
   unfold m
-  have hslice : ∀ n : ℤ, slice ((· + (k : ℚ)) '' A) n = slice A (n - k) := by
-    intro n
-    ext y
-    simp only [slice, Set.mem_ofPred_eq, Set.mem_image, Int.cast_sub]
-    constructor
-    · rintro ⟨hy0, hy1, x, hxA, hxeq⟩
-      refine ⟨hy0, hy1, ?_⟩
-      have : y + ((n : ℚ) - (k : ℚ)) = x := by linarith
-      rwa [this]
-    · rintro ⟨hy0, hy1, hmem⟩
-      exact ⟨hy0, hy1, y + ((n : ℚ) - (k : ℚ)), hmem, by ring⟩
+  have hslice : ∀ n : ℤ, slice ((· + (k : ℚ)) '' A) n = slice A (n - k) := by grind [slice, Set.mem_ofPred_eq, Set.mem_image, Int.cast_sub]
   simp_rw [hslice]
   exact Equiv.tsum_eq (Equiv.subRight k) (fun n => ENNReal.ofReal (μ (slice A n)))
 
@@ -666,16 +593,8 @@ lemma m_translate_frac (A : Set ℚ) (r : ℚ) (hr0 : 0 ≤ r) (hr1 : r < 1) :
     have hunion : slice A n = P n ∪ Q n := by
       ext y
       simp only [P, Q, slice, Set.mem_union, Set.mem_inter_iff, Set.mem_ofPred_eq]
-      constructor
-      · rintro ⟨hy0, hy1, hyA⟩
-        by_cases h : y < 1 - r
-        · exact Or.inl ⟨⟨hy0, hy1, hyA⟩, hy0, h⟩
-        · exact Or.inr ⟨⟨hy0, hy1, hyA⟩, not_lt.mp h, hy1⟩
-      · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-    have hdisj : Disjoint (P n) (Q n) := by
-      rw [Set.disjoint_left]
-      intro y hyP hyQ
-      linarith [hyP.2.2, hyQ.2.1]
+      grind
+    have hdisj : Disjoint (P n) (Q n) := by grind
     rw [hunion, μ_union _ _ hdisj, ENNReal.ofReal_add (μ_nonneg _) (μ_nonneg _)]
   have hshift_split : ∀ n : ℤ,
       ENNReal.ofReal (μ (slice ((· + r) '' A) n)) =
@@ -697,22 +616,15 @@ lemma m_translate_frac (A : Set ℚ) (r : ℚ) (hr0 : 0 ≤ r) (hr1 : r < 1) :
           refine ⟨y - r, ⟨⟨by linarith, by linarith, ?_⟩, by linarith, by linarith⟩, by ring⟩
           have : y - r + (n : ℚ) = x := by linarith
           rwa [this]
-      · rintro (⟨z, ⟨⟨_, _, hzA⟩, hz1, hz2⟩, rfl⟩ | ⟨z, ⟨⟨_, _, hzA⟩, hz1, hz2⟩, rfl⟩)
-        · refine ⟨by linarith, by linarith, z + ((n : ℚ) - 1), hzA, by ring⟩
-        · refine ⟨by linarith, by linarith, z + (n : ℚ), hzA, by ring⟩
-    have hdisj : Disjoint ((· + (r - 1)) '' Q (n - 1)) ((· + r) '' P n) := by
-      rw [Set.disjoint_left]
-      rintro y ⟨z₁, hz₁, rfl⟩ ⟨z₂, hz₂, heq⟩
-      linarith [hz₁.2.2, hz₂.2.1]
+      · grind
+    have hdisj : Disjoint ((· + (r - 1)) '' Q (n - 1)) ((· + r) '' P n) := by grind
     have hQ : μ ((· + (r - 1)) '' Q (n - 1)) = μ (Q (n - 1)) :=
       μ_shift_wrap r hr0 hr1 (Q (n - 1)) Set.inter_subset_right
     have hP : μ ((· + r) '' P n) = μ (P n) :=
       μ_shift_right r hr0 hr1 (P n) Set.inter_subset_right
     rw [hunion, μ_union _ _ hdisj, hQ, hP, ENNReal.ofReal_add (μ_nonneg _) (μ_nonneg _)]
   calc m ((· + r) '' A)
-      = ∑' n : ℤ, (ENNReal.ofReal (μ (Q (n - 1))) + ENNReal.ofReal (μ (P n))) := by
-          unfold m
-          exact tsum_congr hshift_split
+      = ∑' n : ℤ, (ENNReal.ofReal (μ (Q (n - 1))) + ENNReal.ofReal (μ (P n))) := by grind [m]
     _ = (∑' n : ℤ, ENNReal.ofReal (μ (Q (n - 1)))) + (∑' n : ℤ, ENNReal.ofReal (μ (P n))) :=
           ENNReal.tsum_add
     _ = (∑' n : ℤ, ENNReal.ofReal (μ (Q n))) + (∑' n : ℤ, ENNReal.ofReal (μ (P n))) := by
@@ -722,9 +634,7 @@ lemma m_translate_frac (A : Set ℚ) (r : ℚ) (hr0 : 0 ≤ r) (hr1 : r < 1) :
           add_comm _ _
     _ = ∑' n : ℤ, (ENNReal.ofReal (μ (P n)) + ENNReal.ofReal (μ (Q n))) :=
           ENNReal.tsum_add.symm
-    _ = m A := by
-          unfold m
-          exact tsum_congr fun n => (hA_split n).symm
+    _ = m A := by grind [m]
 
 lemma m_translate (A : Set ℚ) (t : ℚ) : m ((· + t) '' A) = m A := by
   let k : ℤ := Int.floor t
@@ -732,15 +642,10 @@ lemma m_translate (A : Set ℚ) (t : ℚ) : m ((· + t) '' A) = m A := by
   have hr0 : 0 ≤ r := sub_nonneg.mpr (Int.floor_le t)
   have hr1 : r < 1 := by
     have : t < (k : ℚ) + 1 := Int.lt_floor_add_one t
-    linarith
+    grind
   have hcomp : (· + t) '' A = (· + r) '' ((· + (k : ℚ)) '' A) := by
     ext x
-    simp only [Set.mem_image]
-    constructor
-    · rintro ⟨a, ha, rfl⟩
-      exact ⟨a + (k : ℚ), ⟨a, ha, rfl⟩, by dsimp [r]; ring⟩
-    · rintro ⟨_, ⟨a, ha, rfl⟩, rfl⟩
-      exact ⟨a, ha, by dsimp [r]; ring⟩
+    grind
   rw [hcomp, m_translate_frac _ r hr0 hr1, m_translate_int A k]
 
 end Mse2937341

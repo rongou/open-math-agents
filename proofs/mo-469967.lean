@@ -19,8 +19,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_469967.main := by
         (∫ z, ∑ i, p (translate i z) ∂μ) = ∫ z : ℂ, (0 : ℂ) ∂μ := by
           apply integral_congr_ae
           have hfu : ∀ᵐ z ∂μ, ∀ i, F (translate i z) = j i z * F z := ae_all_iff.mpr hf
-          have huu : ∀ᵐ z ∂μ, ∀ i, j i z * (starRingEnd ℂ) (j i z) = 1 := ae_all_iff.mpr hu
-          filter_upwards [hfu, huu, ht] with z hz hzu hzt
+          filter_upwards [hfu, ht] with z hz hzt
           calc
             (∑ i, p (translate i z)) = ∑ i, F z * (starRingEnd ℂ) ((starRingEnd ℂ) (j i z) * g (translate i z)) := by
               apply Finset.sum_congr rfl

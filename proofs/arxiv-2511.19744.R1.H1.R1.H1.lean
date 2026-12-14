@@ -13,7 +13,7 @@ lemma OMA.TodaR1H1.cand3 {n p : ℕ} (h165 : 165 ∣ n)
     (hp : p ∈ ({7, 13, 23, 31, 61, 67, 331, 661} : Finset ℕ)) (hpn : ¬ p ∣ n) :
     IsTodaPrime n p := by
   have hd : 4 * 165 ∣ 4 * n := Nat.mul_dvd_mul_left 4 h165
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+  simp at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     exact OMA.R_arxiv_2511_19744_R1.isTodaPrime_of (by norm_num) (by decide)
       (Dvd.dvd.trans (by norm_num) hd) hpn
@@ -22,7 +22,7 @@ lemma OMA.TodaR1H1.cand23 {n p : ℕ} (h : 1265 ∣ n)
     (hp : p ∈ ({47, 461, 1013, 2531} : Finset ℕ)) (hpn : ¬ p ∣ n) :
     IsTodaPrime n p := by
   have hd : 4 * 1265 ∣ 4 * n := Nat.mul_dvd_mul_left 4 h
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+  simp at hp
   rcases hp with rfl | rfl | rfl | rfl <;>
     exact OMA.R_arxiv_2511_19744_R1.isTodaPrime_of (by norm_num) (by decide)
       (Dvd.dvd.trans (by norm_num) hd) hpn

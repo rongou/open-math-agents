@@ -10,7 +10,6 @@ import Mathlib
 `k > 0` with `n ± k` prime, i.e. `A082467 n` (which exists by the hypothesis). Reading `p = n - k`
 gives the largest prime `p < n` with `2n - p` prime, i.e. `A078587 n = n - A082467 n`. -/
 
-namespace A143697Aux
 
 open OMA.S_oeis_a143697
 
@@ -64,10 +63,7 @@ theorem sq_id (n K : ℕ) (h : K ≤ n) : K ^ 2 + (n - K) * (n + K) = n ^ 2 := b
   rw [show K + d - K = d by omega]
   ring
 
-theorem solve :
-    (∀ n : ℕ, 4 ≤ n → ∃ k : ℕ, 0 < k ∧ k < n ∧ (n - k).Prime ∧ (n + k).Prime) →
-    ∀ n : ℕ, 4 ≤ n →
-      a n = (A082467 n) ^ 2 ∧ A078587 n = n - A082467 n := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a143697.main := by
   intro hG n hn
   obtain ⟨k1, hk1⟩ := hG n hn
   have hKmem : 0 < A082467 n ∧ A082467 n < n ∧ (n - A082467 n).Prime ∧ (n + A082467 n).Prime :=
@@ -124,6 +120,3 @@ theorem solve :
         (by rw [show n + (n - p) = 2 * n - p by omega]; exact hp2)
       omega
 
-end A143697Aux
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a143697.main := A143697Aux.solve

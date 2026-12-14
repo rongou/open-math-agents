@@ -12,16 +12,13 @@ private def admissible (l : List ℕ) (k : ℕ) : Prop :=
 lemma next_ne (l : List ℕ) {m : ℕ} (hm : 5 < m) (hdiv : 5 ∣ m) : next l ≠ m := by
   intro heq
   by_cases hs : {k | admissible l k}.Nonempty
-  · have h : admissible l m := by rw [← heq]; exact Nat.sInf_mem hs
+  · have h : admissible l m := heq ▸ Nat.sInf_mem hs
     have hp := h.2.2
-    have he : conc (l ++ [m]) = conc l * 10^(Nat.digits 10 m).length + m := by
-      simp [conc,List.foldl_append]
-    rw [he] at hp
-    have hlen := List.length_pos_iff.mpr (Nat.digits_ne_nil_iff_ne_zero.mpr
-      (show m ≠ 0 by omega) : Nat.digits 10 m ≠ [])
-    have hpow := (show 5 ∣ 10 by decide).trans (dvd_pow_self 10 hlen.ne')
-    have hd := dvd_add (dvd_mul_of_dvd_right hpow (conc l)) hdiv
-    rcases (Nat.dvd_prime hp).mp hd with h | h <;> omega
+    simp [conc, List.foldl_append] at hp
+    have hlen : 0 < (Nat.digits 10 m).length :=
+      List.length_pos_iff.mpr (Nat.digits_ne_nil_iff_ne_zero.mpr (by omega : m ≠ 0))
+    have hpow := (by decide : 5 ∣ 10).trans (dvd_pow_self 10 hlen.ne')
+    rcases (Nat.dvd_prime hp).mp (dvd_add (dvd_mul_of_dvd_right hpow (conc l)) hdiv) with h | h <;> omega
   · have hzero : next l = 0 := by
       change sInf {k | admissible l k} = 0
       simp [Set.not_nonempty_iff_eq_empty.mp hs]
@@ -45,7 +42,7 @@ end OddDecimalNonmembers
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a088614.main) := by
   intro h
-  have hf := (h 15 (by decide)).mp (by
+  have hf := (h 15 ⟨7, rfl⟩).mp (by
     rintro ⟨n,hn,he⟩
-    exact OddDecimalNonmembers.term_ne (by decide : 5 < 15) (by decide) n he)
+    exact OddDecimalNonmembers.term_ne (by decide) ⟨3, rfl⟩ n he)
   omega

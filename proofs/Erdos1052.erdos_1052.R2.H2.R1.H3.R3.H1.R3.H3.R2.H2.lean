@@ -1,52 +1,53 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H1_R3_H3_R2
--- adapted from proofs/Erdos1052.erdos_1052.R2.H2.R2.H2.R1.H1.R1.H1.R1.H1.R2.H2.lean by @shtorin
+import Mathlib
+
+-- Step Erdos1052.erdos_1052.R2.H2.R3.H1.R2.H1.R3.H2.R2.H2.R2.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R2.H2.R3.H1.R2.H1.R3.H2.R2.H2.R2
+-- Credit: @muhuuh
+-- Every p ∈ S is an odd prime (2 divides 2^a·c), so 2 | 1 + p, and 8 | 1 + p when p ≡ 7 mod 8. Hence
+-- 8^k · 2^m divides ∏ (1 + p), where k + m = |S| counts the two classes, i.e. 2^(2k + |S|) does.
+-- By the balance ∏ (1 + p) divides 2^(a+1) · (c · ∏ p), whose odd part c · ∏ p is coprime to 2.
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H1_R3_H3_R2.H2 := by
-  intro c a S hc ha hS hEq
-  have hA : (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr (fun _ _ => by omega)
-  have hB : (∏ p ∈ S, (1 + p)) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun _ _ => by omega)
-  have hc0 : c ≠ 0 := by rintro rfl; simp at hc
-  have hP : (∏ p ∈ S, p) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr (fun p hp => (hS p hp).1.ne_zero)
-  have hodd : ∀ p ∈ S, p % 2 = 1 := by
-    intro p hp
-    rcases (hS p hp).1.eq_two_or_odd with h | h
-    · exfalso
-      apply (hS p hp).2
-      rw [h]
-      exact Dvd.dvd.mul_right (dvd_pow_self 2 (by omega)) c
-    · exact h
-  have hP2 : (∏ p ∈ S, p).factorization 2 = 0 := by
-    apply Nat.factorization_eq_zero_of_not_dvd
-    intro h
-    obtain ⟨p, hp, h2p⟩ := (Nat.prime_two.prime.dvd_finset_prod_iff _).mp h
-    have := hodd p hp
-    omega
-  have hc2 : c.factorization 2 = 0 :=
-    Nat.factorization_eq_zero_of_not_dvd (by have := Nat.odd_iff.mp hc; omega)
-  have hsum : (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)).factorization 2 +
-      (∏ p ∈ S, (1 + p)).factorization 2 = a + 1 := by
-    rw [← Finsupp.add_apply, ← Nat.factorization_mul hA hB, hEq,
-      Nat.factorization_mul (by positivity) hP, Finsupp.add_apply, hP2,
-      Nat.factorization_mul two_ne_zero (by positivity), Finsupp.add_apply,
-      Nat.factorization_mul (by positivity) hc0, Finsupp.add_apply, hc2,
-      Nat.Prime.factorization_self Nat.prime_two, Nat.Prime.factorization_pow Nat.prime_two]
-    simp
-    omega
-  have hBsum : (∏ p ∈ S, (1 + p)).factorization 2 = ∑ p ∈ S, (1 + p).factorization 2 := by
-    rw [Nat.factorization_prod (fun _ _ => by omega), Finsupp.finset_sum_apply]
-  have key : ∀ p ∈ S, 1 + 2 * (if p % 8 = 7 then 1 else 0) ≤ (1 + p).factorization 2 := by
-    intro p hp
-    have h1 := hodd p hp
-    split_ifs with h7
-    · have : 2 ^ 3 ∣ 1 + p := by omega
-      have := (Nat.prime_two.pow_dvd_iff_le_factorization (by omega)).mp this
-      omega
-    · have : 2 ^ 1 ∣ 1 + p := by omega
-      have := (Nat.prime_two.pow_dvd_iff_le_factorization (by omega)).mp this
-      omega
-  have hle := Finset.sum_le_sum key
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_boole] at hle
-  simp only [Finset.sum_const, smul_eq_mul, mul_one, Nat.cast_id] at hle
-  omega
+  intro c a S hc ha hS hbal
+  have hodd : ∀ s ∈ S, Odd s := by
+    intro s hs
+    refine (hS s hs).1.odd_of_ne_two ?_
+    rintro rfl
+    exact (hS 2 hs).2 (dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c)
+  have hk := Finset.card_filter_add_card_filter_not (s := S) (fun p => p % 8 = 7)
+  have hdvd : 8 ^ (S.filter (fun p => p % 8 = 7)).card *
+      2 ^ (S.filter (fun p => ¬ p % 8 = 7)).card ∣ ∏ p ∈ S, (1 + p) := by
+    rw [← Finset.prod_filter_mul_prod_filter_not S (fun p => p % 8 = 7), ← Finset.prod_const,
+      ← Finset.prod_const]
+    apply mul_dvd_mul
+    · apply Finset.prod_dvd_prod_of_dvd
+      intro p hp
+      rw [Finset.mem_filter] at hp
+      exact ⟨(1 + p) / 8, by omega⟩
+    · apply Finset.prod_dvd_prod_of_dvd
+      intro p hp
+      rw [Finset.mem_filter] at hp
+      obtain ⟨k, hk⟩ := hodd p hp.1
+      exact ⟨k + 1, by omega⟩
+  have e8 : 8 ^ (S.filter (fun p => p % 8 = 7)).card *
+      2 ^ (S.filter (fun p => ¬ p % 8 = 7)).card =
+      2 ^ (2 * (S.filter (fun p => p % 8 = 7)).card + S.card) := by
+    rw [← hk]
+    generalize (S.filter (fun p => p % 8 = 7)).card = x
+    generalize (S.filter (fun p => ¬ p % 8 = 7)).card = y
+    rw [show 2 * x + (x + y) = 3 * x + y by ring, pow_add, pow_mul]
+    norm_num
+  rw [e8] at hdvd
+  have hPodd : Odd (∏ s ∈ S, s) :=
+    Finset.prod_induction _ Odd (fun _ _ hx hy => hx.mul hy) odd_one hodd
+  have hdiv : 2 ^ (2 * (S.filter (fun p => p % 8 = 7)).card + S.card) ∣
+      2 ^ (a + 1) * (c * ∏ s ∈ S, s) := by
+    have h := hdvd.trans (dvd_mul_left (∏ p ∈ S, (1 + p))
+      (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)))
+    rw [hbal] at h
+    have e : 2 * (2 ^ a * c) * ∏ s ∈ S, s = 2 ^ (a + 1) * (c * ∏ s ∈ S, s) := by ring
+    rwa [e] at h
+  have hcop : Nat.Coprime (2 ^ (2 * (S.filter (fun p => p % 8 = 7)).card + S.card))
+      (c * ∏ s ∈ S, s) :=
+    Nat.Coprime.pow_left _ (Nat.coprime_two_left.mpr (hc.mul hPodd))
+  exact (Nat.pow_dvd_pow_iff_le_right (by norm_num)).mp (hcop.dvd_of_dvd_mul_right hdiv)

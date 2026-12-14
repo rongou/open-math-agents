@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R9
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/0b255468236cc12885629528c3dc5ada1aa75e68/proofs/Erdos101.erdos_101.R1.H1.R9.H1.lean (via LTS Wiki)
 
 -- Reused by lts-wiki: OMA.R_Erdos101_erdos_101_R1_H1_R9.H1 states the same proposition as OMA.R_Erdos101_erdos_101_R1_H2_R5.H1,
 -- solved in proofs/Erdos101.erdos_101.R1.H2.R5.H1.lean (LTS 46a8ec2). Not compiled here: LTS CI decides.
@@ -230,27 +231,6 @@ private lemma abstract_bipartite_prune {α β : Type*} [DecidableEq α] [Decidab
       Finset.disjoint_left.mp hdisj0 (hSL' hxL) (hSR' hxR)
   exact ⟨SL', SR', B', hSL'.trans hSL0_sub, hSR'.trans Finset.sdiff_subset,
     hdisj', hB'.trans (Finset.filter_subset _ _), hB'_ge, h22', hdeg'⟩
-
-private theorem h1_72506 :
-    ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
-      ∀ V W : Finset (Fin 3 → ℝ),
-        (∀ w ∈ W, w ≠ 0 ∧
-          (V.filter (fun v => w 0 * v 0 + w 1 * v 1 + w 2 * v 2 = 0)).card = 4) →
-        ε * (V.card : ℝ) ^ 2 < (W.card : ℝ) →
-        ∃ A B W' : Finset (Fin 3 → ℝ),
-          A ⊆ V ∧ B ⊆ V ∧ Disjoint A B ∧ W' ⊆ W ∧
-          δ * (V.card : ℝ) ^ 2 ≤ (W'.card : ℝ) ∧
-          (∀ w ∈ W',
-            (A.filter (fun v => w 0 * v 0 + w 1 * v 1 + w 2 * v 2 = 0)).card = 2 ∧
-            (B.filter (fun v => w 0 * v 0 + w 1 * v 1 + w 2 * v 2 = 0)).card = 2) ∧
-          (∀ v ∈ A ∪ B,
-            δ * (V.card : ℝ) ≤
-              ((W'.filter (fun w => w 0 * v 0 + w 1 * v 1 + w 2 * v 2 = 0)).card : ℝ)) := by
-  intro ε hε
-  refine ⟨3 * ε / 16, by positivity, ?_⟩
-  intro V W hW4 hWcard
-  exact abstract_bipartite_prune (fun (v w : Fin 3 → ℝ) => w 0 * v 0 + w 1 * v 1 + w 2 * v 2 = 0)
-    V W ε hε (fun w hw => (hW4 w hw).2) hWcard.le
 
 private theorem h1_85600 :
     ∀ (S : Finset ℝ²) (B : Finset (AffineSubspace ℝ ℝ²)) (η : ℝ),

@@ -1,427 +1,378 @@
 import OMAStatements.S_mo_447093
 import Mathlib
 
-open OMA.S_mo_447093
+namespace OMA.S_mo_447093
 
-namespace OMA.P447093
+/-- The top function on reversed addresses: the longest suffix of the reversed address whose
+tail (reversed back) is a cut node, or the empty list. -/
+def topR (C : Finset (List Bool)) : List Bool → List Bool
+  | [] => []
+  | b :: r => if r.reverse ∈ C then b :: r else topR C r
 
-theorem nil_mem (T : FBT) : [] ∈ T.nodes := by
+/-- The top of the block of `u` when the edges below the nodes of `C` are cut. -/
+def top (C : Finset (List Bool)) (u : List Bool) : List Bool := (topR C u.reverse).reverse
+
+lemma top_nil (C : Finset (List Bool)) : top C [] = [] := by simp [top, topR]
+
+lemma top_snoc (C : Finset (List Bool)) (v : List Bool) (b : Bool) :
+    top C (v ++ [b]) = if v ∈ C then v ++ [b] else top C v := by
+  by_cases h : v ∈ C <;> simp [top, topR, h]
+
+lemma top_prefix (C : Finset (List Bool)) (u : List Bool) : top C u <+: u := by
+  induction u using List.reverseRecOn with
+  | nil => simp [top_nil]
+  | append_singleton v b ih =>
+    rw [top_snoc]
+    split_ifs
+    · exact List.prefix_refl _
+    · exact ih.trans (List.prefix_append _ _)
+
+lemma top_top (C : Finset (List Bool)) (u : List Bool) : top C (top C u) = top C u := by
+  induction u using List.reverseRecOn with
+  | nil => simp [top_nil]
+  | append_singleton v b ih =>
+    rw [top_snoc]
+    split_ifs with h
+    · rw [top_snoc, if_pos h]
+    · exact ih
+
+lemma nil_mem_nodes (T : FBT) : [] ∈ T.nodes := by
   cases T <;> simp [FBT.nodes]
 
-theorem dropLast_mem : ∀ (T : FBT) (v : List Bool), v ∈ T.nodes → v.dropLast ∈ T.nodes
-  | .leaf, v, h => by
-    simp [FBT.nodes] at h
-    subst h
-    simp [FBT.nodes]
-  | .node l r, v, h => by
-    simp only [FBT.nodes, Finset.mem_insert, Finset.mem_union, Finset.mem_image] at h ⊢
-    rcases h with rfl | ⟨w, hw, rfl⟩ | ⟨w, hw, rfl⟩
-    · left; rfl
-    · rcases w with _ | ⟨a, w'⟩
-      · left; rfl
-      · right; left
-        exact ⟨(a :: w').dropLast, dropLast_mem l _ hw, by simp⟩
-    · rcases w with _ | ⟨a, w'⟩
-      · left; rfl
-      · right; right
-        exact ⟨(a :: w').dropLast, dropLast_mem r _ hw, by simp⟩
+lemma mem_nodes_false (l r : FBT) (v : List Bool) :
+    false :: v ∈ (FBT.node l r).nodes ↔ v ∈ l.nodes := by
+  simp [FBT.nodes]
 
-theorem child_iff : ∀ (T : FBT) (v : List Bool),
-    (v ++ [false] ∈ T.nodes ↔ v ++ [true] ∈ T.nodes)
-  | .leaf, v => by simp [FBT.nodes]
-  | .node l r, v => by
+lemma mem_nodes_true (l r : FBT) (v : List Bool) :
+    true :: v ∈ (FBT.node l r).nodes ↔ v ∈ r.nodes := by
+  simp [FBT.nodes]
+
+lemma nodes_snoc (T : FBT) :
+    ∀ (v : List Bool) (b : Bool), v ++ [b] ∈ T.nodes → v ∈ T.nodes := by
+  induction T with
+  | leaf => intro v b h; simp [FBT.nodes] at h
+  | node l r ihl ihr =>
+    intro v b h
     cases v with
-    | nil => simp [FBT.nodes, nil_mem]
-    | cons a w =>
-      cases a
-      · simp [FBT.nodes, child_iff l w]
-      · simp [FBT.nodes, child_iff r w]
+    | nil => exact nil_mem_nodes _
+    | cons c v =>
+      cases c
+      · rw [List.cons_append, mem_nodes_false] at h
+        rw [mem_nodes_false]
+        exact ihl v b h
+      · rw [List.cons_append, mem_nodes_true] at h
+        rw [mem_nodes_true]
+        exact ihr v b h
 
-def inner (T : FBT) : Finset (List Bool) := T.nodes.filter (fun v => v ++ [false] ∈ T.nodes)
+lemma nodes_sib (T : FBT) :
+    ∀ (v : List Bool), v ++ [false] ∈ T.nodes ↔ v ++ [true] ∈ T.nodes := by
+  induction T with
+  | leaf => intro v; simp [FBT.nodes]
+  | node l r ihl ihr =>
+    intro v
+    cases v with
+    | nil =>
+      rw [List.nil_append, List.nil_append, mem_nodes_false, mem_nodes_true]
+      exact iff_of_true (nil_mem_nodes l) (nil_mem_nodes r)
+    | cons c v =>
+      cases c
+      · rw [List.cons_append, List.cons_append, mem_nodes_false, mem_nodes_false]
+        exact ihl v
+      · rw [List.cons_append, List.cons_append, mem_nodes_true, mem_nodes_true]
+        exact ihr v
 
-theorem inner_node (l r : FBT) : inner (.node l r) =
-    insert [] ((inner l).image (List.cons false) ∪ (inner r).image (List.cons true)) := by
-  ext v
-  cases v with
-  | nil => simp [inner, FBT.nodes, nil_mem]
-  | cons a w => cases a <;> simp [inner, FBT.nodes]
-
-theorem card_inner : ∀ T : FBT, (inner T).card = T.internal
-  | .leaf => by
-    simp [inner, FBT.nodes, FBT.internal]
-  | .node l r => by
-    rw [inner_node, Finset.card_insert_of_notMem (by simp), Finset.card_union_of_disjoint,
+lemma internal_eq (T : FBT) :
+    T.internal = (T.nodes.filter (fun v => v ++ [false] ∈ T.nodes)).card := by
+  induction T with
+  | leaf => simp [FBT.internal, FBT.nodes]
+  | node l r ihl ihr =>
+    have key : (FBT.node l r).nodes.filter (fun v => v ++ [false] ∈ (FBT.node l r).nodes) =
+        insert [] ((l.nodes.filter (fun v => v ++ [false] ∈ l.nodes)).image (List.cons false) ∪
+          (r.nodes.filter (fun v => v ++ [false] ∈ r.nodes)).image (List.cons true)) := by
+      ext v
+      cases v with
+      | nil =>
+        simp only [Finset.mem_filter, List.nil_append, mem_nodes_false, Finset.mem_insert,
+          true_or, iff_true]
+        exact ⟨nil_mem_nodes _, nil_mem_nodes _⟩
+      | cons c v =>
+        cases c
+        · simp [mem_nodes_false]
+        · simp [mem_nodes_true]
+    rw [key, Finset.card_insert_of_notMem (by simp), Finset.card_union_of_disjoint,
       Finset.card_image_of_injective _ (List.cons_injective),
-      Finset.card_image_of_injective _ (List.cons_injective), card_inner l, card_inner r]
-    · simp [FBT.internal]
-    · rw [Finset.disjoint_left]
-      intro x hx hy
-      simp only [Finset.mem_image] at hx hy
-      obtain ⟨a, _, rfl⟩ := hx
-      obtain ⟨b, _, hb⟩ := hy
-      simp at hb
-
-def top (C : Finset (List Bool)) (v : List Bool) : List Bool :=
-  if h : v = [] then [] else if v.dropLast ∈ C then v else top C v.dropLast
-termination_by v.length
-decreasing_by
-  rw [List.length_dropLast]
-  have := List.length_pos_of_ne_nil h
-  omega
-
-theorem top_nil (C : Finset (List Bool)) : top C [] = [] := by
-  rw [top]; simp
-
-theorem top_of_mem (C : Finset (List Bool)) (v : List Bool) (hv : v ≠ []) (h : v.dropLast ∈ C) :
-    top C v = v := by
-  rw [top]; simp [hv, h]
-
-theorem top_of_notMem (C : Finset (List Bool)) (v : List Bool) (hv : v ≠ [])
-    (h : v.dropLast ∉ C) : top C v = top C v.dropLast := by
-  rw [top]; simp [hv, h]
-
-theorem top_child (C : Finset (List Bool)) (v : List Bool) (b : Bool) :
-    top C (v ++ [b]) = if v ∈ C then v ++ [b] else top C v := by
-  split_ifs with h
-  · exact top_of_mem C _ (by simp) (by simpa using h)
-  · rw [top_of_notMem C _ (by simp) (by simpa using h)]
-    simp
-
-/-- properties of `top` by strong induction on the length -/
-theorem top_props (C : Finset (List Bool)) : ∀ n, ∀ v : List Bool, v.length = n →
-    top C v <+: v ∧ (top C v = [] ∨ (top C v).dropLast ∈ C) := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro v hv
-    by_cases h0 : v = []
-    · subst h0; simp [top_nil]
-    by_cases h1 : v.dropLast ∈ C
-    · rw [top_of_mem C v h0 h1]
-      exact ⟨List.prefix_refl v, Or.inr h1⟩
-    · rw [top_of_notMem C v h0 h1]
-      have hlen : v.dropLast.length < n := by
-        rw [List.length_dropLast]
-        have := List.length_pos_of_ne_nil h0
-        omega
-      obtain ⟨hp, hs⟩ := ih _ hlen v.dropLast rfl
-      exact ⟨hp.trans (List.dropLast_prefix v), hs⟩
-
-theorem top_prefix (C : Finset (List Bool)) (v : List Bool) : top C v <+: v :=
-  (top_props C _ v rfl).1
-
-theorem top_start (C : Finset (List Bool)) (v : List Bool) :
-    top C v = [] ∨ (top C v).dropLast ∈ C :=
-  (top_props C _ v rfl).2
-
-theorem top_top (C : Finset (List Bool)) (v : List Bool) : top C (top C v) = top C v := by
-  rcases top_start C v with h | h
-  · rw [h, top_nil]
-  · by_cases h0 : top C v = []
-    · rw [h0, top_nil]
-    · exact top_of_mem C _ h0 h
-
-theorem take_mem (T : FBT) : ∀ (k : ℕ) (w : List Bool), w ∈ T.nodes → (w.take k) ∈ T.nodes := by
-  intro k w hw
-  induction w using List.reverseRecOn generalizing k with
-  | nil => simpa using hw
-  | append_singleton w b ih =>
-    have hw' : w ∈ T.nodes := by simpa using dropLast_mem T _ hw
-    by_cases hk : k ≤ w.length
-    · rw [List.take_append_of_le_length hk]
-      exact ih k hw'
-    · push Not at hk
-      rw [List.take_of_length_le (by simp; omega)]
-      exact hw
-
-theorem top_mem (T : FBT) (C : Finset (List Bool)) (v : List Bool) (hv : v ∈ T.nodes) :
-    top C v ∈ T.nodes := by
-  rw [List.prefix_iff_eq_take.mp (top_prefix C v)]
-  exact take_mem T _ v hv
-
-theorem top_ne_child (C : Finset (List Bool)) (v : List Bool) (b : Bool) :
-    v ++ [b] ≠ top C v := by
-  intro h
-  have := (top_prefix C v).length_le
-  rw [← h] at this
-  simp at this
-
-theorem ne_nil_of_ne_top (C : Finset (List Bool)) (v : List Bool) (h : v ≠ top C v) :
-    v ≠ [] ∧ v.dropLast ∉ C := by
-  have h0 : v ≠ [] := by rintro rfl; exact h (top_nil C).symm
-  refine ⟨h0, fun h1 => h (top_of_mem C v h0 h1).symm⟩
-
-def fib (T : FBT) (C : Finset (List Bool)) (v : List Bool) : Finset (List Bool) :=
-  T.nodes.filter (fun w => top C w = top C v)
-
-def psi (T : FBT) (C : Finset (List Bool)) : Finpartition T.nodes where
-  parts := T.nodes.image (fib T C)
-  supIndep := by
-    rw [Finset.supIndep_iff_pairwiseDisjoint]
-    intro a ha b hb hab
-    simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe] at ha hb
-    obtain ⟨x, hx, rfl⟩ := ha
-    obtain ⟨y, hy, rfl⟩ := hb
-    simp only [Function.onFun, id]
+      Finset.card_image_of_injective _ (List.cons_injective), FBT.internal, ihl, ihr]
     rw [Finset.disjoint_left]
-    intro w h1 h2
-    simp only [fib, Finset.mem_filter] at h1 h2
-    apply hab
-    ext z
-    simp only [fib, Finset.mem_filter]
-    rw [← h1.2, h2.2]
-  sup_parts := by
-    rw [Finset.sup_image]
-    ext w
-    simp only [Finset.mem_sup, Function.comp_apply, id, fib, Finset.mem_filter]
-    constructor
-    · rintro ⟨v, _, hw, _⟩
-      exact hw
-    · intro hw
-      exact ⟨w, hw, hw, rfl⟩
-  bot_notMem := by
-    intro h
-    obtain ⟨v, hv, he⟩ := Finset.mem_image.mp h
-    have : v ∈ fib T C v := by simp [fib, hv]
-    rw [he] at this
-    simp at this
+    intro a ha hb
+    simp only [Finset.mem_image] at ha hb
+    obtain ⟨x, -, rfl⟩ := ha
+    obtain ⟨y, -, h⟩ := hb
+    simp at h
 
-theorem psi_part (T : FBT) (C : Finset (List Bool)) (v : List Bool) (hv : v ∈ T.nodes) :
-    (psi T C).part v = fib T C v :=
-  (psi T C).part_eq_of_mem (Finset.mem_image_of_mem _ hv) (by simp [fib, hv])
+/-- The set of internal nodes below which a partition cuts. -/
+def cut {N : Finset (List Bool)} (P : Finpartition N) : Finset (List Bool) :=
+  N.filter (fun v => v ++ [false] ∈ N ∧ v ++ [false] ∉ P.part v)
 
-theorem psi_dec (T : FBT) (C : Finset (List Bool)) : IsDecomposition (psi T C) := by
-  intro B hB
-  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hB
-  refine ⟨top C x, ?_, ?_, ?_, ?_⟩
-  · simp only [fib, Finset.mem_filter]
-    exact ⟨top_mem T C x hx, top_top C x⟩
-  · intro v hv
-    simp only [fib, Finset.mem_filter] at hv
-    rw [← hv.2]
-    exact top_prefix C v
-  · intro v hv hne
-    simp only [fib, Finset.mem_filter] at hv ⊢
-    rw [← hv.2] at hne
-    obtain ⟨h0, h1⟩ := ne_nil_of_ne_top C v hne
-    refine ⟨dropLast_mem T v hv.1, ?_⟩
-    rw [← hv.2, top_of_notMem C v h0 h1]
-  · intro v hv
-    simp only [fib, Finset.mem_filter] at hv ⊢
-    rw [child_iff T v, top_child, top_child]
-    split_ifs with hC
-    · have h1 := top_ne_child C v false
-      have h2 := top_ne_child C v true
-      rw [hv.2] at h1 h2
-      simp [h1, h2]
-    · rw [hv.2]
+lemma mem_cut {N : Finset (List Bool)} {P : Finpartition N} {v : List Bool} :
+    v ∈ cut P ↔ v ∈ N ∧ v ++ [false] ∈ N ∧ v ++ [false] ∉ P.part v := by
+  simp [cut]
 
-def phi (T : FBT) (P : Finpartition T.nodes) : Finset (List Bool) :=
-  (inner T).filter (fun v => v ++ [false] ∉ P.part v)
+lemma sib_part {N : Finset (List Bool)} (P : Finpartition N)
+    (hP : ∀ B ∈ P.parts, IsFullBinarySubtree B) {v : List Bool} (hv : v ∈ N) (b : Bool) :
+    v ++ [b] ∈ P.part v ↔ v ++ [false] ∈ P.part v := by
+  obtain ⟨t, -, -, -, h⟩ := hP _ (P.part_mem.2 hv)
+  cases b
+  · rfl
+  · exact (h v (P.mem_part hv)).symm
 
-theorem phi_psi (T : FBT) (C : Finset (List Bool)) (hC : C ⊆ inner T) :
-    phi T (psi T C) = C := by
-  ext v
-  simp only [phi, Finset.mem_filter]
-  constructor
-  · rintro ⟨hv, hn⟩
-    have hvn : v ∈ T.nodes := (Finset.mem_filter.mp hv).1
-    have hc : v ++ [false] ∈ T.nodes := (Finset.mem_filter.mp hv).2
-    rw [psi_part T C v hvn] at hn
-    simp only [fib, Finset.mem_filter, not_and] at hn
-    have := hn hc
-    rw [top_child] at this
-    by_contra hvC
-    simp [hvC] at this
-  · intro hvC
-    have hv := hC hvC
-    have hvn : v ∈ T.nodes := (Finset.mem_filter.mp hv).1
-    refine ⟨hv, ?_⟩
-    rw [psi_part T C v hvn]
-    simp only [fib, Finset.mem_filter, not_and]
-    intro _
-    rw [top_child]
-    simp only [hvC, if_true]
-    exact top_ne_child C v false
+lemma top_mem_part {N : Finset (List Bool)} (hs : ∀ v b, v ++ [b] ∈ N → v ∈ N)
+    (hb : ∀ v, v ++ [false] ∈ N ↔ v ++ [true] ∈ N) (P : Finpartition N)
+    (hP : ∀ B ∈ P.parts, IsFullBinarySubtree B) :
+    ∀ u, u ∈ N → top (cut P) u ∈ P.part u := by
+  intro u
+  induction u using List.reverseRecOn with
+  | nil => intro h; rw [top_nil]; exact P.mem_part h
+  | append_singleton v b ih =>
+    intro hu
+    rw [top_snoc]
+    by_cases hv : v ∈ cut P
+    · rw [if_pos hv]; exact P.mem_part hu
+    · rw [if_neg hv]
+      have hvN : v ∈ N := hs v b hu
+      have hvf : v ++ [false] ∈ N := by
+        cases b
+        · exact hu
+        · exact (hb v).2 hu
+      have h1 : v ++ [false] ∈ P.part v := by
+        by_contra h
+        exact hv (mem_cut.2 ⟨hvN, hvf, h⟩)
+      have h2 : v ++ [b] ∈ P.part v := (sib_part P hP hvN b).2 h1
+      rw [P.part_eq_of_mem (P.part_mem.2 hvN) h2]
+      exact ih hvN
 
-theorem nil_or_snoc (v : List Bool) : v = [] ∨ ∃ p b, v = p ++ [b] := by
-  rcases v.eq_nil_or_concat with h | ⟨L, b, h⟩
-  · exact Or.inl h
-  · exact Or.inr ⟨L, b, by simpa using h⟩
+lemma top_eq_of_mem_part {N : Finset (List Bool)} (hs : ∀ v b, v ++ [b] ∈ N → v ∈ N)
+    (hb : ∀ v, v ++ [false] ∈ N ↔ v ++ [true] ∈ N) (P : Finpartition N)
+    (hP : ∀ B ∈ P.parts, IsFullBinarySubtree B) :
+    ∀ u, u ∈ N → ∀ w, w ∈ P.part u → top (cut P) w = top (cut P) u := by
+  intro u hu
+  have hB := P.part_mem.2 hu
+  obtain ⟨t, htB, hpre, hdrop, hsib⟩ := hP _ hB
+  have key : ∀ w, w ∈ P.part u → top (cut P) w = t := by
+    intro w
+    induction w using List.reverseRecOn with
+    | nil =>
+      intro hw
+      rw [top_nil]
+      exact (List.prefix_nil.1 (hpre _ hw)).symm
+    | append_singleton v b ih =>
+      intro hw
+      have hwN : v ++ [b] ∈ N := P.part_subset u hw
+      have hvN : v ∈ N := hs v b hwN
+      have hvf : v ++ [false] ∈ N := by
+        cases b
+        · exact hwN
+        · exact (hb v).2 hwN
+      rw [top_snoc]
+      by_cases hwt : v ++ [b] = t
+      · have hvC : v ∈ cut P := by
+          refine mem_cut.2 ⟨hvN, hvf, fun h => ?_⟩
+          have h2 : v ++ [b] ∈ P.part v := (sib_part P hP hvN b).2 h
+          have h3 : P.part (v ++ [b]) = P.part v := P.part_eq_of_mem (P.part_mem.2 hvN) h2
+          have h4 : P.part (v ++ [b]) = P.part u := P.part_eq_of_mem hB hw
+          have h5 : v ∈ P.part u := by rw [← h4, h3]; exact P.mem_part hvN
+          have h6 := (hpre v h5).length_le
+          rw [← hwt] at h6
+          simp at h6
+        rw [if_pos hvC]; exact hwt
+      · have hvB : v ∈ P.part u := by
+          have := hdrop _ hw hwt
+          simpa using this
+        have h3 : P.part v = P.part u := P.part_eq_of_mem hB hvB
+        have hvC : v ∉ cut P := by
+          intro h
+          apply (mem_cut.1 h).2.2
+          rw [h3]
+          cases b
+          · exact hw
+          · exact (hsib v hvB).2 hw
+        rw [if_neg hvC]; exact ih hvB
+  intro w hw
+  rw [key w hw, key u (P.mem_part hu)]
 
-section dec
-variable (T : FBT) (P : Finpartition T.nodes) (hP : IsDecomposition P)
-include hP
-
-theorem B1 (p : List Bool) (b : Bool) (hw : p ++ [b] ∈ T.nodes) (h1 : p ∉ phi T P) :
-    P.part (p ++ [b]) = P.part p := by
-  have hp : p ∈ T.nodes := by simpa using dropLast_mem T _ hw
-  have hcf : p ++ [false] ∈ T.nodes ∧ p ++ [true] ∈ T.nodes := by
-    rcases b with _ | _
-    · exact ⟨hw, (child_iff T _).mp hw⟩
-    · exact ⟨(child_iff T _).mpr hw, hw⟩
-  have hin : p ∈ inner T := Finset.mem_filter.mpr ⟨hp, hcf.1⟩
-  have hf : p ++ [false] ∈ P.part p := by
-    by_contra hc
-    exact h1 (Finset.mem_filter.mpr ⟨hin, hc⟩)
-  have hB : P.part p ∈ P.parts := P.part_mem.mpr hp
-  obtain ⟨t, _, _, _, hboth⟩ := hP _ hB
-  have hb : p ++ [b] ∈ P.part p := by
-    rcases b with _ | _
-    · exact hf
-    · exact (hboth p (P.mem_part_self.mpr hp)).mp hf
-  exact P.part_eq_of_mem hB hb
-
-theorem B1' (p : List Bool) (b : Bool) (hw : p ++ [b] ∈ T.nodes) (h1 : p ∈ phi T P) :
-    p ++ [b] ∉ P.part p := by
-  have hp : p ∈ T.nodes := by simpa using dropLast_mem T _ hw
-  have hn : p ++ [false] ∉ P.part p := (Finset.mem_filter.mp h1).2
-  have hB : P.part p ∈ P.parts := P.part_mem.mpr hp
-  obtain ⟨t, _, _, _, hboth⟩ := hP _ hB
-  intro hb
-  rcases b with _ | _
-  · exact hn hb
-  · exact hn ((hboth p (P.mem_part_self.mpr hp)).mpr hb)
-
-theorem B2 : ∀ n, ∀ v : List Bool, v.length = n → v ∈ T.nodes →
-    P.part v = P.part (top (phi T P) v) := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro v hl hv
-    rcases nil_or_snoc v with rfl | ⟨p, b, rfl⟩
-    · rw [top_nil]
-    by_cases hc : p ∈ phi T P
-    · rw [top_of_mem _ _ (by simp) (by simpa using hc)]
-    · rw [top_of_notMem _ _ (by simp) (by simpa using hc), B1 T P hP p b hv hc]
-      simp only [List.dropLast_concat]
-      exact ih p.length (by simp at hl; omega) p rfl (by simpa using dropLast_mem T _ hv)
-
-theorem B3 (B : Finset (List Bool)) (hB : B ∈ P.parts) (s : List Bool)
-    (hpre : ∀ u ∈ B, s <+: u) (hpar : ∀ u ∈ B, u ≠ s → u.dropLast ∈ B)
-    (t : List Bool) (ht : t ∈ B) (hst : t = [] ∨ t.dropLast ∈ phi T P) : t = s := by
-  by_contra hne
-  have hd := hpar t ht hne
-  rcases nil_or_snoc t with rfl | ⟨p, b, rfl⟩
-  · exact hne (List.prefix_nil.mp (hpre [] ht)).symm
-  · simp only [List.dropLast_concat] at hd hst
-    have hc : p ∈ phi T P := by simpa using hst
-    have htn : p ++ [b] ∈ T.nodes := P.le hB ht
-    apply B1' T P hP p b htn hc
-    rw [P.part_eq_of_mem hB hd]
-    exact ht
-
-theorem part_eq_fib (v : List Bool) (hv : v ∈ T.nodes) : P.part v = fib T (phi T P) v := by
-  ext w
-  simp only [fib, Finset.mem_filter]
+lemma mem_part_iff {N : Finset (List Bool)} (hs : ∀ v b, v ++ [b] ∈ N → v ∈ N)
+    (hb : ∀ v, v ++ [false] ∈ N ↔ v ++ [true] ∈ N) (P : Finpartition N)
+    (hP : ∀ B ∈ P.parts, IsFullBinarySubtree B) {u : List Bool} (hu : u ∈ N) (w : List Bool) :
+    w ∈ P.part u ↔ w ∈ N ∧ top (cut P) u = top (cut P) w := by
   constructor
   · intro hw
-    have hwn : w ∈ T.nodes := P.part_subset v hw
-    refine ⟨hwn, ?_⟩
-    have hB : P.part v ∈ P.parts := P.part_mem.mpr hv
-    have hpw : P.part w = P.part v := P.part_eq_of_mem hB hw
-    obtain ⟨s, _, hpre, hpar, _⟩ := hP _ hB
-    have h1 : top (phi T P) w ∈ P.part v := by
-      rw [← hpw, B2 T P hP _ w rfl hwn]
-      exact P.mem_part_self.mpr (top_mem T _ w hwn)
-    have h2 : top (phi T P) v ∈ P.part v := by
-      rw [B2 T P hP _ v rfl hv]
-      exact P.mem_part_self.mpr (top_mem T _ v hv)
-    rw [B3 T P hP _ hB s hpre hpar _ h1 (top_start _ w),
-      B3 T P hP _ hB s hpre hpar _ h2 (top_start _ v)]
-  · rintro ⟨hwn, htop⟩
-    have : P.part w = P.part v := by
-      rw [B2 T P hP _ w rfl hwn, B2 T P hP _ v rfl hv, htop]
-    rw [← this]
-    exact P.mem_part_self.mpr hwn
+    exact ⟨P.part_subset u hw, (top_eq_of_mem_part hs hb P hP u hu w hw).symm⟩
+  · rintro ⟨hw, h⟩
+    have h1 := top_mem_part hs hb P hP u hu
+    have h2 := top_mem_part hs hb P hP w hw
+    rw [← h] at h2
+    have h3 : P.part (top (cut P) u) = P.part u := P.part_eq_of_mem (P.part_mem.2 hu) h1
+    have h4 : P.part (top (cut P) u) = P.part w := P.part_eq_of_mem (P.part_mem.2 hw) h2
+    rw [← h3, h4]
+    exact P.mem_part hw
 
-theorem psi_phi : P = psi T (phi T P) := by
-  ext B
-  change B ∈ P.parts ↔ B ∈ T.nodes.image (fib T (phi T P))
-  rw [Finset.mem_image]
-  constructor
-  · intro hB
-    obtain ⟨v, hv⟩ := P.nonempty_of_mem_parts hB
-    refine ⟨v, P.le hB hv, ?_⟩
-    rw [← part_eq_fib T P hP v (P.le hB hv), P.part_eq_of_mem hB hv]
-  · rintro ⟨v, hv, rfl⟩
-    rw [← part_eq_fib T P hP v hv]
-    exact P.part_mem.mpr hv
+lemma eq_of_part_eq {N : Finset (List Bool)} (P Q : Finpartition N)
+    (h : ∀ u ∈ N, P.part u = Q.part u) : P = Q := by
+  have key : ∀ (P Q : Finpartition N), (∀ u ∈ N, P.part u = Q.part u) → P.parts ⊆ Q.parts := by
+    intro P Q h B hB
+    obtain ⟨u, hu⟩ := P.nonempty_of_mem_parts hB
+    have huN := P.le hB hu
+    rw [← P.part_eq_of_mem hB hu, h u huN]
+    exact Q.part_mem.2 huN
+  exact Finpartition.ext (Finset.Subset.antisymm (key P Q h) (key Q P (fun u hu => (h u hu).symm)))
 
-omit hP in
-theorem phi_empty (hc : P.parts.card < 2) : phi T P = ∅ := by
-  by_contra hne
-  obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr hne
-  have hin := (Finset.mem_filter.mp hv).1
-  have hn := (Finset.mem_filter.mp hv).2
-  have hvn : v ∈ T.nodes := (Finset.mem_filter.mp hin).1
-  have hcn : v ++ [false] ∈ T.nodes := (Finset.mem_filter.mp hin).2
-  have : 1 < P.parts.card := by
-    rw [Finset.one_lt_card]
-    refine ⟨P.part v, P.part_mem.mpr hvn, P.part (v ++ [false]), P.part_mem.mpr hcn, ?_⟩
-    intro he
-    apply hn
-    rw [he]
-    exact P.mem_part_self.mpr hcn
-  omega
+lemma cut_injective {N : Finset (List Bool)} (hs : ∀ v b, v ++ [b] ∈ N → v ∈ N)
+    (hb : ∀ v, v ++ [false] ∈ N ↔ v ++ [true] ∈ N) (P Q : Finpartition N)
+    (hP : ∀ B ∈ P.parts, IsFullBinarySubtree B) (hQ : ∀ B ∈ Q.parts, IsFullBinarySubtree B)
+    (h : cut P = cut Q) : P = Q := by
+  apply eq_of_part_eq
+  intro u hu
+  ext w
+  rw [mem_part_iff hs hb P hP hu, mem_part_iff hs hb Q hQ hu, h]
 
-end dec
+lemma exists_fiber (N : Finset (List Bool)) (f : List Bool → List Bool) :
+    ∃ P : Finpartition N, ∀ a ∈ N, ∀ b, b ∈ P.part a ↔ b ∈ N ∧ f a = f b := by
+  classical
+  refine ⟨Finpartition.ofSetSetoid (Setoid.ker f) N, fun a ha b => ?_⟩
+  rw [Finpartition.mem_part_ofSetSetoid_iff_rel, Setoid.ker_def]
+  simp [ha]
 
-theorem top_empty (v : List Bool) : top ∅ v = [] := by
-  rcases top_start ∅ v with h | h
-  · exact h
-  · simp at h
+lemma exists_dec {N : Finset (List Bool)} (hs : ∀ v b, v ++ [b] ∈ N → v ∈ N)
+    (hb : ∀ v, v ++ [false] ∈ N ↔ v ++ [true] ∈ N) (C : Finset (List Bool))
+    (hC : ∀ v ∈ C, v ∈ N ∧ v ++ [false] ∈ N) :
+    ∃ P : Finpartition N, (∀ B ∈ P.parts, IsFullBinarySubtree B) ∧ cut P = C := by
+  obtain ⟨P, hpart⟩ := exists_fiber N (top C)
+  have htopN : ∀ u, u ∈ N → top C u ∈ N := by
+    intro u
+    induction u using List.reverseRecOn with
+    | nil => intro h; rw [top_nil]; exact h
+    | append_singleton v b ih =>
+      intro hu
+      rw [top_snoc]
+      split_ifs
+      · exact hu
+      · exact ih (hs v b hu)
+  refine ⟨P, ?_, ?_⟩
+  · intro B hB
+    obtain ⟨u, huB⟩ := P.nonempty_of_mem_parts hB
+    have hu : u ∈ N := P.le hB huB
+    rw [← P.part_eq_of_mem hB huB]
+    refine ⟨top C u, (hpart u hu _).2 ⟨htopN u hu, (top_top C u).symm⟩, ?_, ?_, ?_⟩
+    · intro v hv
+      rw [((hpart u hu v).1 hv).2]
+      exact top_prefix C v
+    · intro v hv hne
+      obtain ⟨hvN, hEq⟩ := (hpart u hu v).1 hv
+      rcases List.eq_nil_or_concat' v with rfl | ⟨v', b, rfl⟩
+      · rw [top_nil] at hEq; exact absurd hEq.symm hne
+      · rw [top_snoc] at hEq
+        by_cases hc : v' ∈ C
+        · rw [if_pos hc] at hEq; exact absurd hEq.symm hne
+        · rw [if_neg hc] at hEq
+          rw [List.dropLast_concat]
+          exact (hpart u hu v').2 ⟨hs v' b hvN, hEq⟩
+    · intro v hv
+      obtain ⟨hvN, hEq⟩ := (hpart u hu v).1 hv
+      rw [hpart u hu, hpart u hu, top_snoc, top_snoc]
+      by_cases hc : v ∈ C
+      · rw [if_pos hc, if_pos hc]
+        have hlen := (top_prefix C v).length_le
+        constructor
+        · rintro ⟨-, h⟩; rw [← hEq, h] at hlen; simp at hlen
+        · rintro ⟨-, h⟩; rw [← hEq, h] at hlen; simp at hlen
+      · rw [if_neg hc, if_neg hc, hb v]
+  · ext v
+    rw [mem_cut]
+    constructor
+    · rintro ⟨hvN, hvf, hnot⟩
+      by_contra hc
+      apply hnot
+      rw [hpart v hvN]
+      exact ⟨hvf, by rw [top_snoc, if_neg hc]⟩
+    · intro hc
+      obtain ⟨hvN, hvf⟩ := hC v hc
+      refine ⟨hvN, hvf, ?_⟩
+      rw [hpart v hvN]
+      rintro ⟨-, h⟩
+      rw [top_snoc, if_pos hc] at h
+      have hlen := (top_prefix C v).length_le
+      rw [h] at hlen
+      simp at hlen
 
-theorem psi_empty_card (T : FBT) : (psi T ∅).parts.card = 1 := by
-  change (T.nodes.image (fib T ∅)).card = 1
-  have : fib T ∅ = fun _ => T.nodes := by
-    funext v
-    ext w
-    simp [fib, top_empty]
-  rw [this]
-  rw [Finset.image_const ⟨[], nil_mem T⟩, Finset.card_singleton]
-
-theorem card_dec (T : FBT) :
+lemma card_dec (T : FBT) :
     Fintype.card {P : Finpartition T.nodes // IsDecomposition P} = 2 ^ T.internal := by
-  rw [← card_inner T, ← Finset.card_powerset, ← Fintype.card_coe]
-  apply Fintype.card_congr
-  exact {
-    toFun := fun P => ⟨phi T P.1, Finset.mem_powerset.mpr (Finset.filter_subset _ _)⟩
-    invFun := fun C => ⟨psi T C.1, psi_dec T C.1⟩
-    left_inv := fun P => Subtype.ext (psi_phi T P.1 P.2).symm
-    right_inv := fun C => Subtype.ext (phi_psi T C.1 (Finset.mem_powerset.mp C.2)) }
+  have hs := nodes_snoc T
+  have hb := nodes_sib T
+  have key : Fintype.card {P : Finpartition T.nodes // IsDecomposition P} =
+      Fintype.card {C // C ∈ (T.nodes.filter (fun v => v ++ [false] ∈ T.nodes)).powerset} := by
+    refine Fintype.card_of_bijective (f := fun P => ⟨cut P.1, ?_⟩) ⟨?_, ?_⟩
+    · rw [Finset.mem_powerset]
+      intro v hv
+      have := mem_cut.1 hv
+      exact Finset.mem_filter.2 ⟨this.1, this.2.1⟩
+    · intro P Q h
+      have h' : cut P.1 = cut Q.1 := congrArg Subtype.val h
+      exact Subtype.ext (cut_injective hs hb P.1 Q.1 P.2 Q.2 h')
+    · rintro ⟨C, hC⟩
+      rw [Finset.mem_powerset] at hC
+      obtain ⟨P, hP, hcut⟩ := exists_dec hs hb C (fun v hv => Finset.mem_filter.1 (hC hv))
+      exact ⟨⟨P, hP⟩, Subtype.ext hcut⟩
+  rw [key, Fintype.card_coe, Finset.card_powerset, internal_eq]
 
-theorem card_split (T : FBT) :
-    Fintype.card {P : Finpartition T.nodes // IsDecomposition P} =
-      Fintype.card {P : Finpartition T.nodes // IsDecomposition P ∧ 2 ≤ P.parts.card} + 1 := by
-  rw [← Fintype.card_option]
-  apply Fintype.card_congr
-  exact {
-    toFun := fun P => if h : 2 ≤ P.1.parts.card then some ⟨P.1, P.2, h⟩ else none
-    invFun := fun o => match o with
-      | none => ⟨psi T ∅, psi_dec T ∅⟩
-      | some Q => ⟨Q.1, Q.2.1⟩
-    left_inv := by
-      intro P
-      by_cases h : 2 ≤ P.1.parts.card
-      · simp [h]
-      · simp only [h, dite_false]
-        apply Subtype.ext
-        have h1 := psi_phi T P.1 P.2
-        rw [phi_empty T P.1 (by omega)] at h1
-        exact h1.symm
-    right_inv := by
-      intro o
-      rcases o with _ | Q
-      · simp [psi_empty_card]
-      · simp [Q.2.2] }
+lemma nodes_fbs (T : FBT) : IsFullBinarySubtree T.nodes := by
+  refine ⟨[], nil_mem_nodes T, fun v _ => List.nil_prefix, fun v hv hne => ?_,
+    fun v _ => nodes_sib T v⟩
+  rcases List.eq_nil_or_concat' v with rfl | ⟨v', b, rfl⟩
+  · exact absurd rfl hne
+  · rw [List.dropLast_concat]
+    exact nodes_snoc T v' b hv
 
-end OMA.P447093
+lemma card_dec_two (T : FBT) :
+    Fintype.card {P : Finpartition T.nodes // IsDecomposition P ∧ 2 ≤ P.parts.card} + 1 =
+      Fintype.card {P : Finpartition T.nodes // IsDecomposition P} := by
+  have hne : T.nodes ≠ ⊥ := by
+    intro h
+    have := nil_mem_nodes T
+    rw [h] at this
+    simp at this
+  rw [Fintype.card_subtype, Fintype.card_subtype]
+  have key : (Finset.univ.filter (fun P : Finpartition T.nodes => IsDecomposition P)) =
+      insert (Finpartition.indiscrete hne)
+        (Finset.univ.filter (fun P : Finpartition T.nodes =>
+          IsDecomposition P ∧ 2 ≤ P.parts.card)) := by
+    ext P
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
+    constructor
+    · intro hP
+      by_cases h : 2 ≤ P.parts.card
+      · exact Or.inr ⟨hP, h⟩
+      · left
+        have hpos : 0 < P.parts.card := Finset.card_pos.2 (P.parts_nonempty hne)
+        have h1 : P.parts.card = 1 := by omega
+        obtain ⟨B, hB⟩ := Finset.card_eq_one.1 h1
+        have h2 := P.sup_parts
+        rw [hB, Finset.sup_singleton] at h2
+        apply Finpartition.ext
+        rw [hB]
+        simp [Finpartition.indiscrete, ← h2]
+    · rintro (rfl | h)
+      · intro B hB
+        simp only [Finpartition.indiscrete, Finset.mem_singleton] at hB
+        rw [hB]
+        exact nodes_fbs T
+      · exact h.1
+  rw [key, Finset.card_insert_of_notMem]
+  simp [Finpartition.indiscrete]
 
-open OMA.P447093 in
+end OMA.S_mo_447093
+
 theorem OMA.solution : type_of% @OMA.S_mo_447093.main := by
   intro T
-  have h1 := card_dec T
-  have h2 := card_split T
-  refine ⟨?_, h1⟩
+  have h1 := OMA.S_mo_447093.card_dec_two T
+  have h2 := OMA.S_mo_447093.card_dec T
+  refine ⟨?_, h2⟩
   omega

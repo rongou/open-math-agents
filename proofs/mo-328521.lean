@@ -1,410 +1,343 @@
 import OMAStatements.S_mo_328521
-import Mathlib
 
 open Filter Topology
-open scoped BoundedContinuousFunction
 
-namespace OMA.P328521
+namespace OMA.S_mo_328521
 
-open OMA.S_mo_328521
-
-lemma value_mem (f : DiskFn) (z : ℂ) (hz : z ∈ Metric.closedBall (0 : ℂ) 1) :
-    value f z = f ⟨z, hz⟩ := by
-  simp [value, hz]
+lemma value_eq (f : DiskFn) (z : ℂ) (h : z ∈ Metric.closedBall (0:ℂ) 1) :
+    value f z = f ⟨z, h⟩ := by
+  unfold value; rw [dif_pos h]
 
 lemma value_add (f g : DiskFn) : value (f + g) = value f + value g := by
-  funext z
-  by_cases hz : z ∈ Metric.closedBall (0 : ℂ) 1
-  · simp only [value, dif_pos hz, Pi.add_apply, ContinuousMap.add_apply]
-  · simp only [value, dif_neg hz, Pi.add_apply, add_zero]
+  funext z; simp only [value, Pi.add_apply]; split_ifs <;> simp
 
 lemma value_smul (c : ℂ) (f : DiskFn) : value (c • f) = c • value f := by
-  funext z
-  by_cases hz : z ∈ Metric.closedBall (0 : ℂ) 1
-  · simp only [value, dif_pos hz, Pi.smul_apply, ContinuousMap.smul_apply]
-  · simp only [value, dif_neg hz, Pi.smul_apply, smul_zero]
-
-lemma dense_ball : Dense {z : Disk | (z : ℂ) ∈ Metric.ball (0 : ℂ) 1} := by
-  rw [Subtype.dense_iff]
-  intro z hz
-  have : (Subtype.val '' {z : Disk | (z : ℂ) ∈ Metric.ball (0 : ℂ) 1}) = Metric.ball (0 : ℂ) 1 := by
-    ext w
-    constructor
-    · rintro ⟨u, hu, rfl⟩; exact hu
-    · intro hw; exact ⟨⟨w, Metric.ball_subset_closedBall hw⟩, hw, rfl⟩
-  rw [this, closure_ball (0 : ℂ) one_ne_zero]
-  exact hz
-
-lemma ext_ball (f g : DiskFn) (h : ∀ z ∈ Metric.ball (0 : ℂ) 1, value f z = value g z) :
-    f = g := by
-  have : (f : Disk → ℂ) = g := Continuous.ext_on dense_ball f.continuous g.continuous
-    (fun z hz => by
-      have := h z hz
-      rwa [value_mem f z z.2, value_mem g z z.2] at this)
-  exact ContinuousMap.ext (congrFun this)
-
-lemma deriv_unique (f g g' : DiskFn) (h : IsDerivative f g) (h' : IsDerivative f g') : g = g' :=
-  ext_ball g g' fun z hz => (h z hz).unique (h' z hz)
-
-lemma isDerivative_add {f g f' g' : DiskFn} (h : IsDerivative f f') (h' : IsDerivative g g') :
-    IsDerivative (f + g) (f' + g') := by
-  intro z hz
-  rw [value_add, value_add]
-  exact (h z hz).add (h' z hz)
-
-lemma isDerivative_smul (c : ℂ) {f f' : DiskFn} (h : IsDerivative f f') :
-    IsDerivative (c • f) (c • f') := by
-  intro z hz
-  rw [value_smul, value_smul]
-  exact (h z hz).const_smul c
-
-section D
-
-variable {V : Submodule ℂ DiskFn}
-
-noncomputable def Dfun (hV : Invariant V) (f : V) : V :=
-  ⟨(hV f f.2).choose, (hV f f.2).choose_spec.1⟩
-
-lemma Dfun_spec (hV : Invariant V) (f : V) : IsDerivative f (Dfun hV f) :=
-  (hV f f.2).choose_spec.2
-
-noncomputable def Dlin (hV : Invariant V) : V →ₗ[ℂ] V where
-  toFun := Dfun hV
-  map_add' f g := Subtype.ext (deriv_unique _ _ _ (Dfun_spec hV (f + g))
-    (isDerivative_add (Dfun_spec hV f) (Dfun_spec hV g)))
-  map_smul' c f := Subtype.ext (deriv_unique _ _ _ (Dfun_spec hV (c • f))
-    (isDerivative_smul c (Dfun_spec hV f)))
-
-lemma Dlin_spec (hV : Invariant V) (f : V) : IsDerivative f (Dlin hV f) := Dfun_spec hV f
-
-lemma Dlin_cont (hV : Invariant V) (hc : IsClosed (V : Set DiskFn)) : Continuous (Dlin hV) := by
-  have : CompleteSpace V := hc.completeSpace_coe
-  apply LinearMap.continuous_of_seq_closed_graph
-  intro u x y hu hy
-  apply Subtype.ext
-  apply deriv_unique (x : DiskFn) _ _ _ (Dlin_spec hV x)
-  intro z hz
-  have hzc : z ∈ Metric.closedBall (0 : ℂ) 1 := Metric.ball_subset_closedBall hz
-  refine hasDerivAt_of_tendstoUniformlyOn (l := atTop) (f := fun n => value (u n : DiskFn))
-    (f' := fun n => value (Dlin hV (u n) : DiskFn)) Metric.isOpen_ball ?_ ?_ ?_ hz
-  · rw [Metric.tendstoUniformlyOn_iff]
-    intro ε hε
-    filter_upwards [Metric.tendsto_nhds.1 hy ε hε] with n hn
-    intro w hw
-    have hwc : w ∈ Metric.closedBall (0 : ℂ) 1 := Metric.ball_subset_closedBall hw
-    rw [value_mem _ w hwc, value_mem _ w hwc, dist_comm]
-    refine lt_of_le_of_lt (ContinuousMap.dist_apply_le_dist _) ?_
-    rw [← Subtype.dist_eq]
-    exact hn
-  · exact Eventually.of_forall fun n w hw => Dlin_spec hV (u n) w hw
-  · intro w hw
-    have hwc : w ∈ Metric.closedBall (0 : ℂ) 1 := Metric.ball_subset_closedBall hw
-    simp only [value_mem _ w hwc]
-    exact ((continuous_eval_const (⟨w, hwc⟩ : Disk)).tendsto _).comp
-      ((continuous_subtype_val.tendsto x).comp hu)
-
-/-- Lipschitz bound coming from a bound on the derivative. -/
-lemma lip (f g : DiskFn) (hfg : IsDerivative f g) (C : ℝ) (hC : ‖g‖ ≤ C) (z w : Disk) :
-    ‖f z - f w‖ ≤ C * ‖(z : ℂ) - w‖ := by
-  have hball : ∀ z w : Disk, (z : ℂ) ∈ Metric.ball (0 : ℂ) 1 → (w : ℂ) ∈ Metric.ball (0 : ℂ) 1 →
-      ‖f z - f w‖ ≤ C * ‖(z : ℂ) - w‖ := by
-    intro z w hz hw
-    have := (convex_ball (0 : ℂ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (f := value f) (f' := value g) (C := C)
-      (fun x hx => (hfg x hx).hasDerivWithinAt)
-      (fun x hx => by
-        rw [value_mem g x (Metric.ball_subset_closedBall hx)]
-        exact (ContinuousMap.norm_coe_le_norm g _).trans hC) hw hz
-    rwa [value_mem f z z.2, value_mem f w w.2] at this
-  have hcl : IsClosed {p : Disk × Disk | ‖f p.1 - f p.2‖ ≤ C * ‖(p.1 : ℂ) - p.2‖} :=
-    isClosed_le (by fun_prop) (by fun_prop)
-  have hd : Dense ({z : Disk | (z : ℂ) ∈ Metric.ball (0 : ℂ) 1} ×ˢ
-      {z : Disk | (z : ℂ) ∈ Metric.ball (0 : ℂ) 1}) := dense_ball.prod dense_ball
-  have hsub : {z : Disk | (z : ℂ) ∈ Metric.ball (0 : ℂ) 1} ×ˢ
-      {z : Disk | (z : ℂ) ∈ Metric.ball (0 : ℂ) 1} ⊆
-      {p : Disk × Disk | ‖f p.1 - f p.2‖ ≤ C * ‖(p.1 : ℂ) - p.2‖} :=
-    fun p hp => hball p.1 p.2 hp.1 hp.2
-  have := hcl.closure_subset_iff.2 hsub
-  rw [hd.closure_eq] at this
-  exact this (Set.mem_univ (z, w))
-
-noncomputable def Phi (f : V) : Disk →ᵇ ℂ :=
-  ContinuousMap.isometryEquivBoundedOfCompact Disk ℂ (f : DiskFn)
-
-lemma Phi_apply (f : V) (z : Disk) : Phi f z = (f : DiskFn) z := rfl
-
-lemma Phi_isometry : Isometry (Phi (V := V)) :=
-  (ContinuousMap.isometryEquivBoundedOfCompact Disk ℂ).isometry.comp isometry_subtype_coe
-
-lemma findim (hV : Invariant V) (hc : IsClosed (V : Set DiskFn)) : FiniteDimensional ℂ V := by
-  have : CompleteSpace V := hc.completeSpace_coe
-  let D : V →L[ℂ] V := ⟨Dlin hV, Dlin_cont hV hc⟩
-  have hΦc : Topology.IsClosedEmbedding (Phi (V := V)) := Phi_isometry.isClosedEmbedding
-  have hK0 : 0 ≤ ‖D‖ := ContinuousLinearMap.opNorm_nonneg D
-  have hlipA : ∀ f ∈ Metric.closedBall (0 : V) 1, ∀ z w : Disk,
-      dist ((f : DiskFn) z) ((f : DiskFn) w) ≤ ‖D‖ * dist z w := by
-    intro f hf z w
-    have hf1 : ‖f‖ ≤ 1 := mem_closedBall_zero_iff.1 hf
-    have hDf : ‖((D f : V) : DiskFn)‖ ≤ ‖D‖ := by
-      calc ‖((D f : V) : DiskFn)‖ = ‖D f‖ := rfl
-        _ ≤ ‖D‖ * ‖f‖ := D.le_opNorm f
-        _ ≤ ‖D‖ * 1 := by gcongr
-        _ = ‖D‖ := mul_one _
-    rw [dist_eq_norm, Subtype.dist_eq, dist_eq_norm]
-    exact lip f (D f) (Dlin_spec hV f) ‖D‖ hDf z w
-  have hcomp : IsCompact (closure (Phi '' Metric.closedBall (0 : V) 1)) := by
-    apply BoundedContinuousFunction.arzela_ascoli (Metric.closedBall (0 : ℂ) 1)
-      (isCompact_closedBall _ _)
-    · rintro _ x ⟨f, hf, rfl⟩
-      have hf1 : ‖f‖ ≤ 1 := mem_closedBall_zero_iff.1 hf
-      rw [mem_closedBall_zero_iff, Phi_apply]
-      exact (ContinuousMap.norm_coe_le_norm (f : DiskFn) x).trans hf1
-    · intro x
-      rw [Metric.equicontinuousAt_iff]
-      intro ε hε
-      refine ⟨ε / (‖D‖ + 1), by positivity, fun y hy g => ?_⟩
-      obtain ⟨_, ⟨f, hf, rfl⟩⟩ := g
-      have := hlipA f hf x y
-      show dist ((Phi f) x) ((Phi f) y) < ε
-      calc dist ((Phi f) x) ((Phi f) y) = dist ((f : DiskFn) x) ((f : DiskFn) y) := rfl
-        _ ≤ ‖D‖ * dist x y := this
-        _ ≤ ‖D‖ * (ε / (‖D‖ + 1)) := by gcongr; rw [dist_comm]; exact hy.le
-        _ < ε := by
-          rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-          nlinarith
-  have hB : IsCompact (Metric.closedBall (0 : V) 1) := by
-    refine (hΦc.isCompact_preimage hcomp).of_isClosed_subset Metric.isClosed_closedBall ?_
-    intro f hf
-    exact subset_closure ⟨f, hf, rfl⟩
-  exact FiniteDimensional.of_isCompact_closedBall₀ ℂ one_pos hB
-
-end D
+  funext z; simp only [value, Pi.smul_apply]; split_ifs <;> simp
 
 lemma value_zero : value (0 : DiskFn) = 0 := by
-  funext z
-  by_cases hz : z ∈ Metric.closedBall (0 : ℂ) 1
-  · simp only [value, dif_pos hz, ContinuousMap.zero_apply, Pi.zero_apply]
-  · simp only [value, dif_neg hz, Pi.zero_apply]
+  funext z; unfold value; split_ifs <;> simp
 
-section coords
+lemma isDerivative_add {f g f' g' : DiskFn} (h : IsDerivative f g) (h' : IsDerivative f' g') :
+    IsDerivative (f + f') (g + g') := by
+  intro z hz; rw [value_add, value_add]; exact (h z hz).add (h' z hz)
 
-variable {n : ℕ}
+lemma isDerivative_smul (c : ℂ) {f g : DiskFn} (h : IsDerivative f g) :
+    IsDerivative (c • f) (c • g) := by
+  intro z hz; rw [value_smul, value_smul]; exact (h z hz).const_smul c
 
-lemma value_coord (A : Vec n →L[ℂ] Vec n) (v : Vec n) (i : Fin n) (z : ℂ)
-    (hz : z ∈ Metric.closedBall (0 : ℂ) 1) :
-    value (coordinate A v i) z = (NormedSpace.exp (z • A) v) i := by
-  rw [value_mem _ z hz]
-  rfl
+lemma isDerivative_zero : IsDerivative 0 0 := by
+  intro z hz; rw [value_zero]; exact hasDerivAt_const z (0:ℂ)
 
-lemma hasDerivAt_expv (A : Vec n →L[ℂ] Vec n) (v : Vec n) (z : ℂ) :
-    HasDerivAt (fun u : ℂ => NormedSpace.exp (u • A) v) (A (NormedSpace.exp (z • A) v)) z := by
-  have h := hasDerivAt_exp_smul_const' A z
-  exact (ContinuousLinearMap.apply ℂ (Vec n) v).hasFDerivAt.comp_hasDerivAt z h
+lemma exists_seq (x : Disk) : ∃ u : ℕ → Disk, (∀ n, (u n : ℂ) ∈ Metric.ball (0:ℂ) 1) ∧
+    Tendsto u atTop (𝓝 x) := by
+  have hx : (x : ℂ) ∈ closure (Metric.ball (0:ℂ) 1) := by
+    rw [closure_ball (0:ℂ) one_ne_zero]; exact x.2
+  obtain ⟨v, hv, hlim⟩ := mem_closure_iff_seq_limit.mp hx
+  refine ⟨fun n => ⟨v n, Metric.ball_subset_closedBall (hv n)⟩, hv, ?_⟩
+  exact tendsto_subtype_rng.mpr hlim
 
-lemma isDeriv_coord (A : Vec n →L[ℂ] Vec n) (v : Vec n) (i : Fin n) (g : DiskFn)
-    (hg : ∀ z ∈ Metric.closedBall (0 : ℂ) 1, value g z = A (NormedSpace.exp (z • A) v) i) :
-    IsDerivative (coordinate A v i) g := by
+lemma ext_ball {f g : DiskFn} (h : ∀ z (hz : z ∈ Metric.ball (0:ℂ) 1),
+    f ⟨z, Metric.ball_subset_closedBall hz⟩ = g ⟨z, Metric.ball_subset_closedBall hz⟩) :
+    f = g := by
+  ext x
+  obtain ⟨u, hu, hlim⟩ := exists_seq x
+  have h1 := (f.continuous.tendsto x).comp hlim
+  have h2 := (g.continuous.tendsto x).comp hlim
+  have : (f ∘ u) = (g ∘ u) := by funext n; exact h _ (hu n)
+  rw [this] at h1; exact tendsto_nhds_unique h1 h2
+
+lemma isDerivative_unique {f g₁ g₂ : DiskFn} (h₁ : IsDerivative f g₁) (h₂ : IsDerivative f g₂) :
+    g₁ = g₂ := by
+  apply ext_ball
   intro z hz
-  rw [hg z (Metric.ball_subset_closedBall hz)]
-  have h1 := hasDerivAt_pi.1 (hasDerivAt_expv A v z) i
-  apply h1.congr_of_eventuallyEq
-  filter_upwards [Metric.isOpen_ball.mem_nhds hz] with w hw
-  exact value_coord A v i w (Metric.ball_subset_closedBall hw)
+  have := (h₁ z hz).unique (h₂ z hz)
+  rwa [value_eq _ _ (Metric.ball_subset_closedBall hz),
+    value_eq _ _ (Metric.ball_subset_closedBall hz)] at this
 
-noncomputable def dcoord (A : Vec n →L[ℂ] Vec n) (v : Vec n) (i : Fin n) : DiskFn :=
-  ∑ j : Fin n, (A (Pi.single j 1) i) • coordinate A v j
+noncomputable def Dop (V : Submodule ℂ DiskFn) (hV : Invariant V) : V →ₗ[ℂ] V where
+  toFun f := ⟨(hV f f.2).choose, (hV f f.2).choose_spec.1⟩
+  map_add' f g := by
+    apply Subtype.ext
+    exact isDerivative_unique (hV _ (f+g).2).choose_spec.2
+      (isDerivative_add (hV _ f.2).choose_spec.2 (hV _ g.2).choose_spec.2)
+  map_smul' c f := by
+    apply Subtype.ext
+    exact isDerivative_unique (hV _ (c • f).2).choose_spec.2
+      (isDerivative_smul c (hV _ f.2).choose_spec.2)
 
-lemma A_apply_eq (A : Vec n →L[ℂ] Vec n) (w : Vec n) (i : Fin n) :
-    A w i = ∑ j, A (Pi.single j 1) i * w j := by
-  have hw : w = ∑ j, w j • (Pi.single j (1 : ℂ) : Vec n) := by
-    ext k
-    simp [Finset.sum_apply, Pi.single_apply]
-  conv_lhs => rw [hw]
-  rw [map_sum]
-  simp [Finset.sum_apply, map_smul, mul_comm]
+lemma Dop_spec (V : Submodule ℂ DiskFn) (hV : Invariant V) (f : V) :
+    IsDerivative f (Dop V hV f) := (hV f f.2).choose_spec.2
 
-lemma value_dcoord (A : Vec n →L[ℂ] Vec n) (v : Vec n) (i : Fin n) (z : ℂ)
-    (hz : z ∈ Metric.closedBall (0 : ℂ) 1) :
-    value (dcoord A v i) z = A (NormedSpace.exp (z • A) v) i := by
-  rw [value_mem _ z hz, A_apply_eq]
-  simp only [dcoord, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul,
-    Pi.smul_apply, smul_eq_mul]
-  rfl
+lemma isDerivative_of_tendsto {u v : ℕ → DiskFn} {f g : DiskFn} (hu : Tendsto u atTop (𝓝 f))
+    (hv : Tendsto v atTop (𝓝 g)) (h : ∀ n, IsDerivative (u n) (v n)) : IsDerivative f g := by
+  intro z hz
+  refine hasDerivAt_of_tendstoUniformlyOn (l := atTop) (f := fun n => value (u n))
+    (f' := fun n => value (v n)) Metric.isOpen_ball ?_
+    (Eventually.of_forall fun n x hx => h n x hx) ?_ hz
+  · rw [Metric.tendstoUniformlyOn_iff]
+    intro ε hε
+    filter_upwards [Metric.tendsto_nhds.mp hv ε hε] with n hn x hx
+    rw [value_eq _ _ (Metric.ball_subset_closedBall hx),
+      value_eq _ _ (Metric.ball_subset_closedBall hx), dist_comm]
+    exact lt_of_le_of_lt (ContinuousMap.dist_apply_le_dist _) hn
+  · intro x hx
+    have : (fun n => value (u n) x) = fun n => u n ⟨x, Metric.ball_subset_closedBall hx⟩ :=
+      funext fun n => value_eq _ _ _
+    rw [this, value_eq _ _ (Metric.ball_subset_closedBall hx)]
+    exact ((continuous_eval_const _).tendsto f).comp hu
 
-lemma span_invariant (A : Vec n →L[ℂ] Vec n) (v : Vec n) :
+lemma lip {f g : DiskFn} (h : IsDerivative f g) (z w : Disk) :
+    ‖f z - f w‖ ≤ ‖g‖ * ‖(z:ℂ) - w‖ := by
+  have hb : ∀ z ∈ Metric.ball (0:ℂ) 1, ∀ w ∈ Metric.ball (0:ℂ) 1,
+      ‖value f z - value f w‖ ≤ ‖g‖ * ‖z - w‖ := by
+    intro z hz w hw
+    refine Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
+      (f' := value g) (fun x hx => (h x hx).hasDerivWithinAt) ?_ (convex_ball 0 1) hw hz
+    intro x hx
+    rw [value_eq _ _ (Metric.ball_subset_closedBall hx)]
+    exact ContinuousMap.norm_coe_le_norm _ _
+  obtain ⟨u, hu, hul⟩ := exists_seq z
+  obtain ⟨v, hv, hvl⟩ := exists_seq w
+  have t1 : Tendsto (fun n => ‖f (u n) - f (v n)‖) atTop (𝓝 ‖f z - f w‖) :=
+    (((f.continuous.tendsto z).comp hul).sub ((f.continuous.tendsto w).comp hvl)).norm
+  have t2 : Tendsto (fun n => ‖g‖ * ‖(u n : ℂ) - v n‖) atTop (𝓝 (‖g‖ * ‖(z:ℂ) - w‖)) :=
+    ((((continuous_subtype_val.tendsto z).comp hul).sub
+      ((continuous_subtype_val.tendsto w).comp hvl)).norm).const_mul _
+  refine le_of_tendsto_of_tendsto' t1 t2 fun n => ?_
+  have := hb _ (hu n) _ (hv n)
+  rwa [value_eq _ _ (Metric.ball_subset_closedBall (hu n)),
+    value_eq _ _ (Metric.ball_subset_closedBall (hv n))] at this
+
+lemma finiteDim (V : Submodule ℂ DiskFn) (hc : IsClosed (V : Set DiskFn)) (hV : Invariant V) :
+    FiniteDimensional ℂ V := by
+  have : CompleteSpace V := hc.completeSpace_coe
+  have hcont : Continuous (Dop V hV) := by
+    apply LinearMap.continuous_of_seq_closed_graph
+    intro u x y hu hy
+    apply Subtype.ext
+    refine (isDerivative_unique (Dop_spec V hV x) ?_).symm
+    exact isDerivative_of_tendsto (u := fun n => (u n : DiskFn))
+      (v := fun n => ((Dop V hV (u n)) : DiskFn))
+      ((continuous_subtype_val.tendsto x).comp hu) ((continuous_subtype_val.tendsto y).comp hy)
+      (fun n => Dop_spec V hV (u n))
+  let D : V →L[ℂ] V := ⟨Dop V hV, hcont⟩
+  set C := ‖D‖
+  set S : Set DiskFn := (V : Set DiskFn) ∩ Metric.closedBall 0 1 with hSdef
+  have hlipS : ∀ f ∈ S, ∀ z w : Disk, ‖f z - f w‖ ≤ C * ‖(z:ℂ) - w‖ := by
+    rintro f ⟨hfV, hf1⟩ z w
+    refine (lip (Dop_spec V hV ⟨f, hfV⟩) z w).trans ?_
+    gcongr
+    have := D.le_opNorm ⟨f, hfV⟩
+    have h1 : ‖(⟨f, hfV⟩ : V)‖ ≤ 1 := mem_closedBall_zero_iff.mp hf1
+    calc ‖((Dop V hV ⟨f,hfV⟩ : V) : DiskFn)‖ = ‖D ⟨f,hfV⟩‖ := rfl
+      _ ≤ C * ‖(⟨f, hfV⟩ : V)‖ := this
+      _ ≤ C * 1 := by gcongr
+      _ = C := mul_one C
+  let e := ContinuousMap.isometryEquivBoundedOfCompact Disk ℂ
+  have hK : IsCompact (closure (e '' S)) := by
+    apply BoundedContinuousFunction.arzela_ascoli (Metric.closedBall (0:ℂ) 1)
+      (isCompact_closedBall _ _)
+    · rintro _ x ⟨f, ⟨_, hf1⟩, rfl⟩
+      show f x ∈ Metric.closedBall (0:ℂ) 1
+      rw [mem_closedBall_zero_iff]
+      exact (ContinuousMap.norm_coe_le_norm f x).trans (mem_closedBall_zero_iff.mp hf1)
+    · apply Metric.equicontinuous_of_continuity_modulus (fun r => C * r)
+      · simpa using (tendsto_id (x := 𝓝 (0:ℝ))).const_mul C
+      rintro x y ⟨_, f, hf, rfl⟩
+      show dist (f x) (f y) ≤ C * dist x y
+      rw [dist_eq_norm, Subtype.dist_eq, dist_eq_norm]
+      exact hlipS f hf x y
+  have hS : IsCompact S := by
+    apply (hK.image e.symm.continuous).of_isClosed_subset (hc.inter Metric.isClosed_closedBall)
+    intro f hf; exact ⟨e f, subset_closure ⟨f, hf, rfl⟩, e.symm_apply_apply f⟩
+  have hB : IsCompact (Metric.closedBall (0:V) 1) := by
+    rw [Topology.IsInducing.subtypeVal.isCompact_iff]
+    convert hS using 1
+    ext f; constructor
+    · rintro ⟨g, hg, rfl⟩
+      exact ⟨g.2, mem_closedBall_zero_iff.mpr (mem_closedBall_zero_iff.mp hg)⟩
+    · rintro ⟨hfV, hf1⟩
+      exact ⟨⟨f, hfV⟩, mem_closedBall_zero_iff.mpr (mem_closedBall_zero_iff.mp hf1), rfl⟩
+  exact FiniteDimensional.of_isCompact_closedBall₀ ℂ one_pos hB
+
+lemma hasDerivAt_expv {n : ℕ} (A : Vec n →L[ℂ] Vec n) (v : Vec n) (z : ℂ) (i : Fin n) :
+    HasDerivAt (fun z : ℂ => NormedSpace.exp (z • A) v i)
+      (A (NormedSpace.exp (z • A) v) i) z := by
+  have h1 := hasDerivAt_exp_smul_const' (𝕂 := ℂ) A z
+  have h2 : HasDerivAt (fun z : ℂ => NormedSpace.exp (z • A) v)
+      ((A * NormedSpace.exp (z • A)) v) z :=
+    (ContinuousLinearMap.apply ℂ (Vec n) v).hasFDerivAt.comp_hasDerivAt z h1
+  exact hasDerivAt_pi.mp h2 i
+
+lemma comp_sum {n : ℕ} (A : Vec n →L[ℂ] Vec n) (w : Vec n) (i : Fin n) :
+    A w i = ∑ j, A (fun k => if j = k then 1 else 0) i * w j := by
+  show A.toLinearMap w i = _
+  rw [A.toLinearMap.pi_apply_eq_sum_univ w]
+  simp [Finset.sum_apply, mul_comm]
+
+lemma isDerivative_coord {n : ℕ} (A : Vec n →L[ℂ] Vec n) (v : Vec n) (i : Fin n) :
+    IsDerivative (coordinate A v i)
+      (∑ j, (A (fun k => if j = k then 1 else 0) i) • coordinate A v j) := by
+  intro z hz
+  have hz' := Metric.ball_subset_closedBall hz
+  rw [value_eq _ _ hz']
+  have e1 : value (coordinate A v i) =ᶠ[𝓝 z] fun z => NormedSpace.exp (z • A) v i := by
+    filter_upwards [Metric.isOpen_ball.mem_nhds hz] with w hw
+    rw [value_eq _ _ (Metric.ball_subset_closedBall hw)]; rfl
+  have key : (∑ j, (A (fun k => if j = k then 1 else 0) i) • coordinate A v j) ⟨z, hz'⟩ =
+      A (NormedSpace.exp (z • A) v) i := by
+    rw [comp_sum]
+    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply,
+      smul_eq_mul]
+    rfl
+  rw [key]
+  exact (hasDerivAt_expv A v z i).congr_of_eventuallyEq e1
+
+lemma invariant_span {n : ℕ} (A : Vec n →L[ℂ] Vec n) (v : Vec n) :
     Invariant (Submodule.span ℂ (Set.range (coordinate A v))) := by
   intro f hf
   induction hf using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨i, rfl⟩ := hx
-    refine ⟨dcoord A v i, ?_, isDeriv_coord A v i _ (value_dcoord A v i)⟩
+    refine ⟨_, ?_, isDerivative_coord A v i⟩
     exact Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-  | zero =>
-    refine ⟨0, Submodule.zero_mem _, fun z hz => ?_⟩
-    rw [value_zero]
-    exact hasDerivAt_const z (0 : ℂ)
+  | zero => exact ⟨0, Submodule.zero_mem _, isDerivative_zero⟩
   | add x y _ _ hx hy =>
-    obtain ⟨gx, hgx, hx⟩ := hx
-    obtain ⟨gy, hgy, hy⟩ := hy
-    exact ⟨gx + gy, Submodule.add_mem _ hgx hgy, isDerivative_add hx hy⟩
+    obtain ⟨g, hg, hgd⟩ := hx
+    obtain ⟨g', hg', hgd'⟩ := hy
+    exact ⟨g + g', Submodule.add_mem _ hg hg', isDerivative_add hgd hgd'⟩
   | smul c x _ hx =>
-    obtain ⟨gx, hgx, hx⟩ := hx
-    exact ⟨c • gx, Submodule.smul_mem _ c hgx, isDerivative_smul c hx⟩
+    obtain ⟨g, hg, hgd⟩ := hx
+    exact ⟨c • g, Submodule.smul_mem _ c hg, isDerivative_smul c hgd⟩
 
-end coords
+lemma exp_mul_exp_neg {n : ℕ} (A : Vec n →L[ℂ] Vec n) (z : ℂ) :
+    NormedSpace.exp (z • A) * NormedSpace.exp ((-z) • A) = 1 := by
+  have hc : Commute (z • A : Vec n →L[ℂ] Vec n) ((-z) • A) := by
+    rw [neg_smul z A]; exact (Commute.refl (z • A : Vec n →L[ℂ] Vec n)).neg_right
+  rw [← NormedSpace.exp_add_of_commute_of_mem_ball (𝕂 := ℂ) hc
+    (by simp [NormedSpace.expSeries_radius_eq_top])
+    (by simp [NormedSpace.expSeries_radius_eq_top])]
+  rw [neg_smul z A, add_neg_cancel]
+  exact NormedSpace.exp_zero
 
-lemma structure_thm (V : Submodule ℂ DiskFn) (hV : Invariant V) (hc : IsClosed (V : Set DiskFn)) :
+lemma forward (V : Submodule ℂ DiskFn) (hV : Invariant V) [FiniteDimensional ℂ V] :
     ∃ (n : ℕ) (A : Vec n →L[ℂ] Vec n) (v : Vec n),
       V = Submodule.span ℂ (Set.range (coordinate A v)) := by
-  have := findim hV hc
+  set n := Module.finrank ℂ V
   let b := Module.finBasis ℂ V
-  let M := LinearMap.toMatrix b b (Dlin hV)
-  let A : Vec (Module.finrank ℂ V) →L[ℂ] Vec (Module.finrank ℂ V) :=
-    LinearMap.toContinuousLinearMap (Matrix.toLin' M.transpose)
-  have hA : ∀ (w : Vec (Module.finrank ℂ V)) i, A w i = ∑ j, M j i * w j := by
-    intro w i
-    simp [A, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply]
-  have hD : ∀ i, ((Dlin hV (b i) : V) : DiskFn) = ∑ j, M j i • (b j : DiskFn) := by
+  let M : Matrix (Fin n) (Fin n) ℂ := fun i j => b.repr (Dop V hV (b i)) j
+  let A : Vec n →L[ℂ] Vec n := LinearMap.toContinuousLinearMap (Matrix.mulVecLin M)
+  let F : ℂ → Vec n := fun z i => value (b i) z
+  have hA : ∀ w i, A w i = ∑ j, M i j * w j := by
+    intro w i; simp [A, Matrix.mulVec, dotProduct]
+  have hDb : ∀ i, ((Dop V hV (b i)) : DiskFn) = ∑ j, M i j • (b j : DiskFn) := by
     intro i
-    have e := congrArg Subtype.val (b.sum_repr (Dlin hV (b i)))
-    rw [Submodule.coe_sum] at e
-    rw [← e]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [Submodule.coe_smul]
-    simp only [M, LinearMap.toMatrix_apply]
-  let F : ℂ → Vec (Module.finrank ℂ V) := fun z i => value (b i : DiskFn) z
-  have hF : ∀ z ∈ Metric.ball (0 : ℂ) 1, HasDerivAt F (A (F z)) z := by
+    have h := congrArg Subtype.val (b.sum_repr (Dop V hV (b i)))
+    rw [Submodule.coe_sum] at h
+    simp only [Submodule.coe_smul] at h
+    exact h.symm
+  have hF : ∀ z ∈ Metric.ball (0:ℂ) 1, HasDerivAt F (A (F z)) z := by
     intro z hz
-    apply hasDerivAt_pi.2
+    have hz' := Metric.ball_subset_closedBall hz
+    have hv : ∀ f : DiskFn, value f z = f ⟨z, hz'⟩ := fun f => value_eq f z hz'
+    apply hasDerivAt_pi.mpr
     intro i
-    have h1 := Dlin_spec hV (b i) z hz
-    have e : value ((Dlin hV (b i) : V) : DiskFn) z = A (F z) i := by
-      rw [hA, hD i, value_mem _ z (Metric.ball_subset_closedBall hz)]
-      simp [F, value_mem _ z (Metric.ball_subset_closedBall hz), Finset.sum_apply]
-    rw [e] at h1
-    exact h1
-  let v := F 0
-  let G : ℂ → Vec (Module.finrank ℂ V) := fun z => NormedSpace.exp (z • (-A)) (F z)
-  have hG : ∀ z ∈ Metric.ball (0 : ℂ) 1, HasDerivAt G 0 z := by
-    intro z hz
-    have he := hasDerivAt_exp_smul_const' (-A) z
-    have h2 := he.clm_apply (hF z hz)
-    have hcomm : (-A) * NormedSpace.exp (z • (-A)) = NormedSpace.exp (z • (-A)) * (-A) :=
-      (hasDerivAt_exp_smul_const' (-A) z).unique (hasDerivAt_exp_smul_const (-A) z)
-    have e : ((-A) * NormedSpace.exp (z • (-A))) (F z) +
-        NormedSpace.exp (z • (-A)) (A (F z)) = 0 := by
-      rw [hcomm]
-      show NormedSpace.exp (z • (-A)) (-(A (F z))) + NormedSpace.exp (z • (-A)) (A (F z)) = 0
-      rw [map_neg, neg_add_cancel]
-    rw [e] at h2
-    exact h2
-  have hconst : ∀ z ∈ Metric.ball (0 : ℂ) 1, G z = G 0 := by
-    intro z hz
-    exact Metric.isOpen_ball.is_const_of_deriv_eq_zero (convex_ball (0 : ℂ) 1).isPreconnected
-      (fun x hx => (hG x hx).differentiableAt.differentiableWithinAt)
-      (fun x hx => (hG x hx).deriv) hz (Metric.mem_ball_self one_pos)
-  have hz0 : ∀ B : Vec (Module.finrank ℂ V) →L[ℂ] Vec (Module.finrank ℂ V),
-      NormedSpace.exp ((0 : ℂ) • B) = 1 := by
-    intro B
-    have h : (0 : ℂ) • B = 0 := zero_smul ℂ B
-    rw [h, NormedSpace.exp_zero]
-  have hG0 : G 0 = v := by
-    show NormedSpace.exp ((0 : ℂ) • (-A)) (F 0) = F 0
-    rw [hz0]
-    rfl
-  have hK : ∀ z : ℂ, NormedSpace.exp (z • A) * NormedSpace.exp (z • (-A)) = 1 := by
-    have hKd : ∀ z : ℂ, HasDerivAt
-        (fun u : ℂ => NormedSpace.exp (u • A) * NormedSpace.exp (u • (-A))) 0 z := by
-      intro z
-      have h3 := (hasDerivAt_exp_smul_const A z).mul (hasDerivAt_exp_smul_const' (-A) z)
-      have e : NormedSpace.exp (z • A) * A * NormedSpace.exp (z • (-A)) +
-          NormedSpace.exp (z • A) * ((-A) * NormedSpace.exp (z • (-A))) = 0 := by
-        ext1 w
-        show NormedSpace.exp (z • A) (A (NormedSpace.exp (z • (-A)) w)) +
-          NormedSpace.exp (z • A) (-(A (NormedSpace.exp (z • (-A)) w))) = 0
-        rw [map_neg, add_neg_cancel]
-      rw [e] at h3
-      exact h3
+    refine (Dop_spec V hV (b i) z hz).congr_deriv ?_
+    rw [hv, hDb i, hA]
+    simp [F, hv]
+  let E : ℂ → (Vec n →L[ℂ] Vec n) := fun z => NormedSpace.exp ((-z) • A)
+  have hE : ∀ z, HasDerivAt E (-(E z * A)) z := by
     intro z
-    have := is_const_of_deriv_eq_zero (fun x => (hKd x).differentiableAt)
-      (fun x => (hKd x).deriv) z 0
-    rw [this, hz0, hz0, mul_one]
-  have hFz : ∀ z ∈ Metric.ball (0 : ℂ) 1, F z = NormedSpace.exp (z • A) v := by
+    have := (hasDerivAt_exp_smul_const (𝕂 := ℂ) A (-z)).scomp z (hasDerivAt_neg z)
+    exact this.congr_deriv (by rw [neg_one_smul])
+  have hG : ∀ z ∈ Metric.ball (0:ℂ) 1, HasDerivAt (fun z => E z (F z)) 0 z := by
     intro z hz
-    rw [← hG0, ← hconst z hz]
-    show F z = (NormedSpace.exp (z • A) * NormedSpace.exp (z • (-A))) (F z)
-    rw [hK z]
-    rfl
-  have hb : ∀ i, (b i : DiskFn) = coordinate A v i := by
+    refine ((hE z).clm_apply (hF z hz)).congr_deriv ?_
+    rw [ContinuousLinearMap.neg_apply, ContinuousLinearMap.mul_apply, neg_add_cancel]
+  have hconst : ∀ z ∈ Metric.ball (0:ℂ) 1, E z (F z) = F 0 := by
+    intro z hz
+    have := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (f := fun z => E z (F z))
+      (f' := fun _ => 0) (C := 0)
+      (fun x hx => (hG x hx).hasDerivWithinAt) (fun x hx => by simp) (convex_ball 0 1)
+      (Metric.mem_ball_self one_pos) hz
+    have h0 : E 0 (F 0) = F 0 := by
+      have e0 : ((-0:ℂ)) • A = 0 := by ext; simp
+      show NormedSpace.exp ((-0:ℂ) • A) (F 0) = F 0
+      rw [e0, NormedSpace.exp_zero]; rfl
+    rw [zero_mul, norm_le_zero_iff, sub_eq_zero] at this
+    rw [this, h0]
+  have hsol : ∀ z ∈ Metric.ball (0:ℂ) 1, F z = NormedSpace.exp (z • A) (F 0) := by
+    intro z hz
+    rw [← hconst z hz]
+    show F z = NormedSpace.exp (z • A) (NormedSpace.exp ((-z) • A) (F z))
+    rw [← ContinuousLinearMap.mul_apply, exp_mul_exp_neg]; rfl
+  have hcoord : ∀ i, coordinate A (F 0) i = (b i : DiskFn) := by
     intro i
     apply ext_ball
     intro z hz
-    rw [value_coord A v i z (Metric.ball_subset_closedBall hz), ← hFz z hz]
-  refine ⟨Module.finrank ℂ V, A, v, ?_⟩
-  calc V = Submodule.map V.subtype ⊤ := (Submodule.map_subtype_top V).symm
-    _ = Submodule.map V.subtype (Submodule.span ℂ (Set.range b)) := by rw [b.span_eq]
-    _ = Submodule.span ℂ (V.subtype '' Set.range b) := Submodule.map_span _ _
-    _ = Submodule.span ℂ (Set.range (coordinate A v)) := by
-        rw [← Set.range_comp]
-        congr 2
-        funext i
-        exact hb i
+    show NormedSpace.exp (z • A) (F 0) i = _
+    rw [← hsol z hz]
+    exact value_eq _ _ _
+  refine ⟨n, A, F 0, ?_⟩
+  have : Set.range (coordinate A (F 0)) = V.subtype '' Set.range b := by
+    rw [← Set.range_comp]; congr 1; funext i; exact hcoord i
+  rw [this, Submodule.span_image, b.span_eq, Submodule.map_subtype_top]
 
-lemma const_of_alg (V : Submodule ℂ DiskFn) (hV : Invariant V) (hc : IsClosed (V : Set DiskFn))
-    (hmul : ∀ f ∈ V, ∀ g ∈ V, f * g ∈ V) (f : DiskFn) (hf : f ∈ V) :
+lemma aeval_apply_disk (f : DiskFn) (q : Polynomial ℂ) (z : Disk) :
+    (Polynomial.aeval f q) z = q.eval (f z) := by
+  induction q using Polynomial.induction_on' with
+  | add p q hp hq => simp [hp, hq]
+  | monomial k a => simp [Polynomial.aeval_monomial]
+
+lemma const_of_mul (V : Submodule ℂ DiskFn) [FiniteDimensional ℂ V]
+    (hm : ∀ f ∈ V, ∀ g ∈ V, f * g ∈ V) (f : DiskFn) (hf : f ∈ V) :
     ∃ c : ℂ, ∀ z : Disk, f z = c := by
-  have := findim hV hc
-  have hpow : ∀ k : ℕ, f ^ (k + 1) ∈ V := by
-    intro k
-    induction k with
-    | zero => simpa using hf
-    | succ k ih => rw [pow_succ]; exact hmul _ ih _ hf
-  let w : Fin (Module.finrank ℂ V + 1) → V := fun k => ⟨f ^ (k.val + 1), hpow k⟩
-  have hnli : ¬ LinearIndependent ℂ w := by
-    intro h
-    have := h.fintype_card_le_finrank
-    rw [Fintype.card_fin] at this
-    omega
-  obtain ⟨c, hc0, k0, hk0⟩ := Fintype.not_linearIndependent_iff.1 hnli
-  let q : Polynomial ℂ :=
-    ∑ k : Fin (Module.finrank ℂ V + 1), Polynomial.C (c k) * Polynomial.X ^ (k.val + 1)
-  have hq0 : q ≠ 0 := by
-    intro h
-    have := congrArg (fun p => Polynomial.coeff p (k0.val + 1)) h
-    simp only [q, Polynomial.finsetSum_coeff, Polynomial.coeff_zero] at this
-    rw [Finset.sum_eq_single k0] at this
-    · rw [Polynomial.coeff_C_mul_X_pow, if_pos rfl] at this
-      exact hk0 this
-    · intro b _ hb
-      rw [Polynomial.coeff_C_mul_X_pow, if_neg]
-      intro h'
-      apply hb
-      ext
-      omega
-    · simp
-  have hroot : ∀ z : Disk, f z ∈ q.roots.toFinset := by
+  let L : Module.End ℂ V :=
+    { toFun := fun g => ⟨f * g, hm f hf g g.2⟩
+      map_add' := fun g h => Subtype.ext (mul_add f g h)
+      map_smul' := fun c g => Subtype.ext (mul_smul_comm c f (g:DiskFn)) }
+  obtain ⟨p, hpm, hp⟩ := LinearMap.exists_monic_and_aeval_eq_zero ℂ L
+  have hpow : ∀ k (g : V), ((L ^ k) g : DiskFn) = f ^ k * g := by
+    intro k; induction k with
+    | zero => intro g; simp
+    | succ k ih =>
+      intro g
+      rw [pow_succ', Module.End.mul_apply]
+      show f * ((L^k) g : DiskFn) = _
+      rw [ih, pow_succ', mul_assoc]
+  have haeval : ∀ q : Polynomial ℂ, ∀ g : V,
+      ((Polynomial.aeval L q) g : DiskFn) = Polynomial.aeval f q * g := by
+    intro q g
+    induction q using Polynomial.induction_on' with
+    | add p q hp hq => simp [hp, hq, add_mul]
+    | monomial k a =>
+      simp [Polynomial.aeval_monomial, hpow, Algebra.smul_def, mul_assoc]
+  have h0 := haeval p ⟨f, hf⟩
+  rw [hp] at h0
+  have hne : Polynomial.X * p ≠ 0 := mul_ne_zero Polynomial.X_ne_zero hpm.ne_zero
+  have hroot : ∀ z : Disk, f z ∈ {w | (Polynomial.X * p).IsRoot w} := by
     intro z
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hq0, Polynomial.IsRoot.def]
-    have := congrArg (fun g : V => (g : DiskFn) z) hc0
-    simp only [w, q, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_pow, Polynomial.eval_X] at this ⊢
-    simpa [Submodule.coe_sum, ContinuousMap.coe_sum, Finset.sum_apply] using this
-  have : PreconnectedSpace Disk :=
-    Subtype.preconnectedSpace (convex_closedBall (0 : ℂ) 1).isPreconnected
-  let fT : Disk → q.roots.toFinset := fun z => ⟨f z, hroot z⟩
-  have hfT : Continuous fT := f.continuous.subtype_mk _
-  let z0 : Disk := ⟨0, by simp⟩
-  refine ⟨f z0, fun z => ?_⟩
-  have := PreconnectedSpace.constant this hfT (x := z) (y := z0)
-  exact congrArg Subtype.val this
+    have := congrArg (fun h : DiskFn => h z) h0
+    simp only [LinearMap.zero_apply, ZeroMemClass.coe_zero, ContinuousMap.zero_apply,
+      ContinuousMap.mul_apply, aeval_apply_disk] at this
+    simp only [Set.mem_setOf_eq, Polynomial.IsRoot, Polynomial.eval_mul, Polynomial.eval_X]
+    rw [this, mul_comm]
+  haveI : PreconnectedSpace Disk :=
+    Subtype.preconnectedSpace (convex_closedBall (0:ℂ) 1).isPreconnected
+  refine ⟨f ⟨0, by simp⟩, fun z => ?_⟩
+  exact isPreconnected_univ.constant_of_mapsTo
+    (Polynomial.finite_setOfPred_isRoot hne).isDiscrete f.continuous.continuousOn
+    (fun z _ => hroot z) (Set.mem_univ z) (Set.mem_univ _)
 
-end OMA.P328521
+end OMA.S_mo_328521
 
+open OMA.S_mo_328521 in
 theorem OMA.solution : type_of% @OMA.S_mo_328521.main := by
   intro V hc
-  refine ⟨⟨fun hV => OMA.P328521.structure_thm V hV hc, ?_⟩,
-    fun hV => ⟨⟨OMA.P328521.Dlin hV, OMA.P328521.Dlin_cont hV hc⟩, OMA.P328521.Dlin_spec hV⟩,
-    fun hV hmul f hf => OMA.P328521.const_of_alg V hV hc hmul f hf⟩
-  rintro ⟨n, A, v, rfl⟩
-  exact OMA.P328521.span_invariant A v
+  refine ⟨⟨fun hV => ?_, ?_⟩, fun hV => ?_, fun hV hm => ?_⟩
+  · haveI := finiteDim V hc hV; exact forward V hV
+  · rintro ⟨n, A, v, rfl⟩; exact invariant_span A v
+  · haveI := finiteDim V hc hV
+    exact ⟨LinearMap.toContinuousLinearMap (Dop V hV), fun f => Dop_spec V hV f⟩
+  · haveI := finiteDim V hc hV
+    exact const_of_mul V hm

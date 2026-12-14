@@ -5,64 +5,57 @@ import OMAStatements.S_oeis_a156903
 open Finset OMA.S_oeis_a156903
 open scoped ArithmeticFunction.sigma
 
-private lemma primeTerm (p e : ℕ) (hp : p.Prime) :
+private lemma pt (p e : ℕ) (q : p.Prime) :
     (∑ j ∈ range (e + 1), (p : ZMod 2) ^ j) ≠ 0 ↔ p = 2 ∨ Even e := by
   by_cases h : p = 2
   · subst p
-    have hzero : ((2 : ℕ) : ZMod 2) = 0 := by decide +kernel
-    rw [hzero, sum_range_succ']
+    have z : ((2 : ℕ) : ZMod 2) = 0 := by decide +kernel
+    rw [z, sum_range_succ']
     simp [pow_succ]
-  · have hodd := hp.odd_of_ne_two h
-    rw [hodd.natCast_zmod_two]
+  · rw [(q.odd_of_ne_two h).natCast_zmod_two]
     simp only [one_pow, sum_const, card_range, nsmul_eq_mul, mul_one, h, false_or,
       ZMod.natCast_ne_zero_iff_odd, Nat.odd_add_one, Nat.not_odd_iff_even]
 
-private lemma sigmaOdd (n : ℕ) (hn : n ≠ 0) :
+private lemma so (n : ℕ) (o : n ≠ 0) :
     Odd (σ 1 n) ↔ ∀ p : ℕ, p.Prime → p ≠ 2 → Even (n.factorization p) := by
   rw [← ZMod.natCast_ne_zero_iff_odd, ArithmeticFunction.sigma_one_apply,
-    Nat.sum_divisors hn]
+    Nat.sum_divisors o]
   push_cast
   rw [Finset.prod_ne_zero_iff]
   constructor
-  · intro h p hp h₂
-    by_cases hmem : p ∈ n.primeFactors
-    · exact ((primeTerm p (n.factorization p) hp).mp (h p hmem)).resolve_left h₂
-    · have hz : n.factorization p = 0 := Finsupp.notMem_support_iff.mp (by simpa using hmem)
-      simp [hz]
-  · intro h p hp
-    apply (primeTerm p (n.factorization p) (Nat.prime_of_mem_primeFactors hp)).mpr
-    by_cases h₂ : p = 2
-    · exact Or.inl h₂
-    · exact Or.inr (h p (Nat.prime_of_mem_primeFactors hp) h₂)
+  · intro x p q w
+    by_cases y : p ∈ n.primeFactors
+    · exact ((pt _ _ q).mp (x p y)).resolve_left w
+    · have z : n.factorization p = 0 := Finsupp.notMem_support_iff.mp (by simpa using y)
+      simp [z]
+  · intro x p q
+    have r := Nat.prime_of_mem_primeFactors q
+    exact (pt _ _ r).2 (or_iff_not_imp_left.2 (x p r))
 
-private lemma preserves (m n : ℕ) (hm : m ≠ 0)
-    (hmEven : ∀ p : ℕ, p.Prime → p ≠ 2 → Even (m.factorization p))
-    (hn : InSequence n) : InSequence (m * n) := by
-  have hn0 : n ≠ 0 := by
+private lemma pr (m n : ℕ) (a : m ≠ 0)
+    (v : ∀ p : ℕ, p.Prime → p ≠ 2 → Even (m.factorization p))
+    (o : InSequence n) : InSequence (m * n) := by
+  have z : n ≠ 0 := by
     rintro rfl
-    simpa using hn.2
-  refine ⟨hn.1.mul_left hm, (sigmaOdd _ (mul_ne_zero hm hn0)).mpr ?_⟩
-  intro p hp h₂
-  rw [Nat.factorization_mul hm hn0, Finsupp.add_apply]
-  exact (hmEven p hp h₂).add ((sigmaOdd n hn0).mp hn.2 p hp h₂)
+    simpa using o.2
+  refine ⟨o.1.mul_left a, (so _ (mul_ne_zero a z)).mpr ?_⟩
+  intro p q w
+  rw [Nat.factorization_mul a z, Finsupp.add_apply]
+  exact (v p q w).add ((so n z).mp o.2 p q w)
 
-private lemma squareEven (t p : ℕ) : Even ((t ^ 2).factorization p) := by
+private lemma se (t p : ℕ) : Even ((t ^ 2).factorization p) := by
   rw [Nat.factorization_pow, Finsupp.smul_apply, nsmul_eq_mul]
-  exact (by decide : Even (2 : ℕ)).mul_right _
+  exact even_two_mul _
 
-private lemma both (n : ℕ) (hn : InSequence n) (t : ℕ) (ht : 0 < t) :
+private lemma b (n : ℕ) (o : InSequence n) (t : ℕ) (u : 0 < t) :
     InSequence (t ^ 2 * n) ∧ InSequence (2 * t ^ 2 * n) := by
-  have ht0 := pow_ne_zero 2 ht.ne'
-  refine ⟨preserves _ n ht0 (fun p _ _ => squareEven t p) hn, ?_⟩
-  apply preserves _ n (mul_ne_zero (by decide) ht0) _ hn
-  intro p _ hp₂
-  have hz : (2 : ℕ).factorization p = 0 := by
-    rw [Nat.prime_two.factorization]
-    exact Finsupp.single_eq_of_ne hp₂
-  rw [Nat.factorization_mul (by decide) ht0, Finsupp.add_apply, hz, zero_add]
-  exact squareEven t p
+  have z := pow_ne_zero 2 u.ne'
+  refine ⟨pr _ n z (fun p _ _ => se t p) o, ?_⟩
+  apply pr _ n (mul_ne_zero (by decide) z) _ o
+  intro p _ w
+  rw [Nat.factorization_mul (by decide) z, Finsupp.add_apply, Nat.prime_two.factorization,
+    Finsupp.single_eq_of_ne w, zero_add]
+  exact se t p
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a156903.main := by
-  refine ⟨?_, both⟩
-  intro n hn
-  simpa only [show (10 : ℕ) ^ 2 = 100 by decide] using (both n hn 10 (by decide)).1
+theorem OMA.solution : type_of% @OMA.S_oeis_a156903.main :=
+  ⟨fun n o => (b n o 10 (by decide)).1, b⟩

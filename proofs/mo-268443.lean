@@ -17,31 +17,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_268443.main := by
     simp only [Matrix.map_apply, Matrix.zero_apply, mul_eq_zero, sub_eq_zero] at h
     exact h
   have hcp : B.charpoly = A.charpoly := by
-    let f := Int.castRingHom ℚ
-    let Q : Matrix (Fin 14) (Fin 14) ℚ := (1 / 2 : ℚ) • P.map f
-    have hQQ : Q * Q = 1 := by
-      have h := congrArg (Matrix.map · f) hPP
-      simp only [Matrix.map_mul] at h
-      rw [Matrix.diagonal_map (map_zero f)] at h
-      dsimp only [Q]
-      rw [Matrix.smul_mul, Matrix.mul_smul, h, smul_smul]
-      ext i j
-      simp only [Matrix.smul_apply, Matrix.diagonal_apply, Matrix.one_apply, smul_eq_mul]
-      split_ifs <;> simp [f] <;> norm_num
-    have hQA : Q * A.map f = B.map f * Q := by
-      have h := congrArg (Matrix.map · f) hPA
-      simp only [Matrix.map_mul] at h
-      dsimp only [Q]
-      rw [Matrix.smul_mul, Matrix.mul_smul, h]
-    let u : (Matrix (Fin 14) (Fin 14) ℚ)ˣ := ⟨Q, Q, hQQ, hQQ⟩
-    have h2 : (B.map f).charpoly = (A.map f).charpoly := by
-      have hc := Matrix.charpoly_units_conj u (A.map f)
-      have hu : (u : Matrix (Fin 14) (Fin 14) ℚ) * A.map f * (u : Matrix (Fin 14) (Fin 14) ℚ)⁻¹ = B.map f := by
-        show Q * A.map f * Q⁻¹ = B.map f
-        rw [Matrix.inv_eq_left_inv hQQ, hQA, Matrix.mul_assoc, hQQ, Matrix.mul_one]
-      rwa [hu] at hc
-    rw [Matrix.charpoly_map, Matrix.charpoly_map] at h2
-    exact Polynomial.map_injective f (RingHom.injective_int f) h2
+    have h := congrArg Matrix.det (show Polynomial.C.mapMatrix P * A.charmatrix = B.charmatrix * Polynomial.C.mapMatrix P by
+      simp only [Matrix.charmatrix, Matrix.mul_sub, Matrix.sub_mul, (Matrix.scalar_commute (Polynomial.X : Polynomial ℤ) (Commute.all _) _).eq]
+      rw [← RingHom.map_mul, ← RingHom.map_mul, hPA])
+    have hd : P.det ≠ 0 := fun h0 => by
+      have := congrArg Matrix.det hPP
+      rw [Matrix.det_mul, h0, Matrix.det_diagonal] at this
+      simp at this
+    rw [Matrix.det_mul, Matrix.det_mul] at h
+    exact (mul_left_cancel₀ (by rw [← RingHom.map_det]; exact Polynomial.C_ne_zero.2 hd) (h.trans (mul_comm _ _))).symm
   refine ⟨B, by unfold Matrix.IsSymm; decide +kernel, h01, by decide +kernel, hcp, ?_⟩
   rintro ⟨σ, hσ⟩
   have h07 : σ.symm 0 = σ.symm 7 := by

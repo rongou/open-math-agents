@@ -12,11 +12,10 @@ upsets then give divisibility of each individual label.
 
 open scoped BigOperators
 
-namespace OMA.GorensteinBraidCones
 
 open SimpleGraph OMA.S_arxiv_2112_15308
 
-theorem separate {V : Type} (G : SimpleGraph V) (s : Set V)
+theorem q1 {V : Type} (G : SimpleGraph V) (s : Set V)
     (hs : s.Nonempty) (hn : ¬ (G.induce s).Connected) :
     ∃ b c : Set V, b.Nonempty ∧ c.Nonempty ∧ b ∪ c = s ∧ Disjoint b c ∧
       (∀ x ∈ b, ∀ y ∈ c, ¬ G.Adj x y) := by
@@ -39,7 +38,7 @@ theorem separate {V : Type} (G : SimpleGraph V) (s : Set V)
     exact hyb ⟨hy, hreach.trans (Adj.reachable
       (show (G.induce s).Adj ⟨x, hx⟩ ⟨y, hy⟩ from hxy))⟩
 
-theorem walkToCore {V : Type} {G : SimpleGraph V} {a t : Set V}
+theorem q2 {V : Type} {G : SimpleGraph V} {a t : Set V}
     (ha : (G.induce a).Connected) (hat : a ⊆ t)
     (hclosed : ∀ x ∈ t, x ∉ a → ∀ y, G.Adj x y → y ∈ t)
     {v w : V} (p : G.Walk v w) :
@@ -56,7 +55,7 @@ theorem walkToCore {V : Type} {G : SimpleGraph V} {a t : Set V}
       have edge : (G.induce t).Adj ⟨v, hv⟩ ⟨u, hu⟩ := hvu
       exact edge.reachable.trans (ih hu hw)
 
-theorem connectedEnlargement {V : Type} {G : SimpleGraph V} {a t : Set V}
+theorem q3 {V : Type} {G : SimpleGraph V} {a t : Set V}
     (hg : G.Connected) (ha : (G.induce a).Connected) (hat : a ⊆ t)
     (hclosed : ∀ x ∈ t, x ∉ a → ∀ y, G.Adj x y → y ∈ t) :
     (G.induce t).Connected := by
@@ -64,9 +63,9 @@ theorem connectedEnlargement {V : Type} {G : SimpleGraph V} {a t : Set V}
   refine (connected_iff_exists_forall_reachable _).mpr ⟨⟨w, hat hw⟩, ?_⟩
   rintro ⟨v, hv⟩
   obtain ⟨p⟩ := hg.preconnected v w
-  exact (walkToCore ha hat hclosed p hv hw).symm
+  exact (q2 ha hat hclosed p hv hw).symm
 
-theorem closedAcross {V : Type} {G : SimpleGraph V} {a b c : Set V}
+theorem q4 {V : Type} {G : SimpleGraph V} {a b c : Set V}
     (hbc : b ∪ c = aᶜ) (hsep : ∀ x ∈ b, ∀ y ∈ c, ¬ G.Adj x y) :
     ∀ x ∈ a ∪ b, x ∉ a → ∀ y, G.Adj x y → y ∈ a ∪ b := by
   classical
@@ -77,7 +76,7 @@ theorem closedAcross {V : Type} {G : SimpleGraph V} {a b c : Set V}
     (fun h ↦ (hy (Or.inr h)).elim) id
   exact hsep x (hx.resolve_left hxa) y hyc hxy
 
-theorem enlargedUpper {P : Type} [PartialOrder P] {a t : Set P}
+theorem q5 {P : Type} [PartialOrder P] {a t : Set P}
     (hu : IsUpperSet a) (hat : a ⊆ t)
     (hclosed : ∀ x ∈ t, x ∉ a → ∀ y, (comparability P).Adj x y → y ∈ t) :
     IsUpperSet t := by
@@ -88,7 +87,7 @@ theorem enlargedUpper {P : Type} [PartialOrder P] {a t : Set P}
     · exact eq ▸ hx
     · exact hclosed x hx hxa y (Or.inl lt)
 
-theorem sum_connected_upper {P : Type} [Fintype P] [PartialOrder P]
+theorem q6 {P : Type} [Fintype P] [PartialOrder P]
     (hg : (comparability P).Connected) {r : ℤ} {φ : P → ℤ} (hf : Labeling r φ) :
     ∀ a : Set P, IsUpperSet a → ((comparability P).induce a).Connected →
       r ∣ sumOn φ a := by
@@ -106,9 +105,9 @@ theorem sum_connected_upper {P : Type} [Fintype P] [PartialOrder P]
       · have haU : a = Set.univ := by
           simpa using (Set.not_nonempty_iff_eq_empty.mp hm)
         simp [haU, sumOn, hf.1]
-      obtain ⟨b, c, hb, hc, hbc, hd, hsep⟩ := separate G aᶜ hm hn
-      have closed_b := closedAcross hbc hsep
-      have closed_c := closedAcross (Set.union_comm c b ▸ hbc)
+      obtain ⟨b, c, hb, hc, hbc, hd, hsep⟩ := q1 G aᶜ hm hn
+      have closed_b := q4 hbc hsep
+      have closed_c := q4 (Set.union_comm c b ▸ hbc)
         (fun x hx y hy hxy ↦ hsep y hy x hx hxy.symm)
       have smaller (d : Set P) (hdn : d.Nonempty) (hds : d ⊆ aᶜ) :
           cardCompl (a ∪ d) < cardCompl a := by
@@ -119,11 +118,11 @@ theorem sum_connected_upper {P : Type} [Fintype P] [PartialOrder P]
         intro heq
         exact (heq.symm ▸ hds hx : x ∈ (a ∪ d)ᶜ) (Or.inr hx)
       have hbdiv := ih (a ∪ b) (smaller b hb (fun _ hx ↦ hbc ▸ (Or.inl hx : _ ∈ b ∪ c)))
-        (enlargedUpper hu Set.subset_union_left closed_b)
-        (connectedEnlargement hg ha Set.subset_union_left closed_b)
+        (q5 hu Set.subset_union_left closed_b)
+        (q3 hg ha Set.subset_union_left closed_b)
       have hcdiv := ih (a ∪ c) (smaller c hc (fun _ hx ↦ hbc ▸ (Or.inr hx : _ ∈ b ∪ c)))
-        (enlargedUpper hu Set.subset_union_left closed_c)
-        (connectedEnlargement hg ha Set.subset_union_left closed_c)
+        (q5 hu Set.subset_union_left closed_c)
+        (q3 hg ha Set.subset_union_left closed_c)
       have hunion : (a ∪ b) ∪ (a ∪ c) = Set.univ := by
         rw [← Set.union_union_distrib_left, hbc, Set.union_compl_self]
       have hinter : (a ∪ b) ∩ (a ∪ c) = a := by
@@ -147,7 +146,7 @@ theorem sum_connected_upper {P : Type} [Fintype P] [PartialOrder P]
       rw [heq]
       exact dvd_add hbdiv hcdiv
 
-theorem principal_connected {P : Type} [PartialOrder P] (x : P) :
+theorem q7 {P : Type} [PartialOrder P] (x : P) :
     ((comparability P).induce (Set.Ici x)).Connected := by
   refine (connected_iff_exists_forall_reachable _).mpr ⟨⟨x, le_rfl⟩, ?_⟩
   rintro ⟨y, hy⟩
@@ -157,7 +156,7 @@ theorem principal_connected {P : Type} [PartialOrder P] (x : P) :
   · have h : ((comparability P).induce (Set.Ici x)).Adj ⟨x, le_rfl⟩ ⟨y, hy⟩ := Or.inl lt
     exact h.reachable
 
-theorem labels_divisible {P : Type} [Fintype P] [PartialOrder P]
+theorem q8 {P : Type} [Fintype P] [PartialOrder P]
     (hg : (comparability P).Connected) {r : ℤ} {φ : P → ℤ} (hf : Labeling r φ) :
     ∀ x, r ∣ φ x := by
   classical
@@ -167,7 +166,7 @@ theorem labels_divisible {P : Type} [Fintype P] [PartialOrder P]
   let s := (Set.Ici x).toFinite.toFinset
   have hx : x ∈ s := by simp [s]
   have hs : r ∣ ∑ y ∈ s, φ y :=
-    sum_connected_upper hg hf _ (isUpperSet_Ici x) (principal_connected x)
+    q6 hg hf _ (isUpperSet_Ici x) (q7 x)
   have hrest : r ∣ ∑ y ∈ s.erase x, φ y := by
     refine Finset.dvd_sum fun y hy ↦ ih y ?_
     obtain ⟨hyx, hys⟩ := Finset.mem_erase.mp hy
@@ -177,11 +176,11 @@ theorem labels_divisible {P : Type} [Fintype P] [PartialOrder P]
   have h := dvd_sub hs hrest
   simpa using h
 
-theorem normalize {P : Type} [Fintype P] [PartialOrder P]
+theorem q9 {P : Type} [Fintype P] [PartialOrder P]
     (hg : (comparability P).Connected) {r : ℤ} (hr : 0 < r)
     {φ : P → ℤ} (hf : Labeling r φ) : ∃ ψ : P → ℤ, Labeling 1 ψ := by
   classical
-  obtain ⟨ψ, hψ⟩ := Classical.skolem.mp (labels_divisible hg hf)
+  obtain ⟨ψ, hψ⟩ := Classical.skolem.mp (q8 hg hf)
   have scale (s : Finset P) : ∑ x ∈ s, φ x = r * ∑ x ∈ s, ψ x := by
     simp_rw [hψ, Finset.mul_sum]
   refine ⟨ψ, ?_, ?_⟩
@@ -191,7 +190,6 @@ theorem normalize {P : Type} [Fintype P] [PartialOrder P]
     have h := (scale s.toFinite.toFinset).symm.trans (hf.2 s hu hs hsc)
     exact mul_left_cancel₀ hr.ne' (h.trans (mul_one r).symm)
 
-end OMA.GorensteinBraidCones
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2112_15308.main := by
   intro P _ _ hg
@@ -199,4 +197,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2112_15308.main := by
   · rintro ⟨φ, hf⟩
     exact ⟨1, Int.one_pos, φ, hf⟩
   · rintro ⟨r, hr, φ, hf⟩
-    exact OMA.GorensteinBraidCones.normalize hg hr hf
+    exact q9 hg hr hf

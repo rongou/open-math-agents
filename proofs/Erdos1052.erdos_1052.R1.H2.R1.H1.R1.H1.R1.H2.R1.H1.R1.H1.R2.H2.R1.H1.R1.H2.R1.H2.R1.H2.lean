@@ -222,129 +222,30 @@ theorem small_members2 (T : Finset ℕ)
 -- bound, and go through the short range of m. Each case ends in one of three ways:
 -- 3 ∣ l + 1 (omega), l is not a prime (norm_num), or closure puts 5 or 7 in T.
 
-theorem ncparent_11 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T) :
-    ∀ l ∈ T, 127 < l → 11 ∣ l + 1 → ¬ 3 ∣ l + 1 → 241 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl -- not needed: no candidate below the bound is a prime
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 11 * m - 1 := by omega
-  have hm1 : 12 ≤ m := by omega
-  have hm2 : m ≤ 21 := by omega
-  interval_cases m <;> first | omega | exact absurd hp (by norm_num)
-
-theorem ncparent_23 (T : Finset ℕ)
+theorem ncparent (c B : ℕ) (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
     (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
-    (h5 : 5 ∉ T) :
-    ∀ l ∈ T, 127 < l → 23 ∣ l + 1 → ¬ 3 ∣ l + 1 → 367 ≤ l := by
+    (h5 : 5 ∉ T) (n7 : 7 ∉ T)
+    (hc : (c = 11 ∧ B = 241) ∨ (c = 23 ∧ B = 367) ∨ (c = 31 ∧ B = 991) ∨
+      (c = 43 ∧ B = 601) ∨ (c = 47 ∧ B = 751) ∨ (c = 61 ∧ B = 487) ∨
+      (c = 71 ∧ B = 283) ∨ (c = 127 ∧ B = 1269)) :
+    ∀ l ∈ T, 127 < l → c ∣ l + 1 → ¬ 3 ∣ l + 1 → B ≤ l := by
   intro l hl h127 hd h3
   have hp := (hT l hl).1
   by_contra hlt
   obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 23 * m - 1 := by omega
-  have hm1 : 6 ≤ m := by omega
-  have hm2 : m ≤ 15 := by omega
-  -- m = 10 gives the prime 229, and 230 = 5 * 46 puts 5 in T
-  interval_cases m <;>
-    first
-    | omega
-    | (norm_num at hp; done)
-    | exact h5 (hcl _ hl 5 (by norm_num) (by norm_num) (by omega))
-
-theorem ncparent_31 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
-    (h5 : 5 ∉ T) :
-    ∀ l ∈ T, 127 < l → 31 ∣ l + 1 → ¬ 3 ∣ l + 1 → 991 ≤ l := by
-  intro l hl h127 hd h3
-  have hp := (hT l hl).1
-  have n7 : 7 ∉ T := fun h => (hT 7 h).2.2 (by simp)
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 31 * m - 1 := by omega
-  have hm1 : 5 ≤ m := by omega
-  have hm2 : m ≤ 31 := by omega
-  -- m = 14 gives the prime 433 (434 = 7 * 62), m = 20 gives the prime 619 (620 = 5 * 124)
-  interval_cases m <;>
-    first
-    | omega
-    | (norm_num at hp; done)
-    | exact n7 (hcl _ hl 7 (by norm_num) (by norm_num) (by omega))
-    | exact h5 (hcl _ hl 5 (by norm_num) (by norm_num) (by omega))
-
-theorem ncparent_43 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T) :
-    ∀ l ∈ T, 127 < l → 43 ∣ l + 1 → ¬ 3 ∣ l + 1 → 601 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl -- not needed: no candidate below the bound is a prime
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 43 * m - 1 := by omega
-  have hm1 : 3 ≤ m := by omega
-  have hm2 : m ≤ 13 := by omega
-  interval_cases m <;> first | omega | exact absurd hp (by norm_num)
-
-theorem ncparent_47 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T) :
-    ∀ l ∈ T, 127 < l → 47 ∣ l + 1 → ¬ 3 ∣ l + 1 → 751 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl -- not needed: no candidate below the bound is a prime
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 47 * m - 1 := by omega
-  have hm1 : 3 ≤ m := by omega
-  have hm2 : m ≤ 15 := by omega
-  interval_cases m <;> first | omega | exact absurd hp (by norm_num)
-
-theorem ncparent_61 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T) :
-    ∀ l ∈ T, 127 < l → 61 ∣ l + 1 → ¬ 3 ∣ l + 1 → 487 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl -- not needed: no candidate below the bound is a prime
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 61 * m - 1 := by omega
-  have hm1 : 3 ≤ m := by omega
-  have hm2 : m ≤ 7 := by omega
-  interval_cases m <;> first | omega | exact absurd hp (by norm_num)
-
-theorem ncparent_71 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T) :
-    ∀ l ∈ T, 127 < l → 71 ∣ l + 1 → ¬ 3 ∣ l + 1 → 283 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl -- not needed: no candidate below the bound is a prime
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 71 * m - 1 := by omega
-  have hm1 : 2 ≤ m := by omega
-  have hm2 : m ≤ 3 := by omega
-  interval_cases m <;> first | omega | exact absurd hp (by norm_num)
-
-theorem ncparent_127 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T) :
-    ∀ l ∈ T, 127 < l → 127 ∣ l + 1 → ¬ 3 ∣ l + 1 → 1269 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl -- not needed: no candidate below the bound is a prime
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 127 * m - 1 := by omega
-  have hm1 : 2 ≤ m := by omega
-  have hm2 : m ≤ 9 := by omega
-  interval_cases m <;> first | omega | exact absurd hp (by norm_num)
+  obtain rfl : l = c * m - 1 := by omega
+  rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  all_goals
+    have hm1 : 2 ≤ m := by omega
+    have hm2 : m ≤ 31 := by omega
+    interval_cases m <;>
+      first
+      | omega
+      | (norm_num at hp; done)
+      | exact h5 (hcl _ hl 5 (by norm_num) (by norm_num) (by omega))
+      | exact n7 (hcl _ hl 7 (by norm_num) (by norm_num) (by omega))
 
 theorem mersenne_exp13 (l g : ℕ) (hl : l.Prime) (h127 : 127 < l) (hg : l + 1 = 2 ^ g) : 13 ≤ g := by
   by_contra h
@@ -801,40 +702,41 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_
   have hg : ∀ c ∈ T, c ≤ 127 → ∀ l ∈ T, 127 < l → c ∣ l + 1 → ¬ 3 ∣ l + 1 →
       ((l : ℚ) + 1) / ((l : ℚ) - 1) ≤ OMA.K2.pen2 S c := by
     intro c hc hc127 l hl hl127 hd hn3
+    have n7 : 7 ∉ T := fun h => (hT 7 h).2.2 (by simp)
     have hc8 := hSU c hc hc127
     simp only [mem_insert, mem_singleton] at hc8
     rcases hc8 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · by_cases h43 : 43 ∈ S
       · have hl43 : 43 = l := uniq 11 hc 43 (hSmem 43 h43).1 l hl (by norm_num) hd
         omega
-      · refine (key l 241 (by norm_num) (OMA.K2.ncparent_11 T hT hcl l hl hl127 hd hn3)).trans ?_
+      · refine (key l 241 (by norm_num) (OMA.K2.ncparent 11 241 T hT hcl h5 n7 (by decide) l hl hl127 hd hn3)).trans ?_
         rw [OMA.K2.q3_pen2_11, if_neg h43]
         norm_num
     · refine (key l 367 (by norm_num)
-        (OMA.K2.ncparent_23 T hT hcl h5 l hl hl127 hd hn3)).trans ?_
+        (OMA.K2.ncparent 23 367 T hT hcl h5 n7 (by decide) l hl hl127 hd hn3)).trans ?_
       rw [OMA.K2.q3_pen2_23]
       norm_num
     · by_cases h61 : 61 ∈ S
       · have hl61 : 61 = l := uniq 31 hc 61 (hSmem 61 h61).1 l hl (by norm_num) hd
         omega
       · refine (key l 991 (by norm_num)
-          (OMA.K2.ncparent_31 T hT hcl h5 l hl hl127 hd hn3)).trans ?_
+          (OMA.K2.ncparent 31 991 T hT hcl h5 n7 (by decide) l hl hl127 hd hn3)).trans ?_
         rw [OMA.K2.q3_pen2_31, if_neg h61]
         norm_num
-    · refine (key l 601 (by norm_num) (OMA.K2.ncparent_43 T hT hcl l hl hl127 hd hn3)).trans ?_
+    · refine (key l 601 (by norm_num) (OMA.K2.ncparent 43 601 T hT hcl h5 n7 (by decide) l hl hl127 hd hn3)).trans ?_
       rw [OMA.K2.q3_pen2_43]
       norm_num
-    · refine (key l 751 (by norm_num) (OMA.K2.ncparent_47 T hT hcl l hl hl127 hd hn3)).trans ?_
+    · refine (key l 751 (by norm_num) (OMA.K2.ncparent 47 751 T hT hcl h5 n7 (by decide) l hl hl127 hd hn3)).trans ?_
       rw [OMA.K2.q3_pen2_47]
       norm_num
-    · refine (key l 487 (by norm_num) (OMA.K2.ncparent_61 T hT hcl l hl hl127 hd hn3)).trans ?_
+    · refine (key l 487 (by norm_num) (OMA.K2.ncparent 61 487 T hT hcl h5 n7 (by decide) l hl hl127 hd hn3)).trans ?_
       rw [OMA.K2.q3_pen2_61]
       norm_num
-    · refine (key l 283 (by norm_num) (OMA.K2.ncparent_71 T hT hcl l hl hl127 hd hn3)).trans ?_
+    · refine (key l 283 (by norm_num) (OMA.K2.ncparent 71 283 T hT hcl h5 n7 (by decide) l hl hl127 hd hn3)).trans ?_
       rw [OMA.K2.q3_pen2_71]
       norm_num
     · refine (key l 1269 (by norm_num)
-        (OMA.K2.ncparent_127 T hT hcl l hl hl127 hd hn3)).trans ?_
+        (OMA.K2.ncparent 127 1269 T hT hcl h5 n7 (by decide) l hl hl127 hd hn3)).trans ?_
       rw [OMA.K2.q3_pen2_127]
       norm_num
   -- step 6: the leaf bound, with the set Car of leaves above 127 that carry a factor 3

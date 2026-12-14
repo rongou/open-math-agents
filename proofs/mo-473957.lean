@@ -9,9 +9,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_473957.main := by
   · norm_num [lengthSq, vertex]
   · intro i p
     constructor
-    · rcases p with ⟨x, y⟩
-      rintro ⟨firstBisector, secondBisector⟩
-      apply Prod.ext <;> fin_cases i <;>
-        norm_num [onBisector, signedDistance, normal, Fin.add_def] at * <;> linarith
+    · rintro ⟨h1, h2⟩
+      fin_cases i <;> norm_num [onBisector, signedDistance, normal, Fin.add_def, Prod.ext_iff] at * <;> refine ⟨?_, ?_⟩ <;> linarith
     · rintro rfl
       simp [onBisector, signedDistance]
+

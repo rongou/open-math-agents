@@ -1,19 +1,18 @@
 import OMAStatements.S_mo_452689
 import Mathlib
+
 theorem OMA.solution : type_of% @OMA.S_mo_452689.main := by
   intro H E _ _ _ _ _ _ J hJ
-  refine ⟨(ContinuousLinearMap.adjoint J).comp J, -(ContinuousLinearMap.adjoint J),
-    by rw [ContinuousLinearMap.coe_comp]; exact hJ.clm_comp _, ?_, ?_, ?_⟩
+  refine ⟨(ContinuousLinearMap.adjoint J).comp J, -(ContinuousLinearMap.adjoint J), ?_, ?_, ?_, ?_⟩
+  · have := hJ.clm_comp (ContinuousLinearMap.adjoint J)
+    simpa [ContinuousLinearMap.coe_comp] using this
   · intro φ ψ
-    simp only [ContinuousLinearMap.comp_apply]
-    exact ContinuousLinearMap.adjoint_inner_left J ψ (J φ)
+    simp [ContinuousLinearMap.adjoint_inner_left]
   · intro e ψ
-    simp only [ContinuousLinearMap.neg_apply, inner_neg_left]
-    rw [ContinuousLinearMap.adjoint_inner_left]
+    simp [ContinuousLinearMap.adjoint_inner_left, inner_neg_left]
   · intro h φ hφ
-    have : φ = ContinuousLinearMap.adjoint J (J φ - h) := by
-      apply ext_inner_right ℝ
-      intro ψ
-      rw [hφ, ContinuousLinearMap.adjoint_inner_left]
-    calc φ = ContinuousLinearMap.adjoint J (J φ - h) := this
-      _ = _ := by simp [map_sub, sub_eq_add_neg]
+    apply ext_inner_right ℝ
+    intro ψ
+    rw [hφ ψ]
+    simp [inner_add_left, inner_neg_left, ContinuousLinearMap.adjoint_inner_left, inner_sub_left]
+    ring

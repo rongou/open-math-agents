@@ -17,6 +17,14 @@ open scoped Topology
 
 private lemma two_pi_fact : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
 
+private instance : Fact (0 < 2 * Real.pi) := two_pi_fact
+
+private noncomputable abbrev fc (g : Torus → ℂ) (n : ℤ) : ℂ :=
+  @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n
+
+private lemma fc_eq (g : Torus → ℂ) (n : ℤ) :
+    fc g n = @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n := rfl
+
 private noncomputable def liftFun (g : Torus → ℂ) (t : ℝ) : ℂ :=
   g (t : Torus)
 
@@ -27,7 +35,6 @@ private lemma liftFun_periodic (g : Torus → ℂ) :
 
 private lemma norm_fourier_pt (n : ℤ) (x : Torus) :
     ‖fourier (T := 2 * Real.pi) n x‖ = 1 := by
-  have : Fact (0 < 2 * Real.pi) := two_pi_fact
   rw [fourier_apply]
   exact Circle.norm_coe _
 
@@ -58,7 +65,6 @@ private lemma smoothOnTorus_sum {ι : Type*} (s : Finset ι) (f : ι → Torus �
 
 private lemma smoothOnTorus_fourier (n : ℤ) :
     SmoothOnTorus (fourier (T := 2 * Real.pi) n) := by
-  have : Fact (0 < 2 * Real.pi) := two_pi_fact
   have hfn : (fun t : ℝ => (fourier (T := 2 * Real.pi) n (t : Torus))) =
       fun t : ℝ => Complex.exp ((Complex.I * (n : ℂ)) * (t : ℂ)) := by
     ext t
@@ -160,18 +166,16 @@ private lemma exists_bound_iterDerivTorus (k : ℕ) {g : Torus → ℂ} (hg : Sm
       exact ht₀ hs_mem
 
 private lemma fourierCoeff_eq_fourierCoeffOn (k : ℕ) (g : Torus → ℂ) (n : ℤ) :
-    @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus k g) n =
+    fc (iterDerivTorus k g) n =
       fourierCoeffOn Real.two_pi_pos (iteratedDeriv k (liftFun g)) n := by
-  have : Fact (0 < 2 * Real.pi) := two_pi_fact
-  rw [fourierCoeffOn_eq_integral, fourierCoeff_eq_intervalIntegral (iterDerivTorus k g) n 0,
-    zero_add, sub_zero]
+  rw [fc_eq, fourierCoeffOn_eq_integral,
+    fourierCoeff_eq_intervalIntegral (iterDerivTorus k g) n 0, zero_add, sub_zero]
   refine congr_arg ((1 / (2 * Real.pi)) • ·) ?_
   refine intervalIntegral.integral_congr fun x _ => ?_
   rw [iterDerivTorus_coe]
 
 private lemma fourierCoeff_iterDeriv_zero (k : ℕ) {g : Torus → ℂ} (hg : SmoothOnTorus g) :
-    @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus (k + 1) g) 0 = 0 := by
-  have : Fact (0 < 2 * Real.pi) := two_pi_fact
+    fc (iterDerivTorus (k + 1) g) 0 = 0 := by
   rw [fourierCoeff_eq_fourierCoeffOn, fourierCoeffOn_eq_integral]
   simp only [sub_zero, neg_zero, fourier_zero, one_smul]
   have hdiff : ∀ x ∈ Set.uIcc (0 : ℝ) (2 * Real.pi),
@@ -190,10 +194,9 @@ private lemma fourierCoeff_iterDeriv_zero (k : ℕ) {g : Torus → ℂ} (hg : Sm
 
 private lemma fourierCoeff_iterDeriv_succ_ne_zero (k : ℕ) {g : Torus → ℂ} (hg : SmoothOnTorus g)
     {n : ℤ} (hn : n ≠ 0) :
-    @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus k g) n =
+    fc (iterDerivTorus k g) n =
       (1 / (Complex.I * (n : ℂ))) *
-        @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus (k + 1) g) n := by
-  have : Fact (0 < 2 * Real.pi) := two_pi_fact
+        fc (iterDerivTorus (k + 1) g) n := by
   rw [fourierCoeff_eq_fourierCoeffOn, fourierCoeff_eq_fourierCoeffOn]
   have hdiff : ∀ x ∈ Set.uIcc (0 : ℝ) (2 * Real.pi),
       HasDerivAt (iteratedDeriv k (liftFun g)) (iteratedDeriv (k + 1) (liftFun g) x) x := by
@@ -215,8 +218,8 @@ private lemma fourierCoeff_iterDeriv_succ_ne_zero (k : ℕ) {g : Torus → ℂ} 
   field_simp [hpi, hnC, Complex.I_ne_zero]
 
 private lemma fourierCoeff_iterDeriv (k : ℕ) {g : Torus → ℂ} (hg : SmoothOnTorus g) (n : ℤ) :
-    @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus k g) n =
-      (Complex.I * (n : ℂ)) ^ k * @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n := by
+    fc (iterDerivTorus k g) n =
+      (Complex.I * (n : ℂ)) ^ k * fc g n := by
   induction k with
   | zero =>
       have h_eq : iterDerivTorus 0 g = g := by
@@ -231,28 +234,27 @@ private lemma fourierCoeff_iterDeriv (k : ℕ) {g : Torus → ℂ} (hg : SmoothO
         simp
       · have hstep := fourierCoeff_iterDeriv_succ_ne_zero k hg hn
         have hnC : Complex.I * (n : ℂ) ≠ 0 := mul_ne_zero Complex.I_ne_zero (Int.cast_ne_zero.mpr hn)
-        have hsucc : @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus (k + 1) g) n =
+        have hsucc : fc (iterDerivTorus (k + 1) g) n =
             (Complex.I * (n : ℂ)) *
-              @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus k g) n := by
-          calc @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus (k + 1) g) n
+              fc (iterDerivTorus k g) n := by
+          calc fc (iterDerivTorus (k + 1) g) n
               = (Complex.I * (n : ℂ)) *
                   ((1 / (Complex.I * (n : ℂ))) *
-                    @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus (k + 1) g) n) := by
+                    fc (iterDerivTorus (k + 1) g) n) := by
                   field_simp [hnC]
             _ = (Complex.I * (n : ℂ)) *
-                  @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus k g) n := by
+                  fc (iterDerivTorus k g) n := by
                   rw [← hstep]
         rw [hsucc, ih, pow_succ']
         ring
 
 private lemma summable_norm_fourierCoeff_iterDeriv (j : ℕ) {g : Torus → ℂ} (hg : SmoothOnTorus g) :
-    Summable (fun n : ℤ => ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus j g) n‖) := by
-  have : Fact (0 < 2 * Real.pi) := two_pi_fact
+    Summable (fun n : ℤ => ‖fc (iterDerivTorus j g) n‖) := by
   obtain ⟨M, _, hM⟩ := exists_bound_iterDerivTorus (j + 2) hg
   have hfc_bd : ∀ n : ℤ,
-      ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus (j + 2) g) n‖ ≤ M := by
+      ‖fc (iterDerivTorus (j + 2) g) n‖ ≤ M := by
     intro n
-    rw [fourierCoeff_eq_intervalIntegral (iterDerivTorus (j + 2) g) n 0, zero_add]
+    rw [fc_eq, fourierCoeff_eq_intervalIntegral (iterDerivTorus (j + 2) g) n 0, zero_add]
     rw [norm_smul, Real.norm_of_nonneg (by positivity), one_div]
     have hint_bd : ‖∫ x in (0 : ℝ)..(2 * Real.pi), fourier (T := 2 * Real.pi) (-n) (x : Torus) •
         iterDerivTorus (j + 2) g (x : Torus)‖ ≤ M * |2 * Real.pi - 0| := by
@@ -270,9 +272,9 @@ private lemma summable_norm_fourierCoeff_iterDeriv (j : ℕ) {g : Torus → ℂ}
   have h_inv2 : Summable (fun n : ℤ => M * (1 / ((n : ℝ) ^ 2))) :=
     (Real.summable_one_div_int_pow.mpr (by norm_num : 1 < (2 : ℕ))).mul_left M
   let bound : ℤ → ℝ := Function.update (fun n : ℤ => M * (1 / ((n : ℝ) ^ 2))) 0
-    ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus j g) 0‖
+    ‖fc (iterDerivTorus j g) 0‖
   have hbound_sum : Summable bound :=
-    h_inv2.update 0 ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus j g) 0‖
+    h_inv2.update 0 ‖fc (iterDerivTorus j g) 0‖
   refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => ?_) hbound_sum
   by_cases hn : n = 0
   · subst hn
@@ -286,7 +288,7 @@ private lemma summable_norm_fourierCoeff_iterDeriv (j : ℕ) {g : Torus → ℂ}
     rw [hn_norm]
     have hM2 := hfc_bd n
     calc (|((n : ℝ))|)⁻¹ * ((|((n : ℝ))|)⁻¹ *
-            ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus (j + 2) g) n‖)
+            ‖fc (iterDerivTorus (j + 2) g) n‖)
         ≤ (|((n : ℝ))|)⁻¹ * ((|((n : ℝ))|)⁻¹ * M) := by
             gcongr
       _ = M * (1 / ((n : ℝ) ^ 2)) := by
@@ -296,7 +298,6 @@ private lemma summable_norm_fourierCoeff_iterDeriv (j : ℕ) {g : Torus → ℂ}
 private lemma iteratedDeriv_fourier (j : ℕ) (n : ℤ) (t : ℝ) :
     iteratedDeriv j (fun x : ℝ => fourier (T := 2 * Real.pi) n (x : Torus)) t =
       (Complex.I * (n : ℂ)) ^ j * fourier (T := 2 * Real.pi) n (t : Torus) := by
-  have : Fact (0 < 2 * Real.pi) := two_pi_fact
   induction j generalizing t with
   | zero => simp
   | succ j ih =>
@@ -316,7 +317,7 @@ private lemma iteratedDeriv_fourier (j : ℕ) (n : ℤ) (t : ℝ) :
 
 private noncomputable def partialFourierSum (N : ℕ) (g : Torus → ℂ) : Torus → ℂ :=
   ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
-    @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n • (fourier (T := 2 * Real.pi) n : Torus → ℂ)
+    fc g n • (fourier (T := 2 * Real.pi) n : Torus → ℂ)
 
 private lemma smoothOnTorus_partialFourierSum (N : ℕ) (g : Torus → ℂ) :
     SmoothOnTorus (partialFourierSum N g) := by
@@ -328,9 +329,8 @@ private noncomputable def tailSum (N : ℕ) (a : ℤ → ℝ) : ℝ :=
 
 private lemma iterDeriv_tail_bound (j N : ℕ) {g : Torus → ℂ} (hg : SmoothOnTorus g) (t : ℝ) :
     ‖iteratedDeriv j (liftFun (g - partialFourierSum N g)) t‖ ≤
-      tailSum N (fun n => ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus j g) n‖) := by
-  have : Fact (0 < 2 * Real.pi) := two_pi_fact
-  let coeff := @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus j g)
+      tailSum N (fun n => ‖fc (iterDerivTorus j g) n‖) := by
+  let coeff := fc (iterDerivTorus j g)
   have hsum_norm : Summable (fun n : ℤ => ‖coeff n‖) :=
     summable_norm_fourierCoeff_iterDeriv j hg
   have hsum_coeff : Summable coeff := hsum_norm.of_norm
@@ -352,7 +352,7 @@ private lemma iterDeriv_tail_bound (j N : ℕ) {g : Torus → ℂ} (hg : SmoothO
         coeff n • fourier (T := 2 * Real.pi) n (t : Torus) := by
     have hfun : liftFun (partialFourierSum N g) =
         ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
-          fun x : ℝ => @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n *
+          fun x : ℝ => fc g n *
             fourier (T := 2 * Real.pi) n (x : Torus) := by
       ext x
       simp [liftFun, partialFourierSum, Finset.sum_apply, smul_eq_mul]
@@ -429,7 +429,6 @@ private lemma tendsto_tail_tsum_zero {a : ℤ → ℝ} (ha0 : ∀ n, 0 ≤ a n) 
 
 theorem OMA.solution : type_of% @OMA.S_mo_249101.main := by
   intro K hc_sum
-  have : Fact (0 < 2 * Real.pi) := two_pi_fact
   let c : ℤ → ℂ := fun n => K (fourier (T := 2 * Real.pi) (-n))
   have hc_sum' : Summable (fun n : ℤ => ‖c n‖ ^ 2) := by
     exact (Equiv.neg ℤ).summable_iff.mpr hc_sum
@@ -463,7 +462,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_249101.main := by
     intro N
     have hK_eq : K (partialFourierSum N g) =
         ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
-          @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n *
+          fc g n *
             K (fourier (T := 2 * Real.pi) n) := by
       dsimp [partialFourierSum]
       rw [K_sum K _ _ fun n _ => smoothOnTorus_smul _ (smoothOnTorus_fourier n)]
@@ -471,34 +470,34 @@ theorem OMA.solution : type_of% @OMA.S_mo_249101.main := by
       exact K.map_smul' _ _ (smoothOnTorus_fourier n)
     have hf_integrable : ∀ n : ℤ,
         Integrable (fun t : Torus => f t *
-          (@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n •
+          (fc g n •
             fourier (T := 2 * Real.pi) n t)) haarAddCircle := by
       intro n
       have h1 : Integrable (fun t : Torus => f t) haarAddCircle :=
         (Lp.memLp f).integrable one_le_two
       have h2 : Continuous (fun t : Torus =>
-          @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n •
+          fc g n •
             fourier (T := 2 * Real.pi) n t) :=
         continuous_const.mul (fourier (T := 2 * Real.pi) n).continuous
-      exact h1.mul_bdd (c := ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n‖)
+      exact h1.mul_bdd (c := ‖fc g n‖)
         h2.aestronglyMeasurable
         (ae_of_all _ fun t => by
           rw [norm_smul, norm_fourier_pt, mul_one])
     have hI_eq : ∫ t : Torus, f t * partialFourierSum N g t ∂haarAddCircle =
         ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
-          @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n *
+          fc g n *
             ∫ t : Torus, f t * fourier (T := 2 * Real.pi) n t ∂haarAddCircle := by
       have hfun : (fun t : Torus => f t * partialFourierSum N g t) =
           fun t : Torus => ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
-            (f t * (@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n •
+            (f t * (fc g n •
               fourier (T := 2 * Real.pi) n t)) := by
         ext t
         simp [partialFourierSum, Finset.sum_apply, Finset.mul_sum]
       rw [hfun, integral_finsetSum _ fun n _ => hf_integrable n]
       refine Finset.sum_congr rfl fun n _ => ?_
-      have hmul : (fun t : Torus => f t * (@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n •
+      have hmul : (fun t : Torus => f t * (fc g n •
           fourier (T := 2 * Real.pi) n t)) =
-          fun t : Torus => @fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n *
+          fun t : Torus => fc g n *
             (f t * fourier (T := 2 * Real.pi) n t) := by
         ext t; simp [smul_eq_mul]; ring
       rw [hmul, integral_const_mul]
@@ -510,7 +509,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_249101.main := by
     obtain ⟨m, C, hC, hbd⟩ := K.continuous'
     have h_diff_bd : ∀ N : ℕ, ‖K (partialFourierSum N g) - K g‖ ≤
         C * ∑ j ∈ Finset.range (m + 1),
-          tailSum N (fun n => ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus j g) n‖) := by
+          tailSum N (fun n => ‖fc (iterDerivTorus j g) n‖) := by
       intro N
       rw [norm_sub_rev, ← K_sub K hg (smoothOnTorus_partialFourierSum N g)]
       have hbd1 := hbd (g - partialFourierSum N g)
@@ -520,10 +519,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_249101.main := by
       exact ciSup_le fun t => iterDeriv_tail_bound j N hg t
     have h_rhs_tendsto : Tendsto (fun N : ℕ =>
         C * ∑ j ∈ Finset.range (m + 1),
-          tailSum N (fun n => ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus j g) n‖))
+          tailSum N (fun n => ‖fc (iterDerivTorus j g) n‖))
         atTop (nhds 0) := by
       have hsum : Tendsto (fun N : ℕ => ∑ j ∈ Finset.range (m + 1),
-          tailSum N (fun n => ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus j g) n‖))
+          tailSum N (fun n => ‖fc (iterDerivTorus j g) n‖))
           atTop (nhds 0) := by
         simpa using tendsto_finsetSum (Finset.range (m + 1)) fun j _ =>
           tendsto_tail_tsum_zero (fun _ => norm_nonneg _)
@@ -551,12 +550,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_249101.main := by
         ‖(∫ t : Torus, f t * partialFourierSum N g t ∂haarAddCircle) -
           ∫ t : Torus, f t * g t ∂haarAddCircle‖ ≤
         (∫ t : Torus, ‖f t‖ ∂haarAddCircle) *
-          tailSum N (fun n => ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus 0 g) n‖) := by
+          tailSum N (fun n => ‖fc (iterDerivTorus 0 g) n‖) := by
       intro N
       have hp_int : Integrable (fun t : Torus => f t * partialFourierSum N g t) haarAddCircle :=
         ((Lp.memLp f).integrable one_le_two).mul_bdd
           (c := ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
-            ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ g n‖)
+            ‖fc g n‖)
           (continuous_of_smoothOnTorus (smoothOnTorus_partialFourierSum N g)).aestronglyMeasurable
           (ae_of_all _ fun t => by
             dsimp [partialFourierSum]
@@ -570,7 +569,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_249101.main := by
         ext t; simp [mul_sub]
       rw [hfun_sub]
       let tail0 := tailSum N (fun n =>
-        ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus 0 g) n‖)
+        ‖fc (iterDerivTorus 0 g) n‖)
       calc ‖∫ t : Torus, f t * (g - partialFourierSum N g) t ∂haarAddCircle‖
           ≤ ∫ t : Torus, ‖f t * (g - partialFourierSum N g) t‖ ∂haarAddCircle :=
               norm_integral_le_integral_norm _
@@ -586,7 +585,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_249101.main := by
         _ = (∫ t : Torus, ‖f t‖ ∂haarAddCircle) * tail0 := integral_mul_const tail0 _
     have h_rhs_tendsto : Tendsto (fun N : ℕ =>
         (∫ t : Torus, ‖f t‖ ∂haarAddCircle) *
-          tailSum N (fun n => ‖@fourierCoeff (2 * Real.pi) two_pi_fact ℂ _ _ (iterDerivTorus 0 g) n‖))
+          tailSum N (fun n => ‖fc (iterDerivTorus 0 g) n‖))
         atTop (nhds 0) := by
       simpa using (tendsto_tail_tsum_zero (fun _ => norm_nonneg _)
         (summable_norm_fourierCoeff_iterDeriv 0 hg)).const_mul _

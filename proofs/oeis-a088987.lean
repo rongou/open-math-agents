@@ -17,26 +17,21 @@ lemma card_primes_between {m m' : ℕ} (h : m < m') :
   have hset : {p : ℕ | p.Prime ∧ a < p ∧ p < b} = ↑((Ico (a + 1) b).filter Nat.Prime) := by
     ext p
     simp only [Set.mem_ofPred_eq, coe_filter, mem_Ico]
-    exact ⟨fun ⟨hp, h1, h2⟩ => ⟨⟨h1, h2⟩, hp⟩, fun ⟨⟨h1, h2⟩, hp⟩ => ⟨hp, h1, h2⟩⟩
+    tauto
   rw [hset, Set.ncard_coe_finset]
   have hsplit : (range b).filter Nat.Prime =
       (range (a + 1)).filter Nat.Prime ∪ (Ico (a + 1) b).filter Nat.Prime := by
     rw [← filter_union, range_eq_Ico, range_eq_Ico, Ico_union_Ico_eq_Ico (Nat.zero_le _) hab]
-  have hdisj : Disjoint ((range (a + 1)).filter Nat.Prime) ((Ico (a + 1) b).filter Nat.Prime) := by
-    apply disjoint_filter_filter
-    rw [range_eq_Ico]
-    exact Ico_disjoint_Ico_consecutive 0 (a + 1) b
   have hcb : Nat.count Nat.Prime b = m' := Nat.count_nth_of_infinite Nat.infinite_setOfPred_prime m'
   have hca : #((range (a + 1)).filter Nat.Prime) = m + 1 := by
     rw [← Nat.count_eq_card_filter_range, Nat.count_succ,
       Nat.count_nth_of_infinite Nat.infinite_setOfPred_prime m, if_pos (Nat.prime_nth_prime m)]
-  rw [Nat.count_eq_card_filter_range, hsplit, card_union_of_disjoint hdisj] at hcb
+  rw [Nat.count_eq_card_filter_range, hsplit, card_union_of_disjoint (disjoint_filter_filter (by
+    rw [range_eq_Ico]; exact Ico_disjoint_Ico_consecutive 0 (a + 1) b))] at hcb
   omega
 
 lemma prime_lt {k : ℕ} (hk : 1 ≤ k) : prime k < prime (k + 1) := by
-  unfold prime
-  apply Nat.nth_strictMono Nat.infinite_setOfPred_prime
-  omega
+  exact Nat.nth_strictMono Nat.infinite_setOfPred_prime (by omega)
 
 lemma odd_prime {k : ℕ} (hk : 2 ≤ k) : Odd (prime k) := by
   unfold prime
@@ -69,5 +64,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a088987.main := by
     rw [between_eq (by omega)]
     obtain ⟨x, hx⟩ := odd_prime hk
     obtain ⟨y, hy⟩ := odd_prime (show 2 ≤ k + 1 by omega)
-    have hlt := prime_lt (show 1 ≤ k by omega)
+    have := prime_lt (show 1 ≤ k by omega)
     exact ⟨y - x - 1, by omega⟩

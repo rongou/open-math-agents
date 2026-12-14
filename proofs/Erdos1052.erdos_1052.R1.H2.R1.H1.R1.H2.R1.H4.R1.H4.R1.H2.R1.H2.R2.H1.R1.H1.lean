@@ -922,53 +922,15 @@ theorem chunk_sound {z m K K' : ℕ} {P : Finset ℕ} (C : Ctx z P m K K') (hole
 
 -- Section 7. One evaluation for each prime.
 
-set_option maxHeartbeats 0 in
-theorem c37 : search 37 [] 100000 [3, 5] [37] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 37 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d37 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 37 P m K K') : St P [3, 5] [37] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c37
-
-set_option maxHeartbeats 0 in
-theorem c61 : search 61 [] 100000 [3, 5] [61] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 61 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d61 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 61 P m K K') : St P [3, 5] [61] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c61
-
-set_option maxHeartbeats 0 in
-theorem c71 : search 71 [] 100000 [3, 5] [71] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 71 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d71 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 71 P m K K') : St P [3, 5] [71] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c71
-
-set_option maxHeartbeats 0 in
-theorem c79 : search 79 [] 100000 [3, 5] [79] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 79 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d79 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 79 P m K K') : St P [3, 5] [79] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c79
-
-set_option maxHeartbeats 0 in
-theorem c83 : search 83 [] 100000 [3, 5] [83] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 83 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d83 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 83 P m K K') : St P [3, 5] [83] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c83
-
-
 -- Section 8. The setting for a prime z, and the step.
 
-theorem setup {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : z.Prime) (hz7 : 7 ≤ z)
-    (hS : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = z) (he : n.factorization z % 32 = 0)
-    (ha4 : padicValNat 2 n % 4 = 2) (hm : 64 ≤ padicValNat 2 n) :
-    ∃ (P : Finset ℕ) (m K K' : ℕ), Ctx z P m K K' ∧ St P [3, 5] [z] 3 := by
+set_option maxHeartbeats 0 in
+theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H2_R2_H1_R1.H1 := by
+  refine ⟨63, fun n h z hz hzmem hS he ha4 => ?_⟩
+  by_contra hlt
+  have hm : 64 ≤ padicValNat 2 n := by omega
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hzmem
+  have hz7 : 7 ≤ z := by omega
   obtain ⟨hzn, hs⟩ := simple_of_unique_repeated h.2.ne' hS
   have hz2 : z ≠ 2 := by omega
   have hzpf : z ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hz, hzn, h.2.ne'⟩
@@ -991,7 +953,7 @@ theorem setup {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : z.Prime) (hz7
   have hpow : (z : ℚ) ^ 32 ≤ (z : ℚ) ^ e := pow_le_pow_right₀ (by linarith) he32
   have hp32 : (0 : ℚ) < (z : ℚ) ^ 32 := by positivity
   have hpe : (0 : ℚ) < (z : ℚ) ^ e := by positivity
-  refine ⟨P, m, z ^ e, 1 + z ^ e,
+  have hC : Ctx z P m (z ^ e) (1 + z ^ e) :=
     { hz := hz
       hz5 := by omega
       hP := hP
@@ -1006,8 +968,10 @@ theorem setup {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : z.Prime) (hz7
       s3 := fun c hc hc2 hcz p hp p' hp' hd hd' => S3 c hc hc2 (hnz hcz) p hp p' hp' hd hd'
       s6 := fun c hc hc2 hcz p hp => S6 c hc hc2 (hnz hcz) p hp
       hc5 := S4 5 (by norm_num) (by norm_num) (hnz (by omega)) h5m
-      hm := hm },
-    fun x hx => ?_, by decide, fun y hy => ?_, fun p hp hp3 => ?_⟩
+      hm := hm }
+  refine chunk_sound hC [] (by simp) 100000 [3, 5] [z] 3 (by norm_num) (by
+    rcases hzmem with rfl | rfl | rfl | rfl | rfl <;> decide +kernel)
+    ⟨fun x hx => ?_, by decide, fun y hy => ?_, fun p hp hp3 => ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl <;> assumption
   · rw [List.mem_singleton.mp hy]
@@ -1015,20 +979,6 @@ theorem setup {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : z.Prime) (hz7
   · have hpp := (hP p hp).1
     have hp2 := (hP p hp).2
     interval_cases p <;> first | exact absurd rfl hp2 | exact absurd hpp (by norm_num)
-
-theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H2_R2_H1_R1.H1 := by
-  refine ⟨63, fun n h z hz hzmem hS he ha4 => ?_⟩
-  by_contra hlt
-  have hm : 64 ≤ padicValNat 2 n := by omega
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hzmem
-  have hz7 : 7 ≤ z := by omega
-  obtain ⟨P, m, K, K', C, hSt⟩ := setup h hz hz7 hS he ha4 hm
-  rcases hzmem with rfl | rfl | rfl | rfl | rfl
-  · exact d37 C hSt
-  · exact d61 C hSt
-  · exact d71 C hSt
-  · exact d79 C hSt
-  · exact d83 C hSt
 
 end OMA.P_Erdos1052_e32_five
 

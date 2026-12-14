@@ -21,16 +21,18 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_179651.main) := by
     rw [sqrtTrace, CFC.sqrt_unique he hB]
     change (r • M).trace = 2 * r
     simp [M, Matrix.trace, Matrix.diag, Fin.sum_univ_two]; ring
-  let x : Fin 2 → ℝ := ![1 / 4, 1 - 1 / 4]
-  let y : Fin 2 → ℝ := ![3 / 4, 1 - 3 / 4]
-  have hh := h 2 x y (1 / 2)
-    ⟨fun i => by fin_cases i <;> norm_num [x], by norm_num [x, Fin.sum_univ_two]⟩
-    ⟨fun i => by fin_cases i <;> norm_num [y], by norm_num [y, Fin.sum_univ_two]⟩
+  -- These endpoints give the same rational square root, sqrt (1/9).
+  let v (a : ℝ) : Fin 2 → ℝ := ![a, 1 - a]
+  have simplex {a : ℝ} (ha : 0 ≤ a) (hb : a ≤ 1) : InSimplex (v a) := by
+    constructor
+    · intro i; fin_cases i <;> simp [v, ha, hb]
+    · simp [v, Fin.sum_univ_two]
+  have hh := h 2 (v (1 / 3)) (v (2 / 3)) (1 / 2)
+    (simplex (by norm_num) (by norm_num)) (simplex (by norm_num) (by norm_num))
     (by norm_num) (by norm_num)
-  rw [show (1 / 2 : ℝ) • x + (1 - 1 / 2 : ℝ) • y = ![1 / 2, 1 - 1 / 2] by funext i; fin_cases i <;> norm_num [x, y],
-    hv (1 / 4) (by norm_num) (by norm_num), hv (3 / 4) (by norm_num) (by norm_num),
-    hv (1 / 2) (by norm_num) (by norm_num), show (∑ i, (x i - y i) ^ 2) = 1 / 2 by norm_num [x, y, Fin.sum_univ_two]] at hh
-  have : (3 / 10 : ℝ) < Real.sqrt (1 / 4 * (1 - 1 / 4) / 2) := Real.lt_sqrt_of_sq_lt (by norm_num)
-  have : (3 / 10 : ℝ) < Real.sqrt (3 / 4 * (1 - 3 / 4) / 2) := Real.lt_sqrt_of_sq_lt (by norm_num)
-  have : Real.sqrt (1 / 2 * (1 - 1 / 2) / 2) < 9 / 25 := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
-  linarith
+  have mid : (1 / 2 : ℝ) • v (1 / 3) + (1 - 1 / 2 : ℝ) • v (2 / 3) = v (1 / 2) := by
+    funext i; fin_cases i <;> norm_num [v]
+  simp (disch := norm_num) only [mid, v, hv] at hh
+  have bound : Real.sqrt (1 / 8 : ℝ) < 13 / 36 := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
+  norm_num [Fin.sum_univ_two] at hh bound
+  linarith only [hh, bound]

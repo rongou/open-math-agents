@@ -4,21 +4,27 @@ import Mathlib
 namespace OMA.OEIS_A046960
 
 open OMA.S_oeis_a046960
+open Real Set MeasureTheory Filter
+
+private abbrev ci : ℂ := Complex.I
+private abbrev fac : ℕ → ℕ := Nat.factorial
+private noncomputable abbrev qexp : ℂ → ℂ := Complex.exp
+private lemma fac_succ (n : ℕ) : fac (n + 1) = (n + 1) * fac n := Nat.factorial_succ n
 
 /-!
 ## 1. Termwise differentiation of `besselJ0` and Bessel's ODE
 -/
 
 private noncomputable def g0 (k : ℕ) (x : ℝ) : ℝ :=
-  (-1 : ℝ) ^ k * (x / 2) ^ (2 * k) / ((Nat.factorial k : ℝ) ^ 2)
+  (-1 : ℝ) ^ k * (x / 2) ^ (2 * k) / ((fac k : ℝ) ^ 2)
 
 private noncomputable def g1 (k : ℕ) (x : ℝ) : ℝ :=
   (-1 : ℝ) ^ (k + 1) * x ^ (2 * k + 1) /
-    (2 * (4 : ℝ) ^ k * (Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ))
+    (2 * (4 : ℝ) ^ k * (fac k : ℝ) * (fac (k + 1) : ℝ))
 
 private noncomputable def g2 (k : ℕ) (x : ℝ) : ℝ :=
   (-1 : ℝ) ^ (k + 1) * (2 * (k : ℝ) + 1) * x ^ (2 * k) /
-    (2 * (4 : ℝ) ^ k * (Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ))
+    (2 * (4 : ℝ) ^ k * (fac k : ℝ) * (fac (k + 1) : ℝ))
 
 private noncomputable def g0' (k : ℕ) (x : ℝ) : ℝ :=
   match k with
@@ -32,7 +38,7 @@ private noncomputable def besselJ0'' (x : ℝ) : ℝ := ∑' k : ℕ, g2 k x
 private lemma besselJ0_eq_tsum (x : ℝ) : besselJ0 x = ∑' k : ℕ, g0 k x := rfl
 
 private lemma g0_eq (k : ℕ) (x : ℝ) :
-    g0 k x = (-1 : ℝ) ^ k * x ^ (2 * k) / ((4 : ℝ) ^ k * (Nat.factorial k : ℝ) ^ 2) := by
+    g0 k x = (-1 : ℝ) ^ k * x ^ (2 * k) / ((4 : ℝ) ^ k * (fac k : ℝ) ^ 2) := by
   unfold g0
   have h4 : (2 : ℝ) ^ (2 * k) = (4 : ℝ) ^ k := by
     rw [pow_mul]
@@ -50,7 +56,7 @@ private lemma hasDerivAt_g0 (k : ℕ) (x : ℝ) : HasDerivAt (g0 k) (g0' k x) x 
     simpa [g0'] using hasDerivAt_const x (1 : ℝ)
   | succ m =>
     have hfun : g0 (m + 1) = fun y =>
-        ((-1 : ℝ) ^ (m + 1) / ((4 : ℝ) ^ (m + 1) * (Nat.factorial (m + 1) : ℝ) ^ 2)) *
+        ((-1 : ℝ) ^ (m + 1) / ((4 : ℝ) ^ (m + 1) * (fac (m + 1) : ℝ) ^ 2)) *
           y ^ (2 * (m + 1)) := by
       ext y
       rw [g0_eq]
@@ -59,15 +65,15 @@ private lemma hasDerivAt_g0 (k : ℕ) (x : ℝ) : HasDerivAt (g0 k) (g0' k x) x 
     have hpow : HasDerivAt (fun y : ℝ => y ^ (2 * (m + 1)))
         (((2 * (m + 1) : ℕ) : ℝ) * x ^ (2 * (m + 1) - 1)) x := hasDerivAt_pow (2 * (m + 1)) x
     have hmul := hpow.const_mul
-      ((-1 : ℝ) ^ (m + 1) / ((4 : ℝ) ^ (m + 1) * (Nat.factorial (m + 1) : ℝ) ^ 2))
+      ((-1 : ℝ) ^ (m + 1) / ((4 : ℝ) ^ (m + 1) * (fac (m + 1) : ℝ) ^ 2))
     refine hmul.congr_deriv ?_
     simp only [g0', g1]
-    have hfac : (Nat.factorial (m + 1) : ℝ) = ((m : ℝ) + 1) * (Nat.factorial m : ℝ) := by
-      rw [Nat.factorial_succ]
+    have hfac : (fac (m + 1) : ℝ) = ((m : ℝ) + 1) * (fac m : ℝ) := by
+      rw [fac_succ]
       push_cast
       ring
-    have hm1 : (Nat.factorial (m + 1) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    have hm : (Nat.factorial m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    have hm1 : (fac (m + 1) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    have hm : (fac m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
     have h4 : (4 : ℝ) ^ m ≠ 0 := by positivity
     have hexp : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
     rw [hexp, pow_succ]
@@ -79,7 +85,7 @@ private lemma hasDerivAt_g0 (k : ℕ) (x : ℝ) : HasDerivAt (g0 k) (g0' k x) x 
 private lemma hasDerivAt_g1 (k : ℕ) (x : ℝ) : HasDerivAt (g1 k) (g2 k x) x := by
   have hfun : g1 k = fun y =>
       ((-1 : ℝ) ^ (k + 1) /
-        (2 * (4 : ℝ) ^ k * (Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ))) *
+        (2 * (4 : ℝ) ^ k * (fac k : ℝ) * (fac (k + 1) : ℝ))) *
         y ^ (2 * k + 1) := by
     ext y
     unfold g1
@@ -89,7 +95,7 @@ private lemma hasDerivAt_g1 (k : ℕ) (x : ℝ) : HasDerivAt (g1 k) (g2 k x) x :
       (((2 * k + 1 : ℕ) : ℝ) * x ^ (2 * k + 1 - 1)) x := hasDerivAt_pow (2 * k + 1) x
   have hmul := hpow.const_mul
     ((-1 : ℝ) ^ (k + 1) /
-      (2 * (4 : ℝ) ^ k * (Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ)))
+      (2 * (4 : ℝ) ^ k * (fac k : ℝ) * (fac (k + 1) : ℝ)))
   refine hmul.congr_deriv ?_
   unfold g2
   have hexp : 2 * k + 1 - 1 = 2 * k := by omega
@@ -98,93 +104,93 @@ private lemma hasDerivAt_g1 (k : ℕ) (x : ℝ) : HasDerivAt (g1 k) (g2 k x) x :
   ring
 
 private lemma norm_g0_le (k : ℕ) (x : ℝ) :
-    ‖g0 k x‖ ≤ (x ^ 2) ^ k / (Nat.factorial k : ℝ) := by
-  rw [g0_eq, Real.norm_eq_abs, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+    ‖g0 k x‖ ≤ (x ^ 2) ^ k / (fac k : ℝ) := by
+  rw [g0_eq, norm_eq_abs, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
     abs_pow]
-  have hfacpos : (0 : ℝ) < (Nat.factorial k : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos k)
-  have hden : (0 : ℝ) < (4 : ℝ) ^ k * (Nat.factorial k : ℝ) ^ 2 := by positivity
+  have hfacpos : (0 : ℝ) < (fac k : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos k)
+  have hden : (0 : ℝ) < (4 : ℝ) ^ k * (fac k : ℝ) ^ 2 := by positivity
   rw [abs_of_pos hden]
   have hpow : |x| ^ (2 * k) = (x ^ 2) ^ k := by
     rw [pow_mul, sq_abs]
   rw [hpow]
-  have hfac1 : (1 : ℝ) ≤ (Nat.factorial k : ℝ) := by exact_mod_cast Nat.factorial_pos k
+  have hfac1 : (1 : ℝ) ≤ (fac k : ℝ) := by exact_mod_cast Nat.factorial_pos k
   have h4ge1 : (1 : ℝ) ≤ (4 : ℝ) ^ k := one_le_pow₀ (by norm_num)
-  have hden_ge : (Nat.factorial k : ℝ) ≤ (4 : ℝ) ^ k * (Nat.factorial k : ℝ) ^ 2 := by
-    have h1 : (Nat.factorial k : ℝ) ≤ (Nat.factorial k : ℝ) ^ 2 := by nlinarith
+  have hden_ge : (fac k : ℝ) ≤ (4 : ℝ) ^ k * (fac k : ℝ) ^ 2 := by
+    have h1 : (fac k : ℝ) ≤ (fac k : ℝ) ^ 2 := by nlinarith
     nlinarith
   exact div_le_div_of_nonneg_left (by positivity) hfacpos hden_ge
 
 private lemma norm_g1_le (k : ℕ) (x : ℝ) :
-    ‖g1 k x‖ ≤ |x| * ((x ^ 2) ^ k / (Nat.factorial k : ℝ)) := by
+    ‖g1 k x‖ ≤ |x| * ((x ^ 2) ^ k / (fac k : ℝ)) := by
   unfold g1
-  rw [Real.norm_eq_abs, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_pow]
-  have hfacpos : (0 : ℝ) < (Nat.factorial k : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos k)
-  have hden : (0 : ℝ) < 2 * (4 : ℝ) ^ k * (Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ) := by
+  rw [norm_eq_abs, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_pow]
+  have hfacpos : (0 : ℝ) < (fac k : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos k)
+  have hden : (0 : ℝ) < 2 * (4 : ℝ) ^ k * (fac k : ℝ) * (fac (k + 1) : ℝ) := by
     positivity
   rw [abs_of_pos hden]
   have hpow : |x| ^ (2 * k + 1) = |x| * (x ^ 2) ^ k := by
     rw [pow_succ, pow_mul, sq_abs, mul_comm]
   rw [hpow, mul_div_assoc]
-  have hfac1ge : (1 : ℝ) ≤ (Nat.factorial (k + 1) : ℝ) := by
+  have hfac1ge : (1 : ℝ) ≤ (fac (k + 1) : ℝ) := by
     exact_mod_cast Nat.factorial_pos (k + 1)
   have h4ge1 : (1 : ℝ) ≤ (4 : ℝ) ^ k := one_le_pow₀ (by norm_num)
-  have hden_ge : (Nat.factorial k : ℝ) ≤
-      2 * (4 : ℝ) ^ k * (Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ) := by
-    have h1 : (Nat.factorial k : ℝ) ≤ 2 * (4 : ℝ) ^ k * (Nat.factorial k : ℝ) := by nlinarith
+  have hden_ge : (fac k : ℝ) ≤
+      2 * (4 : ℝ) ^ k * (fac k : ℝ) * (fac (k + 1) : ℝ) := by
+    have h1 : (fac k : ℝ) ≤ 2 * (4 : ℝ) ^ k * (fac k : ℝ) := by nlinarith
     nlinarith
   exact mul_le_mul_of_nonneg_left
     (div_le_div_of_nonneg_left (by positivity) hfacpos hden_ge) (abs_nonneg x)
 
 private lemma norm_g2_le (k : ℕ) (x : ℝ) :
-    ‖g2 k x‖ ≤ (x ^ 2) ^ k / (Nat.factorial k : ℝ) := by
+    ‖g2 k x‖ ≤ (x ^ 2) ^ k / (fac k : ℝ) := by
   unfold g2
-  rw [Real.norm_eq_abs, abs_div, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+  rw [norm_eq_abs, abs_div, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
     abs_pow]
   have h2k1 : (0 : ℝ) ≤ 2 * (k : ℝ) + 1 := by positivity
   rw [abs_of_nonneg h2k1]
-  have hfacpos : (0 : ℝ) < (Nat.factorial k : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos k)
-  have hden : (0 : ℝ) < 2 * (4 : ℝ) ^ k * (Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ) := by
+  have hfacpos : (0 : ℝ) < (fac k : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos k)
+  have hden : (0 : ℝ) < 2 * (4 : ℝ) ^ k * (fac k : ℝ) * (fac (k + 1) : ℝ) := by
     positivity
   rw [abs_of_pos hden]
   have hpow : |x| ^ (2 * k) = (x ^ 2) ^ k := by
     rw [pow_mul, sq_abs]
   rw [hpow]
-  have hfac_eq : (Nat.factorial (k + 1) : ℝ) = ((k : ℝ) + 1) * (Nat.factorial k : ℝ) := by
-    rw [Nat.factorial_succ]
+  have hfac_eq : (fac (k + 1) : ℝ) = ((k : ℝ) + 1) * (fac k : ℝ) := by
+    rw [fac_succ]
     push_cast
     ring
-  have hfac_ge1 : (1 : ℝ) ≤ (Nat.factorial k : ℝ) := by exact_mod_cast Nat.factorial_pos k
+  have hfac_ge1 : (1 : ℝ) ≤ (fac k : ℝ) := by exact_mod_cast Nat.factorial_pos k
   have h4ge1 : (1 : ℝ) ≤ (4 : ℝ) ^ k := one_le_pow₀ (by norm_num)
   rw [div_le_div_iff₀ hden hfacpos]
-  have hnum : (2 * (k : ℝ) + 1) * (Nat.factorial k : ℝ) ≤
-      2 * (4 : ℝ) ^ k * (Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ) := by
+  have hnum : (2 * (k : ℝ) + 1) * (fac k : ℝ) ≤
+      2 * (4 : ℝ) ^ k * (fac k : ℝ) * (fac (k + 1) : ℝ) := by
     rw [hfac_eq]
     have h1 : 2 * (k : ℝ) + 1 ≤ 2 * ((k : ℝ) + 1) := by linarith
     have hk1 : (0 : ℝ) ≤ (k : ℝ) + 1 := by positivity
-    have ha : (k : ℝ) + 1 ≤ ((k : ℝ) + 1) * (Nat.factorial k : ℝ) :=
+    have ha : (k : ℝ) + 1 ≤ ((k : ℝ) + 1) * (fac k : ℝ) :=
       le_mul_of_one_le_right hk1 hfac_ge1
-    have h2 : 2 * ((k : ℝ) + 1) ≤ 2 * (4 : ℝ) ^ k * (((k : ℝ) + 1) * (Nat.factorial k : ℝ)) := by
+    have h2 : 2 * ((k : ℝ) + 1) ≤ 2 * (4 : ℝ) ^ k * (((k : ℝ) + 1) * (fac k : ℝ)) := by
       nlinarith
     nlinarith
   have hxk : 0 ≤ (x ^ 2) ^ k := by positivity
   nlinarith
 
 private lemma summable_g0 (x : ℝ) : Summable (fun k => g0 k x) :=
-  Summable.of_norm_bounded (Real.summable_pow_div_factorial (x ^ 2)) (fun k => norm_g0_le k x)
+  Summable.of_norm_bounded (summable_pow_div_factorial (x ^ 2)) (fun k => norm_g0_le k x)
 
 private lemma summable_g1 (x : ℝ) : Summable (fun k => g1 k x) :=
-  Summable.of_norm_bounded ((Real.summable_pow_div_factorial (x ^ 2)).mul_left |x|)
+  Summable.of_norm_bounded ((summable_pow_div_factorial (x ^ 2)).mul_left |x|)
     (fun k => norm_g1_le k x)
 
 private lemma summable_g2 (x : ℝ) : Summable (fun k => g2 k x) :=
-  Summable.of_norm_bounded (Real.summable_pow_div_factorial (x ^ 2)) (fun k => norm_g2_le k x)
+  Summable.of_norm_bounded (summable_pow_div_factorial (x ^ 2)) (fun k => norm_g2_le k x)
 
 private lemma hasDerivAt_besselJ0 (x : ℝ) : HasDerivAt besselJ0 (besselJ0' x) x := by
   set R : ℝ := |x| + 1
   have hRpos : 0 < R := by
     have : 0 ≤ |x| := abs_nonneg x
     linarith
-  let t : Set ℝ := Set.Ioo (-R) R
+  let t : Set ℝ := Ioo (-R) R
   have h0_mem : (0 : ℝ) ∈ t := ⟨by linarith, by linarith⟩
   have hx_mem : x ∈ t := by
     have h1 : -|x| ≤ x := neg_abs_le x
@@ -193,10 +199,10 @@ private lemma hasDerivAt_besselJ0 (x : ℝ) : HasDerivAt besselJ0 (besselJ0' x) 
   let u : ℕ → ℝ := fun k =>
     match k with
     | 0 => 0
-    | m + 1 => R * ((R ^ 2) ^ m / (Nat.factorial m : ℝ))
+    | m + 1 => R * ((R ^ 2) ^ m / (fac m : ℝ))
   have hu : Summable u := by
     rw [← summable_nat_add_iff 1]
-    exact (Real.summable_pow_div_factorial (R ^ 2)).mul_left R
+    exact (summable_pow_div_factorial (R ^ 2)).mul_left R
   have hbound : ∀ k y, y ∈ t → ‖g0' k y‖ ≤ u k := by
     intro k y hy
     have hyR : |y| ≤ R := abs_le.mpr ⟨le_of_lt hy.1, le_of_lt hy.2⟩
@@ -227,14 +233,14 @@ private lemma hasDerivAt_besselJ0' (x : ℝ) : HasDerivAt besselJ0' (besselJ0'' 
   have hRpos : 0 < R := by
     have : 0 ≤ |x| := abs_nonneg x
     linarith
-  let t : Set ℝ := Set.Ioo (-R) R
+  let t : Set ℝ := Ioo (-R) R
   have h0_mem : (0 : ℝ) ∈ t := ⟨by linarith, by linarith⟩
   have hx_mem : x ∈ t := by
     have h1 : -|x| ≤ x := neg_abs_le x
     have h2 : x ≤ |x| := le_abs_self x
     exact ⟨by linarith, by linarith⟩
-  let u : ℕ → ℝ := fun k => (R ^ 2) ^ k / (Nat.factorial k : ℝ)
-  have hu : Summable u := Real.summable_pow_div_factorial (R ^ 2)
+  let u : ℕ → ℝ := fun k => (R ^ 2) ^ k / (fac k : ℝ)
+  have hu : Summable u := summable_pow_div_factorial (R ^ 2)
   have hbound : ∀ k y, y ∈ t → ‖g2 k y‖ ≤ u k := by
     intro k y hy
     have hyR : |y| ≤ R := abs_le.mpr ⟨le_of_lt hy.1, le_of_lt hy.2⟩
@@ -257,12 +263,12 @@ private lemma bessel_ode (x : ℝ) :
     intro k
     rw [g0_eq]
     unfold g1 g2
-    have hfac : (Nat.factorial (k + 1) : ℝ) = ((k : ℝ) + 1) * (Nat.factorial k : ℝ) := by
-      rw [Nat.factorial_succ]
+    have hfac : (fac (k + 1) : ℝ) = ((k : ℝ) + 1) * (fac k : ℝ) := by
+      rw [fac_succ]
       push_cast
       ring
-    have hk : (Nat.factorial k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    have hk1 : (Nat.factorial (k + 1) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    have hk : (fac k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    have hk1 : (fac (k + 1) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
     have h4 : (4 : ℝ) ^ k ≠ 0 := by positivity
     rw [hfac] at hk1 ⊢
     rw [pow_succ (-1 : ℝ), pow_succ x]
@@ -279,11 +285,11 @@ private lemma besselJ0_one_pos : (2 : ℝ) / 3 ≤ besselJ0 1 := by
     exact (summable_nat_add_iff 1).mpr h
   have hle : ∀ k : ℕ, ‖g0 (k + 1) 1‖ ≤ (1 / 4 : ℝ) ^ (k + 1) := by
     intro k
-    rw [g0_eq, one_pow, mul_one, Real.norm_eq_abs, abs_div, abs_pow, abs_neg, abs_one, one_pow]
-    have hden : (0 : ℝ) < (4 : ℝ) ^ (k + 1) * (Nat.factorial (k + 1) : ℝ) ^ 2 := by positivity
+    rw [g0_eq, one_pow, mul_one, norm_eq_abs, abs_div, abs_pow, abs_neg, abs_one, one_pow]
+    have hden : (0 : ℝ) < (4 : ℝ) ^ (k + 1) * (fac (k + 1) : ℝ) ^ 2 := by positivity
     rw [abs_of_pos hden, one_div, one_div, inv_pow]
-    have hfac1 : (1 : ℝ) ≤ (Nat.factorial (k + 1) : ℝ) ^ 2 := by
-      have h1 : (1 : ℝ) ≤ (Nat.factorial (k + 1) : ℝ) := by
+    have hfac1 : (1 : ℝ) ≤ (fac (k + 1) : ℝ) ^ 2 := by
+      have h1 : (1 : ℝ) ≤ (fac (k + 1) : ℝ) := by
         exact_mod_cast Nat.factorial_pos (k + 1)
       nlinarith
     have h4pos : (0 : ℝ) < (4 : ℝ) ^ (k + 1) := by positivity
@@ -301,40 +307,40 @@ private lemma besselJ0_one_pos : (2 : ℝ) / 3 ≤ besselJ0 1 := by
       exact tsum_mul_left
     rw [hshift, hsum]
     norm_num
-  rw [hgeom_val, Real.norm_eq_abs] at hsum_norm
+  rw [hgeom_val, norm_eq_abs] at hsum_norm
   linarith [(abs_le.mp hsum_norm).1]
 
 /-!
 ## 2. Energy bounds for `u(x) = √x * J_0(x)`
 -/
 
-private noncomputable def uFun (x : ℝ) : ℝ := Real.sqrt x * besselJ0 x
+private noncomputable def uFun (x : ℝ) : ℝ := sqrt x * besselJ0 x
 
 private noncomputable def uFun' (x : ℝ) : ℝ :=
-  (2 * Real.sqrt x)⁻¹ * besselJ0 x + Real.sqrt x * besselJ0' x
+  (2 * sqrt x)⁻¹ * besselJ0 x + sqrt x * besselJ0' x
 
 private noncomputable def uFun'' (x : ℝ) : ℝ :=
-  -(4 * x * Real.sqrt x)⁻¹ * besselJ0 x + (Real.sqrt x)⁻¹ * besselJ0' x +
-    Real.sqrt x * besselJ0'' x
+  -(4 * x * sqrt x)⁻¹ * besselJ0 x + (sqrt x)⁻¹ * besselJ0' x +
+    sqrt x * besselJ0'' x
 
 private lemma hasDerivAt_uFun {x : ℝ} (hx : 0 < x) :
     HasDerivAt uFun (uFun' x) x := by
-  have h1 : HasDerivAt Real.sqrt (2 * Real.sqrt x)⁻¹ x := by
-    simpa [one_div] using Real.hasDerivAt_sqrt hx.ne'
+  have h1 : HasDerivAt sqrt (2 * sqrt x)⁻¹ x := by
+    simpa [one_div] using hasDerivAt_sqrt hx.ne'
   have h2 := hasDerivAt_besselJ0 x
   exact h1.mul h2
 
 private lemma hasDerivAt_uFun' {x : ℝ} (hx : 0 < x) :
     HasDerivAt uFun' (uFun'' x) x := by
-  have hs : HasDerivAt Real.sqrt (2 * Real.sqrt x)⁻¹ x := by
-    simpa [one_div] using Real.hasDerivAt_sqrt hx.ne'
-  have hs_ne : Real.sqrt x ≠ 0 := (Real.sqrt_pos.mpr hx).ne'
-  have h2s_ne : 2 * Real.sqrt x ≠ 0 := by positivity
-  have hinv : HasDerivAt (fun y => (2 * Real.sqrt y)⁻¹) (-(4 * x * Real.sqrt x)⁻¹) x := by
-    have h2s : HasDerivAt (fun y => 2 * Real.sqrt y) (2 * (2 * Real.sqrt x)⁻¹) x :=
+  have hs : HasDerivAt sqrt (2 * sqrt x)⁻¹ x := by
+    simpa [one_div] using hasDerivAt_sqrt hx.ne'
+  have hs_ne : sqrt x ≠ 0 := (sqrt_pos.mpr hx).ne'
+  have h2s_ne : 2 * sqrt x ≠ 0 := by positivity
+  have hinv : HasDerivAt (fun y => (2 * sqrt y)⁻¹) (-(4 * x * sqrt x)⁻¹) x := by
+    have h2s : HasDerivAt (fun y => 2 * sqrt y) (2 * (2 * sqrt x)⁻¹) x :=
       hs.const_mul 2
     refine (h2s.inv h2s_ne).congr_deriv ?_
-    have hsq : Real.sqrt x * Real.sqrt x = x := Real.mul_self_sqrt (le_of_lt hx)
+    have hsq : sqrt x * sqrt x = x := mul_self_sqrt (le_of_lt hx)
     have hx_ne : x ≠ 0 := hx.ne'
     field_simp
     nlinarith [hsq]
@@ -349,9 +355,9 @@ private lemma uFun_ode {x : ℝ} (hx : 0 < x) :
     uFun'' x + uFun x = -uFun x / (4 * x ^ 2) := by
   unfold uFun uFun''
   have hode := bessel_ode x
-  have hs_ne : Real.sqrt x ≠ 0 := (Real.sqrt_pos.mpr hx).ne'
+  have hs_ne : sqrt x ≠ 0 := (sqrt_pos.mpr hx).ne'
   have hx_ne : x ≠ 0 := hx.ne'
-  have hsq : Real.sqrt x ^ 2 = x := Real.sq_sqrt (le_of_lt hx)
+  have hsq : sqrt x ^ 2 = x := sq_sqrt (le_of_lt hx)
   field_simp
   rw [hsq]
   linear_combination 4 * x ^ 2 * hode
@@ -392,26 +398,26 @@ private lemma energy_bounds :
     ∃ c1 c2 : ℝ, 0 < c1 ∧ 0 < c2 ∧ ∀ x : ℝ, 1 ≤ x → c1 ≤ energy x ∧ energy x ≤ c2 := by
   have hE1_pos : 0 < energy 1 := by
     unfold energy uFun
-    rw [Real.sqrt_one, one_mul]
+    rw [sqrt_one, one_mul]
     have hJ1 : (2 : ℝ) / 3 ≤ besselJ0 1 := besselJ0_one_pos
     nlinarith [sq_nonneg (uFun' 1)]
-  refine ⟨Real.exp (-(1 / 4 : ℝ)) * energy 1, Real.exp (1 / 4 : ℝ) * energy 1,
+  refine ⟨exp (-(1 / 4 : ℝ)) * energy 1, exp (1 / 4 : ℝ) * energy 1,
     by positivity, by positivity, ?_⟩
   have hF_deriv : ∀ x : ℝ, 0 < x →
-      HasDerivAt (fun y => Real.exp (1 / (4 * y)) * energy y)
-        (Real.exp (1 / (4 * x)) * -(1 / (4 * x ^ 2)) * energy x +
-          Real.exp (1 / (4 * x)) * (-(uFun x * uFun' x) / (2 * x ^ 2))) x := by
+      HasDerivAt (fun y => exp (1 / (4 * y)) * energy y)
+        (exp (1 / (4 * x)) * -(1 / (4 * x ^ 2)) * energy x +
+          exp (1 / (4 * x)) * (-(uFun x * uFun' x) / (2 * x ^ 2))) x := by
     intro x hxpos
     exact (hasDerivAt_inv_four_mul hxpos).exp.mul (hasDerivAt_energy hxpos)
   have hG_deriv : ∀ x : ℝ, 0 < x →
-      HasDerivAt (fun y => Real.exp (-(1 / (4 * y))) * energy y)
-        (Real.exp (-(1 / (4 * x))) * (1 / (4 * x ^ 2)) * energy x +
-          Real.exp (-(1 / (4 * x))) * (-(uFun x * uFun' x) / (2 * x ^ 2))) x := by
+      HasDerivAt (fun y => exp (-(1 / (4 * y))) * energy y)
+        (exp (-(1 / (4 * x))) * (1 / (4 * x ^ 2)) * energy x +
+          exp (-(1 / (4 * x))) * (-(uFun x * uFun' x) / (2 * x ^ 2))) x := by
     intro x hxpos
     have hneg : HasDerivAt (fun y : ℝ => -(1 / (4 * y))) (1 / (4 * x ^ 2)) x :=
       (hasDerivAt_inv_four_mul hxpos).neg.congr_deriv (neg_neg _)
     exact hneg.exp.mul (hasDerivAt_energy hxpos)
-  have hF_anti : AntitoneOn (fun x => Real.exp (1 / (4 * x)) * energy x) (Set.Ici 1) := by
+  have hF_anti : AntitoneOn (fun x => exp (1 / (4 * x)) * energy x) (Ici 1) := by
     apply antitoneOn_of_deriv_nonpos (convex_Ici 1)
     · intro x hx
       exact (hF_deriv x (lt_of_lt_of_le zero_lt_one hx)).continuousAt.continuousWithinAt
@@ -422,18 +428,18 @@ private lemma energy_bounds :
       rw [interior_Ici] at hx
       have hxpos : 0 < x := lt_trans zero_lt_one hx
       rw [(hF_deriv x hxpos).deriv]
-      have hexp : 0 < Real.exp (1 / (4 * x)) := Real.exp_pos _
+      have hexp : 0 < exp (1 / (4 * x)) := exp_pos _
       have hsq : 0 ≤ (uFun x + uFun' x) ^ 2 := sq_nonneg _
       have hx2 : 0 < 4 * x ^ 2 := by positivity
-      have hrewrite : Real.exp (1 / (4 * x)) * -(1 / (4 * x ^ 2)) * energy x +
-          Real.exp (1 / (4 * x)) * (-(uFun x * uFun' x) / (2 * x ^ 2)) =
-          -(Real.exp (1 / (4 * x)) * (uFun x + uFun' x) ^ 2 / (4 * x ^ 2)) := by
+      have hrewrite : exp (1 / (4 * x)) * -(1 / (4 * x ^ 2)) * energy x +
+          exp (1 / (4 * x)) * (-(uFun x * uFun' x) / (2 * x ^ 2)) =
+          -(exp (1 / (4 * x)) * (uFun x + uFun' x) ^ 2 / (4 * x ^ 2)) := by
         unfold energy
         field_simp
         ring
       rw [hrewrite]
       exact neg_nonpos.mpr (by positivity)
-  have hG_mono : MonotoneOn (fun x => Real.exp (-(1 / (4 * x))) * energy x) (Set.Ici 1) := by
+  have hG_mono : MonotoneOn (fun x => exp (-(1 / (4 * x))) * energy x) (Ici 1) := by
     apply monotoneOn_of_deriv_nonneg (convex_Ici 1)
     · intro x hx
       exact (hG_deriv x (lt_of_lt_of_le zero_lt_one hx)).continuousAt.continuousWithinAt
@@ -444,12 +450,12 @@ private lemma energy_bounds :
       rw [interior_Ici] at hx
       have hxpos : 0 < x := lt_trans zero_lt_one hx
       rw [(hG_deriv x hxpos).deriv]
-      have hexp : 0 < Real.exp (-(1 / (4 * x))) := Real.exp_pos _
+      have hexp : 0 < exp (-(1 / (4 * x))) := exp_pos _
       have hsq : 0 ≤ (uFun x - uFun' x) ^ 2 := sq_nonneg _
       have hx2 : 0 < 4 * x ^ 2 := by positivity
-      have hrewrite : Real.exp (-(1 / (4 * x))) * (1 / (4 * x ^ 2)) * energy x +
-          Real.exp (-(1 / (4 * x))) * (-(uFun x * uFun' x) / (2 * x ^ 2)) =
-          Real.exp (-(1 / (4 * x))) * (uFun x - uFun' x) ^ 2 / (4 * x ^ 2) := by
+      have hrewrite : exp (-(1 / (4 * x))) * (1 / (4 * x ^ 2)) * energy x +
+          exp (-(1 / (4 * x))) * (-(uFun x * uFun' x) / (2 * x ^ 2)) =
+          exp (-(1 / (4 * x))) * (uFun x - uFun' x) ^ 2 / (4 * x ^ 2) := by
         unfold energy
         field_simp
         ring
@@ -459,19 +465,19 @@ private lemma energy_bounds :
   have hEx_nonneg : 0 ≤ energy x := by
     unfold energy
     positivity
-  have hupper : energy x ≤ Real.exp (1 / 4 : ℝ) * energy 1 := by
-    have h1 : Real.exp (1 / (4 * x)) * energy x ≤ Real.exp (1 / (4 * 1)) * energy 1 :=
-      hF_anti (Set.self_mem_Ici) hx hx
-    have hge1 : 1 ≤ Real.exp (1 / (4 * x)) := Real.one_le_exp (by positivity)
-    have h2 : energy x ≤ Real.exp (1 / (4 * x)) * energy x :=
+  have hupper : energy x ≤ exp (1 / 4 : ℝ) * energy 1 := by
+    have h1 : exp (1 / (4 * x)) * energy x ≤ exp (1 / (4 * 1)) * energy 1 :=
+      hF_anti (self_mem_Ici) hx hx
+    have hge1 : 1 ≤ exp (1 / (4 * x)) := one_le_exp (by positivity)
+    have h2 : energy x ≤ exp (1 / (4 * x)) * energy x :=
       le_mul_of_one_le_left hEx_nonneg hge1
     simpa [mul_one] using h2.trans h1
-  have hlower : Real.exp (-(1 / 4 : ℝ)) * energy 1 ≤ energy x := by
-    have h1 : Real.exp (-(1 / (4 * 1))) * energy 1 ≤ Real.exp (-(1 / (4 * x))) * energy x :=
-      hG_mono (Set.self_mem_Ici) hx hx
-    have hle1 : Real.exp (-(1 / (4 * x))) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))
-    have h2 : Real.exp (-(1 / (4 * x))) * energy x ≤ energy x :=
+  have hlower : exp (-(1 / 4 : ℝ)) * energy 1 ≤ energy x := by
+    have h1 : exp (-(1 / (4 * 1))) * energy 1 ≤ exp (-(1 / (4 * x))) * energy x :=
+      hG_mono (self_mem_Ici) hx hx
+    have hle1 : exp (-(1 / (4 * x))) ≤ 1 :=
+      exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))
+    have h2 : exp (-(1 / (4 * x))) * energy x ≤ energy x :=
       mul_le_of_le_one_left hEx_nonneg hle1
     simpa [mul_one] using h1.trans h2
   exact ⟨hlower, hupper⟩
@@ -481,48 +487,48 @@ private lemma energy_bounds :
 -/
 
 private noncomputable def zFun (x : ℝ) : ℂ :=
-  Complex.exp (-(x : ℂ) * Complex.I) * ((uFun' x : ℂ) + (uFun x : ℂ) * Complex.I)
+  qexp (-(x : ℂ) * ci) * ((uFun' x : ℂ) + (uFun x : ℂ) * ci)
 
 private noncomputable def zFun' (x : ℝ) : ℂ :=
-  Complex.exp (-(x : ℂ) * Complex.I) * (-(uFun x : ℂ) / (4 * (x : ℂ) ^ 2))
+  qexp (-(x : ℂ) * ci) * (-(uFun x : ℂ) / (4 * (x : ℂ) ^ 2))
 
 private lemma hasDerivAt_zFun {x : ℝ} (hx : 0 < x) : HasDerivAt zFun (zFun' x) x := by
   have h_ofReal : HasDerivAt (fun y : ℝ => (y : ℂ)) (1 : ℂ) x :=
     Complex.ofRealCLM.hasDerivAt
-  have hexp_arg : HasDerivAt (fun y : ℝ => -(y : ℂ) * Complex.I) (-Complex.I) x := by
-    have h1 := h_ofReal.neg.mul_const Complex.I
+  have hexp_arg : HasDerivAt (fun y : ℝ => -(y : ℂ) * ci) (-ci) x := by
+    have h1 := h_ofReal.neg.mul_const ci
     simpa using h1
-  have hexp : HasDerivAt (fun y : ℝ => Complex.exp (-(y : ℂ) * Complex.I))
-      (Complex.exp (-(x : ℂ) * Complex.I) * (-Complex.I)) x :=
+  have hexp : HasDerivAt (fun y : ℝ => qexp (-(y : ℂ) * ci))
+      (qexp (-(x : ℂ) * ci) * (-ci)) x :=
     hexp_arg.cexp
   have hu : HasDerivAt (fun y : ℝ => (uFun y : ℂ)) (uFun' x : ℂ) x :=
     (hasDerivAt_uFun hx).ofReal_comp
   have hu' : HasDerivAt (fun y : ℝ => (uFun' y : ℂ)) (uFun'' x : ℂ) x :=
     (hasDerivAt_uFun' hx).ofReal_comp
-  have hcomb : HasDerivAt (fun y : ℝ => (uFun' y : ℂ) + (uFun y : ℂ) * Complex.I)
-      ((uFun'' x : ℂ) + (uFun' x : ℂ) * Complex.I) x :=
-    hu'.add (hu.mul_const Complex.I)
+  have hcomb : HasDerivAt (fun y : ℝ => (uFun' y : ℂ) + (uFun y : ℂ) * ci)
+      ((uFun'' x : ℂ) + (uFun' x : ℂ) * ci) x :=
+    hu'.add (hu.mul_const ci)
   refine (hexp.mul hcomb).congr_deriv ?_
   unfold zFun'
   have hode : (uFun'' x : ℂ) + (uFun x : ℂ) = -(uFun x : ℂ) / (4 * (x : ℂ) ^ 2) := by
     have h := congrArg (fun r : ℝ => (r : ℂ)) (uFun_ode hx)
     simpa using h
   calc
-    Complex.exp (-(x : ℂ) * Complex.I) * -Complex.I *
-          ((uFun' x : ℂ) + (uFun x : ℂ) * Complex.I) +
-        Complex.exp (-(x : ℂ) * Complex.I) * ((uFun'' x : ℂ) + (uFun' x : ℂ) * Complex.I)
-      = Complex.exp (-(x : ℂ) * Complex.I) * ((uFun'' x : ℂ) + (uFun x : ℂ)) := by
+    qexp (-(x : ℂ) * ci) * -ci *
+          ((uFun' x : ℂ) + (uFun x : ℂ) * ci) +
+        qexp (-(x : ℂ) * ci) * ((uFun'' x : ℂ) + (uFun' x : ℂ) * ci)
+      = qexp (-(x : ℂ) * ci) * ((uFun'' x : ℂ) + (uFun x : ℂ)) := by
         ring_nf
         rw [Complex.I_sq]
         ring
-    _ = Complex.exp (-(x : ℂ) * Complex.I) * (-(uFun x : ℂ) / (4 * (x : ℂ) ^ 2)) := by
+    _ = qexp (-(x : ℂ) * ci) * (-(uFun x : ℂ) / (4 * (x : ℂ) ^ 2)) := by
         rw [hode]
 
-private lemma norm_zFun (x : ℝ) : ‖zFun x‖ = Real.sqrt (energy x) := by
+private lemma norm_zFun (x : ℝ) : ‖zFun x‖ = sqrt (energy x) := by
   unfold zFun energy
   rw [norm_mul]
-  have h1 : ‖Complex.exp (-(x : ℂ) * Complex.I)‖ = 1 := by
-    have : -(x : ℂ) * Complex.I = ((-x : ℝ) : ℂ) * Complex.I := by push_cast; ring
+  have h1 : ‖qexp (-(x : ℂ) * ci)‖ = 1 := by
+    have : -(x : ℂ) * ci = ((-x : ℝ) : ℂ) * ci := by push_cast; ring
     rw [this, Complex.norm_exp_ofReal_mul_I]
   rw [h1, one_mul, Complex.norm_def, Complex.normSq_apply]
   simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
@@ -532,67 +538,67 @@ private lemma norm_zFun (x : ℝ) : ‖zFun x‖ = Real.sqrt (energy x) := by
 
 private lemma besselJ0_asymptotic :
     ∃ R φ M : ℝ, 0 < R ∧ 0 ≤ M ∧
-      ∀ x : ℝ, 1 ≤ x → |Real.sqrt x * besselJ0 x - R * Real.sin (x + φ)| ≤ M / x := by
+      ∀ x : ℝ, 1 ≤ x → |sqrt x * besselJ0 x - R * sin (x + φ)| ≤ M / x := by
   obtain ⟨c1, c2, hc1, hc2, hE⟩ := energy_bounds
-  set M : ℝ := Real.sqrt c2 / 4
+  set M : ℝ := sqrt c2 / 4
   have hM_nonneg : 0 ≤ M := by positivity
   have hnorm_deriv : ∀ t : ℝ, 1 ≤ t → ‖zFun' t‖ ≤ M / t ^ 2 := by
     intro t ht
     unfold zFun'
     rw [norm_mul]
-    have h1 : ‖Complex.exp (-(t : ℂ) * Complex.I)‖ = 1 := by
-      have : -(t : ℂ) * Complex.I = ((-t : ℝ) : ℂ) * Complex.I := by push_cast; ring
+    have h1 : ‖qexp (-(t : ℂ) * ci)‖ = 1 := by
+      have : -(t : ℂ) * ci = ((-t : ℝ) : ℂ) * ci := by push_cast; ring
       rw [this, Complex.norm_exp_ofReal_mul_I]
-    rw [h1, one_mul, norm_div, norm_neg, Complex.norm_real, Real.norm_eq_abs,
-      norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs]
+    rw [h1, one_mul, norm_div, norm_neg, Complex.norm_real, norm_eq_abs,
+      norm_mul, norm_pow, Complex.norm_real, norm_eq_abs]
     have htpos : 0 < t := lt_of_lt_of_le zero_lt_one ht
     have h4 : ‖(4 : ℂ)‖ = 4 := by norm_num
     rw [h4, abs_of_pos htpos]
-    have hu_le : |uFun t| ≤ Real.sqrt c2 := by
+    have hu_le : |uFun t| ≤ sqrt c2 := by
       have hsq : uFun t ^ 2 ≤ c2 := by
         have hEt := (hE t ht).2
         unfold energy at hEt
         nlinarith [sq_nonneg (uFun' t)]
-      rw [← Real.sqrt_sq_eq_abs]
-      exact Real.sqrt_le_sqrt hsq
+      rw [← sqrt_sq_eq_abs]
+      exact sqrt_le_sqrt hsq
     calc |uFun t| / (4 * t ^ 2)
-        ≤ Real.sqrt c2 / (4 * t ^ 2) := div_le_div_of_nonneg_right hu_le (by positivity)
+        ≤ sqrt c2 / (4 * t ^ 2) := div_le_div_of_nonneg_right hu_le (by positivity)
       _ = M / t ^ 2 := by simp [M, div_div]
   have hz_diff : ∀ x y : ℝ, 1 ≤ x → x ≤ y → ‖zFun y - zFun x‖ ≤ M / x := by
     intro x y hx hxy
-    have hcont_u : ContinuousOn uFun (Set.uIcc x y) := by
+    have hcont_u : ContinuousOn uFun (uIcc x y) := by
       intro t ht
-      rw [Set.uIcc_of_le hxy] at ht
+      rw [uIcc_of_le hxy] at ht
       have htpos : 0 < t := lt_of_lt_of_le zero_lt_one (hx.trans ht.1)
       exact (hasDerivAt_uFun htpos).continuousAt.continuousWithinAt
-    have hcont_z' : ContinuousOn zFun' (Set.uIcc x y) := by
+    have hcont_z' : ContinuousOn zFun' (uIcc x y) := by
       unfold zFun'
-      have h1 : ContinuousOn (fun t : ℝ => Complex.exp (-(t : ℂ) * Complex.I)) (Set.uIcc x y) :=
+      have h1 : ContinuousOn (fun t : ℝ => qexp (-(t : ℂ) * ci)) (uIcc x y) :=
         ((Complex.continuous_ofReal.neg.mul continuous_const).cexp).continuousOn
-      have h2 : ContinuousOn (fun t : ℝ => -(uFun t : ℂ)) (Set.uIcc x y) :=
+      have h2 : ContinuousOn (fun t : ℝ => -(uFun t : ℂ)) (uIcc x y) :=
         (Complex.continuous_ofReal.comp_continuousOn hcont_u).neg
-      have h3 : ContinuousOn (fun t : ℝ => 4 * (t : ℂ) ^ 2) (Set.uIcc x y) :=
+      have h3 : ContinuousOn (fun t : ℝ => 4 * (t : ℂ) ^ 2) (uIcc x y) :=
         (continuous_const.mul (Complex.continuous_ofReal.pow 2)).continuousOn
-      have hne : ∀ t ∈ Set.uIcc x y, 4 * (t : ℂ) ^ 2 ≠ 0 := by
+      have hne : ∀ t ∈ uIcc x y, 4 * (t : ℂ) ^ 2 ≠ 0 := by
         intro t ht
-        rw [Set.uIcc_of_le hxy] at ht
+        rw [uIcc_of_le hxy] at ht
         have htpos : 0 < t := lt_of_lt_of_le zero_lt_one (hx.trans ht.1)
         exact mul_ne_zero (by norm_num) (pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr htpos.ne'))
       exact h1.mul (h2.div h3 hne)
-    have hint_z' : IntervalIntegrable zFun' MeasureTheory.volume x y :=
+    have hint_z' : IntervalIntegrable zFun' volume x y :=
       hcont_z'.intervalIntegrable
     have hftc : ∫ t in x..y, zFun' t = zFun y - zFun x := by
       apply intervalIntegral.integral_eq_sub_of_hasDerivAt
       · intro t ht
-        rw [Set.uIcc_of_le hxy] at ht
+        rw [uIcc_of_le hxy] at ht
         exact hasDerivAt_zFun (lt_of_lt_of_le zero_lt_one (hx.trans ht.1))
       · exact hint_z'
-    have hcont_rhs : ContinuousOn (fun t : ℝ => M / t ^ 2) (Set.uIcc x y) := by
+    have hcont_rhs : ContinuousOn (fun t : ℝ => M / t ^ 2) (uIcc x y) := by
       refine continuousOn_const.div (continuous_pow 2).continuousOn ?_
       intro t ht
-      rw [Set.uIcc_of_le hxy] at ht
+      rw [uIcc_of_le hxy] at ht
       exact pow_ne_zero 2 (lt_of_lt_of_le zero_lt_one (hx.trans ht.1)).ne'
-    have hint_rhs : IntervalIntegrable (fun t : ℝ => M / t ^ 2) MeasureTheory.volume x y :=
+    have hint_rhs : IntervalIntegrable (fun t : ℝ => M / t ^ 2) volume x y :=
       hcont_rhs.intervalIntegrable
     have hftc_rhs : ∫ t in x..y, (M / t ^ 2) = (-M / y) - (-M / x) := by
       have hfun_eq : (fun s : ℝ => -M / s) = (fun s : ℝ => (-M) * s⁻¹) := by
@@ -600,7 +606,7 @@ private lemma besselJ0_asymptotic :
         exact div_eq_mul_inv (-M) s
       apply intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun s : ℝ => -M / s)
       · intro t ht
-        rw [Set.uIcc_of_le hxy] at ht
+        rw [uIcc_of_le hxy] at ht
         have htpos : 0 < t := lt_of_lt_of_le zero_lt_one (hx.trans ht.1)
         rw [hfun_eq]
         refine ((hasDerivAt_inv htpos.ne').const_mul (-M)).congr_deriv ?_
@@ -643,21 +649,21 @@ private lemma besselJ0_asymptotic :
     · exact (hz_diff ((n : ℝ) + 1) ((m : ℝ) + 1) h1n
         (by exact_mod_cast Nat.add_le_add_right hnm 1)).trans_lt (hM_lt n hn)
   obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hcauchy
-  have hL_norm_ge : Real.sqrt c1 ≤ ‖L‖ := by
-    have hnorm_tend : Filter.Tendsto (fun n : ℕ => ‖zFun ((n : ℝ) + 1)‖) Filter.atTop (nhds ‖L‖) :=
+  have hL_norm_ge : sqrt c1 ≤ ‖L‖ := by
+    have hnorm_tend : Tendsto (fun n : ℕ => ‖zFun ((n : ℝ) + 1)‖) atTop (nhds ‖L‖) :=
       hL.norm
-    exact ge_of_tendsto hnorm_tend (Filter.Eventually.of_forall fun n => by
+    exact ge_of_tendsto hnorm_tend (Eventually.of_forall fun n => by
       rw [norm_zFun]
-      exact Real.sqrt_le_sqrt (hE ((n : ℝ) + 1) (by linarith [Nat.cast_nonneg (α := ℝ) n])).1)
-  have hR_pos : 0 < ‖L‖ := lt_of_lt_of_le (Real.sqrt_pos.mpr hc1) hL_norm_ge
+      exact sqrt_le_sqrt (hE ((n : ℝ) + 1) (by linarith [Nat.cast_nonneg (α := ℝ) n])).1)
+  have hR_pos : 0 < ‖L‖ := lt_of_lt_of_le (sqrt_pos.mpr hc1) hL_norm_ge
   have hdist_L : ∀ x : ℝ, 1 ≤ x → ‖zFun x - L‖ ≤ M / x := by
     intro x hx
-    have htend : Filter.Tendsto (fun n : ℕ => ‖zFun ((n : ℝ) + 1) - zFun x‖)
-        Filter.atTop (nhds ‖L - zFun x‖) :=
+    have htend : Tendsto (fun n : ℕ => ‖zFun ((n : ℝ) + 1) - zFun x‖)
+        atTop (nhds ‖L - zFun x‖) :=
       (hL.sub tendsto_const_nhds).norm
-    have hev : ∀ᶠ n : ℕ in Filter.atTop, ‖zFun ((n : ℝ) + 1) - zFun x‖ ≤ M / x := by
+    have hev : ∀ᶠ n : ℕ in atTop, ‖zFun ((n : ℝ) + 1) - zFun x‖ ≤ M / x := by
       obtain ⟨N, hN⟩ := exists_nat_ge x
-      refine Filter.eventually_atTop.mpr ⟨N, fun n hn => ?_⟩
+      refine eventually_atTop.mpr ⟨N, fun n hn => ?_⟩
       have hxn : x ≤ (n : ℝ) + 1 := by
         have : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
         linarith
@@ -666,12 +672,12 @@ private lemma besselJ0_asymptotic :
     exact le_of_tendsto htend hev
   refine ⟨‖L‖, Complex.arg L, M, hR_pos, hM_nonneg, ?_⟩
   intro x hx
-  have hmul : Complex.exp ((x : ℂ) * Complex.I) * (zFun x - L) =
-      ((uFun' x : ℂ) + (uFun x : ℂ) * Complex.I) -
-        (‖L‖ : ℂ) * Complex.exp (((x + Complex.arg L : ℝ) : ℂ) * Complex.I) := by
+  have hmul : qexp ((x : ℂ) * ci) * (zFun x - L) =
+      ((uFun' x : ℂ) + (uFun x : ℂ) * ci) -
+        (‖L‖ : ℂ) * qexp (((x + Complex.arg L : ℝ) : ℂ) * ci) := by
     unfold zFun
     rw [mul_sub, ← mul_assoc, ← Complex.exp_add]
-    have h0 : (x : ℂ) * Complex.I + -(x : ℂ) * Complex.I = 0 := by ring
+    have h0 : (x : ℂ) * ci + -(x : ℂ) * ci = 0 := by ring
     rw [h0, Complex.exp_zero, one_mul]
     congr 1
     conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I L]
@@ -679,17 +685,17 @@ private lemma besselJ0_asymptotic :
     congr 2
     push_cast
     ring
-  have him : (Complex.exp ((x : ℂ) * Complex.I) * (zFun x - L)).im =
-      Real.sqrt x * besselJ0 x - ‖L‖ * Real.sin (x + Complex.arg L) := by
+  have him : (qexp ((x : ℂ) * ci) * (zFun x - L)).im =
+      sqrt x * besselJ0 x - ‖L‖ * sin (x + Complex.arg L) := by
     rw [hmul]
     simp only [Complex.sub_im, Complex.add_im, Complex.ofReal_im, Complex.mul_im,
       Complex.ofReal_re, Complex.I_im, mul_one, Complex.I_re, mul_zero, zero_mul, add_zero,
       zero_add, Complex.exp_ofReal_mul_I_im, uFun]
-  have hnorm_eq : ‖Complex.exp ((x : ℂ) * Complex.I) * (zFun x - L)‖ = ‖zFun x - L‖ := by
+  have hnorm_eq : ‖qexp ((x : ℂ) * ci) * (zFun x - L)‖ = ‖zFun x - L‖ := by
     rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
-  calc |Real.sqrt x * besselJ0 x - ‖L‖ * Real.sin (x + Complex.arg L)|
-      = |(Complex.exp ((x : ℂ) * Complex.I) * (zFun x - L)).im| := by rw [him]
-    _ ≤ ‖Complex.exp ((x : ℂ) * Complex.I) * (zFun x - L)‖ := Complex.abs_im_le_norm _
+  calc |sqrt x * besselJ0 x - ‖L‖ * sin (x + Complex.arg L)|
+      = |(qexp ((x : ℂ) * ci) * (zFun x - L)).im| := by rw [him]
+    _ ≤ ‖qexp ((x : ℂ) * ci) * (zFun x - L)‖ := Complex.abs_im_le_norm _
     _ = ‖zFun x - L‖ := hnorm_eq
     _ ≤ M / x := hdist_L x hx
 
@@ -698,9 +704,9 @@ private lemma besselJ0_asymptotic :
 -/
 
 private lemma exists_nat_sin_gt (d : ℕ) (hd : 0 < d) (θ₀ : ℝ) (N : ℕ) :
-    ∃ k : ℕ, N ≤ k ∧ (1 : ℝ) / 2 < Real.sin (θ₀ + (k : ℝ) * (d : ℝ)) := by
-  set α : ℝ := (d : ℝ) / (2 * Real.pi)
-  have hpi_pos : 0 < Real.pi := Real.pi_pos
+    ∃ k : ℕ, N ≤ k ∧ (1 : ℝ) / 2 < sin (θ₀ + (k : ℝ) * (d : ℝ)) := by
+  set α : ℝ := (d : ℝ) / (2 * π)
+  have hpi_pos : 0 < π := pi_pos
   have hα_irr : Irrational α := by
     intro ⟨q, hq⟩
     have hq_ne : q ≠ 0 := by
@@ -708,9 +714,9 @@ private lemma exists_nat_sin_gt (d : ℕ) (hd : 0 < d) (θ₀ : ℝ) (N : ℕ) :
       rw [h0, Rat.cast_zero] at hq
       have hα_pos : 0 < α := by positivity
       linarith
-    have hpi_rat : (((d : ℚ) / (2 * q) : ℚ) : ℝ) = Real.pi := by
-      have hq' : (q : ℝ) * (2 * Real.pi) = (d : ℝ) := by
-        have := (div_eq_iff (by positivity : (2 * Real.pi) ≠ 0)).mp hq.symm
+    have hpi_rat : (((d : ℚ) / (2 * q) : ℚ) : ℝ) = π := by
+      have hq' : (q : ℝ) * (2 * π) = (d : ℝ) := by
+        have := (div_eq_iff (by positivity : (2 * π) ≠ 0)).mp hq.symm
         exact this.symm
       push_cast
       have hqr : (q : ℝ) ≠ 0 := Rat.cast_ne_zero.mpr hq_ne
@@ -762,7 +768,7 @@ private lemma exists_nat_sin_gt (d : ℕ) (hd : 0 < d) (θ₀ : ℝ) (N : ℕ) :
       constructor <;> linarith
   obtain ⟨s, hs, m, hδ_pos, hδ_lt⟩ := hstep
   set δ : ℝ := (s : ℝ) * α - (m : ℝ)
-  set y0 : ℝ := (θ₀ + (N : ℝ) * (d : ℝ)) / (2 * Real.pi)
+  set y0 : ℝ := (θ₀ + (N : ℝ) * (d : ℝ)) / (2 * π)
   have hhit : ∃ t : ℕ, ∃ n : ℤ,
       (n : ℝ) + 1 / 8 < y0 + (t : ℝ) * δ ∧ y0 + (t : ℝ) * δ < (n : ℝ) + 1 / 4 := by
     have hδ_ne : δ ≠ 0 := abs_pos.mp hδ_pos
@@ -819,43 +825,43 @@ private lemma exists_nat_sin_gt (d : ℕ) (hd : 0 < d) (θ₀ : ℝ) (N : ℕ) :
   set k : ℕ := N + t * s
   refine ⟨k, Nat.le_add_right N (t * s), ?_⟩
   set r : ℤ := n + (t : ℤ) * m
-  set ψ : ℝ := θ₀ + (k : ℝ) * (d : ℝ) - (r : ℝ) * (2 * Real.pi)
-  have hψ_eq : ψ = (y0 + (t : ℝ) * δ - (n : ℝ)) * (2 * Real.pi) := by
+  set ψ : ℝ := θ₀ + (k : ℝ) * (d : ℝ) - (r : ℝ) * (2 * π)
+  have hψ_eq : ψ = (y0 + (t : ℝ) * δ - (n : ℝ)) * (2 * π) := by
     simp only [ψ, k, r, y0, δ, α]
     push_cast
-    have h2pi : (2 * Real.pi) ≠ 0 := by positivity
+    have h2pi : (2 * π) ≠ 0 := by positivity
     field_simp
     ring
-  have hψ_lo : Real.pi / 4 < ψ := by
+  have hψ_lo : π / 4 < ψ := by
     rw [hψ_eq]
     nlinarith [hlo, hpi_pos]
-  have hψ_hi : ψ < Real.pi / 2 := by
+  have hψ_hi : ψ < π / 2 := by
     rw [hψ_eq]
     nlinarith [hhi, hpi_pos]
-  have hsin_eq : Real.sin (θ₀ + (k : ℝ) * (d : ℝ)) = Real.sin ψ := by
-    have harg : θ₀ + (k : ℝ) * (d : ℝ) = ψ + (r : ℝ) * (2 * Real.pi) := by
+  have hsin_eq : sin (θ₀ + (k : ℝ) * (d : ℝ)) = sin ψ := by
+    have harg : θ₀ + (k : ℝ) * (d : ℝ) = ψ + (r : ℝ) * (2 * π) := by
       simp [ψ]
-    rw [harg, Real.sin_add_int_mul_two_pi]
+    rw [harg, sin_add_int_mul_two_pi]
   rw [hsin_eq]
-  have hmono : Real.sin (Real.pi / 4) < Real.sin ψ := by
-    apply Real.strictMonoOn_sin
+  have hmono : sin (π / 4) < sin ψ := by
+    apply strictMonoOn_sin
     · exact ⟨by linarith, by linarith⟩
     · exact ⟨by linarith, le_of_lt hψ_hi⟩
     · exact hψ_lo
-  have hsin_pi4 : (1 : ℝ) / 2 < Real.sin (Real.pi / 4) := by
-    rw [Real.sin_pi_div_four]
-    have hsqrt2 : (1 : ℝ) < Real.sqrt 2 := by
-      rw [Real.lt_sqrt (by norm_num)]
+  have hsin_pi4 : (1 : ℝ) / 2 < sin (π / 4) := by
+    rw [sin_pi_div_four]
+    have hsqrt2 : (1 : ℝ) < sqrt 2 := by
+      rw [lt_sqrt (by norm_num)]
       norm_num
     linarith
   exact hsin_pi4.trans hmono
 
 private lemma exists_nat_sin_lt (d : ℕ) (hd : 0 < d) (θ₀ : ℝ) (N : ℕ) :
-    ∃ k : ℕ, N ≤ k ∧ Real.sin (θ₀ + (k : ℝ) * (d : ℝ)) < -((1 : ℝ) / 2) := by
-  obtain ⟨k, hk, hsin⟩ := exists_nat_sin_gt d hd (θ₀ + Real.pi) N
+    ∃ k : ℕ, N ≤ k ∧ sin (θ₀ + (k : ℝ) * (d : ℝ)) < -((1 : ℝ) / 2) := by
+  obtain ⟨k, hk, hsin⟩ := exists_nat_sin_gt d hd (θ₀ + π) N
   refine ⟨k, hk, ?_⟩
-  have heq : θ₀ + Real.pi + (k : ℝ) * (d : ℝ) = θ₀ + (k : ℝ) * (d : ℝ) + Real.pi := by ring
-  rw [heq, Real.sin_add_pi] at hsin
+  have heq : θ₀ + π + (k : ℝ) * (d : ℝ) = θ₀ + (k : ℝ) * (d : ℝ) + π := by ring
+  rw [heq, sin_add_pi] at hsin
   linarith
 
 /-!
@@ -874,8 +880,8 @@ private lemma a046960_step_nonempty (a : ℕ) (ε : ℝ) (hε : 0 < ε) :
     have : 1 ≤ m := by omega
     exact_mod_cast this
   have hmpos : (0 : ℝ) < (m : ℝ) := lt_of_lt_of_le zero_lt_one hm1
-  have hsqrtm_pos : 0 < Real.sqrt (m : ℝ) := Real.sqrt_pos.mpr hmpos
-  have hsin' : (1 : ℝ) / 2 < Real.sin ((m : ℝ) + φ) := by
+  have hsqrtm_pos : 0 < sqrt (m : ℝ) := sqrt_pos.mpr hmpos
+  have hsin' : (1 : ℝ) / 2 < sin ((m : ℝ) + φ) := by
     simpa [add_comm, mul_one] using hsin
   have hM_m : M / (m : ℝ) < R / 4 := by
     have hN1_le : (N1 : ℝ) ≤ (m : ℝ) := by
@@ -886,28 +892,28 @@ private lemma a046960_step_nonempty (a : ℕ) (ε : ℝ) (hε : 0 < ε) :
     rw [div_lt_iff₀ hmpos]
     linarith
   have habs := hasymp (m : ℝ) hm1
-  have hlo : R * Real.sin ((m : ℝ) + φ) - M / (m : ℝ) ≤ Real.sqrt (m : ℝ) * besselJ0 m := by
+  have hlo : R * sin ((m : ℝ) + φ) - M / (m : ℝ) ≤ sqrt (m : ℝ) * besselJ0 m := by
     linarith [(abs_le.mp habs).1]
-  have hhi : Real.sqrt (m : ℝ) * besselJ0 m ≤ R * Real.sin ((m : ℝ) + φ) + M / (m : ℝ) := by
+  have hhi : sqrt (m : ℝ) * besselJ0 m ≤ R * sin ((m : ℝ) + φ) + M / (m : ℝ) := by
     linarith [(abs_le.mp habs).2]
   have hJ_pos : 0 < besselJ0 m := by
-    have hprod_pos : 0 < Real.sqrt (m : ℝ) * besselJ0 m := by nlinarith
+    have hprod_pos : 0 < sqrt (m : ℝ) * besselJ0 m := by nlinarith
     exact pos_of_mul_pos_right hprod_pos (le_of_lt hsqrtm_pos)
   have hJ_lt : besselJ0 m < ε := by
-    have hsin_le : Real.sin ((m : ℝ) + φ) ≤ 1 := Real.sin_le_one _
+    have hsin_le : sin ((m : ℝ) + φ) ≤ 1 := sin_le_one _
     have hM_le : M / (m : ℝ) ≤ M := div_le_self hM hm1
-    have hprod_le : Real.sqrt (m : ℝ) * besselJ0 m ≤ R + M := by nlinarith
+    have hprod_le : sqrt (m : ℝ) * besselJ0 m ≤ R + M := by nlinarith
     have hN2_le : (N2 : ℝ) ≤ (m : ℝ) := by
       have : N2 ≤ m := by omega
       exact_mod_cast this
     have hsq_lt : ((R + M) / ε) ^ 2 < (m : ℝ) := lt_of_lt_of_le hN2 hN2_le
-    have hsqrt_gt : (R + M) / ε < Real.sqrt (m : ℝ) := by
-      rw [Real.lt_sqrt (by positivity)]
+    have hsqrt_gt : (R + M) / ε < sqrt (m : ℝ) := by
+      rw [lt_sqrt (by positivity)]
       exact hsq_lt
-    have hRM_lt : R + M < ε * Real.sqrt (m : ℝ) := by
+    have hRM_lt : R + M < ε * sqrt (m : ℝ) := by
       rw [mul_comm]
       exact (div_lt_iff₀ hε).mp hsqrt_gt
-    have hlt' : Real.sqrt (m : ℝ) * besselJ0 m < Real.sqrt (m : ℝ) * ε := by linarith
+    have hlt' : sqrt (m : ℝ) * besselJ0 m < sqrt (m : ℝ) * ε := by linarith
     exact lt_of_mul_lt_mul_left hlt' (le_of_lt hsqrtm_pos)
   exact ⟨m, hm_a, hJ_pos, hJ_lt⟩
 
@@ -971,7 +977,7 @@ private lemma disproof_core :
     have : 1 ≤ m := by omega
     exact_mod_cast this
   have hmpos : (0 : ℝ) < (m : ℝ) := lt_of_lt_of_le zero_lt_one hm1
-  have hsqrtm_pos : 0 < Real.sqrt (m : ℝ) := Real.sqrt_pos.mpr hmpos
+  have hsqrtm_pos : 0 < sqrt (m : ℝ) := sqrt_pos.mpr hmpos
   have hM_m : M / (m : ℝ) < R / 4 := by
     have hN1_le : (N1 : ℝ) ≤ (m : ℝ) := by
       have : N1 ≤ m := by omega
@@ -980,7 +986,7 @@ private lemma disproof_core :
     rw [div_lt_iff₀ hR] at hlt
     rw [div_lt_iff₀ hmpos]
     linarith
-  have hsin' : Real.sin ((m : ℝ) + φ) < -((1 : ℝ) / 2) := by
+  have hsin' : sin ((m : ℝ) + φ) < -((1 : ℝ) / 2) := by
     have harg : (m : ℝ) + φ = (a9 : ℝ) + φ + (k : ℝ) * (d : ℝ) := by
       rw [hm_eq]
       push_cast
@@ -988,11 +994,11 @@ private lemma disproof_core :
     rw [harg]
     exact hsin
   have habs := hasymp (m : ℝ) hm1
-  have hhi : Real.sqrt (m : ℝ) * besselJ0 m ≤ R * Real.sin ((m : ℝ) + φ) + M / (m : ℝ) := by
+  have hhi : sqrt (m : ℝ) * besselJ0 m ≤ R * sin ((m : ℝ) + φ) + M / (m : ℝ) := by
     linarith [(abs_le.mp habs).2]
-  have hprod_neg : Real.sqrt (m : ℝ) * besselJ0 m < 0 := by nlinarith
+  have hprod_neg : sqrt (m : ℝ) * besselJ0 m < 0 := by nlinarith
   have hJ_pos : 0 < besselJ0 m := (a046960_pos_and_strictMono (9 + k)).1
-  have hprod_pos : 0 < Real.sqrt (m : ℝ) * besselJ0 m := mul_pos hsqrtm_pos hJ_pos
+  have hprod_pos : 0 < sqrt (m : ℝ) * besselJ0 m := mul_pos hsqrtm_pos hJ_pos
   linarith
 
 end OMA.OEIS_A046960

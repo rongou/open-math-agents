@@ -1,49 +1,41 @@
 import OMAStatements.S_oeis_a146557
-import Mathlib
 
--- Translations act freely on valid triples when 3 ∤ n, so n^2 divides their number.
+open Finset OMA.S_oeis_a146557
 
-open OMA.S_oeis_a146557
-
-theorem V {n : ℕ} (t : Point n) {s : Finset (Point n)} (h : valid s) : valid (s.image (t + ·)) := by
-  refine ⟨(Finset.card_image_of_injective s (add_right_injective t)).trans h.1, ?_, ?_⟩ <;>
-    simp only [Finset.mem_image]
+private def shift {n : ℕ} (t : Point n) (s : {s : Finset (Point n) // valid s}) :
+    {s : Finset (Point n) // valid s} := by
+  refine ⟨s.1.image (t + ·), ?_⟩
+  refine ⟨(card_image_of_injective _ (add_right_injective t)).trans s.2.1, ?_, ?_⟩ <;>
+    simp only [mem_image]
   · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne
-    simpa using h.2.1 x hx y hy (by rintro rfl; exact hne rfl)
+    simpa using s.2.2.1 x hx y hy (fun eq => hne (congrArg (t + ·) eq))
   · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ _ ⟨z, hz, rfl⟩
-    simpa using h.2.2 x hx y hy z hz
-
-noncomputable instance (n : ℕ) : AddAction (Point n) {s : Finset (Point n) // valid s} where
-  vadd t s := ⟨s.1.image (t + ·), V t s.2⟩
-  zero_vadd s := Subtype.ext (by show s.1.image (0 + ·) = s.1; simp)
-  add_vadd t u s := Subtype.ext (by
-    show s.1.image (t + u + ·) = (s.1.image (u + ·)).image (t + ·)
-    rw [Finset.image_image]
-    exact Finset.image_congr fun x _ => by simp [add_assoc])
-
-theorem F {n : ℕ} (h3 : ¬ 3 ∣ n) (t : Point n) (s : {s : Finset (Point n) // valid s})
-    (h : t +ᵥ s = s) : t = 0 := by
-  have h2 : ∑ x ∈ s.1.image (t + ·), x = ∑ x ∈ s.1, x := by
-    rw [show s.1.image (t + ·) = s.1 from congrArg Subtype.val h]
-  rw [Finset.sum_image (fun x _ y _ hxy => add_right_injective t hxy), Finset.sum_add_distrib,
-    Finset.sum_const, s.2.1] at h2
-  have h4 : (3 : ℕ) • t = 0 := by simpa using h2
-  have hu : IsUnit ((3 : ℕ) : ZMod n) :=
-    (ZMod.isUnit_iff_coprime 3 n).2 ((Nat.Prime.coprime_iff_not_dvd Nat.prime_three).2 h3)
-  have h5 := congrArg Prod.fst h4
-  have h6 := congrArg Prod.snd h4
-  simp only [Prod.fst_zero, Prod.snd_zero, nsmul_eq_mul] at h5 h6
-  exact Prod.ext (hu.mul_right_eq_zero.1 h5) (hu.mul_right_eq_zero.1 h6)
+    simpa using s.2.2.2 x hx y hy z hz
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a146557.main := by
-  intro n hn h3
+  intro n hn hthree
   have : NeZero n := ⟨hn.ne'⟩
+  obtain ⟨u, hu⟩ := (ZMod.isUnit_iff_coprime 3 n).2 ((Nat.Prime.coprime_iff_not_dvd Nat.prime_three).2 hthree)
+  let S := {s : Finset (Point n) // valid s}
+  let center (s : S) : Point n := (↑u⁻¹ : ZMod n) • ∑ x ∈ s.1, x
+  have move (s : S) (t : Point n) : center (shift t s) = t + center s := by
+    change (↑u⁻¹ : ZMod n) • ∑ x ∈ s.1.image (t + ·), x = _
+    rw [sum_image (add_right_injective t).injOn, sum_add_distrib, sum_const, s.2.1, smul_add]
+    congr 1
+    rw [← Nat.cast_smul_eq_nsmul (ZMod n), ← hu, smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
+  have cancel (s : S) (t : Point n) : shift t (shift (-t) s) = s := by
+    apply Subtype.ext
+    change (s.1.image (-t + ·)).image (t + ·) = s.1
+    simp only [image_image, Function.comp_def, ← add_assoc, add_neg_cancel, zero_add]
+    exact image_id
+  let C := {s : S // center s = 0}
+  let e : S ≃ Point n × C :=
+    ⟨fun s => (center s, ⟨shift (-center s) s, by simp [move]⟩),
+     fun p => shift p.1 p.2.1, fun s => cancel s _, fun p => by
+       rcases p with ⟨t, s, hs⟩
+       have h := move s t
+       rw [hs, add_zero] at h
+       exact Prod.ext h (Subtype.ext (by dsimp; rw [h]; simpa using cancel s (-t)))⟩
   unfold a
-  rw [Nat.card_congr ((Equiv.ofBijective (fun x => (⟨0, x, zero_vadd _ x⟩ :
-      Σ g : Point n, AddAction.fixedBy {s : Finset (Point n) // valid s} g))
-      ⟨fun x y h => congrArg (fun p => (p.2 : {s : Finset (Point n) // valid s})) h, by
-        rintro ⟨g, x, hx⟩
-        obtain rfl := F h3 g x hx
-        exact ⟨x, rfl⟩⟩).trans (AddAction.sigmaFixedByEquivOrbitsProdAddGroup (Point n) _)),
-    Nat.card_prod, Nat.card_prod, Nat.card_zmod, ← sq]
-  exact dvd_mul_left _ _
+  rw [Nat.card_congr e, Nat.card_prod, Nat.card_prod, Nat.card_zmod, ← sq]
+  exact dvd_mul_right _ _

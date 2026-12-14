@@ -1,62 +1,59 @@
 import OMAStatements.S_mo_386231
-import Mathlib
+import Mathlib.Tactic
 
-open OMA.S_mo_386231
+namespace OMA.S_mo_386231
 
-universe u
+open Matrix
 
-lemma OMA.rank_le {K : Type u} [Field K] (s : ℕ) (a b : Fin s → K) :
-    (stacked 5 s a b).rank ≤ s + 12 := by
-  classical
-  let Φ : (Bool × Fin s → K) →ₗ[K] (Fin s → K) :=
-    LinearMap.pi (fun j => b j • LinearMap.proj (false, j) + a j • LinearMap.proj (true, j))
-  let L : (Bool × Fin s → K) →ₗ[K] ((Fin s → K) × (Boundary 5 → K)) :=
-    Φ.prod (boundary 5 s a b).mulVecLin
-  have hker : LinearMap.ker L ≤ LinearMap.ker (stacked 5 s a b).mulVecLin := by
-    intro v hv
-    rw [LinearMap.mem_ker] at hv ⊢
-    have hv' : (Φ v, (boundary 5 s a b).mulVecLin v) = 0 := hv
-    rw [Prod.mk_eq_zero] at hv'
-    obtain ⟨h1, h2⟩ := hv'
-    have h1' : ∀ j, b j * v (false, j) + a j * v (true, j) = 0 := by
-      intro j
-      have := congrFun h1 j
-      simpa [Φ] using this
-    rw [Matrix.mulVecLin_apply] at h2 ⊢
-    unfold stacked
-    rw [Matrix.fromRows_mulVec, h2]
-    funext r
-    rcases r with r | ⟨d, i⟩
-    · rfl
-    · simp only [Sum.elim_inr, Pi.zero_apply, Matrix.mulVec, dotProduct]
-      rw [Fintype.sum_prod_type, Fintype.sum_bool, ← Finset.sum_add_distrib]
-      apply Finset.sum_eq_zero
-      intro j _
-      have e1 : interior 5 s a b ⟨d, i⟩ (true, j) = a j ^ (d.val - i.val) * b j ^ i.val := rfl
-      have e2 : interior 5 s a b ⟨d, i⟩ (false, j)
-          = a j ^ (d.val - (i.val + 1)) * b j ^ (i.val + 1) := rfl
-      have hi : d.val - i.val = (d.val - (i.val + 1)) + 1 := by
-        have := i.isLt
+private def evaluation {K : Type*} [Field K] {δ s : ℕ} (a b : Fin s → K)
+    (r : Interior δ) (j : Fin s) : K :=
+  a j ^ (r.1.val - (r.2.val + 1)) * b j ^ r.2.val
+
+private def leftFactor {K : Type*} [Field K] {δ s : ℕ} (a b : Fin s → K) :
+    Matrix (Boundary δ ⊕ Interior δ) (Boundary δ ⊕ Fin s) K :=
+  fun i j => match i, j with
+  | .inl r, .inl k => if r = k then 1 else 0
+  | .inr r, .inr k => evaluation a b r k
+  | _, _ => 0
+
+private def rightFactor {K : Type*} [Field K] {δ s : ℕ} (a b : Fin s → K) :
+    Matrix (Boundary δ ⊕ Fin s) (Bool × Fin s) K :=
+  fun i j => match i with
+  | .inl r => boundary δ s a b r j
+  | .inr k => if k = j.2 then (if j.1 then a k else b k) else 0
+
+/-- The interior column blocks differ only by scalar factors at each evaluation point. -/
+private theorem factors {K : Type*} [Field K] (δ s : ℕ) (a b : Fin s → K) :
+    stacked δ s a b = leftFactor (δ := δ) a b * rightFactor a b := by
+  ext i j
+  cases i with
+  | inl r =>
+      change boundary δ s a b r j = (leftFactor (δ := δ) a b * rightFactor (δ := δ) a b) (.inl r) j
+      simp [Matrix.mul_apply, Fintype.sum_sum_type, leftFactor, rightFactor, ite_mul]
+  | inr r =>
+      change interior δ s a b r j = (leftFactor (δ := δ) a b * rightFactor (δ := δ) a b) (.inr r) j
+      have hr : r.1.val - r.2.val = (r.1.val - (r.2.val + 1)) + 1 := by
+        have h := r.2.isLt
         omega
-      rw [e1, e2, hi, pow_succ, pow_succ]
-      linear_combination (a j ^ (d.val - (i.val + 1)) * b j ^ i.val) * h1' j
-  have hM := LinearMap.finrank_range_add_finrank_ker (stacked 5 s a b).mulVecLin
-  have hL := LinearMap.finrank_range_add_finrank_ker L
-  have hmono := Submodule.finrank_mono hker
-  have hrange : Module.finrank K (LinearMap.range L)
-      ≤ Module.finrank K ((Fin s → K) × (Boundary 5 → K)) := Submodule.finrank_le _
-  have hcod : Module.finrank K ((Fin s → K) × (Boundary 5 → K)) = s + 12 := by
-    rw [Module.finrank_prod, Module.finrank_fintype_fun_eq_card, Module.finrank_fintype_fun_eq_card]
-    simp
-  show Module.finrank K (LinearMap.range (stacked 5 s a b).mulVecLin) ≤ s + 12
-  omega
+      rcases j with ⟨flag,j⟩
+      cases flag <;>
+        simp [interior, Matrix.mul_apply, Fintype.sum_sum_type, leftFactor, rightFactor, mul_ite,
+          evaluation, hr, pow_succ] <;> ring
 
+private theorem rank_bound {K : Type*} [Field K] (δ s : ℕ) (a b : Fin s → K) :
+    (stacked δ s a b).rank ≤ (δ + 1) * 2 + s := by
+  rw [factors]
+  exact (Matrix.rank_mul_le_left _ _).trans (by simpa using (leftFactor (δ := δ) a b).rank_le_card_width)
+
+end OMA.S_mo_386231
+
+open Matrix OMA.S_mo_386231 in
 theorem OMA.solution : type_of% @OMA.S_mo_386231.main := by
   intro K _
   constructor
   · intro a b
-    have := OMA.rank_le 13 a b
+    have h := rank_bound 5 13 a b
     omega
   · intro a b
-    have := OMA.rank_le 14 a b
+    have h := rank_bound 5 14 a b
     omega

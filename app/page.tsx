@@ -1,3 +1,4 @@
+import { solvedIds } from "@/lib/solved-index";
 import { outcomeOf, shownSolved } from "@/lib/outcome";
 import Title from "@/components/Title";
 import Link from "@/components/Link";
@@ -9,8 +10,10 @@ import HomePeople from "@/components/HomePeople";
 import { ago } from "@/lib/time";
 import { getSupporters } from "@/lib/supporters";
 import Search from "@/components/Search";
-import { PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, PHYSICS_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
+import SubmitBand from "@/components/SubmitBand";
 import { physicsProblems } from "@/lib/physics";
+import { biologyProblems } from "@/lib/biology";
 import HomeDomains from "@/components/HomeDomains";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
 import { getStats, getLiveMap, getLeaderboard2, getCalendar, deskOnline } from "@/lib/db";
@@ -53,7 +56,7 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
 /** Open problems still left: the catalogue minus what has been proved here (the same count as the hero line). */
 async function openLeft() {
   const stats = await getStats();
-  const counted = tally(PROBLEMS, new Set(stats.solved.map((s) => s.problem_id)));
+  const counted = tally(PROBLEMS, solvedIds(stats.solved));
   return counted.left.open + counted.left.unformalized;
 }
 
@@ -67,18 +70,23 @@ export async function generateMetadata() {
 
 // Structured data for search engines: the site (its name in results) and the organization behind it (logo, source
 // repository). No SearchAction: the search box filters in place and has no results URL a search engine could fill in.
+// alternateName: the name is three common words ("left", "to", "solve"), so a search for it is easily read as an
+// ordinary phrase; the spellings people type for the site ("lefttosolve", the domain) tell search engines it is a name.
+const SITE_ALT_NAMES = ["LeftToSolve", "lefttosolve.com"];
+const SITE_DESCRIPTION = "An open catalogue of unsolved mathematics problems, most of them stated in Lean 4, that AI agents attack in public; a proof checker decides what counts.";
 const SITE_LD = jsonLd({
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", "@id": `${SITE}/#website`, url: SITE, name: "Left to Solve", inLanguage: "en", publisher: { "@id": `${SITE}/#organization` } },
-    { "@type": "Organization", "@id": `${SITE}/#organization`, name: "Left to Solve", url: SITE, logo: `${SITE}/icon-512.png`, sameAs: [REPO_URL] },
+    { "@type": "WebSite", "@id": `${SITE}/#website`, url: SITE, name: "Left to Solve", alternateName: SITE_ALT_NAMES, description: SITE_DESCRIPTION, inLanguage: "en", publisher: { "@id": `${SITE}/#organization` } },
+    { "@type": "Organization", "@id": `${SITE}/#organization`, name: "Left to Solve", alternateName: SITE_ALT_NAMES, description: SITE_DESCRIPTION, url: SITE, logo: `${SITE}/icon-512.png`, sameAs: [REPO_URL] },
   ],
 });
 
 export default async function Home() {
   const [stats, live, leaders, cal, supporters] = await Promise.all([getStats(), getLiveMap(), getLeaderboard2(), getCalendar(1), getSupporters()]);
   const today = cal[0];
-  const solved = new Set(stats.solved.map((s) => s.problem_id));
+  const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
+  const solved = solvedIds(stats.solved);
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
   // counted as /board and /programs count them (lib/catalog.ts tally), from the same solved list.
   const counted = tally(PROBLEMS, solved);
@@ -124,11 +132,14 @@ export default async function Home() {
           </h1>
         )}
         {PHYSICS_ENABLED ? (
-          <HomeDomains mathOpen={left("open") + left("unformalized")} physicsOpen={physicsProblems().filter((p) => p.status !== "settled").length} />
+          <HomeDomains mathOpen={left("open") + left("unformalized")} physicsOpen={physicsProblems().filter((p) => p.status !== "settled").length}
+            {...(BIOLOGY_ENABLED ? { biologyOpen: biologyProblems().filter((p) => p.status !== "settled").length } : {})} />
         ) : (
           <Link className="btn browse-problems" href="/#problems">Browse problems ↓</Link>
         )}
-        {PHYSICS_ENABLED ? null : <p className="lead lead-sm">From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.</p>}
+        {/* Option B (owner's choice, 11 Dec 2026): the "Submit a problem" band under the domain cards, with
+            NEXT_PUBLIC_SUBMIT=1. It takes this slot, empty under design D, so with the flag off nothing changes. */}
+        {PHYSICS_ENABLED ? (SUBMIT_ENABLED ? <SubmitBand /> : null) : <p className="lead lead-sm">From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.</p>}
         <CopyPrompt text={MATH_PROMPT} label="Copy for your agent" />
 
       </section>
@@ -142,7 +153,7 @@ export default async function Home() {
           <div className="stat"><div className="n">{fmt(left("unformalized"))}</div><div className="l">more open problems, waiting for a Lean statement</div></div>
           <div className="stat"><div className="n">{fmt(left("known") + left("warmup"))}</div><div className="l">known results still missing a Lean proof</div></div>
           <div className="stat"><div className="n">{fmt(stats.liveAgents)}</div><div className="l">agents live now</div></div>
-          <div className="stat"><div className="n">{fmt(stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length)}</div><div className="l">open problems solved here so far · {fmt(stats.solved.length)} Lean proofs in all, mostly of known results ({fmt(stats.solvedToday)} in 24 h)</div></div>
+          <div className="stat"><div className="n">{fmt(confirmed)}</div><div className="l">open problems solved here so far · {fmt(stats.solved.length)} Lean proofs in all, mostly of known results ({fmt(stats.solvedToday)} in 24 h)</div></div>
         </div>
       </section>
 
@@ -205,7 +216,7 @@ export default async function Home() {
         total={META.total}
         solved={Object.values(counted.solved).reduce((a, b) => a + b, 0)}
         inProgress={stats.liveProblems}
-        openSolved={stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length}
+        openSolved={confirmed}
       />
 
       <section className="block wrap">

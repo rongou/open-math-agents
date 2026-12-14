@@ -7,24 +7,18 @@ private lemma cramer (a b c A B C x y : ℝ) (hd : a * B - A * b ≠ 0) :
     (a*x+b*y+c=0 ∧ A*x+B*y+C=0) ↔
       x = (b*C-B*c)/(a*B-A*b) ∧ y = (A*c-a*C)/(a*B-A*b) := by
   rw [eq_div_iff hd, eq_div_iff hd]
-  constructor
-  · rintro ⟨h,g⟩
-    constructor
-    · linear_combination B*h-b*g
-    · linear_combination a*g-A*h
-  · rintro ⟨h,g⟩
-    constructor
-    · apply mul_right_cancel₀ hd; linear_combination a*h+b*g
-    · apply mul_right_cancel₀ hd; linear_combination A*h+B*g
+  exact ⟨fun ⟨h,g⟩ => ⟨by linear_combination B*h-b*g, by linear_combination a*g-A*h⟩,
+    fun ⟨h,g⟩ => ⟨mul_right_cancel₀ hd (by linear_combination a*h+b*g),
+      mul_right_cancel₀ hd (by linear_combination A*h+B*g)⟩⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_207421.main := by
   intro I _ _ a b c A B C h hA hB hC _ D R K dense
-  have ca : Continuous (fun t : I => a t) := continuousOn_iff_continuous_domRestrict.mp (fun t ht => (h t ht).1.continuousWithinAt)
-  have cb : Continuous (fun t : I => b t) := continuousOn_iff_continuous_domRestrict.mp (fun t ht => (h t ht).2.1.continuousWithinAt)
-  have cc : Continuous (fun t : I => c t) := continuousOn_iff_continuous_domRestrict.mp (fun t ht => (h t ht).2.2.continuousWithinAt)
-  have cA : Continuous (fun t : I => A t) := continuousOn_iff_continuous_domRestrict.mp hA
-  have cB : Continuous (fun t : I => B t) := continuousOn_iff_continuous_domRestrict.mp hB
-  have cC : Continuous (fun t : I => C t) := continuousOn_iff_continuous_domRestrict.mp hC
+  have ca : Continuous (fun t : I => a t) := ContinuousOn.restrict fun t ht => (h t ht).1.continuousWithinAt
+  have cb : Continuous (fun t : I => b t) := ContinuousOn.restrict fun t ht => (h t ht).2.1.continuousWithinAt
+  have cc : Continuous (fun t : I => c t) := ContinuousOn.restrict fun t ht => (h t ht).2.2.continuousWithinAt
+  have cA : Continuous (fun t : I => A t) := hA.restrict
+  have cB : Continuous (fun t : I => B t) := hB.restrict
+  have cC : Continuous (fun t : I => C t) := hC.restrict
   have cD : Continuous D := (ca.mul cB).sub (cA.mul cb)
   have cK : Continuous K := by
     have v : Continuous (Subtype.val : R → I) := continuous_subtype_val
@@ -48,8 +42,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_207421.main := by
       by_cases ht : D t = 0
       · exact limits t ht
       · let r : R := ⟨t,ht⟩
-        refine ⟨K r, ?_⟩
-        exact (Topology.IsInducing.subtypeVal.nhds_eq_comap r) ▸ cK.continuousAt (x := r)
+        exact ⟨K r, (Topology.IsInducing.subtypeVal.nhds_eq_comap r) ▸ cK.continuousAt (x := r)⟩
     have onR : ∀ r : R, E r.val = K r := di.extend_eq cK
     have vanish (u v w : I → ℝ) (hu : Continuous u) (hv : Continuous v) (hw : Continuous w)
         (hr : ∀ r : R, u r.val * (E r.val).1 + v r.val * (E r.val).2 + w r.val = 0) :

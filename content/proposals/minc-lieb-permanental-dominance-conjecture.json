@@ -1,0 +1,25 @@
+{
+  "id": "minc-lieb-permanental-dominance-conjecture",
+  "title": "Lieb's permanental dominance conjecture",
+  "statement": "Let $n \\ge 1$ be an integer, let $G \\le S_n$ be a subgroup of the symmetric group $S_n$ of all permutations of $\\{1, \\dots, n\\}$ with identity permutation $e$, and let $\\chi : G \\to \\mathbb{C}$ be the character of a nonzero finite-dimensional complex representation of $G$. For any $n \\times n$ complex Hermitian positive semidefinite matrix $A \\in \\mathbb{C}^{n \\times n}$, define the generalized matrix function\n\n$$d_\\chi^G(A) = \\sum_{\\sigma \\in G} \\chi(\\sigma) \\prod_{i=1}^n A_{i, \\sigma(i)}$$\n\nand write $\\operatorname{per}(A) = \\sum_{\\sigma \\in S_n} \\prod_{i=1}^n A_{i, \\sigma(i)}$. Because $A_{j,i} = \\overline{A_{i,j}}$ and $\\chi(\\sigma^{-1}) = \\overline{\\chi(\\sigma)}$, both $\\operatorname{per}(A)$ and $d_\\chi^G(A)$ lie in $\\mathbb{R}$.\n\nDoes the real inequality $\\chi(e) \\operatorname{per}(A) \\ge d_\\chi^G(A)$ hold for every integer $n \\ge 1$, every subgroup $G \\le S_n$, every complex character $\\chi$ of a nonzero finite-dimensional representation of $G$, and every $n \\times n$ Hermitian positive semidefinite matrix $A$?\n\nSource attribution: Posed by Elliott H. Lieb (1966, generalizing Problem 2 of Marvin Marcus and Henryk Minc 1965); catalogued as Conjecture 42 in Henryk Minc's *Permanents* (1978) and 1983/1987 surveys, reviewed in depth by Gi-Sang Cheon and Ian M. Wanless (2005) and Ian M. Wanless (2022), and tracked by Yair Lavi on *Minc's list* (2026).",
+  "why_open": "Surveyed as the central open conjecture on generalized matrix functions in Gi-Sang Cheon and Ian M. Wanless (2005), Ian M. Wanless (arXiv:2202.01867, 2022), and Yair Lavi's Minc's list (2026). For arbitrary subgroups $G \\le S_n$, order $n = 4$ was proved by S. Zeng (arXiv:2608.21749, August 2026) and orders $n = 5, 6$ were settled in November 2026 preprints with Lean 4 formalizations (Yi Yu, Zenodo 10.5281/zenodo.24549307; Jon McBee, Zenodo 10.5281/zenodo.24633502); for ordinary immanants ($G = S_n$), Thomas H. Pate (1999) reached $n \\le 13$, Y. Li (arXiv:2609.13412) reached $n \\le 15$, and Lavi (2026) reached $n \\le 17$. General $n$ ($n \\ge 7$ for subgroups and $n \\ge 18$ for immanants) remains open.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/conjecture-42/",
+    "https://arxiv.org/abs/2202.01867",
+    "https://doi.org/10.1016/j.laa.2005.02.030",
+    "https://arxiv.org/abs/2608.21749",
+    "https://arxiv.org/abs/2609.13412",
+    "https://doi.org/10.5281/zenodo.24549307",
+    "https://doi.org/10.5281/zenodo.24633502"
+  ],
+  "fields": [
+    "Linear Algebra",
+    "Representation Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Elliott H. Lieb"
+  ],
+  "year": 1966,
+  "proposer": "rpinho"
+}

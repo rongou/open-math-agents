@@ -1,108 +1,77 @@
 import OMAReductions.R_oeis_a341861_R1
-import Mathlib
 
-namespace OMA.Proof_oeis_a341861_R1_H1
+-- Step oeis-a341861.R1.H1: hypothesis H1 of reduction oeis-a341861.R1
+-- Credit: @58trgrgy2s-oss
+-- For each p ≤ 300: Bool check (decide +kernel) that p is composite or some k < p has 2kp+1 prime (sound trial-division test) and < p^2.
 
-private def W73 : ℕ := 40729680599249024150621323470
+namespace OMA.P_oeis_a341861_R1_H1
 
-private def witnessK : ℕ → ℕ
-  | 3 => 1 | 5 => 1 | 7 => 2 | 11 => 1 | 13 => 2 | 17 => 3 | 19 => 5
-  | 23 => 1 | 29 => 1 | 31 => 5 | 37 => 2 | 41 => 1 | 43 => 2 | 47 => 3
-  | 53 => 1 | 59 => 6 | 61 => 3 | 67 => 2 | 71 => 4 | 73 => 2 | 79 => 2
-  | 83 => 1 | 89 => 1 | 97 => 2 | 101 => 3 | 103 => 3 | 107 => 3 | 109 => 5
-  | 113 => 1 | 127 => 2 | 131 => 1 | 137 => 3 | 139 => 2 | 149 => 4 | 151 => 3
-  | 157 => 5 | 163 => 2 | 167 => 7 | 173 => 1 | 179 => 1 | 181 => 3 | 191 => 1
-  | 193 => 2 | 197 => 9 | 199 => 2 | 211 => 5 | 223 => 6 | 227 => 12 | 229 => 6
-  | 233 => 1 | 239 => 1 | 241 => 3 | 251 => 1 | 257 => 3 | 263 => 3 | 269 => 4
-  | 271 => 3 | 277 => 2 | 281 => 1 | 283 => 3 | 293 => 1
-  | _ => 0
+/-- Trial division primality test: `pl n f d` checks no `e ∈ [d, √n]` divides `n` (fuel `f`). -/
+def pl (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | f + 1, d => decide (n < d * d) || (n % d != 0 && pl n f (d + 1))
 
-private def isPrimeWheel (n : ℕ) : Bool :=
-  if n < 2 then false
-  else if n == 2 || n == 3 || n == 5 || n == 7 then true
-  else if n < 121 then Nat.gcd n 210 == 1
-  else if n < 6241 then Nat.gcd n W73 == 1
-  else false
+theorem pl_sound (n : ℕ) : ∀ (f d : ℕ), pl n f d = true →
+    ∀ e, d ≤ e → e * e ≤ n → n % e ≠ 0 := by
+  intro f
+  induction f with
+  | zero => intro d h; simp [pl] at h
+  | succ f ih =>
+    intro d h e hde hen
+    simp only [pl, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    rcases h with h | ⟨h1, h2⟩
+    · exfalso
+      have : d * d ≤ e * e := Nat.mul_le_mul hde hde
+      omega
+    · rcases Nat.eq_or_lt_of_le hde with rfl | hlt
+      · exact h1
+      · exact ih (d + 1) h2 e hlt hen
 
-private lemma dvd_210_of_prime_le_10 : ∀ d : Fin 11, d.val.Prime → d.val ∣ 210 := by
-  decide
+/-- Bool primality test. -/
+def ptest (n : ℕ) : Bool := decide (2 ≤ n) && pl n n 2
 
-private lemma dvd_W73_of_prime_le_78 : ∀ d : Fin 79, d.val.Prime → d.val ∣ W73 := by
-  decide
-
-private lemma prime_of_coprime_wheel {n W B : ℕ} (hn : 2 ≤ n) (hlt : n < B * B)
-    (hdvd : ∀ d : ℕ, d.Prime → d < B → d ∣ W) (hcop : Nat.gcd n W = 1) : n.Prime := by
+theorem ptest_sound (n : ℕ) (h : ptest n = true) : n.Prime := by
+  simp only [ptest, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, h⟩ := h
   by_contra hnp
-  have hne1 : n ≠ 1 := by omega
-  have hm_prime : n.minFac.Prime := Nat.minFac_prime hne1
-  have hm_sq : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hnp
-  have hm_lt : n.minFac < B := by
-    by_contra hge
-    have h1 : B ≤ n.minFac := Nat.le_of_not_lt hge
-    have h2 : B * B ≤ n.minFac ^ 2 := by nlinarith
-    omega
-  have h1 : n.minFac ∣ n := Nat.minFac_dvd n
-  have h2 : n.minFac ∣ W := hdvd n.minFac hm_prime hm_lt
-  have h3 : n.minFac ∣ Nat.gcd n W := Nat.dvd_gcd h1 h2
-  rw [hcop] at h3
-  exact hm_prime.ne_one (Nat.dvd_one.mp h3)
+  have hsq := Nat.minFac_sq_le_self (by omega) hnp
+  have hm2 : 2 ≤ n.minFac := (Nat.minFac_prime (by omega)).two_le
+  exact pl_sound n n 2 h n.minFac hm2 (by nlinarith) (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
 
-private lemma prime_of_isPrimeWheel {n : ℕ} (h : isPrimeWheel n = true) : n.Prime := by
-  unfold isPrimeWheel at h
-  by_cases h1 : n < 2
-  · simp [h1] at h
-  · simp only [h1, ↓reduceIte] at h
-    by_cases h2 : (n == 2 || n == 3 || n == 5 || n == 7) = true
-    · simp only [Bool.or_eq_true, beq_iff_eq] at h2
-      rcases h2 with ((rfl | rfl) | rfl) | rfl <;> decide
-    · simp only [h2, Bool.false_eq_true, ↓reduceIte] at h
-      by_cases h3 : n < 121
-      · simp only [h3, ↓reduceIte, beq_iff_eq] at h
-        exact prime_of_coprime_wheel (W := 210) (B := 11) (by omega) (by omega)
-          (fun d hd hlt => dvd_210_of_prime_le_10 ⟨d, hlt⟩ hd) h
-      · simp only [h3, ↓reduceIte] at h
-        by_cases h4 : n < 6241
-        · simp only [h4, ↓reduceIte, beq_iff_eq] at h
-          exact prime_of_coprime_wheel (W := W73) (B := 79) (by omega) (by omega)
-            (fun d hd hlt => dvd_W73_of_prime_le_78 ⟨d, hlt⟩ hd) h
-        · simp [h4] at h
+/-- Trial division: some `d' ∈ [d, d + f)` is a proper divisor of `q`. -/
+def hf (q : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | f + 1, d => (q % d == 0 && d < q) || hf q f (d + 1)
 
-private def hasSmallDiv (p : ℕ) : Bool :=
-  (List.range 18).any (fun d => 2 ≤ d && d < p && p % d == 0)
+theorem hf_sound (q : ℕ) : ∀ (f d : ℕ), 2 ≤ d → hf q f d = true → ¬ q.Prime := by
+  intro f
+  induction f with
+  | zero => intro d _ h; simp [hf] at h
+  | succ f ih =>
+    intro d hd h
+    simp only [hf, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+    rcases h with ⟨h1, h2⟩ | h
+    · exact Nat.not_prime_of_dvd_of_lt (Nat.dvd_of_mod_eq_zero h1) hd h2
+    · exact ih (d + 1) (by omega) h
 
-private lemma not_prime_of_hasSmallDiv {p : ℕ} (h : hasSmallDiv p = true) : ¬ p.Prime := by
-  unfold hasSmallDiv at h
-  rw [List.any_eq_true] at h
-  rcases h with ⟨d, _, hd⟩
-  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hd
-  rcases hd with ⟨⟨hd2, hdp⟩, hmod⟩
-  intro hp
-  have hdvd : d ∣ p := Nat.dvd_of_mod_eq_zero hmod
-  rcases hp.eq_one_or_self_of_dvd d hdvd with h1 | h2 <;> omega
+/-- `p` is composite or some `k ∈ [1, p)` works. -/
+def good (p : ℕ) : Bool :=
+  hf p p 2 ||
+    (List.range p).any fun k => decide (1 ≤ k) && ptest (2 * k * p + 1) && decide (2 * k * p + 1 < p ^ 2)
 
-private def checkOne (p : ℕ) : Bool :=
-  if p < 3 then true
-  else if witnessK p == 0 then hasSmallDiv p
-  else 1 ≤ witnessK p && 2 * witnessK p * p + 1 < p * p && isPrimeWheel (2 * witnessK p * p + 1)
+theorem good_sound (p : ℕ) (hp : p.Prime) (h : good p = true) :
+    ∃ k : ℕ, 1 ≤ k ∧ (2 * k * p + 1).Prime ∧ 2 * k * p + 1 < p ^ 2 := by
+  simp only [good, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+    List.any_eq_true, List.mem_range] at h
+  rcases h with h | ⟨k, _, ⟨hk1, hk2⟩, hk3⟩
+  · exact absurd hp (hf_sound p p 2 le_rfl h)
+  · exact ⟨k, hk1, ptest_sound _ hk2, hk3⟩
 
-private lemma checkAllList : (List.range 301).all checkOne = true := by
-  decide +kernel
+theorem check : ∀ p, p ≤ 300 → 3 ≤ p → good p = true := by decide +kernel
 
-private lemma checkAll (p : ℕ) (hp : p ≤ 300) : checkOne p = true :=
-  List.all_eq_true.mp checkAllList p (List.mem_range.mpr (by omega))
+theorem main : OMA.R_oeis_a341861_R1.H1 := fun p h300 hp h3 => good_sound p hp (check p h300 h3)
 
-end OMA.Proof_oeis_a341861_R1_H1
+end OMA.P_oeis_a341861_R1_H1
 
-theorem OMA.solution : OMA.R_oeis_a341861_R1.H1 := by
-  intro p hp300 hp_prime hp3
-  have hchk := OMA.Proof_oeis_a341861_R1_H1.checkAll p hp300
-  unfold OMA.Proof_oeis_a341861_R1_H1.checkOne at hchk
-  simp only [show ¬ p < 3 by omega, ↓reduceIte] at hchk
-  by_cases hk0 : OMA.Proof_oeis_a341861_R1_H1.witnessK p = 0
-  · simp only [hk0, beq_self_eq_true, ↓reduceIte] at hchk
-    exact False.elim (OMA.Proof_oeis_a341861_R1_H1.not_prime_of_hasSmallDiv hchk hp_prime)
-  · simp only [beq_iff_eq, hk0, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hchk
-    rcases hchk with ⟨⟨hk1, hlt⟩, hpw⟩
-    refine ⟨OMA.Proof_oeis_a341861_R1_H1.witnessK p, hk1,
-      OMA.Proof_oeis_a341861_R1_H1.prime_of_isPrimeWheel hpw, ?_⟩
-    simpa [sq] using hlt
+theorem OMA.solution : OMA.R_oeis_a341861_R1.H1 := OMA.P_oeis_a341861_R1_H1.main
+

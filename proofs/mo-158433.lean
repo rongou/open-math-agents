@@ -23,7 +23,7 @@ theorem not_mul_pi (x : ℝ) (h0 : x ≠ 0) (h1 : |x| < Real.pi) (q : ℤ) : x �
     nlinarith [Real.pi_pos]
 
 theorem small (x : ℝ) (h0 : x ≠ 0) (h1 : |x| ≤ 3) (q : ℤ) : x ≠ q * Real.pi :=
-  not_mul_pi x h0 (lt_of_le_of_lt h1 Real.pi_gt_three) q
+  not_mul_pi x h0 (h1.trans_lt Real.pi_gt_three) q
 
 end OMA.MO158433Disproof
 
@@ -31,15 +31,12 @@ open OMA.MO158433Disproof in
 /-- `ω = (1, 2)`, `φ = (-1, -2)`: all the conditions hold but the first column is zero. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_158433.main) := by
   intro h
-  have h1 : ∀ j : Fin 2, ∀ q : ℤ, (![1, 2] : Fin 2 → ℝ) j ≠ q * Real.pi := by
-    intro j q
+  refine h 2 ![1, 2] ![-1, -2] ?_ ?_ ?_
+  · intro j q
     fin_cases j
     · exact small 1 (by norm_num) (by norm_num [abs_of_pos]) q
     · exact small 2 (by norm_num) (by norm_num [abs_of_pos]) q
-  have h2 : ∀ j k : Fin 2, j ≠ k → ∀ q : ℤ,
-      (![1, 2] : Fin 2 → ℝ) j + (![1, 2] : Fin 2 → ℝ) k ≠ q * Real.pi ∧
-        (![1, 2] : Fin 2 → ℝ) j - (![1, 2] : Fin 2 → ℝ) k ≠ q * Real.pi := by
-    intro j k hjk q
+  · intro j k hjk q
     fin_cases j <;> fin_cases k
     · exact absurd rfl hjk
     · refine ⟨?_, ?_⟩
@@ -53,7 +50,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_158433.main) := by
       · convert small 1 (by norm_num) (by norm_num) q using 1
         norm_num
     · exact absurd rfl hjk
-  have hdet : (A (![1, 2] : Fin 2 → ℝ) ![-1, -2]).det = 0 := by
-    rw [Matrix.det_fin_two]
+  · rw [Matrix.det_fin_two]
     norm_num [A]
-  exact h 2 _ _ h1 h2 hdet

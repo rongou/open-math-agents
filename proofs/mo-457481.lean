@@ -1,288 +1,212 @@
 import OMAStatements.S_mo_457481
 import Mathlib
 
-namespace OMA.S_mo_457481.Pf
+namespace OMA.W203
 
-open OMA.S_mo_457481 Metric Filter
+theorem shear_surj (F : Set (ℝ × ℝ)) (a y : ℝ) :
+    ∃ x : ℝ, x + Metric.infDist (x, y) F / 2 = a := by
+  set D := Metric.infDist ((a, y) : ℝ × ℝ) F with hD
+  have hD0 : 0 ≤ D := Metric.infDist_nonneg
+  have hc : Continuous (fun x : ℝ => x + Metric.infDist ((x, y) : ℝ × ℝ) F / 2) := by
+    have := (Metric.continuous_infDist_pt (α := ℝ × ℝ) F).comp
+      (continuous_id.prodMk continuous_const : Continuous fun x : ℝ => ((x, y) : ℝ × ℝ))
+    exact continuous_id.add (this.div_const 2)
+  have h1 : Metric.infDist ((a - D, y) : ℝ × ℝ) F ≤ D + D := by
+    have := Metric.infDist_le_infDist_add_dist (x := ((a - D, y) : ℝ × ℝ)) (y := ((a, y) : ℝ × ℝ))
+      (s := F)
+    have hd : dist ((a - D, y) : ℝ × ℝ) (a, y) = D := by
+      rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
+      simp [abs_of_nonneg hD0, hD0]
+    linarith
+  have hab : a - D ≤ a := by linarith
+  have := intermediate_value_Icc hab hc.continuousOn
+  have hmem : a ∈ Set.Icc ((a - D) + Metric.infDist ((a - D, y) : ℝ × ℝ) F / 2)
+      (a + Metric.infDist ((a, y) : ℝ × ℝ) F / 2) := by
+    constructor <;> linarith
+  obtain ⟨x, _, hx⟩ := this hmem
+  exact ⟨x, hx⟩
 
-variable (F : Set Plane)
-
-noncomputable def shH (p : Plane) : Plane := (p.1 + infDist p F / 2, p.2)
-noncomputable def shV (p : Plane) : Plane := (p.1, p.2 + infDist p F / 2)
-
-theorem infDist_lip (p q : Plane) : |infDist p F - infDist q F| ≤ dist p q := by
-  rw [abs_le]
-  constructor
-  · linarith [infDist_le_infDist_add_dist (x := q) (y := p) (s := F), dist_comm p q]
-  · linarith [infDist_le_infDist_add_dist (x := p) (y := q) (s := F)]
-
-theorem dist_prod (p q : Plane) : dist p q = max |p.1 - q.1| |p.2 - q.2| := by
+theorem shear_anti (F : Set (ℝ × ℝ)) (p q : ℝ × ℝ) :
+    dist p q ≤ 2 * dist ((p.1 + Metric.infDist p F / 2, p.2) : ℝ × ℝ)
+      (q.1 + Metric.infDist q F / 2, q.2) := by
+  have e1 := Metric.infDist_le_infDist_add_dist (x := p) (y := q) (s := F)
+  have e2 := Metric.infDist_le_infDist_add_dist (x := q) (y := p) (s := F)
+  rw [dist_comm q p] at e2
+  have hpq : dist p q = max |p.1 - q.1| |p.2 - q.2| := by
+    rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
+  rw [hpq] at e1 e2 ⊢
   rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-
-theorem shH_cont : Continuous (shH F) := by
-  unfold shH
-  exact (continuous_fst.add ((continuous_infDist_pt F).div_const 2)).prodMk continuous_snd
-
-theorem shV_cont : Continuous (shV F) := by
-  unfold shV
-  exact continuous_fst.prodMk (continuous_snd.add ((continuous_infDist_pt F).div_const 2))
-
-theorem shH_anti : AntilipschitzWith 2 (shH F) := by
-  refine AntilipschitzWith.of_le_mul_dist fun p q => ?_
-  have hl := infDist_lip F p q
-  rw [dist_prod] at hl ⊢
-  rw [dist_prod]
-  simp only [shH]
-  set a := p.1 - q.1
-  set b := p.2 - q.2
-  have e : p.1 + infDist p F / 2 - (q.1 + infDist q F / 2) = a + (infDist p F - infDist q F) / 2 := by
-    simp only [a]; ring
-  rw [e]
-  set δ := infDist p F - infDist q F
-  push_cast
-  rcases le_total |a| |b| with h | h
+  simp only
+  set u := p.1 - q.1
+  set v := p.2 - q.2
+  set e := Metric.infDist p F - Metric.infDist q F with he
+  have hE : |e| ≤ max |u| |v| := by rw [abs_le]; constructor <;> linarith
+  have hx : p.1 + Metric.infDist p F / 2 - (q.1 + Metric.infDist q F / 2) = u + e / 2 := by
+    rw [he]; ring
+  rw [hx]
+  rcases le_total |u| |v| with h | h
   · rw [max_eq_right h]
-    have := le_max_right |a + δ / 2| |b|
-    linarith [abs_nonneg b]
-  · rw [max_eq_left h] at hl ⊢
-    have h1 : |a| - |δ| / 2 ≤ |a + δ / 2| := by
-      have := abs_add_le (a + δ / 2) (-(δ / 2))
-      simp only [add_neg_cancel_right, abs_neg, abs_div] at this
-      norm_num at this
-      linarith
-    have := le_max_left |a + δ / 2| |b|
+    have := le_max_right |u + e / 2| |v|
+    have := abs_nonneg v
+    linarith
+  · rw [max_eq_left h] at hE ⊢
+    have h3 : |u| ≤ |u + e / 2| + |e| / 2 := by
+      have := abs_sub (u + e / 2) (e / 2)
+      have h4 : u + e / 2 - e / 2 = u := by ring
+      rw [h4, abs_div, abs_two] at this
+      exact this
+    have := le_max_left |u + e / 2| |v|
     linarith
 
-theorem shV_anti : AntilipschitzWith 2 (shV F) := by
-  refine AntilipschitzWith.of_le_mul_dist fun p q => ?_
-  have hl := infDist_lip F p q
-  rw [dist_prod] at hl ⊢
-  rw [dist_prod]
-  simp only [shV]
-  set a := p.2 - q.2
-  set b := p.1 - q.1
-  have e : p.2 + infDist p F / 2 - (q.2 + infDist q F / 2) = a + (infDist p F - infDist q F) / 2 := by
-    simp only [a]; ring
-  rw [e]
-  set δ := infDist p F - infDist q F
-  push_cast
-  rcases le_total |a| |b| with h | h
-  · rw [max_eq_left h]
-    have := le_max_left |b| |a + δ / 2|
-    linarith [abs_nonneg b]
-  · rw [max_eq_right h] at hl ⊢
-    have h1 : |a| - |δ| / 2 ≤ |a + δ / 2| := by
-      have := abs_add_le (a + δ / 2) (-(δ / 2))
-      simp only [add_neg_cancel_right, abs_neg, abs_div] at this
-      norm_num at this
-      linarith
-    have := le_max_right |b| |a + δ / 2|
-    linarith
+noncomputable def shear (F : Set (ℝ × ℝ)) : (ℝ × ℝ) ≃ₜ (ℝ × ℝ) := by
+  let g : ℝ × ℝ → ℝ × ℝ := fun p => (p.1 + Metric.infDist p F / 2, p.2)
+  have hinj : Function.Injective g := by
+    intro p q h
+    have := shear_anti F p q
+    have h' : dist (g p) (g q) = 0 := by rw [h, dist_self]
+    have : dist p q ≤ 0 := by simpa [g, h'] using this
+    exact dist_le_zero.1 this
+  have hsurj : Function.Surjective g := by
+    intro r
+    obtain ⟨x, hx⟩ := shear_surj F r.1 r.2
+    exact ⟨(x, r.2), Prod.ext hx rfl⟩
+  let e := Equiv.ofBijective g ⟨hinj, hsurj⟩
+  have hc : Continuous g := by
+    have := Metric.continuous_infDist_pt (α := ℝ × ℝ) F
+    exact (continuous_fst.add (this.div_const 2)).prodMk continuous_snd
+  have hci : Continuous e.symm := by
+    have : LipschitzWith 2 e.symm := by
+      refine LipschitzWith.of_dist_le_mul fun a b => ?_
+      have := shear_anti F (e.symm a) (e.symm b)
+      have ha : g (e.symm a) = a := e.apply_symm_apply a
+      have hb : g (e.symm b) = b := e.apply_symm_apply b
+      simp only [g] at ha hb
+      rw [ha, hb] at this
+      simpa using this
+    exact this.continuous
+  exact { toEquiv := e, continuous_toFun := hc, continuous_invFun := hci }
 
-theorem infDist_le_abs (h0 : (0 : Plane) ∈ F) (p : Plane) : infDist p F ≤ |p.1| + |p.2| := by
-  have := infDist_le_dist_of_mem (x := p) h0
-  rw [dist_prod] at this
-  simp only [Prod.fst_zero, Prod.snd_zero, sub_zero] at this
-  have := max_le_add_of_nonneg (abs_nonneg p.1) (abs_nonneg p.2)
-  linarith
+theorem shear_apply (F : Set (ℝ × ℝ)) (p : ℝ × ℝ) :
+    shear F p = (p.1 + Metric.infDist p F / 2, p.2) := rfl
 
-theorem shH_surj (h0 : (0 : Plane) ∈ F) : Function.Surjective (shH F) := by
-  intro c
-  have hc : Continuous fun x : ℝ => x + infDist (x, c.2) F / 2 :=
-    continuous_id.add (((continuous_infDist_pt F).comp (continuous_id.prodMk continuous_const)).div_const 2)
-  have htop : Tendsto (fun x : ℝ => x + infDist (x, c.2) F / 2) atTop atTop := by
-    refine tendsto_atTop_mono (fun x => ?_) tendsto_id
-    have := infDist_nonneg (x := ((x, c.2) : Plane)) (s := F)
-    simp only [id]; linarith
-  have hbot : Tendsto (fun x : ℝ => x + infDist (x, c.2) F / 2) atBot atBot := by
-    have hlin : Tendsto (fun x : ℝ => x / 2 + |c.2| / 2) atBot atBot :=
-      tendsto_atBot_add_const_right _ _ (tendsto_id.atBot_div_const (by norm_num))
-    refine tendsto_atBot_mono' _ ?_ hlin
-    filter_upwards [eventually_le_atBot (0 : ℝ)] with x hx
-    have := infDist_le_abs F h0 (x, c.2)
-    simp only at this
-    rw [abs_of_nonpos hx] at this
-    linarith
-  obtain ⟨x, hx⟩ := hc.surjective htop hbot c.1
-  exact ⟨(x, c.2), by simp only [shH]; exact Prod.ext hx rfl⟩
+theorem shear_snd (F : Set (ℝ × ℝ)) (p : ℝ × ℝ) : (shear F p).2 = p.2 := rfl
 
-theorem shV_surj (h0 : (0 : Plane) ∈ F) : Function.Surjective (shV F) := by
-  intro c
-  have hc : Continuous fun y : ℝ => y + infDist (c.1, y) F / 2 :=
-    continuous_id.add (((continuous_infDist_pt F).comp (continuous_const.prodMk continuous_id)).div_const 2)
-  have htop : Tendsto (fun y : ℝ => y + infDist (c.1, y) F / 2) atTop atTop := by
-    refine tendsto_atTop_mono (fun y => ?_) tendsto_id
-    have := infDist_nonneg (x := ((c.1, y) : Plane)) (s := F)
-    simp only [id]; linarith
-  have hbot : Tendsto (fun y : ℝ => y + infDist (c.1, y) F / 2) atBot atBot := by
-    have hlin : Tendsto (fun y : ℝ => y / 2 + |c.1| / 2) atBot atBot :=
-      tendsto_atBot_add_const_right _ _ (tendsto_id.atBot_div_const (by norm_num))
-    refine tendsto_atBot_mono' _ ?_ hlin
-    filter_upwards [eventually_le_atBot (0 : ℝ)] with y hy
-    have := infDist_le_abs F h0 (c.1, y)
-    simp only at this
-    rw [abs_of_nonpos hy] at this
-    linarith
-  obtain ⟨y, hy⟩ := hc.surjective htop hbot c.2
-  exact ⟨(c.1, y), by simp only [shV]; exact Prod.ext rfl hy⟩
-
-noncomputable def homH (h0 : (0 : Plane) ∈ F) : Plane ≃ₜ Plane :=
-  let e := Equiv.ofBijective (shH F) ⟨(shH_anti F).injective, shH_surj F h0⟩
-  { e with
-    continuous_toFun := shH_cont F
-    continuous_invFun := ((shH_anti F).to_rightInverse e.right_inv).continuous }
-
-noncomputable def homV (h0 : (0 : Plane) ∈ F) : Plane ≃ₜ Plane :=
-  let e := Equiv.ofBijective (shV F) ⟨(shV_anti F).injective, shV_surj F h0⟩
-  { e with
-    continuous_toFun := shV_cont F
-    continuous_invFun := ((shV_anti F).to_rightInverse e.right_inv).continuous }
-
-theorem homH_apply (h0 : (0 : Plane) ∈ F) (p : Plane) : homH F h0 p = shH F p := rfl
-theorem homV_apply (h0 : (0 : Plane) ∈ F) (p : Plane) : homV F h0 p = shV F p := rfl
-
-theorem shH_fix (hF : IsClosed F) (h0 : (0 : Plane) ∈ F) (p : Plane) :
-    shH F p = p ↔ p ∈ F := by
-  rw [hF.mem_iff_infDist_zero ⟨0, h0⟩]
-  simp only [shH, Prod.ext_iff, and_true]
-  constructor <;> intro h <;> linarith
-
-theorem shV_fix (hF : IsClosed F) (h0 : (0 : Plane) ∈ F) (p : Plane) :
-    shV F p = p ↔ p ∈ F := by
-  rw [hF.mem_iff_infDist_zero ⟨0, h0⟩]
-  simp only [shV, Prod.ext_iff, true_and]
-  constructor <;> intro h <;> linarith
-
-theorem shH_out (hF : IsClosed F) (h0 : (0 : Plane) ∈ F) (p : Plane) (hp : p ∉ F) :
-    shH F p ∉ F ∧ p.1 < (shH F p).1 := by
-  have hpos : 0 < infDist p F := by
-    rw [hF.notMem_iff_infDist_pos ⟨0, h0⟩] at hp; exact hp
+theorem shear_fix (F : Set (ℝ × ℝ)) (hF : IsClosed F) (hne : F.Nonempty) (p : ℝ × ℝ) :
+    shear F p = p ↔ p ∈ F := by
+  rw [shear_apply, hF.mem_iff_infDist_zero hne]
   constructor
-  · rw [hF.notMem_iff_infDist_pos ⟨0, h0⟩]
-    have h1 := infDist_le_infDist_add_dist (x := p) (y := shH F p) (s := F)
-    have h2 : dist p (shH F p) = infDist p F / 2 := by
-      rw [dist_prod]; simp only [shH]
-      rw [show p.1 - (p.1 + infDist p F / 2) = -(infDist p F / 2) by ring, sub_self, abs_neg,
-        abs_zero, abs_of_pos (by positivity)]
-      exact max_eq_left (by positivity)
+  · intro h
+    have := congrArg Prod.fst h
+    simp only at this
     linarith
-  · simp only [shH]; linarith
+  · intro h
+    rw [h]
+    simp
 
-end OMA.S_mo_457481.Pf
+noncomputable def vshear (F : Set (ℝ × ℝ)) : (ℝ × ℝ) ≃ₜ (ℝ × ℝ) :=
+  (Homeomorph.prodComm ℝ ℝ).trans ((shear (Prod.swap ⁻¹' F)).trans (Homeomorph.prodComm ℝ ℝ))
 
-open OMA.S_mo_457481 OMA.S_mo_457481.Pf in
-theorem OMA.solution : type_of% @OMA.S_mo_457481.main := by
+theorem vshear_apply (F : Set (ℝ × ℝ)) (p : ℝ × ℝ) :
+    vshear F p = Prod.swap (shear (Prod.swap ⁻¹' F) (Prod.swap p)) := rfl
+
+theorem vshear_fst (F : Set (ℝ × ℝ)) (p : ℝ × ℝ) : (vshear F p).1 = p.1 := rfl
+
+theorem vshear_fix (F : Set (ℝ × ℝ)) (hF : IsClosed F) (hne : F.Nonempty) (p : ℝ × ℝ) :
+    vshear F p = p ↔ p ∈ F := by
+  have hF' : IsClosed (Prod.swap ⁻¹' F) := hF.preimage continuous_swap
+  have hne' : (Prod.swap ⁻¹' F).Nonempty := by
+    obtain ⟨x, hx⟩ := hne
+    exact ⟨Prod.swap x, by simpa using hx⟩
+  rw [vshear_apply]
+  have := shear_fix _ hF' hne' (Prod.swap p)
+  constructor
+  · intro h
+    have h2 : shear (Prod.swap ⁻¹' F) (Prod.swap p) = Prod.swap p := by
+      have := congrArg Prod.swap h
+      simpa using this
+    simpa using this.1 h2
+  · intro h
+    rw [this.2 (by simpa using h)]
+    simp
+
+open OMA.S_mo_457481 in
+def hor : Subgroup OriginGroup where
+  carrier := {g | ∀ p : Plane, ((g : Plane ≃ₜ Plane) p).2 = p.2}
+  mul_mem' := by
+    intro a b ha hb p
+    show ((a : Plane ≃ₜ Plane) ((b : Plane ≃ₜ Plane) p)).2 = p.2
+    rw [ha, hb]
+  one_mem' := fun p => rfl
+  inv_mem' := by
+    intro a ha p
+    have := ha (((a : Plane ≃ₜ Plane)).symm p)
+    rw [Homeomorph.apply_symm_apply] at this
+    exact this.symm
+
+open OMA.S_mo_457481 in
+def ver : Subgroup OriginGroup where
+  carrier := {g | ∀ p : Plane, ((g : Plane ≃ₜ Plane) p).1 = p.1}
+  mul_mem' := by
+    intro a b ha hb p
+    show ((a : Plane ≃ₜ Plane) ((b : Plane ≃ₜ Plane) p)).1 = p.1
+    rw [ha, hb]
+  one_mem' := fun p => rfl
+  inv_mem' := by
+    intro a ha p
+    have := ha (((a : Plane ≃ₜ Plane)).symm p)
+    rw [Homeomorph.apply_symm_apply] at this
+    exact this.symm
+
+open OMA.S_mo_457481 in
+theorem key (U : Subgroup OriginGroup) (hU : galoisClosure U = U)
+    (W : Subgroup OriginGroup) (h : Plane ≃ₜ Plane)
+    (hfix : ∀ p, h p = p ↔ p ∈ MulAction.fixedPoints U Plane)
+    (hW : ∀ h0 : h ∈ MulAction.stabilizer (Plane ≃ₜ Plane) (0 : Plane),
+      (⟨h, h0⟩ : OriginGroup) ∈ W) :
+    galoisClosure (U ⊓ W) = U := by
+  have h0F : (0 : Plane) ∈ MulAction.fixedPoints U Plane := fun g => g.1.2
+  have h0 : h ∈ MulAction.stabilizer (Plane ≃ₜ Plane) (0 : Plane) := (hfix 0).2 h0F
+  have hG : (⟨h, h0⟩ : OriginGroup) ∈ U := by
+    rw [← hU]
+    rw [galoisClosure, mem_fixingSubgroup_iff]
+    intro y hy
+    exact (hfix y).2 hy
+  have hfp : MulAction.fixedPoints (↥(U ⊓ W)) Plane = MulAction.fixedPoints U Plane := by
+    ext x
+    constructor
+    · intro hx
+      have := hx ⟨⟨h, h0⟩, hG, hW h0⟩
+      exact (hfix x).1 this
+    · intro hx g
+      exact hx ⟨g.1, g.2.1⟩
+  rw [galoisClosure, hfp]
+  exact hU
+
+open OMA.S_mo_457481 in
+theorem aux : ∀ U : Subgroup OriginGroup, galoisClosure U = U →
+    sInf {V : Subgroup OriginGroup | V ≤ U ∧ galoisClosure V = U} = ⊥ := by
   intro U hU
   set F := MulAction.fixedPoints U Plane with hFdef
-  have hsmul : ∀ (g : OriginGroup) (q : Plane), g • q = (g : Plane ≃ₜ Plane) q := fun _ _ => rfl
-  have hF0 : (0 : Plane) ∈ F := by
-    intro u
-    exact MulAction.mem_stabilizer_iff.1 (u : OriginGroup).2
   have hFc : IsClosed F := by
-    have : F = ⋂ u : U, {p : Plane | ((u : OriginGroup) : Plane ≃ₜ Plane) p = p} := by
-      ext p
-      simp only [Set.mem_iInter, Set.mem_setOf_eq]
-      exact Iff.rfl
+    have : F = ⋂ g : U, {x : Plane | ((g : OriginGroup) : Plane ≃ₜ Plane) x = x} := by
+      ext x; simp only [hFdef, MulAction.mem_fixedPoints, Set.mem_iInter, Set.mem_ofPred_eq]
+      rfl
     rw [this]
-    exact isClosed_iInter fun u => isClosed_eq (Homeomorph.continuous _) continuous_id
-  have hmemU : ∀ g : OriginGroup, g ∈ U ↔ ∀ y ∈ F, g • y = y := by
-    intro g
-    rw [← hU]
-    unfold galoisClosure
-    rw [mem_fixingSubgroup_iff]
-  have closure_eq : ∀ W : OriginGroup, (∀ q, (W : Plane ≃ₜ Plane) q = q ↔ q ∈ F) →
-      Subgroup.zpowers W ≤ U ∧ galoisClosure (Subgroup.zpowers W) = U := by
-    intro W hW
-    have hWU : W ∈ U := (hmemU W).2 fun y hy => (hW y).2 hy
-    refine ⟨Subgroup.zpowers_le.2 hWU, ?_⟩
-    conv_rhs => rw [← hU]
-    unfold galoisClosure
-    congr 1
-    ext q
-    rw [MulAction.mem_fixedPoints]
-    constructor
-    · intro hq
-      exact (hW q).1 (hq ⟨W, Subgroup.mem_zpowers W⟩)
-    · intro hq g
-      have hst : W ∈ MulAction.stabilizer OriginGroup q := by
-        rw [MulAction.mem_stabilizer_iff]; exact (hW q).2 hq
-      have := Subgroup.zpowers_le.2 hst g.2
-      exact MulAction.mem_stabilizer_iff.1 this
-  by_cases hFu : ∀ q, q ∈ F
-  · refine le_antisymm ?_ bot_le
-    refine sInf_le_of_le (b := U) ⟨le_rfl, hU⟩ ?_
-    intro g hg
-    rw [Subgroup.mem_bot]
-    have h := (hmemU g).1 hg
-    apply Subtype.ext
-    apply Homeomorph.ext
-    intro q
-    exact h q (hFu q)
-  · push Not at hFu
-    obtain ⟨p, hp⟩ := hFu
-    have hH0 : homH F hF0 ∈ MulAction.stabilizer (Plane ≃ₜ Plane) (0 : Plane) := by
-      rw [MulAction.mem_stabilizer_iff]
-      exact (shH_fix F hFc hF0 0).2 hF0
-    have hV0 : homV F hF0 ∈ MulAction.stabilizer (Plane ≃ₜ Plane) (0 : Plane) := by
-      rw [MulAction.mem_stabilizer_iff]
-      exact (shV_fix F hFc hF0 0).2 hF0
-    set H : OriginGroup := ⟨homH F hF0, hH0⟩ with hHdef
-    set V : OriginGroup := ⟨homV F hF0, hV0⟩ with hVdef
-    obtain ⟨hHU, hHc⟩ := closure_eq H (shH_fix F hFc hF0)
-    obtain ⟨hVU, hVc⟩ := closure_eq V (shV_fix F hFc hF0)
-    -- the subgroup preserving first coordinates
-    let S1 : Subgroup OriginGroup :=
-      { carrier := {g | ∀ q, ((g : Plane ≃ₜ Plane) q).1 = q.1}
-        mul_mem' := by
-          intro a b ha hb q
-          change (((a : Plane ≃ₜ Plane) * (b : Plane ≃ₜ Plane)) q).1 = q.1
-          rw [Homeomorph.mul_apply, ha, hb]
-        one_mem' := fun q => rfl
-        inv_mem' := by
-          intro a ha q
-          have h1 := ha (((a⁻¹ : OriginGroup) : Plane ≃ₜ Plane) q)
-          have h2 : (a : Plane ≃ₜ Plane) (((a⁻¹ : OriginGroup) : Plane ≃ₜ Plane) q) = q := by
-            change (((a : Plane ≃ₜ Plane) * ((a : Plane ≃ₜ Plane))⁻¹) q) = q
-            rw [mul_inv_cancel]; rfl
-          rw [h2] at h1
-          exact h1.symm }
-    have hVS : V ∈ S1 := fun q => rfl
-    have hmove : ∀ n : ℕ, ∀ q, q ∉ F → (H ^ (n + 1)) • q ∉ F ∧ q.1 < ((H ^ (n + 1)) • q).1 := by
-      intro n
-      induction n with
-      | zero =>
-        intro q hq
-        rw [zero_add, pow_one, hsmul]
-        exact shH_out F hFc hF0 q hq
-      | succ n ih =>
-        intro q hq
-        obtain ⟨h1, h2⟩ := ih q hq
-        rw [pow_succ', mul_smul]
-        obtain ⟨h3, h4⟩ := shH_out F hFc hF0 _ h1
-        rw [hsmul H]
-        exact ⟨h3, lt_trans h2 h4⟩
-    refine le_antisymm ?_ bot_le
-    calc sInf {V' : Subgroup OriginGroup | V' ≤ U ∧ galoisClosure V' = U}
-        ≤ Subgroup.zpowers H ⊓ Subgroup.zpowers V := le_inf (sInf_le ⟨hHU, hHc⟩) (sInf_le ⟨hVU, hVc⟩)
-      _ ≤ ⊥ := by
-        rintro g ⟨hg1, hg2⟩
-        rw [Subgroup.mem_bot]
-        have hgS : g ∈ S1 := Subgroup.zpowers_le.2 hVS hg2
-        obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 hg1
-        rcases k with n | m
-        · rcases n with _ | n
-          · simp
-          · exfalso
-            have := (hmove n p hp).2
-            have h2 := hgS p
-            rw [← hsmul] at h2
-            simp only [Int.ofNat_eq_natCast, zpow_natCast] at h2
-            linarith
-        · exfalso
-          rw [zpow_negSucc] at hgS
-          have hgS' := S1.inv_mem hgS
-          rw [inv_inv] at hgS'
-          have := (hmove m p hp).2
-          have h2 := hgS' p
-          rw [← hsmul] at h2
-          linarith
+    exact isClosed_iInter fun g => isClosed_eq (Homeomorph.continuous _) continuous_id
+  have hFne : F.Nonempty := ⟨0, fun g => g.1.2⟩
+  have k1 := key U hU hor (shear F) (shear_fix F hFc hFne) (fun _ p => shear_snd F p)
+  have k2 := key U hU ver (vshear F) (vshear_fix F hFc hFne) (fun _ p => vshear_fst F p)
+  rw [eq_bot_iff]
+  refine le_trans (le_inf (sInf_le ⟨inf_le_left, k1⟩) (sInf_le ⟨inf_le_left, k2⟩)) ?_
+  intro g hg
+  rw [Subgroup.mem_bot]
+  have a := hg.1.2
+  have b := hg.2.2
+  apply Subtype.ext
+  apply Homeomorph.ext
+  intro p
+  exact Prod.ext (b p) (a p)
+
+end OMA.W203
+
+theorem OMA.solution : type_of% @OMA.S_mo_457481.main := OMA.W203.aux

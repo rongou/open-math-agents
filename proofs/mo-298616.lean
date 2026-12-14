@@ -1,10 +1,10 @@
 import OMAStatements.S_mo_298616
-open MeasureTheory
+
 theorem OMA.solution : type_of% @OMA.S_mo_298616.main := by
   intro σ μ g hs hm hg hn β a c d p q M v f
   have hne x := pow_ne_zero 2 (hn x)
-  have hp : Continuous p := (continuous_const.mul hm).div (hs.pow 2) hne
-  have hq : Continuous q := (continuous_const.mul (continuous_const.sub hg)).div (hs.pow 2) hne
+  have hp : Continuous p := by fun_prop
+  have hq : Continuous q := by fun_prop
   have hM x : HasDerivAt M (M x * p x) x := (hp.integral_hasStrictDerivAt a x).hasDerivAt.exp
   have hMn x : M x ≠ 0 := Real.exp_ne_zero _
   have hv x : HasDerivAt v (q x - p x * v x) x := by

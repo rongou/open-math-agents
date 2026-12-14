@@ -3,59 +3,36 @@ import Mathlib
 
 open OMA.S_arxiv_2309_07879
 
-private lemma nextSilver_mem {z : ℝ} (hz0 : 0 < z) (hz1 : z ≤ 1) :
-    0 < nextSilver z ∧ nextSilver z ≤ 1 := by
-  unfold nextSilver
-  have hsq : 0 < Real.sqrt (1 + (1 - z) ^ 2) := Real.sqrt_pos.mpr (by positivity)
-  constructor
-  · exact mul_pos hz0 (by linarith)
-  · have h1 : (1 - z + Real.sqrt (1 + (1 - z) ^ 2)) * z ≤ 1 ↔
-        z * Real.sqrt (1 + (1 - z) ^ 2) ≤ 1 - z * (1 - z) := by
-      constructor <;> intro h <;> linarith
-    rw [mul_comm, h1]
-    have hrhs : 0 ≤ 1 - z * (1 - z) := by nlinarith
-    have hsq_le : (z * Real.sqrt (1 + (1 - z) ^ 2)) ^ 2 ≤ (1 - z * (1 - z)) ^ 2 := by
-      rw [mul_pow, Real.sq_sqrt (by positivity)]
-      have hdiff : (1 - z * (1 - z)) ^ 2 - z ^ 2 * (1 + (1 - z) ^ 2) = (1 - z) ^ 2 := by ring
-      nlinarith [sq_nonneg (1 - z)]
-    nlinarith [mul_nonneg hz0.le hsq.le]
+private lemma bounds (z : ℝ) (h : 0 ≤ z) (k : z ≤ 1) : 0 ≤ nextSilver z ∧ nextSilver z ≤ 1 ∧ 2*z ≤ nextSilver z * (1+z^2) := by
+  let s := Real.sqrt (1+(1-z)^2)
+  have hs : s^2 = 1+(1-z)^2 := Real.sq_sqrt (by positivity)
+  have hp : 0 ≤ s := Real.sqrt_nonneg _
+  change 0 ≤ z*(1-z+s) ∧ z*(1-z+s) ≤ 1 ∧ _
+  refine ⟨mul_nonneg h (by linarith), ?_, ?_⟩
+  · have A : 0 ≤ 1-z*(1-z) := by nlinarith [sq_nonneg z]
+    have B : (z*s)^2 ≤ (1-z*(1-z))^2 := by nlinarith [congrArg (fun x : ℝ => z^2*x) hs, sq_nonneg (1-z)]
+    nlinarith [sq_nonneg (z*s-(1-z*(1-z)))]
+  · have A : s ≤ (1-z)+(1+z^2)/2 := by
+      have B : 0 ≤ (1-z)+(1+z^2)/2 := by nlinarith [sq_nonneg z]
+      nlinarith [sq_nonneg ((1-z)^2), sq_nonneg (s-((1-z)+(1+z^2)/2))]
+    have B := mul_le_mul_of_nonneg_right A (show 0 ≤ 1-z+s by linarith)
+    unfold nextSilver
+    apply le_trans (by rfl : 2*z ≤ 2*z)
+    nlinarith [mul_nonneg h (show 0 ≤ (1-z+s)*(1+z^2)-2 by nlinarith)]
 
-private lemma silver_mem (κ : ℝ) (hκ : 1 ≤ κ) (i : ℕ) :
-    0 < silver κ i ∧ silver κ i ≤ 1 := by
+private lemma rangeS (κ : ℝ) (h : 1 ≤ κ) (i : ℕ) : 0 ≤ silver κ i ∧ silver κ i ≤ 1 := by
   induction i with
-  | zero =>
-    simp only [silver]
-    exact ⟨by positivity, div_le_one_of_le₀ hκ (by linarith)⟩
-  | succ i ih =>
-    exact nextSilver_mem ih.1 ih.2
+  | zero => change 0 ≤ 1/κ ∧ 1/κ ≤ 1; constructor <;> first | positivity | exact (div_le_one (by linarith)).2 h
+  | succ i ih => exact ⟨(bounds _ ih.1 ih.2).1, (bounds _ ih.1 ih.2).2.1⟩
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2309_07879.main := by
-  intro κ hκ i
-  set z : ℝ := silver κ i
-  obtain ⟨hz0, hz1⟩ := silver_mem κ hκ i
-  set w : ℝ := nextSilver z
-  obtain ⟨hw0, hw1⟩ := nextSilver_mem hz0 hz1
-  change ((1 - w) / (1 + w)) ^ 2 ≤ (((1 - z) / (1 + z)) ^ 2) ^ 2
-  have hbase : (1 - w) / (1 + w) ≤ ((1 - z) / (1 + z)) ^ 2 := by
-    have h1w : 0 < 1 + w := by linarith
-    have h1z : 0 < 1 + z := by linarith
-    rw [div_pow, div_le_div_iff₀ h1w (sq_pos_of_pos h1z)]
-    have hstep : 2 ≤ (1 - z + Real.sqrt (1 + (1 - z) ^ 2)) * (1 + z ^ 2) := by
-      have hrad : 2 - (1 - z) * (1 + z ^ 2) ≤ (1 + z ^ 2) * Real.sqrt (1 + (1 - z) ^ 2) := by
-        have hsq_pos : 0 ≤ (1 + z ^ 2) * Real.sqrt (1 + (1 - z) ^ 2) := by positivity
-        have hsq_le : (2 - (1 - z) * (1 + z ^ 2)) ^ 2 ≤
-            ((1 + z ^ 2) * Real.sqrt (1 + (1 - z) ^ 2)) ^ 2 := by
-          rw [mul_pow, Real.sq_sqrt (by positivity)]
-          have hdiff : (1 + z ^ 2) ^ 2 * (1 + (1 - z) ^ 2) - (2 - (1 - z) * (1 + z ^ 2)) ^ 2 =
-              (1 - z) ^ 4 := by ring
-          have h4 : 0 ≤ (1 - z) ^ 4 := by positivity
-          linarith
-        nlinarith
-      linarith
-    have hw_def : w = z * (1 - z + Real.sqrt (1 + (1 - z) ^ 2)) := rfl
-    have h4z : 4 * z ≤ w * (2 * (1 + z ^ 2)) := by
-      rw [hw_def]
-      nlinarith
-    nlinarith
-  have hnn : 0 ≤ (1 - w) / (1 + w) := div_nonneg (by linarith) (by linarith)
-  exact pow_le_pow_left₀ hnn hbase 2
+  intro κ h i
+  obtain ⟨hz,hk⟩ := rangeS κ h i
+  let z := silver κ i
+  let y := nextSilver z
+  obtain ⟨hy,hu,hb⟩ := bounds _ hz hk
+  change ((1-y)/(1+y))^2 ≤ (((1-z)/(1+z))^2)^2
+  apply pow_le_pow_left₀ (div_nonneg (by change 0 ≤ 1-nextSilver (silver κ i); linarith) (by change 0 ≤ 1+nextSilver (silver κ i); linarith)) _ 2
+  rw [div_pow, div_le_div_iff₀ (by dsimp [y,z]; linarith) (by apply sq_pos_of_pos; dsimp [z]; linarith)]
+  dsimp [y,z]
+  nlinarith

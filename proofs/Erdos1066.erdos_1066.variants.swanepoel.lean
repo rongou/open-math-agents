@@ -55,7 +55,7 @@ theorem corners_injective {V Q Q' : Type*} [Fintype V] [Fintype Q] [Fintype Q']
   intro x y hxy
   exact hinj (Finset.mem_univ x) (Finset.mem_univ y) hxy
 
-theorem corners_injective_of_delete {V D D' Q Q' : Type*}
+theorem zz4a {V D D' Q Q' : Type*}
     [Fintype V] [Fintype Q] [Fintype Q']
     (φ : Equiv.Perm D) (ψ : Equiv.Perm D') (lift : D' ↪ D)
     (face : D → Q) (face' : D' → Q') (corner : V → Q)
@@ -111,20 +111,20 @@ def keepLeaf (v u : V) : SimpleGraph V :=
 theorem keepLeaf_le (v u : V) : G.keepLeaf v u ≤ G :=
   SimpleGraph.deleteEdges_le _
 
-theorem keepLeaf_edge (v u : V) (h : G.Adj v u) : (G.keepLeaf v u).Adj v u :=
+theorem zz8m (v u : V) (h : G.Adj v u) : (G.keepLeaf v u).Adj v u :=
   SimpleGraph.deleteEdges_adj.mpr ⟨h, by simp⟩
 
-theorem keepLeaf_of_ne {v u x y : V} (hx : x ≠ v) (hy : y ≠ v) (h : G.Adj x y) :
+theorem zz55 {v u x y : V} (hx : x ≠ v) (hy : y ≠ v) (h : G.Adj x y) :
     (G.keepLeaf v u).Adj x y := by
   exact SimpleGraph.deleteEdges_adj.mpr ⟨h, by simp [Ne.symm hx, Ne.symm hy]⟩
 
-theorem keepLeaf_connected {v u : V} (h : G.Adj v u)
+theorem zz89 {v u : V} (h : G.Adj v u)
     (hc : (G.induce {x | x ≠ v}).Connected) : (G.keepLeaf v u).Connected := by
   let J := G.keepLeaf v u
   have hu : u ≠ v := h.symm.ne
-  have huv : J.Adj v u := keepLeaf_edge G v u h
+  have huv : J.Adj v u := zz8m G v u h
   let f : G.induce {x | x ≠ v} →g J :=
-    ⟨Subtype.val, fun {x y} hxy => keepLeaf_of_ne G x.property y.property hxy⟩
+    ⟨Subtype.val, fun {x y} hxy => zz55 G x.property y.property hxy⟩
   have hreach (x : V) : J.Reachable u x := by
     by_cases hx : x = v
     · subst x
@@ -223,7 +223,7 @@ private theorem rotate_val (a : Fin n) :
       have hne : a.val ≠ n := fun he => h (Fin.ext he)
       exact (Nat.mod_eq_of_lt (by omega)).symm
 
-private theorem rotate_pow_val (i : ℕ) (a : Fin n) :
+private theorem zz54 (i : ℕ) (a : Fin n) :
     ((finRotate n ^ i) a).val = (a.val + i) % n := by
   induction i with
   | zero => simpa using (Nat.mod_eq_of_lt a.isLt).symm
@@ -235,16 +235,16 @@ private theorem rotate_pow_val (i : ℕ) (a : Fin n) :
 
 private theorem full_turn (a : Fin n) : (finRotate n ^ n) a = a := by
   apply Fin.ext
-  rw [rotate_pow_val, Nat.add_mod_right, Nat.mod_eq_of_lt a.isLt]
+  rw [zz54, Nat.add_mod_right, Nat.mod_eq_of_lt a.isLt]
 
 private theorem reachable (a v : Fin n) : ∃ i : ℕ, (finRotate n ^ i) a = v := by
   by_cases h : a.val ≤ v.val
   · refine ⟨v.val - a.val, Fin.ext ?_⟩
-    rw [rotate_pow_val, show a.val + (v.val - a.val) = v.val by omega,
+    rw [zz54, show a.val + (v.val - a.val) = v.val by omega,
       Nat.mod_eq_of_lt v.isLt]
   · refine ⟨n + v.val - a.val, Fin.ext ?_⟩
     have ha := a.isLt
-    rw [rotate_pow_val, show a.val + (n + v.val - a.val) = v.val + n by omega,
+    rw [zz54, show a.val + (n + v.val - a.val) = v.val + n by omega,
       Nat.add_mod_right, Nat.mod_eq_of_lt v.isLt]
 
 private theorem step_add (i j : ℕ) (a : Fin n) :
@@ -252,27 +252,27 @@ private theorem step_add (i j : ℕ) (a : Fin n) :
   rw [pow_add]
   rfl
 
-private theorem return_exists (a : ↥mark) :
+private theorem zz5y (a : ↥mark) :
     ∃ i : ℕ, 0 < i ∧ (finRotate n ^ i) a.val ∈ mark :=
   ⟨n, Nat.zero_lt_of_lt a.val.isLt, by rw [full_turn]; exact a.property⟩
 
 noncomputable def length (a : ↥mark) : ℕ := by
   classical
-  exact Nat.find (return_exists a)
+  exact Nat.find (zz5y a)
 
 private theorem return_spec (a : ↥mark) :
     0 < length a ∧ (finRotate n ^ length a) a.val ∈ mark := by
   classical
-  exact Nat.find_spec (return_exists a)
+  exact Nat.find_spec (zz5y a)
 
 theorem length_pos (a : ↥mark) : 0 < length a := (return_spec a).1
 
-theorem interior_unmarked (a : ↥mark) {i : ℕ} (hi : 0 < i) (hlt : i < length a) :
+theorem zz13 (a : ↥mark) {i : ℕ} (hi : 0 < i) (hlt : i < length a) :
     (finRotate n ^ i) a.val ∉ mark := by
   classical
-  exact fun hm => Nat.find_min (return_exists a) hlt ⟨hi, hm⟩
+  exact fun hm => Nat.find_min (zz5y a) hlt ⟨hi, hm⟩
 
-private theorem representation_exists (hm : mark.Nonempty) (v : Fin n) :
+private theorem zz6n (hm : mark.Nonempty) (v : Fin n) :
     ∃ a : ↥mark, ∃ i : ℕ, i < length a ∧ (finRotate n ^ i) a.val = v := by
   classical
   have hex : ∃ i : ℕ, ∃ a : ↥mark, (finRotate n ^ i) a.val = v := by
@@ -290,37 +290,37 @@ private theorem representation_exists (hm : mark.Nonempty) (v : Fin n) :
   exact Nat.find_min hex (show i - length a < i by have := length_pos a; omega)
     ⟨⟨_, hb⟩, hp⟩
 
-private theorem representation_not_lt {a b : ↥mark} {i j : ℕ}
+private theorem zz3k {a b : ↥mark} {i j : ℕ}
     (hj : j < length b) (h : (finRotate n ^ i) a.val = (finRotate n ^ j) b.val) : ¬ i < j := by
   intro hij
   have he : i + (j - i) = j := by omega
   have hab : a.val = (finRotate n ^ (j - i)) b.val := by
     apply (finRotate n ^ i).injective
     rwa [← step_add, he]
-  exact interior_unmarked b (by omega : 0 < j - i) (by omega : j - i < length b)
+  exact zz13 b (by omega : 0 < j - i) (by omega : j - i < length b)
     (hab ▸ a.property)
 
-private theorem representation_injective {a b : ↥mark} {i j : ℕ}
+private theorem zz2r {a b : ↥mark} {i j : ℕ}
     (hi : i < length a) (hj : j < length b)
     (h : (finRotate n ^ i) a.val = (finRotate n ^ j) b.val) : a = b ∧ i = j := by
-  have h₁ := representation_not_lt hj h
-  have h₂ := representation_not_lt hi h.symm
+  have h₁ := zz3k hj h
+  have h₂ := zz3k hi h.symm
   have he : i = j := by omega
   subst j
   exact ⟨Subtype.ext ((finRotate n ^ i).injective h), rfl⟩
 
-theorem existsUnique_representation (hm : mark.Nonempty) (v : Fin n) :
+theorem zz0n (hm : mark.Nonempty) (v : Fin n) :
     ∃! p : ↥mark × ℕ, p.2 < length p.1 ∧ (finRotate n ^ p.2) p.1.val = v := by
-  obtain ⟨a, i, hi, hv⟩ := representation_exists hm v
+  obtain ⟨a, i, hi, hv⟩ := zz6n hm v
   refine ⟨(a, i), ⟨hi, hv⟩, ?_⟩
   rintro ⟨b, j⟩ ⟨hj, hw⟩
-  have heq := representation_injective hj hi (hw.trans hv.symm)
+  have heq := zz2r hj hi (hw.trans hv.symm)
   exact Prod.ext heq.1 heq.2
 
 private noncomputable def endpoint (a : ↥mark) : ↥mark :=
   ⟨(finRotate n ^ length a) a.val, (return_spec a).2⟩
 
-private theorem endpoint_injective : Function.Injective (endpoint (mark := mark)) := by
+private theorem zz4w : Function.Injective (endpoint (mark := mark)) := by
   intro a b h
   have ha : 1 + (length a - 1) = length a := by have := length_pos a; omega
   have hb : 1 + (length b - 1) = length b := by have := length_pos b; omega
@@ -330,19 +330,19 @@ private theorem endpoint_injective : Function.Injective (endpoint (mark := mark)
     exact congrArg Subtype.val h
   have hla : length a - 1 < length a := by have := length_pos a; omega
   have hlb : length b - 1 < length b := by have := length_pos b; omega
-  exact (representation_injective hla hlb hp).1
+  exact (zz2r hla hlb hp).1
 
 noncomputable def nextMark (mark : Finset (Fin n)) : Equiv.Perm ↥mark :=
-  Equiv.ofBijective endpoint ⟨endpoint_injective, Finite.surjective_of_injective endpoint_injective⟩
+  Equiv.ofBijective endpoint ⟨zz4w, Finite.surjective_of_injective zz4w⟩
 
-theorem nextMark_apply (a : ↥mark) :
+theorem zz2j (a : ↥mark) :
     (finRotate n ^ length a) a.val = (nextMark mark a).val := rfl
 
 end CyclicGap
 
 namespace Swanepoel
 
-private theorem chord_rotate_val {n : ℕ} (i : Fin n) :
+private theorem zz2k {n : ℕ} (i : Fin n) :
     (finRotate n i).val = (i.val + 1) % n := by
   cases n with
   | zero => exact Fin.elim0 i
@@ -357,15 +357,15 @@ private theorem chord_rotate_val {n : ℕ} (i : Fin n) :
       have hne : i.val ≠ n := fun he => h (Fin.ext he)
       exact (Nat.mod_eq_of_lt (by omega)).symm
 
-private theorem chord_rotate_pow_val {n : ℕ} (a : Fin n) (j : ℕ) :
+private theorem zz40 {n : ℕ} (a : Fin n) (j : ℕ) :
     ((finRotate n ^ j) a).val = (a.val + j) % n := by
   induction j with
   | zero => simpa using (Nat.mod_eq_of_lt a.isLt).symm
   | succ j ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply, chord_rotate_val, ih, Nat.mod_add_mod]
+    rw [pow_succ', Equiv.Perm.mul_apply, zz2k, ih, Nat.mod_add_mod]
     congr 1
 
-private theorem chord_mod_eq_sub {k t : ℕ} (h₁ : k ≤ t) (h₂ : t < k + k) :
+private theorem zz2l {k t : ℕ} (h₁ : k ≤ t) (h₂ : t < k + k) :
     t % k = t - k := by
   calc
     t % k = ((t - k) + k) % k := congrArg (· % k) (by omega)
@@ -380,7 +380,7 @@ def chordIndices (hmk : m ≤ k) (a : Fin k) : Fin m ↪ Fin k where
     intro i j h
     have he := congrArg Fin.val h
     change ((finRotate k ^ i.val) a).val = ((finRotate k ^ j.val) a).val at he
-    rw [chord_rotate_pow_val, chord_rotate_pow_val] at he
+    rw [zz40, zz40] at he
     have ha := a.isLt
     have hi := i.isLt
     have hj := j.isLt
@@ -389,43 +389,43 @@ def chordIndices (hmk : m ≤ k) (a : Fin k) : Fin m ↪ Fin k where
       rcases lt_or_ge (a.val + j.val) k with hjl | hjh
     · rw [Nat.mod_eq_of_lt hil, Nat.mod_eq_of_lt hjl] at he
       omega
-    · rw [Nat.mod_eq_of_lt hil, chord_mod_eq_sub hjh (by omega)] at he
+    · rw [Nat.mod_eq_of_lt hil, zz2l hjh (by omega)] at he
       omega
-    · rw [chord_mod_eq_sub hih (by omega), Nat.mod_eq_of_lt hjl] at he
+    · rw [zz2l hih (by omega), Nat.mod_eq_of_lt hjl] at he
       omega
-    · rw [chord_mod_eq_sub hih (by omega), chord_mod_eq_sub hjh (by omega)] at he
+    · rw [zz2l hih (by omega), zz2l hjh (by omega)] at he
       omega
 
 def chordSegment (b : Fin k ↪ V) (hmk : m ≤ k) (a : Fin k) : Fin m ↪ V where
   toFun i := b (chordIndices hmk a i)
   inj' := (b.injective.comp (chordIndices hmk a).injective)
 
-@[simp] theorem chordSegment_apply (b : Fin k ↪ V) (hmk : m ≤ k) (a : Fin k) (i : Fin m) :
+@[simp] theorem zz8k (b : Fin k ↪ V) (hmk : m ≤ k) (a : Fin k) (i : Fin m) :
     chordSegment b hmk a i = b ((finRotate k ^ i.val) a) := rfl
 
 def chordFirst (hm : 3 ≤ m) : Fin m := ⟨0, by omega⟩
 
 def chordLast (hm : 3 ≤ m) : Fin m := ⟨m - 1, by omega⟩
 
-theorem chordFirst_ne_last (hm : 3 ≤ m) : chordFirst hm ≠ chordLast hm := by
+theorem zz33 (hm : 3 ≤ m) : chordFirst hm ≠ chordLast hm := by
   intro h
   have he := congrArg Fin.val h
   change 0 = m - 1 at he
   omega
 
-@[simp] theorem chordSegment_first (b : Fin k ↪ V) (hmk : m ≤ k) (a : Fin k) (hm : 3 ≤ m) :
+@[simp] theorem zz8j (b : Fin k ↪ V) (hmk : m ≤ k) (a : Fin k) (hm : 3 ≤ m) :
     chordSegment b hmk a (chordFirst hm) = b a := by
-  rw [chordSegment_apply]
+  rw [zz8k]
   change b ((finRotate k ^ (0 : ℕ)) a) = b a
   simp
 
-theorem chordIndices_next (hmk : m ≤ k) (a : Fin k) (hm : 3 ≤ m) (i : Fin m)
+theorem zz27 (hmk : m ≤ k) (a : Fin k) (hm : 3 ≤ m) (i : Fin m)
     (hi : i ≠ chordLast hm) :
     chordIndices hmk a (finRotate m i) = finRotate k (chordIndices hmk a i) := by
   have hv := i.isLt
   have hne : i.val ≠ m - 1 := fun h => hi (Fin.ext h)
   have hval : (finRotate m i).val = i.val + 1 := by
-    rw [chord_rotate_val, Nat.mod_eq_of_lt (by omega)]
+    rw [zz2k, Nat.mod_eq_of_lt (by omega)]
   change (finRotate k ^ (finRotate m i).val) a = finRotate k ((finRotate k ^ i.val) a)
   rw [hval, pow_succ', Equiv.Perm.mul_apply]
 
@@ -434,7 +434,7 @@ theorem chordIndices_prev (hmk : m ≤ k) (a : Fin k) (hm : 3 ≤ m) (i : Fin m)
     chordIndices hmk a ((finRotate m).symm i) = (finRotate k).symm (chordIndices hmk a i) := by
   have hwrap : finRotate m (chordLast hm) = chordFirst hm := by
     apply Fin.ext
-    rw [chord_rotate_val]
+    rw [zz2k]
     change (m - 1 + 1) % m = 0
     rw [show m - 1 + 1 = m by omega, Nat.mod_self]
   have hne : (finRotate m).symm i ≠ chordLast hm := by
@@ -442,14 +442,14 @@ theorem chordIndices_prev (hmk : m ≤ k) (a : Fin k) (hm : 3 ≤ m) (i : Fin m)
     apply hi
     rw [← hwrap, ← h, Equiv.apply_symm_apply]
   apply (finRotate k).injective
-  rw [Equiv.apply_symm_apply, ← chordIndices_next hmk a hm _ hne, Equiv.apply_symm_apply]
+  rw [Equiv.apply_symm_apply, ← zz27 hmk a hm _ hne, Equiv.apply_symm_apply]
 
-theorem chordSegment_interior_neighbors (b : Fin k ↪ V) (hmk : m ≤ k) (a : Fin k)
+theorem zz3e (b : Fin k ↪ V) (hmk : m ≤ k) (a : Fin k)
     (hm : 3 ≤ m) (i : Fin m) (hfirst : i ≠ chordFirst hm) (hlast : i ≠ chordLast hm) :
     chordSegment b hmk a ((finRotate m).symm i) = b ((finRotate k).symm (chordIndices hmk a i)) ∧
       chordSegment b hmk a (finRotate m i) = b (finRotate k (chordIndices hmk a i)) :=
   ⟨congrArg b (chordIndices_prev hmk a hm i hfirst),
-    congrArg b (chordIndices_next hmk a hm i hlast)⟩
+    congrArg b (zz27 hmk a hm i hlast)⟩
 
 theorem chordSegment_adj (G : SimpleGraph V) (b : Fin k ↪ V) (hmk : m ≤ k) (a : Fin k)
     (hm : 3 ≤ m) (hstep : ∀ j, G.Adj (b j) (b (finRotate k j)))
@@ -459,34 +459,34 @@ theorem chordSegment_adj (G : SimpleGraph V) (b : Fin k ↪ V) (hmk : m ≤ k) (
   · subst i
     have hwrap : finRotate m (chordLast hm) = chordFirst hm := by
       apply Fin.ext
-      rw [chord_rotate_val]
+      rw [zz2k]
       change (m - 1 + 1) % m = 0
       rw [show m - 1 + 1 = m by omega, Nat.mod_self]
-    rw [hwrap, chordSegment_first]
+    rw [hwrap, zz8j]
     exact hchord
   · change G.Adj (b (chordIndices hmk a i)) (b (chordIndices hmk a (finRotate m i)))
-    rw [chordIndices_next hmk a hm i hi]
+    rw [zz27 hmk a hm i hi]
     exact hstep _
 
 def chordInterior (hm : 3 ≤ m) : Finset (Fin m) :=
   (Finset.univ.erase (chordFirst hm)).erase (chordLast hm)
 
-@[simp] theorem mem_chordInterior (hm : 3 ≤ m) (i : Fin m) :
+@[simp] theorem zz5o (hm : 3 ≤ m) (i : Fin m) :
     i ∈ chordInterior hm ↔ i ≠ chordFirst hm ∧ i ≠ chordLast hm := by
   simp [chordInterior, and_comm]
 
-theorem chord_sum_endpoints {A : Type*} [AddCommMonoid A] (hm : 3 ≤ m) (f : Fin m → A) :
+theorem zz82 {A : Type*} [AddCommMonoid A] (hm : 3 ≤ m) (f : Fin m → A) :
     (∑ i, f i) = (∑ i ∈ chordInterior hm, f i) + f (chordLast hm) + f (chordFirst hm) := by
   have he : chordLast hm ∈ Finset.univ.erase (chordFirst hm) :=
-    Finset.mem_erase.mpr ⟨(chordFirst_ne_last hm).symm, Finset.mem_univ _⟩
+    Finset.mem_erase.mpr ⟨(zz33 hm).symm, Finset.mem_univ _⟩
   rw [chordInterior, Finset.sum_erase_add _ _ he, Finset.sum_erase_add _ _ (Finset.mem_univ _)]
 
-theorem chord_degree_deficit_nonpos {d : ℕ} (hd : 4 ≤ d) :
+theorem zz1y {d : ℕ} (hd : 4 ≤ d) :
     (4 - (d : ℝ)) * (Real.pi / 3) ≤ 0 := by
   have h : (4 : ℝ) ≤ d := by exact_mod_cast hd
   exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr h) (by positivity)
 
-theorem chord_interior_degree_deficit (hm : 3 ≤ m) (degree : Fin m → ℕ)
+theorem zz3p (hm : 3 ≤ m) (degree : Fin m → ℕ)
     (hmin : ∀ i ∈ chordInterior hm, 3 ≤ degree i)
     (hone : ∀ i ∈ chordInterior hm, ∀ j ∈ chordInterior hm,
       degree i < 4 → degree j < 4 → i = j) :
@@ -502,14 +502,14 @@ theorem chord_interior_degree_deficit (hm : 3 ≤ m) (degree : Fin m → ℕ)
       apply Finset.sum_nonpos
       intro j hj
       obtain ⟨hne, hj⟩ := Finset.mem_erase.mp hj
-      apply chord_degree_deficit_nonpos
+      apply zz1y
       exact le_of_not_gt (fun hjl => hne (hone j hj i hi hjl hil))
     rw [← Finset.sum_erase_add (chordInterior hm) f hi, hf]
     linarith
   · have hs : (∑ i ∈ chordInterior hm, f i) ≤ 0 := by
       apply Finset.sum_nonpos
       intro i hi
-      exact chord_degree_deficit_nonpos (le_of_not_gt (fun hil => hex ⟨i, hi, hil⟩))
+      exact zz1y (le_of_not_gt (fun hil => hex ⟨i, hi, hil⟩))
     exact hs.trans (by positivity)
 
 end Swanepoel
@@ -545,7 +545,7 @@ private theorem dist_sq (α β : ℝ) :
       linear_combination Real.sin_sq_add_cos_sq α + Real.sin_sq_add_cos_sq β
     _ = _ := by rw [hadd, hsum]; ring
 
-theorem dist_lt_one_of_pos_of_add_lt_pi {α β : ℝ}
+theorem zz3d {α β : ℝ}
     (hα : 0 < α) (hβ : 0 < β) (hsum : α + β < Real.pi) :
     dist (left α) (right β) < 1 := by
   have hd : |(α - β) / 2| < (α + β) / 2 :=
@@ -593,7 +593,7 @@ theorem one_sub_w : 1 - w = cis (-(Real.pi / 3)) := by
     Complex.ofReal_one] at h
   exact (eq_sub_of_add_eq h).symm
 
-theorem displacement (a b : ℝ) :
+theorem zz3t (a b : ℝ) :
     (1 - w) * cis a + w * cis b =
       ((2 * Real.cos (Real.pi / 3 - (a - b) / 2) : ℝ) : ℂ) * cis ((a + b) / 2) := by
   let x := Real.pi / 3 - (a - b) / 2
@@ -604,7 +604,7 @@ theorem displacement (a b : ℝ) :
   rw [one_sub_w, w, ← cis_add, ← cis_add, ha, hb, cis_add (-x) m, cis_add x m,
     ← add_mul, cis_neg_add]
 
-theorem displacement_re_ge {a b : ℝ} (hb : -(Real.pi / 6) ≤ b) (hba : b ≤ a)
+theorem zz8h {a b : ℝ} (hb : -(Real.pi / 6) ≤ b) (hba : b ≤ a)
     (ha : a ≤ Real.pi / 6) :
     Real.sqrt 3 / 2 ≤ ((1 - w) * cis a + w * cis b).re := by
   have hp := Real.pi_pos
@@ -622,12 +622,12 @@ theorem displacement_re_ge {a b : ℝ} (hb : -(Real.pi / 6) ≤ b) (hba : b ≤ 
     · exact hm _ h (by linarith)
     · rw [← Real.cos_neg ((a + b) / 2)]
       exact hm _ (by linarith) (by linarith)
-  rw [displacement]
+  rw [zz3t]
   simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, cis_re, zero_mul, sub_zero]
   have hx' : 1 ≤ 2 * Real.cos x := by linarith
   simpa only [one_mul] using mul_le_mul hx' hc (by positivity) (by linarith)
 
-private theorem cos_shift_bounds {t : ℝ} (hl : Real.pi / 6 ≤ t) (hu : t ≤ Real.pi / 2) :
+private theorem zz64 {t : ℝ} (hl : Real.pi / 6 ≤ t) (hu : t ≤ Real.pi / 2) :
     0 ≤ Real.cos t ∧ Real.cos t ≤ Real.sqrt 3 / 2 := by
   have hp := Real.pi_pos
   constructor
@@ -636,16 +636,16 @@ private theorem cos_shift_bounds {t : ℝ} (hl : Real.pi / 6 ≤ t) (hu : t ≤ 
   · rw [← Real.cos_pi_div_six]
     exact Real.cos_le_cos_of_nonneg_of_le_pi (by linarith) (by linarith) hl
 
-theorem w_mul_cis_re_bounds {a : ℝ} (hl : -(Real.pi / 6) ≤ a) (hu : a ≤ Real.pi / 6) :
+theorem zz7s {a : ℝ} (hl : -(Real.pi / 6) ≤ a) (hu : a ≤ Real.pi / 6) :
     0 ≤ (w * cis a).re ∧ (w * cis a).re ≤ Real.sqrt 3 / 2 := by
   rw [w, ← cis_add, cis_re]
-  exact cos_shift_bounds (by linarith) (by linarith)
+  exact zz64 (by linarith) (by linarith)
 
-theorem one_sub_w_mul_cis_re_bounds {a : ℝ} (hl : -(Real.pi / 6) ≤ a)
+theorem zz48 {a : ℝ} (hl : -(Real.pi / 6) ≤ a)
     (hu : a ≤ Real.pi / 6) :
     0 ≤ ((1 - w) * cis a).re ∧ ((1 - w) * cis a).re ≤ Real.sqrt 3 / 2 := by
   rw [one_sub_w, ← cis_add, cis_re, ← Real.cos_neg (-(Real.pi / 3) + a)]
-  exact cos_shift_bounds (by linarith) (by linarith)
+  exact zz64 (by linarith) (by linarith)
 
 end Swanepoel.ChainStep
 
@@ -663,7 +663,7 @@ private theorem cis_add (a b : ℝ) : cis (a + b) = cis a * cis b := by
 private theorem conj_cis (a : ℝ) : conj (cis a) = cis (-a) := by
   exact Complex.ext (Real.cos_neg a).symm (Real.sin_neg a).symm
 
-private theorem dist_eq_normalized {A B X Y : ℂ} {γ δ : ℝ}
+private theorem zz8g {A B X Y : ℂ} {γ δ : ℝ}
     (hAB : ‖B - A‖ = 1) (hx : X - A = (B - A) * cis γ)
     (hy : Y - B = (A - B) * cis δ) : dist X Y = dist (cis γ) (1 - cis δ) := by
   have hsub : X - Y = (B - A) * (cis γ - (1 - cis δ)) := by
@@ -672,7 +672,7 @@ private theorem dist_eq_normalized {A B X Y : ℂ} {γ δ : ℝ}
       _ = _ := by rw [hx, hy]; ring
   rw [dist_eq_norm, dist_eq_norm, hsub, norm_mul, hAB, one_mul]
 
-theorem pi_le_add_of_facing
+theorem zz7w
     (facing : ∀ {a b : ℝ}, 0 < a → 0 < b → a + b < Real.pi →
       dist (cis a) (1 - cis (-b)) < 1)
     {A B X Y : ℂ} {α β : ℝ} (hAB : ‖B - A‖ = 1)
@@ -685,7 +685,7 @@ theorem pi_le_add_of_facing
   have hconj : dist (cis (-α)) (1 - cis β) = dist (cis α) (1 - cis (-β)) := by
     simpa only [map_sub, map_one, conj_cis, neg_neg] using
       Complex.dist_conj_conj (cis α) (1 - cis (-β))
-  rw [dist_eq_normalized hAB hx hy, hconj] at hsep
+  rw [zz8g hAB hx hy, hconj] at hsep
   exact (not_le_of_gt (facing hα hβ hsum)) hsep
 
 end EdgeCharge
@@ -730,7 +730,7 @@ namespace Swanepoel.CircleMeet
 
 open Swanepoel.ChainStep
 
-private theorem normalized_norms {A B X : ℂ} (hu : B - A ≠ 0)
+private theorem zz61 {A B X : ℂ} (hu : B - A ≠ 0)
     (hXA : ‖X - A‖ = 1) (hXB : ‖X - B‖ = 1) :
     ‖(X - A) / (B - A)‖ = 1 / ‖B - A‖ ∧
       ‖(X - A) / (B - A) - 1‖ = 1 / ‖B - A‖ := by
@@ -750,7 +750,7 @@ private theorem re_eq_half {x : ℂ} (h : ‖x‖ = ‖x - 1‖) : x.re = 1 / 2 
     Complex.one_im, sub_zero] at h₁ h₂
   nlinarith only [h₁, h₂, hnorm]
 
-theorem common_neighbors_sum {A B X Z : ℂ} (hAB : A ≠ B) (hXZ : X ≠ Z)
+theorem zz2c {A B X Z : ℂ} (hAB : A ≠ B) (hXZ : X ≠ Z)
     (hXA : ‖X - A‖ = 1) (hXB : ‖X - B‖ = 1)
     (hZA : ‖Z - A‖ = 1) (hZB : ‖Z - B‖ = 1) : X + Z = A + B := by
   let u := B - A
@@ -759,8 +759,8 @@ theorem common_neighbors_sum {A B X Z : ℂ} (hAB : A ≠ B) (hXZ : X ≠ Z)
   have hu : u ≠ 0 := sub_ne_zero.mpr hAB.symm
   have hx : x * u = X - A := div_mul_cancel₀ _ hu
   have hz : z * u = Z - A := div_mul_cancel₀ _ hu
-  obtain ⟨hxn, hxn'⟩ := normalized_norms hu hXA hXB
-  obtain ⟨hzn, hzn'⟩ := normalized_norms hu hZA hZB
+  obtain ⟨hxn, hxn'⟩ := zz61 hu hXA hXB
+  obtain ⟨hzn, hzn'⟩ := zz61 hu hZA hZB
   have hxr : x.re = 1 / 2 := re_eq_half (hxn.trans hxn'.symm)
   have hzr : z.re = 1 / 2 := re_eq_half (hzn.trans hzn'.symm)
   have hsx := Complex.sq_norm x
@@ -788,15 +788,15 @@ theorem common_neighbors_sum {A B X Z : ℂ} (hAB : A ≠ B) (hXZ : X ≠ Z)
   change (X - A) + (Z - A) = B - A at hm
   linear_combination hm
 
-theorem common_neighbor_eq_or_eq {A B X Z Y : ℂ} (hAB : A ≠ B) (hXZ : X ≠ Z)
+theorem zz5k {A B X Z Y : ℂ} (hAB : A ≠ B) (hXZ : X ≠ Z)
     (hXA : ‖X - A‖ = 1) (hXB : ‖X - B‖ = 1)
     (hZA : ‖Z - A‖ = 1) (hZB : ‖Z - B‖ = 1)
     (hYA : ‖Y - A‖ = 1) (hYB : ‖Y - B‖ = 1) : Y = X ∨ Y = Z := by
   by_cases hYX : Y = X
   · exact Or.inl hYX
   · right
-    have hsum := (common_neighbors_sum hAB (Ne.symm hYX) hXA hXB hYA hYB).trans
-      (common_neighbors_sum hAB hXZ hXA hXB hZA hZB).symm
+    have hsum := (zz2c hAB (Ne.symm hYX) hXA hXB hYA hYB).trans
+      (zz2c hAB hXZ hXA hXB hZA hZB).symm
     exact add_left_cancel hsum
 
 theorem contact_ne {A B : ℂ} (h : ‖B - A‖ = 1) : A ≠ B := by
@@ -818,7 +818,7 @@ structure MinBad (X : Finset ℝ²) : Prop where
   not_good : ¬ ProblemGood X
   smaller_good : ∀ Y ⊆ X, Y.card < X.card → ProblemGood Y
 
-theorem exists_minBad_subset {X : Finset ℝ²}
+theorem zz7g {X : Finset ℝ²}
     (hX : (X : Set ℝ²).Pairwise (fun x y => 1 ≤ dist x y)) (hbad : ¬ ProblemGood X) :
     ∃ Y ⊆ X, MinBad Y := by
   have select (n : ℕ) : ∀ Z : Finset ℝ², Z.card = n →
@@ -849,7 +849,7 @@ noncomputable def unitNeighbors (X : Finset ℝ²) (x : ℝ²) : Finset ℝ² :=
   classical
   exact X.filter (fun y => dist x y = 1)
 
-private theorem good_of_union {X I J : Finset ℝ²} (hi : I ⊆ X) (hj : J ⊆ X)
+private theorem zz4b {X I J : Finset ℝ²} (hi : I ⊆ X) (hj : J ⊆ X)
     (hd : Disjoint I J) (ii : (I : Set ℝ²).Pairwise (fun x y => dist x y ≠ 1))
     (ij : (J : Set ℝ²).Pairwise (fun x y => dist x y ≠ 1))
     (hcross : ∀ x ∈ I, ∀ y ∈ J, dist x y ≠ 1)
@@ -863,7 +863,7 @@ private theorem good_of_union {X I J : Finset ℝ²} (hi : I ⊆ X) (hj : J ⊆ 
   · rw [dist_comm]; exact hcross y hy x hx
   · exact ij hx hy hn
 
-theorem MinBad.small_expansion {X S : Finset ℝ²} (h : MinBad X) (hs : S ⊆ X)
+theorem MinBad.zz6u {X S : Finset ℝ²} (h : MinBad X) (hs : S ⊆ X)
     (hi : (S : Set ℝ²).Pairwise (fun x y => dist x y ≠ 1)) (hk : S.card ≤ 8) :
     4 * S.card ≤ (closedNeighborhood X S).card := by
   classical
@@ -880,13 +880,13 @@ theorem MinBad.small_expansion {X S : Finset ℝ²} (h : MinBad X) (hs : S ⊆ X
     intro e
     obtain ⟨hyX, hyD⟩ := mem_sdiff.mp (hI hy)
     exact hyD (mem_filter.mpr ⟨hyX, Or.inr ⟨x, hx, e⟩⟩)
-  exact h.not_good (good_of_union hs (hI.trans sdiff_subset)
+  exact h.not_good (zz4b hs (hI.trans sdiff_subset)
     (disjoint_left.mpr (fun x hx hy => (mem_sdiff.mp (hI hy)).2 (hsd hx))) hi iI hcros (by omega))
 
-theorem MinBad.three_le_degree {X : Finset ℝ²} (h : MinBad X) {x : ℝ²} (hx : x ∈ X) :
+theorem MinBad.zz6t {X : Finset ℝ²} (h : MinBad X) {x : ℝ²} (hx : x ∈ X) :
     3 ≤ (unitNeighbors X x).card := by
   classical
-  have h₄ := h.small_expansion (S := {x}) (singleton_subset_iff.mpr hx) (by simp) (by simp)
+  have h₄ := h.zz6u (S := {x}) (singleton_subset_iff.mpr hx) (by simp) (by simp)
   have heq : closedNeighborhood X {x} = insert x (unitNeighbors X x) := by
     ext y
     simp only [closedNeighborhood, unitNeighbors, mem_filter, mem_insert, mem_singleton,
@@ -919,7 +919,7 @@ theorem MinBad.no_separator {X A B : Finset ℝ²} (h : MinBad X) (ha : A ⊆ X)
     disjoint_left.mpr (fun x hx hy => (mem_sdiff.mp (hi hx)).2 (hl hy))
   apply h.not_good
   by_cases hsub : I ⊆ A
-  · exact good_of_union (hi.trans sdiff_subset) (hl.trans hb) hIcapL iI iL
+  · exact zz4b (hi.trans sdiff_subset) (hl.trans hb) hIcapL iI iL
       (fun x hx y hy => hcross x (hsub hx) y (hl hy)) (by omega)
   obtain ⟨v, hv, hva⟩ := not_subset.mp hsub
   have hvs := mem_sdiff.mp (hi hv)
@@ -929,7 +929,7 @@ theorem MinBad.no_separator {X A B : Finset ℝ²} (h : MinBad X) (ha : A ⊆ X)
     card_le_one.mp hrep y hy v hvC
   obtain ⟨K, hk, iK, hK⟩ := h.smaller_good A ha (by omega)
   by_cases large : I.card ≤ K.card
-  · exact good_of_union (hk.trans ha) (hl.trans hb) (hab.mono hk hl) iK iL
+  · exact zz4b (hk.trans ha) (hl.trans hb) (hab.mono hk hl) iK iL
       (fun x hx y hy => hcross x (hk hx) y (hl hy)) (by omega)
   obtain ⟨J, hj, iJ, hJ⟩ := h.smaller_good (X \ A) sdiff_subset (by omega)
   have haI : I.erase v ⊆ A := by
@@ -946,7 +946,7 @@ theorem MinBad.no_separator {X A B : Finset ℝ²} (h : MinBad X) (ha : A ⊆ X)
     · have hyv := only_v (mem_sdiff.mpr ⟨hyX, fun f => (mem_union.mp f).elim hyA e⟩)
       subst y
       exact iI (mem_erase.mp hx).2 hv (mem_erase.mp hx).1
-  refine good_of_union (haI.trans ha) (hj.trans sdiff_subset) ?_ ?_ iJ hcros ?_
+  refine zz4b (haI.trans ha) (hj.trans sdiff_subset) ?_ ?_ iJ hcros ?_
   · exact disjoint_left.mpr (fun x hx hy => (mem_sdiff.mp (hj hy)).2 (haI hx))
   · exact iI.mono (by exact_mod_cast (erase_subset v I))
   · rw [card_erase_of_mem hv]
@@ -977,7 +977,7 @@ private theorem separated_config (n : ℕ) : ∃ X : Finset ℝ², X.card = n �
     rw [abs_of_nonneg (by linarith)]
     linarith
 
-private theorem graph_card_of_independent {X S : Finset ℝ²} (hs : S ⊆ X)
+private theorem zz52 {X S : Finset ℝ²} (hs : S ⊆ X)
     (hi : (S : Set ℝ²).Pairwise (fun x y => dist x y ≠ 1)) :
     S.card ≤ (SimpleGraph.UnitDistancePlaneGraph (X : Set ℝ²)).indepNum := by
   classical
@@ -994,7 +994,7 @@ private theorem graph_card_of_independent {X S : Finset ℝ²} (hs : S ⊆ X)
   rw [← hcard]
   exact hT.card_le_indepNum
 
-theorem ratio_of_finite_sets
+theorem zz78
     (h : ∀ X : Finset ℝ², (X : Set ℝ²).Pairwise (fun x y => 1 ≤ dist x y) → ProblemGood X)
     (n : ℕ) : (8 / 31 : ℝ) * n ≤ (Erdos1066.g n : ℝ) := by
   let V : Set ℕ := {m | ∀ X : Finset ℝ², X.card = n →
@@ -1003,7 +1003,7 @@ theorem ratio_of_finite_sets
   have hmem : (8 * n + 30) / 31 ∈ V := by
     intro X hXn hx
     obtain ⟨S, hs, hi, hc⟩ := h X hx
-    have hS := graph_card_of_independent hs hi
+    have hS := zz52 hs hi
     omega
   have hbd : BddAbove V := by
     obtain ⟨X, hXn, hX⟩ := separated_config n
@@ -1128,7 +1128,7 @@ theorem gap_union_lt {V : Type*} [DecidableEq V] (N : ℕ → Finset V) (r : ℕ
 
 open scoped Classical in
 
-theorem alternating_gap_contradiction {V : Type*} [DecidableEq V]
+theorem zz3q {V : Type*} [DecidableEq V]
     (X : Finset V) (E : V → V → Prop) (p : ℕ → V) (N : ℕ → Finset V) (r : ℕ)
     (hr : 0 < r) (hk : r + 1 ≤ 8)
     (hp : Set.InjOn p ↑(Finset.range (r + 1))) (hX : ∀ i ≤ r, p i ∈ X)
@@ -1204,10 +1204,10 @@ def ShortImpossible : Prop := ∀ a : ↥(marks deg),
   (∀ i, 1 ≤ i → i < CyclicGap.length a → ¬ bad (x a i)) →
   (CyclicGap.length a = 1 → ¬ bad a.val) → False
 
-private theorem one_le_card_of_mem {s : Finset ℕ} {i : ℕ} (hi : i ∈ s) : 1 ≤ s.card :=
+private theorem zz0q {s : Finset ℕ} {i : ℕ} (hi : i ∈ s) : 1 ≤ s.card :=
   Finset.card_pos.mpr ⟨i, hi⟩
 
-private theorem two_le_card_of_mem {s : Finset ℕ} {i j : ℕ}
+private theorem zz4q {s : Finset ℕ} {i j : ℕ}
     (hi : i ∈ s) (hj : j ∈ s) (hne : i ≠ j) : 2 ≤ s.card := by
   have hs : ({i, j} : Finset ℕ) ⊆ s := by
     intro k hk
@@ -1220,12 +1220,12 @@ private theorem lead_negative (a : ↥(marks deg)) (h : lead bad a) :
   obtain ⟨hd, hb | hh⟩ := h
   · have h0 : 0 ∈ (Finset.range (CyclicGap.length a)).filter (fun i => bad (x a i)) :=
       Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), by simpa only [x_zero]⟩
-    have := one_le_card_of_mem h0
+    have := zz0q h0
     unfold negative
     omega
   · have h1 : 1 ∈ (Finset.range (CyclicGap.length a)).filter (fun i => 5 ≤ deg (x a i)) :=
       Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hh⟩
-    have := one_le_card_of_mem h1
+    have := zz0q h1
     unfold negative
     omega
 
@@ -1251,28 +1251,28 @@ private theorem next_lead (hdeg : ∀ v, 3 ≤ deg v) (hshort : ShortImpossible 
   have good : ∀ i, 1 ≤ i → i < CyclicGap.length a → ¬ bad (x a i) := by
     intro i hi hd hb
     have hm : i ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hd, hb⟩
-    have hB := one_le_card_of_mem hm
+    have hB := zz0q hm
     rcases low_or_first with hz | ⟨h0, ht⟩ | ⟨h1, ht⟩
     · omega
-    · have := two_le_card_of_mem h0 hm (by omega)
+    · have := zz4q h0 hm (by omega)
       omega
-    · have := one_le_card_of_mem h1
+    · have := zz0q h1
       omega
   have four : ∀ i, 2 ≤ i → i < CyclicGap.length a → deg (x a i) = 4 := by
     intro i hi hd
     have h3 : deg (x a i) ≠ 3 := by
       intro h
-      exact CyclicGap.interior_unmarked a (by omega : 0 < i) hd
+      exact CyclicGap.zz13 a (by omega : 0 < i) hd
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
     have hlow := hdeg (x a i)
     by_contra h4
     have hm : i ∈ H := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hd, by omega⟩
-    have hH := one_le_card_of_mem hm
+    have hH := zz0q hm
     rcases low_or_first with hz | ⟨h0, ht⟩ | ⟨h1, ht⟩
     · omega
-    · have := one_le_card_of_mem h0
+    · have := zz0q h0
       omega
-    · have := two_le_card_of_mem h1 hm (by omega)
+    · have := zz4q h1 hm (by omega)
       omega
   have hfirst (hd : CyclicGap.length a = 1) : ¬ bad a.val := by
     have hl : ¬ lead bad a := fun h => by have := h.1; omega
@@ -1280,7 +1280,7 @@ private theorem next_lead (hdeg : ∀ v, 3 ≤ deg v) (hshort : ShortImpossible 
     intro hb
     have hm : 0 ∈ B := Finset.mem_filter.mpr
       ⟨Finset.mem_range.mpr (by omega), by simpa only [x_zero] using hb⟩
-    have := one_le_card_of_mem hm
+    have := zz0q hm
     omega
   have hd : CyclicGap.length a ≤ 14 := by
     by_contra hd
@@ -1292,7 +1292,7 @@ private noncomputable def gapEquiv (hm : (marks deg).Nonempty) :
   Equiv.ofBijective (fun p => x p.1 p.2.val) (by
     constructor
     · rintro ⟨a, i⟩ ⟨b, j⟩ h
-      obtain ⟨q, _, uniq⟩ := CyclicGap.existsUnique_representation hm (x b j.val)
+      obtain ⟨q, _, uniq⟩ := CyclicGap.zz0n hm (x b j.val)
       have e : (a, i.val) = (b, j.val) :=
         (uniq (a, i.val) ⟨i.isLt, h⟩).trans (uniq (b, j.val) ⟨j.isLt, rfl⟩).symm
       have e₁ := congrArg Prod.fst e
@@ -1302,10 +1302,10 @@ private noncomputable def gapEquiv (hm : (marks deg).Nonempty) :
       subst j
       rfl
     · intro v
-      obtain ⟨⟨a, i⟩, ⟨hi, hx⟩, _⟩ := CyclicGap.existsUnique_representation hm v
+      obtain ⟨⟨a, i⟩, ⟨hi, hx⟩, _⟩ := CyclicGap.zz0n hm v
       exact ⟨⟨a, ⟨i, hi⟩⟩, hx⟩)
 
-private theorem sum_gap_filter (hm : (marks deg).Nonempty) (p : Fin n → Prop)
+private theorem zz7k (hm : (marks deg).Nonempty) (p : Fin n → Prop)
     [DecidablePred p] :
     (∑ a : ↥(marks deg), ((Finset.range (CyclicGap.length a)).filter
       fun i => p (x a i)).card) = (Finset.univ.filter p).card := by
@@ -1331,11 +1331,11 @@ theorem sum_negative (hm : (marks deg).Nonempty) :
     (∑ a : ↥(marks deg), negative bad a) =
       (Finset.univ.filter bad).card + (Finset.univ.filter fun v => 5 ≤ deg v).card := by
   unfold negative
-  rw [Finset.sum_add_distrib, sum_gap_filter (deg := deg) hm bad]
+  rw [Finset.sum_add_distrib, zz7k (deg := deg) hm bad]
   exact congrArg ((Finset.univ.filter bad).card + ·)
-    (sum_gap_filter (deg := deg) hm (fun v => 5 ≤ deg v))
+    (zz7k (deg := deg) hm (fun v => 5 ≤ deg v))
 
-theorem exists_eligible_not_bent (hdeg : ∀ v, 3 ≤ deg v)
+theorem zz5h (hdeg : ∀ v, 3 ≤ deg v)
     (hshort : ShortImpossible (deg := deg) bad) (bent : ↥(marks deg) → Prop)
     (budget : (Finset.univ.filter bad).card + (Finset.univ.filter fun v => 5 ≤ deg v).card +
       (Finset.univ.filter bent).card + 6 ≤ (marks deg).card) :
@@ -1366,7 +1366,7 @@ open scoped BigOperators
 
 namespace Swanepoel
 
-theorem boundary_budget {B A : Type*} [Fintype B] [DecidableEq B]
+theorem zz70 {B A : Type*} [Fintype B] [DecidableEq B]
     [Fintype A] [DecidableEq A] (next : Equiv.Perm B) (deg : B → ℕ)
     (surplus left right : B → ℝ) (bad : B → Prop) [DecidablePred bad]
     (bend : A → Finset B) (hdeg : ∀ v, 3 ≤ deg v)
@@ -1468,31 +1468,31 @@ theorem arc_step (a : ↥(marks deg)) (i : ℕ) :
   change finRotate n ((finRotate n ^ i) a.val) = (finRotate n ^ (i + 1)) a.val
   rw [pow_succ', Equiv.Perm.mul_apply]
 
-theorem arc_halfOpen_injective {a b : ↥(marks deg)} {i j : ℕ}
+theorem zz3b {a b : ↥(marks deg)} {i j : ℕ}
     (hi : i < CyclicGap.length a) (hj : j < CyclicGap.length b)
     (h : x a i = x b j) : (a, i) = (b, j) := by
-  obtain ⟨p, _, hp⟩ := CyclicGap.existsUnique_representation ⟨a.val, a.property⟩ (x b j)
+  obtain ⟨p, _, hp⟩ := CyclicGap.zz0n ⟨a.val, a.property⟩ (x b j)
   exact (hp (a, i) ⟨hi, h⟩).trans (hp (b, j) ⟨hj, rfl⟩).symm
 
 noncomputable def arcBendVertices (a : ↥(marks deg)) : Finset (Fin n) :=
   (Finset.Ico 2 (CyclicGap.length a)).image (x a)
 
-theorem arcBendVertices_disjoint {a b : ↥(marks deg)} (hab : a ≠ b) :
+theorem zz5l {a b : ↥(marks deg)} (hab : a ≠ b) :
     Disjoint (arcBendVertices a) (arcBendVertices b) := by
   rw [Finset.disjoint_left]
   intro v hv hw
   obtain ⟨i, hi, hiv⟩ := Finset.mem_image.mp hv
   obtain ⟨j, hj, hjv⟩ := Finset.mem_image.mp hw
-  exact hab (congrArg Prod.fst (arc_halfOpen_injective (Finset.mem_Ico.mp hi).2
+  exact hab (congrArg Prod.fst (zz3b (Finset.mem_Ico.mp hi).2
     (Finset.mem_Ico.mp hj).2 (hiv.trans hjv.symm)))
 
-theorem arcBend_position {bad : Fin n → Prop} {a : ↥(marks deg)}
+theorem zz65 {bad : Fin n → Prop} {a : ↥(marks deg)}
     (he : eligible bad a) {i : ℕ} (hi : 2 ≤ i) (hid : i < CyclicGap.length a) :
     deg (x a i) = 4 ∧ ¬ bad (x a (i - 1)) ∧ ¬ bad (x a i) :=
   ⟨he.2.1 i hi hid, he.2.2.1 (i - 1) (by omega) (by omega),
     he.2.2.1 i (by omega) hid⟩
 
-theorem arcBendVertices_good {bad : Fin n → Prop} {a : ↥(marks deg)}
+theorem zz7j {bad : Fin n → Prop} {a : ↥(marks deg)}
     (he : eligible bad a) {v : Fin n} (hv : v ∈ arcBendVertices a) :
     deg v = 4 ∧ ¬ bad ((finRotate n).symm v) ∧ ¬ bad v := by
   obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hv
@@ -1502,23 +1502,23 @@ theorem arcBendVertices_good {bad : Fin n → Prop} {a : ↥(marks deg)}
   have hprev : (finRotate n).symm (x a i) = x a (i - 1) := by
     rw [← hstep, Equiv.symm_apply_apply]
   rw [hprev]
-  exact arcBend_position he hlo hhi
+  exact zz65 he hlo hhi
 
 noncomputable def arcBendCost (surplus : Fin n → ℝ) (a : ↥(marks deg)) : ℝ :=
   ∑ v ∈ arcBendVertices a, surplus v
 
-theorem arcBendCost_eq_sum (surplus : Fin n → ℝ) (a : ↥(marks deg)) :
+theorem zz8l (surplus : Fin n → ℝ) (a : ↥(marks deg)) :
     arcBendCost surplus a = ∑ i ∈ Finset.Ico 2 (CyclicGap.length a), surplus (x a i) := by
   unfold arcBendCost arcBendVertices
   apply Finset.sum_image
   intro i hi j hj h
-  exact congrArg Prod.snd (arc_halfOpen_injective (Finset.mem_Ico.mp hi).2
+  exact congrArg Prod.snd (zz3b (Finset.mem_Ico.mp hi).2
     (Finset.mem_Ico.mp hj).2 h)
 
 def arcBent (deg : Fin n → ℕ) (bad : Fin n → Prop) (surplus : Fin n → ℝ)
     (a : ↥(marks deg)) : Prop := eligible bad a ∧ Real.pi / 3 ≤ arcBendCost surplus a
 
-theorem exists_eligible_low_bend (deg : Fin n → ℕ) (bad : Fin n → Prop)
+theorem zz5i (deg : Fin n → ℕ) (bad : Fin n → Prop)
     (surplus left right : Fin n → ℝ) (hdeg : ∀ v, 3 ≤ deg v)
     (hshort : ShortImpossible (deg := deg) bad)
     (hl : ∀ v, 0 ≤ left v) (hr : ∀ v, 0 ≤ right v)
@@ -1532,18 +1532,18 @@ theorem exists_eligible_low_bend (deg : Fin n → ℕ) (bad : Fin n → Prop)
   classical
   let B := (Finset.univ : Finset ↥(marks deg)).filter (arcBent deg bad surplus)
   have hb (a : ↥B) : arcBent deg bad surplus a.val := (Finset.mem_filter.mp a.property).2
-  have hbudget := Swanepoel.boundary_budget (A := ↥B) (finRotate n) deg surplus left right bad
+  have hbudget := Swanepoel.zz70 (A := ↥B) (finRotate n) deg surplus left right bad
     (fun a => arcBendVertices a.val) hdeg hl hr hs hbad
-    (fun a b hab => arcBendVertices_disjoint (fun h => hab (Subtype.ext h)))
+    (fun a b hab => zz5l (fun h => hab (Subtype.ext h)))
     (fun a => (hb a).2)
     (fun a v hv => by
-      obtain ⟨_, hin, hout⟩ := arcBendVertices_good (hb a).1 hv
+      obtain ⟨_, hin, hout⟩ := zz7j (hb a).1 hv
       have hr0 := hright ((finRotate n).symm v) hin
       rw [Equiv.apply_symm_apply] at hr0
       rw [hleft v hout, hr0, add_zero])
     (by simpa only [Fintype.card_fin] using hangle)
   rw [Fintype.card_coe] at hbudget
-  obtain ⟨a, he, hn⟩ := exists_eligible_not_bent bad hdeg hshort (arcBent deg bad surplus)
+  obtain ⟨a, he, hn⟩ := zz5h bad hdeg hshort (arcBent deg bad surplus)
     (by simpa only [B, marks] using hbudget)
   exact ⟨a, he, lt_of_not_ge (fun hc => hn ⟨he, hc⟩)⟩
 
@@ -1553,16 +1553,16 @@ theorem arc_right_suffix {bad : Fin n → Prop} {a : ↥(marks deg)}
     deg (x a i) = 4 ∧ ¬ bad (x a (i - 1)) ∧ ¬ bad (x a i) := by
   dsimp only
   have hd := he.1
-  exact arcBend_position he (by omega) (by omega)
+  exact zz65 he (by omega) (by omega)
 
-theorem arc_right_suffix_turn_budget {bad : Fin n → Prop} {a : ↥(marks deg)}
+theorem zz46 {bad : Fin n → Prop} {a : ↥(marks deg)}
     (he : eligible bad a) (surplus τ : Fin n → ℝ) (hs : ∀ v, 0 ≤ surplus v)
     (hτ : ∀ v, deg v = 4 → τ v = surplus v)
     (hlow : arcBendCost surplus a < Real.pi / 3) :
     (∑ i ∈ Finset.Ico (CyclicGap.length a - 12) (CyclicGap.length a), τ (x a i)) <
       Real.pi / 3 := by
   have hd := he.1
-  rw [arcBendCost_eq_sum] at hlow
+  rw [zz8l] at hlow
   apply lt_of_le_of_lt _ hlow
   calc
     _ = ∑ i ∈ Finset.Ico (CyclicGap.length a - 12) (CyclicGap.length a), surplus (x a i) := by
@@ -1574,7 +1574,7 @@ theorem arc_right_suffix_turn_budget {bad : Fin n → Prop} {a : ↥(marks deg)}
       obtain ⟨hlo, hhi⟩ := Finset.mem_Ico.mp hi
       exact Finset.mem_Ico.mpr ⟨by omega, hhi⟩) (fun i _ _ => hs (x a i))
 
-theorem arc_nextMark_degree (a : ↥(marks deg)) :
+theorem zz4h (a : ↥(marks deg)) :
     deg (x a (CyclicGap.length a)) = 3 := by
   change deg (CyclicGap.nextMark (marks deg) a).val = 3
   exact (Finset.mem_filter.mp (CyclicGap.nextMark (marks deg) a).property).2
@@ -1585,16 +1585,16 @@ theorem arc_no_lead_step {bad : Fin n → Prop} (hdeg : ∀ v, 3 ≤ deg v)
       (2 ≤ CyclicGap.length a ∧ ¬ bad a.val ∧ deg (x a 1) = 4) := by
   by_cases h : 2 ≤ CyclicGap.length a
   · have hnot3 : deg (x a 1) ≠ 3 := fun h3 =>
-      CyclicGap.interior_unmarked a (by decide : 0 < (1 : ℕ)) (by omega)
+      CyclicGap.zz13 a (by decide : 0 < (1 : ℕ)) (by omega)
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h3⟩)
     have hnot5 : ¬ 5 ≤ deg (x a 1) := fun h5 => hn ⟨h, Or.inr h5⟩
     have hlo := hdeg (x a 1)
     exact Or.inr ⟨h, fun hb => hn ⟨h, Or.inl hb⟩, by omega⟩
   · have hpos := CyclicGap.length_pos a
     have hone : CyclicGap.length a = 1 := by omega
-    exact Or.inl ⟨hone, by simpa only [hone] using arc_nextMark_degree a⟩
+    exact Or.inl ⟨hone, by simpa only [hone] using zz4h a⟩
 
-theorem arc_eligible_next_step {bad : Fin n → Prop} (hdeg : ∀ v, 3 ≤ deg v)
+theorem zz6k {bad : Fin n → Prop} (hdeg : ∀ v, 3 ≤ deg v)
     {a : ↥(marks deg)} (he : eligible bad a) :
     let b := CyclicGap.nextMark (marks deg) a
     (CyclicGap.length b = 1 ∧ deg (x b 1) = 3) ∨
@@ -1607,7 +1607,7 @@ namespace Swanepoel
 
 open scoped Classical
 
-private theorem shortGap_end_lt {n : ℕ} {M : Finset (Fin n)}
+private theorem zz4i {n : ℕ} {M : Finset (Fin n)}
     (hM : 6 ≤ M.card) (a : ↥M) : CyclicGap.length a + 1 < n := by
   let d := CyclicGap.length a
   let f : ℕ → Fin n := fun i => (finRotate n ^ (i + 1)) a.val
@@ -1618,7 +1618,7 @@ private theorem shortGap_end_lt {n : ℕ} {M : Finset (Fin n)}
     omega
   have hinj : Set.InjOn f ↑(Finset.range (d - 1)) := by
     intro i hi j hj hij
-    obtain ⟨p, _, hp⟩ := CyclicGap.existsUnique_representation ⟨a.val, a.property⟩ (f j)
+    obtain ⟨p, _, hp⟩ := CyclicGap.zz0n ⟨a.val, a.property⟩ (f j)
     have hi' := hp (a, i + 1) ⟨hint i (Finset.mem_coe.mp hi), hij⟩
     have hj' := hp (a, j + 1) ⟨hint j (Finset.mem_coe.mp hj), rfl⟩
     have he := congrArg Prod.snd (hi'.trans hj'.symm)
@@ -1631,7 +1631,7 @@ private theorem shortGap_end_lt {n : ℕ} {M : Finset (Fin n)}
     apply Finset.disjoint_left.mpr
     intro z hz hm
     obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hz
-    exact CyclicGap.interior_unmarked a (by omega : 0 < i + 1) (hint i hi) hm
+    exact CyclicGap.zz13 a (by omega : 0 < i + 1) (hint i hi) hm
   have hcard := Finset.card_le_card (Finset.subset_univ (U ∪ M))
   rw [Finset.card_union_of_disjoint hdisj, hc, Finset.card_univ, Fintype.card_fin] at hcard
   change d + 1 < n
@@ -1673,13 +1673,13 @@ theorem shortImpossible {V : Type*} [DecidableEq V] {n : ℕ}
   have hr : 0 < r := by dsimp only [r]; omega
   have hr8 : r + 1 ≤ 8 := by dsimp only [r]; omega
   have hrend : d ≤ 2 * r ∧ 2 * r ≤ d + 1 := by dsimp only [r]; omega
-  have hbound : d + 1 < n := shortGap_end_lt hmarks a
+  have hbound : d + 1 < n := zz4i hmarks a
   have hqnext (i : ℕ) : q (i + 1) = finRotate n (q i) := by
     change (finRotate n ^ (i + 1)) a.val = finRotate n ((finRotate n ^ i) a.val)
     rw [pow_succ', Equiv.Perm.mul_apply]
   have hqshift (i : ℕ) : q (d + i) = ArcExtract.x a' i := by
     change (finRotate n ^ (d + i)) a.val = (finRotate n ^ i) a'.val
-    rw [Nat.add_comm d i, pow_add, Equiv.Perm.mul_apply, CyclicGap.nextMark_apply a]
+    rw [Nat.add_comm d i, pow_add, Equiv.Perm.mul_apply, CyclicGap.zz2j a]
   have hvstep (i : ℕ) : E (v i) (v (i + 1)) := by
     change E (b (q i)) (b (q (i + 1)))
     rw [hqnext]
@@ -1692,12 +1692,12 @@ theorem shortImpossible {V : Type*} [DecidableEq V] {n : ℕ}
     (Finset.mem_filter.mp c.property).2
   have head3 : deg (q 0) = 3 := by simpa [q, ArcExtract.x] using marked3 a
   have gap3 : deg (q d) = 3 := by
-    have he : q d = a'.val := CyclicGap.nextMark_apply a
+    have he : q d = a'.val := CyclicGap.zz2j a
     rw [he]
     exact marked3 a'
   have interior4 (i : ℕ) (hi : 0 < i) (hid : i < d) : 4 ≤ deg (q i) := by
     have hne : deg (q i) ≠ 3 := fun he =>
-      CyclicGap.interior_unmarked a hi hid (Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩)
+      CyclicGap.zz13 a hi hid (Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩)
     have := hmin (q i)
     omega
   have hlow (i : ℕ) (hi : 0 < i) (hir : i < 2 * r) (hl : deg (q i) < 4) : i = d := by
@@ -1733,14 +1733,14 @@ theorem shortImpossible {V : Type*} [DecidableEq V] {n : ℕ}
     · left
       rw [hodd, hshift, ← hone]
       have he : ArcExtract.x a' (CyclicGap.length a') = (CyclicGap.nextMark _ a').val :=
-        CyclicGap.nextMark_apply a'
+        CyclicGap.zz2j a'
       rw [he]
       exact le_of_eq (marked3 ((CyclicGap.nextMark _ ) a'))
     have hlong : 2 ≤ CyclicGap.length a' := by omega
     have hgood' : ¬ bad a'.val := fun hb => hnlead ⟨hlong, Or.inl hb⟩
     have hnot5 : ¬ 5 ≤ deg (ArcExtract.x a' 1) := fun h => hnlead ⟨hlong, Or.inr h⟩
     have hnot3 : deg (ArcExtract.x a' 1) ≠ 3 := fun h =>
-      CyclicGap.interior_unmarked a' (by omega : 0 < (1 : ℕ)) (by omega)
+      CyclicGap.zz13 a' (by omega : 0 < (1 : ℕ)) (by omega)
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
     have hfour' : deg (ArcExtract.x a' 1) = 4 := by
       have := hmin (ArcExtract.x a' 1)
@@ -1749,7 +1749,7 @@ theorem shortImpossible {V : Type*} [DecidableEq V] {n : ℕ}
     refine ⟨by rw [hodd, hshift, hfour'], ?_⟩
     have hd0 : 2 * (r - 1) = d - 1 := by omega
     have hprev : d - 1 + 1 = d := by omega
-    have hmark : q d = a'.val := CyclicGap.nextMark_apply a
+    have hmark : q d = a'.val := CyclicGap.zz2j a
     have hleft : ¬ bad (q (d - 1)) := by
       by_cases h : d = 1
       · simpa [h, q, ArcExtract.x] using hfirst h
@@ -1785,7 +1785,7 @@ theorem shortImpossible {V : Type*} [DecidableEq V] {n : ℕ}
     have hcommon : z ∈ N (p (r - 1)) ∩ N (p r) := by
       simpa only [p, hd0, hodd] using Finset.mem_inter.mpr ⟨hmem _ _ hlz, hmem _ _ hrw⟩
     exact shortGap_two_le hmiddle hcommon (fun h => hirr _ (h ▸ hmz))
-  apply alternating_gap_contradiction X E p (fun i => N (p i)) r hr hr8 ?_ ?_ hind ?_ ?_ ?_ ?_ ?_ hexpand
+  apply zz3q X E p (fun i => N (p i)) r hr hr8 ?_ ?_ hind ?_ ?_ ?_ ?_ ?_ hexpand
   · intro i hi j hj he
     have hi' := Finset.mem_range.mp (Finset.mem_coe.mp hi)
     have hj' := Finset.mem_range.mp (Finset.mem_coe.mp hj)
@@ -1836,7 +1836,7 @@ private theorem one_sub_w : 1 - w = cis (-(Real.pi / 3)) := by
     norm_num
   · simp [w, cis_im, Complex.sub_im, Real.sin_neg]
 
-theorem middleNorm_of_angles {a b : ℝ} (hba : b ≤ a) (hturn : a - b < Real.pi / 3) :
+theorem zz7a {a b : ℝ} (hba : b ≤ a) (hturn : a - b < Real.pi / 3) :
     1 < ‖w * Complex.exp ((b : ℂ) * Complex.I) -
       (1 - w) * Complex.exp ((a : ℂ) * Complex.I)‖ := by
   change 1 < ‖w * cis b - (1 - w) * cis a‖
@@ -1877,7 +1877,7 @@ def q (i : ℕ) : ℂ := A.p i + w * A.h i
 
 def z (i : ℕ) : ℂ := A.p i + w * (A.h i + A.h (i + 1))
 
-theorem z_eq_q_add_q_sub_p (i : ℕ) : A.z i = A.q i + A.q (i + 1) - A.p (i + 1) := by
+theorem zz4p (i : ℕ) : A.z i = A.q i + A.q (i + 1) - A.p (i + 1) := by
   unfold z q
   rw [mul_add]
   ring
@@ -1947,7 +1947,7 @@ theorem dist_z_p_after {j k : ℕ} (hjk : j + 4 ≤ k) : 1 < dist (A.z j) (A.p k
   linarith only [one_lt_sqrt_three, ht, A.step_re j, A.step_re (j + 1), A.split_re j,
     A.split_re (j + 1), A.right_re j, A.right_re (j + 1)]
 
-theorem dist_z_p_middle (j : ℕ) : 1 < dist (A.z j) (A.p (j + 1)) := by
+theorem zz4j (j : ℕ) : 1 < dist (A.z j) (A.p (j + 1)) := by
   rw [dist_eq_norm]
   have hz : A.z j - A.p (j + 1) = w * A.h (j + 1) - (1 - w) * A.h j := by
     unfold z
@@ -2035,7 +2035,7 @@ theorem θ_antitone : Antitone C.θ := by
   · have hm : m ≤ i := by omega
     simp only [θ, min_eq_right hm, min_eq_right (show m ≤ i + 1 by omega), le_refl]
 
-theorem angle_antitone : Antitone C.angle := by
+theorem zz7r : Antitone C.angle := by
   intro i j hij
   exact add_le_add_right (C.θ_antitone hij) C.center
 
@@ -2047,7 +2047,7 @@ theorem θ_bounds (i : ℕ) : -turnSum C.τ m ≤ C.θ i ∧ C.θ i ≤ 0 := by
   rw [he, hi] at hc
   simpa only [C.θ_zero] using And.intro hc h0
 
-theorem angle_bounds (i : ℕ) : -(Real.pi / 6) ≤ C.angle i ∧ C.angle i ≤ Real.pi / 6 := by
+theorem zz28 (i : ℕ) : -(Real.pi / 6) ≤ C.angle i ∧ C.angle i ≤ Real.pi / 6 := by
   obtain ⟨hl, hu⟩ := C.θ_bounds i
   unfold angle center
   constructor <;> linarith [C.total_lt]
@@ -2084,7 +2084,7 @@ theorem dist_frame (a : ℝ) (x y : ℂ) : dist (C.frame a x) (C.frame a y) = di
   simp only [dist_eq_norm, C.frame_sub, rotation, norm_mul, norm_inv, cis_unit, C.unit,
     inv_one, one_mul]
 
-theorem rotate_heading (a : ℝ) {i : ℕ} (hi : i ≤ m) :
+theorem zz1s (a : ℝ) {i : ℕ} (hi : i ≤ m) :
     C.rotation a * C.h i = cis (a + C.θ i) := by
   have hn : C.h 0 ≠ 0 := by
     intro hz
@@ -2097,11 +2097,11 @@ theorem rotate_heading (a : ℝ) {i : ℕ} (hi : i ≤ m) :
 
 theorem frame_step (a : ℝ) {i : ℕ} (hi : i ≤ m) :
     C.frame a (C.p (i + 1)) - C.frame a (C.p i) = cis (a + C.θ i) := by
-  rw [C.frame_sub, C.step i hi, C.rotate_heading a hi]
+  rw [C.frame_sub, C.step i hi, C.zz1s a hi]
 
 theorem frame_tip (a : ℝ) {i : ℕ} (hi : i ≤ m) :
     C.frame a (C.q i) = C.frame a (C.p i) + w * cis (a + C.θ i) := by
-  rw [← C.rotate_heading a hi, C.tip i hi]
+  rw [← C.zz1s a hi, C.tip i hi]
   unfold frame
   ring
 
@@ -2109,7 +2109,7 @@ def centeredPath (D : Chain m) : ℕ → ℂ
   | 0 => 0
   | i + 1 => centeredPath D i + cis (D.angle i)
 
-theorem centeredPath_eq {i : ℕ} (hi : i ≤ m + 1) :
+theorem zz6z {i : ℕ} (hi : i ≤ m + 1) :
     C.centeredPath i = C.frame C.center (C.p i) := by
   induction i with
   | zero => simp [centeredPath]
@@ -2128,25 +2128,25 @@ def toArc : TipIndependence.Arc where
   heading_re i := by
     rw [cis_re, ← Real.cos_pi_div_six, ← Real.cos_abs (C.angle i)]
     exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _)
-      (by linarith [Real.pi_pos]) (abs_le.mpr (C.angle_bounds i))
-  left_re i := (w_mul_cis_re_bounds (C.angle_bounds i).1 (C.angle_bounds i).2).1
-  right_re i := (one_sub_w_mul_cis_re_bounds (C.angle_bounds i).1 (C.angle_bounds i).2).1
-  pair_re i j hij := displacement_re_ge (C.angle_bounds j).1 (C.angle_antitone hij)
-    (C.angle_bounds i).2
+      (by linarith [Real.pi_pos]) (abs_le.mpr (C.zz28 i))
+  left_re i := (zz7s (C.zz28 i).1 (C.zz28 i).2).1
+  right_re i := (zz48 (C.zz28 i).1 (C.zz28 i).2).1
+  pair_re i j hij := zz8h (C.zz28 j).1 (C.zz7r hij)
+    (C.zz28 i).2
   middleNorm i := by
-    apply TipIndependence.middleNorm_of_angles (C.angle_antitone (Nat.le_succ i))
+    apply TipIndependence.zz7a (C.zz7r (Nat.le_succ i))
     have hl := (C.θ_bounds (i + 1)).1
     have hu := (C.θ_bounds i).2
     unfold angle
     linarith [C.total_lt]
 
 theorem arc_p {i : ℕ} (hi : i ≤ m + 1) :
-    C.toArc.p i = C.frame C.center (C.p i) := C.centeredPath_eq hi
+    C.toArc.p i = C.frame C.center (C.p i) := C.zz6z hi
 
 theorem arc_q {i : ℕ} (hi : i ≤ m) :
     C.toArc.q i = C.frame C.center (C.q i) := by
   change C.centeredPath i + w * cis (C.angle i) = C.frame C.center (C.q i)
-  rw [C.centeredPath_eq (by omega)]
+  rw [C.zz6z (by omega)]
   exact (C.frame_tip C.center hi).symm
 
 end Chain
@@ -2155,7 +2155,7 @@ end Swanepoel.ArcHeading
 
 namespace Swanepoel
 
-theorem lemma8_neighbor_card {V : Type*} [DecidableEq V]
+theorem zz7c {V : Type*} [DecidableEq V]
     (N : V → Finset V) (p q : ℕ → V) (U extra : Finset V) (k i : ℕ)
     (_hi : 1 ≤ i) (hU : U.card ≤ 3 * k) (hp : p i ∈ U) (hq : q (i - 1) ∈ U)
     (hdeg : (N (p (i + 2))).card ≤ 4)
@@ -2181,7 +2181,7 @@ theorem lemma8_neighbor_card {V : Type*} [DecidableEq V]
   have h₃ := Finset.card_union_le U (N (p (i + 2)))
   omega
 
-theorem lemma9_neighbor_card {V : Type*} [DecidableEq V]
+theorem zz7b {V : Type*} [DecidableEq V]
     (N : V → Finset V) (p q r s : ℕ → V) (U extra : Finset V) (k a : ℕ)
     (_ha : 1 ≤ a) (hU : U.card ≤ 3 * k) (hp : p a ∈ U) (hq : q (a - 1) ∈ U)
     (h₁ : N (q a) ⊆ {p a, p (a + 1), q (a - 1), q (a + 1), r a, s a})
@@ -2236,7 +2236,7 @@ namespace Swanepoel
 
 open scoped Classical in
 
-theorem expansion_false_of_neighbor_cover {V : Type*} [DecidableEq V]
+theorem zz2v {V : Type*} [DecidableEq V]
     (X : Finset V) (E : V → V → Prop) (S U : Finset V)
     (hS : S ⊆ X) (hind : (S : Set V).Pairwise (fun x y => ¬ E x y))
     (hsmall : S.card ≤ 8) (hU : U.card < 3 * S.card)
@@ -2255,7 +2255,7 @@ theorem expansion_false_of_neighbor_cover {V : Type*} [DecidableEq V]
   omega
 
 open scoped Classical in
-private theorem layer_extension_contradiction {V : Type*} [DecidableEq V]
+private theorem zz1l {V : Type*} [DecidableEq V]
     (X : Finset V) (E : V → V → Prop) (N : V → Finset V)
     (C U W : Finset V) (L : List V)
     (hdistinct : L.Nodup) (hdisjoint : Disjoint C L.toFinset)
@@ -2270,7 +2270,7 @@ private theorem layer_extension_contradiction {V : Type*} [DecidableEq V]
     False := by
   have hcard : (C ∪ L.toFinset).card = C.card + L.length := by
     rw [Finset.card_union_of_disjoint hdisjoint, List.toFinset_card_of_nodup hdistinct]
-  refine expansion_false_of_neighbor_cover X E (C ∪ L.toFinset) W hX hind
+  refine zz2v X E (C ∪ L.toFinset) W hX hind
     (by rwa [hcard]) (by rwa [hcard]) ?_ hexpand
   intro y hy x hx hE
   rcases Finset.mem_union.mp hy with hy | hy
@@ -2279,7 +2279,7 @@ private theorem layer_extension_contradiction {V : Type*} [DecidableEq V]
 
 open scoped Classical in
 
-theorem lemma8_layer_contradiction {V : Type*} [DecidableEq V]
+theorem zz4m {V : Type*} [DecidableEq V]
     (X : Finset V) (E : V → V → Prop) (N : V → Finset V) (p q : ℕ → V)
     (C U extra : Finset V) (i : ℕ) (hi : 1 ≤ i) (hi' : i ≤ 11)
     (hC : C.card = i / 2 + 1) (hU : U.card ≤ 3 * C.card)
@@ -2297,8 +2297,8 @@ theorem lemma8_layer_contradiction {V : Type*} [DecidableEq V]
     (hexpand : ∀ T : Finset V, T ⊆ X → (T : Set V).Pairwise (fun x y => ¬ E x y) →
       T.card ≤ 8 → 4 * T.card ≤ (X.filter fun x => x ∈ T ∨ ∃ y ∈ T, E y x).card) :
     False := by
-  have hW := lemma8_neighbor_card N p q U extra C.card i hi hU hp hq hdeg hp' hq' hqN hextra
-  refine layer_extension_contradiction X E N C U (U ∪ N (p (i + 2)) ∪ N (q i))
+  have hW := zz7c N p q U extra C.card i hi hU hp hq hdeg hp' hq' hqN hextra
+  refine zz1l X E N C U (U ∪ N (p (i + 2)) ∪ N (q i))
     [p (i + 2), q i] hdistinct hdisjoint hX hind ?_ ?_ hprefix ?_ hN ?_ hexpand
   · change C.card + 2 ≤ 8
     omega
@@ -2314,7 +2314,7 @@ theorem lemma8_layer_contradiction {V : Type*} [DecidableEq V]
 
 open scoped Classical in
 
-theorem lemma9_layer_contradiction {V : Type*} [DecidableEq V]
+theorem zz4l {V : Type*} [DecidableEq V]
     (X : Finset V) (E : V → V → Prop) (N : V → Finset V) (p q r s : ℕ → V)
     (C U extra : Finset V) (a : ℕ) (ha : 1 ≤ a) (ha' : a ≤ 5)
     (hC : C.card = a / 2 + 1) (hU : U.card ≤ 3 * C.card)
@@ -2337,8 +2337,8 @@ theorem lemma9_layer_contradiction {V : Type*} [DecidableEq V]
     (hexpand : ∀ T : Finset V, T ⊆ X → (T : Set V).Pairwise (fun x y => ¬ E x y) →
       T.card ≤ 8 → 4 * T.card ≤ (X.filter fun x => x ∈ T ∨ ∃ y ∈ T, E y x).card) :
     False := by
-  have hW := lemma9_neighbor_card N p q r s U extra C.card a ha hU hp hq h₁ h₂ h₃ h₄ h₅ hextra
-  refine layer_extension_contradiction X E N C U
+  have hW := zz7b N p q r s U extra C.card a ha hU hp hq h₁ h₂ h₃ h₄ h₅ hextra
+  refine zz1l X E N C U
     (U ∪ N (q a) ∪ N (p (a + 2)) ∪ N (q (a + 3)) ∪ N (p (a + 5)) ∪ N (s (a + 1)))
     [q a, p (a + 2), q (a + 3), p (a + 5), s (a + 1)] hdistinct hdisjoint hX hind
     ?_ ?_ hprefix ?_ hN ?_ hexpand
@@ -2398,18 +2398,18 @@ theorem layerPrefix_card {p : ℕ → V} {pNeg : V} {i : ℕ}
   unfold layerPrefix
   rw [Finset.card_image_of_injOn hinj, Finset.card_range]
 
-theorem layerPrefix_top {p : ℕ → V} {pNeg : V} {i : ℕ} (hi : 0 < i) :
+theorem zz6w {p : ℕ → V} {pNeg : V} {i : ℕ} (hi : 0 < i) :
     p (i - 1) ∈ layerPrefix p pNeg i :=
   mem_layerPrefix.mpr (Or.inr ⟨i - 1, by omega, by omega, rfl⟩)
 
-theorem layerPrefix_boundary {N : V → Finset V} {p q : ℕ → V} {pNeg : V} {i : ℕ}
+theorem zz7d {N : V → Finset V} {p q : ℕ → V} {pNeg : V} {i : ℕ}
     (hi : 0 < i) (htriangle : p i ∈ N (p (i - 1)) ∧ q (i - 1) ∈ N (p (i - 1))) :
     p i ∈ (layerPrefix p pNeg i).biUnion N ∧
       q (i - 1) ∈ (layerPrefix p pNeg i).biUnion N :=
-  ⟨Finset.mem_biUnion.mpr ⟨_, layerPrefix_top hi, htriangle.1⟩,
-    Finset.mem_biUnion.mpr ⟨_, layerPrefix_top hi, htriangle.2⟩⟩
+  ⟨Finset.mem_biUnion.mpr ⟨_, zz6w hi, htriangle.1⟩,
+    Finset.mem_biUnion.mpr ⟨_, zz6w hi, htriangle.2⟩⟩
 
-private theorem layerPrefix_chain_card (A : ℕ → Finset V) (n : ℕ)
+private theorem zz6c (A : ℕ → Finset V) (n : ℕ)
     (hdeg : ∀ j ≤ n, (A j).card ≤ 4)
     (hoverlap : ∀ j < n, 1 ≤ (A j ∩ A (j + 1)).card)
     (hstart : (A 0).card ≤ 3 ∨ (0 < n ∧ 2 ≤ (A 0 ∩ A 1).card)) :
@@ -2452,7 +2452,7 @@ private theorem layerPrefix_chain_card (A : ℕ → Finset V) (n : ℕ)
     have hd := hdeg 0 (Nat.zero_le n)
     omega
 
-theorem layerPrefix_biUnion_card (N : V → Finset V) (p q : ℕ → V) (pNeg : V)
+theorem zz5e (N : V → Finset V) (p q : ℕ → V) (pNeg : V)
     (i : ℕ) (hi : 0 < i)
     (hdeg : ∀ j < i, (N (p j)).card ≤ 4) (hzero : (N (p 0)).card ≤ 3)
     (hterminal : ((N pNeg).card ≤ 3 ∧ p 0 ∈ N pNeg) ∨
@@ -2479,7 +2479,7 @@ theorem layerPrefix_biUnion_card (N : V → Finset V) (p q : ℕ → V) (pNeg : 
     rcases hterminal with h | h
     · exact h.2
     · exact h.2.2.1
-  apply layerPrefix_chain_card A (i / 2)
+  apply zz6c A (i / 2)
   · intro j hj
     by_cases he : i % 2 = 0
     · by_cases hz : j = 0
@@ -2537,7 +2537,7 @@ theorem dist_sq (φ θ ρ : ℝ) :
     cis_re, cis_im, zero_mul, sub_zero, add_zero, Real.cos_sub]
   linear_combination Real.sin_sq_add_cos_sq φ + ρ ^ 2 * Real.sin_sq_add_cos_sq θ
 
-theorem dist_lt_one_of_abs_sub_lt {φ θ δ : ℝ} (hδ₀ : 0 ≤ δ)
+theorem zz1d {φ θ δ : ℝ} (hδ₀ : 0 ≤ δ)
     (hδ : δ < Real.pi / 2) (hgap : |φ - θ| < δ) :
     dist (cis φ) ((↑(2 * Real.cos δ) : ℂ) * cis θ) < 1 := by
   have hcos : 0 < Real.cos δ :=
@@ -2552,10 +2552,10 @@ theorem dist_lt_one_of_abs_sub_lt {φ θ δ : ℝ} (hδ₀ : 0 ≤ δ)
   nlinarith only [hsq, mul_nonneg (sub_nonneg.mpr h)
     (show 0 ≤ dist (cis φ) ((↑(2 * Real.cos δ) : ℂ) * cis θ) + 1 by linarith)]
 
-theorem pi_div_three_le_abs_sub {φ θ : ℝ} (h : 1 ≤ dist (cis φ) (cis θ)) :
+theorem zz11 {φ θ : ℝ} (h : 1 ≤ dist (cis φ) (cis θ)) :
     Real.pi / 3 ≤ |φ - θ| := by
   by_contra! hg
-  have hd := dist_lt_one_of_abs_sub_lt (by positivity : (0 : ℝ) ≤ Real.pi / 3)
+  have hd := zz1d (by positivity : (0 : ℝ) ≤ Real.pi / 3)
     (by linarith [Real.pi_pos] : Real.pi / 3 < Real.pi / 2) hg
   norm_num [Real.cos_pi_div_three] at hd
   exact (not_lt_of_ge h) hd
@@ -2576,29 +2576,29 @@ theorem bounds {L M R φ : ℝ} (hL : 0 ≤ L) (hM : 0 ≤ M) (hR : 0 ≤ R)
   · by_contra! h
     have hg : |φ - (-(M + R) / 2)| < Real.pi / 3 - (M + R) / 2 :=
       abs_lt.mpr ⟨by linarith, by linarith⟩
-    exact (not_lt_of_ge hD) (dist_lt_one_of_abs_sub_lt (by linarith : 0 ≤ Real.pi / 3 - (M + R) / 2) (by linarith) hg)
+    exact (not_lt_of_ge hD) (zz1d (by linarith : 0 ≤ Real.pi / 3 - (M + R) / 2) (by linarith) hg)
   · by_contra! h
     by_cases h₁ : φ < 4 * Real.pi / 3 - M
     · have hg : |φ - (Real.pi + (L - M) / 2)| < Real.pi / 3 - (L + M) / 2 :=
         abs_lt.mpr ⟨by linarith, by linarith⟩
-      exact (not_lt_of_ge hC) (dist_lt_one_of_abs_sub_lt (by linarith : 0 ≤ Real.pi / 3 - (L + M) / 2) (by linarith) hg)
+      exact (not_lt_of_ge hC) (zz1d (by linarith : 0 ≤ Real.pi / 3 - (L + M) / 2) (by linarith) hg)
     · by_cases h₂ : φ ≤ 4 * Real.pi / 3
       · have hg : |φ - (4 * Real.pi / 3 - M)| < Real.pi / 3 :=
           abs_lt.mpr ⟨by linarith, by linarith⟩
-        exact (not_lt_of_ge (pi_div_three_le_abs_sub hA)) hg
+        exact (not_lt_of_ge (zz11 hA)) hg
       · have hg : |φ - (5 * Real.pi / 3)| < Real.pi / 3 :=
           abs_lt.mpr ⟨by linarith, by linarith⟩
-        exact (not_lt_of_ge (pi_div_three_le_abs_sub hB)) hg
+        exact (not_lt_of_ge (zz11 hB)) hg
 
 private theorem ordered_gap {a b : ℝ} (h : 1 ≤ dist (cis a) (cis b)) :
     Real.pi / 3 ≤ b - a ∨ Real.pi / 3 ≤ a - b := by
-  have hg := pi_div_three_le_abs_sub h
+  have hg := zz11 h
   by_cases hab : 0 ≤ a - b
   · exact Or.inr (by simpa only [abs_of_nonneg hab] using hg)
   · rw [abs_of_neg (lt_of_not_ge hab)] at hg
     exact Or.inl (by linarith)
 
-theorem not_three_separated {lo hi a b c : ℝ} (hwidth : hi - lo < 2 * Real.pi / 3)
+theorem zz7x {lo hi a b c : ℝ} (hwidth : hi - lo < 2 * Real.pi / 3)
     (ha : a ∈ Set.Icc lo hi) (hb : b ∈ Set.Icc lo hi) (hc : c ∈ Set.Icc lo hi) :
     ¬ (1 ≤ dist (cis a) (cis b) ∧ 1 ≤ dist (cis a) (cis c) ∧
       1 ≤ dist (cis b) (cis c)) := by
@@ -2638,17 +2638,17 @@ private theorem cis_four_pi_div_three : cis (4 * Real.pi / 3) = -w := by
   rw [show 4 * Real.pi / 3 = Real.pi + Real.pi / 3 by ring, cis_add, cis_pi]
   simp [w, mul_comm]
 
-private theorem rotate_phase (θ x : ℝ) : cis (-θ) * cis (θ + x) = cis x := by
+private theorem zz0u (θ x : ℝ) : cis (-θ) * cis (θ + x) = cis x := by
   calc
     cis (-θ) * cis (θ + x) = cis (θ + x) * cis (-θ) := mul_comm _ _
     _ = cis ((θ + x) + -θ) := (cis_add _ _).symm
     _ = cis x := by congr 1 <;> ring
 
-private theorem neg_displacement (a b : ℝ) :
+private theorem zz62 (a b : ℝ) :
     -((1 - w) * cis a + w * cis b) =
       ((2 * Real.cos (Real.pi / 3 - (a - b) / 2) : ℝ) : ℂ) *
         cis (Real.pi + (a + b) / 2) := by
-  rw [displacement, cis_add, cis_pi]
+  rw [zz3t, cis_add, cis_pi]
   ring
 
 def q (p h : ℂ) : ℂ := p + w * h
@@ -2667,7 +2667,7 @@ theorem firstLayer (θ L R : ℝ) (p : ℂ) :
       cis (-θ) * (p - q p (cis θ)) =
           -w * (cis (-θ) * cis θ) := by simp only [q]; ring
       _ = -w := by
-        rw [show cis θ = cis (θ + 0) by simp, rotate_phase]
+        rw [show cis θ = cis (θ + 0) by simp, zz0u]
         simp [cis]
       _ = cis (4 * Real.pi / 3) := cis_four_pi_div_three.symm
   constructor
@@ -2675,7 +2675,7 @@ theorem firstLayer (θ L R : ℝ) (p : ℂ) :
       cis (-θ) * ((p + cis θ) - q p (cis θ)) =
           (1 - w) * (cis (-θ) * cis θ) := by simp only [q]; ring
       _ = 1 - w := by
-        rw [show cis θ = cis (θ + 0) by simp, rotate_phase]
+        rw [show cis θ = cis (θ + 0) by simp, zz0u]
         simp [cis]
       _ = cis (5 * Real.pi / 3) := cis_five_pi_div_three.symm
   constructor
@@ -2684,23 +2684,23 @@ theorem firstLayer (θ L R : ℝ) (p : ℂ) :
           -((1 - w) * (cis (-θ) * cis (θ + L)) +
             w * (cis (-θ) * cis θ)) := by simp only [q]; ring
       _ = -((1 - w) * cis L + w) := by
-        rw [show cis θ = cis (θ + 0) by simp, rotate_phase θ 0, rotate_phase]
+        rw [show cis θ = cis (θ + 0) by simp, zz0u θ 0, zz0u]
         simp [cis]
       _ = ((2 * Real.cos (Real.pi / 3 - L / 2) : ℝ) : ℂ) *
           cis (Real.pi + L / 2) := by
         have h0 : cis 0 = 1 := by simp [cis]
-        simpa [h0] using neg_displacement L 0
+        simpa [h0] using zz62 L 0
   · calc
       cis (-θ) * (q (p + cis θ) (cis (θ - R)) - q p (cis θ)) =
           (1 - w) * (cis (-θ) * cis θ) +
             w * (cis (-θ) * cis (θ - R)) := by simp only [q]; ring
       _ = (1 - w) * cis 0 + w * cis (-R) := by
-        rw [show cis θ = cis (θ + 0) by simp, rotate_phase θ 0,
-          show θ - R = θ + -R by ring, rotate_phase]
+        rw [show cis θ = cis (θ + 0) by simp, zz0u θ 0,
+          show θ - R = θ + -R by ring, zz0u]
       _ = ((2 * Real.cos (Real.pi / 3 - R / 2) : ℝ) : ℂ) * cis (-R / 2) := by
-        simpa using displacement 0 (-R)
+        simpa using zz3t 0 (-R)
 
-theorem matchedSecondLayer (θ L M R : ℝ) (p : ℂ) :
+theorem zz88 (θ L M R : ℝ) (p : ℂ) :
     cis (-θ) * (q p (cis θ) - z p (cis θ) (cis (θ - M))) = cis (4 * Real.pi / 3 - M) ∧
     cis (-θ) * (q (p + cis θ) (cis (θ - M)) - z p (cis θ) (cis (θ - M))) =
       cis (5 * Real.pi / 3) ∧
@@ -2716,7 +2716,7 @@ theorem matchedSecondLayer (θ L M R : ℝ) (p : ℂ) :
       cis (-θ) * (q p (cis θ) - z p (cis θ) (cis (θ - M))) =
           -w * (cis (-θ) * cis (θ - M)) := by simp only [q, z]; ring
       _ = -w * cis (-M) := by
-        rw [show θ - M = θ + -M by ring, rotate_phase]
+        rw [show θ - M = θ + -M by ring, zz0u]
       _ = cis (4 * Real.pi / 3 - M) := by
         calc
           -w * cis (-M) = cis (4 * Real.pi / 3) * cis (-M) := by
@@ -2728,7 +2728,7 @@ theorem matchedSecondLayer (θ L M R : ℝ) (p : ℂ) :
       cis (-θ) * (q (p + cis θ) (cis (θ - M)) - z p (cis θ) (cis (θ - M))) =
           (1 - w) * (cis (-θ) * cis θ) := by simp only [q, z]; ring
       _ = 1 - w := by
-        rw [show cis θ = cis (θ + 0) by simp, rotate_phase]
+        rw [show cis θ = cis (θ + 0) by simp, zz0u]
         simp [cis]
       _ = cis (5 * Real.pi / 3) := cis_five_pi_div_three.symm
   constructor
@@ -2738,21 +2738,21 @@ theorem matchedSecondLayer (θ L M R : ℝ) (p : ℂ) :
           -((1 - w) * (cis (-θ) * cis (θ + L)) +
             w * (cis (-θ) * cis (θ - M))) := by simp only [z]; ring
       _ = -((1 - w) * cis L + w * cis (-M)) := by
-        rw [show θ - M = θ + -M by ring, rotate_phase θ L, rotate_phase]
+        rw [show θ - M = θ + -M by ring, zz0u θ L, zz0u]
       _ = ((2 * Real.cos (Real.pi / 3 - (L + M) / 2) : ℝ) : ℂ) *
           cis (Real.pi + (L - M) / 2) := by
-        simpa only [sub_eq_add_neg, neg_neg] using neg_displacement L (-M)
+        simpa only [sub_eq_add_neg, neg_neg] using zz62 L (-M)
   · calc
       cis (-θ) * (z (p + cis θ) (cis (θ - M)) (cis (θ - M - R)) -
         z p (cis θ) (cis (θ - M))) =
           (1 - w) * (cis (-θ) * cis θ) +
             w * (cis (-θ) * cis (θ - M - R)) := by simp only [z]; ring
       _ = (1 - w) * cis 0 + w * cis (-(M + R)) := by
-        rw [show cis θ = cis (θ + 0) by simp, rotate_phase θ 0,
-          show θ - M - R = θ + (-(M + R)) by ring, rotate_phase]
+        rw [show cis θ = cis (θ + 0) by simp, zz0u θ 0,
+          show θ - M - R = θ + (-(M + R)) by ring, zz0u]
       _ = ((2 * Real.cos (Real.pi / 3 - (M + R) / 2) : ℝ) : ℂ) *
           cis (-(M + R) / 2) := by
-        simpa using displacement 0 (-(M + R))
+        simpa using zz3t 0 (-(M + R))
 
 end
 end Swanepoel.TipCoordinates
@@ -2802,13 +2802,13 @@ noncomputable section
 private theorem cis_norm (t : ℝ) : ‖cis t‖ = 1 := by
   simp [cis, Complex.norm_exp, Complex.mul_re]
 
-private theorem sqrt_three_gt_one : (1 : ℝ) < Real.sqrt 3 := by
+private theorem zz8q : (1 : ℝ) < Real.sqrt 3 := by
   simpa using Real.sqrt_lt_sqrt (by norm_num : (0 : ℝ) ≤ 1) (by norm_num : (1 : ℝ) < 3)
 
-private theorem displacement_norm_gt_one {a b : ℝ} (hab₁ : Real.pi / 3 ≤ a - b)
+private theorem zz2u {a b : ℝ} (hab₁ : Real.pi / 3 ≤ a - b)
     (hab₂ : a - b < 2 * Real.pi / 3) :
     1 < ‖(1 - w) * cis a + w * cis b‖ := by
-  rw [displacement, norm_mul, Complex.norm_real, cis_norm]
+  rw [zz3t, norm_mul, Complex.norm_real, cis_norm]
   have hp := Real.pi_pos
   let x := Real.pi / 3 - (a - b) / 2
   have hx₀ : 0 < x := by dsimp [x]; linarith
@@ -2817,7 +2817,7 @@ private theorem displacement_norm_gt_one {a b : ℝ} (hab₁ : Real.pi / 3 ≤ a
     rw [← Real.cos_pi_div_six]
     exact Real.cos_le_cos_of_nonneg_of_le_pi (by linarith) (by linarith) hx₁
   have hscale : 1 < 2 * Real.cos x := by
-    have hs := sqrt_three_gt_one
+    have hs := zz8q
     linarith
   have hcpos : 0 < Real.cos x := lt_of_lt_of_le (by positivity) hc
   simpa [x, abs_of_pos hcpos] using hscale
@@ -2831,7 +2831,7 @@ private theorem one_lt_dist_of_re {u v : ℂ} (h : 1 < v.re - u.re) : 1 < dist u
     _ ≤ ‖v - u‖ := Complex.abs_re_le_norm (v - u)
     _ = ‖u - v‖ := norm_sub_rev _ _
 
-private theorem one_sub_w_cis_add (t : ℝ) :
+private theorem zz8s (t : ℝ) :
     (1 - w) * cis (t + Real.pi / 3) = cis t := by
   rw [ChainStep.one_sub_w, ← cis_add]
   congr 1 <;> ring
@@ -2867,13 +2867,13 @@ private theorem q_one_form : S.q 1 = 1 + cis (Real.pi / 3 + S.θ 1) := by
   simp only [Suffix.q]
   rw [S.p_one_eq_one, w, ← cis_add]
 
-private theorem cos_heading_ge_half (i : ℕ) : 1 / 2 ≤ Real.cos (S.θ i) := by
+private theorem zz81 (i : ℕ) : 1 / 2 ≤ Real.cos (S.θ i) := by
   have hr := S.range i
   rw [← Real.cos_neg (S.θ i), ← Real.cos_pi_div_three]
   exact Real.cos_le_cos_of_nonneg_of_le_pi (by linarith [Real.pi_pos])
     (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])
 
-private theorem cos_rotated_ge_half (i : ℕ) :
+private theorem zz15 (i : ℕ) :
     1 / 2 ≤ Real.cos (Real.pi / 3 + S.θ i) := by
   have hr := S.range i
   rw [← Real.cos_pi_div_three]
@@ -2887,9 +2887,9 @@ private theorem step_re (i : ℕ) :
 private theorem mono_re : Monotone (fun i => (S.p i).re) := by
   apply monotone_nat_of_le_succ
   intro i
-  linarith [S.step_re i, S.cos_heading_ge_half i]
+  linarith [S.step_re i, S.zz81 i]
 
-private theorem p_re_gt_three_halves {i : ℕ} (hi : 2 ≤ i) :
+private theorem zz29 {i : ℕ} (hi : 2 ≤ i) :
     3 / 2 < (S.p i).re := by
   have hp : 3 / 2 < (S.p 2).re := by
     have hturn := S.turn 0
@@ -2920,15 +2920,15 @@ theorem dist_q_succ_p (i : ℕ) : 1 < dist (S.q (i + 1)) (S.p i) := by
           (S.p (i + 1) - S.p i) + w * cis (S.θ (i + 1)) := by ring
       _ = cis (S.θ i) + w * cis (S.θ (i + 1)) := by rw [S.step i]
       _ = (1 - w) * cis (S.θ i + Real.pi / 3) + w * cis (S.θ (i + 1)) := by
-        rw [← one_sub_w_cis_add (S.θ i)]
+        rw [← zz8s (S.θ i)]
   rw [hd]
-  apply displacement_norm_gt_one
+  apply zz2u
   · have ht := (S.turn i).1
     linarith
   · have ht := (S.turn i).2
     linarith [Real.pi_pos]
 
-theorem dist_q_p_two_after (i : ℕ) : 1 < dist (S.q i) (S.p (i + 2)) := by
+theorem zz8f (i : ℕ) : 1 < dist (S.q i) (S.p (i + 2)) := by
   rw [dist_comm, dist_eq_norm]
   have hd : S.p (i + 2) - S.q i =
       (1 - w) * cis (S.θ i) + w * cis (S.θ (i + 1) - Real.pi / 3) := by
@@ -2943,16 +2943,16 @@ theorem dist_q_p_two_after (i : ℕ) : 1 < dist (S.q i) (S.p (i + 2)) := by
       _ = (1 - w) * cis (S.θ i) + w * cis (S.θ (i + 1) - Real.pi / 3) := by
         rw [← w_cis_sub (S.θ (i + 1))]
   rw [hd]
-  apply displacement_norm_gt_one
+  apply zz2u
   · have ht := (S.turn i).1
     linarith
   · have ht := (S.turn i).2
     linarith [Real.pi_pos]
-private theorem cos_two_thirds : Real.cos (2 * Real.pi / 3) = -(1 / 2 : ℝ) := by
+private theorem zz7p : Real.cos (2 * Real.pi / 3) = -(1 / 2 : ℝ) := by
   rw [show 2 * Real.pi / 3 = Real.pi - Real.pi / 3 by ring, Real.cos_pi_sub,
     Real.cos_pi_div_three]
 
-private theorem endpoint_x_bound {φ : ℝ} (hφ₁ : 2 * Real.pi / 3 ≤ φ)
+private theorem zz3u {φ : ℝ} (hφ₁ : 2 * Real.pi / 3 ≤ φ)
     (hφ₂ : φ ≤ 5 * Real.pi / 3) : Real.cos φ ≤ 1 / 2 := by
   have hp := Real.pi_pos
   by_cases hφ : φ ≤ Real.pi
@@ -2960,7 +2960,7 @@ private theorem endpoint_x_bound {φ : ℝ} (hφ₁ : 2 * Real.pi / 3 ≤ φ)
       (x := 2 * Real.pi / 3) (y := φ)
       (show 0 ≤ 2 * Real.pi / 3 by nlinarith [Real.pi_pos])
       (show φ ≤ Real.pi from hφ) hφ₁
-    rw [cos_two_thirds] at h
+    rw [zz7p] at h
     linarith
   · have h := Real.cos_le_cos_of_nonneg_of_le_pi
       (x := Real.pi / 3) (y := 2 * Real.pi - φ)
@@ -2971,7 +2971,7 @@ private theorem endpoint_x_bound {φ : ℝ} (hφ₁ : 2 * Real.pi / 3 ≤ φ)
     rw [← Real.cos_pi_div_three]
     exact h
 
-private theorem endpoint_angle_of_x_eq {φ : ℝ} (hφ₁ : 2 * Real.pi / 3 ≤ φ)
+private theorem zz6i {φ : ℝ} (hφ₁ : 2 * Real.pi / 3 ≤ φ)
     (hφ₂ : φ ≤ 5 * Real.pi / 3) (hx : Real.cos φ = 1 / 2) :
     φ = 5 * Real.pi / 3 := by
   have hp := Real.pi_pos
@@ -2981,7 +2981,7 @@ private theorem endpoint_angle_of_x_eq {φ : ℝ} (hφ₁ : 2 * Real.pi / 3 ≤ 
       (x := 2 * Real.pi / 3) (y := φ)
       (show 0 ≤ 2 * Real.pi / 3 by nlinarith [Real.pi_pos])
       (show φ ≤ Real.pi from hφ) hφ₁
-    rw [cos_two_thirds] at h
+    rw [zz7p] at h
     linarith
   have hr : Real.cos (2 * Real.pi - φ) = Real.cos (Real.pi / 3) := by
     rw [Real.cos_two_pi_sub, Real.cos_pi_div_three, hx]
@@ -2990,7 +2990,7 @@ private theorem endpoint_angle_of_x_eq {φ : ℝ} (hφ₁ : 2 * Real.pi / 3 ≤ 
     (show Real.pi / 3 ∈ Set.Icc 0 Real.pi by constructor <;> nlinarith [Real.pi_pos]) hr
   linarith
 
-private theorem theta_one_of_x_eq (S : Suffix)
+private theorem zz8p (S : Suffix)
     (hx : Real.cos (Real.pi / 3 + S.θ 1) = 1 / 2) : S.θ 1 = 0 := by
   have hθ := S.range 1
   have hp := Real.pi_pos
@@ -3001,18 +3001,18 @@ private theorem theta_one_of_x_eq (S : Suffix)
     (by rw [Real.cos_pi_div_three, hx])
   linarith
 
-theorem endpoint_dist_q_gt_one (S : Suffix) (φ : ℝ)
+theorem zz6g (S : Suffix) (φ : ℝ)
     (hφ₁ : 2 * Real.pi / 3 ≤ φ) (hφ₂ : φ ≤ 5 * Real.pi / 3) :
     ∀ i, 1 ≤ i → 1 < dist (cis φ) (S.q i) := by
   intro i hi
-  have hxend := endpoint_x_bound hφ₁ hφ₂
+  have hxend := zz3u hφ₁ hφ₂
   have hxend' : (cis φ).re ≤ 1 / 2 := by simpa only [cis_re] using hxend
   by_cases h1 : i = 1
   · subst i
     have hqre : 3 / 2 ≤ (S.q 1).re := by
       rw [S.q_one_form]
       simp only [Complex.add_re, Complex.one_re, cis_re]
-      linarith [S.cos_rotated_ge_half 1]
+      linarith [S.zz15 1]
     by_contra! hd
     have hnorm : ‖S.q 1 - cis φ‖ ≤ 1 := by
       calc
@@ -3033,8 +3033,8 @@ theorem endpoint_dist_q_gt_one (S : Suffix) (φ : ℝ)
       have hqeq := hxeq.1
       rw [S.q_one_form, Complex.add_re, Complex.one_re, cis_re] at hqeq
       have hc : Real.cos (Real.pi / 3 + S.θ 1) = 1 / 2 := by linarith
-      exact theta_one_of_x_eq S hc
-    have hφ : φ = 5 * Real.pi / 3 := endpoint_angle_of_x_eq hφ₁ hφ₂ (by
+      exact zz8p S hc
+    have hφ : φ = 5 * Real.pi / 3 := zz6i hφ₁ hφ₂ (by
       simpa only [cis_re] using hxeq.2)
     have hyq : (S.q 1).im = Real.sqrt 3 / 2 := by
       rw [S.q_one_form, hθ]
@@ -3055,43 +3055,43 @@ theorem endpoint_dist_q_gt_one (S : Suffix) (φ : ℝ)
       nlinarith [hnorm, hnorm0]
     nlinarith [hsq, hy2, hnormsq, hdx_eq]
   · have hge : 2 ≤ i := by omega
-    have hp := S.p_re_gt_three_halves hge
-    have hrot := S.cos_rotated_ge_half i
+    have hp := S.zz29 hge
+    have hrot := S.zz15 i
     have hq : 2 < (S.q i).re := by
       simp only [Suffix.q, Complex.add_re]
       have hrot' : 1 / 2 ≤ (w * cis (S.θ i)).re := by
         rw [w, ← cis_add, cis_re]
-        exact S.cos_rotated_ge_half i
+        exact S.zz15 i
       linarith
     have hx : 1 < (S.q i).re - (cis φ).re := by
       linarith [hq, hxend']
     exact one_lt_dist_of_re hx
 
-theorem endpoint_dist_p_gt_one (S : Suffix) (φ : ℝ)
+theorem zz6h (S : Suffix) (φ : ℝ)
     (hφ₁ : 2 * Real.pi / 3 ≤ φ) (hφ₂ : φ ≤ 5 * Real.pi / 3) :
     ∀ i, 2 ≤ i → 1 < dist (cis φ) (S.p i) := by
   intro i hi
-  have hp := S.p_re_gt_three_halves hi
-  have hxend := endpoint_x_bound hφ₁ hφ₂
+  have hp := S.zz29 hi
+  have hxend := zz3u hφ₁ hφ₂
   have hxend' : (cis φ).re ≤ 1 / 2 := by simpa only [cis_re] using hxend
   apply one_lt_dist_of_re
   linarith [hp, hxend']
 
-theorem endpoint_dist_z_gt_one (S : Suffix) (φ : ℝ)
+theorem zz6f (S : Suffix) (φ : ℝ)
     (hφ₁ : 2 * Real.pi / 3 ≤ φ) (hφ₂ : φ ≤ 5 * Real.pi / 3) :
     ∀ i, 2 ≤ i → 1 < dist (cis φ) (S.z i) := by
   intro i hi
-  have hp := S.p_re_gt_three_halves hi
-  have hxend := endpoint_x_bound hφ₁ hφ₂
+  have hp := S.zz29 hi
+  have hxend := zz3u hφ₁ hφ₂
   have hxend' : (cis φ).re ≤ 1 / 2 := by simpa only [cis_re] using hxend
   have hz : 5 / 2 < (S.z i).re := by
     simp only [Suffix.z, Complex.add_re]
     have hr₁ : 1 / 2 ≤ (w * cis (S.θ i)).re := by
       rw [w, ← cis_add, cis_re]
-      exact S.cos_rotated_ge_half i
+      exact S.zz15 i
     have hr₂ : 1 / 2 ≤ (w * cis (S.θ (i + 1))).re := by
       rw [w, ← cis_add, cis_re]
-      exact S.cos_rotated_ge_half (i + 1)
+      exact S.zz15 (i + 1)
     linarith
   apply one_lt_dist_of_re
   linarith [hz, hxend']
@@ -3114,7 +3114,7 @@ theorem dist_frame (θ : ℝ) (c x y : ℂ) :
   change ‖Complex.exp (((-θ : ℝ) : ℂ) * Complex.I)‖ * ‖x - y‖ = ‖x - y‖
   rw [Complex.norm_exp_ofReal_mul_I, one_mul]
 
-private theorem heading_window (f : V → ℂ) (sep : ∀ {x y}, x ≠ y → 1 ≤ dist (f x) (f y))
+private theorem zz7n (f : V → ℂ) (sep : ∀ {x y}, x ≠ y → 1 ≤ dist (f x) (f y))
     (c a b d e x : V) (θ L M R : ℝ)
     (ha : cis (-θ) * (f a - f c) = cis (4 * Real.pi / 3 - M))
     (hb : cis (-θ) * (f b - f c) = cis (5 * Real.pi / 3))
@@ -3145,7 +3145,7 @@ private theorem heading_window (f : V → ℂ) (sep : ∀ {x y}, x ≠ y → 1 �
   rw [he] at h₄
   exact TipWindow.bounds hL hM hR hS h0 h2 h₁ h₂ h₃ h₄
 
-theorem extras_le_two (f : V → ℂ) (sep : ∀ {x y}, x ≠ y → 1 ≤ dist (f x) (f y))
+theorem zz8o (f : V → ℂ) (sep : ∀ {x y}, x ≠ y → 1 ≤ dist (f x) (f y))
     (c a b d e : V) (N : Finset V) (θ L M R : ℝ)
     (ha : cis (-θ) * (f a - f c) = cis (4 * Real.pi / 3 - M))
     (hb : cis (-θ) * (f b - f c) = cis (5 * Real.pi / 3))
@@ -3161,13 +3161,13 @@ theorem extras_le_two (f : V → ℂ) (sep : ∀ {x y}, x ≠ y → 1 ≤ dist (
         cis φ = cis (-θ) * (f x - f c) := by
     obtain ⟨hx₁, hx₂⟩ := Finset.mem_sdiff.mp hx
     have hne : x ≠ a ∧ x ≠ b ∧ x ≠ d ∧ x ≠ e := by simpa using hx₂
-    exact heading_window f sep c a b d e x θ L M R ha hb hd he hL hM hR hS (hN x hx₁) hne
+    exact zz7n f sep c a b d e x θ L M R ha hb hd he hL hM hR hS (hN x hx₁) hne
   by_contra! hgt
   obtain ⟨x, hx, y, hy, z, hz, hxy, hxz, hyz⟩ := Finset.two_lt_card.mp hgt
   obtain ⟨φ, hφ, hxφ⟩ := hheading hx
   obtain ⟨ψ, hψ, hyψ⟩ := hheading hy
   obtain ⟨ω, hω, hzω⟩ := hheading hz
-  apply TipWindow.not_three_separated (TipWindow.width_lt hS) hφ hψ hω
+  apply TipWindow.zz7x (TipWindow.width_lt hS) hφ hψ hω
   rw [hxφ, hyψ, hzω, dist_frame, dist_frame, dist_frame]
   exact ⟨sep hxy, sep hxz, sep hyz⟩
 
@@ -3186,12 +3186,12 @@ theorem first_pair (f : V → ℂ) (sep : ∀ {x y}, x ≠ y → 1 ≤ dist (f x
       ∃ hi lo : ℝ, Real.pi / 3 - R ≤ lo ∧ hi ≤ 2 * Real.pi / 3 + L ∧ Real.pi / 3 ≤ hi - lo ∧
         cis hi = cis (-θ) * (f r - f c) ∧ cis lo = cis (-θ) * (f s - f c) := by
   have hh (z : V) (hz : ‖f z - f c‖ = 1) (hzn : z ≠ a ∧ z ≠ b ∧ z ≠ d ∧ z ≠ e) :=
-    heading_window f sep c a b d e z θ L 0 R (by simpa using ha) hb (by simpa using hd)
+    zz7n f sep c a b d e z θ L 0 R (by simpa using ha) hb (by simpa using hd)
       (by simpa using he) hL (by norm_num) hR (by simpa using hS) hz hzn
   obtain ⟨u, hu, heu⟩ := hh x hx hxn
   obtain ⟨v, hv, hev⟩ := hh y hy hyn
   have hsep : 1 ≤ dist (cis u) (cis v) := by rw [heu, hev, dist_frame]; exact sep hxy
-  have hgap := TipWindow.pi_div_three_le_abs_sub hsep
+  have hgap := TipWindow.zz11 hsep
   by_cases huv : v ≤ u
   · rw [abs_of_nonneg (sub_nonneg.mpr huv)] at hgap
     exact ⟨x, y, Or.inl ⟨rfl, rfl⟩, u, v, by simpa using hv.1, hu.2, hgap, heu, hev⟩
@@ -3206,7 +3206,7 @@ open Real
 
 namespace Swanepoel.Charges
 
-lemma radius_bounds {a : ℝ} (ha : 0 ≤ a) (hb : a ≤ π / 3) :
+lemma zz35 {a : ℝ} (ha : 0 ≤ a) (hb : a ≤ π / 3) :
     1 ≤ 2 * cos a ∧ 2 * cos a ≤ 2 := by
   have h := Real.cos_le_cos_of_nonneg_of_le_pi ha (by linarith [Real.pi_pos]) hb
   rw [Real.cos_pi_div_three] at h
@@ -3239,7 +3239,7 @@ lemma one_side {a θ v : ℝ} (ha : 0 ≤ a) (hau : a ≤ π / 3) (hθ : 0 ≤ �
     (hv : 1 ≤ v) (hvu : v ≤ 2)
     (hsep : 1 ≤ (2*cos a)^2 + v^2 - 2*(2*cos a)*v*cos θ) :
     min a (π / 3 - a) ≤ θ := by
-  have rad := radius_bounds ha hau
+  have rad := zz35 ha hau
   have cp : 0 < cos a := by linarith [rad.1]
   by_cases hs : a ≤ π / 6
   · rw [min_eq_left (by linarith)]
@@ -3261,7 +3261,7 @@ lemma one_side {a θ v : ℝ} (ha : 0 ≤ a) (hau : a ≤ π / 3) (hθ : 0 ≤ �
       rw [Real.cos_sub, Real.cos_pi_div_three, Real.sin_pi_div_three]
       nlinarith only [hh, Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3)]
 
-lemma thirty_degree_factor (a b : ℝ) :
+lemma zz74 (a b : ℝ) :
     (2*cos a)^2 + (2*cos b)^2 - 2*(2*cos a)*(2*cos b)*cos (π/6) - 1 =
       (2*cos (a+b) - √3) * (2*cos (a-b) - √3) := by
   symm
@@ -3279,8 +3279,8 @@ lemma central_gap {a b θ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hau : a ≤ π/6
     (hbu : b ≤ π/6) (hsum : π/6 ≤ a+b) (hθ : 0 ≤ θ)
     (hsep : 1 ≤ (2*cos a)^2 + (2*cos b)^2 - 2*(2*cos a)*(2*cos b)*cos θ) :
     π/6 ≤ θ := by
-  have pa := (radius_bounds ha (show a ≤ π/3 by linarith [pi_pos])).1
-  have pb := (radius_bounds hb (show b ≤ π/3 by linarith [pi_pos])).1
+  have pa := (zz35 ha (show a ≤ π/3 by linarith [pi_pos])).1
+  have pb := (zz35 hb (show b ≤ π/3 by linarith [pi_pos])).1
   apply gap_of_test (by linarith) (by linarith) hθ (by linarith [pi_pos]) hsep
   have hplus := Real.cos_le_cos_of_nonneg_of_le_pi (by linarith [pi_pos])
     (by linarith [pi_pos]) hsum
@@ -3290,16 +3290,16 @@ lemma central_gap {a b θ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hau : a ≤ π/6
   rw [Real.cos_pi_div_six, Real.cos_abs] at hminus
   have ht := mul_nonpos_of_nonpos_of_nonneg (by linarith : 2*cos (a+b) - √3 ≤ 0)
     (by linarith : 0 ≤ 2*cos (a-b) - √3)
-  linarith only [thirty_degree_factor a b, ht]
+  linarith only [zz74 a b, ht]
 
-theorem seam_charges {a b θ l m r : ℝ}
+theorem zz3r {a b θ l m r : ℝ}
     (ha : 0 ≤ a) (hau : a ≤ π/3) (hb : 0 ≤ b) (hbu : b ≤ π/3) (hθ : 0 ≤ θ)
     (hl : 0 ≤ l) (hm : 0 ≤ m) (hr : 0 ≤ r)
     (hl' : π/3-2*a ≤ l) (hr' : π/3-2*b ≤ r) (hmid : m = a+θ+b-π/3)
     (hsep : 1 ≤ (2*cos a)^2 + (2*cos b)^2 - 2*(2*cos a)*(2*cos b)*cos θ) :
     b ≤ l+m ∧ a ≤ m+r ∧ π/3 ≤ l+2*m+r := by
-  have ra := radius_bounds ha hau
-  have rb := radius_bounds hb hbu
+  have ra := zz35 ha hau
+  have rb := zz35 hb hbu
   have hag := one_side ha hau hθ rb.1 rb.2 hsep
   have hbg := one_side hb hbu hθ ra.1 ra.2 (by linarith only [hsep])
   constructor
@@ -3330,7 +3330,7 @@ def A (hi : ℝ) : ℝ := (hi - π / 3) / 2
 
 def B (lo : ℝ) : ℝ := (2 * π / 3 - lo) / 2
 
-theorem heading_bounds {l m hi lo : ℝ} (hl : l ≤ π / 3) (hm : m ≤ π / 3)
+theorem zz7o {l m hi lo : ℝ} (hl : l ≤ π / 3) (hm : m ≤ π / 3)
     (hlo : π / 3 - m ≤ lo) (hhi : hi ≤ 2 * π / 3 + l) (hgap : π / 3 ≤ hi - lo) :
     0 ≤ A hi ∧ A hi ≤ π / 3 ∧ 0 ≤ B lo ∧ B lo ≤ π / 3 ∧
     π / 3 ≤ A hi + B lo ∧ π / 3 - 2 * B lo ≤ l ∧ π / 3 - 2 * A hi ≤ m := by
@@ -3340,7 +3340,7 @@ theorem heading_bounds {l m hi lo : ℝ} (hl : l ≤ π / 3) (hm : m ≤ π / 3)
 private theorem cis_im (t : ℝ) : (cis t).im = sin t :=
   Complex.exp_ofReal_mul_I_im t
 
-theorem normSq_radial_sub (u v α β : ℝ) :
+theorem zz8t (u v α β : ℝ) :
     Complex.normSq ((u : ℂ) * cis α - (v : ℂ) * cis β) =
       u ^ 2 + v ^ 2 - 2 * u * v * cos (α - β) := by
   simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im, Complex.mul_re,
@@ -3373,7 +3373,7 @@ private theorem right_bisector (lo : ℝ) :
     rightVector lo = ((2 * cos (B lo) : ℝ) : ℂ) * cis ((2 * π / 3 + lo) / 2) :=
   TipRayOrder.cis_add_cis _ _
 
-private theorem next_left_bisector (m hi : ℝ) :
+private theorem zz85 (m hi : ℝ) :
     nextLeftVector m hi = ((2 * cos (A hi) : ℝ) : ℂ) * cis (-m + (π / 3 + hi) / 2) := by
   have h := TipRayOrder.cis_add_cis (π / 3) hi
   have hA : (π / 3 - hi) / 2 = -A hi := by unfold A; ring
@@ -3390,7 +3390,7 @@ private theorem next_left_bisector (m hi : ℝ) :
       rw [← cis_add]
 
 theorem normalized_seam
-    (seam_charges : ∀ {a b θ l m r : ℝ},
+    (zz3r : ∀ {a b θ l m r : ℝ},
       0 ≤ a → a ≤ π / 3 → 0 ≤ b → b ≤ π / 3 → 0 ≤ θ →
       0 ≤ l → 0 ≤ m → 0 ≤ r → π / 3 - 2 * a ≤ l → π / 3 - 2 * b ≤ r →
       m = a + θ + b - π / 3 →
@@ -3404,18 +3404,18 @@ theorem normalized_seam
     (hgapNext : π / 3 ≤ hiNext - loNext)
     (hsep : 1 ≤ dist (rightVector lo) (nextLeftVector m hiNext)) :
     A hiNext ≤ l + m ∧ B lo ≤ m + r ∧ π / 3 ≤ l + 2 * m + r := by
-  obtain ⟨_, _, ha, hau, _, hal, _⟩ := heading_bounds hl' hm' hlo hhi hgap
-  obtain ⟨hb, hbu, _, _, _, _, hbr⟩ := heading_bounds hm' hr' hloNext hhiNext hgapNext
+  obtain ⟨_, _, ha, hau, _, hal, _⟩ := zz7o hl' hm' hlo hhi hgap
+  obtain ⟨hb, hbu, _, _, _, _, hbr⟩ := zz7o hm' hr' hloNext hhiNext hgapNext
   let θ := (2 * π / 3 + lo) / 2 - (-m + (π / 3 + hiNext) / 2)
   have hθ : 0 ≤ θ := sub_nonneg.mpr (TipRayOrder.seam_ray_order hlo hhiNext)
   have hmid : m = B lo + θ + A hiNext - π / 3 := by dsimp [A, B, θ]; ring
   have hsq : 1 ≤ dist (rightVector lo) (nextLeftVector m hiNext) ^ 2 := by
     nlinarith only [hsep, sq_nonneg (dist (rightVector lo) (nextLeftVector m hiNext) - 1)]
-  rw [right_bisector, next_left_bisector, dist_eq_norm, Complex.sq_norm, normSq_radial_sub] at hsq
-  exact seam_charges ha hau hb hbu hθ hl hm hr hal hbr hmid hsq
+  rw [right_bisector, zz85, dist_eq_norm, Complex.sq_norm, zz8t] at hsq
+  exact zz3r ha hau hb hbu hθ hl hm hr hal hbr hmid hsq
 
-theorem two_triples_impossible
-    (seam_charges : ∀ {a b θ l m r : ℝ},
+theorem zz66
+    (zz3r : ∀ {a b θ l m r : ℝ},
       0 ≤ a → a ≤ π / 3 → 0 ≤ b → b ≤ π / 3 → 0 ≤ θ →
       0 ≤ l → 0 ≤ m → 0 ≤ r → π / 3 - 2 * a ≤ l → π / 3 - 2 * b ≤ r →
       m = a + θ + b - π / 3 →
@@ -3437,7 +3437,7 @@ theorem two_triples_impossible
       A (hi (i + 1)) ≤ τ i + τ (i + 1) ∧
       B (lo i) ≤ τ (i + 1) + τ (i + 2) ∧
       π / 3 ≤ τ i + 2 * τ (i + 1) + τ (i + 2) :=
-    normalized_seam (@seam_charges) (hn i (by omega)) (hn (i + 1) (by omega))
+    normalized_seam (@zz3r) (hn i (by omega)) (hn (i + 1) (by omega))
       (hn (i + 2) (by omega)) (hu i (by omega)) (hu (i + 1) (by omega))
       (hu (i + 2) (by omega)) (hlo i (by omega)) (hhi i (by omega)) (hgap i (by omega))
       (hlo (i + 1) (by omega)) (hhi (i + 1) (by omega)) (hgap (i + 1) (by omega))
@@ -3490,7 +3490,7 @@ private theorem norm_w : ‖TipIndependence.w‖ = 1 := by
   change ‖ChainStep.cis (Real.pi / 3)‖ = 1
   simp [ChainStep.cis, Complex.norm_exp, Complex.mul_re]
 
-private theorem norm_one_sub_w : ‖1 - TipIndependence.w‖ = 1 := by
+private theorem zz7m : ‖1 - TipIndependence.w‖ = 1 := by
   change ‖1 - ChainStep.w‖ = 1
   rw [ChainStep.one_sub_w]
   simp [ChainStep.cis, Complex.norm_exp, Complex.mul_re]
@@ -3518,30 +3518,30 @@ theorem q_ne_next (i : ℕ) : A.q i ≠ A.q (i + 1) := by
 theorem q_unit_left (i : ℕ) : ‖A.q i - A.p i‖ = 1 := by
   rw [Arc.q, add_sub_cancel_left, norm_mul, norm_w, A.unit i, one_mul]
 
-theorem q_unit_right (i : ℕ) : ‖A.q i - A.p (i + 1)‖ = 1 := by
+theorem zz3s (i : ℕ) : ‖A.q i - A.p (i + 1)‖ = 1 := by
   have h : A.p (i + 1) - A.q i = (1 - w) * A.h i := by
     unfold Arc.q
     linear_combination A.step i
-  rw [norm_sub_rev, h, norm_mul, norm_one_sub_w, A.unit i, one_mul]
+  rw [norm_sub_rev, h, norm_mul, zz7m, A.unit i, one_mul]
 
 theorem z_unit_left (i : ℕ) : ‖A.z i - A.q i‖ = 1 := by
   have h : A.z i - A.q i = w * A.h (i + 1) := by simp [Arc.z, Arc.q, mul_add, add_assoc]
   rw [h, norm_mul, norm_w, A.unit (i + 1), one_mul]
 
-theorem z_unit_right (i : ℕ) : ‖A.z i - A.q (i + 1)‖ = 1 := by
+theorem zz71 (i : ℕ) : ‖A.z i - A.q (i + 1)‖ = 1 := by
   have h : A.z i - A.q (i + 1) = A.q i - A.p (i + 1) := by
-    rw [A.z_eq_q_add_q_sub_p i]
+    rw [A.zz4p i]
     ring
-  rw [h, q_unit_right A i]
+  rw [h, zz3s A i]
 
 theorem matched_eq_tip (i : ℕ) {s r : ℂ} (he : s = r) (hs : s ≠ A.p (i + 1))
     (hl : ‖s - A.q i‖ = 1) (hr : ‖r - A.q (i + 1)‖ = 1) : s = A.z i := by
-  have h := common_neighbors_sum (q_ne_next A i) hs hl (he.symm ▸ hr)
-    (flip_unit (q_unit_right A i)) (flip_unit (q_unit_left A (i + 1)))
-  rw [A.z_eq_q_add_q_sub_p i]
+  have h := zz2c (q_ne_next A i) hs hl (he.symm ▸ hr)
+    (flip_unit (zz3s A i)) (flip_unit (q_unit_left A (i + 1)))
+  rw [A.zz4p i]
   linear_combination h
 
-private theorem headings_add_ne_zero (i : ℕ) : A.h i + A.h (i + 1) ≠ 0 := by
+private theorem zz3w (i : ℕ) : A.h i + A.h (i + 1) ≠ 0 := by
   intro he
   have hr := congrArg Complex.re he
   simp only [Complex.add_re, Complex.zero_re] at hr
@@ -3556,7 +3556,7 @@ private theorem z_ne_p_left (i : ℕ) : A.z i ≠ A.p i := by
   · have h := norm_w
     rw [hw] at h
     norm_num at h
-  · exact headings_add_ne_zero A i hh
+  · exact zz3w A i hh
 
 private theorem z_ne_p_right (i : ℕ) : A.z i ≠ A.p (i + 2) := by
   intro he
@@ -3564,43 +3564,43 @@ private theorem z_ne_p_right (i : ℕ) : A.z i ≠ A.p (i + 2) := by
   have hz : (1 - w) * (A.h i + A.h (i + 1)) = 0 := by
     linear_combination -he - A.step i - A.step (i + 1)
   rcases mul_eq_zero.mp hz with hw | hh
-  · have h := norm_one_sub_w
+  · have h := zz7m
     rw [hw] at h
     norm_num [hw] at h
-  · exact headings_add_ne_zero A i hh
+  · exact zz3w A i hh
 
-private theorem no_third_common_neighbor {a b x y z : ℂ}
+private theorem zz2s {a b x y z : ℂ}
     (hab : a ≠ b) (hxy : x ≠ y) (hzx : z ≠ x) (hzy : z ≠ y)
     (hxa : ‖x - a‖ = 1) (hxb : ‖x - b‖ = 1)
     (hya : ‖y - a‖ = 1) (hyb : ‖y - b‖ = 1)
     (hza : ‖z - a‖ = 1) (hzb : ‖z - b‖ = 1) : False :=
-  (common_neighbor_eq_or_eq hab hxy hxa hxb hya hyb hza hzb).elim hzx hzy
+  (zz5k hab hxy hxa hxb hya hyb hza hzb).elim hzx hzy
 
-theorem middle_tip_ne_outer_q (i : ℕ) :
+theorem zz6q (i : ℕ) :
     A.z (i + 1) ≠ A.q i ∧ A.z (i + 1) ≠ A.q (i + 3) :=
   ⟨A.z_ne_q_prev i, A.z_ne_q_after (i + 1)⟩
 
-theorem middle_tip_nonadjacent_outer_q (i : ℕ) :
+theorem zz3h (i : ℕ) :
     ‖A.z (i + 1) - A.q i‖ ≠ 1 ∧ ‖A.z (i + 1) - A.q (i + 3)‖ ≠ 1 := by
   constructor
   · intro h
     have hzp : A.z i ≠ A.p (i + 1) := by
       intro he
-      have hd := A.dist_z_p_middle i
+      have hd := A.zz4j i
       norm_num [he] at hd
-    exact no_third_common_neighbor (q_ne_next A i) hzp (A.z_ne_next i).symm
-      (z_ne_p_left A (i + 1)) (z_unit_left A i) (z_unit_right A i)
-      (flip_unit (q_unit_right A i)) (flip_unit (q_unit_left A (i + 1)))
+    exact zz2s (q_ne_next A i) hzp (A.z_ne_next i).symm
+      (z_ne_p_left A (i + 1)) (z_unit_left A i) (zz71 A i)
+      (flip_unit (zz3s A i)) (flip_unit (q_unit_left A (i + 1)))
       h (z_unit_left A (i + 1))
   · intro h
     have hzp : A.z (i + 2) ≠ A.p (i + 3) := by
       intro he
-      have hd := A.dist_z_p_middle (i + 2)
+      have hd := A.zz4j (i + 2)
       norm_num [he] at hd
-    exact no_third_common_neighbor (q_ne_next A (i + 2)) hzp (A.z_ne_next (i + 1))
-      (z_ne_p_right A (i + 1)) (z_unit_left A (i + 2)) (z_unit_right A (i + 2))
-      (flip_unit (q_unit_right A (i + 2))) (flip_unit (q_unit_left A (i + 3)))
-      (z_unit_right A (i + 1)) h
+    exact zz2s (q_ne_next A (i + 2)) hzp (A.z_ne_next (i + 1))
+      (z_ne_p_right A (i + 1)) (z_unit_left A (i + 2)) (zz71 A (i + 2))
+      (flip_unit (zz3s A (i + 2))) (flip_unit (q_unit_left A (i + 3)))
+      (zz71 A (i + 1)) h
 
 theorem standard_neighbors_nodup (i : ℕ) :
     [A.p i, A.p (i + 2), A.q i, A.q (i + 1)].Nodup := by
@@ -3619,7 +3619,7 @@ theorem standard_neighbors_nodup (i : ℕ) :
     simp only [Arc.q, Complex.add_re] at hr
     linarith only [hr, root_pos, step_re A i, step_re A (i + 1), split_re A i,
       A.heading_re (i + 1), A.right_re i]
-  simp [hpp, hpq, hqp, contact_ne (q_unit_left A i), contact_ne (q_unit_right A (i + 1)),
+  simp [hpp, hpq, hqp, contact_ne (q_unit_left A i), contact_ne (zz3s A (i + 1)),
     q_ne_next A i]
 
 end
@@ -3671,7 +3671,7 @@ def IndependentExtension (E : V → V → Prop) (C : Finset V) (L : List V) : Pr
   L.Nodup ∧ Disjoint C L.toFinset ∧
     (↑(C ∪ L.toFinset) : Set V).Pairwise (fun x y => ¬ E x y)
 
-theorem independentExtension_of_far {E : V → V → Prop} (hE : Symmetric E)
+theorem zz1v {E : V → V → Prop} (hE : Symmetric E)
     {C : Finset V} {L : List V} (hC : (C : Set V).Pairwise (fun x y => ¬ E x y))
     (hL : L.Pairwise (Far E)) (hcross : ∀ x ∈ C, ∀ y ∈ L, Far E x y) :
     IndependentExtension E C L := by
@@ -3697,7 +3697,7 @@ structure BaseSeparation (f : V → ℂ) (p q : ℕ → V) (pNeg : V) (n : ℕ) 
 
 variable {E : V → V → Prop} {f : V → ℂ} {p q : ℕ → V} {pNeg : V} {n : ℕ}
 
-private theorem prefix_independent (hE : Symmetric E)
+private theorem zz4r (hE : Symmetric E)
     (hunit : ∀ {x y}, E x y → dist (f x) (f y) = 1)
     (B : BaseSeparation f p q pNeg n) {i : ℕ} (hi : i ≤ n)
     (hchord : i % 2 = 0 → Far E pNeg (p 1)) :
@@ -3718,7 +3718,7 @@ private theorem prefix_independent (hE : Symmetric E)
     · exact (far_of_dist (B.pp j k (by omega) (by omega)) hunit).2
     · exact ((far_of_dist (B.pp k j (by omega) (by omega)) hunit).reverse hE).2
 
-private theorem prefix_far_p
+private theorem zz73
     (B : BaseSeparation f p q pNeg n)
     (hunit : ∀ {x y}, E x y → dist (f x) (f y) = 1)
     {i k : ℕ} (hi : 1 ≤ i)
@@ -3728,7 +3728,7 @@ private theorem prefix_far_p
   · exact far_of_dist (B.neg_p k (by omega) hkn) hunit
   · exact far_of_dist (B.pp j k (by omega) hkn) hunit
 
-private theorem prefix_far_q (hE : Symmetric E)
+private theorem zz72 (hE : Symmetric E)
     (B : BaseSeparation f p q pNeg n)
     (hunit : ∀ {x y}, E x y → dist (f x) (f y) = 1)
     {i k : ℕ} (hi : 1 ≤ i)
@@ -3741,13 +3741,13 @@ private theorem prefix_far_q (hE : Symmetric E)
     · simpa only [hjk] using far_of_dist (B.qp_succ j (by omega)) hunit
     · exact far_of_dist (B.qp_before k j (by omega) hkn) hunit
 
-theorem lemma8_layer_independent (hE : Symmetric E)
+theorem zz5d (hE : Symmetric E)
     (hunit : ∀ {x y}, E x y → dist (f x) (f y) = 1)
     (B : BaseSeparation f p q pNeg n) {i : ℕ} (hi : 1 ≤ i) (hn : i + 2 ≤ n)
     (hchord : i % 2 = 0 → Far E pNeg (p 1)) :
     IndependentExtension E (layerPrefix p pNeg i) [p (i + 2), q i] := by
   have hpq := (far_of_dist (B.qp_two_after i hn) hunit).reverse hE
-  apply independentExtension_of_far hE (prefix_independent hE hunit B (by omega) hchord)
+  apply zz1v hE (zz4r hE hunit B (by omega) hchord)
   · apply List.pairwise_cons.mpr
     constructor
     · intro x hx
@@ -3758,8 +3758,8 @@ theorem lemma8_layer_independent (hE : Symmetric E)
   · intro x hx y hy
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
     rcases hy with rfl | rfl
-    · exact prefix_far_p B hunit (i := i) (k := i + 2) hi (by omega) hn hx
-    · exact prefix_far_q hE B hunit (i := i) (k := i) hi le_rfl (by omega) hx
+    · exact zz73 B hunit (i := i) (k := i + 2) hi (by omega) hn hx
+    · exact zz72 hE B hunit (i := i) (k := i) hi le_rfl (by omega) hx
 
 structure Lemma9TipSeparation (f : V → ℂ) (p q : ℕ → V) (pNeg : V)
     (n a : ℕ) (z : V) : Prop where
@@ -3770,7 +3770,7 @@ structure Lemma9TipSeparation (f : V → ℂ) (p q : ℕ → V) (pNeg : V)
   zp_middle : 1 < dist (f z) (f (p (a + 2)))
   neg_z : 1 < dist (f pNeg) (f z)
 
-theorem lemma9_layer_independent (hE : Symmetric E)
+theorem zz5c (hE : Symmetric E)
     (hunit : ∀ {x y}, E x y → dist (f x) (f y) = 1)
     (B : BaseSeparation f p q pNeg n)
     {a : ℕ} {z : V} (T : Lemma9TipSeparation f p q pNeg n a z)
@@ -3792,7 +3792,7 @@ theorem lemma9_layer_independent (hE : Symmetric E)
     far_of_dist (B.qp_two_after (a + 3) (by omega)) hunit
   have h35 := hznext.reverse hE
   have h45 := (far_of_dist T.zp_after hunit).reverse hE
-  apply independentExtension_of_far hE (prefix_independent hE hunit B (by omega) hchord)
+  apply zz1v hE (zz4r hE hunit B (by omega) hchord)
   · apply List.pairwise_cons.mpr
     constructor
     · intro x hx
@@ -3830,10 +3830,10 @@ theorem lemma9_layer_independent (hE : Symmetric E)
   · intro x hx y hy
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
     rcases hy with rfl | rfl | rfl | rfl | rfl
-    · exact prefix_far_q hE B hunit (i := a) (k := a) ha le_rfl (by omega) hx
-    · exact prefix_far_p B hunit (i := a) (k := a + 2) ha (by omega) (by omega) hx
-    · exact prefix_far_q hE B hunit (i := a) (k := a + 3) ha (by omega) (by omega) hx
-    · exact prefix_far_p B hunit (i := a) (k := a + 5) ha (by omega) hn hx
+    · exact zz72 hE B hunit (i := a) (k := a) ha le_rfl (by omega) hx
+    · exact zz73 B hunit (i := a) (k := a + 2) ha (by omega) (by omega) hx
+    · exact zz72 hE B hunit (i := a) (k := a + 3) ha (by omega) (by omega) hx
+    · exact zz73 B hunit (i := a) (k := a + 5) ha (by omega) hn hx
     · rcases mem_layerPrefix.mp hx with ⟨_, rfl⟩ | ⟨k, hk, _, rfl⟩
       · exact far_of_dist T.neg_z hunit
       · exact (far_of_dist (T.zp_before k (by omega)) hunit).reverse hE
@@ -3896,7 +3896,7 @@ theorem firstLayerPair {V : Type*} [DecidableEq V]
     · exact Finset.mem_union.mpr (Or.inr (Finset.mem_sdiff.mpr ⟨hx, ho⟩))
   have hmore : 1 < extra.card := by
     by_contra! hsmall
-    exact lemma8_layer_contradiction X E N p q C U extra i hi hi' hC hU hprefix
+    exact zz4m X E N p q C U extra i hi hi' hC hU hprefix
       hdistinct hdisjoint hX hind hN hp hq hdeg hp' hq' split hsmall hexpand
   obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp hmore
   have hprev : f (p (i - 1)) = f (p i) - cis (θ + L) := eq_sub_of_add_eq hstepPrev
@@ -3912,7 +3912,7 @@ theorem firstLayerPair {V : Type*} [DecidableEq V]
       ((2 * Real.cos (Real.pi / 3 - R / 2) : ℝ) : ℂ) * cis (-R / 2) := by
     rw [htipNext, hstep, htip]; exact he
   have htwo : extra.card ≤ 2 :=
-    LayerWindows.extras_le_two f sep (q i) (p i) (p (i + 1)) (q (i - 1)) (q (i + 1))
+    LayerWindows.zz8o f sep (q i) (p i) (p (i + 1)) (q (i - 1)) (q (i + 1))
       (N (q i)) θ L 0 R (by simpa only [sub_zero] using ha') hb'
       (by simpa only [add_zero, sub_zero] using hd') (by simpa only [zero_add] using he')
       hL le_rfl hR (by simpa only [add_zero] using hturn) hunit
@@ -3976,8 +3976,8 @@ theorem z_eq {i : ℕ} (hi : i + 1 ≤ m)
     (hp : ∀ j ≤ m + 1, C.p j = F (p j))
     (hz : F (z i) = TipCoordinates.z (C.p i) (C.h i) (C.h (i + 1))) :
     f C F (z i) = TipCoordinates.z (f C F (p i)) (cis (C.θ i)) (cis (C.θ (i + 1))) := by
-  have h₀ := C.rotate_heading 0 (show i ≤ m by omega)
-  have h₁ := C.rotate_heading 0 hi
+  have h₀ := C.zz1s 0 (show i ≤ m by omega)
+  have h₁ := C.zz1s 0 hi
   simp only [zero_add] at h₀ h₁
   rw [← h₀, ← h₁]
   simp only [f, hz, ← hp i (by omega), TipCoordinates.z, ArcHeading.Chain.frame]
@@ -3987,7 +3987,7 @@ def horizontalPath (D : ArcHeading.Chain m) : ℕ → ℂ
   | 0 => 0
   | i + 1 => horizontalPath D i + cis (D.θ i)
 
-theorem horizontalPath_eq {i : ℕ} (hi : i ≤ m + 1) :
+theorem zz8u {i : ℕ} (hi : i ≤ m + 1) :
     horizontalPath C i = C.frame 0 (C.p i) := by
   induction i with
   | zero => simp [horizontalPath]
@@ -4014,7 +4014,7 @@ def suffix : NearTip.Suffix where
 theorem suffix_p (hp : ∀ j ≤ m + 1, C.p j = F (p j)) {i : ℕ} (hi : i ≤ m + 1) :
     (suffix C).p i = f C F (p i) := by
   change horizontalPath C i = C.frame 0 (F (p i))
-  rw [horizontalPath_eq C hi, hp i hi]
+  rw [zz8u C hi, hp i hi]
 
 theorem suffix_q (hp : ∀ j ≤ m + 1, C.p j = F (p j)) (hq : ∀ j ≤ m, C.q j = F (q j))
     {i : ℕ} (hi : i ≤ m) : (suffix C).q i = f C F (q i) := by
@@ -4052,15 +4052,15 @@ theorem baseSeparation {n : ℕ} (hn : n ≤ m)
       dist_f] using (suffix C).dist_q_succ_p k
   · intro j hj
     simpa only [suffix_q C F hp hq (i := j) (by omega), suffix_p C F hp (i := j + 2) (by omega),
-      dist_f] using (suffix C).dist_q_p_two_after j
+      dist_f] using (suffix C).zz8f j
   · intro j hj hjn
     simpa only [← hneg, suffix_p C F hp (i := j) (by omega), dist_f] using
-      (suffix C).endpoint_dist_p_gt_one φ hφ₁ hφ₂ j hj
+      (suffix C).zz6h φ hφ₁ hφ₂ j hj
   · intro j hj hjn
     simpa only [← hneg, suffix_q C F hp hq (i := j) (by omega), dist_f] using
-      (suffix C).endpoint_dist_q_gt_one φ hφ₁ hφ₂ j hj
+      (suffix C).zz6g φ hφ₁ hφ₂ j hj
 
-private theorem rotate_horizontalPath (i : ℕ) :
+private theorem zz6m (i : ℕ) :
     cis C.center * horizontalPath C i = C.toArc.p i := by
   change cis C.center * horizontalPath C i = C.centeredPath i
   induction i with
@@ -4071,7 +4071,7 @@ private theorem rotate_horizontalPath (i : ℕ) :
 private theorem rotate_z (i : ℕ) : cis C.center * (suffix C).z i = C.toArc.z i := by
   change cis C.center * (horizontalPath C i + w * cis (C.θ i) + w * cis (C.θ (i + 1))) =
     C.toArc.p i + w * (cis (C.angle i) + cis (C.angle (i + 1)))
-  rw [← rotate_horizontalPath C i]
+  rw [← zz6m C i]
   simp only [ArcHeading.Chain.angle, cis_add]
   ring
 
@@ -4117,10 +4117,10 @@ private theorem idealTipBounds {n a : ℕ} (ha : 1 ≤ a) (han : a + 5 ≤ n) (h
   · simpa only [hzc, hpc (a + 5) (by omega), dist_rotate] using
       C.toArc.dist_z_p_after (j := a + 1) (k := a + 5) (by omega)
   · simpa only [hzc, hpc (a + 2) (by omega), dist_rotate] using
-      C.toArc.dist_z_p_middle (a + 1)
+      C.toArc.zz4j (a + 1)
   · have hcap : 2 ≤ a + 1 := by omega
     simpa only [← hneg, hzc] using
-      (suffix C).endpoint_dist_z_gt_one φ hφ₁ hφ₂ (a + 1) hcap
+      (suffix C).zz6f φ hφ₁ hφ₂ (a + 1) hcap
 
 theorem layer9TipBounds {n a : ℕ} (ha : 1 ≤ a) (han : a + 5 ≤ n) (hn : n ≤ m)
     (hp : ∀ j ≤ m + 1, C.p j = F (p j)) (hq : ∀ j ≤ m, C.q j = F (q j))
@@ -4150,7 +4150,7 @@ open Swanepoel.ChainStep
 
 open scoped Classical in
 
-theorem lemma9_of_three_matched_seams {V : Type*} [DecidableEq V]
+theorem zz3n {V : Type*} [DecidableEq V]
     (X : Finset V) (E : V → V → Prop) (f : V → ℂ)
     (p q r s z : ℕ → V) (C U : Finset V) (a : ℕ) (ha : 2 ≤ a) (ha' : a ≤ 5)
     (sep : ∀ {x y}, x ≠ y → 1 ≤ dist (f x) (f y))
@@ -4196,10 +4196,10 @@ theorem lemma9_of_three_matched_seams {V : Type*} [DecidableEq V]
     (hz (a + 1) (by omega) (by omega))
   have hzc := (congrArg f (hvertex (a + 2) (by omega) le_rfl)).symm.trans
     (hz (a + 2) (by omega) le_rfl)
-  have hobstacles := TipCoordinates.matchedSecondLayer (θ (a + 1)) (τ (a + 1)) (τ (a + 2))
+  have hobstacles := TipCoordinates.zz88 (θ (a + 1)) (τ (a + 1)) (τ (a + 2))
     (τ (a + 3)) (f (p (a + 1)))
   have hextra : extra.card ≤ 2 := by
-    apply LayerWindows.extras_le_two f sep (s (a + 1)) (q (a + 1)) (q (a + 2)) (s a)
+    apply LayerWindows.zz8o f sep (s (a + 1)) (q (a + 1)) (q (a + 2)) (s a)
       (s (a + 2)) (N (s (a + 1))) (θ (a + 1)) (τ (a + 1)) (τ (a + 2)) (τ (a + 3))
     · simpa only [hq (a + 1) le_rfl (by omega), hzb, hmiddle] using hobstacles.1
     · simpa only [hq (a + 2) (by omega) le_rfl, hzb, hmiddle, hpRight] using hobstacles.2.1
@@ -4216,7 +4216,7 @@ theorem lemma9_of_three_matched_seams {V : Type*} [DecidableEq V]
   have hzs := hvertex (a + 1) (by omega) (by omega)
   rw [hzs] at hind hX
   obtain ⟨hdistinct, hdisjoint, hind⟩ := hind
-  refine lemma9_layer_contradiction X E N p q r s C U extra a (by omega) ha' hC hU hprefix
+  refine zz4l X E N p q r s C U extra a (by omega) ha' hC hU hprefix
     hdistinct hdisjoint hX hind ?_ hpU hqU ?_ ?_ ?_ ?_ ?_ hextra hexpand
   · intro y _ x hx he
     exact Finset.mem_filter.mpr ⟨hx, he⟩
@@ -4294,7 +4294,7 @@ private theorem seam_distance (f : V → ℂ) (p q r s : ℕ → V) (θ τ hi lo
           _ = _ := by rw [h2]; ring
   rw [← hleft, ← hright, LayerWindows.dist_frame]
 
-private theorem turn_sum_subset {m : ℕ} (τ : ℕ → ℝ)
+private theorem zz34 {m : ℕ} (τ : ℕ → ℝ)
     (hn : ∀ i < m, 0 ≤ τ (i + 1)) {a t : ℕ} (ht : a + t ≤ m) :
     (∑ i ∈ Finset.range t, τ (a + i + 1)) ≤ ArcHeading.turnSum τ m := by
   let e : ℕ ↪ ℕ := ⟨fun i => a + i, fun _ _ h => Nat.add_left_cancel h⟩
@@ -4310,7 +4310,7 @@ private theorem turn_sum_subset {m : ℕ} (τ : ℕ → ℝ)
   · intro i hi _
     exact hn i (Finset.mem_range.mp hi)
 
-theorem exists_matched_triple (f : V → ℂ) (p q r s : ℕ → V) (θ τ hi lo : ℕ → ℝ)
+theorem zz6s (f : V → ℂ) (p q r s : ℕ → V) (θ τ hi lo : ℕ → ℝ)
     (sep : ∀ {x y}, x ≠ y → 1 ≤ dist (f x) (f y))
     (hstep : ∀ i < 9, f (p (i + 1)) - f (p i) = cis (θ i))
     (hq : ∀ i < 9, f (q i) = f (p i) + w * cis (θ i))
@@ -4325,7 +4325,7 @@ theorem exists_matched_triple (f : V → ℂ) (p q r s : ℕ → V) (θ τ hi lo
       s (a + 2) = r (a + 3) := by
   classical
   by_contra h
-  have ht' := (turn_sum_subset τ hn (a := 1) (t := 8) (by decide)).trans_lt ht
+  have ht' := (zz34 τ hn (a := 1) (t := 8) (by decide)).trans_lt ht
   have first : ∃ i < 3, s (2 + i) ≠ r (2 + (i + 1)) := by
     by_contra! hc
     exact h ⟨2, Or.inl rfl, hc 0 (by decide), hc 1 (by decide), hc 2 (by decide)⟩
@@ -4333,7 +4333,7 @@ theorem exists_matched_triple (f : V → ℂ) (p q r s : ℕ → V) (θ τ hi lo
     by_contra! hc
     exact h ⟨5, Or.inr rfl, hc 3 (by decide) (by decide), hc 4 (by decide) (by decide),
       hc 5 (by decide) (by decide)⟩
-  refine SeamHeading.two_triples_impossible (@Charges.seam_charges) (fun i => τ (2 + i))
+  refine SeamHeading.zz66 (@Charges.zz3r) (fun i => τ (2 + i))
     (fun i => hi (2 + i)) (fun i => lo (2 + i))
     (fun i => s (2 + i) ≠ r (2 + (i + 1))) ?_ ?_ ?_ ?_ ?_ ?_ first last
   · intro i hi
@@ -4364,7 +4364,7 @@ private theorem frame_norm (x y : ℂ) :
     ‖C.frame C.center x - C.frame C.center y‖ = ‖x - y‖ := by
   simpa only [dist_eq_norm] using C.dist_frame C.center x y
 
-private theorem frame_injective : Function.Injective (C.frame C.center) := by
+private theorem zz6x : Function.Injective (C.frame C.center) := by
   intro x y h
   apply dist_eq_zero.mp
   rw [← C.dist_frame C.center x y, h, dist_self]
@@ -4376,7 +4376,7 @@ private theorem arc_tip {i : ℕ} (hi : i + 1 ≤ m) :
   rw [C.arc_p (show i ≤ m + 1 by omega)]
   change C.frame C.center (C.p i) + ChainStep.w * (ChainStep.cis (C.center + C.θ i) +
     ChainStep.cis (C.center + C.θ (i + 1))) = _
-  rw [← C.rotate_heading C.center (show i ≤ m by omega), ← C.rotate_heading C.center hi]
+  rw [← C.zz1s C.center (show i ≤ m by omega), ← C.zz1s C.center hi]
   unfold TipCoordinates.z ArcHeading.Chain.frame
   ring
 
@@ -4390,17 +4390,17 @@ theorem matched_eq_tip {i : ℕ} (hi : i + 1 ≤ m)
     (hp : ∀ j ≤ m + 1, C.p j = F (p j)) (hq : ∀ j ≤ m, C.q j = F (q j))
     {s t : V} (H : SeamMatch F p q i s t) :
     F s = TipCoordinates.z (C.p i) (C.h i) (C.h (i + 1)) := by
-  apply frame_injective C
+  apply zz6x C
   rw [← arc_tip C hi]
   refine MatchedTips.matched_eq_tip C.toArc i (congrArg (C.frame C.center) H.eq_image) ?_ ?_ ?_
   · rw [C.arc_p (show i + 1 ≤ m + 1 by omega), hp _ (by omega)]
-    exact fun h => H.ne_contact (frame_injective C h)
+    exact fun h => H.ne_contact (zz6x C h)
   · rw [C.arc_q (show i ≤ m by omega), hq _ (by omega), frame_norm]
     exact H.left_unit
   · rw [C.arc_q hi, hq _ hi, frame_norm]
     exact H.right_unit
 
-theorem middle_far_outer_q {i : ℕ} (hi : i + 3 ≤ m)
+theorem zz87 {i : ℕ} (hi : i + 3 ≤ m)
     (hp : ∀ j ≤ m + 1, C.p j = F (p j)) (hq : ∀ j ≤ m, C.q j = F (q j))
     {s t : V} (H : SeamMatch F p q (i + 1) s t) {E : V → V → Prop}
     (hE : ∀ ⦃x y⦄, E x y → ‖F x - F y‖ = 1) :
@@ -4410,8 +4410,8 @@ theorem middle_far_outer_q {i : ℕ} (hi : i + 3 ≤ m)
     rw [arc_tip C (show i + 1 + 1 ≤ m by omega), ← hz]
   have hqc (j : ℕ) (hj : j ≤ m) : C.toArc.q j = C.frame C.center (F (q j)) := by
     rw [C.arc_q hj, hq j hj]
-  have hn := MatchedTips.middle_tip_ne_outer_q C.toArc i
-  have hu := MatchedTips.middle_tip_nonadjacent_outer_q C.toArc i
+  have hn := MatchedTips.zz6q C.toArc i
+  have hu := MatchedTips.zz3h C.toArc i
   have far (j : ℕ) (hj : j ≤ m) (hne : C.toArc.z (i + 1) ≠ C.toArc.q j)
       (hunit : ‖C.toArc.z (i + 1) - C.toArc.q j‖ ≠ 1) : LayerIndependent.Far E s (q j) := by
     rw [hzc, hqc j hj] at hne hunit
@@ -4516,7 +4516,7 @@ private theorem gentle_arc_false [Fintype V] (C : ArcHeading.Chain 12) (F : V �
     · exact fun j hj => hneg j (by omega)
   have hpcard (i : ℕ) (hi : 1 ≤ i) (hi' : i ≤ 8) : (U i).card ≤ 3 * (P i).card := by
     rw [hcard i hi']
-    apply layerPrefix_biUnion_card N p q pNeg i (by omega)
+    apply zz5e N p q pNeg i (by omega)
     · intro j hj
       by_cases hz : j = 0
       · simpa only [hz] using hzero.le.trans (by decide : 3 ≤ 4)
@@ -4539,7 +4539,7 @@ private theorem gentle_arc_false [Fintype V] (C : ArcHeading.Chain 12) (F : V �
       (he : E y x) : x ∈ U i := Finset.mem_biUnion.mpr ⟨y, hy, hN _ _ he⟩
   have hpu (i : ℕ) (hi : 1 ≤ i) (hi' : i ≤ 8) : p i ∈ U i ∧ q (i - 1) ∈ U i := by
     have he : i - 1 + 1 = i := by omega
-    apply layerPrefix_boundary (by omega)
+    apply zz7d (by omega)
     exact ⟨hN _ _ (by simpa only [he] using hedge (i - 1) (by omega)),
       hN _ _ (htip (i - 1) (by omega)).1⟩
   have hstep (i : ℕ) (hi : i ≤ 12) : f (p (i + 1)) - f (p i) = cis (C.θ i) :=
@@ -4548,12 +4548,12 @@ private theorem gentle_arc_false [Fintype V] (C : ArcHeading.Chain 12) (F : V �
     NormalGeometry.q_eq C F hi hp hq
   have htwo (i : ℕ) (hi : 1 ≤ i) (hi' : i ≤ 8) :
       C.τ i + C.τ (i + 1) < Real.pi / 3 := by
-    have hb := (turn_sum_subset C.τ C.turn_nonneg (a := i - 1) (t := 2) (by omega)).trans_lt C.total_lt
+    have hb := (zz34 C.τ C.turn_nonneg (a := i - 1) (t := 2) (by omega)).trans_lt C.total_lt
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, add_zero] at hb
     simpa only [show i - 1 + 1 = i by omega, show i - 1 + 1 + 1 = i + 1 by omega] using hb
   have hPair (i : ℕ) (hi : 1 ≤ i) (hi' : i ≤ 8) :
       Nonempty (FirstLayerPair f N p q i (C.θ i) (C.τ i) (C.τ (i + 1))) := by
-    obtain ⟨hd, hdisj, hind⟩ := LayerIndependent.lemma8_layer_independent hE hunit B hi
+    obtain ⟨hd, hdisj, hind⟩ := LayerIndependent.zz5d hE hunit B hi
       (by omega : i + 2 ≤ 12) (fun _ => hfar)
     have hiEq : i - 1 + 1 = i := by omega
     have hθPrev : C.θ (i - 1) = C.θ i + C.τ i := by
@@ -4585,9 +4585,9 @@ private theorem gentle_arc_false [Fintype V] (C : ArcHeading.Chain 12) (F : V �
   have rEq (i : ℕ) (h : 1 ≤ i ∧ i ≤ 8) : r i = (pair i h).r := dif_pos h
   have sEq (i : ℕ) (h : 1 ≤ i ∧ i ≤ 8) : s i = (pair i h).s := dif_pos h
   have ht9 : ArcHeading.turnSum C.τ 9 < Real.pi / 3 := by
-    have hb := turn_sum_subset C.τ C.turn_nonneg (a := 0) (t := 9) (by decide)
+    have hb := zz34 C.τ C.turn_nonneg (a := 0) (t := 9) (by decide)
     exact (by simpa only [ArcHeading.turnSum, zero_add] using hb : _ ≤ _).trans_lt C.total_lt
-  obtain ⟨a, ha, hm₁, hm₂, hm₃⟩ := exists_matched_triple f p q r s C.θ C.τ hi lo hfsep
+  obtain ⟨a, ha, hm₁, hm₂, hm₃⟩ := zz6s f p q r s C.θ C.τ hi lo hfsep
     (fun i h => hstep i (by omega)) (fun i h => hcoordQ i (by omega))
     (fun i h => C.θ_succ (by omega)) (fun i h => C.turn_nonneg i (by omega)) ht9
     (fun i il iu => by simpa only [lo, dif_pos (show 1 ≤ i ∧ i ≤ 8 by omega)] using (pair i ⟨by omega, iu⟩).lo_bound)
@@ -4628,12 +4628,12 @@ private theorem gentle_arc_false [Fintype V] (C : ArcHeading.Chain 12) (F : V �
   have hzF (i : ℕ) (hl : a ≤ i) (hr : i ≤ a + 2) :
       F (s i) = TipCoordinates.z (C.p i) (C.h i) (C.h (i + 1)) :=
     ActualMatchedTips.matched_eq_tip C F (by omega) hp hq (hw i hl hr)
-  have hfarQ := ActualMatchedTips.middle_far_outer_q C F (i := a) (by omega) hp hq
+  have hfarQ := ActualMatchedTips.zz87 C F (i := a) (by omega) hp hq
     (hw (a + 1) (by omega) (by omega))
     (E := E) (by intro x y h; rw [← dist_eq_norm]; exact hunit h)
   have T := NormalGeometry.layer9TipBounds C F (n := 12) (a := a) (z := s)
     (by omega) (by omega) le_rfl hp hq hφ₃ hφ₁ hφ₂ (hzF (a + 1) (by omega) (by omega))
-  have hind := LayerIndependent.lemma9_layer_independent hE hunit B T
+  have hind := LayerIndependent.zz5c hE hunit B T
     (by omega) (by omega) (fun _ => hfar) hfarQ.1 hfarQ.2
   have hpcov (i : ℕ) (hl : 1 ≤ i) (hr : i ≤ 11) :
       N (p i) ⊆ {p (i - 1), p (i + 1), q (i - 1), q i} := by
@@ -4660,7 +4660,7 @@ private theorem gentle_arc_false [Fintype V] (C : ArcHeading.Chain 12) (F : V �
     rw [← hLall]
     intro x hx
     simpa [L, ActualMatchedTips.standardNeighbors, he₁, he₂] using hx
-  refine Layer9Glue.lemma9_of_three_matched_seams Finset.univ E f p q r s s (P a) (U a)
+  refine Layer9Glue.zz3n Finset.univ E f p q r s s (P a) (U a)
     a ha₂ ha₅ hfsep hu (hcard a (by omega)) (hpcard a (by omega) (by omega))
     (hprefix a) (hpu a (by omega) (by omega)).1 (hpu a (by omega) (by omega)).2
     hind (Finset.subset_univ _) ?_ ?_ hm (fun _ _ _ => rfl) C.θ C.τ
@@ -4678,7 +4678,7 @@ private theorem gentle_arc_false [Fintype V] (C : ArcHeading.Chain 12) (F : V �
   · intro i hl hr
     have h := C.turn_nonneg (i - 1) (by omega)
     simpa only [show i - 1 + 1 = i by omega] using h
-  · have hb := (turn_sum_subset C.τ C.turn_nonneg (a := a) (t := 3) (by omega)).trans_lt C.total_lt
+  · have hb := (zz34 C.τ C.turn_nonneg (a := a) (t := 3) (by omega)).trans_lt C.total_lt
     simpa [Finset.sum_range_succ, Nat.add_assoc] using hb
 
 end
@@ -4693,7 +4693,7 @@ section GraphComb
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-private lemma deleteEdges_edgeFinset (G : SimpleGraph V) [DecidableRel G.Adj]
+private lemma zz6j (G : SimpleGraph V) [DecidableRel G.Adj]
     (e : Sym2 V) [DecidableRel (G.deleteEdges {e}).Adj] :
     (G.deleteEdges {e}).edgeFinset = G.edgeFinset.erase e := by
   ext x
@@ -4704,10 +4704,10 @@ private lemma deleteEdges_edgeFinset (G : SimpleGraph V) [DecidableRel G.Adj]
 private lemma deleteEdges_card (G : SimpleGraph V) [DecidableRel G.Adj]
     (e : Sym2 V) (he : e ∈ G.edgeFinset) [DecidableRel (G.deleteEdges {e}).Adj] :
     (G.deleteEdges {e}).edgeFinset.card + 1 = G.edgeFinset.card := by
-  rw [deleteEdges_edgeFinset G e]
+  rw [zz6j G e]
   exact Finset.card_erase_add_one he
 
-private lemma components_deleteEdges_eq_of_reachable (G : SimpleGraph V) {u v : V}
+private lemma zz21 (G : SimpleGraph V) {u v : V}
     (hr : (G.deleteEdges {s(u, v)}).Reachable u v) :
     Nat.card (G.deleteEdges {s(u, v)}).ConnectedComponent = Nat.card G.ConnectedComponent := by
   classical
@@ -4735,7 +4735,7 @@ private lemma components_deleteEdges_eq_of_reachable (G : SimpleGraph V) {u v : 
     induction c using SimpleGraph.ConnectedComponent.ind with | _ x =>
     exact ⟨J.connectedComponentMk x, rfl⟩
 
-private lemma card_le_edges_add_components (G : SimpleGraph V) [DecidableRel G.Adj] :
+private lemma zz45 (G : SimpleGraph V) [DecidableRel G.Adj] :
     Fintype.card V ≤ G.edgeFinset.card + Nat.card G.ConnectedComponent := by
   classical
   let emb (c : G.ConnectedComponent) : c ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
@@ -4786,7 +4786,7 @@ private lemma card_le_edges_add_components (G : SimpleGraph V) [DecidableRel G.A
       rw [Finset.sum_add_distrib, Nat.card_eq_fintype_card]
       simpa using Nat.add_le_add_right he (Fintype.card G.ConnectedComponent)
 
-private lemma connected_natCard_components {W : Type*} [Fintype W] {G : SimpleGraph W}
+private lemma zz44 {W : Type*} [Fintype W] {G : SimpleGraph W}
     (hconn : G.Connected) : Nat.card G.ConnectedComponent = 1 := by
   classical
   haveI : Fintype G.ConnectedComponent := Fintype.ofFinite _
@@ -4796,28 +4796,28 @@ private lemma connected_natCard_components {W : Type*} [Fintype W] {G : SimpleGr
   induction c using SimpleGraph.ConnectedComponent.ind with | _ x =>
   exact SimpleGraph.ConnectedComponent.sound (hconn x v₀)
 
-private lemma card_le_edges_add_components_of_cycle_edge (G : SimpleGraph V) [DecidableRel G.Adj]
+private lemma zz0o (G : SimpleGraph V) [DecidableRel G.Adj]
     {u v : V} (he : G.Adj u v) (hr : (G.deleteEdges {s(u, v)}).Reachable u v) :
     Fintype.card V + 1 ≤ G.edgeFinset.card + Nat.card G.ConnectedComponent := by
   classical
-  have h1 := card_le_edges_add_components (G.deleteEdges {s(u, v)})
+  have h1 := zz45 (G.deleteEdges {s(u, v)})
   have h2 := deleteEdges_card G s(u, v) (G.mem_edgeFinset.mpr he)
-  have h3 := components_deleteEdges_eq_of_reachable G hr
+  have h3 := zz21 G hr
   omega
 
 private def sameOrbit {α : Type*} (φ : Equiv.Perm α) (x y : α) : Prop :=
   ∃ k : ℕ, (φ ^ k) x = y
 
-private lemma sameOrbit_refl {α : Type*} (φ : Equiv.Perm α) (x : α) : sameOrbit φ x x :=
+private lemma zz7l {α : Type*} (φ : Equiv.Perm α) (x : α) : sameOrbit φ x x :=
   ⟨0, rfl⟩
 
-private lemma sameOrbit_trans {α : Type*} (φ : Equiv.Perm α) {x y z : α}
+private lemma zz0j {α : Type*} (φ : Equiv.Perm α) {x y z : α}
     (h1 : sameOrbit φ x y) (h2 : sameOrbit φ y z) : sameOrbit φ x z := by
   obtain ⟨k, rfl⟩ := h1
   obtain ⟨m, rfl⟩ := h2
   exact ⟨m + k, by rw [pow_add, Equiv.Perm.mul_apply]⟩
 
-private lemma sameOrbit_symm {α : Type*} [Fintype α] (φ : Equiv.Perm α) {x y : α}
+private lemma zz1r {α : Type*} [Fintype α] (φ : Equiv.Perm α) {x y : α}
     (h : sameOrbit φ x y) : sameOrbit φ y x := by
   classical
   obtain ⟨k, rfl⟩ := h
@@ -4838,12 +4838,12 @@ private lemma sameOrbit_symm {α : Type*} [Fintype α] (φ : Equiv.Perm α) {x y
 
 private def orbitSetoid {α : Type*} [Fintype α] (φ : Equiv.Perm α) : Setoid α where
   r := sameOrbit φ
-  iseqv := ⟨sameOrbit_refl φ, fun h => sameOrbit_symm φ h, fun h1 h2 => sameOrbit_trans φ h1 h2⟩
+  iseqv := ⟨zz7l φ, fun h => zz1r φ h, fun h1 h2 => zz0j φ h1 h2⟩
 
 private noncomputable def numOrbits {α : Type*} [Fintype α] (φ : Equiv.Perm α) : ℕ :=
   Nat.card (Quotient (orbitSetoid φ))
 
-private lemma sameOrbit_step {α : Type*} (φ : Equiv.Perm α) (x : α) :
+private lemma zz2i {α : Type*} (φ : Equiv.Perm α) (x : α) :
     sameOrbit φ x (φ x) := ⟨1, by simp⟩
 
 private abbrev DartOf {W : Type*} (H : SimpleGraph W) := {d : W × W // H.Adj d.1 d.2}
@@ -4866,7 +4866,7 @@ private abbrev OrbitAway {D : Type*} [Fintype D] (p : Equiv.Perm D) (a b : D) :=
   {C : Quotient (orbitSetoid p) //
     ¬ (C = Quotient.mk (orbitSetoid p) a ∨ C = Quotient.mk (orbitSetoid p) b)}
 
-private lemma orbitAway_transfer {D : Type*} [Fintype D]
+private lemma zz4t {D : Type*} [Fintype D]
     (p q : Equiv.Perm D) {a b x : D}
     (hstep : ∀ z, z ≠ a → z ≠ b → q z = p z)
     (hx : ¬ sameOrbit p x a) (hy : ¬ sameOrbit p x b) :
@@ -4890,7 +4890,7 @@ private noncomputable def orbitAway_map {D : Type*} [Fintype D]
   fun C => by
     let x := C.val.out
     have hx : Quotient.mk (orbitSetoid p) x = C.val := Quotient.out_eq' _
-    have h := orbitAway_transfer p q hstep (x := x)
+    have h := zz4t p q hstep (x := x)
       (fun ha => C.prop (Or.inl (hx.symm.trans (Quotient.sound ha))))
       (fun hb => C.prop (Or.inr (hx.symm.trans (Quotient.sound hb))))
     refine ⟨Quotient.mk (orbitSetoid q) x, ?_⟩
@@ -4898,7 +4898,7 @@ private noncomputable def orbitAway_map {D : Type*} [Fintype D]
     · exact C.prop (Or.inl (hx.symm.trans (Quotient.sound ((h a).mpr (Quotient.exact ha)))))
     · exact C.prop (Or.inr (hx.symm.trans (Quotient.sound ((h b).mpr (Quotient.exact hb)))))
 
-private lemma orbitAway_map_rep {D : Type*} [Fintype D]
+private lemma zz26 {D : Type*} [Fintype D]
     (p q : Equiv.Perm D) {a b : D}
     (hstep : ∀ z, z ≠ a → z ≠ b → q z = p z) (C : OrbitAway p a b)
     {x : D} (hx : Quotient.mk (orbitSetoid p) x = C.val) :
@@ -4906,7 +4906,7 @@ private lemma orbitAway_map_rep {D : Type*} [Fintype D]
   let y := C.val.out
   have hy : Quotient.mk (orbitSetoid p) y = C.val := Quotient.out_eq' _
   apply Quotient.sound
-  exact (orbitAway_transfer p q hstep (x := y)
+  exact (zz4t p q hstep (x := y)
     (fun ha => C.prop (Or.inl (hy.symm.trans (Quotient.sound ha))))
     (fun hb => C.prop (Or.inr (hy.symm.trans (Quotient.sound hb)))) x).mp
     (Quotient.exact (hy.trans hx.symm))
@@ -4919,15 +4919,15 @@ private noncomputable def orbitAway_equiv {D : Type*} [Fintype D]
   left_inv C := by
     apply Subtype.ext
     have hC : Quotient.mk (orbitSetoid p) C.val.out = C.val := Quotient.out_eq' _
-    exact (orbitAway_map_rep q p (fun z ha hb => (hstep z ha hb).symm) _
-      (orbitAway_map_rep p q hstep C hC).symm).trans hC
+    exact (zz26 q p (fun z ha hb => (hstep z ha hb).symm) _
+      (zz26 p q hstep C hC).symm).trans hC
   right_inv C := by
     apply Subtype.ext
     have hC : Quotient.mk (orbitSetoid q) C.val.out = C.val := Quotient.out_eq' _
-    exact (orbitAway_map_rep p q hstep _
-      (orbitAway_map_rep q p (fun z ha hb => (hstep z ha hb).symm) C hC).symm).trans hC
+    exact (zz26 p q hstep _
+      (zz26 q p (fun z ha hb => (hstep z ha hb).symm) C hC).symm).trans hC
 
-private lemma numOrbits_eq_away_add {D : Type*} [Fintype D]
+private lemma zz1a {D : Type*} [Fintype D]
     (p : Equiv.Perm D) (a b : D) [Decidable (sameOrbit p a b)] :
     numOrbits p = Nat.card (OrbitAway p a b) + (if sameOrbit p a b then 1 else 2) := by
   classical
@@ -4954,22 +4954,22 @@ private lemma numOrbits_eq_away_add {D : Type*} [Fintype D]
       Fintype.card_subtype_eq_or_eq_of_ne hab
     rw [hcard, if_neg h, Nat.add_comm]
 
-private lemma orbitAway_card_mul_swap {D : Type*} [Fintype D] [DecidableEq D]
+private lemma zz2z {D : Type*} [Fintype D] [DecidableEq D]
     (p : Equiv.Perm D) (a b : D) :
     Nat.card (OrbitAway p a b) = Nat.card (OrbitAway (p * Equiv.swap a b) a b) :=
   Nat.card_congr (orbitAway_equiv p (p * Equiv.swap a b) a b (by
     intro z ha hb
     rw [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne ha hb]))
 
-private lemma numOrbits_mul_swap_le {D : Type*} [Fintype D] [DecidableEq D]
+private lemma zz6p {D : Type*} [Fintype D] [DecidableEq D]
     (p : Equiv.Perm D) {a b : D} (_hne : a ≠ b) :
     numOrbits (p * Equiv.swap a b) ≤ numOrbits p + 1 := by
   classical
-  rw [numOrbits_eq_away_add (p * Equiv.swap a b) a b, numOrbits_eq_away_add p a b,
-    ← orbitAway_card_mul_swap p a b]
+  rw [zz1a (p * Equiv.swap a b) a b, zz1a p a b,
+    ← zz2z p a b]
   split <;> split <;> omega
 
-private lemma sameOrbit_mul_swap_of_not_sameOrbit {D : Type*} [Fintype D] [DecidableEq D]
+private lemma zz2g {D : Type*} [Fintype D] [DecidableEq D]
     (p : Equiv.Perm D) {a b : D} (h : ¬ sameOrbit p a b) :
     sameOrbit (p * Equiv.swap a b) a b := by
   classical
@@ -4991,15 +4991,15 @@ private lemma sameOrbit_mul_swap_of_not_sameOrbit {D : Type*} [Fintype D] [Decid
         Equiv.Perm.mul_apply, ih (by omega)]
       change p (Equiv.swap a b ((p ^ (n + 1)) a)) = p ((p ^ (n + 1)) a)
       rw [Equiv.swap_apply_of_ne_of_ne ha hb]
-  exact sameOrbit_symm q ⟨k + 1, (hpow k le_rfl).trans hk⟩
+  exact zz1r q ⟨k + 1, (hpow k le_rfl).trans hk⟩
 
-private lemma numOrbits_mul_swap_lt {D : Type*} [Fintype D] [DecidableEq D]
+private lemma zz6o {D : Type*} [Fintype D] [DecidableEq D]
     (p : Equiv.Perm D) {a b : D} (h : ¬ sameOrbit p a b) :
     numOrbits (p * Equiv.swap a b) < numOrbits p := by
   classical
-  rw [numOrbits_eq_away_add (p * Equiv.swap a b) a b, numOrbits_eq_away_add p a b,
-    ← orbitAway_card_mul_swap p a b,
-    if_pos (sameOrbit_mul_swap_of_not_sameOrbit p h), if_neg h]
+  rw [zz1a (p * Equiv.swap a b) a b, zz1a p a b,
+    ← zz2z p a b,
+    if_pos (zz2g p h), if_neg h]
   omega
 
 private def eulerRotation (J : SimpleGraph V)
@@ -5015,12 +5015,12 @@ private def eulerReverse {J : SimpleGraph V} (d : DartOf J) : DartOf J :=
 
 private def eulerEdge {J : SimpleGraph V} (d : DartOf J) : Sym2 V := s(d.1.1, d.1.2)
 
-private lemma eulerReverse_reverse {J : SimpleGraph V} (d : DartOf J) :
+private lemma zz3y {J : SimpleGraph V} (d : DartOf J) :
     eulerReverse (eulerReverse d) = d := by
   rcases d with ⟨⟨u, v⟩, huv⟩
   rfl
 
-private lemma eulerReverse_edge {J : SimpleGraph V} (d : DartOf J) :
+private lemma zz3g {J : SimpleGraph V} (d : DartOf J) :
     eulerEdge (eulerReverse d) = eulerEdge d := Sym2.eq_swap
 
 private lemma eulerReverse_ne {J : SimpleGraph V} (d : DartOf J) : d ≠ eulerReverse d :=
@@ -5032,21 +5032,21 @@ private def eulerPartialReverse (J : SimpleGraph V) (F : Finset (Sym2 V)) :
   have hf : Function.Involutive f := by
     intro d
     by_cases hd : eulerEdge d ∈ F <;>
-      simp [f, hd, eulerReverse_edge, eulerReverse_reverse]
+      simp [f, hd, zz3g, zz3y]
   ⟨f, f, hf, hf⟩
 
 private def eulerPartial (J : SimpleGraph V)
     (σ : ∀ v, Equiv.Perm {u : V // J.Adj v u}) (F : Finset (Sym2 V)) :
     Equiv.Perm (DartOf J) := eulerRotation J σ * eulerPartialReverse J F
 
-private lemma eulerPartial_empty (J : SimpleGraph V)
+private lemma zz8d (J : SimpleGraph V)
     (σ : ∀ v, Equiv.Perm {u : V // J.Adj v u}) :
     eulerPartial J σ ∅ = eulerRotation J σ := by
   apply Equiv.ext
   intro d
   simp [eulerPartial, Equiv.Perm.mul_apply, eulerPartialReverse]
 
-private lemma eulerPartial_full (J : SimpleGraph V) [DecidableRel J.Adj]
+private lemma zz8w (J : SimpleGraph V) [DecidableRel J.Adj]
     (σ : ∀ v, Equiv.Perm {u : V // J.Adj v u}) :
     eulerPartial J σ J.edgeFinset = dartPerm J σ := by
   apply Equiv.ext
@@ -5057,7 +5057,7 @@ private lemma eulerPartial_full (J : SimpleGraph V) [DecidableRel J.Adj]
   rw [if_pos hd]
   rfl
 
-private lemma eulerPartial_insert (J : SimpleGraph V)
+private lemma zz4f (J : SimpleGraph V)
     (σ : ∀ v, Equiv.Perm {u : V // J.Adj v u}) (F : Finset (Sym2 V))
     (d : DartOf J) (hd : eulerEdge d ∉ F) :
     eulerPartial J σ (insert (eulerEdge d) F) =
@@ -5072,10 +5072,10 @@ private lemma eulerPartial_insert (J : SimpleGraph V)
       eulerReverse (Equiv.swap d (eulerReverse d) x) else Equiv.swap d (eulerReverse d) x)
   by_cases hxd : x = d
   · subst x
-    simp [eulerReverse_edge, hd]
+    simp [zz3g, hd]
   by_cases hxr : x = eulerReverse d
   · rw [hxr]
-    simp [eulerReverse_reverse, eulerReverse_edge, hd]
+    simp [zz3y, zz3g, hd]
   rw [Equiv.swap_apply_of_ne_of_ne hxd hxr]
   have hxe : eulerEdge x ≠ eulerEdge d := by
     intro h
@@ -5084,7 +5084,7 @@ private lemma eulerPartial_insert (J : SimpleGraph V)
     · exact hxr (Subtype.ext (Prod.ext h₁ h₂))
   simp [Finset.mem_insert, hxe]
 
-private lemma eulerRotation_pow (J : SimpleGraph V)
+private lemma zz5s (J : SimpleGraph V)
     (σ : ∀ v, Equiv.Perm {u : V // J.Adj v u})
     (v : V) (a : {u : V // J.Adj v u}) (n : ℕ) :
     (eulerRotation J σ ^ n) ⟨(v, a.1), a.2⟩ =
@@ -5095,7 +5095,7 @@ private lemma eulerRotation_pow (J : SimpleGraph V)
     rw [pow_succ', Equiv.Perm.mul_apply, ih, pow_succ', Equiv.Perm.mul_apply]
     rfl
 
-private lemma eulerRotation_orbits (J : SimpleGraph V) [DecidableRel J.Adj]
+private lemma zz7h (J : SimpleGraph V) [DecidableRel J.Adj]
     (hconn : J.Connected) (hn : 2 ≤ Fintype.card V)
     (σ : ∀ v, Equiv.Perm {u : V // J.Adj v u}) (hσ : ∀ v, IsCyclicPerm (σ v)) :
     numOrbits (eulerRotation J σ) = Fintype.card V := by
@@ -5107,7 +5107,7 @@ private lemma eulerRotation_orbits (J : SimpleGraph V) [DecidableRel J.Adj]
     change sameOrbit (eulerRotation J σ) x y at h
     obtain ⟨k, rfl⟩ := h
     rcases x with ⟨⟨u, v⟩, huv⟩
-    rw [eulerRotation_pow J σ u ⟨v, huv⟩ k])
+    rw [zz5s J σ u ⟨v, huv⟩ k])
   have hinj : Function.Injective source := by
     intro x y
     induction x using Quotient.ind with | _ x =>
@@ -5120,7 +5120,7 @@ private lemma eulerRotation_orbits (J : SimpleGraph V) [DecidableRel J.Adj]
         apply Quotient.sound
         change sameOrbit (eulerRotation J σ) ⟨(u, v), huv⟩ ⟨(u, z), hwz⟩
         obtain ⟨k, hk⟩ := hσ u ⟨v, huv⟩ ⟨z, hwz⟩
-        exact ⟨k, by rw [eulerRotation_pow J σ u ⟨v, huv⟩ k, hk]⟩
+        exact ⟨k, by rw [zz5s J σ u ⟨v, huv⟩ k, hk]⟩
   have hsurj : Function.Surjective source := by
     intro v
     obtain ⟨u, huv⟩ := hconn.preconnected.exists_adj_of_nontrivial v
@@ -5128,7 +5128,7 @@ private lemma eulerRotation_orbits (J : SimpleGraph V) [DecidableRel J.Adj]
   unfold numOrbits
   exact (Nat.card_congr (Equiv.ofBijective source ⟨hinj, hsurj⟩)).trans Nat.card_eq_fintype_card
 
-private lemma eulerPartial_reachable (J : SimpleGraph V)
+private lemma zz6e (J : SimpleGraph V)
     (σ : ∀ v, Equiv.Perm {u : V // J.Adj v u}) (F : Finset (Sym2 V))
     {x y : DartOf J} (h : sameOrbit (eulerPartial J σ F) x y) :
     (SimpleGraph.fromEdgeSet (↑F : Set (Sym2 V))).Reachable x.1.1 y.1.1 := by
@@ -5150,7 +5150,7 @@ private lemma eulerPartial_reachable (J : SimpleGraph V)
     rw [pow_succ', Equiv.Perm.mul_apply]
     exact ih.trans (step _)
 
-private lemma eulerPartial_tree_orbits (J : SimpleGraph V) [DecidableRel J.Adj]
+private lemma zz5j (J : SimpleGraph V) [DecidableRel J.Adj]
     (σ : ∀ v, Equiv.Perm {u : V // J.Adj v u})
     (T : SimpleGraph V) [DecidableRel T.Adj] (hTJ : T ≤ J) (hT : T.IsAcyclic)
     (F : Finset (Sym2 V)) (hF : F ⊆ T.edgeFinset) (d : DartOf J)
@@ -5167,9 +5167,9 @@ private lemma eulerPartial_tree_orbits (J : SimpleGraph V) [DecidableRel J.Adj]
   have hb : T.IsBridge (eulerEdge d) :=
     (SimpleGraph.isAcyclic_iff_forall_isBridge.mp hT) (SimpleGraph.mem_edgeFinset.mp hdT)
   exact (SimpleGraph.isBridge_iff.mp hb)
-    (SimpleGraph.Reachable.mono hle (eulerPartial_reachable J σ F h))
+    (SimpleGraph.Reachable.mono hle (zz6e J σ F h))
 
-private lemma rotation_euler_upper (J : SimpleGraph V) [DecidableRel J.Adj]
+private lemma zz75 (J : SimpleGraph V) [DecidableRel J.Adj]
     (hconn : J.Connected) (hn : 2 ≤ Fintype.card V)
     (σ : ∀ v, Equiv.Perm {u : V // J.Adj v u}) (hσ : ∀ v, IsCyclicPerm (σ v)) :
     numOrbits (dartPerm J σ) + Fintype.card V ≤ J.edgeFinset.card + 2 := by
@@ -5183,7 +5183,7 @@ private lemma rotation_euler_upper (J : SimpleGraph V) [DecidableRel J.Adj]
   have hScard : S.card + 1 = Fintype.card V := hT.card_edgeFinset
   have hzero : N ∅ = Fintype.card V := by
     dsimp [N]
-    rw [eulerPartial_empty, eulerRotation_orbits J hconn hn σ hσ]
+    rw [zz8d, zz7h J hconn hn σ hσ]
   have dartOfEdge (e : Sym2 V) (he : e ∈ E) : ∃ d : DartOf J, eulerEdge d = e := by
     induction e using Sym2.ind with
     | h u v => exact ⟨⟨(u, v), SimpleGraph.mem_edgeFinset.mp he⟩, rfl⟩
@@ -5195,11 +5195,11 @@ private lemma rotation_euler_upper (J : SimpleGraph V) [DecidableRel J.Adj]
       have heS := hF (Finset.mem_insert_self e F)
       have hFS := (Finset.subset_insert e F).trans hF
       obtain ⟨d, rfl⟩ := dartOfEdge e (hSE heS)
-      have hs := numOrbits_mul_swap_lt (eulerPartial J σ F)
-        (eulerPartial_tree_orbits J σ T hTJ hT.isAcyclic F hFS d heS he)
+      have hs := zz6o (eulerPartial J σ F)
+        (zz5j J σ T hTJ hT.isAcyclic F hFS d heS he)
       have hlt : N (insert (eulerEdge d) F) < N F := by
         dsimp [N]
-        rw [eulerPartial_insert J σ F d he]
+        rw [zz4f J σ F d he]
         exact hs
       rw [Finset.card_insert_of_notMem he]
       have := ih hFS
@@ -5215,8 +5215,8 @@ private lemma rotation_euler_upper (J : SimpleGraph V) [DecidableRel J.Adj]
       obtain ⟨d, rfl⟩ := dartOfEdge e heES.1
       have hle : N (insert (eulerEdge d) (F ∪ S)) ≤ N (F ∪ S) + 1 := by
         dsimp [N]
-        rw [eulerPartial_insert J σ (F ∪ S) d he']
-        exact numOrbits_mul_swap_le (eulerPartial J σ (F ∪ S)) (eulerReverse_ne d)
+        rw [zz4f J σ (F ∪ S) d he']
+        exact zz6p (eulerPartial J σ (F ∪ S)) (eulerReverse_ne d)
       rw [Finset.insert_union, Finset.card_insert_of_notMem he]
       omega
   have htree' := htree S (fun _ h => h)
@@ -5225,7 +5225,7 @@ private lemma rotation_euler_upper (J : SimpleGraph V) [DecidableRel J.Adj]
   have hcards := Finset.card_le_card hSE
   have hfull : N E = numOrbits (dartPerm J σ) := by
     dsimp [N, E]
-    rw [eulerPartial_full]
+    rw [zz8w]
   rw [hfull] at hrest'
   change numOrbits (dartPerm J σ) + Fintype.card V ≤ E.card + 2
   omega
@@ -5234,7 +5234,7 @@ end GraphComb
 
 section Geom2D
 
-private lemma exists_generic_unit_rot (S : Finset ℂ) :
+private lemma zz5w (S : Finset ℂ) :
     ∃ ω : ℂ, ‖ω‖ = 1 ∧ ∀ x ∈ S, ∀ y ∈ S, x ≠ y → (ω * x).re ≠ (ω * y).re := by
   classical
   let u (t : ℝ) : ℂ := ⟨(1 - t ^ 2) / (1 + t ^ 2), 2 * t / (1 + t ^ 2)⟩
@@ -5277,7 +5277,7 @@ private lemma exists_generic_unit_rot (S : Finset ℂ) :
     exact heval
   exact ht (Finset.mem_biUnion.mpr ⟨(x, y), hmem, hroot⟩)
 
-private lemma not_on_closed_unit_seg {a b c : ℂ}
+private lemma zz6a {a b c : ℂ}
     (hab : ‖a - b‖ = 1) (hac : 1 ≤ ‖a - c‖) (hbc : 1 ≤ ‖b - c‖)
     {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     (heq : c = (1 - t) • a + t • b) : False := by
@@ -5291,7 +5291,7 @@ private lemma not_on_closed_unit_seg {a b c : ℂ}
     rw [h2, norm_smul, Real.norm_of_nonneg (by linarith), norm_sub_rev, hab, mul_one]
   linarith
 
-private lemma no_unit_seg_crossing {a b c d : ℂ}
+private lemma zz79 {a b c d : ℂ}
     (hab : ‖a - b‖ = 1) (hcd : ‖c - d‖ = 1)
     (hac : 1 ≤ ‖a - c‖) (hcb : 1 ≤ ‖c - b‖) (hbd : 1 ≤ ‖b - d‖) (hda : 1 ≤ ‖d - a‖)
     {s t : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
@@ -5364,7 +5364,7 @@ private lemma no_unit_seg_crossing {a b c d : ℂ}
 private noncomputable def edgeY {V : Type*} (p : V → ℂ) (a b : V) (x : ℝ) : ℝ :=
   (p a).im + ((p b).im - (p a).im) * ((x - (p a).re) / ((p b).re - (p a).re))
 
-private lemma edgeY_point_eq {V : Type*} (p : V → ℂ) {a b : V} (hab : (p a).re < (p b).re) (x : ℝ) :
+private lemma zz56 {V : Type*} (p : V → ℂ) {a b : V} (hab : (p a).re < (p b).re) (x : ℝ) :
     let t := (x - (p a).re) / ((p b).re - (p a).re)
     (⟨x, edgeY p a b x⟩ : ℂ) = (1 - t) • p a + t • p b := by
   intro t
@@ -5390,11 +5390,11 @@ private lemma edgeY_at_right {V : Type*} (p : V → ℂ) {a b : V} (hab : (p a).
 private noncomputable def edgeSlope {V : Type*} (p : V → ℂ) (a b : V) : ℝ :=
   ((p b).im - (p a).im) / ((p b).re - (p a).re)
 
-private lemma edgeY_eq_left_add_slope {V : Type*} (p : V → ℂ) (a b : V) (x : ℝ) :
+private lemma zz0d {V : Type*} (p : V → ℂ) (a b : V) (x : ℝ) :
     edgeY p a b x = (p a).im + edgeSlope p a b * (x - (p a).re) := by
   unfold edgeY edgeSlope; ring
 
-private lemma edgeY_eq_right_sub_slope {V : Type*} (p : V → ℂ) {a b : V}
+private lemma zz0v {V : Type*} (p : V → ℂ) {a b : V}
     (hab : (p a).re < (p b).re) (x : ℝ) :
     edgeY p a b x = (p b).im - edgeSlope p a b * ((p b).re - x) := by
   unfold edgeY edgeSlope
@@ -5429,7 +5429,7 @@ private lemma sin_heading {z : ℂ} (hz : z ≠ 0) : Real.sin (heading z) = z.im
   · exact h1
   · rw [Real.sin_add_two_pi]; exact h1
 
-private lemma heading_bounds_pos {z : ℂ} (hz : 0 < z.re) :
+private lemma zz0w {z : ℂ} (hz : 0 < z.re) :
     -(Real.pi / 2) < heading z ∧ heading z < Real.pi / 2 := by
   unfold heading
   rw [if_pos hz]
@@ -5451,7 +5451,7 @@ private lemma heading_bounds_pos {z : ℂ} (hz : 0 < z.re) :
       Real.cos_nonpos_of_pi_div_two_le_of_le hle (by linarith)
     linarith
 
-private lemma heading_bounds_neg {z : ℂ} (hz : z.re < 0) :
+private lemma zz1u {z : ℂ} (hz : z.re < 0) :
     Real.pi / 2 < heading z ∧ heading z < 3 * Real.pi / 2 := by
   have hne : z ≠ 0 := fun h => by simp [h] at hz
   have hcos : Real.cos z.arg < 0 := by
@@ -5475,11 +5475,11 @@ private lemma heading_bounds_neg {z : ℂ} (hz : z.re < 0) :
       have : 0 ≤ Real.cos z.arg := Real.cos_nonneg_of_mem_Icc ⟨by linarith, by linarith⟩
       linarith
 
-private lemma heading_neg_of_pos {z : ℂ} (hz : 0 < z.re) :
+private lemma zz4u {z : ℂ} (hz : 0 < z.re) :
     heading (-z) = heading z + Real.pi := by
   have hnz : (-z).re < 0 := by simp [hz]
-  have h1 := heading_bounds_pos hz
-  have h2 := heading_bounds_neg hnz
+  have h1 := zz0w hz
+  have h2 := zz1u hnz
   have hz0 : z ≠ 0 := fun h => by simp [h] at hz
   have hcos : Real.cos (heading (-z)) = Real.cos (heading z + Real.pi) := by
     rw [Real.cos_add_pi, cos_heading (neg_ne_zero.mpr hz0), cos_heading hz0,
@@ -5497,17 +5497,17 @@ private lemma heading_neg_of_pos {z : ℂ} (hz : 0 < z.re) :
   have heq := Real.strictMonoOn_sin.injOn hlt1 hlt2 hsin'
   linarith
 
-private lemma heading_neg_of_neg {z : ℂ} (hz : z.re < 0) :
+private lemma zz32 {z : ℂ} (hz : z.re < 0) :
     heading (-z) = heading z - Real.pi := by
   have hp : 0 < (-z).re := by simp [hz]
-  have h := heading_neg_of_pos hp
+  have h := zz4u hp
   rw [neg_neg] at h
   linarith
 
-private lemma heading_lt_iff_slope_pos {z₁ z₂ : ℂ} (h1 : 0 < z₁.re) (h2 : 0 < z₂.re) :
+private lemma zz1e {z₁ z₂ : ℂ} (h1 : 0 < z₁.re) (h2 : 0 < z₂.re) :
     heading z₁ < heading z₂ ↔ z₁.im / z₁.re < z₂.im / z₂.re := by
-  have hb1 := heading_bounds_pos h1
-  have hb2 := heading_bounds_pos h2
+  have hb1 := zz0w h1
+  have hb2 := zz0w h2
   have hz1 : z₁ ≠ 0 := fun h => by simp [h] at h1
   have hz2 : z₂ ≠ 0 := fun h => by simp [h] at h2
   have htan (z : ℂ) (hz : 0 < z.re) : Real.tan (heading z) = z.im / z.re := by
@@ -5521,16 +5521,16 @@ private lemma heading_lt_iff_slope_pos {z₁ z₂ : ℂ} (h1 : 0 < z₁.re) (h2 
     · rw [heq] at h; exact lt_irrefl _ h
     · exact not_lt.mpr (Real.strictMonoOn_tan hb2 hb1 hgt).le h⟩
 
-private lemma heading_lt_iff_slope_neg {z₁ z₂ : ℂ} (h1 : z₁.re < 0) (h2 : z₂.re < 0) :
+private lemma zz2t {z₁ z₂ : ℂ} (h1 : z₁.re < 0) (h2 : z₂.re < 0) :
     heading z₁ < heading z₂ ↔ z₁.im / z₁.re < z₂.im / z₂.re := by
   have h1' : 0 < (-z₁).re := by simp [h1]
   have h2' : 0 < (-z₂).re := by simp [h2]
   have heq : heading z₁ < heading z₂ ↔ heading (-z₁) < heading (-z₂) := by
-    rw [heading_neg_of_neg h1, heading_neg_of_neg h2]; constructor <;> intro h <;> linarith
-  rw [heq, heading_lt_iff_slope_pos h1' h2']
+    rw [zz32 h1, zz32 h2]; constructor <;> intro h <;> linarith
+  rw [heq, zz1e h1' h2']
   simp [neg_div_neg_eq]
 
-private lemma heading_gap_ge_pi_div_three {x y : ℂ}
+private lemma zz1w {x y : ℂ}
     (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (hd : 1 ≤ ‖x - y‖)
     (hxre : x.re ≠ 0) (hyre : y.re ≠ 0) (hlt : heading x < heading y) :
     Real.pi / 3 ≤ heading y - heading x ∧ heading y - heading x ≤ 5 * Real.pi / 3 := by
@@ -5549,8 +5549,8 @@ private lemma heading_gap_ge_pi_div_three {x y : ℂ}
     nlinarith only [hsq, Real.sin_sq_add_cos_sq (heading x), Real.sin_sq_add_cos_sq (heading y)]
   have hb (z : ℂ) (hz : z.re ≠ 0) : -(Real.pi / 2) < heading z ∧ heading z < 3 * Real.pi / 2 := by
     rcases lt_or_gt_of_ne hz with h | h
-    · have := heading_bounds_neg h; exact ⟨by linarith [Real.pi_pos], this.2⟩
-    · have := heading_bounds_pos h; exact ⟨this.1, by linarith [Real.pi_pos]⟩
+    · have := zz1u h; exact ⟨by linarith [Real.pi_pos], this.2⟩
+    · have := zz0w h; exact ⟨this.1, by linarith [Real.pi_pos]⟩
   have hbx := hb x hxre
   have hby := hb y hyre
   have hπ := Real.pi_pos
@@ -5594,17 +5594,17 @@ private def finPredPerm (n : ℕ) : Equiv.Perm (Fin n) :=
           omega }
   else Equiv.refl _
 
-private lemma finPredPerm_apply_zero {n : ℕ} (h : 0 < n) (i : Fin n) (hi : i.val = 0) :
+private lemma zz3a {n : ℕ} (h : 0 < n) (i : Fin n) (hi : i.val = 0) :
     (finPredPerm n i).val = n - 1 := by
   unfold finPredPerm; rw [dif_pos h]; simp only [Equiv.coe_fn_mk, hi, ↓reduceDIte]
 
-private lemma finPredPerm_apply_pos {n : ℕ} (h : 0 < n) (i : Fin n) (hi : 0 < i.val) :
+private lemma zz20 {n : ℕ} (h : 0 < n) (i : Fin n) (hi : 0 < i.val) :
     (finPredPerm n i).val = i.val - 1 := by
   unfold finPredPerm; rw [dif_pos h]
   have hne : i.val ≠ 0 := by omega
   simp only [Equiv.coe_fn_mk, hne, ↓reduceDIte]
 
-private lemma finPredPerm_isCyclic (n : ℕ) : IsCyclicPerm (finPredPerm n) := by
+private lemma zz7f (n : ℕ) : IsCyclicPerm (finPredPerm n) := by
   intro x y
   have hpos : 0 < n := Nat.pos_of_ne_zero (fun h0 => by subst h0; exact Fin.elim0 x)
 
@@ -5613,8 +5613,8 @@ private lemma finPredPerm_isCyclic (n : ℕ) : IsCyclicPerm (finPredPerm n) := b
     | zero => intro i hi; exact ⟨0, Fin.ext hi⟩
     | succ k ihk =>
       intro i hi
-      have h1 : (finPredPerm n i).val = k := by rw [finPredPerm_apply_pos hpos i (by omega)]; omega
-      exact sameOrbit_trans _ (sameOrbit_step _ i) (ihk (finPredPerm n i) h1)
+      have h1 : (finPredPerm n i).val = k := by rw [zz20 hpos i (by omega)]; omega
+      exact zz0j _ (zz2i _ i) (ihk (finPredPerm n i) h1)
   have hfrom0 : ∀ d : ℕ, ∀ j : Fin n, n - 1 - j.val = d → sameOrbit (finPredPerm n) ⟨n - 1, by omega⟩ j := by
     intro d; induction d with
     | zero =>
@@ -5624,14 +5624,14 @@ private lemma finPredPerm_isCyclic (n : ℕ) : IsCyclicPerm (finPredPerm n) := b
       have hjlt : j.val + 1 < n := by omega
       let j1 : Fin n := ⟨j.val + 1, hjlt⟩
       have hprev : finPredPerm n j1 = j := by
-        apply Fin.ext; rw [finPredPerm_apply_pos hpos j1 (by simp [j1])]; simp [j1]
+        apply Fin.ext; rw [zz20 hpos j1 (by simp [j1])]; simp [j1]
       have h1 := ihd j1 (by simp [j1]; omega)
-      exact sameOrbit_trans _ h1 ⟨1, by simp [hprev]⟩
+      exact zz0j _ h1 ⟨1, by simp [hprev]⟩
   have hx0 := hto0 x.val x rfl
   have h0last : sameOrbit (finPredPerm n) ⟨0, hpos⟩ ⟨n - 1, by omega⟩ :=
-    ⟨1, Fin.ext (by simpa using finPredPerm_apply_zero hpos ⟨0, hpos⟩ rfl)⟩
+    ⟨1, Fin.ext (by simpa using zz3a hpos ⟨0, hpos⟩ rfl)⟩
   have hlasty := hfrom0 (n - 1 - y.val) y rfl
-  exact sameOrbit_trans _ hx0 (sameOrbit_trans _ h0last hlasty)
+  exact zz0j _ hx0 (zz0j _ h0last hlasty)
 
 private noncomputable def cwPredEquiv {A : Type*} [Fintype A] [DecidableEq A]
     (f : A → ℝ) (hinj : Function.Injective f) : A ≃ Fin (Fintype.card A) := by
@@ -5649,7 +5649,7 @@ private noncomputable def cwPredEquiv {A : Type*} [Fintype A] [DecidableEq A]
       ⟨fun a b h => hinj ((htoFin a).symm.trans ((congrArg emb h).trans (htoFin b))), by simp⟩
   exact Equiv.ofBijective toFin hbij
 
-private lemma cwPredEquiv_strictMono {A : Type*} [Fintype A] [DecidableEq A]
+private lemma zz1p {A : Type*} [Fintype A] [DecidableEq A]
     (f : A → ℝ) (hinj : Function.Injective f) (a b : A) :
     f a < f b ↔ cwPredEquiv f hinj a < cwPredEquiv f hinj b := by
   classical
@@ -5665,10 +5665,10 @@ private lemma cwPredEquiv_strictMono {A : Type*} [Fintype A] [DecidableEq A]
   change f a < f b ↔ Classical.choose (hmem a) < Classical.choose (hmem b)
   rw [← emb.lt_iff_lt, hspec a, hspec b]
 
-private lemma cwPredEquiv_mono {A : Type*} [Fintype A] [DecidableEq A]
+private lemma zz3v {A : Type*} [Fintype A] [DecidableEq A]
     (f : A → ℝ) (hinj : Function.Injective f) (a b : A) :
     f a ≤ f b ↔ cwPredEquiv f hinj a ≤ cwPredEquiv f hinj b := by
-  rw [le_iff_lt_or_eq, le_iff_lt_or_eq, cwPredEquiv_strictMono f hinj, hinj.eq_iff,
+  rw [le_iff_lt_or_eq, le_iff_lt_or_eq, zz1p f hinj, hinj.eq_iff,
     (cwPredEquiv f hinj).injective.eq_iff]
 
 private noncomputable def cwPredPerm {A : Type*} [Fintype A] [DecidableEq A]
@@ -5676,12 +5676,12 @@ private noncomputable def cwPredPerm {A : Type*} [Fintype A] [DecidableEq A]
   let e := cwPredEquiv f hinj
   e.trans ((finPredPerm (Fintype.card A)).trans e.symm)
 
-private lemma cwPredPerm_isCyclic {A : Type*} [Fintype A] [DecidableEq A]
+private lemma zz80 {A : Type*} [Fintype A] [DecidableEq A]
     (f : A → ℝ) (hinj : Function.Injective f) :
     IsCyclicPerm (cwPredPerm f hinj) := by
   intro x y
   let e := cwPredEquiv f hinj
-  obtain ⟨k, hk⟩ := finPredPerm_isCyclic (Fintype.card A) (e x) (e y)
+  obtain ⟨k, hk⟩ := zz7f (Fintype.card A) (e x) (e y)
   refine ⟨k, ?_⟩
   have hconj : ∀ m : ℕ, ∀ z : A,
       ((cwPredPerm f hinj) ^ m) z = e.symm (((finPredPerm (Fintype.card A)) ^ m) (e z)) := by
@@ -5693,7 +5693,7 @@ private lemma cwPredPerm_isCyclic {A : Type*} [Fintype A] [DecidableEq A]
       simp [cwPredPerm, e]
   rw [hconj, hk, e.symm_apply_apply]
 
-private lemma cwPredPerm_spec {A : Type*} [Fintype A] [DecidableEq A]
+private lemma zz1j {A : Type*} [Fintype A] [DecidableEq A]
     (f : A → ℝ) (hinj : Function.Injective f) (a : A) :
     ((∀ b : A, f a ≤ f b) ∧ (∀ b : A, f b ≤ f (cwPredPerm f hinj a))) ∨
     (f (cwPredPerm f hinj a) < f a ∧ ∀ b : A, f (cwPredPerm f hinj a) < f b → f a ≤ f b) := by
@@ -5703,39 +5703,39 @@ private lemma cwPredPerm_spec {A : Type*} [Fintype A] [DecidableEq A]
     simp [cwPredPerm, e]
   rcases Nat.eq_zero_or_pos (e a).val with hi0 | hipos
   · left
-    have hval := finPredPerm_apply_zero hpos (e a) hi0
+    have hval := zz3a hpos (e a) hi0
     constructor
     · intro b
-      rw [cwPredEquiv_mono f hinj]
+      rw [zz3v f hinj]
       change (e a).val ≤ (e b).val; omega
     · intro b
-      rw [cwPredEquiv_mono f hinj]
+      rw [zz3v f hinj]
       change (e b).val ≤ (e (cwPredPerm f hinj a)).val
       rw [he_prev, hval]; have := (e b).isLt; omega
   · right
-    have hval := finPredPerm_apply_pos hpos (e a) hipos
+    have hval := zz20 hpos (e a) hipos
     constructor
-    · rw [cwPredEquiv_strictMono f hinj]
+    · rw [zz1p f hinj]
       change (e (cwPredPerm f hinj a)).val < (e a).val
       rw [he_prev, hval]; omega
     · intro b hb
-      rw [cwPredEquiv_strictMono f hinj] at hb
+      rw [zz1p f hinj] at hb
       change (e (cwPredPerm f hinj a)).val < (e b).val at hb
       rw [he_prev, hval] at hb
-      rw [cwPredEquiv_mono f hinj]
+      rw [zz3v f hinj]
       change (e a).val ≤ (e b).val; omega
 
-private lemma cwPredPerm_isMin_iff {A : Type*} [Fintype A] [DecidableEq A]
+private lemma zz3z {A : Type*} [Fintype A] [DecidableEq A]
     (f : A → ℝ) (hinj : Function.Injective f) (a : A) :
     (∀ b : A, f a ≤ f b) ↔ f a ≤ f (cwPredPerm f hinj a) := by
-  rcases cwPredPerm_spec f hinj a with ⟨hmin, hmax⟩ | ⟨hlt, _⟩
+  rcases zz1j f hinj a with ⟨hmin, hmax⟩ | ⟨hlt, _⟩
   · exact ⟨fun _ => hmin _, fun _ => hmin⟩
   · exact ⟨fun h => absurd (h _) (not_le_of_gt hlt), fun h => absurd h (not_le_of_gt hlt)⟩
 
-private lemma cwPredPerm_ne_self {A : Type*} [Fintype A] [DecidableEq A]
+private lemma zz8i {A : Type*} [Fintype A] [DecidableEq A]
     (f : A → ℝ) (hinj : Function.Injective f) (hcard : 2 ≤ Fintype.card A) (a : A) :
     cwPredPerm f hinj a ≠ a := by
-  rcases cwPredPerm_spec f hinj a with ⟨hmin, hmax⟩ | ⟨hlt, _⟩
+  rcases zz1j f hinj a with ⟨hmin, hmax⟩ | ⟨hlt, _⟩
   · intro heq
     rw [heq] at hmax
     have huniq : ∀ b : A, b = a := fun b => hinj (le_antisymm (hmax b) (hmin b))
@@ -5797,7 +5797,7 @@ private lemma heading_inj_at (v : Fin n) :
   rw [hp, sub_self, norm_zero] at hsep
   norm_num at hsep
 
-private lemma edgeY_ne_of_ne_edges {a₁ b₁ a₂ b₂ : Fin n}
+private lemma zz0a {a₁ b₁ a₂ b₂ : Fin n}
     (h₁ : a₁ < b₁) (h₂ : a₂ < b₂) (hadj₁ : S.G.Adj a₁ b₁) (hadj₂ : S.G.Adj a₂ b₂)
     (hne : (a₁, b₁) ≠ (a₂, b₂))
     {x : ℝ} (hx₁ : (S.p a₁).re < x) (hx₂ : x < (S.p b₁).re)
@@ -5813,7 +5813,7 @@ private lemma edgeY_ne_of_ne_edges {a₁ b₁ a₂ b₂ : Fin n}
   have ht0 : 0 < t := div_pos (by linarith) (by linarith)
   have ht1 : t < 1 := (div_lt_one (by linarith)).mpr (by linarith)
   have hpt : (1 - s) • S.p a₁ + s • S.p b₁ = (1 - t) • S.p a₂ + t • S.p b₂ := by
-    rw [← edgeY_point_eq S.p hr₁ x, ← edgeY_point_eq S.p hr₂ x, hy]
+    rw [← zz56 S.p hr₁ x, ← zz56 S.p hr₂ x, hy]
 
   by_cases ha12 : a₁ = a₂
   · subst ha12
@@ -5844,11 +5844,11 @@ private lemma edgeY_ne_of_ne_edges {a₁ b₁ a₂ b₂ : Fin n}
       exact ha12 ha
     · have ha1b2 : a₁ ≠ b₂ := fun h => by subst h; linarith
       have hb1a2 : b₁ ≠ a₂ := fun h => by subst h; linarith
-      exact no_unit_seg_crossing hadj₁ hadj₂
+      exact zz79 hadj₁ hadj₂
         (S.hsep _ _ ha12) (S.hsep _ _ (Ne.symm hb1a2)) (S.hsep _ _ hb12) (S.hsep _ _ (Ne.symm ha1b2))
         hs0.le hs1.le ht0.le ht1.le hpt
 
-private lemma edgeY_order_preserved {a₁ b₁ a₂ b₂ : Fin n}
+private lemma zz06 {a₁ b₁ a₂ b₂ : Fin n}
     (h₁ : a₁ < b₁) (h₂ : a₂ < b₂) (hadj₁ : S.G.Adj a₁ b₁) (hadj₂ : S.G.Adj a₂ b₂)
     (hne : (a₁, b₁) ≠ (a₂, b₂))
     {x x' : ℝ}
@@ -5859,7 +5859,7 @@ private lemma edgeY_order_preserved {a₁ b₁ a₂ b₂ : Fin n}
     (hlt : edgeY S.p a₁ b₁ x < edgeY S.p a₂ b₂ x) :
     edgeY S.p a₁ b₁ x' < edgeY S.p a₂ b₂ x' := by
   by_contra! hge
-  have hne' := S.edgeY_ne_of_ne_edges h₁ h₂ hadj₁ hadj₂ hne hx₁' hx₂' hx₃' hx₄'
+  have hne' := S.zz0a h₁ h₂ hadj₁ hadj₂ hne hx₁' hx₂' hx₃' hx₄'
   have hgt : edgeY S.p a₂ b₂ x' < edgeY S.p a₁ b₁ x' := lt_of_le_of_ne hge (Ne.symm hne')
 
   let f (z : ℝ) : ℝ := edgeY S.p a₁ b₁ z - edgeY S.p a₂ b₂ z
@@ -5870,7 +5870,7 @@ private lemma edgeY_order_preserved {a₁ b₁ a₂ b₂ : Fin n}
   have hlam1 : lam < 1 := (div_lt_one (by linarith)).mpr (by linarith)
   let xstar : ℝ := (1 - lam) * x + lam * x'
   have haff : ∀ z : ℝ, f z = f 0 + (edgeSlope S.p a₁ b₁ - edgeSlope S.p a₂ b₂) * z := by
-    intro z; simp only [f, edgeY_eq_left_add_slope]; ring
+    intro z; simp only [f, zz0d]; ring
   have hfstar : f xstar = 0 := by
     have hlin : f xstar = (1 - lam) * f x + lam * f x' := by
       rw [haff xstar, haff x, haff x']; simp only [xstar]; ring
@@ -5889,9 +5889,9 @@ private lemma edgeY_order_preserved {a₁ b₁ a₂ b₂ : Fin n}
   have h2 : xstar < (S.p b₁).re := lt_of_le_of_lt hbet.2.le (max_lt hx₂ hx₂')
   have h3 : (S.p a₂).re < xstar := lt_of_lt_of_le (lt_min hx₃ hx₃') hbet.1.le
   have h4 : xstar < (S.p b₂).re := lt_of_le_of_lt hbet.2.le (max_lt hx₄ hx₄')
-  exact S.edgeY_ne_of_ne_edges h₁ h₂ hadj₁ hadj₂ hne h1 h2 h3 h4 (sub_eq_zero.mp hfstar)
+  exact S.zz0a h₁ h₂ hadj₁ hadj₂ hne h1 h2 h3 h4 (sub_eq_zero.mp hfstar)
 
-private lemma edgeY_ne_vertex {a b v : Fin n} (hav : a < v) (hvb : v < b)
+private lemma zz22 {a b v : Fin n} (hav : a < v) (hvb : v < b)
     (hadj : S.G.Adj a b) : edgeY S.p a b (S.p v).re ≠ (S.p v).im := by
   intro hy
   have hab : (S.p a).re < (S.p b).re := S.hx_mono (hav.trans hvb)
@@ -5899,10 +5899,10 @@ private lemma edgeY_ne_vertex {a b v : Fin n} (hav : a < v) (hvb : v < b)
   have ht0 : 0 ≤ t := (div_pos (sub_pos.mpr (S.hx_mono hav)) (by linarith)).le
   have ht1 : t ≤ 1 := ((div_lt_one (by linarith)).mpr (sub_lt_sub_right (S.hx_mono hvb) _)).le
   have heq : S.p v = (1 - t) • S.p a + t • S.p b := by
-    rw [← edgeY_point_eq S.p hab (S.p v).re, hy]
-  exact not_on_closed_unit_seg hadj (S.hsep a v hav.ne) (S.hsep b v hvb.ne.symm) ht0 ht1 heq
+    rw [← zz56 S.p hab (S.p v).re, hy]
+  exact zz6a hadj (S.hsep a v hav.ne) (S.hsep b v hvb.ne.symm) ht0 ht1 heq
 
-private lemma edgeY_lt_incident_right {a b v w : Fin n}
+private lemma zz12 {a b v w : Fin n}
     (hav : a < v) (hvb : v < b) (hvw : v < w) (hadj₁ : S.G.Adj a b) (hadj₂ : S.G.Adj v w)
     {x : ℝ} (hx₁ : (S.p v).re < x) (hx₂ : x < (S.p b).re) (hx₃ : x < (S.p w).re) :
     edgeY S.p a b x < edgeY S.p v w x ↔ edgeY S.p a b (S.p v).re < (S.p v).im := by
@@ -5914,8 +5914,8 @@ private lemma edgeY_lt_incident_right {a b v w : Fin n}
   have hfv : f (S.p v).re = edgeY S.p a b (S.p v).re - (S.p v).im := by
     simp only [f, edgeY_at_left]
   have hfv_ne : f (S.p v).re ≠ 0 := by
-    rw [hfv]; exact sub_ne_zero.mpr (S.edgeY_ne_vertex hav hvb hadj₁)
-  have hfx_ne : f x ≠ 0 := sub_ne_zero.mpr (S.edgeY_ne_of_ne_edges hab hvw hadj₁ hadj₂ hne hxa hx₂ hx₁ hx₃)
+    rw [hfv]; exact sub_ne_zero.mpr (S.zz22 hav hvb hadj₁)
+  have hfx_ne : f x ≠ 0 := sub_ne_zero.mpr (S.zz0a hab hvw hadj₁ hadj₂ hne hxa hx₂ hx₁ hx₃)
   have hno_opp : ¬ (f (S.p v).re * f x < 0) := by
     intro hneg
     have hdiff : f x - f (S.p v).re ≠ 0 := by
@@ -5939,21 +5939,21 @@ private lemma edgeY_lt_incident_right {a b v w : Fin n}
         rw [div_lt_iff_of_neg (by linarith)]; linarith
     let xstar := (1 - lam) * (S.p v).re + lam * x
     have haff : ∀ z : ℝ, f z = f 0 + (edgeSlope S.p a b - edgeSlope S.p v w) * z := by
-      intro z; simp only [f, edgeY_eq_left_add_slope]; ring
+      intro z; simp only [f, zz0d]; ring
     have hfstar : f xstar = 0 := by
       have hlin : f xstar = (1 - lam) * f (S.p v).re + lam * f x := by
         rw [haff xstar, haff (S.p v).re, haff x]; simp only [xstar]; ring
       rw [hlin]; dsimp [lam]; field_simp [hdiff]; ring
     have h1 : (S.p v).re < xstar := by dsimp [xstar]; nlinarith
     have h2 : xstar < x := by dsimp [xstar]; nlinarith
-    exact S.edgeY_ne_of_ne_edges hab hvw hadj₁ hadj₂ hne ((S.hx_mono hav).trans h1)
+    exact S.zz0a hab hvw hadj₁ hadj₂ hne ((S.hx_mono hav).trans h1)
       (h2.trans hx₂) h1 (h2.trans hx₃) (sub_eq_zero.mp hfstar)
   constructor
   · intro hlt
     have hfx : f x < 0 := sub_neg.mpr hlt
     by_contra! hge
     have hfv_pos : 0 < f (S.p v).re := by
-      rw [hfv]; exact sub_pos.mpr (lt_of_le_of_ne hge (S.edgeY_ne_vertex hav hvb hadj₁).symm)
+      rw [hfv]; exact sub_pos.mpr (lt_of_le_of_ne hge (S.zz22 hav hvb hadj₁).symm)
     exact hno_opp (mul_neg_of_pos_of_neg hfv_pos hfx)
   · intro hlt
     have hfv_neg : f (S.p v).re < 0 := by rw [hfv]; exact sub_neg.mpr hlt
@@ -5961,7 +5961,7 @@ private lemma edgeY_lt_incident_right {a b v w : Fin n}
     have hfx_pos : 0 < f x := lt_of_le_of_ne (sub_nonneg.mpr hge) hfx_ne.symm
     exact hno_opp (mul_neg_of_neg_of_pos hfv_neg hfx_pos)
 
-private lemma edgeY_lt_incident_left {a b u v : Fin n}
+private lemma zz16 {a b u v : Fin n}
     (hav : a < v) (hvb : v < b) (huv : u < v) (hadj₁ : S.G.Adj a b) (hadj₂ : S.G.Adj u v)
     {x : ℝ} (hx₁ : (S.p a).re < x) (hx₂ : (S.p u).re < x) (hx₃ : x < (S.p v).re) :
     edgeY S.p a b x < edgeY S.p u v x ↔ edgeY S.p a b (S.p v).re < (S.p v).im := by
@@ -5972,8 +5972,8 @@ private lemma edgeY_lt_incident_left {a b u v : Fin n}
   have hfv : f (S.p v).re = edgeY S.p a b (S.p v).re - (S.p v).im := by
     simp only [f, edgeY_at_right S.p (S.hx_mono huv)]
   have hfv_ne : f (S.p v).re ≠ 0 := by
-    rw [hfv]; exact sub_ne_zero.mpr (S.edgeY_ne_vertex hav hvb hadj₁)
-  have hfx_ne : f x ≠ 0 := sub_ne_zero.mpr (S.edgeY_ne_of_ne_edges hab huv hadj₁ hadj₂ hne hx₁ hxb hx₂ hx₃)
+    rw [hfv]; exact sub_ne_zero.mpr (S.zz22 hav hvb hadj₁)
+  have hfx_ne : f x ≠ 0 := sub_ne_zero.mpr (S.zz0a hab huv hadj₁ hadj₂ hne hx₁ hxb hx₂ hx₃)
   have hno_opp : ¬ (f (S.p v).re * f x < 0) := by
     intro hneg
     have hdiff : f x - f (S.p v).re ≠ 0 := by
@@ -5997,21 +5997,21 @@ private lemma edgeY_lt_incident_left {a b u v : Fin n}
         rw [div_lt_iff_of_neg (by linarith)]; linarith
     let xstar := (1 - lam) * (S.p v).re + lam * x
     have haff : ∀ z : ℝ, f z = f 0 + (edgeSlope S.p a b - edgeSlope S.p u v) * z := by
-      intro z; simp only [f, edgeY_eq_left_add_slope]; ring
+      intro z; simp only [f, zz0d]; ring
     have hfstar : f xstar = 0 := by
       have hlin : f xstar = (1 - lam) * f (S.p v).re + lam * f x := by
         rw [haff xstar, haff (S.p v).re, haff x]; simp only [xstar]; ring
       rw [hlin]; dsimp [lam]; field_simp [hdiff]; ring
     have h1 : x < xstar := by dsimp [xstar]; nlinarith
     have h2 : xstar < (S.p v).re := by dsimp [xstar]; nlinarith
-    exact S.edgeY_ne_of_ne_edges hab huv hadj₁ hadj₂ hne (hx₁.trans h1)
+    exact S.zz0a hab huv hadj₁ hadj₂ hne (hx₁.trans h1)
       (h2.trans (S.hx_mono hvb)) (hx₂.trans h1) h2 (sub_eq_zero.mp hfstar)
   constructor
   · intro hlt
     have hfx : f x < 0 := sub_neg.mpr hlt
     by_contra! hge
     have hfv_pos : 0 < f (S.p v).re := by
-      rw [hfv]; exact sub_pos.mpr (lt_of_le_of_ne hge (S.edgeY_ne_vertex hav hvb hadj₁).symm)
+      rw [hfv]; exact sub_pos.mpr (lt_of_le_of_ne hge (S.zz22 hav hvb hadj₁).symm)
     exact hno_opp (mul_neg_of_pos_of_neg hfv_pos hfx)
   · intro hlt
     have hfv_neg : f (S.p v).re < 0 := by rw [hfv]; exact sub_neg.mpr hlt
@@ -6025,7 +6025,7 @@ open Classical
 
 variable (H : SimpleGraph (Fin n))
 
-private lemma heading_inj_H (hHG : H ≤ S.G) (v : Fin n) :
+private lemma zz05 (hHG : H ≤ S.G) (v : Fin n) :
     Function.Injective (fun u : {u : Fin n // H.Adj v u} => heading (S.p u.1 - S.p v)) := by
   intro u₁ u₂ heq
   have h1 : (⟨u₁.1, hHG u₁.2⟩ : {u : Fin n // S.G.Adj v u}) = ⟨u₂.1, hHG u₂.2⟩ :=
@@ -6033,19 +6033,19 @@ private lemma heading_inj_H (hHG : H ≤ S.G) (v : Fin n) :
   exact Subtype.ext (congrArg (Subtype.val : {u : Fin n // S.G.Adj v u} → Fin n) h1)
 
 private noncomputable def geoSigma (hHG : H ≤ S.G) (v : Fin n) : Equiv.Perm {u : Fin n // H.Adj v u} :=
-  cwPredPerm (fun u : {u : Fin n // H.Adj v u} => heading (S.p u.1 - S.p v)) (S.heading_inj_H H hHG v)
+  cwPredPerm (fun u : {u : Fin n // H.Adj v u} => heading (S.p u.1 - S.p v)) (S.zz05 H hHG v)
 
-private lemma geoSigma_isCyclic (hHG : H ≤ S.G) (v : Fin n) :
+private lemma zz5p (hHG : H ≤ S.G) (v : Fin n) :
     IsCyclicPerm (S.geoSigma H hHG v) :=
-  cwPredPerm_isCyclic _ (S.heading_inj_H H hHG v)
+  zz80 _ (S.zz05 H hHG v)
 
-private lemma geoSigma_spec (hHG : H ≤ S.G) (v : Fin n) (a : {u : Fin n // H.Adj v u}) :
+private lemma zz8n (hHG : H ≤ S.G) (v : Fin n) (a : {u : Fin n // H.Adj v u}) :
     ((∀ b : {u : Fin n // H.Adj v u}, heading (S.p a.1 - S.p v) ≤ heading (S.p b.1 - S.p v)) ∧
      (∀ b : {u : Fin n // H.Adj v u}, heading (S.p b.1 - S.p v) ≤ heading (S.p (S.geoSigma H hHG v a).1 - S.p v))) ∨
     (heading (S.p (S.geoSigma H hHG v a).1 - S.p v) < heading (S.p a.1 - S.p v) ∧
      ∀ b : {u : Fin n // H.Adj v u}, heading (S.p (S.geoSigma H hHG v a).1 - S.p v) < heading (S.p b.1 - S.p v) →
        heading (S.p a.1 - S.p v) ≤ heading (S.p b.1 - S.p v)) :=
-  cwPredPerm_spec _ (S.heading_inj_H H hHG v) a
+  zz1j _ (S.zz05 H hHG v) a
 
 private lemma geoSigma_ne_self (hHG : H ≤ S.G) (v : Fin n)
     (hdeg2 : ∃ u₁ u₂ : Fin n, H.Adj v u₁ ∧ H.Adj v u₂ ∧ u₁ ≠ u₂) (a : {u : Fin n // H.Adj v u}) :
@@ -6056,7 +6056,7 @@ private lemma geoSigma_ne_self (hHG : H ≤ S.G) (v : Fin n)
     have hle := Finset.card_le_univ ({⟨u₁, hu₁⟩, ⟨u₂, hu₂⟩} : Finset {u : Fin n // H.Adj v u})
     rw [Finset.card_pair hne'] at hle
     exact hle
-  exact cwPredPerm_ne_self _ (S.heading_inj_H H hHG v) hcard2 a
+  exact zz8i _ (S.zz05 H hHG v) hcard2 a
 
 private noncomputable def geoPhi (hHG : H ≤ S.G) : Equiv.Perm (DartOf H) :=
   dartPerm H (S.geoSigma H hHG)
@@ -6072,7 +6072,7 @@ private noncomputable def gapAngle (hHG : H ≤ S.G) (d : DartOf H) : ℝ :=
   let α_out := heading (S.p w - S.p v)
   α_in - α_out + if S.isMinNeighbor H d then 2 * Real.pi else 0
 
-private lemma gapAngle_sum_at_vertex (hHG : H ≤ S.G) (v : Fin n) (hdeg : ∃ u, H.Adj v u) :
+private lemma zz1n (hHG : H ≤ S.G) (v : Fin n) (hdeg : ∃ u, H.Adj v u) :
     ∑ u : {u : Fin n // H.Adj v u}, S.gapAngle H hHG ⟨(u.1, v), u.2.symm⟩ = 2 * Real.pi := by
   let f : {u : Fin n // H.Adj v u} → ℝ := fun u => heading (S.p u.1 - S.p v)
   have h1 : ∑ u : {u : Fin n // H.Adj v u}, (f u - f (S.geoSigma H hHG v u)) = 0 := by
@@ -6089,7 +6089,7 @@ private lemma gapAngle_sum_at_vertex (hHG : H ≤ S.G) (v : Fin n) (hdeg : ∃ u
     intro u
     constructor
     · intro h
-      exact S.heading_inj_H H hHG v (le_antisymm (h u₀.1 u₀.2) (hu₀ u (Finset.mem_univ u)))
+      exact S.zz05 H hHG v (le_antisymm (h u₀.1 u₀.2) (hu₀ u (Finset.mem_univ u)))
     · rintro rfl w hw
       exact hu₀ ⟨w, hw⟩ (Finset.mem_univ _)
   have h2 : ∑ u : {u : Fin n // H.Adj v u},
@@ -6107,7 +6107,7 @@ private lemma gapAngle_sum_at_vertex (hHG : H ≤ S.G) (v : Fin n) (hdeg : ∃ u
     simp only [gapAngle, f]
   rw [Finset.sum_congr rfl (fun u _ => hunf u), Finset.sum_add_distrib, h1, h2, zero_add]
 
-private lemma gapAngle_ge_pi_div_three (hHG : H ≤ S.G) (d : DartOf H) :
+private lemma zz02 (hHG : H ≤ S.G) (d : DartOf H) :
     Real.pi / 3 ≤ S.gapAngle H hHG d := by
   classical
   let v := d.1.2
@@ -6120,7 +6120,7 @@ private lemma gapAngle_ge_pi_div_three (hHG : H ≤ S.G) (d : DartOf H) :
   by_cases huw : u = w
   ·
     have hmin : S.isMinNeighbor H d := by
-      have hspec := (cwPredPerm_isMin_iff _ (S.heading_inj_H H hHG v) u).mpr (by rw [show cwPredPerm _ _ u = w from rfl, ← huw])
+      have hspec := (zz3z _ (S.zz05 H hHG v) u).mpr (by rw [show cwPredPerm _ _ u = w from rfl, ← huw])
       intro x hx; exact hspec ⟨x, hx⟩
     unfold gapAngle
     dsimp only
@@ -6131,12 +6131,12 @@ private lemma gapAngle_ge_pi_div_three (hHG : H ≤ S.G) (d : DartOf H) :
   · have hsep_uw : 1 ≤ ‖(S.p u.1 - S.p v) - (S.p w.1 - S.p v)‖ := by
       rw [sub_sub_sub_cancel_right]
       exact S.hsep u.1 w.1 (fun h => huw (Subtype.ext h))
-    rcases cwPredPerm_spec (fun x : {x : Fin n // H.Adj v x} => heading (S.p x.1 - S.p v))
-        (S.heading_inj_H H hHG v) u with ⟨hmin, hmax⟩ | ⟨hlt, _⟩
+    rcases zz1j (fun x : {x : Fin n // H.Adj v x} => heading (S.p x.1 - S.p v))
+        (S.zz05 H hHG v) u with ⟨hmin, hmax⟩ | ⟨hlt, _⟩
     · have hmin' : S.isMinNeighbor H d := fun x hx => hmin ⟨x, hx⟩
       have hlt : heading (S.p u.1 - S.p v) < heading (S.p w.1 - S.p v) :=
-        lt_of_le_of_ne (hmin w) (fun h => huw (S.heading_inj_H H hHG v h))
-      have hgap := heading_gap_ge_pi_div_three hnorm_u hnorm_w hsep_uw hre_u hre_w hlt
+        lt_of_le_of_ne (hmin w) (fun h => huw (S.zz05 H hHG v h))
+      have hgap := zz1w hnorm_u hnorm_w hsep_uw hre_u hre_w hlt
       unfold gapAngle; dsimp only
       change Real.pi / 3 ≤ heading (S.p u.1 - S.p v) - heading (S.p w.1 - S.p v) +
         (if S.isMinNeighbor H d then 2 * Real.pi else 0)
@@ -6145,7 +6145,7 @@ private lemma gapAngle_ge_pi_div_three (hHG : H ≤ S.G) (d : DartOf H) :
     · have hnotmin : ¬ S.isMinNeighbor H d := fun h => not_lt_of_ge (h w.1 w.2) hlt
       have hsep_wu : 1 ≤ ‖(S.p w.1 - S.p v) - (S.p u.1 - S.p v)‖ := by
         rw [norm_sub_rev]; exact hsep_uw
-      have hgap := heading_gap_ge_pi_div_three hnorm_w hnorm_u hsep_wu hre_w hre_u hlt
+      have hgap := zz1w hnorm_w hnorm_u hsep_wu hre_w hre_u hlt
       unfold gapAngle; dsimp only
       change Real.pi / 3 ≤ heading (S.p u.1 - S.p v) - heading (S.p w.1 - S.p v) +
         (if S.isMinNeighbor H d then 2 * Real.pi else 0)
@@ -6158,7 +6158,7 @@ private def isLeftTip (d : DartOf H) : Prop :=
 private def isRightCap (d : DartOf H) : Prop :=
   d.1.1 < d.1.2 ∧ S.isMinNeighbor H d
 
-private lemma gapAngle_telescoping (hHG : H ≤ S.G) (d : DartOf H) :
+private lemma zz7e (hHG : H ≤ S.G) (d : DartOf H) :
     S.gapAngle H hHG d =
       Real.pi + heading (S.p d.1.2 - S.p d.1.1) -
       heading (S.p (S.geoPhi H hHG d).1.2 - S.p (S.geoPhi H hHG d).1.1) +
@@ -6172,7 +6172,7 @@ private lemma gapAngle_telescoping (hHG : H ≤ S.G) (d : DartOf H) :
   rcases lt_or_gt_of_ne huv_ne with huv | hvu
   · have hre : (S.p u - S.p v).re < 0 := S.p_sub_re_neg_iff.mpr huv
     have hhead : heading (S.p v - S.p u) = heading (S.p u - S.p v) - Real.pi := by
-      rw [hneg]; exact heading_neg_of_neg hre
+      rw [hneg]; exact zz32 hre
     have hnot : ¬ (v < u) := not_lt.mpr huv.le
     rw [hhead]
     by_cases hmin : S.isMinNeighbor H ⟨(u, v), huv_adj⟩
@@ -6180,14 +6180,14 @@ private lemma gapAngle_telescoping (hHG : H ≤ S.G) (d : DartOf H) :
     · simp only [hmin, and_false, hnot, false_and, if_false]; ring
   · have hre : 0 < (S.p u - S.p v).re := S.p_sub_re_pos_iff.mpr hvu
     have hhead : heading (S.p v - S.p u) = heading (S.p u - S.p v) + Real.pi := by
-      rw [hneg]; exact heading_neg_of_pos hre
+      rw [hneg]; exact zz4u hre
     have hnot : ¬ (u < v) := not_lt.mpr hvu.le
     rw [hhead]
     by_cases hmin : S.isMinNeighbor H ⟨(u, v), huv_adj⟩
     · simp only [hmin, not_true_eq_false, and_false, hnot, false_and, if_true, if_false]; ring
     · simp only [if_neg hmin, hnot, false_and, if_pos (And.intro hvu hmin), if_false]; ring
 
-private lemma invariant_set_angle_sum (hHG : H ≤ S.G) (C : Finset (DartOf H))
+private lemma zz5u (hHG : H ≤ S.G) (C : Finset (DartOf H))
     (hinv : ∀ d ∈ C, S.geoPhi H hHG d ∈ C) :
     haveI := Classical.decPred (S.isLeftTip H)
     haveI := Classical.decPred (S.isRightCap H)
@@ -6212,7 +6212,7 @@ private lemma invariant_set_angle_sum (hHG : H ≤ S.G) (C : Finset (DartOf H))
         heading (S.p (S.geoPhi H hHG d).1.2 - S.p (S.geoPhi H hHG d).1.1) +
         (if S.isRightCap H d then (2 * Real.pi : ℝ) else 0) -
         (if S.isLeftTip H d then (2 * Real.pi : ℝ) else 0)) :=
-    Finset.sum_congr rfl (fun d _ => S.gapAngle_telescoping H hHG d)
+    Finset.sum_congr rfl (fun d _ => S.zz7e H hHG d)
   rw [hsum]
   simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul,
     Finset.sum_ite, Finset.sum_const_zero, add_zero]
@@ -6255,7 +6255,7 @@ private noncomputable def activeEdges (i : Fin (n + 1)) : Finset (Fin n × Fin n
   classical
   exact (S.orientEdges H).filter (fun e => e.1.val < i.val ∧ i.val ≤ e.2.val)
 
-private lemma activeEdges_zero : S.activeEdges H 0 = ∅ := by
+private lemma zz2m : S.activeEdges H 0 = ∅ := by
   classical
   ext e; simp [activeEdges]
 
@@ -6274,7 +6274,7 @@ private noncomputable def slabMid (i : Fin (n + 1)) : ℝ :=
     else (S.p ⟨n - 1, by have := S.hn; omega⟩).re + 1
   else (S.p ⟨0, by have := S.hn; omega⟩).re - 1
 
-private lemma slabMid_between {i : Fin (n + 1)} {e : Fin n × Fin n}
+private lemma zz01 {i : Fin (n + 1)} {e : Fin n × Fin n}
     (he : e ∈ S.activeEdges H i) :
     (S.p e.1).re < S.slabMid i ∧ S.slabMid i < (S.p e.2).re := by
   classical
@@ -6291,7 +6291,7 @@ private lemma slabMid_between {i : Fin (n + 1)} {e : Fin n × Fin n}
     S.hx_mono (show (⟨i.val - 1, by omega⟩ : Fin n) < ⟨i.val, h2⟩ from by change i.val - 1 < i.val; omega)
   exact ⟨by linarith, by linarith⟩
 
-private lemma slabMid_castSucc_lt {v : Fin n} (h1 : 0 < v.val) :
+private lemma zz4d {v : Fin n} (h1 : 0 < v.val) :
     S.slabMid v.castSucc < (S.p v).re := by
   unfold slabMid
   rw [dif_pos (by simp [h1]), dif_pos (by simp [v.isLt])]
@@ -6300,7 +6300,7 @@ private lemma slabMid_castSucc_lt {v : Fin n} (h1 : 0 < v.val) :
   have h2' : (⟨v.castSucc.val, by simp [v.isLt]⟩ : Fin n) = v := Fin.ext rfl
   rw [h1', h2']; linarith
 
-private lemma lt_slabMid_succ {v : Fin n} (h2 : v.val + 1 < n) :
+private lemma zz6v {v : Fin n} (h2 : v.val + 1 < n) :
     (S.p v).re < S.slabMid v.succ := by
   unfold slabMid
   rw [dif_pos (by simp), dif_pos (by simp [h2])]
@@ -6329,7 +6329,7 @@ private noncomputable def rightEdges (v : Fin n) : Finset (Fin n × Fin n) := by
   classical
   exact (S.orientEdges H).filter (fun e => e.1 = v)
 
-private lemma passEdges_partition (hHG : H ≤ S.G) (v : Fin n) :
+private lemma zz08 (hHG : H ≤ S.G) (v : Fin n) :
     S.passEdges H v = S.passBelow H v ∪ S.passAbove H v ∧
     Disjoint (S.passBelow H v) (S.passAbove H v) := by
   classical
@@ -6339,7 +6339,7 @@ private lemma passEdges_partition (hHG : H ≤ S.G) (v : Fin n) :
       Finset.mem_univ, true_and]
     constructor
     · rintro ⟨⟨_, hadj⟩, h1, h2⟩
-      rcases lt_or_gt_of_ne (S.edgeY_ne_vertex h1 h2 (hHG hadj)) with h | h
+      rcases lt_or_gt_of_ne (S.zz22 h1 h2 (hHG hadj)) with h | h
       · exact Or.inl ⟨⟨⟨h1.trans h2, hadj⟩, h1, h2⟩, h⟩
       · exact Or.inr ⟨⟨⟨h1.trans h2, hadj⟩, h1, h2⟩, h⟩
     · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
@@ -6348,7 +6348,7 @@ private lemma passEdges_partition (hHG : H ≤ S.G) (v : Fin n) :
     simp only [passBelow, passAbove, Finset.mem_filter] at h1 h2
     linarith
 
-private lemma activeEdges_castSucc_eq (v : Fin n) :
+private lemma zz00 (v : Fin n) :
     S.activeEdges H v.castSucc = S.passEdges H v ∪ S.leftEdges H v ∧
     Disjoint (S.passEdges H v) (S.leftEdges H v) := by
   classical
@@ -6369,7 +6369,7 @@ private lemma activeEdges_castSucc_eq (v : Fin n) :
     simp only [passEdges, leftEdges, Finset.mem_filter] at h1 h2
     exact h1.2.2.ne h2.2.symm
 
-private lemma activeEdges_succ_eq (v : Fin n) :
+private lemma zz03 (v : Fin n) :
     S.activeEdges H v.succ = S.passEdges H v ∪ S.rightEdges H v ∧
     Disjoint (S.passEdges H v) (S.rightEdges H v) := by
   classical
@@ -6390,32 +6390,32 @@ private lemma activeEdges_succ_eq (v : Fin n) :
     simp only [passEdges, rightEdges, Finset.mem_filter] at h1 h2
     exact h1.2.1.ne h2.2
 
-private lemma activeEdges_card_step (v : Fin n) :
+private lemma zz1c (v : Fin n) :
     (S.activeEdges H v.castSucc).card + (S.rightEdges H v).card =
     (S.activeEdges H v.succ).card + (S.leftEdges H v).card := by
-  have h1 := S.activeEdges_castSucc_eq H v
-  have h2 := S.activeEdges_succ_eq H v
+  have h1 := S.zz00 H v
+  have h2 := S.zz03 H v
   have c1 : (S.activeEdges H v.castSucc).card = (S.passEdges H v).card + (S.leftEdges H v).card := by
     rw [h1.1, Finset.card_union_of_disjoint h1.2]
   have c2 : (S.activeEdges H v.succ).card = (S.passEdges H v).card + (S.rightEdges H v).card := by
     rw [h2.1, Finset.card_union_of_disjoint h2.2]
   omega
 
-private lemma passBelow_add_left_le (hHG : H ≤ S.G) (v : Fin n) :
+private lemma zz1z (hHG : H ≤ S.G) (v : Fin n) :
     (S.passBelow H v).card + (S.leftEdges H v).card ≤ (S.activeEdges H v.castSucc).card := by
-  have h1 := S.activeEdges_castSucc_eq H v
-  have hp := S.passEdges_partition H hHG v
+  have h1 := S.zz00 H v
+  have hp := S.zz08 H hHG v
   rw [h1.1, Finset.card_union_of_disjoint h1.2, hp.1, Finset.card_union_of_disjoint hp.2]
   omega
 
-private lemma passBelow_add_right_le (hHG : H ≤ S.G) (v : Fin n) :
+private lemma zz0s (hHG : H ≤ S.G) (v : Fin n) :
     (S.passBelow H v).card + (S.rightEdges H v).card ≤ (S.activeEdges H v.succ).card := by
-  have h2 := S.activeEdges_succ_eq H v
-  have hp := S.passEdges_partition H hHG v
+  have h2 := S.zz03 H v
+  have hp := S.zz08 H hHG v
   rw [h2.1, Finset.card_union_of_disjoint h2.2, hp.1, Finset.card_union_of_disjoint hp.2]
   omega
 
-private lemma leftEdges_add_rightEdges_eq_degree (v : Fin n) :
+private lemma zz09 (v : Fin n) :
     haveI := Classical.decRel H.Adj
     (S.leftEdges H v).card + (S.rightEdges H v).card = H.degree v := by
   classical
@@ -6450,7 +6450,7 @@ private lemma leftEdges_add_rightEdges_eq_degree (v : Fin n) :
 private abbrev SlabVert : Type :=
   Σ i : Fin (n + 1), Fin ((S.activeEdges H i).card + 1)
 
-private lemma slabVert_ext {i₁ i₂ : Fin (n + 1)} {r₁ : Fin ((S.activeEdges H i₁).card + 1)}
+private lemma zz0p {i₁ i₂ : Fin (n + 1)} {r₁ : Fin ((S.activeEdges H i₁).card + 1)}
     {r₂ : Fin ((S.activeEdges H i₂).card + 1)} (hi : i₁ = i₂) (hr : r₁.val = r₂.val) :
     (⟨i₁, r₁⟩ : S.SlabVert H) = ⟨i₂, r₂⟩ := by
   subst hi; exact Sigma.ext rfl (heq_of_eq (Fin.ext hr))
@@ -6478,14 +6478,14 @@ private def slabGraph : SimpleGraph (S.SlabVert H) where
     · have : v.castSucc = v.succ := h1.symm.trans h2
       have := congrArg Fin.val this; simp at this⟩
 
-private lemma slabGraph_adj_step (v : Fin n)
+private lemma zz04 (v : Fin n)
     (r₁ : Fin ((S.activeEdges H v.castSucc).card + 1))
     (r₂ : Fin ((S.activeEdges H v.succ).card + 1))
     (h : S.slabGlueAcross H v r₁ r₂) :
     (S.slabGraph H).Adj ⟨v.castSucc, r₁⟩ ⟨v.succ, r₂⟩ :=
   Or.inl ⟨v, rfl, rfl, h⟩
 
-private lemma slabGraph_adj_step_iff (v : Fin n)
+private lemma zz67 (v : Fin n)
     (r₁ : Fin ((S.activeEdges H v.castSucc).card + 1))
     (r₂ : Fin ((S.activeEdges H v.succ).card + 1)) :
     (S.slabGraph H).Adj ⟨v.castSucc, r₁⟩ ⟨v.succ, r₂⟩ ↔ S.slabGlueAcross H v r₁ r₂ := by
@@ -6496,13 +6496,13 @@ private lemma slabGraph_adj_step_iff (v : Fin n)
     · have : v.val + 1 = w.val := by simpa using congrArg Fin.val h1
       have : v.val = w.val + 1 := by simpa using congrArg Fin.val h2
       omega
-  · exact S.slabGraph_adj_step H v r₁ r₂
+  · exact S.zz04 H v r₁ r₂
 
 private noncomputable def slabInEdges (t : S.SlabVert H) : Finset (S.SlabVert H) := by
   classical
   exact Finset.univ.filter (fun s : S.SlabVert H => s.1.val + 1 = t.1.val ∧ (S.slabGraph H).Adj s t)
 
-private lemma slabInEdges_zero (r : Fin ((S.activeEdges H 0).card + 1)) :
+private lemma zz60 (r : Fin ((S.activeEdges H 0).card + 1)) :
     (S.slabInEdges H ⟨0, r⟩).card = 0 := by
   classical
   unfold slabInEdges
@@ -6510,7 +6510,7 @@ private lemma slabInEdges_zero (r : Fin ((S.activeEdges H 0).card + 1)) :
   intro s _ ⟨h, _⟩
   simp at h
 
-private lemma slabInEdges_succ_card (hHG : H ≤ S.G)
+private lemma zz3i (hHG : H ≤ S.G)
     (v : Fin n) (r : Fin ((S.activeEdges H v.succ).card + 1)) :
     let p := (S.passBelow H v).card
     let dL := (S.leftEdges H v).card
@@ -6521,9 +6521,9 @@ private lemma slabInEdges_succ_card (hHG : H ≤ S.G)
       else 1 := by
   classical
   intro p dL dR
-  have hstep := S.activeEdges_card_step H v
-  have hpL := S.passBelow_add_left_le H hHG v
-  have hpR := S.passBelow_add_right_le H hHG v
+  have hstep := S.zz1c H v
+  have hpL := S.zz1z H hHG v
+  have hpR := S.zz0s H hHG v
 
   have hmem : ∀ s : S.SlabVert H, s ∈ S.slabInEdges H ⟨v.succ, r⟩ ↔
       ∃ (hs : s.1 = v.castSucc), S.slabGlueAcross H v (hs ▸ s.2) r := by
@@ -6535,11 +6535,11 @@ private lemma slabInEdges_succ_card (hHG : H ≤ S.G)
       refine ⟨hs, ?_⟩
       rcases s with ⟨i, r₁⟩
       dsimp at hs; subst hs
-      exact (S.slabGraph_adj_step_iff H v r₁ r).mp hadj
+      exact (S.zz67 H v r₁ r).mp hadj
     · rintro ⟨hs, hg⟩
       rcases s with ⟨i, r₁⟩
       dsimp at hs; subst hs
-      exact ⟨rfl, S.slabGraph_adj_step H v r₁ r hg⟩
+      exact ⟨rfl, S.zz04 H v r₁ r hg⟩
   split_ifs with htip hcap
   ·
     rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
@@ -6564,8 +6564,8 @@ private lemma slabInEdges_succ_card (hHG : H ≤ S.G)
         rcases s with ⟨i, r₁⟩
         dsimp only at hs; subst hs; dsimp only at hg
         rcases hg with ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · left; exact S.slabVert_ext H rfl (by dsimp [s₁]; omega)
-        · right; exact S.slabVert_ext H rfl (by dsimp [s₂]; omega)
+        · left; exact S.zz0p H rfl (by dsimp [s₁]; omega)
+        · right; exact S.zz0p H rfl (by dsimp [s₂]; omega)
       · rintro (rfl | rfl)
         · exact ⟨rfl, Or.inl ⟨le_rfl, hcap.1⟩⟩
         · exact ⟨rfl, Or.inr ⟨le_rfl, by dsimp [s₂]; omega⟩⟩
@@ -6582,8 +6582,8 @@ private lemma slabInEdges_succ_card (hHG : H ≤ S.G)
           rcases s with ⟨i, r₁⟩
           dsimp only at hs; subst hs; dsimp only at hg
           rcases hg with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · exact S.slabVert_ext H rfl (by dsimp [s₁]; omega)
-          · exact S.slabVert_ext H rfl (by dsimp [s₁]; omega)
+          · exact S.zz0p H rfl (by dsimp [s₁]; omega)
+          · exact S.zz0p H rfl (by dsimp [s₁]; omega)
         · rintro rfl
           exact ⟨rfl, Or.inl ⟨hle, rfl⟩⟩
       rw [heq, Finset.card_singleton]
@@ -6599,12 +6599,12 @@ private lemma slabInEdges_succ_card (hHG : H ≤ S.G)
           dsimp only at hs; subst hs; dsimp only at hg
           rcases hg with ⟨h1, h2⟩ | ⟨h1, h2⟩
           · exfalso; omega
-          · exact S.slabVert_ext H rfl (by dsimp [s₂]; omega)
+          · exact S.zz0p H rfl (by dsimp [s₂]; omega)
         · rintro rfl
           exact ⟨rfl, Or.inr ⟨by dsimp [s₂]; omega, by dsimp [s₂]; omega⟩⟩
       rw [heq, Finset.card_singleton]
 
-private lemma sum_slabInEdges_eq_edges :
+private lemma zz57 :
     haveI := Classical.decRel (S.slabGraph H).Adj
     ∑ t : S.SlabVert H, (S.slabInEdges H t).card = (S.slabGraph H).edgeFinset.card := by
   classical
@@ -6635,20 +6635,20 @@ private lemma sum_slabInEdges_eq_edges :
       simp only [Finset.mem_sigma, Finset.mem_univ, true_and, slabInEdges, Finset.mem_filter]
       exact ⟨by rw [h1, h2]; simp, Or.inl ⟨v, h1, h2, hg⟩⟩
 
-private lemma slab_vert_sub_edge_active (hHG : H ≤ S.G) :
+private lemma zz4y (hHG : H ≤ S.G) :
     haveI := Classical.decRel (S.slabGraph H).Adj
     (Fintype.card (S.SlabVert H) : ℤ) - ((S.slabGraph H).edgeFinset.card : ℤ) =
       ((S.orientEdges H).card : ℤ) -
         ((Finset.univ.filter fun v => 0 < (S.leftEdges H v).card + (S.rightEdges H v).card).card : ℤ) + 1 := by
   classical
 
-  rw [← S.sum_slabInEdges_eq_edges H, Fintype.card_sigma]
+  rw [← S.zz57 H, Fintype.card_sigma]
   rw [Fin.sum_univ_succ (f := fun i : Fin (n + 1) => Fintype.card (Fin ((S.activeEdges H i).card + 1)))]
   rw [Fintype.sum_sigma, Fin.sum_univ_succ (f := fun i : Fin (n + 1) => ∑ r : Fin ((S.activeEdges H i).card + 1), (S.slabInEdges H ⟨i, r⟩).card)]
   have h0_v : Fintype.card (Fin ((S.activeEdges H 0).card + 1)) = 1 := by
-    rw [Fintype.card_fin, S.activeEdges_zero, Finset.card_empty]
+    rw [Fintype.card_fin, S.zz2m, Finset.card_empty]
   have h0_e : ∑ r : Fin ((S.activeEdges H 0).card + 1), (S.slabInEdges H ⟨0, r⟩).card = 0 := by
-    simp [S.slabInEdges_zero]
+    simp [S.zz60]
   rw [h0_v, h0_e]
 
   have hstep_sum : ∀ v : Fin n,
@@ -6667,13 +6667,13 @@ private lemma slab_vert_sub_edge_active (hHG : H ≤ S.G) :
     set p := (S.passBelow H v).card
     set dL := (S.leftEdges H v).card
     set dR := (S.rightEdges H v).card
-    have hpR := S.passBelow_add_right_le H hHG v
+    have hpR := S.zz0s H hHG v
     have hterm : ∀ r : Fin ((S.activeEdges H v.succ).card + 1),
         (1 : ℤ) - ((S.slabInEdges H ⟨v.succ, r⟩).card : ℤ) =
           (if p < r.val ∧ r.val < p + dR then (1 : ℤ) else 0) -
           (if r.val = p ∧ dR = 0 ∧ 0 < dL then (1 : ℤ) else 0) := by
       intro r
-      rw [S.slabInEdges_succ_card H hHG v r]
+      rw [S.zz3i H hHG v r]
       split_ifs with h1 h2 <;> omega
     simp_rw [hterm, Finset.sum_sub_distrib]
     by_cases hdR : dR = 0
@@ -6739,18 +6739,18 @@ private lemma slab_vert_sub_edge_active (hHG : H ≤ S.G) :
     exact_mod_cast hsumR
   rw [hRcast]; ring
 
-private lemma slab_vert_sub_edge (hHG : H ≤ S.G)
+private lemma zz83 (hHG : H ≤ S.G)
     (hdeg : ∀ v : Fin n, 1 ≤ (S.leftEdges H v).card + (S.rightEdges H v).card) :
     haveI := Classical.decRel (S.slabGraph H).Adj
     (Fintype.card (S.SlabVert H) : ℤ) - ((S.slabGraph H).edgeFinset.card : ℤ) =
       ((S.orientEdges H).card : ℤ) - (n : ℤ) + 1 := by
   classical
   simpa [show ∀ v : Fin n, 0 < (S.leftEdges H v).card + (S.rightEdges H v).card from hdeg]
-    using S.slab_vert_sub_edge_active H hHG
+    using S.zz4y H hHG
 
 private def outerVert : S.SlabVert H := ⟨0, ⟨0, Nat.succ_pos _⟩⟩
 
-private lemma slab_outer_cycle_at (hHG : H ≤ S.G) (v : Fin n)
+private lemma zz7t (hHG : H ≤ S.G) (v : Fin n)
     (hL : (S.activeEdges H v.castSucc).card = 0)
     (hR : 0 < (S.activeEdges H v.succ).card) :
     haveI := Classical.decRel (S.slabGraph H).Adj
@@ -6766,10 +6766,10 @@ private lemma slab_outer_cycle_at (hHG : H ≤ S.G) (v : Fin n)
   let bot (i : Fin (n + 1)) : S.SlabVert H := ⟨i, ⟨0, Nat.succ_pos _⟩⟩
   let top (i : Fin (n + 1)) : S.SlabVert H := ⟨i, Fin.last _⟩
   have htop_adj (k : Fin n) : (S.slabGraph H).Adj (top k.castSucc) (top k.succ) := by
-    apply S.slabGraph_adj_step H k
+    apply S.zz04 H k
     right
-    have hstep := S.activeEdges_card_step H k
-    have hpL := S.passBelow_add_left_le H hHG k
+    have hstep := S.zz1c H k
+    have hpL := S.zz1z H hHG k
     simp only [Fin.val_last]
     omega
   have hbot : ∀ k : ℕ, (hk : k ≤ n) →
@@ -6781,7 +6781,7 @@ private lemma slab_outer_cycle_at (hHG : H ≤ S.G) (v : Fin n)
       intro hk
       let vk : Fin n := ⟨k, by omega⟩
       have hadj : (S.slabGraph H).Adj (bot vk.castSucc) (bot vk.succ) := by
-        apply S.slabGraph_adj_step H vk
+        apply S.zz04 H vk
         left
         exact ⟨Nat.zero_le _, rfl⟩
       have hne : s(bot vk.castSucc, bot vk.succ) ≠ s(u, w) := by
@@ -6827,9 +6827,9 @@ private lemma slab_outer_cycle_at (hHG : H ≤ S.G) (v : Fin n)
         omega
       rw [hi] at hs
       exact hs.reachable.trans (ih (by omega))
-  have hu : bot v.castSucc = u := S.slabVert_ext H rfl (by simpa only [Fin.val_last] using hL.symm)
+  have hu : bot v.castSucc = u := S.zz0p H rfl (by simpa only [Fin.val_last] using hL.symm)
   have hlast : bot (Fin.last n) = top (Fin.last n) :=
-    S.slabVert_ext H rfl (by simp [Fin.val_last, S.activeEdges_last])
+    S.zz0p H rfl (by simp [Fin.val_last, S.activeEdges_last])
   have hu' : G'.Reachable (S.outerVert H) u := by
     rw [← hu]
     exact hbot v.val (Nat.le_of_lt v.isLt)
@@ -6850,7 +6850,7 @@ private lemma slab_outer_cycle_at (hHG : H ≤ S.G) (v : Fin n)
     exact (p.map (SimpleGraph.Hom.ofLE (SimpleGraph.deleteEdges_le _))).reachable
   exact ⟨lift u hu', lift w hw', htop_adj v, hu'.symm.trans hw'⟩
 
-private lemma slab_exists_active_start (he : ∃ a b, H.Adj a b) :
+private lemma zz2p (he : ∃ a b, H.Adj a b) :
     ∃ v : Fin n, (S.activeEdges H v.castSucc).card = 0 ∧
       0 < (S.activeEdges H v.succ).card := by
   classical
@@ -6875,7 +6875,7 @@ private lemma slab_exists_active_start (he : ∃ a b, H.Adj a b) :
     change e.1.val < e.1.val + 1 ∧ e.1.val + 1 ≤ e.2.val
     omega
 
-private lemma slab_outer_cycle_of_edge (hHG : H ≤ S.G) (he : ∃ a b, H.Adj a b) :
+private lemma zz2o (hHG : H ≤ S.G) (he : ∃ a b, H.Adj a b) :
     haveI := Classical.decRel (S.slabGraph H).Adj
     ∃ v : Fin n,
       let u : S.SlabVert H := ⟨v.castSucc, Fin.last _⟩
@@ -6885,30 +6885,30 @@ private lemma slab_outer_cycle_of_edge (hHG : H ≤ S.G) (he : ∃ a b, H.Adj a 
       (S.slabGraph H).Adj u w ∧
       ((S.slabGraph H).deleteEdges {s(u, w)}).Reachable u w := by
   classical
-  obtain ⟨v, hL, hR⟩ := S.slab_exists_active_start H he
-  exact ⟨v, S.slab_outer_cycle_at H hHG v hL hR⟩
+  obtain ⟨v, hL, hR⟩ := S.zz2p H he
+  exact ⟨v, S.zz7t H hHG v hL hR⟩
 
-private lemma exists_edge_of_slab_degree
+private lemma zz25
     (hdeg : ∀ v : Fin n, 1 ≤ (S.leftEdges H v).card + (S.rightEdges H v).card) :
     ∃ a b, H.Adj a b := by
   classical
   let v : Fin n := ⟨0, by have := S.hn; omega⟩
   have h := hdeg v
-  rw [S.leftEdges_add_rightEdges_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree] at h
+  rw [S.zz09, ← SimpleGraph.card_neighborFinset_eq_degree] at h
   obtain ⟨w, hw⟩ := Finset.card_pos.mp h
   exact ⟨v, w, (H.mem_neighborFinset _ _).mp hw⟩
 
-private lemma slab_components_ge (hHG : H ≤ S.G)
+private lemma zz84 (hHG : H ≤ S.G)
     (hdeg : ∀ v : Fin n, 1 ≤ (S.leftEdges H v).card + (S.rightEdges H v).card) :
     (S.orientEdges H).card + 2 ≤ Nat.card (S.slabGraph H).ConnectedComponent + n := by
   classical
-  have hve := S.slab_vert_sub_edge H hHG hdeg
+  have hve := S.zz83 H hHG hdeg
   obtain ⟨_, _, _, hadj, hreach⟩ :=
-    S.slab_outer_cycle_of_edge H hHG (S.exists_edge_of_slab_degree H hdeg)
-  have := card_le_edges_add_components_of_cycle_edge (S.slabGraph H) hadj hreach
+    S.zz2o H hHG (S.zz25 H hdeg)
+  have := zz0o (S.slabGraph H) hadj hreach
   omega
 
-private lemma slab_outer_component_V_le_E (hHG : H ≤ S.G) (he : ∃ a b, H.Adj a b) :
+private lemma zz47 (hHG : H ≤ S.G) (he : ∃ a b, H.Adj a b) :
     let F_out : Finset (S.SlabVert H) := by
       classical
       exact Finset.univ.filter (fun t => (S.slabGraph H).Reachable (S.outerVert H) t)
@@ -6920,7 +6920,7 @@ private lemma slab_outer_component_V_le_E (hHG : H ≤ S.G) (he : ∃ a b, H.Adj
   let Gout := C.toSimpleGraph
   have hC (t : S.SlabVert H) : t ∈ C.supp ↔ G.Reachable (S.outerVert H) t := by
     simp [C, SimpleGraph.ConnectedComponent.eq, SimpleGraph.reachable_comm]
-  obtain ⟨v, hu, hw, hadj, hreach⟩ := S.slab_outer_cycle_of_edge H hHG he
+  obtain ⟨v, hu, hw, hadj, hreach⟩ := S.zz2o H hHG he
   let u : C := ⟨⟨v.castSucc, Fin.last _⟩, (hC _).2 hu⟩
   let w : C := ⟨⟨v.succ, Fin.last _⟩, (hC _).2 hw⟩
   let D := G.deleteEdges {s(u.1, w.1)}
@@ -6939,8 +6939,8 @@ private lemma slab_outer_component_V_le_E (hHG : H ≤ S.G) (he : ∃ a b, H.Adj
   have hreach_del : (Gout.deleteEdges {s(u, w)}).Reachable u w := by
     have hwu : w.1 ∈ K.supp := SimpleGraph.ConnectedComponent.sound hreach.symm
     exact (K.reachable_toSimpleGraph (hu := (show u.1 ∈ K.supp from rfl)) (hv := hwu)).map f
-  have hbound := card_le_edges_add_components_of_cycle_edge Gout (show Gout.Adj u w from hadj) hreach_del
-  rw [connected_natCard_components C.connected_toSimpleGraph] at hbound
+  have hbound := zz0o Gout (show Gout.Adj u w from hadj) hreach_del
+  rw [zz44 C.connected_toSimpleGraph] at hbound
   have hcardW : Fintype.card C = F_out.card := by
     have hm (t : S.SlabVert H) : t ∈ C ↔ t ∈ F_out := by
       change t ∈ C.supp ↔ t ∈ F_out
@@ -6998,7 +6998,7 @@ private lemma edgeRank_lt {i : Fin (n + 1)} {e : Fin n × Fin n} (he : e ∈ S.a
   simp only [Finset.mem_filter] at this
   exact lt_irrefl _ this.2
 
-private lemma edgeRank_passBelow (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin n} (he : e ∈ S.passBelow H v) :
+private lemma zz0x (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin n} (he : e ∈ S.passBelow H v) :
     S.edgeRank H v.castSucc e < (S.passBelow H v).card ∧
     S.edgeRank H v.succ e = S.edgeRank H v.castSucc e := by
   classical
@@ -7007,15 +7007,15 @@ private lemma edgeRank_passBelow (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
   have hpe' := Finset.mem_filter.mp hpe
   have he_or := Finset.mem_filter.mp hpe'.1
   have he_ac1 : e ∈ S.activeEdges H v.castSucc := by
-    rw [(S.activeEdges_castSucc_eq H v).1]; exact Finset.mem_union_left _ hpe
+    rw [(S.zz00 H v).1]; exact Finset.mem_union_left _ hpe
   have he_ac2 : e ∈ S.activeEdges H v.succ := by
-    rw [(S.activeEdges_succ_eq H v).1]; exact Finset.mem_union_left _ hpe
-  have hmid1 := S.slabMid_between H he_ac1
-  have hmid2 := S.slabMid_between H he_ac2
+    rw [(S.zz03 H v).1]; exact Finset.mem_union_left _ hpe
+  have hmid1 := S.zz01 H he_ac1
+  have hmid2 := S.zz01 H he_ac2
   have hmid1_lt_v : S.slabMid v.castSucc < (S.p v).re :=
-    S.slabMid_castSucc_lt (by have := hpe'.2.1; omega)
+    S.zz4d (by have := hpe'.2.1; omega)
   have hv_lt_mid2 : (S.p v).re < S.slabMid v.succ :=
-    S.lt_slabMid_succ (by have := hpe'.2.2; omega)
+    S.zz6v (by have := hpe'.2.2; omega)
 
   have hfilt1 : (S.activeEdges H v.castSucc).filter (fun e' =>
       edgeY S.p e'.1 e'.2 (S.slabMid v.castSucc) < edgeY S.p e.1 e.2 (S.slabMid v.castSucc)) =
@@ -7025,10 +7025,10 @@ private lemma edgeRank_passBelow (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
     simp only [Finset.mem_filter]
     constructor
     · rintro ⟨he'ac, hlt⟩
-      have hmid1' := S.slabMid_between H he'ac
-      rw [(S.activeEdges_castSucc_eq H v).1, Finset.mem_union] at he'ac
+      have hmid1' := S.zz01 H he'ac
+      rw [(S.zz00 H v).1, Finset.mem_union] at he'ac
       rcases he'ac with he'p | he'L
-      · rw [(S.passEdges_partition H hHG v).1, Finset.mem_union] at he'p
+      · rw [(S.zz08 H hHG v).1, Finset.mem_union] at he'p
         rcases he'p with he'b | he'a
         · exact ⟨he'b, hlt⟩
         · exfalso
@@ -7036,7 +7036,7 @@ private lemma edgeRank_passBelow (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
           have hp' := Finset.mem_filter.mp (Finset.mem_filter.mp he'a).1
           have ho' := Finset.mem_filter.mp hp'.1
           have hne : e' ≠ e := fun h => by rw [h] at ha_gt; linarith
-          have := S.edgeY_order_preserved ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
+          have := S.zz06 ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
             hmid1'.1 hmid1'.2 hmid1.1 hmid1.2
             (S.hx_mono hp'.2.1) (S.hx_mono hp'.2.2) (S.hx_mono hpe'.2.1) (S.hx_mono hpe'.2.2) hlt
           linarith
@@ -7045,13 +7045,13 @@ private lemma edgeRank_passBelow (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
         have ho' := Finset.mem_filter.mp hL'.1
         have huv : e'.1 < v := hL'.2 ▸ ho'.2.1
         have hadj' : S.G.Adj e'.1 v := hL'.2 ▸ hHG ho'.2.2
-        have hlt_inc := (S.edgeY_lt_incident_left hpe'.2.1 hpe'.2.2 huv (hHG he_or.2.2) hadj'
+        have hlt_inc := (S.zz16 hpe'.2.1 hpe'.2.2 huv (hHG he_or.2.2) hadj'
           hmid1.1 hmid1'.1 hmid1_lt_v).mpr he_lt
         rw [hL'.2] at hlt
         linarith
     · rintro ⟨he'b, hlt⟩
       refine ⟨?_, hlt⟩
-      rw [(S.activeEdges_castSucc_eq H v).1]
+      rw [(S.zz00 H v).1]
       exact Finset.mem_union_left _ (Finset.mem_filter.mp he'b).1
   have hfilt2 : (S.activeEdges H v.succ).filter (fun e' =>
       edgeY S.p e'.1 e'.2 (S.slabMid v.succ) < edgeY S.p e.1 e.2 (S.slabMid v.succ)) =
@@ -7061,19 +7061,19 @@ private lemma edgeRank_passBelow (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
     simp only [Finset.mem_filter]
     constructor
     · rintro ⟨he'ac, hlt⟩
-      have hmid2' := S.slabMid_between H he'ac
-      rw [(S.activeEdges_succ_eq H v).1, Finset.mem_union] at he'ac
+      have hmid2' := S.zz01 H he'ac
+      rw [(S.zz03 H v).1, Finset.mem_union] at he'ac
       rcases he'ac with he'p | he'R
       · have hp' := Finset.mem_filter.mp he'p
         have ho' := Finset.mem_filter.mp hp'.1
         have hne : e' ≠ e := fun h => by rw [h] at hlt; exact lt_irrefl _ hlt
         have he'ac1 : e' ∈ S.activeEdges H v.castSucc := by
-          rw [(S.activeEdges_castSucc_eq H v).1]; exact Finset.mem_union_left _ he'p
-        have hmid1' := S.slabMid_between H he'ac1
-        have hlt_v := S.edgeY_order_preserved ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
+          rw [(S.zz00 H v).1]; exact Finset.mem_union_left _ he'p
+        have hmid1' := S.zz01 H he'ac1
+        have hlt_v := S.zz06 ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
           hmid2'.1 hmid2'.2 hmid2.1 hmid2.2
           (S.hx_mono hp'.2.1) (S.hx_mono hp'.2.2) (S.hx_mono hpe'.2.1) (S.hx_mono hpe'.2.2) hlt
-        have hlt_1 := S.edgeY_order_preserved ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
+        have hlt_1 := S.zz06 ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
           hmid2'.1 hmid2'.2 hmid2.1 hmid2.2
           hmid1'.1 hmid1'.2 hmid1.1 hmid1.2 hlt
         exact ⟨Finset.mem_filter.mpr ⟨he'p, hlt_v.trans he_lt⟩, hlt_1⟩
@@ -7082,7 +7082,7 @@ private lemma edgeRank_passBelow (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
         have ho' := Finset.mem_filter.mp hR'.1
         have hvw : v < e'.2 := hR'.2 ▸ ho'.2.1
         have hadj' : S.G.Adj v e'.2 := hR'.2 ▸ hHG ho'.2.2
-        have hlt_inc := (S.edgeY_lt_incident_right hpe'.2.1 hpe'.2.2 hvw (hHG he_or.2.2) hadj'
+        have hlt_inc := (S.zz12 hpe'.2.1 hpe'.2.2 hvw (hHG he_or.2.2) hadj'
           hv_lt_mid2 hmid2.2 hmid2'.2).mpr he_lt
         rw [hR'.2] at hlt
         linarith
@@ -7091,13 +7091,13 @@ private lemma edgeRank_passBelow (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
       have hp' := Finset.mem_filter.mp he'p
       have ho' := Finset.mem_filter.mp hp'.1
       have he'ac1 : e' ∈ S.activeEdges H v.castSucc := by
-        rw [(S.activeEdges_castSucc_eq H v).1]; exact Finset.mem_union_left _ he'p
+        rw [(S.zz00 H v).1]; exact Finset.mem_union_left _ he'p
       have he'ac2 : e' ∈ S.activeEdges H v.succ := by
-        rw [(S.activeEdges_succ_eq H v).1]; exact Finset.mem_union_left _ he'p
-      have hmid1' := S.slabMid_between H he'ac1
-      have hmid2' := S.slabMid_between H he'ac2
+        rw [(S.zz03 H v).1]; exact Finset.mem_union_left _ he'p
+      have hmid1' := S.zz01 H he'ac1
+      have hmid2' := S.zz01 H he'ac2
       have hne : e' ≠ e := fun h => by rw [h] at hlt; exact lt_irrefl _ hlt
-      exact ⟨he'ac2, S.edgeY_order_preserved ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
+      exact ⟨he'ac2, S.zz06 ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
         hmid1'.1 hmid1'.2 hmid1.1 hmid1.2 hmid2'.1 hmid2'.2 hmid2.1 hmid2.2 hlt⟩
   constructor
   · unfold edgeRank
@@ -7111,7 +7111,7 @@ private lemma edgeRank_passBelow (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
     exact lt_irrefl _ (Finset.mem_filter.mp this).2
   · unfold edgeRank; rw [hfilt1, hfilt2]
 
-private lemma edgeRank_passAbove (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin n} (he : e ∈ S.passAbove H v) :
+private lemma zz0y (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin n} (he : e ∈ S.passAbove H v) :
     (S.passBelow H v).card + (S.leftEdges H v).card ≤ S.edgeRank H v.castSucc e ∧
     S.edgeRank H v.succ e + (S.leftEdges H v).card =
       S.edgeRank H v.castSucc e + (S.rightEdges H v).card := by
@@ -7121,15 +7121,15 @@ private lemma edgeRank_passAbove (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
   have hpe' := Finset.mem_filter.mp hpe
   have he_or := Finset.mem_filter.mp hpe'.1
   have he_ac1 : e ∈ S.activeEdges H v.castSucc := by
-    rw [(S.activeEdges_castSucc_eq H v).1]; exact Finset.mem_union_left _ hpe
+    rw [(S.zz00 H v).1]; exact Finset.mem_union_left _ hpe
   have he_ac2 : e ∈ S.activeEdges H v.succ := by
-    rw [(S.activeEdges_succ_eq H v).1]; exact Finset.mem_union_left _ hpe
-  have hmid1 := S.slabMid_between H he_ac1
-  have hmid2 := S.slabMid_between H he_ac2
+    rw [(S.zz03 H v).1]; exact Finset.mem_union_left _ hpe
+  have hmid1 := S.zz01 H he_ac1
+  have hmid2 := S.zz01 H he_ac2
   have hmid1_lt_v : S.slabMid v.castSucc < (S.p v).re :=
-    S.slabMid_castSucc_lt (by have := hpe'.2.1; omega)
+    S.zz4d (by have := hpe'.2.1; omega)
   have hv_lt_mid2 : (S.p v).re < S.slabMid v.succ :=
-    S.lt_slabMid_succ (by have := hpe'.2.2; omega)
+    S.zz6v (by have := hpe'.2.2; omega)
   let Q := (S.passAbove H v).filter (fun e' =>
     edgeY S.p e'.1 e'.2 (S.p v).re < edgeY S.p e.1 e.2 (S.p v).re)
   have hfilt1 : (S.activeEdges H v.castSucc).filter (fun e' =>
@@ -7139,17 +7139,17 @@ private lemma edgeRank_passAbove (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
     simp only [Finset.mem_filter, Finset.mem_union, Q]
     constructor
     · rintro ⟨he'ac, hlt⟩
-      have hmid1' := S.slabMid_between H he'ac
-      rw [(S.activeEdges_castSucc_eq H v).1, Finset.mem_union] at he'ac
+      have hmid1' := S.zz01 H he'ac
+      rw [(S.zz00 H v).1, Finset.mem_union] at he'ac
       rcases he'ac with he'p | he'L
-      · rw [(S.passEdges_partition H hHG v).1, Finset.mem_union] at he'p
+      · rw [(S.zz08 H hHG v).1, Finset.mem_union] at he'p
         rcases he'p with he'b | he'a
         · exact Or.inl (Or.inl he'b)
         · right
           have hp' := Finset.mem_filter.mp (Finset.mem_filter.mp he'a).1
           have ho' := Finset.mem_filter.mp hp'.1
           have hne : e' ≠ e := fun h => by rw [h] at hlt; exact lt_irrefl _ hlt
-          exact ⟨he'a, S.edgeY_order_preserved ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
+          exact ⟨he'a, S.zz06 ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
             hmid1'.1 hmid1'.2 hmid1.1 hmid1.2
             (S.hx_mono hp'.2.1) (S.hx_mono hp'.2.2) (S.hx_mono hpe'.2.1) (S.hx_mono hpe'.2.2) hlt⟩
       · exact Or.inl (Or.inr he'L)
@@ -7158,24 +7158,24 @@ private lemma edgeRank_passAbove (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
         have hp' := Finset.mem_filter.mp he'p
         have ho' := Finset.mem_filter.mp hp'.1
         have he'ac1 : e' ∈ S.activeEdges H v.castSucc := by
-          rw [(S.activeEdges_castSucc_eq H v).1]; exact Finset.mem_union_left _ he'p
-        have hmid1' := S.slabMid_between H he'ac1
+          rw [(S.zz00 H v).1]; exact Finset.mem_union_left _ he'p
+        have hmid1' := S.zz01 H he'ac1
         have hltv : edgeY S.p e'.1 e'.2 (S.p v).re < edgeY S.p e.1 e.2 (S.p v).re :=
           (Finset.mem_filter.mp he'b).2.trans he_gt
         have hne : e' ≠ e := fun h => by rw [h] at hltv; exact lt_irrefl _ hltv
-        exact ⟨he'ac1, S.edgeY_order_preserved ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
+        exact ⟨he'ac1, S.zz06 ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
           (S.hx_mono hp'.2.1) (S.hx_mono hp'.2.2) (S.hx_mono hpe'.2.1) (S.hx_mono hpe'.2.2)
           hmid1'.1 hmid1'.2 hmid1.1 hmid1.2 hltv⟩
       · have he'ac1 : e' ∈ S.activeEdges H v.castSucc := by
-          rw [(S.activeEdges_castSucc_eq H v).1]; exact Finset.mem_union_right _ he'L
-        have hmid1' := S.slabMid_between H he'ac1
+          rw [(S.zz00 H v).1]; exact Finset.mem_union_right _ he'L
+        have hmid1' := S.zz01 H he'ac1
         have hL' := Finset.mem_filter.mp he'L
         have ho' := Finset.mem_filter.mp hL'.1
         have huv : e'.1 < v := hL'.2 ▸ ho'.2.1
         have hadj' : S.G.Adj e'.1 v := hL'.2 ▸ hHG ho'.2.2
-        have hnot := (S.edgeY_lt_incident_left hpe'.2.1 hpe'.2.2 huv (hHG he_or.2.2) hadj'
+        have hnot := (S.zz16 hpe'.2.1 hpe'.2.2 huv (hHG he_or.2.2) hadj'
           hmid1.1 hmid1'.1 hmid1_lt_v).not.mpr (not_lt.mpr he_gt.le)
-        have hne_y := S.edgeY_ne_of_ne_edges he_or.2.1 huv (hHG he_or.2.2) hadj'
+        have hne_y := S.zz0a he_or.2.1 huv (hHG he_or.2.2) hadj'
           (fun h => hpe'.2.2.ne (congrArg Prod.snd h).symm)
           hmid1.1 hmid1.2 hmid1'.1 hmid1_lt_v
         rw [hL'.2]
@@ -7184,10 +7184,10 @@ private lemma edgeRank_passAbove (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
         have hp' := Finset.mem_filter.mp he'p
         have ho' := Finset.mem_filter.mp hp'.1
         have he'ac1 : e' ∈ S.activeEdges H v.castSucc := by
-          rw [(S.activeEdges_castSucc_eq H v).1]; exact Finset.mem_union_left _ he'p
-        have hmid1' := S.slabMid_between H he'ac1
+          rw [(S.zz00 H v).1]; exact Finset.mem_union_left _ he'p
+        have hmid1' := S.zz01 H he'ac1
         have hne : e' ≠ e := fun h => by rw [h] at hltv; exact lt_irrefl _ hltv
-        exact ⟨he'ac1, S.edgeY_order_preserved ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
+        exact ⟨he'ac1, S.zz06 ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
           (S.hx_mono hp'.2.1) (S.hx_mono hp'.2.2) (S.hx_mono hpe'.2.1) (S.hx_mono hpe'.2.2)
           hmid1'.1 hmid1'.2 hmid1.1 hmid1.2 hltv⟩
   have hfilt2 : (S.activeEdges H v.succ).filter (fun e' =>
@@ -7197,17 +7197,17 @@ private lemma edgeRank_passAbove (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
     simp only [Finset.mem_filter, Finset.mem_union, Q]
     constructor
     · rintro ⟨he'ac, hlt⟩
-      have hmid2' := S.slabMid_between H he'ac
-      rw [(S.activeEdges_succ_eq H v).1, Finset.mem_union] at he'ac
+      have hmid2' := S.zz01 H he'ac
+      rw [(S.zz03 H v).1, Finset.mem_union] at he'ac
       rcases he'ac with he'p | he'R
-      · rw [(S.passEdges_partition H hHG v).1, Finset.mem_union] at he'p
+      · rw [(S.zz08 H hHG v).1, Finset.mem_union] at he'p
         rcases he'p with he'b | he'a
         · exact Or.inl (Or.inl he'b)
         · right
           have hp' := Finset.mem_filter.mp (Finset.mem_filter.mp he'a).1
           have ho' := Finset.mem_filter.mp hp'.1
           have hne : e' ≠ e := fun h => by rw [h] at hlt; exact lt_irrefl _ hlt
-          exact ⟨he'a, S.edgeY_order_preserved ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
+          exact ⟨he'a, S.zz06 ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
             hmid2'.1 hmid2'.2 hmid2.1 hmid2.2
             (S.hx_mono hp'.2.1) (S.hx_mono hp'.2.2) (S.hx_mono hpe'.2.1) (S.hx_mono hpe'.2.2) hlt⟩
       · exact Or.inl (Or.inr he'R)
@@ -7216,24 +7216,24 @@ private lemma edgeRank_passAbove (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
         have hp' := Finset.mem_filter.mp he'p
         have ho' := Finset.mem_filter.mp hp'.1
         have he'ac2 : e' ∈ S.activeEdges H v.succ := by
-          rw [(S.activeEdges_succ_eq H v).1]; exact Finset.mem_union_left _ he'p
-        have hmid2' := S.slabMid_between H he'ac2
+          rw [(S.zz03 H v).1]; exact Finset.mem_union_left _ he'p
+        have hmid2' := S.zz01 H he'ac2
         have hltv : edgeY S.p e'.1 e'.2 (S.p v).re < edgeY S.p e.1 e.2 (S.p v).re :=
           (Finset.mem_filter.mp he'b).2.trans he_gt
         have hne : e' ≠ e := fun h => by rw [h] at hltv; exact lt_irrefl _ hltv
-        exact ⟨he'ac2, S.edgeY_order_preserved ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
+        exact ⟨he'ac2, S.zz06 ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
           (S.hx_mono hp'.2.1) (S.hx_mono hp'.2.2) (S.hx_mono hpe'.2.1) (S.hx_mono hpe'.2.2)
           hmid2'.1 hmid2'.2 hmid2.1 hmid2.2 hltv⟩
       · have he'ac2 : e' ∈ S.activeEdges H v.succ := by
-          rw [(S.activeEdges_succ_eq H v).1]; exact Finset.mem_union_right _ he'R
-        have hmid2' := S.slabMid_between H he'ac2
+          rw [(S.zz03 H v).1]; exact Finset.mem_union_right _ he'R
+        have hmid2' := S.zz01 H he'ac2
         have hR' := Finset.mem_filter.mp he'R
         have ho' := Finset.mem_filter.mp hR'.1
         have hvw : v < e'.2 := hR'.2 ▸ ho'.2.1
         have hadj' : S.G.Adj v e'.2 := hR'.2 ▸ hHG ho'.2.2
-        have hnot := (S.edgeY_lt_incident_right hpe'.2.1 hpe'.2.2 hvw (hHG he_or.2.2) hadj'
+        have hnot := (S.zz12 hpe'.2.1 hpe'.2.2 hvw (hHG he_or.2.2) hadj'
           hv_lt_mid2 hmid2.2 hmid2'.2).not.mpr (not_lt.mpr he_gt.le)
-        have hne_y := S.edgeY_ne_of_ne_edges he_or.2.1 hvw (hHG he_or.2.2) hadj'
+        have hne_y := S.zz0a he_or.2.1 hvw (hHG he_or.2.2) hadj'
           (fun h => hpe'.2.1.ne (congrArg Prod.fst h))
           hmid2.1 hmid2.2 hv_lt_mid2 hmid2'.2
         rw [hR'.2]
@@ -7242,26 +7242,26 @@ private lemma edgeRank_passAbove (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
         have hp' := Finset.mem_filter.mp he'p
         have ho' := Finset.mem_filter.mp hp'.1
         have he'ac2 : e' ∈ S.activeEdges H v.succ := by
-          rw [(S.activeEdges_succ_eq H v).1]; exact Finset.mem_union_left _ he'p
-        have hmid2' := S.slabMid_between H he'ac2
+          rw [(S.zz03 H v).1]; exact Finset.mem_union_left _ he'p
+        have hmid2' := S.zz01 H he'ac2
         have hne : e' ≠ e := fun h => by rw [h] at hltv; exact lt_irrefl _ hltv
-        exact ⟨he'ac2, S.edgeY_order_preserved ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
+        exact ⟨he'ac2, S.zz06 ho'.2.1 he_or.2.1 (hHG ho'.2.2) (hHG he_or.2.2) hne
           (S.hx_mono hp'.2.1) (S.hx_mono hp'.2.2) (S.hx_mono hpe'.2.1) (S.hx_mono hpe'.2.2)
           hmid2'.1 hmid2'.2 hmid2.1 hmid2.2 hltv⟩
   have hdisj1 : Disjoint (S.passBelow H v) (S.leftEdges H v) :=
-    Disjoint.mono_left (Finset.filter_subset _ _) (S.activeEdges_castSucc_eq H v).2
+    Disjoint.mono_left (Finset.filter_subset _ _) (S.zz00 H v).2
   have hdisj2 : Disjoint (S.passBelow H v) (S.rightEdges H v) :=
-    Disjoint.mono_left (Finset.filter_subset _ _) (S.activeEdges_succ_eq H v).2
+    Disjoint.mono_left (Finset.filter_subset _ _) (S.zz03 H v).2
   have hdisjQ1 : Disjoint (S.passBelow H v ∪ S.leftEdges H v) Q := by
     rw [Finset.disjoint_union_left]
-    exact ⟨Disjoint.mono_right (Finset.filter_subset _ _) (S.passEdges_partition H hHG v).2,
+    exact ⟨Disjoint.mono_right (Finset.filter_subset _ _) (S.zz08 H hHG v).2,
       Disjoint.mono_right ((Finset.filter_subset _ _).trans (Finset.filter_subset _ _))
-        (S.activeEdges_castSucc_eq H v).2.symm⟩
+        (S.zz00 H v).2.symm⟩
   have hdisjQ2 : Disjoint (S.passBelow H v ∪ S.rightEdges H v) Q := by
     rw [Finset.disjoint_union_left]
-    exact ⟨Disjoint.mono_right (Finset.filter_subset _ _) (S.passEdges_partition H hHG v).2,
+    exact ⟨Disjoint.mono_right (Finset.filter_subset _ _) (S.zz08 H hHG v).2,
       Disjoint.mono_right ((Finset.filter_subset _ _).trans (Finset.filter_subset _ _))
-        (S.activeEdges_succ_eq H v).2.symm⟩
+        (S.zz03 H v).2.symm⟩
   have hc1 : S.edgeRank H v.castSucc e = (S.passBelow H v).card + (S.leftEdges H v).card + Q.card := by
     unfold edgeRank
     rw [hfilt1, Finset.card_union_of_disjoint hdisjQ1, Finset.card_union_of_disjoint hdisj1]
@@ -7270,16 +7270,16 @@ private lemma edgeRank_passAbove (hHG : H ≤ S.G) {v : Fin n} {e : Fin n × Fin
     rw [hfilt2, Finset.card_union_of_disjoint hdisjQ2, Finset.card_union_of_disjoint hdisj2]
   omega
 
-private lemma edgeRank_rightEdge (hHG : H ≤ S.G) {v w : Fin n} (hvw : v < w) (hadj : H.Adj v w) :
+private lemma zz0b (hHG : H ≤ S.G) {v w : Fin n} (hvw : v < w) (hadj : H.Adj v w) :
     S.edgeRank H v.succ (v, w) =
       (S.passBelow H v).card +
       ((S.rightEdges H v).filter (fun e' =>
         heading (S.p e'.2 - S.p v) < heading (S.p w - S.p v))).card := by
   classical
   have hmem : (v, w) ∈ S.activeEdges H v.succ := by
-    rw [(S.activeEdges_succ_eq H v).1]
+    rw [(S.zz03 H v).1]
     exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvw, hadj⟩, rfl⟩)
-  have hmid := S.slabMid_between H hmem
+  have hmid := S.zz01 H hmem
   have hv_lt_mid : (S.p v).re < S.slabMid v.succ := hmid.1
   have hfilt : (S.activeEdges H v.succ).filter (fun e' =>
       edgeY S.p e'.1 e'.2 (S.slabMid v.succ) < edgeY S.p v w (S.slabMid v.succ)) =
@@ -7289,14 +7289,14 @@ private lemma edgeRank_rightEdge (hHG : H ≤ S.G) {v w : Fin n} (hvw : v < w) (
     simp only [Finset.mem_filter, Finset.mem_union]
     constructor
     · rintro ⟨he'ac, hlt⟩
-      have hmid' := S.slabMid_between H he'ac
-      rw [(S.activeEdges_succ_eq H v).1, Finset.mem_union] at he'ac
+      have hmid' := S.zz01 H he'ac
+      rw [(S.zz03 H v).1, Finset.mem_union] at he'ac
       rcases he'ac with he'p | he'R
       · left
         have hp' := Finset.mem_filter.mp he'p
         have ho' := Finset.mem_filter.mp hp'.1
         refine Finset.mem_filter.mpr ⟨he'p, ?_⟩
-        exact (S.edgeY_lt_incident_right hp'.2.1 hp'.2.2 hvw (hHG ho'.2.2) (hHG hadj)
+        exact (S.zz12 hp'.2.1 hp'.2.2 hvw (hHG ho'.2.2) (hHG hadj)
           hv_lt_mid hmid'.2 hmid.2).mp hlt
       · right
         refine ⟨he'R, ?_⟩
@@ -7304,50 +7304,50 @@ private lemma edgeRank_rightEdge (hHG : H ≤ S.G) {v w : Fin n} (hvw : v < w) (
         have ho' := Finset.mem_filter.mp hR'.1
         have hve' : v < e'.2 := hR'.2 ▸ ho'.2.1
         rw [hR'.2] at hlt
-        rw [edgeY_eq_left_add_slope, edgeY_eq_left_add_slope] at hlt
+        rw [zz0d, zz0d] at hlt
         have hsl : edgeSlope S.p v e'.2 < edgeSlope S.p v w := by
           have : 0 < S.slabMid v.succ - (S.p v).re := by linarith
           nlinarith
-        exact (heading_lt_iff_slope_pos (S.p_sub_re_pos_iff.mpr hve')
+        exact (zz1e (S.p_sub_re_pos_iff.mpr hve')
           (S.p_sub_re_pos_iff.mpr hvw)).mpr (by simpa [edgeSlope, Complex.sub_re, Complex.sub_im] using hsl)
     · rintro (he'b | ⟨he'R, hlt⟩)
       · have he'p := (Finset.mem_filter.mp he'b).1
         have hp' := Finset.mem_filter.mp he'p
         have ho' := Finset.mem_filter.mp hp'.1
         have he'ac : e' ∈ S.activeEdges H v.succ := by
-          rw [(S.activeEdges_succ_eq H v).1]; exact Finset.mem_union_left _ he'p
-        have hmid' := S.slabMid_between H he'ac
-        exact ⟨he'ac, (S.edgeY_lt_incident_right hp'.2.1 hp'.2.2 hvw (hHG ho'.2.2) (hHG hadj)
+          rw [(S.zz03 H v).1]; exact Finset.mem_union_left _ he'p
+        have hmid' := S.zz01 H he'ac
+        exact ⟨he'ac, (S.zz12 hp'.2.1 hp'.2.2 hvw (hHG ho'.2.2) (hHG hadj)
           hv_lt_mid hmid'.2 hmid.2).mpr (Finset.mem_filter.mp he'b).2⟩
       · have he'ac : e' ∈ S.activeEdges H v.succ := by
-          rw [(S.activeEdges_succ_eq H v).1]; exact Finset.mem_union_right _ he'R
+          rw [(S.zz03 H v).1]; exact Finset.mem_union_right _ he'R
         have hR' := Finset.mem_filter.mp he'R
         have ho' := Finset.mem_filter.mp hR'.1
         have hve' : v < e'.2 := hR'.2 ▸ ho'.2.1
         have hsl : edgeSlope S.p v e'.2 < edgeSlope S.p v w := by
-          have := (heading_lt_iff_slope_pos (S.p_sub_re_pos_iff.mpr hve')
+          have := (zz1e (S.p_sub_re_pos_iff.mpr hve')
             (S.p_sub_re_pos_iff.mpr hvw)).mp hlt
           simpa [edgeSlope, Complex.sub_re, Complex.sub_im] using this
         refine ⟨he'ac, ?_⟩
-        rw [hR'.2, edgeY_eq_left_add_slope, edgeY_eq_left_add_slope]
+        rw [hR'.2, zz0d, zz0d]
         have : 0 < S.slabMid v.succ - (S.p v).re := by linarith
         nlinarith
   have hdisj : Disjoint (S.passBelow H v)
       ((S.rightEdges H v).filter (fun e' => heading (S.p e'.2 - S.p v) < heading (S.p w - S.p v))) :=
-    Disjoint.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _) (S.activeEdges_succ_eq H v).2
+    Disjoint.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _) (S.zz03 H v).2
   unfold edgeRank
   rw [hfilt, Finset.card_union_of_disjoint hdisj]
 
-private lemma edgeRank_leftEdge (hHG : H ≤ S.G) {u v : Fin n} (huv : u < v) (hadj : H.Adj u v) :
+private lemma zz0i (hHG : H ≤ S.G) {u v : Fin n} (huv : u < v) (hadj : H.Adj u v) :
     S.edgeRank H v.castSucc (u, v) =
       (S.passBelow H v).card +
       ((S.leftEdges H v).filter (fun e' =>
         heading (S.p u - S.p v) < heading (S.p e'.1 - S.p v))).card := by
   classical
   have hmem : (u, v) ∈ S.activeEdges H v.castSucc := by
-    rw [(S.activeEdges_castSucc_eq H v).1]
+    rw [(S.zz00 H v).1]
     exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv, hadj⟩, rfl⟩)
-  have hmid := S.slabMid_between H hmem
+  have hmid := S.zz01 H hmem
   have hmid_lt_v : S.slabMid v.castSucc < (S.p v).re := hmid.2
   have hfilt : (S.activeEdges H v.castSucc).filter (fun e' =>
       edgeY S.p e'.1 e'.2 (S.slabMid v.castSucc) < edgeY S.p u v (S.slabMid v.castSucc)) =
@@ -7357,14 +7357,14 @@ private lemma edgeRank_leftEdge (hHG : H ≤ S.G) {u v : Fin n} (huv : u < v) (h
     simp only [Finset.mem_filter, Finset.mem_union]
     constructor
     · rintro ⟨he'ac, hlt⟩
-      have hmid' := S.slabMid_between H he'ac
-      rw [(S.activeEdges_castSucc_eq H v).1, Finset.mem_union] at he'ac
+      have hmid' := S.zz01 H he'ac
+      rw [(S.zz00 H v).1, Finset.mem_union] at he'ac
       rcases he'ac with he'p | he'L
       · left
         have hp' := Finset.mem_filter.mp he'p
         have ho' := Finset.mem_filter.mp hp'.1
         refine Finset.mem_filter.mpr ⟨he'p, ?_⟩
-        exact (S.edgeY_lt_incident_left hp'.2.1 hp'.2.2 huv (hHG ho'.2.2) (hHG hadj)
+        exact (S.zz16 hp'.2.1 hp'.2.2 huv (hHG ho'.2.2) (hHG hadj)
           hmid'.1 hmid.1 hmid_lt_v).mp hlt
       · right
         refine ⟨he'L, ?_⟩
@@ -7372,7 +7372,7 @@ private lemma edgeRank_leftEdge (hHG : H ≤ S.G) {u v : Fin n} (huv : u < v) (h
         have ho' := Finset.mem_filter.mp hL'.1
         have he'v : e'.1 < v := hL'.2 ▸ ho'.2.1
         rw [hL'.2] at hlt
-        rw [edgeY_eq_right_sub_slope S.p (S.hx_mono he'v), edgeY_eq_right_sub_slope S.p (S.hx_mono huv)] at hlt
+        rw [zz0v S.p (S.hx_mono he'v), zz0v S.p (S.hx_mono huv)] at hlt
         have hsl : edgeSlope S.p u v < edgeSlope S.p e'.1 v := by
           have : 0 < (S.p v).re - S.slabMid v.castSucc := by linarith
           nlinarith
@@ -7384,23 +7384,23 @@ private lemma edgeRank_leftEdge (hHG : H ≤ S.G) {u v : Fin n} (huv : u < v) (h
             simp only [edgeSlope, Complex.sub_re, Complex.sub_im]
             rw [← neg_div_neg_eq]; ring_nf
           linarith
-        exact (heading_lt_iff_slope_neg (S.p_sub_re_neg_iff.mpr huv)
+        exact (zz2t (S.p_sub_re_neg_iff.mpr huv)
           (S.p_sub_re_neg_iff.mpr he'v)).mpr hsl'
     · rintro (he'b | ⟨he'L, hlt⟩)
       · have he'p := (Finset.mem_filter.mp he'b).1
         have hp' := Finset.mem_filter.mp he'p
         have ho' := Finset.mem_filter.mp hp'.1
         have he'ac : e' ∈ S.activeEdges H v.castSucc := by
-          rw [(S.activeEdges_castSucc_eq H v).1]; exact Finset.mem_union_left _ he'p
-        have hmid' := S.slabMid_between H he'ac
-        exact ⟨he'ac, (S.edgeY_lt_incident_left hp'.2.1 hp'.2.2 huv (hHG ho'.2.2) (hHG hadj)
+          rw [(S.zz00 H v).1]; exact Finset.mem_union_left _ he'p
+        have hmid' := S.zz01 H he'ac
+        exact ⟨he'ac, (S.zz16 hp'.2.1 hp'.2.2 huv (hHG ho'.2.2) (hHG hadj)
           hmid'.1 hmid.1 hmid_lt_v).mpr (Finset.mem_filter.mp he'b).2⟩
       · have he'ac : e' ∈ S.activeEdges H v.castSucc := by
-          rw [(S.activeEdges_castSucc_eq H v).1]; exact Finset.mem_union_right _ he'L
+          rw [(S.zz00 H v).1]; exact Finset.mem_union_right _ he'L
         have hL' := Finset.mem_filter.mp he'L
         have ho' := Finset.mem_filter.mp hL'.1
         have he'v : e'.1 < v := hL'.2 ▸ ho'.2.1
-        have hsl' := (heading_lt_iff_slope_neg (S.p_sub_re_neg_iff.mpr huv)
+        have hsl' := (zz2t (S.p_sub_re_neg_iff.mpr huv)
           (S.p_sub_re_neg_iff.mpr he'v)).mp hlt
         have hsl : edgeSlope S.p u v < edgeSlope S.p e'.1 v := by
           have h1 : (S.p u - S.p v).im / (S.p u - S.p v).re = edgeSlope S.p u v := by
@@ -7409,16 +7409,16 @@ private lemma edgeRank_leftEdge (hHG : H ≤ S.G) {u v : Fin n} (huv : u < v) (h
             simp only [edgeSlope, Complex.sub_re, Complex.sub_im]; rw [← neg_div_neg_eq]; ring_nf
           linarith
         refine ⟨he'ac, ?_⟩
-        rw [hL'.2, edgeY_eq_right_sub_slope S.p (S.hx_mono he'v), edgeY_eq_right_sub_slope S.p (S.hx_mono huv)]
+        rw [hL'.2, zz0v S.p (S.hx_mono he'v), zz0v S.p (S.hx_mono huv)]
         have : 0 < (S.p v).re - S.slabMid v.castSucc := by linarith
         nlinarith
   have hdisj : Disjoint (S.passBelow H v)
       ((S.leftEdges H v).filter (fun e' => heading (S.p u - S.p v) < heading (S.p e'.1 - S.p v))) :=
-    Disjoint.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _) (S.activeEdges_castSucc_eq H v).2
+    Disjoint.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _) (S.zz00 H v).2
   unfold edgeRank
   rw [hfilt, Finset.card_union_of_disjoint hdisj]
 
-private lemma edge_top_connected (hHG : H ≤ S.G) {a b : Fin n} (hab : a < b) (hadj : H.Adj a b)
+private lemma zz4x (hHG : H ≤ S.G) {a b : Fin n} (hab : a < b) (hadj : H.Adj a b)
     (i j : Fin (n + 1)) (hi1 : a.val < i.val) (hi2 : i.val ≤ b.val)
     (hj1 : a.val < j.val) (hj2 : j.val ≤ b.val) :
     have hi : (a, b) ∈ S.activeEdges H i :=
@@ -7441,12 +7441,12 @@ private lemma edge_top_connected (hHG : H ≤ S.G) {a b : Fin n} (hab : a < b) (
     intro v hav hvb
     have hp : (a, b) ∈ S.passEdges H v :=
       Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab, hadj⟩, hav, hvb⟩
-    rw [(S.passEdges_partition H hHG v).1, Finset.mem_union] at hp
-    apply S.slabGraph_adj_step H v
+    rw [(S.zz08 H hHG v).1, Finset.mem_union] at hp
+    apply S.zz04 H v
     rcases hp with hpb | hpa
-    · have hr := S.edgeRank_passBelow H hHG hpb
+    · have hr := S.zz0x H hHG hpb
       left; dsimp only; exact ⟨by omega, by omega⟩
-    · have hr := S.edgeRank_passAbove H hHG hpa
+    · have hr := S.zz0y H hHG hpa
       right; dsimp only; exact ⟨by omega, by omega⟩
   suffices hmono : ∀ (d : ℕ) (k : Fin (n + 1)) (hk1 : a.val < k.val) (hk2 : k.val + d ≤ b.val),
       ∀ (h1 : (a, b) ∈ S.activeEdges H k)
@@ -7462,7 +7462,7 @@ private lemma edge_top_connected (hHG : H ≤ S.G) {a b : Fin n} (hab : a < b) (
           ⟨S.edgeRank H ⟨i.val + (j.val - i.val), by have := b.isLt; omega⟩ (a, b) + 1,
             Nat.succ_lt_succ (S.edgeRank_lt H (hi' ▸ hj))⟩⟩ : S.SlabVert H) =
           ⟨j, ⟨S.edgeRank H j (a, b) + 1, Nat.succ_lt_succ (S.edgeRank_lt H hj)⟩⟩ :=
-        S.slabVert_ext H hi' (by dsimp; rw [hi'])
+        S.zz0p H hi' (by dsimp; rw [hi'])
       rw [heq_j] at hres; exact hres
     · have hj' : (⟨j.val + (i.val - j.val), by have := b.isLt; omega⟩ : Fin (n + 1)) = i := Fin.ext (by simp; omega)
       have hres := hmono (i.val - j.val) j hj1 (by omega) hj (hj' ▸ hi)
@@ -7470,7 +7470,7 @@ private lemma edge_top_connected (hHG : H ≤ S.G) {a b : Fin n} (hab : a < b) (
           ⟨S.edgeRank H ⟨j.val + (i.val - j.val), by have := b.isLt; omega⟩ (a, b) + 1,
             Nat.succ_lt_succ (S.edgeRank_lt H (hj' ▸ hi))⟩⟩ : S.SlabVert H) =
           ⟨i, ⟨S.edgeRank H i (a, b) + 1, Nat.succ_lt_succ (S.edgeRank_lt H hi)⟩⟩ :=
-        S.slabVert_ext H hj' (by dsimp; rw [hj'])
+        S.zz0p H hj' (by dsimp; rw [hj'])
       rw [heq_i] at hres; exact hres.symm
   intro d
   induction d with
@@ -7484,7 +7484,7 @@ private lemma edge_top_connected (hHG : H ≤ S.G) {a b : Fin n} (hab : a < b) (
     have hst := hstep v (by show a.val < v.val; simp [v]; omega) (by show v.val < b.val; simp [v]; omega)
     exact hprev.trans hst.reachable
 
-private lemma edge_bot_connected (hHG : H ≤ S.G) {a b : Fin n} (hab : a < b) (hadj : H.Adj a b)
+private lemma zz8e (hHG : H ≤ S.G) {a b : Fin n} (hab : a < b) (hadj : H.Adj a b)
     (i j : Fin (n + 1)) (hi1 : a.val < i.val) (hi2 : i.val ≤ b.val)
     (hj1 : a.val < j.val) (hj2 : j.val ≤ b.val) :
     have hi : (a, b) ∈ S.activeEdges H i :=
@@ -7506,12 +7506,12 @@ private lemma edge_bot_connected (hHG : H ≤ S.G) {a b : Fin n} (hab : a < b) (
     intro v hav hvb
     have hp : (a, b) ∈ S.passEdges H v :=
       Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab, hadj⟩, hav, hvb⟩
-    rw [(S.passEdges_partition H hHG v).1, Finset.mem_union] at hp
-    apply S.slabGraph_adj_step H v
+    rw [(S.zz08 H hHG v).1, Finset.mem_union] at hp
+    apply S.zz04 H v
     rcases hp with hpb | hpa
-    · have hr := S.edgeRank_passBelow H hHG hpb
+    · have hr := S.zz0x H hHG hpb
       left; dsimp only; exact ⟨by omega, by omega⟩
-    · have hr := S.edgeRank_passAbove H hHG hpa
+    · have hr := S.zz0y H hHG hpa
       right; dsimp only; exact ⟨by omega, by omega⟩
   suffices hmono : ∀ (d : ℕ) (k : Fin (n + 1)) (hk1 : a.val < k.val) (hk2 : k.val + d ≤ b.val),
       ∀ (h1 : (a, b) ∈ S.activeEdges H k)
@@ -7527,7 +7527,7 @@ private lemma edge_bot_connected (hHG : H ≤ S.G) {a b : Fin n} (hab : a < b) (
           ⟨S.edgeRank H ⟨i.val + (j.val - i.val), by have := b.isLt; omega⟩ (a, b),
             Nat.lt_succ_of_lt (S.edgeRank_lt H (hi' ▸ hj))⟩⟩ : S.SlabVert H) =
           ⟨j, ⟨S.edgeRank H j (a, b), Nat.lt_succ_of_lt (S.edgeRank_lt H hj)⟩⟩ :=
-        S.slabVert_ext H hi' (by dsimp; rw [hi'])
+        S.zz0p H hi' (by dsimp; rw [hi'])
       rw [heq_j] at hres; exact hres
     · have hj' : (⟨j.val + (i.val - j.val), by have := b.isLt; omega⟩ : Fin (n + 1)) = i := Fin.ext (by simp; omega)
       have hres := hmono (i.val - j.val) j hj1 (by omega) hj (hj' ▸ hi)
@@ -7535,7 +7535,7 @@ private lemma edge_bot_connected (hHG : H ≤ S.G) {a b : Fin n} (hab : a < b) (
           ⟨S.edgeRank H ⟨j.val + (i.val - j.val), by have := b.isLt; omega⟩ (a, b),
             Nat.lt_succ_of_lt (S.edgeRank_lt H (hj' ▸ hi))⟩⟩ : S.SlabVert H) =
           ⟨i, ⟨S.edgeRank H i (a, b), Nat.lt_succ_of_lt (S.edgeRank_lt H hi)⟩⟩ :=
-        S.slabVert_ext H hj' (by dsimp; rw [hj'])
+        S.zz0p H hj' (by dsimp; rw [hj'])
       rw [heq_i] at hres; exact hres.symm
   intro d
   induction d with
@@ -7561,25 +7561,25 @@ private noncomputable def dartMap (d : DartOf H) : S.SlabVert H := by
       Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvu, d.2.symm⟩, by simpa, by simp⟩
     ⟨d.1.1.castSucc, ⟨S.edgeRank H d.1.1.castSucc (d.1.2, d.1.1), Nat.lt_succ_of_lt (S.edgeRank_lt H hmem)⟩⟩
 
-private lemma dartMap_to_target_left (hHG : H ≤ S.G) {u v : Fin n} (huv : u < v) (hadj : H.Adj u v) :
+private lemma zz17 (hHG : H ≤ S.G) {u v : Fin n} (huv : u < v) (hadj : H.Adj u v) :
     have hmem : (u, v) ∈ S.activeEdges H v.castSucc :=
       Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv, hadj⟩, by simpa, by simp⟩
     (S.slabGraph H).Reachable (S.dartMap H ⟨(u, v), hadj⟩)
       ⟨v.castSucc, ⟨S.edgeRank H v.castSucc (u, v) + 1, Nat.succ_lt_succ (S.edgeRank_lt H hmem)⟩⟩ := by
   classical
   unfold dartMap; rw [dif_pos huv]
-  exact S.edge_top_connected H hHG huv hadj u.succ v.castSucc (by simp) (by simp; omega) (by simpa) (by simp)
+  exact S.zz4x H hHG huv hadj u.succ v.castSucc (by simp) (by simp; omega) (by simpa) (by simp)
 
-private lemma dartMap_to_target_right (hHG : H ≤ S.G) {u v : Fin n} (hvu : v < u) (hadj : H.Adj u v) :
+private lemma zz0h (hHG : H ≤ S.G) {u v : Fin n} (hvu : v < u) (hadj : H.Adj u v) :
     have hmem : (v, u) ∈ S.activeEdges H v.succ :=
       Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvu, hadj.symm⟩, by simp, by simp; omega⟩
     (S.slabGraph H).Reachable (S.dartMap H ⟨(u, v), hadj⟩)
       ⟨v.succ, ⟨S.edgeRank H v.succ (v, u), Nat.lt_succ_of_lt (S.edgeRank_lt H hmem)⟩⟩ := by
   classical
   unfold dartMap; rw [dif_neg (not_lt.mpr hvu.le)]
-  exact S.edge_bot_connected H hHG hvu hadj.symm u.castSucc v.succ (by simpa) (by simp) (by simp) (by simp; omega)
+  exact S.zz8e H hHG hvu hadj.symm u.castSucc v.succ (by simpa) (by simp) (by simp) (by simp; omega)
 
-private lemma dartMap_at_source_right {v w : Fin n} (hvw : v < w) (hadj : H.Adj v w) :
+private lemma zz0e {v w : Fin n} (hvw : v < w) (hadj : H.Adj v w) :
     have hmem : (v, w) ∈ S.activeEdges H v.succ :=
       Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvw, hadj⟩, by simp, by simp; omega⟩
     S.dartMap H ⟨(v, w), hadj⟩ =
@@ -7587,7 +7587,7 @@ private lemma dartMap_at_source_right {v w : Fin n} (hvw : v < w) (hadj : H.Adj 
   classical
   unfold dartMap; rw [dif_pos hvw]
 
-private lemma dartMap_at_source_left {v w : Fin n} (hwv : w < v) (hadj : H.Adj v w) :
+private lemma zz0t {v w : Fin n} (hwv : w < v) (hadj : H.Adj v w) :
     have hmem : (w, v) ∈ S.activeEdges H v.castSucc :=
       Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hwv, hadj.symm⟩, by simpa, by simp⟩
     S.dartMap H ⟨(v, w), hadj⟩ =
@@ -7595,13 +7595,13 @@ private lemma dartMap_at_source_left {v w : Fin n} (hwv : w < v) (hadj : H.Adj v
   classical
   unfold dartMap; rw [dif_neg (not_lt.mpr hwv.le)]
 
-private lemma heading_right_lt_left {v u w : Fin n} (hvw : v < w) (huv : u < v) :
+private lemma zz0c {v u w : Fin n} (hvw : v < w) (huv : u < v) :
     heading (S.p w - S.p v) < heading (S.p u - S.p v) := by
-  have h1 := heading_bounds_pos (S.p_sub_re_pos_iff.mpr hvw)
-  have h2 := heading_bounds_neg (S.p_sub_re_neg_iff.mpr huv)
+  have h1 := zz0w (S.p_sub_re_pos_iff.mpr hvw)
+  have h2 := zz1u (S.p_sub_re_neg_iff.mpr huv)
   linarith
 
-private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
+private lemma zz3m (hHG : H ≤ S.G) (d : DartOf H) :
     (S.slabGraph H).Reachable (S.dartMap H d) (S.dartMap H (S.geoPhi H hHG d)) := by
   classical
   rcases d with ⟨⟨u, v⟩, huv⟩
@@ -7612,10 +7612,10 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
   set p := (S.passBelow H v).card
   set dL := (S.leftEdges H v).card
   set dR := (S.rightEdges H v).card
-  have hpL := S.passBelow_add_left_le H hHG v
-  have hpR := S.passBelow_add_right_le H hHG v
-  have hstep_c := S.activeEdges_card_step H v
-  rcases S.geoSigma_spec H hHG v ⟨u, huv.symm⟩ with ⟨hmin, hmax⟩ | ⟨hlt, hgap⟩
+  have hpL := S.zz1z H hHG v
+  have hpR := S.zz0s H hHG v
+  have hstep_c := S.zz1c H v
+  rcases S.zz8n H hHG v ⟨u, huv.symm⟩ with ⟨hmin, hmax⟩ | ⟨hlt, hgap⟩
   ·
     rcases lt_or_gt_of_ne (H.ne_of_adj huv) with hlt_uv | hgt_uv
     ·
@@ -7627,15 +7627,15 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
         have hve : v < e.2 := h1 ▸ he.1
         have hadj : H.Adj v e.2 := h1 ▸ he.2
         have h1' := hmin ⟨e.2, hadj⟩
-        have h2' := S.heading_right_lt_left hve hlt_uv
+        have h2' := S.zz0c hve hlt_uv
         linarith
       have hlt_wv : w < v := by
         rcases lt_or_gt_of_ne (H.ne_of_adj hvw).symm with h | h
         · exact h
-        · exfalso; have := hmin ⟨w, hvw⟩; have := S.heading_right_lt_left h hlt_uv; linarith
+        · exfalso; have := hmin ⟨w, hvw⟩; have := S.zz0c h hlt_uv; linarith
 
       have hru : S.edgeRank H v.castSucc (u, v) = p + dL - 1 := by
-        rw [S.edgeRank_leftEdge H hHG hlt_uv huv]
+        rw [S.zz0i H hHG hlt_uv huv]
         have hfilt : (S.leftEdges H v).filter (fun e' =>
             heading (S.p u - S.p v) < heading (S.p e'.1 - S.p v)) = (S.leftEdges H v).erase (u, v) := by
           ext e'; simp only [Finset.mem_filter, Finset.mem_erase]
@@ -7646,7 +7646,7 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
             have ho' := Finset.mem_filter.mp hL'.1
             have hadj' : H.Adj v e'.1 := hL'.2 ▸ ho'.2.2.symm
             refine ⟨he', lt_of_le_of_ne (hmin ⟨e'.1, hadj'⟩) (fun h => hne' ?_)⟩
-            have hsub : (⟨u, huv.symm⟩ : {x : Fin n // H.Adj v x}) = ⟨e'.1, hadj'⟩ := S.heading_inj_H H hHG v h
+            have hsub : (⟨u, huv.symm⟩ : {x : Fin n // H.Adj v x}) = ⟨e'.1, hadj'⟩ := S.zz05 H hHG v h
             have hu' : u = e'.1 := congrArg Subtype.val hsub
             exact Prod.ext hu'.symm hL'.2
         have hu_mem : (u, v) ∈ S.leftEdges H v :=
@@ -7655,7 +7655,7 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
         have hdL1 : 1 ≤ dL := Finset.card_pos.mpr ⟨(u, v), hu_mem⟩
         dsimp only [p, dL]; omega
       have hrw : S.edgeRank H v.castSucc (w, v) = p := by
-        rw [S.edgeRank_leftEdge H hHG hlt_wv hvw.symm]
+        rw [S.zz0i H hHG hlt_wv hvw.symm]
         have hfilt : (S.leftEdges H v).filter (fun e' =>
             heading (S.p w - S.p v) < heading (S.p e'.1 - S.p v)) = ∅ := by
           rw [Finset.filter_eq_empty_iff]
@@ -7667,22 +7667,22 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
         rw [hfilt, Finset.card_empty, add_zero]
       have hdL1 : 1 ≤ dL := Finset.card_pos.mpr ⟨(u, v),
         Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt_uv, huv⟩, rfl⟩⟩
-      have h1 := S.dartMap_to_target_left H hHG hlt_uv huv
-      have h2 := S.dartMap_at_source_left H hlt_wv hvw
+      have h1 := S.zz17 H hHG hlt_uv huv
+      have h2 := S.zz0t H hlt_wv hvw
 
       have hmid : (S.slabGraph H).Adj
           ⟨v.castSucc, ⟨S.edgeRank H v.castSucc (u, v) + 1, by omega⟩⟩
           ⟨v.succ, ⟨p, by omega⟩⟩ := by
-        apply S.slabGraph_adj_step H v; right; dsimp; omega
+        apply S.zz04 H v; right; dsimp; omega
       have hmid2 : (S.slabGraph H).Adj
           ⟨v.castSucc, ⟨S.edgeRank H v.castSucc (w, v), by omega⟩⟩
           ⟨v.succ, ⟨p, by omega⟩⟩ := by
-        apply S.slabGraph_adj_step H v; left; dsimp; omega
+        apply S.zz04 H v; left; dsimp; omega
       rw [h2]
       exact h1.trans (hmid.reachable.trans hmid2.symm.reachable)
     ·
       have hru : S.edgeRank H v.succ (v, u) = p := by
-        rw [S.edgeRank_rightEdge H hHG hgt_uv huv.symm]
+        rw [S.zz0b H hHG hgt_uv huv.symm]
         have hfilt : (S.rightEdges H v).filter (fun e' =>
             heading (S.p e'.2 - S.p v) < heading (S.p u - S.p v)) = ∅ := by
           rw [Finset.filter_eq_empty_iff]
@@ -7692,11 +7692,11 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
           have hadj' : H.Adj v e'.2 := hR'.2 ▸ ho'.2.2
           exact not_lt.mpr (hmin ⟨e'.2, hadj'⟩) hlt'
         rw [hfilt, Finset.card_empty, add_zero]
-      have h1 := S.dartMap_to_target_right H hHG hgt_uv huv
+      have h1 := S.zz0h H hHG hgt_uv huv
       rcases lt_or_gt_of_ne (H.ne_of_adj hvw).symm with hlt_wv | hgt_wv
       ·
         have hrw : S.edgeRank H v.castSucc (w, v) = p := by
-          rw [S.edgeRank_leftEdge H hHG hlt_wv hvw.symm]
+          rw [S.zz0i H hHG hlt_wv hvw.symm]
           have hfilt : (S.leftEdges H v).filter (fun e' =>
               heading (S.p w - S.p v) < heading (S.p e'.1 - S.p v)) = ∅ := by
             rw [Finset.filter_eq_empty_iff]
@@ -7706,11 +7706,11 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
             have hadj' : H.Adj v e'.1 := hL'.2 ▸ ho'.2.2.symm
             exact not_lt.mpr (hmax ⟨e'.1, hadj'⟩) hlt'
           rw [hfilt, Finset.card_empty, add_zero]
-        have h2 := S.dartMap_at_source_left H hlt_wv hvw
+        have h2 := S.zz0t H hlt_wv hvw
         have hglue : (S.slabGraph H).Adj
             ⟨v.castSucc, ⟨S.edgeRank H v.castSucc (w, v), by omega⟩⟩
             ⟨v.succ, ⟨S.edgeRank H v.succ (v, u), by omega⟩⟩ := by
-          apply S.slabGraph_adj_step H v; left; dsimp; omega
+          apply S.zz04 H v; left; dsimp; omega
         rw [h2]
         exact h1.trans hglue.symm.reachable
       ·
@@ -7722,10 +7722,10 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
           have hev : e.1 < v := h2 ▸ he.1
           have hadj : H.Adj v e.1 := h2 ▸ he.2.symm
           have h1' := hmax ⟨e.1, hadj⟩
-          have h2' := S.heading_right_lt_left hgt_wv hev
+          have h2' := S.zz0c hgt_wv hev
           linarith
         have hrw : S.edgeRank H v.succ (v, w) = p + dR - 1 := by
-          rw [S.edgeRank_rightEdge H hHG hgt_wv hvw]
+          rw [S.zz0b H hHG hgt_wv hvw]
           have hfilt : (S.rightEdges H v).filter (fun e' =>
               heading (S.p e'.2 - S.p v) < heading (S.p w - S.p v)) = (S.rightEdges H v).erase (v, w) := by
             ext e'; simp only [Finset.mem_filter, Finset.mem_erase]
@@ -7736,7 +7736,7 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
               have ho' := Finset.mem_filter.mp hR'.1
               have hadj' : H.Adj v e'.2 := hR'.2 ▸ ho'.2.2
               refine ⟨he', lt_of_le_of_ne (hmax ⟨e'.2, hadj'⟩) (fun h => hne' ?_)⟩
-              have hsub : (⟨e'.2, hadj'⟩ : {x : Fin n // H.Adj v x}) = ⟨w, hvw⟩ := S.heading_inj_H H hHG v h
+              have hsub : (⟨e'.2, hadj'⟩ : {x : Fin n // H.Adj v x}) = ⟨w, hvw⟩ := S.zz05 H hHG v h
               have hw' : e'.2 = w := congrArg Subtype.val hsub
               exact Prod.ext hR'.2 hw'
           have hw_mem : (v, w) ∈ S.rightEdges H v :=
@@ -7746,25 +7746,25 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
           dsimp only [p, dR]; omega
         have hdR1 : 1 ≤ dR := Finset.card_pos.mpr ⟨(v, w),
           Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt_wv, hvw⟩, rfl⟩⟩
-        have h2 := S.dartMap_at_source_right H hgt_wv hvw
+        have h2 := S.zz0e H hgt_wv hvw
         have hglue1 : (S.slabGraph H).Adj
             ⟨v.castSucc, ⟨p, by omega⟩⟩
             ⟨v.succ, ⟨S.edgeRank H v.succ (v, u), by omega⟩⟩ := by
-          apply S.slabGraph_adj_step H v; left; dsimp; omega
+          apply S.zz04 H v; left; dsimp; omega
         have hglue2 : (S.slabGraph H).Adj
             ⟨v.castSucc, ⟨p, by omega⟩⟩
             ⟨v.succ, ⟨S.edgeRank H v.succ (v, w) + 1, by omega⟩⟩ := by
-          apply S.slabGraph_adj_step H v; right; dsimp; omega
+          apply S.zz04 H v; right; dsimp; omega
         rw [h2]
         exact h1.trans (hglue1.symm.reachable.trans hglue2.reachable)
   ·
     rcases lt_or_gt_of_ne (H.ne_of_adj huv) with hlt_uv | hgt_uv
     ·
-      have h1 := S.dartMap_to_target_left H hHG hlt_uv huv
+      have h1 := S.zz17 H hHG hlt_uv huv
       rcases lt_or_gt_of_ne (H.ne_of_adj hvw).symm with hlt_wv | hgt_wv
       ·
         have hr_eq : S.edgeRank H v.castSucc (w, v) = S.edgeRank H v.castSucc (u, v) + 1 := by
-          rw [S.edgeRank_leftEdge H hHG hlt_wv hvw.symm, S.edgeRank_leftEdge H hHG hlt_uv huv]
+          rw [S.zz0i H hHG hlt_wv hvw.symm, S.zz0i H hHG hlt_uv huv]
           have hfilt : (S.leftEdges H v).filter (fun e' =>
               heading (S.p w - S.p v) < heading (S.p e'.1 - S.p v)) =
               insert (u, v) ((S.leftEdges H v).filter (fun e' =>
@@ -7778,7 +7778,7 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
               have hge := hgap ⟨e'.1, hadj'⟩ hlt'
               rcases eq_or_lt_of_le hge with heq | hgt
               · left
-                have hsub : (⟨u, huv.symm⟩ : {x : Fin n // H.Adj v x}) = ⟨e'.1, hadj'⟩ := S.heading_inj_H H hHG v heq
+                have hsub : (⟨u, huv.symm⟩ : {x : Fin n // H.Adj v x}) = ⟨e'.1, hadj'⟩ := S.zz05 H hHG v heq
                 have hu' : u = e'.1 := congrArg Subtype.val hsub
                 exact Prod.ext hu'.symm hL'.2
               · right; exact ⟨he', hgt⟩
@@ -7787,7 +7787,7 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
               · exact ⟨he', hlt.trans hgt⟩
           rw [hfilt, Finset.card_insert_of_notMem (by simp [lt_irrefl])]
           dsimp only [p]; omega
-        have h2 := S.dartMap_at_source_left H hlt_wv hvw
+        have h2 := S.zz0t H hlt_wv hvw
         rw [h2]
         have heq_vert : (⟨v.castSucc, ⟨S.edgeRank H v.castSucc (u, v) + 1, by
               have hm : (u, v) ∈ S.activeEdges H v.castSucc :=
@@ -7801,7 +7801,7 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
         rw [← heq_vert]; exact h1
       ·
         have hru : S.edgeRank H v.castSucc (u, v) = p + dL - 1 := by
-          rw [S.edgeRank_leftEdge H hHG hlt_uv huv]
+          rw [S.zz0i H hHG hlt_uv huv]
           have hfilt : (S.leftEdges H v).filter (fun e' =>
               heading (S.p u - S.p v) < heading (S.p e'.1 - S.p v)) = (S.leftEdges H v).erase (u, v) := by
             ext e'; simp only [Finset.mem_filter, Finset.mem_erase]
@@ -7812,16 +7812,16 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
               have ho' := Finset.mem_filter.mp hL'.1
               have he'v : e'.1 < v := hL'.2 ▸ ho'.2.1
               have hadj' : H.Adj v e'.1 := hL'.2 ▸ ho'.2.2.symm
-              have hge := hgap ⟨e'.1, hadj'⟩ (S.heading_right_lt_left hgt_wv he'v)
+              have hge := hgap ⟨e'.1, hadj'⟩ (S.zz0c hgt_wv he'v)
               refine ⟨he', lt_of_le_of_ne hge (fun h => hne' ?_)⟩
-              have hsub : (⟨u, huv.symm⟩ : {x : Fin n // H.Adj v x}) = ⟨e'.1, hadj'⟩ := S.heading_inj_H H hHG v h
+              have hsub : (⟨u, huv.symm⟩ : {x : Fin n // H.Adj v x}) = ⟨e'.1, hadj'⟩ := S.zz05 H hHG v h
               exact Prod.ext (congrArg Subtype.val hsub).symm hL'.2
           have hu_mem : (u, v) ∈ S.leftEdges H v :=
             Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt_uv, huv⟩, rfl⟩
           rw [hfilt, Finset.card_erase_of_mem hu_mem]
           have : 1 ≤ dL := Finset.card_pos.mpr ⟨(u, v), hu_mem⟩; dsimp only [p, dL]; omega
         have hrw : S.edgeRank H v.succ (v, w) = p + dR - 1 := by
-          rw [S.edgeRank_rightEdge H hHG hgt_wv hvw]
+          rw [S.zz0b H hHG hgt_wv hvw]
           have hfilt : (S.rightEdges H v).filter (fun e' =>
               heading (S.p e'.2 - S.p v) < heading (S.p w - S.p v)) = (S.rightEdges H v).erase (v, w) := by
             ext e'; simp only [Finset.mem_filter, Finset.mem_erase]
@@ -7835,10 +7835,10 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
               have hle : heading (S.p e'.2 - S.p v) ≤ heading (S.p w - S.p v) := by
                 by_contra! hgt'
                 have hge := hgap ⟨e'.2, hadj'⟩ hgt'
-                have := S.heading_right_lt_left hve' hlt_uv
+                have := S.zz0c hve' hlt_uv
                 linarith
               refine ⟨he', lt_of_le_of_ne hle (fun h => hne' ?_)⟩
-              have hsub : (⟨e'.2, hadj'⟩ : {x : Fin n // H.Adj v x}) = ⟨w, hvw⟩ := S.heading_inj_H H hHG v h
+              have hsub : (⟨e'.2, hadj'⟩ : {x : Fin n // H.Adj v x}) = ⟨w, hvw⟩ := S.zz05 H hHG v h
               exact Prod.ext hR'.2 (congrArg Subtype.val hsub)
           have hw_mem : (v, w) ∈ S.rightEdges H v :=
             Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt_wv, hvw⟩, rfl⟩
@@ -7848,20 +7848,20 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
           Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt_uv, huv⟩, rfl⟩⟩
         have hdR1 : 1 ≤ dR := Finset.card_pos.mpr ⟨(v, w),
           Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt_wv, hvw⟩, rfl⟩⟩
-        have h2 := S.dartMap_at_source_right H hgt_wv hvw
+        have h2 := S.zz0e H hgt_wv hvw
         have hglue : (S.slabGraph H).Adj
             ⟨v.castSucc, ⟨S.edgeRank H v.castSucc (u, v) + 1, by omega⟩⟩
             ⟨v.succ, ⟨S.edgeRank H v.succ (v, w) + 1, by omega⟩⟩ := by
-          apply S.slabGraph_adj_step H v; right; dsimp; omega
+          apply S.zz04 H v; right; dsimp; omega
         rw [h2]
         exact h1.trans hglue.reachable
     ·
       have hgt_wv : v < w := by
         rcases lt_or_gt_of_ne (H.ne_of_adj hvw).symm with h | h
-        · exfalso; have := S.heading_right_lt_left hgt_uv h; linarith
+        · exfalso; have := S.zz0c hgt_uv h; linarith
         · exact h
       have hr_eq : S.edgeRank H v.succ (v, u) = S.edgeRank H v.succ (v, w) + 1 := by
-        rw [S.edgeRank_rightEdge H hHG hgt_uv huv.symm, S.edgeRank_rightEdge H hHG hgt_wv hvw]
+        rw [S.zz0b H hHG hgt_uv huv.symm, S.zz0b H hHG hgt_wv hvw]
         have hfilt : (S.rightEdges H v).filter (fun e' =>
             heading (S.p e'.2 - S.p v) < heading (S.p u - S.p v)) =
             insert (v, w) ((S.rightEdges H v).filter (fun e' =>
@@ -7878,7 +7878,7 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
               linarith
             rcases eq_or_lt_of_le hle with heq | hlt2
             · left
-              have hsub : (⟨e'.2, hadj'⟩ : {x : Fin n // H.Adj v x}) = ⟨w, hvw⟩ := S.heading_inj_H H hHG v heq
+              have hsub : (⟨e'.2, hadj'⟩ : {x : Fin n // H.Adj v x}) = ⟨w, hvw⟩ := S.zz05 H hHG v heq
               exact Prod.ext hR'.2 (congrArg Subtype.val hsub)
             · right; exact ⟨he', hlt2⟩
           · rintro (rfl | ⟨he', hlt2⟩)
@@ -7886,8 +7886,8 @@ private lemma dartMap_phi_reachable (hHG : H ≤ S.G) (d : DartOf H) :
             · exact ⟨he', hlt2.trans hlt⟩
         rw [hfilt, Finset.card_insert_of_notMem (by simp [lt_irrefl])]
         dsimp only [p]; omega
-      have h1 := S.dartMap_to_target_right H hHG hgt_uv huv
-      have h2 := S.dartMap_at_source_right H hgt_wv hvw
+      have h1 := S.zz0h H hHG hgt_uv huv
+      have h2 := S.zz0e H hgt_wv hvw
       rw [h2]
       have heq_vert : (⟨v.succ, ⟨S.edgeRank H v.succ (v, u), by
             have hm : (v, u) ∈ S.activeEdges H v.succ :=
@@ -7910,12 +7910,12 @@ private noncomputable def orbitToComp (hHG : H ≤ S.G) :
     | succ k ihk =>
       have h1 : (S.slabGraph H).connectedComponentMk (S.dartMap H d₁) =
           (S.slabGraph H).connectedComponentMk (S.dartMap H (S.geoPhi H hHG d₁)) :=
-        SimpleGraph.ConnectedComponent.sound (S.dartMap_phi_reachable H hHG d₁)
+        SimpleGraph.ConnectedComponent.sound (S.zz3m H hHG d₁)
       rw [h1, show (S.geoPhi H hHG ^ (k + 1)) d₁ = (S.geoPhi H hHG ^ k) (S.geoPhi H hHG d₁) by
         rw [pow_add, pow_one, Equiv.Perm.mul_apply]]
       exact ihk _)
 
-private lemma orbitToComp_surjective_of_outer (hHG : H ≤ S.G)
+private lemma zz3c (hHG : H ≤ S.G)
     (hout : ∃ d : DartOf H, (S.slabGraph H).Reachable (S.outerVert H) (S.dartMap H d)) :
     Function.Surjective (S.orbitToComp H hHG) := by
   classical
@@ -7932,7 +7932,7 @@ private lemma orbitToComp_surjective_of_outer (hHG : H ≤ S.G)
         intro hk
         let vk : Fin n := ⟨k, by omega⟩
         exact (ihk (by omega)).trans
-          (S.slabGraph_adj_step H vk ⟨0, Nat.succ_pos _⟩ ⟨0, Nat.succ_pos _⟩ (Or.inl ⟨Nat.zero_le _, rfl⟩)).reachable
+          (S.zz04 H vk ⟨0, Nat.succ_pos _⟩ ⟨0, Nat.succ_pos _⟩ (Or.inl ⟨Nat.zero_le _, rfl⟩)).reachable
     obtain ⟨d, hd⟩ := hout
     refine ⟨Quotient.mk _ d, SimpleGraph.ConnectedComponent.sound ?_⟩
     have h3 := hbot i.val (by omega)
@@ -7945,11 +7945,11 @@ private lemma orbitToComp_surjective_of_outer (hHG : H ≤ S.G)
     have hinj : Set.InjOn (fun e : Fin n × Fin n => edgeY S.p e.1 e.2 (S.slabMid i)) ↑(S.activeEdges H i) := by
       intro e₁ h1 e₂ h2 heq
       by_contra hne
-      have hm1 := S.slabMid_between H h1
-      have hm2 := S.slabMid_between H h2
+      have hm1 := S.zz01 H h1
+      have hm2 := S.zz01 H h2
       have ho1 := (Finset.mem_filter.mp (Finset.mem_filter.mp h1).1).2
       have ho2 := (Finset.mem_filter.mp (Finset.mem_filter.mp h2).1).2
-      exact S.edgeY_ne_of_ne_edges ho1.1 ho2.1 (hHG ho1.2) (hHG ho2.2) hne hm1.1 hm1.2 hm2.1 hm2.2 heq
+      exact S.zz0a ho1.1 ho2.1 (hHG ho1.2) (hHG ho2.2) hne hm1.1 hm1.2 hm2.1 hm2.2 heq
     let ys := (S.activeEdges H i).image (fun e => edgeY S.p e.1 e.2 (S.slabMid i))
     have hys_card : ys.card = (S.activeEdges H i).card := Finset.card_image_of_injOn hinj
     let emb := ys.orderEmbOfFin hys_card
@@ -7996,16 +7996,16 @@ private lemma orbitToComp_surjective_of_outer (hHG : H ≤ S.G)
     let d : DartOf H := ⟨(e.1, e.2), he_or.2⟩
     refine ⟨Quotient.mk _ d, ?_⟩
     apply SimpleGraph.ConnectedComponent.sound
-    have htop := S.edge_top_connected H hHG he_or.1 he_or.2 e.1.succ i (by simp) (by simp; omega) he_sl.1 he_sl.2
+    have htop := S.zz4x H hHG he_or.1 he_or.2 e.1.succ i (by simp) (by simp; omega) he_sl.1 he_sl.2
     dsimp only at htop
-    rw [S.dartMap_at_source_right H he_or.1 he_or.2]
+    rw [S.zz0e H he_or.1 he_or.2]
     have heq_i : (⟨i, ⟨S.edgeRank H i (e.1, e.2) + 1, Nat.succ_lt_succ (S.edgeRank_lt H (by
           exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, he_or.1, he_or.2⟩, he_sl.1, he_sl.2⟩))⟩⟩ : S.SlabVert H) =
         ⟨i, r⟩ :=
-      S.slabVert_ext H rfl (by dsimp; rw [Prod.mk.eta, hrank]; omega)
+      S.zz0p H rfl (by dsimp; rw [Prod.mk.eta, hrank]; omega)
     rw [heq_i] at htop; exact htop
 
-private lemma slab_bottom_connected (i : Fin (n + 1)) :
+private lemma zz6l (i : Fin (n + 1)) :
     (S.slabGraph H).Reachable (S.outerVert H) ⟨i, ⟨0, Nat.succ_pos _⟩⟩ := by
   classical
   have hbot : ∀ k : ℕ, (hk : k ≤ n) →
@@ -8017,16 +8017,16 @@ private lemma slab_bottom_connected (i : Fin (n + 1)) :
       intro hk
       let vk : Fin n := ⟨k, by omega⟩
       exact (ih (by omega)).trans
-        (S.slabGraph_adj_step H vk ⟨0, Nat.succ_pos _⟩ ⟨0, Nat.succ_pos _⟩
+        (S.zz04 H vk ⟨0, Nat.succ_pos _⟩ ⟨0, Nat.succ_pos _⟩
           (Or.inl ⟨Nat.zero_le _, rfl⟩)).reachable
   have h := hbot i.val (Nat.le_of_lt_succ i.isLt)
   have hi : (⟨i.val, by omega⟩ : Fin (n + 1)) = i := Fin.ext rfl
   simpa only [hi] using h
 
-private lemma outer_has_dart_of_edge (hHG : H ≤ S.G) (he : ∃ a b, H.Adj a b) :
+private lemma zz38 (hHG : H ≤ S.G) (he : ∃ a b, H.Adj a b) :
     ∃ d : DartOf H, (S.slabGraph H).Reachable (S.outerVert H) (S.dartMap H d) := by
   classical
-  obtain ⟨v, hL, hR⟩ := S.slab_exists_active_start H he
+  obtain ⟨v, hL, hR⟩ := S.zz2p H he
   have hA1 : (S.activeEdges H v.succ).Nonempty := Finset.card_pos.mp hR
   obtain ⟨emin, hemin_mem, hemin_min⟩ :=
     Finset.exists_min_image (S.activeEdges H v.succ)
@@ -8065,14 +8065,14 @@ private lemma outer_has_dart_of_edge (hHG : H ≤ S.G) (he : ∃ a b, H.Adj a b)
       Finset.card_pos.mpr ⟨emin, hleft⟩
     omega
   let d : DartOf H := ⟨(emin.2, emin.1), hadj_e⟩
-  have hmap := S.dartMap_to_target_right H hHG hlt_e hadj_e
+  have hmap := S.zz0h H hHG hlt_e hadj_e
   have heq : (⟨emin.1.succ, ⟨S.edgeRank H emin.1.succ (emin.1, emin.2),
         Nat.lt_succ_of_lt (S.edgeRank_lt H (by
           exact Finset.mem_filter.mpr
             ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt_e, hadj_e.symm⟩,
               by simp, by simp; omega⟩))⟩⟩ : S.SlabVert H) =
       ⟨v.succ, ⟨0, Nat.succ_pos _⟩⟩ := by
-    apply S.slabVert_ext H (congrArg Fin.succ he1_v)
+    apply S.zz0p H (congrArg Fin.succ he1_v)
     dsimp
     calc
       S.edgeRank H emin.1.succ (emin.1, emin.2) =
@@ -8085,20 +8085,20 @@ private lemma outer_has_dart_of_edge (hHG : H ≤ S.G) (he : ∃ a b, H.Adj a b)
     rw [heq] at hmap
     exact hmap
   refine ⟨d, ?_⟩
-  exact (S.slab_bottom_connected H v.succ).trans hmap'.symm
+  exact (S.zz6l H v.succ).trans hmap'.symm
 
-private lemma orbitToComp_surjective (hHG : H ≤ S.G)
+private lemma zz39 (hHG : H ≤ S.G)
     (hdeg : ∀ v : Fin n, 1 ≤ (S.leftEdges H v).card + (S.rightEdges H v).card) :
     Function.Surjective (S.orbitToComp H hHG) := by
   classical
-  apply S.orbitToComp_surjective_of_outer H hHG
-  apply S.outer_has_dart_of_edge H hHG
+  apply S.zz3c H hHG
+  apply S.zz38 H hHG
   let v : Fin n := ⟨0, by have := S.hn; omega⟩
   have h := hdeg v
-  rw [S.leftEdges_add_rightEdges_eq_degree H v, ← H.card_neighborFinset_eq_degree] at h
+  rw [S.zz09 H v, ← H.card_neighborFinset_eq_degree] at h
   obtain ⟨a, ha⟩ := Finset.card_pos.mp h
   exact ⟨v, a, H.mem_neighborFinset v a |>.mp ha⟩
-private lemma slab_components_le_orbits (hHG : H ≤ S.G)
+private lemma zz4z (hHG : H ≤ S.G)
     (hdeg : ∀ v : Fin n, 1 ≤ (S.leftEdges H v).card + (S.rightEdges H v).card) :
     Nat.card (S.slabGraph H).ConnectedComponent ≤ numOrbits (S.geoPhi H hHG) := by
   classical
@@ -8106,9 +8106,9 @@ private lemma slab_components_le_orbits (hHG : H ≤ S.G)
   haveI : Fintype (S.slabGraph H).ConnectedComponent := Fintype.ofFinite _
   haveI : Fintype (Quotient (orbitSetoid (S.geoPhi H hHG))) := Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-  exact Fintype.card_le_of_surjective (S.orbitToComp H hHG) (S.orbitToComp_surjective H hHG hdeg)
+  exact Fintype.card_le_of_surjective (S.orbitToComp H hHG) (S.zz39 H hHG hdeg)
 
-private lemma component_turning_identity (hHG : H ≤ S.G)
+private lemma zz4o (hHG : H ≤ S.G)
     (c : (S.slabGraph H).ConnectedComponent) :
     let F : Finset (S.SlabVert H) :=
       Finset.univ.filter (fun t => (S.slabGraph H).connectedComponentMk t = c)
@@ -8138,12 +8138,12 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
       have hr0 : r = ⟨0, Nat.succ_pos _⟩ := by
         apply Fin.ext
         have hrlt : r.val < (S.activeEdges H 0).card + 1 := r.isLt
-        have h0 : (S.activeEdges H 0).card = 0 := by rw [S.activeEdges_zero, Finset.card_empty]
+        have h0 : (S.activeEdges H 0).card = 0 := by rw [S.zz2m, Finset.card_empty]
         omega
       have h1 : (⟨0, r⟩ : S.SlabVert H) = S.outerVert H := Sigma.ext rfl (heq_of_eq hr0)
       have h2 : ¬ isTipV ⟨0, r⟩ := by rintro ⟨v, ht, _⟩; exact Fin.succ_ne_zero v ht.symm
       have h3 : ¬ isCapV ⟨0, r⟩ := by rintro ⟨v, ht, _⟩; exact Fin.succ_ne_zero v ht.symm
-      rw [S.slabInEdges_zero, if_pos h1, if_neg h2, if_neg h3]; norm_num
+      rw [S.zz60, if_pos h1, if_neg h2, if_neg h3]; norm_num
     | succ v =>
       have hnot0 : (⟨v.succ, r⟩ : S.SlabVert H) ≠ S.outerVert H := fun h =>
         Fin.succ_ne_zero v (congrArg Sigma.fst h)
@@ -8159,7 +8159,7 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
         · rintro ⟨w, ht, h1, h2, h3⟩; have := Fin.succ_injective _ ht; subst this
           exact ⟨h1, h2, h3⟩
         · rintro ⟨h1, h2, h3⟩; exact ⟨v, rfl, h1, h2, h3⟩
-      rw [if_neg hnot0, S.slabInEdges_succ_card H hHG v r]
+      rw [if_neg hnot0, S.zz3i H hHG v r]
       simp only [htip_iff, hcap_iff]
       split_ifs with h1 h2 <;> omega
   have hsum : (F.card : ℤ) - ((∑ t ∈ F, (S.slabInEdges H t).card : ℕ) : ℤ) =
@@ -8187,16 +8187,16 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
     · intro d hd
       simp only [Finset.mem_filter, D_F, F, Finset.mem_univ, true_and] at hd ⊢
       rcases hd with ⟨hcomp, hvu, hnotmin⟩
-      have hreach := S.dartMap_to_target_right H hHG hvu d.2
+      have hreach := S.zz0h H hHG hvu d.2
       refine ⟨(SimpleGraph.ConnectedComponent.sound hreach).symm.trans hcomp, d.1.2, rfl, ?_, ?_⟩
       · dsimp only
-        rw [S.edgeRank_rightEdge H hHG hvu d.2.symm]
+        rw [S.zz0b H hHG hvu d.2.symm]
         have hex : ∃ w, H.Adj d.1.2 w ∧ heading (S.p w - S.p d.1.2) < heading (S.p d.1.1 - S.p d.1.2) := by
           unfold isMinNeighbor at hnotmin; push Not at hnotmin; exact hnotmin
         obtain ⟨w, hvw, hlt_w⟩ := hex
         have hvw_lt : d.1.2 < w := by
           rcases lt_or_gt_of_ne (H.ne_of_adj hvw).symm with h | h
-          · exfalso; have := S.heading_right_lt_left hvu h; linarith
+          · exfalso; have := S.zz0c hvu h; linarith
           · exact h
         have hpos : 0 < ((S.rightEdges H d.1.2).filter (fun e' =>
             heading (S.p e'.2 - S.p d.1.2) < heading (S.p d.1.1 - S.p d.1.2))).card :=
@@ -8204,7 +8204,7 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
             ⟨Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvw_lt, hvw⟩, rfl⟩, hlt_w⟩⟩
         omega
       · dsimp only
-        rw [S.edgeRank_rightEdge H hHG hvu d.2.symm]
+        rw [S.zz0b H hHG hvu d.2.symm]
         have hlt_card : ((S.rightEdges H d.1.2).filter (fun e' =>
             heading (S.p e'.2 - S.p d.1.2) < heading (S.p d.1.1 - S.p d.1.2))).card <
             (S.rightEdges H d.1.2).card := by
@@ -8225,7 +8225,7 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
       rcases d₁ with ⟨⟨u₁, v₁⟩, hadj1⟩
       rcases d₂ with ⟨⟨u₂, v₂⟩, hadj2⟩
       dsimp at hv hr hvu1 hvu2; subst hv
-      rw [S.edgeRank_rightEdge H hHG hvu1 hadj1.symm, S.edgeRank_rightEdge H hHG hvu2 hadj2.symm] at hr
+      rw [S.zz0b H hHG hvu1 hadj1.symm, S.zz0b H hHG hvu2 hadj2.symm] at hr
       have hcard_eq : ((S.rightEdges H v₁).filter (fun e' =>
           heading (S.p e'.2 - S.p v₁) < heading (S.p u₁ - S.p v₁))).card =
           ((S.rightEdges H v₁).filter (fun e' =>
@@ -8258,7 +8258,7 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
             rw [← h] at hm; exact lt_irrefl _ (Finset.mem_filter.mp hm).2
           have := Finset.card_lt_card hss; omega
       have hsub : (⟨u₁, hadj1.symm⟩ : {x : Fin n // H.Adj v₁ x}) = ⟨u₂, hadj2.symm⟩ :=
-        S.heading_inj_H H hHG v₁ hhead
+        S.zz05 H hHG v₁ hhead
       have hu : u₁ = u₂ := congrArg Subtype.val hsub
       exact Subtype.ext (Prod.ext hu rfl)
     · intro t ht
@@ -8274,7 +8274,7 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
         have hR1 := Finset.mem_filter.mp h1; have hR2 := Finset.mem_filter.mp h2
         have ho1 := Finset.mem_filter.mp hR1.1; have ho2 := Finset.mem_filter.mp hR2.1
         have hsub : (⟨e₁.2, hR1.2 ▸ ho1.2.2⟩ : {x : Fin n // H.Adj v x}) = ⟨e₂.2, hR2.2 ▸ ho2.2.2⟩ :=
-          S.heading_inj_H H hHG v heq
+          S.zz05 H hHG v heq
         exact Prod.ext (hR1.2.trans hR2.2.symm) (congrArg Subtype.val hsub)
       have hcardR : hs.card = (S.rightEdges H v).card := Finset.card_image_of_injOn hinjR
       let embR := hs.orderEmbOfFin hcardR
@@ -8292,7 +8292,7 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
       have hmem_embR : ∀ e' ∈ S.rightEdges H v, ∃ j, embR j = heading (S.p e'.2 - S.p v) :=
         fun e' he' => Set.mem_range.mp (by rw [Finset.range_orderEmbOfFin]; exact Finset.mem_image_of_mem _ he')
       have hrank_e : S.edgeRank H v.succ (v, e.2) = r.val := by
-        rw [S.edgeRank_rightEdge H hHG hve hadj_e.symm]
+        rw [S.zz0b H hHG hve hadj_e.symm]
         have hcnt : ((S.rightEdges H v).filter (fun e' =>
             heading (S.p e'.2 - S.p v) < heading (S.p e.2 - S.p v))).card = k := by
           have h1 : ((S.rightEdges H v).filter (fun e' =>
@@ -8321,7 +8321,7 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
           rw [h1, Finset.card_range]
         omega
       let d : DartOf H := ⟨(e.2, v), hadj_e⟩
-      have hreach := S.dartMap_to_target_right H hHG hve hadj_e
+      have hreach := S.zz0h H hHG hve hadj_e
       have heq_t : (⟨v.succ, ⟨S.edgeRank H v.succ (v, e.2), by
             have hm : (v, e.2) ∈ S.activeEdges H v.succ :=
               Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hve, hadj_e.symm⟩, by simp, by simp; omega⟩
@@ -8335,7 +8335,7 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
   have hbij_cap : (D_F.filter (S.isRightCap H)).card = (F.filter isCapV).card := by
     refine Finset.card_bij
       (fun d hd =>
-        have hpR := S.passBelow_add_right_le H hHG d.1.2
+        have hpR := S.zz0s H hHG d.1.2
         ⟨d.1.2.succ, ⟨(S.passBelow H d.1.2).card, by omega⟩⟩)
       ?_ ?_ ?_
     · intro d hd
@@ -8346,13 +8346,13 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
         rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
         intro e he h1; simp only [orientEdges, Finset.mem_filter, Finset.mem_univ, true_and] at he
         have h1' := hmin e.2 (h1 ▸ he.2)
-        have h2' := S.heading_right_lt_left (h1 ▸ he.1) huv; linarith
+        have h2' := S.zz0c (h1 ▸ he.1) huv; linarith
       have hu_mem : (d.1.1, d.1.2) ∈ S.leftEdges H d.1.2 :=
         Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv, d.2⟩, rfl⟩
       have hdL1 : 1 ≤ (S.leftEdges H d.1.2).card := Finset.card_pos.mpr ⟨(d.1.1, d.1.2), hu_mem⟩
       have hru : S.edgeRank H d.1.2.castSucc (d.1.1, d.1.2) =
           (S.passBelow H d.1.2).card + (S.leftEdges H d.1.2).card - 1 := by
-        rw [S.edgeRank_leftEdge H hHG huv d.2]
+        rw [S.zz0i H hHG huv d.2]
         have hfilt : (S.leftEdges H d.1.2).filter (fun e' =>
             heading (S.p d.1.1 - S.p d.1.2) < heading (S.p e'.1 - S.p d.1.2)) =
             (S.leftEdges H d.1.2).erase (d.1.1, d.1.2) := by
@@ -8363,18 +8363,18 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
             have hL' := Finset.mem_filter.mp he'; have ho' := Finset.mem_filter.mp hL'.1
             refine ⟨he', lt_of_le_of_ne (hmin e'.1 (hL'.2 ▸ ho'.2.2.symm)) (fun h => hne' ?_)⟩
             have hsub : (⟨d.1.1, d.2.symm⟩ : {x : Fin n // H.Adj d.1.2 x}) = ⟨e'.1, hL'.2 ▸ ho'.2.2.symm⟩ :=
-              S.heading_inj_H H hHG d.1.2 h
+              S.zz05 H hHG d.1.2 h
             exact Prod.ext (congrArg Subtype.val hsub).symm hL'.2
         rw [hfilt, Finset.card_erase_of_mem hu_mem]
         omega
-      have hreach := S.dartMap_to_target_left H hHG huv d.2
+      have hreach := S.zz17 H hHG huv d.2
       have hglue : (S.slabGraph H).Adj
           ⟨d.1.2.castSucc, ⟨S.edgeRank H d.1.2.castSucc (d.1.1, d.1.2) + 1, by
             have hm : (d.1.1, d.1.2) ∈ S.activeEdges H d.1.2.castSucc :=
               Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv, d.2⟩, by simpa, by simp⟩
             exact Nat.succ_lt_succ (S.edgeRank_lt H hm)⟩⟩
-          ⟨d.1.2.succ, ⟨(S.passBelow H d.1.2).card, by have := S.passBelow_add_right_le H hHG d.1.2; omega⟩⟩ := by
-        apply S.slabGraph_adj_step H d.1.2; right; dsimp; omega
+          ⟨d.1.2.succ, ⟨(S.passBelow H d.1.2).card, by have := S.zz0s H hHG d.1.2; omega⟩⟩ := by
+        apply S.zz04 H d.1.2; right; dsimp; omega
       exact ⟨(SimpleGraph.ConnectedComponent.sound (hreach.trans hglue.reachable)).symm.trans hcomp,
         d.1.2, rfl, rfl, hdR0, hdL1⟩
     · intro d₁ h1 d₂ h2 heq
@@ -8386,7 +8386,7 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
       have hhead : heading (S.p u₁ - S.p v₁) = heading (S.p u₂ - S.p v₁) :=
         le_antisymm (hm1 u₂ hadj2.symm) (hm2 u₁ hadj1.symm)
       have hsub : (⟨u₁, hadj1.symm⟩ : {x : Fin n // H.Adj v₁ x}) = ⟨u₂, hadj2.symm⟩ :=
-        S.heading_inj_H H hHG v₁ hhead
+        S.zz05 H hHG v₁ hhead
       have hu : u₁ = u₂ := congrArg Subtype.val hsub
       exact Subtype.ext (Prod.ext hu rfl)
     · intro t ht
@@ -8414,7 +8414,7 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
         Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv, hadj⟩, rfl⟩
       have hru : S.edgeRank H v.castSucc (e.1, v) =
           (S.passBelow H v).card + (S.leftEdges H v).card - 1 := by
-        rw [S.edgeRank_leftEdge H hHG huv hadj]
+        rw [S.zz0i H hHG huv hadj]
         have hfilt : (S.leftEdges H v).filter (fun e' =>
             heading (S.p e.1 - S.p v) < heading (S.p e'.1 - S.p v)) = (S.leftEdges H v).erase (e.1, v) := by
           ext e'; simp only [Finset.mem_filter, Finset.mem_erase]
@@ -8424,18 +8424,18 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
             have hL' := Finset.mem_filter.mp he'; have ho' := Finset.mem_filter.mp hL'.1
             refine ⟨he', lt_of_le_of_ne (hmin e'.1 (hL'.2 ▸ ho'.2.2.symm)) (fun h => hne' ?_)⟩
             have hsub : (⟨e.1, hadj.symm⟩ : {x : Fin n // H.Adj v x}) = ⟨e'.1, hL'.2 ▸ ho'.2.2.symm⟩ :=
-              S.heading_inj_H H hHG v h
+              S.zz05 H hHG v h
             exact Prod.ext (congrArg Subtype.val hsub).symm hL'.2
         rw [hfilt, Finset.card_erase_of_mem hev_mem]
         omega
-      have hreach := S.dartMap_to_target_left H hHG huv hadj
+      have hreach := S.zz17 H hHG huv hadj
       have hglue : (S.slabGraph H).Adj
           ⟨v.castSucc, ⟨S.edgeRank H v.castSucc (e.1, v) + 1, by
             have hm : (e.1, v) ∈ S.activeEdges H v.castSucc :=
               Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv, hadj⟩, by simpa, by simp⟩
             exact Nat.succ_lt_succ (S.edgeRank_lt H hm)⟩⟩
           ⟨v.succ, r⟩ := by
-        apply S.slabGraph_adj_step H v; right; dsimp; omega
+        apply S.zz04 H v; right; dsimp; omega
       refine ⟨⟨(e.1, v), hadj⟩, ?_, Sigma.ext rfl (heq_of_eq (Fin.ext hrp.symm))⟩
       simp only [Finset.mem_filter, D_F, Finset.mem_univ, true_and]
       exact ⟨(SimpleGraph.ConnectedComponent.sound (hreach.trans hglue.reachable)).trans hcomp, huv, hmin⟩
@@ -8444,7 +8444,7 @@ private lemma component_turning_identity (hHG : H ≤ S.G)
 
 end Subgraph
 
-private lemma squeeze_bijection (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
+private lemma zz3f (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
     (hconn : J.Connected) :
     haveI := Classical.decRel J.Adj
     numOrbits (S.geoPhi J hJ) + n = J.edgeFinset.card + 2 ∧
@@ -8455,19 +8455,19 @@ private lemma squeeze_bijection (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
     rw [Fintype.card_fin]
     omega)
   have hdeg (v : Fin n) : 1 ≤ (S.leftEdges J v).card + (S.rightEdges J v).card := by
-    rw [S.leftEdges_add_rightEdges_eq_degree]
+    rw [S.zz09]
     exact hconn.preconnected.degree_pos_of_nontrivial v
   have hup : numOrbits (S.geoPhi J hJ) + n ≤ J.edgeFinset.card + 2 := by
     simpa only [Fintype.card_fin, geoPhi] using
-      rotation_euler_upper J hconn (by simpa only [Fintype.card_fin] using hn)
-        (S.geoSigma J hJ) (S.geoSigma_isCyclic J hJ)
-  have hlow := S.slab_components_ge J hJ hdeg
+      zz75 J hconn (by simpa only [Fintype.card_fin] using hn)
+        (S.geoSigma J hJ) (S.zz5p J hJ)
+  have hlow := S.zz84 J hJ hdeg
   rw [S.orientEdges_card J] at hlow
-  have hle := S.slab_components_le_orbits J hJ hdeg
+  have hle := S.zz4z J hJ hdeg
   have hcard : Nat.card (S.slabGraph J).ConnectedComponent = numOrbits (S.geoPhi J hJ) := by omega
   refine ⟨by omega, ?_⟩
   apply (Nat.bijective_iff_surjective_and_card (S.orbitToComp J hJ)).mpr
-  exact ⟨S.orbitToComp_surjective J hJ hdeg, hcard.symm⟩
+  exact ⟨S.zz39 J hJ hdeg, hcard.symm⟩
 
 private noncomputable def outerDarts (J : SimpleGraph (Fin n)) : Finset (DartOf J) := by
   classical
@@ -8475,44 +8475,44 @@ private noncomputable def outerDarts (J : SimpleGraph (Fin n)) : Finset (DartOf 
     (S.slabGraph J).connectedComponentMk (S.dartMap J d) =
       (S.slabGraph J).connectedComponentMk (S.outerVert J)
 
-private lemma mem_outerDarts (J : SimpleGraph (Fin n)) (d : DartOf J) :
+private lemma zz14 (J : SimpleGraph (Fin n)) (d : DartOf J) :
     d ∈ S.outerDarts J ↔
       (S.slabGraph J).connectedComponentMk (S.dartMap J d) =
         (S.slabGraph J).connectedComponentMk (S.outerVert J) := by
   classical
   simp [outerDarts]
 
-private lemma outer_darts_orbit (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
+private lemma zz5n (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
     (hconn : J.Connected) :
     ∃ d ∈ S.outerDarts J, ∀ e, e ∈ S.outerDarts J ↔ sameOrbit (S.geoPhi J hJ) d e := by
   classical
   let c := (S.slabGraph J).connectedComponentMk (S.outerVert J)
-  have hb := (S.squeeze_bijection J hJ hconn).2
+  have hb := (S.zz3f J hJ hconn).2
   obtain ⟨q, hq⟩ := hb.2 c
   induction q using Quotient.ind with | _ d =>
-  have hd : d ∈ S.outerDarts J := (S.mem_outerDarts J d).2 hq
+  have hd : d ∈ S.outerDarts J := (S.zz14 J d).2 hq
   refine ⟨d, hd, fun e => ⟨?_, ?_⟩⟩
   · intro he
-    exact Quotient.exact (hb.1 (hq.trans ((S.mem_outerDarts J e).1 he).symm))
+    exact Quotient.exact (hb.1 (hq.trans ((S.zz14 J e).1 he).symm))
   · intro he
-    apply (S.mem_outerDarts J e).2
+    apply (S.zz14 J e).2
     exact (congrArg (S.orbitToComp J hJ) (Quotient.sound he)).symm.trans hq
 
-private lemma outer_angle_lower_of_edge (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
+private lemma zz2e (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
     (he : ∃ a b, J.Adj a b) :
     ((S.outerDarts J).card + 2 : ℝ) * Real.pi ≤
       ∑ d ∈ S.outerDarts J, S.gapAngle J hJ d := by
   classical
   have hinv (d : DartOf J) (hd : d ∈ S.outerDarts J) :
       S.geoPhi J hJ d ∈ S.outerDarts J := by
-    apply (S.mem_outerDarts J _).2
-    exact (SimpleGraph.ConnectedComponent.sound (S.dartMap_phi_reachable J hJ d)).symm.trans
-      ((S.mem_outerDarts J d).1 hd)
-  rw [S.invariant_set_angle_sum J hJ _ hinv]
+    apply (S.zz14 J _).2
+    exact (SimpleGraph.ConnectedComponent.sound (S.zz3m J hJ d)).symm.trans
+      ((S.zz14 J d).1 hd)
+  rw [S.zz5u J hJ _ hinv]
   let c := (S.slabGraph J).connectedComponentMk (S.outerVert J)
   let F := Finset.univ.filter fun t => (S.slabGraph J).connectedComponentMk t = c
-  have ht := S.component_turning_identity J hJ c
-  have hf := S.slab_outer_component_V_le_E J hJ he
+  have ht := S.zz4o J hJ c
+  have hf := S.zz47 J hJ he
   have hF : F = Finset.univ.filter (fun t => (S.slabGraph J).Reachable (S.outerVert J) t) := by
     ext t
     simp [F, c, SimpleGraph.ConnectedComponent.eq, SimpleGraph.reachable_comm]
@@ -8529,19 +8529,19 @@ private lemma outer_angle_lower_of_edge (J : SimpleGraph (Fin n)) (hJ : J ≤ S.
       (((S.outerDarts J).filter (S.isRightCap J)).card : ℝ) ≤ -1 := by exact_mod_cast hturn
   nlinarith [Real.pi_pos]
 
-private lemma outer_angle_lower (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
+private lemma zz8r (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
     (hdeg : ∀ v, 1 ≤ (S.leftEdges J v).card + (S.rightEdges J v).card) :
     ((S.outerDarts J).card + 2 : ℝ) * Real.pi ≤
       ∑ d ∈ S.outerDarts J, S.gapAngle J hJ d :=
-  S.outer_angle_lower_of_edge J hJ (S.exists_edge_of_slab_degree J hdeg)
+  S.zz2e J hJ (S.zz25 J hdeg)
 
-private lemma cwPred_restrict {A B : Type*} [Fintype A] [Fintype B]
+private lemma zz6y {A B : Type*} [Fintype A] [Fintype B]
     [DecidableEq A] [DecidableEq B] (f : A → ℝ) (hf : Function.Injective f)
     (e : B → A) (he : Function.Injective e) (a b : B)
     (hb : e b = cwPredPerm f hf (e a)) :
     e (cwPredPerm (f ∘ e) (hf.comp he) a) = cwPredPerm f hf (e a) := by
-  have hA := cwPredPerm_spec f hf (e a)
-  have hB := cwPredPerm_spec (f ∘ e) (hf.comp he) a
+  have hA := zz1j f hf (e a)
+  have hB := zz1j (f ∘ e) (hf.comp he) a
   simp only [Function.comp_apply] at hB
   rcases hA with ⟨hmin, hmax⟩ | ⟨hdec, hgap⟩
   · rcases hB with ⟨_, hmax'⟩ | ⟨hdec', _⟩
@@ -8599,29 +8599,29 @@ private lemma face_corners_inj (hconn : S.G.Connected) (v u : Fin n) (hu : S.G.A
       have hprev := hcorner (φ.symm d) h
       have he := (hφ (φ.symm d) d).2 ⟨1, by simp⟩
       exact hd (he ▸ hprev)
-    exact ⟨⟨d.val, S.G.keepLeaf_of_ne ht hh d.property⟩, Subtype.ext rfl⟩
+    exact ⟨⟨d.val, S.G.zz55 ht hh d.property⟩, Subtype.ext rfl⟩
   have hstep (d : DartOf J) (hd : face (inc d) ∉ Set.range corner) :
       inc (ψ d) = φ (inc d) := by
     have hh : d.val.2 ≠ v := fun h => hd (hcorner (inc d) h)
     have ht : (φ (inc d)).val.2 ≠ v := by
       intro h
-      have he := (hφ (inc d) _).2 (sameOrbit_step φ (inc d))
+      have he := (hφ (inc d) _).2 (zz2i φ (inc d))
       exact hd (he.symm ▸ hcorner _ h)
     let a : {w : Fin n // J.Adj d.val.2 w} := ⟨d.val.1, d.property.symm⟩
     let e (w : {w : Fin n // J.Adj d.val.2 w}) : {w : Fin n // S.G.Adj d.val.2 w} :=
       ⟨w.val, hJ w.property⟩
     let b := S.geoSigma S.G le_rfl d.val.2 (e a)
     let b' : {w : Fin n // J.Adj d.val.2 w} :=
-      ⟨b.val, S.G.keepLeaf_of_ne hh ht b.property⟩
+      ⟨b.val, S.G.zz55 hh ht b.property⟩
     have he : Function.Injective e := fun _ _ h =>
       Subtype.ext (congrArg (fun w : {w : Fin n // S.G.Adj d.val.2 w} => w.val) h)
-    have eq := S.cwPred_restrict (fun w : {w : Fin n // S.G.Adj d.val.2 w} =>
-      heading (S.p w.val - S.p d.val.2)) (S.heading_inj_H S.G le_rfl d.val.2) e he a b' (by rfl)
+    have eq := S.zz6y (fun w : {w : Fin n // S.G.Adj d.val.2 w} =>
+      heading (S.p w.val - S.p d.val.2)) (S.zz05 S.G le_rfl d.val.2) e he a b' (by rfl)
     exact Subtype.ext (Prod.ext rfl (congrArg Subtype.val eq))
   have hhit : ∃ d : DartOf J, face (inc d) ∈ Set.range corner :=
-    ⟨⟨(u, v), (S.G.keepLeaf_edge v u hu).symm⟩, ⟨⟨u, hu⟩, rfl⟩⟩
-  have hA := (S.squeeze_bijection S.G le_rfl hconn).1
-  have hB := (S.squeeze_bijection J hJ (S.G.keepLeaf_connected hu hcut)).1
+    ⟨⟨(u, v), (S.G.zz8m v u hu).symm⟩, ⟨⟨u, hu⟩, rfl⟩⟩
+  have hA := (S.zz3f S.G le_rfl hconn).1
+  have hB := (S.zz3f J hJ (S.G.zz89 hu hcut)).1
   change Nat.card Q + n = S.G.edgeFinset.card + 2 at hA
   change Nat.card Q' + n = J.edgeFinset.card + 2 at hB
   rw [Nat.card_eq_fintype_card] at hA hB
@@ -8629,7 +8629,7 @@ private lemma face_corners_inj (hconn : S.G.Connected) (v u : Fin n) (hu : S.G.A
     S.G.keepLeaf_card hu
   have hdegree : Fintype.card {w : Fin n // S.G.Adj v w} = S.G.degree v :=
     S.G.card_neighborSet_eq_degree v
-  apply Swanepoel.corners_injective_of_delete φ ψ inc face face' corner
+  apply Swanepoel.zz4a φ ψ inc face face' corner
     Quotient.mk_surjective hφ hψ hcover hstep hhit
   omega
 
@@ -8637,7 +8637,7 @@ private lemma outer_dest_inj (hconn : S.G.Connected)
     (hcut : ∀ v, (S.G.induce {w | w ≠ v}).Connected) :
     Set.InjOn (fun d : DartOf S.G => d.val.2) (S.outerDarts S.G : Set (DartOf S.G)) := by
   classical
-  obtain ⟨base, _, hbase⟩ := S.outer_darts_orbit S.G le_rfl hconn
+  obtain ⟨base, _, hbase⟩ := S.zz5n S.G le_rfl hconn
   rintro ⟨⟨a, v⟩, ha⟩ hd ⟨⟨b, w⟩, hb⟩ he (h : v = w)
   subst w
   have ha' := (hbase ⟨(a, v), ha⟩).1 (Finset.mem_coe.mp hd)
@@ -8660,17 +8660,17 @@ private lemma outer_index (hconn : S.G.Connected)
   classical
   let D := S.outerDarts S.G
   let f := S.geoPhi S.G le_rfl
-  obtain ⟨b, hb, h⟩ := S.outer_darts_orbit S.G le_rfl hconn
+  obtain ⟨b, hb, h⟩ := S.zz5n S.G le_rfl hconn
   have hc : f.IsCycleOn (D : Set (DartOf S.G)) := by
     refine ⟨⟨?_, f.injective.injOn, ?_⟩, ?_⟩
     · intro x hx
-      exact (h _).2 (sameOrbit_trans f ((h _).1 hx) (sameOrbit_step f x))
+      exact (h _).2 (zz0j f ((h _).1 hx) (zz2i f x))
     · intro x hx
       have hstep : sameOrbit f (f.symm x) x := ⟨1, by simp⟩
-      exact ⟨f.symm x, (h _).2 (sameOrbit_trans f ((h _).1 hx) (sameOrbit_symm f hstep)),
+      exact ⟨f.symm x, (h _).2 (zz0j f ((h _).1 hx) (zz1r f hstep)),
         f.apply_symm_apply x⟩
     · intro x hx y hy
-      obtain ⟨k, hk⟩ := sameOrbit_trans f (sameOrbit_symm f ((h _).1 hx)) ((h _).1 hy)
+      obtain ⟨k, hk⟩ := zz0j f (zz1r f ((h _).1 hx)) ((h _).1 hy)
       exact ⟨k, by simpa only [zpow_natCast] using hk⟩
   obtain ⟨e, he⟩ := Swanepoel.index_cycle hc b hb
   refine ⟨e, ?_, he⟩
@@ -8678,7 +8678,7 @@ private lemma outer_index (hconn : S.G.Connected)
   exact e.injective (Subtype.ext (S.outer_dest_inj hconn hcut (e i).property (e j).property hij))
 
 open Classical in
-private lemma gap_excess_le_interior (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G) (v : Fin n)
+private lemma zz1m (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G) (v : Fin n)
     (a : {w : Fin n // J.Adj v w}) (T : Finset {w : Fin n // J.Adj v w})
     (ha : a ∉ T) :
     ∑ b ∈ T, (S.gapAngle J hJ ⟨(b.val, v), b.property.symm⟩ - Real.pi / 3) ≤
@@ -8690,12 +8690,12 @@ private lemma gap_excess_le_interior (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G) 
   have hsub : T ⊆ Finset.univ.erase a := fun b hb =>
     Finset.mem_erase.mpr ⟨fun h => ha (h ▸ hb), Finset.mem_univ _⟩
   have hnonneg (b : {w : Fin n // J.Adj v w}) : 0 ≤ f b :=
-    sub_nonneg.mpr (S.gapAngle_ge_pi_div_three J hJ _)
+    sub_nonneg.mpr (S.zz02 J hJ _)
   have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun b _ _ => hnonneg b)
   have hsum : (∑ b, f b) = 2 * Real.pi -
       (Fintype.card {w : Fin n // J.Adj v w} : ℝ) * (Real.pi / 3) := by
     simp only [f, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    rw [S.gapAngle_sum_at_vertex J hJ v ⟨a.val, a.property⟩]
+    rw [S.zz1n J hJ v ⟨a.val, a.property⟩]
   have he := Finset.sum_erase_add (Finset.univ : Finset {w : Fin n // J.Adj v w})
     f (Finset.mem_univ a)
   change (∑ b ∈ T, f b) ≤ _
@@ -8713,23 +8713,23 @@ private noncomputable def retainedAbove (J H : SimpleGraph (Fin n))
     (i : Fin (n + 1)) (r : ℕ) : Finset (Fin n × Fin n) :=
   (S.activeEdges J i).filter fun e => ¬ S.edgeRank H i e < r
 
-private lemma retained_active_mono {J H : SimpleGraph (Fin n)} (hJH : J ≤ H)
+private lemma zz0g {J H : SimpleGraph (Fin n)} (hJH : J ≤ H)
     {i : Fin (n + 1)} {e : Fin n × Fin n} (he : e ∈ S.activeEdges J i) :
     e ∈ S.activeEdges H i := by
   simp only [activeEdges, orientEdges, Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
   exact ⟨⟨he.1.1, hJH he.1.2⟩, he.2⟩
 
-private lemma retained_active_even (J : SimpleGraph (Fin n))
+private lemma zz77 (J : SimpleGraph (Fin n))
     (hdeg : ∀ v, ((S.leftEdges J v).card + (S.rightEdges J v).card) % 2 = 0)
     (i : Fin (n + 1)) : (S.activeEdges J i).card % 2 = 0 := by
   induction i using Fin.induction with
-  | zero => simp [S.activeEdges_zero J]
+  | zero => simp [S.zz2m J]
   | succ v ih =>
-    have hstep := S.activeEdges_card_step J v
+    have hstep := S.zz1c J v
     have hv := hdeg v
     omega
 
-private lemma retained_pass_between (J : SimpleGraph (Fin n)) (v : Fin n)
+private lemma zz19 (J : SimpleGraph (Fin n)) (v : Fin n)
     {e : Fin n × Fin n} (hp : e ∈ S.passEdges H v) :
     e ∈ S.activeEdges J v.castSucc ↔ e ∈ S.activeEdges J v.succ := by
   have h := (Finset.mem_filter.mp hp).2
@@ -8738,13 +8738,13 @@ private lemma retained_pass_between (J : SimpleGraph (Fin n)) (v : Fin n)
   have hr : v.val < e.2.val := h.2
   constructor <;> intro he <;> exact ⟨he.1, by omega, by omega⟩
 
-private lemma retained_rank_castSucc_cases (hHG : H ≤ S.G) (v : Fin n)
+private lemma zz1q (hHG : H ≤ S.G) (v : Fin n)
     {e : Fin n × Fin n} (he : e ∈ S.activeEdges H v.castSucc) :
     e ∈ S.passBelow H v ∨ e ∈ S.passAbove H v ∨
       (S.passBelow H v).card ≤ S.edgeRank H v.castSucc e ∧
       S.edgeRank H v.castSucc e < (S.passBelow H v).card + (S.leftEdges H v).card := by
   classical
-  rw [(S.activeEdges_castSucc_eq H v).1, (S.passEdges_partition H hHG v).1,
+  rw [(S.zz00 H v).1, (S.zz08 H hHG v).1,
     Finset.mem_union, Finset.mem_union] at he
   rcases he with (hb | ha) | hl
   · exact Or.inl hb
@@ -8753,7 +8753,7 @@ private lemma retained_rank_castSucc_cases (hHG : H ≤ S.G) (v : Fin n)
     have ho := Finset.mem_filter.mp h.1
     obtain ⟨_, hv⟩ := h
     subst_vars
-    rw [S.edgeRank_leftEdge H hHG ho.2.1 ho.2.2]
+    rw [S.zz0i H hHG ho.2.1 ho.2.2]
     refine Or.inr (Or.inr ⟨by omega, ?_⟩)
     have hlt : ((S.leftEdges H e.2).filter (fun e' =>
         heading (S.p e.1 - S.p e.2) < heading (S.p e'.1 - S.p e.2))).card <
@@ -8766,13 +8766,13 @@ private lemma retained_rank_castSucc_cases (hHG : H ≤ S.G) (v : Fin n)
       exact lt_irrefl _ (Finset.mem_filter.mp hm).2
     omega
 
-private lemma retained_rank_succ_cases (hHG : H ≤ S.G) (v : Fin n)
+private lemma zz2q (hHG : H ≤ S.G) (v : Fin n)
     {e : Fin n × Fin n} (he : e ∈ S.activeEdges H v.succ) :
     e ∈ S.passBelow H v ∨ e ∈ S.passAbove H v ∨
       (S.passBelow H v).card ≤ S.edgeRank H v.succ e ∧
       S.edgeRank H v.succ e < (S.passBelow H v).card + (S.rightEdges H v).card := by
   classical
-  rw [(S.activeEdges_succ_eq H v).1, (S.passEdges_partition H hHG v).1,
+  rw [(S.zz03 H v).1, (S.zz08 H hHG v).1,
     Finset.mem_union, Finset.mem_union] at he
   rcases he with (hb | ha) | hr
   · exact Or.inl hb
@@ -8781,7 +8781,7 @@ private lemma retained_rank_succ_cases (hHG : H ≤ S.G) (v : Fin n)
     have ho := Finset.mem_filter.mp h.1
     obtain ⟨_, hv⟩ := h
     subst_vars
-    rw [S.edgeRank_rightEdge H hHG ho.2.1 ho.2.2]
+    rw [S.zz0b H hHG ho.2.1 ho.2.2]
     refine Or.inr (Or.inr ⟨by omega, ?_⟩)
     have hlt : ((S.rightEdges H e.1).filter (fun e' =>
         heading (S.p e'.2 - S.p e.1) < heading (S.p e.2 - S.p e.1))).card <
@@ -8794,31 +8794,31 @@ private lemma retained_rank_succ_cases (hHG : H ≤ S.G) (v : Fin n)
       exact lt_irrefl _ (Finset.mem_filter.mp hm).2
     omega
 
-private lemma retainedBelow_glue_lower (J : SimpleGraph (Fin n))
+private lemma zz59 (J : SimpleGraph (Fin n))
     (hJH : J ≤ H) (hHG : H ≤ S.G) (v : Fin n) (r : ℕ)
     (hr : r ≤ (S.passBelow H v).card) :
     S.retainedBelow J H v.castSucc r = S.retainedBelow J H v.succ r := by
   ext e
   simp only [retainedBelow, Finset.mem_filter]
   constructor <;> rintro ⟨he, hlt⟩
-  · rcases S.retained_rank_castSucc_cases (H := H) (hHG := hHG) (v := v)
-      (S.retained_active_mono hJH he) with hb | ha | hm
-    · have hk := (S.edgeRank_passBelow H hHG hb).2
-      exact ⟨(S.retained_pass_between (H := H) (J := J) (v := v)
+  · rcases S.zz1q (H := H) (hHG := hHG) (v := v)
+      (S.zz0g hJH he) with hb | ha | hm
+    · have hk := (S.zz0x H hHG hb).2
+      exact ⟨(S.zz19 (H := H) (J := J) (v := v)
         (Finset.mem_filter.mp hb).1).mp he, by omega⟩
-    · have hk := (S.edgeRank_passAbove H hHG ha).1
+    · have hk := (S.zz0y H hHG ha).1
       omega
     · omega
-  · rcases S.retained_rank_succ_cases (H := H) (hHG := hHG) (v := v)
-      (S.retained_active_mono hJH he) with hb | ha | hm
-    · have hk := (S.edgeRank_passBelow H hHG hb).2
-      exact ⟨(S.retained_pass_between (H := H) (J := J) (v := v)
+  · rcases S.zz2q (H := H) (hHG := hHG) (v := v)
+      (S.zz0g hJH he) with hb | ha | hm
+    · have hk := (S.zz0x H hHG hb).2
+      exact ⟨(S.zz19 (H := H) (J := J) (v := v)
         (Finset.mem_filter.mp hb).1).mpr he, by omega⟩
-    · obtain ⟨hk, hs⟩ := S.edgeRank_passAbove H hHG ha
+    · obtain ⟨hk, hs⟩ := S.zz0y H hHG ha
       omega
     · omega
 
-private lemma retainedAbove_glue_upper (J : SimpleGraph (Fin n))
+private lemma zz5a (J : SimpleGraph (Fin n))
     (hJH : J ≤ H) (hHG : H ≤ S.G) (v : Fin n) (r₁ r₂ : ℕ)
     (hr : (S.passBelow H v).card + (S.leftEdges H v).card ≤ r₁)
     (hs : r₂ + (S.leftEdges H v).card = r₁ + (S.rightEdges H v).card) :
@@ -8826,35 +8826,35 @@ private lemma retainedAbove_glue_upper (J : SimpleGraph (Fin n))
   ext e
   simp only [retainedAbove, Finset.mem_filter]
   constructor <;> rintro ⟨he, hge⟩
-  · rcases S.retained_rank_castSucc_cases (H := H) (hHG := hHG) (v := v)
-      (S.retained_active_mono hJH he) with hb | ha | hm
-    · have hk := (S.edgeRank_passBelow H hHG hb).1
+  · rcases S.zz1q (H := H) (hHG := hHG) (v := v)
+      (S.zz0g hJH he) with hb | ha | hm
+    · have hk := (S.zz0x H hHG hb).1
       omega
-    · have hk := (S.edgeRank_passAbove H hHG ha).2
-      exact ⟨(S.retained_pass_between (H := H) (J := J) (v := v)
+    · have hk := (S.zz0y H hHG ha).2
+      exact ⟨(S.zz19 (H := H) (J := J) (v := v)
         (Finset.mem_filter.mp ha).1).mp he, by omega⟩
     · omega
-  · rcases S.retained_rank_succ_cases (H := H) (hHG := hHG) (v := v)
-      (S.retained_active_mono hJH he) with hb | ha | hm
-    · obtain ⟨hk, ht⟩ := S.edgeRank_passBelow H hHG hb
+  · rcases S.zz2q (H := H) (hHG := hHG) (v := v)
+      (S.zz0g hJH he) with hb | ha | hm
+    · obtain ⟨hk, ht⟩ := S.zz0x H hHG hb
       omega
-    · have hk := (S.edgeRank_passAbove H hHG ha).2
-      exact ⟨(S.retained_pass_between (H := H) (J := J) (v := v)
+    · have hk := (S.zz0y H hHG ha).2
+      exact ⟨(S.zz19 (H := H) (J := J) (v := v)
         (Finset.mem_filter.mp ha).1).mpr he, by omega⟩
     · omega
 
-private lemma retainedBelow_parity_eq_above (J : SimpleGraph (Fin n))
+private lemma zz1k (J : SimpleGraph (Fin n))
     (hdeg : ∀ v, ((S.leftEdges J v).card + (S.rightEdges J v).card) % 2 = 0)
     (i : Fin (n + 1)) (r : ℕ) :
     (S.retainedBelow J H i r).card % 2 = (S.retainedAbove J H i r).card % 2 := by
-  have he := S.retained_active_even (J := J) hdeg i
+  have he := S.zz77 (J := J) hdeg i
   have hp : (S.retainedBelow J H i r).card + (S.retainedAbove J H i r).card =
       (S.activeEdges J i).card := by
     unfold retainedBelow retainedAbove
     exact Finset.card_filter_add_card_filter_not _
   omega
 
-private lemma retainedBelow_parity_glue (J : SimpleGraph (Fin n))
+private lemma zz2d (J : SimpleGraph (Fin n))
     (hJH : J ≤ H) (hHG : H ≤ S.G)
     (hdeg : ∀ v, ((S.leftEdges J v).card + (S.rightEdges J v).card) % 2 = 0)
     (v : Fin n) (r₁ : Fin ((S.activeEdges H v.castSucc).card + 1))
@@ -8862,12 +8862,12 @@ private lemma retainedBelow_parity_glue (J : SimpleGraph (Fin n))
     (S.retainedBelow J H v.castSucc r₁.val).card % 2 =
       (S.retainedBelow J H v.succ r₂.val).card % 2 := by
   rcases hg with ⟨hr, hs⟩ | ⟨hr, hs⟩
-  · rw [hs, S.retainedBelow_glue_lower (H := H) (J := J) hJH hHG v _ hr]
-  · rw [S.retainedBelow_parity_eq_above (H := H) (J := J) hdeg,
-      S.retainedBelow_parity_eq_above (H := H) (J := J) hdeg,
-      S.retainedAbove_glue_upper (H := H) (J := J) hJH hHG v _ _ hr hs]
+  · rw [hs, S.zz59 (H := H) (J := J) hJH hHG v _ hr]
+  · rw [S.zz1k (H := H) (J := J) hdeg,
+      S.zz1k (H := H) (J := J) hdeg,
+      S.zz5a (H := H) (J := J) hJH hHG v _ _ hr hs]
 
-private lemma retainedBelow_parity_adj (J : SimpleGraph (Fin n))
+private lemma zz58 (J : SimpleGraph (Fin n))
     (hJH : J ≤ H) (hHG : H ≤ S.G)
     (hdeg : ∀ v, ((S.leftEdges J v).card + (S.rightEdges J v).card) % 2 = 0)
     {x y : S.SlabVert H} (h : (S.slabGraph H).Adj x y) :
@@ -8878,12 +8878,12 @@ private lemma retainedBelow_parity_adj (J : SimpleGraph (Fin n))
   rcases h with ⟨v, hi, hj, hg⟩ | ⟨v, hj, hi, hg⟩
   · dsimp only at hi hj
     subst i j
-    exact S.retainedBelow_parity_glue (H := H) (J := J) hJH hHG hdeg v r s hg
+    exact S.zz2d (H := H) (J := J) hJH hHG hdeg v r s hg
   · dsimp only at hi hj
     subst i j
-    exact (S.retainedBelow_parity_glue (H := H) (J := J) hJH hHG hdeg v s r hg).symm
+    exact (S.zz2d (H := H) (J := J) hJH hHG hdeg v s r hg).symm
 
-private lemma retainedBelow_parity_reachable (J : SimpleGraph (Fin n))
+private lemma zz1g (J : SimpleGraph (Fin n))
     (hJH : J ≤ H) (hHG : H ≤ S.G)
     (hdeg : ∀ v, ((S.leftEdges J v).card + (S.rightEdges J v).card) % 2 = 0)
     {x y : S.SlabVert H} (h : (S.slabGraph H).Reachable x y) :
@@ -8893,25 +8893,25 @@ private lemma retainedBelow_parity_reachable (J : SimpleGraph (Fin n))
   induction p with
   | nil => rfl
   | cons hab _ ih =>
-      exact (S.retainedBelow_parity_adj (H := H) (J := J) hJH hHG hdeg hab).trans ih
+      exact (S.zz58 (H := H) (J := J) hJH hHG hdeg hab).trans ih
 
-private lemma retainedBelow_parity_outer (J : SimpleGraph (Fin n))
+private lemma zz24 (J : SimpleGraph (Fin n))
     (hJH : J ≤ H) (hHG : H ≤ S.G)
     (hdeg : ∀ v, ((S.leftEdges J v).card + (S.rightEdges J v).card) % 2 = 0)
     {x : S.SlabVert H} (h : (S.slabGraph H).Reachable (S.outerVert H) x) :
     (S.retainedBelow J H x.1 x.2.val).card % 2 = 0 := by
-  have hp := S.retainedBelow_parity_reachable (H := H) (J := J) hJH hHG hdeg h
-  simpa [outerVert, retainedBelow, S.activeEdges_zero J] using hp.symm
+  have hp := S.zz1g (H := H) (J := J) hJH hHG hdeg h
+  simpa [outerVert, retainedBelow, S.zz2m J] using hp.symm
 
-private lemma retained_degree_even (J : SimpleGraph (Fin n))
+private lemma zz76 (J : SimpleGraph (Fin n))
     (hdeg : haveI := Classical.decRel J.Adj; ∀ v, J.degree v % 2 = 0) :
     ∀ v, ((S.leftEdges J v).card + (S.rightEdges J v).card) % 2 = 0 := by
   classical
   intro v
-  rw [S.leftEdges_add_rightEdges_eq_degree J v]
+  rw [S.zz09 J v]
   exact hdeg v
 
-private lemma edgeRank_lt_iff_edgeY_lt {i : Fin (n + 1)} {a b : Fin n × Fin n}
+private lemma zz0m {i : Fin (n + 1)} {a b : Fin n × Fin n}
     (ha : a ∈ S.activeEdges H i) :
     S.edgeRank H i a < S.edgeRank H i b ↔
       edgeY S.p a.1 a.2 (S.slabMid i) < edgeY S.p b.1 b.2 (S.slabMid i) := by
@@ -8942,7 +8942,7 @@ private lemma edgeRank_lt_iff_edgeY_lt {i : Fin (n + 1)} {a b : Fin n × Fin n}
     rw [← heq] at hm
     exact lt_irrefl _ (Finset.mem_filter.mp hm).2
 
-private lemma retainedBelow_at_edge (J : SimpleGraph (Fin n)) (hJH : J ≤ H)
+private lemma zz3j (J : SimpleGraph (Fin n)) (hJH : J ≤ H)
     {i : Fin (n + 1)} {e : Fin n × Fin n} (he : e ∈ S.activeEdges J i) :
     S.retainedBelow J H i (S.edgeRank H i e) =
       S.retainedBelow J J i (S.edgeRank J i e) := by
@@ -8950,13 +8950,13 @@ private lemma retainedBelow_at_edge (J : SimpleGraph (Fin n)) (hJH : J ≤ H)
   simp only [retainedBelow, Finset.mem_filter]
   by_cases ha : a ∈ S.activeEdges J i
   · simp only [ha, true_and]
-    have haH := S.retained_active_mono hJH ha
-    have heH := S.retained_active_mono hJH he
-    exact (S.edgeRank_lt_iff_edgeY_lt (H := H) (b := e) haH).trans
-      (S.edgeRank_lt_iff_edgeY_lt (H := J) (b := e) ha).symm
+    have haH := S.zz0g hJH ha
+    have heH := S.zz0g hJH he
+    exact (S.zz0m (H := H) (b := e) haH).trans
+      (S.zz0m (H := J) (b := e) ha).symm
   · simp [ha]
 
-private lemma retainedBelow_self_at_edge (J : SimpleGraph (Fin n))
+private lemma zz18 (J : SimpleGraph (Fin n))
     {i : Fin (n + 1)} {e : Fin n × Fin n} :
     (S.retainedBelow J J i (S.edgeRank J i e)).card = S.edgeRank J i e := by
   classical
@@ -8966,45 +8966,45 @@ private lemma retainedBelow_self_at_edge (J : SimpleGraph (Fin n))
   simp only [retainedBelow, Finset.mem_filter]
   by_cases ha : a ∈ S.activeEdges J i
   · simp only [ha, true_and]
-    exact S.edgeRank_lt_iff_edgeY_lt (H := J) ha
+    exact S.zz0m (H := J) ha
   · simp [ha]
 
-private lemma retainedBelow_succ_at_edge (J : SimpleGraph (Fin n)) (hJH : J ≤ H)
+private lemma zz4k (J : SimpleGraph (Fin n)) (hJH : J ≤ H)
     (hHG : H ≤ S.G) {i : Fin (n + 1)} {e : Fin n × Fin n} (he : e ∈ S.activeEdges J i) :
     S.retainedBelow J H i (S.edgeRank H i e + 1) =
       insert e (S.retainedBelow J H i (S.edgeRank H i e)) := by
   classical
-  have heH := S.retained_active_mono hJH he
+  have heH := S.zz0g hJH he
   ext a
   simp only [retainedBelow, Finset.mem_filter, Finset.mem_insert]
   by_cases h : a = e
   · subst a
     simp [he]
   by_cases ha : a ∈ S.activeEdges J i
-  · have haH := S.retained_active_mono hJH ha
+  · have haH := S.zz0g hJH ha
     have hne : S.edgeRank H i a ≠ S.edgeRank H i e := by
       intro eq
-      have ma := S.slabMid_between H haH
-      have me := S.slabMid_between H heH
+      have ma := S.zz01 H haH
+      have me := S.zz01 H heH
       have oa := (Finset.mem_filter.mp (Finset.mem_filter.mp haH).1).2
       have oe := (Finset.mem_filter.mp (Finset.mem_filter.mp heH).1).2
       rcases lt_or_gt_of_ne
-        (S.edgeY_ne_of_ne_edges oa.1 oe.1 (hHG oa.2) (hHG oe.2) h ma.1 ma.2 me.1 me.2) with lt | gt
-      · exact (ne_of_lt ((S.edgeRank_lt_iff_edgeY_lt (H := H) haH).mpr lt)) eq
-      · exact (ne_of_gt ((S.edgeRank_lt_iff_edgeY_lt (H := H) heH).mpr gt)) eq
+        (S.zz0a oa.1 oe.1 (hHG oa.2) (hHG oe.2) h ma.1 ma.2 me.1 me.2) with lt | gt
+      · exact (ne_of_lt ((S.zz0m (H := H) haH).mpr lt)) eq
+      · exact (ne_of_gt ((S.zz0m (H := H) heH).mpr gt)) eq
     simp only [h, ha, false_or, true_and]
     omega
   · simp [ha, h]
 
-private lemma retainedBelow_succ_card (J : SimpleGraph (Fin n)) (hJH : J ≤ H)
+private lemma zz2x (J : SimpleGraph (Fin n)) (hJH : J ≤ H)
     (hHG : H ≤ S.G) {i : Fin (n + 1)} {e : Fin n × Fin n} (he : e ∈ S.activeEdges J i) :
     (S.retainedBelow J H i (S.edgeRank H i e + 1)).card =
       (S.retainedBelow J H i (S.edgeRank H i e)).card + 1 := by
   classical
-  rw [S.retainedBelow_succ_at_edge (H := H) J hJH hHG he, Finset.card_insert_of_notMem]
+  rw [S.zz4k (H := H) J hJH hHG he, Finset.card_insert_of_notMem]
   simp [retainedBelow]
 
-private lemma retained_parity_dartMap (J : SimpleGraph (Fin n)) (hJH : J ≤ H)
+private lemma zz2w (J : SimpleGraph (Fin n)) (hJH : J ≤ H)
     (hHG : H ≤ S.G) (d : DartOf J) :
     let d' : DartOf H := ⟨d.val, hJH d.property⟩
     let t := S.dartMap H d'
@@ -9016,28 +9016,28 @@ private lemma retained_parity_dartMap (J : SimpleGraph (Fin n)) (hJH : J ≤ H)
   · have he : (u,v) ∈ S.activeEdges J u.succ := Finset.mem_filter.mpr
       ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv, hd⟩, by simp, by simp; omega⟩
     dsimp [t, d']
-    rw [S.dartMap_at_source_right H huv (hJH hd), S.dartMap_at_source_right J huv hd]
+    rw [S.zz0e H huv (hJH hd), S.zz0e J huv hd]
     dsimp only
-    rw [S.retainedBelow_succ_card (H := H) J hJH hHG he, S.retainedBelow_at_edge (H := H) J hJH he,
-      S.retainedBelow_self_at_edge J]
+    rw [S.zz2x (H := H) J hJH hHG he, S.zz3j (H := H) J hJH he,
+      S.zz18 J]
   · have he : (v,u) ∈ S.activeEdges J u.castSucc := Finset.mem_filter.mpr
       ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvu, hd.symm⟩, by simpa, by simp⟩
     dsimp [t, d']
-    rw [S.dartMap_at_source_left H hvu (hJH hd), S.dartMap_at_source_left J hvu hd]
+    rw [S.zz0t H hvu (hJH hd), S.zz0t J hvu hd]
     dsimp only
-    rw [S.retainedBelow_at_edge (H := H) J hJH he, S.retainedBelow_self_at_edge J]
+    rw [S.zz3j (H := H) J hJH he, S.zz18 J]
 section AngleComponents
 variable (H : SimpleGraph (Fin n))
 
 omit S in
-private lemma cis_heading_of_unit {z : ℂ} (hz : ‖z‖ = 1) :
+private lemma zz4g {z : ℂ} (hz : ‖z‖ = 1) :
     Swanepoel.ChainStep.cis (heading z) = z := by
   have hn : z ≠ 0 := by rintro rfl; simp at hz
   apply Complex.ext
   · rw [Swanepoel.ChainStep.cis_re, cos_heading hn, hz, div_one]
   · rw [Swanepoel.ChainStep.cis_im, sin_heading hn, hz, div_one]
 
-private lemma cis_gapAngle (hHG : H ≤ S.G) (v : Fin n) (a : {w : Fin n // H.Adj v w}) :
+private lemma zz31 (hHG : H ≤ S.G) (v : Fin n) (a : {w : Fin n // H.Adj v w}) :
     (S.p (S.geoSigma H hHG v a).val - S.p v) *
       Swanepoel.ChainStep.cis (S.gapAngle H hHG ⟨(a.val, v), a.property.symm⟩) =
       (S.p a.val - S.p v) := by
@@ -9062,12 +9062,12 @@ private lemma cis_gapAngle (hHG : H ≤ S.G) (v : Fin n) (a : {w : Fin n // H.Ad
     y * Swanepoel.ChainStep.cis (heading x - heading y) =
         Swanepoel.ChainStep.cis (heading y) *
           Swanepoel.ChainStep.cis (heading x - heading y) :=
-      congrArg (· * Swanepoel.ChainStep.cis (heading x - heading y)) (cis_heading_of_unit hy).symm
+      congrArg (· * Swanepoel.ChainStep.cis (heading x - heading y)) (zz4g hy).symm
     _ = x := by
       rw [← Swanepoel.ChainStep.cis_add, show heading y + (heading x - heading y) = heading x by ring]
-      exact cis_heading_of_unit hx
+      exact zz4g hx
 
-private lemma gapAngle_lt_two_pi (hHG : H ≤ S.G) (v : Fin n)
+private lemma zz8a (hHG : H ≤ S.G) (v : Fin n)
     (a : {w : Fin n // H.Adj v w}) (hne : S.geoSigma H hHG v a ≠ a) :
     S.gapAngle H hHG ⟨(a.val, v), a.property.symm⟩ < 2 * Real.pi := by
   classical
@@ -9078,47 +9078,47 @@ private lemma gapAngle_lt_two_pi (hHG : H ≤ S.G) (v : Fin n)
   have hbound (u : {w : Fin n // H.Adj v w}) : -(Real.pi / 2) < f u ∧ f u < 3 * Real.pi / 2 := by
     have hn := S.p_sub_re_ne (H.ne_of_adj u.property.symm)
     rcases lt_or_gt_of_ne hn with hn | hn
-    · obtain ⟨h₁, h₂⟩ := heading_bounds_neg hn
+    · obtain ⟨h₁, h₂⟩ := zz1u hn
       exact ⟨by dsimp [f]; linarith [Real.pi_pos], h₂⟩
-    · obtain ⟨h₁, h₂⟩ := heading_bounds_pos hn
+    · obtain ⟨h₁, h₂⟩ := zz0w hn
       exact ⟨h₁, by dsimp [f]; linarith [Real.pi_pos]⟩
-  rcases S.geoSigma_spec H hHG v a with ⟨hmin, _⟩ | ⟨hlt, _⟩
+  rcases S.zz8n H hHG v a with ⟨hmin, _⟩ | ⟨hlt, _⟩
   · have hm : S.isMinNeighbor H d := fun u hu => hmin ⟨u, hu⟩
     rw [if_pos hm]
     have hle : f a ≤ f b := hmin b
-    have hne' : f a ≠ f b := fun h => hne ((S.heading_inj_H H hHG v h).symm)
+    have hne' : f a ≠ f b := fun h => hne ((S.zz05 H hHG v h).symm)
     have := lt_of_le_of_ne hle hne'
     linarith
   · have hm : ¬ S.isMinNeighbor H d := fun h => not_lt_of_ge (h b.val b.property) hlt
     rw [if_neg hm, add_zero]
     linarith [(hbound a).2, (hbound b).1]
 
-private lemma gapAngle_eq_pi_div_three_of_triangle (hHG : H ≤ S.G) (v : Fin n)
+private lemma zz10 (hHG : H ≤ S.G) (v : Fin n)
     (a : {w : Fin n // H.Adj v w}) (hne : S.geoSigma H hHG v a ≠ a)
     (ht : S.G.Adj a.val (S.geoSigma H hHG v a).val)
     (hgap : S.gapAngle H hHG ⟨(a.val, v), a.property.symm⟩ ≤ 4 * Real.pi / 3) :
     S.gapAngle H hHG ⟨(a.val, v), a.property.symm⟩ = Real.pi / 3 := by
   let θ := S.gapAngle H hHG ⟨(a.val, v), a.property.symm⟩
   let z := S.p (S.geoSigma H hHG v a).val - S.p v
-  have hθ : 0 ≤ θ := (by linarith [S.gapAngle_ge_pi_div_three H hHG ⟨(a.val, v), a.property.symm⟩,
+  have hθ : 0 ≤ θ := (by linarith [S.zz02 H hHG ⟨(a.val, v), a.property.symm⟩,
     Real.pi_pos])
   have hz : ‖z‖ = 1 := hHG (S.geoSigma H hHG v a).property.symm
   have he : z * (Swanepoel.ChainStep.cis θ - 1) =
       S.p a.val - S.p (S.geoSigma H hHG v a).val := by
-    rw [mul_sub, S.cis_gapAngle H hHG v a, mul_one]
+    rw [mul_sub, S.zz31 H hHG v a, mul_one]
     dsimp [z]
     ring
   have hc : ‖Swanepoel.ChainStep.cis θ - 1‖ = 1 := by
     have hn := congrArg (fun w : ℂ => ‖w‖) he
     rwa [norm_mul, hz, one_mul, show ‖S.p a.val - S.p (S.geoSigma H hHG v a).val‖ = 1 from ht] at hn
-  rcases Swanepoel.ChainStep.equilateral_gap hθ (S.gapAngle_lt_two_pi H hHG v a hne) hc with e | e
+  rcases Swanepoel.ChainStep.equilateral_gap hθ (S.zz8a H hHG v a hne) hc with e | e
   · exact e
   · change θ ≤ 4 * Real.pi / 3 at hgap
     linarith [Real.pi_pos]
 
-private lemma zero_lt_gapAngle (hHG : H ≤ S.G) (v : Fin n) (a : {w : Fin n // H.Adj v w}) :
+private lemma zz5z (hHG : H ≤ S.G) (v : Fin n) (a : {w : Fin n // H.Adj v w}) :
     0 < S.gapAngle H hHG ⟨(a.val, v), a.property.symm⟩ := by
-  have h := S.gapAngle_ge_pi_div_three H hHG ⟨(a.val, v), a.property.symm⟩
+  have h := S.zz02 H hHG ⟨(a.val, v), a.property.symm⟩
   linarith [Real.pi_pos]
 
 private lemma adjacent_gaps_pay (hHG : H ≤ S.G) (d : DartOf H)
@@ -9135,10 +9135,10 @@ private lemma adjacent_gaps_pay (hHG : H ≤ S.G) (d : DartOf H)
   let α := S.gapAngle H hHG ⟨(x.val, u), x.property.symm⟩
   let β := S.gapAngle H hHG ⟨(Y, v), y.property.symm⟩
   have hAB : ‖S.p v - S.p u‖ = 1 := hHG d.property.symm
-  have hz := S.cis_gapAngle H hHG u x
+  have hz := S.zz31 H hHG u x
   change (S.p X - S.p u) * Swanepoel.ChainStep.cis α = S.p x.val - S.p u at hz
   rw [hx₁] at hz
-  have hxy := S.cis_gapAngle H hHG v y
+  have hxy := S.zz31 H hHG v y
   change (S.p (S.geoSigma H hHG v y).val - S.p v) * Swanepoel.ChainStep.cis β = S.p Y - S.p v at hxy
   rw [hy₁] at hxy
   have hc (a : ℝ) : Swanepoel.ChainStep.cis a = EdgeCharge.cis a :=
@@ -9147,20 +9147,20 @@ private lemma adjacent_gaps_pay (hHG : H ≤ S.G) (d : DartOf H)
     rw [← hc, ← hz, mul_assoc, ← Swanepoel.ChainStep.cis_add, add_neg_cancel]
     simp [Swanepoel.ChainStep.cis]
   have hR : S.p Y - S.p v = (S.p u - S.p v) * EdgeCharge.cis β := by rw [← hc, hxy]
-  refine EdgeCharge.pi_le_add_of_facing ?_ hAB (hHG (S.geoSigma H hHG u x).property.symm)
+  refine EdgeCharge.zz7w ?_ hAB (hHG (S.geoSigma H hHG u x).property.symm)
     (hHG y.property.symm) (fun h => S.re_ne hne (congrArg Complex.re h)) ?_
-    (S.zero_lt_gapAngle H hHG u x)
-    (S.zero_lt_gapAngle H hHG v y) hL hR
+    (S.zz5z H hHG u x)
+    (S.zz5z H hHG v y) hL hR
   · intro a b ha hb hab
     have hR' : 1 - EdgeCharge.cis (-b) = FacingRays.right b := by
       apply Complex.ext <;> simp [EdgeCharge.cis, FacingRays.right, Real.cos_neg, Real.sin_neg]
     rw [hR']
-    exact FacingRays.dist_lt_one_of_pos_of_add_lt_pi ha hb hab
+    exact FacingRays.zz3d ha hb hab
   · rw [dist_eq_norm]
     exact S.hsep X Y hne
 
 open Classical in
-private lemma sigma_neighbors_distinct (hHG : H ≤ S.G) (v : Fin n)
+private lemma zz0k (hHG : H ≤ S.G) (v : Fin n)
     (a : {w : Fin n // H.Adj v w})
     (hdeg : 3 ≤ Fintype.card {w : Fin n // H.Adj v w}) :
     let σ := S.geoSigma H hHG v
@@ -9169,7 +9169,7 @@ private lemma sigma_neighbors_distinct (hHG : H ≤ S.G) (v : Fin n)
   let σ := S.geoSigma H hHG v
   let T : Finset {w : Fin n // H.Adj v w} := {a, σ a}
   have hσ (b : {w : Fin n // H.Adj v w}) : ∃ k : ℕ, (σ ^ k) a = b :=
-    S.geoSigma_isCyclic H hHG v a b
+    S.zz5p H hHG v a b
   have htwo (h : σ (σ a) = a) : False := by
     have hm (k : ℕ) : (σ ^ k) a ∈ T := by
       induction k with
@@ -9196,7 +9196,7 @@ private lemma sigma_neighbors_distinct (hHG : H ≤ S.G) (v : Fin n)
   · rw [h, σ.apply_symm_apply]
 
 open Classical in
-private lemma corner_surplus (hHG : H ≤ S.G) (v : Fin n)
+private lemma zz7q (hHG : H ≤ S.G) (v : Fin n)
     (a : {w : Fin n // H.Adj v w}) (hdeg : 3 ≤ Fintype.card {w : Fin n // H.Adj v w}) :
     let σ := S.geoSigma H hHG v
     let gap (b : {w : Fin n // H.Adj v w}) := S.gapAngle H hHG ⟨(b.val, v), b.property.symm⟩
@@ -9204,8 +9204,8 @@ private lemma corner_surplus (hHG : H ≤ S.G) (v : Fin n)
       2 * Real.pi - gap a - ((Fintype.card {w : Fin n // H.Adj v w} : ℝ) - 1) * (Real.pi / 3) := by
   classical
   intro σ gap
-  obtain ⟨h₁, h₂, h₃⟩ := S.sigma_neighbors_distinct H hHG v a hdeg
-  have he := S.gap_excess_le_interior H hHG v a {σ a, σ.symm a}
+  obtain ⟨h₁, h₂, h₃⟩ := S.zz0k H hHG v a hdeg
+  have he := S.zz1m H hHG v a {σ a, σ.symm a}
     (by change a ∉ ({S.geoSigma H hHG v a, (S.geoSigma H hHG v).symm a} : Finset _)
         simp [Ne.symm h₁, Ne.symm h₂])
   rw [Finset.sum_pair (show σ a ≠ σ.symm a from h₃)] at he
@@ -9222,18 +9222,18 @@ variable {m : ℕ} (p : Fin m ↪ Fin n) (hm : 3 ≤ m)
 include hm
 
 omit S in
-private lemma polygon_rotate_val (i : Fin m) : (finRotate m i).val = (i.val + 1) % m := by
+private lemma zz1t (i : Fin m) : (finRotate m i).val = (i.val + 1) % m := by
   letI : NeZero m := ⟨by omega⟩
   rw [finRotate_apply, Fin.val_add]
   change (i.val + 1 % m) % m = _
   rw [Nat.mod_eq_of_lt (show 1 < m by omega)]
 
 omit S in
-private lemma polygon_rotate_ne (i : Fin m) : finRotate m i ≠ i := by
+private lemma zz5m (i : Fin m) : finRotate m i ≠ i := by
   intro h
   have hi := i.isLt
   have hv := congrArg Fin.val h
-  rw [polygon_rotate_val hm] at hv
+  rw [zz1t hm] at hv
   by_cases hs : i.val + 1 < m
   · rw [Nat.mod_eq_of_lt hs] at hv
     omega
@@ -9242,11 +9242,11 @@ private lemma polygon_rotate_ne (i : Fin m) : finRotate m i ≠ i := by
     omega
 
 omit S in
-private lemma polygon_rotate_twice_ne (i : Fin m) : finRotate m (finRotate m i) ≠ i := by
+private lemma zz2y (i : Fin m) : finRotate m (finRotate m i) ≠ i := by
   intro h
   have hi := i.isLt
   have hv := congrArg Fin.val h
-  rw [polygon_rotate_val hm, polygon_rotate_val hm, Nat.mod_add_mod] at hv
+  rw [zz1t hm, zz1t hm, Nat.mod_add_mod] at hv
   by_cases hs : i.val + 2 < m
   · rw [Nat.mod_eq_of_lt hs] at hv
     omega
@@ -9267,8 +9267,8 @@ private def polygonGraph : SimpleGraph (Fin n) where
   loopless := ⟨by
     intro x h
     rcases h with ⟨i, ⟨hx, hy⟩ | ⟨hx, hy⟩⟩
-    · exact polygon_rotate_ne hm i (p.injective (hy.symm.trans hx))
-    · exact polygon_rotate_ne hm i (p.injective (hx.symm.trans hy))⟩
+    · exact zz5m hm i (p.injective (hy.symm.trans hx))
+    · exact zz5m hm i (p.injective (hx.symm.trans hy))⟩
 
 private lemma polygonGraph_le (h : ∀ i, S.G.Adj (p i) (p (finRotate m i))) :
     polygonGraph p hm ≤ S.G := by
@@ -9277,18 +9277,18 @@ private lemma polygonGraph_le (h : ∀ i, S.G.Adj (p i) (p (finRotate m i))) :
   · exact (h i).symm
 
 omit S in
-private lemma polygonGraph_step (i : Fin m) :
+private lemma zz07 (i : Fin m) :
     (polygonGraph p hm).Adj (p i) (p (finRotate m i)) :=
   ⟨i, Or.inl ⟨rfl, rfl⟩⟩
 
 omit S in
-private lemma polygonGraph_prev (i : Fin m) :
+private lemma zz1f (i : Fin m) :
     (polygonGraph p hm).Adj (p i) (p ((finRotate m).symm i)) := by
   simpa only [Equiv.apply_symm_apply] using
-    (polygonGraph_step p hm ((finRotate m).symm i)).symm
+    (zz07 p hm ((finRotate m).symm i)).symm
 
 omit S in
-private lemma polygonGraph_neighbor_iff (i : Fin m) (v : Fin n) :
+private lemma zz0f (i : Fin m) (v : Fin n) :
     (polygonGraph p hm).Adj (p i) v ↔
       v = p (finRotate m i) ∨ v = p ((finRotate m).symm i) := by
   constructor
@@ -9298,28 +9298,28 @@ private lemma polygonGraph_neighbor_iff (i : Fin m) (v : Fin n) :
         rw [p.injective hj, Equiv.symm_apply_apply]
       exact Or.inr (by simpa only [he] using hv)
   · rintro (rfl | rfl)
-    · exact polygonGraph_step p hm i
-    · exact polygonGraph_prev p hm i
+    · exact zz07 p hm i
+    · exact zz1f p hm i
 
 omit S in
-private lemma polygonGraph_neighbor_ne (i : Fin m) :
+private lemma zz0l (i : Fin m) :
     p (finRotate m i) ≠ p ((finRotate m).symm i) := by
   intro h
   have he := congrArg (finRotate m) (p.injective h)
   rw [Equiv.apply_symm_apply] at he
-  exact polygon_rotate_twice_ne hm i he
+  exact zz2y hm i he
 
 omit S in
-private lemma polygonGraph_degree (i : Fin m) : (polygonGraph p hm).degree (p i) = 2 := by
+private lemma zz7v (i : Fin m) : (polygonGraph p hm).degree (p i) = 2 := by
   rw [← SimpleGraph.card_neighborFinset_eq_degree]
   have he : (polygonGraph p hm).neighborFinset (p i) =
       {p (finRotate m i), p ((finRotate m).symm i)} := by
     ext v
-    simp [polygonGraph_neighbor_iff p hm]
-  rw [he, Finset.card_pair (polygonGraph_neighbor_ne p hm i)]
+    simp [zz0f p hm]
+  rw [he, Finset.card_pair (zz0l p hm i)]
 
 omit S in
-private lemma polygonGraph_degree_off (v : Fin n) (hv : v ∉ Set.range p) :
+private lemma zz5t (v : Fin n) (hv : v ∉ Set.range p) :
     (polygonGraph p hm).degree v = 0 := by
   rw [← SimpleGraph.card_neighborFinset_eq_degree, Finset.card_eq_zero]
   apply Finset.eq_empty_iff_forall_notMem.mpr
@@ -9330,14 +9330,14 @@ private lemma polygonGraph_degree_off (v : Fin n) (hv : v ∉ Set.range p) :
 
 omit S in
 private def polygonForward (i : Fin m) : DartOf (polygonGraph p hm) :=
-  ⟨(p i, p (finRotate m i)), polygonGraph_step p hm i⟩
+  ⟨(p i, p (finRotate m i)), zz07 p hm i⟩
 
 omit S in
 private def polygonReverse (i : Fin m) : DartOf (polygonGraph p hm) :=
-  ⟨(p (finRotate m i), p i), (polygonGraph_step p hm i).symm⟩
+  ⟨(p (finRotate m i), p i), (zz07 p hm i).symm⟩
 
 omit S in
-private lemma polygon_dart_cases (d : DartOf (polygonGraph p hm)) :
+private lemma zz4s (d : DartOf (polygonGraph p hm)) :
     (∃ i, d = polygonForward p hm i) ∨ (∃ i, d = polygonReverse p hm i) := by
   rcases d.property with ⟨i, ⟨hx, hy⟩ | ⟨hx, hy⟩⟩
   · left
@@ -9351,38 +9351,38 @@ private lemma polygon_dart_cases (d : DartOf (polygonGraph p hm)) :
 
 variable (hJ : polygonGraph p hm ≤ S.G)
 
-private lemma polygon_geoSigma_other (i : Fin m) (a b : {u // (polygonGraph p hm).Adj (p i) u})
+private lemma zz37 (i : Fin m) (a b : {u // (polygonGraph p hm).Adj (p i) u})
     (hab : a ≠ b) : S.geoSigma (polygonGraph p hm) hJ (p i) a = b := by
-  have h₁ := polygonGraph_step p hm i
-  have h₂ := polygonGraph_prev p hm i
-  have h₃ := polygonGraph_neighbor_ne p hm i
+  have h₁ := zz07 p hm i
+  have h₂ := zz1f p hm i
+  have h₃ := zz0l p hm i
   have hs := S.geoSigma_ne_self (polygonGraph p hm) hJ (p i) ⟨_, _, h₁, h₂, h₃⟩ a
   apply Subtype.ext
-  have ha := (polygonGraph_neighbor_iff p hm i a.val).mp a.property
-  have hb := (polygonGraph_neighbor_iff p hm i b.val).mp b.property
+  have ha := (zz0f p hm i a.val).mp a.property
+  have hb := (zz0f p hm i b.val).mp b.property
   let c := S.geoSigma (polygonGraph p hm) hJ (p i) a
   change c.val = b.val
-  have hc := (polygonGraph_neighbor_iff p hm i c.val).mp c.property
+  have hc := (zz0f p hm i c.val).mp c.property
   rcases ha with ha | ha <;> rcases hb with hb | hb <;> rcases hc with hc | hc
   all_goals first
     | exact hb ▸ hc
     | exact (hab (Subtype.ext (ha.trans hb.symm))).elim
     | exact (hs (Subtype.ext (hc.trans ha.symm))).elim
 
-private lemma polygon_geoPhi_forward (i : Fin m) :
+private lemma zz69 (i : Fin m) :
     S.geoPhi (polygonGraph p hm) hJ (polygonForward p hm i) =
       polygonForward p hm (finRotate m i) := by
   apply Subtype.ext
   apply Prod.ext
   · rfl
   · let a : {u // (polygonGraph p hm).Adj (p (finRotate m i)) u} :=
-      ⟨p i, (polygonGraph_step p hm i).symm⟩
+      ⟨p i, (zz07 p hm i).symm⟩
     let b : {u // (polygonGraph p hm).Adj (p (finRotate m i)) u} :=
-      ⟨p (finRotate m (finRotate m i)), polygonGraph_step p hm (finRotate m i)⟩
-    exact congrArg Subtype.val (S.polygon_geoSigma_other p hm hJ (finRotate m i) a b
-      (fun h => polygon_rotate_twice_ne hm i (p.injective (congrArg Subtype.val h).symm)))
+      ⟨p (finRotate m (finRotate m i)), zz07 p hm (finRotate m i)⟩
+    exact congrArg Subtype.val (S.zz37 p hm hJ (finRotate m i) a b
+      (fun h => zz2y hm i (p.injective (congrArg Subtype.val h).symm)))
 
-private lemma polygon_geoPhi_reverse (i : Fin m) :
+private lemma zz68 (i : Fin m) :
     S.geoPhi (polygonGraph p hm) hJ (polygonReverse p hm i) =
       polygonReverse p hm ((finRotate m).symm i) := by
   apply Subtype.ext
@@ -9390,47 +9390,47 @@ private lemma polygon_geoPhi_reverse (i : Fin m) :
   · change p i = p (finRotate m ((finRotate m).symm i))
     rw [Equiv.apply_symm_apply]
   · let a : {u // (polygonGraph p hm).Adj (p i) u} :=
-      ⟨p (finRotate m i), polygonGraph_step p hm i⟩
+      ⟨p (finRotate m i), zz07 p hm i⟩
     let b : {u // (polygonGraph p hm).Adj (p i) u} :=
-      ⟨p ((finRotate m).symm i), polygonGraph_prev p hm i⟩
-    exact congrArg Subtype.val (S.polygon_geoSigma_other p hm hJ i a b
-      (fun h => polygonGraph_neighbor_ne p hm i (congrArg Subtype.val h)))
+      ⟨p ((finRotate m).symm i), zz1f p hm i⟩
+    exact congrArg Subtype.val (S.zz37 p hm hJ i a b
+      (fun h => zz0l p hm i (congrArg Subtype.val h)))
 
 omit S in
-private lemma polygon_orbit_of_steps {A : Type*} [Fintype A] (φ : Equiv.Perm A) (g : Fin m → A)
+private lemma zz36 {A : Type*} [Fintype A] (φ : Equiv.Perm A) (g : Fin m → A)
     (h : ∀ i, sameOrbit φ (g i) (g (finRotate m i))) (i j : Fin m) :
     sameOrbit φ (g i) (g j) := by
   let z : Fin m := ⟨0, by omega⟩
   have hr : ∀ k (hk : k < m), sameOrbit φ (g z) (g ⟨k, hk⟩) := by
     intro k
     induction k with
-    | zero => intro hk; exact sameOrbit_refl _ _
+    | zero => intro hk; exact zz7l _ _
     | succ k ih =>
       intro hk
       let t : Fin m := ⟨k, by omega⟩
       have he : finRotate m t = ⟨k + 1, hk⟩ := by
         apply Fin.ext
-        rw [polygon_rotate_val hm]
+        rw [zz1t hm]
         exact Nat.mod_eq_of_lt hk
-      exact sameOrbit_trans φ (ih t.isLt) (he ▸ h t)
-  exact sameOrbit_trans φ (sameOrbit_symm φ (hr i.val i.isLt)) (hr j.val j.isLt)
+      exact zz0j φ (ih t.isLt) (he ▸ h t)
+  exact zz0j φ (zz1r φ (hr i.val i.isLt)) (hr j.val j.isLt)
 
-private lemma polygon_sameOrbit_forward (i j : Fin m) :
+private lemma zz51 (i j : Fin m) :
     sameOrbit (S.geoPhi (polygonGraph p hm) hJ) (polygonForward p hm i) (polygonForward p hm j) := by
-  apply polygon_orbit_of_steps hm _ _ _ i j
+  apply zz36 hm _ _ _ i j
   intro k
-  rw [← S.polygon_geoPhi_forward p hm hJ k]
-  exact sameOrbit_step _ _
+  rw [← S.zz69 p hm hJ k]
+  exact zz2i _ _
 
-private lemma polygon_sameOrbit_reverse (i j : Fin m) :
+private lemma zz50 (i j : Fin m) :
     sameOrbit (S.geoPhi (polygonGraph p hm) hJ) (polygonReverse p hm i) (polygonReverse p hm j) := by
-  apply polygon_orbit_of_steps hm _ _ _ i j
+  apply zz36 hm _ _ _ i j
   intro k
-  apply sameOrbit_symm
-  have he := S.polygon_geoPhi_reverse p hm hJ (finRotate m k)
+  apply zz1r
+  have he := S.zz68 p hm hJ (finRotate m k)
   rw [Equiv.symm_apply_apply] at he
   rw [← he]
-  exact sameOrbit_step _ _
+  exact zz2i _ _
 
 end PolygonGraph
 
@@ -9438,33 +9438,33 @@ section PolygonOrient
 
 open Classical
 
-private lemma retainedBelow_self_at_dart (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
+private lemma zz23 (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
     (d : DartOf J) :
     (S.retainedBelow J J (S.dartMap J d).1 (S.dartMap J d).2.val).card =
       (S.dartMap J d).2.val := by
-  simpa only using S.retained_parity_dartMap (H := J) J le_rfl hJ d
+  simpa only using S.zz2w (H := J) J le_rfl hJ d
 
-private lemma opposite_dart_rank_parity (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
+private lemma zz2f (J : SimpleGraph (Fin n)) (hJ : J ≤ S.G)
     (heven : ∀ v, ((S.leftEdges J v).card + (S.rightEdges J v).card) % 2 = 0)
     {u v : Fin n} (huv : u < v) (hadj : J.Adj u v) :
     (S.dartMap J ⟨(v, u), hadj.symm⟩).2.val % 2 ≠
       (S.dartMap J ⟨(u, v), hadj⟩).2.val % 2 := by
-  have hr := S.retainedBelow_parity_reachable (H := J) J le_rfl hJ heven
-    (S.dartMap_to_target_right J hJ huv hadj.symm)
+  have hr := S.zz1g (H := J) J le_rfl hJ heven
+    (S.zz0h J hJ huv hadj.symm)
   dsimp only at hr
   have he : (u, v) ∈ S.activeEdges J u.succ := Finset.mem_filter.mpr
     ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv, hadj⟩, by simp, by simp; omega⟩
   have hc : (S.retainedBelow J J u.succ (S.edgeRank J u.succ (u, v))).card =
-      S.edgeRank J u.succ (u, v) := S.retainedBelow_self_at_edge J
-  have hsucc := S.retainedBelow_succ_card (H := J) J le_rfl hJ he
+      S.edgeRank J u.succ (u, v) := S.zz18 J
+  have hsucc := S.zz2x (H := J) J le_rfl hJ he
   rw [hc] at hsucc
   have hforward : (S.dartMap J ⟨(u, v), hadj⟩).2.val % 2 =
       (S.edgeRank J u.succ (u, v) + 1) % 2 := by
-    rw [S.dartMap_at_source_right J huv hadj]
+    rw [S.zz0e J huv hadj]
   rw [hforward]
   have hrev : (S.dartMap J ⟨(v, u), hadj.symm⟩).2.val % 2 =
       S.edgeRank J u.succ (u, v) % 2 := by
-    rw [S.retainedBelow_self_at_dart J hJ] at hr
+    rw [S.zz23 J hJ] at hr
     rw [hc] at hr
     exact hr
   all_goals omega
@@ -9472,7 +9472,7 @@ private lemma opposite_dart_rank_parity (J : SimpleGraph (Fin n)) (hJ : J ≤ S.
 variable {m : ℕ} (p : Fin m ↪ Fin n) (hm : 3 ≤ m)
 variable (hJ : polygonGraph p hm ≤ S.G)
 
-private lemma polygon_orientation (k : Fin m)
+private lemma zz7u (k : Fin m)
     (hk : (⟨(polygonForward p hm k).val, hJ (polygonForward p hm k).property⟩ : DartOf S.G)
       ∈ S.outerDarts S.G) :
     let J := polygonGraph p hm
@@ -9487,45 +9487,45 @@ private lemma polygon_orientation (k : Fin m)
   let C (d : DartOf J) := G.connectedComponentMk (S.dartMap J d)
   let c₀ := G.connectedComponentMk (S.outerVert J)
   have heven : ∀ v, ((S.leftEdges J v).card + (S.rightEdges J v).card) % 2 = 0 := by
-    apply S.retained_degree_even J
+    apply S.zz76 J
     intro v
     by_cases hv : v ∈ Set.range p
     · obtain ⟨i, rfl⟩ := hv
-      rw [polygonGraph_degree p hm i]
-    · rw [polygonGraph_degree_off p hm v hv]
+      rw [zz7v p hm i]
+    · rw [zz5t p hm v hv]
   have hcomp {d e : DartOf J} (h : sameOrbit (S.geoPhi J hJ) d e) : C d = C e :=
     congrArg (S.orbitToComp J hJ) (Quotient.sound h)
   have hf : (S.dartMap J (polygonForward p hm k)).2.val % 2 = 0 := by
     let d := polygonForward p hm k
-    have ha := (S.mem_outerDarts S.G _).mp hk
-    have hp := S.retainedBelow_parity_outer (H := S.G) J hJ le_rfl heven
+    have ha := (S.zz14 S.G _).mp hk
+    have hp := S.zz24 (H := S.G) J hJ le_rfl heven
       (SimpleGraph.ConnectedComponent.exact ha.symm)
-    have ht := S.retained_parity_dartMap (H := S.G) J hJ le_rfl d
+    have ht := S.zz2w (H := S.G) J hJ le_rfl d
     dsimp only at ht
     rw [ht] at hp
     exact hp
   have hne : (S.dartMap J (polygonReverse p hm k)).2.val % 2 ≠
       (S.dartMap J (polygonForward p hm k)).2.val % 2 := by
-    have ha := polygonGraph_step p hm k
+    have ha := zz07 p hm k
     rcases lt_or_gt_of_ne (J.ne_of_adj ha) with hlt | hgt
-    · exact S.opposite_dart_rank_parity J hJ heven hlt ha
-    · exact Ne.symm (S.opposite_dart_rank_parity J hJ heven hgt ha.symm)
+    · exact S.zz2f J hJ heven hlt ha
+    · exact Ne.symm (S.zz2f J hJ heven hgt ha.symm)
   have hr : C (polygonReverse p hm k) ≠ c₀ := by
     intro h
-    have hp := S.retainedBelow_parity_outer (H := J) J le_rfl hJ heven
+    have hp := S.zz24 (H := J) J le_rfl hJ heven
       (SimpleGraph.ConnectedComponent.exact h.symm)
-    rw [S.retainedBelow_self_at_dart J hJ] at hp
+    rw [S.zz23 J hJ] at hp
     exact hne (hp.trans hf.symm)
   have hreverse (i : Fin m) : C (polygonReverse p hm i) = C (polygonReverse p hm k) :=
-    hcomp (S.polygon_sameOrbit_reverse p hm hJ i k)
-  obtain ⟨d, hd⟩ := S.outer_has_dart_of_edge J hJ ⟨_, _, polygonGraph_step p hm k⟩
+    hcomp (S.zz50 p hm hJ i k)
+  obtain ⟨d, hd⟩ := S.zz38 J hJ ⟨_, _, zz07 p hm k⟩
   have hc : C d = c₀ := (SimpleGraph.ConnectedComponent.sound hd).symm
-  rcases polygon_dart_cases p hm d with ⟨j, rfl⟩ | ⟨j, rfl⟩
-  · refine ⟨fun i => (S.mem_outerDarts J _).mpr ?_, hr, hreverse⟩
-    exact (hcomp (S.polygon_sameOrbit_forward p hm hJ i j)).trans hc
+  rcases zz4s p hm d with ⟨j, rfl⟩ | ⟨j, rfl⟩
+  · refine ⟨fun i => (S.zz14 J _).mpr ?_, hr, hreverse⟩
+    exact (hcomp (S.zz51 p hm hJ i j)).trans hc
   · exact (hr ((hreverse j).symm.trans hc)).elim
 
-private lemma polygon_reverse_angle_le (k : Fin m)
+private lemma zz5b (k : Fin m)
     (hk : (⟨(polygonForward p hm k).val, hJ (polygonForward p hm k).property⟩ : DartOf S.G)
       ∈ S.outerDarts S.G) :
     ∑ i, S.gapAngle (polygonGraph p hm) hJ (polygonReverse p hm i) ≤
@@ -9535,7 +9535,7 @@ private lemma polygon_reverse_angle_le (k : Fin m)
   let f := polygonForward p hm
   let r := polygonReverse p hm
   let g := S.gapAngle J hJ
-  obtain ⟨hf, hc, hr⟩ := S.polygon_orientation p hm hJ k hk
+  obtain ⟨hf, hc, hr⟩ := S.zz7u p hm hJ k hk
   have hinj : Function.Injective f := fun _ _ h =>
     p.injective (congrArg (fun d : DartOf J => d.val.1) h)
   have hD : S.outerDarts J = Finset.univ.image f := by
@@ -9543,22 +9543,22 @@ private lemma polygon_reverse_angle_le (k : Fin m)
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
     constructor
     · intro hd
-      rcases polygon_dart_cases p hm d with ⟨i, rfl⟩ | ⟨i, rfl⟩
+      rcases zz4s p hm d with ⟨i, rfl⟩ | ⟨i, rfl⟩
       · exact ⟨i, rfl⟩
-      · exact (hc ((hr i).symm.trans ((S.mem_outerDarts J _).mp hd))).elim
+      · exact (hc ((hr i).symm.trans ((S.zz14 J _).mp hd))).elim
     · rintro ⟨i, rfl⟩
       exact hf i
-  have houter := S.outer_angle_lower_of_edge J hJ ⟨_, _, polygonGraph_step p hm k⟩
+  have houter := S.zz2e J hJ ⟨_, _, zz07 p hm k⟩
   rw [hD, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin,
     Finset.sum_image (fun _ _ _ _ h => hinj h)] at houter
   have hpair (i : Fin m) : g (r i) + g (f ((finRotate m).symm i)) = 2 * Real.pi := by
-    let a : {u : Fin n // J.Adj (p i) u} := ⟨_, polygonGraph_step p hm i⟩
-    let b : {u : Fin n // J.Adj (p i) u} := ⟨_, polygonGraph_prev p hm i⟩
-    have hab : a ≠ b := fun h => polygonGraph_neighbor_ne p hm i (congrArg Subtype.val h)
+    let a : {u : Fin n // J.Adj (p i) u} := ⟨_, zz07 p hm i⟩
+    let b : {u : Fin n // J.Adj (p i) u} := ⟨_, zz1f p hm i⟩
+    have hab : a ≠ b := fun h => zz0l p hm i (congrArg Subtype.val h)
     have hu : Finset.univ = ({a, b} : Finset {u : Fin n // J.Adj (p i) u}) := by
       ext u
       simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-      exact ((polygonGraph_neighbor_iff p hm i u.val).mp u.property).imp
+      exact ((zz0f p hm i u.val).mp u.property).imp
         (fun h => Subtype.ext h) (fun h => Subtype.ext h)
     have hb : (⟨(b.val, p i), b.property.symm⟩ : DartOf J) = f ((finRotate m).symm i) := by
       apply Subtype.ext
@@ -9566,7 +9566,7 @@ private lemma polygon_reverse_angle_le (k : Fin m)
       · rfl
       · change p i = p (finRotate m ((finRotate m).symm i))
         rw [Equiv.apply_symm_apply]
-    have hs := S.gapAngle_sum_at_vertex J hJ (p i) ⟨a.val, a.property⟩
+    have hs := S.zz1n J hJ (p i) ⟨a.val, a.property⟩
     rw [hu, Finset.sum_pair hab] at hs
     change g (r i) + g ⟨(b.val, p i), b.property.symm⟩ = 2 * Real.pi at hs
     rwa [hb] at hs
@@ -9606,21 +9606,21 @@ private abbrev exteriorPrev (i : Fin (S.outerDarts S.G).card) :
     {w : Fin n // S.G.Adj (S.exteriorVert E i) w} :=
   ⟨(E.order i).val.val.1, (E.order i).val.property.symm⟩
 
-private lemma exterior_source (i : Fin (S.outerDarts S.G).card) :
+private lemma zz1i (i : Fin (S.outerDarts S.G).card) :
     (E.order (finRotate _ i)).val.val.1 = S.exteriorVert E i := by
   rw [E.step]
   rfl
 
-private lemma exterior_edge (i : Fin (S.outerDarts S.G).card) :
+private lemma zz4c (i : Fin (S.outerDarts S.G).card) :
     S.G.Adj (S.exteriorVert E i) (S.exteriorVert E (finRotate _ i)) := by
-  rw [← S.exterior_source E i]
+  rw [← S.zz1i E i]
   exact (E.order (finRotate _ i)).val.property
 
 private abbrev exteriorNext (i : Fin (S.outerDarts S.G).card) :
     {w : Fin n // S.G.Adj (S.exteriorVert E i) w} :=
   S.geoSigma S.G le_rfl (S.exteriorVert E i) (S.exteriorPrev E i)
 
-private lemma exteriorNext_val (i : Fin (S.outerDarts S.G).card) :
+private lemma zz0z (i : Fin (S.outerDarts S.G).card) :
     (S.exteriorNext E i).val = S.exteriorVert E (finRotate _ i) := by
   change _ = ((E.order (finRotate _ i)).val).val.2
   rw [E.step]
@@ -9656,35 +9656,35 @@ private def exteriorChargeL (i : Fin (S.outerDarts S.G).card) : ℝ :=
 private def exteriorChargeR (i : Fin (S.outerDarts S.G).card) : ℝ :=
   if S.exteriorBad E ((finRotate _).symm i) then S.exteriorGap E i (S.exteriorR E i) - Real.pi / 3 else 0
 
-private lemma exterior_surplus_ge (i : Fin (S.outerDarts S.G).card) :
+private lemma zz2n (i : Fin (S.outerDarts S.G).card) :
     0 ≤ S.exteriorSurplus E i := by
-  have h := S.gap_excess_le_interior S.G le_rfl (S.exteriorVert E i) (S.exteriorPrev E i) ∅ (by simp)
+  have h := S.zz1m S.G le_rfl (S.exteriorVert E i) (S.exteriorPrev E i) ∅ (by simp)
   simpa [exteriorSurplus, exteriorInterior, exteriorDeg] using h
 
-private lemma exterior_charges_le (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
+private lemma zz4e (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
     (i : Fin (S.outerDarts S.G).card) :
     S.exteriorChargeL E i + S.exteriorChargeR E i ≤ S.exteriorSurplus E i := by
-  have h := S.corner_surplus S.G le_rfl _ (S.exteriorPrev E i) (hd i)
+  have h := S.zz7q S.G le_rfl _ (S.exteriorPrev E i) (hd i)
   dsimp only at h
   change (S.exteriorGap E i (S.exteriorNext E i) - Real.pi / 3) +
     (S.exteriorGap E i (S.exteriorR E i) - Real.pi / 3) ≤ S.exteriorSurplus E i at h
-  have hL := S.gapAngle_ge_pi_div_three S.G le_rfl
+  have hL := S.zz02 S.G le_rfl
     (⟨((S.exteriorNext E i).val, S.exteriorVert E i), (S.exteriorNext E i).property.symm⟩ : DartOf S.G)
-  have hR := S.gapAngle_ge_pi_div_three S.G le_rfl
+  have hR := S.zz02 S.G le_rfl
     (⟨((S.exteriorR E i).val, S.exteriorVert E i), (S.exteriorR E i).property.symm⟩ : DartOf S.G)
   change Real.pi / 3 ≤ S.exteriorGap E i (S.exteriorNext E i) at hL
   change Real.pi / 3 ≤ S.exteriorGap E i (S.exteriorR E i) at hR
   unfold exteriorChargeL exteriorChargeR
   split_ifs <;> linarith
 
-private lemma exterior_bad_pays (i : Fin (S.outerDarts S.G).card) (hb : S.exteriorBad E i) :
+private lemma zz5r (i : Fin (S.outerDarts S.G).card) (hb : S.exteriorBad E i) :
     Real.pi / 3 ≤ S.exteriorChargeL E i + S.exteriorChargeR E (finRotate _ i) := by
-  let d : DartOf S.G := ⟨(S.exteriorVert E i, S.exteriorVert E (finRotate _ i)), S.exterior_edge E i⟩
-  have hx : (S.exteriorNext E i).val = d.val.2 := S.exteriorNext_val E i
+  let d : DartOf S.G := ⟨(S.exteriorVert E i, S.exteriorVert E (finRotate _ i)), S.zz4c E i⟩
+  have hx : (S.exteriorNext E i).val = d.val.2 := S.zz0z E i
   have hy : (S.geoSigma S.G le_rfl (S.exteriorVert E (finRotate _ i))
       (S.exteriorR E (finRotate _ i))).val = d.val.1 := by
     rw [exteriorR, Equiv.apply_symm_apply]
-    exact S.exterior_source E i
+    exact S.zz1i E i
   have h := S.adjacent_gaps_pay S.G le_rfl d (S.exteriorNext E i) hx
     (S.exteriorR E (finRotate _ i)) hy hb
   unfold exteriorChargeL exteriorChargeR
@@ -9693,7 +9693,7 @@ private lemma exterior_bad_pays (i : Fin (S.outerDarts S.G).card) (hb : S.exteri
     S.exteriorGap E (finRotate _ i) (S.exteriorR E (finRotate _ i)) at h
   linarith
 
-private lemma exterior_good_angle (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
+private lemma zz7y (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
     (i : Fin (S.outerDarts S.G).card) (hg : ¬ S.exteriorBad E i) :
     S.exteriorGap E i (S.exteriorNext E i) = Real.pi / 3 ∧
     S.exteriorGap E (finRotate _ i) (S.exteriorR E (finRotate _ i)) = Real.pi / 3 := by
@@ -9703,15 +9703,15 @@ private lemma exterior_good_angle (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
   have upper (j : Fin (S.outerDarts S.G).card) :
       S.exteriorGap E j (S.exteriorNext E j) ≤ 4 * Real.pi / 3 ∧
       S.exteriorGap E j (S.exteriorR E j) ≤ 4 * Real.pi / 3 := by
-    have h := S.corner_surplus S.G le_rfl _ (S.exteriorPrev E j) (hd j)
+    have h := S.zz7q S.G le_rfl _ (S.exteriorPrev E j) (hd j)
     dsimp only at h
     change (S.exteriorGap E j (S.exteriorNext E j) - Real.pi / 3) +
       (S.exteriorGap E j (S.exteriorR E j) - Real.pi / 3) ≤ S.exteriorSurplus E j at h
-    have h₀ := S.gapAngle_ge_pi_div_three S.G le_rfl (E.order j).val
+    have h₀ := S.zz02 S.G le_rfl (E.order j).val
     have h₁ : Real.pi / 3 ≤ S.exteriorGap E j (S.exteriorNext E j) :=
-      S.gapAngle_ge_pi_div_three S.G le_rfl _
+      S.zz02 S.G le_rfl _
     have h₂ : Real.pi / 3 ≤ S.exteriorGap E j (S.exteriorR E j) :=
-      S.gapAngle_ge_pi_div_three S.G le_rfl _
+      S.zz02 S.G le_rfl _
     have h₃ : 2 * (Real.pi / 3) ≤ ((S.exteriorDeg E j : ℝ) - 1) * (Real.pi / 3) :=
       mul_le_mul_of_nonneg_right (by linarith [hcast j]) (by positivity)
     unfold exteriorSurplus exteriorInterior at h
@@ -9719,23 +9719,23 @@ private lemma exterior_good_angle (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
   have hR : (S.geoSigma S.G le_rfl (S.exteriorVert E (finRotate _ i))
       (S.exteriorR E (finRotate _ i))).val = S.exteriorVert E i := by
     rw [exteriorR, Equiv.apply_symm_apply]
-    exact S.exterior_source E i
+    exact S.zz1i E i
   constructor
-  · apply S.gapAngle_eq_pi_div_three_of_triangle S.G le_rfl _ _
-    · exact (S.sigma_neighbors_distinct S.G le_rfl _ _ (hd i)).1
+  · apply S.zz10 S.G le_rfl _ _
+    · exact (S.zz0k S.G le_rfl _ _ (hd i)).1
     · change S.G.Adj (S.exteriorNext E i).val (S.exteriorL E i).val
-      rw [S.exteriorNext_val E i, eq]
+      rw [S.zz0z E i, eq]
       exact (S.exteriorR E (finRotate _ i)).property
     · exact (upper i).1
-  · apply S.gapAngle_eq_pi_div_three_of_triangle S.G le_rfl _ _
-    · exact (S.sigma_neighbors_distinct S.G le_rfl _ _ (hd (finRotate _ i))).1
+  · apply S.zz10 S.G le_rfl _ _
+    · exact (S.zz0k S.G le_rfl _ _ (hd (finRotate _ i))).1
     · rw [hR, ← eq]
       exact (S.exteriorL E i).property.symm
     · exact (upper (finRotate _ i)).2
 
-private lemma exterior_interior_sum (hd : ∀ v, 1 ≤ (S.leftEdges S.G v).card + (S.rightEdges S.G v).card) :
+private lemma zz6r (hd : ∀ v, 1 ≤ (S.leftEdges S.G v).card + (S.rightEdges S.G v).card) :
     (∑ i, S.exteriorInterior E i) ≤ ((S.outerDarts S.G).card - 2 : ℝ) * Real.pi := by
-  have h := S.outer_angle_lower S.G le_rfl hd
+  have h := S.zz8r S.G le_rfl hd
   have he := Equiv.sum_comp E.order (fun d : ↥(S.outerDarts S.G) => S.gapAngle S.G le_rfl d.val)
   rw [Finset.sum_coe_sort] at he
   change (∑ i, (2 * Real.pi - S.gapAngle S.G le_rfl (E.order i).val)) ≤ _
@@ -9757,7 +9757,7 @@ private theorem setup_of_config (X : Finset ℝ²) (h4 : 4 ≤ X.card)
       ∀ i j, T.G.Adj i j ↔ dist (e i).val (e j).val = 1 := by
   classical
   let c := Complex.orthonormalBasisOneI.repr.symm
-  obtain ⟨ω, hω, hre⟩ := exists_generic_unit_rot (X.image c)
+  obtain ⟨ω, hω, hre⟩ := zz5w (X.image c)
   let p (x : ℝ²) : ℂ := ω * c x
   let xs := X.image (fun x => (p x).re)
   have hp : Set.InjOn (fun x => (p x).re) (X : Set ℝ²) := by
@@ -9796,7 +9796,7 @@ private theorem setup_of_config (X : Finset ℝ²) (h4 : 4 ≤ X.card)
 
 omit S in
 
-private theorem config_connected_of_cut {X : Finset ℝ²} [DecidableEq ℝ²]
+private theorem zz30 {X : Finset ℝ²} [DecidableEq ℝ²]
     {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (G : SimpleGraph V) (f : V ↪ ℝ²)
     (hf : ∀ v, f v ∈ X) (hcover : (X \ Finset.univ.map f).card ≤ 1)
@@ -9831,7 +9831,7 @@ private theorem config_connected_of_cut {X : Finset ℝ²} [DecidableEq ℝ²]
 
 omit S in
 
-private theorem connected_of_config_cut {X : Finset ℝ²} [DecidableEq ℝ²]
+private theorem zz5x {X : Finset ℝ²} [DecidableEq ℝ²]
     (T : GeoSetup X.card) (e : Fin X.card ≃ ↥X)
     (hadj : ∀ i j, T.G.Adj i j ↔ dist (e i).val (e j).val = 1)
     (hcut : ∀ A ⊆ X, ∀ B ⊆ X, A.Nonempty → B.Nonempty → Disjoint A B →
@@ -9844,7 +9844,7 @@ private theorem connected_of_config_cut {X : Finset ℝ²} [DecidableEq ℝ²]
     congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)
   haveI : Nonempty (Fin X.card) := ⟨⟨0, by omega⟩⟩
   constructor
-  · refine config_connected_of_cut T.G f (fun i => (e i).property) ?_ hadj hcut
+  · refine zz30 T.G f (fun i => (e i).property) ?_ hadj hcut
     have hsub : X ⊆ Finset.univ.map f := fun x hx =>
       Finset.mem_map.mpr ⟨e.symm ⟨x, hx⟩, Finset.mem_univ _, hval x hx⟩
     rw [Finset.sdiff_eq_empty_iff_subset.mpr hsub, Finset.card_empty]
@@ -9863,7 +9863,7 @@ private theorem connected_of_config_cut {X : Finset ℝ²} [DecidableEq ℝ²]
       · exact ⟨⟨b, fun hb => hab (ha.trans hb.symm)⟩⟩
       · exact ⟨⟨a, ha⟩⟩
     let g : D ↪ ℝ² := (Function.Embedding.subtype _).trans f
-    refine config_connected_of_cut (T.G.induce D) g (fun i => (e i.val).property) ?_
+    refine zz30 (T.G.induce D) g (fun i => (e i.val).property) ?_
       (fun i j => hadj i.val j.val) hcut
     have hsub : X \ Finset.univ.map g ⊆ {f v} := by
       intro x hx
@@ -9883,7 +9883,7 @@ private noncomputable def contactNeighborhood {n : ℕ} (T : GeoSetup n)
 
 omit S in
 
-private theorem minBad_degree_ge_three {X : Finset ℝ²}
+private theorem zz6b {X : Finset ℝ²}
     (h : Swanepoel.MinBad X) (T : GeoSetup X.card) (e : Fin X.card ≃ ↥X)
     (hadj : ∀ i j, T.G.Adj i j ↔ dist (e i).val (e j).val = 1) :
     haveI := Classical.decRel T.G.Adj
@@ -9905,24 +9905,24 @@ private theorem minBad_degree_ge_three {X : Finset ℝ²}
       have hadj' : T.G.Adj v w := (hadj v w).2 (by simpa [hval] using hdist)
       exact ⟨w, (T.G.mem_neighborFinset v w).mpr hadj', hval⟩
   rw [← T.G.card_neighborFinset_eq_degree, hcard]
-  exact h.three_le_degree (e v).property
+  exact h.zz6t (e v).property
 
 omit S in
 
-private theorem minBad_degree_data {X : Finset ℝ²}
+private theorem zz86 {X : Finset ℝ²}
     (h : Swanepoel.MinBad X) (T : GeoSetup X.card) (e : Fin X.card ≃ ↥X)
     (hadj : ∀ i j, T.G.Adj i j ↔ dist (e i).val (e j).val = 1) :
     haveI := Classical.decRel T.G.Adj
     (∀ v, 3 ≤ T.G.degree v) ∧
       (∀ v, (T.leftEdges T.G v).card + (T.rightEdges T.G v).card = T.G.degree v) := by
   constructor
-  · exact minBad_degree_ge_three h T e hadj
+  · exact zz6b h T e hadj
   · intro v
-    exact T.leftEdges_add_rightEdges_eq_degree T.G v
+    exact T.zz09 T.G v
 
 omit S in
 
-private theorem minBad_independent_expansion {X : Finset ℝ²}
+private theorem zz41 {X : Finset ℝ²}
     (h : Swanepoel.MinBad X) (T : GeoSetup X.card) (e : Fin X.card ≃ ↥X)
     (hadj : ∀ i j, T.G.Adj i j ↔ dist (e i).val (e j).val = 1)
     (C : Finset (Fin X.card))
@@ -9972,12 +9972,12 @@ private theorem minBad_independent_expansion {X : Finset ℝ²}
     change (C.map f).card ≤ 8
     rw [Finset.card_map]
     exact hk
-  have hsmall := h.small_expansion hs hi hkS
+  have hsmall := h.zz6u hs hi hkS
   rw [Finset.card_map] at hsmall
   rw [← hN, Finset.card_map] at hsmall
   exact hsmall
 
-private lemma gapAngle_restrict {J : SimpleGraph (Fin n)} (hJ : J ≤ S.G) (v : Fin n)
+private lemma zz8v {J : SimpleGraph (Fin n)} (hJ : J ≤ S.G) (v : Fin n)
     (a b : {u // J.Adj v u})
     (hb : (S.geoSigma S.G le_rfl v ⟨a.val, hJ a.property⟩).val = b.val) :
     S.gapAngle J hJ ⟨(a.val, v), a.property.symm⟩ =
@@ -9987,9 +9987,9 @@ private lemma gapAngle_restrict {J : SimpleGraph (Fin n)} (hJ : J ≤ S.G) (v : 
   let f (u : {u // S.G.Adj v u}) := heading (S.p u.val - S.p v)
   have he : Function.Injective e := fun _ _ h =>
     Subtype.ext (congrArg (fun z : {u // S.G.Adj v u} => z.val) h)
-  have hf := S.heading_inj_H S.G le_rfl v
+  have hf := S.zz05 S.G le_rfl v
   have hσ : (S.geoSigma J hJ v a).val = (S.geoSigma S.G le_rfl v (e a)).val :=
-    congrArg Subtype.val (S.cwPred_restrict f hf e he a b (Subtype.ext hb.symm))
+    congrArg Subtype.val (S.zz6y f hf e he a b (Subtype.ext hb.symm))
   have hmin : S.isMinNeighbor J ⟨(a.val, v), a.property.symm⟩ ↔
       S.isMinNeighbor S.G ⟨(a.val, v), hJ a.property.symm⟩ := by
     change (∀ w, J.Adj v w → f (e a) ≤ heading (S.p w - S.p v)) ↔
@@ -10001,7 +10001,7 @@ private lemma gapAngle_restrict {J : SimpleGraph (Fin n)} (hJ : J ≤ S.G) (v : 
         rw [hb]
         exact ha b.val b.property
       intro w hw
-      exact (cwPredPerm_isMin_iff f hf (e a)).2 hcmp ⟨w, hw⟩
+      exact (zz3z f hf (e a)).2 hcmp ⟨w, hw⟩
     · intro ha w hw
       exact ha w (hJ hw)
   dsimp only [gapAngle]
@@ -10015,36 +10015,36 @@ variable {m : ℕ} (p : Fin m ↪ Fin n) (hm : 3 ≤ m)
 variable (hJ : polygonGraph p hm ≤ S.G)
 include hJ
 
-private theorem chord_gap_complement (E : Exterior S) (idx : Fin (S.outerDarts S.G).card)
+private theorem zz7i (E : Exterior S) (idx : Fin (S.outerDarts S.G).card)
     (i : Fin m) (hcenter : p i = S.exteriorVert E idx)
     (hprev : p ((finRotate m).symm i) = S.exteriorVert E ((finRotate _).symm idx))
     (hnext : p (finRotate m i) = S.exteriorVert E (finRotate _ idx)) :
     S.gapAngle (polygonGraph p hm) hJ (polygonReverse p hm i) +
       S.gapAngle S.G le_rfl (E.order idx).val = 2 * Real.pi := by
   let J := polygonGraph p hm
-  let a : {w // J.Adj (p i) w} := ⟨_, polygonGraph_step p hm i⟩
-  let b : {w // J.Adj (p i) w} := ⟨_, polygonGraph_prev p hm i⟩
+  let a : {w // J.Adj (p i) w} := ⟨_, zz07 p hm i⟩
+  let b : {w // J.Adj (p i) w} := ⟨_, zz1f p hm i⟩
   let d : DartOf S.G := ⟨(b.val, p i), hJ b.property.symm⟩
   have hsrc : (E.order idx).val.val.1 = S.exteriorVert E ((finRotate _).symm idx) := by
-    simpa only [Equiv.apply_symm_apply] using S.exterior_source E ((finRotate _).symm idx)
+    simpa only [Equiv.apply_symm_apply] using S.zz1i E ((finRotate _).symm idx)
   have hd : d = (E.order idx).val := Subtype.ext (Prod.ext (hprev.trans hsrc.symm) hcenter)
   have hσ := congrArg (fun e : DartOf S.G => e.val.2) ((E.step idx).trans (congrArg (S.geoPhi S.G le_rfl) hd.symm))
   change S.exteriorVert E (finRotate _ idx) = (S.geoSigma S.G le_rfl (p i) ⟨b.val, hJ b.property⟩).val at hσ
-  have he := S.gapAngle_restrict hJ (p i) b a (hσ.symm.trans hnext.symm)
+  have he := S.zz8v hJ (p i) b a (hσ.symm.trans hnext.symm)
   change S.gapAngle J hJ ⟨(b.val, p i), b.property.symm⟩ = S.gapAngle S.G le_rfl d at he
   rw [hd] at he
   have hu : Finset.univ = ({a, b} : Finset {w // J.Adj (p i) w}) := by
     ext w
     simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-    exact ((polygonGraph_neighbor_iff p hm i w.val).mp w.property).imp
+    exact ((zz0f p hm i w.val).mp w.property).imp
       (fun h => Subtype.ext h) (fun h => Subtype.ext h)
-  have hab : a ≠ b := fun h => polygonGraph_neighbor_ne p hm i (congrArg Subtype.val h)
-  have hs := S.gapAngle_sum_at_vertex J hJ (p i) ⟨a.val, a.property⟩
+  have hab : a ≠ b := fun h => zz0l p hm i (congrArg Subtype.val h)
+  have hs := S.zz1n J hJ (p i) ⟨a.val, a.property⟩
   rw [hu, Finset.sum_pair hab] at hs
   rw [← he]
   exact hs
 
-theorem chord_interval_degree_contradiction
+theorem zz2h
     (E : Exterior S) (bidx : Fin m → Fin (S.outerDarts S.G).card)
     (hcenter : ∀ i, p i = S.exteriorVert E (bidx i))
     (hprev : ∀ i, i ≠ Swanepoel.chordFirst hm → i ≠ Swanepoel.chordLast hm →
@@ -10058,7 +10058,7 @@ theorem chord_interval_degree_contradiction
   let first := Swanepoel.chordFirst hm
   let last := Swanepoel.chordLast hm
   let J := polygonGraph p hm
-  have hnextFirst : first ≠ last := Swanepoel.chordFirst_ne_last hm
+  have hnextFirst : first ≠ last := Swanepoel.zz33 hm
   have hsucc : bidx (finRotate m first) = finRotate _ (bidx first) := by
     have h := hnext first hnextFirst
     have hi := hcenter (finRotate m first)
@@ -10069,7 +10069,7 @@ theorem chord_interval_degree_contradiction
         (E.order (bidx (finRotate m first))).val := by
     apply Subtype.ext
     apply Prod.ext
-    · have hsrc := S.exterior_source E (bidx first)
+    · have hsrc := S.zz1i E (bidx first)
       change p first = _
       rw [hcenter first, hsucc]
       exact hsrc.symm
@@ -10080,16 +10080,16 @@ theorem chord_interval_degree_contradiction
       hJ (polygonForward p hm first).property⟩ : DartOf S.G) ∈ S.outerDarts S.G := by
     rw [hforward_eq]
     exact (E.order (bidx (finRotate m first))).property
-  have htotal := S.polygon_reverse_angle_le p hm hJ first hk
+  have htotal := S.zz5b p hm hJ first hk
   let deg (i : Fin m) := S.exteriorDeg E (bidx i)
   let angle (i : Fin m) := S.gapAngle J hJ (polygonReverse p hm i)
   let inner := Swanepoel.chordInterior hm
-  have hdef := Swanepoel.chord_interior_degree_deficit hm deg hdeg hone
+  have hdef := Swanepoel.zz3p hm deg hdeg hone
   have hpoint (i : Fin m) (hi : i ∈ inner) :
       Real.pi ≤ (4 - (deg i : ℝ)) * (Real.pi / 3) + angle i := by
-    obtain ⟨hp, hn⟩ := (Swanepoel.mem_chordInterior hm i).mp hi
-    have h := S.chord_gap_complement p hm hJ E (bidx i) i (hcenter i) (hprev i hp hn) (hnext i hn)
-    have hs := S.exterior_surplus_ge E (bidx i)
+    obtain ⟨hp, hn⟩ := (Swanepoel.zz5o hm i).mp hi
+    have h := S.zz7i p hm hJ E (bidx i) i (hcenter i) (hprev i hp hn) (hnext i hn)
+    have hs := S.zz2n E (bidx i)
     simp only [exteriorSurplus, exteriorInterior] at hs
     change Real.pi ≤ (4 - (S.exteriorDeg E (bidx i) : ℝ)) * (Real.pi / 3) +
       S.gapAngle (polygonGraph p hm) hJ (polygonReverse p hm i)
@@ -10099,7 +10099,7 @@ theorem chord_interval_degree_contradiction
   simp only [Finset.sum_const, nsmul_eq_mul] at hsum
   have hcard : inner.card + 2 = m := by
     have hmem : last ∈ Finset.univ.erase first :=
-      Finset.mem_erase.mpr ⟨(Swanepoel.chordFirst_ne_last hm).symm, Finset.mem_univ _⟩
+      Finset.mem_erase.mpr ⟨(Swanepoel.zz33 hm).symm, Finset.mem_univ _⟩
     dsimp only [inner, Swanepoel.chordInterior]
     rw [Finset.card_erase_of_mem hmem, Finset.card_erase_of_mem (Finset.mem_univ _),
       Finset.card_univ, Fintype.card_fin]
@@ -10107,9 +10107,9 @@ theorem chord_interval_degree_contradiction
   have hcount : (inner.card : ℝ) + 2 = (m : ℝ) := by exact_mod_cast hcard
   have hcount_pi := congrArg (· * Real.pi) hcount
   change (∑ i, angle i) ≤ ((m : ℝ) - 2) * Real.pi at htotal
-  rw [Swanepoel.chord_sum_endpoints hm angle] at htotal
-  have hf : Real.pi / 3 ≤ angle first := S.gapAngle_ge_pi_div_three J hJ _
-  have hl : Real.pi / 3 ≤ angle last := S.gapAngle_ge_pi_div_three J hJ _
+  rw [Swanepoel.zz82 hm angle] at htotal
+  have hf : Real.pi / 3 ≤ angle first := S.zz02 J hJ _
+  have hl : Real.pi / 3 ≤ angle last := S.zz02 J hJ _
   change (∑ i ∈ inner, (4 - (deg i : ℝ)) * (Real.pi / 3)) ≤ Real.pi / 3 at hdef
   change (inner.card : ℝ) * Real.pi ≤
     (∑ i ∈ inner, (4 - (deg i : ℝ)) * (Real.pi / 3)) + ∑ i ∈ inner, angle i at hsum
@@ -10122,7 +10122,7 @@ section ExteriorNoChord
 
 variable (E : Exterior S)
 
-private lemma exterior_no_chord (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
+private lemma zz5q (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
     (a : Fin S.exteriorSize) (i j : ℕ) (hij : i < j) (hj : j < S.exteriorSize) (heven : (j - i) % 2 = 0)
     (hone : ∀ u v : ℕ, i < u → u < j → i < v → v < j →
       S.exteriorDeg E ((finRotate S.exteriorSize ^ u) a) < 4 →
@@ -10150,18 +10150,18 @@ private lemma exterior_no_chord (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
     rw [hend]
     exact h.symm
   have hJ := S.polygonGraph_le p hm
-    (Swanepoel.chordSegment_adj S.G (S.exteriorVert E) hmk c hm (S.exterior_edge E) hclose)
-  apply S.chord_interval_degree_contradiction p hm hJ E b (fun _ => rfl)
+    (Swanepoel.chordSegment_adj S.G (S.exteriorVert E) hmk c hm (S.zz4c E) hclose)
+  apply S.zz2h p hm hJ E b (fun _ => rfl)
   · intro u hu hv
-    exact (Swanepoel.chordSegment_interior_neighbors (S.exteriorVert E) hmk c hm u hu hv).1
+    exact (Swanepoel.zz3e (S.exteriorVert E) hmk c hm u hu hv).1
   · intro u hu
-    exact congrArg (S.exteriorVert E) (Swanepoel.chordIndices_next hmk c hm u hu)
+    exact congrArg (S.exteriorVert E) (Swanepoel.zz27 hmk c hm u hu)
   · exact fun u _ => hd (b u)
   · intro u hu v hv hdu hdv
     rw [hb] at hdu hdv
     have hbetween (w : Fin m) (hw : w ∈ Swanepoel.chordInterior hm) :
         i < i + w.val ∧ i + w.val < j := by
-      have hne := (Swanepoel.mem_chordInterior hm w).mp hw
+      have hne := (Swanepoel.zz5o hm w).mp hw
       have h₀ : w.val ≠ 0 := fun he => hne.1 (Fin.ext he)
       have h₁ : w.val ≠ m - 1 := fun he => hne.2 (Fin.ext he)
       have h₂ := w.isLt
@@ -10188,37 +10188,37 @@ private lemma exterior_has_tip (i : Fin S.exteriorSize) (h : ¬ S.exteriorBad E 
   exact ⟨(S.exteriorL E i).val, (S.exteriorL E i).property,
     he.symm ▸ (S.exteriorR E (finRotate S.exteriorSize i)).property⟩
 
-private lemma exterior_left_nonneg (i : Fin S.exteriorSize) : 0 ≤ S.exteriorChargeL E i := by
+private lemma zz3x (i : Fin S.exteriorSize) : 0 ≤ S.exteriorChargeL E i := by
   unfold exteriorChargeL
   split_ifs
-  · exact sub_nonneg.mpr (S.gapAngle_ge_pi_div_three S.G le_rfl _)
+  · exact sub_nonneg.mpr (S.zz02 S.G le_rfl _)
   · exact le_rfl
 
-private lemma exterior_right_nonneg (i : Fin S.exteriorSize) : 0 ≤ S.exteriorChargeR E i := by
+private lemma zz3l (i : Fin S.exteriorSize) : 0 ≤ S.exteriorChargeR E i := by
   unfold exteriorChargeR
   split_ifs
-  · exact sub_nonneg.mpr (S.gapAngle_ge_pi_div_three S.G le_rfl _)
+  · exact sub_nonneg.mpr (S.zz02 S.G le_rfl _)
   · exact le_rfl
 
-private lemma exterior_angle_boundary_budget
+private lemma zz1h
     (hdeg : ∀ v, 1 ≤ (S.leftEdges S.G v).card + (S.rightEdges S.G v).card) :
     (∑ i, (((S.exteriorDeg E i : ℝ) - 1) * (Real.pi / 3) + S.exteriorSurplus E i)) ≤
       ((S.exteriorSize : ℝ) - 2) * Real.pi := by
-  convert S.exterior_interior_sum E hdeg using 1
+  convert S.zz6r E hdeg using 1
   apply Finset.sum_congr rfl
   intro i _
   unfold exteriorSurplus
   ring
 
-private lemma exterior_marks_at_least_six (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
+private lemma zz1x (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
     (hdeg : ∀ v, 1 ≤ (S.leftEdges S.G v).card + (S.rightEdges S.G v).card) :
     6 ≤ (Swanepoel.ArcExtract.marks (S.exteriorDeg E)).card := by
-  have h := Swanepoel.boundary_budget (A := Fin 0) (finRotate S.exteriorSize)
+  have h := Swanepoel.zz70 (A := Fin 0) (finRotate S.exteriorSize)
     (S.exteriorDeg E) (S.exteriorSurplus E) (S.exteriorChargeL E) (S.exteriorChargeR E)
-    (S.exteriorBad E) (fun _ => ∅) hd (S.exterior_left_nonneg E) (S.exterior_right_nonneg E)
-    (S.exterior_charges_le E hd) (S.exterior_bad_pays E)
+    (S.exteriorBad E) (fun _ => ∅) hd (S.zz3x E) (S.zz3l E)
+    (S.zz4e E hd) (S.zz5r E)
     (fun a => Fin.elim0 a) (fun a => Fin.elim0 a) (fun a => Fin.elim0 a)
-    (by simpa only [Fintype.card_fin] using S.exterior_angle_boundary_budget E hdeg)
+    (by simpa only [Fintype.card_fin] using S.zz1h E hdeg)
   have hb := (Nat.le_add_left 6 _).trans h
   change Nat.le 6 _ at hb ⊢
   convert hb using 1
@@ -10226,22 +10226,22 @@ private lemma exterior_marks_at_least_six (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
   ext i
   simp [Swanepoel.ArcExtract.marks]
 
-private lemma exterior_exists_eligible (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
+private lemma zz5f (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
     (hdeg : ∀ v, 1 ≤ (S.leftEdges S.G v).card + (S.rightEdges S.G v).card)
     (hshort : Swanepoel.ArcExtract.ShortImpossible (deg := S.exteriorDeg E) (S.exteriorBad E)) :
     ∃ a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E)),
       Swanepoel.ArcExtract.eligible (S.exteriorBad E) a ∧
       Swanepoel.arcBendCost (S.exteriorSurplus E) a < Real.pi / 3 := by
-  apply Swanepoel.exists_eligible_low_bend (S.exteriorDeg E) (S.exteriorBad E)
+  apply Swanepoel.zz5i (S.exteriorDeg E) (S.exteriorBad E)
     (S.exteriorSurplus E) (S.exteriorChargeL E) (S.exteriorChargeR E)
-    hd hshort (S.exterior_left_nonneg E) (S.exterior_right_nonneg E)
-    (S.exterior_charges_le E hd)
+    hd hshort (S.zz3x E) (S.zz3l E)
+    (S.zz4e E hd)
   · intro i hi
     simp [exteriorChargeL, hi]
   · intro i hi
     rw [exteriorChargeR, Equiv.symm_apply_apply, if_neg hi]
-  · exact S.exterior_bad_pays E
-  · exact S.exterior_angle_boundary_budget E hdeg
+  · exact S.zz5r E
+  · exact S.zz1h E hdeg
 
 end ExteriorExtract
 
@@ -10264,7 +10264,7 @@ private noncomputable def exteriorArcTip (a : ↥(Swanepoel.ArcExtract.marks (S.
 private noncomputable def exteriorArcHeading (a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E)))
     (i : ℕ) : ℂ := S.exteriorArcPoint E a (i + 1) - S.exteriorArcPoint E a i
 
-private theorem exteriorArc_idx_step
+private theorem zz0r
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))} {i : ℕ}
     (he : Swanepoel.ArcExtract.eligible (S.exteriorBad E) a) (hi : i < 13) :
     finRotate S.exteriorSize (S.exteriorArcIdx E a (i + 1)) = S.exteriorArcIdx E a i := by
@@ -10274,23 +10274,23 @@ private theorem exteriorArc_idx_step
   have hd := he.1
   omega
 
-private theorem exteriorArc_prev_val
+private theorem zz2b
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))} {i : ℕ}
     (he : Swanepoel.ArcExtract.eligible (S.exteriorBad E) a) (hi : i < 13) :
     (S.exteriorPrev E (S.exteriorArcIdx E a i)).val =
       S.exteriorVert E (S.exteriorArcIdx E a (i + 1)) := by
-  rw [← S.exterior_source E (S.exteriorArcIdx E a (i + 1)),
-    S.exteriorArc_idx_step E he hi]
+  rw [← S.zz1i E (S.exteriorArcIdx E a (i + 1)),
+    S.zz0r E he hi]
 
-private theorem exteriorArc_edge
+private theorem zz63
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))} {i : ℕ}
     (he : Swanepoel.ArcExtract.eligible (S.exteriorBad E) a) (hi : i < 13) :
     S.G.Adj (S.exteriorVert E (S.exteriorArcIdx E a (i + 1)))
       (S.exteriorVert E (S.exteriorArcIdx E a i)) := by
-  rw [← S.exteriorArc_idx_step E he hi]
-  exact S.exterior_edge E (S.exteriorArcIdx E a (i + 1))
+  rw [← S.zz0r E he hi]
+  exact S.zz4c E (S.exteriorArcIdx E a (i + 1))
 
-private theorem exteriorArc_four_good
+private theorem zz1b
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))}
     (he : Swanepoel.ArcExtract.eligible (S.exteriorBad E) a) (i : ℕ) (hi : i < 13) :
     S.exteriorDeg E (S.exteriorArcIdx E a (i + 1)) = 4 ∧
@@ -10306,7 +10306,7 @@ private theorem exteriorArc_four_good
   · simpa [exteriorArcIdx] using hs'.1
   · simpa [exteriorArcIdx] using hs'.2.2
 
-private theorem exteriorArc_neg_adj
+private theorem zz7z
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))} :
     S.G.Adj (S.exteriorVert E (S.exteriorArcIdx E a 0))
       (S.exteriorNext E (S.exteriorArcIdx E a 0)).val :=
@@ -10321,21 +10321,21 @@ open scoped BigOperators
 
 variable (E : Exterior S)
 
-private theorem exteriorArc_cis_pi :
+private theorem zz4v :
     Swanepoel.ChainStep.cis Real.pi = (-1 : ℂ) := by
   apply Complex.ext <;> simp [Swanepoel.ChainStep.cis_re,
     Swanepoel.ChainStep.cis_im, Real.cos_pi, Real.sin_pi]
 
-private theorem exteriorArc_cis_pi_sub (t : ℝ) :
+private theorem zz6d (t : ℝ) :
     Swanepoel.ChainStep.cis (Real.pi - t) = -Swanepoel.ChainStep.cis (-t) := by
   calc
     Swanepoel.ChainStep.cis (Real.pi - t) =
         Swanepoel.ChainStep.cis (Real.pi + -t) := by congr 1 <;> ring
     _ = Swanepoel.ChainStep.cis Real.pi * Swanepoel.ChainStep.cis (-t) :=
       Swanepoel.ChainStep.cis_add _ _
-    _ = -Swanepoel.ChainStep.cis (-t) := by rw [exteriorArc_cis_pi S]; ring
+    _ = -Swanepoel.ChainStep.cis (-t) := by rw [zz4v S]; ring
 
-private theorem exteriorArc_tip_eq
+private theorem zz8c
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))}
     (he : Swanepoel.ArcExtract.eligible (S.exteriorBad E) a)
     (hd : ∀ j, 3 ≤ S.exteriorDeg E j) (i : ℕ) (hi : i < 13) :
@@ -10345,15 +10345,15 @@ private theorem exteriorArc_tip_eq
   let idxNext := S.exteriorArcIdx E a (i + 1)
   have hrotate : finRotate S.exteriorSize idxNext = idx := by
     dsimp [idx, idxNext]
-    exact S.exteriorArc_idx_step E he (i := i) hi
-  have hgood := S.exteriorArc_four_good E he i hi
-  have hangle := S.exterior_good_angle E hd idxNext hgood.2
+    exact S.zz0r E he (i := i) hi
+  have hgood := S.zz1b E he i hi
+  have hangle := S.zz7y E hd idxNext hgood.2
   have hgap : S.exteriorGap E idx (S.exteriorR E idx) = Real.pi / 3 := by
     rw [← hrotate]
     exact hangle.2
-  have hcis := S.cis_gapAngle S.G le_rfl (S.exteriorVert E idx)
+  have hcis := S.zz31 S.G le_rfl (S.exteriorVert E idx)
     (S.exteriorR E idx)
-  have hprev := S.exteriorArc_prev_val E he (i := i) hi
+  have hprev := S.zz2b E he (i := i) hi
   have hnext' : (S.geoSigma S.G le_rfl (S.exteriorVert E idx)
       (S.exteriorR E idx)).val = S.exteriorVert E idxNext := by
     rw [exteriorR, Equiv.apply_symm_apply]
@@ -10383,7 +10383,7 @@ private theorem exteriorArc_tip_eq
       rw [Swanepoel.ChainStep.w]
       ring
 
-private theorem exteriorArc_next_heading
+private theorem zz5g
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))}
     (he : Swanepoel.ArcExtract.eligible (S.exteriorBad E) a)
     (hd : ∀ j, 3 ≤ S.exteriorDeg E j) (i : ℕ) (hi : i < 12) :
@@ -10394,9 +10394,9 @@ private theorem exteriorArc_next_heading
   let idxNext := S.exteriorArcIdx E a (i + 2)
   have hrotate : finRotate S.exteriorSize idxNext = idx := by
     dsimp [idx, idxNext]
-    exact S.exteriorArc_idx_step E he (i := i + 1) (by omega)
+    exact S.zz0r E he (i := i + 1) (by omega)
   have h13 : i < 13 := by omega
-  have hgood := S.exteriorArc_four_good E he i h13
+  have hgood := S.zz1b E he i h13
   have hdegree : S.exteriorDeg E idx = 4 := by
     simpa [idx] using hgood.1
   have hturn : S.exteriorInterior E idx = Real.pi + S.exteriorSurplus E idx := by
@@ -10419,27 +10419,27 @@ private theorem exteriorArc_next_heading
       ring
     rw [hgap', hturn]
     ring
-  have hcis := S.cis_gapAngle S.G le_rfl (S.exteriorVert E idx)
+  have hcis := S.zz31 S.G le_rfl (S.exteriorVert E idx)
     (S.exteriorPrev E idx)
-  have hprev := S.exteriorArc_prev_val E he (i := i + 1) (by omega)
+  have hprev := S.zz2b E he (i := i + 1) (by omega)
   have hprevIdx : finRotate S.exteriorSize idx = S.exteriorArcIdx E a i := by
     dsimp [idx]
-    exact S.exteriorArc_idx_step E he (i := i) (by omega)
+    exact S.zz0r E he (i := i) (by omega)
   have hnext' : (S.geoSigma S.G le_rfl (S.exteriorVert E idx)
       (S.exteriorPrev E idx)).val = S.exteriorVert E (S.exteriorArcIdx E a i) := by
     change (S.exteriorNext E idx).val = _
-    rw [S.exteriorNext_val E idx, hprevIdx]
+    rw [S.zz0z E idx, hprevIdx]
   change (S.p (S.geoSigma S.G le_rfl (S.exteriorVert E idx)
       (S.exteriorPrev E idx)).val - S.p (S.exteriorVert E idx)) *
       Swanepoel.ChainStep.cis (S.exteriorGap E idx (S.exteriorPrev E idx)) =
       S.p (S.exteriorPrev E idx).val - S.p (S.exteriorVert E idx) at hcis
   rw [hnext', hprev, hgap] at hcis
-  rw [exteriorArc_cis_pi_sub S] at hcis
+  rw [zz6d S] at hcis
   dsimp [exteriorArcHeading, exteriorArcPoint, exteriorArcIdx, idx] at hcis ⊢
   rw [← hcis]
   ring
 
-private theorem exteriorArc_turn_budget
+private theorem zz5v
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))}
     (he : Swanepoel.ArcExtract.eligible (S.exteriorBad E) a)
     (hc : Swanepoel.arcBendCost (S.exteriorSurplus E) a < Real.pi / 3) :
@@ -10476,8 +10476,8 @@ private theorem exteriorArc_turn_budget
           CyclicGap.length a - 12 + (11 - j) := by omega
       rw [heq]
   rw [hsum]
-  exact Swanepoel.arc_right_suffix_turn_budget he (S.exteriorSurplus E)
-    (S.exteriorSurplus E) (fun v => S.exterior_surplus_ge E v)
+  exact Swanepoel.zz46 he (S.exteriorSurplus E)
+    (S.exteriorSurplus E) (fun v => S.zz2n E v)
     (fun _ _ => rfl) hc
 
 private noncomputable def exteriorArc_chain
@@ -10489,18 +10489,18 @@ private noncomputable def exteriorArc_chain
   refine ⟨S.exteriorArcPoint E a, S.exteriorArcTip E a,
     S.exteriorArcHeading E a,
     fun i => S.exteriorSurplus E (S.exteriorArcIdx E a i), ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have h := S.exteriorArc_edge E he (i := 0) (by omega)
+  · have h := S.zz63 E he (i := 0) (by omega)
     change ‖S.exteriorArcPoint E a 1 - S.exteriorArcPoint E a 0‖ = 1
     exact h
   · intro i hi
     rfl
   · intro i hi
-    exact S.exteriorArc_next_heading E he hd i hi
+    exact S.zz5g E he hd i hi
   · intro i hi
-    exact S.exterior_surplus_ge E (S.exteriorArcIdx E a (i + 1))
-  · exact S.exteriorArc_turn_budget E he hc
+    exact S.zz2n E (S.exteriorArcIdx E a (i + 1))
+  · exact S.zz5v E he hc
   · intro i hi
-    exact S.exteriorArc_tip_eq E he hd i (by omega)
+    exact S.zz8c E he hd i (by omega)
 
 end ExteriorArcChain
 
@@ -10509,18 +10509,18 @@ section SwanepoelSetup
 open Classical
 open scoped EuclideanGeometry
 
-private theorem exterior_degree_card [DecidableRel S.G.Adj] (E : Exterior S)
+private theorem zz2a [DecidableRel S.G.Adj] (E : Exterior S)
     (i : Fin S.exteriorSize) : S.G.degree (S.exteriorVert E i) = S.exteriorDeg E i := by
   rw [← SimpleGraph.card_neighborSet_eq_degree]
   unfold exteriorDeg
   exact congrArg (fun I : Fintype {w : Fin n // S.G.Adj (S.exteriorVert E i) w} =>
     @Fintype.card _ I) (Subsingleton.elim _ _)
 
-private theorem exterior_degree_filter (E : Exterior S) (i : Fin S.exteriorSize) :
+private theorem zz1o (E : Exterior S) (i : Fin S.exteriorSize) :
     haveI := Classical.decRel S.G.Adj
     (Finset.univ.filter (S.G.Adj (S.exteriorVert E i))).card = S.exteriorDeg E i := by
   rw [← SimpleGraph.neighborFinset_eq_filter, SimpleGraph.card_neighborFinset_eq_degree]
-  exact S.exterior_degree_card E i
+  exact S.zz2a E i
 
 private theorem exterior_extract [DecidableRel S.G.Adj] (E : Exterior S)
     (hdeg : ∀ v, 3 ≤ S.G.degree v)
@@ -10533,22 +10533,22 @@ private theorem exterior_extract [DecidableRel S.G.Adj] (E : Exterior S)
   classical
   have hcard (i : Fin (S.outerDarts S.G).card) :
       (S.G.neighborFinset (S.exteriorVert E i)).card = S.exteriorDeg E i := by
-    exact S.exterior_degree_card E i
+    exact S.zz2a E i
   have hd (i : Fin (S.outerDarts S.G).card) : 3 ≤ S.exteriorDeg E i :=
     (hdeg (S.exteriorVert E i)).trans_eq (hcard i)
-  have hmarks := S.exterior_marks_at_least_six E hd hside
+  have hmarks := S.zz1x E hd hside
   have hshort := Swanepoel.shortImpossible Finset.univ (S.exteriorVert E) S.G.Adj (fun v => S.G.neighborFinset v)
     (S.exteriorDeg E) (S.exteriorBad E) (fun _ => Finset.mem_univ _)
-    (fun _ _ h => h.symm) (fun _ => S.G.irrefl) (S.exterior_edge E)
+    (fun _ _ h => h.symm) (fun _ => S.G.irrefl) (S.zz4c E)
     (fun i y h => (S.G.mem_neighborFinset (S.exteriorVert E i) y).mpr h) hcard hd hmarks
-    (S.exterior_has_tip E) (S.exterior_no_chord E hd)
+    (S.exterior_has_tip E) (S.zz5q E hd)
     (fun C _ hi hc => by
       have he := hexpand C hi hc
       convert he using 1
       congr 1
       ext x
       simp [contactNeighborhood])
-  exact S.exterior_exists_eligible E hd hside hshort
+  exact S.zz5f E hd hside hshort
 
 omit S in
 private theorem minBad_four_le {X : Finset ℝ²} (h : Swanepoel.MinBad X) : 4 ≤ X.card := by
@@ -10560,7 +10560,7 @@ private theorem minBad_four_le {X : Finset ℝ²} (h : Swanepoel.MinBad X) : 4 �
     intro he
     have hmem : x ∈ Swanepoel.unitNeighbors X x := by rwa [he]
     simp [Swanepoel.unitNeighbors] at hmem
-  have hthree := h.three_le_degree hx
+  have hthree := h.zz6t hx
   omega
 
 end SwanepoelSetup
@@ -10576,7 +10576,7 @@ private noncomputable abbrev exteriorArcNegVertex
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))} : Fin n :=
   (S.exteriorNext E (S.exteriorArcIdx E a 0)).val
 
-private theorem exteriorArc_terminal_choice
+private theorem zz49
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))}
     (he : Swanepoel.ArcExtract.eligible (S.exteriorBad E) a)
     (hd : ∀ i, 3 ≤ S.exteriorDeg E i) :
@@ -10589,12 +10589,12 @@ private theorem exteriorArc_terminal_choice
   have hidx : S.exteriorArcIdx E a 0 = b.val := by
     change Swanepoel.ArcExtract.x a (CyclicGap.length a - 0) = b.val
     rw [Nat.sub_zero]
-    exact CyclicGap.nextMark_apply a
+    exact CyclicGap.zz2j a
   have hstep : finRotate S.exteriorSize (S.exteriorArcIdx E a 0) =
       Swanepoel.ArcExtract.x b 1 := by
     rw [hidx]
     exact Swanepoel.arc_step b 0
-  have h := Swanepoel.arc_eligible_next_step hd he
+  have h := Swanepoel.zz6k hd he
   rcases h with hs | hl
   · left
     exact ⟨hs.1, by rw [hstep]; exact hs.2⟩
@@ -10603,7 +10603,7 @@ private theorem exteriorArc_terminal_choice
     rw [hidx]
     exact hl.2.1
 
-private theorem exteriorArc_terminal_no_chord
+private theorem zz3o
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))}
     (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
     (hmarks : 6 ≤ (Swanepoel.ArcExtract.marks (S.exteriorDeg E)).card) :
@@ -10611,8 +10611,8 @@ private theorem exteriorArc_terminal_no_chord
       (S.exteriorVert E (S.exteriorArcIdx E a 1)) := by
   let d := CyclicGap.length a
   have hdpos : 0 < d := CyclicGap.length_pos a
-  have hbound : d + 1 < S.exteriorSize := Swanepoel.shortGap_end_lt hmarks a
-  have hnot := S.exterior_no_chord E hd a.val (d - 1) (d + 1) (by omega)
+  have hbound : d + 1 < S.exteriorSize := Swanepoel.zz4i hmarks a
+  have hnot := S.zz5q E hd a.val (d - 1) (d + 1) (by omega)
     hbound (by omega) (by
       intro u v hiu hu hiv hv hdu hdv
       have hdsub : d - 1 + 1 = d := by omega
@@ -10634,13 +10634,13 @@ private theorem exteriorArc_terminal_no_chord
     rw [hidx0, pow_succ', Equiv.Perm.mul_apply]
   have hNegVal : S.exteriorArcNegVertex E (a := a) =
       S.exteriorVert E (finRotate S.exteriorSize (S.exteriorArcIdx E a 0)) :=
-    S.exteriorNext_val E (S.exteriorArcIdx E a 0)
+    S.zz0z E (S.exteriorArcIdx E a 0)
   intro hAdj
   have hAdj' := hAdj.symm
   rw [hidx1, hNegVal, hidxNeg] at hAdj'
   exact hnot hAdj'
 
-private theorem geoSigma_second_next_eq_prev {V : Type*} [Fintype V]
+private theorem zz42 {V : Type*} [Fintype V]
     (σ : Equiv.Perm V) (a : V)
     (h₁ : σ a ≠ a) (h₂ : σ.symm a ≠ a) (h₃ : σ a ≠ σ.symm a)
     (hcard : Fintype.card V = 3) : σ (σ a) = σ.symm a := by
@@ -10667,7 +10667,7 @@ private theorem geoSigma_second_next_eq_prev {V : Type*} [Fintype V]
     exact (h₁ hc).elim
   · exact h
 
-private theorem exteriorArc_terminal_tip_adj
+private theorem zz43
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))}
     (hgood : ¬ S.exteriorBad E (S.exteriorArcIdx E a 0))
     (hdeg0 : S.exteriorDeg E (S.exteriorArcIdx E a 0) = 3) :
@@ -10679,8 +10679,8 @@ private theorem exteriorArc_terminal_tip_adj
   let σ := S.geoSigma S.G le_rfl v
   have hcard : Fintype.card {w : Fin n // S.G.Adj v w} = 3 := by
     simpa [exteriorDeg, v, idx] using hdeg0
-  have hσ := S.sigma_neighbors_distinct S.G le_rfl v prev (by rw [hcard])
-  have hsq := S.geoSigma_second_next_eq_prev σ prev hσ.1 hσ.2.1 hσ.2.2 hcard
+  have hσ := S.zz0k S.G le_rfl v prev (by rw [hcard])
+  have hsq := S.zz42 σ prev hσ.1 hσ.2.1 hσ.2.2 hcard
   have hLq : (S.exteriorL E idx).val = (S.exteriorR E idx).val := by
     change (σ (σ prev)).val = (σ.symm prev).val
     exact congrArg Subtype.val hsq
@@ -10693,11 +10693,11 @@ private theorem exteriorArc_terminal_tip_adj
   rw [hR] at hAdj
   have hNeg : S.exteriorArcNegVertex E (a := a) =
       S.exteriorVert E (finRotate S.exteriorSize idx) :=
-    S.exteriorNext_val E idx
+    S.zz0z E idx
   rw [hNeg]
   exact hAdj
 
-private theorem exteriorArc_terminal_angle
+private theorem zz4n
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))}
     (he : Swanepoel.ArcExtract.eligible (S.exteriorBad E) a)
     (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
@@ -10720,10 +10720,10 @@ private theorem exteriorArc_terminal_angle
     rw [← hp1, ← hp0, ← C.frame_sub]
     simpa [C.θ_zero, Swanepoel.ChainStep.cis] using
       C.frame_step 0 (i := 0) (by decide)
-  have hgeom := S.cis_gapAngle S.G le_rfl p0 (S.exteriorPrev E idx)
+  have hgeom := S.zz31 S.G le_rfl p0 (S.exteriorPrev E idx)
   change (S.p pNeg - S.p p0) * Swanepoel.ChainStep.cis G =
       S.p (S.exteriorPrev E idx).val - S.p p0 at hgeom
-  rw [S.exteriorArc_prev_val E he (i := 0) (by omega)] at hgeom
+  rw [S.zz2b E he (i := 0) (by omega)] at hgeom
   have hmul : (C.rotation 0 * (S.p pNeg - S.p p0)) *
       Swanepoel.ChainStep.cis G = 1 := by
     calc
@@ -10755,12 +10755,12 @@ private theorem exteriorArc_terminal_angle
       _ = Swanepoel.ChainStep.cis (-G) := hval
   have hlow : Real.pi / 3 ≤ G := by
     dsimp [G, exteriorGap]
-    exact S.gapAngle_ge_pi_div_three S.G le_rfl (E.order idx).val
+    exact S.zz02 S.G le_rfl (E.order idx).val
   have hcard : Fintype.card {w : Fin n // S.G.Adj (S.exteriorVert E idx) w} = 3 := by
     simpa [exteriorDeg, idx] using hdeg0
-  have hσ := S.sigma_neighbors_distinct S.G le_rfl (S.exteriorVert E idx)
+  have hσ := S.zz0k S.G le_rfl (S.exteriorVert E idx)
     (S.exteriorPrev E idx) (by rw [hcard])
-  have hgapEx := S.gap_excess_le_interior S.G le_rfl (S.exteriorVert E idx)
+  have hgapEx := S.zz1m S.G le_rfl (S.exteriorVert E idx)
     (S.exteriorNext E idx) {S.exteriorPrev E idx} (by
       simp only [Finset.mem_singleton]
       change S.geoSigma S.G le_rfl (S.exteriorVert E idx) (S.exteriorPrev E idx) ≠
@@ -10778,13 +10778,13 @@ private theorem exteriorArc_terminal_angle
     change Real.pi / 3 ≤ S.gapAngle S.G le_rfl
       ⟨((S.exteriorNext E idx).val, S.exteriorVert E idx),
         (S.exteriorNext E idx).property.symm⟩
-    exact S.gapAngle_ge_pi_div_three S.G le_rfl _
+    exact S.zz02 S.G le_rfl _
   have hupper : G ≤ 4 * Real.pi / 3 := by linarith
   have hφlo : 2 * Real.pi / 3 ≤ φ := by dsimp [φ]; linarith
   have hφhi : φ ≤ 5 * Real.pi / 3 := by dsimp [φ]; linarith
   have hcis2pi : Swanepoel.ChainStep.cis (2 * Real.pi) = 1 := by
     have hpi : Swanepoel.ChainStep.cis Real.pi = (-1 : ℂ) :=
-      exteriorArc_cis_pi S
+      zz4v S
     rw [show 2 * Real.pi = Real.pi + Real.pi by ring,
       Swanepoel.ChainStep.cis_add]
     simp only [hpi]
@@ -10801,7 +10801,7 @@ private theorem exteriorArc_terminal_angle
   change C.frame 0 (S.p pNeg) = Swanepoel.ChainStep.cis φ
   rw [hframe, ← hcisφ]
 
-private theorem exteriorArc_terminal_data
+private theorem zz53
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))}
     (he : Swanepoel.ArcExtract.eligible (S.exteriorBad E) a)
     (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
@@ -10821,15 +10821,15 @@ private theorem exteriorArc_terminal_data
   have hdeg0 : S.exteriorDeg E (S.exteriorArcIdx E a 0) = 3 := by
     change S.exteriorDeg E (Swanepoel.ArcExtract.x a (CyclicGap.length a - 0)) = 3
     rw [Nat.sub_zero]
-    exact Swanepoel.arc_nextMark_degree a
-  have hφ := S.exteriorArc_terminal_angle E he hd hc hdeg0
-  have hchord := S.exteriorArc_terminal_no_chord (a := a) E hd hmarks
-  have hchoice := S.exteriorArc_terminal_choice E he hd
+    exact Swanepoel.zz4h a
+  have hφ := S.zz4n E he hd hc hdeg0
+  have hchord := S.zz3o (a := a) E hd hmarks
+  have hchoice := S.zz49 E he hd
   refine ⟨hdeg0, hφ, hchord, ?_⟩
   rcases hchoice with hs | hl
   · exact Or.inl (by rw [hs.2])
   · exact Or.inr ⟨by rw [hl.2.2],
-      S.exteriorArc_terminal_tip_adj E hl.2.1 hdeg0⟩
+      S.zz43 E hl.2.1 hdeg0⟩
 
 end ExteriorTerminal
 
@@ -10838,7 +10838,7 @@ section SwanepoelGraph
 open scoped EuclideanGeometry
 open Classical
 
-private theorem exterior_arc_false (E : Exterior S)
+private theorem zz8b (E : Exterior S)
     (hd : ∀ i, 3 ≤ S.exteriorDeg E i)
     (hm : 6 ≤ (Swanepoel.ArcExtract.marks (S.exteriorDeg E)).card)
     {a : ↥(Swanepoel.ArcExtract.marks (S.exteriorDeg E))}
@@ -10854,11 +10854,11 @@ private theorem exterior_arc_false (E : Exterior S)
   let z := (S.exteriorNext E (idx 0)).val
   let d := CyclicGap.length a
   have hlen : 15 ≤ d := he.1
-  have hdim : d + 1 < S.exteriorSize := Swanepoel.shortGap_end_lt hm a
+  have hdim : d + 1 < S.exteriorSize := Swanepoel.zz4i hm a
   have hi (j : ℕ) : idx j = (finRotate S.exteriorSize ^ (d - j)) a.val := rfl
   have hz : z = S.exteriorVert E ((finRotate S.exteriorSize ^ (d + 1)) a.val) := by
     dsimp only [z]
-    rw [S.exteriorNext_val]
+    rw [S.zz0z]
     change S.exteriorVert E (finRotate S.exteriorSize (idx 0)) = _
     rw [hi, Nat.sub_zero, pow_succ', Equiv.Perm.mul_apply]
   have hpos {i j : ℕ} (hi' : i < S.exteriorSize) (hj' : j < S.exteriorSize)
@@ -10883,22 +10883,22 @@ private theorem exterior_arc_false (E : Exterior S)
     have hh := hpos hdim (by omega) h
     omega
   have hedge (j : ℕ) (hj : j < 12) : S.G.Adj (p j) (p (j + 1)) :=
-    (S.exteriorArc_edge E he (by omega : j < 13)).symm
+    (S.zz63 E he (by omega : j < 13)).symm
   have htip (j : ℕ) (hj : j < 12) : S.G.Adj (p j) (q j) ∧ S.G.Adj (p (j + 1)) (q j) := by
-    have hgood := (S.exteriorArc_four_good E he j (by omega)).2
+    have hgood := (S.zz1b E he j (by omega)).2
     have ht := (S.exteriorL E (idx (j + 1))).property
     have ht' := not_ne_iff.mp hgood
-    rw [S.exteriorArc_idx_step E he (by omega : j < 13)] at ht'
+    rw [S.zz0r E he (by omega : j < 13)] at ht'
     refine ⟨(S.exteriorR E (idx j)).property, ?_⟩
     change S.G.Adj (p (j + 1)) (S.exteriorR E (idx j)).val
     rw [← ht']
     exact ht
   have hdeg (j : ℕ) (hj : 1 ≤ j) (hj' : j ≤ 12) :
       (Finset.univ.filter (S.G.Adj (p j))).card = 4 := by
-    rw [S.exterior_degree_filter E (idx j)]
+    rw [S.zz1o E (idx j)]
     simpa only [Nat.sub_add_cancel hj] using
-      (S.exteriorArc_four_good E he (j - 1) (by omega)).1
-  obtain ⟨hzero, hφ, hchord, hterminal⟩ := S.exteriorArc_terminal_data E he hd hc hm
+      (S.zz1b E he (j - 1) (by omega)).1
+  obtain ⟨hzero, hφ, hchord, hterminal⟩ := S.zz53 E he hd hc hm
   refine Swanepoel.gentle_arc_false C S.p S.G.Adj p q z
     (fun _ _ h => h.symm) ?_ ?_ (fun _ _ => rfl) (fun _ _ => rfl)
     hφ hpinj hneg hchord hedge htip hdeg ?_ ?_ ?_
@@ -10908,14 +10908,14 @@ private theorem exterior_arc_false (E : Exterior S)
   · intro x y h
     rw [dist_eq_norm]
     exact S.hsep x y h
-  · rw [S.exterior_degree_filter E (idx 0)]
+  · rw [S.zz1o E (idx 0)]
     exact hzero
-  · have hza : S.G.Adj z (p 0) := (S.exteriorArc_neg_adj E (a := a)).symm
+  · have hza : S.G.Adj z (p 0) := (S.zz7z E (a := a)).symm
     have hzd : (Finset.univ.filter (S.G.Adj z)).card = S.exteriorDeg E (finRotate S.exteriorSize (idx 0)) := by
       calc
         _ = (Finset.univ.filter (S.G.Adj (S.exteriorVert E (finRotate S.exteriorSize (idx 0))))).card :=
-          congrArg (fun v => (Finset.univ.filter (S.G.Adj v)).card) (S.exteriorNext_val E (idx 0))
-        _ = _ := S.exterior_degree_filter E _
+          congrArg (fun v => (Finset.univ.filter (S.G.Adj v)).card) (S.zz0z E (idx 0))
+        _ = _ := S.zz1o E _
     rw [hzd]
     exact hterminal.elim (fun h => Or.inl ⟨h, hza⟩)
       (fun h => Or.inr ⟨h.1, hza, h.2⟩)
@@ -10930,20 +10930,20 @@ omit S in
 private theorem minBad_false {X : Finset ℝ²} (h : Swanepoel.MinBad X) : False := by
   classical
   obtain ⟨T, e, ha⟩ := setup_of_config X (minBad_four_le h) h.separated
-  obtain ⟨hc, hk⟩ := connected_of_config_cut T e ha (fun _ hA _ hB => h.no_separator hA hB)
+  obtain ⟨hc, hk⟩ := zz5x T e ha (fun _ hA _ hB => h.no_separator hA hB)
   obtain ⟨E⟩ := T.exterior_exists hc hk
-  obtain ⟨hg, hlr⟩ := minBad_degree_data h T e ha
+  obtain ⟨hg, hlr⟩ := zz86 h T e ha
   have hs v : 1 ≤ (T.leftEdges T.G v).card + (T.rightEdges T.G v).card := by
     rw [hlr]
     exact (by decide : 1 ≤ 3).trans (hg v)
   have hd (i : Fin T.exteriorSize) : 3 ≤ T.exteriorDeg E i := by
-    rw [← T.exterior_degree_card E i]
+    rw [← T.zz2a E i]
     exact hg _
   have hx (C : Finset (Fin X.card)) (hi : (C : Set (Fin X.card)).Pairwise (fun x y => ¬ T.G.Adj x y))
       (hn : C.card ≤ 8) : 4 * C.card ≤ (contactNeighborhood T C).card :=
-    minBad_independent_expansion h T e ha C (fun _ hi' _ hj' hne => hi hi' hj' hne) hn
+    zz41 h T e ha C (fun _ hi' _ hj' hne => hi hi' hj' hne) hn
   obtain ⟨a, he, hb⟩ := T.exterior_extract E hg hs hx
-  exact T.exterior_arc_false E hd (T.exterior_marks_at_least_six E hd hs) he hb hx
+  exact T.zz8b E hd (T.zz1x E hd hs) he hb hx
 
 end SwanepoelGraph
 end GeoSetup
@@ -10954,8 +10954,8 @@ end Erdos1084Harborth
 
 theorem OMA.solution : type_of% @Erdos1066.erdos_1066.variants.swanepoel := by
   intro n
-  refine Swanepoel.ratio_of_finite_sets ?_ n
+  refine Swanepoel.zz78 ?_ n
   intro X hX
   by_contra h
-  obtain ⟨Y, _, hY⟩ := Swanepoel.exists_minBad_subset hX h
+  obtain ⟨Y, _, hY⟩ := Swanepoel.zz7g hX h
   exact Erdos1084Harborth.GeoSetup.minBad_false hY

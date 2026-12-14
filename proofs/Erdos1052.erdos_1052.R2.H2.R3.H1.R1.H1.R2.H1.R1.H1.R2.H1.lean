@@ -1,39 +1,29 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H1_R2_H1_R1_H1_R2
 import Mathlib
 
-open scoped Classical
+-- Step Erdos1052.erdos_1052.R2.H2.R3.H1.R2.H1.R3.H2.R2.H2.R2.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H2.R3.H1.R2.H1.R3.H2.R2.H2.R2
+-- Credit: @muhuuh
+-- Take the 2-adic valuation of the balance. Both factors on the left are nonzero, so their valuations add.
+-- The right side is 2^(a+1) · (c · ∏ p) with c · ∏ p odd (every p ∈ S is an odd prime), so it is a + 1.
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H1_R2_H1_R1_H1_R2.H1 := by
-  intro c a S hc ha hS heq
-  have hc0 : c ≠ 0 := by rintro rfl; simp at hc
-  have hc2 : ¬ 2 ∣ c := by simpa [Nat.odd_iff, Nat.dvd_iff_mod_eq_zero] using hc
-  have hb0 : 2 ^ a * c ≠ 0 := by positivity
-  have hP2 : ¬ 2 ∣ ∏ p ∈ S, p := by
-    rw [Prime.dvd_finset_prod_iff Nat.prime_two.prime]
-    rintro ⟨p, hp, h2⟩
-    obtain ⟨hpp, hpn⟩ := hS p hp
-    have : p = 2 := ((Nat.prime_dvd_prime_iff_eq Nat.prime_two hpp).mp h2).symm
-    subst this
-    exact hpn (dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) _)
-  have hP0 : ∏ p ∈ S, p ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]
-    intro p hp
-    exact (hS p hp).1.ne_zero
-  have hu0 : (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]; intro p _; omega
-  have hv0 : (∏ p ∈ S, (1 + p)) ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]; intro p _; omega
-  have e1 : (2 * (2 ^ a * c) * ∏ p ∈ S, p).factorization 2 = a + 1 := by
-    rw [Nat.factorization_mul (mul_ne_zero (by norm_num) hb0) hP0,
-      Nat.factorization_mul (by norm_num) hb0,
-      Nat.factorization_mul (by positivity) hc0]
-    simp [Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_self Nat.prime_two, Nat.factorization_eq_zero_of_not_dvd hc2,
-      Nat.factorization_eq_zero_of_not_dvd hP2]
-    omega
-  have e2 := congrArg (fun m => m.factorization 2) heq
-  have e3 : ((∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) *
-      ∏ p ∈ S, (1 + p)).factorization 2 =
-      (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)).factorization 2 +
-      (∏ p ∈ S, (1 + p)).factorization 2 := by
-    rw [Nat.factorization_mul hu0 hv0]; rfl
-  omega
+  intro c a S hc ha hS hbal
+  have hodd : ∀ s ∈ S, Odd s := by
+    intro s hs
+    refine (hS s hs).1.odd_of_ne_two ?_
+    rintro rfl
+    exact (hS 2 hs).2 (dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c)
+  have hPodd : Odd (∏ s ∈ S, s) :=
+    Finset.prod_induction _ Odd (fun _ _ hx hy => hx.mul hy) odd_one hodd
+  have hm : Odd (c * ∏ s ∈ S, s) := hc.mul hPodd
+  have hU : (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) ≠ 0 :=
+    (Finset.prod_pos (fun _ _ => by positivity)).ne'
+  have hP : (∏ p ∈ S, (1 + p)) ≠ 0 := (Finset.prod_pos (fun _ _ => by positivity)).ne'
+  have h := congrArg (fun n : ℕ => n.factorization 2) hbal
+  rw [Nat.factorization_mul hU hP, Finsupp.add_apply] at h
+  rw [h]
+  have e : 2 * (2 ^ a * c) * ∏ s ∈ S, s = 2 ^ (a + 1) * (c * ∏ s ∈ S, s) := by ring
+  rw [e, Nat.factorization_mul (by positivity) hm.pos.ne', Finsupp.add_apply,
+    Nat.factorization_pow, Finsupp.smul_apply, Nat.Prime.factorization_self Nat.prime_two,
+    Nat.factorization_eq_zero_of_not_dvd (Nat.two_dvd_ne_zero.mpr (Nat.odd_iff.mp hm))]
+  simp

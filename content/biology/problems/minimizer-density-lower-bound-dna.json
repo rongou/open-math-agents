@@ -1,0 +1,23 @@
+{
+  "id": "minimizer-density-lower-bound-dna",
+  "title": "Optimal-density forward sampling schemes (minimizers) for DNA k-mers",
+  "statement": "Let $\\Sigma=\\{A,C,G,T\\}$ ($\\sigma=4$), window $w\\ge2$ and $k\\ge1$. A $(w,k)$-forward scheme is a map $f:\\Sigma^{w+k-1}\\to\\{0,\\dots,w-1\\}$ (index of the sampled $k$-mer in a window) such that for every $S\\in\\Sigma^{w+k}$, with $u=S[0,w+k-1)$ and $v=S[1,w+k)$, $f(u)\\le f(v)+1$. Its density is $d(f)=\\sigma^{-(w+k)}\\#\\{S\\in\\Sigma^{w+k}: f(u)\\ne f(v)+1\\}$ (fraction of charged contexts; equals the expected fraction of sampled positions on a random string). Kille et al. (2024) proved $d(f)\\ge g_\\sigma(w,k):=\\sigma^{-(w+k)}\\sum_{p\\mid w+k}M_\\sigma(p)\\lceil p/w\\rceil$, where $M_\\sigma(p)=\\frac1p\\sum_{e\\mid p}\\mu(e)\\sigma^{p/e}$ counts aperiodic necklaces, and conjectured (Conjecture 1) that for every $w,k$ with $k\\equiv1\\pmod w$ some forward scheme attains $d(f)=g_\\sigma(w,k)$.\n\n**Question.** For $\\sigma=4$, exhibit forward schemes attaining the bound exactly. The smallest open case is $(w,k)=(3,4)$: $g_4=439/1024$. Others: $(4,5)$: $g_4=10923/32768$; $(5,6)$: $35747/131072$; $(3,7)$: $209717/524288$; $(6,7)$: $1935833/8388608$; $(3,10)$: $806597/2097152$; $(4,9)$: $5162221/16777216$. Progress = the first such scheme for any $(w,k)$, $k\\equiv1\\ (\\mathrm{mod}\\ w)$, $w\\ge3$, whose optimal density is not already documented (baseline: the treangenlab/sampling-scheme-analysis results, which for $\\sigma=4$ cover only $w=2$ or $k=1$); the full prize is a proof of Conjecture 1 for $\\sigma=4$ (Lean) or a counterexample (certified lower bound $>g_4(w,k)$).",
+  "why_open": "Kille, Groot Koerkamp, McAdams, Liu, Treangen, 'A near-tight lower bound on the density of forward sampling schemes', Bioinformatics 41(1) btae736 (Dec 2024): ILP solved for 1≤w,k≤12 and σ≤4 with a 12-hour limit; the bound was tight in all 40 solved instances with k≡1 (mod w), but 'for most large w, k, and σ' the ILP did not finish, and Conjecture 1 is stated as open. GreedyMini (Golan, Tziony, Kraus, Orenstein, Shur; Bioinformatics 41 Suppl. 1, 2025) hits the bound exactly only for some binary cases ((k,w)=(4,3),(7,3),(10,3),(5,4),(6,5)); for DNA it reports densities within ~1% of the bound, not exact. Mod-minimizers are optimal only as σ→∞. Searches for 2025–2026 follow-ups found no proof of the conjecture. The authors' result repository (github.com/treangenlab/sampling-scheme-analysis, results under fwd/dens) has σ=4 runs only for w=2 or k=1, so σ=4 cases with w >= 3 and k >= 2 appear undocumented; the smallest is (w,k)=(3,4) with g_4 = 439/1024 (recomputed exactly). Related work on minimizers only (not general forward schemes): Shur, 'On Minimizers of Minimum Density' (arXiv 2506.05277), OptMini (bioRxiv 2026), and arXiv 2611.32159 (exact optimization of a native 4-ary order at (w,k)=(12,5)). Confidence: high that Conjecture 1 is open; moderate that each listed σ=4 case is unsettled.",
+  "references": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11676336",
+    "https://par.nsf.gov/servlets/purl/10586629",
+    "https://academic.oup.com/bioinformatics/article/41/Supplement_1/i275/8199415",
+    "https://github.com/treangenlab/sampling-scheme-analysis",
+    "https://arxiv.org/abs/2506.05277",
+    "https://arxiv.org/abs/2611.32159"
+  ],
+  "fields": [
+    "Genome Assembly",
+    "Bioinformatics Algorithms",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Submission outputs (w,k) and f as a lookup table over all 4^(w+k-1) windows (or as a deterministic program evaluated by the checker). The checker enumerates all 4^(w+k) strings S, verifies the forward condition f(S[0..w+k-2]) ≤ f(S[1..w+k-1]) + 1 for every S, counts charged contexts exactly, and checks the integer identity #charged = Σ_{p | w+k} M_4(p)·ceil(p/w). Feasible within 10 minutes for w+k ≤ 13 (4^13 ≈ 6.7·10^7 contexts). A counterexample needs an exact ILP-infeasibility certificate or Lean proof.",
+  "quantity": "Exact rational density d(f) = (#charged contexts)/4^(w+k) of an explicit forward scheme; target d(f) = g_4(w,k), e.g. 439/1024 for (w,k)=(3,4) or 10923/32768 for (w,k)=(4,5).",
+  "proposer": "GuillaumeBAUD-coder"
+}

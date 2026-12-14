@@ -121,13 +121,6 @@ private lemma lpNorm_holder_one_q {n : ℕ} {p q : ℝ} (hp : 1 < p) (hpq : p < 
       exact (Real.rpow_pos_of_pos (lt_of_le_of_ne (hx i) (Ne.symm hxi)) p).ne' hterm0
     have h10 : (1 : ℝ) = 0 := hx1 ▸ Finset.sum_eq_zero hzero
     norm_num at h10
-  have hpos_q : 0 < lpNorm q x := by
-    have h1 : (lpNorm p x) ^ p ≤ (lpNorm q x ^ q) ^ (1 / s) := hhold
-    by_contra hle
-    have hz : lpNorm q x = 0 := le_antisymm (not_lt.mp hle) (lpNorm_nonneg q x)
-    have h1s_ne : (1 / s) ≠ 0 := by simp only [s, one_div_div]; exact div_ne_zero (by linarith) (by linarith)
-    rw [hz, Real.zero_rpow hq0.ne', Real.zero_rpow h1s_ne] at h1
-    exact (Real.rpow_pos_of_pos hpos_p p).not_ge h1
   have h1s : 1 / s = (p - 1) / (q - 1) := by
     simp only [s, one_div_div]
   rw [h1s, ← Real.rpow_mul (lpNorm_nonneg q x)] at hhold
@@ -242,6 +235,63 @@ private lemma sum_three_blocks {n m : ℕ} (hn : 1 ≤ n) (hm : m ≤ n - 1) (a 
     rw [h1, h2]
   rw [htail]
   simp only [Nat.succ_sub_succ_eq_sub, Nat.sub_zero, add_assoc]
+
+private lemma validVec_of_pos {n : ℕ} (hn : 2 ≤ n) {x : Fin n → ℝ} (hpos : ∀ i, 0 < x i)
+    (hsum : ∑ i, x i = 1) : ValidVec x := by
+  refine ⟨fun i => ⟨hpos i, ?_⟩, hsum⟩
+  let j : Fin n := if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+  have hj : j ≠ i := fun h => by
+    have hv := congrArg Fin.val h
+    dsimp [j] at hv
+    split_ifs at hv with h0
+    · rw [h0] at hv; norm_num at hv
+    · exact h0 hv.symm
+  have hle : x i + x j ≤ ∑ k, x k :=
+    Finset.add_le_sum (fun k _ => (hpos k).le) (Finset.mem_univ i) (Finset.mem_univ j) hj.symm
+  linarith [hpos j, hsum]
+
+private lemma mul_div_rpow {m t : ℝ} (hm : 0 < m) (ht : t ≠ 1) :
+    m * ((1 / 3 : ℝ) / m) ^ t = (1 / 3 : ℝ) ^ t * m ^ (1 - t) := by
+  rw [Real.div_rpow (by norm_num) hm.le]
+  have hmp : m ^ (1 - t) = m * (m ^ t)⁻¹ := by
+    rw [← Real.rpow_neg hm.le, ← Real.rpow_one_add' hm.le]
+    · ring_nf
+    · intro h; exact ht (by linarith only [h])
+  rw [hmp]; ring
+
+private lemma rc_le_inv {a r rc : ℝ} (ha : 0 < a) (hr : 0 < r)
+    (hrc : rc = (1 - a - 1 / 3) / r) : rc ≤ r⁻¹ := by
+  rw [hrc, ← one_div]
+  exact div_le_div_of_nonneg_right (by linarith) hr.le
+
+private lemma mul_rc_pow_le {r rc t : ℝ} (hr : 0 < r) (hrc0 : 0 ≤ rc) (hrc : rc ≤ r⁻¹)
+    (ht : 0 < t) (ht1 : t ≠ 1) : r * rc ^ t ≤ r ^ (1 - t) := by
+  have hrcp : rc ^ t ≤ r ^ (-t) := by
+    rw [show r ^ (-t) = (r⁻¹) ^ t by rw [← Real.rpow_neg_one, ← Real.rpow_mul hr.le]; ring_nf]
+    exact Real.rpow_le_rpow hrc0 hrc ht.le
+  calc r * rc ^ t ≤ r * r ^ (-t) := mul_le_mul_of_nonneg_left hrcp hr.le
+    _ = r ^ (1 - t) := by
+      rw [← Real.rpow_one_add' hr.le (by intro h; exact ht1 (by linarith only [h]))]
+      ring_nf
+
+private lemma div_three_rpow {n t : ℝ} (hn : 0 ≤ n) :
+    (n / 3) ^ (1 - t) = 3 ^ (t - 1) * n ^ (1 - t) := by
+  rw [Real.div_rpow hn (by norm_num), div_eq_mul_inv, ← Real.rpow_neg (by norm_num)]
+  ring_nf
+
+private lemma rc_pow_bound {r rc n t : ℝ} (hr : 0 < r) (hrc0 : 0 ≤ rc) (hrc : rc ≤ r⁻¹)
+    (hn : 0 < n) (hrn : n / 3 ≤ r) (ht : 1 < t) :
+    r * rc ^ t ≤ 3 ^ (t - 1) * n ^ (1 - t) := by
+  refine (mul_rc_pow_le hr hrc0 hrc (lt_trans zero_lt_one ht) (ne_of_gt ht)).trans ?_
+  calc r ^ (1 - t) ≤ (n / 3) ^ (1 - t) :=
+        Real.rpow_le_rpow_of_nonpos (by positivity) hrn (sub_nonpos.mpr ht.le)
+    _ = 3 ^ (t - 1) * n ^ (1 - t) := div_three_rpow hn.le
+
+private lemma sum3rpow {n m : ℕ} (hn : 1 ≤ n) (hm : m ≤ n - 1) (a b c t : ℝ) :
+    ∑ i : Fin n, (if i.1 = 0 then a else if i.1 ≤ m then b else c) ^ t =
+      a ^ t + (m : ℝ) * b ^ t + ((n - 1 - m : ℕ) : ℝ) * c ^ t := by
+  rw [← sum_three_blocks hn hm (a ^ t) (b ^ t) (c ^ t)]
+  exact Finset.sum_congr rfl fun i _ => by split_ifs <;> rfl
 
 theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
   intro p q hp hpq
@@ -408,10 +458,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
         split_ifs <;> assumption
       have hw_pos : ∀ i, 0 < w i := fun i => by
         dsimp only [w]
-        split_ifs
-        · exact ha_pos
-        · exact mul_pos heps_pos hb_pos
-        · exact hrc_pos
+        split_ifs <;> positivity
       have hy_sum : ∑ i, y i = 1 := by
         dsimp only [y]
         rw [sum_three_blocks hn1 hm_le_n1 a b rc]
@@ -420,18 +467,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
         simp only [b, rc]
         field_simp [hm0, hr0]
         ring
-      have hy_valid : ValidVec y := by
-        refine ⟨fun i => ⟨hy_pos i, ?_⟩, hy_sum⟩
-        let j : Fin n := if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
-        have hj : j ≠ i := fun h => by
-          have hv := congrArg Fin.val h
-          dsimp [j] at hv
-          split_ifs at hv with h0
-          · rw [h0] at hv; norm_num at hv
-          · exact h0 hv.symm
-        have hle : y i + y j ≤ ∑ k, y k :=
-          Finset.add_le_sum (fun k _ => (hy_pos k).le) (Finset.mem_univ i) (Finset.mem_univ j) hj.symm
-        linarith [hy_pos j, hy_sum]
+      have hy_valid : ValidVec y := validVec_of_pos hn hy_pos hy_sum
       let S : ℝ := ∑ i, w i
       have hS_ge : 1 / 3 ≤ S := by
         have hw_sum : S = a + (m : ℝ) * (eps * b) + (r : ℝ) * rc :=
@@ -449,18 +485,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
       have hz_sum : ∑ i, z i = 1 := by
         simp only [z, ← Finset.sum_div]
         exact div_self hS_pos.ne'
-      have hz_valid : ValidVec z := by
-        refine ⟨fun i => ⟨hz_pos i, ?_⟩, hz_sum⟩
-        let j : Fin n := if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
-        have hj : j ≠ i := fun h => by
-          have hv := congrArg Fin.val h
-          dsimp [j] at hv
-          split_ifs at hv with h0
-          · rw [h0] at hv; norm_num at hv
-          · exact h0 hv.symm
-        have hle : z i + z j ≤ ∑ k, z k :=
-          Finset.add_le_sum (fun k _ => (hz_pos k).le) (Finset.mem_univ i) (Finset.mem_univ j) hj.symm
-        linarith [hz_pos j, hz_sum]
+      have hz_valid : ValidVec z := validVec_of_pos hn hz_pos hz_sum
       have hne_fin : Nonempty (Fin n) := ⟨⟨0, hn1⟩⟩
       have hM_le3 : linfNorm (coordDiv z y) ≤ 3 := by
         refine ciSup_le fun i => ?_
@@ -490,8 +515,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
         field_simp [hS_pos.ne']
       have hwq_ge : (1 / 3 : ℝ) * (n : ℝ) ^ (-(p - 1) / p) ≤ lpNorm q w := by
         have hterm : (a ^ q) ≤ ∑ i, w i ^ q := by
-          have h0 : w ⟨0, hn1⟩ = a := by simp [w]
-          rw [← h0]
+          rw [← show w ⟨0, hn1⟩ = a by simp [w]]
           exact Finset.single_le_sum (fun i _ => Real.rpow_nonneg (hw_pos i).le q) (Finset.mem_univ _)
         have hpow := Real.rpow_le_rpow (Real.rpow_nonneg ha_pos.le q) hterm (by positivity : 0 ≤ 1 / q)
         rw [← Real.rpow_mul ha_pos.le, mul_one_div_cancel hq0.ne', Real.rpow_one,
@@ -499,11 +523,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
         simpa [a, div_eq_mul_inv, mul_comm] using hpow
       have hwp_le : lpNorm p w ≤ (2 + 3 ^ (p - 1)) ^ (1 / p) * (n : ℝ) ^ (-(p - 1) / p) := by
         have hsum_w : ∑ i, w i ^ p = a ^ p + (m : ℝ) * (eps * b) ^ p + (r : ℝ) * rc ^ p := by
-          have hif : (fun i : Fin n => w i ^ p) =
-              fun i => if i.1 = 0 then a ^ p else if i.1 ≤ m then (eps * b) ^ p else rc ^ p := by
-            ext i; dsimp only [w]; split_ifs <;> rfl
-          rw [hif]
-          exact sum_three_blocks hn1 hm_le_n1 (a ^ p) ((eps * b) ^ p) (rc ^ p)
+          dsimp only [w]
+          exact sum3rpow hn1 hm_le_n1 a (eps * b) rc p
         have h1 : a ^ p ≤ (n : ℝ) ^ (1 - p) := by
           have ha_le1 : a ≤ (n : ℝ) ^ (-(p - 1) / p) :=
             div_le_self (by positivity) (by norm_num)
@@ -515,15 +536,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
           rwa [hexp] at hpow
         have h2 : (m : ℝ) * (eps * b) ^ p ≤ (n : ℝ) ^ (1 - p) := by
           have hmb : (m : ℝ) * (eps * b) ^ p = eps ^ p * (1 / 3 : ℝ) ^ p * (m : ℝ) ^ (1 - p) := by
-            rw [Real.mul_rpow heps_pos.le hb_pos.le]
+            rw [Real.mul_rpow heps_pos.le hb_pos.le, ← mul_assoc,
+              mul_comm (m : ℝ) (eps ^ p), mul_assoc]
             simp only [b]
-            rw [Real.div_rpow (by norm_num) (by positivity)]
-            have hm_pos : (0 : ℝ) < m := by positivity
-            have hmp : (m : ℝ) ^ (1 - p) = (m : ℝ) * ((m : ℝ) ^ p)⁻¹ := by
-              rw [← Real.rpow_neg hm_pos.le, ← Real.rpow_one_add' hm_pos.le]
-              · ring_nf
-              · intro h; linarith only [h, hp]
-            rw [hmp]
+            rw [mul_div_rpow (by positivity) (ne_of_gt hp)]
             ring
           rw [hmb]
           have hm_le1 : (m : ℝ) ^ (1 - p) ≤ 1 :=
@@ -538,27 +554,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
               ≤ (n : ℝ) ^ (1 - p) * 1 * 1 := by
                 gcongr
             _ = (n : ℝ) ^ (1 - p) := by ring
-        have h3 : (r : ℝ) * rc ^ p ≤ 3 ^ (p - 1) * (n : ℝ) ^ (1 - p) := by
-          have hr_pos' : (0 : ℝ) < r := by positivity
-          have hrc_le : rc ≤ (r : ℝ)⁻¹ := by
-            simp only [rc]
-            rw [← one_div]
-            exact div_le_div_of_nonneg_right (by linarith only [ha_pos]) hr_pos'.le
-          have hrc_p : rc ^ p ≤ (r : ℝ) ^ (-p) := by
-            rw [show (r : ℝ) ^ (-p) = ((r : ℝ)⁻¹) ^ p by rw [← Real.rpow_neg_one, ← Real.rpow_mul hr_pos'.le]; ring_nf]
-            exact Real.rpow_le_rpow hrc_pos.le hrc_le hp0.le
-          have hr_mul : (r : ℝ) * rc ^ p ≤ (r : ℝ) ^ (1 - p) := by
-            calc (r : ℝ) * rc ^ p ≤ (r : ℝ) * (r : ℝ) ^ (-p) := mul_le_mul_of_nonneg_left hrc_p hr_pos'.le
-              _ = (r : ℝ) ^ (1 - p) := by
-                rw [← Real.rpow_one_add' hr_pos'.le (by intro h; linarith)]
-                ring_nf
-          have hr_pow : (r : ℝ) ^ (1 - p) ≤ ((n : ℝ) / 3) ^ (1 - p) :=
-            Real.rpow_le_rpow_of_nonpos (by positivity) hr_ge_n3 (by linarith)
-          have hdiv_pow : ((n : ℝ) / 3) ^ (1 - p) = 3 ^ (p - 1) * (n : ℝ) ^ (1 - p) := by
-            rw [Real.div_rpow (by positivity) (by norm_num), div_eq_mul_inv,
-              ← Real.rpow_neg (by norm_num)]
-            ring_nf
-          exact hr_mul.trans (hr_pow.trans_eq hdiv_pow)
+        have h3 : (r : ℝ) * rc ^ p ≤ 3 ^ (p - 1) * (n : ℝ) ^ (1 - p) :=
+          rc_pow_bound (by positivity) hrc_pos.le (rc_le_inv ha_pos (by positivity) (by simp only [rc]))
+            (by positivity) hr_ge_n3 hp
         have htot : ∑ i, w i ^ p ≤ (2 + 3 ^ (p - 1)) * (n : ℝ) ^ (1 - p) := by
           rw [hsum_w]
           linarith
@@ -584,11 +582,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
       have hyp_ge : (1 / 3 : ℝ) * (n : ℝ) ^ (-γ * (p - 1) / p) ≤ lpNorm p y := by
         have hterm : (m : ℝ) * b ^ p ≤ ∑ i, y i ^ p := by
           have hsum_y : ∑ i, y i ^ p = a ^ p + (m : ℝ) * b ^ p + (r : ℝ) * rc ^ p := by
-            have hif : (fun i : Fin n => y i ^ p) =
-                fun i => if i.1 = 0 then a ^ p else if i.1 ≤ m then b ^ p else rc ^ p := by
-              ext i; dsimp only [y]; split_ifs <;> rfl
-            rw [hif]
-            exact sum_three_blocks hn1 hm_le_n1 (a ^ p) (b ^ p) (rc ^ p)
+            dsimp only [y]
+            exact sum3rpow hn1 hm_le_n1 a b rc p
           rw [hsum_y]
           have h1 : 0 ≤ a ^ p := by positivity
           have h2 : 0 ≤ (r : ℝ) * rc ^ p := by positivity
@@ -602,14 +597,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
           ring
         have hmb_eq : (m : ℝ) * b ^ p = (1 / 3 : ℝ) ^ p * (m : ℝ) ^ (1 - p) := by
           simp only [b]
-          rw [Real.div_rpow (by norm_num) (by positivity)]
-          have hm_pos : (0 : ℝ) < m := by positivity
-          have hmp : (m : ℝ) ^ (1 - p) = (m : ℝ) * ((m : ℝ) ^ p)⁻¹ := by
-            rw [← Real.rpow_neg hm_pos.le, ← Real.rpow_one_add' hm_pos.le]
-            · ring_nf
-            · intro h; linarith only [h, hp]
-          rw [hmp]
-          ring
+          exact mul_div_rpow (by positivity) (ne_of_gt hp)
         have hge : (1 / 3 : ℝ) ^ p * (n : ℝ) ^ (-γ * (p - 1)) ≤ ∑ i, y i ^ p := by
           calc (1 / 3 : ℝ) ^ p * (n : ℝ) ^ (-γ * (p - 1))
               ≤ (1 / 3 : ℝ) ^ p * (m : ℝ) ^ (1 - p) := mul_le_mul_of_nonneg_left hm_pow (by positivity)
@@ -624,11 +612,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
         rwa [hexp] at hpow
       have hyq_le : lpNorm q y ≤ C₂ ^ (1 / q) * (n : ℝ) ^ (-(p - 1) / p) := by
         have hsum_y : ∑ i, y i ^ q = a ^ q + (m : ℝ) * b ^ q + (r : ℝ) * rc ^ q := by
-          have hif : (fun i : Fin n => y i ^ q) =
-              fun i => if i.1 = 0 then a ^ q else if i.1 ≤ m then b ^ q else rc ^ q := by
-            ext i; dsimp only [y]; split_ifs <;> rfl
-          rw [hif]
-          exact sum_three_blocks hn1 hm_le_n1 (a ^ q) (b ^ q) (rc ^ q)
+          dsimp only [y]
+          exact sum3rpow hn1 hm_le_n1 a b rc q
         have h1 : a ^ q = (1 / 3 : ℝ) ^ q * (n : ℝ) ^ (-q * (p - 1) / p) := by
           simp only [a]
           rw [Real.div_rpow (Real.rpow_nonneg (by positivity) _) (by norm_num),
@@ -639,14 +624,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
         have h2 : (m : ℝ) * b ^ q ≤ (1 / 3 : ℝ) ^ q * 2 ^ (q - 1) * (n : ℝ) ^ (-q * (p - 1) / p) := by
           have hmb_eq : (m : ℝ) * b ^ q = (1 / 3 : ℝ) ^ q * (m : ℝ) ^ (1 - q) := by
             simp only [b]
-            rw [Real.div_rpow (by norm_num) (by positivity)]
-            have hm_pos : (0 : ℝ) < m := by positivity
-            have hmq : (m : ℝ) ^ (1 - q) = (m : ℝ) * ((m : ℝ) ^ q)⁻¹ := by
-              rw [← Real.rpow_neg hm_pos.le, ← Real.rpow_one_add' hm_pos.le]
-              · ring_nf
-              · intro h; linarith only [h, hq1]
-            rw [hmq]
-            ring
+            exact mul_div_rpow (by positivity) (ne_of_gt hq1)
           have hm_ge_half : (n : ℝ) ^ γ / 2 ≤ (m : ℝ) := by
             have hm1 : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm_ge1
             have hm_gt : (n : ℝ) ^ γ - 1 < (m : ℝ) := Nat.sub_one_lt_floor _
@@ -671,34 +649,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_57228.main := by
                 mul_le_mul_of_nonneg_left hm_pow (by positivity)
             _ = (1 / 3 : ℝ) ^ q * 2 ^ (q - 1) * (n : ℝ) ^ (-q * (p - 1) / p) := by ring
         have h3 : (r : ℝ) * rc ^ q ≤ 3 ^ (q - 1) * (n : ℝ) ^ (-q * (p - 1) / p) := by
-          have hr_pos' : (0 : ℝ) < r := by positivity
-          have hrc_le : rc ≤ (r : ℝ)⁻¹ := by
-            simp only [rc]
-            rw [← one_div]
-            exact div_le_div_of_nonneg_right (by linarith only [ha_pos]) hr_pos'.le
-          have hrc_q : rc ^ q ≤ (r : ℝ) ^ (-q) := by
-            rw [show (r : ℝ) ^ (-q) = ((r : ℝ)⁻¹) ^ q by rw [← Real.rpow_neg_one, ← Real.rpow_mul hr_pos'.le]; ring_nf]
-            exact Real.rpow_le_rpow hrc_pos.le hrc_le hq0.le
-          have hr_mul : (r : ℝ) * rc ^ q ≤ (r : ℝ) ^ (1 - q) := by
-            calc (r : ℝ) * rc ^ q ≤ (r : ℝ) * (r : ℝ) ^ (-q) := mul_le_mul_of_nonneg_left hrc_q hr_pos'.le
-              _ = (r : ℝ) ^ (1 - q) := by
-                rw [← Real.rpow_one_add' hr_pos'.le (by intro h; linarith only [h, hp, hpq])]
-                ring_nf
-          have hr_pow : (r : ℝ) ^ (1 - q) ≤ ((n : ℝ) / 3) ^ (1 - q) :=
-            Real.rpow_le_rpow_of_nonpos (by positivity) hr_ge_n3 (by linarith only [hp, hpq])
-          have hdiv_pow : ((n : ℝ) / 3) ^ (1 - q) = 3 ^ (q - 1) * (n : ℝ) ^ (1 - q) := by
-            rw [Real.div_rpow (by positivity) (by norm_num), div_eq_mul_inv,
-              ← Real.rpow_neg (by norm_num)]
-            ring_nf
+          refine (rc_pow_bound (by positivity) hrc_pos.le (rc_le_inv ha_pos (by positivity) (by simp only [rc]))
+            (by positivity) hr_ge_n3 hq1).trans ?_
           have hexp_le : (n : ℝ) ^ (1 - q) ≤ (n : ℝ) ^ (-q * (p - 1) / p) := by
             refine Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hn1) ?_
             rw [le_div_iff₀ hp0]
             linarith only [hpq]
-          calc (r : ℝ) * rc ^ q ≤ (r : ℝ) ^ (1 - q) := hr_mul
-            _ ≤ ((n : ℝ) / 3) ^ (1 - q) := hr_pow
-            _ = 3 ^ (q - 1) * (n : ℝ) ^ (1 - q) := hdiv_pow
-            _ ≤ 3 ^ (q - 1) * (n : ℝ) ^ (-q * (p - 1) / p) :=
-              mul_le_mul_of_nonneg_left hexp_le (by positivity)
+          exact mul_le_mul_of_nonneg_left hexp_le (by positivity)
         have htot : ∑ i, y i ^ q ≤ C₂ * (n : ℝ) ^ (-q * (p - 1) / p) := by
           rw [hsum_y, h1]
           simp only [C₂]

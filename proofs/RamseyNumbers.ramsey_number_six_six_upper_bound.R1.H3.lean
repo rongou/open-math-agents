@@ -6,7 +6,7 @@ open Finset SimpleGraph Matrix
 
 section Helpers
 
-private lemma sum_ne_distinct_triples (n : ℕ) :
+lemma sum_ne_distinct_triples (n : ℕ) :
     (∑ u : Fin n, ∑ v : Fin n, ∑ w : Fin n,
       if u ≠ v ∧ u ≠ w ∧ v ≠ w then (1 : ℕ) else 0) =
       n * (n - 1) * (n - 2) := by
@@ -39,7 +39,7 @@ private lemma sum_ne_distinct_triples (n : ℕ) :
       Finset.card_univ, Fintype.card_fin]
   simp_rw [h1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, ← mul_assoc]
 
-private lemma srg_params (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
+lemma srg_params (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
     (hdeg : ∀ v, 80 ≤ G.degree v ∧ G.degree v ≤ 84)
     (hred : ∀ u v, G.Adj u v → (G.neighborFinset u ∩ G.neighborFinset v).card ≤ 40)
     (hblue : ∀ u v, Gᶜ.Adj u v → (Gᶜ.neighborFinset u ∩ Gᶜ.neighborFinset v).card ≤ 40) :
@@ -88,10 +88,7 @@ private lemma srg_params (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
         · have hvu : v ≠ u := (G.ne_of_adj av).symm
           by_cases hwu : w = u
           · simp [hwu]
-          · by_cases aw : G.Adj u w
-            · simp [aw]
-            · have hvw : v ≠ w := fun h => aw (h ▸ av)
-              simp [hvu, av, hwu, aw, hvw]
+          · grind
         · simp [av]
       simp_rw [hsub, ← Finset.mul_sum, ← Finset.sum_mul]
       have hd : (∑ v : Fin 165, if G.Adj u v then (1 : ℕ) else 0) = G.degree u := by
@@ -100,8 +97,7 @@ private lemma srg_params (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
       have hcd : (∑ w : Fin 165, if w ≠ u ∧ ¬G.Adj u w then (1 : ℕ) else 0) = 164 - G.degree u := by
         have hdc : G.degree u + (Finset.univ.filter fun w : Fin 165 => w ≠ u ∧ ¬G.Adj u w).card = 164 := by
           rw [← G.card_neighborFinset_eq_degree]
-          have hdisj : Disjoint (G.neighborFinset u) (Finset.univ.filter fun w : Fin 165 => w ≠ u ∧ ¬G.Adj u w) := by
-            rw [Finset.disjoint_left]; intro w h1 h2; simp_all [mem_neighborFinset]
+          have hdisj : Disjoint (G.neighborFinset u) (Finset.univ.filter fun w : Fin 165 => w ≠ u ∧ ¬G.Adj u w) := by grind [Finset.disjoint_left, mem_neighborFinset]
           have hun : G.neighborFinset u ∪ (Finset.univ.filter fun w : Fin 165 => w ≠ u ∧ ¬G.Adj u w) =
               Finset.univ.erase u := by
             ext w; simp only [Finset.mem_union, mem_neighborFinset, Finset.mem_filter, Finset.mem_univ,
@@ -110,10 +106,7 @@ private lemma srg_params (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
             · rintro (ha | ⟨hne, _⟩)
               · exact (G.ne_of_adj ha).symm
               · exact hne
-            · intro hne
-              by_cases ha : G.Adj u w
-              · exact Or.inl ha
-              · exact Or.inr ⟨hne, ha⟩
+            · grind
           rw [← Finset.card_union_of_disjoint hdisj, hun, Finset.card_erase_of_mem (Finset.mem_univ u),
             Finset.card_univ, Fintype.card_fin]
         rw [Finset.card_eq_sum_ones, Finset.sum_filter] at hdc
@@ -252,11 +245,9 @@ private lemma srg_params (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
   · intro u
     have heq := hf_all u (Finset.mem_univ u)
     have hd := hdeg u
-    have hle : G.degree u ≤ 164 := by omega
     have hsq : (G.degree u : ℤ) * (164 - (G.degree u : ℤ)) = 6724 := by
       have hcz : ((G.degree u * (164 - G.degree u) : ℕ) : ℤ) = (6724 : ℤ) := by exact_mod_cast heq
-      push_cast [Nat.cast_sub hle] at hcz
-      exact hcz
+      grind
     nlinarith
   · intro u v huv
     have hb := (Finset.sum_eq_sum_iff_of_le (fun w hw => hb_le u w hw)).mp
@@ -268,19 +259,19 @@ private lemma srg_params (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
     have nav : ¬ G.Adj u v := huv.2
     simpa [nav] using hb
 
-private def confMat (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj] :
+def confMat (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj] :
     Matrix (Option (Fin 165)) (Option (Fin 165)) ℤ
   | none, none => 0
   | none, some _ => 1
   | some _, none => 1
   | some u, some v => if u = v then 0 else if G.Adj u v then 1 else -1
 
-private lemma confMat_transpose (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj] :
+lemma confMat_transpose (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj] :
     (confMat G)ᵀ = confMat G := by
   ext i j
   cases i <;> cases j <;> simp [confMat, SimpleGraph.adj_comm, eq_comm]
 
-private lemma confMat_mul_self (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
+lemma confMat_mul_self (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
     (hdeg : ∀ u, G.degree u = 82)
     (hred : ∀ u v, G.Adj u v → (G.neighborFinset u ∩ G.neighborFinset v).card = 40)
     (hblue : ∀ u v, Gᶜ.Adj u v → (Gᶜ.neighborFinset u ∩ Gᶜ.neighborFinset v).card = 40) :
@@ -296,14 +287,13 @@ private lemma confMat_mul_self (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
       intro w
       by_cases h : u = w
       · subst h; simp
-      · have h' : w ≠ u := Ne.symm h
-        by_cases a : G.Adj u w <;> simp [h, h', a]
+      · grind
     simp_rw [hpt, Finset.sum_sub_distrib, ← Finset.mul_sum]
     have hd : (∑ w : Fin 165, if G.Adj u w then (1 : ℤ) else 0) = 82 := by
       have hnat : (∑ w : Fin 165, if G.Adj u w then (1 : ℕ) else 0) = 82 := by
         rw [← hdeg u, ← G.card_neighborFinset_eq_degree, Finset.card_eq_sum_ones, ← Finset.sum_filter]
         congr 1; ext w; simp [mem_neighborFinset]
-      exact_mod_cast hnat
+      linarith
     have h1 : (∑ w : Fin 165, if w = u then (0 : ℤ) else 1) = 164 := by
       have hn : (∑ w : Fin 165, if w = u then (0 : ℕ) else 1) = 164 := by
         have hs : (∑ w : Fin 165, if w = u then (0 : ℕ) else 1) =
@@ -313,7 +303,7 @@ private lemma confMat_mul_self (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
         rw [hs, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
           Finset.sum_const, smul_eq_mul, mul_one,
           Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ, Fintype.card_fin]
-      exact_mod_cast hn
+      linarith
     rw [hd, h1]; norm_num
   cases i with
   | none =>
@@ -369,11 +359,9 @@ private lemma confMat_mul_self (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
             + (if w = u ∨ w = v then (0 : ℤ) else 1) := by
           intro w
           by_cases hwu : w = u
-          · subst w
-            by_cases a : G.Adj u v <;> simp [huv, G.adj_comm]
+          · simp_all [G.adj_comm]
           · by_cases hwv : w = v
-            · subst w
-              by_cases a : G.Adj u v <;> simp [Ne.symm huv]
+            · aesop
             · by_cases a1 : G.Adj u w <;> by_cases a2 : G.Adj v w <;>
                 simp [hwu, hwv, Ne.symm hwu, a1, a2, G.adj_comm]
         simp_rw [h_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
@@ -402,8 +390,8 @@ private lemma confMat_mul_self (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
             rw [hs, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
               Finset.sum_const, smul_eq_mul, mul_one, Finset.card_erase_of_mem,
               Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ, Fintype.card_fin]
-            exact Finset.mem_erase.mpr ⟨Ne.symm huv, Finset.mem_univ v⟩
-          exact_mod_cast hn
+            grind
+          linarith
         have h_both : (∑ w : Fin 165, if G.Adj u w ∧ G.Adj v w then (1 : ℤ) else 0) =
             ((G.neighborFinset u ∩ G.neighborFinset v).card : ℤ) := by
           exact_mod_cast (by
@@ -420,8 +408,7 @@ private lemma confMat_mul_self (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
               rw [← hnb, Finset.card_eq_sum_ones, ← Finset.sum_filter]
               congr 1; ext w
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_inter, mem_neighborFinset, compl_adj]
-              exact ⟨fun ⟨n1, n2, h1, h2⟩ => ⟨⟨h1.symm, n1⟩, ⟨h2.symm, n2⟩⟩,
-                     fun ⟨⟨h1, n1⟩, ⟨h2, n2⟩⟩ => ⟨n1, n2, h1.symm, h2.symm⟩⟩
+              grind
             have h_pt3 : ∀ w : Fin 165,
                 (if ¬ G.Adj u w ∧ ¬ G.Adj v w ∧ w ≠ u ∧ w ≠ v then (1 : ℤ) else 0) =
                 (if w = u ∨ w = v then (0 : ℤ) else 1)
@@ -443,7 +430,7 @@ private lemma confMat_mul_self (G : SimpleGraph (Fin 165)) [DecidableRel G.Adj]
         rw [hd_u, hd_v, hv_pt, hu_pt, h_163, h_both, h_both_val]
         by_cases av : G.Adj u v <;> simp [av]
 
-private lemma det_ne_zero_of_linearIndependent_cols {n : ℕ}
+lemma det_ne_zero_of_linearIndependent_cols {n : ℕ}
     (M : Matrix (Fin n) (Fin n) (ZMod 3))
     (hli : LinearIndependent (ZMod 3) Mᵀ) : M.det ≠ 0 := by
   intro h0
@@ -454,7 +441,7 @@ private lemma det_ne_zero_of_linearIndependent_cols {n : ℕ}
     simpa [Matrix.mulVec, dotProduct, mul_comm] using hi
   exact hv0 (funext (Fintype.linearIndependent_iff.mp hli v hsum))
 
-private lemma prime_dvd_right_of_dvd_mul_pow {p : ℤ} (hp : Prime p) {a b : ℤ} (hpa : ¬ p ∣ a) :
+lemma prime_dvd_right_of_dvd_mul_pow {p : ℤ} (hp : Prime p) {a b : ℤ} (hpa : ¬ p ∣ a) :
     ∀ k : ℕ, p ^ k ∣ a * b → p ^ k ∣ b := by
   intro k
   induction k generalizing b with
@@ -465,15 +452,12 @@ private lemma prime_dvd_right_of_dvd_mul_pow {p : ℤ} (hp : Prime p) {a b : ℤ
     have hpb : p ∣ b := (hp.dvd_mul.mp h1).resolve_left hpa
     rcases hpb with ⟨b', rfl⟩
     have h2 : p ^ k ∣ a * b' := ⟨m, by
-      have hmul : p * (a * b') = p * (p ^ k * m) := by
-        calc p * (a * b') = a * (p * b') := by ring
-          _ = p ^ (k + 1) * m := hm
-          _ = p * (p ^ k * m) := by rw [pow_succ']; ring
+      have hmul : p * (a * b') = p * (p ^ k * m) := by grind
       exact mul_left_cancel₀ hp.ne_zero hmul⟩
     rcases ih h2 with ⟨q, hq⟩
     exact ⟨q, by rw [hq, pow_succ']; ring⟩
 
-private lemma rank_ge_83_of_sq_165 (C : Matrix (Fin 166) (Fin 166) ℤ)
+lemma rank_ge_83_of_sq_165 (C : Matrix (Fin 166) (Fin 166) ℤ)
     (hC : C * C = (165 : ℤ) • (1 : Matrix (Fin 166) (Fin 166) ℤ)) :
     Module.finrank (ZMod 3)
       (LinearMap.ker (C.map (Int.castRingHom (ZMod 3))).mulVecLin) ≤ 83 := by
@@ -488,7 +472,7 @@ private lemma rank_ge_83_of_sq_165 (C : Matrix (Fin 166) (Fin 166) ℤ)
   have hku : k + u = 166 := by
     have h1 := Submodule.finrank_add_eq_of_isCompl hKU
     rw [Module.finrank_fin_fun] at h1
-    exact h1
+    omega
   let eIdx : Fin k ⊕ Fin u ≃ Fin 166 := finSumFinEquiv.trans (finCongr hku)
   let bK := Module.finBasis (ZMod 3) K
   let bU := Module.finBasis (ZMod 3) U
@@ -502,14 +486,9 @@ private lemma rank_ge_83_of_sq_165 (C : Matrix (Fin 166) (Fin 166) ℤ)
   have hCbPb : ∀ (i j : Fin 166), j.val < 84 → (Cb * Pb) i j = 0 := by
     intro i j hj
     let jK : Fin k := ⟨j.val, Nat.lt_of_lt_of_le hj h84⟩
-    have he : eIdx (Sum.inl jK) = j := by
-      ext; simp [eIdx, finSumFinEquiv_apply_left, finCongr_apply, jK]
+    have he : eIdx (Sum.inl jK) = j := by aesop
     have hsymm : eIdx.symm j = Sum.inl jK := eIdx.symm_apply_eq.mpr he.symm
-    have hbK : bFull j = (bK jK : Fin 166 → ZMod 3) := by
-      simp only [bFull, Module.Basis.coe_reindex, Function.comp_apply, Module.Basis.map_apply,
-        hsymm, Module.Basis.prod_apply, Sum.elim_inl, LinearMap.inl_apply]
-      change K.subtype (bK jK) + U.subtype 0 = (bK jK : Fin 166 → ZMod 3)
-      simp
+    have hbK : bFull j = (bK jK : Fin 166 → ZMod 3) := by aesop
     have hker_j : Cb.mulVec (bFull j) = 0 := by
       rw [hbK]
       exact (bK jK).2
@@ -520,14 +499,14 @@ private lemma rank_ge_83_of_sq_165 (C : Matrix (Fin 166) (Fin 166) ℤ)
   have hP_map : P.map (Int.castRingHom (ZMod 3)) = Pb := by
     ext i j
     change (((Pb i j).val : ℤ) : ZMod 3) = Pb i j
-    rw [Int.cast_natCast, ZMod.natCast_zmod_val]
+    simp
   have h3ndvdP : ¬ ((3 : ℤ) ∣ P.det) := by
     intro h
     have hz : ((P.det : ℤ) : ZMod 3) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd P.det 3).mpr h
     have hdet : ((P.det : ℤ) : ZMod 3) = Pb.det := by
       change (Int.castRingHom (ZMod 3)) P.det = Pb.det
       rw [RingHom.map_det, RingHom.mapMatrix_apply, hP_map]
-    exact hPb_det (hdet ▸ hz)
+    grind
   have hdvd : ∀ (i j : Fin 166), j.val < 84 → (3 : ℤ) ∣ (C * P) i j := by
     intro i j hj
     refine (ZMod.intCast_zmod_eq_zero_iff_dvd ((C * P) i j) 3).mp ?_
@@ -535,12 +514,7 @@ private lemma rank_ge_83_of_sq_165 (C : Matrix (Fin 166) (Fin 166) ℤ)
       calc (((C * P) i j : ℤ) : ZMod 3)
           = ((∑ x, C i x * P x j : ℤ) : ZMod 3) := by rw [Matrix.mul_apply]
         _ = ∑ x, ((C i x : ℤ) : ZMod 3) * ((P x j : ℤ) : ZMod 3) := by simp
-        _ = ∑ x, Cb i x * Pb x j := by
-              refine Finset.sum_congr rfl fun x _ => ?_
-              have hx : ((P x j : ℤ) : ZMod 3) = Pb x j := by
-                change (((Pb x j).val : ℤ) : ZMod 3) = Pb x j
-                rw [Int.cast_natCast, ZMod.natCast_zmod_val]
-              rw [hx]; rfl
+        _ = ∑ x, Cb i x * Pb x j := by aesop
         _ = (Cb * Pb) i j := by rw [Matrix.mul_apply]
     rw [hmod, hCbPb i j hj]
   let M : Matrix (Fin 166) (Fin 166) ℤ := fun i j =>
@@ -573,19 +547,11 @@ private lemma rank_ge_83_of_sq_165 (C : Matrix (Fin 166) (Fin 166) ℤ)
     have h84sq : (3 : ℤ) ^ 168 = (3 : ℤ) ^ 84 * (3 : ℤ) ^ 84 := by norm_num
     rw [h84sq]
     exact mul_dvd_mul h3_C h3_C
-  have h165 : (165 : ℤ) ^ 166 = (3 : ℤ) ^ 166 * (55 : ℤ) ^ 166 := by
-    rw [← mul_pow]; norm_num
+  have h165 : (165 : ℤ) ^ 166 = (3 : ℤ) ^ 166 * (55 : ℤ) ^ 166 := by omega
   rw [h165] at h3_168
-  have h3_55 : (3 : ℤ) ^ 2 ∣ (55 : ℤ) ^ 166 := by
-    rcases h3_168 with ⟨q, hq⟩
-    refine ⟨q, ?_⟩
-    have h168 : (3 : ℤ) ^ 168 = (3 : ℤ) ^ 166 * (3 : ℤ) ^ 2 := by norm_num
-    rw [h168, mul_assoc] at hq
-    exact mul_left_cancel₀ (by norm_num) hq
-  have h3_dvd : (3 : ℤ) ∣ 55 := Int.prime_three.dvd_of_dvd_pow (dvd_trans ⟨3, by norm_num⟩ h3_55)
   omega
 
-private lemma no_isotropic_83 (Cb : Matrix (Fin 166) (Fin 166) (ZMod 3))
+lemma no_isotropic_83 (Cb : Matrix (Fin 166) (Fin 166) (ZMod 3))
     (hsym : Cbᵀ = Cb) (hsq : Cb * Cb = 0)
     (hker : Module.finrank (ZMod 3) (LinearMap.ker Cb.mulVecLin) ≤ 83) : False := by
   let K : Submodule (ZMod 3) (Fin 166 → ZMod 3) := LinearMap.ker Cb.mulVecLin
@@ -597,7 +563,7 @@ private lemma no_isotropic_83 (Cb : Matrix (Fin 166) (Fin 166) (ZMod 3))
   have hrk : Module.finrank (ZMod 3) R + Module.finrank (ZMod 3) K = 166 := by
     have h := LinearMap.finrank_range_add_finrank_ker Cb.mulVecLin
     rw [Module.finrank_fin_fun] at h
-    exact h
+    omega
   have hr_le_k : Module.finrank (ZMod 3) R ≤ Module.finrank (ZMod 3) K := Submodule.finrank_mono hRK
   have hk_le : Module.finrank (ZMod 3) K ≤ 83 := hker
   have hk : Module.finrank (ZMod 3) K = 83 := by omega
@@ -611,7 +577,7 @@ private lemma no_isotropic_83 (Cb : Matrix (Fin 166) (Fin 166) (ZMod 3))
       _ = Matrix.vecMul y Cb ⬝ᵥ u := Matrix.dotProduct_mulVec y Cb u
       _ = Matrix.vecMul y Cbᵀ ⬝ᵥ u := by rw [hsym]
       _ = Cb.mulVec y ⬝ᵥ u := by rw [Matrix.vecMul_transpose]
-      _ = 0 := by rw [hy0, zero_dotProduct]
+      _ = 0 := by simp_all
   let b : Module.Basis (Fin 83) (ZMod 3) K := (Module.finBasis (ZMod 3) K).reindex (finCongr hk)
   let B : Matrix (Fin 83) (Fin 166) (ZMod 3) := fun r j => (b r : Fin 166 → ZMod 3) j
   have hBB : B * Bᵀ = 0 := by
@@ -638,7 +604,7 @@ private lemma no_isotropic_83 (Cb : Matrix (Fin 166) (Fin 166) (ZMod 3))
     have hx : x = ∑ r : Fin 83, x r • Pi.single r (1 : ZMod 3) := by
       ext j; simp [Pi.single_apply]
     rw [hx, map_sum]
-    simp [a, ha0, map_smul]
+    simp [a, ha0]
   obtain ⟨t, ht_sub, ht_span, ht_li⟩ := exists_linearIndependent (ZMod 3) (Set.range Bᵀ)
   have : Fintype t := Set.Finite.fintype ((Set.finite_range Bᵀ).subset ht_sub)
   let bT : Module.Basis t (ZMod 3) (Fin 83 → ZMod 3) :=
@@ -646,18 +612,16 @@ private lemma no_isotropic_83 (Cb : Matrix (Fin 166) (Fin 166) (ZMod 3))
   have ht_card : Fintype.card t = 83 := by
     have h1 := Module.finrank_eq_card_basis bT
     rw [Module.finrank_fin_fun] at h1
-    exact h1.symm
+    omega
   let idx : t → Fin 166 := fun x => Classical.choose (ht_sub x.2)
   have hidx_spec : ∀ x : t, Bᵀ (idx x) = x.1 := fun x => Classical.choose_spec (ht_sub x.2)
   have hidx_inj : Function.Injective idx := by
     intro x y hxy
-    apply Subtype.ext
-    rw [← hidx_spec x, ← hidx_spec y, hxy]
+    grind
   let S : Finset (Fin 166) := Finset.univ.image idx
   have hS_card : S.card = 83 := by
     rw [Finset.card_image_of_injective _ hidx_inj, Finset.card_univ, ht_card]
-  have hSc_card : Fintype.card ↥(Sᶜ) = 83 := by
-    rw [Fintype.card_coe, Finset.card_compl, Fintype.card_fin, hS_card]
+  have hSc_card : Fintype.card ↥(Sᶜ) = 83 := by simp_all
   let e_t : Fin 83 ≃ t := (Fintype.equivFinOfCardEq ht_card).symm
   let e2 : Fin 83 ≃ ↥(Sᶜ) := (Fintype.equivFinOfCardEq hSc_card).symm
   let B1 : Matrix (Fin 83) (Fin 83) (ZMod 3) := fun r k => B r (idx (e_t k))
@@ -685,12 +649,11 @@ private lemma no_isotropic_83 (Cb : Matrix (Fin 166) (Fin 166) (ZMod 3))
       exact congr_fun (hidx_spec (e_t k)) r
     rw [hEq]
     exact ht_li.comp e_t e_t.injective
-  have hneg1 : (-1 : ZMod 3) ^ 83 = -1 := Odd.neg_one_pow ⟨41, rfl⟩
   have hdet_eq : B1.det * B1.det = -(B2.det * B2.det) := by
     calc B1.det * B1.det = (B1 * B1ᵀ).det := by rw [Matrix.det_mul, Matrix.det_transpose]
       _ = ((-1 : ZMod 3) • (B2 * B2ᵀ)).det := by rw [hB12]
       _ = (-1 : ZMod 3) ^ 83 * (B2 * B2ᵀ).det := by rw [Matrix.det_smul, Fintype.card_fin]
-      _ = -(B2.det * B2.det) := by rw [hneg1, neg_one_mul, Matrix.det_mul, Matrix.det_transpose]
+      _ = -(B2.det * B2.det) := by norm_num
   have h3 : ∀ a b : ZMod 3, a ≠ 0 → a * a = -(b * b) → False := by decide
   exact h3 B1.det B2.det hB1_det hdet_eq
 
@@ -701,9 +664,7 @@ theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_six_six_upper_bound_R1.
   obtain ⟨hd, hr, hb⟩ := srg_params G hdeg hred hblue
   let e : Option (Fin 165) ≃ Fin 166 := Fintype.equivFinOfCardEq (by simp)
   let C : Matrix (Fin 166) (Fin 166) ℤ := Matrix.reindex e e (confMat G)
-  have hCsym : Cᵀ = C := by
-    dsimp only [C]
-    rw [Matrix.transpose_reindex, confMat_transpose]
+  have hCsym : Cᵀ = C := by simp [C, confMat_transpose]
   have hCsq : C * C = (165 : ℤ) • (1 : Matrix (Fin 166) (Fin 166) ℤ) := by
     ext i j
     dsimp only [C]

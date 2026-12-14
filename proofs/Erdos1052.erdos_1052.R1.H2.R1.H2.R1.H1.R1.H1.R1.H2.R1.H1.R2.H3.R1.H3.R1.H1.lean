@@ -1725,53 +1725,13 @@ theorem c12497 : Nat.Prime 12497 := by norm_num
 
 theorem c92849 : Nat.Prime 92849 := by norm_num
 
-set_option maxRecDepth 32768 in
-theorem c225601 : Nat.Prime 225601 := by
-  apply certify 225601 7 18 [2,2,2,2,2,2,3,5,5,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,3,5,5,47]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=47 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c5
-    · exact c47
-  · decide +kernel
+theorem c225601 : Nat.Prime 225601 := by norm_num
 
-set_option maxRecDepth 32768 in
-theorem c994501 : Nat.Prime 994501 := by
-  apply certify 994501 2 20 [2,2,3,3,5,5,5,13,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,3,3,5,5,5,13,17]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=13 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c5
-    · exact c13
-    · exact c17
-  · decide +kernel
+theorem c994501 : Nat.Prime 994501 := by norm_num
 
-set_option maxRecDepth 32768 in
-theorem c2429057 : Nat.Prime 2429057 := by
-  apply certify 2429057 3 22 [2,2,2,2,2,2,2,7,2711] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,7,2711]:List ℕ), q=2 ∨ q=7 ∨ q=2711 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact c2
-    · exact c7
-    · exact c2711
-  · decide +kernel
+theorem c2429057 : Nat.Prime 2429057 := by norm_num
 
-set_option maxRecDepth 32768 in
-theorem c6939437 : Nat.Prime 6939437 := by
-  apply certify 6939437 2 23 [2,2,7,139,1783] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,7,139,1783]:List ℕ), q=2 ∨ q=7 ∨ q=139 ∨ q=1783 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c7
-    · exact c139
-    · exact c1783
-  · decide +kernel
+theorem c6939437 : Nat.Prime 6939437 := by norm_num
 
 set_option maxRecDepth 32768 in
 theorem c31382963 : Nat.Prime 31382963 := by
@@ -2294,93 +2254,23 @@ private def correct (t : PhaseRow) : Prop :=
     (t.charge=3 ∨ t.charge=5 ∨ t.charge=7 ∨ (t.charge<5057 ∧ ¬Listed t.charge))
 private instance (t : PhaseRow) : Decidable (correct t) := by unfold correct; infer_instance
 
-private theorem cert786433 : Nat.Prime 786433 := by
-  apply OMA.Large128Lucas.certify 786433 10 20 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3]:List ℕ),d=2 ∨ d=3 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-  · decide +kernel
+private theorem cert786433 : Nat.Prime 786433 := by norm_num
 
-private theorem cert1199617 : Nat.Prime 1199617 := by
-  apply OMA.Large128Lucas.certify 1199617 5 21 [2,2,2,2,2,2,2,2,2,3,11,71] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,3,11,71]:List ℕ),d=2 ∨ d=3 ∨ d=11 ∨ d=71 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 11)
-    · exact (by norm_num : Nat.Prime 71)
-  · decide +kernel
+private theorem cert1199617 : Nat.Prime 1199617 := by norm_num
 
-private theorem cert1376257 : Nat.Prime 1376257 := by
-  apply OMA.Large128Lucas.certify 1376257 5 21 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7]:List ℕ),d=2 ∨ d=3 ∨ d=7 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 7)
-  · decide +kernel
+private theorem cert1376257 : Nat.Prime 1376257 := by norm_num
 
-private theorem cert1714177 : Nat.Prime 1714177 := by
-  apply OMA.Large128Lucas.certify 1714177 5 21 [2,2,2,2,2,2,2,2,2,2,2,3,3,3,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,2,3,3,3,31]:List ℕ),d=2 ∨ d=3 ∨ d=31 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 31)
-  · decide +kernel
+private theorem cert1714177 : Nat.Prime 1714177 := by norm_num
 
-private theorem cert2711 : Nat.Prime 2711 := by
-  apply OMA.Large128Lucas.certify 2711 7 12 [2,5,271] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,5,271]:List ℕ),d=2 ∨ d=5 ∨ d=271 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 5)
-    · exact (by norm_num : Nat.Prime 271)
-  · decide +kernel
+private theorem cert2711 : Nat.Prime 2711 := by norm_num
 
-private theorem cert2429057 : Nat.Prime 2429057 := by
-  apply OMA.Large128Lucas.certify 2429057 3 22 [2,2,2,2,2,2,2,7,2711] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,7,2711]:List ℕ),d=2 ∨ d=7 ∨ d=2711 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 7)
-    · exact cert2711
-  · decide +kernel
+private theorem cert2429057 : Nat.Prime 2429057 := by norm_num
 
-private theorem cert5767169 : Nat.Prime 5767169 := by
-  apply OMA.Large128Lucas.certify 5767169 3 23 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,11]:List ℕ),d=2 ∨ d=11 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 11)
-  · decide +kernel
+private theorem cert5767169 : Nat.Prime 5767169 := by norm_num
 
-private theorem cert7340033 : Nat.Prime 7340033 := by
-  apply OMA.Large128Lucas.certify 7340033 3 23 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,7]:List ℕ),d=2 ∨ d=7 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 7)
-  · decide +kernel
+private theorem cert7340033 : Nat.Prime 7340033 := by norm_num
 
-private theorem cert1129 : Nat.Prime 1129 := by
-  apply OMA.Large128Lucas.certify 1129 11 11 [2,2,2,3,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,3,47]:List ℕ),d=2 ∨ d=3 ∨ d=47 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 47)
-  · decide +kernel
+private theorem cert1129 : Nat.Prime 1129 := by norm_num
 
 private theorem cert11560961 : Nat.Prime 11560961 := by
   apply OMA.Large128Lucas.certify 11560961 6 24 [2,2,2,2,2,2,2,2,2,2,2,5,1129] (by decide) (by decide +kernel) (by decide +kernel)
@@ -2439,14 +2329,7 @@ private theorem cert199229441 : Nat.Prime 199229441 := by
     · exact (by norm_num : Nat.Prime 19)
   · decide +kernel
 
-private theorem cert1997 : Nat.Prime 1997 := by
-  apply OMA.Large128Lucas.certify 1997 2 11 [2,2,499] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,499]:List ℕ),d=2 ∨ d=499 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 499)
-  · decide +kernel
+private theorem cert1997 : Nat.Prime 1997 := by norm_num
 
 private theorem cert237211649 : Nat.Prime 237211649 := by
   apply OMA.Large128Lucas.certify 237211649 3 28 [2,2,2,2,2,2,2,2,2,2,2,2,29,1997] (by decide) (by decide +kernel) (by decide +kernel)
@@ -2458,16 +2341,7 @@ private theorem cert237211649 : Nat.Prime 237211649 := by
     · exact cert1997
   · decide +kernel
 
-private theorem cert225601 : Nat.Prime 225601 := by
-  apply OMA.Large128Lucas.certify 225601 7 18 [2,2,2,2,2,2,3,5,5,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,3,5,5,47]:List ℕ),d=2 ∨ d=3 ∨ d=5 ∨ d=47 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 5)
-    · exact (by norm_num : Nat.Prime 47)
-  · decide +kernel
+private theorem cert225601 : Nat.Prime 225601 := by norm_num
 
 private theorem cert902404001 : Nat.Prime 902404001 := by
   apply OMA.Large128Lucas.certify 902404001 3 30 [2,2,2,2,2,5,5,5,225601] (by decide) (by decide +kernel) (by decide +kernel)
@@ -2489,15 +2363,7 @@ private theorem cert1484783617 : Nat.Prime 1484783617 := by
     · exact (by norm_num : Nat.Prime 59)
   · decide +kernel
 
-private theorem cert4967 : Nat.Prime 4967 := by
-  apply OMA.Large128Lucas.certify 4967 5 13 [2,13,191] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,13,191]:List ℕ),d=2 ∨ d=13 ∨ d=191 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 13)
-    · exact (by norm_num : Nat.Prime 191)
-  · decide +kernel
+private theorem cert4967 : Nat.Prime 4967 := by norm_num
 
 private theorem cert2298966017 : Nat.Prime 2298966017 := by
   apply OMA.Large128Lucas.certify 2298966017 3 32 [2,2,2,2,2,2,2,2,2,2,2,2,113,4967] (by decide) (by decide +kernel) (by decide +kernel)
@@ -2540,15 +2406,7 @@ private theorem cert12348030977 : Nat.Prime 12348030977 := by
     · exact (by norm_num : Nat.Prime 23)
   · decide +kernel
 
-private theorem cert4637 : Nat.Prime 4637 := by
-  apply OMA.Large128Lucas.certify 4637 2 13 [2,2,19,61] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,19,61]:List ℕ),d=2 ∨ d=19 ∨ d=61 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 19)
-    · exact (by norm_num : Nat.Prime 61)
-  · decide +kernel
+private theorem cert4637 : Nat.Prime 4637 := by norm_num
 
 private theorem cert282314211329 : Nat.Prime 282314211329 := by
   apply OMA.Large128Lucas.certify 282314211329 3 39 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,929,4637] (by decide) (by decide +kernel) (by decide +kernel)
@@ -2571,16 +2429,7 @@ private theorem cert283031633921 : Nat.Prime 283031633921 := by
     · exact (by norm_num : Nat.Prime 241)
   · decide +kernel
 
-private theorem cert3221 : Nat.Prime 3221 := by
-  apply OMA.Large128Lucas.certify 3221 10 12 [2,2,5,7,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,5,7,23]:List ℕ),d=2 ∨ d=5 ∨ d=7 ∨ d=23 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 5)
-    · exact (by norm_num : Nat.Prime 7)
-    · exact (by norm_num : Nat.Prime 23)
-  · decide +kernel
+private theorem cert3221 : Nat.Prime 3221 := by norm_num
 
 private theorem cert293839306753 : Nat.Prime 293839306753 := by
   apply OMA.Large128Lucas.certify 293839306753 5 39 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,29,3221] (by decide) (by decide +kernel) (by decide +kernel)
@@ -2626,15 +2475,7 @@ private theorem cert4171486986241 : Nat.Prime 4171486986241 := by
     · exact (by norm_num : Nat.Prime 37)
   · decide +kernel
 
-private theorem cert1087 : Nat.Prime 1087 := by
-  apply OMA.Large128Lucas.certify 1087 3 11 [2,3,181] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,181]:List ℕ),d=2 ∨ d=3 ∨ d=181 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 181)
-  · decide +kernel
+private theorem cert1087 : Nat.Prime 1087 := by norm_num
 
 private theorem cert39683350331393 : Nat.Prime 39683350331393 := by
   apply OMA.Large128Lucas.certify 39683350331393 3 46 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,17,1087] (by decide) (by decide +kernel) (by decide +kernel)
@@ -2803,50 +2644,13 @@ all factorizations and primality witnesses used here are checked explicitly. -/
 namespace OMA.Large128.With16381.Uniform
 open Finset OMA.ElevenIndexPairs
 
-private theorem oddPrime1847 : Nat.Prime 1847 := by
-  apply OMA.Large128Lucas.certify 1847 5 11 [2,13,71] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,13,71]:List ℕ),d=2 ∨ d=13 ∨ d=71 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 13)
-    · exact (by norm_num : Nat.Prime 71)
-  · decide +kernel
+private theorem oddPrime1847 : Nat.Prime 1847 := by norm_num
 
-private theorem oddPrime55411 : Nat.Prime 55411 := by
-  apply OMA.Large128Lucas.certify 55411 2 16 [2,3,5,1847] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,5,1847]:List ℕ),d=2 ∨ d=3 ∨ d=5 ∨ d=1847 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 5)
-    · exact oddPrime1847
-  · decide +kernel
+private theorem oddPrime55411 : Nat.Prime 55411 := by norm_num
 
-private theorem oddPrime914941 : Nat.Prime 914941 := by
-  apply OMA.Large128Lucas.certify 914941 6 20 [2,2,3,3,5,13,17,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,3,3,5,13,17,23]:List ℕ),d=2 ∨ d=3 ∨ d=5 ∨ d=13 ∨ d=17 ∨ d=23 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 5)
-    · exact (by norm_num : Nat.Prime 13)
-    · exact (by norm_num : Nat.Prime 17)
-    · exact (by norm_num : Nat.Prime 23)
-  · decide +kernel
+private theorem oddPrime914941 : Nat.Prime 914941 := by norm_num
 
-private theorem oddPrime21139 : Nat.Prime 21139 := by
-  apply OMA.Large128Lucas.certify 21139 2 15 [2,3,13,271] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,13,271]:List ℕ),d=2 ∨ d=3 ∨ d=13 ∨ d=271 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 13)
-    · exact (by norm_num : Nat.Prime 271)
-  · decide +kernel
+private theorem oddPrime21139 : Nat.Prime 21139 := by norm_num
 
 private theorem oddPrime4500779702563 : Nat.Prime 4500779702563 := by
   apply OMA.Large128Lucas.certify 4500779702563 2 43 [2,3,3,11,13,181,457,21139] (by decide) (by decide +kernel) (by decide +kernel)
@@ -2862,35 +2666,11 @@ private theorem oddPrime4500779702563 : Nat.Prime 4500779702563 := by
     · exact oddPrime21139
   · decide +kernel
 
-private theorem oddPrime887 : Nat.Prime 887 := by
-  apply OMA.Large128Lucas.certify 887 5 10 [2,443] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,443]:List ℕ),d=2 ∨ d=443 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 443)
-  · decide +kernel
+private theorem oddPrime887 : Nat.Prime 887 := by norm_num
 
-private theorem oddPrime6163 : Nat.Prime 6163 := by
-  apply OMA.Large128Lucas.certify 6163 3 13 [2,3,13,79] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,13,79]:List ℕ),d=2 ∨ d=3 ∨ d=13 ∨ d=79 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 13)
-    · exact (by norm_num : Nat.Prime 79)
-  · decide +kernel
+private theorem oddPrime6163 : Nat.Prime 6163 := by norm_num
 
-private theorem oddPrime7219 : Nat.Prime 7219 := by
-  apply OMA.Large128Lucas.certify 7219 2 13 [2,3,3,401] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,3,401]:List ℕ),d=2 ∨ d=3 ∨ d=401 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 401)
-  · decide +kernel
+private theorem oddPrime7219 : Nat.Prime 7219 := by norm_num
 
 private theorem oddPrime35474167 : Nat.Prime 35474167 := by
   apply OMA.Large128Lucas.certify 35474167 3 26 [2,3,3,3,7,13,7219] (by decide) (by decide +kernel) (by decide +kernel)
@@ -2969,64 +2749,17 @@ private theorem oddPrime3288416281349499632641 : Nat.Prime 328841628134949963264
     · exact oddPrime14083481
   · decide +kernel
 
-private theorem oddPrime509 : Nat.Prime 509 := by
-  apply OMA.Large128Lucas.certify 509 2 9 [2,2,127] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,127]:List ℕ),d=2 ∨ d=127 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 127)
-  · decide +kernel
+private theorem oddPrime509 : Nat.Prime 509 := by norm_num
 
-private theorem oddPrime1019 : Nat.Prime 1019 := by
-  apply OMA.Large128Lucas.certify 1019 2 10 [2,509] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,509]:List ℕ),d=2 ∨ d=509 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact oddPrime509
-  · decide +kernel
+private theorem oddPrime1019 : Nat.Prime 1019 := by norm_num
 
-private theorem oddPrime1931 : Nat.Prime 1931 := by
-  apply OMA.Large128Lucas.certify 1931 2 11 [2,5,193] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,5,193]:List ℕ),d=2 ∨ d=5 ∨ d=193 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 5)
-    · exact (by norm_num : Nat.Prime 193)
-  · decide +kernel
+private theorem oddPrime1931 : Nat.Prime 1931 := by norm_num
 
-private theorem oddPrime34759 : Nat.Prime 34759 := by
-  apply OMA.Large128Lucas.certify 34759 6 16 [2,3,3,1931] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,3,1931]:List ℕ),d=2 ∨ d=3 ∨ d=1931 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact oddPrime1931
-  · decide +kernel
+private theorem oddPrime34759 : Nat.Prime 34759 := by norm_num
 
-private theorem oddPrime3323 : Nat.Prime 3323 := by
-  apply OMA.Large128Lucas.certify 3323 2 12 [2,11,151] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,11,151]:List ℕ),d=2 ∨ d=11 ∨ d=151 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 11)
-    · exact (by norm_num : Nat.Prime 151)
-  · decide +kernel
+private theorem oddPrime3323 : Nat.Prime 3323 := by norm_num
 
-private theorem oddPrime2312809 : Nat.Prime 2312809 := by
-  apply OMA.Large128Lucas.certify 2312809 13 22 [2,2,2,3,29,3323] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,3,29,3323]:List ℕ),d=2 ∨ d=3 ∨ d=29 ∨ d=3323 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 29)
-    · exact oddPrime3323
-  · decide +kernel
+private theorem oddPrime2312809 : Nat.Prime 2312809 := by norm_num
 
 private theorem oddPrime1035435153039281 : Nat.Prime 1035435153039281 := by
   apply OMA.Large128Lucas.certify 1035435153039281 3 50 [2,2,2,2,5,7,23,34759,2312809] (by decide) (by decide +kernel) (by decide +kernel)
@@ -3077,26 +2810,9 @@ private theorem oddPrime7771646317471635593256655841281 : Nat.Prime 777164631747
     · exact oddPrime256315378483819457414377
   · decide +kernel
 
-private theorem oddPrime10753 : Nat.Prime 10753 := by
-  apply OMA.Large128Lucas.certify 10753 11 14 [2,2,2,2,2,2,2,2,2,3,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,3,7]:List ℕ),d=2 ∨ d=3 ∨ d=7 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 7)
-  · decide +kernel
+private theorem oddPrime10753 : Nat.Prime 10753 := by norm_num
 
-private theorem oddPrime92641 : Nat.Prime 92641 := by
-  apply OMA.Large128Lucas.certify 92641 11 17 [2,2,2,2,2,3,5,193] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,3,5,193]:List ℕ),d=2 ∨ d=3 ∨ d=5 ∨ d=193 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 5)
-    · exact (by norm_num : Nat.Prime 193)
-  · decide +kernel
+private theorem oddPrime92641 : Nat.Prime 92641 := by norm_num
 
 private theorem oddPrime1233948474881 : Nat.Prime 1233948474881 := by
   apply OMA.Large128Lucas.certify 1233948474881 13 41 [2,2,2,2,2,2,2,2,2,5,11,11,43,92641] (by decide) (by decide +kernel) (by decide +kernel)
@@ -3110,78 +2826,19 @@ private theorem oddPrime1233948474881 : Nat.Prime 1233948474881 := by
     · exact oddPrime92641
   · decide +kernel
 
-private theorem oddPrime1123 : Nat.Prime 1123 := by
-  apply OMA.Large128Lucas.certify 1123 2 11 [2,3,11,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,11,17]:List ℕ),d=2 ∨ d=3 ∨ d=11 ∨ d=17 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 11)
-    · exact (by norm_num : Nat.Prime 17)
-  · decide +kernel
+private theorem oddPrime1123 : Nat.Prime 1123 := by norm_num
 
-private theorem oddPrime343639 : Nat.Prime 343639 := by
-  apply OMA.Large128Lucas.certify 343639 7 19 [2,3,3,17,1123] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,3,17,1123]:List ℕ),d=2 ∨ d=3 ∨ d=17 ∨ d=1123 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 17)
-    · exact oddPrime1123
-  · decide +kernel
+private theorem oddPrime343639 : Nat.Prime 343639 := by norm_num
 
-private theorem oddPrime19183 : Nat.Prime 19183 := by
-  apply OMA.Large128Lucas.certify 19183 3 15 [2,3,23,139] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,23,139]:List ℕ),d=2 ∨ d=3 ∨ d=23 ∨ d=139 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 23)
-    · exact (by norm_num : Nat.Prime 139)
-  · decide +kernel
+private theorem oddPrime19183 : Nat.Prime 19183 := by norm_num
 
-private theorem oddPrime1266079 : Nat.Prime 1266079 := by
-  apply OMA.Large128Lucas.certify 1266079 3 21 [2,3,11,19183] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,11,19183]:List ℕ),d=2 ∨ d=3 ∨ d=11 ∨ d=19183 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 11)
-    · exact oddPrime19183
-  · decide +kernel
+private theorem oddPrime1266079 : Nat.Prime 1266079 := by norm_num
 
-private theorem oddPrime593 : Nat.Prime 593 := by
-  apply OMA.Large128Lucas.certify 593 3 10 [2,2,2,2,37] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,37]:List ℕ),d=2 ∨ d=37 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 37)
-  · decide +kernel
+private theorem oddPrime593 : Nat.Prime 593 := by norm_num
 
-private theorem oddPrime1187 : Nat.Prime 1187 := by
-  apply OMA.Large128Lucas.certify 1187 2 11 [2,593] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,593]:List ℕ),d=2 ∨ d=593 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact oddPrime593
-  · decide +kernel
+private theorem oddPrime1187 : Nat.Prime 1187 := by norm_num
 
-private theorem oddPrime1243181 : Nat.Prime 1243181 := by
-  apply OMA.Large128Lucas.certify 1243181 2 21 [2,2,5,61,1019] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,5,61,1019]:List ℕ),d=2 ∨ d=5 ∨ d=61 ∨ d=1019 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 5)
-    · exact (by norm_num : Nat.Prime 61)
-    · exact oddPrime1019
-  · decide +kernel
+private theorem oddPrime1243181 : Nat.Prime 1243181 := by norm_num
 
 private theorem oddPrime306936416177 : Nat.Prime 306936416177 := by
   apply OMA.Large128Lucas.certify 306936416177 3 39 [2,2,2,2,13,1187,1243181] (by decide) (by decide +kernel) (by decide +kernel)
@@ -3233,36 +2890,11 @@ private theorem oddPrime21698561 : Nat.Prime 21698561 := by
     · exact (by norm_num : Nat.Prime 163)
   · decide +kernel
 
-private theorem oddPrime19457 : Nat.Prime 19457 := by
-  apply OMA.Large128Lucas.certify 19457 3 15 [2,2,2,2,2,2,2,2,2,2,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,19]:List ℕ),d=2 ∨ d=19 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 19)
-  · decide +kernel
+private theorem oddPrime19457 : Nat.Prime 19457 := by norm_num
 
-private theorem oddPrime3919873 : Nat.Prime 3919873 := by
-  apply OMA.Large128Lucas.certify 3919873 5 22 [2,2,2,2,2,2,2,2,2,2,2,2,3,11,29] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,2,2,3,11,29]:List ℕ),d=2 ∨ d=3 ∨ d=11 ∨ d=29 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 11)
-    · exact (by norm_num : Nat.Prime 29)
-  · decide +kernel
+private theorem oddPrime3919873 : Nat.Prime 3919873 := by norm_num
 
-private theorem oddPrime2281 : Nat.Prime 2281 := by
-  apply OMA.Large128Lucas.certify 2281 7 12 [2,2,2,3,5,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,3,5,19]:List ℕ),d=2 ∨ d=3 ∨ d=5 ∨ d=19 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 5)
-    · exact (by norm_num : Nat.Prime 19)
-  · decide +kernel
+private theorem oddPrime2281 : Nat.Prime 2281 := by norm_num
 
 private theorem oddPrime1102471169 : Nat.Prime 1102471169 := by
   apply OMA.Large128Lucas.certify 1102471169 3 31 [2,2,2,2,2,2,2,2,2,2,2,2,2,59,2281] (by decide) (by decide +kernel) (by decide +kernel)
@@ -3285,15 +2917,7 @@ private theorem oddPrime16552961 : Nat.Prime 16552961 := by
     · exact (by norm_num : Nat.Prime 61)
   · decide +kernel
 
-private theorem oddPrime1303553 : Nat.Prime 1303553 := by
-  apply OMA.Large128Lucas.certify 1303553 3 21 [2,2,2,2,2,2,2,2,2,2,19,67] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,19,67]:List ℕ),d=2 ∨ d=19 ∨ d=67 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 19)
-    · exact (by norm_num : Nat.Prime 67)
-  · decide +kernel
+private theorem oddPrime1303553 : Nat.Prime 1303553 := by norm_num
 
 private theorem oddPrime15361537 : Nat.Prime 15361537 := by
   apply OMA.Large128Lucas.certify 15361537 17 24 [2,2,2,2,2,2,2,2,2,3,73,137] (by decide) (by decide +kernel) (by decide +kernel)
@@ -3306,15 +2930,7 @@ private theorem oddPrime15361537 : Nat.Prime 15361537 := by
     · exact (by norm_num : Nat.Prime 137)
   · decide +kernel
 
-private theorem oddPrime1172993 : Nat.Prime 1172993 := by
-  apply OMA.Large128Lucas.certify 1172993 3 21 [2,2,2,2,2,2,2,2,2,29,79] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,29,79]:List ℕ),d=2 ∨ d=29 ∨ d=79 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 29)
-    · exact (by norm_num : Nat.Prime 79)
-  · decide +kernel
+private theorem oddPrime1172993 : Nat.Prime 1172993 := by norm_num
 
 private theorem oddPrime22437889 : Nat.Prime 22437889 := by
   apply OMA.Large128Lucas.certify 22437889 7 25 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,11,83] (by decide) (by decide +kernel) (by decide +kernel)
@@ -3327,15 +2943,7 @@ private theorem oddPrime22437889 : Nat.Prime 22437889 := by
     · exact (by norm_num : Nat.Prime 83)
   · decide +kernel
 
-private theorem oddPrime3407 : Nat.Prime 3407 := by
-  apply OMA.Large128Lucas.certify 3407 5 12 [2,13,131] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,13,131]:List ℕ),d=2 ∨ d=13 ∨ d=131 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 13)
-    · exact (by norm_num : Nat.Prime 131)
-  · decide +kernel
+private theorem oddPrime3407 : Nat.Prime 3407 := by norm_num
 
 private theorem oddPrime931501057 : Nat.Prime 931501057 := by
   apply OMA.Large128Lucas.certify 931501057 5 30 [2,2,2,2,2,2,2,2,2,2,3,89,3407] (by decide) (by decide +kernel) (by decide +kernel)
@@ -3358,34 +2966,11 @@ private theorem oddPrime44646401 : Nat.Prime 44646401 := by
     · exact (by norm_num : Nat.Prime 109)
   · decide +kernel
 
-private theorem oddPrime4068353 : Nat.Prime 4068353 := by
-  apply OMA.Large128Lucas.certify 4068353 3 22 [2,2,2,2,2,2,2,2,2,2,29,137] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,29,137]:List ℕ),d=2 ∨ d=29 ∨ d=137 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 29)
-    · exact (by norm_num : Nat.Prime 137)
-  · decide +kernel
+private theorem oddPrime4068353 : Nat.Prime 4068353 := by norm_num
 
-private theorem oddPrime4882433 : Nat.Prime 4882433 := by
-  apply OMA.Large128Lucas.certify 4882433 3 23 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,149] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,149]:List ℕ),d=2 ∨ d=149 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 149)
-  · decide +kernel
+private theorem oddPrime4882433 : Nat.Prime 4882433 := by norm_num
 
-private theorem oddPrime1546241 : Nat.Prime 1546241 := by
-  apply OMA.Large128Lucas.certify 1546241 3 21 [2,2,2,2,2,2,2,2,2,2,2,5,151] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,2,5,151]:List ℕ),d=2 ∨ d=5 ∨ d=151 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 5)
-    · exact (by norm_num : Nat.Prime 151)
-  · decide +kernel
+private theorem oddPrime1546241 : Nat.Prime 1546241 := by norm_num
 
 private theorem oddPrime255375361 : Nat.Prime 255375361 := by
   apply OMA.Large128Lucas.certify 255375361 11 28 [2,2,2,2,2,2,2,2,2,2,2,3,3,5,17,163] (by decide) (by decide +kernel) (by decide +kernel)
@@ -3409,15 +2994,7 @@ private theorem oddPrime18558977 : Nat.Prime 18558977 := by
     · exact (by norm_num : Nat.Prime 197)
   · decide +kernel
 
-private theorem oddPrime2592769 : Nat.Prime 2592769 := by
-  apply OMA.Large128Lucas.certify 2592769 31 22 [2,2,2,2,2,2,2,2,2,2,2,2,3,211] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,2,2,3,211]:List ℕ),d=2 ∨ d=3 ∨ d=211 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 211)
-  · decide +kernel
+private theorem oddPrime2592769 : Nat.Prime 2592769 := by norm_num
 
 private theorem oddPrime32768513 : Nat.Prime 32768513 := by
   apply OMA.Large128Lucas.certify 32768513 3 25 [2,2,2,2,2,2,2,2,2,7,41,223] (by decide) (by decide +kernel) (by decide +kernel)
@@ -3430,15 +3007,7 @@ private theorem oddPrime32768513 : Nat.Prime 32768513 := by
     · exact (by norm_num : Nat.Prime 223)
   · decide +kernel
 
-private theorem oddPrime703489 : Nat.Prime 703489 := by
-  apply OMA.Large128Lucas.certify 703489 17 20 [2,2,2,2,2,2,2,2,2,2,3,229] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,2,3,229]:List ℕ),d=2 ∨ d=3 ∨ d=229 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 229)
-  · decide +kernel
+private theorem oddPrime703489 : Nat.Prime 703489 := by norm_num
 
 def binaryRows : Finset Row := [
   ⟨3,331192380488114152600457428497953408512758882817,67⟩,
@@ -3589,15 +3158,7 @@ private theorem pathPrime95003137 : Nat.Prime 95003137 := by
     · exact (by norm_num : Nat.Prime 389)
   · decide +kernel
 
-private theorem pathPrime5261 : Nat.Prime 5261 := by
-  apply OMA.Large128Lucas.certify 5261 2 13 [2,2,5,263] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,5,263]:List ℕ),d=2 ∨ d=5 ∨ d=263 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 5)
-    · exact (by norm_num : Nat.Prime 263)
-  · decide +kernel
+private theorem pathPrime5261 : Nat.Prime 5261 := by norm_num
 
 private theorem pathPrime1175248897 : Nat.Prime 1175248897 := by
   apply OMA.Large128Lucas.certify 1175248897 5 31 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,17,29,97] (by decide) (by decide +kernel) (by decide +kernel)
@@ -3623,35 +3184,11 @@ private theorem pathPrime587624449 : Nat.Prime 587624449 := by
     · exact (by norm_num : Nat.Prime 97)
   · decide +kernel
 
-private theorem pathPrime155137 : Nat.Prime 155137 := by
-  apply OMA.Large128Lucas.certify 155137 13 18 [2,2,2,2,2,2,2,2,2,3,101] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,2,3,101]:List ℕ),d=2 ∨ d=3 ∨ d=101 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 101)
-  · decide +kernel
+private theorem pathPrime155137 : Nat.Prime 155137 := by norm_num
 
-private theorem pathPrime77569 : Nat.Prime 77569 := by
-  apply OMA.Large128Lucas.certify 77569 13 17 [2,2,2,2,2,2,2,2,3,101] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,2,2,2,2,2,2,3,101]:List ℕ),d=2 ∨ d=3 ∨ d=101 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 101)
-  · decide +kernel
+private theorem pathPrime77569 : Nat.Prime 77569 := by norm_num
 
-private theorem pathPrime7757 : Nat.Prime 7757 := by
-  apply OMA.Large128Lucas.certify 7757 2 13 [2,2,7,277] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,7,277]:List ℕ),d=2 ∨ d=7 ∨ d=277 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 7)
-    · exact (by norm_num : Nat.Prime 277)
-  · decide +kernel
+private theorem pathPrime7757 : Nat.Prime 7757 := by norm_num
 
 private theorem pathPrime201891841 : Nat.Prime 201891841 := by
   apply OMA.Large128Lucas.certify 201891841 13 28 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,31,53] (by decide) (by decide +kernel) (by decide +kernel)
@@ -3665,35 +3202,11 @@ private theorem pathPrime201891841 : Nat.Prime 201891841 := by
     · exact (by norm_num : Nat.Prime 53)
   · decide +kernel
 
-private theorem pathPrime9239 : Nat.Prime 9239 := by
-  apply OMA.Large128Lucas.certify 9239 19 14 [2,31,149] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,31,149]:List ℕ),d=2 ∨ d=31 ∨ d=149 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 31)
-    · exact (by norm_num : Nat.Prime 149)
-  · decide +kernel
+private theorem pathPrime9239 : Nat.Prime 9239 := by norm_num
 
-private theorem pathPrime166303 : Nat.Prime 166303 := by
-  apply OMA.Large128Lucas.certify 166303 7 18 [2,3,3,9239] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,3,9239]:List ℕ),d=2 ∨ d=3 ∨ d=9239 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact pathPrime9239
-  · decide +kernel
+private theorem pathPrime166303 : Nat.Prime 166303 := by norm_num
 
-private theorem pathPrime5197 : Nat.Prime 5197 := by
-  apply OMA.Large128Lucas.certify 5197 7 13 [2,2,3,433] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,3,433]:List ℕ),d=2 ∨ d=3 ∨ d=433 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 433)
-  · decide +kernel
+private theorem pathPrime5197 : Nat.Prime 5197 := by norm_num
 
 abbrev LocalSimple (n : ℕ) := ∀r : ℕ,r.Prime → r≠2 → r∣ n →
   n.factorization r=1 → r<50000 → r∈insert 16381 Mass.fixed
@@ -4414,25 +3927,9 @@ second Fermat component; a short successor chain excludes the eighth row. -/
 namespace OMA.Large128.With16381.Uniform
 open Finset OMA.Large128 OMA.Large128Pow
 
-private theorem residuePrime1123 : Nat.Prime 1123 := by
-  apply OMA.Large128Lucas.certify 1123 2 11 [2,3,11,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,3,11,17]:List ℕ),d=2 ∨ d=3 ∨ d=11 ∨ d=17 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact (by norm_num : Nat.Prime 3)
-    · exact (by norm_num : Nat.Prime 11)
-    · exact (by norm_num : Nat.Prime 17)
-  · decide +kernel
+private theorem residuePrime1123 : Nat.Prime 1123 := by norm_num
 
-private theorem residuePrime4493 : Nat.Prime 4493 := by
-  apply OMA.Large128Lucas.certify 4493 2 13 [2,2,1123] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀d∈([2,2,1123]:List ℕ),d=2 ∨ d=1123 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact (by norm_num : Nat.Prime 2)
-    · exact residuePrime1123
-  · decide +kernel
+private theorem residuePrime4493 : Nat.Prime 4493 := by norm_num
 
 private theorem residuePrime3533438977 : Nat.Prime 3533438977 := by
   apply OMA.Large128Lucas.certify 3533438977 5 32 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,4493] (by decide) (by decide +kernel) (by decide +kernel)

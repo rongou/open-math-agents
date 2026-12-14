@@ -7,7 +7,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_444969.main) := by
   let K := ULift ℚ
   let R := PowerSeries K
   let F := LaurentSeries K
-  let S : Submodule R F := (Algebra.linearMap R F).range
+  let S := (Algebra.linearMap R F).range
   have heq := claim K F F S S (Submodule.fg_range _) (Submodule.fg_range _)
   let v : F := HahnSeries.single (-1 : ℤ) (1 : K)
   have hx : (PowerSeries.X : R) • v = (1 : F) := by
@@ -15,7 +15,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_444969.main) := by
     change HahnSeries.ofPowerSeries ℤ K PowerSeries.X * v = 1
     rw [HahnSeries.ofPowerSeries_X, HahnSeries.single_mul_single]
     simp
-  let e : S := ⟨1, ⟨1, map_one (algebraMap R F)⟩⟩
+  let e : S := ⟨1, ⟨1, by simp⟩⟩
   have hmem : v ⊗ₜ[R] (1:F) ∈ (TensorProduct.mapIncl S S).range := by
     rw [← heq]
     exact ⟨⟨v ⊗ₜ[R] e,rfl⟩,⟨e ⊗ₜ[R] v,by
@@ -25,8 +25,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_444969.main) := by
       S.comap (LinearMap.mul' R F) := by
     rw [TensorProduct.range_mapIncl, Submodule.map₂_le]
     rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
-    exact ⟨a * b, map_mul (algebraMap R F) a b⟩
+    exact ⟨a * b, by simp⟩
   obtain ⟨a, ha⟩ := hmul hmem
   change (a : F) = v * 1 at ha
-  have hc := congrArg (fun s : F => s.coeff (-1)) (ha.trans (mul_one v))
+  have hc := congrArg (·.coeff (-1)) ha
   simp [PowerSeries.coeff_coe, v] at hc
+

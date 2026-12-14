@@ -51,54 +51,39 @@ lemma disjSum_inter {α β : Type} [DecidableEq α] [DecidableEq β] (s₁ s₂ 
 /-- A ten-cell set on which coordinate `d` is injective omits exactly one value of it. -/
 lemma missing (c : Fin 3 → Fin 11 × Fin 11 → Fin 11) (X : Finset (Fin 11 × Fin 11))
     (hX : X.card = 10) (d : Fin 3) (hinj : Set.InjOn (c d) (X : Set (Fin 11 × Fin 11))) :
-    ∃ a, a ∉ X.image (c d) ∧ ∀ b, b ∉ X.image (c d) → b = a := by
-  have h1 : (X.image (c d)).card = 10 := by rw [card_image_of_injOn hinj, hX]
-  have h2 : (univ \ X.image (c d)).card = 1 := by
-    rw [card_univ_sdiff, h1]
-    simp
-  obtain ⟨a, ha⟩ := card_eq_one.1 h2
-  refine ⟨a, ?_, ?_⟩
-  · have hmem : a ∈ univ \ X.image (c d) := by
-      rw [ha]
-      exact mem_singleton_self a
-    exact (mem_sdiff.1 hmem).2
-  · intro b hb
-    have hmem : b ∈ univ \ X.image (c d) := mem_sdiff.2 ⟨mem_univ b, hb⟩
-    rw [ha] at hmem
-    exact mem_singleton.1 hmem
+    ∃! a, a ∉ X.image (c d) := by
+  have one : (univ \ X.image (c d)).card = 1 := by
+    rw [card_univ_sdiff, card_image_of_injOn hinj, hX]
+    decide
+  simpa using card_eq_one_iff_existsUnique.mp one
+
+/-- The omitted side points form a graph over the three directions. -/
+lemma direction_injective (c : Fin 3 → Fin 11 × Fin 11 → Fin 11) (X : Finset (Fin 11 × Fin 11))
+    (hX : X.card = 10) (hinj : ∀ d, Set.InjOn (c d) (X : Set (Fin 11 × Fin 11))) :
+    Set.InjOn Prod.fst (miss c X : Set (Fin 3 × Fin 11)) := by
+  rintro ⟨d, a⟩ ha ⟨e, b⟩ hb h
+  change d = e at h
+  subst e
+  apply congrArg (Prod.mk d)
+  exact (missing c X hX d (hinj d)).unique (by simpa [miss] using ha) (by simpa [miss] using hb)
 
 lemma card_miss (c : Fin 3 → Fin 11 × Fin 11 → Fin 11) (X : Finset (Fin 11 × Fin 11))
     (hX : X.card = 10) (hinj : ∀ d, Set.InjOn (c d) (X : Set (Fin 11 × Fin 11))) :
     (miss c X).card = 3 := by
-  have hinjOn : Set.InjOn Prod.fst (miss c X : Set (Fin 3 × Fin 11)) := by
-    rintro ⟨d, a⟩ ha ⟨e, b⟩ hb h
-    have hde : d = e := h
-    subst hde
-    simp only [mem_coe, miss, mem_filter, mem_univ, true_and] at ha hb
-    obtain ⟨a₀, -, huniq⟩ := missing c X hX d (hinj d)
-    rw [huniq a ha, huniq b hb]
   have himg : (miss c X).image Prod.fst = univ := by
     apply eq_univ_of_forall
     intro d
     obtain ⟨a₀, ha₀, -⟩ := missing c X hX d (hinj d)
     exact mem_image.2 ⟨(d, a₀), mem_filter.2 ⟨mem_univ _, ha₀⟩, rfl⟩
-  rw [← card_image_of_injOn hinjOn, himg]
+  rw [← card_image_of_injOn (direction_injective c X hX hinj), himg]
   simp
 
 lemma inter_miss (c : Fin 3 → Fin 11 × Fin 11 → Fin 11) (X Y : Finset (Fin 11 × Fin 11))
     (hX : X.card = 10) (hinj : ∀ d, Set.InjOn (c d) (X : Set (Fin 11 × Fin 11))) :
     (miss c X ∩ miss c Y).card =
       (univ.filter (fun d : Fin 3 => ∃ a : Fin 11, a ∉ X.image (c d) ∧ a ∉ Y.image (c d))).card := by
-  have hinjOn : Set.InjOn Prod.fst ((miss c X ∩ miss c Y : Finset (Fin 3 × Fin 11)) :
-      Set (Fin 3 × Fin 11)) := by
-    rintro ⟨d, a⟩ ha ⟨e, b⟩ hb h
-    have hde : d = e := h
-    subst hde
-    simp only [coe_inter, Set.mem_inter_iff, mem_coe, miss, mem_filter, mem_univ, true_and]
-      at ha hb
-    obtain ⟨a₀, -, huniq⟩ := missing c X hX d (hinj d)
-    rw [huniq a ha.1, huniq b hb.1]
-  rw [← card_image_of_injOn hinjOn]
+  rw [← card_image_of_injOn ((direction_injective c X hX hinj).mono (by
+    exact_mod_cast inter_subset_left (s₁ := miss c X) (s₂ := miss c Y)))]
   congr 1
   ext d
   simp only [mem_image, mem_inter, miss, mem_filter, mem_univ, true_and, Prod.exists,
@@ -304,19 +289,9 @@ theorem seed (c : Fin 3 → Fin 11 × Fin 11 → Fin 11)
   refine ⟨fun i => (line c B (eL.symm i)).map eP.toEmbedding, fun i => ?_, fun i j hij => ?_⟩
   · rw [card_map]
     exact card_line c hc B hB _
-  · have hkl : eL.symm i ≠ eL.symm j := fun h => hij (eL.symm.injective h)
-    obtain ⟨q, hq⟩ := card_eq_one.1 (meet_line c hc B hB hmeet _ _ hkl)
-    have hqmem : q ∈ line c B (eL.symm i) ∩ line c B (eL.symm j) := by
-      rw [hq]
-      exact mem_singleton_self q
-    refine ⟨eP q, ?_, ?_⟩
-    · simp only [mem_map_equiv, Equiv.symm_apply_apply]
-      exact mem_inter.1 hqmem
-    · rintro p ⟨hp1, hp2⟩
-      rw [mem_map_equiv] at hp1 hp2
-      have hp : eP.symm p ∈ line c B (eL.symm i) ∩ line c B (eL.symm j) := mem_inter.2 ⟨hp1, hp2⟩
-      rw [hq, mem_singleton] at hp
-      rw [← hp, Equiv.apply_symm_apply]
+  · have meet := meet_line c hc B hB hmeet _ _ (eL.symm.injective.ne hij)
+    simpa only [← mem_inter, ← map_inter, ← card_eq_one_iff_existsUnique, card_map] using meet
+
 
 end OMA.Seed139
 

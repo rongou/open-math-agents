@@ -10,13 +10,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a225973.main := by
     exact ⟨h, h ▸ Set.ncard_coe_finset _⟩
   ext p
   change Realized n p ↔ p ∈ enumerate n
-  simp only [enumerate, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp [enumerate]
   constructor
   · rintro ⟨hs,k,F,hn,hc,rfl⟩
     let U := F.biUnion id
     have hu : U.card ≤ n := by
-      calc U.card ≤ ∑ A ∈ F, A.card := Finset.card_biUnion_le
-           _ = n := hs
+      rw [← hs]; exact Finset.card_biUnion_le
     let e : U ↪ Fin n := (Fintype.equivFin U).toEmbedding.trans (Fin.castLEEmb (by simpa using hu))
     let g := fun A : Finset (Fin k) => (A.subtype (· ∈ U)).map e
     have hh (A) (ha : A ∈ F) : (A.subtype (· ∈ U)).map (Function.Embedding.subtype _) = A := by
@@ -25,8 +24,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a225973.main := by
       aesop
     have inj : Set.InjOn g (↑F) := by
       intro A ha B hb h
-      have eq : A.subtype (· ∈ U) = B.subtype (· ∈ U) := Finset.map_injective e h
-      rw [← hh A ha, ← hh B hb, eq]
+      rw [← hh A ha, ← hh B hb, Finset.map_injective e h]
     have card (A) (ha : A ∈ F) : (g A).card = A.card := by simpa [g] using congrArg Finset.card (hh A ha)
     have hp : profile (F.image g) = profile F := by
       unfold profile
@@ -51,3 +49,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a225973.main := by
       simp
   · rintro ⟨F, ⟨hn,hc,hs⟩, rfl⟩
     exact ⟨hs, n, F, hn, hc, rfl⟩
+

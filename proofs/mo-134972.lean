@@ -28,16 +28,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_134972.main := by
     split_ifs with h
     · congr 1
       rw [← Finset.mul_prod_erase univ _ (mem_univ i)]
-      have h1 : updateRow A j (Pi.single i 1) (σ i) i = 1 := by
-        rw [h, updateRow_self, Pi.single_eq_same]
-      rw [h1, one_mul]
+      rw [h, updateRow_self, Pi.single_eq_same, one_mul]
       refine Finset.prod_congr rfl (fun k hk => ?_)
-      have hki : k ≠ i := Finset.ne_of_mem_erase hk
-      have : σ k ≠ j := by rw [← h]; exact σ.injective.ne hki
-      rw [updateRow_ne this]
+      rw [updateRow_ne (by rw [← h]; exact σ.injective.ne (Finset.ne_of_mem_erase hk))]
     · have : ∏ k, updateRow A j (Pi.single i (1:ℝ)) (σ k) k = 0 := by
         apply Finset.prod_eq_zero (mem_univ (σ.symm j))
         rw [Equiv.apply_symm_apply, updateRow_self, Pi.single_apply, if_neg]
         intro hc; apply h; rw [← hc]; simp
       rw [this, smul_zero]
+
 

@@ -24,7 +24,7 @@ lemma p_rec (x : ℝ) (n : ℕ) :
         ((n : ℝ) + 1) * (legendrePoly n).eval x := by
   have h : ((n : ℝ) + 2) ≠ 0 := by positivity
   rw [legendrePoly]
-  simp only [eval_sub, eval_smul, eval_mul, eval_X, smul_eq_mul]
+  simp
   field_simp
 
 lemma d_rec (x : ℝ) (n : ℕ) :
@@ -34,8 +34,7 @@ lemma d_rec (x : ℝ) (n : ℕ) :
         ((n : ℝ) + 1) * (derivative (legendrePoly n)).eval x := by
   have h : ((n : ℝ) + 2) ≠ 0 := by positivity
   rw [legendrePoly]
-  simp only [derivative_sub, derivative_smul, derivative_mul, derivative_X, eval_sub, eval_smul,
-    eval_mul, eval_add, eval_X, one_mul, smul_eq_mul]
+  simp [derivative_smul]
   field_simp
 
 lemma key (x : ℝ) (n : ℕ) :

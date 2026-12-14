@@ -1,434 +1,334 @@
 import OMAStatements.S_mo_323527
 import Mathlib
 
-namespace OMA.Aux323527
-
-open Set Filter Topology
-
+open Set
 open OMA.S_mo_323527
 
-lemma lemA {Y : Type*} [TopologicalSpace Y] {X O F : Set Y} {p : Y} (hX : IsPreconnected X)
-    (hp : p ∈ X) (hO : IsOpen O) (hF : IsOpen F) (hd : ∀ q, q ∈ O → q ∉ F)
-    (hc : ∀ q, q ∈ O ∨ q = p ∨ q ∈ F) :
-    IsPreconnected (X ∩ (O ∪ {p})) := by
-  have key : ∀ U V : Set Y, IsOpen U → IsOpen V → X ∩ (O ∪ {p}) ⊆ U ∪ V → p ∈ U →
-      (X ∩ (O ∪ {p}) ∩ V).Nonempty → (X ∩ (O ∪ {p}) ∩ (U ∩ V)).Nonempty := by
-    rintro U V hU hV hsub hpU ⟨z, ⟨hzX, hzO⟩, hzV⟩
-    rcases hzO with hzO | hzp
-    · have h1 : X ⊆ (U ∪ F) ∪ (V ∩ O) := by
-        intro w hw
-        rcases hc w with h | h | h
-        · rcases hsub ⟨hw, Or.inl h⟩ with h' | h'
-          · exact Or.inl (Or.inl h')
-          · exact Or.inr ⟨h', h⟩
-        · rw [h]; exact Or.inl (Or.inl hpU)
-        · exact Or.inl (Or.inr h)
-      obtain ⟨w, hwX, hw1, hw2⟩ := hX (U ∪ F) (V ∩ O) (hU.union hF) (hV.inter hO) h1
-        ⟨p, hp, Or.inl hpU⟩ ⟨z, hzX, hzV, hzO⟩
-      rcases hw1 with h | h
-      · exact ⟨w, ⟨hwX, Or.inl hw2.2⟩, h, hw2.1⟩
-      · exact absurd h (hd w hw2.2)
-    · rw [Set.mem_singleton_iff] at hzp
-      rw [hzp] at hzV
-      exact ⟨p, ⟨hp, Or.inr rfl⟩, hpU, hzV⟩
-  intro U V hU hV hsub hnU hnV
-  rcases hsub ⟨hp, Or.inr rfl⟩ with h | h
-  · exact key U V hU hV hsub h hnV
-  · have h2 := key V U hV hU (by rw [Set.union_comm V U]; exact hsub) h hnU
-    rwa [Set.inter_comm V U] at h2
+namespace CantorFanDisproof
 
-lemma cantor_dens_aux : ∀ n : ℕ, ∀ y ∈ cantorSet, ∃ a, a ∉ cantorSet ∧ |a - y| ≤ (1/2) / 3^n := by
-  intro n
-  induction n with
-  | zero =>
-    intro y hy
-    refine ⟨1/2, ?_, ?_⟩
-    · intro h
-      rw [cantorSet_eq_union_halves] at h
-      rcases h with ⟨z, hz, hz'⟩ | ⟨z, hz, hz'⟩
-      · have h0 := cantorSet_subset_unitInterval hz
-        have h1 : z / 3 = 1 / 2 := hz'
-        linarith [h0.2]
-      · have h0 := cantorSet_subset_unitInterval hz
-        have h1 : (2 + z) / 3 = 1 / 2 := hz'
-        linarith [h0.1]
-    · have h0 := cantorSet_subset_unitInterval hy
-      rw [abs_le]
-      constructor <;> norm_num <;> linarith [h0.1, h0.2]
-  | succ n ih =>
-    intro y hy
-    have h3 : (1:ℝ) ≤ 3^n := one_le_pow₀ (by norm_num)
-    have hb : (1/2:ℝ)/3^n ≤ 1/2 := div_le_self (by norm_num) h3
-    have e : (1/2:ℝ)/3^(n+1) = (1/2)/3^n/3 := by rw [pow_succ]; field_simp
-    have hy' := hy
-    rw [cantorSet_eq_union_halves] at hy'
-    rcases hy' with ⟨z, hz, hzy⟩ | ⟨z, hz, hzy⟩
-    · have hzy' : z / 3 = y := hzy
-      have h0 := cantorSet_subset_unitInterval hz
-      obtain ⟨a, ha, hab⟩ := ih z hz
-      rw [abs_le] at hab
-      refine ⟨a / 3, ?_, ?_⟩
-      · intro h
-        rw [cantorSet_eq_union_halves] at h
-        rcases h with ⟨w, hw, hw'⟩ | ⟨w, hw, hw'⟩
-        · have h1 : w / 3 = a / 3 := hw'
-          have h2 : w = a := by linarith
-          exact ha (h2 ▸ hw)
-        · have h1 : (2 + w) / 3 = a / 3 := hw'
-          have hw0 := cantorSet_subset_unitInterval hw
-          linarith [hw0.1, h0.2, hab.2]
-      · rw [abs_le, e, ← hzy']
-        constructor <;> linarith [hab.1, hab.2]
-    · have hzy' : (2 + z) / 3 = y := hzy
-      have h0 := cantorSet_subset_unitInterval hz
-      obtain ⟨a, ha, hab⟩ := ih z hz
-      rw [abs_le] at hab
-      refine ⟨(2 + a) / 3, ?_, ?_⟩
-      · intro h
-        rw [cantorSet_eq_union_halves] at h
-        rcases h with ⟨w, hw, hw'⟩ | ⟨w, hw, hw'⟩
-        · have h1 : w / 3 = (2 + a) / 3 := hw'
-          have hw0 := cantorSet_subset_unitInterval hw
-          linarith [hw0.2, h0.1, hab.1]
-        · have h1 : (2 + w) / 3 = (2 + a) / 3 := hw'
-          have h2 : w = a := by linarith
-          exact ha (h2 ▸ hw)
-      · rw [abs_le, e, ← hzy']
-        constructor <;> linarith [hab.1, hab.2]
+noncomputable section
 
-lemma cantor_dens (u v : ℝ) (huv : u < v) : ∃ a, a ∉ cantorSet ∧ u < a ∧ a < v := by
-  by_cases hm : (u + v) / 2 ∈ cantorSet
-  · obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (show (0:ℝ) < v - u by linarith)
-      (show (1/3:ℝ) < 1 by norm_num)
-    obtain ⟨a, ha, hab⟩ := cantor_dens_aux n _ hm
-    have e : (1/2:ℝ)/3^n = (1/2) * (1/3)^n := by rw [one_div_pow]; ring
-    rw [e, abs_le] at hab
-    exact ⟨a, ha, by linarith [hab.1], by linarith [hab.2]⟩
-  · exact ⟨(u + v) / 2, hm, by linarith, by linarith⟩
+private abbrev Base := ↥cantorSet
+private abbrev Level := Icc (0 : ℝ) 1
 
-lemma cantor_flip : ∀ n : ℕ, ∀ c ∈ cantorSet, ∃ y ∈ cantorSet, |y - c| = 2 / 3^(n+1) := by
-  intro n
-  induction n with
-  | zero =>
-    intro c hc
-    have hc' := hc
-    rw [cantorSet_eq_union_halves] at hc'
-    rcases hc' with ⟨z, hz, hzc⟩ | ⟨z, hz, hzc⟩
-    · have hzc' : z / 3 = c := hzc
-      refine ⟨(2 + z) / 3, ?_, ?_⟩
-      · rw [cantorSet_eq_union_halves]; exact Or.inr ⟨z, hz, rfl⟩
-      · rw [← hzc']
-        have e : (2 + z) / 3 - z / 3 = 2 / 3 := by ring
-        rw [e]; norm_num
-    · have hzc' : (2 + z) / 3 = c := hzc
-      refine ⟨z / 3, ?_, ?_⟩
-      · rw [cantorSet_eq_union_halves]; exact Or.inl ⟨z, hz, rfl⟩
-      · rw [← hzc']
-        have e : z / 3 - (2 + z) / 3 = -(2 / 3) := by ring
-        rw [e, abs_neg]; norm_num
-  | succ n ih =>
-    intro c hc
-    have e3 : (2:ℝ) / 3^(n+1+1) = 2 / 3^(n+1) / 3 := by rw [pow_succ 3 (n+1)]; field_simp
-    have hc' := hc
-    rw [cantorSet_eq_union_halves] at hc'
-    rcases hc' with ⟨z, hz, hzc⟩ | ⟨z, hz, hzc⟩
-    · have hzc' : z / 3 = c := hzc
-      obtain ⟨y, hy, hyz⟩ := ih z hz
-      refine ⟨y / 3, ?_, ?_⟩
-      · rw [cantorSet_eq_union_halves]; exact Or.inl ⟨y, hy, rfl⟩
-      · rw [← hzc']
-        have e : y / 3 - z / 3 = (y - z) / 3 := by ring
-        rw [e, abs_div, hyz, e3]; norm_num
-    · have hzc' : (2 + z) / 3 = c := hzc
-      obtain ⟨y, hy, hyz⟩ := ih z hz
-      refine ⟨(2 + y) / 3, ?_, ?_⟩
-      · rw [cantorSet_eq_union_halves]; exact Or.inr ⟨y, hy, rfl⟩
-      · rw [← hzc']
-        have e : (2 + y) / 3 - (2 + z) / 3 = (y - z) / 3 := by ring
-        rw [e, abs_div, hyz, e3]; norm_num
+private abbrev q : CantorCylinder → CantorFan := @Quotient.mk' _ collapseApex
 
-lemma ann (r : ℝ) (i j : ℕ) (hij : i < j) (h1 : 3/2 < r * 3^i) (h2 : r * 3^j < 9/2) : False := by
-  have h3 : (3:ℝ)^(i+1) ≤ 3^j := pow_le_pow_right₀ (by norm_num) hij
-  have hi : (0:ℝ) < 3^i := by positivity
-  have hr : 0 < r := by
-    by_contra h
-    have := mul_nonneg (neg_nonneg.2 (not_lt.1 h)) hi.le
-    linarith
-  have h4 : r * 3^(i+1) ≤ r * 3^j := mul_le_mul_of_nonneg_left h3 hr.le
-  rw [pow_succ] at h4
-  nlinarith
+private def apex : CantorFan :=
+  q (⟨0, zero_mem_cantorSet⟩, ⟨1, by norm_num⟩)
 
-noncomputable def tau : CantorFan → ℝ :=
-  Quotient.lift (fun p : CantorCylinder => (p.2 : ℝ)) (by
-    intro a b h
-    have h' : a = b ∨ (AtApex a ∧ AtApex b) := h
-    rcases h' with h' | ⟨ha, hb⟩
-    · rw [h']
-    · show (a.2 : ℝ) = (b.2 : ℝ)
-      rw [show (a.2 : ℝ) = 1 from ha, show (b.2 : ℝ) = 1 from hb])
+private def belowTop : Set Level := {t | (t : ℝ) < 1}
 
-noncomputable def mu : CantorFan → ℝ :=
-  Quotient.lift (fun p : CantorCylinder => (1 - (p.2 : ℝ)) * (p.1 : ℝ)) (by
-    intro a b h
-    have h' : a = b ∨ (AtApex a ∧ AtApex b) := h
-    rcases h' with h' | ⟨ha, hb⟩
-    · rw [h']
-    · show (1 - (a.2 : ℝ)) * (a.1 : ℝ) = (1 - (b.2 : ℝ)) * (b.1 : ℝ)
-      rw [show (a.2 : ℝ) = 1 from ha, show (b.2 : ℝ) = 1 from hb]; ring)
+private theorem isOpen_belowTop : IsOpen belowTop :=
+  isOpen_lt continuous_subtype_val continuous_const
 
-lemma tau_cont : Continuous tau :=
-  Continuous.quotient_lift (continuous_subtype_val.comp continuous_snd) _
+private theorem eq_or_apex {p p' : CantorCylinder} (h : q p = q p') :
+    p = p' ∨ (AtApex p ∧ AtApex p') :=
+  Quotient.exact h
 
-lemma mu_cont : Continuous mu :=
-  Continuous.quotient_lift ((continuous_const.sub (continuous_subtype_val.comp continuous_snd)).mul
-    (continuous_subtype_val.comp continuous_fst)) _
-
-lemma tau_mk (z : CantorCylinder) : tau (Quotient.mk collapseApex z) = (z.2 : ℝ) := rfl
-
-lemma mu_mk (z : CantorCylinder) :
-    mu (Quotient.mk collapseApex z) = (1 - (z.2 : ℝ)) * (z.1 : ℝ) := rfl
-
-noncomputable def apex : CantorFan :=
-  Quotient.mk collapseApex (⟨0, zero_mem_cantorSet⟩, ⟨1, ⟨zero_le_one, le_refl 1⟩⟩)
-
-lemma tau_apex : tau apex = 1 := rfl
-
-lemma eq_apex (z : CantorCylinder) (h : (z.2 : ℝ) = 1) : Quotient.mk collapseApex z = apex :=
+private theorem eq_apex_of_atApex {p : CantorCylinder} (h : AtApex p) :
+    q p = apex :=
   Quotient.sound (Or.inr ⟨h, rfl⟩)
 
-def O (a b : ℝ) : Set CantorFan :=
-  {q | tau q < 1 ∧ a * (1 - tau q) < mu q ∧ mu q < b * (1 - tau q)}
+private theorem not_atApex {p : CantorCylinder} (hp : p.2 ∈ belowTop) :
+    ¬ AtApex p :=
+  ne_of_lt hp
 
-def Fc (a b : ℝ) : Set CantorFan :=
-  {q | mu q < a * (1 - tau q) ∨ b * (1 - tau q) < mu q}
+private theorem height_respects (p p' : CantorCylinder) (h : collapseApex.r p p') :
+    (p.2 : ℝ) = (p'.2 : ℝ) := by
+  change p = p' ∨ (AtApex p ∧ AtApex p') at h
+  rcases h with rfl | ⟨hp, hp'⟩
+  · rfl
+  · exact hp.trans hp'.symm
 
-lemma isOpen_O (a b : ℝ) : IsOpen (O a b) :=
-  (isOpen_lt tau_cont continuous_const).inter
-    ((isOpen_lt (continuous_const.mul (continuous_const.sub tau_cont)) mu_cont).inter
-      (isOpen_lt mu_cont (continuous_const.mul (continuous_const.sub tau_cont))))
+private def height : CantorFan → ℝ :=
+  Quotient.lift (fun p : CantorCylinder => (p.2 : ℝ)) height_respects
 
-lemma isOpen_Fc (a b : ℝ) : IsOpen (Fc a b) :=
-  (isOpen_lt mu_cont (continuous_const.mul (continuous_const.sub tau_cont))).union
-    (isOpen_lt (continuous_const.mul (continuous_const.sub tau_cont)) mu_cont)
+private theorem continuous_height : Continuous height :=
+  (continuous_subtype_val.comp continuous_snd).quotient_lift height_respects
 
-lemma hd (a b : ℝ) : ∀ q, q ∈ O a b → q ∉ Fc a b := by
-  rintro q ⟨h1, h2, h3⟩ (h | h) <;> linarith
+private def slab (U : Set Base) (V : Set Level) : Set CantorFan :=
+  q '' (U ×ˢ V)
 
-lemma hc {a b : ℝ} (ha : a ∉ cantorSet) (hb : b ∉ cantorSet) :
-    ∀ q, q ∈ O a b ∨ q = apex ∨ q ∈ Fc a b := by
-  intro q
-  obtain ⟨z, rfl⟩ := Quotient.exists_rep q
-  by_cases ht : (z.2 : ℝ) = 1
-  · exact Or.inr (Or.inl (eq_apex z ht))
-  · have ht1 : (z.2 : ℝ) < 1 := lt_of_le_of_ne z.2.2.2 ht
-    have hzC : (z.1 : ℝ) ∈ cantorSet := z.1.2
-    have hza : (z.1 : ℝ) ≠ a := fun h => ha (h ▸ hzC)
-    have hzb : (z.1 : ℝ) ≠ b := fun h => hb (h ▸ hzC)
-    simp only [O, Fc, Set.mem_ofPred_eq, tau_mk, mu_mk]
-    rcases lt_or_gt_of_ne hza with h | h
-    · right; right; left; nlinarith
-    · rcases lt_or_gt_of_ne hzb with h' | h'
-      · left; refine ⟨ht1, ?_, ?_⟩ <;> nlinarith
-      · right; right; right; nlinarith
+/-- A slab below the top is saturated for the quotient. -/
+private theorem mem_slab_mk {U : Set Base} {V : Set Level} (hV : V ⊆ belowTop)
+    {p : CantorCylinder} : q p ∈ slab U V ↔ p.1 ∈ U ∧ p.2 ∈ V := by
+  constructor
+  · rintro ⟨p', hp', heq⟩
+    rcases eq_or_apex heq with rfl | h
+    · exact hp'
+    · exact (not_atApex (hV hp'.2) h.1).elim
+  · intro hp
+    exact ⟨p, hp, rfl⟩
 
-def G (H : Set ℝ) : Set CantorFan :=
-  {q | ∃ a b, a ∉ cantorSet ∧ b ∉ cantorSet ∧ Ioo a b ⊆ H ∧ q ∈ O a b}
+private theorem isOpen_slab {U : Set Base} {V : Set Level} (hU : IsOpen U)
+    (hV : IsOpen V) (hbelow : V ⊆ belowTop) : IsOpen (slab U V) := by
+  have heq : q ⁻¹' slab U V = U ×ˢ V := by
+    ext p
+    exact mem_slab_mk hbelow
+  apply isQuotientMap_quotient_mk'.isCoinducing.isOpen_preimage.mp
+  rw [heq]
+  exact hU.prod hV
 
-lemma isOpen_G (H : Set ℝ) : IsOpen (G H) := by
-  rw [isOpen_iff_mem_nhds]
-  rintro q ⟨a, b, ha, hb, hH, hq⟩
-  exact Filter.mem_of_superset ((isOpen_O a b).mem_nhds hq) (fun w hw => ⟨a, b, ha, hb, hH, hw⟩)
+private theorem slab_nonempty {U : Set Base} {V : Set Level}
+    (hU : U.Nonempty) (hV : V.Nonempty) : (slab U V).Nonempty :=
+  (hU.prod hV).image q
 
-def Sfam (X : Set CantorFan) (H : Set ℝ) : Set (Set CantorFan) :=
-  {T | T = {apex} ∨ ∃ a b, a ∉ cantorSet ∧ b ∉ cantorSet ∧ Ioo a b ⊆ H ∧
-    T = X ∩ (O a b ∪ {apex})}
+private theorem disjoint_slab {U W : Set Base} (h : Disjoint U W) :
+    Disjoint (slab U belowTop) (slab W belowTop) := by
+  apply Set.disjoint_left.mpr
+  rintro y ⟨p, hp, rfl⟩ hw
+  exact Set.disjoint_left.mp h hp.1 ((mem_slab_mk Subset.rfl).mp hw).1
 
-lemma S_preconn {X : Set CantorFan} (hX : IsPreconnected X) (hp : apex ∈ X) (H : Set ℝ) :
-    IsPreconnected (⋃₀ Sfam X H) := by
-  refine isPreconnected_sUnion apex _ ?_ ?_
-  · rintro T (rfl | ⟨a, b, ha, hb, hH, rfl⟩)
-    · exact Set.mem_singleton _
-    · exact ⟨hp, Or.inr rfl⟩
-  · rintro T (rfl | ⟨a, b, ha, hb, hH, rfl⟩)
-    · exact isPreconnected_singleton
-    · exact lemA hX hp (isOpen_O a b) (isOpen_Fc a b) (hd a b) (hc ha hb)
+private abbrev encode : Base ≃ₜ (ℕ → Bool) := cantorSetHomeomorphNatToBool
 
-lemma mem_closure_G (H : Set ℝ) (c : Subtype (fun x : ℝ => x ∈ cantorSet))
-    (t : Set.Icc (0 : ℝ) 1) (ht : (t : ℝ) < 1) (k : ℕ → ℕ) (hk : ∀ n, n + 1 ≤ k n)
-    (hH : ∀ n, ∀ z : ℝ, 3/2 < |z - (c : ℝ)| * 3^(k n) → |z - (c : ℝ)| * 3^(k n) < 9/2 → z ∈ H) :
-    Quotient.mk collapseApex (c, t) ∈ closure (G H) := by
-  have hy : ∀ n, ∃ y ∈ cantorSet, |y - (c : ℝ)| = 2 / 3^(k n) := by
-    intro n
-    obtain ⟨y, hy, hyc⟩ := cantor_flip (k n - 1) c c.2
-    refine ⟨y, hy, ?_⟩
-    rw [hyc, Nat.sub_add_cancel (by have := hk n; omega)]
-  choose y hyC hyd using hy
-  have hcont : Continuous (fun u : Subtype (fun x : ℝ => x ∈ cantorSet) =>
-      Quotient.mk collapseApex (u, t)) :=
-    (continuous_quotient_mk' (s := collapseApex)).comp
-      (Continuous.prodMk continuous_id continuous_const)
-  have htend : Tendsto (fun n => (⟨y n, hyC n⟩ : Subtype (fun x : ℝ => x ∈ cantorSet)))
-      atTop (𝓝 c) := by
-    rw [tendsto_subtype_rng]
-    show Tendsto y atTop (𝓝 (c : ℝ))
-    rw [tendsto_iff_dist_tendsto_zero]
-    simp only [Real.dist_eq, hyd]
-    have hg : Tendsto (fun n : ℕ => 2 * (1/3 : ℝ)^n) atTop (𝓝 0) := by
-      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (show (0:ℝ) ≤ 1/3 by norm_num)
-        (show (1/3:ℝ) < 1 by norm_num)).const_mul 2
-    refine squeeze_zero (fun n => by positivity) (fun n => ?_) hg
-    have h3 : (3:ℝ)^n ≤ 3^(k n) := pow_le_pow_right₀ (by norm_num) (by have := hk n; omega)
-    rw [one_div_pow, mul_one_div]
-    exact div_le_div_of_nonneg_left (by norm_num) (by positivity) h3
-  refine mem_closure_of_tendsto ((hcont.tendsto c).comp htend) (Eventually.of_forall fun n => ?_)
-  show Quotient.mk collapseApex ((⟨y n, hyC n⟩ : Subtype (fun x : ℝ => x ∈ cantorSet)), t) ∈ G H
-  have hpos : (0:ℝ) < (1/2) / 3^(k n) := by positivity
-  have h3 : (0:ℝ) < 3^(k n) := by positivity
-  obtain ⟨a, haC, ha1, ha2⟩ := cantor_dens (y n - (1/2) / 3^(k n)) (y n) (by linarith)
-  obtain ⟨b, hbC, hb1, hb2⟩ := cantor_dens (y n) (y n + (1/2) / 3^(k n)) (by linarith)
-  have h1 : |y n - (c : ℝ)| * 3^(k n) = 2 := by rw [hyd n]; field_simp
-  refine ⟨a, b, haC, hbC, ?_, ?_⟩
-  · intro z hz
-    have hzy : |z - y n| < (1/2) / 3^(k n) := by
-      rw [abs_lt]; constructor <;> linarith [hz.1, hz.2]
-    have h2 : |z - y n| * 3^(k n) < 1/2 := by rwa [lt_div_iff₀ h3] at hzy
-    apply hH n z
-    · have h4 : |y n - (c : ℝ)| ≤ |y n - z| + |z - (c : ℝ)| := abs_sub_le _ _ _
-      rw [abs_sub_comm (y n) z] at h4
-      nlinarith [mul_le_mul_of_nonneg_right h4 h3.le]
-    · have h4 : |z - (c : ℝ)| ≤ |z - y n| + |y n - (c : ℝ)| := abs_sub_le _ _ _
-      nlinarith [mul_le_mul_of_nonneg_right h4 h3.le]
-  · simp only [O, Set.mem_ofPred_eq, tau_mk, mu_mk]
-    refine ⟨ht, ?_, ?_⟩ <;> nlinarith
+private def coordinate (i : ℕ) (b : Bool) : Set Base :=
+  {c | encode c i = b}
 
-lemma A_conn {X : Set CantorFan} (hX : IsPreconnected X) (hp : apex ∈ X) (hdense : Dense X)
-    (H : Set ℝ) (x : CantorFan) (hxX : x ∈ X) (hx : x ∈ closure (G H)) :
-    IsConnected (⋃₀ Sfam X H ∪ {x}) ∧ ⋃₀ Sfam X H ∪ {x} ⊆ X := by
-  refine ⟨⟨⟨x, Or.inr rfl⟩, (S_preconn hX hp H).subset_closure Set.subset_union_left ?_⟩, ?_⟩
-  · rintro w (hw | hw)
-    · exact subset_closure hw
-    · rw [Set.mem_singleton_iff] at hw
-      rw [hw]
-      have h1 : G H ⊆ closure (G H ∩ X) := hdense.open_subset_closure_inter (isOpen_G H)
-      have h2 : closure (G H) ⊆ closure (G H ∩ X) := closure_minimal h1 isClosed_closure
-      have h3 : G H ∩ X ⊆ ⋃₀ Sfam X H := by
-        rintro q ⟨⟨a, b, ha, hb, hH, hq⟩, hqX⟩
-        exact ⟨X ∩ (O a b ∪ {apex}), Or.inr ⟨a, b, ha, hb, hH, rfl⟩, hqX, Or.inl hq⟩
-      exact closure_mono h3 (h2 hx)
-  · rintro w (⟨T, hT, hwT⟩ | hw)
-    · rcases hT with rfl | ⟨a, b, ha, hb, hH, rfl⟩
-      · rw [Set.mem_singleton_iff] at hwT; rw [hwT]; exact hp
-      · exact hwT.1
-    · rw [Set.mem_singleton_iff] at hw; rw [hw]; exact hxX
+private theorem isClopen_coordinate (i : ℕ) (b : Bool) :
+    IsClopen (coordinate i b) :=
+  (isClopen_discrete ({b} : Set Bool)).preimage
+    ((continuous_apply i).comp encode.continuous)
 
-end OMA.Aux323527
+private theorem apex_mem_and_exists_below {X : Set CantorFan} (hX : IsConnected X)
+    (hd : Dense X) : apex ∈ X ∧ ∃ p : CantorCylinder, q p ∈ X ∧ p.2 ∈ belowTop := by
+  let U := coordinate 0 false
+  let L := slab U belowTop
+  let R := slab Uᶜ belowTop
+  have hU : IsClopen U := isClopen_coordinate 0 false
+  have hL : IsOpen L := isOpen_slab hU.isOpen isOpen_belowTop Subset.rfl
+  have hR : IsOpen R := isOpen_slab hU.compl.isOpen isOpen_belowTop Subset.rfl
+  have hzero : (⟨0, by norm_num⟩ : Level) ∈ belowTop := by
+    change (0 : ℝ) < 1
+    norm_num
+  have hu : U.Nonempty := by
+    refine ⟨encode.symm (fun _ => false), ?_⟩
+    change encode (encode.symm (fun _ => false)) 0 = false
+    rw [encode.apply_symm_apply]
+  have huc : Uᶜ.Nonempty := by
+    refine ⟨encode.symm (fun _ => true), ?_⟩
+    change ¬ (encode (encode.symm (fun _ => true)) 0 = false)
+    rw [encode.apply_symm_apply]
+    decide
+  obtain ⟨l, hl, hlX⟩ := hd.inter_open_nonempty L hL (slab_nonempty hu ⟨_, hzero⟩)
+  obtain ⟨r, hr, hrX⟩ := hd.inter_open_nonempty R hR (slab_nonempty huc ⟨_, hzero⟩)
+  have hLR : Disjoint L R := disjoint_slab disjoint_compl_right
+  have ha : apex ∈ X := by
+    by_contra hn
+    have hcover : X ⊆ L ∪ R := by
+      intro y
+      induction y using Quotient.inductionOn with
+      | _ p =>
+        intro hy
+        have hp : p.2 ∈ belowTop := by
+          exact lt_of_le_of_ne p.2.property.2 (fun ht => hn (eq_apex_of_atApex ht ▸ hy))
+        by_cases hb : p.1 ∈ U
+        · exact Or.inl ⟨p, ⟨hb, hp⟩, rfl⟩
+        · exact Or.inr ⟨p, ⟨hb, hp⟩, rfl⟩
+    have hempty : X ∩ (L ∩ R) = ∅ := by
+      rw [disjoint_iff_inter_eq_empty.mp hLR, inter_empty]
+    rcases isPreconnected_iff_subset_of_disjoint.mp hX.isPreconnected L R hL hR hcover hempty with
+      hXL | hXR
+    · exact Set.disjoint_left.mp hLR (hXL hrX) hr
+    · exact Set.disjoint_left.mp hLR hl (hXR hlX)
+  rcases hl with ⟨p, hp, rfl⟩
+  exact ⟨ha, p, hlX, hp.2⟩
 
-open OMA.Aux323527 OMA.S_mo_323527 Set in
+private def wedge (X : Set CantorFan) (U : Set Base) : Set CantorFan :=
+  insert apex (X ∩ slab U belowTop)
+
+private theorem wedge_subset {X : Set CantorFan} (ha : apex ∈ X) (U : Set Base) :
+    wedge X U ⊆ X := by
+  rintro y (rfl | hy)
+  · exact ha
+  · exact hy.1
+
+/-- Collapse the part over the complementary clopen set to the apex. -/
+private theorem wedge_connected {X : Set CantorFan} (hX : IsConnected X)
+    (ha : apex ∈ X) {U : Set Base} (hU : IsClopen U) : IsConnected (wedge X U) := by
+  classical
+  let P : Set CantorCylinder := Prod.fst ⁻¹' U
+  let f : CantorCylinder → CantorFan := P.piecewise q (fun _ => apex)
+  have hf : Continuous f := by
+    have hP : IsClopen P := hU.preimage continuous_fst
+    refine Continuous.piecewise (fun p hp => ?_) continuous_quotient_mk' continuous_const
+    rw [hP.frontier_eq] at hp
+    exact hp.elim
+  have hf_apex (p : CantorCylinder) (hp : AtApex p) : f p = apex := by
+    by_cases h : p.1 ∈ U
+    · exact (piecewise_eq_of_mem P q (fun _ => apex) (show p ∈ P from h)).trans
+        (eq_apex_of_atApex hp)
+    · exact piecewise_eq_of_notMem P q (fun _ => apex) (show p ∉ P from h)
+  have hf_rel (p p' : CantorCylinder) (h : collapseApex.r p p') : f p = f p' := by
+    change p = p' ∨ (AtApex p ∧ AtApex p') at h
+    rcases h with rfl | ⟨hp, hp'⟩
+    · rfl
+    · exact (hf_apex p hp).trans (hf_apex p' hp').symm
+  let r : CantorFan → CantorFan := Quotient.lift f hf_rel
+  have hr : Continuous r := hf.quotient_lift hf_rel
+  have himage : r '' X = wedge X U := by
+    ext y
+    constructor
+    · rintro ⟨z, hz, rfl⟩
+      induction z using Quotient.inductionOn with
+      | _ p =>
+        change f p ∈ wedge X U
+        by_cases hb : p ∈ P
+        · rw [show f p = q p from piecewise_eq_of_mem P q (fun _ => apex) hb]
+          by_cases ht : AtApex p
+          · rw [eq_apex_of_atApex ht]
+            exact mem_insert _ _
+          · have hbelow : p.2 ∈ belowTop := lt_of_le_of_ne p.2.property.2 ht
+            exact mem_insert_of_mem _ ⟨hz, ⟨p, ⟨hb, hbelow⟩, rfl⟩⟩
+        · rw [show f p = apex from piecewise_eq_of_notMem P q (fun _ => apex) hb]
+          exact mem_insert _ _
+    · rintro (rfl | ⟨hy, ⟨p, hp, rfl⟩⟩)
+      · exact ⟨apex, ha, hf_apex _ rfl⟩
+      · exact ⟨q p, hy, piecewise_eq_of_mem P q (fun _ => apex) (show p ∈ P from hp.1)⟩
+  rw [← himage]
+  exact hX.image r hr.continuousOn
+
+private def firstDiff (c : Base) (n : ℕ) : Set Base :=
+  (⋂ i ∈ Finset.range n, coordinate i (encode c i)) ∩
+    (coordinate n (encode c n))ᶜ
+
+private theorem firstDiff_prefix {c b : Base} {n i : ℕ}
+    (hb : b ∈ firstDiff c n) (hi : i < n) : encode b i = encode c i :=
+  mem_iInter₂.mp hb.1 i (Finset.mem_range.mpr hi)
+
+private theorem firstDiff_ne {c b : Base} {n : ℕ}
+    (hb : b ∈ firstDiff c n) : encode b n ≠ encode c n :=
+  hb.2
+
+private theorem firstDiff_clopen (c : Base) (n : ℕ) : IsClopen (firstDiff c n) :=
+  (isClopen_biInter_finset (fun i _ => isClopen_coordinate i (encode c i))).inter
+    (isClopen_coordinate n (encode c n)).compl
+
+private theorem firstDiff_nonempty (c : Base) (n : ℕ) : (firstDiff c n).Nonempty := by
+  let digits := Function.update (encode c) n (!(encode c n))
+  refine ⟨encode.symm digits, mem_iInter₂.mpr (fun i hi => ?_), ?_⟩
+  · change encode (encode.symm digits) i = encode c i
+    rw [encode.apply_symm_apply]
+    exact Function.update_of_ne (Nat.ne_of_lt (Finset.mem_range.mp hi)) _ _
+  · change encode (encode.symm digits) n ≠ encode c n
+    rw [encode.apply_symm_apply]
+    dsimp only [digits]
+    rw [Function.update_self]
+    cases encode c n <;> decide
+
+private theorem firstDiff_disjoint (c : Base) {m n : ℕ} (hmn : m ≠ n) :
+    Disjoint (firstDiff c m) (firstDiff c n) := by
+  refine Set.disjoint_left.mpr (fun b hb hc => ?_)
+  rcases lt_or_gt_of_ne hmn with h | h
+  · exact firstDiff_ne hb (firstDiff_prefix hc h)
+  · exact firstDiff_ne hc (firstDiff_prefix hb h)
+
+/-- A basic neighborhood in the digit space constrains only finitely many coordinates. -/
+private theorem firstDiff_eventually_subset {c : Base} {U : Set Base}
+    (hU : IsOpen U) (hc : c ∈ U) : ∃ N : ℕ, ∀ n ≥ N, firstDiff c n ⊆ U := by
+  have hpre : IsOpen (encode.symm ⁻¹' U) := hU.preimage encode.symm.continuous
+  have henc : encode c ∈ encode.symm ⁻¹' U := by simpa using hc
+  obtain ⟨I, V, hV, hsub⟩ := isOpen_pi_iff.mp hpre (encode c) henc
+  obtain ⟨N, hN⟩ := Finset.exists_nat_subset_range I
+  refine ⟨N, fun n hn b hb => ?_⟩
+  have hbox : encode b ∈ (I : Set ℕ).pi V := by
+    refine Set.mem_pi.mpr (fun i hi => ?_)
+    have hil : i < n := (Finset.mem_range.mp (hN hi)).trans_le hn
+    rw [firstDiff_prefix hb hil]
+    exact (hV i hi).2
+  have hmem := hsub hbox
+  simpa using hmem
+
+private def alternating (X : Set CantorFan) (c : Base) (parity : ℕ) : Set CantorFan :=
+  ⋃ k : ℕ, wedge X (firstDiff c (2 * k + parity))
+
+private theorem apex_mem_alternating (X : Set CantorFan) (c : Base) (parity : ℕ) :
+    apex ∈ alternating X c parity :=
+  mem_iUnion.mpr ⟨0, mem_insert _ _⟩
+
+private theorem alternating_subset {X : Set CantorFan} (ha : apex ∈ X)
+    (c : Base) (parity : ℕ) : alternating X c parity ⊆ X :=
+  iUnion_subset (fun k => wedge_subset ha (firstDiff c (2 * k + parity)))
+
+private theorem alternating_connected {X : Set CantorFan} (hX : IsConnected X)
+    (ha : apex ∈ X) (c : Base) (parity : ℕ) : IsConnected (alternating X c parity) :=
+  ⟨⟨apex, apex_mem_alternating X c parity⟩,
+    isPreconnected_iUnion ⟨apex, mem_iInter.mpr (fun _ => mem_insert _ _)⟩
+      (fun k => (wedge_connected hX ha (firstDiff_clopen c (2 * k + parity))).isPreconnected)⟩
+
+private theorem alternating_inter (X : Set CantorFan) (c : Base) :
+    alternating X c 0 ∩ alternating X c 1 = {apex} := by
+  ext y
+  constructor
+  · rintro ⟨hy0, hy1⟩
+    obtain ⟨k, hk⟩ := mem_iUnion.mp hy0
+    obtain ⟨l, hl⟩ := mem_iUnion.mp hy1
+    rcases hk with h | ⟨_, hk⟩
+    · exact h
+    rcases hl with h | ⟨_, hl⟩
+    · exact h
+    have hn : 2 * k + 0 ≠ 2 * l + 1 := by omega
+    exact (Set.disjoint_left.mp (disjoint_slab (firstDiff_disjoint c hn)) hk hl).elim
+  · rintro rfl
+    exact ⟨apex_mem_alternating X c 0, apex_mem_alternating X c 1⟩
+
+private theorem mk_mem_closure_alternating {X : Set CantorFan} (hd : Dense X)
+    {p : CantorCylinder} (hp : p.2 ∈ belowTop) (parity : ℕ) :
+    q p ∈ closure (alternating X p.1 parity) := by
+  refine mem_closure_iff.mpr (fun O hO hx => ?_)
+  have hpre : IsOpen (q ⁻¹' O) := hO.preimage continuous_quotient_mk'
+  obtain ⟨U, V, hU, hV, hc, ht, hUV⟩ := isOpen_prod_iff.mp hpre p.1 p.2 hx
+  obtain ⟨N, hN⟩ := firstDiff_eventually_subset hU hc
+  let n := 2 * N + parity
+  have hn : N ≤ n := by dsimp [n]; omega
+  let S := slab (firstDiff p.1 n) (V ∩ belowTop)
+  have hS : IsOpen S :=
+    isOpen_slab (firstDiff_clopen p.1 n).isOpen (hV.inter isOpen_belowTop) inter_subset_right
+  have hne : S.Nonempty := slab_nonempty (firstDiff_nonempty p.1 n) ⟨p.2, ht, hp⟩
+  obtain ⟨y, hy, hyX⟩ := hd.inter_open_nonempty S hS hne
+  rcases hy with ⟨z, hz, rfl⟩
+  refine ⟨q z, hUV ⟨hN n hn hz.1, hz.2.1⟩, mem_iUnion.mpr ⟨N, ?_⟩⟩
+  exact mem_insert_of_mem _ ⟨hyX, ⟨z, ⟨hz.1, hz.2.2⟩, rfl⟩⟩
+
+private theorem connected_insert_of_mem_closure {S : Set CantorFan} (hS : IsConnected S)
+    {x : CantorFan} (hx : x ∈ closure S) : IsConnected (insert x S) :=
+  hS.subset_closure (subset_insert _ _) (insert_subset_iff.mpr ⟨hx, subset_closure⟩)
+
+end
+
+end CantorFanDisproof
+
+open CantorFanDisproof
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_323527.main) := by
-  rintro ⟨X, ⟨hne, hpre⟩, hdense, hinter⟩
-  have hm1 : (-1:ℝ) ∉ cantorSet := fun h => by
-    have := (cantorSet_subset_unitInterval h).1; linarith
-  obtain ⟨b0, hb0, hb01, hb02⟩ := cantor_dens 0 (1/4) (by norm_num)
-  have z0 : (0:ℝ) ∈ Set.Icc (0:ℝ) 1 := ⟨le_refl 0, zero_le_one⟩
-  have hp : apex ∈ X := by
-    by_contra hp
-    have hsub : X ⊆ O (-1) b0 ∪ Fc (-1) b0 := by
-      intro q hq
-      rcases hc hm1 hb0 q with h | h | h
-      · exact Or.inl h
-      · exact absurd (h ▸ hq) hp
-      · exact Or.inr h
-    have n1 : (X ∩ O (-1) b0).Nonempty := by
-      rw [Set.inter_comm]
-      refine hdense.inter_open_nonempty (O (-1) b0) (isOpen_O _ _)
-        ⟨Quotient.mk collapseApex (⟨0, zero_mem_cantorSet⟩, ⟨0, z0⟩), ?_⟩
-      simp only [O, Set.mem_ofPred_eq, tau_mk, mu_mk]
-      norm_num
-      linarith
-    have n2 : (X ∩ Fc (-1) b0).Nonempty := by
-      rw [Set.inter_comm]
-      refine hdense.inter_open_nonempty (Fc (-1) b0) (isOpen_Fc _ _)
-        ⟨Quotient.mk collapseApex (⟨1/4, quarter_mem_cantorSet⟩, ⟨0, z0⟩), ?_⟩
-      simp only [Fc, Set.mem_ofPred_eq, tau_mk, mu_mk]
-      right
-      norm_num
-      linarith
-    obtain ⟨w, hwX, hwO, hwF⟩ := hpre _ _ (isOpen_O _ _) (isOpen_Fc _ _) hsub n1 n2
-    exact hd _ _ w hwO hwF
-  obtain ⟨x, hxt, hxX⟩ := hdense.inter_open_nonempty {q | tau q < 1}
-    (isOpen_lt tau_cont continuous_const)
-    ⟨Quotient.mk collapseApex (⟨0, zero_mem_cantorSet⟩, ⟨0, z0⟩), by
-      show (0:ℝ) < 1
-      norm_num⟩
-  obtain ⟨⟨c, t⟩, rfl⟩ := Quotient.exists_rep x
-  have ht : (t : ℝ) < 1 := hxt
-  have hxe := mem_closure_G
-    {z | ∃ n : ℕ, 3/2 < |z - (c : ℝ)| * 3^(2*n+2) ∧ |z - (c : ℝ)| * 3^(2*n+2) < 9/2}
-    c t ht (fun n => 2*n+2) (fun n => by omega) (fun n z h1 h2 => ⟨n, h1, h2⟩)
-  have hxo := mem_closure_G
-    {z | ∃ n : ℕ, 3/2 < |z - (c : ℝ)| * 3^(2*n+1) ∧ |z - (c : ℝ)| * 3^(2*n+1) < 9/2}
-    c t ht (fun n => 2*n+1) (fun n => by omega) (fun n z h1 h2 => ⟨n, h1, h2⟩)
-  obtain ⟨hAc, hAX⟩ := A_conn hpre hp hdense _ _ hxX hxe
-  obtain ⟨hBc, hBX⟩ := A_conn hpre hp hdense _ _ hxX hxo
-  have hI := hinter _ _ hAX hBX hAc hBc
-  have key : ∀ w, w ∈ ⋃₀ Sfam X
-      {z | ∃ n : ℕ, 3/2 < |z - (c : ℝ)| * 3^(2*n+2) ∧ |z - (c : ℝ)| * 3^(2*n+2) < 9/2} →
-      w ∈ ⋃₀ Sfam X
-      {z | ∃ n : ℕ, 3/2 < |z - (c : ℝ)| * 3^(2*n+1) ∧ |z - (c : ℝ)| * 3^(2*n+1) < 9/2} →
-      w = apex := by
-    rintro w ⟨T, hT, hwT⟩ ⟨T', hT', hwT'⟩
-    rcases hT with rfl | ⟨a, b, ha, hb, hH, rfl⟩
-    · exact hwT
-    rcases hT' with rfl | ⟨a', b', ha', hb', hH', rfl⟩
-    · exact hwT'
-    rcases hwT.2 with hO | hO
-    swap
-    · exact hO
-    rcases hwT'.2 with hO' | hO'
-    swap
-    · exact hO'
-    exfalso
-    obtain ⟨h1, h2, h3⟩ := hO
-    obtain ⟨_, h2', h3'⟩ := hO'
-    have hpos : 0 < 1 - tau w := by linarith
-    obtain ⟨n, hn1, hn2⟩ := hH (show mu w / (1 - tau w) ∈ Ioo a b from
-      ⟨by rw [lt_div_iff₀ hpos]; exact h2, by rw [div_lt_iff₀ hpos]; exact h3⟩)
-    obtain ⟨m, hm1, hm2⟩ := hH' (show mu w / (1 - tau w) ∈ Ioo a' b' from
-      ⟨by rw [lt_div_iff₀ hpos]; exact h2', by rw [div_lt_iff₀ hpos]; exact h3'⟩)
-    rcases lt_or_gt_of_ne (show 2*n+2 ≠ 2*m+1 by omega) with h | h
-    · exact ann _ _ _ h hn1 hm2
-    · exact ann _ _ _ h hm1 hn2
-  have hsub : (⋃₀ Sfam X
-      {z | ∃ n : ℕ, 3/2 < |z - (c : ℝ)| * 3^(2*n+2) ∧ |z - (c : ℝ)| * 3^(2*n+2) < 9/2} ∪
-        {Quotient.mk collapseApex (c, t)}) ∩ (⋃₀ Sfam X
-      {z | ∃ n : ℕ, 3/2 < |z - (c : ℝ)| * 3^(2*n+1) ∧ |z - (c : ℝ)| * 3^(2*n+1) < 9/2} ∪
-        {Quotient.mk collapseApex (c, t)}) ⊆
-      {q | (1 + (t:ℝ)) / 2 < tau q} ∪ {q | tau q < (1 + (t:ℝ)) / 2} := by
-    rintro w ⟨hwA, hwB⟩
-    rcases hwA with hwA | hwA
-    · rcases hwB with hwB | hwB
-      · left
-        rw [key w hwA hwB]
-        show (1 + (t:ℝ)) / 2 < tau apex
-        rw [tau_apex]; linarith
-      · right
-        rw [Set.mem_singleton_iff] at hwB
-        rw [hwB]
-        show (t:ℝ) < (1 + (t:ℝ)) / 2
-        linarith
-    · right
-      rw [Set.mem_singleton_iff] at hwA
-      rw [hwA]
-      show (t:ℝ) < (1 + (t:ℝ)) / 2
-      linarith
-  obtain ⟨w, _, hw1, hw2⟩ := hI _ _ (isOpen_lt continuous_const tau_cont)
-    (isOpen_lt tau_cont continuous_const) hsub
-    ⟨apex, ⟨Or.inl ⟨{apex}, Or.inl rfl, rfl⟩, Or.inl ⟨{apex}, Or.inl rfl, rfl⟩⟩, by
-      show (1 + (t:ℝ)) / 2 < tau apex
-      rw [tau_apex]; linarith⟩
-    ⟨Quotient.mk collapseApex (c, t), ⟨Or.inr rfl, Or.inr rfl⟩, by
-      show (t:ℝ) < (1 + (t:ℝ)) / 2
-      linarith⟩
-  have hw1' : (1 + (t:ℝ)) / 2 < tau w := hw1
-  have hw2' : tau w < (1 + (t:ℝ)) / 2 := hw2
-  linarith
+  rintro ⟨X, hX, hd, hinter⟩
+  obtain ⟨ha, p, hpX, hp⟩ := apex_mem_and_exists_below hX hd
+  let x := q p
+  let A := alternating X p.1 0
+  let B := alternating X p.1 1
+  have hA : IsConnected (insert x A) :=
+    connected_insert_of_mem_closure (alternating_connected hX ha p.1 0)
+      (mk_mem_closure_alternating hd hp 0)
+  have hB : IsConnected (insert x B) :=
+    connected_insert_of_mem_closure (alternating_connected hX ha p.1 1)
+      (mk_mem_closure_alternating hd hp 1)
+  have hAB := hinter (insert x A) (insert x B)
+    (insert_subset_iff.mpr ⟨hpX, alternating_subset ha p.1 0⟩)
+    (insert_subset_iff.mpr ⟨hpX, alternating_subset ha p.1 1⟩) hA hB
+  have heq : insert x A ∩ insert x B = {x, apex} := by
+    rw [← insert_inter_distrib, alternating_inter X p.1]
+  rw [heq] at hAB
+  have hImage := (hAB.image height continuous_height.continuousOn).ordConnected
+  have ht : (p.2 : ℝ) < 1 := hp
+  have hleft : (p.2 : ℝ) ∈ height '' ({x, apex} : Set CantorFan) :=
+    ⟨x, mem_insert _ _, rfl⟩
+  have hright : (1 : ℝ) ∈ height '' ({x, apex} : Set CantorFan) :=
+    ⟨apex, mem_insert_of_mem _ (mem_singleton _), rfl⟩
+  have hmid : ((p.2 : ℝ) + 1) / 2 ∈ Icc (p.2 : ℝ) 1 := ⟨by linarith, by linarith⟩
+  obtain ⟨y, hy, hyh⟩ := hImage.out hleft hright hmid
+  rcases hy with rfl | hy
+  · change (p.2 : ℝ) = ((p.2 : ℝ) + 1) / 2 at hyh
+    linarith
+  · rw [mem_singleton_iff] at hy
+    subst y
+    change (1 : ℝ) = ((p.2 : ℝ) + 1) / 2 at hyh
+    linarith

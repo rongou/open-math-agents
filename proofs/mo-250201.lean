@@ -5,10 +5,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_250201.main := by
   intro L _
   constructor
   · rintro ⟨n, ⟨e⟩⟩
-    let f (i : Fin (n + 1)) : LatticeHom L ℝ :=
-      { toFun := fun x => e x i
-        map_sup' := fun x y => congrFun (map_sup e x y) i
-        map_inf' := fun x y => congrFun (map_inf e x y) i }
+    let f (i) : LatticeHom L ℝ :=
+      ⟨⟨fun x => e x i, fun x y => congrFun (map_sup e x y) i⟩,
+        fun x y => congrFun (map_inf e x y) i⟩
     refine ⟨n, f, e.injective, ?_, ?_⟩
     · intro i a
       exact ⟨e.symm (fun _ => a), congrFun (e.apply_symm_apply _) i⟩
@@ -16,10 +15,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_250201.main := by
       let v (k : Fin (n + 1)) := if k = i then a else b
       refine ⟨e.symm v, ?_, ?_⟩ <;> simp [f, v, hij.symm]
   · rintro ⟨n, f, hinj, hone, htwo⟩
-    let F (x : L) (i : Fin (n + 1)) := f i x
+    let F (x) (i) := f i x
     have onto : Function.Surjective F := by
       intro v
-      have pair (i j : Fin (n + 1)) : ∃ x, f i x = v i ∧ f j x = v j := by
+      have pair (i j) : ∃ x, f i x = v i ∧ f j x = v j := by
         by_cases h : i = j
         · subst j
           obtain ⟨x, hx⟩ := hone i (v i)
@@ -40,7 +39,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_250201.main := by
       rw [map_finset_sup']
       exact le_antisymm (Finset.sup'_le _ _ (fun i _ => upper i k))
         ((diag k).trans (Finset.le_sup' ((f k) ∘ row) (Finset.mem_univ k)))
-    refine ⟨n, ⟨{ toEquiv := Equiv.ofBijective F ⟨hinj, onto⟩, map_rel_iff' := ?_ }⟩⟩
+    refine ⟨n, ⟨⟨Equiv.ofBijective F ⟨hinj, onto⟩, ?_⟩⟩⟩
     intro x y
     change (∀ i, f i x ≤ f i y) ↔ x ≤ y
     constructor
@@ -49,3 +48,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_250201.main := by
       apply hinj
       exact funext fun i => (map_inf (f i) x y).trans (inf_eq_left.mpr (h i))
     · exact fun h i => OrderHomClass.mono (f i) h
+

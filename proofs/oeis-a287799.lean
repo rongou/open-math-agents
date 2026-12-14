@@ -34,19 +34,11 @@ theorem L (p a : ℕ) (l : List ℕ) (hl : ∀ q ∈ l, q.Prime)
   simpa using List.all_eq_true.mp h4 r hr
 
 theorem prime_403163 : Nat.Prime 403163 := by norm_num
-theorem prime_354013001151283 : Nat.Prime 354013001151283 := L _ 5 [2,3,11,403163] (by norm_num)
 theorem prime_19667388952853 : Nat.Prime 19667388952853 := L _ 2 [2,373,1693,7786117] (by norm_num)
-theorem prime_39334777905707 : Nat.Prime 39334777905707 := L _ 2 [2,19667388952853] (by simp [prime_19667388952853]; norm_num)
 theorem prime_195753197 : Nat.Prime 195753197 := L _ 2 [2,677,72287] (by norm_num)
-theorem prime_2925727282363 : Nat.Prime 2925727282363 := L _ 5 [2,3,47,53,195753197] (by simp [prime_195753197]; norm_num)
-theorem prime_325080810227 : Nat.Prime 325080810227 := L _ 2 [2,167,2383,408433] (by norm_num)
 theorem prime_9030022597 : Nat.Prime 9030022597 := L _ 2 [2,3,7,109,547,601] (by norm_num)
-theorem prime_162540406747 : Nat.Prime 162540406747 := L _ 2 [2,3,9030022597] (by simp [prime_9030022597]; norm_num)
 theorem prime_1280966411 : Nat.Prime 1280966411 := L _ 6 [2,5,149,859709] (by norm_num)
-theorem prime_1462863641363 : Nat.Prime 1462863641363 := L _ 2 [2,571,1280966411] (by simp [prime_1280966411]; norm_num)
-theorem prime_19667388952867 : Nat.Prime 19667388952867 := L _ 2 [2,3,229,1429,1523,6577] (by norm_num)
 theorem prime_783214604317 : Nat.Prime 783214604317 := L _ 2 [2,3,31,211,1108697] (by norm_num)
-theorem prime_177006500575643 : Nat.Prime 177006500575643 := L _ 2 [2,113,783214604317] (by simp [prime_783214604317]; norm_num)
 
 open OMA.S_oeis_a287799
 
@@ -60,14 +52,14 @@ theorem inSeq : InSeq 13304379 := by
   rcases (Nat.dvd_prime (by norm_num)).mp ha with rfl | rfl <;>
   rcases (Nat.dvd_prime (by norm_num)).mp hc with rfl | rfl <;>
   rcases (Nat.dvd_prime prime_403163).mp hd with rfl | rfl
-  · exact prime_354013001151283
-  · exact prime_162540406747
-  · exact prime_2925727282363
-  · exact prime_19667388952867
-  · exact prime_39334777905707
-  · exact prime_1462863641363
-  · exact prime_325080810227
-  · exact prime_177006500575643
+  · exact (L _ 5 [2,3,11,403163] (by norm_num))
+  · exact (L _ 2 [2,3,9030022597] (by simp [prime_9030022597]; norm_num))
+  · exact (L _ 5 [2,3,47,53,195753197] (by simp [prime_195753197]; norm_num))
+  · exact (L _ 2 [2,3,229,1429,1523,6577] (by norm_num))
+  · exact (L _ 2 [2,19667388952853] (by simp [prime_19667388952853]; norm_num))
+  · exact (L _ 2 [2,571,1280966411] (by simp [prime_1280966411]; norm_num))
+  · exact (L _ 2 [2,167,2383,408433] (by norm_num))
+  · exact (L _ 2 [2,113,783214604317] (by simp [prime_783214604317]; norm_num))
 
 end OMA.A287799
 

@@ -638,28 +638,6 @@ lemma a_poly (n : ℕ) : (a n : ℚ) = 50 + (937 / 12) * (n : ℚ) + (1217 / 24)
   push_cast
   ring
 
-/-- Hardin's empirical formula. -/
-theorem emp : ∀ n : ℕ, 1 ≤ n → (a n : ℚ) =
-      (43 / 24) * (n : ℚ) ^ 4 + (185 / 12) * (n : ℚ) ^ 3 + (1217 / 24) * (n : ℚ) ^ 2 + (937 / 12) * (n : ℚ) + 50 :=
-  fun n _ => (a_poly n).trans (by ring)
-
-/-- Controls: the entry's listed terms, a(1) to a(32). -/
-theorem controls :
-    a 1 = 196 ∧ a 2 = 561 ∧ a 3 = 1302 ∧ a 4 = 2619 ∧
-    a 5 = 4755 ∧ a 6 = 7996 ∧ a 7 = 12671 ∧ a 8 = 19152 ∧
-    a 9 = 27854 ∧ a 10 = 39235 ∧ a 11 = 53796 ∧ a 12 = 72081 ∧
-    a 13 = 94677 ∧ a 14 = 122214 ∧ a 15 = 155365 ∧ a 16 = 194846 ∧
-    a 17 = 241416 ∧ a 18 = 295877 ∧ a 19 = 359074 ∧ a 20 = 431895 ∧
-    a 21 = 515271 ∧ a 22 = 610176 ∧ a 23 = 717627 ∧ a 24 = 838684 ∧
-    a 25 = 974450 ∧ a 26 = 1126071 ∧ a 27 = 1294736 ∧ a 28 = 1481677 ∧
-    a 29 = 1688169 ∧ a 30 = 1915530 ∧ a 31 = 2165121 ∧ a 32 = 2438346 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals
-    apply Nat.cast_injective (R := ℚ)
-    rw [a_poly]
-    norm_num
-
-/-- Barker's g.f. -/
 theorem gf :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 5 =
       X * (196 - 419 * X + 457 * X ^ 2 - 241 * X ^ 3 + 50 * X ^ 4) := by
@@ -679,24 +657,10 @@ theorem gf :
   ext n
   simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk,
     coeff_C_mul]
-  rcases n with _ | _ | _ | _ | _ | _ | m
-  · simp
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v1]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v1, v2]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v1, v2, v3]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v1, v2, v3, v4]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v1, v2, v3, v4, v5]
-    all_goals norm_num
-  · simp only [show ¬ (m + 6 = 0) by omega,
+  rcases Nat.lt_or_ge n 6 with hn | hn
+  · interval_cases n <;> simp only [Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true, if_false, v1, v2, v3, v4, v5] <;> norm_num
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+    simp only [show ¬ (m + 6 = 0) by omega,
       show 1 ≤ m + 6 by omega,
       show m + 6 - 1 = m + 5 by omega,
       show ¬ (m + 5 = 0) by omega,

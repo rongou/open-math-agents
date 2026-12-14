@@ -15,7 +15,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_326951.main := by
       obtain ⟨rfl,rfl,rfl⟩ := h
       exact ⟨rfl,rfl,(c _).isLt⟩
     · intro e he t h
-      simp only [decide_eq_true_eq, true_and, eq_self] at h
+      simp at h
       exact hc e he (Fin.ext (congrArg (fun q : Fin 40 => q.val) (h.1.symm.trans h.2)))
   · rintro ⟨x, hu, ha, he⟩
     choose f hf using fun s => (hu s).exists

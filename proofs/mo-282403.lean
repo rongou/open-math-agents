@@ -1,78 +1,81 @@
 import OMAStatements.S_mo_282403
 import Mathlib
 
-namespace OMA.W265
-
 open CategoryTheory CategoryTheory.Limits Opposite
 
-universe u v w
+namespace OMA.S_mo_282403
+
+section
 
 variable {J : Type u} [Category.{v} J] (F : Jᵒᵖ ⥤ J ⥤ Type (max w u))
 
-noncomputable def phi : (OMA.S_mo_282403.diagram F).Elements → Types.coend F
-  | ⟨.left f, y⟩ => Quot.mk _ ⟨f.left, (OMA.S_mo_282403.diagram F).map (WalkingMultispan.Hom.fst f) y⟩
-  | ⟨.right j, x⟩ => Quot.mk _ ⟨j, x⟩
+private def toCoendObj : (diagram F).Elements → Types.coend F
+  | ⟨.left f, x⟩ => Types.coend.ι F f.left ((F.map f.hom.op).app f.left x)
+  | ⟨.right j, x⟩ => Types.coend.ι F j x
 
-theorem phi_map (k k' : WalkingMultispan (multispanShapeCoend J)) (g : WalkingMultispan.Hom k k')
-    (y : (OMA.S_mo_282403.diagram F).obj k) :
-    phi F ⟨k, y⟩ = phi F ⟨k', (OMA.S_mo_282403.diagram F).map g y⟩ := by
+private lemma toCoendObj_map {a b : (diagram F).Elements} (g : a ⟶ b) :
+    toCoendObj F a = toCoendObj F b := by
+  rcases a with ⟨ca, xa⟩
+  rcases b with ⟨cb, xb⟩
+  rcases g with ⟨g, hg⟩
+  change WalkingMultispan.Hom ca cb at g
   cases g with
-  | id => rfl
-  | fst f => rfl
-  | snd f => exact Quot.sound (Types.coendRel.mk f.hom y)
-
-theorem phi_hom (a b : (OMA.S_mo_282403.diagram F).Elements) (g : a ⟶ b) : phi F a = phi F b := by
-  obtain ⟨g, hg⟩ := g
-  have := phi_map F a.1 b.1 g a.2
-  rw [hg] at this
-  exact this
-
-theorem phi_zig (a b : (OMA.S_mo_282403.diagram F).Elements) (h : Zigzag a b) : phi F a = phi F b := by
-  induction h with
-  | refl => rfl
-  | tail _ hbc ih =>
-    rcases hbc with ⟨⟨g⟩⟩ | ⟨⟨g⟩⟩
-    · exact ih.trans (phi_hom F _ _ g)
-    · exact ih.trans (phi_hom F _ _ g).symm
-
-noncomputable def fwd : ConnectedComponents (OMA.S_mo_282403.diagram F).Elements → Types.coend F :=
-  Quotient.lift (phi F) (fun a b h => phi_zig F a b h)
-
-noncomputable def bwd : Types.coend F → ConnectedComponents (OMA.S_mo_282403.diagram F).Elements :=
-  Quot.lift (fun p => CategoryTheory.ConnectedComponents.mk (OMA.S_mo_282403.diagonal F p.1 p.2)) (by
-    intro p q h
-    cases h with
-    | @mk j j' f x =>
-      have h1 := Quotient.sound (s := Zigzag.setoid (OMA.S_mo_282403.diagram F).Elements)
-        (Zigzag.of_hom (CategoryOfElements.homMk
-          (⟨WalkingMultispan.left (Arrow.mk f), x⟩ : (OMA.S_mo_282403.diagram F).Elements)
-          (OMA.S_mo_282403.diagonal F j ((F.map f.op).app j x))
-          (by exact WalkingMultispan.Hom.fst (J := multispanShapeCoend J) (Arrow.mk f)) (by rfl)))
-      have h2 := Quotient.sound (s := Zigzag.setoid (OMA.S_mo_282403.diagram F).Elements)
-        (Zigzag.of_hom (CategoryOfElements.homMk
-          (⟨WalkingMultispan.left (Arrow.mk f), x⟩ : (OMA.S_mo_282403.diagram F).Elements)
-          (OMA.S_mo_282403.diagonal F j' ((F.obj (op j')).map f x))
-          (by exact WalkingMultispan.Hom.snd (J := multispanShapeCoend J) (Arrow.mk f)) (by rfl)))
-      exact h1.symm.trans h2)
-
-theorem aux : ∃ e : CategoryTheory.ConnectedComponents (OMA.S_mo_282403.diagram F).Elements ≃ Types.coend F,
-      ∀ (j : J) (x : (F.obj (op j)).obj j),
-        e (CategoryTheory.ConnectedComponents.mk (OMA.S_mo_282403.diagonal F j x)) = Types.coend.ι F j x := by
-  refine ⟨⟨fwd F, bwd F, ?_, ?_⟩, ?_⟩
-  · intro c
-    induction c using Quotient.inductionOn with
-    | h a =>
-      obtain ⟨a1, a2⟩ := a
-      cases a1 with
-      | right j => rfl
-      | left f =>
-        exact (Quotient.sound (Zigzag.of_hom (CategoryOfElements.homMk ⟨_, a2⟩ _ (WalkingMultispan.Hom.fst f) (by rfl)))).symm
-  · intro c
-    induction c using Quot.inductionOn with
-    | h p => obtain ⟨j, x⟩ := p; rfl
-  · intro j x
+  | id _ =>
+    obtain rfl : xb = (diagram F).map (WalkingMultispan.Hom.id ca) xa := hg.symm
+    simp [diagram]
+  | fst f =>
+    obtain rfl : xb = (diagram F).map (WalkingMultispan.Hom.fst f) xa := hg.symm
     rfl
+  | snd f =>
+    obtain rfl : xb = (diagram F).map (WalkingMultispan.Hom.snd f) xa := hg.symm
+    exact ConcreteCategory.congr_hom (Types.coend.condition f.hom) xa
 
-end OMA.W265
+private def toCoendFunctor : (diagram F).Elements ⥤ Discrete (Types.coend F) where
+  obj x := Discrete.mk (toCoendObj F x)
+  map g := Discrete.eqToHom (toCoendObj_map F g)
 
-theorem OMA.solution : type_of% @OMA.S_mo_282403.main := OMA.W265.aux
+private def toCoend :
+    CategoryTheory.ConnectedComponents (diagram F).Elements → Types.coend F :=
+  CategoryTheory.ConnectedComponents.liftFunctor _ (toCoendFunctor F)
+
+private def ofCoend :
+    Types.coend F → CategoryTheory.ConnectedComponents (diagram F).Elements :=
+  Quot.lift (fun ⟨j, x⟩ => CategoryTheory.ConnectedComponents.mk (diagonal F j x)) fun _ _ h => by
+    cases h with
+    | mk f x =>
+      apply Quotient.sound
+      let a : (diagram F).Elements := ⟨.left (Arrow.mk f), x⟩
+      let h₁ : a.1 ⟶ (diagonal F _ ((F.map f.op).app _ x)).1 :=
+        WalkingMultispan.Hom.fst (J := multispanShapeCoend _) (Arrow.mk f)
+      let h₂ : a.1 ⟶ (diagonal F _ ((F.obj _).map f x)).1 :=
+        WalkingMultispan.Hom.snd (J := multispanShapeCoend _) (Arrow.mk f)
+      let g₁ : a ⟶ diagonal F _ ((F.map f.op).app _ x) := ⟨h₁, rfl⟩
+      let g₂ : a ⟶ diagonal F _ ((F.obj _).map f x) := ⟨h₂, rfl⟩
+      exact Zigzag.of_inv_hom g₁ g₂
+
+private def coendEquiv :
+    CategoryTheory.ConnectedComponents (diagram F).Elements ≃ Types.coend F where
+  toFun := toCoend F
+  invFun := ofCoend F
+  left_inv z := by
+    induction z using Quotient.inductionOn' with
+    | h a =>
+      rcases a with ⟨c | c, x⟩
+      · change CategoryTheory.ConnectedComponents.mk (diagonal F c.left _) =
+          CategoryTheory.ConnectedComponents.mk ⟨.left c, x⟩
+        apply Quotient.sound
+        exact Zigzag.of_inv ⟨WalkingMultispan.Hom.fst c, rfl⟩
+      · rfl
+  right_inv y := by
+    induction y using Quot.ind with
+    | _ p =>
+      rcases p with ⟨j, x⟩
+      rfl
+
+end
+
+end OMA.S_mo_282403
+
+theorem OMA.solution : type_of% @OMA.S_mo_282403.main := by
+  intro J _ F
+  refine ⟨OMA.S_mo_282403.coendEquiv F, fun j x => rfl⟩

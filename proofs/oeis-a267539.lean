@@ -49,13 +49,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267539.main := by
     rw [e]
     ext n
     simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_one, coeff_mk]
-    rcases n with _ | _ | _ | _ | _ | n
-    · simp [show a 0 = 1 by decide]
-    · simp [show a 0 = 1 by decide, show a 1 = 3 by decide]
-    · simp [show a 0 = 1 by decide, show a 1 = 3 by decide, show a 2 = 6 by decide]
-    · simp [show a 1 = 3 by decide, show a 2 = 6 by decide, show a 3 = 12 by decide]
-    · simp [show a 2 = 6 by decide, show a 3 = 12 by decide, show a 4 = 25 by decide]
-    · simp [R n]
+    obtain ⟨v0, v1, v2, v3, v4⟩ : a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 6 ∧ a 3 = 12 ∧ a 4 = 25 := by decide
+    rcases n with _ | _ | _ | _ | _ | n <;> simp [v0, v1, v2, v3, v4, R]
   · have := H n
     unfold A198274
     omega

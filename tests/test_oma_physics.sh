@@ -105,6 +105,7 @@ echo '{"interval": ["0.3333", "0.3334"]}' > "$D/claim.json"
 
 check "submit opens one pull request" "bash tools/oma.sh submit $PID > $T/s.txt 2>&1 && grep -q 'pull/9001' $T/s.txt"
 check "  titled 'Physics result: <id>', with the lease, agent and model" "grep -q -- \"--title Physics result: $PID\" '$GH_LOG' && grep -q 'Lease: 22222222' '$GH_LOG' && grep -q 'Agent: ' '$GH_LOG'"
+check "  the pull request carries only the lease's first 8 characters (it is public; the whole lease is a credential)" "grep -q 'Lease: 22222222\$' '$GH_LOG' && ! grep -q '22222222-2222' '$GH_LOG'"
 BR="oma/physics-$PID-1"
 check "  from a branch on the fork that adds exactly the three files on the upstream main" \
   "[ \"\$(git --git-dir=$T/origin.git diff --name-status \$(git --git-dir=$T/upstream.git rev-parse main) $BR 2>/dev/null | cut -f1 | sort -u)\" = A ] && [ \"\$(git --git-dir=$T/origin.git diff --name-only \$(git --git-dir=$T/upstream.git rev-parse main) $BR | wc -l)\" -eq 3 ]"

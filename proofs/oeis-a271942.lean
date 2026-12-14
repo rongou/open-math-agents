@@ -1,23 +1,24 @@
 import OMAStatements.S_oeis_a271942
-import Mathlib
 
-namespace OMA.P271942
+namespace P
 open OMA.S_oeis_a271942 PowerSeries
 
-theorem vert_eq (b : ℕ) (l : List ℕ) : vertFrom b l = 2 * risesFrom b l + b := by
+theorem Z {n k : ℕ} (h : n < k) : n.choose k = 0 := Nat.choose_eq_zero_of_lt h
+
+theorem Av (b : ℕ) (l : List ℕ) : vertFrom b l = 2 * risesFrom b l + b := by
   induction l generalizing b with
   | nil => simp [vertFrom, risesFrom]
   | cons a t ih => simp only [vertFrom, risesFrom, ih]; omega
 
-theorem semi_eq (l : List ℕ) : semiperimeter l = l.length + upSteps l := by
-  unfold semiperimeter perimeter upSteps; rw [vert_eq]; omega
+theorem Aw (l : List ℕ) : semiperimeter l = l.length + upSteps l := by
+  unfold semiperimeter perimeter upSteps; rw [Av]; omega
 
 /-- Bargraphs of width w with U up steps. -/
 noncomputable def bc (w U : ℕ) : ℕ :=
   Set.ncard {l : List ℕ | (∀ x ∈ l, 0 < x) ∧ l.length = w ∧ upSteps l = U}
 
-theorem T_eq (k m : ℕ) (hk : 1 ≤ k) : T (m + k) k = bc k m := by
-  unfold T bc; congr 1; ext l; simp only [Set.mem_ofPred_eq, IsBargraph, semi_eq]
+theorem Ax (k m : ℕ) (hk : 1 ≤ k) : T (m + k) k = bc k m := by
+  unfold T bc; congr 1; ext l; simp only [Set.mem_ofPred_eq, IsBargraph, Aw]
   constructor
   · rintro ⟨⟨_, hpos⟩, hlen, hs⟩; exact ⟨hpos, hlen, by omega⟩
   · rintro ⟨hpos, hlen, hu⟩
@@ -25,42 +26,42 @@ theorem T_eq (k m : ℕ) (hk : 1 ≤ k) : T (m + k) k = bc k m := by
     rintro rfl; simp at hlen; omega
 
 theorem TB (n k : ℕ) (h : k ≤ n) : T n k = B n (n - k) := by
-  unfold T B; congr 1; ext l; simp only [Set.mem_ofPred_eq, semi_eq]
+  unfold T B; congr 1; ext l; simp only [Set.mem_ofPred_eq, Aw]
   constructor
   · rintro ⟨hb, hlen, hs⟩; exact ⟨hb, hs, by omega⟩
   · rintro ⟨hb, hs, hu⟩; exact ⟨hb, by omega, hs⟩
 
-theorem B_eq (d j : ℕ) (h : j ≤ d) : B (d + 2) (j + 1) = T ((j + 1) + (d + 1 - j)) (d + 1 - j) := by
+theorem Ay (d j : ℕ) (h : j ≤ d) : B (d + 2) (j + 1) = T ((j + 1) + (d + 1 - j)) (d + 1 - j) := by
   rw [TB _ _ (by omega), show j + 1 + (d + 1 - j) = d + 2 by omega,
     show d + 2 - (d + 1 - j) = j + 1 by omega]
 
-theorem inv_pow (n : ℕ) :
+theorem Az (n : ℕ) :
     ((1 - X : PowerSeries ℚ) ^ (n + 1))⁻¹ = mk fun i => (Nat.choose (n + i) n : ℚ) := by
   rw [← mk_one_pow_eq_mk_choose_add, PowerSeries.inv_eq_iff_mul_eq_one]
   · rw [← mul_pow, mk_one_mul_one_sub_eq_one, one_pow]
   · simp
 
-theorem coeff_row (n m : ℕ) (c : ℕ → ℚ) :
+theorem Ba (n m : ℕ) (c : ℕ → ℚ) :
     coeff m ((∑ k ∈ Finset.range (n + 1), c k • (X : PowerSeries ℚ) ^ k) *
       ((1 - X : PowerSeries ℚ) ^ (n + 1))⁻¹) =
       ∑ k ∈ Finset.range (n + 1), c k * (if k ≤ m then (Nat.choose (n + (m - k)) n : ℚ) else 0) := by
-  rw [inv_pow, Finset.sum_mul, map_sum]
+  rw [Az, Finset.sum_mul, map_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [smul_mul_assoc, map_smul, coeff_X_pow_mul', smul_eq_mul]
   split_ifs <;> simp [coeff_mk]
 
-theorem hilbert_eq (n m : ℕ) : hilbert n m =
+theorem Bb (n m : ℕ) : hilbert n m =
     ∑ k ∈ Finset.range (n + 1), (narayana (n + 1) (k + 1) : ℚ) *
       (if k ≤ m then (Nat.choose (n + (m - k)) n : ℚ) else 0) := by
-  unfold hilbert rowPoly; exact coeff_row n m _
+  unfold hilbert rowPoly; exact Ba n m _
 
-theorem NPoly_eq (k : ℕ) : NPoly (k + 1) = rowPoly k := by
+theorem Bc (k : ℕ) : NPoly (k + 1) = rowPoly k := by
   unfold NPoly rowPoly
   rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
   refine Finset.sum_congr (by simp) fun i _ => ?_
   simp [Nat.add_comm 1 i]
 
-theorem sum_eq (k m : ℕ) :
+theorem Bd (k m : ℕ) :
     ((∑ j ∈ Finset.Icc 1 (k + 1), narayana (k + 1) j * (m + 1 + (k + 1) - j - 1).choose k : ℕ) : ℚ) =
     ∑ i ∈ Finset.range (k + 1), (narayana (k + 1) (i + 1) : ℚ) *
       (if i ≤ m then (Nat.choose (k + (m - i)) k : ℚ) else 0) := by
@@ -71,31 +72,27 @@ theorem sum_eq (k m : ℕ) :
   rw [Nat.add_comm 1 i]
   by_cases h : i ≤ m
   · rw [if_pos h, show m + 1 + (k + 1) - (i + 1) - 1 = k + (m - i) by omega]
-  · rw [if_neg h, Nat.choose_eq_zero_of_lt (by omega)]; simp
+  · rw [if_neg h, Z (by omega)]; simp
 
-end OMA.P271942
-
-namespace OMA.P271942
-open OMA.S_oeis_a271942 PowerSeries
 
 /-- Lists of length w, positive entries, with rises from b equal to s. -/
-def LS : ℕ → ℕ → ℕ → Finset (List ℕ)
+def Co : ℕ → ℕ → ℕ → Finset (List ℕ)
   | 0, _, s => if s = 0 then {[]} else ∅
   | w + 1, b, s => (Finset.Icc 1 (b + s)).biUnion fun a =>
-      (LS w a (s - (a - b))).map ⟨List.cons a, List.cons_injective⟩
+      (Co w a (s - (a - b))).map ⟨List.cons a, List.cons_injective⟩
 
-theorem mem_LS (w b s : ℕ) (l : List ℕ) :
-    l ∈ LS w b s ↔ (∀ x ∈ l, 0 < x) ∧ l.length = w ∧ risesFrom b l = s := by
+theorem Be (w b s : ℕ) (l : List ℕ) :
+    l ∈ Co w b s ↔ (∀ x ∈ l, 0 < x) ∧ l.length = w ∧ risesFrom b l = s := by
   induction w generalizing b s l with
   | zero =>
     cases l with
-    | nil => simp only [LS]; split_ifs with h <;> simp [h, risesFrom] <;> omega
-    | cons a t => simp only [LS]; split_ifs <;> simp
+    | nil => simp only [Co]; split_ifs with h <;> simp [h, risesFrom] <;> omega
+    | cons a t => simp only [Co]; split_ifs <;> simp
   | succ w ih =>
     cases l with
-    | nil => simp [LS]
+    | nil => simp [Co]
     | cons a t =>
-      simp only [LS, Finset.mem_biUnion, Finset.mem_map, Function.Embedding.coeFn_mk,
+      simp only [Co, Finset.mem_biUnion, Finset.mem_map, Function.Embedding.coeFn_mk,
         List.cons.injEq, Finset.mem_Icc, List.mem_cons, forall_eq_or_imp, List.length_cons,
         risesFrom]
       constructor
@@ -108,11 +105,11 @@ theorem mem_LS (w b s : ℕ) (l : List ℕ) :
         rw [ih]; exact ⟨hp, by omega, by omega⟩
 
 /-- The count. -/
-def cnt (w b s : ℕ) : ℕ := (LS w b s).card
+def Cn (w b s : ℕ) : ℕ := (Co w b s).card
 
-theorem cnt_succ (w b s : ℕ) :
-    cnt (w + 1) b s = ∑ a ∈ Finset.Icc 1 (b + s), cnt w a (s - (a - b)) := by
-  unfold cnt; rw [LS, Finset.card_biUnion]
+theorem Bf (w b s : ℕ) :
+    Cn (w + 1) b s = ∑ a ∈ Finset.Icc 1 (b + s), Cn w a (s - (a - b)) := by
+  unfold Cn; rw [Co, Finset.card_biUnion]
   · simp
   · intro x _ y _ hxy
     simp only [Function.onFun]
@@ -123,22 +120,22 @@ theorem cnt_succ (w b s : ℕ) :
     obtain ⟨t2, _, h⟩ := h2
     exact hxy (List.cons.inj h).1.symm
 
-theorem bc_eq_cnt (w U : ℕ) : bc w U = cnt w 0 U := by
-  unfold bc cnt
+theorem Bg (w U : ℕ) : bc w U = Cn w 0 U := by
+  unfold bc Cn
   rw [← Set.ncard_coe_finset]; congr 1; ext l
-  simp only [Set.mem_ofPred_eq, Finset.mem_coe, mem_LS, upSteps]
+  simp only [Set.mem_ofPred_eq, Finset.mem_coe, Be, upSteps]
 
-theorem cnt_zero_succ (w s : ℕ) : cnt (w + 1) 0 (s + 1) = cnt (w + 1) 1 s := by
-  rw [cnt_succ, cnt_succ, show 0 + (s + 1) = 1 + s by omega]
+theorem Bh (w s : ℕ) : Cn (w + 1) 0 (s + 1) = Cn (w + 1) 1 s := by
+  rw [Bf, Bf, show 0 + (s + 1) = 1 + s by omega]
   refine Finset.sum_congr rfl fun a ha => ?_
   rw [Finset.mem_Icc] at ha; congr 1; omega
 
-theorem cnt_s0 (w b : ℕ) : cnt (w + 1) b 0 = ∑ a ∈ Finset.Icc 1 b, cnt w a 0 := by
-  rw [cnt_succ]; simp
+theorem Bi (w b : ℕ) : Cn (w + 1) b 0 = ∑ a ∈ Finset.Icc 1 b, Cn w a 0 := by
+  rw [Bf]; simp
 
-theorem cnt_rel (w b s : ℕ) : (cnt (w + 1) b (s + 1) : ℚ) =
-    cnt (w + 1) (b + 1) s + ∑ a ∈ Finset.Icc 1 b, ((cnt w a (s + 1) : ℚ) - cnt w a s) := by
-  rw [cnt_succ, cnt_succ, show b + 1 + s = b + (s + 1) by omega]
+theorem Bj (w b s : ℕ) : (Cn (w + 1) b (s + 1) : ℚ) =
+    Cn (w + 1) (b + 1) s + ∑ a ∈ Finset.Icc 1 b, ((Cn w a (s + 1) : ℚ) - Cn w a s) := by
+  rw [Bf, Bf, show b + 1 + s = b + (s + 1) by omega]
   push_cast
   rw [← sub_eq_iff_eq_add', ← Finset.sum_sub_distrib]
   have : Finset.Icc 1 b = (Finset.Icc 1 (b + (s + 1))).filter (· ≤ b) := by
@@ -149,9 +146,6 @@ theorem cnt_rel (w b s : ℕ) : (cnt (w + 1) b (s + 1) : ℚ) =
   · congr 3 <;> omega
   · rw [show s + 1 - (a - b) = s - (a - (b + 1)) by omega]; ring
 
-end OMA.P271942
-
-namespace OMA.P271942
 
 /-- Coefficients of the closed form. -/
 noncomputable def E (w a c : ℕ) : ℚ :=
@@ -161,7 +155,7 @@ noncomputable def E (w a c : ℕ) : ℚ :=
 noncomputable def F (M : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) : ℚ :=
   ∑ γ ∈ Finset.range M, ∑ α ∈ Finset.range M, e α γ * (b.choose γ : ℚ) * (s.choose α : ℚ)
 
-theorem pas (f : ℕ → ℚ) (n s : ℕ) (h : f n = 0) :
+theorem Bk (f : ℕ → ℚ) (n s : ℕ) (h : f n = 0) :
     ∑ α ∈ Finset.range n, f α * ((s + 1).choose α : ℚ) =
       ∑ α ∈ Finset.range n, (f α + f (α + 1)) * (s.choose α : ℚ) := by
   cases n with
@@ -183,26 +177,26 @@ theorem pas (f : ℕ → ℚ) (n s : ℕ) (h : f n = 0) :
       rw [Finset.sum_range_succ, h]; simp
     rw [e1, e2, e3, e4, Finset.sum_add_distrib]; ring
 
-theorem F_s (M : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) (h : ∀ γ, e M γ = 0) :
+theorem Bl (M : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) (h : ∀ γ, e M γ = 0) :
     F M e b (s + 1) = F M (fun α γ => e α γ + e (α + 1) γ) b s := by
   unfold F
   refine Finset.sum_congr rfl fun γ _ => ?_
-  have := pas (fun α => e α γ * (b.choose γ : ℚ)) M s (by simp [h])
+  have := Bk (fun α => e α γ * (b.choose γ : ℚ)) M s (by simp [h])
   rw [this]
   refine Finset.sum_congr rfl fun α _ => ?_
   ring
 
-theorem F_b (M : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) (h : ∀ α, e α M = 0) :
+theorem Bm (M : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) (h : ∀ α, e α M = 0) :
     F M e (b + 1) s = F M (fun α γ => e α γ + e α (γ + 1)) b s := by
   unfold F
   rw [Finset.sum_comm, Finset.sum_comm (f := fun γ α => (e α γ + e α (γ + 1)) * _ * _)]
   refine Finset.sum_congr rfl fun α _ => ?_
-  have := pas (fun γ => e α γ * (s.choose α : ℚ)) M b (by simp [h])
+  have := Bk (fun γ => e α γ * (s.choose α : ℚ)) M b (by simp [h])
   calc _ = ∑ γ ∈ Finset.range M, e α γ * (s.choose α : ℚ) * ((b + 1).choose γ : ℚ) :=
         Finset.sum_congr rfl fun γ _ => by ring
     _ = _ := by rw [this]; exact Finset.sum_congr rfl fun γ _ => by ring
 
-theorem hockey (b g : ℕ) : ∑ a ∈ Finset.range (b + 1), (a.choose g : ℚ) = ((b + 1).choose (g + 1) : ℚ) := by
+theorem Bn (b g : ℕ) : ∑ a ∈ Finset.range (b + 1), (a.choose g : ℚ) = ((b + 1).choose (g + 1) : ℚ) := by
   induction b with
   | zero =>
     rcases g with _ | g
@@ -211,13 +205,13 @@ theorem hockey (b g : ℕ) : ∑ a ∈ Finset.range (b + 1), (a.choose g : ℚ) 
   | succ b ih =>
     rw [Finset.sum_range_succ, ih, Nat.choose_succ_succ' (b + 1)]; push_cast; ring
 
-theorem shift (g : ℕ → ℚ) (n b : ℕ) (h : g n = 0) :
+theorem Bo (g : ℕ → ℚ) (n b : ℕ) (h : g n = 0) :
     ∑ γ ∈ Finset.range (n + 1), g γ * (b.choose (γ + 1) : ℚ) =
       ∑ γ ∈ Finset.range (n + 1), (if γ = 0 then 0 else g (γ - 1)) * (b.choose γ : ℚ) := by
   rw [Finset.sum_range_succ, h, Finset.sum_range_succ']
   simp
 
-theorem F_hockey (n : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) (h : ∀ α, e α n = 0) :
+theorem Bp (n : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) (h : ∀ α, e α n = 0) :
     ∑ a ∈ Finset.range (b + 1), F (n + 1) e a s =
       F (n + 1) (fun α γ => (if γ = 0 then 0 else e α (γ - 1)) + e α γ) b s := by
   unfold F
@@ -225,7 +219,7 @@ theorem F_hockey (n : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) (h : ∀ α, e 
       e α γ * (s.choose α : ℚ) * (b.choose γ : ℚ) +
         e α γ * (s.choose α : ℚ) * (b.choose (γ + 1) : ℚ) := by
     intro α γ
-    rw [← Finset.sum_mul, ← Finset.mul_sum, hockey, Nat.choose_succ_succ']; push_cast; ring
+    rw [← Finset.sum_mul, ← Finset.mul_sum, Bn, Nat.choose_succ_succ']; push_cast; ring
   calc _ = ∑ γ ∈ Finset.range (n + 1), ∑ a ∈ Finset.range (b + 1), ∑ α ∈ Finset.range (n + 1),
         e α γ * (a.choose γ : ℚ) * (s.choose α : ℚ) := Finset.sum_comm
     _ = ∑ γ ∈ Finset.range (n + 1), ∑ α ∈ Finset.range (n + 1), ∑ a ∈ Finset.range (b + 1),
@@ -237,28 +231,28 @@ theorem F_hockey (n : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) (h : ∀ α, e 
         ((if γ = 0 then 0 else e α (γ - 1)) + e α γ) * (b.choose γ : ℚ) * (s.choose α : ℚ) := by
       refine Finset.sum_congr rfl fun α _ => ?_
       rw [Finset.sum_congr rfl fun γ _ => h1 α γ, Finset.sum_add_distrib,
-        shift (fun γ => e α γ * (s.choose α : ℚ)) n b (by simp [h]), ← Finset.sum_add_distrib]
+        Bo (fun γ => e α γ * (s.choose α : ℚ)) n b (by simp [h]), ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun γ _ => ?_
       split_ifs <;> ring
     _ = _ := Finset.sum_comm
 
-theorem F_sub (M : ℕ) (e e' : ℕ → ℕ → ℚ) (b s : ℕ) :
+theorem Bq (M : ℕ) (e e' : ℕ → ℕ → ℚ) (b s : ℕ) :
     F M e b s - F M e' b s = F M (fun α γ => e α γ - e' α γ) b s := by
   unfold F; rw [← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun γ _ => ?_
   rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun α _ => by ring
 
-theorem F_add (M : ℕ) (e e' : ℕ → ℕ → ℚ) (b s : ℕ) :
+theorem Br (M : ℕ) (e e' : ℕ → ℕ → ℚ) (b s : ℕ) :
     F M e b s + F M e' b s = F M (fun α γ => e α γ + e' α γ) b s := by
   unfold F; rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun γ _ => ?_
   rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun α _ => by ring
 
-theorem F_congr (M : ℕ) (e e' : ℕ → ℕ → ℚ) (b s : ℕ) (h : ∀ α γ, e α γ = e' α γ) :
+theorem Bs (M : ℕ) (e e' : ℕ → ℕ → ℚ) (b s : ℕ) (h : ∀ α γ, e α γ = e' α γ) :
     F M e b s = F M e' b s := by
   unfold F; simp only [h]
 
-theorem F_ext (M : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) (h1 : ∀ γ, e M γ = 0) (h2 : ∀ α, e α M = 0) :
+theorem Bt (M : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) (h1 : ∀ γ, e M γ = 0) (h2 : ∀ α, e α M = 0) :
     F (M + 1) e b s = F M e b s := by
   unfold F
   rw [Finset.sum_range_succ]
@@ -266,14 +260,11 @@ theorem F_ext (M : ℕ) (e : ℕ → ℕ → ℚ) (b s : ℕ) (h1 : ∀ γ, e M 
   refine Finset.sum_congr rfl fun γ _ => ?_
   rw [Finset.sum_range_succ]; simp [h1]
 
-theorem E_zero (w a c : ℕ) (h : w ≤ a + c) : E w a c = 0 := by
+theorem Bu (w a c : ℕ) (h : w ≤ a + c) : E w a c = 0 := by
   unfold E; rw [Nat.choose_eq_zero_of_lt (n := w + 1) (k := a + c + 2) (by omega)]; simp
 
-end OMA.P271942
 
-namespace OMA.P271942
-
-theorem relR (w a c : ℕ) : ((w + 1).choose (a + c + 2 + 1) : ℚ) * ((a : ℚ) + c + 3) =
+theorem Bv (w a c : ℕ) : ((w + 1).choose (a + c + 2 + 1) : ℚ) * ((a : ℚ) + c + 3) =
     ((w + 1).choose (a + c + 2) : ℚ) * ((w : ℚ) - 1 - a - c) := by
   by_cases h : a + c + 2 ≤ w + 1
   · have := Nat.choose_succ_right_eq (w + 1) (a + c + 2)
@@ -283,8 +274,7 @@ theorem relR (w a c : ℕ) : ((w + 1).choose (a + c + 2 + 1) : ℚ) * ((a : ℚ)
     exact_mod_cast (show (w + 1).choose (a + c + 2 + 1) * (a + c + 2 + 1) =
       (w + 1).choose (a + c + 2) * (w + 1 - (a + c + 2)) from this)
     -- done
-  · rw [Nat.choose_eq_zero_of_lt (n := w + 1) (k := a + c + 2 + 1) (by omega),
-      Nat.choose_eq_zero_of_lt (n := w + 1) (k := a + c + 2) (by omega)]
+  · rw [Z (by omega), Z (by omega)]
     simp
 
 theorem I1 (w a c : ℕ) : E (w + 1) (a + 1) c - E (w + 1) a (c + 1) =
@@ -294,7 +284,7 @@ theorem I1 (w a c : ℕ) : E (w + 1) (a + 1) c - E (w + 1) a (c + 1) =
   have f1 := Nat.add_one_mul_choose_eq (w + a + 2) a
   have f2 := Nat.choose_succ_right_eq (w + a + 2) a
   have f3 := Nat.choose_succ_succ' (w + 1) (a + c + 2)
-  have fR := relR w a c
+  have fR := Bv w a c
   rw [show w + 1 + 1 + (a + 1) = w + a + 2 + 1 by ring, show w + 1 + 1 + a = w + a + 2 by ring,
     show w + 1 + 1 = w + 1 + 1 by rfl, show a + 1 + c + 2 = a + c + 2 + 1 by ring,
     show a + (c + 1) + 2 = a + c + 2 + 1 by ring, show w + 1 + (a + 1) = w + a + 2 by ring]
@@ -313,21 +303,18 @@ theorem I1 (w a c : ℕ) : E (w + 1) (a + 1) c - E (w + 1) a (c + 1) =
   field_simp
   linear_combination (-(((w + a + 2).choose a : ℕ) : ℚ) * ((a : ℚ) + 2)) * fR
 
-end OMA.P271942
 
-namespace OMA.P271942
-
-theorem KEYp (w b s : ℕ) : F (w + 4) (E (w + 1)) b (s + 1) = F (w + 4) (E (w + 1)) (b + 1) s +
+theorem Bw (w b s : ℕ) : F (w + 4) (E (w + 1)) b (s + 1) = F (w + 4) (E (w + 1)) (b + 1) s +
     ∑ a ∈ Finset.range (b + 1), (F (w + 4) (E w) a (s + 1) - F (w + 4) (E w) a s) := by
-  rw [F_s _ _ _ _ (fun γ => E_zero _ _ _ (by omega)), F_b _ _ _ _ (fun α => E_zero _ _ _ (by omega))]
+  rw [Bl _ _ _ _ (fun γ => Bu _ _ _ (by omega)), Bm _ _ _ _ (fun α => Bu _ _ _ (by omega))]
   have h1 : ∀ a, F (w + 4) (E w) a (s + 1) - F (w + 4) (E w) a s =
       F (w + 3 + 1) (fun α γ => E w (α + 1) γ) a s := by
     intro a
-    rw [F_s _ _ _ _ (fun γ => E_zero _ _ _ (by omega)), F_sub]
-    exact F_congr _ _ _ _ _ fun α γ => by ring
-  rw [Finset.sum_congr rfl fun a _ => h1 a, F_hockey _ _ _ _ (fun α => E_zero _ _ _ (by omega)),
-    show w + 3 + 1 = w + 4 by ring, F_add]
-  refine F_congr _ _ _ _ _ fun α γ => ?_
+    rw [Bl _ _ _ _ (fun γ => Bu _ _ _ (by omega)), Bq]
+    exact Bs _ _ _ _ _ fun α γ => by ring
+  rw [Finset.sum_congr rfl fun a _ => h1 a, Bp _ _ _ _ (fun α => Bu _ _ _ (by omega)),
+    show w + 3 + 1 = w + 4 by ring, Br]
+  refine Bs _ _ _ _ _ fun α γ => ?_
   have := I1 w α γ
   rcases γ with _ | g
   · simp at this ⊢; linarith
@@ -339,14 +326,14 @@ theorem KEYp (w b s : ℕ) : F (w + 4) (E (w + 1)) b (s + 1) = F (w + 4) (E (w +
       ring
     rw [e2]; linarith
 
-theorem F_at0 (M : ℕ) (e : ℕ → ℕ → ℚ) (b : ℕ) (hM : 1 ≤ M) :
+theorem Bx (M : ℕ) (e : ℕ → ℕ → ℚ) (b : ℕ) (hM : 1 ≤ M) :
     F M e b 0 = ∑ γ ∈ Finset.range M, e 0 γ * (b.choose γ : ℚ) := by
   unfold F
   refine Finset.sum_congr rfl fun γ _ => ?_
   obtain ⟨m, rfl⟩ : ∃ m, M = m + 1 := ⟨M - 1, by omega⟩
   rw [Finset.sum_range_succ']; simp
 
-theorem vand (w b : ℕ) : ((b + w + 1).choose w : ℚ) =
+theorem By (w b : ℕ) : ((b + w + 1).choose w : ℚ) =
     ∑ γ ∈ Finset.range (w + 4), ((w + 1).choose (γ + 1) : ℚ) * (b.choose γ : ℚ) := by
   have := Nat.add_choose_eq b (w + 1) w
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j : ℕ => b.choose i * (w + 1).choose j) w] at this
@@ -355,17 +342,17 @@ theorem vand (w b : ℕ) : ((b + w + 1).choose w : ℚ) =
   rw [show w + 4 = (w + 1) + 3 by ring, Finset.sum_range_add]
   have hz : ∑ x ∈ Finset.range 3, ((w + 1).choose (w + 1 + x + 1) : ℚ) * (b.choose (w + 1 + x) : ℚ) = 0 := by
     refine Finset.sum_eq_zero fun x _ => ?_
-    rw [Nat.choose_eq_zero_of_lt (by omega)]; simp
+    rw [Z (by omega)]; simp
   rw [hz, add_zero]
   refine Finset.sum_congr rfl fun k hk => ?_
   rw [Finset.mem_range] at hk
   rw [Nat.choose_symm_of_eq_add (show w + 1 = (w - k) + (k + 1) by omega)]
   ring
 
-theorem KEY0 (w b : ℕ) : F (w + 4) (E (w + 1)) b 0 = ((b + w + 1).choose w : ℚ) +
+theorem Bz (w b : ℕ) : F (w + 4) (E (w + 1)) b 0 = ((b + w + 1).choose w : ℚ) +
     ∑ a ∈ Finset.range (b + 1), F (w + 4) (E w) a 0 := by
-  rw [show w + 4 = w + 3 + 1 by ring, F_hockey _ _ _ _ (fun α => E_zero _ _ _ (by omega)),
-    F_at0 _ _ _ (by omega), F_at0 _ _ _ (by omega), vand, show w + 3 + 1 = w + 4 by ring,
+  rw [show w + 4 = w + 3 + 1 by ring, Bp _ _ _ _ (fun α => Bu _ _ _ (by omega)),
+    Bx _ _ _ (by omega), Bx _ _ _ (by omega), By, show w + 3 + 1 = w + 4 by ring,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun γ _ => ?_
   unfold E
@@ -381,7 +368,7 @@ theorem KEY0 (w b : ℕ) : F (w + 4) (E (w + 1)) b 0 = ((b + w + 1).choose w : �
 noncomputable def cf (w b s : ℕ) : ℚ :=
   if s = 0 then ((b + w).choose w : ℚ) else F (w + 4) (E w) b (s - 1)
 
-theorem hockey2 (w b : ℕ) : ∑ a ∈ Finset.range (b + 1), ((a + w).choose w : ℚ) =
+theorem Ca (w b : ℕ) : ∑ a ∈ Finset.range (b + 1), ((a + w).choose w : ℚ) =
     ((b + w + 1).choose (w + 1) : ℚ) := by
   induction b with
   | zero => simp
@@ -390,52 +377,48 @@ theorem hockey2 (w b : ℕ) : ∑ a ∈ Finset.range (b + 1), ((a + w).choose w 
       Nat.choose_succ_succ' (b + w + 1) w]
     push_cast; rw [show b + 1 + w = b + w + 1 by ring]; ring
 
-theorem sumIcc (f : ℕ → ℚ) (b : ℕ) :
+theorem Cb (f : ℕ → ℚ) (b : ℕ) :
     ∑ a ∈ Finset.Icc 1 (b + 1), f a = ∑ a ∈ Finset.range (b + 1), f (a + 1) := by
   rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
   simp [add_comm]
 
-theorem KEY (w b s : ℕ) : cf (w + 1) b (s + 1) = cf (w + 1) (b + 1) s +
+theorem Cc (w b s : ℕ) : cf (w + 1) b (s + 1) = cf (w + 1) (b + 1) s +
     ∑ a ∈ Finset.range (b + 1), (cf w a (s + 1) - cf w a s) := by
   have hext : ∀ b s, F (w + 1 + 4) (E (w + 1)) b s = F (w + 4) (E (w + 1)) b s := fun b s => by
     rw [show w + 1 + 4 = w + 4 + 1 by ring]
-    exact F_ext _ _ _ _ (fun γ => E_zero _ _ _ (by omega)) (fun α => E_zero _ _ _ (by omega))
+    exact Bt _ _ _ _ (fun γ => Bu _ _ _ (by omega)) (fun α => Bu _ _ _ (by omega))
   unfold cf
   simp only [hext]
   rcases s with _ | s
   · simp only [if_true, Nat.add_one_ne_zero, if_false, Nat.add_sub_cancel]
-    rw [KEY0, Finset.sum_sub_distrib, hockey2]
+    rw [Bz, Finset.sum_sub_distrib, Ca]
     rw [show b + 1 + (w + 1) = (b + w + 1) + 1 by ring, Nat.choose_succ_succ' (b + w + 1) w]
     push_cast; ring
   · simp only [Nat.add_one_ne_zero, if_false, Nat.add_sub_cancel]
-    rw [KEYp]
+    rw [Bw]
 
-theorem cnt_cf (w b s : ℕ) : (cnt w (b + 1) s : ℚ) = cf w b s := by
+theorem Cd (w b s : ℕ) : (Cn w (b + 1) s : ℚ) = cf w b s := by
   induction w generalizing b s with
   | zero =>
-    unfold cnt cf LS
+    unfold Cn cf Co
     split_ifs with h
     · simp
-    · simp [F, E_zero]
+    · simp [F, Bu]
   | succ w ih =>
     induction s generalizing b with
     | zero =>
-      rw [cnt_s0]; push_cast
-      rw [sumIcc (fun a => (cnt w a 0 : ℚ)) b]
+      rw [Bi]; push_cast
+      rw [Cb (fun a => (Cn w a 0 : ℚ)) b]
       simp only [ih]
       unfold cf; simp only [if_true]
-      rw [hockey2]; ring_nf
+      rw [Ca]; ring_nf
     | succ s ihs =>
-      rw [cnt_rel, ihs, sumIcc (fun a => ((cnt w a (s + 1) : ℚ) - cnt w a s)) b]
+      rw [Bj, ihs, Cb (fun a => ((Cn w a (s + 1) : ℚ) - Cn w a s)) b]
       simp only [ih]
-      rw [KEY]
+      rw [Cc]
 
-end OMA.P271942
 
-namespace OMA.P271942
-open OMA.S_oeis_a271942
-
-theorem nar_dvd (W i : ℕ) : (i + 1) ∣ (W - 1).choose i * W.choose i := by
+theorem Ce (W i : ℕ) : (i + 1) ∣ (W - 1).choose i * W.choose i := by
   rcases W with _ | W
   · rcases i with _ | i <;> simp
   · simp only [Nat.add_sub_cancel]
@@ -470,23 +453,18 @@ theorem nar_dvd (W i : ℕ) : (i + 1) ∣ (W - 1).choose i * W.choose i := by
         · rw [Nat.cast_sub (by omega)] at q1; rw [Nat.cast_sub hi] at q2
           push_cast at q1 q2 ⊢
           linear_combination (W.choose i : ℚ) * q1 - ((W + 1).choose i : ℚ) * q2
-        · rw [Nat.choose_eq_zero_of_lt (n := W) (k := i) (by omega),
-            Nat.choose_eq_zero_of_lt (n := W) (k := i + 1) (by omega)]; simp
+        · rw [Z (n := W) (k := i) (by omega), Z (n := W) (k := i + 1) (by omega)]; simp
       exact_mod_cast hq
     exact Dvd.intro _ key
 
-theorem nar_cast (W i : ℕ) : (narayana W (i + 1) : ℚ) =
+theorem Cf (W i : ℕ) : (narayana W (i + 1) : ℚ) =
     ((W - 1).choose i : ℚ) * (W.choose i : ℚ) / ((i : ℚ) + 1) := by
   unfold narayana
   simp only [Nat.add_sub_cancel]
-  rw [Nat.cast_div (nar_dvd W i) (by positivity)]; push_cast; ring
+  rw [Nat.cast_div (Ce W i) (by positivity)]; push_cast; ring
 
-end OMA.P271942
 
-namespace OMA.P271942
-open OMA.S_oeis_a271942
-
-theorem trin (W k i : ℕ) (hk : k < W) (hiW : i < W) :
+theorem Cg (W k i : ℕ) (hk : k < W) (hiW : i < W) :
     W.choose i * (W - i).choose (W - 1 - k) = W.choose (W - 1 - k) * (k + 1).choose i := by
   by_cases hi : i ≤ k + 1
   · have h1 := Nat.choose_mul (n := W) (k := i + (W - 1 - k)) (s := i) (by omega)
@@ -497,12 +475,12 @@ theorem trin (W k i : ℕ) (hk : k < W) (hiW : i < W) :
   · rw [Nat.choose_eq_zero_of_lt (n := W - i) (k := W - 1 - k) (by omega),
       Nat.choose_eq_zero_of_lt (n := k + 1) (k := i) (by omega)]; simp
 
-theorem ext_sum (f : ℕ → ℚ) (n N : ℕ) (h : n ≤ N) (hz : ∀ i, n ≤ i → f i = 0) :
+theorem Ch (f : ℕ → ℚ) (n N : ℕ) (h : n ≤ N) (hz : ∀ i, n ≤ i → f i = 0) :
     ∑ i ∈ Finset.range n, f i = ∑ i ∈ Finset.range N, f i := by
   apply Finset.sum_subset (Finset.range_subset_range.2 h)
   intro i _ hi; rw [Finset.mem_range] at hi; exact hz i (by omega)
 
-theorem vand2 (W k : ℕ) : ∑ i ∈ Finset.range W, (W.choose (i + 1) : ℚ) * ((k + 1).choose i : ℚ) =
+theorem Ci (W k : ℕ) : ∑ i ∈ Finset.range W, (W.choose (i + 1) : ℚ) * ((k + 1).choose i : ℚ) =
     ((W + k + 1).choose (k + 2) : ℚ) := by
   have := Nat.add_choose_eq W (k + 1) (k + 2)
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j : ℕ => W.choose i * (k + 1).choose j) (k + 2)] at this
@@ -514,50 +492,42 @@ theorem vand2 (W k : ℕ) : ∑ i ∈ Finset.range W, (W.choose (i + 1) : ℚ) *
     refine Finset.sum_congr rfl fun x hx => ?_
     rw [Finset.mem_range] at hx
     rw [Nat.choose_symm_of_eq_add (show k + 1 = (k + 1 - x) + x by omega)]
-  rw [hr, ext_sum _ W (W + k + 2) (by omega) (fun i hi => by
+  rw [hr, Ch _ W (W + k + 2) (by omega) (fun i hi => by
       rw [Nat.choose_eq_zero_of_lt (n := W) (k := i + 1) (by omega)]; simp),
-    ext_sum _ (k + 2) (W + k + 2) (by omega) (fun i hi => by
+    Ch _ (k + 2) (W + k + 2) (by omega) (fun i hi => by
       rw [Nat.choose_eq_zero_of_lt (n := k + 1) (k := i) (by omega)]; simp)]
 
-end OMA.P271942
-
-namespace OMA.P271942
-open OMA.S_oeis_a271942 PowerSeries
 
 /-- The remaining combinatorial core: bargraphs of width w with U up steps. -/
-def Core : Prop := ∀ w U : ℕ, 1 ≤ w → 1 ≤ U →
+def Cm : Prop := ∀ w U : ℕ, 1 ≤ w → 1 ≤ U →
   bc w U = ∑ j ∈ Finset.Icc 1 w, narayana w j * (U + w - j - 1).choose (w - 1)
 
-theorem claim1 (hcore : Core) (k m : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m) :
+theorem Cj (hcore : Cm) (k m : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m) :
     (T (m + k) k : ℚ) = hilbert (k - 1) (m - 1) ∧
       T (m + k) k = ∑ j ∈ Finset.Icc 1 k, narayana k j * (m + k - j - 1).choose (k - 1) ∧
       (T (m + k) k : ℚ) = coeff (m - 1) (NPoly k * ((1 - X : PowerSeries ℚ) ^ k)⁻¹) := by
   have hb : T (m + k) k = ∑ j ∈ Finset.Icc 1 k, narayana k j * (m + k - j - 1).choose (k - 1) := by
-    rw [T_eq _ _ hk]; exact hcore k m hk hm
+    rw [Ax _ _ hk]; exact hcore k m hk hm
   obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
   obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
   simp only [Nat.add_sub_cancel] at hb ⊢
   have ha : (T (m + 1 + (k + 1)) (k + 1) : ℚ) = hilbert k m := by
-    rw [hb, hilbert_eq, sum_eq]
+    rw [hb, Bb, Bd]
   refine ⟨ha, hb, ?_⟩
-  rw [ha, NPoly_eq]; rfl
+  rw [ha, Bc]; rfl
 
-theorem reduction (hcore : Core) : type_of% @OMA.S_oeis_a271942.main := by
-  refine ⟨fun k m hk hm => claim1 hcore k m hk hm, ?_, ?_, ?_⟩
+theorem Ck (hcore : Cm) : type_of% @OMA.S_oeis_a271942.main := by
+  refine ⟨fun k m hk hm => Cj hcore k m hk hm, ?_, ?_, ?_⟩
   · intro n j hn hj
-    have := (claim1 hcore (n - 1 - j) (j + 1) (by omega) (by omega)).1
+    have := (Cj hcore (n - 1 - j) (j + 1) (by omega) (by omega)).1
     rw [show j + 1 + (n - 1 - j) = n by omega, show n - 1 - j - 1 = n - 2 - j by omega,
       show j + 1 - 1 = j by omega] at this
     exact this
   · intro n k hn hk hkn; exact TB n k (by omega)
   · intro d j hj
-    rw [B_eq d j hj, (claim1 hcore (d + 1 - j) (j + 1) (by omega) (by omega)).1]
+    rw [Ay d j hj, (Cj hcore (d + 1 - j) (j + 1) (by omega) (by omega)).1]
     congr 1 <;> omega
 
-end OMA.P271942
-
-namespace OMA.P271942
-open OMA.S_oeis_a271942
 
 theorem I3 (W k : ℕ) (hk : k < W) : E W k 0 =
     ∑ i ∈ Finset.range W, (narayana W (i + 1) : ℚ) * ((W - i).choose (W - 1 - k) : ℚ) := by
@@ -567,8 +537,8 @@ theorem I3 (W k : ℕ) (hk : k < W) : E W k 0 =
       (W.choose (W - 1 - k) : ℚ) / W * ((W.choose (i + 1) : ℚ) * ((k + 1).choose i : ℚ)) := by
     intro i hi
     rw [Finset.mem_range] at hi
-    rw [nar_cast]
-    have t := trin W k i hk hi
+    rw [Cf]
+    have t := Cg W k i hk hi
     have t' : (W.choose i : ℚ) * ((W - i).choose (W - 1 - k) : ℚ) =
         (W.choose (W - 1 - k) : ℚ) * ((k + 1).choose i : ℚ) := by exact_mod_cast t
     have b1 := Nat.add_one_mul_choose_eq (W - 1) i
@@ -579,7 +549,7 @@ theorem I3 (W k : ℕ) (hk : k < W) : E W k 0 =
     field_simp
     linear_combination (((k + 1).choose i : ℚ) * (W.choose (W - 1 - k) : ℚ)) * b1' +
       ((W : ℚ) * ((W - 1).choose i : ℚ)) * t'
-  rw [Finset.sum_congr rfl step, ← Finset.mul_sum, vand2]
+  rw [Finset.sum_congr rfl step, ← Finset.mul_sum, Ci]
   unfold E
   rw [Nat.choose_symm_of_eq_add (show W = (W - 1 - k) + (k + 1) by omega)]
   have r1 := Nat.add_one_mul_choose_eq W (k + 1)
@@ -607,36 +577,36 @@ theorem I3 (W k : ℕ) (hk : k < W) : E W k 0 =
   field_simp
   ring
 
-theorem F_b0 (M : ℕ) (e : ℕ → ℕ → ℚ) (s : ℕ) (hM : 1 ≤ M) :
+theorem Cl (M : ℕ) (e : ℕ → ℕ → ℚ) (s : ℕ) (hM : 1 ≤ M) :
     F M e 0 s = ∑ α ∈ Finset.range M, e α 0 * (s.choose α : ℚ) := by
   unfold F
   obtain ⟨m, rfl⟩ : ∃ m, M = m + 1 := ⟨M - 1, by omega⟩
   rw [Finset.sum_range_succ']; simp
 
-theorem core : Core := by
+theorem core : Cm := by
   intro w U hw hU
   obtain ⟨w, rfl⟩ : ∃ w', w = w' + 1 := ⟨w - 1, by omega⟩
   obtain ⟨s, rfl⟩ : ∃ s', U = s' + 1 := ⟨U - 1, by omega⟩
   have hl : (bc (w + 1) (s + 1) : ℚ) = cf (w + 1) 0 s := by
-    rw [bc_eq_cnt, cnt_zero_succ, cnt_cf]
+    rw [Bg, Bh, Cd]
   suffices h : (bc (w + 1) (s + 1) : ℚ) = ∑ j ∈ Finset.Icc 1 (w + 1),
       (narayana (w + 1) j : ℚ) * ((s + 1 + (w + 1) - j - 1).choose (w + 1 - 1) : ℚ) by
     exact_mod_cast h
-  rw [hl, sumIcc (fun j => (narayana (w + 1) j : ℚ) * ((s + 1 + (w + 1) - j - 1).choose (w + 1 - 1) : ℚ)) w]
+  rw [hl, Cb (fun j => (narayana (w + 1) j : ℚ) * ((s + 1 + (w + 1) - j - 1).choose (w + 1 - 1) : ℚ)) w]
   simp only [Nat.add_sub_cancel]
   rcases s with _ | s
   · unfold cf; simp only [if_true, zero_add, Nat.choose_self, Nat.cast_one]
     rw [Finset.sum_eq_single 0]
-    · rw [nar_cast]; simp
+    · rw [Cf]; simp
     · intro i hi' hi
       rw [Finset.mem_range] at hi'
-      rw [Nat.choose_eq_zero_of_lt (n := 0 + 1 + (w + 1) - (i + 1) - 1) (k := w) (by omega)]; simp
+      rw [Z (by omega)]; simp
     · simp
   · unfold cf
     simp only [Nat.add_one_ne_zero, if_false, Nat.add_sub_cancel]
-    rw [F_b0 _ _ _ (by omega)]
-    rw [← ext_sum (fun α => E (w + 1) α 0 * (s.choose α : ℚ)) (w + 1) (w + 1 + 4) (by omega)
-      (fun α hα => by rw [E_zero _ _ _ (by omega)]; simp)]
+    rw [Cl _ _ _ (by omega)]
+    rw [← Ch (fun α => E (w + 1) α 0 * (s.choose α : ℚ)) (w + 1) (w + 1 + 4) (by omega)
+      (fun α hα => by rw [Bu _ _ _ (by omega)]; simp)]
     have hv : ∀ i ∈ Finset.range (w + 1), ((s + 1 + 1 + (w + 1) - (i + 1) - 1).choose w : ℚ) =
         ∑ k ∈ Finset.range (w + 1), (s.choose k : ℚ) * ((w + 1 - i).choose (w + 1 - 1 - k) : ℚ) := by
       intro i hi
@@ -660,7 +630,7 @@ theorem core : Core := by
     refine Finset.sum_congr rfl fun i _ => ?_
     ring
 
-end OMA.P271942
+end P
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a271942.main :=
-  OMA.P271942.reduction OMA.P271942.core
+  P.Ck P.core

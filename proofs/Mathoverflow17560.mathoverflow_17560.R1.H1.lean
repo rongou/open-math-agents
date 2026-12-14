@@ -26,7 +26,7 @@ theorem OMA.solution : OMA.R_Mathoverflow17560_mathoverflow_17560_R1.H1 := by
       hrep, Real.rpow_natCast]
   have hv := congrArg (fun z : ℕ => z.factorization 2) hp
   rw [Nat.factorization_pow_self Nat.prime_two] at hv
-  simp only [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hv
+  simp at hv
   refine ⟨m.factorization 2, ?_⟩
   apply (mul_left_inj' hd).mp
   rw [hrep, mul_comm]

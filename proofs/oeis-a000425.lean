@@ -98,14 +98,7 @@ theorem fcard_congr {α : Type*} [Fintype α] (P Q : α → Prop) [DecidablePred
 
 theorem sa_val {n : ℕ} (k : Fin (n+1)) (i : Fin n) :
     (k.succAbove i : ℕ) = if (i : ℕ) < k then (i : ℕ) else (i : ℕ) + 1 := by
-  rcases lt_or_ge (Fin.castSucc i) k with h | h
-  · rw [Fin.succAbove_of_castSucc_lt _ _ h]
-    rw [Fin.lt_def, Fin.val_castSucc] at h
-    simp [h]
-  · rw [Fin.succAbove_of_le_castSucc _ _ h]
-    rw [Fin.le_def, Fin.val_castSucc] at h
-    simp only [Fin.val_succ]
-    split_ifs <;> omega
+  simp [Fin.succAbove, Fin.lt_def, apply_ite Fin.val]
 
 theorem W_split (m : ℕ) (k : Fin m) : W m k = U m + T m k := by
   unfold W U T
@@ -121,9 +114,7 @@ theorem W_split (m : ℕ) (k : Fin m) : W m k = U m + T m k := by
     · intro h; exact ⟨fun x _ => h x, h k⟩
   · apply fcard_congr
     intro e
-    constructor
-    · rintro ⟨h1, h2⟩; exact ⟨not_not.mp h2, h1⟩
-    · rintro ⟨h1, h2⟩; exact ⟨h2, not_not.mpr h1⟩
+    simp [and_comm]
 
 theorem T_split (m : ℕ) (k : Fin m) : T m k = T0 m k + Tm m k := by
   unfold T T0 Tm
@@ -237,25 +228,15 @@ theorem contr_iff {m : ℕ} (c : Fin m) (e : Perm (Fin m)) :
   rw [Fin.forall_fin_succ]
   simp only [Perm.decomposeFin_symm_apply_zero, Perm.decomposeFin_symm_apply_succ]
   have h0 : ¬ Bd (0 : Fin (m+1)) c.succ := by
-    unfold Bd; simp only [Fin.val_succ, Fin.val_zero]; omega
-  have key : ∀ y : Fin m, (¬ Bd y.succ (swap 0 c.succ (e y).succ)) ↔
-      ((e y = c → (y : ℕ) ≠ 0) ∧ (e y ≠ c → ¬ Bd y (e y))) := by
-    intro y
-    by_cases hc : e y = c
-    · rw [hc, swap_apply_right]
-      unfold Bd
-      simp only [Fin.val_succ, Fin.val_zero]
-      constructor
-      · intro h; exact ⟨fun _ => by omega, fun h' => absurd rfl h'⟩
-      · intro h; have := h.1 (by trivial); omega
-    · rw [swap_apply_of_ne_of_ne (Fin.succ_ne_zero _) (fun h => hc (Fin.succ_injective _ h))]
-      unfold Bd
-      simp only [Fin.val_succ]
-      constructor
-      · intro h; exact ⟨fun h' => absurd h' hc, fun _ => by omega⟩
-      · intro h; have := h.2 hc; omega
-  simp only [key]
-  exact ⟨fun h => h.2, fun h => ⟨h0, h⟩⟩
+    simp [Bd] <;> omega
+  rw [and_iff_right h0]
+  apply forall_congr'
+  intro y
+  by_cases hc : e y = c
+  · rw [hc, swap_apply_right]
+    simp [Bd] <;> omega
+  · rw [swap_apply_of_ne_of_ne (Fin.succ_ne_zero _) (fun h => hc (Fin.succ_injective _ h))]
+    simp [Bd, hc] <;> omega
 
 theorem contr_row {m : ℕ} (k : Fin m) (e : Perm (Fin m)) :
     (∀ x : Fin (m+1), ¬ Bd x (Perm.decomposeFin.symm ((e k).succ, e) x)) ↔
@@ -499,15 +480,10 @@ theorem a_formula (n : ℕ) (hn : 1 ≤ n) : a n = 2 * n * A000271 (n - 1) := by
       Fintype.card_fin, smul_eq_mul, one_last m hm, UA, Nat.add_sub_cancel]
     ring
 
-theorem A_rec (k : ℕ) : A000271 (k+3) = (k+2) * A000271 (k+2) + (k+2) * A000271 (k+1) + A000271 k := by
-  simp only [← UA]
-  exact U_rec k
+end A425W
 
-theorem final : (∀ n : ℕ, 4 ≤ n →
-      ((n : ℤ) - 1) * ((n : ℤ) - 3) * a n - (n : ℤ) * ((n : ℤ) - 2) * ((n : ℤ) - 3) * a (n - 1)
-        - (n : ℤ) * ((n : ℤ) - 1) * ((n : ℤ) - 3) * a (n - 2)
-        - (n : ℤ) * ((n : ℤ) - 1) * a (n - 3) = 0) ∧
-    (∀ n : ℕ, 1 ≤ n → a n = 2 * n * A000271 (n - 1)) := by
+open A425W OMA.S_oeis_a000425 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a000425.main := by
   refine ⟨?_, a_formula⟩
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
@@ -519,11 +495,8 @@ theorem final : (∀ n : ℕ, 4 ≤ n →
   have h5 : k + 3 - 1 = k + 2 := by omega
   have h6 : k + 1 - 1 = k := by omega
   simp only [h1, h2, h3, h4, h5, h6]
-  have hr := A_rec k
+  have hr := U_rec k
+  simp only [UA] at hr
   zify at hr
   push_cast
   linear_combination (2 * ((k:ℤ) + 4) * ((k:ℤ) + 3) * ((k:ℤ) + 1)) * hr
-
-end A425W
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a000425.main := A425W.final

@@ -16,17 +16,14 @@ theorem pre_length (n : ℕ) : (pre n).length = n := by
 
 theorem getD_boundary (l : List ℕ) (x : ℕ) (t : List ℕ) :
     (l ++ (x :: t)).getD l.length 0 = x := by
-  induction l with
-  | nil => rfl
-  | cons y l ih => exact ih
+  simp [List.getD_append]
 
 theorem pre_last_two (n : ℕ) :
     (pre (n + 2)).getD n 0 = a n ∧
     (pre (n + 2)).getD (n + 1) 0 = a (n + 1) := by
   constructor
-  · change ((pre n ++ [a n]) ++ [a (n + 1)]).getD n 0 = a n
-    rw [List.append_assoc, List.singleton_append]
-    simpa only [pre_length] using getD_boundary (pre n) (a n) [a (n + 1)]
+  · simpa only [pre, a, List.append_assoc, List.singleton_append, pre_length] using
+      getD_boundary (pre n) (a n) [a (n + 1)]
   · change (pre (n + 1) ++ [a (n + 1)]).getD (n + 1) 0 = a (n + 1)
     simpa only [pre_length] using getD_boundary (pre (n + 1)) (a (n + 1)) []
 
@@ -34,10 +31,8 @@ theorem mem_of_sInf_eq_one {s : Set ℕ} (h : sInf s = 1) : 1 ∈ s := by
   by_cases hs : s.Nonempty
   · rw [← h]
     exact Nat.sInf_mem hs
-  · have he : s = ∅ := by
-      ext x
-      exact ⟨fun hx => (hs ⟨x, hx⟩).elim, fun hx => hx.elim⟩
-    simp [he] at h
+  · rw [Set.not_nonempty_iff_eq_empty.mp hs] at h
+    simp at h
 
 theorem no_three_ones (n : ℕ) (h₀ : a n = 1) (h₁ : a (n + 1) = 1) :
     a (n + 2) ≠ 1 := by
@@ -52,5 +47,6 @@ end A281511
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a281511.main) := by
   intro h
-  obtain ⟨n, h₀, h₁, h₂⟩ := h 1 1 2 (by decide) (by decide) (by decide)
+  obtain ⟨n, h₀, h₁, h₂⟩ := h 1 1 2 (by omega) (by omega) (by omega)
   exact A281511.no_three_ones n h₀ h₁ h₂
+

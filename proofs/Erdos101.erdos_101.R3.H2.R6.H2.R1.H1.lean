@@ -28,46 +28,46 @@ lemma pencil_bound {S : Finset ℝ²} {A : Finset (AffineSubspace ℝ ℝ²)}
   let others := fun L : AffineSubspace ℝ ℝ² => (S.filter (fun q => q ∈ L)).erase p
   have hdisj : (pencil : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint others := by
     intro L hL M hM hne
-    obtain ⟨hLA, hpL⟩ := Finset.mem_filter.mp hL
-    obtain ⟨hMA, hpM⟩ := Finset.mem_filter.mp hM
-    apply Finset.disjoint_left.mpr
+    obtain ⟨hLA, hpL⟩ := mem_filter.1 hL
+    obtain ⟨hMA, hpM⟩ := mem_filter.1 hM
+    apply disjoint_left.2
     intro q hqL hqM
-    obtain ⟨hqp, hqL'⟩ := Finset.mem_erase.mp hqL
-    have hqM' := (Finset.mem_erase.mp hqM).2
-    exact hne ((line_through (hA L hLA) hpL (Finset.mem_filter.mp hqL').2 hqp.symm).symm.trans
-      (line_through (hA M hMA) hpM (Finset.mem_filter.mp hqM').2 hqp.symm))
+    obtain ⟨hqp, hqL'⟩ := mem_erase.1 hqL
+    have hqM' := (mem_erase.1 hqM).2
+    exact hne ((line_through (hA L hLA) hpL (mem_filter.1 hqL').2 hqp.symm).symm.trans
+      (line_through (hA M hMA) hpM (mem_filter.1 hqM').2 hqp.symm))
   have hcard : ∀ L ∈ pencil, (others L).card = 3 := by
     intro L hL
-    obtain ⟨hLA, hpL⟩ := Finset.mem_filter.mp hL
-    rw [Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨hp, hpL⟩), four_points (hA L hLA)]
+    obtain ⟨hLA, hpL⟩ := mem_filter.1 hL
+    rw [card_erase_of_mem (mem_filter.2 ⟨hp, hpL⟩), four_points (hA L hLA)]
   have hsub : pencil.biUnion others ⊆ S.erase p := by
     intro q hq
-    obtain ⟨L, _, hqL⟩ := Finset.mem_biUnion.mp hq
-    obtain ⟨hqp, hqS⟩ := Finset.mem_erase.mp hqL
-    exact Finset.mem_erase.mpr ⟨hqp, (Finset.mem_filter.mp hqS).1⟩
+    obtain ⟨L, _, hqL⟩ := mem_biUnion.1 hq
+    obtain ⟨hqp, hqS⟩ := mem_erase.1 hqL
+    exact mem_erase.2 ⟨hqp, (mem_filter.1 hqS).1⟩
   have hsum : 3 * pencil.card = (pencil.biUnion others).card := by
-    rw [Finset.card_biUnion hdisj, Finset.sum_congr rfl hcard, Finset.sum_const, smul_eq_mul,
+    rw [card_biUnion hdisj, sum_congr rfl hcard, sum_const, smul_eq_mul,
       mul_comm]
   rw [hsum]
-  exact (Finset.card_le_card hsub).trans_eq (Finset.card_erase_of_mem hp)
+  exact (card_le_card hsub).trans_eq (card_erase_of_mem hp)
 
 lemma anchor_meeting_lines_bound {T B : Finset ℝ²} (hBT : B ⊆ T) :
     let A := (four_lines_finite T).toFinset
     3 * (A.filter (fun L => ∃ b ∈ B, b ∈ L)).card ≤ B.card * T.card := by
   intro A
   have hA : ∀ L ∈ A, L ∈ linesWithPointsFor 4 (T : Set ℝ²) := fun L hL =>
-    (Set.Finite.mem_toFinset _).mp hL
+    (Set.Finite.mem_toFinset _).1 hL
   have hcover : A.filter (fun L => ∃ b ∈ B, b ∈ L) ⊆ B.biUnion (fun b => A.filter (fun L => b ∈ L)) := by
     intro L hL
-    obtain ⟨hLA, b, hbB, hbL⟩ := Finset.mem_filter.mp hL
-    exact Finset.mem_biUnion.mpr ⟨b, hbB, Finset.mem_filter.mpr ⟨hLA, hbL⟩⟩
+    obtain ⟨hLA, b, hbB, hbL⟩ := mem_filter.1 hL
+    exact mem_biUnion.2 ⟨b, hbB, mem_filter.2 ⟨hLA, hbL⟩⟩
   have hle : (A.filter (fun L => ∃ b ∈ B, b ∈ L)).card ≤
       ∑ b ∈ B, (A.filter (fun L => b ∈ L)).card :=
-    (Finset.card_le_card hcover).trans Finset.card_biUnion_le
+    (card_le_card hcover).trans card_biUnion_le
   calc 3 * (A.filter (fun L => ∃ b ∈ B, b ∈ L)).card
       ≤ 3 * ∑ b ∈ B, (A.filter (fun L => b ∈ L)).card := Nat.mul_le_mul_left 3 hle
-    _ = ∑ b ∈ B, 3 * (A.filter (fun L => b ∈ L)).card := by rw [Finset.mul_sum]
-    _ ≤ ∑ _b ∈ B, T.card := Finset.sum_le_sum fun b hb =>
+    _ = ∑ b ∈ B, 3 * (A.filter (fun L => b ∈ L)).card := by rw [mul_sum]
+    _ ≤ ∑ _b ∈ B, T.card := sum_le_sum fun b hb =>
         (pencil_bound hA (hBT hb)).trans (Nat.sub_le _ _)
     _ = B.card * T.card := by simp
 
@@ -75,28 +75,28 @@ lemma anchor_line_cap_two {T B : Finset ℝ²} (hBT : B ⊆ T)
     (hnc : NonCollinearFor 5 (T : Set ℝ²)) {M : AffineSubspace ℝ ℝ²}
     (hM : M ∈ B.offDiag.image (fun ab => line[ℝ, ab.1, ab.2])) :
     ((T \ B).filter (fun p => p ∈ M)).card ≤ 2 := by
-  obtain ⟨⟨a, b⟩, hab_od, hMeq⟩ := Finset.mem_image.mp hM
+  obtain ⟨⟨a, b⟩, hab_od, hMeq⟩ := mem_image.1 hM
   dsimp only at hMeq
   subst hMeq
-  obtain ⟨ha, hb, hab⟩ := Finset.mem_offDiag.mp hab_od
+  obtain ⟨ha, hb, hab⟩ := mem_offDiag.1 hab_od
   by_contra hgt
   push Not at hgt
   let S5 : Finset ℝ² := insert a (insert b ((T \ B).filter (fun p => p ∈ line[ℝ, a, b])))
   have ha_not : a ∉ (T \ B).filter (fun p => p ∈ line[ℝ, a, b]) := fun h =>
-    (Finset.mem_sdiff.mp (Finset.mem_filter.mp h).1).2 ha
+    (mem_sdiff.1 (mem_filter.1 h).1).2 ha
   have hb_not : b ∉ (T \ B).filter (fun p => p ∈ line[ℝ, a, b]) := fun h =>
-    (Finset.mem_sdiff.mp (Finset.mem_filter.mp h).1).2 hb
+    (mem_sdiff.1 (mem_filter.1 h).1).2 hb
   have ha_not2 : a ∉ insert b ((T \ B).filter (fun p => p ∈ line[ℝ, a, b])) := by
-    simp only [Finset.mem_insert, not_or]
+    simp only [mem_insert, not_or]
     exact ⟨hab, ha_not⟩
   have hcard : 5 ≤ S5.card := by
-    rw [Finset.card_insert_of_notMem ha_not2, Finset.card_insert_of_notMem hb_not]
+    rw [card_insert_of_notMem ha_not2, card_insert_of_notMem hb_not]
     omega
-  obtain ⟨W, hWS5, hW5⟩ := Finset.exists_subset_card_eq hcard
+  obtain ⟨W, hWS5, hW5⟩ := exists_subset_card_eq hcard
   have hWsub : (W : Set ℝ²) ⊆ (T : Set ℝ²) := by
     intro x hx
     have hxS5 := hWS5 hx
-    simp only [S5, Finset.mem_insert, Finset.mem_filter, Finset.mem_sdiff] at hxS5
+    simp only [S5, mem_insert, mem_filter, mem_sdiff] at hxS5
     rcases hxS5 with hxa | hxb | ⟨⟨hxT, _⟩, _⟩
     · rw [hxa]; exact hBT ha
     · rw [hxb]; exact hBT hb
@@ -104,7 +104,7 @@ lemma anchor_line_cap_two {T B : Finset ℝ²} (hBT : B ⊆ T)
   have hW_sub_L : (W : Set ℝ²) ⊆ (line[ℝ, a, b] : Set ℝ²) := by
     intro x hx
     have hxS5 := hWS5 hx
-    simp only [S5, Finset.mem_insert, Finset.mem_filter] at hxS5
+    simp only [S5, mem_insert, mem_filter] at hxS5
     rcases hxS5 with hxa | hxb | ⟨_, hxL⟩
     · rw [hxa]; exact left_mem_affineSpan_pair ℝ a b
     · rw [hxb]; exact right_mem_affineSpan_pair ℝ a b
@@ -112,7 +112,7 @@ lemma anchor_line_cap_two {T B : Finset ℝ²} (hBT : B ⊆ T)
   have hLcol : Collinear ℝ (line[ℝ, a, b] : Set ℝ²) := by
     rw [collinear_iff_of_mem (left_mem_affineSpan_pair ℝ a b)]
     refine ⟨b -ᵥ a, fun x hx => ?_⟩
-    obtain ⟨r, hr⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hx
+    obtain ⟨r, hr⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.1 hx
     refine ⟨r, ?_⟩
     rw [← hr, AffineMap.lineMap_apply]
   have hWcol : Collinear ℝ (W : Set ℝ²) := hLcol.subset hW_sub_L
@@ -129,13 +129,13 @@ lemma point_deletion {U T : Finset ℝ²} (hUT : U ⊆ T) :
   have hsplit : A ⊆ K ∪ lost := by
     intro L hL
     by_cases meets : ∃ p ∈ T \ U, p ∈ L
-    · exact mem_union_right _ (mem_filter.mpr ⟨hL, meets⟩)
+    · exact mem_union_right _ (mem_filter.2 ⟨hL, meets⟩)
     apply mem_union_left
-    apply (four_lines_finite U).mem_toFinset.mpr
-    apply line_mem_four_of_subset hUT ((four_lines_finite T).mem_toFinset.mp hL)
+    apply (four_lines_finite U).mem_toFinset.2
+    apply line_mem_four_of_subset hUT ((four_lines_finite T).mem_toFinset.1 hL)
     intro p hp
-    obtain ⟨hpT,hpL⟩ := mem_filter.mp hp
-    exact Classical.byContradiction fun hpU => meets ⟨p,mem_sdiff.mpr ⟨hpT,hpU⟩,hpL⟩
+    obtain ⟨hpT,hpL⟩ := mem_filter.1 hp
+    exact Classical.byContradiction fun hpU => meets ⟨p,mem_sdiff.2 ⟨hpT,hpU⟩,hpL⟩
   have hcnt := (card_le_card hsplit).trans (card_union_le K lost)
   have hcost : 3 * lost.card ≤ (T \ U).card * T.card :=
     anchor_meeting_lines_bound (T := T) (B := T \ U) sdiff_subset
@@ -147,7 +147,6 @@ lemma point_deletion {U T : Finset ℝ²} (hUT : U ⊆ T) :
 /-- The points that lose a generation witness lie on secants incident with a
 deleted anchor. Each such secant already contains two original anchors. -/
 theorem deletion_bound : H1 := by
-  classical
   intro T B D hBT hDB hcap hgen
   let V := T \ B
   let G := B \ D
@@ -158,7 +157,7 @@ theorem deletion_bound : H1 := by
     by_cases e : d = b
     · simp [fiber,e]
     simpa only [fiber,if_neg e,V] using anchor_line_cap_two hBT hcap
-      (M := line[ℝ,d,b]) (mem_image.mpr ⟨(d,b),mem_offDiag.mpr ⟨hDB hd,hb,e⟩,rfl⟩)
+      (M := line[ℝ,d,b]) (mem_image.2 ⟨(d,b),mem_offDiag.2 ⟨hDB hd,hb,e⟩,rfl⟩)
   have hcost : removed.card ≤ D.card * (1 + 2 * B.card) := by
     calc
       removed.card ≤ D.card + (D.biUnion (fun d => B.biUnion (fiber d))).card := card_union_le ..
@@ -177,25 +176,25 @@ theorem deletion_bound : H1 := by
   have hUT : U ⊆ T := union_subset hGT (sdiff_subset.trans sdiff_subset)
   have erased : T \ U ⊆ removed := by
     intro p hp
-    obtain ⟨hpT,hpU⟩ := mem_sdiff.mp hp
+    obtain ⟨hpT,hpU⟩ := mem_sdiff.1 hp
     by_contra hr
     apply hpU
     by_cases hpB : p ∈ B
-    · exact mem_union_left _ (mem_sdiff.mpr ⟨hpB,fun hd => hr (mem_union_left _ hd)⟩)
-    · exact mem_union_right _ (mem_sdiff.mpr ⟨mem_sdiff.mpr ⟨hpT,hpB⟩,hr⟩)
+    · exact mem_union_left _ (mem_sdiff.2 ⟨hpB,fun hd => hr (mem_union_left _ hd)⟩)
+    · exact mem_union_right _ (mem_sdiff.2 ⟨mem_sdiff.2 ⟨hpT,hpB⟩,hr⟩)
   refine ⟨U,subset_union_left,hUT,?_,(card_le_card erased).trans hcost,point_deletion hUT⟩
   intro p hp
-  rcases mem_union.mp hp with hg | hv
+  rcases mem_union.1 hp with hg | hv
   · exact Or.inl hg
-  obtain ⟨hpV,hrem⟩ := mem_sdiff.mp hv
+  obtain ⟨hpV,hrem⟩ := mem_sdiff.1 hv
   have secure {a b : ℝ²} (ha : a ∈ B) (hb : b ∈ B) (hab : a ≠ b)
       (hpL : p ∈ line[ℝ,a,b]) : a ∈ G := by
-    apply mem_sdiff.mpr
-    refine ⟨ha,fun hd => hrem (mem_union_right _ (mem_biUnion.mpr
-      ⟨a,hd,mem_biUnion.mpr ⟨b,hb,?_⟩⟩))⟩
-    simpa only [fiber,if_neg hab] using (mem_filter.mpr ⟨hpV,hpL⟩ : p ∈ V.filter (fun q => q ∈ line[ℝ,a,b]))
-  rcases hgen p (mem_sdiff.mp hpV).1 with hb | ⟨a,ha,b,hb,c,hc,d,hd,hab,hcd,hneq,hl,hm⟩
-  · exact ((mem_sdiff.mp hpV).2 hb).elim
+    apply mem_sdiff.2
+    refine ⟨ha,fun hd => hrem (mem_union_right _ (mem_biUnion.2
+      ⟨a,hd,mem_biUnion.2 ⟨b,hb,?_⟩⟩))⟩
+    simpa only [fiber,if_neg hab] using (mem_filter.2 ⟨hpV,hpL⟩ : p ∈ V.filter (fun q => q ∈ line[ℝ,a,b]))
+  rcases hgen p (mem_sdiff.1 hpV).1 with hb | ⟨a,ha,b,hb,c,hc,d,hd,hab,hcd,hneq,hl,hm⟩
+  · exact ((mem_sdiff.1 hpV).2 hb).elim
   · refine Or.inr ⟨a,secure ha hb hab hl,b,secure hb ha hab.symm ?_,
       c,secure hc hd hcd hm,d,secure hd hc hcd.symm ?_,hab,hcd,hneq,hl,hm⟩
     · rwa [Set.pair_comm b a]

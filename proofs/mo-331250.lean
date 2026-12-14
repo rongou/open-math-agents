@@ -1,555 +1,459 @@
 import OMAStatements.S_mo_331250
-import Mathlib
-
--- Proof of mo-331250: stationary game value equals the dyadic threshold table.
--- Soundness by induction on the table recursion; completeness by building a finite
--- partial stationary policy whose stakes avoid every state already used.
-
-namespace OMA.P331250
 open OMA.S_mo_331250
 
-lemma winBy_succ (s : ℝ → ℝ) (n : ℕ) (a : ℝ) :
-    winBy s (n + 1) a =
-      ((if a ≤ s a then 1 else winBy s n (a - s a)) +
-        (if 1 ≤ s a then 0 else winBy s n (a / (1 - s a)))) / 2 := rfl
+namespace Coin331250
 
-lemma winBy_bounds (s : ℝ → ℝ) : ∀ n a, 0 ≤ winBy s n a ∧ winBy s n a ≤ 1 := by
-  intro n
-  induction n with
-  | zero => intro a; simp [winBy]
-  | succ n ih =>
-    intro a
-    rw [winBy_succ]
-    have h1 := ih (a - s a)
-    have h2 := ih (a / (1 - s a))
+lemma below_max (a : ℝ) (h t : WithTop ℚ) :
+    below a (max h t) ↔ below a h ∨ below a t := by
+  cases h <;> cases t
+  · simp [below]
+  · change True ↔ True ∨ _
+    simp
+  · change True ↔ _ ∨ True
+    simp
+  · rename_i h t
+    rcases le_total h t with e | e
+    · rw [show max (h : WithTop ℚ) (t : WithTop ℚ) = (t : WithTop ℚ) from
+            max_eq_right (WithTop.coe_le_coe.mpr e)]
+      change a < (t : ℝ) ↔ a < (h : ℝ) ∨ a < (t : ℝ)
+      exact (or_iff_right_of_imp (fun H => lt_of_lt_of_le H (by exact_mod_cast e))).symm
+    · rw [show max (h : WithTop ℚ) (t : WithTop ℚ) = (h : WithTop ℚ) from
+            max_eq_left (WithTop.coe_le_coe.mpr e)]
+      change a < (h : ℝ) ↔ a < (h : ℝ) ∨ a < (t : ℝ)
+      exact (or_iff_left_of_imp (fun H => lt_of_lt_of_le H (by exact_mod_cast e))).symm
+
+lemma below_fold (a : ℝ) (L : List (WithTop ℚ)) (b : WithTop ℚ) :
+    below a (L.foldl max b) ↔ below a b ∨ ∃ c ∈ L, below a c := by
+  induction L generalizing b with
+  | nil => simp
+  | cons c L ih =>
+    rw [List.foldl_cons, ih, below_max]
+    simp only [List.mem_cons]
     constructor
-    · split_ifs <;> linarith
-    · split_ifs <;> linarith
+    · rintro ((hb | hc) | ⟨d, hd, he⟩)
+      · exact Or.inl hb
+      · exact Or.inr ⟨c, Or.inl rfl, hc⟩
+      · exact Or.inr ⟨d, Or.inr hd, he⟩
+    · rintro (hb | ⟨d, rfl | hd, he⟩)
+      · exact Or.inl (Or.inl hb)
+      · exact Or.inl (Or.inr he)
+      · exact Or.inr ⟨d, hd, he⟩
 
-lemma winBy_int (s : ℝ → ℝ) : ∀ n a, ∃ k : ℕ, k ≤ 2 ^ n ∧ (2 : ℝ) ^ n * winBy s n a = k := by
-  intro n
-  induction n with
-  | zero => intro a; exact ⟨0, by simp, by simp [winBy]⟩
+lemma fold_nonneg (L : List (WithTop ℚ)) (b : WithTop ℚ) (hb : 0 ≤ b) :
+    0 ≤ L.foldl max b := by
+  induction L generalizing b with
+  | nil => exact hb
+  | cons c L ih => exact ih _ (hb.trans (le_max_left _ _))
+
+lemma combine_nonneg (h t : WithTop ℚ) (hh : 0 ≤ h) (ht : 0 ≤ t) :
+    0 ≤ combine h t := by
+  cases h <;> cases t
+  · exact le_top
+  · exact ht
+  · rename_i h
+    change (0 : WithTop ℚ) ≤ ((1 + h : ℚ) : WithTop ℚ)
+    exact WithTop.coe_le_coe.mpr (by have := WithTop.coe_le_coe.mp hh; linarith)
+  · rename_i h t
+    have H : 0 ≤ h := WithTop.coe_le_coe.mp hh
+    have T : 0 ≤ t := WithTop.coe_le_coe.mp ht
+    exact WithTop.coe_le_coe.mpr (le_min T (div_nonneg (mul_nonneg T (by linarith)) (by linarith)))
+
+lemma threshold_nonneg (n j : ℕ) : 0 ≤ threshold n j := by
+  induction n generalizing j with
+  | zero =>
+    rw [threshold]
+    split <;> simp
   | succ n ih =>
-    intro a
-    obtain ⟨k1, hk1, e1⟩ := ih (a - s a)
-    obtain ⟨k2, hk2, e2⟩ := ih (a / (1 - s a))
-    rw [winBy_succ]
-    have hp : (2 : ℝ) ^ (n + 1) = 2 * 2 ^ n := by ring
-    by_cases ha : a ≤ s a <;> by_cases hb : 1 ≤ s a <;> simp only [ha, hb, if_true, if_false]
-    · refine ⟨2 ^ n, by rw [pow_succ]; omega, ?_⟩
-      rw [hp]; push_cast; ring
-    · refine ⟨2 ^ n + k2, by rw [pow_succ]; omega, ?_⟩
-      rw [hp]; push_cast; rw [← e2]; ring
-    · refine ⟨k1, by rw [pow_succ]; omega, ?_⟩
-      rw [hp]; rw [← e1]; ring
-    · refine ⟨k1 + k2, by rw [pow_succ]; omega, ?_⟩
-      rw [hp]; push_cast; rw [← e1, ← e2]; ring
-
-lemma below_top (a : ℝ) : below a ⊤ := trivial
-
-lemma below_coe (a : ℝ) (t : ℚ) : below a (t : WithTop ℚ) ↔ a < (t : ℝ) := Iff.rfl
-
-lemma below_mono {a : ℝ} {p q : WithTop ℚ} (hpq : p ≤ q) (hp : below a p) : below a q := by
-  induction q using WithTop.recTopCoe with
-  | top => trivial
-  | coe t =>
-    induction p using WithTop.recTopCoe with
-    | top => simp at hpq
-    | coe r =>
-      rw [below_coe] at hp ⊢
-      have : r ≤ t := by exact_mod_cast hpq
-      have : (r : ℝ) ≤ t := by exact_mod_cast this
-      linarith
-
-lemma foldl_max_ge (l : List (WithTop ℚ)) :
-    ∀ init, init ≤ l.foldl max init ∧ ∀ e ∈ l, e ≤ l.foldl max init := by
-  induction l with
-  | nil => intro init; simp
-  | cons x l ih =>
-    intro init
-    obtain ⟨h1, h2⟩ := ih (max init x)
-    simp only [List.foldl_cons, List.mem_cons]
-    refine ⟨le_trans (le_max_left _ _) h1, ?_⟩
-    rintro e (rfl | he)
-    · exact le_trans (le_max_right _ _) h1
-    · exact h2 e he
-
-lemma below_foldl (a : ℝ) (l : List (WithTop ℚ)) :
-    ∀ init, below a (l.foldl max init) → below a init ∨ ∃ e ∈ l, below a e := by
-  induction l with
-  | nil => intro init h; exact Or.inl h
-  | cons x l ih =>
-    intro init h
-    simp only [List.foldl_cons] at h
-    rcases ih _ h with h' | ⟨e, he, h'⟩
-    · rcases max_choice init x with hm | hm <;> rw [hm] at h'
-      · exact Or.inl h'
-      · exact Or.inr ⟨x, by simp, h'⟩
-    · exact Or.inr ⟨e, by simp [he], h'⟩
-
-lemma combine_nonneg (p q : WithTop ℚ) (hp : 0 ≤ p) (hq : 0 ≤ q) : 0 ≤ combine p q := by
-  induction p using WithTop.recTopCoe with
-  | top =>
-    induction q using WithTop.recTopCoe with
-    | top => exact le_top
-    | coe t => exact hq
-  | coe h =>
-    have h0 : (0 : ℚ) ≤ h := by exact_mod_cast hp
-    induction q using WithTop.recTopCoe with
-    | top =>
-      show (0 : WithTop ℚ) ≤ ((1 + h : ℚ) : WithTop ℚ)
-      exact_mod_cast (by linarith)
-    | coe t =>
-      have t0 : (0 : ℚ) ≤ t := by exact_mod_cast hq
-      show (0 : WithTop ℚ) ≤ ((min t (t * (1 + h) / (1 + t)) : ℚ) : WithTop ℚ)
-      have : (0 : ℚ) ≤ min t (t * (1 + h) / (1 + t)) := by
-        apply le_min t0
-        apply div_nonneg <;> nlinarith
-      exact_mod_cast this
-
-lemma threshold_nonneg : ∀ n j, 0 ≤ threshold n j := by
-  intro n
-  induction n with
-  | zero => intro j; simp only [threshold]; split_ifs <;> simp
-  | succ n ih =>
-    intro j
-    simp only [threshold]
-    split_ifs
+    rw [threshold]
+    dsimp only
+    split
     · exact le_top
-    · exact le_refl _
-    · exact le_trans (combine_nonneg _ _ (ih _) (ih _)) ((foldl_max_ge _ _).1)
+    split
+    · exact le_rfl
+    exact fold_nonneg _ _ (combine_nonneg _ _ (ih _) (ih _))
 
-lemma threshold_zero (n : ℕ) : threshold n 0 = ⊤ := by
-  cases n with
-  | zero => simp [threshold]
-  | succ n => simp [threshold]
+lemma threshold_split {n j : ℕ} {a : ℝ} (hj : 2^n < j) (hk : j ≤ 2 * 2^n) :
+    below a (threshold (n+1) j) ↔
+      ∃ i : ℕ, j - 2^n ≤ i ∧ i ≤ 2^n ∧
+        below a (combine (threshold n i) (threshold n (j-i))) := by
+  rw [threshold]
+  dsimp only
+  rw [if_neg (not_le.mpr hj), if_neg (not_lt.mpr hk), below_fold]
+  constructor
+  · rintro (hb | ⟨c, hc, hb⟩)
+    · refine ⟨j - 2^n, le_rfl, by omega, ?_⟩
+      rwa [show j - (j - 2^n) = 2^n by omega]
+    · rcases List.mem_map.mp hc with ⟨u, hu, rfl⟩
+      have := List.mem_range.mp hu
+      exact ⟨j - 2^n + u, by omega, by omega, hb⟩
+  · rintro ⟨i, hi, hi', hb⟩
+    right
+    refine ⟨_, List.mem_map.mpr ⟨i - (j - 2^n), List.mem_range.mpr (by omega), rfl⟩, ?_⟩
+    rwa [show j - 2^n + (i - (j - 2^n)) = i by omega]
 
-/-- soundness of one round -/
-lemma comb_sound (a x : ℝ) (p q : WithTop ℚ) (ha : 0 < a) (hx : 0 < x) (hx1 : x < 1)
-    (hp : 0 ≤ p) (H : a ≤ x ∨ below (a - x) p) (T : below (a / (1 - x)) q) :
-    below a (combine p q) := by
-  have h1x : 0 < 1 - x := by linarith
-  induction p using WithTop.recTopCoe with
+lemma combine_real (a : ℝ) (h t : ℚ) :
+    below a (combine (h : WithTop ℚ) (t : WithTop ℚ)) ↔
+    a < (t : ℝ) ∧ a < (t : ℝ) * (1 + (h : ℝ)) / (1 + (t : ℝ)) := by
+  change a < ((min t (t * (1 + h) / (1 + t)) : ℚ) : ℝ) ↔ _
+  rw [Rat.cast_min, lt_min_iff]
+  push_cast
+  rfl
+
+lemma combine_real_top (a : ℝ) (h : ℚ) :
+    below a (combine (h : WithTop ℚ) ⊤) ↔ a < 1 + (h : ℝ) := by
+  change a < ((1 + h : ℚ) : ℝ) ↔ _
+  push_cast
+  rfl
+
+lemma combine_upper {a x : ℝ} (ha : 0 < a) (hx : 0 < x) (hx' : x < 1)
+    (h t : WithTop ℚ) (hh : 0 ≤ h)
+    (H : a ≤ x ∨ below (a-x) h) (T : below (a/(1-x)) t) :
+    below a (combine h t) := by
+  have hd : 0 < 1-x := by linarith
+  cases h with
   | top =>
-    induction q using WithTop.recTopCoe with
-    | top => trivial
+    cases t with
+    | top => exact trivial
     | coe t =>
-      show a < ((t : ℚ) : ℝ)
-      rw [below_coe, div_lt_iff₀ h1x] at T
+      change a/(1-x) < (t : ℝ) at T
+      change a < (t : ℝ)
+      have ht := (div_lt_iff₀ hd).mp T
+      have ht0 : 0 < (t : ℝ) := lt_trans (div_pos ha hd) T
       nlinarith
   | coe h =>
-    have h0 : (0 : ℚ) ≤ h := by exact_mod_cast hp
-    have h0' : (0 : ℝ) ≤ (h : ℝ) := by exact_mod_cast h0
-    induction q using WithTop.recTopCoe with
-    | top =>
-      show a < (((1 + h : ℚ)) : ℝ)
-      push_cast
+    have hh' : 0 ≤ (h : ℝ) := by exact_mod_cast (WithTop.coe_le_coe.mp hh)
+    have H' : a-x ≤ (h : ℝ) := by
       rcases H with H | H
       · linarith
-      · rw [below_coe] at H; linarith
-    | coe t =>
-      show a < ((min t (t * (1 + h) / (1 + t)) : ℚ) : ℝ)
-      rw [below_coe, div_lt_iff₀ h1x] at T
-      have tpos : (0 : ℝ) < t := by nlinarith
-      push_cast
-      rw [lt_min_iff]
-      refine ⟨by nlinarith, ?_⟩
-      rw [lt_div_iff₀ (by linarith)]
-      rcases H with H | H
-      · nlinarith
-      · rw [below_coe] at H; nlinarith
-
-/-- soundness -/
-theorem sound (s : ℝ → ℝ) (hs : Admissible s) :
-    ∀ n a, 0 < a → ∀ j : ℕ, 1 ≤ j → (j : ℝ) ≤ 2 ^ n * winBy s n a → below a (threshold n j) := by
-  intro n
-  induction n with
-  | zero =>
-    intro a ha j hj hle
-    simp [winBy] at hle
-    have : (1 : ℝ) ≤ j := by exact_mod_cast hj
-    linarith
-  | succ n ih =>
-    intro a ha j hj hle
-    set x := s a with hxdef
-    have hx : 0 < x := hs a ha
-    simp only [threshold]
-    split_ifs with h1 h2
-    · trivial
-    · exfalso
-      have b := winBy_bounds s (n + 1) a
-      have : (2 : ℝ) ^ (n + 1) * winBy s (n + 1) a ≤ 2 ^ (n + 1) := by
-        have := b.2; have : (0 : ℝ) < 2 ^ (n + 1) := by positivity
-        nlinarith
-      have : (j : ℝ) ≤ 2 ^ (n + 1) := by linarith
-      have : j ≤ 2 ^ (n + 1) := by exact_mod_cast this
-      rw [pow_succ] at this; omega
-    · -- main case
-      push Not at h1 h2
-      rw [winBy_succ, ← hxdef] at hle
-      -- heads count
-      obtain ⟨hh, hhK, ehh⟩ : ∃ h : ℕ, h ≤ 2 ^ n ∧
-          (2 : ℝ) ^ n * (if a ≤ x then 1 else winBy s n (a - x)) = h := by
-        split_ifs
-        · exact ⟨2 ^ n, le_refl _, by push_cast; ring⟩
-        · exact winBy_int s n (a - x)
-      obtain ⟨tt, ttK, ett⟩ : ∃ t : ℕ, t ≤ 2 ^ n ∧
-          (2 : ℝ) ^ n * (if 1 ≤ x then 0 else winBy s n (a / (1 - x))) = t := by
-        split_ifs
-        · exact ⟨0, by omega, by simp⟩
-        · exact winBy_int s n _
-      have hsum : (j : ℝ) ≤ hh + tt := by
-        rw [← ehh, ← ett]
-        have : (2 : ℝ) ^ (n + 1) = 2 * 2 ^ n := by ring
-        rw [this] at hle; linarith
-      have hsum' : j ≤ hh + tt := by exact_mod_cast hsum
-      obtain ⟨i, hi⟩ : ∃ i, i = j - tt := ⟨_, rfl⟩
-      have t1 : 1 ≤ tt := by omega
-      have hx1 : x < 1 := by
-        by_contra hc
-        push Not at hc
-        have h0 : (tt : ℝ) = 0 := by rw [← ett]; simp [hc]
-        have : tt = 0 := by exact_mod_cast h0
-        omega
-      have Tb : below (a / (1 - x)) (threshold n tt) := by
-        apply ih _ (div_pos ha (by linarith)) tt t1
-        rw [← ett]; simp [not_le.mpr hx1]
-      have Hb : a ≤ x ∨ below (a - x) (threshold n i) := by
-        by_cases hax : a ≤ x
-        · exact Or.inl hax
-        · right
-          push Not at hax
-          apply ih _ (by linarith) i (by omega)
-          have : (i : ℝ) ≤ hh := by exact_mod_cast (show i ≤ hh by omega)
-          rw [← ehh] at this; simpa [not_le.mpr hax] using this
-      have hc := comb_sound a x _ _ ha hx hx1 (threshold_nonneg n i) Hb Tb
-      apply below_mono _ hc
-      have hmem : combine (threshold n i) (threshold n tt) ∈
-          (List.range (2 ^ n - (j - 2 ^ n) + 1)).map (fun u =>
-            combine (threshold n (j - 2 ^ n + u)) (threshold n (j - (j - 2 ^ n + u)))) := by
-        rw [List.mem_map]
-        refine ⟨i - (j - 2 ^ n), ?_, ?_⟩
-        · rw [List.mem_range]; omega
-        · rw [show j - 2 ^ n + (i - (j - 2 ^ n)) = i by omega, show j - i = tt by omega]
-      exact (foldl_max_ge _ _).2 _ hmem
-
-
-lemma comb_choose (a : ℝ) (p q : WithTop ℚ) (ha : 0 < a) (hb : below a (combine p q)) :
-    ∃ lo hi : ℝ, 0 ≤ lo ∧ lo < hi ∧ hi ≤ 1 ∧ ∀ x, lo < x → x < hi →
-      ((a ≤ x ∨ below (a - x) p) ∧ below (a / (1 - x)) q) := by
-  induction p using WithTop.recTopCoe with
-  | top =>
-    induction q using WithTop.recTopCoe with
-    | top => exact ⟨0, 1, le_refl _, one_pos, le_refl _, fun x _ _ => ⟨Or.inr trivial, trivial⟩⟩
-    | coe t =>
-      have hb' : a < (t : ℝ) := hb
-      have tpos : (0 : ℝ) < t := by linarith
-      refine ⟨0, 1 - a / t, le_refl _, ?_, ?_, ?_⟩
-      · have : a / t < 1 := (div_lt_one tpos).2 hb'
-        linarith
-      · have : 0 < a / t := div_pos ha tpos
-        linarith
-      · intro x hx0 hx1
-        refine ⟨Or.inr trivial, ?_⟩
-        rw [below_coe]
-        have h1 : a / t < 1 - x := by linarith
-        have h1x : 0 < 1 - x := by have : 0 < a / t := div_pos ha tpos; linarith
-        rw [div_lt_iff₀ tpos] at h1
-        rw [div_lt_iff₀ h1x]; linarith
-  | coe h =>
-    induction q using WithTop.recTopCoe with
+      · exact le_of_lt H
+    cases t with
     | top =>
-      have hb' : a < (((1 + h : ℚ)) : ℝ) := hb
-      push_cast at hb'
-      refine ⟨max 0 (a - h), 1, le_max_left _ _, ?_, le_refl _, ?_⟩
-      · rw [max_lt_iff]; constructor <;> linarith
-      · intro x hx0 _
-        refine ⟨Or.inr ?_, trivial⟩
-        rw [below_coe]
-        have := lt_of_le_of_lt (le_max_right _ _) hx0
-        linarith
+      rw [combine_real_top]
+      linarith
     | coe t =>
-      have hb' : a < ((min t (t * (1 + h) / (1 + t)) : ℚ) : ℝ) := hb
-      push_cast at hb'
-      rw [lt_min_iff] at hb'
-      obtain ⟨hat, hb2⟩ := hb'
-      have tpos : (0 : ℝ) < t := by linarith
-      rw [lt_div_iff₀ (by linarith)] at hb2
-      have hat' : a / t < 1 := (div_lt_one tpos).2 hat
-      have hdiv : a / t * t = a := div_mul_cancel₀ a (ne_of_gt tpos)
-      refine ⟨max 0 (a - h), 1 - a / t, le_max_left _ _, ?_, ?_, ?_⟩
-      · rw [max_lt_iff]; constructor
-        · linarith
-        · -- a - h < 1 - a/t  <=>  a + a/t < 1 + h
-          by_contra hc
-          push Not at hc
-          have : (1 + h) * t ≤ (a + a / t) * t := by nlinarith
-          nlinarith
-      · have : 0 < a / t := div_pos ha tpos
-        linarith
-      · intro x hx0 hx1
-        have h1x : 0 < 1 - x := by have : 0 < a / t := div_pos ha tpos; linarith
-        refine ⟨Or.inr ?_, ?_⟩
-        · rw [below_coe]
-          have := lt_of_le_of_lt (le_max_right _ _) hx0
-          linarith
-        · rw [below_coe, div_lt_iff₀ h1x]
-          have h1 : a / t < 1 - x := by linarith
-          rw [div_lt_iff₀ tpos] at h1
-          linarith
-
-/-- completeness: a finite partial stationary policy realizes the table value. -/
-theorem complete : ∀ n a, 0 < a → ∀ j : ℕ, below a (threshold n j) → ∀ F : Finset ℝ, a ∉ F →
-    ∃ S : Finset ℝ, ∃ p : ℝ → ℝ, Disjoint S F ∧ (∀ y ∈ S, 0 < p y) ∧
-      ∀ s : ℝ → ℝ, (∀ y ∈ S, s y = p y) → (j : ℝ) ≤ 2 ^ n * winBy s n a := by
-  intro n
-  induction n with
-  | zero =>
-    intro a ha j hb F _
-    refine ⟨∅, fun _ => 1, by simp, by simp, fun s _ => ?_⟩
-    cases j with
-    | zero => simp [winBy]
-    | succ j =>
-      exfalso
-      have hb' : below a (threshold 0 (j + 1)) := hb
-      simp only [threshold, Nat.add_one_ne_zero, if_false] at hb'
-      have : a < ((0 : ℚ) : ℝ) := hb'
-      simp at this; linarith
-  | succ n ih =>
-    intro a ha j hb F haF
-    simp only [threshold] at hb
-    split_ifs at hb with h1 h2
-    · refine ⟨{a}, fun _ => a, by simpa using haF, by simp [ha], fun s hs => ?_⟩
-      have hsa : s a = a := hs a (by simp)
-      rw [winBy_succ, hsa]
-      simp only [le_refl, if_true]
-      have hT : 0 ≤ (if 1 ≤ a then (0 : ℝ) else winBy s n (a / (1 - a))) := by
-        split_ifs
-        · exact le_refl _
-        · exact (winBy_bounds s n _).1
-      have : (j : ℝ) ≤ 2 ^ n := by exact_mod_cast h1
-      have : (2 : ℝ) ^ (n + 1) = 2 * 2 ^ n := by ring
-      rw [this]; nlinarith
-    · exfalso
-      have : a < ((0 : ℚ) : ℝ) := hb
-      simp at this; linarith
-    · push Not at h1 h2
-      -- extract the index i
-      obtain ⟨i, hi1, hi2, hbi⟩ : ∃ i, j - 2 ^ n ≤ i ∧ i ≤ 2 ^ n ∧
-          below a (combine (threshold n i) (threshold n (j - i))) := by
-        rcases below_foldl a _ _ hb with h | ⟨e, he, h⟩
-        · refine ⟨j - 2 ^ n, le_refl _, by omega, ?_⟩
-          rw [show j - (j - 2 ^ n) = 2 ^ n by omega]; exact h
-        · rw [List.mem_map] at he
-          obtain ⟨u, hu, rfl⟩ := he
-          rw [List.mem_range] at hu
-          exact ⟨j - 2 ^ n + u, by omega, by omega, h⟩
-      obtain ⟨lo, hi, hlo, hlohi, hhi, hx⟩ := comb_choose a _ _ ha hbi
-      obtain ⟨x, hxI, hxB⟩ := (Set.Ioo_infinite hlohi).exists_notMem_finset
-        (F.image (fun f => a - f) ∪ F.image (fun f => 1 - a / f))
-      obtain ⟨hx0, hx1⟩ := hxI
-      have xpos : 0 < x := by linarith
-      have x1 : x < 1 := by linarith
-      have h1x : 0 < 1 - x := by linarith
-      obtain ⟨HH, TT⟩ := hx x hx0 hx1
-      set c := a / (1 - x) with hc
-      have cpos : 0 < c := div_pos ha h1x
-      have hac : a < c := by
-        rw [hc, lt_div_iff₀ h1x]; nlinarith
-      have cF : c ∉ F := by
-        intro hcF
-        apply hxB
-        rw [Finset.mem_union]; right
-        rw [Finset.mem_image]
-        refine ⟨c, hcF, ?_⟩
-        rw [hc]; field_simp; ring
-      -- heads subtree
-      obtain ⟨Sh, ph, hSh, hph, hHead⟩ : ∃ Sh : Finset ℝ, ∃ ph : ℝ → ℝ,
-          Disjoint Sh (insert a (insert c F)) ∧ (∀ y ∈ Sh, 0 < ph y) ∧
-          ∀ s : ℝ → ℝ, (∀ y ∈ Sh, s y = ph y) →
-            (i : ℝ) ≤ 2 ^ n * (if a ≤ x then 1 else winBy s n (a - x)) := by
-        by_cases hax : a ≤ x
-        · refine ⟨∅, fun _ => 1, by simp, by simp, fun s _ => ?_⟩
-          simp only [hax, if_true, mul_one]
-          exact_mod_cast hi2
-        · have Hb : below (a - x) (threshold n i) := HH.resolve_left hax
-          push Not at hax
-          have bpos : 0 < a - x := by linarith
-          have bF : a - x ∉ insert a (insert c F) := by
-            simp only [Finset.mem_insert, not_or]
-            refine ⟨by linarith, by linarith, ?_⟩
-            intro hbF
-            apply hxB
-            rw [Finset.mem_union]; left
-            rw [Finset.mem_image]
-            exact ⟨a - x, hbF, by ring⟩
-          obtain ⟨Sh, ph, d, pp, hh⟩ := ih (a - x) bpos i Hb _ bF
-          refine ⟨Sh, ph, d, pp, fun s hs => ?_⟩
-          simp only [not_le.mpr hax, if_false]
-          exact hh s hs
-      -- tails subtree
-      have cFt : c ∉ insert a (F ∪ Sh) := by
-        simp only [Finset.mem_insert, Finset.mem_union, not_or]
-        refine ⟨by linarith, cF, ?_⟩
-        intro hcS
-        exact Finset.disjoint_left.mp hSh hcS (by simp)
-      obtain ⟨St, pt, hSt, hpt, hTail⟩ := ih c cpos (j - i) TT _ cFt
-      classical
-      refine ⟨insert a (Sh ∪ St), fun y => if y = a then x else if y ∈ Sh then ph y else pt y,
-        ?_, ?_, ?_⟩
-      · rw [Finset.disjoint_insert_left]
-        refine ⟨haF, Finset.disjoint_union_left.mpr ⟨?_, ?_⟩⟩
-        · exact Finset.disjoint_of_subset_right
-            (fun z hz => Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hz)) hSh
-        · exact Finset.disjoint_of_subset_right
-            (fun z hz => Finset.mem_insert_of_mem (Finset.mem_union_left _ hz)) hSt
-      · intro y hy
-        by_cases hya : y = a
-        · simp [hya, xpos]
-        · simp only [hya, if_false]
-          split_ifs with hyS
-          · exact hph y hyS
-          · rw [Finset.mem_insert, Finset.mem_union] at hy
-            rcases hy with h | h | h
-            · exact absurd h hya
-            · exact absurd h hyS
-            · exact hpt y h
-      · intro s hs
-        have hsa : s a = x := by simpa using hs a (by simp)
-        have hsh : ∀ y ∈ Sh, s y = ph y := by
-          intro y hy
-          have hya : y ≠ a := by
-            intro e; subst e
-            exact Finset.disjoint_left.mp hSh hy (by simp)
-          have := hs y (by simp [hy])
-          simpa [hya, hy] using this
-        have hst : ∀ y ∈ St, s y = pt y := by
-          intro y hy
-          have hya : y ≠ a := by
-            intro e; subst e
-            exact Finset.disjoint_left.mp hSt hy (by simp)
-          have hyS : y ∉ Sh := by
-            intro hyS
-            exact Finset.disjoint_left.mp hSt hy (by simp [hyS])
-          have := hs y (by simp [hy])
-          simpa [hya, hyS] using this
-        have e1 := hHead s hsh
-        have e2 := hTail s hst
-        rw [winBy_succ, hsa]
-        simp only [not_le.mpr x1, if_false]
-        have hji : (j : ℝ) = (i : ℝ) + ((j - i : ℕ) : ℝ) := by
-          rw [Nat.cast_sub (by omega)]; ring
-        have : (2 : ℝ) ^ (n + 1) = 2 * 2 ^ n := by ring
-        rw [this, hji]
-        rw [← hc]
+      change a/(1-x) < (t : ℝ) at T
+      have ht := (div_lt_iff₀ hd).mp T
+      have ht0 : 0 < (t : ℝ) := lt_trans (div_pos ha hd) T
+      rw [combine_real]
+      constructor
+      · nlinarith
+      · apply (lt_div_iff₀ (by linarith)).mpr
+        have := mul_le_mul_of_nonneg_right H' ht0.le
         nlinarith
 
-lemma policy_le_one (s : ℝ → ℝ) (a : ℝ) : policyValue s a ≤ 1 := by
-  unfold policyValue
-  exact csSup_le (Set.range_nonempty _) (by rintro _ ⟨n, rfl⟩; exact (winBy_bounds s n a).2)
+lemma combine_lower {a : ℝ} (ha : 0 < a) (h t : WithTop ℚ)
+    (hb : below a (combine h t)) :
+    ∃ l u : ℝ, l < u ∧ ∀ x : ℝ, l < x → x < u →
+      0 < x ∧ x < 1 ∧ (a ≤ x ∨ below (a-x) h) ∧ below (a/(1-x)) t := by
+  cases h with
+  | top =>
+    cases t with
+    | top =>
+      exact ⟨0, 1, zero_lt_one, fun x hx hu => ⟨hx, hu, Or.inr trivial, trivial⟩⟩
+    | coe t =>
+      change a < (t : ℝ) at hb
+      have ht := ha.trans hb
+      refine ⟨0, 1-a/(t : ℝ), ?_, fun x hx hu => ⟨hx, ?_, Or.inr trivial, ?_⟩⟩
+      · have := (div_lt_iff₀ ht).mpr (show a < 1 * (t : ℝ) by simpa using hb)
+        linarith
+      · have := div_pos ha ht
+        linarith
+      · change a/(1-x) < (t : ℝ)
+        have hp := div_pos ha ht
+        apply (div_lt_iff₀ (by linarith)).mpr
+        have := (div_lt_iff₀ ht).mp (show a/(t : ℝ) < 1-x by linarith)
+        simpa [mul_comm] using this
+  | coe h =>
+    cases t with
+    | top =>
+      rw [combine_real_top] at hb
+      refine ⟨max 0 (a-(h : ℝ)), 1, max_lt zero_lt_one (by linarith), ?_⟩
+      intro x hx hu
+      exact ⟨(le_max_left _ _).trans_lt hx, hu, Or.inr (by
+        change a-x < (h : ℝ)
+        have := (le_max_right 0 (a-(h : ℝ))).trans_lt hx
+        linarith), trivial⟩
+    | coe t =>
+      rw [combine_real] at hb
+      have ht := ha.trans hb.1
+      refine ⟨max 0 (a-(h : ℝ)), 1-a/(t : ℝ), max_lt ?_ ?_, ?_⟩
+      · have := (div_lt_iff₀ ht).mpr (show a < 1 * (t : ℝ) by simpa using hb.1)
+        linarith
+      · apply (lt_sub_iff_add_lt.mpr ?_)
+        have q := (lt_div_iff₀ (show 0 < 1+(t : ℝ) by linarith)).mp hb.2
+        have r : a/(t : ℝ) < 1-(a-(h : ℝ)) := by
+          apply (div_lt_iff₀ ht).mpr
+          nlinarith
+        linarith
+      · intro x hx hu
+        have hp := div_pos ha ht
+        refine ⟨(le_max_left _ _).trans_lt hx, by linarith, Or.inr ?_, ?_⟩
+        · change a-x < (h : ℝ)
+          have := (le_max_right 0 (a-(h : ℝ))).trans_lt hx
+          linarith
+        · change a/(1-x) < (t : ℝ)
+          apply (div_lt_iff₀ (by linarith)).mpr
+          have := (div_lt_iff₀ ht).mp (show a/(t : ℝ) < 1-x by linarith)
+          simpa [mul_comm] using this
 
-lemma winBy_le_policy (s : ℝ → ℝ) (n : ℕ) (a : ℝ) : winBy s n a ≤ policyValue s a := by
-  unfold policyValue
-  exact le_csSup ⟨1, by rintro _ ⟨m, rfl⟩; exact (winBy_bounds s m a).2⟩ ⟨n, rfl⟩
+noncomputable def leaves (s : ℝ → ℝ) : ℕ → ℝ → ℕ
+  | 0, _ => 0
+  | n+1, a =>
+    (if a ≤ s a then 2^n else leaves s n (a-s a)) +
+    (if 1 ≤ s a then 0 else leaves s n (a/(1-s a)))
 
-lemma game_bdd (a : ℝ) : BddAbove {p | ∃ s, Admissible s ∧ p = policyValue s a} :=
-  ⟨1, by rintro _ ⟨s, _, rfl⟩; exact policy_le_one s a⟩
+lemma leaves_bound (s : ℝ → ℝ) (n : ℕ) (a : ℝ) : leaves s n a ≤ 2^n := by
+  induction n generalizing a with
+  | zero => simp [leaves]
+  | succ n ih =>
+    rw [leaves, pow_succ]
+    have H := ih (a-s a)
+    have T := ih (a/(1-s a))
+    split <;> split <;> omega
 
-lemma policy_le_game (s : ℝ → ℝ) (hs : Admissible s) (a : ℝ) :
-    policyValue s a ≤ gameValue a :=
-  le_csSup (game_bdd a) ⟨s, hs, rfl⟩
+lemma leaves_win (s : ℝ → ℝ) (n : ℕ) (a : ℝ) :
+    winBy s n a = (leaves s n a : ℝ) / 2^n := by
+  induction n generalizing a with
+  | zero => simp [winBy, leaves]
+  | succ n ih =>
+    rw [winBy, leaves]
+    have p : (2 : ℝ)^n ≠ 0 := by positivity
+    by_cases H : a ≤ s a <;> by_cases T : 1 ≤ s a <;>
+      simp only [H, T, if_true, if_false, ih, pow_succ] <;>
+      push_cast <;> field_simp <;> ring
 
-lemma table_le_one (n : ℕ) (a : ℝ) : tableValue n a ≤ 1 := by
+lemma leaves_upper (s : ℝ → ℝ) (hs : Admissible s) (n : ℕ) (a : ℝ)
+    (ha : 0 < a) (j : ℕ) (hj : j ≤ leaves s n a) : below a (threshold n j) := by
+  induction n generalizing a j with
+  | zero =>
+    have : j = 0 := by simpa [leaves] using hj
+    subst j
+    simp [threshold, below]
+  | succ n ih =>
+    by_cases hj' : j ≤ 2^n
+    · simp [threshold, hj', below]
+    have hk : j ≤ 2 * 2^n := by
+      have := hj.trans (leaves_bound s (n+1) a)
+      rw [pow_succ] at this
+      omega
+    apply (threshold_split (not_le.mp hj') hk).mpr
+    let x := s a
+    let H := if a ≤ x then 2^n else leaves s n (a-x)
+    let T := if 1 ≤ x then 0 else leaves s n (a/(1-x))
+    have hjHT : j ≤ H + T := hj
+    have hH : H ≤ 2^n := by
+      dsimp [H]
+      split
+      · exact le_rfl
+      · exact leaves_bound _ _ _
+    have hT : T ≤ 2^n := by
+      dsimp [T]
+      split
+      · exact Nat.zero_le _
+      · exact leaves_bound _ _ _
+    have hx : x < 1 := by
+      by_contra! h
+      have : T = 0 := if_pos h
+      omega
+    refine ⟨H, by omega, hH, combine_upper ha (hs a ha) hx _ _ (threshold_nonneg _ _) ?_ ?_⟩
+    · by_cases h : a ≤ x
+      · exact Or.inl h
+      · exact Or.inr (ih _ (sub_pos.mpr (lt_of_not_ge h)) _ (by simp [H, h]))
+    · apply ih _ (div_pos ha (sub_pos.mpr hx))
+      have he : T = leaves s n (a/(1-x)) := if_neg (not_le.mpr hx)
+      omega
+
+lemma stake_avoiding (a l u : ℝ) (F : Finset ℝ) (hl : l < u) (ha : 0 < a)
+    (bounds : ∀ x : ℝ, l < x → x < u → 0 < x ∧ x < 1) :
+    ∃ x : ℝ, l < x ∧ x < u ∧ a-x ∉ F ∧ a/(1-x) ∉ F := by
   classical
-  unfold tableValue
-  have hp : (0 : ℝ) < 2 ^ n := by positivity
-  rw [div_le_one hp]
-  have : ((Finset.range (2 ^ n)).filter (fun i => below a (threshold n (i + 1)))).card ≤ 2 ^ n := by
-    calc _ ≤ (Finset.range (2 ^ n)).card := Finset.card_filter_le _ _
-      _ = 2 ^ n := Finset.card_range _
-  exact_mod_cast this
+  let B := F.image (fun b => a-b) ∪ F.image (fun b => 1-a/b)
+  have he : ∃ x ∈ Set.Ioo l u, x ∉ B := by
+    by_contra! h
+    exact (Set.Ioo_infinite hl).not_finite (B.finite_toSet.subset h)
+  obtain ⟨x, ⟨hx, hu⟩, hb⟩ := he
+  obtain ⟨hx0, hx1⟩ := bounds x hx hu
+  refine ⟨x, hx, hu, ?_, ?_⟩
+  · intro hm
+    apply hb
+    exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨_, hm, by ring⟩)
+  · intro hm
+    apply hb
+    apply Finset.mem_union_right
+    refine Finset.mem_image.mpr ⟨_, hm, ?_⟩
+    have H := ne_of_gt (sub_pos.mpr hx1)
+    field_simp [ha.ne', H]
+    ring
 
-lemma table_bdd (a : ℝ) : BddAbove (Set.range fun n => tableValue n a) :=
-  ⟨1, by rintro _ ⟨n, rfl⟩; exact table_le_one n a⟩
+def Certificate (n : ℕ) (a : ℝ) (j : ℕ) (F : Finset ℝ) : Prop :=
+  ∃ (B : Finset ℝ) (p : ℝ → ℝ), Disjoint B F ∧ Admissible p ∧
+    ∀ s : ℝ → ℝ, (∀ b ∈ B, s b = p b) → j ≤ leaves s n a
 
-lemma winBy_le_table (s : ℝ → ℝ) (hs : Admissible s) (n : ℕ) (a : ℝ) (ha : 0 < a) :
+lemma leaves_lower (n : ℕ) (a : ℝ) (ha : 0 < a) (j : ℕ)
+    (hb : below a (threshold n j)) (F : Finset ℝ) (hF : a ∉ F) :
+    Certificate n a j F := by
+  classical
+  induction n generalizing a j F with
+  | zero =>
+    have hj : j = 0 := by
+      by_contra h
+      rw [threshold, if_neg h] at hb
+      exact (not_lt.mpr ha.le) (by simpa [below] using hb)
+    subst j
+    exact ⟨∅, fun _ => 1, by simp, fun _ _ => zero_lt_one, fun _ _ => Nat.zero_le _⟩
+  | succ n ih =>
+    by_cases hj : j ≤ 2^n
+    · refine ⟨{a}, fun _ => max a 1, ?_, fun _ _ => zero_lt_one.trans_le (le_max_right _ _), ?_⟩
+      · simpa using hF
+      · intro s hs
+        have hsa : s a = max a 1 := hs a (by simp)
+        rw [leaves, hsa, if_pos (le_max_left _ _), if_pos (le_max_right _ _), Nat.add_zero]
+        exact hj
+    have hj' : j ≤ 2 * 2^n := by
+      by_contra! h
+      rw [threshold] at hb
+      dsimp only at hb
+      rw [if_neg hj, if_pos h] at hb
+      exact (not_lt.mpr ha.le) (by simpa [below] using hb)
+    obtain ⟨i, hi, hi', hc⟩ := (threshold_split (not_le.mp hj) hj').mp hb
+    obtain ⟨l, u, hlu, hlu'⟩ := combine_lower ha _ _ hc
+    obtain ⟨x, hxl, hxu, hxf, htf⟩ :=
+      stake_avoiding a l u F hlu ha (fun y hy hy' => ⟨(hlu' y hy hy').1, (hlu' y hy hy').2.1⟩)
+    obtain ⟨hx, hx', hh, ht⟩ := hlu' x hxl hxu
+    let b := a-x
+    let c := a/(1-x)
+    change b ∉ F at hxf
+    change c ∉ F at htf
+    have hba : b < a := by dsimp [b]; linarith
+    have hca : a < c := by
+      dsimp [c]
+      apply (lt_div_iff₀ (sub_pos.mpr hx')).mpr
+      nlinarith [mul_pos ha hx]
+    have hcpos : 0 < c := ha.trans hca
+    have hHead : ∃ (H : Finset ℝ) (p : ℝ → ℝ),
+        Disjoint H (insert a (insert c F)) ∧ Admissible p ∧
+        ∀ s : ℝ → ℝ, (∀ d ∈ H, s d = p d) →
+          i ≤ (if a ≤ x then 2^n else leaves s n b) := by
+      by_cases h : a ≤ x
+      · exact ⟨∅, fun _ => 1, by simp, fun _ _ => zero_lt_one, by simpa [h] using hi'⟩
+      · obtain ⟨H, p, hH, hp, hp'⟩ :=
+          ih b (sub_pos.mpr (lt_of_not_ge h)) i (hh.resolve_left h)
+            (insert a (insert c F)) (by simp [hba.ne, (hba.trans hca).ne, hxf])
+        exact ⟨H, p, hH, hp, by simpa [h] using hp'⟩
+    obtain ⟨H, p, hH, hp, hp'⟩ := hHead
+    have haH : a ∉ H := fun h => Finset.disjoint_left.mp hH h (by simp)
+    have hcH : c ∉ H := fun h => Finset.disjoint_left.mp hH h (by simp)
+    obtain ⟨T, q, hT, hq, hq'⟩ :=
+      ih c hcpos (j-i) ht (insert a (F ∪ H)) (by simp [hca.ne', htf, hcH])
+    have haT : a ∉ T := fun h => Finset.disjoint_left.mp hT h (by simp)
+    let r : ℝ → ℝ := fun d => if d = a then x else if d ∈ H then p d else q d
+    refine ⟨insert a (H ∪ T), r, Finset.disjoint_left.mpr ?_, ?_, ?_⟩
+    · intro d hd hf
+      rcases Finset.mem_insert.mp hd with rfl | hd
+      · exact hF hf
+      · rcases Finset.mem_union.mp hd with hd | hd
+        · exact Finset.disjoint_left.mp hH hd (by simp [hf])
+        · exact Finset.disjoint_left.mp hT hd (by simp [hf])
+    · intro d hd
+      dsimp [r]
+      split
+      · exact hx
+      · split
+        · exact hp d hd
+        · exact hq d hd
+    · intro s hs
+      have hra : s a = x := by simpa [r] using hs a (by simp)
+      have hsH : ∀ d ∈ H, s d = p d := by
+        intro d hd
+        have hda : d ≠ a := by rintro rfl; exact haH hd
+        simpa [r, hda, hd] using hs d (by simp [hd])
+      have hsT : ∀ d ∈ T, s d = q d := by
+        intro d hd
+        have hda : d ≠ a := by rintro rfl; exact haT hd
+        have hdH : d ∉ H := fun h => Finset.disjoint_left.mp hT hd (by simp [h])
+        simpa [r, hda, hdH] using hs d (by simp [hd])
+      have A := hp' s hsH
+      have B := hq' s hsT
+      rw [leaves, hra, if_neg (not_le.mpr hx')]
+      change j ≤ (if a ≤ x then 2^n else leaves s n b) + leaves s n c
+      omega
+
+lemma row_upper (s : ℝ → ℝ) (hs : Admissible s) (n : ℕ) {a : ℝ} (ha : 0 < a) :
     winBy s n a ≤ tableValue n a := by
   classical
-  obtain ⟨k, hk, ek⟩ := winBy_int s n a
-  unfold tableValue
-  have hp : (0 : ℝ) < 2 ^ n := by positivity
-  rw [le_div_iff₀ hp]
-  have hsub : Finset.range k ⊆ (Finset.range (2 ^ n)).filter (fun i => below a (threshold n (i + 1))) := by
+  rw [leaves_win, tableValue]
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  have hc : leaves s n a ≤
+      ((Finset.range (2^n)).filter (fun i => below a (threshold n (i+1)))).card := by
+    rw [← Finset.card_range (leaves s n a)]
+    apply Finset.card_le_card
     intro i hi
-    rw [Finset.mem_range] at hi
-    rw [Finset.mem_filter, Finset.mem_range]
-    refine ⟨by omega, ?_⟩
-    apply sound s hs n a ha (i + 1) (by omega)
-    rw [ek]; exact_mod_cast hi
-  have h3 := Finset.card_le_card hsub
-  rw [Finset.card_range] at h3
-  have h4 : (k : ℝ) ≤ (((Finset.range (2 ^ n)).filter
-      (fun i => below a (threshold n (i + 1)))).card : ℝ) := by exact_mod_cast h3
-  linarith [ek]
+    have h := Finset.mem_range.mp hi
+    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (h.trans_le (leaves_bound _ _ _)),
+      leaves_upper s hs n a ha (i+1) (by omega)⟩
+  exact_mod_cast hc
 
-lemma realize (n : ℕ) (a : ℝ) (ha : 0 < a) (j : ℕ) (hb : below a (threshold n j)) :
-    ∃ s : ℝ → ℝ, Admissible s ∧ (j : ℝ) ≤ 2 ^ n * winBy s n a := by
+lemma row_realized (n : ℕ) {a : ℝ} (ha : 0 < a) :
+    ∃ s : ℝ → ℝ, Admissible s ∧ tableValue n a ≤ winBy s n a := by
   classical
-  obtain ⟨S, p, _, hp, hS⟩ := complete n a ha j hb ∅ (by simp)
-  refine ⟨fun y => if y ∈ S then p y else 1, fun y _ => ?_, hS _ (fun y hy => by simp [hy])⟩
-  dsimp only
-  split_ifs with h
-  · exact hp y h
-  · exact one_pos
+  let B := (Finset.range (2^n)).filter (fun i => below a (threshold n (i+1)))
+  change ∃ s : ℝ → ℝ, Admissible s ∧ (B.card : ℝ) / 2^n ≤ winBy s n a
+  by_cases hB : B.Nonempty
+  · let m := B.max' hB
+    have hm : m ∈ B := Finset.max'_mem B hB
+    have hb := (Finset.mem_filter.mp hm).2
+    have hcard : B.card ≤ m+1 := by
+      rw [← Finset.card_range (m+1)]
+      apply Finset.card_le_card
+      intro i hi
+      exact Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_max' B i hi))
+    obtain ⟨F, s, _, hs, hs'⟩ := leaves_lower n a ha (m+1) hb ∅ (by simp)
+    refine ⟨s, hs, ?_⟩
+    rw [leaves_win]
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    exact_mod_cast hcard.trans (hs' s (fun _ _ => rfl))
+  · refine ⟨fun _ => 1, fun _ _ => zero_lt_one, ?_⟩
+    rw [Finset.not_nonempty_iff_eq_empty.mp hB, Finset.card_empty, Nat.cast_zero, zero_div, leaves_win]
+    positivity
 
-lemma antitone_below (n : ℕ) (a : ℝ) (ha : 0 < a) (j j' : ℕ) (hb : below a (threshold n j))
-    (h1 : 1 ≤ j') (h2 : j' ≤ j) : below a (threshold n j') := by
-  obtain ⟨s, hs, hle⟩ := realize n a ha j hb
-  apply sound s hs n a ha j' h1
-  have : (j' : ℝ) ≤ j := by exact_mod_cast h2
-  linarith
+lemma win_le_one (s : ℝ → ℝ) (n : ℕ) (a : ℝ) : winBy s n a ≤ 1 := by
+  rw [leaves_win]
+  apply (div_le_iff₀ (by positivity)).mpr
+  rw [one_mul]
+  change (leaves s n a : ℝ) ≤ (2 : ℝ)^n
+  exact_mod_cast leaves_bound s n a
 
-lemma table_le_game (n : ℕ) (a : ℝ) (ha : 0 < a) : tableValue n a ≤ gameValue a := by
-  classical
-  set c := ((Finset.range (2 ^ n)).filter (fun i => below a (threshold n (i + 1)))).card with hc
-  have hbc : below a (threshold n c) := by
-    by_cases c0 : c = 0
-    · rw [c0, threshold_zero]; trivial
-    · by_contra hn
-      have hsub : (Finset.range (2 ^ n)).filter (fun i => below a (threshold n (i + 1))) ⊆
-          Finset.range (c - 1) := by
-        intro i hi
-        rw [Finset.mem_filter] at hi
-        rw [Finset.mem_range]
-        by_contra hci
-        exact hn (antitone_below n a ha (i + 1) c hi.2 (by omega) (by omega))
-      have := Finset.card_le_card hsub
-      rw [Finset.card_range, ← hc] at this
-      omega
-  obtain ⟨s, hs, hle⟩ := realize n a ha c hbc
-  have hp : (0 : ℝ) < 2 ^ n := by positivity
-  have : tableValue n a ≤ winBy s n a := by
-    unfold tableValue
-    rw [← hc, div_le_iff₀ hp]; linarith
-  exact le_trans this (le_trans (winBy_le_policy s n a) (policy_le_game s hs a))
+lemma policy_bdd (s : ℝ → ℝ) (a : ℝ) : BddAbove (Set.range fun n => winBy s n a) := by
+  refine ⟨1, ?_⟩
+  rintro _ ⟨n, rfl⟩
+  exact win_le_one s n a
 
-theorem main' : ∀ a : ℝ, 0 < a →
-    gameValue a = sSup (Set.range fun n => tableValue n a) := by
+end Coin331250
+
+open Coin331250
+
+theorem OMA.solution : type_of% @OMA.S_mo_331250.main := by
   intro a ha
+  have htable : BddAbove (Set.range fun n => tableValue n a) := by
+    refine ⟨1, ?_⟩
+    rintro _ ⟨n, rfl⟩
+    obtain ⟨s, _, hs⟩ := row_realized n ha
+    exact hs.trans (win_le_one s n a)
+  have hgame : BddAbove {p | ∃ s, Admissible s ∧ p = policyValue s a} := by
+    refine ⟨1, ?_⟩
+    rintro _ ⟨s, _, rfl⟩
+    apply csSup_le (Set.range_nonempty _)
+    rintro _ ⟨n, rfl⟩
+    exact win_le_one s n a
   apply le_antisymm
-  · unfold gameValue
-    apply csSup_le
-    · exact ⟨_, fun _ => 1, fun y _ => one_pos, rfl⟩
+  · apply csSup_le
+    · exact ⟨policyValue (fun _ => 1) a, fun _ => 1, fun _ _ => zero_lt_one, rfl⟩
     · rintro _ ⟨s, hs, rfl⟩
-      unfold policyValue
       apply csSup_le (Set.range_nonempty _)
       rintro _ ⟨n, rfl⟩
-      exact le_trans (winBy_le_table s hs n a ha) (le_csSup (table_bdd a) ⟨n, rfl⟩)
+      exact (row_upper s hs n ha).trans (le_csSup htable ⟨n, rfl⟩)
   · apply csSup_le (Set.range_nonempty _)
     rintro _ ⟨n, rfl⟩
-    exact table_le_game n a ha
-
-end OMA.P331250
-
-theorem OMA.solution : type_of% @OMA.S_mo_331250.main := OMA.P331250.main'
+    obtain ⟨s, hs, h⟩ := row_realized n ha
+    exact h.trans ((le_csSup (policy_bdd s a) ⟨n, rfl⟩).trans
+      (le_csSup hgame ⟨s, hs, rfl⟩))

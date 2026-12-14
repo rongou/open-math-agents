@@ -15,10 +15,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_241747.main := by
     exact ⟨f, ContinuousLinearMap.ext fun w => by rw [hr]; exact hf w⟩
   have hcomm : ∀ f : StrongDual 𝕜 X,
       r (dualOp T f) = dualOp (restrictOp T W hW) (r f) := fun f => rfl
-  obtain ⟨g, hg⟩ := (r : StrongDual 𝕜 X →ₗ[𝕜] StrongDual 𝕜 W).exists_rightInverse_of_surjective
+  obtain ⟨g, hg⟩ := r.toLinearMap.exists_rightInverse_of_surjective
     (LinearMap.range_eq_top.2 hsurj)
   have hg' : ∀ m, r (g m) = m := fun m => LinearMap.congr_fun hg m
-  refine ⟨H.comap (r : StrongDual 𝕜 X →ₗ[𝕜] StrongDual 𝕜 W), ?_, ?_, ?_, ?_⟩
+  refine ⟨H.comap r.toLinearMap, ?_, ?_, ?_, ?_⟩
   · exact hHc.preimage r.continuous
   · refine ⟨F.map g, inferInstance, ?_⟩
     rintro _ ⟨f, hf, rfl⟩
@@ -30,16 +30,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_241747.main := by
     exact hh
   · intro hfin
     apply hHdim
-    have := Submodule.map_comap_eq_of_surjective (f := (r : StrongDual 𝕜 X →ₗ[𝕜] StrongDual 𝕜 W))
+    have := Submodule.map_comap_eq_of_surjective (f := r.toLinearMap)
       hsurj H
     rw [← this]
     infer_instance
   · intro hfin
     apply hHcodim
     refine Module.Finite.of_surjective
-      ((H.comap (r : StrongDual 𝕜 X →ₗ[𝕜] StrongDual 𝕜 W)).mapQ H
-        (r : StrongDual 𝕜 X →ₗ[𝕜] StrongDual 𝕜 W) le_rfl) ?_
+      ((H.comap r.toLinearMap).mapQ H
+        r.toLinearMap le_rfl) ?_
     intro y
     obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective H y
     obtain ⟨f, rfl⟩ := hsurj w
     exact ⟨Submodule.Quotient.mk f, rfl⟩
+

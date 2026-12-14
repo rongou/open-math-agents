@@ -1,6 +1,6 @@
 import FormalConjectures.ErdosProblems.«593»
 
-/-! # Erdos Problem 593: two-colorable does not imply obligatory -/
+/-! # Erdos Problem 593: two-colorable does not imply obligatory. Original formalization: @mattdorman. This shortening simplifies the triangle helper lemmas. -/
 
 namespace OMAErdos593
 
@@ -14,12 +14,8 @@ def tri (x y z : X) : Set (Sym2 X) := {s(x, y), s(y, z), s(x, z)}
 
 lemma tri_encard {x y z : X} (hxy : x ≠ y) (hyz : y ≠ z) (hxz : x ≠ z) :
     (tri x y z).encard = 3 := by
-  have h12 : (s(x, y) : Sym2 X) ≠ s(y, z) := by simp [hxy, hxz]
-  have h13 : (s(x, y) : Sym2 X) ≠ s(x, z) := by simp [hxz, hyz]
-  have h23 : (s(y, z) : Sym2 X) ≠ s(x, z) := by simp [hxy.symm, hyz]
-  change ({s(x, y), s(y, z), s(x, z)} : Set (Sym2 X)).encard = 3
-  rw [Set.encard_insert_of_notMem (by simp [h12, h13]),
-    Set.encard_insert_of_notMem (by simp [h23]), Set.encard_singleton]
+  rw [tri, Set.encard_insert_of_notMem (by simp [hxy, hyz, hxz]),
+    Set.encard_insert_of_notMem (by simp [hxy, hyz, ne_comm]), Set.encard_singleton]
   norm_num
 
 lemma mem_tri_iff {x y z : X} (hxy : x ≠ y) (hyz : y ≠ z) (hxz : x ≠ z) (p : Sym2 X) :
@@ -28,16 +24,12 @@ lemma mem_tri_iff {x y z : X} (hxy : x ≠ y) (hyz : y ≠ z) (hxz : x ≠ z) (p
   | _ a b =>
     simp only [tri, Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff,
       Sym2.mk_isDiag_iff, Sym2.mem_iff, forall_eq_or_imp, forall_eq]
-    constructor
-    · rintro ((⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) | (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;>
-        simp_all [ne_comm]
-    · rintro ⟨hab, ha, hb⟩
-      rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;> simp_all
+    grind
 
 lemma two_mem {x y z : X} {u v : Sym2 X} (hu : u ∈ tri x y z) (hv : v ∈ tri x y z)
     (huv : u ≠ v) (w : X) : w ∈ ({x, y, z} : Set X) ↔ w ∈ u ∨ w ∈ v := by
-  rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl <;>
-    first | exact absurd rfl huv | (simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.mem_iff]; tauto)
+  simp only [tri, Set.mem_insert_iff, Set.mem_singleton_iff] at *
+  grind
 
 def HG : UniformHypergraph (Sym2 X) 3 where
   vertexSet := Set.univ

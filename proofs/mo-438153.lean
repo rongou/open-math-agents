@@ -1,37 +1,27 @@
 import OMAStatements.S_mo_438153
 import Mathlib
 
-open CategoryTheory CategoryTheory.Limits OMA.S_mo_438153
+open CategoryTheory CategoryTheory.Limits
 
 theorem OMA.solution : type_of% @OMA.S_mo_438153.main := by
   intro C _ _ X Y f
+  classical
   constructor
   · rintro ⟨I, objects, i, c, ⟨hc⟩, e, d, hf⟩
-    classical
-    let legs (j : I) : objects i ⟶ objects j :=
+    let g : ∀ j, objects i ⟶ objects j := fun j =>
       if h : i = j then eqToHom (congrArg objects h) else 0
-    let a : Fan objects := Fan.mk (objects i) legs
-    let t := hc.lift a
-    have ht : t ≫ c.π.app (Discrete.mk i) = 𝟙 (objects i) := by
-      have h := hc.fac a (Discrete.mk i)
-      change t ≫ c.π.app (Discrete.mk i) = legs i at h
-      simpa [legs] using h
-    refine ⟨⟨⟨d.inv ≫ t ≫ e.inv, ?_⟩⟩⟩
-    calc
-      (d.inv ≫ t ≫ e.inv) ≫ f =
-          d.inv ≫ (t ≫ c.π.app (Discrete.mk i)) ≫ d.hom := by
-        rw [← hf]
-        simp [Category.assoc]
-      _ = 𝟙 Y := by simp [ht]
-  · rintro ⟨⟨s⟩⟩
-    let S := ShortComplex.mk (kernel.ι f) f (kernel.condition f)
-    let splitting :=
-      ShortComplex.Splitting.ofExactOfSection S (S.exact_of_f_is_kernel (kernelIsKernel f)) s.section_ s.id
-        (by change Mono (kernel.ι f); infer_instance)
-    let e := splitting.isoBinaryBiproduct
-    let c := (BinaryBiproduct.bicone (kernel f) Y).toCone
-    refine ⟨WalkingPair, pairFunction (kernel f) Y, WalkingPair.right, c,
-      ⟨BinaryBiproduct.isLimit (kernel f) Y⟩, e, Iso.refl Y, ?_⟩
-    change e.hom ≫ biprod.snd ≫ 𝟙 Y = f
-    simp [e, ShortComplex.Splitting.isoBinaryBiproduct, S]
-
+    let s0 : objects i ⟶ c.pt := hc.lift (Fan.mk (objects i) g)
+    have hs0 : s0 ≫ c.π.app (Discrete.mk i) = 𝟙 _ := by
+      have := hc.fac (Fan.mk (objects i) g) (Discrete.mk i)
+      rw [this]
+      simp [g]
+    refine IsSplitEpi.mk' ⟨d.inv ≫ s0 ≫ e.inv, ?_⟩
+    rw [← hf]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+    rw [reassoc_of% hs0, Iso.inv_hom_id]
+  · intro hf
+    let i := kernelIsKernel f
+    let b := binaryBiconeOfIsSplitEpiOfKernel i
+    have hb := (isBilimitBinaryBiconeOfIsSplitEpiOfKernel i).isLimit
+    refine ⟨WalkingPair, _, WalkingPair.right, (b.toCone : Fan _), ⟨hb⟩, Iso.refl _, Iso.refl _, ?_⟩
+    exact (Category.id_comp _).trans ((Category.comp_id _).trans rfl)

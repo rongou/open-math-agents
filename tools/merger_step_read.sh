@@ -56,3 +56,51 @@ verified_workflow_step() {
             .conclusion == "SUCCESS" and any(.steps.nodes[]; .name == "Fail unless accepted" and
               .status == "COMPLETED" and .conclusion == "SUCCESS")))))' <<< "$response" >/dev/null 2>&1
 }
+
+# A failed Git advertisement should not make dozens of workers download an
+# identical main. Ask GitHub for the exact ref at lint time, never from the
+# earlier PR response. This is not a grant to merge or to skip trusted lint.
+verified_lint_main() {
+  local ROOT=${GITHUB_WORKSPACE:-} slot=${PWD##*/work_} response origin
+  [[ -n $ROOT && $REPO =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ &&
+     $(step_read_mode "$slot" merger-pr-reads) == use ]] || return 1
+  origin=$(git -C base remote get-url origin) || return 1
+  [[ $origin == "https://github.com/$REPO" || $origin == "https://github.com/$REPO.git" ]] || return 1
+  local query='query($owner:String!,$repo:String!){repository(owner:$owner,name:$repo){
+    nameWithOwner ref(qualifiedName:"refs/heads/main"){name prefix target{__typename oid}}}}'
+  response=$(timeout -k 1 4 bash -c 'gh "$@"' _ api graphql -f query="$query" -f owner="${REPO%/*}" \
+    -f repo="${REPO#*/}" 2>/dev/null) || return 1
+  jq -ers --arg repo "$REPO" '
+    select(length == 1) | .[0] | select((.errors // []) == []) | .data.repository |
+    select(.nameWithOwner == $repo) | .ref |
+    select(.prefix == "refs/heads/" and .name == "main" and .target.__typename == "Commit") |
+    .target.oid | select(type == "string" and length == 40 and test("^[0-9a-f]{40}$") and . != ("0"*40)) |
+    . + "\trefs/heads/main"' <<< "$response"
+}
+
+# Independent read for a timed-out pull ref. This grants no permission to
+# push. The ordinary group must still read refs/pull/<n>/head before use.
+verified_unread_head() {
+  local ROOT=${GITHUB_WORKSPACE:-} slot=${PWD##*/work_} response origin
+  [[ -n $ROOT && $slot =~ ^([1-9]|1[0-6])$ && ${GH_HOST:-github.com} == github.com &&
+     ${PR:-} =~ ^[1-9][0-9]{0,8}$ && ${HEAD_SHA:-} =~ ^[0-9a-f]{40}$ &&
+     $HEAD_SHA != 0000000000000000000000000000000000000000 &&
+     ${REPO:-} =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ &&
+     $(step_read_mode "$slot" merger-pr-reads) == use ]] || return 1
+  origin=$(git -C base remote get-url origin) || return 1
+  [[ $origin == "https://github.com/$REPO" || $origin == "https://github.com/$REPO.git" ]] || return 1
+  local query='query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){
+    nameWithOwner pullRequest(number:$number){number state baseRefName headRefOid isDraft url
+      headRefName headRef{name target{__typename oid}}}}}'
+  response=$(GH_HOST=github.com timeout -k 1 4 bash -c 'gh "$@"' _ api graphql -f query="$query" \
+    -f owner="${REPO%/*}" -f repo="${REPO#*/}" -F number="$PR" 2>/dev/null) || return 1
+  jq -es --arg repo "$REPO" --arg pr "$PR" --arg head "$HEAD_SHA" '
+    select(length == 1) | .[0] | select((has("errors") | not) or .errors == []) |
+    .data.repository | select(.nameWithOwner == $repo) | .pullRequest |
+    .number == ($pr|tonumber) and .state == "OPEN" and .baseRefName == "main" and
+    .isDraft == false and .url == ("https://github.com/" + $repo + "/pull/" + $pr) and
+    .headRefOid == $head and (.headRefName | type == "string" and length > 0) and
+    .headRef.name == .headRefName and .headRef.target.__typename == "Commit" and
+    .headRef.target.oid == $head' <<< "$response" >/dev/null 2>&1 || return 1
+  [[ $(step_read_mode "$slot" merger-pr-reads) == use ]]
+}

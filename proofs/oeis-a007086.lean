@@ -52,12 +52,12 @@ theorem sort3 {t : Finset ℕ} (h : t.card = 3) : ∃ a b c, a < b ∧ b < c ∧
   rcases Nat.lt_or_gt_of_ne hxy with h1 | h1 <;> rcases Nat.lt_or_gt_of_ne hxz with h2 | h2 <;>
     rcases Nat.lt_or_gt_of_ne hyz with h3 | h3
   all_goals first
-    | exact ⟨x, y, z, by omega, by omega, by ext w; simp only [Finset.mem_insert, Finset.mem_singleton]; try tauto⟩
-    | exact ⟨x, z, y, by omega, by omega, by ext w; simp only [Finset.mem_insert, Finset.mem_singleton]; try tauto⟩
-    | exact ⟨y, x, z, by omega, by omega, by ext w; simp only [Finset.mem_insert, Finset.mem_singleton]; try tauto⟩
-    | exact ⟨y, z, x, by omega, by omega, by ext w; simp only [Finset.mem_insert, Finset.mem_singleton]; try tauto⟩
-    | exact ⟨z, x, y, by omega, by omega, by ext w; simp only [Finset.mem_insert, Finset.mem_singleton]; try tauto⟩
-    | exact ⟨z, y, x, by omega, by omega, by ext w; simp only [Finset.mem_insert, Finset.mem_singleton]; try tauto⟩
+    | exact ⟨x, y, z, by omega, by omega, by ext w; simp; try tauto⟩
+    | exact ⟨x, z, y, by omega, by omega, by ext w; simp; try tauto⟩
+    | exact ⟨y, x, z, by omega, by omega, by ext w; simp; try tauto⟩
+    | exact ⟨y, z, x, by omega, by omega, by ext w; simp; try tauto⟩
+    | exact ⟨z, x, y, by omega, by omega, by ext w; simp; try tauto⟩
+    | exact ⟨z, y, x, by omega, by omega, by ext w; simp; try tauto⟩
 
 theorem sum3 {a b c : ℕ} (h1 : a < b) (h2 : b < c) : ({a, b, c} : Finset ℕ).sum id = a + b + c := by
   have ha : a ∉ ({b, c} : Finset ℕ) := by simp; omega
@@ -72,7 +72,7 @@ theorem mem_F {s : Finset ℕ} {m : ℕ} {t : Finset ℕ} :
 
 theorem mem_P2 {m x y : ℕ} : (x, y) ∈ P2 m ↔
     ((x < m ∧ inA x) ∧ (y < m ∧ inA y)) ∧ x < y ∧ y < m - x - y ∧ inA (m - x - y) := by
-  simp only [P2, Sf, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+  simp [P2, Sf, Finset.mem_product]
 
 theorem card_F_eq (m : ℕ) : (F (Sf m) m).card = (P2 m).card := by
   symm
@@ -84,8 +84,8 @@ theorem card_F_eq (m : ℕ) : (F (Sf m) m).card = (P2 m).card := by
     refine ⟨?_, Finset.card_eq_three.mpr ⟨x, y, m - x - y, by omega, by omega, by omega, rfl⟩,
       by rw [sum3 h1 h2]; omega⟩
     intro w hw
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-    simp only [Sf, Finset.mem_filter, Finset.mem_range]
+    simp at hw
+    simp [Sf]
     rcases hw with rfl | rfl | rfl
     · exact ⟨hx1, hx2⟩
     · exact ⟨hy1, hy2⟩
@@ -97,7 +97,7 @@ theorem card_F_eq (m : ℕ) : (F (Sf m) m).card = (P2 m).card := by
     have e2 : y ∈ ({x', y', m - x' - y'} : Finset ℕ) := by rw [← heq]; simp
     have e3 : x' ∈ ({x, y, m - x - y} : Finset ℕ) := by rw [heq]; simp
     have e4 : y' ∈ ({x, y, m - x - y} : Finset ℕ) := by rw [heq]; simp
-    simp only [Finset.mem_insert, Finset.mem_singleton] at e1 e2 e3 e4
+    simp at e1 e2 e3 e4
     have : x = x' ∧ y = y' := by omega
     rw [this.1, this.2]
   · intro t ht
@@ -108,7 +108,7 @@ theorem card_F_eq (m : ℕ) : (F (Sf m) m).card = (P2 m).card := by
     have ha : a ∈ Sf m := hs (by simp)
     have hb : b ∈ Sf m := hs (by simp)
     have hc' : c ∈ Sf m := hs (by simp)
-    simp only [Sf, Finset.mem_filter, Finset.mem_range] at ha hb hc'
+    simp [Sf] at ha hb hc'
     have hz : m - a - b = c := by omega
     refine ⟨(a, b), ?_, ?_⟩
     · rw [mem_P2, hz]
@@ -117,7 +117,7 @@ theorem card_F_eq (m : ℕ) : (F (Sf m) m).card = (P2 m).card := by
 
 theorem Sf_mono {m T : ℕ} (h : m ≤ T) : Sf m ⊆ Sf T := by
   intro x hx
-  simp only [Sf, Finset.mem_filter, Finset.mem_range] at *
+  simp [Sf] at *
   exact ⟨by omega, hx.2⟩
 
 theorem F_restrict {m T : ℕ} (h : m ≤ T) : F (Sf T) m = F (Sf m) m := by
@@ -130,8 +130,8 @@ theorem F_restrict {m T : ℕ} (h : m ≤ T) : F (Sf T) m = F (Sf m) m := by
     rw [sum3 hab hbc] at hsum
     intro w hw
     have hw' := hs hw
-    simp only [Sf, Finset.mem_filter, Finset.mem_range] at hw' ⊢
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+    simp [Sf] at hw' ⊢
+    simp at hw
     refine ⟨?_, hw'.2⟩
     rcases hw with rfl | rfl | rfl <;> omega
   · rintro ⟨hs, hc, hsum⟩
@@ -205,19 +205,19 @@ theorem big_one (m : ℕ) (hm : 220 ≤ m) (hr : m % 25 = 4 ∨ m % 25 = 5 ∨ m
   rcases hr with hr | hr | hr
   · refine Finset.card_eq_one.mpr ⟨(10, 12), ?_⟩
     ext ⟨x, y⟩
-    simp only [Finset.mem_singleton, Prod.mk.injEq]
+    simp
     constructor
     · intro h; have := big_45 hm (by omega) h; omega
     · rintro ⟨rfl, rfl⟩; exact mem_of (by decide) (by decide) (by omega) (by omega) hm (by omega)
   · refine Finset.card_eq_one.mpr ⟨(11, 12), ?_⟩
     ext ⟨x, y⟩
-    simp only [Finset.mem_singleton, Prod.mk.injEq]
+    simp
     constructor
     · intro h; have := big_45 hm (by omega) h; omega
     · rintro ⟨rfl, rfl⟩; exact mem_of (by decide) (by decide) (by omega) (by omega) hm (by omega)
   · refine Finset.card_eq_one.mpr ⟨(1, 2), ?_⟩
     ext ⟨x, y⟩
-    simp only [Finset.mem_singleton, Prod.mk.injEq]
+    simp
     constructor
     · intro h; have := big_45 hm (by omega) h; omega
     · rintro ⟨rfl, rfl⟩; exact mem_of (by decide) (by decide) (by omega) (by omega) hm (by omega)
@@ -226,7 +226,7 @@ theorem big_ne (m : ℕ) (hm : 220 ≤ m) (hA : ¬ inA m) : (P2 m).card ≠ 1 :=
   by_cases h6 : m % 25 = 6
   · have : P2 m = ∅ := by
       ext ⟨x, y⟩
-      simp only [Finset.notMem_empty, iff_false]
+      simp
       intro h
       have := big_45 hm (by omega) h
       omega
@@ -281,7 +281,7 @@ theorem core (T : ℕ) (hT : inA T) (h6 : 6 ≤ T) : nextTerm (Sf T) = T := by
   rw [Finset.mem_filter, Finset.mem_range] at hm
   by_contra hlt
   push Not at hlt
-  have hA : ¬ inA m := fun h => hm.2.1 (by simp only [Sf, Finset.mem_filter, Finset.mem_range]; exact ⟨hlt, h⟩)
+  have hA : ¬ inA m := fun h => hm.2.1 (by simp [Sf]; exact ⟨hlt, h⟩)
   have := G2 m hA
   rw [← F_restrict hlt.le] at this
   exact this hm.2.2
@@ -318,7 +318,7 @@ theorem f_spec (n : ℕ) (hn : 1 ≤ n) : inA (f n) ∧ Sf (f (n + 1)) = insert 
   · obtain ⟨g1, g2, g3, g4⟩ := f_step n (by omega)
     refine ⟨Or.inr ⟨g1, g2⟩, ?_⟩
     ext x
-    simp only [Sf, Finset.mem_insert, Finset.mem_filter, Finset.mem_range]
+    simp [Sf]
     by_cases hx : x ≤ 82
     · constructor
       · rintro ⟨_, h⟩; exact Or.inr ⟨by omega, h⟩
@@ -374,8 +374,7 @@ theorem gf : (PowerSeries.mk fun n => (f n : ℤ)) * (-X ^ 4 + X ^ 3 + X - 1) =
       coeff n ((OfNat.ofNat c : ℤ⟦X⟧) * X ^ k) = if n = k then (OfNat.ofNat c : ℤ) else 0 := by
     intro c _ k
     rw [← map_ofNat C c, coeff_C_mul_X_pow]
-  simp only [mul_add, mul_sub, mul_neg, mul_one, map_add, map_sub, map_neg, coeff_mul_X_pow',
-    coeff_mk, coeff_X_pow, hmX, coeff_X, hc]
+  simp [mul_add, mul_sub, mul_neg, coeff_mul_X_pow', coeff_mk, coeff_X_pow, hmX, coeff_X, hc]
   rcases Nat.lt_or_ge n 25 with h | h
   · interval_cases n <;> decide
   · simp (disch := omega) only [if_pos, if_neg]

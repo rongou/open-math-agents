@@ -12,14 +12,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_327503.main := by
   have jconj : (jordan lengths ev).map (starRingEnd ℂ) =
       jordan lengths (fun i => star (ev i)) := by
     ext p q
-    simp only [Matrix.map_apply, jordan]
+    simp only [map_apply, jordan]
     split_ifs <;> simp
-  let e := regroup sizes
-  let r := Equiv.refl (BlockIndex lengths ⊕ BlockIndex lengths)
   let J := jordan lengths ev
-  have hj : Matrix.fromBlocks J 0 0 (jordan lengths (fun i => star (ev i))) =
-      (paired J).submatrix r r := by
-    change Matrix.fromBlocks J 0 0 _ = paired J
+  have hj : fromBlocks J 0 0 (jordan lengths (fun i => star (ev i))) =
+      (paired J).submatrix (Equiv.refl _) (Equiv.refl _) := by
+    change fromBlocks J 0 0 _ = paired J
     rw [paired, ← jconj]
   dsimp only
   rw [hj]
@@ -28,3 +26,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_327503.main := by
   constructor
   · rw [submatrix_mul_equiv, pmul, hWV, pone, submatrix_one_equiv]
   · rw [submatrix_mul_equiv, submatrix_mul_equiv, pmul, pmul, hA]
+

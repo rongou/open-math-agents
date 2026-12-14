@@ -7,9 +7,7 @@ theorem OMA.solution : type_of% @OMA.S_mse_807649.main := by
   obtain ⟨c, rfl⟩ := hu
   obtain ⟨d, rfl⟩ := hv
   simp only [pow_add] at h ⊢
-  have hB : 0 < y ^ d := pow_pos hy d
   have hlt : y ^ d < x ^ c := by
-    by_contra hc
-    have hle : x ^ c ≤ y ^ d := not_lt.mp hc
-    exact absurd h (not_lt.mpr (Nat.mul_le_mul hle hle))
-  nlinarith
+    contrapose! h
+    exact Nat.mul_le_mul h h
+  nlinarith [pow_pos hy d]

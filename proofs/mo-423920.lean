@@ -8,19 +8,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_423920.main := by
   constructor
   · ext c
     simp only [chambers, Set.mem_iInter, kleiman, polar, Set.mem_setOf_eq, Set.mem_iUnion]
-    constructor
-    · intro h i d hd
-      exact h d ⟨i, hd⟩
-    · rintro h d ⟨i, hd⟩
-      exact h i d hd
+    exact ⟨fun h i d hd => h d ⟨i, hd⟩, fun h d ⟨i, hd⟩ => h i d hd⟩
   · have compare (a b : I) : curves a ⊆ curves b ↔ nef b ⊆ nef a := by
       constructor
       · intro h d hd
-        rw [nef_test b] at hd
-        rw [nef_test a]
+        simp only [nef_test] at hd ⊢
         exact fun c hc => hd c (h hc)
       · intro h c hc
-        rw [kleiman a] at hc
-        rw [kleiman b]
+        simp only [kleiman] at hc ⊢
         exact fun d hd => hc d (h hd)
     exact fun i => ⟨compare i o, compare o i⟩
+

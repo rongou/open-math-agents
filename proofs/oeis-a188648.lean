@@ -3,8 +3,7 @@ import OMAStatements.S_oeis_a188648
 open OMA.S_oeis_a188648 Finset in
 theorem OMA.solution : type_of% @OMA.S_oeis_a188648.main := by
   intro n
-  have hR : ∀ k : ℕ, term n (k + 1) = term n k *
-      (((k : ℚ) - n) ^ 2 * ((n : ℚ) + 1 + k) ^ 2 / ((1 / 2 + (k : ℚ)) ^ 2 * (1 + (k : ℚ)) * 16 * ((k : ℚ) + 1))) := by
+  have hR : ∀ k : ℕ, term n (k + 1) = term n k * (((k : ℚ) - n) ^ 2 * (n + 1 + k) ^ 2 / ((2 * k + 2) * (2 * k + 1)) ^ 2) := by
     intro k
     have := (ascPochhammer_pos k (1 / 2 : ℚ) (by norm_num)).ne'
     have := (ascPochhammer_pos k (1 : ℚ) (by norm_num)).ne'
@@ -28,7 +27,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a188648.main := by
       have q3 : ((n + k + 1).choose (2 * (k + 1)) : ℚ) * ((2 * k + 2) * (2 * k + 1)) = (n + k).choose (2 * k) * ((n - k) * (n + k + 1)) := by
         linear_combination (2 * (k : ℚ) + 1) * q1 + ((n : ℚ) + k + 1) * q2
       rw [← mul_div_assoc, div_eq_iff (by positivity)]
-      linear_combination (-((n + k).choose (2 * k) * ((n - k) * (n + k + 1)) + ((n + k + 1).choose (2 * (k + 1)) : ℚ) * ((2 * k + 2) * (2 * k + 1)))) * q3
+      linear_combination -congr($q3 ^ 2)
   rw [show (a n : ℚ) = ∑ k ∈ range (n + 1), term n k from ?_]
   · exact hasSum_sum_of_ne_finset_zero fun k hk => show term n k = 0 by
       simp at hk; simp [term, ascPochhammer_eval_neg_coe_nat_of_lt (show n < k by omega)]

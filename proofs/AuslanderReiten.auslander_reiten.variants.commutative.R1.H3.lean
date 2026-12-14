@@ -1,8 +1,12 @@
 import OMAReductions.R_AuslanderReiten_auslander_reiten_variants_commutative_R1
 import Mathlib
 
-/-!
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/AuslanderReiten.auslander_reiten.variants.commutative.R1.H3.lean (via LTS Wiki)
+/-
 # Auslander–Reiten for modules free on the punctured spectrum at depth at least two
+
+This revision replaces the transposed presentation and matrix kernel calculation
+with a pairing on the two minimal covers, and splits free kernels by finite-free Ext.
 
 This proof generalizes the local calculation in @aliuyar1234's Apache-2.0
 normal-domain formalization (lefttosolve2/open-math-agents, commit
@@ -62,34 +66,6 @@ private theorem shift_up (S : ShortComplex (ModuleCat.{u} R)) (hs : S.ShortExact
       (show 1+(n+1)=n+2 by omega)
     simpa [Subsingleton.eq_zero b] using hb.symm
   exact ⟨fun x y => (hz x).trans (hz y).symm⟩
-
--- Coordinatewise retraction argument from the supplied regular-local proof.
-private theorem extends_to_free_kernel (S : ShortComplex (ModuleCat.{u} R))
-    (hS : S.ShortExact) [Module.Finite R S.X₁] [Module.Free R S.X₁]
-    (h : Subsingleton (Ext S.X₃ (ModuleCat.of R R) 1)) :
-    ∃ r : S.X₂ ⟶ S.X₁, CategoryStruct.comp S.f r = 𝟙 S.X₁ := by
-  classical
-  let Z := ModuleCat.of R R
-  have extend (a : S.X₁ ⟶ Z) : ∃ b : S.X₂ ⟶ Z, CategoryStruct.comp S.f b = a :=
-    extends_of_ext_one S hS Z h a
-  let I := Module.Free.ChooseBasisIndex R S.X₁
-  let : Fintype I := Module.Free.ChooseBasisIndex.fintype R S.X₁
-  let e : S.X₁ ≃ₗ[R] (I → R) := (Module.Free.chooseBasis R S.X₁).equivFun
-  have point (i : I) : ∃ b : S.X₂ ⟶ Z,
-      CategoryStruct.comp S.f b = ModuleCat.ofHom ((LinearMap.proj i).comp e.toLinearMap) :=
-    extend _
-  choose b hb using point
-  let r : S.X₂ ⟶ S.X₁ := ModuleCat.ofHom
-    (e.symm.toLinearMap.comp (LinearMap.pi fun i => (b i).hom))
-  refine ⟨r, ?_⟩
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext
-  intro x
-  apply e.injective
-  funext i
-  change e (e.symm (fun j => b j (S.f x))) i = e x i
-  rw [e.apply_symm_apply]
-  exact congrArg (fun f : S.X₁ ⟶ Z => f x) (hb i)
 
 theorem ext_finite_free (X P : ModuleCat.{u} R) [Module.Free R P] [Module.Finite R P]
     (n : ℕ) (h : Subsingleton (Ext X (ModuleCat.of R R) n)) : Subsingleton (Ext X P n) := by
@@ -483,7 +459,8 @@ private theorem free_from_kernel [IsLocalRing R] [IsNoetherianRing R] {P M : Mod
     Module.Free R M := by
   let S := f.shortComplexKer
   have hs := LinearMap.shortExact_shortComplexKer hf
-  obtain ⟨r, hr⟩ := extends_to_free_kernel S hs (v.ring_ext 0)
+  obtain ⟨r, hr⟩ := extends_of_ext_one S hs S.X₁
+    (ext_finite_free M S.X₁ 1 (v.ring_ext 0)) (𝟙 S.X₁)
   let split := ShortComplex.Splitting.ofExactOfRetraction S hs.exact r hr hs.epi_g
   have : Projective M := (Retract.mk split.s S.g split.s_g).projective
   have : Module.Projective R M := ModuleCat.projective_of_module_projective M
@@ -534,180 +511,85 @@ private theorem dual_on_puncture [IsLocalRing R] [IsNoetherianRing R] (X : Modul
   exact @Module.Projective.of_free (Localization.AtPrime p.1.asIdeal) _
     (LocalizedModule p.1.asIdeal.primeCompl (DualObj X)) _ _ mem
 
-private def matrixAction {I J : Type u} [Fintype I] (D : I → J → R) (K : ModuleCat.{u} R) :
-    (I → K) →ₗ[R] (J → K) :=
-  LinearMap.pi fun j => ∑ i, D i j • LinearMap.proj i
+/-- A coordinate times a socle element descends if all relations have that
+coordinate in the maximal ideal. We use this for a cover and a dual cover. -/
+private theorem descend_coordinate [IsLocalRing R] {P M Z : Type u}
+    [AddCommGroup P] [Module R P] [AddCommGroup M] [Module R M]
+    [AddCommGroup Z] [Module R Z] (f : P →ₗ[R] M) (hf : Function.Surjective f)
+    (c : P →ₗ[R] R) (hc : ∀ x ∈ f.ker, c x ∈ maximalIdeal R)
+    (z : Z) (hz : ∀ r ∈ maximalIdeal R, r • z = 0) :
+    ∃ b : M →ₗ[R] Z, ∀ x, b (f x) = c x • z := by
+  let a := (LinearMap.toSpanSingleton R Z z).comp c
+  have h : f.ker ≤ a.ker := fun x hx => hz _ (hc x hx)
+  refine ⟨(f.ker.liftQ a h).comp (f.quotKerEquivOfSurjective hf).symm.toLinearMap, fun x => ?_⟩
+  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.quotKerEquivOfSurjective_symm_apply]
+  rfl
 
-private theorem matrixAction_apply {I J : Type u} [Fintype I] (D : I → J → R)
-    (K : ModuleCat.{u} R) (v : I → K) (j : J) : matrixAction D K v j = ∑ i, D i j • v i := by
-  simp [matrixAction, LinearMap.sum_apply]
-
-private theorem matrixAction_single {I J : Type u} [Fintype I] [DecidableEq I] (D : I → J → R)
-    (i : I) (j : J) : matrixAction D (ModuleCat.of R R) (Pi.single i 1) j = D i j := by
-  rw [matrixAction_apply, Finset.sum_eq_single i]
-  · simp only [Pi.single_eq_same, smul_eq_mul, mul_one]
-  · intro l _ h
-    rw [Pi.single_eq_of_ne h, smul_zero]
-  · simp
-
-private noncomputable def homMatrixKernel {I J : Type u} [Fintype I] [Fintype J]
-    [DecidableEq I] [DecidableEq J] (D : I → J → R) (X K : ModuleCat.{u} R)
-    (q : (I → R) →ₗ[R] X) (hq : Function.Surjective q)
-    (ex : Function.Exact (matrixAction (fun j i => D i j) (ModuleCat.of R R)) q) :
-    (X →ₗ[R] K) ≃ₗ[R] LinearMap.ker (matrixAction D K) := by
-  let a := matrixAction (fun j i => D i j) (ModuleCat.of R R)
-  let e := LinearEquiv.piRing R K I R
-  let f := e.toLinearMap.comp (q.lcomp R K)
-  have inj : Function.Injective f := by
-    intro h h' eq
-    have eq' : q.lcomp R K h = q.lcomp R K h' := e.injective eq
-    ext x
-    obtain ⟨v, rfl⟩ := hq x
-    exact LinearMap.congr_fun eq' v
-  have eqr : LinearMap.range f = LinearMap.ker (matrixAction D K) := by
-    ext v
-    have ev (j : J) : e.symm v (a (Pi.single j 1)) = matrixAction D K v j := by
-      rw [matrixAction_apply]
-      change (LinearEquiv.piRing R K I R).symm v _ = _
-      rw [LinearEquiv.piRing_symm_apply]
-      exact Finset.sum_congr rfl fun i _ =>
-        congrArg (fun r : R => r • v i) (matrixAction_single (fun l m => D m l) j i)
-    have he : (a.lcomp R K) (e.symm v) = 0 ↔ matrixAction D K v = 0 := by
-      constructor
-      · intro h
-        ext j
-        have e' := LinearMap.congr_fun h (Pi.single j 1)
-        change e.symm v (a (Pi.single j 1)) = 0 at e'
-        exact (ev j).symm.trans e'
-      · intro h
-        apply LinearMap.pi_ext
-        intro j x
-        have ej : a (Pi.single j x) = x • a (Pi.single j 1) := by
-          rw [← map_smul]
-          congr 1
-          ext l
-          by_cases eh : l = j
-          · subst l
-            simp
-          · simp [Pi.single_eq_of_ne eh]
-        change e.symm v (a (Pi.single j x)) = 0
-        rw [ej, map_smul]
-        have zero : e.symm v (a (Pi.single j 1)) = 0 := by
-          exact (ev j).trans (congrFun h j)
-        rw [zero, smul_zero]
-    rw [LinearMap.mem_ker, ← he, LinearMap.exact_lcomp_of_exact_of_surjective K ex hq (e.symm v)]
-    constructor
-    · rintro ⟨l, rfl⟩
-      exact ⟨l, (e.symm_apply_apply _).symm⟩
-    · rintro ⟨l, eq⟩
-      exact ⟨l, (e.eq_symm_apply).mp eq⟩
-  exact (LinearEquiv.ofInjective f inj).trans (LinearEquiv.ofEq _ _ eqr)
-
-/-- The dual of a second syzygy has the transposed presentation matrix. -/
-private theorem transposePresentation {I J : Type u} [Fintype I] [Fintype J]
-    [DecidableEq I] [DecidableEq J] (W : ModuleCat.{u} R)
+/-- A minimal relation and its dual coordinate give a rank-one pairing.
+An extension of this pairing would have trace both z and zero. -/
+private theorem trace_obstruction [IsLocalRing R] {I J : Type u} [Fintype I] [Fintype J]
+    (i₀ : I) (W Z : ModuleCat.{u} R)
     (f : (J → R) →ₗ[R] W) (hf : Function.Surjective f)
-    (g : (I → R) →ₗ[R] LinearMap.ker f) (hg : Function.Surjective g)
-    (hW : Subsingleton (Ext W (ModuleCat.of R R) 1))
-    (hK : Subsingleton (Ext (ModuleCat.of R (LinearMap.ker f)) (ModuleCat.of R R) 1)) :
-    let D (i : I) (j : J) := (g (Pi.single i 1)).val j
-    ∃ q : (I → R) →ₗ[R] Module.Dual R (LinearMap.ker g), Function.Surjective q ∧
-      Function.Exact (matrixAction (fun j i => D i j) (ModuleCat.of R R)) q := by
-  let D (i : I) (j : J) := (g (Pi.single i 1)).val j
-  let e := LinearEquiv.piRing R R I R
-  let e' := LinearEquiv.piRing R R J R
-  let i := (LinearMap.ker f).subtype
-  let q := (LinearMap.ker g).subtype.dualMap.comp e.symm.toLinearMap
-  have sur := dual_kernel_exact (P := ModuleCat.of R (I → R)) (M := ModuleCat.of R (LinearMap.ker f)) g hg hK
-  refine ⟨q, sur.comp e.symm.surjective, ?_⟩
-  let ex := LinearMap.exact_lcomp_of_exact_of_surjective R g.exact_subtype_ker_map hg
-  have diag (l : J → R) : matrixAction (fun j i => D i j) (ModuleCat.of R R) l =
-      e (g.dualMap (i.dualMap (e'.symm l))) := by
-    ext m
-    simp only [matrixAction_apply, e, e', LinearEquiv.piRing_apply, LinearMap.dualMap_apply,
-      LinearEquiv.piRing_symm_apply]
-    rfl
-  intro v
-  change (LinearMap.ker g).subtype.dualMap (e.symm v) = 0 ↔ _
-  rw [show (LinearMap.ker g).subtype.dualMap = (LinearMap.ker g).subtype.lcomp R R from rfl, ex]
-  constructor
-  · rintro ⟨l, hl⟩
-    obtain ⟨l', rfl⟩ := dual_kernel_exact (P := ModuleCat.of R (J → R)) (M := W) f hf hW l
-    refine ⟨e' l', ?_⟩
-    rw [diag, e'.symm_apply_apply]
-    exact (e.eq_symm_apply).mp hl
-  · rintro ⟨l, rfl⟩
-    refine ⟨i.dualMap (e'.symm l), ?_⟩
-    rw [diag, e.symm_apply_apply]
-    rfl
-
-/-- A nonzero socle element detects a nonsplit extension at a minimal relation
-matrix. The last equality in the proof takes the trace in both orders. -/
-private theorem matrix_obstruction [IsLocalRing R] {I J : Type u}
-    [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J] (i₀ : I)
-    (D : I → J → R) (K : ModuleCat.{u} R) (z : K) (hn : z ≠ 0)
-    (hsoc : ∀ r ∈ maximalIdeal R, r • z = 0)
-    (hD : ∀ i j, D i j ∈ maximalIdeal R)
-    (hmin : ∀ v ∈ LinearMap.ker (matrixAction D (ModuleCat.of R R)), ∀ i, v i ∈ maximalIdeal R) :
-    ¬ Subsingleton (Ext
-      (ModuleCat.of R ((J → R) ⧸ LinearMap.range (matrixAction D (ModuleCat.of R R))))
-      (ModuleCat.of R (LinearMap.ker (matrixAction D K))) 1) := by
-  intro h
-  let d := matrixAction D (ModuleCat.of R R)
-  let T := LinearMap.ker (matrixAction D K)
-  let z₀ : T := ⟨Pi.single i₀ z, by
-    ext j
-    change matrixAction D K _ j = 0
-    rw [matrixAction_apply, Finset.sum_eq_single i₀]
-    · rw [Pi.single_eq_same]
-      exact hsoc _ (hD i₀ j)
-    · intro i _ hi
-      rw [Pi.single_eq_of_ne hi, smul_zero]
-    · exact fun hn => (hn (Finset.mem_univ _)).elim⟩
-  let φ := (LinearMap.toSpanSingleton R T z₀).comp (LinearMap.proj i₀ : (I → R) →ₗ[R] R)
-  have vanish : LinearMap.ker d ≤ LinearMap.ker φ := by
-    intro x hx
-    apply Subtype.ext
-    ext i
-    change x i₀ • (Pi.single i₀ z : I → K) i = 0
-    by_cases e : i = i₀
-    · subst i
-      rw [Pi.single_eq_same]
-      exact hsoc _ (hmin x hx i₀)
-    · rw [Pi.single_eq_of_ne e, smul_zero]
-  let φ' := ((LinearMap.ker d).liftQ φ vanish).comp d.quotKerEquivRange.symm.toLinearMap
-  let V := LinearMap.range d
-  let S := ModuleCat.shortComplexOfCompEqZero V.subtype V.mkQ (LinearMap.exact_subtype_mkQ V).linearMap_comp_eq_zero
-  have hS := ModuleCat.shortComplex_shortExact S (LinearMap.exact_subtype_mkQ V)
-    V.subtype_injective V.mkQ_surjective
-  obtain ⟨b, hb⟩ := extends_of_ext_one S hS (ModuleCat.of R T) h (ModuleCat.ofHom φ')
-  let eI (i : I) : I → R := fun j => if i = j then 1 else 0
-  let eJ (i : J) : J → R := fun j => if i = j then 1 else 0
-  have de (i : I) (j : J) : d (eI i) j = D i j := by
-    simp [d, matrixAction_apply, eI, smul_eq_mul, mul_ite]
-  have ev (i : I) : b (d (eI i)) = φ (eI i) := by
-    have hh := congrArg (fun f : S.X₁ ⟶ ModuleCat.of R T => f (d.rangeRestrict (eI i))) hb
-    change b (d (eI i)) = (LinearMap.ker d).liftQ φ vanish
-      (d.quotKerEquivRange.symm ⟨d (eI i), _⟩) at hh
-    rwa [LinearMap.quotKerEquivRange_symm_apply_image] at hh
-  have row (i : I) : (∑ j, D i j • (b (eJ j)).1 i) = if i = i₀ then z else 0 := by
-    have col := LinearMap.pi_apply_eq_sum_univ b.hom (d (eI i))
-    have sumEq := congrArg (fun v : T => v.1 i) col
-    simp only [de, Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul,
-      Pi.smul_apply] at sumEq
-    rw [← sumEq, ev]
-    change (if i = i₀ then (1 : R) else 0) • (Pi.single i₀ z : I → K) i = _
-    by_cases hi : i = i₀
-    · subst i
-      rw [if_pos rfl, one_smul, Pi.single_eq_same, if_pos rfl]
-    · rw [if_neg hi, zero_smul, if_neg hi]
-  have col (j : J) : ∑ i, D i j • (b (eJ j)).1 i = 0 := by
-    simpa only [matrixAction_apply, Pi.zero_apply] using congrFun (b (eJ j)).2 j
+    (fm : ∀ v ∈ f.ker, ∀ j, v j ∈ maximalIdeal R)
+    (g : (I → R) →ₗ[R] f.ker) (hg : Function.Surjective g)
+    (gm : ∀ v ∈ g.ker, ∀ i, v i ∈ maximalIdeal R)
+    (hw : Subsingleton (Ext W (ModuleCat.of R R) 1))
+    (hq : Function.Surjective g.ker.subtype.dualMap)
+    (z : Z) (hn : z ≠ 0) (hz : ∀ r ∈ maximalIdeal R, r • z = 0)
+    (he : Subsingleton (Ext W (ModuleCat.of R (Module.Dual R g.ker →ₗ[R] Z)) 1)) : False := by
+  classical
+  let e (i : I) : I → R := fun k => if i = k then 1 else 0
+  let u (j : J) : J → R := fun k => if j = k then 1 else 0
+  let q := g.ker.subtype.dualMap
+  let X := Module.Dual R g.ker
+  let p (i : I) : X := q (LinearMap.proj i)
+  let D (i : I) (j : J) := (g (e i)).val j
+  -- Each relation among the restricted coordinates factors through g.
+  -- The resulting functional on ker f extends to the free module by Ext¹(W,R) = 0.
+  have qm (a : Module.Dual R (I → R)) (ha : a ∈ q.ker) : a (e i₀) ∈ maximalIdeal R := by
+    obtain ⟨l, rfl⟩ := (LinearMap.exact_lcomp_of_exact_of_surjective R
+      g.exact_subtype_ker_map hg a).mp ha
+    obtain ⟨b, rfl⟩ := dual_kernel_exact (P := ModuleCat.of R (J → R)) (M := W) f hf hw l
+    change b (g (e i₀)).val ∈ maximalIdeal R
+    rw [LinearMap.pi_apply_eq_sum_univ b]
+    exact Ideal.sum_mem _ fun j _ => Ideal.mul_mem_right _ _ (fm _ (g (e i₀)).property j)
+  obtain ⟨a, ha⟩ := descend_coordinate q hq (Module.Dual.eval R (I → R) (e i₀)) qm z hz
+  have kill (r : R) (hr : r ∈ maximalIdeal R) : r • a = 0 := by
+    ext x
+    obtain ⟨l, rfl⟩ := hq x
+    change r • a (q l) = 0
+    rw [ha, smul_comm, hz _ hr, smul_zero]
+  obtain ⟨c, hc⟩ := descend_coordinate g hg (LinearMap.proj i₀) (fun x hx => gm x hx i₀) a kill
+  obtain ⟨b, hb⟩ := extends_of_ext_one f.shortComplexKer (LinearMap.shortExact_shortComplexKer hf)
+    (ModuleCat.of R (X →ₗ[R] Z)) he (ModuleCat.ofHom c)
+  -- Restricting b along g recovers the pairing, supported at (i₀,i₀).
+  have row (i : I) : ∑ j, D i j • b (u j) (p i) = if i = i₀ then z else 0 := by
+    have eq := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom hb) (g (e i))
+    change b.hom (g (e i)).val = c (g (e i)) at eq
+    rw [hc, LinearMap.pi_apply_eq_sum_univ b.hom] at eq
+    have h := LinearMap.congr_fun eq (p i)
+    rw [LinearMap.sum_apply, LinearMap.smul_apply] at h
+    change _ = e i i₀ • a (q (LinearMap.proj i)) at h
+    rw [ha] at h
+    refine h.trans ?_
+    change e i i₀ • e i₀ i • z = _
+    by_cases hi : i = i₀ <;> simp [e, hi]
+  -- Each column is a relation among the p i since g vanishes on its kernel.
+  have col (j : J) : ∑ i, D i j • b (u j) (p i) = 0 := by
+    have zero : ∑ i, D i j • p i = 0 := by
+      ext y
+      rw [LinearMap.sum_apply]
+      have h := congrArg (fun w : f.ker => w.val j)
+        ((LinearMap.pi_apply_eq_sum_univ g y.val).symm.trans y.property)
+      simp only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply] at h
+      change ∑ i, D i j * y.val i = 0
+      simpa only [smul_eq_mul, mul_comm, D, e, Submodule.coe_zero, Pi.zero_apply] using h
+    simpa only [map_sum, map_smul, map_zero] using congrArg (b (u j)) zero
   apply hn
   calc
     z = ∑ i, (if i = i₀ then z else 0) := by simp
-    _ = ∑ i, ∑ j, D i j • (b (eJ j)).1 i := Finset.sum_congr rfl fun i _ => (row i).symm
-    _ = ∑ j, ∑ i, D i j • (b (eJ j)).1 i := Finset.sum_comm
+    _ = ∑ i, ∑ j, D i j • b (u j) (p i) := Finset.sum_congr rfl fun i _ => (row i).symm
+    _ = ∑ j, ∑ i, D i j • b (u j) (p i) := Finset.sum_comm
     _ = 0 := by simp [col]
 
 open scoped Pointwise
@@ -802,8 +684,8 @@ private theorem punctured_free [IsNoetherianRing R] [IsLocalRing R]
   have kd := dual_ext_kernel (P := P) (M := W) f hf (vw.ring_ext 0) _ wd
   have yd := dual_ext_kernel (P := Q) (M := K) g hg (vk.ring_ext 0) _ kd
   let X := DualObj Y
-  have : Module.Finite R X := Module.Finite.of_surjective (LinearMap.ker g).subtype.dualMap
-    (dual_kernel_exact (P := Q) (M := K) g hg (vk.ring_ext 0))
+  have hq := dual_kernel_exact (P := Q) (M := K) g hg (vk.ring_ext 0)
+  have : Module.Finite R X := Module.Finite.of_surjective g.ker.subtype.dualMap hq
   have vy := kernel_vanishing (P := Q) (M := K) g hg vk
   have xf := dual_on_puncture Y vy.puncture
   have fr (j : ℕ) := ext_finite_free W P (j+1) (vw.ring_ext j)
@@ -816,33 +698,8 @@ private theorem punctured_free [IsNoetherianRing R] [IsLocalRing R]
   obtain ⟨Z, hz, he⟩ := test_module X W xf vw.puncture (n+2) (ModuleCat.of R R) nonzero low
     (fun j hj => yd j (by omega)) (transport_ext (Iso.refl W) ev _ sy)
   obtain ⟨z, hn, hkill⟩ := socle_element Z hz
-  let D (i : I) (j : J) := (g (Pi.single i 1)).val j
-  let d := matrixAction D (ModuleCat.of R R)
-  have de : d = f.ker.subtype.comp g := by
-    apply LinearMap.pi_ext
-    intro i r
-    have eq : Pi.single i r = r • (Pi.single i 1 : I → R) := by
-      ext l
-      by_cases hi : l = i <;> simp [hi]
-    rw [eq, map_smul, map_smul]
-    congr 1
-    ext j
-    exact matrixAction_single D i j
-  have ex : Function.Exact d f := by
-    rw [de, LinearMap.exact_iff, LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr hg),
-      Submodule.range_subtype]
-  let ew : ModuleCat.of R ((J → R) ⧸ LinearMap.range d) ≅ W :=
-    (ex.linearEquivOfSurjective hf).toModuleIso
-  obtain ⟨q, hq, hex⟩ := transposePresentation W f hf g hg (vw.ring_ext 0) (vk.ring_ext 0)
-  let eqZ : HomObj X Z ≅ ModuleCat.of R (LinearMap.ker (matrixAction D Z)) :=
-    (homMatrixKernel D X Z q hq hex).toModuleIso
-  have hmin (c : I → R) (hc : c ∈ LinearMap.ker d) : ∀ i, c i ∈ maximalIdeal R := by
-    apply gmin c
-    apply Subtype.ext
-    exact (congrArg (fun l : (I → R) →ₗ[R] (J → R) => l c) de.symm).trans hc
-  exact (matrix_obstruction i₀ D Z z hn hkill
-    (fun i j => fmin _ (g (Pi.single i 1)).property j) hmin
-    (transport_ext ew.symm eqZ 1 he)).elim
+  exact (trace_obstruction i₀ W Z f hf fmin g hg gmin (vw.ring_ext 0)
+    hq z hn hkill he).elim
 
 /-- The depth-at-least-two branch of the commutative Auslander–Reiten reduction. -/
 theorem free_of_residue_ext_vanishing [IsNoetherianRing R] [IsLocalRing R]

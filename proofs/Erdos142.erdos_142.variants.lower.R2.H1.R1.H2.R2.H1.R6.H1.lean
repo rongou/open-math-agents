@@ -1,19 +1,20 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R6
+open Finset
 
 namespace OMA.S142del3
 
 /-- An AP-free subset of `[1, N]` has at most `r k N` elements. -/
-lemma card_le_maxCard {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
+lemma card_le_maxCard {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 N)
     (hf : (S : Set ℕ).IsAPOfLengthFree (k : ℕ∞)) : S.card ≤ Erdos142.r k N := by
   unfold Erdos142.r Set.IsAPOfLengthFree.maxCard
   refine le_csSup ?_ ⟨S, hS, hf, rfl⟩
   refine ⟨N, ?_⟩
   rintro _ ⟨U, hU, -, rfl⟩
-  simpa using Finset.card_le_card hU
+  simpa using card_le_card hU
 
 /-- Deleting the first term of every positive-step 3-term progression leaves a 3-AP-free set. -/
-lemma free_of_delete {M : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 M) :
-    ((S \ ((Finset.Icc 1 M ×ˢ Finset.Icc 1 M).filter
+lemma free_of_delete {M : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 M) :
+    ((S \ ((Icc 1 M ×ˢ Icc 1 M).filter
       (fun p => p.1 ∈ S ∧ p.1 + p.2 ∈ S ∧ p.1 + 2 * p.2 ∈ S)).image Prod.fst : Finset ℕ) :
         Set ℕ).IsAPOfLengthFree ((3 : ℕ) : ℕ∞) := by
   intro T hT hAP
@@ -39,32 +40,32 @@ lemma free_of_delete {M : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 M) :
       · exact Set.singleton_subset_iff.mpr m0
     rw [hs] at hcard
     simp at hcard
-  have h0 := Finset.mem_sdiff.mp (Finset.mem_coe.mp (hT m0))
-  have h1 := Finset.mem_sdiff.mp (Finset.mem_coe.mp (hT m1))
-  have h2 := Finset.mem_sdiff.mp (Finset.mem_coe.mp (hT m2))
-  have b0 := Finset.mem_Icc.mp (hS h0.1)
-  have b1 := Finset.mem_Icc.mp (hS h1.1)
+  have h0 := mem_sdiff.mp (mem_coe.mp (hT m0))
+  have h1 := mem_sdiff.mp (mem_coe.mp (hT m1))
+  have h2 := mem_sdiff.mp (mem_coe.mp (hT m2))
+  have b0 := mem_Icc.mp (hS h0.1)
+  have b1 := mem_Icc.mp (hS h1.1)
   apply h0.2
-  refine Finset.mem_image.mpr ⟨(a, d), ?_, rfl⟩
-  rw [Finset.mem_filter, Finset.mem_product]
-  exact ⟨⟨Finset.mem_Icc.mpr ⟨b0.1, b0.2⟩, Finset.mem_Icc.mpr ⟨hd, by omega⟩⟩, h0.1, h1.1, h2.1⟩
+  refine mem_image.mpr ⟨(a, d), ?_, rfl⟩
+  rw [mem_filter, mem_product]
+  exact ⟨⟨mem_Icc.mpr ⟨b0.1, b0.2⟩, mem_Icc.mpr ⟨hd, by omega⟩⟩, h0.1, h1.1, h2.1⟩
 
 end OMA.S142del3
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R6.H1 := by
   intro M S hS hP
-  have hsub : S \ ((Finset.Icc 1 M ×ˢ Finset.Icc 1 M).filter
-      (fun p => p.1 ∈ S ∧ p.1 + p.2 ∈ S ∧ p.1 + 2 * p.2 ∈ S)).image Prod.fst ⊆ Finset.Icc 1 M :=
-    Finset.sdiff_subset.trans hS
+  have hsub : S \ ((Icc 1 M ×ˢ Icc 1 M).filter
+      (fun p => p.1 ∈ S ∧ p.1 + p.2 ∈ S ∧ p.1 + 2 * p.2 ∈ S)).image Prod.fst ⊆ Icc 1 M :=
+    sdiff_subset.trans hS
   have hr := OMA.S142del3.card_le_maxCard hsub (OMA.S142del3.free_of_delete hS)
-  have hc : S.card ≤ (S \ ((Finset.Icc 1 M ×ˢ Finset.Icc 1 M).filter
+  have hc : S.card ≤ (S \ ((Icc 1 M ×ˢ Icc 1 M).filter
       (fun p => p.1 ∈ S ∧ p.1 + p.2 ∈ S ∧ p.1 + 2 * p.2 ∈ S)).image Prod.fst).card +
-      (((Finset.Icc 1 M ×ˢ Finset.Icc 1 M).filter
+      (((Icc 1 M ×ˢ Icc 1 M).filter
       (fun p => p.1 ∈ S ∧ p.1 + p.2 ∈ S ∧ p.1 + 2 * p.2 ∈ S)).image Prod.fst).card :=
-    Finset.card_le_card_sdiff_add_card
-  have hi : (((Finset.Icc 1 M ×ˢ Finset.Icc 1 M).filter
+    card_le_card_sdiff_add_card
+  have hi : (((Icc 1 M ×ˢ Icc 1 M).filter
       (fun p => p.1 ∈ S ∧ p.1 + p.2 ∈ S ∧ p.1 + 2 * p.2 ∈ S)).image Prod.fst).card ≤
-      ((Finset.Icc 1 M ×ˢ Finset.Icc 1 M).filter
+      ((Icc 1 M ×ˢ Icc 1 M).filter
       (fun p => p.1 ∈ S ∧ p.1 + p.2 ∈ S ∧ p.1 + 2 * p.2 ∈ S)).card :=
-    Finset.card_image_le
+    card_image_le
   omega

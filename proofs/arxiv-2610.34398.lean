@@ -1,26 +1,17 @@
 import OMAStatements.S_arxiv_2610_34398
 import Mathlib
 
-namespace OMA.P_arxiv_2610_34398
-
-open CategoryTheory OMA.S_arxiv_2610_34398
-
-universe u
-
-theorem gen_of_add {R : Type u} [Ring R] (T B : ModuleCat.{u} R)
-    (hB : Add T B) : Gen T B :=
-  ⟨B, hB, 𝟙 B, inferInstance⟩
-
-theorem solution_main : type_of% @OMA.S_arxiv_2610_34398.main := by
+open CategoryTheory in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2610_34398.main := by
   intro k R _ _ _ _ T T₀ _ g hg
-  refine ⟨gen_of_add T T₀ hg.1, ?_⟩
-  intro X hX h
-  obtain ⟨Y, hY, p, hp⟩ := hX
-  obtain ⟨v', hv'⟩ := hg.2 Y hY (Projective.factorThru h p)
-  refine ⟨v' ≫ p, ?_⟩
-  rw [← Category.assoc, hv', Projective.factorThru_comp]
-
-end OMA.P_arxiv_2610_34398
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2610_34398.main :=
-  OMA.P_arxiv_2610_34398.solution_main
+  obtain ⟨hT₀, hfac⟩ := hg
+  refine ⟨⟨T₀, hT₀, 𝟙 T₀, inferInstance⟩, ?_⟩
+  rintro X ⟨Y, hY, p, hp⟩ h
+  have hsurj : Function.Surjective p := (ModuleCat.epi_iff_surjective p).mp hp
+  obtain ⟨y, hy⟩ := hsurj (h (1 : R))
+  let h' : ModuleCat.of R R ⟶ Y := ModuleCat.ofHom (LinearMap.toSpanSingleton R Y y)
+  obtain ⟨v, hv⟩ := hfac Y hY h'
+  refine ⟨v ≫ p, ?_⟩
+  rw [← Category.assoc, hv]
+  ext
+  simp [h', hy]

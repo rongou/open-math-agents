@@ -361,7 +361,7 @@ namespace ErdosBoundaryLoss
 
 theorem reduced2_integrable : IntervalIntegrable reduced2 volume 1 2 := by
   apply ContinuousOn.intervalIntegrable
-  rw [uIcc_of_le (by norm_num : (1:ℝ) ≤ 2)]
+  rw [uIcc_of_le (by norm_num)]
   intro t ht
   have ht0 : t ≠ 0 := by have := ht.1; linarith
   apply ContinuousAt.continuousWithinAt
@@ -370,36 +370,16 @@ theorem reduced2_integrable : IntervalIntegrable reduced2 volume 1 2 := by
 
 theorem reduced3_integrable : IntervalIntegrable reduced3 volume 1 2 := by
   apply ContinuousOn.intervalIntegrable
-  rw [uIcc_of_le (by norm_num : (1:ℝ) ≤ 2)]
+  rw [uIcc_of_le (by norm_num)]
   intro t ht
   have ht0 : t ≠ 0 := by have := ht.1; linarith
   apply ContinuousAt.continuousWithinAt
   unfold reduced3
   fun_prop (disch := simp_all)
 
-theorem loss3_middle_integrable {t : ℝ} (ht : t ∈ Icc 1 2) :
-    IntervalIntegrable (fun u : ℝ => ∫ x in u..2,loss3Kernel t u x) volume t 2 := by
-  apply (loss3_middle_kernel_integrable ht).congr_uIoo
-  intro u hu
-  rw [uIoo_of_le ht.2] at hu
-  exact (loss3_inner_reduction ht ⟨hu.1.le,hu.2.le⟩).symm
 
-theorem loss2_outer_integrable :
-    IntervalIntegrable (fun t : ℝ => ∫ x in t..2,loss2Kernel t x) volume 1 2 := by
-  apply reduced2_integrable.congr_uIoo
-  intro t ht
-  rw [uIoo_of_le (by norm_num : (1:ℝ) ≤ 2)] at ht
-  exact (loss2_inner_reduction ⟨ht.1.le,ht.2.le⟩).symm
 
-theorem loss3_outer_integrable :
-    IntervalIntegrable (fun t : ℝ => ∫ u in t..2,∫ x in u..2,loss3Kernel t u x) volume 1 2 := by
-  apply reduced3_integrable.congr_uIoo
-  intro t ht
-  rw [uIoo_of_le (by norm_num : (1:ℝ) ≤ 2)] at ht
-  exact (loss3_middle_reduction ⟨ht.1.le,ht.2.le⟩).symm
 
-theorem L1_integrable : IntervalIntegrable (fun x : ℝ => 2*x/3) volume 1 2 := by
-  exact (continuous_const.mul continuous_id |>.div_const 3).intervalIntegrable 1 2
 
 theorem L1_eq : L1=1 := by
   unfold L1
@@ -411,12 +391,12 @@ theorem L2_eq : L2=-(35:ℝ)/36-(Real.log 2)^2+3*Real.log 2 := by
     unfold L2
     apply intervalIntegral.integral_congr
     intro t ht
-    rw [uIcc_of_le (by norm_num : (1:ℝ) ≤ 2)] at ht
+    rw [uIcc_of_le (by norm_num)] at ht
     exact loss2_inner_reduction ht
   rw [hi]
   have hd : ∀ t ∈ uIcc (1:ℝ) 2, HasDerivAt outer2Primitive (reduced2 t) t := by
     intro t ht
-    rw [uIcc_of_le (by norm_num : (1:ℝ) ≤ 2)] at ht
+    rw [uIcc_of_le (by norm_num)] at ht
     exact outer2Primitive_deriv t (by have := ht.1; linarith)
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd reduced2_integrable]
   unfold outer2Primitive
@@ -428,12 +408,12 @@ theorem L3_eq : L3=(623:ℝ)/432-(19:ℝ)/12*Real.log 2+(1:ℝ)/3*(Real.log 2)^2
     unfold L3
     apply intervalIntegral.integral_congr
     intro t ht
-    rw [uIcc_of_le (by norm_num : (1:ℝ) ≤ 2)] at ht
+    rw [uIcc_of_le (by norm_num)] at ht
     exact loss3_middle_reduction ht
   rw [hi]
   have hd : ∀ t ∈ uIcc (1:ℝ) 2, HasDerivAt outer3Primitive (reduced3 t) t := by
     intro t ht
-    rw [uIcc_of_le (by norm_num : (1:ℝ) ≤ 2)] at ht
+    rw [uIcc_of_le (by norm_num)] at ht
     exact outer3Primitive_deriv t (by have := ht.1; linarith)
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd reduced3_integrable]
   unfold outer3Primitive

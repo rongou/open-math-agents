@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_206832
+open OMA.S_mo_206832
 
 theorem OMA.solution : type_of% @OMA.S_mo_206832.main := by
   intro ε hε
@@ -9,13 +10,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_206832.main := by
   · set t := min (1 / 2) (ε / 8)
     have ht0 : 0 < t := lt_min (by norm_num) (by positivity)
     have htε : t ≤ ε / 8 := min_le_right _ _
-    have h12 : OMA.S_mo_206832.euclid (1 - t, 1 - t) (1 - t, 1 + t) = 2 * t ∧
-        OMA.S_mo_206832.euclid (1 - t, 1 - t) (1 + t, 1 - t) = 2 * t := by
-      constructor <;> unfold OMA.S_mo_206832.euclid <;>
+    have h12 : euclid (1 - t, 1 - t) (1 - t, 1 + t) = 2 * t ∧
+        euclid (1 - t, 1 - t) (1 + t, 1 - t) = 2 * t := by
+      constructor <;> unfold euclid <;>
         rw [Real.sqrt_eq_iff_eq_sq (by positivity) (by linarith)] <;> ring
     obtain ⟨h1, h2⟩ := h12
-    have h3 : OMA.S_mo_206832.euclid (1 - t, 1 - t) (1 + t, 1 + t) ≤ 3 * t := by
-      unfold OMA.S_mo_206832.euclid
+    have h3 : euclid (1 - t, 1 - t) (1 + t, 1 + t) ≤ 3 * t := by
+      unfold euclid
       rw [Real.sqrt_le_left (by linarith)]
       nlinarith
     linarith

@@ -4,7 +4,7 @@ import FormalConjectures.ErdosProblems.«903»
 The core of this file (namespace E903P) is adapted from the formalization of Erdős Problem 903
 in https://github.com/plby/lean-proofs (src/latest/ErdosProblems/Erdos903.lean), credited there
 to its formal authors. Informal result: P. Erdős, J. Fowler, V. T. Sós and R. Wilson
-(via the Stanton–Kalbfleisch bound). The bridge to the formal-conjectures statement
+(via the Stanton–Kalbfleisch bound). The q38 to the formal-conjectures statement
 (namespace OMA903Bridge: from a Finset of blocks to an indexed block family) is new.
 -/
 
@@ -22,32 +22,35 @@ namespace E903P
 
 open scoped BigOperators
 
+abbrev FV (v : ℕ) := Finset (Fin v)
+abbrev FB (v b : ℕ) := Fin b → FV v
+
 /-- An indexed family of blocks is a pairwise balanced design of index one.
 The lower bound of two on block size is part of the standard definition of a
 linear space and rules out irrelevant empty or singleton blocks. -/
-def PairwiseBalanced {v b : ℕ} (block : Fin b → Finset (Fin v)) : Prop :=
+def q1 {v b : ℕ} (block : FB v b) : Prop :=
   (∀ i, 2 ≤ (block i).card) ∧
     ∀ x y, x ≠ y → ∃! i, x ∈ block i ∧ y ∈ block i
 
 /-- The set of block indices incident with a point. -/
-def through {v b : ℕ} (block : Fin b → Finset (Fin v)) (x : Fin v) : Finset (Fin b) :=
+def q6 {v b : ℕ} (block : FB v b) (x : Fin v) : Finset (Fin b) :=
   Finset.univ.filter fun i ↦ x ∈ block i
 
-/-- The replication number (point degree). -/
-def degree {v b : ℕ} (block : Fin b → Finset (Fin v)) (x : Fin v) : ℕ :=
-  (through block x).card
+/-- The replication number (point q2). -/
+def q2 {v b : ℕ} (block : FB v b) (x : Fin v) : ℕ :=
+  (q6 block x).card
 
-@[simp] lemma mem_through {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    {x : Fin v} {i : Fin b} : i ∈ through block x ↔ x ∈ block i := by
-  simp [through]
+@[simp] lemma q10 {v b : ℕ} {block : FB v b}
+    {x : Fin v} {i : Fin b} : i ∈ q6 block x ↔ x ∈ block i := by
+  simp [q6]
 
-lemma degree_eq_sum_indicator {v b : ℕ} (block : Fin b → Finset (Fin v)) (x : Fin v) :
-    degree block x = ∑ i : Fin b, (if x ∈ block i then (1 : ℕ) else 0) := by
+lemma q3 {v b : ℕ} (block : FB v b) (x : Fin v) :
+    q2 block x = ∑ i : Fin b, (if x ∈ block i then (1 : ℕ) else 0) := by
   classical
-  simp [degree, through, Finset.sum_boole]
+  simp [q2, q6, Finset.sum_boole]
 
-lemma blocks_inter_card_le_one {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hpb : PairwiseBalanced block) {i j : Fin b} (hij : i ≠ j) :
+lemma q5 {v b : ℕ} {block : FB v b}
+    (hpb : q1 block) {i j : Fin b} (hij : i ≠ j) :
     ((block i) ∩ (block j)).card ≤ 1 := by
   classical
   by_contra h
@@ -63,8 +66,8 @@ lemma blocks_inter_card_le_one {v b : ℕ} {block : Fin b → Finset (Fin v)}
   obtain ⟨k, hk, huniq⟩ := hpb.2 x y hxy
   exact hij ((huniq i ⟨hxi, hyi⟩).trans (huniq j ⟨hxj, hyj⟩).symm)
 
-lemma unique_pair_count {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hpb : PairwiseBalanced block) {x y : Fin v} (hxy : x ≠ y) :
+lemma q11 {v b : ℕ} {block : FB v b}
+    (hpb : q1 block) {x y : Fin v} (hxy : x ≠ y) :
     ∑ i : Fin b, (if (x ∈ block i ∧ y ∈ block i) then (1 : ℕ) else 0) = 1 := by
   classical
   obtain ⟨i, hi, huniq⟩ := hpb.2 x y hxy
@@ -74,8 +77,8 @@ lemma unique_pair_count {v b : ℕ} {block : Fin b → Finset (Fin v)}
     exact ⟨fun hj ↦ huniq j hj, fun hji ↦ hji ▸ hi⟩
   simp [hfilter]
 
-lemma partners_sum {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hpb : PairwiseBalanced block) (x : Fin v) :
+lemma q17 {v b : ℕ} {block : FB v b}
+    (hpb : q1 block) (x : Fin v) :
     ∑ i : Fin b, (if x ∈ block i then (block i).card - 1 else (0 : ℕ)) = v - 1 := by
   classical
   calc
@@ -108,7 +111,7 @@ lemma partners_sum {v b : ℕ} {block : Fin b → Finset (Fin v)}
             by_cases hyx : y = x
             · subst y
               simp
-            · simpa [hyx] using unique_pair_count hpb (fun h ↦ hyx h.symm)
+            · simpa [hyx] using q11 hpb (fun h ↦ hyx h.symm)
     _ = v - 1 := by
             have hfilter : (Finset.univ.filter fun y : Fin v ↦ y ≠ x) = Finset.univ.erase x := by
               ext y
@@ -122,10 +125,10 @@ lemma partners_sum {v b : ℕ} {block : Fin b → Finset (Fin v)}
                 rw [Finset.card_erase_of_mem (Finset.mem_univ x)]
                 simp
 
-lemma flags_sum {v b : ℕ} (block : Fin b → Finset (Fin v)) :
-    ∑ i : Fin b, (block i).card = ∑ x : Fin v, degree block x := by
+lemma q39 {v b : ℕ} (block : FB v b) :
+    ∑ i : Fin b, (block i).card = ∑ x : Fin v, q2 block x := by
   classical
-  simp_rw [degree_eq_sum_indicator]
+  simp_rw [q3]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro i _
@@ -133,14 +136,14 @@ lemma flags_sum {v b : ℕ} (block : Fin b → Finset (Fin v)) :
 
 /-- A point outside a block lies on at least as many blocks as that block has
 points: join it to every point of the block. -/
-lemma block_card_le_degree_of_not_mem {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hpb : PairwiseBalanced block) {i : Fin b} {x : Fin v} (hxi : x ∉ block i) :
-    (block i).card ≤ degree block x := by
+lemma q7 {v b : ℕ} {block : FB v b}
+    (hpb : q1 block) {i : Fin b} {x : Fin v} (hxi : x ∉ block i) :
+    (block i).card ≤ q2 block x := by
   classical
   let f : Fin v → Fin b := fun y ↦ if hy : y ∈ block i then
     Classical.choose (hpb.2 x y (fun h ↦ hxi (h ▸ hy))).exists else i
-  have hf_mem (y : Fin v) (hy : y ∈ block i) : f y ∈ through block x := by
-    simp only [f, dif_pos hy, mem_through]
+  have hf_mem (y : Fin v) (hy : y ∈ block i) : f y ∈ q6 block x := by
+    simp only [f, dif_pos hy, q10]
     exact (Classical.choose_spec (hpb.2 x y (fun h ↦ hxi (h ▸ hy))).exists).1
   have hf_inj : Set.InjOn f ↑(block i) := by
     intro y hy z hz hyz
@@ -167,16 +170,16 @@ lemma block_card_le_degree_of_not_mem {v b : ℕ} {block : Fin b → Finset (Fin
         exact hxi (h ▸ hxyf)
       exact hfi ((huniq (f y) ⟨hyyf, hzyf⟩).trans (huniq i ⟨hy', hz'⟩).symm)
     exact this
-  have himage : (block i).image f ⊆ through block x := by
+  have himage : (block i).image f ⊆ q6 block x := by
     intro j hj
     obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hj
     exact hf_mem y hy
   calc
     (block i).card = ((block i).image f).card := (Finset.card_image_iff.mpr hf_inj).symm
-    _ ≤ (through block x).card := Finset.card_le_card himage
-    _ = degree block x := rfl
+    _ ≤ (q6 block x).card := Finset.card_le_card himage
+    _ = q2 block x := rfl
 
-lemma ordered_pairs_ne_card {α : Type*} [DecidableEq α] (s : Finset α) :
+lemma q8 {α : Type*} [DecidableEq α] (s : Finset α) :
     (∑ x ∈ s, ∑ y ∈ s, if x ≠ y then (1 : ℕ) else 0) = s.card * (s.card - 1) := by
   calc
     (∑ x ∈ s, ∑ y ∈ s, if x ≠ y then (1 : ℕ) else 0) =
@@ -197,7 +200,7 @@ lemma ordered_pairs_ne_card {α : Type*} [DecidableEq α] (s : Finset α) :
           rw [Finset.card_erase_of_mem hx]
     _ = s.card * (s.card - 1) := by simp
 
-lemma sum_if_mem_eq_sum_nat {m : Type*} [Fintype m] [DecidableEq m]
+lemma q9 {m : Type*} [Fintype m] [DecidableEq m]
     (A : Finset m) (f : m → ℕ) :
     ∑ x, (if x ∈ A then f x else 0) = ∑ x ∈ A, f x := by
   classical
@@ -208,8 +211,8 @@ lemma sum_if_mem_eq_sum_nat {m : Type*} [Fintype m] [DecidableEq m]
   · intro x hx
     rfl
 
-lemma global_ordered_pair_count {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hpb : PairwiseBalanced block) :
+lemma q26 {v b : ℕ} {block : FB v b}
+    (hpb : q1 block) :
     ∑ i, (block i).card * ((block i).card - 1) = v * (v - 1) := by
   classical
   calc
@@ -218,7 +221,7 @@ lemma global_ordered_pair_count {v b : ℕ} {block : Fin b → Finset (Fin v)}
           (if x ≠ y then (1 : ℕ) else 0) := by
       apply Finset.sum_congr rfl
       intro i _hi
-      exact (ordered_pairs_ne_card (block i)).symm
+      exact (q8 (block i)).symm
     _ = ∑ i, ∑ x, ∑ y,
           (if x ∈ block i ∧ y ∈ block i ∧ x ≠ y then (1 : ℕ) else 0) := by
       apply Finset.sum_congr rfl
@@ -229,11 +232,11 @@ lemma global_ordered_pair_count {v b : ℕ} {block : Fin b → Finset (Fin v)}
               (if y ∈ block i then (if x ≠ y then (1 : ℕ) else 0) else 0) := by
           apply Finset.sum_congr rfl
           intro x _hx
-          exact (sum_if_mem_eq_sum_nat (block i)
+          exact (q9 (block i)
             (fun y ↦ if x ≠ y then (1 : ℕ) else 0)).symm
         _ = ∑ x, (if x ∈ block i then
               (∑ y, if y ∈ block i then (if x ≠ y then (1 : ℕ) else 0) else 0) else 0) :=
-          (sum_if_mem_eq_sum_nat (block i) _).symm
+          (q9 (block i) _).symm
         _ = ∑ x, ∑ y,
               (if x ∈ block i ∧ y ∈ block i ∧ x ≠ y then (1 : ℕ) else 0) := by
           apply Finset.sum_congr rfl
@@ -266,17 +269,17 @@ lemma global_ordered_pair_count {v b : ℕ} {block : Fin b → Finset (Fin v)}
       · subst y
         simp
       · simp only [ne_eq, hxy, not_false_eq_true, true_and, if_true]
-        exact unique_pair_count hpb hxy
+        exact q11 hpb hxy
     _ = v * (v - 1) := by
-      simpa using ordered_pairs_ne_card (Finset.univ : Finset (Fin v))
+      simpa using q8 (Finset.univ : FV v)
 
 /-- The cross-multiplied Stanton--Kalbfleisch inequality. -/
-theorem stanton_kalbfleisch {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hpb : PairwiseBalanced block) {j₀ : Fin b} (hproper : (block j₀).card < v) :
+theorem q33 {v b : ℕ} {block : FB v b}
+    (hpb : q1 block) {j₀ : Fin b} (hproper : (block j₀).card < v) :
     (block j₀).card ^ 2 * (v - (block j₀).card) ≤ (b - 1) * (v - 1) := by
   classical
   let A := block j₀
-  let O : Finset (Fin v) := Finset.univ \ A
+  let O : FV v := Finset.univ \ A
   let I : Finset (Fin b) := Finset.univ.erase j₀
   let s : Fin b → ℕ := fun i ↦ (block i \ A).card
   let n := O.card
@@ -328,7 +331,7 @@ theorem stanton_kalbfleisch {v b : ℕ} {block : Fin b → Finset (Fin v)}
                 ext x
                 simp
               rw [hinter]
-              rw [← ordered_pairs_ne_card (O.filter fun x ↦ x ∈ block i)]
+              rw [← q8 (O.filter fun x ↦ x ∈ block i)]
               simp only [Finset.sum_filter]
               apply Finset.sum_congr rfl
               intro x hx
@@ -354,8 +357,8 @@ theorem stanton_kalbfleisch {v b : ℕ} {block : Fin b → Finset (Fin v)}
                 simp
               · simpa [hxy] using hpair_count x y hx hy hxy
       _ = n * (n - 1) := by
-              simpa [n] using ordered_pairs_ne_card O
-  have hflags : S = ∑ x ∈ O, degree block x := by
+              simpa [n] using q8 O
+  have hflags : S = ∑ x ∈ O, q2 block x := by
     calc
       S = ∑ i ∈ I, ∑ x ∈ O, if x ∈ block i then (1 : ℕ) else 0 := by
         apply Finset.sum_congr rfl
@@ -368,10 +371,10 @@ theorem stanton_kalbfleisch {v b : ℕ} {block : Fin b → Finset (Fin v)}
         exact (Finset.sum_boole (R := ℕ) (fun x ↦ x ∈ block i) O).symm
       _ = ∑ x ∈ O, ∑ i ∈ I, if x ∈ block i then (1 : ℕ) else 0 := by
         rw [Finset.sum_comm]
-      _ = ∑ x ∈ O, degree block x := by
+      _ = ∑ x ∈ O, q2 block x := by
         apply Finset.sum_congr rfl
         intro x hx
-        rw [degree_eq_sum_indicator]
+        rw [q3]
         have hxA : x ∉ A := (Finset.mem_sdiff.mp hx).2
         have hxj : x ∉ block j₀ := by simpa [A] using hxA
         simpa [I, hxj] using
@@ -382,9 +385,9 @@ theorem stanton_kalbfleisch {v b : ℕ} {block : Fin b → Finset (Fin v)}
     rw [hflags]
     calc
       k * n = ∑ _x ∈ O, k := by simp [n, Nat.mul_comm]
-      _ ≤ ∑ x ∈ O, degree block x := by
+      _ ≤ ∑ x ∈ O, q2 block x := by
         gcongr with x hx
-        apply block_card_le_degree_of_not_mem hpb
+        apply q7 hpb
         exact (Finset.mem_sdiff.mp hx).2
   have hsquares : ∑ i ∈ I, (s i) ^ 2 = n * (n - 1) + S := by
     rw [← hpairs]
@@ -451,32 +454,32 @@ theorem stanton_kalbfleisch {v b : ℕ} {block : Fin b → Finset (Fin v)}
   rw [hsubadd] at hmainN
   simpa [k, A] using hmainN
 
-lemma through_inter_card_eq_one {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hpb : PairwiseBalanced block) {x y : Fin v} (hxy : x ≠ y) :
-    ((through block x) ∩ (through block y)).card = 1 := by
+lemma q27 {v b : ℕ} {block : FB v b}
+    (hpb : q1 block) {x y : Fin v} (hxy : x ≠ y) :
+    ((q6 block x) ∩ (q6 block y)).card = 1 := by
   classical
   obtain ⟨i, hi, huniq⟩ := hpb.2 x y hxy
-  have hset : (through block x) ∩ (through block y) = {i} := by
+  have hset : (q6 block x) ∩ (q6 block y) = {i} := by
     ext j
-    simp only [Finset.mem_inter, mem_through, Finset.mem_singleton]
+    simp only [Finset.mem_inter, q10, Finset.mem_singleton]
     exact ⟨fun hj ↦ huniq j hj, fun hji ↦ hji ▸ hi⟩
   simp [hset]
 
-lemma two_degree_sub_one_le_blocks {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hpb : PairwiseBalanced block) {x y : Fin v} (hxy : x ≠ y) :
-    degree block x + degree block y - 1 ≤ b := by
+lemma q22 {v b : ℕ} {block : FB v b}
+    (hpb : q1 block) {x y : Fin v} (hxy : x ≠ y) :
+    q2 block x + q2 block y - 1 ≤ b := by
   classical
-  have hinter := through_inter_card_eq_one hpb hxy
-  have hunion : ((through block x) ∪ (through block y)).card ≤ b := by
+  have hinter := q27 hpb hxy
+  have hunion : ((q6 block x) ∪ (q6 block y)).card ≤ b := by
     calc
       _ ≤ (Finset.univ : Finset (Fin b)).card :=
         Finset.card_le_card (Finset.subset_univ _)
       _ = b := by simp only [Finset.card_univ, Fintype.card_fin]
-  have hcard := Finset.card_union_add_card_inter (through block x) (through block y)
-  dsimp [degree]
+  have hcard := Finset.card_union_add_card_inter (q6 block x) (q6 block y)
+  dsimp [q2]
   omega
 
-lemma cubic_mono {V x y : ℚ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : 3 * y ≤ 2 * V) :
+lemma q37 {V x y : ℚ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : 3 * y ≤ 2 * V) :
     x ^ 2 * (V - x) ≤ y ^ 2 * (V - y) := by
   have hy0 : 0 ≤ y := hx.trans hxy
   have h₁ : 0 ≤ (2 * V - 3 * y) * (x + y) :=
@@ -489,8 +492,8 @@ lemma cubic_mono {V x y : ℚ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : 3 * y ≤ 2 
     mul_nonneg (sub_nonneg.mpr hxy) hmid
   nlinarith [hprod]
 
-lemma block_card_lt_points {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hpb : PairwiseBalanced block) (hmore : v < b) (i : Fin b) : (block i).card < v := by
+lemma q31 {v b : ℕ} {block : FB v b}
+    (hpb : q1 block) (hmore : v < b) (i : Fin b) : (block i).card < v := by
   classical
   have hki : (block i).card ≤ v := by
     simpa only [Fintype.card_fin] using Finset.card_le_univ (block i)
@@ -504,24 +507,24 @@ lemma block_card_lt_points {v b : ℕ} {block : Fin b → Finset (Fin v)}
   have hunivtwo : 1 < (Finset.univ : Finset (Fin b)).card := by
     simpa only [Finset.card_univ, Fintype.card_fin] using (show 1 < b by omega)
   obtain ⟨j, hj, hji⟩ := Finset.exists_mem_ne hunivtwo i
-  have hinter := blocks_inter_card_le_one hpb hji
+  have hinter := q5 hpb hji
   have hjtwo := hpb.1 j
   simp [hiuniv] at hinter
   omega
 
 /-- EFSW's preliminary reduction: in a hypothetical design in the forbidden
 interval every block has at most `p + 1` points. -/
-lemma block_card_le_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hp : 2 ≤ p) (hv : v = p ^ 2 + p + 1) (hpb : PairwiseBalanced block)
+lemma q23 {p v b : ℕ} {block : FB v b}
+    (hp : 2 ≤ p) (hv : v = p ^ 2 + p + 1) (hpb : q1 block)
     (hmore : v < b) (hless : b < v + p) (i : Fin b) :
     (block i).card ≤ p + 1 := by
   classical
   let k := (block i).card
-  have hkproper : k < v := by simpa [k] using block_card_lt_points hpb hmore i
+  have hkproper : k < v := by simpa [k] using q31 hpb hmore i
   by_contra hbad
   have hklarge : p + 2 ≤ k := by omega
   by_cases hsmall : 3 * k ≤ 2 * v
-  · have hSK := stanton_kalbfleisch hpb (j₀ := i) (by simpa [k] using hkproper)
+  · have hSK := q33 hpb (j₀ := i) (by simpa [k] using hkproper)
     have hkle : k ≤ v := hkproper.le
     have hv1 : 1 ≤ v := by omega
     have hSKQ : (k : ℚ) ^ 2 * ((v : ℚ) - k) ≤
@@ -532,7 +535,7 @@ lemma block_card_le_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fin v
       have hvsub : (((v - 1 : ℕ) : ℚ)) = (v : ℚ) - 1 := Nat.cast_sub hv1
       rw [← hvksub, ← hbsub, ← hvsub]
       exact_mod_cast hSK
-    have hmono := cubic_mono (V := (v : ℚ)) (x := (p + 2 : ℕ)) (y := k)
+    have hmono := q37 (V := (v : ℚ)) (x := (p + 2 : ℕ)) (y := k)
       (by positivity) (by exact_mod_cast hklarge) (by exact_mod_cast hsmall)
     have hbup : b - 1 ≤ v + p - 2 := by omega
     have hbupQ : ((b : ℚ) - 1) ≤ (v + p - 2 : ℕ) := by
@@ -565,7 +568,7 @@ lemma block_card_le_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fin v
         _ < ((p : ℚ) + 2) ^ 2 * ((v : ℚ) - (p + 2)) := sub_lt_self _ hpoly
     nlinarith [hmono, hSKQ, hupper, hstrict]
   · have hbig : 2 * v < 3 * k := by omega
-    let O : Finset (Fin v) := Finset.univ \ block i
+    let O : FV v := Finset.univ \ block i
     have hOcard : O.card = v - k := by
       dsimp [O, k]
       rw [Finset.card_sdiff_of_subset (Finset.subset_univ (block i))]
@@ -576,12 +579,12 @@ lemma block_card_le_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fin v
       obtain ⟨y, hy, hyx⟩ := Finset.exists_mem_ne (by omega : 1 < O.card) x
       have hxi : x ∉ block i := (Finset.mem_sdiff.mp hx).2
       have hyi : y ∉ block i := (Finset.mem_sdiff.mp hy).2
-      have hdx := block_card_le_degree_of_not_mem hpb hxi
-      have hdy := block_card_le_degree_of_not_mem hpb hyi
-      have hdeg := two_degree_sub_one_le_blocks hpb hyx.symm
+      have hdx := q7 hpb hxi
+      have hdy := q7 hpb hyi
+      have hdeg := q22 hpb hyx.symm
       have h2k : 2 * k - 1 ≤ b := by
-        change k ≤ degree block x at hdx
-        change k ≤ degree block y at hdy
+        change k ≤ q2 block x at hdx
+        change k ≤ q2 block y at hdy
         omega
       by_cases hp2 : p = 2
       · subst p
@@ -608,7 +611,7 @@ lemma block_card_le_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fin v
       have hzO : z ∈ O := by simp [hOeq]
       have hznot : z ∉ block i := (Finset.mem_sdiff.mp hzO).2
       have hother (j : Fin b) (hji : j ≠ i) : z ∈ block j ∧ (block j).card = 2 := by
-        have hinter := blocks_inter_card_le_one hpb hji.symm
+        have hinter := q5 hpb hji.symm
         have hjtwo := hpb.1 j
         have hzmem : z ∈ block j := by
           by_contra hzj
@@ -637,17 +640,17 @@ lemma block_card_le_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fin v
           rw [← Finset.card_erase_add_one hzmem]
           omega
         exact ⟨hzmem, by omega⟩
-      have hdegz : degree block z = b - 1 := by
-        have hset : through block z = Finset.univ.erase i := by
+      have hdegz : q2 block z = b - 1 := by
+        have hset : q6 block z = Finset.univ.erase i := by
           ext j
           by_cases hji : j = i
           · subst j
             simp [hznot]
           · simp [hji, (hother j hji).1]
-        simp [degree, hset]
-      have hpartner := partners_sum hpb z
-      have hdegv : degree block z = v - 1 := by
-        rw [degree_eq_sum_indicator]
+        simp [q2, hset]
+      have hpartner := q17 hpb z
+      have hdegv : q2 block z = v - 1 := by
+        rw [q3]
         rw [← hpartner]
         apply Finset.sum_congr rfl
         intro j hj
@@ -657,13 +660,13 @@ lemma block_card_le_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fin v
         · simp [hzj]
       omega
 
-lemma degree_ge_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hp : 2 ≤ p) (hv : v = p ^ 2 + p + 1) (hpb : PairwiseBalanced block)
+lemma q14 {p v b : ℕ} {block : FB v b}
+    (hp : 2 ≤ p) (hv : v = p ^ 2 + p + 1) (hpb : q1 block)
     (hmax : ∀ i, (block i).card ≤ p + 1) (x : Fin v) :
-    p + 1 ≤ degree block x := by
+    p + 1 ≤ q2 block x := by
   classical
-  have hsum : v - 1 ≤ p * degree block x := by
-    rw [← partners_sum hpb x, degree_eq_sum_indicator, Finset.mul_sum]
+  have hsum : v - 1 ≤ p * q2 block x := by
+    rw [← q17 hpb x, q3, Finset.mul_sum]
     apply Finset.sum_le_sum
     intro i _hi
     by_cases hxi : x ∈ block i
@@ -674,12 +677,12 @@ lemma degree_ge_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fin v)}
   have hvsub : v - 1 = p ^ 2 + p := by omega
   rw [hvsub] at hsum
   by_contra hbad
-  have hdeg : degree block x ≤ p := by omega
+  have hdeg : q2 block x ≤ p := by omega
   have hmul := Nat.mul_le_mul_left p hdeg
   simp only [pow_two] at hsum
   omega
 
-lemma sum_indicator_mem_eq_card_inter {v : ℕ} (A B : Finset (Fin v)) :
+lemma q19 {v : ℕ} (A B : FV v) :
     ∑ x ∈ A, (if x ∈ B then 1 else 0) = (A ∩ B).card := by
   classical
   induction A using Finset.induction_on with
@@ -689,28 +692,28 @@ lemma sum_indicator_mem_eq_card_inter {v : ℕ} (A B : Finset (Fin v)) :
       · simp [hx, hxb]
       · simp [hxb]
 
-lemma sum_degrees_on_block {v b : ℕ} {block : Fin b → Finset (Fin v)}
+lemma q16 {v b : ℕ} {block : FB v b}
     (i : Fin b) :
-    ∑ x ∈ block i, degree block x = ∑ j, (block i ∩ block j).card := by
+    ∑ x ∈ block i, q2 block x = ∑ j, (block i ∩ block j).card := by
   classical
   calc
-    ∑ x ∈ block i, degree block x =
+    ∑ x ∈ block i, q2 block x =
         ∑ x ∈ block i, ∑ j, (if x ∈ block j then 1 else 0) := by
           apply Finset.sum_congr rfl
           intro x _hx
-          exact degree_eq_sum_indicator block x
+          exact q3 block x
     _ = ∑ j, ∑ x ∈ block i, (if x ∈ block j then 1 else 0) := by
           rw [Finset.sum_comm]
     _ = ∑ j, (block i ∩ block j).card := by
           apply Finset.sum_congr rfl
           intro j _hj
-          exact sum_indicator_mem_eq_card_inter (block i) (block j)
+          exact q19 (block i) (block j)
 
-lemma sum_degrees_on_block_le {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hpb : PairwiseBalanced block) (i : Fin b) :
-    ∑ x ∈ block i, degree block x ≤ (block i).card + b - 1 := by
+lemma q29 {v b : ℕ} {block : FB v b}
+    (hpb : q1 block) (i : Fin b) :
+    ∑ x ∈ block i, q2 block x ≤ (block i).card + b - 1 := by
   classical
-  rw [sum_degrees_on_block i]
+  rw [q16 i]
   calc
     ∑ j, (block i ∩ block j).card ≤
         ∑ j, (if j = i then (block i).card else 1) := by
@@ -720,7 +723,7 @@ lemma sum_degrees_on_block_le {v b : ℕ} {block : Fin b → Finset (Fin v)}
           · subst j
             simp
           · simp only [hji, if_false]
-            exact blocks_inter_card_le_one hpb (Ne.symm hji)
+            exact q5 hpb (Ne.symm hji)
     _ = (block i).card + b - 1 := by
           rw [← Finset.sum_erase_add (Finset.univ : Finset (Fin b))
             (fun j ↦ if j = i then (block i).card else 1) (Finset.mem_univ i)]
@@ -746,40 +749,40 @@ lemma sum_degrees_on_block_le {v b : ℕ} {block : Fin b → Finset (Fin v)}
           omega
 
 /-- In a putative counterexample, at least one point has the minimum possible
-degree `p + 1`. -/
-lemma exists_degree_eq_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hp : 2 ≤ p) (hv : v = p ^ 2 + p + 1) (hpb : PairwiseBalanced block)
+q2 `p + 1`. -/
+lemma q21 {p v b : ℕ} {block : FB v b}
+    (hp : 2 ≤ p) (hv : v = p ^ 2 + p + 1) (hpb : q1 block)
     (hmore : v < b) (hless : b < v + p)
     (hmax : ∀ i, (block i).card ≤ p + 1) :
-    ∃ x, degree block x = p + 1 := by
+    ∃ x, q2 block x = p + 1 := by
   classical
-  have hmin : ∀ x, p + 1 ≤ degree block x :=
-    degree_ge_order_add_one hp hv hpb hmax
+  have hmin : ∀ x, p + 1 ≤ q2 block x :=
+    q14 hp hv hpb hmax
   by_contra hnone
-  have hstrict : ∀ x, p + 2 ≤ degree block x := by
+  have hstrict : ∀ x, p + 2 ≤ q2 block x := by
     intro x
     have hx := hmin x
-    have hne : degree block x ≠ p + 1 := by
+    have hne : q2 block x ≠ p + 1 := by
       intro heq
       exact hnone ⟨x, heq⟩
     omega
   by_cases hlarge : ∃ i, (block i).card = p + 1
   · obtain ⟨i, hi⟩ := hlarge
-    have hlower : (p + 1) * (p + 2) ≤ ∑ x ∈ block i, degree block x := by
+    have hlower : (p + 1) * (p + 2) ≤ ∑ x ∈ block i, q2 block x := by
       calc
         (p + 1) * (p + 2) = ∑ _x ∈ block i, (p + 2) := by simp [hi]
-        _ ≤ ∑ x ∈ block i, degree block x := by
+        _ ≤ ∑ x ∈ block i, q2 block x := by
           apply Finset.sum_le_sum
           intro x _hx
           exact hstrict x
-    have hupper := sum_degrees_on_block_le hpb i
+    have hupper := q29 hpb i
     rw [hi] at hupper
     have hvQ : (v : ℚ) = p ^ 2 + p + 1 := by exact_mod_cast hv
     have hlowerQ : ((p : ℚ) + 1) * (p + 2) ≤
-        (∑ x ∈ block i, degree block x : ℕ) := by exact_mod_cast hlower
-    have hupperQ : (∑ x ∈ block i, degree block x : ℕ) ≤
+        (∑ x ∈ block i, q2 block x : ℕ) := by exact_mod_cast hlower
+    have hupperQ : (∑ x ∈ block i, q2 block x : ℕ) ≤
         (p : ℚ) + b := by exact_mod_cast (show
-          ∑ x ∈ block i, degree block x ≤ p + b by omega)
+          ∑ x ∈ block i, q2 block x ≤ p + b by omega)
     have hlessQ : (b : ℚ) < v + p := by exact_mod_cast hless
     nlinarith
   · have hsmall : ∀ i, (block i).card ≤ p := by
@@ -792,11 +795,11 @@ lemma exists_degree_eq_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fi
     have hcount : (p + 2) * v ≤ p * b := by
       calc
         (p + 2) * v = ∑ _x : Fin v, (p + 2) := by simp [Nat.mul_comm]
-        _ ≤ ∑ x, degree block x := by
+        _ ≤ ∑ x, q2 block x := by
           apply Finset.sum_le_sum
           intro x _hx
           exact hstrict x
-        _ = ∑ i, (block i).card := (flags_sum block).symm
+        _ = ∑ i, (block i).card := (q39 block).symm
         _ ≤ ∑ _i : Fin b, p := by
           apply Finset.sum_le_sum
           intro i _hi
@@ -808,7 +811,7 @@ lemma exists_degree_eq_order_add_one {p v b : ℕ} {block : Fin b → Finset (Fi
     have hlessQ : (b : ℚ) < v + p := by exact_mod_cast hless
     nlinarith
 
-lemma matrix_rank_add_le {m n : Type*} [Finite m] [Fintype n]
+lemma q35 {m n : Type*} [Finite m] [Fintype n]
     (A B : Matrix m n ℚ) : (A + B).rank ≤ A.rank + B.rank := by
   classical
   let _ := Fintype.ofFinite m
@@ -825,7 +828,7 @@ lemma matrix_rank_add_le {m n : Type*} [Finite m] [Fintype n]
   exact (Submodule.finrank_mono hrange).trans
     (Submodule.finrank_add_le_finrank_add_finrank _ _)
 
-lemma rank_diagonal_add_pos_vecMulVec {m : Type*} [Fintype m] [DecidableEq m]
+lemma q20 {m : Type*} [Fintype m] [DecidableEq m]
     (beta u : m → ℚ) (a : ℚ) (hbeta : ∀ i, 0 < beta i) (ha : 0 ≤ a) :
     (Matrix.diagonal beta + a • Matrix.vecMulVec u u).rank = Fintype.card m := by
   classical
@@ -882,21 +885,21 @@ lemma rank_diagonal_add_pos_vecMulVec {m : Type*} [Fintype m] [DecidableEq m]
   · exact False.elim ((hbeta i).ne' hbi)
   · exact sq_eq_zero_iff.mp hzi
 
-def incidenceMatrix {v b : ℕ} (block : Fin b → Finset (Fin v)) :
+def q4 {v b : ℕ} (block : FB v b) :
     Matrix (Fin v) (Fin b) ℚ := fun x i ↦ if x ∈ block i then 1 else 0
 
-lemma incidence_gram_apply {v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hpb : PairwiseBalanced block) (x y : Fin v) :
-    (incidenceMatrix block * (incidenceMatrix block).transpose) x y =
-      if x = y then (degree block x : ℚ) else 1 := by
+lemma q32 {v b : ℕ} {block : FB v b}
+    (hpb : q1 block) (x y : Fin v) :
+    (q4 block * (q4 block).transpose) x y =
+      if x = y then (q2 block x : ℚ) else 1 := by
   classical
   by_cases hxy : x = y
   · subst y
-    simp only [Matrix.mul_apply, incidenceMatrix, Matrix.transpose_apply, if_true]
-    have hdegree := degree_eq_sum_indicator block x
+    simp only [Matrix.mul_apply, q4, Matrix.transpose_apply, if_true]
+    have hdegree := q3 block x
     norm_num [ite_mul, mul_ite]
     have hdegreeQ :
-        (∑ i : Fin b, (if x ∈ block i then (1 : ℚ) else 0)) = degree block x := by
+        (∑ i : Fin b, (if x ∈ block i then (1 : ℚ) else 0)) = q2 block x := by
       exact_mod_cast hdegree.symm
     rw [← hdegreeQ]
     apply Finset.sum_congr rfl
@@ -904,8 +907,8 @@ lemma incidence_gram_apply {v b : ℕ} {block : Fin b → Finset (Fin v)}
     by_cases hxi : x ∈ block i
     · simp only [hxi, if_true]
     · simp only [hxi, if_false]
-  · simp only [Matrix.mul_apply, incidenceMatrix, Matrix.transpose_apply, hxy, if_false]
-    have hcount := unique_pair_count hpb hxy
+  · simp only [Matrix.mul_apply, q4, Matrix.transpose_apply, hxy, if_false]
+    have hcount := q11 hpb hxy
     norm_num [ite_mul, mul_ite]
     have hcountQ :
         (∑ i : Fin b, (if (x ∈ block i ∧ y ∈ block i) then (1 : ℚ) else 0)) = 1 := by
@@ -919,7 +922,7 @@ lemma incidence_gram_apply {v b : ℕ} {block : Fin b → Finset (Fin v)}
           simp only [hxi, hyi, if_true, if_false, and_self, true_and, false_and]
       _ = 1 := hcountQ
 
-lemma diag_add_one_mul_inverse {m : Type*} [Fintype m] [DecidableEq m]
+lemma q28 {m : Type*} [Fintype m] [DecidableEq m]
     (d : m → ℚ) (hd : ∀ i, 0 < d i) :
     let w : m → ℚ := fun i ↦ 1 / d i
     let a : ℚ := 1 / (1 + ∑ i, w i)
@@ -994,7 +997,7 @@ lemma diag_add_one_mul_inverse {m : Type*} [Fintype m] [DecidableEq m]
     rw [hcalc]
     ring
 
-lemma projection_rank_bound {m n : Type*} [Fintype m] [Fintype n]
+lemma q30 {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] (N : Matrix m n ℚ) (R : Matrix m m ℚ)
     (hR : (N * N.transpose) * R = 1) :
     let Q : Matrix n n ℚ := 1 - N.transpose * R * N
@@ -1021,7 +1024,7 @@ lemma projection_rank_bound {m n : Type*} [Fintype m] [Fintype n]
   rw [hNrank] at hrank
   exact hrank
 
-lemma sum_if_mem_eq_sum {m : Type*} [Fintype m] [DecidableEq m]
+lemma q12 {m : Type*} [Fintype m] [DecidableEq m]
     (A : Finset m) (f : m → ℚ) :
     ∑ x, (if x ∈ A then f x else 0) = ∑ x ∈ A, f x := by
   classical
@@ -1032,9 +1035,9 @@ lemma sum_if_mem_eq_sum {m : Type*} [Fintype m] [DecidableEq m]
   · intro x hx
     rfl
 
-lemma weighted_incidence_product {v b : ℕ} (block : Fin b → Finset (Fin v))
+lemma q25 {v b : ℕ} (block : FB v b)
     (w : Fin v → ℚ) (a : ℚ) (i j : Fin b) :
-    let N := incidenceMatrix block
+    let N := q4 block
     let R : Matrix (Fin v) (Fin v) ℚ :=
       fun x y ↦ (if x = y then w x else 0) - a * w x * w y
     (N.transpose * R * N) i j =
@@ -1042,14 +1045,14 @@ lemma weighted_incidence_product {v b : ℕ} (block : Fin b → Finset (Fin v))
         a * (∑ x ∈ block i, w x) * (∑ x ∈ block j, w x) := by
   classical
   dsimp only
-  let N := incidenceMatrix block
+  let N := q4 block
   let R : Matrix (Fin v) (Fin v) ℚ :=
     fun x y ↦ (if x = y then w x else 0) - a * w x * w y
   change (N.transpose * R * N) i j = _
   have hinner (y : Fin v) :
       ∑ x, N.transpose i x * R x y =
         (if y ∈ block i then w y else 0) - a * (∑ x ∈ block i, w x) * w y := by
-    dsimp only [N, R, incidenceMatrix, Matrix.transpose_apply]
+    dsimp only [N, R, q4, Matrix.transpose_apply]
     simp only [mul_sub, Finset.sum_sub_distrib]
     have hdiag :
         ∑ x : Fin v, (if x ∈ block i then (1 : ℚ) else 0) *
@@ -1064,13 +1067,13 @@ lemma weighted_incidence_product {v b : ℕ} (block : Fin b → Finset (Fin v))
           apply Finset.sum_congr rfl
           intro x _hx
           by_cases hxi : x ∈ block i <;> simp [hxi]
-        _ = ∑ x ∈ block i, a * w x * w y := sum_if_mem_eq_sum (block i) _
+        _ = ∑ x ∈ block i, a * w x * w y := q12 (block i) _
         _ = a * (∑ x ∈ block i, w x) * w y := by
           rw [Finset.mul_sum, Finset.sum_mul]
     rw [hweighted]
   rw [Matrix.mul_apply]
   simp_rw [Matrix.mul_apply, hinner]
-  dsimp only [N, incidenceMatrix]
+  dsimp only [N, q4]
   simp only [sub_mul, ite_mul, zero_mul, Finset.sum_sub_distrib]
   have hinter :
       ∑ y : Fin v, (if y ∈ block i then w y else 0) *
@@ -1082,7 +1085,7 @@ lemma weighted_incidence_product {v b : ℕ} (block : Fin b → Finset (Fin v))
         intro y _hy
         by_cases hyi : y ∈ block i <;> by_cases hyj : y ∈ block j <;>
           simp [hyi, hyj]
-      _ = _ := sum_if_mem_eq_sum (block i ∩ block j) w
+      _ = _ := q12 (block i ∩ block j) w
   have hfirst :
       ∑ x : Fin v, (if x ∈ block i then w x *
           (if x ∈ block j then (1 : ℚ) else 0) else 0) =
@@ -1105,11 +1108,11 @@ lemma weighted_incidence_product {v b : ℕ} (block : Fin b → Finset (Fin v))
         intro y _hy
         by_cases hyj : y ∈ block j <;> simp [hyj]
       _ = ∑ y ∈ block j, a * (∑ x ∈ block i, w x) * w y :=
-        sum_if_mem_eq_sum (block j) _
+        q12 (block j) _
       _ = _ := by rw [← Finset.mul_sum]
   rw [hlast]
 
-lemma projection_principal_obstruction {m n f : Type*}
+lemma q18 {m n f : Type*}
     [Fintype m] [Fintype n] [Fintype f]
     [DecidableEq m] [DecidableEq n] [DecidableEq f]
     (N : Matrix m n ℚ) (R : Matrix m m ℚ) (inc : f → n)
@@ -1127,9 +1130,9 @@ lemma projection_principal_obstruction {m n f : Type*}
   let H : Matrix f f ℚ := Matrix.diagonal beta + a • Matrix.vecMulVec u u
   let J₀ : Matrix f f ℚ := Matrix.vecMulVec (fun _ ↦ w₀) (fun _ ↦ 1)
   have hQbound : Fintype.card m + Q.rank ≤ Fintype.card n :=
-    projection_rank_bound N R hR
+    q30 N R hR
   have hHrank : H.rank = Fintype.card f := by
-    exact rank_diagonal_add_pos_vecMulVec beta u a hbeta ha
+    exact q20 beta u a hbeta ha
   have hH : H = Qf + J₀ := by
     dsimp only [H, Qf, Q, J₀]
     rw [hformula]
@@ -1138,35 +1141,35 @@ lemma projection_principal_obstruction {m n f : Type*}
   have hJrank : J₀.rank ≤ 1 := Matrix.rank_vecMulVec_le _ _
   have hlow : Fintype.card f ≤ Q.rank + 1 := by
     rw [← hHrank, hH]
-    exact (matrix_rank_add_le Qf J₀).trans (Nat.add_le_add hQfrank hJrank)
+    exact (q35 Qf J₀).trans (Nat.add_le_add hQfrank hJrank)
   omega
 
-lemma block_weight_defect {p v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hp : 2 ≤ p) (hmin : ∀ x, p + 1 ≤ degree block x)
+lemma q34 {p v b : ℕ} {block : FB v b}
+    (hp : 2 ≤ p) (hmin : ∀ x, p + 1 ≤ q2 block x)
     (hmax : ∀ i, (block i).card ≤ p + 1)
-    {x₀ : Fin v} (hx₀ : degree block x₀ = p + 1)
+    {x₀ : Fin v} (hx₀ : q2 block x₀ = p + 1)
     {i : Fin b} (hx₀i : x₀ ∈ block i) :
-    let d : Fin v → ℚ := fun x ↦ (degree block x : ℚ) - 1
+    let d : Fin v → ℚ := fun x ↦ (q2 block x : ℚ) - 1
     let w : Fin v → ℚ := fun x ↦ 1 / d x
     let beta := 1 - (∑ x ∈ block i, w x) + w x₀
     0 ≤ beta ∧
       (beta = 0 → (block i).card = p + 1 ∧
-        ∀ x ∈ block i, degree block x = p + 1) := by
+        ∀ x ∈ block i, q2 block x = p + 1) := by
   classical
   dsimp only
-  let d : Fin v → ℚ := fun x ↦ (degree block x : ℚ) - 1
+  let d : Fin v → ℚ := fun x ↦ (q2 block x : ℚ) - 1
   let w : Fin v → ℚ := fun x ↦ 1 / d x
   let E := (block i).erase x₀
   have hpQ : (0 : ℚ) < p := by exact_mod_cast (show 0 < p by omega)
   have hdpos (x : Fin v) : 0 < d x := by
     dsimp [d]
-    have hminQ : ((p + 1 : ℕ) : ℚ) ≤ degree block x := by exact_mod_cast hmin x
+    have hminQ : ((p + 1 : ℕ) : ℚ) ≤ q2 block x := by exact_mod_cast hmin x
     have hp2Q : (2 : ℚ) ≤ p := by exact_mod_cast hp
     push_cast at hminQ
     linarith
   have hdge (x : Fin v) : (p : ℚ) ≤ d x := by
     dsimp [d]
-    have hminQ : ((p + 1 : ℕ) : ℚ) ≤ degree block x := by exact_mod_cast hmin x
+    have hminQ : ((p + 1 : ℕ) : ℚ) ≤ q2 block x := by exact_mod_cast hmin x
     push_cast at hminQ
     linarith
   have hwle (x : Fin v) : w x ≤ 1 / (p : ℚ) := by
@@ -1241,31 +1244,31 @@ lemma block_weight_defect {p v b : ℕ} {block : Fin b → Finset (Fin v)}
         field_simp [(hdpos x).ne', hpQ.ne'] at hwe
         linarith
       dsimp [d] at hdEq
-      have hdegQ : (degree block x : ℚ) = (p : ℚ) + 1 := by linarith
+      have hdegQ : (q2 block x : ℚ) = (p : ℚ) + 1 := by linarith
       exact_mod_cast hdegQ
 
 /-- The EFSW projection argument produces a block of size `p + 1` all of
-whose points have the minimum degree `p + 1`. -/
-lemma exists_minimal_degree_block {p v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hp : 2 ≤ p) (hpb : PairwiseBalanced block)
+whose points have the minimum q2 `p + 1`. -/
+lemma q24 {p v b : ℕ} {block : FB v b}
+    (hp : 2 ≤ p) (hpb : q1 block)
     (hless : b < v + p) (hmax : ∀ i, (block i).card ≤ p + 1)
-    (hmin : ∀ x, p + 1 ≤ degree block x)
-    {x₀ : Fin v} (hx₀ : degree block x₀ = p + 1) :
+    (hmin : ∀ x, p + 1 ≤ q2 block x)
+    {x₀ : Fin v} (hx₀ : q2 block x₀ = p + 1) :
     ∃ i, (block i).card = p + 1 ∧
-      ∀ x ∈ block i, degree block x = p + 1 := by
+      ∀ x ∈ block i, q2 block x = p + 1 := by
   classical
-  let d : Fin v → ℚ := fun x ↦ (degree block x : ℚ) - 1
+  let d : Fin v → ℚ := fun x ↦ (q2 block x : ℚ) - 1
   let w : Fin v → ℚ := fun x ↦ 1 / d x
   let a : ℚ := 1 / (1 + ∑ x, w x)
-  let N : Matrix (Fin v) (Fin b) ℚ := incidenceMatrix block
+  let N : Matrix (Fin v) (Fin b) ℚ := q4 block
   let R : Matrix (Fin v) (Fin v) ℚ :=
     fun x y ↦ (if x = y then w x else 0) - a * w x * w y
-  let F := ↑(through block x₀)
+  let F := ↑(q6 block x₀)
   let bw : F → ℚ := fun i ↦ ∑ x ∈ block i.1, w x
   let beta : F → ℚ := fun i ↦ 1 - bw i + w x₀
   have hdpos (x : Fin v) : 0 < d x := by
     dsimp [d]
-    have hminQ : ((p + 1 : ℕ) : ℚ) ≤ degree block x := by exact_mod_cast hmin x
+    have hminQ : ((p + 1 : ℕ) : ℚ) ≤ q2 block x := by exact_mod_cast hmin x
     have hp2Q : (2 : ℚ) ≤ p := by exact_mod_cast hp
     push_cast at hminQ
     linarith
@@ -1277,7 +1280,7 @@ lemma exists_minimal_degree_block {p v b : ℕ} {block : Fin b → Finset (Fin v
   have hgram (x y : Fin v) :
       (N * N.transpose) x y = (if x = y then d x else 0) + 1 := by
     dsimp only [N]
-    rw [incidence_gram_apply hpb]
+    rw [q32 hpb]
     by_cases hxy : x = y
     · subst y
       simp only [if_true]
@@ -1289,10 +1292,10 @@ lemma exists_minimal_degree_block {p v b : ℕ} {block : Fin b → Finset (Fin v
     rw [Matrix.mul_apply, Matrix.one_apply]
     simp_rw [hgram]
     dsimp only [R]
-    exact diag_add_one_mul_inverse d hdpos x z
+    exact q28 d hdpos x z
   have hthrough (i : F) : x₀ ∈ block i.1 := by
-    have hi : i.1 ∈ through block x₀ := by exact i.2
-    exact mem_through.mp hi
+    have hi : i.1 ∈ q6 block x₀ := by exact i.2
+    exact q10.mp hi
   have hinter (i j : F) :
       ∑ x ∈ block i.1 ∩ block j.1, w x = if i = j then bw i else w x₀ := by
     by_cases hij : i = j
@@ -1303,7 +1306,7 @@ lemma exists_minimal_degree_block {p v b : ℕ} {block : Fin b → Finset (Fin v
         exact hij (Subtype.ext heq)
       have hxmem : x₀ ∈ block i.1 ∩ block j.1 := by
         exact Finset.mem_inter.mpr ⟨hthrough i, hthrough j⟩
-      have hcard := blocks_inter_card_le_one hpb hijval
+      have hcard := q5 hpb hijval
       have hset : block i.1 ∩ block j.1 = {x₀} := by
         ext x
         constructor
@@ -1319,7 +1322,7 @@ lemma exists_minimal_degree_block {p v b : ℕ} {block : Fin b → Finset (Fin v
         Matrix.diagonal beta + a • Matrix.vecMulVec bw bw -
           Matrix.vecMulVec (fun _ : F ↦ w x₀) (fun _ : F ↦ 1) := by
     ext i j
-    have hprod := weighted_incidence_product block w a i.1 j.1
+    have hprod := q25 block w a i.1 j.1
     dsimp only at hprod
     change (N.transpose * R * N) i.1 j.1 = _ at hprod
     simp only [Matrix.submatrix_apply, Matrix.sub_apply, Matrix.one_apply,
@@ -1334,14 +1337,14 @@ lemma exists_minimal_degree_block {p v b : ℕ} {block : Fin b → Finset (Fin v
       ring
   by_contra hnone
   have hbeta_pos (i : F) : 0 < beta i := by
-    have hi := block_weight_defect hp hmin hmax hx₀ (hthrough i)
+    have hi := q34 hp hmin hmax hx₀ (hthrough i)
     dsimp only at hi
     change 0 ≤ beta i ∧
       (beta i = 0 → (block i.1).card = p + 1 ∧
-        ∀ x ∈ block i.1, degree block x = p + 1) at hi
+        ∀ x ∈ block i.1, q2 block x = p + 1) at hi
     rcases hi with ⟨hinonneg, hizero⟩
     exact lt_of_le_of_ne hinonneg (fun h ↦ hnone ⟨i.1, hizero h.symm⟩)
-  have hob := projection_principal_obstruction N R (fun i : F ↦ i.1)
+  have hob := q18 N R (fun i : F ↦ i.1)
     beta bw a (w x₀) hR hformula hbeta_pos ha
   have hFcard : Fintype.card F = p + 1 := by
     dsimp [F]
@@ -1350,26 +1353,26 @@ lemma exists_minimal_degree_block {p v b : ℕ} {block : Fin b → Finset (Fin v
   simp only [Fintype.card_fin, hFcard] at hob
   omega
 
-lemma block_size_eq_order_add_one_of_min_degree_point
-    {p v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hv : v = p ^ 2 + p + 1) (hpb : PairwiseBalanced block)
+lemma q13
+    {p v b : ℕ} {block : FB v b}
+    (hv : v = p ^ 2 + p + 1) (hpb : q1 block)
     (hmax : ∀ i, (block i).card ≤ p + 1)
-    {x : Fin v} (hxdeg : degree block x = p + 1)
+    {x : Fin v} (hxdeg : q2 block x = p + 1)
     {j : Fin b} (hxj : x ∈ block j) : (block j).card = p + 1 := by
   classical
-  let T := through block x
+  let T := q6 block x
   let q : Fin b → ℕ := fun i ↦ (block i).card - 1
-  have hjT : j ∈ T := by simpa [T, mem_through] using hxj
+  have hjT : j ∈ T := by simpa [T, q10] using hxj
   have hTcard : T.card = p + 1 := by exact hxdeg
   have hsum : ∑ i ∈ T, q i = v - 1 := by
     calc
       _ = ∑ i, (if i ∈ T then q i else 0) :=
-        (sum_if_mem_eq_sum_nat T q).symm
+        (q9 T q).symm
       _ = ∑ i, (if x ∈ block i then (block i).card - 1 else 0) := by
         apply Finset.sum_congr rfl
         intro i _hi
-        simp only [T, mem_through, q]
-      _ = v - 1 := partners_sum hpb x
+        simp only [T, q10, q]
+      _ = v - 1 := q17 hpb x
   by_contra hne
   have hjsmall : (block j).card ≤ p := by
     have := hmax j
@@ -1397,12 +1400,12 @@ lemma block_size_eq_order_add_one_of_min_degree_point
   rw [hvsub] at hsum
   omega
 
-lemma number_of_blocks_eq_points_of_minimal_block
-    {p v b : ℕ} {block : Fin b → Finset (Fin v)}
-    (hv : v = p ^ 2 + p + 1) (hpb : PairwiseBalanced block)
+lemma q15
+    {p v b : ℕ} {block : FB v b}
+    (hv : v = p ^ 2 + p + 1) (hpb : q1 block)
     (hmax : ∀ i, (block i).card ≤ p + 1)
     {i₀ : Fin b} (hi₀card : (block i₀).card = p + 1)
-    (hi₀deg : ∀ x ∈ block i₀, degree block x = p + 1) : b = v := by
+    (hi₀deg : ∀ x ∈ block i₀, q2 block x = p + 1) : b = v := by
   classical
   let M : Finset (Fin b) := Finset.univ.filter fun j ↦ (block i₀ ∩ block j).Nonempty
   have hi₀M : i₀ ∈ M := by
@@ -1413,7 +1416,7 @@ lemma number_of_blocks_eq_points_of_minimal_block
     have hne : (block i₀ ∩ block j).Nonempty := (Finset.mem_filter.mp hjM).2
     obtain ⟨x, hx⟩ := hne
     have ⟨hxi₀, hxj⟩ := Finset.mem_inter.mp hx
-    exact block_size_eq_order_add_one_of_min_degree_point hv hpb hmax
+    exact q13 hv hpb hmax
       (hi₀deg x hxi₀) hxj
   have hintercard (j : Fin b) :
       (block i₀ ∩ block j).card =
@@ -1421,7 +1424,7 @@ lemma number_of_blocks_eq_points_of_minimal_block
     by_cases hji : j = i₀
     · subst j
       simp [hi₀card]
-    · have hle := blocks_inter_card_le_one hpb (Ne.symm hji)
+    · have hle := q5 hpb (Ne.symm hji)
       by_cases hjM : j ∈ M
       · have hpos : 0 < (block i₀ ∩ block j).card :=
           Finset.card_pos.mpr (Finset.mem_filter.mp hjM).2
@@ -1435,7 +1438,7 @@ lemma number_of_blocks_eq_points_of_minimal_block
           exact Finset.not_nonempty_iff_eq_empty.mp hempty
         simp [hji, hjM, hzero]
   have hsuminter : ∑ j, (block i₀ ∩ block j).card = (p + 1) * (p + 1) := by
-    rw [← sum_degrees_on_block i₀]
+    rw [← q16 i₀]
     calc
       _ = ∑ _x ∈ block i₀, (p + 1) := by
         apply Finset.sum_congr rfl
@@ -1485,7 +1488,7 @@ lemma number_of_blocks_eq_points_of_minimal_block
         rw [this]
       _ = M.card * ((p + 1) * p) := by simp
       _ = v * (v - 1) := by rw [hMcard, hv]; simp [pow_two]; ring
-  have hall := global_ordered_pair_count hpb
+  have hall := q26 hpb
   have hcomp : ∑ j ∈ (Finset.univ : Finset (Fin b)) \ M,
       (block j).card * ((block j).card - 1) = 0 := by
     have hsplit := Finset.sum_sdiff (f := fun j ↦
@@ -1509,40 +1512,40 @@ lemma number_of_blocks_eq_points_of_minimal_block
 
 /-- Erdős Problem 903, in the slightly stronger form proved by
 Erdős--Fowler--Sós--Wilson: primality of `p` is not needed. -/
-theorem erdos_903_general (p b : ℕ)
+theorem q36 (p b : ℕ)
     (block : Fin b → Finset (Fin (p ^ 2 + p + 1))) (hp : 2 ≤ p)
-    (hpb : PairwiseBalanced block) (hmore : p ^ 2 + p + 1 < b) :
+    (hpb : q1 block) (hmore : p ^ 2 + p + 1 < b) :
     p ^ 2 + p + 1 + p ≤ b := by
   by_contra hbad
   have hless : b < (p ^ 2 + p + 1) + p := by omega
   have hmax : ∀ i, (block i).card ≤ p + 1 :=
-    block_card_le_order_add_one hp rfl hpb hmore hless
-  have hmin : ∀ x, p + 1 ≤ degree block x :=
-    degree_ge_order_add_one hp rfl hpb hmax
-  obtain ⟨x₀, hx₀⟩ := exists_degree_eq_order_add_one hp rfl hpb hmore hless hmax
+    q23 hp rfl hpb hmore hless
+  have hmin : ∀ x, p + 1 ≤ q2 block x :=
+    q14 hp rfl hpb hmax
+  obtain ⟨x₀, hx₀⟩ := q21 hp rfl hpb hmore hless hmax
   obtain ⟨i₀, hi₀card, hi₀deg⟩ :=
-    exists_minimal_degree_block hp hpb hless hmax hmin hx₀
-  have hb := number_of_blocks_eq_points_of_minimal_block rfl hpb hmax hi₀card hi₀deg
+    q24 hp hpb hless hmax hmin hx₀
+  have hb := q15 rfl hpb hmax hi₀card hi₀deg
   omega
 
 /-- The resolution of Erdős Problem 903 for a prime power `p`.  The family
 is indexed, so `b` is exactly the number `t` of blocks. -/
-theorem erdos_903 (p b : ℕ) (hp : IsPrimePow p)
+theorem q40 (p b : ℕ) (hp : IsPrimePow p)
     (block : Fin b → Finset (Fin (p ^ 2 + p + 1)))
-    (hpb : PairwiseBalanced block) (hmore : p ^ 2 + p + 1 < b) :
+    (hpb : q1 block) (hmore : p ^ 2 + p + 1 < b) :
     p ^ 2 + p + 1 + p ≤ b :=
-  erdos_903_general p b block (IsPrimePow.two_le hp) hpb hmore
+  q36 p b block (IsPrimePow.two_le hp) hpb hmore
 
 end E903P
 
 namespace OMA903Bridge
 
-theorem bridge : type_of% @Erdos903.erdos_903 := by
+theorem q38 : type_of% @Erdos903.erdos_903 := by
   classical
   intro p hp H hH hmore
   let block : Fin H.card → Finset (Fin (p ^ 2 + p + 1)) := fun i => (H.equivFin.symm i : Finset _)
   have hmem : ∀ i, block i ∈ H := fun i => (H.equivFin.symm i).2
-  have hpb : E903P.PairwiseBalanced block := by
+  have hpb : E903P.q1 block := by
     refine ⟨fun i => hH.1 _ (hmem i), ?_⟩
     intro x y hxy
     have hS : ({x, y} : Finset (Fin (p ^ 2 + p + 1))).card = 2 := Finset.card_pair hxy
@@ -1561,8 +1564,8 @@ theorem bridge : type_of% @Erdos903.erdos_903 := by
       apply H.equivFin.symm.injective
       rw [Equiv.symm_apply_apply]
       exact Subtype.ext hj
-  exact E903P.erdos_903 p H.card hp block hpb hmore
+  exact E903P.q40 p H.card hp block hpb hmore
 
 end OMA903Bridge
 
-theorem OMA.solution : type_of% @Erdos903.erdos_903 := OMA903Bridge.bridge
+theorem OMA.solution : type_of% @Erdos903.erdos_903 := OMA903Bridge.q38

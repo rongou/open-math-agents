@@ -24,10 +24,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_430216.main := by
     simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, inner_add_left,
       inner_add_right, real_inner_smul_left, real_inner_smul_right] at this
     rw [symm W V] at this
-    nlinarith [this]
+    nlinarith
   have hd := discrim_le_zero quad
   unfold discrim at hd
-  have hWW : ⟪R V U U, W⟫_ℝ = ‖W‖ ^ 2 := by rw [← hW]; exact real_inner_self_eq_norm_sq W
+  have hWW : ⟪R V U U, W⟫_ℝ = ‖W‖ ^ 2 := by rw [← hW, real_inner_self_eq_norm_sq]
   rw [hWW] at hd
   have a1 := up W
   have a2 := up V
@@ -37,12 +37,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_430216.main := by
     have hw0 := norm_nonneg W
     have hv0 := norm_nonneg V
     have h4 : (‖W‖ ^ 2) ^ 2 ≤ (c * ‖W‖ * ‖V‖) ^ 2 := by
-      have : (‖W‖ ^ 2) ^ 2 ≤ ⟪R W U U, W⟫_ℝ * ⟪R V U U, V⟫_ℝ := by nlinarith
-      calc (‖W‖ ^ 2) ^ 2 ≤ ⟪R W U U, W⟫_ℝ * ⟪R V U U, V⟫_ℝ := this
-        _ ≤ (c * ‖W‖ ^ 2) * (c * ‖V‖ ^ 2) := mul_le_mul a1 a2 p2 (by positivity)
-        _ = (c * ‖W‖ * ‖V‖) ^ 2 := by ring
-    have h5 : ‖W‖ ^ 2 ≤ c * ‖W‖ * ‖V‖ := by
-      exact (sq_le_sq₀ (by positivity) (by positivity)).1 h4
+      nlinarith [mul_le_mul a1 a2 p2 (by positivity)]
+    have h5 : ‖W‖ ^ 2 ≤ c * ‖W‖ * ‖V‖ := (sq_le_sq₀ (by positivity) (by positivity)).1 h4
     rcases eq_or_lt_of_le hw0 with h | h
     · rw [← h]; positivity
     · nlinarith
@@ -50,5 +46,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_430216.main := by
   have hU2 : ‖U‖ ^ 2 ≤ r ^ 2 := pow_le_pow_left₀ (norm_nonneg U) hU.le 2
   calc ‖W‖ ≤ c * ‖V‖ := key
     _ ≤ c * 1 := mul_le_mul_of_nonneg_left hV.le hc0
-    _ = k * ‖U‖ ^ 2 := by rw [hc]; ring
+    _ = k * ‖U‖ ^ 2 := by simp [hc]
     _ ≤ k * r ^ 2 := mul_le_mul_of_nonneg_left hU2 hk
+

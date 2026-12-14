@@ -1,5 +1,4 @@
 import OMAStatements.S_arxiv_2012_00610
-import Mathlib
 
 -- Problem arxiv-2012.00610: for every eps > 0 and all sufficiently large real x,
 -- (log 2 - eps) x / log x <= pi(x) <= (2 log 2 + eps) x / log x.
@@ -24,20 +23,15 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2012_00610.main := by
   have hx0 : (0 : ℝ) ≤ x := by linarith
   have hlogpos : 0 < Real.log x := Real.log_pos hx1
   constructor
-  · have hl := Chebyshev.pi_ge' hx1
-    refine le_trans ?_ hl
+  · refine le_trans ?_ (Chebyshev.pi_ge' hx1)
     rw [← mul_div_assoc]
     have h5 : Real.log (x + 2) ≤ Real.log 2 + Real.log x := by
       rw [← Real.log_mul (by norm_num) (ne_of_gt (by linarith))]
       exact Real.log_le_log (by linarith) (by linarith)
-    have h6 : Real.log x ≤ ε / 2 * x := by
-      simp only [id_eq, Real.norm_eq_abs, abs_of_nonneg hlogpos.le, abs_of_nonneg hx0] at h2
-      exact h2
-    have h7 : 4 * Real.log 2 ≤ x * ε := by
-      rwa [div_le_iff₀ hε] at h4
+    simp only [id_eq, Real.norm_eq_abs, abs_of_nonneg hlogpos.le, abs_of_nonneg hx0] at h2
+    rw [div_le_iff₀ hε] at h4
     exact div_le_div_of_nonneg_right (by linarith) hlogpos.le
   · have e : Real.log 4 = 2 * Real.log 2 := by
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
       norm_num
-    rw [e, mul_div_assoc] at h1
-    exact h1
+    rwa [e, mul_div_assoc] at h1

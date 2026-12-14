@@ -1,22 +1,7 @@
 import OMAStatements.S_mo_389573
-import Mathlib
-open MeasureTheory
-theorem OMA.solution : type_of% @OMA.S_mo_389573.main := by
- intro H _ _ _ Z _ _ _ μ v
- refine ⟨?_, ?_, ?_, ?_⟩
- · constructor
-   · intro h f
-     exact h (InnerProductSpace.toDual ℂ H f)
-   · intro h ℓ
-     obtain ⟨f, rfl⟩ := (InnerProductSpace.toDual ℂ H).surjective ℓ
-     exact h f
- · intro hv ℓ
-   exact (ℓ.continuous.comp hv).measurable
- · intro h f
-   exact (h f).norm.pow_const 2
- · intro f hi
-   rw [← integral_inner hi f]
-   apply integral_congr_ae
-   filter_upwards [] with z
-   rw [inner_smul_right, ← inner_conj_symm (v z) f]
-   exact_mod_cast Complex.conj_mul' (inner ℂ f (v z))
+open MeasureTheory InnerProductSpace
+-- Term-mode proof: Riesz map via toDual, fun_prop for measurability, one simp for the integral identity.
+theorem OMA.solution : type_of% @OMA.S_mo_389573.main := fun H _ _ _ Z _ _ _ μ v =>
+  ⟨⟨fun h f => h (toDual ℂ H f), fun h ℓ => by simpa using h ((toDual ℂ H).symm ℓ)⟩,
+   fun hv ℓ => (ℓ.cont.comp hv).measurable, fun h f => by fun_prop, fun f hi => by
+   simp [← integral_inner hi, inner_smul_right, ← Complex.conj_mul']⟩

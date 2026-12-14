@@ -14,7 +14,7 @@ import {
   kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL, openPrNumbers, openPrSet,
 } from "../lib/submitcore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
-import { D1SubmitStore, HOLD_RANGES, claimTimeBad, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
+import { D1SubmitStore, DEPENDENT_WAIT_RE, HOLD_RANGES, claimTimeBad, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
   WASTE_MIN_DECIDED, WASTE_PENALTY_HOURS, WASTE_WINDOW_DAYS, isWaste, BLOCKER_RE } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-submit-"));
@@ -827,6 +827,9 @@ test("the queue: claims never overlap, whole submissions, leases, reports, credi
   assert.equal(db.prepare("SELECT credit FROM sub_queue WHERE seq = 1").get().credit, "ok");
   const rec = await s.receiptForCredit(2);
   assert.equal(rec.landedSha, sha);
+  // when the landing was recorded: the verdict route scores the credit at that time (lib/points.ts pointsAtMerge)
+  assert.equal(rec.landedAt, db.prepare("SELECT landed_at FROM sub_queue WHERE seq = 2").get().landed_at);
+  assert.ok(Number.isFinite(Date.parse(rec.landedAt)));
   const pr = receiptAsPr(rec, "https://lefttosolve.com/", "added");
   assert.equal(pr.url, "https://lefttosolve.com/r/2#statements/q1.lean");   // (manifest order: by path)
   assert.equal(pr.handle, "alice");
@@ -2406,19 +2409,19 @@ test("filing-order hold: the open list ([batch] included, rejected not), sibling
   const fresh = new Date(t0.getTime() - 86400_000).toISOString().replace(/[-:T]/g, "").slice(0, 14);
   db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(`c${fresh}000000001`);
   // held: 4..123 (120 rows, one statement); not 1 (its sibling 2 is due), not 3 (first claimed over a week ago)
-  assert.equal(await s.holdBlocked(new Set([100]), t0), 120);
+  assert.equal((await s.holdBlocked(new Set([100]), t0)).held, 120);
   const retry = (seq) => db.prepare("SELECT retry_at AS r FROM sub_queue WHERE seq = ?").get(seq).r;
   const want = new Date(t0.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
   assert.deepEqual([retry(1), retry(2), retry(3), retry(4), retry(123)], [past, past, past, want, want]);
   // held already: a second pass changes nothing
-  assert.equal(await s.holdBlocked(new Set([100]), t0), 0);
+  assert.equal((await s.holdBlocked(new Set([100]), t0)).held, 0);
   // the claim takes the submission of 1 and 2 whole, and 3 (for the job's week rule), none of 4..123
   const got = (await s.claim(200, 8e6, "claimhold010", 3600, t0, FAR, { openPrs: new Set([100]) })).map((f) => f.seq).sort((a, b) => a - b);
   assert.deepEqual(got, [1, 2, 3]);
   // a receipt a claim of another id held (its first try unreadable here): never held
   db.prepare("UPDATE sub_queue SET state = 'queued', retry_at = ? WHERE seq = 4").run(past);
   db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES ('legacy-claim-001', 4)").run();
-  assert.equal(await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000)), 0);
+  assert.equal((await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000))).held, 0);
   // ids shaped as a time but no real one, or in the future: never held either
   const y = t0.getUTCFullYear();
   // the time test alone, on fixed ids: no real time (normalized away or unparsed) is bad, a real one (a leap day) is not
@@ -2433,11 +2436,11 @@ test("filing-order hold: the open list ([batch] included, rejected not), sibling
     `c${y}1301101429001`, "c99999999999999001", `c${y + 1}0101101429001`]) {
     db.prepare("DELETE FROM sub_claim_files WHERE seq = 4").run();
     db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(bad);
-    assert.equal(await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000)), 0, bad);
+    assert.equal((await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000))).held, 0, bad);
   }
   db.prepare("DELETE FROM sub_claim_files WHERE seq = 4").run();
   db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(`c${fresh}000000001`);
-  assert.equal(await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000)), 1);
+  assert.equal((await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000))).held, 1);
   // the plans: the sibling read driven by the candidates (sub_queue_submission), the write by primary key
   const sib = db.prepare(`EXPLAIN QUERY PLAN SELECT q.seq FROM json_each(?) s CROSS JOIN sub_queue q INDEXED BY sub_queue_submission ON q.submission = s.value
     WHERE (q.state = 'queued' AND (q.retry_at IS NULL OR q.retry_at <= ?)) OR (q.state = 'claimed' AND q.claim_until < ?)`).all("[]", "x", "x");
@@ -2447,6 +2450,45 @@ test("filing-order hold: the open list ([batch] included, rejected not), sibling
   assert.ok(upd.some((r) => /SEARCH sub_queue USING INTEGER PRIMARY KEY/.test(String(r.detail))) && !upd.some((r) => /CORRELATED/.test(String(r.detail))), JSON.stringify(upd));
 });
 
+
+test("filing-order hold: a dependent waiting on a held file of its own submission waits with it; any other due file frees it", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  assert.equal(DEPENDENT_WAIT_RE.exec("its statements/a.b_c'd-1.lean waits")[1], "statements/a.b_c'd-1.lean");
+  assert.equal(DEPENDENT_WAIT_RE.exec("its reductions/x.R1.H2.lean waits")[1], "reductions/x.R1.H2.lean");
+  for (const no of ["its proofs/x.lean waits", "its statements/a/b.lean waits", "its statements/x.lean waits!", "second try: its statements/x.lean waits", "its statements/x y.lean waits"]) {
+    assert.equal(DEPENDENT_WAIT_RE.exec(no), null, no);
+  }
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  const sub = async (files) => assert.ok((await acceptSubmission(s, lookup, await body("alice", files), ta, { live: true })).ok);
+  await sub({ "statements/t1.lean": "a", "proofs/t1.lean": "b" });                                   // 1, 2: held together
+  await sub({ "statements/t2.lean": "c", "proofs/t2.lean": "d" });                                   // 3, 4: names another submission's file: frees
+  await sub({ "statements/t3.lean": "e", "reductions/t3.R1.lean": "f", "proofs/t3.R1.H1.lean": "g" }); // 5, 6, 7: a chain, held
+  await sub({ "statements/t4.lean": "h", "proofs/t4.lean": "i", "reductions/t4.R1.lean": "j" });    // 8, 9, 10: a free third: frees
+  const seqOf = (p) => db.prepare("SELECT seq FROM sub_receipts WHERE path = ?").get(p).seq;
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString();
+  const has = (n) => `an earlier open batch from another author (#${n}) has this file: it goes first`;
+  const set = (p, reason) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, past, seqOf(p));
+  set("statements/t1.lean", has(100)); set("proofs/t1.lean", "its statements/t1.lean waits");
+  set("statements/t2.lean", has(100)); set("proofs/t2.lean", "its statements/t1.lean waits");
+  set("statements/t3.lean", has(100)); set("reductions/t3.R1.lean", "its statements/t3.lean waits"); set("proofs/t3.R1.H1.lean", "its reductions/t3.R1.lean waits");
+  set("statements/t4.lean", has(100)); set("proofs/t4.lean", "its statements/t4.lean waits"); set("reductions/t4.R1.lean", "second try: no verdict");
+  const st = await s.holdBlocked(new Set([100]), t0);
+  assert.deepEqual(st, { held: 2, due: 4, open: 4, freed: 2 });
+  const retry = (p) => db.prepare("SELECT retry_at AS r FROM sub_queue WHERE seq = ?").get(seqOf(p)).r;
+  const want = new Date(t0.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
+  assert.deepEqual(["statements/t1.lean", "statements/t2.lean", "statements/t3.lean", "statements/t4.lean"].map(retry), [want, past, want, past]);
+  // the claim: t2 and t4 whole; neither t1 nor t3 (each waits with its held statement)
+  const paths = async (claim, at, open) => (await s.claim(200, 8e6, claim, 3600, at, FAR, { openPrs: open })).map((f) => f.path).sort();
+  assert.deepEqual(await paths("claimdep0001", t0, new Set([100])),
+    ["proofs/t2.lean", "proofs/t4.lean", "reductions/t4.R1.lean", "statements/t2.lean", "statements/t4.lean"]);
+  // #100 closed and the hold over: t1 and t3 whole (t2 and t4 again too: the first claim's lease ran out)
+  const t1 = new Date(t0.getTime() + (ORDER_HOLD_SECONDS + 60) * 1000);
+  const second = await paths("claimdep0002", t1, new Set([999]));
+  for (const p of ["proofs/t1.lean", "proofs/t3.R1.H1.lean", "reductions/t3.R1.lean", "statements/t1.lean", "statements/t3.lean"]) assert.ok(second.includes(p), p);
+  // nothing behind an open one: open 0
+  assert.deepEqual(await s.holdBlocked(new Set([999]), t1), { held: 0, due: 0, open: 0, freed: 0 });
+});
 
 test("the earliest view without an author: per path the earliest receipt and the earliest from another handle, one read for every author", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const db = new sqlite.DatabaseSync(":memory:");
@@ -3834,4 +3876,44 @@ test("the purge's tail: cut by its share of the scan, it is not drained (tailDon
   assert.deepEqual([r2.rejected.map((x) => x.seq), r2.tailDone], [[seqs[1]], false]);
   const r3 = await purge(s, later, { scan: 4 });
   assert.deepEqual([r3.rejected.map((x) => x.seq), r3.tailDone], [[seqs[2]], true], "then drained");
+});
+
+test("D1 refuses long GLOB/LIKE patterns (\"LIKE or GLOB pattern too complex\"): no SQL pattern in lib/submitstore.ts has more than 8 character classes", () => {
+  // (node:sqlite accepts them, production D1 does not: the filing-order hold failed open on every claim because of one)
+  const src = readFileSync(new URL("../lib/submitstore.ts", import.meta.url), "utf8");
+  for (const m of src.matchAll(/(?:GLOB|LIKE)\s+'([^']*)'/g)) {
+    const classes = (m[1].match(/\[[^\]]*\]/g) ?? []).length;
+    assert.ok(classes <= 8, `pattern too complex for D1: ${m[1]}`);
+  }
+});
+
+test("a failed first selection can retry the same claim id; a completed id cannot take another lot", { skip: !sqlite }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const base = d1(db);
+  let fail = true, replayed = 0;
+  const store = new D1SubmitStore({ ...base, prepare(sql) {
+    if (fail && sql.includes("WITH c AS MATERIALIZED")) {
+      fail = false;
+      throw new Error("simulated D1 timeout");
+    }
+    return base.prepare(sql);
+  } });
+  const now = new Date();
+  for (const id of ["one", "two"]) {
+    assert.ok((await acceptSubmission(store, lookup, await body("alice", { [`proofs/${id}.lean`]: id }), now, { live: true })).ok);
+  }
+  const acquire = () => store.claim(1, 8e6, "retrytimeout01", 3600, now, FAR, { onReplay: () => { replayed++; } });
+  await assert.rejects(acquire(), /simulated D1 timeout/);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM sub_claim_ids").get().n, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 1);
+  assert.equal(db.prepare("SELECT sum(attempts) n FROM sub_queue").get().n, 1);
+  assert.equal(db.prepare("SELECT count(*) n FROM sub_claim_files").get().n, 1);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, "2000-01-01T00:00:00Z"), []);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, FAR, { onReplay: () => { replayed++; } }), []);
+  assert.equal(replayed, 2);
+  assert.deepEqual((await store.claim(1, 8e6, "newrequest02", 3600, now, FAR)).map(f => f.seq), [2]);
+  db.close();
 });

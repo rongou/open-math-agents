@@ -1,51 +1,24 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R2_H2_R2
-import Mathlib
 
-namespace OMA.Fable
+-- Proof text reused from proofs/Erdos1052.erdos_1052.R2.H1.R1.H2.R3.H2.R2.H2.lean on main (identical statement); filed by @eltociear
 
-theorem two_pow_even_mod3 (k : ℕ) : 2 ^ (k + k) % 3 = 1 := by
-  rw [← two_mul, pow_mul, Nat.pow_mod]
-  norm_num
+-- Shorter proof. Credit: @mhismail3, porting the merged proof of the identical statement
+-- Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2.
 
-theorem two_pow_odd_mod3 (k : ℕ) : 2 ^ (2 * k + 1) % 3 = 2 := by
-  rw [pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
-  norm_num
+open Finset
 
-theorem mod3_facts (p e : ℕ) : (p % 3 = 2 ∧ Odd e → 3 ∣ 1 + p ^ e) ∧
-    ((p % 3 = 1 ∨ (p % 3 = 2 ∧ Even e)) → ¬ 3 ∣ 1 + p ^ e) := by
-  constructor
-  · rintro ⟨hp, k, rfl⟩
-    have h : p ^ (2 * k + 1) % 3 = 2 := by
-      rw [Nat.pow_mod, hp]
-      exact two_pow_odd_mod3 k
-    omega
-  · rintro (hp | ⟨hp, k, rfl⟩)
-    · have h : p ^ e % 3 = 1 := by
-        rw [Nat.pow_mod, hp]
-        norm_num
-      omega
-    · have h : p ^ (k + k) % 3 = 1 := by
-        rw [Nat.pow_mod, hp]
-        exact two_pow_even_mod3 k
-      omega
-
-theorem three_count (P : Finset ℕ) (e : ℕ → ℕ) [DecidablePred fun p => p % 3 = 2 ∧ Odd (e p)] :
-    (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card ≤
-      (∏ p ∈ P, (1 + p ^ e p)).factorization 3 := by
-  have h1 : ∏ _p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), 3 ∣
-      ∏ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), (1 + p ^ e p) := by
-    refine Finset.prod_dvd_prod_of_dvd _ _ (fun p hp => ?_)
-    rw [Finset.mem_filter] at hp
-    exact (mod3_facts p (e p)).1 hp.2
-  have h2 : ∏ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), (1 + p ^ e p) ∣
-      ∏ p ∈ P, (1 + p ^ e p) :=
-    Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ _)
-  rw [Finset.prod_const] at h1
-  have hne : ∏ p ∈ P, (1 + p ^ e p) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun p _ => by omega)
-  exact (Nat.prime_three.pow_dvd_iff_le_factorization hne).mp (h1.trans h2)
-
-end OMA.Fable
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R2_H2_R2.H3 := by
   intro P e
-  exact OMA.Fable.three_count P e
+  classical
+  have hd (p : ℕ) (h : p%3=2 ∧ Odd (e p)) : 3 ∣ 1+p^e p := by
+    obtain ⟨hp,k,hk⟩ := h
+    rw [Nat.dvd_iff_mod_eq_zero,Nat.add_mod,Nat.pow_mod p,hp,hk,pow_succ,Nat.mul_mod,pow_mul,Nat.pow_mod (a:=2^2)]
+    norm_num
+  rw [Nat.factorization_prod (fun p hp => by positivity), Finsupp.finsetSum_apply]
+  rw [Finset.card_eq_sum_ones, Finset.sum_filter]
+  apply Finset.sum_le_sum
+  intro p hp
+  split_ifs with h
+  · exact (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp (hd p h)
+  · exact Nat.zero_le _

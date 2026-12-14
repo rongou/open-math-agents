@@ -1,96 +1,83 @@
 import OMAStatements.S_arxiv_2107_10918
+import Mathlib
 
--- Problem: arxiv-2107.10918 (statement written in this run, statements/arxiv-2107.10918.lean)
--- Credit: @julianibarz
+namespace OMA.P210710918
 
 open OMA.S_arxiv_2107_10918
 
-namespace OMA.PlaneStabilizerSymbol
-
-theorem relation_zero {Γ : Subgroup IntegralSL} {r : SymbolSpace}
-    (h : Relation Γ r) : (relations Γ).mkQ r = 0 := by
-  apply (Submodule.Quotient.mk_eq_zero (relations Γ)).2
+theorem rel_zero (Γ : Subgroup IntegralSL) {r : SymbolSpace} (h : Relation Γ r) :
+    (relations Γ).mkQ r = 0 := by
+  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   exact Submodule.subset_span h
 
-theorem pass {Γ : Subgroup IntegralSL} (a b c w : Vectors) (hw : w ≠ 0) :
-    symbol Γ a b c = symbol Γ w b c + symbol Γ a w c + symbol Γ a b w := by
-  have h := relation_zero (Relation.pass (Γ := Γ) a b c w hw)
-  simpa only [map_sub, map_add, sub_eq_zero, symbol] using h
+theorem act_inv (g : IntegralSL) (x : Vectors) : actVector g⁻¹ (actVector g x) = x := by
+  unfold actVector
+  rw [Matrix.mulVec_mulVec, ← Matrix.SpecialLinearGroup.coe_mul, ← map_mul, inv_mul_cancel,
+    map_one, Matrix.SpecialLinearGroup.coe_one, Matrix.one_mulVec]
 
-theorem swap_cancel {Γ : Subgroup IntegralSL} (a b c : Vectors) :
-    symbol Γ a b c + symbol Γ b a c = 0 := by
-  simpa only [map_add, symbol] using relation_zero (Relation.swapFirst (Γ := Γ) a b c)
+theorem dep (x y w : Vectors) (P : Submodule ℚ Vectors) (hP : Module.finrank ℚ P = 2)
+    (hx : x ∈ P) (hy : y ∈ P) (hw : w ∈ P) : ¬ LinearIndependent ℚ ![x, y, w] := by
+  intro hli
+  have h1 := (linearIndependent_iff_card_eq_finrank_span.mp hli)
+  have h2 : Submodule.span ℚ (Set.range ![x, y, w]) ≤ P := by
+    rw [Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    fin_cases i <;> simpa
+  have h3 := Submodule.finrank_mono h2
+  unfold Set.finrank at h1
+  rw [← h1, hP] at h3
+  simp at h3
 
-theorem plane_zero {Γ : Subgroup IntegralSL} {P : Submodule ℚ Vectors}
-    (hP : Module.finrank ℚ P = 2) {a b c : Vectors}
-    (ha : a ∈ P) (hb : b ∈ P) (hc : c ∈ P) : symbol Γ a b c = 0 := by
-  apply relation_zero
-  apply Relation.dependent
-  intro h
-  let v : Fin 3 → P := ![⟨a, ha⟩, ⟨b, hb⟩, ⟨c, hc⟩]
-  have hv : (P.subtype ∘ v) = ![a, b, c] := by
-    funext i
-    fin_cases i <;> rfl
-  rw [← hv] at h
-  have hi : LinearIndependent ℚ v := h.of_comp P.subtype
-  have hle := hi.fintype_card_le_finrank
-  norm_num [hP] at hle
+end OMA.P210710918
 
-theorem act_nonzero {g : IntegralSL} {v : Vectors} (hv : v ≠ 0) :
-    actVector g v ≠ 0 := by
-  intro h
-  apply hv
-  exact Matrix.eq_zero_of_mulVec_eq_zero
-    (by rw [Matrix.SpecialLinearGroup.det_coe]; exact one_ne_zero) h
-
-theorem orbit {Γ : Subgroup IntegralSL} (g : Γ) (a b c : Vectors) :
-    symbol Γ (actVector g a) (actVector g b) (actVector g c) = symbol Γ a b c := by
-  have he : actVector g ∘ (![a, b, c] : Triples) =
-      ![actVector g a, actVector g b, actVector g c] := by
-    funext i
-    fin_cases i <;> rfl
-  simpa only [he, map_sub, sub_eq_zero, symbol] using
-    relation_zero (Relation.orbit (![a, b, c] : Triples) g)
-
-theorem last_neg {Γ : Subgroup IntegralSL} (a b c : Vectors) :
-    symbol Γ a b (-c) = symbol Γ a b c := by
-  have he : Function.update (![a, b, c] : Triples) 2 ((-1 : ℚ) • c) =
-      ![a, b, -c] := by
-    rw [neg_one_smul]
-    funext i
-    fin_cases i <;> rfl
-  have h : Relation Γ (generator ![a, b, c] - generator ![a, b, -c]) := by
-    rw [← he]
-    exact Relation.scale (![a, b, c] : Triples) 2 (-1) (by norm_num)
-  exact (by simpa only [map_sub, sub_eq_zero, symbol] using relation_zero h :
-    symbol Γ a b c = symbol Γ a b (-c)).symm
-
-end OMA.PlaneStabilizerSymbol
-
-open OMA.PlaneStabilizerSymbol
-
+open OMA.S_arxiv_2107_10918 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2107_10918.main := by
-  intro Γ _ x y z _ hy _ P hP hx hyP _ g hstable hz
-  have preserves (v : Vectors) (hv : v ∈ P) : actVector g v ∈ P := by
-    change actVector g v ∈ (P : Set Vectors)
-    rw [← hstable]
-    exact Set.mem_image_of_mem (actVector g) hv
-  have hgx := preserves x hx
-  have hgy := preserves y hyP
-  have h₁ := pass (Γ := Γ) x (actVector g x) z y hy
-  have h₂ := pass (Γ := Γ) y (actVector g x) z (actVector g y) (act_nonzero hy)
-  rw [plane_zero hP hx hgx hyP, add_zero] at h₁
-  rw [plane_zero hP hyP hgx hgy, add_zero] at h₂
-  have ho : symbol Γ (actVector g y) (actVector g x) z = symbol Γ y x z := by
-    have h := orbit g y x z
-    rcases hz with hz | hz
-    · rwa [hz] at h
-    · rwa [hz, last_neg] at h
-  rw [ho] at h₂
-  have hs := swap_cancel (Γ := Γ) y x z
-  calc
-    symbol Γ x (actVector g x) z =
-        symbol Γ y (actVector g y) z + (symbol Γ y x z + symbol Γ x y z) := by
-      rw [h₁, h₂]
-      abel
-    _ = symbol Γ y (actVector g y) z := by rw [hs, add_zero]
+  intro Γ _ x y z hx hy hz P hP hxP hyP hzP g hg hgz
+  have hgx : actVector g x ∈ (P : Set Vectors) := by rw [← hg]; exact ⟨x, hxP, rfl⟩
+  have hgx0 : actVector g x ≠ 0 := by
+    intro h
+    apply hx
+    have := OMA.P210710918.act_inv g x
+    rw [h] at this
+    rw [← this]
+    simp [actVector]
+  have hgy : actVector g y ∈ (P : Set Vectors) := by rw [← hg]; exact ⟨y, hyP, rfl⟩
+  -- [x, gx, z] = [y, gx, z] + [x, y, z]
+  have e1 : symbol Γ x (actVector g x) z = symbol Γ y (actVector g x) z + symbol Γ x y z := by
+    have h := OMA.P210710918.rel_zero Γ (Relation.pass x (actVector g x) z y hy)
+    have hd := OMA.P210710918.rel_zero Γ (Relation.dependent ![x, actVector g x, y]
+      (OMA.P210710918.dep _ _ _ P hP hxP hgx hyP))
+    simp only [map_sub, map_add] at h
+    unfold symbol
+    rw [sub_eq_zero] at h
+    rw [h, hd]
+    abel
+  -- [y, gy, z] = [gx, gy, z] + [y, gx, z]
+  have e2 : symbol Γ y (actVector g y) z =
+      symbol Γ (actVector g x) (actVector g y) z + symbol Γ y (actVector g x) z := by
+    have h := OMA.P210710918.rel_zero Γ (Relation.pass y (actVector g y) z (actVector g x) hgx0)
+    have hd := OMA.P210710918.rel_zero Γ (Relation.dependent ![y, actVector g y, actVector g x]
+      (OMA.P210710918.dep _ _ _ P hP hyP hgy hgx))
+    simp only [map_sub, map_add] at h
+    unfold symbol
+    rw [sub_eq_zero] at h
+    rw [h, hd]
+    abel
+  -- [gx, gy, z] = [x, y, z]
+  have e3 : symbol Γ (actVector g x) (actVector g y) z = symbol Γ x y z := by
+    have ho := OMA.P210710918.rel_zero Γ (Relation.orbit ![x, y, z] g)
+    have hcomp : actVector g ∘ ![x, y, z] = ![actVector g x, actVector g y, actVector g z] := by
+      funext i; fin_cases i <;> rfl
+    rw [hcomp, map_sub, sub_eq_zero] at ho
+    unfold symbol
+    rcases hgz with h | h
+    · rw [h] at ho; exact ho
+    · have hs := OMA.P210710918.rel_zero Γ (Relation.scale
+        ![actVector g x, actVector g y, actVector g z] 2 (-1) (by norm_num))
+      have hupd : Function.update ![actVector g x, actVector g y, actVector g z] 2
+          ((-1 : ℚ) • ![actVector g x, actVector g y, actVector g z] 2) =
+          ![actVector g x, actVector g y, z] := by
+        funext i; fin_cases i <;> simp [h]
+      rw [hupd, map_sub, sub_eq_zero] at hs
+      rw [← hs]; exact ho
+  rw [e1, e2, e3, add_comm]

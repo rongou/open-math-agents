@@ -1,47 +1,12 @@
 import OMAStatements.S_mo_479053
-import Mathlib
-
 open OMA.S_mo_479053
-
-theorem OMA.solution : type_of% @OMA.S_mo_479053.main := by
-  intro p d n inst hd hn hdiv F L θ m hL hprim hθ
-  have injI : Function.Injective (@incl p n inst) := by
-    intro x y h
-    funext i
-    exact Subtype.ext (congrFun h i)
-  have injF : Function.Injective F := by
-    intro x y h
-    apply injI
-    apply L.injective
-    rw [hL, hL, h]
-  obtain ⟨k,hk⟩ := hdiv
-  constructor
-  · intro h
-    obtain ⟨x,hx⟩ := h m
-    apply hprim
-    refine ⟨k • x, ?_⟩
-    rw [← mul_smul, ← hk]
-    apply injF
-    rw [map_nsmul, hx, hθ]
-  · intro G _ act c N hN hC
-    let x := (d-2).factorial • act c m
-    have hx : F x = N • m := by
-      apply injI
-      have h := hC m
-      rw [hL] at h
-      change incl (F ((d-2).factorial • act c m)) = _
-      rw [map_nsmul]
-      funext i
-      simpa [incl, Pi.smul_apply] using congrFun h i
-    have he : N • θ = p • (k • x) := by
-      apply injF
-      rw [← mul_smul, ← hk, map_nsmul, map_nsmul, hx, hθ, smul_comm]
+-- Key step: if F x = N • m with p not dividing N, Bezout gives a b with a p + b N = 1 and theta = p • (a • theta + b • k • x) via linear_combination over the module.
+theorem OMA.solution : type_of% @OMA.S_mo_479053.main := fun p d n hp _ _ ⟨k, hk⟩ F L θ m hL hθ hm =>
+  have core : ∀ x (N : ℕ), F x = N • m → p ∣ N := fun x N hx => by
     by_contra h
-    have hcop := ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr h).isCoprime
-    obtain ⟨a,b,hab⟩ := hcop
-    apply hprim
-    refine ⟨a • θ + b • (k • x), ?_⟩
-    calc
-      θ = (a * (p : ℤ) + b * (N : ℤ)) • θ := by rw [hab, one_smul]
-      _ = a • (p • θ) + b • (N • θ) := by simp only [add_smul, mul_smul, natCast_zsmul]
-      _ = p • (a • θ + b • (k • x)) := by rw [he, smul_add, smul_comm a, smul_comm b]
+    obtain ⟨a, b, hab⟩ := (hp.1.coprime_iff_not_dvd.2 h).isCoprime
+    refine hθ ⟨a • θ + b • k • x, Subtype.val_injective.comp_left (L.injective ((hL _).trans (.trans (congrArg incl ?_) (hL _).symm)))⟩
+    simp only [map_add, map_nsmul, map_zsmul, hx, hm, hk]
+    linear_combination (norm := module) -(hab • (p * k : ℤ) • m)
+  ⟨fun h => let ⟨x, hx⟩ := h m; hp.1.not_dvd_one (core x 1 (by simp [hx])),
+    fun G _ act c N _ hC => core ((d-2).factorial • act c m) N (by rw [map_nsmul]; exact funext fun i => PadicInt.ext (by simpa [incl, hL] using congrFun (hC m) i))⟩

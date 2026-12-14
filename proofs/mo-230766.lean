@@ -11,24 +11,24 @@ answer by Steffen Kionke.)
 
 open OMA.S_mo_230766
 
-private noncomputable def pt (k : ℕ) (a b c : ℝ) : EuclideanSpace ℝ (Fin (k + 3)) :=
+noncomputable def pt (k : ℕ) (a b c : ℝ) : EuclideanSpace ℝ (Fin (k + 3)) :=
   WithLp.toLp 2 (fun i => if i.val = 0 then a else if i.val = 1 then b else
     if i.val = 2 then c else 0)
 
-private lemma add_pt (k : ℕ) (a b c x y z : ℝ) :
+lemma add_pt (k : ℕ) (a b c x y z : ℝ) :
     pt k a b c + pt k x y z = pt k (a+x) (b+y) (c+z) := by
   ext i
   simp only [pt, PiLp.add_apply]
   split_ifs <;> ring
 
-private lemma norm_pt (k : ℕ) (a b c : ℝ) :
+lemma norm_pt (k : ℕ) (a b c : ℝ) :
     ‖pt k a b c‖ = Real.sqrt (a^2 + b^2 + c^2) := by
   rw [EuclideanSpace.norm_eq]
   congr 1
-  simp [pt, Fin.sum_univ_succ, Real.norm_eq_abs, sq_abs]
+  simp [pt, Fin.sum_univ_succ]
   ring
 
-private lemma admits (k : ℕ) : Admits (k + 3) := by
+lemma admits (k : ℕ) : Admits (k + 3) := by
   refine ⟨pt k 1 0 0, pt k (-1) 0 0, pt k 0 1 0, pt k 0 (-1) 0,
     pt k (-1/9) (-8/9) (4/9), ?_, ?_⟩
   · simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
@@ -43,5 +43,5 @@ private lemma admits (k : ℕ) : Admits (k + 3) := by
 
 theorem OMA.solution : type_of% @OMA.S_mo_230766.main := by
   refine ⟨admits 0, fun d hd => ?_⟩
-  obtain ⟨k, rfl⟩ : ∃ k, d = k + 3 := ⟨d - 3, by omega⟩
-  exact admits k
+  rw [← Nat.sub_add_cancel hd.le]
+  exact admits (d - 3)

@@ -1,13 +1,12 @@
 import OMAReductions.R_Erdos396_erdos_396_R1_H2_R3_H2_R2_H2_R3
 
-open Finset
+/-! Previous proof credited @harrisonsmoove; shortened by @P46V using Codex.
+The carry indicator is exactly the correction term in `Nat.add_div`. -/
 
-/-- At each place, the quotient difference is the indicator of a carry. -/
+-- Shorter proof adapted from upstream merged proofs/Erdos396.erdos_396.R1.H2.R1.H2.R1.H2.R3.H2.lean.
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R3_H2_R2_H2_R3.H2 := by
   intro p n hp
-  have carry (j : ℕ) :
-      (2 * n) / p ^ j - 2 * (n / p ^ j) =
-        if p ^ j ≤ 2 * (n % p ^ j) then 1 else 0 := by
-    simp only [two_mul, Nat.add_div (pow_pos hp.pos j), Nat.add_sub_cancel_left]
-  rw [Finset.card_eq_sum_ones, Finset.sum_filter]
-  exact Finset.sum_le_sum (fun j _ => (carry j).le)
+  rw [Finset.card_filter]
+  apply Finset.sum_le_sum
+  intro j _
+  simp [two_mul, Nat.add_div (pow_pos hp.pos j)]

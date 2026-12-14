@@ -1,39 +1,29 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H3_R2_H1_R2_H2_R41
--- adapted from proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R2.H2.R1.H1.R41.H2.lean by @i-kacba
+import Mathlib
 
-open OMA.R_Erdos1052_erdos_1052_R1
-open scoped BigOperators
+/-!
+An odd prime divisor of the successor of the smallest odd prime divisor would
+give a smaller odd prime divisor of the unitary perfect number.
+-/
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H3_R2_H1_R2_H2_R41.H2 := by
-  intro n p hn hpS hp2 hsmall he
-  have hp := Nat.prime_of_mem_primeFactors hpS
-  have hp1 : 0 < p + 1 := by positivity
-  obtain ⟨hnpos, hsum⟩ := sum_udiv_of_isUnitaryPerfect hn
-  rw [sum_udiv_eq_prod hnpos.ne'] at hsum
-  have hpn : p + 1 ∣ 2 * n := by
-    rw [← hsum]
-    simpa [he, add_comm] using
-      (Finset.dvd_prod_of_mem (fun q => 1 + q ^ n.factorization q) hpS)
-  have htwo : 2 ∣ p + 1 := (hp.odd_of_ne_two hp2).add_one.two_dvd
-  have hset : (p + 1).primeFactors = {2} := by
-    apply Finset.Subset.antisymm
-    · intro q hq
-      apply Finset.mem_singleton.mpr
-      by_contra hq2
-      have hqp := Nat.prime_of_mem_primeFactors hq
-      have hqd := Nat.dvd_of_mem_primeFactors hq
-      have hcop := (Nat.prime_dvd_prime_iff_eq hqp Nat.prime_two).not.mpr hq2
-      have hcop' := hqp.coprime_iff_not_dvd.mpr hcop
-      have hqn := hcop'.dvd_of_dvd_mul_left (hqd.trans hpn)
-      have hqS := Nat.mem_primeFactors.mpr ⟨hqp, hqn, hnpos.ne'⟩
-      have hmin := hsmall q hqS hq2
-      have hmul := hcop'.symm.mul_dvd_of_dvd_of_dvd htwo hqd
-      have hle := Nat.le_of_dvd hp1 hmul
-      have := hp.two_le
-      omega
-    · exact Finset.singleton_subset_iff.mpr
-        (Nat.mem_primeFactors.mpr ⟨Nat.prime_two, htwo, hp1.ne'⟩)
-  refine ⟨(p + 1).factorization 2, ?_⟩
-  have hprod := prod_primeFactors_pow_self hp1.ne'
-  rw [hset, Finset.prod_singleton] at hprod
-  exact hprod.symm
+  intro n p hn hp hp₂ hmin hp_exp
+  have hp_prime := Nat.prime_of_mem_primeFactors hp
+  have hsucc : p + 1 ∣ 2 * n := by
+    have h := Finset.dvd_prod_of_mem (fun q => 1 + q ^ n.factorization q) hp
+    -- adapted from `prod_eq_two_mul` in reductions/Erdos1052.erdos_1052.R1.lean
+    rwa [OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn, hp_exp, pow_one, Nat.add_comm 1 p] at h
+  have heven : 2 ∣ p + 1 :=
+    even_iff_two_dvd.mp (hp_prime.odd_of_ne_two hp₂).add_one
+  refine ⟨(p + 1).primeFactorsList.length, Nat.eq_prime_pow_of_unique_prime_dvd (Nat.succ_ne_zero p) ?_⟩
+  intro q hq hq_dvd
+  by_contra hq₂
+  have hq_not_dvd_two : ¬ q ∣ 2 :=
+    fun h => hq₂ ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h)
+  have hqn : q ∣ n := (hq.dvd_mul.mp (hq_dvd.trans hsucc)).resolve_left hq_not_dvd_two
+  have hpq : p ≤ q := hmin q (Nat.mem_primeFactors.mpr ⟨hq, hqn, hn.2.ne'⟩) hq₂
+  obtain ⟨k, hk⟩ := heven
+  have hqk : q ∣ k := (hq.dvd_mul.mp (hk ▸ hq_dvd)).resolve_left hq_not_dvd_two
+  have hqle : q ≤ k := Nat.le_of_dvd (by omega) hqk
+  have hpge := hp_prime.two_le
+  omega

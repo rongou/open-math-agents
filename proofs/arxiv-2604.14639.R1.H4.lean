@@ -82,86 +82,13 @@ private lemma binomP_le_one {n : ℕ} {α : ℝ} (h0 : 0 ≤ α) (h1 : α ≤ 1)
     rw [Nat.choose_eq_zero_of_lt (by omega)]
     simp
 
-private lemma nat_mul_choose_eq {n i : ℕ} (hin : i < n) :
-    (i + 1) * n.choose (i + 1) = (n - i) * n.choose i := by
-  have hf_pos : 0 < Nat.factorial i * Nat.factorial (n - (i + 1)) := by positivity
-  refine Nat.mul_right_cancel hf_pos ?_
-  have h1 : ((i + 1) * n.choose (i + 1)) * (Nat.factorial i * Nat.factorial (n - (i + 1))) =
-      n.choose (i + 1) * (Nat.factorial (i + 1) * Nat.factorial (n - (i + 1))) := by
-    rw [Nat.factorial_succ]; ring
-  have h2 : ((n - i) * n.choose i) * (Nat.factorial i * Nat.factorial (n - (i + 1))) =
-      n.choose i * Nat.factorial i * Nat.factorial (n - i) := by
-    have hsub : n - i = (n - (i + 1)) + 1 := by omega
-    conv_rhs => rw [hsub, Nat.factorial_succ]
-    conv_lhs => rw [hsub]
-    ring
-  rw [show ((i + 1) * n.choose (i + 1)) * (Nat.factorial i * Nat.factorial (n - (i + 1))) =
-      n.choose (i + 1) * Nat.factorial (i + 1) * Nat.factorial (n - (i + 1)) by
-    rw [h1]; ring]
-  rw [h2, Nat.choose_mul_factorial_mul_factorial (by omega),
-    Nat.choose_mul_factorial_mul_factorial hin.le]
-
-private lemma binomP_ratio_ge {n i : ℕ} {α : ℝ} (h0 : 0 < α) (h1 : α < 1)
-    (hin : i < n) (hle : (i + 1 : ℝ) ≤ (n + 1 : ℝ) * α) :
-    binomP n α i ≤ binomP n α (i + 1) := by
-  have hch : ((i + 1 : ℕ) : ℝ) * (n.choose (i + 1) : ℝ) =
-      ((n - i : ℕ) : ℝ) * (n.choose i : ℝ) := by
-    exact_mod_cast nat_mul_choose_eq hin
-  have hexp : n - i = (n - (i + 1)) + 1 := by omega
-  have hsub_ge : (i + 1 : ℝ) * (1 - α) ≤ ((n - i : ℕ) : ℝ) * α := by
-    rw [Nat.cast_sub hin.le]
-    nlinarith
-  have hi1_pos : (0 : ℝ) < (i + 1 : ℝ) := by positivity
-  have hdiff : 0 ≤ (i + 1 : ℝ) * (binomP n α (i + 1) - binomP n α i) := by
-    unfold binomP
-    rw [hexp, pow_succ, pow_succ]
-    calc
-      (i + 1 : ℝ) * ((n.choose (i + 1) : ℝ) * (α ^ i * α) * (1 - α) ^ (n - (i + 1)) -
-          (n.choose i : ℝ) * α ^ i * ((1 - α) ^ (n - (i + 1)) * (1 - α)))
-        = (((i + 1 : ℕ) : ℝ) * (n.choose (i + 1) : ℝ)) * (α ^ i * (1 - α) ^ (n - (i + 1)) * α) -
-            (n.choose i : ℝ) * α ^ i * (1 - α) ^ (n - (i + 1)) * ((i + 1 : ℝ) * (1 - α)) := by
-          push_cast; ring
-      _ = (n.choose i : ℝ) * α ^ i * (1 - α) ^ (n - (i + 1)) *
-            (((n - i : ℕ) : ℝ) * α - (i + 1 : ℝ) * (1 - α)) := by
-          rw [hch]; ring
-      _ ≥ 0 := by
-          apply mul_nonneg
-          · have : 0 ≤ 1 - α := sub_nonneg.mpr h1.le
-            positivity
-          · linarith
-  nlinarith
-
-private lemma binomP_ratio_le {n i : ℕ} {α : ℝ} (h0 : 0 < α) (h1 : α < 1)
-    (hin : i < n) (hle : (n + 1 : ℝ) * α ≤ (i + 1 : ℝ)) :
-    binomP n α (i + 1) ≤ binomP n α i := by
-  have hch : ((i + 1 : ℕ) : ℝ) * (n.choose (i + 1) : ℝ) =
-      ((n - i : ℕ) : ℝ) * (n.choose i : ℝ) := by
-    exact_mod_cast nat_mul_choose_eq hin
-  have hexp : n - i = (n - (i + 1)) + 1 := by omega
-  have hsub_le : ((n - i : ℕ) : ℝ) * α ≤ (i + 1 : ℝ) * (1 - α) := by
-    rw [Nat.cast_sub hin.le]
-    nlinarith
-  have hi1_pos : (0 : ℝ) < (i + 1 : ℝ) := by positivity
-  have hdiff : 0 ≤ (i + 1 : ℝ) * (binomP n α i - binomP n α (i + 1)) := by
-    unfold binomP
-    rw [hexp, pow_succ, pow_succ]
-    calc
-      (i + 1 : ℝ) * ((n.choose i : ℝ) * α ^ i * ((1 - α) ^ (n - (i + 1)) * (1 - α)) -
-          (n.choose (i + 1) : ℝ) * (α ^ i * α) * (1 - α) ^ (n - (i + 1)))
-        = (n.choose i : ℝ) * α ^ i * (1 - α) ^ (n - (i + 1)) *
-            ((i + 1 : ℝ) * (1 - α)) -
-            (((i + 1 : ℕ) : ℝ) * (n.choose (i + 1) : ℝ)) *
-              (α ^ i * (1 - α) ^ (n - (i + 1)) * α) := by
-          push_cast; ring
-      _ = (n.choose i : ℝ) * α ^ i * (1 - α) ^ (n - (i + 1)) *
-            ((i + 1 : ℝ) * (1 - α) - ((n - i : ℕ) : ℝ) * α) := by
-          rw [hch]; ring
-      _ ≥ 0 := by
-          apply mul_nonneg
-          · have : 0 ≤ 1 - α := sub_nonneg.mpr h1.le
-            positivity
-          · linarith
-  nlinarith
+private lemma binomP_succ {n i : ℕ} {α : ℝ} (hin : i < n) :
+    binomP n α (i + 1) * ((i + 1) * (1 - α)) = binomP n α i * ((n - i) * α) := by
+  have h := congrArg (Nat.cast (R := ℝ)) (Nat.choose_succ_right_eq n i)
+  push_cast [Nat.cast_sub hin.le] at h
+  unfold binomP
+  rw [show n - i = n - (i + 1) + 1 by omega, pow_succ, pow_succ]
+  linear_combination (α ^ i * α * (1 - α) ^ (n - (i + 1)) * (1 - α)) * h
 
 private lemma binomP_mono_left {n i j : ℕ} {α : ℝ} (h0 : 0 < α) (h1 : α < 1)
     (hij : i ≤ j) (hjn : j ≤ n) (hj : (j : ℝ) ≤ (n + 1 : ℝ) * α) :
@@ -169,13 +96,11 @@ private lemma binomP_mono_left {n i j : ℕ} {α : ℝ} (h0 : 0 < α) (h1 : α <
   induction j, hij using Nat.le_induction with
   | base => exact le_rfl
   | succ k hk ih =>
-    have hkn : k ≤ n := by omega
-    have hlt : k < n := by omega
-    have hk1 : (k : ℝ) ≤ (n + 1 : ℝ) * α := by
-      have : (k : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by push_cast; linarith
-      exact this.trans hj
-    refine (ih hkn hk1).trans (binomP_ratio_ge h0 h1 hlt ?_)
-    exact_mod_cast hj
+    push_cast at hj
+    refine (ih (by omega) (by linarith)).trans (le_of_mul_le_mul_right ?_
+      (by nlinarith : (0 : ℝ) < (k + 1) * (1 - α)))
+    rw [binomP_succ (by omega)]
+    exact mul_le_mul_of_nonneg_left (by nlinarith) (binomP_nonneg h0.le h1.le k)
 
 private lemma binomP_anti_right {n j i : ℕ} {α : ℝ} (h0 : 0 < α) (h1 : α < 1)
     (hji : j ≤ i) (hin : i ≤ n) (hj : (n + 1 : ℝ) * α ≤ (j + 1 : ℝ)) :
@@ -183,11 +108,11 @@ private lemma binomP_anti_right {n j i : ℕ} {α : ℝ} (h0 : 0 < α) (h1 : α 
   induction i, hji using Nat.le_induction with
   | base => exact le_rfl
   | succ k hk ih =>
-    have hkn : k ≤ n := by omega
-    have hlt : k < n := by omega
-    refine le_trans (binomP_ratio_le h0 h1 hlt ?_) (ih hkn)
-    have hjk : (j + 1 : ℝ) ≤ (k + 1 : ℝ) := by exact_mod_cast Nat.add_le_add_right hk 1
-    exact hj.trans hjk
+    have hjk : (j : ℝ) ≤ k := by exact_mod_cast hk
+    refine le_trans (le_of_mul_le_mul_right ?_ (by nlinarith : (0 : ℝ) < (k + 1) * (1 - α)))
+      (ih (by omega))
+    rw [binomP_succ (by omega)]
+    exact mul_le_mul_of_nonneg_left (by nlinarith) (binomP_nonneg h0.le h1.le k)
 
 private lemma binomP_le_mode {n : ℕ} {α : ℝ} (h0 : 0 < α) (h1 : α < 1) (i : ℕ) :
     binomP n α i ≤ binomP n α ⌊(n + 1 : ℝ) * α⌋₊ := by
@@ -448,152 +373,11 @@ private lemma normDen_ge_inv_pow {l : ℕ} {a : ℝ} (_hl : 0 < l) (ha : 0 < a) 
     (fun i _ => pow_nonneg (binomP_nonneg hp0 hp1 i) l) hi₀)
 
 private lemma abs_log_one_add_sub_le {u : ℝ} (hu : |u| ≤ 1 / 2) :
-    |log (1 + u) - (u - u ^ 2 / 2)| ≤ |u| ^ 3 := by
-  let f : ℝ → ℝ := fun x => log (1 + x) - (x - x ^ 2 / 2)
-  have hf0 : f 0 = 0 := by simp [f]
-  have hderiv : ∀ x : ℝ, -1 < x → HasDerivAt f (x ^ 2 / (1 + x)) x := by
-    intro x _
-    have h1 : HasDerivAt (fun t : ℝ => 1 + t) 1 x := (hasDerivAt_id x).const_add 1
-    have hlog : HasDerivAt (fun t : ℝ => log (1 + t)) (1 / (1 + x)) x := by
-      simpa only [one_div] using h1.log (by linarith)
-    have hlin : HasDerivAt (fun t : ℝ => t - t ^ 2 / 2) (1 - x) x := by
-      have hsq : HasDerivAt (fun t : ℝ => t ^ 2 / 2) x x :=
-        ((hasDerivAt_pow 2 x).div_const 2).congr_deriv (by norm_num)
-      exact (hasDerivAt_id x).sub hsq
-    refine (hlog.sub hlin).congr_deriv ?_
-    have h1x : 1 + x ≠ 0 := by linarith
-    field_simp
-    ring
-  rcases le_or_gt 0 u with hu_nn | hu_neg
-  · have hu_le : u ≤ 1 / 2 := (abs_le.mp hu).2
-    have hf_nn : 0 ≤ f u := by
-      have hmono : MonotoneOn f (Set.Icc 0 (1 / 2)) := by
-        refine monotoneOn_of_deriv_nonneg (convex_Icc 0 (1 / 2)) ?_ ?_ ?_
-        · refine ContinuousOn.sub ?_ (by fun_prop)
-          refine continuousOn_log.comp (by fun_prop) fun x hx => ?_
-          exact Set.mem_compl_singleton_iff.mpr (by linarith [hx.1])
-        · refine DifferentiableOn.sub ?_ (by fun_prop)
-          refine fun x hx => (differentiableAt_log ?_).comp x
-            ((differentiableAt_id).const_add 1) |>.differentiableWithinAt
-          rw [interior_Icc] at hx
-          dsimp
-          linarith [hx.1]
-        · intro x hx
-          rw [interior_Icc] at hx
-          rw [(hderiv x (by linarith [hx.1])).deriv]
-          have h1x : 0 < 1 + x := by linarith [hx.1]
-          positivity
-      rw [← hf0]
-      exact hmono ⟨le_rfl, by norm_num⟩ ⟨hu_nn, hu_le⟩ hu_nn
-    have hf_le : f u ≤ u ^ 3 := by
-      let g : ℝ → ℝ := fun x => x ^ 3 - f x
-      have hg0 : g 0 = 0 := by simp [g, hf0]
-      have hmono : MonotoneOn g (Set.Icc 0 (1 / 2)) := by
-        refine monotoneOn_of_deriv_nonneg (convex_Icc 0 (1 / 2)) ?_ ?_ ?_
-        · refine (by fun_prop : ContinuousOn (fun x : ℝ => x ^ 3) _).sub ?_
-          refine ContinuousOn.sub ?_ (by fun_prop)
-          refine continuousOn_log.comp (by fun_prop) fun x hx => ?_
-          exact Set.mem_compl_singleton_iff.mpr (by linarith [hx.1])
-        · refine (by fun_prop : DifferentiableOn ℝ (fun x : ℝ => x ^ 3) _).sub ?_
-          refine DifferentiableOn.sub ?_ (by fun_prop)
-          refine fun x hx => (differentiableAt_log ?_).comp x
-            ((differentiableAt_id).const_add 1) |>.differentiableWithinAt
-          rw [interior_Icc] at hx
-          dsimp
-          linarith [hx.1]
-        · intro x hx
-          rw [interior_Icc] at hx
-          have hx0 : 0 < x := hx.1
-          have h1x : 0 < 1 + x := by linarith
-          have hd : HasDerivAt g (3 * x ^ 2 - x ^ 2 / (1 + x)) x :=
-            (hasDerivAt_pow 3 x).sub (hderiv x (by linarith))
-          rw [hd.deriv]
-          have hval : 3 * x ^ 2 - x ^ 2 / (1 + x) = x ^ 2 * (2 + 3 * x) / (1 + x) := by
-            field_simp; ring
-          rw [hval]
-          positivity
-      have hg_nn : 0 ≤ g u := by
-        rw [← hg0]
-        exact hmono ⟨le_rfl, by norm_num⟩ ⟨hu_nn, hu_le⟩ hu_nn
-      dsimp only [g] at hg_nn
-      linarith
-    rw [abs_of_nonneg hf_nn, abs_of_nonneg hu_nn]
-    exact hf_le
-  · have hu_ge : -(1 / 2) ≤ u := (abs_le.mp hu).1
-    have hf_np : f u ≤ 0 := by
-      have hmono : MonotoneOn f (Set.Icc (-(1 / 2)) 0) := by
-        refine monotoneOn_of_deriv_nonneg (convex_Icc (-(1 / 2)) 0) ?_ ?_ ?_
-        · refine ContinuousOn.sub ?_ (by fun_prop)
-          refine continuousOn_log.comp (by fun_prop) fun x hx => ?_
-          exact Set.mem_compl_singleton_iff.mpr (by linarith [hx.1])
-        · refine DifferentiableOn.sub ?_ (by fun_prop)
-          refine fun x hx => (differentiableAt_log ?_).comp x
-            ((differentiableAt_id).const_add 1) |>.differentiableWithinAt
-          rw [interior_Icc] at hx
-          dsimp
-          linarith [hx.1]
-        · intro x hx
-          rw [interior_Icc] at hx
-          rw [(hderiv x (by linarith [hx.1])).deriv]
-          have h1x : 0 < 1 + x := by linarith [hx.1]
-          positivity
-      rw [← hf0]
-      exact hmono ⟨hu_ge, hu_neg.le⟩ ⟨by norm_num, le_rfl⟩ hu_neg.le
-    have hf_ge : u ^ 3 ≤ f u := by
-      let g : ℝ → ℝ := fun x => f x - x ^ 3
-      have hg0 : g 0 = 0 := by simp [g, hf0]
-      have hanti : AntitoneOn g (Set.Icc (-(1 / 2)) 0) := by
-        refine antitoneOn_of_deriv_nonpos (convex_Icc (-(1 / 2)) 0) ?_ ?_ ?_
-        · refine ContinuousOn.sub ?_ (by fun_prop)
-          refine ContinuousOn.sub ?_ (by fun_prop)
-          refine continuousOn_log.comp (by fun_prop) fun x hx => ?_
-          exact Set.mem_compl_singleton_iff.mpr (by linarith [hx.1])
-        · refine DifferentiableOn.sub ?_ (by fun_prop)
-          refine DifferentiableOn.sub ?_ (by fun_prop)
-          refine fun x hx => (differentiableAt_log ?_).comp x
-            ((differentiableAt_id).const_add 1) |>.differentiableWithinAt
-          rw [interior_Icc] at hx
-          dsimp
-          linarith [hx.1]
-        · intro x hx
-          rw [interior_Icc] at hx
-          have hx1 : -(1 / 2) < x := hx.1
-          have h1x : 0 < 1 + x := by linarith
-          have hd : HasDerivAt g (x ^ 2 / (1 + x) - 3 * x ^ 2) x :=
-            (hderiv x (by linarith)).sub (hasDerivAt_pow 3 x)
-          rw [hd.deriv]
-          have hval : x ^ 2 / (1 + x) - 3 * x ^ 2 = -(x ^ 2 * (2 + 3 * x)) / (1 + x) := by
-            field_simp; ring
-          rw [hval]
-          have hnum : 0 ≤ x ^ 2 * (2 + 3 * x) := mul_nonneg (sq_nonneg x) (by linarith)
-          exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hnum) h1x.le
-      have hg_nn : 0 ≤ g u := by
-        rw [← hg0]
-        exact hanti ⟨hu_ge, hu_neg.le⟩ ⟨by norm_num, le_rfl⟩ hu_neg.le
-      dsimp only [g] at hg_nn
-      linarith
-    rw [abs_of_nonpos hf_np, abs_of_neg hu_neg, show (-u) ^ 3 = -(u ^ 3) by ring]
-    linarith
-
-private lemma abs_exp_sub_one_le_two_mul {x : ℝ} (hx : |x| ≤ 1 / 2) :
-    |exp x - 1| ≤ 2 * |x| := by
-  have hx1 : x ≤ 1 / 2 := (abs_le.mp hx).2
-  have hx2 : -(1 / 2) ≤ x := (abs_le.mp hx).1
-  have h1mx : 1 / 2 ≤ 1 - x := by linarith
-  have hlo : 1 + x ≤ exp x := by linarith [add_one_le_exp x]
-  have hhi : exp x ≤ (1 - x)⁻¹ := by
-    calc exp x = (exp (-x))⁻¹ := by rw [exp_neg, inv_inv]
-      _ ≤ (1 - x)⁻¹ := inv_anti₀ (by linarith) (by linarith [add_one_le_exp (-x)])
-  rw [abs_le]
-  constructor
-  · have : -2 * |x| ≤ x := by linarith [neg_abs_le x, abs_nonneg x]
-    linarith
-  · have hstep : (1 - x)⁻¹ - 1 ≤ 2 * |x| := by
-      rw [show (1 - x)⁻¹ - 1 = x / (1 - x) by field_simp; ring]
-      calc x / (1 - x) ≤ |x| / (1 - x) := div_le_div_of_nonneg_right (le_abs_self x) (by linarith)
-        _ ≤ |x| / (1 / 2) := div_le_div_of_nonneg_left (abs_nonneg x) (by norm_num) h1mx
-        _ = 2 * |x| := by ring
-    linarith
+    |log (1 + u) - (u - u ^ 2 / 2)| ≤ 2 * |u| ^ 3 := by
+  calc _ = |(∑ i ∈ range 2, (-u) ^ (i + 1) / (i + 1)) + log (1 - -u)| := by
+        congr 1; simp [sum_range_succ]; ring
+    _ ≤ |-u| ^ 3 / (1 - |-u|) := abs_log_sub_add_sum_range_le (by rw [abs_neg]; linarith) 2
+    _ ≤ _ := by rw [abs_neg, div_le_iff₀ (by linarith)]; nlinarith [pow_nonneg (abs_nonneg u) 3]
 
 private lemma prod3_sub_one_le {a b c η : ℝ} (hη : 0 ≤ η) (hη1 : η ≤ 1)
     (ha : |a - 1| ≤ η) (hb : |b - 1| ≤ η) (hc : |c - 1| ≤ η) :
@@ -798,168 +582,98 @@ private lemma stirling_F3_bound {α M σ c δ : ℝ} {n k : ℕ}
     (hσ_pos : 0 < σ) (hM : 0 < M) (hδ_pos : 0 < δ) (hδ_half : δ ≤ 1 / 2)
     (hn_pos : (0 : ℝ) < n) (hk_lt_n : k < n) (hk : |(k : ℝ) - α * n| ≤ M * σ * √n)
     (h2 : 4 * M * σ / c ≤ √n)
-    (h4 : (4 * (M * σ) ^ 3 / c ^ 3) / δ ≤ √n) :
+    (h4 : (6 * (M * σ) ^ 3 / c ^ 3) / δ ≤ √n) :
     |((α * n / k) ^ k * ((1 - α) * n / ((n - k : ℕ) : ℝ)) ^ (n - k)) /
         exp (-((k : ℝ) - α * n) ^ 2 / (2 * n * (α * (1 - α)))) - 1| ≤ 2 * δ := by
   let t : ℝ := (k : ℝ) - α * n
-  let F3 : ℝ := (α * n / k) ^ k * ((1 - α) * n / ((n - k : ℕ) : ℝ)) ^ (n - k)
-  let u1 : ℝ := t / (α * n)
-  let u2 : ℝ := -t / ((1 - α) * n)
+  let X : ℝ := (M * σ) ^ 3 / (c ^ 3 * √n)
   have hkn : k ≤ n := hk_lt_n.le
   have hsqn_pos : 0 < √n := sqrt_pos.mpr hn_pos
+  have key : ∀ β : ℝ, c ≤ β → |t / (β * n)| ≤ 1 / 2 ∧ |(n : ℝ) * (t / (β * n)) ^ 3| ≤ X := by
+    intro β hβ
+    have hβn : 0 < β * n := by have := hc_pos.trans_le hβ; positivity
+    have hb : |t / (β * n)| ≤ M * σ / (c * √n) := by
+      rw [abs_div, abs_of_pos hβn, div_le_div_iff₀ hβn (by positivity)]
+      calc |t| * (c * √n) ≤ (M * σ * √n) * (c * √n) := by gcongr
+        _ = M * σ * (c * n) := by linear_combination (M * σ * c) * mul_self_sqrt hn_pos.le
+        _ ≤ M * σ * (β * n) := by gcongr
+    have hMc : M * σ / (c * √n) ≤ 1 / 4 := by
+      rw [div_le_iff₀ (by positivity)]; linarith [(div_le_iff₀ hc_pos).mp h2]
+    refine ⟨by linarith, ?_⟩
+    rw [abs_mul, abs_pow, abs_of_pos hn_pos]
+    calc (n : ℝ) * |t / (β * n)| ^ 3 ≤ n * (M * σ / (c * √n)) ^ 3 := by gcongr
+      _ = X := by
+        dsimp only [X]
+        rw [div_pow, mul_pow c, show (√n) ^ 3 = n * √n by rw [pow_succ, sq_sqrt hn_pos.le]]
+        field_simp
+  obtain ⟨hu1_le, hu1_cube⟩ := key α hc_le1
+  obtain ⟨hu2_le, hu2_cube⟩ := key (1 - α) hc_le2
+  let u1 : ℝ := t / (α * n)
+  let u2 : ℝ := -(t / ((1 - α) * n))
+  replace hu2_le : |u2| ≤ 1 / 2 := by rwa [abs_neg]
   have hk_eq : (k : ℝ) = α * n + t := by dsimp only [t]; ring
   have hnk_eq : ((n - k : ℕ) : ℝ) = (1 - α) * n - t := by
     rw [Nat.cast_sub hkn]; dsimp only [t]; ring
+  have h1a : 1 - α ≠ 0 := (sub_pos.mpr hα1).ne'
   have h1u1 : 1 + u1 = (k : ℝ) / (α * n) := by
     dsimp only [u1]; rw [hk_eq]; field_simp
   have h1u2 : 1 + u2 = ((n - k : ℕ) : ℝ) / ((1 - α) * n) := by
-    dsimp only [u2]; rw [hnk_eq]
-    have h1a : 1 - α ≠ 0 := (sub_pos.mpr hα1).ne'
-    field_simp
-    ring
-  have hu1_le : |u1| ≤ 1 / 2 := by
-    dsimp only [u1]
-    rw [abs_div, abs_of_pos (mul_pos hα0 hn_pos)]
-    calc |t| / (α * n) ≤ (M * σ * √n) / (c * n) := by
-          apply div_le_div₀ (by positivity) hk (mul_pos hc_pos hn_pos)
-            (mul_le_mul_of_nonneg_right hc_le1 hn_pos.le)
-      _ = (M * σ) / (c * √n) := by
-          have hn_sq : (n : ℝ) = √n * √n := (mul_self_sqrt hn_pos.le).symm
-          nth_rewrite 2 [hn_sq]
-          field_simp
-      _ ≤ 1 / 4 := by
-          rw [div_le_iff₀ (mul_pos hc_pos hsqn_pos)]
-          have h2' : 4 * M * σ ≤ c * √n := by linarith [(div_le_iff₀ hc_pos).mp h2]
-          linarith
-      _ ≤ 1 / 2 := by norm_num
-  have hu2_le : |u2| ≤ 1 / 2 := by
-    dsimp only [u2]
-    rw [abs_div, abs_neg, abs_of_pos (mul_pos (sub_pos.mpr hα1) hn_pos)]
-    calc |t| / ((1 - α) * n) ≤ (M * σ * √n) / (c * n) := by
-          apply div_le_div₀ (by positivity) hk (mul_pos hc_pos hn_pos)
-            (mul_le_mul_of_nonneg_right hc_le2 hn_pos.le)
-      _ = (M * σ) / (c * √n) := by
-          have hn_sq : (n : ℝ) = √n * √n := (mul_self_sqrt hn_pos.le).symm
-          nth_rewrite 2 [hn_sq]
-          field_simp
-      _ ≤ 1 / 4 := by
-          rw [div_le_iff₀ (mul_pos hc_pos hsqn_pos)]
-          have h2' : 4 * M * σ ≤ c * √n := by linarith [(div_le_iff₀ hc_pos).mp h2]
-          linarith
-      _ ≤ 1 / 2 := by norm_num
+    dsimp only [u2]; rw [hnk_eq]; field_simp; ring
   have hu1_pos : 0 < 1 + u1 := by linarith [(abs_le.mp hu1_le).1]
   have hu2_pos : 0 < 1 + u2 := by linarith [(abs_le.mp hu2_le).1]
-  have hF3_exp : F3 = exp (-((k : ℝ) * log (1 + u1) +
-      ((n - k : ℕ) : ℝ) * log (1 + u2))) := by
-    dsimp only [F3]
+  have hF3_exp : (α * n / k) ^ k * ((1 - α) * n / ((n - k : ℕ) : ℝ)) ^ (n - k) =
+      exp (-((k : ℝ) * log (1 + u1) + ((n - k : ℕ) : ℝ) * log (1 + u2))) := by
     rw [exp_neg, exp_add, exp_nat_mul, exp_nat_mul, exp_log hu1_pos,
-      exp_log hu2_pos, h1u1, h1u2]
-    rw [show (((k : ℝ) / (α * n)) ^ k * (((n - k : ℕ) : ℝ) / ((1 - α) * n)) ^ (n - k))⁻¹ =
-        (α * n / k) ^ k * ((1 - α) * n / ((n - k : ℕ) : ℝ)) ^ (n - k) by
-      rw [mul_inv, ← inv_pow, ← inv_pow, inv_div, inv_div]]
-  change |F3 / exp (-t ^ 2 / (2 * n * (α * (1 - α)))) - 1| ≤ 2 * δ
+      exp_log hu2_pos, h1u1, h1u2, mul_inv, ← inv_pow, ← inv_pow, inv_div, inv_div]
   rw [hF3_exp, ← exp_sub]
   have hquad_eq :
       (k : ℝ) * (u1 - u1 ^ 2 / 2) + ((n - k : ℕ) : ℝ) * (u2 - u2 ^ 2 / 2) -
         t ^ 2 / (2 * n * (α * (1 - α))) =
-      t ^ 3 / (2 * (n : ℝ) ^ 2) * (1 / (1 - α) ^ 2 - 1 / α ^ 2) := by
+      -((n : ℝ) * (t / (α * n)) ^ 3) * (α / 2) + (n * (t / ((1 - α) * n)) ^ 3) * ((1 - α) / 2) := by
     dsimp only [u1, u2]
     rw [hk_eq, hnk_eq]
     have ha_ne : α ≠ 0 := hα0.ne'
-    have h1a_ne : 1 - α ≠ 0 := (sub_pos.mpr hα1).ne'
     have hn_ne : (n : ℝ) ≠ 0 := hn_pos.ne'
     field_simp
     ring
+  have e1 : |(k : ℝ) * (log (1 + u1) - (u1 - u1 ^ 2 / 2))| ≤ 2 * X := by
+    rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
+    refine (mul_le_mul (by exact_mod_cast hkn) (abs_log_one_add_sub_le hu1_le) (abs_nonneg _)
+      hn_pos.le).trans ?_
+    rw [abs_mul, abs_pow, abs_of_pos hn_pos] at hu1_cube
+    linarith
+  have e2 : |((n - k : ℕ) : ℝ) * (log (1 + u2) - (u2 - u2 ^ 2 / 2))| ≤ 2 * X := by
+    rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
+    refine (mul_le_mul (by exact_mod_cast Nat.sub_le n k) (abs_log_one_add_sub_le hu2_le)
+      (abs_nonneg _) hn_pos.le).trans ?_
+    rw [abs_mul, abs_pow, abs_of_pos hn_pos] at hu2_cube
+    dsimp only [u2]
+    rw [abs_neg]
+    linarith
+  have hsum6 : 6 * X ≤ δ := by
+    have := (div_le_iff₀ hδ_pos).mp h4
+    rw [show 6 * X = (6 * (M * σ) ^ 3 / c ^ 3) / √n by ring, div_le_iff₀ hsqn_pos]
+    linarith
   have hexp_diff :
       |-((k : ℝ) * log (1 + u1) + ((n - k : ℕ) : ℝ) * log (1 + u2)) -
           (-t ^ 2 / (2 * n * (α * (1 - α))))| ≤ δ := by
-    have hid : -((k : ℝ) * log (1 + u1) + ((n - k : ℕ) : ℝ) * log (1 + u2)) -
+    rw [show -((k : ℝ) * log (1 + u1) + ((n - k : ℕ) : ℝ) * log (1 + u2)) -
           (-t ^ 2 / (2 * n * (α * (1 - α)))) =
-        -(k : ℝ) * (log (1 + u1) - (u1 - u1 ^ 2 / 2)) -
+        -((k : ℝ) * (log (1 + u1) - (u1 - u1 ^ 2 / 2))) -
           ((n - k : ℕ) : ℝ) * (log (1 + u2) - (u2 - u2 ^ 2 / 2)) -
           ((k : ℝ) * (u1 - u1 ^ 2 / 2) + ((n - k : ℕ) : ℝ) * (u2 - u2 ^ 2 / 2) -
-            t ^ 2 / (2 * n * (α * (1 - α)))) := by ring
-    rw [hid, hquad_eq]
-    have h_tri : ∀ x y z : ℝ, |x - y - z| ≤ |x| + |y| + |z| := fun x y z => by
-      linarith [abs_sub (x - y) z, abs_sub x y]
-    refine (h_tri _ _ _).trans ?_
-    simp only [abs_mul, abs_neg, abs_of_nonneg (Nat.cast_nonneg k : (0 : ℝ) ≤ k),
-      abs_of_nonneg (Nat.cast_nonneg (n - k) : (0 : ℝ) ≤ ((n - k : ℕ) : ℝ))]
-    have h1t : (k : ℝ) * |log (1 + u1) - (u1 - u1 ^ 2 / 2)| ≤ n * |u1| ^ 3 :=
-      mul_le_mul (by exact_mod_cast hkn) (abs_log_one_add_sub_le hu1_le) (abs_nonneg _) hn_pos.le
-    have h2t : ((n - k : ℕ) : ℝ) * |log (1 + u2) - (u2 - u2 ^ 2 / 2)| ≤ n * |u2| ^ 3 :=
-      mul_le_mul (by exact_mod_cast Nat.sub_le n k) (abs_log_one_add_sub_le hu2_le)
-        (abs_nonneg _) hn_pos.le
-    have hu1_cube : (n : ℝ) * |u1| ^ 3 ≤ (M * σ) ^ 3 / (c ^ 3 * √n) := by
-      dsimp only [u1]
-      rw [abs_div, abs_of_pos (mul_pos hα0 hn_pos), div_pow]
-      have ht3 : |t| ^ 3 ≤ (M * σ * √n) ^ 3 := pow_le_pow_left₀ (abs_nonneg _) hk 3
-      calc (n : ℝ) * (|t| ^ 3 / (α * n) ^ 3)
-          ≤ (n : ℝ) * ((M * σ * √n) ^ 3 / (c * n) ^ 3) := by gcongr
-        _ = (M * σ) ^ 3 / (c ^ 3 * √n) := by
-            rw [mul_pow, mul_pow, mul_pow, show (√n) ^ 3 = n * √n by
-              rw [pow_succ, sq_sqrt hn_pos.le]]
-            field_simp
-            rw [sq_sqrt hn_pos.le]
-    have hu2_cube : (n : ℝ) * |u2| ^ 3 ≤ (M * σ) ^ 3 / (c ^ 3 * √n) := by
-      dsimp only [u2]
-      rw [abs_div, abs_neg, abs_of_pos (mul_pos (sub_pos.mpr hα1) hn_pos), div_pow]
-      have ht3 : |t| ^ 3 ≤ (M * σ * √n) ^ 3 := pow_le_pow_left₀ (abs_nonneg _) hk 3
-      calc (n : ℝ) * (|t| ^ 3 / ((1 - α) * n) ^ 3)
-          ≤ (n : ℝ) * ((M * σ * √n) ^ 3 / (c * n) ^ 3) := by gcongr
-        _ = (M * σ) ^ 3 / (c ^ 3 * √n) := by
-            rw [mul_pow, mul_pow, mul_pow, show (√n) ^ 3 = n * √n by
-              rw [pow_succ, sq_sqrt hn_pos.le]]
-            field_simp
-            rw [sq_sqrt hn_pos.le]
-    have h3t : |t ^ 3 / (2 * (n : ℝ) ^ 2) * (1 / (1 - α) ^ 2 - 1 / α ^ 2)| ≤
-        2 * (M * σ) ^ 3 / (c ^ 3 * √n) := by
-      rw [abs_mul, abs_div, abs_pow, abs_of_pos (by positivity : 0 < 2 * (n : ℝ) ^ 2)]
-      have hdiff_c : |1 / (1 - α) ^ 2 - 1 / α ^ 2| ≤ 2 / c ^ 2 := by
-        refine (abs_sub _ _).trans ?_
-        rw [abs_of_pos (by positivity), abs_of_pos (by positivity)]
-        have ha1c : 1 / (1 - α) ^ 2 ≤ 1 / c ^ 2 := by gcongr
-        have ha2c : 1 / α ^ 2 ≤ 1 / c ^ 2 := by gcongr
-        have hadd : 1 / c ^ 2 + 1 / c ^ 2 = 2 / c ^ 2 := by ring
-        linarith [ha1c, ha2c, hadd]
-      have ht3 : |t| ^ 3 ≤ (M * σ * √n) ^ 3 := pow_le_pow_left₀ (abs_nonneg _) hk 3
-      have hc1 : c ≤ 1 := hc_le1.trans hα1.le
-      calc |t| ^ 3 / (2 * (n : ℝ) ^ 2) * |1 / (1 - α) ^ 2 - 1 / α ^ 2|
-          ≤ (M * σ * √n) ^ 3 / (2 * (n : ℝ) ^ 2) * (2 / c ^ 2) := by gcongr
-        _ = (M * σ) ^ 3 / (c ^ 2 * √n) := by
-            rw [mul_pow, show (√n) ^ 3 = n * √n by
-              rw [pow_succ, sq_sqrt hn_pos.le]]
-            field_simp
-            rw [sq_sqrt hn_pos.le]
-        _ ≤ 2 * (M * σ) ^ 3 / (c ^ 3 * √n) := by
-            have hc3 : c ^ 3 ≤ c ^ 2 := by
-              calc c ^ 3 = c ^ 2 * c := by ring
-                _ ≤ c ^ 2 * 1 := mul_le_mul_of_nonneg_left hc1 (sq_nonneg c)
-                _ = c ^ 2 := mul_one _
-            have hnum : (M * σ) ^ 3 / (c ^ 2 * √n) ≤
-                (M * σ) ^ 3 / (c ^ 3 * √n) := by gcongr
-            have h2eq : (M * σ) ^ 3 / (c ^ 3 * √n) +
-                (M * σ) ^ 3 / (c ^ 3 * √n) = 2 * (M * σ) ^ 3 / (c ^ 3 * √n) := by
-              ring
-            linarith [hnum, h2eq, show 0 ≤ (M * σ) ^ 3 / (c ^ 3 * √n) by positivity]
-    have hsum4 : 4 * (M * σ) ^ 3 / (c ^ 3 * √n) ≤ δ := by
-      rw [show 4 * (M * σ) ^ 3 / (c ^ 3 * √n) = (4 * (M * σ) ^ 3 / c ^ 3) / √n by
-        ring]
-      rw [div_le_iff₀ hsqn_pos]
-      linarith [(div_le_iff₀ hδ_pos).mp h4]
-    have h3t' : |t ^ 3 / (2 * (n : ℝ) ^ 2)| * |1 / (1 - α) ^ 2 - 1 / α ^ 2| ≤
-        2 * (M * σ) ^ 3 / (c ^ 3 * √n) := by
-      rw [← abs_mul]
-      exact h3t
-    calc (k : ℝ) * |log (1 + u1) - (u1 - u1 ^ 2 / 2)| +
-          ((n - k : ℕ) : ℝ) * |log (1 + u2) - (u2 - u2 ^ 2 / 2)| +
-          |t ^ 3 / (2 * (n : ℝ) ^ 2)| * |1 / (1 - α) ^ 2 - 1 / α ^ 2|
-        ≤ (M * σ) ^ 3 / (c ^ 3 * √n) + (M * σ) ^ 3 / (c ^ 3 * √n) +
-            2 * (M * σ) ^ 3 / (c ^ 3 * √n) :=
-          add_le_add (add_le_add (h1t.trans hu1_cube) (h2t.trans hu2_cube)) h3t'
-      _ = 4 * (M * σ) ^ 3 / (c ^ 3 * √n) := by ring
-      _ ≤ δ := hsum4
-  exact (abs_exp_sub_one_le_two_mul (hexp_diff.trans hδ_half)).trans (by linarith [hexp_diff])
+            t ^ 2 / (2 * n * (α * (1 - α)))) by ring, hquad_eq]
+    have e3 : |-((n : ℝ) * (t / (α * n)) ^ 3) * (α / 2) +
+        (n * (t / ((1 - α) * n)) ^ 3) * ((1 - α) / 2)| ≤ X := by
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_mul, abs_mul, abs_neg, abs_of_pos (by linarith : 0 < α / 2),
+        abs_of_pos (by linarith : (0 : ℝ) < (1 - α) / 2)]
+      linarith [mul_le_mul_of_nonneg_right hu1_cube (by linarith : 0 ≤ α / 2),
+        mul_le_mul_of_nonneg_right hu2_cube (by linarith : 0 ≤ (1 - α) / 2),
+        (abs_nonneg _).trans hu1_cube]
+    rw [abs_le] at e1 e2 e3 ⊢
+    constructor <;> linarith
+  exact (abs_exp_sub_one_le (hexp_diff.trans (by linarith))).trans (by linarith)
 
 private lemma binom_stirling_unif {α : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
     {M ε : ℝ} (hM : 0 < M) (hε : 0 < ε) :
@@ -979,7 +693,7 @@ private lemma binom_stirling_unif {α : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
   obtain ⟨K₀, hK₀⟩ := Metric.tendsto_atTop.mp tendsto_stirlingSeq_sqrt_pi δ hδ_pos
   have hsq_tendsto : Tendsto (fun n : ℕ => √(n : ℝ)) atTop atTop :=
     tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
-  let Cpow : ℝ := 4 * (M * σ) ^ 3 / c ^ 3
+  let Cpow : ℝ := 6 * (M * σ) ^ 3 / c ^ 3
   let B₁ : ℝ := max (2 * K₀ / c + 2) (4 * M * σ / c + 2)
   let B₂ : ℝ := max (4 * (M * σ) ^ 2 / c ^ 2 + 2) (Cpow / δ + 2)
   let B₃ : ℝ := max (16 * (M * σ) ^ 2 / (c ^ 2 * δ) + 2) (16 * M * σ / (c ^ 2 * δ) + 2)
@@ -1442,7 +1156,7 @@ private lemma pow_ratio_close_of_close {l : ℕ} {s e δs ε₀ : ℝ}
       calc (1 + δs) ^ l ≤ (exp δs) ^ l := pow_le_pow_left₀ (by positivity) hexp1 l
         _ = exp ((l : ℝ) * δs) := by rw [← exp_nat_mul]
     have hexp3 : exp ((l : ℝ) * δs) - 1 ≤ 2 * ((l : ℝ) * δs) := by
-      have h1 := abs_exp_sub_one_le_two_mul (by rw [abs_of_nonneg hlδ_nn]; linarith [hδs_l4])
+      have h1 := abs_exp_sub_one_le (by rw [abs_of_nonneg hlδ_nn]; linarith [hδs_l4])
       rw [abs_of_nonneg hlδ_nn] at h1
       exact (abs_le.mp h1).2
     linarith
@@ -1648,7 +1362,7 @@ private lemma normDen_tails_small {l r a_lo a_hi : ℕ} {α σ M h δs ε₀ : �
       calc (1 + δs) ^ l ≤ (exp δs) ^ l := pow_le_pow_left₀ (by positivity) hexp1 l
         _ = exp ((l : ℝ) * δs) := by rw [← exp_nat_mul]
     have hexp3 : |exp ((l : ℝ) * δs) - 1| ≤ 2 * ((l : ℝ) * δs) := by
-      have habs := abs_exp_sub_one_le_two_mul (by rw [abs_of_nonneg hlδ_nn]; linarith [hδs_l4])
+      have habs := abs_exp_sub_one_le (by rw [abs_of_nonneg hlδ_nn]; linarith [hδs_l4])
       rwa [abs_of_nonneg hlδ_nn] at habs
     linarith [(abs_le.mp hexp3).2, hδs_l4]
   have ha_lo_dist : (M - 1) * σ * √r ≤ |((a_lo : ℝ) - α * r)| := by
@@ -2116,136 +1830,6 @@ private lemma binomP_lower_tail {α δ : ℝ} (hα0 : 0 < α) (hα1 : α < 1) (h
     rw [Nat.choose_eq_zero_of_lt (by omega)]
     simp only [Nat.cast_zero, zero_mul]
     exact pow_nonneg hφt_pos.le m
-
-private lemma binomP_upper_tail {α δ : ℝ} (hα0 : 0 < α) (hα1 : α < 1) (hδ : 0 < δ) :
-    ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ∀ m i : ℕ, (α + δ) * m ≤ i → binomP m α i ≤ ρ ^ m := by
-  let ψ : ℝ → ℝ := fun t => (1 - α + α * exp t) * exp (-(α + δ) * t)
-  have hψ0 : ψ 0 = 1 := by simp [ψ]
-  have hderiv1 : HasDerivAt (fun t : ℝ => 1 - α + α * exp t) α 0 := by
-    have h1 := ((hasDerivAt_id (0 : ℝ)).exp.const_mul α).const_add (1 - α)
-    simpa using h1
-  have hderiv2 : HasDerivAt (fun t : ℝ => exp (-(α + δ) * t)) (-(α + δ)) 0 := by
-    have h1 := ((hasDerivAt_id (0 : ℝ)).const_mul (-(α + δ))).exp
-    simpa using h1
-  have hderiv : HasDerivAt ψ (-δ) 0 := by
-    have hmul : HasDerivAt ψ (α * exp (-(α + δ) * 0) +
-        (1 - α + α * exp 0) * (-(α + δ))) 0 := hderiv1.mul hderiv2
-    rw [mul_zero, exp_zero] at hmul
-    convert hmul using 1
-    ring
-  have htend : Tendsto (fun t : ℝ => ‖t - 0‖⁻¹ * ‖ψ t - ψ 0 - (t - 0) • (-δ)‖) (𝓝 0) (𝓝 0) :=
-    hasDerivAt_iff_tendsto.mp hderiv
-  obtain ⟨r, hr_pos, hr⟩ := Metric.tendsto_nhds_nhds.mp htend (δ / 2) (by positivity)
-  let t : ℝ := min (r / 2) 1
-  have ht_pos : 0 < t := by positivity
-  have ht_lt : dist t 0 < r := by
-    rw [dist_eq, sub_zero, abs_of_pos ht_pos]
-    exact lt_of_le_of_lt (min_le_left _ _) (by linarith)
-  have hval := hr ht_lt
-  rw [dist_eq, sub_zero, abs_of_nonneg (by positivity)] at hval
-  simp only [sub_zero, smul_eq_mul, norm_eq_abs, abs_of_pos ht_pos] at hval
-  have hbound : |ψ t - 1 + t * δ| < t * (δ / 2) := by
-    have h2 : t * (t⁻¹ * |ψ t - 1 + t * δ|) < t * (δ / 2) :=
-      mul_lt_mul_of_pos_left (by
-        simpa [hψ0, sub_neg_eq_add, mul_comm t (-δ), mul_neg, sub_eq_add_neg, add_assoc,
-          mul_comm δ t] using hval) ht_pos
-    rwa [← mul_assoc, mul_inv_cancel₀ ht_pos.ne', one_mul] at h2
-  have hψt_lt1 : ψ t < 1 := by
-    have := (abs_lt.mp hbound).2
-    linarith [mul_pos ht_pos hδ]
-  have hψt_pos : 0 < ψ t := by
-    dsimp only [ψ]
-    have : 0 < 1 - α := sub_pos.mpr hα1
-    positivity
-  refine ⟨ψ t, hψt_pos, hψt_lt1, fun m i hi => ?_⟩
-  by_cases him : i ≤ m
-  · have hmgf : ∑ j ∈ range (m + 1), binomP m α j * exp (t * j) =
-        (1 - α + α * exp t) ^ m := by
-      have hadd := (add_pow (α * exp t) (1 - α) m).symm
-      calc ∑ j ∈ range (m + 1), binomP m α j * exp (t * j)
-          = ∑ j ∈ range (m + 1),
-              (α * exp t) ^ j * (1 - α) ^ (m - j) * (m.choose j : ℝ) := by
-            refine sum_congr rfl fun j _ => ?_
-            unfold binomP
-            rw [mul_pow, ← exp_nat_mul]
-            ring_nf
-        _ = (α * exp t + (1 - α)) ^ m := hadd
-        _ = (1 - α + α * exp t) ^ m := by ring
-    have hsingle : binomP m α i * exp (t * i) ≤ (1 - α + α * exp t) ^ m := by
-      rw [← hmgf]
-      exact single_le_sum (f := fun j => binomP m α j * exp (t * (j : ℝ)))
-        (fun j _ => mul_nonneg (binomP_nonneg hα0.le hα1.le j) (exp_pos _).le)
-        (mem_range.mpr (Nat.lt_succ_of_le him))
-    have hexp_ge : exp (t * ((α + δ) * m)) ≤ exp (t * i) :=
-      exp_le_exp.mpr (by nlinarith)
-    have hbi_le : binomP m α i * exp (t * ((α + δ) * m)) ≤
-        (1 - α + α * exp t) ^ m :=
-      (mul_le_mul_of_nonneg_left hexp_ge (binomP_nonneg hα0.le hα1.le i)).trans hsingle
-    have hexp_pos : 0 < exp (t * ((α + δ) * m)) := exp_pos _
-    calc binomP m α i
-        ≤ (1 - α + α * exp t) ^ m / exp (t * ((α + δ) * m)) :=
-          (le_div_iff₀ hexp_pos).mpr hbi_le
-      _ = (1 - α + α * exp t) ^ m * exp (-(α + δ) * t * m) := by
-          rw [div_eq_mul_inv, ← exp_neg]; ring_nf
-      _ = (ψ t) ^ m := by
-          dsimp only [ψ]
-          rw [mul_pow, ← exp_nat_mul]
-          ring_nf
-  · unfold binomP
-    rw [Nat.choose_eq_zero_of_lt (by omega)]
-    simp only [Nat.cast_zero, zero_mul]
-    exact pow_nonneg hψt_pos.le m
-
-private lemma tendsto_poly_mul_pow_zero (k : ℕ) {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) :
-    Tendsto (fun m : ℕ => ((m + 1 : ℝ) ^ k) * ρ ^ m) atTop (𝓝 0) := by
-  rcases eq_or_lt_of_le hρ0 with rfl | hρ_pos
-  · refine tendsto_const_nhds.congr' ?_
-    refine eventually_atTop.mpr ⟨1, fun m hm => ?_⟩
-    simp [Nat.ne_of_gt hm]
-  · let r₀ : ℝ := (1 + ρ) / 2
-    have hr₀_gt : ρ < r₀ := by dsimp only [r₀]; linarith
-    have hr₀_lt1 : r₀ < 1 := by dsimp only [r₀]; linarith
-    have hr₀_pos : 0 < r₀ := by dsimp only [r₀]; linarith
-    have hratio_lim : Tendsto (fun m : ℕ => (1 + 1 / (m + 1 : ℝ)) ^ k * ρ) atTop (𝓝 ρ) := by
-      have h1 : Tendsto (fun m : ℕ => 1 + 1 / (m + 1 : ℝ)) atTop (𝓝 1) := by
-        simpa using (tendsto_const_nhds (x := (1 : ℝ))).add tendsto_one_div_add_atTop_nhds_zero_nat
-      simpa using (h1.pow k).mul_const ρ
-    obtain ⟨M₀, hM₀⟩ := eventually_atTop.mp (hratio_lim.eventually (ge_mem_nhds hr₀_gt))
-    have hstep_le : ∀ n : ℕ, ((M₀ + n + 1 : ℝ) ^ k) * ρ ^ (M₀ + n) ≤
-        ((M₀ + 1 : ℝ) ^ k) * ρ ^ M₀ * r₀ ^ n := by
-      intro n
-      induction n with
-      | zero => simp
-      | succ d ih =>
-        have hstep := hM₀ (M₀ + d) (by omega)
-        have hinc : (M₀ + d + 2 : ℝ) / (M₀ + d + 1 : ℝ) = 1 + 1 / ((M₀ + d : ℕ) + 1 : ℝ) := by
-          push_cast; field_simp; ring
-        have hnext : ((M₀ + (d + 1 : ℕ) + 1 : ℝ) ^ k) * ρ ^ (M₀ + (d + 1)) =
-            (((M₀ + d + 2 : ℝ) / (M₀ + d + 1 : ℝ)) ^ k * ρ) *
-              (((M₀ + d + 1 : ℝ) ^ k) * ρ ^ (M₀ + d)) := by
-          rw [div_pow, ← add_assoc M₀ d 1, pow_succ ρ (M₀ + d)]
-          have hne : (M₀ + d + 1 : ℝ) ^ k ≠ 0 := by positivity
-          push_cast
-          field_simp
-          ring
-        push_cast at hnext
-        push_cast
-        rw [hnext, hinc]
-        calc (1 + 1 / ((M₀ + d : ℕ) + 1 : ℝ)) ^ k * ρ * (((M₀ + d + 1 : ℝ) ^ k) * ρ ^ (M₀ + d))
-            ≤ r₀ * (((M₀ + 1 : ℝ) ^ k) * ρ ^ M₀ * r₀ ^ d) := by
-              refine mul_le_mul hstep ih (by positivity) hr₀_pos.le
-          _ = ((M₀ + 1 : ℝ) ^ k) * ρ ^ M₀ * r₀ ^ (d + 1) := by
-              rw [pow_succ]; ring
-    have hr₀_lim : Tendsto (fun m : ℕ => ((M₀ + 1 : ℝ) ^ k) * ρ ^ M₀ * r₀ ^ (m - M₀))
-        atTop (𝓝 0) := by
-      have hs : Tendsto (fun m : ℕ => r₀ ^ (m - M₀)) atTop (𝓝 0) :=
-        (tendsto_pow_atTop_nhds_zero_of_lt_one hr₀_pos.le hr₀_lt1).comp
-          (tendsto_sub_atTop_nat M₀)
-      simpa using (tendsto_const_nhds (x := ((M₀ + 1 : ℝ) ^ k) * ρ ^ M₀)).mul hs
-    refine squeeze_zero' (eventually_atTop.mpr ⟨0, fun m _ => by positivity⟩)
-      (eventually_atTop.mpr ⟨M₀, fun m hm => ?_⟩) hr₀_lim
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hm
-    simpa [Nat.add_sub_cancel_left] using hstep_le n
 
 private lemma x_div_asymptotic_eq {m l r : ℕ} {a : ℝ} (hm_pos : 0 < m) (hl : 0 < l) (ha : 0 < a)
     (hrm : r ≤ m) (hr_pos : 0 < r) :
@@ -2942,7 +2526,7 @@ private theorem main_proof : OMA.R_arxiv_2604_14639_R1.H4 := by
     have hexp2 : (1 + u) ^ l ≤ exp ((l : ℝ) * u) := by
       calc (1 + u) ^ l ≤ (exp u) ^ l := pow_le_pow_left₀ (by positivity) hexp1 l
         _ = exp ((l : ℝ) * u) := by rw [← exp_nat_mul]
-    have h1 := abs_exp_sub_one_le_two_mul (by
+    have h1 := abs_exp_sub_one_le (by
       rw [abs_of_nonneg (show 0 ≤ (l : ℝ) * u by positivity)]; linarith [hlu16])
     rw [abs_of_nonneg (show 0 ≤ (l : ℝ) * u by positivity)] at h1
     linarith [(abs_le.mp h1).2, hlu128]
@@ -2990,7 +2574,13 @@ private theorem main_proof : OMA.R_arxiv_2604_14639_R1.H4 := by
   obtain ⟨N_den, hN_den⟩ := Metric.tendsto_atTop.mp (tendsto_normDen hl ha) (ε₀ / 32)
     (by positivity)
   obtain ⟨ρ₁, hρ₁_pos, hρ₁_lt1, hρ₁⟩ := binomP_lower_tail ht0 ht1 hδ_pos
-  obtain ⟨ρ₂, hρ₂_pos, hρ₂_lt1, hρ₂⟩ := binomP_upper_tail ht0 ht1 (by positivity : 0 < δ / 2)
+  obtain ⟨ρ₂, hρ₂_pos, hρ₂_lt1, hρ₂'⟩ :=
+    binomP_lower_tail (sub_pos.2 ht1) (by linarith) (by positivity : 0 < δ / 2)
+  have hρ₂ : ∀ m' i : ℕ, (θ + δ / 2) * m' ≤ i → binomP m' θ i ≤ ρ₂ ^ m' := fun m' i hi => by
+    rcases le_or_gt i m' with h | h
+    · convert hρ₂' m' (m' - i) (by push_cast [Nat.cast_sub h]; linarith) using 1
+      unfold binomP; rw [Nat.choose_symm h, Nat.sub_sub_self h, sub_sub_cancel]; ring
+    · unfold binomP; rw [Nat.choose_eq_zero_of_lt h]; simp; positivity
   let ρ₃ : ℝ := exp ((δ / 2) * log q)
   have hρ₃_pos : 0 < ρ₃ := exp_pos _
   have hρ₃_lt1 : ρ₃ < 1 := exp_lt_one_iff.mpr
@@ -3002,7 +2592,9 @@ private theorem main_proof : OMA.R_arxiv_2604_14639_R1.H4 := by
   let C_asym : ℝ := (1 - q ^ l) * (√(2 * π * (θ * (1 - θ))) + 1) ^ l / c_asym
   have hpoly_tend : Tendsto (fun m : ℕ => C_asym * (((m + 1 : ℝ) ^ (2 * l + 1)) * ρ ^ m))
       atTop (𝓝 0) := by
-    simpa using (tendsto_poly_mul_pow_zero (2 * l + 1) hρ_pos.le hρ_lt1).const_mul C_asym
+    simpa [pow_succ, ← mul_assoc, hρ_pos.ne'] using (((tendsto_add_atTop_iff_nat 1).2
+      (tendsto_pow_const_mul_const_pow_of_abs_lt_one (2 * l + 1)
+        (abs_lt.2 ⟨by linarith, hρ_lt1⟩))).div_const ρ).const_mul C_asym
   obtain ⟨N_poly, hN_poly⟩ := eventually_atTop.mp
     (hpoly_tend.eventually (ge_mem_nhds (by positivity : 0 < ε₀ / 2)))
   let M_req : ℝ := max (max ((K + 1 : ℝ) / θ + 2) ((K + 1 : ℝ) / σθ + 2))

@@ -14,8 +14,8 @@ on its vertices has no ordering into paths and cycles, or a pair of simple
 graphs on unordered vertex pairs fails the required three-color palette lemma.
 
 The proof at the end is by contradiction. `exists_matching_cut` chooses a
-bipartition. `Rows.of_flat_rows` converts ordered components on either side
-into the paths, cycles and squares of §4. In `physical_seven_from` these
+bipartition. `Rows.Yn2` converts ordered components on either side
+into the paths, cycles and squares of §4. In `Yb3` these
 pieces determine two edge factors and their exceptional pieces. The palette
 lemma supplies three colors on each folded side. The local recolorings of
 §5 extend these palettes, and the two triples and the seventh color
@@ -81,38 +81,38 @@ private def base (v : V) : Node V E := .inl v
 private def lmid (e : E) : Node V E := .inr (.inl e)
 private def rmid (e : E) : Node V E := .inr (.inr e)
 
-private def connectedPair (D : Family V E) : Node V E → Node V E → Prop
+private def Zv0 (D : Family V E) : Node V E → Node V E → Prop
   | .inl v, .inr (.inl e) | .inr (.inl e), .inl v => v = D.left e
   | .inl v, .inr (.inr e) | .inr (.inr e), .inl v => v = D.right e
   | .inr (.inl e), .inr (.inr f) | .inr (.inr f), .inr (.inl e) => e = f
   | _, _ => False
 
 def graph (D : Family V E) : SimpleGraph (Node V E) where
-  Adj := connectedPair D
+  Adj := Zv0 D
   symm.symm := by
     rintro (u|u|u) (v|v|v) <;> exact id
   loopless.irrefl := by
     rintro (v|e|e) <;> exact id
 
-private def leftEdge (D : Family V E) (e : E) : (graph D).edgeSet :=
+private def Zn0 (D : Family V E) (e : E) : (graph D).edgeSet :=
   ⟨s(base (D.left e), lmid e), by exact Eq.refl _⟩
 private def midEdge (D : Family V E) (e : E) : (graph D).edgeSet :=
   ⟨s(lmid e, rmid e), by exact Eq.refl _⟩
-private def rightEdge (D : Family V E) (e : E) : (graph D).edgeSet :=
+private def Zl6 (D : Family V E) (e : E) : (graph D).edgeSet :=
   ⟨s(base (D.right e), rmid e), by exact Eq.refl _⟩
 
-noncomputable def edgeEquiv (D : Family V E) : (E ⊕ (E ⊕ E)) ≃ (graph D).edgeSet := by
+noncomputable def Zq5 (D : Family V E) : (E ⊕ (E ⊕ E)) ≃ (graph D).edgeSet := by
   classical
-  let f : E ⊕ (E ⊕ E) → (graph D).edgeSet := Sum.elim (leftEdge D) (Sum.elim (midEdge D) (rightEdge D))
+  let f : E ⊕ (E ⊕ E) → (graph D).edgeSet := Sum.elim (Zn0 D) (Sum.elim (midEdge D) (Zl6 D))
   apply Equiv.ofBijective f
   constructor
   · rintro (e|e|e) (e'|e'|e') h <;>
       have h' := congrArg Subtype.val h <;>
-      simp_all [f, leftEdge, midEdge, rightEdge, base, lmid, rmid, Sym2.eq]
+      simp_all [f, Zn0, midEdge, Zl6, base, lmid, rmid, Sym2.eq]
   · rintro ⟨⟨u,v⟩, hadj⟩
     have hh : (graph D).Adj u v := hadj
     rcases u with v₁ | e₁ | e₁ <;> rcases v with v₂ | e₂ | e₂ <;>
-      simp only [graph, connectedPair] at hh <;> try contradiction
+      simp only [graph, Zv0] at hh <;> try contradiction
     · refine ⟨.inl e₂, Subtype.ext ?_⟩
       change s(base (D.left e₂),lmid e₂) = s(base v₁,lmid e₂)
       rw [hh]
@@ -133,69 +133,69 @@ noncomputable def edgeEquiv (D : Family V E) : (E ⊕ (E ⊕ E)) ≃ (graph D).e
       rw [hh, Sym2.eq_swap]
 
 @[simp] private theorem enum_left (D : Family V E) (e : E) :
-    edgeEquiv D (.inl e) = leftEdge D e := rfl
+    Zq5 D (.inl e) = Zn0 D e := rfl
 @[simp] private theorem enum_mid (D : Family V E) (e : E) :
-    edgeEquiv D (.inr (.inl e)) = midEdge D e := rfl
+    Zq5 D (.inr (.inl e)) = midEdge D e := rfl
 @[simp] private theorem enum_right (D : Family V E) (e : E) :
-    edgeEquiv D (.inr (.inr e)) = rightEdge D e := rfl
+    Zq5 D (.inr (.inr e)) = Zl6 D e := rfl
 
 instance (D : Family V E) [DecidableEq V] [DecidableEq E] : DecidableRel (graph D).Adj := by
-  rintro (u|u|u) (v|v|v) <;> unfold graph <;> dsimp [connectedPair] <;> infer_instance
+  rintro (u|u|u) (v|v|v) <;> unfold graph <;> dsimp [Zv0] <;> infer_instance
 
 variable [Fintype E] [DecidableEq V] [DecidableEq E]
 
-def coloredDegree (D : Family V E) (f : E → Bool) (v : V) (b : Bool) : ℕ :=
+def Za1 (D : Family V E) (f : E → Bool) (v : V) (b : Bool) : ℕ :=
   (∑ e, if v = D.left e ∧ f e = b then 1 else 0) +
   (∑ e, if v = D.right e ∧ f e = b then 1 else 0)
 
 variable [Fintype V]
 
-def simpleDegree {W : Type*} [DecidableEq W] (G : SimpleGraph W) [Fintype G.edgeSet]
+def Zd4 {W : Type*} [DecidableEq W] (G : SimpleGraph W) [Fintype G.edgeSet]
     (f : G.edgeSet → Bool) (v : W) (b : Bool) : ℕ :=
   ∑ e, if v ∈ e.val ∧ f e = b then 1 else 0
 
-private theorem count_base (D : Family V E) (f : (graph D).edgeSet → Bool) (v : V) (b : Bool) :
-    simpleDegree (graph D) f (base v) b =
-      (∑ e, if v = D.left e ∧ f (leftEdge D e) = b then 1 else 0) +
-      (∑ e, if v = D.right e ∧ f (rightEdge D e) = b then 1 else 0) := by
-  unfold simpleDegree
-  rw [← (edgeEquiv D).sum_comp, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp [leftEdge, midEdge, rightEdge, Sym2.mem_iff, base, lmid, rmid, Finset.sum_boole]
+private theorem Yi9 (D : Family V E) (f : (graph D).edgeSet → Bool) (v : V) (b : Bool) :
+    Zd4 (graph D) f (base v) b =
+      (∑ e, if v = D.left e ∧ f (Zn0 D e) = b then 1 else 0) +
+      (∑ e, if v = D.right e ∧ f (Zl6 D e) = b then 1 else 0) := by
+  unfold Zd4
+  rw [← (Zq5 D).sum_comp, Fintype.sum_sum_type, Fintype.sum_sum_type]
+  simp [Zn0, midEdge, Zl6, Sym2.mem_iff, base, lmid, rmid, Finset.sum_boole]
   congr 1 <;> symm <;> apply Finset.sum_boole
 
-private theorem count_lmid (D : Family V E) (f : (graph D).edgeSet → Bool) (e : E) (b : Bool) :
-    simpleDegree (graph D) f (lmid e) b =
-      (if f (leftEdge D e) = b then 1 else 0) + (if f (midEdge D e) = b then 1 else 0) := by
-  unfold simpleDegree
-  rw [← (edgeEquiv D).sum_comp, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp [leftEdge, midEdge, rightEdge, Sym2.mem_iff, base, lmid, rmid, ite_and]
+private theorem Yj0 (D : Family V E) (f : (graph D).edgeSet → Bool) (e : E) (b : Bool) :
+    Zd4 (graph D) f (lmid e) b =
+      (if f (Zn0 D e) = b then 1 else 0) + (if f (midEdge D e) = b then 1 else 0) := by
+  unfold Zd4
+  rw [← (Zq5 D).sum_comp, Fintype.sum_sum_type, Fintype.sum_sum_type]
+  simp [Zn0, midEdge, Zl6, Sym2.mem_iff, base, lmid, rmid, ite_and]
   congr 2
 
-private theorem count_rmid (D : Family V E) (f : (graph D).edgeSet → Bool) (e : E) (b : Bool) :
-    simpleDegree (graph D) f (rmid e) b =
-      (if f (midEdge D e) = b then 1 else 0) + (if f (rightEdge D e) = b then 1 else 0) := by
-  unfold simpleDegree
-  rw [← (edgeEquiv D).sum_comp, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp [leftEdge, midEdge, rightEdge, Sym2.mem_iff, base, lmid, rmid, ite_and]
+private theorem Yj1 (D : Family V E) (f : (graph D).edgeSet → Bool) (e : E) (b : Bool) :
+    Zd4 (graph D) f (rmid e) b =
+      (if f (midEdge D e) = b then 1 else 0) + (if f (Zl6 D e) = b then 1 else 0) := by
+  unfold Zd4
+  rw [← (Zq5 D).sum_comp, Fintype.sum_sum_type, Fintype.sum_sum_type]
+  simp [Zn0, midEdge, Zl6, Sym2.mem_iff, base, lmid, rmid, ite_and]
   congr 2
 
-theorem pullback_balanced (D : Family V E) (f : (graph D).edgeSet → Bool)
-    (h : ∀ v, simpleDegree (graph D) f v true = simpleDegree (graph D) f v false) :
-    ∃ g : E → Bool, ∀ v, coloredDegree D g v true = coloredDegree D g v false := by
-  have agree (e : E) : f (leftEdge D e) = f (rightEdge D e) := by
+theorem Yd1 (D : Family V E) (f : (graph D).edgeSet → Bool)
+    (h : ∀ v, Zd4 (graph D) f v true = Zd4 (graph D) f v false) :
+    ∃ g : E → Bool, ∀ v, Za1 D g v true = Za1 D g v false := by
+  have agree (e : E) : f (Zn0 D e) = f (Zl6 D e) := by
     have h₁ := h (lmid e)
     have h₂ := h (rmid e)
-    simp only [count_lmid, count_rmid] at h₁ h₂
-    cases hl : f (leftEdge D e) <;> cases hm : f (midEdge D e) <;>
-      cases hr : f (rightEdge D e) <;> simp [hl, hm, hr] at *
-  refine ⟨fun e => f (leftEdge D e), fun v => ?_⟩
-  simpa only [count_base, ← agree, coloredDegree] using h (base v)
+    simp only [Yj0, Yj1] at h₁ h₂
+    cases hl : f (Zn0 D e) <;> cases hm : f (midEdge D e) <;>
+      cases hr : f (Zl6 D e) <;> simp [hl, hm, hr] at *
+  refine ⟨fun e => f (Zn0 D e), fun v => ?_⟩
+  simpa only [Yi9, ← agree, Za1] using h (base v)
 
 def Joined (D : Family V E) (v w : V) : Prop :=
   ∃ e, (v = D.left e ∧ w = D.right e) ∨ (w = D.left e ∧ v = D.right e)
 
 omit [Fintype E] [Fintype V] [DecidableEq E] [DecidableEq V] in
-private theorem endpoint_reachable (D : Family V E) (e : E) :
+private theorem Zs3 (D : Family V E) (e : E) :
     (graph D).Reachable (base (D.left e)) (base (D.right e)) := by
   have h₁ : (graph D).Adj (base (D.left e)) (lmid e) := rfl
   have h₂ : (graph D).Adj (lmid e) (rmid e) := rfl
@@ -203,15 +203,15 @@ private theorem endpoint_reachable (D : Family V E) (e : E) :
   exact h₁.reachable.trans (h₂.reachable.trans h₃.reachable)
 
 omit [Fintype E] [Fintype V] [DecidableEq E] [DecidableEq V] in
-theorem preconnected (D : Family V E)
+theorem Yl1 (D : Family V E)
     (h : ∀ v w, Relation.ReflTransGen (Joined D) v w) : (graph D).Preconnected := by
   have hbase (v w : V) : (graph D).Reachable (base v) (base w) := by
     induction h v w with
     | refl => exact .refl _
     | tail _ hw ih =>
       rcases hw with ⟨e, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
-      · exact ih.trans (endpoint_reachable D e)
-      · exact ih.trans (endpoint_reachable D e).symm
+      · exact ih.trans (Zs3 D e)
+      · exact ih.trans (Zs3 D e).symm
   have attach (x : Node V E) : ∃ v, (graph D).Reachable x (base v) := by
     rcases x with v|e|e
     · exact ⟨v, .refl _⟩
@@ -222,18 +222,18 @@ theorem preconnected (D : Family V E)
   obtain ⟨w, hw⟩ := attach y
   exact hv.trans ((hbase v w).trans hw.symm)
 
-theorem card_edges (D : Family V E) :
+theorem Yp0 (D : Family V E) :
     Fintype.card (graph D).edgeSet = 3 * Fintype.card E := by
-  rw [← Fintype.card_congr (edgeEquiv D)]
+  rw [← Fintype.card_congr (Zq5 D)]
   simp [Fintype.card_sum]
   omega
 
-private theorem simpleDegree_eq_subgraph_degree {W : Type*} [Fintype W] [DecidableEq W]
+private theorem Zg1 {W : Type*} [Fintype W] [DecidableEq W]
     (G H : SimpleGraph W) [DecidableRel G.Adj] [DecidableRel H.Adj] (hle : H ≤ G)
     (color : G.edgeSet → Bool) (b : Bool) (spec : ∀ e, color e = b ↔ e.val ∈ H.edgeSet)
-    (v : W) : simpleDegree G color v b = H.degree v := by
+    (v : W) : Zd4 G color v b = H.degree v := by
   classical
-  unfold simpleDegree
+  unfold Zd4
   rw [← H.card_incidenceSet_eq_degree, Finset.sum_boole, Nat.cast_id, ← Fintype.card_coe]
   apply Fintype.card_congr
   exact {
@@ -246,11 +246,11 @@ private theorem simpleDegree_eq_subgraph_degree {W : Type*} [Fintype W] [Decidab
     left_inv := fun _ => rfl
     right_inv := fun _ => rfl }
 
-theorem balanced_of_partition {W : Type*} [Fintype W] [DecidableEq W] (G H₁ H₂ : SimpleGraph W)
+theorem Zx7 {W : Type*} [Fintype W] [DecidableEq W] (G H₁ H₂ : SimpleGraph W)
     [DecidableRel G.Adj] [DecidableRel H₁.Adj] [DecidableRel H₂.Adj]
     (cover : H₁ ⊔ H₂ = G) (disj : Disjoint H₁ H₂)
     (degrees : ∀ v, H₁.degree v = H₂.degree v) :
-    ∃ f, ∀ v, simpleDegree G f v true = simpleDegree G f v false := by
+    ∃ f, ∀ v, Zd4 G f v true = Zd4 G f v false := by
   classical
   let f : G.edgeSet → Bool := fun e => decide (e.val ∈ H₁.edgeSet)
   have left_spec (e : G.edgeSet) : f e = true ↔ e.val ∈ H₁.edgeSet := by simp [f]
@@ -262,24 +262,24 @@ theorem balanced_of_partition {W : Type*} [Fintype W] [DecidableEq W] (G H₁ H�
     simp only [f, decide_eq_false_iff_not]
     exact ⟨fun h => hin.resolve_left h, fun h h' => hi h' h⟩
   refine ⟨f, fun v => ?_⟩
-  rw [simpleDegree_eq_subgraph_degree G H₁ (cover ▸ le_sup_left) f true left_spec,
-      simpleDegree_eq_subgraph_degree G H₂ (cover ▸ le_sup_right) f false right_spec, degrees]
+  rw [Zg1 G H₁ (cover ▸ le_sup_left) f true left_spec,
+      Zg1 G H₂ (cover ▸ le_sup_right) f false right_spec, degrees]
 
-private theorem simpleDegree_const {W : Type*} [Fintype W] [DecidableEq W] (G : SimpleGraph W)
-    [DecidableRel G.Adj] (v : W) : simpleDegree G (fun _ => true) v true = G.degree v := by
-  apply simpleDegree_eq_subgraph_degree G G le_rfl
+private theorem Yb4 {W : Type*} [Fintype W] [DecidableEq W] (G : SimpleGraph W)
+    [DecidableRel G.Adj] (v : W) : Zd4 G (fun _ => true) v true = G.degree v := by
+  apply Zg1 G G le_rfl
   exact fun e => ⟨fun _ => e.property, fun _ => rfl⟩
 
-theorem even_degrees (D : Family V E)
-    (h : ∀ v, Even (coloredDegree D (fun _ => true) v true)) :
+theorem Yl2 (D : Family V E)
+    (h : ∀ v, Even (Za1 D (fun _ => true) v true)) :
     ∀ x, Even ((graph D).degree x) := by
-  rintro (v|e|e) <;> rw [← simpleDegree_const]
-  · change Even (simpleDegree (graph D) (fun _ => true) (base v) true)
-    simpa [count_base, coloredDegree] using h v
-  · change Even (simpleDegree (graph D) (fun _ => true) (lmid e) true)
-    simp [count_lmid]
-  · change Even (simpleDegree (graph D) (fun _ => true) (rmid e) true)
-    simp [count_rmid]
+  rintro (v|e|e) <;> rw [← Yb4]
+  · change Even (Zd4 (graph D) (fun _ => true) (base v) true)
+    simpa [Yi9, Za1] using h v
+  · change Even (Zd4 (graph D) (fun _ => true) (lmid e) true)
+    simp [Yj0]
+  · change Even (Zd4 (graph D) (fun _ => true) (rmid e) true)
+    simp [Yj1]
 
 end Kostochka.FiveRegular.Subdivision
 
@@ -293,51 +293,51 @@ open Subdivision SimpleGraph
 
 variable {V E : Type*}
 
-def FamilyIncident (D : Family V E) (v : V) (e : E) : Prop :=
+def Za0 (D : Family V E) (v : V) (e : E) : Prop :=
   v = D.left e ∨ v = D.right e
 
-def FamilyMeet (D : Family V E) (e f : E) : Prop :=
-  ∃ v, FamilyIncident D v e ∧ FamilyIncident D v f
+def Zg2 (D : Family V E) (e f : E) : Prop :=
+  ∃ v, Za0 D v e ∧ Za0 D v f
 
-inductive EdgePart where
+inductive Zb1 where
   | matching
   | factor (side : Bool)
   | exceptional
   deriving DecidableEq
 
-structure StageTwo (D : Family V E) (side : V → Bool) (part : E → EdgePart)
+structure Yj6 (D : Family V E) (side : V → Bool) (part : E → Zb1)
     (marked : V → Prop) (separate : Bool → E → E → Prop) where
   vertex : V → Fin 3
   edge : E → Fin 3
   properVertex : ∀ e, ¬marked (D.left e) → ¬marked (D.right e) →
     side (D.left e) = side (D.right e) → vertex (D.left e) ≠ vertex (D.right e)
   properEdge : ∀ b e f, part e = .factor b → part f = .factor b →
-    e ≠ f → FamilyMeet D e f → edge e ≠ edge f
+    e ≠ f → Zg2 D e f → edge e ≠ edge f
   properIncidence : ∀ b v e, side v = b → ¬marked v → part e = .factor b →
-    FamilyIncident D v e → vertex v ≠ edge e
+    Za0 D v e → vertex v ≠ edge e
   properSpokes : ∀ b e f, separate b e f → edge e ≠ edge f
 
-def contracted (D : Family V E) {Q : Type*} (q : V → Q) (part : E → EdgePart)
+def Zk1 (D : Family V E) {Q : Type*} (q : V → Q) (part : E → Zb1)
     (b : Bool) : Family Q {e : E // part e = .factor b} :=
   ⟨fun e => q (D.left e.val), fun e => q (D.right e.val)⟩
 
-structure ContractedPalette (D : Family V E) (side : V → Bool) (part : E → EdgePart)
+structure Ze9 (D : Family V E) (side : V → Bool) (part : E → Zb1)
     (marked : V → Prop) (b : Bool) {Q : Type*} (q : V → Q) where
   vertex : V → Fin 3
   edge : {e : E // part e = .factor b} → Fin 3
   properVertex : ∀ e, side (D.left e) = b → side (D.right e) = b →
     ¬marked (D.left e) → ¬marked (D.right e) → vertex (D.left e) ≠ vertex (D.right e)
-  properEdge : ∀ e f, e ≠ f → FamilyMeet (contracted D q part b) e f → edge e ≠ edge f
+  properEdge : ∀ e f, e ≠ f → Zg2 (Zk1 D q part b) e f → edge e ≠ edge f
   properIncidence : ∀ v e, side v = b → ¬marked v →
-    FamilyIncident (contracted D q part b) (q v) e → vertex v ≠ edge e
+    Za0 (Zk1 D q part b) (q v) e → vertex v ≠ edge e
 
-noncomputable def stageTwoOfContractions {D : Family V E} {side : V → Bool} {part : E → EdgePart}
+noncomputable def Zw9 {D : Family V E} {side : V → Bool} {part : E → Zb1}
     {marked : V → Prop} {separate : Bool → E → E → Prop} {Q : Bool → Type*}
     (q : (b : Bool) → V → Q b)
-    (P : ∀ b, ContractedPalette D side part marked b (q b))
+    (P : ∀ b, Ze9 D side part marked b (q b))
     (spokes : ∀ b e f, separate b e f → ∃ (he : part e = .factor b) (hf : part f = .factor b),
-      e ≠ f ∧ FamilyMeet (contracted D (q b) part b) ⟨e, he⟩ ⟨f, hf⟩) :
-    StageTwo D side part marked separate := by
+      e ≠ f ∧ Zg2 (Zk1 D (q b) part b) ⟨e, he⟩ ⟨f, hf⟩) :
+    Yj6 D side part marked separate := by
   classical
   let vc (v : V) := (P (side v)).vertex v
   let ec (e : E) := match h : part e with
@@ -346,13 +346,13 @@ noncomputable def stageTwoOfContractions {D : Family V E} {side : V → Bool} {p
   have hcol (b : Bool) (e : E) (he : part e = .factor b) : ec e = (P b).edge ⟨e, he⟩ := by
     dsimp only [ec]
     split <;> rename_i h
-    · have eq := EdgePart.factor.inj (h.symm.trans he)
+    · have eq := Zb1.factor.inj (h.symm.trans he)
       subst b
       rfl
     all_goals simp_all
   have incident (b : Bool) (v : V) (e : E) (he : part e = .factor b)
-      (hv : FamilyIncident D v e) :
-      FamilyIncident (contracted D (q b) part b) (q b v) ⟨e, he⟩ := by
+      (hv : Za0 D v e) :
+      Za0 (Zk1 D (q b) part b) (q b v) ⟨e, he⟩ := by
     rcases hv with h | h
     · exact Or.inl (congrArg (q b) h)
     · exact Or.inr (congrArg (q b) h)
@@ -375,58 +375,58 @@ noncomputable def stageTwoOfContractions {D : Family V E} {side : V → Bool} {p
     rw [hcol b e he, hcol b f hf]
     exact (P b).properEdge _ _ (fun eq => hn (congrArg Subtype.val eq)) hm
 
-structure CompletedLayers (D : Family V E) (side : V → Bool) (layer : E → Option Bool) where
+structure Zq6 (D : Family V E) (side : V → Bool) (layer : E → Option Bool) where
   vertex : V → Fin 3
   edge : E → Fin 3
   properVertex : ∀ e, side (D.left e) = side (D.right e) →
     vertex (D.left e) ≠ vertex (D.right e)
   properEdge : ∀ b e f, layer e = some b → layer f = some b →
-    e ≠ f → FamilyMeet D e f → edge e ≠ edge f
-  properIncidence : ∀ v e, layer e = some (side v) → FamilyIncident D v e → vertex v ≠ edge e
+    e ≠ f → Zg2 D e f → edge e ≠ edge f
+  properIncidence : ∀ v e, layer e = some (side v) → Za0 D v e → vertex v ≠ edge e
 
 private def palette (b : Bool) (c : Fin 3) : Fin 7 :=
   if b then ⟨c.val + 3, by omega⟩ else ⟨c.val, by omega⟩
 
-private theorem palette_eq {b d : Bool} {c e : Fin 3} :
+private theorem Yd2 {b d : Bool} {c e : Fin 3} :
     palette b c = palette d e ↔ b = d ∧ c = e := by
   cases b <;> cases d <;> simp [palette, Fin.ext_iff] <;> omega
 
-private theorem palette_ne_top (b : Bool) (c : Fin 3) : palette b c ≠ 6 := by
+private theorem Zt0 (b : Bool) (c : Fin 3) : palette b c ≠ 6 := by
   cases b <;> simp [palette, Fin.ext_iff] <;> omega
 
-def ProperTotal (D : Family V E) (vertex : V → Fin 7) (edge : E → Fin 7) : Prop :=
+def Yn3 (D : Family V E) (vertex : V → Fin 7) (edge : E → Fin 7) : Prop :=
   (∀ e, vertex (D.left e) ≠ vertex (D.right e)) ∧
-  (∀ e f, e ≠ f → FamilyMeet D e f → edge e ≠ edge f) ∧
-  (∀ v e, FamilyIncident D v e → vertex v ≠ edge e)
+  (∀ e f, e ≠ f → Zg2 D e f → edge e ≠ edge f) ∧
+  (∀ v e, Za0 D v e → vertex v ≠ edge e)
 
-theorem CompletedLayers.total {D : Family V E} {side : V → Bool} {layer : E → Option Bool}
-    (P : CompletedLayers D side layer)
-    (matching : ∀ e f, layer e = none → layer f = none → FamilyMeet D e f → e = f) :
-    ∃ vertex edge, ProperTotal D vertex edge := by
+theorem Zq6.total {D : Family V E} {side : V → Bool} {layer : E → Option Bool}
+    (P : Zq6 D side layer)
+    (matching : ∀ e f, layer e = none → layer f = none → Zg2 D e f → e = f) :
+    ∃ vertex edge, Yn3 D vertex edge := by
   let ec e := match layer e with
     | some b => palette b (P.edge e)
     | none => 6
   refine ⟨fun v => palette (side v) (P.vertex v), ec, ?_, ?_, ?_⟩
   · intro e he
-    obtain ⟨hs, hv⟩ := palette_eq.mp he
+    obtain ⟨hs, hv⟩ := Yd2.mp he
     exact P.properVertex e hs hv
   · intro e f hne hm he
     cases hl : layer e with
     | none =>
       cases hr : layer f with
       | none => exact hne (matching e f hl hr hm)
-      | some d => exact palette_ne_top d _ (by simpa [ec, hl, hr] using he.symm)
+      | some d => exact Zt0 d _ (by simpa [ec, hl, hr] using he.symm)
     | some b =>
       cases hr : layer f with
-      | none => exact palette_ne_top b _ (by simpa [ec, hl, hr] using he)
+      | none => exact Zt0 b _ (by simpa [ec, hl, hr] using he)
       | some d =>
-        obtain ⟨rfl, h⟩ := palette_eq.mp (by simpa [ec, hl, hr] using he)
+        obtain ⟨rfl, h⟩ := Yd2.mp (by simpa [ec, hl, hr] using he)
         exact P.properEdge b e f hl hr hne hm h
   · intro v e hm he
     cases hl : layer e with
-    | none => exact palette_ne_top _ _ (by simpa [ec, hl] using he)
+    | none => exact Zt0 _ _ (by simpa [ec, hl] using he)
     | some b =>
-      obtain ⟨h, h'⟩ := palette_eq.mp (by simpa [ec, hl] using he)
+      obtain ⟨h, h'⟩ := Yd2.mp (by simpa [ec, hl] using he)
       exact P.properIncidence v e (h ▸ hl) hm h'
 
 end Kostochka.FiveRegular
@@ -449,7 +449,7 @@ noncomputable def family : Family V m.Edge where
 
 theorem family_pair (e : m.Edge) : s(m.family.left e, m.family.right e) = e.1 := e.1.out_eq
 
-theorem family_incident_iff (v : V) (e : m.Edge) : FamilyIncident m.family v e ↔ v ∈ e.1 := by
+theorem family_incident_iff (v : V) (e : m.Edge) : Za0 m.family v e ↔ v ∈ e.1 := by
   rw [← m.family_pair e, Sym2.mem_iff]; rfl
 
 theorem family_loopless (e : m.Edge) : m.family.left e ≠ m.family.right e := by
@@ -463,8 +463,8 @@ private noncomputable def bag (ec : m.Edge → Fin 7) (p : Sym2 V) : Finset (Fin
 
 theorem colorable_of_family (vc : V → Fin 7) (ec : m.Edge → Fin 7)
     (vertices : ∀ e, vc (m.family.left e) ≠ vc (m.family.right e))
-    (edges : ∀ e f, e ≠ f → FamilyMeet m.family e f → ec e ≠ ec f)
-    (avoids : ∀ v e, FamilyIncident m.family v e → vc v ≠ ec e) : m.Colorable := by
+    (edges : ∀ e f, e ≠ f → Zg2 m.family e f → ec e ≠ ec f)
+    (avoids : ∀ v e, Za0 m.family v e → vc v ≠ ec e) : m.Colorable := by
   classical
   refine ⟨vc, fun x y => m.bag ec s(x,y), ?_⟩
   constructor
@@ -514,29 +514,29 @@ section
 
 namespace Kostochka.FiveRegular
 
-theorem exists_third_color (a b : Fin 3) : ∃ c : Fin 3, c ≠ a ∧ c ≠ b := by
+theorem Zb9 (a b : Fin 3) : ∃ c : Fin 3, c ≠ a ∧ c ≠ b := by
   fin_cases a <;> fin_cases b <;> decide
 
-theorem color_upper_seam (left middle right : Fin 3) (h : left ≠ right) :
+theorem Zp1 (left middle right : Fin 3) (h : left ≠ right) :
     ∃ x y : Fin 3, x ≠ left ∧ x ≠ middle ∧ y ≠ middle ∧ y ≠ right ∧ x ≠ y := by
   fin_cases left <;> fin_cases middle <;> fin_cases right <;> first | contradiction | decide
 
-theorem color_lower_pair (previous forbidLeftSpoke forbidRightSpoke : Fin 3) :
+theorem Ye9 (previous forbidLeftSpoke forbidRightSpoke : Fin 3) :
     ∃ left right edge : Fin 3, left ≠ previous ∧ left ≠ right ∧
       right ≠ forbidLeftSpoke ∧ left ≠ forbidRightSpoke ∧ edge ≠ left ∧ edge ≠ right := by
-  obtain ⟨left, hlp, hlr⟩ := exists_third_color previous forbidRightSpoke
-  obtain ⟨right, hrl, hr⟩ := exists_third_color left forbidLeftSpoke
-  obtain ⟨edge, hel, her⟩ := exists_third_color left right
+  obtain ⟨left, hlp, hlr⟩ := Zb9 previous forbidRightSpoke
+  obtain ⟨right, hrl, hr⟩ := Zb9 left forbidLeftSpoke
+  obtain ⟨edge, hel, her⟩ := Zb9 left right
   exact ⟨left, right, edge, hlp, hrl.symm, hr, hlr, hel, her⟩
 
-theorem finish_lower_seam (left right outside : Fin 3) :
+theorem Zt5 (left right outside : Fin 3) :
     ∃ vertex spoke : Fin 3, vertex ≠ left ∧ vertex ≠ right ∧
       spoke ≠ vertex ∧ spoke ≠ outside := by
-  obtain ⟨vertex, hl, hr⟩ := exists_third_color left right
-  obtain ⟨spoke, hv, hout⟩ := exists_third_color vertex outside
+  obtain ⟨vertex, hl, hr⟩ := Zb9 left right
+  obtain ⟨spoke, hv, hout⟩ := Zb9 vertex outside
   exact ⟨vertex, spoke, hl, hr, hv, hout⟩
 
-theorem color_bad_path (a b outside₃ outside₄ : Fin 3)
+theorem Yi2 (a b outside₃ outside₄ : Fin 3)
     (outside₂ : Fin 3 → Fin 3 → Fin 3) (upper₁ upper₂ upper₃ : Fin 3)
     (hu : upper₁ ≠ upper₃) :
     ∃ v₁ v₂ v₃ v₄ spoke₂ lower₃₄ upper₁₂ upper₂₃ : Fin 3,
@@ -545,103 +545,103 @@ theorem color_bad_path (a b outside₃ outside₄ : Fin 3)
       lower₃₄ ≠ v₃ ∧ lower₃₄ ≠ v₄ ∧
       upper₁₂ ≠ upper₁ ∧ upper₁₂ ≠ upper₂ ∧ upper₂₃ ≠ upper₂ ∧
       upper₂₃ ≠ upper₃ ∧ upper₁₂ ≠ upper₂₃ := by
-  obtain ⟨v₁, ha, hb⟩ := exists_third_color a b
-  obtain ⟨v₄, v₃, e₃₄, h₄₁, h₄₃, h₃, h₄, he₄, he₃⟩ := color_lower_pair v₁ outside₄ outside₃
-  obtain ⟨v₂, s₂, h₂₁, h₂₃, hs₂, hs⟩ := finish_lower_seam v₁ v₃ (outside₂ v₄ v₃)
-  obtain ⟨e₁₂, e₂₃, hl, hml, hmr, hr, hlr⟩ := color_upper_seam _ _ _ hu
+  obtain ⟨v₁, ha, hb⟩ := Zb9 a b
+  obtain ⟨v₄, v₃, e₃₄, h₄₁, h₄₃, h₃, h₄, he₄, he₃⟩ := Ye9 v₁ outside₄ outside₃
+  obtain ⟨v₂, s₂, h₂₁, h₂₃, hs₂, hs⟩ := Zt5 v₁ v₃ (outside₂ v₄ v₃)
+  obtain ⟨e₁₂, e₂₃, hl, hml, hmr, hr, hlr⟩ := Zp1 _ _ _ hu
   exact ⟨v₁, v₂, v₃, v₄, s₂, e₃₄, e₁₂, e₂₃, ha, hb, h₂₁.symm, h₂₃, h₄₃.symm,
     h₄₁, hs₂, hs, h₄, h₃, he₃, he₄, hl, hml, hmr, hr, hlr⟩
 
-private noncomputable def third (a b : Fin 3) := (exists_third_color a b).choose
+private noncomputable def third (a b : Fin 3) := (Zb9 a b).choose
 
-private theorem third_ne_left (a b : Fin 3) : third a b ≠ a :=
-  (exists_third_color a b).choose_spec.1
-private theorem third_ne_right (a b : Fin 3) : third a b ≠ b :=
-  (exists_third_color a b).choose_spec.2
+private theorem Zp9 (a b : Fin 3) : third a b ≠ a :=
+  (Zb9 a b).choose_spec.1
+private theorem Zl7 (a b : Fin 3) : third a b ≠ b :=
+  (Zb9 a b).choose_spec.2
 
-abbrev SpokeNeighbor (n : ℕ) := Fin n → Fin n ⊕ Fin 3
+abbrev Zq0 (n : ℕ) := Fin n → Fin n ⊕ Fin 3
 
-private noncomputable def bodyColor {n : ℕ} (other : SpokeNeighbor n) (i : Fin n) : Fin 3 :=
-  third (if h : 0 < i.val then bodyColor other ⟨i.val - 1, by omega⟩ else 0)
+private noncomputable def Zl8 {n : ℕ} (other : Zq0 n) (i : Fin n) : Fin 3 :=
+  third (if h : 0 < i.val then Zl8 other ⟨i.val - 1, by omega⟩ else 0)
     (match other i with
      | .inr b => b
-     | .inl j => if j < i then bodyColor other j else 0)
+     | .inl j => if j < i then Zl8 other j else 0)
 termination_by i.val
 decreasing_by all_goals omega
 
-theorem color_path_and_spokes {n : ℕ} (other : SpokeNeighbor n)
+theorem Zx8 {n : ℕ} (other : Zq0 n)
     (symm : ∀ i j, other i = .inl j → other j = .inl i)
     (loopless : ∀ i, other i ≠ .inl i) :
     ∃ f : Fin n → Fin 3,
       (∀ i j, i.val + 1 = j.val → f i ≠ f j) ∧
       (∀ i j, other i = .inl j → f i ≠ f j) ∧
       (∀ i b, other i = .inr b → f i ≠ b) := by
-  refine ⟨bodyColor other, ?_, ?_, ?_⟩
+  refine ⟨Zl8 other, ?_, ?_, ?_⟩
   · intro i j h
     have hj : 0 < j.val := by omega
     have hij : (⟨j.val - 1, by omega⟩ : Fin n) = i := by
       apply Fin.ext
       change j.val - 1 = i.val
       omega
-    rw [bodyColor.eq_def other j, dif_pos hj, hij]
-    exact (third_ne_left _ _).symm
+    rw [Zl8.eq_def other j, dif_pos hj, hij]
+    exact (Zp9 _ _).symm
   · have prior (i j : Fin n) (hm : other i = .inl j) (hlt : j < i) :
-        bodyColor other i ≠ bodyColor other j := by
-      rw [bodyColor.eq_def other i]
-      simpa only [hm, if_pos hlt] using @third_ne_right
-        (if h : 0 < i.val then bodyColor other ⟨i.val - 1, by omega⟩ else 0) (bodyColor other j)
+        Zl8 other i ≠ Zl8 other j := by
+      rw [Zl8.eq_def other i]
+      simpa only [hm, if_pos hlt] using @Zl7
+        (if h : 0 < i.val then Zl8 other ⟨i.val - 1, by omega⟩ else 0) (Zl8 other j)
     intro i j h
     rcases lt_trichotomy i j with hlt | rfl | hlt
     · exact (prior j i (symm i j h) hlt).symm
     · exact (loopless i h).elim
     · exact prior i j h hlt
   · intro i b h
-    rw [bodyColor.eq_def other i]
+    rw [Zl8.eq_def other i]
     simp only [h]
-    exact third_ne_right _ _
+    exact Zl7 _ _
 
-def pairMate {t : ℕ} (i : Fin (2*t)) : Fin (2*t) :=
+def Zf4 {t : ℕ} (i : Fin (2*t)) : Fin (2*t) :=
   if h : i.val % 2 = 0 then ⟨i.val+1, by have hi := i.isLt; omega⟩ else ⟨i.val-1, by have hi := i.isLt; omega⟩
 
-private theorem pairMate_step {t : ℕ} (i : Fin (2*t)) :
-    i.val+1 = (pairMate i).val ∨ (pairMate i).val+1 = i.val := by
-  unfold pairMate
+private theorem Yj7 {t : ℕ} (i : Fin (2*t)) :
+    i.val+1 = (Zf4 i).val ∨ (Zf4 i).val+1 = i.val := by
+  unfold Zf4
   split
   · exact Or.inl rfl
   · exact Or.inr (by change i.val - 1 + 1 = i.val; omega)
 
-private theorem pairMate_val {t : ℕ} (i : Fin (2*t)) :
-    (pairMate i).val = if i.val % 2 = 0 then i.val+1 else i.val-1 := by
-  by_cases h : i.val % 2 = 0 <;> simp [pairMate, h]
+private theorem Yl3 {t : ℕ} (i : Fin (2*t)) :
+    (Zf4 i).val = if i.val % 2 = 0 then i.val+1 else i.val-1 := by
+  by_cases h : i.val % 2 = 0 <;> simp [Zf4, h]
 
-@[simp] theorem pairMate_pairMate {t : ℕ} (i : Fin (2*t)) : pairMate (pairMate i) = i := by
+@[simp] theorem pairMate_pairMate {t : ℕ} (i : Fin (2*t)) : Zf4 (Zf4 i) = i := by
   apply Fin.ext
-  simp only [pairMate_val]
+  simp only [Yl3]
   split_ifs <;> omega
 
-private theorem third_comm (a b : Fin 3) : third a b = third b a := by
+private theorem Yp1 (a b : Fin 3) : third a b = third b a := by
   by_cases h : a = b
   · rw [h]
   · have uniq : ∀ x y c d : Fin 3, x ≠ y → c ≠ x → c ≠ y → d ≠ x → d ≠ y → c = d := by decide
-    exact uniq a b _ _ h (third_ne_left a b) (third_ne_right a b) (third_ne_right b a) (third_ne_left b a)
+    exact uniq a b _ _ h (Zp9 a b) (Zl7 a b) (Zl7 b a) (Zp9 b a)
 
-theorem color_odd_cycle_lower {t : ℕ} (ht : 0 < t)
-    (other : SpokeNeighbor (2*t))
+theorem Zx9 {t : ℕ} (ht : 0 < t)
+    (other : Zq0 (2*t))
     (symm : ∀ i j, other i = .inl j → other j = .inl i)
     (loopless : ∀ i, other i ≠ .inl i)
     (seamNeighbor : (Fin (2*t) → Fin 3) → Fin 3) :
     ∃ (vertex spoke edge : Fin (2*t) → Fin 3) (seam seamSpoke : Fin 3),
       (∀ i j, i.val+1 = j.val → vertex i ≠ vertex j) ∧
       (∀ i, spoke i ≠ vertex i ∧ edge i ≠ vertex i ∧ edge i ≠ spoke i ∧
-        edge i = edge (pairMate i) ∧ spoke i = vertex (pairMate i)) ∧
+        edge i = edge (Zf4 i) ∧ spoke i = vertex (Zf4 i)) ∧
       (∀ i j, other i = .inl j → spoke i ≠ spoke j) ∧
       (∀ i b, other i = .inr b → spoke i ≠ b) ∧
       seam ≠ vertex ⟨0, by omega⟩ ∧ seam ≠ vertex ⟨2*t-1, by omega⟩ ∧
       seamSpoke ≠ seam ∧ seamSpoke ≠ seamNeighbor spoke := by
-  let conjugate : SpokeNeighbor (2*t) :=
-    fun i => Sum.map pairMate id (other (pairMate i))
+  let conjugate : Zq0 (2*t) :=
+    fun i => Sum.map Zf4 id (other (Zf4 i))
   have csymm (i j : Fin (2*t)) (h : conjugate i = .inl j) : conjugate j = .inl i := by
-    cases h₁ : other (pairMate i) with
+    cases h₁ : other (Zf4 i) with
     | inr b => simp [conjugate, h₁] at h
     | inl k =>
       simp only [conjugate, h₁, Sum.map_inl, Sum.inl.injEq] at h
@@ -649,25 +649,25 @@ theorem color_odd_cycle_lower {t : ℕ} (ht : 0 < t)
       simp [conjugate, symm _ _ h₁]
   have cfree (i : Fin (2*t)) : conjugate i ≠ .inl i := by
     intro h
-    cases h₁ : other (pairMate i) with
+    cases h₁ : other (Zf4 i) with
     | inr b => simp [conjugate, h₁] at h
     | inl k =>
       simp only [conjugate, h₁, Sum.map_inl, Sum.inl.injEq] at h
-      have hk : k = pairMate i := by simpa using congrArg pairMate h
-      exact loopless (pairMate i) (hk ▸ h₁)
-  obtain ⟨c, hpath, hpair, hfixed⟩ := color_path_and_spokes conjugate csymm cfree
-  let spoke : Fin (2*t) → Fin 3 := fun i => c (pairMate i)
+      have hk : k = Zf4 i := by simpa using congrArg Zf4 h
+      exact loopless (Zf4 i) (hk ▸ h₁)
+  obtain ⟨c, hpath, hpair, hfixed⟩ := Zx8 conjugate csymm cfree
+  let spoke : Fin (2*t) → Fin 3 := fun i => c (Zf4 i)
   let edge : Fin (2*t) → Fin 3 := fun i => third (c i) (spoke i)
-  obtain ⟨s, ss, hsl, hsr, hs, hsn⟩ := finish_lower_seam
+  obtain ⟨s, ss, hsl, hsr, hs, hsn⟩ := Zt5
     (c ⟨0, by omega⟩) (c ⟨2*t-1, by omega⟩) (seamNeighbor spoke)
   refine ⟨c, spoke, edge, s, ss, hpath, ?_, ?_, ?_, hsl, hsr, hs, hsn⟩
   · intro i
     have hne : spoke i ≠ c i := by
-      rcases pairMate_step i with h | h
+      rcases Yj7 i with h | h
       · exact (hpath _ _ h).symm
       · exact hpath _ _ h
-    refine ⟨hne, third_ne_left _ _, third_ne_right _ _, ?_, rfl⟩
-    simpa only [edge, spoke, pairMate_pairMate] using third_comm (c i) (c (pairMate i))
+    refine ⟨hne, Zp9 _ _, Zl7 _ _, ?_, rfl⟩
+    simpa only [edge, spoke, pairMate_pairMate] using Yp1 (c i) (c (Zf4 i))
   · intro i j h
     apply hpair
     simp [conjugate, h]
@@ -686,11 +686,11 @@ open SimpleGraph
 
 variable {I E : Type*}
 
-def ProperLabels (G : SimpleGraph E) (c : E → Fin 3) : Prop :=
+def Zb6 (G : SimpleGraph E) (c : E → Fin 3) : Prop :=
   ∀ e f, G.Adj e f → c e ≠ c f
 
-theorem update_spokes (G : SimpleGraph E) (spoke : I ↪ E) (initial : E → Fin 3)
-    (valid : ProperLabels G initial)
+theorem Yb5 (G : SimpleGraph E) (spoke : I ↪ E) (initial : E → Fin 3)
+    (valid : Zb6 G initial)
     (unique : ∀ i x y, G.Adj (spoke i) x → G.Adj (spoke i) y → x = y)
     (goal : (I → Fin 3) → Prop)
     (solve : ∀ other : I → I ⊕ Fin 3,
@@ -699,7 +699,7 @@ theorem update_spokes (G : SimpleGraph E) (spoke : I ↪ E) (initial : E → Fin
       ∃ color : I → Fin 3, goal color ∧
         (∀ i j, other i = .inl j → color i ≠ color j) ∧
         (∀ i b, other i = .inr b → color i ≠ b)) :
-    ∃ c : E → Fin 3, ProperLabels G c ∧ goal (c ∘ spoke) ∧
+    ∃ c : E → Fin 3, Zb6 G c ∧ goal (c ∘ spoke) ∧
       ∀ e, e ∉ Set.range spoke → c e = initial e := by
   classical
   let other (i : I) : I ⊕ Fin 3 :=
@@ -750,19 +750,19 @@ theorem update_spokes (G : SimpleGraph E) (spoke : I ↪ E) (initial : E → Fin
   · rw [unchanged _ eIn,unchanged _ fIn]
     exact valid _ _ h
 
-def OddLowerDone {t : ℕ} (ht : 0 < t) (spoke : Option (Fin (2*t)) → Fin 3) : Prop :=
+def Zs4 {t : ℕ} (ht : 0 < t) (spoke : Option (Fin (2*t)) → Fin 3) : Prop :=
   ∃ (v edge : Fin (2*t) → Fin 3) (seam : Fin 3),
     (∀ i j, i.val+1 = j.val → v i ≠ v j) ∧
     (∀ i, spoke (some i) ≠ v i ∧ edge i ≠ v i ∧ edge i ≠ spoke (some i) ∧
-      edge i = edge (pairMate i) ∧ spoke (some i) = v (pairMate i)) ∧
+      edge i = edge (Zf4 i) ∧ spoke (some i) = v (Zf4 i)) ∧
     seam ≠ v ⟨0,by omega⟩ ∧ seam ≠ v ⟨2*t-1,by omega⟩ ∧ spoke none ≠ seam
 
-theorem update_odd_cycle {t : ℕ} (ht : 0 < t) (G : SimpleGraph E)
-    (spoke : Option (Fin (2*t)) ↪ E) (c : E → Fin 3) (valid : ProperLabels G c)
+theorem Yf0 {t : ℕ} (ht : 0 < t) (G : SimpleGraph E)
+    (spoke : Option (Fin (2*t)) ↪ E) (c : E → Fin 3) (valid : Zb6 G c)
     (unique : ∀ i x y, G.Adj (spoke i) x → G.Adj (spoke i) y → x = y) :
-    ∃ f, ProperLabels G f ∧ OddLowerDone ht (f ∘ spoke) ∧
+    ∃ f, Zb6 G f ∧ Zs4 ht (f ∘ spoke) ∧
       ∀ e, e ∉ Set.range spoke → f e = c e := by
-  apply update_spokes G spoke c valid unique
+  apply Yb5 G spoke c valid unique
   intro other symm noloop
   let body (i : Fin (2*t)) : Fin (2*t) ⊕ Fin 3 := match other (some i) with
     | .inl (some j) => .inl j
@@ -777,7 +777,7 @@ theorem update_odd_cycle {t : ℕ} (ht : 0 < t) (G : SimpleGraph E)
     | .inr b => b
     | .inl none => 0
   obtain ⟨v,s,e,z,ss,adj,within,links,fix,hL,hR,hs,hext⟩ :=
-    color_odd_cycle_lower ht body (fun i j h => (body_in j i).mpr (symm _ _ ((body_in i j).mp h)))
+    Zx9 ht body (fun i j h => (body_in j i).mpr (symm _ _ ((body_in i j).mp h)))
       (fun i h => noloop _ ((body_in i i).mp h)) outside
   let recolor := fun (i : Option (Fin (2*t))) => i.elim ss s
   refine ⟨recolor, ⟨v,e,z,adj,within,hL,hR,hs⟩,?_,?_⟩
@@ -801,47 +801,47 @@ namespace Kostochka.FiveRegular
 
 open SimpleGraph
 
-def patchLow (c : Fin 3) : Fin 7 := ⟨c.val, by omega⟩
-def patchHigh (c : Fin 3) : Fin 7 := ⟨3+c.val, by omega⟩
+def Zc9 (c : Fin 3) : Fin 7 := ⟨c.val, by omega⟩
+def Zd2 (c : Fin 3) : Fin 7 := ⟨3+c.val, by omega⟩
 
-private theorem body_nodup (v s e a b : Fin 3) (hs : s ≠ v)
+private theorem Yp2 (v s e a b : Fin 3) (hs : s ≠ v)
     (hev : e ≠ v) (hes : e ≠ s) (hb : b ≠ a) :
-    [patchLow v,patchLow s,patchLow e,patchHigh a,patchHigh b,6].Nodup := by
+    [Zc9 v,Zc9 s,Zc9 e,Zd2 a,Zd2 b,6].Nodup := by
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-    List.nodup_nil, and_true, ne_eq, Fin.ext_iff, patchLow, patchHigh] at *
+    List.nodup_nil, and_true, ne_eq, Fin.ext_iff, Zc9, Zd2] at *
   norm_num
   omega
 
-private theorem seam_nodup (v s a b c : Fin 3) (hs : s ≠ v)
+private theorem Yp3 (v s a b c : Fin 3) (hs : s ≠ v)
     (hba : b ≠ a) (hca : c ≠ a) (hbc : b ≠ c) :
-    [patchLow v,patchLow s,patchHigh a,patchHigh b,patchHigh c,6].Nodup := by
+    [Zc9 v,Zc9 s,Zd2 a,Zd2 b,Zd2 c,6].Nodup := by
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-    List.nodup_nil, and_true, ne_eq, Fin.ext_iff, patchLow, patchHigh] at *
+    List.nodup_nil, and_true, ne_eq, Fin.ext_iff, Zc9, Zd2] at *
   norm_num
   omega
 
-def upperGap {t : ℕ} (i : Fin (2*t)) : Fin (t+1) :=
+def Zs5 {t : ℕ} (i : Fin (2*t)) : Fin (t+1) :=
   ⟨(i.val+1)/2, by have hi := i.isLt; omega⟩
 
-private theorem upper_edges {t : ℕ} (ht : 0 < t) (upper : Option (Fin (2*t)) → Fin 3)
+private theorem Yn4 {t : ℕ} (ht : 0 < t) (upper : Option (Fin (2*t)) → Fin 3)
     (sep : upper (some ⟨2*t-1,by omega⟩) ≠ upper (some ⟨0,by omega⟩)) :
     ∃ color : Fin (t+1) → Fin 3,
-      (∀ i, color (upperGap i) ≠ upper (some i)) ∧
+      (∀ i, color (Zs5 i) ≠ upper (some i)) ∧
       color 0 ≠ upper none ∧ color (Fin.last t) ≠ upper none ∧ color 0 ≠ color (Fin.last t) := by
   classical
   obtain ⟨last,first,hLast,hLastSeam,hFirstSeam,hFirst,hDistinct⟩ :=
-    color_upper_seam _ (upper none) _ sep
+    Zp1 _ (upper none) _ sep
   let color (k : Fin (t+1)) : Fin 3 :=
     if h₀ : k.val = 0 then first
     else if hₜ : k.val = t then last
-    else (exists_third_color (upper (some ⟨2*k.val-1,by have hk := k.isLt; omega⟩))
+    else (Zb9 (upper (some ⟨2*k.val-1,by have hk := k.isLt; omega⟩))
       (upper (some ⟨2*k.val,by have hk := k.isLt; omega⟩))).choose
   have first_eq : color 0 = first := by simp [color]
   have last_eq : color (Fin.last t) = last := by simp [color, Nat.ne_of_gt ht]
   refine ⟨color,?_,first_eq ▸ hFirstSeam,last_eq ▸ hLastSeam,?_⟩
   · intro i
     have hi := i.isLt
-    by_cases hf : (upperGap i).val = 0
+    by_cases hf : (Zs5 i).val = 0
     · have hi₀ : i = ⟨0,by omega⟩ := by
         apply Fin.ext
         change (i.val+1)/2 = 0 at hf
@@ -850,7 +850,7 @@ private theorem upper_edges {t : ℕ} (ht : 0 < t) (upper : Option (Fin (2*t)) �
       dsimp only [color]
       rw [dif_pos hf,hi₀]
       exact hFirst
-    by_cases hl : (upperGap i).val = t
+    by_cases hl : (Zs5 i).val = t
     · have hiₜ : i = ⟨2*t-1,by omega⟩ := by
         apply Fin.ext
         change (i.val+1)/2 = t at hl
@@ -859,7 +859,7 @@ private theorem upper_edges {t : ℕ} (ht : 0 < t) (upper : Option (Fin (2*t)) �
       dsimp only [color]
       rw [dif_neg hf,dif_pos hl,hiₜ]
       exact hLast
-    let k := upperGap i
+    let k := Zs5 i
     let left : Fin (2*t) := ⟨2*k.val-1,by have hk := k.isLt; change k.val ≠ t at hl; omega⟩
     let right : Fin (2*t) := ⟨2*k.val,by have hk := k.isLt; change k.val ≠ t at hl; omega⟩
     have hit : i = left ∨ i = right := by
@@ -868,7 +868,7 @@ private theorem upper_edges {t : ℕ} (ht : 0 < t) (upper : Option (Fin (2*t)) �
       omega
     dsimp only [color]
     rw [dif_neg hf, dif_neg hl]
-    have avoid := (exists_third_color (upper (some left)) (upper (some right))).choose_spec
+    have avoid := (Zb9 (upper (some left)) (upper (some right))).choose_spec
     exact hit.elim (fun h => (congrArg (fun z => upper (some z)) h).symm ▸ avoid.1)
       (fun h => (congrArg (fun z => upper (some z)) h).symm ▸ avoid.2)
   · rw [first_eq,last_eq]
@@ -878,21 +878,21 @@ def OddDone {t : ℕ} (ht : 0 < t) (upper low : Option (Fin (2*t)) → Fin 3) : 
   ∃ (vertex : Option (Fin (2*t)) → Fin 3) (lowEdge : Fin (2*t) → Fin 3) (cut : Fin (t+1) → Fin 3),
     (∀ i j : Fin (2*t), i.val+1 = j.val → vertex (some i) ≠ vertex (some j)) ∧
     vertex none ≠ vertex (some ⟨0,by omega⟩) ∧ vertex none ≠ vertex (some ⟨2*t-1,by omega⟩) ∧
-    (∀ i, lowEdge i = lowEdge (pairMate i) ∧ low (some i) = vertex (some (pairMate i))) ∧
-    (∀ i, [patchLow (vertex (some i)), patchLow (low (some i)), patchLow (lowEdge i),
-      patchHigh (upper (some i)), patchHigh (cut (upperGap i)), 6].Nodup) ∧
-    [patchLow (vertex none),patchLow (low none),patchHigh (upper none),
-      patchHigh (cut 0),patchHigh (cut (Fin.last t)),6].Nodup
+    (∀ i, lowEdge i = lowEdge (Zf4 i) ∧ low (some i) = vertex (some (Zf4 i))) ∧
+    (∀ i, [Zc9 (vertex (some i)), Zc9 (low (some i)), Zc9 (lowEdge i),
+      Zd2 (upper (some i)), Zd2 (cut (Zs5 i)), 6].Nodup) ∧
+    [Zc9 (vertex none),Zc9 (low none),Zd2 (upper none),
+      Zd2 (cut 0),Zd2 (cut (Fin.last t)),6].Nodup
 
-theorem finish_odd {t : ℕ} (ht : 0 < t) (upper low : Option (Fin (2*t)) → Fin 3)
+theorem Yp4 {t : ℕ} (ht : 0 < t) (upper low : Option (Fin (2*t)) → Fin 3)
     (sep : upper (some ⟨2*t-1,by omega⟩) ≠ upper (some ⟨0,by omega⟩))
-    (done : OddLowerDone ht low) : OddDone ht upper low := by
+    (done : Zs4 ht low) : OddDone ht upper low := by
   obtain ⟨v,e,s,adj,body,hf,hl,hs⟩ := done
-  obtain ⟨cut,hcut,cf,cl,hfl⟩ := upper_edges ht upper sep
+  obtain ⟨cut,hcut,cf,cl,hfl⟩ := Yn4 ht upper sep
   refine ⟨fun i => i.elim s v,e,cut,adj,hf,hl,fun i => (body i).2.2.2,?_,?_⟩
   · intro i
-    exact body_nodup _ _ _ _ _ (body i).1 (body i).2.1 (body i).2.2.1 (hcut i)
-  · exact seam_nodup _ _ _ _ _ hs cf cl hfl
+    exact Yp2 _ _ _ _ _ (body i).1 (body i).2.1 (body i).2.2.1 (hcut i)
+  · exact Yp3 _ _ _ _ _ hs cf cl hfl
 
 end Kostochka.FiveRegular
 
@@ -908,25 +908,25 @@ variable {V : Type*} {G : SimpleGraph V}
 
 private def high (c : Fin 3) : Fin 7 := ⟨3 + c.val, by omega⟩
 
-def SquareCompatible (boundary : Fin 4 → Fin 3)
+def Zk5 (boundary : Fin 4 → Fin 3)
     (vertex spoke edge : Fin 4 → Fin 7) : Prop :=
   ∀ i, vertex i < 3 ∧ spoke i < 3 ∧ vertex i ≠ vertex (i + 1) ∧
     spoke i ≠ spoke (i + 2) ∧
     [vertex i, spoke i, edge i, edge (i + 3), high (boundary i), 6].Nodup
 
-private def upperPath (w x y z : Fin 3) : Prop :=
+private def Yb6 (w x y z : Fin 3) : Prop :=
   ∃ a b c : Fin 3, a ≠ w ∧ a ≠ x ∧ b ≠ x ∧ b ≠ y ∧ c ≠ y ∧ c ≠ z ∧ a ≠ b ∧ b ≠ c
 
 set_option maxRecDepth 10000 in
 set_option synthInstance.maxSize 10000 in
-private theorem upperPath_rotation : ∀ w x y z : Fin 3, w ≠ y → x ≠ z →
-    upperPath w x y z ∨ upperPath x y z w := by
+private theorem Yb7 : ∀ w x y z : Fin 3, w ≠ y → x ≠ z →
+    Yb6 w x y z ∨ Yb6 x y z w := by
   intro w x y z h₁ h₂
-  unfold upperPath
+  unfold Yb6
   fin_cases w <;> fin_cases x <;> fin_cases y <;> fin_cases z <;> first | contradiction | decide
 
-private theorem patch_upperPath (w x y z : Fin 3) (hp : upperPath w x y z) :
-    ∃ vertex spoke edge, SquareCompatible ![w, x, y, z] vertex spoke edge := by
+private theorem Zy0 (w x y z : Fin 3) (hp : Yb6 w x y z) :
+    ∃ vertex spoke edge, Zk5 ![w, x, y, z] vertex spoke edge := by
   obtain ⟨a, b, c, haw, hax, hbx, hby, hcy, hcz, hab, hbc⟩ := hp
   refine ⟨![1, 2, 1, 2], ![2, 0, 0, 1], ![high a, high b, high c, 0], ?_⟩
   intro i
@@ -934,24 +934,24 @@ private theorem patch_upperPath (w x y z : Fin 3) (hp : upperPath w x y z) :
     or_false, not_or, List.nodup_nil, and_true] <;> simp only [ne_eq, Fin.ext_iff] at * <;>
     norm_num [high, Fin.lt_def] <;> (repeat' constructor) <;> omega
 
-private theorem rotate_back {B : Fin 4 → Fin 3} {v s e : Fin 4 → Fin 7}
-    (h : SquareCompatible (fun i => B (i + 1)) v s e) :
-    SquareCompatible B (fun i => v (i + 3)) (fun i => s (i + 3)) (fun i => e (i + 3)) := by
+private theorem Yn5 {B : Fin 4 → Fin 3} {v s e : Fin 4 → Fin 7}
+    (h : Zk5 (fun i => B (i + 1)) v s e) :
+    Zk5 B (fun i => v (i + 3)) (fun i => s (i + 3)) (fun i => e (i + 3)) := by
   intro i
   fin_cases i <;> first | exact h 3 | exact h 0 | exact h 1 | exact h 2
 
-theorem color_exceptional_square (B : Fin 4 → Fin 3)
+theorem Zt6 (B : Fin 4 → Fin 3)
     (h₀₂ : B 0 ≠ B 2) (h₁₃ : B 1 ≠ B 3) :
-    ∃ vertex spoke edge, SquareCompatible B vertex spoke edge := by
-  rcases upperPath_rotation _ _ _ _ h₀₂ h₁₃ with h | h
+    ∃ vertex spoke edge, Zk5 B vertex spoke edge := by
+  rcases Yb7 _ _ _ _ h₀₂ h₁₃ with h | h
   · have he : B = ![B 0, B 1, B 2, B 3] := by funext i; fin_cases i <;> rfl
-    simpa only [← he] using patch_upperPath _ _ _ _ h
+    simpa only [← he] using Zy0 _ _ _ _ h
   · have he : (fun i : Fin 4 => B (i + 1)) = ![B 1, B 2, B 3, B 0] := by
       funext i
       fin_cases i <;> rfl
-    obtain ⟨v, s, e, hp⟩ := patch_upperPath _ _ _ _ h
+    obtain ⟨v, s, e, hp⟩ := Zy0 _ _ _ _ h
     rw [← he] at hp
-    exact ⟨_, _, _, rotate_back hp⟩
+    exact ⟨_, _, _, Yn5 hp⟩
 
 end Kostochka.FiveRegular
 
@@ -965,7 +965,7 @@ open SimpleGraph
 
 variable {E : Type*}
 
-def BadPathDone (a b : Fin 3) (upper : Fin 3 → Fin 3) (spoke : Fin 3 → Fin 3) : Prop :=
+def Zq7 (a b : Fin 3) (upper : Fin 3 → Fin 3) (spoke : Fin 3 → Fin 3) : Prop :=
   ∃ v₁ v₂ v₃ v₄ lower₃₄ upper₁₂ upper₂₃ : Fin 3,
     v₁ ≠ a ∧ v₁ ≠ b ∧ v₁ ≠ v₂ ∧ v₂ ≠ v₃ ∧ v₃ ≠ v₄ ∧ v₄ ≠ v₁ ∧
     spoke 0 ≠ v₂ ∧ spoke 1 = v₄ ∧ spoke 2 = v₃ ∧
@@ -973,18 +973,18 @@ def BadPathDone (a b : Fin 3) (upper : Fin 3 → Fin 3) (spoke : Fin 3 → Fin 3
     upper₁₂ ≠ upper 0 ∧ upper₁₂ ≠ upper 1 ∧ upper₂₃ ≠ upper 1 ∧
     upper₂₃ ≠ upper 2 ∧ upper₁₂ ≠ upper₂₃
 
-theorem update_bad_path (G : SimpleGraph E) (spokes : Fin 3 ↪ E) (initial : E → Fin 3)
-    (valid : ProperLabels G initial)
+theorem Yg1 (G : SimpleGraph E) (spokes : Fin 3 ↪ E) (initial : E → Fin 3)
+    (valid : Zb6 G initial)
     (unique : ∀ i x y, G.Adj (spokes i) x → G.Adj (spokes i) y → x = y)
     (a b : Fin 3) (upper : Fin 3 → Fin 3) (hu : upper 0 ≠ upper 2) :
-    ∃ f, ProperLabels G f ∧ BadPathDone a b upper (f ∘ spokes) ∧
+    ∃ f, Zb6 G f ∧ Zq7 a b upper (f ∘ spokes) ∧
       ∀ e, e ∉ Set.range spokes → f e = initial e := by
-  apply update_spokes G spokes initial valid unique
+  apply Yb5 G spokes initial valid unique
   intro other symm noloop
   let outside (i : Fin 3) := (other i).elim (fun _ => (0 : Fin 3)) id
   let second (v₄ v₃ : Fin 3) := (other 0).elim (fun j => if j = 1 then v₄ else v₃) id
   obtain ⟨v₁,v₂,v₃,v₄,s₂,lower,hi₁,hi₂,ha,hb,h₁₂,h₂₃,h₃₄,h₄₁,hs₂,he₂,he₃,he₄,hL₃,hL₄,
-    hu₁,hu₂,hu₃,hu₄,hu₅⟩ := color_bad_path a b (outside 1) (outside 2) second _ _ _ hu
+    hu₁,hu₂,hu₃,hu₄,hu₅⟩ := Yi2 a b (outside 1) (outside 2) second _ _ _ hu
   let col : Fin 3 → Fin 3 := ![s₂,v₄,v₃]
   have zero_one (h : other 0 = .inl 1) : s₂ ≠ v₄ := by simpa [second,h] using he₂
   have zero_two (h : other 0 = .inl 2) : s₂ ≠ v₃ := by simpa [second,h] using he₂
@@ -1012,17 +1012,17 @@ theorem update_bad_path (G : SimpleGraph E) (spokes : Fin 3 ↪ E) (initial : E 
       change v₃ ≠ c
       simpa [outside,h] using he₄
 
-def SquareDone (boundary : Fin 4 → Fin 3) (low : Fin 4 → Fin 3) : Prop :=
-  ∃ vertex edge, SquareCompatible boundary vertex (fun i => (low i).castLE (by decide)) edge
+def Zq3 (boundary : Fin 4 → Fin 3) (low : Fin 4 → Fin 3) : Prop :=
+  ∃ vertex edge, Zk5 boundary vertex (fun i => (low i).castLE (by decide)) edge
 
-theorem update_square (G : SimpleGraph E) (spokes : Fin 4 ↪ E) (initial : E → Fin 3)
-    (valid : ProperLabels G initial)
+theorem Yj8 (G : SimpleGraph E) (spokes : Fin 4 ↪ E) (initial : E → Fin 3)
+    (valid : Zb6 G initial)
     (opposite : ∀ i e, G.Adj (spokes i) e → e = spokes (i+2))
     (boundary : Fin 4 → Fin 3) (h₀₂ : boundary 0 ≠ boundary 2) (h₁₃ : boundary 1 ≠ boundary 3) :
-    ∃ f, ProperLabels G f ∧ SquareDone boundary (f ∘ spokes) ∧
+    ∃ f, Zb6 G f ∧ Zq3 boundary (f ∘ spokes) ∧
       ∀ e, e ∉ Set.range spokes → f e = initial e := by
   classical
-  obtain ⟨vertex,sp,edge,sq⟩ := color_exceptional_square boundary h₀₂ h₁₃
+  obtain ⟨vertex,sp,edge,sq⟩ := Zt6 boundary h₀₂ h₁₃
   let values (i : Fin 4) : Fin 3 := ⟨(sp i).val,(sq i).2.1⟩
   let f (e : E) : Fin 3 := if h : e ∈ Set.range spokes then values h.choose else initial e
   have hin (i : Fin 4) : f (spokes i) = values i := by
@@ -1057,16 +1057,16 @@ open SimpleGraph
 
 variable {E K J : Type*}
 
-theorem update_components_outside [Fintype K] (G : SimpleGraph E)
+theorem Zl9 [Fintype K] (G : SimpleGraph E)
     (spokes : K → Set E) (separate : Pairwise fun j k => Disjoint (spokes j) (spokes k))
     (goal : K → (E → Fin 3) → Prop)
     (locality : ∀ k f g, Set.EqOn f g (spokes k) → goal k f → goal k g)
-    (step : ∀ k c, ProperLabels G c → ∃ f, ProperLabels G f ∧ goal k f ∧
+    (step : ∀ k c, Zb6 G c → ∃ f, Zb6 G f ∧ goal k f ∧
       ∀ e, e ∉ spokes k → f e = c e)
-    (initial : E → Fin 3) (valid : ProperLabels G initial) :
-    ∃ f, ProperLabels G f ∧ (∀ k, goal k f) ∧ ∀ e, (∀ k, e ∉ spokes k) → f e = initial e := by
+    (initial : E → Fin 3) (valid : Zb6 G initial) :
+    ∃ f, Zb6 G f ∧ (∀ k, goal k f) ∧ ∀ e, (∀ k, e ∉ spokes k) → f e = initial e := by
   classical
-  suffices aux : ∀ S : Finset K, ∃ f, ProperLabels G f ∧ (∀ k ∈ S, goal k f) ∧
+  suffices aux : ∀ S : Finset K, ∃ f, Zb6 G f ∧ (∀ k ∈ S, goal k f) ∧
       ∀ e, (∀ k ∈ S, e ∉ spokes k) → f e = initial e by
     obtain ⟨f,hf,h,out⟩ := aux Finset.univ
     exact ⟨f,hf,fun k => h k (Finset.mem_univ _),fun e he => out e (fun k _ => he k)⟩
@@ -1088,94 +1088,94 @@ theorem update_components_outside [Fintype K] (G : SimpleGraph E)
       exact (unchanged e (he k (Finset.mem_insert_self _ _))).trans
         (hold e (fun j hj => he j (Finset.mem_insert_of_mem hj)))
 
-def BadLowerDone (a b : Fin 3) (spoke : Fin 3 → Fin 3) : Prop :=
+def Zs6 (a b : Fin 3) (spoke : Fin 3 → Fin 3) : Prop :=
   ∃ v₁ v₂ v₃ v₄ lower₃₄ : Fin 3,
     v₁ ≠ a ∧ v₁ ≠ b ∧ v₁ ≠ v₂ ∧ v₂ ≠ v₃ ∧ v₃ ≠ v₄ ∧ v₄ ≠ v₁ ∧
     spoke 0 ≠ v₂ ∧ spoke 1 = v₄ ∧ spoke 2 = v₃ ∧ lower₃₄ ≠ v₃ ∧ lower₃₄ ≠ v₄
 
-theorem finish_bad_path {a b : Fin 3} {spoke : Fin 3 → Fin 3} (h : BadLowerDone a b spoke)
-    (upper : Fin 3 → Fin 3) (hs : upper 0 ≠ upper 2) : BadPathDone a b upper spoke := by
+theorem Yg2 {a b : Fin 3} {spoke : Fin 3 → Fin 3} (h : Zs6 a b spoke)
+    (upper : Fin 3 → Fin 3) (hs : upper 0 ≠ upper 2) : Zq7 a b upper spoke := by
   obtain ⟨v₁,v₂,v₃,v₄,l,ha,hb,h₁₂,h₂₃,h₃₄,h₄₁,h₂,h₃,h₄,hl₃,hl₄⟩ := h
-  obtain ⟨u₁,u₂,hu₁,hu₂,hu₃,hu₄,hu₅⟩ := color_upper_seam _ (upper 1) _ hs
+  obtain ⟨u₁,u₂,hu₁,hu₂,hu₃,hu₄,hu₅⟩ := Zp1 _ (upper 1) _ hs
   exact ⟨v₁,v₂,v₃,v₄,l,u₁,u₂,ha,hb,h₁₂,h₂₃,h₃₄,h₄₁,h₂,h₃,h₄,hl₃,hl₄,hu₁,hu₂,hu₃,hu₄,hu₅⟩
 
-theorem update_bad_lower (G : SimpleGraph E) (spokes : Fin 3 ↪ E) (c : E → Fin 3)
-    (valid : ProperLabels G c) (unique : ∀ i x y, G.Adj (spokes i) x → G.Adj (spokes i) y → x = y)
-    (a b : Fin 3) : ∃ f, ProperLabels G f ∧ BadLowerDone a b (f ∘ spokes) ∧
+theorem Yf1 (G : SimpleGraph E) (spokes : Fin 3 ↪ E) (c : E → Fin 3)
+    (valid : Zb6 G c) (unique : ∀ i x y, G.Adj (spokes i) x → G.Adj (spokes i) y → x = y)
+    (a b : Fin 3) : ∃ f, Zb6 G f ∧ Zs6 a b (f ∘ spokes) ∧
       ∀ e, e ∉ Set.range spokes → f e = c e := by
-  obtain ⟨f,ok,h,hold⟩ := update_bad_path G spokes c valid unique a b id (by decide)
+  obtain ⟨f,ok,h,hold⟩ := Yg1 G spokes c valid unique a b id (by decide)
   obtain ⟨v₁,v₂,v₃,v₄,l,_,_,ha,hb,h₁₂,h₂₃,h₃₄,h₄₁,h₂,h₃,h₄,hl₃,hl₄,_⟩ := h
   exact ⟨f,ok,⟨v₁,v₂,v₃,v₄,l,ha,hb,h₁₂,h₂₃,h₃₄,h₄₁,h₂,h₃,h₄,hl₃,hl₄⟩,hold⟩
 
-inductive OpenException (E : Type*) where
+inductive Zc6 (E : Type*) where
   | odd (t : ℕ) (positive : 0 < t) (spoke : Option (Fin (2*t)) ↪ E) (upper : Option (Fin (2*t)) → E)
   | badPath (spoke : Fin 3 ↪ E) (upper : Fin 3 → E) (a b : E)
 
-namespace OpenException
+namespace Zc6
 
-def spokes : OpenException E → Set E
+def spokes : Zc6 E → Set E
   | .odd _ _ s _ => Set.range s
   | .badPath s _ _ _ => Set.range s
 
-def valid (G : SimpleGraph E) : OpenException E → Prop
+def valid (G : SimpleGraph E) : Zc6 E → Prop
   | .odd t ht s u =>
     (∀ i x y, G.Adj (s i) x → G.Adj (s i) y → x = y) ∧
       G.Adj (u (some ⟨2*t-1,by omega⟩)) (u (some ⟨0,by omega⟩))
   | .badPath s u _ _ => (∀ i x y, G.Adj (s i) x → G.Adj (s i) y → x = y) ∧ G.Adj (u 0) (u 2)
 
-def lower (initial f : E → Fin 3) : OpenException E → Prop
-  | .odd _ ht s _ => OddLowerDone ht (f ∘ s)
-  | .badPath s _ a b => BadLowerDone (initial a) (initial b) (f ∘ s)
+def lower (initial f : E → Fin 3) : Zc6 E → Prop
+  | .odd _ ht s _ => Zs4 ht (f ∘ s)
+  | .badPath s _ a b => Zs6 (initial a) (initial b) (f ∘ s)
 
-def complete (f : E → Fin 3) : OpenException E → Prop
+def complete (f : E → Fin 3) : Zc6 E → Prop
   | .odd _ ht s u => OddDone ht (f ∘ u) (f ∘ s)
-  | .badPath s u a b => BadPathDone (f a) (f b) (f ∘ u) (f ∘ s)
+  | .badPath s u a b => Zq7 (f a) (f b) (f ∘ u) (f ∘ s)
 
-def fixed : OpenException E → Set E
+def fixed : Zc6 E → Set E
   | .odd .. => ∅
   | .badPath _ _ a b => {a,b}
 
-theorem lower_local (P : OpenException E) (initial f g : E → Fin 3)
+theorem Yg3 (P : Zc6 E) (initial f g : E → Fin 3)
     (eq : Set.EqOn f g P.spokes) (done : P.lower initial f) : P.lower initial g := by
   cases P with
   | odd t ht s u =>
-    change OddLowerDone ht (g ∘ s)
+    change Zs4 ht (g ∘ s)
     rw [show g ∘ s = f ∘ s from funext (fun i => (eq ⟨i,rfl⟩).symm)]
     exact done
   | badPath s u a b =>
-    change BadLowerDone (initial a) (initial b) (g ∘ s)
+    change Zs6 (initial a) (initial b) (g ∘ s)
     rw [show g ∘ s = f ∘ s from funext (fun i => (eq ⟨i,rfl⟩).symm)]
     exact done
 
-theorem settle (P : OpenException E) (G : SimpleGraph E) (ok : P.valid G) (initial c : E → Fin 3)
-    (hc : ProperLabels G c) : ∃ f, ProperLabels G f ∧ P.lower initial f ∧
+theorem settle (P : Zc6 E) (G : SimpleGraph E) (ok : P.valid G) (initial c : E → Fin 3)
+    (hc : Zb6 G c) : ∃ f, Zb6 G f ∧ P.lower initial f ∧
       ∀ e, e ∉ P.spokes → f e = c e := by
   cases P with
-  | odd t ht s u => exact update_odd_cycle ht G s c hc ok.1
-  | badPath s u a b => exact update_bad_lower G s c hc ok.1 (initial a) (initial b)
+  | odd t ht s u => exact Yf0 ht G s c hc ok.1
+  | badPath s u a b => exact Yf1 G s c hc ok.1 (initial a) (initial b)
 
-theorem finish (P : OpenException E) (G : SimpleGraph E) (ok : P.valid G) (initial f : E → Fin 3)
-    (hf : ProperLabels G f) (done : P.lower initial f) (fixedEq : Set.EqOn f initial P.fixed) :
+theorem finish (P : Zc6 E) (G : SimpleGraph E) (ok : P.valid G) (initial f : E → Fin 3)
+    (hf : Zb6 G f) (done : P.lower initial f) (fixedEq : Set.EqOn f initial P.fixed) :
     P.complete f := by
   cases P with
-  | odd t ht s u => exact finish_odd ht (f ∘ u) _ (hf _ _ ok.2) done
+  | odd t ht s u => exact Yp4 ht (f ∘ u) _ (hf _ _ ok.2) done
   | badPath s u a b =>
     have ea := fixedEq (show a ∈ fixed (.badPath s u a b) by simp [fixed])
     have eb := fixedEq (show b ∈ fixed (.badPath s u a b) by simp [fixed])
-    change BadPathDone (f a) (f b) (f ∘ u) (f ∘ s)
+    change Zq7 (f a) (f b) (f ∘ u) (f ∘ s)
     rw [ea,eb]
-    exact finish_bad_path done _ (hf _ _ ok.2)
+    exact Yg2 done _ (hf _ _ ok.2)
 
-end OpenException
+end Zc6
 
-structure SquareSpokePatch (E : Type*) where
+structure Zj0 (E : Type*) where
   spoke : Fin 4 ↪ E
   upper : Fin 4 → E
 
 /- The local recolorings can be applied in succession once their affected spokes and
 conflict neighborhoods satisfy the separation conditions. -/
-theorem patch_all [Fintype K] [Fintype J] (G : SimpleGraph E)
-    (P : K → OpenException E) (Q : J → SquareSpokePatch E)
+theorem Yq2 [Fintype K] [Fintype J] (G : SimpleGraph E)
+    (P : K → Zc6 E) (Q : J → Zj0 E)
     (openValid : ∀ k, (P k).valid G)
     (squareOpposite : ∀ j i e, G.Adj ((Q j).spoke i) e → e = (Q j).spoke (i+2))
     (squareApart : ∀ j, G.Adj ((Q j).upper 0) ((Q j).upper 2) ∧ G.Adj ((Q j).upper 1) ((Q j).upper 3))
@@ -1185,22 +1185,22 @@ theorem patch_all [Fintype K] [Fintype J] (G : SimpleGraph E)
     (badFixedP : ∀ i j, Disjoint (P i).fixed (P j).spokes)
     (badFixedQ : ∀ i j, Disjoint (P i).fixed (Set.range (Q j).spoke))
     (squareUpper : ∀ i j, Disjoint (Set.range (Q i).upper) (Set.range (Q j).spoke))
-    (initial : E → Fin 3) (valid : ProperLabels G initial) :
-    ∃ f, ProperLabels G f ∧ (∀ k, (P k).complete f) ∧
-      (∀ j, SquareDone (f ∘ (Q j).upper) (f ∘ (Q j).spoke)) ∧
+    (initial : E → Fin 3) (valid : Zb6 G initial) :
+    ∃ f, Zb6 G f ∧ (∀ k, (P k).complete f) ∧
+      (∀ j, Zq3 (f ∘ (Q j).upper) (f ∘ (Q j).spoke)) ∧
       ∀ e, (∀ k, e ∉ (P k).spokes) → (∀ j, e ∉ Set.range (Q j).spoke) → f e = initial e := by
-  obtain ⟨c,hc,lower,oldP⟩ := update_components_outside G (fun k => (P k).spokes) pDisj
-    (fun k f => (P k).lower initial f) (fun k => (P k).lower_local initial)
+  obtain ⟨c,hc,lower,oldP⟩ := Zl9 G (fun k => (P k).spokes) pDisj
+    (fun k f => (P k).lower initial f) (fun k => (P k).Yg3 initial)
     (fun k => (P k).settle G (openValid k) initial) initial valid
-  obtain ⟨f,hf,squares,oldQ⟩ := update_components_outside G (fun j => Set.range (Q j).spoke) qDisj
-    (fun j f => SquareDone (c ∘ (Q j).upper) (f ∘ (Q j).spoke)) (fun j f g eq done => by
+  obtain ⟨f,hf,squares,oldQ⟩ := Zl9 G (fun j => Set.range (Q j).spoke) qDisj
+    (fun j f => Zq3 (c ∘ (Q j).upper) (f ∘ (Q j).spoke)) (fun j f g eq done => by
       rwa [show g ∘ (Q j).spoke = f ∘ (Q j).spoke from funext (fun i => (eq ⟨i,rfl⟩).symm)])
-    (fun j g hg => update_square G (Q j).spoke g hg (squareOpposite j) (c ∘ (Q j).upper)
+    (fun j g hg => Yj8 G (Q j).spoke g hg (squareOpposite j) (c ∘ (Q j).upper)
       (hc _ _ (squareApart j).1) (hc _ _ (squareApart j).2)) c hc
   refine ⟨f,hf,?_,?_,fun e hp hq => (oldQ e hq).trans (oldP e hp)⟩
   · intro i
     apply (P i).finish G (openValid i) initial f hf
-    · apply (P i).lower_local initial c f _ (lower i)
+    · apply (P i).Yg3 initial c f _ (lower i)
       exact fun e he => (oldQ e (fun j => Set.disjoint_left.mp (pqDisj i j) he)).symm
     · intro e he
       exact (oldQ e (fun j => Set.disjoint_left.mp (badFixedQ i j) he)).trans
@@ -1221,17 +1221,17 @@ open Subdivision
 
 variable {V E K : Type*}
 
-structure CellColors (V E : Type*) where
+structure Zt7 (V E : Type*) where
   vertex : V → Fin 3
   edge : E → Bool × Fin 3
 
-def cellLayer (part : E → EdgePart) (P : CellColors V E) (e : E) : Option Bool :=
+def Zh3 (part : E → Zb1) (P : Zt7 V E) (e : E) : Option Bool :=
   match part e with
   | .matching => none
   | .factor b => some b
   | .exceptional => some (P.edge e).1
 
-def cellEdge (part : E → EdgePart) (shared : E → Fin 3) (P : CellColors V E) (e : E) : Fin 3 :=
+def Zl2 (part : E → Zb1) (shared : E → Fin 3) (P : Zt7 V E) (e : E) : Fin 3 :=
   if part e = .exceptional then (P.edge e).2 else shared e
 
 end Kostochka.FiveRegular
@@ -1246,17 +1246,17 @@ open SimpleGraph Subdivision
 
 variable {V E K : Type*}
 
-def relativeColor (side : Bool) (layer : Option Bool) (c : Fin 3) : Fin 7 :=
-  layer.elim 6 (fun b => if b = side then patchLow c else patchHigh c)
+def Zh4 (side : Bool) (layer : Option Bool) (c : Fin 3) : Fin 7 :=
+  layer.elim 6 (fun b => if b = side then Zc9 c else Zd2 c)
 
 structure StarAt (D : Family V E) (v : V) (vertexColor : Fin 7) (edgeColor : E → Fin 7) where
   slots : Fin 5 → E
-  covers : ∀ e, FamilyIncident D v e → ∃ i, slots i = e
+  covers : ∀ e, Za0 D v e → ∃ i, slots i = e
   distinct : Function.Injective (Fin.cases vertexColor (edgeColor ∘ slots))
 
 theorem StarAt.edges {D : Family V E} {v} {c : Fin 7} {edge : E → Fin 7}
-    (S : StarAt D v c edge) {e f} (he : FamilyIncident D v e)
-    (hf : FamilyIncident D v f) (hn : e ≠ f) : edge e ≠ edge f := by
+    (S : StarAt D v c edge) {e f} (he : Za0 D v e)
+    (hf : Za0 D v f) (hn : e ≠ f) : edge e ≠ edge f := by
   obtain ⟨i,rfl⟩ := S.covers e he
   obtain ⟨j,rfl⟩ := S.covers f hf
   intro eq
@@ -1264,63 +1264,63 @@ theorem StarAt.edges {D : Family V E} {v} {c : Fin 7} {edge : E → Fin 7}
   exact hn (congrArg S.slots (Fin.succ_inj.mp hit))
 
 theorem StarAt.incidence {D : Family V E} {v} {c : Fin 7} {edge : E → Fin 7}
-    (S : StarAt D v c edge) {e} (he : FamilyIncident D v e) : c ≠ edge e := by
+    (S : StarAt D v c edge) {e} (he : Za0 D v e) : c ≠ edge e := by
   obtain ⟨i,rfl⟩ := S.covers e he
   intro eq
   have hit : (0 : Fin 6) = i.succ := S.distinct
     (by simpa only [Fin.cases_zero,Fin.cases_succ,Function.comp_apply] using eq)
   exact Fin.succ_ne_zero i hit.symm
 
-structure RegionStars (D : Family V E) (side : V → Bool) (part : E → EdgePart)
+structure Yg4 (D : Family V E) (side : V → Bool) (part : E → Zb1)
     (region : V → Option K) (shared : E → Fin 3) where
-  cell : K → CellColors V E
+  cell : K → Zt7 V E
   neighboring : ∀ k e, side (D.left e) = side (D.right e) → region (D.left e) = some k →
     (cell k).vertex (D.left e) ≠ (cell k).vertex (D.right e)
-  stars : ∀ k v, region v = some k → Nonempty (StarAt D v (patchLow ((cell k).vertex v))
-    (fun e => relativeColor (side v) (cellLayer part (cell k) e) (cellEdge part shared (cell k) e)))
+  stars : ∀ k v, region v = some k → Nonempty (StarAt D v (Zc9 ((cell k).vertex v))
+    (fun e => Zh4 (side v) (Zh3 part (cell k) e) (Zl2 part shared (cell k) e)))
 
-structure GluedLayers (D : Family V E) (side : V → Bool) (part : E → EdgePart) where
+structure Zv1 (D : Family V E) (side : V → Bool) (part : E → Zb1) where
   layer : E → Option Bool
-  colors : CompletedLayers D side layer
+  colors : Zq6 D side layer
   matching : ∀ e, layer e = none ↔ part e = .matching
   factor : ∀ e b, part e = .factor b → layer e = some b
 
-theorem layers_of_region_stars (D : Family V E) (side : V → Bool) (part : E → EdgePart)
+theorem Zx0 (D : Family V E) (side : V → Bool) (part : E → Zb1)
     (region : V → Option K) (outside : V → Fin 3) (shared : E → Fin 3)
-    (R : RegionStars D side part region shared)
+    (R : Yg4 D side part region shared)
     (closed : ∀ e, side (D.left e) = side (D.right e) → region (D.left e) = region (D.right e))
     (exc : ∀ e, part e = .exceptional → ∃ k, region (D.left e) = some k ∧ region (D.right e) = some k)
     (oldVertex : ∀ e, side (D.left e) = side (D.right e) → region (D.left e) = none →
       outside (D.left e) ≠ outside (D.right e))
     (oldEdge : ∀ b e f, part e = .factor b → part f = .factor b → e ≠ f →
-      FamilyMeet D e f → shared e ≠ shared f)
+      Zg2 D e f → shared e ≠ shared f)
     (oldInc : ∀ v e, region v = none → part e = .factor (side v) →
-      FamilyIncident D v e → outside v ≠ shared e) : Nonempty (GluedLayers D side part) := by
+      Za0 D v e → outside v ≠ shared e) : Nonempty (Zv1 D side part) := by
   classical
-  let atV (v : V) : CellColors V E :=
+  let atV (v : V) : Zt7 V E :=
     (region v).elim ⟨fun _ => 0,fun _ => (false,0)⟩ R.cell
   let vertex (v : V) := (region v).elim (outside v) (fun k => (R.cell k).vertex v)
-  let layer e := cellLayer part (atV (D.left e)) e
-  let edge e := cellEdge part shared (atV (D.left e)) e
-  have agree {v e} (h : FamilyIncident D v e) (ex : part e = .exceptional) :
+  let layer e := Zh3 part (atV (D.left e)) e
+  let edge e := Zl2 part shared (atV (D.left e)) e
+  have agree {v e} (h : Za0 D v e) (ex : part e = .exceptional) :
       region v = region (D.left e) := by
     obtain ⟨k,hl,hr⟩ := exc e ex
     exact h.elim (congrArg region) (fun eq => (congrArg region eq).trans (hr.trans hl.symm))
-  have localEdge {v e k} (h : FamilyIncident D v e) (reg : region v = some k) :
-      layer e = cellLayer part (R.cell k) e ∧ edge e = cellEdge part shared (R.cell k) e := by
+  have localEdge {v e k} (h : Za0 D v e) (reg : region v = some k) :
+      layer e = Zh3 part (R.cell k) e ∧ edge e = Zl2 part shared (R.cell k) e := by
     cases hp : part e with
-    | matching => simp [layer,edge,cellLayer,cellEdge,hp]
-    | factor b => simp [layer,edge,cellLayer,cellEdge,hp]
+    | matching => simp [layer,edge,Zh3,Zl2,hp]
+    | factor b => simp [layer,edge,Zh3,Zl2,hp]
     | exceptional => simp [layer,edge,atV,(agree h hp).symm.trans reg]
-  have old {v e b} (h : FamilyIncident D v e) (reg : region v = none) (le : layer e = some b) :
+  have old {v e b} (h : Za0 D v e) (reg : region v = none) (le : layer e = some b) :
       part e = .factor b ∧ edge e = shared e := by
     cases hp : part e with
-    | matching => simp [layer,cellLayer,hp] at le
+    | matching => simp [layer,Zh3,hp] at le
     | exceptional =>
       obtain ⟨k,hl,hr⟩ := exc e hp
       rw [← agree h hp,reg] at hl
       contradiction
-    | factor j => simpa [layer,cellLayer,edge,cellEdge,hp] using le
+    | factor j => simpa [layer,Zh3,edge,Zl2,hp] using le
   refine ⟨⟨layer,⟨vertex,edge,?_,?_,?_⟩,?_,?_⟩⟩
   · intro e hs
     have hr := closed e hs
@@ -1352,11 +1352,11 @@ theorem layers_of_region_stars (D : Family V E) (side : V → Bool) (part : E �
       intro eq
       apply S.incidence ve
       rw [← a.1,← a.2,he]
-      simpa [vertex,reg,relativeColor] using congrArg patchLow eq
+      simpa [vertex,reg,Zh4] using congrArg Zc9 eq
   · intro e
-    cases hp : part e <;> simp [layer,cellLayer,hp]
+    cases hp : part e <;> simp [layer,Zh3,hp]
   · intro e b hp
-    simp [layer,cellLayer,hp]
+    simp [layer,Zh3,hp]
 
 end Kostochka.FiveRegular
 
@@ -1372,17 +1372,17 @@ section Eulerian
 
 variable {W : Type*}
 
-private lemma countP_edges_eq_card_filter [DecidableEq W] {H : SimpleGraph W} {u v : W}
+private lemma Zh9 [DecidableEq W] {H : SimpleGraph W} {u v : W}
     {p : H.Walk u v} (hp : p.IsTrail) (x : W) :
     p.edges.countP (fun e => x ∈ e) = (hp.edgesFinset.filter (fun e => x ∈ e)).card := by
   rw [← Multiset.coe_countP, Multiset.countP_eq_card_filter]
   rfl
 
-private lemma degree_deleteEdges_walk_add_countP [Fintype W] [DecidableEq W] {H : SimpleGraph W}
+private lemma Zi8 [Fintype W] [DecidableEq W] {H : SimpleGraph W}
     [DecidableRel H.Adj] {u v : W} {p : H.Walk u v}
     [DecidableRel (H.deleteEdges p.edgeSet).Adj] (hp : p.IsTrail) (x : W) :
     (H.deleteEdges p.edgeSet).degree x + p.edges.countP (fun e => x ∈ e) = H.degree x := by
-  rw [countP_edges_eq_card_filter hp x, ← card_incidenceFinset_eq_degree,
+  rw [Zh9 hp x, ← card_incidenceFinset_eq_degree,
     ← card_incidenceFinset_eq_degree]
   have h1 : (H.deleteEdges p.edgeSet).incidenceFinset x =
       (H.incidenceFinset x).filter (fun e => e ∉ hp.edgesFinset) := by
@@ -1399,7 +1399,7 @@ private lemma degree_deleteEdges_walk_add_countP [Fintype W] [DecidableEq W] {H 
   rw [h1, h2, add_comm]
   exact Finset.card_filter_add_card_filter_not (fun e => e ∈ hp.edgesFinset)
 
-private lemma exists_nonempty_closed_isTrail_of_even_degree [Fintype W] [DecidableEq W]
+private lemma Zk2 [Fintype W] [DecidableEq W]
     {H : SimpleGraph W} [DecidableRel H.Adj]
     (heven : ∀ x : W, Even (H.degree x)) {w : W} (hw : 0 < H.degree w) :
     ∃ c : H.Walk w w, c.IsTrail ∧ 0 < c.length := by
@@ -1425,7 +1425,7 @@ private lemma exists_nonempty_closed_isTrail_of_even_degree [Fintype W] [Decidab
       rw [ht.even_countP_edges_iff z]
       intro h
       exact (h hne').2 rfl
-    have hdeg_eq := degree_deleteEdges_walk_add_countP ht z
+    have hdeg_eq := Zi8 ht z
     have hdel_pos : 0 < (H.deleteEdges t.edgeSet).degree z := by
       by_contra hzero
       have h0 : (H.deleteEdges t.edgeSet).degree z = 0 := Nat.eq_zero_of_not_pos hzero
@@ -1445,7 +1445,7 @@ private lemma exists_nonempty_closed_isTrail_of_even_degree [Fintype W] [Decidab
   subst hzw
   exact ⟨t, ht, ht_pos⟩
 
-theorem exists_closed_isEulerian [Fintype W] [DecidableEq W] (H : SimpleGraph W)
+theorem Zt8 [Fintype W] [DecidableEq W] (H : SimpleGraph W)
     [DecidableRel H.Adj] (hconn : H.Connected) (heven : ∀ x : W, Even (H.degree x)) :
     ∃ (r : W) (p : H.Walk r r), p.IsEulerian := by
   classical
@@ -1461,7 +1461,7 @@ theorem exists_closed_isEulerian [Fintype W] [DecidableEq W] (H : SimpleGraph W)
   let H' : SimpleGraph W := H.deleteEdges p.edgeSet
   have heven' : ∀ x : W, Even (H'.degree x) := by
     intro x
-    have hsum := degree_deleteEdges_walk_add_countP hp x
+    have hsum := Zi8 hp x
     have hp_even : Even (p.edges.countP (fun e => x ∈ e)) :=
       (hp.even_countP_edges_iff x).mpr fun hne => (hne rfl).elim
     have hadd : Even (H'.degree x + p.edges.countP (fun e => x ∈ e)) := hsum ▸ heven x
@@ -1486,7 +1486,7 @@ theorem exists_closed_isEulerian [Fintype W] [DecidableEq W] (H : SimpleGraph W)
           exact ⟨d.adj, hd_notmem⟩
         exact ⟨d.fst, hd_fst, hd_adj'.degree_pos_left⟩
   obtain ⟨w, hw_supp, hw_pos⟩ := hex_w
-  obtain ⟨c, hc_trail, hc_pos⟩ := exists_nonempty_closed_isTrail_of_even_degree heven' hw_pos
+  obtain ⟨c, hc_trail, hc_pos⟩ := Zk2 heven' hw_pos
   let cH : H.Walk w w := c.mapLe (H.deleteEdges_le p.edgeSet)
   let p' : H.Walk w w := p.rotate w hw_supp
   have hcH_edges : cH.edges = c.edges := Walk.edges_mapLe_eq_edges _ _
@@ -1525,30 +1525,30 @@ variable {W : Type*}
 
 mutual
 
-def evenEdges {H : SimpleGraph W} : ∀ {u v : W}, H.Walk u v → List (Sym2 W)
+def Zi0 {H : SimpleGraph W} : ∀ {u v : W}, H.Walk u v → List (Sym2 W)
   | _, _, .nil => []
-  | a, _, .cons (v := b) _ q => s(a, b) :: oddEdges q
+  | a, _, .cons (v := b) _ q => s(a, b) :: Zk3 q
 
-def oddEdges {H : SimpleGraph W} : ∀ {u v : W}, H.Walk u v → List (Sym2 W)
+def Zk3 {H : SimpleGraph W} : ∀ {u v : W}, H.Walk u v → List (Sym2 W)
   | _, _, .nil => []
-  | _, _, .cons _ q => evenEdges q
+  | _, _, .cons _ q => Zi0 q
 end
 
-private lemma perm_evenEdges_append_oddEdges {H : SimpleGraph W} {u v : W} (w : H.Walk u v) :
-    (evenEdges w ++ oddEdges w).Perm w.edges := by
+private lemma Zo3 {H : SimpleGraph W} {u v : W} (w : H.Walk u v) :
+    (Zi0 w ++ Zk3 w).Perm w.edges := by
   induction w with
-  | nil => simp [evenEdges, oddEdges]
+  | nil => simp [Zi0, Zk3]
   | cons h q ih =>
-    simp only [evenEdges, oddEdges, Walk.edges_cons, List.cons_append]
+    simp only [Zi0, Zk3, Walk.edges_cons, List.cons_append]
     exact (List.perm_append_comm.trans ih).cons _
 
-private lemma countP_evenEdges_sub_oddEdges [DecidableEq W] {H : SimpleGraph W} {u v : W}
+private lemma Zp2 [DecidableEq W] {H : SimpleGraph W} {u v : W}
     (w : H.Walk u v) (x : W) :
-    ((evenEdges w).countP (fun e => x ∈ e) : ℤ) - ((oddEdges w).countP (fun e => x ∈ e) : ℤ) =
+    ((Zi0 w).countP (fun e => x ∈ e) : ℤ) - ((Zk3 w).countP (fun e => x ∈ e) : ℤ) =
       (if x = u then 1 else 0) + (-1 : ℤ) ^ w.length * (if x = v then -1 else 0) := by
   induction w with
   | nil =>
-    simp only [evenEdges, oddEdges, List.countP_nil, Nat.cast_zero, sub_self, Walk.length_nil,
+    simp only [Zi0, Zk3, List.countP_nil, Nat.cast_zero, sub_self, Walk.length_nil,
       pow_zero, one_mul]
     split_ifs <;> ring
   | @cons a b c h q ih =>
@@ -1560,48 +1560,48 @@ private lemma countP_evenEdges_sub_oddEdges [DecidableEq W] {H : SimpleGraph W} 
       · simp [Sym2.mem_iff, hxa, hab]
       · simp [Sym2.mem_iff, hxb, hab.symm]
       · simp [Sym2.mem_iff, hxa, hxb]
-    simp only [evenEdges, oddEdges, List.countP_cons, Walk.length_cons, pow_succ']
+    simp only [Zi0, Zk3, List.countP_cons, Walk.length_cons, pow_succ']
     have hstep :
-        (((oddEdges q).countP (fun e => x ∈ e) + (if decide (x ∈ s(a, b)) then 1 else 0) : ℕ) : ℤ) =
-        ((oddEdges q).countP (fun e => x ∈ e) : ℤ) + ((decide (x ∈ s(a, b))).toNat : ℤ) := by
+        (((Zk3 q).countP (fun e => x ∈ e) + (if decide (x ∈ s(a, b)) then 1 else 0) : ℕ) : ℤ) =
+        ((Zk3 q).countP (fun e => x ∈ e) : ℤ) + ((decide (x ∈ s(a, b))).toNat : ℤ) := by
       cases decide (x ∈ s(a, b)) <;> simp
     rw [hstep, hmem]
     linarith
 
-private lemma countP_evenEdges_eq_oddEdges [DecidableEq W] {H : SimpleGraph W} {r : W}
+private lemma Zh5 [DecidableEq W] {H : SimpleGraph W} {r : W}
     (p : H.Walk r r) (hlen : Even p.length) (x : W) :
-    (evenEdges p).countP (fun e => x ∈ e) = (oddEdges p).countP (fun e => x ∈ e) := by
-  have h := countP_evenEdges_sub_oddEdges p x
+    (Zi0 p).countP (fun e => x ∈ e) = (Zk3 p).countP (fun e => x ∈ e) := by
+  have h := Zp2 p x
   rw [hlen.neg_one_pow, one_mul] at h
-  have hzero : ((evenEdges p).countP (fun e => x ∈ e) : ℤ) -
-      ((oddEdges p).countP (fun e => x ∈ e) : ℤ) = 0 := by
+  have hzero : ((Zi0 p).countP (fun e => x ∈ e) : ℤ) -
+      ((Zk3 p).countP (fun e => x ∈ e) : ℤ) = 0 := by
     rw [h]
     split_ifs <;> ring
   omega
 
-private def graphOfEdgeList {H : SimpleGraph W} (L : List (Sym2 W))
+private def Zg5 {H : SimpleGraph W} (L : List (Sym2 W))
     (hL : ∀ e ∈ L, e ∈ H.edgeSet) : SimpleGraph W where
   Adj x y := s(x, y) ∈ L
   symm := ⟨fun _ _ h => by rwa [Sym2.eq_swap]⟩
   loopless := ⟨fun x h => H.loopless.irrefl x (hL s(x, x) h)⟩
 
 private instance decRelGraphOfEdgeList [DecidableEq W] {H : SimpleGraph W} (L : List (Sym2 W))
-    (hL : ∀ e ∈ L, e ∈ H.edgeSet) : DecidableRel (graphOfEdgeList L hL).Adj :=
+    (hL : ∀ e ∈ L, e ∈ H.edgeSet) : DecidableRel (Zg5 L hL).Adj :=
   fun x y => inferInstanceAs (Decidable (s(x, y) ∈ L))
 
-private lemma degree_graphOfEdgeList [Fintype W] [DecidableEq W] {H : SimpleGraph W}
+private lemma Zc0 [Fintype W] [DecidableEq W] {H : SimpleGraph W}
     (L : List (Sym2 W)) (hL : ∀ e ∈ L, e ∈ H.edgeSet) (hnodup : L.Nodup) (x : W) :
-    (graphOfEdgeList L hL).degree x = L.countP (fun e => x ∈ e) := by
+    (Zg5 L hL).degree x = L.countP (fun e => x ∈ e) := by
   rw [← card_incidenceFinset_eq_degree]
-  have hinc : (graphOfEdgeList L hL).incidenceFinset x = (L.filter (fun e => x ∈ e)).toFinset := by
+  have hinc : (Zg5 L hL).incidenceFinset x = (L.filter (fun e => x ∈ e)).toFinset := by
     ext e
     rw [mem_incidenceFinset, List.mem_toFinset, List.mem_filter]
     induction e using Sym2.ind with
     | _ a b =>
-      simp [incidenceSet, graphOfEdgeList]
+      simp [incidenceSet, Zg5]
   rw [hinc, List.toFinset_card_of_nodup (hnodup.filter _), List.countP_eq_length_filter]
 
-theorem exists_half_degree_partition_of_closed_isEulerian [Fintype W] [DecidableEq W]
+theorem Zi9 [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) [DecidableRel H.Adj] {r : W} (p : H.Walk r r)
     (hp : p.IsEulerian) (hlen : Even p.length) :
     ∃ (H₁ H₂ : SimpleGraph W) (_ : DecidableRel H₁.Adj) (_ : DecidableRel H₂.Adj),
@@ -1609,43 +1609,43 @@ theorem exists_half_degree_partition_of_closed_isEulerian [Fintype W] [Decidable
       (∀ x : W, H₁.degree x = H₂.degree x) ∧
       (∀ x : W, 2 * H₁.degree x = H.degree x) ∧
       (∀ x : W, 2 * H₂.degree x = H.degree x) := by
-  have hperm : (evenEdges p ++ oddEdges p).Perm p.edges := perm_evenEdges_append_oddEdges p
-  have hnodup_all : (evenEdges p ++ oddEdges p).Nodup := hperm.nodup_iff.mpr hp.isTrail.edges_nodup
+  have hperm : (Zi0 p ++ Zk3 p).Perm p.edges := Zo3 p
+  have hnodup_all : (Zi0 p ++ Zk3 p).Nodup := hperm.nodup_iff.mpr hp.isTrail.edges_nodup
   rw [List.nodup_append'] at hnodup_all
   obtain ⟨hnodup₁, hnodup₂, hdisj_list⟩ := hnodup_all
-  have hsub₁ : ∀ e ∈ evenEdges p, e ∈ H.edgeSet := fun e he =>
+  have hsub₁ : ∀ e ∈ Zi0 p, e ∈ H.edgeSet := fun e he =>
     p.edges_subset_edgeSet (hperm.mem_iff.mp (List.mem_append_left _ he))
-  have hsub₂ : ∀ e ∈ oddEdges p, e ∈ H.edgeSet := fun e he =>
+  have hsub₂ : ∀ e ∈ Zk3 p, e ∈ H.edgeSet := fun e he =>
     p.edges_subset_edgeSet (hperm.mem_iff.mp (List.mem_append_right _ he))
-  let H₁ := graphOfEdgeList (evenEdges p) hsub₁
-  let H₂ := graphOfEdgeList (oddEdges p) hsub₂
+  let H₁ := Zg5 (Zi0 p) hsub₁
+  let H₂ := Zg5 (Zk3 p) hsub₂
   refine ⟨H₁, H₂, inferInstance, inferInstance, ?_, ?_, ?_, ?_, ?_⟩
   · ext x y
-    simp only [sup_adj, H₁, H₂, graphOfEdgeList]
+    simp only [sup_adj, H₁, H₂, Zg5]
     rw [← List.mem_append, hperm.mem_iff, hp.mem_edges_iff, mem_edgeSet]
   · rw [disjoint_iff]
     ext x y
-    simp only [inf_adj, bot_adj, H₁, H₂, graphOfEdgeList, iff_false, not_and]
+    simp only [inf_adj, bot_adj, H₁, H₂, Zg5, iff_false, not_and]
     exact fun h1 h2 => hdisj_list h1 h2
   · intro x
-    rw [degree_graphOfEdgeList _ _ hnodup₁, degree_graphOfEdgeList _ _ hnodup₂]
-    exact countP_evenEdges_eq_oddEdges p hlen x
+    rw [Zc0 _ _ hnodup₁, Zc0 _ _ hnodup₂]
+    exact Zh5 p hlen x
   · intro x
     have hdeg_eq : H₁.degree x = H₂.degree x := by
-      rw [degree_graphOfEdgeList _ _ hnodup₁, degree_graphOfEdgeList _ _ hnodup₂]
-      exact countP_evenEdges_eq_oddEdges p hlen x
+      rw [Zc0 _ _ hnodup₁, Zc0 _ _ hnodup₂]
+      exact Zh5 p hlen x
     have hdeg_sum : H₁.degree x + H₂.degree x = H.degree x := by
-      rw [degree_graphOfEdgeList _ _ hnodup₁, degree_graphOfEdgeList _ _ hnodup₂,
-        ← List.countP_append, hperm.countP_eq, countP_edges_eq_card_filter hp.isTrail x,
+      rw [Zc0 _ _ hnodup₁, Zc0 _ _ hnodup₂,
+        ← List.countP_append, hperm.countP_eq, Zh9 hp.isTrail x,
         ← card_incidenceFinset_eq_degree, hp.edgesFinset_eq, H.incidenceFinset_eq_filter x]
     omega
   · intro x
     have hdeg_eq : H₁.degree x = H₂.degree x := by
-      rw [degree_graphOfEdgeList _ _ hnodup₁, degree_graphOfEdgeList _ _ hnodup₂]
-      exact countP_evenEdges_eq_oddEdges p hlen x
+      rw [Zc0 _ _ hnodup₁, Zc0 _ _ hnodup₂]
+      exact Zh5 p hlen x
     have hdeg_sum : H₁.degree x + H₂.degree x = H.degree x := by
-      rw [degree_graphOfEdgeList _ _ hnodup₁, degree_graphOfEdgeList _ _ hnodup₂,
-        ← List.countP_append, hperm.countP_eq, countP_edges_eq_card_filter hp.isTrail x,
+      rw [Zc0 _ _ hnodup₁, Zc0 _ _ hnodup₂,
+        ← List.countP_append, hperm.countP_eq, Zh9 hp.isTrail x,
         ← card_incidenceFinset_eq_degree, hp.edgesFinset_eq, H.incidenceFinset_eq_filter x]
     omega
 
@@ -1673,23 +1673,23 @@ namespace Kostochka.FiveRegular.Subdivision
 
 open SimpleGraph
 
-theorem exists_balanced {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
-    (D : Family V E) (connected : ∀ v w, Relation.ReflTransGen (Joined D) v w)
-    (degrees : ∀ v, Even (coloredDegree D (fun _ => true) v true)) (edges : Even (Fintype.card E)) :
-    ∃ color : E → Bool, ∀ v, coloredDegree D color v true = coloredDegree D color v false := by
+theorem Yg5 {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (D : Family V E) (Zm0 : ∀ v w, Relation.ReflTransGen (Joined D) v w)
+    (degrees : ∀ v, Even (Za1 D (fun _ => true) v true)) (edges : Even (Fintype.card E)) :
+    ∃ color : E → Bool, ∀ v, Za1 D color v true = Za1 D color v false := by
   cases isEmpty_or_nonempty V with
   | inl h => exact ⟨fun _ => false, fun v => (h.false v).elim⟩
   | inr h =>
-    have hconn : (graph D).Connected := ⟨preconnected D connected⟩
-    obtain ⟨_, p, hp⟩ := Kostochka.exists_closed_isEulerian (graph D) hconn (even_degrees D degrees)
+    have hconn : (graph D).Connected := ⟨Yl1 D Zm0⟩
+    obtain ⟨_, p, hp⟩ := Kostochka.Zt8 (graph D) hconn (Yl2 D degrees)
     have heven : Even p.length := by
       rw [Kostochka.IsEulerian.length_eq_card_edgeFinset hp]
-      rw [SimpleGraph.edgeFinset, Set.toFinset_card, card_edges]
+      rw [SimpleGraph.edgeFinset, Set.toFinset_card, Yp0]
       exact edges.mul_left _
     obtain ⟨H₁, H₂, _, _, cover, disj, eq, _, _⟩ :=
-      Kostochka.exists_half_degree_partition_of_closed_isEulerian (graph D) p hp heven
-    obtain ⟨f, hf⟩ := balanced_of_partition (graph D) H₁ H₂ cover disj eq
-    exact pullback_balanced D f hf
+      Kostochka.Zi9 (graph D) p hp heven
+    obtain ⟨f, hf⟩ := Zx7 (graph D) H₁ H₂ cover disj eq
+    exact Yd1 D f hf
 
 end Kostochka.FiveRegular.Subdivision
 
@@ -1715,7 +1715,7 @@ def aux (D : Family V E) (A : Family V S) (B : Family V T) : Family (Nodes V T) 
     | .inr (.inr (.inl t)) => .inr t
     | .inr (.inr (.inr t)) => .inl (B.right t)
 
-private theorem connected (D : Family V E) (A : Family V S) (B : Family V T)
+private theorem Zm0 (D : Family V E) (A : Family V S) (B : Family V T)
     (conn : ∀ x y, Relation.ReflTransGen (Joined D) x y) :
     ∀ x y, Relation.ReflTransGen (Joined (aux D A B)) x y := by
   have base (v w) : Relation.ReflTransGen (Joined (aux D A B)) (.inl v) (.inl w) := by
@@ -1737,24 +1737,24 @@ private theorem connected (D : Family V E) (A : Family V S) (B : Family V T)
 
 variable [DecidableEq V] [DecidableEq T] [Fintype E] [Fintype S] [Fintype T]
 
-def endCount (B : Family V T) (l r : T → Bool) (v : V) (b : Bool) : ℕ :=
+def Zj1 (B : Family V T) (l r : T → Bool) (v : V) (b : Bool) : ℕ :=
   (∑ t, if v = B.left t ∧ l t = b then 1 else 0) + (∑ t, if v = B.right t ∧ r t = b then 1 else 0)
 
 private theorem at_base (D : Family V E) (A : Family V S) (B : Family V T) (f : Edges E S T → Bool)
     (v : V) (b : Bool) :
-    coloredDegree (aux D A B) f (.inl v) b =
-      coloredDegree D (fun e => f (.inl e)) v b +
-      coloredDegree A (fun s => f (.inr (.inl s))) v b +
-      endCount B (fun t => f (.inr (.inr (.inl t)))) (fun t => f (.inr (.inr (.inr t)))) v b := by
-  simp only [coloredDegree,endCount,Fintype.sum_sum_type,aux,Sum.inl.injEq,reduceCtorEq,
+    Za1 (aux D A B) f (.inl v) b =
+      Za1 D (fun e => f (.inl e)) v b +
+      Za1 A (fun s => f (.inr (.inl s))) v b +
+      Zj1 B (fun t => f (.inr (.inr (.inl t)))) (fun t => f (.inr (.inr (.inr t)))) v b := by
+  simp only [Za1,Zj1,Fintype.sum_sum_type,aux,Sum.inl.injEq,reduceCtorEq,
     false_and,if_false,sum_const_zero]
   omega
 
 private theorem at_aux (D : Family V E) (A : Family V S) (B : Family V T) (f : Edges E S T → Bool)
-    (t : T) (b : Bool) : coloredDegree (aux D A B) f (.inr t) b =
+    (t : T) (b : Bool) : Za1 (aux D A B) f (.inr t) b =
     (if f (.inr (.inr (.inl t))) = b then 1 else 0) + (if f (.inr (.inr (.inr t))) = b then 1 else 0) := by
   classical
-  simp only [coloredDegree,Fintype.sum_sum_type,aux,Sum.inr.injEq,reduceCtorEq,false_and,if_false,sum_const_zero,
+  simp only [Za1,Fintype.sum_sum_type,aux,Sum.inr.injEq,reduceCtorEq,false_and,if_false,sum_const_zero,
     zero_add,add_zero]
   have term (func : T → Bool) : (∑ s, if t = s ∧ func s = b then 1 else 0) = (if func t = b then 1 else 0 : ℕ) := by
     have id (s : T) : (if t = s ∧ func s = b then 1 else 0 : ℕ) = if s = t then (if func t = b then 1 else 0) else 0 := by
@@ -1762,25 +1762,25 @@ private theorem at_aux (D : Family V E) (A : Family V S) (B : Family V T) (f : E
     simp [id]
   rw [term,term,add_comm]
 
-theorem partition [Fintype V] [DecidableEq E] [DecidableEq S]
+theorem Yq3 [Fintype V] [DecidableEq E] [DecidableEq S]
     (D : Family V E) (A : Family V S) (B : Family V T)
     (conn : ∀ v w, Relation.ReflTransGen (Joined D) v w)
-    (evenVertices : ∀ v, Even (coloredDegree D (fun _ => true) v true +
-      coloredDegree A (fun _ => true) v true + coloredDegree B (fun _ => true) v true))
-    (evenEdges : Even (Fintype.card E + Fintype.card S)) :
+    (evenVertices : ∀ v, Even (Za1 D (fun _ => true) v true +
+      Za1 A (fun _ => true) v true + Za1 B (fun _ => true) v true))
+    (Zi0 : Even (Fintype.card E + Fintype.card S)) :
     ∃ (f : E → Bool) (g : S → Bool) (k : T → Bool), ∀ v,
-      coloredDegree D f v true + coloredDegree A g v true + endCount B k (fun t => !(k t)) v true =
-      coloredDegree D f v false + coloredDegree A g v false + endCount B k (fun t => !(k t)) v false := by
+      Za1 D f v true + Za1 A g v true + Zj1 B k (fun t => !(k t)) v true =
+      Za1 D f v false + Za1 A g v false + Zj1 B k (fun t => !(k t)) v false := by
   classical
-  have deg (x) : Even (coloredDegree (aux D A B) (fun _ => true) x true) := by
+  have deg (x) : Even (Za1 (aux D A B) (fun _ => true) x true) := by
     cases x with
     | inl v => rw [at_base]; exact evenVertices v
     | inr t => rw [at_aux]; decide
   have ed : Even (Fintype.card (Edges E S T)) := by
-    obtain ⟨n,hn⟩ := evenEdges
+    obtain ⟨n,hn⟩ := Zi0
     simp only [Edges, Fintype.card_sum]
     exact ⟨n + Fintype.card T,by omega⟩
-  obtain ⟨f,balance⟩ := exists_balanced (aux D A B) (connected D A B conn) deg ed
+  obtain ⟨f,balance⟩ := Yg5 (aux D A B) (Zm0 D A B conn) deg ed
   have opposite (t : T) : f (.inr (.inr (.inr t))) = !(f (.inr (.inr (.inl t)))) := by
     have e := balance (.inr t)
     rw [at_aux,at_aux] at e
@@ -1899,13 +1899,13 @@ def pairs (t : Shape) (v : ℕ) : ℕ :=
   | .markedOdd _ => if v = 0 then 0 else 1
   | _ => 0
 
-private theorem alt_next (b : Bool) (i : ℕ) : alt b (i+1) = !alt b i := by
+private theorem Yo4 (b : Bool) (i : ℕ) : alt b (i+1) = !alt b i := by
   unfold alt
   split <;> split <;> simp_all <;> omega
 
-private theorem one_pair (a b : Bool) : one (!a) b + one a b = 1 := by cases a <;> cases b <;> decide
+private theorem Yj9 (a b : Bool) : one (!a) b + one a b = 1 := by cases a <;> cases b <;> decide
 
-private theorem pathRule (first b : Bool) (n : ℕ) (v : ℕ) (hv : v < n+2) :
+private theorem Yo5 (first b : Bool) (n : ℕ) (v : ℕ) (hv : v < n+2) :
     (Shape.path n).factorDegree first false v b =
     port v 0 b first + port v (n+1) b (alt first n) + (if 0 < v ∧ v < n+1 then 1 else 0) := by
   cases v with
@@ -1914,9 +1914,9 @@ private theorem pathRule (first b : Bool) (n : ℕ) (v : ℕ) (hv : v < n+2) :
     by_cases eq : k = n
     · subst k; simp [factorDegree,inc,role,edges,port,one]
     · have lt : k+1 < n+1 := by omega
-      simpa [factorDegree,inc,role,edges,cyclic,lt,eq,alt_next,port,one] using one_pair (alt first k) b
+      simpa [factorDegree,inc,role,edges,cyclic,lt,eq,Yo4,port,one] using Yj9 (alt first k) b
 
-private theorem cycleRule (t : Shape) (n : ℕ) (p q b : Bool) (v : ℕ)
+private theorem Yl4 (t : Shape) (n : ℕ) (p q b : Bool) (v : ℕ)
     (cy : t.cyclic = true) (en : t.edges = n+1)
     (paint : ∀ i, t.role p q i = .factor (alt p i)) (hv : v < n+1) :
     t.factorDegree p q v b = if v = 0 then one p b + one (alt p n) b else 1 := by
@@ -1924,9 +1924,9 @@ private theorem cycleRule (t : Shape) (n : ℕ) (p q b : Bool) (v : ℕ)
   | zero =>
     by_cases h : alt p n = b <;> simp [factorDegree,inc,paint,en,cy,one,h,show alt p 0 = p by rfl]
   | succ k =>
-    simpa [factorDegree,inc,paint,en,hv,cy,alt_next,one] using one_pair (alt p k) b
+    simpa [factorDegree,inc,paint,en,hv,cy,Yo4,one] using Yj9 (alt p k) b
 
-private theorem alt_even (p : Bool) (n : ℕ) : alt p (2*n+2) = p := by simp [alt]
+private theorem Yr0 (p : Bool) (n : ℕ) : alt p (2*n+2) = p := by simp [alt]
 private theorem alt_odd (p : Bool) (n : ℕ) : alt p (2*n+1) = !p := by simp [alt]
 
 theorem restoreFactors (t : Shape) (first second : Bool) (v : Fin t.vertices) (b : Bool) :
@@ -1937,21 +1937,21 @@ theorem restoreFactors (t : Shape) (first second : Bool) (v : Fin t.vertices) (b
     have h : v.val = 0 := by have := v.isLt; simpa [vertices,cyclic,edges] using this
     simp [factorDegree,inc,role,edges,cyclic,portDegree,pairs,lostPort,h]
   | path n =>
-    simpa [factorDegree,inc,role,portDegree,pairs,lostPort] using pathRule first b n v.val v.isLt
+    simpa [factorDegree,inc,role,portDegree,pairs,lostPort] using Yo5 first b n v.val v.isLt
   | evenCycle n =>
-    have k := cycleRule (.evenCycle n) (2*n+1) first second b v.val rfl
+    have k := Yl4 (.evenCycle n) (2*n+1) first second b v.val rfl
       (by simp [edges]; omega) (fun _ => rfl) (by have := v.isLt; simp [vertices,edges,cyclic] at this; omega)
     rw [alt_odd] at k
     by_cases hz : v.val = 0
     · simp only [hz] at k
-      simp [portDegree,pairs,lostPort,hz,k,add_comm (one first b),one_pair] 
+      simp [portDegree,pairs,lostPort,hz,k,add_comm (one first b),Yj9] 
     · simpa [portDegree,pairs,lostPort,hz] using k
   | markedPath =>
-    have k := pathRule first b 2 v.val v.isLt
+    have k := Yo5 first b 2 v.val v.isLt
     simpa [factorDegree,inc,role,cyclic,edges,portDegree,pairs,lostPort,alt] using k
   | markedOdd n =>
-    have k := cycleRule (.markedOdd n) (2*n+2) first second b v.val rfl rfl (fun _ => rfl) v.isLt
-    rw [alt_even] at k
+    have k := Yl4 (.markedOdd n) (2*n+2) first second b v.val rfl rfl (fun _ => rfl) v.isLt
+    rw [Yr0] at k
     by_cases hz : v.val = 0 <;> simpa [portDegree,pairs,lostPort,port,hz] using k
   | badPath =>
     simp [factorDegree,inc,role,edges,cyclic,portDegree,pairs,lostPort]
@@ -1969,10 +1969,10 @@ theorem restoreMatching (t : Shape) (first second : Bool) (v : Fin t.vertices) :
   change Fin 4 at v
   fin_cases v <;> cases first <;> cases second <;> decide
 
-private theorem left_iff (t : Shape) (v : Fin t.vertices) (e : Fin t.edges) :
+private theorem Yr1 (t : Shape) (v : Fin t.vertices) (e : Fin t.edges) :
     v = t.family.left e ↔ v.val = e.val := Fin.ext_iff
 
-private theorem right_iff (t : Shape) (v : Fin t.vertices) (e : Fin t.edges) :
+private theorem Yq4 (t : Shape) (v : Fin t.vertices) (e : Fin t.edges) :
     v = t.family.right e ↔ if v.val = 0 then t.cyclic = true ∧ t.edges - 1 = e.val
       else v.val - 1 = e.val := by
   have ev := e.isLt
@@ -1997,7 +1997,7 @@ private theorem right_iff (t : Shape) (v : Fin t.vertices) (e : Fin t.edges) :
     have sz : t.vertices = t.edges := by simp [vertices,cy]
     by_cases hz : v.val = 0 <;> simp [hz,cy] <;> omega
 
-private theorem sumPosition (n k : ℕ) (selected : ℕ → Bool) :
+private theorem Ya5 (n k : ℕ) (selected : ℕ → Bool) :
     (∑ e : Fin n, if k = e.val ∧ selected e.val = true then (1 : ℕ) else 0) =
     if k < n ∧ selected k = true then 1 else 0 := by
   by_cases hk : k < n
@@ -2009,26 +2009,26 @@ private theorem sumPosition (n k : ℕ) (selected : ℕ → Bool) :
     simp [hk,ne]
 
 theorem coloredDegree_family (t : Shape) (f : ℕ → Bool) (v : Fin t.vertices) :
-    coloredDegree t.family (fun e => f e.val) v true = t.inc f v.val := by
-  unfold coloredDegree inc
-  simp_rw [left_iff,right_iff]
-  rw [sumPosition]
+    Za1 t.family (fun e => f e.val) v true = t.inc f v.val := by
+  unfold Za1 inc
+  simp_rw [Yr1,Yq4]
+  rw [Ya5]
   congr 1
   by_cases hz : v.val = 0
   · simp only [hz,if_true,eq_self]
     by_cases cy : t.cyclic = true
     · have pos : 0 < t.edges := by have := t.vertices_pos; simpa [vertices,cy] using this
       have lt : t.edges - 1 < t.edges := by omega
-      simp only [cy,true_and,sumPosition,lt]
+      simp only [cy,true_and,Ya5,lt]
     · simp [cy]
   · simp only [if_neg hz]
-    rw [sumPosition]
+    rw [Ya5]
     have vv := v.isLt
     have vmax : t.vertices ≤ t.edges+1 := by unfold vertices; split <;> omega
     have lt : v.val - 1 < t.edges := by omega
     simp [lt]
 
-theorem third_iff (t : Shape) (p q : Bool) (e : Fin t.edges) :
+theorem Yl5 (t : Shape) (p q : Bool) (e : Fin t.edges) :
     t.role p q e.val = .third ↔
     t = .badPath ∨ (∃ n, t = .badOdd n) ∨ t = .divertedSquare := by
   cases t <;> simp [role,edges] at *
@@ -2130,7 +2130,7 @@ theorem restoredDegrees (t : Shape) (p q : Bool) (v : Fin t.vertices) (outside :
   dsimp only
   omega
 
-theorem badPathEndpoints (p q : Bool) (v : Fin Shape.badPath.vertices) (outside : Bool → ℕ)
+theorem Yf2 (p q : Bool) (v : Fin Shape.badPath.vertices) (outside : Bool → ℕ)
     (eqAux : outside false + Shape.badPath.portDegree p q v false =
       outside true + Shape.badPath.portDegree p q v true)
     (regular : outside false + outside true + Shape.badPath.inc (fun _ => true) v.val = 4) :
@@ -2178,40 +2178,40 @@ open SimpleGraph Subdivision Finset
 
 variable {V E : Type*}
 
-def familyPair (D : Family V E) (e : E) := s(D.left e, D.right e)
+def Za6 (D : Family V E) (e : E) := s(D.left e, D.right e)
 
-def support (D : Family V E) : SimpleGraph V := fromEdgeSet (Set.range (familyPair D))
+def support (D : Family V E) : SimpleGraph V := fromEdgeSet (Set.range (Za6 D))
 
-def Loopless (D : Family V E) : Prop := ∀ e, D.left e ≠ D.right e
+def Ze1 (D : Family V E) : Prop := ∀ e, D.left e ≠ D.right e
 
-def AtMostTwo (D : Family V E) : Prop := ∀ v e f g, FamilyIncident D v e →
-  FamilyIncident D v f → FamilyIncident D v g → e = f ∨ e = g ∨ f = g
+def Zc2 (D : Family V E) : Prop := ∀ v e f g, Za0 D v e →
+  Za0 D v f → Za0 D v g → e = f ∨ e = g ∨ f = g
 
-def supportEdge (D : Family V E) (hl : Loopless D) (e : E) : (support D).edgeSet :=
-  ⟨familyPair D e, show (support D).Adj (D.left e) (D.right e) from ⟨⟨e,rfl⟩, hl e⟩⟩
+def Ya6 (D : Family V E) (hl : Ze1 D) (e : E) : (support D).edgeSet :=
+  ⟨Za6 D e, show (support D).Adj (D.left e) (D.right e) from ⟨⟨e,rfl⟩, hl e⟩⟩
 
-theorem mem_supportEdge (D : Family V E) (hl : Loopless D) (v : V) (e : E) :
-    v ∈ (supportEdge D hl e).val ↔ FamilyIncident D v e := Sym2.mem_iff
+theorem Zf5 (D : Family V E) (hl : Ze1 D) (v : V) (e : E) :
+    v ∈ (Ya6 D hl e).val ↔ Za0 D v e := Sym2.mem_iff
 
-private theorem supportEdge_surj (D : Family V E) (hl : Loopless D) :
-    Function.Surjective (supportEdge D hl) := by
+private theorem Zw3 (D : Family V E) (hl : Ze1 D) :
+    Function.Surjective (Ya6 D hl) := by
   rintro ⟨⟨x,y⟩, h⟩
   have hh : (support D).Adj x y := h
   obtain ⟨e, he⟩ := hh.1
   exact ⟨e, Subtype.ext he⟩
 
-theorem degree_support_le_two [Fintype V] (D : Family V E)
-    [DecidableRel (support D).Adj] (bound : AtMostTwo D) : ∀ v, (support D).degree v ≤ 2 := by
+theorem Zo4 [Fintype V] (D : Family V E)
+    [DecidableRel (support D).Adj] (bound : Zc2 D) : ∀ v, (support D).degree v ≤ 2 := by
   classical
   intro v
   by_contra! h
   obtain ⟨a,b,c,ha,hb,hc,hab,hac,hbc⟩ :=
     two_lt_card_iff.mp (show 2 < ((support D).neighborFinset v).card by simpa using h)
   have find (w : V) (hw : w ∈ (support D).neighborFinset v) :
-      ∃ e, familyPair D e = s(v,w) ∧ FamilyIncident D v e := by
+      ∃ e, Za6 D e = s(v,w) ∧ Za0 D v e := by
     obtain ⟨e, he⟩ := (((support D).mem_neighborFinset v w).mp hw).1
     refine ⟨e,he,Sym2.mem_iff.mp ?_⟩
-    change v ∈ familyPair D e
+    change v ∈ Za6 D e
     rw [he]
     simp
   obtain ⟨e, he, hi⟩ := find a ha
@@ -2226,37 +2226,37 @@ theorem degree_support_le_two [Fintype V] (D : Family V E)
   · exact hac (cancel (he.symm.trans hg))
   · exact hbc (cancel (hf.symm.trans hg))
 
-structure SimpleEdgePalette (G : SimpleGraph V) (paint : V → Option (Fin 3)) where
+structure Zt9 (G : SimpleGraph V) (paint : V → Option (Fin 3)) where
   edge : G.edgeSet → Fin 3
   proper : ∀ e f, e ≠ f → (∃ v : V, v ∈ e.val ∧ v ∈ f.val) → edge e ≠ edge f
   incident : ∀ v e b, paint v = some b → v ∈ e.val → edge e ≠ b
 
-def ParallelCompatible (D : Family V E) (paint : V → Option (Fin 3)) : Prop :=
-  ∀ e f, e ≠ f → familyPair D e = familyPair D f →
-    ∀ v w a b, FamilyIncident D v e → FamilyIncident D w e →
+def Zj2 (D : Family V E) (paint : V → Option (Fin 3)) : Prop :=
+  ∀ e f, e ≠ f → Za6 D e = Za6 D f →
+    ∀ v w a b, Za0 D v e → Za0 D w e →
       paint v = some a → paint w = some b → a = b
 
-theorem color_labeled_of_support (D : Family V E) (hl : Loopless D) (bound : AtMostTwo D)
-    (paint : V → Option (Fin 3)) (hpar : ParallelCompatible D paint)
-    (P : SimpleEdgePalette (support D) paint) :
+theorem Zu0 (D : Family V E) (hl : Ze1 D) (bound : Zc2 D)
+    (paint : V → Option (Fin 3)) (hpar : Zj2 D paint)
+    (P : Zt9 (support D) paint) :
     ∃ color : E → Fin 3,
-      (∀ e f, e ≠ f → FamilyMeet D e f → color e ≠ color f) ∧
-      (∀ v e b, paint v = some b → FamilyIncident D v e → color e ≠ b) := by
+      (∀ e f, e ≠ f → Zg2 D e f → color e ≠ color f) ∧
+      (∀ v e b, paint v = some b → Za0 D v e → color e ≠ b) := by
   classical
-  let π := supportEdge D hl
-  let rep (k : (support D).edgeSet) := (supportEdge_surj D hl k).choose
-  have rep_spec (k : (support D).edgeSet) : π (rep k) = k := (supportEdge_surj D hl k).choose_spec
+  let π := Ya6 D hl
+  let rep (k : (support D).edgeSet) := (Zw3 D hl k).choose
+  have rep_spec (k : (support D).edgeSet) : π (rep k) = k := (Zw3 D hl k).choose_spec
   let hasColor (k : (support D).edgeSet) (a : Fin 3) := ∃ v : V, v ∈ k.val ∧ paint v = some a
   let forbidden (k : (support D).edgeSet) : Fin 3 :=
     if h : ∃ a, hasColor k a then h.choose else 0
-  let alt (k : (support D).edgeSet) := (exists_third_color (P.edge k) (forbidden k)).choose
+  let alt (k : (support D).edgeSet) := (Zb9 (P.edge k) (forbidden k)).choose
   have alt_spec k : alt k ≠ P.edge k ∧ alt k ≠ forbidden k :=
-    (exists_third_color (P.edge k) (forbidden k)).choose_spec
+    (Zb9 (P.edge k) (forbidden k)).choose_spec
   let color e := if e = rep (π e) then P.edge (π e) else alt (π e)
-  have localRep {e f} (h : π e ≠ π f) (hm : FamilyMeet D e f) : e = rep (π e) := by
+  have localRep {e f} (h : π e ≠ π f) (hm : Zg2 D e f) : e = rep (π e) := by
     obtain ⟨v, he, hf⟩ := hm
-    have hit := (mem_supportEdge D hl v e).mpr he
-    have hrep : FamilyIncident D v (rep (π e)) := (mem_supportEdge D hl v _).mp (by
+    have hit := (Zf5 D hl v e).mpr he
+    have hrep : Za0 D v (rep (π e)) := (Zf5 D hl v _).mp (by
       change v ∈ (π (rep (π e))).val
       rw [rep_spec]
       exact hit)
@@ -2272,8 +2272,8 @@ theorem color_labeled_of_support (D : Family V E) (hl : Loopless D) (bound : AtM
         simpa only [color, if_pos hr, if_neg hr', hk] using (alt_spec (π f)).1.symm
       · have hr' : f = rep (π f) := by
           obtain ⟨v,he,hf⟩ := hm
-          have hit := (mem_supportEdge D hl v f).mpr hf
-          have hex : FamilyIncident D v (rep (π f)) := (mem_supportEdge D hl v _).mp (by
+          have hit := (Zf5 D hl v f).mpr hf
+          have hex : Za0 D v (rep (π f)) := (Zf5 D hl v _).mp (by
             change v ∈ (π (rep (π f))).val
             rwa [rep_spec])
           rcases bound v e f (rep (π f)) he hf hex with h | h | h
@@ -2285,15 +2285,15 @@ theorem color_labeled_of_support (D : Family V E) (hl : Loopless D) (bound : AtM
       have h₁ := localRep hk ⟨v, he, hf⟩
       have h₂ := localRep (Ne.symm hk) ⟨v, hf, he⟩
       simp only [color, if_pos h₁, if_pos h₂]
-      exact P.proper _ _ hk ⟨v, (mem_supportEdge D hl v e).mpr he, (mem_supportEdge D hl v f).mpr hf⟩
+      exact P.proper _ _ hk ⟨v, (Zf5 D hl v e).mpr he, (Zf5 D hl v f).mpr hf⟩
   · intro v e b hv he
     by_cases hr : e = rep (π e)
-    · simpa only [color, if_pos hr] using P.incident v (π e) b hv ((mem_supportEdge D hl v e).mpr he)
-    · have heq : familyPair D e = familyPair D (rep (π e)) := congrArg Subtype.val (rep_spec (π e)).symm
-      have hb : hasColor (π e) b := ⟨v, (mem_supportEdge D hl v e).mpr he, hv⟩
+    · simpa only [color, if_pos hr] using P.incident v (π e) b hv ((Zf5 D hl v e).mpr he)
+    · have heq : Za6 D e = Za6 D (rep (π e)) := congrArg Subtype.val (rep_spec (π e)).symm
+      have hb : hasColor (π e) b := ⟨v, (Zf5 D hl v e).mpr he, hv⟩
       have hex : ∃ a, hasColor (π e) a := ⟨b,hb⟩
       obtain ⟨w,hw,hwc⟩ := hex.choose_spec
-      have eq := hpar e _ hr heq v w b hex.choose he ((mem_supportEdge D hl w e).mp hw) hv hwc
+      have eq := hpar e _ hr heq v w b hex.choose he ((Zf5 D hl w e).mp hw) hv hwc
       simpa only [color, if_neg hr, forbidden, dif_pos hex, eq] using (alt_spec (π e)).2
 
 end Kostochka.FiveRegular
@@ -2306,28 +2306,28 @@ namespace Kostochka.FiveRegular.Auxiliary
 open Finset Subdivision
 variable {V E S T C : Type*}
 
-def Balanced [Fintype E] [Fintype S] [Fintype T] [DecidableEq V]
+def Yb8 [Fintype E] [Fintype S] [Fintype T] [DecidableEq V]
     (D : Family V E) (A : Family V S) (B : Family V T)
     (f : E → Bool) (g : S → Bool) (k : T → Bool) : Prop := ∀ v,
-    coloredDegree D f v true + coloredDegree A g v true + endCount B k (fun t => !(k t)) v true =
-    coloredDegree D f v false + coloredDegree A g v false + endCount B k (fun t => !(k t)) v false
+    Za1 D f v true + Za1 A g v true + Zj1 B k (fun t => !(k t)) v true =
+    Za1 D f v false + Za1 A g v false + Zj1 B k (fun t => !(k t)) v false
 
-theorem Balanced.flip [Fintype E] [Fintype S] [Fintype T] [DecidableEq V]
+theorem Yb8.flip [Fintype E] [Fintype S] [Fintype T] [DecidableEq V]
     {D : Family V E} {A : Family V S} {B : Family V T} {f g k}
-    (h : Balanced D A B f g k) : Balanced D A B (fun e => !f e) (fun s => !g s) (fun t => !k t) := by
+    (h : Yb8 D A B f g k) : Yb8 D A B (fun e => !f e) (fun s => !g s) (fun t => !k t) := by
   intro v
-  simpa [coloredDegree,endCount,Bool.not_eq_true',Bool.not_eq_false'] using (h v).symm
+  simpa [Za1,Zj1,Bool.not_eq_true',Bool.not_eq_false'] using (h v).symm
 
-theorem partition_with_mark [Fintype V] [Fintype E] [Fintype S] [Fintype T]
+theorem Ya7 [Fintype V] [Fintype E] [Fintype S] [Fintype T]
     [DecidableEq V] [DecidableEq E] [DecidableEq S] [DecidableEq T]
     (D : Family V E) (A : Family V S) (B : Family V T)
     (conn : ∀ v w, Relation.ReflTransGen (Joined D) v w)
-    (dv : ∀ v, Even (coloredDegree D (fun _ => true) v true +
-      coloredDegree A (fun _ => true) v true + coloredDegree B (fun _ => true) v true))
+    (dv : ∀ v, Even (Za1 D (fun _ => true) v true +
+      Za1 A (fun _ => true) v true + Za1 B (fun _ => true) v true))
     (de : Even (Fintype.card E + Fintype.card S)) (mark : Option (S × Bool)) :
-    ∃ f g k, Balanced D A B f g k ∧ ∀ s b, mark = some (s,b) → g s = b := by
-  obtain ⟨f,g,k,h⟩ := partition D A B conn dv de
-  have hb : Balanced D A B f g k := h
+    ∃ f g k, Yb8 D A B f g k ∧ ∀ s b, mark = some (s,b) → g s = b := by
+  obtain ⟨f,g,k,h⟩ := Yq3 D A B conn dv de
+  have hb : Yb8 D A B f g k := h
   cases mark with
   | none => exact ⟨f,g,k,hb,by simp⟩
   | some pair =>
@@ -2341,14 +2341,14 @@ def fiber (D : Family V E) (home : V → C) (within : ∀ e, home (D.left e) = h
   left e := ⟨D.left e.val,e.property⟩
   right e := ⟨D.right e.val,(within e.val).symm.trans e.property⟩
 
-def assemble (D : Family V E) (home : V → C)
+def Zv2 (D : Family V E) (home : V → C)
     (pick : (c : C) → {e // home (D.left e) = c} → Bool) (e : E) : Bool :=
   pick (home (D.left e)) ⟨e,rfl⟩
 
-private theorem assemble_at (D : Family V E) (home : V → C) (pick) {c e} (he : home (D.left e) = c) :
-    assemble D home pick e = pick c ⟨e,he⟩ := by subst c; rfl
+private theorem Yg6 (D : Family V E) (home : V → C) (pick) {c e} (he : home (D.left e) = c) :
+    Zv2 D home pick e = pick c ⟨e,he⟩ := by subst c; rfl
 
-private theorem restrict_sum [Fintype E] [DecidableEq C] (group : E → C) (c : C) (f : E → ℕ)
+private theorem Ye3 [Fintype E] [DecidableEq C] (group : E → C) (c : C) (f : E → ℕ)
     (zero : ∀ e, group e ≠ c → f e = 0) : (∑ e : {e // group e = c}, f e.val) = ∑ e : E, f e := by
   classical
   rw [← Finset.sum_subtype (univ.filter (fun e => group e = c)) (fun e => by simp) f]
@@ -2356,33 +2356,33 @@ private theorem restrict_sum [Fintype E] [DecidableEq C] (group : E → C) (c : 
   intro e _ hn
   exact zero e (fun eq => hn (mem_filter.mpr ⟨mem_univ _,eq⟩))
 
-private theorem count_at [Fintype E] [DecidableEq C] [DecidableEq V]
+private theorem Yr2 [Fintype E] [DecidableEq C] [DecidableEq V]
     (D : Family V E) (home : V → C) (within : ∀ e, home (D.left e) = home (D.right e))
     (left right : (c : C) → {e // home (D.left e) = c} → Bool) (v : V) (b : Bool) :
-    endCount (fiber D home within (home v)) (left _) (right _) ⟨v,rfl⟩ b =
-      endCount D (assemble D home left) (assemble D home right) v b := by
+    Zj1 (fiber D home within (home v)) (left _) (right _) ⟨v,rfl⟩ b =
+      Zj1 D (Zv2 D home left) (Zv2 D home right) v b := by
   classical
-  unfold endCount
+  unfold Zj1
   apply congrArg₂ (· + ·)
-  · rw [← restrict_sum (fun e => home (D.left e)) (home v)
-        (fun e => if v = D.left e ∧ assemble D home left e = b then 1 else 0)
+  · rw [← Ye3 (fun e => home (D.left e)) (home v)
+        (fun e => if v = D.left e ∧ Zv2 D home left e = b then 1 else 0)
         (fun e hn => by have ne : v ≠ D.left e := fun eq => hn (congrArg home eq.symm); simp [ne])]
     apply sum_congr rfl
     rintro ⟨e,he⟩ _
-    simp only [fiber,Subtype.mk.injEq,assemble_at D home left he]
-  · rw [← restrict_sum (fun e => home (D.left e)) (home v)
-        (fun e => if v = D.right e ∧ assemble D home right e = b then 1 else 0)
+    simp only [fiber,Subtype.mk.injEq,Yg6 D home left he]
+  · rw [← Ye3 (fun e => home (D.left e)) (home v)
+        (fun e => if v = D.right e ∧ Zv2 D home right e = b then 1 else 0)
         (fun e hn => by have ne : v ≠ D.right e := fun eq => hn ((within e).trans (congrArg home eq.symm)); simp [ne])]
     apply sum_congr rfl
     rintro ⟨e,he⟩ _
-    simp only [fiber,Subtype.mk.injEq,assemble_at D home right he]
+    simp only [fiber,Subtype.mk.injEq,Yg6 D home right he]
 
-theorem degree_at_component [Fintype E] [DecidableEq C] [DecidableEq V]
+theorem Zq8 [Fintype E] [DecidableEq C] [DecidableEq V]
     (D : Family V E) (home : V → C) (within : ∀ e, home (D.left e) = home (D.right e))
     (pick : (c : C) → {e // home (D.left e) = c} → Bool) {v : V} {c : C} (hv : home v = c) (b : Bool) :
-    coloredDegree (fiber D home within c) (pick c) ⟨v,hv⟩ b = coloredDegree D (assemble D home pick) v b := by
+    Za1 (fiber D home within c) (pick c) ⟨v,hv⟩ b = Za1 D (Zv2 D home pick) v b := by
   subst c
-  exact count_at D home within pick pick v b
+  exact Yr2 D home within pick pick v b
 
 end Kostochka.FiveRegular.Auxiliary
 
@@ -2398,107 +2398,107 @@ def direct : Shape → Bool
   | .markedOdd _ | .markedPath => true
   | _ => false
 
-def opposites : Shape → ℕ
+def Zf0 : Shape → ℕ
   | .path n => n % 2
   | .badPath => 1
   | .alternatingSquare => 2
   | _ => 0
 
-def directRight : Shape → ℕ
+def Zi1 : Shape → ℕ
   | .path n => n + 1
   | .markedPath => 3
   | _ => 0
 
-def oppositeEnd (t : Shape) (j : ℕ) : ℕ × ℕ :=
+def Zb7 (t : Shape) (j : ℕ) : ℕ × ℕ :=
   match t with
   | .path n => (0,n+1)
   | .badPath => (0,3)
   | .alternatingSquare => (j,j+2)
   | _ => (0,0)
 
-def unmarkedBad : Shape → Bool
+def Zi2 : Shape → Bool
   | .badOdd _ | .badPath => true
   | _ => false
 
-def residualCount (s : Shape) : ℕ := if s = .alternatingSquare then 2 else s.edges
+def Zc7 (s : Shape) : ℕ := if s = .alternatingSquare then 2 else s.edges
 
-theorem edge_parity (s : Shape) :
-    residualCount s % 2 = ((if direct s then 1 else 0) + (if unmarkedBad s then 1 else 0)) % 2 := by
-  cases s <;> simp [residualCount,Shape.edges,direct,unmarkedBad]
+theorem Yn6 (s : Shape) :
+    Zc7 s % 2 = ((if direct s then 1 else 0) + (if Zi2 s then 1 else 0)) % 2 := by
+  cases s <;> simp [Zc7,Shape.edges,direct,Zi2]
   split <;> omega
 
-def vertexAt (s : Shape) (i : ℕ) : Fin s.vertices := ⟨i % s.vertices, Nat.mod_lt _ s.vertices_pos⟩
+def Zb3 (s : Shape) (i : ℕ) : Fin s.vertices := ⟨i % s.vertices, Nat.mod_lt _ s.vertices_pos⟩
 
 variable {I V : Type*} (shape : I → Shape) (place : ∀ i, Fin (shape i).vertices → V)
 
-abbrev DirectEdges := {i : I // direct (shape i) = true}
-abbrev OppositeEdges := Σ i : I, Fin (opposites (shape i))
+abbrev Zg3 := {i : I // direct (shape i) = true}
+abbrev Zj3 := Σ i : I, Fin (Zf0 (shape i))
 
-def directFamily : Family V (DirectEdges shape) where
-  left e := place e.val (vertexAt (shape e.val) 0)
-  right e := place e.val (vertexAt (shape e.val) (directRight (shape e.val)))
+def Zo5 : Family V (Zg3 shape) where
+  left e := place e.val (Zb3 (shape e.val) 0)
+  right e := place e.val (Zb3 (shape e.val) (Zi1 (shape e.val)))
 
-def oppositeFamily : Family V (OppositeEdges shape) where
-  left e := place e.1 (vertexAt (shape e.1) (oppositeEnd (shape e.1) e.2.val).1)
-  right e := place e.1 (vertexAt (shape e.1) (oppositeEnd (shape e.1) e.2.val).2)
+def Zm1 : Family V (Zj3 shape) where
+  left e := place e.1 (Zb3 (shape e.1) (Zb7 (shape e.1) e.2.val).1)
+  right e := place e.1 (Zb3 (shape e.1) (Zb7 (shape e.1) e.2.val).2)
 
-theorem even_direct_edges [Fintype I] (external : ℕ)
-    (allEven : Even (external + ∑ i, residualCount (shape i)))
-    (badEven : Even (∑ i, (if unmarkedBad (shape i) then 1 else 0 : ℕ))) :
-    Even (external + Fintype.card (DirectEdges shape)) := by
+theorem Yd3 [Fintype I] (external : ℕ)
+    (allEven : Even (external + ∑ i, Zc7 (shape i)))
+    (badEven : Even (∑ i, (if Zi2 (shape i) then 1 else 0 : ℕ))) :
+    Even (external + Fintype.card (Zg3 shape)) := by
   classical
-  have localEq (i) : residualCount (shape i) % 2 =
-    ((if direct (shape i) then 1 else 0) + (if unmarkedBad (shape i) then 1 else 0)) % 2 := edge_parity _
-  have aux (s : Finset I) : (∑ i ∈ s, residualCount (shape i)) % 2 =
+  have localEq (i) : Zc7 (shape i) % 2 =
+    ((if direct (shape i) then 1 else 0) + (if Zi2 (shape i) then 1 else 0)) % 2 := Yn6 _
+  have aux (s : Finset I) : (∑ i ∈ s, Zc7 (shape i)) % 2 =
       ((∑ i ∈ s, if direct (shape i) then 1 else 0) +
-       (∑ i ∈ s, if unmarkedBad (shape i) then 1 else 0)) % 2 := by
+       (∑ i ∈ s, if Zi2 (shape i) then 1 else 0)) % 2 := by
     induction s using Finset.induction_on with
     | empty => simp
     | @insert i s hi ih =>
       simp only [sum_insert hi]
       have e := localEq i
       omega
-  have cnt : Fintype.card (DirectEdges shape) = ∑ i, (if direct (shape i) then 1 else 0 : ℕ) := by
+  have cnt : Fintype.card (Zg3 shape) = ∑ i, (if direct (shape i) then 1 else 0 : ℕ) := by
     rw [Fintype.card_subtype]
     simp
   have a := aux univ
   rw [Nat.even_iff] at allEven badEven ⊢
   rw [cnt]; omega
 
-def oldDegree (s : Shape) (v : ℕ) : ℕ :=
+def Za8 (s : Shape) (v : ℕ) : ℕ :=
   s.inc (fun e => decide (s ≠ .alternatingSquare ∨ e % 2 = 0)) v
 
-def connectorDegree (s : Shape) (v : ℕ) : ℕ :=
-  (if direct s then (if v = 0 then 1 else 0) + (if v = directRight s then 1 else 0) else 0) +
-    ∑ j ∈ Finset.range (opposites s), ((if v = (oppositeEnd s j).1 then 1 else 0) +
-                              (if v = (oppositeEnd s j).2 then 1 else 0))
+def Ze4 (s : Shape) (v : ℕ) : ℕ :=
+  (if direct s then (if v = 0 then 1 else 0) + (if v = Zi1 s then 1 else 0) else 0) +
+    ∑ j ∈ Finset.range (Zf0 s), ((if v = (Zb7 s j).1 then 1 else 0) +
+                              (if v = (Zb7 s j).2 then 1 else 0))
 
-theorem degree_parity (s : Shape) (v : Fin s.vertices) :
-    oldDegree s v % 2 = connectorDegree s v % 2 := by
+theorem Yk0 (s : Shape) (v : Fin s.vertices) :
+    Za8 s v % 2 = Ze4 s v % 2 := by
   have hv := v.isLt
   cases s with
   | path n =>
     change v.val < n+2 at hv
-    have old : oldDegree (.path n) v = (if v.val < n+1 then 1 else 0) + (if v.val = 0 then 0 else 1) := by
-      simp [oldDegree,Shape.inc,Shape.cyclic,Shape.edges]
-    have conn : connectorDegree (.path n) v = (if v.val = 0 then 1 else 0) + (if v.val = n+1 then 1 else 0) := by
+    have old : Za8 (.path n) v = (if v.val < n+1 then 1 else 0) + (if v.val = 0 then 0 else 1) := by
+      simp [Za8,Shape.inc,Shape.cyclic,Shape.edges]
+    have conn : Ze4 (.path n) v = (if v.val = 0 then 1 else 0) + (if v.val = n+1 then 1 else 0) := by
       by_cases h : n % 2 = 0
-      · simp [connectorDegree,direct,directRight,opposites,h]
+      · simp [Ze4,direct,Zi1,Zf0,h]
         rfl
       · have odd : n % 2 = 1 := by omega
-        simp [connectorDegree,direct,opposites,oppositeEnd,odd]
+        simp [Ze4,direct,Zf0,Zb7,odd]
         rfl
     rw [old,conn]
     split_ifs <;> omega
   | evenCycle n =>
     change v.val < 2*(n+1) at hv
-    simp [oldDegree,Shape.inc,Shape.cyclic,Shape.edges,connectorDegree,direct,opposites,hv]
+    simp [Za8,Shape.inc,Shape.cyclic,Shape.edges,Ze4,direct,Zf0,hv]
   | markedOdd n =>
     change v.val < 2*n+3 at hv
-    by_cases hz : v.val = 0 <;> simp [oldDegree,Shape.inc,Shape.cyclic,Shape.edges,connectorDegree,direct,opposites,directRight,hv,hz]
+    by_cases hz : v.val = 0 <;> simp [Za8,Shape.inc,Shape.cyclic,Shape.edges,Ze4,direct,Zf0,Zi1,hv,hz]
   | badOdd n =>
     change v.val < 2*n+3 at hv
-    simp [oldDegree,Shape.inc,Shape.cyclic,Shape.edges,connectorDegree,direct,opposites,hv]
+    simp [Za8,Shape.inc,Shape.cyclic,Shape.edges,Ze4,direct,Zf0,hv]
   | isolated | markedPath | badPath | alternatingSquare | divertedSquare =>
     revert v
     decide
@@ -2515,25 +2515,25 @@ open Finset Subdivision Restoration
 variable {I V : Type*} [Fintype I] [DecidableEq V]
 variable (shape : I → Shape) (pos : (Σ i, Fin (shape i).vertices) ≃ V)
 
-def directColor (g : DirectEdges shape → Bool) (i : I) : Bool :=
+def Zn7 (g : Zg3 shape → Bool) (i : I) : Bool :=
   if h : direct (shape i) = true then g ⟨i,h⟩ else false
 
-def oppositeColor (k : OppositeEdges shape → Bool) (i : I) (j : ℕ) : Bool :=
-  if h : j < opposites (shape i) then k ⟨i,⟨j,h⟩⟩ else false
+def Zh6 (k : Zj3 shape → Bool) (i : I) (j : ℕ) : Bool :=
+  if h : j < Zf0 (shape i) then k ⟨i,⟨j,h⟩⟩ else false
 
-def firstPort (g : DirectEdges shape → Bool) (k : OppositeEdges shape → Bool) (i : I) : Bool :=
-  if direct (shape i) then directColor shape g i else oppositeColor shape k i 0
+def Zy1 (g : Zg3 shape → Bool) (k : Zj3 shape → Bool) (i : I) : Bool :=
+  if direct (shape i) then Zn7 shape g i else Zh6 shape k i 0
 
-def secondPort (k : OppositeEdges shape → Bool) (i : I) : Bool := oppositeColor shape k i 1
+def Zz1 (k : Zj3 shape → Bool) (i : I) : Bool := Zh6 shape k i 1
 
-private theorem directAt (g : DirectEdges shape → Bool) (i : I) (v : Fin (shape i).vertices)
-    (b : Bool) (atPos : ∀ e : DirectEdges shape, Fin (shape e.val).vertices) :
-    (∑ e : DirectEdges shape, if pos ⟨i,v⟩ = pos ⟨e.val,atPos e⟩ ∧ g e = b then 1 else 0) =
+private theorem Yo6 (g : Zg3 shape → Bool) (i : I) (v : Fin (shape i).vertices)
+    (b : Bool) (atPos : ∀ e : Zg3 shape, Fin (shape e.val).vertices) :
+    (∑ e : Zg3 shape, if pos ⟨i,v⟩ = pos ⟨e.val,atPos e⟩ ∧ g e = b then 1 else 0) =
       if h : direct (shape i) = true then
         (if v = atPos ⟨i,h⟩ ∧ g ⟨i,h⟩ = b then 1 else 0 : ℕ) else 0 := by
   classical
   by_cases h : direct (shape i) = true
-  · rw [dif_pos h,Finset.sum_eq_single (⟨i,h⟩ : DirectEdges shape)]
+  · rw [dif_pos h,Finset.sum_eq_single (⟨i,h⟩ : Zg3 shape)]
     · simp
     · intro e _ ne
       have neq : pos ⟨i,v⟩ ≠ pos ⟨e.val,atPos e⟩ :=
@@ -2549,10 +2549,10 @@ private theorem directAt (g : DirectEdges shape → Bool) (i : I) (v : Fin (shap
       exact h (hi.symm ▸ e.property)
     simp [neq]
 
-private theorem oppositeAt (k : OppositeEdges shape → Bool) (i : I) (v : Fin (shape i).vertices)
-    (b : Bool) (atPos : ∀ i, Fin (opposites (shape i)) → Fin (shape i).vertices) :
-    (∑ e : OppositeEdges shape, if pos ⟨i,v⟩ = pos ⟨e.1,atPos e.1 e.2⟩ ∧ k e = b then 1 else 0) =
-      ∑ j : Fin (opposites (shape i)), (if v = atPos i j ∧ k ⟨i,j⟩ = b then 1 else 0 : ℕ) := by
+private theorem Yj2 (k : Zj3 shape → Bool) (i : I) (v : Fin (shape i).vertices)
+    (b : Bool) (atPos : ∀ i, Fin (Zf0 (shape i)) → Fin (shape i).vertices) :
+    (∑ e : Zj3 shape, if pos ⟨i,v⟩ = pos ⟨e.1,atPos e.1 e.2⟩ ∧ k e = b then 1 else 0) =
+      ∑ j : Fin (Zf0 (shape i)), (if v = atPos i j ∧ k ⟨i,j⟩ = b then 1 else 0 : ℕ) := by
   classical
   rw [Fintype.sum_sigma,Finset.sum_eq_single i]
   · simp
@@ -2564,69 +2564,69 @@ private theorem oppositeAt (k : OppositeEdges shape → Bool) (i : I) (v : Fin (
     simp [neq]
   · simp
 
-theorem directRight_lt (s : Shape) : directRight s < s.vertices := by
-  cases s <;> simp [directRight,Shape.vertices,Shape.edges,Shape.cyclic]
+theorem Yi3 (s : Shape) : Zi1 s < s.vertices := by
+  cases s <;> simp [Zi1,Shape.vertices,Shape.edges,Shape.cyclic]
 
-theorem oppositeEnd_lt (s : Shape) (j : Fin (opposites s)) :
-    (oppositeEnd s j).1 < s.vertices ∧ (oppositeEnd s j).2 < s.vertices := by
+theorem Ya0 (s : Shape) (j : Fin (Zf0 s)) :
+    (Zb7 s j).1 < s.vertices ∧ (Zb7 s j).2 < s.vertices := by
   have hj := j.isLt
-  cases s <;> simp [opposites,oppositeEnd,Shape.vertices,Shape.edges,Shape.cyclic] at hj ⊢
+  cases s <;> simp [Zf0,Zb7,Shape.vertices,Shape.edges,Shape.cyclic] at hj ⊢
   omega
 
 def portSum (s : Shape) (d : Bool) (k : ℕ → Bool) (v : ℕ) (b : Bool) : ℕ :=
-  (if direct s then Shape.port v 0 b d + Shape.port v (directRight s) b d else 0) +
-  ∑ j ∈ Finset.range (opposites s),
-    (Shape.port v (oppositeEnd s j).1 b (k j) + Shape.port v (oppositeEnd s j).2 b (!(k j)))
+  (if direct s then Shape.port v 0 b d + Shape.port v (Zi1 s) b d else 0) +
+  ∑ j ∈ Finset.range (Zf0 s),
+    (Shape.port v (Zb7 s j).1 b (k j) + Shape.port v (Zb7 s j).2 b (!(k j)))
 
-theorem portSum_eq (s : Shape) (d : Bool) (k : ℕ → Bool) (v : ℕ) (b : Bool) :
+theorem Yj3 (s : Shape) (d : Bool) (k : ℕ → Bool) (v : ℕ) (b : Bool) :
     portSum s d k v b = s.portDegree (if direct s then d else k 0) (k 1) v b := by
   cases s with
   | path n =>
     by_cases even : n % 2 = 0
-    · simp [portSum,direct,opposites,directRight,Shape.portDegree,Shape.alt,even]
+    · simp [portSum,direct,Zf0,Zi1,Shape.portDegree,Shape.alt,even]
     · have odd : n % 2 = 1 := by omega
-      simp [portSum,direct,opposites,oppositeEnd,Shape.portDegree,Shape.alt,odd]
+      simp [portSum,direct,Zf0,Zb7,Shape.portDegree,Shape.alt,odd]
   | alternatingSquare =>
-    simp [portSum,direct,opposites,oppositeEnd,Shape.portDegree,Finset.sum_range_succ]
+    simp [portSum,direct,Zf0,Zb7,Shape.portDegree,Finset.sum_range_succ]
     omega
   | isolated | evenCycle _ | markedPath | badPath | markedOdd _ | badOdd _ | divertedSquare =>
-    simp [portSum,direct,opposites,directRight,oppositeEnd,Shape.portDegree]
+    simp [portSum,direct,Zf0,Zi1,Zb7,Shape.portDegree]
 
-private theorem count_pos (s : Shape) (v : Fin s.vertices) (j : ℕ) (hj : j < s.vertices) (c b : Bool) :
-    (if v = vertexAt s j ∧ c = b then 1 else 0) = Shape.port v.val j b c := by
-  have eq : v = vertexAt s j ↔ v.val = j := by simp [Fin.ext_iff,vertexAt,Nat.mod_eq_of_lt hj]
+private theorem Yb9 (s : Shape) (v : Fin s.vertices) (j : ℕ) (hj : j < s.vertices) (c b : Bool) :
+    (if v = Zb3 s j ∧ c = b then 1 else 0) = Shape.port v.val j b c := by
+  have eq : v = Zb3 s j ↔ v.val = j := by simp [Fin.ext_iff,Zb3,Nat.mod_eq_of_lt hj]
   by_cases hv : v.val = j <;> simp [Shape.port,Shape.one,eq,hv]
 
-theorem ports_at (g : DirectEdges shape → Bool) (k : OppositeEdges shape → Bool)
+theorem Yo7 (g : Zg3 shape → Bool) (k : Zj3 shape → Bool)
     (i : I) (v : Fin (shape i).vertices) (b : Bool) :
-    coloredDegree (directFamily shape (fun a x => pos ⟨a,x⟩)) g (pos ⟨i,v⟩) b +
-      endCount (oppositeFamily shape (fun a x => pos ⟨a,x⟩)) k (fun e => !k e) (pos ⟨i,v⟩) b =
-      (shape i).portDegree (firstPort shape g k i) (secondPort shape k i) v.val b := by
+    Za1 (Zo5 shape (fun a x => pos ⟨a,x⟩)) g (pos ⟨i,v⟩) b +
+      Zj1 (Zm1 shape (fun a x => pos ⟨a,x⟩)) k (fun e => !k e) (pos ⟨i,v⟩) b =
+      (shape i).portDegree (Zy1 shape g k i) (Zz1 shape k i) v.val b := by
   classical
   let s := shape i
-  rw [show (shape i).portDegree (firstPort shape g k i) (secondPort shape k i) v.val b =
-    portSum (shape i) (directColor shape g i) (oppositeColor shape k i) v.val b from (portSum_eq ..).symm]
-  unfold coloredDegree endCount
-  simp only [directFamily,oppositeFamily]
-  erw [directAt shape pos g i v b (fun e => vertexAt (shape e.val) 0),
-    directAt shape pos g i v b (fun e => vertexAt (shape e.val) (directRight (shape e.val))),
-    oppositeAt shape pos k i v b (fun j u => vertexAt (shape j) (oppositeEnd (shape j) u).1),
-    oppositeAt shape pos (fun e => !k e) i v b (fun j u => vertexAt (shape j) (oppositeEnd (shape j) u).2)]
-  let f (j : ℕ) := Shape.port v.val (oppositeEnd s j).1 b (oppositeColor shape k i j)
-  let r (j : ℕ) := Shape.port v.val (oppositeEnd s j).2 b (!(oppositeColor shape k i j))
-  have hleft (j : Fin (opposites (shape i))) :
-      (if v = vertexAt (shape i) (oppositeEnd (shape i) j).1 ∧ k ⟨i,j⟩ = b then 1 else 0) = f j := by
-    simpa [f,s,oppositeColor,j.isLt] using count_pos _ v _ (oppositeEnd_lt _ j).1 (k ⟨i,j⟩) b
-  have hright (j : Fin (opposites (shape i))) :
-      (if v = vertexAt (shape i) (oppositeEnd (shape i) j).2 ∧ (!k ⟨i,j⟩) = b then 1 else 0) = r j := by
-    simpa [r,s,oppositeColor,j.isLt] using count_pos _ v _ (oppositeEnd_lt _ j).2 (!k ⟨i,j⟩) b
+  rw [show (shape i).portDegree (Zy1 shape g k i) (Zz1 shape k i) v.val b =
+    portSum (shape i) (Zn7 shape g i) (Zh6 shape k i) v.val b from (Yj3 ..).symm]
+  unfold Za1 Zj1
+  simp only [Zo5,Zm1]
+  erw [Yo6 shape pos g i v b (fun e => Zb3 (shape e.val) 0),
+    Yo6 shape pos g i v b (fun e => Zb3 (shape e.val) (Zi1 (shape e.val))),
+    Yj2 shape pos k i v b (fun j u => Zb3 (shape j) (Zb7 (shape j) u).1),
+    Yj2 shape pos (fun e => !k e) i v b (fun j u => Zb3 (shape j) (Zb7 (shape j) u).2)]
+  let f (j : ℕ) := Shape.port v.val (Zb7 s j).1 b (Zh6 shape k i j)
+  let r (j : ℕ) := Shape.port v.val (Zb7 s j).2 b (!(Zh6 shape k i j))
+  have hleft (j : Fin (Zf0 (shape i))) :
+      (if v = Zb3 (shape i) (Zb7 (shape i) j).1 ∧ k ⟨i,j⟩ = b then 1 else 0) = f j := by
+    simpa [f,s,Zh6,j.isLt] using Yb9 _ v _ (Ya0 _ j).1 (k ⟨i,j⟩) b
+  have hright (j : Fin (Zf0 (shape i))) :
+      (if v = Zb3 (shape i) (Zb7 (shape i) j).2 ∧ (!k ⟨i,j⟩) = b then 1 else 0) = r j := by
+    simpa [r,s,Zh6,j.isLt] using Yb9 _ v _ (Ya0 _ j).2 (!k ⟨i,j⟩) b
   simp only [hleft,hright,Fin.sum_univ_eq_sum_range]
   unfold portSum
   rw [Finset.sum_add_distrib]
   have ez := (shape i).vertices_pos
   by_cases hd : direct (shape i) = true
-  · simp only [hd,dif_pos,if_true,directColor]
-    rw [count_pos _ _ _ ez,count_pos _ _ _ (directRight_lt _)]
+  · simp only [hd,dif_pos,if_true,Zn7]
+    rw [Yb9 _ _ _ ez,Yb9 _ _ _ (Yi3 _)]
   · simp [hd]
     rfl
 
@@ -2640,7 +2640,7 @@ namespace Kostochka.FiveRegular.Auxiliary
 open Finset Subdivision Restoration
 variable {I V E S T : Type*}
 
-private theorem count_split {X : Type*} [Fintype X] (p : X → Prop) [DecidablePred p] (f : X → Bool) :
+private theorem Yg7 {X : Type*} [Fintype X] (p : X → Prop) [DecidablePred p] (f : X → Bool) :
     (∑ x, if p x ∧ f x = true then 1 else 0) + (∑ x, if p x ∧ f x = false then 1 else 0) =
       ∑ x, (if p x then 1 else 0 : ℕ) := by
   rw [← Finset.sum_add_distrib]
@@ -2648,96 +2648,96 @@ private theorem count_split {X : Type*} [Fintype X] (p : X → Prop) [DecidableP
   intro x _
   cases f x <;> by_cases hp : p x <;> simp [hp]
 
-theorem end_split [Fintype E] [DecidableEq V] (D : Family V E) (l r : E → Bool) (v : V) :
-    endCount D l r v true + endCount D l r v false = coloredDegree D (fun _ => true) v true := by
-  unfold endCount coloredDegree
+theorem Yl6 [Fintype E] [DecidableEq V] (D : Family V E) (l r : E → Bool) (v : V) :
+    Zj1 D l r v true + Zj1 D l r v false = Za1 D (fun _ => true) v true := by
+  unfold Zj1 Za1
   simp only [eq_self, and_true]
-  have h₁ := count_split (fun e => v = D.left e) l
-  have h₂ := count_split (fun e => v = D.right e) r
+  have h₁ := Yg7 (fun e => v = D.left e) l
+  have h₂ := Yg7 (fun e => v = D.right e) r
   omega
 
-theorem degree_split [Fintype E] [DecidableEq V] (D : Family V E) (f : E → Bool) (v : V) :
-    coloredDegree D f v true + coloredDegree D f v false = coloredDegree D (fun _ => true) v true :=
-  end_split D f f v
+theorem Zo6 [Fintype E] [DecidableEq V] (D : Family V E) (f : E → Bool) (v : V) :
+    Za1 D f v true + Za1 D f v false = Za1 D (fun _ => true) v true :=
+  Yl6 D f f v
 
-private theorem port_split (v w : ℕ) (f : Bool) :
+private theorem Zz2 (v w : ℕ) (f : Bool) :
     Shape.port v w true f + Shape.port v w false f = if v = w then 1 else 0 := by
   by_cases h : v = w <;> cases f <;> simp [Shape.port,Shape.one,h]
 
-theorem all_ports (s : Shape) (d : Bool) (k : ℕ → Bool) (v : ℕ) :
-    portSum s d k v true + portSum s d k v false = connectorDegree s v := by
-  unfold portSum connectorDegree
+theorem Yq5 (s : Shape) (d : Bool) (k : ℕ → Bool) (v : ℕ) :
+    portSum s d k v true + portSum s d k v false = Ze4 s v := by
+  unfold portSum Ze4
   have haux : ∀ j : ℕ,
-      (Shape.port v (oppositeEnd s j).1 true (k j) + Shape.port v (oppositeEnd s j).2 true (!(k j))) +
-      (Shape.port v (oppositeEnd s j).1 false (k j) + Shape.port v (oppositeEnd s j).2 false (!(k j))) =
-      (if v = (oppositeEnd s j).1 then 1 else 0) + (if v = (oppositeEnd s j).2 then 1 else 0) := by
+      (Shape.port v (Zb7 s j).1 true (k j) + Shape.port v (Zb7 s j).2 true (!(k j))) +
+      (Shape.port v (Zb7 s j).1 false (k j) + Shape.port v (Zb7 s j).2 false (!(k j))) =
+      (if v = (Zb7 s j).1 then 1 else 0) + (if v = (Zb7 s j).2 then 1 else 0) := by
     intro j
-    have a := port_split v (oppositeEnd s j).1 (k j)
-    have c := port_split v (oppositeEnd s j).2 (!(k j))
+    have a := Zz2 v (Zb7 s j).1 (k j)
+    have c := Zz2 v (Zb7 s j).2 (!(k j))
     omega
-  have sum := Finset.sum_congr (s₁ := range (opposites s)) rfl (fun j _ => haux j)
+  have sum := Finset.sum_congr (s₁ := range (Zf0 s)) rfl (fun j _ => haux j)
   rw [Finset.sum_add_distrib] at sum
-  have a := port_split v 0 d
-  have c := port_split v (directRight s) d
+  have a := Zz2 v 0 d
+  have c := Zz2 v (Zi1 s) d
   split <;> omega
 
 variable [Fintype I] [DecidableEq V] [Fintype E]
 variable (shape : I → Shape) (pos : (Σ i, Fin (shape i).vertices) ≃ V) (D : Family V E)
 
-theorem all_ports_at (i : I) (v : Fin (shape i).vertices) :
-    coloredDegree (directFamily shape (fun a x => pos ⟨a,x⟩)) (fun _ => true) (pos ⟨i,v⟩) true +
-    coloredDegree (oppositeFamily shape (fun a x => pos ⟨a,x⟩)) (fun _ => true) (pos ⟨i,v⟩) true =
-    connectorDegree (shape i) v := by
-  let A := directFamily shape (fun a x => pos ⟨a,x⟩)
-  let B := oppositeFamily shape (fun a x => pos ⟨a,x⟩)
-  let g : DirectEdges shape → Bool := fun _ => false
-  let k : OppositeEdges shape → Bool := fun _ => false
-  have left := degree_split A g (pos ⟨i,v⟩)
-  have right := end_split B k (fun e => !(k e)) (pos ⟨i,v⟩)
-  have atb (b : Bool) : coloredDegree A g (pos ⟨i,v⟩) b + endCount B k (fun e => !(k e)) (pos ⟨i,v⟩) b =
-    portSum (shape i) (directColor shape g i) (oppositeColor shape k i) v.val b :=
-    (ports_at shape pos g k i v b).trans (portSum_eq ..).symm
-  change coloredDegree A _ _ _ + coloredDegree B _ _ _ = _
+theorem Yl7 (i : I) (v : Fin (shape i).vertices) :
+    Za1 (Zo5 shape (fun a x => pos ⟨a,x⟩)) (fun _ => true) (pos ⟨i,v⟩) true +
+    Za1 (Zm1 shape (fun a x => pos ⟨a,x⟩)) (fun _ => true) (pos ⟨i,v⟩) true =
+    Ze4 (shape i) v := by
+  let A := Zo5 shape (fun a x => pos ⟨a,x⟩)
+  let B := Zm1 shape (fun a x => pos ⟨a,x⟩)
+  let g : Zg3 shape → Bool := fun _ => false
+  let k : Zj3 shape → Bool := fun _ => false
+  have left := Zo6 A g (pos ⟨i,v⟩)
+  have right := Yl6 B k (fun e => !(k e)) (pos ⟨i,v⟩)
+  have atb (b : Bool) : Za1 A g (pos ⟨i,v⟩) b + Zj1 B k (fun e => !(k e)) (pos ⟨i,v⟩) b =
+    portSum (shape i) (Zn7 shape g i) (Zh6 shape k i) v.val b :=
+    (Yo7 shape pos g k i v b).trans (Yj3 ..).symm
+  change Za1 A _ _ _ + Za1 B _ _ _ = _
   have t := atb true
   have f := atb false
-  have both := all_ports (shape i) (directColor shape g i) (oppositeColor shape k i) v.val
+  have both := Yq5 (shape i) (Zn7 shape g i) (Zh6 shape k i) v.val
   omega
 
-theorem partition_pieces [Fintype V] [DecidableEq I] [DecidableEq E]
+theorem Zw4 [Fintype V] [DecidableEq I] [DecidableEq E]
     (conn : ∀ v w, Relation.ReflTransGen (Joined D) v w)
-    (regular : ∀ i (v : Fin (shape i).vertices), coloredDegree D (fun _ => true) (pos ⟨i,v⟩) true +
-      oldDegree (shape i) v.val = 4)
-    (edgeEven : Even (Fintype.card E + ∑ i, residualCount (shape i)))
-    (badEven : Even (∑ i, (if unmarkedBad (shape i) then 1 else 0 : ℕ)))
-    (mark : Option (DirectEdges shape × Bool)) :
+    (regular : ∀ i (v : Fin (shape i).vertices), Za1 D (fun _ => true) (pos ⟨i,v⟩) true +
+      Za8 (shape i) v.val = 4)
+    (edgeEven : Even (Fintype.card E + ∑ i, Zc7 (shape i)))
+    (badEven : Even (∑ i, (if Zi2 (shape i) then 1 else 0 : ℕ)))
+    (mark : Option (Zg3 shape × Bool)) :
     ∃ (f : E → Bool) (p q : I → Bool),
       (∀ i (v : Fin (shape i).vertices), let w := pos ⟨i,v⟩
-        coloredDegree D f w false + (shape i).portDegree (p i) (q i) v.val false =
-        coloredDegree D f w true + (shape i).portDegree (p i) (q i) v.val true) ∧
+        Za1 D f w false + (shape i).portDegree (p i) (q i) v.val false =
+        Za1 D f w true + (shape i).portDegree (p i) (q i) v.val true) ∧
       (∀ i b, mark = some (i,b) → p i.val = b) := by
-  let A := directFamily shape (fun a x => pos ⟨a,x⟩)
-  let B := oppositeFamily shape (fun a x => pos ⟨a,x⟩)
-  have dv (w : V) : Even (coloredDegree D (fun _ => true) w true +
-      coloredDegree A (fun _ => true) w true + coloredDegree B (fun _ => true) w true) := by
+  let A := Zo5 shape (fun a x => pos ⟨a,x⟩)
+  let B := Zm1 shape (fun a x => pos ⟨a,x⟩)
+  have dv (w : V) : Even (Za1 D (fun _ => true) w true +
+      Za1 A (fun _ => true) w true + Za1 B (fun _ => true) w true) := by
     obtain ⟨⟨i,v⟩,rfl⟩ := pos.surjective w
     have d := regular i v
-    have par := degree_parity (shape i) v
-    have eq := all_ports_at shape pos i v
-    change coloredDegree A _ _ true + coloredDegree B _ _ true = _ at eq
+    have par := Yk0 (shape i) v
+    have eq := Yl7 shape pos i v
+    change Za1 A _ _ true + Za1 B _ _ true = _ at eq
     rw [Nat.even_iff]
     omega
-  obtain ⟨f,g,k,bal,hm⟩ := partition_with_mark D A B conn dv (even_direct_edges shape _ edgeEven badEven) mark
-  refine ⟨f,firstPort shape g k,secondPort shape k,?_,?_⟩
+  obtain ⟨f,g,k,bal,hm⟩ := Ya7 D A B conn dv (Yd3 shape _ edgeEven badEven) mark
+  refine ⟨f,Zy1 shape g k,Zz1 shape k,?_,?_⟩
   · intro i v
     have e := bal (pos ⟨i,v⟩)
-    have h (b) : coloredDegree A g (pos ⟨i,v⟩) b + endCount B k (fun e => !(k e)) (pos ⟨i,v⟩) b =
-      (shape i).portDegree (firstPort shape g k i) (secondPort shape k i) v.val b := ports_at shape pos g k i v b
+    have h (b) : Za1 A g (pos ⟨i,v⟩) b + Zj1 B k (fun e => !(k e)) (pos ⟨i,v⟩) b =
+      (shape i).portDegree (Zy1 shape g k i) (Zz1 shape k i) v.val b := Yo7 shape pos g k i v b
     dsimp only
     have h₁ := h true
     have h₂ := h false
     omega
   · rintro ⟨i,hi⟩ b m
-    simpa [firstPort,directColor,hi] using hm ⟨i,hi⟩ b m
+    simpa [Zy1,Zn7,hi] using hm ⟨i,hi⟩ b m
 
 end Kostochka.FiveRegular.Auxiliary
 
@@ -2772,66 +2772,66 @@ def untouched : Family V K :=
 
 def localLabel (i : I) (e : Fin (A.shape i).edges) : E := A.labels (.inr (.inr ⟨i,e⟩))
 
-def priorLocal (s : Shape) (e : ℕ) : Bool := decide (s = .alternatingSquare ∧ e % 2 = 1)
+def Zb0 (s : Shape) (e : ℕ) : Bool := decide (s = .alternatingSquare ∧ e % 2 = 1)
 
 def oldMatching (e : E) : Bool :=
   match A.labels.symm e with
   | .inl _ => false
   | .inr (.inl _) => true
-  | .inr (.inr ⟨i,k⟩) => priorLocal (A.shape i) k.val
+  | .inr (.inr ⟨i,k⟩) => Zb0 (A.shape i) k.val
 
-def asPart : Role → EdgePart
+def asPart : Role → Zb1
   | .factor b => .factor b
   | .third => .exceptional
   | .matching => .matching
 
-def part (f : X → Bool) (p q : I → Bool) (e : E) : EdgePart :=
+def part (f : X → Bool) (p q : I → Bool) (e : E) : Zb1 :=
   match A.labels.symm e with
   | .inl x => .factor (f x)
   | .inr (.inl _) => .matching
   | .inr (.inr ⟨i,k⟩) => asPart ((A.shape i).role (p i) (q i) k.val)
 
-private def contribution {Z : Type*} [DecidableEq Z] (v x y : Z) (color : Bool) : ℕ :=
+private def Zf1 {Z : Type*} [DecidableEq Z] (v x y : Z) (color : Bool) : ℕ :=
   (if v = x ∧ color = true then 1 else 0) + (if v = y ∧ color = true then 1 else 0)
 
-private theorem contribution_same {Z : Type*} [DecidableEq Z] (v x y a b : Z) (f : Bool)
-    (eq : s(x,y) = s(a,b)) : contribution v x y f = contribution v a b f := by
+private theorem Yd4 {Z : Type*} [DecidableEq Z] (v x y a b : Z) (f : Bool)
+    (eq : s(x,y) = s(a,b)) : Zf1 v x y f = Zf1 v a b f := by
   rcases Sym2.eq_iff.mp eq with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
   · rfl
   · exact Nat.add_comm _ _
 
 variable [Fintype I] [Fintype X] [Fintype K] [Fintype E] [DecidableEq V]
 
-private theorem sumDegree {Z H : Type*} [DecidableEq Z] [Fintype H] (F : Family Z H)
-    (f : H → Bool) (v : Z) : coloredDegree F f v true =
-      ∑ e, contribution v (F.left e) (F.right e) (f e) := by
-  simp [coloredDegree,contribution,sum_add_distrib]
+private theorem Yl8 {Z H : Type*} [DecidableEq Z] [Fintype H] (F : Family Z H)
+    (f : H → Bool) (v : Z) : Za1 F f v true =
+      ∑ e, Zf1 v (F.left e) (F.right e) (f e) := by
+  simp [Za1,Zf1,sum_add_distrib]
 
 theorem splitDegree (f : E → Bool) (i : I) (v : Fin (A.shape i).vertices) :
-    coloredDegree D f (A.places ⟨i,v⟩) true =
-    coloredDegree A.outside (fun x => f (A.labels (.inl x))) (A.places ⟨i,v⟩) true +
-    coloredDegree A.untouched (fun x => f (A.labels (.inr (.inl x)))) (A.places ⟨i,v⟩) true +
-    coloredDegree (A.shape i).family (fun e => f (A.localLabel i e)) v true := by
+    Za1 D f (A.places ⟨i,v⟩) true =
+    Za1 A.outside (fun x => f (A.labels (.inl x))) (A.places ⟨i,v⟩) true +
+    Za1 A.untouched (fun x => f (A.labels (.inr (.inl x)))) (A.places ⟨i,v⟩) true +
+    Za1 (A.shape i).family (fun e => f (A.localLabel i e)) v true := by
   classical
   let w := A.places ⟨i,v⟩
   let sumAt j (e : Fin (A.shape j).edges) :=
-    contribution w (A.places ⟨j,(A.shape j).family.left e⟩) (A.places ⟨j,(A.shape j).family.right e⟩)
+    Zf1 w (A.places ⟨j,(A.shape j).family.left e⟩) (A.places ⟨j,(A.shape j).family.right e⟩)
       (f (A.localLabel j e))
   have eh (j) (e : Fin (A.shape j).edges) :
-      contribution w (D.left (A.localLabel j e)) (D.right (A.localLabel j e)) (f (A.localLabel j e)) =
-      sumAt j e := contribution_same _ _ _ _ _ _ (A.endpoints j e)
-  have atI (e) : sumAt i e = contribution v ((A.shape i).family.left e) ((A.shape i).family.right e)
-      (f (A.localLabel i e)) := by simp [sumAt,w,contribution]
+      Zf1 w (D.left (A.localLabel j e)) (D.right (A.localLabel j e)) (f (A.localLabel j e)) =
+      sumAt j e := Yd4 _ _ _ _ _ _ (A.endpoints j e)
+  have atI (e) : sumAt i e = Zf1 v ((A.shape i).family.left e) ((A.shape i).family.right e)
+      (f (A.localLabel i e)) := by simp [sumAt,w,Zf1]
   have localSum : (∑ j, ∑ e, sumAt j e) = ∑ e, sumAt i e := by
     apply sum_eq_single i
     · intro j _ ne
-      simp [sumAt,w,contribution,ne.symm]
+      simp [sumAt,w,Zf1,ne.symm]
     · simp
-  change coloredDegree D f w true = _
-  simp only [sumDegree]
-  rw [← A.labels.sum_comp (fun e => contribution w (D.left e) (D.right e) (f e))]
+  change Za1 D f w true = _
+  simp only [Yl8]
+  rw [← A.labels.sum_comp (fun e => Zf1 w (D.left e) (D.right e) (f e))]
   simp only [Fintype.sum_sum_type,Fintype.sum_sigma]
-  change _ + (_ + ∑ j, ∑ e, contribution w (D.left (A.localLabel j e)) (D.right (A.localLabel j e)) (f (A.localLabel j e))) = _
+  change _ + (_ + ∑ j, ∑ e, Zf1 w (D.left (A.localLabel j e)) (D.right (A.localLabel j e)) (f (A.localLabel j e))) = _
   simp_rw [eh]
   rw [localSum]
   simp only [atI,add_assoc]
@@ -2853,62 +2853,62 @@ omit [Fintype I] [Fintype X] [Fintype K] [Fintype E] [DecidableEq V] in
 @[simp] private theorem asPart_except (r : Role) : asPart r = .exceptional ↔ r = .third := by cases r <;> simp [asPart]
 @[simp] private theorem asPart_factor (r : Role) (b) : asPart r = .factor b ↔ r = .factor b := by cases r <;> simp [asPart]
 
-private theorem degree_false {Z H : Type*} [DecidableEq Z] [Fintype H] (F : Family Z H) (v : Z) :
-    coloredDegree F (fun _ => false) v true = 0 := by simp [coloredDegree]
+private theorem Zy2 {Z H : Type*} [DecidableEq Z] [Fintype H] (F : Family Z H) (v : Z) :
+    Za1 F (fun _ => false) v true = 0 := by simp [Za1]
 
-private theorem boolDegree {Z H : Type*} [DecidableEq Z] [Fintype H] (F : Family Z H) (h : H → Bool) (v : Z) (b : Bool) :
-    coloredDegree F (fun e => decide (h e = b)) v true = coloredDegree F h v b := by simp [coloredDegree]
+private theorem Yp5 {Z H : Type*} [DecidableEq Z] [Fintype H] (F : Family Z H) (h : H → Bool) (v : Z) (b : Bool) :
+    Za1 F (fun e => decide (h e = b)) v true = Za1 F h v b := by simp [Za1]
 
 theorem factorDegree (f : X → Bool) (p q : I → Bool) (i : I) (v : Fin (A.shape i).vertices) (b : Bool) :
-    coloredDegree D (fun e => decide (A.part f p q e = .factor b)) (A.places ⟨i,v⟩) true =
-      coloredDegree A.outside f (A.places ⟨i,v⟩) b + (A.shape i).factorDegree (p i) (q i) v.val b := by
+    Za1 D (fun e => decide (A.part f p q e = .factor b)) (A.places ⟨i,v⟩) true =
+      Za1 A.outside f (A.places ⟨i,v⟩) b + (A.shape i).factorDegree (p i) (q i) v.val b := by
   rw [A.splitDegree]
-  simp [boolDegree,degree_false,Shape.factorDegree]
+  simp [Yp5,Zy2,Shape.factorDegree]
   exact (A.shape i).coloredDegree_family (fun j => decide ((A.shape i).role (p i) (q i) j = .factor b)) v
 
 theorem exceptionalDegree (f : X → Bool) (p q : I → Bool) (i : I) (v : Fin (A.shape i).vertices) :
-    coloredDegree D (fun e => decide (A.part f p q e = .exceptional)) (A.places ⟨i,v⟩) true =
+    Za1 D (fun e => decide (A.part f p q e = .exceptional)) (A.places ⟨i,v⟩) true =
       (A.shape i).thirdDegree (p i) (q i) v.val := by
   rw [A.splitDegree]
-  simp [degree_false,Shape.thirdDegree]
+  simp [Zy2,Shape.thirdDegree]
   exact (A.shape i).coloredDegree_family (fun j => decide ((A.shape i).role (p i) (q i) j = .third)) v
 
-private theorem prior_degree (s : Shape) (v : Fin s.vertices) : s.inc (priorLocal s) v.val =
+private theorem Yl9 (s : Shape) (v : Fin s.vertices) : s.inc (Zb0 s) v.val =
     if s = .alternatingSquare then 1 else 0 := by
-  cases s <;> try simp [Shape.inc,priorLocal,Shape.cyclic]
+  cases s <;> try simp [Shape.inc,Zb0,Shape.cyclic]
   change Fin 4 at v
   fin_cases v <;> decide
 
 theorem matchingDegree (f : X → Bool) (p q : I → Bool) (w : V) :
-    coloredDegree D (fun e => decide (A.part f p q e = .matching)) w true =
-      coloredDegree D A.oldMatching w true := by
+    Za1 D (fun e => decide (A.part f p q e = .matching)) w true =
+      Za1 D A.oldMatching w true := by
   obtain ⟨⟨i,v⟩,rfl⟩ := A.places.surjective w
   rw [A.splitDegree,A.splitDegree]
   simp only [part,asPart_match,oldMatching,localLabel,
-    Equiv.symm_apply_apply,reduceCtorEq,decide_false,eq_self,decide_true,degree_false,zero_add]
+    Equiv.symm_apply_apply,reduceCtorEq,decide_false,eq_self,decide_true,Zy2,zero_add]
   congr 1
   rw [(A.shape i).coloredDegree_family (fun j => decide ((A.shape i).role (p i) (q i) j = .matching)),
-    (A.shape i).coloredDegree_family (priorLocal (A.shape i))]
-  exact ((A.shape i).restoreMatching (p i) (q i) v).trans (prior_degree _ v).symm
+    (A.shape i).coloredDegree_family (Zb0 (A.shape i))]
+  exact ((A.shape i).restoreMatching (p i) (q i) v).trans (Yl9 _ v).symm
 
 section Unique
 variable {Z H : Type*} [Fintype H] [DecidableEq Z]
 
-theorem unique_iff_degree (F : Family Z H) (loop : Loopless F) (sel : H → Bool) (w : Z) :
-    (∃! e, sel e = true ∧ FamilyIncident F w e) ↔ coloredDegree F sel w true = 1 := by
+theorem Zf2 (F : Family Z H) (loop : Ze1 F) (sel : H → Bool) (w : Z) :
+    (∃! e, sel e = true ∧ Za0 F w e) ↔ Za1 F sel w true = 1 := by
   classical
-  let S := univ.filter (fun e => sel e = true ∧ FamilyIncident F w e)
-  have mem (e) : e ∈ S ↔ sel e = true ∧ FamilyIncident F w e := by simp [S]
-  have card : S.card = coloredDegree F sel w true := by
+  let S := univ.filter (fun e => sel e = true ∧ Za0 F w e)
+  have mem (e) : e ∈ S ↔ sel e = true ∧ Za0 F w e := by simp [S]
+  have card : S.card = Za1 F sel w true := by
     calc
-      _ = ∑ e, if sel e = true ∧ FamilyIncident F w e then (1 : ℕ) else 0 := by simp [S]
-      _ = ∑ e, contribution w (F.left e) (F.right e) (sel e) := by
+      _ = ∑ e, if sel e = true ∧ Za0 F w e then (1 : ℕ) else 0 := by simp [S]
+      _ = ∑ e, Zf1 w (F.left e) (F.right e) (sel e) := by
         apply sum_congr rfl
         intro e _
         have h := loop e
         by_cases hl : w = F.left e <;> by_cases hr : w = F.right e <;> cases c : sel e <;>
-          simp_all [FamilyIncident,contribution]
-      _ = _ := (sumDegree F sel w).symm
+          simp_all [Za0,Zf1]
+      _ = _ := (Yl8 F sel w).symm
   rw [←card,card_eq_one]
   constructor
   · rintro ⟨e,he,unique⟩
@@ -2922,19 +2922,19 @@ theorem unique_iff_degree (F : Family Z H) (loop : Loopless F) (sel : H → Bool
 
 end Unique
 
-theorem perfectMatching (f : X → Bool) (p q : I → Bool) (loop : Loopless D)
-    (old : ∀ w, ∃! e, A.oldMatching e = true ∧ FamilyIncident D w e) :
-    ∀ w, ∃! e, A.part f p q e = .matching ∧ FamilyIncident D w e := by
+theorem perfectMatching (f : X → Bool) (p q : I → Bool) (loop : Ze1 D)
+    (old : ∀ w, ∃! e, A.oldMatching e = true ∧ Za0 D w e) :
+    ∀ w, ∃! e, A.part f p q e = .matching ∧ Za0 D w e := by
   intro w
   have eq := A.matchingDegree f p q w
-  have hu := (unique_iff_degree D loop _ w).mp (old w)
-  have h := (unique_iff_degree D loop _ w).mpr (eq.trans hu)
+  have hu := (Zf2 D loop _ w).mp (old w)
+  have h := (Zf2 D loop _ w).mpr (eq.trans hu)
   simpa only [decide_eq_true_eq] using h
 
-theorem matching_disjoint (f : X → Bool) (p q : I → Bool) (loop : Loopless D)
-    (old : ∀ w, ∃! e, A.oldMatching e = true ∧ FamilyIncident D w e)
+theorem matching_disjoint (f : X → Bool) (p q : I → Bool) (loop : Ze1 D)
+    (old : ∀ w, ∃! e, A.oldMatching e = true ∧ Za0 D w e)
     (e g : E) (he : A.part f p q e = .matching) (hg : A.part f p q g = .matching)
-    (meet : FamilyMeet D e g) : e = g := by
+    (meet : Zg2 D e g) : e = g := by
   obtain ⟨w,hw,hv⟩ := meet
   exact (A.perfectMatching f p q loop old w).unique ⟨he,hw⟩ ⟨hg,hv⟩
 
@@ -2950,15 +2950,15 @@ theorem exceptional_iff (f : X → Bool) (p q : I → Bool) (e : E) :
     · simp
     · simp
     · intro h
-      exact ⟨i,k,rfl,((A.shape i).third_iff (p i) (q i) k).mp (by simpa [part] using h)⟩
+      exact ⟨i,k,rfl,((A.shape i).Yl5 (p i) (q i) k).mp (by simpa [part] using h)⟩
   · rintro ⟨i,k,rfl,h⟩
-    simpa using ((A.shape i).third_iff (p i) (q i) k).mpr h
+    simpa using ((A.shape i).Yl5 (p i) (q i) k).mpr h
 
 theorem localLabel_injective : Function.Injective (fun z : Σ i, Fin (A.shape i).edges => A.localLabel z.1 z.2) :=
   fun _ _ h => Sum.inr.inj (Sum.inr.inj (A.labels.injective h))
 
 theorem localIncident (i) (e : Fin (A.shape i).edges) (w : V) :
-    FamilyIncident D w (A.localLabel i e) ↔ w = A.places ⟨i,(A.shape i).family.left e⟩ ∨
+    Za0 D w (A.localLabel i e) ↔ w = A.places ⟨i,(A.shape i).family.left e⟩ ∨
       w = A.places ⟨i,(A.shape i).family.right e⟩ := by
   change w = D.left _ ∨ w = D.right _ ↔ _
   have h := A.endpoints i e
@@ -2966,18 +2966,18 @@ theorem localIncident (i) (e : Fin (A.shape i).edges) (w : V) :
     change D.right (A.localLabel i e) = _ at r <;> simp [l,r,or_comm]
 
 theorem samePieceOfIncident {i j} {v : Fin (A.shape i).vertices} {e : Fin (A.shape j).edges}
-    (hit : FamilyIncident D (A.places ⟨i,v⟩) (A.localLabel j e)) : i = j := by
+    (hit : Za0 D (A.places ⟨i,v⟩) (A.localLabel j e)) : i = j := by
   rcases (A.localIncident j e _).mp hit with h | h <;> exact congrArg Sigma.fst (A.places.injective h)
 
 theorem sameLocalIncident (i) (v : Fin (A.shape i).vertices) (e : Fin (A.shape i).edges) :
-    FamilyIncident D (A.places ⟨i,v⟩) (A.localLabel i e) ↔ FamilyIncident (A.shape i).family v e := by
+    Za0 D (A.places ⟨i,v⟩) (A.localLabel i e) ↔ Za0 (A.shape i).family v e := by
   rw [A.localIncident]
-  simp [FamilyIncident]
+  simp [Za0]
 
 theorem incident_exceptional_iff (f : X → Bool) (p q : I → Bool) (i) (v : Fin (A.shape i).vertices) (e : E) :
-    A.part f p q e = .exceptional ∧ FamilyIncident D (A.places ⟨i,v⟩) e ↔
+    A.part f p q e = .exceptional ∧ Za0 D (A.places ⟨i,v⟩) e ↔
       (A.shape i = .badPath ∨ (∃ n, A.shape i = .badOdd n) ∨ A.shape i = .divertedSquare) ∧
-      ∃ k, A.localLabel i k = e ∧ FamilyIncident (A.shape i).family v k := by
+      ∃ k, A.localLabel i k = e ∧ Za0 (A.shape i).family v k := by
   constructor
   · rintro ⟨he,hit⟩
     obtain ⟨j,k,rfl,hj⟩ := (A.exceptional_iff f p q e).mp he
@@ -2988,48 +2988,48 @@ theorem incident_exceptional_iff (f : X → Bool) (p q : I → Bool) (i) (v : Fi
 
 end Classification
 
-private theorem originalCount (s : Shape) (v : Fin s.vertices) (p q : Bool) :
-    Auxiliary.oldDegree s v.val + s.matchingDegree p q v.val = s.inc (fun _ => true) v.val := by
+private theorem Yk1 (s : Shape) (v : Fin s.vertices) (p q : Bool) :
+    Auxiliary.Za8 s v.val + s.matchingDegree p q v.val = s.inc (fun _ => true) v.val := by
   rw [s.restoreMatching]
   by_cases sq : s = .alternatingSquare
   · subst s
     change Fin 4 at v
     fin_cases v <;> decide
-  · simp [Auxiliary.oldDegree,sq]
+  · simp [Auxiliary.Za8,sq]
 
 omit [Fintype I] [Fintype K] [Fintype E] in
 private theorem fourEdgesAt (f : X → Bool) (p q : I → Bool) (i) (v : Fin (A.shape i).vertices)
-    (base : coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
-      Auxiliary.oldDegree (A.shape i) v.val = 4) :
-    coloredDegree A.outside f (A.places ⟨i,v⟩) false + coloredDegree A.outside f (A.places ⟨i,v⟩) true +
+    (base : Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
+      Auxiliary.Za8 (A.shape i) v.val = 4) :
+    Za1 A.outside f (A.places ⟨i,v⟩) false + Za1 A.outside f (A.places ⟨i,v⟩) true +
     (A.shape i).inc (fun _ => true) v.val = 4 + (A.shape i).matchingDegree (p i) (q i) v.val := by
-  have h := Auxiliary.degree_split A.outside f (A.places ⟨i,v⟩)
-  have a := originalCount (A.shape i) v (p i) (q i)
+  have h := Auxiliary.Zo6 A.outside f (A.places ⟨i,v⟩)
+  have a := Yk1 (A.shape i) v (p i) (q i)
   omega
 
 theorem actualDegrees (f : X → Bool) (p q : I → Bool) (i) (v : Fin (A.shape i).vertices)
-    (base : coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
-      Auxiliary.oldDegree (A.shape i) v.val = 4)
-    (aux : coloredDegree A.outside f (A.places ⟨i,v⟩) false + (A.shape i).portDegree (p i) (q i) v false =
-      coloredDegree A.outside f (A.places ⟨i,v⟩) true + (A.shape i).portDegree (p i) (q i) v true) :
-    let d b := coloredDegree D (fun e => decide (A.part f p q e = .factor b)) (A.places ⟨i,v⟩) true
+    (base : Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
+      Auxiliary.Za8 (A.shape i) v.val = 4)
+    (aux : Za1 A.outside f (A.places ⟨i,v⟩) false + (A.shape i).portDegree (p i) (q i) v false =
+      Za1 A.outside f (A.places ⟨i,v⟩) true + (A.shape i).portDegree (p i) (q i) v true) :
+    let d b := Za1 D (fun e => decide (A.part f p q e = .factor b)) (A.places ⟨i,v⟩) true
     d false ≤ 2 ∧ d true ≤ 2 ∧ ((A.shape i).thirdDegree (p i) (q i) v.val = 2 → d false = 1 ∧ d true = 1) := by
   have h := (A.shape i).restoredDegrees (p i) (q i) v
-    (fun b => coloredDegree A.outside f (A.places ⟨i,v⟩) b) aux (A.fourEdgesAt f p q i v base)
+    (fun b => Za1 A.outside f (A.places ⟨i,v⟩) b) aux (A.fourEdgesAt f p q i v base)
   simpa only [A.factorDegree] using And.intro h.1 (And.intro h.2.1 h.2.2.1)
 
 theorem uniqueSpoke (f : X → Bool) (p q : I → Bool) (i) (v : Fin (A.shape i).vertices) (b : Bool)
-    (loop : Loopless D)
-    (base : coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
-      Auxiliary.oldDegree (A.shape i) v.val = 4)
-    (aux : coloredDegree A.outside f (A.places ⟨i,v⟩) false + (A.shape i).portDegree (p i) (q i) v false =
-      coloredDegree A.outside f (A.places ⟨i,v⟩) true + (A.shape i).portDegree (p i) (q i) v true)
+    (loop : Ze1 D)
+    (base : Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
+      Auxiliary.Za8 (A.shape i) v.val = 4)
+    (aux : Za1 A.outside f (A.places ⟨i,v⟩) false + (A.shape i).portDegree (p i) (q i) v false =
+      Za1 A.outside f (A.places ⟨i,v⟩) true + (A.shape i).portDegree (p i) (q i) v true)
     (two : (A.shape i).thirdDegree (p i) (q i) v.val = 2) :
-    ∃! e, A.part f p q e = .factor b ∧ FamilyIncident D (A.places ⟨i,v⟩) e := by
+    ∃! e, A.part f p q e = .factor b ∧ Za0 D (A.places ⟨i,v⟩) e := by
   have h := (A.actualDegrees f p q i v base aux).2.2 two
-  have eq : coloredDegree D (fun e => decide (A.part f p q e = .factor b)) (A.places ⟨i,v⟩) true = 1 :=
+  have eq : Za1 D (fun e => decide (A.part f p q e = .factor b)) (A.places ⟨i,v⟩) true = 1 :=
     by cases b; exact h.1; exact h.2
-  simpa using (unique_iff_degree D loop _ _).mpr eq
+  simpa using (Zf2 D loop _ _).mpr eq
 
 end Atlas
 end Kostochka.FiveRegular.Restoration
@@ -3045,8 +3045,8 @@ variable {V I X K : Type} [Fintype V] [DecidableEq V] [Fintype I] [Fintype X] [F
 
 theorem colorable_of_restored_layers (m : Multi V) (A : Atlas m.family I X K) (side : V → Bool)
     (exterior : X → Bool) (first second : I → Bool)
-    (old : ∀ v, ∃! e, A.oldMatching e = true ∧ FamilyIncident m.family v e)
-    (layers : Nonempty (GluedLayers m.family side (A.part exterior first second))) : m.Colorable := by
+    (old : ∀ v, ∃! e, A.oldMatching e = true ∧ Za0 m.family v e)
+    (layers : Nonempty (Zv1 m.family side (A.part exterior first second))) : m.Colorable := by
   obtain ⟨L⟩ := layers
   obtain ⟨vertex,edge,hv,he,hi⟩ := L.colors.total (fun e f em fm meet =>
     A.matching_disjoint exterior first second m.family_loopless old e f
@@ -3065,32 +3065,32 @@ open SimpleGraph Finset
 
 variable {V : Type*} [Fintype V]
 
-def crossGraph (G : SimpleGraph V) (p : V → Bool) : SimpleGraph V where
+def Zd0 (G : SimpleGraph V) (p : V → Bool) : SimpleGraph V where
   Adj x y := G.Adj x y ∧ p x ≠ p y
   symm.symm _ _ h := ⟨h.1.symm, h.2.symm⟩
   loopless.irrefl _ h := h.2 rfl
 
 omit [Fintype V] in
 
-theorem crossing_reachable_of_maximal (G : SimpleGraph V) (p : V → Bool)
-    (maximal : ∀ q, crossGraph G p ≤ crossGraph G q → crossGraph G q ≤ crossGraph G p) {u v : V} (huv : G.Adj u v) :
-    (crossGraph G p).Reachable u v := by
+theorem Zk6 (G : SimpleGraph V) (p : V → Bool)
+    (maximal : ∀ q, Zd0 G p ≤ Zd0 G q → Zd0 G q ≤ Zd0 G p) {u v : V} (huv : G.Adj u v) :
+    (Zd0 G p).Reachable u v := by
   classical
   by_contra hdis
-  let q := fun x => if (crossGraph G p).Reachable u x then !(p x) else p x
-  have keep {x y : V} (h : (crossGraph G p).Adj x y) : (crossGraph G q).Adj x y := by
-    have hab : (crossGraph G p).Reachable u x ↔ (crossGraph G p).Reachable u y :=
+  let q := fun x => if (Zd0 G p).Reachable u x then !(p x) else p x
+  have keep {x y : V} (h : (Zd0 G p).Adj x y) : (Zd0 G q).Adj x y := by
+    have hab : (Zd0 G p).Reachable u x ↔ (Zd0 G p).Reachable u y :=
       ⟨fun hx => hx.trans h.reachable, fun hy => hy.trans h.symm.reachable⟩
     refine ⟨h.1, ?_⟩
     have hxy := h.2
-    by_cases hx : (crossGraph G p).Reachable u x
+    by_cases hx : (Zd0 G p).Reachable u x
     · simpa [q, hx, hab.mp hx] using hxy
     · have hy := mt hab.mpr hx
       simpa [q, hx, hy] using hxy
   have hsame : p u = p v := by
     by_contra hne
-    exact hdis (show (crossGraph G p).Adj u v from ⟨huv, hne⟩).reachable
-  have gained : (crossGraph G q).Adj u v := by
+    exact hdis (show (Zd0 G p).Adj u v from ⟨huv, hne⟩).reachable
+  have gained : (Zd0 G q).Adj u v := by
     refine ⟨huv, ?_⟩
     simp [q, hdis, hsame]
   exact hdis ((maximal q (fun _ _ h => keep h)) gained).reachable
@@ -3107,7 +3107,7 @@ section
 
 namespace MultFive.Multi
 open SimpleGraph Finset
-open Kostochka.FiveRegular (crossGraph crossing_reachable_of_maximal)
+open Kostochka.FiveRegular (Zd0 Zk6)
 variable {V : Type*} [Fintype V]
 
 noncomputable def residual (m : Multi V) (M : m.support.Subgraph) : Multi V := by
@@ -3123,11 +3123,11 @@ noncomputable def insideDegree (m : Multi V) (p : V → Bool) (u : V) : ℕ :=
 private def cutPair (m : Multi V) (p : V → Bool) (x y : V) : ℤ :=
   if p x = p y then 0 else m.count x y
 
-private def gainPair (m : Multi V) (p : V → Bool) (u v : V) : ℤ :=
+private def Zk4 (m : Multi V) (p : V → Bool) (u v : V) : ℤ :=
   if p u = p v then m.count u v else -(m.count u v : ℤ)
 
 private def score (m : Multi V) (p : V → Bool) : ℤ := ∑ x, ∑ y, cutPair m p x y
-private def gain (m : Multi V) (p : V → Bool) (u : V) : ℤ := ∑ v, gainPair m p u v
+private def gain (m : Multi V) (p : V → Bool) (u : V) : ℤ := ∑ v, Zk4 m p u v
 
 private noncomputable def flip (p : V → Bool) (u : V) : V → Bool := by
   classical exact fun v => if v = u then !(p v) else p v
@@ -3135,15 +3135,15 @@ private noncomputable def flip (p : V → Bool) (u : V) : V → Bool := by
 omit [Fintype V] in
 private theorem delta [DecidableEq V] (m : Multi V) (p : V → Bool) (u x y : V) :
     cutPair m (flip p u) x y - cutPair m p x y =
-    (if x = u then gainPair m p u y else 0) + (if y = u then gainPair m p u x else 0) := by
+    (if x = u then Zk4 m p u y else 0) + (if y = u then Zk4 m p u x else 0) := by
   classical
   by_cases hx : x = u <;> by_cases hy : y = u
-  · subst x; subst y; simp [cutPair, gainPair, m.loopless]
-  · subst x; cases a : p u <;> cases b : p y <;> simp [cutPair, gainPair, flip, hy, a, b]
-  · subst y; cases a : p u <;> cases b : p x <;> simp [cutPair, gainPair, flip, hx, a, b, m.symm x u]
+  · subst x; subst y; simp [cutPair, Zk4, m.loopless]
+  · subst x; cases a : p u <;> cases b : p y <;> simp [cutPair, Zk4, flip, hy, a, b]
+  · subst y; cases a : p u <;> cases b : p x <;> simp [cutPair, Zk4, flip, hx, a, b, m.symm x u]
   · simp [cutPair, flip, hx, hy]
 
-private theorem flip_score (m : Multi V) (p : V → Bool) (u : V) :
+private theorem Zz3 (m : Multi V) (p : V → Bool) (u : V) :
     score m (flip p u) - score m p = 2 * gain m p u := by
   classical
   unfold gain score
@@ -3152,33 +3152,33 @@ private theorem flip_score (m : Multi V) (p : V → Bool) (u : V) :
 
 private theorem gain_eq (m : Multi V) (p : V → Bool) (u : V) :
     gain m p u = 2 * (m.insideDegree p u : ℤ) - m.degree u := by
-  have t (v) : gainPair m p u v = 2 * ((if p v = p u then m.count u v else 0 : ℕ) : ℤ) - m.count u v := by
-    by_cases e : p u = p v <;> (simp [gainPair, e, Ne.symm] <;> omega)
+  have t (v) : Zk4 m p u v = 2 * ((if p v = p u then m.count u v else 0 : ℕ) : ℤ) - m.count u v := by
+    by_cases e : p u = p v <;> (simp [Zk4, e, Ne.symm] <;> omega)
   simp only [gain, t, insideDegree, degree, Nat.cast_sum, sum_sub_distrib, ← mul_sum]
 
-private theorem flip_other (m : Multi V) (p : V → Bool) {u v : V} (opp : p u ≠ p v) :
+private theorem Yp6 (m : Multi V) (p : V → Bool) {u v : V} (opp : p u ≠ p v) :
     gain m (flip p u) v = gain m p v + 2 * m.count u v := by
   classical
   have vu : v ≠ u := fun e => opp (congrArg p e.symm)
-  have aux (x : V) : gainPair m (flip p u) v x = gainPair m p v x +
+  have aux (x : V) : Zk4 m (flip p u) v x = Zk4 m p v x +
       (if x = u then 2 * (m.count u v : ℤ) else 0) := by
     by_cases hxu : x = u
     · subst x
-      cases hu : p u <;> cases hv : p v <;> simp_all [gainPair, flip, m.symm v u] <;> omega
-    · simp [gainPair, flip, vu, hxu]
+      cases hu : p u <;> cases hv : p v <;> simp_all [Zk4, flip, m.symm v u] <;> omega
+    · simp [Zk4, flip, vu, hxu]
   simp [gain, aux, Finset.sum_add_distrib]
 
-private theorem crossing_reachable (m : Multi V) (p : V → Bool)
+private theorem Yc0 (m : Multi V) (p : V → Bool)
     (maximal : ∀ q, score m q ≤ score m p) (u v : V) (adj : m.support.Adj u v) :
-    (crossGraph m.support p).Reachable u v := by
-  apply crossing_reachable_of_maximal m.support p _ adj
+    (Zd0 m.support p).Reachable u v := by
+  apply Zk6 m.support p _ adj
   intro q keeps x y gained
   by_contra no
   have mono (i j : V) : cutPair m p i j ≤ cutPair m q i j := by
     by_cases h : 0 < m.count i j
     · by_cases hp : p i = p j
       · simp [cutPair,hp]; split <;> positivity
-      · have hq := (keeps (show (crossGraph m.support p).Adj i j from ⟨h,hp⟩)).2
+      · have hq := (keeps (show (Zd0 m.support p).Adj i j from ⟨h,hp⟩)).2
         simp [cutPair,hp,hq]
     · have zero : m.count i j = 0 := Nat.eq_zero_of_not_pos h
       simp [cutPair,zero]
@@ -3198,7 +3198,7 @@ private theorem lex_cut (m h : Multi V) :
   have eqn := (mem_filter.mp hr).2
   exact ⟨r, fun q => eqn ▸ hp q (mem_univ _), fun q e => top q (by simp [tied,e,eqn])⟩
 
-private theorem remove_matching (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfectMatching)
+private theorem Zy3 (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfectMatching)
     (p : V → Bool) (v : V) :
     m.degree v = (m.residual M).degree v + 1 ∧ gain m p v ≤ gain (m.residual M) p v + 1 := by
   classical
@@ -3210,10 +3210,10 @@ private theorem remove_matching (m : Multi V) (M : m.support.Subgraph) (hm : M.I
       have pos : 0 < m.count v w := M.adj_sub hw
       simp [residual,hw]; omega
     · simp [residual,h u,e]
-  have geq (u : V) : gainPair m p v u ≤ gainPair (m.residual M) p v u +
+  have geq (u : V) : Zk4 m p v u ≤ Zk4 (m.residual M) p v u +
       ((if u = w then 1 else 0 : ℕ) : ℤ) := by
     have hh := deq u
-    unfold gainPair
+    unfold Zk4
     split <;> split_ifs at hh ⊢ <;> omega
   constructor
   · unfold degree
@@ -3227,22 +3227,22 @@ theorem exists_matching_cut (m : Multi V) (reg : ∀ v, m.degree v = 5)
     (M : m.support.Subgraph) (hm : M.IsPerfectMatching) :
     let h := m.residual M
     ∃ p : V → Bool, (∀ v, m.insideDegree p v ≤ 2) ∧
-      (∀ u v, 0 < h.count u v → (crossGraph h.support p).Reachable u v) ∧
+      (∀ u v, 0 < h.count u v → (Zd0 h.support p).Reachable u v) ∧
       (∀ u v, p u ≠ p v → h.insideDegree p u = 2 → h.insideDegree p v = 2 → h.count u v = 0) := by
   let h := m.residual M
   obtain ⟨p,maximal,tie⟩ := lex_cut m h
   have deg (u) : h.degree u = 4 := by
-    have e := (remove_matching m M hm p u).1
+    have e := (Zy3 m M hm p u).1
     change m.degree u = h.degree u + 1 at e
     rw [reg] at e; omega
-  refine ⟨p,?_,crossing_reachable h p maximal,?_⟩
+  refine ⟨p,?_,Yc0 h p maximal,?_⟩
   · intro u
     have ge := gain_eq m p u
-    have hi := (remove_matching m M hm p u).2
+    have hi := (Zy3 m M hm p u).2
     change gain m p u ≤ gain h p u + 1 at hi
     have mh := maximal (flip p u)
-    have fs := flip_score h p u
-    have fm := flip_score m p u
+    have fs := Zz3 h p u
+    have fm := Zz3 m p u
     rw [reg] at ge
     by_contra! large
     have equality : score h (flip p u) = score h p := by omega
@@ -3252,9 +3252,9 @@ theorem exists_matching_cut (m : Multi V) (reg : ∀ v, m.degree v = 5)
     change h.count u v = 0
     have gu : gain h p u = 0 := by rw [gain_eq,deg,hu]; decide
     have gv : gain h p v = 0 := by rw [gain_eq,deg,hv]; decide
-    have first := flip_score h p u
-    have second := flip_score h (flip p u) v
-    have oth := flip_other h p opp
+    have first := Zz3 h p u
+    have second := Zz3 h (flip p u) v
+    have oth := Yp6 h p opp
     have largest := maximal (flip (flip p u) v)
     omega
 
@@ -3280,10 +3280,10 @@ def monoMulti (m : Multi V) (side : V → Bool) : Multi V where
   loopless x := by simp [m.loopless]
 
 @[simp]
-theorem monoMulti_count (m : Multi V) (side : V → Bool) (x y : V) :
+theorem Zg6 (m : Multi V) (side : V → Bool) (x y : V) :
     (m.monoMulti side).count x y = if side x = side y then m.count x y else 0 := rfl
 
-theorem monoMulti_degree [Fintype V] (m : Multi V) (side : V → Bool) (u : V) :
+theorem Zd7 [Fintype V] (m : Multi V) (side : V → Bool) (u : V) :
     (m.monoMulti side).degree u = m.insideDegree side u := by
   unfold Multi.degree Multi.insideDegree
   refine Finset.sum_congr rfl fun v _ => ?_
@@ -3292,13 +3292,13 @@ theorem monoMulti_degree [Fintype V] (m : Multi V) (side : V → Bool) (u : V) :
   · have h' : side v ≠ side u := Ne.symm h
     simp [monoMulti, h, h']
 
-theorem residual_count_le (m : Multi V) (M : m.support.Subgraph) (x y : V) :
+theorem Zu1 (m : Multi V) (M : m.support.Subgraph) (x y : V) :
     (m.residual M).count x y ≤ m.count x y := by
   classical
   simp only [residual]
   exact Nat.sub_le _ _
 
-theorem residual_count_eq_sub (m : Multi V) (M : m.support.Subgraph) (x y : V)
+theorem Zk9 (m : Multi V) (M : m.support.Subgraph) (x y : V)
     [Decidable (M.Adj x y)] :
     (m.residual M).count x y = m.count x y - if M.Adj x y then 1 else 0 := by
   classical
@@ -3307,28 +3307,28 @@ theorem residual_count_eq_sub (m : Multi V) (M : m.support.Subgraph) (x y : V)
   congr 1
   by_cases h : M.Adj x y <;> simp [h]
 
-theorem residual_count_of_adj (m : Multi V) (M : m.support.Subgraph) {x y : V} (h : M.Adj x y) :
+theorem Zy4 (m : Multi V) (M : m.support.Subgraph) {x y : V} (h : M.Adj x y) :
     (m.residual M).count x y = m.count x y - 1 := by
   classical
-  simpa [h] using residual_count_eq_sub m M x y
+  simpa [h] using Zk9 m M x y
 
-theorem residual_count_of_not_adj (m : Multi V) (M : m.support.Subgraph) {x y : V}
+theorem Zt1 (m : Multi V) (M : m.support.Subgraph) {x y : V}
     (h : ¬ M.Adj x y) :
     (m.residual M).count x y = m.count x y := by
   classical
-  simpa [h] using residual_count_eq_sub m M x y
+  simpa [h] using Zk9 m M x y
 
 theorem residual_count_add_matching (m : Multi V) (M : m.support.Subgraph) (x y : V)
     [Decidable (M.Adj x y)] :
     m.count x y = (m.residual M).count x y + if M.Adj x y then 1 else 0 := by
-  rw [residual_count_eq_sub]
+  rw [Zk9]
   by_cases h : M.Adj x y
   · have hpos : 0 < m.count x y := M.adj_sub h
     simp [h]
     omega
   · simp [h]
 
-theorem degree_residual [Fintype V] (m : Multi V) (M : m.support.Subgraph)
+theorem Yg8 [Fintype V] (m : Multi V) (M : m.support.Subgraph)
     (hm : M.IsPerfectMatching) (u : V) :
     m.degree u = (m.residual M).degree u + 1 := by
   classical
@@ -3341,23 +3341,23 @@ theorem degree_residual [Fintype V] (m : Multi V) (M : m.support.Subgraph)
   simpa only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] using
     Finset.sum_congr (s₁ := Finset.univ) rfl (fun v _ => deq v)
 
-theorem degree_residual_eq_four [Fintype V] (m : Multi V) (reg : ∀ v, m.degree v = 5)
+theorem Zv3 [Fintype V] (m : Multi V) (reg : ∀ v, m.degree v = 5)
     (M : m.support.Subgraph) (hm : M.IsPerfectMatching) (u : V) :
     (m.residual M).degree u = 4 := by
-  have h := degree_residual m M hm u
+  have h := Yg8 m M hm u
   rw [reg u] at h
   omega
 
-theorem insideDegree_residual_le [Fintype V] (m : Multi V) (M : m.support.Subgraph)
+theorem Zm7 [Fintype V] (m : Multi V) (M : m.support.Subgraph)
     (side : V → Bool) (u : V) :
     (m.residual M).insideDegree side u ≤ m.insideDegree side u := by
   unfold insideDegree
   refine Finset.sum_le_sum fun v _ => ?_
   split_ifs
-  · exact residual_count_le m M u v
+  · exact Zu1 m M u v
   · exact le_rfl
 
-theorem matching_crossing_of_residual_insideDeg_two [Fintype V] (m : Multi V)
+theorem Zd3 [Fintype V] (m : Multi V)
     (M : m.support.Subgraph) (side : V → Bool)
     (h_in : ∀ v, m.insideDegree side v ≤ 2) {u w : V}
     (hu : (m.residual M).insideDegree side u = 2) (hw : M.Adj u w) :
@@ -3376,7 +3376,7 @@ theorem matching_crossing_of_residual_insideDeg_two [Fintype V] (m : Multi V)
         ∑ v ∈ Finset.univ.erase w, (if side v = side u then m.count u v else 0) := by
       refine Finset.sum_le_sum fun v _ => ?_
       split_ifs
-      · exact residual_count_le m M u v
+      · exact Zu1 m M u v
       · exact le_rfl
     have hmw : m.count u w = (m.residual M).count u w + 1 := by
       simpa [hw] using residual_count_add_matching m M u w
@@ -3391,40 +3391,40 @@ section CanonicalEdges
 
 variable {V : Type*}
 
-def isMatchingPair {m : Multi V} (M : m.support.Subgraph) : Sym2 V → Prop :=
+def Zh7 {m : Multi V} (M : m.support.Subgraph) : Sym2 V → Prop :=
   Sym2.lift ⟨M.Adj, fun _ _ => propext ⟨fun h => h.symm, fun h => h.symm⟩⟩
 
-def isMatchingEdge (m : Multi V) (M : m.support.Subgraph) (e : m.Edge) : Prop :=
-  isMatchingPair M e.1 ∧ e.2.1 = 0
+def Zb5 (m : Multi V) (M : m.support.Subgraph) (e : m.Edge) : Prop :=
+  Zh7 M e.1 ∧ e.2.1 = 0
 
-theorem copies_pos_of_isMatchingPair {m : Multi V} {M : m.support.Subgraph} {p : Sym2 V}
-    (h : isMatchingPair M p) : 0 < m.copies p := by
+theorem Zk8 {m : Multi V} {M : m.support.Subgraph} {p : Sym2 V}
+    (h : Zh7 M p) : 0 < m.copies p := by
   induction p using Sym2.ind with
   | _ u v => exact M.adj_sub h
 
-theorem copies_residual_of_mem (m : Multi V) (M : m.support.Subgraph) {p : Sym2 V}
-    (h : isMatchingPair M p) :
+theorem Zx1 (m : Multi V) (M : m.support.Subgraph) {p : Sym2 V}
+    (h : Zh7 M p) :
     (m.residual M).copies p = m.copies p - 1 := by
   induction p using Sym2.ind with
-  | _ u v => exact residual_count_of_adj m M h
+  | _ u v => exact Zy4 m M h
 
-theorem copies_residual_of_not_mem (m : Multi V) (M : m.support.Subgraph) {p : Sym2 V}
-    (h : ¬ isMatchingPair M p) :
+theorem Zs0 (m : Multi V) (M : m.support.Subgraph) {p : Sym2 V}
+    (h : ¬ Zh7 M p) :
     (m.residual M).copies p = m.copies p := by
   induction p using Sym2.ind with
-  | _ u v => exact residual_count_of_not_adj m M h
+  | _ u v => exact Zt1 m M h
 
-noncomputable def residualEdgeEquiv (m : Multi V) (M : m.support.Subgraph) :
-    (m.residual M).Edge ≃ {e : m.Edge // ¬ isMatchingEdge m M e} := by
+noncomputable def Za5 (m : Multi V) (M : m.support.Subgraph) :
+    (m.residual M).Edge ≃ {e : m.Edge // ¬ Zb5 m M e} := by
   classical
-  let jump (p : Sym2 V) : ℕ := if isMatchingPair M p then 1 else 0
+  let jump (p : Sym2 V) : ℕ := if Zh7 M p then 1 else 0
   have sz (p : Sym2 V) : (m.residual M).copies p + jump p = m.copies p := by
-    by_cases hp : isMatchingPair M p
-    · have ne := copies_pos_of_isMatchingPair hp
-      simp [copies_residual_of_mem m M hp,jump,hp]; omega
-    · simp [copies_residual_of_not_mem m M hp,jump,hp]
-  have low (e : {e : m.Edge // ¬isMatchingEdge m M e}) : jump e.val.1 ≤ e.val.2.val := by
-    by_cases hp : isMatchingPair M e.val.1
+    by_cases hp : Zh7 M p
+    · have ne := Zk8 hp
+      simp [Zx1 m M hp,jump,hp]; omega
+    · simp [Zs0 m M hp,jump,hp]
+  have low (e : {e : m.Edge // ¬Zb5 m M e}) : jump e.val.1 ≤ e.val.2.val := by
+    by_cases hp : Zh7 M e.val.1
     · have hn : e.val.2.val ≠ 0 := fun eq => e.property ⟨hp,eq⟩
       simp [jump,hp]; omega
     · simp [jump,hp]
@@ -3448,32 +3448,32 @@ noncomputable def residualEdgeEquiv (m : Multi V) (M : m.support.Subgraph) :
     exact Nat.sub_add_cancel (low a)
 
 @[simp]
-theorem residualEdgeEquiv_fst (m : Multi V) (M : m.support.Subgraph)
-    (e : (m.residual M).Edge) : (residualEdgeEquiv m M e).1.1 = e.1 := rfl
+theorem Zd5 (m : Multi V) (M : m.support.Subgraph)
+    (e : (m.residual M).Edge) : (Za5 m M e).1.1 = e.1 := rfl
 
-noncomputable def resEdgeOfPos (m : Multi V) (M : m.support.Subgraph)
+noncomputable def Zc1 (m : Multi V) (M : m.support.Subgraph)
     {u w : V} (k : ℕ) (hk : k < (m.residual M).count u w) : m.Edge :=
-  (residualEdgeEquiv m M ⟨s(u, w), ⟨k, hk⟩⟩).1
+  (Za5 m M ⟨s(u, w), ⟨k, hk⟩⟩).1
 
 @[simp]
-theorem resEdgeOfPos_fst (m : Multi V) (M : m.support.Subgraph)
+theorem Zh0 (m : Multi V) (M : m.support.Subgraph)
     {u w : V} (k : ℕ) (hk : k < (m.residual M).count u w) :
-    (resEdgeOfPos m M k hk).1 = s(u, w) :=
-  residualEdgeEquiv_fst m M _
+    (Zc1 m M k hk).1 = s(u, w) :=
+  Zd5 m M _
 
-theorem resEdgeOfPos_not_matching (m : Multi V) (M : m.support.Subgraph)
+theorem Zt2 (m : Multi V) (M : m.support.Subgraph)
     {u w : V} (k : ℕ) (hk : k < (m.residual M).count u w) :
-    ¬ isMatchingEdge m M (resEdgeOfPos m M k hk) :=
-  (residualEdgeEquiv m M ⟨s(u, w), ⟨k, hk⟩⟩).2
+    ¬ Zb5 m M (Zc1 m M k hk) :=
+  (Za5 m M ⟨s(u, w), ⟨k, hk⟩⟩).2
 
-theorem resEdgeOfPos_inj (m : Multi V) (M : m.support.Subgraph)
+theorem Zm3 (m : Multi V) (M : m.support.Subgraph)
     {u₁ w₁ u₂ w₂ : V} {k₁ k₂ : ℕ}
     {hk₁ : k₁ < (m.residual M).count u₁ w₁} {hk₂ : k₂ < (m.residual M).count u₂ w₂}
-    (heq : resEdgeOfPos m M k₁ hk₁ = resEdgeOfPos m M k₂ hk₂) :
+    (heq : Zc1 m M k₁ hk₁ = Zc1 m M k₂ hk₂) :
     s(u₁, w₁) = s(u₂, w₂) ∧ k₁ = k₂ := by
-  have hsub : residualEdgeEquiv m M ⟨s(u₁, w₁), ⟨k₁, hk₁⟩⟩ =
-      residualEdgeEquiv m M ⟨s(u₂, w₂), ⟨k₂, hk₂⟩⟩ := Subtype.ext heq
-  have hsig := (residualEdgeEquiv m M).injective hsub
+  have hsub : Za5 m M ⟨s(u₁, w₁), ⟨k₁, hk₁⟩⟩ =
+      Za5 m M ⟨s(u₂, w₂), ⟨k₂, hk₂⟩⟩ := Subtype.ext heq
+  have hsig := (Za5 m M).injective hsub
   have hp : s(u₁, w₁) = s(u₂, w₂) := congrArg Sigma.fst hsig
   refine ⟨hp, ?_⟩
   have hval : (⟨s(u₁, w₁), ⟨k₁, hk₁⟩⟩ : (m.residual M).Edge).2.1 =
@@ -3481,8 +3481,8 @@ theorem resEdgeOfPos_inj (m : Multi V) (M : m.support.Subgraph)
     rw [hsig]
   exact hval
 
-theorem matching_edge_unique (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfectMatching)
-    (v : V) : ∃! e : m.Edge, isMatchingEdge m M e ∧ v ∈ e.1 := by
+theorem Zp6 (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfectMatching)
+    (v : V) : ∃! e : m.Edge, Zb5 m M e ∧ v ∈ e.1 := by
   obtain ⟨w, hw, huniq⟩ := hm.1 (hm.2 v)
   have hpos : 0 < m.copies s(v, w) := M.adj_sub hw
   refine ⟨⟨s(v, w), ⟨0, hpos⟩⟩, ⟨⟨hw, rfl⟩, Sym2.mem_mk_left v w⟩, ?_⟩
@@ -3502,49 +3502,49 @@ section DegTwoMulti
 
 variable {W : Type*}
 
-def listPathAdj (L : List W) (u v : W) : Prop :=
+def Za9 (L : List W) (u v : W) : Prop :=
   ∃ (i : ℕ) (hi : i + 1 < L.length),
     s(u, v) = s(L[i]'(by omega), L[i + 1]'hi)
 
-def listCycleAdj (L : List W) (u v : W) : Prop :=
+def Zc3 (L : List W) (u v : W) : Prop :=
   ∃ (i : Fin L.length),
     s(u, v) = s(L[i.1]'i.2, L[(i.1 + 1) % L.length]'(Nat.mod_lt _ (Fin.pos i)))
 
 instance instDecidableListPathAdj [DecidableEq W] (L : List W) (u v : W) :
-    Decidable (listPathAdj L u v) :=
+    Decidable (Za9 L u v) :=
   decidable_of_iff
     (∃ i : Fin (L.length - 1), s(u, v) = s(L[i.1]'(by omega), L[i.1 + 1]'(by omega)))
     ⟨fun ⟨i, hi⟩ => ⟨i.1, by omega, hi⟩, fun ⟨i, hi, heq⟩ => ⟨⟨i, by omega⟩, heq⟩⟩
 
 instance instDecidableListCycleAdj [DecidableEq W] (L : List W) (u v : W) :
-    Decidable (listCycleAdj L u v) :=
+    Decidable (Zc3 L u v) :=
   Fintype.decidableExistsFintype
 
-theorem listPathAdj_symm {L : List W} {u v : W} (h : listPathAdj L u v) :
-    listPathAdj L v u := by
+theorem Zw5 {L : List W} {u v : W} (h : Za9 L u v) :
+    Za9 L v u := by
   rcases h with ⟨i, hi, heq⟩
   exact ⟨i, hi, by rwa [Sym2.eq_swap]⟩
 
-theorem listCycleAdj_symm {L : List W} {u v : W} (h : listCycleAdj L u v) :
-    listCycleAdj L v u := by
+theorem Zu2 {L : List W} {u v : W} (h : Zc3 L u v) :
+    Zc3 L v u := by
   rcases h with ⟨i, heq⟩
   exact ⟨i, by rwa [Sym2.eq_swap]⟩
 
-theorem listPathAdj_mem {L : List W} {u v : W} (h : listPathAdj L u v) : u ∈ L ∧ v ∈ L := by
+theorem Zq9 {L : List W} {u v : W} (h : Za9 L u v) : u ∈ L ∧ v ∈ L := by
   rcases h with ⟨i, hi, heq⟩
   rw [Sym2.eq_iff] at heq
   rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact ⟨List.getElem_mem _, List.getElem_mem _⟩
 
-theorem listCycleAdj_mem {L : List W} {u v : W} (h : listCycleAdj L u v) : u ∈ L ∧ v ∈ L := by
+theorem Zw6 {L : List W} {u v : W} (h : Zc3 L u v) : u ∈ L ∧ v ∈ L := by
   rcases h with ⟨i, heq⟩
   rw [Sym2.eq_iff] at heq
   rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact ⟨List.getElem_mem _, List.getElem_mem _⟩
 
-theorem listPathAdj_singleton (x u v : W) : ¬ listPathAdj [x] u v := by
+theorem Zg7 (x u v : W) : ¬ Za9 [x] u v := by
   rintro ⟨i, hi, _⟩; simp at hi
 
-theorem listPathAdj_cons_cons (x y : W) (rest : List W) (u v : W) :
-    listPathAdj (x :: y :: rest) u v ↔ s(u, v) = s(x, y) ∨ listPathAdj (y :: rest) u v := by
+theorem Zl0 (x y : W) (rest : List W) (u v : W) :
+    Za9 (x :: y :: rest) u v ↔ s(u, v) = s(x, y) ∨ Za9 (y :: rest) u v := by
   constructor
   · rintro ⟨i, hi, heq⟩
     cases i with
@@ -3554,29 +3554,29 @@ theorem listPathAdj_cons_cons (x y : W) (rest : List W) (u v : W) :
     · exact ⟨0, by simp, by simpa using heq⟩
     · exact ⟨j + 1, by simpa using hj, by simpa using heq⟩
 
-theorem getElem_inj {L : List W} (h : L.Nodup) {i j : ℕ}
+theorem Zg4 {L : List W} (h : L.Nodup) {i j : ℕ}
     {hi : i < L.length} {hj : j < L.length} (heq : L[i]'hi = L[j]'hj) : i = j :=
   congrArg Fin.val (List.nodup_iff_injective_getElem.mp h (a₁ := ⟨i, hi⟩) (a₂ := ⟨j, hj⟩) heq)
 
-theorem listPath_pair_inj {L : List W} (h : L.Nodup) {i j : ℕ}
+theorem Yd5 {L : List W} (h : L.Nodup) {i j : ℕ}
     {hi : i + 1 < L.length} {hj : j + 1 < L.length}
     (heq : s(L[i]'(by omega), L[i + 1]'hi) = s(L[j]'(by omega), L[j + 1]'hj)) : i = j := by
   rw [Sym2.eq_iff] at heq
   rcases heq with ⟨h1, _⟩ | ⟨h1, h2⟩
-  · exact getElem_inj h h1
-  · have e1 := getElem_inj h h1
-    have e2 := getElem_inj h h2
+  · exact Zg4 h h1
+  · have e1 := Zg4 h h1
+    have e2 := Zg4 h h2
     omega
 
-theorem listCycle_pair_inj {L : List W} (h : L.Nodup) (hlen : 3 ≤ L.length)
+theorem Yc1 {L : List W} (h : L.Nodup) (hlen : 3 ≤ L.length)
     {i j : Fin L.length}
     (heq : s(L[i.1]'i.2, L[(i.1 + 1) % L.length]'(Nat.mod_lt _ (Fin.pos i))) =
            s(L[j.1]'j.2, L[(j.1 + 1) % L.length]'(Nat.mod_lt _ (Fin.pos j)))) : i = j := by
   rw [Sym2.eq_iff] at heq
   rcases heq with ⟨h1, _⟩ | ⟨h1, h2⟩
-  · exact Fin.ext (getElem_inj h h1)
-  · have e1 := getElem_inj h h1
-    have e2 := getElem_inj h h2
+  · exact Fin.ext (Zg4 h h1)
+  · have e1 := Zg4 h h1
+    have e2 := Zg4 h h2
     have hi := i.2
     have hj := j.2
     by_cases h1' : j.1 + 1 < L.length <;> by_cases h2' : i.1 + 1 < L.length
@@ -3590,9 +3590,9 @@ theorem listCycle_pair_inj {L : List W} (h : L.Nodup) (hlen : 3 ≤ L.length)
       have : i.1 + 1 = L.length := by omega
       omega
 
-theorem degree_eq_of_listPathAdj_count [Fintype W] [DecidableEq W] {K : Multi W}
+theorem Zo7 [Fintype W] [DecidableEq W] {K : Multi W}
     {L : List W} (hnodup : L.Nodup)
-    (hcount : ∀ u ∈ L, ∀ w : W, K.count u w = if listPathAdj L u w then 1 else 0)
+    (hcount : ∀ u ∈ L, ∀ w : W, K.count u w = if Za9 L u w then 1 else 0)
     (k : ℕ) (hk : k < L.length) :
     K.degree (L[k]'hk) =
       (if 0 < k then 1 else 0) + (if k + 1 < L.length then 1 else 0) := by
@@ -3600,7 +3600,7 @@ theorem degree_eq_of_listPathAdj_count [Fintype W] [DecidableEq W] {K : Multi W}
   unfold Multi.degree
   have hmem := List.getElem_mem hk
   simp_rw [hcount (L[k]'hk) hmem, Finset.sum_boole, Nat.cast_id]
-  have hiff : ∀ w : W, listPathAdj L (L[k]'hk) w ↔
+  have hiff : ∀ w : W, Za9 L (L[k]'hk) w ↔
       (∃ hk0 : 0 < k, w = L[k - 1]'(by omega)) ∨
       (∃ hk1 : k + 1 < L.length, w = L[k + 1]'hk1) := by
     intro w
@@ -3608,9 +3608,9 @@ theorem degree_eq_of_listPathAdj_count [Fintype W] [DecidableEq W] {K : Multi W}
     · rintro ⟨i, hi, heq⟩
       rw [Sym2.eq_iff] at heq
       rcases heq with ⟨h1, rfl⟩ | ⟨h1, rfl⟩
-      · have hik : k = i := getElem_inj hnodup h1
+      · have hik : k = i := Zg4 hnodup h1
         subst hik; exact Or.inr ⟨hi, rfl⟩
-      · have hik : k = i + 1 := getElem_inj hnodup h1
+      · have hik : k = i + 1 := Zg4 hnodup h1
         left; refine ⟨by omega, ?_⟩; congr 1; omega
     · rintro (⟨hk0, rfl⟩ | ⟨hk1, rfl⟩)
       · refine ⟨k - 1, by omega, ?_⟩
@@ -3619,24 +3619,24 @@ theorem degree_eq_of_listPathAdj_count [Fintype W] [DecidableEq W] {K : Multi W}
       · exact ⟨k, hk1, rfl⟩
   by_cases hk0 : 0 < k <;> by_cases hk1 : k + 1 < L.length
   · have hne : L[k - 1]'(by omega) ≠ L[k + 1]'hk1 := fun heq => by
-      have := getElem_inj hnodup heq; omega
-    have hset : Finset.univ.filter (fun w => listPathAdj L (L[k]'hk) w) =
+      have := Zg4 hnodup heq; omega
+    have hset : Finset.univ.filter (fun w => Za9 L (L[k]'hk) w) =
         {L[k - 1]'(by omega), L[k + 1]'hk1} := by
       ext w; simp [hiff, hk0, hk1]
     rw [hset, Finset.card_pair hne]; simp [hk0, hk1]
-  · have hset : Finset.univ.filter (fun w => listPathAdj L (L[k]'hk) w) =
+  · have hset : Finset.univ.filter (fun w => Za9 L (L[k]'hk) w) =
         {L[k - 1]'(by omega)} := by
       ext w; simp [hiff, hk0, hk1]
     rw [hset, Finset.card_singleton]; simp [hk0, hk1]
-  · have hset : Finset.univ.filter (fun w => listPathAdj L (L[k]'hk) w) =
+  · have hset : Finset.univ.filter (fun w => Za9 L (L[k]'hk) w) =
         {L[k + 1]'hk1} := by
       ext w; simp [hiff, hk0, hk1]
     rw [hset, Finset.card_singleton]; simp [hk0, hk1]
-  · have hset : Finset.univ.filter (fun w => listPathAdj L (L[k]'hk) w) = ∅ := by
+  · have hset : Finset.univ.filter (fun w => Za9 L (L[k]'hk) w) = ∅ := by
       ext w; simp [hiff, hk0, hk1]
     rw [hset, Finset.card_empty]; simp [hk0, hk1]
 
-private theorem cycle_neighbors {k : ℕ} (hk : 3 ≤ k) (vert : Fin k → W)
+private theorem Zy5 {k : ℕ} (hk : 3 ≤ k) (vert : Fin k → W)
     (hinj : Function.Injective vert) (i : Fin k) :
     let next (j : Fin k) : Fin k := ⟨(j.val+1)%k,Nat.mod_lt _ (by omega)⟩
     ∃ a, a ≠ next i ∧ next a = i ∧ ∀ w,
@@ -3670,20 +3670,20 @@ private theorem cycle_neighbors {k : ℕ} (hk : 3 ≤ k) (vert : Fin k → W)
     · exact ⟨i-1,by rw [back]; exact Sym2.eq_swap⟩
     · exact ⟨i,rfl⟩
 
-theorem degree_eq_two_of_listCycleAdj_count [Fintype W] [DecidableEq W] {K : Multi W}
+theorem Zi3 [Fintype W] [DecidableEq W] {K : Multi W}
     {L : List W} (hnodup : L.Nodup) (hlen : 3 ≤ L.length)
-    (hcount : ∀ u ∈ L, ∀ w : W, K.count u w = if listCycleAdj L u w then 1 else 0)
+    (hcount : ∀ u ∈ L, ∀ w : W, K.count u w = if Zc3 L u w then 1 else 0)
     (k : ℕ) (hk : k < L.length) : K.degree (L[k]'hk) = 2 := by
   classical
   let vert (i : Fin L.length) := L[i.val]
-  have inj : Function.Injective vert := fun _ _ h => Fin.ext (getElem_inj hnodup h)
+  have inj : Function.Injective vert := fun _ _ h => Fin.ext (Zg4 hnodup h)
   let i : Fin L.length := ⟨k,hk⟩
   let j : Fin L.length := ⟨(k+1)%L.length,Nat.mod_lt _ (by omega)⟩
-  obtain ⟨a,diff,_,rim⟩ := cycle_neighbors hlen vert inj i
-  have eq : (Finset.univ.filter (fun w => listCycleAdj L L[k] w)) = {vert a,vert j} := by
+  obtain ⟨a,diff,_,rim⟩ := Zy5 hlen vert inj i
+  have eq : (Finset.univ.filter (fun w => Zc3 L L[k] w)) = {vert a,vert j} := by
     ext w
     simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_insert,Finset.mem_singleton]
-    simpa [listCycleAdj,vert,i,j] using rim w
+    simpa [Zc3,vert,i,j] using rim w
   unfold Multi.degree
   simp_rw [hcount _ (List.getElem_mem hk), Finset.sum_boole, Nat.cast_id]
   rw [eq,Finset.card_pair (inj.ne diff)]
@@ -3697,7 +3697,7 @@ section MonoDecomposition
 
 variable {V : Type*}
 
-theorem cycle_count_eq_of_inside_le_two [Fintype V] [DecidableEq V]
+theorem Zn8 [Fintype V] [DecidableEq V]
     (m : Multi V) (side : V → Bool) (h_in : ∀ v, m.insideDegree side v ≤ 2)
     {k : ℕ} (hk : 3 ≤ k) {vert : Fin k → V} (hinj : Function.Injective vert)
     (hcyc : ∀ i : Fin k, 0 < (m.monoMulti side).count (vert i)
@@ -3710,7 +3710,7 @@ theorem cycle_count_eq_of_inside_le_two [Fintype V] [DecidableEq V]
   classical
   let g := m.monoMulti side
   let next (j : Fin k) : Fin k := ⟨(j.val+1)%k,Nat.mod_lt _ (by omega)⟩
-  obtain ⟨a,ne,back,rim⟩ := cycle_neighbors hk vert hinj i
+  obtain ⟨a,ne,back,rim⟩ := Zy5 hk vert hinj i
   change next a = i at back
   have diff : vert a ≠ vert (next i) := hinj.ne ne
   have p : 0 < g.count (vert i) (vert a) := by
@@ -3719,7 +3719,7 @@ theorem cycle_count_eq_of_inside_le_two [Fintype V] [DecidableEq V]
     rwa [back] at h
   have q := hcyc i
   have ub := h_in (vert i)
-  rw [← monoMulti_degree] at ub
+  rw [← Zd7] at ub
   change g.degree (vert i) ≤ 2 at ub
   have bound (T : Finset V) : ∑ v ∈ T, g.count (vert i) v ≤ g.degree (vert i) :=
     sum_le_sum_of_subset (subset_univ _)
@@ -3755,7 +3755,7 @@ section PieceTemplates
 
 variable {V : Type*}
 
-structure TwoBadQuad (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
+structure Zd1 (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
   b : Bool
   v1 : V
   v2 : V
@@ -3776,18 +3776,18 @@ structure TwoBadQuad (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) 
   res_count34 : (m.residual M).count v3 v4 = 1
   same_comp : (m.residual M).support.Reachable v1 v3
 
-namespace TwoBadQuad
+namespace Zd1
 
 variable {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-def vertsList (q : TwoBadQuad m M side) : List V := [q.v1, q.v2, q.v3, q.v4]
+def vertsList (q : Zd1 m M side) : List V := [q.v1, q.v2, q.v3, q.v4]
 
-def verts [DecidableEq V] (q : TwoBadQuad m M side) : Finset V := {q.v1, q.v2, q.v3, q.v4}
+def verts [DecidableEq V] (q : Zd1 m M side) : Finset V := {q.v1, q.v2, q.v3, q.v4}
 
-def edgeMult [DecidableEq V] (q : TwoBadQuad m M side) (u w : V) : ℕ :=
+def edgeMult [DecidableEq V] (q : Zd1 m M side) (u w : V) : ℕ :=
   (if s(u, w) = s(q.v1, q.v2) then 1 else 0) + (if s(u, w) = s(q.v3, q.v4) then 1 else 0)
 
-theorem all_reachable [DecidableEq V] (q : TwoBadQuad m M side) {u w : V}
+theorem all_reachable [DecidableEq V] (q : Zd1 m M side) {u w : V}
     (hu : u ∈ q.verts) (hw : w ∈ q.verts) :
     (m.residual M).support.Reachable u w := by
   have h12 : (m.residual M).support.Reachable q.v1 q.v2 :=
@@ -3804,9 +3804,9 @@ theorem all_reachable [DecidableEq V] (q : TwoBadQuad m M side) {u w : V}
     · exact q.same_comp.trans h34
   exact (h1 u hu).symm.trans (h1 w hw)
 
-end TwoBadQuad
+end Zd1
 
-structure MultiBadPath (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
+structure Zc8 (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
   b : Bool
   v1 : V
   v2 : V
@@ -3826,20 +3826,20 @@ structure MultiBadPath (m : Multi V) (M : m.support.Subgraph) (side : V → Bool
   res_count23 : (m.residual M).count v2 v3 = 1
   res_count34 : (m.residual M).count v3 v4 = 1
 
-namespace MultiBadPath
+namespace Zc8
 
 variable {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-def vertsList (p : MultiBadPath m M side) : List V := [p.v1, p.v2, p.v3, p.v4]
+def vertsList (p : Zc8 m M side) : List V := [p.v1, p.v2, p.v3, p.v4]
 
-def verts [DecidableEq V] (p : MultiBadPath m M side) : Finset V := {p.v1, p.v2, p.v3, p.v4}
+def verts [DecidableEq V] (p : Zc8 m M side) : Finset V := {p.v1, p.v2, p.v3, p.v4}
 
-def edgeMult [DecidableEq V] (p : MultiBadPath m M side) (u w : V) : ℕ :=
+def edgeMult [DecidableEq V] (p : Zc8 m M side) (u w : V) : ℕ :=
   if s(u, w) = s(p.v1, p.v2) ∨ s(u, w) = s(p.v2, p.v3) ∨ s(u, w) = s(p.v3, p.v4) then 1 else 0
 
-end MultiBadPath
+end Zc8
 
-structure OrdinaryPath (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
+structure Ze2 (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
   b : Bool
   vertsList : List V
   nodup : vertsList.Nodup
@@ -3856,23 +3856,23 @@ structure OrdinaryPath (m : Multi V) (M : m.support.Subgraph) (side : V → Bool
     0 < (m.residual M).count v3 v4 →
     ¬ (m.residual M).support.Reachable (vertsList[0]'(by omega)) v3
 
-namespace OrdinaryPath
+namespace Ze2
 
 variable {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-def first (p : OrdinaryPath m M side) : V := p.vertsList[0]'(by have := p.hlen; omega)
+def first (p : Ze2 m M side) : V := p.vertsList[0]'(by have := p.hlen; omega)
 
-def last (p : OrdinaryPath m M side) : V :=
+def last (p : Ze2 m M side) : V :=
   p.vertsList[p.vertsList.length - 1]'(by have := p.hlen; omega)
 
-def verts [DecidableEq V] (p : OrdinaryPath m M side) : Finset V := p.vertsList.toFinset
+def verts [DecidableEq V] (p : Ze2 m M side) : Finset V := p.vertsList.toFinset
 
-def edgeMult [DecidableEq V] (p : OrdinaryPath m M side) (u w : V) : ℕ :=
-  if listPathAdj p.vertsList u w then 1 else 0
+def edgeMult [DecidableEq V] (p : Ze2 m M side) (u w : V) : ℕ :=
+  if Za9 p.vertsList u w then 1 else 0
 
-end OrdinaryPath
+end Ze2
 
-structure MultiBadOddCycle (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
+structure Zf7 (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
   b : Bool
   t : ℕ
   ht : 1 ≤ t
@@ -3887,18 +3887,18 @@ structure MultiBadOddCycle (m : Multi V) (M : m.support.Subgraph) (side : V → 
     (m.residual M).count (vertsList[i.1]'i.2)
       (vertsList[(i.1 + 1) % vertsList.length]'(Nat.mod_lt _ (Fin.pos i))) = 1
 
-namespace MultiBadOddCycle
+namespace Zf7
 
 variable {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-def verts [DecidableEq V] (c : MultiBadOddCycle m M side) : Finset V := c.vertsList.toFinset
+def verts [DecidableEq V] (c : Zf7 m M side) : Finset V := c.vertsList.toFinset
 
-def edgeMult [DecidableEq V] (c : MultiBadOddCycle m M side) (u w : V) : ℕ :=
-  if listCycleAdj c.vertsList u w then 1 else 0
+def edgeMult [DecidableEq V] (c : Zf7 m M side) (u w : V) : ℕ :=
+  if Zc3 c.vertsList u w then 1 else 0
 
-end MultiBadOddCycle
+end Zf7
 
-structure ZeroBadSquare (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
+structure Zb4 (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
   b : Bool
   v1 : V
   v2 : V
@@ -3918,21 +3918,21 @@ structure ZeroBadSquare (m : Multi V) (M : m.support.Subgraph) (side : V → Boo
   res_count34 : (m.residual M).count v3 v4 = 1
   res_count41 : (m.residual M).count v4 v1 = 1
 
-namespace ZeroBadSquare
+namespace Zb4
 
 variable {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-def vertsList (q : ZeroBadSquare m M side) : List V := [q.v1, q.v2, q.v3, q.v4]
+def vertsList (q : Zb4 m M side) : List V := [q.v1, q.v2, q.v3, q.v4]
 
-def verts [DecidableEq V] (q : ZeroBadSquare m M side) : Finset V := {q.v1, q.v2, q.v3, q.v4}
+def verts [DecidableEq V] (q : Zb4 m M side) : Finset V := {q.v1, q.v2, q.v3, q.v4}
 
-def edgeMult [DecidableEq V] (q : ZeroBadSquare m M side) (u w : V) : ℕ :=
+def edgeMult [DecidableEq V] (q : Zb4 m M side) (u w : V) : ℕ :=
   if s(u, w) = s(q.v1, q.v2) ∨ s(u, w) = s(q.v2, q.v3) ∨
      s(u, w) = s(q.v3, q.v4) ∨ s(u, w) = s(q.v4, q.v1) then 1 else 0
 
-end ZeroBadSquare
+end Zb4
 
-structure LongEvenCycle (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
+structure Zj4 (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
   b : Bool
   t : ℕ
   ht : 3 ≤ t
@@ -3947,18 +3947,18 @@ structure LongEvenCycle (m : Multi V) (M : m.support.Subgraph) (side : V → Boo
     (m.residual M).count (vertsList[i.1]'i.2)
       (vertsList[(i.1 + 1) % vertsList.length]'(Nat.mod_lt _ (Fin.pos i))) = 1
 
-namespace LongEvenCycle
+namespace Zj4
 
 variable {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-def verts [DecidableEq V] (c : LongEvenCycle m M side) : Finset V := c.vertsList.toFinset
+def verts [DecidableEq V] (c : Zj4 m M side) : Finset V := c.vertsList.toFinset
 
-def edgeMult [DecidableEq V] (c : LongEvenCycle m M side) (u w : V) : ℕ :=
-  if listCycleAdj c.vertsList u w then 1 else 0
+def edgeMult [DecidableEq V] (c : Zj4 m M side) (u w : V) : ℕ :=
+  if Zc3 c.vertsList u w then 1 else 0
 
-end LongEvenCycle
+end Zj4
 
-structure DoubledEdge (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
+structure Zd9 (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
   b : Bool
   u : V
   v : V
@@ -3968,34 +3968,34 @@ structure DoubledEdge (m : Multi V) (M : m.support.Subgraph) (side : V → Bool)
   not_match : ¬ M.Adj u v
   res_count : (m.residual M).count u v = 2
 
-namespace DoubledEdge
+namespace Zd9
 
 variable {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-def vertsList (d : DoubledEdge m M side) : List V := [d.u, d.v]
+def vertsList (d : Zd9 m M side) : List V := [d.u, d.v]
 
-def verts [DecidableEq V] (d : DoubledEdge m M side) : Finset V := {d.u, d.v}
+def verts [DecidableEq V] (d : Zd9 m M side) : Finset V := {d.u, d.v}
 
-def edgeMult [DecidableEq V] (d : DoubledEdge m M side) (x y : V) : ℕ :=
+def edgeMult [DecidableEq V] (d : Zd9 m M side) (x y : V) : ℕ :=
   if s(x, y) = s(d.u, d.v) then 2 else 0
 
-end DoubledEdge
+end Zd9
 
-inductive ResidualPiece [Fintype V] (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
+inductive Za2 [Fintype V] (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
   | isolated (v : V) (hdeg : (m.residual M).insideDegree side v = 0)
-  | twoBadQuad (q : TwoBadQuad m M side)
-  | badPath (p : MultiBadPath m M side) (marked : Bool)
-  | ordinaryPath (p : OrdinaryPath m M side)
-  | badOddCycle (c : MultiBadOddCycle m M side) (marked : Bool)
-  | zeroBadSquare (q : ZeroBadSquare m M side)
-  | evenCycle (c : LongEvenCycle m M side)
-  | doubledEdge (d : DoubledEdge m M side)
+  | twoBadQuad (q : Zd1 m M side)
+  | badPath (p : Zc8 m M side) (marked : Bool)
+  | ordinaryPath (p : Ze2 m M side)
+  | badOddCycle (c : Zf7 m M side) (marked : Bool)
+  | zeroBadSquare (q : Zb4 m M side)
+  | evenCycle (c : Zj4 m M side)
+  | doubledEdge (d : Zd9 m M side)
 
-namespace ResidualPiece
+namespace Za2
 
 variable [Fintype V] {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-def sideOf : ResidualPiece m M side → Bool
+def sideOf : Za2 m M side → Bool
   | .isolated v _ => side v
   | .twoBadQuad q => q.b
   | .badPath p _ => p.b
@@ -4005,7 +4005,7 @@ def sideOf : ResidualPiece m M side → Bool
   | .evenCycle c => c.b
   | .doubledEdge d => d.b
 
-def vertsList : ResidualPiece m M side → List V
+def vertsList : Za2 m M side → List V
   | .isolated v _ => [v]
   | .twoBadQuad q => q.vertsList
   | .badPath p _ => p.vertsList
@@ -4015,10 +4015,10 @@ def vertsList : ResidualPiece m M side → List V
   | .evenCycle c => c.vertsList
   | .doubledEdge d => d.vertsList
 
-def verts [DecidableEq V] (P : ResidualPiece m M side) : Finset V :=
+def verts [DecidableEq V] (P : Za2 m M side) : Finset V :=
   P.vertsList.toFinset
 
-def rep : ResidualPiece m M side → V
+def rep : Za2 m M side → V
   | .isolated v _ => v
   | .twoBadQuad q => q.v1
   | .badPath p _ => p.v1
@@ -4028,25 +4028,25 @@ def rep : ResidualPiece m M side → V
   | .evenCycle c => c.vertsList[0]'(by have := c.ht; have := c.hlen; omega)
   | .doubledEdge d => d.u
 
-def isBad : ResidualPiece m M side → Bool
+def isBad : Za2 m M side → Bool
   | .badPath _ _ => true
   | .badOddCycle _ _ => true
   | _ => false
 
-def isMarked : ResidualPiece m M side → Bool
+def isMarked : Za2 m M side → Bool
   | .badPath _ flag => flag
   | .badOddCycle _ flag => flag
   | _ => false
 
-def isUnmarkedBad (P : ResidualPiece m M side) : Bool :=
+def isUnmarkedBad (P : Za2 m M side) : Bool :=
   P.isBad && !P.isMarked
 
-def setMarked (flag : Bool) : ResidualPiece m M side → ResidualPiece m M side
+def setMarked (flag : Bool) : Za2 m M side → Za2 m M side
   | .badPath p _ => .badPath p flag
   | .badOddCycle c _ => .badOddCycle c flag
   | P => P
 
-def edgeMult [DecidableEq V] : ResidualPiece m M side → V → V → ℕ
+def edgeMult [DecidableEq V] : Za2 m M side → V → V → ℕ
   | .isolated _ _, _, _ => 0
   | .twoBadQuad q, u, w => q.edgeMult u w
   | .badPath p _, u, w => p.edgeMult u w
@@ -4056,7 +4056,7 @@ def edgeMult [DecidableEq V] : ResidualPiece m M side → V → V → ℕ
   | .evenCycle c, u, w => c.edgeMult u w
   | .doubledEdge d, u, w => d.edgeMult u w
 
-def edgeCount : ResidualPiece m M side → ℕ
+def edgeCount : Za2 m M side → ℕ
   | .isolated _ _ => 0
   | .twoBadQuad _ => 2
   | .badPath _ _ => 3
@@ -4066,7 +4066,7 @@ def edgeCount : ResidualPiece m M side → ℕ
   | .evenCycle c => c.vertsList.length
   | .doubledEdge _ => 2
 
-def expectedInsideDeg [DecidableEq V] : ResidualPiece m M side → V → ℕ
+def expectedInsideDeg [DecidableEq V] : Za2 m M side → V → ℕ
   | .isolated _ _, _ => 0
   | .twoBadQuad _, _ => 1
   | .badPath p _, v => if v = p.v1 ∨ v = p.v4 then 1 else 2
@@ -4076,40 +4076,40 @@ def expectedInsideDeg [DecidableEq V] : ResidualPiece m M side → V → ℕ
   | .evenCycle _, _ => 2
   | .doubledEdge _, _ => 2
 
-noncomputable def canonicalResEdges : ResidualPiece m M side → List m.Edge
+noncomputable def canonicalResEdges : Za2 m M side → List m.Edge
   | .isolated _ _ => []
   | .twoBadQuad q =>
-    [resEdgeOfPos m M 0 (by rw [q.res_count12]; omega),
-     resEdgeOfPos m M 0 (by rw [q.res_count34]; omega)]
+    [Zc1 m M 0 (by rw [q.res_count12]; omega),
+     Zc1 m M 0 (by rw [q.res_count34]; omega)]
   | .badPath p _ =>
-    [resEdgeOfPos m M 0 (by rw [p.res_count12]; omega),
-     resEdgeOfPos m M 0 (by rw [p.res_count23]; omega),
-     resEdgeOfPos m M 0 (by rw [p.res_count34]; omega)]
+    [Zc1 m M 0 (by rw [p.res_count12]; omega),
+     Zc1 m M 0 (by rw [p.res_count23]; omega),
+     Zc1 m M 0 (by rw [p.res_count34]; omega)]
   | .ordinaryPath p =>
     (List.finRange (p.vertsList.length - 1)).map fun i =>
-      resEdgeOfPos m M (u := p.vertsList[i.1]'(by omega))
+      Zc1 m M (u := p.vertsList[i.1]'(by omega))
         (w := p.vertsList[i.1 + 1]'(by omega)) 0 (by
         rw [p.res_count_edge i.1 (by omega)]; omega)
   | .badOddCycle c _ =>
     (List.finRange c.vertsList.length).map fun i =>
-      resEdgeOfPos m M (u := c.vertsList[i.1]'i.2)
+      Zc1 m M (u := c.vertsList[i.1]'i.2)
         (w := c.vertsList[(i.1 + 1) % c.vertsList.length]'(Nat.mod_lt _ (Fin.pos i))) 0 (by
         rw [c.res_count_edge i]; omega)
   | .zeroBadSquare q =>
-    [resEdgeOfPos m M 0 (by rw [q.res_count12]; omega),
-     resEdgeOfPos m M 0 (by rw [q.res_count23]; omega),
-     resEdgeOfPos m M 0 (by rw [q.res_count34]; omega),
-     resEdgeOfPos m M 0 (by rw [q.res_count41]; omega)]
+    [Zc1 m M 0 (by rw [q.res_count12]; omega),
+     Zc1 m M 0 (by rw [q.res_count23]; omega),
+     Zc1 m M 0 (by rw [q.res_count34]; omega),
+     Zc1 m M 0 (by rw [q.res_count41]; omega)]
   | .evenCycle c =>
     (List.finRange c.vertsList.length).map fun i =>
-      resEdgeOfPos m M (u := c.vertsList[i.1]'i.2)
+      Zc1 m M (u := c.vertsList[i.1]'i.2)
         (w := c.vertsList[(i.1 + 1) % c.vertsList.length]'(Nat.mod_lt _ (Fin.pos i))) 0 (by
         rw [c.res_count_edge i]; omega)
   | .doubledEdge d =>
-    [resEdgeOfPos m M 0 (by rw [d.res_count]; omega),
-     resEdgeOfPos m M 1 (by rw [d.res_count]; omega)]
+    [Zc1 m M 0 (by rw [d.res_count]; omega),
+     Zc1 m M 1 (by rw [d.res_count]; omega)]
 
-theorem vertsList_nodup (P : ResidualPiece m M side) : P.vertsList.Nodup := by
+theorem vertsList_nodup (P : Za2 m M side) : P.vertsList.Nodup := by
   cases P with
   | isolated v _ => simp [vertsList]
   | twoBadQuad q => exact q.nodup
@@ -4118,21 +4118,21 @@ theorem vertsList_nodup (P : ResidualPiece m M side) : P.vertsList.Nodup := by
   | badOddCycle c _ => exact c.nodup
   | zeroBadSquare q => exact q.nodup
   | evenCycle c => exact c.nodup
-  | doubledEdge d => simp [vertsList, DoubledEdge.vertsList, d.hne]
+  | doubledEdge d => simp [vertsList, Zd9.vertsList, d.hne]
 
-theorem rep_mem_verts [DecidableEq V] (P : ResidualPiece m M side) : P.rep ∈ P.verts := by
+theorem rep_mem_verts [DecidableEq V] (P : Za2 m M side) : P.rep ∈ P.verts := by
   rw [verts, List.mem_toFinset]
   cases P with
   | isolated v _ => simp [rep, vertsList]
-  | twoBadQuad q => simp [rep, vertsList, TwoBadQuad.vertsList]
-  | badPath p _ => simp [rep, vertsList, MultiBadPath.vertsList]
+  | twoBadQuad q => simp [rep, vertsList, Zd1.vertsList]
+  | badPath p _ => simp [rep, vertsList, Zc8.vertsList]
   | ordinaryPath p => exact List.getElem_mem _
   | badOddCycle c _ => exact List.getElem_mem _
-  | zeroBadSquare q => simp [rep, vertsList, ZeroBadSquare.vertsList]
+  | zeroBadSquare q => simp [rep, vertsList, Zb4.vertsList]
   | evenCycle c => exact List.getElem_mem _
-  | doubledEdge d => simp [rep, vertsList, DoubledEdge.vertsList]
+  | doubledEdge d => simp [rep, vertsList, Zd9.vertsList]
 
-theorem side_of_mem [DecidableEq V] (P : ResidualPiece m M side) {v : V} (hv : v ∈ P.verts) :
+theorem side_of_mem [DecidableEq V] (P : Za2 m M side) {v : V} (hv : v ∈ P.verts) :
     side v = P.sideOf := by
   rw [verts, List.mem_toFinset] at hv
   cases P with
@@ -4140,14 +4140,14 @@ theorem side_of_mem [DecidableEq V] (P : ResidualPiece m M side) {v : V} (hv : v
     simp only [vertsList, List.mem_singleton] at hv
     subst hv; rfl
   | twoBadQuad q =>
-    simp only [vertsList, TwoBadQuad.vertsList, List.mem_cons, List.not_mem_nil, or_false] at hv
+    simp only [vertsList, Zd1.vertsList, List.mem_cons, List.not_mem_nil, or_false] at hv
     rcases hv with rfl | rfl | rfl | rfl
     · exact q.side_v1
     · exact q.side_v2
     · exact q.side_v3
     · exact q.side_v4
   | badPath p _ =>
-    simp only [vertsList, MultiBadPath.vertsList, List.mem_cons, List.not_mem_nil, or_false] at hv
+    simp only [vertsList, Zc8.vertsList, List.mem_cons, List.not_mem_nil, or_false] at hv
     rcases hv with rfl | rfl | rfl | rfl
     · exact p.side_v1
     · exact p.side_v2
@@ -4156,7 +4156,7 @@ theorem side_of_mem [DecidableEq V] (P : ResidualPiece m M side) {v : V} (hv : v
   | ordinaryPath p => exact p.side_mem v hv
   | badOddCycle c _ => exact c.side_mem v hv
   | zeroBadSquare q =>
-    simp only [vertsList, ZeroBadSquare.vertsList, List.mem_cons, List.not_mem_nil, or_false] at hv
+    simp only [vertsList, Zb4.vertsList, List.mem_cons, List.not_mem_nil, or_false] at hv
     rcases hv with rfl | rfl | rfl | rfl
     · exact q.side_v1
     · exact q.side_v2
@@ -4164,67 +4164,67 @@ theorem side_of_mem [DecidableEq V] (P : ResidualPiece m M side) {v : V} (hv : v
     · exact q.side_v4
   | evenCycle c => exact c.side_mem v hv
   | doubledEdge d =>
-    simp only [vertsList, DoubledEdge.vertsList, List.mem_cons, List.not_mem_nil, or_false] at hv
+    simp only [vertsList, Zd9.vertsList, List.mem_cons, List.not_mem_nil, or_false] at hv
     rcases hv with rfl | rfl
     · exact d.side_u
     · exact d.side_v
 
-theorem edgeMult_pos_mem [DecidableEq V] (P : ResidualPiece m M side) {u w : V}
+theorem edgeMult_pos_mem [DecidableEq V] (P : Za2 m M side) {u w : V}
     (h : 0 < P.edgeMult u w) : u ∈ P.verts ∧ w ∈ P.verts := by
   rw [verts, List.mem_toFinset, List.mem_toFinset]
   cases P with
   | isolated _ _ => simp [edgeMult] at h
   | twoBadQuad q =>
-    simp only [edgeMult, TwoBadQuad.edgeMult] at h
+    simp only [edgeMult, Zd1.edgeMult] at h
     have hor : s(u, w) = s(q.v1, q.v2) ∨ s(u, w) = s(q.v3, q.v4) := by
       by_contra hn; push Not at hn; simp [hn.1, hn.2] at h
     rcases hor with hs | hs <;> rw [Sym2.eq_iff] at hs <;>
-      rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [vertsList, TwoBadQuad.vertsList]
+      rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [vertsList, Zd1.vertsList]
   | badPath p _ =>
-    simp only [edgeMult, MultiBadPath.edgeMult] at h
+    simp only [edgeMult, Zc8.edgeMult] at h
     by_cases hor : s(u, w) = s(p.v1, p.v2) ∨ s(u, w) = s(p.v2, p.v3) ∨ s(u, w) = s(p.v3, p.v4)
     · rcases hor with hs | hs | hs <;> rw [Sym2.eq_iff] at hs <;>
-        rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [vertsList, MultiBadPath.vertsList]
+        rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [vertsList, Zc8.vertsList]
     · rw [if_neg hor] at h; omega
   | ordinaryPath p =>
-    simp only [edgeMult, OrdinaryPath.edgeMult] at h
-    by_cases hpa : listPathAdj p.vertsList u w
-    · exact listPathAdj_mem hpa
+    simp only [edgeMult, Ze2.edgeMult] at h
+    by_cases hpa : Za9 p.vertsList u w
+    · exact Zq9 hpa
     · rw [if_neg hpa] at h; omega
   | badOddCycle c _ =>
-    simp only [edgeMult, MultiBadOddCycle.edgeMult] at h
-    by_cases hca : listCycleAdj c.vertsList u w
-    · exact listCycleAdj_mem hca
+    simp only [edgeMult, Zf7.edgeMult] at h
+    by_cases hca : Zc3 c.vertsList u w
+    · exact Zw6 hca
     · rw [if_neg hca] at h; omega
   | zeroBadSquare q =>
-    simp only [edgeMult, ZeroBadSquare.edgeMult] at h
+    simp only [edgeMult, Zb4.edgeMult] at h
     by_cases hor : s(u, w) = s(q.v1, q.v2) ∨ s(u, w) = s(q.v2, q.v3) ∨
         s(u, w) = s(q.v3, q.v4) ∨ s(u, w) = s(q.v4, q.v1)
     · rcases hor with hs | hs | hs | hs <;> rw [Sym2.eq_iff] at hs <;>
-        rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [vertsList, ZeroBadSquare.vertsList]
+        rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [vertsList, Zb4.vertsList]
     · rw [if_neg hor] at h; omega
   | evenCycle c =>
-    simp only [edgeMult, LongEvenCycle.edgeMult] at h
-    by_cases hca : listCycleAdj c.vertsList u w
-    · exact listCycleAdj_mem hca
+    simp only [edgeMult, Zj4.edgeMult] at h
+    by_cases hca : Zc3 c.vertsList u w
+    · exact Zw6 hca
     · rw [if_neg hca] at h; omega
   | doubledEdge d =>
-    simp only [edgeMult, DoubledEdge.edgeMult] at h
+    simp only [edgeMult, Zd9.edgeMult] at h
     by_cases hs : s(u, w) = s(d.u, d.v)
     · rw [Sym2.eq_iff] at hs
-      rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [vertsList, DoubledEdge.vertsList]
+      rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [vertsList, Zd9.vertsList]
     · rw [if_neg hs] at h; omega
 
-theorem edgeMult_eq_zero_of_not_mem [DecidableEq V] (P : ResidualPiece m M side) {u w : V}
+theorem Zi4 [DecidableEq V] (P : Za2 m M side) {u w : V}
     (hu : u ∉ P.verts) : P.edgeMult u w = 0 := by
   by_contra hne
   exact hu (P.edgeMult_pos_mem (Nat.pos_of_ne_zero hne)).1
 
-theorem canonicalResEdges_length (P : ResidualPiece m M side) :
+theorem Zu3 (P : Za2 m M side) :
     P.canonicalResEdges.length = P.edgeCount := by
   cases P <;> simp [canonicalResEdges, edgeCount]
 
-theorem canonicalResEdges_nodup (P : ResidualPiece m M side) :
+theorem Zv4 (P : Za2 m M side) :
     P.canonicalResEdges.Nodup := by
   cases P with
   | isolated _ _ => simp [canonicalResEdges]
@@ -4233,93 +4233,93 @@ theorem canonicalResEdges_nodup (P : ResidualPiece m M side) :
     simp only [canonicalResEdges,List.nodup_cons,List.mem_cons,List.not_mem_nil,or_false,
       not_or,List.nodup_nil,not_false_eq_true,and_true] at nd ⊢
     repeat' apply And.intro
-    all_goals intro eq; have eq' := Sym2.eq_iff.mp (resEdgeOfPos_inj m M eq).1; grind only
+    all_goals intro eq; have eq' := Sym2.eq_iff.mp (Zm3 m M eq).1; grind only
   | ordinaryPath p =>
     exact (List.nodup_finRange _).map fun i j eq =>
-      Fin.ext (listPath_pair_inj p.nodup (resEdgeOfPos_inj m M eq).1)
+      Fin.ext (Yd5 p.nodup (Zm3 m M eq).1)
   | badOddCycle c flag | evenCycle c =>
     exact (List.nodup_finRange _).map fun i j eq =>
-      listCycle_pair_inj c.nodup (by have := c.ht; have := c.hlen; omega)
-        (resEdgeOfPos_inj m M eq).1
+      Yc1 c.nodup (by have := c.ht; have := c.hlen; omega)
+        (Zm3 m M eq).1
   | doubledEdge d =>
     simp only [canonicalResEdges,List.nodup_cons,List.mem_singleton,List.not_mem_nil,
       List.nodup_nil,not_false_eq_true,and_true]
-    exact fun eq => (by decide : (0 : ℕ) ≠ 1) (resEdgeOfPos_inj m M eq).2
+    exact fun eq => (by decide : (0 : ℕ) ≠ 1) (Zm3 m M eq).2
 
-theorem canonicalResEdges_mem_props [DecidableEq V] (P : ResidualPiece m M side) {e : m.Edge}
+theorem canonicalResEdges_mem_props [DecidableEq V] (P : Za2 m M side) {e : m.Edge}
     (he : e ∈ P.canonicalResEdges) :
-    ¬ isMatchingEdge m M e ∧
+    ¬ Zb5 m M e ∧
     (∀ v ∈ e.1, v ∈ P.verts) ∧
     (∀ u w, e.1 = s(u, w) → 0 < P.edgeMult u w) := by
   have hmem_of_pair : ∀ {u w : V} {k : ℕ} {hk : k < (m.residual M).count u w},
-      e = resEdgeOfPos m M k hk → 0 < P.edgeMult u w →
-      ¬ isMatchingEdge m M e ∧ (∀ v ∈ e.1, v ∈ P.verts) ∧
+      e = Zc1 m M k hk → 0 < P.edgeMult u w →
+      ¬ Zb5 m M e ∧ (∀ v ∈ e.1, v ∈ P.verts) ∧
         (∀ x y, e.1 = s(x, y) → 0 < P.edgeMult x y) := by
     intro u w k hk rfl hpos
-    refine ⟨resEdgeOfPos_not_matching m M k hk, ?_, ?_⟩
+    refine ⟨Zt2 m M k hk, ?_, ?_⟩
     · intro v hv
-      rw [resEdgeOfPos_fst, Sym2.mem_iff] at hv
+      rw [Zh0, Sym2.mem_iff] at hv
       obtain ⟨hu, hw⟩ := P.edgeMult_pos_mem hpos
       rcases hv with rfl | rfl <;> assumption
     · intro x y hxy
-      rw [resEdgeOfPos_fst] at hxy
+      rw [Zh0] at hxy
       rw [Sym2.eq_iff] at hxy
       rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · exact hpos
       · cases P with
         | ordinaryPath p =>
-          simpa only [edgeMult,OrdinaryPath.edgeMult,
-            if_congr ⟨@listPathAdj_symm _ p.vertsList _ _,@listPathAdj_symm _ p.vertsList _ _⟩ rfl rfl] using hpos
+          simpa only [edgeMult,Ze2.edgeMult,
+            if_congr ⟨@Zw5 _ p.vertsList _ _,@Zw5 _ p.vertsList _ _⟩ rfl rfl] using hpos
         | badOddCycle c flag | evenCycle c =>
-          simp only [edgeMult,MultiBadOddCycle.edgeMult,LongEvenCycle.edgeMult] at hpos ⊢
-          rw [if_congr ⟨listCycleAdj_symm,listCycleAdj_symm⟩ rfl rfl]
+          simp only [edgeMult,Zf7.edgeMult,Zj4.edgeMult] at hpos ⊢
+          rw [if_congr ⟨Zu2,Zu2⟩ rfl rfl]
           exact hpos
-        | _ => simpa [edgeMult,TwoBadQuad.edgeMult,MultiBadPath.edgeMult,ZeroBadSquare.edgeMult,
-                    DoubledEdge.edgeMult,Sym2.eq_swap] using hpos
+        | _ => simpa [edgeMult,Zd1.edgeMult,Zc8.edgeMult,Zb4.edgeMult,
+                    Zd9.edgeMult,Sym2.eq_swap] using hpos
   cases P with
   | isolated _ _ => simp [canonicalResEdges] at he
   | twoBadQuad q =>
     simp only [canonicalResEdges,List.mem_cons,List.not_mem_nil,or_false] at he
-    rcases he with rfl | rfl <;> exact hmem_of_pair rfl (by simp [edgeMult,TwoBadQuad.edgeMult])
+    rcases he with rfl | rfl <;> exact hmem_of_pair rfl (by simp [edgeMult,Zd1.edgeMult])
   | badPath q flag =>
     simp only [canonicalResEdges,List.mem_cons,List.not_mem_nil,or_false] at he
-    rcases he with rfl | rfl | rfl <;> exact hmem_of_pair rfl (by simp [edgeMult,MultiBadPath.edgeMult])
+    rcases he with rfl | rfl | rfl <;> exact hmem_of_pair rfl (by simp [edgeMult,Zc8.edgeMult])
   | zeroBadSquare q =>
     simp only [canonicalResEdges,List.mem_cons,List.not_mem_nil,or_false] at he
-    rcases he with rfl | rfl | rfl | rfl <;> exact hmem_of_pair rfl (by simp [edgeMult,ZeroBadSquare.edgeMult])
+    rcases he with rfl | rfl | rfl | rfl <;> exact hmem_of_pair rfl (by simp [edgeMult,Zb4.edgeMult])
   | doubledEdge q =>
     simp only [canonicalResEdges,List.mem_cons,List.not_mem_nil,or_false] at he
-    rcases he with rfl | rfl <;> exact hmem_of_pair rfl (by simp [edgeMult,DoubledEdge.edgeMult])
+    rcases he with rfl | rfl <;> exact hmem_of_pair rfl (by simp [edgeMult,Zd9.edgeMult])
   | ordinaryPath p =>
     obtain ⟨i,_,rfl⟩ := List.mem_map.mp he
     apply hmem_of_pair rfl
-    exact (show 0 < (if listPathAdj p.vertsList _ _ then 1 else 0) by
+    exact (show 0 < (if Za9 p.vertsList _ _ then 1 else 0) by
       rw [if_pos ⟨i.val,by omega,rfl⟩]; decide)
   | badOddCycle c flag | evenCycle c =>
     obtain ⟨i,_,rfl⟩ := List.mem_map.mp he
     apply hmem_of_pair rfl
-    exact (show 0 < (if listCycleAdj c.vertsList _ _ then 1 else 0) by
+    exact (show 0 < (if Zc3 c.vertsList _ _ then 1 else 0) by
       rw [if_pos ⟨i,rfl⟩]; decide)
 
-theorem mem_canonicalResEdges_of_edgeMult_pos [DecidableEq V] (P : ResidualPiece m M side)
-    {e : m.Edge} (he : ¬ isMatchingEdge m M e) {u w : V} (hp : e.1 = s(u, w))
+theorem mem_canonicalResEdges_of_edgeMult_pos [DecidableEq V] (P : Za2 m M side)
+    {e : m.Edge} (he : ¬ Zb5 m M e) {u w : V} (hp : e.1 = s(u, w))
     (hpos : 0 < P.edgeMult u w) :
     e ∈ P.canonicalResEdges := by
   
-  let re := (residualEdgeEquiv m M).symm ⟨e, he⟩
-  have hre : (residualEdgeEquiv m M re).1 = e :=
-    congrArg Subtype.val ((residualEdgeEquiv m M).apply_symm_apply ⟨e, he⟩)
+  let re := (Za5 m M).symm ⟨e, he⟩
+  have hre : (Za5 m M re).1 = e :=
+    congrArg Subtype.val ((Za5 m M).apply_symm_apply ⟨e, he⟩)
   have hre_fst : re.1 = s(u, w) := by
-    have := residualEdgeEquiv_fst m M re
+    have := Zd5 m M re
     rw [hre] at this
     exact this.symm.trans hp
   have hre_eq_of : ∀ {a b : V} (k : ℕ) (hk : k < (m.residual M).count a b),
-      s(u, w) = s(a, b) → re.2.1 = k → e = resEdgeOfPos m M k hk := by
+      s(u, w) = s(a, b) → re.2.1 = k → e = Zc1 m M k hk := by
     intro a b k hk hab hkeq
     rw [← hre]
-    unfold resEdgeOfPos
+    unfold Zc1
     congr 1
-    apply congrArg (residualEdgeEquiv m M)
+    apply congrArg (Za5 m M)
     rcases hre_def : re with ⟨p', i'⟩
     have hp' : p' = s(a, b) := by
       have : p' = re.1 := by rw [hre_def]
@@ -4340,7 +4340,7 @@ theorem mem_canonicalResEdges_of_edgeMult_pos [DecidableEq V] (P : ResidualPiece
       (m.residual M).count u w = (m.residual M).count a b :=
     (Sym2.eq_iff.mp h).elim (fun ⟨hx,hy⟩ => hx ▸ hy ▸ rfl) (fun ⟨hx,hy⟩ => hx ▸ hy ▸ (m.residual M).symm _ _)
   have one {a b : V} (h : s(u,w) = s(a,b)) (h1 : (m.residual M).count a b = 1) :
-      e = resEdgeOfPos m M 0 (by omega : 0 < (m.residual M).count a b) := by
+      e = Zc1 m M 0 (by omega : 0 < (m.residual M).count a b) := by
     have := count h
     exact hre_eq_of 0 _ h (by omega)
   have pos {p : Prop} [Decidable p] {n : ℕ} (h : 0 < if p then n else 0) : p := by
@@ -4348,21 +4348,21 @@ theorem mem_canonicalResEdges_of_edgeMult_pos [DecidableEq V] (P : ResidualPiece
   cases P with
   | isolated _ _ => simp [edgeMult] at hpos
   | twoBadQuad q =>
-    simp only [edgeMult,TwoBadQuad.edgeMult] at hpos
+    simp only [edgeMult,Zd1.edgeMult] at hpos
     simp only [canonicalResEdges,List.mem_cons,List.not_mem_nil,or_false]
     by_cases h : s(u,w) = s(q.v1,q.v2)
     · exact Or.inl (one h q.res_count12)
     · rw [if_neg h,zero_add] at hpos
       exact Or.inr (one (pos hpos) q.res_count34)
   | badPath q flag =>
-    simp only [edgeMult,MultiBadPath.edgeMult] at hpos
+    simp only [edgeMult,Zc8.edgeMult] at hpos
     simp only [canonicalResEdges,List.mem_cons,List.not_mem_nil,or_false]
     rcases pos hpos with h | h | h
     · exact Or.inl (one h q.res_count12)
     · exact Or.inr (Or.inl (one h q.res_count23))
     · exact Or.inr (Or.inr (one h q.res_count34))
   | zeroBadSquare q =>
-    simp only [edgeMult,ZeroBadSquare.edgeMult] at hpos
+    simp only [edgeMult,Zb4.edgeMult] at hpos
     simp only [canonicalResEdges,List.mem_cons,List.not_mem_nil,or_false]
     rcases pos hpos with h | h | h | h
     · exact Or.inl (one h q.res_count12)
@@ -4370,10 +4370,10 @@ theorem mem_canonicalResEdges_of_edgeMult_pos [DecidableEq V] (P : ResidualPiece
     · exact Or.inr (Or.inr (Or.inl (one h q.res_count34)))
     · exact Or.inr (Or.inr (Or.inr (one h q.res_count41)))
   | ordinaryPath p =>
-    obtain ⟨i,hi,h⟩ := pos (p := listPathAdj p.vertsList u w) hpos
+    obtain ⟨i,hi,h⟩ := pos (p := Za9 p.vertsList u w) hpos
     exact List.mem_map.mpr ⟨⟨i,by omega⟩,List.mem_finRange _,(one h (p.res_count_edge i hi)).symm⟩
   | badOddCycle c flag | evenCycle c =>
-    obtain ⟨i,h⟩ := pos (p := listCycleAdj c.vertsList u w) hpos
+    obtain ⟨i,h⟩ := pos (p := Zc3 c.vertsList u w) hpos
     exact List.mem_map.mpr ⟨i,List.mem_finRange _,(one h (c.res_count_edge i)).symm⟩
   | doubledEdge d =>
     have hs := pos (p := s(u,w) = s(d.u,d.v)) hpos
@@ -4384,26 +4384,26 @@ theorem mem_canonicalResEdges_of_edgeMult_pos [DecidableEq V] (P : ResidualPiece
     · exact Or.inl (hre_eq_of 0 _ hs h)
     · exact Or.inr (hre_eq_of 1 _ hs h)
 
-@[simp] theorem setMarked_verts [DecidableEq V] (P : ResidualPiece m M side) (mk : Bool) :
+@[simp] theorem setMarked_verts [DecidableEq V] (P : Za2 m M side) (mk : Bool) :
     (P.setMarked mk).verts = P.verts := by cases P <;> rfl
 
-@[simp] theorem setMarked_rep (P : ResidualPiece m M side) (mk : Bool) :
+@[simp] theorem setMarked_rep (P : Za2 m M side) (mk : Bool) :
     (P.setMarked mk).rep = P.rep := by cases P <;> rfl
 
-@[simp] theorem setMarked_isBad (P : ResidualPiece m M side) (mk : Bool) :
+@[simp] theorem setMarked_isBad (P : Za2 m M side) (mk : Bool) :
     (P.setMarked mk).isBad = P.isBad := by cases P <;> rfl
 
-@[simp] theorem setMarked_isMarked (P : ResidualPiece m M side) (mk : Bool) :
+@[simp] theorem setMarked_isMarked (P : Za2 m M side) (mk : Bool) :
     (P.setMarked mk).isMarked = (P.isBad && mk) := by cases P <;> simp [setMarked, isMarked, isBad]
 
-@[simp] theorem setMarked_edgeMult [DecidableEq V] (P : ResidualPiece m M side) (mk : Bool)
+@[simp] theorem setMarked_edgeMult [DecidableEq V] (P : Za2 m M side) (mk : Bool)
     (u w : V) : (P.setMarked mk).edgeMult u w = P.edgeMult u w := by cases P <;> rfl
 
-@[simp] theorem setMarked_expectedInsideDeg [DecidableEq V] (P : ResidualPiece m M side)
+@[simp] theorem setMarked_expectedInsideDeg [DecidableEq V] (P : Za2 m M side)
     (mk : Bool) (v : V) : (P.setMarked mk).expectedInsideDeg v = P.expectedInsideDeg v := by
   cases P <;> rfl
 
-end ResidualPiece
+end Za2
 
 end PieceTemplates
 end MultFive.Multi
@@ -4414,13 +4414,13 @@ section SplitMono
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-theorem nodup_four_ne {α : Type*} {v1 v2 v3 v4 : α} (h : [v1, v2, v3, v4].Nodup) :
+theorem Zj5 {α : Type*} {v1 v2 v3 v4 : α} (h : [v1, v2, v3, v4].Nodup) :
     v1 ≠ v2 ∧ v1 ≠ v3 ∧ v1 ≠ v4 ∧ v2 ≠ v3 ∧ v2 ≠ v4 ∧ v3 ≠ v4 := by
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
     List.nodup_nil, not_false_eq_true, and_true] at h
   exact ⟨h.1.1, h.1.2.1, h.1.2.2, h.2.1.1, h.2.1.2, h.2.2⟩
 
-theorem disjoint_getElem_of_pairwise_map {α β : Type*} [DecidableEq β]
+theorem Zg0 {α β : Type*} [DecidableEq β]
     {L : List α} {f : α → Finset β} (hpw : (L.map f).Pairwise Disjoint)
     {i j : ℕ} (hi : i < L.length) (hj : j < L.length) (hne : i ≠ j) :
     Disjoint (f (L[i]'hi)) (f (L[j]'hj)) := by
@@ -4430,15 +4430,15 @@ theorem disjoint_getElem_of_pairwise_map {α β : Type*} [DecidableEq β]
   · exact (hpw' j i hj hi hgt).symm
 
 omit [Fintype V] [DecidableEq V] in
-theorem list_eq_four_of_length {L : List V} (h : L.length = 4) :
+theorem Zn4 {L : List V} (h : L.length = 4) :
     L = [L[0]'(by omega), L[1]'(by omega), L[2]'(by omega), L[3]'(by omega)] := by
   match L with
   | [a, b, c, d] => rfl
   | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at h
 
 omit [Fintype V] [DecidableEq V] in
-theorem listCycleAdj_four (v1 v2 v3 v4 u w : V) :
-    listCycleAdj [v1, v2, v3, v4] u w ↔
+theorem Zu4 (v1 v2 v3 v4 u w : V) :
+    Zc3 [v1, v2, v3, v4] u w ↔
       s(u, w) = s(v1, v2) ∨ s(u, w) = s(v2, v3) ∨
       s(u, w) = s(v3, v4) ∨ s(u, w) = s(v4, v1) := by
   constructor
@@ -4466,9 +4466,9 @@ variable {V : Type*}
 
 /- A decomposition covers every vertex, reconstructs the multiplicities of internal residual
 edges, and records the marked pieces and the special four-vertex configurations. -/
-structure PieceDecomposition [Fintype V] [DecidableEq V]
+structure Za3 [Fintype V] [DecidableEq V]
     (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) where
-  pieces : List (ResidualPiece m M side)
+  pieces : List (Za2 m M side)
   
   disjoint : (pieces.map (·.verts)).Pairwise Disjoint
   
@@ -4494,8 +4494,8 @@ structure PieceDecomposition [Fintype V] [DecidableEq V]
     M.Adj v1 v4 → M.Adj v2 v3 →
     0 < (m.residual M).count v1 v2 → 0 < (m.residual M).count v3 v4 →
     (m.residual M).support.Reachable v1 v3 →
-    ∃ q : TwoBadQuad m M side, ResidualPiece.twoBadQuad q ∈ pieces ∧
-      v1 ∈ (ResidualPiece.twoBadQuad q).verts
+    ∃ q : Zd1 m M side, Za2.twoBadQuad q ∈ pieces ∧
+      v1 ∈ (Za2.twoBadQuad q).verts
 
   complete_badPath : ∀ (b : Bool) (v1 v2 v3 v4 : V),
     [v1, v2, v3, v4].Nodup →
@@ -4504,7 +4504,7 @@ structure PieceDecomposition [Fintype V] [DecidableEq V]
     0 < (m.residual M).count v1 v2 →
     0 < (m.residual M).count v2 v3 →
     0 < (m.residual M).count v3 v4 →
-    ∃ (p : MultiBadPath m M side) (flag : Bool), ResidualPiece.badPath p flag ∈ pieces ∧
+    ∃ (p : Zc8 m M side) (flag : Bool), Za2.badPath p flag ∈ pieces ∧
       ((p.v1 = v1 ∧ p.v2 = v2 ∧ p.v3 = v3 ∧ p.v4 = v4) ∨
        (p.v1 = v4 ∧ p.v2 = v3 ∧ p.v3 = v2 ∧ p.v4 = v1))
 
@@ -4515,14 +4515,14 @@ structure PieceDecomposition [Fintype V] [DecidableEq V]
     0 < (m.residual M).count v2 v3 →
     0 < (m.residual M).count v3 v4 →
     0 < (m.residual M).count v4 v1 →
-    ∃ q : ZeroBadSquare m M side, ResidualPiece.zeroBadSquare q ∈ pieces ∧
+    ∃ q : Zb4 m M side, Za2.zeroBadSquare q ∈ pieces ∧
       q.verts = {v1, v2, v3, v4} ∧
       ({s(q.v1, q.v3), s(q.v2, q.v4)} : Finset (Sym2 V)) = {s(v1, v3), s(v2, v4)} ∧
       (∀ u w, q.edgeMult u w = 1 ↔
         s(u, w) = s(v1, v2) ∨ s(u, w) = s(v2, v3) ∨
         s(u, w) = s(v3, v4) ∨ s(u, w) = s(v4, v1))
 
-theorem list_sum_eq_single_of_zero {α : Type*} (L : List α) (f : α → ℕ)
+theorem Zl3 {α : Type*} (L : List α) (f : α → ℕ)
     (i : ℕ) (hi : i < L.length) (h0 : ∀ (j : ℕ) (hj : j < L.length), j ≠ i → f (L[j]'hj) = 0) :
     (L.map f).sum = f (L[i]'hi) := by
   induction L generalizing i with
@@ -4544,35 +4544,35 @@ theorem list_sum_eq_single_of_zero {α : Type*} (L : List α) (f : α → ℕ)
       have hrest := ih k (by simpa using hi) (fun j hj hne => h0 (j + 1) (by simpa using hj) (by omega))
       omega
 
-theorem piece_reachable_in_resMono [Fintype V] [DecidableEq V]
+theorem Zl4 [Fintype V] [DecidableEq V]
     {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
-    {P : ResidualPiece m M side}
+    {P : Za2 m M side}
     (hnotQuad : ∀ q, P ≠ .twoBadQuad q)
     (hedge : ∀ u ∈ P.verts, ∀ w : V, P.edgeMult u w = ((m.residual M).monoMulti side).count u w)
     {u w : V} (hu : u ∈ P.verts) (hw : w ∈ P.verts) :
     ((m.residual M).monoMulti side).support.Reachable u w := by
   classical
-  have positive (x y : V) (adj : listPathAdj P.vertsList x y) : 0 < P.edgeMult x y := by
-    have cyclic {l : List V} (h : listPathAdj l x y) : listCycleAdj l x y := by
+  have positive (x y : V) (adj : Za9 P.vertsList x y) : 0 < P.edgeMult x y := by
+    have cyclic {l : List V} (h : Za9 l x y) : Zc3 l x y := by
       obtain ⟨i,k,e⟩ := h
       exact ⟨⟨i,by omega⟩,by simpa [Nat.mod_eq_of_lt k] using e⟩
     cases P with
-    | isolated v h => exact (listPathAdj_singleton _ _ _ adj).elim
+    | isolated v h => exact (Zg7 _ _ _ adj).elim
     | twoBadQuad q => exact (hnotQuad q rfl).elim
     | ordinaryPath p =>
-      change listPathAdj p.vertsList x y at adj
-      exact (show 0 < (if listPathAdj p.vertsList x y then 1 else 0) by rw [if_pos adj]; decide)
+      change Za9 p.vertsList x y at adj
+      exact (show 0 < (if Za9 p.vertsList x y then 1 else 0) by rw [if_pos adj]; decide)
     | badOddCycle p flag | evenCycle p =>
-      change listPathAdj p.vertsList x y at adj
-      exact (show 0 < (if listCycleAdj p.vertsList x y then 1 else 0) by rw [if_pos (cyclic adj)]; decide)
+      change Za9 p.vertsList x y at adj
+      exact (show 0 < (if Zc3 p.vertsList x y then 1 else 0) by rw [if_pos (cyclic adj)]; decide)
     | badPath p flag | zeroBadSquare p =>
-      change listPathAdj [p.v1,p.v2,p.v3,p.v4] x y at adj
-      simp only [listPathAdj_cons_cons,listPathAdj_singleton,or_false] at adj
-      simp only [ResidualPiece.edgeMult,MultiBadPath.edgeMult,ZeroBadSquare.edgeMult]
+      change Za9 [p.v1,p.v2,p.v3,p.v4] x y at adj
+      simp only [Zl0,Zg7,or_false] at adj
+      simp only [Za2.edgeMult,Zc8.edgeMult,Zb4.edgeMult]
       rw [if_pos (by rcases adj with h|h|h <;> tauto)]; decide
     | doubledEdge d =>
-      change listPathAdj [d.u,d.v] x y at adj
-      simp only [listPathAdj_cons_cons,listPathAdj_singleton,or_false] at adj
+      change Za9 [d.u,d.v] x y at adj
+      simp only [Zl0,Zg7,or_false] at adj
       change 0 < if s(x,y) = s(d.u,d.v) then 2 else 0
       rw [if_pos adj]; decide
   let l := P.vertsList
@@ -4580,7 +4580,7 @@ theorem piece_reachable_in_resMono [Fintype V] [DecidableEq V]
     induction k with
     | zero => exact Reachable.refl _
     | succ j ih =>
-      have e : listPathAdj l l[j] l[j+1] := ⟨j,hk,rfl⟩
+      have e : Za9 l l[j] l[j+1] := ⟨j,hk,rfl⟩
       have pos := positive _ _ e
       rw [hedge _ (List.mem_toFinset.mpr (List.getElem_mem _)) _] at pos
       exact (ih (by omega)).trans (show ((m.residual M).monoMulti side).support.Adj l[j] l[j+1] from pos).reachable
@@ -4588,28 +4588,28 @@ theorem piece_reachable_in_resMono [Fintype V] [DecidableEq V]
   obtain ⟨j,hj,rfl⟩ := List.getElem_of_mem (List.mem_toFinset.mp hw)
   exact (from_zero i hi).symm.trans (from_zero j hj)
 
-theorem piece_subset_of_closed [Fintype V] [DecidableEq V]
+theorem Zx2 [Fintype V] [DecidableEq V]
     {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
-    {P : ResidualPiece m M side} {S : Finset V} {v₀ : V}
+    {P : Za2 m M side} {S : Finset V} {v₀ : V}
     (hnotQuad : ∀ q, P ≠ .twoBadQuad q)
     (hedge : ∀ u ∈ P.verts, ∀ w : V, P.edgeMult u w = ((m.residual M).monoMulti side).count u w)
     (hv₀P : v₀ ∈ P.verts) (hv₀S : v₀ ∈ S)
     (hclosed : ∀ x ∈ S, ∀ w : V, ((m.residual M).monoMulti side).support.Adj x w → w ∈ S) :
     P.verts ⊆ S := by
   intro x hx
-  obtain ⟨w⟩ := piece_reachable_in_resMono hnotQuad hedge hv₀P hx
+  obtain ⟨w⟩ := Zl4 hnotQuad hedge hv₀P hx
   have hwalk : ∀ {a d : V} (q : ((m.residual M).monoMulti side).support.Walk a d), a ∈ S → d ∈ S := by
     intro a d q; induction q with
     | nil => exact id
     | cons hadj _ ih => intro ha; exact ih (hclosed _ ha _ hadj)
   exact hwalk w hv₀S
 
-theorem four_cycle_diag_iff {α : Type*} [DecidableEq α] {a b c d : α}
+theorem Zr0 {α : Type*} [DecidableEq α] {a b c d : α}
     (hnd : [a, b, c, d].Nodup) {x y : α}
     (hx : x ∈ ({a, b, c, d} : Finset α)) (hy : y ∈ ({a, b, c, d} : Finset α)) (hne : x ≠ y) :
     (s(x, y) = s(a, c) ∨ s(x, y) = s(b, d)) ↔
       ¬ (s(x, y) = s(a, b) ∨ s(x, y) = s(b, c) ∨ s(x, y) = s(c, d) ∨ s(x, y) = s(d, a)) := by
-  obtain ⟨h12, h13, h14, h23, h24, h34⟩ := nodup_four_ne hnd
+  obtain ⟨h12, h13, h14, h23, h24, h34⟩ := Zj5 hnd
   simp only [mem_insert, mem_singleton] at hx hy
   rcases hx with rfl | rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl | rfl <;>
     try exact absurd rfl hne
@@ -4620,49 +4620,49 @@ theorem four_cycle_diag_iff {α : Type*} [DecidableEq α] {a b c d : α}
 section shortPathOrder
 variable [DecidableEq V]
 
-private theorem steps_in_list {l : List V} (nd : l.Nodup) {a b : V}
-    (h : listPathAdj l a b) : l.idxOf a + 1 = l.idxOf b ∨ l.idxOf b + 1 = l.idxOf a := by
+private theorem Zv5 {l : List V} (nd : l.Nodup) {a b : V}
+    (h : Za9 l a b) : l.idxOf a + 1 = l.idxOf b ∨ l.idxOf b + 1 = l.idxOf a := by
   obtain ⟨i,hi,e⟩ := h
   rcases Sym2.eq_iff.mp e with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;>
     simp [nd.idxOf_getElem]
 
-private theorem path_end_length {l : List V} {a b c d : V} (nd : l.Nodup)
-    (h : [a,b,c,d].Nodup) (ab : listPathAdj l a b) (bc : listPathAdj l b c) (cd : listPathAdj l c d)
+private theorem Yg9 {l : List V} {a b c d : V} (nd : l.Nodup)
+    (h : [a,b,c,d].Nodup) (ab : Za9 l a b) (bc : Za9 l b c) (cd : Za9 l c d)
     (ea : l.idxOf a = 0 ∨ l.idxOf a+1 = l.length)
     (ed : l.idxOf d = 0 ∨ l.idxOf d+1 = l.length) : l.length = 4 := by
-  have mem := listPathAdj_mem ab
-  have mem' := listPathAdj_mem cd
+  have mem := Zq9 ab
+  have mem' := Zq9 cd
   have inj (u v : V) (hu : u ∈ l) (hv : v ∈ l) : l.idxOf u = l.idxOf v → u = v := by
     intro e
     rw [← List.getElem_idxOf (List.idxOf_lt_length_of_mem hu),← List.getElem_idxOf (List.idxOf_lt_length_of_mem hv)]
     congr
-  obtain ⟨_,ac,ad,_,bd,_⟩ := nodup_four_ne h
+  obtain ⟨_,ac,ad,_,bd,_⟩ := Zj5 h
   have n₁ := mt (inj a c mem.1 mem'.1) ac
   have n₂ := mt (inj a d mem.1 mem'.2) ad
   have n₃ := mt (inj b d mem.2 mem'.2) bd
-  have s₁ := steps_in_list nd ab; have s₂ := steps_in_list nd bc; have s₃ := steps_in_list nd cd
+  have s₁ := Zv5 nd ab; have s₂ := Zv5 nd bc; have s₃ := Zv5 nd cd
   omega
 
-private theorem ordered_four_path (a b c d x y z w : V) (d1 : [a,b,c,d].Nodup) (d2 : [x,y,z,w].Nodup)
+private theorem Yd6 (a b c d x y z w : V) (d1 : [a,b,c,d].Nodup) (d2 : [x,y,z,w].Nodup)
     (ea : a=x ∨ a=w) (ed : d=x ∨ d=w)
     (ab : s(a,b)=s(x,y) ∨ s(a,b)=s(y,z) ∨ s(a,b)=s(z,w))
     (cd : s(c,d)=s(x,y) ∨ s(c,d)=s(y,z) ∨ s(c,d)=s(z,w)) :
     (x=a ∧ y=b ∧ z=c ∧ w=d) ∨ (x=d ∧ y=c ∧ z=b ∧ w=a) := by
-  obtain ⟨_,_,_,_,_,_⟩ := nodup_four_ne d1
-  obtain ⟨_,_,_,_,_,_⟩ := nodup_four_ne d2
+  obtain ⟨_,_,_,_,_,_⟩ := Zj5 d1
+  obtain ⟨_,_,_,_,_,_⟩ := Zj5 d2
   simp only [Sym2.eq_iff] at ab cd
   grind
 
-private theorem ends_of_degree_ne_two {x a b : V} (h : (if x=a ∨ x=b then 1 else 2 : ℕ) ≠ 2) : x=a ∨ x=b := by
+private theorem Zj6 {x a b : V} (h : (if x=a ∨ x=b then 1 else 2 : ℕ) ≠ 2) : x=a ∨ x=b := by
   by_contra no
   simp [no] at h
 
 end shortPathOrder
 
-theorem complete_badPath_of_pieces [Fintype V] [DecidableEq V]
+theorem Zs1 [Fintype V] [DecidableEq V]
     (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfectMatching)
     (side : V → Bool) (h_in : ∀ v, m.insideDegree side v ≤ 2)
-    (pieces : List (ResidualPiece m M side))
+    (pieces : List (Za2 m M side))
     (hcov : ∀ v : V, ∃ P ∈ pieces, v ∈ P.verts)
     (hedge : ∀ P ∈ pieces, ∀ u ∈ P.verts, ∀ w : V,
       P.edgeMult u w = ((m.residual M).monoMulti side).count u w)
@@ -4674,11 +4674,11 @@ theorem complete_badPath_of_pieces [Fintype V] [DecidableEq V]
     (hr12 : 0 < (m.residual M).count v1 v2)
     (hr23 : 0 < (m.residual M).count v2 v3)
     (hr34 : 0 < (m.residual M).count v3 v4) :
-    ∃ (p : MultiBadPath m M side) (flag : Bool), ResidualPiece.badPath p flag ∈ pieces ∧
+    ∃ (p : Zc8 m M side) (flag : Bool), Za2.badPath p flag ∈ pieces ∧
       ((p.v1 = v1 ∧ p.v2 = v2 ∧ p.v3 = v3 ∧ p.v4 = v4) ∨
        (p.v1 = v4 ∧ p.v2 = v3 ∧ p.v3 = v2 ∧ p.v4 = v1)) := by
   classical
-  obtain ⟨neab,neac,nead,nebc,nebd,necd⟩ := nodup_four_ne hnd
+  obtain ⟨neab,neac,nead,nebc,nebd,necd⟩ := Zj5 hnd
   let k := (m.residual M).monoMulti side
   have ab : 0 < k.count v1 v2 := by simpa [k,hs1,hs2] using hr12
   have bc : 0 < k.count v2 v3 := by simpa [k,hs2,hs3] using hr23
@@ -4691,30 +4691,30 @@ theorem complete_badPath_of_pieces [Fintype V] [DecidableEq V]
   have cd' : 0 < P.edgeMult v3 v4 := by rw [hedge P hP v3 hc]; exact cd
   have hd := (P.edgeMult_pos_mem cd').2
   have end1 : P.expectedInsideDeg v1 ≠ 2 := fun h =>
-    matching_crossing_of_residual_insideDeg_two m M side h_in ((hdeg P hP v1 ha).trans h) hM14 (hs4.trans hs1.symm)
+    Zd3 m M side h_in ((hdeg P hP v1 ha).trans h) hM14 (hs4.trans hs1.symm)
   have end4 : P.expectedInsideDeg v4 ≠ 2 := fun h =>
-    matching_crossing_of_residual_insideDeg_two m M side h_in ((hdeg P hP v4 hd).trans h) hM14.symm (hs1.trans hs4.symm)
+    Zd3 m M side h_in ((hdeg P hP v4 hd).trans h) hM14.symm (hs1.trans hs4.symm)
   have ib : 2 ≤ P.expectedInsideDeg v2 := by
     have ba : 0 < k.count v2 v1 := k.symm v2 v1 ▸ ab
     have e := sum_le_sum_of_subset (f := k.count v2) (subset_univ ({v1,v3} : Finset V))
     change ∑ z ∈ ({v1,v3} : Finset V), k.count v2 z ≤ k.degree v2 at e
     rw [sum_pair neac] at e
-    have eq : k.degree v2 = P.expectedInsideDeg v2 := (monoMulti_degree ..).trans (hdeg P hP v2 hb)
+    have eq : k.degree v2 = P.expectedInsideDeg v2 := (Zd7 ..).trans (hdeg P hP v2 hb)
     omega
   cases P with
-  | isolated | twoBadQuad => simp [ResidualPiece.expectedInsideDeg] at ib
+  | isolated | twoBadQuad => simp [Za2.expectedInsideDeg] at ib
   | badOddCycle | zeroBadSquare | evenCycle | doubledEdge => exact (end1 rfl).elim
   | ordinaryPath p =>
-    have read {x y : V} (h : 0 < (ResidualPiece.ordinaryPath p).edgeMult x y) : listPathAdj p.vertsList x y := by
-      by_contra n; simp [ResidualPiece.edgeMult,OrdinaryPath.edgeMult,n] at h
+    have read {x y : V} (h : 0 < (Za2.ordinaryPath p).edgeMult x y) : Za9 p.vertsList x y := by
+      by_contra n; simp [Za2.edgeMult,Ze2.edgeMult,n] at h
     have ends {x} (h : x=p.first ∨ x=p.last) : p.vertsList.idxOf x = 0 ∨ p.vertsList.idxOf x+1 = p.vertsList.length := by
       obtain rfl | rfl := h
-      · left; simp [OrdinaryPath.first,p.nodup.idxOf_getElem]
-      · right; simp [OrdinaryPath.last,p.nodup.idxOf_getElem]; have := p.hlen; omega
-    have a := ends_of_degree_ne_two (show (if v1=p.first ∨ v1=p.last then 1 else 2 : ℕ) ≠ 2 from end1)
-    have d := ends_of_degree_ne_two (show (if v4=p.first ∨ v4=p.last then 1 else 2 : ℕ) ≠ 2 from end4)
-    have size := path_end_length p.nodup hnd (read ab') (read bc') (read cd') (ends a) (ends d)
-    have last : p.vertsList[3]'(by omega) = p.last := by unfold OrdinaryPath.last; congr 1; omega
+      · left; simp [Ze2.first,p.nodup.idxOf_getElem]
+      · right; simp [Ze2.last,p.nodup.idxOf_getElem]; have := p.hlen; omega
+    have a := Zj6 (show (if v1=p.first ∨ v1=p.last then 1 else 2 : ℕ) ≠ 2 from end1)
+    have d := Zj6 (show (if v4=p.first ∨ v4=p.last then 1 else 2 : ℕ) ≠ 2 from end4)
+    have size := Yg9 p.nodup hnd (read ab') (read bc') (read cd') (ends a) (ends d)
+    have last : p.vertsList[3]'(by omega) = p.last := by unfold Ze2.last; congr 1; omega
     have bm : ¬M.Adj p.first p.last := by
       rw [← last]
       exact p.not_bad_path size
@@ -4724,12 +4724,12 @@ theorem complete_badPath_of_pieces [Fintype V] [DecidableEq V]
     · exact (bm hM14.symm).elim
     · exact (nead rfl).elim
   | badPath p flag =>
-    have edge {x y} (h : 0 < (ResidualPiece.badPath p flag).edgeMult x y) :
+    have edge {x y} (h : 0 < (Za2.badPath p flag).edgeMult x y) :
       s(x,y)=s(p.v1,p.v2) ∨ s(x,y)=s(p.v2,p.v3) ∨ s(x,y)=s(p.v3,p.v4) := by
-      by_contra no; simp only [ResidualPiece.edgeMult,MultiBadPath.edgeMult,if_neg no,lt_self_iff_false] at h
-    exact ⟨p,flag,hP,ordered_four_path _ _ _ _ _ _ _ _ hnd p.nodup (ends_of_degree_ne_two end1) (ends_of_degree_ne_two end4) (edge ab') (edge cd')⟩
+      by_contra no; simp only [Za2.edgeMult,Zc8.edgeMult,if_neg no,lt_self_iff_false] at h
+    exact ⟨p,flag,hP,Yd6 _ _ _ _ _ _ _ _ hnd p.nodup (Zj6 end1) (Zj6 end4) (edge ab') (edge cd')⟩
 
-private theorem square_diag {V : Type*} [DecidableEq V] {a b c d : V} (nd : [a,b,c,d].Nodup) (x y : V) :
+private theorem Yh0 {V : Type*} [DecidableEq V] {a b c d : V} (nd : [a,b,c,d].Nodup) (x y : V) :
     s(x,y) ∈ ({s(a,c),s(b,d)} : Finset (Sym2 V)) ↔ x ∈ ({a,b,c,d} : Finset V) ∧
       y ∈ ({a,b,c,d} : Finset V) ∧ x ≠ y ∧ ¬ (s(x,y) = s(a,b) ∨ s(x,y) = s(b,c) ∨ s(x,y) = s(c,d) ∨ s(x,y) = s(d,a)) := by
   rw [Finset.mem_insert,Finset.mem_singleton]
@@ -4738,15 +4738,15 @@ private theorem square_diag {V : Type*} [DecidableEq V] {a b c d : V} (nd : [a,b
     have hx : x ∈ ({a,b,c,d} : Finset V) := by rcases h with h|h <;> rcases Sym2.eq_iff.mp h with ⟨rfl,_⟩|⟨rfl,_⟩ <;> simp
     have hy : y ∈ ({a,b,c,d} : Finset V) := by rcases h with h|h <;> rcases Sym2.eq_iff.mp h with ⟨_,rfl⟩|⟨_,rfl⟩ <;> simp
     have ne : x ≠ y := by
-      obtain ⟨ab,ac,ad,bc,bd,cd⟩ := nodup_four_ne nd
+      obtain ⟨ab,ac,ad,bc,bd,cd⟩ := Zj5 nd
       rcases h with h|h <;> rcases Sym2.eq_iff.mp h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> grind
-    exact ⟨hx,hy,ne,(four_cycle_diag_iff nd hx hy ne).mp h⟩
-  · rintro ⟨hx,hy,ne,h⟩; exact (four_cycle_diag_iff nd hx hy ne).mpr h
+    exact ⟨hx,hy,ne,(Zr0 nd hx hy ne).mp h⟩
+  · rintro ⟨hx,hy,ne,h⟩; exact (Zr0 nd hx hy ne).mpr h
 
-theorem complete_zeroBadSquare_of_pieces [Fintype V] [DecidableEq V]
+theorem Zn2 [Fintype V] [DecidableEq V]
     (m : Multi V) (M : m.support.Subgraph)
     (side : V → Bool) (h_in : ∀ v, m.insideDegree side v ≤ 2)
-    (pieces : List (ResidualPiece m M side))
+    (pieces : List (Za2 m M side))
     (hcov : ∀ v : V, ∃ P ∈ pieces, v ∈ P.verts)
     (hedge : ∀ P ∈ pieces, ∀ u ∈ P.verts, ∀ w : V,
       P.edgeMult u w = ((m.residual M).monoMulti side).count u w)
@@ -4756,7 +4756,7 @@ theorem complete_zeroBadSquare_of_pieces [Fintype V] [DecidableEq V]
     (hs1 : side v1 = b) (hs2 : side v2 = b) (hs3 : side v3 = b) (hs4 : side v4 = b)
     (hr12 : 0 < (m.residual M).count v1 v2) (hr23 : 0 < (m.residual M).count v2 v3)
     (hr34 : 0 < (m.residual M).count v3 v4) (hr41 : 0 < (m.residual M).count v4 v1) :
-    ∃ q : ZeroBadSquare m M side, ResidualPiece.zeroBadSquare q ∈ pieces ∧
+    ∃ q : Zb4 m M side, Za2.zeroBadSquare q ∈ pieces ∧
       q.verts = {v1, v2, v3, v4} ∧
       ({s(q.v1, q.v3), s(q.v2, q.v4)} : Finset (Sym2 V)) = {s(v1, v3), s(v2, v4)} ∧
       (∀ u w, q.edgeMult u w = 1 ↔
@@ -4765,12 +4765,12 @@ theorem complete_zeroBadSquare_of_pieces [Fintype V] [DecidableEq V]
   classical
   let L := [v1,v2,v3,v4]
   let vert (i : Fin 4) := L[i.val]'(by simpa [L] using i.isLt)
-  have inj : Function.Injective vert := fun i j h => Fin.ext (getElem_inj hnd h)
+  have inj : Function.Injective vert := fun i j h => Fin.ext (Zg4 hnd h)
   have mono (i : Fin 4) : side (vert i) = b := by fin_cases i <;> assumption
   have next (i : Fin 4) : 0 < (m.residual M).count (vert i) (vert (i+1)) := by
     fin_cases i <;> assumption
   have cycle (i : Fin 4) : 0 < ((m.residual M).monoMulti side).count (vert i) (vert (i+1)) := by
-    simpa [monoMulti_count,mono] using next i
+    simpa [Zg6,mono] using next i
   have hres_eq (x) (hx : x ∈ ({v1,v2,v3,v4} : Finset V)) (w : V) :
       ((m.residual M).monoMulti side).count x w = if s(x,w) = s(v1,v2) ∨ s(x,w) = s(v2,v3) ∨
         s(x,w) = s(v3,v4) ∨ s(x,w) = s(v4,v1) then 1 else 0 := by
@@ -4778,8 +4778,8 @@ theorem complete_zeroBadSquare_of_pieces [Fintype V] [DecidableEq V]
     obtain ⟨k,hk,rfl⟩ := List.getElem_of_mem mem
     let i : Fin 4 := ⟨k,by simpa [L] using hk⟩
     change ((m.residual M).monoMulti side).count (vert i) w = _
-    rw [cycle_count_eq_of_inside_le_two (m.residual M) side
-      (fun x => (insideDegree_residual_le m M side x).trans (h_in x)) (by decide : 3 ≤ 4) inj cycle i w]
+    rw [Zn8 (m.residual M) side
+      (fun x => (Zm7 m M side x).trans (h_in x)) (by decide : 3 ≤ 4) inj cycle i w]
     congr 1
     simp [Fin.exists_fin_succ,vert,L,i]
   let S : Finset V := {v1, v2, v3, v4}
@@ -4787,14 +4787,14 @@ theorem complete_zeroBadSquare_of_pieces [Fintype V] [DecidableEq V]
     have : S = ([v1, v2, v3, v4] : List V).toFinset := by ext; simp [S]
     rw [this, List.toFinset_card_of_nodup hnd]; rfl
   have hdeg2_S : ∀ x ∈ S, (m.residual M).insideDegree side x = 2 := by
-    intro x hx; rw [← monoMulti_degree]
+    intro x hx; rw [← Zd7]
     have hcount_L : ∀ u ∈ ([v1, v2, v3, v4] : List V), ∀ w : V,
-        ((m.residual M).monoMulti side).count u w = if listCycleAdj [v1, v2, v3, v4] u w then 1 else 0 := by
+        ((m.residual M).monoMulti side).count u w = if Zc3 [v1, v2, v3, v4] u w then 1 else 0 := by
       intro u hu w
-      rw [if_congr (listCycleAdj_four v1 v2 v3 v4 u w) rfl rfl]
+      rw [if_congr (Zu4 v1 v2 v3 v4 u w) rfl rfl]
       exact hres_eq u (by simpa [S] using hu) w
     obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem (show x ∈ ([v1, v2, v3, v4] : List V) by simpa [S] using hx)
-    exact degree_eq_two_of_listCycleAdj_count hnd (by simp) hcount_L k hk
+    exact Zi3 hnd (by simp) hcount_L k hk
   have hS_closed : ∀ x ∈ S, ∀ w : V,
       ((m.residual M).monoMulti side).support.Adj x w → w ∈ S := by
     intro x hx w hadj
@@ -4822,22 +4822,22 @@ theorem complete_zeroBadSquare_of_pieces [Fintype V] [DecidableEq V]
   have hP_not_quad : ∀ q, P ≠ .twoBadQuad q := fun q hEq => by
     have h1 := hP_deg v1 hv1P; rw [hEq] at h1
     have h2 := hdeg2_S v1 (by simp [S])
-    simp [ResidualPiece.expectedInsideDeg] at h1; omega
+    simp [Za2.expectedInsideDeg] at h1; omega
   have hP_eq_S : P.verts = S :=
-    Finset.Subset.antisymm (piece_subset_of_closed hP_not_quad hP_edge hv1P (by simp [S]) hS_closed) hS_sub
+    Finset.Subset.antisymm (Zx2 hP_not_quad hP_edge hv1P (by simp [S]) hS_closed) hS_sub
   have size : P.vertsList.length = 4 := by
     rw [← List.toFinset_card_of_nodup P.vertsList_nodup]; exact (congrArg Finset.card hP_eq_S).trans hcard_S
   have rep := (hP_deg P.rep P.rep_mem_verts).symm.trans (hdeg2_S P.rep (hP_eq_S ▸ P.rep_mem_verts))
   cases hP_eq : P with
   | isolated v hv | twoBadQuad v | badPath v flag | ordinaryPath v =>
-    rw [hP_eq] at rep; simp [ResidualPiece.rep,ResidualPiece.expectedInsideDeg] at rep
-  | doubledEdge d => rw [hP_eq] at size; simp [ResidualPiece.vertsList,DoubledEdge.vertsList] at size
+    rw [hP_eq] at rep; simp [Za2.rep,Za2.expectedInsideDeg] at rep
+  | doubledEdge d => rw [hP_eq] at size; simp [Za2.vertsList,Zd9.vertsList] at size
   | badOddCycle c flag => rw [hP_eq] at size; change c.vertsList.length = 4 at size; have := c.hlen; omega
   | evenCycle c => rw [hP_eq] at size; change c.vertsList.length = 4 at size; have := c.hlen; have := c.ht; omega
   | zeroBadSquare q =>
     subst hP_eq
-    have vs : (ResidualPiece.zeroBadSquare q).verts = q.verts := by
-      simp [ResidualPiece.verts,ResidualPiece.vertsList,ZeroBadSquare.verts,ZeroBadSquare.vertsList]
+    have vs : (Za2.zeroBadSquare q).verts = q.verts := by
+      simp [Za2.verts,Za2.vertsList,Zb4.verts,Zb4.vertsList]
     have eq : q.verts = S := vs.symm.trans hP_eq_S
     have rim (x y : V) : q.edgeMult x y = 1 ↔ s(x,y) = s(v1,v2) ∨ s(x,y) = s(v2,v3) ∨
         s(x,y) = s(v3,v4) ∨ s(x,y) = s(v4,v1) := by
@@ -4848,7 +4848,7 @@ theorem complete_zeroBadSquare_of_pieces [Fintype V] [DecidableEq V]
         split_ifs with h
         · exact iff_of_true rfl h
         · exact iff_of_false (by decide) h
-      · rw [show q.edgeMult x y = 0 from (ResidualPiece.zeroBadSquare q).edgeMult_eq_zero_of_not_mem (by rwa [vs])]
+      · rw [show q.edgeMult x y = 0 from (Za2.zeroBadSquare q).Zi4 (by rwa [vs])]
         rw [eq] at hx
         simp [S] at hx
         simp [Sym2.eq_iff,hx.1,hx.2.1,hx.2.2.1,hx.2.2.2]
@@ -4856,42 +4856,42 @@ theorem complete_zeroBadSquare_of_pieces [Fintype V] [DecidableEq V]
     ext e
     induction e using Sym2.ind with
     | _ x y =>
-      rw [square_diag q.nodup, square_diag hnd]
+      rw [Yh0 q.nodup, Yh0 hnd]
       change (_ ∈ q.verts ∧ _ ∈ q.verts ∧ _ ∧ _) ↔ _
       rw [eq]
       have corners := rim x y
-      simp only [ZeroBadSquare.edgeMult] at corners
+      simp only [Zb4.edgeMult] at corners
       have present (p : Prop) [Decidable p] : ((if p then 1 else 0 : ℕ) = 1) ↔ p := by split <;> simp_all only [zero_ne_one,false_iff,iff_false,true_iff,iff_true]
       rw [present] at corners
       exact and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ => not_congr corners
 
-namespace PieceDecomposition
+namespace Za3
 
 variable [Fintype V] [DecidableEq V] {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-theorem edgeMult_eq_of_mem (D : PieceDecomposition m M side) {P : ResidualPiece m M side}
+theorem edgeMult_eq_of_mem (D : Za3 m M side) {P : Za2 m M side}
     (hP : P ∈ D.pieces) {u : V} (hu : u ∈ P.verts) (w : V) :
     P.edgeMult u w = if side u = side w then (m.residual M).count u w else 0 := by
   rw [← D.cover_edgeMult u w]
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hP
   symm
-  refine list_sum_eq_single_of_zero D.pieces (fun Q => Q.edgeMult u w) i hi ?_
+  refine Zl3 D.pieces (fun Q => Q.edgeMult u w) i hi ?_
   intro j hj hne
-  exact (D.pieces[j]'hj).edgeMult_eq_zero_of_not_mem
-    (Finset.disjoint_left.mp (disjoint_getElem_of_pairwise_map D.disjoint hi hj hne.symm) hu)
+  exact (D.pieces[j]'hj).Zi4
+    (Finset.disjoint_left.mp (Zg0 D.disjoint hi hj hne.symm) hu)
 
-theorem at_most_one_marked_per_comp (D : PieceDecomposition m M side)
+theorem at_most_one_marked_per_comp (D : Za3 m M side)
     (r : V) [DecidablePred ((m.residual M).support.Reachable r)] :
     (D.pieces.filter (fun P =>
       P.isMarked && decide ((m.residual M).support.Reachable r P.rep))).length ≤ 1 := by
   rw [D.marked_per_comp r]
   split_ifs <;> omega
 
-theorem even_unmarked_bad_per_comp (D : PieceDecomposition m M side)
+theorem even_unmarked_bad_per_comp (D : Za3 m M side)
     (r : V) [DecidablePred ((m.residual M).support.Reachable r)] :
     Even (D.pieces.filter (fun P =>
       P.isUnmarkedBad && decide ((m.residual M).support.Reachable r P.rep))).length := by
-  have hsplit : ∀ (L : List (ResidualPiece m M side)),
+  have hsplit : ∀ (L : List (Za2 m M side)),
       (L.filter (fun P => P.isBad && decide ((m.residual M).support.Reachable r P.rep))).length =
       (L.filter (fun P => P.isMarked && decide ((m.residual M).support.Reachable r P.rep))).length +
       (L.filter (fun P => P.isUnmarkedBad && decide ((m.residual M).support.Reachable r P.rep))).length := by
@@ -4901,13 +4901,13 @@ theorem even_unmarked_bad_per_comp (D : PieceDecomposition m M side)
     | cons P rest ih =>
       simp only [List.filter_cons]
       have hbad_mk : P.isMarked = true → P.isBad = true := by
-        cases P <;> simp [ResidualPiece.isMarked, ResidualPiece.isBad]
+        cases P <;> simp [Za2.isMarked, Za2.isBad]
       by_cases hreach : (m.residual M).support.Reachable r P.rep
       · cases hmk : P.isMarked <;> cases hbad : P.isBad
-        · simp [ResidualPiece.isUnmarkedBad, hmk, hbad, hreach, ih]
-        · simp [ResidualPiece.isUnmarkedBad, hmk, hbad, hreach, ih]; omega
+        · simp [Za2.isUnmarkedBad, hmk, hbad, hreach, ih]
+        · simp [Za2.isUnmarkedBad, hmk, hbad, hreach, ih]; omega
         · exact absurd (hbad_mk hmk) (by simp [hbad])
-        · simp [ResidualPiece.isUnmarkedBad, hmk, hbad, hreach, ih]; omega
+        · simp [Za2.isUnmarkedBad, hmk, hbad, hreach, ih]; omega
       · simp [hreach, ih]
   have hlen := hsplit D.pieces
   have hmk := D.marked_per_comp r
@@ -4920,9 +4920,9 @@ theorem even_unmarked_bad_per_comp (D : PieceDecomposition m M side)
     obtain ⟨k, hk⟩ := Nat.not_odd_iff_even.mp hodd
     exact ⟨k, by omega⟩
 
-theorem canonical_edges_mem_iff (D : PieceDecomposition m M side) (e : m.Edge) :
+theorem canonical_edges_mem_iff (D : Za3 m M side) (e : m.Edge) :
     e ∈ (D.pieces.map (·.canonicalResEdges)).flatten ↔
-      ¬ isMatchingEdge m M e ∧ side (m.family.left e) = side (m.family.right e) := by
+      ¬ Zb5 m M e ∧ side (m.family.left e) = side (m.family.right e) := by
   constructor
   · intro he
     obtain ⟨es, hes, he'⟩ := List.mem_flatten.mp he
@@ -4942,11 +4942,11 @@ theorem canonical_edges_mem_iff (D : PieceDecomposition m M side) (e : m.Edge) :
     refine List.mem_flatten.mpr ⟨P.canonicalResEdges, List.mem_map.mpr ⟨P, hP, rfl⟩, ?_⟩
     apply P.mem_canonicalResEdges_of_edgeMult_pos hnotM hpair
     rw [D.edgeMult_eq_of_mem hP huP w, if_pos hsame]
-    let re := (residualEdgeEquiv m M).symm ⟨e, hnotM⟩
-    have hre : (residualEdgeEquiv m M re).1 = e :=
-      congrArg Subtype.val ((residualEdgeEquiv m M).apply_symm_apply ⟨e, hnotM⟩)
+    let re := (Za5 m M).symm ⟨e, hnotM⟩
+    have hre : (Za5 m M re).1 = e :=
+      congrArg Subtype.val ((Za5 m M).apply_symm_apply ⟨e, hnotM⟩)
     have hre_fst : re.1 = s(u, w) := by
-      have := residualEdgeEquiv_fst m M re
+      have := Zd5 m M re
       rw [hre] at this
       exact this.symm.trans hpair
     rcases hre_def : re with ⟨p', i'⟩
@@ -4956,7 +4956,7 @@ theorem canonical_edges_mem_iff (D : PieceDecomposition m M side) (e : m.Edge) :
     subst hp'
     exact Nat.zero_lt_of_lt i'.2
 
-end PieceDecomposition
+end Za3
 
 end MainDecomposition
 end MultFive.Multi
@@ -4969,11 +4969,11 @@ namespace Kostochka.FiveRegular.Auxiliary
 open Finset Subdivision Restoration
 variable {V E I : Type*}
 
-theorem sum_coloredDegree [Fintype V] [DecidableEq V] [Fintype E]
+theorem Zu5 [Fintype V] [DecidableEq V] [Fintype E]
     (D : Family V E) (f : E → Bool) (b : Bool) :
-    ∑ v, coloredDegree D f v b = 2 * ∑ e, (if f e = b then 1 else 0 : ℕ) := by
+    ∑ v, Za1 D f v b = 2 * ∑ e, (if f e = b then 1 else 0 : ℕ) := by
   classical
-  unfold coloredDegree
+  unfold Za1
   rw [Finset.sum_add_distrib]
   conv_lhs => lhs; rw [Finset.sum_comm]
   conv_lhs => rhs; rw [Finset.sum_comm]
@@ -4983,9 +4983,9 @@ theorem sum_coloredDegree [Fintype V] [DecidableEq V] [Fintype E]
   simp_rw [calcEnd]
   omega
 
-theorem sum_oldDegree (s : Shape) : ∑ v : Fin s.vertices, oldDegree s v.val = 2 * residualCount s := by
+theorem Yk2 (s : Shape) : ∑ v : Fin s.vertices, Za8 s v.val = 2 * Zc7 s := by
   let keep (j : ℕ) := decide (s ≠ .alternatingSquare ∨ j % 2 = 0)
-  have e := sum_coloredDegree s.family (fun i => keep i.val) true
+  have e := Zu5 s.family (fun i => keep i.val) true
   simp_rw [Shape.coloredDegree_family] at e
   change ∑ v : Fin s.vertices, s.inc keep v.val = _
   rw [e]
@@ -4993,30 +4993,30 @@ theorem sum_oldDegree (s : Shape) : ∑ v : Fin s.vertices, oldDegree s v.val = 
   by_cases hs : s = .alternatingSquare
   · subst s
     decide
-  · simp [keep,hs,residualCount]
+  · simp [keep,hs,Zc7]
 
-theorem even_pieces_of_regular [Fintype V] [Fintype I] [Fintype E] [DecidableEq V]
+theorem Zx3 [Fintype V] [Fintype I] [Fintype E] [DecidableEq V]
     (shape : I → Shape) (pos : (Σ i, Fin (shape i).vertices) ≃ V) (D : Family V E)
-    (regular : ∀ i (v : Fin (shape i).vertices), coloredDegree D (fun _ => true) (pos ⟨i,v⟩) true +
-      oldDegree (shape i) v.val = 4) :
-    Even (Fintype.card E + ∑ i, residualCount (shape i)) := by
+    (regular : ∀ i (v : Fin (shape i).vertices), Za1 D (fun _ => true) (pos ⟨i,v⟩) true +
+      Za8 (shape i) v.val = 4) :
+    Even (Fintype.card E + ∑ i, Zc7 (shape i)) := by
   classical
-  let outside (iv : Σ i, Fin (shape i).vertices) := coloredDegree D (fun _ => true) (pos iv) true
-  let inside (iv : Σ i, Fin (shape i).vertices) := oldDegree (shape iv.1) iv.2.val
+  let outside (iv : Σ i, Fin (shape i).vertices) := Za1 D (fun _ => true) (pos iv) true
+  let inside (iv : Σ i, Fin (shape i).vertices) := Za8 (shape iv.1) iv.2.val
   have hw : ∑ iv, (outside iv + inside iv) = ∑ _ : (Σ i, Fin (shape i).vertices), (4 : ℕ) := by
     apply Finset.sum_congr rfl
     rintro ⟨i,v⟩ _
     exact regular i v
   have outer : ∑ iv, outside iv = 2 * Fintype.card E := by
-    change ∑ iv, (fun w => coloredDegree D (fun _ => true) w true) (pos iv) = _
-    rw [pos.sum_comp (fun w => coloredDegree D (fun _ => true) w true), sum_coloredDegree]
+    change ∑ iv, (fun w => Za1 D (fun _ => true) w true) (pos iv) = _
+    rw [pos.sum_comp (fun w => Za1 D (fun _ => true) w true), Zu5]
     simp
-  have inner : ∑ iv, inside iv = 2 * ∑ i, residualCount (shape i) := by
+  have inner : ∑ iv, inside iv = 2 * ∑ i, Zc7 (shape i) := by
     rw [Fintype.sum_sigma, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => sum_oldDegree (shape i)
+    exact Finset.sum_congr rfl fun i _ => Yk2 (shape i)
   rw [Finset.sum_add_distrib,outer,inner] at hw
   simp only [Finset.sum_const,card_univ,nsmul_eq_mul] at hw
-  change 2 * Fintype.card E + 2 * (∑ i, residualCount (shape i)) = Fintype.card (Σ i, Fin (shape i).vertices) * 4 at hw
+  change 2 * Fintype.card E + 2 * (∑ i, Zc7 (shape i)) = Fintype.card (Σ i, Fin (shape i).vertices) * 4 at hw
   exact ⟨Fintype.card (Σ i, Fin (shape i).vertices), by omega⟩
 
 end Kostochka.FiveRegular.Auxiliary
@@ -5029,7 +5029,7 @@ namespace Kostochka.FiveRegular.Auxiliary
 open Finset Subdivision Restoration
 variable {V E I C : Type*}
 
-noncomputable def fiberPositions (shape : I → Shape) (pos : (Σ i, Fin (shape i).vertices) ≃ V)
+noncomputable def Yi4 (shape : I → Shape) (pos : (Σ i, Fin (shape i).vertices) ≃ V)
     (group : I → C) (home : V → C) (within : ∀ i v, home (pos ⟨i,v⟩) = group i) (c : C) :
     (Σ i : {i // group i = c}, Fin (shape i.val).vertices) ≃ {v // home v = c} :=
   Equiv.ofBijective (fun x => ⟨pos ⟨x.1.val,x.2⟩,(within _ _).trans x.1.property⟩) (by
@@ -5044,65 +5044,65 @@ noncomputable def fiberPositions (shape : I → Shape) (pos : (Σ i, Fin (shape 
 
 variable [Fintype V] [Fintype E] [Fintype I] [DecidableEq V] [DecidableEq E] [DecidableEq I]
 
-private theorem partition_marked (shape : I → Shape) (pos : (Σ i, Fin (shape i).vertices) ≃ V) (D : Family V E)
+private theorem Yf3 (shape : I → Shape) (pos : (Σ i, Fin (shape i).vertices) ≃ V) (D : Family V E)
     (conn : ∀ v w, Relation.ReflTransGen (Joined D) v w)
-    (regular : ∀ i (v : Fin (shape i).vertices), coloredDegree D (fun _ => true) (pos ⟨i,v⟩) true +
-      oldDegree (shape i) v.val = 4)
-    (badEven : Even (∑ i, (if unmarkedBad (shape i) then 1 else 0 : ℕ)))
+    (regular : ∀ i (v : Fin (shape i).vertices), Za1 D (fun _ => true) (pos ⟨i,v⟩) true +
+      Za8 (shape i) v.val = 4)
+    (badEven : Even (∑ i, (if Zi2 (shape i) then 1 else 0 : ℕ)))
     (request : I → Option Bool) (isDirect : ∀ i b, request i = some b → direct (shape i) = true)
     (unique : ∀ i j b d, request i = some b → request j = some d → i = j) :
     ∃ (f : E → Bool) (p q : I → Bool),
       (∀ i (v : Fin (shape i).vertices), let w := pos ⟨i,v⟩
-        coloredDegree D f w false + (shape i).portDegree (p i) (q i) v.val false =
-        coloredDegree D f w true + (shape i).portDegree (p i) (q i) v.val true) ∧
+        Za1 D f w false + (shape i).portDegree (p i) (q i) v.val false =
+        Za1 D f w true + (shape i).portDegree (p i) (q i) v.val true) ∧
       (∀ i b, request i = some b → p i = b) := by
   classical
-  have de := even_pieces_of_regular shape pos D regular
-  by_cases has : ∃ z : DirectEdges shape × Bool, request z.1.val = some z.2
+  have de := Zx3 shape pos D regular
+  by_cases has : ∃ z : Zg3 shape × Bool, request z.1.val = some z.2
   · obtain ⟨⟨j,d⟩,hj⟩ := has
-    obtain ⟨f,p,q,h,hm⟩ := partition_pieces shape pos D conn regular de badEven (some (j,d))
+    obtain ⟨f,p,q,h,hm⟩ := Zw4 shape pos D conn regular de badEven (some (j,d))
     refine ⟨f,p,q,h,?_⟩
     intro i b hi
     obtain rfl := unique _ _ _ _ hi hj
     have eq := Option.some.inj (hi.symm.trans hj)
     exact (hm j d rfl).trans eq.symm
-  · obtain ⟨f,p,q,h,_⟩ := partition_pieces shape pos D conn regular de badEven none
+  · obtain ⟨f,p,q,h,_⟩ := Zw4 shape pos D conn regular de badEven none
     exact ⟨f,p,q,h,fun i b hi => False.elim (has ⟨(⟨i,isDirect i b hi⟩,b),hi⟩)⟩
 
-theorem partition_atlas [DecidableEq C] (shape : I → Shape) (pos : (Σ i, Fin (shape i).vertices) ≃ V)
+theorem Yh1 [DecidableEq C] (shape : I → Shape) (pos : (Σ i, Fin (shape i).vertices) ≃ V)
     (D : Family V E) (group : I → C) (home : V → C)
     (wi : ∀ i v, home (pos ⟨i,v⟩) = group i) (we : ∀ e, home (D.left e) = home (D.right e))
     (conn : ∀ c v w, Relation.ReflTransGen (Joined (fiber D home we c)) v w)
-    (regular : ∀ i (v : Fin (shape i).vertices), coloredDegree D (fun _ => true) (pos ⟨i,v⟩) true +
-      oldDegree (shape i) v.val = 4)
-    (badEven : ∀ c, Even (∑ i : {i // group i = c}, (if unmarkedBad (shape i.val) then 1 else 0 : ℕ)))
+    (regular : ∀ i (v : Fin (shape i).vertices), Za1 D (fun _ => true) (pos ⟨i,v⟩) true +
+      Za8 (shape i) v.val = 4)
+    (badEven : ∀ c, Even (∑ i : {i // group i = c}, (if Zi2 (shape i.val) then 1 else 0 : ℕ)))
     (request : I → Option Bool) (isDirect : ∀ i b, request i = some b → direct (shape i) = true)
     (unique : ∀ i j b d, group i = group j → request i = some b → request j = some d → i = j) :
     ∃ (f : E → Bool) (p q : I → Bool),
       (∀ i (v : Fin (shape i).vertices), let w := pos ⟨i,v⟩
-        coloredDegree D f w false + (shape i).portDegree (p i) (q i) v.val false =
-        coloredDegree D f w true + (shape i).portDegree (p i) (q i) v.val true) ∧
+        Za1 D f w false + (shape i).portDegree (p i) (q i) v.val false =
+        Za1 D f w true + (shape i).portDegree (p i) (q i) v.val true) ∧
       (∀ i b, request i = some b → p i = b) := by
   classical
   let sc (c : C) (i : {i // group i = c}) := shape i.val
-  let pc := fiberPositions shape pos group home wi
+  let pc := Yi4 shape pos group home wi
   have each (c : C) := by
-    apply partition_marked (sc c) (pc c) (fiber D home we c) (conn c) _ (badEven c)
+    apply Yf3 (sc c) (pc c) (fiber D home we c) (conn c) _ (badEven c)
       (fun i => request i.val) (fun i b h => isDirect i.val b h)
     · intro i j b d hi hj
       exact Subtype.ext (unique _ _ _ _ (i.property.trans j.property.symm) hi hj)
     · intro i v
-      have e := degree_at_component D home we (fun _ _ => true) ((wi i.val v).trans i.property) true
-      exact (congrArg (· + oldDegree (shape i.val) v.val) e).trans (regular i.val v)
+      have e := Zq8 D home we (fun _ _ => true) ((wi i.val v).trans i.property) true
+      exact (congrArg (· + Za8 (shape i.val) v.val) e).trans (regular i.val v)
   choose f p q bal hm using each
   let first (i : I) := p (group i) ⟨i,rfl⟩
   let second (i : I) := q (group i) ⟨i,rfl⟩
-  refine ⟨assemble D home f,first,second,?_,fun i b h => hm (group i) ⟨i,rfl⟩ b h⟩
+  refine ⟨Zv2 D home f,first,second,?_,fun i b h => hm (group i) ⟨i,rfl⟩ b h⟩
   intro i v
   have h := bal (group i) ⟨i,rfl⟩ v
-  have deg (b : Bool) := degree_at_component D home we f (wi i v) b
-  change coloredDegree (fiber D home we (group i)) (f _) ⟨pos ⟨i,v⟩,wi i v⟩ false + _ =
-    coloredDegree (fiber D home we (group i)) (f _) ⟨pos ⟨i,v⟩,wi i v⟩ true + _ at h
+  have deg (b : Bool) := Zq8 D home we f (wi i v) b
+  change Za1 (fiber D home we (group i)) (f _) ⟨pos ⟨i,v⟩,wi i v⟩ false + _ =
+    Za1 (fiber D home we (group i)) (f _) ⟨pos ⟨i,v⟩,wi i v⟩ true + _ at h
   rw [deg false,deg true] at h
   exact h
 
@@ -5116,7 +5116,7 @@ namespace Kostochka.FiveRegular.Auxiliary
 open Finset Restoration
 variable {I V C : Type*}
 
-noncomputable def rowPositions (shape : I → Shape) (row : I → List V)
+noncomputable def Ym0 (shape : I → Shape) (row : I → List V)
     (length : ∀ i, (shape i).vertices = (row i).length)
     (nodup : ∀ i, (row i).Nodup) (cover : ∀ v, ∃ i, v ∈ row i)
     (owner : ∀ i j v, v ∈ row i → v ∈ row j → i = j) :
@@ -5138,7 +5138,7 @@ noncomputable def rowPositions (shape : I → Shape) (row : I → List V)
     obtain ⟨k,hk⟩ := List.mem_iff_get.mp hi
     exact ⟨⟨i,Fin.cast (length i).symm k⟩,hk⟩
 
-theorem sum_selected {Z : Type*} (items : List Z) (chosen : Z → Bool) :
+theorem Ye4 {Z : Type*} (items : List Z) (chosen : Z → Bool) :
     (∑ i : Fin items.length, if chosen (items.get i) then 1 else 0 : ℕ) = (items.filter chosen).length := by
   induction items with
   | nil => simp
@@ -5149,12 +5149,12 @@ theorem sum_selected {Z : Type*} (items : List Z) (chosen : Z → Bool) :
     rw [ih]
     cases h : chosen x <;> simp [h, Nat.add_comm]
 
-theorem selected_in_group {Z : Type*} [DecidableEq C] (items : List Z) (group : Z → C)
+theorem Yd7 {Z : Type*} [DecidableEq C] (items : List Z) (group : Z → C)
     (c : C) (chosen : Z → Bool) :
     (∑ i : {i : Fin items.length // group (items.get i) = c}, (if chosen (items.get i.val) then 1 else 0 : ℕ)) =
     (items.filter (fun z => chosen z && decide (group z = c))).length := by
   classical
-  rw [← sum_selected]
+  rw [← Ye4]
   rw [← Finset.sum_subtype (s := univ.filter (fun i : Fin items.length => group (items.get i) = c))
        (fun i => by simp) (fun i => if chosen (items.get i) then 1 else 0)]
   rw [Finset.sum_filter]
@@ -5162,13 +5162,13 @@ theorem selected_in_group {Z : Type*} [DecidableEq C] (items : List Z) (group : 
   intro i _
   by_cases h : group items[i.val] = c <;> simp [h]
 
-theorem unique_selected {Z : Type*} (items : List Z) (chosen : Z → Bool)
+theorem Yh2 {Z : Type*} (items : List Z) (chosen : Z → Bool)
     (bound : (items.filter chosen).length ≤ 1) (i j : Fin items.length)
     (hi : chosen (items.get i) = true) (hj : chosen (items.get j) = true) : i = j := by
   classical
   let S := univ.filter (fun k : Fin items.length => chosen (items.get k) = true)
   have card : S.card = (items.filter chosen).length := by
-    rw [← sum_selected]
+    rw [← Ye4]
     simp [S]
   exact Finset.card_le_one.mp (card ▸ bound) i (mem_filter.mpr ⟨mem_univ _,hi⟩) j (mem_filter.mpr ⟨mem_univ _,hj⟩)
 
@@ -5204,12 +5204,12 @@ theorem card_incident_labels [Fintype V] [DecidableEq V] (v : V) :
   simp [degree]
 
 theorem family_degree [Fintype V] [DecidableEq V] (v : V) :
-    coloredDegree m.family (fun _ => true) v true = m.degree v := by
+    Za1 m.family (fun _ => true) v true = m.degree v := by
   classical
   rw [← m.card_incident_labels, Fintype.card_subtype]
   have row : (∑ e : m.Edge, if v ∈ e.1 then 1 else 0 : ℕ) = (univ.filter (fun e : m.Edge => v ∈ e.1)).card := by simp
   rw [← row]
-  simp only [coloredDegree, and_true, ← sum_add_distrib]
+  simp only [Za1, and_true, ← sum_add_distrib]
   apply sum_congr rfl
   intro e _
   have hne := m.family_loopless e
@@ -5217,7 +5217,7 @@ theorem family_degree [Fintype V] [DecidableEq V] (v : V) :
   change (v = m.family.left e ∨ v = m.family.right e) ↔ _ at iffinc
   split_ifs <;> grind
 
-theorem joined_iff (v w : V) : Joined m.family v w ↔ 0 < m.count v w := by
+theorem Yj4 (v w : V) : Joined m.family v w ↔ 0 < m.count v w := by
   constructor
   · rintro ⟨e,⟨rfl,rfl⟩ | ⟨rfl,rfl⟩⟩
     · have h : 0 < m.copies e.1 := Nat.zero_lt_of_lt e.2.isLt
@@ -5247,11 +5247,11 @@ def crossMulti : Multi V where
   symm v w := by by_cases h : side v = side w <;> simp [h,Ne.symm,m.symm v w]
   loopless v := by simp
 
-theorem cross_support (u v : V) : (m.crossMulti side).support.Adj u v ↔ (crossGraph m.support side).Adj u v := by
+theorem cross_support (u v : V) : (m.crossMulti side).support.Adj u v ↔ (Zd0 m.support side).Adj u v := by
   change 0 < (if side u ≠ side v then m.count u v else 0) ↔ 0 < m.count u v ∧ side u ≠ side v
   by_cases h : side u = side v <;> simp [h]
 
-theorem degree_cross_add_inside [Fintype V] (v : V) :
+theorem Zv6 [Fintype V] (v : V) :
     (m.crossMulti side).degree v + m.insideDegree side v = m.degree v := by
   unfold degree insideDegree crossMulti
   rw [← sum_add_distrib]
@@ -5285,16 +5285,16 @@ noncomputable def crossLabelEquiv :
       exact lt_of_lt_of_eq e.val.2.isLt ((pair e.val.1).trans (if_pos hp)).symm⟩⟩
   exact ⟨pack,unpack,fun _ => rfl,fun _ => rfl⟩
 
-theorem crossLabelEquiv_pair (e : (m.crossMulti side).Edge) :
+theorem Zl5 (e : (m.crossMulti side).Edge) :
     ((m.crossLabelEquiv side) e).val.1 = e.1 := rfl
 
 theorem cross_ends (e : (m.crossMulti side).Edge) :
     m.support.connectedComponentMk ((m.crossMulti side).family.left e) =
     m.support.connectedComponentMk ((m.crossMulti side).family.right e) := by
   apply SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj
-  exact ((m.cross_support side _ _).mp (((m.crossMulti side).joined_iff _ _).mp ⟨e,Or.inl ⟨rfl,rfl⟩⟩)).1
+  exact ((m.cross_support side _ _).mp (((m.crossMulti side).Yj4 _ _).mp ⟨e,Or.inl ⟨rfl,rfl⟩⟩)).1
 
-private theorem lift_chain {E C : Type*} (D : Family V E) (home : V → C)
+private theorem Yp7 {E C : Type*} (D : Family V E) (home : V → C)
     (we : ∀ e, home (D.left e) = home (D.right e)) {c u v} (hu : home u = c)
     (chain : Relation.ReflTransGen (Joined D) u v) : ∀ hv : home v = c,
     Relation.ReflTransGen (Joined (fiber D home we c)) ⟨u,hu⟩ ⟨v,hv⟩ := by
@@ -5309,20 +5309,20 @@ private theorem lift_chain {E C : Type*} (D : Family V E) (home : V → C)
       exact (ih hw).tail ⟨⟨e,hx⟩,Or.inr ⟨rfl,rfl⟩⟩
 
 theorem cross_fiber_connected
-    (maxcut : ∀ u v, 0 < m.count u v → (crossGraph m.support side).Reachable u v)
+    (maxcut : ∀ u v, 0 < m.count u v → (Zd0 m.support side).Reachable u v)
     (c : m.support.ConnectedComponent) :
     ∀ u v, Relation.ReflTransGen (Joined (fiber (m.crossMulti side).family m.support.connectedComponentMk
         (m.cross_ends side) c)) u v := by
   rintro ⟨u,hu⟩ ⟨v,hv⟩
   have reachable : m.support.Reachable u v := SimpleGraph.ConnectedComponent.exact (hu.trans hv.symm)
-  have reachCross {a b : V} (h : Relation.ReflTransGen m.support.Adj a b) : (crossGraph m.support side).Reachable a b := by
+  have reachCross {a b : V} (h : Relation.ReflTransGen m.support.Adj a b) : (Zd0 m.support side).Reachable a b := by
     induction h with
     | refl => exact SimpleGraph.Reachable.refl _
     | tail _ e ih => exact ih.trans (maxcut _ _ e)
   have cross := reachCross ((m.support.reachable_iff_reflTransGen u v).mp reachable)
-  apply lift_chain _ _ (m.cross_ends side) hu _ hv
-  apply Relation.ReflTransGen.mono (fun _ _ h => ((m.crossMulti side).joined_iff _ _).mpr ((m.cross_support side _ _).mpr h))
-  exact ((crossGraph m.support side).reachable_iff_reflTransGen u v).mp cross
+  apply Yp7 _ _ (m.cross_ends side) hu _ hv
+  apply Relation.ReflTransGen.mono (fun _ _ h => ((m.crossMulti side).Yj4 _ _).mpr ((m.cross_support side _ _).mpr h))
+  exact ((Zd0 m.support side).reachable_iff_reflTransGen u v).mp cross
 
 end MultFive.Multi
 
@@ -5336,42 +5336,42 @@ open Finset Subdivision Auxiliary
 variable {I V E X K C : Type*} [Fintype I] [Fintype E] [Fintype X] [Fintype K] [DecidableEq V]
 variable {D : Family V E} (A : Atlas D I X K)
 
-def markedShape : Shape → Bool
+def Ze0 : Shape → Bool
   | .markedOdd _ | .markedPath => true
   | _ => false
 
-theorem marked_direct (s : Shape) (h : markedShape s = true) : direct s = true := by
-  cases s <;> simp_all [markedShape,direct]
+theorem Yk3 (s : Shape) (h : Ze0 s = true) : direct s = true := by
+  cases s <;> simp_all [Ze0,direct]
 
 theorem residualIncidence (i : I) (v : Fin (A.shape i).vertices) :
-    coloredDegree D (fun e => !(A.oldMatching e)) (A.places ⟨i,v⟩) true =
-      coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true + oldDegree (A.shape i) v.val := by
+    Za1 D (fun e => !(A.oldMatching e)) (A.places ⟨i,v⟩) true =
+      Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true + Za8 (A.shape i) v.val := by
   rw [A.splitDegree]
-  have small (s : Shape) (j : ℕ) : (!priorLocal s j) = decide (s ≠ .alternatingSquare ∨ j % 2 = 0) := by
-    by_cases hs : s = .alternatingSquare <;> by_cases parity : j % 2 = 0 <;> simp [priorLocal,hs,parity]
+  have small (s : Shape) (j : ℕ) : (!Zb0 s j) = decide (s ≠ .alternatingSquare ∨ j % 2 = 0) := by
+    by_cases hs : s = .alternatingSquare <;> by_cases parity : j % 2 = 0 <;> simp [Zb0,hs,parity]
     omega
   simp only [oldMatching,Equiv.symm_apply_apply,Bool.not_false,Bool.not_true]
-  have zero : coloredDegree A.untouched (fun _ => false) (A.places ⟨i,v⟩) true = 0 := by
-    simp [coloredDegree]
+  have zero : Za1 A.untouched (fun _ => false) (A.places ⟨i,v⟩) true = 0 := by
+    simp [Za1]
   rw [zero,add_zero]
   unfold localLabel
   simp only [Equiv.symm_apply_apply]
-  apply congrArg (fun z => coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true + z)
-  rw [Shape.coloredDegree_family _ (fun j => !priorLocal (A.shape i) j) v]
-  unfold oldDegree
+  apply congrArg (fun z => Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true + z)
+  rw [Shape.coloredDegree_family _ (fun j => !Zb0 (A.shape i) j) v]
+  unfold Za8
   apply congrArg (fun sel => (A.shape i).inc sel v.val)
   funext j
   exact small _ _
 
-theorem outside_regular (total : ∀ w, coloredDegree D (fun _ => true) w true = 5)
-    (matchDegree : ∀ w, coloredDegree D A.oldMatching w true = 1)
+theorem outside_regular (total : ∀ w, Za1 D (fun _ => true) w true = 5)
+    (matchDegree : ∀ w, Za1 D A.oldMatching w true = 1)
     (i : I) (v : Fin (A.shape i).vertices) :
-    coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true + oldDegree (A.shape i) v.val = 4 := by
+    Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true + Za8 (A.shape i) v.val = 4 := by
   rw [← A.residualIncidence]
-  have a := degree_split D A.oldMatching (A.places ⟨i,v⟩)
+  have a := Zo6 D A.oldMatching (A.places ⟨i,v⟩)
   rw [total,matchDegree] at a
-  have flip : coloredDegree D (fun e => !A.oldMatching e) (A.places ⟨i,v⟩) true =
-      coloredDegree D A.oldMatching (A.places ⟨i,v⟩) false := by simp [coloredDegree]
+  have flip : Za1 D (fun e => !A.oldMatching e) (A.places ⟨i,v⟩) true =
+      Za1 D A.oldMatching (A.places ⟨i,v⟩) false := by simp [Za1]
   omega
 
 structure PartitionColors (A : Atlas D I X K) (side : V → Bool) where
@@ -5379,26 +5379,26 @@ structure PartitionColors (A : Atlas D I X K) (side : V → Bool) where
   first : I → Bool
   second : I → Bool
   balanced : ∀ i (v : Fin (A.shape i).vertices),
-    coloredDegree A.outside exterior (A.places ⟨i,v⟩) false + (A.shape i).portDegree (first i) (second i) v.val false =
-    coloredDegree A.outside exterior (A.places ⟨i,v⟩) true + (A.shape i).portDegree (first i) (second i) v.val true
-  normalized : ∀ i, markedShape (A.shape i) = true → first i = !(side (A.places ⟨i,vertexAt (A.shape i) 0⟩))
+    Za1 A.outside exterior (A.places ⟨i,v⟩) false + (A.shape i).portDegree (first i) (second i) v.val false =
+    Za1 A.outside exterior (A.places ⟨i,v⟩) true + (A.shape i).portDegree (first i) (second i) v.val true
+  normalized : ∀ i, Ze0 (A.shape i) = true → first i = !(side (A.places ⟨i,Zb3 (A.shape i) 0⟩))
 
-theorem exists_partitionColors [Fintype V] [DecidableEq X] [DecidableEq I] [DecidableEq C]
+theorem Zx4 [Fintype V] [DecidableEq X] [DecidableEq I] [DecidableEq C]
     (side : V → Bool) (group : I → C) (home : V → C) (wi : ∀ i v, home (A.places ⟨i,v⟩) = group i)
     (we : ∀ e, home (A.outside.left e) = home (A.outside.right e))
     (conn : ∀ c v w, Relation.ReflTransGen (Joined (fiber A.outside home we c)) v w)
-    (total : ∀ w, coloredDegree D (fun _ => true) w true = 5)
-    (matchDegree : ∀ w, coloredDegree D A.oldMatching w true = 1)
-    (badEven : ∀ c, Even (∑ i : {i // group i = c}, (if unmarkedBad (A.shape i.val) then 1 else 0 : ℕ)))
-    (unique : ∀ i j, group i = group j → markedShape (A.shape i) = true → markedShape (A.shape j) = true → i = j) :
+    (total : ∀ w, Za1 D (fun _ => true) w true = 5)
+    (matchDegree : ∀ w, Za1 D A.oldMatching w true = 1)
+    (badEven : ∀ c, Even (∑ i : {i // group i = c}, (if Zi2 (A.shape i.val) then 1 else 0 : ℕ)))
+    (unique : ∀ i j, group i = group j → Ze0 (A.shape i) = true → Ze0 (A.shape j) = true → i = j) :
     Nonempty (PartitionColors A side) := by
   classical
-  let request (i : I) := if markedShape (A.shape i) then some (!(side (A.places ⟨i,vertexAt (A.shape i) 0⟩))) else none
-  have marked (i b) (h : request i = some b) : markedShape (A.shape i) = true := by
+  let request (i : I) := if Ze0 (A.shape i) then some (!(side (A.places ⟨i,Zb3 (A.shape i) 0⟩))) else none
+  have marked (i b) (h : request i = some b) : Ze0 (A.shape i) = true := by
     by_contra hm
     simp [request,hm] at h
-  obtain ⟨f,p,q,h,hn⟩ := partition_atlas A.shape A.places A.outside group home wi we conn
-    (A.outside_regular total matchDegree) badEven request (fun i b hb => marked_direct _ (marked i b hb))
+  obtain ⟨f,p,q,h,hn⟩ := Yh1 A.shape A.places A.outside group home wi we conn
+    (A.outside_regular total matchDegree) badEven request (fun i b hb => Yk3 _ (marked i b hb))
     (fun i j b d same hi hj => unique i j same (marked i b hi) (marked j d hj))
   exact ⟨⟨f,p,q,h,fun i hi => hn i _ (by simp [request,hi])⟩⟩
 
@@ -5412,9 +5412,9 @@ namespace MultFive.Multi
 open SimpleGraph Kostochka.FiveRegular Auxiliary Restoration
 variable {V : Type*} [Fintype V] [DecidableEq V] {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-namespace ResidualPiece
+namespace Za2
 
-def baseShape : ResidualPiece m M side → Shape
+def baseShape : Za2 m M side → Shape
   | .isolated _ _ => .isolated
   | .twoBadQuad _ => .alternatingSquare
   | .badPath _ true => .markedPath
@@ -5427,7 +5427,7 @@ def baseShape : ResidualPiece m M side → Shape
   | .doubledEdge _ => .evenCycle 0
 
 omit [DecidableEq V] in
-theorem baseShape_size (P : ResidualPiece m M side) : P.baseShape.vertices = P.vertsList.length := by
+theorem baseShape_size (P : Za2 m M side) : P.baseShape.vertices = P.vertsList.length := by
   cases P with
   | isolated | twoBadQuad | zeroBadSquare | doubledEdge => rfl
   | badPath p b => cases b <;> rfl
@@ -5441,19 +5441,19 @@ theorem baseShape_size (P : ResidualPiece m M side) : P.baseShape.vertices = P.v
     rw [c.hlen]; omega
 
 omit [DecidableEq V] in
-theorem baseShape_mark (P : ResidualPiece m M side) : Atlas.markedShape P.baseShape = P.isMarked := by
+theorem Ya1 (P : Za2 m M side) : Atlas.Ze0 P.baseShape = P.isMarked := by
   cases P <;> try rfl
   all_goals rename_i b; cases b <;> rfl
 
 omit [DecidableEq V] in
-theorem baseShape_bad (P : ResidualPiece m M side) : unmarkedBad P.baseShape = P.isUnmarkedBad := by
+theorem Yk4 (P : Za2 m M side) : Zi2 P.baseShape = P.isUnmarkedBad := by
   cases P <;> try rfl
   all_goals rename_i b; cases b <;> rfl
 
-end ResidualPiece
+end Za2
 
-namespace PieceDecomposition
-variable (D : PieceDecomposition m M side)
+namespace Za3
+variable (D : Za3 m M side)
 abbrev Index := Fin D.pieces.length
 def raw (i : D.Index) := D.pieces.get i
 def rawShape (i : D.Index) := (D.raw i).baseShape
@@ -5467,7 +5467,7 @@ private theorem disjoint_index {i j : D.Index} (ne : i ≠ j) : Disjoint (D.raw 
   · exact (forward gt).symm
 
 noncomputable def positions : (Σ i : D.Index, Fin (D.rawShape i).vertices) ≃ V :=
-  rowPositions D.rawShape (fun i => (D.raw i).vertsList) (fun i => (D.raw i).baseShape_size)
+  Ym0 D.rawShape (fun i => (D.raw i).vertsList) (fun i => (D.raw i).baseShape_size)
     (fun i => (D.raw i).vertsList_nodup)
     (fun v => by
       obtain ⟨P,hP,hv⟩ := D.cover_verts v
@@ -5493,9 +5493,9 @@ theorem position_home (i : D.Index) (v : Fin (D.rawShape i).vertices) :
   have hw := (D.raw i).rep_mem_verts
   by_cases quad : ∃ q, D.raw i = .twoBadQuad q
   · obtain ⟨q,eq⟩ := quad
-    have verts : (ResidualPiece.twoBadQuad q).verts = q.verts := by
+    have verts : (Za2.twoBadQuad q).verts = q.verts := by
       ext x
-      simp [ResidualPiece.verts, ResidualPiece.vertsList, TwoBadQuad.vertsList, TwoBadQuad.verts]
+      simp [Za2.verts, Za2.vertsList, Zd1.vertsList, Zd1.verts]
     rw [eq,verts] at hu
     rw [eq,verts] at hw
     change (m.residual M).support.Reachable _ (D.raw i).rep
@@ -5504,12 +5504,12 @@ theorem position_home (i : D.Index) (v : Fin (D.rawShape i).vertices) :
   · have small : ((m.residual M).monoMulti side).support ≤ (m.residual M).support := by
       intro x y e
       change 0 < ((m.residual M).monoMulti side).count x y at e
-      rw [monoMulti_count] at e
+      rw [Zg6] at e
       split at e
       · exact e
       · omega
     apply SimpleGraph.Reachable.mono small
-    apply piece_reachable_in_resMono (P := D.raw i) (fun q h => quad ⟨q,h⟩) _ hu hw
+    apply Zl4 (P := D.raw i) (fun q h => quad ⟨q,h⟩) _ hu hw
     intro x hx y
     exact D.edgeMult_eq_of_mem (List.get_mem D.pieces i) hx y
 
@@ -5517,36 +5517,36 @@ theorem position_side (i : D.Index) (v : Fin (D.rawShape i).vertices) :
     side (D.positions ⟨i,v⟩) = (D.raw i).sideOf := (D.raw i).side_of_mem (D.position_mem i v)
 
 theorem bad_parity (c : (m.residual M).support.ConnectedComponent) [DecidableEq (m.residual M).support.ConnectedComponent] :
-    Even (∑ i : {i // D.group i = c}, (if unmarkedBad (D.rawShape i.val) then 1 else 0 : ℕ)) := by
+    Even (∑ i : {i // D.group i = c}, (if Zi2 (D.rawShape i.val) then 1 else 0 : ℕ)) := by
   classical
   induction c using ConnectedComponent.ind with
   | h r =>
-    let home (P : ResidualPiece m M side) := (m.residual M).support.connectedComponentMk P.rep
-    have e := selected_in_group D.pieces home ((m.residual M).support.connectedComponentMk r) ResidualPiece.isUnmarkedBad
-    simp only [rawShape,ResidualPiece.baseShape_bad]
+    let home (P : Za2 m M side) := (m.residual M).support.connectedComponentMk P.rep
+    have e := Yd7 D.pieces home ((m.residual M).support.connectedComponentMk r) Za2.isUnmarkedBad
+    simp only [rawShape,Za2.Yk4]
     rw [show (∑ i : {i // D.group i = (m.residual M).support.connectedComponentMk r},
         (if (D.raw i.val).isUnmarkedBad then 1 else 0 : ℕ)) = _ from e]
-    have pred (P : ResidualPiece m M side) :
+    have pred (P : Za2 m M side) :
         (home P = (m.residual M).support.connectedComponentMk r) ↔ (m.residual M).support.Reachable r P.rep :=
       ⟨fun eq => ConnectedComponent.exact eq.symm,fun hr => (ConnectedComponent.sound hr).symm⟩
     simp_rw [pred]
     exact D.even_unmarked_bad_per_comp r
 
 theorem mark_unique (i j : D.Index) (c : D.group i = D.group j)
-    (mi : Atlas.markedShape (D.rawShape i) = true) (mj : Atlas.markedShape (D.rawShape j) = true) : i = j := by
+    (mi : Atlas.Ze0 (D.rawShape i) = true) (mj : Atlas.Ze0 (D.rawShape j) = true) : i = j := by
   classical
   let r := (D.raw i).rep
-  let chosen (P : ResidualPiece m M side) := P.isMarked && decide ((m.residual M).support.Reachable r P.rep)
+  let chosen (P : Za2 m M side) := P.isMarked && decide ((m.residual M).support.Reachable r P.rep)
   have h := D.at_most_one_marked_per_comp r
-  apply unique_selected D.pieces chosen h i j
-  · have hm := ((D.raw i).baseShape_mark).symm.trans mi
+  apply Yh2 D.pieces chosen h i j
+  · have hm := ((D.raw i).Ya1).symm.trans mi
     simp only [chosen,Bool.and_eq_true,decide_eq_true_eq]
     exact ⟨hm,SimpleGraph.Reachable.refl _⟩
-  · have hm := ((D.raw j).baseShape_mark).symm.trans mj
+  · have hm := ((D.raw j).Ya1).symm.trans mj
     simp only [chosen,Bool.and_eq_true,decide_eq_true_eq]
     exact ⟨hm,ConnectedComponent.exact c⟩
 
-end PieceDecomposition
+end Za3
 end MultFive.Multi
 
 end
@@ -5558,17 +5558,17 @@ open Subdivision
 
 variable {V E I X : Type*} {D : Family V E}
 
-def Leftover {S : Type*} (external : X ↪ E) (localEdges : S ↪ E) :=
+def Yf9 {S : Type*} (external : X ↪ E) (localEdges : S ↪ E) :=
   {e : E // (∀ x, external x ≠ e) ∧ ∀ s, localEdges s ≠ e}
 
-private def labelMap {S : Type*} (ex : X ↪ E) (le : S ↪ E) :
-    X ⊕ (Leftover ex le ⊕ S) → E
+private def Yo8 {S : Type*} (ex : X ↪ E) (le : S ↪ E) :
+    X ⊕ (Yf9 ex le ⊕ S) → E
   | .inl x => ex x
   | .inr (.inl k) => k.val
   | .inr (.inr s) => le s
 
-private theorem labelMap_bijective {S : Type*} (ex : X ↪ E) (le : S ↪ E)
-    (disjoint : ∀ x t, ex x ≠ le t) : Function.Bijective (labelMap ex le) := by
+private theorem Yc2 {S : Type*} (ex : X ↪ E) (le : S ↪ E)
+    (disjoint : ∀ x t, ex x ≠ le t) : Function.Bijective (Yo8 ex le) := by
   classical
   constructor
   · rintro (x | k | s) (y | j | t) h
@@ -5588,27 +5588,27 @@ private theorem labelMap_bijective {S : Type*} (ex : X ↪ E) (le : S ↪ E)
     · obtain ⟨s,h⟩ := hl; exact ⟨.inr (.inr s),h⟩
     exact ⟨.inr (.inl ⟨e,not_exists.mp hx,not_exists.mp hl⟩),rfl⟩
 
-noncomputable def ofEmbeddings (shape : I → Shape) (place : (Σ i, Fin (shape i).vertices) ≃ V)
+noncomputable def Zy6 (shape : I → Shape) (place : (Σ i, Fin (shape i).vertices) ≃ V)
     (ex : X ↪ E) (le : (Σ i, Fin (shape i).edges) ↪ E) (disjoint : ∀ x t, ex x ≠ le t)
     (agree : ∀ i (e : Fin (shape i).edges),
       s(D.left (le ⟨i,e⟩),D.right (le ⟨i,e⟩)) =
       s(place ⟨i,(shape i).family.left e⟩,place ⟨i,(shape i).family.right e⟩)) :
-    Atlas D I X (Leftover ex le) where
+    Atlas D I X (Yf9 ex le) where
   shape := shape
   places := place
-  labels := Equiv.ofBijective (labelMap ex le) (labelMap_bijective ex le disjoint)
+  labels := Equiv.ofBijective (Yo8 ex le) (Yc2 ex le disjoint)
   endpoints := agree
 
-theorem oldMatching_ofEmbeddings (shape : I → Shape) (place : (Σ i, Fin (shape i).vertices) ≃ V)
+theorem Zu6 (shape : I → Shape) (place : (Σ i, Fin (shape i).vertices) ≃ V)
     (ex : X ↪ E) (le : (Σ i, Fin (shape i).edges) ↪ E) (disjoint : ∀ x t, ex x ≠ le t)
     (agree : ∀ i (e : Fin (shape i).edges), s(D.left (le ⟨i,e⟩),D.right (le ⟨i,e⟩)) =
       s(place ⟨i,(shape i).family.left e⟩,place ⟨i,(shape i).family.right e⟩))
     (matched : E → Prop) (exFree : ∀ x, ¬ matched (ex x))
-    (tagged : ∀ i (e : Fin (shape i).edges), priorLocal (shape i) e.val = true ↔ matched (le ⟨i,e⟩))
+    (tagged : ∀ i (e : Fin (shape i).edges), Zb0 (shape i) e.val = true ↔ matched (le ⟨i,e⟩))
     (cover : ∀ e, ¬matched e → (∃ x, ex x = e) ∨ ∃ s, le s = e)
-    (e : E) : (ofEmbeddings shape place ex le disjoint agree).oldMatching e = true ↔ matched e := by
+    (e : E) : (Zy6 shape place ex le disjoint agree).oldMatching e = true ↔ matched e := by
   classical
-  let A := ofEmbeddings shape place ex le disjoint agree
+  let A := Zy6 shape place ex le disjoint agree
   change A.oldMatching e = true ↔ matched e
   obtain ⟨u,rfl⟩ := A.labels.surjective e
   rw [oldMatching,A.labels.symm_apply_apply]
@@ -5630,44 +5630,44 @@ section
 namespace Kostochka.FiveRegular.Restoration
 open Subdivision Auxiliary
 
-def residueIndex (s : Shape) (e : Fin s.edges) (old : Atlas.priorLocal s e.val = false) :
-    Fin (residualCount s) := by
+def Zf3 (s : Shape) (e : Fin s.edges) (old : Atlas.Zb0 s e.val = false) :
+    Fin (Zc7 s) := by
   by_cases sq : s = .alternatingSquare
   · subst s
     exact ⟨e.val/2,by have k : e.val < 4 := e.isLt; change e.val/2 < 2; omega⟩
-  · exact ⟨e.val,by simp [residualCount,sq]⟩
+  · exact ⟨e.val,by simp [Zc7,sq]⟩
 
-theorem residueIndex_surjective (s : Shape) (j : Fin (residualCount s)) :
-    ∃ (e : Fin s.edges) (hn : Atlas.priorLocal s e = false), residueIndex s e hn = j := by
+theorem Zv7 (s : Shape) (j : Fin (Zc7 s)) :
+    ∃ (e : Fin s.edges) (hn : Atlas.Zb0 s e = false), Zf3 s e hn = j := by
   by_cases sq : s = .alternatingSquare
   · subst s
     change Fin 2 at j
     fin_cases j
     · exact ⟨⟨0,by decide⟩,rfl,rfl⟩
     · exact ⟨⟨2,by decide⟩,rfl,rfl⟩
-  · have l : j.val < s.edges := by simpa [residualCount,sq] using j.isLt
-    exact ⟨⟨j.val,l⟩,by simp [Atlas.priorLocal,sq],by apply Fin.ext; simp [residueIndex,sq]⟩
+  · have l : j.val < s.edges := by simpa [Zc7,sq] using j.isLt
+    exact ⟨⟨j.val,l⟩,by simp [Atlas.Zb0,sq],by apply Fin.ext; simp [Zf3,sq]⟩
 
-theorem residueIndex_injective (s : Shape) {e k : Fin s.edges} (he : Atlas.priorLocal s e.val = false)
-    (hk : Atlas.priorLocal s k.val = false) (eq : residueIndex s e he = residueIndex s k hk) : e = k := by
+theorem Zx5 (s : Shape) {e k : Fin s.edges} (he : Atlas.Zb0 s e.val = false)
+    (hk : Atlas.Zb0 s k.val = false) (eq : Zf3 s e he = Zf3 s k hk) : e = k := by
   apply Fin.ext
   have vals := congrArg Fin.val eq
   by_cases sq : s = .alternatingSquare
   · subst s
-    have heven : e.val % 2 ≠ 1 := by simpa [Atlas.priorLocal] using he
-    have keven : k.val % 2 ≠ 1 := by simpa [Atlas.priorLocal] using hk
-    have same : e.val / 2 = k.val / 2 := by simpa [residueIndex] using vals
+    have heven : e.val % 2 ≠ 1 := by simpa [Atlas.Zb0] using he
+    have keven : k.val % 2 ≠ 1 := by simpa [Atlas.Zb0] using hk
+    have same : e.val / 2 = k.val / 2 := by simpa [Zf3] using vals
     omega
-  · simpa [residueIndex,sq] using vals
+  · simpa [Zf3,sq] using vals
 
-theorem square_old_distinct (e k : Fin Shape.alternatingSquare.edges)
+theorem Ya8 (e k : Fin Shape.alternatingSquare.edges)
     (h : s(Shape.alternatingSquare.family.left e, Shape.alternatingSquare.family.right e) =
          s(Shape.alternatingSquare.family.left k, Shape.alternatingSquare.family.right k)) : e = k := by
   revert e k
   change ∀ (e k : Fin 4), _ → e = k
   decide
 
-theorem right_index (s : Shape) (e : Fin s.edges) :
+theorem Yn7 (s : Shape) (e : Fin s.edges) :
     (s.family.right e).val = (e.val + 1) % s.vertices := by
   have le : e.val + 1 ≤ s.vertices := le_trans e.isLt s.edges_le_vertices
   by_cases h : e.val + 1 < s.vertices
@@ -5679,8 +5679,8 @@ variable {I V : Type*} (shape : I → Shape) (places : (Σ i, Fin (shape i).vert
 def gapPair (i : I) (k : Fin (shape i).edges) : Sym2 V :=
   s(places ⟨i,(shape i).family.left k⟩, places ⟨i,(shape i).family.right k⟩)
 
-theorem oldGap_injective {a b : Σ i, Fin (shape i).edges}
-    (ha : Atlas.priorLocal (shape a.1) a.2 = true)
+theorem Yf4 {a b : Σ i, Fin (shape i).edges}
+    (ha : Atlas.Zb0 (shape a.1) a.2 = true)
     (eq : gapPair shape places a.1 a.2 = gapPair shape places b.1 b.2) : a = b := by
   obtain ⟨i,k⟩ := a
   obtain ⟨j,l⟩ := b
@@ -5701,7 +5701,7 @@ theorem oldGap_injective {a b : Σ i, Fin (shape i).edges}
   have simple (s : Shape) (hs : s = .alternatingSquare) (a b : Fin s.edges) :
       s(s.family.left a,s.family.right a) = s(s.family.left b,s.family.right b) → a = b := by
     subst s
-    exact square_old_distinct a b
+    exact Ya8 a b
   exact simple _ sq _ _ localEq
 
 end Kostochka.FiveRegular.Restoration
@@ -5717,33 +5717,33 @@ variable (shape : I → Shape) (places : (Σ i, Fin (shape i).vertices) ≃ V)
 
 abbrev Gap := Σ i : I, Fin (shape i).edges
 
-structure OrderedLabels (shape : I → Shape) (E : Type*) where
+structure Zq1 (shape : I → Shape) (E : Type*) where
   residual : I → List E
-  length : ∀ i, residualCount (shape i) = (residual i).length
+  length : ∀ i, Zc7 (shape i) = (residual i).length
   distinct : ∀ i, (residual i).Nodup
-  old : ∀ (i : I) (e : Fin (shape i).edges), Atlas.priorLocal (shape i) e = true → E
+  old : ∀ (i : I) (e : Fin (shape i).edges), Atlas.Zb0 (shape i) e = true → E
 
-namespace OrderedLabels
-variable {shape} (L : OrderedLabels shape E)
-def fromRow (i : I) (e : Fin (shape i).edges) (hn : Atlas.priorLocal (shape i) e = false) : E :=
-  (L.residual i).get (Fin.cast (L.length i) (residueIndex (shape i) e hn))
+namespace Zq1
+variable {shape} (L : Zq1 shape E)
+def fromRow (i : I) (e : Fin (shape i).edges) (hn : Atlas.Zb0 (shape i) e = false) : E :=
+  (L.residual i).get (Fin.cast (L.length i) (Zf3 (shape i) e hn))
 
 def label (a : Gap shape) : E :=
-  if h : Atlas.priorLocal (shape a.1) a.2 = true then L.old a.1 a.2 h
+  if h : Atlas.Zb0 (shape a.1) a.2 = true then L.old a.1 a.2 h
   else L.fromRow a.1 a.2 (Bool.eq_false_iff.mpr h)
 
-theorem label_of_old (i : I) (e : Fin (shape i).edges) (h : Atlas.priorLocal (shape i) e = true) :
+theorem label_of_old (i : I) (e : Fin (shape i).edges) (h : Atlas.Zb0 (shape i) e = true) :
     L.label ⟨i,e⟩ = L.old i e h := by
   simp [label,h]
 
-theorem label_of_residual (i : I) (e : Fin (shape i).edges) (h : Atlas.priorLocal (shape i) e = false) :
+theorem label_of_residual (i : I) (e : Fin (shape i).edges) (h : Atlas.Zb0 (shape i) e = false) :
     L.label ⟨i,e⟩ = L.fromRow i e h := by
   simp [label,h]
 
-theorem residual_represented (i : I) (e : E) (mem : e ∈ L.residual i) :
+theorem Zz7 (i : I) (e : E) (mem : e ∈ L.residual i) :
     ∃ a : Gap shape, L.label a = e := by
   obtain ⟨j,rfl⟩ := List.mem_iff_get.mp mem
-  obtain ⟨k,hn,eq⟩ := residueIndex_surjective (shape i) (Fin.cast (L.length i).symm j)
+  obtain ⟨k,hn,eq⟩ := Zv7 (shape i) (Fin.cast (L.length i).symm j)
   refine ⟨⟨i,k⟩,?_⟩
   rw [L.label_of_residual _ _ hn]
   unfold fromRow
@@ -5752,23 +5752,23 @@ theorem residual_represented (i : I) (e : E) (mem : e ∈ L.residual i) :
 
 theorem tag_iff (matched : E → Prop) (oldTag : ∀ i e h, matched (L.old i e h))
     (freeTag : ∀ i e, e ∈ L.residual i → ¬matched e) (a : Gap shape) :
-    Atlas.priorLocal (shape a.1) a.2 = true ↔ matched (L.label a) := by
+    Atlas.Zb0 (shape a.1) a.2 = true ↔ matched (L.label a) := by
   obtain ⟨i,e⟩ := a
-  cases h : Atlas.priorLocal (shape i) e with
+  cases h : Atlas.Zb0 (shape i) e with
   | false =>
     rw [L.label_of_residual _ _ h]
     exact ⟨by simp,fun ha => False.elim (freeTag _ _ ((L.residual i).get_mem _) ha)⟩
   | true => rw [L.label_of_old _ _ h]; exact ⟨fun _ => oldTag _ _ _, fun _ => rfl⟩
 
-theorem label_injective (matched : E → Prop) (tag : ∀ a : Gap shape, Atlas.priorLocal (shape a.1) a.2 = true ↔ matched (L.label a))
+theorem Yh3 (matched : E → Prop) (tag : ∀ a : Gap shape, Atlas.Zb0 (shape a.1) a.2 = true ↔ matched (L.label a))
     (pair : E → Sym2 V) (agree : ∀ i e, pair (L.label ⟨i,e⟩) = gapPair shape places i e) :
     Function.Injective L.label := by
   rintro ⟨i,k⟩ ⟨j,l⟩ he
   have pairs : gapPair shape places i k = gapPair shape places j l :=
     (agree _ _).symm.trans ((congrArg pair he).trans (agree _ _))
-  by_cases hi : Atlas.priorLocal (shape i) k = true
-  · exact oldGap_injective shape places hi pairs
-  have hj : Atlas.priorLocal (shape j) l = false :=
+  by_cases hi : Atlas.Zb0 (shape i) k = true
+  · exact Yf4 shape places hi pairs
+  have hj : Atlas.Zb0 (shape j) l = false :=
     Bool.eq_false_iff.mpr (fun old => hi ((tag ⟨i,k⟩).mpr ((congrArg matched he).mpr ((tag ⟨j,l⟩).mp old))))
   have same : i = j := by
     rcases Sym2.eq_iff.mp pairs with ⟨a,_⟩ | ⟨a,_⟩
@@ -5778,29 +5778,29 @@ theorem label_injective (matched : E → Prop) (tag : ∀ a : Gap shape, Atlas.p
   rw [L.label_of_residual _ _ hn,L.label_of_residual _ _ hj] at he
   have ix := (L.distinct i).get_inj_iff.mp he
   apply congrArg (Sigma.mk i)
-  apply residueIndex_injective _ hn hj
+  apply Zx5 _ hn hj
   exact Fin.ext (congrArg (fun t : Fin (L.residual i).length => t.val) ix)
 
-end OrderedLabels
+end Zq1
 end Kostochka.FiveRegular.Restoration
 
 end
 
 section 
 
-namespace MultFive.Multi.ResidualPiece
+namespace MultFive.Multi.Za2
 open Kostochka.FiveRegular Restoration Auxiliary
 variable {V : Type*} [Fintype V] [DecidableEq V] {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-def atVertex (P : ResidualPiece m M side) (v : Fin P.baseShape.vertices) : V :=
+def atVertex (P : Za2 m M side) (v : Fin P.baseShape.vertices) : V :=
   P.vertsList.get (Fin.cast P.baseShape_size v)
 
-def atPair (P : ResidualPiece m M side) (e : Fin P.baseShape.edges) : Sym2 V :=
+def atPair (P : Za2 m M side) (e : Fin P.baseShape.edges) : Sym2 V :=
   s(P.atVertex (P.baseShape.family.left e), P.atVertex (P.baseShape.family.right e))
 
 omit [DecidableEq V] in
-theorem residual_size (P : ResidualPiece m M side) : residualCount P.baseShape = P.canonicalResEdges.length := by
-  rw [canonicalResEdges_length]
+theorem residual_size (P : Za2 m M side) : Zc7 P.baseShape = P.canonicalResEdges.length := by
+  rw [Zu3]
   cases P with
   | isolated | twoBadQuad | zeroBadSquare | doubledEdge => rfl
   | badPath p b => cases b <;> rfl
@@ -5815,13 +5815,13 @@ theorem residual_size (P : ResidualPiece m M side) : residualCount P.baseShape =
     change 2*(c.t-1+1) = c.vertsList.length
     rw [c.hlen]; omega
 
-noncomputable def residualGap (P : ResidualPiece m M side) (e : Fin P.baseShape.edges)
-    (hn : Atlas.priorLocal P.baseShape e = false) : m.Edge :=
-  P.canonicalResEdges.get (Fin.cast P.residual_size (residueIndex P.baseShape e hn))
+noncomputable def residualGap (P : Za2 m M side) (e : Fin P.baseShape.edges)
+    (hn : Atlas.Zb0 P.baseShape e = false) : m.Edge :=
+  P.canonicalResEdges.get (Fin.cast P.residual_size (Zf3 P.baseShape e hn))
 
 omit [DecidableEq V] in
-theorem oldPair (P : ResidualPiece m M side) (e : Fin P.baseShape.edges)
-    (h : Atlas.priorLocal P.baseShape e = true) : isMatchingPair M (P.atPair e) := by
+theorem oldPair (P : Za2 m M side) (e : Fin P.baseShape.edges)
+    (h : Atlas.Zb0 P.baseShape e = true) : Zh7 M (P.atPair e) := by
   have hs : P.baseShape = .alternatingSquare := (of_decide_eq_true h).1
   cases P with
   | isolated => contradiction
@@ -5834,17 +5834,17 @@ theorem oldPair (P : ResidualPiece m M side) (e : Fin P.baseShape.edges)
   | twoBadQuad q =>
     change Fin 4 at e
     fin_cases e
-    · norm_num [Atlas.priorLocal,baseShape] at h
+    · norm_num [Atlas.Zb0,baseShape] at h
     · exact q.match23
-    · norm_num [Atlas.priorLocal,baseShape] at h
+    · norm_num [Atlas.Zb0,baseShape] at h
     · exact q.match14.symm
 
-noncomputable def oldGap (P : ResidualPiece m M side) (e : Fin P.baseShape.edges)
-    (h : Atlas.priorLocal P.baseShape e = true) : m.Edge := ⟨P.atPair e,⟨0,copies_pos_of_isMatchingPair (P.oldPair e h)⟩⟩
+noncomputable def oldGap (P : Za2 m M side) (e : Fin P.baseShape.edges)
+    (h : Atlas.Zb0 P.baseShape e = true) : m.Edge := ⟨P.atPair e,⟨0,Zk8 (P.oldPair e h)⟩⟩
 
 omit [DecidableEq V] in
 
-theorem atPair_get (P : ResidualPiece m M side) (e : Fin P.baseShape.edges) :
+theorem Yp8 (P : Za2 m M side) (e : Fin P.baseShape.edges) :
     P.atPair e = s(P.vertsList[e.val]'(lt_of_lt_of_le e.isLt (P.baseShape_size ▸ P.baseShape.edges_le_vertices)),
       P.vertsList[(e.val+1)%P.vertsList.length]'(Nat.mod_lt _ (P.baseShape_size ▸ P.baseShape.vertices_pos))) := by
   apply congrArg₂ Sym2.mk
@@ -5852,122 +5852,122 @@ theorem atPair_get (P : ResidualPiece m M side) (e : Fin P.baseShape.edges) :
   · unfold atVertex
     apply congrArg P.vertsList.get
     apply Fin.ext
-    simpa only [Fin.val_cast,← P.baseShape_size] using right_index P.baseShape e
+    simpa only [Fin.val_cast,← P.baseShape_size] using Yn7 P.baseShape e
 
 omit [DecidableEq V] in
-theorem residualGap_pair (P : ResidualPiece m M side) (e : Fin P.baseShape.edges)
-    (hn : Atlas.priorLocal P.baseShape e = false) : (P.residualGap e hn).1 = P.atPair e := by
-  rw [atPair_get]
+theorem Yf5 (P : Za2 m M side) (e : Fin P.baseShape.edges)
+    (hn : Atlas.Zb0 P.baseShape e = false) : (P.residualGap e hn).1 = P.atPair e := by
+  rw [Yp8]
   cases P with
   | isolated v hz => exact Fin.elim0 e
   | twoBadQuad q =>
     change Fin 4 at e
-    fin_cases e <;> first | exact resEdgeOfPos_fst .. | norm_num [Atlas.priorLocal,baseShape] at hn
+    fin_cases e <;> first | exact Zh0 .. | norm_num [Atlas.Zb0,baseShape] at hn
   | badPath p b =>
-    cases b <;> change Fin 3 at e <;> fin_cases e <;> exact resEdgeOfPos_fst ..
+    cases b <;> change Fin 3 at e <;> fin_cases e <;> exact Zh0 ..
   | zeroBadSquare q =>
     change Fin 4 at e
-    fin_cases e <;> norm_num [residualGap,baseShape,canonicalResEdges,vertsList,ZeroBadSquare.vertsList,residueIndex] <;> exact resEdgeOfPos_fst ..
+    fin_cases e <;> norm_num [residualGap,baseShape,canonicalResEdges,vertsList,Zb4.vertsList,Zf3] <;> exact Zh0 ..
   | doubledEdge d =>
     change Fin 2 at e
     fin_cases e
-    · exact resEdgeOfPos_fst ..
-    · norm_num [residualGap,canonicalResEdges,baseShape,vertsList,DoubledEdge.vertsList,residueIndex,Sym2.eq_swap]
-      exact resEdgeOfPos_fst ..
+    · exact Zh0 ..
+    · norm_num [residualGap,canonicalResEdges,baseShape,vertsList,Zd9.vertsList,Zf3,Sym2.eq_swap]
+      exact Zh0 ..
   | ordinaryPath p =>
     have hz := p.hlen
     have en : e.val < p.vertsList.length-2+1 := e.isLt
     have lt : e.val+1 < p.vertsList.length := by omega
-    simp [residualGap,canonicalResEdges,vertsList,baseShape,residueIndex,List.get_eq_getElem,Nat.mod_eq_of_lt lt]
+    simp [residualGap,canonicalResEdges,vertsList,baseShape,Zf3,List.get_eq_getElem,Nat.mod_eq_of_lt lt]
     exact Or.inl ⟨rfl,rfl⟩
   | badOddCycle c b =>
-    cases b <;> simp [residualGap,canonicalResEdges,vertsList,baseShape,residueIndex,List.get_eq_getElem] <;> exact Or.inl ⟨rfl,rfl⟩
+    cases b <;> simp [residualGap,canonicalResEdges,vertsList,baseShape,Zf3,List.get_eq_getElem] <;> exact Or.inl ⟨rfl,rfl⟩
   | evenCycle c =>
-    simp [residualGap,canonicalResEdges,vertsList,baseShape,residueIndex,List.get_eq_getElem]
+    simp [residualGap,canonicalResEdges,vertsList,baseShape,Zf3,List.get_eq_getElem]
     exact Or.inl ⟨rfl,rfl⟩
 
-end MultFive.Multi.ResidualPiece
+end MultFive.Multi.Za2
 
 end
 
 section 
 
-namespace MultFive.Multi.PieceDecomposition
+namespace MultFive.Multi.Za3
 open Finset SimpleGraph Kostochka.FiveRegular Subdivision Restoration Auxiliary
 variable {V : Type*} [Fintype V] [DecidableEq V] {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
-variable (D : PieceDecomposition m M side)
+variable (D : Za3 m M side)
 
-structure LabelCoverage (D : PieceDecomposition m M side) : Prop where
+structure LabelCoverage (D : Za3 m M side) : Prop where
   nodup : ∀ i : D.Index, (D.raw i).canonicalResEdges.Nodup
-  free : ∀ (i : D.Index) e, e ∈ (D.raw i).canonicalResEdges → ¬isMatchingEdge m M e
-  complete : ∀ e, ¬isMatchingEdge m M e → side (m.family.left e) = side (m.family.right e) →
+  free : ∀ (i : D.Index) e, e ∈ (D.raw i).canonicalResEdges → ¬Zb5 m M e
+  complete : ∀ e, ¬Zb5 m M e → side (m.family.left e) = side (m.family.right e) →
     ∃ i : D.Index, e ∈ (D.raw i).canonicalResEdges
 
 variable (L : LabelCoverage D)
-noncomputable def ordered : OrderedLabels D.rawShape m.Edge where
+noncomputable def ordered : Zq1 D.rawShape m.Edge where
   residual i := (D.raw i).canonicalResEdges
   length i := (D.raw i).residual_size
   distinct := L.nodup
   old i e h := (D.raw i).oldGap e h
 
 theorem label_tag (a : Gap D.rawShape) :
-    Atlas.priorLocal (D.rawShape a.1) a.2 = true ↔ isMatchingEdge m M ((D.ordered L).label a) :=
-  (D.ordered L).tag_iff (isMatchingEdge m M) (fun i e h => ⟨(D.raw i).oldPair e h,rfl⟩) L.free a
+    Atlas.Zb0 (D.rawShape a.1) a.2 = true ↔ Zb5 m M ((D.ordered L).label a) :=
+  (D.ordered L).tag_iff (Zb5 m M) (fun i e h => ⟨(D.raw i).oldPair e h,rfl⟩) L.free a
 
 theorem label_pair (i : D.Index) (e : Fin (D.rawShape i).edges) :
     ((D.ordered L).label ⟨i,e⟩).1 = gapPair D.rawShape D.positions i e := by
-  cases h : Atlas.priorLocal (D.rawShape i) e.val with
+  cases h : Atlas.Zb0 (D.rawShape i) e.val with
   | false =>
     rw [(D.ordered L).label_of_residual _ _ h]
-    exact (D.raw i).residualGap_pair e h
+    exact (D.raw i).Yf5 e h
   | true =>
     rw [(D.ordered L).label_of_old _ _ h]
     rfl
 
 noncomputable def insideLabels : Gap D.rawShape ↪ m.Edge :=
-  ⟨(D.ordered L).label,(D.ordered L).label_injective D.positions (isMatchingEdge m M) (D.label_tag L)
+  ⟨(D.ordered L).label,(D.ordered L).Yh3 D.positions (Zb5 m M) (D.label_tag L)
     Sigma.fst (D.label_pair L)⟩
 
-abbrev Exterior (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) :=
+abbrev Zs7 (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) :=
   ((m.residual M).crossMulti side).Edge
 
-noncomputable def outsideLabels (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) :
-    Exterior m M side ↪ m.Edge :=
+noncomputable def Zf6 (m : Multi V) (M : m.support.Subgraph) (side : V → Bool) :
+    Zs7 m M side ↪ m.Edge :=
   (((m.residual M).crossLabelEquiv side).toEmbedding.trans (Function.Embedding.subtype _)).trans
-    ((residualEdgeEquiv m M).toEmbedding.trans (Function.Embedding.subtype _))
+    ((Za5 m M).toEmbedding.trans (Function.Embedding.subtype _))
 
 omit [Fintype V] [DecidableEq V] in
-theorem exterior_pair (x : Exterior m M side) : (outsideLabels m M side x).1 = x.1 :=
-  (residualEdgeEquiv_fst _ _ _).trans ((m.residual M).crossLabelEquiv_pair side x)
+theorem Zv8 (x : Zs7 m M side) : (Zf6 m M side x).1 = x.1 :=
+  (Zd5 _ _ _).trans ((m.residual M).Zl5 side x)
 
 omit [Fintype V] [DecidableEq V] in
-theorem exterior_free (x : Exterior m M side) : ¬ isMatchingEdge m M (outsideLabels m M side x) :=
-  (residualEdgeEquiv m M (((m.residual M).crossLabelEquiv side) x).val).property
+theorem Yk5 (x : Zs7 m M side) : ¬ Zb5 m M (Zf6 m M side x) :=
+  (Za5 m M (((m.residual M).crossLabelEquiv side) x).val).property
 
 omit [Fintype V] [DecidableEq V] in
-theorem exterior_crosses (x : Exterior m M side) :
-    side (m.family.left (outsideLabels m M side x)) ≠ side (m.family.right (outsideLabels m M side x)) := by
+theorem Zw7 (x : Zs7 m M side) :
+    side (m.family.left (Zf6 m M side x)) ≠ side (m.family.right (Zf6 m M side x)) := by
   have e := (((m.residual M).crossLabelEquiv side) x).property
-  change side (outsideLabels m M side x).1.out.1 ≠ side (outsideLabels m M side x).1.out.2
-  rw [exterior_pair]
+  change side (Zf6 m M side x).1.out.1 ≠ side (Zf6 m M side x).1.out.2
+  rw [Zv8]
   change side ((((m.residual M).crossLabelEquiv side) x).val.1.out.1) ≠
     side ((((m.residual M).crossLabelEquiv side) x).val.1.out.2) at e
-  rwa [(m.residual M).crossLabelEquiv_pair] at e
+  rwa [(m.residual M).Zl5] at e
 
 omit [Fintype V] [DecidableEq V] in
-theorem exterior_covers (e : m.Edge) (free : ¬isMatchingEdge m M e)
-    (cross : side (m.family.left e) ≠ side (m.family.right e)) : ∃ x, outsideLabels m M side x = e := by
+theorem Yh4 (e : m.Edge) (free : ¬Zb5 m M e)
+    (cross : side (m.family.left e) ≠ side (m.family.right e)) : ∃ x, Zf6 m M side x = e := by
   let h := m.residual M
-  let r := (residualEdgeEquiv m M).symm ⟨e,free⟩
-  have er : (residualEdgeEquiv m M r).val = e := congrArg Subtype.val ((residualEdgeEquiv m M).apply_symm_apply ⟨e,free⟩)
-  have pair : r.1 = e.1 := (residualEdgeEquiv_fst _ _ r).symm.trans (congrArg Sigma.fst er)
+  let r := (Za5 m M).symm ⟨e,free⟩
+  have er : (Za5 m M r).val = e := congrArg Subtype.val ((Za5 m M).apply_symm_apply ⟨e,free⟩)
+  have pair : r.1 = e.1 := (Zd5 _ _ r).symm.trans (congrArg Sigma.fst er)
   have cr : side (h.family.left r) ≠ side (h.family.right r) := by
     change side r.1.out.1 ≠ side r.1.out.2
     rw [pair]
     exact cross
   obtain ⟨x,hx⟩ := (h.crossLabelEquiv side).surjective ⟨r,cr⟩
   refine ⟨x,?_⟩
-  change (residualEdgeEquiv m M ((h.crossLabelEquiv side x).val)).val = e
+  change (Za5 m M ((h.crossLabelEquiv side x).val)).val = e
   rw [hx]
   exact er
 
@@ -5982,36 +5982,36 @@ theorem interior_same_side (i : D.Index) (e : Fin (D.rawShape i).edges) :
     (D.position_side i ((D.rawShape i).family.right e)).symm
   rcases Sym2.eq_iff.mp (D.interior_agrees L i e) with ⟨a,b⟩ | ⟨a,b⟩ <;> rw [a,b] <;> first | exact same | exact same.symm
 
-theorem apart (x : Exterior m M side) (t : Gap D.rawShape) : outsideLabels m M side x ≠ D.insideLabels L t := by
+theorem apart (x : Zs7 m M side) (t : Gap D.rawShape) : Zf6 m M side x ≠ D.insideLabels L t := by
   rintro eq
-  exact exterior_crosses x (eq ▸ D.interior_same_side L t.1 t.2)
+  exact Zw7 x (eq ▸ D.interior_same_side L t.1 t.2)
 
-noncomputable abbrev Remaining := Atlas.Leftover (outsideLabels m M side) (D.insideLabels L)
+noncomputable abbrev Remaining := Atlas.Yf9 (Zf6 m M side) (D.insideLabels L)
 
 noncomputable instance remainingFintype : Fintype (D.Remaining L) := by
   classical
-  unfold Remaining Atlas.Leftover
+  unfold Remaining Atlas.Yf9
   infer_instance
 
-noncomputable def physical : Atlas m.family D.Index (Exterior m M side) (D.Remaining L) :=
-  Atlas.ofEmbeddings D.rawShape D.positions (outsideLabels m M side) (D.insideLabels L)
+noncomputable def physical : Atlas m.family D.Index (Zs7 m M side) (D.Remaining L) :=
+  Atlas.Zy6 D.rawShape D.positions (Zf6 m M side) (D.insideLabels L)
     (D.apart L) (D.interior_agrees L)
 
-theorem physical_tag (e : m.Edge) : (D.physical L).oldMatching e = true ↔ isMatchingEdge m M e := by
-  apply Atlas.oldMatching_ofEmbeddings D.rawShape D.positions (outsideLabels m M side) (D.insideLabels L)
-    (D.apart L) (D.interior_agrees L) (isMatchingEdge m M) exterior_free (fun i j => D.label_tag L ⟨i,j⟩)
+theorem physical_tag (e : m.Edge) : (D.physical L).oldMatching e = true ↔ Zb5 m M e := by
+  apply Atlas.Zu6 D.rawShape D.positions (Zf6 m M side) (D.insideLabels L)
+    (D.apart L) (D.interior_agrees L) (Zb5 m M) Yk5 (fun i j => D.label_tag L ⟨i,j⟩)
   intro g free
   by_cases same : side (m.family.left g) = side (m.family.right g)
   · obtain ⟨i,hi⟩ := L.complete g free same
-    exact Or.inr ((D.ordered L).residual_represented i g hi)
-  · exact Or.inl (exterior_covers g free same)
+    exact Or.inr ((D.ordered L).Zz7 i g hi)
+  · exact Or.inl (Yh4 g free same)
 
 theorem physical_outside : (D.physical L).outside = ((m.residual M).crossMulti side).family := by
   apply congrArg₂ Family.mk <;> funext e
-  · exact congrArg (fun p : Sym2 V => p.out.1) (exterior_pair e)
-  · exact congrArg (fun p : Sym2 V => p.out.2) (exterior_pair e)
+  · exact congrArg (fun p : Sym2 V => p.out.1) (Zv8 e)
+  · exact congrArg (fun p : Sym2 V => p.out.2) (Zv8 e)
 
-end MultFive.Multi.PieceDecomposition
+end MultFive.Multi.Za3
 
 end
 
@@ -6022,26 +6022,26 @@ open Finset Subdivision Auxiliary
 variable {I V E X K : Type*} [Fintype I] [Fintype E] [Fintype X] [Fintype K] [DecidableEq V]
 variable {D : Family V E} (A : Atlas D I X K) {side : V → Bool} (C : PartitionColors A side)
 
-private theorem local_total (s : Shape) (p q : Bool) (v : Fin s.vertices) :
-    s.inc (fun _ => true) v.val = oldDegree s v.val + s.matchingDegree p q v.val := by
+private theorem Yn8 (s : Shape) (p q : Bool) (v : Fin s.vertices) :
+    s.inc (fun _ => true) v.val = Za8 s v.val + s.matchingDegree p q v.val := by
   rw [s.restoreMatching]
   by_cases eq : s = .alternatingSquare
   · subst s
     change Fin 4 at v
     fin_cases v <;> decide
-  · simp [oldDegree,eq]
+  · simp [Za8,eq]
 
 theorem factor_constraints
-    (regular : ∀ i (v : Fin (A.shape i).vertices), coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
-      oldDegree (A.shape i) v.val = 4) (w : V) :
-    let deg (b : Bool) := coloredDegree D (fun e => decide (A.part C.exterior C.first C.second e = .factor b)) w true
-    let exc := coloredDegree D (fun e => decide (A.part C.exterior C.first C.second e = .exceptional)) w true
+    (regular : ∀ i (v : Fin (A.shape i).vertices), Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
+      Za8 (A.shape i) v.val = 4) (w : V) :
+    let deg (b : Bool) := Za1 D (fun e => decide (A.part C.exterior C.first C.second e = .factor b)) w true
+    let exc := Za1 D (fun e => decide (A.part C.exterior C.first C.second e = .exceptional)) w true
     deg false ≤ 2 ∧ deg true ≤ 2 ∧ (exc = 2 → deg false = 1 ∧ deg true = 1) := by
   obtain ⟨⟨i,v⟩,rfl⟩ := A.places.surjective w
-  let outside := coloredDegree A.outside C.exterior (A.places ⟨i,v⟩)
-  have d := degree_split A.outside C.exterior (A.places ⟨i,v⟩)
+  let outside := Za1 A.outside C.exterior (A.places ⟨i,v⟩)
+  have d := Zo6 A.outside C.exterior (A.places ⟨i,v⟩)
   have r := regular i v
-  have tot := local_total (A.shape i) (C.first i) (C.second i) v
+  have tot := Yn8 (A.shape i) (C.first i) (C.second i) v
   have all : outside false + outside true + (A.shape i).inc (fun _ => true) v.val =
       4 + (A.shape i).matchingDegree (C.first i) (C.second i) v.val := by dsimp [outside]; omega
   have f := (A.shape i).restoredDegrees (C.first i) (C.second i) v outside (C.balanced i v) all
@@ -6050,28 +6050,28 @@ theorem factor_constraints
   exact ⟨f.1,f.2.1,f.2.2.1⟩
 
 theorem endpoint_constraints
-    (regular : ∀ i (v : Fin (A.shape i).vertices), coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
-      oldDegree (A.shape i) v.val = 4)
+    (regular : ∀ i (v : Fin (A.shape i).vertices), Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
+      Za8 (A.shape i) v.val = 4)
     (i : I) (bad : A.shape i = .badPath) (v : Fin (A.shape i).vertices) :
     let w := A.places ⟨i,v⟩
-    let deg (b : Bool) := coloredDegree D (fun e => decide (A.part C.exterior C.first C.second e = .factor b)) w true
+    let deg (b : Bool) := Za1 D (fun e => decide (A.part C.exterior C.first C.second e = .factor b)) w true
     (v.val = 0 → deg (C.first i) = 1 ∧ deg (!(C.first i)) = 2) ∧
     (v.val = 3 → deg (C.first i) = 2 ∧ deg (!(C.first i)) = 1) := by
-  let outside := coloredDegree A.outside C.exterior (A.places ⟨i,v⟩)
+  let outside := Za1 A.outside C.exterior (A.places ⟨i,v⟩)
   let j : Fin Shape.badPath.vertices := ⟨v.val,bad ▸ v.isLt⟩
   have ba := C.balanced i v
   have reg := regular i v
-  have dj := degree_split A.outside C.exterior (A.places ⟨i,v⟩)
+  have dj := Zo6 A.outside C.exterior (A.places ⟨i,v⟩)
   change outside true + outside false = _ at dj
   have eq : outside false + Shape.badPath.portDegree (C.first i) (C.second i) j.val false =
       outside true + Shape.badPath.portDegree (C.first i) (C.second i) j.val true := by
     simpa only [← bad] using ba
   have deg : outside false + outside true + Shape.badPath.inc (fun _ => true) j.val = 4 := by
-    have hj : oldDegree (A.shape i) v.val = Shape.badPath.inc (fun _ => true) j.val := by simp [bad,oldDegree,j]
+    have hj : Za8 (A.shape i) v.val = Shape.badPath.inc (fun _ => true) j.val := by simp [bad,Za8,j]
     omega
   dsimp only
   simp only [A.factorDegree]
-  have res := Shape.badPathEndpoints (C.first i) (C.second i) j outside eq deg
+  have res := Shape.Yf2 (C.first i) (C.second i) j outside eq deg
   simpa only [← bad] using res
 
 end Kostochka.FiveRegular.Restoration.Atlas
@@ -6080,13 +6080,13 @@ end
 
 section 
 
-namespace MultFive.Multi.PieceDecomposition
+namespace MultFive.Multi.Za3
 open Finset SimpleGraph Kostochka.FiveRegular Subdivision Restoration Auxiliary
 variable {V : Type*} [Fintype V] [DecidableEq V] {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
-variable (D : PieceDecomposition m M side) (L : D.LabelCoverage)
+variable (D : Za3 m M side) (L : D.LabelCoverage)
 
 theorem labelCoverage : D.LabelCoverage where
-  nodup i := (D.raw i).canonicalResEdges_nodup
+  nodup i := (D.raw i).Zv4
   free i _ he := ((D.raw i).canonicalResEdges_mem_props he).1
   complete e nt same := by
     have mem := (D.canonical_edges_mem_iff e).mpr ⟨nt,same⟩
@@ -6096,28 +6096,28 @@ theorem labelCoverage : D.LabelCoverage where
     exact ⟨i,by change e ∈ (D.pieces.get i).canonicalResEdges; rwa [hi]⟩
 
 theorem physical_matchDegree (hm : M.IsPerfectMatching) (w : V) :
-    coloredDegree m.family (D.physical L).oldMatching w true = 1 := by
-  apply (Atlas.unique_iff_degree m.family m.family_loopless _ w).mp
-  simpa only [D.physical_tag L,m.family_incident_iff] using matching_edge_unique m M hm w
+    Za1 m.family (D.physical L).oldMatching w true = 1 := by
+  apply (Atlas.Zf2 m.family m.family_loopless _ w).mp
+  simpa only [D.physical_tag L,m.family_incident_iff] using Zp6 m M hm w
 
 theorem physical_regular (reg : ∀ w, m.degree w = 5) (hm : M.IsPerfectMatching) (i : D.Index)
     (v : Fin (D.rawShape i).vertices) :
-    coloredDegree (D.physical L).outside (fun _ => true) (D.positions ⟨i,v⟩) true +
-      oldDegree (D.rawShape i) v.val = 4 :=
+    Za1 (D.physical L).outside (fun _ => true) (D.positions ⟨i,v⟩) true +
+      Za8 (D.rawShape i) v.val = 4 :=
   (D.physical L).outside_regular (fun w => (m.family_degree w).trans (reg w)) (D.physical_matchDegree L hm) i v
 
 include L in
 theorem inside_identity (reg : ∀ w, m.degree w = 5) (hm : M.IsPerfectMatching) (i : D.Index)
-    (v : Fin (D.rawShape i).vertices) : oldDegree (D.rawShape i) v.val =
+    (v : Fin (D.rawShape i).vertices) : Za8 (D.rawShape i) v.val =
       (m.residual M).insideDegree side (D.positions ⟨i,v⟩) := by
   have r := D.physical_regular L reg hm i v
   rw [D.physical_outside L, family_degree] at r
-  have s := (m.residual M).degree_cross_add_inside side (D.positions ⟨i,v⟩)
-  rw [degree_residual_eq_four m reg M hm] at s
+  have s := (m.residual M).Zv6 side (D.positions ⟨i,v⟩)
+  rw [Zv3 m reg M hm] at s
   omega
 
 theorem physical_colors (reg : ∀ w, m.degree w = 5) (hm : M.IsPerfectMatching)
-    (maxcut : ∀ u v, 0 < (m.residual M).count u v → (crossGraph (m.residual M).support side).Reachable u v) :
+    (maxcut : ∀ u v, 0 < (m.residual M).count u v → (Zd0 (m.residual M).support side).Reachable u v) :
     Nonempty ((D.physical L).PartitionColors side) := by
   classical
   let h := m.residual M
@@ -6125,7 +6125,7 @@ theorem physical_colors (reg : ∀ w, m.degree w = 5) (hm : M.IsPerfectMatching)
   have ends (e) : home ((D.physical L).outside.left e) = home ((D.physical L).outside.right e) := by
     rw [D.physical_outside L]
     exact h.cross_ends side e
-  apply (D.physical L).exists_partitionColors side D.group home D.position_home ends _
+  apply (D.physical L).Zx4 side D.group home D.position_home ends _
     (fun w => (m.family_degree w).trans (reg w)) (D.physical_matchDegree L hm) (fun c => D.bad_parity c) D.mark_unique
   intro c
   generalize he : (D.physical L).outside = outside at ends ⊢
@@ -6134,11 +6134,11 @@ theorem physical_colors (reg : ∀ w, m.degree w = 5) (hm : M.IsPerfectMatching)
   exact h.cross_fiber_connected side maxcut c
 
 omit [Fintype V] [DecidableEq V] in
-theorem residual_adj_of_free (e : m.Edge) (free : ¬isMatchingEdge m M e) :
+theorem Zz8 (e : m.Edge) (free : ¬Zb5 m M e) :
     0 < (m.residual M).count (m.family.left e) (m.family.right e) := by
-  let r := (residualEdgeEquiv m M).symm ⟨e,free⟩
-  have er : (residualEdgeEquiv m M r).val = e := congrArg Subtype.val ((residualEdgeEquiv m M).apply_symm_apply ⟨e,free⟩)
-  have same := (residualEdgeEquiv_fst _ _ r).symm.trans (congrArg Sigma.fst er)
+  let r := (Za5 m M).symm ⟨e,free⟩
+  have er : (Za5 m M r).val = e := congrArg Subtype.val ((Za5 m M).apply_symm_apply ⟨e,free⟩)
+  have same := (Zd5 _ _ r).symm.trans (congrArg Sigma.fst er)
   have pos : 0 < (m.residual M).copies r.1 := Nat.zero_lt_of_lt r.2.isLt
   rw [same,← m.family_pair e] at pos
   exact pos
@@ -6149,10 +6149,10 @@ theorem not_both_saturated
     (e : m.Edge) (nt : (D.physical L).oldMatching e = false) (cross : side (m.family.left e) ≠ side (m.family.right e)) :
     ¬((m.residual M).insideDegree side (m.family.left e) = 2 ∧ (m.residual M).insideDegree side (m.family.right e) = 2) := by
   rintro ⟨a,b⟩
-  have hn : ¬isMatchingEdge m M e := fun he => Bool.noConfusion (nt.symm.trans ((D.physical_tag L e).mpr he))
-  exact (Nat.ne_of_gt (residual_adj_of_free e hn)) (cut _ _ cross a b)
+  have hn : ¬Zb5 m M e := fun he => Bool.noConfusion (nt.symm.trans ((D.physical_tag L e).mpr he))
+  exact (Nat.ne_of_gt (Zz8 e hn)) (cut _ _ cross a b)
 
-end MultFive.Multi.PieceDecomposition
+end MultFive.Multi.Za3
 
 end
 
@@ -6178,18 +6178,18 @@ def afterSquare (s : Shape) (divert : Bool) : Shape :=
   unfold afterSquare; split <;> simp_all [portDegree]
 
 @[simp] theorem afterSquare_marked (s : Shape) (d : Bool) :
-    Atlas.markedShape (s.afterSquare d) = Atlas.markedShape s := by
-  unfold afterSquare; split <;> simp_all [Atlas.markedShape]
+    Atlas.Ze0 (s.afterSquare d) = Atlas.Ze0 s := by
+  unfold afterSquare; split <;> simp_all [Atlas.Ze0]
 
 @[simp] theorem afterSquare_prior (s : Shape) (d : Bool) (j : ℕ) :
-    Atlas.priorLocal (s.afterSquare d) j = Atlas.priorLocal s j := by
-  unfold afterSquare; split <;> simp_all [Atlas.priorLocal]
+    Atlas.Zb0 (s.afterSquare d) j = Atlas.Zb0 s j := by
+  unfold afterSquare; split <;> simp_all [Atlas.Zb0]
 
-private theorem cast_left (s : Shape) (d : Bool) (e : Fin (s.afterSquare d).edges) :
+private theorem Yq6 (s : Shape) (d : Bool) (e : Fin (s.afterSquare d).edges) :
     Fin.cast (s.afterSquare_vertices d) ((s.afterSquare d).family.left e) =
       s.family.left (Fin.cast (s.afterSquare_edges d) e) := Fin.ext rfl
 
-private theorem cast_right (s : Shape) (d : Bool) (e : Fin (s.afterSquare d).edges) :
+private theorem Yp9 (s : Shape) (d : Bool) (e : Fin (s.afterSquare d).edges) :
     Fin.cast (s.afterSquare_vertices d) ((s.afterSquare d).family.right e) =
       s.family.right (Fin.cast (s.afterSquare_edges d) e) := by
   apply Fin.ext
@@ -6213,7 +6213,7 @@ def afterSquareDecision (d : I → Bool) : Atlas D I X K where
     change s(D.left (A.localLabel i (Fin.cast ((A.shape i).afterSquare_edges (d i)) e)),D.right (A.localLabel i (Fin.cast ((A.shape i).afterSquare_edges (d i)) e))) =
       s(A.places ⟨i,Fin.cast ((A.shape i).afterSquare_vertices (d i)) (((A.shape i).afterSquare (d i)).family.left e)⟩,
         A.places ⟨i,Fin.cast ((A.shape i).afterSquare_vertices (d i)) (((A.shape i).afterSquare (d i)).family.right e)⟩)
-    rw [Shape.cast_left,Shape.cast_right]
+    rw [Shape.Yq6,Shape.Yp9]
     exact A.endpoints i _
 
 @[simp] theorem afterSquare_shape (d : I → Bool) (i) :
@@ -6229,7 +6229,7 @@ theorem afterSquare_old (d : I → Bool) (e : E) : (A.afterSquareDecision d).old
     simp [oldMatching]
   · change true = A.oldMatching (A.labels (.inr (.inl k)))
     simp [oldMatching]
-  · change priorLocal ((A.shape i).afterSquare (d i)) j.val = A.oldMatching
+  · change Zb0 ((A.shape i).afterSquare (d i)) j.val = A.oldMatching
       (A.labels (.inr (.inr ⟨i,Fin.cast ((A.shape i).afterSquare_edges (d i)) j⟩)))
     simp [oldMatching]
     rfl
@@ -6243,19 +6243,19 @@ def afterSquareColors (d : I → Bool) (side : V → Bool) (P : A.PartitionColor
   second := P.second
   balanced i v := by
     let u := Fin.cast ((A.shape i).afterSquare_vertices (d i)) v
-    change coloredDegree A.outside P.exterior (A.places ⟨i,u⟩) false +
+    change Za1 A.outside P.exterior (A.places ⟨i,u⟩) false +
         ((A.shape i).afterSquare (d i)).portDegree (P.first i) (P.second i) v.val false =
-      coloredDegree A.outside P.exterior (A.places ⟨i,u⟩) true +
+      Za1 A.outside P.exterior (A.places ⟨i,u⟩) true +
         ((A.shape i).afterSquare (d i)).portDegree (P.first i) (P.second i) v.val true
     rw [Shape.afterSquare_ports,Shape.afterSquare_ports]
     exact P.balanced i u
   normalized i h := by
     have old := P.normalized i (by simpa using h)
     have eq : Fin.cast ((A.shape i).afterSquare_vertices (d i))
-        (vertexAt ((A.shape i).afterSquare (d i)) 0) = vertexAt (A.shape i) 0 := by
-      apply Fin.ext; simp [vertexAt]
+        (Zb3 ((A.shape i).afterSquare (d i)) 0) = Zb3 (A.shape i) 0 := by
+      apply Fin.ext; simp [Zb3]
     change P.first i = !(side (A.places ⟨i,Fin.cast ((A.shape i).afterSquare_vertices (d i))
-      (vertexAt ((A.shape i).afterSquare (d i)) 0)⟩))
+      (Zb3 ((A.shape i).afterSquare (d i)) 0)⟩))
     rw [eq]
     exact old
 
@@ -6273,7 +6273,7 @@ open SimpleGraph FiveRegular FiveRegular.Subdivision
 variable {V : Type} [Fintype V] [DecidableEq V] (F : SimpleGraph V) [DecidableRel F.Adj]
 
 omit [DecidableEq V] in
-theorem degree_map_le_two {W : Type} [Fintype W] [DecidableEq W] (f : V ↪ W)
+theorem Yd8 {W : Type} [Fintype W] [DecidableEq W] (f : V ↪ W)
     (S : SimpleGraph V) [DecidableRel S.Adj] (sd : ∀ v, S.degree v ≤ 2)
     [dec : DecidableRel (S.map f).Adj] (w : W) : (S.map f).degree w ≤ 2 := by
   classical
@@ -6294,38 +6294,38 @@ theorem degree_map_le_two {W : Type} [Fintype W] [DecidableEq W] (f : V ↪ W)
 
 variable {F} {bound : ∀ v, F.degree v ≤ 2} {mark : V → Bool}
 
-def sidePalette (S : SimpleGraph V) (F : SimpleGraph V) (mark : V → Bool) : Prop :=
+def Ya9 (S : SimpleGraph V) (F : SimpleGraph V) (mark : V → Bool) : Prop :=
   ∃ c : V → Fin 3, (∀ x y, S.Adj x y → c x ≠ c y) ∧
-    Nonempty (SimpleEdgePalette F (fun v => if mark v then some (c v) else none))
+    Nonempty (Zt9 F (fun v => if mark v then some (c v) else none))
 
 omit [Fintype V] [DecidableEq V] in
 
-theorem labeled_palette_of_compatible {E : Type} (T : Family V E) (hl : Loopless T)
-    (two : AtMostTwo T) (S : SimpleGraph V) (mark : V → Bool)
-    (compatible : ∀ c : V → Fin 3, ParallelCompatible T (fun v => if mark v then some (c v) else none))
-    (palette : sidePalette S (support T) mark) :
+theorem Zp3 {E : Type} (T : Family V E) (hl : Ze1 T)
+    (two : Zc2 T) (S : SimpleGraph V) (mark : V → Bool)
+    (compatible : ∀ c : V → Fin 3, Zj2 T (fun v => if mark v then some (c v) else none))
+    (palette : Ya9 S (support T) mark) :
     ∃ (vc : V → Fin 3) (ec : E → Fin 3), (∀ x y, S.Adj x y → vc x ≠ vc y) ∧
-      (∀ e f, e ≠ f → FamilyMeet T e f → ec e ≠ ec f) ∧
-      ∀ v e, mark v = true → FamilyIncident T v e → vc v ≠ ec e := by
+      (∀ e f, e ≠ f → Zg2 T e f → ec e ≠ ec f) ∧
+      ∀ v e, mark v = true → Za0 T v e → vc v ≠ ec e := by
   obtain ⟨vc,hvc,⟨P⟩⟩ := palette
   let c (v : V) : Option (Fin 3) := if mark v then some (vc v) else none
-  obtain ⟨ec,he,hi⟩ := color_labeled_of_support T hl two c (compatible vc) P
+  obtain ⟨ec,he,hi⟩ := Zu0 T hl two c (compatible vc) P
   exact ⟨vc,ec,hvc,he,fun v e hm hv => (hi v e (vc v) (by simp [c,hm]) hv).symm⟩
 
 omit [Fintype V] [DecidableEq V] in
 
-theorem contractedPalette_of_sidePalette {E Q : Type} (D : Family V E) (q : V → Q)
-    (side : V → Bool) (part : E → EdgePart) (exc : V → Prop) (b : Bool)
+theorem Zn3 {E Q : Type} (D : Family V E) (q : V → Q)
+    (side : V → Bool) (part : E → Zb1) (exc : V → Prop) (b : Bool)
     (S : SimpleGraph Q) (mark : Q → Bool)
     (covers : ∀ e, side (D.left e) = b → side (D.right e) = b → ¬exc (D.left e) →
       ¬exc (D.right e) → S.Adj (q (D.left e)) (q (D.right e)))
     (ordinary : ∀ v, side v = b → ¬exc v → mark (q v) = true)
-    (hl : Loopless (contracted D q part b)) (two : AtMostTwo (contracted D q part b))
-    (compatible : ∀ c : Q → Fin 3, ParallelCompatible (contracted D q part b)
+    (hl : Ze1 (Zk1 D q part b)) (two : Zc2 (Zk1 D q part b))
+    (compatible : ∀ c : Q → Fin 3, Zj2 (Zk1 D q part b)
       (fun v => if mark v then some (c v) else none))
-    (P : sidePalette S (support (contracted D q part b)) mark) :
-    Nonempty (ContractedPalette D side part exc b q) := by
-  obtain ⟨vc,ec,hs,he,hi⟩ := labeled_palette_of_compatible _ hl two S mark compatible P
+    (P : Ya9 S (support (Zk1 D q part b)) mark) :
+    Nonempty (Ze9 D side part exc b q) := by
+  obtain ⟨vc,ec,hs,he,hi⟩ := Zp3 _ hl two S mark compatible P
   exact ⟨⟨vc ∘ q,ec,fun e hx hy hu hw => hs _ _ (covers e hx hy hu hw),he,
     fun v e hs ho hv => hi (q v) e (ordinary v hs ho) hv⟩⟩
 
@@ -6343,7 +6343,7 @@ variable {V E : Type*}
 
 def folded (partner : V → V) (u : V) : Sym2 V := s(u, partner u)
 
-theorem folded_eq {partner : V → V} (hinv : Function.Involutive partner) (u v : V) :
+theorem Zy7 {partner : V → V} (hinv : Function.Involutive partner) (u v : V) :
     folded partner u = folded partner v ↔ u = v ∨ u = partner v := by
   constructor
   · intro h
@@ -6352,29 +6352,29 @@ theorem folded_eq {partner : V → V} (hinv : Function.Involutive partner) (u v 
     · rfl
     · exact Sym2.eq_iff.mpr (Or.inr ⟨rfl,hinv _⟩)
 
-def foldFamily (D : Family V E) (partner : V → V) : Family (Sym2 V) E :=
+def Zb8 (D : Family V E) (partner : V → V) : Family (Sym2 V) E :=
   ⟨fun e => folded partner (D.left e), fun e => folded partner (D.right e)⟩
 
-private theorem original_or_partner (D : Family V E) {partner : V → V} (hi : Function.Involutive partner)
-    (v : V) (e : E) : FamilyIncident (foldFamily D partner) (folded partner v) e ↔
-      FamilyIncident D v e ∨ FamilyIncident D (partner v) e := by
-  simp only [FamilyIncident, foldFamily, folded_eq hi]
+private theorem Zr1 (D : Family V E) {partner : V → V} (hi : Function.Involutive partner)
+    (v : V) (e : E) : Za0 (Zb8 D partner) (folded partner v) e ↔
+      Za0 D v e ∨ Za0 D (partner v) e := by
+  simp only [Za0, Zb8, Zy7 hi]
   have heq (w : V) : v = partner w ↔ partner v = w :=
     ⟨fun h => (congrArg partner h).trans (hi w), fun h => (hi v).symm.trans (congrArg partner h)⟩
   rw [heq, heq]
   tauto
 
-theorem atMostTwo_foldFamily (D : Family V E) {partner : V → V}
-    (hi : Function.Involutive partner) (bd : AtMostTwo D)
-    (one : ∀ v, partner v ≠ v → ∀ e f, FamilyIncident D v e → FamilyIncident D v f → e = f) :
-    AtMostTwo (foldFamily D partner) := by
+theorem Zp7 (D : Family V E) {partner : V → V}
+    (hi : Function.Involutive partner) (bd : Zc2 D)
+    (one : ∀ v, partner v ≠ v → ∀ e f, Za0 D v e → Za0 D v f → e = f) :
+    Zc2 (Zb8 D partner) := by
   intro k e f g he hf hg
   obtain ⟨v, hv⟩ : ∃ v, k = folded partner v := by
     rcases he with hv | hv
     · exact ⟨D.left e, hv⟩
     · exact ⟨D.right e, hv⟩
   subst k
-  rw [original_or_partner D hi] at he hf hg
+  rw [Zr1 D hi] at he hf hg
   by_cases h : partner v = v
   · rw [h, or_self] at he hf hg
     exact bd v e f g he hf hg
@@ -6388,18 +6388,18 @@ theorem atMostTwo_foldFamily (D : Family V E) {partner : V → V}
       | exact Or.inr (Or.inl (one _ h' _ _ he hg))
       | exact Or.inr (Or.inr (one _ h' _ _ hf hg))
 
-theorem loopless_foldFamily (D : Family V E) {partner : V → V} (hi : Function.Involutive partner)
-    (orig : Loopless D) (apart : ∀ e, D.left e ≠ partner (D.right e)) :
-    Loopless (foldFamily D partner) := by
+theorem Yb0 (D : Family V E) {partner : V → V} (hi : Function.Involutive partner)
+    (orig : Ze1 D) (apart : ∀ e, D.left e ≠ partner (D.right e)) :
+    Ze1 (Zb8 D partner) := by
   intro e h
-  exact ((folded_eq hi _ _).mp h).elim (orig e) (apart e)
+  exact ((Zy7 hi _ _).mp h).elim (orig e) (apart e)
 
-theorem parallelCompatible_foldFamily (D : Family V E) {partner : V → V}
+theorem Zp4 (D : Family V E) {partner : V → V}
     (hi : Function.Involutive partner) (ordinary : V → Prop) (paint : Sym2 V → Option (Fin 3))
     (prescribed : ∀ k b, paint k = some b → ∃ u, k = folded partner u ∧ ordinary u ∧ partner u = u)
     (internal : ∀ u v, ordinary u → ordinary v → u ≠ v → ∀ e f,
-      FamilyIncident D u e → FamilyIncident D v e → FamilyIncident D u f → FamilyIncident D v f → e = f) :
-    ParallelCompatible (foldFamily D partner) paint := by
+      Za0 D u e → Za0 D v e → Za0 D u f → Za0 D v f → e = f) :
+    Zj2 (Zb8 D partner) paint := by
   intro e f hne heq x y a b hxe hye hxa hyb
   obtain ⟨u, rfl, huo, hu⟩ := prescribed _ _ hxa
   obtain ⟨v, rfl, hvo, hv⟩ := prescribed _ _ hyb
@@ -6407,12 +6407,12 @@ theorem parallelCompatible_foldFamily (D : Family V E) {partner : V → V}
   · subst v
     exact Option.some.inj (hxa.symm.trans hyb)
   · have pull (w : V) (hw : partner w = w) (g : E) :
-        FamilyIncident (foldFamily D partner) (folded partner w) g → FamilyIncident D w g := by
-      rw [original_or_partner D hi, hw, or_self]
+        Za0 (Zb8 D partner) (folded partner w) g → Za0 D w g := by
+      rw [Zr1 D hi, hw, or_self]
       exact id
-    have transfer (w : Sym2 V) (hit : FamilyIncident (foldFamily D partner) w e) :
-        FamilyIncident (foldFamily D partner) w f := by
-      have hm : w ∈ familyPair (foldFamily D partner) e := Sym2.mem_iff.mpr hit
+    have transfer (w : Sym2 V) (hit : Za0 (Zb8 D partner) w e) :
+        Za0 (Zb8 D partner) w f := by
+      have hm : w ∈ Za6 (Zb8 D partner) e := Sym2.mem_iff.mpr hit
       rw [heq] at hm
       exact Sym2.mem_iff.mp hm
     exact (hne (internal _ _ huo hvo huv _ _ (pull u hu e hxe) (pull v hv e hye)
@@ -6426,11 +6426,11 @@ section
 
 namespace Kostochka.FiveRegular
 
-theorem equal_before_fold {V : Type*} (partner : V → V) (hi : Function.Involutive partner)
+theorem Zu7 {V : Type*} (partner : V → V) (hi : Function.Involutive partner)
     (saturated : V → Prop) (pairSat : ∀ w, partner w ≠ w → saturated w ∨ saturated (partner w))
     {u v : V} (hf : folded partner u = folded partner v)
     (hu : ¬ saturated u) (hv : ¬ saturated v) : u = v := by
-  rcases (folded_eq hi _ _).mp hf with he | he
+  rcases (Zy7 hi _ _).mp hf with he | he
   · exact he
   · rw [he] at hu ⊢
     by_contra hn
@@ -6447,7 +6447,7 @@ open SimpleGraph Four Four.PathCover
 
 variable {V : Type} [Fintype V] [DecidableEq V]
 
-def NoOrdinarySquare (S F : SimpleGraph V) (mark : V → Bool) : Prop :=
+def Zh1 (S F : SimpleGraph V) (mark : V → Bool) : Prop :=
   ∀ s : Fin 4 ↪ V, (∀ i, mark (s i) = true) → (∀ i, S.Adj (s i) (s (i+1))) →
     (∀ i, F.Adj (s i) (s (i+1)) ∨ F.Adj (s i) (s (i+3))) →
     ∀ x y, mark x = false → mark y = false →
@@ -6465,77 +6465,77 @@ open SimpleGraph FiveRegular FiveRegular.Subdivision
 
 variable {V E : Type}
 
-def diagonal (V : Type) : V ↪ Sym2 V := ⟨Sym2.diag,Sym2.diag_injective⟩
+def Yo9 (V : Type) : V ↪ Sym2 V := ⟨Sym2.diag,Sym2.diag_injective⟩
 
-def foldedSide (S : SimpleGraph V) : SimpleGraph (Sym2 V) := S.map (diagonal V)
+def Zn9 (S : SimpleGraph V) : SimpleGraph (Sym2 V) := S.map (Yo9 V)
 
-noncomputable def ordinaryMark (mark : V → Bool) (w : Sym2 V) : Bool :=
+noncomputable def Zd6 (mark : V → Bool) (w : Sym2 V) : Bool :=
   @decide (∃ v, w = Sym2.diag v ∧ mark v = true) (Classical.propDecidable _)
 
-theorem ordinaryMark_iff (mark : V → Bool) (w : Sym2 V) :
-    ordinaryMark mark w = true ↔ ∃ v, w = Sym2.diag v ∧ mark v = true := by
-  simp only [ordinaryMark,decide_eq_true_eq]
+theorem Zf8 (mark : V → Bool) (w : Sym2 V) :
+    Zd6 mark w = true ↔ ∃ v, w = Sym2.diag v ∧ mark v = true := by
+  simp only [Zd6,decide_eq_true_eq]
 
-theorem fold_eq_diag_iff (p : V → V) (x y : V) :
+theorem Zf9 (p : V → V) (x y : V) :
     folded p x = Sym2.diag y ↔ x = y ∧ p x = y := by
   rw [folded,Sym2.diag,Sym2.eq_iff]; tauto
 
-theorem fold_fixed (p : V → V) {x : V} (h : p x = x) : folded p x = Sym2.diag x :=
-  (fold_eq_diag_iff p x x).mpr ⟨rfl,h⟩
+theorem Zz4 (p : V → V) {x : V} (h : p x = x) : folded p x = Sym2.diag x :=
+  (Zf9 p x x).mpr ⟨rfl,h⟩
 
-theorem ordinaryMark_fold (mark : V → Bool) (p : V → V)
+theorem Zu8 (mark : V → Bool) (p : V → V)
     (fixed : ∀ x, mark x = true → p x = x) (v : V) :
-    ordinaryMark mark (folded p v) = true ↔ mark v = true := by
-  rw [ordinaryMark_iff]
+    Zd6 mark (folded p v) = true ↔ mark v = true := by
+  rw [Zf8]
   constructor
   · rintro ⟨u,eq,hm⟩
-    exact ((fold_eq_diag_iff _ _ _).mp eq).1 ▸ hm
-  · exact fun h => ⟨v,fold_fixed _ (fixed v h),h⟩
+    exact ((Zf9 _ _ _).mp eq).1 ▸ hm
+  · exact fun h => ⟨v,Zz4 _ (fixed v h),h⟩
 
-theorem degree_foldedSide [Fintype V] [DecidableEq V] (S : SimpleGraph V) [DecidableRel S.Adj]
-    (bound : ∀ v, S.degree v ≤ 2) [dec : DecidableRel (foldedSide S).Adj] (k : Sym2 V) :
-    (foldedSide S).degree k ≤ 2 := degree_map_le_two (diagonal V) S bound (dec := dec) k
+theorem Yd9 [Fintype V] [DecidableEq V] (S : SimpleGraph V) [DecidableRel S.Adj]
+    (bound : ∀ v, S.degree v ≤ 2) [dec : DecidableRel (Zn9 S).Adj] (k : Sym2 V) :
+    (Zn9 S).degree k ≤ 2 := Yd8 (Yo9 V) S bound (dec := dec) k
 
-theorem support_unfold (T : Family V E) (p : V → V) {x y : V}
-    (h : (support (foldFamily T p)).Adj (Sym2.diag x) (Sym2.diag y)) : (support T).Adj x y := by
+theorem Zo2 (T : Family V E) (p : V → V) {x y : V}
+    (h : (support (Zb8 T p)).Adj (Sym2.diag x) (Sym2.diag y)) : (support T).Adj x y := by
   obtain ⟨e,he⟩ := h.1
   change s(folded p (T.left e),folded p (T.right e)) = s(Sym2.diag x,Sym2.diag y) at he
   refine ⟨⟨e,?_⟩,fun eq => h.ne (congrArg Sym2.diag eq)⟩
   rcases Sym2.eq_iff.mp he with ⟨hx,hy⟩ | ⟨hx,hy⟩
-  · exact Sym2.eq_iff.mpr (.inl ⟨((fold_eq_diag_iff _ _ _).mp hx).1,((fold_eq_diag_iff _ _ _).mp hy).1⟩)
-  · exact Sym2.eq_iff.mpr (.inr ⟨((fold_eq_diag_iff _ _ _).mp hx).1,((fold_eq_diag_iff _ _ _).mp hy).1⟩)
+  · exact Sym2.eq_iff.mpr (.inl ⟨((Zf9 _ _ _).mp hx).1,((Zf9 _ _ _).mp hy).1⟩)
+  · exact Sym2.eq_iff.mpr (.inr ⟨((Zf9 _ _ _).mp hx).1,((Zf9 _ _ _).mp hy).1⟩)
 
-theorem fold_inside (T : Family V E) (p : V → V) (S : SimpleGraph V) (mark : V → Bool)
+theorem Yn9 (T : Family V E) (p : V → V) (S : SimpleGraph V) (mark : V → Bool)
     (cover : ∀ x y, (support T).Adj x y → mark x = true → mark y = true → S.Adj x y) :
-    ∀ x y, (support (foldFamily T p)).Adj x y → ordinaryMark mark x = true →
-      ordinaryMark mark y = true → (foldedSide S).Adj x y := by
+    ∀ x y, (support (Zb8 T p)).Adj x y → Zd6 mark x = true →
+      Zd6 mark y = true → (Zn9 S).Adj x y := by
   intro x y h hx hy
-  obtain ⟨u,rfl,hu⟩ := (ordinaryMark_iff _ _).mp hx
-  obtain ⟨v,rfl,hv⟩ := (ordinaryMark_iff _ _).mp hy
-  exact map_adj_apply.mpr (cover _ _ (support_unfold _ _ h) hu hv)
+  obtain ⟨u,rfl,hu⟩ := (Zf8 _ _).mp hx
+  obtain ⟨v,rfl,hv⟩ := (Zf8 _ _).mp hy
+  exact map_adj_apply.mpr (cover _ _ (Zo2 _ _ h) hu hv)
 
-theorem fold_no_three (T : Family V E) (p : V → V) (mark : V → Bool)
+theorem Yk6 (T : Family V E) (p : V → V) (mark : V → Bool)
     (single : ∀ x y z, mark x = true → mark y = true → mark z = true →
       (support T).Adj x y → (support T).Adj y z → x = z) :
-    ∀ x y z, x ≠ z → (support (foldFamily T p)).Adj x y → (support (foldFamily T p)).Adj y z →
-      ¬ (ordinaryMark mark x = true ∧ ordinaryMark mark y = true ∧ ordinaryMark mark z = true) := by
+    ∀ x y z, x ≠ z → (support (Zb8 T p)).Adj x y → (support (Zb8 T p)).Adj y z →
+      ¬ (Zd6 mark x = true ∧ Zd6 mark y = true ∧ Zd6 mark z = true) := by
   rintro x y z hn hxy hyz ⟨hx,hy,hz⟩
-  obtain ⟨u,rfl,hu⟩ := (ordinaryMark_iff _ _).mp hx
-  obtain ⟨v,rfl,hv⟩ := (ordinaryMark_iff _ _).mp hy
-  obtain ⟨w,rfl,hw⟩ := (ordinaryMark_iff _ _).mp hz
-  exact hn (congrArg Sym2.diag (single u v w hu hv hw (support_unfold _ _ hxy) (support_unfold _ _ hyz)))
+  obtain ⟨u,rfl,hu⟩ := (Zf8 _ _).mp hx
+  obtain ⟨v,rfl,hv⟩ := (Zf8 _ _).mp hy
+  obtain ⟨w,rfl,hw⟩ := (Zf8 _ _).mp hz
+  exact hn (congrArg Sym2.diag (single u v w hu hv hw (Zo2 _ _ hxy) (Zo2 _ _ hyz)))
 
-theorem compatibility_fixed (T : Family V E) (p : V → V) (hi : Function.Involutive p) (mark : V → Bool)
+theorem Yb1 (T : Family V E) (p : V → V) (hi : Function.Involutive p) (mark : V → Bool)
     (fixed : ∀ x, mark x = true → p x = x)
     (unique : ∀ u v, mark u = true → mark v = true → u ≠ v → ∀ e f,
-      FamilyIncident T u e → FamilyIncident T v e → FamilyIncident T u f → FamilyIncident T v f → e = f)
-    (c : Sym2 V → Fin 3) : ParallelCompatible (foldFamily T p)
-      (fun v => if ordinaryMark mark v then some (c v) else none) := by
-  apply parallelCompatible_foldFamily T hi (fun v => mark v = true) _ _ unique
+      Za0 T u e → Za0 T v e → Za0 T u f → Za0 T v f → e = f)
+    (c : Sym2 V → Fin 3) : Zj2 (Zb8 T p)
+      (fun v => if Zd6 mark v then some (c v) else none) := by
+  apply Zp4 T hi (fun v => mark v = true) _ _ unique
   intro k b hb
-  by_cases h : ordinaryMark mark k = true
-  · obtain ⟨v,rfl,hv⟩ := (ordinaryMark_iff _ _).mp h
-    exact ⟨v,(fold_fixed _ (fixed v hv)).symm,hv,fixed v hv⟩
+  by_cases h : Zd6 mark k = true
+  · obtain ⟨v,rfl,hv⟩ := (Zf8 _ _).mp h
+    exact ⟨v,(Zz4 _ (fixed v hv)).symm,hv,fixed v hv⟩
   · simp [h] at hb
 
 end Kostochka.Four.PathCover
@@ -6549,69 +6549,69 @@ open SimpleGraph Subdivision Four.PathCover
 
 variable {V E : Type}
 
-private theorem unfold_one_end (T : Family V E) (p : V → V) {v : V} {k : Sym2 V}
-    (adj : (support (foldFamily T p)).Adj (Sym2.diag v) k) :
+private theorem Zt3 (T : Family V E) (p : V → V) {v : V} {k : Sym2 V}
+    (adj : (support (Zb8 T p)).Adj (Sym2.diag v) k) :
     ∃ w : V, k = folded p w ∧ (support T).Adj v w := by
   obtain ⟨e,he⟩ := adj.1
   change s(folded p (T.left e),folded p (T.right e)) = s(Sym2.diag v,k) at he
   rcases Sym2.eq_iff.mp he with ⟨hl,hr⟩ | ⟨hl,hr⟩
-  · obtain ⟨eq,hp⟩ := (fold_eq_diag_iff _ _ _).mp hl
+  · obtain ⟨eq,hp⟩ := (Zf9 _ _ _).mp hl
     refine ⟨T.right e,hr.symm,⟨e,?_⟩,?_⟩
-    · rw [familyPair,eq]
+    · rw [Za6,eq]
     · intro ident
       exact adj.ne (hl.symm.trans ((congrArg (folded p) (eq.trans ident)).trans hr))
-  · obtain ⟨eq,hp⟩ := (fold_eq_diag_iff _ _ _).mp hr
+  · obtain ⟨eq,hp⟩ := (Zf9 _ _ _).mp hr
     refine ⟨T.left e,hl.symm,⟨e,?_⟩,?_⟩
-    · rw [familyPair,eq,Sym2.eq_swap]
+    · rw [Za6,eq,Sym2.eq_swap]
     · intro ident
       exact adj.ne (hr.symm.trans ((congrArg (folded p) (eq.trans ident)).trans hl))
 
-theorem reachable_through_fold (D : Family V E) (p : V → V) (hi : Function.Involutive p)
+theorem Zn5 (D : Family V E) (p : V → V) (hi : Function.Involutive p)
     (residual : SimpleGraph V) (sub : support D ≤ residual)
     (connectedPairs : ∀ v, residual.Reachable v (p v)) {u v : V} {k : Sym2 V}
-    (a : (support (foldFamily D p)).Adj (Sym2.diag u) k)
-    (b : (support (foldFamily D p)).Adj (Sym2.diag v) k) : residual.Reachable u v := by
-  obtain ⟨x,hx,hux⟩ := unfold_one_end D p a
-  obtain ⟨y,hy,hvy⟩ := unfold_one_end D p b
+    (a : (support (Zb8 D p)).Adj (Sym2.diag u) k)
+    (b : (support (Zb8 D p)).Adj (Sym2.diag v) k) : residual.Reachable u v := by
+  obtain ⟨x,hx,hux⟩ := Zt3 D p a
+  obtain ⟨y,hy,hvy⟩ := Zt3 D p b
   have mid : residual.Reachable x y := by
-    rcases (folded_eq hi x y).mp (hx.symm.trans hy) with eq | eq
+    rcases (Zy7 hi x y).mp (hx.symm.trans hy) with eq | eq
     · exact eq ▸ Reachable.refl x
     · exact eq ▸ (connectedPairs y).symm
   exact (sub hux).reachable.trans (mid.trans (sub hvy).symm.reachable)
 
 /- Section 5. After folding the prescribed pairs of vertices, checking the ordinary-square
 obstruction is essential before applying the palette lemma. -/
-theorem no_ordinary_square_fold (T : Family V E) (p : V → V) (hi : Function.Involutive p)
+theorem Zv9 (T : Family V E) (p : V → V) (hi : Function.Involutive p)
     (S : SimpleGraph V) (mark : V → Bool) (fixed : ∀ v, mark v = true → p v = v)
     (saturated : V → Prop) (pairs : ∀ v, p v ≠ v → saturated v ∨ saturated (p v))
     (residual : SimpleGraph V) (sub : support T ≤ residual)
     (connectedPairs : ∀ v, residual.Reachable v (p v))
-    (avoid : NoOrdinarySquare S (support T) mark)
+    (avoid : Zh1 S (support T) mark)
     (unsat : ∀ s : Fin 4 ↪ V, (∀ i, mark (s i) = true) → (∀ i, S.Adj (s i) (s (i+1))) →
       (∀ i, (support T).Adj (s i) (s (i+1)) ∨ (support T).Adj (s i) (s (i+3))) →
       residual.Reachable (s 0) (s 2) → residual.Reachable (s 1) (s 3) →
       ∀ i w, mark w = false → (support T).Adj (s i) w → ¬ saturated w) :
-    NoOrdinarySquare (foldedSide S) (support (foldFamily T p)) (ordinaryMark mark) := by
+    Zh1 (Zn9 S) (support (Zb8 T p)) (Zd6 mark) := by
   classical
   intro s hm hs hf x y mx my e₀ e₂ e₁ e₃
-  choose v hv hvmark using fun i => (ordinaryMark_iff _ _).mp (hm i)
+  choose v hv hvmark using fun i => (Zf8 _ _).mp (hm i)
   let a : Fin 4 ↪ V := ⟨v,fun i j eq => s.injective ((hv i).trans ((congrArg Sym2.diag eq).trans (hv j).symm))⟩
   have cycle (i : Fin 4) : S.Adj (a i) (a (i+1)) := map_adj_apply.mp (hv i ▸ hv (i+1) ▸ hs i)
   have cov (i : Fin 4) : (support T).Adj (a i) (a (i+1)) ∨ (support T).Adj (a i) (a (i+3)) := by
-    have hit (j : Fin 4) (h : (support (foldFamily T p)).Adj (s i) (s j)) :
-        (support T).Adj (a i) (a j) := support_unfold T p (hv i ▸ hv j ▸ h)
+    have hit (j : Fin 4) (h : (support (Zb8 T p)).Adj (s i) (s j)) :
+        (support T).Adj (a i) (a j) := Zo2 T p (hv i ▸ hv j ▸ h)
     exact (hf i).imp (hit _) (hit _)
-  have r₀ : residual.Reachable (a 0) (a 2) := reachable_through_fold T p hi residual sub connectedPairs
+  have r₀ : residual.Reachable (a 0) (a 2) := Zn5 T p hi residual sub connectedPairs
     (hv 0 ▸ e₀) (hv 2 ▸ e₂)
-  have r₁ : residual.Reachable (a 1) (a 3) := reachable_through_fold T p hi residual sub connectedPairs
+  have r₁ : residual.Reachable (a 1) (a 3) := Zn5 T p hi residual sub connectedPairs
     (hv 1 ▸ e₁) (hv 3 ▸ e₃)
-  have unfoldspoke (i : Fin 4) (k : Sym2 V) (h : (support (foldFamily T p)).Adj (s i) k)
-      (m : ordinaryMark mark k = false) :
+  have unfoldspoke (i : Fin 4) (k : Sym2 V) (h : (support (Zb8 T p)).Adj (s i) k)
+      (m : Zd6 mark k = false) :
       ∃ w, k = folded p w ∧ (support T).Adj (a i) w ∧ mark w = false ∧ ¬ saturated w := by
-    obtain ⟨w,eq,adj⟩ := unfold_one_end T p (hv i ▸ h)
+    obtain ⟨w,eq,adj⟩ := Zt3 T p (hv i ▸ h)
     have bad : mark w = false := by
       by_contra! hm'
-      have htrue := (ordinaryMark_fold mark p fixed w).mpr (Bool.eq_true_of_not_eq_false hm')
+      have htrue := (Zu8 mark p fixed w).mpr (Bool.eq_true_of_not_eq_false hm')
       rw [← eq,m] at htrue
       contradiction
     exact ⟨w,eq,adj,bad,unsat a hvmark cycle cov r₀ r₁ _ _ bad adj⟩
@@ -6619,8 +6619,8 @@ theorem no_ordinary_square_fold (T : Family V E) (p : V → V) (hi : Function.In
   obtain ⟨w₂,h₂,b₂,m₂,n₂⟩ := unfoldspoke 2 x e₂ mx
   obtain ⟨w₁,h₁,b₁,m₁,n₁⟩ := unfoldspoke 1 y e₁ my
   obtain ⟨w₃,h₃,b₃,m₃,n₃⟩ := unfoldspoke 3 y e₃ my
-  have eq₀ := equal_before_fold p hi saturated pairs (h₀.symm.trans h₂) n₀ n₂
-  have eq₁ := equal_before_fold p hi saturated pairs (h₁.symm.trans h₃) n₁ n₃
+  have eq₀ := Zu7 p hi saturated pairs (h₀.symm.trans h₂) n₀ n₂
+  have eq₁ := Zu7 p hi saturated pairs (h₁.symm.trans h₃) n₁ n₃
   exact avoid a hvmark cycle cov w₀ w₁ m₀ m₁ b₀ (eq₀ ▸ b₂) b₁ (eq₁ ▸ b₃)
 
 end Kostochka.FiveRegular
@@ -6634,12 +6634,12 @@ namespace Kostochka.FiveRegular
 open Subdivision SimpleGraph
 variable {V E : Type*}
 
-def restrictFamily (D : Family V E) (keep : E → Prop) : Family V {e // keep e} :=
+def Za7 (D : Family V E) (keep : E → Prop) : Family V {e // keep e} :=
   ⟨fun e => D.left e, fun e => D.right e⟩
 
-theorem support_restrict (D : Family V E) (keep : E → Prop) {v w : V} :
-    (support (restrictFamily D keep)).Adj v w ↔
-      (∃ e, keep e ∧ familyPair D e = s(v,w)) ∧ v ≠ w := by
+theorem Ze5 (D : Family V E) (keep : E → Prop) {v w : V} :
+    (support (Za7 D keep)).Adj v w ↔
+      (∃ e, keep e ∧ Za6 D e = s(v,w)) ∧ v ≠ w := by
   constructor
   · rintro ⟨⟨e,he⟩,ne⟩
     exact ⟨⟨e,e.property,he⟩,ne⟩
@@ -6657,12 +6657,12 @@ open Subdivision Auxiliary
 
 variable {V E I X K : Type*} {D : Family V E} (A : Atlas D I X K)
 
-def vertex (i : I) (k : ℕ) : V := A.places ⟨i,vertexAt (A.shape i) k⟩
+def vertex (i : I) (k : ℕ) : V := A.places ⟨i,Zb3 (A.shape i) k⟩
 
 def InPiece (i : I) (v : V) : Prop := ∃ k : Fin (A.shape i).vertices, v = A.places ⟨i,k⟩
 
 def CrossingLink (f : X → Bool) (b : Bool) (v w : V) : Prop :=
-  ∃ x : X, f x = b ∧ familyPair A.outside x = s(v,w)
+  ∃ x : X, f x = b ∧ Za6 A.outside x = s(v,w)
 
 def JoinedOpposite (f : X → Bool) (b : Bool) (i : I) (pair : Sym2 V) : Prop :=
   ∃ w, ¬ A.InPiece i w ∧ ∀ v ∈ pair, A.CrossingLink f b v w
@@ -6686,21 +6686,21 @@ noncomputable def squareDecision (f : X → Bool) (side : V → Bool) (i : I) : 
   · rintro ⟨k,rfl⟩
     exact ⟨Fin.cast ((A.shape i).afterSquare_vertices (d i)).symm k,rfl⟩
 
-private theorem pairIncident {e : E} {v w : V} (h : familyPair D e = s(v,w)) :
-    FamilyIncident D v e ∧ FamilyIncident D w e := by
+private theorem Ym1 {e : E} {v w : V} (h : Za6 D e = s(v,w)) :
+    Za0 D v e ∧ Za0 D w e := by
   change s(D.left e,D.right e) = _ at h
-  rcases Sym2.eq_iff.mp h with ⟨l,r⟩ | ⟨l,r⟩ <;> simp [FamilyIncident,l,r]
+  rcases Sym2.eq_iff.mp h with ⟨l,r⟩ | ⟨l,r⟩ <;> simp [Za0,l,r]
 
-theorem crossing_of_factor (f : X → Bool) (p q : I → Bool) (i : I) {v w : V} {e : E} {b : Bool}
+theorem Yc3 (f : X → Bool) (p q : I → Bool) (i : I) {v w : V} {e : E} {b : Bool}
     (inside : A.InPiece i v) (outside : ¬ A.InPiece i w)
-    (factor : A.part f p q e = .factor b) (pair : familyPair D e = s(v,w)) :
+    (factor : A.part f p q e = .factor b) (pair : Za6 D e = s(v,w)) :
     A.CrossingLink f b v w := by
   obtain ⟨k,rfl⟩ := inside
   obtain ⟨t,rfl⟩ := A.labels.surjective e
   rcases t with x | t | ⟨j,t⟩
   · exact ⟨x,by simpa using factor,pair⟩
   · simp at factor
-  · have ⟨l,r⟩ := pairIncident pair
+  · have ⟨l,r⟩ := Ym1 pair
     obtain rfl := A.samePieceOfIncident l
     rcases (A.localIncident i t w).mp r with h | h <;> exact (outside ⟨_,h⟩).elim
 
@@ -6713,12 +6713,12 @@ theorem divert_of_factor_spokes [DecidableEq V]
       {s(v 0,v 2),s(v 1,v 3)})
     (w : Fin 2 → V) (exterior : ∀ k, ¬ A.InPiece i (w k))
     (spokes : ∀ k : Fin 4, ∃ e, (A.afterSquareDecision d).part f p q e = .factor b ∧
-      familyPair D e = s(v k, w ⟨k.val % 2,by omega⟩)) :
+      Za6 D e = s(v k, w ⟨k.val % 2,by omega⟩)) :
     A.squareDecision f side i = true := by
   rw [squareDecision_iff]
   have link (k : Fin 4) : A.CrossingLink f b (v k) (w ⟨k.val % 2,by omega⟩) := by
     obtain ⟨e,he,pair⟩ := spokes k
-    exact (A.afterSquareDecision d).crossing_of_factor f p q i
+    exact (A.afterSquareDecision d).Yc3 f p q i
       (by simpa using inside k) (by simpa using exterior _) he pair
   have join (P : Sym2 V) (h : P ∈ ({s(v 0,v 2),s(v 1,v 3)} : Finset (Sym2 V))) :
       A.JoinedOpposite f b i P := by
@@ -6750,7 +6750,7 @@ open SimpleGraph FiveRegular FiveRegular.Subdivision Finset
 
 variable {V : Type}
 
-def ordinaryGraph (G : SimpleGraph V) (mark : V → Bool) : SimpleGraph V where
+def Zj7 (G : SimpleGraph V) (mark : V → Bool) : SimpleGraph V where
   Adj x y := G.Adj x y ∧ mark x = true ∧ mark y = true
   symm.symm _ _ h := ⟨h.1.symm,h.2.2,h.2.1⟩
   loopless.irrefl _ h := h.1.ne rfl
@@ -6758,15 +6758,15 @@ def ordinaryGraph (G : SimpleGraph V) (mark : V → Bool) : SimpleGraph V where
 variable [Fintype V] [DecidableEq V]
 
 omit [DecidableEq V] in
-theorem ordinary_degree (G : SimpleGraph V) (side mark : V → Bool) (b : Bool)
+theorem Yh5 (G : SimpleGraph V) (side mark : V → Bool) (b : Bool)
     (hm : ∀ x, mark x = true → side x = b)
     (bounded : ∀ x, insideDegree G side x ≤ 2)
-    [DecidableRel (ordinaryGraph G mark).Adj] (x : V) : (ordinaryGraph G mark).degree x ≤ 2 := by
+    [DecidableRel (Zj7 G mark).Adj] (x : V) : (Zj7 G mark).degree x ≤ 2 := by
   classical
   rw [← card_neighborFinset_eq_degree]
   apply (Finset.card_le_card (t := Finset.univ.filter fun y => G.Adj x y ∧ side x = side y) _).trans (bounded x)
   intro y hy
-  obtain ⟨a,hx,hy'⟩ := ((ordinaryGraph G mark).mem_neighborFinset _ _).mp hy
+  obtain ⟨a,hx,hy'⟩ := ((Zj7 G mark).mem_neighborFinset _ _).mp hy
   exact mem_filter.mpr ⟨mem_univ _,a,(hm _ hx).trans (hm _ hy').symm⟩
 
 end Kostochka.Four.PathCover
@@ -6782,22 +6782,22 @@ open Subdivision SimpleGraph Four.PathCover
 section Basic
 variable {V E : Type*}
 
-abbrev factorFamily (D : Family V E) (part : E → EdgePart) (b : Bool) :=
-  contracted D id part b
+abbrev Zc4 (D : Family V E) (part : E → Zb1) (b : Bool) :=
+  Zk1 D id part b
 
-noncomputable def ordinaryAt (side : V → Bool) (exc : V → Prop) (b : Bool) (v : V) : Bool :=
+noncomputable def Zg9 (side : V → Bool) (exc : V → Prop) (b : Bool) (v : V) : Bool :=
   @decide (side v = b ∧ ¬exc v) (Classical.propDecidable _)
 
 @[simp] theorem ordinaryAt_iff (side : V → Bool) (exc : V → Prop) (b : Bool) (v : V) :
-    ordinaryAt side exc b v = true ↔ side v = b ∧ ¬exc v := by simp [ordinaryAt]
+    Zg9 side exc b v = true ↔ side v = b ∧ ¬exc v := by simp [Zg9]
 
-def InternalMatching (T : Family V E) (mark : V → Bool) : Prop :=
-  ∀ v, mark v = true → ∀ e f, FamilyIncident T v e → FamilyIncident T v f →
+def Zm4 (T : Family V E) (mark : V → Bool) : Prop :=
+  ∀ v, mark v = true → ∀ e f, Za0 T v e → Za0 T v f →
     mark (T.left e) = true → mark (T.right e) = true →
     mark (T.left f) = true → mark (T.right f) = true → e = f
 
-theorem factor_support_le (D : Family V E) (part : E → EdgePart) (b : Bool) :
-    support (factorFamily D part b) ≤ support D := by
+theorem Ye0 (D : Family V E) (part : E → Zb1) (b : Bool) :
+    support (Zc4 D part b) ≤ support D := by
   rintro x y ⟨⟨e,he⟩,hn⟩
   exact ⟨⟨e.val,he⟩,hn⟩
 
@@ -6829,7 +6829,7 @@ def partnerCoordinate (s : Shape) (first target : Bool) : Fin s.vertices → Fin
   | .divertedSquare => fun j : Fin 4 => (j+(2 : Fin 4) : Fin 4)
   | _ => id
 
-theorem partnerCoordinate_involutive (s : Shape) (first b : Bool) :
+theorem Zq2 (s : Shape) (first b : Bool) :
     Function.Involutive (s.partnerCoordinate first b) := by
   cases s with
   | badPath =>
@@ -6840,14 +6840,14 @@ theorem partnerCoordinate_involutive (s : Shape) (first b : Bool) :
     decide
   | _ => exact fun _ => rfl
 
-theorem partnerCoordinate_exceptional (s : Shape) (first b : Bool) (v : Fin s.vertices)
+theorem Zh2 (s : Shape) (first b : Bool) (v : Fin s.vertices)
     (moved : s.partnerCoordinate first b v ≠ v) : s.exceptionalShape := by
   cases s <;> trivial
 
-theorem partnerCoordinate_saturated (s : Shape) (first b : Bool) (v : Fin s.vertices)
+theorem Zr2 (s : Shape) (first b : Bool) (v : Fin s.vertices)
     (moved : s.partnerCoordinate first b v ≠ v) :
-    oldDegree s v.val = 2 ∨ oldDegree s (s.partnerCoordinate first b v).val = 2 := by
-  have exception := partnerCoordinate_exceptional s first b v moved
+    Za8 s v.val = 2 ∨ Za8 s (s.partnerCoordinate first b v).val = 2 := by
+  have exception := Zh2 s first b v moved
   cases s <;> try contradiction
   case badPath =>
     change Fin 4 at v
@@ -6855,17 +6855,17 @@ theorem partnerCoordinate_saturated (s : Shape) (first b : Bool) (v : Fin s.vert
   case badOdd n =>
     left
     have ht : v.val < 2*n+3 := v.isLt
-    simp [oldDegree,inc,cyclic,edges,ht]
+    simp [Za8,inc,cyclic,edges,ht]
   case divertedSquare =>
     left
     change Fin 4 at v
     fin_cases v <;> decide
 
-theorem partnerCoordinate_shortage (s : Shape) (first second b : Bool) (v : Fin s.vertices)
+theorem Zs2 (s : Shape) (first second b : Bool) (v : Fin s.vertices)
     (moved : s.partnerCoordinate first b v ≠ v) :
     s.thirdDegree first second v.val = 2 ∨ s = .badPath ∧
       ((v.val = 0 ∧ first = b) ∨ (v.val = 3 ∧ (!first) = b)) := by
-  have exception := partnerCoordinate_exceptional s first b v moved
+  have exception := Zh2 s first b v moved
   cases s <;> try contradiction
   case badPath =>
     change Fin 4 at v
@@ -6888,7 +6888,7 @@ variable {V E I X K : Type*} {D : Family V E} (A : Atlas D I X K)
 def pieceOf (v : V) : I := (A.places.symm v).1
 def exceptionalAt (v : V) : Prop := (A.shape (A.pieceOf v)).exceptionalShape
 def Saturated (v : V) : Prop :=
-  oldDegree (A.shape (A.places.symm v).1) (A.places.symm v).2.val = 2
+  Za8 (A.shape (A.places.symm v).1) (A.places.symm v).2.val = 2
 
 def pieceSide (side : V → Bool) (i : I) : Bool := side (A.vertex i 0)
 
@@ -6907,7 +6907,7 @@ theorem partner_involutive (side : V → Bool) (first : I → Bool) (b : Bool) :
   obtain ⟨⟨i,v⟩,rfl⟩ := A.places.surjective w
   by_cases h : A.pieceSide side i = b
   · simp [h]
-  · simp [h,(A.shape i).partnerCoordinate_involutive (first i) b v]
+  · simp [h,(A.shape i).Zq2 (first i) b v]
 
 theorem partner_fixed (side : V → Bool) (first : I → Bool) (b : Bool)
     (mono : ∀ i (v : Fin (A.shape i).vertices), side (A.places ⟨i,v⟩) = A.pieceSide side i)
@@ -6924,7 +6924,7 @@ theorem partner_saturated (side : V → Bool) (first : I → Bool) (b : Bool) (v
     have mv : (A.shape i).partnerCoordinate (first i) b j ≠ j := fun eq => h (congrArg (fun u => A.places ⟨i,u⟩) eq)
     simp only [Saturated]
     rw [A.places.symm_apply_apply,A.places.symm_apply_apply]
-    exact (A.shape i).partnerCoordinate_saturated (first i) b j mv
+    exact (A.shape i).Zr2 (first i) b j mv
 
 theorem partner_reachable (side : V → Bool) (first : I → Bool) (b : Bool) (H : SimpleGraph V)
     (home : ∀ i (v w : Fin (A.shape i).vertices), H.Reachable (A.places ⟨i,v⟩) (A.places ⟨i,w⟩))
@@ -6937,24 +6937,24 @@ theorem partner_reachable (side : V → Bool) (first : I → Bool) (b : Bool) (H
 variable [Fintype I] [Fintype E] [Fintype X] [Fintype K] [DecidableEq V]
 
 theorem partner_unique {side : V → Bool} (C : A.PartitionColors side) (b : Bool)
-    (loop : Loopless D)
-    (reg : ∀ i (v : Fin (A.shape i).vertices), coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
-      oldDegree (A.shape i) v.val = 4) (w : V) (mv : A.partner side C.first b w ≠ w) :
-    ∃! e, A.part C.exterior C.first C.second e = .factor b ∧ FamilyIncident D w e := by
+    (loop : Ze1 D)
+    (reg : ∀ i (v : Fin (A.shape i).vertices), Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
+      Za8 (A.shape i) v.val = 4) (w : V) (mv : A.partner side C.first b w ≠ w) :
+    ∃! e, A.part C.exterior C.first C.second e = .factor b ∧ Za0 D w e := by
   obtain ⟨⟨i,v⟩,rfl⟩ := A.places.surjective w
   by_cases hs : A.pieceSide side i = b
   · simp [hs] at mv
   simp only [partner_at,if_neg hs] at mv
   have moved : (A.shape i).partnerCoordinate (C.first i) b v ≠ v := fun eq => mv (congrArg (fun u => A.places ⟨i,u⟩) eq)
-  rcases (A.shape i).partnerCoordinate_shortage (C.first i) (C.second i) b v moved with two | ⟨bad,h⟩
+  rcases (A.shape i).Zs2 (C.first i) (C.second i) b v moved with two | ⟨bad,h⟩
   · exact A.uniqueSpoke _ _ _ i v b loop (reg i v) (C.balanced i v) two
   · have ends := A.endpoint_constraints C reg i bad v
-    have deg : coloredDegree D (fun e => decide (A.part C.exterior C.first C.second e = .factor b))
+    have deg : Za1 D (fun e => decide (A.part C.exterior C.first C.second e = .factor b))
         (A.places ⟨i,v⟩) true = 1 := by
       rcases h with ⟨h,rfl⟩|⟨h,rfl⟩
       · exact (ends.1 h).1
       · exact (ends.2 h).2
-    simpa only [decide_eq_true_eq] using (unique_iff_degree D loop _ _).mpr deg
+    simpa only [decide_eq_true_eq] using (Zf2 D loop _ _).mpr deg
 
 end Atlas
 end Kostochka.FiveRegular.Restoration
@@ -6963,13 +6963,13 @@ end
 
 section 
 
-namespace MultFive.Multi.PieceDecomposition
+namespace MultFive.Multi.Za3
 open Finset SimpleGraph Kostochka.FiveRegular Subdivision Restoration Auxiliary
 variable {V : Type*} [Fintype V] [DecidableEq V] {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
-variable (D : PieceDecomposition m M side) (L : D.LabelCoverage) (d : D.Index → Bool)
+variable (D : Za3 m M side) (L : D.LabelCoverage) (d : D.Index → Bool)
 
-private theorem square_residualDegree (s : Shape) (divert : Bool) (v : ℕ) :
-    oldDegree (s.afterSquare divert) v = oldDegree s v := by
+private theorem Zo8 (s : Shape) (divert : Bool) (v : ℕ) :
+    Za8 (s.afterSquare divert) v = Za8 s v := by
   unfold Shape.afterSquare
   split
   next eq => rw [eq.1]; rfl
@@ -6981,11 +6981,11 @@ theorem final_saturated (reg : ∀ w, m.degree w = 5) (hm : M.IsPerfectMatching)
   let F := A.afterSquareDecision d
   obtain ⟨⟨i,v⟩,rfl⟩ := F.places.surjective w
   have hi := D.inside_identity L reg hm i (Fin.cast ((A.shape i).afterSquare_vertices (d i)) v)
-  change oldDegree (F.shape (F.places.symm (F.places ⟨i,v⟩)).1) (F.places.symm (F.places ⟨i,v⟩)).2.val = 2 ↔ _
-  have zz := congrArg (fun z : Σ j, Fin (F.shape j).vertices => oldDegree (F.shape z.1) z.2.val) (F.places.symm_apply_apply ⟨i,v⟩)
-  rw [show oldDegree (F.shape (F.places.symm (F.places ⟨i,v⟩)).1) (F.places.symm (F.places ⟨i,v⟩)).2.val = oldDegree (F.shape i) v.val from zz]
-  change oldDegree ((A.shape i).afterSquare (d i)) v.val = 2 ↔ _
-  rw [square_residualDegree]
+  change Za8 (F.shape (F.places.symm (F.places ⟨i,v⟩)).1) (F.places.symm (F.places ⟨i,v⟩)).2.val = 2 ↔ _
+  have zz := congrArg (fun z : Σ j, Fin (F.shape j).vertices => Za8 (F.shape z.1) z.2.val) (F.places.symm_apply_apply ⟨i,v⟩)
+  rw [show Za8 (F.shape (F.places.symm (F.places ⟨i,v⟩)).1) (F.places.symm (F.places ⟨i,v⟩)).2.val = Za8 (F.shape i) v.val from zz]
+  change Za8 ((A.shape i).afterSquare (d i)) v.val = 2 ↔ _
+  rw [Zo8]
   exact iff_of_eq (congrArg (· = 2) hi)
 
 theorem final_no_balanced (reg : ∀ w, m.degree w = 5) (hm : M.IsPerfectMatching)
@@ -7009,12 +7009,12 @@ theorem final_component (i : D.Index) (v : Fin (((D.physical L).afterSquareDecis
 theorem final_regular (reg : ∀ w, m.degree w = 5) (hm : M.IsPerfectMatching) (i : D.Index)
     (v : Fin (((D.physical L).afterSquareDecision d).shape i).vertices) :
     let A := (D.physical L).afterSquareDecision d
-    coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true + oldDegree (A.shape i) v.val = 4 := by
+    Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true + Za8 (A.shape i) v.val = 4 := by
   dsimp only
-  rw [show oldDegree (((D.physical L).afterSquareDecision d).shape i) v.val = oldDegree (D.rawShape i) v.val from square_residualDegree _ _ _]
+  rw [show Za8 (((D.physical L).afterSquareDecision d).shape i) v.val = Za8 (D.rawShape i) v.val from Zo8 _ _ _]
   exact D.physical_regular L reg hm i (Fin.cast ((D.rawShape i).afterSquare_vertices (d i)) v)
 
-end MultFive.Multi.PieceDecomposition
+end MultFive.Multi.Za3
 
 end
 
@@ -7025,23 +7025,23 @@ open Subdivision Auxiliary
 
 variable {V E I X K : Type*} {D : Family V E}
 
-structure RawSquare (D : Family V E) (side : V → Bool) (b : Bool) where
+structure Za4 (D : Family V E) (side : V → Bool) (b : Bool) where
   v : Fin 4 ↪ V
   e : Fin 4 → E
   mono : ∀ k, side (v k) = b
-  ends : ∀ k, familyPair D (e k) = s(v k,v (k+1))
+  ends : ∀ k, Za6 D (e k) = s(v k,v (k+1))
 
-namespace RawSquare
-variable {side : V → Bool} {b : Bool} (S : RawSquare D side b)
+namespace Za4
+variable {side : V → Bool} {b : Bool} (S : Za4 D side b)
 
-def Internal (D : Family V E) (side : V → Bool) (e : E) : Prop := side (D.left e) = side (D.right e)
+def Zb2 (D : Family V E) (side : V → Bool) (e : E) : Prop := side (D.left e) = side (D.right e)
 
-theorem internal (k : Fin 4) : Internal D side (S.e k) := by
-  rcases Sym2.eq_iff.mp (S.ends k) with ⟨l,r⟩ | ⟨l,r⟩ <;> simp [Internal,l,r,S.mono]
+theorem internal (k : Fin 4) : Zb2 D side (S.e k) := by
+  rcases Sym2.eq_iff.mp (S.ends k) with ⟨l,r⟩ | ⟨l,r⟩ <;> simp [Zb2,l,r,S.mono]
 
 theorem injective : Function.Injective S.e := by
   intro k l h
-  have he := (S.ends k).symm.trans ((congrArg (familyPair D) h).trans (S.ends l))
+  have he := (S.ends k).symm.trans ((congrArg (Za6 D) h).trans (S.ends l))
   rcases Sym2.eq_iff.mp he with ⟨a,_⟩ | ⟨a,c⟩
   · exact S.v.injective a
   · have := S.v.injective a
@@ -7049,45 +7049,45 @@ theorem injective : Function.Injective S.e := by
     omega
 
 theorem incident (k : Fin 4) (e : E) :
-    FamilyIncident D (S.v k) e ↔ S.v k ∈ familyPair D e := Sym2.mem_iff.symm
+    Za0 D (S.v k) e ↔ S.v k ∈ Za6 D e := Sym2.mem_iff.symm
 
-theorem atCorner (bound : AtMostTwo (restrictFamily D (Internal D side)))
-    (k : Fin 4) (e : E) (ie : Internal D side e) (h : FamilyIncident D (S.v k) e) :
+theorem atCorner (bound : Zc2 (Za7 D (Zb2 D side)))
+    (k : Fin 4) (e : E) (ie : Zb2 D side e) (h : Za0 D (S.v k) e) :
     e = S.e k ∨ e = S.e (k+3) := by
   have num : (k+3)+1 = k := by omega
-  let a : {e // Internal D side e} := ⟨S.e k,S.internal k⟩
-  let c : {e // Internal D side e} := ⟨S.e (k+3),S.internal _⟩
-  have ha : FamilyIncident D (S.v k) (S.e k) := (S.incident ..).mpr (by rw [S.ends]; simp)
-  have hc : FamilyIncident D (S.v k) (S.e (k+3)) := (S.incident ..).mpr (by rw [S.ends,num]; simp)
+  let a : {e // Zb2 D side e} := ⟨S.e k,S.internal k⟩
+  let c : {e // Zb2 D side e} := ⟨S.e (k+3),S.internal _⟩
+  have ha : Za0 D (S.v k) (S.e k) := (S.incident ..).mpr (by rw [S.ends]; simp)
+  have hc : Za0 D (S.v k) (S.e (k+3)) := (S.incident ..).mpr (by rw [S.ends,num]; simp)
   rcases bound (S.v k) ⟨e,ie⟩ a c h ha hc with eq | eq | eq
   · exact Or.inl (congrArg Subtype.val eq)
   · exact Or.inr (congrArg Subtype.val eq)
   · have := S.injective (congrArg Subtype.val eq : S.e k = S.e (k+3))
     omega
 
-theorem labels_unique (bound : AtMostTwo (restrictFamily D (Internal D side))) (k : Fin 4)
-    {e : E} (pair : familyPair D e = s(S.v k,S.v (k+1))) : e = S.e k := by
-  have ie : Internal D side e := by
-    rcases Sym2.eq_iff.mp pair with ⟨l,r⟩ | ⟨l,r⟩ <;> simp [Internal,l,r,S.mono]
+theorem labels_unique (bound : Zc2 (Za7 D (Zb2 D side))) (k : Fin 4)
+    {e : E} (pair : Za6 D e = s(S.v k,S.v (k+1))) : e = S.e k := by
+  have ie : Zb2 D side e := by
+    rcases Sym2.eq_iff.mp pair with ⟨l,r⟩ | ⟨l,r⟩ <;> simp [Zb2,l,r,S.mono]
   rcases S.atCorner bound k e ie ((S.incident ..).mpr (by rw [pair]; simp)) with eq | eq
   · exact eq
-  · have := (pair.symm.trans ((congrArg (familyPair D) eq).trans (S.ends (k+3))))
+  · have := (pair.symm.trans ((congrArg (Za6 D) eq).trans (S.ends (k+3))))
     rcases Sym2.eq_iff.mp this with ⟨h,_⟩ | ⟨_,h⟩ <;> have := S.v.injective h <;> omega
 
-theorem next_in_square (bound : AtMostTwo (restrictFamily D (Internal D side)))
-    (T : RawSquare D side b) (j : Fin 4) (start : ∃ k, T.v j = S.v k) :
+theorem next_in_square (bound : Zc2 (Za7 D (Zb2 D side)))
+    (T : Za4 D side b) (j : Fin 4) (start : ∃ k, T.v j = S.v k) :
     (∃ k, T.e j = S.e k) ∧ ∃ k, T.v (j+1) = S.v k := by
   obtain ⟨k,hk⟩ := start
-  have touch : FamilyIncident D (S.v k) (T.e j) := by
+  have touch : Za0 D (S.v k) (T.e j) := by
     rw [← hk,T.incident,T.ends]; simp
   obtain ⟨k',edge⟩ : ∃ k', T.e j = S.e k' := (S.atCorner bound k _ (T.internal j) touch).elim
     (fun h => ⟨_,h⟩) (fun h => ⟨_,h⟩)
   refine ⟨⟨k',edge⟩,?_⟩
-  have pair := (T.ends j).symm.trans ((congrArg (familyPair D) edge).trans (S.ends k'))
+  have pair := (T.ends j).symm.trans ((congrArg (Za6 D) edge).trans (S.ends k'))
   rcases Sym2.eq_iff.mp pair with ⟨_,r⟩ | ⟨_,r⟩ <;> exact ⟨_,r⟩
 
-theorem coincident (bound : AtMostTwo (restrictFamily D (Internal D side)))
-    (T : RawSquare D side b) (meet : ∃ j k, T.v j = S.v k) :
+theorem coincident (bound : Zc2 (Za7 D (Zb2 D side)))
+    (T : Za4 D side b) (meet : ∃ j k, T.v j = S.v k) :
     ∀ l, ∃ k, T.e l = S.e k := by
   obtain ⟨j,k,hk⟩ := meet
   have a := S.next_in_square bound T j ⟨k,hk⟩
@@ -7102,7 +7102,7 @@ theorem coincident (bound : AtMostTwo (restrictFamily D (Internal D side)))
   · exact d.1
   · exact u.1
 
-end RawSquare
+end Za4
 
 namespace Atlas
 variable (A : Atlas D I X K)
@@ -7110,14 +7110,14 @@ variable (A : Atlas D I X K)
 theorem residual_reachable (f : X → Bool) (p q : I → Bool) (H : SimpleGraph V)
     (cross : ∀ x, H.Reachable (A.outside.left x) (A.outside.right x))
     (home : ∀ i (k l : Fin (A.shape i).vertices), H.Reachable (A.places ⟨i,k⟩) (A.places ⟨i,l⟩))
-    {v w : V} (reach : (support (restrictFamily D (fun e => A.part f p q e ≠ .matching))).Reachable v w) :
+    {v w : V} (reach : (support (Za7 D (fun e => A.part f p q e ≠ .matching))).Reachable v w) :
     H.Reachable v w := by
   rw [SimpleGraph.reachable_iff_reflTransGen] at reach
   induction reach with
   | refl => exact .refl _
   | tail _ edge ih =>
     apply ih.trans
-    obtain ⟨⟨e,hm,pair⟩,_⟩ := (support_restrict ..).mp edge
+    obtain ⟨⟨e,hm,pair⟩,_⟩ := (Ze5 ..).mp edge
     obtain ⟨z,rfl⟩ := A.labels.surjective e
     rcases z with x | t | ⟨i,k⟩
     · rcases Sym2.eq_iff.mp pair with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
@@ -7140,14 +7140,14 @@ open Finset Kostochka.FiveRegular Subdivision Restoration
 variable {V : Type*} (m : Multi V)
 
 private theorem internal_pair (side : V → Bool) {e : m.Edge} {u v : V} (h : e.1 = s(u,v)) :
-    RawSquare.Internal m.family side e ↔ side u = side v := by
-  rcases Sym2.eq_iff.mp ((m.family_pair e).trans h) with ⟨l,r⟩ | ⟨l,r⟩ <;> simp [RawSquare.Internal,l,r,eq_comm]
+    Za4.Zb2 m.family side e ↔ side u = side v := by
+  rcases Sym2.eq_iff.mp ((m.family_pair e).trans h) with ⟨l,r⟩ | ⟨l,r⟩ <;> simp [Za4.Zb2,l,r,eq_comm]
 
 theorem card_inside_labels [Fintype V] [DecidableEq V] (side : V → Bool) (v : V) :
-    Fintype.card {e : m.Edge // v ∈ e.1 ∧ RawSquare.Internal m.family side e} = m.insideDegree side v := by
+    Fintype.card {e : m.Edge // v ∈ e.1 ∧ Za4.Zb2 m.family side e} = m.insideDegree side v := by
   classical
   let L := Σ w : {w : V // side w = side v}, Fin (m.count v w)
-  let pack (z : L) : {e : m.Edge // v ∈ e.1 ∧ RawSquare.Internal m.family side e} :=
+  let pack (z : L) : {e : m.Edge // v ∈ e.1 ∧ Za4.Zb2 m.family side e} :=
     ⟨⟨s(v,z.1.val),z.2⟩,Sym2.mem_mk_left ..,(m.internal_pair side rfl).mpr z.1.property.symm⟩
   have bij : Function.Bijective pack := by
     constructor
@@ -7167,13 +7167,13 @@ theorem card_inside_labels [Fintype V] [DecidableEq V] (side : V → Bool) (v : 
   rfl
 
 theorem internal_atMostTwo [Fintype V] [DecidableEq V] (side : V → Bool) (bd : ∀ v, m.insideDegree side v ≤ 2) :
-    AtMostTwo (restrictFamily m.family (RawSquare.Internal m.family side)) := by
+    Zc2 (Za7 m.family (Za4.Zb2 m.family side)) := by
   classical
   intro v e f g eh fh gh
-  let L := {e : m.Edge // v ∈ e.1 ∧ RawSquare.Internal m.family side e}
+  let L := {e : m.Edge // v ∈ e.1 ∧ Za4.Zb2 m.family side e}
   have hi : Fintype.card L ≤ 2 := (m.card_inside_labels side v) ▸ bd v
   have card : (Finset.univ : Finset L).card ≤ 2 := hi
-  let mk (a : {e : m.Edge // RawSquare.Internal m.family side e}) (h : FamilyIncident m.family v a.val) : L :=
+  let mk (a : {e : m.Edge // Za4.Zb2 m.family side e}) (h : Za0 m.family v a.val) : L :=
     ⟨a.val,(m.family_incident_iff v a.val).mp h,a.property⟩
   have eq {a b} {h k} (hab : mk a h = mk b k) : a = b := Subtype.ext (congrArg (fun x : L => x.val) hab)
   by_contra! ne
@@ -7194,47 +7194,47 @@ namespace Atlas
 variable (A : Atlas D I X K)
 
 theorem gap_ends (i : I) (k : Fin (A.shape i).edges) :
-    familyPair D (A.localLabel i k) = s(A.vertex i k.val,A.vertex i (k.val+1)) := by
-  rw [show familyPair D (A.localLabel i k) = _ from A.endpoints i k]
+    Za6 D (A.localLabel i k) = s(A.vertex i k.val,A.vertex i (k.val+1)) := by
+  rw [show Za6 D (A.localLabel i k) = _ from A.endpoints i k]
   have hk : k.val < (A.shape i).vertices := lt_of_lt_of_le k.isLt (A.shape i).edges_le_vertices
-  have l : (A.shape i).family.left k = vertexAt (A.shape i) k.val := by
-    apply Fin.ext; simp [Shape.family,vertexAt,Nat.mod_eq_of_lt hk]
-  have r : (A.shape i).family.right k = vertexAt (A.shape i) (k.val+1) := by
+  have l : (A.shape i).family.left k = Zb3 (A.shape i) k.val := by
+    apply Fin.ext; simp [Shape.family,Zb3,Nat.mod_eq_of_lt hk]
+  have r : (A.shape i).family.right k = Zb3 (A.shape i) (k.val+1) := by
     apply Fin.ext
     by_cases under : k.val+1 < (A.shape i).vertices
-    · simp [Shape.family,vertexAt,under,Nat.mod_eq_of_lt under]
+    · simp [Shape.family,Zb3,under,Nat.mod_eq_of_lt under]
     · have atEnd : k.val+1 = (A.shape i).vertices := by omega
-      simp [Shape.family,vertexAt,atEnd]
+      simp [Shape.family,Zb3,atEnd]
   rw [l,r]; rfl
 
 def localSquare (side : V → Bool) (b : Bool) (i : I)
     (hv : (A.shape i).vertices = 4) (he : (A.shape i).edges = 4)
-    (same : ∀ k : Fin 4, side (A.vertex i k.val) = b) : RawSquare D side b where
+    (same : ∀ k : Fin 4, side (A.vertex i k.val) = b) : Za4 D side b where
   v := ⟨fun k => A.vertex i k.val,by
     intro j k eq
     have hh := A.places.injective eq
-    have hh' : vertexAt (A.shape i) j.val = vertexAt (A.shape i) k.val := eq_of_heq (Sigma.ext_iff.mp hh).2
+    have hh' : Zb3 (A.shape i) j.val = Zb3 (A.shape i) k.val := eq_of_heq (Sigma.ext_iff.mp hh).2
     have val := congrArg Fin.val hh'
-    exact Fin.ext (by simpa [vertexAt,hv,Nat.mod_eq_of_lt j.isLt,Nat.mod_eq_of_lt k.isLt] using val)⟩
+    exact Fin.ext (by simpa [Zb3,hv,Nat.mod_eq_of_lt j.isLt,Nat.mod_eq_of_lt k.isLt] using val)⟩
   e k := A.localLabel i (Fin.cast he.symm k)
   mono := same
   ends k := by
     rw [A.gap_ends]
     change s(A.vertex i k.val,A.vertex i (k.val+1)) = _
     congr 1
-    change A.places ⟨i,vertexAt (A.shape i) (k.val+1)⟩ = A.places ⟨i,vertexAt (A.shape i) (k+1 : Fin 4).val⟩
+    change A.places ⟨i,Zb3 (A.shape i) (k.val+1)⟩ = A.places ⟨i,Zb3 (A.shape i) (k+1 : Fin 4).val⟩
     congr 2
     apply Fin.ext
-    simp [vertexAt,hv,Fin.val_add]
+    simp [Zb3,hv,Fin.val_add]
 
-private theorem soleFactor (a c b : Bool) (j k : Fin 4) :
+private theorem Yq0 (a c b : Bool) (j k : Fin 4) :
     asPart (Shape.alternatingSquare.role a c j.val) = .factor b →
     asPart (Shape.alternatingSquare.role a c k.val) = .factor b → j = k := by
   revert a c b j k
   decide
 
 theorem covered_avoids_alternating (f : X → Bool) (p q : I → Bool) {side : V → Bool} {b : Bool}
-    (S : RawSquare D side b) (bound : AtMostTwo (restrictFamily D (RawSquare.Internal D side)))
+    (S : Za4 D side b) (bound : Zc2 (Za7 D (Za4.Zb2 D side)))
     (sides : ∀ i (k l : Fin (A.shape i).vertices), side (A.places ⟨i,k⟩) = side (A.places ⟨i,l⟩))
     (cover : ∀ j, A.part f p q (S.e j) = .factor b ∨ A.part f p q (S.e (j+3)) = .factor b)
     (i : I) (sq : A.shape i = .alternatingSquare) (a : Fin 4) : ¬ A.InPiece i (S.v a) := by
@@ -7245,7 +7245,7 @@ theorem covered_avoids_alternating (f : X → Bool) (p q : I → Bool) {side : V
   let T := A.localSquare side b i hv he mono
   have eq : T.v (Fin.cast hv u) = S.v a := by
     rw [hu]
-    change A.places ⟨i,vertexAt (A.shape i) u.val⟩ = _
+    change A.places ⟨i,Zb3 (A.shape i) u.val⟩ = _
     congr 2
     apply Fin.ext; exact Nat.mod_eq_of_lt u.isLt
   have common := T.coincident bound S ⟨a,Fin.cast hv u,eq.symm⟩
@@ -7260,12 +7260,12 @@ theorem covered_avoids_alternating (f : X → Bool) (p q : I → Bool) {side : V
     change asPart ((A.shape i).role (p i) (q i) t.val) = .factor b at jhit
     change asPart ((A.shape i).role (p i) (q i) l.val) = .factor b at khit
     rw [sq] at jhit khit
-    have h := soleFactor (p i) (q i) b t l jhit khit
+    have h := Yq0 (p i) (q i) b t l jhit khit
     exact S.injective (ht.trans (h ▸ hl.symm))
   rcases cover 0 with h | h <;> rcases cover 2 with c | c <;> have := only _ _ h c <;> contradiction
 
 theorem matching_iff_old_at (f : X → Bool) (p q : I → Bool) {e : E} {v : V}
-    (hit : FamilyIncident D v e) (avoid : ∀ i, A.shape i = .alternatingSquare → ¬ A.InPiece i v) :
+    (hit : Za0 D v e) (avoid : ∀ i, A.shape i = .alternatingSquare → ¬ A.InPiece i v) :
     A.part f p q e = .matching ↔ A.oldMatching e = true := by
   obtain ⟨z,rfl⟩ := A.labels.surjective e
   rcases z with x | k | ⟨i,k⟩
@@ -7276,7 +7276,7 @@ theorem matching_iff_old_at (f : X → Bool) (p q : I → Bool) {e : E} {v : V}
       rcases (A.localIncident i k v).mp hit with l | r <;> exact avoid i hs ⟨_,‹_›⟩
     change A.part f p q (A.localLabel i k) = .matching ↔ _
     rw [A.part_local]
-    simp only [oldMatching,Equiv.symm_apply_apply,priorLocal,h,false_and,decide_false,Bool.false_eq_true,iff_false]
+    simp only [oldMatching,Equiv.symm_apply_apply,Zb0,h,false_and,decide_false,Bool.false_eq_true,iff_false]
     have nom (s : Shape) (k : ℕ) (hs : s ≠ .alternatingSquare) :
         asPart (s.role (p i) (q i) k) ≠ .matching := by cases s <;> simp_all [Shape.role,asPart]
     exact nom _ _ h
@@ -7292,50 +7292,50 @@ namespace Kostochka.FiveRegular.Restoration
 open Subdivision Auxiliary
 variable {V E I X K : Type*} {D : Family V E}
 
-namespace RawSquare
+namespace Za4
 variable {side : V → Bool} {b : Bool}
-def rotate (S : RawSquare D side b) (a : Fin 4) : RawSquare D side b where
+def rotate (S : Za4 D side b) (a : Fin 4) : Za4 D side b where
   v := ⟨fun k => S.v (a+k),fun _ _ h => add_left_cancel (S.v.injective h)⟩
   e k := S.e (a+k)
   mono _ := S.mono _
   ends k := by
-    change familyPair D (S.e (a+k)) = s(S.v (a+k),S.v (a+(k+1)))
+    change Za6 D (S.e (a+k)) = s(S.v (a+k),S.v (a+(k+1)))
     simpa [add_assoc] using S.ends (a+k)
-end RawSquare
+end Za4
 
 namespace Atlas
 variable (A : Atlas D I X K)
 
 structure SquareCatalog [DecidableEq V] (H : SimpleGraph V) (side : V → Bool) : Prop where
-  bound : AtMostTwo (restrictFamily D (RawSquare.Internal D side))
+  bound : Zc2 (Za7 D (Za4.Zb2 D side))
   sides : ∀ i (k l : Fin (A.shape i).vertices), side (A.places ⟨i,k⟩) = side (A.places ⟨i,l⟩)
-  two : ∀ {b} (S : RawSquare D side b), A.oldMatching (S.e 3) = true → A.oldMatching (S.e 1) = true →
+  two : ∀ {b} (S : Za4 D side b), A.oldMatching (S.e 3) = true → A.oldMatching (S.e 1) = true →
     A.oldMatching (S.e 0) = false → A.oldMatching (S.e 2) = false → H.Reachable (S.v 0) (S.v 2) →
     ∃ i, A.shape i = .alternatingSquare ∧ A.InPiece i (S.v 0)
-  one : ∀ {b} (S : RawSquare D side b), A.oldMatching (S.e 3) = true → A.oldMatching (S.e 0) = false →
+  one : ∀ {b} (S : Za4 D side b), A.oldMatching (S.e 3) = true → A.oldMatching (S.e 0) = false →
     A.oldMatching (S.e 1) = false → A.oldMatching (S.e 2) = false →
     ∃ i, (A.shape i = .markedPath ∨ A.shape i = .badPath) ∧
       ((A.vertex i 0 = S.v 0 ∧ A.vertex i 1 = S.v 1 ∧ A.vertex i 2 = S.v 2 ∧ A.vertex i 3 = S.v 3) ∨
        (A.vertex i 0 = S.v 3 ∧ A.vertex i 1 = S.v 2 ∧ A.vertex i 2 = S.v 1 ∧ A.vertex i 3 = S.v 0))
-  zero : ∀ {b} (S : RawSquare D side b), (∀ k, A.oldMatching (S.e k) = false) →
+  zero : ∀ {b} (S : Za4 D side b), (∀ k, A.oldMatching (S.e k) = false) →
     ∃ i, A.shape i = .evenCycle 1 ∧ (∀ w, A.InPiece i w ↔ ∃ k, w = S.v k) ∧
       ({s(A.vertex i 0,A.vertex i 2),s(A.vertex i 1,A.vertex i 3)} : Finset (Sym2 V)) =
        {s(S.v 0,S.v 2),s(S.v 1,S.v 3)}
 
 @[simp] theorem afterSquare_vertex (d : I → Bool) (i : I) (k : ℕ) :
     (A.afterSquareDecision d).vertex i k = A.vertex i k := by
-  change A.places ⟨i,Fin.cast ((A.shape i).afterSquare_vertices (d i)) (vertexAt ((A.shape i).afterSquare (d i)) k)⟩ = _
+  change A.places ⟨i,Fin.cast ((A.shape i).afterSquare_vertices (d i)) (Zb3 ((A.shape i).afterSquare (d i)) k)⟩ = _
   unfold vertex
   congr 2
-  apply Fin.ext; simp [vertexAt]
+  apply Fin.ext; simp [Zb3]
 
-private theorem pathNotFactor {s : Shape} (hs : s = .markedPath ∨ s = .badPath) (p q b : Bool) (j : ℕ)
+private theorem Yk7 {s : Shape} (hs : s = .markedPath ∨ s = .badPath) (p q b : Bool) (j : ℕ)
     (hj : j = 0 ∨ j = 2) (norm : s = .markedPath → p = !b) : asPart (s.role p q j) ≠ .factor b := by
   rcases hs with rfl | rfl <;> rcases hj with rfl | rfl <;> simp_all [Shape.role,Shape.alt,asPart]
 
 private theorem closing_not_matching [DecidableEq V] {H : SimpleGraph V} {side : V → Bool} {b : Bool}
     (C : A.SquareCatalog H side) (d : I → Bool) (f : X → Bool) (p q : I → Bool)
-    (norm : ∀ i, A.shape i = .markedPath → p i = !(side (A.vertex i 0))) (S : RawSquare D side b)
+    (norm : ∀ i, A.shape i = .markedPath → p i = !(side (A.vertex i 0))) (S : Za4 D side b)
     (cover : ∀ j, (A.afterSquareDecision d).part f p q (S.e j) = .factor b ∨
       (A.afterSquareDecision d).part f p q (S.e (j+3)) = .factor b)
     (reach : H.Reachable (S.v 0) (S.v 2)) : A.oldMatching (S.e 3) = false := by
@@ -7364,7 +7364,7 @@ private theorem closing_not_matching [DecidableEq V] {H : SimpleGraph V} {side :
     have hs : B.shape i = A.shape i := by
       rcases sh with h|h <;> simp [B,Shape.afterSquare,h]
     have edges : 3 = (B.shape i).edges := by rw [hs]; rcases sh with h|h <;> rw [h] <;> rfl
-    have ends (k : Fin 3) : familyPair D (B.localLabel i (Fin.cast edges k)) =
+    have ends (k : Fin 3) : Za6 D (B.localLabel i (Fin.cast edges k)) =
         s(A.vertex i k.val,A.vertex i (k.val+1)) := by
       rw [B.gap_ends]
       change s((A.afterSquareDecision d).vertex i k.val,(A.afterSquareDecision d).vertex i (k.val+1)) = _
@@ -7374,20 +7374,20 @@ private theorem closing_not_matching [DecidableEq V] {H : SimpleGraph V} {side :
       rw [B.part_local]
       change asPart ((B.shape i).role (p i) (q i) k.val) ≠ _
       rw [hs]
-      exact pathNotFactor sh _ _ b _ out (fun h => by rw [norm i h,corner])
+      exact Yk7 sh _ _ b _ out (fun h => by rw [norm i h,corner])
     rcases align with ⟨a,l,_,_⟩ | ⟨a,_,l,r⟩
     · have eq : B.localLabel i (Fin.cast edges 0) = S.e 0 := S.labels_unique C.bound 0 (by simpa [a,l] using ends 0)
       exact other 0 (Or.inl rfl) (a ▸ S.mono 0) (eq ▸ b0)
     · have eq : B.localLabel i (Fin.cast edges 2) = S.e 0 := S.labels_unique C.bound 0 (by
         have h := ends 2
-        change familyPair D _ = s(A.vertex i 2,A.vertex i 3) at h
+        change Za6 D _ = s(A.vertex i 2,A.vertex i 3) at h
         rw [l,r,Sym2.eq_swap] at h
         exact h)
       exact other 2 (Or.inr rfl) (a ▸ S.mono 3) (eq ▸ b0)
 
 theorem no_old_matching_on_covered_square [DecidableEq V] {H : SimpleGraph V} {side : V → Bool} {b : Bool}
     (C : A.SquareCatalog H side) (d : I → Bool) (f : X → Bool) (p q : I → Bool)
-    (norm : ∀ i, A.shape i = .markedPath → p i = !(side (A.vertex i 0))) (S : RawSquare D side b)
+    (norm : ∀ i, A.shape i = .markedPath → p i = !(side (A.vertex i 0))) (S : Za4 D side b)
     (cover : ∀ j, (A.afterSquareDecision d).part f p q (S.e j) = .factor b ∨
       (A.afterSquareDecision d).part f p q (S.e (j+3)) = .factor b)
     (reach : ∀ j, H.Reachable (S.v j) (S.v (j+2))) :
@@ -7395,7 +7395,7 @@ theorem no_old_matching_on_covered_square [DecidableEq V] {H : SimpleGraph V} {s
   intro j
   let a := j+1
   have h := A.closing_not_matching C d f p q norm (S.rotate a)
-    (fun k => by simpa [RawSquare.rotate,add_assoc] using cover (a+k)) (by change H.Reachable (S.v (a+0)) (S.v (a+2)); simpa using reach a)
+    (fun k => by simpa [Za4.rotate,add_assoc] using cover (a+k)) (by change H.Reachable (S.v (a+0)) (S.v (a+2)); simpa using reach a)
   change A.oldMatching (S.e ((j+1)+3)) = false at h
   exact (show (j+1)+3 = j by omega) ▸ h
 
@@ -7410,46 +7410,46 @@ namespace Kostochka.FiveRegular.Restoration
 open Subdivision Auxiliary
 variable {V E I X K : Type*} {D : Family V E}
 
-namespace RawSquare
+namespace Za4
 variable {side : V → Bool} {b : Bool}
 
-noncomputable def ofSupport (v : Fin 4 ↪ V) (hs : ∀ j, side (v j) = b)
-    (cycle : ∀ j, (support D).Adj (v j) (v (j+1))) : RawSquare D side b where
+noncomputable def Ym2 (v : Fin 4 ↪ V) (hs : ∀ j, side (v j) = b)
+    (cycle : ∀ j, (support D).Adj (v j) (v (j+1))) : Za4 D side b where
   v := v
   e j := (cycle j).1.choose
   mono := hs
   ends j := (cycle j).1.choose_spec
 
-theorem cover_of_support (S : RawSquare D side b)
-    (bound : AtMostTwo (restrictFamily D (Internal D side))) (keep : E → Prop)
-    (cover : ∀ j, (support (restrictFamily D keep)).Adj (S.v j) (S.v (j+1)) ∨
-      (support (restrictFamily D keep)).Adj (S.v j) (S.v (j+3))) :
+theorem cover_of_support (S : Za4 D side b)
+    (bound : Zc2 (Za7 D (Zb2 D side))) (keep : E → Prop)
+    (cover : ∀ j, (support (Za7 D keep)).Adj (S.v j) (S.v (j+1)) ∨
+      (support (Za7 D keep)).Adj (S.v j) (S.v (j+3))) :
     ∀ j, keep (S.e j) ∨ keep (S.e (j+3)) := by
   intro j
   rcases cover j with ha | ha
-  · obtain ⟨⟨e,he,eq⟩,_⟩ := (support_restrict ..).mp ha
+  · obtain ⟨⟨e,he,eq⟩,_⟩ := (Ze5 ..).mp ha
     exact Or.inl ((S.labels_unique bound j eq) ▸ he)
-  · obtain ⟨⟨e,he,eq⟩,_⟩ := (support_restrict ..).mp ha
+  · obtain ⟨⟨e,he,eq⟩,_⟩ := (Ze5 ..).mp ha
     have h : ((j+3)+1) = j := by omega
-    have pair : familyPair D e = s(S.v (j+3),S.v ((j+3)+1)) := by rw [eq,h,Sym2.eq_swap]
+    have pair : Za6 D e = s(S.v (j+3),S.v ((j+3)+1)) := by rw [eq,h,Sym2.eq_swap]
     exact Or.inr ((S.labels_unique bound (j+3) pair) ▸ he)
 
-end RawSquare
+end Za4
 
 namespace Atlas
 variable (A : Atlas D I X K)
 
 theorem exceptional_corner [DecidableEq V] {H : SimpleGraph V} {side : V → Bool} {b : Bool}
     (C : A.SquareCatalog H side) (f : X → Bool) (p q : I → Bool)
-    (norm : ∀ i, A.shape i = .markedPath → p i = !(side (A.vertex i 0))) (S : RawSquare D side b)
+    (norm : ∀ i, A.shape i = .markedPath → p i = !(side (A.vertex i 0))) (S : Za4 D side b)
     (cover : ∀ j, (A.afterSquareDecision (A.squareDecision f side)).part f p q (S.e j) = .factor b ∨
       (A.afterSquareDecision (A.squareDecision f side)).part f p q (S.e (j+3)) = .factor b)
     (reach : ∀ j, H.Reachable (S.v j) (S.v (j+2)))
     (w : Fin 2 → V) (outside : ∀ t j, w t ≠ S.v j)
     (spokes : ∀ k : Fin 4, ∃ e, (A.afterSquareDecision (A.squareDecision f side)).part f p q e = .factor b ∧
-      familyPair D e = s(S.v k,w ⟨k.val % 2,by omega⟩)) :
+      Za6 D e = s(S.v k,w ⟨k.val % 2,by omega⟩)) :
     ∃ j e, (A.afterSquareDecision (A.squareDecision f side)).part f p q e = .exceptional ∧
-      FamilyIncident D (S.v j) e := by
+      Za0 D (S.v j) e := by
   let d := A.squareDecision f side
   let B := A.afterSquareDecision d
   have all := A.no_old_matching_on_covered_square C d f p q norm S cover reach
@@ -7467,35 +7467,35 @@ theorem exceptional_corner [DecidableEq V] {H : SimpleGraph V} {side : V → Boo
   change S.v a ∈ s(B.vertex i 0,B.vertex i 1)
   rw [show B.vertex i 0 = A.vertex i 0 from A.afterSquare_vertex d i 0,eq]; simp
 
-theorem no_ordinary_square {V : Type} {D : Family V E} (A : Atlas D I X K)
+theorem Yc4 {V : Type} {D : Family V E} (A : Atlas D I X K)
     [DecidableEq V] {H : SimpleGraph V} {side : V → Bool} (b : Bool)
     (C : A.SquareCatalog H side) (f : X → Bool) (p q : I → Bool)
     (norm : ∀ i, A.shape i = .markedPath → p i = !(side (A.vertex i 0)))
     (G : SimpleGraph V) (base : G ≤ support D) (mark : V → Bool)
     (mono : ∀ v, mark v = true → side v = b)
-    (ordinary : ∀ v, mark v = true → ∀ e, FamilyIncident D v e →
+    (ordinary : ∀ v, mark v = true → ∀ e, Za0 D v e →
       (A.afterSquareDecision (A.squareDecision f side)).part f p q e ≠ .exceptional)
-    (connected : ∀ u v, (support (restrictFamily D (fun e =>
+    (Zm0 : ∀ u v, (support (Za7 D (fun e =>
       (A.afterSquareDecision (A.squareDecision f side)).part f p q e = .factor b))).Adj u v → H.Reachable u v) :
-    NoOrdinarySquare G (support (restrictFamily D (fun e =>
+    Zh1 G (support (Za7 D (fun e =>
       (A.afterSquareDecision (A.squareDecision f side)).part f p q e = .factor b))) mark := by
   intro v hm cy cov x y hx hy e0 e2 e1 e3
   let B := A.afterSquareDecision (A.squareDecision f side)
-  let S := RawSquare.ofSupport v (fun j => mono _ (hm j)) (fun j => base (cy j))
+  let S := Za4.Ym2 v (fun j => mono _ (hm j)) (fun j => base (cy j))
   let w : Fin 2 → V := ![x,y]
   have out (j : Fin 2) (k : Fin 4) : w j ≠ S.v k := by
     have hn : mark (w j) = false := by fin_cases j <;> first | exact hx | exact hy
     exact fun eq => Bool.noConfusion (hn.symm.trans (eq ▸ hm k))
-  have pairs (k : Fin 4) : (support (restrictFamily D (fun e => B.part f p q e = .factor b))).Adj
+  have pairs (k : Fin 4) : (support (Za7 D (fun e => B.part f p q e = .factor b))).Adj
       (S.v k) (w ⟨k.val % 2,by omega⟩) := by
     fin_cases k <;> first | exact e0 | exact e1 | exact e2 | exact e3
   have reach (k : Fin 4) : H.Reachable (S.v k) (S.v (k+2)) := by
-    have zero := (connected _ _ e0).trans (connected _ _ e2).symm
-    have one := (connected _ _ e1).trans (connected _ _ e3).symm
+    have zero := (Zm0 _ _ e0).trans (Zm0 _ _ e2).symm
+    have one := (Zm0 _ _ e1).trans (Zm0 _ _ e3).symm
     fin_cases k <;> first | exact zero | exact one | exact zero.symm | exact one.symm
   have ⟨j,e,exc,hit⟩ := A.exceptional_corner C f p q norm S
     (S.cover_of_support C.bound (fun e => B.part f p q e = .factor b) cov) reach w out
-    (fun k => ((support_restrict ..).mp (pairs k)).1)
+    (fun k => ((Ze5 ..).mp (pairs k)).1)
   exact ordinary _ (hm j) e hit exc
 
 end Atlas
@@ -7505,10 +7505,10 @@ end
 
 section 
 
-namespace MultFive.Multi.PieceDecomposition
+namespace MultFive.Multi.Za3
 open Finset SimpleGraph Kostochka.FiveRegular Subdivision Restoration Auxiliary Kostochka.Four.PathCover
 variable {V : Type*} [Fintype V] [DecidableEq V] {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
-variable (D : PieceDecomposition m M side) (L : D.LabelCoverage)
+variable (D : Za3 m M side) (L : D.LabelCoverage)
 
 theorem physical_inPiece (i : D.Index) (v : V) : (D.physical L).InPiece i v ↔ v ∈ (D.raw i).verts := by
   constructor
@@ -7521,31 +7521,31 @@ theorem physical_inPiece (i : D.Index) (v : V) : (D.physical L).InPiece i v ↔ 
 theorem physical_vertex_of_get (i : D.Index) (k : ℕ) {v : V}
     (h : (D.raw i).vertsList[k]? = some v) : (D.physical L).vertex i k = v := by
   obtain ⟨hk,eq⟩ := List.getElem?_eq_some_iff.mp h
-  change D.positions ⟨i,vertexAt (D.rawShape i) k⟩ = _
+  change D.positions ⟨i,Zb3 (D.rawShape i) k⟩ = _
   rw [D.position_formula]
   have under : k < (D.rawShape i).vertices := by change k < (D.raw i).baseShape.vertices; rwa [(D.raw i).baseShape_size]
   change (D.raw i).vertsList[k % (D.rawShape i).vertices]'(by rwa [Nat.mod_eq_of_lt under]) = v
   simpa [Nat.mod_eq_of_lt under] using eq
 
-private theorem oldPair {b : Bool} (S : RawSquare m.family side b) (j : Fin 4)
+private theorem oldPair {b : Bool} (S : Za4 m.family side b) (j : Fin 4)
     (h : (D.physical L).oldMatching (S.e j) = true) : M.Adj (S.v j) (S.v (j+1)) := by
   have hp := ((D.physical_tag L _).mp h).1
   have he : (S.e j).1 = s(S.v j,S.v (j+1)) := (m.family_pair _).symm.trans (S.ends j)
   rwa [he] at hp
 
-private theorem freePair {b : Bool} (S : RawSquare m.family side b) (j : Fin 4)
+private theorem freePair {b : Bool} (S : Za4 m.family side b) (j : Fin 4)
     (h : (D.physical L).oldMatching (S.e j) = false) : 0 < (m.residual M).count (S.v j) (S.v (j+1)) := by
-  have free : ¬ isMatchingEdge m M (S.e j) := fun k => Bool.noConfusion ((h.symm.trans ((D.physical_tag L _).mpr k)))
-  let r := (residualEdgeEquiv m M).symm ⟨S.e j,free⟩
-  have label : (residualEdgeEquiv m M r).val = S.e j := congrArg Subtype.val ((residualEdgeEquiv m M).apply_symm_apply ⟨_,free⟩)
-  have pair : r.1 = s(S.v j,S.v (j+1)) := (residualEdgeEquiv_fst m M r).symm.trans
+  have free : ¬ Zb5 m M (S.e j) := fun k => Bool.noConfusion ((h.symm.trans ((D.physical_tag L _).mpr k)))
+  let r := (Za5 m M).symm ⟨S.e j,free⟩
+  have label : (Za5 m M r).val = S.e j := congrArg Subtype.val ((Za5 m M).apply_symm_apply ⟨_,free⟩)
+  have pair : r.1 = s(S.v j,S.v (j+1)) := (Zd5 m M r).symm.trans
     ((congrArg Sigma.fst label).trans ((m.family_pair _).symm.trans (S.ends j)))
   have positive := Nat.zero_lt_of_lt r.2.isLt
   rwa [pair] at positive
 
 theorem badPath_closing (d : D.Index → Bool) (i : D.Index)
     (bad : ((D.physical L).afterSquareDecision d).shape i = .badPath) :
-    ∃ e, familyPair m.family e =
+    ∃ e, Za6 m.family e =
       s(((D.physical L).afterSquareDecision d).vertex i 0,((D.physical L).afterSquareDecision d).vertex i 3) := by
   rw [Atlas.afterSquare_vertex,Atlas.afterSquare_vertex]
   have shape : (D.raw i).baseShape = .badPath := by
@@ -7556,9 +7556,9 @@ theorem badPath_closing (d : D.Index → Bool) (i : D.Index)
     · exact bad
   have raw : ∃ q, D.raw i = .badPath q false := by
     cases h : D.raw i with
-    | badPath q flag => cases flag <;> first | exact ⟨_,rfl⟩ | simp [h,ResidualPiece.baseShape] at shape
-    | badOddCycle q flag => cases flag <;> simp [h,ResidualPiece.baseShape] at shape
-    | _ => simp [h,ResidualPiece.baseShape] at shape
+    | badPath q flag => cases flag <;> first | exact ⟨_,rfl⟩ | simp [h,Za2.baseShape] at shape
+    | badOddCycle q flag => cases flag <;> simp [h,Za2.baseShape] at shape
+    | _ => simp [h,Za2.baseShape] at shape
   obtain ⟨q,raw⟩ := raw
   have a : (D.physical L).vertex i 0 = q.v1 := D.physical_vertex_of_get L i 0 (by rw [raw]; rfl)
   have b : (D.physical L).vertex i 3 = q.v4 := D.physical_vertex_of_get L i 3 (by rw [raw]; rfl)
@@ -7608,8 +7608,8 @@ theorem squareCatalog (bound : ∀ v, m.insideDegree side v ≤ 2) :
     · change (D.raw i).baseShape = _; rw [raw]; rfl
     · intro w
       rw [D.physical_inPiece,raw]
-      have set : (ResidualPiece.zeroBadSquare q).verts = q.verts := by
-        ext t; simp [ZeroBadSquare.verts,ResidualPiece.verts,ResidualPiece.vertsList,ZeroBadSquare.vertsList]
+      have set : (Za2.zeroBadSquare q).verts = q.verts := by
+        ext t; simp [Zb4.verts,Za2.verts,Za2.vertsList,Zb4.vertsList]
       rw [set,verts]
       simp only [Finset.mem_insert,Finset.mem_singleton]
       constructor
@@ -7621,8 +7621,8 @@ theorem squareCatalog (bound : ∀ v, m.insideDegree side v ≤ 2) :
       · rintro ⟨k,rfl⟩; fin_cases k <;> simp
     · simpa only [vertex 0 _ rfl,vertex 1 _ rfl,vertex 2 _ rfl,vertex 3 _ rfl] using diag
 
-theorem restored_reachable (d : D.Index → Bool) (f : Exterior m M side → Bool) (p q : D.Index → Bool)
-    {u v : V} (h : (Kostochka.FiveRegular.support (restrictFamily m.family (fun e =>
+theorem restored_reachable (d : D.Index → Bool) (f : Zs7 m M side → Bool) (p q : D.Index → Bool)
+    {u v : V} (h : (Kostochka.FiveRegular.support (Za7 m.family (fun e =>
       ((D.physical L).afterSquareDecision d).part f p q e ≠ .matching))).Reachable u v) :
     (m.residual M).support.Reachable u v := by
   apply ((D.physical L).afterSquareDecision d).residual_reachable f p q _ _ _ h
@@ -7633,33 +7633,33 @@ theorem restored_reachable (d : D.Index → Bool) (f : Exterior m M side → Boo
     change (m.residual M).support.Reachable (D.positions ⟨i,_⟩) (D.positions ⟨i,_⟩)
     exact ConnectedComponent.exact ((D.position_home i _).trans (D.position_home i _).symm)
 
-theorem restored_factor_within (d : D.Index → Bool) (f : Exterior m M side → Bool) (p q : D.Index → Bool)
-    (b : Bool) {u v : V} (h : (Kostochka.FiveRegular.support (factorFamily m.family
+theorem restored_factor_within (d : D.Index → Bool) (f : Zs7 m M side → Bool) (p q : D.Index → Bool)
+    (b : Bool) {u v : V} (h : (Kostochka.FiveRegular.support (Zc4 m.family
       (((D.physical L).afterSquareDecision d).part f p q) b)).Adj u v) :
     (m.residual M).support.Reachable u v := by
   apply D.restored_reachable L d f p q
   apply Adj.reachable
   obtain ⟨⟨e,eq⟩,ne⟩ := h
-  apply (support_restrict ..).mpr
+  apply (Ze5 ..).mpr
   exact ⟨⟨e.val,by rw [e.property]; simp,eq⟩,ne⟩
 
 theorem physical_no_ordinary_square {V : Type} [Fintype V] [DecidableEq V]
-    {m : Multi V} {M : m.support.Subgraph} {side : V → Bool} (D : PieceDecomposition m M side) (L : D.LabelCoverage)
+    {m : Multi V} {M : m.support.Subgraph} {side : V → Bool} (D : Za3 m M side) (L : D.LabelCoverage)
     (P : (D.physical L).PartitionColors side) (bound : ∀ v, m.insideDegree side v ≤ 2) (b : Bool) :
     let A := D.physical L
     let part := (A.afterSquareDecision (A.squareDecision P.exterior side)).part P.exterior P.first P.second
-    let mark := ordinaryAt side (fun v => ∃ e, part e = .exceptional ∧ FamilyIncident m.family v e) b
-    NoOrdinarySquare (ordinaryGraph (Kostochka.FiveRegular.support m.family) mark) (Kostochka.FiveRegular.support (factorFamily m.family part b)) mark := by
+    let mark := Zg9 side (fun v => ∃ e, part e = .exceptional ∧ Za0 m.family v e) b
+    Zh1 (Zj7 (Kostochka.FiveRegular.support m.family) mark) (Kostochka.FiveRegular.support (Zc4 m.family part b)) mark := by
   dsimp only
-  apply (D.physical L).no_ordinary_square b (D.squareCatalog L bound) P.exterior P.first P.second
-  · intro i hi; apply P.normalized; simp [hi,Atlas.markedShape]
+  apply (D.physical L).Yc4 b (D.squareCatalog L bound) P.exterior P.first P.second
+  · intro i hi; apply P.normalized; simp [hi,Atlas.Ze0]
   · exact fun _ _ h => h.1
   · exact fun v hv => ((ordinaryAt_iff ..).mp hv).1
   · intro v hv e hit eq
     exact ((ordinaryAt_iff ..).mp hv).2 ⟨e,eq,hit⟩
   · exact fun u v h => D.restored_factor_within L _ _ _ _ b h
 
-end MultFive.Multi.PieceDecomposition
+end MultFive.Multi.Za3
 
 end
 
@@ -7674,35 +7674,35 @@ variable {V E I X K : Type*} {D : Family V E}
 section Count
 variable [Fintype E] [DecidableEq V]
 
-noncomputable def selectedSet (D : Family V E) (sel : E → Bool) (v : V) : Finset E := by
-  classical exact univ.filter (fun e => sel e = true ∧ FamilyIncident D v e)
+noncomputable def Zl1 (D : Family V E) (sel : E → Bool) (v : V) : Finset E := by
+  classical exact univ.filter (fun e => sel e = true ∧ Za0 D v e)
 
 omit [DecidableEq V] in
 @[simp] theorem selectedSet_mem (D : Family V E) (sel : E → Bool) (v : V) (e : E) :
-    e ∈ selectedSet D sel v ↔ sel e = true ∧ FamilyIncident D v e := by classical simp [selectedSet]
+    e ∈ Zl1 D sel v ↔ sel e = true ∧ Za0 D v e := by classical simp [Zl1]
 
-theorem selectedSet_card_le (D : Family V E) (sel : E → Bool) (v : V) :
-    (selectedSet D sel v).card ≤ coloredDegree D sel v true := by
+theorem Zm5 (D : Family V E) (sel : E → Bool) (v : V) :
+    (Zl1 D sel v).card ≤ Za1 D sel v true := by
   classical
   let L := univ.filter (fun e => v = D.left e ∧ sel e = true)
   let R := univ.filter (fun e => v = D.right e ∧ sel e = true)
-  have cover : selectedSet D sel v ⊆ L ∪ R := by
+  have cover : Zl1 D sel v ⊆ L ∪ R := by
     intro e he
     obtain ⟨s,h|h⟩ := (selectedSet_mem _ _ _ _).mp he
     · exact mem_union_left _ (mem_filter.mpr ⟨mem_univ _,h,s⟩)
     · exact mem_union_right _ (mem_filter.mpr ⟨mem_univ _,h,s⟩)
-  exact (card_le_card cover).trans ((card_union_le _ _).trans (by simp [L,R,coloredDegree]))
+  exact (card_le_card cover).trans ((card_union_le _ _).trans (by simp [L,R,Za1]))
 
-theorem atMostTwo_selected (D : Family V E) (keep : E → Prop) [DecidablePred keep]
-    (hd : ∀ v, coloredDegree D (fun e => decide (keep e)) v true ≤ 2) : AtMostTwo (restrictFamily D keep) := by
+theorem Zs8 (D : Family V E) (keep : E → Prop) [DecidablePred keep]
+    (hd : ∀ v, Za1 D (fun e => decide (keep e)) v true ≤ 2) : Zc2 (Za7 D keep) := by
   classical
   intro v e f g ie jf kg
-  have hit (x : {e // keep e}) (h : FamilyIncident D v x.val) :
-      x.val ∈ selectedSet D (fun e => decide (keep e)) v := (selectedSet_mem ..).mpr ⟨by simp [x.property],h⟩
+  have hit (x : {e // keep e}) (h : Za0 D v x.val) :
+      x.val ∈ Zl1 D (fun e => decide (keep e)) v := (selectedSet_mem ..).mpr ⟨by simp [x.property],h⟩
   by_contra! hn
   have gt := two_lt_card_iff.mpr ⟨e.val,f.val,g.val,hit e ie,hit f jf,hit g kg,
     fun eq => hn.1 (Subtype.ext eq),fun eq => hn.2.1 (Subtype.ext eq),fun eq => hn.2.2 (Subtype.ext eq)⟩
-  exact (not_lt.mpr ((selectedSet_card_le ..).trans (hd v))) gt
+  exact (not_lt.mpr ((Zm5 ..).trans (hd v))) gt
 end Count
 
 namespace Atlas
@@ -7710,13 +7710,13 @@ variable (A : Atlas D I X K)
 
 theorem local_mono (side : V → Bool) (mono : ∀ i (v : Fin (A.shape i).vertices),
     side (A.places ⟨i,v⟩) = A.pieceSide side i) (i : I) (k : Fin (A.shape i).edges) :
-    RawSquare.Internal D side (A.localLabel i k) := by
+    Za4.Zb2 D side (A.localLabel i k) := by
   rcases Sym2.eq_iff.mp (A.endpoints i k) with ⟨a,b⟩|⟨a,b⟩ <;> exact (congrArg side a).trans
     ((mono _ _).trans ((mono _ _).symm.trans (congrArg side b).symm))
 
 theorem crossing_old (side : V → Bool) (mono : ∀ i (v : Fin (A.shape i).vertices),
     side (A.places ⟨i,v⟩) = A.pieceSide side i) (f : X → Bool) (p q : I → Bool)
-    {e : E} {b} (he : A.part f p q e = .factor b) (cross : ¬ RawSquare.Internal D side e) :
+    {e : E} {b} (he : A.part f p q e = .factor b) (cross : ¬ Za4.Zb2 D side e) :
     A.oldMatching e = false := by
   obtain ⟨z,rfl⟩ := A.labels.surjective e
   rcases z with x|k|⟨i,j⟩
@@ -7725,8 +7725,8 @@ theorem crossing_old (side : V → Bool) (mono : ∀ i (v : Fin (A.shape i).vert
   · exact (cross (A.local_mono side mono i j)).elim
 
 theorem local_of_internal (side : V → Bool) (cross : ∀ x, side (A.outside.left x) ≠ side (A.outside.right x))
-    {e : E} (internal : RawSquare.Internal D side e) (untouched : ∀ k, e ≠ A.labels (.inr (.inl k)))
-    {i : I} {v : Fin (A.shape i).vertices} (hit : FamilyIncident D (A.places ⟨i,v⟩) e) :
+    {e : E} (internal : Za4.Zb2 D side e) (untouched : ∀ k, e ≠ A.labels (.inr (.inl k)))
+    {i : I} {v : Fin (A.shape i).vertices} (hit : Za0 D (A.places ⟨i,v⟩) e) :
     ∃ r, e = A.localLabel i r := by
   obtain ⟨z,rfl⟩ := A.labels.surjective e
   rcases z with x|k|⟨j,r⟩
@@ -7736,7 +7736,7 @@ theorem local_of_internal (side : V → Bool) (cross : ∀ x, side (A.outside.le
     exact ⟨r,rfl⟩
 
 theorem partner_apart (side : V → Bool) (f : X → Bool) (p q : I → Bool) (b : Bool)
-    (loop : Loopless D)
+    (loop : Ze1 D)
     (mono : ∀ i (v : Fin (A.shape i).vertices), side (A.places ⟨i,v⟩) = A.pieceSide side i)
     (cross : ∀ x, side (A.outside.left x) ≠ side (A.outside.right x))
     (e : {e // A.part f p q e = .factor b}) :
@@ -7748,11 +7748,11 @@ theorem partner_apart (side : V → Bool) (f : X → Bool) (p q : I → Bool) (b
   · exact loop e.val ((if_pos hs ▸ eq).trans hv)
   rw [if_neg hs] at eq
   have mv : (A.shape i).partnerCoordinate (p i) b v ≠ v := fun h => loop e.val ((h ▸ eq).trans hv)
-  have exc := (A.shape i).partnerCoordinate_exceptional _ _ _ mv
-  have internal : RawSquare.Internal D side e.val := (congrArg side eq).trans
+  have exc := (A.shape i).Zh2 _ _ _ mv
+  have internal : Za4.Zb2 D side e.val := (congrArg side eq).trans
     ((mono i _).trans ((mono i v).symm.trans (congrArg side hv)))
   obtain ⟨r,hr⟩ := A.local_of_internal _ cross internal (fun k h => by
-    have g := e.property; rw [h,A.part_untouched] at g; contradiction) (Or.inr hv : FamilyIncident D (A.places ⟨i,v⟩) e.val)
+    have g := e.property; rw [h,A.part_untouched] at g; contradiction) (Or.inr hv : Za0 D (A.places ⟨i,v⟩) e.val)
   have bad : A.part f p q (A.localLabel i r) = .exceptional := by
     apply (A.exceptional_iff ..).mpr
     refine ⟨i,r,rfl,?_⟩
@@ -7764,8 +7764,8 @@ theorem partner_apart (side : V → Bool) (f : X → Bool) (p q : I → Bool) (b
 theorem saturated_of_old_edges (side : V → Bool)
     (cross : ∀ x, side (A.outside.left x) ≠ side (A.outside.right x))
     {v : V} {e f : E} (ne : e ≠ f) (he : A.oldMatching e = false) (hf : A.oldMatching f = false)
-    (ie : RawSquare.Internal D side e) (jf : RawSquare.Internal D side f)
-    (ve : FamilyIncident D v e) (vf : FamilyIncident D v f) : A.Saturated v := by
+    (ie : Za4.Zb2 D side e) (jf : Za4.Zb2 D side f)
+    (ve : Za0 D v e) (vf : Za0 D v f) : A.Saturated v := by
   classical
   obtain ⟨⟨i,v⟩,rfl⟩ := A.places.surjective v
   obtain ⟨r,rfl⟩ := A.local_of_internal _ cross ie (fun k h => by simp [h,oldMatching] at he) ve
@@ -7773,25 +7773,25 @@ theorem saturated_of_old_edges (side : V → Bool)
   let sh := A.shape i
   let select (k : Fin sh.edges) := decide (sh ≠ .alternatingSquare ∨ k.val % 2 = 0)
   have mem (k : Fin sh.edges) (h : A.oldMatching (A.localLabel i k) = false)
-      (inc : FamilyIncident D (A.places ⟨i,v⟩) (A.localLabel i k)) :
-      k ∈ selectedSet sh.family select v := by
+      (inc : Za0 D (A.places ⟨i,v⟩) (A.localLabel i k)) :
+      k ∈ Zl1 sh.family select v := by
     apply (selectedSet_mem ..).mpr
     refine ⟨?_,(A.sameLocalIncident _ _ _).mp inc⟩
-    simp only [oldMatching,localLabel,Equiv.symm_apply_apply,priorLocal,decide_eq_false_iff_not] at h
+    simp only [oldMatching,localLabel,Equiv.symm_apply_apply,Zb0,decide_eq_false_iff_not] at h
     by_cases different : sh ≠ .alternatingSquare
     · simp [select,different]
     · have same : A.shape i = .alternatingSquare := not_ne_iff.mp different
       simp [same] at h
       simp [select,sh,same]; omega
-  have lo : 1 < (selectedSet sh.family select v).card :=
+  have lo : 1 < (Zl1 sh.family select v).card :=
     one_lt_card.mpr ⟨r,mem r he ve,s,mem s hf vf,fun eq => ne (congrArg _ eq)⟩
-  have lb := lo.trans_le (selectedSet_card_le sh.family select v)
-  have exactDegree : coloredDegree sh.family select v true = oldDegree sh v.val :=
+  have lb := lo.trans_le (Zm5 sh.family select v)
+  have exactDegree : Za1 sh.family select v true = Za8 sh v.val :=
     sh.coloredDegree_family (fun k => decide (sh ≠ .alternatingSquare ∨ k % 2 = 0)) v
-  have ub : oldDegree sh v.val ≤ 2 := by unfold oldDegree Shape.inc; split_ifs <;> omega
+  have ub : Za8 sh v.val ≤ 2 := by unfold Za8 Shape.inc; split_ifs <;> omega
   unfold Saturated
   rw [A.places.symm_apply_apply]
-  change oldDegree sh v.val = 2
+  change Za8 sh v.val = 2
   omega
 
 variable [DecidableEq V] [Fintype I] [Fintype X] [Fintype K] [Fintype E]
@@ -7800,13 +7800,13 @@ omit [Fintype I] [Fintype E] [Fintype K] in
 theorem atlas_internal_matching {side : V → Bool} (C : A.PartitionColors side) (exc : V → Prop) (b : Bool)
     (mono : ∀ i (v : Fin (A.shape i).vertices), side (A.places ⟨i,v⟩) = A.pieceSide side i)
     (cross : ∀ x, side (A.outside.left x) ≠ side (A.outside.right x)) :
-    InternalMatching (factorFamily D (A.part C.exterior C.first C.second) b) (ordinaryAt side exc b) := by
+    Zm4 (Zc4 D (A.part C.exterior C.first C.second) b) (Zg9 side exc b) := by
   classical
   intro w hm e f he hf hel her hfl hfr
   obtain ⟨⟨i,v⟩,rfl⟩ := A.places.surjective w
   have loc (z : {z // A.part C.exterior C.first C.second z = .factor b})
-      (hit : FamilyIncident D (A.places ⟨i,v⟩) z.val)
-      (l : ordinaryAt side exc b (D.left z.val) = true) (r : ordinaryAt side exc b (D.right z.val) = true) :
+      (hit : Za0 D (A.places ⟨i,v⟩) z.val)
+      (l : Zg9 side exc b (D.left z.val) = true) (r : Zg9 side exc b (D.right z.val) = true) :
       ∃ j, z.val = A.localLabel i j := A.local_of_internal _ cross
         (((ordinaryAt_iff ..).mp l).1.trans ((ordinaryAt_iff ..).mp r).1.symm)
         (fun k h => by have g := z.property; rw [h,A.part_untouched] at g; contradiction) hit
@@ -7815,8 +7815,8 @@ theorem atlas_internal_matching {side : V → Bool} (C : A.PartitionColors side)
   let sh := A.shape i
   let sel (j : Fin sh.edges) := decide (sh.role (C.first i) (C.second i) j.val = .factor b)
   have good (z : {z // A.part C.exterior C.first C.second z = .factor b}) (j : Fin sh.edges)
-      (h : z.val = A.localLabel i j) (touch : FamilyIncident D (A.places ⟨i,v⟩) z.val) :
-      j ∈ selectedSet sh.family sel v := by
+      (h : z.val = A.localLabel i j) (touch : Za0 D (A.places ⟨i,v⟩) z.val) :
+      j ∈ Zl1 sh.family sel v := by
     have g := z.property
     rw [h,A.part_local] at g
     have role : (sh.role (C.first i) (C.second i) j.val) = .factor b := by
@@ -7824,11 +7824,11 @@ theorem atlas_internal_matching {side : V → Bool} (C : A.PartitionColors side)
     exact (selectedSet_mem ..).mpr ⟨by simp [sel,role],(A.sameLocalIncident ..).mp (h ▸ touch)⟩
   have same : A.pieceSide side i = b := (mono i v).symm.trans (((ordinaryAt_iff ..).mp hm).1)
   have bounded := sh.inside_at_most_one (C.first i) (C.second i) b v (fun ⟨n,hn⟩ => by
-    have norm := C.normalized i (by change markedShape sh = true; rw [hn]; rfl)
+    have norm := C.normalized i (by change Ze0 sh = true; rw [hn]; rfl)
     change C.first i = !(A.pieceSide side i) at norm
     rw [norm,same]; exact Bool.not_ne_self _)
-  have cnt := selectedSet_card_le sh.family sel v
-  have eq : coloredDegree sh.family sel v true = sh.factorDegree (C.first i) (C.second i) v.val b :=
+  have cnt := Zm5 sh.family sel v
+  have eq : Za1 sh.family sel v true = sh.factorDegree (C.first i) (C.second i) v.val b :=
     sh.coloredDegree_family (fun j => decide (sh.role (C.first i) (C.second i) j = .factor b)) v
   have pairs := card_le_one.mp (cnt.trans (eq ▸ bounded)) _ (good e r hr he) _ (good f s hs hf)
   exact Subtype.ext (hr.trans ((congrArg (A.localLabel i) pairs).trans hs.symm))
@@ -7846,13 +7846,13 @@ open SimpleGraph Finset Subdivision Auxiliary Four.PathCover
 
 variable {V E I X K : Type*} {D : Family V E}
 
-def componentClosure (H : SimpleGraph V) : SimpleGraph V where
+def Zp5 (H : SimpleGraph V) : SimpleGraph V where
   Adj x y := x ≠ y ∧ H.Reachable x y
   symm.symm _ _ h := ⟨h.1.symm,h.2.symm⟩
   loopless.irrefl _ h := h.1 rfl
 
-theorem closure_reachable (H : SimpleGraph V) {x y : V} :
-    (componentClosure H).Reachable x y ↔ H.Reachable x y := by
+theorem Zo0 (H : SimpleGraph V) {x y : V} :
+    (Zp5 H).Reachable x y ↔ H.Reachable x y := by
   constructor
   · intro h
     rw [reachable_iff_reflTransGen] at h
@@ -7862,21 +7862,21 @@ theorem closure_reachable (H : SimpleGraph V) {x y : V} :
   · intro h
     by_cases eq : x = y
     · exact eq ▸ Reachable.refl x
-    · exact (show (componentClosure H).Adj x y from ⟨eq,h⟩).reachable
+    · exact (show (Zp5 H).Adj x y from ⟨eq,h⟩).reachable
 
-theorem inside_support_bound [Fintype V] [DecidableEq V] (D : Family V E) (side : V → Bool)
-    (bound : AtMostTwo (restrictFamily D (RawSquare.Internal D side))) (v : V) :
+theorem Zp8 [Fintype V] [DecidableEq V] (D : Family V E) (side : V → Bool)
+    (bound : Zc2 (Za7 D (Za4.Zb2 D side))) (v : V) :
     insideDegree (support D) side v ≤ 2 := by
   classical
-  let S := support (restrictFamily D (RawSquare.Internal D side))
+  let S := support (Za7 D (Za4.Zb2 D side))
   change (univ.filter (fun w => (support D).Adj v w ∧ side v = side w)).card ≤ 2
-  apply (card_le_card (t := S.neighborFinset v) _).trans (by simpa using degree_support_le_two _ bound v)
+  apply (card_le_card (t := S.neighborFinset v) _).trans (by simpa using Zo4 _ bound v)
   intro w hw
   obtain ⟨⟨⟨e,eq⟩,ne⟩,same⟩ := (mem_filter.mp hw).2
   apply (S.mem_neighborFinset ..).mpr
-  apply (support_restrict ..).mpr
+  apply (Ze5 ..).mpr
   refine ⟨⟨e,?_,eq⟩,ne⟩
-  rcases Sym2.eq_iff.mp eq with ⟨h,j⟩|⟨h,j⟩ <;> simp_all [RawSquare.Internal]
+  rcases Sym2.eq_iff.mp eq with ⟨h,j⟩|⟨h,j⟩ <;> simp_all [Za4.Zb2]
 
 namespace Atlas
 variable (A : Atlas D I X K)
@@ -7884,14 +7884,14 @@ variable (A : Atlas D I X K)
 theorem factor_reachable (f : X → Bool) (p q : I → Bool) (b : Bool) (H : SimpleGraph V)
     (cross : ∀ x, H.Reachable (A.outside.left x) (A.outside.right x))
     (home : ∀ i (v w : Fin (A.shape i).vertices), H.Reachable (A.places ⟨i,v⟩) (A.places ⟨i,w⟩))
-    {u v : V} (ad : (support (factorFamily D (A.part f p q) b)).Adj u v) : H.Reachable u v := by
-  obtain ⟨⟨e,he,pair⟩,hn⟩ := (support_restrict D (fun e => A.part f p q e = .factor b)).mp ad
-  have r : (support (restrictFamily D (fun e => A.part f p q e ≠ .matching))).Adj u v :=
-    (support_restrict ..).mpr ⟨⟨e,by rw [he]; simp,pair⟩,hn⟩
+    {u v : V} (ad : (support (Zc4 D (A.part f p q) b)).Adj u v) : H.Reachable u v := by
+  obtain ⟨⟨e,he,pair⟩,hn⟩ := (Ze5 D (fun e => A.part f p q e = .factor b)).mp ad
+  have r : (support (Za7 D (fun e => A.part f p q e ≠ .matching))).Adj u v :=
+    (Ze5 ..).mpr ⟨⟨e,by rw [he]; simp,pair⟩,hn⟩
   exact A.residual_reachable f p q H cross home r.reachable
 
 theorem exceptional_of_incidence (f : X → Bool) (p q : I → Bool) {v : V} {e : E}
-    (hit : FamilyIncident D v e) (ep : A.part f p q e = .exceptional) : A.exceptionalAt v := by
+    (hit : Za0 D v e) (ep : A.part f p q e = .exceptional) : A.exceptionalAt v := by
   obtain ⟨⟨i,k⟩,rfl⟩ := A.places.surjective v
   have sh := ((A.incident_exceptional_iff f p q i k e).mp ⟨ep,hit⟩).1
   unfold exceptionalAt pieceOf
@@ -7901,16 +7901,16 @@ theorem exceptional_of_incidence (f : X → Bool) (p q : I → Bool) {v : V} {e 
 theorem square_factor_neighbor (side : V → Bool) (f : X → Bool) (p q : I → Bool) (b : Bool)
     (mono : ∀ i (v : Fin (A.shape i).vertices), side (A.places ⟨i,v⟩) = A.pieceSide side i)
     (cross : ∀ x, side (A.outside.left x) ≠ side (A.outside.right x))
-    (bound : AtMostTwo (restrictFamily D (RawSquare.Internal D side)))
-    (cut : ∀ e, A.oldMatching e = false → ¬ RawSquare.Internal D side e →
+    (bound : Zc2 (Za7 D (Za4.Zb2 D side)))
+    (cut : ∀ e, A.oldMatching e = false → ¬ Za4.Zb2 D side e →
       ¬ (A.Saturated (D.left e) ∧ A.Saturated (D.right e)))
-    (S : RawSquare D side b) (old : ∀ j, A.oldMatching (S.e j) = false)
+    (S : Za4 D side b) (old : ∀ j, A.oldMatching (S.e j) = false)
     (i : Fin 4) (w : V) (out : ∀ j, w ≠ S.v j)
-    (a : (support (factorFamily D (A.part f p q) b)).Adj (S.v i) w) : ¬ A.Saturated w := by
-  obtain ⟨⟨e,he,pair⟩,_⟩ := (support_restrict D (fun e => A.part f p q e = .factor b)).mp a
-  have inc : FamilyIncident D (S.v i) e := (S.incident i e).mpr (by rw [pair]; simp)
-  have outer : w ∈ familyPair D e := by rw [pair]; simp
-  have ext : ¬ RawSquare.Internal D side e := by
+    (a : (support (Zc4 D (A.part f p q) b)).Adj (S.v i) w) : ¬ A.Saturated w := by
+  obtain ⟨⟨e,he,pair⟩,_⟩ := (Ze5 D (fun e => A.part f p q e = .factor b)).mp a
+  have inc : Za0 D (S.v i) e := (S.incident i e).mpr (by rw [pair]; simp)
+  have outer : w ∈ Za6 D e := by rw [pair]; simp
+  have ext : ¬ Za4.Zb2 D side e := by
     intro inside
     have never (j : Fin 4) : e ≠ S.e j := by
       intro eq
@@ -7940,29 +7940,29 @@ namespace Kostochka.FiveRegular
 open SimpleGraph Subdivision
 variable {V E I : Type*}
 
-def labelConflicts (D : Family V E) : SimpleGraph E where
-  Adj e f := e ≠ f ∧ FamilyMeet D e f
+def Zm2 (D : Family V E) : SimpleGraph E where
+  Adj e f := e ≠ f ∧ Zg2 D e f
   symm.symm _ _ h := ⟨h.1.symm,by obtain ⟨v,hv,hw⟩ := h.2; exact ⟨v,hw,hv⟩⟩
   loopless.irrefl _ h := h.1 rfl
 
-def UniqueAt (D : Family V E) (v : V) : Prop :=
-  ∀ e f, FamilyIncident D v e → FamilyIncident D v f → e = f
+def Yc5 (D : Family V E) (v : V) : Prop :=
+  ∀ e f, Za0 D v e → Za0 D v f → e = f
 
-theorem sole_neighbor_of_unique_end (D : Family V E) (bound : AtMostTwo D)
-    {e : E} {v : V} (inc : FamilyIncident D v e) (one : UniqueAt D v)
-    {f g : E} (hf : (labelConflicts D).Adj e f) (hg : (labelConflicts D).Adj e g) : f = g := by
+theorem Zr3 (D : Family V E) (bound : Zc2 D)
+    {e : E} {v : V} (inc : Za0 D v e) (one : Yc5 D v)
+    {f g : E} (hf : (Zm2 D).Adj e f) (hg : (Zm2 D).Adj e g) : f = g := by
   obtain ⟨x,xe,xf⟩ := hf.2
   obtain ⟨y,ye,yg⟩ := hg.2
   have offx : x ≠ v := fun eq => hf.1 (one _ _ inc (eq ▸ xf))
   have offy : y ≠ v := fun eq => hg.1 (one _ _ inc (eq ▸ yg))
   have same : x = y := by
-    unfold FamilyIncident at inc xe ye
+    unfold Za0 at inc xe ye
     grind
   have tri := bound x e f g xe xf (same ▸ yg)
   exact (tri.resolve_left hf.1).resolve_left hg.1
 
-theorem incident_fold_fixed (D : Family V E) {p : V → V} {v : V} (fixed : p v = v) (e : E) :
-    FamilyIncident (foldFamily D p) (folded p v) e ↔ FamilyIncident D v e := by
+theorem Zm6 (D : Family V E) {p : V → V} {v : V} (fixed : p v = v) (e : E) :
+    Za0 (Zb8 D p) (folded p v) e ↔ Za0 D v e := by
   have endpoint (w : V) : folded p v = folded p w ↔ v = w := by
     constructor
     · intro h
@@ -7972,21 +7972,21 @@ theorem incident_fold_fixed (D : Family V E) {p : V → V} {v : V} (fixed : p v 
     · rintro rfl; rfl
   exact or_congr (endpoint _) (endpoint _)
 
-theorem unique_fold_fixed (D : Family V E) {p : V → V} {v : V} (fixed : p v = v)
-    (one : UniqueAt D v) : UniqueAt (foldFamily D p) (folded p v) := by
+theorem Ye1 (D : Family V E) {p : V → V} {v : V} (fixed : p v = v)
+    (one : Yc5 D v) : Yc5 (Zb8 D p) (folded p v) := by
   intro e f he hf
-  exact one e f ((incident_fold_fixed D fixed e).mp he) ((incident_fold_fixed D fixed f).mp hf)
+  exact one e f ((Zm6 D fixed e).mp he) ((Zm6 D fixed f).mp hf)
 
-theorem mutable_spoke_unique (D : Family V E) (p : V → V) (two : AtMostTwo (foldFamily D p))
-    {v : V} {e : E} (fixed : p v = v) (one : UniqueAt D v) (hit : FamilyIncident D v e)
-    {f g : E} (hf : (labelConflicts (foldFamily D p)).Adj e f)
-    (hg : (labelConflicts (foldFamily D p)).Adj e g) : f = g :=
-  sole_neighbor_of_unique_end _ two ((incident_fold_fixed D fixed e).mpr hit)
-    (unique_fold_fixed D fixed one) hf hg
+theorem Zz9 (D : Family V E) (p : V → V) (two : Zc2 (Zb8 D p))
+    {v : V} {e : E} (fixed : p v = v) (one : Yc5 D v) (hit : Za0 D v e)
+    {f g : E} (hf : (Zm2 (Zb8 D p)).Adj e f)
+    (hg : (Zm2 (Zb8 D p)).Adj e g) : f = g :=
+  Zr3 _ two ((Zm6 D fixed e).mpr hit)
+    (Ye1 D fixed one) hf hg
 
-theorem crossing_same_end (D : Family V E) (side : V → Bool) {e : E}
+theorem Zh8 (D : Family V E) (side : V → Bool) {e : E}
     (cross : side (D.left e) ≠ side (D.right e)) {v w : V}
-    (hv : FamilyIncident D v e) (hw : FamilyIncident D w e) (s : side v = side w) : v = w := by
+    (hv : Za0 D v e) (hw : Za0 D w e) (s : side v = side w) : v = w := by
   rcases hv with rfl | rfl <;> rcases hw with rfl | rfl
   all_goals first | rfl | exact (cross s).elim | exact (cross s.symm).elim
 
@@ -8003,7 +8003,7 @@ variable {V E I X K : Type*} {D : Family V E} (A : Atlas D I X K)
 
 theorem exceptional_spoke_is_external (f : X → Bool) (p q : I → Bool)
     {i : I} {v : Fin (A.shape i).vertices} (exc : (A.shape i).exceptionalShape) {e : E} {b : Bool}
-    (he : A.part f p q e = .factor b) (hit : FamilyIncident D (A.places ⟨i,v⟩) e) :
+    (he : A.part f p q e = .factor b) (hit : Za0 D (A.places ⟨i,v⟩) e) :
     ∃ x, e = A.labels (.inl x) ∧ f x = b := by
   obtain ⟨z,rfl⟩ := A.labels.surjective e
   rcases z with x | k | ⟨j,k⟩
@@ -8017,10 +8017,10 @@ theorem exceptional_spoke_is_external (f : X → Bool) (p q : I → Bool)
     rw [he] at hh
     cases hh
 
-structure Spoke (part : E → EdgePart) (b : Bool) (w : V) where
+structure Spoke (part : E → Zb1) (b : Bool) (w : V) where
   edge : E
   factor : part edge = .factor b
-  incident : FamilyIncident D w edge
+  incident : Za0 D w edge
 
 theorem spoke_injective {W : Type*} (f : X → Bool) (p q : I → Bool) (side : V → Bool)
     (cross : ∀ x, side (A.outside.left x) ≠ side (A.outside.right x))
@@ -8035,29 +8035,29 @@ theorem spoke_injective {W : Type*} (f : X → Bool) (p q : I → Bool) (side : 
   change (select a).edge = (select c).edge at eq
   rw [← eq] at inc'
   rw [hx] at inc inc'
-  have cp := crossing_same_end D side (cross x) inc inc' (same a c)
+  have cp := Zh8 D side (cross x) inc inc' (same a c)
   exact u.injective (eq_of_heq (Sigma.ext_iff.mp (A.places.injective cp)).2)
 
 section Counting
 variable [Fintype E] [DecidableEq V]
 
-private theorem count_incident (sel : E → Bool) (loop : Loopless D) (v : V) :
-    coloredDegree D sel v true =
-      (univ.filter (fun e => sel e = true ∧ FamilyIncident D v e)).card := by
+private theorem Yi5 (sel : E → Bool) (loop : Ze1 D) (v : V) :
+    Za1 D sel v true =
+      (univ.filter (fun e => sel e = true ∧ Za0 D v e)).card := by
   classical
   rw [Finset.card_filter]
-  simp only [coloredDegree,← sum_add_distrib]
+  simp only [Za1,← sum_add_distrib]
   apply sum_congr rfl
   intro e _
   have ne := loop e
-  unfold FamilyIncident
+  unfold Za0
   split_ifs <;> grind
 
-theorem exist_two_spokes (part : E → EdgePart) (b : Bool) (v : V) (loop : Loopless D)
-    (two : coloredDegree D (fun e => decide (part e = .factor b)) v true = 2) :
+theorem Zw8 (part : E → Zb1) (b : Bool) (v : V) (loop : Ze1 D)
+    (two : Za1 D (fun e => decide (part e = .factor b)) v true = 2) :
     ∃ s t : Spoke (D := D) part b v, s.edge ≠ t.edge := by
   classical
-  rw [count_incident _ loop] at two
+  rw [Yi5 _ loop] at two
   have gt := Finset.one_lt_card.mp (two ▸ (by decide : 1 < 2))
   obtain ⟨e,em,g,gm,ne⟩ := gt
   have l := (Finset.mem_filter.mp em).2
@@ -8074,46 +8074,46 @@ namespace Kostochka.FiveRegular
 
 variable {W R E : Type*}
 
-inductive StarSlot (R E : Type*) where
+inductive Ze6 (R E : Type*) where
   | lower (e : E)
   | upper (e : E)
   | rim (r : R)
   | matching
 
-def StarSlot.read (shared : E → Fin 3) (rim : R → Fin 7) : StarSlot R E → Fin 7
-  | .lower e => patchLow (shared e)
-  | .upper e => patchHigh (shared e)
+def Ze6.read (shared : E → Fin 3) (rim : R → Fin 7) : Ze6 R E → Fin 7
+  | .lower e => Zc9 (shared e)
+  | .upper e => Zd2 (shared e)
   | .rim r => rim r
   | .matching => 6
 
-structure StarScheme (W R E : Type*) where
+structure Zm8 (W R E : Type*) where
   adjacent : W → W → Prop
-  slots : W → Fin 5 → StarSlot R E
+  slots : W → Fin 5 → Ze6 R E
 
-structure LocalPaint (S : StarScheme W R E) (shared : E → Fin 3) where
+structure Zk7 (S : Zm8 W R E) (shared : E → Fin 3) where
   vertex : W → Fin 3
   rim : R → Fin 7
   noMatching : ∀ r, rim r ≠ 6
   proper : ∀ x y, S.adjacent x y → vertex x ≠ vertex y
-  distinct : ∀ w, Function.Injective (Fin.cases (patchLow (vertex w))
-    (StarSlot.read shared rim ∘ S.slots w))
+  distinct : ∀ w, Function.Injective (Fin.cases (Zc9 (vertex w))
+    (Ze6.read shared rim ∘ S.slots w))
 
-private theorem low_ne_seven (x : Fin 3) : patchLow x ≠ 6 := by
-  simp [patchLow,Fin.ext_iff]; omega
-private theorem high_ne_seven (x : Fin 3) : patchHigh x ≠ 6 := by
-  simp [patchHigh,Fin.ext_iff]; omega
+private theorem Ye5 (x : Fin 3) : Zc9 x ≠ 6 := by
+  simp [Zc9,Fin.ext_iff]; omega
+private theorem Yc6 (x : Fin 3) : Zd2 x ≠ 6 := by
+  simp [Zd2,Fin.ext_iff]; omega
 
-def squareRimAdj (i j : Fin 4) : Prop := j = i+1 ∨ i = j+1
+def Zo9 (i j : Fin 4) : Prop := j = i+1 ∨ i = j+1
 
-def squareScheme (s : SquareSpokePatch E) : StarScheme (Fin 4) (Fin 4) E where
-  adjacent := squareRimAdj
+def Ye6 (s : Zj0 E) : Zm8 (Fin 4) (Fin 4) E where
+  adjacent := Zo9
   slots i := ![.lower (s.spoke i),.rim i,.rim (i+3),.upper (s.upper i),.matching]
 
-theorem local_square (s : SquareSpokePatch E) (f : E → Fin 3)
-    (done : SquareDone (f ∘ s.upper) (f ∘ s.spoke)) : Nonempty (LocalPaint (squareScheme s) f) := by
+theorem Ym3 (s : Zj0 E) (f : E → Fin 3)
+    (done : Zq3 (f ∘ s.upper) (f ∘ s.spoke)) : Nonempty (Zk7 (Ye6 s) f) := by
   obtain ⟨v,e,P⟩ := done
   let w (i : Fin 4) : Fin 3 := ⟨(v i).val, (P i).1⟩
-  have wv i : patchLow (w i) = v i := rfl
+  have wv i : Zc9 (w i) = v i := rfl
   refine ⟨⟨w,e,?_,?_,?_⟩⟩
   · intro i
     have star := (P i).2.2.2.2
@@ -8121,7 +8121,7 @@ theorem local_square (s : SquareSpokePatch E) (f : E → Fin 3)
       List.nodup_nil] at star
     tauto
   · intro i j ad eq
-    have h : v i = v j := congrArg patchLow eq
+    have h : v i = v j := congrArg Zc9 eq
     rcases ad with rfl|rfl
     · exact (P i).2.2.1 h
     · exact (P j).2.2.1 h.symm
@@ -8129,40 +8129,40 @@ theorem local_square (s : SquareSpokePatch E) (f : E → Fin 3)
     apply List.nodup_ofFn.mp
     exact (P i).2.2.2.2
 
-def badScheme (s : Fin 3 ↪ E) (u : Fin 3 → E) (a b : E) (lastHigh : Fin 2 → E) :
-    StarScheme (Fin 4) (Fin 3) E where
-  adjacent := squareRimAdj
+def Ym4 (s : Fin 3 ↪ E) (u : Fin 3 → E) (a b : E) (lastHigh : Fin 2 → E) :
+    Zm8 (Fin 4) (Fin 3) E where
+  adjacent := Zo9
   slots := ![![.lower a,.lower b,.upper (u 0),.rim 0,.matching],
     ![.lower (s 0),.upper (u 1),.rim 0,.rim 1,.matching],
     ![.lower (s 1),.rim 2,.upper (u 2),.rim 1,.matching],
     ![.lower (s 2),.rim 2,.upper (lastHigh 0),.upper (lastHigh 1),.matching]]
 
-private theorem low3_high2 (v s e a b : Fin 3) (hs : s ≠ v) (hev : e ≠ v) (hes : e ≠ s) (hb : b ≠ a) :
-    [patchLow v,patchLow s,patchLow e,patchHigh a,patchHigh b,6].Nodup := by
+private theorem Ye2 (v s e a b : Fin 3) (hs : s ≠ v) (hev : e ≠ v) (hes : e ≠ s) (hb : b ≠ a) :
+    [Zc9 v,Zc9 s,Zc9 e,Zd2 a,Zd2 b,6].Nodup := by
   simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,or_false,not_or,
-    List.nodup_nil,and_true,ne_eq,Fin.ext_iff,patchLow,patchHigh] at *
+    List.nodup_nil,and_true,ne_eq,Fin.ext_iff,Zc9,Zd2] at *
   norm_num
   omega
 
-private theorem low2_high3 (v s a b c : Fin 3) (hs : s ≠ v) (hba : b ≠ a) (hca : c ≠ a) (hbc : b ≠ c) :
-    [patchLow v,patchLow s,patchHigh a,patchHigh b,patchHigh c,6].Nodup := by
+private theorem Yq1 (v s a b c : Fin 3) (hs : s ≠ v) (hba : b ≠ a) (hca : c ≠ a) (hbc : b ≠ c) :
+    [Zc9 v,Zc9 s,Zd2 a,Zd2 b,Zd2 c,6].Nodup := by
   simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,or_false,not_or,
-    List.nodup_nil,and_true,ne_eq,Fin.ext_iff,patchLow,patchHigh] at *
+    List.nodup_nil,and_true,ne_eq,Fin.ext_iff,Zc9,Zd2] at *
   norm_num
   omega
 
-theorem local_bad_path (s : Fin 3 ↪ E) (u : Fin 3 → E) (a b : E) (lastHigh : Fin 2 → E)
-    (f : E → Fin 3) (done : BadPathDone (f a) (f b) (f ∘ u) (f ∘ s))
+theorem Yi6 (s : Fin 3 ↪ E) (u : Fin 3 → E) (a b : E) (lastHigh : Fin 2 → E)
+    (f : E → Fin 3) (done : Zq7 (f a) (f b) (f ∘ u) (f ∘ s))
     (fixedLow : f a ≠ f b) (fixedHigh : f (lastHigh 0) ≠ f (lastHigh 1)) :
-    Nonempty (LocalPaint (badScheme s u a b lastHigh) f) := by
+    Nonempty (Zk7 (Ym4 s u a b lastHigh) f) := by
   obtain ⟨v₁,v₂,v₃,v₄,l,h₁,h₂,ha,hb,h₁₂,h₂₃,h₃₄,h₄₁,hv₂,hv₃,hv₄,hl₃,hl₄,hu₁,hu₂,hu₃,hu₄,hu₅⟩ := done
   let v := ![v₁,v₂,v₃,v₄]
-  let rim := ![patchHigh h₁,patchHigh h₂,patchLow l]
+  let rim := ![Zd2 h₁,Zd2 h₂,Zc9 l]
   have next (i : Fin 4) : v i ≠ v (i+1) := by
     fin_cases i <;> first | exact h₁₂ | exact h₂₃ | exact h₃₄ | exact h₄₁
   refine ⟨⟨v,rim,?_,?_,?_⟩⟩
   · intro r
-    fin_cases r <;> first | exact high_ne_seven _ | exact low_ne_seven _
+    fin_cases r <;> first | exact Yc6 _ | exact Ye5 _
   · intro i j h
     rcases h with rfl|rfl
     · exact next i
@@ -8172,41 +8172,41 @@ theorem local_bad_path (s : Fin 3 ↪ E) (u : Fin 3 → E) (a b : E) (lastHigh :
     change f (s 1) = v₄ at hv₃
     change f (s 2) = v₃ at hv₄
     fin_cases i
-    · exact low3_high2 _ _ _ _ _ ha.symm hb.symm fixedLow.symm hu₁
-    · exact low2_high3 _ _ _ _ _ hv₂ hu₂ hu₃ hu₅
-    · exact low3_high2 _ _ _ _ _ (hv₃ ▸ h₃₄.symm) hl₃ (hv₃ ▸ hl₄) hu₄
-    · exact low3_high2 _ _ _ _ _ (hv₄ ▸ h₃₄) hl₄ (hv₄ ▸ hl₃) fixedHigh.symm
+    · exact Ye2 _ _ _ _ _ ha.symm hb.symm fixedLow.symm hu₁
+    · exact Yq1 _ _ _ _ _ hv₂ hu₂ hu₃ hu₅
+    · exact Ye2 _ _ _ _ _ (hv₃ ▸ h₃₄.symm) hl₃ (hv₃ ▸ hl₄) hu₄
+    · exact Ye2 _ _ _ _ _ (hv₄ ▸ h₃₄) hl₄ (hv₄ ▸ hl₃) fixedHigh.symm
 
-def oddForward {t : ℕ} (_positive : 0 < t) : Option (Fin (2*t)) → Option (Fin (2*t)) → Prop
+def Zq4 {t : ℕ} (_positive : 0 < t) : Option (Fin (2*t)) → Option (Fin (2*t)) → Prop
   | none, some j => j.val = 0
   | some i, some j => i.val+1 = j.val
   | some i, none => i.val = 2*t-1
   | none,none => False
 
-def lowerPair {t : ℕ} (i : Fin (2*t)) : Fin t := ⟨i.val/2,by have h := i.isLt; omega⟩
+def Zr4 {t : ℕ} (i : Fin (2*t)) : Fin t := ⟨i.val/2,by have h := i.isLt; omega⟩
 
-def oddScheme {t : ℕ} (ht : 0 < t) (s : Option (Fin (2*t)) ↪ E) (u : Option (Fin (2*t)) → E) :
-    StarScheme (Option (Fin (2*t))) (Fin t ⊕ Fin (t+1)) E where
-  adjacent := fun x y => oddForward ht x y ∨ oddForward ht y x
+def Ym5 {t : ℕ} (ht : 0 < t) (s : Option (Fin (2*t)) ↪ E) (u : Option (Fin (2*t)) → E) :
+    Zm8 (Option (Fin (2*t))) (Fin t ⊕ Fin (t+1)) E where
+  adjacent := fun x y => Zq4 ht x y ∨ Zq4 ht y x
   slots
     | none => ![.lower (s none),.upper (u none),.rim (.inr 0),.rim (.inr (Fin.last t)),.matching]
-    | some i => ![.lower (s (some i)),.rim (.inl (lowerPair i)),.upper (u (some i)),
-        .rim (.inr (upperGap i)),.matching]
+    | some i => ![.lower (s (some i)),.rim (.inl (Zr4 i)),.upper (u (some i)),
+        .rim (.inr (Zs5 i)),.matching]
 
-theorem local_odd {t : ℕ} (ht : 0 < t) (s : Option (Fin (2*t)) ↪ E) (u : Option (Fin (2*t)) → E)
-    (f : E → Fin 3) (done : OddDone ht (f ∘ u) (f ∘ s)) : Nonempty (LocalPaint (oddScheme ht s u) f) := by
+theorem Yq7 {t : ℕ} (ht : 0 < t) (s : Option (Fin (2*t)) ↪ E) (u : Option (Fin (2*t)) → E)
+    (f : E → Fin 3) (done : OddDone ht (f ∘ u) (f ∘ s)) : Nonempty (Zk7 (Ym5 ht s u) f) := by
   obtain ⟨v,low,cut,adj,first,last,mate,body,seam⟩ := done
   let even (i : Fin t) : Fin (2*t) := ⟨2*i.val,by have h := i.isLt; omega⟩
-  let rim : Fin t ⊕ Fin (t+1) → Fin 7 := Sum.elim (fun i => patchLow (low (even i))) (fun j => patchHigh (cut j))
-  have edge (i : Fin (2*t)) : even (lowerPair i) = i ∨ even (lowerPair i) = pairMate i := by
+  let rim : Fin t ⊕ Fin (t+1) → Fin 7 := Sum.elim (fun i => Zc9 (low (even i))) (fun j => Zd2 (cut j))
+  have edge (i : Fin (2*t)) : even (Zr4 i) = i ∨ even (Zr4 i) = Zf4 i := by
     by_cases h : i.val % 2 = 0
     · left; apply Fin.ext; change 2*(i.val/2) = i.val; omega
-    · right; apply Fin.ext; simp only [pairMate,dif_neg h]; change 2*(i.val/2) = i.val-1; omega
-  have eq (i : Fin (2*t)) : low (even (lowerPair i)) = low i := by
+    · right; apply Fin.ext; simp only [Zf4,dif_neg h]; change 2*(i.val/2) = i.val-1; omega
+  have eq (i : Fin (2*t)) : low (even (Zr4 i)) = low i := by
     rcases edge i with h|h
     · rw [h]
     · rw [h,(mate i).1]
-  have next (x y) (h : oddForward ht x y) : v x ≠ v y := by
+  have next (x y) (h : Zq4 ht x y) : v x ≠ v y := by
     cases x with
     | none => cases y with
       | none => exact h.elim
@@ -8216,12 +8216,12 @@ theorem local_odd {t : ℕ} (ht : 0 < t) (s : Option (Fin (2*t)) ↪ E) (u : Opt
       | some j => exact adj i j h
   refine ⟨⟨v,rim,?_,fun x y h => h.elim (next x y) (fun h => (next y x h).symm),?_⟩⟩
   · rintro (i|j)
-    · exact low_ne_seven _
-    · exact high_ne_seven _
+    · exact Ye5 _
+    · exact Yc6 _
   · rintro (_|i)
     · exact List.nodup_ofFn.mp seam
     · apply List.nodup_ofFn.mp
-      change [_,_,patchLow (low (even (lowerPair i))),_,_,_].Nodup
+      change [_,_,Zc9 (low (even (Zr4 i))),_,_,_].Nodup
       rw [eq]
       exact body i
 
@@ -8237,19 +8237,19 @@ open Subdivision
 
 variable {V E K W R : Type*}
 
-def StarSlot.label (rim : R → E) (matched : E) : StarSlot R E → E
+def Ze6.label (rim : R → E) (matched : E) : Ze6 R E → E
   | .lower e | .upper e => e
   | .rim r => rim r
   | .matching => matched
 
-def StarSlot.part (base : Bool) : StarSlot R E → EdgePart
+def Ze6.part (base : Bool) : Ze6 R E → Zb1
   | .lower _ => .factor base
   | .upper _ => .factor (!base)
   | .rim _ => .exceptional
   | .matching => .matching
 
-structure PlacedScheme (S : StarScheme W R E) (D : Family V E) (side : V → Bool)
-    (part : E → EdgePart) (region : V → Option K) (k : K) where
+structure Ze3 (S : Zm8 W R E) (D : Family V E) (side : V → Bool)
+    (part : E → Zb1) (region : V → Option K) (k : K) where
   base : Bool
   vertex : W ↪ V
   rim : R ↪ E
@@ -8257,73 +8257,73 @@ structure PlacedScheme (S : StarScheme W R E) (D : Family V E) (side : V → Boo
   region_iff : ∀ v, region v = some k ↔ v ∈ Set.range vertex
   side_eq : ∀ w, side (vertex w) = base
   adjacent : ∀ e x y, D.left e = vertex x → D.right e = vertex y → S.adjacent x y
-  incident : ∀ w i, FamilyIncident D (vertex w) ((S.slots w i).label rim (matched w))
+  incident : ∀ w i, Za0 D (vertex w) ((S.slots w i).label rim (matched w))
   roles : ∀ w i, part ((S.slots w i).label rim (matched w)) = (S.slots w i).part base
 
-def absoluteRim (base : Bool) (c : Fin 7) : Bool × Fin 3 :=
+def Zr5 (base : Bool) (c : Fin 7) : Bool × Fin 3 :=
   if h : c.val < 3 then (base,⟨c.val,h⟩) else (!base,⟨(c.val-3)%3,Nat.mod_lt _ (by decide)⟩)
 
-theorem relative_rim (base : Bool) (c : Fin 7) (hn : c ≠ 6) :
-    relativeColor base (some (absoluteRim base c).1) (absoluteRim base c).2 = c := by
+theorem Ym6 (base : Bool) (c : Fin 7) (hn : c ≠ 6) :
+    Zh4 base (some (Zr5 base c).1) (Zr5 base c).2 = c := by
   cases base <;> fin_cases c <;> first | contradiction | rfl
 
-private noncomputable def extendPaint {A B C : Type*} (place : A ↪ B) (paint : A → C)
+private noncomputable def Zw0 {A B C : Type*} (place : A ↪ B) (paint : A → C)
     (defaultColor : C) (v : B) : C := by
   classical
   exact if h : v ∈ Set.range place then paint h.choose else defaultColor
 
-private theorem extendPaint_at {A B C : Type*} (place : A ↪ B) (paint : A → C)
-    (fallback : C) (a : A) : extendPaint place paint fallback (place a) = paint a := by
+private theorem Ya2 {A B C : Type*} (place : A ↪ B) (paint : A → C)
+    (fallback : C) (a : A) : Zw0 place paint fallback (place a) = paint a := by
   have h : place a ∈ Set.range place := ⟨a,rfl⟩
-  simp only [extendPaint,dif_pos h]
+  simp only [Zw0,dif_pos h]
   exact congrArg paint (place.injective h.choose_spec)
 
-namespace PlacedScheme
+namespace Ze3
 
-variable {S : StarScheme W R E} {D : Family V E} {side : V → Bool} {part : E → EdgePart}
+variable {S : Zm8 W R E} {D : Family V E} {side : V → Bool} {part : E → Zb1}
     {region : V → Option K} {k : K}
 
-noncomputable def cell (A : PlacedScheme S D side part region k) {f : E → Fin 3}
-    (P : LocalPaint S f) : CellColors V E where
-  vertex := extendPaint A.vertex P.vertex 0
-  edge := extendPaint A.rim (fun r => absoluteRim A.base (P.rim r)) (false,0)
+noncomputable def cell (A : Ze3 S D side part region k) {f : E → Fin 3}
+    (P : Zk7 S f) : Zt7 V E where
+  vertex := Zw0 A.vertex P.vertex 0
+  edge := Zw0 A.rim (fun r => Zr5 A.base (P.rim r)) (false,0)
 
-theorem vertex_at (A : PlacedScheme S D side part region k) {f : E → Fin 3} (P : LocalPaint S f) (w : W) :
-    (A.cell P).vertex (A.vertex w) = P.vertex w := extendPaint_at _ _ _ _
+theorem vertex_at (A : Ze3 S D side part region k) {f : E → Fin 3} (P : Zk7 S f) (w : W) :
+    (A.cell P).vertex (A.vertex w) = P.vertex w := Ya2 _ _ _ _
 
-theorem rim_at (A : PlacedScheme S D side part region k) {f : E → Fin 3} (P : LocalPaint S f) (r : R) :
-    (A.cell P).edge (A.rim r) = absoluteRim A.base (P.rim r) :=
-  extendPaint_at A.rim (fun j => absoluteRim A.base (P.rim j)) (false,0) r
+theorem rim_at (A : Ze3 S D side part region k) {f : E → Fin 3} (P : Zk7 S f) (r : R) :
+    (A.cell P).edge (A.rim r) = Zr5 A.base (P.rim r) :=
+  Ya2 A.rim (fun j => Zr5 A.base (P.rim j)) (false,0) r
 
-theorem slot_color (A : PlacedScheme S D side part region k) {f : E → Fin 3} (P : LocalPaint S f)
+theorem slot_color (A : Ze3 S D side part region k) {f : E → Fin 3} (P : Zk7 S f)
     (w : W) (i : Fin 5) :
     let slot := S.slots w i
     let e := slot.label A.rim (A.matched w)
-    relativeColor (side (A.vertex w)) (cellLayer part (A.cell P) e) (cellEdge part f (A.cell P) e) =
+    Zh4 (side (A.vertex w)) (Zh3 part (A.cell P) e) (Zl2 part f (A.cell P) e) =
       slot.read f P.rim := by
   dsimp only
   have role := A.roles w i
   rw [A.side_eq]
   cases s : S.slots w i with
-  | lower e => simp only [s, StarSlot.label,StarSlot.part] at role
-               simp [StarSlot.label,cellLayer,cellEdge,role,StarSlot.read,relativeColor]
-  | upper e => simp only [s, StarSlot.label,StarSlot.part] at role
-               simp [StarSlot.label,cellLayer,cellEdge,role,StarSlot.read,relativeColor]
-  | rim r => simp only [s, StarSlot.label,StarSlot.part] at role
-             simpa [StarSlot.label,cellLayer,cellEdge,role,rim_at,StarSlot.read] using
-               relative_rim A.base (P.rim r) (P.noMatching r)
-  | matching => simp only [s, StarSlot.label,StarSlot.part] at role
-                simp [StarSlot.label,cellLayer,cellEdge,role,StarSlot.read,relativeColor]
+  | lower e => simp only [s, Ze6.label,Ze6.part] at role
+               simp [Ze6.label,Zh3,Zl2,role,Ze6.read,Zh4]
+  | upper e => simp only [s, Ze6.label,Ze6.part] at role
+               simp [Ze6.label,Zh3,Zl2,role,Ze6.read,Zh4]
+  | rim r => simp only [s, Ze6.label,Ze6.part] at role
+             simpa [Ze6.label,Zh3,Zl2,role,rim_at,Ze6.read] using
+               Ym6 A.base (P.rim r) (P.noMatching r)
+  | matching => simp only [s, Ze6.label,Ze6.part] at role
+                simp [Ze6.label,Zh3,Zl2,role,Ze6.read,Zh4]
 
-theorem star (A : PlacedScheme S D side part region k) {f : E → Fin 3} (P : LocalPaint S f)
-    (exhaust : ∀ v (s : Fin 5 → E), Function.Injective s → (∀ i, FamilyIncident D v (s i)) →
-      ∀ e, FamilyIncident D v e → ∃ i, s i = e) (w : W) :
-    Nonempty (StarAt D (A.vertex w) (patchLow ((A.cell P).vertex (A.vertex w)))
-      (fun e => relativeColor (side (A.vertex w)) (cellLayer part (A.cell P) e) (cellEdge part f (A.cell P) e))) := by
+theorem star (A : Ze3 S D side part region k) {f : E → Fin 3} (P : Zk7 S f)
+    (exhaust : ∀ v (s : Fin 5 → E), Function.Injective s → (∀ i, Za0 D v (s i)) →
+      ∀ e, Za0 D v e → ∃ i, s i = e) (w : W) :
+    Nonempty (StarAt D (A.vertex w) (Zc9 ((A.cell P).vertex (A.vertex w)))
+      (fun e => Zh4 (side (A.vertex w)) (Zh3 part (A.cell P) e) (Zl2 part f (A.cell P) e))) := by
   let slots (i : Fin 5) := (S.slots w i).label A.rim (A.matched w)
-  let value (e : E) := relativeColor (side (A.vertex w)) (cellLayer part (A.cell P) e) (cellEdge part f (A.cell P) e)
-  have eq : value ∘ slots = StarSlot.read f P.rim ∘ S.slots w := funext (A.slot_color P w)
-  have inj : Function.Injective (Fin.cases (patchLow ((A.cell P).vertex (A.vertex w))) (value ∘ slots)) := by
+  let value (e : E) := Zh4 (side (A.vertex w)) (Zh3 part (A.cell P) e) (Zl2 part f (A.cell P) e)
+  have eq : value ∘ slots = Ze6.read f P.rim ∘ S.slots w := funext (A.slot_color P w)
+  have inj : Function.Injective (Fin.cases (Zc9 ((A.cell P).vertex (A.vertex w))) (value ∘ slots)) := by
     rw [eq,A.vertex_at]
     exact P.distinct w
   have es : Function.Injective slots := by
@@ -8333,21 +8333,21 @@ theorem star (A : PlacedScheme S D side part region k) {f : E → Fin 3} (P : Lo
     simpa only [Fin.cases_succ,Function.comp_apply] using congrArg value he
   exact ⟨⟨slots,exhaust _ slots es (A.incident w),inj⟩⟩
 
-end PlacedScheme
+end Ze3
 
-theorem region_stars_of_schemes {X T : K → Type*} (schemes : ∀ k, StarScheme (X k) (T k) E)
-    (D : Family V E) (side : V → Bool) (part : E → EdgePart) (region : V → Option K)
-    (placed : ∀ k, PlacedScheme (schemes k) D side part region k) (f : E → Fin 3)
-    (paint : ∀ k, Nonempty (LocalPaint (schemes k) f))
+theorem Zw1 {X T : K → Type*} (schemes : ∀ k, Zm8 (X k) (T k) E)
+    (D : Family V E) (side : V → Bool) (part : E → Zb1) (region : V → Option K)
+    (placed : ∀ k, Ze3 (schemes k) D side part region k) (f : E → Fin 3)
+    (paint : ∀ k, Nonempty (Zk7 (schemes k) f))
     (closed : ∀ e, side (D.left e) = side (D.right e) → region (D.left e) = region (D.right e))
-    (exhaust : ∀ v (s : Fin 5 → E), Function.Injective s → (∀ i, FamilyIncident D v (s i)) →
-      ∀ e, FamilyIncident D v e → ∃ i, s i = e) : Nonempty (RegionStars D side part region f) := by
+    (exhaust : ∀ v (s : Fin 5 → E), Function.Injective s → (∀ i, Za0 D v (s i)) →
+      ∀ e, Za0 D v e → ∃ i, s i = e) : Nonempty (Yg4 D side part region f) := by
   let P (k) := Classical.choice (paint k)
   refine ⟨⟨fun k => (placed k).cell (P k),?_,?_⟩⟩
   · intro k e same hk
     obtain ⟨x,hx⟩ := ((placed k).region_iff _).mp hk
     obtain ⟨y,hy⟩ := ((placed k).region_iff _).mp ((closed e same).symm.trans hk)
-    rw [← hx,← hy,PlacedScheme.vertex_at,PlacedScheme.vertex_at]
+    rw [← hx,← hy,Ze3.vertex_at,Ze3.vertex_at]
     exact (P k).proper x y ((placed k).adjacent e x y hx.symm hy.symm)
   · intro k v hv
     obtain ⟨x,rfl⟩ := ((placed k).region_iff _).mp hv
@@ -8367,32 +8367,32 @@ structure FourRow (D : Family V E) (side : V → Bool) (b : Bool) where
   corner : Fin 4 ↪ V
   gap : Fin 3 ↪ E
   side_eq : ∀ j, side (corner j) = b
-  pair : ∀ j, familyPair D (gap j) = s(corner j.castSucc,corner j.succ)
+  pair : ∀ j, Za6 D (gap j) = s(corner j.castSucc,corner j.succ)
 
 namespace FourRow
 variable {side : V → Bool} {b : Bool} (R : FourRow D side b)
 
 theorem incident {j : Fin 4} {k : Fin 3} (h : j = k.castSucc ∨ j = k.succ) :
-    FamilyIncident D (R.corner j) (R.gap k) := by
+    Za0 D (R.corner j) (R.gap k) := by
   apply Sym2.mem_iff.mp
-  change R.corner j ∈ familyPair D (R.gap k)
+  change R.corner j ∈ Za6 D (R.gap k)
   rw [R.pair]; rcases h with rfl|rfl <;> simp
 
-private theorem inside (k : Fin 3) : RawSquare.Internal D side (R.gap k) := by
-  rcases Sym2.eq_iff.mp (R.pair k) with ⟨l,r⟩|⟨l,r⟩ <;> simp [RawSquare.Internal,l,r,R.side_eq]
+private theorem inside (k : Fin 3) : Za4.Zb2 D side (R.gap k) := by
+  rcases Sym2.eq_iff.mp (R.pair k) with ⟨l,r⟩|⟨l,r⟩ <;> simp [Za4.Zb2,l,r,R.side_eq]
 
-theorem adjacent (bd : AtMostTwo (restrictFamily D (RawSquare.Internal D side))) (loop : Loopless D)
-    (e : E) (x y : Fin 4) (l : D.left e = R.corner x) (r : D.right e = R.corner y) : squareRimAdj x y := by
+theorem adjacent (bd : Zc2 (Za7 D (Za4.Zb2 D side))) (loop : Ze1 D)
+    (e : E) (x y : Fin 4) (l : D.left e = R.corner x) (r : D.right e = R.corner y) : Zo9 x y := by
   have xy : x ≠ y := fun h => loop e (l.trans ((congrArg R.corner h).trans r.symm))
-  have ie : RawSquare.Internal D side e := by simp [RawSquare.Internal,l,r,R.side_eq]
-  have middle (a c : Fin 4) (u v : Fin 3) (ne : u ≠ v) (hit : FamilyIncident D (R.corner a) e)
-      (other : FamilyIncident D (R.corner c) e)
+  have ie : Za4.Zb2 D side e := by simp [Za4.Zb2,l,r,R.side_eq]
+  have middle (a c : Fin 4) (u v : Fin 3) (ne : u ≠ v) (hit : Za0 D (R.corner a) e)
+      (other : Za0 D (R.corner c) e)
       (hu : a = u.castSucc ∨ a = u.succ) (hv : a = v.castSucc ∨ a = v.succ) :
       c = u.castSucc ∨ c = u.succ ∨ c = v.castSucc ∨ c = v.succ := by
-    let ku : {e // RawSquare.Internal D side e} := ⟨R.gap u,R.inside u⟩
-    let kv : {e // RawSquare.Internal D side e} := ⟨R.gap v,R.inside v⟩
+    let ku : {e // Za4.Zb2 D side e} := ⟨R.gap u,R.inside u⟩
+    let kv : {e // Za4.Zb2 D side e} := ⟨R.gap v,R.inside v⟩
     have pair (k : Fin 3) (h : e = R.gap k) : c = k.castSucc ∨ c = k.succ := by
-      have f : R.corner c ∈ familyPair D e := Sym2.mem_iff.mpr other
+      have f : R.corner c ∈ Za6 D e := Sym2.mem_iff.mpr other
       rw [h,R.pair] at f
       rcases Sym2.mem_iff.mp f with h|h
       · exact Or.inl (R.corner.injective h)
@@ -8401,12 +8401,12 @@ theorem adjacent (bd : AtMostTwo (restrictFamily D (RawSquare.Internal D side)))
     · rcases pair u (congrArg Subtype.val h) with h|h <;> tauto
     · exact .inr (.inr (pair v (congrArg Subtype.val h)))
     · exact (ne (R.gap.injective (congrArg Subtype.val h))).elim
-  have hx : FamilyIncident D (R.corner x) e := .inl l.symm
-  have hy : FamilyIncident D (R.corner y) e := .inr r.symm
+  have hx : Za0 D (R.corner x) e := .inl l.symm
+  have hy : Za0 D (R.corner y) e := .inr r.symm
   by_contra bad
-  have test : ∀ x y : Fin 4, x ≠ y → ¬squareRimAdj x y →
+  have test : ∀ x y : Fin 4, x ≠ y → ¬Zo9 x y →
       (x=1 ∧ y=3) ∨ (x=3 ∧ y=1) ∨ (x=0 ∧ y=2) ∨ (x=2 ∧ y=0) := by
-    unfold squareRimAdj; decide
+    unfold Zo9; decide
   rcases test x y xy bad with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
   · have z := middle 1 3 0 1 (by decide) hx hy (Or.inr rfl) (Or.inl rfl)
     revert z; decide
@@ -8424,13 +8424,13 @@ variable (A : Atlas D I X K) [Fintype I] [Fintype E] [Fintype X] [Fintype K] [De
 variable {side : V → Bool} (P : A.PartitionColors side)
 
 structure ChartContext (A : Atlas D I X K) {side : V → Bool} (P : A.PartitionColors side) : Prop where
-  loop : Loopless D
-  bound : AtMostTwo (restrictFamily D (RawSquare.Internal D side))
-  regular : ∀ i (v : Fin (A.shape i).vertices), coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
-    oldDegree (A.shape i) v.val = 4
+  loop : Ze1 D
+  bound : Zc2 (Za7 D (Za4.Zb2 D side))
+  regular : ∀ i (v : Fin (A.shape i).vertices), Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
+    Za8 (A.shape i) v.val = 4
   mono : ∀ i (v : Fin (A.shape i).vertices), side (A.places ⟨i,v⟩) = A.pieceSide side i
   crosses : ∀ x, side (A.outside.left x) ≠ side (A.outside.right x)
-  matching : ∀ w, ∃ e, A.part P.exterior P.first P.second e = .matching ∧ FamilyIncident D w e
+  matching : ∀ w, ∃ e, A.part P.exterior P.first P.second e = .matching ∧ Za0 D w e
 
 namespace ChartContext
 variable {A} {P} (C : ChartContext A P)
@@ -8439,7 +8439,7 @@ noncomputable def selected (w : V) : E := (C.matching w).choose
 omit [Fintype I] [Fintype E] [Fintype K] in
 theorem selected_role (w : V) : A.part P.exterior P.first P.second (C.selected w) = .matching := (C.matching w).choose_spec.1
 omit [Fintype I] [Fintype E] [Fintype K] in
-theorem selected_hit (w : V) : FamilyIncident D w (C.selected w) := (C.matching w).choose_spec.2
+theorem selected_hit (w : V) : Za0 D w (C.selected w) := (C.matching w).choose_spec.2
 end ChartContext
 end Atlas
 end Kostochka.FiveRegular.Restoration
@@ -8452,20 +8452,20 @@ namespace Kostochka.FiveRegular.Restoration.Atlas
 open Subdivision Auxiliary
 variable {V E I X K T : Type*} {D : Family V E}
 
-def indexOrientation (n : ℕ) (reverse : Bool) : Fin n ≃ Fin n :=
+def Ze7 (n : ℕ) (reverse : Bool) : Fin n ≃ Fin n :=
   if reverse then Fin.revPerm else Equiv.refl _
 
 def coordinate (A : Atlas D I X K) (i : I) {n : ℕ} (len : (A.shape i).vertices = n)
-    (rev : Bool) : Fin n ≃ Fin (A.shape i).vertices := (indexOrientation n rev).trans (finCongr len.symm)
+    (rev : Bool) : Fin n ≃ Fin (A.shape i).vertices := (Ze7 n rev).trans (finCongr len.symm)
 
 def corners (A : Atlas D I X K) (i : I) {n : ℕ} (len : (A.shape i).vertices = n)
     (rev : Bool) : Fin n ↪ V :=
   (A.coordinate i len rev).toEmbedding.trans ⟨fun j => A.places ⟨i,j⟩,fun _ _ h => eq_of_heq (Sigma.ext_iff.mp (A.places.injective h)).2⟩
 
 theorem corner_vertex (A : Atlas D I X K) (i : I) {n} (len : (A.shape i).vertices = n) (rev : Bool) (j : Fin n) :
-    A.corners i len rev j = A.vertex i ((indexOrientation n rev) j).val := by
-  let t := (indexOrientation n rev) j
-  change A.places ⟨i,Fin.cast len.symm t⟩ = A.places ⟨i,vertexAt (A.shape i) t.val⟩
+    A.corners i len rev j = A.vertex i ((Ze7 n rev) j).val := by
+  let t := (Ze7 n rev) j
+  change A.places ⟨i,Fin.cast len.symm t⟩ = A.places ⟨i,Zb3 (A.shape i) t.val⟩
   congr 2
   apply Fin.ext; exact (Nat.mod_eq_of_lt (len ▸ t.isLt)).symm
 
@@ -8478,10 +8478,10 @@ theorem corners_range (A : Atlas D I X K) (i : I) {n} (len : (A.shape i).vertice
   · rintro ⟨j,rfl⟩; exact ⟨_,rfl⟩
 
 def gaps (A : Atlas D I X K) (i : I) {n : ℕ} (len : (A.shape i).edges = n) (rev : Bool) : Fin n ↪ E :=
-  ((indexOrientation n rev).trans (finCongr len.symm)).toEmbedding.trans
+  ((Ze7 n rev).trans (finCongr len.symm)).toEmbedding.trans
     ⟨A.localLabel i,fun a b h => eq_of_heq (Sigma.ext_iff.mp (A.localLabel_injective (a₁ := ⟨i,a⟩) (a₂ := ⟨i,b⟩) h)).2⟩
 
-structure PathChart (D : Family V E) (side : V → Bool) (part : E → EdgePart) (b : Bool) where
+structure Yc7 (D : Family V E) (side : V → Bool) (part : E → Zb1) (b : Bool) where
   row : FourRow D side b
   low : ∀ j : Fin 3, Spoke (D := D) part b (row.corner j.succ)
   high : ∀ j : Fin 3, Spoke (D := D) part (!b) (row.corner j.castSucc)
@@ -8492,16 +8492,16 @@ structure PathChart (D : Family V E) (side : V → Bool) (part : E → EdgePart)
   lastNe : (last 0).edge ≠ (last 1).edge
   exceptional : ∀ j, part (row.gap j) = .exceptional
 
-namespace PathChart
-variable {side : V → Bool} {part : E → EdgePart} {b : Bool} (H : PathChart D side part b)
+namespace Yc7
+variable {side : V → Bool} {part : E → Zb1} {b : Bool} (H : Yc7 D side part b)
 def lowEdges : Fin 3 ↪ E := ⟨_,H.lowInj⟩
-def patch : OpenException E := .badPath H.lowEdges (fun j => (H.high j).edge) (H.fixed 0).edge (H.fixed 1).edge
-def scheme := badScheme H.lowEdges (fun j => (H.high j).edge) (H.fixed 0).edge (H.fixed 1).edge (fun j => (H.last j).edge)
+def patch : Zc6 E := .badPath H.lowEdges (fun j => (H.high j).edge) (H.fixed 0).edge (H.fixed 1).edge
+def scheme := Ym4 H.lowEdges (fun j => (H.high j).edge) (H.fixed 0).edge (H.fixed 1).edge (fun j => (H.last j).edge)
 
 def place (region : V → Option T) (key : T) (mem : ∀ v, region v = some key ↔ v ∈ Set.range H.row.corner)
-    (bound : AtMostTwo (restrictFamily D (RawSquare.Internal D side))) (loop : Loopless D)
-    (matchAt : V → E) (matchHit : ∀ v, FamilyIncident D v (matchAt v)) (matchPart : ∀ v, part (matchAt v) = .matching) :
-    PlacedScheme H.scheme D side part region key := by
+    (bound : Zc2 (Za7 D (Za4.Zb2 D side))) (loop : Ze1 D)
+    (matchAt : V → E) (matchHit : ∀ v, Za0 D v (matchAt v)) (matchPart : ∀ v, part (matchAt v) = .matching) :
+    Ze3 H.scheme D side part region key := by
   refine ⟨b,H.row.corner,H.row.gap,matchAt ∘ H.row.corner,mem,H.row.side_eq,H.row.adjacent bound loop,?_,?_⟩
   · intro w i
     have lo (j : Fin 3) := (H.low j).incident
@@ -8518,50 +8518,50 @@ def place (region : V → Option T) (key : T) (mem : ∀ v, region v = some key 
       | exact (H.low 0).factor | exact (H.low 1).factor | exact (H.low 2).factor
       | exact (H.high 0).factor | exact (H.high 1).factor | exact (H.high 2).factor
       | exact matchPart _ | exact H.exceptional _
-end PathChart
+end Yc7
 
-structure SquareChart (D : Family V E) (side : V → Bool) (part : E → EdgePart) (b : Bool) where
-  square : RawSquare D side b
+structure Zw2 (D : Family V E) (side : V → Bool) (part : E → Zb1) (b : Bool) where
+  square : Za4 D side b
   low : ∀ j : Fin 4, Spoke (D := D) part b (square.v j)
   high : ∀ j : Fin 4, Spoke (D := D) part (!b) (square.v j)
   lowInj : Function.Injective (fun j => (low j).edge)
   outside : Fin 2 → V
-  outsideHit : ∀ j : Fin 4, FamilyIncident D (outside ⟨j.val % 2,by omega⟩) (low j).edge
+  outsideHit : ∀ j : Fin 4, Za0 D (outside ⟨j.val % 2,by omega⟩) (low j).edge
   outsideSide : ∀ j, side (outside j) ≠ b
   exceptional : ∀ j, part (square.e j) = .exceptional
 
-namespace SquareChart
-variable {side : V → Bool} {part : E → EdgePart} {b : Bool} (Q : SquareChart D side part b)
-def patch : SquareSpokePatch E := ⟨⟨_,Q.lowInj⟩,fun j => (Q.high j).edge⟩
+namespace Zw2
+variable {side : V → Bool} {part : E → Zb1} {b : Bool} (Q : Zw2 D side part b)
+def patch : Zj0 E := ⟨⟨_,Q.lowInj⟩,fun j => (Q.high j).edge⟩
 def row : FourRow D side b where
   corner := Q.square.v
   gap := Fin.castSuccEmb.trans ⟨Q.square.e,Q.square.injective⟩
   side_eq := Q.square.mono
   pair j := by
-    change familyPair D (Q.square.e j.castSucc) = _
+    change Za6 D (Q.square.e j.castSucc) = _
     rw [Q.square.ends]
     congr 2
     exact Fin.ext (Nat.mod_eq_of_lt j.succ.isLt)
 
 def place (region : V → Option T) (key : T) (mem : ∀ v, region v = some key ↔ v ∈ Set.range Q.square.v)
-    (bound : AtMostTwo (restrictFamily D (RawSquare.Internal D side))) (loop : Loopless D)
-    (matchAt : V → E) (matchHit : ∀ v, FamilyIncident D v (matchAt v)) (matchPart : ∀ v, part (matchAt v) = .matching) :
-    PlacedScheme (squareScheme Q.patch) D side part region key := by
+    (bound : Zc2 (Za7 D (Za4.Zb2 D side))) (loop : Ze1 D)
+    (matchAt : V → E) (matchHit : ∀ v, Za0 D v (matchAt v)) (matchPart : ∀ v, part (matchAt v) = .matching) :
+    Ze3 (Ye6 Q.patch) D side part region key := by
   refine ⟨b,Q.square.v,⟨Q.square.e,Q.square.injective⟩,matchAt ∘ Q.square.v,mem,Q.square.mono,Q.row.adjacent bound loop,?_,?_⟩
   · intro w i
     fin_cases i
     · exact (Q.low w).incident
-    · change FamilyIncident D (Q.square.v w) (Q.square.e w)
+    · change Za0 D (Q.square.v w) (Q.square.e w)
       apply (Q.square.incident ..).mpr
       rw [Q.square.ends]; simp
-    · change FamilyIncident D (Q.square.v w) (Q.square.e (w+3))
+    · change Za0 D (Q.square.v w) (Q.square.e (w+3))
       apply (Q.square.incident ..).mpr
       rw [Q.square.ends,show (w+3)+1 = w by omega]; simp
     · exact (Q.high w).incident
     · exact matchHit _
   · intro w i
     fin_cases i <;> first | exact (Q.low w).factor | exact Q.exceptional _ | exact (Q.high w).factor | exact matchPart _
-end SquareChart
+end Zw2
 
 end Kostochka.FiveRegular.Restoration.Atlas
 
@@ -8585,13 +8585,13 @@ def pathRow (i : I) (sh : A.shape i = .badPath) : FourRow D side (A.pieceSide si
   gap := A.pathGap P i sh
   side_eq j := C.mono i _
   pair j := by
-    change familyPair D (A.localLabel i (Fin.cast (by rw [sh]; rfl) (indexOrientation 3 (A.pathFlip P i) j))) = _
+    change Za6 D (A.localLabel i (Fin.cast (by rw [sh]; rfl) (Ze7 3 (A.pathFlip P i) j))) = _
     rw [A.gap_ends,A.corner_vertex,A.corner_vertex]
-    change s(A.vertex i ((indexOrientation 3 (A.pathFlip P i)) j).val,A.vertex i (((indexOrientation 3 (A.pathFlip P i)) j).val+1)) = _
+    change s(A.vertex i ((Ze7 3 (A.pathFlip P i)) j).val,A.vertex i (((Ze7 3 (A.pathFlip P i)) j).val+1)) = _
     cases h : A.pathFlip P i <;> fin_cases j <;> first | rfl | exact Sym2.eq_swap
 
 abbrev degreeAt (b : Bool) (v : V) :=
-  coloredDegree D (fun e => decide (A.part P.exterior P.first P.second e = .factor b)) v true
+  Za1 D (fun e => decide (A.part P.exterior P.first P.second e = .factor b)) v true
 
 theorem path_degrees (i : I) (sh : A.shape i = .badPath) (j : Fin 4) :
     A.degreeAt P (A.pieceSide side i) ((A.pathRow P C i sh).corner j) = (if j = 0 then 2 else 1) ∧
@@ -8608,7 +8608,7 @@ theorem path_degrees (i : I) (sh : A.shape i = .badPath) (j : Fin 4) :
       exact id _ sh _ t
     have h := (A.actualDegrees P.exterior P.first P.second i k (C.regular i k) (P.balanced i k)).2.2 three
     cases b <;> first | exact h | exact h.symm
-  have key : k.val = ((indexOrientation 4 (decide (P.first i = b))) j).val := rfl
+  have key : k.val = ((Ze7 4 (decide (P.first i = b))) j).val := rfl
   by_cases flip : P.first i = b
   · simp only [flip,decide_true] at key
     fin_cases j
@@ -8625,9 +8625,9 @@ theorem path_degrees (i : I) (sh : A.shape i = .badPath) (j : Fin 4) :
     · exact ⟨by simpa [nf] using (ends.2 key).2,by simpa [nf] using (ends.2 key).1⟩
 
 omit [Fintype I] [Fintype K] in
-private theorem hasSpoke (b : Bool) (v : V) (loop : Loopless D) (one : A.degreeAt P b v = 1) :
-    ∃! e, A.part P.exterior P.first P.second e = .factor b ∧ FamilyIncident D v e := by
-  simpa using (unique_iff_degree D loop (fun e => decide (A.part P.exterior P.first P.second e = .factor b)) v).mpr one
+private theorem hasSpoke (b : Bool) (v : V) (loop : Ze1 D) (one : A.degreeAt P b v = 1) :
+    ∃! e, A.part P.exterior P.first P.second e = .factor b ∧ Za0 D v e := by
+  simpa using (Zf2 D loop (fun e => decide (A.part P.exterior P.first P.second e = .factor b)) v).mpr one
 
 noncomputable def single (b : Bool) (v : V) (one : A.degreeAt P b v = 1) :
     Spoke (D := D) (A.part P.exterior P.first P.second) b v :=
@@ -8636,16 +8636,16 @@ noncomputable def single (b : Bool) (v : V) (one : A.degreeAt P b v = 1) :
 
 noncomputable def two (b : Bool) (v : V) (two : A.degreeAt P b v = 2) :
     Fin 2 → Spoke (D := D) (A.part P.exterior P.first P.second) b v :=
-  let h := exist_two_spokes _ b v C.loop two
+  let h := Zw8 _ b v C.loop two
   ![h.choose,h.choose_spec.choose]
 
 omit [Fintype I] [Fintype K] in
 theorem two_distinct (b : Bool) (v : V) (two : A.degreeAt P b v = 2) :
     (A.two P C b v two 0).edge ≠ (A.two P C b v two 1).edge :=
-  (exist_two_spokes _ b v C.loop two).choose_spec.choose_spec
+  (Zw8 _ b v C.loop two).choose_spec.choose_spec
 
 noncomputable def pathChart (i : I) (sh : A.shape i = .badPath) :
-    PathChart D side (A.part P.exterior P.first P.second) (A.pieceSide side i) := by
+    Yc7 D side (A.part P.exterior P.first P.second) (A.pieceSide side i) := by
   let R := A.pathRow P C i sh
   let b := A.pieceSide side i
   have deg := A.path_degrees P C i sh
@@ -8695,12 +8695,12 @@ noncomputable def squareWitness_of_decision (side : V → Bool) (f : X → Bool)
 variable [Fintype I] [Fintype E] [Fintype X] [Fintype K] [DecidableEq V]
 variable {side : V → Bool} (P : A.PartitionColors side) (C : ChartContext A P)
 
-def squareRow (i : I) (sh : A.shape i = .divertedSquare) : RawSquare D side (A.pieceSide side i) :=
+def squareRow (i : I) (sh : A.shape i = .divertedSquare) : Za4 D side (A.pieceSide side i) :=
   A.localSquare side (A.pieceSide side i) i (by rw [sh]; rfl) (by rw [sh]; rfl) (fun j => C.mono i _)
 
 theorem square_degrees (i : I) (sh : A.shape i = .divertedSquare) (j : Fin 4) (b : Bool) :
     A.degreeAt P b ((A.squareRow P C i sh).v j) = 1 := by
-  let k := vertexAt (A.shape i) j.val
+  let k := Zb3 (A.shape i) j.val
   have h : (A.shape i).thirdDegree (P.first i) (P.second i) k.val = 2 := by
     have th (s : Shape) (h : s = .divertedSquare) (v : Fin s.vertices) : s.thirdDegree (P.first i) (P.second i) v.val = 2 := by
       subst s
@@ -8712,15 +8712,15 @@ theorem square_degrees (i : I) (sh : A.shape i = .divertedSquare) (j : Fin 4) (b
 
 noncomputable def squareChart (i : I) (sh : A.shape i = .divertedSquare)
     (w : A.SquareWitness P.exterior (A.pieceSide side i) i) :
-    SquareChart D side (A.part P.exterior P.first P.second) (A.pieceSide side i) := by
+    Zw2 D side (A.part P.exterior P.first P.second) (A.pieceSide side i) := by
   let b := A.pieceSide side i
   let R := A.squareRow P C i sh
   let x (j : Fin 4) := (w.cross j).choose
-  have pair (j : Fin 4) : familyPair D (A.labels (.inl (x j))) = s(R.v j, w.outside ⟨j.val%2,by omega⟩) :=
+  have pair (j : Fin 4) : Za6 D (A.labels (.inl (x j))) = s(R.v j, w.outside ⟨j.val%2,by omega⟩) :=
     (w.cross j).choose_spec.2
-  have hits (j : Fin 4) : FamilyIncident D (R.v j) (A.labels (.inl (x j))) ∧
-      FamilyIncident D (w.outside ⟨j.val%2,by omega⟩) (A.labels (.inl (x j))) := by
-    constructor <;> apply Sym2.mem_iff.mp <;> change _ ∈ familyPair D _ <;> rw [pair] <;> simp
+  have hits (j : Fin 4) : Za0 D (R.v j) (A.labels (.inl (x j))) ∧
+      Za0 D (w.outside ⟨j.val%2,by omega⟩) (A.labels (.inl (x j))) := by
+    constructor <;> apply Sym2.mem_iff.mp <;> change _ ∈ Za6 D _ <;> rw [pair] <;> simp
   let low (j : Fin 4) : Spoke (D := D) (A.part P.exterior P.first P.second) b (R.v j) :=
     ⟨A.labels (.inl (x j)),by rw [A.part_external,(w.cross j).choose_spec.1],(hits j).1⟩
   let high (j : Fin 4) := A.single P C (!b) (R.v j) (A.square_degrees P C i sh j (!b))
@@ -8729,7 +8729,7 @@ noncomputable def squareChart (i : I) (sh : A.shape i = .divertedSquare)
     change A.labels (.inl (x j)) = A.labels (.inl (x k)) at eq
     have hk := (hits k).1
     rw [← eq] at hk
-    exact R.v.injective (crossing_same_end D side (C.crosses (x j)) (hits j).1 hk ((R.mono j).trans (R.mono k).symm))
+    exact R.v.injective (Zh8 D side (C.crosses (x j)) (hits j).1 hk ((R.mono j).trans (R.mono k).symm))
   · intro t
     let j : Fin 4 := t.castLE (by decide)
     have div : (⟨j.val%2,by omega⟩ : Fin 2) = t := Fin.ext (Nat.mod_eq_of_lt t.isLt)
@@ -8754,43 +8754,43 @@ open Subdivision
 
 variable {V E R : Type*}
 
-def OwnsSpoke (D : Family V E) (side : V → Bool) (part : E → EdgePart) (tag : V → R)
+def Zi5 (D : Family V E) (side : V → Bool) (part : E → Zb1) (tag : V → R)
     (r : R) (e : E) : Prop :=
-  ∃ v, tag v = r ∧ FamilyIncident D v e ∧ part e = .factor (side v) ∧
+  ∃ v, tag v = r ∧ Za0 D v e ∧ part e = .factor (side v) ∧
     side (D.left e) ≠ side (D.right e)
 
-theorem ownsSpoke_unique (D : Family V E) (side : V → Bool) (part : E → EdgePart) (tag : V → R)
-    {a b : R} {e : E} (ha : OwnsSpoke D side part tag a e) (hb : OwnsSpoke D side part tag b e) : a = b := by
+theorem Yf6 (D : Family V E) (side : V → Bool) (part : E → Zb1) (tag : V → R)
+    {a b : R} {e : E} (ha : Zi5 D side part tag a e) (hb : Zi5 D side part tag b e) : a = b := by
   obtain ⟨u,hu,eu,pu,cu⟩ := ha
   obtain ⟨v,hv,ev,pv,_⟩ := hb
-  exact hu.symm.trans ((congrArg tag (crossing_same_end D side cu eu ev (EdgePart.factor.inj (pu.symm.trans pv)))).trans hv)
+  exact hu.symm.trans ((congrArg tag (Zh8 D side cu eu ev (Zb1.factor.inj (pu.symm.trans pv)))).trans hv)
 
-theorem disjoint_owned_sets (D : Family V E) (side : V → Bool) (part : E → EdgePart) (tag : V → R)
-    {A B : Set E} {r s : R} (diff : r ≠ s) (a : ∀ e ∈ A, OwnsSpoke D side part tag r e)
-    (b : ∀ e ∈ B, OwnsSpoke D side part tag s e) : Disjoint A B :=
-  Set.disjoint_left.mpr (fun _ he hf => diff (ownsSpoke_unique D side part tag (a _ he) (b _ hf)))
+theorem Zi6 (D : Family V E) (side : V → Bool) (part : E → Zb1) (tag : V → R)
+    {A B : Set E} {r s : R} (diff : r ≠ s) (a : ∀ e ∈ A, Zi5 D side part tag r e)
+    (b : ∀ e ∈ B, Zi5 D side part tag s e) : Disjoint A B :=
+  Set.disjoint_left.mpr (fun _ he hf => diff (Yf6 D side part tag (a _ he) (b _ hf)))
 
-def UpperSpoke (D : Family V E) (side : V → Bool) (part : E → EdgePart) (e : E) : Prop :=
-  ∃ v, FamilyIncident D v e ∧ part e = .factor (!side v) ∧
-    ∀ f, part f = part e → FamilyIncident D v f → e = f
+def Zz5 (D : Family V E) (side : V → Bool) (part : E → Zb1) (e : E) : Prop :=
+  ∃ v, Za0 D v e ∧ part e = .factor (!side v) ∧
+    ∀ f, part f = part e → Za0 D v f → e = f
 
-def DoubledSpoke (D : Family V E) (side : V → Bool) (part : E → EdgePart) (e : E) : Prop :=
-  ∃ u w f, FamilyIncident D u e ∧ FamilyIncident D w e ∧ FamilyIncident D w f ∧
+def Zs9 (D : Family V E) (side : V → Bool) (part : E → Zb1) (e : E) : Prop :=
+  ∃ u w f, Za0 D u e ∧ Za0 D w e ∧ Za0 D w f ∧
     e ≠ f ∧ side u ≠ side w ∧ part e = .factor (side u) ∧ part f = part e
 
-theorem upper_ne_doubled (D : Family V E) (side : V → Bool) (part : E → EdgePart) {e f : E}
-    (hu : UpperSpoke D side part e) (hd : DoubledSpoke D side part f) : e ≠ f := by
+theorem Yf7 (D : Family V E) (side : V → Bool) (part : E → Zb1) {e f : E}
+    (hu : Zz5 D side part e) (hd : Zs9 D side part f) : e ≠ f := by
   rintro rfl
   obtain ⟨v,ve,upper,unique⟩ := hu
   obtain ⟨u,w,g,ue,we,wg,ng,cross,low,same⟩ := hd
   have vu : v ≠ u := by
     intro eq
-    have no := EdgePart.factor.inj (upper.symm.trans low)
+    have no := Zb1.factor.inj (upper.symm.trans low)
     rw [eq] at no
     cases hh : side u <;> simp [hh] at no
   have uw : u ≠ w := fun eq => cross (congrArg side eq)
   have vw : v = w := by
-    unfold FamilyIncident at ve ue we
+    unfold Za0 at ve ue we
     grind
   exact ng (unique _ same (vw ▸ wg))
 
@@ -8805,36 +8805,36 @@ open Subdivision SimpleGraph
 
 variable {V E K J : Type*} [Fintype K] [Fintype J]
 
-theorem patch_from_spoke_geometry (D : Family V E) (side : V → Bool) (part : E → EdgePart)
-    (conflicts : SimpleGraph E) (P : K → OpenException E) (Q : J → SquareSpokePatch E)
+theorem Zt4 (D : Family V E) (side : V → Bool) (part : E → Zb1)
+    (conflicts : SimpleGraph E) (P : K → Zc6 E) (Q : J → Zj0 E)
     (tag : V → Option ((K ⊕ J) × Bool))
     (openValid : ∀ k, (P k).valid conflicts)
     (squareOpposite : ∀ j i e, conflicts.Adj ((Q j).spoke i) e → e = (Q j).spoke (i+2))
     (squareApart : ∀ j, conflicts.Adj ((Q j).upper 0) ((Q j).upper 2) ∧ conflicts.Adj ((Q j).upper 1) ((Q j).upper 3))
-    (openOwn : ∀ k e, e ∈ (P k).spokes → OwnsSpoke D side part tag (some (.inl k,false)) e)
-    (squareOwn : ∀ k e, e ∈ Set.range (Q k).spoke → OwnsSpoke D side part tag (some (.inr k,false)) e)
-    (fixedOwn : ∀ k e, e ∈ (P k).fixed → OwnsSpoke D side part tag (some (.inl k,true)) e)
-    (upper : ∀ k i, UpperSpoke D side part ((Q k).upper i))
-    (doubled : ∀ k i, DoubledSpoke D side part ((Q k).spoke i))
-    (initial : E → Fin 3) (valid : ProperLabels conflicts initial) :
-    ∃ f, ProperLabels conflicts f ∧ (∀ k, (P k).complete f) ∧
-      (∀ j, SquareDone (f ∘ (Q j).upper) (f ∘ (Q j).spoke)) ∧
+    (openOwn : ∀ k e, e ∈ (P k).spokes → Zi5 D side part tag (some (.inl k,false)) e)
+    (squareOwn : ∀ k e, e ∈ Set.range (Q k).spoke → Zi5 D side part tag (some (.inr k,false)) e)
+    (fixedOwn : ∀ k e, e ∈ (P k).fixed → Zi5 D side part tag (some (.inl k,true)) e)
+    (upper : ∀ k i, Zz5 D side part ((Q k).upper i))
+    (doubled : ∀ k i, Zs9 D side part ((Q k).spoke i))
+    (initial : E → Fin 3) (valid : Zb6 conflicts initial) :
+    ∃ f, Zb6 conflicts f ∧ (∀ k, (P k).complete f) ∧
+      (∀ j, Zq3 (f ∘ (Q j).upper) (f ∘ (Q j).spoke)) ∧
       ∀ e, (∀ k, e ∉ (P k).spokes) → (∀ j, e ∉ Set.range (Q j).spoke) → f e = initial e := by
-  refine patch_all conflicts P Q openValid squareOpposite squareApart ?_ ?_ ?_ ?_ ?_ ?_ initial valid
+  refine Yq2 conflicts P Q openValid squareOpposite squareApart ?_ ?_ ?_ ?_ ?_ ?_ initial valid
   · intro i j ne
-    exact disjoint_owned_sets D side part tag (by simpa using ne) (openOwn i) (openOwn j)
+    exact Zi6 D side part tag (by simpa using ne) (openOwn i) (openOwn j)
   · intro i j ne
-    exact disjoint_owned_sets D side part tag (by simpa using ne) (squareOwn i) (squareOwn j)
+    exact Zi6 D side part tag (by simpa using ne) (squareOwn i) (squareOwn j)
   · intro i j
-    exact disjoint_owned_sets D side part tag (by simp) (openOwn i) (squareOwn j)
+    exact Zi6 D side part tag (by simp) (openOwn i) (squareOwn j)
   · intro i j
-    exact disjoint_owned_sets D side part tag (by simp) (fixedOwn i) (openOwn j)
+    exact Zi6 D side part tag (by simp) (fixedOwn i) (openOwn j)
   · intro i j
-    exact disjoint_owned_sets D side part tag (by simp) (fixedOwn i) (squareOwn j)
+    exact Zi6 D side part tag (by simp) (fixedOwn i) (squareOwn j)
   · intro i j
     rw [Set.disjoint_left]
     rintro e ⟨x,rfl⟩ ⟨y,eq⟩
-    exact upper_ne_doubled D side part (upper i x) (doubled j y) eq.symm
+    exact Yf7 D side part (upper i x) (doubled j y) eq.symm
 
 end Kostochka.FiveRegular
 
@@ -8905,7 +8905,7 @@ theorem exists_key (i : I) (h : (A.shape i).exceptionalShape) : ∃ k, A.patchIn
   | _ => simp [eq,Shape.exceptionalShape] at h
 
 theorem region_none_not_exception (f : X → Bool) (p q : I → Bool) {v : V} (h : A.patchRegion v = none) :
-    ¬ ∃ e, A.part f p q e = .exceptional ∧ FamilyIncident D v e := by
+    ¬ ∃ e, A.part f p q e = .exceptional ∧ Za0 D v e := by
   rintro ⟨e,he,hv⟩
   obtain ⟨k,hk⟩ := A.exists_key _ (A.exceptional_of_incidence f p q hv he)
   have eq := (A.patchRegion_eq v k).mpr ((A.inPiece_iff _ _).mpr hk.symm)
@@ -8939,7 +8939,7 @@ theorem shared_exception (f : X → Bool) (p q : I → Bool) (e : E) (he : A.par
   have h : (A.shape i).exceptionalShape := by
     rcases sh with h|⟨n,h⟩|h <;> simp [h,Shape.exceptionalShape]
   obtain ⟨k,hk⟩ := A.exists_key i h
-  have own (v) (hv : FamilyIncident D v (A.localLabel i j)) : A.patchRegion v = some k := by
+  have own (v) (hv : Za0 D v (A.localLabel i j)) : A.patchRegion v = some k := by
     apply (A.patchRegion_eq ..).mpr
     rw [hk]
     rcases (A.localIncident _ _ _).mp hv with h|h <;> exact ⟨_,h⟩
@@ -8955,63 +8955,63 @@ namespace Kostochka.FiveRegular
 open SimpleGraph Subdivision
 variable {V E : Type*}
 
-def factorJoined (D : Family V E) (part : E → EdgePart) (p : Bool → V → V) (b : Bool) (e f : E) : Prop :=
+def Zy8 (D : Family V E) (part : E → Zb1) (p : Bool → V → V) (b : Bool) (e f : E) : Prop :=
   ∃ (a : part e = .factor b) (c : part f = .factor b), e ≠ f ∧
-    FamilyMeet (contracted D (folded (p b)) part b) ⟨e,a⟩ ⟨f,c⟩
+    Zg2 (Zk1 D (folded (p b)) part b) ⟨e,a⟩ ⟨f,c⟩
 
 /- Two factor edges conflict if they must remain different when a local piece is recolored.
 This records both ordinary incidence and conflicts introduced by folding. -/
-def globalConflict (D : Family V E) (part : E → EdgePart) (p : Bool → V → V) : SimpleGraph E where
-  Adj e f := ∃ b, factorJoined D part p b e f
+def Zc5 (D : Family V E) (part : E → Zb1) (p : Bool → V → V) : SimpleGraph E where
+  Adj e f := ∃ b, Zy8 D part p b e f
   symm.symm _ _ := by rintro ⟨b,a,c,n,v,h,g⟩; exact ⟨b,c,a,Ne.symm n,v,g,h⟩
   loopless.irrefl _ := by rintro ⟨_,_,_,ne,_⟩; exact ne rfl
 
-theorem globalConflict_of_join {D : Family V E} {part : E → EdgePart} {p : Bool → V → V}
+theorem Zn6 {D : Family V E} {part : E → Zb1} {p : Bool → V → V}
     {b : Bool} {x y : V} {e f : E} (he : part e = .factor b) (hf : part f = .factor b)
-    (ne : e ≠ f) (ie : FamilyIncident D x e) (jf : FamilyIncident D y f)
-    (eq : folded (p b) x = folded (p b) y) : (globalConflict D part p).Adj e f := by
-  have lift {v g} (h : part g = .factor b) (hit : FamilyIncident D v g) :
-      FamilyIncident (contracted D (folded (p b)) part b) (folded (p b) v) ⟨g,h⟩ :=
+    (ne : e ≠ f) (ie : Za0 D x e) (jf : Za0 D y f)
+    (eq : folded (p b) x = folded (p b) y) : (Zc5 D part p).Adj e f := by
+  have lift {v g} (h : part g = .factor b) (hit : Za0 D v g) :
+      Za0 (Zk1 D (folded (p b)) part b) (folded (p b) v) ⟨g,h⟩ :=
     hit.imp (congrArg (folded (p b))) (congrArg (folded (p b)))
   exact ⟨b,he,hf,ne,folded (p b) x,lift he ie,by rw [eq]; exact lift hf jf⟩
 
-theorem globalConflict_of_meet {D : Family V E} {part : E → EdgePart} {p : Bool → V → V}
+theorem Zi7 {D : Family V E} {part : E → Zb1} {p : Bool → V → V}
     {b : Bool} {e f : E} (he : part e = .factor b) (hf : part f = .factor b)
-    (ne : e ≠ f) (meet : FamilyMeet D e f) : (globalConflict D part p).Adj e f := by
+    (ne : e ≠ f) (meet : Zg2 D e f) : (Zc5 D part p).Adj e f := by
   obtain ⟨v,x,y⟩ := meet
-  exact globalConflict_of_join he hf ne x y rfl
+  exact Zn6 he hf ne x y rfl
 
-theorem globalConflict_of_partner {D : Family V E} {part : E → EdgePart} {p : Bool → V → V}
+theorem Zj9 {D : Family V E} {part : E → Zb1} {p : Bool → V → V}
     {b : Bool} {x y : V} {e f : E} (he : part e = .factor b) (hf : part f = .factor b) (ne : e ≠ f)
-    (ie : FamilyIncident D x e) (jf : FamilyIncident D y f) (hi : Function.Involutive (p b))
-    (sw : p b x = y) : (globalConflict D part p).Adj e f :=
-  globalConflict_of_join he hf ne ie jf ((folded_eq hi x y).mpr (.inr ((congrArg (p b) sw).symm.trans (hi x)).symm))
+    (ie : Za0 D x e) (jf : Za0 D y f) (hi : Function.Involutive (p b))
+    (sw : p b x = y) : (Zc5 D part p).Adj e f :=
+  Zn6 he hf ne ie jf ((Zy7 hi x y).mpr (.inr ((congrArg (p b) sw).symm.trans (hi x)).symm))
 
-theorem globalConflict_sole {D : Family V E} {part : E → EdgePart} {p : Bool → V → V}
-    {b : Bool} {v : V} {e : E} (he : part e = .factor b) (ie : FamilyIncident D v e)
+theorem Zr6 {D : Family V E} {part : E → Zb1} {p : Bool → V → V}
+    {b : Bool} {v : V} {e : E} (he : part e = .factor b) (ie : Za0 D v e)
     (fixed : p b v = v)
-    (one : ∀ k, part k = .factor b → FamilyIncident D v k → k = e)
-    (two : AtMostTwo (foldFamily (factorFamily D part b) (p b))) {f g : E}
-    (ef : (globalConflict D part p).Adj e f) (eg : (globalConflict D part p).Adj e g) : f = g := by
-  have pull {u : E} (a : (globalConflict D part p).Adj e u) :
-      ∃ h : part u = .factor b, (labelConflicts (foldFamily (factorFamily D part b) (p b))).Adj ⟨e,he⟩ ⟨u,h⟩ := by
+    (one : ∀ k, part k = .factor b → Za0 D v k → k = e)
+    (two : Zc2 (Zb8 (Zc4 D part b) (p b))) {f g : E}
+    (ef : (Zc5 D part p).Adj e f) (eg : (Zc5 D part p).Adj e g) : f = g := by
+  have pull {u : E} (a : (Zc5 D part p).Adj e u) :
+      ∃ h : part u = .factor b, (Zm2 (Zb8 (Zc4 D part b) (p b))).Adj ⟨e,he⟩ ⟨u,h⟩ := by
     obtain ⟨d,de,du,n,m⟩ := a
-    obtain rfl := EdgePart.factor.inj (de.symm.trans he)
+    obtain rfl := Zb1.factor.inj (de.symm.trans he)
     exact ⟨du,fun eq => n (congrArg Subtype.val eq),m⟩
   obtain ⟨f',lf⟩ := pull ef
   obtain ⟨g',lg⟩ := pull eg
-  have atv : UniqueAt (factorFamily D part b) v := fun k h ki hi =>
+  have atv : Yc5 (Zc4 D part b) v := fun k h ki hi =>
     Subtype.ext ((one _ k.property ki).trans (one _ h.property hi).symm)
-  exact congrArg Subtype.val (mutable_spoke_unique _ _ two fixed atv (e := ⟨e,he⟩) ie lf lg)
+  exact congrArg Subtype.val (Zz9 _ _ two fixed atv (e := ⟨e,he⟩) ie lf lg)
 
-noncomputable def labeledStageTwo {D : Family V E} {part : E → EdgePart} {p : Bool → V → V}
-    {side : V → Bool} {exc : V → Prop} (c : ∀ b, Nonempty (ContractedPalette D side part exc b (folded (p b)))) :
-    StageTwo D side part exc (factorJoined D part p) :=
-  stageTwoOfContractions (fun b => folded (p b)) (fun b => Classical.choice (c b)) (fun _ _ _ h => h)
+noncomputable def Yh6 {D : Family V E} {part : E → Zb1} {p : Bool → V → V}
+    {side : V → Bool} {exc : V → Prop} (c : ∀ b, Nonempty (Ze9 D side part exc b (folded (p b)))) :
+    Yj6 D side part exc (Zy8 D part p) :=
+  Zw9 (fun b => folded (p b)) (fun b => Classical.choice (c b)) (fun _ _ _ h => h)
 
-theorem stageTwo_global_proper {D : Family V E} {part : E → EdgePart} {p : Bool → V → V}
-    {side : V → Bool} {exc : V → Prop} (P : StageTwo D side part exc (factorJoined D part p)) :
-    ProperLabels (globalConflict D part p) P.edge := by
+theorem Zx6 {D : Family V E} {part : E → Zb1} {p : Bool → V → V}
+    {side : V → Bool} {exc : V → Prop} (P : Yj6 D side part exc (Zy8 D part p)) :
+    Zb6 (Zc5 D part p) P.edge := by
   rintro e f ⟨b,h⟩
   exact P.properSpokes b e f h
 
@@ -9020,12 +9020,12 @@ open Auxiliary
 variable {I X K : Type*} (A : Atlas D I X K) [Fintype E] [Fintype I] [Fintype X] [Fintype K] [DecidableEq V]
 
 theorem folded_bounds {D : Family V E} (A : Atlas D I X K) {side : V → Bool}
-    (C : A.PartitionColors side) (loop : Loopless D)
-    (reg : ∀ i (v : Fin (A.shape i).vertices), coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
-      oldDegree (A.shape i) v.val = 4) (b : Bool) :
-    AtMostTwo (foldFamily (factorFamily D (A.part C.exterior C.first C.second) b) (A.partner side C.first b)) := by
-  apply atMostTwo_foldFamily _ (A.partner_involutive side C.first b)
-  · apply atMostTwo_selected
+    (C : A.PartitionColors side) (loop : Ze1 D)
+    (reg : ∀ i (v : Fin (A.shape i).vertices), Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
+      Za8 (A.shape i) v.val = 4) (b : Bool) :
+    Zc2 (Zb8 (Zc4 D (A.part C.exterior C.first C.second) b) (A.partner side C.first b)) := by
+  apply Zp7 _ (A.partner_involutive side C.first b)
+  · apply Zs8
     intro v
     have h := A.factor_constraints C reg v
     cases b
@@ -9047,27 +9047,27 @@ variable [Fintype I] [Fintype X] [Fintype E] [Fintype K] [DecidableEq V]
 variable {side : V → Bool} (P : A.PartitionColors side) (C : ChartContext A P)
 
 abbrev finalPart := A.part P.exterior P.first P.second
-abbrev conflicts := globalConflict D (A.finalPart P) (A.partner side P.first)
+abbrev conflicts := Zc5 D (A.finalPart P) (A.partner side P.first)
 
 include C
 
 omit [Fintype I] [Fintype K] in
 theorem spoke_unique_at {v : V} {b : Bool} (s : Spoke (D := D) (A.finalPart P) b v) (deg : A.degreeAt P b v = 1)
-    (k : E) (h : A.finalPart P k = .factor b) (hit : FamilyIncident D v k) : k = s.edge := by
-  have one : ∃! e, A.finalPart P e = .factor b ∧ FamilyIncident D v e := by
-    simpa using (unique_iff_degree D C.loop (fun e => decide (A.finalPart P e = .factor b)) v).mpr deg
+    (k : E) (h : A.finalPart P k = .factor b) (hit : Za0 D v k) : k = s.edge := by
+  have one : ∃! e, A.finalPart P e = .factor b ∧ Za0 D v e := by
+    simpa using (Zf2 D C.loop (fun e => decide (A.finalPart P e = .factor b)) v).mpr deg
   exact one.unique ⟨h,hit⟩ ⟨s.factor,s.incident⟩
 
 theorem spoke_sole_at {v : V} {b : Bool} (s : Spoke (D := D) (A.finalPart P) b v) (same : side v = b)
     (deg : A.degreeAt P b v = 1) {f g : E} (hf : (A.conflicts P).Adj s.edge f) (hg : (A.conflicts P).Adj s.edge g) : f = g :=
-  globalConflict_sole s.factor s.incident (A.partner_fixed side P.first b C.mono same) (A.spoke_unique_at P C s deg)
+  Zr6 s.factor s.incident (A.partner_fixed side P.first b C.mono same) (A.spoke_unique_at P C s deg)
     (A.folded_bounds P C.loop C.regular b) hf hg
 
 omit [Fintype I] [Fintype E] [Fintype K] in
 theorem spoke_owns {R : Type*} {i : I} (exc : (A.shape i).exceptionalShape) {v : V} (inside : A.InPiece i v)
     {b : Bool} (s : Spoke (D := D) (A.finalPart P) b v) (sv : side v = b) (tag : V → R) (r : R) (hr : tag v = r) :
-    OwnsSpoke D side (A.finalPart P) tag r s.edge := by
-  refine ⟨v,hr,s.incident,s.factor.trans (congrArg EdgePart.factor sv.symm),?_⟩
+    Zi5 D side (A.finalPart P) tag r s.edge := by
+  refine ⟨v,hr,s.incident,s.factor.trans (congrArg Zb1.factor sv.symm),?_⟩
   rcases inside with ⟨k,rfl⟩
   obtain ⟨t,ht,_⟩ := A.exceptional_spoke_is_external _ _ _ exc s.factor s.incident
   exact ht ▸ C.crosses t
@@ -9083,7 +9083,7 @@ theorem spoke_separate {i : I} (exc : (A.shape i).exceptionalShape) {v w : V} (i
   have c := t.incident
   rw [← eq,hx] at c
   rw [hx] at a
-  exact ne (crossing_same_end D side (C.crosses x) a c same)
+  exact ne (Zh8 D side (C.crosses x) a c same)
 
 theorem pathChart_range (k : A.BadKey) (v : V) : A.InPiece k.val v ↔ v ∈ Set.range (A.pathChart P C k k.property).row.corner :=
   A.corners_range _ _ _ _
@@ -9095,8 +9095,8 @@ theorem pathChart_first (k : A.BadKey) : (A.pathChart P C k k.property).row.corn
   cases h : P.first k <;> cases t : A.pieceSide side k <;> rfl
 
 omit C in
-private theorem path_move {s : Shape} (sh : s = .badPath) (f b : Bool) (j : Fin 4) :
-    let c := (indexOrientation 4 (decide (f = b))).trans (finCongr (show 4 = s.vertices by rw [sh]; rfl))
+private theorem Yq8 {s : Shape} (sh : s = .badPath) (f b : Bool) (j : Fin 4) :
+    let c := (Ze7 4 (decide (f = b))).trans (finCongr (show 4 = s.vertices by rw [sh]; rfl))
     j = 0 → s.partnerCoordinate f (!b) (c j) = c 2 := by
   subst s; intro c h; subst j; cases f <;> cases b <;> decide
 
@@ -9106,7 +9106,7 @@ theorem pathChart_partner (k : A.BadKey) :
   dsimp only
   change A.partner side P.first _ (A.places ⟨k,A.pathCoord P k k.property 0⟩) = A.places ⟨k,A.pathCoord P k k.property 2⟩
   rw [A.partner_at,if_neg (show A.pieceSide side k ≠ !(A.pieceSide side k) by cases A.pieceSide side k <;> decide)]
-  exact congrArg (fun j => A.places ⟨k.val,j⟩) (path_move k.property (P.first k) (A.pieceSide side k) 0 rfl)
+  exact congrArg (fun j => A.places ⟨k.val,j⟩) (Yq8 k.property (P.first k) (A.pieceSide side k) 0 rfl)
 
 theorem path_valid (k : A.BadKey) : (A.pathChart P C k k.property).patch.valid (A.conflicts P) := by
   let H := A.pathChart P C k k.property
@@ -9118,23 +9118,23 @@ theorem path_valid (k : A.BadKey) : (A.pathChart P C k k.property).patch.valid (
       simpa using (A.path_degrees P C k k.property j.succ).1) ef eg
   · have ne : (H.high 0).edge ≠ (H.high 2).edge := A.spoke_separate P C (i := k.val) (by simp [k.property,Shape.exceptionalShape])
       ⟨_,rfl⟩ (H.high 0) (H.high 2) ((H.row.side_eq _).trans (H.row.side_eq _).symm) (H.row.corner.injective.ne (by decide))
-    exact globalConflict_of_partner (H.high 0).factor (H.high 2).factor ne (H.high 0).incident (H.high 2).incident
+    exact Zj9 (H.high 0).factor (H.high 2).factor ne (H.high 0).incident (H.high 2).incident
       (A.partner_involutive _ _ _) (A.pathChart_partner P C k)
 
 theorem path_fixed_conflict (k : A.BadKey) :
     let H := A.pathChart P C k k.property
     (A.conflicts P).Adj (H.fixed 0).edge (H.fixed 1).edge := by
   let H := A.pathChart P C k k.property
-  exact globalConflict_of_meet (H.fixed 0).factor (H.fixed 1).factor H.fixedNe ⟨_,(H.fixed 0).incident,(H.fixed 1).incident⟩
+  exact Zi7 (H.fixed 0).factor (H.fixed 1).factor H.fixedNe ⟨_,(H.fixed 0).incident,(H.fixed 1).incident⟩
 
 theorem path_last_conflict (k : A.BadKey) :
     let H := A.pathChart P C k k.property
     (A.conflicts P).Adj (H.last 0).edge (H.last 1).edge := by
   let H := A.pathChart P C k k.property
-  exact globalConflict_of_meet (H.last 0).factor (H.last 1).factor H.lastNe ⟨_,(H.last 0).incident,(H.last 1).incident⟩
+  exact Zi7 (H.last 0).factor (H.last 1).factor H.lastNe ⟨_,(H.last 0).incident,(H.last 1).incident⟩
 
 theorem path_mutable_owner (k : A.BadKey) (e : E) (he : e ∈ (A.pathChart P C k k.property).patch.spokes) :
-    OwnsSpoke D side (A.finalPart P) (A.patchTag side P.first) (some (.inl (.inr k),false)) e := by
+    Zi5 D side (A.finalPart P) (A.patchTag side P.first) (some (.inl (.inr k),false)) e := by
   let H := A.pathChart P C k k.property
   obtain ⟨j,rfl⟩ := he
   have inside : A.InPiece k.val (H.row.corner j.succ) := ⟨_,rfl⟩
@@ -9144,7 +9144,7 @@ theorem path_mutable_owner (k : A.BadKey) (e : E) (he : e ∈ (A.pathChart P C k
     (by simpa [nf] using A.tag_bad side P.first k inside)
 
 theorem path_fixed_owner (k : A.BadKey) (e : E) (he : e ∈ (A.pathChart P C k k.property).patch.fixed) :
-    OwnsSpoke D side (A.finalPart P) (A.patchTag side P.first) (some (.inl (.inr k),true)) e := by
+    Zi5 D side (A.finalPart P) (A.patchTag side P.first) (some (.inl (.inr k),true)) e := by
   let H := A.pathChart P C k k.property
   have inside : A.InPiece k.val (H.row.corner 0) := ⟨_,rfl⟩
   have fix (j : Fin 2) := A.spoke_owns P C (by simp [k.property,Shape.exceptionalShape]) inside (H.fixed j)
@@ -9175,51 +9175,51 @@ theorem square_range (v : V) : A.InPiece k.val v ↔ v ∈ Set.range (Q A P C k 
   · rintro ⟨j,rfl⟩
     have len : (A.shape k.val).vertices = 4 := by rw [k.property]; rfl
     refine ⟨Fin.cast len j,?_⟩
-    change A.places ⟨k.val,vertexAt (A.shape k.val) j.val⟩ = _
+    change A.places ⟨k.val,Zb3 (A.shape k.val) j.val⟩ = _
     congr 2; apply Fin.ext; exact Nat.mod_eq_of_lt j.isLt
   · rintro ⟨j,rfl⟩; exact ⟨_,rfl⟩
 
 theorem square_mutable_owner (e : E) (he : e ∈ Set.range (Q A P C k W).patch.spoke) :
-    OwnsSpoke D side (A.finalPart P) (A.patchTag side P.first) (some (.inr k,false)) e := by
+    Zi5 D side (A.finalPart P) (A.patchTag side P.first) (some (.inr k,false)) e := by
   let S := Q A P C k W
   obtain ⟨j,rfl⟩ := he
   have inside : A.InPiece k.val (S.square.v j) := ⟨_,rfl⟩
   exact A.spoke_owns P C (by simp [k.property,Shape.exceptionalShape]) inside (S.low j) (S.square.mono j) _ _
     (A.tag_square side P.first k inside)
 
-theorem square_upper (j : Fin 4) : UpperSpoke D side (A.finalPart P) ((Q A P C k W).patch.upper j) := by
+theorem square_upper (j : Fin 4) : Zz5 D side (A.finalPart P) ((Q A P C k W).patch.upper j) := by
   let S := Q A P C k W
-  refine ⟨S.square.v j,(S.high j).incident,(S.high j).factor.trans (congrArg (EdgePart.factor ∘ Bool.not) (S.square.mono j).symm),?_⟩
+  refine ⟨S.square.v j,(S.high j).incident,(S.high j).factor.trans (congrArg (Zb1.factor ∘ Bool.not) (S.square.mono j).symm),?_⟩
   intro e hp inc
   exact (A.spoke_unique_at P C (S.high j) (A.square_degrees P C k k.property j _) e
     (hp.trans (S.high j).factor) inc).symm
 
 private theorem oppositeHit (j : Fin 4) (S := Q A P C k W) :
-    FamilyIncident D (S.outside ⟨j.val%2,by omega⟩) (S.low (j+2)).edge := by
+    Za0 D (S.outside ⟨j.val%2,by omega⟩) (S.low (j+2)).edge := by
   have num : (⟨(j+2 : Fin 4).val%2,by omega⟩ : Fin 2) = ⟨j.val%2,by omega⟩ := by fin_cases j <;> rfl
   rw [← num]
   exact S.outsideHit (j+2)
 
-theorem square_doubled (j : Fin 4) : DoubledSpoke D side (A.finalPart P) ((Q A P C k W).patch.spoke j) := by
+theorem square_doubled (j : Fin 4) : Zs9 D side (A.finalPart P) ((Q A P C k W).patch.spoke j) := by
   let S := Q A P C k W
   refine ⟨S.square.v j,S.outside ⟨j.val%2,by omega⟩,(S.low (j+2)).edge,(S.low j).incident,S.outsideHit j,
     A.oppositeHit P C k W j (S := S),?_,?_,?_,?_⟩
   · exact S.lowInj.ne (by omega : j ≠ j+2)
   · rw [S.square.mono]
     exact (S.outsideSide _).symm
-  · exact (S.low j).factor.trans (congrArg EdgePart.factor (S.square.mono j).symm)
+  · exact (S.low j).factor.trans (congrArg Zb1.factor (S.square.mono j).symm)
   · exact (S.low (j+2)).factor.trans (S.low j).factor.symm
 
 theorem square_opposite (j : Fin 4) (e : E) (he : (A.conflicts P).Adj ((Q A P C k W).patch.spoke j) e) :
     e = (Q A P C k W).patch.spoke (j+2) := by
   let S := Q A P C k W
   have conflict : (A.conflicts P).Adj (S.low j).edge (S.low (j+2)).edge :=
-    globalConflict_of_meet (S.low j).factor (S.low (j+2)).factor (S.lowInj.ne (by omega : j ≠ j+2))
+    Zi7 (S.low j).factor (S.low (j+2)).factor (S.lowInj.ne (by omega : j ≠ j+2))
       ⟨_,S.outsideHit j,A.oppositeHit P C k W j (S := S)⟩
   exact A.spoke_sole_at P C (S.low j) (S.square.mono j) (A.square_degrees P C k k.property j _) he conflict
 
-private theorem square_swap {s : Shape} (sh : s = .divertedSquare) (first b : Bool) (j : Fin 4) :
-    s.partnerCoordinate first (!b) (vertexAt s j.val) = vertexAt s (j+2 : Fin 4).val := by
+private theorem Yo0 {s : Shape} (sh : s = .divertedSquare) (first b : Bool) (j : Fin 4) :
+    s.partnerCoordinate first (!b) (Zb3 s j.val) = Zb3 s (j+2 : Fin 4).val := by
   subst s; fin_cases j <;> rfl
 
 theorem square_apart :
@@ -9228,13 +9228,13 @@ theorem square_apart :
   let S := Q A P C k W
   let b := A.pieceSide side k
   have move (j : Fin 4) : A.partner side P.first (!b) (S.square.v j) = S.square.v (j+2) := by
-    change A.partner side P.first (!b) (A.places ⟨k.val,vertexAt (A.shape k) j.val⟩) = A.places ⟨k.val,vertexAt (A.shape k) (j+2 : Fin 4).val⟩
+    change A.partner side P.first (!b) (A.places ⟨k.val,Zb3 (A.shape k) j.val⟩) = A.places ⟨k.val,Zb3 (A.shape k) (j+2 : Fin 4).val⟩
     rw [A.partner_at,if_neg (show A.pieceSide side k ≠ !b by change b ≠ !b; cases b <;> decide)]
-    exact congrArg (fun r => A.places ⟨k.val,r⟩) (square_swap k.property (P.first k) b j)
+    exact congrArg (fun r => A.places ⟨k.val,r⟩) (Yo0 k.property (P.first k) b j)
   have pair (j : Fin 4) : (A.conflicts P).Adj (S.high j).edge (S.high (j+2)).edge := by
     have ne := A.spoke_separate P C (i := k.val) (by simp [k.property,Shape.exceptionalShape]) ⟨_,rfl⟩
       (S.high j) (S.high (j+2)) ((S.square.mono j).trans (S.square.mono _).symm) (S.square.v.injective.ne (by omega : j ≠ j+2))
-    exact globalConflict_of_partner (S.high j).factor (S.high (j+2)).factor ne (S.high j).incident (S.high (j+2)).incident
+    exact Zj9 (S.high j).factor (S.high (j+2)).factor ne (S.high j).incident (S.high (j+2)).incident
       (A.partner_involutive _ _ _) (move j)
   exact ⟨pair 0,pair 1⟩
 
@@ -9244,10 +9244,10 @@ end
 
 section 
 
-namespace MultFive.Multi.PieceDecomposition
+namespace MultFive.Multi.Za3
 open Finset SimpleGraph Kostochka.FiveRegular Subdivision Restoration Auxiliary
 variable {V : Type*} [Fintype V] [DecidableEq V] {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
-variable (D : PieceDecomposition m M side) (L : D.LabelCoverage) (P : (D.physical L).PartitionColors side)
+variable (D : Za3 m M side) (L : D.LabelCoverage) (P : (D.physical L).PartitionColors side)
 
 theorem final_chartContext (d : D.Index → Bool) (reg : ∀ w, m.degree w = 5) (hm : M.IsPerfectMatching)
     (bound : ∀ v, m.insideDegree side v ≤ 2) :
@@ -9256,13 +9256,13 @@ theorem final_chartContext (d : D.Index → Bool) (reg : ∀ w, m.degree w = 5) 
   let F := A.afterSquareDecision d
   refine ⟨m.family_loopless,m.internal_atMostTwo side bound,D.final_regular L d reg hm,?_,?_,?_⟩
   · intro i v
-    exact (D.final_monochromatic L d i v).trans (D.final_monochromatic L d i (vertexAt (F.shape i) 0)).symm
+    exact (D.final_monochromatic L d i v).trans (D.final_monochromatic L d i (Zb3 (F.shape i) 0)).symm
   · intro x
-    exact exterior_crosses x
+    exact Zw7 x
   · intro w
-    have old (u : V) : ∃! e, F.oldMatching e = true ∧ FamilyIncident m.family u e := by
+    have old (u : V) : ∃! e, F.oldMatching e = true ∧ Za0 m.family u e := by
       simp only [F,A,Atlas.afterSquare_old]
-      exact (Atlas.unique_iff_degree _ m.family_loopless _ _).mpr (D.physical_matchDegree L hm u)
+      exact (Atlas.Zf2 _ m.family_loopless _ _).mpr (D.physical_matchDegree L hm u)
     exact (F.perfectMatching _ _ _ m.family_loopless old w).exists
 
 noncomputable def final_squareWitness
@@ -9271,10 +9271,10 @@ noncomputable def final_squareWitness
     F.SquareWitness P.exterior (F.pieceSide side k.val) k.val := by
   let A := D.physical L
   let d := A.squareDecision P.exterior side
-  have fresh (z : ResidualPiece m M side) : z.baseShape ≠ .divertedSquare := by
+  have fresh (z : Za2 m M side) : z.baseShape ≠ .divertedSquare := by
     cases z with
-    | badPath _ flag | badOddCycle _ flag => cases flag <;> simp [ResidualPiece.baseShape]
-    | _ => simp [ResidualPiece.baseShape]
+    | badPath _ flag | badOddCycle _ flag => cases flag <;> simp [Za2.baseShape]
+    | _ => simp [Za2.baseShape]
   have test : d k.val = true := by
     have h := k.property
     change ((D.raw k.val).baseShape).afterSquare (d k.val) = .divertedSquare at h
@@ -9287,7 +9287,7 @@ noncomputable def final_squareWitness
   rw [color]
   exact A.squareWitness_of_decision side P.exterior k.val test
 
-end MultFive.Multi.PieceDecomposition
+end MultFive.Multi.Za3
 
 end
 
@@ -9302,7 +9302,7 @@ private def forward {n : ℕ} (positive : 0 < n) (j : Fin n) : Fin n :=
 private def back {n : ℕ} (positive : 0 < n) (j : Fin n) : Fin n :=
   if j.val = 0 then ⟨n-1,by omega⟩ else ⟨j.val-1,by have h := j.isLt; omega⟩
 
-private theorem forward_back {n : ℕ} (positive : 0 < n) (j : Fin n) :
+private theorem Ym7 {n : ℕ} (positive : 0 < n) (j : Fin n) :
     forward positive (back positive j) = j := by
   apply Fin.ext
   have h := j.isLt
@@ -9313,7 +9313,7 @@ private theorem forward_back {n : ℕ} (positive : 0 < n) (j : Fin n) :
   rw [fv,bv]
   split_ifs <;> omega
 
-private theorem separate_next {n : ℕ} (n3 : 3 ≤ n) (j : Fin n) :
+private theorem Yc8 {n : ℕ} (n3 : 3 ≤ n) (j : Fin n) :
     forward (by omega) j ≠ back (by omega) j := by
   intro eq
   have h := j.isLt
@@ -9325,25 +9325,25 @@ namespace Atlas
 variable {V E I X K : Type*} {D : Family V E} (A : Atlas D I X K)
 
 private theorem at_pos (i : I) (v : Fin (A.shape i).vertices) : A.vertex i v.val = A.places ⟨i,v⟩ := by
-  have eq : vertexAt (A.shape i) v.val = v := Fin.ext (Nat.mod_eq_of_lt v.isLt)
+  have eq : Zb3 (A.shape i) v.val = v := Fin.ext (Nat.mod_eq_of_lt v.isLt)
   exact congrArg (fun u => A.places ⟨i,u⟩) eq
 
 private theorem rim_label (i : I) (exc : (A.shape i).exceptionalShape)
-    (closePath : A.shape i = .badPath → ∃ e, familyPair D e = s(A.vertex i 0,A.vertex i 3))
+    (closePath : A.shape i = .badPath → ∃ e, Za6 D e = s(A.vertex i 0,A.vertex i 3))
     (v : Fin (A.shape i).vertices) :
-    ∃ e, familyPair D e = s(A.places ⟨i,v⟩,A.places ⟨i,forward (A.shape i).vertices_pos v⟩) := by
-  have wrap : vertexAt (A.shape i) (v.val+1) = forward (A.shape i).vertices_pos v := by
+    ∃ e, Za6 D e = s(A.places ⟨i,v⟩,A.places ⟨i,forward (A.shape i).vertices_pos v⟩) := by
+  have wrap : Zb3 (A.shape i) (v.val+1) = forward (A.shape i).vertices_pos v := by
     apply Fin.ext
     have h := v.isLt
     by_cases lt : v.val+1 < (A.shape i).vertices
-    · simp [vertexAt,forward,lt,Nat.mod_eq_of_lt]
+    · simp [Zb3,forward,lt,Nat.mod_eq_of_lt]
     · have eq : v.val+1 = (A.shape i).vertices := by omega
-      simp [vertexAt,forward,eq]
+      simp [Zb3,forward,eq]
   by_cases valid : v.val < (A.shape i).edges
   · let r : Fin (A.shape i).edges := ⟨v.val,valid⟩
     refine ⟨A.localLabel i r,?_⟩
     rw [A.gap_ends]
-    change s(A.vertex i v.val,A.places ⟨i,vertexAt (A.shape i) (v.val+1)⟩) = _
+    change s(A.vertex i v.val,A.places ⟨i,Zb3 (A.shape i) (v.val+1)⟩) = _
     rw [A.at_pos,wrap]
   have shape : A.shape i = .badPath := by
     have h := v.isLt
@@ -9363,11 +9363,11 @@ private theorem rim_label (i : I) (exc : (A.shape i).exceptionalShape)
 
 theorem patch_closed (side : V → Bool) (mono : ∀ i (v : Fin (A.shape i).vertices),
     side (A.places ⟨i,v⟩) = A.pieceSide side i)
-    (bound : AtMostTwo (restrictFamily D (RawSquare.Internal D side)))
-    (closePath : ∀ i, A.shape i = .badPath → ∃ e, familyPair D e = s(A.vertex i 0,A.vertex i 3))
+    (bound : Zc2 (Za7 D (Za4.Zb2 D side)))
+    (closePath : ∀ i, A.shape i = .badPath → ∃ e, Za6 D e = s(A.vertex i 0,A.vertex i 3))
     (e : E) (same : side (D.left e) = side (D.right e)) :
     A.patchRegion (D.left e) = A.patchRegion (D.right e) := by
-  have both (k : A.PatchKey) {w : V} (inc : FamilyIncident D w e) (hk : A.patchRegion w = some k) :
+  have both (k : A.PatchKey) {w : V} (inc : Za0 D w e) (hk : A.patchRegion w = some k) :
       A.patchRegion (D.left e) = some k ∧ A.patchRegion (D.right e) = some k := by
     let i := A.patchIndex k
     let sh := A.shape i
@@ -9379,28 +9379,28 @@ theorem patch_closed (side : V → Bool) (mono : ∀ i (v : Fin (A.shape i).vert
     let next := forward sh.vertices_pos j
     obtain ⟨f,hf⟩ := A.rim_label i shp (closePath i) j
     obtain ⟨g,hg⟩ := A.rim_label i shp (closePath i) prev
-    rw [show forward sh.vertices_pos prev = j from forward_back _ _] at hg
+    rw [show forward sh.vertices_pos prev = j from Ym7 _ _] at hg
     have differ : f ≠ g := by
       intro eq
       have pairs := hf.symm.trans (eq ▸ hg)
       rcases Sym2.eq_iff.mp pairs with h|h
       · have a := pos.injective h.1
         have b := pos.injective h.2
-        exact separate_next n3 j (b.trans a)
-      · exact separate_next n3 j (pos.injective h.2)
-    have endData (a c : Fin sh.vertices) (x : E) (p : familyPair D x = s(pos a,pos c)) :
-        RawSquare.Internal D side x ∧ FamilyIncident D (pos a) x ∧ FamilyIncident D (pos c) x ∧
+        exact Yc8 n3 j (b.trans a)
+      · exact Yc8 n3 j (pos.injective h.2)
+    have endData (a c : Fin sh.vertices) (x : E) (p : Za6 D x = s(pos a,pos c)) :
+        Za4.Zb2 D side x ∧ Za0 D (pos a) x ∧ Za0 D (pos c) x ∧
         A.patchRegion (D.left x) = some k ∧ A.patchRegion (D.right x) = some k := by
       have ra := (A.patchRegion_eq _ k).mpr (show A.InPiece i (pos a) from ⟨a,rfl⟩)
       have rc := (A.patchRegion_eq _ k).mpr (show A.InPiece i (pos c) from ⟨c,rfl⟩)
       have sc : side (pos a) = side (pos c) := (mono i a).trans (mono i c).symm
       rcases Sym2.eq_iff.mp p with ⟨l,r⟩|⟨l,r⟩ <;>
-        simp [RawSquare.Internal,FamilyIncident,l,r,ra,rc,sc]
+        simp [Za4.Zb2,Za0,l,r,ra,rc,sc]
     have fInfo := endData j next f hf
     have gInfo := endData prev j g hg
-    let ce : {x // RawSquare.Internal D side x} := ⟨e,same⟩
-    let cf : {x // RawSquare.Internal D side x} := ⟨f,fInfo.1⟩
-    let cg : {x // RawSquare.Internal D side x} := ⟨g,gInfo.1⟩
+    let ce : {x // Za4.Zb2 D side x} := ⟨e,same⟩
+    let cf : {x // Za4.Zb2 D side x} := ⟨f,fInfo.1⟩
+    let cg : {x // Za4.Zb2 D side x} := ⟨g,gInfo.1⟩
     rcases bound (pos j) ce cf cg inc fInfo.2.1 gInfo.2.2.1 with h|h|h
     · exact (show e = f from congrArg Subtype.val h) ▸ fInfo.2.2.2
     · exact (show e = g from congrArg Subtype.val h) ▸ gInfo.2.2.2
@@ -9423,39 +9423,39 @@ namespace Kostochka.FiveRegular
 open SimpleGraph Subdivision Finset Four.PathCover
 variable {V E : Type*} [Fintype E]
 
-noncomputable def incidentSet (D : Family V E) (v : V) : Finset E := by
+noncomputable def Zo1 (D : Family V E) (v : V) : Finset E := by
   classical
-  exact univ.filter (FamilyIncident D v)
+  exact univ.filter (Za0 D v)
 
-theorem incidentSet_mem (D : Family V E) (v : V) (e : E) :
-    e ∈ incidentSet D v ↔ FamilyIncident D v e := by classical simp [incidentSet]
+theorem Zr7 (D : Family V E) (v : V) (e : E) :
+    e ∈ Zo1 D v ↔ Za0 D v e := by classical simp [Zo1]
 
-theorem covers_of_five (D : Family V E) (v : V) (bound : (incidentSet D v).card ≤ 5)
-    (s : Fin 5 → E) (inj : Function.Injective s) (hits : ∀ i, FamilyIncident D v (s i))
-    (e : E) (h : FamilyIncident D v e) : ∃ i, s i = e := by
+theorem Yi7 (D : Family V E) (v : V) (bound : (Zo1 D v).card ≤ 5)
+    (s : Fin 5 → E) (inj : Function.Injective s) (hits : ∀ i, Za0 D v (s i))
+    (e : E) (h : Za0 D v e) : ∃ i, s i = e := by
   classical
-  have eq : univ.image s = incidentSet D v := by
+  have eq : univ.image s = Zo1 D v := by
     apply eq_of_subset_of_card_le
     · intro x hx
       obtain ⟨i,_,rfl⟩ := mem_image.mp hx
-      exact (incidentSet_mem _ _ _).mpr (hits i)
+      exact (Zr7 _ _ _).mpr (hits i)
     · simpa [card_image_of_injective _ inj] using bound
-  have mem : e ∈ univ.image s := eq ▸ (incidentSet_mem _ _ _).mpr h
+  have mem : e ∈ univ.image s := eq ▸ (Zr7 _ _ _).mpr h
   simpa using mem
 
-theorem incidentSet_le_degree [DecidableEq V] (D : Family V E) (v : V) :
-    (incidentSet D v).card ≤ coloredDegree D (fun _ => true) v true := by
+theorem Zy9 [DecidableEq V] (D : Family V E) (v : V) :
+    (Zo1 D v).card ≤ Za1 D (fun _ => true) v true := by
   classical
-  have cover : incidentSet D v ⊆ (univ.filter fun e => v = D.left e) ∪ (univ.filter fun e => v = D.right e) := by
+  have cover : Zo1 D v ⊆ (univ.filter fun e => v = D.left e) ∪ (univ.filter fun e => v = D.right e) := by
     intro e he
-    simpa only [mem_union,mem_filter,mem_univ,true_and,FamilyIncident] using (incidentSet_mem _ _ _).mp he
-  exact (card_le_card cover).trans ((card_union_le _ _).trans (by simp [coloredDegree]))
+    simpa only [mem_union,mem_filter,mem_univ,true_and,Za0] using (Zr7 _ _ _).mp he
+  exact (card_le_card cover).trans ((card_union_le _ _).trans (by simp [Za1]))
 
-theorem covers_of_regular_degree [DecidableEq V] (D : Family V E)
-    (reg : ∀ v, coloredDegree D (fun _ => true) v true ≤ 5) (v : V) (s : Fin 5 → E)
-    (inj : Function.Injective s) (hits : ∀ i, FamilyIncident D v (s i)) (e : E)
-    (h : FamilyIncident D v e) : ∃ i, s i = e :=
-  covers_of_five D v ((incidentSet_le_degree D v).trans (reg v)) s inj hits e h
+theorem Zu9 [DecidableEq V] (D : Family V E)
+    (reg : ∀ v, Za1 D (fun _ => true) v true ≤ 5) (v : V) (s : Fin 5 → E)
+    (inj : Function.Injective s) (hits : ∀ i, Za0 D v (s i)) (e : E)
+    (h : Za0 D v e) : ∃ i, s i = e :=
+  Yi7 D v ((Zy9 D v).trans (reg v)) s inj hits e h
 
 end Kostochka.FiveRegular
 
@@ -9468,75 +9468,75 @@ open SimpleGraph Subdivision Auxiliary
 
 variable {V E I X K : Type} {D : Family V E} (A : Atlas D I X K)
 
-structure PaintedSite (side : V → Bool) (part : E → EdgePart) (k : A.PatchKey) (f : E → Fin 3) where
+structure PaintedSite (side : V → Bool) (part : E → Zb1) (k : A.PatchKey) (f : E → Fin 3) where
   W : Type
   R : Type
-  scheme : StarScheme W R E
-  placement : PlacedScheme scheme D side part A.patchRegion k
-  painted : Nonempty (LocalPaint scheme f)
+  scheme : Zm8 W R E
+  placement : Ze3 scheme D side part A.patchRegion k
+  painted : Nonempty (Zk7 scheme f)
 
-structure OpenSite (side : V → Bool) (first : I → Bool) (part : E → EdgePart) (k : A.OpenKey) where
-  patch : OpenException E
-  valid : patch.valid (globalConflict D part (A.partner side first))
+structure OpenSite (side : V → Bool) (first : I → Bool) (part : E → Zb1) (k : A.OpenKey) where
+  patch : Zc6 E
+  valid : patch.valid (Zc5 D part (A.partner side first))
   mutableOwner : ∀ e, e ∈ patch.spokes →
-    OwnsSpoke D side part (A.patchTag side first) (some (.inl k,false)) e
+    Zi5 D side part (A.patchTag side first) (some (.inl k,false)) e
   fixedOwner : ∀ e, e ∈ patch.fixed →
-    OwnsSpoke D side part (A.patchTag side first) (some (.inl k,true)) e
-  paint : ∀ f, ProperLabels (globalConflict D part (A.partner side first)) f → patch.complete f →
+    Zi5 D side part (A.patchTag side first) (some (.inl k,true)) e
+  paint : ∀ f, Zb6 (Zc5 D part (A.partner side first)) f → patch.complete f →
     Nonempty (A.PaintedSite side part (.inl k) f)
 
-structure SquareSite (side : V → Bool) (first : I → Bool) (part : E → EdgePart) (k : A.SquareKey) where
-  patch : SquareSpokePatch E
-  opposite : ∀ i e, (globalConflict D part (A.partner side first)).Adj (patch.spoke i) e → e = patch.spoke (i+2)
-  apart : (globalConflict D part (A.partner side first)).Adj (patch.upper 0) (patch.upper 2) ∧
-    (globalConflict D part (A.partner side first)).Adj (patch.upper 1) (patch.upper 3)
+structure SquareSite (side : V → Bool) (first : I → Bool) (part : E → Zb1) (k : A.SquareKey) where
+  patch : Zj0 E
+  opposite : ∀ i e, (Zc5 D part (A.partner side first)).Adj (patch.spoke i) e → e = patch.spoke (i+2)
+  apart : (Zc5 D part (A.partner side first)).Adj (patch.upper 0) (patch.upper 2) ∧
+    (Zc5 D part (A.partner side first)).Adj (patch.upper 1) (patch.upper 3)
   mutableOwner : ∀ e, e ∈ Set.range patch.spoke →
-    OwnsSpoke D side part (A.patchTag side first) (some (.inr k,false)) e
-  upper : ∀ i, UpperSpoke D side part (patch.upper i)
-  doubled : ∀ i, DoubledSpoke D side part (patch.spoke i)
-  paint : ∀ f, SquareDone (f ∘ patch.upper) (f ∘ patch.spoke) →
+    Zi5 D side part (A.patchTag side first) (some (.inr k,false)) e
+  upper : ∀ i, Zz5 D side part (patch.upper i)
+  doubled : ∀ i, Zs9 D side part (patch.spoke i)
+  paint : ∀ f, Zq3 (f ∘ patch.upper) (f ∘ patch.spoke) →
     Nonempty (A.PaintedSite side part (.inr k) f)
 
 variable [Fintype E] [Fintype I] [DecidableEq V]
 
 theorem complete_regions (side : V → Bool) (exterior : X → Bool) (first second : I → Bool)
     (mono : ∀ i (v : Fin (A.shape i).vertices), side (A.places ⟨i,v⟩) = A.pieceSide side i)
-    (inside : AtMostTwo (restrictFamily D (RawSquare.Internal D side)))
-    (closePath : ∀ i, A.shape i = .badPath → ∃ e, familyPair D e = s(A.vertex i 0,A.vertex i 3))
-    (reg : ∀ v, coloredDegree D (fun _ => true) v true ≤ 5)
-    (initial : ∀ b, Nonempty (ContractedPalette D side (A.part exterior first second)
-      (fun v => ∃ e, A.part exterior first second e = .exceptional ∧ FamilyIncident D v e)
+    (inside : Zc2 (Za7 D (Za4.Zb2 D side)))
+    (closePath : ∀ i, A.shape i = .badPath → ∃ e, Za6 D e = s(A.vertex i 0,A.vertex i 3))
+    (reg : ∀ v, Za1 D (fun _ => true) v true ≤ 5)
+    (initial : ∀ b, Nonempty (Ze9 D side (A.part exterior first second)
+      (fun v => ∃ e, A.part exterior first second e = .exceptional ∧ Za0 D v e)
       b (folded (A.partner side first b))))
     (openSites : ∀ k, Nonempty (A.OpenSite side first (A.part exterior first second) k))
     (squareSites : ∀ k, Nonempty (A.SquareSite side first (A.part exterior first second) k)) :
-    Nonempty (GluedLayers D side (A.part exterior first second)) := by
+    Nonempty (Zv1 D side (A.part exterior first second)) := by
   classical
   let part := A.part exterior first second
   let op (k) := Classical.choice (openSites k)
   let sq (k) := Classical.choice (squareSites k)
-  let S := labeledStageTwo initial
-  obtain ⟨f,valid,openDone,squareDone,hold⟩ := patch_from_spoke_geometry D side part
-    (globalConflict D part (A.partner side first)) (fun k => (op k).patch) (fun k => (sq k).patch)
+  let S := Yh6 initial
+  obtain ⟨f,valid,openDone,squareDone,hold⟩ := Zt4 D side part
+    (Zc5 D part (A.partner side first)) (fun k => (op k).patch) (fun k => (sq k).patch)
     (A.patchTag side first) (fun k => (op k).valid) (fun k => (sq k).opposite) (fun k => (sq k).apart)
     (fun k => (op k).mutableOwner) (fun k => (sq k).mutableOwner) (fun k => (op k).fixedOwner)
-    (fun k => (sq k).upper) (fun k => (sq k).doubled) S.edge (stageTwo_global_proper S)
+    (fun k => (sq k).upper) (fun k => (sq k).doubled) S.edge (Zx6 S)
   have paint : ∀ k : A.PatchKey, Nonempty (A.PaintedSite side part k f) := by
     rintro (k|k)
     · exact (op k).paint f valid (openDone k)
     · exact (sq k).paint f (squareDone k)
   let site k := Classical.choice (paint k)
   have close := A.patch_closed side mono inside closePath
-  obtain ⟨stars⟩ := region_stars_of_schemes (fun k => (site k).scheme) D side part A.patchRegion
-    (fun k => (site k).placement) f (fun k => (site k).painted) close (covers_of_regular_degree D reg)
-  apply layers_of_region_stars D side part A.patchRegion S.vertex f stars close (A.shared_exception exterior first second)
+  obtain ⟨stars⟩ := Zw1 (fun k => (site k).scheme) D side part A.patchRegion
+    (fun k => (site k).placement) f (fun k => (site k).painted) close (Zu9 D reg)
+  apply Zx0 D side part A.patchRegion S.vertex f stars close (A.shared_exception exterior first second)
   · intro e same free
     exact S.properVertex e (A.region_none_not_exception _ _ _ free)
       (A.region_none_not_exception _ _ _ ((close e same).symm.trans free)) same
-  · exact fun _ _ _ he hf ne meet => valid _ _ (globalConflict_of_meet he hf ne meet)
+  · exact fun _ _ _ he hf ne meet => valid _ _ (Zi7 he hf ne meet)
   · intro v e free he inc
-    have no (k : A.PatchKey) (flag : Bool) : ¬ OwnsSpoke D side part (A.patchTag side first) (some (k,flag)) e := by
+    have no (k : A.PatchKey) (flag : Bool) : ¬ Zi5 D side part (A.patchTag side first) (some (k,flag)) e := by
       rintro ⟨u,owned,hit,ep,cross⟩
-      have same := crossing_same_end D side cross inc hit (EdgePart.factor.inj (he.symm.trans ep))
+      have same := Zh8 D side cross inc hit (Zb1.factor.inj (he.symm.trans ep))
       have empty : A.patchTag side first v = none := by simp [patchTag,free]
       rw [same,owned] at empty
       contradiction
@@ -9563,7 +9563,7 @@ theorem bad_site (k : A.BadKey) : Nonempty (A.OpenSite side P.first (A.finalPart
   intro f proper done
   refine ⟨⟨_,_,_,H.place A.patchRegion (.inl (.inr k)) (fun v => (A.patchRegion_eq v _).trans (A.pathChart_range P C k v))
       C.bound C.loop C.selected C.selected_hit C.selected_role,?_⟩⟩
-  exact local_bad_path _ _ _ _ _ f done (proper _ _ (A.path_fixed_conflict P C k)) (proper _ _ (A.path_last_conflict P C k))
+  exact Yi6 _ _ _ _ _ f done (proper _ _ (A.path_fixed_conflict P C k)) (proper _ _ (A.path_last_conflict P C k))
 
 include C in
 theorem square_site (k : A.SquareKey) (W : A.SquareWitness P.exterior (A.pieceSide side k.val) k.val) :
@@ -9573,7 +9573,7 @@ theorem square_site (k : A.SquareKey) (W : A.SquareWitness P.exterior (A.pieceSi
     A.square_upper P C k W,A.square_doubled P C k W,?_⟩⟩
   intro f done
   exact ⟨⟨_,_,_,Q.place A.patchRegion (.inr k) (fun v => (A.patchRegion_eq v _).trans (A.square_range P C k W v))
-    C.bound C.loop C.selected C.selected_hit C.selected_role,local_square _ f done⟩⟩
+    C.bound C.loop C.selected C.selected_hit C.selected_role,Ym3 _ f done⟩⟩
 
 end Kostochka.FiveRegular.Restoration.Atlas
 
@@ -9584,52 +9584,52 @@ section
 namespace Kostochka.FiveRegular
 open SimpleGraph
 
-def ringNext {n : ℕ} (i : Fin n) : Fin n :=
+def Ze8 {n : ℕ} (i : Fin n) : Fin n :=
   if h : i.val+1 < n then ⟨i.val+1,h⟩ else ⟨0,by have := i.isLt; omega⟩
 
-def ringPrev {n : ℕ} (i : Fin n) : Fin n :=
+def Zn1 {n : ℕ} (i : Fin n) : Fin n :=
   if i.val = 0 then ⟨n-1,by have := i.isLt; omega⟩ else ⟨i.val-1,by have := i.isLt; omega⟩
 
-theorem ringNext_val {n : ℕ} (i : Fin n) :
-    (ringNext i).val = if i.val+1 < n then i.val+1 else 0 := by
-  by_cases h : i.val+1 < n <;> simp [ringNext,h]
+theorem Zg8 {n : ℕ} (i : Fin n) :
+    (Ze8 i).val = if i.val+1 < n then i.val+1 else 0 := by
+  by_cases h : i.val+1 < n <;> simp [Ze8,h]
 
-theorem ringPrev_val {n : ℕ} (i : Fin n) :
-    (ringPrev i).val = if i.val = 0 then n-1 else i.val-1 := by
-  by_cases h : i.val = 0 <;> simp [ringPrev,h]
+theorem Zz0 {n : ℕ} (i : Fin n) :
+    (Zn1 i).val = if i.val = 0 then n-1 else i.val-1 := by
+  by_cases h : i.val = 0 <;> simp [Zn1,h]
 
-@[simp] theorem ringNext_prev {n : ℕ} (i : Fin n) : ringNext (ringPrev i) = i := by
+@[simp] theorem ringNext_prev {n : ℕ} (i : Fin n) : Ze8 (Zn1 i) = i := by
   apply Fin.ext
-  simp only [ringNext_val,ringPrev_val]
+  simp only [Zg8,Zz0]
   have h := i.isLt
   split_ifs <;> first | contradiction | (simp_all only [iff_false]; omega) | omega
 
-@[simp] theorem ringPrev_next {n : ℕ} (i : Fin n) : ringPrev (ringNext i) = i := by
+@[simp] theorem ringPrev_next {n : ℕ} (i : Fin n) : Zn1 (Ze8 i) = i := by
   apply Fin.ext
-  simp only [ringPrev_val,ringNext_val]
+  simp only [Zz0,Zg8]
   have h := i.isLt
   split_ifs <;> first | contradiction | (simp_all only [iff_false]; omega) | omega
 
-theorem ringNext_injective {n : ℕ} : Function.Injective (ringNext (n := n)) :=
-  fun _ _ h => by simpa using congrArg ringPrev h
+theorem Zj8 {n : ℕ} : Function.Injective (Ze8 (n := n)) :=
+  fun _ _ h => by simpa using congrArg Zn1 h
 
-theorem ringNext_ne_prev {n : ℕ} (width : 3 ≤ n) (i : Fin n) : ringNext i ≠ ringPrev i := by
+theorem Yf8 {n : ℕ} (width : 3 ≤ n) (i : Fin n) : Ze8 i ≠ Zn1 i := by
   intro h
   have same := congrArg Fin.val h
-  simp only [ringNext_val,ringPrev_val] at same
+  simp only [Zg8,Zz0] at same
   have hi := i.isLt
   split_ifs at same <;> omega
 
-def logicalOdd {t : ℕ} : Option (Fin (2*t)) ≃ Fin (2*t+1) where
+def Zd8 {t : ℕ} : Option (Fin (2*t)) ≃ Fin (2*t+1) where
   toFun := Option.elim' 0 Fin.succ
   invFun := Fin.cases none some
   left_inv := by rintro (_|i) <;> rfl
   right_inv := by intro i; refine Fin.cases ?_ (fun j => ?_) i <;> rfl
 
-theorem oddForward_iff {t : ℕ} (ht : 0 < t) (x y : Option (Fin (2*t))) :
-    oddForward ht x y ↔ ringNext (logicalOdd x) = logicalOdd y := by
+theorem Ya3 {t : ℕ} (ht : 0 < t) (x y : Option (Fin (2*t))) :
+    Zq4 ht x y ↔ Ze8 (Zd8 x) = Zd8 y := by
   have one : 0+1 < 2*t+1 := by omega
-  rw [Fin.ext_iff,ringNext_val]
+  rw [Fin.ext_iff,Zg8]
   cases x with
   | none =>
     cases y with
@@ -9650,7 +9650,7 @@ theorem oddForward_iff {t : ℕ} (ht : 0 < t) (x y : Option (Fin (2*t))) :
       have := j.isLt
       split_ifs <;> first | contradiction | (simp_all only [iff_false]; omega) | omega
 
-def oddGapIndex {t : ℕ} : (Fin t ⊕ Fin (t+1)) ↪ Fin (2*t+1) where
+def Zk0 {t : ℕ} : (Fin t ⊕ Fin (t+1)) ↪ Fin (2*t+1) where
   toFun
     | .inl k => ⟨2*k.val+1,by have := k.isLt; omega⟩
     | .inr j => ⟨2*j.val,by have := j.isLt; omega⟩
@@ -9661,27 +9661,27 @@ def oddGapIndex {t : ℕ} : (Fin t ⊕ Fin (t+1)) ↪ Fin (2*t+1) where
     · omega
     · congr 1; apply Fin.ext; omega
 
-theorem odd_rim_lower {t : ℕ} (i : Fin (2*t)) :
-    logicalOdd (some i) = oddGapIndex (.inl (lowerPair i)) ∨
-    logicalOdd (some i) = ringNext (oddGapIndex (.inl (lowerPair i))) := by
-  simp only [Fin.ext_iff,ringNext_val]
+theorem Yk8 {t : ℕ} (i : Fin (2*t)) :
+    Zd8 (some i) = Zk0 (.inl (Zr4 i)) ∨
+    Zd8 (some i) = Ze8 (Zk0 (.inl (Zr4 i))) := by
+  simp only [Fin.ext_iff,Zg8]
   change i.val+1 = 2*(i.val/2)+1 ∨ i.val+1 = if 2*(i.val/2)+1+1 < 2*t+1 then 2*(i.val/2)+1+1 else 0
   have h := i.isLt
   split_ifs <;> first | contradiction | (simp_all only [iff_false]; omega) | omega
 
-theorem odd_rim_upper {t : ℕ} (i : Fin (2*t)) :
-    logicalOdd (some i) = oddGapIndex (.inr (upperGap i)) ∨
-    logicalOdd (some i) = ringNext (oddGapIndex (.inr (upperGap i))) := by
-  simp only [Fin.ext_iff,ringNext_val]
+theorem Yk9 {t : ℕ} (i : Fin (2*t)) :
+    Zd8 (some i) = Zk0 (.inr (Zs5 i)) ∨
+    Zd8 (some i) = Ze8 (Zk0 (.inr (Zs5 i))) := by
+  simp only [Fin.ext_iff,Zg8]
   change i.val+1 = 2*((i.val+1)/2) ∨ i.val+1 = if 2*((i.val+1)/2)+1 < 2*t+1 then 2*((i.val+1)/2)+1 else 0
   have h := i.isLt
   split_ifs <;> first | contradiction | (simp_all only [iff_false]; omega) | omega
 
-theorem odd_rim_seam {t : ℕ} : logicalOdd (t := t) none = oddGapIndex (.inr 0) ∧
-    logicalOdd (t := t) none = ringNext (oddGapIndex (.inr (Fin.last t))) := by
+theorem Ye7 {t : ℕ} : Zd8 (t := t) none = Zk0 (.inr 0) ∧
+    Zd8 (t := t) none = Ze8 (Zk0 (.inr (Fin.last t))) := by
   refine ⟨rfl,?_⟩
   apply Fin.ext
-  rw [ringNext_val]; change 0 = if 2*t+1 < 2*t+1 then _ else 0
+  rw [Zg8]; change 0 = if 2*t+1 < 2*t+1 then _ else 0
   simp
 
 end Kostochka.FiveRegular
@@ -9697,7 +9697,7 @@ variable {V E I X K : Type} {D : Family V E} (A : Atlas D I X K)
 structure OddRing (D : Family V E) (t : ℕ) where
   corner : Fin (2*t+1) ↪ V
   edge : Fin (2*t+1) ↪ E
-  ends : ∀ j, familyPair D (edge j) = s(corner j,corner (ringNext j))
+  ends : ∀ j, Za6 D (edge j) = s(corner j,corner (Ze8 j))
 
 def oddRing (i : I) (n : ℕ) (hs : A.shape i = .badOdd n) : OddRing D (n+1) := by
   have lv : 2*(n+1)+1 = (A.shape i).vertices := by rw [hs]; simp [Shape.vertices,Shape.cyclic,Shape.edges]; omega
@@ -9710,9 +9710,9 @@ def oddRing (i : I) (n : ℕ) (hs : A.shape i = .badOdd n) : OddRing D (n+1) := 
     exact Fin.ext (congrArg (fun z : Fin (A.shape i).edges => z.val) (eq_of_heq (Sigma.ext_iff.mp same).2))⟩
   refine ⟨v,e,fun j => ?_⟩
   have left : (A.shape i).family.left (Fin.cast le j) = Fin.cast lv j := Fin.ext rfl
-  have right : (A.shape i).family.right (Fin.cast le j) = Fin.cast lv (ringNext j) := by
+  have right : (A.shape i).family.right (Fin.cast le j) = Fin.cast lv (Ze8 j) := by
     apply Fin.ext
-    simp only [Shape.family,Fin.val_cast,ringNext_val]
+    simp only [Shape.family,Fin.val_cast,Zg8]
     split_ifs <;> simp_all <;> omega
   exact (A.endpoints i (Fin.cast le j)).trans (by rw [left,right]; rfl)
 
@@ -9736,62 +9736,62 @@ theorem oddRing_role [Fintype X] [DecidableEq V] (C : A.PartitionColors side) (i
 namespace OddRing
 variable {A} {t : ℕ} (B : OddRing D t)
 
-def position (w : Option (Fin (2*t))) : Fin (2*t+1) := ringNext (logicalOdd w)
+def Yg0 (w : Option (Fin (2*t))) : Fin (2*t+1) := Ze8 (Zd8 w)
 
-def body : Option (Fin (2*t)) ↪ V := ⟨fun w => B.corner (position w),fun _ _ h =>
-  logicalOdd.injective (ringNext_injective (B.corner.injective h))⟩
+def body : Option (Fin (2*t)) ↪ V := ⟨fun w => B.corner (Yg0 w),fun _ _ h =>
+  Zd8.injective (Zj8 (B.corner.injective h))⟩
 
 theorem body_range (v : V) : v ∈ Set.range B.corner ↔ v ∈ Set.range B.body := by
   constructor
   · rintro ⟨j,rfl⟩
-    refine ⟨logicalOdd.symm (ringPrev j),?_⟩
-    change B.corner (ringNext (logicalOdd (logicalOdd.symm (ringPrev j)))) = _
+    refine ⟨Zd8.symm (Zn1 j),?_⟩
+    change B.corner (Ze8 (Zd8 (Zd8.symm (Zn1 j)))) = _
     simp
-  · rintro ⟨w,rfl⟩; exact ⟨position w,rfl⟩
+  · rintro ⟨w,rfl⟩; exact ⟨Yg0 w,rfl⟩
 
-def rim : (Fin t ⊕ Fin (t+1)) ↪ E := oddGapIndex.trans
-  ((⟨ringNext,ringNext_injective⟩ : Fin (2*t+1) ↪ _).trans B.edge)
+def rim : (Fin t ⊕ Fin (t+1)) ↪ E := Zk0.trans
+  ((⟨Ze8,Zj8⟩ : Fin (2*t+1) ↪ _).trans B.edge)
 
 theorem incident {w : Option (Fin (2*t))} {j : Fin t ⊕ Fin (t+1)}
-    (h : logicalOdd w = oddGapIndex j ∨ logicalOdd w = ringNext (oddGapIndex j)) :
-    FamilyIncident D (B.body w) (B.rim j) := by
+    (h : Zd8 w = Zk0 j ∨ Zd8 w = Ze8 (Zk0 j)) :
+    Za0 D (B.body w) (B.rim j) := by
   apply Sym2.mem_iff.mp
-  change B.corner (ringNext (logicalOdd w)) ∈ familyPair D (B.edge (ringNext (oddGapIndex j)))
+  change B.corner (Ze8 (Zd8 w)) ∈ Za6 D (B.edge (Ze8 (Zk0 j)))
   rw [B.ends]
   rcases h with h|h <;> rw [h] <;> simp
 
-theorem support_adj (ht : 0 < t) (i : Fin (2*t+1)) : (support D).Adj (B.corner i) (B.corner (ringNext i)) := by
+theorem support_adj (ht : 0 < t) (i : Fin (2*t+1)) : (support D).Adj (B.corner i) (B.corner (Ze8 i)) := by
   refine ⟨⟨B.edge i,B.ends i⟩,B.corner.injective.ne ?_⟩
   intro eq
   have h := congrArg Fin.val eq
-  rw [ringNext_val] at h
+  rw [Zg8] at h
   have hi := i.isLt
   split_ifs at h <;> omega
 
 theorem neighbors [Fintype V] [DecidableEq V] (side : V → Bool) (ht : 0 < t)
-    (bound : AtMostTwo (restrictFamily D (RawSquare.Internal D side))) (loop : Loopless D)
+    (bound : Zc2 (Za7 D (Za4.Zb2 D side))) (loop : Ze1 D)
     (same : ∀ j k, side (B.corner j) = side (B.corner k)) (e : E) {x y}
-    (hx : D.left e = B.body x) (hy : D.right e = B.body y) : oddForward ht x y ∨ oddForward ht y x := by
+    (hx : D.left e = B.body x) (hy : D.right e = B.body y) : Zq4 ht x y ∨ Zq4 ht y x := by
   classical
-  let i := position x
-  let j := position y
+  let i := Yg0 x
+  let j := Yg0 y
   have adj : (support D).Adj (B.corner i) (B.corner j) := by
     exact ⟨⟨e,congrArg₂ (fun a b => s(a,b)) hx hy⟩,fun eq => loop e (hx.trans (eq.trans hy.symm))⟩
-  have get : ringNext i = j ∨ ringNext j = i := by
-    by_cases h : ringNext i = j
+  have get : Ze8 i = j ∨ Ze8 j = i := by
+    by_cases h : Ze8 i = j
     · exact .inl h
-    by_cases p : ringPrev i = j
+    by_cases p : Zn1 i = j
     · exact .inr (p ▸ ringNext_prev i)
-    have prev : (support D).Adj (B.corner i) (B.corner (ringPrev i)) := by simpa using (B.support_adj ht (ringPrev i)).symm
+    have prev : (support D).Adj (B.corner i) (B.corner (Zn1 i)) := by simpa using (B.support_adj ht (Zn1 i)).symm
     have mem (k : Fin (2*t+1)) (a : (support D).Adj (B.corner i) (B.corner k)) :
         B.corner k ∈ univ.filter (fun w => (support D).Adj (B.corner i) w ∧ side (B.corner i) = side w) :=
       mem_filter.mpr ⟨mem_univ _,a,same _ _⟩
     apply False.elim
-    apply not_lt.mpr (inside_support_bound D side bound (B.corner i))
+    apply not_lt.mpr (Zp8 D side bound (B.corner i))
     exact two_lt_card_iff.mpr ⟨_,_,_,mem _ (B.support_adj ht i),mem _ prev,mem _ adj,
-      B.corner.injective.ne (ringNext_ne_prev (by omega) i),B.corner.injective.ne h,B.corner.injective.ne p⟩
-  exact get.imp (fun h => (oddForward_iff ht x y).mpr (ringNext_injective h))
-    (fun h => (oddForward_iff ht y x).mpr (ringNext_injective h))
+      B.corner.injective.ne (Yf8 (by omega) i),B.corner.injective.ne h,B.corner.injective.ne p⟩
+  exact get.imp (fun h => (Ya3 ht x y).mpr (Zj8 h))
+    (fun h => (Ya3 ht y x).mpr (Zj8 h))
 
 end OddRing
 end Kostochka.FiveRegular.Restoration.Atlas
@@ -9804,28 +9804,28 @@ namespace Kostochka.FiveRegular.Restoration.Atlas
 open SimpleGraph Subdivision Auxiliary Finset
 variable {V E I X K : Type} {D : Family V E} (A : Atlas D I X K)
 
-structure LabeledOddChart (D : Family V E) (side : V → Bool) (part : E → EdgePart)
+structure Zr8 (D : Family V E) (side : V → Bool) (part : E → Zb1)
     (p : Bool → V → V) (home : V → Prop) (t : ℕ) where
   positive : 0 < t
   low : Option (Fin (2*t)) ↪ E
   upper : Option (Fin (2*t)) → E
-  valid : (OpenException.odd t positive low upper).valid (globalConflict D part p)
-  owned : ∀ j, ∃ v, home v ∧ FamilyIncident D v (low j) ∧ part (low j) = .factor (side v) ∧
+  valid : (Zc6.odd t positive low upper).valid (Zc5 D part p)
+  owned : ∀ j, ∃ v, home v ∧ Za0 D v (low j) ∧ part (low j) = .factor (side v) ∧
     side (D.left (low j)) ≠ side (D.right (low j))
   place : ∀ {R : Type} (region : V → Option R) (k : R), (∀ v, region v = some k ↔ home v) →
-    PlacedScheme (oddScheme positive low upper) D side part region k
+    Ze3 (Ym5 positive low upper) D side part region k
 
-def LabeledOddChart.patch {side : V → Bool} {part : E → EdgePart} {p : Bool → V → V} {home : V → Prop} {t}
-    (c : LabeledOddChart D side part p home t) : OpenException E := .odd t c.positive c.low c.upper
+def Zr8.patch {side : V → Bool} {part : E → Zb1} {p : Bool → V → V} {home : V → Prop} {t}
+    (c : Zr8 D side part p home t) : Zc6 E := .odd t c.positive c.low c.upper
 
 def oddCoord (i : I) (n : ℕ) (hs : A.shape i = .badOdd n) : Option (Fin (2*(n+1))) ↪ Fin (A.shape i).vertices := by
   have len : 2*(n+1)+1 = (A.shape i).vertices := by rw [hs]; simp [Shape.vertices,Shape.cyclic,Shape.edges]; omega
-  exact logicalOdd.toEmbedding.trans ((⟨ringNext,ringNext_injective⟩ : Fin (2*(n+1)+1) ↪ _).trans (finCongr len).toEmbedding)
+  exact Zd8.toEmbedding.trans ((⟨Ze8,Zj8⟩ : Fin (2*(n+1)+1) ↪ _).trans (finCongr len).toEmbedding)
 
 theorem odd_body_at (i : I) (n) (hs : A.shape i = .badOdd n) (w) :
     (A.oddRing i n hs).body w = A.places ⟨i,(A.oddCoord i n hs) w⟩ := rfl
 
-private theorem swap_odd_coord (s : Shape) (n : ℕ) (h : s = .badOdd n) (a b : Fin s.vertices)
+private theorem Yi8 (s : Shape) (n : ℕ) (h : s = .badOdd n) (a b : Fin s.vertices)
     (ha : a.val = 0) (hb : b.val = 2) (p q : Bool) : s.partnerCoordinate p q a = b := by
   subst s
   have first : a = ⟨0,by simp [Shape.vertices,Shape.cyclic,Shape.edges]⟩ := Fin.ext ha
@@ -9840,29 +9840,29 @@ private theorem odd_partner (side : V → Bool) (p : I → Bool) (i : I) (n) (hs
   dsimp only
   rw [A.odd_body_at,A.odd_body_at,A.partner_at,if_neg (by cases A.pieceSide side i <;> decide)]
   apply congrArg (fun j => A.places ⟨i,j⟩)
-  apply swap_odd_coord (A.shape i) n hs
-  · change (ringNext (logicalOdd (some ⟨2*(n+1)-1,by omega⟩))).val = 0
-    rw [ringNext_val]; change (if 2*(n+1)-1+1+1<2*(n+1)+1 then _ else 0) = 0
+  apply Yi8 (A.shape i) n hs
+  · change (Ze8 (Zd8 (some ⟨2*(n+1)-1,by omega⟩))).val = 0
+    rw [Zg8]; change (if 2*(n+1)-1+1+1<2*(n+1)+1 then _ else 0) = 0
     rw [if_neg (by omega)]
-  · change (ringNext (logicalOdd (some ⟨0,by omega⟩))).val = 2
-    rw [ringNext_val]; change (if 0+1+1<2*(n+1)+1 then _ else 0) = 2
+  · change (Ze8 (Zd8 (some ⟨0,by omega⟩))).val = 2
+    rw [Zg8]; change (if 0+1+1<2*(n+1)+1 then _ else 0) = 2
     rw [if_pos (by omega)]
     rfl
 
-private theorem odd_third (s : Shape) (n) (hs : s = .badOdd n) (a b : Bool) (v : Fin s.vertices) :
+private theorem Yq9 (s : Shape) (n) (hs : s = .badOdd n) (a b : Bool) (v : Fin s.vertices) :
     s.thirdDegree a b v.val = 2 := by
   subst s; exact (Shape.badOdd n).thirdStructure a b v
 
 variable [Fintype V] [Fintype E] [Fintype I] [Fintype X] [Fintype K] [DecidableEq V]
 
-noncomputable def labeledOddChart {side : V → Bool} (C : A.PartitionColors side) (loop : Loopless D)
+noncomputable def labeledOddChart {side : V → Bool} (C : A.PartitionColors side) (loop : Ze1 D)
     (mono : ∀ i (v : Fin (A.shape i).vertices), side (A.places ⟨i,v⟩) = A.pieceSide side i)
     (cross : ∀ x, side (A.outside.left x) ≠ side (A.outside.right x))
-    (reg : ∀ i (v : Fin (A.shape i).vertices), coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true + oldDegree (A.shape i) v.val = 4)
-    (bound : AtMostTwo (restrictFamily D (RawSquare.Internal D side)))
-    (matchAt : ∀ v, ∃ e, A.part C.exterior C.first C.second e = .matching ∧ FamilyIncident D v e)
+    (reg : ∀ i (v : Fin (A.shape i).vertices), Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true + Za8 (A.shape i) v.val = 4)
+    (bound : Zc2 (Za7 D (Za4.Zb2 D side)))
+    (matchAt : ∀ v, ∃ e, A.part C.exterior C.first C.second e = .matching ∧ Za0 D v e)
     (i : I) (n : ℕ) (hs : A.shape i = .badOdd n) :
-    LabeledOddChart D side (A.part C.exterior C.first C.second) (A.partner side C.first) (A.InPiece i) (n+1) := by
+    Zr8 D side (A.part C.exterior C.first C.second) (A.partner side C.first) (A.InPiece i) (n+1) := by
   classical
   let B := A.oddRing i n hs
   let v := B.body
@@ -9873,42 +9873,42 @@ noncomputable def labeledOddChart {side : V → Bool} (C : A.PartitionColors sid
   have inPiece (j) : A.InPiece i (v j) := ⟨_,cv j⟩
   have same (j) : side (v j) = b := (congrArg side (cv j)).trans (mono i _)
   have monoRing (j) : side (B.corner j) = b := (congrArg side (A.oddRing_corner i n hs j)).trans (mono i _)
-  have one (j) (k : Bool) : ∃! e, part e = .factor k ∧ FamilyIncident D (v j) e := by
+  have one (j) (k : Bool) : ∃! e, part e = .factor k ∧ Za0 D (v j) e := by
     rw [cv]
     apply A.uniqueSpoke _ _ _ i _ k loop (reg i _) (C.balanced i _)
-    exact odd_third _ _ hs _ _ _
+    exact Yq9 _ _ hs _ _ _
   let s (k : Bool) (j) : Spoke (D := D) part k (v j) := ⟨(one j k).exists.choose,
     (one j k).exists.choose_spec.1,(one j k).exists.choose_spec.2⟩
   have inj (c : Bool) : Function.Injective (fun j => (s c j).edge) := by
     intro x y eq
     change (s c x).edge = (s c y).edge at eq
-    have inc := Eq.mp (congrArg (fun w => FamilyIncident D w (s c x).edge) (cv x)) (s c x).incident
+    have inc := Eq.mp (congrArg (fun w => Za0 D w (s c x).edge) (cv x)) (s c x).incident
     obtain ⟨z,hz,_⟩ := A.exceptional_spoke_is_external C.exterior C.first C.second exc (s c x).factor inc
     have e₀ := (s c x).incident
     have e₁ := (s c y).incident
     rw [← eq] at e₁
     rw [hz] at e₀ e₁
-    exact v.injective (crossing_same_end D side (cross z) e₀ e₁ ((same x).trans (same y).symm))
+    exact v.injective (Zh8 D side (cross z) e₀ e₁ ((same x).trans (same y).symm))
   let low : Option (Fin (2*(n+1))) ↪ E := ⟨fun j => (s b j).edge,inj b⟩
   let upper := fun j => (s (!b) j).edge
-  have valid : (OpenException.odd (n+1) (by omega) low upper).valid (globalConflict D part (A.partner side C.first)) := by
+  have valid : (Zc6.odd (n+1) (by omega) low upper).valid (Zc5 D part (A.partner side C.first)) := by
     constructor
     · intro j f g hf hg
       have fixed : A.partner side C.first b (v j) = v j := A.partner_fixed side C.first b mono (same j)
-      exact globalConflict_sole (s b j).factor (s b j).incident fixed
+      exact Zr6 (s b j).factor (s b j).incident fixed
         (fun k pk hk => (one j b).unique ⟨pk,hk⟩ ⟨(s b j).factor,(s b j).incident⟩)
         (A.folded_bounds C loop reg b) hf hg
     · let last : Option (Fin (2*(n+1))) := some ⟨2*(n+1)-1,by omega⟩
       let first : Option (Fin (2*(n+1))) := some ⟨0,by omega⟩
       have diff : last ≠ first := by intro eq; have ij := congrArg Fin.val (Option.some.inj eq); change 2*(n+1)-1=0 at ij; omega
-      exact globalConflict_of_partner (s (!b) last).factor (s (!b) first).factor ((inj (!b)).ne diff)
+      exact Zj9 (s (!b) last).factor (s (!b) first).factor ((inj (!b)).ne diff)
         (s (!b) last).incident (s (!b) first).incident (A.partner_involutive side C.first _)
         (A.odd_partner side C.first i n hs)
   refine ⟨by omega,low,upper,valid,?_,?_⟩
   · intro j
-    have inc := Eq.mp (congrArg (fun w => FamilyIncident D w (s b j).edge) (cv j)) (s b j).incident
+    have inc := Eq.mp (congrArg (fun w => Za0 D w (s b j).edge) (cv j)) (s b j).incident
     obtain ⟨z,eq,_⟩ := A.exceptional_spoke_is_external C.exterior C.first C.second exc (s b j).factor inc
-    refine ⟨v j,inPiece j,(s b j).incident,(s b j).factor.trans (congrArg EdgePart.factor (same j).symm),?_⟩
+    refine ⟨v j,inPiece j,(s b j).incident,(s b j).factor.trans (congrArg Zb1.factor (same j).symm),?_⟩
     change side (D.left (s b j).edge) ≠ side (D.right (s b j).edge)
     rw [eq]; exact cross z
   · intro R region k membership
@@ -9924,15 +9924,15 @@ noncomputable def labeledOddChart {side : V → Bool} (C : A.PartitionColors sid
         fin_cases j
         · exact (s b none).incident
         · exact (s (!b) none).incident
-        · exact B.incident (.inl odd_rim_seam.1)
-        · exact B.incident (.inr odd_rim_seam.2)
+        · exact B.incident (.inl Ye7.1)
+        · exact B.incident (.inr Ye7.2)
         · exact matchHit _
       | some w =>
         fin_cases j
         · exact (s b (some w)).incident
-        · exact B.incident (odd_rim_lower w)
+        · exact B.incident (Yk8 w)
         · exact (s (!b) (some w)).incident
-        · exact B.incident (odd_rim_upper w)
+        · exact B.incident (Yk9 w)
         · exact matchHit _
     · intro w j
       cases w with
@@ -9963,7 +9963,7 @@ theorem odd_site {side : V → Bool} (P : A.PartitionColors side) (C : A.ChartCo
     exact impossible.elim
   · intro f _ done
     refine ⟨⟨_,_,_,T.place A.patchRegion (.inl (.inl k)) (fun v => A.patchRegion_eq v _),?_⟩⟩
-    exact local_odd T.positive T.low T.upper f done
+    exact Yq7 T.positive T.low T.upper f done
 
 end Kostochka.FiveRegular.Restoration.Atlas
 
@@ -9979,13 +9979,13 @@ variable [Fintype V] [Fintype E] [Fintype I] [Fintype X] [Fintype K] [DecidableE
 variable {side : V → Bool}
 
 theorem layers_of_charts (P : A.PartitionColors side) (C : A.ChartContext P)
-    (closePath : ∀ i, A.shape i = .badPath → ∃ e, familyPair D e = s(A.vertex i 0,A.vertex i 3))
-    (reg : ∀ v, coloredDegree D (fun _ => true) v true ≤ 5)
-    (initial : ∀ b, Nonempty (ContractedPalette D side (A.finalPart P)
-      (fun v => ∃ e, A.finalPart P e = .exceptional ∧ FamilyIncident D v e)
+    (closePath : ∀ i, A.shape i = .badPath → ∃ e, Za6 D e = s(A.vertex i 0,A.vertex i 3))
+    (reg : ∀ v, Za1 D (fun _ => true) v true ≤ 5)
+    (initial : ∀ b, Nonempty (Ze9 D side (A.finalPart P)
+      (fun v => ∃ e, A.finalPart P e = .exceptional ∧ Za0 D v e)
       b (folded (A.partner side P.first b))))
     (witnesses : ∀ k : A.SquareKey, Nonempty (A.SquareWitness P.exterior (A.pieceSide side k.val) k.val)) :
-    Nonempty (GluedLayers D side (A.finalPart P)) := by
+    Nonempty (Zv1 D side (A.finalPart P)) := by
   apply A.complete_regions side P.exterior P.first P.second C.mono C.bound closePath reg initial
   · rintro (i|i)
     · exact A.odd_site P C i
@@ -10012,7 +10012,7 @@ def joins (u v : V) : Prop :=
     (m.residual M).support.Reachable u x
 
 omit [Fintype V] [DecidableEq V] in
-private theorem joins_swap {u v : V} (h : joins m M s u v) : joins m M s v u := by
+private theorem Yj5 {u v : V} (h : joins m M s u v) : joins m M s v u := by
   obtain ⟨uv,x,y,nd,a,b,c,xy,vx,uy,reach⟩ := h
   refine ⟨uv.symm,y,x,?_,a.symm,a.symm.trans c,a.symm.trans b,xy.symm,uy,vx,?_⟩
   · simp_all [List.nodup_cons,ne_comm]
@@ -10025,7 +10025,7 @@ noncomputable def joined : Multi V := by
     count := fun u v => if s u = s v then (m.residual M).count u v + if joins m M s u v then 1 else 0 else 0
     symm := fun u v => by
       rw [(m.residual M).symm u v]
-      simp only [propext (show joins m M s u v ↔ joins m M s v u from ⟨joins_swap m M s,joins_swap m M s⟩)]
+      simp only [propext (show joins m M s u v ↔ joins m M s v u from ⟨Yj5 m M s,Yj5 m M s⟩)]
       by_cases e : s u = s v
       · rw [if_pos e,if_pos e.symm]
       · rw [if_neg e,if_neg (Ne.symm e)]
@@ -10033,7 +10033,7 @@ noncomputable def joined : Multi V := by
       have na : ¬joins m M s u u := fun h => (m.support.loopless.irrefl u) (M.adj_sub h.1)
       simp [na,(m.residual M).loopless] }
 
-theorem degree_bound (bound : ∀ v, m.insideDegree s v ≤ 2) (u : V) : (joined m M s).degree u ≤ 2 := by
+theorem Ye8 (bound : ∀ v, m.insideDegree s v ≤ 2) (u : V) : (joined m M s).degree u ≤ 2 := by
   classical
   apply le_trans _ (bound u)
   apply sum_le_sum
@@ -10075,7 +10075,7 @@ open SimpleGraph Finset
 variable {V : Type*} [Fintype V] [DecidableEq V]
    (m : Multi V) (M : m.support.Subgraph) (s : V → Bool)
 
-theorem only_two (g : Multi V) (u a b : V) (bound : g.degree u ≤ 2)
+theorem Yr3 (g : Multi V) (u a b : V) (bound : g.degree u ≤ 2)
     (distinct : a ≠ b) (ha : 0 < g.count u a) (hb : 0 < g.count u b)
     {v} (hv : 0 < g.count u v) : v = a ∨ v = b := by
   classical
@@ -10095,22 +10095,22 @@ open SimpleGraph Finset
 variable {V : Type*} [Fintype V] [DecidableEq V]
    (m : Multi V) (M : m.support.Subgraph) (s : V → Bool)
 
-theorem one_on_rim (u v a : V) (bound : m.insideDegree s u ≤ 2)
+theorem Zz6 (u v a : V) (bound : m.insideDegree s u ≤ 2)
     (mono : s u = s v) (otherSide : s u = s a) (ne : v ≠ a)
     (p : 0 < m.count u v) (q : 0 < m.count u a) : m.count u v = 1 := by
   let g := m.monoMulti s
   have h := sum_le_sum_of_subset (f := g.count u) (subset_univ ({v,a} : Finset V))
-  have hu : g.degree u ≤ 2 := by simpa [g,monoMulti_degree] using bound
+  have hu : g.degree u ≤ 2 := by simpa [g,Zd7] using bound
   change ∑ z ∈ ({v,a} : Finset V), g.count u z ≤ g.degree u at h
   have e1 : g.count u v = m.count u v := if_pos mono
   have e2 : g.count u a = m.count u a := if_pos otherSide
   rw [sum_pair ne,e1,e2] at h
   omega
 
-theorem joined_quad (hm : M.IsPerfectMatching) (bound : ∀ v, m.insideDegree s v ≤ 2)
+theorem Yo1 (hm : M.IsPerfectMatching) (bound : ∀ v, m.insideDegree s v ≤ 2)
     {l : List V} {u v : V} (_ : u ∈ l)
     (component : ∀ y,y ∈ l ↔ (joined m M s).support.Reachable u y) (j : joins m M s u v) :
-    ∃ q : TwoBadQuad m M s, q.verts = l.toFinset := by
+    ∃ q : Zd1 m M s, q.verts = l.toFinset := by
   classical
   have original := j
   obtain ⟨uv,x,y,nd,ab,ac,ad,xy,vx,uy,rx⟩ := j
@@ -10124,13 +10124,13 @@ theorem joined_quad (hm : M.IsPerfectMatching) (bound : ∀ v, m.insideDegree s 
   have noVX : ¬M.Adj v x := fun h => noXV h.symm
   have posuy : 0 < m.count u y := by simpa [residual,noUY] using uy
   have posvx : 0 < m.count v x := by simpa [residual,noVX] using vx
-  have count14 := one_on_rim m s u v y (bound u) ab ad distinct.2.1.2 (M.adj_sub uv) posuy
-  have count23 := one_on_rim m s x y v (bound x) (ac.symm.trans ad) (ac.symm.trans ab)
+  have count14 := Zz6 m s u v y (bound u) ab ad distinct.2.1.2 (M.adj_sub uv) posuy
+  have count23 := Zz6 m s x y v (bound x) (ac.symm.trans ad) (ac.symm.trans ab)
     (Ne.symm distinct.2.1.2) (M.adj_sub xy) (m.symm x v ▸ posvx)
-  have count12 := one_on_rim m s u y v (bound u) ad ab (Ne.symm distinct.2.1.2) posuy (M.adj_sub uv)
-  have count34 := one_on_rim m s v x u (bound v) (ab.symm.trans ac) ab.symm
+  have count12 := Zz6 m s u y v (bound u) ad ab (Ne.symm distinct.2.1.2) posuy (M.adj_sub uv)
+  have count34 := Zz6 m s v x u (bound v) (ab.symm.trans ac) ab.symm
     (Ne.symm distinct.1.2.1) posvx (M.adj_sub uv.symm)
-  let q : TwoBadQuad m M s :=
+  let q : Zd1 m M s :=
     ⟨s u,u,y,x,v,by simp_all [List.nodup_cons,ne_comm],rfl,ad.symm,ac.symm,ab.symm,uv,xy.symm,
       count14,(m.symm y x).trans count23,noUY,noXV,by simpa [residual,noUY] using count12,
       by simpa [residual,noXV,m.symm x v] using count34,rx⟩
@@ -10153,7 +10153,7 @@ theorem joined_quad (hm : M.IsPerfectMatching) (bound : ∀ v, m.insideDegree s 
   have uy' := kept ad (.inl uy)
   have near {a b c z : V} (ne : b ≠ c) (left : k.support.Adj a b) (right : k.support.Adj a c)
       (e : k.support.Adj a z) : z = b ∨ z = c :=
-    only_two k a b c (degree_bound m M s bound a) ne left right e
+    Yr3 k a b c (Ye8 m M s bound a) ne left right e
   have closed {a z : V} (ha : a ∈ q.verts) (e : k.support.Adj a z) : z ∈ q.verts := by
     change a ∈ ({u,y,x,v} : Finset V) at ha
     change z ∈ ({u,y,x,v} : Finset V)
@@ -10189,13 +10189,13 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 variable (m : Multi V) (M : m.support.Subgraph) (s : V → Bool)
 
 def Decoded (l : List V) : Prop :=
-  ∃ P : ResidualPiece m M s, P.verts = l.toFinset ∧
+  ∃ P : Za2 m M s, P.verts = l.toFinset ∧
     (∀ u ∈ l, ∀ w, P.edgeMult u w = ((m.residual M).monoMulti s).count u w) ∧
     (∀ v ∈ l, (m.residual M).insideDegree s v = P.expectedInsideDeg v) ∧ P.isMarked = false
 
-private theorem open_weight (l : List V) (u v : V) : weight l false u v = if listPathAdj l u v then 1 else 0 := by
+private theorem Yo2 (l : List V) (u v : V) : weight l false u v = if Za9 l u v then 1 else 0 := by
   classical
-  have eq : neighbors l false u v ↔ listPathAdj l u v := by
+  have eq : neighbors l false u v ↔ Za9 l u v := by
     constructor
     · rintro ⟨i,h,eq⟩
       have k := h.resolve_left (by decide)
@@ -10204,12 +10204,12 @@ private theorem open_weight (l : List V) (u v : V) : weight l false u v = if lis
       exact ⟨⟨i,by omega⟩,Or.inr h,by simpa [Nat.mod_eq_of_lt h] using eq⟩
   simp [weight,eq]
 
-private theorem cycle_weight (l : List V) (hl : l.length ≠ 2) (u v : V) :
-    weight l true u v = if listCycleAdj l u v then 1 else 0 := by
+private theorem Ym8 (l : List V) (hl : l.length ≠ 2) (u v : V) :
+    weight l true u v = if Zc3 l u v then 1 else 0 := by
   classical
-  simp [weight,neighbors,listCycleAdj,hl]
+  simp [weight,neighbors,Zc3,hl]
 
-private theorem row_side (l : List V) (c : Bool) (ne : l ≠ [])
+private theorem Yr4 (l : List V) (c : Bool) (ne : l ≠ [])
     (cov : ∀ x ∈ l, ∀ y, (joined m M s).count x y = weight l c x y) :
     ∃ b, ∀ v ∈ l, s v = b := by
   have pos := List.length_pos_iff.mpr ne
@@ -10231,84 +10231,84 @@ private theorem row_side (l : List V) (c : Bool) (ne : l ≠ [])
       simp [h] at adj
     exact sideEq.symm.trans (ih (by omega) (List.getElem_mem _))
 
-private theorem edge_nomatch (bound : ∀ v, m.insideDegree s v ≤ 2) {u : V}
+private theorem Zm9 (bound : ∀ v, m.insideDegree s v ≤ 2) {u : V}
     (sat : (m.residual M).insideDegree s u = 2) {v : V} (same : s u = s v) : ¬ M.Adj u v := by
   intro hit
-  exact (matching_crossing_of_residual_insideDeg_two m M s bound sat hit) same.symm
+  exact (Zd3 m M s bound sat hit) same.symm
 
-private theorem residual_row (l : List V) (c : Bool)
+private theorem Ym9 (l : List V) (c : Bool)
     (cov : ∀ x ∈ l, ∀ y, (joined m M s).count x y = weight l c x y)
     (no : ∀ u ∈ l, ∀ v, ¬joins m M s u v) (x : V) (hx : x ∈ l) (y : V) :
     ((m.residual M).monoMulti s).count x y = weight l c x y := by
   rw [← cov x hx y]
   simp [monoMulti,joined,no x hx y]
 
-private theorem decode_cycle (l : List V) (nd : l.Nodup) (len : 3 ≤ l.length)
+private theorem Yn0 (l : List V) (nd : l.Nodup) (len : 3 ≤ l.length)
     (bound : ∀ v, m.insideDegree s v ≤ 2) (b : Bool) (same : ∀ v ∈ l, s v = b)
     (cov : ∀ u ∈ l, ∀ w, ((m.residual M).monoMulti s).count u w = weight l true u w) :
     Decoded m M s l := by
   classical
-  have edges (u) (hu : u ∈ l) (w) := (cov u hu w).trans (cycle_weight l (by omega) u w)
+  have edges (u) (hu : u ∈ l) (w) := (cov u hu w).trans (Ym8 l (by omega) u w)
   have sat (u) (hu : u ∈ l) : (m.residual M).insideDegree s u = 2 := by
     obtain ⟨k,hk,rfl⟩ := List.getElem_of_mem hu
-    rw [← monoMulti_degree]; exact degree_eq_two_of_listCycleAdj_count nd len edges k hk
+    rw [← Zd7]; exact Zi3 nd len edges k hk
   have avoid (i : Fin l.length) : ¬M.Adj l[i.val] (l[(i.val+1)%l.length]'(Nat.mod_lt _ (Fin.pos i))) :=
-    edge_nomatch m M s bound (sat _ (List.getElem_mem _)) ((same _ (List.getElem_mem _)).trans (same _ (List.getElem_mem _)).symm)
+    Zm9 m M s bound (sat _ (List.getElem_mem _)) ((same _ (List.getElem_mem _)).trans (same _ (List.getElem_mem _)).symm)
   have rim (i : Fin l.length) : (m.residual M).count l[i.val] (l[(i.val+1)%l.length]'(Nat.mod_lt _ (Fin.pos i))) = 1 := by
-    have e : listCycleAdj l l[i.val] (l[(i.val+1)%l.length]'(Nat.mod_lt _ (Fin.pos i))) := ⟨i,rfl⟩
-    simpa [monoMulti_count,same _ (List.getElem_mem _),e] using edges _ (List.getElem_mem i.isLt) (l[(i.val+1)%l.length]'(Nat.mod_lt _ (Fin.pos i)))
+    have e : Zc3 l l[i.val] (l[(i.val+1)%l.length]'(Nat.mod_lt _ (Fin.pos i))) := ⟨i,rfl⟩
+    simpa [Zg6,same _ (List.getElem_mem _),e] using edges _ (List.getElem_mem i.isLt) (l[(i.val+1)%l.length]'(Nat.mod_lt _ (Fin.pos i)))
   by_cases odd : Odd l.length
   · obtain ⟨t,ht⟩ := odd
-    let c : MultiBadOddCycle m M s := ⟨b,t,by omega,l,nd,by omega,same,avoid,rim⟩
+    let c : Zf7 m M s := ⟨b,t,by omega,l,nd,by omega,same,avoid,rim⟩
     exact ⟨.badOddCycle c false,rfl,fun u hu w => (edges u hu w).symm,sat,rfl⟩
   · by_cases four : l.length = 4
-    · obtain ⟨a,c,d,e,rfl⟩ : ∃ a c d e : V, l = [a,c,d,e] := ⟨_,_,_,_,list_eq_four_of_length four⟩
-      let q : ZeroBadSquare m M s := ⟨b,a,c,d,e,nd,same a (by simp),same c (by simp),
+    · obtain ⟨a,c,d,e,rfl⟩ : ∃ a c d e : V, l = [a,c,d,e] := ⟨_,_,_,_,Zn4 four⟩
+      let q : Zb4 m M s := ⟨b,a,c,d,e,nd,same a (by simp),same c (by simp),
         same d (by simp),same e (by simp),avoid 0,avoid 1,avoid 2,(by simpa using avoid ⟨3, by simp⟩),rim 0,rim 1,rim 2,(by simpa using rim ⟨3, by simp⟩)⟩
       refine ⟨.zeroBadSquare q,rfl,?_,sat,rfl⟩
       intro u hu w
-      rw [edges u hu w,if_congr (listCycleAdj_four a c d e u w) rfl rfl]
+      rw [edges u hu w,if_congr (Zu4 a c d e u w) rfl rfl]
       rfl
     · obtain ⟨t,ht⟩ := Nat.not_odd_iff_even.mp odd
-      let c : LongEvenCycle m M s := ⟨b,t,by omega,l,nd,by omega,same,avoid,rim⟩
+      let c : Zj4 m M s := ⟨b,t,by omega,l,nd,by omega,same,avoid,rim⟩
       exact ⟨.evenCycle c,rfl,fun u hu w => (edges u hu w).symm,sat,rfl⟩
 
-private theorem path_degree (l : List V) (nd : l.Nodup) (len : 2 ≤ l.length)
-    (edges : ∀ u ∈ l, ∀ w, ((m.residual M).monoMulti s).count u w = if listPathAdj l u w then 1 else 0)
+private theorem Yh7 (l : List V) (nd : l.Nodup) (len : 2 ≤ l.length)
+    (edges : ∀ u ∈ l, ∀ w, ((m.residual M).monoMulti s).count u w = if Za9 l u w then 1 else 0)
     (v) (hv : v ∈ l) : (m.residual M).insideDegree s v =
       if v = l[0] ∨ v = l[l.length - 1] then 1 else 2 := by
   classical
   obtain ⟨k,hk,rfl⟩ := List.getElem_of_mem hv
-  rw [← monoMulti_degree,degree_eq_of_listPathAdj_count nd edges k hk]
+  rw [← Zd7,Zo7 nd edges k hk]
   by_cases h0 : k = 0
   · subst k; simp [show 1 < l.length by omega]
   · by_cases last : k = l.length - 1
     · subst k; simp [show 0 < l.length - 1 by omega,show ¬ l.length - 1 + 1 < l.length by omega]
-    · have a : l[k] ≠ l[0] := fun e => h0 (getElem_inj nd e)
-      have b : l[k] ≠ l[l.length-1] := fun e => last (getElem_inj nd e)
+    · have a : l[k] ≠ l[0] := fun e => h0 (Zg4 nd e)
+      have b : l[k] ≠ l[l.length-1] := fun e => last (Zg4 nd e)
       simp [a,b,show 0 < k by omega,show k+1 < l.length by omega]
 
-private theorem decode_closed_path (a b c d : V) (side : Bool) (sa : s a = side) (sb : s b = side)
+private theorem Yc9 (a b c d : V) (side : Bool) (sa : s a = side) (sb : s b = side)
     (sc : s c = side) (sd : s d = side) (nd : [a,b,c,d].Nodup) (close : M.Adj a d)
     (bound : ∀ v, m.insideDegree s v ≤ 2)
-    (edges : ∀ u ∈ [a,b,c,d], ∀ w, ((m.residual M).monoMulti s).count u w = if listPathAdj [a,b,c,d] u w then 1 else 0) :
+    (edges : ∀ u ∈ [a,b,c,d], ∀ w, ((m.residual M).monoMulti s).count u w = if Za9 [a,b,c,d] u w then 1 else 0) :
     Decoded m M s [a,b,c,d] := by
   classical
-  have listAdj (u w : V) : listPathAdj [a,b,c,d] u w ↔
+  have listAdj (u w : V) : Za9 [a,b,c,d] u w ↔
       s(u,w) = s(a,b) ∨ s(u,w) = s(b,c) ∨ s(u,w) = s(c,d) := by
-    simp [listPathAdj_cons_cons,listPathAdj_singleton]
-  obtain ⟨ab,ac,ad,bc,bd,cd⟩ := nodup_four_ne nd
+    simp [Zl0,Zg7]
+  obtain ⟨ab,ac,ad,bc,bd,cd⟩ := Zj5 nd
   have res (u : V) (hu : u ∈ [a,b,c,d]) (w : V) (hs : s u = s w) := by
-    simpa only [monoMulti_count,if_pos hs,List.mem_cons,List.not_mem_nil,or_false] using (edges u hu w).trans (if_congr (listAdj u w) rfl rfl)
-  have degree := path_degree m M s [a,b,c,d] nd (by simp) edges
+    simpa only [Zg6,if_pos hs,List.mem_cons,List.not_mem_nil,or_false] using (edges u hu w).trans (if_congr (listAdj u w) rfl rfl)
+  have degree := Yh7 m M s [a,b,c,d] nd (by simp) edges
   have middleB : (m.residual M).insideDegree s b = 2 := by simpa [ab.symm,bd] using degree b (by simp)
   have middleC : (m.residual M).insideDegree s c = 2 := by simpa [ac.symm,cd] using degree c (by simp)
   have am : m.count a d = 1 := by
     rw [m.residual_count_add_matching M a d,if_pos close,res a (by simp) d (sa.trans sd.symm)]
     simp [Sym2.eq_iff,ab,ab.symm,ac,ac.symm,ad,ad.symm,bc,bc.symm,bd,bd.symm,cd,cd.symm]
-  let q : MultiBadPath m M s := ⟨side,a,b,c,d,nd,sa,sb,sc,sd,close,am,
-    (fun e => edge_nomatch m M s bound middleB (sb.trans sa.symm) e.symm),
-    edge_nomatch m M s bound middleB (sb.trans sc.symm),edge_nomatch m M s bound middleC (sc.trans sd.symm),
+  let q : Zc8 m M s := ⟨side,a,b,c,d,nd,sa,sb,sc,sd,close,am,
+    (fun e => Zm9 m M s bound middleB (sb.trans sa.symm) e.symm),
+    Zm9 m M s bound middleB (sb.trans sc.symm),Zm9 m M s bound middleC (sc.trans sd.symm),
     by simp [res a (by simp) b (sa.trans sb.symm)], by simp [res b (by simp) c (sb.trans sc.symm)],
     by simp [res c (by simp) d (sc.trans sd.symm)]⟩
   refine ⟨.badPath q false,rfl,?_,degree,rfl⟩
@@ -10316,24 +10316,24 @@ private theorem decode_closed_path (a b c d : V) (side : Bool) (sa : s a = side)
   rw [edges u hu w,if_congr (listAdj u w) rfl rfl]
   rfl
 
-private theorem decode_path (l : List V) (nd : l.Nodup) (ne : l ≠ []) (bound : ∀ v, m.insideDegree s v ≤ 2)
+private theorem Yo3 (l : List V) (nd : l.Nodup) (ne : l ≠ []) (bound : ∀ v, m.insideDegree s v ≤ 2)
     (b : Bool) (same : ∀ v ∈ l, s v = b) (no : ∀ u ∈ l, ∀ w, ¬ joins m M s u w)
     (cov : ∀ u ∈ l, ∀ w, ((m.residual M).monoMulti s).count u w = weight l false u w) : Decoded m M s l := by
   classical
-  have edges (u) (hu : u ∈ l) (w) := (cov u hu w).trans (open_weight l u w)
+  have edges (u) (hu : u ∈ l) (w) := (cov u hu w).trans (Yo2 l u w)
   by_cases len : 2 ≤ l.length
   · by_cases bad : ∃ h : l.length = 4, M.Adj (l[0]'(by omega)) (l[3]'(by omega))
     · obtain ⟨h,adj⟩ := bad
-      have eq := list_eq_four_of_length h
+      have eq := Zn4 h
       let a := l[0]'(by omega); let c := l[1]'(by omega); let d := l[2]'(by omega); let e := l[3]'(by omega)
       change l = [a,c,d,e] at eq
-      rw [eq]; apply decode_closed_path m M s a c d e b (same a (List.getElem_mem _)) (same c (List.getElem_mem _))
+      rw [eq]; apply Yc9 m M s a c d e b (same a (List.getElem_mem _)) (same c (List.getElem_mem _))
         (same d (List.getElem_mem _)) (same e (List.getElem_mem _)) (eq ▸ nd) adj bound (eq ▸ edges)
     · have res (i : ℕ) (hi : i+1 < l.length) : (m.residual M).count l[i] l[i+1] = 1 := by
-        have a : listPathAdj l l[i] l[i+1] := ⟨i,hi,rfl⟩
+        have a : Za9 l l[i] l[i+1] := ⟨i,hi,rfl⟩
         have z := edges l[i] (List.getElem_mem _) l[i+1]
-        simpa [monoMulti_count,same _ (List.getElem_mem _),a] using z
-      let p : OrdinaryPath m M s := {
+        simpa [Zg6,same _ (List.getElem_mem _),a] using z
+      let p : Ze2 m M s := {
         b := b
         vertsList := l
         nodup := nd
@@ -10351,15 +10351,15 @@ private theorem decode_path (l : List V) (nd : l.Nodup) (ne : l ≠ []) (bound :
           · rwa [(m.residual M).symm]
           · rw [res 0 hi]; decide }
       refine ⟨.ordinaryPath p,rfl,fun u hu w => (edges u hu w).symm,?_,rfl⟩
-      exact path_degree m M s l nd len edges
+      exact Yh7 m M s l nd len edges
   · obtain ⟨x,rfl⟩ := List.length_eq_one_iff.mp (show l.length = 1 by have := List.length_pos_iff.mpr ne; omega)
-    have ed (u) (hu : u ∈ [x]) (w) : ((m.residual M).monoMulti s).count u w = 0 := by simpa [listPathAdj_singleton] using edges u hu w
+    have ed (u) (hu : u ∈ [x]) (w) : ((m.residual M).monoMulti s).count u w = 0 := by simpa [Zg7] using edges u hu w
     have z : (m.residual M).insideDegree s x = 0 := by
-      rw [← monoMulti_degree,degree]; exact Finset.sum_eq_zero fun w _ => ed x (by simp) w
+      rw [← Zd7,degree]; exact Finset.sum_eq_zero fun w _ => ed x (by simp) w
     refine ⟨.isolated x z,rfl,fun u hu w => (ed u hu w).symm,?_,rfl⟩
     intro v hv; obtain rfl := List.mem_singleton.mp hv; exact z
 
-private theorem single_neighbor (f : V → ℕ) (v : V) (one : f v = 1) (bounded : ∑ w, f w ≤ 1) (w : V) :
+private theorem Yh8 (f : V → ℕ) (v : V) (one : f v = 1) (bounded : ∑ w, f w ≤ 1) (w : V) :
     f w = if w = v then 1 else 0 := by
   classical
   by_cases eq : w = v
@@ -10378,16 +10378,16 @@ private theorem one_at (bound : ∀ v, m.insideDegree s v ≤ 2) {u v z : V} (hi
     ∀ w, ((m.residual M).monoMulti s).count u w = if w = z then 1 else 0 := by
   classical
   let r := (m.residual M).monoMulti s
-  have one : r.count u z = 1 := by simp [r,monoMulti_count,uz,edge]
-  have le := (insideDegree_residual_le m M s u).trans (bound u)
-  have lt : (m.residual M).insideDegree s u ≠ 2 := fun eq => edge_nomatch m M s bound eq uv hit
-  have bd : ∑ w, r.count u w ≤ 1 := by change r.degree u ≤ 1; rw [show r = (m.residual M).monoMulti s from rfl,monoMulti_degree]; omega
-  have formula := single_neighbor (r.count u) z one bd
-  exact ⟨by rw [← monoMulti_degree]; change (∑ w,r.count u w) = 1; simp [formula],formula⟩
+  have one : r.count u z = 1 := by simp [r,Zg6,uz,edge]
+  have le := (Zm7 m M s u).trans (bound u)
+  have lt : (m.residual M).insideDegree s u ≠ 2 := fun eq => Zm9 m M s bound eq uv hit
+  have bd : ∑ w, r.count u w ≤ 1 := by change r.degree u ≤ 1; rw [show r = (m.residual M).monoMulti s from rfl,Zd7]; omega
+  have formula := Yh8 (r.count u) z one bd
+  exact ⟨by rw [← Zd7]; change (∑ w,r.count u w) = 1; simp [formula],formula⟩
 
-private theorem alternate_at (bound : ∀ v, m.insideDegree s v ≤ 2) (l : List V)
-    (q : TwoBadQuad m M s) (verts : q.verts = l.toFinset) :
-    let P := ResidualPiece.twoBadQuad q
+private theorem Yn1 (bound : ∀ v, m.insideDegree s v ≤ 2) (l : List V)
+    (q : Zd1 m M s) (verts : q.verts = l.toFinset) :
+    let P := Za2.twoBadQuad q
     P.verts = l.toFinset ∧
     (∀ u ∈ l, ∀ w, P.edgeMult u w = ((m.residual M).monoMulti s).count u w) ∧
     (∀ v ∈ l, (m.residual M).insideDegree s v = P.expectedInsideDeg v) ∧ P.isMarked = false := by
@@ -10398,12 +10398,12 @@ private theorem alternate_at (bound : ∀ v, m.insideDegree s v ≤ 2) (l : List
   have c := one_at m M s bound q.match23.symm (q.side_v3.trans q.side_v2.symm) (q.side_v3.trans q.side_v4.symm) q.res_count34
   have d := one_at m M s bound q.match14.symm (q.side_v4.trans q.side_v1.symm) (q.side_v4.trans q.side_v3.symm)
     (by rw [(m.residual M).symm]; exact q.res_count34)
-  obtain ⟨ab,ac,ad,bc,bd,cd⟩ := nodup_four_ne q.nodup
+  obtain ⟨ab,ac,ad,bc,bd,cd⟩ := Zj5 q.nodup
   have corners (u : V) (hu : u ∈ l) : u = q.v1 ∨ u = q.v2 ∨ u = q.v3 ∨ u = q.v4 := by
     have mem := verts.symm ▸ List.mem_toFinset.mpr hu
-    simpa only [TwoBadQuad.verts,mem_insert,mem_singleton] using mem
+    simpa only [Zd1.verts,mem_insert,mem_singleton] using mem
   refine ⟨?_,?_,?_,rfl⟩
-  · simpa [ResidualPiece.verts,ResidualPiece.vertsList,TwoBadQuad.vertsList,TwoBadQuad.verts] using verts
+  · simpa [Za2.verts,Za2.vertsList,Zd1.vertsList,Zd1.verts] using verts
   · intro u hu w
     change (if s(u,w) = s(q.v1,q.v2) then 1 else 0) + (if s(u,w) = s(q.v3,q.v4) then 1 else 0) = _
     rcases corners u hu with rfl | rfl | rfl | rfl
@@ -10414,7 +10414,7 @@ private theorem alternate_at (bound : ∀ v, m.insideDegree s v ≤ 2) (l : List
     rcases corners u hu with rfl | rfl | rfl | rfl
     exacts [a.1,b.1,c.1,d.1]
 
-private theorem decode_double (a b : V) (ab : a ≠ b) (side : Bool) (sa : s a = side) (sb : s b = side)
+private theorem Yl0 (a b : V) (ab : a ≠ b) (side : Bool) (sa : s a = side) (sb : s b = side)
     (bound : ∀ v, m.insideDegree s v ≤ 2)
     (cov : ∀ u ∈ [a,b], ∀ w, ((m.residual M).monoMulti s).count u w = weight [a,b] true u w) :
     Decoded m M s [a,b] := by
@@ -10427,38 +10427,38 @@ private theorem decode_double (a b : V) (ab : a ≠ b) (side : Bool) (sa : s a =
   have ed (u) (hu : u ∈ [a,b]) (w) : ((m.residual M).monoMulti s).count u w = if s(u,w) = s(a,b) then 2 else 0 := by
     simpa [weight,pair] using cov u hu w
   have deg (u) (hu : u ∈ [a,b]) : (m.residual M).insideDegree s u = 2 := by
-    rw [← monoMulti_degree,degree]
+    rw [← Zd7,degree]
     rw [Finset.sum_congr rfl fun w _ => ed u hu w]
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hu
     rcases hu with rfl|rfl <;> simp [Sym2.eq_iff,ab,ab.symm]
-  let d : DoubledEdge m M s := ⟨side,a,b,ab,sa,sb,edge_nomatch m M s bound (deg a (by simp)) (sa.trans sb.symm),
-    by simpa [monoMulti_count,sa,sb] using ed a (by simp) b⟩
+  let d : Zd9 m M s := ⟨side,a,b,ab,sa,sb,Zm9 m M s bound (deg a (by simp)) (sa.trans sb.symm),
+    by simpa [Zg6,sa,sb] using ed a (by simp) b⟩
   exact ⟨.doubledEdge d,rfl,fun u hu w => (ed u hu w).symm,deg,rfl⟩
 
-theorem decode_unjoined (bound : ∀ v, m.insideDegree s v ≤ 2)
+theorem Yh9 (bound : ∀ v, m.insideDegree s v ≤ 2)
     (l : List V) (c : Bool) (nd : l.Nodup) (ne : l ≠ [])
     (cov : ∀ x ∈ l, ∀ y, (joined m M s).count x y = weight l c x y)
     (has : ∀ u ∈ l, ∀ v, ¬joins m M s u v) : Decoded m M s l := by
   classical
-  obtain ⟨side,same⟩ := row_side m M s l c ne cov
-  have ed := residual_row m M s l c cov has
+  obtain ⟨side,same⟩ := Yr4 m M s l c ne cov
+  have ed := Ym9 m M s l c cov has
   cases c with
-  | false => exact decode_path m M s l nd ne bound side same has ed
+  | false => exact Yo3 m M s l nd ne bound side same has ed
   | true =>
     by_cases long : 3 ≤ l.length
-    · exact decode_cycle m M s l nd long bound side same ed
+    · exact Yn0 m M s l nd long bound side same ed
     · cases l with
       | nil => exact False.elim (ne rfl)
       | cons a t => cases t with
         | nil =>
           have h := ed a (by simp) a
           have loop : neighbors [a] true a a := ⟨0,by simp,by simp⟩
-          simp [weight,loop,monoMulti_count,(m.residual M).loopless] at h
+          simp [weight,loop,Zg6,(m.residual M).loopless] at h
         | cons b t =>
           have sz : t.length = 0 := by change ¬ 3 ≤ (t.length + 1) + 1 at long; omega
           have nil := List.eq_nil_of_length_eq_zero sz
           subst t
-          exact decode_double m M s a b (by simpa using nd) side (same _ (by simp)) (same _ (by simp)) bound ed
+          exact Yl0 m M s a b (by simpa using nd) side (same _ (by simp)) (same _ (by simp)) bound ed
 
 end MultFive.Multi.Rows
 end
@@ -10469,7 +10469,7 @@ namespace MultFive.Multi.Rows
 open SimpleGraph
 variable {V : Type*} [DecidableEq V]
 
-theorem component_of_weight (k : Multi V) {l : List V} {c : Bool}
+theorem Yb2 (k : Multi V) {l : List V} {c : Bool}
     (cov : ∀ a ∈ l, ∀ b, k.count a b = weight l c a b) {u : V} (hu : u ∈ l) (y : V) :
     y ∈ l ↔ k.support.Reachable u y := by
   classical
@@ -10508,15 +10508,15 @@ namespace MultFive.Multi.Rows
 open SimpleGraph Finset
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-theorem of_decoded_rows (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfectMatching)
+theorem Yi0 (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfectMatching)
     (side : V → Bool) (h_in : ∀ v, m.insideDegree side v ≤ 2)
     (rows : List (List V × Bool)) (apart : (rows.map (fun p => p.1.toFinset)).Pairwise Disjoint)
     (cover : ∀ v, ∃ p ∈ rows, v ∈ p.1)
-    (decode : ∀ p ∈ rows, ∃ c : ResidualPiece m M side, c.verts = p.1.toFinset ∧
+    (decode : ∀ p ∈ rows, ∃ c : Za2 m M side, c.verts = p.1.toFinset ∧
       (∀ u ∈ p.1, ∀ w, c.edgeMult u w = ((m.residual M).monoMulti side).count u w) ∧
       (∀ v ∈ p.1, (m.residual M).insideDegree side v = c.expectedInsideDeg v) ∧ c.isMarked = false ∧
       (∀ u ∈ p.1, ∀ v, joins m M side u v → ∃ q, c = .twoBadQuad q)) :
-    Nonempty (PieceDecomposition m M side) := by
+    Nonempty (Za3 m M side) := by
   classical
   let h := m.residual M
   let pick (z : {p // p ∈ rows}) := (decode z.val z.property).choose
@@ -10544,17 +10544,17 @@ theorem of_decoded_rows (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfect
     obtain ⟨z,_,rfl⟩ := List.mem_map.mp hp
     exact (spec z).2.2.1 v (List.mem_toFinset.mp ((spec z).1 ▸ hv))
   
-  let badInComp (c : h.support.ConnectedComponent) : List (ResidualPiece m M side) :=
+  let badInComp (c : h.support.ConnectedComponent) : List (Za2 m M side) :=
     raw.filter fun P => P.isBad && decide (h.support.connectedComponentMk P.rep = c)
   let chosenRep (c : h.support.ConnectedComponent) : Option V :=
     if Odd (badInComp c).length then (badInComp c).head?.map (·.rep) else none
-  let markPiece (P : ResidualPiece m M side) : ResidualPiece m M side :=
+  let markPiece (P : Za2 m M side) : Za2 m M side :=
     P.setMarked (decide (chosenRep (h.support.connectedComponentMk P.rep) = some P.rep))
-  let pieces : List (ResidualPiece m M side) := raw.map markPiece
+  let pieces : List (Za2 m M side) := raw.map markPiece
   have hpieces_disj : (pieces.map (·.verts)).Pairwise Disjoint := by
     have hmap : pieces.map (·.verts) = raw.map (·.verts) := by
       simp only [pieces, List.map_map]
-      exact List.map_congr_left fun P _ => ResidualPiece.setMarked_verts P _
+      exact List.map_congr_left fun P _ => Za2.setMarked_verts P _
     rw [hmap]; exact hraw_disj
   have hpieces_cov : ∀ v : V, ∃ P ∈ pieces, v ∈ P.verts := by
     intro v
@@ -10564,13 +10564,13 @@ theorem of_decoded_rows (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfect
       P.edgeMult u w = ((m.residual M).monoMulti side).count u w := by
     intro P hP u hu w
     obtain ⟨P₀, hP₀, rfl⟩ := List.mem_map.mp hP
-    simp only [markPiece, ResidualPiece.setMarked_verts, ResidualPiece.setMarked_edgeMult] at hu ⊢
+    simp only [markPiece, Za2.setMarked_verts, Za2.setMarked_edgeMult] at hu ⊢
     exact hraw_edge P₀ hP₀ u hu w
   have hpieces_deg : ∀ P ∈ pieces, ∀ v ∈ P.verts,
       (m.residual M).insideDegree side v = P.expectedInsideDeg v := by
     intro P hP v hv
     obtain ⟨P₀, hP₀, rfl⟩ := List.mem_map.mp hP
-    simp only [markPiece, ResidualPiece.setMarked_verts, ResidualPiece.setMarked_expectedInsideDeg] at hv ⊢
+    simp only [markPiece, Za2.setMarked_verts, Za2.setMarked_expectedInsideDeg] at hv ⊢
     exact hraw_deg P₀ hP₀ v hv
   have hraw_rep_nodup : (raw.map (·.rep)).Nodup := by
     rw [List.nodup_iff_injective_getElem]
@@ -10579,7 +10579,7 @@ theorem of_decoded_rows (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfect
     simp only [List.getElem_map] at heq
     apply Fin.ext
     by_contra hne
-    have hdisj := disjoint_getElem_of_pairwise_map hraw_disj hi hj hne
+    have hdisj := Zg0 hraw_disj hi hj hne
     exact Finset.disjoint_left.mp hdisj (raw[i]'hi).rep_mem_verts (heq ▸ (raw[j]'hj).rep_mem_verts)
   have hcover_mult : ∀ u w : V,
       (pieces.map (fun P => P.edgeMult u w)).sum =
@@ -10587,11 +10587,11 @@ theorem of_decoded_rows (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfect
     intro u w
     obtain ⟨P, hP, huP⟩ := hpieces_cov u
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hP
-    rw [list_sum_eq_single_of_zero pieces (fun Q => Q.edgeMult u w) i hi]
+    rw [Zl3 pieces (fun Q => Q.edgeMult u w) i hi]
     · exact hpieces_edge (pieces[i]'hi) (List.getElem_mem hi) u huP w
     · intro j hj hne
-      have hdisj := disjoint_getElem_of_pairwise_map hpieces_disj hi hj hne.symm
-      exact (pieces[j]'hj).edgeMult_eq_zero_of_not_mem (Finset.disjoint_left.mp hdisj huP)
+      have hdisj := Zg0 hpieces_disj hi hj hne.symm
+      exact (pieces[j]'hj).Zi4 (Finset.disjoint_left.mp hdisj huP)
   have hmarked_per_comp : ∀ (r : V) [DecidablePred ((m.residual M).support.Reachable r)],
       (pieces.filter (fun P =>
         P.isMarked && decide ((m.residual M).support.Reachable r P.rep))).length =
@@ -10608,8 +10608,8 @@ theorem of_decoded_rows (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfect
       simp only [pieces, List.filter_map, List.length_map, badInComp]
       congr 1
       refine List.filter_congr fun P _ => ?_
-      simp only [Function.comp_apply, markPiece, ResidualPiece.setMarked_isBad,
-        ResidualPiece.setMarked_rep]
+      simp only [Function.comp_apply, markPiece, Za2.setMarked_isBad,
+        Za2.setMarked_rep]
       congr 1
       exact decide_eq_decide.mpr (hreach_eq P.rep)
     rw [hbad_eq]
@@ -10619,8 +10619,8 @@ theorem of_decoded_rows (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfect
       simp only [pieces, List.filter_map, List.length_map, badInComp, List.filter_filter]
       congr 1
       refine List.filter_congr fun P _ => ?_
-      simp only [Function.comp_apply, markPiece, ResidualPiece.setMarked_isMarked,
-        ResidualPiece.setMarked_rep]
+      simp only [Function.comp_apply, markPiece, Za2.setMarked_isMarked,
+        Za2.setMarked_rep]
       by_cases hreach : (m.residual M).support.Reachable r P.rep
       · have hc_eq : h.support.connectedComponentMk P.rep = c := (hreach_eq P.rep).mp hreach
         simp [hreach, hc_eq, Bool.and_comm]
@@ -10668,15 +10668,15 @@ theorem of_decoded_rows (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfect
         let z : {p // p ∈ rows} := ⟨p,hp⟩
         obtain ⟨q,hq⟩ := (spec z).2.2.2.2 a ha d j
         change pick z = .twoBadQuad q at hq
-        have found : (.twoBadQuad q : ResidualPiece m M side) ∈ pieces := by
+        have found : (.twoBadQuad q : Za2 m M side) ∈ pieces := by
           have mem : pick z ∈ raw := List.mem_map_of_mem (List.mem_attach rows z)
           have marked := List.mem_map_of_mem (f := markPiece) mem
           rwa [hq] at marked
         have mem : a ∈ (pick z).verts := (spec z).1 ▸ List.mem_toFinset.mpr ha
         exact ⟨q,found,hq ▸ mem⟩
-      complete_badPath := complete_badPath_of_pieces m M hm side h_in pieces
+      complete_badPath := Zs1 m M hm side h_in pieces
         hpieces_cov hpieces_edge hpieces_deg
-      complete_zeroBadSquare := complete_zeroBadSquare_of_pieces m M side h_in pieces
+      complete_zeroBadSquare := Zn2 m M side h_in pieces
         hpieces_cov hpieces_edge hpieces_deg }
 
 end MultFive.Multi.Rows
@@ -10691,23 +10691,23 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /- Decode the components supplied by the row lemma. A retained matching edge singles out an
 alternating square. The remaining components are classified by whether the row is open or
 cyclic and by its length. -/
-theorem of_flat_rows (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfectMatching)
+theorem Yn2 (m : Multi V) (M : m.support.Subgraph) (hm : M.IsPerfectMatching)
     (s : V → Bool) (bound : ∀ v, m.insideDegree s v ≤ 2)
     (rows : List (List V × Bool)) (apart : (rows.map (fun p => p.1.toFinset)).Pairwise Disjoint)
     (cover : ∀ v, ∃ p ∈ rows, v ∈ p.1)
     (shape : ∀ p ∈ rows,p.1.Nodup ∧ p.1 ≠ [] ∧ ∀ x ∈ p.1, ∀ y,
-      (joined m M s).count x y = weight p.1 p.2 x y) : Nonempty (PieceDecomposition m M s) := by
+      (joined m M s).count x y = weight p.1 p.2 x y) : Nonempty (Za3 m M s) := by
   classical
-  apply of_decoded_rows m M hm s bound rows apart cover
+  apply Yi0 m M hm s bound rows apart cover
   intro p hp
   obtain ⟨nd,ne,cov⟩ := shape p hp
   by_cases anyJoin : ∃ u ∈ p.1, ∃ v, joins m M s u v
   · obtain ⟨u,hu,v,j⟩ := anyJoin
-    obtain ⟨q,hq⟩ := joined_quad m M s hm bound hu (fun y => component_of_weight _ cov hu y) j
-    obtain ⟨eq,edge,deg,mark⟩ := alternate_at m M s bound p.1 q hq
+    obtain ⟨q,hq⟩ := Yo1 m M s hm bound hu (fun y => Yb2 _ cov hu y) j
+    obtain ⟨eq,edge,deg,mark⟩ := Yn1 m M s bound p.1 q hq
     exact ⟨.twoBadQuad q,eq,edge,deg,mark,fun _ _ _ _ => ⟨q,rfl⟩⟩
   · have absent (u) (hu : u ∈ p.1) (v) : ¬joins m M s u v := fun j => anyJoin ⟨u,hu,v,j⟩
-    obtain ⟨P,eq,edge,deg,mark⟩ := decode_unjoined m M s bound p.1 p.2 nd ne cov absent
+    obtain ⟨P,eq,edge,deg,mark⟩ := Yh9 m M s bound p.1 p.2 nd ne cov absent
     exact ⟨P,eq,edge,deg,mark,fun u hu v j => (absent u hu v j).elim⟩
 
 end MultFive.Multi.Rows
@@ -10720,12 +10720,12 @@ open SimpleGraph Four.PathCover
 /- The palette lemma colors vertices of the first simple graph and edges of the second with
 the same three colors. Its marked-incidence and square conditions are verified on the
 folded factors. -/
-def FactorPaint (U : Type) [Fintype U] : Prop :=
+def Zr9 (U : Type) [Fintype U] : Prop :=
   ∀ (S F : SimpleGraph U) [DecidableRel S.Adj] [DecidableRel F.Adj],
     (∀ v, S.degree v ≤ 2) → (∀ v, F.degree v ≤ 2) → ∀ t : U → Bool,
     (∀ x y, F.Adj x y → t x = true → t y = true → S.Adj x y) →
     (∀ x y z, x ≠ z → F.Adj x y → F.Adj y z → ¬ (t x = true ∧ t y = true ∧ t z = true)) →
-    NoOrdinarySquare S F t → sidePalette S F t
+    Zh1 S F t → Ya9 S F t
 
 end Kostochka.FiveRegular
 namespace Kostochka.FiveRegular
@@ -10735,9 +10735,9 @@ open Subdivision SimpleGraph Four.PathCover
 section Basic
 variable {V E : Type*}
 
-private theorem marked_ends (T : Family V E) (mark : V → Bool) (e : E)
+private theorem Yi1 (T : Family V E) (mark : V → Bool) (e : E)
     {v w : V} (hn : v ≠ w) (hv : mark v = true) (hw : mark w = true)
-    (iv : FamilyIncident T v e) (iw : FamilyIncident T w e) :
+    (iv : Za0 T v e) (iw : Za0 T w e) :
     mark (T.left e) = true ∧ mark (T.right e) = true := by
   rcases iv with h|h <;> rcases iw with k|k
   · exact (hn (h.trans k.symm)).elim
@@ -10745,30 +10745,30 @@ private theorem marked_ends (T : Family V E) (mark : V → Bool) (e : E)
   · exact ⟨k ▸ hw,h ▸ hv⟩
   · exact (hn (h.trans k.symm)).elim
 
-private theorem equal_internal (T : Family V E) (mark : V → Bool)
-    (intern : InternalMatching T mark) {v x y : V} (hn : v ≠ x) (hn' : v ≠ y)
+private theorem Ya4 (T : Family V E) (mark : V → Bool)
+    (intern : Zm4 T mark) {v x y : V} (hn : v ≠ x) (hn' : v ≠ y)
     (hv : mark v = true) (hx : mark x = true) (hy : mark y = true)
-    {e f : E} (iv : FamilyIncident T v e) (ix : FamilyIncident T x e)
-    (jv : FamilyIncident T v f) (jy : FamilyIncident T y f) : e = f := by
-  have h := marked_ends T mark e hn hv hx iv ix
-  have k := marked_ends T mark f hn' hv hy jv jy
+    {e f : E} (iv : Za0 T v e) (ix : Za0 T x e)
+    (jv : Za0 T v f) (jy : Za0 T y f) : e = f := by
+  have h := Yi1 T mark e hn hv hx iv ix
+  have k := Yi1 T mark f hn' hv hy jv jy
   exact intern v hv e f iv jv h.1 h.2 k.1 k.2
 
-private theorem internal_neighbors (T : Family V E) (mark : V → Bool)
-    (intern : InternalMatching T mark) (x y z : V) (hx : mark x = true)
+private theorem Yd0 (T : Family V E) (mark : V → Bool)
+    (intern : Zm4 T mark) (x y z : V) (hx : mark x = true)
     (hy : mark y = true) (hz : mark z = true) (hxy : (support T).Adj x y)
     (hyz : (support T).Adj y z) : x = z := by
   obtain ⟨e,he⟩ := hxy.symm.1
   obtain ⟨f,hf⟩ := hyz.1
-  have inc (g : E) (v w : V) (h : familyPair T g = s(v,w)) :
-      FamilyIncident T v g ∧ FamilyIncident T w g := by
-    have eq : ∀ u, FamilyIncident T u g ↔ u ∈ s(v,w) :=
-      fun u => (show FamilyIncident T u g ↔ u ∈ familyPair T g from Sym2.mem_iff.symm).trans
+  have inc (g : E) (v w : V) (h : Za6 T g = s(v,w)) :
+      Za0 T v g ∧ Za0 T w g := by
+    have eq : ∀ u, Za0 T u g ↔ u ∈ s(v,w) :=
+      fun u => (show Za0 T u g ↔ u ∈ Za6 T g from Sym2.mem_iff.symm).trans
         (congrArg (u ∈ ·) h).to_iff
     exact ⟨(eq v).mpr (by simp),(eq w).mpr (by simp)⟩
   have i := inc _ _ _ he
   have j := inc _ _ _ hf
-  have eq := equal_internal T mark intern hxy.ne.symm hyz.ne hy hx hz i.1 i.2 j.1 j.2
+  have eq := Ya4 T mark intern hxy.ne.symm hyz.ne hy hx hz i.1 i.2 j.1 j.2
   have hit := Sym2.eq_iff.mp (he.symm.trans (eq ▸ hf))
   rcases hit with a|a
   · exact a.2
@@ -10778,40 +10778,40 @@ end Basic
 
 variable {V E : Type} [Fintype V] [DecidableEq V]
 
-theorem contracted_family_palette_from (paint : FactorPaint (Sym2 V)) (D : Family V E) (hl : Loopless D)
-    (side : V → Bool) (part : E → EdgePart) (exc : V → Prop) (b : Bool) (p : V → V)
-    (hi : Function.Involutive p) (fixed : ∀ v, ordinaryAt side exc b v = true → p v = v)
+theorem Zp0 (paint : Zr9 (Sym2 V)) (D : Family V E) (hl : Ze1 D)
+    (side : V → Bool) (part : E → Zb1) (exc : V → Prop) (b : Bool) (p : V → V)
+    (hi : Function.Involutive p) (fixed : ∀ v, Zg9 side exc b v = true → p v = v)
     (bound : ∀ v, insideDegree (support D) side v ≤ 2)
-    (two : AtMostTwo (factorFamily D part b))
-    (internal : InternalMatching (factorFamily D part b) (ordinaryAt side exc b))
-    (single : ∀ v, p v ≠ v → ∀ e f, FamilyIncident (factorFamily D part b) v e →
-      FamilyIncident (factorFamily D part b) v f → e = f)
-    (apart : ∀ e, (factorFamily D part b).left e ≠ p ((factorFamily D part b).right e))
-    (noSquare : NoOrdinarySquare (foldedSide (ordinaryGraph (support D) (ordinaryAt side exc b)))
-        (support (foldFamily (factorFamily D part b) p)) (ordinaryMark (ordinaryAt side exc b))) :
-    Nonempty (ContractedPalette D side part exc b (folded p)) := by
+    (two : Zc2 (Zc4 D part b))
+    (internal : Zm4 (Zc4 D part b) (Zg9 side exc b))
+    (single : ∀ v, p v ≠ v → ∀ e f, Za0 (Zc4 D part b) v e →
+      Za0 (Zc4 D part b) v f → e = f)
+    (apart : ∀ e, (Zc4 D part b).left e ≠ p ((Zc4 D part b).right e))
+    (noSquare : Zh1 (Zn9 (Zj7 (support D) (Zg9 side exc b)))
+        (support (Zb8 (Zc4 D part b) p)) (Zd6 (Zg9 side exc b))) :
+    Nonempty (Ze9 D side part exc b (folded p)) := by
   classical
-  let T := factorFamily D part b
-  let mark := ordinaryAt side exc b
-  let S := ordinaryGraph (support D) mark
-  have two' := atMostTwo_foldFamily T hi two single
-  have sd := ordinary_degree (support D) side mark b (fun x h => ((ordinaryAt_iff _ _ _ _).mp h).1) bound
+  let T := Zc4 D part b
+  let mark := Zg9 side exc b
+  let S := Zj7 (support D) mark
+  have two' := Zp7 T hi two single
+  have sd := Yh5 (support D) side mark b (fun x h => ((ordinaryAt_iff _ _ _ _).mp h).1) bound
   have covers (x y) (h : (support T).Adj x y) (hx : mark x = true) (hy : mark y = true) :
-      S.Adj x y := ⟨factor_support_le D part b h,hx,hy⟩
-  have palette := paint (foldedSide S) (support (foldFamily T p))
-    (degree_foldedSide S sd) (degree_support_le_two _ two') (ordinaryMark mark)
-    (fold_inside T p S mark covers) (fold_no_three T p mark (internal_neighbors T mark internal)) noSquare
-  apply contractedPalette_of_sidePalette D (folded p) side part exc b (foldedSide S) (ordinaryMark mark)
+      S.Adj x y := ⟨Ye0 D part b h,hx,hy⟩
+  have palette := paint (Zn9 S) (support (Zb8 T p))
+    (Yd9 S sd) (Zo4 _ two') (Zd6 mark)
+    (Yn9 T p S mark covers) (Yk6 T p mark (Yd0 T mark internal)) noSquare
+  apply Zn3 D (folded p) side part exc b (Zn9 S) (Zd6 mark)
   · intro e l r el er
     have ml : mark (D.left e) = true := (ordinaryAt_iff _ _ _ _).mpr ⟨l,el⟩
     have mr : mark (D.right e) = true := (ordinaryAt_iff _ _ _ _).mpr ⟨r,er⟩
-    rw [fold_fixed p (fixed _ ml),fold_fixed p (fixed _ mr)]
+    rw [Zz4 p (fixed _ ml),Zz4 p (fixed _ mr)]
     exact map_adj_apply.mpr ⟨⟨⟨e,rfl⟩,hl e⟩,ml,mr⟩
-  · exact fun v h ho => (ordinaryMark_fold mark p fixed v).mpr ((ordinaryAt_iff _ _ _ _).mpr ⟨h,ho⟩)
-  · exact loopless_foldFamily T hi (fun e => hl e.val) apart
+  · exact fun v h ho => (Zu8 mark p fixed v).mpr ((ordinaryAt_iff _ _ _ _).mpr ⟨h,ho⟩)
+  · exact Yb0 T hi (fun e => hl e.val) apart
   · exact two'
-  · apply compatibility_fixed T p hi mark fixed
-    exact fun u v hu hv hn e f i j k l => equal_internal T mark internal hn hn hu hv hv i j k l
+  · apply Yb1 T p hi mark fixed
+    exact fun u v hu hv hn e f i j k l => Ya4 T mark internal hn hn hu hv hv i j k l
   · exact palette
 
 end Kostochka.FiveRegular
@@ -10826,52 +10826,52 @@ variable (A : Atlas D I X K)
 variable {V E : Type} {D : Family V E} (A : Atlas D I X K)
 variable [Fintype V] [Fintype E] [Fintype I] [Fintype X] [Fintype K] [DecidableEq V]
 
-theorem atlas_contracted_palette_from (paint : FactorPaint (Sym2 V)) {side : V → Bool} (C : A.PartitionColors side) (b : Bool) (exc : V → Prop) (loop : Loopless D)
+theorem atlas_contracted_palette_from (paint : Zr9 (Sym2 V)) {side : V → Bool} (C : A.PartitionColors side) (b : Bool) (exc : V → Prop) (loop : Ze1 D)
     (mono : ∀ i (v : Fin (A.shape i).vertices), side (A.places ⟨i,v⟩) = A.pieceSide side i)
     (cross : ∀ x, side (A.outside.left x) ≠ side (A.outside.right x))
     (H : SimpleGraph V) (crossH : ∀ x, H.Reachable (A.outside.left x) (A.outside.right x))
     (home : ∀ i (v w : Fin (A.shape i).vertices), H.Reachable (A.places ⟨i,v⟩) (A.places ⟨i,w⟩))
-    (bound : AtMostTwo (restrictFamily D (RawSquare.Internal D side)))
-    (reg : ∀ i (v : Fin (A.shape i).vertices), coloredDegree A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
-      oldDegree (A.shape i) v.val = 4)
-    (cut : ∀ e, A.oldMatching e = false → ¬ RawSquare.Internal D side e →
+    (bound : Zc2 (Za7 D (Za4.Zb2 D side)))
+    (reg : ∀ i (v : Fin (A.shape i).vertices), Za1 A.outside (fun _ => true) (A.places ⟨i,v⟩) true +
+      Za8 (A.shape i) v.val = 4)
+    (cut : ∀ e, A.oldMatching e = false → ¬ Za4.Zb2 D side e →
       ¬ (A.Saturated (D.left e) ∧ A.Saturated (D.right e)))
-    (avoid : NoOrdinarySquare (ordinaryGraph (support D) (ordinaryAt side exc b))
-      (support (factorFamily D (A.part C.exterior C.first C.second) b)) (ordinaryAt side exc b))
-    (oldSquare : ∀ S : RawSquare D side b,
+    (avoid : Zh1 (Zj7 (support D) (Zg9 side exc b))
+      (support (Zc4 D (A.part C.exterior C.first C.second) b)) (Zg9 side exc b))
+    (oldSquare : ∀ S : Za4 D side b,
       (∀ j, A.part C.exterior C.first C.second (S.e j) = .factor b ∨
         A.part C.exterior C.first C.second (S.e (j+3)) = .factor b) →
       (∀ j, H.Reachable (S.v j) (S.v (j+2))) → ∀ j, A.oldMatching (S.e j) = false) :
-    Nonempty (ContractedPalette D side (A.part C.exterior C.first C.second) exc b
+    Nonempty (Ze9 D side (A.part C.exterior C.first C.second) exc b
       (folded (A.partner side C.first b))) := by
   classical
   let part := A.part C.exterior C.first C.second
-  let T := factorFamily D part b
+  let T := Zc4 D part b
   let p := A.partner side C.first b
-  let mark := ordinaryAt side exc b
-  let S := ordinaryGraph (support D) mark
-  have two : AtMostTwo T := atMostTwo_selected D (fun e => part e = .factor b) (by
+  let mark := Zg9 side exc b
+  let S := Zj7 (support D) mark
+  have two : Zc2 T := Zs8 D (fun e => part e = .factor b) (by
     intro v
     have h := A.factor_constraints C reg v
     cases b <;> first | exact h.1 | exact h.2.1)
   have own (v) (h : mark v = true) : side v = b := ((ordinaryAt_iff ..).mp h).1
   have fix (v) (h : mark v = true) : p v = v := A.partner_fixed _ _ _ mono (own _ h)
-  apply contracted_family_palette_from paint D loop side part exc b p (A.partner_involutive side C.first b) fix
-    (inside_support_bound D side bound) two (A.atlas_internal_matching C _ b mono cross)
+  apply Zp0 paint D loop side part exc b p (A.partner_involutive side C.first b) fix
+    (Zp8 D side bound) two (A.atlas_internal_matching C _ b mono cross)
   · intro v mv e f he hf
     obtain ⟨x,hx,uniq⟩ := A.partner_unique C b loop reg v mv
     exact Subtype.ext ((uniq _ ⟨e.property,he⟩).trans (uniq _ ⟨f.property,hf⟩).symm)
   · exact A.partner_apart side _ _ _ b loop mono cross
-  · apply no_ordinary_square_fold T p (A.partner_involutive side C.first b) S mark fix A.Saturated
-      (A.partner_saturated side C.first b) (componentClosure H)
+  · apply Zv9 T p (A.partner_involutive side C.first b) S mark fix A.Saturated
+      (A.partner_saturated side C.first b) (Zp5 H)
     · exact fun x y h => ⟨h.ne,A.factor_reachable _ _ _ b H crossH home h⟩
-    · exact fun v => (closure_reachable H).mpr (A.partner_reachable _ _ _ H home v)
+    · exact fun v => (Zo0 H).mpr (A.partner_reachable _ _ _ H home v)
     · exact avoid
     · intro corners allMarked cycle cov reach02 reach13 i w notMarked adj
-      let sq := RawSquare.ofSupport corners (fun k => own _ (allMarked k)) (fun k => (cycle k).1)
+      let sq := Za4.Ym2 corners (fun k => own _ (allMarked k)) (fun k => (cycle k).1)
       have reach (k : Fin 4) : H.Reachable (sq.v k) (sq.v (k+2)) := by
-        have r := (closure_reachable H).mp reach02
-        have s := (closure_reachable H).mp reach13
+        have r := (Zo0 H).mp reach02
+        have s := (Zo0 H).mp reach13
         fin_cases k <;> first | exact r | exact s | exact r.symm | exact s.symm
       have old := oldSquare sq (sq.cover_of_support bound _ cov) reach
       apply A.square_factor_neighbor side _ _ _ b mono cross bound cut sq old i w _ adj
@@ -10880,14 +10880,14 @@ theorem atlas_contracted_palette_from (paint : FactorPaint (Sym2 V)) {side : V �
 
 end Atlas
 end Kostochka.FiveRegular.Restoration
-namespace MultFive.Multi.PieceDecomposition
+namespace MultFive.Multi.Za3
 
 open SimpleGraph Kostochka.FiveRegular Subdivision Restoration Auxiliary
 
 variable {V : Type} [Fintype V] [DecidableEq V] {m : Multi V}
-    {M : m.support.Subgraph} {side : V → Bool} (D : PieceDecomposition m M side) (L : D.LabelCoverage)
+    {M : m.support.Subgraph} {side : V → Bool} (D : Za3 m M side) (L : D.LabelCoverage)
 
-theorem physical_contracted_palette_from (paint : FactorPaint (Sym2 V)) (P : (D.physical L).PartitionColors side)
+theorem physical_contracted_palette_from (paint : Zr9 (Sym2 V)) (P : (D.physical L).PartitionColors side)
     (regular : ∀ w, m.degree w = 5) (matching : M.IsPerfectMatching)
     (bound : ∀ w, m.insideDegree side w ≤ 2)
     (cut : ∀ u v, side u ≠ side v → (m.residual M).insideDegree side u = 2 →
@@ -10895,8 +10895,8 @@ theorem physical_contracted_palette_from (paint : FactorPaint (Sym2 V)) (P : (D.
     let A := D.physical L
     let B := A.afterSquareDecision (A.squareDecision P.exterior side)
     let part := B.part P.exterior P.first P.second
-    let exc v := ∃ e, part e = .exceptional ∧ FamilyIncident m.family v e
-    Nonempty (ContractedPalette m.family side part exc b (folded (B.partner side P.first b))) := by
+    let exc v := ∃ e, part e = .exceptional ∧ Za0 m.family v e
+    Nonempty (Ze9 m.family side part exc b (folded (B.partner side P.first b))) := by
   classical
   let A := D.physical L
   let d := A.squareDecision P.exterior side
@@ -10907,13 +10907,13 @@ theorem physical_contracted_palette_from (paint : FactorPaint (Sym2 V)) (P : (D.
     (m.internal_atMostTwo side bound) (D.final_regular L d regular matching)
     (D.final_no_balanced L d regular matching cut) (D.physical_no_ordinary_square L P bound b) ?_
   · intro i v
-    exact (D.final_monochromatic L d i v).trans (D.final_monochromatic L d i (vertexAt (B.shape i) 0)).symm
+    exact (D.final_monochromatic L d i v).trans (D.final_monochromatic L d i (Zb3 (B.shape i) 0)).symm
   · intro x
     rw [show B.outside = ((m.residual M).crossMulti side).family from D.physical_outside L]
     have cross := (((m.residual M).crossLabelEquiv side) x).property
     change side (((m.residual M).crossLabelEquiv side x).val.1.out.1) ≠
       side (((m.residual M).crossLabelEquiv side x).val.1.out.2) at cross
-    rwa [(m.residual M).crossLabelEquiv_pair] at cross
+    rwa [(m.residual M).Zl5] at cross
   · intro x
     rw [show B.outside = ((m.residual M).crossMulti side).family from D.physical_outside L]
     exact ConnectedComponent.exact ((m.residual M).cross_ends side x)
@@ -10923,24 +10923,24 @@ theorem physical_contracted_palette_from (paint : FactorPaint (Sym2 V)) (P : (D.
     rw [Atlas.afterSquare_old]
     apply A.no_old_matching_on_covered_square (D.squareCatalog L bound) d P.exterior P.first P.second _ S covered reached j
     intro i shape
-    exact P.normalized i (by change Atlas.markedShape (A.shape i) = true; rw [shape]; rfl)
+    exact P.normalized i (by change Atlas.Ze0 (A.shape i) = true; rw [shape]; rfl)
 
-end MultFive.Multi.PieceDecomposition
-namespace MultFive.Multi.PieceDecomposition
+end MultFive.Multi.Za3
+namespace MultFive.Multi.Za3
 open Kostochka.FiveRegular Subdivision Restoration Auxiliary
 
 variable {V : Type} [Fintype V] [DecidableEq V] {m : Multi V} {M : m.support.Subgraph} {side : V → Bool}
 
-/- Combine the §4 partition, the choices for four-cycles, the two folded palettes and the §5
+/- Combine the §4 Yq3, the choices for four-cycles, the two folded palettes and the §5
 local recolorings, and translate the labeled result back to sets of colors for parallel
 edges. -/
-theorem physical_seven_from (paint : FactorPaint (Sym2 V)) (D : PieceDecomposition m M side) (L : D.LabelCoverage) (regular : ∀ v, m.degree v = 5)
+theorem Yb3 (paint : Zr9 (Sym2 V)) (D : Za3 m M side) (L : D.LabelCoverage) (regular : ∀ v, m.degree v = 5)
     (hm : M.IsPerfectMatching) (bound : ∀ v, m.insideDegree side v ≤ 2)
-    (connected : ∀ u v, 0 < (m.residual M).count u v → (crossGraph (m.residual M).support side).Reachable u v)
+    (Zm0 : ∀ u v, 0 < (m.residual M).count u v → (Zd0 (m.residual M).support side).Reachable u v)
     (balanced : ∀ u v, side u ≠ side v → (m.residual M).insideDegree side u = 2 →
       (m.residual M).insideDegree side v = 2 → (m.residual M).count u v = 0) : m.Colorable := by
   classical
-  obtain ⟨P⟩ := D.physical_colors L regular hm connected
+  obtain ⟨P⟩ := D.physical_colors L regular hm Zm0
   let A := D.physical L
   let d := A.squareDecision P.exterior side
   let B := A.afterSquareDecision d
@@ -10948,12 +10948,12 @@ theorem physical_seven_from (paint : FactorPaint (Sym2 V)) (D : PieceDecompositi
   apply m.colorable_of_restored_layers B side Q.exterior Q.first Q.second
   · intro v
     simpa only [B,Atlas.afterSquare_old,A,D.physical_tag L,m.family_incident_iff] using
-      Multi.matching_edge_unique m M hm v
+      Multi.Zp6 m M hm v
   · exact B.layers_of_charts Q (D.final_chartContext L P d regular hm bound)
       (D.badPath_closing L d) (fun v => ((m.family_degree v).trans (regular v)).le)
       (D.physical_contracted_palette_from L paint P regular hm bound balanced) (fun k => ⟨D.final_squareWitness L P k⟩)
 
-end MultFive.Multi.PieceDecomposition
+end MultFive.Multi.Za3
 open MultFive SimpleGraph Kostochka.FiveRegular Kostochka.Four.PathCover
 open scoped Classical
 end
@@ -10964,7 +10964,7 @@ theorem OMA.solution : OMA.R_TotalColoringConjecture_total_coloring_conjecture_v
   classical
   intro W _ A mult sy zero regular support matching bad
   by_contra no
-  have paint : FactorPaint (Sym2 W) := by
+  have paint : Zr9 (Sym2 W) := by
     intro S F decS decF sd fd marked inside three square
     have hs : decS = fun x y => Classical.propDecidable (S.Adj x y) := Subsingleton.elim _ _
     have hf : decF = fun x y => Classical.propDecidable (F.Adj x y) := Subsingleton.elim _ _
@@ -10996,7 +10996,7 @@ theorem OMA.solution : OMA.R_TotalColoringConjecture_total_coloring_conjecture_v
     by_contra missing
     apply no
     left
-    refine ⟨k.count,k.symm,k.loopless,Multi.Rows.degree_bound m M s bound,?_⟩
+    refine ⟨k.count,k.symm,k.loopless,Multi.Rows.Ye8 m M s bound,?_⟩
     rintro ⟨rows,apart,cover,description⟩
     apply missing
     refine ⟨rows,apart,cover,?_⟩
@@ -11006,6 +11006,6 @@ theorem OMA.solution : OMA.R_TotalColoringConjecture_total_coloring_conjecture_v
     intro x hx y
     simpa [Multi.Rows.weight,Multi.Rows.neighbors] using weights x hx y
   obtain ⟨rows,apart,cover,description⟩ := existsRows
-  obtain ⟨D⟩ := Multi.Rows.of_flat_rows m M hm s bound rows apart cover description
-  obtain ⟨vc,ec,P⟩ := Multi.PieceDecomposition.physical_seven_from paint D D.labelCoverage regular hm bound connect balanced
+  obtain ⟨D⟩ := Multi.Rows.Yn2 m M hm s bound rows apart cover description
+  obtain ⟨vc,ec,P⟩ := Multi.Za3.Yb3 paint D D.labelCoverage regular hm bound connect balanced
   exact bad ⟨vc,ec,P.symmetric,P.size,P.vertices,P.avoids,P.disjoint⟩

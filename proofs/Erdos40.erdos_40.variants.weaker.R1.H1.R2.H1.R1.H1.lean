@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos40_erdos_40_variants_weaker_R1_H1_R2_H1_R1
+
+theorem OMA.solution : OMA.R_Erdos40_erdos_40_variants_weaker_R1_H1_R2_H1_R1.H1 :=
+  OMA.R_Erdos40_erdos_40_variants_weaker_R1_H1_R2_H1_R1.marked_window

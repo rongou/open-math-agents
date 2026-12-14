@@ -5,13 +5,11 @@ import OMAReductions.R_Arxiv_2607_27197_maxwell_conjecture_variants_three_equal_
 
 theorem OMA.solution : OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_three_equal_magnitudes_R1_H1_R1.H1 := by
   intro q u w hw hq heq p ⟨hnz, h1, h2⟩
-  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons] at h1 h2
   have hn0 := hnz 0
   have hn1 := hnz 1
   have hn2 := hnz 2
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons] at hn0 hn1 hn2
+  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons] at h1 h2 hn0 hn1 hn2
   rw [heq 1 0, heq 2 0] at h1 h2
   set Q := q 0 with hQ
   have hQ0 : Q ≠ 0 := hq 0
@@ -32,15 +30,11 @@ theorem OMA.solution : OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_three_
   have e1 : p.1 * C = 1 / b + u / c := by
     have : Q * (p.1 * C - (1 / b + u / c)) = 0 := by
       rw [← h1, hC]; field_simp; ring
-    rcases mul_eq_zero.1 this with h | h
-    · exact absurd h hQ0
-    · linarith
+    linarith [(mul_eq_zero.1 this).resolve_left hQ0]
   have e2 : p.2 * C = w / c := by
     have : Q * (p.2 * C - w / c) = 0 := by
       rw [← h2, hC]; field_simp; ring
-    rcases mul_eq_zero.1 this with h | h
-    · exact absurd h hQ0
-    · linarith
+    linarith [(mul_eq_zero.1 this).resolve_left hQ0]
   refine ⟨(1 / a) / C, (1 / b) / C, (1 / c) / C, by positivity, by positivity, by positivity, ?_, ?_, ?_⟩
   · rw [hC]; field_simp
   · calc p.1 = p.1 * C / C := by field_simp

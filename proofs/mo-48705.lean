@@ -1,78 +1,79 @@
 import OMAStatements.S_mo_48705
 import Mathlib
 
+namespace MO48705
+
+open Polynomial
+
+theorem three_ne : (3 : ZMod 7) ≠ 0 := by decide
+
+theorem pow1 : (3 : ZMod 7) ^ 1 - 1 ≠ 0 := by decide
+
+theorem pow8 : (3 : ZMod 7) ^ 8 - 1 ≠ 0 := by decide
+
+theorem pow57 : (3 : ZMod 7) ^ 57 - 1 ≠ 0 := by decide
+
+theorem irr : Irreducible (X ^ 6 - C (3 : ZMod 7) : (ZMod 7)[X]) := by
+  have hp7 : Fact (Nat.Prime 7) := ⟨by norm_num⟩
+  have hmonic : (X ^ 6 - C (3 : ZMod 7) : (ZMod 7)[X]).Monic := monic_X_pow_sub_C 3 (by norm_num)
+  have hdeg : (X ^ 6 - C (3 : ZMod 7) : (ZMod 7)[X]).natDegree = 6 := natDegree_X_pow_sub_C
+  rw [hmonic.irreducible_iff_natDegree']
+  refine ⟨?_, ?_⟩
+  · intro h1
+    have h2 := congrArg natDegree h1
+    rw [hdeg, natDegree_one] at h2
+    omega
+  · intro a g ha hg hag hmem
+    rw [hdeg] at hmem
+    have hg1 : 0 < g.natDegree := (Finset.mem_Ioc.mp hmem).1
+    have hg3 : g.natDegree ≤ 3 := (Finset.mem_Ioc.mp hmem).2
+    obtain ⟨q, hq, hqg⟩ := exists_irreducible_of_natDegree_pos hg1
+    have hqf : q ∣ X ^ 6 - C (3 : ZMod 7) := hqg.trans (Dvd.intro_left a hag)
+    have hd1 : 0 < q.natDegree := hq.natDegree_pos
+    have hd3 : q.natDegree ≤ 3 := (natDegree_le_of_dvd hqg hg.ne_zero).trans hg3
+    have key : ∀ m : ℕ, (3 : ZMod 7) ^ m - 1 ≠ 0 → q ∣ X ^ (6 * m + 1) - X → False := by
+      intro m hm hdiv
+      have e : (X ^ (6 * m + 1) - X : (ZMod 7)[X]) = X * ((X ^ 6) ^ m - 1) := by ring
+      rw [e] at hdiv
+      rcases hq.prime.dvd_or_dvd hdiv with h1 | h1
+      · have h2 : q ∣ C (3 : ZMod 7) := by
+          have h3 : q ∣ (X : (ZMod 7)[X]) ^ 6 := dvd_pow h1 (by norm_num)
+          have h4 := dvd_sub h3 hqf
+          rwa [sub_sub_cancel] at h4
+        exact hq.not_isUnit (isUnit_of_dvd_unit h2 (isUnit_C.mpr (IsUnit.mk0 _ three_ne)))
+      · have h2 : q ∣ (X ^ 6) ^ m - (C (3 : ZMod 7)) ^ m := hqf.trans (sub_dvd_pow_sub_pow _ _ m)
+        have h4 := dvd_sub h1 h2
+        have e2 : ((X ^ 6) ^ m - 1 - ((X ^ 6) ^ m - (C (3 : ZMod 7)) ^ m) : (ZMod 7)[X])
+            = C ((3 : ZMod 7) ^ m - 1) := by
+          rw [map_sub, map_pow, map_one]
+          ring
+        rw [e2] at h4
+        exact hq.not_isUnit (isUnit_of_dvd_unit h4 (isUnit_C.mpr (IsUnit.mk0 _ hm)))
+    have hdvd := (hq.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X (n := q.natDegree)).mp dvd_rfl
+    rw [Nat.card_zmod] at hdvd
+    have hcases : q.natDegree = 1 ∨ q.natDegree = 2 ∨ q.natDegree = 3 := by omega
+    rcases hcases with h | h | h
+    · rw [h] at hdvd
+      have e : (7 : ℕ) ^ 1 = 6 * 1 + 1 := by norm_num
+      rw [e] at hdvd
+      exact key 1 pow1 hdvd
+    · rw [h] at hdvd
+      have e : (7 : ℕ) ^ 2 = 6 * 8 + 1 := by norm_num
+      rw [e] at hdvd
+      exact key 8 pow8 hdvd
+    · rw [h] at hdvd
+      have e : (7 : ℕ) ^ 3 = 6 * 57 + 1 := by norm_num
+      rw [e] at hdvd
+      exact key 57 pow57 hdvd
+
+end MO48705
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_48705.main) := by
-  intro hmain
-  apply hmain 0 2
-  have hsq : ∀ b : ZMod 7, b ^ 2 ≠ 5 := by decide
-  have hcube : ∀ b : ZMod 7, b ^ 3 ≠ 5 := by decide
-  have : Fact (Nat.Prime 7) := ⟨by norm_num⟩
-  have hf_eq : (Polynomial.X ^ 6 + Polynomial.C (0 : ZMod 7) * Polynomial.X + Polynomial.C 2 :
-      Polynomial (ZMod 7)) = Polynomial.X ^ 6 - Polynomial.C 5 := by
-    rw [map_zero, zero_mul, add_zero, sub_eq_add_neg, ← map_neg]
-    congr 2
-  rw [hf_eq]
-  have hmon : (Polynomial.X ^ 6 - Polynomial.C 5 : Polynomial (ZMod 7)).Monic :=
-    Polynomial.monic_X_pow_sub_C 5 (by norm_num)
-  have hdeg : (Polynomial.X ^ 6 - Polynomial.C 5 : Polynomial (ZMod 7)).natDegree = 6 :=
-    Polynomial.natDegree_X_pow_sub_C
-  have key : ∀ h : Polynomial (ZMod 7), Irreducible h →
-      h ∣ Polynomial.X ^ 6 - Polynomial.C 5 → 6 ∣ h.natDegree := by
-    intro h hh hdvd
-    have : Fact (Irreducible h) := ⟨hh⟩
-    have : Module.Finite (ZMod 7) (AdjoinRoot h) := (AdjoinRoot.powerBasis hh.ne_zero).finite
-    have hα : (AdjoinRoot.root h) ^ 6 = 5 := by
-      have h0 : Polynomial.aeval (AdjoinRoot.root h)
-          (Polynomial.X ^ 6 - Polynomial.C 5 : Polynomial (ZMod 7)) = 0 := by
-        rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_eq_zero]
-        exact hdvd
-      simp only [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C] at h0
-      rw [sub_eq_zero] at h0
-      rw [h0]
-      rfl
-    have hfin : Module.finrank (ZMod 7) (AdjoinRoot h) = h.natDegree := by
-      rw [(AdjoinRoot.powerBasis hh.ne_zero).finrank, AdjoinRoot.powerBasis_dim]
-    have h2 : 2 ∣ h.natDegree := by
-      have hβ : minpoly (ZMod 7) ((AdjoinRoot.root h) ^ 3) = Polynomial.X ^ 2 - Polynomial.C 5 := by
-        refine (minpoly.eq_of_irreducible_of_monic ?_ ?_ ?_).symm
-        · exact X_pow_sub_C_irreducible_of_prime Nat.prime_two hsq
-        · simp only [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C]
-          rw [← pow_mul, hα, sub_eq_zero]
-          rfl
-        · exact Polynomial.monic_X_pow_sub_C _ (by norm_num)
-      have hd := minpoly.degree_dvd (IsIntegral.of_finite (ZMod 7) ((AdjoinRoot.root h) ^ 3))
-      rwa [hβ, Polynomial.natDegree_X_pow_sub_C, hfin] at hd
-    have h3 : 3 ∣ h.natDegree := by
-      have hγ : minpoly (ZMod 7) ((AdjoinRoot.root h) ^ 2) = Polynomial.X ^ 3 - Polynomial.C 5 := by
-        refine (minpoly.eq_of_irreducible_of_monic ?_ ?_ ?_).symm
-        · exact X_pow_sub_C_irreducible_of_prime Nat.prime_three hcube
-        · simp only [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C]
-          rw [← pow_mul, hα, sub_eq_zero]
-          rfl
-        · exact Polynomial.monic_X_pow_sub_C _ (by norm_num)
-      have hd := minpoly.degree_dvd (IsIntegral.of_finite (ZMod 7) ((AdjoinRoot.root h) ^ 2))
-      rwa [hγ, Polynomial.natDegree_X_pow_sub_C, hfin] at hd
-    omega
-  have hf0 := hmon.ne_zero
-  have hfu : ¬ IsUnit (Polynomial.X ^ 6 - Polynomial.C 5 : Polynomial (ZMod 7)) := by
-    intro hu
-    have := Polynomial.natDegree_eq_zero_of_isUnit hu
-    omega
-  obtain ⟨h, hh, g, hg⟩ := WfDvdMonoid.exists_irreducible_factor hfu hf0
-  have h6 := key h hh ⟨g, hg⟩
-  have hpos : 0 < h.natDegree := Irreducible.natDegree_pos hh
-  have hg0 : g ≠ 0 := by
-    rintro rfl
-    rw [mul_zero] at hg
-    exact hf0 hg
-  have hdegs := Polynomial.natDegree_mul hh.ne_zero hg0
-  rw [← hg, hdeg] at hdegs
-  have hg_deg : g.natDegree = 0 := by omega
-  have hgu : IsUnit g := by
-    rw [Polynomial.natDegree_eq_zero] at hg_deg
-    obtain ⟨c, rfl⟩ := hg_deg
-    refine Polynomial.isUnit_C.mpr (IsUnit.mk0 c ?_)
-    rintro rfl
-    exact hg0 (by simp)
-  rw [hg]
-  exact (irreducible_mul_isUnit hgu).mpr hh
+  intro h
+  refine h 0 4 ?_
+  have e : (Polynomial.X ^ 6 + Polynomial.C (0 : ZMod 7) * Polynomial.X + Polynomial.C 4 : Polynomial (ZMod 7))
+      = Polynomial.X ^ 6 - Polynomial.C 3 := by
+    have e4 : (4 : ZMod 7) = -3 := by decide
+    rw [map_zero, zero_mul, add_zero, e4, map_neg, sub_eq_add_neg]
+  rw [e]
+  exact MO48705.irr

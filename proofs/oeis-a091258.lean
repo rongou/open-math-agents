@@ -13,41 +13,38 @@ open ArithmeticFunction
 
 namespace A091258Proof
 
-private def phi (x : ℕ) : ℕ := x ^ 2 + x + 1
+def phi (x : ℕ) : ℕ := x ^ 2 + x + 1
 
-private def psi (x : ℕ) : ℕ := x ^ 2 + 1 - x
+def psi (x : ℕ) : ℕ := x ^ 2 + 1 - x
 
-private def ratio (n : ℕ) : ℚ := (σ 3 n : ℚ) / (σ 1 n : ℚ)
+def ratio (n : ℕ) : ℚ := (σ 3 n : ℚ) / (σ 1 n : ℚ)
 
-private theorem phi_pos (x : ℕ) : 0 < phi x := by
+theorem phi_pos (x : ℕ) : 0 < phi x := by
   unfold phi
-  omega
+  simp
 
-private theorem cast_phi {R : Type*} [Semiring R] (x : ℕ) :
+theorem cast_phi {R : Type*} [Semiring R] (x : ℕ) :
     (phi x : R) = (x : R) ^ 2 + x + 1 := by
   simp [phi]
 
-private theorem cast_psi {R : Type*} [CommRing R] {x : ℕ} (hx : 1 ≤ x) :
+theorem cast_psi {R : Type*} [CommRing R] {x : ℕ} (hx : 1 ≤ x) :
     (psi x : R) = (x : R) ^ 2 - x + 1 := by
-  have hle : x ≤ x ^ 2 + 1 := by
-    have hh : x ≤ x * x := by simpa using Nat.mul_le_mul_left x hx
-    simpa [pow_two] using hh.trans (Nat.le_succ (x * x))
+  have hle : x ≤ x ^ 2 + 1 := by nlinarith
   rw [psi, Nat.cast_sub hle]
   push_cast
   ring
 
-private theorem cubic {R : Type*} [CommRing R] (x : R) :
+theorem cubic {R : Type*} [CommRing R] (x : R) :
     (x ^ 2 + x + 1) * (x - 1) = x ^ 3 - 1 := by ring
 
-private theorem ratio_primePow {p : ℕ} (hp : p.Prime) (k : ℕ) :
+theorem ratio_primePow {p : ℕ} (hp : p.Prime) (k : ℕ) :
     ratio (p ^ k) = (phi (p ^ (k + 1)) : ℚ) / phi p := by
   let x : ℚ := p
   let m : ℕ := k + 1
   have hx : x - 1 ≠ 0 := sub_ne_zero.mpr (by
     change (p : ℚ) ≠ 1
     exact_mod_cast hp.ne_one)
-  have hd : (σ 1 (p ^ k) : ℚ) ≠ 0 := by
-    exact_mod_cast (sigma_pos 1 _ (pow_ne_zero _ hp.ne_zero)).ne'
+  have hd : (σ 1 (p ^ k) : ℚ) ≠ 0 := by aesop
   have hphi : (phi p : ℚ) ≠ 0 := by
     exact_mod_cast (phi_pos p).ne'
   unfold ratio
@@ -56,27 +53,24 @@ private theorem ratio_primePow {p : ℕ} (hp : p.Prime) (k : ℕ) :
     simp [sigma_one_apply_prime_pow hp, x, m]
   have h₃ : (σ 3 (p ^ k) : ℚ) = ∑ j ∈ Finset.range m, (x ^ 3) ^ j := by
     simp only [sigma_apply_prime_pow hp, Nat.cast_sum, Nat.cast_pow, m, x]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [Nat.mul_comm j 3, pow_mul]
+    ring
   rw [h₁, h₃, cast_phi, cast_phi, Nat.cast_pow]
   change (∑ j ∈ Finset.range m, (x ^ 3) ^ j) * (x ^ 2 + x + 1) =
     ( (x ^ m) ^ 2 + x ^ m + 1) * (∑ j ∈ Finset.range m, x ^ j)
   apply mul_right_cancel₀ hx
   calc
-    _ = (∑ j ∈ Finset.range m, (x ^ 3) ^ j) * (x ^ 3 - 1) := by
-      rw [mul_assoc, cubic]
+    _ = (∑ j ∈ Finset.range m, (x ^ 3) ^ j) * (x ^ 3 - 1) := by ring
     _ = (x ^ 3) ^ m - 1 := geom_sum_mul _ _
     _ = (x ^ m) ^ 3 - 1 := by rw [← pow_mul, ← pow_mul, Nat.mul_comm 3 m]
     _ = ((x ^ m) ^ 2 + x ^ m + 1) * (x ^ m - 1) := (cubic _).symm
     _ = _ := by rw [mul_assoc, geom_sum_mul]
 
-private theorem ratio_mul {a b : ℕ} (h : a.Coprime b) :
+theorem ratio_mul {a b : ℕ} (h : a.Coprime b) :
     ratio (a * b) = ratio a * ratio b := by
   simp only [ratio, isMultiplicative_sigma.map_mul_of_coprime h, Nat.cast_mul]
   simp [div_eq_mul_inv, mul_inv_rev, mul_assoc, mul_comm, mul_left_comm]
 
-private theorem ratio_prime {p : ℕ} (hp : p.Prime) :
+theorem ratio_prime {p : ℕ} (hp : p.Prime) :
     ratio p = (psi p : ℚ) := by
   have h := ratio_primePow hp 1
   rw [pow_one] at h
@@ -85,50 +79,43 @@ private theorem ratio_prime {p : ℕ} (hp : p.Prime) :
   apply (div_eq_iff (by positivity)).2
   ring
 
-private theorem den_dvd_nat (a b : ℕ) : ((a : ℚ) / b).den ∣ b := by
+theorem den_dvd_nat (a b : ℕ) : ((a : ℚ) / b).den ∣ b := by
   have h := Rat.den_dvd (a : ℤ) (b : ℤ)
   rw [Rat.divInt_eq_div, Int.cast_natCast, Int.cast_natCast] at h
-  exact Int.natCast_dvd_natCast.mp h
+  omega
 
-private theorem phi_zero {m x : ℕ} :
+theorem phi_zero {m x : ℕ} :
     ((x : ZMod m) ^ 2 + x + 1 = 0) ↔ m ∣ phi x := by
   rw [← cast_phi, ZMod.natCast_eq_zero_iff]
 
-private theorem phi_coprime (x : ℕ) : x.Coprime (phi x) := by
+theorem phi_coprime (x : ℕ) : x.Coprime (phi x) := by
   apply (ZMod.isUnit_iff_coprime _ _).mp
   have h := (phi_zero (m := phi x) (x := x)).2 dvd_rfl
   apply isUnit_iff_exists_inv.mpr
   refine ⟨-((x : ZMod (phi x)) + 1), ?_⟩
-  linear_combination -h
+  grind
 
-private theorem not_nine_dvd_phi (x : ℕ) : ¬9 ∣ phi x := by
+theorem not_nine_dvd_phi (x : ℕ) : ¬9 ∣ phi x := by
   intro h
   have hn : ∀ y : ZMod 9, y ^ 2 + y + 1 ≠ 0 := by decide
   exact hn _ (phi_zero.mpr h)
 
-private theorem three_dvd_phi_iff (x : ℕ) :
+theorem three_dvd_phi_iff (x : ℕ) :
     3 ∣ phi x ↔ (x : ZMod 3) = 1 := by
   have hh : ∀ y : ZMod 3, y ^ 2 + y + 1 = 0 ↔ y = 1 := by decide
   exact phi_zero.symm.trans (hh _)
 
-private theorem prime_of_phi {p x : ℕ} (hp : p.Prime) (h3 : p ≠ 3)
+theorem prime_of_phi {p x : ℕ} (hp : p.Prime) (h3 : p ≠ 3)
     (hx : p ∣ phi x) : p % 3 = 1 := by
   letI : Fact p.Prime := ⟨hp⟩
   have hzero : (x : ZMod p) ^ 2 + x + 1 = 0 := phi_zero.mpr hx
-  have hn : (x : ZMod p) ≠ 0 := by
-    intro he
-    simp [he] at hzero
+  have hn : (x : ZMod p) ≠ 0 := by grind
   have ho : (x : ZMod p) ≠ 1 := by
     intro he
-    have hc : (3 : ZMod p) = 0 := by
-      rw [he] at hzero
-      linear_combination hzero
+    have hc : (3 : ZMod p) = 0 := by grind
     have hd : p ∣ 3 := (ZMod.natCast_eq_zero_iff 3 p).mp (by simpa using hc)
     exact h3 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp hd)
-  have hc : (x : ZMod p) ^ 3 = 1 := by
-    have he := cubic (x : ZMod p)
-    rw [hzero, zero_mul] at he
-    exact sub_eq_zero.mp he.symm
+  have hc : (x : ZMod p) ^ 3 = 1 := by grind
   have hord : orderOf (x : ZMod p) = 3 :=
     ((Nat.dvd_prime Nat.prime_three).mp (orderOf_dvd_of_pow_eq_one hc)).resolve_left
       (fun he => ho (orderOf_eq_one_iff.mp he))
@@ -138,7 +125,7 @@ private theorem prime_of_phi {p x : ℕ} (hp : p.Prime) (h3 : p ≠ 3)
   have := hp.two_le
   omega
 
-private theorem local_den {p : ℕ} (hp : p.Prime) (k l : ℕ)
+theorem local_den {p : ℕ} (hp : p.Prime) (k l : ℕ)
     (hl : l.Prime) (hd : l ∣ (ratio (p ^ k)).den) : l % 3 = 1 := by
   rw [ratio_primePow hp] at hd
   have hphi := hd.trans (den_dvd_nat (phi (p ^ (k + 1))) (phi p))
@@ -156,7 +143,7 @@ private theorem local_den {p : ℕ} (hp : p.Prime) (k l : ℕ)
     exact (not_nine_dvd_phi p ⟨c, by rw [hb, hc]; ring⟩).elim
   · exact prime_of_phi hl he hphi
 
-private theorem all_den (n : ℕ) :
+theorem all_den (n : ℕ) :
     ∀ l : ℕ, l.Prime → l ∣ (ratio n).den → l % 3 = 1 := by
   refine Nat.recOnPrimeCoprime (motive := fun a =>
     ∀ l : ℕ, l.Prime → l ∣ (ratio a).den → l % 3 = 1) ?_ ?_ ?_ n
@@ -174,16 +161,16 @@ private theorem all_den (n : ℕ) :
     · exact hb l hl h
 
 
-private theorem coprime_mod {a b m : ℕ} (h : a ≡ b [MOD m]) (hb : b.Coprime m) :
+theorem coprime_mod {a b m : ℕ} (h : a ≡ b [MOD m]) (hb : b.Coprime m) :
     a.Coprime m := by
   rw [Nat.coprime_iff_gcd_eq_one, h.gcd_eq]
   exact hb
 
-private theorem phi_mod {a b m : ℕ} (h : a ≡ b [MOD m]) :
+theorem phi_mod {a b m : ℕ} (h : a ≡ b [MOD m]) :
     phi a ≡ phi b [MOD m] :=
   ((Nat.ModEq.pow 2 h).add h).add Nat.ModEq.rfl
 
-private theorem derivative_coprime {x m : ℕ} (hx : m ∣ phi x) (h3 : ¬3 ∣ m) :
+theorem derivative_coprime {x m : ℕ} (hx : m ∣ phi x) (h3 : ¬3 ∣ m) :
     (2 * x + 1).Coprime m := by
   apply Nat.coprime_of_dvd
   intro p hp hpd hpm
@@ -191,18 +178,15 @@ private theorem derivative_coprime {x m : ℕ} (hx : m ∣ phi x) (h3 : ¬3 ∣ 
   have hz : y ^ 2 + y + 1 = 0 := phi_zero.mpr (hpm.trans hx)
   have hy : 2 * y + 1 = 0 := by
     have hh := (ZMod.natCast_eq_zero_iff (2 * x + 1) p).mpr hpd
-    simpa [y] using hh
-  have hc : (3 : ZMod p) = 0 := by
-    calc
-      (3 : ZMod p) = 4 * (y ^ 2 + y + 1) - (2 * y + 1) ^ 2 := by ring
-      _ = 0 := by rw [hz, hy]; ring
+    grind
+  have hc : (3 : ZMod p) = 0 := by grind
   have hp3 : p ∣ 3 := (ZMod.natCast_eq_zero_iff 3 p).mp (by simpa using hc)
   have he := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp hp3
   subst p
   exact h3 hpm
 
 /-- A lift with prescribed quotient modulo a divisor of the previous modulus. -/
-private theorem lift_phi {M m r w : ℕ} (hm : m ≠ 0) (hmM : m ∣ M)
+theorem lift_phi {M m r w : ℕ} (hm : m ≠ 0) (hmM : m ∣ M)
     (hr : phi r = M * w) (hu : (2 * r + 1).Coprime m) (b : ℕ) :
     ∃ t u : ℕ, phi (r + M * t) = M * u ∧ u ≡ b [MOD m] := by
   letI : NeZero m := ⟨hm⟩
@@ -219,33 +203,24 @@ private theorem lift_phi {M m r w : ℕ} (hm : m ≠ 0) (hmM : m ∣ M)
   · apply (ZMod.natCast_eq_natCast_iff u b m).mp
     have hM : (M : ZMod m) = 0 := (ZMod.natCast_eq_zero_iff M m).2 hmM
     have hT : (t : ZMod m) = T := ZMod.natCast_zmod_val T
-    have hU : (((U⁻¹ : (ZMod m)ˣ) : ZMod m) * (↑(2 * r + 1) : ZMod m)) = 1 := by
-      rw [← ZMod.coe_unitOfCoprime (2 * r + 1) hu]
-      change (((U⁻¹ : (ZMod m)ˣ) : ZMod m) * (U : ZMod m)) = 1
-      exact U.inv_mul
+    have hU : (((U⁻¹ : (ZMod m)ˣ) : ZMod m) * (↑(2 * r + 1) : ZMod m)) = 1 := by aesop
     change ((w + t * (2 * r + 1) + M * t ^ 2 : ℕ) : ZMod m) = b
     rw [Nat.cast_add, Nat.cast_add, Nat.cast_mul, Nat.cast_mul, hM, zero_mul, add_zero, hT]
     dsimp only [T]
     rw [mul_assoc, hU, mul_one]
     ring
 
-private theorem prime_root {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) :
+theorem prime_root {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) :
     ∃ r : ℕ, p ∣ phi r := by
   letI : Fact p.Prime := ⟨hp⟩
   letI : NeZero p := ⟨hp.ne_zero⟩
   letI : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  have hd : 3 ∣ p - 1 := by
-    refine ⟨p / 3, ?_⟩
-    omega
+  have hd : 3 ∣ p - 1 := by omega
   have hc : 3 ∣ Fintype.card (ZMod p)ˣ := by
     rwa [ZMod.card_units_eq_totient, Nat.totient_prime hp]
   obtain ⟨u, hu⟩ := exists_prime_orderOf_dvd_card (G := (ZMod p)ˣ) 3 hc
   let x : ZMod p := u
-  have hne : x ≠ 1 := by
-    intro he
-    have he' : u = 1 := Units.ext (by simpa [x] using he)
-    rw [he', orderOf_one] at hu
-    omega
+  have hne : x ≠ 1 := by aesop
   have hpow : x ^ 3 = 1 := by
     have h := pow_orderOf_eq_one u
     rw [hu] at h
@@ -256,12 +231,9 @@ private theorem prime_root {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) :
   refine ⟨x.val, phi_zero.mp ?_⟩
   rwa [ZMod.natCast_zmod_val]
 
-private theorem prime_power_root {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) :
+theorem prime_power_root {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) :
     ∀ k : ℕ, ∃ r : ℕ, p ^ k ∣ phi r := by
-  have hn3 : ¬3 ∣ p := by
-    intro h
-    have hh := Nat.mod_eq_zero_of_dvd h
-    omega
+  have hn3 : ¬3 ∣ p := by omega
   intro k
   induction k with
   | zero => exact ⟨0, by simp⟩
@@ -277,7 +249,7 @@ private theorem prime_power_root {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) :
       refine ⟨r + p ^ (k + 1) * t, v, ?_⟩
       rw [he, hv, pow_succ (p : ℕ) (k + 1), mul_assoc]
 
-private theorem root_of_good (d : ℕ) :
+theorem root_of_good (d : ℕ) :
     (∀ p : ℕ, p.Prime → p ∣ d → p % 3 = 1) → ∃ r : ℕ, d ∣ phi r := by
   refine Nat.recOnPrimeCoprime (motive := fun m =>
     (∀ p : ℕ, p.Prime → p ∣ m → p % 3 = 1) → ∃ r : ℕ, m ∣ phi r) ?_ ?_ ?_ d
@@ -297,7 +269,7 @@ private theorem root_of_good (d : ℕ) :
     · exact ((phi_mod ht).dvd_iff dvd_rfl).mpr hr
     · exact ((phi_mod ht').dvd_iff dvd_rfl).mpr hs
 
-private theorem realize {d : ℕ} (hd : 0 < d)
+theorem realize {d : ℕ} (hd : 0 < d)
     (good : ∀ p : ℕ, p.Prime → p ∣ d → p % 3 = 1) :
     ∃ n : ℕ, 0 < n ∧ (ratio n).den = d := by
   by_cases h1 : d = 1
@@ -328,21 +300,16 @@ private theorem realize {d : ℕ} (hd : 0 < d)
     intro h
     have he := (three_dvd_phi_iff q).mp h
     have hqz := (ZMod.natCast_eq_natCast_iff q 2 3).mpr hq₃
-    rw [he] at hqz
-    exact (by decide : (1 : ZMod 3) ≠ (2 : ZMod 3)) hqz
+    grind
   have hqq : d ∣ phi q := ((phi_mod hqa).dvd_iff (dvd_mul_right d d)).mpr ⟨u, hru⟩
   obtain ⟨v, hv⟩ := hqq
-  have hv_pos : 0 < v := by
-    by_contra! h
-    have he : v = 0 := by omega
-    have hh := phi_pos q
-    simp [hv, he] at hh
+  have hv_pos : 0 < v := by grind
   have cv : v.Coprime d := by
     have hh := phi_mod hqa
     change phi q ≡ phi a [MOD d * d] at hh
     rw [hv, show phi a = d * u from hru] at hh
     exact coprime_mod ((Nat.ModEq.mul_left_cancel' hd.ne' hh).trans hu) (by simp)
-  have hv_dvd : v ∣ phi q := by rw [hv]; exact dvd_mul_left v d
+  have hv_dvd : v ∣ phi q := by simp_all
   letI : NeZero v := ⟨hv_pos.ne'⟩
   let b := (-(q : ZMod v)).val
   have hbz : (b : ZMod v) = -(q : ZMod v) := ZMod.natCast_zmod_val _
@@ -362,7 +329,7 @@ private theorem realize {d : ℕ} (hd : 0 < d)
     apply (ZMod.natCast_eq_zero_iff _ _).mp
     rw [cast_psi hp.one_lt.le, (ZMod.natCast_eq_natCast_iff _ _ _).mpr hpv, hbz]
     have hz : (q : ZMod v) ^ 2 + q + 1 = 0 := phi_zero.mpr hv_dvd
-    linear_combination hz
+    grind
   have cpsi : (psi p).Coprime d := by
     apply coprime_mod (b := 1) _ (by simp)
     apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
@@ -378,7 +345,7 @@ private theorem realize {d : ℕ} (hd : 0 < d)
     rw [hz, zero_mul] at hc
     have hcube := sub_eq_zero.mp hc.symm
     rw [cast_phi, Nat.cast_pow, hcube]
-    norm_num
+    ring
   have hcop : (q ^ 2).Coprime p := ((Nat.coprime_primes hq hp).mpr (ne_of_lt hpq)).pow_left _
   refine ⟨q ^ 2 * p, Nat.mul_pos (pow_pos hq.pos _) hp.pos, ?_⟩
   have hr : ratio (q ^ 2 * p) = ((phi (q ^ 3) * s : ℕ) : ℚ) / d := by
@@ -386,14 +353,12 @@ private theorem realize {d : ℕ} (hd : 0 < d)
     change (phi (q ^ 3) : ℚ) / phi q * (psi p : ℚ) = _
     rw [hv, hs]
     simp only [Nat.cast_mul]
-    have hvq : (v : ℚ) ≠ 0 := by exact_mod_cast hv_pos.ne'
-    have hdq : (d : ℚ) ≠ 0 := by exact_mod_cast hd.ne'
-    field_simp <;> ring
+    have hvq : (v : ℚ) ≠ 0 := by positivity
+    grind
   rw [hr]
   have hc := Nat.coprime_mul_iff_left.mpr ⟨cphi, cs⟩
   have hd_int : (0 : ℤ) < (d : ℤ) := by exact_mod_cast hd
-  have hc_int : Nat.Coprime ((↑(phi (q ^ 3) * s) : ℤ).natAbs) (↑d : ℤ).natAbs := by
-    simpa only [Int.natAbs_natCast] using hc
+  have hc_int : Nat.Coprime ((↑(phi (q ^ 3) * s) : ℤ).natAbs) (↑d : ℤ).natAbs := by tauto
   have he := Rat.den_div_eq_of_coprime hd_int hc_int
   simp only [Int.cast_natCast] at he
   exact_mod_cast he

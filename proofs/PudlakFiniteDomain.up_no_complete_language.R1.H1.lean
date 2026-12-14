@@ -1,1365 +1,1603 @@
 import OMAReductions.R_PudlakFiniteDomain_up_no_complete_language_R1
 
 /-!
-# Proof of `PudlakFiniteDomain.up_no_complete_language.R1.H1`
+# Downward closure of `UP` under polynomial-time many-one reductions
 
-Downward closure of `UP` under polynomial-time many-one reductions: if `A ≤_m^p B` via a
-polynomial-time function `f` and `B ∈ UP` via polynomial witness bound `p` and unambiguous
-polynomial-time verifier `R`, then `A ∈ UP` via polynomial bound `p ∘ q` (where `q` bounds
-`|f(x)|` via the TM2 output-length polynomial) and verifier
-`R'(x, w) = decide (w.length ≤ p.eval (f x).length) && R (f x, w)`.
+Proves `PudlakFiniteDomain.up_no_complete_language.R1.H1`: if `A` polynomial-time many-one reduces
+to `B` and `B ∈ UP`, then `A ∈ UP`.
+
+We build reusable `FinTM2` polynomial-time combinators over Mathlib's `TM2ComputableInPolyTime`:
+- `tm2_output_length_bound`: output length of any poly-time `FinTM2` is polynomially bounded;
+- `embedLeft_iterate` / `embedRight_iterate`: running `FinTM2` sub-machines inside a larger machine;
+- `compTM2`, `prodMapLeftTM2`, `prodMkTM2`, `boolAndTM2`, and `lenLePolyTM2` (evaluating a fixed
+  `Polynomial ℕ` in unary via Horner's rule).
 -/
 
-namespace OMA.UPDownwardClosure
+-- Step PudlakFiniteDomain.up_no_complete_language.R1.H1: hypothesis H1 of reduction PudlakFiniteDomain.up_no_complete_language.R1
+-- Credit: @emirhanbakir
 
-open ComplexityTheory BitstringEncoding Turing Computability StateTransition PudlakFiniteDomain
+open ComplexityTheory Computability PudlakFiniteDomain StateTransition Turing
 
-section Helpers
+namespace OMA_Pudlak_UP_R1_H1
+
+/- ### 1. General `EvalsToInTime` and `Polynomial` utilities -/
+
+private def evalsToInTime_mono {α : Type*} {f : α → Option α} {a : α} {b : Option α}
+    {m₁ m₂ : ℕ} (h : EvalsToInTime f a b m₁) (hle : m₁ ≤ m₂) :
+    EvalsToInTime f a b m₂ :=
+  ⟨h.toEvalsTo, h.steps_le_m.trans hle⟩
+
+private def evalsToInTime_step {α : Type*} {f : α → Option α} {a b : α}
+    (h : f a = some b) : EvalsToInTime f a (some b) 1 :=
+  ⟨⟨1, by simpa [Function.iterate_one, flip] using h⟩, le_rfl⟩
+
+private def evalsToInTime_trans' {α : Type*} {f : α → Option α} {a b : α} {c : Option α}
+    {m₁ m₂ : ℕ} (h₁ : EvalsToInTime f a (some b) m₁) (h₂ : EvalsToInTime f b c m₂) :
+    EvalsToInTime f a c (m₁ + m₂) := by
+  have h := EvalsToInTime.trans f m₁ m₂ a b c h₁ h₂
+  rw [Nat.add_comm] at h
+  exact h
+
+private def evalsToInTime_eq_target {α : Type*} {f : α → Option α} {a : α} {b₁ : Option α}
+    {m : ℕ} (h : EvalsToInTime f a b₁ m) (b₂ : Option α) (heq : b₁ = b₂) :
+    EvalsToInTime f a b₂ m :=
+  heq ▸ h
 
 private lemma poly_eval_mono (p : Polynomial ℕ) {a b : ℕ} (h : a ≤ b) :
     p.eval a ≤ p.eval b := by
-  induction p using Polynomial.induction_on' with
-  | add f g ihf ihg =>
-      simp only [Polynomial.eval_add]
-      exact Nat.add_le_add ihf ihg
-  | monomial n c =>
-      simp only [Polynomial.eval_monomial]
-      exact Nat.mul_le_mul_left c (Nat.pow_le_pow_left h n)
+  rw [Polynomial.eval_eq_sum_range, Polynomial.eval_eq_sum_range]
+  exact Finset.sum_le_sum fun i _ => Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h i)
 
-private def evalsToInTime_step {σ : Type*} {f : σ → Option σ} {a b : σ} {c : Option σ} {m : ℕ}
-    (hstep : f a = some b) (hrest : EvalsToInTime f b c m) :
-    EvalsToInTime f a c (m + 1) where
-  steps := hrest.steps + 1
-  evals_in_steps := by
-    rw [Function.iterate_succ_apply]
-    change (flip bind f)^[hrest.steps] (f a) = c
-    rw [hstep]
-    exact hrest.evals_in_steps
-  steps_le_m := Nat.add_le_add_right hrest.steps_le_m 1
+/- ### 2. `BitstringEncoding` length identities -/
 
-private def evalsToInTime_mono {σ : Type*} {f : σ → Option σ} {a : σ} {c : Option σ} {m₁ m₂ : ℕ}
-    (h : EvalsToInTime f a c m₁) (hle : m₁ ≤ m₂) : EvalsToInTime f a c m₂ where
-  steps := h.steps
-  evals_in_steps := h.evals_in_steps
-  steps_le_m := le_trans h.steps_le_m hle
+private lemma bitEncode_listBool_nil :
+    BitstringEncoding.bitEncode ([] : List Bool) = [] := rfl
 
-private lemma iterate_bind_none {σ : Type*} (f : σ → Option σ) :
-    ∀ n : ℕ, (flip bind f)^[n] none = none
-  | 0 => rfl
-  | n + 1 => by
-      rw [Function.iterate_succ_apply]
-      exact iterate_bind_none f n
+private lemma bitEncode_listBool_cons (b : Bool) (l : List Bool) :
+    BitstringEncoding.bitEncode (b :: l) =
+      true :: b :: false :: BitstringEncoding.bitEncode l := rfl
 
-private def pushList {K Λ σ : Type} (k : K) (l : List Bool)
-    (q : TM2.Stmt (fun _ : K => Bool) Λ σ) : TM2.Stmt (fun _ : K => Bool) Λ σ :=
-  l.foldl (fun acc b => .push k (fun _ => b) acc) q
-
-private lemma stepAux_pushList {K Λ σ : Type} [DecidableEq K] (k : K) (l : List Bool)
-    (q : TM2.Stmt (fun _ : K => Bool) Λ σ) (v : σ) (S : ∀ _ : K, List Bool) :
-    TM2.stepAux (pushList k l q) v S =
-      TM2.stepAux q v (Function.update S k (l ++ S k)) := by
-  induction l generalizing q with
-  | nil =>
-      simp [pushList]
-  | cons b t ih =>
-      change TM2.stepAux (pushList k t (.push k (fun _ => b) q)) v S = _
-      rw [ih (.push k (fun _ => b) q)]
-      simp [TM2.stepAux]
-
-private def pairEnc {α β : Type} (eα : α → List Bool) (eβ : β → List Bool) :
-    α × β → List Bool :=
-  fun p => delimit (eα p.1) ++ eβ p.2
-
-private def unaryEnc : ℕ → List Bool := fun n => List.replicate n true
-
-private def optEnc {α : Type} (eα : α → List Bool) : Option α → List Bool
-  | none => []
-  | some x => true :: eα x
-
-private lemma bitEncode_listBool_nil : bitEncode ([] : List Bool) = [] := rfl
-
-private lemma bitEncode_listBool_cons (b : Bool) (t : List Bool) :
-    bitEncode (b :: t) = true :: b :: false :: bitEncode t := rfl
-
-private lemma bitEncode_listBool_length (w : List Bool) :
-    (bitEncode w).length = 3 * w.length := by
-  induction w with
+private lemma length_bitEncode_listBool (l : List Bool) :
+    (BitstringEncoding.bitEncode l).length = 3 * l.length := by
+  induction l with
   | nil => rfl
-  | cons b t ih =>
-      rw [bitEncode_listBool_cons]
-      simp only [List.length_cons, ih]
-      omega
+  | cons b l ih =>
+    rw [bitEncode_listBool_cons]
+    simp only [List.length_cons, ih]
+    omega
 
-private lemma delimit_append (u v : List Bool) :
-    delimit (u ++ v) = (u.flatMap fun b => [true, b]) ++ delimit v := by
-  induction u with
-  | nil => rfl
-  | cons b u ih => simp [delimit, ih]
-
-private lemma delimit_bitEncode_cons (b : Bool) (t : List Bool) :
-    delimit (bitEncode (b :: t)) =
-      true :: true :: true :: b :: true :: false :: delimit (bitEncode t) := by
-  rw [bitEncode_listBool_cons]
+private lemma bitEncode_prod_eq {α β : Type} [BitstringEncoding α] [BitstringEncoding β]
+    (a : α) (b : β) :
+    BitstringEncoding.bitEncode (a, b) =
+      BitstringEncoding.delimit (BitstringEncoding.bitEncode a) ++ BitstringEncoding.bitEncode b :=
   rfl
 
-private lemma undelimit_eq_some_iff (z x w : List Bool) :
-    undelimit z = some (x, w) ↔ z = delimit x ++ w := by
-  constructor
-  · intro h
-    induction x generalizing z with
-    | nil =>
-        cases z with
-        | nil => cases h
-        | cons b rest =>
-            cases b with
-            | false =>
-                simp only [undelimit, Option.some.injEq, Prod.mk.injEq] at h
-                rcases h with ⟨_, rfl⟩
-                rfl
-            | true =>
-                cases rest with
-                | nil => cases h
-                | cons b' rest' =>
-                    simp only [undelimit, Option.map_eq_some_iff, Prod.mk.injEq] at h
-                    rcases h with ⟨⟨_, _⟩, _, hnil, _⟩
-                    cases hnil
-    | cons b x ih =>
-        cases z with
-        | nil => cases h
-        | cons b0 rest =>
-            cases b0 with
-            | false =>
-                simp only [undelimit, Option.some.injEq, Prod.mk.injEq] at h
-                rcases h with ⟨hcons, _⟩
-                cases hcons
-            | true =>
-                cases rest with
-                | nil => cases h
-                | cons b1 rest' =>
-                    simp only [undelimit, Option.map_eq_some_iff, Prod.mk.injEq] at h
-                    rcases h with ⟨⟨x', w'⟩, hu, h1, h2⟩
-                    injection h1 with hb hx
-                    subst hb hx h2
-                    simp only [delimit, List.cons_append]
-                    rw [ih rest' hu]
-  · rintro rfl
-    exact undelimit_delimit x w
+private lemma bitEncode_bool_eq (b : Bool) :
+    BitstringEncoding.bitEncode b = [b] := rfl
 
-end Helpers
+private def prependPairs : List Bool → List Bool → List Bool
+  | [], acc => acc
+  | b :: r, acc => prependPairs r (true :: b :: acc)
 
-section OutputLengthBound
+private lemma prependPairs_append (r₁ r₂ acc : List Bool) :
+    prependPairs (r₁ ++ r₂) acc = prependPairs r₂ (prependPairs r₁ acc) := by
+  induction r₁ generalizing acc with
+  | nil => rfl
+  | cons b r₁ ih => exact ih (true :: b :: acc)
 
-private def stmtMaxPushes {K : Type*} {Γ : K → Type*} {Λ σ : Type*} :
+private lemma prependPairs_reverse_delimit (l rest : List Bool) :
+    prependPairs l.reverse (false :: rest) = BitstringEncoding.delimit l ++ rest := by
+  induction l with
+  | nil => rfl
+  | cons b t ih =>
+    rw [List.reverse_cons, prependPairs_append, ih]
+    rfl
+
+/- ### 3. Output-length bound for any `TM2ComputableInPolyTime` -/
+
+private def stmtPushBound {K : Type} {Γ : K → Type} {Λ σ : Type} :
     TM2.Stmt Γ Λ σ → ℕ
-  | .push _ _ q => 1 + stmtMaxPushes q
-  | .peek _ _ q => stmtMaxPushes q
-  | .pop _ _ q => stmtMaxPushes q
-  | .load _ q => stmtMaxPushes q
-  | .branch _ q₁ q₂ => max (stmtMaxPushes q₁) (stmtMaxPushes q₂)
+  | .push _ _ q => 1 + stmtPushBound q
+  | .peek _ _ q => stmtPushBound q
+  | .pop _ _ q => stmtPushBound q
+  | .load _ q => stmtPushBound q
+  | .branch _ q₁ q₂ => max (stmtPushBound q₁) (stmtPushBound q₂)
   | .goto _ => 0
   | .halt => 0
 
-private lemma stepAux_stk_length_le {K : Type*} [DecidableEq K] {Γ : K → Type*} {Λ σ : Type*}
+private lemma stepAux_stk_length_le {K : Type} [DecidableEq K] {Γ : K → Type} {Λ σ : Type}
     (q : TM2.Stmt Γ Λ σ) (v : σ) (S : ∀ k, List (Γ k)) (k : K) :
-    ((TM2.stepAux q v S).stk k).length ≤ (S k).length + stmtMaxPushes q := by
+    ((TM2.stepAux q v S).stk k).length ≤ (S k).length + stmtPushBound q := by
   induction q generalizing v S with
   | push k' f q ih =>
-      simp only [TM2.stepAux, stmtMaxPushes]
-      have h1 := ih v (Function.update S k' (f v :: S k'))
-      by_cases hk : k = k'
-      · subst hk
-        simp only [Function.update_self, List.length_cons] at h1
-        omega
-      · simp only [Function.update_of_ne hk] at h1
-        omega
+    simp only [TM2.stepAux, stmtPushBound]
+    have h := ih v (Function.update S k' (f v :: S k'))
+    by_cases hk : k = k'
+    · subst hk
+      simp only [Function.update_self, List.length_cons] at h
+      omega
+    · simp only [Function.update_of_ne hk] at h
+      omega
   | peek k' f q ih =>
-      simpa [TM2.stepAux, stmtMaxPushes] using ih (f v (S k').head?) S
+    simp only [TM2.stepAux, stmtPushBound]
+    exact ih (f v (S k').head?) S
   | pop k' f q ih =>
-      simp only [TM2.stepAux, stmtMaxPushes]
-      have h1 := ih (f v (S k').head?) (Function.update S k' (S k').tail)
-      by_cases hk : k = k'
-      · subst hk
-        simp only [Function.update_self, List.length_tail] at h1
-        omega
-      · simp only [Function.update_of_ne hk] at h1
-        omega
+    simp only [TM2.stepAux, stmtPushBound]
+    have h := ih (f v (S k').head?) (Function.update S k' (S k').tail)
+    by_cases hk : k = k'
+    · subst hk
+      simp only [Function.update_self, List.length_tail] at h
+      omega
+    · simp only [Function.update_of_ne hk] at h
+      omega
   | load f q ih =>
-      simpa [TM2.stepAux, stmtMaxPushes] using ih (f v) S
+    simp only [TM2.stepAux, stmtPushBound]
+    exact ih (f v) S
   | branch f q₁ q₂ ih₁ ih₂ =>
-      simp only [TM2.stepAux, stmtMaxPushes]
-      cases f v
-      · simp only [cond_false]
-        have := ih₂ v S
-        omega
-      · simp only [cond_true]
-        have := ih₁ v S
-        omega
-  | goto f => simp [TM2.stepAux, stmtMaxPushes]
-  | halt => simp [TM2.stepAux, stmtMaxPushes]
+    simp only [TM2.stepAux, stmtPushBound]
+    cases f v
+    · simp only [Bool.cond_false]
+      exact (ih₂ v S).trans (Nat.add_le_add_left (le_max_right _ _) _)
+    · simp only [Bool.cond_true]
+      exact (ih₁ v S).trans (Nat.add_le_add_left (le_max_left _ _) _)
+  | goto f =>
+    simp [TM2.stepAux, stmtPushBound]
+  | halt =>
+    simp [TM2.stepAux, stmtPushBound]
 
-private def maxPushes (tm : FinTM2) : ℕ :=
-  letI : Fintype tm.Λ := tm.ΛFin
-  Finset.univ.sup fun l : tm.Λ => stmtMaxPushes (tm.m l)
+private def tmPushBound (tm : FinTM2) : ℕ :=
+  letI := tm.ΛFin
+  Finset.univ.sup (fun l : tm.Λ => stmtPushBound (tm.m l))
 
-private lemma stmtMaxPushes_le_maxPushes (tm : FinTM2) (l : tm.Λ) :
-    stmtMaxPushes (tm.m l) ≤ maxPushes tm := by
-  unfold maxPushes
-  exact Finset.le_sup (f := fun l : tm.Λ => stmtMaxPushes (tm.m l)) (@Finset.mem_univ tm.Λ tm.ΛFin l)
+private lemma step_stk_length_le (tm : FinTM2) {c₀ c₁ : tm.Cfg}
+    (h : tm.step c₀ = some c₁) (k : tm.K) :
+    (c₁.stk k).length ≤ (c₀.stk k).length + tmPushBound tm := by
+  cases c₀ with
+  | mk l v S =>
+    cases l with
+    | none => simp [FinTM2.step, TM2.step] at h
+    | some lbl =>
+      simp only [FinTM2.step, TM2.step] at h
+      cases h
+      have hle := stepAux_stk_length_le (tm.m lbl) v S k
+      have hsup : stmtPushBound (tm.m lbl) ≤ tmPushBound tm := by
+        let _ := tm.ΛFin
+        exact Finset.le_sup (f := fun l : tm.Λ => stmtPushBound (tm.m l)) (Finset.mem_univ lbl)
+      dsimp only
+      omega
 
-private lemma iterate_step_stk_length_le (tm : FinTM2) (k : tm.K) :
-    ∀ (steps : ℕ) (c c' : tm.Cfg),
-      (flip bind tm.step)^[steps] (some c) = some c' →
-      (c'.stk k).length ≤ (c.stk k).length + steps * maxPushes tm
-  | 0, c, c', h => by
-      simp only [Function.iterate_zero_apply, Option.some.injEq] at h
-      subst h
-      simp
-  | steps + 1, ⟨cl, cv, cs⟩, c', h => by
-      rw [Function.iterate_succ_apply] at h
-      change (flip bind tm.step)^[steps] (tm.step ⟨cl, cv, cs⟩) = some c' at h
-      cases cl with
-      | none =>
-          have hstep : tm.step ⟨none, cv, cs⟩ = none := rfl
-          rw [hstep, iterate_bind_none] at h
-          nomatch h
-      | some l =>
-          have hstep : tm.step ⟨some l, cv, cs⟩ = some (TM2.stepAux (tm.m l) cv cs) := rfl
-          rw [hstep] at h
-          have hih := iterate_step_stk_length_le tm k steps (TM2.stepAux (tm.m l) cv cs) c' h
-          have hone := stepAux_stk_length_le (tm.m l) cv cs k
-          have hmax := stmtMaxPushes_le_maxPushes tm l
-          calc (c'.stk k).length
-              ≤ ((TM2.stepAux (tm.m l) cv cs).stk k).length + steps * maxPushes tm := hih
-            _ ≤ (cs k).length + stmtMaxPushes (tm.m l) + steps * maxPushes tm :=
-                Nat.add_le_add_right hone _
-            _ ≤ (cs k).length + maxPushes tm + steps * maxPushes tm :=
-                Nat.add_le_add_right (Nat.add_le_add_left hmax _) _
-            _ = (cs k).length + (steps + 1) * maxPushes tm := by
-                rw [Nat.succ_mul]; omega
+private lemma iterate_step_stk_length_le (tm : FinTM2) (steps : ℕ) :
+    ∀ (c₀ c₁ : tm.Cfg),
+      (flip bind tm.step)^[steps] (some c₀) = some c₁ →
+      ∀ k : tm.K, (c₁.stk k).length ≤ (c₀.stk k).length + steps * tmPushBound tm := by
+  induction steps with
+  | zero =>
+    intro c₀ c₁ h k
+    simp only [Function.iterate_zero_apply, Option.some.injEq] at h
+    subst h
+    simp
+  | succ n ih =>
+    intro c₀ c₁ h k
+    rw [Function.iterate_succ_apply'] at h
+    cases hmid : (flip bind tm.step)^[n] (some c₀) with
+    | none =>
+      rw [hmid] at h
+      cases h
+    | some cm =>
+      rw [hmid] at h
+      simp only [flip] at h
+      have h1 := ih c₀ cm hmid k
+      have h2 := step_stk_length_le tm h k
+      have hmul : (n + 1) * tmPushBound tm = n * tmPushBound tm + tmPushBound tm := by ring
+      omega
 
-private lemma initList_stk_length_le (tm : FinTM2) (l : List (tm.Γ tm.k₀)) (k : tm.K) :
-    ((initList tm l).stk k).length ≤ l.length := by
-  unfold initList
-  dsimp only
-  split_ifs with hk
-  · cases hk; exact le_rfl
-  · exact Nat.zero_le _
-
-private noncomputable def outputPoly
-    {α β αΓ βΓ : Type} {eα : α → List αΓ} {eβ : β → List βΓ} {f : α → β}
-    (h : TM2ComputableInPolyTime eα eβ f) : Polynomial ℕ :=
-  Polynomial.X + h.time * Polynomial.C (maxPushes h.tm)
-
-private lemma output_length_le_outputPoly
-    {α β αΓ βΓ : Type} {eα : α → List αΓ} {eβ : β → List βΓ} {f : α → β}
-    (h : TM2ComputableInPolyTime eα eβ f) (a : α) :
-    (eβ (f a)).length ≤ (outputPoly h).eval (eα a).length := by
-  have hout := h.outputsFun a
-  have hlen := iterate_step_stk_length_le h.tm h.tm.k₁ hout.steps
-    (initList h.tm (List.map h.inputAlphabet.invFun (eα a)))
-    (haltList h.tm (List.map h.outputAlphabet.invFun (eβ (f a))))
-    hout.evals_in_steps
-  have hhalt : ((haltList h.tm (List.map h.outputAlphabet.invFun (eβ (f a)))).stk h.tm.k₁).length =
-      (eβ (f a)).length := by
+private lemma tm2_output_length_bound {α β : Type} {ea : α → List Bool} {eb : β → List Bool}
+    {f : α → β} (M : TM2ComputableInPolyTime ea eb f) (a : α) :
+    (eb (f a)).length ≤ (ea a).length + M.time.eval (ea a).length * tmPushBound M.tm := by
+  have hout := M.outputsFun a
+  have hlen := iterate_step_stk_length_le M.tm hout.steps
+    (initList M.tm ((ea a).map M.inputAlphabet.invFun))
+    (haltList M.tm ((eb (f a)).map M.outputAlphabet.invFun))
+    hout.evals_in_steps M.tm.k₁
+  have hdst : ((haltList M.tm ((eb (f a)).map M.outputAlphabet.invFun)).stk M.tm.k₁).length =
+      (eb (f a)).length := by
     simp [haltList]
-  have hinit : ((initList h.tm (List.map h.inputAlphabet.invFun (eα a))).stk h.tm.k₁).length ≤
-      (eα a).length := by
-    have h1 := initList_stk_length_le h.tm (List.map h.inputAlphabet.invFun (eα a)) h.tm.k₁
-    simpa using h1
-  rw [hhalt] at hlen
-  have hsteps : hout.steps ≤ h.time.eval (eα a).length := hout.steps_le_m
-  have hmul : hout.steps * maxPushes h.tm ≤ h.time.eval (eα a).length * maxPushes h.tm :=
-    Nat.mul_le_mul_right _ hsteps
-  simp only [outputPoly, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_mul,
-    Polynomial.eval_C]
+  have hsrc_all : ∀ k, ((initList M.tm ((ea a).map M.inputAlphabet.invFun)).stk k).length ≤
+      (ea a).length := by
+    intro k
+    simp only [initList]
+    split_ifs with h
+    · subst h; simp
+    · simp
+  have hsrc := hsrc_all M.tm.k₁
+  rw [hdst] at hlen
+  have hstep : hout.steps * tmPushBound M.tm ≤ M.time.eval (ea a).length * tmPushBound M.tm :=
+    Nat.mul_le_mul_right _ hout.steps_le_m
   omega
 
-end OutputLengthBound
+/- ### 4. Stack-update and sub-machine embedding lemmas -/
 
-section SubroutineEmbedding
+private def sumStk {K₁ K₂ : Type} {Γ₁ : K₁ → Type} {Γ₂ : K₂ → Type}
+    (S₁ : ∀ k, List (Γ₁ k)) (S₂ : ∀ k, List (Γ₂ k)) :
+    ∀ k : K₁ ⊕ K₂, List (Sum.elim Γ₁ Γ₂ k)
+  | .inl k => S₁ k
+  | .inr k => S₂ k
 
-variable {K_H Λ_H σ_H : Type} {Γ_H : K_H → Type}
+@[simp] private lemma sumStk_inl {K₁ K₂ : Type} {Γ₁ : K₁ → Type} {Γ₂ : K₂ → Type}
+    (S₁ : ∀ k, List (Γ₁ k)) (S₂ : ∀ k, List (Γ₂ k)) (k : K₁) :
+    sumStk S₁ S₂ (Sum.inl k) = S₁ k := rfl
 
-private def mkStk {M : FinTM2} (S_H : ∀ k : K_H, List (Γ_H k)) (S_M : ∀ k : M.K, List (M.Γ k)) :
-    ∀ k : K_H ⊕ M.K, List (Sum.elim Γ_H M.Γ k)
-  | .inl k => S_H k
-  | .inr k => S_M k
+@[simp] private lemma sumStk_inr {K₁ K₂ : Type} {Γ₁ : K₁ → Type} {Γ₂ : K₂ → Type}
+    (S₁ : ∀ k, List (Γ₁ k)) (S₂ : ∀ k, List (Γ₂ k)) (k : K₂) :
+    sumStk S₁ S₂ (Sum.inr k) = S₂ k := rfl
 
-private lemma update_mkStk_inr [DecidableEq K_H] {M : FinTM2}
-    (S_H : ∀ k : K_H, List (Γ_H k)) (S_M : ∀ k : M.K, List (M.Γ k))
-    (k : M.K) (l : List (M.Γ k)) :
-    Function.update (mkStk S_H S_M) (Sum.inr k) l =
-      mkStk S_H (Function.update S_M k l) := by
-  funext x
-  cases x with
-  | inl k' => simp [mkStk, Function.update]
-  | inr k' =>
-      by_cases h : k' = k
-      · subst h; simp [mkStk, Function.update]
-      · simp [mkStk, Function.update, h]
-
-private lemma update_mkStk_inl [DecidableEq K_H] {M : FinTM2}
-    (S_H : ∀ k : K_H, List (Γ_H k)) (S_M : ∀ k : M.K, List (M.Γ k))
-    (k : K_H) (l : List (Γ_H k)) :
-    Function.update (mkStk S_H S_M) (Sum.inl k) l =
-      mkStk (Function.update S_H k l) S_M := by
+private lemma update_sum_elim_inl {K₁ K₂ : Type} [DecidableEq K₁] [DecidableEq (K₁ ⊕ K₂)]
+    {Γ₁ : K₁ → Type} {Γ₂ : K₂ → Type}
+    (S₁ : ∀ k, List (Γ₁ k)) (S₂ : ∀ k, List (Γ₂ k)) (k : K₁) (v : List (Γ₁ k)) :
+    Function.update (sumStk S₁ S₂) (Sum.inl k) v = sumStk (Function.update S₁ k v) S₂ := by
   funext x
   cases x with
   | inl k' =>
-      by_cases h : k' = k
-      · subst h; simp [mkStk, Function.update]
-      · simp [mkStk, Function.update, h]
-  | inr k' => simp [mkStk, Function.update]
+    by_cases h : k' = k
+    · subst h; simp [Function.update]
+    · simp [Function.update, h]
+  | inr k' =>
+    simp [Function.update]
 
-private def embedStmt {M : FinTM2} (retLabel : σ_H → Λ_H) :
-    TM2.Stmt M.Γ M.Λ M.σ → TM2.Stmt (Sum.elim Γ_H M.Γ) (Λ_H ⊕ M.Λ) (σ_H × M.σ)
-  | .push k f q => .push (.inr k) (fun s => f s.2) (embedStmt retLabel q)
-  | .peek k f q => .peek (.inr k) (fun s o => (s.1, f s.2 o)) (embedStmt retLabel q)
-  | .pop k f q => .pop (.inr k) (fun s o => (s.1, f s.2 o)) (embedStmt retLabel q)
-  | .load f q => .load (fun s => (s.1, f s.2)) (embedStmt retLabel q)
-  | .branch f q₁ q₂ => .branch (fun s => f s.2) (embedStmt retLabel q₁) (embedStmt retLabel q₂)
-  | .goto f => .goto (fun s => .inr (f s.2))
-  | .halt => .goto (fun s => .inl (retLabel s.1))
-
-private lemma stepAux_embedStmt [DecidableEq K_H] {M : FinTM2} (retLabel : σ_H → Λ_H)
-    (q : TM2.Stmt M.Γ M.Λ M.σ) (v_H : σ_H) (v_M : M.σ)
-    (S_H : ∀ k : K_H, List (Γ_H k)) (S_M : ∀ k : M.K, List (M.Γ k)) :
-    let r := TM2.stepAux q v_M S_M
-    TM2.stepAux (embedStmt (Γ_H := Γ_H) retLabel q) (v_H, v_M) (mkStk S_H S_M) =
-      ⟨some (r.l.elim (Sum.inl (retLabel v_H)) Sum.inr), (v_H, r.var), mkStk S_H r.stk⟩ := by
-  induction q generalizing v_M S_M with
-  | push k f q ih =>
-      simp only [embedStmt, TM2.stepAux, mkStk]
-      erw [update_mkStk_inr]
-      exact ih v_M (Function.update S_M k (f v_M :: S_M k))
-  | peek k f q ih =>
-      simp only [embedStmt, TM2.stepAux, mkStk]
-      exact ih (f v_M (S_M k).head?) S_M
-  | pop k f q ih =>
-      simp only [embedStmt, TM2.stepAux, mkStk]
-      erw [update_mkStk_inr]
-      exact ih (f v_M (S_M k).head?) (Function.update S_M k (S_M k).tail)
-  | load f q ih =>
-      simp only [embedStmt, TM2.stepAux]
-      exact ih (f v_M) S_M
-  | branch f q₁ q₂ ih₁ ih₂ =>
-      simp only [embedStmt, TM2.stepAux]
-      cases f v_M
-      · exact ih₂ v_M S_M
-      · exact ih₁ v_M S_M
-  | goto f => simp [embedStmt, TM2.stepAux]
-  | halt => simp [embedStmt, TM2.stepAux]
-
-private lemma iterate_step_embed [DecidableEq K_H] {M : FinTM2}
-    (retLabel : σ_H → Λ_H)
-    (m_host : Λ_H ⊕ M.Λ → TM2.Stmt (Sum.elim Γ_H M.Γ) (Λ_H ⊕ M.Λ) (σ_H × M.σ))
-    (hm : ∀ l : M.Λ, m_host (.inr l) = embedStmt (Γ_H := Γ_H) retLabel (M.m l))
-    (v_H : σ_H) (S_H : ∀ k : K_H, List (Γ_H k)) :
-    ∀ (steps : ℕ) (l : M.Λ) (v_M v_M' : M.σ) (S_M S_M' : ∀ k : M.K, List (M.Γ k)),
-      (flip bind M.step)^[steps] (some ⟨some l, v_M, S_M⟩) = some ⟨none, v_M', S_M'⟩ →
-      (flip bind (TM2.step m_host))^[steps]
-          (some ⟨some (.inr l), (v_H, v_M), mkStk S_H S_M⟩) =
-        some ⟨some (.inl (retLabel v_H)), (v_H, v_M'), mkStk S_H S_M'⟩ := by
-  intro steps
-  induction steps with
-  | zero =>
-      intro l v_M v_M' S_M S_M' h
-      simp only [Function.iterate_zero_apply] at h
-      cases h
-  | succ steps ih =>
-      intro l v_M v_M' S_M S_M' h
-      rw [Function.iterate_succ_apply] at h ⊢
-      change (flip bind M.step)^[steps] (M.step ⟨some l, v_M, S_M⟩) = _ at h
-      change (flip bind (TM2.step m_host))^[steps]
-        (TM2.step m_host ⟨some (.inr l), (v_H, v_M), mkStk S_H S_M⟩) = _
-      have hMstep : M.step ⟨some l, v_M, S_M⟩ = some (TM2.stepAux (M.m l) v_M S_M) := rfl
-      have hHstep : TM2.step m_host ⟨some (.inr l), (v_H, v_M), mkStk S_H S_M⟩ =
-          some (TM2.stepAux (embedStmt (Γ_H := Γ_H) retLabel (M.m l)) (v_H, v_M) (mkStk S_H S_M)) := by
-        simp [TM2.step, hm]
-      rw [hMstep] at h
-      rw [hHstep, stepAux_embedStmt (Γ_H := Γ_H) retLabel (M.m l) v_H v_M S_H S_M]
-      rcases hr : TM2.stepAux (M.m l) v_M S_M with ⟨rl, rv, rs⟩
-      rw [hr] at h
-      cases rl with
-      | none =>
-          cases steps with
-          | zero =>
-              simp only [Function.iterate_zero_apply, Option.some.injEq] at h ⊢
-              rcases h with ⟨⟩
-              rfl
-          | succ steps' =>
-              change (flip bind M.step)^[steps'] (M.step ⟨none, rv, rs⟩) = _ at h
-              have hnone : M.step ⟨none, rv, rs⟩ = none := rfl
-              rw [hnone, iterate_bind_none] at h
-              nomatch h
-      | some l' =>
-          exact ih l' rv v_M' rs S_M' h
-
-end SubroutineEmbedding
-
-section Composition
-
-private inductive CompStack (K₁ K₂ : Type)
-  | scratch : CompStack K₁ K₂
-  | left : K₁ → CompStack K₁ K₂
-  | right : K₂ → CompStack K₁ K₂
-  deriving DecidableEq
-
-private inductive CompLabel (Λ₁ Λ₂ : Type)
-  | rev1 : CompLabel Λ₁ Λ₂
-  | rev2 : CompLabel Λ₁ Λ₂
-  | done : CompLabel Λ₁ Λ₂
-  | left : Λ₁ → CompLabel Λ₁ Λ₂
-  | right : Λ₂ → CompLabel Λ₁ Λ₂
-
-private def CompΓ (M₁ M₂ : FinTM2) : CompStack M₁.K M₂.K → Type
-  | .scratch => Bool
-  | .left k₁ => M₁.Γ k₁
-  | .right k₂ => M₂.Γ k₂
-
-private def embedLeft {M₁ M₂ : FinTM2} :
-    TM2.Stmt M₁.Γ M₁.Λ M₁.σ →
-      TM2.Stmt (CompΓ M₁ M₂) (CompLabel M₁.Λ M₂.Λ) (Option Bool × M₁.σ × M₂.σ)
-  | .push k f q => .push (.left k) (fun s => f s.2.1) (embedLeft q)
-  | .peek k f q => .peek (.left k) (fun s o => (s.1, f s.2.1 o, s.2.2)) (embedLeft q)
-  | .pop k f q => .pop (.left k) (fun s o => (s.1, f s.2.1 o, s.2.2)) (embedLeft q)
-  | .load f q => .load (fun s => (s.1, f s.2.1, s.2.2)) (embedLeft q)
-  | .branch f q₁ q₂ => .branch (fun s => f s.2.1) (embedLeft q₁) (embedLeft q₂)
-  | .goto f => .goto (fun s => .left (f s.2.1))
-  | .halt => .goto (fun _ => .rev1)
-
-private def embedRight {M₁ M₂ : FinTM2} :
-    TM2.Stmt M₂.Γ M₂.Λ M₂.σ →
-      TM2.Stmt (CompΓ M₁ M₂) (CompLabel M₁.Λ M₂.Λ) (Option Bool × M₁.σ × M₂.σ)
-  | .push k f q => .push (.right k) (fun s => f s.2.2) (embedRight q)
-  | .peek k f q => .peek (.right k) (fun s o => (s.1, s.2.1, f s.2.2 o)) (embedRight q)
-  | .pop k f q => .pop (.right k) (fun s o => (s.1, s.2.1, f s.2.2 o)) (embedRight q)
-  | .load f q => .load (fun s => (s.1, s.2.1, f s.2.2)) (embedRight q)
-  | .branch f q₁ q₂ => .branch (fun s => f s.2.2) (embedRight q₁) (embedRight q₂)
-  | .goto f => .goto (fun s => .right (f s.2.2))
-  | .halt => .goto (fun _ => .done)
-
-private def mkCompStk {M₁ M₂ : FinTM2}
-    (scr : List Bool) (S₁ : ∀ k, List (M₁.Γ k)) (S₂ : ∀ k, List (M₂.Γ k)) :
-    ∀ k : CompStack M₁.K M₂.K, List (CompΓ M₁ M₂ k)
-  | .scratch => scr
-  | .left k₁ => S₁ k₁
-  | .right k₂ => S₂ k₂
-
-private lemma update_mkCompStk_left {M₁ M₂ : FinTM2}
-    (scr : List Bool) (S₁ : ∀ k, List (M₁.Γ k)) (S₂ : ∀ k, List (M₂.Γ k))
-    (k : M₁.K) (l : List (M₁.Γ k)) :
-    Function.update (mkCompStk scr S₁ S₂) (.left k) l =
-      mkCompStk scr (Function.update S₁ k l) S₂ := by
+private lemma update_sum_elim_inr {K₁ K₂ : Type} [DecidableEq K₂] [DecidableEq (K₁ ⊕ K₂)]
+    {Γ₁ : K₁ → Type} {Γ₂ : K₂ → Type}
+    (S₁ : ∀ k, List (Γ₁ k)) (S₂ : ∀ k, List (Γ₂ k)) (k : K₂) (v : List (Γ₂ k)) :
+    Function.update (sumStk S₁ S₂) (Sum.inr k) v = sumStk S₁ (Function.update S₂ k v) := by
   funext x
   cases x with
-  | scratch => simp [mkCompStk, Function.update]; rfl
-  | left k' =>
-      by_cases h : k' = k
-      · subst h; simp [mkCompStk, Function.update]; rfl
-      · simp [mkCompStk, Function.update, h]; rfl
-  | right k' => simp [mkCompStk, Function.update]; rfl
+  | inl k' =>
+    simp [Function.update]
+  | inr k' =>
+    by_cases h : k' = k
+    · subst h; simp [Function.update]
+    · simp [Function.update, h]
 
-private lemma update_mkCompStk_right {M₁ M₂ : FinTM2}
-    (scr : List Bool) (S₁ : ∀ k, List (M₁.Γ k)) (S₂ : ∀ k, List (M₂.Γ k))
-    (k : M₂.K) (l : List (M₂.Γ k)) :
-    Function.update (mkCompStk scr S₁ S₂) (.right k) l =
-      mkCompStk scr S₁ (Function.update S₂ k l) := by
-  funext x
-  cases x with
-  | scratch => simp [mkCompStk, Function.update]; rfl
-  | left k' => simp [mkCompStk, Function.update]; rfl
-  | right k' =>
-      by_cases h : k' = k
-      · subst h; simp [mkCompStk, Function.update]; rfl
-      · simp [mkCompStk, Function.update, h]; rfl
+private def embedStmtLeft {K₁ K₂ : Type} {Γ₁ : K₁ → Type} {Γ₂ : K₂ → Type}
+    {Λ₁ Λ₂ σ₁ σ₂ : Type} (next : Λ₂) :
+    TM2.Stmt Γ₁ Λ₁ σ₁ → TM2.Stmt (Sum.elim Γ₁ Γ₂) (Sum Λ₁ Λ₂) (σ₁ × σ₂)
+  | .push k f q => .push (Sum.inl k) (fun v => f v.1) (embedStmtLeft next q)
+  | .peek k f q => .peek (Sum.inl k) (fun v o => (f v.1 o, v.2)) (embedStmtLeft next q)
+  | .pop k f q => .pop (Sum.inl k) (fun v o => (f v.1 o, v.2)) (embedStmtLeft next q)
+  | .load f q => .load (fun v => (f v.1, v.2)) (embedStmtLeft next q)
+  | .branch f q₁ q₂ => .branch (fun v => f v.1) (embedStmtLeft next q₁) (embedStmtLeft next q₂)
+  | .goto f => .goto (fun v => Sum.inl (f v.1))
+  | .halt => .goto (fun _ => Sum.inr next)
 
-private lemma update_mkCompStk_scratch {M₁ M₂ : FinTM2}
-    (scr scr' : List Bool) (S₁ : ∀ k, List (M₁.Γ k)) (S₂ : ∀ k, List (M₂.Γ k)) :
-    Function.update (mkCompStk scr S₁ S₂) .scratch scr' = mkCompStk scr' S₁ S₂ := by
-  funext x
-  cases x <;> (simp [mkCompStk, Function.update]; rfl)
-
-private lemma stepAux_embedLeft {M₁ M₂ : FinTM2}
-    (q : TM2.Stmt M₁.Γ M₁.Λ M₁.σ) (vo : Option Bool) (v₁ : M₁.σ) (v₂ : M₂.σ)
-    (scr : List Bool) (S₁ : ∀ k, List (M₁.Γ k)) (S₂ : ∀ k, List (M₂.Γ k)) :
-    let r := TM2.stepAux q v₁ S₁
-    TM2.stepAux (embedLeft (M₂ := M₂) q) (vo, v₁, v₂) (mkCompStk scr S₁ S₂) =
-      ⟨some (r.l.elim .rev1 .left), (vo, r.var, v₂), mkCompStk scr r.stk S₂⟩ := by
+private lemma stepAux_embedStmtLeft {K₁ K₂ : Type} [DecidableEq K₁] [DecidableEq K₂]
+    {Γ₁ : K₁ → Type} {Γ₂ : K₂ → Type} {Λ₁ Λ₂ σ₁ σ₂ : Type}
+    (next : Λ₂) (q : TM2.Stmt Γ₁ Λ₁ σ₁) (v₁ : σ₁) (v₂ : σ₂)
+    (S₁ : ∀ k, List (Γ₁ k)) (S₂ : ∀ k, List (Γ₂ k)) :
+    TM2.stepAux (embedStmtLeft next q) (v₁, v₂) (sumStk S₁ S₂) =
+      let c := TM2.stepAux q v₁ S₁
+      ⟨match c.l with | some l => some (Sum.inl l) | none => some (Sum.inr next),
+        (c.var, v₂), sumStk c.stk S₂⟩ := by
   induction q generalizing v₁ S₁ with
   | push k f q ih =>
-      simp only [embedLeft, TM2.stepAux, mkCompStk]
-      erw [update_mkCompStk_left]
-      exact ih v₁ (Function.update S₁ k (f v₁ :: S₁ k))
+    simp only [embedStmtLeft, TM2.stepAux]
+    exact (congrArg (TM2.stepAux (embedStmtLeft next q) (v₁, v₂))
+      (update_sum_elim_inl S₁ S₂ k (f v₁ :: S₁ k))).trans
+      (ih v₁ (Function.update S₁ k (f v₁ :: S₁ k)))
   | peek k f q ih =>
-      simp only [embedLeft, TM2.stepAux, mkCompStk]
-      exact ih (f v₁ (S₁ k).head?) S₁
+    simp only [embedStmtLeft, TM2.stepAux]
+    exact ih (f v₁ (S₁ k).head?) S₁
   | pop k f q ih =>
-      simp only [embedLeft, TM2.stepAux, mkCompStk]
-      erw [update_mkCompStk_left]
-      exact ih (f v₁ (S₁ k).head?) (Function.update S₁ k (S₁ k).tail)
+    simp only [embedStmtLeft, TM2.stepAux]
+    exact (congrArg (TM2.stepAux (embedStmtLeft next q) (f v₁ (S₁ k).head?, v₂))
+      (update_sum_elim_inl S₁ S₂ k (S₁ k).tail)).trans
+      (ih (f v₁ (S₁ k).head?) (Function.update S₁ k (S₁ k).tail))
   | load f q ih =>
-      simp only [embedLeft, TM2.stepAux]
-      exact ih (f v₁) S₁
+    simp only [embedStmtLeft, TM2.stepAux]
+    exact ih (f v₁) S₁
   | branch f q₁ q₂ ih₁ ih₂ =>
-      simp only [embedLeft, TM2.stepAux]
-      cases f v₁
-      · exact ih₂ v₁ S₁
-      · exact ih₁ v₁ S₁
-  | goto f => simp [embedLeft, TM2.stepAux]
-  | halt => simp [embedLeft, TM2.stepAux]
+    simp only [embedStmtLeft, TM2.stepAux]
+    cases f v₁
+    · exact ih₂ v₁ S₁
+    · exact ih₁ v₁ S₁
+  | goto f =>
+    simp [embedStmtLeft, TM2.stepAux]
+  | halt =>
+    simp [embedStmtLeft, TM2.stepAux]
 
-private lemma stepAux_embedRight {M₁ M₂ : FinTM2}
-    (q : TM2.Stmt M₂.Γ M₂.Λ M₂.σ) (vo : Option Bool) (v₁ : M₁.σ) (v₂ : M₂.σ)
-    (scr : List Bool) (S₁ : ∀ k, List (M₁.Γ k)) (S₂ : ∀ k, List (M₂.Γ k)) :
-    let r := TM2.stepAux q v₂ S₂
-    TM2.stepAux (embedRight (M₁ := M₁) q) (vo, v₁, v₂) (mkCompStk scr S₁ S₂) =
-      ⟨some (r.l.elim .done .right), (vo, v₁, r.var), mkCompStk scr S₁ r.stk⟩ := by
+private lemma embedLeft_iterate {K₁ K₂ : Type} [DecidableEq K₁] [DecidableEq K₂]
+    {Γ₁ : K₁ → Type} {Γ₂ : K₂ → Type} {Λ₁ Λ₂ σ₁ σ₂ : Type}
+    (M₁ : Λ₁ → TM2.Stmt Γ₁ Λ₁ σ₁)
+    (M : Sum Λ₁ Λ₂ → TM2.Stmt (Sum.elim Γ₁ Γ₂) (Sum Λ₁ Λ₂) (σ₁ × σ₂))
+    (next : Λ₂) (hM : ∀ l, M (Sum.inl l) = embedStmtLeft next (M₁ l))
+    (v₂ : σ₂) (S₂ : ∀ k, List (Γ₂ k)) (steps : ℕ) :
+    ∀ (c₀ c₁ : TM2.Cfg Γ₁ Λ₁ σ₁),
+      (flip bind (TM2.step M₁))^[steps] (some c₀) = some c₁ →
+      (flip bind (TM2.step M))^[steps]
+        (some ⟨match c₀.l with | some l => some (Sum.inl l) | none => some (Sum.inr next),
+          (c₀.var, v₂), sumStk c₀.stk S₂⟩) =
+      some ⟨match c₁.l with | some l => some (Sum.inl l) | none => some (Sum.inr next),
+        (c₁.var, v₂), sumStk c₁.stk S₂⟩ := by
+  induction steps with
+  | zero =>
+    intro c₀ c₁ h
+    simp only [Function.iterate_zero_apply, Option.some.injEq] at h
+    subst h
+    rfl
+  | succ n ih =>
+    intro c₀ c₁ h
+    rw [Function.iterate_succ_apply] at h ⊢
+    dsimp only [flip, bind, Option.bind] at h ⊢
+    cases c₀ with
+    | mk l v S =>
+      cases l with
+      | none =>
+        dsimp only [TM2.step] at h
+        have hnone : ∀ m, (flip Option.bind (TM2.step M₁))^[m] none = none := by
+          intro m; induction m with
+          | zero => rfl
+          | succ m ihm => rw [Function.iterate_succ_apply', ihm]; rfl
+        rw [hnone] at h; cases h
+      | some l₀ =>
+        dsimp only [TM2.step] at h ⊢
+        rw [hM l₀, stepAux_embedStmtLeft]
+        exact ih (TM2.stepAux (M₁ l₀) v S) c₁ h
+
+private def embedStmtMid {K₁ K₂ K₃ : Type} {Γ₁ : K₁ → Type} {Γ₂ : K₂ → Type} {Γ₃ : K₃ → Type}
+    {Λ₁ Λ₂ Λ₃ σ₁ σ₂ σ₃ : Type} (next : Λ₃) :
+    TM2.Stmt Γ₂ Λ₂ σ₂ →
+      TM2.Stmt (Sum.elim Γ₁ (Sum.elim Γ₂ Γ₃)) (Sum Λ₁ (Sum Λ₂ Λ₃)) (σ₁ × (σ₂ × σ₃))
+  | .push k f q =>
+      .push (Sum.inr (Sum.inl k)) (fun v => f v.2.1) (embedStmtMid next q)
+  | .peek k f q =>
+      .peek (Sum.inr (Sum.inl k)) (fun v o => (v.1, (f v.2.1 o, v.2.2))) (embedStmtMid next q)
+  | .pop k f q =>
+      .pop (Sum.inr (Sum.inl k)) (fun v o => (v.1, (f v.2.1 o, v.2.2))) (embedStmtMid next q)
+  | .load f q =>
+      .load (fun v => (v.1, (f v.2.1, v.2.2))) (embedStmtMid next q)
+  | .branch f q₁ q₂ =>
+      .branch (fun v => f v.2.1) (embedStmtMid next q₁) (embedStmtMid next q₂)
+  | .goto f =>
+      .goto (fun v => Sum.inr (Sum.inl (f v.2.1)))
+  | .halt =>
+      .goto (fun _ => Sum.inr (Sum.inr next))
+
+private lemma stepAux_embedStmtMid {K₁ K₂ K₃ : Type} [DecidableEq K₁] [DecidableEq K₂]
+    [DecidableEq K₃] {Γ₁ : K₁ → Type} {Γ₂ : K₂ → Type} {Γ₃ : K₃ → Type}
+    {Λ₁ Λ₂ Λ₃ σ₁ σ₂ σ₃ : Type}
+    (next : Λ₃) (q : TM2.Stmt Γ₂ Λ₂ σ₂) (v₁ : σ₁) (v₂ : σ₂) (v₃ : σ₃)
+    (S₁ : ∀ k, List (Γ₁ k)) (S₂ : ∀ k, List (Γ₂ k)) (S₃ : ∀ k, List (Γ₃ k)) :
+    TM2.stepAux (embedStmtMid next q) (v₁, (v₂, v₃)) (sumStk S₁ (sumStk S₂ S₃)) =
+      let c := TM2.stepAux q v₂ S₂
+      ({ l := match c.l with
+              | some l => some (Sum.inr (Sum.inl l))
+              | none => some (Sum.inr (Sum.inr next))
+         var := (v₁, (c.var, v₃))
+         stk := sumStk S₁ (sumStk c.stk S₃) } :
+        TM2.Cfg (Sum.elim Γ₁ (Sum.elim Γ₂ Γ₃)) (Sum Λ₁ (Sum Λ₂ Λ₃)) (σ₁ × (σ₂ × σ₃))) := by
   induction q generalizing v₂ S₂ with
   | push k f q ih =>
-      simp only [embedRight, TM2.stepAux, mkCompStk]
-      erw [update_mkCompStk_right]
-      exact ih v₂ (Function.update S₂ k (f v₂ :: S₂ k))
+    simp only [embedStmtMid, TM2.stepAux]
+    have hupd : Function.update (sumStk S₁ (sumStk S₂ S₃)) (Sum.inr (Sum.inl k)) (f v₂ :: S₂ k) =
+        sumStk S₁ (sumStk (Function.update S₂ k (f v₂ :: S₂ k)) S₃) :=
+      (update_sum_elim_inr S₁ (sumStk S₂ S₃) (Sum.inl k) (f v₂ :: S₂ k)).trans
+        (congrArg (sumStk S₁) (update_sum_elim_inl S₂ S₃ k (f v₂ :: S₂ k)))
+    exact (congrArg (TM2.stepAux (embedStmtMid next q) (v₁, (v₂, v₃))) hupd).trans
+      (ih v₂ (Function.update S₂ k (f v₂ :: S₂ k)))
   | peek k f q ih =>
-      simp only [embedRight, TM2.stepAux, mkCompStk]
-      exact ih (f v₂ (S₂ k).head?) S₂
+    simp only [embedStmtMid, TM2.stepAux]
+    exact ih (f v₂ (S₂ k).head?) S₂
   | pop k f q ih =>
-      simp only [embedRight, TM2.stepAux, mkCompStk]
-      erw [update_mkCompStk_right]
-      exact ih (f v₂ (S₂ k).head?) (Function.update S₂ k (S₂ k).tail)
+    simp only [embedStmtMid, TM2.stepAux]
+    have hupd : Function.update (sumStk S₁ (sumStk S₂ S₃)) (Sum.inr (Sum.inl k)) (S₂ k).tail =
+        sumStk S₁ (sumStk (Function.update S₂ k (S₂ k).tail) S₃) :=
+      (update_sum_elim_inr S₁ (sumStk S₂ S₃) (Sum.inl k) (S₂ k).tail).trans
+        (congrArg (sumStk S₁) (update_sum_elim_inl S₂ S₃ k (S₂ k).tail))
+    exact (congrArg (TM2.stepAux (embedStmtMid next q) (v₁, (f v₂ (S₂ k).head?, v₃))) hupd).trans
+      (ih (f v₂ (S₂ k).head?) (Function.update S₂ k (S₂ k).tail))
   | load f q ih =>
-      simp only [embedRight, TM2.stepAux]
-      exact ih (f v₂) S₂
+    simp only [embedStmtMid, TM2.stepAux]
+    exact ih (f v₂) S₂
   | branch f q₁ q₂ ih₁ ih₂ =>
-      simp only [embedRight, TM2.stepAux]
-      cases f v₂
-      · exact ih₂ v₂ S₂
-      · exact ih₁ v₂ S₂
-  | goto f => simp [embedRight, TM2.stepAux]
-  | halt => simp [embedRight, TM2.stepAux]
+    simp only [embedStmtMid, TM2.stepAux]
+    cases f v₂
+    · exact ih₂ v₂ S₂
+    · exact ih₁ v₂ S₂
+  | goto f =>
+    simp [embedStmtMid, TM2.stepAux]
+  | halt =>
+    simp [embedStmtMid, TM2.stepAux]
 
-private lemma iterate_step_embedLeft {M₁ M₂ : FinTM2}
-    (m_host : CompLabel M₁.Λ M₂.Λ →
-      TM2.Stmt (CompΓ M₁ M₂) (CompLabel M₁.Λ M₂.Λ) (Option Bool × M₁.σ × M₂.σ))
-    (hm : ∀ l : M₁.Λ, m_host (.left l) = embedLeft (M₂ := M₂) (M₁.m l)) :
-    ∀ (steps : ℕ) (l : M₁.Λ) (v₁ v₁' : M₁.σ) (S₁ S₁' : ∀ k, List (M₁.Γ k)),
-      (flip bind M₁.step)^[steps] (some ⟨some l, v₁, S₁⟩) = some ⟨none, v₁', S₁'⟩ →
-      (flip bind (TM2.step m_host))^[steps]
-          (some ⟨some (.left l), (none, v₁, M₂.initialState),
-            mkCompStk [] S₁ (fun _ => [])⟩) =
-        some ⟨some .rev1, (none, v₁', M₂.initialState),
-          mkCompStk [] S₁' (fun _ => [])⟩ := by
-  intro steps
+private lemma embedMid_iterate {K₁ K₂ K₃ : Type} [DecidableEq K₁] [DecidableEq K₂] [DecidableEq K₃]
+    {Γ₁ : K₁ → Type} {Γ₂ : K₂ → Type} {Γ₃ : K₃ → Type} {Λ₁ Λ₂ Λ₃ σ₁ σ₂ σ₃ : Type}
+    (M₂ : Λ₂ → TM2.Stmt Γ₂ Λ₂ σ₂)
+    (M : Sum Λ₁ (Sum Λ₂ Λ₃) →
+      TM2.Stmt (Sum.elim Γ₁ (Sum.elim Γ₂ Γ₃)) (Sum Λ₁ (Sum Λ₂ Λ₃)) (σ₁ × (σ₂ × σ₃)))
+    (next : Λ₃) (hM : ∀ l, M (Sum.inr (Sum.inl l)) = embedStmtMid next (M₂ l))
+    (v₁ : σ₁) (v₃ : σ₃) (S₁ : ∀ k, List (Γ₁ k)) (S₃ : ∀ k, List (Γ₃ k)) (steps : ℕ) :
+    ∀ (c₀ c₁ : TM2.Cfg Γ₂ Λ₂ σ₂),
+      (flip bind (TM2.step M₂))^[steps] (some c₀) = some c₁ →
+      (flip bind (TM2.step M))^[steps]
+        (some ⟨match c₀.l with
+            | some l => some (Sum.inr (Sum.inl l))
+            | none => some (Sum.inr (Sum.inr next)),
+          (v₁, (c₀.var, v₃)), sumStk S₁ (sumStk c₀.stk S₃)⟩) =
+      some ⟨match c₁.l with
+          | some l => some (Sum.inr (Sum.inl l))
+          | none => some (Sum.inr (Sum.inr next)),
+        (v₁, (c₁.var, v₃)), sumStk S₁ (sumStk c₁.stk S₃)⟩ := by
   induction steps with
   | zero =>
-      intro l v₁ v₁' S₁ S₁' h
-      simp only [Function.iterate_zero_apply] at h
-      cases h
-  | succ steps ih =>
-      intro l v₁ v₁' S₁ S₁' h
-      rw [Function.iterate_succ_apply] at h ⊢
-      change (flip bind M₁.step)^[steps] (M₁.step ⟨some l, v₁, S₁⟩) = _ at h
-      change (flip bind (TM2.step m_host))^[steps]
-        (TM2.step m_host ⟨some (.left l), (none, v₁, M₂.initialState),
-          mkCompStk [] S₁ (fun _ => [])⟩) = _
-      have hMstep : M₁.step ⟨some l, v₁, S₁⟩ = some (TM2.stepAux (M₁.m l) v₁ S₁) := rfl
-      have hHstep : TM2.step m_host ⟨some (.left l), (none, v₁, M₂.initialState),
-          mkCompStk [] S₁ (fun _ => [])⟩ =
-          some (TM2.stepAux (embedLeft (M₂ := M₂) (M₁.m l))
-            (none, v₁, M₂.initialState) (mkCompStk [] S₁ (fun _ => []))) := by
-        simp [TM2.step, hm]
-      rw [hMstep] at h
-      rw [hHstep, stepAux_embedLeft]
-      rcases hr : TM2.stepAux (M₁.m l) v₁ S₁ with ⟨rl, rv, rs⟩
-      rw [hr] at h
-      cases rl with
+    intro c₀ c₁ h
+    simp only [Function.iterate_zero_apply, Option.some.injEq] at h
+    subst h
+    rfl
+  | succ n ih =>
+    intro c₀ c₁ h
+    rw [Function.iterate_succ_apply] at h ⊢
+    dsimp only [flip, bind, Option.bind] at h ⊢
+    cases c₀ with
+    | mk l v S =>
+      cases l with
       | none =>
-          cases steps with
-          | zero =>
-              simp only [Function.iterate_zero_apply, Option.some.injEq] at h ⊢
-              rcases h with ⟨⟩
-              rfl
-          | succ steps' =>
-              change (flip bind M₁.step)^[steps'] (M₁.step ⟨none, rv, rs⟩) = _ at h
-              have hnone : M₁.step ⟨none, rv, rs⟩ = none := rfl
-              rw [hnone, iterate_bind_none] at h
-              nomatch h
-      | some l' =>
-          exact ih l' rv v₁' rs S₁' h
+        dsimp only [TM2.step] at h
+        have hnone : ∀ m, (flip Option.bind (TM2.step M₂))^[m] none = none := by
+          intro m; induction m with
+          | zero => rfl
+          | succ m ihm => rw [Function.iterate_succ_apply', ihm]; rfl
+        rw [hnone] at h; cases h
+      | some l₀ =>
+        dsimp only [TM2.step] at h ⊢
+        rw [hM l₀, stepAux_embedStmtMid]
+        exact ih (TM2.stepAux (M₂ l₀) v S) c₁ h
 
-private lemma iterate_step_embedRight {M₁ M₂ : FinTM2}
-    (m_host : CompLabel M₁.Λ M₂.Λ →
-      TM2.Stmt (CompΓ M₁ M₂) (CompLabel M₁.Λ M₂.Λ) (Option Bool × M₁.σ × M₂.σ))
-    (hm : ∀ l : M₂.Λ, m_host (.right l) = embedRight (M₁ := M₁) (M₂.m l)) :
-    ∀ (steps : ℕ) (l : M₂.Λ) (v₂ v₂' : M₂.σ) (S₂ S₂' : ∀ k, List (M₂.Γ k)),
-      (flip bind M₂.step)^[steps] (some ⟨some l, v₂, S₂⟩) = some ⟨none, v₂', S₂'⟩ →
-      (flip bind (TM2.step m_host))^[steps]
-          (some ⟨some (.right l), (none, M₁.initialState, v₂),
-            mkCompStk [] (fun _ => []) S₂⟩) =
-        some ⟨some .done, (none, M₁.initialState, v₂'),
-          mkCompStk [] (fun _ => []) S₂'⟩ := by
-  intro steps
-  induction steps with
-  | zero =>
-      intro l v₂ v₂' S₂ S₂' h
-      simp only [Function.iterate_zero_apply] at h
-      cases h
-  | succ steps ih =>
-      intro l v₂ v₂' S₂ S₂' h
-      rw [Function.iterate_succ_apply] at h ⊢
-      change (flip bind M₂.step)^[steps] (M₂.step ⟨some l, v₂, S₂⟩) = _ at h
-      change (flip bind (TM2.step m_host))^[steps]
-        (TM2.step m_host ⟨some (.right l), (none, M₁.initialState, v₂),
-          mkCompStk [] (fun _ => []) S₂⟩) = _
-      have hMstep : M₂.step ⟨some l, v₂, S₂⟩ = some (TM2.stepAux (M₂.m l) v₂ S₂) := rfl
-      have hHstep : TM2.step m_host ⟨some (.right l), (none, M₁.initialState, v₂),
-          mkCompStk [] (fun _ => []) S₂⟩ =
-          some (TM2.stepAux (embedRight (M₁ := M₁) (M₂.m l))
-            (none, M₁.initialState, v₂) (mkCompStk [] (fun _ => []) S₂)) := by
-        simp [TM2.step, hm]
-      rw [hMstep] at h
-      rw [hHstep, stepAux_embedRight]
-      rcases hr : TM2.stepAux (M₂.m l) v₂ S₂ with ⟨rl, rv, rs⟩
-      rw [hr] at h
-      cases rl with
-      | none =>
-          cases steps with
-          | zero =>
-              simp only [Function.iterate_zero_apply, Option.some.injEq] at h ⊢
-              rcases h with ⟨⟩
-              rfl
-          | succ steps' =>
-              change (flip bind M₂.step)^[steps'] (M₂.step ⟨none, rv, rs⟩) = _ at h
-              have hnone : M₂.step ⟨none, rv, rs⟩ = none := rfl
-              rw [hnone, iterate_bind_none] at h
-              nomatch h
-      | some l' =>
-          exact ih l' rv v₂' rs S₂' h
+/- ### 5. Generic loop combinators (revMap, delimLoop, undelimLoop, dupLoop) -/
 
-private theorem tm2_comp
-    {α β γ : Type} {eα : α → List Bool} {eβ : β → List Bool} {eγ : γ → List Bool}
+/-- A 1-label loop popping `src`, mapping through `Bool` via `g` and `h`, pushing onto `dst`. -/
+private def revMapStmt {K : Type} {Γ : K → Type} {Λ σ : Type}
+    (src dst : K) (g : Γ src → Bool) (h : Bool → Γ dst) (lbl next : Λ)
+    (setB : σ → Option Bool → σ) (getB : σ → Option Bool) :
+    TM2.Stmt Γ Λ σ :=
+  .pop src (fun v o => setB v (o.map g))
+    (.branch (fun v => (getB v).isSome)
+      (.push dst (fun v => h ((getB v).getD false)) (.goto fun _ => lbl))
+      (.goto fun _ => next))
+
+private def revMap_evals {K : Type} [DecidableEq K] {Γ : K → Type} {Λ σ : Type}
+    (M : Λ → TM2.Stmt Γ Λ σ) (src dst : K) (hne : src ≠ dst)
+    (g : Γ src → Bool) (h : Bool → Γ dst) (lbl next : Λ)
+    (setB : σ → Option Bool → σ) (getB : σ → Option Bool)
+    (hget : ∀ v o, getB (setB v o) = o)
+    (hset : ∀ v o₁ o₂, setB (setB v o₁) o₂ = setB v o₂)
+    (hM : M lbl = revMapStmt src dst g h lbl next setB getB)
+    (S : ∀ k, List (Γ k)) :
+    ∀ (l : List (Γ src)) (acc : List (Γ dst)) (v₀ : σ),
+      S src = l → S dst = acc →
+      EvalsToInTime (TM2.step M) ⟨some lbl, v₀, S⟩
+        (some ⟨some next, setB v₀ none,
+          Function.update (Function.update S src []) dst (l.reverse.map (h ∘ g) ++ acc)⟩)
+        (l.length + 1) := by
+  intro l
+  induction l generalizing S with
+  | nil =>
+    intro acc v₀ hsrc hdst
+    apply evalsToInTime_step
+    simp only [TM2.step, hM, revMapStmt, TM2.stepAux, hsrc, List.head?_nil, List.tail_nil,
+      Option.map_none, hget, Option.isSome_none, Bool.cond_false, List.reverse_nil, List.map_nil,
+      List.nil_append]
+    congr 2
+    funext k
+    by_cases hk1 : k = dst
+    · subst hk1; simp [hdst, Function.update_of_ne hne.symm]
+    · by_cases hk2 : k = src
+      · subst hk2; simp [Function.update_of_ne hk1, hsrc]
+      · simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
+  | cons x xs ih =>
+    intro acc v₀ hsrc hdst
+    let S' := Function.update (Function.update S src xs) dst (h (g x) :: acc)
+    have hstep : TM2.step M ⟨some lbl, v₀, S⟩ = some ⟨some lbl, setB v₀ (some (g x)), S'⟩ := by
+      simp only [TM2.step, hM, revMapStmt, TM2.stepAux, hsrc, List.head?_cons, List.tail_cons,
+        Option.map_some, hget, Option.isSome_some, Bool.cond_true, Option.getD_some]
+      congr 2
+      funext k
+      by_cases hk1 : k = dst
+      · subst hk1; simp [S', hdst, Function.update_of_ne hne.symm]
+      · by_cases hk2 : k = src
+        · subst hk2; simp [S', Function.update_of_ne hk1]
+        · simp [S', Function.update_of_ne hk1, Function.update_of_ne hk2]
+    have hrest := ih (S := S') (h (g x) :: acc) (setB v₀ (some (g x)))
+      (by simp [S', Function.update_of_ne hne]) (by simp [S'])
+    have hcomb := evalsToInTime_trans' (evalsToInTime_step hstep) hrest
+    rw [hset] at hcomb
+    have hupd : Function.update (Function.update S' src []) dst
+        (xs.reverse.map (h ∘ g) ++ h (g x) :: acc) =
+        Function.update (Function.update S src []) dst ((x :: xs).reverse.map (h ∘ g) ++ acc) := by
+      funext k
+      by_cases hk1 : k = dst
+      · subst hk1
+        simp only [Function.update_self, List.reverse_cons, List.map_append, List.map_singleton,
+          List.append_assoc, List.singleton_append, Function.comp_apply]
+      · by_cases hk2 : k = src
+        · subst hk2; simp [Function.update_of_ne hk1]
+        · simp [S', Function.update_of_ne hk1, Function.update_of_ne hk2]
+    rw [hupd] at hcomb
+    exact evalsToInTime_mono hcomb (by simp; omega)
+
+/-- A 1-label loop popping `src` (holding `l.reverse`) and pushing `b` then `true` onto `dst`. -/
+private def delimLoopStmt {K : Type} {Γ : K → Type} {Λ σ : Type}
+    (src dst : K) (hsrc : Γ src = Bool) (hdst : Γ dst = Bool) (lbl next : Λ)
+    (setB : σ → Option Bool → σ) (getB : σ → Option Bool) :
+    TM2.Stmt Γ Λ σ :=
+  .pop src (fun v o => setB v (o.map (cast hsrc)))
+    (.branch (fun v => (getB v).isSome)
+      (.push dst (fun v => cast hdst.symm ((getB v).getD false))
+        (.push dst (fun _ => cast hdst.symm true) (.goto fun _ => lbl)))
+      (.goto fun _ => next))
+
+private def delimLoop_evals {K : Type} [DecidableEq K] {Γ : K → Type} {Λ σ : Type}
+    (M : Λ → TM2.Stmt Γ Λ σ) (src dst : K) (hne : src ≠ dst)
+    (hsrc : Γ src = Bool) (hdst : Γ dst = Bool) (lbl next : Λ)
+    (setB : σ → Option Bool → σ) (getB : σ → Option Bool)
+    (hget : ∀ v o, getB (setB v o) = o)
+    (hset : ∀ v o₁ o₂, setB (setB v o₁) o₂ = setB v o₂)
+    (hM : M lbl = delimLoopStmt src dst hsrc hdst lbl next setB getB)
+    (S : ∀ k, List (Γ k)) :
+    ∀ (r acc : List Bool) (v₀ : σ),
+      S src = r.map (cast hsrc.symm) → S dst = acc.map (cast hdst.symm) →
+      EvalsToInTime (TM2.step M) ⟨some lbl, v₀, S⟩
+        (some ⟨some next, setB v₀ none,
+          Function.update (Function.update S src []) dst
+            ((prependPairs r acc).map (cast hdst.symm))⟩)
+        (r.length + 1) := by
+  intro r
+  induction r generalizing S with
+  | nil =>
+    intro acc v₀ hs hd
+    apply evalsToInTime_step
+    simp only [TM2.step, hM, delimLoopStmt, TM2.stepAux, hs, List.map_nil, List.head?_nil,
+      List.tail_nil, Option.map_none, hget, Option.isSome_none, Bool.cond_false, prependPairs]
+    congr 2
+    funext k
+    by_cases hk1 : k = dst
+    · subst hk1; simp [hd, Function.update_of_ne hne.symm]
+    · by_cases hk2 : k = src
+      · subst hk2; simp [Function.update_of_ne hk1, hs]
+      · simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
+  | cons b r ih =>
+    intro acc v₀ hs hd
+    let S' := Function.update (Function.update S src (r.map (cast hsrc.symm))) dst
+      ((true :: b :: acc).map (cast hdst.symm))
+    have hcast : cast hsrc (cast hsrc.symm b) = b := by
+      have : ∀ {α β : Type} (h : α = β) (x : β), cast h (cast h.symm x) = x := by rintro _ _ rfl _; rfl
+      exact this hsrc b
+    have hstep : TM2.step M ⟨some lbl, v₀, S⟩ = some ⟨some lbl, setB v₀ (some b), S'⟩ := by
+      simp only [TM2.step, hM, delimLoopStmt, TM2.stepAux, hs, List.map_cons, List.head?_cons,
+        List.tail_cons, Option.map_some, hcast, hget, Option.isSome_some, Bool.cond_true,
+        Option.getD_some]
+      congr 2
+      funext k
+      by_cases hk1 : k = dst
+      · subst hk1; simp [S', hd, Function.update_of_ne hne.symm]
+      · by_cases hk2 : k = src
+        · subst hk2; simp [S', Function.update_of_ne hk1]
+        · simp [S', Function.update_of_ne hk1, Function.update_of_ne hk2]
+    have hrest := ih (S := S') (true :: b :: acc) (setB v₀ (some b))
+      (by simp [S', Function.update_of_ne hne]) (by simp [S'])
+    have hcomb := evalsToInTime_trans' (evalsToInTime_step hstep) hrest
+    rw [hset] at hcomb
+    have hupd : Function.update (Function.update S' src []) dst
+        ((prependPairs r (true :: b :: acc)).map (cast hdst.symm)) =
+        Function.update (Function.update S src []) dst
+          ((prependPairs (b :: r) acc).map (cast hdst.symm)) := by
+      funext k
+      by_cases hk1 : k = dst
+      · subst hk1; simp [prependPairs]
+      · by_cases hk2 : k = src
+        · subst hk2; simp [Function.update_of_ne hk1]
+        · simp [S', Function.update_of_ne hk1, Function.update_of_ne hk2]
+    rw [hupd] at hcomb
+    exact evalsToInTime_mono hcomb (by simp; omega)
+
+/- ### 6. Composition of two `TM2ComputableInPolyTime` machines -/
+
+private inductive CompExtraΛ
+  | inToTmp | tmpToM1 | m1ToTmp | tmpToM2 | m2ToTmp | tmpToOut | finish
+  deriving DecidableEq
+
+private noncomputable instance : Fintype CompExtraΛ :=
+  Fintype.ofInjective (fun x : CompExtraΛ => match x with
+    | .inToTmp => (0 : Fin 7) | .tmpToM1 => 1 | .m1ToTmp => 2 | .tmpToM2 => 3
+    | .m2ToTmp => 4 | .tmpToOut => 5 | .finish => 6)
+    (fun a b h => by cases a <;> cases b <;> simp at h <;> rfl)
+
+private noncomputable def compTM2 {α β γ : Type}
+    {ea : α → List Bool} {eb : β → List Bool} {ec : γ → List Bool}
     {f : α → β} {g : β → γ}
-    (h1 : TM2ComputableInPolyTime eα eβ f)
-    (h2 : TM2ComputableInPolyTime eβ eγ g) :
-    Nonempty (TM2ComputableInPolyTime eα eγ (g ∘ f)) := by
-  let M₁ := h1.tm
-  let M₂ := h2.tm
-  have : Fintype M₁.K := M₁.kFin
-  have : Fintype M₂.K := M₂.kFin
-  have : Fintype M₁.Λ := M₁.ΛFin
-  have : Fintype M₂.Λ := M₂.ΛFin
-  have : Fintype M₁.σ := M₁.σFin
-  have : Fintype M₂.σ := M₂.σFin
-  have : Fintype (CompStack M₁.K M₂.K) :=
-    Fintype.ofEquiv (Unit ⊕ (M₁.K ⊕ M₂.K))
-      { toFun := fun
-          | .inl () => .scratch
-          | .inr (.inl k) => .left k
-          | .inr (.inr k) => .right k
-        invFun := fun
-          | .scratch => .inl ()
-          | .left k => .inr (.inl k)
-          | .right k => .inr (.inr k)
-        left_inv := fun x => by rcases x with ⟨⟩ | (k | k) <;> rfl
-        right_inv := fun x => by cases x <;> rfl }
-  have : Fintype (CompLabel M₁.Λ M₂.Λ) :=
-    Fintype.ofEquiv (Fin 3 ⊕ (M₁.Λ ⊕ M₂.Λ))
-      { toFun := fun
-          | .inl 0 => .rev1
-          | .inl 1 => .rev2
-          | .inl 2 => .done
-          | .inr (.inl l) => .left l
-          | .inr (.inr l) => .right l
-        invFun := fun
-          | .rev1 => .inl 0
-          | .rev2 => .inl 1
-          | .done => .inl 2
-          | .left l => .inr (.inl l)
-          | .right l => .inr (.inr l)
-        left_inv := fun x => by
-          rcases x with i | (l | l)
-          · fin_cases i <;> rfl
-          · rfl
-          · rfl
-        right_inv := fun x => by cases x <;> rfl }
+    (M₁ : TM2ComputableInPolyTime ea eb f)
+    (M₂ : TM2ComputableInPolyTime eb ec g) :
+    TM2ComputableInPolyTime ea ec (g ∘ f) := by
+  letI := M₁.tm.kDecidableEq
+  letI := M₁.tm.kFin
+  letI := M₁.tm.ΛFin
+  letI := M₁.tm.σFin
+  letI := M₂.tm.kDecidableEq
+  letI := M₂.tm.kFin
+  letI := M₂.tm.ΛFin
+  letI := M₂.tm.σFin
+  let K := Sum M₁.tm.K (Sum M₂.tm.K (Fin 2))
+  let Γ : K → Type := Sum.elim M₁.tm.Γ (Sum.elim M₂.tm.Γ (fun _ => Bool))
+  let Λ := Sum M₁.tm.Λ (Sum M₂.tm.Λ CompExtraΛ)
+  let σ := M₁.tm.σ × (M₂.tm.σ × Option Bool)
+  let kInOut : K := Sum.inr (Sum.inr 0)
+  let kTmp : K := Sum.inr (Sum.inr 1)
+  let k1In : K := Sum.inl M₁.tm.k₀
+  let k1Out : K := Sum.inl M₁.tm.k₁
+  let k2In : K := Sum.inr (Sum.inl M₂.tm.k₀)
+  let k2Out : K := Sum.inr (Sum.inl M₂.tm.k₁)
+  let initVar : σ := (M₁.tm.initialState, (M₂.tm.initialState, none))
+  let setB : σ → Option Bool → σ := fun v o => (v.1, (v.2.1, o))
+  let getB : σ → Option Bool := fun v => v.2.2
+  let prog : Λ → TM2.Stmt Γ Λ σ
+    | .inl l => embedStmtLeft (Sum.inr CompExtraΛ.m1ToTmp) (M₁.tm.m l)
+    | .inr (.inl l) => embedStmtMid CompExtraΛ.m2ToTmp (M₂.tm.m l)
+    | .inr (.inr .inToTmp) =>
+        revMapStmt kInOut kTmp id id
+          (Sum.inr (Sum.inr .inToTmp)) (Sum.inr (Sum.inr .tmpToM1)) setB getB
+    | .inr (.inr .tmpToM1) =>
+        revMapStmt kTmp k1In id M₁.inputAlphabet.invFun
+          (Sum.inr (Sum.inr .tmpToM1)) (Sum.inl M₁.tm.main) setB getB
+    | .inr (.inr .m1ToTmp) =>
+        revMapStmt k1Out kTmp M₁.outputAlphabet.toFun id
+          (Sum.inr (Sum.inr .m1ToTmp)) (Sum.inr (Sum.inr .tmpToM2)) setB getB
+    | .inr (.inr .tmpToM2) =>
+        revMapStmt kTmp k2In id M₂.inputAlphabet.invFun
+          (Sum.inr (Sum.inr .tmpToM2)) (Sum.inr (Sum.inl M₂.tm.main)) setB getB
+    | .inr (.inr .m2ToTmp) =>
+        revMapStmt k2Out kTmp M₂.outputAlphabet.toFun id
+          (Sum.inr (Sum.inr .m2ToTmp)) (Sum.inr (Sum.inr .tmpToOut)) setB getB
+    | .inr (.inr .tmpToOut) =>
+        revMapStmt kTmp kInOut id id
+          (Sum.inr (Sum.inr .tmpToOut)) (Sum.inr (Sum.inr .finish)) setB getB
+    | .inr (.inr .finish) =>
+        .load (fun _ => initVar) .halt
   let tm : FinTM2 :=
-    { K := CompStack M₁.K M₂.K
-      k₀ := .left M₁.k₀
-      k₁ := .right M₂.k₁
-      Γ := CompΓ M₁ M₂
-      Λ := CompLabel M₁.Λ M₂.Λ
-      main := .left M₁.main
-      σ := Option Bool × M₁.σ × M₂.σ
-      initialState := (none, M₁.initialState, M₂.initialState)
-      Γk₀Fin := M₁.Γk₀Fin
-      m := fun l => match l with
-        | .left l₁ => embedLeft (M₂ := M₂) (M₁.m l₁)
-        | .right l₂ => embedRight (M₁ := M₁) (M₂.m l₂)
-        | .rev1 =>
-            .pop (.left M₁.k₁) (fun s o => (o.map h1.outputAlphabet, s.2.1, s.2.2))
-              (.branch (fun s => s.1.isSome)
-                (.push .scratch (fun s => s.1.getD false)
-                  (.load (fun s => (none, s.2.1, s.2.2)) (.goto fun _ => .rev1)))
-                (.load (fun s => (none, s.2.1, s.2.2)) (.goto fun _ => .rev2)))
-        | .rev2 =>
-            .pop .scratch (fun s o => (o, s.2.1, s.2.2))
-              (.branch (fun s => s.1.isSome)
-                (.push (.right M₂.k₀) (fun s => h2.inputAlphabet.invFun (s.1.getD false))
-                  (.load (fun s => (none, s.2.1, s.2.2)) (.goto fun _ => .rev2)))
-                (.load (fun s => (none, s.2.1, s.2.2)) (.goto fun _ => .right M₂.main)))
-        | .done => .halt }
-  have hrev1 : ∀ (xs acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some .rev1, (none, M₁.initialState, M₂.initialState),
-          mkCompStk acc (haltList M₁ (xs.map h1.outputAlphabet.invFun)).stk (fun _ => [])⟩
-        (some ⟨some .rev2, (none, M₁.initialState, M₂.initialState),
-          mkCompStk (xs.reverse ++ acc) (fun _ => []) (fun _ => [])⟩)
-        (xs.length + 1) := by
-    intro xs
-    induction xs with
-    | nil =>
-        intro acc
-        have hstep : tm.step
-            ⟨some .rev1, (none, M₁.initialState, M₂.initialState),
-              mkCompStk acc (haltList M₁ ([].map h1.outputAlphabet.invFun)).stk (fun _ => [])⟩ =
-            some ⟨some .rev2, (none, M₁.initialState, M₂.initialState),
-              mkCompStk acc (fun _ => []) (fun _ => [])⟩ := by
-          have hhd : (haltList M₁ ([].map h1.outputAlphabet.invFun)).stk M₁.k₁ = [] := by
-            simp [haltList]
-          change some (TM2.stepAux (tm.m .rev1) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkCompStk, CompΓ]
-          rw [hhd]
-          simp only [List.head?_nil, Option.map_none, Option.isSome_none, cond_false, List.tail_nil]
-          congr 1; congr 1
-          erw [update_mkCompStk_left]
-          congr 1; funext k
-          by_cases hk : k = M₁.k₁
-          · subst hk; simp
-          · simp [haltList, hk]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons x xs ih =>
-        intro acc
-        have hstep : tm.step
-            ⟨some .rev1, (none, M₁.initialState, M₂.initialState),
-              mkCompStk acc (haltList M₁ ((x :: xs).map h1.outputAlphabet.invFun)).stk
-                (fun _ => [])⟩ =
-            some ⟨some .rev1, (none, M₁.initialState, M₂.initialState),
-              mkCompStk (x :: acc) (haltList M₁ (xs.map h1.outputAlphabet.invFun)).stk
-                (fun _ => [])⟩ := by
-          have hhd : (haltList M₁ ((x :: xs).map h1.outputAlphabet.invFun)).stk M₁.k₁ =
-              h1.outputAlphabet.invFun x :: xs.map h1.outputAlphabet.invFun := by
-            simp [haltList]
-          change some (TM2.stepAux (tm.m .rev1) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkCompStk, CompΓ]
-          rw [hhd]
-          simp only [List.head?_cons, Option.map_some, Option.isSome_some,
-            cond_true, Option.getD_some, List.tail_cons]
-          congr 1; congr 1
-          erw [update_mkCompStk_left, update_mkCompStk_scratch]
-          dsimp only [mkCompStk]
-          congr 1
-          · exact congrArg (· :: acc) (h1.outputAlphabet.right_inv x)
-          · funext k
-            by_cases hk : k = M₁.k₁
-            · subst hk; simp [haltList]
-            · simp [haltList, hk]
-        have hrest := ih (x :: acc)
-        have hrev_eq : xs.reverse ++ x :: acc = (x :: xs).reverse ++ acc := by simp
-        rw [hrev_eq] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hrev2 : ∀ (xs acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some .rev2, (none, M₁.initialState, M₂.initialState),
-          mkCompStk xs (fun _ => []) (initList M₂ (acc.map h2.inputAlphabet.invFun)).stk⟩
-        (some ⟨some (.right M₂.main), (none, M₁.initialState, M₂.initialState),
-          mkCompStk [] (fun _ => [])
-            (initList M₂ ((xs.reverse ++ acc).map h2.inputAlphabet.invFun)).stk⟩)
-        (xs.length + 1) := by
-    intro xs
-    induction xs with
-    | nil =>
-        intro acc
-        have hstep : tm.step
-            ⟨some .rev2, (none, M₁.initialState, M₂.initialState),
-              mkCompStk [] (fun _ => []) (initList M₂ (acc.map h2.inputAlphabet.invFun)).stk⟩ =
-            some ⟨some (.right M₂.main), (none, M₁.initialState, M₂.initialState),
-              mkCompStk [] (fun _ => []) (initList M₂ (acc.map h2.inputAlphabet.invFun)).stk⟩ := by
-          change some (TM2.stepAux (tm.m .rev2) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkCompStk, CompΓ]
-          simp only [List.head?_nil, Option.isSome_none, cond_false, List.tail_nil]
-          congr 1; congr 1
-          erw [update_mkCompStk_scratch]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons x xs ih =>
-        intro acc
-        have hstep : tm.step
-            ⟨some .rev2, (none, M₁.initialState, M₂.initialState),
-              mkCompStk (x :: xs) (fun _ => [])
-                (initList M₂ (acc.map h2.inputAlphabet.invFun)).stk⟩ =
-            some ⟨some .rev2, (none, M₁.initialState, M₂.initialState),
-              mkCompStk xs (fun _ => [])
-                (initList M₂ ((x :: acc).map h2.inputAlphabet.invFun)).stk⟩ := by
-          change some (TM2.stepAux (tm.m .rev2) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkCompStk, CompΓ]
-          simp only [List.head?_cons, Option.isSome_some, cond_true, Option.getD_some,
-            List.tail_cons]
-          congr 1; congr 1
-          erw [update_mkCompStk_scratch, update_mkCompStk_right]
-          dsimp only [mkCompStk]
-          congr 1; funext k
-          by_cases hk : k = M₂.k₀
-          · subst hk; simp [initList]
-          · simp [initList, hk]
-        have hrest := ih (x :: acc)
-        have hrev_eq : xs.reverse ++ x :: acc = (x :: xs).reverse ++ acc := by simp
-        rw [hrev_eq] at hrest
-        exact evalsToInTime_step hstep hrest
-  let T : Polynomial ℕ :=
-    h1.time + Polynomial.C 2 * outputPoly h1 + Polynomial.C 3 + h2.time.comp (outputPoly h1)
-  refine ⟨{
-    tm := tm
-    inputAlphabet := h1.inputAlphabet
-    outputAlphabet := h2.outputAlphabet
-    time := T
-    outputsFun := fun a => by
-      let n := (eα a).length
-      let y := eβ (f a)
-      have hinit_eq : initList tm (List.map h1.inputAlphabet.invFun (eα a)) =
-          ⟨some (.left M₁.main), (none, M₁.initialState, M₂.initialState),
-            mkCompStk [] (initList M₁ (List.map h1.inputAlphabet.invFun (eα a))).stk
-              (fun _ => [])⟩ := by
-        unfold initList; congr 1; funext k; cases k with
-        | scratch => simp [tm, mkCompStk]; rfl
-        | left k₁ =>
-            by_cases hk : k₁ = M₁.k₀
-            · subst hk; simp [tm, mkCompStk]; rfl
-            · simp [tm, mkCompStk, hk]; rfl
-        | right k₂ => simp [tm, mkCompStk]; rfl
-      have hhalt_eq : haltList tm (List.map h2.outputAlphabet.invFun (eγ (g (f a)))) =
-          ⟨none, (none, M₁.initialState, M₂.initialState),
-            mkCompStk [] (fun _ => [])
-              (haltList M₂ (List.map h2.outputAlphabet.invFun (eγ (g (f a))))).stk⟩ := by
-        unfold haltList; congr 1; funext k; cases k with
-        | scratch => simp [tm, mkCompStk]; rfl
-        | left k₁ => simp [tm, mkCompStk]; rfl
-        | right k₂ =>
-            by_cases hk : k₂ = M₂.k₁
-            · subst hk; simp [tm, mkCompStk]; rfl
-            · simp [tm, mkCompStk, hk]; rfl
-      have hp1_raw := h1.outputsFun a
-      have hp1 : EvalsToInTime tm.step
-          (initList tm (List.map h1.inputAlphabet.invFun (eα a)))
-          (some ⟨some .rev1, (none, M₁.initialState, M₂.initialState),
-            mkCompStk [] (haltList M₁ (y.map h1.outputAlphabet.invFun)).stk (fun _ => [])⟩)
-          (h1.time.eval n) := by
-        rw [hinit_eq]
-        exact ⟨⟨hp1_raw.steps, iterate_step_embedLeft tm.m (fun _ => rfl) hp1_raw.steps
-          M₁.main M₁.initialState M₁.initialState _ _ hp1_raw.evals_in_steps⟩, hp1_raw.steps_le_m⟩
-      have hp2 : EvalsToInTime tm.step
-          ⟨some .rev1, (none, M₁.initialState, M₂.initialState),
-            mkCompStk [] (haltList M₁ (y.map h1.outputAlphabet.invFun)).stk (fun _ => [])⟩
-          (some ⟨some .rev2, (none, M₁.initialState, M₂.initialState),
-            mkCompStk y.reverse (fun _ => []) (fun _ => [])⟩)
-          (y.length + 1) := by
-        simpa using hrev1 y []
-      have hp3 : EvalsToInTime tm.step
-          ⟨some .rev2, (none, M₁.initialState, M₂.initialState),
-            mkCompStk y.reverse (fun _ => []) (fun _ => [])⟩
-          (some ⟨some (.right M₂.main), (none, M₁.initialState, M₂.initialState),
-            mkCompStk [] (fun _ => []) (initList M₂ (y.map h2.inputAlphabet.invFun)).stk⟩)
-          (y.length + 1) := by
-        have hinit_nil : (initList M₂ ([].map h2.inputAlphabet.invFun)).stk = fun _ => [] := by
-          funext k; unfold initList; dsimp only; split_ifs with hk
-          · cases hk; rfl
-          · rfl
-        have h := hrev2 y.reverse []
-        rw [hinit_nil, List.reverse_reverse, List.append_nil, List.length_reverse] at h
-        exact h
-      have hp4_raw := h2.outputsFun (f a)
-      have hp4 : EvalsToInTime tm.step
-          ⟨some (.right M₂.main), (none, M₁.initialState, M₂.initialState),
-            mkCompStk [] (fun _ => []) (initList M₂ (y.map h2.inputAlphabet.invFun)).stk⟩
-          (some ⟨some .done, (none, M₁.initialState, M₂.initialState),
-            mkCompStk [] (fun _ => [])
-              (haltList M₂ (List.map h2.outputAlphabet.invFun (eγ (g (f a))))).stk⟩)
-          (h2.time.eval y.length) :=
-        ⟨⟨hp4_raw.steps, iterate_step_embedRight tm.m (fun _ => rfl) hp4_raw.steps
-          M₂.main M₂.initialState M₂.initialState _ _ hp4_raw.evals_in_steps⟩, hp4_raw.steps_le_m⟩
-      have hp5 : EvalsToInTime tm.step
-          ⟨some .done, (none, M₁.initialState, M₂.initialState),
-            mkCompStk [] (fun _ => [])
-              (haltList M₂ (List.map h2.outputAlphabet.invFun (eγ (g (f a))))).stk⟩
-          (some (haltList tm (List.map h2.outputAlphabet.invFun (eγ (g (f a))))))
-          1 := by
-        rw [hhalt_eq]
-        exact evalsToInTime_step rfl (EvalsToInTime.refl _ _)
-      have hchain := ((((hp1.trans _ _ _ _ _ _ hp2).trans _ _ _ _ _ _ hp3).trans
-        _ _ _ _ _ _ hp4).trans _ _ _ _ _ _ hp5)
-      have hylen : y.length ≤ (outputPoly h1).eval n := output_length_le_outputPoly h1 a
-      have hh2_mono : h2.time.eval y.length ≤ (h2.time.comp (outputPoly h1)).eval n := by
-        rw [Polynomial.eval_comp]
-        exact poly_eval_mono h2.time hylen
-      have hbound : 1 + (h2.time.eval y.length + ((y.length + 1) + ((y.length + 1) +
-          h1.time.eval n))) ≤ T.eval n := by
-        simp only [T, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C]
-        omega
-      exact evalsToInTime_mono hchain hbound }⟩
-
-private theorem tm2_comp_nonempty
-    {α β γ : Type} {eα : α → List Bool} {eβ : β → List Bool} {eγ : γ → List Bool}
-    {f : α → β} {g : β → γ}
-    (hf : Nonempty (TM2ComputableInPolyTime eα eβ f))
-    (hg : Nonempty (TM2ComputableInPolyTime eβ eγ g)) :
-    Nonempty (TM2ComputableInPolyTime eα eγ (g ∘ f)) := by
-  obtain ⟨m1⟩ := hf
-  obtain ⟨m2⟩ := hg
-  exact tm2_comp m1 m2
-
-end Composition
-
-section MapSecond
-
-private def mkH3 (s0 s1 s2 : List Bool) : ∀ _ : Fin 3, List Bool
-  | 0 => s0
-  | 1 => s1
-  | 2 => s2
-
-private lemma update_mkH3_0 (s0 s0' s1 s2 : List Bool) :
-    Function.update (mkH3 s0 s1 s2) 0 s0' = mkH3 s0' s1 s2 := by
-  funext k; fin_cases k <;> rfl
-
-private lemma update_mkH3_1 (s0 s1 s1' s2 : List Bool) :
-    Function.update (mkH3 s0 s1 s2) 1 s1' = mkH3 s0 s1' s2 := by
-  funext k; fin_cases k <;> rfl
-
-private lemma update_mkH3_2 (s0 s1 s2 s2' : List Bool) :
-    Function.update (mkH3 s0 s1 s2) 2 s2' = mkH3 s0 s1 s2' := by
-  funext k; fin_cases k <;> rfl
-
-/-- Run a polynomial-time machine `hg` on the second component of a delimited pair, preserving
-the first component verbatim. -/
-private theorem tm2_mapSnd
-    {α β γ : Type} {eα : α → List Bool} {eβ : β → List Bool} {eγ : γ → List Bool}
-    {g : β → γ} (hg : TM2ComputableInPolyTime eβ eγ g) :
-    Nonempty (TM2ComputableInPolyTime (pairEnc eα eβ) (pairEnc eα eγ) (fun p => (p.1, g p.2))) := by
-  let M := hg.tm
-  have : Fintype M.K := M.kFin
-  have : Fintype M.Λ := M.ΛFin
-  have : Fintype M.σ := M.σFin
-  let tm : FinTM2 :=
-    { K := Fin 3 ⊕ M.K
-      k₀ := .inl 0
-      k₁ := .inl 0
-      Γ := Sum.elim (fun _ : Fin 3 => Bool) M.Γ
-      Λ := Fin 6 ⊕ M.Λ
-      main := .inl 0
-      σ := Option Bool × M.σ
-      initialState := (none, M.initialState)
-      Γk₀Fin := (inferInstance : Fintype Bool)
-      m := fun
-        | .inr l => embedStmt (Γ_H := fun _ : Fin 3 => Bool) (fun _ => (3 : Fin 6)) (M.m l)
-        | .inl 0 =>
-            .pop (.inl 0) (fun s o => (o, s.2))
-              (.branch (fun s => s.1 == some true)
-                (.push (.inl 1) (fun _ => true)
-                  (.pop (.inl 0) (fun s o => (o, s.2))
-                    (.push (.inl 1) (fun s => s.1.getD false)
-                      (.load (fun s => (none, s.2)) (.goto fun _ => .inl 0)))))
-                (.push (.inl 1) (fun _ => false)
-                  (.load (fun s => (none, s.2)) (.goto fun _ => .inl 1))))
-        | .inl 1 =>
-            .pop (.inl 0) (fun s o => (o, s.2))
-              (.branch (fun s => s.1.isSome)
-                (.push (.inl 2) (fun s => s.1.getD false)
-                  (.load (fun s => (none, s.2)) (.goto fun _ => .inl 1)))
-                (.load (fun s => (none, s.2)) (.goto fun _ => .inl 2)))
-        | .inl 2 =>
-            .pop (.inl 2) (fun s o => (o, s.2))
-              (.branch (fun s => s.1.isSome)
-                (.push (.inr M.k₀) (fun s => hg.inputAlphabet.invFun (s.1.getD false))
-                  (.load (fun s => (none, s.2)) (.goto fun _ => .inl 2)))
-                (.load (fun s => (none, s.2)) (.goto fun _ => .inr M.main)))
-        | .inl 3 =>
-            .pop (.inr M.k₁) (fun s o => (o.map hg.outputAlphabet, s.2))
-              (.branch (fun s => s.1.isSome)
-                (.push (.inl 2) (fun s => s.1.getD false)
-                  (.load (fun s => (none, s.2)) (.goto fun _ => .inl 3)))
-                (.load (fun s => (none, s.2)) (.goto fun _ => .inl 4)))
-        | .inl 4 =>
-            .pop (.inl 2) (fun s o => (o, s.2))
-              (.branch (fun s => s.1.isSome)
-                (.push (.inl 0) (fun s => s.1.getD false)
-                  (.load (fun s => (none, s.2)) (.goto fun _ => .inl 4)))
-                (.load (fun s => (none, s.2)) (.goto fun _ => .inl 5)))
-        | .inl 5 =>
-            .pop (.inl 1) (fun s o => (o, s.2))
-              (.branch (fun s => s.1.isSome)
-                (.push (.inl 0) (fun s => s.1.getD false)
-                  (.load (fun s => (none, s.2)) (.goto fun _ => .inl 5)))
-                (.load (fun s => (none, s.2)) .halt)) }
-  have hsave : ∀ (u rest acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some (.inl 0), (none, M.initialState), mkStk (mkH3 (delimit u ++ rest) acc []) (fun _ => [])⟩
-        (some ⟨some (.inl 1), (none, M.initialState),
-          mkStk (mkH3 rest ((delimit u).reverse ++ acc) []) (fun _ => [])⟩)
-        (u.length + 1) := by
-    intro u
-    induction u with
-    | nil =>
-        intro rest acc
-        have hstep : tm.step
-            ⟨some (.inl 0), (none, M.initialState),
-              mkStk (mkH3 (delimit [] ++ rest) acc []) (fun _ => [])⟩ =
-            some ⟨some (.inl 1), (none, M.initialState),
-              mkStk (mkH3 rest (false :: acc) []) (fun _ => [])⟩ := by
-          change some (TM2.stepAux (tm.m (.inl 0)) _ _) = _
-          dsimp only [tm, TM2.stepAux, delimit, List.cons_append, List.nil_append, mkStk, mkH3, Sum.elim]
-          simp only [List.head?_cons, List.tail_cons, show (some false == some true) = false from rfl,
-            cond_false]
-          congr 1; congr 1
-          erw [update_mkStk_inl, update_mkH3_0, update_mkStk_inl, update_mkH3_1]
-          rfl
-        simp only [delimit, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
-          List.length_nil]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons b u ih =>
-        intro rest acc
-        have hstep : tm.step
-            ⟨some (.inl 0), (none, M.initialState),
-              mkStk (mkH3 (delimit (b :: u) ++ rest) acc []) (fun _ => [])⟩ =
-            some ⟨some (.inl 0), (none, M.initialState),
-              mkStk (mkH3 (delimit u ++ rest) (b :: true :: acc) []) (fun _ => [])⟩ := by
-          change some (TM2.stepAux (tm.m (.inl 0)) _ _) = _
-          dsimp only [tm, TM2.stepAux, delimit, List.cons_append, mkStk, mkH3, Sum.elim]
-          simp only [List.head?_cons, List.tail_cons, beq_self_eq_true, cond_true]
-          erw [update_mkStk_inl, update_mkH3_0, update_mkStk_inl, update_mkH3_1]
-          dsimp only [mkStk, mkH3, Sum.elim]
-          simp only [List.head?_cons, List.tail_cons, Option.getD_some]
-          erw [update_mkStk_inl, update_mkH3_0, update_mkStk_inl, update_mkH3_1]
-          rfl
-        have hrest := ih rest (b :: true :: acc)
-        have hrev : (delimit u).reverse ++ b :: true :: acc = (delimit (b :: u)).reverse ++ acc := by
-          simp [delimit]
-        rw [hrev] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hrevToScr : ∀ (xs s1 acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some (.inl 1), (none, M.initialState), mkStk (mkH3 xs s1 acc) (fun _ => [])⟩
-        (some ⟨some (.inl 2), (none, M.initialState), mkStk (mkH3 [] s1 (xs.reverse ++ acc)) (fun _ => [])⟩)
-        (xs.length + 1) := by
-    intro xs
-    induction xs with
-    | nil =>
-        intro s1 acc
-        have hstep : tm.step
-            ⟨some (.inl 1), (none, M.initialState), mkStk (mkH3 [] s1 acc) (fun _ => [])⟩ =
-            some ⟨some (.inl 2), (none, M.initialState), mkStk (mkH3 [] s1 acc) (fun _ => [])⟩ := by
-          change some (TM2.stepAux (tm.m (.inl 1)) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkStk, mkH3, Sum.elim]
-          simp only [List.head?_nil, List.tail_nil, Option.isSome_none, cond_false]
-          congr 1; congr 1
-          erw [update_mkStk_inl, update_mkH3_0]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons x xs ih =>
-        intro s1 acc
-        have hstep : tm.step
-            ⟨some (.inl 1), (none, M.initialState), mkStk (mkH3 (x :: xs) s1 acc) (fun _ => [])⟩ =
-            some ⟨some (.inl 1), (none, M.initialState), mkStk (mkH3 xs s1 (x :: acc)) (fun _ => [])⟩ := by
-          change some (TM2.stepAux (tm.m (.inl 1)) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkStk, mkH3, Sum.elim]
-          simp only [List.head?_cons, List.tail_cons, Option.isSome_some, cond_true, Option.getD_some]
-          congr 1; congr 1
-          erw [update_mkStk_inl, update_mkH3_0, update_mkStk_inl, update_mkH3_2]
-          rfl
-        have hrest := ih s1 (x :: acc)
-        have hrev : xs.reverse ++ x :: acc = (x :: xs).reverse ++ acc := by simp
-        rw [hrev] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hloadM : ∀ (xs s1 acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some (.inl 2), (none, M.initialState),
-          mkStk (mkH3 [] s1 xs) (initList M (acc.map hg.inputAlphabet.invFun)).stk⟩
-        (some ⟨some (.inr M.main), (none, M.initialState),
-          mkStk (mkH3 [] s1 []) (initList M ((xs.reverse ++ acc).map hg.inputAlphabet.invFun)).stk⟩)
-        (xs.length + 1) := by
-    intro xs
-    induction xs with
-    | nil =>
-        intro s1 acc
-        have hstep : tm.step
-            ⟨some (.inl 2), (none, M.initialState),
-              mkStk (mkH3 [] s1 []) (initList M (acc.map hg.inputAlphabet.invFun)).stk⟩ =
-            some ⟨some (.inr M.main), (none, M.initialState),
-              mkStk (mkH3 [] s1 []) (initList M (acc.map hg.inputAlphabet.invFun)).stk⟩ := by
-          change some (TM2.stepAux (tm.m (.inl 2)) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkStk, mkH3, Sum.elim]
-          simp only [List.head?_nil, List.tail_nil, Option.isSome_none, cond_false]
-          congr 1; congr 1
-          erw [update_mkStk_inl, update_mkH3_2]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons x xs ih =>
-        intro s1 acc
-        have hstep : tm.step
-            ⟨some (.inl 2), (none, M.initialState),
-              mkStk (mkH3 [] s1 (x :: xs)) (initList M (acc.map hg.inputAlphabet.invFun)).stk⟩ =
-            some ⟨some (.inl 2), (none, M.initialState),
-              mkStk (mkH3 [] s1 xs) (initList M ((x :: acc).map hg.inputAlphabet.invFun)).stk⟩ := by
-          change some (TM2.stepAux (tm.m (.inl 2)) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkStk, mkH3, Sum.elim]
-          simp only [List.head?_cons, List.tail_cons, Option.isSome_some, cond_true, Option.getD_some]
-          congr 1; congr 1
-          erw [update_mkStk_inl, update_mkH3_2, update_mkStk_inr]
-          dsimp only [mkStk]
-          congr 1; funext k
-          by_cases hk : k = M.k₀
-          · subst hk; simp [initList]
-          · simp [initList, hk]
-        have hrest := ih s1 (x :: acc)
-        have hrev : xs.reverse ++ x :: acc = (x :: xs).reverse ++ acc := by simp
-        rw [hrev] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hunloadM : ∀ (xs s1 acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some (.inl 3), (none, M.initialState),
-          mkStk (mkH3 [] s1 acc) (haltList M (xs.map hg.outputAlphabet.invFun)).stk⟩
-        (some ⟨some (.inl 4), (none, M.initialState),
-          mkStk (mkH3 [] s1 (xs.reverse ++ acc)) (fun _ => [])⟩)
-        (xs.length + 1) := by
-    intro xs
-    induction xs with
-    | nil =>
-        intro s1 acc
-        have hstep : tm.step
-            ⟨some (.inl 3), (none, M.initialState),
-              mkStk (mkH3 [] s1 acc) (haltList M ([].map hg.outputAlphabet.invFun)).stk⟩ =
-            some ⟨some (.inl 4), (none, M.initialState),
-              mkStk (mkH3 [] s1 acc) (fun _ => [])⟩ := by
-          have hhd : (haltList M ([].map hg.outputAlphabet.invFun)).stk M.k₁ = [] := by
-            simp [haltList]
-          change some (TM2.stepAux (tm.m (.inl 3)) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkStk, mkH3, Sum.elim]
-          rw [hhd]
-          simp only [List.head?_nil, List.tail_nil, Option.map_none, Option.isSome_none, cond_false]
-          congr 1; congr 1
-          erw [update_mkStk_inr]
-          congr 1; funext k
-          by_cases hk : k = M.k₁
-          · subst hk; simp
-          · simp [haltList, hk]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons x xs ih =>
-        intro s1 acc
-        have hstep : tm.step
-            ⟨some (.inl 3), (none, M.initialState),
-              mkStk (mkH3 [] s1 acc) (haltList M ((x :: xs).map hg.outputAlphabet.invFun)).stk⟩ =
-            some ⟨some (.inl 3), (none, M.initialState),
-              mkStk (mkH3 [] s1 (x :: acc)) (haltList M (xs.map hg.outputAlphabet.invFun)).stk⟩ := by
-          have hhd : (haltList M ((x :: xs).map hg.outputAlphabet.invFun)).stk M.k₁ =
-              hg.outputAlphabet.invFun x :: xs.map hg.outputAlphabet.invFun := by
-            simp [haltList]
-          change some (TM2.stepAux (tm.m (.inl 3)) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkStk, mkH3, Sum.elim]
-          rw [hhd]
-          simp only [List.head?_cons, List.tail_cons, Option.map_some, Option.isSome_some,
-            cond_true, Option.getD_some]
-          congr 1; congr 1
-          erw [update_mkStk_inr, update_mkStk_inl, update_mkH3_2]
-          congr 1
-          · congr 1; exact congrArg (· :: acc) (hg.outputAlphabet.right_inv x)
-          · funext k
-            by_cases hk : k = M.k₁
-            · subst hk; simp [haltList]
-            · simp [haltList, hk]
-        have hrest := ih s1 (x :: acc)
-        have hrev : xs.reverse ++ x :: acc = (x :: xs).reverse ++ acc := by simp
-        rw [hrev] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hrevOut : ∀ (xs s1 acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some (.inl 4), (none, M.initialState), mkStk (mkH3 acc s1 xs) (fun _ => [])⟩
-        (some ⟨some (.inl 5), (none, M.initialState), mkStk (mkH3 (xs.reverse ++ acc) s1 []) (fun _ => [])⟩)
-        (xs.length + 1) := by
-    intro xs
-    induction xs with
-    | nil =>
-        intro s1 acc
-        have hstep : tm.step
-            ⟨some (.inl 4), (none, M.initialState), mkStk (mkH3 acc s1 []) (fun _ => [])⟩ =
-            some ⟨some (.inl 5), (none, M.initialState), mkStk (mkH3 acc s1 []) (fun _ => [])⟩ := by
-          change some (TM2.stepAux (tm.m (.inl 4)) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkStk, mkH3, Sum.elim]
-          simp only [List.head?_nil, List.tail_nil, Option.isSome_none, cond_false]
-          congr 1; congr 1
-          erw [update_mkStk_inl, update_mkH3_2]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons x xs ih =>
-        intro s1 acc
-        have hstep : tm.step
-            ⟨some (.inl 4), (none, M.initialState), mkStk (mkH3 acc s1 (x :: xs)) (fun _ => [])⟩ =
-            some ⟨some (.inl 4), (none, M.initialState), mkStk (mkH3 (x :: acc) s1 xs) (fun _ => [])⟩ := by
-          change some (TM2.stepAux (tm.m (.inl 4)) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkStk, mkH3, Sum.elim]
-          simp only [List.head?_cons, List.tail_cons, Option.isSome_some, cond_true, Option.getD_some]
-          congr 1; congr 1
-          erw [update_mkStk_inl, update_mkH3_2, update_mkStk_inl, update_mkH3_0]
-          rfl
-        have hrest := ih s1 (x :: acc)
-        have hrev : xs.reverse ++ x :: acc = (x :: xs).reverse ++ acc := by simp
-        rw [hrev] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hrestore : ∀ (xs acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some (.inl 5), (none, M.initialState), mkStk (mkH3 acc xs []) (fun _ => [])⟩
-        (some ⟨none, (none, M.initialState), mkStk (mkH3 (xs.reverse ++ acc) [] []) (fun _ => [])⟩)
-        (xs.length + 1) := by
-    intro xs
-    induction xs with
-    | nil =>
-        intro acc
-        have hstep : tm.step
-            ⟨some (.inl 5), (none, M.initialState), mkStk (mkH3 acc [] []) (fun _ => [])⟩ =
-            some ⟨none, (none, M.initialState), mkStk (mkH3 acc [] []) (fun _ => [])⟩ := by
-          change some (TM2.stepAux (tm.m (.inl 5)) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkStk, mkH3, Sum.elim]
-          simp only [List.head?_nil, List.tail_nil, Option.isSome_none, cond_false]
-          congr 1; congr 1
-          erw [update_mkStk_inl, update_mkH3_1]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons x xs ih =>
-        intro acc
-        have hstep : tm.step
-            ⟨some (.inl 5), (none, M.initialState), mkStk (mkH3 acc (x :: xs) []) (fun _ => [])⟩ =
-            some ⟨some (.inl 5), (none, M.initialState), mkStk (mkH3 (x :: acc) xs []) (fun _ => [])⟩ := by
-          change some (TM2.stepAux (tm.m (.inl 5)) _ _) = _
-          dsimp only [tm, TM2.stepAux, mkStk, mkH3, Sum.elim]
-          simp only [List.head?_cons, List.tail_cons, Option.isSome_some, cond_true, Option.getD_some]
-          congr 1; congr 1
-          erw [update_mkStk_inl, update_mkH3_1, update_mkStk_inl, update_mkH3_0]
-          rfl
-        have hrest := ih (x :: acc)
-        have hrev : xs.reverse ++ x :: acc = (x :: xs).reverse ++ acc := by simp
-        rw [hrev] at hrest
-        exact evalsToInTime_step hstep hrest
-  let T : Polynomial ℕ :=
-    Polynomial.C 4 * Polynomial.X + Polynomial.C 6 + hg.time + Polynomial.C 2 * outputPoly hg
-  refine ⟨{
-    tm := tm
-    inputAlphabet := Equiv.refl Bool
-    outputAlphabet := Equiv.refl Bool
-    time := T
-    outputsFun := fun p => by
-      rcases p with ⟨a, b⟩
-      let u := eα a
-      let v := eβ b
-      let y := eγ (g b)
-      have hinit : initList tm (List.map (Equiv.refl Bool).invFun (pairEnc eα eβ (a, b))) =
-          ⟨some (.inl 0), (none, M.initialState),
-            mkStk (mkH3 (delimit u ++ v) [] []) (fun _ => [])⟩ := by
-        unfold initList; congr 1; funext k; cases k with
-        | inl i => fin_cases i <;> (simp [tm, mkStk, mkH3, pairEnc, u, v]; try rfl)
-        | inr j => rfl
-      have hhalt : haltList tm (List.map (Equiv.refl Bool).invFun (pairEnc eα eγ (a, g b))) =
-          ⟨none, (none, M.initialState),
-            mkStk (mkH3 (delimit u ++ y) [] []) (fun _ => [])⟩ := by
-        unfold haltList; congr 1; funext k; cases k with
-        | inl i => fin_cases i <;> (simp [tm, mkStk, mkH3, pairEnc, u, y]; try rfl)
-        | inr j => rfl
-      have hinit_nil : (initList M ([].map hg.inputAlphabet.invFun)).stk = fun _ => [] := by
-        funext k; unfold initList; dsimp only; split_ifs with hk
-        · cases hk; rfl
+    { K := K
+      k₀ := kInOut
+      k₁ := kInOut
+      Γ := Γ
+      Λ := Λ
+      main := Sum.inr (Sum.inr .inToTmp)
+      σ := σ
+      initialState := initVar
+      Γk₀Fin := Bool.fintype
+      m := prog }
+  let C₁ := tmPushBound M₁.tm
+  let C₂ := tmPushBound M₂.tm
+  let pLen1 : Polynomial ℕ := Polynomial.X + M₁.time * Polynomial.C C₁
+  let pTime2 : Polynomial ℕ := M₂.time.comp pLen1
+  let pLen2 : Polynomial ℕ := pLen1 + pTime2 * Polynomial.C C₂
+  let totalPoly : Polynomial ℕ :=
+    Polynomial.C 2 * Polynomial.X + M₁.time +
+    Polynomial.C 2 * pLen1 + pTime2 + Polynomial.C 2 * pLen2 + Polynomial.C 10
+  refine
+    { tm := tm
+      inputAlphabet := Equiv.refl Bool
+      outputAlphabet := Equiv.refl Bool
+      time := totalPoly
+      outputsFun := fun a => ?_ }
+  let l₀ : List Bool := ea a
+  let l₁ : List Bool := eb (f a)
+  let l₂ : List Bool := ec (g (f a))
+  have hlen1 : l₁.length ≤ pLen1.eval l₀.length := by
+    simpa [pLen1, l₀, l₁, C₁] using tm2_output_length_bound M₁ a
+  have htime2 : M₂.time.eval l₁.length ≤ pTime2.eval l₀.length := by
+    simpa [pTime2, Polynomial.eval_comp] using poly_eval_mono M₂.time hlen1
+  have hlen2 : l₂.length ≤ pLen2.eval l₀.length := by
+    have h : l₂.length ≤ l₁.length + M₂.time.eval l₁.length * C₂ :=
+      tm2_output_length_bound M₂ (f a)
+    have h2 : M₂.time.eval l₁.length * C₂ ≤ pTime2.eval l₀.length * C₂ :=
+      Nat.mul_le_mul_right C₂ htime2
+    simp only [pLen2, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C]
+    omega
+  let e1 : ∀ k : M₁.tm.K, List (M₁.tm.Γ k) := fun _ => []
+  let e2 : ∀ k : M₂.tm.K, List (M₂.tm.Γ k) := fun _ => []
+  let eExt : ∀ _ : Fin 2, List Bool := fun _ => []
+  -- Step 1: inToTmp
+  change EvalsToInTime (TM2.step prog)
+    (initList tm (l₀.map (Equiv.refl Bool).invFun))
+    (some (haltList tm (l₂.map (Equiv.refl Bool).invFun)))
+    (totalPoly.eval l₀.length)
+  have hInit : initList tm (l₀.map (Equiv.refl Bool).invFun) =
+      ⟨some (Sum.inr (Sum.inr .inToTmp)), initVar,
+        sumStk e1 (sumStk e2 (Function.update eExt 0 l₀))⟩ := by
+    simp only [initList, tm, kInOut]
+    congr 1; funext k
+    rcases k with k1 | (k2 | i)
+    · simp [e1]; rfl
+    · simp [e2]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, eExt, Function.update]; simp [List.map_id]; rfl
+      · dsimp [Γ, Sum.elim, eExt, Function.update]; simp
+        intro h; injection h with h; injection h with h; exact absurd h (by decide)
+  rw [hInit]
+  have h1_raw := revMap_evals prog kInOut kTmp
+    (by intro h; injection h with h; injection h with h; exact absurd h (by decide)) id id
+    (Sum.inr (Sum.inr .inToTmp)) (Sum.inr (Sum.inr .tmpToM1)) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk e1 (sumStk e2 (Function.update eExt 0 l₀))) l₀ [] initVar
+    (by simp [kInOut, Function.update]; rfl) (by simp [kTmp, eExt, Function.update]; rfl)
+  have h1 := evalsToInTime_eq_target h1_raw
+    (some ⟨some (Sum.inr (Sum.inr .tmpToM1)), setB initVar none,
+      sumStk e1 (sumStk e2 (Function.update eExt 1 l₀.reverse))⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · simp [kInOut, kTmp, e1, Function.update]; rfl
+    · simp [kInOut, kTmp, e2, Function.update]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kInOut, kTmp, eExt, Function.update]
+        split_ifs with h
+        · injection h with h; injection h with h; exact absurd h (by decide)
         · rfl
-      have hp1 := hsave u v []
-      rw [List.append_nil] at hp1
-      have hp2 := hrevToScr v (delimit u).reverse []
-      rw [List.append_nil] at hp2
-      have hp3 := hloadM v.reverse (delimit u).reverse []
-      rw [hinit_nil, List.reverse_reverse, List.append_nil, List.length_reverse] at hp3
-      have hp4_raw := hg.outputsFun b
-      have hp4 : EvalsToInTime tm.step
-          ⟨some (.inr M.main), (none, M.initialState),
-            mkStk (mkH3 [] (delimit u).reverse [])
-              (initList M (v.map hg.inputAlphabet.invFun)).stk⟩
-          (some ⟨some (.inl 3), (none, M.initialState),
-            mkStk (mkH3 [] (delimit u).reverse [])
-              (haltList M (y.map hg.outputAlphabet.invFun)).stk⟩)
-          (hg.time.eval v.length) :=
-        ⟨⟨hp4_raw.steps, iterate_step_embed (Γ_H := fun _ : Fin 3 => Bool)
-          (fun _ => (3 : Fin 6)) tm.m (fun _ => rfl) (none, M.initialState).1
-          (mkH3 [] (delimit u).reverse []) hp4_raw.steps M.main M.initialState M.initialState
-          _ _ hp4_raw.evals_in_steps⟩, hp4_raw.steps_le_m⟩
-      have hp5 := hunloadM y (delimit u).reverse []
-      rw [List.append_nil] at hp5
-      have hp6 := hrevOut y.reverse (delimit u).reverse []
-      rw [List.reverse_reverse, List.append_nil, List.length_reverse] at hp6
-      have hp7 := hrestore (delimit u).reverse y
-      rw [List.reverse_reverse, List.length_reverse] at hp7
-      have hchain := (((((hp1.trans _ _ _ _ _ _ hp2).trans _ _ _ _ _ _ hp3).trans
-        _ _ _ _ _ _ hp4).trans _ _ _ _ _ _ hp5).trans _ _ _ _ _ _ hp6).trans _ _ _ _ _ _ hp7
-      rw [← hinit, ← hhalt] at hchain
-      let n := (pairEnc eα eβ (a, b)).length
-      have hn : n = 2 * u.length + 1 + v.length := by
-        change (delimit u ++ v).length = _
-        rw [List.length_append, length_delimit]
-      have hvle : v.length ≤ n := by omega
-      have htime_le : hg.time.eval v.length ≤ hg.time.eval n := poly_eval_mono hg.time hvle
-      have hyle : y.length ≤ (outputPoly hg).eval n :=
-        (output_length_le_outputPoly hg b).trans (poly_eval_mono (outputPoly hg) hvle)
-      have hdel : (delimit u).length = 2 * u.length + 1 := length_delimit u
-      have hbound :
-          ((delimit u).length + 1) + ((y.length + 1) + ((y.length + 1) +
-            (hg.time.eval v.length + ((v.length + 1) + ((v.length + 1) + (u.length + 1)))))) ≤
-            T.eval n := by
-        simp only [T, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
-        omega
-      exact evalsToInTime_mono hchain hbound }⟩
+      · dsimp [Γ, Sum.elim, kInOut, kTmp, eExt, Function.update]; simp; exact List.append_nil _)
+  -- Step 2: tmpToM1
+  have h2_raw := revMap_evals prog kTmp k1In (by simp [kTmp, k1In]) id M₁.inputAlphabet.invFun
+    (Sum.inr (Sum.inr .tmpToM1)) (Sum.inl M₁.tm.main) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk e1 (sumStk e2 (Function.update eExt 1 l₀.reverse))) l₀.reverse [] (setB initVar none)
+    (by simp [kTmp, Function.update]; rfl) (by simp [k1In, e1]; rfl)
+  have h2 := evalsToInTime_eq_target h2_raw
+    (some ⟨some (Sum.inl M₁.tm.main), setB (setB initVar none) none,
+      sumStk (initList M₁.tm (l₀.map M₁.inputAlphabet.invFun)).stk (sumStk e2 eExt)⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · by_cases hk : k1 = M₁.tm.k₀
+      · subst hk; dsimp [Γ, Sum.elim, kTmp, k1In, initList, Function.update]; simp; exact List.append_nil _
+      · dsimp [Γ, Sum.elim, kTmp, k1In, initList, e1, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; exact absurd h₁ hk) | exact absurd h₂ hk
+    · simp [kTmp, k1In, e2, Function.update]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kTmp, k1In, eExt, Function.update]; simp
+        intro h; injection h with h; injection h with h; exact absurd h (by decide)
+      · dsimp [Γ, Sum.elim, kTmp, k1In, eExt, Function.update])
+  -- Step 3: run M₁
+  have hM1out := M₁.outputsFun a
+  have h3_iter := embedLeft_iterate M₁.tm.m prog (Sum.inr CompExtraΛ.m1ToTmp) (fun _ => rfl)
+    (M₂.tm.initialState, none) (sumStk e2 eExt) hM1out.steps
+    (initList M₁.tm (l₀.map M₁.inputAlphabet.invFun))
+    (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)) hM1out.evals_in_steps
+  have h3 : EvalsToInTime (TM2.step prog)
+      ⟨some (Sum.inl M₁.tm.main), setB (setB initVar none) none,
+        sumStk (initList M₁.tm (l₀.map M₁.inputAlphabet.invFun)).stk (sumStk e2 eExt)⟩
+      (some ⟨some (Sum.inr (Sum.inr .m1ToTmp)), initVar,
+        sumStk (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)).stk (sumStk e2 eExt)⟩)
+      (M₁.time.eval l₀.length) :=
+    ⟨⟨hM1out.steps, by simpa [initList, haltList, initVar, setB] using h3_iter⟩, hM1out.steps_le_m⟩
+  -- Step 4: m1ToTmp
+  have h4_raw := revMap_evals prog k1Out kTmp (by simp [k1Out, kTmp]) M₁.outputAlphabet.toFun id
+    (Sum.inr (Sum.inr .m1ToTmp)) (Sum.inr (Sum.inr .tmpToM2)) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)).stk (sumStk e2 eExt))
+    (l₁.map M₁.outputAlphabet.invFun) [] initVar
+    (by simp [k1Out, haltList]; rfl) (by simp [kTmp, eExt]; rfl)
+  have h4 := evalsToInTime_eq_target h4_raw
+    (some ⟨some (Sum.inr (Sum.inr .tmpToM2)), setB initVar none,
+      sumStk e1 (sumStk e2 (Function.update eExt 1 l₁.reverse))⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · by_cases hk : k1 = M₁.tm.k₁
+      · subst hk; dsimp [Γ, Sum.elim, k1Out, kTmp, e1, Function.update]; simp
+      · dsimp [Γ, Sum.elim, k1Out, kTmp, haltList, e1, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; exact absurd h₁ hk) | exact absurd h₂ hk
+    · simp [k1Out, kTmp, e2, Function.update]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, k1Out, kTmp, eExt, Function.update]
+        split_ifs with h
+        · injection h with h; injection h with h; exact absurd h (by decide)
+        · rfl
+      · dsimp [Γ, Sum.elim, k1Out, kTmp, eExt, Function.update]
+        simp [← List.map_reverse, List.map_map]; exact List.append_nil _)
+  -- Step 5: tmpToM2
+  have h5_raw := revMap_evals prog kTmp k2In
+    (by intro h; injection h with h; cases h) id M₂.inputAlphabet.invFun
+    (Sum.inr (Sum.inr .tmpToM2)) (Sum.inr (Sum.inl M₂.tm.main)) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk e1 (sumStk e2 (Function.update eExt 1 l₁.reverse))) l₁.reverse [] (setB initVar none)
+    (by simp [kTmp, Function.update]; rfl) (by simp [k2In, e2]; rfl)
+  have h5 := evalsToInTime_eq_target h5_raw
+    (some ⟨some (Sum.inr (Sum.inl M₂.tm.main)), setB (setB initVar none) none,
+      sumStk e1 (sumStk (initList M₂.tm (l₁.map M₂.inputAlphabet.invFun)).stk eExt)⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · simp [kTmp, k2In, e1, Function.update]; rfl
+    · by_cases hk : k2 = M₂.tm.k₀
+      · subst hk; dsimp [Γ, Sum.elim, kTmp, k2In, initList, Function.update]; simp; exact List.append_nil _
+      · dsimp [Γ, Sum.elim, kTmp, k2In, initList, e2, Function.update]
+        split_ifs with h₁ h₂ <;>
+          first | rfl | exact absurd h₁ hk | exact absurd h₂ hk |
+            (injection h₁ with h₁; first | (cases h₁; done) | (injection h₁ with h₁; exact absurd h₁ hk)) |
+            (injection h₂ with h₂; first | (cases h₂; done) | (injection h₂ with h₂; exact absurd h₂ hk))
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kTmp, k2In, eExt, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; cases h₁) |
+          (injection h₂ with h₂; injection h₂ with h₂; exact absurd h₂ (by decide))
+      · dsimp [Γ, Sum.elim, kTmp, k2In, eExt, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; cases h₁) | exact absurd rfl h₂)
+  -- Step 6: run M₂
+  have hM2out := M₂.outputsFun (f a)
+  have h6_iter := embedMid_iterate M₂.tm.m prog CompExtraΛ.m2ToTmp (fun _ => rfl)
+    M₁.tm.initialState none e1 eExt hM2out.steps
+    (initList M₂.tm (l₁.map M₂.inputAlphabet.invFun))
+    (haltList M₂.tm (l₂.map M₂.outputAlphabet.invFun)) hM2out.evals_in_steps
+  have h6 : EvalsToInTime (TM2.step prog)
+      ⟨some (Sum.inr (Sum.inl M₂.tm.main)), setB (setB initVar none) none,
+        sumStk e1 (sumStk (initList M₂.tm (l₁.map M₂.inputAlphabet.invFun)).stk eExt)⟩
+      (some ⟨some (Sum.inr (Sum.inr .m2ToTmp)), initVar,
+        sumStk e1 (sumStk (haltList M₂.tm (l₂.map M₂.outputAlphabet.invFun)).stk eExt)⟩)
+      (M₂.time.eval l₁.length) :=
+    ⟨⟨hM2out.steps, by simpa [initList, haltList, initVar, setB] using h6_iter⟩, hM2out.steps_le_m⟩
+  -- Step 7: m2ToTmp
+  have h7_raw := revMap_evals prog k2Out kTmp
+    (by intro h; injection h with h; cases h) M₂.outputAlphabet.toFun id
+    (Sum.inr (Sum.inr .m2ToTmp)) (Sum.inr (Sum.inr .tmpToOut)) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk e1 (sumStk (haltList M₂.tm (l₂.map M₂.outputAlphabet.invFun)).stk eExt))
+    (l₂.map M₂.outputAlphabet.invFun) [] initVar
+    (by simp [k2Out, haltList]; rfl) (by simp [kTmp, eExt]; rfl)
+  have h7 := evalsToInTime_eq_target h7_raw
+    (some ⟨some (Sum.inr (Sum.inr .tmpToOut)), setB initVar none,
+      sumStk e1 (sumStk e2 (Function.update eExt 1 l₂.reverse))⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · simp [k2Out, kTmp, e1, Function.update]; rfl
+    · by_cases hk : k2 = M₂.tm.k₁
+      · subst hk
+        dsimp [Γ, Sum.elim, k2Out, kTmp, e2, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; cases h₁) | exact absurd rfl h₂
+      · dsimp [Γ, Sum.elim, k2Out, kTmp, haltList, e2, Function.update]
+        split_ifs with h₁ h₂ h₃ <;>
+          first | rfl | (injection h₁ with h₁; cases h₁) |
+            (injection h₂ with h₂; injection h₂ with h₂; exact absurd h₂ hk) | exact absurd h₃ hk
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, k2Out, kTmp, eExt, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl |
+          (injection h₁ with h₁; injection h₁ with h₁; exact absurd h₁ (by decide)) |
+          (injection h₂ with h₂; cases h₂)
+      · dsimp [Γ, Sum.elim, k2Out, kTmp, eExt, Function.update]
+        simp [← List.map_reverse, List.map_map]; exact List.append_nil _)
+  -- Step 8: tmpToOut
+  have h8_raw := revMap_evals prog kTmp kInOut
+    (by intro h; injection h with h; injection h with h; exact absurd h (by decide)) id id
+    (Sum.inr (Sum.inr .tmpToOut)) (Sum.inr (Sum.inr .finish)) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk e1 (sumStk e2 (Function.update eExt 1 l₂.reverse))) l₂.reverse [] (setB initVar none)
+    (by simp [kTmp, Function.update]; rfl) (by simp [kInOut, eExt, Function.update]; rfl)
+  have h8 := evalsToInTime_eq_target h8_raw
+    (some ⟨some (Sum.inr (Sum.inr .finish)), setB (setB initVar none) none,
+      (haltList tm (l₂.map (Equiv.refl Bool).invFun)).stk⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · simp [kTmp, kInOut, haltList, tm, e1, Function.update]; rfl
+    · simp [kTmp, kInOut, haltList, tm, e2, Function.update]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kTmp, kInOut, haltList, tm, eExt, Function.update]
+        simp [List.map_id]; exact List.append_nil _
+      · dsimp [Γ, Sum.elim, kTmp, kInOut, haltList, tm, eExt, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; injection h₁ with h₁; exact absurd h₁ (by decide)) | (injection h₂ with h₂; injection h₂ with h₂; exact absurd h₂ (by decide)))
+  -- Step 9: finish
+  have h9 : EvalsToInTime (TM2.step prog)
+      ⟨some (Sum.inr (Sum.inr .finish)), setB (setB initVar none) none,
+        (haltList tm (l₂.map (Equiv.refl Bool).invFun)).stk⟩
+      (some (haltList tm (l₂.map (Equiv.refl Bool).invFun))) 1 := by
+    apply evalsToInTime_step
+    rfl
+  have hall := evalsToInTime_trans' h1
+    (evalsToInTime_trans' h2
+      (evalsToInTime_trans' h3
+        (evalsToInTime_trans' h4
+          (evalsToInTime_trans' h5
+            (evalsToInTime_trans' h6
+              (evalsToInTime_trans' h7
+                (evalsToInTime_trans' h8 h9)))))))
+  refine evalsToInTime_mono hall ?_
+  dsimp only [Γ, Sum.elim]
+  simp only [List.length_reverse, List.length_map, totalPoly, Polynomial.eval_add,
+    Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+  omega
 
-private theorem tm2_mapSnd_nonempty
-    {α β γ : Type} {eα : α → List Bool} {eβ : β → List Bool} {eγ : γ → List Bool}
-    {g : β → γ} (hg : Nonempty (TM2ComputableInPolyTime eβ eγ g)) :
-    Nonempty (TM2ComputableInPolyTime (pairEnc eα eβ) (pairEnc eα eγ) (fun p => (p.1, g p.2))) := by
-  obtain ⟨m⟩ := hg
-  exact tm2_mapSnd m
+private lemma isPolyTime_comp {α β γ : Type}
+    [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
+    {f : α → β} {g : β → γ} (hf : IsPolyTime f) (hg : IsPolyTime g) :
+    IsPolyTime (g ∘ f) := by
+  rcases hf with ⟨M₁⟩
+  rcases hg with ⟨M₂⟩
+  exact ⟨compTM2 M₁ M₂⟩
 
-end MapSecond
+/- ### 7. Pair left-map `(x, w) ↦ (f x, w)` -/
 
-section UnaryPoly
+private inductive ProdLeftΛ
+  | undelim | toM | fromM | delimEnd | delimLoop | finish
+  deriving DecidableEq
 
-private def mkH2 (s0 s1 : List Bool) : ∀ _ : Fin 2, List Bool
-  | 0 => s0
-  | 1 => s1
+private noncomputable instance : Fintype ProdLeftΛ :=
+  Fintype.ofInjective (fun x : ProdLeftΛ => match x with
+    | .undelim => (0 : Fin 6) | .toM => 1 | .fromM => 2
+    | .delimEnd => 3 | .delimLoop => 4 | .finish => 5)
+    (fun a b h => by cases a <;> cases b <;> simp at h <;> rfl)
 
-private lemma update_mkH2_0 (s0 s0' s1 : List Bool) :
-    Function.update (mkH2 s0 s1) 0 s0' = mkH2 s0' s1 := by
-  funext k; fin_cases k <;> rfl
+private noncomputable def prodMapLeftTM2 {α β γ : Type}
+    [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
+    {f : α → β}
+    (M : TM2ComputableInPolyTime (BitstringEncoding.bitEncode (α := α))
+      (BitstringEncoding.bitEncode (α := β)) f) :
+    TM2ComputableInPolyTime (BitstringEncoding.bitEncode (α := α × γ))
+      (BitstringEncoding.bitEncode (α := β × γ)) (fun p => (f p.1, p.2)) := by
+  letI := M.tm.kDecidableEq
+  letI := M.tm.kFin
+  letI := M.tm.ΛFin
+  letI := M.tm.σFin
+  let K := Sum M.tm.K (Fin 2)
+  let Γ : K → Type := Sum.elim M.tm.Γ (fun _ => Bool)
+  let Λ := Sum M.tm.Λ ProdLeftΛ
+  let σ := M.tm.σ × Option Bool
+  let kInOut : K := Sum.inr 0
+  let kTmp : K := Sum.inr 1
+  let kMIn : K := Sum.inl M.tm.k₀
+  let kMOut : K := Sum.inl M.tm.k₁
+  let initVar : σ := (M.tm.initialState, none)
+  let setB : σ → Option Bool → σ := fun v o => (v.1, o)
+  let getB : σ → Option Bool := fun v => v.2
+  let prog : Λ → TM2.Stmt Γ Λ σ
+    | .inl l => embedStmtLeft ProdLeftΛ.fromM (M.tm.m l)
+    | .inr .undelim =>
+        .pop kInOut setB
+          (.branch (fun v => (getB v).getD false)
+            (.pop kInOut setB
+              (.push kTmp (fun v => (getB v).getD false) (.goto fun _ => Sum.inr .undelim)))
+            (.goto fun _ => Sum.inr .toM))
+    | .inr .toM =>
+        revMapStmt kTmp kMIn id M.inputAlphabet.invFun
+          (Sum.inr .toM) (Sum.inl M.tm.main) setB getB
+    | .inr .fromM =>
+        revMapStmt kMOut kTmp M.outputAlphabet.toFun id
+          (Sum.inr .fromM) (Sum.inr .delimEnd) setB getB
+    | .inr .delimEnd =>
+        .push kInOut (fun _ => false) (.goto fun _ => Sum.inr .delimLoop)
+    | .inr .delimLoop =>
+        delimLoopStmt kTmp kInOut rfl rfl (Sum.inr .delimLoop) (Sum.inr .finish) setB getB
+    | .inr .finish =>
+        .load (fun _ => initVar) .halt
+  let tm : FinTM2 :=
+    { K := K
+      k₀ := kInOut
+      k₁ := kInOut
+      Γ := Γ
+      Λ := Λ
+      main := Sum.inr .undelim
+      σ := σ
+      initialState := initVar
+      Γk₀Fin := Bool.fintype
+      m := prog }
+  let C := tmPushBound M.tm
+  let pLen : Polynomial ℕ := Polynomial.X + M.time * Polynomial.C C
+  let totalPoly : Polynomial ℕ :=
+    Polynomial.C 2 * Polynomial.X + M.time + Polynomial.C 2 * pLen + Polynomial.C 10
+  refine
+    { tm := tm
+      inputAlphabet := Equiv.refl Bool
+      outputAlphabet := Equiv.refl Bool
+      time := totalPoly
+      outputsFun := fun p => ?_ }
+  rcases p with ⟨x, w⟩
+  let lx : List Bool := BitstringEncoding.bitEncode x
+  let ly : List Bool := BitstringEncoding.bitEncode (f x)
+  let lw : List Bool := BitstringEncoding.bitEncode w
+  let lin : List Bool := BitstringEncoding.delimit lx ++ lw
+  have hle_x : lx.length ≤ lin.length := by
+    simp only [lin, List.length_append, BitstringEncoding.length_delimit]
+    omega
+  have htime_le : M.time.eval lx.length ≤ M.time.eval lin.length :=
+    poly_eval_mono M.time hle_x
+  have hly_le : ly.length ≤ pLen.eval lin.length := by
+    have h1 : ly.length ≤ lx.length + M.time.eval lx.length * C :=
+      tm2_output_length_bound M x
+    have h2 : M.time.eval lx.length * C ≤ M.time.eval lin.length * C :=
+      Nat.mul_le_mul_right C htime_le
+    simp only [pLen, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+    omega
+  let eM : ∀ k : M.tm.K, List (M.tm.Γ k) := fun _ => []
+  let mkExt : List Bool → List Bool → (∀ _ : Fin 2, List Bool) :=
+    fun a b i => if i = 0 then a else b
+  change EvalsToInTime (TM2.step prog)
+    (initList tm (lin.map (Equiv.refl Bool).invFun))
+    (some (haltList tm ((BitstringEncoding.delimit ly ++ lw).map (Equiv.refl Bool).invFun)))
+    (totalPoly.eval lin.length)
+  have hInit : initList tm (lin.map (Equiv.refl Bool).invFun) =
+      ⟨some (Sum.inr .undelim), initVar, sumStk eM (mkExt lin [])⟩ := by
+    simp only [initList, tm, kInOut]
+    congr 1; funext k
+    rcases k with km | i
+    · simp [eM]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, mkExt]; simp [List.map_id]; rfl
+      · dsimp [Γ, Sum.elim, mkExt]; simp
+        intro h; injection h with h; exact absurd h (by decide)
+  rw [hInit]
+  -- Step 1: undelim loop
+  have hundelim : ∀ (l acc : List Bool) (v₀ : σ),
+      EvalsToInTime (TM2.step prog)
+        ⟨some (Sum.inr .undelim), v₀,
+          sumStk eM (mkExt (BitstringEncoding.delimit l ++ lw) acc)⟩
+        (some ⟨some (Sum.inr .toM), setB v₀ (some false),
+          sumStk eM (mkExt lw (l.reverse ++ acc))⟩)
+        (l.length + 1) := by
+    intro l
+    induction l with
+    | nil =>
+      intro acc v₀
+      apply evalsToInTime_step
+      dsimp only [TM2.step, prog, TM2.stepAux, BitstringEncoding.delimit, List.singleton_append,
+        kInOut, sumStk, mkExt, getB, setB]
+      simp only [↓reduceIte, Function.update, ↓reduceDIte]
+      dsimp only [List.head?, List.tail, Option.getD, cond]
+      simp only [List.reverse_nil, List.nil_append]
+      congr 2; funext k
+      rcases k with km | i
+      · simp [eM, Function.update]; rfl
+      · fin_cases i <;> (simp [Function.update]; try rfl)
+    | cons b t ih =>
+      intro acc v₀
+      have hstep : TM2.step prog
+          ⟨some (Sum.inr .undelim), v₀,
+            sumStk eM (mkExt (BitstringEncoding.delimit (b :: t) ++ lw) acc)⟩ =
+          some ⟨some (Sum.inr .undelim), setB v₀ (some b),
+            sumStk eM (mkExt (BitstringEncoding.delimit t ++ lw) (b :: acc))⟩ := by
+        dsimp only [TM2.step, prog, TM2.stepAux, BitstringEncoding.delimit, List.cons_append,
+          kInOut, kTmp, sumStk, mkExt, getB, setB]
+        simp only [↓reduceIte, Function.update, ↓reduceDIte]
+        dsimp only [List.head?, List.tail, Option.getD, cond]
+        congr 2; funext k
+        rcases k with km | i
+        · simp [eM, Function.update]; rfl
+        · fin_cases i <;> (simp [Function.update]; try rfl)
+      have hrest := ih (b :: acc) (setB v₀ (some b))
+      have hcomb := evalsToInTime_trans' (evalsToInTime_step hstep) hrest
+      have hvar : setB (setB v₀ (some b)) (some false) = setB v₀ (some false) := rfl
+      rw [hvar] at hcomb
+      have hrev : t.reverse ++ b :: acc = (b :: t).reverse ++ acc := by
+        simp [List.reverse_cons]
+      rw [hrev] at hcomb
+      exact evalsToInTime_mono hcomb (by simp; omega)
+  have h1 := hundelim lx [] initVar
+  simp only [List.append_nil] at h1
+  -- Step 2: toM
+  have h2_raw := revMap_evals prog kTmp kMIn (by simp [kTmp, kMIn]) id M.inputAlphabet.invFun
+    (Sum.inr .toM) (Sum.inl M.tm.main) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk eM (mkExt lw lx.reverse)) lx.reverse [] (setB initVar (some false))
+    (by simp [kTmp, mkExt]; rfl) (by simp [kMIn, eM]; rfl)
+  have h2 := evalsToInTime_eq_target h2_raw
+    (some ⟨some (Sum.inl M.tm.main), setB (setB initVar (some false)) none,
+      sumStk (initList M.tm (lx.map M.inputAlphabet.invFun)).stk (mkExt lw [])⟩) (by
+    congr 2; funext k; rcases k with km | i
+    · by_cases hk : km = M.tm.k₀
+      · subst hk; dsimp [Γ, Sum.elim, kTmp, kMIn, initList, Function.update]; simp; exact List.append_nil _
+      · dsimp [Γ, Sum.elim, kTmp, kMIn, initList, eM, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; exact absurd h₁ hk) | exact absurd h₂ hk
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kTmp, kMIn, mkExt, Function.update]; simp
+        intro h; injection h with h; exact absurd h (by decide)
+      · dsimp [Γ, Sum.elim, kTmp, kMIn, mkExt, Function.update])
+  -- Step 3: run M
+  have hMout := M.outputsFun x
+  have h3_iter := embedLeft_iterate M.tm.m prog ProdLeftΛ.fromM (fun _ => rfl)
+    none (mkExt lw []) hMout.steps
+    (initList M.tm (lx.map M.inputAlphabet.invFun))
+    (haltList M.tm (ly.map M.outputAlphabet.invFun)) hMout.evals_in_steps
+  have h3 : EvalsToInTime (TM2.step prog)
+      ⟨some (Sum.inl M.tm.main), setB (setB initVar (some false)) none,
+        sumStk (initList M.tm (lx.map M.inputAlphabet.invFun)).stk (mkExt lw [])⟩
+      (some ⟨some (Sum.inr .fromM), initVar,
+        sumStk (haltList M.tm (ly.map M.outputAlphabet.invFun)).stk (mkExt lw [])⟩)
+      (M.time.eval lx.length) :=
+    ⟨⟨hMout.steps, by simpa [initList, haltList, initVar, setB] using h3_iter⟩, hMout.steps_le_m⟩
+  -- Step 4: fromM
+  have h4_raw := revMap_evals prog kMOut kTmp (by simp [kMOut, kTmp]) M.outputAlphabet.toFun id
+    (Sum.inr .fromM) (Sum.inr .delimEnd) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk (haltList M.tm (ly.map M.outputAlphabet.invFun)).stk (mkExt lw []))
+    (ly.map M.outputAlphabet.invFun) [] initVar
+    (by simp [kMOut, haltList]; rfl) (by simp [kTmp, mkExt]; rfl)
+  have h4 := evalsToInTime_eq_target h4_raw
+    (some ⟨some (Sum.inr .delimEnd), setB initVar none, sumStk eM (mkExt lw ly.reverse)⟩) (by
+    congr 2; funext k; rcases k with km | i
+    · by_cases hk : km = M.tm.k₁
+      · subst hk; dsimp [Γ, Sum.elim, kMOut, kTmp, eM, Function.update]; simp
+      · dsimp [Γ, Sum.elim, kMOut, kTmp, haltList, eM, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; exact absurd h₁ hk) | exact absurd h₂ hk
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kMOut, kTmp, mkExt, Function.update]
+        split_ifs with h
+        · injection h with h; exact absurd h (by decide)
+        · rfl
+      · dsimp [Γ, Sum.elim, kMOut, kTmp, mkExt, Function.update]
+        simp [← List.map_reverse, List.map_map]; exact List.append_nil _)
+  -- Step 5: delimEnd
+  have h5 : EvalsToInTime (TM2.step prog)
+      ⟨some (Sum.inr .delimEnd), setB initVar none, sumStk eM (mkExt lw ly.reverse)⟩
+      (some ⟨some (Sum.inr .delimLoop), setB initVar none,
+        sumStk eM (mkExt (false :: lw) ly.reverse)⟩) 1 := by
+    apply evalsToInTime_step
+    simp only [TM2.step, prog, TM2.stepAux]
+    congr 2; funext k
+    rcases k with km | i
+    · simp [kInOut, eM, Function.update]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kInOut, mkExt, Function.update]
+      · dsimp [Γ, Sum.elim, kInOut, mkExt, Function.update]
+        split_ifs with h
+        · injection h with h; exact absurd h (by decide)
+        · rfl
+  -- Step 6: delimLoop
+  have h6_raw := delimLoop_evals prog kTmp kInOut
+    (by intro h; injection h with h; exact absurd h (by decide)) rfl rfl
+    (Sum.inr .delimLoop) (Sum.inr .finish) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk eM (mkExt (false :: lw) ly.reverse)) ly.reverse (false :: lw) (setB initVar none)
+    (by dsimp [Γ, Sum.elim, kTmp, mkExt]; exact (List.map_id _).symm)
+    (by dsimp [Γ, Sum.elim, kInOut, mkExt]; exact (List.map_id _).symm)
+  have h6 := evalsToInTime_eq_target h6_raw
+    (some ⟨some (Sum.inr .finish), setB (setB initVar none) none,
+      (haltList tm ((BitstringEncoding.delimit ly ++ lw).map (Equiv.refl Bool).invFun)).stk⟩) (by
+    congr 2; funext k; rcases k with km | i
+    · simp [kTmp, kInOut, haltList, tm, eM, Function.update]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kTmp, kInOut, haltList, tm, Function.update]
+        simp [prependPairs_reverse_delimit]
+        change List.map (fun b : Bool => b) (BitstringEncoding.delimit ly) ++
+            List.map (fun b : Bool => b) lw = BitstringEncoding.delimit ly ++ lw
+        simp
+      · dsimp [Γ, Sum.elim, kTmp, kInOut, haltList, tm, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; exact absurd h₁ (by decide)) | (injection h₂ with h₂; exact absurd h₂ (by decide)))
+  -- Step 7: finish
+  have h7 : EvalsToInTime (TM2.step prog)
+      ⟨some (Sum.inr .finish), setB (setB initVar none) none,
+        (haltList tm ((BitstringEncoding.delimit ly ++ lw).map (Equiv.refl Bool).invFun)).stk⟩
+      (some (haltList tm ((BitstringEncoding.delimit ly ++ lw).map (Equiv.refl Bool).invFun))) 1 := by
+    apply evalsToInTime_step
+    rfl
+  have hall := evalsToInTime_trans' h1
+    (evalsToInTime_trans' h2
+      (evalsToInTime_trans' h3
+        (evalsToInTime_trans' h4
+          (evalsToInTime_trans' h5
+            (evalsToInTime_trans' h6 h7)))))
+  refine evalsToInTime_mono hall ?_
+  dsimp only [Γ, Sum.elim]
+  simp only [List.length_reverse, List.length_map, totalPoly, Polynomial.eval_add,
+    Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+  omega
 
-private lemma update_mkH2_1 (s0 s1 s1' : List Bool) :
-    Function.update (mkH2 s0 s1) 1 s1' = mkH2 s0 s1' := by
-  funext k; fin_cases k <;> rfl
+private lemma isPolyTime_prodMap_left {α β γ : Type}
+    [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
+    {f : α → β} (hf : IsPolyTime f) :
+    IsPolyTime (fun p : α × γ => (f p.1, p.2)) := by
+  rcases hf with ⟨M⟩
+  exact ⟨prodMapLeftTM2 M⟩
 
-private def mkH4 (s0 s1 s2 s3 : List Bool) : ∀ _ : Fin 4, List Bool
-  | 0 => s0
-  | 1 => s1
-  | 2 => s2
-  | 3 => s3
+/- ### 8. Pairing combinator `a ↦ (g₁ a, g₂ a)` -/
 
-private lemma update_mkH4_0 (s0 s0' s1 s2 s3 : List Bool) :
-    Function.update (mkH4 s0 s1 s2 s3) 0 s0' = mkH4 s0' s1 s2 s3 := by
-  funext k; fin_cases k <;> rfl
+private inductive ProdMkΛ
+  | dup | toM1 | toM2 | fromM2 | tmp2ToOut | fromM1 | delimEnd | delimLoop | finish
+  deriving DecidableEq
 
-private lemma update_mkH4_1 (s0 s1 s1' s2 s3 : List Bool) :
-    Function.update (mkH4 s0 s1 s2 s3) 1 s1' = mkH4 s0 s1' s2 s3 := by
-  funext k; fin_cases k <;> rfl
+private noncomputable instance : Fintype ProdMkΛ :=
+  Fintype.ofInjective (fun x : ProdMkΛ => match x with
+    | .dup => (0 : Fin 9) | .toM1 => 1 | .toM2 => 2 | .fromM2 => 3
+    | .tmp2ToOut => 4 | .fromM1 => 5 | .delimEnd => 6 | .delimLoop => 7 | .finish => 8)
+    (fun a b h => by cases a <;> cases b <;> simp at h <;> rfl)
 
-private lemma update_mkH4_2 (s0 s1 s2 s2' s3 : List Bool) :
-    Function.update (mkH4 s0 s1 s2 s3) 2 s2' = mkH4 s0 s1 s2' s3 := by
-  funext k; fin_cases k <;> rfl
+private noncomputable def prodMkTM2 {α β γ : Type}
+    [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
+    {g₁ : α → β} {g₂ : α → γ}
+    (M₁ : TM2ComputableInPolyTime (BitstringEncoding.bitEncode (α := α))
+      (BitstringEncoding.bitEncode (α := β)) g₁)
+    (M₂ : TM2ComputableInPolyTime (BitstringEncoding.bitEncode (α := α))
+      (BitstringEncoding.bitEncode (α := γ)) g₂) :
+    TM2ComputableInPolyTime (BitstringEncoding.bitEncode (α := α))
+      (BitstringEncoding.bitEncode (α := β × γ)) (fun a => (g₁ a, g₂ a)) := by
+  letI := M₁.tm.kDecidableEq
+  letI := M₁.tm.kFin
+  letI := M₁.tm.ΛFin
+  letI := M₁.tm.σFin
+  letI := M₂.tm.kDecidableEq
+  letI := M₂.tm.kFin
+  letI := M₂.tm.ΛFin
+  letI := M₂.tm.σFin
+  let K := Sum M₁.tm.K (Sum M₂.tm.K (Fin 3))
+  let Γ : K → Type := Sum.elim M₁.tm.Γ (Sum.elim M₂.tm.Γ (fun _ => Bool))
+  let Λ := Sum M₁.tm.Λ (Sum M₂.tm.Λ ProdMkΛ)
+  let σ := M₁.tm.σ × (M₂.tm.σ × Option Bool)
+  let kInOut : K := Sum.inr (Sum.inr 0)
+  let kTmp1 : K := Sum.inr (Sum.inr 1)
+  let kTmp2 : K := Sum.inr (Sum.inr 2)
+  let k1In : K := Sum.inl M₁.tm.k₀
+  let k1Out : K := Sum.inl M₁.tm.k₁
+  let k2In : K := Sum.inr (Sum.inl M₂.tm.k₀)
+  let k2Out : K := Sum.inr (Sum.inl M₂.tm.k₁)
+  let initVar : σ := (M₁.tm.initialState, (M₂.tm.initialState, none))
+  let setB : σ → Option Bool → σ := fun v o => (v.1, (v.2.1, o))
+  let getB : σ → Option Bool := fun v => v.2.2
+  let prog : Λ → TM2.Stmt Γ Λ σ
+    | .inl l => embedStmtLeft (Sum.inl M₂.tm.main) (M₁.tm.m l)
+    | .inr (.inl l) => embedStmtMid ProdMkΛ.fromM2 (M₂.tm.m l)
+    | .inr (.inr .dup) =>
+        .pop kInOut setB
+          (.branch (fun v => (getB v).isSome)
+            (.push kTmp1 (fun v => (getB v).getD false)
+              (.push kTmp2 (fun v => (getB v).getD false) (.goto fun _ => Sum.inr (Sum.inr .dup))))
+            (.goto fun _ => Sum.inr (Sum.inr .toM1)))
+    | .inr (.inr .toM1) =>
+        revMapStmt kTmp1 k1In id M₁.inputAlphabet.invFun
+          (Sum.inr (Sum.inr .toM1)) (Sum.inr (Sum.inr .toM2)) setB getB
+    | .inr (.inr .toM2) =>
+        revMapStmt kTmp2 k2In id M₂.inputAlphabet.invFun
+          (Sum.inr (Sum.inr .toM2)) (Sum.inl M₁.tm.main) setB getB
+    | .inr (.inr .fromM2) =>
+        revMapStmt k2Out kTmp2 M₂.outputAlphabet.toFun id
+          (Sum.inr (Sum.inr .fromM2)) (Sum.inr (Sum.inr .tmp2ToOut)) setB getB
+    | .inr (.inr .tmp2ToOut) =>
+        revMapStmt kTmp2 kInOut id id
+          (Sum.inr (Sum.inr .tmp2ToOut)) (Sum.inr (Sum.inr .fromM1)) setB getB
+    | .inr (.inr .fromM1) =>
+        revMapStmt k1Out kTmp1 M₁.outputAlphabet.toFun id
+          (Sum.inr (Sum.inr .fromM1)) (Sum.inr (Sum.inr .delimEnd)) setB getB
+    | .inr (.inr .delimEnd) =>
+        .push kInOut (fun _ => false) (.goto fun _ => Sum.inr (Sum.inr .delimLoop))
+    | .inr (.inr .delimLoop) =>
+        delimLoopStmt kTmp1 kInOut rfl rfl
+          (Sum.inr (Sum.inr .delimLoop)) (Sum.inr (Sum.inr .finish)) setB getB
+    | .inr (.inr .finish) =>
+        .load (fun _ => initVar) .halt
+  let tm : FinTM2 :=
+    { K := K
+      k₀ := kInOut
+      k₁ := kInOut
+      Γ := Γ
+      Λ := Λ
+      main := Sum.inr (Sum.inr .dup)
+      σ := σ
+      initialState := initVar
+      Γk₀Fin := Bool.fintype
+      m := prog }
+  let C₁ := tmPushBound M₁.tm
+  let C₂ := tmPushBound M₂.tm
+  let pLen1 : Polynomial ℕ := Polynomial.X + M₁.time * Polynomial.C C₁
+  let pLen2 : Polynomial ℕ := Polynomial.X + M₂.time * Polynomial.C C₂
+  let totalPoly : Polynomial ℕ :=
+    Polynomial.C 3 * Polynomial.X + M₁.time + M₂.time +
+    Polynomial.C 2 * pLen1 + Polynomial.C 2 * pLen2 + Polynomial.C 12
+  refine
+    { tm := tm
+      inputAlphabet := Equiv.refl Bool
+      outputAlphabet := Equiv.refl Bool
+      time := totalPoly
+      outputsFun := fun a => ?_ }
+  let l₀ : List Bool := BitstringEncoding.bitEncode a
+  let l₁ : List Bool := BitstringEncoding.bitEncode (g₁ a)
+  let l₂ : List Bool := BitstringEncoding.bitEncode (g₂ a)
+  have hlen1 : l₁.length ≤ pLen1.eval l₀.length := by
+    simpa [pLen1, l₀, l₁, C₁] using tm2_output_length_bound M₁ a
+  have hlen2 : l₂.length ≤ pLen2.eval l₀.length := by
+    simpa [pLen2, l₀, l₂, C₂] using tm2_output_length_bound M₂ a
+  let e1 : ∀ k : M₁.tm.K, List (M₁.tm.Γ k) := fun _ => []
+  let e2 : ∀ k : M₂.tm.K, List (M₂.tm.Γ k) := fun _ => []
+  let mkExt : List Bool → List Bool → List Bool → (∀ _ : Fin 3, List Bool) :=
+    fun s0 s1 s2 i => match i with | ⟨0, _⟩ => s0 | ⟨1, _⟩ => s1 | ⟨2, _⟩ => s2
+  change EvalsToInTime (TM2.step prog)
+    (initList tm (l₀.map (Equiv.refl Bool).invFun))
+    (some (haltList tm ((BitstringEncoding.delimit l₁ ++ l₂).map (Equiv.refl Bool).invFun)))
+    (totalPoly.eval l₀.length)
+  have hInit : initList tm (l₀.map (Equiv.refl Bool).invFun) =
+      ⟨some (Sum.inr (Sum.inr .dup)), initVar,
+        sumStk e1 (sumStk e2 (mkExt l₀ [] []))⟩ := by
+    simp only [initList, tm, kInOut]
+    congr 1; funext k
+    rcases k with k1 | (k2 | i)
+    · simp [e1]; rfl
+    · simp [e2]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, mkExt]; simp [List.map_id]; rfl
+      · dsimp [Γ, Sum.elim, mkExt]; simp
+        intro h; injection h with h; injection h with h; exact absurd h (by decide)
+      · dsimp [Γ, Sum.elim, mkExt]; simp
+        intro h; injection h with h; injection h with h; exact absurd h (by decide)
+  rw [hInit]
+  -- Step 1: dup
+  have hdup : ∀ (l acc1 acc2 : List Bool) (v₀ : σ),
+      EvalsToInTime (TM2.step prog)
+        ⟨some (Sum.inr (Sum.inr .dup)), v₀,
+          sumStk e1 (sumStk e2 (mkExt l acc1 acc2))⟩
+        (some ⟨some (Sum.inr (Sum.inr .toM1)), setB v₀ none,
+          sumStk e1 (sumStk e2 (mkExt [] (l.reverse ++ acc1) (l.reverse ++ acc2)))⟩)
+        (l.length + 1) := by
+    intro l
+    induction l with
+    | nil =>
+      intro acc1 acc2 v₀
+      apply evalsToInTime_step
+      dsimp only [TM2.step, prog, TM2.stepAux, kInOut, sumStk, mkExt, getB, setB,
+        List.head?, List.tail, Option.isSome, cond]
+      simp only [List.reverse_nil, List.nil_append]
+      congr 2; funext k
+      rcases k with k1 | (k2 | i)
+      · simp [e1, Function.update]; rfl
+      · simp [e2, Function.update]; rfl
+      · fin_cases i <;> (simp [Function.update]; try rfl)
+    | cons b t ih =>
+      intro acc1 acc2 v₀
+      have hstep : TM2.step prog
+          ⟨some (Sum.inr (Sum.inr .dup)), v₀,
+            sumStk e1 (sumStk e2 (mkExt (b :: t) acc1 acc2))⟩ =
+          some ⟨some (Sum.inr (Sum.inr .dup)), setB v₀ (some b),
+            sumStk e1 (sumStk e2 (mkExt t (b :: acc1) (b :: acc2)))⟩ := by
+        dsimp only [TM2.step, prog, TM2.stepAux, kInOut, kTmp1, kTmp2, sumStk, mkExt, getB, setB,
+          List.head?, List.tail, Option.isSome, Option.getD, cond]
+        congr 2; funext k
+        rcases k with k1 | (k2 | i)
+        · simp [e1, Function.update]; rfl
+        · simp [e2, Function.update]; rfl
+        · fin_cases i <;> (simp [Function.update]; try rfl)
+      have hrest := ih (b :: acc1) (b :: acc2) (setB v₀ (some b))
+      have hcomb := evalsToInTime_trans' (evalsToInTime_step hstep) hrest
+      have hvar : setB (setB v₀ (some b)) none = setB v₀ none := rfl
+      rw [hvar] at hcomb
+      have hr1 : t.reverse ++ b :: acc1 = (b :: t).reverse ++ acc1 := by simp [List.reverse_cons]
+      have hr2 : t.reverse ++ b :: acc2 = (b :: t).reverse ++ acc2 := by simp [List.reverse_cons]
+      rw [hr1, hr2] at hcomb
+      exact evalsToInTime_mono hcomb (by simp; omega)
+  have h1 := hdup l₀ [] [] initVar
+  simp only [List.append_nil] at h1
+  -- Step 2: toM1
+  have h2_raw := revMap_evals prog kTmp1 k1In (by simp [kTmp1, k1In]) id M₁.inputAlphabet.invFun
+    (Sum.inr (Sum.inr .toM1)) (Sum.inr (Sum.inr .toM2)) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk e1 (sumStk e2 (mkExt [] l₀.reverse l₀.reverse))) l₀.reverse [] (setB initVar none)
+    (by simp [kTmp1, mkExt]; rfl) (by simp [k1In, e1]; rfl)
+  have h2 := evalsToInTime_eq_target h2_raw
+    (some ⟨some (Sum.inr (Sum.inr .toM2)), setB (setB initVar none) none,
+      sumStk (initList M₁.tm (l₀.map M₁.inputAlphabet.invFun)).stk
+        (sumStk e2 (mkExt [] [] l₀.reverse))⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · by_cases hk : k1 = M₁.tm.k₀
+      · subst hk; dsimp [Γ, Sum.elim, kTmp1, k1In, initList, Function.update]; simp; exact List.append_nil _
+      · dsimp [Γ, Sum.elim, kTmp1, k1In, initList, e1, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; exact absurd h₁ hk) | exact absurd h₂ hk
+    · simp [kTmp1, k1In, e2, Function.update]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kTmp1, k1In, mkExt, Function.update]; simp
+        intro h; injection h with h; injection h with h; exact absurd h (by decide)
+      · dsimp [Γ, Sum.elim, kTmp1, k1In, mkExt, Function.update]
+      · dsimp [Γ, Sum.elim, kTmp1, k1In, mkExt, Function.update]; simp
+        intro h; injection h with h; injection h with h; exact absurd h (by decide))
+  -- Step 3: toM2
+  have h3_raw := revMap_evals prog kTmp2 k2In
+    (by intro h; injection h with h; cases h) id M₂.inputAlphabet.invFun
+    (Sum.inr (Sum.inr .toM2)) (Sum.inl M₁.tm.main) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk (initList M₁.tm (l₀.map M₁.inputAlphabet.invFun)).stk
+      (sumStk e2 (mkExt [] [] l₀.reverse)))
+    l₀.reverse [] (setB (setB initVar none) none)
+    (by simp [kTmp2, mkExt]; rfl) (by simp [k2In, e2]; rfl)
+  have h3 := evalsToInTime_eq_target h3_raw
+    (some ⟨some (Sum.inl M₁.tm.main), setB (setB (setB initVar none) none) none,
+      sumStk (initList M₁.tm (l₀.map M₁.inputAlphabet.invFun)).stk
+        (sumStk (initList M₂.tm (l₀.map M₂.inputAlphabet.invFun)).stk (mkExt [] [] []))⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · simp [kTmp2, k2In, Function.update]; rfl
+    · by_cases hk : k2 = M₂.tm.k₀
+      · subst hk; dsimp [Γ, Sum.elim, kTmp2, k2In, initList, Function.update]; simp; exact List.append_nil _
+      · dsimp [Γ, Sum.elim, kTmp2, k2In, initList, e2, Function.update]
+        split_ifs with h₁ h₂ <;>
+          first | rfl | exact absurd h₁ hk | exact absurd h₂ hk |
+            (injection h₁ with h₁; first | (cases h₁; done) | (injection h₁ with h₁; exact absurd h₁ hk)) |
+            (injection h₂ with h₂; first | (cases h₂; done) | (injection h₂ with h₂; exact absurd h₂ hk))
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kTmp2, k2In, mkExt, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; cases h₁) |
+          (injection h₂ with h₂; injection h₂ with h₂; exact absurd h₂ (by decide))
+      · dsimp [Γ, Sum.elim, kTmp2, k2In, mkExt, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; cases h₁) |
+          (injection h₂ with h₂; injection h₂ with h₂; exact absurd h₂ (by decide))
+      · dsimp [Γ, Sum.elim, kTmp2, k2In, mkExt, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; cases h₁) | exact absurd rfl h₂)
+  -- Step 4: run M₁
+  have hM1out := M₁.outputsFun a
+  have h4_iter := embedLeft_iterate M₁.tm.m prog (Sum.inl M₂.tm.main) (fun _ => rfl)
+    (M₂.tm.initialState, none)
+    (sumStk (initList M₂.tm (l₀.map M₂.inputAlphabet.invFun)).stk (mkExt [] [] [])) hM1out.steps
+    (initList M₁.tm (l₀.map M₁.inputAlphabet.invFun))
+    (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)) hM1out.evals_in_steps
+  have h4 : EvalsToInTime (TM2.step prog)
+      ⟨some (Sum.inl M₁.tm.main), setB (setB (setB initVar none) none) none,
+        sumStk (initList M₁.tm (l₀.map M₁.inputAlphabet.invFun)).stk
+          (sumStk (initList M₂.tm (l₀.map M₂.inputAlphabet.invFun)).stk (mkExt [] [] []))⟩
+      (some ⟨some (Sum.inr (Sum.inl M₂.tm.main)), initVar,
+        sumStk (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)).stk
+          (sumStk (initList M₂.tm (l₀.map M₂.inputAlphabet.invFun)).stk (mkExt [] [] []))⟩)
+      (M₁.time.eval l₀.length) :=
+    ⟨⟨hM1out.steps, by simpa [initList, haltList, initVar, setB] using h4_iter⟩, hM1out.steps_le_m⟩
+  -- Step 5: run M₂
+  have hM2out := M₂.outputsFun a
+  have h5_iter := embedMid_iterate M₂.tm.m prog ProdMkΛ.fromM2 (fun _ => rfl)
+    M₁.tm.initialState none
+    (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)).stk (mkExt [] [] []) hM2out.steps
+    (initList M₂.tm (l₀.map M₂.inputAlphabet.invFun))
+    (haltList M₂.tm (l₂.map M₂.outputAlphabet.invFun)) hM2out.evals_in_steps
+  have h5 : EvalsToInTime (TM2.step prog)
+      ⟨some (Sum.inr (Sum.inl M₂.tm.main)), initVar,
+        sumStk (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)).stk
+          (sumStk (initList M₂.tm (l₀.map M₂.inputAlphabet.invFun)).stk (mkExt [] [] []))⟩
+      (some ⟨some (Sum.inr (Sum.inr .fromM2)), initVar,
+        sumStk (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)).stk
+          (sumStk (haltList M₂.tm (l₂.map M₂.outputAlphabet.invFun)).stk (mkExt [] [] []))⟩)
+      (M₂.time.eval l₀.length) :=
+    ⟨⟨hM2out.steps, by simpa [initList, haltList, initVar] using h5_iter⟩, hM2out.steps_le_m⟩
+  -- Step 6: fromM2
+  have h6_raw := revMap_evals prog k2Out kTmp2
+    (by intro h; injection h with h; cases h) M₂.outputAlphabet.toFun id
+    (Sum.inr (Sum.inr .fromM2)) (Sum.inr (Sum.inr .tmp2ToOut)) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)).stk
+      (sumStk (haltList M₂.tm (l₂.map M₂.outputAlphabet.invFun)).stk (mkExt [] [] [])))
+    (l₂.map M₂.outputAlphabet.invFun) [] initVar
+    (by simp [k2Out, haltList]; rfl) (by simp [kTmp2, mkExt]; rfl)
+  have h6 := evalsToInTime_eq_target h6_raw
+    (some ⟨some (Sum.inr (Sum.inr .tmp2ToOut)), setB initVar none,
+      sumStk (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)).stk
+        (sumStk e2 (mkExt [] [] l₂.reverse))⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · simp [k2Out, kTmp2, Function.update]; rfl
+    · by_cases hk : k2 = M₂.tm.k₁
+      · subst hk
+        dsimp [Γ, Sum.elim, k2Out, kTmp2, e2, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; cases h₁) | exact absurd rfl h₂
+      · dsimp [Γ, Sum.elim, k2Out, kTmp2, haltList, e2, Function.update]
+        split_ifs with h₁ h₂ h₃ <;>
+          first | rfl | (injection h₁ with h₁; cases h₁) |
+            (injection h₂ with h₂; injection h₂ with h₂; exact absurd h₂ hk) | exact absurd h₃ hk
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, k2Out, kTmp2, mkExt, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl |
+          (injection h₁ with h₁; injection h₁ with h₁; exact absurd h₁ (by decide)) |
+          (injection h₂ with h₂; cases h₂)
+      · dsimp [Γ, Sum.elim, k2Out, kTmp2, mkExt, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl |
+          (injection h₁ with h₁; injection h₁ with h₁; exact absurd h₁ (by decide)) |
+          (injection h₂ with h₂; cases h₂)
+      · dsimp [Γ, Sum.elim, k2Out, kTmp2, mkExt, Function.update]
+        simp [← List.map_reverse, List.map_map]; exact List.append_nil _)
+  -- Step 7: tmp2ToOut
+  have h7_raw := revMap_evals prog kTmp2 kInOut
+    (by intro h; injection h with h; injection h with h; exact absurd h (by decide)) id id
+    (Sum.inr (Sum.inr .tmp2ToOut)) (Sum.inr (Sum.inr .fromM1)) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)).stk
+      (sumStk e2 (mkExt [] [] l₂.reverse)))
+    l₂.reverse [] (setB initVar none)
+    (by simp [kTmp2, mkExt]; rfl) (by simp [kInOut, mkExt]; rfl)
+  have h7 := evalsToInTime_eq_target h7_raw
+    (some ⟨some (Sum.inr (Sum.inr .fromM1)), setB (setB initVar none) none,
+      sumStk (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)).stk
+        (sumStk e2 (mkExt l₂ [] []))⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · simp [kTmp2, kInOut, Function.update]; rfl
+    · simp [kTmp2, kInOut, e2, Function.update]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kTmp2, kInOut, mkExt, Function.update]; simp; exact List.append_nil _
+      · dsimp [Γ, Sum.elim, kTmp2, kInOut, mkExt, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; injection h₁ with h₁; exact absurd h₁ (by decide)) | (injection h₂ with h₂; injection h₂ with h₂; exact absurd h₂ (by decide))
+      · dsimp [Γ, Sum.elim, kTmp2, kInOut, mkExt, Function.update]
+        split_ifs with h <;> first | rfl | (injection h with h; injection h with h; exact absurd h (by decide)))
+  -- Step 8: fromM1
+  have h8_raw := revMap_evals prog k1Out kTmp1 (by simp [k1Out, kTmp1]) M₁.outputAlphabet.toFun id
+    (Sum.inr (Sum.inr .fromM1)) (Sum.inr (Sum.inr .delimEnd)) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk (haltList M₁.tm (l₁.map M₁.outputAlphabet.invFun)).stk
+      (sumStk e2 (mkExt l₂ [] [])))
+    (l₁.map M₁.outputAlphabet.invFun) [] (setB (setB initVar none) none)
+    (by simp [k1Out, haltList]; rfl) (by simp [kTmp1, mkExt]; rfl)
+  have h8 := evalsToInTime_eq_target h8_raw
+    (some ⟨some (Sum.inr (Sum.inr .delimEnd)), setB (setB (setB initVar none) none) none,
+      sumStk e1 (sumStk e2 (mkExt l₂ l₁.reverse []))⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · by_cases hk : k1 = M₁.tm.k₁
+      · subst hk; dsimp [Γ, Sum.elim, k1Out, kTmp1, e1, Function.update]; simp
+      · dsimp [Γ, Sum.elim, k1Out, kTmp1, haltList, e1, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; exact absurd h₁ hk) | exact absurd h₂ hk
+    · simp [k1Out, kTmp1, e2, Function.update]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, k1Out, kTmp1, mkExt, Function.update]
+        split_ifs with h <;> first | rfl | (injection h with h; injection h with h; exact absurd h (by decide))
+      · dsimp [Γ, Sum.elim, k1Out, kTmp1, mkExt, Function.update]
+        simp [← List.map_reverse, List.map_map]; exact List.append_nil _
+      · dsimp [Γ, Sum.elim, k1Out, kTmp1, mkExt, Function.update]
+        split_ifs with h <;> first | rfl | (injection h with h; injection h with h; exact absurd h (by decide)))
+  -- Step 9: delimEnd
+  have h9 : EvalsToInTime (TM2.step prog)
+      ⟨some (Sum.inr (Sum.inr .delimEnd)), setB (setB (setB initVar none) none) none,
+        sumStk e1 (sumStk e2 (mkExt l₂ l₁.reverse []))⟩
+      (some ⟨some (Sum.inr (Sum.inr .delimLoop)), setB (setB (setB initVar none) none) none,
+        sumStk e1 (sumStk e2 (mkExt (false :: l₂) l₁.reverse []))⟩) 1 := by
+    apply evalsToInTime_step
+    simp only [TM2.step, prog, TM2.stepAux]
+    congr 2; funext k
+    rcases k with k1 | (k2 | i)
+    · simp [kInOut, e1, Function.update]; rfl
+    · simp [kInOut, e2, Function.update]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kInOut, mkExt, Function.update]
+      · dsimp [Γ, Sum.elim, kInOut, mkExt, Function.update]
+        split_ifs with h <;> first | rfl | (injection h with h; injection h with h; exact absurd h (by decide))
+      · dsimp [Γ, Sum.elim, kInOut, mkExt, Function.update]
+        split_ifs with h <;> first | rfl | (injection h with h; injection h with h; exact absurd h (by decide))
+  -- Step 10: delimLoop
+  have h10_raw := delimLoop_evals prog kTmp1 kInOut
+    (by intro h; injection h with h; injection h with h; exact absurd h (by decide)) rfl rfl
+    (Sum.inr (Sum.inr .delimLoop)) (Sum.inr (Sum.inr .finish)) setB getB
+    (fun _ _ => rfl) (fun _ _ _ => rfl) rfl
+    (sumStk e1 (sumStk e2 (mkExt (false :: l₂) l₁.reverse [])))
+    l₁.reverse (false :: l₂) (setB (setB (setB initVar none) none) none)
+    (by dsimp [Γ, Sum.elim, kTmp1, mkExt]; exact (List.map_id _).symm)
+    (by dsimp [Γ, Sum.elim, kInOut, mkExt]; exact (List.map_id _).symm)
+  have h10 := evalsToInTime_eq_target h10_raw
+    (some ⟨some (Sum.inr (Sum.inr .finish)), setB (setB (setB (setB initVar none) none) none) none,
+      (haltList tm ((BitstringEncoding.delimit l₁ ++ l₂).map (Equiv.refl Bool).invFun)).stk⟩) (by
+    congr 2; funext k; rcases k with k1 | (k2 | i)
+    · simp [kTmp1, kInOut, haltList, tm, e1, Function.update]; rfl
+    · simp [kTmp1, kInOut, haltList, tm, e2, Function.update]; rfl
+    · fin_cases i
+      · dsimp [Γ, Sum.elim, kTmp1, kInOut, haltList, tm, Function.update]
+        simp [prependPairs_reverse_delimit]
+        change List.map (fun b : Bool => b) (BitstringEncoding.delimit l₁) ++
+            List.map (fun b : Bool => b) l₂ = BitstringEncoding.delimit l₁ ++ l₂
+        simp
+      · dsimp [Γ, Sum.elim, kTmp1, kInOut, haltList, tm, Function.update]
+        split_ifs with h₁ h₂ <;> first | rfl | (injection h₁ with h₁; injection h₁ with h₁; exact absurd h₁ (by decide)) | (injection h₂ with h₂; injection h₂ with h₂; exact absurd h₂ (by decide))
+      · dsimp [Γ, Sum.elim, kTmp1, kInOut, haltList, tm, Function.update]
+        split_ifs with h₁ h₂ h₃ <;> first | rfl | (injection h₁ with h₁; injection h₁ with h₁; exact absurd h₁ (by decide)) | (injection h₂ with h₂; injection h₂ with h₂; exact absurd h₂ (by decide)) | (injection h₃ with h₃; injection h₃ with h₃; exact absurd h₃ (by decide)))
+  -- Step 11: finish
+  have h11 : EvalsToInTime (TM2.step prog)
+      ⟨some (Sum.inr (Sum.inr .finish)), setB (setB (setB (setB initVar none) none) none) none,
+        (haltList tm ((BitstringEncoding.delimit l₁ ++ l₂).map (Equiv.refl Bool).invFun)).stk⟩
+      (some (haltList tm ((BitstringEncoding.delimit l₁ ++ l₂).map (Equiv.refl Bool).invFun))) 1 := by
+    apply evalsToInTime_step
+    rfl
+  have hall := evalsToInTime_trans' h1
+    (evalsToInTime_trans' h2
+      (evalsToInTime_trans' h3
+        (evalsToInTime_trans' h4
+          (evalsToInTime_trans' h5
+            (evalsToInTime_trans' h6
+              (evalsToInTime_trans' h7
+                (evalsToInTime_trans' h8
+                  (evalsToInTime_trans' h9
+                    (evalsToInTime_trans' h10 h11)))))))))
+  refine evalsToInTime_mono hall ?_
+  dsimp only [Γ, Sum.elim]
+  simp only [List.length_reverse, List.length_map, totalPoly, Polynomial.eval_add,
+    Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+  omega
 
-private lemma update_mkH4_3 (s0 s1 s2 s3 s3' : List Bool) :
-    Function.update (mkH4 s0 s1 s2 s3) 3 s3' = mkH4 s0 s1 s2 s3' := by
-  funext k; fin_cases k <;> rfl
+private lemma isPolyTime_prodMk {α β γ : Type}
+    [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
+    {g₁ : α → β} {g₂ : α → γ} (h₁ : IsPolyTime g₁) (h₂ : IsPolyTime g₂) :
+    IsPolyTime (fun a => (g₁ a, g₂ a)) := by
+  rcases h₁ with ⟨M₁⟩
+  rcases h₂ with ⟨M₂⟩
+  exact ⟨prodMkTM2 M₁ M₂⟩
 
-private theorem unary_const (c : ℕ) :
-    Nonempty (TM2ComputableInPolyTime unaryEnc unaryEnc (fun _ : ℕ => c)) := by
+/- ### 9. Boolean conjunction `(b₁, b₂) ↦ b₁ && b₂` in 1 step -/
+
+private lemma isPolyTime_boolAnd : IsPolyTime (fun p : Bool × Bool => p.1 && p.2) := by
+  let prog : Unit → TM2.Stmt (fun _ : Unit => Bool) Unit (Bool × Bool) := fun _ =>
+    .pop () (fun v _ => v)
+      (.pop () (fun v o => (o.getD false, v.2))
+        (.pop () (fun v _ => v)
+          (.pop () (fun v o => (v.1, o.getD false))
+            (.push () (fun v => v.1 && v.2)
+              (.load (fun _ => (false, false)) .halt)))))
   let tm : FinTM2 :=
     { K := Unit
       k₀ := ()
@@ -1367,1521 +1605,712 @@ private theorem unary_const (c : ℕ) :
       Γ := fun _ => Bool
       Λ := Unit
       main := ()
-      σ := Option Bool
-      initialState := none
-      m := fun _ =>
-        .pop () (fun _ o => o)
-          (.branch (fun v => v.isSome)
-            (.load (fun _ => none) (.goto fun _ => ()))
-            (.load (fun _ => none) (pushList () (List.replicate c true) .halt))) }
-  have hrun : ∀ n : ℕ,
-      EvalsToInTime tm.step
-        ⟨some (), none, fun _ => List.replicate n true⟩
-        (some ⟨none, none, fun _ => List.replicate c true⟩)
-        (n + 1) := by
-    intro n
-    induction n with
-    | zero =>
-        have hstep : tm.step ⟨some (), none, fun _ => []⟩ =
-            some ⟨none, none, fun _ => List.replicate c true⟩ := by
-          change some (TM2.stepAux (tm.m ()) _ _) = _
-          dsimp only [tm, TM2.stepAux]
-          simp only [List.head?_nil, List.tail_nil, Option.isSome_none, cond_false]
-          rw [stepAux_pushList]
-          simp only [TM2.stepAux]
-          congr 1; congr 1; funext k; cases k; simp
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ n ih =>
-        have hstep : tm.step ⟨some (), none, fun _ => true :: List.replicate n true⟩ =
-            some ⟨some (), none, fun _ => List.replicate n true⟩ := by
-          change some (TM2.stepAux (tm.m ()) _ _) = _
-          dsimp only [tm, TM2.stepAux]
-          simp only [List.head?_cons, List.tail_cons, Option.isSome_some, cond_true]
-          congr 1
-        exact evalsToInTime_step hstep ih
-  refine ⟨{
-    tm := tm
-    inputAlphabet := Equiv.refl Bool
-    outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 1
-    outputsFun := fun n => by
-      have hinit : initList tm (List.map (Equiv.refl Bool).invFun (unaryEnc n)) =
-          ⟨some (), none, fun _ => List.replicate n true⟩ := by
-        change initList tm (List.map id (List.replicate n true)) = _
-        rw [List.map_id]; rfl
-      have hhalt : haltList tm (List.map (Equiv.refl Bool).invFun (unaryEnc c)) =
-          ⟨none, none, fun _ => List.replicate c true⟩ := by
-        change haltList tm (List.map id (List.replicate c true)) = _
-        rw [List.map_id]; rfl
-      have h := hrun n
-      rw [← hinit, ← hhalt] at h
-      have hbound : n + 1 ≤ (Polynomial.X + Polynomial.C 1).eval (unaryEnc n).length := by
-        simp [unaryEnc]
-      exact evalsToInTime_mono h hbound }⟩
+      σ := Bool × Bool
+      initialState := (false, false)
+      m := prog }
+  refine ⟨{ tm := tm
+            inputAlphabet := Equiv.refl Bool
+            outputAlphabet := Equiv.refl Bool
+            time := 1
+            outputsFun := fun p => ?_ }⟩
+  rcases p with ⟨b₁, b₂⟩
+  have h1 : EvalsToInTime tm.step
+      (initList tm ((BitstringEncoding.bitEncode (b₁, b₂)).map (Equiv.refl Bool).invFun))
+      (some (haltList tm ((BitstringEncoding.bitEncode (b₁ && b₂)).map (Equiv.refl Bool).invFun))) 1 := by
+    apply evalsToInTime_step
+    change some (TM2.stepAux (prog ()) (false, false)
+      (initList tm ([true, b₁, false, b₂])).stk) = some (haltList tm [b₁ && b₂])
+    simp [prog, TM2.stepAux, initList, haltList, tm]
+    congr 1
+  exact evalsToInTime_mono h1 (by simp)
 
-private theorem unary_dup :
-    Nonempty (TM2ComputableInPolyTime unaryEnc (pairEnc unaryEnc unaryEnc) (fun n : ℕ => (n, n))) := by
-  let tm : FinTM2 :=
-    { K := Fin 3
-      k₀ := 0
-      k₁ := 2
-      Γ := fun _ => Bool
-      Λ := Fin 2
-      main := 0
-      σ := Option Bool
-      initialState := none
-      m := fun
-        | 0 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 1 (fun _ => true)
-                  (.push 2 (fun _ => true)
-                    (.load (fun _ => none) (.goto fun _ => 0))))
-                (.push 2 (fun _ => false)
-                  (.load (fun _ => none) (.goto fun _ => 1))))
-        | 1 =>
-            .pop 1 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 2 (fun _ => true)
-                  (.push 2 (fun _ => true)
-                    (.load (fun _ => none) (.goto fun _ => 1))))
-                (.load (fun _ => none) .halt)) }
-  have hp0 : ∀ (n m : ℕ),
-      EvalsToInTime tm.step
-        ⟨some 0, none, mkH3 (List.replicate n true) (List.replicate m true) (List.replicate m true)⟩
-        (some ⟨some 1, none,
-          mkH3 [] (List.replicate (n + m) true) (false :: List.replicate (n + m) true)⟩)
-        (n + 1) := by
-    intro n
-    induction n with
-    | zero =>
-        intro m
-        have hstep : tm.step
-            ⟨some 0, none, mkH3 [] (List.replicate m true) (List.replicate m true)⟩ =
-            some ⟨some 1, none,
-              mkH3 [] (List.replicate m true) (false :: List.replicate m true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH3_0, update_mkH3_2]
-          rfl
-        simp only [Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ n ih =>
-        intro m
-        have hstep : tm.step
-            ⟨some 0, none,
-              mkH3 (true :: List.replicate n true) (List.replicate m true) (List.replicate m true)⟩ =
-            some ⟨some 0, none,
-              mkH3 (List.replicate n true) (List.replicate (m + 1) true) (List.replicate (m + 1) true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH3_0, update_mkH3_1, update_mkH3_2,
-            List.replicate_succ]
-          rfl
-        have hrest := ih (m + 1)
-        have hadd : n + (m + 1) = n + 1 + m := by omega
-        rw [hadd] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hp1 : ∀ (k : ℕ) (acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 1, none, mkH3 [] (List.replicate k true) (delimit [] ++ acc)⟩
-        (some ⟨none, none, mkH3 [] [] (delimit (List.replicate k true) ++ acc)⟩)
-        (k + 1) := by
-    intro k
-    induction k with
-    | zero =>
-        intro acc
-        have hstep : tm.step ⟨some 1, none, mkH3 [] [] (delimit [] ++ acc)⟩ =
-            some ⟨none, none, mkH3 [] [] (delimit [] ++ acc)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH3_1]
-          rfl
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ k ih =>
-        intro acc
-        have hstep : tm.step
-            ⟨some 1, none, mkH3 [] (true :: List.replicate k true) (delimit [] ++ acc)⟩ =
-            some ⟨some 1, none, mkH3 [] (List.replicate k true) (true :: true :: delimit [] ++ acc)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH3_1, update_mkH3_2, List.cons_append]
-          rfl
-        have hpush : ∀ (m : ℕ) (s : List Bool),
-            EvalsToInTime tm.step
-              ⟨some 1, none, mkH3 [] (List.replicate m true) s⟩
-              (some ⟨none, none, mkH3 [] [] ((List.replicate m true).flatMap (fun b => [true, b]) ++ s)⟩)
-              (m + 1) := by
-          intro m
-          induction m with
-          | zero =>
-              intro s
-              have hs : tm.step ⟨some 1, none, mkH3 [] [] s⟩ = some ⟨none, none, mkH3 [] [] s⟩ := by
-                simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_nil,
-                  List.tail_nil, Option.isSome_none, cond_false, update_mkH3_1]
-                rfl
-              exact evalsToInTime_step hs (EvalsToInTime.refl _ _)
-          | succ m ihm =>
-              intro s
-              have hs : tm.step ⟨some 1, none, mkH3 [] (true :: List.replicate m true) s⟩ =
-                  some ⟨some 1, none, mkH3 [] (List.replicate m true) (true :: true :: s)⟩ := by
-                simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_cons,
-                  List.tail_cons, Option.isSome_some, cond_true, update_mkH3_1, update_mkH3_2]
-                rfl
-              have hr := ihm (true :: true :: s)
-              have heq : (List.replicate m true).flatMap (fun b => [true, b]) ++ true :: true :: s =
-                  (List.replicate (m + 1) true).flatMap (fun b => [true, b]) ++ s := by
-                clear hs hr ihm
-                induction m with
-                | zero => rfl
-                | succ m ih2 =>
-                    simp only [List.replicate_succ, List.flatMap_cons, List.cons_append,
-                      List.nil_append] at ih2 ⊢
-                    rw [ih2]
-              rw [heq] at hr
-              exact evalsToInTime_step hs hr
-        have h := hpush (k + 1) (delimit [] ++ acc)
-        have hdel : (List.replicate (k + 1) true).flatMap (fun b => [true, b]) ++ (delimit [] ++ acc) =
-            delimit (List.replicate (k + 1) true) ++ acc := by
-          rw [← List.append_assoc, ← delimit_append, List.append_nil]
-        rw [hdel] at h
-        exact h
-  refine ⟨{
-    tm := tm
-    inputAlphabet := Equiv.refl Bool
-    outputAlphabet := Equiv.refl Bool
-    time := Polynomial.C 2 * Polynomial.X + Polynomial.C 2
-    outputsFun := fun n => by
-      have hinit : initList tm (List.map (Equiv.refl Bool).invFun (unaryEnc n)) =
-          ⟨some 0, none, mkH3 (List.replicate n true) [] []⟩ := by
-        change initList tm (List.map id (List.replicate n true)) = _
-        rw [List.map_id]; unfold initList; congr 1; funext k; fin_cases k <;> rfl
-      have hhalt : haltList tm (List.map (Equiv.refl Bool).invFun (pairEnc unaryEnc unaryEnc (n, n))) =
-          ⟨none, none, mkH3 [] [] (delimit (List.replicate n true) ++ List.replicate n true)⟩ := by
-        change haltList tm (List.map id (delimit (List.replicate n true) ++ List.replicate n true)) = _
-        rw [List.map_id]; unfold haltList; congr 1; funext k; fin_cases k <;> rfl
-      have h1 := hp0 n 0
-      simp only [Nat.add_zero, List.replicate_zero] at h1
-      have h2 := hp1 n (List.replicate n true)
-      have hchain := h1.trans _ _ _ _ _ _ h2
-      rw [← hinit, ← hhalt] at hchain
-      have hbound : n + 1 + (n + 1) ≤
-          (Polynomial.C 2 * Polynomial.X + Polynomial.C 2).eval (unaryEnc n).length := by
-        simp [unaryEnc]; omega
-      exact evalsToInTime_mono hchain hbound }⟩
+/- ### 10. Fixed-polynomial length check `(y, w) ↦ decide (w.length ≤ p.eval y.length)` -/
 
-private theorem unary_swap :
-    Nonempty (TM2ComputableInPolyTime (pairEnc unaryEnc unaryEnc) (pairEnc unaryEnc unaryEnc)
-      (fun p : ℕ × ℕ => (p.2, p.1))) := by
-  let tm : FinTM2 :=
-    { K := Fin 3
-      k₀ := 0
-      k₁ := 2
-      Γ := fun _ => Bool
-      Λ := Fin 3
-      main := 0
-      σ := Option Bool
-      initialState := none
-      m := fun
-        | 0 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v == some true)
-                (.pop 0 (fun _ _ => none)
-                  (.push 1 (fun _ => true) (.goto fun _ => 0)))
-                (.load (fun _ => none) (.goto fun _ => 1)))
-        | 1 =>
-            .pop 1 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 2 (fun _ => true) (.load (fun _ => none) (.goto fun _ => 1)))
-                (.push 2 (fun _ => false) (.load (fun _ => none) (.goto fun _ => 2))))
-        | 2 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 2 (fun _ => true)
-                  (.push 2 (fun _ => true)
-                    (.load (fun _ => none) (.goto fun _ => 2))))
-                (.load (fun _ => none) .halt)) }
-  have hp0 : ∀ (a m : ℕ) (rest : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 0, none, mkH3 (delimit (List.replicate a true) ++ rest) (List.replicate m true) []⟩
-        (some ⟨some 1, none, mkH3 rest (List.replicate (a + m) true) []⟩)
-        (a + 1) := by
-    intro a
-    induction a with
-    | zero =>
-        intro m rest
-        have hstep : tm.step
-            ⟨some 0, none, mkH3 (delimit [] ++ rest) (List.replicate m true) []⟩ =
-            some ⟨some 1, none, mkH3 rest (List.replicate m true) []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, delimit, List.cons_append,
-            List.nil_append, mkH3, List.head?_cons, List.tail_cons, 
-            update_mkH3_0]
-          rfl
-        simp only [Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ a ih =>
-        intro m rest
-        have hstep : tm.step
-            ⟨some 0, none,
-              mkH3 (delimit (true :: List.replicate a true) ++ rest) (List.replicate m true) []⟩ =
-            some ⟨some 0, none,
-              mkH3 (delimit (List.replicate a true) ++ rest) (List.replicate (m + 1) true) []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, delimit, List.cons_append, mkH3,
-            List.head?_cons, List.tail_cons, beq_self_eq_true, cond_true, update_mkH3_0,
-            update_mkH3_1, List.replicate_succ]
-          rfl
-        have hrest := ih (m + 1) rest
-        have hadd : a + (m + 1) = a + 1 + m := by omega
-        rw [hadd] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hp1 : ∀ (a m : ℕ) (s0 : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 1, none, mkH3 s0 (List.replicate a true) (List.replicate m true)⟩
-        (some ⟨some 2, none, mkH3 s0 [] (false :: List.replicate (a + m) true)⟩)
-        (a + 1) := by
-    intro a
-    induction a with
-    | zero =>
-        intro m s0
-        have hstep : tm.step ⟨some 1, none, mkH3 s0 [] (List.replicate m true)⟩ =
-            some ⟨some 2, none, mkH3 s0 [] (false :: List.replicate m true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH3_1, update_mkH3_2]
-          rfl
-        simp only [Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ a ih =>
-        intro m s0
-        have hstep : tm.step
-            ⟨some 1, none, mkH3 s0 (true :: List.replicate a true) (List.replicate m true)⟩ =
-            some ⟨some 1, none, mkH3 s0 (List.replicate a true) (List.replicate (m + 1) true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH3_1, update_mkH3_2, List.replicate_succ]
-          rfl
-        have hrest := ih (m + 1) s0
-        have hadd : a + (m + 1) = a + 1 + m := by omega
-        rw [hadd] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hp2 : ∀ (b : ℕ) (s : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 2, none, mkH3 (List.replicate b true) [] s⟩
-        (some ⟨none, none, mkH3 [] [] ((List.replicate b true).flatMap (fun x => [true, x]) ++ s)⟩)
-        (b + 1) := by
-    intro b
-    induction b with
-    | zero =>
-        intro s
-        have hstep : tm.step ⟨some 2, none, mkH3 [] [] s⟩ = some ⟨none, none, mkH3 [] [] s⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH3_0]
-          rfl
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ b ih =>
-        intro s
-        have hstep : tm.step ⟨some 2, none, mkH3 (true :: List.replicate b true) [] s⟩ =
-            some ⟨some 2, none, mkH3 (List.replicate b true) [] (true :: true :: s)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH3_0, update_mkH3_2]
-          rfl
-        have hrest := ih (true :: true :: s)
-        have heq : (List.replicate b true).flatMap (fun x => [true, x]) ++ true :: true :: s =
-            (List.replicate (b + 1) true).flatMap (fun x => [true, x]) ++ s := by
-          clear hstep hrest ih
-          induction b with
-          | zero => rfl
-          | succ b ih2 =>
-              simp only [List.replicate_succ, List.flatMap_cons, List.cons_append,
-                List.nil_append] at ih2 ⊢
-              rw [ih2]
-        rw [heq] at hrest
-        exact evalsToInTime_step hstep hrest
-  refine ⟨{
-    tm := tm
-    inputAlphabet := Equiv.refl Bool
-    outputAlphabet := Equiv.refl Bool
-    time := Polynomial.C 2 * Polynomial.X + Polynomial.C 3
-    outputsFun := fun p => by
-      rcases p with ⟨a, b⟩
-      have hinit : initList tm (List.map (Equiv.refl Bool).invFun (pairEnc unaryEnc unaryEnc (a, b))) =
-          ⟨some 0, none, mkH3 (delimit (List.replicate a true) ++ List.replicate b true) [] []⟩ := by
-        change initList tm (List.map id _) = _
-        rw [List.map_id]; unfold initList; congr 1; funext k; fin_cases k <;> rfl
-      have hhalt : haltList tm (List.map (Equiv.refl Bool).invFun (pairEnc unaryEnc unaryEnc (b, a))) =
-          ⟨none, none, mkH3 [] [] (delimit (List.replicate b true) ++ List.replicate a true)⟩ := by
-        change haltList tm (List.map id _) = _
-        rw [List.map_id]; unfold haltList; congr 1; funext k; fin_cases k <;> rfl
-      have h1 := hp0 a 0 (List.replicate b true)
-      have h2 := hp1 a 0 (List.replicate b true)
-      simp only [Nat.add_zero, List.replicate_zero] at h1 h2
-      have h3 := hp2 b (false :: List.replicate a true)
-      have hdel : (List.replicate b true).flatMap (fun x => [true, x]) ++ (false :: List.replicate a true) =
-          delimit (List.replicate b true) ++ List.replicate a true := by
-        change _ ++ (delimit [] ++ List.replicate a true) = _
-        rw [← List.append_assoc, ← delimit_append, List.append_nil]
-      rw [hdel] at h3
-      have hchain := (h1.trans _ _ _ _ _ _ h2).trans _ _ _ _ _ _ h3
-      rw [← hinit, ← hhalt] at hchain
-      have hlen : (pairEnc unaryEnc unaryEnc (a, b)).length = 2 * a + 1 + b := by
-        simp [pairEnc, unaryEnc, length_delimit]
-      have hbound : b + 1 + (a + 1 + (a + 1)) ≤
-          (Polynomial.C 2 * Polynomial.X + Polynomial.C 3).eval
-            (pairEnc unaryEnc unaryEnc (a, b)).length := by
-        rw [hlen]; simp; omega
-      exact evalsToInTime_mono hchain hbound }⟩
+private def pushN {K Λ σ : Type} (k : K) :
+    ℕ → TM2.Stmt (fun _ : K => Bool) Λ σ → TM2.Stmt (fun _ : K => Bool) Λ σ
+  | 0, q => q
+  | c + 1, q => .push k (fun _ => true) (pushN k c q)
 
-private theorem unary_add_pair :
-    Nonempty (TM2ComputableInPolyTime (pairEnc unaryEnc unaryEnc) unaryEnc
-      (fun p : ℕ × ℕ => p.1 + p.2)) := by
-  let tm : FinTM2 :=
-    { K := Fin 2
-      k₀ := 0
-      k₁ := 1
-      Γ := fun _ => Bool
-      Λ := Fin 2
-      main := 0
-      σ := Option Bool
-      initialState := none
-      m := fun
-        | 0 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v == some true)
-                (.pop 0 (fun _ _ => none)
-                  (.push 1 (fun _ => true) (.goto fun _ => 0)))
-                (.load (fun _ => none) (.goto fun _ => 1)))
-        | 1 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 1 (fun _ => true) (.load (fun _ => none) (.goto fun _ => 1)))
-                (.load (fun _ => none) .halt)) }
-  have hp0 : ∀ (a m : ℕ) (rest : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 0, none, mkH2 (delimit (List.replicate a true) ++ rest) (List.replicate m true)⟩
-        (some ⟨some 1, none, mkH2 rest (List.replicate (a + m) true)⟩)
-        (a + 1) := by
-    intro a
-    induction a with
-    | zero =>
-        intro m rest
-        have hstep : tm.step ⟨some 0, none, mkH2 (delimit [] ++ rest) (List.replicate m true)⟩ =
-            some ⟨some 1, none, mkH2 rest (List.replicate m true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, delimit, List.cons_append,
-            List.nil_append, mkH2, List.head?_cons, List.tail_cons, 
-            update_mkH2_0]
-          rfl
-        simp only [Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ a ih =>
-        intro m rest
-        have hstep : tm.step
-            ⟨some 0, none, mkH2 (delimit (true :: List.replicate a true) ++ rest) (List.replicate m true)⟩ =
-            some ⟨some 0, none,
-              mkH2 (delimit (List.replicate a true) ++ rest) (List.replicate (m + 1) true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, delimit, List.cons_append, mkH2,
-            List.head?_cons, List.tail_cons, beq_self_eq_true, cond_true, update_mkH2_0,
-            update_mkH2_1, List.replicate_succ]
-          rfl
-        have hrest := ih (m + 1) rest
-        have hadd : a + (m + 1) = a + 1 + m := by omega
-        rw [hadd] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hp1 : ∀ (b m : ℕ),
-      EvalsToInTime tm.step
-        ⟨some 1, none, mkH2 (List.replicate b true) (List.replicate m true)⟩
-        (some ⟨none, none, mkH2 [] (List.replicate (b + m) true)⟩)
-        (b + 1) := by
-    intro b
-    induction b with
-    | zero =>
-        intro m
-        have hstep : tm.step ⟨some 1, none, mkH2 [] (List.replicate m true)⟩ =
-            some ⟨none, none, mkH2 [] (List.replicate m true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH2_0]
-          rfl
-        simp only [Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ b ih =>
-        intro m
-        have hstep : tm.step
-            ⟨some 1, none, mkH2 (true :: List.replicate b true) (List.replicate m true)⟩ =
-            some ⟨some 1, none, mkH2 (List.replicate b true) (List.replicate (m + 1) true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH2_0, update_mkH2_1, List.replicate_succ]
-          rfl
-        have hrest := ih (m + 1)
-        have hadd : b + (m + 1) = b + 1 + m := by omega
-        rw [hadd] at hrest
-        exact evalsToInTime_step hstep hrest
-  refine ⟨{
-    tm := tm
-    inputAlphabet := Equiv.refl Bool
-    outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 2
-    outputsFun := fun p => by
-      rcases p with ⟨a, b⟩
-      have hinit : initList tm (List.map (Equiv.refl Bool).invFun (pairEnc unaryEnc unaryEnc (a, b))) =
-          ⟨some 0, none, mkH2 (delimit (List.replicate a true) ++ List.replicate b true) []⟩ := by
-        change initList tm (List.map id _) = _
-        rw [List.map_id]; unfold initList; congr 1; funext k; fin_cases k <;> rfl
-      have hhalt : haltList tm (List.map (Equiv.refl Bool).invFun (unaryEnc (a + b))) =
-          ⟨none, none, mkH2 [] (List.replicate (a + b) true)⟩ := by
-        change haltList tm (List.map id _) = _
-        rw [List.map_id]; unfold haltList; congr 1; funext k; fin_cases k <;> rfl
-      have h1 := hp0 a 0 (List.replicate b true)
-      simp only [Nat.add_zero, List.replicate_zero] at h1
-      have h2 := hp1 b a
-      rw [Nat.add_comm b a] at h2
-      have hchain := h1.trans _ _ _ _ _ _ h2
-      rw [← hinit, ← hhalt] at hchain
-      have hlen : (pairEnc unaryEnc unaryEnc (a, b)).length = 2 * a + 1 + b := by
-        simp [pairEnc, unaryEnc, length_delimit]
-      have hbound : b + 1 + (a + 1) ≤
-          (Polynomial.X + Polynomial.C 2).eval (pairEnc unaryEnc unaryEnc (a, b)).length := by
-        rw [hlen]; simp; omega
-      exact evalsToInTime_mono hchain hbound }⟩
+private lemma stepAux_pushN {K Λ σ : Type} [DecidableEq K] (k : K) (c : ℕ)
+    (q : TM2.Stmt (fun _ : K => Bool) Λ σ) (v : σ) (S : K → List Bool) :
+    TM2.stepAux (pushN k c q) v S =
+      TM2.stepAux q v (Function.update S k (List.replicate c true ++ S k)) := by
+  induction c generalizing S with
+  | zero =>
+    simp [pushN]
+  | succ c ih =>
+    simp only [pushN, TM2.stepAux]
+    rw [ih (Function.update S k (true :: S k)), Function.update_idem]
+    congr 1
+    funext k'
+    by_cases hk : k' = k
+    · subst hk
+      simp only [Function.update_self]
+      calc List.replicate c true ++ true :: S k'
+          = (List.replicate c true ++ [true]) ++ S k' := by simp [List.append_assoc]
+        _ = List.replicate (c + 1) true ++ S k' := by rw [List.replicate_succ']
+        _ = true :: (List.replicate c true ++ S k') := by rw [List.replicate_succ, List.cons_append]
+    · simp [Function.update_of_ne hk]
 
-private theorem unary_mul_pair :
-    Nonempty (TM2ComputableInPolyTime (pairEnc unaryEnc unaryEnc) unaryEnc
-      (fun p : ℕ × ℕ => p.1 * p.2)) := by
-  let tm : FinTM2 :=
-    { K := Fin 4
-      k₀ := 0
-      k₁ := 3
-      Γ := fun _ => Bool
-      Λ := Fin 5
-      main := 0
-      σ := Option Bool
-      initialState := none
-      m := fun
-        | 0 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v == some true)
-                (.pop 0 (fun _ _ => none)
-                  (.push 1 (fun _ => true) (.goto fun _ => 0)))
-                (.load (fun _ => none) (.goto fun _ => 1)))
-        | 1 =>
-            .pop 1 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.load (fun _ => none) (.goto fun _ => 2))
-                (.load (fun _ => none) (.goto fun _ => 4)))
-        | 2 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 2 (fun _ => true)
-                  (.push 3 (fun _ => true)
-                    (.load (fun _ => none) (.goto fun _ => 2))))
-                (.load (fun _ => none) (.goto fun _ => 3)))
-        | 3 =>
-            .pop 2 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 0 (fun _ => true) (.load (fun _ => none) (.goto fun _ => 3)))
-                (.load (fun _ => none) (.goto fun _ => 1)))
-        | 4 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.load (fun _ => none) (.goto fun _ => 4))
-                (.load (fun _ => none) .halt)) }
-  have hp0 : ∀ (a m : ℕ) (rest : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 0, none, mkH4 (delimit (List.replicate a true) ++ rest) (List.replicate m true) [] []⟩
-        (some ⟨some 1, none, mkH4 rest (List.replicate (a + m) true) [] []⟩)
-        (a + 1) := by
-    intro a
-    induction a with
-    | zero =>
-        intro m rest
-        have hstep : tm.step
-            ⟨some 0, none, mkH4 (delimit [] ++ rest) (List.replicate m true) [] []⟩ =
-            some ⟨some 1, none, mkH4 rest (List.replicate m true) [] []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, delimit, List.cons_append,
-            List.nil_append, mkH4, List.head?_cons, List.tail_cons, 
-            update_mkH4_0]
-          rfl
-        simp only [Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ a ih =>
-        intro m rest
-        have hstep : tm.step
-            ⟨some 0, none,
-              mkH4 (delimit (true :: List.replicate a true) ++ rest) (List.replicate m true) [] []⟩ =
-            some ⟨some 0, none,
-              mkH4 (delimit (List.replicate a true) ++ rest) (List.replicate (m + 1) true) [] []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, delimit, List.cons_append, mkH4,
-            List.head?_cons, List.tail_cons, beq_self_eq_true, cond_true, update_mkH4_0,
-            update_mkH4_1, List.replicate_succ]
-          rfl
-        have hrest := ih (m + 1) rest
-        have hadd : a + (m + 1) = a + 1 + m := by omega
-        rw [hadd] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hcopyB : ∀ (b c acc : ℕ) (s1 : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 2, none, mkH4 (List.replicate b true) s1 (List.replicate c true) (List.replicate acc true)⟩
-        (some ⟨some 3, none, mkH4 [] s1 (List.replicate (b + c) true) (List.replicate (b + acc) true)⟩)
-        (b + 1) := by
-    intro b
-    induction b with
-    | zero =>
-        intro c acc s1
-        have hstep : tm.step
-            ⟨some 2, none, mkH4 [] s1 (List.replicate c true) (List.replicate acc true)⟩ =
-            some ⟨some 3, none, mkH4 [] s1 (List.replicate c true) (List.replicate acc true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH4, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH4_0]
-          rfl
-        simp only [Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ b ih =>
-        intro c acc s1
-        have hstep : tm.step
-            ⟨some 2, none,
-              mkH4 (true :: List.replicate b true) s1 (List.replicate c true) (List.replicate acc true)⟩ =
-            some ⟨some 2, none,
-              mkH4 (List.replicate b true) s1 (List.replicate (c + 1) true) (List.replicate (acc + 1) true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH4, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH4_0, update_mkH4_2, update_mkH4_3,
-            List.replicate_succ]
-          rfl
-        have hrest := ih (c + 1) (acc + 1) s1
-        have h1 : b + (c + 1) = b + 1 + c := by omega
-        have h2 : b + (acc + 1) = b + 1 + acc := by omega
-        rw [h1, h2] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hrestoreB : ∀ (b c : ℕ) (s1 s3 : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 3, none, mkH4 (List.replicate c true) s1 (List.replicate b true) s3⟩
-        (some ⟨some 1, none, mkH4 (List.replicate (b + c) true) s1 [] s3⟩)
-        (b + 1) := by
-    intro b
-    induction b with
-    | zero =>
-        intro c s1 s3
-        have hstep : tm.step ⟨some 3, none, mkH4 (List.replicate c true) s1 [] s3⟩ =
-            some ⟨some 1, none, mkH4 (List.replicate c true) s1 [] s3⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH4, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH4_2]
-          rfl
-        simp only [Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ b ih =>
-        intro c s1 s3
-        have hstep : tm.step
-            ⟨some 3, none, mkH4 (List.replicate c true) s1 (true :: List.replicate b true) s3⟩ =
-            some ⟨some 3, none, mkH4 (List.replicate (c + 1) true) s1 (List.replicate b true) s3⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH4, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH4_2, update_mkH4_0, List.replicate_succ]
-          rfl
-        have hrest := ih (c + 1) s1 s3
-        have h1 : b + (c + 1) = b + 1 + c := by omega
-        rw [h1] at hrest
-        exact evalsToInTime_step hstep hrest
-  have houter : ∀ (a b acc : ℕ),
-      EvalsToInTime tm.step
-        ⟨some 1, none, mkH4 (List.replicate b true) (List.replicate a true) [] (List.replicate acc true)⟩
-        (some ⟨some 4, none, mkH4 (List.replicate b true) [] [] (List.replicate (a * b + acc) true)⟩)
-        (a * (2 * b + 3) + 1) := by
-    intro a
-    induction a with
-    | zero =>
-        intro b acc
-        have hstep : tm.step
-            ⟨some 1, none, mkH4 (List.replicate b true) [] [] (List.replicate acc true)⟩ =
-            some ⟨some 4, none, mkH4 (List.replicate b true) [] [] (List.replicate acc true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH4, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH4_1]
-          rfl
-        simp only [Nat.zero_add, Nat.zero_mul]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ a ih =>
-        intro b acc
-        have hstep : tm.step
-            ⟨some 1, none,
-              mkH4 (List.replicate b true) (true :: List.replicate a true) [] (List.replicate acc true)⟩ =
-            some ⟨some 2, none,
-              mkH4 (List.replicate b true) (List.replicate a true) [] (List.replicate acc true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH4, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH4_1]
-          rfl
-        have h1 := hcopyB b 0 acc (List.replicate a true)
-        simp only [Nat.add_zero, List.replicate_zero] at h1
-        have h2 := hrestoreB b 0 (List.replicate a true) (List.replicate (b + acc) true)
-        simp only [Nat.add_zero, List.replicate_zero] at h2
-        have h3 := ih b (b + acc)
-        have hmul : a * b + (b + acc) = (a + 1) * b + acc := by ring
-        rw [hmul] at h3
-        have hchain := evalsToInTime_step hstep ((h1.trans _ _ _ _ _ _ h2).trans _ _ _ _ _ _ h3)
-        have hbound : a * (2 * b + 3) + 1 + (b + 1 + (b + 1)) + 1 ≤ (a + 1) * (2 * b + 3) + 1 := by
-          ring_nf; omega
-        exact evalsToInTime_mono hchain hbound
-  have hdrain : ∀ (b : ℕ) (s3 : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 4, none, mkH4 (List.replicate b true) [] [] s3⟩
-        (some ⟨none, none, mkH4 [] [] [] s3⟩)
-        (b + 1) := by
-    intro b
-    induction b with
-    | zero =>
-        intro s3
-        have hstep : tm.step ⟨some 4, none, mkH4 [] [] [] s3⟩ =
-            some ⟨none, none, mkH4 [] [] [] s3⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH4, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH4_0]
-          rfl
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ b ih =>
-        intro s3
-        have hstep : tm.step ⟨some 4, none, mkH4 (true :: List.replicate b true) [] [] s3⟩ =
-            some ⟨some 4, none, mkH4 (List.replicate b true) [] [] s3⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH4, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH4_0]
-          rfl
-        exact evalsToInTime_step hstep (ih s3)
-  refine ⟨{
-    tm := tm
-    inputAlphabet := Equiv.refl Bool
-    outputAlphabet := Equiv.refl Bool
-    time := Polynomial.C 2 * Polynomial.X ^ 2 + Polynomial.C 5 * Polynomial.X + Polynomial.C 3
-    outputsFun := fun p => by
-      rcases p with ⟨a, b⟩
-      have hinit : initList tm (List.map (Equiv.refl Bool).invFun (pairEnc unaryEnc unaryEnc (a, b))) =
-          ⟨some 0, none, mkH4 (delimit (List.replicate a true) ++ List.replicate b true) [] [] []⟩ := by
-        change initList tm (List.map id _) = _
-        rw [List.map_id]; unfold initList; congr 1; funext k; fin_cases k <;> rfl
-      have hhalt : haltList tm (List.map (Equiv.refl Bool).invFun (unaryEnc (a * b))) =
-          ⟨none, none, mkH4 [] [] [] (List.replicate (a * b) true)⟩ := by
-        change haltList tm (List.map id _) = _
-        rw [List.map_id]; unfold haltList; congr 1; funext k; fin_cases k <;> rfl
-      have h1 := hp0 a 0 (List.replicate b true)
-      have h2 := houter a b 0
-      simp only [Nat.add_zero, List.replicate_zero] at h1 h2
-      have h3 := hdrain b (List.replicate (a * b) true)
-      have hchain := (h1.trans _ _ _ _ _ _ h2).trans _ _ _ _ _ _ h3
-      rw [← hinit, ← hhalt] at hchain
-      let n := (pairEnc unaryEnc unaryEnc (a, b)).length
-      have hn : n = 2 * a + 1 + b := by simp [n, pairEnc, unaryEnc, length_delimit]
-      have ha : a ≤ n := by omega
-      have hb : b ≤ n := by omega
-      have hab : a * b ≤ n * n := Nat.mul_le_mul ha hb
-      have hbound : b + 1 + (a * (2 * b + 3) + 1 + (a + 1)) ≤
-          (Polynomial.C 2 * Polynomial.X ^ 2 + Polynomial.C 5 * Polynomial.X + Polynomial.C 3).eval n := by
-        simp only [Polynomial.eval_add, Polynomial.eval_mul, 
-          Polynomial.eval_C, Polynomial.eval_X, sq]
-        have hstep1 : a * (2 * b + 3) = 2 * (a * b) + 3 * a := by ring
-        omega
-      exact evalsToInTime_mono hchain hbound }⟩
+private def hornerVal (p : Polynomial ℕ) (n : ℕ) : ℕ → ℕ
+  | 0 => p.coeff p.natDegree
+  | k + 1 => hornerVal p n k * n + p.coeff (p.natDegree - (k + 1))
 
-private theorem unary_comb {f g : ℕ → ℕ} {op : ℕ × ℕ → ℕ}
-    (hf : Nonempty (TM2ComputableInPolyTime unaryEnc unaryEnc f))
-    (hg : Nonempty (TM2ComputableInPolyTime unaryEnc unaryEnc g))
-    (hop : Nonempty (TM2ComputableInPolyTime (pairEnc unaryEnc unaryEnc) unaryEnc op)) :
-    Nonempty (TM2ComputableInPolyTime unaryEnc unaryEnc (fun n => op (f n, g n))) := by
-  have h1 := tm2_comp_nonempty unary_dup (tm2_mapSnd_nonempty (eα := unaryEnc) hf)
-  have h2 := tm2_comp_nonempty h1 unary_swap
-  have h3 := tm2_comp_nonempty h2 (tm2_mapSnd_nonempty (eα := unaryEnc) hg)
-  have h4 := tm2_comp_nonempty h3 hop
-  exact h4
-
-private theorem unary_pow (k : ℕ) :
-    Nonempty (TM2ComputableInPolyTime unaryEnc unaryEnc (fun n : ℕ => n ^ k)) := by
+private lemma hornerVal_eq_sum (p : Polynomial ℕ) (n : ℕ) :
+    ∀ k ≤ p.natDegree,
+      hornerVal p n k =
+        ∑ i ∈ Finset.range (k + 1), p.coeff (p.natDegree - k + i) * n ^ i := by
+  intro k
   induction k with
-  | zero => simpa using unary_const 1
+  | zero =>
+    intro _
+    simp [hornerVal]
   | succ k ih =>
-      have hid : Nonempty (TM2ComputableInPolyTime unaryEnc unaryEnc (fun n : ℕ => n)) :=
-        ⟨idComputableInPolyTime unaryEnc⟩
-      have h := unary_comb ih hid unary_mul_pair
-      simpa [pow_succ] using h
+    intro hk
+    rw [hornerVal, ih (by omega), Finset.sum_mul]
+    conv_rhs => rw [Finset.sum_range_succ']
+    simp only [Nat.add_zero, pow_zero, mul_one]
+    have hsum : (∑ i ∈ Finset.range (k + 1), p.coeff (p.natDegree - k + i) * n ^ i * n) =
+        ∑ i ∈ Finset.range (k + 1), p.coeff (p.natDegree - (k + 1) + (i + 1)) * n ^ (i + 1) := by
+      refine Finset.sum_congr rfl fun i hi => ?_
+      have hi' : i < k + 1 := Finset.mem_range.mp hi
+      rw [show p.natDegree - (k + 1) + (i + 1) = p.natDegree - k + i by omega, pow_succ]
+      ring
+    rw [hsum]
 
-private theorem unary_eval_poly (p : Polynomial ℕ) :
-    Nonempty (TM2ComputableInPolyTime unaryEnc unaryEnc (fun n : ℕ => p.eval n)) := by
-  induction p using Polynomial.induction_on' with
-  | add f g ihf ihg =>
-      simpa only [Polynomial.eval_add] using unary_comb ihf ihg unary_add_pair
-  | monomial k c =>
-      simpa only [Polynomial.eval_monomial] using
-        unary_comb (unary_const c) (unary_pow k) unary_mul_pair
+private lemma hornerVal_natDegree (p : Polynomial ℕ) (n : ℕ) :
+    hornerVal p n p.natDegree = p.eval n := by
+  rw [hornerVal_eq_sum p n p.natDegree le_rfl, Nat.sub_self]
+  simp only [Nat.zero_add]
+  rw [Polynomial.eval_eq_sum_range]
 
-end UnaryPoly
+private lemma hornerVal_le_eval_succ (p : Polynomial ℕ) (n : ℕ) {k : ℕ} (hk : k ≤ p.natDegree) :
+    hornerVal p n k ≤ p.eval (n + 1) := by
+  rw [hornerVal_eq_sum p n k hk, Polynomial.eval_eq_sum_range]
+  have h1 : (∑ i ∈ Finset.range (k + 1), p.coeff (p.natDegree - k + i) * n ^ i) ≤
+      ∑ i ∈ Finset.range (k + 1), p.coeff (p.natDegree - k + i) * (n + 1) ^ (p.natDegree - k + i) := by
+    refine Finset.sum_le_sum fun i _ => Nat.mul_le_mul_left _ ?_
+    calc n ^ i ≤ (n + 1) ^ i := Nat.pow_le_pow_left (Nat.le_succ n) i
+      _ ≤ (n + 1) ^ (p.natDegree - k + i) :=
+          Nat.pow_le_pow_right (Nat.succ_pos n) (Nat.le_add_left i _)
+  refine h1.trans ?_
+  have h2 : (∑ i ∈ Finset.range (k + 1),
+        p.coeff (p.natDegree - k + i) * (n + 1) ^ (p.natDegree - k + i)) =
+      ∑ j ∈ Finset.Ico (p.natDegree - k) (p.natDegree + 1), p.coeff j * (n + 1) ^ j := by
+    refine Finset.sum_nbij (fun i => p.natDegree - k + i) ?_ ?_ ?_ ?_
+    · intro i hi
+      rw [Finset.mem_range] at hi
+      rw [Finset.mem_Ico]; omega
+    · intro i₁ _ i₂ _ h; dsimp only at h; omega
+    · intro j hj
+      simp only [Finset.coe_Ico, Set.mem_Ico, Set.mem_image, Finset.coe_range, Set.mem_Iio] at hj ⊢
+      exact ⟨j - (p.natDegree - k), by omega, by omega⟩
+    · intro _ _; rfl
+  rw [h2]
+  exact Finset.sum_le_sum_of_subset (fun j hj => by
+    have := Finset.mem_Ico.mp hj
+    exact Finset.mem_range.mpr this.2)
 
-section GenericCombinators
+private inductive LenΛ (d : ℕ)
+  | readY
+  | readW
+  | addCoeff (idx : Fin (d + 1))
+  | mulOuter (j : Fin d)
+  | mulInner (j : Fin d)
+  | mulRestore (j : Fin d)
+  | moveProd (j : Fin d)
+  | cmp
+  | clearAcc (res : Bool)
+  | clearW (res : Bool)
+  | clearY (res : Bool)
+  | emit (res : Bool)
+  deriving DecidableEq
 
-private lemma bitEncode_listBool_append (u v : List Bool) :
-    bitEncode (u ++ v) = bitEncode u ++ bitEncode v := by
-  induction u with
-  | nil => rfl
-  | cons b t ih =>
-      simp only [List.cons_append, bitEncode_listBool_cons, ih]
+private noncomputable instance (d : ℕ) : Fintype (LenΛ d) := by
+  let f : LenΛ d →
+      Sum (Fin 3) (Sum (Fin (d + 1)) (Sum (Fin d × Fin 4) (Bool × Fin 4)))
+    | .readY => .inl 0
+    | .readW => .inl 1
+    | .cmp => .inl 2
+    | .addCoeff i => .inr (.inl i)
+    | .mulOuter j => .inr (.inr (.inl (j, 0)))
+    | .mulInner j => .inr (.inr (.inl (j, 1)))
+    | .mulRestore j => .inr (.inr (.inl (j, 2)))
+    | .moveProd j => .inr (.inr (.inl (j, 3)))
+    | .clearAcc b => .inr (.inr (.inr (b, 0)))
+    | .clearW b => .inr (.inr (.inr (b, 1)))
+    | .clearY b => .inr (.inr (.inr (b, 2)))
+    | .emit b => .inr (.inr (.inr (b, 3)))
+  have hinj : Function.Injective f := by
+    intro a b h
+    cases a <;> cases b <;> simp [f] at h <;> subst_vars <;> rfl
+  exact Fintype.ofInjective f hinj
 
-private lemma flatMap_delimit_reverse_cons (b : Bool) (t s : List Bool) :
-    ((t.reverse.flatMap fun x => [true, x]) ++ (true :: b :: s)) =
-      (((b :: t).reverse.flatMap fun x => [true, x]) ++ s) := by
-  simp [List.reverse_cons, List.flatMap_append, List.append_assoc]
-
-private lemma flatMap_delimit_append_false (u s : List Bool) :
-    ((u.flatMap fun x => [true, x]) ++ (false :: s)) = delimit u ++ s := by
-  change (u.flatMap fun x => [true, x]) ++ (delimit [] ++ s) = delimit u ++ s
-  rw [← List.append_assoc, ← delimit_append, List.append_nil]
-
-/-- Generic duplication: `a ↦ (a, a)` under any `Bool` encoding `eα`. -/
-private theorem tm2_dup {α : Type} {eα : α → List Bool} :
-    Nonempty (TM2ComputableInPolyTime eα (pairEnc eα eα) (fun a => (a, a))) := by
-  let tm : FinTM2 :=
-    { K := Fin 3
-      k₀ := 0
-      k₁ := 0
-      Γ := fun _ => Bool
-      Λ := Fin 3
-      main := 0
-      σ := Option Bool
-      initialState := none
-      m := fun
-        | 0 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 1 (fun v => v.getD false)
-                  (.push 2 (fun v => v.getD false)
-                    (.load (fun _ => none) (.goto fun _ => 0))))
-                (.load (fun _ => none) (.goto fun _ => 1)))
-        | 1 =>
-            .pop 2 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 0 (fun v => v.getD false)
-                  (.load (fun _ => none) (.goto fun _ => 1)))
-                (.push 0 (fun _ => false)
-                  (.load (fun _ => none) (.goto fun _ => 2))))
-        | 2 =>
-            .pop 1 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 0 (fun v => v.getD false)
-                  (.push 0 (fun _ => true)
-                    (.load (fun _ => none) (.goto fun _ => 2))))
-                (.load (fun _ => none) .halt)) }
-  have hp0 : ∀ (u acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 0, none, mkH3 u acc acc⟩
-        (some ⟨some 1, none, mkH3 [] (u.reverse ++ acc) (u.reverse ++ acc)⟩)
-        (u.length + 1) := by
-    intro u
-    induction u with
-    | nil =>
-        intro acc
-        have hstep : tm.step ⟨some 0, none, mkH3 [] acc acc⟩ =
-            some ⟨some 1, none, mkH3 [] acc acc⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH3_0]
-          rfl
-        simp only [List.length_nil, List.reverse_nil, List.nil_append, List.flatMap_nil, Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons b t ih =>
-        intro acc
-        have hstep : tm.step ⟨some 0, none, mkH3 (b :: t) acc acc⟩ =
-            some ⟨some 0, none, mkH3 t (b :: acc) (b :: acc)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, Option.getD_some, update_mkH3_0, update_mkH3_1,
-            update_mkH3_2]
-          rfl
-        have hrest := ih (b :: acc)
-        simp only [List.reverse_cons, List.append_assoc, List.singleton_append] at hrest ⊢
-        exact evalsToInTime_step hstep hrest
-  have hp1 : ∀ (r s0 s1 : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 1, none, mkH3 s0 s1 r⟩
-        (some ⟨some 2, none, mkH3 (false :: (r.reverse ++ s0)) s1 []⟩)
-        (r.length + 1) := by
-    intro r
-    induction r with
-    | nil =>
-        intro s0 s1
-        have hstep : tm.step ⟨some 1, none, mkH3 s0 s1 []⟩ =
-            some ⟨some 2, none, mkH3 (false :: s0) s1 []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH3_2, update_mkH3_0]
-          rfl
-        simp only [List.length_nil, List.reverse_nil, List.nil_append, List.flatMap_nil, Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons b t ih =>
-        intro s0 s1
-        have hstep : tm.step ⟨some 1, none, mkH3 s0 s1 (b :: t)⟩ =
-            some ⟨some 1, none, mkH3 (b :: s0) s1 t⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, Option.getD_some, update_mkH3_2, update_mkH3_0]
-          rfl
-        have hrest := ih (b :: s0) s1
-        simp only [List.reverse_cons, List.append_assoc, List.singleton_append] at hrest ⊢
-        exact evalsToInTime_step hstep hrest
-  have hp2 : ∀ (r s0 : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 2, none, mkH3 s0 r []⟩
-        (some ⟨none, none, mkH3 ((r.reverse.flatMap fun x => [true, x]) ++ s0) [] []⟩)
-        (r.length + 1) := by
-    intro r
-    induction r with
-    | nil =>
-        intro s0
-        have hstep : tm.step ⟨some 2, none, mkH3 s0 [] []⟩ =
-            some ⟨none, none, mkH3 s0 [] []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH3_1]
-          rfl
-        simp only [List.length_nil, List.reverse_nil, List.nil_append, List.flatMap_nil, Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons b t ih =>
-        intro s0
-        have hstep : tm.step ⟨some 2, none, mkH3 s0 (b :: t) []⟩ =
-            some ⟨some 2, none, mkH3 (true :: b :: s0) t []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, Option.getD_some, update_mkH3_1, update_mkH3_0]
-          rfl
-        have hrest := ih (true :: b :: s0)
-        rw [flatMap_delimit_reverse_cons] at hrest
-        exact evalsToInTime_step hstep hrest
-  refine ⟨{
-    tm := tm
-    inputAlphabet := Equiv.refl Bool
-    outputAlphabet := Equiv.refl Bool
-    time := Polynomial.C 3 * Polynomial.X + Polynomial.C 3
-    outputsFun := fun a => by
-      set u := eα a
-      have hinit : initList tm (List.map (Equiv.refl Bool).invFun u) =
-          ⟨some 0, none, mkH3 u [] []⟩ := by
-        change initList tm (List.map id u) = _
-        rw [List.map_id]; unfold initList; congr 1; funext k; fin_cases k <;> rfl
-      have hhalt : haltList tm (List.map (Equiv.refl Bool).invFun (pairEnc eα eα (a, a))) =
-          ⟨none, none, mkH3 (delimit u ++ u) [] []⟩ := by
-        change haltList tm (List.map id (delimit u ++ u)) = _
-        rw [List.map_id]; unfold haltList; congr 1; funext k; fin_cases k <;> rfl
-      have h1 := hp0 u []
-      simp only [List.append_nil] at h1
-      have h2 := hp1 u.reverse [] u.reverse
-      simp only [List.reverse_reverse, List.append_nil, List.length_reverse] at h2
-      have h3 := hp2 u.reverse (false :: u)
-      simp only [List.reverse_reverse, List.length_reverse, flatMap_delimit_append_false] at h3
-      have hchain := (h1.trans _ _ _ _ _ _ h2).trans _ _ _ _ _ _ h3
-      rw [← hinit, ← hhalt] at hchain
-      have hbound : (u.length + 1) + ((u.length + 1) + (u.length + 1)) ≤
-          (Polynomial.C 3 * Polynomial.X + Polynomial.C 3).eval u.length := by
-        simp; omega
-      exact evalsToInTime_mono hchain hbound }⟩
-
-/-- Generic pair swap: `(a, b) ↦ (b, a)` under any `Bool` encodings `eα, eβ`. -/
-private theorem tm2_swapPair {α β : Type} {eα : α → List Bool} {eβ : β → List Bool} :
-    Nonempty (TM2ComputableInPolyTime (pairEnc eα eβ) (pairEnc eβ eα) Prod.swap) := by
-  let tm : FinTM2 :=
-    { K := Fin 3
-      k₀ := 0
-      k₁ := 0
-      Γ := fun _ => Bool
-      Λ := Fin 4
-      main := 0
-      σ := Option Bool
-      initialState := none
-      m := fun
-        | 0 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v == some true)
-                (.pop 0 (fun _ o => o)
-                  (.push 1 (fun v => v.getD false)
-                    (.load (fun _ => none) (.goto fun _ => 0))))
-                (.load (fun _ => none) (.goto fun _ => 1)))
-        | 1 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 2 (fun v => v.getD false)
-                  (.load (fun _ => none) (.goto fun _ => 1)))
-                (.load (fun _ => none) (.goto fun _ => 2)))
-        | 2 =>
-            .pop 1 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 0 (fun v => v.getD false)
-                  (.load (fun _ => none) (.goto fun _ => 2)))
-                (.push 0 (fun _ => false)
-                  (.load (fun _ => none) (.goto fun _ => 3))))
-        | 3 =>
-            .pop 2 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 0 (fun v => v.getD false)
-                  (.push 0 (fun _ => true)
-                    (.load (fun _ => none) (.goto fun _ => 3))))
-                (.load (fun _ => none) .halt)) }
-  have hp0 : ∀ (u rest acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 0, none, mkH3 (delimit u ++ rest) acc []⟩
-        (some ⟨some 1, none, mkH3 rest (u.reverse ++ acc) []⟩)
-        (u.length + 1) := by
-    intro u
-    induction u with
-    | nil =>
-        intro rest acc
-        have hstep : tm.step ⟨some 0, none, mkH3 (delimit [] ++ rest) acc []⟩ =
-            some ⟨some 1, none, mkH3 rest acc []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, delimit, List.cons_append,
-            List.nil_append, mkH3, List.head?_cons, List.tail_cons, update_mkH3_0]
-          rfl
-        simp only [List.length_nil, List.reverse_nil, List.nil_append, List.flatMap_nil, Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons b t ih =>
-        intro rest acc
-        have hstep : tm.step ⟨some 0, none, mkH3 (delimit (b :: t) ++ rest) acc []⟩ =
-            some ⟨some 0, none, mkH3 (delimit t ++ rest) (b :: acc) []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, delimit, List.cons_append, mkH3,
-            List.head?_cons, List.tail_cons, beq_self_eq_true, cond_true, Option.getD_some,
-            update_mkH3_0, update_mkH3_1]
-          rfl
-        have hrest := ih rest (b :: acc)
-        simp only [List.reverse_cons, List.append_assoc, List.singleton_append] at hrest ⊢
-        exact evalsToInTime_step hstep hrest
-  have hp1 : ∀ (v s1 acc : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 1, none, mkH3 v s1 acc⟩
-        (some ⟨some 2, none, mkH3 [] s1 (v.reverse ++ acc)⟩)
-        (v.length + 1) := by
-    intro v
-    induction v with
-    | nil =>
-        intro s1 acc
-        have hstep : tm.step ⟨some 1, none, mkH3 [] s1 acc⟩ =
-            some ⟨some 2, none, mkH3 [] s1 acc⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH3_0]
-          rfl
-        simp only [List.length_nil, List.reverse_nil, List.nil_append, List.flatMap_nil, Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons b t ih =>
-        intro s1 acc
-        have hstep : tm.step ⟨some 1, none, mkH3 (b :: t) s1 acc⟩ =
-            some ⟨some 1, none, mkH3 t s1 (b :: acc)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, Option.getD_some, update_mkH3_0, update_mkH3_2]
-          rfl
-        have hrest := ih s1 (b :: acc)
-        simp only [List.reverse_cons, List.append_assoc, List.singleton_append] at hrest ⊢
-        exact evalsToInTime_step hstep hrest
-  have hp2 : ∀ (r s0 s2 : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 2, none, mkH3 s0 r s2⟩
-        (some ⟨some 3, none, mkH3 (false :: (r.reverse ++ s0)) [] s2⟩)
-        (r.length + 1) := by
-    intro r
-    induction r with
-    | nil =>
-        intro s0 s2
-        have hstep : tm.step ⟨some 2, none, mkH3 s0 [] s2⟩ =
-            some ⟨some 3, none, mkH3 (false :: s0) [] s2⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH3_1, update_mkH3_0]
-          rfl
-        simp only [List.length_nil, List.reverse_nil, List.nil_append, List.flatMap_nil, Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons b t ih =>
-        intro s0 s2
-        have hstep : tm.step ⟨some 2, none, mkH3 s0 (b :: t) s2⟩ =
-            some ⟨some 2, none, mkH3 (b :: s0) t s2⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, Option.getD_some, update_mkH3_1, update_mkH3_0]
-          rfl
-        have hrest := ih (b :: s0) s2
-        simp only [List.reverse_cons, List.append_assoc, List.singleton_append] at hrest ⊢
-        exact evalsToInTime_step hstep hrest
-  have hp3 : ∀ (r s0 : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 3, none, mkH3 s0 [] r⟩
-        (some ⟨none, none, mkH3 ((r.reverse.flatMap fun x => [true, x]) ++ s0) [] []⟩)
-        (r.length + 1) := by
-    intro r
-    induction r with
-    | nil =>
-        intro s0
-        have hstep : tm.step ⟨some 3, none, mkH3 s0 [] []⟩ =
-            some ⟨none, none, mkH3 s0 [] []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH3_2]
-          rfl
-        simp only [List.length_nil, List.reverse_nil, List.nil_append, List.flatMap_nil, Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons b t ih =>
-        intro s0
-        have hstep : tm.step ⟨some 3, none, mkH3 s0 [] (b :: t)⟩ =
-            some ⟨some 3, none, mkH3 (true :: b :: s0) [] t⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH3, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, Option.getD_some, update_mkH3_2, update_mkH3_0]
-          rfl
-        have hrest := ih (true :: b :: s0)
-        rw [flatMap_delimit_reverse_cons] at hrest
-        exact evalsToInTime_step hstep hrest
-  refine ⟨{
-    tm := tm
-    inputAlphabet := Equiv.refl Bool
-    outputAlphabet := Equiv.refl Bool
-    time := Polynomial.C 2 * Polynomial.X + Polynomial.C 4
-    outputsFun := fun p => by
-      rcases p with ⟨a, b⟩
-      set u := eα a
-      set v := eβ b
-      have hinit : initList tm (List.map (Equiv.refl Bool).invFun (pairEnc eα eβ (a, b))) =
-          ⟨some 0, none, mkH3 (delimit u ++ v) [] []⟩ := by
-        change initList tm (List.map id (delimit u ++ v)) = _
-        rw [List.map_id]; unfold initList; congr 1; funext k; fin_cases k <;> rfl
-      have hhalt : haltList tm (List.map (Equiv.refl Bool).invFun (pairEnc eβ eα (b, a))) =
-          ⟨none, none, mkH3 (delimit v ++ u) [] []⟩ := by
-        change haltList tm (List.map id (delimit v ++ u)) = _
-        rw [List.map_id]; unfold haltList; congr 1; funext k; fin_cases k <;> rfl
-      have h1 := hp0 u v []
-      simp only [List.append_nil] at h1
-      have h2 := hp1 v u.reverse []
-      simp only [List.append_nil] at h2
-      have h3 := hp2 u.reverse [] v.reverse
-      simp only [List.reverse_reverse, List.append_nil, List.length_reverse] at h3
-      have h4 := hp3 v.reverse (false :: u)
-      simp only [List.reverse_reverse, List.length_reverse, flatMap_delimit_append_false] at h4
-      have hchain := ((h1.trans _ _ _ _ _ _ h2).trans _ _ _ _ _ _ h3).trans _ _ _ _ _ _ h4
-      rw [← hinit, ← hhalt] at hchain
-      have hlen : (pairEnc eα eβ (a, b)).length = 2 * u.length + 1 + v.length := by
-        simp [pairEnc, length_delimit, u, v]
-      have hbound :
-          (v.length + 1) + ((u.length + 1) + ((v.length + 1) + (u.length + 1))) ≤
-            (Polynomial.C 2 * Polynomial.X + Polynomial.C 4).eval (pairEnc eα eβ (a, b)).length := by
-        rw [hlen]; simp; omega
-      exact evalsToInTime_mono hchain hbound }⟩
-
-private theorem tm2_mapFst_nonempty
-    {α β γ : Type} {eα : α → List Bool} {eβ : β → List Bool} {eγ : γ → List Bool}
-    {f : α → γ} (hf : Nonempty (TM2ComputableInPolyTime eα eγ f)) :
-    Nonempty (TM2ComputableInPolyTime (pairEnc eα eβ) (pairEnc eγ eβ) (fun p => (f p.1, p.2))) := by
-  have h1 := tm2_comp_nonempty (tm2_swapPair (eα := eα) (eβ := eβ)) (tm2_mapSnd_nonempty (eα := eβ) hf)
-  exact tm2_comp_nonempty h1 (tm2_swapPair (eα := eβ) (eβ := eγ))
-
-end GenericCombinators
-
-section UPClosureMachines
-
-/-- Compute list length in unary from `bitEncode w`. -/
-private theorem tm2_listLenUnary :
-    Nonempty (TM2ComputableInPolyTime (bitEncode : List Bool → List Bool) unaryEnc
-      (List.length : List Bool → ℕ)) := by
-  let tm : FinTM2 :=
-    { K := Fin 2
-      k₀ := 0
-      k₁ := 0
-      Γ := fun _ => Bool
-      Λ := Fin 2
-      main := 0
-      σ := Option Bool
-      initialState := none
-      m := fun
-        | 0 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.pop 0 (fun _ _ => none)
-                  (.pop 0 (fun _ _ => none)
-                    (.push 1 (fun _ => true)
-                      (.load (fun _ => none) (.goto fun _ => 0)))))
-                (.load (fun _ => none) (.goto fun _ => 1)))
-        | 1 =>
-            .pop 1 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.push 0 (fun _ => true)
-                  (.load (fun _ => none) (.goto fun _ => 1)))
-                (.load (fun _ => none) .halt)) }
-  have hp0 : ∀ (w : List Bool) (m : ℕ),
-      EvalsToInTime tm.step
-        ⟨some 0, none, mkH2 (bitEncode w) (List.replicate m true)⟩
-        (some ⟨some 1, none, mkH2 [] (List.replicate (w.length + m) true)⟩)
-        (w.length + 1) := by
-    intro w
-    induction w with
-    | nil =>
-        intro m
-        have hstep : tm.step ⟨some 0, none, mkH2 (bitEncode ([] : List Bool)) (List.replicate m true)⟩ =
-            some ⟨some 1, none, mkH2 [] (List.replicate m true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, bitEncode_listBool_nil, mkH2,
-            List.head?_nil, List.tail_nil, Option.isSome_none, cond_false, update_mkH2_0]
-          rfl
-        simp only [List.length_nil, Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons b t ih =>
-        intro m
-        have hstep : tm.step ⟨some 0, none, mkH2 (bitEncode (b :: t)) (List.replicate m true)⟩ =
-            some ⟨some 0, none, mkH2 (bitEncode t) (List.replicate (m + 1) true)⟩ := by
-          rw [bitEncode_listBool_cons]
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH2_0, update_mkH2_1, List.replicate_succ]
-          rfl
-        have hrest := ih (m + 1)
-        have hadd : t.length + (m + 1) = (b :: t).length + m := by simp; omega
-        rw [hadd] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hp1 : ∀ (n k : ℕ),
-      EvalsToInTime tm.step
-        ⟨some 1, none, mkH2 (List.replicate k true) (List.replicate n true)⟩
-        (some ⟨none, none, mkH2 (List.replicate (n + k) true) []⟩)
-        (n + 1) := by
-    intro n
-    induction n with
-    | zero =>
-        intro k
-        have hstep : tm.step ⟨some 1, none, mkH2 (List.replicate k true) []⟩ =
-            some ⟨none, none, mkH2 (List.replicate k true) []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH2_1]
-          rfl
-        simp only [List.length_nil, Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ n ih =>
-        intro k
-        have hstep : tm.step
-            ⟨some 1, none, mkH2 (List.replicate k true) (true :: List.replicate n true)⟩ =
-            some ⟨some 1, none, mkH2 (List.replicate (k + 1) true) (List.replicate n true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH2_1, update_mkH2_0, List.replicate_succ]
-          rfl
-        have hrest := ih (k + 1)
-        have hadd : n + (k + 1) = n + 1 + k := by omega
-        rw [hadd] at hrest
-        exact evalsToInTime_step hstep hrest
-  refine ⟨{
-    tm := tm
-    inputAlphabet := Equiv.refl Bool
-    outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 2
-    outputsFun := fun w => by
-      have hinit : initList tm (List.map (Equiv.refl Bool).invFun (bitEncode w)) =
-          ⟨some 0, none, mkH2 (bitEncode w) []⟩ := by
-        change initList tm (List.map id (bitEncode w)) = _
-        rw [List.map_id]; unfold initList; congr 1; funext k; fin_cases k <;> rfl
-      have hhalt : haltList tm (List.map (Equiv.refl Bool).invFun (unaryEnc w.length)) =
-          ⟨none, none, mkH2 (List.replicate w.length true) []⟩ := by
-        change haltList tm (List.map id (List.replicate w.length true)) = _
-        rw [List.map_id]; unfold haltList; congr 1; funext k; fin_cases k <;> rfl
-      have h1 := hp0 w 0
-      simp only [Nat.add_zero, List.replicate_zero] at h1
-      have h2 := hp1 w.length 0
-      simp only [Nat.add_zero, List.replicate_zero] at h2
-      have hchain := h1.trans _ _ _ _ _ _ h2
-      rw [← hinit, ← hhalt] at hchain
-      have hbound : (w.length + 1) + (w.length + 1) ≤
-          (Polynomial.X + Polynomial.C 2).eval (bitEncode w).length := by
-        rw [bitEncode_listBool_length]; simp; omega
-      exact evalsToInTime_mono hchain hbound }⟩
-
-/-- Compare two unary numbers and conjoin with a Boolean flag: `(r, (m, k)) ↦ decide (k ≤ m) && r`. -/
-private theorem tm2_checkLeAndBool :
-    Nonempty (TM2ComputableInPolyTime
-      (pairEnc (bitEncode : Bool → List Bool) (pairEnc unaryEnc unaryEnc))
-      (bitEncode : Bool → List Bool)
-      (fun p : Bool × ℕ × ℕ => decide (p.2.2 ≤ p.2.1) && p.1)) := by
-  let tm : FinTM2 :=
-    { K := Fin 2
-      k₀ := 0
-      k₁ := 0
-      Γ := fun _ => Bool
-      Λ := Fin 5
-      main := 0
-      σ := Option Bool
-      initialState := none
-      m := fun
-        | 0 =>
-            .pop 0 (fun _ _ => none)
-              (.pop 0 (fun _ o => o)
+private lemma isPolyTime_lenLePoly (p : Polynomial ℕ) :
+    IsPolyTime (fun q : List Bool × List Bool => decide (q.2.length ≤ p.eval q.1.length)) := by
+  let d := p.natDegree
+  -- Stacks (Fin 6): 0=inOut, 1=stkY, 2=stkW, 3=stkAcc, 4=stkProd, 5=stkTmp
+  let σ := Option Bool × Option Bool
+  let initVar : σ := (none, none)
+  let prog : LenΛ d → TM2.Stmt (fun _ : Fin 6 => Bool) (LenΛ d) σ
+    | .readY =>
+        .pop 0 (fun _ o => (o, none))
+          (.branch (fun v => v.1.getD false)
+            (.pop 0 (fun v _ => v)
+              (.pop 0 (fun v _ => v)
                 (.pop 0 (fun v _ => v)
-                  (.branch (fun v => v == some true)
-                    (.load (fun _ => none) (.goto fun _ => 1))
-                    (.load (fun _ => none) (.goto fun _ => 4)))))
-        | 1 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v == some true)
-                (.pop 0 (fun _ _ => none)
-                  (.push 1 (fun _ => true)
-                    (.load (fun _ => none) (.goto fun _ => 1))))
-                (.load (fun _ => none) (.goto fun _ => 2)))
-        | 2 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.pop 1 (fun _ o => o)
-                  (.branch (fun v => v.isSome)
-                    (.load (fun _ => none) (.goto fun _ => 2))
-                    (.load (fun _ => none) (.goto fun _ => 4))))
-                (.load (fun _ => none) (.goto fun _ => 3)))
-        | 3 =>
-            .pop 1 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.load (fun _ => none) (.goto fun _ => 3))
-                (.push 0 (fun _ => true)
-                  (.load (fun _ => none) .halt)))
-        | 4 =>
-            .pop 0 (fun _ o => o)
-              (.branch (fun v => v.isSome)
-                (.load (fun _ => none) (.goto fun _ => 4))
-                (.push 0 (fun _ => false)
-                  (.load (fun _ => none) .halt))) }
-  have hp1 : ∀ (m a : ℕ) (rest : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 1, none, mkH2 (delimit (List.replicate m true) ++ rest) (List.replicate a true)⟩
-        (some ⟨some 2, none, mkH2 rest (List.replicate (m + a) true)⟩)
-        (m + 1) := by
-    intro m
-    induction m with
+                  (.pop 0 (fun v _ => v)
+                    (.pop 0 (fun v _ => v)
+                      (.push 1 (fun _ => true) (.goto fun _ => .readY)))))))
+            (.goto fun _ => .readW))
+    | .readW =>
+        .pop 0 (fun _ o => (o, none))
+          (.branch (fun v => v.1.isSome)
+            (.pop 0 (fun v _ => v)
+              (.pop 0 (fun v _ => v)
+                (.push 2 (fun _ => true) (.goto fun _ => .readW))))
+            (.goto fun _ => .addCoeff ⟨0, Nat.succ_pos d⟩))
+    | .addCoeff idx =>
+        pushN 3 (p.coeff (d - idx.val))
+          (if h : idx.val < d then
+            .goto fun _ => .mulOuter ⟨idx.val, h⟩
+          else
+            .goto fun _ => .cmp)
+    | .mulOuter j =>
+        .pop 3 (fun _ o => (o, none))
+          (.branch (fun v => v.1.isSome)
+            (.goto fun _ => .mulInner j)
+            (.goto fun _ => .moveProd j))
+    | .mulInner j =>
+        .pop 1 (fun _ o => (o, none))
+          (.branch (fun v => v.1.isSome)
+            (.push 5 (fun _ => true)
+              (.push 4 (fun _ => true) (.goto fun _ => .mulInner j)))
+            (.goto fun _ => .mulRestore j))
+    | .mulRestore j =>
+        .pop 5 (fun _ o => (o, none))
+          (.branch (fun v => v.1.isSome)
+            (.push 1 (fun _ => true) (.goto fun _ => .mulRestore j))
+            (.goto fun _ => .mulOuter j))
+    | .moveProd j =>
+        .pop 4 (fun _ o => (o, none))
+          (.branch (fun v => v.1.isSome)
+            (.push 3 (fun _ => true) (.goto fun _ => .moveProd j))
+            (.goto fun _ => .addCoeff ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩))
+    | .cmp =>
+        .pop 2 (fun _ o => (o, none))
+          (.pop 3 (fun v o => (v.1, o))
+            (.branch (fun v => v.1.isNone)
+              (.goto fun _ => .clearAcc true)
+              (.branch (fun v => v.2.isNone)
+                (.goto fun _ => .clearAcc false)
+                (.goto fun _ => .cmp))))
+    | .clearAcc res =>
+        .pop 3 (fun _ o => (o, none))
+          (.branch (fun v => v.1.isSome)
+            (.goto fun _ => .clearAcc res)
+            (.goto fun _ => .clearW res))
+    | .clearW res =>
+        .pop 2 (fun _ o => (o, none))
+          (.branch (fun v => v.1.isSome)
+            (.goto fun _ => .clearW res)
+            (.goto fun _ => .clearY res))
+    | .clearY res =>
+        .pop 1 (fun _ o => (o, none))
+          (.branch (fun v => v.1.isSome)
+            (.goto fun _ => .clearY res)
+            (.goto fun _ => .emit res))
+    | .emit res =>
+        .push 0 (fun _ => res) (.load (fun _ => initVar) .halt)
+  let tm : FinTM2 :=
+    { K := Fin 6
+      k₀ := 0
+      k₁ := 0
+      Γ := fun _ => Bool
+      Λ := LenΛ d
+      main := .readY
+      σ := σ
+      initialState := initVar
+      m := prog }
+  let pS : Polynomial ℕ := p.comp (Polynomial.X + 1)
+  let totalPoly : Polynomial ℕ :=
+    Polynomial.C (d + 2) * (Polynomial.C 4 * pS * (Polynomial.X + 1) + Polynomial.C 4) +
+    Polynomial.C 6 * Polynomial.X + Polynomial.C 20
+  refine ⟨{ tm := tm
+            inputAlphabet := Equiv.refl Bool
+            outputAlphabet := Equiv.refl Bool
+            time := totalPoly
+            outputsFun := fun q => ?_ }⟩
+  rcases q with ⟨y, w⟩
+  let mkS : List Bool → ℕ → ℕ → ℕ → ℕ → ℕ → (Fin 6 → List Bool) :=
+    fun s0 nY nW nA nP nT i =>
+      match i with
+      | ⟨0, _⟩ => s0
+      | ⟨1, _⟩ => List.replicate nY true
+      | ⟨2, _⟩ => List.replicate nW true
+      | ⟨3, _⟩ => List.replicate nA true
+      | ⟨4, _⟩ => List.replicate nP true
+      | ⟨5, _⟩ => List.replicate nT true
+  let lin : List Bool := BitstringEncoding.bitEncode (y, w)
+  have hYle : y.length ≤ lin.length := by
+    simp only [lin, bitEncode_prod_eq, List.length_append, BitstringEncoding.length_delimit,
+      length_bitEncode_listBool]
+    omega
+  have hWle : w.length ≤ lin.length := by
+    simp only [lin, bitEncode_prod_eq, List.length_append, BitstringEncoding.length_delimit,
+      length_bitEncode_listBool]
+    omega
+  change EvalsToInTime (TM2.step prog)
+    (initList tm (lin.map (Equiv.refl Bool).invFun))
+    (some (haltList tm ((BitstringEncoding.bitEncode (decide (w.length ≤ p.eval y.length))).map
+      (Equiv.refl Bool).invFun)))
+    (totalPoly.eval lin.length)
+  have hInit : initList tm (lin.map (Equiv.refl Bool).invFun) =
+      ⟨some .readY, initVar, mkS lin 0 0 0 0 0⟩ := by
+    have hmap : lin.map (Equiv.refl Bool).invFun = lin := List.map_id lin
+    simp only [initList, tm]
+    congr 1; funext i; fin_cases i <;> simp [mkS, hmap]
+  rw [hInit]
+  -- Stage 1: readY
+  have hReadY : ∀ (ys : List Bool) (k : ℕ) (v₀ : σ),
+      EvalsToInTime (TM2.step prog)
+        ⟨some .readY, v₀,
+          mkS (BitstringEncoding.delimit (BitstringEncoding.bitEncode ys) ++
+            BitstringEncoding.bitEncode w) k 0 0 0 0⟩
+        (some ⟨some .readW, (some false, none),
+          mkS (BitstringEncoding.bitEncode w) (k + ys.length) 0 0 0 0⟩)
+        (ys.length + 1) := by
+    intro ys
+    induction ys with
+    | nil =>
+      intro k v₀
+      apply evalsToInTime_step
+      simp only [TM2.step, prog, TM2.stepAux, bitEncode_listBool_nil, BitstringEncoding.delimit,
+        List.singleton_append, mkS, List.head?_cons, List.tail_cons, Option.getD_some,
+        Bool.cond_false, List.length_nil, Nat.add_zero]
+      congr 2; funext i; fin_cases i <;> simp
+    | cons b t ih =>
+      intro k v₀
+      have hstep : TM2.step prog
+          ⟨some .readY, v₀,
+            mkS (BitstringEncoding.delimit (BitstringEncoding.bitEncode (b :: t)) ++
+              BitstringEncoding.bitEncode w) k 0 0 0 0⟩ =
+          some ⟨some .readY, (some true, none),
+            mkS (BitstringEncoding.delimit (BitstringEncoding.bitEncode t) ++
+              BitstringEncoding.bitEncode w) (k + 1) 0 0 0 0⟩ := by
+        simp only [TM2.step, prog, TM2.stepAux, bitEncode_listBool_cons, BitstringEncoding.delimit,
+          List.cons_append, mkS, List.head?_cons, List.tail_cons, Option.getD_some, Bool.cond_true,
+          Function.update_self, Function.update_of_ne]
+        congr 2; funext i; fin_cases i <;> simp [List.replicate_succ]
+      have hrest := ih (k + 1) (some true, none)
+      have hcomb := evalsToInTime_trans' (evalsToInTime_step hstep) hrest
+      rw [show k + 1 + t.length = k + (b :: t).length by simp; omega] at hcomb
+      exact evalsToInTime_mono hcomb (by simp; omega)
+  have hS1 := hReadY y 0 initVar
+  simp only [Nat.zero_add] at hS1
+  -- Stage 2: readW
+  have hReadW : ∀ (ws : List Bool) (k : ℕ) (v₀ : σ),
+      EvalsToInTime (TM2.step prog)
+        ⟨some .readW, v₀, mkS (BitstringEncoding.bitEncode ws) y.length k 0 0 0⟩
+        (some ⟨some (.addCoeff ⟨0, Nat.succ_pos d⟩), (none, none),
+          mkS [] y.length (k + ws.length) 0 0 0⟩)
+        (ws.length + 1) := by
+    intro ws
+    induction ws with
+    | nil =>
+      intro k v₀
+      apply evalsToInTime_step
+      simp only [TM2.step, prog, TM2.stepAux, bitEncode_listBool_nil, mkS, List.head?_nil,
+        List.tail_nil, Option.isSome_none, Bool.cond_false, List.length_nil, Nat.add_zero]
+      congr 2; funext i; fin_cases i <;> simp
+    | cons b t ih =>
+      intro k v₀
+      have hstep : TM2.step prog
+          ⟨some .readW, v₀, mkS (BitstringEncoding.bitEncode (b :: t)) y.length k 0 0 0⟩ =
+          some ⟨some .readW, (some true, none),
+            mkS (BitstringEncoding.bitEncode t) y.length (k + 1) 0 0 0⟩ := by
+        simp only [TM2.step, prog, TM2.stepAux, bitEncode_listBool_cons, mkS, List.head?_cons,
+          List.tail_cons, Option.isSome_some, Bool.cond_true, Function.update_self,
+          Function.update_of_ne]
+        congr 2; funext i; fin_cases i <;> simp [List.replicate_succ]
+      have hrest := ih (k + 1) (some true, none)
+      have hcomb := evalsToInTime_trans' (evalsToInTime_step hstep) hrest
+      rw [show k + 1 + t.length = k + (b :: t).length by simp; omega] at hcomb
+      exact evalsToInTime_mono hcomb (by simp; omega)
+  have hS2 := hReadW w 0 (some false, none)
+  simp only [Nat.zero_add] at hS2
+  -- Stage 3: Horner evaluation helper lemmas
+  have hMulInner : ∀ (j : Fin d) (a u nP nT : ℕ) (v₀ : σ),
+      EvalsToInTime (TM2.step prog)
+        ⟨some (.mulInner j), v₀, mkS [] u w.length a nP nT⟩
+        (some ⟨some (.mulRestore j), (none, none), mkS [] 0 w.length a (nP + u) (nT + u)⟩)
+        (u + 1) := by
+    intro j a u
+    induction u with
     | zero =>
-        intro a rest
-        have hstep : tm.step
-            ⟨some 1, none, mkH2 (delimit [] ++ rest) (List.replicate a true)⟩ =
-            some ⟨some 2, none, mkH2 rest (List.replicate a true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, delimit, List.cons_append,
-            List.nil_append, mkH2, List.head?_cons, List.tail_cons, update_mkH2_0]
-          rfl
-        simp only [List.length_nil, Nat.zero_add]
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | succ m ih =>
-        intro a rest
-        have hstep : tm.step
-            ⟨some 1, none,
-              mkH2 (delimit (true :: List.replicate m true) ++ rest) (List.replicate a true)⟩ =
-            some ⟨some 1, none,
-              mkH2 (delimit (List.replicate m true) ++ rest) (List.replicate (a + 1) true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, delimit, List.cons_append, mkH2,
-            List.head?_cons, List.tail_cons, beq_self_eq_true, cond_true, update_mkH2_0,
-            update_mkH2_1, List.replicate_succ]
-          rfl
-        have hrest := ih (a + 1) rest
-        have hadd : m + (a + 1) = m + 1 + a := by omega
-        rw [hadd] at hrest
-        exact evalsToInTime_step hstep hrest
-  have hp3 : ∀ (s1 : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 3, none, mkH2 [] s1⟩
-        (some ⟨none, none, mkH2 [true] []⟩)
-        (s1.length + 1) := by
-    intro s1
-    induction s1 with
-    | nil =>
-        have hstep : tm.step ⟨some 3, none, mkH2 [] []⟩ =
-            some ⟨none, none, mkH2 [true] []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH2_1, update_mkH2_0]
-          rfl
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons b t ih =>
-        have hstep : tm.step ⟨some 3, none, mkH2 [] (b :: t)⟩ =
-            some ⟨some 3, none, mkH2 [] t⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH2_1]
-          rfl
-        exact evalsToInTime_step hstep ih
-  have hp4 : ∀ (s0 : List Bool),
-      EvalsToInTime tm.step
-        ⟨some 4, none, mkH2 s0 []⟩
-        (some ⟨none, none, mkH2 [false] []⟩)
-        (s0.length + 1) := by
-    intro s0
-    induction s0 with
-    | nil =>
-        have hstep : tm.step ⟨some 4, none, mkH2 [] []⟩ =
-            some ⟨none, none, mkH2 [false] []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH2_0]
-          rfl
-        exact evalsToInTime_step hstep (EvalsToInTime.refl _ _)
-    | cons b t ih =>
-        have hstep : tm.step ⟨some 4, none, mkH2 (b :: t) []⟩ =
-            some ⟨some 4, none, mkH2 t []⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_cons, List.tail_cons,
-            Option.isSome_some, cond_true, update_mkH2_0]
-          rfl
-        exact evalsToInTime_step hstep ih
-  have hp2 : ∀ (k m : ℕ),
-      EvalsToInTime tm.step
-        ⟨some 2, none, mkH2 (List.replicate k true) (List.replicate m true)⟩
-        (some ⟨none, none, mkH2 [decide (k ≤ m)] []⟩)
-        (k + m + 2) := by
+      intro nP nT v₀
+      apply evalsToInTime_step
+      simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_zero, List.head?_nil,
+        List.tail_nil, Option.isSome_none, Bool.cond_false, Nat.add_zero]
+      congr 2; funext i; fin_cases i <;> simp
+    | succ u ih =>
+      intro nP nT v₀
+      have hstep : TM2.step prog ⟨some (.mulInner j), v₀, mkS [] (u + 1) w.length a nP nT⟩ =
+          some ⟨some (.mulInner j), (some true, none),
+            mkS [] u w.length a (nP + 1) (nT + 1)⟩ := by
+        simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_succ, List.head?_cons,
+          List.tail_cons, Option.isSome_some, Bool.cond_true]
+        congr 2; funext i; fin_cases i <;> simp [List.replicate_succ]
+      have hrest := ih (nP + 1) (nT + 1) (some true, none)
+      have hcomb := evalsToInTime_trans' (evalsToInTime_step hstep) hrest
+      rw [show nP + 1 + u = nP + (u + 1) by omega, show nT + 1 + u = nT + (u + 1) by omega] at hcomb
+      exact evalsToInTime_mono hcomb (by omega)
+  have hMulRestore : ∀ (j : Fin d) (a nY nP u : ℕ) (v₀ : σ),
+      EvalsToInTime (TM2.step prog)
+        ⟨some (.mulRestore j), v₀, mkS [] nY w.length a nP u⟩
+        (some ⟨some (.mulOuter j), (none, none), mkS [] (nY + u) w.length a nP 0⟩)
+        (u + 1) := by
+    intro j a nY nP u
+    induction u generalizing nY with
+    | zero =>
+      intro v₀
+      apply evalsToInTime_step
+      simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_zero, List.head?_nil,
+        List.tail_nil, Option.isSome_none, Bool.cond_false, Nat.add_zero]
+      congr 2; funext i; fin_cases i <;> simp
+    | succ u ih =>
+      intro v₀
+      have hstep : TM2.step prog ⟨some (.mulRestore j), v₀, mkS [] nY w.length a nP (u + 1)⟩ =
+          some ⟨some (.mulRestore j), (some true, none),
+            mkS [] (nY + 1) w.length a nP u⟩ := by
+        simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_succ, List.head?_cons,
+          List.tail_cons, Option.isSome_some, Bool.cond_true]
+        congr 2; funext i; fin_cases i <;> simp [List.replicate_succ]
+      have hrest := ih (nY + 1) (some true, none)
+      have hcomb := evalsToInTime_trans' (evalsToInTime_step hstep) hrest
+      rw [show nY + 1 + u = nY + (u + 1) by omega] at hcomb
+      exact evalsToInTime_mono hcomb (by omega)
+  have hMulOuter : ∀ (j : Fin d) (a nP : ℕ) (v₀ : σ),
+      EvalsToInTime (TM2.step prog)
+        ⟨some (.mulOuter j), v₀, mkS [] y.length w.length a nP 0⟩
+        (some ⟨some (.moveProd j), (none, none), mkS [] y.length w.length 0 (nP + a * y.length) 0⟩)
+        (a * (2 * y.length + 3) + 1) := by
+    intro j a
+    induction a with
+    | zero =>
+      intro nP v₀
+      simp only [Nat.zero_mul, Nat.zero_add]
+      apply evalsToInTime_step
+      simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_zero, List.head?_nil,
+        List.tail_nil, Option.isSome_none, Bool.cond_false, Nat.add_zero]
+      congr 2; funext i; fin_cases i <;> simp
+    | succ a ih =>
+      intro nP v₀
+      have hstep : TM2.step prog ⟨some (.mulOuter j), v₀, mkS [] y.length w.length (a + 1) nP 0⟩ =
+          some ⟨some (.mulInner j), (some true, none), mkS [] y.length w.length a nP 0⟩ := by
+        simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_succ, List.head?_cons,
+          List.tail_cons, Option.isSome_some, Bool.cond_true]
+        congr 2; funext i; fin_cases i <;> simp
+      have hin := hMulInner j a y.length nP 0 (some true, none)
+      simp only [Nat.zero_add] at hin
+      have hres := hMulRestore j a 0 (nP + y.length) y.length (none, none)
+      simp only [Nat.zero_add] at hres
+      have hrest := ih (nP + y.length) (none, none)
+      have hcomb := evalsToInTime_trans' (evalsToInTime_step hstep)
+        (evalsToInTime_trans' hin (evalsToInTime_trans' hres hrest))
+      rw [show nP + y.length + a * y.length = nP + (a + 1) * y.length by ring] at hcomb
+      exact evalsToInTime_mono hcomb (by ring_nf; omega)
+  have hMoveProd : ∀ (j : Fin d) (a u : ℕ) (v₀ : σ),
+      EvalsToInTime (TM2.step prog)
+        ⟨some (.moveProd j), v₀, mkS [] y.length w.length a u 0⟩
+        (some ⟨some (.addCoeff ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩), (none, none),
+          mkS [] y.length w.length (a + u) 0 0⟩)
+        (u + 1) := by
+    intro j a u
+    induction u generalizing a with
+    | zero =>
+      intro v₀
+      apply evalsToInTime_step
+      simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_zero, List.head?_nil,
+        List.tail_nil, Option.isSome_none, Bool.cond_false, Nat.add_zero]
+      congr 2; funext i; fin_cases i <;> simp
+    | succ u ih =>
+      intro v₀
+      have hstep : TM2.step prog ⟨some (.moveProd j), v₀, mkS [] y.length w.length a (u + 1) 0⟩ =
+          some ⟨some (.moveProd j), (some true, none), mkS [] y.length w.length (a + 1) u 0⟩ := by
+        simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_succ, List.head?_cons,
+          List.tail_cons, Option.isSome_some, Bool.cond_true]
+        congr 2; funext i; fin_cases i <;> simp [List.replicate_succ]
+      have hrest := ih (a + 1) (some true, none)
+      have hcomb := evalsToInTime_trans' (evalsToInTime_step hstep) hrest
+      rw [show a + 1 + u = a + (u + 1) by omega] at hcomb
+      exact evalsToInTime_mono hcomb (by omega)
+  -- Run Horner from stage 0 up to stage k (≤ d):
+  let B : ℕ := 4 * pS.eval lin.length * (lin.length + 1) + 4
+  have hpS_bound : ∀ k ≤ d, hornerVal p y.length k ≤ pS.eval lin.length := by
+    intro k hk
+    have h1 := hornerVal_le_eval_succ p y.length hk
+    have h2 : p.eval (y.length + 1) ≤ pS.eval lin.length := by
+      simpa [pS, Polynomial.eval_comp] using poly_eval_mono p (Nat.add_le_add_right hYle 1)
+    exact h1.trans h2
+  have hHorner : ∀ (k : ℕ) (hk : k ≤ d),
+      EvalsToInTime (TM2.step prog)
+        ⟨some (.addCoeff ⟨0, Nat.succ_pos d⟩), (none, none),
+          mkS [] y.length w.length 0 0 0⟩
+        (some ⟨some (.addCoeff ⟨k, Nat.lt_succ_of_le hk⟩), (none, none),
+          mkS [] y.length w.length (if k = 0 then 0 else hornerVal p y.length (k - 1) * y.length) 0 0⟩)
+        (k * B) := by
     intro k
     induction k with
     | zero =>
-        intro m
-        have hstep : tm.step ⟨some 2, none, mkH2 [] (List.replicate m true)⟩ =
-            some ⟨some 3, none, mkH2 [] (List.replicate m true)⟩ := by
-          simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_nil, List.tail_nil,
-            Option.isSome_none, cond_false, update_mkH2_0]
-          rfl
-        have hchain := evalsToInTime_step hstep (hp3 (List.replicate m true))
-        have hbound : (List.replicate m true).length + 1 + 1 ≤ 0 + m + 2 := by simp
-        have hdec : decide (0 ≤ m) = true := by simp
-        rw [hdec]
-        exact evalsToInTime_mono hchain hbound
+      intro _
+      simpa using EvalsToInTime.refl (TM2.step prog)
+        ⟨some (.addCoeff ⟨0, Nat.succ_pos d⟩), (none, none), mkS [] y.length w.length 0 0 0⟩
     | succ k ih =>
-        intro m
-        cases m with
-        | zero =>
-            have hstep : tm.step ⟨some 2, none, mkH2 (true :: List.replicate k true) []⟩ =
-                some ⟨some 4, none, mkH2 (List.replicate k true) []⟩ := by
-              simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_cons,
-                List.tail_cons, List.head?_nil, List.tail_nil, Option.isSome_some,
-                Option.isSome_none, cond_true, cond_false, update_mkH2_0, update_mkH2_1]
-              rfl
-            have hchain := evalsToInTime_step hstep (hp4 (List.replicate k true))
-            have hbound : (List.replicate k true).length + 1 + 1 ≤ k + 1 + 0 + 2 := by simp
-            have hdec : decide (k + 1 ≤ 0) = false := by simp
-            rw [hdec]
-            exact evalsToInTime_mono hchain hbound
-        | succ m =>
-            have hstep : tm.step
-                ⟨some 2, none,
-                  mkH2 (true :: List.replicate k true) (true :: List.replicate m true)⟩ =
-                some ⟨some 2, none, mkH2 (List.replicate k true) (List.replicate m true)⟩ := by
-              simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_cons,
-                List.tail_cons, Option.isSome_some, cond_true, update_mkH2_0, update_mkH2_1]
-              rfl
-            have hchain := evalsToInTime_step hstep (ih m)
-            have hbound : k + m + 2 + 1 ≤ k + 1 + (m + 1) + 2 := by omega
-            have hdec : decide (k ≤ m) = decide (k + 1 ≤ m + 1) := by simp
-            rw [hdec] at hchain
-            exact evalsToInTime_mono hchain hbound
-  refine ⟨{
-    tm := tm
-    inputAlphabet := Equiv.refl Bool
-    outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 4
-    outputsFun := fun p => by
-      rcases p with ⟨r, m, k⟩
-      have hlen :
-          (pairEnc (bitEncode : Bool → List Bool) (pairEnc unaryEnc unaryEnc) (r, m, k)).length =
-          3 + (2 * m + 1 + k) := by
-        simp [pairEnc, unaryEnc, length_delimit]; rfl
-      cases r with
-      | false =>
-          have hinit : initList tm (List.map (Equiv.refl Bool).invFun
-                (pairEnc (bitEncode : Bool → List Bool) (pairEnc unaryEnc unaryEnc) (false, m, k))) =
-              ⟨some 0, none,
-                mkH2 (true :: false :: false ::
-                  (delimit (List.replicate m true) ++ List.replicate k true)) []⟩ := by
-            change initList tm (List.map id _) = _
-            rw [List.map_id]; unfold initList; congr 1; funext j; fin_cases j <;> rfl
-          have hhalt : haltList tm (List.map (Equiv.refl Bool).invFun
-                (bitEncode (decide (k ≤ m) && false))) =
-              ⟨none, none, mkH2 [false] []⟩ := by
-            change haltList tm (List.map id [decide (k ≤ m) && false]) = _
-            simp only [Bool.and_false, List.map_id]
-            unfold haltList; congr 1; funext j; fin_cases j <;> rfl
-          have h0 : tm.step
-              ⟨some 0, none,
-                mkH2 (true :: false :: false ::
-                  (delimit (List.replicate m true) ++ List.replicate k true)) []⟩ =
-              some ⟨some 4, none,
-                mkH2 (delimit (List.replicate m true) ++ List.replicate k true) []⟩ := by
-            simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_cons, List.tail_cons,
-              update_mkH2_0]
-            rfl
-          have hchain := evalsToInTime_step h0
-            (hp4 (delimit (List.replicate m true) ++ List.replicate k true))
-          rw [← hinit, ← hhalt] at hchain
-          have hbound :
-              (delimit (List.replicate m true) ++ List.replicate k true).length + 1 + 1 ≤
-                (Polynomial.X + Polynomial.C 4).eval
-                  (pairEnc (bitEncode : Bool → List Bool) (pairEnc unaryEnc unaryEnc)
-                    (false, m, k)).length := by
-            rw [hlen]; simp [length_delimit]; omega
-          exact evalsToInTime_mono hchain hbound
-      | true =>
-          have hinit : initList tm (List.map (Equiv.refl Bool).invFun
-                (pairEnc (bitEncode : Bool → List Bool) (pairEnc unaryEnc unaryEnc) (true, m, k))) =
-              ⟨some 0, none,
-                mkH2 (true :: true :: false ::
-                  (delimit (List.replicate m true) ++ List.replicate k true)) []⟩ := by
-            change initList tm (List.map id _) = _
-            rw [List.map_id]; unfold initList; congr 1; funext j; fin_cases j <;> rfl
-          have hhalt : haltList tm (List.map (Equiv.refl Bool).invFun
-                (bitEncode (decide (k ≤ m) && true))) =
-              ⟨none, none, mkH2 [decide (k ≤ m)] []⟩ := by
-            change haltList tm (List.map id [decide (k ≤ m) && true]) = _
-            simp only [Bool.and_true, List.map_id]
-            unfold haltList; congr 1; funext j; fin_cases j <;> rfl
-          have h0 : tm.step
-              ⟨some 0, none,
-                mkH2 (true :: true :: false ::
-                  (delimit (List.replicate m true) ++ List.replicate k true)) []⟩ =
-              some ⟨some 1, none,
-                mkH2 (delimit (List.replicate m true) ++ List.replicate k true) []⟩ := by
-            simp only [FinTM2.step, TM2.step, tm, TM2.stepAux, mkH2, List.head?_cons, List.tail_cons,
-              beq_self_eq_true, cond_true, update_mkH2_0]
-            rfl
-          have h1 := hp1 m 0 (List.replicate k true)
-          simp only [Nat.add_zero, List.replicate_zero] at h1
-          have h2 := hp2 k m
-          have hchain := evalsToInTime_step h0 (h1.trans _ _ _ _ _ _ h2)
-          rw [← hinit, ← hhalt] at hchain
-          have hbound :
-              (k + m + 2) + (m + 1) + 1 ≤
-                (Polynomial.X + Polynomial.C 4).eval
-                  (pairEnc (bitEncode : Bool → List Bool) (pairEnc unaryEnc unaryEnc)
-                    (true, m, k)).length := by
-            rw [hlen]; simp; omega
-          exact evalsToInTime_mono hchain hbound }⟩
+      intro hk
+      have hk_lt : k < d := by omega
+      have hprev := ih (le_of_lt hk_lt)
+      set prevAcc := if k = 0 then 0 else hornerVal p y.length (k - 1) * y.length
+      have hadd_eq : p.coeff (d - k) + prevAcc = hornerVal p y.length k := by
+        cases k with
+        | zero => simp [prevAcc, hornerVal, d]
+        | succ k' =>
+          simp only [prevAcc, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
+            Nat.add_sub_cancel, hornerVal, d]
+          omega
+      have hAdd : TM2.step prog
+          ⟨some (.addCoeff ⟨k, Nat.lt_succ_of_le (le_of_lt hk_lt)⟩), (none, none),
+            mkS [] y.length w.length prevAcc 0 0⟩ =
+          some ⟨some (.mulOuter ⟨k, hk_lt⟩), (none, none),
+            mkS [] y.length w.length (hornerVal p y.length k) 0 0⟩ := by
+        simp only [TM2.step, prog, stepAux_pushN, hk_lt, ↓reduceDIte, TM2.stepAux]
+        congr 2; funext i; fin_cases i <;>
+          simp [mkS, ← List.replicate_add, hadd_eq]
+      have hMul := hMulOuter ⟨k, hk_lt⟩ (hornerVal p y.length k) 0 (none, none)
+      simp only [Nat.zero_add] at hMul
+      have hMov := hMoveProd ⟨k, hk_lt⟩ 0 (hornerVal p y.length k * y.length) (none, none)
+      simp only [Nat.zero_add] at hMov
+      have hstep := evalsToInTime_trans' hprev
+        (evalsToInTime_trans' (evalsToInTime_step hAdd)
+          (evalsToInTime_trans' hMul hMov))
+      have hle_step : 1 + (hornerVal p y.length k * (2 * y.length + 3) + 1) +
+          (hornerVal p y.length k * y.length + 1) ≤ B := by
+        have hv := hpS_bound k (le_of_lt hk_lt)
+        have hmul1 : hornerVal p y.length k * (3 * y.length + 3) ≤
+            pS.eval lin.length * (4 * (lin.length + 1)) :=
+          Nat.mul_le_mul hv (by omega)
+        dsimp only [B]
+        nlinarith
+      have hnorm : (if k + 1 = 0 then 0 else hornerVal p y.length (k + 1 - 1) * y.length) =
+          hornerVal p y.length k * y.length := by simp
+      rw [hnorm]
+      refine evalsToInTime_mono hstep ?_
+      have hle' : k * B + (1 + (hornerVal p y.length k * (2 * y.length + 3) + 1 +
+          (hornerVal p y.length k * y.length + 1))) ≤ k * B + B := by omega
+      exact hle'.trans_eq (Nat.succ_mul k B).symm
+  have hS3a := hHorner d le_rfl
+  -- Final addCoeff at idx = d jumps to cmp with stkAcc = p.eval y.length!
+  have hFinalAdd : TM2.step prog
+      ⟨some (.addCoeff ⟨d, Nat.lt_succ_self d⟩), (none, none),
+        mkS [] y.length w.length (if d = 0 then 0 else hornerVal p y.length (d - 1) * y.length) 0 0⟩ =
+      some ⟨some .cmp, (none, none),
+        mkS [] y.length w.length (p.eval y.length) 0 0⟩ := by
+    have hval : p.coeff 0 +
+        (if d = 0 then 0 else hornerVal p y.length (d - 1) * y.length) = p.eval y.length := by
+      rw [← hornerVal_natDegree p y.length]
+      cases hd : d with
+      | zero => simp [hornerVal, d, hd]
+      | succ d' =>
+        simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel]
+        rw [show p.natDegree = d' + 1 from hd, hornerVal, show p.natDegree - (d' + 1) = 0 by omega]
+        omega
+    simp only [TM2.step, prog, stepAux_pushN, lt_irrefl, ↓reduceDIte, TM2.stepAux]
+    congr 2; funext i; fin_cases i
+    · simp [mkS]
+    · simp [mkS]
+    · simp [mkS]
+    · simp only [Function.update, mkS, Nat.sub_self, ← List.replicate_add, hval]
+      change (if h : (3 : Fin 6) = 3 then List.replicate (Polynomial.eval y.length p) true else _) = _
+      rw [dif_pos rfl]
+    · simp [mkS]
+    · simp [mkS]
+  -- Stage 4: cmp + clearAcc + clearW + clearY + emit
+  have hCmp : ∀ (a b : ℕ) (v₀ : σ),
+      Σ' (a' : ℕ) (b' : ℕ) (v₁ : σ), PProd (a' ≤ a ∧ b' ≤ b)
+        (EvalsToInTime (TM2.step prog)
+          ⟨some .cmp, v₀, mkS [] y.length a b 0 0⟩
+          (some ⟨some (.clearAcc (decide (a ≤ b))), v₁, mkS [] y.length a' b' 0 0⟩)
+          (a + 1)) := by
+    intro a
+    induction a with
+    | zero =>
+      intro b v₀
+      refine ⟨0, b.pred, (none, (List.replicate b true).head?), ⟨le_rfl, Nat.pred_le b⟩, ?_⟩
+      apply evalsToInTime_step
+      simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_zero, List.head?_nil,
+        List.tail_nil, Function.update_of_ne (by decide : (3 : Fin 6) ≠ 2), Option.isNone_none,
+        Bool.cond_true, Nat.zero_le, decide_true]
+      congr 2; funext i; fin_cases i <;> simp [List.tail_replicate]
+    | succ a ih =>
+      intro b v₀
+      cases b with
+      | zero =>
+        refine ⟨a, 0, (some true, none), ⟨Nat.le_succ a, le_rfl⟩, ?_⟩
+        refine evalsToInTime_mono (evalsToInTime_step ?_) (by omega)
+        simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_succ, List.replicate_zero,
+          List.head?_cons, List.head?_nil, List.tail_cons, List.tail_nil,
+          Function.update_of_ne (by decide : (3 : Fin 6) ≠ 2), Option.isNone_some,
+          Option.isNone_none, Bool.cond_false, Bool.cond_true, Nat.not_succ_le_zero, decide_false]
+        congr 2; funext i; fin_cases i <;> simp
+      | succ b =>
+        have hstep : TM2.step prog ⟨some .cmp, v₀, mkS [] y.length (a + 1) (b + 1) 0 0⟩ =
+            some ⟨some .cmp, (some true, some true), mkS [] y.length a b 0 0⟩ := by
+          simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_succ, List.head?_cons,
+            List.tail_cons, Function.update_of_ne (by decide : (3 : Fin 6) ≠ 2),
+            Option.isNone_some, Bool.cond_false]
+          congr 2; funext i; fin_cases i <;> simp
+        rcases ih b (some true, some true) with ⟨a', b', v₁, ⟨ha', hb'⟩, hrest⟩
+        refine ⟨a', b', v₁, ⟨ha'.trans (Nat.le_succ a), hb'.trans (Nat.le_succ b)⟩, ?_⟩
+        have hdec : decide (a ≤ b) = decide (a + 1 ≤ b + 1) := by simp
+        rw [hdec] at hrest
+        exact evalsToInTime_mono (evalsToInTime_trans' (evalsToInTime_step hstep) hrest) (by omega)
+  rcases hCmp w.length (p.eval y.length) (none, none) with ⟨w', a', vCmp, ⟨hw', ha'⟩, hS4a⟩
+  let res : Bool := decide (w.length ≤ p.eval y.length)
+  -- Clear helpers
+  have hClearAcc : ∀ (u : ℕ) (v₀ : σ),
+      EvalsToInTime (TM2.step prog)
+        ⟨some (.clearAcc res), v₀, mkS [] y.length w' u 0 0⟩
+        (some ⟨some (.clearW res), (none, none), mkS [] y.length w' 0 0 0⟩)
+        (u + 1) := by
+    intro u
+    induction u with
+    | zero =>
+      intro v₀; apply evalsToInTime_step
+      simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_zero, List.head?_nil,
+        List.tail_nil, Option.isSome_none, Bool.cond_false]
+      congr 2; funext i; fin_cases i <;> simp
+    | succ u ih =>
+      intro v₀
+      have hstep : TM2.step prog ⟨some (.clearAcc res), v₀, mkS [] y.length w' (u + 1) 0 0⟩ =
+          some ⟨some (.clearAcc res), (some true, none), mkS [] y.length w' u 0 0⟩ := by
+        simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_succ, List.head?_cons,
+          List.tail_cons, Option.isSome_some, Bool.cond_true]
+        congr 2; funext i; fin_cases i <;> simp
+      exact evalsToInTime_mono (evalsToInTime_trans' (evalsToInTime_step hstep) (ih _)) (by omega)
+  have hClearW : ∀ (u : ℕ) (v₀ : σ),
+      EvalsToInTime (TM2.step prog)
+        ⟨some (.clearW res), v₀, mkS [] y.length u 0 0 0⟩
+        (some ⟨some (.clearY res), (none, none), mkS [] y.length 0 0 0 0⟩)
+        (u + 1) := by
+    intro u
+    induction u with
+    | zero =>
+      intro v₀; apply evalsToInTime_step
+      simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_zero, List.head?_nil,
+        List.tail_nil, Option.isSome_none, Bool.cond_false]
+      congr 2; funext i; fin_cases i <;> simp
+    | succ u ih =>
+      intro v₀
+      have hstep : TM2.step prog ⟨some (.clearW res), v₀, mkS [] y.length (u + 1) 0 0 0⟩ =
+          some ⟨some (.clearW res), (some true, none), mkS [] y.length u 0 0 0⟩ := by
+        simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_succ, List.head?_cons,
+          List.tail_cons, Option.isSome_some, Bool.cond_true]
+        congr 2; funext i; fin_cases i <;> simp
+      exact evalsToInTime_mono (evalsToInTime_trans' (evalsToInTime_step hstep) (ih _)) (by omega)
+  have hClearY : ∀ (u : ℕ) (v₀ : σ),
+      EvalsToInTime (TM2.step prog)
+        ⟨some (.clearY res), v₀, mkS [] u 0 0 0 0⟩
+        (some ⟨some (.emit res), (none, none), mkS [] 0 0 0 0 0⟩)
+        (u + 1) := by
+    intro u
+    induction u with
+    | zero =>
+      intro v₀; apply evalsToInTime_step
+      simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_zero, List.head?_nil,
+        List.tail_nil, Option.isSome_none, Bool.cond_false]
+      congr 2; funext i; fin_cases i <;> simp
+    | succ u ih =>
+      intro v₀
+      have hstep : TM2.step prog ⟨some (.clearY res), v₀, mkS [] (u + 1) 0 0 0 0⟩ =
+          some ⟨some (.clearY res), (some true, none), mkS [] u 0 0 0 0⟩ := by
+        simp only [TM2.step, prog, TM2.stepAux, mkS, List.replicate_succ, List.head?_cons,
+          List.tail_cons, Option.isSome_some, Bool.cond_true]
+        congr 2; funext i; fin_cases i <;> simp
+      exact evalsToInTime_mono (evalsToInTime_trans' (evalsToInTime_step hstep) (ih _)) (by omega)
+  have hEmit : EvalsToInTime (TM2.step prog)
+      ⟨some (.emit res), (none, none), mkS [] 0 0 0 0 0⟩
+      (some (haltList tm ((BitstringEncoding.bitEncode res).map (Equiv.refl Bool).invFun))) 1 := by
+    apply evalsToInTime_step
+    have hmap : [res].map (Equiv.refl Bool).invFun = [res] := List.map_id [res]
+    simp only [TM2.step, prog, TM2.stepAux, bitEncode_bool_eq, haltList, tm]
+    congr 2; funext i; fin_cases i <;> simp [mkS, hmap]
+  have hall := evalsToInTime_trans' hS1
+    (evalsToInTime_trans' hS2
+      (evalsToInTime_trans' hS3a
+        (evalsToInTime_trans' (evalsToInTime_step hFinalAdd)
+          (evalsToInTime_trans' hS4a
+            (evalsToInTime_trans' (hClearAcc a' vCmp)
+              (evalsToInTime_trans' (hClearW w' (none, none))
+                (evalsToInTime_trans' (hClearY y.length (none, none)) hEmit)))))))
+  refine evalsToInTime_mono hall ?_
+  have ha'_le : a' ≤ pS.eval lin.length := by
+    have hpe : p.eval y.length ≤ pS.eval lin.length := by
+      simpa [pS, Polynomial.eval_comp] using poly_eval_mono p (by omega : y.length ≤ lin.length + 1)
+    exact ha'.trans hpe
+  simp only [totalPoly, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
+    Polynomial.eval_X, Polynomial.eval_one]
+  dsimp only [B]
+  nlinarith
 
-end UPClosureMachines
+end OMA_Pudlak_UP_R1_H1
 
-section MainProof
-
-private theorem main_proof :
-    OMA.R_PudlakFiniteDomain_up_no_complete_language_R1.H1 := by
-  intro A B ⟨f, hf_poly, hf_red⟩ ⟨p, R, hR_poly, hB_iff, hB_uniq⟩
-  obtain ⟨Mf⟩ := hf_poly
-  have hf_poly' : IsPolyTime f := ⟨Mf⟩
-  let q : Polynomial ℕ := (outputPoly Mf).comp (Polynomial.C 3 * Polynomial.X)
+theorem OMA.solution : OMA.R_PudlakFiniteDomain_up_no_complete_language_R1.H1 := by
+  intro A B hred hB
+  rcases hred with ⟨f, hf, hAB⟩
+  rcases hB with ⟨p, R, hR, hB_acc, hB_uniq⟩
+  rcases hf with ⟨M_f⟩
+  let C_f := OMA_Pudlak_UP_R1_H1.tmPushBound M_f.tm
+  let q : Polynomial ℕ :=
+    Polynomial.X + (M_f.time.comp (Polynomial.C 3 * Polynomial.X)) * Polynomial.C C_f
   have hflen : ∀ x : List Bool, (f x).length ≤ q.eval x.length := by
     intro x
-    have h1 : (bitEncode (f x)).length ≤ (outputPoly Mf).eval (bitEncode x).length :=
-      output_length_le_outputPoly Mf x
-    rw [bitEncode_listBool_length, bitEncode_listBool_length] at h1
-    have hq : q.eval x.length = (outputPoly Mf).eval (3 * x.length) := by
-      simp [q, Polynomial.eval_comp]
-    rw [hq]
+    have h : (BitstringEncoding.bitEncode (f x)).length ≤
+        (BitstringEncoding.bitEncode x).length +
+          M_f.time.eval (BitstringEncoding.bitEncode x).length * C_f :=
+      OMA_Pudlak_UP_R1_H1.tm2_output_length_bound M_f x
+    rw [OMA_Pudlak_UP_R1_H1.length_bitEncode_listBool,
+      OMA_Pudlak_UP_R1_H1.length_bitEncode_listBool] at h
+    simp only [q, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_comp,
+      Polynomial.eval_C, Polynomial.eval_X]
     omega
   let p' : Polynomial ℕ := p.comp q
-  have hplen : ∀ x : List Bool, p.eval (f x).length ≤ p'.eval x.length := by
-    intro x
-    simp only [p', Polynomial.eval_comp]
-    exact poly_eval_mono p (hflen x)
-  let R' : List Bool × List Bool → Bool := fun xw =>
-    decide (xw.2.length ≤ p.eval (f xw.1).length) && R (f xw.1, xw.2)
+  let R' : List Bool × List Bool → Bool :=
+    fun pw => decide (pw.2.length ≤ p.eval (f pw.1).length) && R (f pw.1, pw.2)
   have hR'_poly : IsPolyTime R' := by
-    have h1 := tm2_mapFst_nonempty (eβ := (bitEncode : List Bool → List Bool)) hf_poly'
-    have h2 := tm2_comp_nonempty h1
-      (tm2_dup (eα := pairEnc (bitEncode : List Bool → List Bool) bitEncode))
-    have h3 := tm2_comp_nonempty h2
-      (tm2_mapSnd_nonempty (eα := pairEnc (bitEncode : List Bool → List Bool) bitEncode) hR_poly)
-    have h4 := tm2_comp_nonempty h3
-      (tm2_swapPair (eα := pairEnc (bitEncode : List Bool → List Bool) bitEncode)
-        (eβ := (bitEncode : Bool → List Bool)))
-    have h5 := tm2_comp_nonempty h4
-      (tm2_mapSnd_nonempty (eα := (bitEncode : Bool → List Bool))
-        (tm2_mapSnd_nonempty (eα := (bitEncode : List Bool → List Bool)) tm2_listLenUnary))
-    have h6 := tm2_comp_nonempty h5
-      (tm2_mapSnd_nonempty (eα := (bitEncode : Bool → List Bool))
-        (tm2_mapFst_nonempty (eβ := unaryEnc)
-          (tm2_comp_nonempty tm2_listLenUnary (unary_eval_poly p))))
-    have h7 := tm2_comp_nonempty h6 tm2_checkLeAndBool
-    have hfun :
-        ((fun t : Bool × ℕ × ℕ => decide (t.2.2 ≤ t.2.1) && t.1) ∘
-          (fun t : Bool × List Bool × ℕ => (t.1, ((fun n => p.eval n) ∘ List.length) t.2.1, t.2.2)) ∘
-          (fun t : Bool × List Bool × List Bool => (t.1, t.2.1, t.2.2.length)) ∘
-          Prod.swap ∘
-          (fun t : (List Bool × List Bool) × (List Bool × List Bool) => (t.1, R t.2)) ∘
-          (fun xw : List Bool × List Bool => (xw, xw)) ∘
-          (fun xw : List Bool × List Bool => (f xw.1, xw.2))) = R' := by
-      funext ⟨x, w⟩
-      rfl
-    rw [hfun] at h7
-    exact h7
+    have h1 : IsPolyTime (fun pw : List Bool × List Bool => (f pw.1, pw.2)) :=
+      OMA_Pudlak_UP_R1_H1.isPolyTime_prodMap_left ⟨M_f⟩
+    have h2 : IsPolyTime (fun pw : List Bool × List Bool =>
+        (decide (pw.2.length ≤ p.eval pw.1.length), R pw)) :=
+      OMA_Pudlak_UP_R1_H1.isPolyTime_prodMk (OMA_Pudlak_UP_R1_H1.isPolyTime_lenLePoly p) hR
+    have h3 : IsPolyTime ((fun pb : Bool × Bool => pb.1 && pb.2) ∘
+        ((fun pw : List Bool × List Bool =>
+          (decide (pw.2.length ≤ p.eval pw.1.length), R pw)) ∘
+        (fun pw : List Bool × List Bool => (f pw.1, pw.2)))) :=
+      OMA_Pudlak_UP_R1_H1.isPolyTime_comp (OMA_Pudlak_UP_R1_H1.isPolyTime_comp h1 h2)
+        OMA_Pudlak_UP_R1_H1.isPolyTime_boolAnd
+    exact h3
   refine ⟨p', R', hR'_poly, ?_, ?_⟩
   · intro x
-    rw [hf_red x, hB_iff (f x)]
+    rw [hAB x, hB_acc (f x)]
     constructor
     · rintro ⟨w, hwlen, hwR⟩
-      refine ⟨w, le_trans hwlen (hplen x), ?_⟩
-      simp [R', hwlen, hwR]
+      refine ⟨w, ?_, ?_⟩
+      · exact hwlen.trans (by
+          simpa [p', Polynomial.eval_comp] using OMA_Pudlak_UP_R1_H1.poly_eval_mono p (hflen x))
+      · simp [R', hwlen, hwR]
     · rintro ⟨w, _, hwR'⟩
       simp only [R', Bool.and_eq_true, decide_eq_true_eq] at hwR'
       exact ⟨w, hwR'.1, hwR'.2⟩
   · intro x w w' _ _ hw hw'
     simp only [R', Bool.and_eq_true, decide_eq_true_eq] at hw hw'
     exact hB_uniq (f x) w w' hw.1 hw'.1 hw.2 hw'.2
-
-end MainProof
-
-end OMA.UPDownwardClosure
-
-theorem OMA.solution : OMA.R_PudlakFiniteDomain_up_no_complete_language_R1.H1 :=
-  OMA.UPDownwardClosure.main_proof

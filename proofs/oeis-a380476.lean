@@ -9,7 +9,7 @@ open OMA.S_oeis_a380476
 -- Section 1: Exact Enumeration of the First 30 Primes and Primorial Places
 -- ============================================================================
 
-private lemma nth_prime_step {k p q : ℕ}
+lemma nth_prime_step {k p q : ℕ}
     (hk : Nat.nth Nat.Prime k = p)
     (hpq : p < q)
     (hq : Nat.Prime q)
@@ -19,19 +19,7 @@ private lemma nth_prime_step {k p q : ℕ}
   have hcnt_p : Nat.count Nat.Prime p = k := by
     rw [← hk]
     exact Nat.count_nth_of_infinite Nat.infinite_setOfPred_prime k
-  have hfilt : (range q).filter Nat.Prime = insert p ((range p).filter Nat.Prime) := by
-    ext x
-    simp only [mem_filter, mem_range, mem_insert]
-    constructor
-    · rintro ⟨hxq, hxp⟩
-      by_cases hlt : x < p
-      · exact Or.inr ⟨hlt, hxp⟩
-      · by_cases heq : x = p
-        · exact Or.inl heq
-        · exact absurd hxp (hbetween x (by omega) hxq)
-    · rintro (rfl | ⟨hxp, hprime⟩)
-      · exact ⟨hpq, hp⟩
-      · exact ⟨lt_trans hxp hpq, hprime⟩
+  have hfilt : (range q).filter Nat.Prime = insert p ((range p).filter Nat.Prime) := by grind
   have hnotmem : p ∉ (range p).filter Nat.Prime := by simp
   have hcnt_q : Nat.count Nat.Prime q = k + 1 := by
     rw [Nat.count_eq_card_filter_range, hfilt, card_insert_of_notMem hnotmem,
@@ -39,72 +27,72 @@ private lemma nth_prime_step {k p q : ℕ}
   rw [← hcnt_q]
   exact Nat.nth_count hq
 
-private lemma b0 : Nat.nth Nat.Prime 0 = 2 := Nat.nth_prime_zero_eq_two
-private lemma b1 : Nat.nth Nat.Prime 1 = 3 :=
+lemma b0 : Nat.nth Nat.Prime 0 = 2 := Nat.nth_prime_zero_eq_two
+lemma b1 : Nat.nth Nat.Prime 1 = 3 :=
   nth_prime_step b0 (by omega) (by norm_num) (by intro x h1 h2; omega)
-private lemma b2 : Nat.nth Nat.Prime 2 = 5 :=
+lemma b2 : Nat.nth Nat.Prime 2 = 5 :=
   nth_prime_step b1 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x; norm_num)
-private lemma b3 : Nat.nth Nat.Prime 3 = 7 :=
+lemma b3 : Nat.nth Nat.Prime 3 = 7 :=
   nth_prime_step b2 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x; norm_num)
-private lemma b4 : Nat.nth Nat.Prime 4 = 11 :=
+lemma b4 : Nat.nth Nat.Prime 4 = 11 :=
   nth_prime_step b3 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b5 : Nat.nth Nat.Prime 5 = 13 :=
+lemma b5 : Nat.nth Nat.Prime 5 = 13 :=
   nth_prime_step b4 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x; norm_num)
-private lemma b6 : Nat.nth Nat.Prime 6 = 17 :=
+lemma b6 : Nat.nth Nat.Prime 6 = 17 :=
   nth_prime_step b5 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b7 : Nat.nth Nat.Prime 7 = 19 :=
+lemma b7 : Nat.nth Nat.Prime 7 = 19 :=
   nth_prime_step b6 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x; norm_num)
-private lemma b8 : Nat.nth Nat.Prime 8 = 23 :=
+lemma b8 : Nat.nth Nat.Prime 8 = 23 :=
   nth_prime_step b7 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b9 : Nat.nth Nat.Prime 9 = 29 :=
+lemma b9 : Nat.nth Nat.Prime 9 = 29 :=
   nth_prime_step b8 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b10 : Nat.nth Nat.Prime 10 = 31 :=
+lemma b10 : Nat.nth Nat.Prime 10 = 31 :=
   nth_prime_step b9 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x; norm_num)
-private lemma b11 : Nat.nth Nat.Prime 11 = 37 :=
+lemma b11 : Nat.nth Nat.Prime 11 = 37 :=
   nth_prime_step b10 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b12 : Nat.nth Nat.Prime 12 = 41 :=
+lemma b12 : Nat.nth Nat.Prime 12 = 41 :=
   nth_prime_step b11 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b13 : Nat.nth Nat.Prime 13 = 43 :=
+lemma b13 : Nat.nth Nat.Prime 13 = 43 :=
   nth_prime_step b12 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x; norm_num)
-private lemma b14 : Nat.nth Nat.Prime 14 = 47 :=
+lemma b14 : Nat.nth Nat.Prime 14 = 47 :=
   nth_prime_step b13 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b15 : Nat.nth Nat.Prime 15 = 53 :=
+lemma b15 : Nat.nth Nat.Prime 15 = 53 :=
   nth_prime_step b14 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b16 : Nat.nth Nat.Prime 16 = 59 :=
+lemma b16 : Nat.nth Nat.Prime 16 = 59 :=
   nth_prime_step b15 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b17 : Nat.nth Nat.Prime 17 = 61 :=
+lemma b17 : Nat.nth Nat.Prime 17 = 61 :=
   nth_prime_step b16 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x; norm_num)
-private lemma b18 : Nat.nth Nat.Prime 18 = 67 :=
+lemma b18 : Nat.nth Nat.Prime 18 = 67 :=
   nth_prime_step b17 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b19 : Nat.nth Nat.Prime 19 = 71 :=
+lemma b19 : Nat.nth Nat.Prime 19 = 71 :=
   nth_prime_step b18 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b20 : Nat.nth Nat.Prime 20 = 73 :=
+lemma b20 : Nat.nth Nat.Prime 20 = 73 :=
   nth_prime_step b19 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x; norm_num)
-private lemma b21 : Nat.nth Nat.Prime 21 = 79 :=
+lemma b21 : Nat.nth Nat.Prime 21 = 79 :=
   nth_prime_step b20 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b22 : Nat.nth Nat.Prime 22 = 83 :=
+lemma b22 : Nat.nth Nat.Prime 22 = 83 :=
   nth_prime_step b21 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b23 : Nat.nth Nat.Prime 23 = 89 :=
+lemma b23 : Nat.nth Nat.Prime 23 = 89 :=
   nth_prime_step b22 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b24 : Nat.nth Nat.Prime 24 = 97 :=
+lemma b24 : Nat.nth Nat.Prime 24 = 97 :=
   nth_prime_step b23 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b25 : Nat.nth Nat.Prime 25 = 101 :=
+lemma b25 : Nat.nth Nat.Prime 25 = 101 :=
   nth_prime_step b24 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b26 : Nat.nth Nat.Prime 26 = 103 :=
+lemma b26 : Nat.nth Nat.Prime 26 = 103 :=
   nth_prime_step b25 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x; norm_num)
-private lemma b27 : Nat.nth Nat.Prime 27 = 107 :=
+lemma b27 : Nat.nth Nat.Prime 27 = 107 :=
   nth_prime_step b26 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
-private lemma b28 : Nat.nth Nat.Prime 28 = 109 :=
+lemma b28 : Nat.nth Nat.Prime 28 = 109 :=
   nth_prime_step b27 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x; norm_num)
-private lemma b29 : Nat.nth Nat.Prime 29 = 113 :=
+lemma b29 : Nat.nth Nat.Prime 29 = 113 :=
   nth_prime_step b28 (by omega) (by norm_num) (by intro x h1 h2; interval_cases x <;> norm_num)
 
-private lemma place_succ (j : ℕ) :
+lemma place_succ (j : ℕ) :
     place (j + 1) = place j * Nat.nth Nat.Prime j := by
   unfold place
   exact Finset.prod_range_succ (Nat.nth Nat.Prime) j
 
-private lemma place_mono {a b : ℕ} (hab : a ≤ b) :
+lemma place_mono {a b : ℕ} (hab : a ≤ b) :
     place a ≤ place b := by
   induction hab with
   | refl => exact le_rfl
@@ -114,74 +102,73 @@ private lemma place_mono {a b : ℕ} (hab : a ≤ b) :
       (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime m).one_le
     exact le_trans ih (Nat.le_mul_of_pos_right _ (by omega))
 
-private lemma a0 : place 0 = 1 := by
-  unfold place; simp
-private lemma a1 : place 1 = 2 := by
+lemma a0 : place 0 = 1 := by tauto
+lemma a1 : place 1 = 2 := by
   rw [place_succ, a0, b0]
-private lemma a2 : place 2 = 6 := by
+lemma a2 : place 2 = 6 := by
   rw [place_succ, a1, b1]
-private lemma a3 : place 3 = 30 := by
+lemma a3 : place 3 = 30 := by
   rw [place_succ, a2, b2]
-private lemma a4 : place 4 = 210 := by
+lemma a4 : place 4 = 210 := by
   rw [place_succ, a3, b3]
-private lemma a5 : place 5 = 2310 := by
+lemma a5 : place 5 = 2310 := by
   rw [place_succ, a4, b4]
-private lemma a6 : place 6 = 30030 := by
+lemma a6 : place 6 = 30030 := by
   rw [place_succ, a5, b5]
-private lemma a7 : place 7 = 510510 := by
+lemma a7 : place 7 = 510510 := by
   rw [place_succ, a6, b6]
-private lemma a8 : place 8 = 9699690 := by
+lemma a8 : place 8 = 9699690 := by
   rw [place_succ, a7, b7]
-private lemma a9 : place 9 = 223092870 := by
+lemma a9 : place 9 = 223092870 := by
   rw [place_succ, a8, b8]
-private lemma a10 : place 10 = 6469693230 := by
+lemma a10 : place 10 = 6469693230 := by
   rw [place_succ, a9, b9]
-private lemma a11 : place 11 = 200560490130 := by
+lemma a11 : place 11 = 200560490130 := by
   rw [place_succ, a10, b10]
-private lemma a12 : place 12 = 7420738134810 := by
+lemma a12 : place 12 = 7420738134810 := by
   rw [place_succ, a11, b11]
-private lemma a13 : place 13 = 304250263527210 := by
+lemma a13 : place 13 = 304250263527210 := by
   rw [place_succ, a12, b12]
-private lemma a14 : place 14 = 13082761331670030 := by
+lemma a14 : place 14 = 13082761331670030 := by
   rw [place_succ, a13, b13]
-private lemma a15 : place 15 = 614889782588491410 := by
+lemma a15 : place 15 = 614889782588491410 := by
   rw [place_succ, a14, b14]
-private lemma a16 : place 16 = 32589158477190044730 := by
+lemma a16 : place 16 = 32589158477190044730 := by
   rw [place_succ, a15, b15]
-private lemma a17 : place 17 = 1922760350154212639070 := by
+lemma a17 : place 17 = 1922760350154212639070 := by
   rw [place_succ, a16, b16]
-private lemma a18 : place 18 = 117288381359406970983270 := by
+lemma a18 : place 18 = 117288381359406970983270 := by
   rw [place_succ, a17, b17]
-private lemma a19 : place 19 = 7858321551080267055879090 := by
+lemma a19 : place 19 = 7858321551080267055879090 := by
   rw [place_succ, a18, b18]
-private lemma a20 : place 20 = 557940830126698960967415390 := by
+lemma a20 : place 20 = 557940830126698960967415390 := by
   rw [place_succ, a19, b19]
-private lemma a21 : place 21 = 40729680599249024150621323470 := by
+lemma a21 : place 21 = 40729680599249024150621323470 := by
   rw [place_succ, a20, b20]
-private lemma a22 : place 22 = 3217644767340672907899084554130 := by
+lemma a22 : place 22 = 3217644767340672907899084554130 := by
   rw [place_succ, a21, b21]
-private lemma a23 : place 23 = 267064515689275851355624017992790 := by
+lemma a23 : place 23 = 267064515689275851355624017992790 := by
   rw [place_succ, a22, b22]
-private lemma a24 : place 24 = 23768741896345550770650537601358310 := by
+lemma a24 : place 24 = 23768741896345550770650537601358310 := by
   rw [place_succ, a23, b23]
-private lemma a25 : place 25 = 2305567963945518424753102147331756070 := by
+lemma a25 : place 25 = 2305567963945518424753102147331756070 := by
   rw [place_succ, a24, b24]
-private lemma a26 : place 26 = 232862364358497360900063316880507363070 := by
+lemma a26 : place 26 = 232862364358497360900063316880507363070 := by
   rw [place_succ, a25, b25]
-private lemma a27 : place 27 = 23984823528925228172706521638692258396210 := by
+lemma a27 : place 27 = 23984823528925228172706521638692258396210 := by
   rw [place_succ, a26, b26]
-private lemma a28 : place 28 = 2566376117594999414479597815340071648394470 := by
+lemma a28 : place 28 = 2566376117594999414479597815340071648394470 := by
   rw [place_succ, a27, b27]
-private lemma a29 : place 29 = 279734996817854936178276161872067809674997230 := by
+lemma a29 : place 29 = 279734996817854936178276161872067809674997230 := by
   rw [place_succ, a28, b28]
-private lemma a30 : place 30 = 31610054640417607788145206291543662493274686990 := by
+lemma a30 : place 30 = 31610054640417607788145206291543662493274686990 := by
   rw [place_succ, a29, b29]
 
 -- ============================================================================
 -- Section 2: Structural Binary Modular Exponentiation and Pocklington Criterion
 -- ============================================================================
 
-private def powModAux : ℕ → ℕ → ℕ → ℕ → ℕ
+def powModAux : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, _, _, m => 1 % m
   | fuel + 1, a, e, m =>
     if e = 0 then 1 % m
@@ -190,31 +177,27 @@ private def powModAux : ℕ → ℕ → ℕ → ℕ → ℕ
       let sq := (half * half) % m
       if e % 2 = 0 then sq else (sq * a) % m
 
-private lemma powModAux_eq : ∀ (fuel a e m : ℕ), e < 2 ^ fuel →
+lemma powModAux_eq : ∀ (fuel a e m : ℕ), e < 2 ^ fuel →
     powModAux fuel a e m = a ^ e % m
-  | 0, a, e, m, h => by
-    have he : e = 0 := by simpa using h
-    subst he; rfl
+  | 0, a, e, m, h => by aesop
   | fuel + 1, a, e, m, h => by
     unfold powModAux
     split_ifs with he0 heven
     · subst he0; simp
     · dsimp only
-      have hlt : e / 2 < 2 ^ fuel := by
-        rw [pow_succ'] at h; omega
+      have hlt : e / 2 < 2 ^ fuel := by omega
       rw [powModAux_eq fuel a (e / 2) m hlt]
       have hsq : (a ^ (e / 2) % m * (a ^ (e / 2) % m)) % m = a ^ (2 * (e / 2)) % m := by
         rw [← Nat.mul_mod, ← pow_add, show e / 2 + e / 2 = 2 * (e / 2) by ring]
       rw [hsq, show 2 * (e / 2) = e by omega]
     · dsimp only
-      have hlt : e / 2 < 2 ^ fuel := by
-        rw [pow_succ'] at h; omega
+      have hlt : e / 2 < 2 ^ fuel := by omega
       rw [powModAux_eq fuel a (e / 2) m hlt]
       have hsq : (a ^ (e / 2) % m * (a ^ (e / 2) % m)) % m = a ^ (2 * (e / 2)) % m := by
         rw [← Nat.mul_mod, ← pow_add, show e / 2 + e / 2 = 2 * (e / 2) by ring]
       rw [hsq, Nat.mod_mul_mod, ← pow_succ, show 2 * (e / 2) + 1 = e by omega]
 
-private def evalPow65536 (b0 b1 b2 b3 b4 b5 b6 e m : ℕ) : ℕ :=
+def evalPow65536 (b0 b1 b2 b3 b4 b5 b6 e m : ℕ) : ℕ :=
   let r0 := powModAux 16 b0 (e % 65536) m
   let r1 := powModAux 16 b1 ((e / 65536) % 65536) m
   let r2 := powModAux 16 b2 ((e / 65536 ^ 2) % 65536) m
@@ -224,12 +207,12 @@ private def evalPow65536 (b0 b1 b2 b3 b4 b5 b6 e m : ℕ) : ℕ :=
   let r6 := powModAux 16 b6 ((e / 65536 ^ 6) % 65536) m
   ((((((r0 * r1 % m) * r2 % m) * r3 % m) * r4 % m) * r5 % m) * r6) % m
 
-private lemma pow_mod_base_pow {a m r1 r2 B1 B2 : ℕ}
+lemma pow_mod_base_pow {a m r1 r2 B1 B2 : ℕ}
     (h1 : a ^ B1 % m = r1) (h2 : r1 ^ B2 % m = r2) :
     a ^ (B1 * B2) % m = r2 := by
   rw [pow_mul, Nat.pow_mod, h1, h2]
 
-private lemma evalPow65536_eq {a m b0 b1 b2 b3 b4 b5 b6 e : ℕ}
+lemma evalPow65536_eq {a m b0 b1 b2 b3 b4 b5 b6 e : ℕ}
     (h0 : a ^ 1 % m = b0)
     (h1 : b0 ^ 65536 % m = b1)
     (h2 : b1 ^ 65536 % m = b2)
@@ -260,26 +243,21 @@ private lemma evalPow65536_eq {a m b0 b1 b2 b3 b4 b5 b6 e : ℕ}
   set d6 := (e / 65536 ^ 6) % 65536
   have hexp : e = d0 + 65536 * d1 + 65536 ^ 2 * d2 + 65536 ^ 3 * d3 +
       65536 ^ 4 * d4 + 65536 ^ 5 * d5 + 65536 ^ 6 * d6 := by
-    have hdiv0 := Nat.div_add_mod e 65536
     have hdiv1 := Nat.div_add_mod (e / 65536) 65536
     have hdiv2 := Nat.div_add_mod (e / 65536 ^ 2) 65536
     have hdiv3 := Nat.div_add_mod (e / 65536 ^ 3) 65536
     have hdiv4 := Nat.div_add_mod (e / 65536 ^ 4) 65536
     have hdiv5 := Nat.div_add_mod (e / 65536 ^ 5) 65536
     have hdiv6 := Nat.div_add_mod (e / 65536 ^ 6) 65536
-    have hs1 : (e / 65536) / 65536 = e / 65536 ^ 2 := by rw [Nat.div_div_eq_div_mul]; rfl
-    have hs2 : (e / 65536 ^ 2) / 65536 = e / 65536 ^ 3 := by rw [Nat.div_div_eq_div_mul]; rfl
-    have hs3 : (e / 65536 ^ 3) / 65536 = e / 65536 ^ 4 := by rw [Nat.div_div_eq_div_mul]; rfl
-    have hs4 : (e / 65536 ^ 4) / 65536 = e / 65536 ^ 5 := by rw [Nat.div_div_eq_div_mul]; rfl
-    have hs5 : (e / 65536 ^ 5) / 65536 = e / 65536 ^ 6 := by rw [Nat.div_div_eq_div_mul]; rfl
-    have hs6 : (e / 65536 ^ 6) / 65536 = e / 65536 ^ 7 := by rw [Nat.div_div_eq_div_mul]; rfl
+    have hs1 : (e / 65536) / 65536 = e / 65536 ^ 2 := by omega
+    have hs2 : (e / 65536 ^ 2) / 65536 = e / 65536 ^ 3 := by omega
+    have hs3 : (e / 65536 ^ 3) / 65536 = e / 65536 ^ 4 := by omega
+    have hs4 : (e / 65536 ^ 4) / 65536 = e / 65536 ^ 5 := by omega
+    have hs5 : (e / 65536 ^ 5) / 65536 = e / 65536 ^ 6 := by omega
+    have hs6 : (e / 65536 ^ 6) / 65536 = e / 65536 ^ 7 := by omega
     have htop : e / 65536 ^ 7 = 0 := Nat.div_eq_of_lt he
     rw [hs1] at hdiv1; rw [hs2] at hdiv2; rw [hs3] at hdiv3
     rw [hs4] at hdiv4; rw [hs5] at hdiv5; rw [hs6, htop] at hdiv6
-    have hd6 : e / 65536 ^ 6 = d6 := by omega
-    have hd5 : e / 65536 ^ 5 = 65536 * d6 + d5 := by omega
-    have hd4 : e / 65536 ^ 4 = 65536 * (65536 * d6 + d5) + d4 := by omega
-    have hd3 : e / 65536 ^ 3 = 65536 * (65536 * (65536 * d6 + d5) + d4) + d3 := by omega
     have hd2 : e / 65536 ^ 2 = 65536 * (65536 * (65536 * (65536 * d6 + d5) + d4) + d3) + d2 := by omega
     have hd1 : e / 65536 = 65536 * (65536 * (65536 * (65536 * (65536 * d6 + d5) + d4) + d3) + d2) + d1 := by omega
     calc e = 65536 * (e / 65536) + d0 := by omega
@@ -320,7 +298,7 @@ private lemma evalPow65536_eq {a m b0 b1 b2 b3 b4 b5 b6 e : ℕ}
     ← Nat.mul_mod (a ^ (d0 + 65536 * d1 + 65536 ^ 2 * d2 + 65536 ^ 3 * d3 + 65536 ^ 4 * d4 + 65536 ^ 5 * d5)), ← pow_add,
     ← hexp]
 
-private lemma coprime_of_mul_eq_add_one {x m u v : ℕ} (h : u * x = v * m + 1) :
+lemma coprime_of_mul_eq_add_one {x m u v : ℕ} (h : u * x = v * m + 1) :
     Nat.Coprime x m := by
   rw [Nat.coprime_iff_gcd_eq_one]
   have hd1 : Nat.gcd x m ∣ u * x := dvd_mul_of_dvd_right (Nat.gcd_dvd_left x m) u
@@ -330,7 +308,7 @@ private lemma coprime_of_mul_eq_add_one {x m u v : ℕ} (h : u * x = v * m + 1) 
     exact (Nat.dvd_add_right hd2).mp hd1
   exact Nat.eq_one_of_dvd_one hd
 
-private lemma pocklington {m F a : ℕ} (hm : 1 < m) (hFpos : 0 < F)
+lemma pocklington {m F a : ℕ} (hm : 1 < m) (hFpos : 0 < F)
     (hFdvd : F ∣ m - 1) (hFsq : m < F * F)
     (hfermat : a ^ (m - 1) % m = 1)
     (hcop : ∀ q : ℕ, q.Prime → q ∣ F → Nat.Coprime (a ^ ((m - 1) / q) % m - 1) m) :
@@ -341,7 +319,7 @@ private lemma pocklington {m F a : ℕ} (hm : 1 < m) (hFpos : 0 < F)
   have hrm : r ∣ m := Nat.minFac_dvd m
   have hrsq : r * r ≤ m := by
     have := Nat.minFac_sq_le_self (by omega : 0 < m) hnotprime
-    simpa [sq, r] using this
+    linarith
   have : Fact r.Prime := ⟨hr⟩
   have hmod_r : a ^ (m - 1) % r = 1 := by
     rw [← Nat.mod_mod_of_dvd _ hrm, hfermat, Nat.mod_eq_of_lt hr.one_lt]
@@ -353,7 +331,7 @@ private lemma pocklington {m F a : ℕ} (hm : 1 < m) (hFpos : 0 < F)
   have ha0 : (a : ZMod r) ≠ 0 := by
     intro h0
     rw [h0, zero_pow (by omega : m - 1 ≠ 0)] at hpow_zmod
-    exact zero_ne_one hpow_zmod
+    grind
   have hd_r1 : d ∣ r - 1 := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one ha0)
   have hd0 : d ≠ 0 := ne_zero_of_dvd_ne_zero (by have := hr.two_le; omega) hd_r1
   have hm1_ne : m - 1 ≠ 0 := by omega
@@ -361,7 +339,7 @@ private lemma pocklington {m F a : ℕ} (hm : 1 < m) (hFpos : 0 < F)
     rw [← Nat.factorization_le_iff_dvd hFpos.ne' hd0]
     intro q
     by_cases hFq0 : F.factorization q = 0
-    · rw [hFq0]; exact Nat.zero_le _
+    · omega
     · have hq_mem : q ∈ F.primeFactors := by
         rw [← Nat.support_factorization]; exact Finsupp.mem_support_iff.mpr hFq0
       have hq : q.Prime := Nat.prime_of_mem_primeFactors hq_mem
@@ -404,11 +382,6 @@ private lemma pocklington {m F a : ℕ} (hm : 1 < m) (hFpos : 0 < F)
       set x := a ^ ((m - 1) / q) % m
       have hx_mod_r : x % r = 1 := by
         simp only [x, Nat.mod_mod_of_dvd _ hrm, hmod_div]
-      have hx_pos : 1 ≤ x := by
-        by_contra h0
-        have : x = 0 := by omega
-        rw [this, Nat.zero_mod] at hx_mod_r
-        omega
       have hr_dvd_x1 : r ∣ x - 1 := by
         apply Nat.dvd_of_mod_eq_zero
         have hxdiv := Nat.div_add_mod x r
@@ -421,7 +394,7 @@ private lemma pocklington {m F a : ℕ} (hm : 1 < m) (hFpos : 0 < F)
       exact hr.not_dvd_one hr_dvd_1
   have hFr : F ∣ r - 1 := dvd_trans hFd hd_r1
   have hF_le : F ≤ r - 1 := Nat.le_of_dvd (by have := hr.two_le; omega) hFr
-  have hF_lt : F < r := by have := hr.two_le; omega
+  have hF_lt : F < r := by omega
   have hsq_lt : F * F < r * r := Nat.mul_lt_mul'' hF_lt hF_lt
   omega
 
@@ -429,24 +402,24 @@ private lemma pocklington {m F a : ℕ} (hm : 1 < m) (hFpos : 0 < F)
 -- Section 3: Counterexample Witness and Deterministic Primality Certificates
 -- ============================================================================
 
-private def p1 : ℕ := 2
-private def p2 : ℕ := 3
-private def p3 : ℕ := 600601
-private def p4 : ℕ := 8348341
-private def p5 : ℕ := 522158383333960400380558296881791
+def p1 : ℕ := 2
+def p2 : ℕ := 3
+def p3 : ℕ := 600601
+def p4 : ℕ := 8348341
+def p5 : ℕ := 522158383333960400380558296881791
 
-private def witness : Finset ℕ := {p1, p2, p3, p4, p5}
+def witness : Finset ℕ := {p1, p2, p3, p4, p5}
 
-private def nVal : ℕ := 15708681581691956599944511148034831482650783986
+def nVal : ℕ := 15708681581691956599944511148034831482650783986
 
-private lemma prime_dvd_prime_pow {q r k : ℕ} (hq : q.Prime) (hr : r.Prime) (h : q ∣ r ^ k) :
+lemma prime_dvd_prime_pow {q r k : ℕ} (hq : q.Prime) (hr : r.Prime) (h : q ∣ r ^ k) :
     q = r :=
   (Nat.prime_dvd_prime_iff_eq hq hr).mp (hq.dvd_of_dvd_pow h)
 
-private lemma prime_p1 : Nat.Prime p1 := by unfold p1; norm_num
-private lemma prime_p2 : Nat.Prime p2 := by unfold p2; norm_num
+lemma prime_p1 : Nat.Prime p1 := by unfold p1; norm_num
+lemma prime_p2 : Nat.Prime p2 := by unfold p2; norm_num
 
-private lemma prime_p3 : Nat.Prime p3 := by
+lemma prime_p3 : Nat.Prime p3 := by
   have hF : (600600 : ℕ) = 2 ^ 3 * 3 * 5 ^ 2 * 7 * 11 * 13 := by norm_num
   refine pocklington (F := 600600) (a := 37) (by unfold p3; omega) (by omega)
     (by unfold p3; exact dvd_rfl) (by unfold p3; norm_num) ?_ ?_
@@ -470,7 +443,7 @@ private lemma prime_p3 : Nat.Prime p3 := by
       · rw [← powModAux_eq 25 37 ((p3 - 1) / _) p3 (by unfold p3; norm_num)]
         decide
 
-private lemma prime_p4 : Nat.Prime p4 := by
+lemma prime_p4 : Nat.Prime p4 := by
   have hF : (8348340 : ℕ) = 2 ^ 2 * 3 * 5 * 7 * 11 * 13 * 139 := by norm_num
   refine pocklington (F := 8348340) (a := 22) (by unfold p4; omega) (by omega)
     (by unfold p4; exact dvd_rfl) (by unfold p4; norm_num) ?_ ?_
@@ -496,33 +469,33 @@ private lemma prime_p4 : Nat.Prime p4 := by
       · rw [← powModAux_eq 25 22 ((p4 - 1) / _) p4 (by unfold p4; norm_num)]
         decide
 
-private def b0p5 : ℕ := 12
-private def b1p5 : ℕ := 74024172263519985819309412714477
-private def b2p5 : ℕ := 480611481024182703374735194779986
-private def b3p5 : ℕ := 301566340834482353042135921136697
-private def b4p5 : ℕ := 182609712920359211175476806898675
-private def b5p5 : ℕ := 214752076723188120257719736261941
-private def b6p5 : ℕ := 223243568360137785307017344565304
+def b0p5 : ℕ := 12
+def b1p5 : ℕ := 74024172263519985819309412714477
+def b2p5 : ℕ := 480611481024182703374735194779986
+def b3p5 : ℕ := 301566340834482353042135921136697
+def b4p5 : ℕ := 182609712920359211175476806898675
+def b5p5 : ℕ := 214752076723188120257719736261941
+def b6p5 : ℕ := 223243568360137785307017344565304
 
-private lemma hb0p5 : (12 : ℕ) ^ 1 % p5 = b0p5 := by decide
-private lemma hb1p5 : b0p5 ^ 65536 % p5 = b1p5 := by
+lemma hb0p5 : (12 : ℕ) ^ 1 % p5 = b0p5 := by decide
+lemma hb1p5 : b0p5 ^ 65536 % p5 = b1p5 := by
   rw [← powModAux_eq 17 b0p5 65536 p5 (by norm_num)]; decide
-private lemma hb2p5 : b1p5 ^ 65536 % p5 = b2p5 := by
+lemma hb2p5 : b1p5 ^ 65536 % p5 = b2p5 := by
   rw [← powModAux_eq 17 b1p5 65536 p5 (by norm_num)]; decide
-private lemma hb3p5 : b2p5 ^ 65536 % p5 = b3p5 := by
+lemma hb3p5 : b2p5 ^ 65536 % p5 = b3p5 := by
   rw [← powModAux_eq 17 b2p5 65536 p5 (by norm_num)]; decide
-private lemma hb4p5 : b3p5 ^ 65536 % p5 = b4p5 := by
+lemma hb4p5 : b3p5 ^ 65536 % p5 = b4p5 := by
   rw [← powModAux_eq 17 b3p5 65536 p5 (by norm_num)]; decide
-private lemma hb5p5 : b4p5 ^ 65536 % p5 = b5p5 := by
+lemma hb5p5 : b4p5 ^ 65536 % p5 = b5p5 := by
   rw [← powModAux_eq 17 b4p5 65536 p5 (by norm_num)]; decide
-private lemma hb6p5 : b5p5 ^ 65536 % p5 = b6p5 := by
+lemma hb6p5 : b5p5 ^ 65536 % p5 = b6p5 := by
   rw [← powModAux_eq 17 b5p5 65536 p5 (by norm_num)]; decide
 
-private lemma pow_mod_p5 (e : ℕ) (he : e < 65536 ^ 7) :
+lemma pow_mod_p5 (e : ℕ) (he : e < 65536 ^ 7) :
     12 ^ e % p5 = evalPow65536 b0p5 b1p5 b2p5 b3p5 b4p5 b5p5 b6p5 e p5 :=
   evalPow65536_eq hb0p5 hb1p5 hb2p5 hb3p5 hb4p5 hb5p5 hb6p5 he
 
-private lemma prime_p5 : Nat.Prime p5 := by
+lemma prime_p5 : Nat.Prime p5 := by
   have hF : (44724788738499870 : ℕ) =
       2 * 3 ^ 2 * 5 * 7 ^ 3 * 11 * 13 * 17 * 19 * 23 * 29 * 31 * 37 * 41 := by norm_num
   refine pocklington (F := 44724788738499870) (a := 12) (by unfold p5; omega) (by omega)
@@ -599,7 +572,7 @@ private lemma prime_p5 : Nat.Prime p5 := by
         rw [pow_mod_p5 _ (by unfold p5; norm_num)]; decide
       rw [hx]; exact coprime_of_mul_eq_add_one (u := 437105178658397299245265370894019) (v := 162637562427375154473912228384440) (by unfold p5; norm_num)
 
-private lemma witness_prime : ∀ p ∈ witness, Nat.Prime p := by
+lemma witness_prime : ∀ p ∈ witness, Nat.Prime p := by
   intro p hp
   simp only [witness, mem_insert, mem_singleton] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl
@@ -609,17 +582,15 @@ private lemma witness_prime : ∀ p ∈ witness, Nat.Prime p := by
   · exact prime_p4
   · exact prime_p5
 
-private lemma witness_card : witness.card = 5 := by
-  decide
+lemma witness_card : witness.card = 5 := by tauto
 
-private lemma witness_prod : ∏ p ∈ witness, p = nVal := by
-  decide
+lemma witness_prod : ∏ p ∈ witness, p = nVal := by tauto
 
 -- ============================================================================
 -- Section 4: Verification of noCarries and Main Disproof
 -- ============================================================================
 
-private lemma sum_witness (g : ℕ → ℕ) :
+lemma sum_witness (g : ℕ → ℕ) :
     ∑ p ∈ witness, g p = g p1 + g p2 + g p3 + g p4 + g p5 := by
   unfold witness
   rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide),
@@ -627,7 +598,7 @@ private lemma sum_witness (g : ℕ → ℕ) :
     Finset.sum_singleton]
   ring
 
-private lemma witness_noCarries : noCarries (∏ p ∈ witness, p) witness := by
+lemma witness_noCarries : noCarries (∏ p ∈ witness, p) witness := by
   intro j
   rw [witness_prod, sum_witness]
   by_cases hj : j < 30
@@ -677,7 +648,7 @@ private lemma witness_noCarries : noCarries (∏ p ∈ witness, p) witness := by
     simp only [hzero, add_zero]
     exact (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime j).pos
 
-private lemma squarefree_prod_primes (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime p) :
+lemma squarefree_prod_primes (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime p) :
     Squarefree (∏ p ∈ s, p) := by
   classical
   induction s using Finset.induction_on with
@@ -693,7 +664,7 @@ private lemma squarefree_prod_primes (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Pri
       exact (Nat.coprime_primes ha hp_prime).mpr (fun h => hat (h ▸ hp))
     exact (Nat.squarefree_mul hcop).mpr ⟨ha.squarefree, ht⟩
 
-private lemma primeFactors_prod_primes (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime p) :
+lemma primeFactors_prod_primes (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime p) :
     (∏ p ∈ s, p).primeFactors = s := by
   classical
   induction s using Finset.induction_on with
@@ -708,10 +679,10 @@ private lemma primeFactors_prod_primes (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.P
     ext x
     simp
 
-private lemma witness_squarefree : Squarefree nVal :=
+lemma witness_squarefree : Squarefree nVal :=
   witness_prod ▸ squarefree_prod_primes witness witness_prime
 
-private lemma witness_primeFactors : nVal.primeFactors = witness :=
+lemma witness_primeFactors : nVal.primeFactors = witness :=
   witness_prod ▸ primeFactors_prod_primes witness witness_prime
 
 theorem disproof_proof : ¬ (∀ n : ℕ, Squarefree n → 4 ≤ n.primeFactors.card →

@@ -1,211 +1,198 @@
 import OMAStatements.S_mo_429432
 import Mathlib
 
-open Filter OMA.S_mo_429432
+namespace W220
+open OMA.S_mo_429432
 
-private lemma digitSum_zero (a : ℕ) : digitSum a 0 = 0 := by
-  rw [digitSum]
-  simp
+lemma ds_succ (a b : ℕ) (hb : b ≠ 0) : digitSum a b = a / b + digitSum b (a % b) := by
+  rw [digitSum]; simp [hb]
 
-private lemma digitSum_eq {a b : ℕ} (hb : b ≠ 0) :
-    digitSum a b = a / b + digitSum b (a % b) := by
-  rw [digitSum]
-  simp [hb]
+lemma ds_zero (a : ℕ) : digitSum a 0 = 0 := by
+  rw [digitSum]; simp
 
-private lemma digitSum_pos {a b : ℕ} (ha : 0 < a) (hb : 0 < b) : 0 < digitSum a b := by
-  rw [digitSum_eq hb.ne']
-  by_cases h : b ≤ a
-  · exact Nat.add_pos_left (Nat.div_pos h hb) _
-  · have hmod : a % b = a := Nat.mod_eq_of_lt (by omega)
-    rw [hmod, digitSum_eq ha.ne']
-    exact Nat.add_pos_right _ (Nat.add_pos_left (Nat.div_pos (by omega) ha) _)
-
-private lemma le_mul_digitSum {a b : ℕ} (hb : 0 < b) : a ≤ b * digitSum a b := by
-  rw [digitSum_eq hb.ne']
-  by_cases h : a % b = 0
-  · have hdiv := Nat.div_add_mod a b
-    rw [h, add_zero] at hdiv
-    calc a = b * (a / b) := hdiv.symm
-      _ ≤ b * (a / b + digitSum b (a % b)) := Nat.mul_le_mul_left b (Nat.le_add_right _ _)
-  · have hpos : 0 < digitSum b (a % b) := digitSum_pos hb (Nat.pos_of_ne_zero h)
-    have hmod : a % b < b := Nat.mod_lt a hb
-    have hdiv := Nat.div_add_mod a b
-    have h1 : b * (a / b) + b ≤ b * (a / b + digitSum b (a % b)) := by
-      rw [Nat.mul_add]
-      exact Nat.add_le_add_left (Nat.le_mul_of_pos_right b hpos) _
-    omega
-
-private lemma le_mul_digitSum_sub {b r : ℕ} (hr : 0 < r) (hrb : r < b) :
-    b ≤ r * digitSum b (b - r) := by
-  by_cases h : b - r ≤ r
-  · exact le_trans (le_mul_digitSum (by omega)) (Nat.mul_le_mul_right _ h)
-  · have hbr : 0 < b - r := by omega
-    have hdiv : b / (b - r) = 1 := by
-      have h1 := Nat.div_add_mod b (b - r)
-      have h2 := Nat.mod_lt b hbr
-      rcases Nat.lt_trichotomy (b / (b - r)) 1 with hlt | heq | hgt
-      · have h0 : b / (b - r) = 0 := Nat.lt_one_iff.mp hlt
-        rw [h0, mul_zero, zero_add] at h1
-        omega
-      · exact heq
-      · have h2le : 2 ≤ b / (b - r) := hgt
-        have : (b - r) * 2 ≤ (b - r) * (b / (b - r)) := Nat.mul_le_mul_left _ h2le
-        omega
-    have hmod : b % (b - r) = r := by
-      have := Nat.div_add_mod b (b - r)
-      rw [hdiv] at this
+lemma lemA (a b : ℕ) (hb : 0 < b) : a ≤ digitSum a b * b := by
+  rw [ds_succ a b hb.ne']
+  have h1 := Nat.div_add_mod a b
+  by_cases hr : a % b = 0
+  · rw [hr] at h1; nlinarith
+  · have hpos : 0 < a % b := Nat.pos_of_ne_zero hr
+    have hlt : a % b < b := Nat.mod_lt _ hb
+    have h2 : 1 ≤ digitSum b (a % b) := by
+      rw [ds_succ b (a % b) hr]
+      have : 1 ≤ b / (a % b) := (Nat.one_le_div_iff hpos).2 hlt.le
       omega
-    rw [digitSum_eq hbr.ne', hdiv, hmod]
-    have hle : b - r ≤ r * digitSum (b - r) r := le_mul_digitSum hr
-    rw [Nat.mul_add, Nat.mul_one]
-    omega
-
-private lemma lt_mul_digitSum_of_lt {a b N : ℕ} (hN : 3 ≤ N) (ha : 0 < a) (hb : 0 < b)
-    (hab : a < N * b) : b < (N * b - a) * digitSum a b := by
-  set r := N * b - a
-  have hr : 0 < r := by omega
-  have hNb : b * (N - 1) + b = N * b := by
-    rw [← Nat.mul_add_one, Nat.sub_add_cancel (by omega), mul_comm]
-  rcases Nat.lt_trichotomy r b with hlt | heq | hgt
-  · have hdecomp : a = b * (N - 1) + (b - r) := by omega
-    have hdiv : a / b = N - 1 := by
-      rw [hdecomp, Nat.mul_add_div hb, Nat.div_eq_of_lt (by omega), add_zero]
-    have hmod : a % b = b - r := by
-      rw [hdecomp, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-    rw [digitSum_eq hb.ne', hdiv, hmod, Nat.mul_add]
-    have hsub : b ≤ r * digitSum b (b - r) := le_mul_digitSum_sub hr hlt
-    have hpos : 0 < r * (N - 1) := Nat.mul_pos hr (by omega)
-    omega
-  · have ha_eq : a = b * (N - 1) := by omega
-    have hdiv : a / b = N - 1 := by rw [ha_eq, Nat.mul_div_cancel_left (N - 1) hb]
-    have hmod : a % b = 0 := by rw [ha_eq, Nat.mul_mod_right]
-    rw [digitSum_eq hb.ne', hdiv, hmod, digitSum_zero, add_zero, heq]
-    have : b * 2 ≤ b * (N - 1) := Nat.mul_le_mul_left b (by omega)
-    omega
-  · have hpos : 1 ≤ digitSum a b := digitSum_pos ha hb
-    have : r * 1 ≤ r * digitSum a b := Nat.mul_le_mul_left r hpos
-    omega
-
-private lemma step_lt_of_lt {a b N : ℕ} (hN : 3 ≤ N) (ha : 0 < a) (hb : 0 < b)
-    (hlt : (a : ℝ) / b < (N : ℝ)) :
-    (a : ℝ) / b + 1 / (digitSum a b : ℝ) < (N : ℝ) := by
-  have hbR : (0 : ℝ) < b := Nat.cast_pos.mpr hb
-  have hdR : (0 : ℝ) < digitSum a b := Nat.cast_pos.mpr (digitSum_pos ha hb)
-  have habR : (a : ℝ) < (N : ℝ) * b := (div_lt_iff₀ hbR).mp hlt
-  have hab : a < N * b := by exact_mod_cast habR
-  have hmul : b < (N * b - a) * digitSum a b := lt_mul_digitSum_of_lt hN ha hb hab
-  have hmulR : (b : ℝ) < ((N * b - a : ℕ) : ℝ) * (digitSum a b : ℝ) := by exact_mod_cast hmul
-  rw [Nat.cast_sub (le_of_lt hab), Nat.cast_mul] at hmulR
-  have hdiv : 1 / (digitSum a b : ℝ) < ((N : ℝ) * b - a) / b := by
-    rw [div_lt_div_iff₀ hdR hbR]
-    linarith
-  have hsub : ((N : ℝ) * b - a) / b = (N : ℝ) - (a : ℝ) / b := by
-    field_simp
-  linarith
-
-private lemma orbit_converges {x : ℕ → ℝ} (hx : IsOrbit x) :
-    ∃ l : ℝ, Tendsto x atTop (nhds l) := by
-  have hmono : Monotone x := by
-    refine monotone_nat_of_le_succ fun n => ?_
-    rcases hx n with ⟨a, b, ha, hb, -, hstep⟩
-    rw [hstep]
-    have hd : (0 : ℝ) < digitSum a b := Nat.cast_pos.mpr (digitSum_pos ha hb)
-    linarith [one_div_pos.mpr hd]
-  let N : ℕ := max (Nat.floor (x 0) + 1) 3
-  have hN3 : 3 ≤ N := le_max_right _ _
-  have hx0 : x 0 < (N : ℝ) := by
-    have h1 : x 0 < (Nat.floor (x 0) : ℝ) + 1 := Nat.lt_floor_add_one (x 0)
-    have h2 : Nat.floor (x 0) + 1 ≤ N := le_max_left _ _
-    have h2R : ((Nat.floor (x 0) + 1 : ℕ) : ℝ) ≤ (N : ℝ) := Nat.cast_le.mpr h2
-    push_cast at h2R
-    linarith
-  have hlt : ∀ n, x n < (N : ℝ) := by
-    intro n
-    induction n with
-    | zero => exact hx0
-    | succ n ih =>
-      rcases hx n with ⟨a, b, ha, hb, hxn, hstep⟩
-      rw [hstep, hxn]
-      exact step_lt_of_lt hN3 ha hb (hxn ▸ ih)
-  have hbdd : BddAbove (Set.range x) := ⟨(N : ℝ), by
-    rintro _ ⟨n, rfl⟩
-    exact le_of_lt (hlt n)⟩
-  exact ⟨⨆ n, x n, tendsto_atTop_ciSup hmono hbdd⟩
-
-private def syl : ℕ → ℕ
-  | 0 => 3
-  | n + 1 => syl n * (syl n + 1)
-
-private lemma syl_ge (n : ℕ) : n + 3 ≤ syl n := by
-  induction n with
-  | zero => simp [syl]
-  | succ n ih =>
-    simp only [syl]
+    have h3 := Nat.lt_div_mul_add (a := a) hb
     nlinarith
 
-private lemma digitSum_mul_sub_one {k m : ℕ} (hk : 2 ≤ k) (hm : 3 ≤ m) :
-    digitSum (k * m - 1) m = m + k - 1 := by
-  have hm0 : 0 < m := by omega
-  have hdecomp : k * m - 1 = m * (k - 1) + (m - 1) := by
-    have hkm : m * (k - 1) + m = k * m := by
-      rw [← Nat.mul_add_one, Nat.sub_add_cancel (by omega), mul_comm]
-    omega
-  have hdiv1 : (k * m - 1) / m = k - 1 := by
-    rw [hdecomp, Nat.mul_add_div hm0, Nat.div_eq_of_lt (by omega), add_zero]
-  have hmod1 : (k * m - 1) % m = m - 1 := by
-    rw [hdecomp, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-  have hm1_pos : 0 < m - 1 := by omega
-  have hdiv2 : m / (m - 1) = 1 := by
-    calc m / (m - 1) = ((m - 1) * 1 + 1) / (m - 1) := by congr 1; omega
-      _ = 1 := by rw [Nat.mul_add_div hm1_pos, Nat.div_eq_of_lt (by omega), add_zero]
-  have hmod2 : m % (m - 1) = 1 := by
-    calc m % (m - 1) = ((m - 1) * 1 + 1) % (m - 1) := by congr 1; omega
-      _ = 1 := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-  have hds1 : digitSum (m - 1) 1 = m - 1 := by
-    rw [digitSum_eq (by omega), Nat.div_one, Nat.mod_one, digitSum_zero, add_zero]
-  rw [digitSum_eq hm0.ne', hdiv1, hmod1, digitSum_eq hm1_pos.ne', hdiv2, hmod2, hds1]
-  omega
+lemma lemB (b r : ℕ) (hr : 0 < r) (hrb : r < b) :
+    b + digitSum b r * r ≤ digitSum b r * b := by
+  rw [ds_succ b r hr.ne']
+  have h1 := Nat.div_add_mod b r
+  have hq : 1 ≤ b / r := (Nat.one_le_div_iff hr).2 hrb.le
+  by_cases h2 : 2 ≤ b / r
+  · have : 2 * r ≤ b := by
+      have := (Nat.le_div_iff_mul_le hr).1 h2; linarith
+    set t := b / r + digitSum r (b % r)
+    have ht : 2 ≤ t := by simp only [t]; omega
+    nlinarith
+  · have hq1 : b / r = 1 := by omega
+    rw [hq1] at h1 ⊢
+    have hu : 0 < b % r := by omega
+    have hA := lemA r (b % r) hu
+    nlinarith
 
-private lemma exists_orbit_tendsto_nat {k : ℕ} (hk : 2 ≤ k) :
-    ∃ x : ℕ → ℝ, IsOrbit x ∧ Tendsto x atTop (nhds (k : ℝ)) := by
-  let m : ℕ → ℕ := fun n => (k - 1) * syl n
-  let x : ℕ → ℝ := fun n => (k : ℝ) - 1 / (m n : ℝ)
-  have hm_ge : ∀ n, n + 3 ≤ m n := fun n => by
-    dsimp only [m]
-    have h1 : 1 ≤ k - 1 := by omega
-    have h2 : n + 3 ≤ syl n := syl_ge n
-    have h3 : 1 * syl n ≤ (k - 1) * syl n := Nat.mul_le_mul_right (syl n) h1
-    omega
-  refine ⟨x, ?_, ?_⟩
+lemma lemC (a b M : ℕ) (ha : 0 < a) (hb : 0 < b) (hM : 3 ≤ M) (hx : (a : ℝ) / b < M) :
+    (a : ℝ) / b + 1 / (digitSum a b : ℝ) < M := by
+  have h1 := Nat.div_add_mod a b
+  rw [ds_succ a b hb.ne']
+  set q := a / b
+  set r := a % b
+  have hbR : (0 : ℝ) < b := by exact_mod_cast hb
+  have haR : (a : ℝ) = b * q + r := by exact_mod_cast h1.symm
+  have hqx : (q : ℝ) ≤ a / b := by
+    rw [le_div_iff₀ hbR, haR]; have : (0:ℝ) ≤ r := by positivity
+    nlinarith
+  have hqM : q + 1 ≤ M := by
+    have : (q : ℝ) < M := lt_of_le_of_lt hqx hx
+    exact_mod_cast this
+  have hMR : ((q : ℝ) + 1) ≤ M := by exact_mod_cast hqM
+  by_cases hr : r = 0
+  · rw [hr, ds_zero, add_zero]
+    have hab : (a : ℝ) / b = q := by rw [haR, hr]; field_simp; simp
+    rw [hab]
+    have hq1 : 1 ≤ q := by
+      rcases Nat.eq_zero_or_pos q with h | h
+      · rw [h, hr] at h1; omega
+      · exact h
+    rcases Nat.eq_or_lt_of_le hq1 with h | h
+    · rw [← h]; have : (3 : ℝ) ≤ M := by exact_mod_cast hM
+      norm_num; linarith
+    · have hq2 : (2 : ℝ) ≤ q := by exact_mod_cast h
+      have : 1 / (q : ℝ) < 1 := by rw [div_lt_one (by linarith)]; linarith
+      push_cast; linarith
+  · have hrpos : 0 < r := Nat.pos_of_ne_zero hr
+    have hrb : r < b := Nat.mod_lt _ hb
+    have hB := lemB b r hrpos hrb
+    set t := digitSum b r
+    have ht : 1 ≤ t := by
+      rcases Nat.eq_zero_or_pos t with h | h
+      · rw [h] at hB; omega
+      · exact h
+    have hBR : (b : ℝ) + t * r ≤ t * b := by exact_mod_cast hB
+    have htR : (1 : ℝ) ≤ t := by exact_mod_cast ht
+    have hrR : (r : ℝ) < b := by exact_mod_cast hrb
+    have hab : (a : ℝ) / b = q + r / b := by rw [haR]; field_simp
+    rw [hab]
+    push_cast
+    have hqt : (0 : ℝ) < q + t := by positivity
+    -- r/b + 1/t ≤ 1
+    have key : (r : ℝ) / b + 1 / t ≤ 1 := by
+      rw [div_add_div _ _ hbR.ne' (by linarith), div_le_one (by positivity)]
+      linarith
+    rcases Nat.eq_zero_or_pos q with h | h
+    · have : (q : ℝ) = 0 := by exact_mod_cast h
+      simp only [this, zero_add]
+      have : (3 : ℝ) ≤ M := by exact_mod_cast hM
+      linarith
+    · have hqR : (1 : ℝ) ≤ q := by exact_mod_cast h
+      have : 1 / ((q : ℝ) + t) < 1 / t := by
+        apply one_div_lt_one_div_of_lt (by linarith); linarith
+      linarith
+
+theorem part1 : ∀ x : ℕ → ℝ, IsOrbit x → ∃ l : ℝ, Filter.Tendsto x Filter.atTop (nhds l) := by
+  intro x hx
+  choose a b ha hb hxn hstep using hx
+  obtain ⟨M, hM⟩ := exists_nat_gt (max (x 0) 3)
+  have hM3 : 3 ≤ M := by
+    have : (3 : ℝ) < M := lt_of_le_of_lt (le_max_right _ _) hM
+    exact_mod_cast this.le
+  have hbound : ∀ n, x n < M := by
+    intro n
+    induction n with
+    | zero => exact lt_of_le_of_lt (le_max_left _ _) hM
+    | succ n ih =>
+      rw [hstep n, hxn n]
+      rw [hxn n] at ih
+      exact lemC _ _ _ (ha n) (hb n) hM3 ih
+  have hmono : Monotone x := by
+    apply monotone_nat_of_le_succ
+    intro n; rw [hstep n]
+    have : (0 : ℝ) ≤ 1 / (digitSum (a n) (b n) : ℝ) := by positivity
+    linarith
+  exact ⟨_, tendsto_atTop_ciSup hmono ⟨M, by rintro _ ⟨n, rfl⟩; exact (hbound n).le⟩⟩
+
+lemma ds_one (n : ℕ) : digitSum n 1 = n := by
+  rw [ds_succ n 1 one_ne_zero, Nat.mod_one, ds_zero]; simp
+
+lemma ds_pred (q : ℕ) (hq : 2 ≤ q) : digitSum q (q - 1) = q := by
+  rw [ds_succ q (q - 1) (by omega)]
+  rcases Nat.eq_or_lt_of_le hq with h | h
+  · subst h; simp [ds_zero]
+  · obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
+    have hp : p + 1 - 1 = p := by omega
+    rw [hp]
+    have hd : (p + 1) / p = 1 := Nat.div_eq_of_lt_le (by omega) (by omega)
+    have hm : (p + 1) % p = 1 := by
+      have := Nat.div_add_mod (p + 1) p
+      rw [hd] at this; omega
+    rw [hd, hm, ds_one]; omega
+
+lemma ds_main (k q : ℕ) (hk : 1 ≤ k) (hq : 2 ≤ q) : digitSum (k * q - 1) q = k - 1 + q := by
+  have he : k * q - 1 = (k - 1) * q + (q - 1) := by
+    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+    simp only [Nat.add_sub_cancel]
+    rw [add_mul, one_mul]; omega
+  rw [ds_succ _ q (by omega), he]
+  have hd : ((k - 1) * q + (q - 1)) / q = k - 1 := by
+    rw [mul_comm, Nat.mul_add_div (by omega), Nat.div_eq_of_lt (by omega), add_zero]
+  have hm : ((k - 1) * q + (q - 1)) % q = q - 1 := by
+    rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
+  rw [hd, hm, ds_pred q hq]
+
+def mm : ℕ → ℕ
+  | 0 => 2
+  | n + 1 => mm n * (mm n + 1)
+
+lemma mm_ge (n : ℕ) : n + 2 ≤ mm n := by
+  induction n with
+  | zero => simp [mm]
+  | succ n ih => simp only [mm]; nlinarith
+
+theorem part2 : ∀ k : ℕ, 2 ≤ k → ∃ x : ℕ → ℝ, IsOrbit x ∧
+    Filter.Tendsto x Filter.atTop (nhds (k : ℝ)) := by
+  intro k hk
+  set c : ℕ := k - 1 with hc
+  have hc1 : 1 ≤ c := by omega
+  have hkc : k = c + 1 := by omega
+  refine ⟨fun n => (k : ℝ) - 1 / ((c * mm n : ℕ) : ℝ), ?_, ?_⟩
   · intro n
-    have hm3 : 3 ≤ m n := by have := hm_ge n; omega
-    have hkm2 : 2 ≤ k * m n := by nlinarith
-    refine ⟨k * m n - 1, m n, by omega, by omega, ?_, ?_⟩
-    · have hmR : (m n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      simp only [x]
-      rw [Nat.cast_sub (by omega : 1 ≤ k * m n), Nat.cast_mul k (m n), Nat.cast_one]
+    have hm := mm_ge n
+    have hQ : 2 ≤ c * mm n := by nlinarith
+    have h0 : 2 * 2 ≤ k * (c * mm n) := Nat.mul_le_mul hk hQ
+    refine ⟨k * (c * mm n) - 1, c * mm n, by omega, by omega, ?_, ?_⟩
+    · have h1 : 1 ≤ k * (c * mm n) := by nlinarith
+      rw [Nat.cast_sub h1]
+      have : ((c * mm n : ℕ) : ℝ) ≠ 0 := by
+        have : (0 : ℝ) < ((c * mm n : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < c * mm n)
+        exact this.ne'
       field_simp
-    · have hds : digitSum (k * m n - 1) (m n) = (k - 1) * (syl n + 1) := by
-        rw [digitSum_mul_sub_one hk hm3]
-        simp only [m]
-        rw [Nat.mul_add, Nat.mul_one]
-        omega
-      rw [hds]
-      have hk1 : ((k - 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      have hsyl : (syl n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := syl_ge n; omega)
-      have hsyl1 : (syl n : ℝ) + 1 ≠ 0 := by positivity
-      simp only [x, m, syl]
+      push_cast; ring
+    · rw [ds_main k _ (by omega) hQ]
+      simp only [mm]
+      rw [← hc]
+      have hcR : (0 : ℝ) < c := by exact_mod_cast hc1
+      have hmR : (0 : ℝ) < mm n := by exact_mod_cast (by omega : 0 < mm n)
       push_cast
       field_simp
       ring
-  · have hinv : Tendsto (fun n => (1 : ℝ) / (m n : ℝ)) atTop (nhds 0) := by
-      refine squeeze_zero (fun n => by positivity) (fun n => ?_)
-        tendsto_one_div_add_atTop_nhds_zero_nat
-      have hle : ((n : ℝ) + 1) ≤ (m n : ℝ) := by
-        have h := hm_ge n
-        exact_mod_cast (by omega : n + 1 ≤ m n)
-      exact one_div_le_one_div_of_le (by positivity) hle
-    simpa [x] using tendsto_const_nhds.sub hinv
+  · have hf : Filter.Tendsto (fun n => c * mm n) Filter.atTop Filter.atTop := by
+      apply Filter.tendsto_atTop_mono (f := fun n => n)
+      · intro n; have := mm_ge n; nlinarith
+      · exact Filter.tendsto_id
+    have := (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hf
+    have h2 := (tendsto_const_nhds (x := (k : ℝ))).sub this
+    simpa using h2
 
-theorem OMA.solution : type_of% @OMA.S_mo_429432.main :=
-  ⟨fun _ hx => orbit_converges hx, fun _ hk => exists_orbit_tendsto_nat hk⟩
+end W220
+
+theorem OMA.solution : type_of% @OMA.S_mo_429432.main := ⟨W220.part1, W220.part2⟩

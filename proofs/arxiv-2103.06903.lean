@@ -1,50 +1,59 @@
 import OMAStatements.S_arxiv_2103_06903
-import Mathlib
+
+open OMA.S_arxiv_2103_06903
+open scoped BigOperators
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2103_06903.main := by
+  classical
   intro X R H _ _ _ _ _ s coordinate root ρ hs hρ q Htilde hsign A μ
-  have key : ∀ x, Htilde (OMA.S_arxiv_2103_06903.dot s ρ x) = - Htilde x := by
-    intro x; rw [hsign x, neg_neg]
-  have part1 : ∀ (B : Finset X) (ν : X), OMA.S_arxiv_2103_06903.subsetSum q Htilde B ν =
-      -OMA.S_arxiv_2103_06903.subsetSum q Htilde (B.map s.toEquiv.toEmbedding)
-        (OMA.S_arxiv_2103_06903.dot s ρ ν) := by
-    intro B ν
-    unfold OMA.S_arxiv_2103_06903.subsetSum
-    have h2 : ∑ J ∈ (B.map s.toEquiv.toEmbedding).powerset,
-        (-q) ^ J.card • Htilde (OMA.S_arxiv_2103_06903.dot s ρ ν - ∑ α ∈ J, α)
-        = ∑ I ∈ B.powerset, -((-q) ^ I.card • Htilde (ν - ∑ α ∈ I, α)) := by
-      symm
-      apply Finset.sum_nbij' (fun I => I.map s.toEquiv.toEmbedding)
-        (fun J => J.map s.symm.toEquiv.toEmbedding)
-      · intro I hI
-        simp only [Finset.mem_coe, Finset.mem_powerset] at hI ⊢
-        exact Finset.map_subset_map.mpr hI
-      · intro J hJ
-        simp only [Finset.mem_coe, Finset.mem_powerset] at hJ ⊢
-        have := Finset.map_subset_map (f := s.symm.toEquiv.toEmbedding) |>.mpr hJ
-        simpa [Finset.map_map] using this
-      · intro I _
-        ext x; simp
-      · intro J _
-        ext x; simp
-      · intro I _
-        simp only [Finset.card_map, Finset.sum_map]
-        have e1 : (∑ x ∈ I, s.toEquiv.toEmbedding x) = s (∑ x ∈ I, x) := by
-          rw [map_sum]; rfl
-        rw [e1]
-        have e2 : OMA.S_arxiv_2103_06903.dot s ρ ν - s (∑ x ∈ I, x)
-            = OMA.S_arxiv_2103_06903.dot s ρ (ν - ∑ x ∈ I, x) := by
-          unfold OMA.S_arxiv_2103_06903.dot
-          rw [map_add, map_add, map_sub]; abel
-        rw [e2, key, smul_neg]
-    rw [h2, Finset.sum_neg_distrib, neg_neg]
-  refine ⟨part1 A μ, ?_⟩
-  intro hA hc
-  have hd : OMA.S_arxiv_2103_06903.dot s ρ μ = μ := by
-    unfold OMA.S_arxiv_2103_06903.dot
-    rw [hs, map_add, hc, hρ]; simp
-  have h := part1 A μ
-  rw [hd, ← hA] at h
-  have h3 : (2:ℕ) • OMA.S_arxiv_2103_06903.subsetSum q Htilde A μ = 0 := by
-    rw [two_nsmul]; nth_rewrite 1 [h]; exact neg_add_cancel _
-  exact (smul_eq_zero.mp h3).resolve_left (by norm_num)
+  have hp : (A.map s.toEquiv.toEmbedding).powerset =
+      A.powerset.map (Finset.mapEmbedding s.toEquiv.toEmbedding).toEmbedding := by
+    ext J
+    simp only [Finset.mem_powerset, Finset.mem_map]
+    change J ⊆ A.map s.toEquiv.toEmbedding ↔
+      ∃ I, I ⊆ A ∧ I.map s.toEquiv.toEmbedding = J
+    constructor
+    · intro hJ
+      refine ⟨J.map s.symm.toEquiv.toEmbedding, ?_, ?_⟩
+      · intro x hx
+        obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hx
+        obtain ⟨z, hz, he⟩ := Finset.mem_map.mp (hJ hy)
+        change s z = y at he
+        change s.symm y ∈ A
+        rwa [← he, s.symm_apply_apply]
+      · ext y
+        simp only [Finset.mem_map]
+        constructor
+        · rintro ⟨x, ⟨z, hz, rfl⟩, he⟩
+          change s (s.symm z) = y at he
+          rw [s.apply_symm_apply] at he
+          exact he ▸ hz
+        · intro hy
+          exact ⟨s.symm y, ⟨y, hy, rfl⟩, s.apply_symm_apply y⟩
+    · rintro ⟨I, hI, rfl⟩ y hy
+      obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hy
+      exact Finset.mem_map.mpr ⟨x, hI hx, rfl⟩
+  have harg (I : Finset X) :
+      dot s ρ (μ - ∑ α ∈ I, α) =
+        dot s ρ μ - ∑ α ∈ I.map s.toEquiv.toEmbedding, α := by
+    rw [Finset.sum_map]
+    change s (μ - (∑ α ∈ I, α) + ρ) - ρ =
+      s (μ + ρ) - ρ - ∑ α ∈ I, s α
+    simp only [map_add, map_sub, map_sum]
+    abel
+  have href : subsetSum q Htilde A μ =
+      -subsetSum q Htilde (A.map s.toEquiv.toEmbedding) (dot s ρ μ) := by
+    unfold subsetSum
+    rw [hp, Finset.sum_map, ← Finset.sum_neg_distrib]
+    apply Finset.sum_congr rfl
+    intro I hI
+    rw [hsign (μ - ∑ α ∈ I, α), harg, smul_neg]
+    simp
+  refine ⟨href, ?_⟩
+  intro hA hμ
+  have hfix : dot s ρ μ = μ := by
+    unfold dot
+    rw [hs (μ + ρ), map_add, hμ, hρ]
+    simp
+  rw [← hA, hfix] at href
+  exact self_eq_neg.mp href

@@ -2,11 +2,11 @@ import OMAStatements.S_arxiv_1902_00612
 
 namespace OMA.P_arxiv_1902_00612
 
-def tVal : ℕ := 90
-def mVal : ℕ := 4 + 2 * tVal
-def nVal : ℕ := 3 * (mVal - 1)
+def q0 : ℕ := 90
+def q1 : ℕ := 4 + 2 * q0
+def q2 : ℕ := 3 * (q1 - 1)
 
-def counterGraph : SimpleGraph (Fin mVal) where
+def q3 : SimpleGraph (Fin q1) where
   Adj i j :=
     (i.val < 4 ∧ j.val < 4 ∧ i ≠ j) ∨
     (4 ≤ i.val ∧ 4 ≤ j.val ∧
@@ -24,80 +24,80 @@ def counterGraph : SimpleGraph (Fin mVal) where
     · omega
     · omega⟩
 
-lemma counterGraph_no_isolated : ∀ v : Fin mVal, ∃ u : Fin mVal, counterGraph.Adj v u := by
+lemma q4 : ∀ v : Fin q1, ∃ u : Fin q1, q3.Adj v u := by
   intro v
   by_cases h4 : v.val < 4
   · by_cases h0 : v.val = 0
     · refine ⟨⟨1, by decide⟩, Or.inl ⟨h4, by decide, ?_⟩⟩
       intro heq
-      have := congrArg (fun x : Fin mVal => x.val) heq
+      have := congrArg (fun x : Fin q1 => x.val) heq
       dsimp at this
       omega
     · refine ⟨⟨0, by decide⟩, Or.inl ⟨h4, by decide, ?_⟩⟩
       intro heq
-      have := congrArg (fun x : Fin mVal => x.val) heq
+      have := congrArg (fun x : Fin q1 => x.val) heq
       dsimp at this
       omega
   · by_cases hev : v.val % 2 = 0
-    · have hlt : v.val + 1 < mVal := by
+    · have hlt : v.val + 1 < q1 := by
         have hv := v.isLt
-        dsimp [mVal, tVal] at hv ⊢
+        dsimp [q1, q0] at hv ⊢
         omega
       refine ⟨⟨v.val + 1, hlt⟩, Or.inr ⟨by omega, by dsimp; omega, Or.inl ⟨hev, rfl⟩⟩⟩
     · refine ⟨⟨v.val - 1, by omega⟩, Or.inr ⟨by omega, by dsimp; omega, Or.inr ⟨by dsimp; omega, by dsimp; omega⟩⟩⟩
 
-def partOf (x : Fin nVal) : Fin 3 :=
-  ⟨x.val / (mVal - 1), by
+def q5 (x : Fin q2) : Fin 3 :=
+  ⟨x.val / (q1 - 1), by
     have hx := x.isLt
-    dsimp [nVal, mVal, tVal] at hx ⊢
+    dsimp [q2, q1, q0] at hx ⊢
     omega⟩
 
-def color4Pair (x y : Fin nVal) : Fin 4 :=
-  if partOf x = partOf y then ⟨(partOf x).val + 1, by omega⟩ else 0
+def q6 (x y : Fin q2) : Fin 4 :=
+  if q5 x = q5 y then ⟨(q5 x).val + 1, by omega⟩ else 0
 
-lemma color4Pair_symm (x y : Fin nVal) : color4Pair x y = color4Pair y x := by
-  unfold color4Pair
-  by_cases h : partOf x = partOf y
+lemma q7 (x y : Fin q2) : q6 x y = q6 y x := by
+  unfold q6
+  by_cases h : q5 x = q5 y
   · rw [if_pos h, if_pos h.symm]
     exact Fin.ext (by simp [h])
   · rw [if_neg h, if_neg (Ne.symm h)]
 
-def color4 : Sym2 (Fin nVal) → Fin 4 :=
-  Sym2.lift ⟨color4Pair, color4Pair_symm⟩
+def q8 : Sym2 (Fin q2) → Fin 4 :=
+  Sym2.lift ⟨q6, q7⟩
 
-lemma color4_mk (x y : Fin nVal) : color4 s(x, y) = color4Pair x y := rfl
+lemma q9 (x y : Fin q2) : q8 s(x, y) = q6 x y := rfl
 
-lemma partOf_card (r : Fin 3) :
-    (Finset.univ.filter (fun x : Fin nVal => partOf x = r)).card = mVal - 1 := by
-  have hbij : (Finset.univ.filter (fun x : Fin nVal => partOf x = r)).card =
-      (Finset.range (mVal - 1)).card := by
-    apply Finset.card_bij (fun x _ => x.val % (mVal - 1))
+lemma q10 (r : Fin 3) :
+    (Finset.univ.filter (fun x : Fin q2 => q5 x = r)).card = q1 - 1 := by
+  have hbij : (Finset.univ.filter (fun x : Fin q2 => q5 x = r)).card =
+      (Finset.range (q1 - 1)).card := by
+    apply Finset.card_bij (fun x _ => x.val % (q1 - 1))
     · intro x _
       rw [Finset.mem_range]
       exact Nat.mod_lt x.val (by decide)
     · intro x hx y hy hmod
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
-      have hdiv : x.val / (mVal - 1) = y.val / (mVal - 1) := by
+      have hdiv : x.val / (q1 - 1) = y.val / (q1 - 1) := by
         have hx' := congrArg Fin.val hx
         have hy' := congrArg Fin.val hy
-        dsimp [partOf] at hx' hy'
+        dsimp [q5] at hx' hy'
         omega
       apply Fin.ext
-      have h1 := Nat.div_add_mod x.val (mVal - 1)
-      have h2 := Nat.div_add_mod y.val (mVal - 1)
+      have h1 := Nat.div_add_mod x.val (q1 - 1)
+      have h2 := Nat.div_add_mod y.val (q1 - 1)
       rw [hdiv, hmod] at h1
       linarith
     · intro k hk
       rw [Finset.mem_range] at hk
-      have hlt : (mVal - 1) * r.val + k < nVal := by
+      have hlt : (q1 - 1) * r.val + k < q2 := by
         have hr := r.isLt
-        dsimp [nVal, mVal, tVal] at hk ⊢
+        dsimp [q2, q1, q0] at hk ⊢
         omega
-      refine ⟨⟨(mVal - 1) * r.val + k, hlt⟩, ?_, ?_⟩
+      refine ⟨⟨(q1 - 1) * r.val + k, hlt⟩, ?_, ?_⟩
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         apply Fin.ext
-        dsimp [partOf]
-        have hm : 0 < mVal - 1 := by decide
+        dsimp [q5]
+        have hm : 0 < q1 - 1 := by decide
         rw [Nat.mul_add_div hm, Nat.div_eq_of_lt hk]
         omega
       · dsimp only
@@ -105,32 +105,32 @@ lemma partOf_card (r : Fin 3) :
         exact Nat.mod_eq_of_lt hk
   rw [hbij, Finset.card_range]
 
-lemma no_rainbow_P5_color4 :
-    ¬ ∃ f : Fin 5 ↪ Fin nVal, Function.Injective
-      (fun i : Fin 4 => color4 s(f i.castSucc, f i.succ)) := by
+lemma q11 :
+    ¬ ∃ f : Fin 5 ↪ Fin q2, Function.Injective
+      (fun i : Fin 4 => q8 s(f i.castSucc, f i.succ)) := by
   rintro ⟨f, hinj⟩
-  have hsurj : Function.Surjective (fun i : Fin 4 => color4 s(f i.castSucc, f i.succ)) :=
+  have hsurj : Function.Surjective (fun i : Fin 4 => q8 s(f i.castSucc, f i.succ)) :=
     Finite.injective_iff_surjective.mp hinj
   have hpart_ge2 : ∀ r : Fin 3,
-      2 ≤ (Finset.univ.filter (fun j : Fin 5 => partOf (f j) = r)).card := by
+      2 ≤ (Finset.univ.filter (fun j : Fin 5 => q5 (f j) = r)).card := by
     intro r
     obtain ⟨i, hi⟩ := hsurj ⟨r.val + 1, by omega⟩
     dsimp only at hi
-    rw [color4_mk] at hi
-    unfold color4Pair at hi
+    rw [q9] at hi
+    unfold q6 at hi
     split_ifs at hi with heq
-    · have hpr : partOf (f i.castSucc) = r := by
+    · have hpr : q5 (f i.castSucc) = r := by
         apply Fin.ext
         have := congrArg Fin.val hi
         dsimp at this
         omega
-      have hpr2 : partOf (f i.succ) = r := heq.symm.trans hpr
+      have hpr2 : q5 (f i.succ) = r := heq.symm.trans hpr
       have hne : i.castSucc ≠ i.succ := by
         intro h
         have := congrArg Fin.val h
         simp at this
       have hsub : ({i.castSucc, i.succ} : Finset (Fin 5)) ⊆
-          Finset.univ.filter (fun j : Fin 5 => partOf (f j) = r) := by
+          Finset.univ.filter (fun j : Fin 5 => q5 (f j) = r) := by
         intro j hj
         simp only [Finset.mem_insert, Finset.mem_singleton] at hj
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -144,9 +144,9 @@ lemma no_rainbow_P5_color4 :
       have := congrArg Fin.val hi
       dsimp at this
       omega
-  set S0 := Finset.univ.filter (fun j : Fin 5 => partOf (f j) = 0)
-  set S1 := Finset.univ.filter (fun j : Fin 5 => partOf (f j) = 1)
-  set S2 := Finset.univ.filter (fun j : Fin 5 => partOf (f j) = 2)
+  set S0 := Finset.univ.filter (fun j : Fin 5 => q5 (f j) = 0)
+  set S1 := Finset.univ.filter (fun j : Fin 5 => q5 (f j) = 1)
+  set S2 := Finset.univ.filter (fun j : Fin 5 => q5 (f j) = 2)
   have hd01 : Disjoint S0 S1 := by
     rw [Finset.disjoint_left]
     intro j h0 h1
@@ -169,27 +169,27 @@ lemma no_rainbow_P5_color4 :
   have h2 : 2 ≤ S2.card := hpart_ge2 2
   omega
 
-lemma no_mono_counterGraph_color4 :
-    ¬ ∃ (f : Fin mVal ↪ Fin nVal) (c : Fin 4),
-      ∀ i j, counterGraph.Adj i j → color4 s(f i, f j) = c := by
+lemma q12 :
+    ¬ ∃ (f : Fin q1 ↪ Fin q2) (c : Fin 4),
+      ∀ i j, q3.Adj i j → q8 s(f i, f j) = c := by
   rintro ⟨f, c, hf⟩
   by_cases hc0 : c = 0
   · subst hc0
-    -- The K_4 on {0, 1, 2, 3} gives an injection Fin 4 -> Fin 3 via partOf (f i)
-    let g : Fin 4 → Fin 3 := fun i => partOf (f ⟨i.val, by dsimp [mVal, tVal]; omega⟩)
+    -- The K_4 on {0, 1, 2, 3} gives an injection Fin 4 -> Fin 3 via q5 (f i)
+    let g : Fin 4 → Fin 3 := fun i => q5 (f ⟨i.val, by dsimp [q1, q0]; omega⟩)
     have hginj : Function.Injective g := by
       intro a b hab
       by_contra hne
-      have hadj : counterGraph.Adj ⟨a.val, by dsimp [mVal, tVal]; omega⟩
-          ⟨b.val, by dsimp [mVal, tVal]; omega⟩ := by
+      have hadj : q3.Adj ⟨a.val, by dsimp [q1, q0]; omega⟩
+          ⟨b.val, by dsimp [q1, q0]; omega⟩ := by
         left
         refine ⟨a.isLt, b.isLt, ?_⟩
         intro heq
         apply hne
-        exact Fin.ext (congrArg (fun x : Fin mVal => x.val) heq)
+        exact Fin.ext (congrArg (fun x : Fin q1 => x.val) heq)
       have hcol := hf _ _ hadj
-      rw [color4_mk] at hcol
-      unfold color4Pair at hcol
+      rw [q9] at hcol
+      unfold q6 at hcol
       rw [if_pos hab] at hcol
       have := congrArg Fin.val hcol
       dsimp at this
@@ -198,56 +198,56 @@ lemma no_mono_counterGraph_color4 :
     simp only [Fintype.card_fin] at hcard
     omega
   · set r : Fin 3 := ⟨c.val - 1, by omega⟩
-    have himg : ∀ v : Fin mVal, partOf (f v) = r := by
+    have himg : ∀ v : Fin q1, q5 (f v) = r := by
       intro v
-      obtain ⟨u, huv⟩ := counterGraph_no_isolated v
+      obtain ⟨u, huv⟩ := q4 v
       have hcol := hf v u huv
-      rw [color4_mk] at hcol
-      unfold color4Pair at hcol
+      rw [q9] at hcol
+      unfold q6 at hcol
       split_ifs at hcol with heq
       · apply Fin.ext
         have := congrArg Fin.val hcol
         dsimp [r] at this ⊢
         omega
       · exact absurd hcol.symm hc0
-    have hsub : Finset.univ.image f ⊆ Finset.univ.filter (fun x : Fin nVal => partOf x = r) := by
+    have hsub : Finset.univ.image f ⊆ Finset.univ.filter (fun x : Fin q2 => q5 x = r) := by
       intro x hx
       rw [Finset.mem_image] at hx
       rcases hx with ⟨v, _, rfl⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       exact himg v
     have hle := Finset.card_le_card hsub
-    rw [Finset.card_image_of_injective _ f.injective, Finset.card_univ, Fintype.card_fin, partOf_card r] at hle
-    dsimp [mVal, tVal] at hle
+    rw [Finset.card_image_of_injective _ f.injective, Finset.card_univ, Fintype.card_fin, q10 r] at hle
+    dsimp [q1, q0] at hle
     omega
 
 -- Elementary 3-color Ramsey upper bound for cliques
 
-def R3 (a b c : ℕ) : ℕ :=
+def q13 (a b c : ℕ) : ℕ :=
   if a ≤ 1 ∨ b ≤ 1 ∨ c ≤ 1 then 1
-  else R3 (a - 1) b c + R3 a (b - 1) c + R3 a b (c - 1)
+  else q13 (a - 1) b c + q13 a (b - 1) c + q13 a b (c - 1)
 termination_by a + b + c
 
-lemma R3_pos (a b c : ℕ) : 1 ≤ R3 a b c := by
-  unfold R3
+lemma q14 (a b c : ℕ) : 1 ≤ q13 a b c := by
+  unfold q13
   split_ifs with h
   · omega
-  · have h1 := R3_pos (a - 1) b c
+  · have h1 := q14 (a - 1) b c
     omega
 termination_by a + b + c
 
-def HasClique {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (col : Fin 3) (S : Finset (Fin n)) (k : ℕ) : Prop :=
+def q15 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (col : Fin 3) (S : Finset (Fin n)) (k : ℕ) : Prop :=
   ∃ T : Finset (Fin n), T ⊆ S ∧ T.card = k ∧ ∀ x ∈ T, ∀ y ∈ T, x ≠ y → color s(x, y) = col
 
-lemma hasClique_mono {n : ℕ} {color : Sym2 (Fin n) → Fin 3} {col : Fin 3}
-    {S1 S2 : Finset (Fin n)} {k : ℕ} (hsub : S1 ⊆ S2) (h : HasClique color col S1 k) :
-    HasClique color col S2 k := by
+lemma q16 {n : ℕ} {color : Sym2 (Fin n) → Fin 3} {col : Fin 3}
+    {S1 S2 : Finset (Fin n)} {k : ℕ} (hsub : S1 ⊆ S2) (h : q15 color col S1 k) :
+    q15 color col S2 k := by
   rcases h with ⟨T, hT, hcard, hcol⟩
   exact ⟨T, hT.trans hsub, hcard, hcol⟩
 
-lemma hasClique_le_one {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (col : Fin 3)
+lemma q17 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (col : Fin 3)
     (S : Finset (Fin n)) {k : ℕ} (hk : k ≤ 1) (hS : 1 ≤ S.card) :
-    HasClique color col S k := by
+    q15 color col S k := by
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hk with rfl | rfl
   · exact ⟨∅, Finset.empty_subset S, rfl, by simp⟩
   · obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
@@ -256,24 +256,24 @@ lemma hasClique_le_one {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (col : Fin 3)
     simp only [Finset.mem_singleton] at hx hy
     exact absurd (hx.trans hy.symm) hne
 
-lemma ramsey3 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (a b c : ℕ) (S : Finset (Fin n))
-    (hS : R3 a b c ≤ S.card) :
-    HasClique color 0 S a ∨ HasClique color 1 S b ∨ HasClique color 2 S c := by
+lemma q18 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (a b c : ℕ) (S : Finset (Fin n))
+    (hS : q13 a b c ≤ S.card) :
+    q15 color 0 S a ∨ q15 color 1 S b ∨ q15 color 2 S c := by
   by_cases hbase : a ≤ 1 ∨ b ≤ 1 ∨ c ≤ 1
-  · have h1 : 1 ≤ S.card := le_trans (R3_pos a b c) hS
+  · have h1 : 1 ≤ S.card := le_trans (q14 a b c) hS
     rcases hbase with ha | hb | hc
-    · exact Or.inl (hasClique_le_one color 0 S ha h1)
-    · exact Or.inr (Or.inl (hasClique_le_one color 1 S hb h1))
-    · exact Or.inr (Or.inr (hasClique_le_one color 2 S hc h1))
+    · exact Or.inl (q17 color 0 S ha h1)
+    · exact Or.inr (Or.inl (q17 color 1 S hb h1))
+    · exact Or.inr (Or.inr (q17 color 2 S hc h1))
   · push_neg at hbase
     rcases hbase with ⟨ha, hb, hc⟩
-    have hdef : R3 a b c = R3 (a - 1) b c + R3 a (b - 1) c + R3 a b (c - 1) := by
-      conv_lhs => unfold R3
+    have hdef : q13 a b c = q13 (a - 1) b c + q13 a (b - 1) c + q13 a b (c - 1) := by
+      conv_lhs => unfold q13
       rw [if_neg (by omega)]
     rw [hdef] at hS
-    have hposA := R3_pos (a - 1) b c
-    have hposB := R3_pos a (b - 1) c
-    have hposC := R3_pos a b (c - 1)
+    have hposA := q14 (a - 1) b c
+    have hposB := q14 a (b - 1) c
+    have hposC := q14 a b (c - 1)
     obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
     set S' := S.erase v
     have hS'_card : S'.card = S.card - 1 := Finset.card_erase_of_mem hv
@@ -301,8 +301,8 @@ lemma ramsey3 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (a b c : ℕ) (S : Fins
     have hS0_sub : S0 ⊆ S := (Finset.filter_subset _ _).trans (Finset.erase_subset v S)
     have hS1_sub : S1 ⊆ S := (Finset.filter_subset _ _).trans (Finset.erase_subset v S)
     have hS2_sub : S2 ⊆ S := (Finset.filter_subset _ _).trans (Finset.erase_subset v S)
-    by_cases h0 : R3 (a - 1) b c ≤ S0.card
-    · have ih := ramsey3 color (a - 1) b c S0 h0
+    by_cases h0 : q13 (a - 1) b c ≤ S0.card
+    · have ih := q18 color (a - 1) b c S0 h0
       rcases ih with ⟨T, hT, hTc, hTcol⟩ | hB | hC
       · left
         have hvT : v ∉ T := fun h => (Finset.notMem_erase v S) ((Finset.filter_subset _ _) (hT h))
@@ -317,12 +317,12 @@ lemma ramsey3 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (a b c : ℕ) (S : Fins
           · rw [Sym2.eq_swap]
             exact (Finset.mem_filter.mp (hT hx)).2
           · exact hTcol x hx y hy hne
-      · exact Or.inr (Or.inl (hasClique_mono hS0_sub hB))
-      · exact Or.inr (Or.inr (hasClique_mono hS0_sub hC))
-    · by_cases h1 : R3 a (b - 1) c ≤ S1.card
-      · have ih := ramsey3 color a (b - 1) c S1 h1
+      · exact Or.inr (Or.inl (q16 hS0_sub hB))
+      · exact Or.inr (Or.inr (q16 hS0_sub hC))
+    · by_cases h1 : q13 a (b - 1) c ≤ S1.card
+      · have ih := q18 color a (b - 1) c S1 h1
         rcases ih with hA | ⟨T, hT, hTc, hTcol⟩ | hC
-        · exact Or.inl (hasClique_mono hS1_sub hA)
+        · exact Or.inl (q16 hS1_sub hA)
         · right; left
           have hvT : v ∉ T := fun h => (Finset.notMem_erase v S) ((Finset.filter_subset _ _) (hT h))
           refine ⟨insert v T, Finset.insert_subset hv (hT.trans hS1_sub), ?_, ?_⟩
@@ -336,12 +336,12 @@ lemma ramsey3 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (a b c : ℕ) (S : Fins
             · rw [Sym2.eq_swap]
               exact (Finset.mem_filter.mp (hT hx)).2
             · exact hTcol x hx y hy hne
-        · exact Or.inr (Or.inr (hasClique_mono hS1_sub hC))
-      · have h2 : R3 a b (c - 1) ≤ S2.card := by omega
-        have ih := ramsey3 color a b (c - 1) S2 h2
+        · exact Or.inr (Or.inr (q16 hS1_sub hC))
+      · have h2 : q13 a b (c - 1) ≤ S2.card := by omega
+        have ih := q18 color a b (c - 1) S2 h2
         rcases ih with hA | hB | ⟨T, hT, hTc, hTcol⟩
-        · exact Or.inl (hasClique_mono hS2_sub hA)
-        · exact Or.inr (Or.inl (hasClique_mono hS2_sub hB))
+        · exact Or.inl (q16 hS2_sub hA)
+        · exact Or.inr (Or.inl (q16 hS2_sub hB))
         · right; right
           have hvT : v ∉ T := fun h => (Finset.notMem_erase v S) ((Finset.filter_subset _ _) (hT h))
           refine ⟨insert v T, Finset.insert_subset hv (hT.trans hS2_sub), ?_, ?_⟩
@@ -359,7 +359,7 @@ termination_by a + b + c
 
 -- Greedy maximal matching in a single color
 
-lemma exists_max_matching {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (c : Fin 3) :
+lemma q19 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (c : Fin 3) :
     ∀ S : Finset (Fin n),
       ∃ (k : ℕ) (p q : Fin k → Fin n),
         (∀ i, p i ∈ S ∧ q i ∈ S ∧ p i ≠ q i ∧ color s(p i, q i) = c) ∧
@@ -428,19 +428,19 @@ lemma exists_max_matching {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (c : Fin 3)
       rw [Finset.sdiff_empty] at hx hy
       exact hex x hx y hy hxy
 
-lemma mono_copy_from_K4_and_matching (color : Sym2 (Fin nVal) → Fin 3) (c : Fin 3)
-    (Q : Finset (Fin nVal)) (hQcard : Q.card = 4)
+lemma q20 (color : Sym2 (Fin q2) → Fin 3) (c : Fin 3)
+    (Q : Finset (Fin q2)) (hQcard : Q.card = 4)
     (hQcol : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → color s(x, y) = c)
-    (k : ℕ) (hk : tVal ≤ k) (p q : Fin k → Fin nVal)
+    (k : ℕ) (hk : q0 ≤ k) (p q : Fin k → Fin q2)
     (hmem : ∀ i, p i ∈ Finset.univ \ Q ∧ q i ∈ Finset.univ \ Q ∧ p i ≠ q i ∧ color s(p i, q i) = c)
     (hdisj : ∀ i j, i ≠ j → p i ≠ p j ∧ p i ≠ q j ∧ q i ≠ q j) :
-    ∃ (f : Fin mVal ↪ Fin nVal) (col : Fin 3),
-      ∀ i j, counterGraph.Adj i j → color s(f i, f j) = col := by
+    ∃ (f : Fin q1 ↪ Fin q2) (col : Fin 3),
+      ∀ i j, q3.Adj i j → color s(f i, f j) = col := by
   let eQ : Fin 4 ≃ Q := (Q.equivFin.trans (Equiv.cast (by rw [hQcard]))).symm
-  let fFun : Fin mVal → Fin nVal := fun i =>
+  let fFun : Fin q1 → Fin q2 := fun i =>
     if h4 : i.val < 4 then (eQ ⟨i.val, h4⟩).val
-    else if i.val % 2 = 0 then p ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩
-    else q ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩
+    else if i.val % 2 = 0 then p ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩
+    else q ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩
   have hf_inj : Function.Injective fFun := by
     intro i j hij
     dsimp [fFun] at hij
@@ -465,8 +465,8 @@ lemma mono_copy_from_K4_and_matching (color : Sym2 (Fin nVal) → Fin 3) (c : Fi
       by_cases hip : i.val % 2 = 0 <;> by_cases hjp : j.val % 2 = 0
       · rw [if_pos hip, if_pos hjp] at hij
         by_contra hne
-        have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩ : Fin k) ≠
-            ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [mVal] at hj; omega⟩ := by
+        have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) ≠
+            ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by
           intro h
           apply hne
           have hv := congrArg Fin.val h
@@ -475,26 +475,26 @@ lemma mono_copy_from_K4_and_matching (color : Sym2 (Fin nVal) → Fin 3) (c : Fi
         exact (hdisj _ _ hidx).1 hij
       · rw [if_pos hip, if_neg hjp] at hij
         by_cases heq_idx : (i.val - 4) / 2 = (j.val - 4) / 2
-        · have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩ : Fin k) =
-              ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [mVal] at hj; omega⟩ := Fin.ext heq_idx
+        · have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) =
+              ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := Fin.ext heq_idx
           rw [hidx] at hij
           exact absurd hij (hmem _).2.2.1
-        · have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩ : Fin k) ≠
-              ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [mVal] at hj; omega⟩ := fun h => heq_idx (congrArg Fin.val h)
+        · have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) ≠
+              ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := fun h => heq_idx (congrArg Fin.val h)
           exact absurd hij (hdisj _ _ hidx).2.1
       · rw [if_neg hip, if_pos hjp] at hij
         by_cases heq_idx : (i.val - 4) / 2 = (j.val - 4) / 2
-        · have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩ : Fin k) =
-              ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [mVal] at hj; omega⟩ := Fin.ext heq_idx
+        · have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) =
+              ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := Fin.ext heq_idx
           rw [hidx] at hij
           exact absurd hij.symm (hmem _).2.2.1
-        · have hidx : (⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [mVal] at hj; omega⟩ : Fin k) ≠
-              ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩ := fun h => heq_idx (congrArg Fin.val h).symm
+        · have hidx : (⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ : Fin k) ≠
+              ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ := fun h => heq_idx (congrArg Fin.val h).symm
           exact absurd hij.symm (hdisj _ _ hidx).2.1
       · rw [if_neg hip, if_neg hjp] at hij
         by_contra hne
-        have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩ : Fin k) ≠
-            ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [mVal] at hj; omega⟩ := by
+        have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) ≠
+            ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by
           intro h
           apply hne
           have hv := congrArg Fin.val h
@@ -506,55 +506,55 @@ lemma mono_copy_from_K4_and_matching (color : Sym2 (Fin nVal) → Fin 3) (c : Fi
   rcases hadj with ⟨hi4, hj4, hne⟩ | ⟨hi4, hj4, ⟨hip, hji⟩ | ⟨hjp, hij⟩⟩
   · have hfi : fFun i = (eQ ⟨i.val, hi4⟩).val := dif_pos hi4
     have hfj : fFun j = (eQ ⟨j.val, hj4⟩).val := dif_pos hj4
-    rw [show (⟨fFun, hf_inj⟩ : Fin mVal ↪ Fin nVal) i = fFun i from rfl,
-        show (⟨fFun, hf_inj⟩ : Fin mVal ↪ Fin nVal) j = fFun j from rfl, hfi, hfj]
+    rw [show (⟨fFun, hf_inj⟩ : Fin q1 ↪ Fin q2) i = fFun i from rfl,
+        show (⟨fFun, hf_inj⟩ : Fin q1 ↪ Fin q2) j = fFun j from rfl, hfi, hfj]
     exact hQcol _ (eQ ⟨i.val, hi4⟩).property _ (eQ ⟨j.val, hj4⟩).property
       (fun h => hne (Fin.ext (congrArg (fun x : Fin 4 => x.val) (eQ.injective (Subtype.ext h)))))
   · have hni : ¬ i.val < 4 := by omega
     have hnj : ¬ j.val < 4 := by omega
     have hjp : ¬ j.val % 2 = 0 := by omega
-    have hfi : fFun i = p ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩ := by
+    have hfi : fFun i = p ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ := by
       dsimp [fFun]; rw [dif_neg hni, if_pos hip]
-    have hfj : fFun j = q ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [mVal] at hj; omega⟩ := by
+    have hfj : fFun j = q ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by
       dsimp [fFun]; rw [dif_neg hnj, if_neg hjp]
-    have hidx : (⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [mVal] at hj; omega⟩ : Fin k) =
-        ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩ := Fin.ext (by dsimp; omega)
-    rw [show (⟨fFun, hf_inj⟩ : Fin mVal ↪ Fin nVal) i = fFun i from rfl,
-        show (⟨fFun, hf_inj⟩ : Fin mVal ↪ Fin nVal) j = fFun j from rfl, hfi, hfj, hidx]
+    have hidx : (⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ : Fin k) =
+        ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ := Fin.ext (by dsimp; omega)
+    rw [show (⟨fFun, hf_inj⟩ : Fin q1 ↪ Fin q2) i = fFun i from rfl,
+        show (⟨fFun, hf_inj⟩ : Fin q1 ↪ Fin q2) j = fFun j from rfl, hfi, hfj, hidx]
     exact (hmem _).2.2.2
   · have hni : ¬ i.val < 4 := by omega
     have hnj : ¬ j.val < 4 := by omega
     have hip : ¬ i.val % 2 = 0 := by omega
-    have hfi : fFun i = q ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩ := by
+    have hfi : fFun i = q ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ := by
       dsimp [fFun]; rw [dif_neg hni, if_neg hip]
-    have hfj : fFun j = p ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [mVal] at hj; omega⟩ := by
+    have hfj : fFun j = p ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by
       dsimp [fFun]; rw [dif_neg hnj, if_pos hjp]
-    have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [mVal] at hi; omega⟩ : Fin k) =
-        ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [mVal] at hj; omega⟩ := Fin.ext (by dsimp; omega)
-    rw [show (⟨fFun, hf_inj⟩ : Fin mVal ↪ Fin nVal) i = fFun i from rfl,
-        show (⟨fFun, hf_inj⟩ : Fin mVal ↪ Fin nVal) j = fFun j from rfl, hfi, hfj, hidx, Sym2.eq_swap]
+    have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) =
+        ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := Fin.ext (by dsimp; omega)
+    rw [show (⟨fFun, hf_inj⟩ : Fin q1 ↪ Fin q2) i = fFun i from rfl,
+        show (⟨fFun, hf_inj⟩ : Fin q1 ↪ Fin q2) j = fFun j from rfl, hfi, hfj, hidx, Sym2.eq_swap]
     exact (hmem _).2.2.2
 
-lemma color_elim_data (color : Sym2 (Fin nVal) → Fin 3)
-    (hno : ¬ ∃ (f : Fin mVal ↪ Fin nVal) (col : Fin 3),
-      ∀ i j, counterGraph.Adj i j → color s(f i, f j) = col)
+lemma q21 (color : Sym2 (Fin q2) → Fin 3)
+    (hno : ¬ ∃ (f : Fin q1 ↪ Fin q2) (col : Fin 3),
+      ∀ i j, q3.Adj i j → color s(f i, f j) = col)
     (c : Fin 3) :
-    ∃ (b : Bool) (U : Finset (Fin nVal)),
-      U.card ≤ (if b then 2 * tVal + 2 else 0) ∧
-      ¬ HasClique color c (Finset.univ \ U) (if b then 2 else 4) := by
-  by_cases hK4 : HasClique color c Finset.univ 4
+    ∃ (b : Bool) (U : Finset (Fin q2)),
+      U.card ≤ (if b then 2 * q0 + 2 else 0) ∧
+      ¬ q15 color c (Finset.univ \ U) (if b then 2 else 4) := by
+  by_cases hK4 : q15 color c Finset.univ 4
   · rcases hK4 with ⟨Q, _, hQcard, hQcol⟩
     obtain ⟨k, p, q, hmem, hdisj, U', hU'sub, hU'card, hno'⟩ :=
-      exists_max_matching color c (Finset.univ \ Q)
-    have hk_lt : k < tVal := by
+      q19 color c (Finset.univ \ Q)
+    have hk_lt : k < q0 := by
       by_contra hge
       push_neg at hge
-      exact hno (mono_copy_from_K4_and_matching color c Q hQcard hQcol k hge p q hmem hdisj)
+      exact hno (q20 color c Q hQcard hQcol k hge p q hmem hdisj)
     refine ⟨true, Q ∪ U', ?_, ?_⟩
     · simp only [ite_true]
       calc (Q ∪ U').card ≤ Q.card + U'.card := Finset.card_union_le Q U'
         _ ≤ 4 + 2 * k := by omega
-        _ ≤ 2 * tVal + 2 := by omega
+        _ ≤ 2 * q0 + 2 := by omega
     · simp only [ite_true]
       rintro ⟨T, hTsub, hTcard, hTcol⟩
       obtain ⟨x, hxT, y, hyT, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < T.card)
@@ -571,122 +571,122 @@ lemma color_elim_data (color : Sym2 (Fin nVal) → Fin 3)
     simp only [ite_false, Finset.sdiff_empty]
     exact hK4
 
-lemma R3_base_a (a b c : ℕ) (h : a ≤ 1) : R3 a b c = 1 := by
-  unfold R3; rw [if_pos (Or.inl h)]
+lemma q22 (a b c : ℕ) (h : a ≤ 1) : q13 a b c = 1 := by
+  unfold q13; rw [if_pos (Or.inl h)]
 
-lemma R3_base_b (a b c : ℕ) (h : b ≤ 1) : R3 a b c = 1 := by
-  unfold R3; rw [if_pos (Or.inr (Or.inl h))]
+lemma q23 (a b c : ℕ) (h : b ≤ 1) : q13 a b c = 1 := by
+  unfold q13; rw [if_pos (Or.inr (Or.inl h))]
 
-lemma R3_base_c (a b c : ℕ) (h : c ≤ 1) : R3 a b c = 1 := by
-  unfold R3; rw [if_pos (Or.inr (Or.inr h))]
+lemma q24 (a b c : ℕ) (h : c ≤ 1) : q13 a b c = 1 := by
+  unfold q13; rw [if_pos (Or.inr (Or.inr h))]
 
-lemma R3_step (a b c : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c) :
-    R3 a b c = R3 (a - 1) b c + R3 a (b - 1) c + R3 a b (c - 1) := by
-  conv_lhs => unfold R3
+lemma q25 (a b c : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c) :
+    q13 a b c = q13 (a - 1) b c + q13 a (b - 1) c + q13 a b (c - 1) := by
+  conv_lhs => unfold q13
   rw [if_neg (by omega)]
 
-lemma R3_symm_ab (a b c : ℕ) : R3 a b c = R3 b a c := by
+lemma q26 (a b c : ℕ) : q13 a b c = q13 b a c := by
   by_cases h : a ≤ 1 ∨ b ≤ 1 ∨ c ≤ 1
   · rcases h with ha | hb | hc
-    · rw [R3_base_a _ _ _ ha, R3_base_b _ _ _ ha]
-    · rw [R3_base_b _ _ _ hb, R3_base_a _ _ _ hb]
-    · rw [R3_base_c _ _ _ hc, R3_base_c _ _ _ hc]
+    · rw [q22 _ _ _ ha, q23 _ _ _ ha]
+    · rw [q23 _ _ _ hb, q22 _ _ _ hb]
+    · rw [q24 _ _ _ hc, q24 _ _ _ hc]
   · push_neg at h
     rcases h with ⟨ha, hb, hc⟩
-    rw [R3_step a b c (by omega) (by omega) (by omega),
-        R3_step b a c (by omega) (by omega) (by omega),
-        R3_symm_ab (a - 1) b c, R3_symm_ab a (b - 1) c, R3_symm_ab a b (c - 1)]
+    rw [q25 a b c (by omega) (by omega) (by omega),
+        q25 b a c (by omega) (by omega) (by omega),
+        q26 (a - 1) b c, q26 a (b - 1) c, q26 a b (c - 1)]
     omega
 termination_by a + b + c
 
-lemma R3_symm_bc (a b c : ℕ) : R3 a b c = R3 a c b := by
+lemma q27 (a b c : ℕ) : q13 a b c = q13 a c b := by
   by_cases h : a ≤ 1 ∨ b ≤ 1 ∨ c ≤ 1
   · rcases h with ha | hb | hc
-    · rw [R3_base_a _ _ _ ha, R3_base_a _ _ _ ha]
-    · rw [R3_base_b _ _ _ hb, R3_base_c _ _ _ hb]
-    · rw [R3_base_c _ _ _ hc, R3_base_b _ _ _ hc]
+    · rw [q22 _ _ _ ha, q22 _ _ _ ha]
+    · rw [q23 _ _ _ hb, q24 _ _ _ hb]
+    · rw [q24 _ _ _ hc, q23 _ _ _ hc]
   · push_neg at h
     rcases h with ⟨ha, hb, hc⟩
-    rw [R3_step a b c (by omega) (by omega) (by omega),
-        R3_step a c b (by omega) (by omega) (by omega),
-        R3_symm_bc (a - 1) b c, R3_symm_bc a (b - 1) c, R3_symm_bc a b (c - 1)]
+    rw [q25 a b c (by omega) (by omega) (by omega),
+        q25 a c b (by omega) (by omega) (by omega),
+        q27 (a - 1) b c, q27 a (b - 1) c, q27 a b (c - 1)]
     omega
 termination_by a + b + c
 
-lemma R3_222 : R3 2 2 2 = 3 := by
-  rw [R3_step 2 2 2 (by omega) (by omega) (by omega),
-      R3_base_a _ _ _ (by omega), R3_base_b _ _ _ (by omega), R3_base_c _ _ _ (by omega)]
+lemma q28 : q13 2 2 2 = 3 := by
+  rw [q25 2 2 2 (by omega) (by omega) (by omega),
+      q22 _ _ _ (by omega), q23 _ _ _ (by omega), q24 _ _ _ (by omega)]
 
-lemma R3_322 : R3 3 2 2 = 5 := by
-  rw [R3_step 3 2 2 (by omega) (by omega) (by omega), R3_222,
-      R3_base_b _ _ _ (by omega), R3_base_c _ _ _ (by omega)]
+lemma q29 : q13 3 2 2 = 5 := by
+  rw [q25 3 2 2 (by omega) (by omega) (by omega), q28,
+      q23 _ _ _ (by omega), q24 _ _ _ (by omega)]
 
-lemma R3_422 : R3 4 2 2 = 7 := by
-  rw [R3_step 4 2 2 (by omega) (by omega) (by omega), R3_322,
-      R3_base_b _ _ _ (by omega), R3_base_c _ _ _ (by omega)]
+lemma q30 : q13 4 2 2 = 7 := by
+  rw [q25 4 2 2 (by omega) (by omega) (by omega), q29,
+      q23 _ _ _ (by omega), q24 _ _ _ (by omega)]
 
-lemma R3_332 : R3 3 3 2 = 11 := by
-  rw [R3_step 3 3 2 (by omega) (by omega) (by omega),
-      R3_symm_ab 2 3 2, R3_322, R3_base_c _ _ _ (by omega)]
+lemma q31 : q13 3 3 2 = 11 := by
+  rw [q25 3 3 2 (by omega) (by omega) (by omega),
+      q26 2 3 2, q29, q24 _ _ _ (by omega)]
 
-lemma R3_432 : R3 4 3 2 = 19 := by
-  rw [R3_step 4 3 2 (by omega) (by omega) (by omega), R3_332, R3_422,
-      R3_base_c _ _ _ (by omega)]
+lemma q32 : q13 4 3 2 = 19 := by
+  rw [q25 4 3 2 (by omega) (by omega) (by omega), q31, q30,
+      q24 _ _ _ (by omega)]
 
-lemma R3_442 : R3 4 4 2 = 39 := by
-  rw [R3_step 4 4 2 (by omega) (by omega) (by omega),
-      R3_symm_ab 3 4 2, R3_432, R3_base_c _ _ _ (by omega)]
+lemma q33 : q13 4 4 2 = 39 := by
+  rw [q25 4 4 2 (by omega) (by omega) (by omega),
+      q26 3 4 2, q32, q24 _ _ _ (by omega)]
 
-lemma R3_333 : R3 3 3 3 = 33 := by
-  rw [R3_step 3 3 3 (by omega) (by omega) (by omega),
-      R3_symm_ab 2 3 3, R3_symm_bc 3 2 3, R3_332]
+lemma q34 : q13 3 3 3 = 33 := by
+  rw [q25 3 3 3 (by omega) (by omega) (by omega),
+      q26 2 3 3, q27 3 2 3, q31]
 
-lemma R3_433 : R3 4 3 3 = 71 := by
-  rw [R3_step 4 3 3 (by omega) (by omega) (by omega), R3_333,
-      R3_symm_bc 4 2 3, R3_432]
+lemma q35 : q13 4 3 3 = 71 := by
+  rw [q25 4 3 3 (by omega) (by omega) (by omega), q34,
+      q27 4 2 3, q32]
 
-lemma R3_443 : R3 4 4 3 = 181 := by
-  rw [R3_step 4 4 3 (by omega) (by omega) (by omega),
-      R3_symm_ab 3 4 3, R3_433, R3_442]
+lemma q36 : q13 4 4 3 = 181 := by
+  rw [q25 4 4 3 (by omega) (by omega) (by omega),
+      q26 3 4 3, q35, q33]
 
-lemma R3_444 : R3 4 4 4 = 543 := by
-  rw [R3_step 4 4 4 (by omega) (by omega) (by omega),
-      R3_symm_ab 3 4 4, R3_symm_bc 4 3 4, R3_443]
+lemma q37 : q13 4 4 4 = 543 := by
+  rw [q25 4 4 4 (by omega) (by omega) (by omega),
+      q26 3 4 4, q27 4 3 4, q36]
 
-lemma R3_bound_check : ∀ b0 b1 b2 : Bool,
-    R3 (if b0 then 2 else 4) (if b1 then 2 else 4) (if b2 then 2 else 4) +
-      (if b0 then 2 * tVal + 2 else 0) +
-      (if b1 then 2 * tVal + 2 else 0) +
-      (if b2 then 2 * tVal + 2 else 0) ≤ nVal := by
+lemma q38 : ∀ b0 b1 b2 : Bool,
+    q13 (if b0 then 2 else 4) (if b1 then 2 else 4) (if b2 then 2 else 4) +
+      (if b0 then 2 * q0 + 2 else 0) +
+      (if b1 then 2 * q0 + 2 else 0) +
+      (if b2 then 2 * q0 + 2 else 0) ≤ q2 := by
   intro b0 b1 b2
-  cases b0 <;> cases b1 <;> cases b2 <;> dsimp [nVal, mVal, tVal]
-  · rw [R3_444]; omega
-  · rw [R3_442]; omega
-  · rw [R3_symm_bc 4 2 4, R3_442]; omega
-  · rw [R3_422]; omega
-  · rw [R3_symm_ab 2 4 4, R3_symm_bc 4 2 4, R3_442]; omega
-  · rw [R3_symm_ab 2 4 2, R3_422]; omega
-  · rw [R3_symm_bc 2 2 4, R3_symm_ab 2 4 2, R3_422]; omega
-  · rw [R3_222]
+  cases b0 <;> cases b1 <;> cases b2 <;> dsimp [q2, q1, q0]
+  · rw [q37]; omega
+  · rw [q33]; omega
+  · rw [q27 4 2 4, q33]; omega
+  · rw [q30]; omega
+  · rw [q26 2 4 4, q27 4 2 4, q33]; omega
+  · rw [q26 2 4 2, q30]; omega
+  · rw [q27 2 2 4, q26 2 4 2, q30]; omega
+  · rw [q28]
 
-lemma every_3coloring_has_counterGraph (color : Sym2 (Fin nVal) → Fin 3) :
-    ∃ (f : Fin mVal ↪ Fin nVal) (col : Fin 3),
-      ∀ i j, counterGraph.Adj i j → color s(f i, f j) = col := by
+lemma q39 (color : Sym2 (Fin q2) → Fin 3) :
+    ∃ (f : Fin q1 ↪ Fin q2) (col : Fin 3),
+      ∀ i j, q3.Adj i j → color s(f i, f j) = col := by
   by_contra hno
-  obtain ⟨b0, U0, hU0c, hU0cl⟩ := color_elim_data color hno 0
-  obtain ⟨b1, U1, hU1c, hU1cl⟩ := color_elim_data color hno 1
-  obtain ⟨b2, U2, hU2c, hU2cl⟩ := color_elim_data color hno 2
+  obtain ⟨b0, U0, hU0c, hU0cl⟩ := q21 color hno 0
+  obtain ⟨b1, U1, hU1c, hU1cl⟩ := q21 color hno 1
+  obtain ⟨b2, U2, hU2c, hU2cl⟩ := q21 color hno 2
   set W := Finset.univ \ (U0 ∪ U1 ∪ U2)
-  have hWcard : R3 (if b0 then 2 else 4) (if b1 then 2 else 4) (if b2 then 2 else 4) ≤ W.card := by
+  have hWcard : q13 (if b0 then 2 else 4) (if b1 then 2 else 4) (if b2 then 2 else 4) ≤ W.card := by
     have hunion : (U0 ∪ U1 ∪ U2).card ≤ U0.card + U1.card + U2.card := by
       calc (U0 ∪ U1 ∪ U2).card ≤ (U0 ∪ U1).card + U2.card := Finset.card_union_le _ _
         _ ≤ U0.card + U1.card + U2.card := by linarith [Finset.card_union_le U0 U1]
-    have hdiff : (Finset.univ : Finset (Fin nVal)).card - (U0 ∪ U1 ∪ U2).card ≤ W.card :=
+    have hdiff : (Finset.univ : Finset (Fin q2)).card - (U0 ∪ U1 ∪ U2).card ≤ W.card :=
       Finset.le_card_sdiff _ _
     simp only [Finset.card_univ, Fintype.card_fin] at hdiff
-    have hchk := R3_bound_check b0 b1 b2
+    have hchk := q38 b0 b1 b2
     omega
-  have hram := ramsey3 color (if b0 then 2 else 4) (if b1 then 2 else 4) (if b2 then 2 else 4) W hWcard
+  have hram := q18 color (if b0 then 2 else 4) (if b1 then 2 else 4) (if b2 then 2 else 4) W hWcard
   have hW0 : W ⊆ Finset.univ \ U0 := by
     intro x hx
     simp only [W, Finset.mem_sdiff, Finset.mem_union, not_or] at hx ⊢
@@ -700,18 +700,18 @@ lemma every_3coloring_has_counterGraph (color : Sym2 (Fin nVal) → Fin 3) :
     simp only [W, Finset.mem_sdiff, Finset.mem_union, not_or] at hx ⊢
     exact ⟨hx.1, hx.2.2⟩
   rcases hram with h0 | h1 | h2
-  · exact hU0cl (hasClique_mono hW0 h0)
-  · exact hU1cl (hasClique_mono hW1 h1)
-  · exact hU2cl (hasClique_mono hW2 h2)
+  · exact hU0cl (q16 hW0 h0)
+  · exact hU1cl (q16 hW1 h1)
+  · exact hU2cl (q16 hW2 h2)
 
 end OMA.P_arxiv_1902_00612
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1902_00612.main) := by
   intro hmain
-  have hiff := hmain OMA.P_arxiv_1902_00612.mVal OMA.P_arxiv_1902_00612.counterGraph
-    OMA.P_arxiv_1902_00612.counterGraph_no_isolated OMA.P_arxiv_1902_00612.nVal
-  have hall := hiff.mp OMA.P_arxiv_1902_00612.every_3coloring_has_counterGraph
-  have h4 := hall 4 (by decide) OMA.P_arxiv_1902_00612.color4
+  have hiff := hmain OMA.P_arxiv_1902_00612.q1 OMA.P_arxiv_1902_00612.q3
+    OMA.P_arxiv_1902_00612.q4 OMA.P_arxiv_1902_00612.q2
+  have hall := hiff.mp OMA.P_arxiv_1902_00612.q39
+  have h4 := hall 4 (by decide) OMA.P_arxiv_1902_00612.q8
   rcases h4 with hmono | hrain
-  · exact OMA.P_arxiv_1902_00612.no_mono_counterGraph_color4 hmono
-  · exact OMA.P_arxiv_1902_00612.no_rainbow_P5_color4 hrain
+  · exact OMA.P_arxiv_1902_00612.q12 hmono
+  · exact OMA.P_arxiv_1902_00612.q11 hrain

@@ -1,35 +1,31 @@
 import OMAStatements.S_arxiv_2609_27799
-import Mathlib
 
-open OMA.S_arxiv_2609_27799 in
+open OMA.S_arxiv_2609_27799
+
+lemma OMA.combination_coordinates_2609_27799 (a b c d e : ℤ) :
+    combination a b c d e = (-b - c + d + e, a + b - c - d, b + 3 * c + d) := by
+  simp [combination, q₁, q₂, q₃, q₄, q₅]
+  omega
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2609_27799.main := by
-  have hc : ∀ a b c d e : ℤ, combination a b c d e =
-      (-b - c + d + e, a + b - c - d, b + 3 * c + d) := by
-    intro a b c d e
-    simp only [combination, q₁, q₂, q₃, q₄, q₅, Prod.smul_mk, smul_eq_mul, Prod.mk_add_mk,
-      Prod.mk.injEq]
-    refine ⟨by ring, by ring, by ring⟩
   refine ⟨?_, ?_, ?_, ?_⟩
   · rintro ⟨x, y, z⟩
     refine ⟨y - z, z, 0, 0, x + z, ?_⟩
-    rw [hc]
-    simp only [Prod.mk.injEq]
-    refine ⟨by ring, by ring, by ring⟩
-  · decide
-  · decide
+    simp only [OMA.combination_coordinates_2609_27799, Prod.mk.injEq]
+    omega
+  · rfl
+  · rfl
   · intro a b c d e
-    rw [hc]
-    simp only [Prod.mk_eq_zero, Prod.mk.injEq]
+    simp only [OMA.combination_coordinates_2609_27799, Prod.mk_eq_zero]
     constructor
-    · rintro ⟨h1, h2, h3⟩
+    · rintro ⟨hx, hy, hz⟩
       refine ⟨(c, c + d), ?_, ?_⟩
-      · simp only
-        refine ⟨by omega, by omega, trivial, by ring, by omega⟩
-      · rintro ⟨s, t⟩ ⟨_, _, h6, h7, _⟩
-        simp only at h6 h7
-        simp only [Prod.mk.injEq]
+      · dsimp
         omega
-    · rintro ⟨⟨s, t⟩, ⟨h1, h2, h3, h4, h5⟩, _⟩
-      simp only at h1 h2 h3 h4 h5
-      subst h1 h2 h3 h4 h5
-      refine ⟨by ring, by ring, by ring⟩
+      · rintro coeff ⟨_, _, hc, hd, _⟩
+        apply Prod.ext hc.symm
+        change coeff.2 = c + d
+        omega
+    · rintro ⟨coeff, ⟨ha, hb, hc, hd, he⟩, _⟩
+      rw [ha, hb, hc, hd, he]
+      omega

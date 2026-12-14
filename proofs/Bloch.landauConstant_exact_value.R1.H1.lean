@@ -17,68 +17,76 @@ open Complex Real Metric Set Filter Topology Function
 open UpperHalfPlane hiding I
 open ModularForm ModularGroup MatrixGroups EisensteinSeries Derivative PeriodPair
 
+noncomputable section
+abbrev uc := UpperHalfPlane.ofComplex
+abbrev e4 := ModularForm.E₄
+abbrev e6 := ModularForm.E₆
+abbrev et := ModularForm.eta
+abbrev cf := UpperHalfPlane.cuspFunction
+end
+
 namespace BlochLandauB
 
 noncomputable section
 
 /- ### Part 1: Hexagonal root `rhoC` and lattice `L0 = ℤ + rhoC ℤ` -/
 
-private def rhoC : ℂ := ((-1 / 2 : ℝ) : ℂ) + ((Real.sqrt 3 / 2 : ℝ) : ℂ) * I
+def rhoC : ℂ := ((-1 / 2 : ℝ) : ℂ) + ((Real.sqrt 3 / 2 : ℝ) : ℂ) * I
 
-private lemma rhoC_re : rhoC.re = -1 / 2 := by
+lemma rhoC_re : rhoC.re = -1 / 2 := by
   simp [rhoC]
 
-private lemma rhoC_im : rhoC.im = Real.sqrt 3 / 2 := by
+lemma rhoC_im : rhoC.im = Real.sqrt 3 / 2 := by
   simp [rhoC]
 
-private lemma rhoC_im_pos : 0 < rhoC.im := by
+lemma rhoC_im_pos : 0 < rhoC.im := by
   rw [rhoC_im]
   positivity
 
-private def rhoH : ℍ := ⟨rhoC, rhoC_im_pos⟩
+def rhoH : ℍ := ⟨rhoC, rhoC_im_pos⟩
 
-private lemma rhoH_coe : (rhoH : ℂ) = rhoC := rfl
+lemma rhoH_coe : (rhoH : ℂ) = rhoC := rfl
 
-private lemma rhoC_sq_add_rhoC_add_one : rhoC ^ 2 + rhoC + 1 = 0 := by
+lemma rhoC_sq_add_rhoC_add_one : rhoC ^ 2 + rhoC + 1 = 0 := by
   apply Complex.ext
   · simp [rhoC, sq]
     nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)]
   · simp [rhoC, sq]
     ring
 
-private lemma rhoC_cube : rhoC ^ 3 = 1 := by
+lemma rhoC_cube : rhoC ^ 3 = 1 := by
   linear_combination (rhoC - 1) * rhoC_sq_add_rhoC_add_one
 
-private lemma rhoC_ne_zero : rhoC ≠ 0 := by
+lemma rhoC_ne_zero : rhoC ≠ 0 := by
   intro h
   have := rhoC_cube
   rw [h] at this
   norm_num at this
 
-private lemma conj_rhoC : starRingEnd ℂ rhoC = -1 - rhoC := by
+lemma conj_rhoC : starRingEnd ℂ rhoC = -1 - rhoC := by
   simp only [rhoC, map_add, map_mul, Complex.conj_ofReal, Complex.conj_I]
   apply Complex.ext
   · simp; ring
   · simp
 
-private lemma rhoC_sub_conj : rhoC - starRingEnd ℂ rhoC = I * (Real.sqrt 3 : ℝ) := by
+lemma rhoC_sub_conj : rhoC - starRingEnd ℂ rhoC = I * (Real.sqrt 3 : ℝ) := by
   rw [conj_rhoC]
   apply Complex.ext
   · simp [rhoC]; ring
   · simp [rhoC]
 
-private lemma rhoC_ne_one : rhoC ≠ 1 := by
+lemma rhoC_ne_one : rhoC ≠ 1 := by
   intro h
   have := congr_arg Complex.im h
   simp [rhoC_im] at this
 
-private lemma rhoC_sq_ne_one : rhoC ^ 2 ≠ 1 := by
+lemma rhoC_sq_ne_one : rhoC ^ 2 ≠ 1 := by
   intro h
   have h1 : rhoC + 2 = 0 := by linear_combination rhoC_sq_add_rhoC_add_one - h
   have := congr_arg Complex.im h1
   simp [rhoC_im] at this
 
-private lemma linearIndependent_one_rhoC : LinearIndependent ℝ ![(1 : ℂ), rhoC] := by
+lemma linearIndependent_one_rhoC : LinearIndependent ℝ ![(1 : ℂ), rhoC] := by
   rw [LinearIndependent.pair_iff]
   intro s t hst
   have ht : t = 0 := by simpa [rhoC_im] using congr_arg Complex.im hst
@@ -87,30 +95,30 @@ private lemma linearIndependent_one_rhoC : LinearIndependent ℝ ![(1 : ℂ), rh
   simp at hre
   exact ⟨hre, rfl⟩
 
-private def L0 : PeriodPair := ⟨1, rhoC, linearIndependent_one_rhoC⟩
+def L0 : PeriodPair := ⟨1, rhoC, linearIndependent_one_rhoC⟩
 
-private lemma one_mem_L0 : (1 : ℂ) ∈ L0.lattice := L0.ω₁_mem_lattice
+lemma one_mem_L0 : (1 : ℂ) ∈ L0.lattice := L0.ω₁_mem_lattice
 
-private lemma rhoC_mem_L0 : rhoC ∈ L0.lattice := L0.ω₂_mem_lattice
+lemma rhoC_mem_L0 : rhoC ∈ L0.lattice := L0.ω₂_mem_lattice
 
-private lemma mem_L0_iff {z : ℂ} : z ∈ L0.lattice ↔ ∃ m n : ℤ, (m : ℂ) + n * rhoC = z := by
+lemma mem_L0_iff {z : ℂ} : z ∈ L0.lattice ↔ ∃ m n : ℤ, (m : ℂ) + n * rhoC = z := by
   simp [PeriodPair.mem_lattice, L0]
 
-private lemma mul_rhoC_mem_L0 {l : ℂ} (hl : l ∈ L0.lattice) : rhoC * l ∈ L0.lattice := by
+lemma mul_rhoC_mem_L0 {l : ℂ} (hl : l ∈ L0.lattice) : rhoC * l ∈ L0.lattice := by
   obtain ⟨m, n, rfl⟩ := mem_L0_iff.mp hl
   rw [mem_L0_iff]
   refine ⟨-n, m - n, ?_⟩
   push_cast
   linear_combination -(n : ℂ) * rhoC_sq_add_rhoC_add_one
 
-private lemma conj_mem_L0 {l : ℂ} (hl : l ∈ L0.lattice) : starRingEnd ℂ l ∈ L0.lattice := by
+lemma conj_mem_L0 {l : ℂ} (hl : l ∈ L0.lattice) : starRingEnd ℂ l ∈ L0.lattice := by
   obtain ⟨m, n, rfl⟩ := mem_L0_iff.mp hl
   rw [mem_L0_iff]
   refine ⟨m - n, -n, ?_⟩
   simp [conj_rhoC]
   ring
 
-private def mulRhoEquiv : L0.lattice ≃ L0.lattice where
+def mulRhoEquiv : L0.lattice ≃ L0.lattice where
   toFun l := ⟨rhoC * l.1, mul_rhoC_mem_L0 l.2⟩
   invFun l := ⟨rhoC * (rhoC * l.1), mul_rhoC_mem_L0 (mul_rhoC_mem_L0 l.2)⟩
   left_inv l := by
@@ -122,13 +130,13 @@ private def mulRhoEquiv : L0.lattice ≃ L0.lattice where
     dsimp
     linear_combination l.1 * rhoC_cube
 
-private def conjLatticeEquiv : L0.lattice ≃ L0.lattice where
+def conjLatticeEquiv : L0.lattice ≃ L0.lattice where
   toFun l := ⟨starRingEnd ℂ l.1, conj_mem_L0 l.2⟩
   invFun l := ⟨starRingEnd ℂ l.1, conj_mem_L0 l.2⟩
   left_inv l := by ext; simp
   right_inv l := by ext; simp
 
-private lemma L0_g2_eq_zero : L0.g₂ = 0 := by
+lemma L0_g2_eq_zero : L0.g₂ = 0 := by
   suffices h : L0.G 4 = 0 by simp [PeriodPair.g₂, h]
   have hG : L0.G 4 = (rhoC ^ 4)⁻¹ * L0.G 4 := by
     unfold PeriodPair.G
@@ -146,7 +154,7 @@ private lemma L0_g2_eq_zero : L0.g₂ = 0 := by
 
 /- ### Part 2: Covering radius of `L0.lattice` is `1 / √3` -/
 
-private lemma exists_dist_le_L0 (x : ℂ) : ∃ l ∈ L0.lattice, dist x l ≤ 1 / Real.sqrt 3 := by
+lemma exists_dist_le_L0 (x : ℂ) : ∃ l ∈ L0.lattice, dist x l ≤ 1 / Real.sqrt 3 := by
   set v : ℂ := 1 + rhoC
   have hv_mem : v ∈ L0.lattice := add_mem one_mem_L0 rhoC_mem_L0
   have hv_re : v.re = 1 / 2 := by simp [v, rhoC_re]; ring
@@ -265,7 +273,7 @@ private lemma exists_dist_le_L0 (x : ℂ) : ∃ l ∈ L0.lattice, dist x l ≤ 1
 
 /- ### Part 3: Modular forms — `E₄(ρ) = 0`, `L0.g₃`, and `serreDerivative 4 E₄ = -(1/3) E₆` -/
 
-private lemma E4_rhoH : ModularForm.E₄ rhoH = 0 := by
+lemma E4_rhoH : e4 rhoH = 0 := by
   let γ : SL(2, ℤ) := ModularGroup.S * ModularGroup.T
   have hγ_mem : (γ : GL (Fin 2) ℝ) ∈ 𝒮ℒ := ⟨γ, rfl⟩
   have hγ_act : γ • rhoH = rhoH := by
@@ -279,9 +287,9 @@ private lemma E4_rhoH : ModularForm.E₄ rhoH = 0 := by
   have hdenom : UpperHalfPlane.denom γ rhoH = rhoC + 1 := by
     rw [UpperHalfPlane.denom]
     simp [h10, h11, rhoH_coe]
-  have hsl := congr_fun (SlashInvariantForm.slash_action_eqn ModularForm.E₄ _ hγ_mem) rhoH
-  rw [show ((ModularForm.E₄ : ℍ → ℂ) ∣[(4 : ℤ)] (γ : GL (Fin 2) ℝ)) rhoH =
-      ((ModularForm.E₄ : ℍ → ℂ) ∣[(4 : ℤ)] γ) rhoH from rfl,
+  have hsl := congr_fun (SlashInvariantForm.slash_action_eqn e4 _ hγ_mem) rhoH
+  rw [show ((e4 : ℍ → ℂ) ∣[(4 : ℤ)] (γ : GL (Fin 2) ℝ)) rhoH =
+      ((e4 : ℍ → ℂ) ∣[(4 : ℤ)] γ) rhoH from rfl,
     ModularForm.SL_slash_apply, hγ_act, hdenom] at hsl
   have hp4 : (rhoC + 1) ^ 4 = rhoC ^ 2 := by
     have h1 : rhoC + 1 = -rhoC ^ 2 := by linear_combination rhoC_sq_add_rhoC_add_one
@@ -291,8 +299,8 @@ private lemma E4_rhoH : ModularForm.E₄ rhoH = 0 := by
     linear_combination (rhoC ^ 5 + rhoC ^ 2) * rhoC_cube
   have hne : rhoC + 1 ≠ 0 := by
     intro h; have := congr_arg Complex.im h; simp [rhoC_im] at this
-  have hmul : ModularForm.E₄ rhoH * (rhoC ^ 2 - 1) = 0 := by
-    have h2 : ModularForm.E₄ rhoH = ModularForm.E₄ rhoH * (rhoC + 1) ^ 4 := by
+  have hmul : e4 rhoH * (rhoC ^ 2 - 1) = 0 := by
+    have h2 : e4 rhoH = e4 rhoH * (rhoC + 1) ^ 4 := by
       have := congr_arg (· * (rhoC + 1) ^ 4) hsl
       rw [mul_assoc, ← zpow_natCast (rhoC + 1) 4, ← zpow_add₀ hne] at this
       simp at this
@@ -301,12 +309,12 @@ private lemma E4_rhoH : ModularForm.E₄ rhoH = 0 := by
     linear_combination -h2
   exact (mul_eq_zero.mp hmul).resolve_right (sub_ne_zero.mpr rhoC_sq_ne_one)
 
-private lemma E6_rhoH_sq : ModularForm.E₆ rhoH ^ 2 = -1728 * ModularForm.discriminant rhoH := by
+lemma E6_rhoH_sq : e6 rhoH ^ 2 = -1728 * ModularForm.discriminant rhoH := by
   have h := ModularForm.discriminant_eq_E₄_cube_sub_E₆_sq rhoH
   rw [E4_rhoH] at h
   linear_combination 1728 * h
 
-private lemma E6_rhoH_ne_zero : ModularForm.E₆ rhoH ≠ 0 := by
+lemma E6_rhoH_ne_zero : e6 rhoH ≠ 0 := by
   intro h
   have hsq := E6_rhoH_sq
   rw [h] at hsq
@@ -314,7 +322,7 @@ private lemma E6_rhoH_ne_zero : ModularForm.E₆ rhoH ≠ 0 := by
     mul_ne_zero (by norm_num) (ModularForm.discriminant_ne_zero rhoH)
   exact hne (by simpa using hsq.symm)
 
-private lemma riemannZeta_six : riemannZeta 6 = (Real.pi : ℂ) ^ 6 / 945 := by
+lemma riemannZeta_six : riemannZeta 6 = (Real.pi : ℂ) ^ 6 / 945 := by
   have h := riemannZeta_two_mul_nat (k := 3) (by norm_num)
   have hb : bernoulli 6 = 1 / 42 := by decide +kernel
   simp only [show (2 * 3 : ℕ) = 6 by norm_num, hb, Nat.factorial] at h
@@ -322,7 +330,7 @@ private lemma riemannZeta_six : riemannZeta 6 = (Real.pi : ℂ) ^ 6 / 945 := by
   rw [h]
   ring
 
-private lemma L0_g3_eq : L0.g₃ = (8 * (Real.pi : ℂ) ^ 6 / 27) * ModularForm.E₆ rhoH := by
+lemma L0_g3_eq : L0.g₃ = (8 * (Real.pi : ℂ) ^ 6 / 27) * e6 rhoH := by
   have hG6 : L0.G 6 = ∑' v : Fin 2 → ℤ, EisensteinSeries.eisSummand 6 v rhoH := by
     unfold PeriodPair.G
     let e : (Fin 2 → ℤ) ≃ L0.lattice :=
@@ -337,39 +345,39 @@ private lemma L0_g3_eq : L0.g₃ = (8 * (Real.pi : ℂ) ^ 6 / 27) * ModularForm.
     simp [EisensteinSeries.eisSummand, hev, rhoH_coe, zpow_neg]
   have htsum := tsum_eisSummand_eq_riemannZeta_mul_eisensteinSeries (k := 6) (by norm_num) rhoH
   norm_num at htsum
-  have hE6 : ModularForm.E₆ rhoH = (1 / 2 : ℂ) * eisensteinSeries (N := 1) 0 6 rhoH := rfl
+  have hE6 : e6 rhoH = (1 / 2 : ℂ) * eisensteinSeries (N := 1) 0 6 rhoH := rfl
   rw [PeriodPair.g₃, hG6, htsum, riemannZeta_six, hE6]
   ring
 
-private lemma L0_g3_ne_zero : L0.g₃ ≠ 0 := by
+lemma L0_g3_ne_zero : L0.g₃ ≠ 0 := by
   rw [L0_g3_eq]
   have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   exact mul_ne_zero (div_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 6 hpi)) (by norm_num))
     E6_rhoH_ne_zero
 
-private lemma tendsto_atImInfty_E4 : Tendsto (ModularForm.E₄ : ℍ → ℂ) atImInfty (𝓝 1) := by
-  have hana := ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₄ one_pos one_mem_strictPeriods_SL
-  have hval : UpperHalfPlane.cuspFunction 1 ModularForm.E₄ 0 = 1 := by
+lemma tendsto_atImInfty_E4 : Tendsto (e4 : ℍ → ℂ) atImInfty (𝓝 1) := by
+  have hana := ModularFormClass.analyticAt_cuspFunction_zero e4 one_pos one_mem_strictPeriods_SL
+  have hval : cf 1 e4 0 = 1 := by
     have h0 := EisensteinSeries.E_qExpansion_coeff_zero (k := 4) (by norm_num) ⟨2, rfl⟩
     simpa [UpperHalfPlane.qExpansion_coeff] using h0
-  have heq : (UpperHalfPlane.cuspFunction 1 ModularForm.E₄ ∘ fun τ : ℍ => Periodic.qParam 1 τ) =
-      ModularForm.E₄ := by
+  have heq : (cf 1 e4 ∘ fun τ : ℍ => Periodic.qParam 1 τ) =
+      e4 := by
     funext τ
-    exact SlashInvariantFormClass.eq_cuspFunction ModularForm.E₄ τ one_mem_strictPeriods_SL one_ne_zero
+    exact SlashInvariantFormClass.eq_cuspFunction e4 τ one_mem_strictPeriods_SL one_ne_zero
   simpa [heq, hval] using hana.continuousAt.tendsto.comp (UpperHalfPlane.qParam_tendsto_atImInfty one_pos)
 
-private lemma tendsto_atImInfty_E6 : Tendsto (ModularForm.E₆ : ℍ → ℂ) atImInfty (𝓝 1) := by
-  have hana := ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₆ one_pos one_mem_strictPeriods_SL
-  have hval : UpperHalfPlane.cuspFunction 1 ModularForm.E₆ 0 = 1 := by
+lemma tendsto_atImInfty_E6 : Tendsto (e6 : ℍ → ℂ) atImInfty (𝓝 1) := by
+  have hana := ModularFormClass.analyticAt_cuspFunction_zero e6 one_pos one_mem_strictPeriods_SL
+  have hval : cf 1 e6 0 = 1 := by
     have h0 := EisensteinSeries.E_qExpansion_coeff_zero (k := 6) (by norm_num) ⟨3, rfl⟩
     simpa [UpperHalfPlane.qExpansion_coeff] using h0
-  have heq : (UpperHalfPlane.cuspFunction 1 ModularForm.E₆ ∘ fun τ : ℍ => Periodic.qParam 1 τ) =
-      ModularForm.E₆ := by
+  have heq : (cf 1 e6 ∘ fun τ : ℍ => Periodic.qParam 1 τ) =
+      e6 := by
     funext τ
-    exact SlashInvariantFormClass.eq_cuspFunction ModularForm.E₆ τ one_mem_strictPeriods_SL one_ne_zero
+    exact SlashInvariantFormClass.eq_cuspFunction e6 τ one_mem_strictPeriods_SL one_ne_zero
   simpa [heq, hval] using hana.continuousAt.tendsto.comp (UpperHalfPlane.qParam_tendsto_atImInfty one_pos)
 
-private lemma periodic_E2 : Function.Periodic (EisensteinSeries.E2 ∘ UpperHalfPlane.ofComplex) 1 := by
+lemma periodic_E2 : Function.Periodic (EisensteinSeries.E2 ∘ uc) 1 := by
   intro w
   by_cases hw : 0 < w.im
   · have hw1 : 0 < (w + 1).im := by simpa using hw
@@ -386,38 +394,38 @@ private lemma periodic_E2 : Function.Periodic (EisensteinSeries.E2 ∘ UpperHalf
     simp [UpperHalfPlane.ofComplex_apply_of_im_nonpos (not_lt.mp hw),
       UpperHalfPlane.ofComplex_apply_of_im_nonpos hw1]
 
-private lemma tendsto_atImInfty_E2 : Tendsto EisensteinSeries.E2 atImInfty (𝓝 1) := by
-  have hana : AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) 0 :=
+lemma tendsto_atImInfty_E2 : Tendsto EisensteinSeries.E2 atImInfty (𝓝 1) := by
+  have hana : AnalyticAt ℂ (cf 1 EisensteinSeries.E2) 0 :=
     UpperHalfPlane.analyticAt_cuspFunction_zero one_pos periodic_E2
       E2_mdifferentiable EisensteinSeries.isBoundedAtImInfty_E2
   have hfps := UpperHalfPlane.hasFPowerSeriesOnBall_cuspFunction one_pos hana fun τ => by
     simpa only [Periodic.qParam, ofReal_one, div_one] using
       EisensteinSeries.hasSum_qExpansion_E2 (z := τ)
-  have hval : UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 0 = 1 := by
+  have hval : cf 1 EisensteinSeries.E2 0 = 1 := by
     have h0 := hfps.coeff_zero 1
     simpa using h0.symm
-  have heq : (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 ∘ fun τ : ℍ => Periodic.qParam 1 τ) =
+  have heq : (cf 1 EisensteinSeries.E2 ∘ fun τ : ℍ => Periodic.qParam 1 τ) =
       EisensteinSeries.E2 := by
     funext τ
     exact UpperHalfPlane.eq_cuspFunction τ one_ne_zero periodic_E2
   simpa [heq, hval] using hana.continuousAt.tendsto.comp (UpperHalfPlane.qParam_tendsto_atImInfty one_pos)
 
-private lemma tendsto_atImInfty_D_E4 :
-    Tendsto (Derivative.normalizedDerivOfComplex (ModularForm.E₄ : ℍ → ℂ)) atImInfty (𝓝 0) := by
-  have hper := SlashInvariantFormClass.periodic_comp_ofComplex ModularForm.E₄ one_mem_strictPeriods_SL
-  have hdiff : DifferentiableOn ℂ (UpperHalfPlane.cuspFunction 1 ModularForm.E₄) (Metric.ball 0 1) :=
+lemma tendsto_atImInfty_D_E4 :
+    Tendsto (Derivative.normalizedDerivOfComplex (e4 : ℍ → ℂ)) atImInfty (𝓝 0) := by
+  have hper := SlashInvariantFormClass.periodic_comp_ofComplex e4 one_mem_strictPeriods_SL
+  have hdiff : DifferentiableOn ℂ (cf 1 e4) (Metric.ball 0 1) :=
     UpperHalfPlane.differentiableOn_cuspFunction_ball one_pos hper ModularForm.E₄.holo'
-      (ModularFormClass.bdd_at_infty ModularForm.E₄)
-  have hderiv_cont : ContinuousAt (deriv (UpperHalfPlane.cuspFunction 1 ModularForm.E₄)) 0 :=
+      (ModularFormClass.bdd_at_infty e4)
+  have hderiv_cont : ContinuousAt (deriv (cf 1 e4)) 0 :=
     ((hdiff.deriv Metric.isOpen_ball).differentiableAt
       (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos))).continuousAt
-  have hDeq : ∀ τ : ℍ, Derivative.normalizedDerivOfComplex (ModularForm.E₄ : ℍ → ℂ) τ =
-      Periodic.qParam 1 τ * deriv (UpperHalfPlane.cuspFunction 1 ModularForm.E₄) (Periodic.qParam 1 τ) := by
+  have hDeq : ∀ τ : ℍ, Derivative.normalizedDerivOfComplex (e4 : ℍ → ℂ) τ =
+      Periodic.qParam 1 τ * deriv (cf 1 e4) (Periodic.qParam 1 τ) := by
     intro τ
     have hq_mem : Periodic.qParam 1 τ ∈ Metric.ball (0 : ℂ) 1 := by
       simpa using UpperHalfPlane.norm_qParam_lt_one 1 τ
-    have hcf : HasDerivAt (UpperHalfPlane.cuspFunction 1 ModularForm.E₄)
-        (deriv (UpperHalfPlane.cuspFunction 1 ModularForm.E₄) (Periodic.qParam 1 τ))
+    have hcf : HasDerivAt (cf 1 e4)
+        (deriv (cf 1 e4) (Periodic.qParam 1 τ))
         (Periodic.qParam 1 τ) :=
       (hdiff.differentiableAt (Metric.isOpen_ball.mem_nhds hq_mem)).hasDerivAt
     have hqp : HasDerivAt (Periodic.qParam 1) (2 * Real.pi * I * Periodic.qParam 1 τ) (τ : ℂ) := by
@@ -427,11 +435,11 @@ private lemma tendsto_atImInfty_D_E4 :
       simpa [Periodic.qParam, mul_comm] using
         ((hasDerivAt_id (τ : ℂ)).const_mul (2 * Real.pi * I)).cexp
     have hcomp := hcf.comp (τ : ℂ) hqp
-    have hev : (ModularForm.E₄ ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 (τ : ℂ)]
-        (UpperHalfPlane.cuspFunction 1 ModularForm.E₄ ∘ Periodic.qParam 1) := by
+    have hev : (e4 ∘ uc) =ᶠ[𝓝 (τ : ℂ)]
+        (cf 1 e4 ∘ Periodic.qParam 1) := by
       filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with w hw
       simp only [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hw]
-      exact (SlashInvariantFormClass.eq_cuspFunction ModularForm.E₄ ⟨w, hw⟩
+      exact (SlashInvariantFormClass.eq_cuspFunction e4 ⟨w, hw⟩
         one_mem_strictPeriods_SL one_ne_zero).symm
     rw [Derivative.normalizedDerivOfComplex, (hcomp.congr_of_eventuallyEq hev).deriv]
     have h2pi : (2 * (Real.pi : ℂ) * I) ≠ 0 := by
@@ -439,30 +447,30 @@ private lemma tendsto_atImInfty_D_E4 :
     field_simp [h2pi]
   have ht : Tendsto
       (fun τ : ℍ => Periodic.qParam 1 τ *
-        deriv (UpperHalfPlane.cuspFunction 1 ModularForm.E₄) (Periodic.qParam 1 τ))
+        deriv (cf 1 e4) (Periodic.qParam 1 τ))
       atImInfty (𝓝 0) := by
     simpa using (UpperHalfPlane.qParam_tendsto_atImInfty one_pos).mul
       (hderiv_cont.tendsto.comp (UpperHalfPlane.qParam_tendsto_atImInfty one_pos))
   exact ht.congr fun τ => (hDeq τ).symm
 
-private lemma tendsto_atImInfty_serreE4 :
-    Tendsto (Derivative.serreDerivative 4 (ModularForm.E₄ : ℍ → ℂ)) atImInfty (𝓝 (-1 / 3 : ℂ)) := by
+lemma tendsto_atImInfty_serreE4 :
+    Tendsto (Derivative.serreDerivative 4 (e4 : ℍ → ℂ)) atImInfty (𝓝 (-1 / 3 : ℂ)) := by
   have h := tendsto_atImInfty_D_E4.sub
     ((tendsto_const_nhds (x := (4 * 12⁻¹ : ℂ)).mul tendsto_atImInfty_E2).mul tendsto_atImInfty_E4)
   have hval : (0 : ℂ) - 4 * 12⁻¹ * 1 * 1 = -1 / 3 := by norm_num
   rw [hval] at h
   exact h
 
-private lemma serreE4_slash (γ : SL(2, ℤ)) :
-    (Derivative.serreDerivative 4 (ModularForm.E₄ : ℍ → ℂ) ∣[(6 : ℤ)] γ) =
-      Derivative.serreDerivative 4 (ModularForm.E₄ : ℍ → ℂ) := by
-  have hinv : ((ModularForm.E₄ : ℍ → ℂ) ∣[(4 : ℤ)] γ) = ModularForm.E₄ :=
+lemma serreE4_slash (γ : SL(2, ℤ)) :
+    (Derivative.serreDerivative 4 (e4 : ℍ → ℂ) ∣[(6 : ℤ)] γ) =
+      Derivative.serreDerivative 4 (e4 : ℍ → ℂ) := by
+  have hinv : ((e4 : ℍ → ℂ) ∣[(4 : ℤ)] γ) = e4 :=
     ModularForm.E₄.slash_action_eq' (γ : GL (Fin 2) ℝ) ⟨γ, rfl⟩
   have h := Derivative.serreDerivative_slash_invariant (k := (4 : ℤ)) ModularForm.E₄.holo' hinv
   simpa [show (4 : ℤ) + 2 = 6 by norm_num] using h
 
-private def serreE4MF : ModularForm 𝒮ℒ 6 where
-  toFun := Derivative.serreDerivative 4 (ModularForm.E₄ : ℍ → ℂ)
+def serreE4MF : ModularForm 𝒮ℒ 6 where
+  toFun := Derivative.serreDerivative 4 (e4 : ℍ → ℂ)
   slash_action_eq' := fun _ ⟨γ, hγ⟩ => hγ ▸ serreE4_slash γ
   holo' := Derivative.serreDerivative_mdifferentiable 4 ModularForm.E₄.holo'
   bdd_at_cusps' {c} hc := by
@@ -472,17 +480,17 @@ private def serreE4MF : ModularForm 𝒮ℒ 6 where
     rw [serreE4_slash γ]
     exact tendsto_atImInfty_serreE4.isBigO_one ℝ
 
-private lemma serreDerivative_E4 :
-    Derivative.serreDerivative 4 (ModularForm.E₄ : ℍ → ℂ) = (-1 / 3 : ℂ) • (ModularForm.E₆ : ℍ → ℂ) := by
-  obtain ⟨c, hc⟩ : ∃ c : ℂ, c • ModularForm.E₆ = serreE4MF :=
-    (finrank_eq_one_iff_of_nonzero' ModularForm.E₆
+lemma serreDerivative_E4 :
+    Derivative.serreDerivative 4 (e4 : ℍ → ℂ) = (-1 / 3 : ℂ) • (e6 : ℍ → ℂ) := by
+  obtain ⟨c, hc⟩ : ∃ c : ℂ, c • e6 = serreE4MF :=
+    (finrank_eq_one_iff_of_nonzero' e6
       (EisensteinSeries.E_ne_zero (k := 6) (by norm_num) ⟨3, rfl⟩)).mp
       (Module.rank_eq_one_iff_finrank_eq_one.mp ModularForm.levelOne_weight_six_rank_one) serreE4MF
-  have hfun : (fun z : ℍ => c * ModularForm.E₆ z) =
-      Derivative.serreDerivative 4 (ModularForm.E₄ : ℍ → ℂ) := by
+  have hfun : (fun z : ℍ => c * e6 z) =
+      Derivative.serreDerivative 4 (e4 : ℍ → ℂ) := by
     funext z
     exact congr_fun (congr_arg DFunLike.coe hc) z
-  have ht1 : Tendsto (fun z : ℍ => c * ModularForm.E₆ z) atImInfty (𝓝 (c * 1)) :=
+  have ht1 : Tendsto (fun z : ℍ => c * e6 z) atImInfty (𝓝 (c * 1)) :=
     tendsto_const_nhds.mul tendsto_atImInfty_E6
   rw [hfun] at ht1
   have hc_eq : c = -1 / 3 := by
@@ -494,7 +502,7 @@ private lemma serreDerivative_E4 :
 
 /- ### Part 4: Weierstrass `℘[L0]` symmetries, `e₁ > 0`, and the Beta integral -/
 
-private lemma conj_weierstrassP (z : ℂ) :
+lemma conj_weierstrassP (z : ℂ) :
     starRingEnd ℂ (℘[L0] z) = ℘[L0] (starRingEnd ℂ z) := by
   have h1 := (L0.hasSum_weierstrassP z).map (starRingEnd ℂ) Complex.continuous_conj
   have h2 := conjLatticeEquiv.hasSum_iff.mpr (L0.hasSum_weierstrassP (starRingEnd ℂ z))
@@ -503,7 +511,7 @@ private lemma conj_weierstrassP (z : ℂ) :
   ext l
   simp [conjLatticeEquiv]
 
-private lemma conj_derivWeierstrassP (z : ℂ) :
+lemma conj_derivWeierstrassP (z : ℂ) :
     starRingEnd ℂ (℘'[L0] z) = ℘'[L0] (starRingEnd ℂ z) := by
   have h1 := (L0.hasSum_derivWeierstrassP z).map (starRingEnd ℂ) Complex.continuous_conj
   have h2 := conjLatticeEquiv.hasSum_iff.mpr (L0.hasSum_derivWeierstrassP (starRingEnd ℂ z))
@@ -512,7 +520,7 @@ private lemma conj_derivWeierstrassP (z : ℂ) :
   ext l
   simp [conjLatticeEquiv, map_ofNat]
 
-private lemma weierstrassP_mul_rhoC (z : ℂ) : ℘[L0] (rhoC * z) = rhoC * ℘[L0] z := by
+lemma weierstrassP_mul_rhoC (z : ℂ) : ℘[L0] (rhoC * z) = rhoC * ℘[L0] z := by
   have h1 := (L0.hasSum_weierstrassP z).mul_left rhoC
   have h2 := mulRhoEquiv.hasSum_iff.mpr (L0.hasSum_weierstrassP (rhoC * z))
   have heq : ((fun l : L0.lattice => 1 / (rhoC * z - (l : ℂ)) ^ 2 - 1 / (l : ℂ) ^ 2) ∘ mulRhoEquiv) =
@@ -528,9 +536,9 @@ private lemma weierstrassP_mul_rhoC (z : ℂ) : ℘[L0] (rhoC * z) = rhoC * ℘[
   rw [heq] at h2
   exact h2.unique h1
 
-private def w1 : ℂ := I / (Real.sqrt 3 : ℝ)
+def w1 : ℂ := I / (Real.sqrt 3 : ℝ)
 
-private lemma w1_notMem_L0 : w1 ∉ L0.lattice := by
+lemma w1_notMem_L0 : w1 ∉ L0.lattice := by
   intro hw
   obtain ⟨m, n, hmn⟩ := mem_L0_iff.mp hw
   have him := congr_arg Complex.im hmn
@@ -544,7 +552,7 @@ private lemma w1_notMem_L0 : w1 ∉ L0.lattice := by
   have h3n_int : n * 3 = 2 := by exact_mod_cast h3n
   omega
 
-private lemma rhoC_mul_w1_sub_w1_mem_L0 : rhoC * w1 - w1 ∈ L0.lattice := by
+lemma rhoC_mul_w1_sub_w1_mem_L0 : rhoC * w1 - w1 ∈ L0.lattice := by
   have h : rhoC * w1 - w1 = -1 - rhoC := by
     have hpos : (0 : ℝ) < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
     have hsq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
@@ -558,7 +566,7 @@ private lemma rhoC_mul_w1_sub_w1_mem_L0 : rhoC * w1 - w1 ∈ L0.lattice := by
   rw [h]
   exact sub_mem (neg_mem one_mem_L0) rhoC_mem_L0
 
-private lemma weierstrassP_w1 : ℘[L0] w1 = 0 := by
+lemma weierstrassP_w1 : ℘[L0] w1 = 0 := by
   have h1 : ℘[L0] (rhoC * w1) = ℘[L0] w1 := by
     have heq : rhoC * w1 = w1 + (rhoC * w1 - w1) := by ring
     rw [heq]
@@ -567,18 +575,18 @@ private lemma weierstrassP_w1 : ℘[L0] w1 = 0 := by
   have h2 : (rhoC - 1) * ℘[L0] w1 = 0 := by linear_combination h1
   exact (mul_eq_zero.mp h2).resolve_left (sub_ne_zero.mpr rhoC_ne_one)
 
-private lemma derivWeierstrassP_w1_sq : ℘'[L0] w1 ^ 2 = -L0.g₃ := by
+lemma derivWeierstrassP_w1_sq : ℘'[L0] w1 ^ 2 = -L0.g₃ := by
   have h := L0.derivWeierstrassP_sq w1 w1_notMem_L0
   rw [weierstrassP_w1, L0_g2_eq_zero] at h
   simpa using h
 
-private lemma derivWeierstrassP_w1_ne_zero : ℘'[L0] w1 ≠ 0 := by
+lemma derivWeierstrassP_w1_ne_zero : ℘'[L0] w1 ≠ 0 := by
   intro h
   have hsq := derivWeierstrassP_w1_sq
   rw [h] at hsq
   exact L0_g3_ne_zero (by linear_combination hsq)
 
-private lemma deriv_derivWeierstrassP_eq (z : ℂ) (hz : z ∉ L0.lattice) :
+lemma deriv_derivWeierstrassP_eq (z : ℂ) (hz : z ∉ L0.lattice) :
     deriv ℘'[L0] z = 6 * ℘[L0] z ^ 2 := by
   let U : Set ℂ := (L0.lattice : Set ℂ)ᶜ
   have hU_open : IsOpen U := L0.isClosed_lattice.isOpen_compl
@@ -618,9 +626,9 @@ private lemma deriv_derivWeierstrassP_eq (z : ℂ) (hz : z ∉ L0.lattice) :
     exact sub_eq_zero.mp ((mul_eq_zero.mp hp).resolve_left h2n)
   exact h_ana1.eqOn_of_preconnected_of_eventuallyEq h_ana2 hU_conn w1_notMem_L0 hev_eq hz
 
-private lemma half_notMem_L0 : (1 / 2 : ℂ) ∉ L0.lattice := L0.ω₁_div_two_notMem_lattice
+lemma half_notMem_L0 : (1 / 2 : ℂ) ∉ L0.lattice := L0.ω₁_div_two_notMem_lattice
 
-private lemma derivWeierstrassP_half : ℘'[L0] (1 / 2 : ℂ) = 0 := by
+lemma derivWeierstrassP_half : ℘'[L0] (1 / 2 : ℂ) = 0 := by
   have h1 : ℘'[L0] (1 / 2 : ℂ) = ℘'[L0] (-(1 / 2 : ℂ)) := by
     have : (1 / 2 : ℂ) = -(1 / 2 : ℂ) + (1 : ℂ) := by ring
     conv_lhs => rw [this]
@@ -628,31 +636,31 @@ private lemma derivWeierstrassP_half : ℘'[L0] (1 / 2 : ℂ) = 0 := by
   rw [L0.derivWeierstrassP_neg] at h1
   linear_combination h1 / 2
 
-private lemma weierstrassP_ofReal_im (x : ℝ) : (℘[L0] (x : ℂ)).im = 0 := by
+lemma weierstrassP_ofReal_im (x : ℝ) : (℘[L0] (x : ℂ)).im = 0 := by
   rw [← Complex.conj_eq_iff_im, conj_weierstrassP, Complex.conj_ofReal]
 
-private lemma derivWeierstrassP_ofReal_im (x : ℝ) : (℘'[L0] (x : ℂ)).im = 0 := by
+lemma derivWeierstrassP_ofReal_im (x : ℝ) : (℘'[L0] (x : ℂ)).im = 0 := by
   rw [← Complex.conj_eq_iff_im, conj_derivWeierstrassP, Complex.conj_ofReal]
 
-private def e1 : ℝ := (℘[L0] (1 / 2 : ℂ)).re
+def e1 : ℝ := (℘[L0] (1 / 2 : ℂ)).re
 
-private lemma weierstrassP_half_eq : ℘[L0] (1 / 2 : ℂ) = (e1 : ℂ) := by
+lemma weierstrassP_half_eq : ℘[L0] (1 / 2 : ℂ) = (e1 : ℂ) := by
   apply Complex.ext
   · simp [e1]
   · simpa using weierstrassP_ofReal_im (1 / 2 : ℝ)
 
-private lemma L0_g3_eq_four_e1_cube : L0.g₃ = 4 * (e1 : ℂ) ^ 3 := by
+lemma L0_g3_eq_four_e1_cube : L0.g₃ = 4 * (e1 : ℂ) ^ 3 := by
   have h := L0.derivWeierstrassP_sq (1 / 2 : ℂ) half_notMem_L0
   rw [derivWeierstrassP_half, weierstrassP_half_eq, L0_g2_eq_zero] at h
   linear_combination h
 
-private lemma e1_ne_zero : e1 ≠ 0 := by
+lemma e1_ne_zero : e1 ≠ 0 := by
   intro h
   have hg := L0_g3_eq_four_e1_cube
   rw [h] at hg
   exact L0_g3_ne_zero (by simpa using hg)
 
-private lemma I_mul_notMem_L0 {y : ℝ} (hy0 : 0 < y) (hy1 : y < Real.sqrt 3) :
+lemma I_mul_notMem_L0 {y : ℝ} (hy0 : 0 < y) (hy1 : y < Real.sqrt 3) :
     I * (y : ℂ) ∉ L0.lattice := by
   intro hm
   obtain ⟨m, n, hmn⟩ := mem_L0_iff.mp hm
@@ -671,7 +679,7 @@ private lemma I_mul_notMem_L0 {y : ℝ} (hy0 : 0 < y) (hy1 : y < Real.sqrt 3) :
   have hm1' : m < (1 : ℤ) := by exact_mod_cast hm1
   omega
 
-private lemma e1_pos : 0 < e1 := by
+lemma e1_pos : 0 < e1 := by
   have hpos3 : (0 : ℝ) < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
   have hsq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   let h : ℝ → ℝ := fun y => (℘[L0] (I * (y : ℂ))).re
@@ -761,7 +769,7 @@ private lemma e1_pos : 0 < e1 := by
     exact hh_mono h13_mem hmid_mem' h13_le
   exact lt_of_le_of_ne hle e1_ne_zero.symm
 
-private lemma real_notMem_L0 {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) : (x : ℂ) ∉ L0.lattice := by
+lemma real_notMem_L0 {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) : (x : ℂ) ∉ L0.lattice := by
   intro hm
   obtain ⟨m, n, hmn⟩ := mem_L0_iff.mp hm
   have hn : n = 0 := by simpa [rhoC_im] using congr_arg Complex.im hmn
@@ -772,16 +780,16 @@ private lemma real_notMem_L0 {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) : (x : ℂ) �
   have hm1 : m < (1 : ℤ) := by exact_mod_cast (hre.symm ▸ hx1 : (m : ℝ) < 1)
   omega
 
-private def wpR (x : ℝ) : ℝ := (℘[L0] (x : ℂ)).re
-private def wpR' (x : ℝ) : ℝ := (℘'[L0] (x : ℂ)).re
+def wpR (x : ℝ) : ℝ := (℘[L0] (x : ℂ)).re
+def wpR' (x : ℝ) : ℝ := (℘'[L0] (x : ℂ)).re
 
-private lemma wpR_coe (x : ℝ) : ℘[L0] (x : ℂ) = (wpR x : ℂ) := by
+lemma wpR_coe (x : ℝ) : ℘[L0] (x : ℂ) = (wpR x : ℂ) := by
   apply Complex.ext <;> simp [wpR, weierstrassP_ofReal_im]
 
-private lemma wpR'_coe (x : ℝ) : ℘'[L0] (x : ℂ) = (wpR' x : ℂ) := by
+lemma wpR'_coe (x : ℝ) : ℘'[L0] (x : ℂ) = (wpR' x : ℂ) := by
   apply Complex.ext <;> simp [wpR', derivWeierstrassP_ofReal_im]
 
-private lemma hasDerivAt_wpR {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
+lemma hasDerivAt_wpR {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
     HasDerivAt wpR (wpR' x) x := by
   have hnot := real_notMem_L0 hx0 hx1
   have hwp : HasDerivAt ℘[L0] (℘'[L0] (x : ℂ)) (x : ℂ) := by
@@ -790,7 +798,7 @@ private lemma hasDerivAt_wpR {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
     rwa [L0.deriv_weierstrassP] at hd
   exact Complex.reCLM.hasFDerivAt.comp_hasDerivAt x hwp.comp_ofReal
 
-private lemma hasDerivAt_wpR' {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
+lemma hasDerivAt_wpR' {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
     HasDerivAt wpR' (6 * wpR x ^ 2) x := by
   have hnot := real_notMem_L0 hx0 hx1
   have hwp' : HasDerivAt ℘'[L0] (6 * ℘[L0] (x : ℂ) ^ 2) (x : ℂ) := by
@@ -802,14 +810,14 @@ private lemma hasDerivAt_wpR' {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
   simp only [Complex.reCLM_apply, wpR_coe]
   norm_cast
 
-private lemma wpR'_sq {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
+lemma wpR'_sq {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
     wpR' x ^ 2 = 4 * wpR x ^ 3 - 4 * e1 ^ 3 := by
   have h := L0.derivWeierstrassP_sq (x : ℂ) (real_notMem_L0 hx0 hx1)
   rw [wpR_coe, wpR'_coe, L0_g2_eq_zero, L0_g3_eq_four_e1_cube] at h
   norm_cast at h
   linarith
 
-private lemma wpR_gt_e1_and_wpR'_neg {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1 / 2) :
+lemma wpR_gt_e1_and_wpR'_neg {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1 / 2) :
     e1 < wpR x ∧ wpR' x < 0 := by
   have hmono' : MonotoneOn wpR' (Ioo 0 1) := by
     refine monotoneOn_of_deriv_nonneg (convex_Ioo 0 1) ?_ ?_ ?_
@@ -860,7 +868,7 @@ private lemma wpR_gt_e1_and_wpR'_neg {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1 / 2) :
     exact hstrict ⟨hx0, hx1.le⟩ ⟨by norm_num, le_rfl⟩ hx1
   exact ⟨hwp_gt, hwp'_neg⟩
 
-private lemma wpR'_eq_neg_sqrt {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1 / 2) :
+lemma wpR'_eq_neg_sqrt {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1 / 2) :
     wpR' x = -Real.sqrt (4 * wpR x ^ 3 - 4 * e1 ^ 3) := by
   have hsq := wpR'_sq hx0 (by linarith)
   have hneg := (wpR_gt_e1_and_wpR'_neg hx0 hx1).2
@@ -873,7 +881,7 @@ private lemma wpR'_eq_neg_sqrt {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1 / 2) :
   have := (sq_eq_sq₀ hpos1 hpos2).mp h2
   linarith
 
-private lemma three_mul_sqrt_e1_eq_gamma :
+lemma three_mul_sqrt_e1_eq_gamma :
     3 * Real.sqrt e1 = Real.Gamma (1 / 6) * Real.sqrt Real.pi / Real.Gamma (2 / 3) := by
   have he1_pos : 0 < e1 := e1_pos
   let phi : ℝ → ℝ := fun x => if x = 0 then 0 else (e1 / wpR x) ^ 3
@@ -1067,22 +1075,22 @@ private lemma three_mul_sqrt_e1_eq_gamma :
 
 /- ### Part 5: The extremal map `G : 𝔻 → ℂ \ L0.lattice` -/
 
-private def A : ℝ := e1 / 12
+def A : ℝ := e1 / 12
 
-private lemma A_pos : 0 < A := by dsimp [A]; linarith [e1_pos]
+lemma A_pos : 0 < A := by dsimp [A]; linarith [e1_pos]
 
-private def c0 : ℂ := -((Real.pi : ℂ) * I) / (3 * (Real.sqrt A : ℝ))
+def c0 : ℂ := -((Real.pi : ℂ) * I) / (3 * (Real.sqrt A : ℝ))
 
-private def P (τ : ℍ) : ℂ := (A : ℂ) * (ModularForm.E₄ τ / ModularForm.eta τ ^ 8)
+def P (τ : ℍ) : ℂ := (A : ℂ) * (e4 τ / et τ ^ 8)
 
-private def Q (τ : ℍ) : ℂ :=
-  2 * ((Real.sqrt A ^ 3 : ℝ) : ℂ) * (ModularForm.E₆ τ / ModularForm.eta τ ^ 12)
+def Q (τ : ℍ) : ℂ :=
+  2 * ((Real.sqrt A ^ 3 : ℝ) : ℂ) * (e6 τ / et τ ^ 12)
 
-private lemma Q_sq_eq (τ : ℍ) : Q τ ^ 2 = 4 * P τ ^ 3 - L0.g₃ := by
-  have heta : ModularForm.eta τ ≠ 0 := ModularForm.eta_ne_zero τ.2
+lemma Q_sq_eq (τ : ℍ) : Q τ ^ 2 = 4 * P τ ^ 3 - L0.g₃ := by
+  have heta : et τ ≠ 0 := ModularForm.eta_ne_zero τ.2
   have hdisc := ModularForm.discriminant_eq_E₄_cube_sub_E₆_sq τ
-  change ModularForm.eta τ ^ 24 = (ModularForm.E₄ τ ^ 3 - ModularForm.E₆ τ ^ 2) / 1728 at hdisc
-  have h1728 : ModularForm.E₄ τ ^ 3 - ModularForm.E₆ τ ^ 2 = 1728 * ModularForm.eta τ ^ 24 := by
+  change et τ ^ 24 = (e4 τ ^ 3 - e6 τ ^ 2) / 1728 at hdisc
+  have h1728 : e4 τ ^ 3 - e6 τ ^ 2 = 1728 * et τ ^ 24 := by
     linear_combination -1728 * hdisc
   have hsqA : (Real.sqrt A : ℂ) ^ 2 = (A : ℂ) := by
     exact_mod_cast Real.sq_sqrt A_pos.le
@@ -1100,24 +1108,24 @@ private lemma Q_sq_eq (τ : ℍ) : Q τ ^ 2 = 4 * P τ ^ 3 - L0.g₃ := by
   rw [mul_pow, mul_pow, hpow6, div_pow]
   conv_rhs => rw [mul_pow, div_pow]
   field_simp [heta]
-  linear_combination -4 * (A : ℂ) ^ 3 * h1728 - ModularForm.eta τ ^ 24 * hA3
+  linear_combination -4 * (A : ℂ) ^ 3 * h1728 - et τ ^ 24 * hA3
 
-private lemma hasDerivAt_P (τ : ℍ) :
-    HasDerivAt (P ∘ UpperHalfPlane.ofComplex) (c0 * ModularForm.eta τ ^ 4 * Q τ) (τ : ℂ) := by
-  have heta : ModularForm.eta τ ≠ 0 := ModularForm.eta_ne_zero τ.2
-  have hd_eta : HasDerivAt ModularForm.eta (ModularForm.eta τ * (Real.pi * I / 12 * EisensteinSeries.E2 τ)) (τ : ℂ) := by
+lemma hasDerivAt_P (τ : ℍ) :
+    HasDerivAt (P ∘ uc) (c0 * et τ ^ 4 * Q τ) (τ : ℂ) := by
+  have heta : et τ ≠ 0 := ModularForm.eta_ne_zero τ.2
+  have hd_eta : HasDerivAt et (et τ * (Real.pi * I / 12 * EisensteinSeries.E2 τ)) (τ : ℂ) := by
     have hlog := ModularForm.logDeriv_eta_eq_E2 τ
     rw [logDeriv_apply] at hlog
     have hd := (ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet τ.2).hasDerivAt
     refine hd.congr_deriv ?_
     rw [div_eq_iff heta] at hlog
     linear_combination hlog
-  have hd_eta8 : HasDerivAt (fun w => ModularForm.eta w ^ 8)
-      (8 * ModularForm.eta τ ^ 8 * (Real.pi * I / 12 * EisensteinSeries.E2 τ)) (τ : ℂ) := by
+  have hd_eta8 : HasDerivAt (fun w => et w ^ 8)
+      (8 * et τ ^ 8 * (Real.pi * I / 12 * EisensteinSeries.E2 τ)) (τ : ℂ) := by
     refine (hd_eta.fun_pow 8).congr_deriv ?_
     ring
-  have hd_E4 : HasDerivAt (ModularForm.E₄ ∘ UpperHalfPlane.ofComplex)
-      (2 * Real.pi * I * Derivative.normalizedDerivOfComplex (ModularForm.E₄ : ℍ → ℂ) τ) (τ : ℂ) := by
+  have hd_E4 : HasDerivAt (e4 ∘ uc)
+      (2 * Real.pi * I * Derivative.normalizedDerivOfComplex (e4 : ℍ → ℂ) τ) (τ : ℂ) := by
     have hd := (UpperHalfPlane.mdifferentiableAt_iff.mp (ModularForm.E₄.holo' τ)).hasDerivAt
     refine hd.congr_deriv ?_
     rw [Derivative.normalizedDerivOfComplex]
@@ -1125,8 +1133,8 @@ private lemma hasDerivAt_P (τ : ℍ) :
     field_simp [h2pi]
     rfl
   have hd_quot := (hd_E4.fun_div hd_eta8 (pow_ne_zero 8 heta)).const_mul (A : ℂ)
-  have hev : (P ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 (τ : ℂ)]
-      fun w => (A : ℂ) * ((ModularForm.E₄ ∘ UpperHalfPlane.ofComplex) w / ModularForm.eta w ^ 8) := by
+  have hev : (P ∘ uc) =ᶠ[𝓝 (τ : ℂ)]
+      fun w => (A : ℂ) * ((e4 ∘ uc) w / et w ^ 8) := by
     filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds τ.2] with w hw
     simp [P, UpperHalfPlane.ofComplex_apply_of_im_pos hw]
   refine (hd_quot.congr_of_eventuallyEq hev).congr_deriv ?_
@@ -1137,75 +1145,75 @@ private lemma hasDerivAt_P (τ : ℍ) :
   simp only [Function.comp_apply, UpperHalfPlane.ofComplex_apply, c0, Q]
   push_cast
   field_simp [heta, hrtA_ne]
-  have hD : Derivative.normalizedDerivOfComplex (ModularForm.E₄ : ℍ → ℂ) τ =
-      4 * 12⁻¹ * EisensteinSeries.E2 τ * ModularForm.E₄ τ + (-1 / 3) * ModularForm.E₆ τ := by
+  have hD : Derivative.normalizedDerivOfComplex (e4 : ℍ → ℂ) τ =
+      4 * 12⁻¹ * EisensteinSeries.E2 τ * e4 τ + (-1 / 3) * e6 τ := by
     linear_combination hserre
   rw [hD]
-  linear_combination 24 * ModularForm.E₆ τ * hsqA
+  linear_combination 24 * e6 τ * hsqA
 
-private lemma hasDerivAt_Q (τ : ℍ) :
-    HasDerivAt (Q ∘ UpperHalfPlane.ofComplex) (6 * (c0 * ModularForm.eta τ ^ 4) * P τ ^ 2) (τ : ℂ) := by
-  have hdiffQ : DifferentiableOn ℂ (Q ∘ UpperHalfPlane.ofComplex) upperHalfPlaneSet := by
+lemma hasDerivAt_Q (τ : ℍ) :
+    HasDerivAt (Q ∘ uc) (6 * (c0 * et τ ^ 4) * P τ ^ 2) (τ : ℂ) := by
+  have hdiffQ : DifferentiableOn ℂ (Q ∘ uc) upperHalfPlaneSet := by
     intro w hw
-    have hev : (Q ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 w]
+    have hev : (Q ∘ uc) =ᶠ[𝓝 w]
         fun z => 2 * ((Real.sqrt A ^ 3 : ℝ) : ℂ) *
-          ((ModularForm.E₆ ∘ UpperHalfPlane.ofComplex) z / ModularForm.eta z ^ 12) := by
+          ((e6 ∘ uc) z / et z ^ 12) := by
       filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hw] with z hz
       simp [Q, UpperHalfPlane.ofComplex_apply_of_im_pos hz]
     have hd : DifferentiableAt ℂ
         (fun z => 2 * ((Real.sqrt A ^ 3 : ℝ) : ℂ) *
-          ((ModularForm.E₆ ∘ UpperHalfPlane.ofComplex) z / ModularForm.eta z ^ 12)) w := by
+          ((e6 ∘ uc) z / et z ^ 12)) w := by
       have h1 := UpperHalfPlane.mdifferentiableAt_iff.mp (ModularForm.E₆.holo' ⟨w, hw⟩)
       have h2 := (ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet hw).pow 12
       exact (h1.div h2 (pow_ne_zero 12 (ModularForm.eta_ne_zero hw))).const_mul _
     exact (hd.congr_of_eventuallyEq hev).differentiableWithinAt
   have hdiffRHS : DifferentiableOn ℂ
-      (fun z => 6 * (c0 * ModularForm.eta z ^ 4) * (P ∘ UpperHalfPlane.ofComplex) z ^ 2)
+      (fun z => 6 * (c0 * et z ^ 4) * (P ∘ uc) z ^ 2)
       upperHalfPlaneSet := by
     intro w hw
-    have hP : DifferentiableAt ℂ (P ∘ UpperHalfPlane.ofComplex) w :=
+    have hP : DifferentiableAt ℂ (P ∘ uc) w :=
       (hasDerivAt_P ⟨w, hw⟩).differentiableAt
-    have he : DifferentiableAt ℂ ModularForm.eta w :=
+    have he : DifferentiableAt ℂ et w :=
       ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet hw
     exact ((he.pow 4).const_mul c0 |>.const_mul 6 |>.mul (hP.pow 2)).differentiableWithinAt
-  have hana1 : AnalyticOnNhd ℂ (deriv (Q ∘ UpperHalfPlane.ofComplex)) upperHalfPlaneSet :=
+  have hana1 : AnalyticOnNhd ℂ (deriv (Q ∘ uc)) upperHalfPlaneSet :=
     (hdiffQ.deriv UpperHalfPlane.isOpen_upperHalfPlaneSet).analyticOnNhd
       UpperHalfPlane.isOpen_upperHalfPlaneSet
   have hana2 : AnalyticOnNhd ℂ
-      (fun z => 6 * (c0 * ModularForm.eta z ^ 4) * (P ∘ UpperHalfPlane.ofComplex) z ^ 2)
+      (fun z => 6 * (c0 * et z ^ 4) * (P ∘ uc) z ^ 2)
       upperHalfPlaneSet :=
     hdiffRHS.analyticOnNhd UpperHalfPlane.isOpen_upperHalfPlaneSet
   have hconn : IsPreconnected upperHalfPlaneSet :=
     (convex_halfSpace_im_gt 0).isPreconnected
   have hprod : ∀ z ∈ upperHalfPlaneSet,
-      2 * (Q ∘ UpperHalfPlane.ofComplex) z *
-        (deriv (Q ∘ UpperHalfPlane.ofComplex) z -
-          6 * (c0 * ModularForm.eta z ^ 4) * (P ∘ UpperHalfPlane.ofComplex) z ^ 2) = 0 := by
+      2 * (Q ∘ uc) z *
+        (deriv (Q ∘ uc) z -
+          6 * (c0 * et z ^ 4) * (P ∘ uc) z ^ 2) = 0 := by
     intro z hz
     let τz : ℍ := ⟨z, hz⟩
-    have hdQ : HasDerivAt (Q ∘ UpperHalfPlane.ofComplex)
-        (deriv (Q ∘ UpperHalfPlane.ofComplex) z) z :=
+    have hdQ : HasDerivAt (Q ∘ uc)
+        (deriv (Q ∘ uc) z) z :=
       (hdiffQ.differentiableAt (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)).hasDerivAt
-    have hdP : HasDerivAt (P ∘ UpperHalfPlane.ofComplex)
-        (c0 * ModularForm.eta z ^ 4 * (Q ∘ UpperHalfPlane.ofComplex) z) z := by
+    have hdP : HasDerivAt (P ∘ uc)
+        (c0 * et z ^ 4 * (Q ∘ uc) z) z := by
       simpa [τz, UpperHalfPlane.ofComplex_apply_of_im_pos hz] using hasDerivAt_P τz
-    have hL : HasDerivAt (fun w => (Q ∘ UpperHalfPlane.ofComplex) w ^ 2)
-        (2 * (Q ∘ UpperHalfPlane.ofComplex) z * deriv (Q ∘ UpperHalfPlane.ofComplex) z) z := by
+    have hL : HasDerivAt (fun w => (Q ∘ uc) w ^ 2)
+        (2 * (Q ∘ uc) z * deriv (Q ∘ uc) z) z := by
       refine (hdQ.fun_pow 2).congr_deriv ?_
       ring
-    have hR : HasDerivAt (fun w => 4 * (P ∘ UpperHalfPlane.ofComplex) w ^ 3 - L0.g₃)
-        (12 * (P ∘ UpperHalfPlane.ofComplex) z ^ 2 *
-          (c0 * ModularForm.eta z ^ 4 * (Q ∘ UpperHalfPlane.ofComplex) z)) z := by
+    have hR : HasDerivAt (fun w => 4 * (P ∘ uc) w ^ 3 - L0.g₃)
+        (12 * (P ∘ uc) z ^ 2 *
+          (c0 * et z ^ 4 * (Q ∘ uc) z)) z := by
       refine (((hdP.fun_pow 3).const_mul (4 : ℂ)).sub_const L0.g₃).congr_deriv ?_
       ring
-    have hev : (fun w => (Q ∘ UpperHalfPlane.ofComplex) w ^ 2) =ᶠ[𝓝 z]
-        fun w => 4 * (P ∘ UpperHalfPlane.ofComplex) w ^ 3 - L0.g₃ := by
+    have hev : (fun w => (Q ∘ uc) w ^ 2) =ᶠ[𝓝 z]
+        fun w => 4 * (P ∘ uc) w ^ 3 - L0.g₃ := by
       filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
       simpa [UpperHalfPlane.ofComplex_apply_of_im_pos hw] using Q_sq_eq ⟨w, hw⟩
     have hder := (hL.congr_of_eventuallyEq hev.symm).unique hR
     linear_combination hder
-  have hQ_rho_ne : (Q ∘ UpperHalfPlane.ofComplex) rhoC ≠ 0 := by
-    have hval : (Q ∘ UpperHalfPlane.ofComplex) rhoC = Q rhoH := by
+  have hQ_rho_ne : (Q ∘ uc) rhoC ≠ 0 := by
+    have hval : (Q ∘ uc) rhoC = Q rhoH := by
       simp [UpperHalfPlane.ofComplex_apply_of_im_pos rhoC_im_pos, rhoH]
     rw [hval]
     intro h0
@@ -1213,9 +1221,9 @@ private lemma hasDerivAt_Q (τ : ℍ) :
     have hP0 : P rhoH = 0 := by simp [P, E4_rhoH]
     rw [h0, hP0] at hsq
     exact L0_g3_ne_zero (by linear_combination hsq)
-  have hev_eq : deriv (Q ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 rhoC]
-      fun z => 6 * (c0 * ModularForm.eta z ^ 4) * (P ∘ UpperHalfPlane.ofComplex) z ^ 2 := by
-    have hcont : ContinuousAt (Q ∘ UpperHalfPlane.ofComplex) rhoC :=
+  have hev_eq : deriv (Q ∘ uc) =ᶠ[𝓝 rhoC]
+      fun z => 6 * (c0 * et z ^ 4) * (P ∘ uc) z ^ 2 := by
+    have hcont : ContinuousAt (Q ∘ uc) rhoC :=
       (hdiffQ.differentiableAt (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds rhoC_im_pos)).continuousAt
     filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds rhoC_im_pos,
       hcont.eventually_ne hQ_rho_ne] with z hz hzne
@@ -1226,17 +1234,17 @@ private lemma hasDerivAt_Q (τ : ℍ) :
   rw [hder_eq] at hd
   simpa [UpperHalfPlane.ofComplex_apply_of_im_pos τ.2] using hd
 
-private def psi (z : ℂ) : ℂ := (rhoC - starRingEnd ℂ rhoC * z) / (1 - z)
+def psi (z : ℂ) : ℂ := (rhoC - starRingEnd ℂ rhoC * z) / (1 - z)
 
-private lemma psi_zero : psi 0 = rhoC := by simp [psi]
+lemma psi_zero : psi 0 = rhoC := by simp [psi]
 
-private lemma one_sub_ne_zero_of_mem_ball {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) : 1 - z ≠ 0 := by
+lemma one_sub_ne_zero_of_mem_ball {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) : 1 - z ≠ 0 := by
   intro h
   have hz1 : z = 1 := by linear_combination -h
   rw [Metric.mem_ball, dist_zero_right, hz1, norm_one] at hz
   exact lt_irrefl 1 hz
 
-private lemma psi_im_pos {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) : 0 < (psi z).im := by
+lemma psi_im_pos {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) : 0 < (psi z).im := by
   have hne : 1 - z ≠ 0 := one_sub_ne_zero_of_mem_ball hz
   have hnz : 0 < Complex.normSq (1 - z) := Complex.normSq_pos.mpr hne
   have hzn : Complex.normSq z < 1 := by
@@ -1253,7 +1261,7 @@ private lemma psi_im_pos {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) : 0 < (p
   rw [hnum]
   exact div_pos (mul_pos (by positivity) (sub_pos.mpr hzn)) hnz
 
-private lemma hasDerivAt_psi {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
+lemma hasDerivAt_psi {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
     HasDerivAt psi (I * (Real.sqrt 3 : ℝ) / (1 - z) ^ 2) z := by
   have hne := one_sub_ne_zero_of_mem_ball hz
   have h1 : HasDerivAt (fun w => rhoC - starRingEnd ℂ rhoC * w) (-starRingEnd ℂ rhoC) z := by
@@ -1268,10 +1276,10 @@ private lemma hasDerivAt_psi {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
   field_simp [hne]
   linear_combination hsub
 
-private lemma exists_extremal_map :
+lemma exists_extremal_map :
     ∃ G : ℂ → ℂ,
       (∀ z ∈ Metric.ball (0 : ℂ) 1,
-        HasDerivAt G (c0 * ModularForm.eta (psi z) ^ 4 * (I * (Real.sqrt 3 : ℝ) / (1 - z) ^ 2)) z) ∧
+        HasDerivAt G (c0 * et (psi z) ^ 4 * (I * (Real.sqrt 3 : ℝ) / (1 - z) ^ 2)) z) ∧
       (∀ z ∈ Metric.ball (0 : ℂ) 1, G z ∉ L0.lattice) := by
   have hQ_sq : Q rhoH ^ 2 = -L0.g₃ := by
     have h := Q_sq_eq rhoH
@@ -1287,11 +1295,11 @@ private lemma exists_extremal_map :
       · rw [L0.derivWeierstrassP_neg, h, neg_neg]
   obtain ⟨w0, hw0_not, hw0_P, hw0_Q⟩ := hw0_ex
   let g_int : ℂ → ℂ := fun z =>
-    c0 * ModularForm.eta (psi z) ^ 4 * (I * (Real.sqrt 3 : ℝ) / (1 - z) ^ 2)
+    c0 * et (psi z) ^ 4 * (I * (Real.sqrt 3 : ℝ) / (1 - z) ^ 2)
   have hg_diff : DifferentiableOn ℂ g_int (Metric.ball 0 1) := by
     intro z hz
     have hpsi : DifferentiableAt ℂ psi z := (hasDerivAt_psi hz).differentiableAt
-    have heta : DifferentiableAt ℂ ModularForm.eta (psi z) :=
+    have heta : DifferentiableAt ℂ et (psi z) :=
       ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet (psi_im_pos hz)
     have hden : DifferentiableAt ℂ (fun w => I * (Real.sqrt 3 : ℝ) / (1 - w) ^ 2) z :=
       (differentiableAt_const _).div
@@ -1334,18 +1342,18 @@ private lemma exists_extremal_map :
     intro t ht hm
     have ht_S : t ∈ S := ⟨⟨ht.1, le_trans ht.2.le ht₀_mem.1.2⟩, hm⟩
     exact not_lt.mpr (csInf_le hS_bdd ht_S) ht.2
-  have hofC_rho : UpperHalfPlane.ofComplex rhoC = rhoH := by
+  have hofC_rho : uc rhoC = rhoH := by
     rw [UpperHalfPlane.ofComplex_apply_of_im_pos rhoC_im_pos]; rfl
   have hP_rho : P rhoH = 0 := by simp [P, E4_rhoH]
   have hP_eq_wp : ∀ t ∈ Ico (0 : ℝ) t₀,
-      ℘[L0] (G ((t : ℂ) * z₁)) = P (UpperHalfPlane.ofComplex (psi ((t : ℂ) * z₁))) := by
+      ℘[L0] (G ((t : ℂ) * z₁)) = P (uc (psi ((t : ℂ) * z₁))) := by
     intro t ht
     by_cases ht0 : t = 0
     · subst ht0
       simp only [Complex.ofReal_zero, zero_mul, hG0, hw0_P, psi_zero, hofC_rho, hP_rho]
     · let α : ℝ → ℂ × ℂ := fun u =>
-        ((P ∘ UpperHalfPlane.ofComplex) (psi ((u : ℂ) * z₁)),
-         (Q ∘ UpperHalfPlane.ofComplex) (psi ((u : ℂ) * z₁)))
+        ((P ∘ uc) (psi ((u : ℂ) * z₁)),
+         (Q ∘ uc) (psi ((u : ℂ) * z₁)))
       let β : ℝ → ℂ × ℂ := fun u =>
         (℘[L0] (G ((u : ℂ) * z₁)), ℘'[L0] (G ((u : ℂ) * z₁)))
       let m : ℝ → ℂ := fun u => z₁ * g_int ((u : ℂ) * z₁)
@@ -1362,14 +1370,14 @@ private lemma exists_extremal_map :
             (z₁ * (I * (Real.sqrt 3 : ℝ) / (1 - (u : ℂ) * z₁) ^ 2)) u := by
           refine ((hasDerivAt_psi hmem).scomp u hlin).congr_deriv ?_
           simp [smul_eq_mul]
-        have hP_u : HasDerivAt (fun s : ℝ => (P ∘ UpperHalfPlane.ofComplex) (psi ((s : ℂ) * z₁)))
-            (m u * (Q ∘ UpperHalfPlane.ofComplex) (psi ((u : ℂ) * z₁))) u := by
+        have hP_u : HasDerivAt (fun s : ℝ => (P ∘ uc) (psi ((s : ℂ) * z₁)))
+            (m u * (Q ∘ uc) (psi ((u : ℂ) * z₁))) u := by
           refine ((hasDerivAt_P τu).scomp u hpsi_u).congr_deriv ?_
           simp only [smul_eq_mul, m, g_int, τu, Function.comp_apply,
             UpperHalfPlane.ofComplex_apply_of_im_pos him]
           ring
-        have hQ_u : HasDerivAt (fun s : ℝ => (Q ∘ UpperHalfPlane.ofComplex) (psi ((s : ℂ) * z₁)))
-            (6 * m u * (P ∘ UpperHalfPlane.ofComplex) (psi ((u : ℂ) * z₁)) ^ 2) u := by
+        have hQ_u : HasDerivAt (fun s : ℝ => (Q ∘ uc) (psi ((s : ℂ) * z₁)))
+            (6 * m u * (P ∘ uc) (psi ((u : ℂ) * z₁)) ^ 2) u := by
           refine ((hasDerivAt_Q τu).scomp u hpsi_u).congr_deriv ?_
           simp only [smul_eq_mul, m, g_int, τu, Function.comp_apply,
             UpperHalfPlane.ofComplex_apply_of_im_pos him]
@@ -1507,19 +1515,19 @@ private lemma exists_extremal_map :
     ring
   have hR_tend : Tendsto (fun t : ℝ => (G ((t : ℂ) * z₁) - l₀) ^ 2 * ℘[L0] (G ((t : ℂ) * z₁)))
       (𝓝[<] t₀) (𝓝 0) := by
-    have hP_cont : ContinuousAt (fun t : ℝ => (P ∘ UpperHalfPlane.ofComplex) (psi ((t : ℂ) * z₁))) t₀ := by
+    have hP_cont : ContinuousAt (fun t : ℝ => (P ∘ uc) (psi ((t : ℂ) * z₁))) t₀ := by
       have hmem := hray_mem t₀ ht₀_mem.1
       have him := psi_im_pos hmem
       have hlin : ContinuousAt (fun s : ℝ => (s : ℂ) * z₁) t₀ :=
         Complex.continuous_ofReal.continuousAt.mul continuousAt_const
       have hpsi_c : ContinuousAt psi ((t₀ : ℂ) * z₁) := (hasDerivAt_psi hmem).continuousAt
-      have hP_c : ContinuousAt (P ∘ UpperHalfPlane.ofComplex) (psi ((t₀ : ℂ) * z₁)) :=
+      have hP_c : ContinuousAt (P ∘ uc) (psi ((t₀ : ℂ) * z₁)) :=
         (hasDerivAt_P ⟨psi ((t₀ : ℂ) * z₁), him⟩).continuousAt
       have h1 : ContinuousAt (fun s : ℝ => psi ((s : ℂ) * z₁)) t₀ :=
         ContinuousAt.comp (g := psi) hpsi_c hlin
-      exact ContinuousAt.comp (g := P ∘ UpperHalfPlane.ofComplex) hP_c h1
+      exact ContinuousAt.comp (g := P ∘ uc) hP_c h1
     have h0 : Tendsto (fun t : ℝ => (G ((t : ℂ) * z₁) - l₀) ^ 2 *
-        (P ∘ UpperHalfPlane.ofComplex) (psi ((t : ℂ) * z₁))) (𝓝[<] t₀) (𝓝 0) := by
+        (P ∘ uc) (psi ((t : ℂ) * z₁))) (𝓝[<] t₀) (𝓝 0) := by
       have hsq : Tendsto (fun t : ℝ => (G ((t : ℂ) * z₁) - l₀) ^ 2) (𝓝[<] t₀) (𝓝 0) := by
         simpa using (hG_tend.sub (tendsto_const_nhds (x := l₀))).pow 2
       simpa using hsq.mul (hP_cont.tendsto.mono_left nhdsWithin_le_nhds)
@@ -1531,15 +1539,15 @@ private lemma exists_extremal_map :
 
 /- ### Part 6: Norm of `deriv G 0`, Gamma simplification, and `OMA.solution` -/
 
-private lemma norm_deriv_G_zero_eq :
-    ‖c0 * ModularForm.eta rhoC ^ 4 * (I * (Real.sqrt 3 : ℝ))‖ =
+lemma norm_deriv_G_zero_eq :
+    ‖c0 * et rhoC ^ 4 * (I * (Real.sqrt 3 : ℝ))‖ =
       Real.sqrt 3 * Real.sqrt e1 / ((2 : ℝ) ^ (1 / 3 : ℝ) * Real.pi) := by
   have hpi_pos : (0 : ℝ) < Real.pi := Real.pi_pos
   have hrt3_pos : (0 : ℝ) < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
   have hrtA_pos : (0 : ℝ) < Real.sqrt A := Real.sqrt_pos.mpr A_pos
   have hrte1_pos : (0 : ℝ) < Real.sqrt e1 := Real.sqrt_pos.mpr e1_pos
   have h2pow_pos : (0 : ℝ) < (2 : ℝ) ^ (1 / 3 : ℝ) := Real.rpow_pos_of_pos (by norm_num) _
-  have hL_nn : 0 ≤ ‖c0 * ModularForm.eta rhoC ^ 4 * (I * (Real.sqrt 3 : ℝ))‖ := norm_nonneg _
+  have hL_nn : 0 ≤ ‖c0 * et rhoC ^ 4 * (I * (Real.sqrt 3 : ℝ))‖ := norm_nonneg _
   have hR_nn : 0 ≤ Real.sqrt 3 * Real.sqrt e1 / ((2 : ℝ) ^ (1 / 3 : ℝ) * Real.pi) := by positivity
   refine (pow_left_inj₀ hL_nn hR_nn (by norm_num : 6 ≠ 0)).mp ?_
   have hnorm_c0 : ‖c0‖ = Real.pi / (3 * Real.sqrt A) := by
@@ -1547,7 +1555,7 @@ private lemma norm_deriv_G_zero_eq :
     rw [norm_div, norm_neg, norm_mul, norm_mul, Complex.norm_real, Complex.norm_real,
       Complex.norm_I, Complex.norm_ofNat, Real.norm_of_nonneg hpi_pos.le,
       Real.norm_of_nonneg hrtA_pos.le, mul_one]
-  have hnorm_E6 : ‖ModularForm.E₆ rhoH‖ = 27 * e1 ^ 3 / (2 * Real.pi ^ 6) := by
+  have hnorm_E6 : ‖e6 rhoH‖ = 27 * e1 ^ 3 / (2 * Real.pi ^ 6) := by
     have h := L0_g3_eq
     rw [L0_g3_eq_four_e1_cube] at h
     have hn := congr_arg norm h
@@ -1555,14 +1563,14 @@ private lemma norm_deriv_G_zero_eq :
       Real.norm_of_nonneg e1_pos.le, Real.norm_of_nonneg hpi_pos.le] at hn
     field_simp [hpi_pos.ne'] at hn ⊢
     linarith
-  have hnorm_eta24 : ‖ModularForm.eta rhoC‖ ^ 24 = ‖ModularForm.E₆ rhoH‖ ^ 2 / 1728 := by
+  have hnorm_eta24 : ‖et rhoC‖ ^ 24 = ‖e6 rhoH‖ ^ 2 / 1728 := by
     have h := E6_rhoH_sq
     have hn := congr_arg norm h
-    change ‖ModularForm.E₆ rhoH ^ 2‖ = ‖(-1728 : ℂ) * ModularForm.eta rhoC ^ 24‖ at hn
+    change ‖e6 rhoH ^ 2‖ = ‖(-1728 : ℂ) * et rhoC ^ 24‖ at hn
     simp only [norm_mul, norm_neg, norm_pow, Complex.norm_ofNat] at hn
     linarith
-  have hL6 : ‖c0 * ModularForm.eta rhoC ^ 4 * (I * (Real.sqrt 3 : ℝ))‖ ^ 6 =
-      (Real.pi / (3 * Real.sqrt A)) ^ 6 * ‖ModularForm.eta rhoC‖ ^ 24 * (Real.sqrt 3) ^ 6 := by
+  have hL6 : ‖c0 * et rhoC ^ 4 * (I * (Real.sqrt 3 : ℝ))‖ ^ 6 =
+      (Real.pi / (3 * Real.sqrt A)) ^ 6 * ‖et rhoC‖ ^ 24 * (Real.sqrt 3) ^ 6 := by
     simp only [norm_mul, norm_pow, hnorm_c0, Complex.norm_I, one_mul, Complex.norm_real,
       Real.norm_of_nonneg hrt3_pos.le]
     ring
@@ -1583,7 +1591,7 @@ private lemma norm_deriv_G_zero_eq :
   field_simp [hpi_pos.ne', e1_pos.ne']
   ring
 
-private lemma target_constant_eq :
+lemma target_constant_eq :
     (1 / Real.sqrt 3) / (Real.sqrt 3 * Real.sqrt e1 / ((2 : ℝ) ^ (1 / 3 : ℝ) * Real.pi)) =
       Real.Gamma (1 / 3) * Real.Gamma (5 / 6) / Real.Gamma (1 / 6) := by
   have hpi_pos : (0 : ℝ) < Real.pi := Real.pi_pos
@@ -1618,7 +1626,7 @@ theorem OMA.landau_upper_root : type_of% @Bloch.landauConstant_upper_bound := by
   · refine ⟨0, fun f _ _ => ⟨0, by simp⟩⟩
   · intro B hB
     obtain ⟨G, hGderiv, hGavoid⟩ := BlochLandauB.exists_extremal_map
-    set d0 : ℂ := BlochLandauB.c0 * ModularForm.eta BlochLandauB.rhoC ^ 4 * (I * (Real.sqrt 3 : ℝ))
+    set d0 : ℂ := BlochLandauB.c0 * et BlochLandauB.rhoC ^ 4 * (I * (Real.sqrt 3 : ℝ))
     have hdG0 : HasDerivAt G d0 0 := by
       simpa [BlochLandauB.psi_zero, d0] using hGderiv 0 (Metric.mem_ball_self one_pos)
     have hnorm_d0 : ‖d0‖ = Real.sqrt 3 * Real.sqrt BlochLandauB.e1 / ((2 : ℝ) ^ (1 / 3 : ℝ) * Real.pi) :=

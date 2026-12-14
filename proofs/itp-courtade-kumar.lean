@@ -483,9 +483,9 @@ variable {n : ℕ}
 @[simp] theorem card_cube (n : ℕ) : Fintype.card (Cube n) = 2 ^ n :=
   LeanBlast.GotsmanLinial.card_cube n
 
-theorem cube_denominator_pos (n : ℕ) : 0 < (2 : ℝ) ^ n := by positivity
+theorem zz0a (n : ℕ) : 0 < (2 : ℝ) ^ n := by positivity
 
-@[simp] theorem cubeAverage_const (n : ℕ) (c : ℝ) :
+@[simp] theorem zz02 (n : ℕ) (c : ℝ) :
     cubeAverage (fun _ : Cube n => c) = c := by
   simp [cubeAverage]
 
@@ -494,11 +494,11 @@ theorem cubeAverage_zeroDim (g : Cube 0 → ℝ) :
   simp only [cubeAverage, pow_zero, div_one, Fintype.sum_unique]
   exact congrArg g (Subsingleton.elim _ _)
 
-theorem cubeAverage_add (g h : Cube n → ℝ) :
+theorem zz1t (g h : Cube n → ℝ) :
     cubeAverage (fun x => g x + h x) = cubeAverage g + cubeAverage h := by
   simp [cubeAverage, Finset.sum_add_distrib, add_div]
 
-theorem cubeAverage_sub (g h : Cube n → ℝ) :
+theorem zz0j (g h : Cube n → ℝ) :
     cubeAverage (fun x => g x - h x) = cubeAverage g - cubeAverage h := by
   simp [cubeAverage, Finset.sum_sub_distrib, sub_div]
 
@@ -506,35 +506,35 @@ theorem cubeAverage_neg (g : Cube n → ℝ) :
     cubeAverage (fun x => -g x) = -cubeAverage g := by
   simp [cubeAverage, neg_div]
 
-theorem cubeAverage_smul (c : ℝ) (g : Cube n → ℝ) :
+theorem zz2v (c : ℝ) (g : Cube n → ℝ) :
     cubeAverage (fun x => c * g x) = c * cubeAverage g := by
   simp [cubeAverage, ← Finset.mul_sum, mul_div_assoc]
 
-theorem cubeAverage_nonneg {g : Cube n → ℝ} (hg : ∀ x, 0 ≤ g x) :
+theorem zz23 {g : Cube n → ℝ} (hg : ∀ x, 0 ≤ g x) :
     0 ≤ cubeAverage g :=
-  div_nonneg (Finset.sum_nonneg fun x _ => hg x) (le_of_lt (cube_denominator_pos n))
+  div_nonneg (Finset.sum_nonneg fun x _ => hg x) (le_of_lt (zz0a n))
 
 theorem cubeAverage_mono {g h : Cube n → ℝ} (hgh : ∀ x, g x ≤ h x) :
     cubeAverage g ≤ cubeAverage h := by
   exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun x _ => hgh x)
-    (le_of_lt (cube_denominator_pos n))
+    (le_of_lt (zz0a n))
 
 theorem cubeAverage_strict_mono {g h : Cube n → ℝ} (hgh : ∀ x, g x ≤ h x)
     (hlt : ∃ x, g x < h x) : cubeAverage g < cubeAverage h := by
-  apply (div_lt_div_iff_of_pos_right (cube_denominator_pos n)).2
+  apply (div_lt_div_iff_of_pos_right (zz0a n)).2
   apply Finset.sum_lt_sum (fun x _ => hgh x)
   obtain ⟨x, hx⟩ := hlt
   exact ⟨x, Finset.mem_univ x, hx⟩
 
-theorem cubeAverage_lt {g h : Cube n → ℝ} (hgh : ∀ x, g x < h x) :
+theorem zz1n {g h : Cube n → ℝ} (hgh : ∀ x, g x < h x) :
     cubeAverage g < cubeAverage h := by
   exact cubeAverage_strict_mono (fun x => (hgh x).le) ⟨fun _ => false, hgh _⟩
 
 theorem IsInterior.cubeAverage {g : Cube n → ℝ} (hg : IsInterior g) :
     -1 < cubeAverage g ∧ cubeAverage g < 1 := by
   constructor
-  · simpa using cubeAverage_lt (fun x => (hg x).1)
-  · simpa using cubeAverage_lt (fun x => (hg x).2)
+  · simpa using zz1n (fun x => (hg x).1)
+  · simpa using zz1n (fun x => (hg x).2)
 
 theorem noiseKernel_symm (u : ℝ) (x y : Cube n) :
     noiseKernel u x y = noiseKernel u y x := by
@@ -573,7 +573,7 @@ theorem noiseKernel_col_sum (u : ℝ) (y : Cube n) :
   simp_rw [noiseKernel_symm u]
   exact noiseKernel_row_sum u y
 
-theorem noiseKernel_split_coord (u : ℝ) (x y : Cube n) (i : Fin n) :
+theorem zz2h (u : ℝ) (x y : Cube n) (i : Fin n) :
     noiseKernel u x y =
       (if x i = y i then (1 + u) / 2 else (1 - u) / 2) *
         ∏ j ∈ Finset.univ.erase i, if x j = y j then (1 + u) / 2 else (1 - u) / 2 := by
@@ -599,7 +599,7 @@ theorem noiseOperator_smul (u c : ℝ) (g : Cube n → ℝ) (x : Cube n) :
     noiseOperator u (fun y => c * g y) x = c * noiseOperator u g x := by
   simp [noiseOperator, Finset.mul_sum, mul_left_comm]
 
-theorem cubeAverage_noiseOperator (u : ℝ) (g : Cube n → ℝ) :
+theorem zz09 (u : ℝ) (g : Cube n → ℝ) :
     cubeAverage (noiseOperator u g) = cubeAverage g := by
   unfold cubeAverage noiseOperator
   rw [Finset.sum_comm]
@@ -617,7 +617,7 @@ theorem noiseOperator_prod (u : ℝ) (f : Fin n → Bool → ℝ) (x : Cube n) :
     noiseKernel 0 x y = 1 / (2 : ℝ) ^ n := by
   simp [noiseKernel, one_div]
 
-@[simp] theorem noiseOperator_zero_correlation (g : Cube n → ℝ) (x : Cube n) :
+@[simp] theorem zz2c (g : Cube n → ℝ) (x : Cube n) :
     noiseOperator 0 g x = cubeAverage g := by
   simp only [noiseOperator, noiseKernel_zero, ← Finset.mul_sum]
   unfold cubeAverage
@@ -688,15 +688,15 @@ theorem noiseOperator_isInterior {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1)
   obtain ⟨hp, hn⟩ := exists_signs_of_nonconstant hg hne
   exact noiseOperator_isInterior_of_exists_signs hu0 hu1 hg hp hn
 
-theorem cubeAverage_mem_Ioo_of_signValued_nonconstant {g : Cube n → ℝ}
+theorem zz06 {g : Cube n → ℝ}
     (hg : IsSignValued g) (hne : ∃ x y, g x ≠ g y) :
     -1 < cubeAverage g ∧ cubeAverage g < 1 := by
   simpa using noiseOperator_isInterior (u := 0) (by norm_num) (by norm_num) hg hne
     (fun _ => false)
 
-theorem meanVariance_pos_of_signValued_nonconstant {g : Cube n → ℝ}
+theorem zz2j {g : Cube n → ℝ}
     (hg : IsSignValued g) (hne : ∃ x y, g x ≠ g y) : 0 < meanVariance g := by
-  obtain ⟨hlo, hhi⟩ := cubeAverage_mem_Ioo_of_signValued_nonconstant hg hne
+  obtain ⟨hlo, hhi⟩ := zz06 hg hne
   unfold meanVariance
   nlinarith [sq_nonneg (cubeAverage g), mul_pos (by linarith : 0 < 1 - cubeAverage g)
     (by linarith : 0 < 1 + cubeAverage g)]
@@ -764,7 +764,7 @@ theorem ell_pos : 0 < ell := Real.log_pos (by norm_num)
 @[simp] theorem entropy_neg (v : ℝ) : entropy (-v) = entropy v := by simp [entropy]
 @[simp] theorem entropy_neg_one : entropy (-1) = 0 := by simp
 
-theorem entropy_eq_binEntropy (v : ℝ) :
+theorem zz03 (v : ℝ) :
     entropy v = Real.binEntropy ((1 + v) / 2) := by
   have hs (t : ℝ) : Real.negMulLog (t / 2) =
       -(t / 2) * Real.log t + (t / 2) * ell := by
@@ -779,7 +779,7 @@ theorem entropy_eq_binEntropy (v : ℝ) :
 
 theorem continuous_entropy : Continuous entropy := by
   have h : entropy = fun v => Real.binEntropy ((1 + v) / 2) :=
-    funext entropy_eq_binEntropy
+    funext zz03
   rw [h]
   fun_prop
 
@@ -790,7 +790,7 @@ theorem continuous_psi : Continuous psi := by
 
 theorem psi_nonneg (v : ℝ) : 0 ≤ psi v := by
   have h := Real.binEntropy_le_log_two (p := (1 + v) / 2)
-  rw [← entropy_eq_binEntropy] at h
+  rw [← zz03] at h
   unfold entropy ell at *
   linarith
 
@@ -798,11 +798,11 @@ theorem entropy_le_ell (v : ℝ) : entropy v ≤ ell := by
   exact sub_le_self _ (psi_nonneg v)
 
 theorem entropy_nonneg {v : ℝ} (hv : v ∈ Icc (-1) 1) : 0 ≤ entropy v := by
-  rw [entropy_eq_binEntropy]
+  rw [zz03]
   exact Real.binEntropy_nonneg (by linarith [hv.1]) (by linarith [hv.2])
 
 theorem entropy_pos {v : ℝ} (hv : v ∈ Ioo (-1) 1) : 0 < entropy v := by
-  rw [entropy_eq_binEntropy]
+  rw [zz03]
   exact Real.binEntropy_pos (by linarith [hv.1]) (by linarith [hv.2])
 
 theorem psi_lt_ell {v : ℝ} (hv : v ∈ Ioo (-1) 1) : psi v < ell := by
@@ -816,7 +816,7 @@ theorem strictMonoOn_psi : StrictMonoOn psi (Icc 0 1) := by
     (show (1 + x) / 2 ∈ Icc ((2 : ℝ)⁻¹) 1 by constructor <;> linarith [hx.1, hx.2])
     (show (1 + y) / 2 ∈ Icc ((2 : ℝ)⁻¹) 1 by constructor <;> linarith [hy.1, hy.2])
     (show (1 + x) / 2 < (1 + y) / 2 by linarith)
-  rw [← entropy_eq_binEntropy, ← entropy_eq_binEntropy] at h
+  rw [← zz03, ← zz03] at h
   unfold entropy at h
   linarith
 
@@ -829,7 +829,7 @@ theorem concaveOn_entropy : ConcaveOn ℝ (Icc (-1) 1) entropy := by
     constructor <;> linarith [hy.1, hy.2]
   have h := Real.strictConcave_binEntropy.concaveOn.2 hx' hy' ha hb hab
   simp only [smul_eq_mul] at h ⊢
-  rw [entropy_eq_binEntropy, entropy_eq_binEntropy, entropy_eq_binEntropy]
+  rw [zz03, zz03, zz03]
   convert! h using 1
   congr 1
   nlinarith
@@ -840,7 +840,7 @@ theorem convexOn_psi : ConvexOn ℝ (Icc (-1) 1) psi := by
   ext v
   simp [entropy]
 
-theorem artanh_eq_log_sub {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
+theorem zz15 {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
     Real.artanh v = (Real.log (1 + v) - Real.log (1 - v)) / 2 := by
   rw [Real.artanh_eq_half_log ⟨hv.1.le, hv.2.le⟩,
     Real.log_div (by linarith [hv.1]) (by linarith [hv.2])]
@@ -858,14 +858,14 @@ theorem hasDerivAt_psi {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
   · ext u
     dsimp [psi]
     ring
-  · rw [artanh_eq_log_sub hv]
+  · rw [zz15 hv]
     ring
 
 theorem hasDerivAt_entropy {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
     HasDerivAt entropy (-Real.artanh v) v := by
   exact (hasDerivAt_psi hv).const_sub ell
 
-theorem hasDerivAt_artanh {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
+theorem zz0c {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
     HasDerivAt Real.artanh (1 / (1 - v ^ 2)) v := by
   have hp : 1 + v ≠ 0 := by linarith [hv.1]
   have hm : 1 - v ≠ 0 := by linarith [hv.2]
@@ -878,7 +878,7 @@ theorem hasDerivAt_artanh {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
   have he : Real.artanh =ᶠ[𝓝 v]
       (fun u => (Real.log (1 + u) - Real.log (1 - u)) / 2) := by
     filter_upwards [Ioo_mem_nhds hv.1 hv.2] with u hu
-    exact artanh_eq_log_sub hu
+    exact zz15 hu
   apply (h.congr_of_eventuallyEq he).congr_deriv
   change (1 / (1 + v) - -1 / (1 - v)) / 2 = 1 / (1 - v ^ 2)
   field_simp [hp, hm, hq]
@@ -1005,16 +1005,16 @@ theorem cubeAverage_signProbability (g : Cube n → ℝ) (b : Bool) :
     have hfun : (fun y => (1 - g y) / 2) = (fun y => (1 / 2 : ℝ) * (1 - g y)) := by
       funext y
       ring
-    rw [hfun, cubeAverage_smul, cubeAverage_sub, cubeAverage_const]
+    rw [hfun, zz2v, zz0j, zz02]
     ring
   · change cubeAverage (fun y => (1 + g y) / 2) = (1 + cubeAverage g) / 2
     have hfun : (fun y => (1 + g y) / 2) = (fun y => (1 / 2 : ℝ) * (1 + g y)) := by
       funext y
       ring
-    rw [hfun, cubeAverage_smul, cubeAverage_add, cubeAverage_const]
+    rw [hfun, zz2v, zz1t, zz02]
     ring
 
-theorem bitFlipKernel_eq_noiseKernel (ε : ℝ) (x y : Cube n) :
+theorem zz2x (ε : ℝ) (x y : Cube n) :
     bitFlipKernel ε x y = noiseKernel (1 - 2 * ε) x y := by
   unfold bitFlipKernel noiseKernel
   apply Finset.prod_congr rfl
@@ -1023,10 +1023,10 @@ theorem bitFlipKernel_eq_noiseKernel (ε : ℝ) (x y : Cube n) :
 
 theorem bitFlipKernel_nonneg {ε : ℝ} (hε0 : 0 ≤ ε) (hεhalf : ε ≤ (1 : ℝ) / 2)
     (x y : Cube n) : 0 ≤ bitFlipKernel ε x y := by
-  rw [bitFlipKernel_eq_noiseKernel]
+  rw [zz2x]
   exact noiseKernel_nonneg (by linarith) (by linarith) x y
 
-theorem jointProbability_eq_posterior (ε : ℝ) (f : Cube n → Bool) (b : Bool) (y : Cube n) :
+theorem zz18 (ε : ℝ) (f : Cube n → Bool) (b : Bool) (y : Cube n) :
     jointProbability ε f b y =
       signProbability (noiseOperator (1 - 2 * ε) (signEncoding f) y) b / (2 : ℝ) ^ n := by
   have hterm (x : Cube n) :
@@ -1034,7 +1034,7 @@ theorem jointProbability_eq_posterior (ε : ℝ) (f : Cube n → Bool) (b : Bool
         noiseKernel (1 - 2 * ε) y x * signProbability (signEncoding f x) b := by
     rw [signProbability_signEncoding]
     by_cases h : f x = b
-    · simp only [h, ite_true, mul_one, bitFlipKernel_eq_noiseKernel]
+    · simp only [h, ite_true, mul_one, zz2x]
       exact noiseKernel_symm _ x y
     · simp [h]
   unfold jointProbability cubeAverage
@@ -1046,21 +1046,21 @@ theorem jointProbability_eq_posterior (ε : ℝ) (f : Cube n → Bool) (b : Bool
 theorem functionMarginal_eq_signProbability (ε : ℝ) (f : Cube n → Bool) (b : Bool) :
     functionMarginal ε f b = signProbability (cubeAverage (signEncoding f)) b := by
   unfold functionMarginal
-  simp_rw [jointProbability_eq_posterior]
+  simp_rw [zz18]
   rw [← Finset.sum_div]
   change cubeAverage (fun y => signProbability (noiseOperator (1 - 2 * ε) (signEncoding f) y) b) = _
-  rw [cubeAverage_signProbability, cubeAverage_noiseOperator]
+  rw [cubeAverage_signProbability, zz09]
 
 theorem observationMarginal_eq_uniform (ε : ℝ) (f : Cube n → Bool) (y : Cube n) :
     observationMarginal ε f y = 1 / (2 : ℝ) ^ n := by
   unfold observationMarginal
-  simp_rw [jointProbability_eq_posterior]
+  simp_rw [zz18]
   rw [← Finset.sum_div, sum_signProbability]
 
 theorem jointProbability_nonneg (ε : ℝ) (f : Cube n → Bool)
     (hε0 : 0 ≤ ε) (hεhalf : ε ≤ (1 : ℝ) / 2) (b : Bool) (y : Cube n) :
     0 ≤ jointProbability ε f b y := by
-  apply cubeAverage_nonneg
+  apply zz23
   intro x
   split_ifs
   · exact bitFlipKernel_nonneg hε0 hεhalf x y
@@ -1089,7 +1089,7 @@ variable {n : ℕ}
 
 theorem sum_xlogx_signProbability (v : ℝ) :
     (∑ b : Bool, xlogx (signProbability v b)) = -entropy v := by
-  rw [entropy_eq_binEntropy]
+  rw [zz03]
   have hhalf : 1 - (1 + v) / 2 = (1 - v) / 2 := by ring
   simp only [Fintype.sum_bool, signProbability, Bool.false_eq_true, ite_false, ite_true]
   rw [Real.binEntropy, hhalf]
@@ -1102,10 +1102,10 @@ theorem binaryEntropy_eq_binEntropy (ε : ℝ) :
   simp only [Real.log_inv]
   ring
 
-theorem one_sub_binaryEntropy_eq_psi (ε : ℝ) :
+theorem zz1d (ε : ℝ) :
     1 - binaryEntropy ε = psi (1 - 2 * ε) / ell := by
   rw [binaryEntropy_eq_binEntropy]
-  have h := entropy_eq_binEntropy (1 - 2 * ε)
+  have h := zz03 (1 - 2 * ε)
   rw [show (1 + (1 - 2 * ε)) / 2 = 1 - ε by ring, Real.binEntropy_one_sub] at h
   rw [← h]
   unfold entropy
@@ -1116,7 +1116,7 @@ theorem joint_xlogx_sum_bool (ε : ℝ) (f : Cube n → Bool) (y : Cube n) :
     (∑ b : Bool, xlogx (jointProbability ε f b y)) =
       xlogx (((2 : ℝ) ^ n)⁻¹) -
         entropy (noiseOperator (1 - 2 * ε) (signEncoding f) y) / (2 : ℝ) ^ n := by
-  simp_rw [jointProbability_eq_posterior, div_eq_mul_inv, xlogx_mul]
+  simp_rw [zz18, div_eq_mul_inv, xlogx_mul]
   rw [Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum,
     sum_signProbability, sum_xlogx_signProbability]
   ring
@@ -1140,7 +1140,7 @@ theorem observationMarginal_xlogx_sum (ε : ℝ) (f : Cube n → Bool) :
       (2 : ℝ) ^ n * xlogx (((2 : ℝ) ^ n)⁻¹) := by
   simp [observationMarginal_eq_uniform, one_div]
 
-theorem mutualInformation_eq_informationDeficit (ε : ℝ) (f : Cube n → Bool)
+theorem zz0e (ε : ℝ) (f : Cube n → Bool)
     (hε0 : 0 ≤ ε) (hεhalf : ε ≤ (1 : ℝ) / 2) :
     mutualInformation ε f =
       informationDeficit (noiseOperator (1 - 2 * ε) (signEncoding f)) / ell := by
@@ -1152,7 +1152,7 @@ theorem mutualInformation_eq_informationDeficit (ε : ℝ) (f : Cube n → Bool)
     (∑ y : Cube n, xlogx (observationMarginal ε f y))) / ell = _
   rw [joint_xlogx_sum, functionMarginal_xlogx_sum, observationMarginal_xlogx_sum]
   unfold informationDeficit
-  rw [cubeAverage_noiseOperator]
+  rw [zz09]
   ring
 
 end LeanBlast.CourtadeKumar
@@ -1200,7 +1200,7 @@ theorem noiseOperator_dictator (u : ℝ) (i : Fin n) (x : Cube n) :
     _ = u * signEncoding (dictator i) x := by simp_rw [hfactor]; simp
 
 theorem cubeAverage_dictator (i : Fin n) : cubeAverage (signEncoding (dictator i)) = 0 := by
-  simpa only [noiseOperator_zero_correlation, zero_mul] using
+  simpa only [zz2c, zero_mul] using
     noiseOperator_dictator 0 i (fun _ => false)
 
 theorem signEncoding_complementDictator (i : Fin n) :
@@ -1214,7 +1214,7 @@ theorem isSignValued_signEncoding (f : Cube n → Bool) : IsSignValued (signEnco
 
 @[simp] theorem entropyAverage_const (c : ℝ) :
     entropyAverage (fun _ : Cube n => c) = entropy c :=
-  cubeAverage_const n (entropy c)
+  zz02 n (entropy c)
 
 @[simp] theorem informationDeficit_const (c : ℝ) :
     informationDeficit (fun _ : Cube n => c) = 0 := by
@@ -1239,7 +1239,7 @@ theorem informationDeficit_neg (g : Cube n → ℝ) :
     informationDeficit (noiseOperator 0 g) = 0 := by
   have h : noiseOperator 0 g = fun _ => cubeAverage g := by
     funext x
-    exact noiseOperator_zero_correlation g x
+    exact zz2c g x
   rw [h, informationDeficit_const]
 
 theorem informationDeficit_noise_one_le (g : Cube n → ℝ) (hg : IsSignValued g) :
@@ -1252,11 +1252,11 @@ theorem informationDeficit_noise_one_le (g : Cube n → ℝ) (hg : IsSignValued 
       funext x
       rcases hg x with h | h <;> simp [h]
     unfold entropyAverage
-    rw [hpoint, cubeAverage_const]
+    rw [hpoint, zz02]
   rw [hnoise, informationDeficit, he, sub_zero, psi_one]
   exact entropy_le_ell _
 
-theorem informationDeficit_noise_dictator (u : ℝ) (i : Fin n) :
+theorem zz1y (u : ℝ) (i : Fin n) :
     informationDeficit (noiseOperator u (signEncoding (dictator i))) = psi u := by
   have he : entropyAverage (noiseOperator u (signEncoding (dictator i))) = entropy u := by
     have hpoint :
@@ -1266,30 +1266,30 @@ theorem informationDeficit_noise_dictator (u : ℝ) (i : Fin n) :
       rw [noiseOperator_dictator]
       cases hx : x i <;> simp [signEncoding, dictator, hx]
     unfold entropyAverage
-    rw [hpoint, cubeAverage_const]
-  rw [informationDeficit, cubeAverage_noiseOperator, cubeAverage_dictator,
+    rw [hpoint, zz02]
+  rw [informationDeficit, zz09, cubeAverage_dictator,
     entropy_zero, he]
   simp [entropy]
 
-theorem informationDeficit_noise_complementDictator (u : ℝ) (i : Fin n) :
+theorem zz2f (u : ℝ) (i : Fin n) :
     informationDeficit (noiseOperator u (signEncoding (complementDictator i))) = psi u := by
   rw [signEncoding_complementDictator]
   have h : noiseOperator u (fun x => -signEncoding (dictator i) x) =
       fun x => -noiseOperator u (signEncoding (dictator i)) x := by
     funext x
     exact noiseOperator_neg u (signEncoding (dictator i)) x
-  rw [h, informationDeficit_neg, informationDeficit_noise_dictator]
+  rw [h, informationDeficit_neg, zz1y]
 
 theorem mutualInformation_dictator (ε : ℝ) (hε0 : 0 ≤ ε) (hεhalf : ε ≤ (1 : ℝ) / 2)
     (i : Fin n) : mutualInformation ε (dictator i) = 1 - binaryEntropy ε := by
-  rw [mutualInformation_eq_informationDeficit ε (dictator i) hε0 hεhalf,
-    informationDeficit_noise_dictator, one_sub_binaryEntropy_eq_psi]
+  rw [zz0e ε (dictator i) hε0 hεhalf,
+    zz1y, zz1d]
 
 theorem mutualInformation_complementDictator (ε : ℝ) (hε0 : 0 ≤ ε)
     (hεhalf : ε ≤ (1 : ℝ) / 2) (i : Fin n) :
     mutualInformation ε (complementDictator i) = 1 - binaryEntropy ε := by
-  rw [mutualInformation_eq_informationDeficit ε (complementDictator i) hε0 hεhalf,
-    informationDeficit_noise_complementDictator, one_sub_binaryEntropy_eq_psi]
+  rw [zz0e ε (complementDictator i) hε0 hεhalf,
+    zz2f, zz1d]
 
 theorem dictatorAttainment : DictatorAttainmentStatement := by
   intro n _ ε hε0 hεhalf i
@@ -1335,17 +1335,17 @@ def sortCoordinate (i : Fin n) (F : Cube n → ℝ) (x : Cube n) : ℝ :=
   if x i then max (F (setBit i false x)) (F (setBit i true x))
   else min (F (setBit i false x)) (F (setBit i true x))
 
-@[simp] theorem sortCoordinate_false (i : Fin n) (F : Cube n → ℝ) (x : Cube n) :
+@[simp] theorem zz28 (i : Fin n) (F : Cube n → ℝ) (x : Cube n) :
     sortCoordinate i F (setBit i false x) =
       min (F (setBit i false x)) (F (setBit i true x)) := by
   simp [sortCoordinate]
 
-@[simp] theorem sortCoordinate_true (i : Fin n) (F : Cube n → ℝ) (x : Cube n) :
+@[simp] theorem zz2m (i : Fin n) (F : Cube n → ℝ) (x : Cube n) :
     sortCoordinate i F (setBit i true x) =
       max (F (setBit i false x)) (F (setBit i true x)) := by
   simp [sortCoordinate]
 
-theorem sortCoordinate_signValued (i : Fin n) {F : Cube n → ℝ}
+theorem zz24 (i : Fin n) {F : Cube n → ℝ}
     (hF : IsSignValued F) : IsSignValued (sortCoordinate i F) := by
   intro x
   rcases hF (setBit i false x) with h0 | h0 <;>
@@ -1355,7 +1355,7 @@ theorem sortCoordinate_signValued (i : Fin n) {F : Cube n → ℝ}
 theorem sortCoordinate_increasingIn (i : Fin n) (F : Cube n → ℝ) :
     IsIncreasingIn i (sortCoordinate i F) := by
   intro x
-  simp only [sortCoordinate_false, sortCoordinate_true]
+  simp only [zz28, zz2m]
   exact min_le_max
 
 theorem sortCoordinate_preserves_increasingIn (i j : Fin n) {F : Cube n → ℝ}
@@ -1381,7 +1381,7 @@ theorem increasingIn_setBit_mono {F : Cube n → ℝ} {i : Fin n}
   · exact False.elim ((by decide : ¬ ((true : Bool) ≤ false)) hab)
   · exact le_rfl
 
-theorem isIncreasing_of_forall_increasingIn {F : Cube n → ℝ}
+theorem zz1i {F : Cube n → ℝ}
     (hF : ∀ i, IsIncreasingIn i F) : IsIncreasing F := by
   intro x y hxy
   let fill (s : Finset (Fin n)) : Cube n := fun i => if i ∈ s then y i else x i
@@ -1436,7 +1436,7 @@ theorem cubeAverage_sortCoordinate (i : Fin n) (F : Cube n → ℝ) :
   have h : (∑ x, (sortCoordinate i F (setBit i false x) +
       sortCoordinate i F (setBit i true x))) =
       ∑ x, (F (setBit i false x) + F (setBit i true x)) := by
-    simp only [sortCoordinate_false, sortCoordinate_true, min_add_max]
+    simp only [zz28, zz2m, min_add_max]
   rw [sum_setBit_pair, sum_setBit_pair] at h
   have hs : (∑ x, sortCoordinate i F x) = ∑ x, F x := by linarith
   exact congrArg (fun z : ℝ => z / (2 : ℝ) ^ n) hs
@@ -1469,7 +1469,7 @@ theorem coordinateOffKernel_setBit_right (i : Fin n) (u : ℝ) (x y : Cube n) (b
 theorem noiseKernel_setBit_pair (i : Fin n) (u : ℝ) (x y : Cube n) (a b : Bool) :
     noiseKernel u (setBit i a x) (setBit i b y) =
       (if a = b then (1 + u) / 2 else (1 - u) / 2) * coordinateOffKernel i u x y := by
-  rw [noiseKernel_split_coord _ _ _ i]
+  rw [zz2h _ _ _ i]
   simp only [setBit_apply_same]
   change (if a = b then _ else _) *
     coordinateOffKernel i u (setBit i a x) (setBit i b y) = _
@@ -1515,7 +1515,7 @@ theorem coordinateOffNoise_abs_bound (i : Fin n) {u : ℝ} (hu : u ∈ Set.Icc 0
     exact h
   · exact coordinateOffNoise_mono i hu (fun y => le_abs_self (F y)) x
 
-theorem noiseOperator_setBit (i : Fin n) (u : ℝ) (F : Cube n → ℝ)
+theorem zz0v (i : Fin n) (u : ℝ) (F : Cube n → ℝ)
     (x : Cube n) (b : Bool) :
     noiseOperator u F (setBit i b x) =
       coordinateOffNoise i u (coordinatePairMean i F) x +
@@ -1535,16 +1535,16 @@ theorem noiseOperator_setBit (i : Fin n) (u : ℝ) (F : Cube n → ℝ)
   rw [heq, coordinateOffNoise_add, coordinateOffNoise_smul] at h
   linarith
 
-@[simp] theorem coordinatePairMean_sortCoordinate (i : Fin n) (F : Cube n → ℝ) :
+@[simp] theorem zz20 (i : Fin n) (F : Cube n → ℝ) :
     coordinatePairMean i (sortCoordinate i F) = coordinatePairMean i F := by
   funext x
-  simp only [coordinatePairMean, sortCoordinate_false, sortCoordinate_true, min_add_max]
+  simp only [coordinatePairMean, zz28, zz2m, min_add_max]
 
-@[simp] theorem coordinatePairDifference_sortCoordinate (i : Fin n) (F : Cube n → ℝ) :
+@[simp] theorem zz14 (i : Fin n) (F : Cube n → ℝ) :
     coordinatePairDifference i (sortCoordinate i F) =
       fun x => |coordinatePairDifference i F x| := by
   funext x
-  simp only [coordinatePairDifference, sortCoordinate_false, sortCoordinate_true]
+  simp only [coordinatePairDifference, zz28, zz2m]
   rcases le_total (F (setBit i false x)) (F (setBit i true x)) with h | h
   · rw [min_eq_left h, max_eq_right h, abs_of_nonneg (div_nonneg (sub_nonneg.mpr h) (by norm_num))]
   · rw [min_eq_right h, max_eq_left h, abs_of_nonpos (div_nonpos_of_nonpos_of_nonneg
@@ -1553,9 +1553,9 @@ theorem noiseOperator_setBit (i : Fin n) (u : ℝ) (F : Cube n → ℝ)
 
 theorem isIncreasing_noiseOperator {u : ℝ} (hu : u ∈ Set.Icc 0 1)
     {F : Cube n → ℝ} (hF : IsIncreasing F) : IsIncreasing (noiseOperator u F) := by
-  apply isIncreasing_of_forall_increasingIn
+  apply zz1i
   intro i x
-  rw [noiseOperator_setBit, noiseOperator_setBit]
+  rw [zz0v, zz0v]
   simp only [Bool.false_eq_true, ↓reduceIte]
   have hb : 0 ≤ coordinateOffNoise i u (coordinatePairDifference i F) x := by
     apply coordinateOffNoise_nonneg i hu
@@ -1617,20 +1617,20 @@ theorem psi_noise_sortCoordinate_pair (i : Fin n) {u : ℝ}
       nlinarith
     · exact mul_le_mul_of_nonneg_left hbound.2 hu.1
   have hfminus : noiseOperator u F (setBit i false x) = A - B := by
-    rw [noiseOperator_setBit]
+    rw [zz0v]
     dsimp [A, B]
     ring
   have hfplus : noiseOperator u F (setBit i true x) = A + B := by
-    rw [noiseOperator_setBit]
+    rw [zz0v]
     rfl
   have hsminus : noiseOperator u (sortCoordinate i F) (setBit i false x) = A - C := by
-    rw [noiseOperator_setBit, coordinatePairMean_sortCoordinate, coordinatePairDifference_sortCoordinate]
+    rw [zz0v, zz20, zz14]
     dsimp [A, C]
     ring
   have hsplus : noiseOperator u (sortCoordinate i F) (setBit i true x) = A + C := by
-    rw [noiseOperator_setBit, coordinatePairMean_sortCoordinate, coordinatePairDifference_sortCoordinate]
+    rw [zz0v, zz20, zz14]
     rfl
-  have hsort := rearrangement_sign_bounds (sortCoordinate_signValued i hF)
+  have hsort := rearrangement_sign_bounds (zz24 i hF)
   have hminus : A - C ∈ Set.Icc (-1 : ℝ) 1 := by
     rw [← hsminus]
     exact noiseOperator_bounds hu.1 hu.2 hsort _
@@ -1650,20 +1650,20 @@ theorem cubeAverage_psi_noise_sortCoordinate (i : Fin n) {u : ℝ}
     sum_setBit_pair i (fun x => psi (noiseOperator u (sortCoordinate i F) x))] at h
   have hs : (∑ x, psi (noiseOperator u F x)) ≤
       ∑ x, psi (noiseOperator u (sortCoordinate i F) x) := by linarith
-  exact div_le_div_of_nonneg_right hs (cube_denominator_pos n).le
+  exact div_le_div_of_nonneg_right hs (zz0a n).le
 
-theorem informationDeficit_eq_psi_difference (F : Cube n → ℝ) :
+theorem zz1f (F : Cube n → ℝ) :
     informationDeficit F = cubeAverage (fun x => psi (F x)) - psi (cubeAverage F) := by
   unfold informationDeficit entropyAverage entropy
-  rw [cubeAverage_sub, cubeAverage_const]
+  rw [zz0j, zz02]
   ring
 
 theorem informationDeficit_noise_sortCoordinate (i : Fin n) {u : ℝ}
     (hu : u ∈ Set.Icc 0 1) {F : Cube n → ℝ} (hF : IsSignValued F) :
     informationDeficit (noiseOperator u F) ≤
       informationDeficit (noiseOperator u (sortCoordinate i F)) := by
-  rw [informationDeficit_eq_psi_difference, informationDeficit_eq_psi_difference,
-    cubeAverage_noiseOperator, cubeAverage_noiseOperator, cubeAverage_sortCoordinate]
+  rw [zz1f, zz1f,
+    zz09, zz09, cubeAverage_sortCoordinate]
   exact sub_le_sub_right (cubeAverage_psi_noise_sortCoordinate i hu hF) _
 
 def sortCoordinates : List (Fin n) → (Cube n → ℝ) → Cube n → ℝ
@@ -1674,7 +1674,7 @@ theorem sortCoordinates_signValued (is : List (Fin n)) {F : Cube n → ℝ}
     (hF : IsSignValued F) : IsSignValued (sortCoordinates is F) := by
   induction is generalizing F with
   | nil => exact hF
-  | cons i is ih => exact ih (sortCoordinate_signValued i hF)
+  | cons i is ih => exact ih (zz24 i hF)
 
 theorem cubeAverage_sortCoordinates (is : List (Fin n)) (F : Cube n → ℝ) :
     cubeAverage (sortCoordinates is F) = cubeAverage F := by
@@ -1704,7 +1704,7 @@ theorem informationDeficit_noise_sortCoordinates (is : List (Fin n)) {u : ℝ}
   | nil => exact le_rfl
   | cons i is ih =>
       exact (informationDeficit_noise_sortCoordinate i hu hF).trans
-        (ih (sortCoordinate_signValued i hF))
+        (ih (zz24 i hF))
 
 theorem exists_increasing_informationDeficit_ge (u : ℝ) (hu : u ∈ Set.Icc 0 1)
     (F : Cube n → ℝ) (hF : IsSignValued F) :
@@ -1715,7 +1715,7 @@ theorem exists_increasing_informationDeficit_ge (u : ℝ) (hu : u ∈ Set.Icc 0 
   let is : List (Fin n) := Finset.univ.toList
   refine ⟨sortCoordinates is F, sortCoordinates_signValued is hF, ?_,
     cubeAverage_sortCoordinates is F, informationDeficit_noise_sortCoordinates is hu hF⟩
-  apply isIncreasing_of_forall_increasingIn
+  apply zz1i
   intro j
   apply sortCoordinates_increasingIn is j
   exact Or.inl (by simp [is])
@@ -1957,7 +1957,7 @@ theorem comparisonC_eq_log_div {u : ℝ} (hu : 0 < u) :
   unfold comparisonC
   ring
 
-theorem comparisonC_lt_eleven_fourths {u : ℝ} (hu : (1 / 5 : ℝ) ≤ u) :
+theorem zz2q {u : ℝ} (hu : (1 / 5 : ℝ) ≤ u) :
     comparisonC u < 11 / 4 := by
   have hlog := Real.log_le_log (by norm_num : (0 : ℝ) < 1 / 5) hu
   have hbase : Real.log (9 / 10 : ℝ) - Real.log (1 / 5 : ℝ) =
@@ -1973,7 +1973,7 @@ theorem hasDerivAt_comparisonC {u : ℝ} (hu : u ≠ 0) :
     HasDerivAt comparisonC (-u⁻¹) u := by
   exact (Real.hasDerivAt_log hu).const_sub (100 / 81 + Real.log (9 / 10 : ℝ))
 
-theorem hasDerivAt_comparisonBracket {u : ℝ} (hu : u ≠ 0) :
+theorem zz1e {u : ℝ} (hu : u ≠ 0) :
     HasDerivAt comparisonBracket
       (u * (2 * comparisonC u - 1) / 3 - 1 / u) u := by
   have hp : HasDerivAt (fun v : ℝ => 1 + v ^ 2 / 3) (2 * u / 3) u := by
@@ -1987,7 +1987,7 @@ theorem comparisonBracket_derivative_neg {u : ℝ}
     (hu0 : (1 / 5 : ℝ) ≤ u) (hu1 : u ≤ (5 / 8 : ℝ)) :
     u * (2 * comparisonC u - 1) / 3 - 1 / u < 0 := by
   have hu : 0 < u := by linarith
-  have hC := comparisonC_lt_eleven_fourths hu0
+  have hC := zz2q hu0
   have hu2 : u ^ 2 ≤ (5 / 8 : ℝ) ^ 2 := by
     nlinarith [mul_nonneg (show 0 ≤ (5 / 8 : ℝ) - u by linarith)
       (show 0 ≤ (5 / 8 : ℝ) + u by linarith)]
@@ -2006,13 +2006,13 @@ theorem comparisonBracket_antitone :
     AntitoneOn comparisonBracket (Icc (1 / 5 : ℝ) (5 / 8)) := by
   apply antitoneOn_of_deriv_nonpos (convex_Icc _ _)
   · intro u hu
-    exact (hasDerivAt_comparisonBracket (by linarith [hu.1])).continuousAt.continuousWithinAt
+    exact (zz1e (by linarith [hu.1])).continuousAt.continuousWithinAt
   · intro u hu
     have hu' : u ∈ Icc (1 / 5 : ℝ) (5 / 8) := interior_subset hu
-    exact (hasDerivAt_comparisonBracket (by linarith [hu'.1])).differentiableAt.differentiableWithinAt
+    exact (zz1e (by linarith [hu'.1])).differentiableAt.differentiableWithinAt
   · intro u hu
     have hu' : u ∈ Icc (1 / 5 : ℝ) (5 / 8) := interior_subset hu
-    rw [(hasDerivAt_comparisonBracket (by linarith [hu'.1])).deriv]
+    rw [(zz1e (by linarith [hu'.1])).deriv]
     exact (comparisonBracket_derivative_neg hu'.1 hu'.2).le
 
 theorem comparisonC_middle_bound {u : ℝ}
@@ -2022,7 +2022,7 @@ theorem comparisonC_middle_bound {u : ℝ}
     (show (1 / 5 : ℝ) ∈ Icc (1 / 5 : ℝ) (5 / 8) by constructor <;> norm_num)
     (show u ∈ Icc (1 / 5 : ℝ) (5 / 8) from ⟨hu0, hu1⟩) hu0
   have hbase : comparisonBracket (1 / 5 : ℝ) < (5 / 2 : ℝ) := by
-    have hC := comparisonC_lt_eleven_fourths (show (1 / 5 : ℝ) ≤ 1 / 5 by norm_num)
+    have hC := zz2q (show (1 / 5 : ℝ) ≤ 1 / 5 by norm_num)
     unfold comparisonBracket
     norm_num
     linarith
@@ -2147,7 +2147,7 @@ theorem psi_psiInv_of_mem_image {s : ℝ} (hs : s ∈ psi '' Set.Icc 0 1) :
 @[simp] theorem K_zero : K 0 = 0 := by simp [K]
 @[simp] theorem KDeriv_zero : KDeriv 0 = 0 := by simp [KDeriv]
 
-theorem L_eq_zero_of_ell_le {x : ℝ} (hx : ell ≤ x) : L x = 0 := by
+theorem zz1p {x : ℝ} (hx : ell ≤ x) : L x = 0 := by
   simp [L, not_lt.mpr hx]
 
 theorem L_eq_rGap {x : ℝ} (hx : x ∈ Set.Ioo 0 ell) :
@@ -2198,7 +2198,7 @@ theorem psiInv_mem_Ico {s : ℝ} (hs : 0 ≤ s) (hsell : s < ell) :
   rw [he, psi_one] at hv
   linarith
 
-theorem psiInv_mem_Ioo {s : ℝ} (hs : s ∈ Ioo 0 ell) : psiInv s ∈ Ioo 0 1 := by
+theorem zz1m {s : ℝ} (hs : s ∈ Ioo 0 ell) : psiInv s ∈ Ioo 0 1 := by
   have hu := psiInv_mem_Ico hs.1.le hs.2
   refine ⟨?_, hu.2⟩
   by_contra h
@@ -2232,7 +2232,7 @@ theorem r_psi {u : ℝ} (hu : u ∈ Ioo (-1) 1) :
   · exact r_psi_nonneg ⟨h0, hu.2.le⟩
   · have hn : -u ∈ Ioo (-1) 1 := by constructor <;> linarith [hu.1, hu.2]
     have hodd : Real.artanh (-u) = -Real.artanh u := by
-      rw [artanh_eq_log_sub hn, artanh_eq_log_sub hu]
+      rw [zz15 hn, zz15 hu]
       simp only [sub_eq_add_neg, neg_neg]
       ring
     calc
@@ -2249,7 +2249,7 @@ theorem s0_lt_ell : s0 < ell := psi_lt_ell (by norm_num)
 
 theorem hasDerivAt_psiInv {s : ℝ} (hs : s ∈ Ioo 0 ell) :
     HasDerivAt psiInv (Real.artanh (psiInv s))⁻¹ s := by
-  have hu := psiInv_mem_Ioo hs
+  have hu := zz1m hs
   apply HasDerivAt.of_local_left_inverse (continuousAt_psiInv hs)
     (hasDerivAt_psi ⟨by linarith [hu.1], hu.2⟩) (Real.artanh_pos hu).ne'
   filter_upwards [Ioo_mem_nhds hs.1 hs.2] with t ht
@@ -2261,13 +2261,13 @@ theorem continuousOn_r : ContinuousOn r (Ico 0 ell) := by
   intro s hs
   have hu := psiInv_mem_Ico hs.1 hs.2
   exact (hi s hs).mul
-    ((hasDerivAt_artanh ⟨by linarith [hu.1], hu.2⟩).continuousAt.comp_continuousWithinAt
+    ((zz0c ⟨by linarith [hu.1], hu.2⟩).continuousAt.comp_continuousWithinAt
       (hi s hs))
 
 theorem hasDerivAt_r {s : ℝ} (hs : s ∈ Ioo 0 ell) : HasDerivAt r (rDeriv s) s := by
-  have hu := psiInv_mem_Ioo hs
+  have hu := zz1m hs
   have hi := hasDerivAt_psiInv hs
-  have ht := (hasDerivAt_artanh ⟨by linarith [hu.1], hu.2⟩).comp s hi
+  have ht := (zz0c ⟨by linarith [hu.1], hu.2⟩).comp s hi
   have hn : Real.artanh (psiInv s) ≠ 0 := (Real.artanh_pos hu).ne'
   have hq : 1 - (psiInv s) ^ 2 ≠ 0 := by nlinarith [hu.1, hu.2]
   convert! hi.mul ht using 1
@@ -2299,7 +2299,7 @@ namespace LeanBlast.CourtadeKumar
 theorem tendsto_artanh_div_id_zero_right :
     Tendsto (fun u : ℝ => Real.artanh u / u) (𝓝[>] 0) (𝓝 1) := by
   have hd : HasDerivAt Real.artanh 1 0 := by
-    simpa using hasDerivAt_artanh (show (0 : ℝ) ∈ Ioo (-1) 1 by constructor <;> norm_num)
+    simpa using zz0c (show (0 : ℝ) ∈ Ioo (-1) 1 by constructor <;> norm_num)
   simpa [smul_eq_mul, div_eq_mul_inv, mul_comm] using hd.tendsto_slope_zero_right
 
 theorem tendsto_id_div_artanh_zero_right :
@@ -2326,7 +2326,7 @@ theorem tendsto_artanh_mul_id_div_psi_zero_right :
   have hu : Tendsto (fun u : ℝ => u) (𝓝[>] 0) (𝓝 0) :=
     tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
   have hda : HasDerivAt Real.artanh 1 0 := by
-    simpa using hasDerivAt_artanh (show (0 : ℝ) ∈ Ioo (-1) 1 by constructor <;> norm_num)
+    simpa using zz0c (show (0 : ℝ) ∈ Ioo (-1) 1 by constructor <;> norm_num)
   have ha : Tendsto Real.artanh (𝓝[>] 0) (𝓝 0) := by
     simpa using hda.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
   have hp : Tendsto psi (𝓝[>] 0) (𝓝 0) := by
@@ -2345,7 +2345,7 @@ theorem tendsto_artanh_mul_id_div_psi_zero_right :
     (g' := Real.artanh) (show (0 : ℝ) < 1 by norm_num)
   · intro u hu
     convert! (hasDerivAt_id u).mul
-      (hasDerivAt_artanh (show u ∈ Ioo (-1) 1 from ⟨by linarith [hu.1], hu.2⟩)) using 1
+      (zz0c (show u ∈ Ioo (-1) 1 from ⟨by linarith [hu.1], hu.2⟩)) using 1
     simp [id_eq, div_eq_mul_inv]
   · intro u hu
     exact hasDerivAt_psi ⟨by linarith [hu.1], hu.2⟩
@@ -2379,7 +2379,7 @@ def psiCoeff (k : ℕ) : ℝ := 1 / ((2 * (k : ℝ) + 2) * (2 * (k : ℝ) + 1))
 
 theorem psiCoeff_pos (k : ℕ) : 0 < psiCoeff k := by unfold psiCoeff; positivity
 
-theorem psiCoeff_nonneg (k : ℕ) : 0 ≤ psiCoeff k := (psiCoeff_pos k).le
+theorem zz0x (k : ℕ) : 0 ≤ psiCoeff k := (psiCoeff_pos k).le
 
 @[simp] theorem psiCoeff_zero : psiCoeff 0 = 1 / 2 := by norm_num [psiCoeff]
 
@@ -2389,7 +2389,7 @@ theorem hasSum_artanh {v : ℝ} (hv : |v| < 1) :
   convert! h using 1
   · ext k
     ring
-  · rw [artanh_eq_log_sub (abs_lt.mp hv)]
+  · rw [zz15 (abs_lt.mp hv)]
     ring
 
 theorem hasSum_mul_artanh {v : ℝ} (hv : |v| < 1) :
@@ -2412,7 +2412,7 @@ theorem psi_eq_mul_artanh_add_log {v : ℝ} (hv : |v| < 1) :
     rw [← Real.log_mul hp hm]
     congr 1
     ring
-  rw [artanh_eq_log_sub (abs_lt.mp hv), hl]
+  rw [zz15 (abs_lt.mp hv), hl]
   unfold psi
   ring
 
@@ -2437,7 +2437,7 @@ theorem hasSum_psi {v : ℝ} (hv : |v| < 1) :
   · rw [psi_eq_mul_artanh_add_log hv]
     ring
 
-theorem sum_range_artanh_le {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v < 1) (m : ℕ) :
+theorem zz1o {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v < 1) (m : ℕ) :
     (∑ k ∈ Finset.range m, v ^ (2 * k + 1) / (2 * (k : ℝ) + 1)) ≤ Real.artanh v := by
   have h := hasSum_artanh (show |v| < 1 by rwa [abs_of_nonneg hv0])
   rw [← h.tsum_eq]
@@ -2448,13 +2448,13 @@ theorem sum_range_psi_le {v : ℝ} (hv : |v| < 1) (m : ℕ) :
   have h := hasSum_psi hv
   rw [← h.tsum_eq]
   exact h.summable.sum_le_tsum (Finset.range m) (fun k hk =>
-    mul_nonneg (psiCoeff_nonneg k) (Even.pow_nonneg (even_two_mul (k + 1)) v))
+    mul_nonneg (zz0x k) (Even.pow_nonneg (even_two_mul (k + 1)) v))
 
 theorem summable_psiCoeff : Summable psiCoeff := by
   have h : Summable (fun k : ℕ => 1 / ((k : ℝ) + 1) ^ 2) := by
     simpa only [Nat.cast_add, Nat.cast_one] using
       (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2))
-  apply Summable.of_nonneg_of_le psiCoeff_nonneg ?_ h
+  apply Summable.of_nonneg_of_le zz0x ?_ h
   intro k
   unfold psiCoeff
   apply one_div_le_one_div_of_le (by positivity)
@@ -2476,7 +2476,7 @@ namespace OAI
 namespace LeanBlast.CourtadeKumar
 
 theorem self_le_artanh {u : ℝ} (hu : u ∈ Set.Ico 0 1) : u ≤ Real.artanh u := by
-  simpa using sum_range_artanh_le hu.1 hu.2 1
+  simpa using zz1o hu.1 hu.2 1
 
 theorem artanh_le_div_one_sub_sq {u : ℝ} (hu : u ∈ Set.Ico 0 1) :
     Real.artanh u ≤ u / (1 - u ^ 2) := by
@@ -2539,16 +2539,16 @@ theorem hasDerivAt_rDerivativeFormula {u : ℝ} (hu : u ∈ Ioo 0 1) :
   have ht : Real.artanh u ≠ 0 := (Real.artanh_pos hu).ne'
   have hq : 1 - u ^ 2 ≠ 0 := by nlinarith [hu.1, hu.2]
   have hd := (((hasDerivAt_id u).pow 2).const_sub 1).mul
-    (hasDerivAt_artanh ⟨by linarith [hu.1], hu.2⟩)
+    (zz0c ⟨by linarith [hu.1], hu.2⟩)
   have h := ((hasDerivAt_id u).div hd (mul_ne_zero hq ht)).const_add 1
   convert! h using 1
   dsimp
   field_simp [hq, ht]
   ring
 
-theorem hasDerivAt_rDeriv {s : ℝ} (hs : s ∈ Ioo 0 ell) :
+theorem zz0u {s : ℝ} (hs : s ∈ Ioo 0 ell) :
     HasDerivAt rDeriv (rSecondDeriv s) s := by
-  have hu := psiInv_mem_Ioo hs
+  have hu := zz1m hs
   have h := (hasDerivAt_rDerivativeFormula hu).comp s (hasDerivAt_psiInv hs)
   have he : rDeriv =ᶠ[𝓝 s]
       (fun z => 1 + psiInv z / ((1 - (psiInv z) ^ 2) * Real.artanh (psiInv z))) := by
@@ -2563,7 +2563,7 @@ theorem hasDerivAt_rDeriv {s : ℝ} (hs : s ∈ Ioo 0 ell) :
 theorem continuousOn_rGap : ContinuousOn rGap (Ico 0 ell) :=
   continuousOn_r.sub (continuous_const.mul continuous_id).continuousOn
 
-theorem hasDerivAt_rGap {s : ℝ} (hs : s ∈ Ioo 0 ell) :
+theorem zz2g {s : ℝ} (hs : s ∈ Ioo 0 ell) :
     HasDerivAt rGap (rDeriv s - 2) s := by
   convert! (hasDerivAt_r hs).sub ((hasDerivAt_id s).const_mul 2) using 1
   simp
@@ -2590,7 +2590,7 @@ theorem LDeriv_entropy {u : ℝ} (hu : u ∈ Ioo 0 1) :
 theorem hasDerivAt_L_of_lt {x : ℝ} (hx : x ∈ Ioo 0 ell) :
     HasDerivAt L (LDeriv x) x := by
   have hs : ell - x ∈ Ioo 0 ell := by constructor <;> linarith [hx.1, hx.2]
-  have h := (hasDerivAt_rGap hs).comp x ((hasDerivAt_id x).const_sub ell)
+  have h := (zz2g hs).comp x ((hasDerivAt_id x).const_sub ell)
   have he : L =ᶠ[𝓝 x] (fun z => rGap (ell - z)) := by
     filter_upwards [Ioo_mem_nhds hx.1 hx.2] with z hz
     exact L_eq_rGap hz
@@ -2601,7 +2601,7 @@ theorem hasDerivAt_L_of_lt {x : ℝ} (hx : x ∈ Ioo 0 ell) :
 theorem hasDerivAt_LDeriv_of_lt {x : ℝ} (hx : x ∈ Ioo 0 ell) :
     HasDerivAt LDeriv (rSecondDeriv (ell - x)) x := by
   have hs : ell - x ∈ Ioo 0 ell := by constructor <;> linarith [hx.1, hx.2]
-  have h := ((hasDerivAt_rDeriv hs).comp x ((hasDerivAt_id x).const_sub ell)).const_sub 2
+  have h := ((zz0u hs).comp x ((hasDerivAt_id x).const_sub ell)).const_sub 2
   have he : LDeriv =ᶠ[𝓝 x] (fun z => 2 - rDeriv (ell - z)) := by
     filter_upwards [Ioo_mem_nhds hx.1 hx.2] with z hz
     exact if_pos hz
@@ -2611,7 +2611,7 @@ theorem hasDerivAt_LDeriv_of_lt {x : ℝ} (hx : x ∈ Ioo 0 ell) :
 theorem rDeriv_ge_two {s : ℝ} (hs : 0 ≤ s) (hsell : s < ell) : 2 ≤ rDeriv s := by
   rcases hs.eq_or_lt with rfl | hs
   · simp
-  · have hu := psiInv_mem_Ioo ⟨hs, hsell⟩
+  · have hu := zz1m ⟨hs, hsell⟩
     have hq : 0 < 1 - (psiInv s) ^ 2 := by
       nlinarith [mul_pos (sub_pos.mpr hu.2) (show 0 < 1 + psiInv s by linarith [hu.1])]
     have ht := Real.artanh_pos hu
@@ -2622,7 +2622,7 @@ theorem rDeriv_ge_two {s : ℝ} (hs : 0 ≤ s) (hsell : s < ell) : 2 ≤ rDeriv 
     linarith
 
 theorem rSecondDeriv_pos {s : ℝ} (hs : s ∈ Ioo 0 ell) : 0 < rSecondDeriv s := by
-  have hu := psiInv_mem_Ioo hs
+  have hu := zz1m hs
   have hq : 0 < 1 - (psiInv s) ^ 2 := by
     nlinarith [mul_pos (sub_pos.mpr hu.2) (show 0 < 1 + psiInv s by linarith [hu.1])]
   have ht := Real.artanh_pos hu
@@ -2638,7 +2638,7 @@ theorem convexOn_r : ConvexOn ℝ (Ico 0 ell) r := by
   · intro s hs
     exact (hasDerivAt_r (by simpa using hs)).hasDerivWithinAt
   · intro s hs
-    exact (hasDerivAt_rDeriv (by simpa using hs)).hasDerivWithinAt
+    exact (zz0u (by simpa using hs)).hasDerivWithinAt
   · intro s hs
     exact (rSecondDeriv_pos (by simpa using hs)).le
 
@@ -2647,10 +2647,10 @@ theorem convexOn_rGap : ConvexOn ℝ (Ico 0 ell) rGap := by
     (f' := fun s => rDeriv s - 2) (f'' := rSecondDeriv)
     (convex_Ico 0 ell) continuousOn_rGap ?_ ?_ ?_
   · intro s hs
-    exact (hasDerivAt_rGap (by simpa using hs)).hasDerivWithinAt
+    exact (zz2g (by simpa using hs)).hasDerivWithinAt
   · intro s hs
     simpa only [sub_zero] using
-      ((hasDerivAt_rDeriv (by simpa using hs)).sub_const 2).hasDerivWithinAt
+      ((zz0u (by simpa using hs)).sub_const 2).hasDerivWithinAt
   · intro s hs
     exact (rSecondDeriv_pos (by simpa using hs)).le
 
@@ -2658,7 +2658,7 @@ theorem monotoneOn_rGap : MonotoneOn rGap (Ico 0 ell) := by
   refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun s => rDeriv s - 2)
     (convex_Ico 0 ell) continuousOn_rGap ?_ ?_
   · intro s hs
-    exact (hasDerivAt_rGap (by simpa using hs)).hasDerivWithinAt
+    exact (zz2g (by simpa using hs)).hasDerivWithinAt
   · intro s hs
     have hs' : s ∈ Ioo 0 ell := by simpa using hs
     exact sub_nonneg.mpr (rDeriv_ge_two hs'.1.le hs'.2)
@@ -2670,9 +2670,9 @@ theorem monotoneOn_rDeriv : MonotoneOn rDeriv (Ico 0 ell) := by
   have hm : MonotoneOn rDeriv (Ioo 0 ell) := by
     refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := rSecondDeriv)
       (convex_Ioo 0 ell) ?_ ?_ ?_
-    · exact fun s hs => (hasDerivAt_rDeriv hs).continuousAt.continuousWithinAt
+    · exact fun s hs => (zz0u hs).continuousAt.continuousWithinAt
     · intro s hs
-      exact (hasDerivAt_rDeriv (by simpa using hs)).hasDerivWithinAt
+      exact (zz0u (by simpa using hs)).hasDerivWithinAt
     · intro s hs
       exact (rSecondDeriv_pos (by simpa using hs)).le
   intro s hs t ht hst
@@ -2686,7 +2686,7 @@ theorem tendsto_psiInv_zero_right : Tendsto psiInv (𝓝[>] 0) (𝓝[>] 0) := by
       continuousOn_psiInv 0 ⟨le_rfl, ell_pos.le⟩
   refine tendsto_nhdsWithin_iff.mpr ⟨hc.mono_left (nhdsWithin_mono _ Ioi_subset_Ici_self), ?_⟩
   filter_upwards [Ioo_mem_nhdsGT ell_pos] with s hs
-  exact (psiInv_mem_Ioo hs).1
+  exact (zz1m hs).1
 
 theorem tendsto_rDeriv_zero_right : Tendsto rDeriv (𝓝[>] 0) (𝓝 2) := by
   apply (tendsto_entropy_inverse_derivative_zero_right.comp tendsto_psiInv_zero_right).congr'
@@ -2703,7 +2703,7 @@ theorem continuousOn_rDeriv : ContinuousOn rDeriv (Ico 0 ell) := by
     rcases hs.1.eq_or_lt with h | h
     · exact Or.inl h.symm
     · exact Or.inr h
-  · exact (hasDerivAt_rDeriv ⟨hs0, hs.2⟩).continuousAt.continuousWithinAt
+  · exact (zz0u ⟨hs0, hs.2⟩).continuousAt.continuousWithinAt
 
 theorem tendsto_r_div_zero_right :
     Tendsto (fun s : ℝ => r s / s) (𝓝[>] 0) (𝓝 2) := by
@@ -2770,7 +2770,7 @@ theorem artanh_le_cubic_tail {u : ℝ} (hu : u ∈ Set.Ico 0 1) :
 
 theorem cubic_le_artanh {u : ℝ} (hu : u ∈ Set.Ico 0 1) :
     u + u ^ 3 / 3 ≤ Real.artanh u := by
-  have h := sum_range_artanh_le hu.1 hu.2 2
+  have h := zz1o hu.1 hu.2 2
   norm_num [Finset.sum_range_succ] at h
   exact h
 
@@ -2797,8 +2797,8 @@ def psiSeries (v : ℝ) : ℝ := ∑' k : ℕ, psiCoeff k * v ^ (2 * (k + 1))
 theorem norm_psiSeries_term_le {v : ℝ} (hv : |v| ≤ 1) (k : ℕ) :
     ‖psiCoeff k * v ^ (2 * (k + 1))‖ ≤ psiCoeff k := by
   rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs,
-    abs_of_nonneg (psiCoeff_nonneg k)]
-  exact mul_le_of_le_one_right (psiCoeff_nonneg k)
+    abs_of_nonneg (zz0x k)]
+  exact mul_le_of_le_one_right (zz0x k)
     (pow_le_one₀ (abs_nonneg v) hv)
 
 theorem summable_psi_closed {v : ℝ} (hv : |v| ≤ 1) :
@@ -2832,7 +2832,7 @@ theorem hasSum_psiCoeff : HasSum psiCoeff ell := by
 
 theorem half_sq_le_psi {v : ℝ} (hv : |v| ≤ 1) : v ^ 2 / 2 ≤ psi v := by
   have h := (summable_psi_closed hv).sum_le_tsum {0} (fun k hk =>
-    mul_nonneg (psiCoeff_nonneg k) (Even.pow_nonneg (even_two_mul (k + 1)) v))
+    mul_nonneg (zz0x k) (Even.pow_nonneg (even_two_mul (k + 1)) v))
   rw [(hasSum_psi_closed hv).tsum_eq] at h
   simpa [psiCoeff_zero, div_eq_mul_inv, mul_comm] using h
 
@@ -2842,11 +2842,11 @@ theorem psi_le_ell_mul_sq {v : ℝ} (hv : |v| ≤ 1) : psi v ≤ ell * v ^ 2 := 
     nlinarith [mul_nonneg (sub_nonneg.mpr h.2) (show 0 ≤ 1 + v by linarith [h.1])]
   apply hasSum_le _ (hasSum_psi_closed hv) (hasSum_psiCoeff.mul_right (v ^ 2))
   intro k
-  apply mul_le_mul_of_nonneg_left _ (psiCoeff_nonneg k)
+  apply mul_le_mul_of_nonneg_left _ (zz0x k)
   rw [show 2 * (k + 1) = 2 * k + 2 by omega, pow_add, pow_mul]
   exact mul_le_of_le_one_left (sq_nonneg v) (pow_le_one₀ (sq_nonneg v) hsq)
 
-theorem ell_mul_one_sub_sq_le_entropy {v : ℝ} (hv : |v| ≤ 1) :
+theorem zz2p {v : ℝ} (hv : |v| ≤ 1) :
     ell * (1 - v ^ 2) ≤ entropy v := by
   have h := psi_le_ell_mul_sq hv
   unfold entropy
@@ -2915,7 +2915,7 @@ theorem hasSum_curvatureNumerator {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
 
 theorem curvatureT_lower {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
     u * curvatureT (u ^ 2) ≤ Real.artanh u := by
-  have h := sum_range_artanh_le hu0.le hu1 6
+  have h := zz1o hu0.le hu1 6
   convert! h using 1
   norm_num [curvatureT, Finset.sum_range_succ]
   ring
@@ -2977,7 +2977,7 @@ theorem medium_curvature_bound {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1)
       (curvatureN (u ^ 2) / (1 - u ^ 2)) * u ^ 3 :=
     (div_le_iff₀ (pow_pos hu0 3)).mp hN
   have hu_atanh : u ≤ Real.artanh u := by
-    simpa using sum_range_artanh_le hu0.le hu1 1
+    simpa using zz1o hu0.le hu1 1
   have hnum0 : 0 ≤ (1 + u ^ 2) * Real.artanh u - u := by
     nlinarith [mul_nonneg hz0 ht.le]
   have hsq : entropy u ^ 2 ≤ curvatureP (u ^ 2) ^ 2 :=
@@ -3049,7 +3049,7 @@ theorem large_artanh_gt_eleven_tenths {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1)
   have hnum : (11 / 10 : ℝ) < ∑ k ∈ Finset.range 5,
       (81 / 100 : ℝ) ^ (2 * k + 1) / (2 * (k : ℝ) + 1) := by
     norm_num [Finset.sum_range_succ]
-  exact hnum.trans_le (hpoly.trans (sum_range_artanh_le hu0 hu1 5))
+  exact hnum.trans_le (hpoly.trans (zz1o hu0 hu1 5))
 
 theorem entropy_eq_large_parameter_form {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1) :
     entropy u = (1 - u) * Real.artanh u + Real.log (1 + (1 - u) / (1 + u)) := by
@@ -3058,7 +3058,7 @@ theorem entropy_eq_large_parameter_form {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1) 
     field_simp
     ring
   rw [heq, Real.log_div (by norm_num : (2 : ℝ) ≠ 0) hp.ne',
-    artanh_eq_log_sub ⟨by linarith, hu1⟩]
+    zz15 ⟨by linarith, hu1⟩]
   unfold entropy psi ell
   ring
 
@@ -3263,7 +3263,7 @@ theorem rSecondDeriv_le_inv_ell {s : ℝ} (hs0 : 0 ≤ s) (hs : s ≤ s0) :
     exact (show (4 / 3 : ℝ) < 10 / 7 by norm_num).trans ten_sevenths_lt_inv_ell |>.le
   · have hsp : 0 < s := lt_of_le_of_ne hs0 (Ne.symm hs_zero)
     have hsell : s < ell := hs.trans_lt s0_lt_ell
-    have hu := psiInv_mem_Ioo ⟨hsp, hsell⟩
+    have hu := zz1m ⟨hsp, hsell⟩
     have hu5 : psiInv s ≤ 1 / 5 := by
       apply (strictMonoOn_psi.le_iff_le ⟨hu.1.le, hu.2.le⟩ (by norm_num)).mp
       rw [psi_psiInv hs0 hsell]
@@ -3280,7 +3280,7 @@ theorem entropy_curvature_bound {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
 
 theorem inverseEntropy_curvature_bound {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) ell) :
     (ell - s) ^ 2 * rSecondDeriv s ≤ 2 / 3 := by
-  have hu := psiInv_mem_Ioo hs
+  have hu := zz1m hs
   have h := entropy_curvature_bound hu.1 hu.2
   rw [rSecondDeriv, if_neg (not_le.mpr hs.1)]
   simpa only [entropy, psi_psiInv hs.1.le hs.2, curvatureModel] using h
@@ -3313,7 +3313,7 @@ namespace LeanBlast.CourtadeKumar
 def LSecondDeriv (x : ℝ) : ℝ :=
   if x < ell then rSecondDeriv (ell - x) else 0
 
-theorem LDeriv_eq_zero_of_ell_le {x : ℝ} (hx : ell ≤ x) : LDeriv x = 0 := by
+theorem zz0q {x : ℝ} (hx : ell ≤ x) : LDeriv x = 0 := by
   simp [LDeriv, not_lt.mpr hx]
 
 theorem LSecondDeriv_eq_zero_of_ell_le {x : ℝ} (hx : ell ≤ x) : LSecondDeriv x = 0 := by
@@ -3342,15 +3342,15 @@ theorem hasDerivAt_L_of_gt {x : ℝ} (hx : ell < x) :
     HasDerivAt L (LDeriv x) x := by
   have he : L =ᶠ[𝓝 x] (fun _ => 0) := by
     filter_upwards [Ioi_mem_nhds hx] with y hy
-    exact L_eq_zero_of_ell_le (le_of_lt hy)
-  rw [LDeriv_eq_zero_of_ell_le hx.le]
+    exact zz1p (le_of_lt hy)
+  rw [zz0q hx.le]
   exact (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq he
 
 theorem hasDerivAt_LDeriv_of_gt {x : ℝ} (hx : ell < x) :
     HasDerivAt LDeriv 0 x := by
   have he : LDeriv =ᶠ[𝓝 x] (fun _ => 0) := by
     filter_upwards [Ioi_mem_nhds hx] with y hy
-    exact LDeriv_eq_zero_of_ell_le (le_of_lt hy)
+    exact zz0q (le_of_lt hy)
   exact (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq he
 
 theorem hasDerivAt_LDeriv {x : ℝ} (hx : 0 < x) (hne : x ≠ ell) :
@@ -3371,8 +3371,8 @@ theorem hasDerivAt_L_at_ell : HasDerivAt L (LDeriv ell) ell := by
     hleft0.congr (fun _ hx => L_eq_rGap_on_left hx) (by simp [L])
   have hright : HasDerivWithinAt L 0 (Ici ell) ell :=
     (hasDerivAt_const ell (0 : ℝ)).hasDerivWithinAt.congr
-      (fun _ hx => L_eq_zero_of_ell_le hx) (L_eq_zero_of_ell_le le_rfl)
-  simpa only [LDeriv_eq_zero_of_ell_le (le_refl ell)] using
+      (fun _ hx => zz1p hx) (zz1p le_rfl)
+  simpa only [zz0q (le_refl ell)] using
     (hleft.union hright).hasDerivAt L_join_neighborhood
 
 theorem hasDerivAt_L {x : ℝ} (hx : 0 < x) : HasDerivAt L (LDeriv x) x := by
@@ -3394,8 +3394,8 @@ theorem continuousAt_LDeriv_at_ell : ContinuousAt LDeriv ell := by
     (continuousWithinAt_const.sub hcomp).congr
       (fun _ hx => LDeriv_eq_formula_on_left hx) (by simp [LDeriv])
   have hright : ContinuousWithinAt LDeriv (Ici ell) ell :=
-    continuousWithinAt_const.congr (fun _ hx => LDeriv_eq_zero_of_ell_le hx)
-      (LDeriv_eq_zero_of_ell_le le_rfl)
+    continuousWithinAt_const.congr (fun _ hx => zz0q hx)
+      (zz0q le_rfl)
   exact (hleft.union hright).continuousAt L_join_neighborhood
 
 theorem continuousOn_LDeriv : ContinuousOn LDeriv (Ioi 0) := by
@@ -3428,21 +3428,21 @@ theorem L_eq_rGap_max {x : ℝ} (hx : 0 < x) :
     L x = rGap (max (ell - x) 0) := by
   by_cases hxl : x < ell
   · rw [L_eq_rGap ⟨hx, hxl⟩, max_eq_left (sub_nonneg.mpr hxl.le)]
-  · rw [L_eq_zero_of_ell_le (le_of_not_gt hxl),
+  · rw [zz1p (le_of_not_gt hxl),
       max_eq_right (sub_nonpos.mpr (le_of_not_gt hxl)), rGap_zero]
 
-theorem positivePart_ell_sub_mem {x : ℝ} (hx : 0 < x) :
+theorem zz04 {x : ℝ} (hx : 0 < x) :
     max (ell - x) 0 ∈ Ico 0 ell := by
   exact ⟨le_max_right _ _, max_lt (by linarith) ell_pos⟩
 
 theorem L_nonneg {x : ℝ} (hx : 0 < x) : 0 ≤ L x := by
   rw [L_eq_rGap_max hx]
-  exact rGap_nonneg (positivePart_ell_sub_mem hx).1 (positivePart_ell_sub_mem hx).2
+  exact rGap_nonneg (zz04 hx).1 (zz04 hx).2
 
 theorem antitoneOn_L : AntitoneOn L (Ioi 0) := by
   intro x hx y hy hxy
   rw [L_eq_rGap_max hx, L_eq_rGap_max hy]
-  exact monotoneOn_rGap (positivePart_ell_sub_mem hy) (positivePart_ell_sub_mem hx)
+  exact monotoneOn_rGap (zz04 hy) (zz04 hx)
     (max_le_max (sub_le_sub_left hxy ell) le_rfl)
 
 theorem convexOn_L : ConvexOn ℝ (Ioi 0) L := by
@@ -3452,8 +3452,8 @@ theorem convexOn_L : ConvexOn ℝ (Ioi 0) L := by
     simpa only [smul_eq_mul, mem_Ioi] using (convex_Ioi (0 : ℝ)) hx hy ha hb hab
   have hsum : a * max (ell - x) 0 + b * max (ell - y) 0 ∈ Ico 0 ell := by
     simpa only [smul_eq_mul] using
-      (convex_Ico (0 : ℝ) ell) (positivePart_ell_sub_mem hx)
-        (positivePart_ell_sub_mem hy) ha hb hab
+      (convex_Ico (0 : ℝ) ell) (zz04 hx)
+        (zz04 hy) ha hb hab
   have hmax : max (ell - (a * x + b * y)) 0 ≤
       a * max (ell - x) 0 + b * max (ell - y) 0 := by
     apply max_le
@@ -3466,8 +3466,8 @@ theorem convexOn_L : ConvexOn ℝ (Ioi 0) L := by
         (mul_nonneg hb (le_max_right _ _))
   simp only [smul_eq_mul]
   rw [L_eq_rGap_max hz, L_eq_rGap_max hx, L_eq_rGap_max hy]
-  exact (monotoneOn_rGap (positivePart_ell_sub_mem hz) hsum hmax).trans
-    (convexOn_rGap.2 (positivePart_ell_sub_mem hx) (positivePart_ell_sub_mem hy)
+  exact (monotoneOn_rGap (zz04 hz) hsum hmax).trans
+    (convexOn_rGap.2 (zz04 hx) (zz04 hy)
       ha hb hab)
 
 theorem L_tangent_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
@@ -3526,7 +3526,7 @@ private theorem noiseKernel_flip_derivative_term (u : ℝ)
     intro j hj
     have hji := (Finset.mem_erase.mp hj).1
     simp only [flip, LeanBlast.GotsmanLinial.flip, Function.update_of_ne hji]
-  rw [noiseKernel_split_coord u x y i, noiseKernel_split_coord u (flip i x) y i, hrest]
+  rw [zz2h u x y i, zz2h u (flip i x) y i, hrest]
   cases hx : x i <;> cases hy : y i <;>
     simp [flip, LeanBlast.GotsmanLinial.flip, hx] <;> ring
 
@@ -3580,11 +3580,11 @@ theorem noiseFlow_zero (F : Cube n → ℝ) : noiseFlow F 0 = F := by
   funext x
   simp [noiseFlow]
 
-theorem cubeAverage_noiseFlow (F : Cube n → ℝ) (t : ℝ) :
+theorem zz22 (F : Cube n → ℝ) (t : ℝ) :
     cubeAverage (noiseFlow F t) = cubeAverage F :=
-  cubeAverage_noiseOperator _ _
+  zz09 _ _
 
-theorem isInterior_noiseFlow (F : Cube n → ℝ) (hF : IsSignValued F)
+theorem zz0l (F : Cube n → ℝ) (hF : IsSignValued F)
     (hnc : ∃ x y, F x ≠ F y) {t : ℝ} (ht : 0 < t) :
     IsInterior (noiseFlow F t) := by
   apply noiseOperator_isInterior (Real.exp_pos _).le _ hF hnc
@@ -3597,7 +3597,7 @@ theorem isIncreasing_noiseFlow (F : Cube n → ℝ) (hF : IsIncreasing F)
   rw [Real.exp_le_one_iff]
   linarith
 
-theorem hasDerivAt_entropyAverage_noiseFlow_of_isInterior
+theorem zz0i
     (F : Cube n → ℝ) (t : ℝ) (hinterior : IsInterior (noiseFlow F t)) :
     HasDerivAt (fun s : ℝ => entropyAverage (noiseFlow F s))
       (dissipation (noiseFlow F t)) t := by
@@ -3614,32 +3614,32 @@ theorem hasDerivAt_entropyAverage_noiseFlow
     {t : ℝ} (ht : 0 < t) :
     HasDerivAt (fun s : ℝ => entropyAverage (noiseFlow F s))
       (dissipation (noiseFlow F t)) t :=
-  hasDerivAt_entropyAverage_noiseFlow_of_isInterior F t (isInterior_noiseFlow F hF hnc ht)
+  zz0i F t (zz0l F hF hnc ht)
 
-theorem hasDerivAt_informationDeficit_noiseFlow_of_isInterior
+theorem zz1c
     (F : Cube n → ℝ) (t : ℝ) (hinterior : IsInterior (noiseFlow F t)) :
     HasDerivAt (fun s : ℝ => informationDeficit (noiseFlow F s))
       (-dissipation (noiseFlow F t)) t := by
-  simpa only [informationDeficit, cubeAverage_noiseFlow] using
-    (hasDerivAt_entropyAverage_noiseFlow_of_isInterior F t hinterior).const_sub
+  simpa only [informationDeficit, zz22] using
+    (zz0i F t hinterior).const_sub
       (entropy (cubeAverage F))
 
-theorem hasDerivAt_informationDeficit_noiseFlow
+theorem zz13
     (F : Cube n → ℝ) (hF : IsSignValued F) (hnc : ∃ x y, F x ≠ F y)
     {t : ℝ} (ht : 0 < t) :
     HasDerivAt (fun s : ℝ => informationDeficit (noiseFlow F s))
       (-dissipation (noiseFlow F t)) t :=
-  hasDerivAt_informationDeficit_noiseFlow_of_isInterior F t (isInterior_noiseFlow F hF hnc ht)
+  zz1c F t (zz0l F hF hnc ht)
 
-theorem continuous_entropyAverage_noiseFlow (F : Cube n → ℝ) :
+theorem zz1j (F : Cube n → ℝ) :
     Continuous (fun t : ℝ => entropyAverage (noiseFlow F t)) := by
   apply Continuous.div_const
   exact continuous_finsetSum _ fun x _ => continuous_entropy.comp (continuous_noiseFlow F x)
 
 theorem continuous_informationDeficit_noiseFlow (F : Cube n → ℝ) :
     Continuous (fun t : ℝ => informationDeficit (noiseFlow F t)) := by
-  simp only [informationDeficit, cubeAverage_noiseFlow]
-  exact continuous_const.sub (continuous_entropyAverage_noiseFlow F)
+  simp only [informationDeficit, zz22]
+  exact continuous_const.sub (zz1j F)
 
 theorem entropyAverage_eq_zero_of_signValued (F : Cube n → ℝ) (hF : IsSignValued F) :
     entropyAverage F = 0 := by
@@ -3652,9 +3652,9 @@ theorem tendsto_entropyAverage_noiseFlow_zero
     (F : Cube n → ℝ) (hF : IsSignValued F) :
     Tendsto (fun t : ℝ => entropyAverage (noiseFlow F t)) (𝓝 0) (𝓝 0) := by
   simpa only [noiseFlow_zero, entropyAverage_eq_zero_of_signValued F hF] using
-    (continuous_entropyAverage_noiseFlow F).continuousAt.tendsto (x := 0)
+    (zz1j F).continuousAt.tendsto (x := 0)
 
-theorem tendsto_entropyAverage_noiseFlow_zero_right
+theorem zz2d
     (F : Cube n → ℝ) (hF : IsSignValued F) :
     Tendsto (fun t : ℝ => entropyAverage (noiseFlow F t)) (𝓝[>] 0) (𝓝 0) :=
   (tendsto_entropyAverage_noiseFlow_zero F hF).mono_left nhdsWithin_le_nhds
@@ -3662,9 +3662,9 @@ theorem tendsto_entropyAverage_noiseFlow_zero_right
 theorem entropyAverage_noiseFlow_pos
     (F : Cube n → ℝ) (hF : IsSignValued F) (hnc : ∃ x y, F x ≠ F y)
     {t : ℝ} (ht : 0 < t) : 0 < entropyAverage (noiseFlow F t) := by
-  apply div_pos _ (cube_denominator_pos n)
+  apply div_pos _ (zz0a n)
   exact Finset.sum_pos
-    (fun x _ => entropy_pos (isInterior_noiseFlow F hF hnc ht x)) Finset.univ_nonempty
+    (fun x _ => entropy_pos (zz0l F hF hnc ht x)) Finset.univ_nonempty
 
 end LeanBlast.CourtadeKumar
 
@@ -3700,11 +3700,11 @@ theorem sum_cube_split (g : Cube (n + 1) → ℝ) :
   rw [← (cubeSplitEquiv n).sum_comp g, Fintype.sum_prod_type, Fintype.sum_bool]
   rfl
 
-theorem cubeAverage_split (g : Cube (n + 1) → ℝ) :
+theorem zz1l (g : Cube (n + 1) → ℝ) :
     cubeAverage g = (cubeAverage (restrict g true) + cubeAverage (restrict g false)) / 2 := by
   unfold cubeAverage
   rw [sum_cube_split, pow_succ]
-  have hN : (2 : ℝ) ^ n ≠ 0 := ne_of_gt (cube_denominator_pos n)
+  have hN : (2 : ℝ) ^ n ≠ 0 := ne_of_gt (zz0a n)
   field_simp
 
 theorem cubeAverage_div (g : Cube n → ℝ) (c : ℝ) :
@@ -3715,79 +3715,79 @@ theorem cubeAverage_div (g : Cube n → ℝ) (c : ℝ) :
 
 theorem cubeAverage_half_sum (g h : Cube n → ℝ) :
     cubeAverage (fun x => (g x + h x) / 2) = (cubeAverage g + cubeAverage h) / 2 := by
-  rw [cubeAverage_div, cubeAverage_add]
+  rw [cubeAverage_div, zz1t]
 
 theorem cubeAverage_split_pair (g : Cube (n + 1) → ℝ) :
     cubeAverage g = cubeAverage (fun x => (restrict g true x + restrict g false x) / 2) := by
-  rw [cubeAverage_half_sum, cubeAverage_split]
+  rw [cubeAverage_half_sum, zz1l]
 
-@[simp] theorem pairMean_add_halfDifference (g : Cube (n + 1) → ℝ) (x : Cube n) :
+@[simp] theorem zz0g (g : Cube (n + 1) → ℝ) (x : Cube n) :
     pairMean g x + pairHalfDifference g x = restrict g true x := by
   unfold pairMean pairHalfDifference
   ring
 
-@[simp] theorem pairMean_sub_halfDifference (g : Cube (n + 1) → ℝ) (x : Cube n) :
+@[simp] theorem zz0f (g : Cube (n + 1) → ℝ) (x : Cube n) :
     pairMean g x - pairHalfDifference g x = restrict g false x := by
   unfold pairMean pairHalfDifference
   ring
 
-@[simp] theorem cubeAverage_pairMean (g : Cube (n + 1) → ℝ) :
+@[simp] theorem zz0w (g : Cube (n + 1) → ℝ) :
     cubeAverage (pairMean g) = cubeAverage g := by
   exact (cubeAverage_split_pair g).symm
 
-theorem cubeAverage_pairHalfDifference (g : Cube (n + 1) → ℝ) :
+theorem zz17 (g : Cube (n + 1) → ℝ) :
     cubeAverage (pairHalfDifference g) =
       (cubeAverage (restrict g true) - cubeAverage (restrict g false)) / 2 := by
   unfold pairHalfDifference
-  rw [cubeAverage_div, cubeAverage_sub]
+  rw [cubeAverage_div, zz0j]
 
 theorem cubeAverage_pairMean_add_halfDifference (g : Cube (n + 1) → ℝ) :
     cubeAverage (pairMean g) + cubeAverage (pairHalfDifference g) =
       cubeAverage (restrict g true) := by
-  rw [cubeAverage_pairMean, cubeAverage_split, cubeAverage_pairHalfDifference]
+  rw [zz0w, zz1l, zz17]
   ring
 
 theorem cubeAverage_pairMean_sub_halfDifference (g : Cube (n + 1) → ℝ) :
     cubeAverage (pairMean g) - cubeAverage (pairHalfDifference g) =
       cubeAverage (restrict g false) := by
-  rw [cubeAverage_pairMean, cubeAverage_split, cubeAverage_pairHalfDifference]
+  rw [zz0w, zz1l, zz17]
   ring
 
-theorem entropyAverage_split (g : Cube (n + 1) → ℝ) :
+theorem zz29 (g : Cube (n + 1) → ℝ) :
     entropyAverage g = (entropyAverage (restrict g true) + entropyAverage (restrict g false)) / 2 := by
-  exact cubeAverage_split (fun x => entropy (g x))
+  exact zz1l (fun x => entropy (g x))
 
 theorem cubeAverage_pairEntropyGap (g : Cube (n + 1) → ℝ) :
     cubeAverage (fun x => pairEntropyGap (pairMean g x) (pairHalfDifference g x)) =
       entropyAverage (pairMean g) - entropyAverage g := by
-  simp only [pairEntropyGap, pairMean_add_halfDifference, pairMean_sub_halfDifference]
-  rw [cubeAverage_sub, cubeAverage_div, cubeAverage_add]
+  simp only [pairEntropyGap, zz0g, zz0f]
+  rw [zz0j, cubeAverage_div, zz1t]
   change entropyAverage (pairMean g) -
     (entropyAverage (restrict g true) + entropyAverage (restrict g false)) / 2 = _
-  rw [← entropyAverage_split]
+  rw [← zz29]
 
 theorem informationDeficit_split (g : Cube (n + 1) → ℝ) :
     (informationDeficit (restrict g true) + informationDeficit (restrict g false)) / 2 =
       informationDeficit g - pairEntropyGap (cubeAverage (pairMean g))
         (cubeAverage (pairHalfDifference g)) := by
   rw [pairEntropyGap, cubeAverage_pairMean_add_halfDifference,
-    cubeAverage_pairMean_sub_halfDifference, cubeAverage_pairMean]
+    cubeAverage_pairMean_sub_halfDifference, zz0w]
   simp only [informationDeficit]
-  rw [entropyAverage_split]
+  rw [zz29]
   ring
 
 theorem informationDeficit_eq_pairMean_add (g : Cube (n + 1) → ℝ) :
     informationDeficit g = informationDeficit (pairMean g) +
       cubeAverage (fun x => pairEntropyGap (pairMean g x) (pairHalfDifference g x)) := by
   rw [cubeAverage_pairEntropyGap]
-  simp only [informationDeficit, cubeAverage_pairMean]
+  simp only [informationDeficit, zz0w]
   ring
 
 theorem meanVariance_split (g : Cube (n + 1) → ℝ) :
     (meanVariance (restrict g true) + meanVariance (restrict g false)) / 2 =
       meanVariance g - (cubeAverage (pairHalfDifference g)) ^ 2 := by
   simp only [meanVariance]
-  rw [cubeAverage_split, cubeAverage_pairHalfDifference]
+  rw [zz1l, zz17]
   ring
 
 theorem flip_zero_cases (b : Bool) (x : Cube n) :
@@ -3815,7 +3815,7 @@ theorem cubeAverage_first_coordinate_energy (g : Cube (n + 1) → ℝ) :
   congr 1
   funext x
   simp only [restrict, cubeDerivative, flip_zero_cases, Bool.not_true, Bool.not_false]
-  rw [pairDissipation, pairMean_add_halfDifference, pairMean_sub_halfDifference]
+  rw [pairDissipation, zz0g, zz0f]
   dsimp only [pairHalfDifference, restrict]
   ring
 
@@ -3828,7 +3828,7 @@ theorem cubeAverage_succ_coordinate_energy (g : Cube (n + 1) → ℝ) (i : Fin n
         (fun x => Real.artanh (restrict g b x) * cubeDerivative i (restrict g b) x) := by
     funext x
     simp only [restrict, cubeDerivative, flip_succ_cases]
-  rw [cubeAverage_split, hr true, hr false]
+  rw [zz1l, hr true, hr false]
 
 theorem dissipation_split (g : Cube (n + 1) → ℝ) :
     dissipation g = (dissipation (restrict g true) + dissipation (restrict g false)) / 2 +
@@ -3857,8 +3857,8 @@ theorem IsInterior.pairDomain {g : Cube (n + 1) → ℝ} (hg : IsInterior g) :
   intro x
   have h1 := hg.restrict true x
   have h0 := hg.restrict false x
-  have hsum := pairMean_add_halfDifference g x
-  have hsub := pairMean_sub_halfDifference g x
+  have hsum := zz0g g x
+  have hsub := zz0f g x
   rcases le_total 0 (LeanBlast.CourtadeKumar.pairMean g x) with ha | ha <;>
     rcases le_total 0 (pairHalfDifference g x) with hb | hb
   · rw [abs_of_nonneg ha, abs_of_nonneg hb]
@@ -3874,7 +3874,7 @@ def cubeVariance (g : Cube n → ℝ) : ℝ :=
   cubeAverage (fun x => (g x - cubeAverage g) ^ 2)
 
 theorem cubeVariance_nonneg (g : Cube n → ℝ) : 0 ≤ cubeVariance g :=
-  cubeAverage_nonneg fun _ => sq_nonneg _
+  zz23 fun _ => sq_nonneg _
 
 theorem cubeVariance_eq (g : Cube n → ℝ) :
     cubeVariance g = cubeAverage (fun x => (g x) ^ 2) - (cubeAverage g) ^ 2 := by
@@ -3883,12 +3883,12 @@ theorem cubeVariance_eq (g : Cube n → ℝ) :
       (fun x => (g x) ^ 2 - (2 * cubeAverage g) * g x + (cubeAverage g) ^ 2) := by
     funext x
     ring
-  rw [heq, cubeAverage_add, cubeAverage_sub, cubeAverage_smul, cubeAverage_const]
+  rw [heq, zz1t, zz0j, zz2v, zz02]
   ring
 
-theorem average_one_sub_sq_eq_meanVariance_sub_variance (g : Cube n → ℝ) :
+theorem zz0k (g : Cube n → ℝ) :
     cubeAverage (fun x => 1 - (g x) ^ 2) = meanVariance g - cubeVariance g := by
-  rw [cubeAverage_sub, cubeAverage_const, cubeVariance_eq]
+  rw [zz0j, zz02, cubeVariance_eq]
   unfold meanVariance
   ring
 
@@ -3898,7 +3898,7 @@ theorem cubeAverage_dim_zero (g : Cube 0 → ℝ) :
     funext x
     congr 1
     exact Subsingleton.elim _ _
-  rw [heq, cubeAverage_const]
+  rw [heq, zz02]
 
 @[simp] theorem informationDeficit_dim_zero (g : Cube 0 → ℝ) : informationDeficit g = 0 := by
   simp only [informationDeficit, entropyAverage, cubeAverage_dim_zero]
@@ -3980,10 +3980,10 @@ theorem hasDerivAt_K_pos {s : ℝ} (hs : 0 < s) : HasDerivAt K (KDeriv s) s := b
       exact K_eq_rGap ht.1 ht.2.le
     have hKd : KDeriv s = rDeriv s - 2 := by simp [KDeriv, not_le.mpr hs, hsc.le]
     rw [hKd]
-    exact (hasDerivAt_rGap ⟨hs, hsc.trans s0_lt_ell⟩).congr_of_eventuallyEq he
+    exact (zz2g ⟨hs, hsc.trans s0_lt_ell⟩).congr_of_eventuallyEq he
   · have hsc' : s0 ≤ s := le_of_not_gt hsc
     rcases hsc'.eq_or_lt with rfl | hsc'
-    · have hjoin := hasDerivAt_tangent_extension rGap (hasDerivAt_rGap ⟨s0_pos, s0_lt_ell⟩)
+    · have hjoin := hasDerivAt_tangent_extension rGap (zz2g ⟨s0_pos, s0_lt_ell⟩)
       have he : K =ᶠ[𝓝 s0]
           (fun t => if t ≤ s0 then rGap t else rGap s0 + (rDeriv s0 - 2) * (t - s0)) := by
         filter_upwards [Ioi_mem_nhds s0_pos] with t ht
@@ -4006,7 +4006,7 @@ theorem hasDerivAt_K_pos {s : ℝ} (hs : 0 < s) : HasDerivAt K (KDeriv s) s := b
       rw [hKd]
       exact hline.congr_of_eventuallyEq he
 
-theorem hasDerivAt_K_zero_of_right_derivative
+theorem zz1b
     (hzero : HasDerivWithinAt rGap 0 (Ici 0) 0) : HasDerivAt K 0 0 := by
   have hleft : HasDerivWithinAt K 0 (Iic 0) 0 := by
     apply (hasDerivAt_const (0 : ℝ) (0 : ℝ)).hasDerivWithinAt.congr
@@ -4044,18 +4044,18 @@ theorem KDeriv_lipschitz_of_rDeriv {C : ℝ} (hC : 0 ≤ C)
   exact (hbound _ hx _ hy).trans
     (mul_le_mul_of_nonneg_left (clamp_nonexpansive s0 x y) hC)
 
-theorem rDeriv_increment_le_of_continuous
+theorem zz1x
     (hcont : ContinuousOn rDeriv (Icc 0 s0))
     {x y : ℝ} (hx : x ∈ Icc 0 s0) (hy : y ∈ Icc 0 s0) (hxy : x ≤ y) :
     rDeriv y - rDeriv x ≤ (1 / ell) * (y - x) := by
   have hdiff : DifferentiableOn ℝ rDeriv (interior (Icc 0 s0)) := by
     intro s hs
     have hsi : s ∈ Ioo 0 s0 := by simpa only [interior_Icc] using hs
-    exact (hasDerivAt_rDeriv ⟨hsi.1, hsi.2.trans s0_lt_ell⟩).differentiableAt.differentiableWithinAt
+    exact (zz0u ⟨hsi.1, hsi.2.trans s0_lt_ell⟩).differentiableAt.differentiableWithinAt
   have hbound : ∀ s ∈ interior (Icc 0 s0), deriv rDeriv s ≤ 1 / ell := by
     intro s hs
     have hsi : s ∈ Ioo 0 s0 := by simpa only [interior_Icc] using hs
-    rw [(hasDerivAt_rDeriv ⟨hsi.1, hsi.2.trans s0_lt_ell⟩).deriv]
+    rw [(zz0u ⟨hsi.1, hsi.2.trans s0_lt_ell⟩).deriv]
     exact rSecondDeriv_le_inv_ell hsi.1.le hsi.2.le
   exact (convex_Icc (0 : ℝ) s0).image_sub_le_mul_sub_of_deriv_le
     hcont hdiff hbound x hx y hy hxy
@@ -4070,11 +4070,11 @@ theorem rDeriv_lipschitz_of_continuous_monotone
       |rDeriv x - rDeriv y| = rDeriv y - rDeriv x := by
         rw [abs_of_nonpos (sub_nonpos.mpr (hmono hx hy hxy))]
         ring
-      _ ≤ (1 / ell) * (y - x) := rDeriv_increment_le_of_continuous hcont hx hy hxy
+      _ ≤ (1 / ell) * (y - x) := zz1x hcont hx hy hxy
       _ = (1 / ell) * |x - y| := by rw [abs_of_nonpos (sub_nonpos.mpr hxy)]; ring
   · rw [abs_of_nonneg (sub_nonneg.mpr (hmono hy hx hyx)),
       abs_of_nonneg (sub_nonneg.mpr hyx)]
-    exact rDeriv_increment_le_of_continuous hcont hy hx hyx
+    exact zz1x hcont hy hx hyx
 
 theorem K_le_rGap_of_convex (hconvex : ConvexOn ℝ (Ico 0 ell) rGap)
     {s : ℝ} (hs : 0 ≤ s) (hsell : s < ell) : K s ≤ rGap s := by
@@ -4083,7 +4083,7 @@ theorem K_le_rGap_of_convex (hconvex : ConvexOn ℝ (Ico 0 ell) rGap)
   · have hsc' : s0 < s := lt_of_not_ge hsc
     rw [K_eq_tangent (s0_pos.trans hsc') hsc'.le]
     have hslope := hconvex.le_slope_of_hasDerivAt ⟨s0_pos.le, s0_lt_ell⟩
-      ⟨hs, hsell⟩ hsc' (hasDerivAt_rGap ⟨s0_pos, s0_lt_ell⟩)
+      ⟨hs, hsell⟩ hsc' (zz2g ⟨s0_pos, s0_lt_ell⟩)
     rw [slope_def_field] at hslope
     have hmul := (le_div_iff₀ (sub_pos.mpr hsc')).mp hslope
     linarith
@@ -4108,7 +4108,7 @@ theorem convexOn_K_of_shape
   have hd : ∀ s ∈ Ici (0 : ℝ), HasDerivAt K (KDeriv s) s := by
     intro s hs
     rcases (show 0 ≤ s from hs).eq_or_lt with rfl | hs
-    · simpa only [KDeriv_zero] using hasDerivAt_K_zero_of_right_derivative hzero
+    · simpa only [KDeriv_zero] using zz1b hzero
     · exact hasDerivAt_K_pos hs
   have hc : ContinuousOn K (Ici 0) := fun s hs => (hd s hs).continuousAt.continuousWithinAt
   have hdiff : DifferentiableOn ℝ K (interior (Ici 0)) := by
@@ -4123,7 +4123,7 @@ theorem convexOn_K_of_shape
 theorem hasDerivAt_K {s : ℝ} (hs : 0 ≤ s) : HasDerivAt K (KDeriv s) s := by
   rcases hs.eq_or_lt with rfl | hs
   · simpa only [KDeriv_zero] using
-      hasDerivAt_K_zero_of_right_derivative hasDerivWithinAt_rGap_zero
+      zz1b hasDerivWithinAt_rGap_zero
   · exact hasDerivAt_K_pos hs
 
 theorem continuousOn_K : ContinuousOn K (Ici 0) :=
@@ -4173,18 +4173,18 @@ theorem pair_add_mem_Ioo (a b : ℝ) (h : |a| + |b| < 1) : a + b ∈ Set.Ioo (-1
 theorem pair_sub_mem_Ioo (a b : ℝ) (h : |a| + |b| < 1) : a - b ∈ Set.Ioo (-1) 1 := by
   exact abs_lt.mp (lt_of_le_of_lt (abs_sub a b) h)
 
-theorem pair_denom_add_pos (a b : ℝ) (h : |a| + |b| < 1) : 0 < 1 + a := by
+theorem zz01 (a b : ℝ) (h : |a| + |b| < 1) : 0 < 1 + a := by
   have ha := (pair_mean_mem_Ioo a b h).1
   linarith
 
-theorem pair_denom_sub_pos (a b : ℝ) (h : |a| + |b| < 1) : 0 < 1 - a := by
+theorem zz00 (a b : ℝ) (h : |a| + |b| < 1) : 0 < 1 - a := by
   have ha := (pair_mean_mem_Ioo a b h).2
   linarith
 
-theorem pair_abs_lt_denom_add (a b : ℝ) (h : |a| + |b| < 1) : |b| < 1 + a := by
+theorem zz0t (a b : ℝ) (h : |a| + |b| < 1) : |b| < 1 + a := by
   linarith [neg_le_abs a]
 
-theorem pair_abs_lt_denom_sub (a b : ℝ) (h : |a| + |b| < 1) : |b| < 1 - a := by
+theorem zz0s (a b : ℝ) (h : |a| + |b| < 1) : |b| < 1 - a := by
   linarith [le_abs_self a]
 
 private theorem div_mem_Ioo (s b : ℝ) (hs : 0 < s) (hb : |b| < s) :
@@ -4196,16 +4196,16 @@ private theorem div_mem_Ioo (s b : ℝ) (hs : 0 < s) (hb : |b| < s) :
   · apply (div_lt_iff₀ hs).2
     linarith
 
-theorem pair_ratio_add_mem_Ioo (a b : ℝ) (h : |a| + |b| < 1) :
+theorem zz0n (a b : ℝ) (h : |a| + |b| < 1) :
     b / (1 + a) ∈ Set.Ioo (-1) 1 :=
-  div_mem_Ioo (1 + a) b (pair_denom_add_pos a b h) (pair_abs_lt_denom_add a b h)
+  div_mem_Ioo (1 + a) b (zz01 a b h) (zz0t a b h)
 
-theorem pair_ratio_sub_mem_Ioo (a b : ℝ) (h : |a| + |b| < 1) :
+theorem zz0m (a b : ℝ) (h : |a| + |b| < 1) :
     b / (1 - a) ∈ Set.Ioo (-1) 1 :=
-  div_mem_Ioo (1 - a) b (pair_denom_sub_pos a b h) (pair_abs_lt_denom_sub a b h)
+  div_mem_Ioo (1 - a) b (zz00 a b h) (zz0s a b h)
 
 theorem pair_variance_pos (a b : ℝ) (h : |a| + |b| < 1) : 0 < 1 - a ^ 2 := by
-  have hp := mul_pos (pair_denom_add_pos a b h) (pair_denom_sub_pos a b h)
+  have hp := mul_pos (zz01 a b h) (zz00 a b h)
   nlinarith
 
 theorem pair_abs_lt_variance (a b : ℝ) (h : |a| + |b| < 1) :
@@ -4217,8 +4217,8 @@ theorem pair_abs_lt_variance (a b : ℝ) (h : |a| + |b| < 1) :
 theorem pair_weighted_sq (a b : ℝ) (h : |a| + |b| < 1) :
     (1 + a) / 2 * (b / (1 + a)) ^ 2 + (1 - a) / 2 * (b / (1 - a)) ^ 2 =
       b ^ 2 / (1 - a ^ 2) := by
-  have hp := ne_of_gt (pair_denom_add_pos a b h)
-  have hm := ne_of_gt (pair_denom_sub_pos a b h)
+  have hp := ne_of_gt (zz01 a b h)
+  have hm := ne_of_gt (zz00 a b h)
   have hv := ne_of_gt (pair_variance_pos a b h)
   field_simp
   ring
@@ -4243,15 +4243,15 @@ private theorem weighted_psi_div (s b : ℝ) (hs : 0 < s) (hb : |b| < s) :
   field_simp
   ring
 
-theorem pairEntropyGap_weighted (a b : ℝ) (h : |a| + |b| < 1) :
+theorem zz07 (a b : ℝ) (h : |a| + |b| < 1) :
     pairEntropyGap a b =
       (1 + a) / 2 * psi (b / (1 + a)) + (1 - a) / 2 * psi (b / (1 - a)) := by
-  rw [weighted_psi_div (1 + a) b (pair_denom_add_pos a b h) (pair_abs_lt_denom_add a b h),
-    weighted_psi_div (1 - a) b (pair_denom_sub_pos a b h) (pair_abs_lt_denom_sub a b h)]
+  rw [weighted_psi_div (1 + a) b (zz01 a b h) (zz0t a b h),
+    weighted_psi_div (1 - a) b (zz00 a b h) (zz0s a b h)]
   unfold pairEntropyGap entropy psi
   ring_nf
 
-private theorem pair_artanh_eq_log_sub (x : ℝ) (hx : x ∈ Set.Ioo (-1) 1) :
+private theorem zz2w (x : ℝ) (hx : x ∈ Set.Ioo (-1) 1) :
     Real.artanh x = (Real.log (1 + x) - Real.log (1 - x)) / 2 := by
   rw [Real.artanh_eq_half_log ⟨le_of_lt hx.1, le_of_lt hx.2⟩,
     Real.log_div (ne_of_gt (by linarith [hx.1])) (ne_of_gt (by linarith [hx.2]))]
@@ -4265,7 +4265,7 @@ private theorem artanh_div (s b : ℝ) (hs : 0 < s) (hb : |b| < s) :
   have hm : s - b ≠ 0 := ne_of_gt (by linarith)
   have hplus : 1 + b / s = (s + b) / s := by field_simp
   have hminus : 1 - b / s = (s - b) / s := by field_simp
-  rw [pair_artanh_eq_log_sub _ (div_mem_Ioo s b hs hb), hplus, hminus,
+  rw [zz2w _ (div_mem_Ioo s b hs hb), hplus, hminus,
     Real.log_div hp hs0, Real.log_div hm hs0]
   ring
 
@@ -4273,12 +4273,12 @@ theorem pairDissipation_weighted (a b : ℝ) (h : |a| + |b| < 1) :
     pairDissipation a b =
       (1 + a) / 2 * (b / (1 + a) * Real.artanh (b / (1 + a))) +
         (1 - a) / 2 * (b / (1 - a) * Real.artanh (b / (1 - a))) := by
-  have hp : 1 + a ≠ 0 := ne_of_gt (pair_denom_add_pos a b h)
-  have hm : 1 - a ≠ 0 := ne_of_gt (pair_denom_sub_pos a b h)
-  rw [pairDissipation, pair_artanh_eq_log_sub _ (pair_add_mem_Ioo a b h),
-    pair_artanh_eq_log_sub _ (pair_sub_mem_Ioo a b h),
-    artanh_div (1 + a) b (pair_denom_add_pos a b h) (pair_abs_lt_denom_add a b h),
-    artanh_div (1 - a) b (pair_denom_sub_pos a b h) (pair_abs_lt_denom_sub a b h)]
+  have hp : 1 + a ≠ 0 := ne_of_gt (zz01 a b h)
+  have hm : 1 - a ≠ 0 := ne_of_gt (zz00 a b h)
+  rw [pairDissipation, zz2w _ (pair_add_mem_Ioo a b h),
+    zz2w _ (pair_sub_mem_Ioo a b h),
+    artanh_div (1 + a) b (zz01 a b h) (zz0t a b h),
+    artanh_div (1 - a) b (zz00 a b h) (zz0s a b h)]
   field_simp
   ring_nf
 
@@ -4295,48 +4295,48 @@ theorem pairDissipation_nonneg (a b : ℝ) (h : |a| + |b| < 1) :
     exact Real.artanh_le_artanh (pair_add_mem_Ioo a b h).1
       (pair_sub_mem_Ioo a b h).2 (by linarith)
 
-theorem pairEntropyGap_nonneg (a b : ℝ) (h : |a| + |b| < 1) :
+theorem zz21 (a b : ℝ) (h : |a| + |b| < 1) :
     0 ≤ pairEntropyGap a b := by
-  rw [pairEntropyGap_weighted a b h]
+  rw [zz07 a b h]
   exact add_nonneg
-    (mul_nonneg (by linarith [pair_denom_add_pos a b h]) (psi_nonneg _))
-    (mul_nonneg (by linarith [pair_denom_sub_pos a b h]) (psi_nonneg _))
+    (mul_nonneg (by linarith [zz01 a b h]) (psi_nonneg _))
+    (mul_nonneg (by linarith [zz00 a b h]) (psi_nonneg _))
 
-theorem pairEntropyGap_div_variance_nonneg (a b : ℝ) (h : |a| + |b| < 1) :
+theorem zz1q (a b : ℝ) (h : |a| + |b| < 1) :
     0 ≤ pairEntropyGap a b / (1 - a ^ 2) :=
-  div_nonneg (pairEntropyGap_nonneg a b h) (le_of_lt (pair_variance_pos a b h))
+  div_nonneg (zz21 a b h) (le_of_lt (pair_variance_pos a b h))
 
 theorem pairEntropyGap_lt_ell (a b : ℝ) (h : |a| + |b| < 1) :
     pairEntropyGap a b < ell := by
-  rw [pairEntropyGap_weighted a b h]
+  rw [zz07 a b h]
   calc
     _ < (1 + a) / 2 * ell + (1 - a) / 2 * ell :=
       add_lt_add
-        (mul_lt_mul_of_pos_left (psi_lt_ell (pair_ratio_add_mem_Ioo a b h))
-          (by linarith [pair_denom_add_pos a b h]))
-        (mul_lt_mul_of_pos_left (psi_lt_ell (pair_ratio_sub_mem_Ioo a b h))
-          (by linarith [pair_denom_sub_pos a b h]))
+        (mul_lt_mul_of_pos_left (psi_lt_ell (zz0n a b h))
+          (by linarith [zz01 a b h]))
+        (mul_lt_mul_of_pos_left (psi_lt_ell (zz0m a b h))
+          (by linarith [zz00 a b h]))
     _ = ell := by ring
 
 theorem pairEntropyGap_le_quadratic (a b : ℝ) (h : |a| + |b| < 1) :
     pairEntropyGap a b ≤ ell * (b ^ 2 / (1 - a ^ 2)) := by
   calc
     _ = (1 + a) / 2 * psi (b / (1 + a)) +
-        (1 - a) / 2 * psi (b / (1 - a)) := pairEntropyGap_weighted a b h
+        (1 - a) / 2 * psi (b / (1 - a)) := zz07 a b h
     _ ≤ (1 + a) / 2 * (ell * (b / (1 + a)) ^ 2) +
         (1 - a) / 2 * (ell * (b / (1 - a)) ^ 2) :=
       add_le_add
         (mul_le_mul_of_nonneg_left
-          (psi_le_ell_mul_sq (le_of_lt (abs_lt.mpr (pair_ratio_add_mem_Ioo a b h))))
-          (by linarith [pair_denom_add_pos a b h]))
+          (psi_le_ell_mul_sq (le_of_lt (abs_lt.mpr (zz0n a b h))))
+          (by linarith [zz01 a b h]))
         (mul_le_mul_of_nonneg_left
-          (psi_le_ell_mul_sq (le_of_lt (abs_lt.mpr (pair_ratio_sub_mem_Ioo a b h))))
-          (by linarith [pair_denom_sub_pos a b h]))
+          (psi_le_ell_mul_sq (le_of_lt (abs_lt.mpr (zz0m a b h))))
+          (by linarith [zz00 a b h]))
     _ = ell * ((1 + a) / 2 * (b / (1 + a)) ^ 2 +
         (1 - a) / 2 * (b / (1 - a)) ^ 2) := by ring
     _ = _ := by rw [pair_weighted_sq a b h]
 
-theorem pairEntropyGap_div_variance_lt_ell (a b : ℝ) (h : |a| + |b| < 1) :
+theorem zz1r (a b : ℝ) (h : |a| + |b| < 1) :
     pairEntropyGap a b / (1 - a ^ 2) < ell := by
   have hA := pair_variance_pos a b h
   have hb := pair_abs_lt_variance a b h
@@ -4352,21 +4352,21 @@ theorem pairDissipation_weighted_r (a b : ℝ) (h : |a| + |b| < 1) :
     pairDissipation a b =
       (1 + a) / 2 * r (psi (b / (1 + a))) +
         (1 - a) / 2 * r (psi (b / (1 - a))) := by
-  rw [r_psi (pair_ratio_add_mem_Ioo a b h), r_psi (pair_ratio_sub_mem_Ioo a b h)]
+  rw [r_psi (zz0n a b h), r_psi (zz0m a b h)]
   exact pairDissipation_weighted a b h
 
 theorem r_pairEntropyGap_le_pairDissipation (a b : ℝ) (h : |a| + |b| < 1) :
     r (pairEntropyGap a b) ≤ pairDissipation a b := by
-  have hp := pair_ratio_add_mem_Ioo a b h
-  have hm := pair_ratio_sub_mem_Ioo a b h
+  have hp := zz0n a b h
+  have hm := zz0m a b h
   have hJ := convexOn_r.2
     (show psi (b / (1 + a)) ∈ Set.Ico 0 ell from ⟨psi_nonneg _, psi_lt_ell hp⟩)
     (show psi (b / (1 - a)) ∈ Set.Ico 0 ell from ⟨psi_nonneg _, psi_lt_ell hm⟩)
-    (show 0 ≤ (1 + a) / 2 by linarith [pair_denom_add_pos a b h])
-    (show 0 ≤ (1 - a) / 2 by linarith [pair_denom_sub_pos a b h])
+    (show 0 ≤ (1 + a) / 2 by linarith [zz01 a b h])
+    (show 0 ≤ (1 - a) / 2 by linarith [zz00 a b h])
     (show (1 + a) / 2 + (1 - a) / 2 = 1 by ring)
   simp only [smul_eq_mul] at hJ
-  rw [← pairEntropyGap_weighted a b h] at hJ
+  rw [← zz07 a b h] at hJ
   exact hJ.trans_eq (pairDissipation_weighted_r a b h).symm
 
 theorem rGap_pairEntropyGap_le (a b : ℝ) (h : |a| + |b| < 1) :
@@ -4569,7 +4569,7 @@ private theorem entropy_series_gap_lower (F : ℝ → ℝ) (w x : ι → ℝ) (y
   · simp only [if_neg hj]
     have hp := weighted_even_pow_jensen w x (j + 1) hw hprob
     rw [hmean] at hp
-    exact mul_nonneg (mul_nonneg (by norm_num) (psiCoeff_nonneg j)) (sub_nonneg.mpr hp)
+    exact mul_nonneg (mul_nonneg (by norm_num) (zz0x j)) (sub_nonneg.mpr hp)
 
 private theorem entropy_series_gap_strengthened (F : ℝ → ℝ) (w x : ι → ℝ) (y : ℝ)
     (hw : ∀ i, 0 ≤ w i) (hprob : ∑ i, w i = 1) (hmean : ∑ i, w i * x i = y)
@@ -4584,7 +4584,7 @@ private theorem entropy_series_gap_strengthened (F : ℝ → ℝ) (w x : ι → 
   apply hasSum_le _ hlambda hsum
   intro j
   have hp := weighted_pow_gap_lower w x y (2 * j) hw hprob hx0 hy0 hmean
-  have hc : 0 ≤ 2 * entropySeriesCoeff j := mul_nonneg (by norm_num) (psiCoeff_nonneg j)
+  have hc : 0 ≤ 2 * entropySeriesCoeff j := mul_nonneg (by norm_num) (zz0x j)
   have h := mul_le_mul_of_nonneg_left hp hc
   have heq : 2 * entropySeriesCoeff j *
       ((2 * j + 1 : ℝ) * y ^ (2 * j) * ((∑ i, w i * (x i) ^ 2) - y ^ 2)) =
@@ -4623,7 +4623,7 @@ theorem weighted_psi_gap_strengthened (w x : ι → ℝ) (y : ℝ)
   exact entropy_series_gap_strengthened psi w x y hw hprob hmean hx0 hy0
     (abs_lt.mp hy).2 (fun i => hasSum_psi (hx i)) (hasSum_psi hy)
 
-private theorem normalized_ratio_weights_data (w t b : ι → ℝ) (T k : ℝ)
+private theorem zz2o (w t b : ι → ℝ) (T k : ℝ)
     (hw : ∀ i, 0 ≤ w i) (ht : ∀ i, 0 < t i) (hT : 0 < T)
     (hmass : ∑ i, w i * t i = T) (hmean : ∑ i, w i * b i = k) :
     (∀ i, 0 ≤ w i * t i / T) ∧ (∑ i, w i * t i / T) = 1 ∧
@@ -4665,7 +4665,7 @@ theorem weighted_perspective_gap (w t b : ι → ℝ) (T k : ℝ)
     (hdom : ∀ i, |b i| < t i) :
     (∑ i, w i * (b i) ^ 2 / t i) - k ^ 2 / T ≤
       2 * ((∑ i, w i * t i * psi (b i / t i)) - T * psi (k / T)) := by
-  obtain ⟨hq0, hq1, hqm⟩ := normalized_ratio_weights_data w t b T k hw ht hT hmass hmean
+  obtain ⟨hq0, hq1, hqm⟩ := zz2o w t b T k hw ht hT hmass hmean
   have hx : ∀ i, |b i / t i| < 1 := by
     intro i
     rw [abs_div, abs_of_pos (ht i)]
@@ -4675,13 +4675,13 @@ theorem weighted_perspective_gap (w t b : ι → ℝ) (T k : ℝ)
   simpa only [mul_one] using rescale_perspective_gap w t b T k 1 ht hT
     (by simpa only [mul_one] using hg)
 
-theorem weighted_perspective_gap_strengthened (w t b : ι → ℝ) (T k : ℝ)
+theorem zz1a (w t b : ι → ℝ) (T k : ℝ)
     (hw : ∀ i, 0 ≤ w i) (ht : ∀ i, 0 < t i) (hT : 0 < T)
     (hmass : ∑ i, w i * t i = T) (hmean : ∑ i, w i * b i = k)
     (hdom : ∀ i, |b i| < t i) (hb : ∀ i, 0 ≤ b i) :
     ((∑ i, w i * (b i) ^ 2 / t i) - k ^ 2 / T) * lambda ((k / T) ^ 2) ≤
       2 * ((∑ i, w i * t i * psi (b i / t i)) - T * psi (k / T)) := by
-  obtain ⟨hq0, hq1, hqm⟩ := normalized_ratio_weights_data w t b T k hw ht hT hmass hmean
+  obtain ⟨hq0, hq1, hqm⟩ := zz2o w t b T k hw ht hT hmass hmean
   have hx : ∀ i, |b i / t i| < 1 := by
     intro i
     rw [abs_div, abs_of_pos (ht i)]
@@ -4737,7 +4737,7 @@ theorem weighted_ratio_variance_identity (w t b : ι → ℝ) (T k : ℝ)
   field_simp
   ring
 
-theorem weighted_ratio_variance_nonneg (w t b : ι → ℝ) (T k : ℝ)
+theorem zz16 (w t b : ι → ℝ) (T k : ℝ)
     (hw : ∀ i, 0 ≤ w i) (ht : ∀ i, 0 < t i) (hT : 0 < T)
     (hmass : ∑ i, w i * t i = T) (hmean : ∑ i, w i * b i = k) :
     0 ≤ (∑ i, w i * (b i) ^ 2 / t i) - k ^ 2 / T := by
@@ -4746,7 +4746,7 @@ theorem weighted_ratio_variance_nonneg (w t b : ι → ℝ) (T k : ℝ)
   exact Finset.sum_nonneg (fun i _ =>
     mul_nonneg (mul_nonneg (hw i) (ht i).le) (sq_nonneg _))
 
-theorem weighted_variance_gap_lower_bound (w a b : ι → ℝ)
+theorem zz1w (w a b : ι → ℝ)
     (hw : ∀ i, 0 ≤ w i) (hprob : ∑ i, w i = 1)
     (hdom : ∀ i, |a i| + |b i| < 1) :
     (∑ i, w i * b i) ^ 2 / (∑ i, w i * (1 - (a i) ^ 2)) -
@@ -4759,7 +4759,7 @@ theorem weighted_variance_gap_lower_bound (w a b : ι → ℝ)
     have hsq := sq_abs (a i)
     nlinarith [abs_nonneg (a i), abs_nonneg (b i)]
   have hT := weighted_positive_mean w (fun i => 1 - (a i) ^ 2) hw hprob ht
-  have h := weighted_ratio_variance_nonneg w (fun i => 1 - (a i) ^ 2) b _ _
+  have h := zz16 w (fun i => 1 - (a i) ^ 2) b _ _
     hw ht hT rfl rfl
   linarith
 
@@ -4779,13 +4779,13 @@ theorem weighted_variance_gap_nonneg (w a b : ι → ℝ)
     simp only [mul_sub, mul_one, Finset.sum_sub_distrib, hprob]
     linarith
   have hdiv := div_le_div_of_nonneg_left (sq_nonneg (∑ i, w i * b i)) hT hW
-  have h := weighted_variance_gap_lower_bound w a b hw hprob hdom
+  have h := zz1w w a b hw hprob hdom
   linarith
 
-private theorem pair_reciprocal_square_identity (a b : ℝ) (h : |a| + |b| < 1) :
+private theorem zz27 (a b : ℝ) (h : |a| + |b| < 1) :
     b ^ 2 / (1 + a) + b ^ 2 / (1 - a) = 2 * (b ^ 2 / (1 - a ^ 2)) := by
-  have hp := (pair_denom_add_pos a b h).ne'
-  have hm := (pair_denom_sub_pos a b h).ne'
+  have hp := (zz01 a b h).ne'
+  have hm := (zz00 a b h).ne'
   have hv := (pair_variance_pos a b h).ne'
   field_simp
   ring
@@ -4808,19 +4808,19 @@ private theorem weighted_pair_gap_combine (w a b : ι → ℝ) (m k C : ℝ)
     intro i _
     calc
       _ = w i * ((b i) ^ 2 / (1 + a i) + (b i) ^ 2 / (1 - a i)) := by ring
-      _ = _ := by rw [pair_reciprocal_square_identity (a i) (b i) (hdom i)]; ring
-  have hvc := pair_reciprocal_square_identity m k hcenter
+      _ = _ := by rw [zz27 (a i) (b i) (hdom i)]; ring
+  have hvc := zz27 m k hcenter
   have he : (∑ i, w i * (1 + a i) * psi (b i / (1 + a i))) +
       (∑ i, w i * (1 - a i) * psi (b i / (1 - a i))) =
       2 * (∑ i, w i * pairEntropyGap (a i) (b i)) := by
     rw [← Finset.sum_add_distrib, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro i _
-    rw [pairEntropyGap_weighted (a i) (b i) (hdom i)]
+    rw [zz07 (a i) (b i) (hdom i)]
     ring
   have hec : (1 + m) * psi (k / (1 + m)) + (1 - m) * psi (k / (1 - m)) =
       2 * pairEntropyGap m k := by
-    rw [pairEntropyGap_weighted m k hcenter]
+    rw [zz07 m k hcenter]
     ring
   have hvC := congrArg (fun z : ℝ => z * C) hv
   have hvcC := congrArg (fun z : ℝ => z * C) hvc
@@ -4841,13 +4841,13 @@ theorem weighted_pair_jensen_gap (w a b : ι → ℝ)
   have hmm : (∑ i, w i * (1 - a i)) = 1 - m := by
     simp only [mul_sub, mul_one, Finset.sum_sub_distrib, hprob, m]
   have hp := weighted_perspective_gap w (fun i => 1 + a i) b (1 + m) k hw
-    (fun i => pair_denom_add_pos (a i) (b i) (hdom i))
-    (pair_denom_add_pos m k hc) hmp rfl
-    (fun i => pair_abs_lt_denom_add (a i) (b i) (hdom i))
+    (fun i => zz01 (a i) (b i) (hdom i))
+    (zz01 m k hc) hmp rfl
+    (fun i => zz0t (a i) (b i) (hdom i))
   have hm := weighted_perspective_gap w (fun i => 1 - a i) b (1 - m) k hw
-    (fun i => pair_denom_sub_pos (a i) (b i) (hdom i))
-    (pair_denom_sub_pos m k hc) hmm rfl
-    (fun i => pair_abs_lt_denom_sub (a i) (b i) (hdom i))
+    (fun i => zz00 (a i) (b i) (hdom i))
+    (zz00 m k hc) hmm rfl
+    (fun i => zz0s (a i) (b i) (hdom i))
   simpa only [mul_one] using weighted_pair_gap_combine w a b m k 1 hdom hc
     (by simpa only [mul_one] using hp) (by simpa only [mul_one] using hm)
 
@@ -4876,37 +4876,37 @@ theorem weighted_pair_jensen_gap_strengthened (w a b : ι → ℝ)
   let k := ∑ i, w i * b i
   have hc : |m| + |k| < 1 := weighted_pair_mean_interior w a b hw hprob hdom
   have hk : 0 ≤ k := Finset.sum_nonneg (fun i _ => mul_nonneg (hw i) (hb i))
-  have htp := pair_denom_add_pos m k hc
-  have htm := pair_denom_sub_pos m k hc
-  have hp0 : ∀ i, 0 < 1 + a i := fun i => pair_denom_add_pos (a i) (b i) (hdom i)
-  have hm0 : ∀ i, 0 < 1 - a i := fun i => pair_denom_sub_pos (a i) (b i) (hdom i)
+  have htp := zz01 m k hc
+  have htm := zz00 m k hc
+  have hp0 : ∀ i, 0 < 1 + a i := fun i => zz01 (a i) (b i) (hdom i)
+  have hm0 : ∀ i, 0 < 1 - a i := fun i => zz00 (a i) (b i) (hdom i)
   have hmp : (∑ i, w i * (1 + a i)) = 1 + m := by
     simp only [mul_add, mul_one, Finset.sum_add_distrib, hprob, m]
   have hmm : (∑ i, w i * (1 - a i)) = 1 - m := by
     simp only [mul_sub, mul_one, Finset.sum_sub_distrib, hprob, m]
-  have hp := weighted_perspective_gap_strengthened w (fun i => 1 + a i) b (1 + m) k
-    hw hp0 htp hmp rfl (fun i => pair_abs_lt_denom_add (a i) (b i) (hdom i)) hb
-  have hm := weighted_perspective_gap_strengthened w (fun i => 1 - a i) b (1 - m) k
-    hw hm0 htm hmm rfl (fun i => pair_abs_lt_denom_sub (a i) (b i) (hdom i)) hb
-  have hvp := weighted_ratio_variance_nonneg w (fun i => 1 + a i) b (1 + m) k
+  have hp := zz1a w (fun i => 1 + a i) b (1 + m) k
+    hw hp0 htp hmp rfl (fun i => zz0t (a i) (b i) (hdom i)) hb
+  have hm := zz1a w (fun i => 1 - a i) b (1 - m) k
+    hw hm0 htm hmm rfl (fun i => zz0s (a i) (b i) (hdom i)) hb
+  have hvp := zz16 w (fun i => 1 + a i) b (1 + m) k
     hw hp0 htp hmp rfl
-  have hvm := weighted_ratio_variance_nonneg w (fun i => 1 - a i) b (1 - m) k
+  have hvm := zz16 w (fun i => 1 - a i) b (1 - m) k
     hw hm0 htm hmm rfl
   have hcp := lambda_ratio_min_le m k (1 + m) hk htp (by linarith [le_abs_self m])
-    (by simpa only [abs_of_nonneg hk] using pair_abs_lt_denom_add m k hc)
+    (by simpa only [abs_of_nonneg hk] using zz0t m k hc)
   have hcm := lambda_ratio_min_le m k (1 - m) hk htm (by linarith [neg_le_abs m])
-    (by simpa only [abs_of_nonneg hk] using pair_abs_lt_denom_sub m k hc)
+    (by simpa only [abs_of_nonneg hk] using zz0s m k hc)
   exact weighted_pair_gap_combine w a b m k _ hdom hc
     ((mul_le_mul_of_nonneg_left hcp hvp).trans hp)
     ((mul_le_mul_of_nonneg_left hcm hvm).trans hm)
 
 end Weighted
 
-private theorem cube_uniform_weights_sum_one (n : ℕ) :
+private theorem zz0b (n : ℕ) :
     ∑ _ : Cube n, ((2 : ℝ) ^ n)⁻¹ = 1 := by
   simp [Cube, LeanBlast.GotsmanLinial.Cube]
 
-private theorem cubeAverage_as_weighted_sum {n : ℕ} (f : Cube n → ℝ) :
+private theorem zz0h {n : ℕ} (f : Cube n → ℝ) :
     cubeAverage f = ∑ x, ((2 : ℝ) ^ n)⁻¹ * f x := by
   rw [cubeAverage, ← Finset.mul_sum]
   ring
@@ -4914,28 +4914,28 @@ private theorem cubeAverage_as_weighted_sum {n : ℕ} (f : Cube n → ℝ) :
 theorem convexOn_cubeAverage_le {n : ℕ} (F : ℝ → ℝ) {s : Set ℝ}
     (hF : ConvexOn ℝ s F) (v : Cube n → ℝ) (hv : ∀ x, v x ∈ s) :
     F (cubeAverage v) ≤ cubeAverage (fun x => F (v x)) := by
-  simp only [cubeAverage_as_weighted_sum]
+  simp only [zz0h]
   simpa only [smul_eq_mul] using hF.map_sum_le
     (fun (_ : Cube n) _ => inv_nonneg.mpr (pow_nonneg (by norm_num : (0 : ℝ) ≤ 2) n))
-    (cube_uniform_weights_sum_one n) (fun x _ => hv x)
+    (zz0b n) (fun x _ => hv x)
 
-theorem pair_variance_gap_lower_bound {n : ℕ} (a b : Cube n → ℝ)
+theorem zz2n {n : ℕ} (a b : Cube n → ℝ)
     (hdom : ∀ x, |a x| + |b x| < 1) :
     (cubeAverage b) ^ 2 / cubeAverage (fun x => 1 - (a x) ^ 2) -
         (cubeAverage b) ^ 2 / (1 - (cubeAverage a) ^ 2) ≤
       cubeAverage (fun x => (b x) ^ 2 / (1 - (a x) ^ 2)) -
         (cubeAverage b) ^ 2 / (1 - (cubeAverage a) ^ 2) := by
-  simpa only [cubeAverage_as_weighted_sum, ← mul_div_assoc] using
-    weighted_variance_gap_lower_bound (fun _ => ((2 : ℝ) ^ n)⁻¹) a b
-      (fun _ => by positivity) (cube_uniform_weights_sum_one n) hdom
+  simpa only [zz0h, ← mul_div_assoc] using
+    zz1w (fun _ => ((2 : ℝ) ^ n)⁻¹) a b
+      (fun _ => by positivity) (zz0b n) hdom
 
 theorem pair_variance_gap_nonneg {n : ℕ} (a b : Cube n → ℝ)
     (hdom : ∀ x, |a x| + |b x| < 1) :
     0 ≤ cubeAverage (fun x => (b x) ^ 2 / (1 - (a x) ^ 2)) -
       (cubeAverage b) ^ 2 / (1 - (cubeAverage a) ^ 2) := by
-  simpa only [cubeAverage_as_weighted_sum, ← mul_div_assoc] using
+  simpa only [zz0h, ← mul_div_assoc] using
     weighted_variance_gap_nonneg (fun _ => ((2 : ℝ) ^ n)⁻¹) a b
-      (fun _ => by positivity) (cube_uniform_weights_sum_one n) hdom
+      (fun _ => by positivity) (zz0b n) hdom
 
 theorem pair_jensen_gap {n : ℕ} (a b : Cube n → ℝ)
     (hdom : ∀ x, |a x| + |b x| < 1) :
@@ -4943,9 +4943,9 @@ theorem pair_jensen_gap {n : ℕ} (a b : Cube n → ℝ)
       (cubeAverage b) ^ 2 / (1 - (cubeAverage a) ^ 2) ≤
       2 * (cubeAverage (fun x => pairEntropyGap (a x) (b x)) -
         pairEntropyGap (cubeAverage a) (cubeAverage b)) := by
-  simpa only [cubeAverage_as_weighted_sum, ← mul_div_assoc] using
+  simpa only [zz0h, ← mul_div_assoc] using
     weighted_pair_jensen_gap (fun _ => ((2 : ℝ) ^ n)⁻¹) a b
-      (fun _ => by positivity) (cube_uniform_weights_sum_one n) hdom
+      (fun _ => by positivity) (zz0b n) hdom
 
 theorem pair_jensen_gap_strengthened {n : ℕ} (a b : Cube n → ℝ)
     (hdom : ∀ x, |a x| + |b x| < 1) (hb : ∀ x, 0 ≤ b x) :
@@ -4954,9 +4954,9 @@ theorem pair_jensen_gap_strengthened {n : ℕ} (a b : Cube n → ℝ)
         lambda (((cubeAverage b) / (1 + |cubeAverage a|)) ^ 2) ≤
       2 * (cubeAverage (fun x => pairEntropyGap (a x) (b x)) -
         pairEntropyGap (cubeAverage a) (cubeAverage b)) := by
-  simpa only [cubeAverage_as_weighted_sum, ← mul_div_assoc] using
+  simpa only [zz0h, ← mul_div_assoc] using
     weighted_pair_jensen_gap_strengthened (fun _ => ((2 : ℝ) ^ n)⁻¹) a b
-      (fun _ => by positivity) (cube_uniform_weights_sum_one n) hdom hb
+      (fun _ => by positivity) (zz0b n) hdom hb
 
 theorem pair_jensen_gap_nonneg {n : ℕ} (a b : Cube n → ℝ)
     (hdom : ∀ x, |a x| + |b x| < 1) :
@@ -4991,7 +4991,7 @@ def binaryRelativeEntropy (a m : ℝ) : ℝ :=
   (1 + a) / 2 * Real.log ((1 + a) / (1 + m)) +
     (1 - a) / 2 * Real.log ((1 - a) / (1 - m))
 
-theorem one_sub_sq_pos_of_interior {a : ℝ} (ha : -1 < a ∧ a < 1) :
+theorem zz1u {a : ℝ} (ha : -1 < a ∧ a < 1) :
     0 < 1 - a ^ 2 := by
   nlinarith [mul_pos (by linarith : 0 < 1 - a) (by linarith : 0 < 1 + a)]
 
@@ -5030,7 +5030,7 @@ theorem binaryRelativeEntropy_le_sq_div {a m : ℝ}
     binaryRelativeEntropy a m ≤ (a - m) ^ 2 / (1 - m ^ 2) := by
   have hmp : 1 + m ≠ 0 := ne_of_gt (by linarith)
   have hmm : 1 - m ≠ 0 := ne_of_gt (by linarith)
-  have hA : 1 - m ^ 2 ≠ 0 := ne_of_gt (one_sub_sq_pos_of_interior hm)
+  have hA : 1 - m ^ 2 ≠ 0 := ne_of_gt (zz1u hm)
   have hp := mul_le_mul_of_nonneg_left
     (Real.log_le_sub_one_of_pos
       (div_pos (by linarith : 0 < 1 + a) (by linarith : 0 < 1 + m)))
@@ -5050,10 +5050,10 @@ theorem binaryRelativeEntropy_le_sq_div {a m : ℝ}
 theorem informationDeficit_eq_average_psi (g : Cube n → ℝ) :
     informationDeficit g = cubeAverage (fun x => psi (g x)) - psi (cubeAverage g) := by
   unfold informationDeficit entropyAverage entropy
-  rw [cubeAverage_sub, cubeAverage_const]
+  rw [zz0j, zz02]
   ring
 
-theorem informationDeficit_eq_average_binaryRelativeEntropy
+theorem zz0d
     {g : Cube n → ℝ} (hg : IsInterior g) :
     informationDeficit g =
       cubeAverage (fun x => binaryRelativeEntropy (g x) (cubeAverage g)) := by
@@ -5063,7 +5063,7 @@ theorem informationDeficit_eq_average_binaryRelativeEntropy
     have heq : (fun x => (g x - m) / 2 * c) = (fun x => (c / 2) * (g x - m)) := by
       funext x
       ring
-    rw [heq, cubeAverage_smul, cubeAverage_sub, cubeAverage_const]
+    rw [heq, zz2v, zz0j, zz02]
     dsimp [m]
     ring
   have heq : (fun x => binaryRelativeEntropy (g x) m) =
@@ -5072,17 +5072,17 @@ theorem informationDeficit_eq_average_binaryRelativeEntropy
     exact binaryRelativeEntropy_eq (hg x) hg.cubeAverage
   rw [show (fun x => binaryRelativeEntropy (g x) (cubeAverage g)) =
       (fun x => binaryRelativeEntropy (g x) m) from rfl, heq]
-  rw [cubeAverage_sub, cubeAverage_sub, cubeAverage_const, hlin, sub_zero]
+  rw [zz0j, zz0j, zz02, hlin, sub_zero]
   exact informationDeficit_eq_average_psi g
 
-theorem informationDeficit_nonneg {g : Cube n → ℝ} (hg : IsInterior g) :
+theorem zz08 {g : Cube n → ℝ} (hg : IsInterior g) :
     0 ≤ informationDeficit g := by
-  rw [informationDeficit_eq_average_binaryRelativeEntropy hg]
-  exact cubeAverage_nonneg fun x => binaryRelativeEntropy_nonneg (hg x) hg.cubeAverage
+  rw [zz0d hg]
+  exact zz23 fun x => binaryRelativeEntropy_nonneg (hg x) hg.cubeAverage
 
 theorem informationDeficit_le_variance_div {g : Cube n → ℝ} (hg : IsInterior g) :
     informationDeficit g ≤ cubeVariance g / meanVariance g := by
-  rw [informationDeficit_eq_average_binaryRelativeEntropy hg]
+  rw [zz0d hg]
   calc
     cubeAverage (fun x => binaryRelativeEntropy (g x) (cubeAverage g)) ≤
         cubeAverage (fun x => (g x - cubeAverage g) ^ 2 / (1 - (cubeAverage g) ^ 2)) :=
@@ -5092,8 +5092,8 @@ theorem informationDeficit_le_variance_div {g : Cube n → ℝ} (hg : IsInterior
 theorem abs_cubeAverage_le (g : Cube n → ℝ) :
     |cubeAverage g| ≤ cubeAverage (fun x => |g x|) := by
   unfold cubeAverage
-  rw [abs_div, abs_of_pos (cube_denominator_pos n)]
-  exact div_le_div_of_nonneg_right (Finset.abs_sum_le_sum_abs _ _) (cube_denominator_pos n).le
+  rw [abs_div, abs_of_pos (zz0a n)]
+  exact div_le_div_of_nonneg_right (Finset.abs_sum_le_sum_abs _ _) (zz0a n).le
 
 theorem cubeAverage_pairDomain {a b : Cube n → ℝ}
     (hdom : ∀ x, |a x| + |b x| < 1) :
@@ -5102,8 +5102,8 @@ theorem cubeAverage_pairDomain {a b : Cube n → ℝ}
     |cubeAverage a| + |cubeAverage b| ≤
         cubeAverage (fun x => |a x|) + cubeAverage (fun x => |b x|) :=
       add_le_add (abs_cubeAverage_le a) (abs_cubeAverage_le b)
-    _ = cubeAverage (fun x => |a x| + |b x|) := (cubeAverage_add _ _).symm
-    _ < 1 := by simpa using cubeAverage_lt hdom
+    _ = cubeAverage (fun x => |a x| + |b x|) := (zz1t _ _).symm
+    _ < 1 := by simpa using zz1n hdom
 
 theorem IsInterior.of_pairDomain_left {a b : Cube n → ℝ}
     (hdom : ∀ x, |a x| + |b x| < 1) : IsInterior a := by
@@ -5113,10 +5113,10 @@ theorem IsInterior.of_pairDomain_left {a b : Cube n → ℝ}
 
 theorem average_one_sub_sq_pos {g : Cube n → ℝ} (hg : IsInterior g) :
     0 < cubeAverage (fun x => 1 - (g x) ^ 2) := by
-  have h := cubeAverage_lt (fun x => one_sub_sq_pos_of_interior (hg x))
+  have h := zz1n (fun x => zz1u (hg x))
   simpa using h
 
-theorem scaled_informationDeficit_le_variance_gap (a b : Cube n → ℝ)
+theorem zz2r (a b : Cube n → ℝ)
     (hdom : ∀ x, |a x| + |b x| < 1) :
     ((cubeAverage b) ^ 2 / (1 - (cubeAverage a) ^ 2)) * informationDeficit a ≤
       cubeAverage (fun x => (b x) ^ 2 / (1 - (a x) ^ 2)) -
@@ -5125,10 +5125,10 @@ theorem scaled_informationDeficit_le_variance_gap (a b : Cube n → ℝ)
   let A := 1 - (cubeAverage a) ^ 2
   let W := cubeAverage (fun x => 1 - (a x) ^ 2)
   let q := (cubeAverage b) ^ 2 / A
-  have hA : 0 < A := one_sub_sq_pos_of_interior ha.cubeAverage
+  have hA : 0 < A := zz1u ha.cubeAverage
   have hW : 0 < W := average_one_sub_sq_pos ha
   have hvar : 0 ≤ cubeVariance a := cubeVariance_nonneg a
-  have hWA : W = A - cubeVariance a := average_one_sub_sq_eq_meanVariance_sub_variance a
+  have hWA : W = A - cubeVariance a := zz0k a
   have hWle : W ≤ A := by linarith
   have hq : 0 ≤ q := div_nonneg (sq_nonneg _) hA.le
   have hSa : informationDeficit a ≤ cubeVariance a / W :=
@@ -5144,14 +5144,14 @@ theorem scaled_informationDeficit_le_variance_gap (a b : Cube n → ℝ)
     q * informationDeficit a ≤ q * (cubeVariance a / W) :=
       mul_le_mul_of_nonneg_left hSa hq
     _ = (cubeAverage b) ^ 2 / W - (cubeAverage b) ^ 2 / A := halg
-    _ ≤ _ := pair_variance_gap_lower_bound a b hdom
+    _ ≤ _ := zz2n a b hdom
 
-theorem entropy_product_le_scaled_informationDeficit (a b : Cube n → ℝ)
+theorem zz2a (a b : Cube n → ℝ)
     (hdom : ∀ x, |a x| + |b x| < 1) :
     pairEntropyGap (cubeAverage a) (cubeAverage b) * informationDeficit a / ell ≤
       ((cubeAverage b) ^ 2 / (1 - (cubeAverage a) ^ 2)) * informationDeficit a := by
   have hSa : 0 ≤ informationDeficit a :=
-    informationDeficit_nonneg (IsInterior.of_pairDomain_left hdom)
+    zz08 (IsInterior.of_pairDomain_left hdom)
   have hJ := pairEntropyGap_le_quadratic (cubeAverage a) (cubeAverage b)
     (cubeAverage_pairDomain hdom)
   have hJdiv : pairEntropyGap (cubeAverage a) (cubeAverage b) / ell ≤
@@ -5169,8 +5169,8 @@ theorem entropy_product_le_variance_gap (a b : Cube n → ℝ)
     pairEntropyGap (cubeAverage a) (cubeAverage b) * informationDeficit a / ell ≤
       cubeAverage (fun x => (b x) ^ 2 / (1 - (a x) ^ 2)) -
         (cubeAverage b) ^ 2 / (1 - (cubeAverage a) ^ 2) :=
-  (entropy_product_le_scaled_informationDeficit a b hdom).trans
-    (scaled_informationDeficit_le_variance_gap a b hdom)
+  (zz2a a b hdom).trans
+    (zz2r a b hdom)
 
 end LeanBlast.CourtadeKumar
 
@@ -5246,7 +5246,7 @@ open scoped BigOperators
 
 namespace LeanBlast.CourtadeKumar
 
-theorem hasSum_weighted_nonneg_of_single_crossing
+theorem zz2s
     {x weight : ℕ → ℝ} {total : ℝ}
     (hs : HasSum x 0) (hws : HasSum (fun j => weight j * x j) total)
     (hw : Monotone weight)
@@ -5383,7 +5383,7 @@ theorem weighted_hasSum_le_of_logconvex
     convert! hws.sub hwts using 1
     ext k
     ring
-  have hnonneg := hasSum_weighted_nonneg_of_single_crossing hdiff hwdiff hw ?_
+  have hnonneg := zz2s hdiff hwdiff hw ?_
   · linarith
   · intro i j hij hi
     have hmi : t ^ (i + 1) < m (i + 1) := by
@@ -5409,8 +5409,8 @@ theorem normalizedPairMoment_succ (a b : ℝ) (j : ℕ) :
     normalizedPairMoment a b (j + 1) = rawPairMoment a b (j + 1) / (1 - a ^ 2) := by
   simp [normalizedPairMoment]
 
-theorem normalized_pair_scale_pos {a b : ℝ} (hab : |a| + |b| < 1) : 0 < 1 - a ^ 2 := by
-  have h := mul_pos (pair_denom_add_pos a b hab) (pair_denom_sub_pos a b hab)
+theorem zz11 {a b : ℝ} (hab : |a| + |b| < 1) : 0 < 1 - a ^ 2 := by
+  have h := mul_pos (zz01 a b hab) (zz00 a b hab)
   nlinarith
 
 theorem two_atom_moment_logconvex (w u p q : ℝ)
@@ -5432,8 +5432,8 @@ theorem rawPairMoment_logconvex {a b : ℝ} (hab : |a| + |b| < 1) (j : ℕ) :
   simpa only [rawPairMoment, ← pow_mul] using
     two_atom_moment_logconvex ((1 + a) / 2) ((1 - a) / 2)
       ((b / (1 + a)) ^ 2) ((b / (1 - a)) ^ 2)
-      (le_of_lt (div_pos (pair_denom_add_pos a b hab) (by norm_num)))
-      (le_of_lt (div_pos (pair_denom_sub_pos a b hab) (by norm_num)))
+      (le_of_lt (div_pos (zz01 a b hab) (by norm_num)))
+      (le_of_lt (div_pos (zz00 a b hab) (by norm_num)))
       (sq_nonneg _) (sq_nonneg _) j
 
 theorem normalizedPairMoment_nonneg {a b : ℝ} (hab : |a| + |b| < 1) (j : ℕ) :
@@ -5441,30 +5441,30 @@ theorem normalizedPairMoment_nonneg {a b : ℝ} (hab : |a| + |b| < 1) (j : ℕ) 
   unfold normalizedPairMoment
   split_ifs with hj
   · norm_num
-  · apply div_nonneg _ (normalized_pair_scale_pos hab).le
+  · apply div_nonneg _ (zz11 hab).le
     unfold rawPairMoment
     apply add_nonneg
-    · apply mul_nonneg (by linarith [pair_denom_add_pos a b hab])
+    · apply mul_nonneg (by linarith [zz01 a b hab])
       rw [pow_mul]
       exact pow_nonneg (sq_nonneg _) j
-    · apply mul_nonneg (by linarith [pair_denom_sub_pos a b hab])
+    · apply mul_nonneg (by linarith [zz00 a b hab])
       rw [pow_mul]
       exact pow_nonneg (sq_nonneg _) j
 
 theorem normalizedPairMoment_one {a b : ℝ} (hab : |a| + |b| < 1) :
     normalizedPairMoment a b 1 = b ^ 2 / (1 - a ^ 2) ^ 2 := by
-  have hp := ne_of_gt (pair_denom_add_pos a b hab)
-  have hm := ne_of_gt (pair_denom_sub_pos a b hab)
-  have hA := ne_of_gt (normalized_pair_scale_pos hab)
+  have hp := ne_of_gt (zz01 a b hab)
+  have hm := ne_of_gt (zz00 a b hab)
+  have hA := ne_of_gt (zz11 hab)
   norm_num [normalizedPairMoment, rawPairMoment]
   field_simp
   ring
 
 theorem normalizedPairMoment_two {a b : ℝ} (hab : |a| + |b| < 1) :
     normalizedPairMoment a b 2 = b ^ 4 * (1 + 3 * a ^ 2) / (1 - a ^ 2) ^ 4 := by
-  have hp := ne_of_gt (pair_denom_add_pos a b hab)
-  have hm := ne_of_gt (pair_denom_sub_pos a b hab)
-  have hA := ne_of_gt (normalized_pair_scale_pos hab)
+  have hp := ne_of_gt (zz01 a b hab)
+  have hm := ne_of_gt (zz00 a b hab)
+  have hA := ne_of_gt (zz11 hab)
   norm_num [normalizedPairMoment, rawPairMoment]
   field_simp
   ring
@@ -5493,8 +5493,8 @@ theorem normalizedPairMoment_logconvex {a b : ℝ} (hab : |a| + |b| < 1) (j : �
 theorem hasSum_normalizedPairEntropy {a b : ℝ} (hab : |a| + |b| < 1) :
     HasSum (fun k => psiCoeff k * normalizedPairMoment a b (k + 1))
       (pairEntropyGap a b / (1 - a ^ 2)) := by
-  have hp := hasSum_psi (abs_lt.mpr (pair_ratio_add_mem_Ioo a b hab))
-  have hm := hasSum_psi (abs_lt.mpr (pair_ratio_sub_mem_Ioo a b hab))
+  have hp := hasSum_psi (abs_lt.mpr (zz0n a b hab))
+  have hm := hasSum_psi (abs_lt.mpr (zz0m a b hab))
   have hs := ((hp.mul_left ((1 + a) / 2)).add
     (hm.mul_left ((1 - a) / 2))).div_const (1 - a ^ 2)
   convert! hs using 1
@@ -5502,14 +5502,14 @@ theorem hasSum_normalizedPairEntropy {a b : ℝ} (hab : |a| + |b| < 1) :
     rw [normalizedPairMoment_succ]
     unfold rawPairMoment
     ring
-  · rw [pairEntropyGap_weighted a b hab]
+  · rw [zz07 a b hab]
 
 theorem hasSum_normalizedPairDissipation {a b : ℝ} (hab : |a| + |b| < 1) :
     HasSum (fun k : ℕ => (2 * ((k : ℝ) + 1)) *
       (psiCoeff k * normalizedPairMoment a b (k + 1)))
       (pairDissipation a b / (1 - a ^ 2)) := by
-  have hp := hasSum_mul_artanh (abs_lt.mpr (pair_ratio_add_mem_Ioo a b hab))
-  have hm := hasSum_mul_artanh (abs_lt.mpr (pair_ratio_sub_mem_Ioo a b hab))
+  have hp := hasSum_mul_artanh (abs_lt.mpr (zz0n a b hab))
+  have hm := hasSum_mul_artanh (abs_lt.mpr (zz0m a b hab))
   have hs := ((hp.mul_left ((1 + a) / 2)).add
     (hm.mul_left ((1 - a) / 2))).div_const (1 - a ^ 2)
   convert! hs using 1
@@ -5527,7 +5527,7 @@ theorem normalized_pair_dissipation_ge_of_psi {a b v : ℝ}
     (m := normalizedPairMoment a b) (c := psiCoeff)
     (weight := fun k => 2 * ((k : ℝ) + 1)) (t := v ^ 2)
     (normalizedPairMoment_nonneg hab)
-    (by simp) (normalizedPairMoment_logconvex hab) psiCoeff_nonneg
+    (by simp) (normalizedPairMoment_logconvex hab) zz0x
   · intro i j hij
     have hcast : (i : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
     dsimp
@@ -5540,8 +5540,8 @@ theorem normalized_pair_dissipation_ge_of_psi {a b v : ℝ}
 
 theorem normalized_pair_dissipation_ge_r {a b : ℝ} (hab : |a| + |b| < 1) :
     r (pairEntropyGap a b / (1 - a ^ 2)) ≤ pairDissipation a b / (1 - a ^ 2) := by
-  have hs0 := pairEntropyGap_div_variance_nonneg a b hab
-  have hs1 := pairEntropyGap_div_variance_lt_ell a b hab
+  have hs0 := zz1q a b hab
+  have hs1 := zz1r a b hab
   have hv := psiInv_mem_Ico hs0 hs1
   exact normalized_pair_dissipation_ge_of_psi hab
     (by simpa only [abs_of_nonneg hv.1] using hv.2) (psi_psiInv hs0 hs1)
@@ -5551,13 +5551,13 @@ private theorem normalized_pair_bound_of_antitone
     (1 - a ^ 2) *
         L (((entropy (a + b) + entropy (a - b)) / 2) / (1 - a ^ 2)) ≤
       pairDissipation a b - 2 * pairEntropyGap a b := by
-  have hA := normalized_pair_scale_pos hab
-  have hs0 := pairEntropyGap_div_variance_nonneg a b hab
-  have hs1 := pairEntropyGap_div_variance_lt_ell a b hab
+  have hA := zz11 hab
+  have hs0 := zz1q a b hab
+  have hs1 := zz1r a b hab
   have hlow : 0 < ell - pairEntropyGap a b / (1 - a ^ 2) := sub_pos.mpr hs1
   have ha : |a| ≤ 1 :=
     (lt_of_le_of_lt (le_add_of_nonneg_right (abs_nonneg b)) hab).le
-  have hH := ell_mul_one_sub_sq_le_entropy ha
+  have hH := zz2p ha
   have hratio : ell - pairEntropyGap a b / (1 - a ^ 2) ≤
       ((entropy (a + b) + entropy (a - b)) / 2) / (1 - a ^ 2) := by
     apply (le_div_iff₀ hA).mpr
@@ -5703,7 +5703,7 @@ open Set
 
 namespace LeanBlast.CourtadeKumar
 
-theorem antitoneOn_Ioi_of_hasDerivAt_nonpos_except
+theorem zz2l
     (f f' : ℝ → ℝ) (a c : ℝ)
     (hf : ContinuousOn f (Ioi a))
     (hd : ∀ x, a < x → x ≠ c → HasDerivAt f (f' x) x)
@@ -5733,14 +5733,14 @@ theorem antitoneOn_Ioi_of_hasDerivAt_nonpos_except
       (hsegment x c hx hc.1.le (by simp))
   · exact hsegment x y hx hxy hc
 
-theorem concaveOn_Ioi_of_hasDerivAt2_nonpos_except
+theorem zz2k
     (f f' f'' : ℝ → ℝ) (a c : ℝ)
     (hd : ∀ x, a < x → HasDerivAt f (f' x) x)
     (hcf' : ContinuousOn f' (Ioi a))
     (hd' : ∀ x, a < x → x ≠ c → HasDerivAt f' (f'' x) x)
     (hneg : ∀ x, a < x → x ≠ c → f'' x ≤ 0) :
     ConcaveOn ℝ (Ioi a) f := by
-  have hanti := antitoneOn_Ioi_of_hasDerivAt_nonpos_except f' f'' a c hcf' hd' hneg
+  have hanti := zz2l f' f'' a c hcf' hd' hneg
   apply AntitoneOn.concaveOn_of_deriv (convex_Ioi a)
   · intro x hx
     exact (hd x hx).continuousAt.continuousWithinAt
@@ -5815,7 +5815,7 @@ theorem hasDerivAt_logCorrectedPerspectiveDeriv (f f' f'' : ℝ → ℝ) (x C : 
   field_simp [ne_of_gt hv]
   ring
 
-theorem continuousOn_logCorrectedPerspectiveDeriv (f f' : ℝ → ℝ) (x C : ℝ)
+theorem zz2t (f f' : ℝ → ℝ) (x C : ℝ)
     (hx : 0 < x) (hf : ∀ y, 0 < y → HasDerivAt f (f' y) y)
     (hf' : ContinuousOn f' (Ioi 0)) :
     ContinuousOn (logCorrectedPerspectiveDeriv f f' x C) (Ioi 0) := by
@@ -5843,12 +5843,12 @@ theorem concaveOn_logCorrectedPerspective (f f' f'' : ℝ → ℝ)
     apply (eq_div_iff (ne_of_gt hjoin)).mpr
     have h := (div_eq_iff (ne_of_gt hv)).mp heq
     linarith
-  apply concaveOn_Ioi_of_hasDerivAt2_nonpos_except
+  apply zz2k
     (logCorrectedPerspective f x C) (logCorrectedPerspectiveDeriv f f' x C)
     (logCorrectedPerspectiveSecondDeriv f'' x C) 0 (x / join)
   · intro v hv
     exact hasDerivAt_logCorrectedPerspective f f' x C hv (hf _ (div_pos hx hv))
-  · exact continuousOn_logCorrectedPerspectiveDeriv f f' x C hx hf hcf'
+  · exact zz2t f f' x C hx hf hcf'
   · intro v hv hvc
     exact hasDerivAt_logCorrectedPerspectiveDeriv f f' f'' x C hv
       (hf _ (div_pos hx hv)) (hf' _ (div_pos hx hv) (hneq hv hvc))
@@ -5916,14 +5916,14 @@ theorem lambda_cutoff_four {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1) :
   norm_num [Finset.sum_range_succ] at h
   nlinarith
 
-private theorem sq_lt_one_of_nonneg {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1) : b ^ 2 < 1 := by
+private theorem zz0p {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1) : b ^ 2 < 1 := by
   have h := mul_pos (sub_pos.mpr hb1) (show 0 < 1 + b by linarith)
   nlinarith
 
 theorem lambda_cutoff_two_sq {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1) :
     (1 - b ^ 4) * lambda (b ^ 2) ≤
       1 + b ^ 2 / 2 - (2 / 3 : ℝ) * b ^ 4 - b ^ 6 / 4 - (2 / 15 : ℝ) * b ^ 8 := by
-  have h := lambda_truncated_upper (sq_nonneg b) (sq_lt_one_of_nonneg hb0 hb1) 2 3
+  have h := lambda_truncated_upper (sq_nonneg b) (zz0p hb0 hb1) 2 3
   norm_num [Finset.sum_range_succ] at h
   nlinarith
 
@@ -5952,9 +5952,9 @@ def lambdaAuxiliaryDerivative (b : ℝ) : ℝ :=
 
 theorem hasDerivAt_lambdaAuxiliary {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1) :
     HasDerivAt lambdaAuxiliary (lambdaAuxiliaryDerivative b) b := by
-  have hb2 := sq_lt_one_of_nonneg hb0 hb1
+  have hb2 := zz0p hb0 hb1
   have hb4 : b ^ 4 < 1 := by
-    have h := sq_lt_one_of_nonneg (sq_nonneg b) hb2
+    have h := zz0p (sq_nonneg b) hb2
     nlinarith
   have h1 := hasDerivAt_logBarrier hb1
   have h2 := (hasDerivAt_logBarrier hb2).comp b (h := fun t : ℝ => t ^ 2) (hasDerivAt_pow 2 b)
@@ -5967,9 +5967,9 @@ theorem hasDerivAt_lambdaAuxiliary {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1) :
 
 theorem lambdaAuxiliaryDerivative_factor {b : ℝ} (hb0 : 0 < b) (hb1 : b < 1) :
     lambdaAuxiliaryDerivative b = b ^ 3 / (1 - b ^ 4) * lambdaDerivativeFactor b := by
-  have hb2 := sq_lt_one_of_nonneg hb0.le hb1
+  have hb2 := zz0p hb0.le hb1
   have hb4 : b ^ 4 < 1 := by
-    have h := sq_lt_one_of_nonneg (sq_nonneg b) hb2
+    have h := zz0p (sq_nonneg b) hb2
     nlinarith
   have hne : b ≠ 0 := hb0.ne'
   have hne2 : b ^ 2 ≠ 0 := pow_ne_zero _ hne
@@ -5992,7 +5992,7 @@ theorem lambdaAuxiliaryDerivative_nonneg {b : ℝ} (hb0 : 0 < b) (hb1 : b < 1) :
     0 ≤ lambdaAuxiliaryDerivative b := by
   rw [lambdaAuxiliaryDerivative_factor hb0 hb1]
   have hb4 : b ^ 4 < 1 := by
-    have h := sq_lt_one_of_nonneg (sq_nonneg b) (sq_lt_one_of_nonneg hb0.le hb1)
+    have h := zz0p (sq_nonneg b) (zz0p hb0.le hb1)
     nlinarith
   exact mul_nonneg (div_nonneg (pow_nonneg hb0.le _) (sub_nonneg.mpr hb4.le))
     (lambdaDerivativeFactor_pos hb0.le hb1).le
@@ -6110,7 +6110,7 @@ theorem lambda_trapezoid_bound (w q : ℝ)
   rw [hM, hM]
   convert! hm using 1 <;> field_simp
 
-theorem perspective_inequality_of_adjusted_concave (f : ℝ → ℝ) (x w q : ℝ)
+theorem zz2i (f : ℝ → ℝ) (x w q : ℝ)
     (hx : 0 < x) (hw0 : 0 < w) (hw1 : w ≤ 1) (hq0 : 0 ≤ q) (hq1 : q < 1)
     (hqw : q ≤ w ^ 2) (hf0 : ∀ t, 0 < t → 0 ≤ f t)
     (hconc : ConcaveOn ℝ (Ioi 0)
@@ -6152,7 +6152,7 @@ theorem perspective_inequality (x w q : ℝ)
     (hqw : q ≤ w ^ 2) :
     L x - (1 - q) * L (x / (1 - q)) - w * L (x / w) ≤
       q * (1 / w - 1) * lambda (q ^ 2) :=
-  perspective_inequality_of_adjusted_concave L x w q hx hw0 hw1 hq0 hq1 hqw
+  zz2i L x w q hx hw0 hw1 hq0 hq1 hqw
     (fun _ ht => L_nonneg ht) (concaveOn_L_logCorrectedPerspective x hx)
 
 end LeanBlast.CourtadeKumar
@@ -6194,7 +6194,7 @@ theorem IsIncreasing.pairHalfDifference_nonneg {n : ℕ} {g : Cube (n + 1) → �
     · exact le_rfl
   exact div_nonneg (sub_nonneg.mpr horder) (by norm_num)
 
-theorem scalar_meanVariance_pos {m : ℝ} (hm : |m| < 1) : 0 < 1 - m ^ 2 := by
+theorem zz05 {m : ℝ} (hm : |m| < 1) : 0 < 1 - m ^ 2 := by
   have hsq := (sq_lt_sq₀ (abs_nonneg m) (by norm_num : (0 : ℝ) ≤ 1)).mpr hm
   rw [sq_abs] at hsq
   nlinarith
@@ -6204,16 +6204,16 @@ theorem scalar_meanVariance_le_one (m : ℝ) : 1 - m ^ 2 ≤ 1 := by
 
 theorem IsInterior.meanVariance_pos {n : ℕ} {g : Cube n → ℝ}
     (hg : IsInterior g) : 0 < meanVariance g :=
-  scalar_meanVariance_pos (abs_lt.mpr hg.cubeAverage)
+  zz05 (abs_lt.mpr hg.cubeAverage)
 
 theorem IsInterior.entropyAverage_pos {n : ℕ} {g : Cube n → ℝ}
     (hg : IsInterior g) : 0 < entropyAverage g := by
-  have h := cubeAverage_lt (fun x => entropy_pos (hg x))
-  simpa only [cubeAverage_const, entropyAverage] using h
+  have h := zz1n (fun x => entropy_pos (hg x))
+  simpa only [zz02, entropyAverage] using h
 
 theorem average_one_sub_sq_le_meanVariance {n : ℕ} (a : Cube n → ℝ) :
     cubeAverage (fun x => 1 - (a x) ^ 2) ≤ meanVariance a := by
-  rw [average_one_sub_sq_eq_meanVariance_sub_variance]
+  rw [zz0k]
   linarith [cubeVariance_nonneg a]
 
 theorem monotone_pair_average_geometry {n : ℕ} (a b : Cube n → ℝ)
@@ -6228,21 +6228,21 @@ theorem monotone_pair_average_geometry {n : ℕ} (a b : Cube n → ℝ)
     apply abs_lt.mp
     linarith [hdom x, abs_nonneg (b x)]
   have hm : |cubeAverage a| < 1 := abs_lt.mpr ha.cubeAverage
-  have hk : 0 ≤ cubeAverage b := cubeAverage_nonneg hb
+  have hk : 0 ≤ cubeAverage b := zz23 hb
   have hplus : cubeAverage a + cubeAverage b < 1 := by
-    have h := cubeAverage_lt (g := fun x => a x + b x) (h := fun _ => 1) (by
+    have h := zz1n (g := fun x => a x + b x) (h := fun _ => 1) (by
       intro x
       have hd := hdom x
       rw [abs_of_nonneg (hb x)] at hd
       linarith [le_abs_self (a x)])
-    simpa only [cubeAverage_add, cubeAverage_const] using h
+    simpa only [zz1t, zz02] using h
   have hminus : -cubeAverage a + cubeAverage b < 1 := by
-    have h := cubeAverage_lt (g := fun x => -a x + b x) (h := fun _ => 1) (by
+    have h := zz1n (g := fun x => -a x + b x) (h := fun _ => 1) (by
       intro x
       have hd := hdom x
       rw [abs_of_nonneg (hb x)] at hd
       linarith [neg_le_abs (a x)])
-    simpa only [cubeAverage_add, cubeAverage_neg, cubeAverage_const] using h
+    simpa only [zz1t, cubeAverage_neg, zz02] using h
   have hkm : cubeAverage b < 1 - |cubeAverage a| := by
     by_cases hm0 : 0 ≤ cubeAverage a
     · rw [abs_of_nonneg hm0]
@@ -6250,8 +6250,8 @@ theorem monotone_pair_average_geometry {n : ℕ} (a b : Cube n → ℝ)
     · rw [abs_of_nonpos (le_of_not_ge hm0)]
       linarith
   have hW : 0 < cubeAverage (fun x => 1 - (a x) ^ 2) := by
-    have h := cubeAverage_lt (fun x => scalar_meanVariance_pos (abs_lt.mpr (ha x)))
-    simpa only [cubeAverage_const] using h
+    have h := zz1n (fun x => zz05 (abs_lt.mpr (ha x)))
+    simpa only [zz02] using h
   have hkW : cubeAverage b ≤ cubeAverage (fun x => 1 - (a x) ^ 2) := by
     apply cubeAverage_mono
     intro x
@@ -6263,7 +6263,7 @@ theorem monotone_pair_average_geometry {n : ℕ} (a b : Cube n → ℝ)
     nlinarith [sq_abs (a x)]
   exact ⟨hm, hk, hkm, hW, average_one_sub_sq_le_meanVariance a, hkW⟩
 
-theorem halfDifference_sq_lt_meanVariance {m k : ℝ}
+theorem zz1z {m k : ℝ}
     (hm : |m| < 1) (hk : 0 ≤ k) (hkm : k < 1 - |m|) :
     k ^ 2 < 1 - m ^ 2 := by
   have hsq := (sq_lt_sq₀ hk (sub_nonneg.mpr hm.le)).mpr hkm
@@ -6271,16 +6271,16 @@ theorem halfDifference_sq_lt_meanVariance {m k : ℝ}
     nlinarith [mul_nonneg (abs_nonneg m) (sub_nonneg.mpr hm.le)]
   nlinarith [sq_abs m]
 
-theorem monotone_split_parameter_bounds {m k W : ℝ}
+theorem zz0z {m k W : ℝ}
     (hm : |m| < 1) (hk : 0 ≤ k) (hkm : k < 1 - |m|)
     (hW : 0 < W) (hWA : W ≤ 1 - m ^ 2) (hkW : k ≤ W) :
     0 ≤ k ^ 2 / (1 - m ^ 2) ∧ k ^ 2 / (1 - m ^ 2) < 1 ∧
       0 < W / (1 - m ^ 2) ∧ W / (1 - m ^ 2) ≤ 1 ∧
       k ^ 2 / (1 - m ^ 2) ≤ (W / (1 - m ^ 2)) ^ 2 := by
-  have hA := scalar_meanVariance_pos hm
+  have hA := zz05 hm
   have hA1 := scalar_meanVariance_le_one m
   refine ⟨div_nonneg (sq_nonneg _) hA.le,
-    (div_lt_one hA).mpr (halfDifference_sq_lt_meanVariance hm hk hkm),
+    (div_lt_one hA).mpr (zz1z hm hk hkm),
     div_pos hW hA, (div_le_one hA).mpr hWA, ?_⟩
   have hk2W2 : k ^ 2 ≤ W ^ 2 := (sq_le_sq₀ hk hW.le).mpr hkW
   have hk2A : k ^ 2 * (1 - m ^ 2) ≤ W ^ 2 := by
@@ -6296,7 +6296,7 @@ theorem monotone_split_parameter_bounds {m k W : ℝ}
 theorem meanSquare_ratio_le_jensen_ratio {m k : ℝ}
     (hm : |m| < 1) (hk : 0 ≤ k) (hkm : k < 1 - |m|) :
     k ^ 2 / (1 - m ^ 2) ≤ k / (1 + |m|) := by
-  have hA := scalar_meanVariance_pos hm
+  have hA := zz05 hm
   have hden : 0 < 1 + |m| := by positivity
   apply (div_le_div_iff₀ hA hden).mpr
   have hprod := mul_le_mul_of_nonneg_left hkm.le
@@ -6311,7 +6311,7 @@ theorem jensen_ratio_mem_unit_interval {m k : ℝ}
   refine ⟨div_nonneg hk hden.le, (div_lt_one hden).mpr ?_⟩
   linarith [abs_nonneg m]
 
-theorem normalized_variance_gap_nonneg {q w : ℝ}
+theorem zz2b {q w : ℝ}
     (hq : 0 ≤ q) (hw : 0 < w) (hw1 : w ≤ 1) :
     0 ≤ q * (1 / w - 1) := by
   have hinv : 1 ≤ 1 / w := (le_div_iff₀ hw).mpr (by simpa using hw1)
@@ -6329,15 +6329,15 @@ theorem normalized_jensen_correction_le {m k W V : ℝ}
         lambda ((k ^ 2 / (1 - m ^ 2)) ^ 2) ≤
       V * lambda ((k / (1 + |m|)) ^ 2) := by
   obtain ⟨hq, hq1, hw, hw1, _⟩ :=
-    monotone_split_parameter_bounds hm hk hkm hW hWA hkW
+    zz0z hm hk hkm hW hWA hkW
   obtain ⟨hs, hs1⟩ := jensen_ratio_mem_unit_interval hk hkm
   have hq2 : (k ^ 2 / (1 - m ^ 2)) ^ 2 < 1 := by nlinarith
   have hs2 : (k / (1 + |m|)) ^ 2 < 1 := by nlinarith
   have hqs : (k ^ 2 / (1 - m ^ 2)) ^ 2 ≤ (k / (1 + |m|)) ^ 2 :=
     (sq_le_sq₀ hq hs).mpr (meanSquare_ratio_le_jensen_ratio hm hk hkm)
-  have hB := normalized_variance_gap_nonneg hq hw hw1
+  have hB := zz2b hq hw hw1
   have hBV : (k ^ 2 / (1 - m ^ 2)) * (1 / (W / (1 - m ^ 2)) - 1) ≤ V := by
-    rwa [← normalized_variance_gap_identity (scalar_meanVariance_pos hm).ne' hW.ne']
+    rwa [← normalized_variance_gap_identity (zz05 hm).ne' hW.ne']
   have hlambda := monotoneOn_lambda ⟨sq_nonneg _, hq2⟩ ⟨sq_nonneg _, hs2⟩ hqs
   exact mul_le_mul hBV hlambda (lambda_nonneg (sq_nonneg _) hq2) (hB.trans hBV)
 
@@ -6400,13 +6400,13 @@ theorem monotone_dissipation_step_of_perspective
       (k ^ 2 / (1 - m ^ 2)) * (1 / (W / (1 - m ^ 2)) - 1) *
         lambda ((k ^ 2 / (1 - m ^ 2)) ^ 2)) :
     2 * S + (1 - m ^ 2) * L (h / (1 - m ^ 2)) ≤ Drestr + Dpair := by
-  have hA := scalar_meanVariance_pos hm
+  have hA := zz05 hm
   have hAk : 0 < 1 - m ^ 2 - k ^ 2 := by
-    linarith [halfDifference_sq_lt_meanVariance hm hk hkm]
+    linarith [zz1z hm hk hkm]
   obtain ⟨hq, hq1, hw, hw1, _⟩ :=
-    monotone_split_parameter_bounds hm hk hkm hW hWA hkW
+    zz0z hm hk hkm hW hWA hkW
   have hq2 : (k ^ 2 / (1 - m ^ 2)) ^ 2 < 1 := by nlinarith
-  have hB := mul_nonneg (normalized_variance_gap_nonneg hq hw hw1)
+  have hB := mul_nonneg (zz2b hq hw hw1)
     (lambda_nonneg (sq_nonneg _) hq2)
   have hp := scaled_perspective_bound L hA (scalar_meanVariance_le_one m) hW hAk hB
     hperspective
@@ -6442,12 +6442,12 @@ theorem monotone_dissipation_zero (g : Cube 0 → ℝ) (hg : IsInterior g) :
     2 * informationDeficit g +
       meanVariance g * L (entropyAverage g / meanVariance g) ≤ dissipation g := by
   have hA : 0 < meanVariance g := hg.meanVariance_pos
-  have hscalar := ell_mul_one_sub_sq_le_entropy
+  have hscalar := zz2p
     (abs_lt.mpr (hg (fun _ => false))).le
   have hratio : ell ≤ entropyAverage g / meanVariance g := by
     apply (le_div_iff₀ hA).mpr
     simpa only [entropyAverage, meanVariance, cubeAverage_zeroDim] using hscalar
-  rw [informationDeficit_dim_zero, dissipation_dim_zero, L_eq_zero_of_ell_le hratio]
+  rw [informationDeficit_dim_zero, dissipation_dim_zero, zz1p hratio]
   simp
 
 theorem averaged_normalized_pair_of_pointwise
@@ -6465,23 +6465,23 @@ theorem averaged_normalized_pair_of_pointwise
     (entropy (pairMean g x + pairHalfDifference g x) +
       entropy (pairMean g x - pairHalfDifference g x)) / 2
   have hA : ∀ x, 0 < A x := fun x =>
-    scalar_meanVariance_pos (abs_lt.mpr (hg.pairMean x))
+    zz05 (abs_lt.mpr (hg.pairMean x))
   have hH : ∀ x, 0 < H x := by
     intro x
     dsimp [H]
-    rw [pairMean_add_halfDifference, pairMean_sub_halfDifference]
+    rw [zz0g, zz0f]
     exact div_pos (add_pos (entropy_pos (hg.restrict true x))
       (entropy_pos (hg.restrict false x))) (by norm_num)
   have hHavg : cubeAverage H = entropyAverage g := by
     dsimp [H]
-    simp only [pairMean_add_halfDifference, pairMean_sub_halfDifference]
+    simp only [zz0g, zz0f]
     rw [cubeAverage_half_sum]
-    exact (entropyAverage_split g).symm
+    exact (zz29 g).symm
   have hJ := cubeAverage_perspective_jensen L hconvex A H hA hH
   rw [hHavg] at hJ
   have hpoint := cubeAverage_mono (fun x => hpair _ _ (hg.pairDomain x))
   have hcombined := hJ.trans hpoint
-  simpa only [A, cubeAverage_sub, cubeAverage_smul] using hcombined
+  simpa only [A, zz0j, zz2v] using hcombined
 
 theorem restricted_monotone_dissipation_lower
     (hconvex : ConvexOn ℝ (Ioi 0) L)
@@ -6502,7 +6502,7 @@ theorem restricted_monotone_dissipation_lower
   have hJ := two_point_perspective_jensen L hconvex
     (hg.restrict false).meanVariance_pos (hg.restrict true).meanVariance_pos
     (hg.restrict false).entropyAverage_pos (hg.restrict true).entropyAverage_pos
-  rw [meanVariance_split, ← entropyAverage_split g] at hJ
+  rw [meanVariance_split, ← zz29 g] at hJ
   have hS := informationDeficit_split g
   linarith
 
@@ -6537,19 +6537,19 @@ theorem monotone_dissipation_from_scalar_lemmas
           (1 - (cubeAverage a) ^ 2 - (cubeAverage b) ^ 2) *
             L (entropyAverage g / (1 - (cubeAverage a) ^ 2 - (cubeAverage b) ^ 2)) ≤
           (dissipation (restrict g true) + dissipation (restrict g false)) / 2 := by
-        simpa only [a, b, meanVariance, cubeAverage_pairMean] using hrestr
+        simpa only [a, b, meanVariance, zz0w] using hrestr
       have hnorm := averaged_normalized_pair_of_pointwise hconvex hpair g hg
       have hgap := pair_jensen_gap_strengthened a b hdom hb
-      have hV := pair_variance_gap_lower_bound a b hdom
+      have hV := zz2n a b hdom
       obtain ⟨hq, hq1, hw, hw1, hqw⟩ :=
-        monotone_split_parameter_bounds hm hk hkm hW hWA hkW
+        zz0z hm hk hkm hW hWA hkW
       have hx : 0 < entropyAverage g / (1 - (cubeAverage a) ^ 2) :=
-        div_pos hg.entropyAverage_pos (scalar_meanVariance_pos hm)
+        div_pos hg.entropyAverage_pos (zz05 hm)
       have hp := hperspective _ _ _ hx hw hw1 hq hq1 hqw
       have hfinal := monotone_dissipation_step_of_perspective hm hk hkm hW hWA hkW
         hV hrestr' hnorm hgap hp
       rw [dissipation_split g]
-      simpa only [a, b, meanVariance, cubeAverage_pairMean] using hfinal
+      simpa only [a, b, meanVariance, zz0w] using hfinal
 
 theorem monotone_dissipation {n : ℕ} (g : Cube n → ℝ)
     (hg : IsInterior g) (hmono : IsIncreasing g) :
@@ -6676,19 +6676,19 @@ theorem general_dissipation_of_K_estimates
       let V := cubeAverage (fun x => (b x) ^ 2 / (1 - (a x) ^ 2)) -
         (cubeAverage b) ^ 2 / (1 - (cubeAverage a) ^ 2)
       have hdom : ∀ x, |a x| + |b x| < 1 := hg.pairDomain
-      have hSa : 0 ≤ Sa := informationDeficit_nonneg hg.pairMean
-      have hJm : 0 ≤ Jm := pairEntropyGap_nonneg _ _ (cubeAverage_pairDomain hdom)
+      have hSa : 0 ≤ Sa := zz08 hg.pairMean
+      have hJm : 0 ≤ Jm := zz21 _ _ (cubeAverage_pairDomain hdom)
       have hJmJe : Jm ≤ Je := pair_jensen_gap_nonneg a b hdom
       have hrestr := restriction_bound_of_convex K hconvex
-        (informationDeficit_nonneg (hg.restrict true))
-        (informationDeficit_nonneg (hg.restrict false))
+        (zz08 (hg.restrict true))
+        (zz08 (hg.restrict false))
         (ih (restrict g true) (hg.restrict true))
         (ih (restrict g false) (hg.restrict false))
       rw [informationDeficit_split] at hrestr
       have hpairavg : K Je + V ≤
           cubeAverage (fun x => pairDissipation (a x) (b x)) - 2 * Jm :=
         averaged_remainder_bound K hconvex J (fun x => pairDissipation (a x) (b x))
-          (fun x => pairEntropyGap_nonneg _ _ (hdom x))
+          (fun x => zz21 _ _ (hdom x))
           (fun x => hpoint _ _ (hdom x)) (pair_jensen_gap a b hdom)
       have hvariance : Jm * Sa / ell ≤ V := entropy_product_le_variance_gap a b hdom
       have hinc := hincrement hJm hJmJe hSa
@@ -6718,13 +6718,13 @@ theorem general_dissipation {n : ℕ} (g : Cube n → ℝ) (hg : IsInterior g) :
     2 * informationDeficit g + K (informationDeficit g) ≤ dissipation g := by
   apply general_dissipation_of_K_estimates convexOn_K K_increment ?_ g hg
   intro a b hdom
-  exact (K_le_rGap (pairEntropyGap_nonneg a b hdom) (pairEntropyGap_lt_ell a b hdom)).trans
+  exact (K_le_rGap (zz21 a b hdom) (pairEntropyGap_lt_ell a b hdom)).trans
     (rGap_pairEntropyGap_le a b hdom)
 
 theorem small_information_dissipation {n : ℕ} (g : Cube n → ℝ) (hg : IsInterior g)
     (hS : informationDeficit g ≤ s0) : r (informationDeficit g) ≤ dissipation g := by
   have h := general_dissipation g hg
-  rw [K_eq_rGap_nonneg (informationDeficit_nonneg hg) hS, rGap] at h
+  rw [K_eq_rGap_nonneg (zz08 hg) hS, rGap] at h
   linarith
 
 end LeanBlast.CourtadeKumar
@@ -6745,7 +6745,7 @@ open scoped Topology BigOperators
 
 namespace LeanBlast.CourtadeKumar
 
-theorem le_add_initial_gap_of_deriv_le_on_above
+theorem zz12
     {f g f' g' : ℝ → ℝ} {a b δ : ℝ}
     (hf : ∀ t ∈ Icc a b, HasDerivAt f (f' t) t)
     (hg : ∀ t ∈ Icc a b, HasDerivAt g (g' t) t)
@@ -6788,7 +6788,7 @@ theorem le_of_deriv_le_on_above
     (hderiv : ∀ t ∈ Ico a b, g t ≤ f t → f' t ≤ g' t)
     (ha : f a ≤ g a) : ∀ t ∈ Icc a b, f t ≤ g t := by
   simpa only [add_zero] using
-    le_add_initial_gap_of_deriv_le_on_above hf hg hderiv (δ := 0) le_rfl (by simpa using ha)
+    zz12 hf hg hderiv (δ := 0) le_rfl (by simpa using ha)
 
 theorem le_of_deriv_le_on_above_of_tendsto
     {f g f' g' : ℝ → ℝ} {l : ℝ}
@@ -6804,7 +6804,7 @@ theorem le_of_deriv_le_on_above_of_tendsto
     simp
   apply le_of_tendsto_of_tendsto tendsto_const_nhds hlim
   filter_upwards [Ioo_mem_nhdsGT ht] with a ha
-  apply le_add_initial_gap_of_deriv_le_on_above
+  apply zz12
     (fun x hx => hf x (ha.1.trans_le hx.1))
     (fun x hx => hg x (ha.1.trans_le hx.1))
     (fun x hx => hderiv x (ha.1.trans_le hx.1))
@@ -6824,7 +6824,7 @@ theorem measurable_comparisonKernel : Measurable comparisonKernel := by
   unfold comparisonKernel Real.artanh
   fun_prop
 
-theorem comparisonKernel_nonneg {s : ℝ} (hs : 0 ≤ s) : 0 ≤ comparisonKernel s := by
+theorem zz1h {s : ℝ} (hs : 0 ≤ s) : 0 ≤ comparisonKernel s := by
   exact one_div_nonneg.mpr (mul_nonneg (sq_nonneg s) (Real.artanh_nonneg hs))
 
 @[simp] theorem comparisonKernel_one : comparisonKernel 1 = 0 := by
@@ -6834,7 +6834,7 @@ theorem comparisonKernel_le {u s : ℝ} (hu : 0 < u) (hu1 : u < 1)
     (hus : u ≤ s) (hs1 : s ≤ 1) : comparisonKernel s ≤ comparisonKernel u := by
   by_cases hs : s = 1
   · subst s
-    simpa using comparisonKernel_nonneg hu.le
+    simpa using zz1h hu.le
   · have hslt : s < 1 := lt_of_le_of_ne hs1 hs
     apply one_div_le_one_div_of_le
       (mul_pos (sq_pos_of_pos hu) (Real.artanh_pos ⟨hu, hu1⟩))
@@ -6842,19 +6842,19 @@ theorem comparisonKernel_le {u s : ℝ} (hu : 0 < u) (hu1 : u < 1)
       (Real.artanh_le_artanh (by linarith) hslt hus)
       (Real.artanh_nonneg hu.le) (sq_nonneg s)
 
-theorem intervalIntegrable_comparisonKernel {u : ℝ} (hu : 0 < u) (hu1 : u < 1) :
+theorem zz0o {u : ℝ} (hu : 0 < u) (hu1 : u < 1) :
     IntervalIntegrable comparisonKernel volume u 1 := by
   apply (intervalIntegrable_const (c := comparisonKernel u)).mono_fun'
     measurable_comparisonKernel.aestronglyMeasurable
   rw [uIoc_of_le hu1.le]
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-  rw [Real.norm_eq_abs, abs_of_nonneg (comparisonKernel_nonneg (hu.le.trans hs.1.le))]
+  rw [Real.norm_eq_abs, abs_of_nonneg (zz1h (hu.le.trans hs.1.le))]
   exact comparisonKernel_le hu hu1 hs.1.le hs.2
 
 theorem continuousAt_comparisonKernel {u : ℝ} (hu : 0 < u) (hu1 : u < 1) :
     ContinuousAt comparisonKernel u := by
   exact continuousAt_const.div
-    ((continuousAt_id.pow 2).mul (hasDerivAt_artanh ⟨by linarith, hu1⟩).continuousAt)
+    ((continuousAt_id.pow 2).mul (zz0c ⟨by linarith, hu1⟩).continuousAt)
     (mul_ne_zero (pow_ne_zero 2 hu.ne') (ne_of_gt (Real.artanh_pos ⟨hu, hu1⟩)))
 
 theorem comparisonV_nonneg {u : ℝ} (hu : 0 ≤ u) (hu1 : u ≤ 1) :
@@ -6862,14 +6862,14 @@ theorem comparisonV_nonneg {u : ℝ} (hu : 0 ≤ u) (hu1 : u ≤ 1) :
   apply mul_nonneg
   · exact mul_nonneg (mul_nonneg (by norm_num) hu) (Real.artanh_nonneg hu)
   · exact intervalIntegral.integral_nonneg hu1 fun s hs =>
-      comparisonKernel_nonneg (hu.trans hs.1)
+      zz1h (hu.trans hs.1)
 
 theorem comparisonV_le_endpoint_bound {u : ℝ} (hu : 0 < u) (hu1 : u < 1) :
     comparisonV u ≤ 2 * (1 - u) / u := by
   have hI : (∫ s in u..1, comparisonKernel s) ≤ (1 - u) * comparisonKernel u := by
     calc
       _ ≤ ∫ _s in u..1, comparisonKernel u :=
-        intervalIntegral.integral_mono_on hu1.le (intervalIntegrable_comparisonKernel hu hu1)
+        intervalIntegral.integral_mono_on hu1.le (zz0o hu hu1)
           intervalIntegrable_const (fun s hs => comparisonKernel_le hu hu1 hs.1 hs.2)
       _ = _ := by simp
   unfold comparisonV
@@ -6903,11 +6903,11 @@ theorem hasDerivAt_comparisonV {u : ℝ} (hu : 0 < u) (hu1 : u < 1) :
       (2 * (Real.artanh u + u / (1 - u ^ 2)) *
         (∫ s in u..1, comparisonKernel s) - 2 / u) u := by
   have hI := intervalIntegral.integral_hasDerivAt_left
-    (intervalIntegrable_comparisonKernel hu hu1)
+    (zz0o hu hu1)
     measurable_comparisonKernel.stronglyMeasurable.stronglyMeasurableAtFilter
     (continuousAt_comparisonKernel hu hu1)
   have hprod := (((hasDerivAt_id u).const_mul 2).mul
-    (hasDerivAt_artanh ⟨by linarith, hu1⟩)).mul hI
+    (zz0c ⟨by linarith, hu1⟩)).mul hI
   convert! hprod using 1
   simp only [id_eq, Pi.mul_apply]
   unfold comparisonKernel
@@ -6929,15 +6929,15 @@ theorem hasDerivAt_comparisonVTime {t : ℝ} (ht : 0 < t) :
   field_simp [hu.ne', (Real.artanh_pos ⟨hu, hu1⟩).ne', hden]
   ring
 
-private theorem sq_lt_one_of_mem {u : ℝ} (hu : u ∈ Ioo (-1) 1) : u ^ 2 < 1 := by
+private theorem zz2u {u : ℝ} (hu : u ∈ Ioo (-1) 1) : u ^ 2 < 1 := by
   have hp : 0 < (1 - u) * (u + 1) := mul_pos (by linarith [hu.2]) (by linarith [hu.1])
   nlinarith
 
 private theorem hasDerivAt_artanh_cubic_gap {u : ℝ} (hu : u ∈ Ioo (-1) 1) :
     HasDerivAt (fun x : ℝ => Real.artanh x - x - x ^ 3 / 3)
       (u ^ 4 / (1 - u ^ 2)) u := by
-  have hden : 1 - u ^ 2 ≠ 0 := ne_of_gt (sub_pos.mpr (sq_lt_one_of_mem hu))
-  convert! ((hasDerivAt_artanh hu).sub (hasDerivAt_id u)).sub
+  have hden : 1 - u ^ 2 ≠ 0 := ne_of_gt (sub_pos.mpr (zz2u hu))
+  convert! ((zz0c hu).sub (hasDerivAt_id u)).sub
     (((hasDerivAt_id u).pow 3).div_const 3) using 1
   simp only [id_eq]
   field_simp [hden]
@@ -6955,23 +6955,23 @@ theorem artanh_cubic_lower {u : ℝ} (hu : 0 ≤ u) (hu1 : u < 1) :
     · intro x hx
       have hx' : x ∈ Ico (0 : ℝ) 1 := interior_subset hx
       exact div_nonneg (by positivity)
-        (sub_nonneg.mpr (le_of_lt (sq_lt_one_of_mem ⟨by linarith [hx'.1], hx'.2⟩)))
+        (sub_nonneg.mpr (le_of_lt (zz2u ⟨by linarith [hx'.1], hx'.2⟩)))
   have h := hm (show (0 : ℝ) ∈ Ico 0 1 by norm_num) ⟨hu, hu1⟩ hu
   simp only [Real.artanh_zero, sub_zero] at h
   linarith
 
 def rationalArtanhGap (u : ℝ) : ℝ := u / (1 - u ^ 2 / 2) - Real.artanh u
 
-theorem hasDerivAt_rationalArtanhGap {u : ℝ} (hu : u ∈ Ioo (-1) 1) :
+theorem zz0r {u : ℝ} (hu : u ∈ Ioo (-1) 1) :
     HasDerivAt rationalArtanhGap
       (u ^ 2 * (2 - 3 * u ^ 2) / ((2 - u ^ 2) ^ 2 * (1 - u ^ 2))) u := by
-  have hsq := sq_lt_one_of_mem hu
+  have hsq := zz2u hu
   have hden : 1 - u ^ 2 / 2 ≠ 0 := by nlinarith
   have hden' : 1 - u ^ 2 ≠ 0 := by nlinarith
   have hden'' : 2 - u ^ 2 ≠ 0 := by nlinarith
   have hd := ((hasDerivAt_id u).div
     ((hasDerivAt_const u 1).sub (((hasDerivAt_id u).pow 2).div_const 2)) hden).sub
-      (hasDerivAt_artanh hu)
+      (zz0c hu)
   convert! hd using 1
   simp only [id_eq, Pi.sub_apply, Pi.pow_apply]
   field_simp [hden, hden', hden'']
@@ -6986,15 +6986,15 @@ theorem artanh_le_rational {u : ℝ} (hu : 0 ≤ u) (hu9 : u ≤ 9 / 10) :
   have hdenpos : ∀ x ∈ Icc (0 : ℝ) (9 / 10),
       0 < (2 - x ^ 2) ^ 2 * (1 - x ^ 2) := by
     intro x hx
-    have hsq : x ^ 2 < 1 := sq_lt_one_of_mem ⟨by linarith [hx.1], by linarith [hx.2]⟩
+    have hsq : x ^ 2 < 1 := zz2u ⟨by linarith [hx.1], by linarith [hx.2]⟩
     exact mul_pos (sq_pos_of_pos (by linarith)) (by linarith)
   have hleft : MonotoneOn rationalArtanhGap (Icc 0 c) := by
     apply monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 c)
     · intro x hx
-      exact (hasDerivAt_rationalArtanhGap ⟨by linarith [hx.1], by linarith [hx.2]⟩).continuousAt.continuousWithinAt
+      exact (zz0r ⟨by linarith [hx.1], by linarith [hx.2]⟩).continuousAt.continuousWithinAt
     · intro x hx
       have hx' : x ∈ Icc (0 : ℝ) c := interior_subset hx
-      exact (hasDerivAt_rationalArtanhGap ⟨by linarith [hx'.1], by linarith [hx'.2]⟩).hasDerivWithinAt
+      exact (zz0r ⟨by linarith [hx'.1], by linarith [hx'.2]⟩).hasDerivWithinAt
     · intro x hx
       have hx' : x ∈ Icc (0 : ℝ) c := interior_subset hx
       have hsq : x ^ 2 ≤ c ^ 2 := (sq_le_sq₀ hx'.1 hc0).mpr hx'.2
@@ -7003,10 +7003,10 @@ theorem artanh_le_rational {u : ℝ} (hu : 0 ≤ u) (hu9 : u ≤ 9 / 10) :
   have hright : AntitoneOn rationalArtanhGap (Icc c (9 / 10)) := by
     apply antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc c (9 / 10))
     · intro x hx
-      exact (hasDerivAt_rationalArtanhGap ⟨by linarith [hx.1], by linarith [hx.2]⟩).continuousAt.continuousWithinAt
+      exact (zz0r ⟨by linarith [hx.1], by linarith [hx.2]⟩).continuousAt.continuousWithinAt
     · intro x hx
       have hx' : x ∈ Icc c (9 / 10 : ℝ) := interior_subset hx
-      exact (hasDerivAt_rationalArtanhGap ⟨by linarith [hx'.1], by linarith [hx'.2]⟩).hasDerivWithinAt
+      exact (zz0r ⟨by linarith [hx'.1], by linarith [hx'.2]⟩).hasDerivWithinAt
     · intro x hx
       have hx' : x ∈ Icc c (9 / 10 : ℝ) := interior_subset hx
       have hx0 : 0 ≤ x := hc0.trans hx'.1
@@ -7036,7 +7036,7 @@ def comparisonPrimitive (s : ℝ) : ℝ := -(1 / (2 * s ^ 2)) - Real.log s / 2
 theorem comparisonModelKernel_le {s : ℝ} (hs : 0 < s) (hs9 : s ≤ 9 / 10) :
     comparisonModelKernel s ≤ comparisonKernel s := by
   have hs1 : s < 1 := by linarith
-  have hsq := sq_lt_one_of_mem (show s ∈ Ioo (-1) 1 from ⟨by linarith, hs1⟩)
+  have hsq := zz2u (show s ∈ Ioo (-1) 1 from ⟨by linarith, hs1⟩)
   have hnum : 0 < 1 - s ^ 2 / 2 := by linarith
   have ha := (le_div_iff₀ hnum).mp (artanh_le_rational hs.le hs9)
   have hmul := mul_le_mul_of_nonneg_left ha (sq_nonneg s)
@@ -7057,7 +7057,7 @@ theorem hasDerivAt_comparisonPrimitive {s : ℝ} (hs : 0 < s) :
   field_simp [hs.ne']
   ring
 
-theorem continuousAt_comparisonModelKernel {s : ℝ} (hs : 0 < s) :
+theorem zz1s {s : ℝ} (hs : 0 < s) :
     ContinuousAt comparisonModelKernel s := by
   unfold comparisonModelKernel
   fun_prop (disch := positivity)
@@ -7071,7 +7071,7 @@ theorem integral_comparisonModelKernel {u : ℝ} (hu : 0 < u) (hu9 : u ≤ 9 / 1
     exact hu.trans_le hs.1
   have hint : IntervalIntegrable comparisonModelKernel volume u (9 / 10) :=
     ContinuousOn.intervalIntegrable
-      (fun s hs => (continuousAt_comparisonModelKernel (hpos s hs)).continuousWithinAt)
+      (fun s hs => (zz1s (hpos s hs)).continuousWithinAt)
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun s hs => hasDerivAt_comparisonPrimitive (hpos s hs)) hint]
   unfold comparisonPrimitive comparisonC
@@ -7082,7 +7082,7 @@ theorem integral_comparisonModelKernel {u : ℝ} (hu : 0 < u) (hu9 : u ≤ 9 / 1
 theorem comparisonV_lower {u : ℝ} (hu : 0 < u) (hu9 : u ≤ 9 / 10) :
     Real.artanh u / u * (1 - u ^ 2 * comparisonC u) ≤ comparisonV u := by
   have hu1 : u < 1 := by linarith
-  have hkernel := intervalIntegrable_comparisonKernel hu hu1
+  have hkernel := zz0o hu hu1
   have hkernel9 : IntervalIntegrable comparisonKernel volume u (9 / 10) := by
     apply hkernel.mono_set
     rw [uIcc_of_le hu9, uIcc_of_le hu1.le]
@@ -7091,10 +7091,10 @@ theorem comparisonV_lower {u : ℝ} (hu : 0 < u) (hu9 : u ≤ 9 / 10) :
     apply ContinuousOn.intervalIntegrable
     intro s hs
     rw [uIcc_of_le hu9] at hs
-    exact (continuousAt_comparisonModelKernel (hu.trans_le hs.1)).continuousWithinAt
+    exact (zz1s (hu.trans_le hs.1)).continuousWithinAt
   have hpos : 0 ≤ᵐ[volume.restrict (Ioc u 1)] comparisonKernel := by
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-    exact comparisonKernel_nonneg (hu.le.trans hs.1.le)
+    exact zz1h (hu.le.trans hs.1.le)
   have hI : (1 - u ^ 2 * comparisonC u) / (2 * u ^ 2) ≤
       ∫ s in u..1, comparisonKernel s := by
     rw [← integral_comparisonModelKernel hu hu9]
@@ -7214,7 +7214,7 @@ theorem comparison_rhs_antitone (hLmono : AntitoneOn L (Ioi 0))
   have hL := hLmono (div_pos hx hA) (div_pos hy hA) ((div_le_div_iff_of_pos_right hA).mpr hxy)
   exact add_le_add (by linarith) (mul_le_mul_of_nonneg_left hL hA.le)
 
-theorem comparisonLower_le_of_differential_inequality
+theorem zz26
     (hLmono : AntitoneOn L (Ioi 0))
     (hLsupport : ∀ x, 0 < x → ∀ y, 0 < y → L x + LDeriv x * (y - x) ≤ L y)
     {A B H : ℝ} (hA : 0 < A) (hB : 0 ≤ B) (hH : H = A * ell + B)
@@ -7262,7 +7262,7 @@ theorem small_information_comparison
     ⟨psi_nonneg _, psi_lt_ell ⟨by linarith, hu1⟩⟩
   exact (hdecay z hz.1).trans (neg_le_neg (hrmono hpsi (hrange z hz.1) hcross))
 
-theorem noiseFlow_comparison_lower_from_dissipation
+theorem zz2e
     (hLmono : AntitoneOn L (Ioi 0))
     (hLsupport : ∀ x, 0 < x → ∀ y, 0 < y → L x + LDeriv x * (y - x) ≤ L y)
     {n : ℕ}
@@ -7275,20 +7275,20 @@ theorem noiseFlow_comparison_lower_from_dissipation
       comparisonLower (1 - (cubeAverage F) ^ 2) (comparisonBias (cubeAverage F)) t ≤
         entropyAverage (noiseFlow F t) := by
   have hm : |cubeAverage F| ≤ 1 :=
-    (abs_lt.mpr (cubeAverage_mem_Ioo_of_signValued_nonconstant hF hnc)).le
+    (abs_lt.mpr (zz06 hF hnc)).le
   have hA : 0 < 1 - (cubeAverage F) ^ 2 :=
-    meanVariance_pos_of_signValued_nonconstant hF hnc
-  apply comparisonLower_le_of_differential_inequality hLmono hLsupport hA
+    zz2j hF hnc
+  apply zz26 hLmono hLsupport hA
     (comparisonBias_bounds hm).1 (comparisonBias_eq (cubeAverage F))
     (fun t => entropyAverage (noiseFlow F t)) (fun t => dissipation (noiseFlow F t))
     (fun t ht => entropyAverage_noiseFlow_pos F hF hnc ht)
     (fun t ht => hasDerivAt_entropyAverage_noiseFlow F hF hnc ht)
-    _ (tendsto_entropyAverage_noiseFlow_zero_right F hF)
+    _ (zz2d F hF)
   intro t ht
-  simpa only [informationDeficit, meanVariance, cubeAverage_noiseFlow] using
-    hmonoD (noiseFlow F t) (isInterior_noiseFlow F hF hnc ht) (isIncreasing_noiseFlow F hinc ht.le)
+  simpa only [informationDeficit, meanVariance, zz22] using
+    hmonoD (noiseFlow F t) (zz0l F hF hnc ht) (isIncreasing_noiseFlow F hinc ht.le)
 
-theorem informationDeficit_noiseFlow_le_comparison_from_dissipation
+theorem zz0y
     (hLmono : AntitoneOn L (Ioi 0))
     (hLsupport : ∀ x, 0 < x → ∀ y, 0 < y → L x + LDeriv x * (y - x) ≤ L y)
     {n : ℕ}
@@ -7300,12 +7300,12 @@ theorem informationDeficit_noiseFlow_le_comparison_from_dissipation
     informationDeficit (noiseFlow F t) ≤
       (1 - (cubeAverage F) ^ 2) * psi (Real.exp (-t)) +
         comparisonBias (cubeAverage F) * (1 - comparisonVTime t) := by
-  have hlow := noiseFlow_comparison_lower_from_dissipation
+  have hlow := zz2e
     hLmono hLsupport hmonoD F hF hinc hnc t ht
   calc
     informationDeficit (noiseFlow F t) =
         entropy (cubeAverage F) - entropyAverage (noiseFlow F t) := by
-      simp only [informationDeficit, cubeAverage_noiseFlow]
+      simp only [informationDeficit, zz22]
     _ ≤ entropy (cubeAverage F) -
         comparisonLower (1 - (cubeAverage F) ^ 2) (comparisonBias (cubeAverage F)) t :=
       sub_le_sub_left hlow _
@@ -7314,7 +7314,7 @@ theorem informationDeficit_noiseFlow_le_comparison_from_dissipation
       unfold comparisonLower entropy
       ring
 
-theorem informationDeficit_noiseFlow_le_psi_large_from_dissipation
+theorem zz10
     (hLmono : AntitoneOn L (Ioi 0))
     (hLsupport : ∀ x, 0 < x → ∀ y, 0 < y → L x + LDeriv x * (y - x) ≤ L y)
     {n : ℕ}
@@ -7328,10 +7328,10 @@ theorem informationDeficit_noiseFlow_le_psi_large_from_dissipation
   have hu := Real.exp_pos (-t)
   have hu1 : Real.exp (-t) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
   have hm : |cubeAverage F| ≤ 1 :=
-    (abs_lt.mpr (cubeAverage_mem_Ioo_of_signValued_nonconstant hF hnc)).le
+    (abs_lt.mpr (zz06 hF hnc)).le
   have hB := comparisonBias_bounds hm
   have hP := half_sq_le_psi (show |Real.exp (-t)| ≤ 1 by rw [abs_of_pos hu]; exact hu1.le)
-  have hS := informationDeficit_noiseFlow_le_comparison_from_dissipation
+  have hS := zz0y
     hLmono hLsupport hmonoD F hF hinc hnc ht
   by_cases hlarge : 5 / 8 ≤ Real.exp (-t)
   · exact comparison_large_regime (cubeAverage F) (Real.exp (-t))
@@ -7353,7 +7353,7 @@ theorem dissipation_nonneg {n : ℕ} (g : Cube n → ℝ) (hg : IsInterior g) :
       exact add_nonneg
         (div_nonneg (add_nonneg (ih _ (hg.restrict true)) (ih _ (hg.restrict false)))
           (by norm_num))
-        (cubeAverage_nonneg fun x => pairDissipation_nonneg _ _ (hg.pairDomain x))
+        (zz23 fun x => pairDissipation_nonneg _ _ (hg.pairDomain x))
 
 theorem antitone_informationDeficit_noiseFlow {n : ℕ}
     (F : Cube n → ℝ) (hF : IsSignValued F) (hnc : ∃ x y, F x ≠ F y) :
@@ -7362,16 +7362,16 @@ theorem antitone_informationDeficit_noiseFlow {n : ℕ}
     (continuous_informationDeficit_noiseFlow F).continuousOn
   · intro t ht
     have ht' : 0 < t := interior_subset ht
-    exact (hasDerivAt_informationDeficit_noiseFlow F hF hnc ht').hasDerivWithinAt
+    exact (zz13 F hF hnc ht').hasDerivWithinAt
   · intro t ht
     have ht' : 0 < t := interior_subset ht
-    exact neg_nonpos.mpr (dissipation_nonneg _ (isInterior_noiseFlow F hF hnc ht'))
+    exact neg_nonpos.mpr (dissipation_nonneg _ (zz0l F hF hnc ht'))
 
 private theorem exp_neg_log_five : Real.exp (-Real.log 5) = (1 / 5 : ℝ) := by
   rw [Real.exp_neg, Real.exp_log (by norm_num)]
   norm_num
 
-theorem informationDeficit_noiseFlow_le_psi_from_dissipation
+theorem zz1g
     (hLmono : AntitoneOn L (Ioi 0))
     (hLsupport : ∀ x, 0 < x → ∀ y, 0 < y → L x + LDeriv x * (y - x) ≤ L y)
     (hrmono : MonotoneOn r (Ico 0 ell))
@@ -7386,7 +7386,7 @@ theorem informationDeficit_noiseFlow_le_psi_from_dissipation
     informationDeficit (noiseFlow F t) ≤ psi (Real.exp (-t)) := by
   have hlarge (z : ℝ) (hz : 0 < z) (huz : 1 / 5 ≤ Real.exp (-z)) :
       informationDeficit (noiseFlow F z) ≤ psi (Real.exp (-z)) :=
-    informationDeficit_noiseFlow_le_psi_large_from_dissipation
+    zz10
       hLmono hLsupport hmonoD F hF hinc hnc hz huz
   by_cases hu0 : 1 / 5 ≤ Real.exp (-t)
   · exact hlarge t ht hu0
@@ -7400,13 +7400,13 @@ theorem informationDeficit_noiseFlow_le_psi_from_dissipation
       exact ((antitone_informationDeficit_noiseFlow F hF hnc) ht0 (ht0.trans_le hz) hz).trans hstart0
     have hSrange : ∀ z, Real.log 5 ≤ z → informationDeficit (noiseFlow F z) ∈ Ico 0 ell := by
       intro z hz
-      refine ⟨informationDeficit_nonneg (isInterior_noiseFlow F hF hnc (ht0.trans_le hz)), ?_⟩
+      refine ⟨zz08 (zz0l F hF hnc (ht0.trans_le hz)), ?_⟩
       exact (hSsmall z hz).trans_lt (psi_lt_ell (by norm_num : (1 / 5 : ℝ) ∈ Ioo (-1) 1))
     have hbound := small_information_comparison hrmono
       (fun z => informationDeficit (noiseFlow F z)) (fun z => -dissipation (noiseFlow F z)) ht0
-      (fun z hz => hasDerivAt_informationDeficit_noiseFlow F hF hnc (ht0.trans_le hz))
+      (fun z hz => zz13 F hF hnc (ht0.trans_le hz))
       hSrange
-      (fun z hz => neg_le_neg (hsmallD _ (isInterior_noiseFlow F hF hnc (ht0.trans_le hz))
+      (fun z hz => neg_le_neg (hsmallD _ (zz0l F hF hnc (ht0.trans_le hz))
         (hSsmall z hz))) hstart
     apply hbound t
     have hcomp : Real.exp (-t) ≤ Real.exp (-Real.log 5) := by
@@ -7415,7 +7415,7 @@ theorem informationDeficit_noiseFlow_le_psi_from_dissipation
     have hcomp' := Real.exp_le_exp.mp hcomp
     linarith
 
-theorem informationDeficit_noise_le_psi_from_dissipation
+theorem zz1v
     (hLmono : AntitoneOn L (Ioi 0))
     (hLsupport : ∀ x, 0 < x → ∀ y, 0 < y → L x + LDeriv x * (y - x) ≤ L y)
     (hrmono : MonotoneOn r (Ico 0 ell))
@@ -7430,10 +7430,10 @@ theorem informationDeficit_noise_le_psi_from_dissipation
     informationDeficit (noiseOperator u F) ≤ psi u := by
   have ht : 0 < -Real.log u := neg_pos.mpr (Real.log_neg hu0 hu1)
   simpa only [noiseFlow, neg_neg, Real.exp_log hu0] using
-    informationDeficit_noiseFlow_le_psi_from_dissipation hLmono hLsupport hrmono hmonoD hsmallD
+    zz1g hLmono hLsupport hrmono hmonoD hsmallD
       F hF hinc hnc ht
 
-theorem informationDeficit_noise_le_psi_from_sharp_dissipation
+theorem zz19
     {n : ℕ}
     (hmonoD : ∀ g : Cube n → ℝ, IsInterior g → IsIncreasing g →
       2 * informationDeficit g + meanVariance g * L (entropyAverage g / meanVariance g) ≤
@@ -7448,14 +7448,14 @@ theorem informationDeficit_noise_le_psi_from_sharp_dissipation
     have hgap := monotoneOn_rGap hx hy hxy
     unfold rGap at hgap
     linarith
-  exact informationDeficit_noise_le_psi_from_dissipation
+  exact zz1v
     antitoneOn_L L_support hrmono hmonoD hsmallD F hF hinc hnc u hu0 hu1
 
-theorem informationDeficit_noise_le_psi_of_increasing
+theorem zz25
     {n : ℕ} (F : Cube n → ℝ) (hF : IsSignValued F) (hinc : IsIncreasing F)
     (hnc : ∃ x y, F x ≠ F y) (u : ℝ) (hu0 : 0 < u) (hu1 : u < 1) :
     informationDeficit (noiseOperator u F) ≤ psi u :=
-  informationDeficit_noise_le_psi_from_sharp_dissipation
+  zz19
     (fun g hg hmono => monotone_dissipation g hg hmono)
     (fun g hg hS => small_information_dissipation g hg hS)
     F hF hinc hnc u hu0 hu1
@@ -7477,7 +7477,7 @@ noncomputable section
 
 namespace LeanBlast.CourtadeKumar
 
-theorem informationDeficit_noise_le_psi_of_increasing_case {n : ℕ}
+theorem zz1k {n : ℕ}
     (u : ℝ) (hu : u ∈ Set.Icc (0 : ℝ) 1)
     (hcase : 0 < u → u < 1 →
       ∀ G : Cube n → ℝ, IsSignValued G → IsIncreasing G →
@@ -7509,15 +7509,15 @@ theorem informationDeficit_noise_le_psi {n : ℕ}
     (F : Cube n → ℝ) (hF : IsSignValued F)
     (u : ℝ) (hu : u ∈ Set.Icc (0 : ℝ) 1) :
     informationDeficit (noiseOperator u F) ≤ psi u := by
-  apply informationDeficit_noise_le_psi_of_increasing_case u hu _ F hF
+  apply zz1k u hu _ F hF
   intro hu0 hu1 G hG hinc hnc
-  exact informationDeficit_noise_le_psi_of_increasing G hG hinc hnc u hu0 hu1
+  exact zz25 G hG hinc hnc u hu0 hu1
 
 theorem courtadeKumar_bound {n : ℕ} (ε : ℝ)
     (hε0 : 0 ≤ ε) (hεhalf : ε ≤ (1 : ℝ) / 2) (f : Cube n → Bool) :
     mutualInformation ε f ≤ 1 - binaryEntropy ε := by
-  rw [mutualInformation_eq_informationDeficit ε f hε0 hεhalf,
-    one_sub_binaryEntropy_eq_psi]
+  rw [zz0e ε f hε0 hεhalf,
+    zz1d]
   apply div_le_div_of_nonneg_right _ ell_pos.le
   apply informationDeficit_noise_le_psi (signEncoding f) (isSignValued_signEncoding f)
   constructor <;> linarith

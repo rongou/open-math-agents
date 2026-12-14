@@ -1,107 +1,93 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R1_H2_R1_H2_R1_H3_R2_H2_R2
+import Mathlib
 
 /-!
-# Proof of Erdos101.erdos_101.R3.H2.R1.H2.R1.H2.R1.H3.R2.H2.R2.H1
-
-Parallel-pencil four-point line bounds for slopes `2` and `-2`: distinct lines of fixed slope
-have disjoint 4-element intersections with `V`, yielding `4 * |G_s| ≤ |V|` for each slope.
+For a fixed slope, each qualifying line is a level set of the intercept function.
+Distinct such lines have disjoint four-point intersections with the point set.
+The argument follows Erdos101.erdos_101.R1.H1.R2.H2.R3.H4.R3.H4.R3.H1.
 -/
 
 open EuclideanGeometry Finset
 open scoped EuclideanGeometry Classical
 
-private lemma line_eq_of_mem_pair {a b p q : ℝ²} (hpq : p ≠ q)
-    (hp : p ∈ line[ℝ, a, b]) (hq : q ∈ line[ℝ, a, b]) :
-    line[ℝ, p, q] = line[ℝ, a, b] := by
-  apply le_antisymm (affineSpan_pair_le_of_mem_of_mem hp hq)
-  intro r hr
-  rw [mem_affineSpan_pair_iff_exists_lineMap_eq] at hp hq hr ⊢
-  obtain ⟨tp, htp⟩ := hp
-  obtain ⟨tq, htq⟩ := hq
-  obtain ⟨tr, htr⟩ := hr
-  have hne : tq - tp ≠ 0 := fun h0 => hpq (by rw [← htp, ← htq, show tp = tq by linarith])
-  refine ⟨(tr - tp) / (tq - tp), ?_⟩
-  ext i
-  have hp_i : p i = (1 - tp) * a i + tp * b i := by
-    simpa [AffineMap.lineMap_apply_module] using congrArg (fun v : ℝ² => v i) htp.symm
-  have hq_i : q i = (1 - tq) * a i + tq * b i := by
-    simpa [AffineMap.lineMap_apply_module] using congrArg (fun v : ℝ² => v i) htq.symm
-  have hr_i : r i = (1 - tr) * a i + tr * b i := by
-    simpa [AffineMap.lineMap_apply_module] using congrArg (fun v : ℝ² => v i) htr.symm
-  simp only [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-  rw [hp_i, hq_i, hr_i]
-  field_simp [hne]
-  ring
-
-private lemma line_mem_iff_slope_eq (s : ℝ) {x y : ℝ²} (hxy : x ≠ y)
-    (hsl : x 1 - s * x 0 = y 1 - s * y 0) :
-    ∀ r : ℝ², r ∈ line[ℝ, x, y] ↔ r 1 - s * r 0 = x 1 - s * x 0 := by
-  intro r
+private lemma mem_line_iff_intercept_eq (m : ℝ) {p q : ℝ²} (hpq : p ≠ q)
+    (h : p 1 - m * p 0 = q 1 - m * q 0) (r : ℝ²) :
+    r ∈ line[ℝ, p, q] ↔ r 1 - m * r 0 = p 1 - m * p 0 := by
+  have hq : q 1 = p 1 - m * p 0 + m * q 0 := by linarith
   rw [mem_affineSpan_pair_iff_exists_lineMap_eq]
   constructor
   · rintro ⟨t, rfl⟩
     simp only [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-    have hy1 : y 1 = x 1 - s * x 0 + s * y 0 := by linarith
-    rw [hy1]
+    rw [hq]
     ring
   · intro hr
-    have hx0 : y 0 - x 0 ≠ 0 := by
-      intro h0
-      apply hxy
+    have hr' : r 1 = p 1 - m * p 0 + m * r 0 := by linarith
+    have hdx : q 0 - p 0 ≠ 0 := by
+      intro hzero
+      apply hpq
       ext i
       have hi : i = 0 ∨ i = 1 := by omega
       rcases hi with rfl | rfl
       · linarith
-      · have : x 0 = y 0 := by linarith
-        rw [this] at hsl
+      · have hx : p 0 = q 0 := by linarith
+        rw [hx] at h
         linarith
-    refine ⟨(r 0 - x 0) / (y 0 - x 0), ?_⟩
+    refine ⟨(r 0 - p 0) / (q 0 - p 0), ?_⟩
     ext i
     simp only [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
     have hi : i = 0 ∨ i = 1 := by omega
     rcases hi with rfl | rfl
-    · field_simp [hx0]; ring
-    · have hy1 : y 1 = x 1 - s * x 0 + s * y 0 := by linarith
-      have hr1 : r 1 = x 1 - s * x 0 + s * r 0 := by linarith
-      rw [hy1, hr1]
-      field_simp [hx0]
+    · field_simp [hdx]
+      ring
+    · rw [hq, hr']
+      field_simp [hdx]
       ring
 
-private lemma slope_four_point_bound (s : ℝ) (V : Finset ℝ²)
-    (G : Finset (AffineSubspace ℝ ℝ²))
-    (hG : ∀ L ∈ G, L ∈ linesWithPointsFor 4 (V : Set ℝ²)) :
-    4 * (G.filter (fun L => ∃ p ∈ V, ∃ q ∈ V, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧
-      p 1 - s * p 0 = q 1 - s * q 0)).card ≤ V.card := by
-  let Gs := G.filter (fun L => ∃ p ∈ V, ∃ q ∈ V, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧
-    p 1 - s * p 0 = q 1 - s * q 0)
-  have hsub : Gs.biUnion (fun L => V.filter (fun r => r ∈ L)) ⊆ V :=
-    Finset.biUnion_subset.2 fun L _ => Finset.filter_subset _ _
-  have hdisj : (Gs : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint
-      (fun L => V.filter (fun r => r ∈ L)) := by
-    refine fun L₁ hL₁ L₂ hL₂ hne => Finset.disjoint_left.2 fun r hr₁ hr₂ => hne ?_
-    obtain ⟨hL₁G, p₁, _, q₁, _, hp₁, hq₁, hpq₁, hs₁⟩ := Finset.mem_filter.mp hL₁
-    obtain ⟨hL₂G, p₂, _, q₂, _, hp₂, hq₂, hpq₂, hs₂⟩ := Finset.mem_filter.mp hL₂
-    rcases (hG L₁ hL₁G).1 with ⟨a₁, _, b₁, _, _, rfl⟩
-    rcases (hG L₂ hL₂G).1 with ⟨a₂, _, b₂, _, _, rfl⟩
-    have h1 := line_eq_of_mem_pair hpq₁ hp₁ hq₁
-    have h2 := line_eq_of_mem_pair hpq₂ hp₂ hq₂
-    have hr₁' : r ∈ line[ℝ, p₁, q₁] := h1 ▸ (Finset.mem_filter.mp hr₁).2
-    have hr₂' : r ∈ line[ℝ, p₂, q₂] := h2 ▸ (Finset.mem_filter.mp hr₂).2
-    have hrc₁ := (line_mem_iff_slope_eq s hpq₁ hs₁ r).mp hr₁'
-    have hrc₂ := (line_mem_iff_slope_eq s hpq₂ hs₂ r).mp hr₂'
-    have hpp : p₁ 1 - s * p₁ 0 = p₂ 1 - s * p₂ 0 := hrc₁.symm.trans hrc₂
-    rw [← h1, ← h2]
-    ext z
-    rw [line_mem_iff_slope_eq s hpq₁ hs₁ z, line_mem_iff_slope_eq s hpq₂ hs₂ z, hpp]
-  have hcard4 : ∀ L ∈ Gs, (V.filter (fun r => r ∈ L)).card = 4 := fun L hL => by
-    rw [← Set.ncard_coe_finset, show ((V.filter (fun r => r ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ V by
-      ext; simp [and_comm]]
-    exact (hG L (Finset.mem_filter.mp hL).1).2
-  have hbi : (Gs.biUnion (fun L => V.filter (fun r => r ∈ L))).card = 4 * Gs.card := by
-    rw [Finset.card_biUnion hdisj, Finset.sum_congr rfl hcard4]
-    simp [Nat.mul_comm]
-  exact hbi ▸ Finset.card_le_card hsub
+private lemma fixed_slope_bound (m : ℝ) (S : Finset ℝ²) (A : Finset (AffineSubspace ℝ ℝ²))
+    (hA : ∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
+    4 * (A.filter (fun L => ∃ p ∈ S, ∃ q ∈ S, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧
+      p 1 - m * p 0 = q 1 - m * q 0)).card ≤ S.card := by
+  let B := A.filter (fun L => ∃ p ∈ S, ∃ q ∈ S, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧
+    p 1 - m * p 0 = q 1 - m * q 0)
+  let points (L : AffineSubspace ℝ ℝ²) := S.filter (fun p => p ∈ L)
+  have hLevel : ∀ L ∈ B, ∃ c : ℝ, ∀ r : ℝ², r ∈ L ↔ r 1 - m * r 0 = c := by
+    intro L hL
+    obtain ⟨hLA, p, _, q, _, hp, hq, hpq, h⟩ := Finset.mem_filter.mp hL
+    obtain ⟨a, _, b, _, _, rfl⟩ := (hA L hLA).1
+    rw [← affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hpq]
+    exact ⟨p 1 - m * p 0, mem_line_iff_intercept_eq m hpq h⟩
+  have hDisjoint : (B : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint points := by
+    intro L hL M hM hne
+    change Disjoint (points L) (points M)
+    rw [Finset.disjoint_left]
+    intro r hrL hrM
+    obtain ⟨c, hc⟩ := hLevel L hL
+    obtain ⟨d, hd⟩ := hLevel M hM
+    have hcd : c = d :=
+      ((hc r).mp (Finset.mem_filter.mp hrL).2).symm.trans
+        ((hd r).mp (Finset.mem_filter.mp hrM).2)
+    apply hne
+    ext x
+    rw [hc, hd, hcd]
+  have hCard : ∀ L ∈ B, (points L).card = 4 := by
+    intro L hL
+    have hSet : (points L : Set ℝ²) = (L : Set ℝ²) ∩ (S : Set ℝ²) := by
+      ext x
+      simp [points, and_comm]
+    rw [← Set.ncard_coe_finset, hSet]
+    exact (hA L (Finset.mem_filter.mp hL).1).2
+  have hSubset : B.biUnion points ⊆ S := by
+    intro p hp
+    obtain ⟨L, _, hpL⟩ := Finset.mem_biUnion.mp hp
+    exact (Finset.mem_filter.mp hpL).1
+  change 4 * B.card ≤ S.card
+  calc
+    4 * B.card = ∑ L ∈ B, (points L).card := by
+      rw [Finset.sum_congr rfl hCard]
+      simp [Nat.mul_comm]
+    _ = (B.biUnion points).card := (Finset.card_biUnion hDisjoint).symm
+    _ ≤ S.card := Finset.card_le_card hSubset
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R1_H2_R1_H3_R2_H2_R2.H1 := by
-  intro V G hG
-  exact ⟨slope_four_point_bound (2) V G hG, slope_four_point_bound (-2) V G hG⟩
+  intro S A hA
+  exact ⟨fixed_slope_bound 2 S A hA, fixed_slope_bound (-2) S A hA⟩

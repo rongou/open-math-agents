@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_233214
-import Mathlib
 
 -- Infinite Chacon word c (0-indexed), h n = |B n|, h (n+1) = 3 h n + 1. For |z| = 1 and U N = ∑_{p<N} (c p - λ) z^p one has
 --   U(h (n+1)) = (1 + w + w² z) U(h n) + (1-λ) w²,  w = z^(h n).
@@ -127,7 +126,7 @@ lemma U_bound (hz : ‖z‖ = 1) (hl : ‖1 - l‖ ≤ 1) (hl' : ‖l‖ ≤ 1) 
     exact_mod_cast (show 0 < h B n by omega)
   set α := (‖U B l z (h B n)‖ + 1) / h B n with hα
   have hα0 : 0 ≤ α := by positivity
-  have hzp : ∀ k : ℕ, ‖z ^ k‖ = 1 := fun k => by rw [norm_pow, hz, one_pow]
+  have hzp : ∀ k : ℕ, ‖z ^ k‖ = 1 := fun k => by simp_all
   have hfull : ∀ m, n ≤ m → ‖U B l z (h B m)‖ ≤ α * h B m - 1 / 2 := by
     intro m hm
     induction m, hm using Nat.le_induction with
@@ -141,9 +140,8 @@ lemma U_bound (hz : ‖z‖ = 1) (hl : ‖1 - l‖ ≤ 1) (hl' : ‖l‖ ≤ 1) 
         have := norm_add_le (1 : ℂ) (z ^ h B m)
         rw [norm_mul, hz, norm_pow, hzp, one_pow, one_mul]
         rw [norm_one, hzp] at this
-        linarith
-      have h2 : ‖(1 - l) * (z ^ h B m) ^ 2‖ ≤ 1 := by
-        rw [norm_mul, norm_pow, hzp, one_pow, mul_one]; exact hl
+        grind
+      have h2 : ‖(1 - l) * (z ^ h B m) ^ 2‖ ≤ 1 := by aesop
       have h3 := norm_add_le ((1 + z ^ h B m + (z ^ h B m) ^ 2 * z) * U B l z (h B m)) ((1 - l) * (z ^ h B m) ^ 2)
       rw [h_succ hB]; push_cast
       linarith
@@ -158,7 +156,7 @@ lemma U_bound (hz : ‖z‖ = 1) (hl : ‖1 - l‖ ≤ 1) (hl' : ‖l‖ ≤ 1) 
         unfold x
         split_ifs
         · exact hl
-        · rw [zero_sub, norm_neg]; exact hl'
+        · aesop
       have h1 : ‖U B l z N‖ ≤ N := by
         refine (norm_sum_le _ _).trans ((sum_le_sum fun p _ => hx p).trans ?_)
         simp
@@ -188,7 +186,7 @@ lemma U_bound (hz : ‖z‖ = 1) (hl : ‖1 - l‖ ≤ 1) (hl' : ‖l‖ ≤ 1) 
           · obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt h2)
             rw [Nat.succ_eq_add_one, U_third hB0 hB l z (by omega)]
             have h4 := ih r (by omega)
-            have h5 : ‖(1 - l) * z ^ (2 * h B m)‖ ≤ 1 := by rw [norm_mul, hzp, mul_one]; exact hl
+            have h5 : ‖(1 - l) * z ^ (2 * h B m)‖ ≤ 1 := by simp_all
             have h6 := norm_add_le (U B l z (h B m) + z ^ h B m * U B l z (h B m) + (1 - l) * z ^ (2 * h B m))
               (z ^ (2 * h B m + 1) * U B l z r)
             have h7 := norm_add_le (U B l z (h B m) + z ^ h B m * U B l z (h B m)) ((1 - l) * z ^ (2 * h B m))
@@ -242,13 +240,10 @@ lemma rho (hz : ‖z‖ = 1) (hz1 : z ≠ 1) : ∃ ρ : ℝ, 1 ≤ ρ ∧ ρ < 3
     rw [Complex.normSq_apply] at e1 e2
     simp at e2
     have hre : v.re = 1 := by nlinarith
-    have him : v.im = 0 := by
-      have : v.im * v.im = 0 := by rw [hre] at e1; linarith
-      simpa using this
+    have him : v.im = 0 := by grind
     exact Complex.ext (by simpa using hre) (by simpa using him)
   have hlt : ‖1 + w0 + w0 ^ 2 * z‖ < 3 := by
-    have hn1 : ‖w0 ^ 2 * z‖ = 1 := by rw [norm_mul, norm_pow, hw0', hz]; norm_num
-    have hn2 : ‖w0 * z‖ = 1 := by rw [norm_mul, hw0', hz, one_mul]
+    have hn1 : ‖w0 ^ 2 * z‖ = 1 := by simp_all
     by_contra hcon
     push Not at hcon
     have a1 := norm_add_le (1 + w0) (w0 ^ 2 * z)
@@ -260,11 +255,7 @@ lemma rho (hz : ‖z‖ = 1) (hz1 : z ≠ 1) : ∃ ρ : ℝ, 1 ≤ ρ ∧ ρ < 3
       rw [norm_one, norm_mul, hw0', one_mul]
     have a4 := norm_add_le (1 : ℂ) (w0 * z)
     rw [norm_one, hw0'] at a2
-    rw [norm_one, hn2] at a4
-    have b1 := key w0 hw0' (by linarith)
-    have b2 := key (w0 * z) hn2 (by linarith)
-    rw [b1, one_mul] at b2
-    exact hz1 b2
+    grind
   refine ⟨max 1 ‖1 + w0 + w0 ^ 2 * z‖, le_max_left _ _, max_lt (by norm_num) hlt, fun w hw => ?_⟩
   exact (hmax (by simpa using hw)).trans (le_max_right _ _)
 
@@ -281,7 +272,7 @@ lemma avg_ne_one (hz : ‖z‖ = 1) (hz1 : z ≠ 1) : Tendsto (fun N : ℕ => U 
       rw [h0]; simpa [U] using hc
     | succ n ih =>
       rw [U_h hB0 hB]
-      have hw : ‖z ^ h B n‖ = 1 := by rw [norm_pow, hz, one_pow]
+      have hw : ‖z ^ h B n‖ = 1 := by simp_all
       refine (norm_add_le _ _).trans ?_
       rw [norm_mul, norm_mul, norm_pow, hw]
       have h1 := hρ _ hw
@@ -300,7 +291,6 @@ lemma avg_ne_one (hz : ‖z‖ = 1) (hz1 : z ≠ 1) : Tendsto (fun N : ℕ => U 
   refine squeeze_zero (fun n => by positivity) (fun n => ?_) hr
   have hhn : (3 : ℝ) ^ n ≤ h B n := by exact_mod_cast (h_ge hB0 hB n).1
   have h3n : (0 : ℝ) < 3 ^ n := by positivity
-  have hh0 : (0 : ℝ) < h B n := lt_of_lt_of_le h3n hhn
   rw [add_div]
   refine add_le_add ?_ le_rfl
   calc ‖U B 0 z (h B n)‖ / h B n ≤ ((n + 1) * ρ ^ n) / 3 ^ n := by
@@ -320,10 +310,8 @@ lemma avg_one : Tendsto (fun N : ℕ => U B 0 1 N / N) atTop (𝓝 (1 / 3)) := b
     | succ n ih => rw [U_h hB0 hB, ih]; simp; norm_num
   have h1 : Tendsto (fun N : ℕ => U B (1 / 3) 1 N / N) atTop (𝓝 0) := by
     refine avg hB0 hB (by simp) ?_ ?_ ?_
-    · have : (1 : ℂ) - 1 / 3 = ((2 / 3 : ℝ) : ℂ) := by push_cast; norm_num
-      rw [this, Complex.norm_real]; norm_num
-    · have : (1 : ℂ) / 3 = ((1 / 3 : ℝ) : ℂ) := by push_cast; norm_num
-      rw [this, Complex.norm_real]; norm_num
+    · norm_num
+    · norm_num
     · simp only [hU]
       have := (inv_h hB0 hB).const_mul (‖(-1 / 3 : ℂ)‖ + 1)
       simpa [mul_one_div, div_eq_mul_inv] using this
@@ -331,15 +319,13 @@ lemma avg_one : Tendsto (fun N : ℕ => U B 0 1 N / N) atTop (𝓝 (1 / 3)) := b
   rw [zero_add] at h2
   refine h2.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
-  have hN' : (N : ℂ) ≠ 0 := by exact_mod_cast hN.ne'
+  have hN' : (N : ℂ) ≠ 0 := by aesop
   have e : U B (1 / 3) 1 N = U B 0 1 N - N / 3 := by
     unfold U x
     simp only [one_pow, mul_one, sub_zero]
     rw [sum_sub_distrib]
     simp; ring
-  rw [e]
-  field_simp
-  ring
+  grind
 
 include hB0 hB in
 open Classical in
@@ -376,7 +362,7 @@ lemma ap (j k : ℕ) (hj : 0 < j) : Tendsto (fun N : ℕ =>
     (((Icc 1 N).filter (fun i : ℕ => i % j = k % j ∧ (B i).getD (i - 1) false = true)).card : ℝ) / N)
     atTop (𝓝 (1 / (3 * j))) := by
   classical
-  have hj' : (j : ℂ) ≠ 0 := by exact_mod_cast hj.ne'
+  have hj' : (j : ℂ) ≠ 0 := by aesop
   set ζ := Complex.exp (2 * Real.pi * Complex.I / j) with hζ
   have hprim : IsPrimitiveRoot ζ j := Complex.isPrimitiveRoot_exp j hj.ne'
   have hζn : ‖ζ‖ = 1 := hprim.norm'_eq_one hj.ne'
@@ -386,22 +372,18 @@ lemma ap (j k : ℕ) (hj : 0 < j) : Tendsto (fun N : ℕ =>
     have hdvd : i % j = k % j ↔ j ∣ i + (j - 1) * k := by
       have e : i + (j - 1) * k + k = i + j * k := by
         obtain ⟨q, rfl⟩ : ∃ q, j = q + 1 := ⟨j - 1, by omega⟩
-        simp; ring
+        grind
       constructor
       · intro h
         have h1 : i ≡ k [MOD j] := h
-        have h2 : i + (j - 1) * k + k ≡ 0 + k [MOD j] := by
-          rw [e, zero_add]
-          have : i + j * k ≡ i + 0 [MOD j] := Nat.ModEq.add_left i (Nat.modEq_zero_iff_dvd.2 (Dvd.intro _ rfl))
-          exact this.trans h1
+        have h2 : i + (j - 1) * k + k ≡ 0 + k [MOD j] := by aesop
         exact Nat.modEq_zero_iff_dvd.1 (Nat.ModEq.add_right_cancel' k h2)
       · intro h
         have h1 : i + (j - 1) * k + k ≡ 0 + k [MOD j] := Nat.ModEq.add_right k (Nat.modEq_zero_iff_dvd.2 h)
         rw [e, zero_add] at h1
         have : i + j * k ≡ i + 0 [MOD j] := Nat.ModEq.add_left i (Nat.modEq_zero_iff_dvd.2 (Dvd.intro _ rfl))
         exact this.symm.trans h1
-    have hswap : ∀ m, (ζ ^ m) ^ (i + (j - 1) * k) = (ζ ^ (i + (j - 1) * k)) ^ m := fun m => by
-      rw [← pow_mul, ← pow_mul, mul_comm]
+    have hswap : ∀ m, (ζ ^ m) ^ (i + (j - 1) * k) = (ζ ^ (i + (j - 1) * k)) ^ m := fun m => by ring
     simp only [hswap]
     by_cases hd : i % j = k % j
     · rw [if_pos hd]
@@ -431,11 +413,11 @@ lemma ap (j k : ℕ) (hj : 0 < j) : Tendsto (fun N : ℕ =>
   have hval : (1 / (j : ℂ) * ∑ m ∈ range j, (ζ ^ m) ^ (1 + (j - 1) * k) * (if ζ ^ m = 1 then 1 / 3 else 0)) =
       ((1 / (3 * j) : ℝ) : ℂ) := by
     rw [sum_eq_single 0]
-    · push_cast; simp; try field_simp
+    · simp
     · intro m hm h0
       have : ζ ^ m ≠ 1 := hprim.pow_ne_one_of_pos_of_lt h0 (mem_range.1 hm)
       rw [if_neg this, mul_zero]
-    · intro h0; exact absurd (mem_range.2 hj) h0
+    · grind
   rw [hval] at hmain
   have := (Complex.continuous_re.tendsto _).comp hmain
   rw [Complex.ofReal_re] at this
@@ -505,18 +487,14 @@ lemma weyl_fourier (m : ℤ) : Tendsto (G B γ (fourier m)) atTop (𝓝 ((1 / 3)
       congr 1
       push_cast
       ring
-    rw [this, pow_succ]
-    ring
+    grind
   have hfun : G B γ (fourier m) = fun N : ℕ => z * (U B 0 z N / N) := funext hG
   rw [hfun]
   classical
   have hlim := (avg_all hB0 hB hzn).const_mul z
   convert hlim using 2
   by_cases hm : m = 0
-  · subst hm
-    have : z = 1 := by rw [hz]; simp
-    rw [this]
-    simp
+  · aesop
   · rw [int_fourier m hm]
     have hz1 : z ≠ 1 := by
       intro h
@@ -524,8 +502,7 @@ lemma weyl_fourier (m : ℤ) : Tendsto (G B γ (fourier m)) atTop (𝓝 ((1 / 3)
       obtain ⟨k, hk⟩ := h
       have h1 : (m : ℂ) * γ = k := by
         have h2 : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := Complex.two_pi_I_ne_zero
-        apply mul_left_cancel₀ h2
-        linear_combination hk
+        grind
       have h3 : (m : ℝ) * γ = k := by exact_mod_cast h1
       exact (hγ.intCast_mul hm) ⟨k, by push_cast; exact h3.symm⟩
     rw [if_neg hz1]
@@ -560,8 +537,7 @@ lemma weyl (f : C(UnitAddCircle, ℂ)) : Tendsto (G B γ f) atTop (𝓝 ((1 / 3)
           funext N
           simp only [G, ContinuousMap.smul_apply, smul_eq_mul]
           rw [← mul_div_assoc, mul_sum]
-          congr 1
-          exact sum_congr rfl fun p _ => by ring
+          grind
         rw [e]
         have e2 : ∫ t : UnitAddCircle, (r • f) t = r * ∫ t : UnitAddCircle, f t := by
           simp only [ContinuousMap.smul_apply, smul_eq_mul]
@@ -601,12 +577,12 @@ lemma weyl (f : C(UnitAddCircle, ℂ)) : Tendsto (G B γ f) atTop (𝓝 ((1 / 3)
     rw [norm_neg, norm_mul]
     have : ‖(1 / 3 : ℂ)‖ ≤ 1 := by
       have : (1 : ℂ) / 3 = ((1 / 3 : ℝ) : ℂ) := by push_cast; norm_num
-      rw [this, Complex.norm_real]; norm_num
+      norm_num
     nlinarith [norm_nonneg ((∫ t : UnitAddCircle, f t) - ∫ t : UnitAddCircle, g t), norm_nonneg (f - g)]
   rw [e3]
   have h5 := norm_add₃_le (a := G B γ f N - G B γ g N) (b := G B γ g N - 1 / 3 * ∫ t : UnitAddCircle, g t)
     (c := -((1 / 3 : ℂ) * ((∫ t : UnitAddCircle, f t) - ∫ t : UnitAddCircle, g t)))
-  linarith
+  grind
 
 /-! measures -/
 
@@ -614,16 +590,12 @@ def sel (B : ℕ → List Bool) (N : ℕ) : Finset ℕ := (range N).filter fun p
 
 lemma sel_card (N : ℕ) : ((sel B N).card : ℂ) = U B 0 1 N := by
   unfold sel U x
-  rw [card_filter]
-  push_cast
-  refine sum_congr rfl fun p _ => ?_
   simp
 
 lemma sum_sel (g : ℕ → ℂ) (N : ℕ) : ∑ p ∈ sel B N, g p = ∑ p ∈ range N, x B 0 p * g p := by
   unfold sel x
   rw [sum_filter]
-  refine sum_congr rfl fun p _ => ?_
-  split_ifs <;> simp
+  simp
 
 noncomputable def emp (B : ℕ → List Bool) (γ : ℝ) (N : ℕ) : Measure UnitAddCircle :=
   if sel B N = ∅ then Measure.dirac 0 else
@@ -660,14 +632,12 @@ lemma emp_apply {N : ℕ} (h : sel B N ≠ ∅) (E : Set UnitAddCircle) [Decidab
 include hB0 hB in
 lemma sel_density : Tendsto (fun N : ℕ => ((sel B N).card : ℝ) / N) atTop (𝓝 (1 / 3)) := by
   have h1 := (Complex.continuous_re.tendsto _).comp (avg_one hB0 hB)
-  have e : ((1 / 3 : ℂ)).re = 1 / 3 := by
-    have : (1 : ℂ) / 3 = ((1 / 3 : ℝ) : ℂ) := by push_cast; norm_num
-    rw [this, Complex.ofReal_re]
+  have e : ((1 / 3 : ℂ)).re = 1 / 3 := by simp
   rw [e] at h1
   refine h1.congr fun N => ?_
   simp only [Function.comp_apply]
   rw [← sel_card]
-  rw [show ((sel B N).card : ℂ) / N = (((sel B N).card / N : ℝ) : ℂ) by push_cast; rfl, Complex.ofReal_re]
+  simp
 
 include hB0 hB in
 lemma sel_ne : ∀ᶠ N in atTop, sel B N ≠ ∅ := by
@@ -688,15 +658,14 @@ lemma emp_tendsto : Tendsto (fun N => empP B γ N) atTop (𝓝 volP) := by
   have h1 := weyl hB0 hB hγ F
   have hF : ∫ t : UnitAddCircle, F t = ((∫ t : UnitAddCircle, f t : ℝ) : ℂ) := integral_ofReal
   have h2 := (Complex.continuous_re.tendsto _).comp h1
-  have e0 : ((1 / 3 : ℂ) * ∫ t : UnitAddCircle, F t).re = 1 / 3 * ∫ t : UnitAddCircle, f t := by
-    rw [hF, show (1 : ℂ) / 3 = ((1 / 3 : ℝ) : ℂ) by push_cast; norm_num, ← Complex.ofReal_mul, Complex.ofReal_re]
+  have e0 : ((1 / 3 : ℂ) * ∫ t : UnitAddCircle, F t).re = 1 / 3 * ∫ t : UnitAddCircle, f t := by aesop
   rw [e0] at h2
   have h3 := h2.div (sel_density hB0 hB) (by norm_num)
   have e1 : (1 / 3 * ∫ t : UnitAddCircle, f t) / (1 / 3) = ∫ t : UnitAddCircle, f t := by field_simp
   rw [e1] at h3
   refine h3.congr' ?_
   filter_upwards [sel_ne hB0 hB, eventually_gt_atTop 0] with N hN hN0
-  have hN0' : (N : ℝ) ≠ 0 := by exact_mod_cast hN0.ne'
+  have hN0' : (N : ℝ) ≠ 0 := by positivity
   simp only [Pi.div_apply, Function.comp_apply]
   change _ = ∫ t, f t ∂(emp B γ N)
   rw [emp_integral hN]
@@ -706,7 +675,7 @@ lemma emp_tendsto : Tendsto (fun N => empP B γ N) atTop (𝓝 volP) := by
     push_cast
     rfl
   rw [e2, Complex.ofReal_re]
-  field_simp
+  grind
 
 /-! arcs -/
 
@@ -715,9 +684,7 @@ noncomputable def mk (t : ℝ) : UnitAddCircle := (t : UnitAddCircle)
 lemma mk_eq {s t : ℝ} : mk s = mk t ↔ ∃ n : ℤ, s - t = n := by
   unfold mk
   rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
-  constructor
-  · rintro ⟨n, hn⟩; exact ⟨n, by rw [← hn]; simp⟩
-  · rintro ⟨n, hn⟩; exact ⟨n, by rw [hn]; simp⟩
+  grind
 
 variable {a d : ℝ}
 
@@ -735,7 +702,6 @@ lemma mem_arc (ha : 0 ≤ a) (hd : d ≤ 1) (s : ℝ) :
     rw [Int.fract]; push_cast; ring
 
 lemma vol_closed (ha : 0 ≤ a) (hd : d ≤ 1) : volume (mk '' Set.Icc a d) ≤ ENNReal.ofReal (d - a) := by
-  have hf : Fact (0 < (1 : ℝ)) := ⟨one_pos⟩
   have hK : IsCompact (mk '' Set.Icc a d) :=
     isCompact_Icc.image (AddCircle.continuous_mk' 1)
   rw [AddCircle.add_projection_respects_measure (T := 1) (d - 1) hK.isClosed.measurableSet,
@@ -748,18 +714,13 @@ lemma vol_closed (ha : 0 ≤ a) (hd : d ≤ 1) : volume (mk '' Set.Icc a d) ≤ 
   have h1' : n < 1 := by exact_mod_cast h1
   have h2' : -1 ≤ n := by exact_mod_cast h2
   rcases (show n = 0 ∨ n = -1 by omega) with rfl | rfl
-  · have : s = q := by push_cast at hn; linarith
-    rw [this]; exact hq
-  · push_cast at hn
-    have : s = d := by linarith [hq.1]
-    rw [this]
-    exact ⟨by linarith [hq.1, hq.2], le_rfl⟩
+  · grind
+  · grind
 
 lemma open_arc : IsOpen (mk '' Set.Ioo a d) :=
   QuotientAddGroup.isOpenMap_coe _ isOpen_Ioo
 
 lemma vol_open (ha : 0 ≤ a) (hd : d ≤ 1) : ENNReal.ofReal (d - a) ≤ volume (mk '' Set.Ioo a d) := by
-  have hf : Fact (0 < (1 : ℝ)) := ⟨one_pos⟩
   rw [AddCircle.add_projection_respects_measure (T := 1) (d - 1) open_arc.measurableSet, ← Real.volume_Ioo]
   refine measure_mono ?_
   intro s hs
@@ -794,9 +755,7 @@ lemma bohr (ha : 0 ≤ a) (had : a < d) (hd : d ≤ 1) : Tendsto (fun N : ℕ =>
   refine h2.congr' ?_
   filter_upwards [sel_ne hB0 hB] with N hN
   rw [emp_apply hN]
-  have hcard : ((sel B N).card : ℝ) ≠ 0 := by
-    have : (sel B N).card ≠ 0 := fun h0 => hN (card_eq_zero.1 h0)
-    exact_mod_cast this
+  have hcard : ((sel B N).card : ℝ) ≠ 0 := by aesop
   have e : ((sel B N).filter fun p => y γ p ∈ mk '' Set.Ico a d).card =
       ((Icc 1 N).filter (fun i : ℕ => a ≤ Int.fract ((i : ℝ) * γ) ∧ Int.fract ((i : ℝ) * γ) < d ∧
       (B i).getD (i - 1) false = true)).card := by

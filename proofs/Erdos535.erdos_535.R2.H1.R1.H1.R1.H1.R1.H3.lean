@@ -10,7 +10,7 @@ section
 that exists under this name in the newer Mathlib used by openai/math. -/
 
 open MeasureTheory in
-theorem charFun_map_eq_charFun_map_inner_one {Ω E : Type*} [MeasurableSpace Ω]
+theorem q22 {Ω E : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure Ω} {Y : Ω → E} (hY : AEMeasurable Y μ) (t : E) :
     charFun (μ.map Y) t = charFun (μ.map fun ω => inner ℝ (Y ω) t) 1 := by
@@ -34,7 +34,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- A nonempty convex patch admits affine Euclidean coordinates centered at a
 relative interior point. This also applies to a singleton in its zero-dimensional span. -/
-theorem exists_centered_affinePatch {C : Set E} (hC : Convex ℝ C) (hne : C.Nonempty) :
+theorem q69 {C : Set E} (hC : Convex ℝ C) (hne : C.Nonempty) :
     ∃ i : (affineSpan ℝ C).direction →ᵃⁱ[ℝ] E,
       C ⊆ range i ∧ (0 : (affineSpan ℝ C).direction) ∈ interior (i ⁻¹' C) := by
   let A := affineSpan ℝ C
@@ -93,27 +93,27 @@ theorem support_smul (S : Finset E) (hS : S.Nonempty) (u : E) {a : ℝ} (ha : 0 
     (Finset.apply_sup'_eq_sup'_comp hS (a * ·)
       (fun b c ↦ mul_max_of_nonneg b c ha) (f := fun x ↦ ⟪u, x⟫)).symm
 
-theorem support_nonneg_of_zero_mem {S : Finset E} (h0 : 0 ∈ S) (u : E) :
+theorem q15 {S : Finset E} (h0 : 0 ∈ S) (u : E) :
     0 ≤ support S ⟨0, h0⟩ u := by
   simpa only [support, inner_zero_right] using S.le_sup' (fun x ↦ ⟪u, x⟫) h0
 
 /-- Directions at which the origin supports the given configuration. -/
-def normalConeAtZero (S : Finset E) : Set E :=
+def q4 (S : Finset E) : Set E :=
   {u | ∀ x ∈ S, ⟪u, x⟫ ≤ 0}
 
-theorem mem_normalConeAtZero_iff {S : Finset E} (h0 : 0 ∈ S) (u : E) :
-    u ∈ normalConeAtZero S ↔ support S ⟨0, h0⟩ u = 0 := by
+theorem q84 {S : Finset E} (h0 : 0 ∈ S) (u : E) :
+    u ∈ q4 S ↔ support S ⟨0, h0⟩ u = 0 := by
   change (∀ x ∈ S, ⟪u, x⟫ ≤ 0) ↔ _
   rw [← Finset.sup'_le_iff ⟨0, h0⟩ (fun x ↦ ⟪u, x⟫)]
-  exact ⟨(le_antisymm · (support_nonneg_of_zero_mem h0 u)), Eq.le⟩
+  exact ⟨(le_antisymm · (q15 h0 u)), Eq.le⟩
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 omit [FiniteDimensional ℝ E] in
-theorem measurableSet_normalConeAtZero (S : Finset E) : MeasurableSet (normalConeAtZero S) := by
-  have heq : normalConeAtZero S = ⋂ x ∈ (S : Set E), {u : E | ⟪u, x⟫ ≤ 0} := by
+theorem q17 (S : Finset E) : MeasurableSet (q4 S) := by
+  have heq : q4 S = ⋂ x ∈ (S : Set E), {u : E | ⟪u, x⟫ ≤ 0} := by
     ext
-    simp [normalConeAtZero]
+    simp [q4]
   rw [heq]
   exact .biInter S.countable_toSet fun x _ ↦
     measurableSet_le (f := fun u : E ↦ ⟪u, x⟫) (by fun_prop) measurable_const
@@ -122,7 +122,7 @@ theorem measurableSet_normalConeAtZero (S : Finset E) : MeasurableSet (normalCon
 def meanWidth (S : Finset E) (hS : S.Nonempty) : ℝ :=
   √(2 * π) * ∫ u, support S hS u ∂stdGaussian E
 
-theorem integrable_support (S : Finset E) (hS : S.Nonempty) :
+theorem q7 (S : Finset E) (hS : S.Nonempty) :
     Integrable (support S hS) (stdGaussian E) := by
   have heq : support S hS = S.sup' hS (fun x u ↦ ⟪u, x⟫) := by
     funext u
@@ -133,14 +133,14 @@ theorem integrable_support (S : Finset E) (hS : S.Nonempty) :
   exact (IsGaussian.integrable_fun_id (μ := stdGaussian E)).inner_const x
 
 /-- The exact width increment upon adjoining a site to a dilation. -/
-theorem meanWidth_insert_smul_sub (S : Finset E) (hS : S.Nonempty) (v : E)
+theorem q78 (S : Finset E) (hS : S.Nonempty) (v : E)
     {a : ℝ} (ha : 0 ≤ a) :
     meanWidth (insert v (S.image (a • ·))) (Finset.insert_nonempty _ _) -
       meanWidth (S.image (a • ·)) (hS.image _) =
     √(2 * π) *
       ∫ u, max (⟪u, v⟫ - a * support S hS u) 0 ∂stdGaussian E := by
   unfold meanWidth
-  rw [← mul_sub, ← integral_sub (integrable_support _ _) (integrable_support _ _)]
+  rw [← mul_sub, ← integral_sub (q7 _ _) (q7 _ _)]
   congr 1
   refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
   simp only [support_insert _ (hS.image _), support_smul S hS u ha]
@@ -158,33 +158,33 @@ private theorem tendsto_max_sub_mul (b : ℝ) {s : ℝ} (hs : 0 ≤ s) :
     filter_upwards [eventually_ge_atTop (b / s)] with a ha
     exact (max_eq_right (sub_nonpos.mpr ((div_le_iff₀ (lt_of_le_of_ne hs (Ne.symm h))).mp ha))).symm
 
-/-- The large-dilation limit in the width-marginal formula, using the equivalent
+/-- The large-dilation limit in the width-q63 formula, using the equivalent
 Gaussian integral of the support function. -/
-theorem tendsto_meanWidth_insert_smul_sub {S : Finset E} (h0 : 0 ∈ S) (v : E) :
+theorem q53 {S : Finset E} (h0 : 0 ∈ S) (v : E) :
     Tendsto (fun a : ℝ ↦
       meanWidth (insert v (S.image (a • ·))) (Finset.insert_nonempty _ _) -
         meanWidth (S.image (a • ·)) (Finset.Nonempty.image ⟨0, h0⟩ _)) atTop
       (𝓝 (√(2 * π) *
-        ∫ u in normalConeAtZero S, max ⟪u, v⟫ 0 ∂stdGaussian E)) := by
+        ∫ u in q4 S, max ⟪u, v⟫ 0 ∂stdGaussian E)) := by
   have hS : S.Nonempty := ⟨0, h0⟩
   have hv : Integrable (fun u : E ↦ ⟪u, v⟫) (stdGaussian E) :=
     (IsGaussian.integrable_fun_id (μ := stdGaussian E)).inner_const v
-  rw [← integral_indicator (measurableSet_normalConeAtZero S)]
+  rw [← integral_indicator (q17 S)]
   apply Filter.Tendsto.congr' _ (tendsto_const_nhds.mul
     (tendsto_integral_filter_of_dominated_convergence (fun u : E ↦ max ⟪u, v⟫ 0)
       (μ := stdGaussian E) (F := fun (a : ℝ) u ↦ max (⟪u, v⟫ - a * support S hS u) 0)
       ?_ ?_ (hv.sup (integrable_const 0)) ?_))
   · filter_upwards [eventually_ge_atTop (0 : ℝ)] with a ha
-    exact (meanWidth_insert_smul_sub S hS v ha).symm
+    exact (q78 S hS v ha).symm
   · exact .of_forall fun a ↦
-      ((hv.sub ((integrable_support S hS).const_mul a)).sup (integrable_const 0)).aestronglyMeasurable
+      ((hv.sub ((q7 S hS).const_mul a)).sup (integrable_const 0)).aestronglyMeasurable
   · filter_upwards [eventually_ge_atTop (0 : ℝ)] with a ha
     refine ae_of_all _ fun u ↦ ?_
     rw [Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
-    exact max_le_max (sub_le_self _ (mul_nonneg ha (support_nonneg_of_zero_mem h0 u))) le_rfl
+    exact max_le_max (sub_le_self _ (mul_nonneg ha (q15 h0 u))) le_rfl
   · refine ae_of_all _ fun u ↦ ?_
-    simpa only [Set.indicator_apply, mem_normalConeAtZero_iff h0] using
-      tendsto_max_sub_mul ⟪u, v⟫ (support_nonneg_of_zero_mem h0 u)
+    simpa only [Set.indicator_apply, q84 h0] using
+      tendsto_max_sub_mul ⟪u, v⟫ (q15 h0 u)
 
 end
 
@@ -205,7 +205,7 @@ section
 
 /-- The Gaussian normalization used for the mean width gives a segment of length two
 when its endpoints are the two unit vectors on the real line. -/
-theorem normalized_integral_abs_gaussianReal :
+theorem q45 :
     √(2 * π) * (∫ x : ℝ, |x| ∂(gaussianReal 0 1)) = 2 := by
   have hpos : (∫ x : ℝ in Ioi 0, x * exp (-(1 / 2) * x ^ 2)) = 1 := by
     have h := integral_rpow_mul_exp_neg_mul_rpow (p := 2) (q := 1) (b := 1 / 2)
@@ -244,7 +244,7 @@ noncomputable section
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-theorem normalized_integral_abs_inner (x : E) :
+theorem q20 (x : E) :
     √(2 * π) * ∫ u, |⟪u, x⟫| ∂(stdGaussian E) = 2 * ‖x‖ := by
   let L := innerSL ℝ x
   have hmap : (stdGaussian E).map L = (gaussianReal 0 1).map (‖x‖ * ·) := by
@@ -260,7 +260,7 @@ theorem normalized_integral_abs_inner (x : E) :
       _ = ∫ t : ℝ, |‖x‖ * t| ∂(gaussianReal 0 1) := by
         rw [hmap, integral_map (by fun_prop) (by fun_prop)]
       _ = _ := by simp [abs_mul, integral_const_mul]
-  rw [hi, mul_left_comm, normalized_integral_abs_gaussianReal, mul_comm]
+  rw [hi, mul_left_comm, q45, mul_comm]
 
 private theorem twice_range_of_three (a b c : ℝ) :
     2 * (max a (max b c) + max (-a) (max (-b) (-c))) =
@@ -278,7 +278,7 @@ private theorem integral_precomp_neg (f : E → ℝ) (hf : AEStronglyMeasurable 
 
 /-- The Gaussian mean width of three vertices equals their half-perimeter, allowing
 repeated or collinear vertices. -/
-theorem meanWidth_triangle [DecidableEq E] (a b c : E) :
+theorem q73 [DecidableEq E] (a b c : E) :
     meanWidth {a, b, c} (Finset.insert_nonempty _ _) =
       (dist a b + dist b c + dist c a) / 2 := by
   let f (u : E) := max ⟪u, a⟫ (max ⟪u, b⟫ ⟪u, c⟫)
@@ -304,8 +304,8 @@ theorem meanWidth_triangle [DecidableEq E] (a b c : E) :
   rw [hs]
   simp only [dist_eq_norm]
   linarith only [congrArg (√(2 * π) * ·) heq,
-    normalized_integral_abs_inner (a - b), normalized_integral_abs_inner (b - c),
-    normalized_integral_abs_inner (c - a)]
+    q20 (a - b), q20 (b - c),
+    q20 (c - a)]
 
 end
 
@@ -330,7 +330,7 @@ theorem meanWidth_translate [DecidableEq E] (T : Finset E) (hT : T.Nonempty) (a 
   have hlin : (∫ u, ⟪u, a⟫ ∂stdGaussian E) = 0 := by
     simpa only [innerSL_apply_apply, real_inner_comm a] using
       integral_strongDual_stdGaussian (innerSL ℝ a)
-  simp only [meanWidth, heq, integral_add (integrable_support T hT)
+  simp only [meanWidth, heq, integral_add (q7 T hT)
     ((IsGaussian.integrable_fun_id (μ := stdGaussian E)).inner_const a), hlin, add_zero]
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -338,7 +338,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
 /-- Embedding the sites linearly and isometrically preserves their mean width,
 including when the ambient dimension increases. -/
-theorem meanWidth_linearIsometry [DecidableEq F] (i : E →ₗᵢ[ℝ] F)
+theorem q85 [DecidableEq F] (i : E →ₗᵢ[ℝ] F)
     (T : Finset E) (hT : T.Nonempty) :
     meanWidth (T.image i) (hT.image _) = meanWidth T hT := by
   let p := ContinuousLinearMap.adjoint i.toContinuousLinearMap
@@ -355,12 +355,12 @@ theorem meanWidth_linearIsometry [DecidableEq F] (i : E →ₗᵢ[ℝ] F)
   have h := integral_map p.continuous.aemeasurable
     (f := support T hT) (μ := stdGaussian F) (by
       rw [hmap]
-      exact (integrable_support T hT).aestronglyMeasurable)
+      exact (q7 T hT).aestronglyMeasurable)
   rw [hmap] at h
   simp only [meanWidth, heq, h]
 
 /-- The support-integral mean width is invariant under affine isometric embeddings. -/
-theorem meanWidth_affineIsometry [DecidableEq F] (i : E →ᵃⁱ[ℝ] F)
+theorem q86 [DecidableEq F] (i : E →ᵃⁱ[ℝ] F)
     (T : Finset E) (hT : T.Nonempty) :
     meanWidth (T.image i) (hT.image _) = meanWidth T hT := by
   have heq : T.image i = (T.image i.linearIsometry).image (· + i 0) := by
@@ -370,7 +370,7 @@ theorem meanWidth_affineIsometry [DecidableEq F] (i : E →ᵃⁱ[ℝ] F)
     simpa using i.map_vadd (0 : E) x
   rw [show meanWidth (T.image i) (hT.image _) =
       meanWidth ((T.image i.linearIsometry).image (· + i 0)) ((hT.image _).image _) by simp only [← heq],
-    meanWidth_translate _ (hT.image _) _, meanWidth_linearIsometry i.linearIsometry T hT]
+    meanWidth_translate _ (hT.image _) _, q85 i.linearIsometry T hT]
 
 end
 end OAI.LinearAlgebra.SpectralBooks
@@ -394,14 +394,14 @@ open scoped Pointwise
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [DecidableEq E]
 
 /-- Joint convexity of diagonal prices along synchronized straight lines. -/
-def JointlyConvexPrice (δ : Finset E → ℝ) : Prop :=
+def q18 (δ : Finset E → ℝ) : Prop :=
   ∀ (P : Finset (E × E)), P.Nonempty → ∀ a b : ℝ, 0 ≤ a → 0 ≤ b → a + b = 1 →
     δ (P.image fun p ↦ a • p.1 + b • p.2) ≤
       a * δ (P.image Prod.fst) + b * δ (P.image Prod.snd)
 
 /-- On a homogeneous flat, interpolating a list indexed by the full product of
 two vertex sets gives the subadditive inequality for their Minkowski sum. -/
-theorem price_add_le_of_jointConvex (δ : Finset E → ℝ) (hjoint : JointlyConvexPrice δ)
+theorem q38 (δ : Finset E → ℝ) (hjoint : q18 δ)
     (hscale : ∀ (S : Finset E), S.Nonempty → ∀ r : ℝ, 0 < r →
       δ (S.image (r • ·)) = r * δ S) (S T : Finset E) (hS : S.Nonempty) (hT : T.Nonempty) :
     δ (S + T) ≤ δ S + δ T := by
@@ -416,8 +416,8 @@ theorem price_add_le_of_jointConvex (δ : Finset E → ℝ) (hjoint : JointlyCon
   linarith
 
 omit [Module ℝ E] in
-/-- Adding a singleton gives a translate, and adding its negative translates back. -/
-theorem price_translate_of_add_le (δ : Finset E → ℝ)
+/-- Adding a singleton gives a translate, and adding its negative q26 back. -/
+theorem q79 (δ : Finset E → ℝ)
     (hsubadd : ∀ (S T : Finset E), S.Nonempty → T.Nonempty → δ (S + T) ≤ δ S + δ T)
     (hsingle : ∀ x : E, δ {x} = 0) (S : Finset E) (hS : S.Nonempty) (v : E) :
     δ (S + {v}) = δ S := by
@@ -430,7 +430,7 @@ theorem price_translate_of_add_le (δ : Finset E → ℝ)
 
 /-- Adjoining a point in the convex hull leaves a monotone, jointly convex
 diagonal price unchanged. -/
-theorem price_insert_of_mem_convexHull (δ : Finset E → ℝ) (hjoint : JointlyConvexPrice δ)
+theorem q9 (δ : Finset E → ℝ) (hjoint : q18 δ)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
     (S : Finset E) (hS : S.Nonempty) {z : E} (hz : z ∈ convexHull ℝ (S : Set E)) :
     δ (insert z S) = δ S := by
@@ -454,7 +454,7 @@ theorem price_insert_of_mem_convexHull (δ : Finset E → ℝ) (hjoint : Jointly
       _ = _ := by rw [← add_mul, hab, one_mul]
 
 /-- Adjoining a finite family of points in the convex hull preserves price. -/
-theorem price_union_of_subset_convexHull (δ : Finset E → ℝ) (hjoint : JointlyConvexPrice δ)
+theorem q16 (δ : Finset E → ℝ) (hjoint : q18 δ)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
     (S T : Finset E) (hS : S.Nonempty) (hT : (T : Set E) ⊆ convexHull ℝ (S : Set E)) :
     δ (S ∪ T) = δ S := by
@@ -464,7 +464,7 @@ theorem price_union_of_subset_convexHull (δ : Finset E → ℝ) (hjoint : Joint
     have hzS := hT (mem_insert_self z T)
     have hT' := fun y (hy : y ∈ T) ↦ hT (Finset.mem_insert_of_mem hy)
     have hsub : (S : Set E) ⊆ ↑(S ∪ T) := Finset.subset_union_left
-    rw [Finset.union_insert, price_insert_of_mem_convexHull δ hjoint hmono _
+    rw [Finset.union_insert, q9 δ hjoint hmono _
       (hS.mono Finset.subset_union_left) (convexHull_mono hsub hzS), ih hT']
 
 end OAI.LinearAlgebra.SpectralBooks
@@ -533,18 +533,18 @@ section
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Joint convexity of placed prices when all the endpoints belong to a patch. -/
-def JointlyConvexPriceOn (C : Set E) (δ : Finset E → ℝ) : Prop :=
+def q2 (C : Set E) (δ : Finset E → ℝ) : Prop :=
   ∀ (P : Finset (E × E)), P.Nonempty → (∀ p ∈ P, p.1 ∈ C ∧ p.2 ∈ C) →
     ∀ a b : ℝ, 0 ≤ a → 0 ≤ b → a + b = 1 →
       δ (P.image fun p ↦ a • p.1 + b • p.2) ≤
         a * δ (P.image Prod.fst) + b * δ (P.image Prod.snd)
 
 /-- All rescaled finite prices at the same point have the specified limits. -/
-def IsTangentPriceAt (δ : Finset E → ℝ) (y : E) (D : Finset E → ℝ) : Prop :=
+def q10 (δ : Finset E → ℝ) (y : E) (D : Finset E → ℝ) : Prop :=
   ∀ S : Finset E, S.Nonempty → Tendsto (fun h : ℝ ↦ δ (S.image (fun w ↦ y + h • w)) / h)
     (𝓝[>] 0) (𝓝 (D S))
 
-theorem eventually_patch_image_subset {C : Set E} {y : E} (hy : y ∈ interior C) (S : Finset E) :
+theorem q1 {C : Set E} {y : E} (hy : y ∈ interior C) (S : Finset E) :
     ∀ᶠ h in 𝓝[>] (0 : ℝ), (S.image (fun w ↦ y + h • w) : Set E) ⊆ C := by
   have hx (x : E) : Tendsto (fun h : ℝ ↦ y + h • x) (𝓝[>] (0 : ℝ)) (𝓝 y) := by
     have hc : Continuous (fun h : ℝ ↦ y + h • x) := by fun_prop
@@ -557,8 +557,8 @@ theorem eventually_patch_image_subset {C : Set E} {y : E} (hy : y ∈ interior C
 
 /-- Synchronized interpolation specializes to convexity in the dilation parameter
 on any interval for which the dilated sites stay in the patch. -/
-theorem JointlyConvexPriceOn.convexOn_dilation {C : Set E} {δ : Finset E → ℝ}
-    (hc : JointlyConvexPriceOn C δ) (S : Finset E) (hS : S.Nonempty) (y : E) {I : Set ℝ}
+theorem q2.convexOn_dilation {C : Set E} {δ : Finset E → ℝ}
+    (hc : q2 C δ) (S : Finset E) (hS : S.Nonempty) (y : E) {I : Set ℝ}
     (hI : Convex ℝ I) (hloc : ∀ t ∈ I, ∀ x ∈ S, y + t • x ∈ C) :
     ConvexOn ℝ I (fun t ↦ δ (S.image (fun x ↦ y + t • x))) := by
   refine ⟨hI, ?_⟩
@@ -576,14 +576,14 @@ theorem JointlyConvexPriceOn.convexOn_dilation {C : Set E} {δ : Finset E → �
 
 /-- The tangent price exists simultaneously on all finite configurations at an
 interior point. Nonnegativity bounds the convex secant slopes from below. -/
-theorem exists_tangentPriceAt {C : Set E} {δ : Finset E → ℝ} (hc : JointlyConvexPriceOn C δ)
+theorem exists_tangentPriceAt {C : Set E} {δ : Finset E → ℝ} (hc : q2 C δ)
     {y : E} (hy : y ∈ interior C) (hy0 : δ {y} = 0)
     (hnonneg : ∀ (S : Finset E), S.Nonempty → (S : Set E) ⊆ C → 0 ≤ δ S) :
-    ∃ D : Finset E → ℝ, IsTangentPriceAt δ y D := by
+    ∃ D : Finset E → ℝ, q10 δ y D := by
   have hex (S : Finset E) (hS : S.Nonempty) :
       ∃ l : ℝ, 0 ≤ l ∧ Tendsto (fun h : ℝ ↦ δ (S.image (fun w ↦ y + h • w)) / h)
         (𝓝[>] 0) (𝓝 l) := by
-    obtain ⟨R, hR, hsub⟩ := mem_nhdsGT_iff_exists_Ioc_subset.mp (eventually_patch_image_subset hy S)
+    obtain ⟨R, hR, hsub⟩ := mem_nhdsGT_iff_exists_Ioc_subset.mp (q1 hy S)
     have hI (t : ℝ) (ht : t ∈ Icc 0 R) : (S.image (fun x ↦ y + t • x) : Set E) ⊆ C := by
       rcases ht.1.eq_or_lt with h | h
       · subst t
@@ -623,18 +623,18 @@ section Increments
 variable {α : Type*} [DecidableEq α] (δ : Finset α → ℝ)
 
 /-- The one-site inequality (equation `eq:width-increment`). -/
-def DiminishingIncrements : Prop :=
+def q60 : Prop :=
   ∀ ⦃I A : Finset α⦄ ⦃z : α⦄, I.Nonempty → I ⊆ A → z ∉ A →
     δ (insert z A) - δ A ≤ δ (insert z I) - δ I
 
 /-- The price inequality for finite sets with nonempty intersection. -/
-def IntersectingSubmodular : Prop :=
+def q0 : Prop :=
   ∀ ⦃A B : Finset α⦄, (A ∩ B).Nonempty → δ (A ∪ B) + δ (A ∩ B) ≤ δ A + δ B
 
 variable {δ}
 
 /-- Adjoin a finite family of new sites successively to both sets. -/
-theorem diminishingIncrements_union (h : DiminishingIncrements δ)
+theorem q70 (h : q60 δ)
     {I A : Finset α} (hne : I.Nonempty) (hIA : I ⊆ A)
     (S : Finset α) (hdis : Disjoint S A) :
     δ (A ∪ S) - δ A ≤ δ (I ∪ S) - δ I := by
@@ -649,8 +649,8 @@ theorem diminishingIncrements_union (h : DiminishingIncrements δ)
     linarith [ih hSA]
 
 /-- Intersecting submodularity is equivalent to the one-site increment inequality. -/
-theorem intersectingSubmodular_iff_diminishingIncrements :
-    IntersectingSubmodular δ ↔ DiminishingIncrements δ := by
+theorem q11 :
+    q0 δ ↔ q60 δ := by
   constructor
   · intro h I A z hI hIA hz
     have hinter : A ∩ insert z I = I := by
@@ -663,7 +663,7 @@ theorem intersectingSubmodular_iff_diminishingIncrements :
     rw [hinter, hunion] at h'
     linarith
   · intro h A B hAB
-    have h' := diminishingIncrements_union h hAB Finset.inter_subset_left
+    have h' := q70 h hAB Finset.inter_subset_left
       (B \ A) sdiff_disjoint
     have heq : (A ∩ B) ∪ (B \ A) = B := by
       ext x
@@ -697,17 +697,17 @@ section
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-structure DiagonalPriceLawsOn (C : Set E) (δ : Finset E → ℝ) : Prop where
+structure q3 (C : Set E) (δ : Finset E → ℝ) : Prop where
   monotone : Monotone δ
-  submodular : IntersectingSubmodular δ
-  jointlyConvex : JointlyConvexPriceOn C δ
+  submodular : q0 δ
+  jointlyConvex : q2 C δ
   wire : ∀ a ∈ C, ∀ b ∈ C, δ {a, b} = dist a b
   triangle_le : ∀ a ∈ C, ∀ b ∈ C, ∀ c ∈ C, δ {a, b, c} ≤
     (dist a b + dist b c + dist c a) / 2
 
-namespace DiagonalPriceLawsOn
+namespace q3
 
-variable {C : Set E} {δ : Finset E → ℝ} (H : DiagonalPriceLawsOn C δ)
+variable {C : Set E} {δ : Finset E → ℝ} (H : q3 C δ)
 
 include H
 
@@ -721,7 +721,7 @@ theorem nonneg (S : Finset E) (hS : S.Nonempty) (hSC : (S : Set E) ⊆ C) : 0 �
   obtain ⟨x, hx⟩ := hS
   exact (H.singleton (hSC hx)).symm.le.trans (H.monotone (Finset.singleton_subset_iff.mpr hx))
 
-end DiagonalPriceLawsOn
+end q3
 
 end
 
@@ -743,9 +743,9 @@ section
 open scoped Classical
 
 /-- Intersecting submodularity pulls back along an injection of sites. -/
-theorem IntersectingSubmodular.pullback {E F : Type*} [DecidableEq E] [DecidableEq F]
-    {δ : Finset F → ℝ} (h : IntersectingSubmodular δ) (f : E → F) (hf : Injective f) :
-    IntersectingSubmodular (fun S ↦ δ (S.image f)) := by
+theorem q0.pullback {E F : Type*} [DecidableEq E] [DecidableEq F]
+    {δ : Finset F → ℝ} (h : q0 δ) (f : E → F) (hf : Injective f) :
+    q0 (fun S ↦ δ (S.image f)) := by
   intro A B hI
   simpa only [Finset.image_union, Finset.image_inter A B hf] using
     h (A := A.image f) (B := B.image f) (Finset.image_inter A B hf ▸ hI.image f)
@@ -761,9 +761,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Joint convexity pulls back by any affine map carrying the source patch into
 the target patch. In particular this applies to an affine isometry onto the
 affine span of a finite configuration. -/
-theorem JointlyConvexPriceOn.pullback {C : Set E} {C' : Set F} {δ : Finset F → ℝ}
-    (hj : JointlyConvexPriceOn C' δ) (f : E →ᵃ[ℝ] F) (hf : Set.MapsTo f C C') :
-    JointlyConvexPriceOn C (fun S ↦ δ (S.image f)) := by
+theorem q2.pullback {C : Set E} {C' : Set F} {δ : Finset F → ℝ}
+    (hj : q2 C' δ) (f : E →ᵃ[ℝ] F) (hf : Set.MapsTo f C C') :
+    q2 C (fun S ↦ δ (S.image f)) := by
   intro P hP hPC a b ha hb hab
   let pair := fun p : E × E ↦ (f p.1, f p.2)
   have hmap : ∀ p ∈ P.image pair, p.1 ∈ C' ∧ p.2 ∈ C' := by
@@ -777,9 +777,9 @@ theorem JointlyConvexPriceOn.pullback {C : Set E} {C' : Set F} {δ : Finset F �
   simpa only [pair, Finset.image_image, comp_def, hcomb] using h
 
 /-- Restrict all the diagonal price laws along an affine isometric embedding. -/
-theorem DiagonalPriceLawsOn.comp_affineIsometry {C : Set F} {δ : Finset F → ℝ}
-    (H : DiagonalPriceLawsOn C δ) (f : E →ᵃⁱ[ℝ] F) :
-    DiagonalPriceLawsOn (f ⁻¹' C) (fun S ↦ δ (S.image f)) where
+theorem q3.comp_affineIsometry {C : Set F} {δ : Finset F → ℝ}
+    (H : q3 C δ) (f : E →ᵃⁱ[ℝ] F) :
+    q3 (f ⁻¹' C) (fun S ↦ δ (S.image f)) where
   monotone := monotone_price_image H.monotone f
   submodular := H.submodular.pullback f f.injective
   jointlyConvex := H.jointlyConvex.pullback f.toAffineMap (fun _ hx ↦ hx)
@@ -804,7 +804,7 @@ namespace OAI.LinearAlgebra.SpectralBooks
 open Set Filter
 open scoped Topology
 
-private theorem convexPatch_tendsto_increment {f : ℝ → ℝ} {t : ℝ}
+private theorem q32 {f : ℝ → ℝ} {t : ℝ}
     (hconv : ConvexOn ℝ (Icc 0 1) f) (ht : t ∈ Ioo 0 1) :
     Tendsto (fun h ↦ (f (t + h) - f t) / h) (𝓝[>] 0) (𝓝 (derivWithin f (Ioi t) t)) := by
   have hti : t ∈ interior (Icc (0 : ℝ) 1) := by simpa only [interior_Icc] using ht
@@ -821,7 +821,7 @@ private theorem convexPatch_tendsto_increment {f : ℝ → ℝ} {t : ℝ}
 
 /-- The last real-variable step of the flat diagonal law. Here `f t` is the price
 of the configuration dilated by `t` and `W` is its normalized mean width. -/
-theorem convexPatch_price_eq_of_increment_limsup {f : ℝ → ℝ} {W : ℝ}
+theorem q37 {f : ℝ → ℝ} {W : ℝ}
     (hconv : ConvexOn ℝ (Icc 0 1) f) (hcont : ContinuousOn f (Icc 0 1)) (hzero : f 0 = 0)
     (htangent : Tendsto (fun h ↦ f h / h) (𝓝[>] 0) (𝓝 W))
     (hinc : ∀ t ∈ Ioo 0 1,
@@ -834,7 +834,7 @@ theorem convexPatch_price_eq_of_increment_limsup {f : ℝ → ℝ} {W : ℝ}
   have hline : EqOn f (fun t ↦ W * t) (Ioo 0 1) := by
     intro t ht
     have hti : t ∈ interior (Icc (0 : ℝ) 1) := by simpa only [interior_Icc] using ht
-    have hlim := convexPatch_tendsto_increment hconv ht
+    have hlim := q32 hconv ht
     have hupper := hinc t ht
     rw [hlim.limsup_eq] at hupper
     have h₀ : (0 : ℝ) ∈ Icc 0 1 := ⟨le_rfl, zero_le_one⟩
@@ -850,15 +850,15 @@ theorem convexPatch_price_eq_of_increment_limsup {f : ℝ → ℝ} {W : ℝ}
 
 /-- Version of the convex patch argument using an eventual epsilon bound for
 each interior difference quotient. -/
-theorem convexPatch_price_eq_of_eventually_increment_le {f : ℝ → ℝ} {W : ℝ}
+theorem q25 {f : ℝ → ℝ} {W : ℝ}
     (hconv : ConvexOn ℝ (Icc 0 1) f) (hcont : ContinuousOn f (Icc 0 1)) (hzero : f 0 = 0)
     (htangent : Tendsto (fun h ↦ f h / h) (𝓝[>] 0) (𝓝 W))
     (hinc : ∀ t ∈ Ioo 0 1, ∀ ε > 0,
       ∀ᶠ h in 𝓝[>] (0 : ℝ), (f (t + h) - f t) / h ≤ W + ε) :
     f 1 = W := by
-  apply convexPatch_price_eq_of_increment_limsup hconv hcont hzero htangent
+  apply q37 hconv hcont hzero htangent
   intro t ht
-  have hlim := convexPatch_tendsto_increment hconv ht
+  have hlim := q32 hconv ht
   rw [hlim.limsup_eq]
   exact le_of_forall_pos_le_add fun ε hε ↦ le_of_tendsto hlim (hinc t ht ε hε)
 
@@ -875,28 +875,28 @@ open scoped Classical
 
 /-- Monotonicity extends the one-site inequality to insertions already present in the
 larger configuration. -/
-theorem price_increment_le_of_subset {α : Type*} (δ : Finset α → ℝ)
+theorem q34 {α : Type*} (δ : Finset α → ℝ)
     (hmono : ∀ ⦃S T : Finset α⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
-    (hsub : IntersectingSubmodular δ) {I A : Finset α}
+    (hsub : q0 δ) {I A : Finset α}
     (hI : I.Nonempty) (hIA : I ⊆ A) (z : α) :
     δ (insert z A) - δ A ≤ δ (insert z I) - δ I := by
   by_cases hz : z ∈ A
   · rw [Finset.insert_eq_of_mem hz, sub_self, sub_nonneg]
     exact hmono hI (Finset.subset_insert z I)
-  · exact intersectingSubmodular_iff_diminishingIncrements.mp hsub hI hIA hz
+  · exact q11.mp hsub hI hIA hz
 
 /-- If every point of the patch lies in the convex hull of the configuration,
 its insertion cost bounds the insertion cost for the whole configuration. -/
-theorem price_increment_le_of_hull_patch {E : Type*} [AddCommMonoid E] [Module ℝ E]
+theorem q55 {E : Type*} [AddCommMonoid E] [Module ℝ E]
     (δ : Finset E → ℝ)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
-    (hsub : IntersectingSubmodular δ)
+    (hsub : q0 δ)
     {S P : Finset E}
     (hhull : ∀ T : Finset E, (T : Set E) ⊆ convexHull ℝ (S : Set E) → δ (S ∪ T) = δ S)
     (hP : P.Nonempty)
     (hPS : (P : Set E) ⊆ convexHull ℝ (S : Set E)) (z : E) :
     δ (insert z S) - δ S ≤ δ (insert z P) - δ P := by
-  have h := price_increment_le_of_subset δ hmono hsub hP (Finset.subset_union_right (s₁ := S)) z
+  have h := q34 δ hmono hsub hP (Finset.subset_union_right (s₁ := S)) z
   rw [hhull P hPS] at h
   exact (sub_le_sub_right (hmono (Finset.insert_nonempty z S)
     (Finset.insert_subset_insert z Finset.subset_union_left)) _).trans h
@@ -920,7 +920,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- A tie between two distinct points has Gaussian measure zero, since their
 difference gives a one-dimensional projection of positive variance. -/
-theorem measure_projection_tie_eq_zero {x y : E} (hxy : x ≠ y) :
+theorem q61 {x y : E} (hxy : x ≠ y) :
     stdGaussian E {u : E | ⟪u, x⟫ = ⟪u, y⟫} = 0 := by
   let L : StrongDual ℝ E := innerSL ℝ (x - y)
   have hnorm : 0 < ‖x - y‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hxy)
@@ -946,7 +946,7 @@ theorem ae_no_ties (S : Finset E) :
   by_cases hxy : x = y
   · exact Filter.Eventually.of_forall fun _ _ ↦ hxy
   have h : ∀ᵐ u ∂stdGaussian E, ⟪u, x⟫ ≠ ⟪u, y⟫ := by
-    simpa only [ae_iff, not_not] using measure_projection_tie_eq_zero hxy
+    simpa only [ae_iff, not_not] using q61 hxy
   filter_upwards [h] with u hu heq using False.elim (hu heq)
 
 end
@@ -959,7 +959,7 @@ section
 /-! # Splitting mean width over the maximizing sites
 
 The normal cones cover all directions and have Gaussian-null pairwise overlaps.
-This yields the sum of the marginal integrals at the end of the flat diagonal law.
+This yields the sum of the q63 integrals at the end of the flat diagonal law.
 -/
 
 namespace OAI.LinearAlgebra.SpectralBooks
@@ -974,46 +974,46 @@ section
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Translate the sites so that the specified vertex is the origin. -/
-def centeredSites (S : Finset E) (v : E) : Finset E := S.image (· - v)
+def q12 (S : Finset E) (v : E) : Finset E := S.image (· - v)
 
-theorem mem_normalConeAtZero_centeredSites (S : Finset E) (v u : E) :
-    u ∈ normalConeAtZero (centeredSites S v) ↔ ∀ w ∈ S, ⟪u, w⟫ ≤ ⟪u, v⟫ := by
-  simp [normalConeAtZero, centeredSites, inner_sub_right]
+theorem q14 (S : Finset E) (v u : E) :
+    u ∈ q4 (q12 S v) ↔ ∀ w ∈ S, ⟪u, w⟫ ≤ ⟪u, v⟫ := by
+  simp [q4, q12, inner_sub_right]
 
-theorem sum_normalCone_indicators {S : Finset E} (h0 : 0 ∈ S) (u : E)
+theorem q80 {S : Finset E} (h0 : 0 ∈ S) (u : E)
     (htie : ∀ x ∈ S, ∀ y ∈ S, ⟪u, x⟫ = ⟪u, y⟫ → x = y) :
-    ∑ v ∈ S, (normalConeAtZero (centeredSites S v)).indicator (fun g ↦ max ⟪g, v⟫ 0) u =
+    ∑ v ∈ S, (q4 (q12 S v)).indicator (fun g ↦ max ⟪g, v⟫ 0) u =
       support S ⟨0, h0⟩ u := by
   obtain ⟨v, hv, hmax⟩ := Finset.exists_mem_eq_sup' (s := S) ⟨0, h0⟩ (fun x ↦ ⟪u, x⟫)
   change support S ⟨0, h0⟩ u = ⟪u, v⟫ at hmax
   have hu : ∀ w ∈ S, ⟪u, w⟫ ≤ ⟪u, v⟫ := fun w hw ↦
     (S.le_sup' (fun x ↦ ⟪u, x⟫) hw).trans_eq hmax
   rw [Finset.sum_eq_single_of_mem v hv]
-  · rw [Set.indicator_of_mem ((mem_normalConeAtZero_centeredSites S v u).mpr hu)]
-    exact (max_eq_left ((support_nonneg_of_zero_mem h0 u).trans_eq hmax)).trans hmax.symm
+  · rw [Set.indicator_of_mem ((q14 S v u).mpr hu)]
+    exact (max_eq_left ((q15 h0 u).trans_eq hmax)).trans hmax.symm
   · intro w hw hne
     apply Set.indicator_of_notMem
     intro h
-    have hle := (mem_normalConeAtZero_centeredSites S w u).mp h v hv
+    have hle := (q14 S w u).mp h v hv
     exact hne (htie w hw v hv (le_antisymm (hu w hw) hle))
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- Summing over all original sites gives the width exactly when the origin is
 among the sites. The Gaussian hyperplanes on which the maximizer ties are null. -/
-theorem sum_normalCone_marginals {S : Finset E} (h0 : 0 ∈ S) :
+theorem q87 {S : Finset E} (h0 : 0 ∈ S) :
     ∑ v ∈ S, √(2 * π) *
-      ∫ u in normalConeAtZero (centeredSites S v), max ⟪u, v⟫ 0 ∂stdGaussian E =
+      ∫ u in q4 (q12 S v), max ⟪u, v⟫ 0 ∂stdGaussian E =
       meanWidth S ⟨0, h0⟩ := by
   rw [← Finset.mul_sum]
   unfold meanWidth
   congr 1
-  simp_rw [← integral_indicator (measurableSet_normalConeAtZero _)]
+  simp_rw [← integral_indicator (q17 _)]
   rw [← integral_finsetSum]
-  · exact integral_congr_ae ((ae_no_ties S).mono fun u hu ↦ sum_normalCone_indicators h0 u hu)
+  · exact integral_congr_ae ((ae_no_ties S).mono fun u hu ↦ q80 h0 u hu)
   · intro v _
     exact ((IsGaussian.integrable_fun_id (μ := stdGaussian E)).inner_const (𝕜 := ℝ) v |>.sup
-      (integrable_const 0)).indicator (measurableSet_normalConeAtZero _)
+      (integrable_const 0)).indicator (q17 _)
 
 end
 
@@ -1048,14 +1048,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Normalized prices of translated and contracted finite configurations have
 the specified Gaussian mean width as their tangent price at `y`. -/
-def HasTangentMeanWidth (δ : Finset E → ℝ) (y : E) : Prop :=
+def q23 (δ : Finset E → ℝ) (y : E) : Prop :=
   ∀ (U : Finset E) (hU : U.Nonempty),
     Tendsto (fun h : ℝ ↦ δ (U.image (fun w ↦ y + h • w)) / h)
       (𝓝[>] 0) (𝓝 (meanWidth U hU))
 
 variable (δ : Finset E → ℝ)
   (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
-  (hsub : IntersectingSubmodular δ)
+  (hsub : q0 δ)
   {S : Finset E}
   (hhull : ∀ T : Finset E, (T : Set E) ⊆ convexHull ℝ (S : Set E) →
     δ (S ∪ T) = δ S)
@@ -1065,13 +1065,13 @@ include hmono hsub hhull
 omit [BorelSpace E] in
 /-- At a fixed dilation `M`, the price increment at a site is bounded to
 first order by the width increment of the centered dilate. -/
-theorem eventually_price_increment_div_le_dilated {y : E} (hy : y ∈ S) (v : E)
-    (htangent : HasTangentMeanWidth δ y) {M : ℝ} (hM : 0 < M) {ε : ℝ} (hε : 0 < ε) :
-    let U := (centeredSites S y).image (M • ·)
+theorem q35 {y : E} (hy : y ∈ S) (v : E)
+    (htangent : q23 δ y) {M : ℝ} (hM : 0 < M) {ε : ℝ} (hε : 0 < ε) :
+    let U := (q12 S y).image (M • ·)
     ∀ᶠ h in 𝓝[>] (0 : ℝ), (δ (insert (y + h • v) S) - δ S) / h ≤
       meanWidth (insert v U) (Finset.insert_nonempty _ _) -
       meanWidth U ((Finset.Nonempty.image (⟨y, hy⟩ : S.Nonempty) _).image _) + ε := by
-  let U := (centeredSites S y).image (M • ·)
+  let U := (q12 S y).image (M • ·)
   have hU : U.Nonempty := (Finset.Nonempty.image (⟨y, hy⟩ : S.Nonempty) _).image _
   have hlim := (htangent (insert v U) (Finset.insert_nonempty _ _)).sub (htangent U hU)
   have happ := hlim.eventually_lt_const (lt_add_of_pos_right _ hε)
@@ -1086,23 +1086,23 @@ theorem eventually_price_increment_div_le_dilated {y : E} (hy : y ∈ S) (v : E)
     apply segment_subset_convexHull (s := (S : Set E)) hy ha
     rw [segment_eq_image']
     exact Set.mem_image_of_mem _ ⟨mul_nonneg hh.1.le hM.le, ((lt_div_iff₀ hM).mp hh.2).le⟩
-  have hinc := price_increment_le_of_hull_patch δ hmono hsub hhull (hU.image _) hPS
+  have hinc := q55 δ hmono hsub hhull (hU.image _) hPS
     (y + h • v)
   simp only [Finset.image_insert, ← sub_div] at hbound
   exact (div_le_div_of_nonneg_right hinc hh.1.le).trans hbound.le
 
-/-- Upper right marginal price at a site in terms of the positive part of the
+/-- Upper right q63 price at a site in terms of the positive part of the
 motion projected onto directions supporting that site. -/
-theorem eventually_price_increment_div_le_normalCone {y : E} (hy : y ∈ S)
-    (v : E) (htangent : HasTangentMeanWidth δ y) {ε : ℝ} (hε : 0 < ε) :
+theorem q28 {y : E} (hy : y ∈ S)
+    (v : E) (htangent : q23 δ y) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ h in 𝓝[>] (0 : ℝ), (δ (insert (y + h • v) S) - δ S) / h ≤
       √(2 * π) *
-        (∫ u in normalConeAtZero (centeredSites S y), max ⟪u, v⟫ 0 ∂stdGaussian E) + ε := by
-  have h0 : 0 ∈ centeredSites S y := Finset.mem_image.mpr ⟨y, hy, sub_self y⟩
-  have hlim := tendsto_meanWidth_insert_smul_sub h0 v
+        (∫ u in q4 (q12 S y), max ⟪u, v⟫ 0 ∂stdGaussian E) + ε := by
+  have h0 : 0 ∈ q12 S y := Finset.mem_image.mpr ⟨y, hy, sub_self y⟩
+  have hlim := q53 h0 v
   have happ := hlim.eventually_lt_const (lt_add_of_pos_right _ (half_pos hε))
   obtain ⟨M, hM, hnear⟩ := ((eventually_gt_atTop (0 : ℝ)).and happ).exists
-  filter_upwards [eventually_price_increment_div_le_dilated δ hmono hsub hhull hy v htangent
+  filter_upwards [q35 δ hmono hsub hhull hy v htangent
     hM (half_pos hε)] with h hbound
   linarith
 
@@ -1130,9 +1130,9 @@ variable {α ι : Type*} [DecidableEq α] {δ : Finset α → ℝ}
 
 /-- The price of adding all the tips to the spine is bounded by the
 sum of their individual increments at the spine. -/
-theorem conditioning_union_image_le_of_nonempty
+theorem q19
     (hmono : ∀ ⦃S T : Finset α⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
-    (hsub : IntersectingSubmodular δ) {B : Finset α} (hB : B.Nonempty)
+    (hsub : q0 δ) {B : Finset α} (hB : B.Nonempty)
     (s : Finset ι) (tip : ι → α) :
     δ (B ∪ s.image tip) ≤ δ B + ∑ i ∈ s, (δ (insert (tip i) B) - δ B) := by
   classical
@@ -1144,23 +1144,23 @@ theorem conditioning_union_image_le_of_nonempty
     · rw [Finset.insert_eq_of_mem hx]
       have hinc : δ B ≤ δ (insert (tip i) B) := hmono hB (Finset.subset_insert _ _)
       linarith
-    · have hinc := intersectingSubmodular_iff_diminishingIncrements.mp hsub
+    · have hinc := q11.mp hsub
           (I := B) (A := B ∪ s.image tip) hB Finset.subset_union_left hx
       linarith
 
 /-- Conditioning with monotonicity on all finite sets. -/
-theorem conditioning_union_image_le (hmono : Monotone δ)
-    (hsub : IntersectingSubmodular δ) {B : Finset α} (hB : B.Nonempty)
+theorem q71 (hmono : Monotone δ)
+    (hsub : q0 δ) {B : Finset α} (hB : B.Nonempty)
     (s : Finset ι) (tip : ι → α) :
     δ (B ∪ s.image tip) ≤ δ B + ∑ i ∈ s, (δ (insert (tip i) B) - δ B) :=
-  conditioning_union_image_le_of_nonempty (fun _ _ _ h => hmono h) hsub hB s tip
+  q19 (fun _ _ _ h => hmono h) hsub hB s tip
 
 /-- The conditioning bound for the tips alone, including repeated tips. -/
 theorem conditioning_image_le (hmono : Monotone δ)
-    (hsub : IntersectingSubmodular δ) {B : Finset α} (hB : B.Nonempty)
+    (hsub : q0 δ) {B : Finset α} (hB : B.Nonempty)
     (s : Finset ι) (tip : ι → α) :
     δ (s.image tip) ≤ δ B + ∑ i ∈ s, (δ (insert (tip i) B) - δ B) :=
-  (hmono Finset.subset_union_right).trans (conditioning_union_image_le hmono hsub hB s tip)
+  (hmono Finset.subset_union_right).trans (q71 hmono hsub hB s tip)
 
 end OAI.LinearAlgebra.SpectralBooks
 end
@@ -1169,7 +1169,7 @@ section
 
 /-! # Passing from interior tangent prices to the price of a Euclidean patch
 
-At a positive dilation, the marginal bound at each occupied site involves its
+At a positive dilation, the q63 bound at each occupied site involves its
 normal cone. These cones partition the Gaussian directions up to null sets.
 -/
 
@@ -1185,26 +1185,26 @@ section
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Dilation about the origin preserves the normal cone at the corresponding site. -/
-theorem normalConeAtZero_centeredSites_smul (S : Finset E) (v : E) {t : ℝ} (ht : 0 < t) :
-    normalConeAtZero (centeredSites (S.image (t • ·)) (t • v)) =
-      normalConeAtZero (centeredSites S v) := by
+theorem q49 (S : Finset E) (v : E) {t : ℝ} (ht : 0 < t) :
+    q4 (q12 (S.image (t • ·)) (t • v)) =
+      q4 (q12 S v) := by
   ext u
-  simp [mem_normalConeAtZero_centeredSites, real_inner_smul_right, ht]
+  simp [q14, real_inner_smul_right, ht]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-private def marginal (S : Finset E) (v : E) : ℝ :=
-  √(2 * π) * ∫ u in normalConeAtZero (centeredSites S v),
+private def q63 (S : Finset E) (v : E) : ℝ :=
+  √(2 * π) * ∫ u in q4 (q12 S v),
     max ⟪u, v⟫ 0 ∂stdGaussian E
 
 /-- The collective dilation increment is at most the sum of the individual
 normal-cone marginals, even when several of the new sites coincide. -/
-private theorem eventually_dilation_increment_div_le
-    (δ : Finset E → ℝ) (hmono : Monotone δ) (hsub : IntersectingSubmodular δ)
+private theorem q46
+    (δ : Finset E → ℝ) (hmono : Monotone δ) (hsub : q0 δ)
     {S : Finset E} (h0 : 0 ∈ S) (t : ℝ)
     (hlocal : ∀ v ∈ S, ∀ ε > (0 : ℝ), ∀ᶠ h in 𝓝[>] (0 : ℝ),
       (δ (insert (t • v + h • v) (S.image (t • ·))) - δ (S.image (t • ·))) / h ≤
-        marginal S v + ε) :
+        q63 S v + ε) :
     ∀ ε > (0 : ℝ), ∀ᶠ h in 𝓝[>] (0 : ℝ),
       (δ (S.image ((t + h) • ·)) - δ (S.image (t • ·))) / h ≤ meanWidth S ⟨0, h0⟩ + ε := by
   intro ε hε
@@ -1219,39 +1219,39 @@ private theorem eventually_dilation_increment_div_le
       div_le_div_of_nonneg_right (by linarith only [hc]) hh.le
     _ = ∑ v ∈ S, (δ (insert (t • v + h • v) (S.image (t • ·))) -
         δ (S.image (t • ·))) / h := by rw [Finset.sum_div]; simp_rw [add_smul]
-    _ ≤ ∑ v ∈ S, (marginal S v + ε / S.card) := Finset.sum_le_sum hbound
+    _ ≤ ∑ v ∈ S, (q63 S v + ε / S.card) := Finset.sum_le_sum hbound
     _ = meanWidth S ⟨0, h0⟩ + ε := by
-      rw [Finset.sum_add_distrib, show ∑ v ∈ S, marginal S v = meanWidth S ⟨0, h0⟩ from
-        sum_normalCone_marginals h0, Finset.sum_const, nsmul_eq_mul]
+      rw [Finset.sum_add_distrib, show ∑ v ∈ S, q63 S v = meanWidth S ⟨0, h0⟩ from
+        q87 h0, Finset.sum_const, nsmul_eq_mul]
       field_simp
 
 /-- The patch reduction of the flat diagonal law. Translate a relative interior
 site to the origin and include it in `S`. The tangent hypothesis is used only at
 strictly interior dilations of its vertices. The hull condition concerns the
 dilated configurations inside the given patch. -/
-theorem flatDiagonalLaw_of_tangentMeanWidth
-    (δ : Finset E → ℝ) (hmono : Monotone δ) (hsub : IntersectingSubmodular δ)
+theorem q50
+    (δ : Finset E → ℝ) (hmono : Monotone δ) (hsub : q0 δ)
     {S : Finset E} (h0 : 0 ∈ S) (hzero : δ {0} = 0)
     (hhull : ∀ t ∈ Ioo (0 : ℝ) 1, ∀ T : Finset E,
       (T : Set E) ⊆ convexHull ℝ (S.image (t • ·) : Set E) →
       δ (S.image (t • ·) ∪ T) = δ (S.image (t • ·)))
     (hconv : ConvexOn ℝ (Icc (0 : ℝ) 1) (fun t ↦ δ (S.image (t • ·))))
     (hcont : ContinuousOn (fun t : ℝ ↦ δ (S.image (t • ·))) (Icc 0 1))
-    (htan : ∀ t ∈ Ico (0 : ℝ) 1, ∀ v ∈ S, HasTangentMeanWidth δ (t • v)) :
+    (htan : ∀ t ∈ Ico (0 : ℝ) 1, ∀ v ∈ S, q23 δ (t • v)) :
     δ S = meanWidth S ⟨0, h0⟩ := by
   have hS : S.Nonempty := ⟨0, h0⟩
-  have htan₀ : HasTangentMeanWidth δ 0 := by simpa using htan 0 ⟨le_rfl, zero_lt_one⟩ 0 h0
-  have h := convexPatch_price_eq_of_eventually_increment_le hconv hcont
+  have htan₀ : q23 δ 0 := by simpa using htan 0 ⟨le_rfl, zero_lt_one⟩ 0 h0
+  have h := q25 hconv hcont
     (by simpa [Finset.image_const hS] using hzero) (by simpa using htan₀ S hS) ?_
   · simpa using h
   · intro t ht
-    apply eventually_dilation_increment_div_le δ hmono hsub h0 t
+    apply q46 δ hmono hsub h0 t
     intro v hv ε hε
     have hy := Finset.mem_image_of_mem (t • ·) hv
-    have hlocal := eventually_price_increment_div_le_normalCone δ
+    have hlocal := q28 δ
       (fun _ _ _ h ↦ hmono h) hsub (hhull t ht) hy v
       (htan t ⟨ht.1.le, ht.2⟩ v hv) hε
-    simpa only [marginal, normalConeAtZero_centeredSites_smul S v ht.1] using hlocal
+    simpa only [q63, q49 S v ht.1] using hlocal
 
 end
 
@@ -1288,26 +1288,26 @@ theorem support_add (S T : Finset E) (hS : S.Nonempty) (hT : T.Nonempty) (u : E)
     exact (S + T).le_sup' (fun v ↦ ⟪u, v⟫) (Finset.add_mem_add hx hy)
 
 /-- Support function restricted to the unit sphere, with its uniform topology. -/
-def sphereSupport (S : Finset E) (hS : S.Nonempty) : C(sphere (0 : E) 1, ℝ) where
+def q6 (S : Finset E) (hS : S.Nonempty) : C(sphere (0 : E) 1, ℝ) where
   toFun u := support S hS u
   continuous_toFun := Continuous.finset_sup'_apply hS (fun _ _ ↦
     continuous_subtype_val.inner continuous_const)
 
 /-- The continuous functions generating the triangle approximation space. -/
-def triangleSupports (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
+def q62 (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
     Set C(sphere (0 : E) 1, ℝ) :=
-  {f | ∃ a b c : E, f = sphereSupport {a, b, c} (Finset.insert_nonempty _ _)}
+  {f | ∃ a b c : E, f = q6 {a, b, c} (Finset.insert_nonempty _ _)}
 
-theorem sphereSupport_add (S T : Finset E) (hS : S.Nonempty) (hT : T.Nonempty) :
-    sphereSupport (S + T) (hS.add hT) = sphereSupport S hS + sphereSupport T hT := by
+theorem q81 (S T : Finset E) (hS : S.Nonempty) (hT : T.Nonempty) :
+    q6 (S + T) (hS.add hT) = q6 S hS + q6 T hT := by
   ext u
   exact support_add S T hS hT u
 
-theorem sphereSupport_zero : sphereSupport ({0} : Finset E) (Finset.singleton_nonempty _) = 0 := by
+theorem q74 : q6 ({0} : Finset E) (Finset.singleton_nonempty _) = 0 := by
   ext u
-  simp [sphereSupport, support]
+  simp [q6, support]
 
-theorem support_smul_direction (S : Finset E) (hS : S.Nonempty) (u : E) {a : ℝ} (ha : 0 ≤ a) :
+theorem q56 (S : Finset E) (hS : S.Nonempty) (u : E) {a : ℝ} (ha : 0 ≤ a) :
     support S hS (a • u) = a * support S hS u := by
   unfold support
   simpa only [real_inner_smul_left, comp_def] using
@@ -1315,7 +1315,7 @@ theorem support_smul_direction (S : Finset E) (hS : S.Nonempty) (u : E) {a : ℝ
       (fun b c ↦ mul_max_of_nonneg b c ha) (f := fun x ↦ ⟪u, x⟫)).symm
 
 /-- Adjoining sites in the convex hull preserves the support function. -/
-theorem support_union_of_subset_convexHull {S T : Finset E} (hS : S.Nonempty)
+theorem q51 {S T : Finset E} (hS : S.Nonempty)
     (hT : (T : Set E) ⊆ convexHull ℝ (S : Set E)) (u : E) :
     support (S ∪ T) (hS.mono Finset.subset_union_left) u = support S hS u := by
   have hc : Convex ℝ {v : E | ⟪u, v⟫ ≤ support S hS u} :=
@@ -1336,14 +1336,14 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 omit [BorelSpace E] in
 /-- Adjoining finitely many points in the convex hull preserves mean width. -/
-theorem meanWidth_union_of_subset_convexHull {S T : Finset E} (hS : S.Nonempty)
+theorem q47 {S T : Finset E} (hS : S.Nonempty)
     (hT : (T : Set E) ⊆ convexHull ℝ (S : Set E)) :
     meanWidth (S ∪ T) (hS.mono Finset.subset_union_left) = meanWidth S hS := by
-  simp only [meanWidth, funext (support_union_of_subset_convexHull hS hT)]
+  simp only [meanWidth, funext (q51 hS hT)]
 
 theorem meanWidth_add (S T : Finset E) (hS : S.Nonempty) (hT : T.Nonempty) :
     meanWidth (S + T) (hS.add hT) = meanWidth S hS + meanWidth T hT := by
-  simp only [meanWidth, support_add S T hS hT, integral_add (integrable_support S hS) (integrable_support T hT),
+  simp only [meanWidth, support_add S T hS hT, integral_add (q7 S hS) (q7 T hT),
     mul_add]
 
 /-- Uniform error on unit directions bounds the error in Gaussian mean width. -/
@@ -1360,7 +1360,7 @@ theorem abs_meanWidth_sub_le (S T : Finset E) (hS : S.Nonempty) (hT : T.Nonempty
     calc
       _ = ‖u‖ * |support S hS w - support T hT w| := by
         conv_lhs => rw [← heq]
-        rw [support_smul_direction _ _ _ (norm_nonneg u), support_smul_direction _ _ _ (norm_nonneg u),
+        rw [q56 _ _ _ (norm_nonneg u), q56 _ _ _ (norm_nonneg u),
           ← mul_sub, abs_mul, abs_norm]
       _ ≤ ε * ‖u‖ := (mul_le_mul_of_nonneg_left (hclose w hw) (norm_nonneg u)).trans_eq (mul_comm _ _)
   have integralBound := norm_integral_le_of_norm_le
@@ -1368,7 +1368,7 @@ theorem abs_meanWidth_sub_le (S T : Finset E) (hS : S.Nonempty) (hT : T.Nonempty
     ((IsGaussian.integrable_fun_id (μ := stdGaussian E)).norm.const_mul ε)
     (Eventually.of_forall pointwise)
   simp only [Real.norm_eq_abs, integral_const_mul] at integralBound
-  rw [meanWidth, meanWidth, ← mul_sub, ← integral_sub (integrable_support S hS) (integrable_support T hT),
+  rw [meanWidth, meanWidth, ← mul_sub, ← integral_sub (q7 S hS) (q7 T hT),
     abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
   exact (mul_le_mul_of_nonneg_left integralBound (Real.sqrt_nonneg _)).trans_eq (by ring)
 
@@ -1389,11 +1389,11 @@ open scoped Topology ContDiff
 section
 
 /-- The one-variable profile used to recover the even moments of a hemisphere restriction. -/
-noncomputable def gaussianAbsProfile (a : ℝ) : ℝ :=
+noncomputable def q8 (a : ℝ) : ℝ :=
   ∫ x, |x + a| ∂gaussianReal 0 1
 
-private theorem gaussianAbsProfile_hasDerivAt (a : ℝ) :
-    HasDerivAt gaussianAbsProfile (1 - 2 * (gaussianReal 0 1).real (Iic (-a))) a := by
+private theorem q33 (a : ℝ) :
+    HasDerivAt q8 (1 - 2 * (gaussianReal 0 1).real (Iic (-a))) a := by
   let μ := gaussianReal 0 1
   let s := Iic (-a)
   let q := s.indicator (fun _ => (2 : ℝ))
@@ -1425,7 +1425,7 @@ private theorem gaussianAbsProfile_hasDerivAt (a : ℝ) :
       simpa [comp_def] using
         (hasDerivAt_abs_pos (show 0 < x + a by linarith)).comp a H
 
-private theorem stdGaussian_cdf_hasDerivAt (a : ℝ) :
+private theorem q75 (a : ℝ) :
     HasDerivAt (fun t => (gaussianReal 0 1).real (Iic t)) (gaussianPDFReal 0 1 a) a := by
   let p := gaussianPDFReal 0 1
   have hp : Continuous p := by unfold p gaussianPDFReal; fun_prop
@@ -1442,28 +1442,28 @@ private theorem stdGaussian_cdf_hasDerivAt (a : ℝ) :
     hp.aestronglyMeasurable.stronglyMeasurableAtFilter hp.continuousAt).const_add _
 
 /-- Differentiating the smoothed absolute value twice gives twice the standard Gaussian density. -/
-theorem gaussianAbsProfile_hasDerivAt_deriv (a : ℝ) :
-    HasDerivAt (deriv gaussianAbsProfile) (2 * gaussianPDFReal 0 1 a) a := by
-  have hdf := funext fun t => (gaussianAbsProfile_hasDerivAt t).deriv
+theorem q13 (a : ℝ) :
+    HasDerivAt (deriv q8) (2 * gaussianPDFReal 0 1 a) a := by
+  have hdf := funext fun t => (q33 t).deriv
   rw [hdf]
   have h := (hasDerivAt_const a (1 : ℝ)).sub
-    (((stdGaussian_cdf_hasDerivAt (-a)).comp a (hasDerivAt_id a).neg).const_mul 2)
+    (((q75 (-a)).comp a (hasDerivAt_id a).neg).const_mul 2)
   simpa [comp_def, gaussianPDFReal] using! h
 
-theorem gaussianAbsProfile_smooth : ContDiff ℝ ∞ gaussianAbsProfile := by
-  refine contDiff_infty_iff_deriv.mpr ⟨fun a => (gaussianAbsProfile_hasDerivAt a).differentiableAt, ?_⟩
+theorem q44 : ContDiff ℝ ∞ q8 := by
+  refine contDiff_infty_iff_deriv.mpr ⟨fun a => (q33 a).differentiableAt, ?_⟩
   refine contDiff_infty_iff_deriv.mpr
-    ⟨fun a => (gaussianAbsProfile_hasDerivAt_deriv a).differentiableAt, ?_⟩
-  rw [funext fun a => (gaussianAbsProfile_hasDerivAt_deriv a).deriv]
+    ⟨fun a => (q13 a).differentiableAt, ?_⟩
+  rw [funext fun a => (q13 a).deriv]
   unfold gaussianPDFReal
   fun_prop
 
 /-- All even derivatives at the origin detect a moment, including the constant moment. -/
-theorem gaussianAbsProfile_even_deriv_ne_zero (j : ℕ) :
-    iteratedDeriv (2 * j) gaussianAbsProfile 0 ≠ 0 := by
+theorem q41 (j : ℕ) :
+    iteratedDeriv (2 * j) q8 0 ≠ 0 := by
   cases j with
   | zero =>
-    simp only [Nat.mul_zero, iteratedDeriv_zero, gaussianAbsProfile, add_zero]
+    simp only [Nat.mul_zero, iteratedDeriv_zero, q8, add_zero]
     let : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
     apply ne_of_gt
     rw [integral_pos_iff_support_of_nonneg (fun x => abs_nonneg x) IsGaussian.integrable_id.abs]
@@ -1472,7 +1472,7 @@ theorem gaussianAbsProfile_even_deriv_ne_zero (j : ℕ) :
   | succ k =>
     rw [show 2 * (k+1) = 2 * k + 1 + 1 by omega,
       iteratedDeriv_succ', iteratedDeriv_succ',
-      funext fun a => (gaussianAbsProfile_hasDerivAt_deriv a).deriv]
+      funext fun a => (q13 a).deriv]
     have hp : (fun a => 2 * gaussianPDFReal 0 1 a) =
         fun a : ℝ => (2 / √(2 * π)) * Real.exp (-(a^2 / 2)) := by
       funext a
@@ -1487,7 +1487,7 @@ theorem gaussianAbsProfile_even_deriv_ne_zero (j : ℕ) :
 
 /-- Differentiation on compact parameter sets with an integrable signed weight.
 The bound on the derivative comes from the continuous kernel on a compact rectangle. -/
-private theorem integral_weightedKernel_hasDerivAt {X : Type*} [TopologicalSpace X]
+private theorem q52 {X : Type*} [TopologicalSpace X]
     [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
     {μ : Measure X} {w : X → ℝ} (hw : Integrable w μ) (K K' : ℝ × X → ℝ)
     (hK : Continuous K) (hK' : Continuous K')
@@ -1517,16 +1517,16 @@ private theorem integral_weightedKernel_hasDerivAt {X : Type*} [TopologicalSpace
 
 /-- The Gaussian averages used in the proof of triangle density determine every even
 moment of a bounded continuous projection. An integrable real weight allows signed measures. -/
-theorem even_moments_zero_of_gaussianAbsProfile {X : Type*} [TopologicalSpace X]
+theorem q39 {X : Type*} [TopologicalSpace X]
     [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
     {μ : Measure X} {w : X → ℝ} (hw : Integrable w μ) {u : X → ℝ} (hu : Continuous u)
-    (hann : ∀ t : ℝ, ∫ x, w x * gaussianAbsProfile (t * u x) ∂μ = 0) (j : ℕ) :
+    (hann : ∀ t : ℝ, ∫ x, w x * q8 (t * u x) ∂μ = 0) (j : ℕ) :
     ∫ x, w x * u x ^ (2 * j) ∂μ = 0 := by
   let K (n : ℕ) (p : ℝ × X) :=
-    u p.2 ^ n * iteratedDeriv n gaussianAbsProfile (p.1 * u p.2)
+    u p.2 ^ n * iteratedDeriv n q8 (p.1 * u p.2)
   have hc (n : ℕ) : Continuous (K n) :=
     ((hu.comp continuous_snd).pow n).mul
-      ((gaussianAbsProfile_smooth.continuous_iteratedDeriv n (by exact_mod_cast le_top)).comp
+      ((q44.continuous_iteratedDeriv n (by exact_mod_cast le_top)).comp
         (continuous_fst.mul (hu.comp continuous_snd)))
   have hz (n : ℕ) : ∀ t : ℝ, ∫ x, w x * K n (t,x) ∂μ = 0 := by
     induction n with
@@ -1534,23 +1534,23 @@ theorem even_moments_zero_of_gaussianAbsProfile {X : Type*} [TopologicalSpace X]
     | succ n ih =>
       intro t
       have hd (a : ℝ) (x : X) : HasDerivAt (fun s => K n (s,x)) (K (n+1) (a,x)) a := by
-        have hl := (gaussianAbsProfile_smooth.differentiable_iteratedDeriv n (by exact_mod_cast ENat.natCast_lt_top n)
+        have hl := (q44.differentiable_iteratedDeriv n (by exact_mod_cast ENat.natCast_lt_top n)
           (a * u x)).hasDerivAt
         convert! ((hl.comp a ((hasDerivAt_id a).mul_const (u x))).const_mul (u x ^ n)) using 1
         simp [K, iteratedDeriv_succ, pow_succ]
         ring
-      have H := integral_weightedKernel_hasDerivAt hw (K n) (K (n+1)) (hc n) (hc (n+1)) hd t
+      have H := q52 hw (K n) (K (n+1)) (hc n) (hc (n+1)) hd t
       rw [funext ih] at H
       simpa using H.deriv.symm
   have H := hz (2 * j) 0
   simp only [K, zero_mul, ← mul_assoc, integral_mul_const, mul_eq_zero] at H
-  exact H.resolve_right (gaussianAbsProfile_even_deriv_ne_zero j)
+  exact H.resolve_right (q41 j)
 
 open scoped RealInnerProductSpace
 
 /-- A finite signed weight on unit vectors annihilating all absolute projections
 also annihilates every even power of every linear projection. -/
-theorem even_moments_zero_of_abs_projections {E X : Type*}
+theorem q48 {E X : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E]
     [TopologicalSpace X] [CompactSpace X] [SecondCountableTopology X]
@@ -1558,7 +1558,7 @@ theorem even_moments_zero_of_abs_projections {E X : Type*}
     {w : X → ℝ} (hw : Integrable w μ) {u : X → E} (hu : Continuous u)
     (hunit : ∀ x, ‖u x‖ = 1) (hann : ∀ g : E, ∫ x, w x * |⟪u x, g⟫| ∂μ = 0)
     (z : E) (j : ℕ) : ∫ x, w x * ⟪u x, z⟫ ^ (2 * j) ∂μ = 0 := by
-  apply even_moments_zero_of_gaussianAbsProfile hw (hu.inner continuous_const) _ j
+  apply q39 hw (hu.inner continuous_const) _ j
   intro t
   let γ := stdGaussian E
   let F (x : X) (g : E) := w x * |⟪u x, g + t • z⟫|
@@ -1566,8 +1566,8 @@ theorem even_moments_zero_of_abs_projections {E X : Type*}
     rw [IsGaussian.map_eq_gaussianReal]
     simp only [γ, integral_strongDual_stdGaussian, variance_dual_stdGaussian,
       innerSL_apply_norm, hunit, one_pow, Real.toNNReal_one]
-  have hinner (x : X) : w x * gaussianAbsProfile (t * ⟪u x, z⟫) = ∫ g, F x g ∂γ := by
-    unfold F gaussianAbsProfile
+  have hinner (x : X) : w x * q8 (t * ⟪u x, z⟫) = ∫ g, F x g ∂γ := by
+    unfold F q8
     rw [← hdist x, integral_map (by fun_prop) (by fun_prop), integral_const_mul]
     simp [inner_add_right, real_inner_smul_right, innerSL_apply_apply ℝ]
   simp_rw [hinner]
@@ -1604,7 +1604,7 @@ open scoped Topology
 
 /-- Two finite measures concentrated on a bounded interval and having equal moments
 in every natural degree are equal. -/
-theorem measure_eq_of_moments_of_mem_Icc {μ ν : Measure ℝ} [IsFiniteMeasure μ]
+theorem q57 {μ ν : Measure ℝ} [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] {a b : ℝ} (hμ : ∀ᵐ x ∂μ, x ∈ Icc a b)
     (hν : ∀ᵐ x ∂ν, x ∈ Icc a b)
     (hm : ∀ n : ℕ, (∫ x, x ^ n ∂μ) = ∫ x, x ^ n ∂ν) : μ = ν := by
@@ -1648,7 +1648,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The projected laws on closed negative hemispheres determine a finite sphere measure.
 The opposite direction recovers the positive hemisphere. -/
-theorem sphereMeasure_eq_of_negative_projection (ξ η : Measure (sphere (0 : E) 1))
+theorem q40 (ξ η : Measure (sphere (0 : E) 1))
     [IsFiniteMeasure ξ] [IsFiniteMeasure η]
     (h : ∀ z : E, (ξ.restrict {x : (sphere (0 : E) 1) | ⟪(x : E), z⟫_ℝ ≤ 0}).map (fun x : (sphere (0 : E) 1) ↦ ⟪(x : E), z⟫_ℝ)
       = (η.restrict {x : (sphere (0 : E) 1) | ⟪(x : E), z⟫_ℝ ≤ 0}).map (fun x : (sphere (0 : E) 1) ↦ ⟪(x : E), z⟫_ℝ)) :
@@ -1669,8 +1669,8 @@ theorem sphereMeasure_eq_of_negative_projection (ξ η : Measure (sphere (0 : E)
   apply (MeasurableEmbedding.subtype_coe (isClosed_sphere (x := (0 : E)) (ε := 1)).measurableSet).map_injective
   apply Measure.ext_of_charFun
   funext z
-  rw [charFun_map_eq_charFun_map_inner_one measurable_subtype_coe.aemeasurable,
-    charFun_map_eq_charFun_map_inner_one (μ := η) measurable_subtype_coe.aemeasurable]
+  rw [q22 measurable_subtype_coe.aemeasurable,
+    q22 (μ := η) measurable_subtype_coe.aemeasurable]
   exact congrArg (fun μ : Measure ℝ ↦ charFun μ 1) (hproj z)
 
 end
@@ -1697,7 +1697,7 @@ section
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-private theorem negativeProjection_eq_of_even_moments
+private theorem q42
     (ξ η : Measure (sphere (0 : E) 1)) [IsFiniteMeasure ξ] [IsFiniteMeasure η] (z : E)
     (hmom : ∀ j : ℕ,
       (∫ x in {x : sphere (0 : E) 1 | ⟪(x : E), z⟫ ≤ 0}, ⟪(x : E), z⟫ ^ (2 * j) ∂ξ) =
@@ -1717,7 +1717,7 @@ private theorem negativeProjection_eq_of_even_moments
     have hpx : |p x| ≤ ‖z‖ := by simpa [p] using abs_real_inner_le_norm (x : E) z
     simpa only [q, sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hpx 2
   have heq : (ξ.restrict H).map q = (η.restrict H).map q := by
-    apply measure_eq_of_moments_of_mem_Icc (hbound _) (hbound _)
+    apply q57 (hbound _) (hbound _)
     intro j
     rw [integral_map hq.aemeasurable (by fun_prop), integral_map hq.aemeasurable (by fun_prop)]
     simpa only [q, p, H, ← pow_mul] using hmom j
@@ -1732,15 +1732,15 @@ private theorem negativeProjection_eq_of_even_moments
 
 /-- Even projection moments on all closed hemispheres determine a finite measure
 on the sphere. -/
-theorem sphereMeasure_eq_of_hemisphere_even_moments [FiniteDimensional ℝ E]
+theorem q30 [FiniteDimensional ℝ E]
     (ξ η : Measure (sphere (0 : E) 1)) [IsFiniteMeasure ξ] [IsFiniteMeasure η]
     (hmom : ∀ (z v : E) (j : ℕ),
       (∫ x in {x : sphere (0 : E) 1 | ⟪(x : E), v⟫ ≤ 0}, ⟪(x : E), z⟫ ^ (2 * j) ∂ξ) =
       ∫ x in {x : sphere (0 : E) 1 | ⟪(x : E), v⟫ ≤ 0}, ⟪(x : E), z⟫ ^ (2 * j) ∂η) :
     ξ = η := by
-  apply sphereMeasure_eq_of_negative_projection
+  apply q40
   intro z
-  exact negativeProjection_eq_of_even_moments ξ η z (hmom z z)
+  exact q42 ξ η z (hmom z z)
 
 end
 
@@ -1760,11 +1760,11 @@ section
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-private theorem integrable_sphere {ρ : Measure (sphere (0 : E) 1)} [IsFiniteMeasure ρ]
+private theorem q5 {ρ : Measure (sphere (0 : E) 1)} [IsFiniteMeasure ρ]
     {f : (sphere (0 : E) 1) → ℝ} (hf : Continuous f) : Integrable f ρ :=
   hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
-private theorem hemisphere_hinge_limit (ρ : Measure (sphere (0 : E) 1)) [IsFiniteMeasure ρ] (v w : E) :
+private theorem q58 (ρ : Measure (sphere (0 : E) 1)) [IsFiniteMeasure ρ] (v w : E) :
     Tendsto (fun a : ℝ => ∫ x : (sphere (0 : E) 1), max (max 0 (a * ⟪(x:E), v⟫)) ⟪(x:E), w⟫ -
       max 0 (a * ⟪(x:E), v⟫) ∂ρ) atTop
       (𝓝 (∫ x in {x : (sphere (0 : E) 1) | ⟪(x:E), v⟫ ≤ 0}, max 0 ⟪(x:E), w⟫ ∂ρ)) := by
@@ -1778,7 +1778,7 @@ private theorem hemisphere_hinge_limit (ρ : Measure (sphere (0 : E) 1)) [IsFini
     calc
       _ ≤ max 0 ⟪(x:E), w⟫ := by grind
       _ ≤ _ := max_le (abs_nonneg _) (le_abs_self _)
-  · exact integrable_sphere (by fun_prop)
+  · exact q5 (by fun_prop)
   · refine ae_of_all _ fun x => ?_
     by_cases hx : ⟪(x:E), v⟫ ≤ 0
     · rw [indicator_of_mem (show x ∈ H from hx)]
@@ -1791,7 +1791,7 @@ private theorem hemisphere_hinge_limit (ρ : Measure (sphere (0 : E) 1)) [IsFini
       have hle := (div_le_iff₀ (lt_of_not_ge hx)).mp ha
       simp [max_eq_left (hle.trans (le_max_right 0 _))]
 
-private theorem abs_projection_hemisphere_eq {μ ν : Measure (sphere (0 : E) 1)}
+private theorem q66 {μ ν : Measure (sphere (0 : E) 1)}
     [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : ∀ v w : E, (∫ x : (sphere (0 : E) 1), max (max 0 ⟪(x:E), v⟫) ⟪(x:E), w⟫ ∂μ) =
       ∫ x : (sphere (0 : E) 1), max (max 0 ⟪(x:E), v⟫) ⟪(x:E), w⟫ ∂ν)
@@ -1799,10 +1799,10 @@ private theorem abs_projection_hemisphere_eq {μ ν : Measure (sphere (0 : E) 1)
       ∫ x in {x : (sphere (0 : E) 1) | ⟪(x:E), v⟫ ≤ 0}, |⟪(x:E), w⟫| ∂ν := by
   have hinge (b : E) : (∫ x in {x : (sphere (0 : E) 1) | ⟪(x:E), v⟫ ≤ 0}, max 0 ⟪(x:E), b⟫ ∂μ) =
       ∫ x in {x : (sphere (0 : E) 1) | ⟪(x:E), v⟫ ≤ 0}, max 0 ⟪(x:E), b⟫ ∂ν := by
-    refine tendsto_nhds_unique (hemisphere_hinge_limit μ v b)
-      ((hemisphere_hinge_limit ν v b).congr fun a => ?_)
-    rw [integral_sub (integrable_sphere (by fun_prop)) (integrable_sphere (by fun_prop)),
-      integral_sub (integrable_sphere (by fun_prop)) (integrable_sphere (by fun_prop))]
+    refine tendsto_nhds_unique (q58 μ v b)
+      ((q58 ν v b).congr fun a => ?_)
+    rw [integral_sub (q5 (by fun_prop)) (q5 (by fun_prop)),
+      integral_sub (q5 (by fun_prop)) (q5 (by fun_prop))]
     have h0 := h (a • v) 0
     simp only [inner_zero_right, max_eq_left (le_max_left _ _), real_inner_smul_right] at h0
     simpa only [real_inner_smul_right, h0] using congrArg
@@ -1811,12 +1811,12 @@ private theorem abs_projection_hemisphere_eq {μ ν : Measure (sphere (0 : E) 1)
     rw [inner_neg_right]
     rcases le_total 0 ⟪(x:E), w⟫ with h | h <;> simp [h, neg_nonpos.mpr, neg_nonneg.mpr, abs_of_nonpos, abs_of_nonneg]
   simp_rw [ha]
-  rw [integral_add (integrable_sphere (by fun_prop)) (integrable_sphere (by fun_prop)),
-      integral_add (integrable_sphere (by fun_prop)) (integrable_sphere (by fun_prop)), hinge, hinge]
+  rw [integral_add (q5 (by fun_prop)) (q5 (by fun_prop)),
+      integral_add (q5 (by fun_prop)) (q5 (by fun_prop)), hinge, hinge]
 
 /-- Finite triangle integrals determine every even moment of the projections of
 each closed hemisphere restriction. -/
-theorem hemisphere_moments_eq_of_triangle_integrals {μ ν : Measure (sphere (0 : E) 1)}
+theorem q31 {μ ν : Measure (sphere (0 : E) 1)}
     [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : ∀ v w : E, (∫ x : (sphere (0 : E) 1), max (max 0 ⟪(x:E), v⟫) ⟪(x:E), w⟫ ∂μ) =
       ∫ x : (sphere (0 : E) 1), max (max 0 ⟪(x:E), v⟫) ⟪(x:E), w⟫ ∂ν)
@@ -1842,21 +1842,21 @@ theorem hemisphere_moments_eq_of_triangle_integrals {μ ν : Measure (sphere (0 
   have hd {f : (sphere (0 : E) 1) → ℝ} (hf : Continuous f) :
       (∫ x, w x * f x ∂ρ) = (∫ x, f x ∂α) - ∫ x, f x ∂β := by
     simp only [w, sub_mul]
-    rw [integral_sub ((integrable_toReal_rnDeriv_mul_iff hα).mpr (integrable_sphere hf))
-      ((integrable_toReal_rnDeriv_mul_iff hβ).mpr (integrable_sphere hf)),
+    rw [integral_sub ((integrable_toReal_rnDeriv_mul_iff hα).mpr (q5 hf))
+      ((integrable_toReal_rnDeriv_mul_iff hβ).mpr (q5 hf)),
       integral_toReal_rnDeriv_mul hα, integral_toReal_rnDeriv_mul hβ]
-  have he := even_moments_zero_of_abs_projections (u := fun x : (sphere (0 : E) 1) => (x:E)) hw
+  have he := q48 (u := fun x : (sphere (0 : E) 1) => (x:E)) hw
     continuous_subtype_val (fun x => by simp) (fun g => ?_) z j
   · rw [hd (by fun_prop)] at he
     exact sub_eq_zero.mp he
   · rw [hd (by fun_prop)]
-    exact sub_eq_zero.mpr (abs_projection_hemisphere_eq h v g)
+    exact sub_eq_zero.mpr (q66 h v g)
 
-theorem eq_of_triangle_integrals (μ ν : Measure (sphere (0 : E) 1))
+theorem q88 (μ ν : Measure (sphere (0 : E) 1))
     [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : ∀ v w : E, (∫ x : (sphere (0 : E) 1), max (max 0 ⟪(x:E), v⟫) ⟪(x:E), w⟫ ∂μ) =
       ∫ x : (sphere (0 : E) 1), max (max 0 ⟪(x:E), v⟫) ⟪(x:E), w⟫ ∂ν) : μ = ν :=
-  sphereMeasure_eq_of_hemisphere_even_moments μ ν (hemisphere_moments_eq_of_triangle_integrals h)
+  q30 μ ν (q31 h)
 
 end
 
@@ -1871,7 +1871,7 @@ namespace OAI.LinearAlgebra.SpectralBooks
 
 variable {X : Type*} [TopologicalSpace X] [CompactSpace X]
 
-private theorem norm_sup_zero_add_le (f g : C(X, ℝ)) :
+private theorem q64 (f g : C(X, ℝ)) :
     ‖(f + g) ⊔ 0‖ ≤ ‖f ⊔ 0‖ + ‖g ⊔ 0‖ := by
   apply (ContinuousMap.norm_le _ (by positivity)).2
   intro x
@@ -1885,7 +1885,7 @@ private theorem norm_sup_zero_add_le (f g : C(X, ℝ)) :
     exact add_le_add ((le_max_left _ _).trans hf) ((le_max_left _ _).trans hg)
   · positivity
 
-private theorem norm_sup_zero_smul (c : ℝ) (hc : 0 ≤ c) (f : C(X, ℝ)) :
+private theorem q76 (c : ℝ) (hc : 0 ≤ c) (f : C(X, ℝ)) :
     ‖(c • f) ⊔ 0‖ = c * ‖f ⊔ 0‖ := by
   have h : (c • f) ⊔ 0 = c • (f ⊔ 0) := by
     ext x
@@ -1907,7 +1907,7 @@ private theorem norm_le_parts (f : C(X, ℝ)) : ‖f‖ ≤ ‖f ⊔ 0‖ + ‖(
 
 /-- Every real continuous functional on continuous functions on a compact space
 is the difference of two positive linear maps. -/
-theorem exists_positiveLinearMap_sub (L : C(X, ℝ) →L[ℝ] ℝ) :
+theorem q67 (L : C(X, ℝ) →L[ℝ] ℝ) :
     ∃ P N : C(X, ℝ) →ₚ[ℝ] ℝ, ∀ f, L f = P f - N f := by
   let D : Submodule ℝ (C(X, ℝ) × C(X, ℝ)) :=
     { carrier := {p | p.1 = p.2}
@@ -1921,7 +1921,7 @@ theorem exists_positiveLinearMap_sub (L : C(X, ℝ) →L[ℝ] ℝ) :
     (by
       intro c hc p
       change ‖L‖ * (‖(c • p.1) ⊔ 0‖ + ‖(-(c • p.2)) ⊔ 0‖) = c * B p
-      rw [← smul_neg, norm_sup_zero_smul c hc.le, norm_sup_zero_smul c hc.le]
+      rw [← smul_neg, q76 c hc.le, q76 c hc.le]
       dsimp [B]
       ring)
     (by
@@ -1931,7 +1931,7 @@ theorem exists_positiveLinearMap_sub (L : C(X, ℝ) →L[ℝ] ℝ) :
       dsimp [B]
       rw [← mul_add]
       apply mul_le_mul_of_nonneg_left _ L.opNorm_nonneg
-      linarith [norm_sup_zero_add_le p.1 q.1, norm_sup_zero_add_le (-p.2) (-q.2)])
+      linarith [q64 p.1 q.1, q64 (-p.2) (-q.2)])
     (by
       intro p
       have hp : p.val.1 = p.val.2 := p.property
@@ -1979,7 +1979,7 @@ section
 variable {X : Type*} [TopologicalSpace X] [T2Space X] [CompactSpace X]
   [MeasurableSpace X] [BorelSpace X]
 
-private theorem exists_measure_of_positiveLinearMap (P : C(X, ℝ) →ₚ[ℝ] ℝ) :
+private theorem q24 (P : C(X, ℝ) →ₚ[ℝ] ℝ) :
     ∃ μ : Measure X, IsFiniteMeasure μ ∧ ∀ f : C(X, ℝ), ∫ x, f x ∂μ = P f := by
   let Λ : C_c(X, ℝ) →ₚ[ℝ] ℝ :=
     { toFun := fun f ↦ P f.toContinuousMap
@@ -1992,7 +1992,7 @@ private theorem exists_measure_of_positiveLinearMap (P : C(X, ℝ) →ₚ[ℝ] �
 
 /-- A family which determines finite Borel measures on a compact Hausdorff
 space spans a uniformly dense subspace of the real continuous functions. -/
-theorem dense_span_of_separates_measures (S : Set C(X, ℝ))
+theorem q59 (S : Set C(X, ℝ))
     (hsep : ∀ (μ ν : Measure X) [IsFiniteMeasure μ] [IsFiniteMeasure ν],
       (∀ f ∈ S, ∫ x, f x ∂μ = ∫ x, f x ∂ν) → μ = ν) :
     Dense (Submodule.span ℝ S : Set C(X, ℝ)) := by
@@ -2007,9 +2007,9 @@ theorem dense_span_of_separates_measures (S : Set C(X, ℝ))
     have hc := hM ((c / L g) • g) (M.smul_mem _ hg)
     rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ h] at hc
     exact hc.false
-  obtain ⟨P, N, hL⟩ := exists_positiveLinearMap_sub L
-  obtain ⟨μ, hμ, hP⟩ := exists_measure_of_positiveLinearMap P
-  obtain ⟨ν, hν, hN⟩ := exists_measure_of_positiveLinearMap N
+  obtain ⟨P, N, hL⟩ := q67 L
+  obtain ⟨μ, hμ, hP⟩ := q24 P
+  obtain ⟨ν, hν, hN⟩ := q24 N
   have heq := hsep μ ν fun g hg ↦ by
     rw [hP, hN]
     exact sub_eq_zero.mp ((hL g).symm.trans
@@ -2028,14 +2028,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- Triangle support functions, including degenerate triangles, span a uniformly
 dense subspace of the continuous functions on the unit sphere. -/
-theorem dense_span_triangleSupports :
-    Dense (Submodule.span ℝ (triangleSupports E) : Set C(sphere (0 : E) 1, ℝ)) := by
-  apply dense_span_of_separates_measures
+theorem q72 :
+    Dense (Submodule.span ℝ (q62 E) : Set C(sphere (0 : E) 1, ℝ)) := by
+  apply q59
   intro μ ν _ _ h
-  apply eq_of_triangle_integrals μ ν
+  apply q88 μ ν
   intro v w
   have htri := h _ ⟨0, v, w, rfl⟩
-  simpa only [sphereSupport, ContinuousMap.coe_mk, support,
+  simpa only [q6, ContinuousMap.coe_mk, support,
     Finset.sup'_insert (Finset.insert_nonempty _ _), Finset.sup'_insert (Finset.singleton_nonempty _),
     Finset.sup'_singleton, inner_zero_right, max_assoc] using htri
 
@@ -2066,7 +2066,7 @@ open Metric
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-private theorem mem_hull_of_forall_unit (T : Finset E) (hT : T.Nonempty) (x : E)
+private theorem q90 (T : Finset E) (hT : T.Nonempty) (x : E)
     (h : ∀ u : E, ‖u‖ = 1 → ∃ y ∈ convexHull ℝ (T : Set E), ⟪u, x⟫ ≤ ⟪u, y⟫) :
     x ∈ convexHull ℝ (T : Set E) := by
   by_contra hx
@@ -2084,14 +2084,14 @@ private theorem mem_hull_of_forall_unit (T : Finset E) (hT : T.Nonempty) (x : E)
   simp only [real_inner_smul_left, hw] at hxy
   exact (not_le.mpr ((hf y hy).trans hfx)) (le_of_mul_le_mul_left hxy (inv_pos.mpr hpos))
 
-private theorem subset_hull_add_of_support_le (S T Q : Finset E) (hS : S.Nonempty)
+private theorem q65 (S T Q : Finset E) (hS : S.Nonempty)
     (hT : T.Nonempty) (hQ : Q.Nonempty)
     (hball : closedBall (0 : E) 1 ⊆ convexHull ℝ (Q : Set E))
     (ε : ℝ)
     (h : ∀ u ∈ sphere (0 : E) 1, support S hS u ≤ support T hT u + ε) :
     (S : Set E) ⊆ convexHull ℝ ((T + Q.image (ε • ·) : Finset E) : Set E) := by
   intro x hx
-  apply mem_hull_of_forall_unit _ (hT.add (hQ.image _))
+  apply q90 _ (hT.add (hQ.image _))
   intro u hu
   have hus : u ∈ sphere (0 : E) 1 := by simpa using hu
   obtain ⟨y, hy, hsup⟩ := T.exists_mem_eq_sup' hT (fun y ↦ ⟪u, y⟫)
@@ -2109,8 +2109,8 @@ private theorem subset_hull_add_of_support_le (S T Q : Finset E) (hS : S.Nonempt
 
 /-- Uniform support approximation on the unit sphere bounds the price error by
 the same error times the price of a fixed polytope containing the unit ball. -/
-theorem exists_price_lipschitz_of_jointConvex (δ : Finset E → ℝ)
-    (hjoint : JointlyConvexPrice δ)
+theorem q43 (δ : Finset E → ℝ)
+    (hjoint : q18 δ)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
     (hscale : ∀ (S : Finset E), S.Nonempty → ∀ r : ℝ, 0 < r →
       δ (S.image (r • ·)) = r * δ S) :
@@ -2131,11 +2131,11 @@ theorem exists_price_lipschitz_of_jointConvex (δ : Finset E → ℝ)
       δ A ≤ δ B + ε * δ Q := by
     let P := B + Q.image (ε • ·)
     have hP : P.Nonempty := hB.add (hQ.image _)
-    have hsub := subset_hull_add_of_support_le A B Q hA hB hQ hball ε hAB
+    have hsub := q65 A B Q hA hB hQ hball ε hAB
     calc
       δ A ≤ δ (P ∪ A) := hmono hA Finset.subset_union_right
-      _ = δ P := price_union_of_subset_convexHull δ hjoint hmono P A hP hsub
-      _ ≤ δ B + δ (Q.image (ε • ·)) := price_add_le_of_jointConvex δ hjoint hscale
+      _ = δ P := q16 δ hjoint hmono P A hP hsub
+      _ ≤ δ B + δ (Q.image (ε • ·)) := q38 δ hjoint hscale
         B _ hB (hQ.image _)
       _ = _ := by rw [hscale Q hQ ε he]
   have hST := hdir S T hS hT (fun u hu ↦ by linarith [(abs_le.mp (h u hu)).2])
@@ -2165,20 +2165,20 @@ open scoped Pointwise
 
 variable {E : Type*} [NormedAddCommGroup E] [DecidableEq E]
 
-private def translates (S : Finset E) (v : E) : ℕ → Finset E
+private def q26 (S : Finset E) (v : E) : ℕ → Finset E
   | 0 => S
-  | n + 1 => S ∪ (translates S v n + {v})
+  | n + 1 => S ∪ (q26 S v n + {v})
 
-private theorem subset_translates (S : Finset E) (v : E) (n : ℕ) :
-    S ⊆ translates S v n := by
+private theorem q82 (S : Finset E) (v : E) (n : ℕ) :
+    S ⊆ q26 S v n := by
   cases n with
   | zero => rfl
   | succ n => exact Finset.subset_union_left
 
 private theorem mem_lastTranslate {S : Finset E} {x : E} (hx : x ∈ S) (v : E) (n : ℕ) :
-    x + n • v ∈ translates S v n := by
+    x + n • v ∈ q26 S v n := by
   induction n with
-  | zero => simpa [translates] using hx
+  | zero => simpa [q26] using hx
   | succ n ih =>
     apply Finset.mem_union_right
     rw [succ_nsmul, ← add_assoc]
@@ -2187,13 +2187,13 @@ private theorem mem_lastTranslate {S : Finset E} {x : E} (hx : x ∈ S) (v : E) 
 private theorem price_translates_le (δ : Finset E → ℝ)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
     (htrans : ∀ (S : Finset E), S.Nonempty → ∀ v : E, δ (S + {v}) = δ S)
-    (hsubmod : IntersectingSubmodular δ) (S : Finset E) (hS : S.Nonempty) (v : E) (n : ℕ) :
-    δ (translates S v n) ≤ δ S + n * (δ (S ∪ (S + {v})) - δ S) := by
+    (hsubmod : q0 δ) (S : Finset E) (hS : S.Nonempty) (v : E) (n : ℕ) :
+    δ (q26 S v n) ≤ δ S + n * (δ (S ∪ (S + {v})) - δ S) := by
   induction n with
-  | zero => simp [translates]
+  | zero => simp [q26]
   | succ n ih =>
-    let P := translates S v n
-    have hSP : S ⊆ P := subset_translates S v n
+    let P := q26 S v n
+    have hSP : S ⊆ P := q82 S v n
     have hP := hS.mono hSP
     let X := P + {v}
     let B := S ∪ (S + {v})
@@ -2201,7 +2201,7 @@ private theorem price_translates_le (δ : Finset E → ℝ)
     have hSB : S + {v} ⊆ B := Finset.subset_union_right
     have hSI : S + {v} ⊆ X ∩ B := Finset.subset_inter hSX hSB
     have hS' : (S + {v}).Nonempty := hS.add (Finset.singleton_nonempty _)
-    have hU : X ∪ B = translates S v (n+1) := by
+    have hU : X ∪ B = q26 S v (n+1) := by
       change X ∪ (S ∪ (S + {v})) = S ∪ X
       ext x
       simp only [Finset.mem_union]
@@ -2223,7 +2223,7 @@ a segment of displacement `v` increases the price by exactly `‖v‖`. -/
 theorem price_add_segment (δ : Finset E → ℝ)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
     (htrans : ∀ (S : Finset E), S.Nonempty → ∀ v : E, δ (S + {v}) = δ S)
-    (hsubmod : IntersectingSubmodular δ)
+    (hsubmod : q0 δ)
     (hsubadd : ∀ (S T : Finset E), S.Nonempty → T.Nonempty → δ (S + T) ≤ δ S + δ T)
     (hpair : ∀ x y : E, δ {x, y} = dist x y)
     (S : Finset E) (hS : S.Nonempty) (v : E) :
@@ -2241,9 +2241,9 @@ theorem price_add_segment (δ : Finset E → ℝ)
   obtain ⟨n, hn⟩ := exists_nat_gt (δ S / (‖v‖ - (δ (S ∪ (S + {v})) - δ S)))
   have hlarge := (div_lt_iff₀ hgap).mp hn
   have hupper := price_translates_le δ hmono htrans hsubmod S ⟨x, hx⟩ v n
-  have hmem : ({x, x + n • v} : Finset E) ⊆ translates S v n := by
+  have hmem : ({x, x + n • v} : Finset E) ⊆ q26 S v n := by
     simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff]
-    exact ⟨subset_translates S v n hx, mem_lastTranslate hx v n⟩
+    exact ⟨q82 S v n hx, mem_lastTranslate hx v n⟩
   have hlower := hmono (Finset.insert_nonempty _ _) hmem
   rw [hpair, dist_eq_norm', add_sub_cancel_left, ← Nat.cast_smul_eq_nsmul ℝ, norm_smul,
     Real.norm_natCast] at hlower
@@ -2269,7 +2269,7 @@ variable {E : Type*} [NormedAddCommGroup E] [DecidableEq E]
 
 /-- Differences of triangle vertices are precisely the subset sums of the three
 oriented edge vectors. The identity also holds for degenerate triangles. -/
-theorem triangle_add_neg_eq_segments (x y z : E) :
+theorem q36 (x y z : E) :
     ({x, y, z} : Finset E) + {-x, -y, -z} =
       ({0, y - x} : Finset E) + {0, z - y} + {0, x - z} := by
   ext t
@@ -2292,7 +2292,7 @@ theorem price_add_triangle (δ : Finset E → ℝ)
   have hT : T.Nonempty := Finset.insert_nonempty _ _
   have hU : U.Nonempty := Finset.insert_nonempty _ _
   have hsum : δ ((S + T) + U) = δ S + (dist x y + dist y z + dist z x) := by
-    rw [add_assoc, triangle_add_neg_eq_segments, ← add_assoc, ← add_assoc]
+    rw [add_assoc, q36, ← add_assoc, ← add_assoc]
     repeat rw [hsegment _ _ _]
     · simp only [dist_eq_norm']
       ring
@@ -2329,65 +2329,65 @@ open scoped Pointwise Classical Topology
 noncomputable section
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-private def InvariantUnder (D : (S : Finset E) → S.Nonempty → ℝ)
+private def q21 (D : (S : Finset E) → S.Nonempty → ℝ)
     (P : Finset E) (hP : P.Nonempty) : Prop :=
   ∀ (S : Finset E) (hS : S.Nonempty), D (S + P) (hS.add hP) = D S hS
 
 omit [InnerProductSpace ℝ E] in
-private theorem invariantUnder_zero (D : (S : Finset E) → S.Nonempty → ℝ) :
-    InvariantUnder D {0} (Finset.singleton_nonempty _) := by
+private theorem q27 (D : (S : Finset E) → S.Nonempty → ℝ) :
+    q21 D {0} (Finset.singleton_nonempty _) := by
   intro S hS
   simp [show ({0} : Finset E) = 0 from rfl]
 
 omit [InnerProductSpace ℝ E] in
-private theorem invariantUnder_add {D : (S : Finset E) → S.Nonempty → ℝ}
+private theorem q77 {D : (S : Finset E) → S.Nonempty → ℝ}
     {P Q : Finset E} {hP : P.Nonempty} {hQ : Q.Nonempty}
-    (hp : InvariantUnder D P hP) (hq : InvariantUnder D Q hQ) :
-    InvariantUnder D (P + Q) (hP.add hQ) := by
+    (hp : q21 D P hP) (hq : q21 D Q hQ) :
+    q21 D (P + Q) (hP.add hQ) := by
   intro S hS
   simpa only [add_assoc] using (hq (S + P) (hS.add hP)).trans (hp S hS)
 
-private theorem span_difference_of_triangles (D : (S : Finset E) → S.Nonempty → ℝ)
-    (htri : ∀ a b c : E, InvariantUnder D {a, b, c} (Finset.insert_nonempty _ _))
-    {f : C(sphere (0 : E) 1, ℝ)} (hf : f ∈ Submodule.span ℝ (triangleSupports E)) :
+private theorem q68 (D : (S : Finset E) → S.Nonempty → ℝ)
+    (htri : ∀ a b c : E, q21 D {a, b, c} (Finset.insert_nonempty _ _))
+    {f : C(sphere (0 : E) 1, ℝ)} (hf : f ∈ Submodule.span ℝ (q62 E)) :
     ∃ (P M : Finset E) (hP : P.Nonempty) (hM : M.Nonempty),
-      InvariantUnder D P hP ∧ InvariantUnder D M hM ∧
-        f = sphereSupport P hP - sphereSupport M hM := by
+      q21 D P hP ∧ q21 D M hM ∧
+        f = q6 P hP - q6 M hM := by
   induction hf using Submodule.closure_induction with
   | zero =>
-    refine ⟨{0}, {0}, _, _, invariantUnder_zero D, invariantUnder_zero D, ?_⟩
+    refine ⟨{0}, {0}, _, _, q27 D, q27 D, ?_⟩
     simp
   | add x y _ _ hx hy =>
     obtain ⟨P, M, hP, hM, p, m, rfl⟩ := hx
     obtain ⟨Q, N, hQ, hN, q, n, rfl⟩ := hy
-    refine ⟨P + Q, M + N, hP.add hQ, hM.add hN, invariantUnder_add p q, invariantUnder_add m n, ?_⟩
-    rw [sphereSupport_add P Q hP hQ, sphereSupport_add M N hM hN]
+    refine ⟨P + Q, M + N, hP.add hQ, hM.add hN, q77 p q, q77 m n, ?_⟩
+    rw [q81 P Q hP hQ, q81 M N hM hN]
     abel
   | smul_mem r g hg =>
     obtain ⟨a, b, c, rfl⟩ := hg
     let T : Finset E := {a, b, c}
     have hT : T.Nonempty := Finset.insert_nonempty _ _
     have scaled (s : ℝ) (hs : 0 ≤ s) :
-        s • sphereSupport T hT =
-          sphereSupport {s • a, s • b, s • c} (Finset.insert_nonempty _ _) := by
+        s • q6 T hT =
+          q6 {s • a, s • b, s • c} (Finset.insert_nonempty _ _) := by
       ext u
       have h := support_smul T hT (u : E) hs
       change s * support T hT (u : E) = support {s • a, s • b, s • c} (Finset.insert_nonempty _ _) (u : E)
       simpa [T, Finset.image_insert] using h.symm
     by_cases hr : 0 ≤ r
-    · refine ⟨{r • a, r • b, r • c}, {0}, _, _, htri _ _ _, invariantUnder_zero D, ?_⟩
-      rw [sphereSupport_zero, sub_zero]
+    · refine ⟨{r • a, r • b, r • c}, {0}, _, _, htri _ _ _, q27 D, ?_⟩
+      rw [q74, sub_zero]
       exact scaled r hr
-    · refine ⟨{0}, {-r • a, -r • b, -r • c}, _, _, invariantUnder_zero D, htri _ _ _, ?_⟩
-      rw [sphereSupport_zero, zero_sub, ← scaled (-r) (by linarith)]
+    · refine ⟨{0}, {-r • a, -r • b, -r • c}, _, _, q27 D, htri _ _ _, ?_⟩
+      rw [q74, zero_sub, ← scaled (-r) (by linarith)]
       simp [T]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- Triangle additivity identifies a support-Lipschitz price on the homogeneous
 flat once the continuous triangle supports have dense linear span. -/
-theorem price_eq_meanWidth_of_dense_triangleSupports
-    (hdense : Dense (Submodule.span ℝ (triangleSupports E) : Set C(sphere (0 : E) 1, ℝ)))
+theorem q29
+    (hdense : Dense (Submodule.span ℝ (q62 E) : Set C(sphere (0 : E) 1, ℝ)))
     (δ : Finset E → ℝ)
     (htriangle : ∀ a b c : E, δ {a, b, c} = (dist a b + dist b c + dist c a) / 2)
     (hadd : ∀ (S : Finset E), S.Nonempty → ∀ a b c : E,
@@ -2398,26 +2398,26 @@ theorem price_eq_meanWidth_of_dense_triangleSupports
     (S : Finset E) (hS : S.Nonempty) :
     δ S = meanWidth S hS := by
   let D (P : Finset E) (hP : P.Nonempty) := δ P - meanWidth P hP
-  have tri (a b c : E) : InvariantUnder D {a, b, c} (Finset.insert_nonempty _ _) := by
+  have tri (a b c : E) : q21 D {a, b, c} (Finset.insert_nonempty _ _) := by
     intro Q hQ
     simp only [D, hadd Q hQ, htriangle, meanWidth_add Q _ hQ (Finset.insert_nonempty _ _),
-      meanWidth_triangle]
+      q73]
     ring
   have h0 : D {0} (Finset.singleton_nonempty _) = 0 := by
     have hp := htriangle (0 : E) 0 0
-    have hw := meanWidth_triangle (0 : E) 0 0
+    have hw := q73 (0 : E) 0 0
     simp at hp hw
     simp [D, hp, hw]
   obtain ⟨C, hC⟩ := hL
   let A := √(2 * π) * ∫ u : E, ‖u‖ ∂stdGaussian E
   have hbound (ε : ℝ) (hε : 0 < ε) : |D S hS| ≤ (C + A) * ε := by
-    obtain ⟨g, hg, hd⟩ := Metric.mem_closure_iff.mp (hdense (sphereSupport S hS)) ε hε
-    obtain ⟨P, M, hP, hM, p, m, rfl⟩ := span_difference_of_triangles D tri hg
+    obtain ⟨g, hg, hd⟩ := Metric.mem_closure_iff.mp (hdense (q6 S hS)) ε hε
+    obtain ⟨P, M, hP, hM, p, m, rfl⟩ := q68 D tri hg
     have hclose (u : E) (hu : u ∈ sphere (0 : E) 1) :
         |support (S + M) (hS.add hM) u - support P hP u| ≤ ε := by
       let v : sphere (0 : E) 1 := ⟨u, hu⟩
       rw [dist_eq_norm] at hd
-      have h := ((sphereSupport S hS - (sphereSupport P hP - sphereSupport M hM)).norm_coe_le_norm v).trans hd.le
+      have h := ((q6 S hS - (q6 P hP - q6 M hM)).norm_coe_le_norm v).trans hd.le
       change |support S hS u - (support P hP u - support M hM u)| ≤ ε at h
       rw [support_add S M hS hM]
       convert h using 2
@@ -2448,10 +2448,10 @@ theorem price_eq_meanWidth_of_dense_triangleSupports
 /-- For a homogeneous price, wire normalization and the half-perimeter upper
 bound suffice for the flat diagonal law. The three edge segments of a triangle
 sum to its difference body, forcing the upper bound to be attained. -/
-theorem homogeneousFlatLaw_of_triangle_le
-    (δ : Finset E → ℝ) (hjoint : JointlyConvexPrice δ)
+theorem q54
+    (δ : Finset E → ℝ) (hjoint : q18 δ)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
-    (hsubmod : IntersectingSubmodular δ)
+    (hsubmod : q0 δ)
     (hscale : ∀ (S : Finset E), S.Nonempty → ∀ r : ℝ, 0 < r →
       δ (S.image (r • ·)) = r * δ S)
     (hpair : ∀ a b : E, δ {a, b} = dist a b)
@@ -2459,8 +2459,8 @@ theorem homogeneousFlatLaw_of_triangle_le
     (S : Finset E) (hS : S.Nonempty) :
     δ S = meanWidth S hS := by
   have hsingle (x : E) : δ {x} = 0 := by simpa using hpair x x
-  have hsum := price_add_le_of_jointConvex δ hjoint hscale
-  have htrans := price_translate_of_add_le δ hsum hsingle
+  have hsum := q38 δ hjoint hscale
+  have htrans := q79 δ hsum hsingle
   have hseg := price_add_segment δ hmono htrans hsubmod hsum hpair
   have htriangle (a b c : E) : δ {a, b, c} = (dist a b + dist b c + dist c a) / 2 := by
     apply le_antisymm (hupper a b c)
@@ -2468,16 +2468,16 @@ theorem homogeneousFlatLaw_of_triangle_le
     have hbc : ({0, c - b} : Finset E).Nonempty := Finset.insert_nonempty _ _
     have hbody : δ (({a, b, c} : Finset E) + {-a, -b, -c}) =
         dist a b + dist b c + dist c a := by
-      rw [triangle_add_neg_eq_segments, hseg _ (hab.add hbc), hseg _ hab, hpair]
+      rw [q36, hseg _ (hab.add hbc), hseg _ hab, hpair]
       simp [dist_eq_norm']
     have hbound := hsum {a, b, c} {-a, -b, -c} (Finset.insert_nonempty _ _) (Finset.insert_nonempty _ _)
     rw [hbody] at hbound
     have hneg := hupper (-a) (-b) (-c)
     simp only [dist_neg_neg] at hneg
     linarith
-  exact price_eq_meanWidth_of_dense_triangleSupports dense_span_triangleSupports δ htriangle
+  exact q29 q72 δ htriangle
     (price_add_triangle δ hsum hseg htriangle)
-    (exists_price_lipschitz_of_jointConvex δ hjoint hmono hscale) S hS
+    (q43 δ hjoint hmono hscale) S hS
 
 end
 
@@ -2501,9 +2501,9 @@ section
 
 variable {E ι : Type*} [PseudoMetricSpace E] {C : Set E}
 
-private theorem patchPrice_sub_le (δ : Finset E → ℝ)
+private theorem q83 (δ : Finset E → ℝ)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
-    (hsub : IntersectingSubmodular δ)
+    (hsub : q0 δ)
     (hpair : ∀ x ∈ C, ∀ y ∈ C, δ {x, y} = dist x y)
     (S : Finset ι) (hS : S.Nonempty) (x y : ι → E)
     (hx : ∀ i ∈ S, x i ∈ C) (hy : ∀ i ∈ S, y i ∈ C) :
@@ -2511,31 +2511,31 @@ private theorem patchPrice_sub_le (δ : Finset E → ℝ)
   let B := S.image x
   have he : S.image y ⊆ B ∪ S.image y := Finset.subset_union_right
   have hupper := (hmono (hS.image _) he).trans
-    (conditioning_union_image_le_of_nonempty hmono hsub (hS.image x) S y)
+    (q19 hmono hsub (hS.image x) S y)
   refine (sub_le_iff_le_add'.mpr hupper).trans (Finset.sum_le_sum fun i hi => ?_)
   have hxi : {x i} ⊆ B := Finset.singleton_subset_iff.mpr (Finset.mem_image_of_mem _ hi)
   have hsingle : δ {x i} = 0 := by simpa using hpair _ (hx i hi) _ (hx i hi)
-  have h := price_increment_le_of_subset δ hmono hsub (Finset.singleton_nonempty _) hxi (y i)
+  have h := q34 δ hmono hsub (Finset.singleton_nonempty _) hxi (y i)
   simpa only [hpair _ (hy i hi) _ (hx i hi), hsingle, sub_zero, dist_comm (y i)] using h
 
 /-- Transport bound for a list of sites moving within the patch, with repetitions allowed. -/
 theorem patchPrice_dist_le (δ : Finset E → ℝ)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
-    (hsub : IntersectingSubmodular δ)
+    (hsub : q0 δ)
     (hpair : ∀ x ∈ C, ∀ y ∈ C, δ {x, y} = dist x y)
     (S : Finset ι) (hS : S.Nonempty) (x y : ι → E)
     (hx : ∀ i ∈ S, x i ∈ C) (hy : ∀ i ∈ S, y i ∈ C) :
     dist (δ (S.image x)) (δ (S.image y)) ≤ ∑ i ∈ S, dist (x i) (y i) := by
   rw [Real.dist_eq, abs_le]
   constructor
-  · linarith [patchPrice_sub_le δ hmono hsub hpair S hS x y hx hy]
-  · simpa only [dist_comm] using patchPrice_sub_le δ hmono hsub hpair S hS y x hy hx
+  · linarith [q83 δ hmono hsub hpair S hS x y hx hy]
+  · simpa only [dist_comm] using q83 δ hmono hsub hpair S hS y x hy hx
 
 /-- A finite configuration moving continuously in a patch has a continuous diagonal price. -/
-theorem continuousOn_price_image {A : Type*} [TopologicalSpace A] {I : Set A}
+theorem q89 {A : Type*} [TopologicalSpace A] {I : Set A}
     (δ : Finset E → ℝ)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → δ S ≤ δ T)
-    (hsub : IntersectingSubmodular δ)
+    (hsub : q0 δ)
     (hpair : ∀ x ∈ C, ∀ y ∈ C, δ {x, y} = dist x y)
     (S : Finset ι) (hS : S.Nonempty) (f : ι → A → E)
     (hC : ∀ i ∈ S, ∀ t ∈ I, f i t ∈ C) (hf : ∀ i ∈ S, ContinuousOn (f i) I) :
@@ -2574,7 +2574,7 @@ open scoped Classical
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E}
     {δ : Finset E → ℝ}
 
-theorem JointlyConvexPriceOn.price_insert_of_mem_convexHull (hj : JointlyConvexPriceOn C δ)
+theorem q2.q9 (hj : q2 C δ)
     (hc : Convex ℝ C)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → (T : Set E) ⊆ C → δ S ≤ δ T)
     (S : Finset E) (hS : S.Nonempty) (hSC : (S : Set E) ⊆ C)
@@ -2606,7 +2606,7 @@ theorem JointlyConvexPriceOn.price_insert_of_mem_convexHull (hj : JointlyConvexP
       (mul_le_mul_of_nonneg_left hx.2 ha) (mul_le_mul_of_nonneg_left hy.2 hb)
     _ = _ := by rw [← add_mul, hab, one_mul]
 
-theorem JointlyConvexPriceOn.price_union_of_subset_convexHull (hj : JointlyConvexPriceOn C δ)
+theorem q2.q16 (hj : q2 C δ)
     (hc : Convex ℝ C)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → (T : Set E) ⊆ C → δ S ≤ δ T)
     (S T : Finset E) (hS : S.Nonempty) (hSC : (S : Set E) ⊆ C)
@@ -2619,7 +2619,7 @@ theorem JointlyConvexPriceOn.price_union_of_subset_convexHull (hj : JointlyConve
     have hsub : (S : Set E) ⊆ ↑(S ∪ T) := Finset.subset_union_left
     have hUC : (↑(S ∪ T) : Set E) ⊆ C := by
       simpa only [coe_union] using Set.union_subset hSC (hT'.trans (convexHull_min hSC hc))
-    rw [Finset.union_insert, hj.price_insert_of_mem_convexHull hc hmono _
+    rw [Finset.union_insert, hj.q9 hc hmono _
       (hS.mono Finset.subset_union_left) hUC (convexHull_mono hsub (hT (mem_insert_self z T))),
       ih hT']
 
@@ -2650,26 +2650,26 @@ open scoped Topology Classical
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E}
     {δ D : Finset E → ℝ} {y : E}
 
-theorem IsTangentPriceAt.monotone (ht : IsTangentPriceAt δ y D) (hy : y ∈ interior C)
+theorem q10.monotone (ht : q10 δ y D) (hy : y ∈ interior C)
     (hmono : ∀ ⦃S T : Finset E⦄, S.Nonempty → S ⊆ T → (T : Set E) ⊆ C → δ S ≤ δ T)
     ⦃S T : Finset E⦄ (hS : S.Nonempty) (hST : S ⊆ T) : D S ≤ D T := by
   apply le_of_tendsto_of_tendsto (ht S hS) (ht T (hS.mono hST))
-  filter_upwards [self_mem_nhdsWithin, eventually_patch_image_subset hy T] with h (hh : 0 < h) hTC
+  filter_upwards [self_mem_nhdsWithin, q1 hy T] with h (hh : 0 < h) hTC
   apply div_le_div_of_nonneg_right _ hh.le
   exact hmono (hS.image _) (Finset.image_subset_image hST) hTC
 
-theorem IsTangentPriceAt.intersectingSubmodular (ht : IsTangentPriceAt δ y D)
+theorem q10.intersectingSubmodular (ht : q10 δ y D)
     (hy : y ∈ interior C)
     (hsubmod : ∀ ⦃A B : Finset E⦄, (A : Set E) ⊆ C → (B : Set E) ⊆ C → (A ∩ B).Nonempty →
       δ (A ∪ B) + δ (A ∩ B) ≤ δ A + δ B) :
-    IntersectingSubmodular D := by
+    q0 D := by
   intro A B hI
   have hA := hI.mono Finset.inter_subset_left
   have hB := hI.mono Finset.inter_subset_right
   have hU := hA.mono (Finset.subset_union_left (s₂ := B))
   apply le_of_tendsto_of_tendsto ((ht _ hU).add (ht _ hI)) ((ht _ hA).add (ht _ hB))
-  filter_upwards [self_mem_nhdsWithin, eventually_patch_image_subset hy A,
-    eventually_patch_image_subset hy B] with h (hh : 0 < h) hAC hBC
+  filter_upwards [self_mem_nhdsWithin, q1 hy A,
+    q1 hy B] with h (hh : 0 < h) hAC hBC
   let g := fun x : E ↦ y + h • x
   have hinj : Injective g := (add_right_injective y).comp (smul_right_injective E hh.ne')
   have heq := Finset.image_inter A B hinj
@@ -2680,15 +2680,15 @@ theorem IsTangentPriceAt.intersectingSubmodular (ht : IsTangentPriceAt δ y D)
   rw [Finset.image_union, heq]
   exact hsub
 
-theorem IsTangentPriceAt.jointlyConvex (ht : IsTangentPriceAt δ y D)
-    (hy : y ∈ interior C) (hj : JointlyConvexPriceOn C δ) : JointlyConvexPrice D := by
+theorem q10.jointlyConvex (ht : q10 δ y D)
+    (hy : y ∈ interior C) (hj : q2 C δ) : q18 D := by
   intro P hP a b ha hb hab
   let M (p : E × E) := a • p.1 + b • p.2
   apply le_of_tendsto_of_tendsto (ht (P.image M) (hP.image _))
     (((ht (P.image Prod.fst) (hP.image _)).const_mul a).add
       ((ht (P.image Prod.snd) (hP.image _)).const_mul b))
-  filter_upwards [self_mem_nhdsWithin, eventually_patch_image_subset hy (P.image Prod.fst),
-    eventually_patch_image_subset hy (P.image Prod.snd)] with h (hh : 0 < h) h₁ h₂
+  filter_upwards [self_mem_nhdsWithin, q1 hy (P.image Prod.fst),
+    q1 hy (P.image Prod.snd)] with h (hh : 0 < h) h₁ h₂
   let g := fun x : E ↦ y + h • x
   let mapPair := fun p : E × E ↦ (g p.1, g p.2)
   have hin : ∀ p ∈ P.image mapPair, p.1 ∈ C ∧ p.2 ∈ C := by
@@ -2710,7 +2710,7 @@ theorem IsTangentPriceAt.jointlyConvex (ht : IsTangentPriceAt δ y D)
   apply div_le_div_of_nonneg_right _ hh.le
   simpa only [Finset.image_image, comp_def] using hineq
 
-theorem IsTangentPriceAt.homogeneous (ht : IsTangentPriceAt δ y D)
+theorem q10.homogeneous (ht : q10 δ y D)
     (S : Finset E) (hS : S.Nonempty) (t : ℝ) (htpos : 0 < t) :
     D (S.image (t • ·)) = t * D S := by
   have hlim := tangentPrice_rescale (f := fun h : ℝ ↦ δ (S.image fun x ↦ y + h • x))
@@ -2747,15 +2747,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {C : Set E} {δ : Finset E → ℝ}
 
 /-- At every interior point the tangent price exists and is normalized mean width. -/
-theorem DiagonalPriceLawsOn.hasTangentMeanWidth (H : DiagonalPriceLawsOn C δ) {y : E}
-    (hy : y ∈ interior C) : HasTangentMeanWidth δ y := by
+theorem q3.hasTangentMeanWidth (H : q3 C δ) {y : E}
+    (hy : y ∈ interior C) : q23 δ y := by
   obtain ⟨D, hD⟩ := exists_tangentPriceAt H.jointlyConvex hy (H.singleton (interior_subset hy))
     H.nonneg
   have hpair (a b : E) : D {a,b} = dist a b := by
     have hAB : ({a,b} : Finset E).Nonempty := Finset.insert_nonempty _ _
     apply tendsto_nhds_unique (hD _ hAB)
     apply tendsto_const_nhds.congr'
-    filter_upwards [self_mem_nhdsWithin, eventually_patch_image_subset hy {a,b}]
+    filter_upwards [self_mem_nhdsWithin, q1 hy {a,b}]
       with h (hh : 0 < h) hsub
     have hmem (x : E) (hx : x ∈ ({a,b} : Finset E)) := hsub (Finset.mem_image_of_mem _ hx)
     simp only [Finset.image_insert, Finset.image_singleton, H.wire _ (hmem a (by simp)) _ (hmem b (by simp)),
@@ -2764,7 +2764,7 @@ theorem DiagonalPriceLawsOn.hasTangentMeanWidth (H : DiagonalPriceLawsOn C δ) {
   have htriangle (a b c : E) : D {a,b,c} ≤ (dist a b + dist b c + dist c a) / 2 := by
     have hABC : ({a,b,c} : Finset E).Nonempty := Finset.insert_nonempty _ _
     apply le_of_tendsto (hD _ hABC)
-    filter_upwards [self_mem_nhdsWithin, eventually_patch_image_subset hy {a,b,c}]
+    filter_upwards [self_mem_nhdsWithin, q1 hy {a,b,c}]
       with h (hh : 0 < h) hsub
     have hmem (x : E) (hx : x ∈ ({a,b,c} : Finset E)) := hsub (Finset.mem_image_of_mem _ hx)
     have htri := H.triangle_le _ (hmem a (by simp)) _ (hmem b (by simp)) _ (hmem c (by simp))
@@ -2772,7 +2772,7 @@ theorem DiagonalPriceLawsOn.hasTangentMeanWidth (H : DiagonalPriceLawsOn C δ) {
     simp only [Finset.image_insert, Finset.image_singleton, div_le_iff₀ hh]
     linarith only [htri]
   intro S hS
-  have hflat := homogeneousFlatLaw_of_triangle_le D (hD.jointlyConvex hy H.jointlyConvex)
+  have hflat := q54 D (hD.jointlyConvex hy H.jointlyConvex)
     (fun _ _ hne hst ↦ hD.monotone hy (fun _ _ _ h _ ↦ H.monotone h) hne hst)
     (hD.intersectingSubmodular hy (fun _ _ _ _ hab ↦ H.submodular hab)) hD.homogeneous hpair htriangle S hS
   rw [← hflat]
@@ -2780,24 +2780,24 @@ theorem DiagonalPriceLawsOn.hasTangentMeanWidth (H : DiagonalPriceLawsOn C δ) {
 
 /-- The flat diagonal law with the origin chosen in the relative interior and
 adjoined to the finite set of sites. -/
-theorem centeredFlatDiagonalLaw (H : DiagonalPriceLawsOn C δ) (hC : Convex ℝ C)
+theorem q91 (H : q3 C δ) (hC : Convex ℝ C)
     (h0int : (0 : E) ∈ interior C) (S : Finset E) (hS0 : 0 ∈ S) (hSC : (S : Set E) ⊆ C) :
     δ S = meanWidth S ⟨0,hS0⟩ := by
   have hS : S.Nonempty := ⟨0, hS0⟩
   have hl (t : ℝ) (ht : t ∈ Icc 0 1) (x : E) (hx : x ∈ S) : t • x ∈ C := by
     simpa using hC (interior_subset h0int) (hSC hx)
       (sub_nonneg.mpr ht.2) ht.1 (sub_add_cancel 1 t)
-  apply flatDiagonalLaw_of_tangentMeanWidth δ H.monotone H.submodular hS0
+  apply q50 δ H.monotone H.submodular hS0
     (H.singleton (interior_subset h0int))
   · intro t ht T hT
-    refine H.jointlyConvex.price_union_of_subset_convexHull hC (fun _ _ _ h _ ↦ H.monotone h)
+    refine H.jointlyConvex.q16 hC (fun _ _ _ h _ ↦ H.monotone h)
       _ T (hS.image _) ?_ hT
     intro p hp
     obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hp
     exact hl t (Ioo_subset_Icc_self ht) x hx
   · simpa using H.jointlyConvex.convexOn_dilation S hS 0 (convex_Icc (0 : ℝ) 1)
       (fun t ht x hx ↦ by simpa using hl t ht x hx)
-  · exact continuousOn_price_image δ (fun _ _ _ h ↦ H.monotone h) H.submodular
+  · exact q89 δ (fun _ _ _ h ↦ H.monotone h) H.submodular
       (fun _ hx _ hy ↦ H.pair hx hy) S hS (fun x t ↦ t • x)
       (fun x hx t ht ↦ hl t ht x hx) (by fun_prop)
   · intro t ht v hv
@@ -2828,13 +2828,13 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- On every convex Euclidean patch satisfying the diagonal price laws, the
 price of a nonempty finite configuration equals its normalized Gaussian mean width. -/
-theorem flatDiagonalLaw {C : Set E} {δ : Finset E → ℝ} (H : DiagonalPriceLawsOn C δ)
+theorem flatDiagonalLaw {C : Set E} {δ : Finset E → ℝ} (H : q3 C δ)
     (hC : Convex ℝ C) (S : Finset E) (hS : S.Nonempty) (hSC : (S : Set E) ⊆ C) :
     δ S = meanWidth S hS := by
   let K := convexHull ℝ (S : Set E)
   have hSK : (S : Set E) ⊆ K := subset_convexHull ℝ (S : Set E)
   have hKC : K ⊆ C := convexHull_min hSC hC
-  obtain ⟨i, hrange, hint⟩ := exists_centered_affinePatch (convex_convexHull ℝ (S : Set E))
+  obtain ⟨i, hrange, hint⟩ := q69 (convex_convexHull ℝ (S : Set E))
     (hS.to_set.mono hSK)
   let P := S.preimage i i.injective.injOn
   have himage : P.image i = S := by
@@ -2846,21 +2846,21 @@ theorem flatDiagonalLaw {C : Set E} {δ : Finset E → ℝ} (H : DiagonalPriceLa
     rcases Finset.mem_insert.mp hx with rfl | hx
     · exact hKC h0K
     · exact hSC (Finset.mem_preimage.mp hx)
-  have hh := centeredFlatDiagonalLaw (H.comp_affineIsometry i) (hC.affine_preimage i.toAffineMap)
+  have hh := q91 (H.comp_affineIsometry i) (hC.affine_preimage i.toAffineMap)
     (interior_mono (Set.preimage_mono hKC) hint) (insert 0 P) (mem_insert_self _ _) hup
   have hi : (insert 0 P).image i = insert (i 0) S := by rw [image_insert, himage]
-  have hprice := H.jointlyConvex.price_insert_of_mem_convexHull hC
+  have hprice := H.jointlyConvex.q9 hC
     (fun _ _ _ h _ ↦ H.monotone h) S hS hSC h0K
   calc
     δ S = δ ((insert 0 P).image i) := by rw [hi, hprice]
     _ = meanWidth (insert 0 P) (Finset.insert_nonempty _ _) := hh
     _ = meanWidth ((insert 0 P).image i) ((Finset.insert_nonempty _ _).image _) :=
-      (meanWidth_affineIsometry i _ (Finset.insert_nonempty _ _)).symm
+      (q86 i _ (Finset.insert_nonempty _ _)).symm
     _ = meanWidth S hS := by
       have hmem : (({i 0} : Finset E) : Set E) ⊆ K := by
         simp only [coe_singleton, Set.singleton_subset_iff]
         exact h0K
-      simpa only [hi, Finset.union_singleton] using meanWidth_union_of_subset_convexHull hS hmem
+      simpa only [hi, Finset.union_singleton] using q47 hS hmem
 
 end
 
@@ -2874,7 +2874,7 @@ open OAI.LinearAlgebra.SpectralBooks
 
 theorem OMA.solution : OMA.R_Erdos535_erdos_535_R2_H1_R1_H1_R1_H1_R1.H3 := by
   intro δ hmono hsub hconv hwire htri S hS
-  have H : DiagonalPriceLawsOn (Set.univ : Set (EuclideanSpace ℝ (Fin 2))) δ :=
+  have H : q3 (Set.univ : Set (EuclideanSpace ℝ (Fin 2))) δ :=
     { monotone := hmono
       submodular := fun A B h => by
         convert hsub A B (by convert h using 1 <;> congr!) using 0 <;> congr!

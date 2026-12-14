@@ -1,0 +1,18 @@
+{
+  "id": "prion-general-incidence-global-stability",
+  "title": "Global stability of the endemic state in the reduced prion model with general (saturating) incidence",
+  "statement": "With $k=1/\\gamma$, $p\\ge0$ and $f(I)=\\tau/(1+\\omega M_p I)$, consider $V'=\\lambda-V(\\delta+f(W^{kp}Q)W^kQ)$, $W'=\\gamma W(f(W^{kp}Q)V-\\mu W)$, $Q'=\\mu Q(W-1)$ on $V,W,Q>0$. This is the limiting (asymptotically autonomous, $\\varepsilon_p=0$) system of the exact moment reduction of the prion growth-fragmentation PDE (Gabriel 2015, eq. (13)) with polymerisation $\\tau x$ and fragmentation $\\beta x^\\gamma$. Let $R_0=\\lambda\\tau/(\\delta\\mu)>1$, with endemic equilibrium $(V_\\infty,1,Q_\\infty)$, $V_\\infty=(\\mu+\\lambda\\omega M_p)/(\\tau+\\delta\\omega M_p)$ and $Q_\\infty=(R_0-1)/(\\tau/\\delta+\\omega M_p)$. Prove that the endemic equilibrium is globally asymptotically stable also when $p\\lt 1$ or $\\delta\\lt\\mu$ (Gabriel proved the case $p\\ge1$, $\\delta\\ge\\mu$). Otherwise, exhibit parameters with a periodic orbit.\n\n**Why it matters.** This ODE governs the long-time behaviour of the prion polymer population in the standard Greer-Pujo-Menjouet-Webb-type growth-fragmentation model with saturating incidence. Whether infection always settles to a steady load or can oscillate affects how incubation dynamics are understood and how anti-aggregation interventions are modelled.",
+  "why_open": "Gabriel, 'Global stability for the prion equation with general incidence', Math. Biosci. Eng. 12(4) (2015) 789-801, doi:10.3934/mbe.2015.12.789 (arXiv:1406.1807). The paper proves that the disease-free state is GAS for $R_0\\le1$, that the endemic state is locally stable for $R_0>1$, and that it is GAS when $p\\ge1$ and $\\delta\\ge\\mu$, where the system is cooperative. The remaining parameter region is left open. Gabriel, Commun. Math. Sci. 10(3) (2012) 787-820, shows that periodic solutions can occur for other incidence functions, so global stability is not automatic. Gabriel's 2021 habilitation thesis restates the question with no progress. A curator scan (Dec 2026, floating point) of 72,237 random parameter sets with $R_0>1$ (30% with $\\delta\\lt\\mu$, $p\\in[0,5]$) found every endemic equilibrium locally stable, so a counterexample would need a periodic orbit away from the equilibrium (e.g. born in a global bifurcation). No later resolution was found through Dec 2026.",
+  "references": [
+    "https://arxiv.org/abs/1406.1807",
+    "https://doi.org/10.3934/mbe.2015.12.789"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Dynamical Systems"
+  ],
+  "verify": "lean",
+  "verify_note": "Positive answer: a Lean proof of GAS in the non-cooperative region. Likely tools are a Volterra-type or geometric (compound-matrix) Lyapunov argument for a 3-D system, formalised on Mathlib's ODE and Lyapunov infrastructure. Negative answer, certified: for explicit rational parameters, an interval-arithmetic proof (CAPD or Arb) of an isolated periodic orbit via a Poincare-section contraction. Re-running it takes seconds to minutes.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "In a model of how prion protein clumps grow and break apart, prove that infection always settles to a steady load of clumps in the parameter ranges not yet covered, or find a case where it oscillates."
+}

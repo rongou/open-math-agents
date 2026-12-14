@@ -19,7 +19,7 @@ lemma line_pairs (S : Finset ℝ²) (L : AffineSubspace ℝ ℝ²)
   have he : ((L : Set ℝ²) ∩ (S : Set ℝ²)) = ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) := by
     ext x; simp [and_comm]
   rw [he, Set.ncard_coe_finset] at hc
-  rw [Finset.offDiag_card, hc]
+  rw [offDiag_card, hc]
 
 lemma line_eq_of_two {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²} (hp : p ∈ L) (hq : q ∈ L)
@@ -37,20 +37,20 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R2_H2_R3.H2 := by
   have hcard : ∀ L ∈ A, (P L).card = 12 := fun L hL => line_pairs S L (hA L hL)
   have hdisj : (A : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint P := by
     intro L1 h1 L2 h2 hne
-    rw [Function.onFun, Finset.disjoint_left]
+    rw [Function.onFun, disjoint_left]
     rintro ⟨p, q⟩ hpq1 hpq2
-    simp only [P, Finset.mem_offDiag, Finset.mem_filter] at hpq1 hpq2
+    simp only [P, mem_offDiag, mem_filter] at hpq1 hpq2
     apply hne
     rw [← line_eq_of_two (hA L1 h1) hpq1.1.2 hpq1.2.1.2 hpq1.2.2,
       line_eq_of_two (hA L2 h2) hpq2.1.2 hpq2.2.1.2 hpq2.2.2]
   have hsub : A.biUnion P ⊆ S.offDiag := by
     intro x hx
-    simp only [Finset.mem_biUnion, P, Finset.mem_offDiag, Finset.mem_filter] at hx ⊢
+    simp only [mem_biUnion, P, mem_offDiag, mem_filter] at hx ⊢
     obtain ⟨L, -, h⟩ := hx
     exact ⟨h.1.1, h.2.1.1, h.2.2⟩
   have h1 : (A.biUnion P).card = 12 * A.card := by
-    rw [Finset.card_biUnion hdisj, Finset.sum_congr rfl hcard, Finset.sum_const, smul_eq_mul,
+    rw [card_biUnion hdisj, sum_congr rfl hcard, sum_const, smul_eq_mul,
       mul_comm]
-  have h2 := Finset.card_le_card hsub
-  rw [Finset.offDiag_card] at h2
+  have h2 := card_le_card hsub
+  rw [offDiag_card] at h2
   omega

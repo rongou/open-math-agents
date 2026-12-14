@@ -9,40 +9,7 @@ namespace Whalen11Exponent64
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
-set_option maxHeartbeats 1500000 in
-private theorem prime_156901 : Nat.Prime 156901 := by
-  refine lucas_primality 156901 (6 : ZMod 156901) ?_ (fun r hr hd => ?_)
-  · rw [show 156901 - 1 = 156900 by norm_num]
-    reduce_mod_char
-  · have e : 156901 - 1 = [2^2, 3^1, 5^2, 523^1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hrx⟩ := (Prime.dvd_prod_iff hr.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hrx)
-      subst r
-      rw [show (156901 - 1) / 2 = 78450 by norm_num]
-      have hpow : (6 : ZMod 156901) ^ 78450 = (156900 : ZMod 156901) := by reduce_mod_char
-      rw [hpow]
-      decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hrx)
-      subst r
-      rw [show (156901 - 1) / 3 = 52300 by norm_num]
-      have hpow : (6 : ZMod 156901) ^ 52300 = (78974 : ZMod 156901) := by reduce_mod_char
-      rw [hpow]
-      decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hrx)
-      subst r
-      rw [show (156901 - 1) / 5 = 31380 by norm_num]
-      have hpow : (6 : ZMod 156901) ^ 31380 = (54551 : ZMod 156901) := by reduce_mod_char
-      rw [hpow]
-      decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hrx)
-      subst r
-      rw [show (156901 - 1) / 523 = 300 by norm_num]
-      have hpow : (6 : ZMod 156901) ^ 300 = (124679 : ZMod 156901) := by reduce_mod_char
-      rw [hpow]
-      decide
+private theorem prime_156901 : Nat.Prime 156901 := by norm_num
 
 set_option maxHeartbeats 1500000 in
 private theorem prime_46146251 : Nat.Prime 46146251 := by

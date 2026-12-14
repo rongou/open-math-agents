@@ -20,7 +20,7 @@ lemma OMA.E1135U.c1_3 (T : ℕ → ℕ) (hT : ∀ v, T v = if v % 2 = 0 then v /
     let s := ((range k).filter fun i => T^[i] n % 2 = 1).card
     T^[k] n < n ∧ s ≤ n - T^[k] n := by
   obtain ⟨q, hq⟩ : ∃ q, n = 16 * q + 3 := ⟨n / 16, by omega⟩
-  have e0 : T^[0] n = 16 * q + 3 := by simp only [Function.iterate_zero, id_eq]; omega
+  have e0 : T^[0] n = 16 * q + 3 := by simp; omega
   have e1 : T^[1] n = 24 * q + 5 := by
     rw [Function.iterate_succ_apply', e0, OMA.E1135U.tO T hT (v := 16 * q + 3) (w := 8 * q + 1) (by ring)]; ring
   have e2 : T^[2] n = 36 * q + 8 := by
@@ -43,5 +43,5 @@ lemma OMA.E1135U.c1_3 (T : ℕ → ℕ) (hT : ∀ v, T v = if v % 2 = 0 then v /
 
 theorem OMA.solution : OMA.R_Erdos1135_erdos_1135_R2_H1_R1_H2_R1_H1_R1.H1 := by
   intro n hn _ hr
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+  simp at hr
   exact OMA.E1135U.c1_3 (fun n : ℕ => if n % 2 = 0 then n / 2 else (3 * n + 1) / 2) (fun v => rfl) n hn hr

@@ -12,13 +12,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_204450.main := by
     have h := p.finrank_range_add_finrank_ker
     rw [LinearMap.exact_iff.mp he, LinearMap.finrank_range_of_inj hi,
       LinearMap.range_eq_top.mpr hp, finrank_top] at h
-    have h' : (Module.finrank k B.V : ℤ) = (Module.finrank k A.V : ℤ) + (Module.finrank k C.V : ℤ) := by
-      exact_mod_cast (by omega : Module.finrank k B.V = Module.finrank k A.V + Module.finrank k C.V)
     change d (_ - _ - _) = 0
-    simp [d, h']
+    simp [d]
+    omega
   let length : (FreeAbelianGroup (Rep k) ⧸ relations k) →+ ℤ := QuotientAddGroup.lift (relations k) d hd
   intro h
-  have h' := congrArg (fun z : FreeAbelianGroup (Rep k) ⧸ relations k => length z) h
+  have h' := congrArg length h
   change d (FreeAbelianGroup.of (regular k)) = d (FreeAbelianGroup.of (residue k)) at h'
   simp only [d, FreeAbelianGroup.lift_apply_of] at h'
   change (Module.finrank k (k × k) : ℤ) = (Module.finrank k k : ℤ) at h'

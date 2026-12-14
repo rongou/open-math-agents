@@ -158,36 +158,23 @@ theorem binet (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = S n := by
       rw [ih (m + 3) (by omega) (by omega), ih (m + 2) (by omega) (by omega), ih (m + 1) (by omega) (by omega)]
 
 open PowerSeries in
-theorem full :
-    (∀ n > 3, (a n : ℤ) = 10 * a (n - 1) - 21 * a (n - 2) - 20 * a (n - 3)) ∧
-    (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * ((1 - 5 * X) * (1 - 5 * X - 4 * X ^ 2)) =
-      4 * (21 - 99 * X - 80 * X ^ 2)) ∧
-    (∀ n ≥ 1, (a n : ℝ) = (1 / 41) * (2 : ℝ) ^ (-(n : ℤ)) * (41 * 10 ^ (1 + n) +
-      (123 - 19 * √41) * (5 - √41) ^ n + (5 + √41) ^ n * (123 + 19 * √41))) := by
-  refine ⟨fun n hn => ?_, ?_, fun n hn => binet n hn⟩
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have hr := a_rec (m + 1)
-    simp only [show m + 1 + 3 = m + 4 by omega, show m + 1 + 2 = m + 3 by omega, show m + 1 + 1 = m + 2 by omega, show m + 1 + 0 = m + 1 by omega] at hr
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega, show m + 4 - 3 = m + 1 by omega]
-    rw [hr]; ring
-  · have hX : (PowerSeries.mk fun n => (a (n + 1) : ℚ)) * ((1 - 5 * X) * (1 - 5 * X - 4 * X ^ 2)) =
-        PowerSeries.mk (fun n => (a (n + 1) : ℚ)) + C (-10 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 1) + C (21 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 2) + C (20 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 3) := by
-      simp only [map_neg, map_ofNat, neg_mul]; ring
-    rw [hX, show (4 * (21 - 99 * X - 80 * X ^ 2) : PowerSeries ℚ) = C (84 : ℚ) * X ^ 0 + C (-396 : ℚ) * X ^ 1 + C (-320 : ℚ) * X ^ 2 by
-      simp only [map_neg, map_ofNat, neg_mul, pow_zero, mul_one]; ring]
+theorem full : type_of% @OMA.S_oeis_a251293.main := by
+  refine ⟨fun n hn => ?_, ?_, binet⟩
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 4 ≤ n from hn)
+    simpa [sub_eq_add_neg, neg_mul] using a_rec (m+1)
+  let F := mk (fun n => (a (n+1) : ℚ))
+  have h : F - C 10*(X^1*F) + C 21*(X^2*F) + C 20*(X^3*F) =
+      C 84*X^0 - C 396*X^1 - C 320*X^2 := by
     ext c
-    simp only [map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk]
-    rcases Nat.lt_or_ge c 3 with h | h
-    · interval_cases c <;> simp [show (a 1 : ℚ) = 84 by exact_mod_cast a1, show (a 2 : ℚ) = 444 by exact_mod_cast a2, show (a 3 : ℚ) = 2356 by exact_mod_cast a3] <;> norm_num
-    · obtain ⟨m, rfl⟩ : ∃ m, c = m + 3 := ⟨c - 3, by omega⟩
-      simp (disch := omega) only [if_pos, show m + 3 - 1 = m + 2 by omega,
-        show m + 3 - 2 = m + 1 by omega, Nat.add_sub_cancel, coeff_C]
-      have hr := a_rec (m + 1)
-      simp only [show m + 1 + 3 = m + 3 + 1 by omega, show m + 1 + 2 = m + 2 + 1 by omega, show m + 1 + 1 = m + 1 + 1 by omega, show m + 1 + 0 = m + 0 + 1 by omega] at hr
-      have hq := congrArg (fun z : ℤ => (z : ℚ)) hr
-      push_cast at hq
-      simp
-      linarith
+    simp only [F, map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, coeff_mk]
+    rcases lt_or_ge c 3 with hc | hc
+    · interval_cases c <;> norm_num [a_formula, uv]
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hc
+    have r : (a (m+4) : ℚ) = 10*a (m+3) + (-21)*a (m+2) + (-20)*a (m+1) := by
+      exact_mod_cast a_rec (m+1)
+    simp
+    linarith
+  convert h using 1 <;> simp only [F, map_ofNat] <;> ring
 
 end OMA.P_oeis_a251293
 

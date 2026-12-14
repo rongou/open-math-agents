@@ -4,6 +4,7 @@ import Mathlib
 namespace OMAEa325638
 
 open OMA.S_oeis_a325638 in
+-- Carryless multiples of an even number are even.
 lemma cl_even : ∀ f a b : ℕ, Even a → Even (cl f a b)
   | 0, a, b, _ => by simp [cl]
   | f + 1, a, b, ha => by
@@ -18,43 +19,29 @@ lemma sum_range_pow_mod (p n : ℕ) (hp : p % 2 = 1) : (∑ j ∈ Finset.range n
     rw [Finset.sum_range_succ, Nat.add_mod, ih, Nat.pow_mod, hp, one_pow]
     omega
 
-lemma prod_odd (s : Finset ℕ) (g : ℕ → ℕ) (h : ∀ i ∈ s, g i % 2 = 1) : (∏ i ∈ s, g i) % 2 = 1 := by
-  rw [Finset.prod_nat_mod, Finset.prod_eq_one h]
-  rfl
-
+-- σ(k²) is odd for odd k: each factor σ(p^(2e)) is a sum of 2e+1 odd terms.
 lemma sigma_odd (k : ℕ) (hk : Odd k) : Odd (OMA.S_oeis_a325638.sigma (k * k)) := by
-  have hk' : k ≠ 0 := by have := hk.pos; omega
-  have hk0 : k * k ≠ 0 := mul_ne_zero hk' hk'
+  have hk' := hk.pos.ne'
   have hs : OMA.S_oeis_a325638.sigma (k * k) = ArithmeticFunction.sigma 1 (k * k) := by
     rw [ArithmeticFunction.sigma_one_apply]; rfl
   rw [hs, ArithmeticFunction.IsMultiplicative.multiplicative_factorization _
-    ArithmeticFunction.isMultiplicative_sigma hk0, Nat.odd_iff]
-  have hkk : (k * k) % 2 = 1 := Nat.odd_iff.mp (hk.mul hk)
-  have hall : ∀ p ∈ (k * k).factorization.support,
-      (ArithmeticFunction.sigma 1 (p ^ (k * k).factorization p)) % 2 = 1 := by
-    intro p hp
-    rw [Nat.support_factorization] at hp
-    have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
-    have hpodd : p % 2 = 1 := by
-      by_contra h
-      have h2 : 2 ∣ k * k := (Nat.dvd_of_mod_eq_zero (by omega)).trans (Nat.dvd_of_mem_primeFactors hp)
-      omega
-    rw [ArithmeticFunction.sigma_apply_prime_pow hpp]
-    simp only [mul_one]
-    rw [sum_range_pow_mod p _ hpodd, Nat.factorization_mul hk' hk', Finsupp.add_apply]
-    omega
-  exact prod_odd _ _ hall
+    ArithmeticFunction.isMultiplicative_sigma (mul_ne_zero hk' hk'), Nat.odd_iff, Finsupp.prod, Finset.prod_nat_mod,
+    Finset.prod_eq_one fun p hp => ?_]
+  · rfl
+  rw [Nat.support_factorization] at hp
+  have hpodd : p % 2 = 1 := Nat.odd_iff.1 (Odd.of_dvd_nat (hk.mul hk) (Nat.dvd_of_mem_primeFactors hp))
+  rw [ArithmeticFunction.sigma_apply_prime_pow (Nat.prime_of_mem_primeFactors hp)]
+  simp only [mul_one]
+  rw [sum_range_pow_mod p _ hpodd, Nat.factorization_mul hk' hk', Finsupp.add_apply]
+  omega
 
 end OMAEa325638
 
+-- If m = r² were odd, σ(m) would be odd, but it is a carryless multiple of 2m, hence even.
 open OMA.S_oeis_a325638 in
 theorem OMA.solution : OMA.R_oeis_a325638_R1.H1 := by
   rintro m hm ⟨k, hk⟩ ⟨r, rfl⟩
-  by_contra hodd
-  rw [Nat.not_even_iff_odd] at hodd
-  have hr : Odd r := (Nat.odd_mul.mp hodd).1
-  have h1 : Even (sigma (r * r)) := by
-    rw [← hk]
-    unfold clmul
-    exact OMAEa325638.cl_even _ _ _ (even_two_mul _)
-  exact (Nat.not_even_iff_odd.mpr (OMAEa325638.sigma_odd r hr)) h1
+  refine Nat.not_odd_iff_even.1 fun hodd => Nat.not_even_iff_odd.2
+    (OMAEa325638.sigma_odd r (Nat.odd_mul.1 hodd).1) ?_
+  rw [← hk]
+  exact OMAEa325638.cl_even _ _ _ (even_two_mul _)

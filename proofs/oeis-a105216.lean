@@ -3,318 +3,318 @@ import OMAStatements.S_oeis_a105216
 namespace OMA.S_oeis_a105216
 
 /-- 2x2 natural-number matrices represented as nested pairs `((a, b), (c, d))`. -/
-abbrev Mat := (ℕ × ℕ) × (ℕ × ℕ)
+abbrev q0 := (ℕ × ℕ) × (ℕ × ℕ)
 
-def mulM (A B : Mat) : Mat :=
+def q1 (A B : q0) : q0 :=
   ((A.1.1 * B.1.1 + A.1.2 * B.2.1, A.1.1 * B.1.2 + A.1.2 * B.2.2),
    (A.2.1 * B.1.1 + A.2.2 * B.2.1, A.2.1 * B.1.2 + A.2.2 * B.2.2))
 
-def transM (A : Mat) : Mat := ((A.1.1, A.2.1), (A.1.2, A.2.2))
+def q2 (A : q0) : q0 := ((A.1.1, A.2.1), (A.1.2, A.2.2))
 
-def idM : Mat := ((1, 0), (0, 1))
+def q3 : q0 := ((1, 0), (0, 1))
 
-def stepM (x : ℕ) : Mat := ((x, 1), (1, 0))
+def q4 (x : ℕ) : q0 := ((x, 1), (1, 0))
 
-def prodM : List ℕ → Mat
-  | [] => idM
-  | x :: xs => mulM (stepM x) (prodM xs)
+def q5 : List ℕ → q0
+  | [] => q3
+  | x :: xs => q1 (q4 x) (q5 xs)
 
-/-- The continuant `K(x_1, ..., x_k)`. -/
-def K (xs : List ℕ) : ℕ := (prodM xs).1.1
+/-- The continuant `q6(x_1, ..., x_k)`. -/
+def q6 (xs : List ℕ) : ℕ := (q5 xs).1.1
 
-lemma mulM_id_left (A : Mat) : mulM idM A = A := by
-  rcases A with ⟨⟨a, b⟩, ⟨c, d⟩⟩; simp [mulM, idM]
+lemma q7 (A : q0) : q1 q3 A = A := by
+  rcases A with ⟨⟨a, b⟩, ⟨c, d⟩⟩; simp [q1, q3]
 
-lemma mulM_id_right (A : Mat) : mulM A idM = A := by
-  rcases A with ⟨⟨a, b⟩, ⟨c, d⟩⟩; simp [mulM, idM]
+lemma q8 (A : q0) : q1 A q3 = A := by
+  rcases A with ⟨⟨a, b⟩, ⟨c, d⟩⟩; simp [q1, q3]
 
-lemma mulM_assoc (A B C : Mat) : mulM (mulM A B) C = mulM A (mulM B C) := by
+lemma q9 (A B C : q0) : q1 (q1 A B) C = q1 A (q1 B C) := by
   rcases A with ⟨⟨a1, a2⟩, ⟨a3, a4⟩⟩
   rcases B with ⟨⟨b1, b2⟩, ⟨b3, b4⟩⟩
   rcases C with ⟨⟨c1, c2⟩, ⟨c3, c4⟩⟩
-  simp only [mulM, Prod.mk.injEq]
+  simp only [q1, Prod.mk.injEq]
   refine ⟨⟨by ring, by ring⟩, ⟨by ring, by ring⟩⟩
 
-lemma transM_mulM (A B : Mat) : transM (mulM A B) = mulM (transM B) (transM A) := by
+lemma q10 (A B : q0) : q2 (q1 A B) = q1 (q2 B) (q2 A) := by
   rcases A with ⟨⟨a1, a2⟩, ⟨a3, a4⟩⟩
   rcases B with ⟨⟨b1, b2⟩, ⟨b3, b4⟩⟩
-  simp only [mulM, transM, Prod.mk.injEq]
+  simp only [q1, q2, Prod.mk.injEq]
   refine ⟨⟨by ring, by ring⟩, ⟨by ring, by ring⟩⟩
 
-lemma prodM_append (u v : List ℕ) : prodM (u ++ v) = mulM (prodM u) (prodM v) := by
+lemma q11 (u v : List ℕ) : q5 (u ++ v) = q1 (q5 u) (q5 v) := by
   induction u with
-  | nil => simp [prodM, mulM_id_left]
-  | cons x u ih => simp [prodM, ih, mulM_assoc]
+  | nil => simp [q5, q7]
+  | cons x u ih => simp [q5, ih, q9]
 
-lemma prodM_reverse (v : List ℕ) : prodM v.reverse = transM (prodM v) := by
+lemma q12 (v : List ℕ) : q5 v.reverse = q2 (q5 v) := by
   induction v with
   | nil => rfl
   | cons x v ih =>
-    rw [List.reverse_cons, prodM_append, ih, prodM, prodM, mulM_id_right]
-    simp only [prodM, transM_mulM]
+    rw [List.reverse_cons, q11, ih, q5, q5, q8]
+    simp only [q5, q10]
     rfl
 
-lemma K_reverse (xs : List ℕ) : K xs.reverse = K xs := by
-  unfold K; rw [prodM_reverse]; rfl
+lemma q13 (xs : List ℕ) : q6 xs.reverse = q6 xs := by
+  unfold q6; rw [q12]; rfl
 
-lemma prodM_cons_11 (x : ℕ) (xs : List ℕ) :
-    (prodM (x :: xs)).1.1 = x * (prodM xs).1.1 + (prodM xs).2.1 := by
-  simp [prodM, mulM, stepM]
+lemma q14 (x : ℕ) (xs : List ℕ) :
+    (q5 (x :: xs)).1.1 = x * (q5 xs).1.1 + (q5 xs).2.1 := by
+  simp [q5, q1, q4]
 
-lemma prodM_cons_21 (x : ℕ) (xs : List ℕ) :
-    (prodM (x :: xs)).2.1 = (prodM xs).1.1 := by
-  simp [prodM, mulM, stepM]
+lemma q15 (x : ℕ) (xs : List ℕ) :
+    (q5 (x :: xs)).2.1 = (q5 xs).1.1 := by
+  simp [q5, q1, q4]
 
-lemma prodM_snoc_11 (xs : List ℕ) (x : ℕ) :
-    (prodM (xs ++ [x])).1.1 = x * (prodM xs).1.1 + (prodM xs).1.2 := by
-  rw [prodM_append]; simp [prodM, mulM, stepM, idM]; ring
+lemma q16 (xs : List ℕ) (x : ℕ) :
+    (q5 (xs ++ [x])).1.1 = x * (q5 xs).1.1 + (q5 xs).1.2 := by
+  rw [q11]; simp [q5, q1, q4, q3]; ring
 
-lemma prodM_snoc_12 (xs : List ℕ) (x : ℕ) :
-    (prodM (xs ++ [x])).1.2 = (prodM xs).1.1 := by
-  rw [prodM_append]; simp [prodM, mulM, stepM, idM]
+lemma q17 (xs : List ℕ) (x : ℕ) :
+    (q5 (xs ++ [x])).1.2 = (q5 xs).1.1 := by
+  rw [q11]; simp [q5, q1, q4, q3]
 
-lemma K_cons_cons (x y : ℕ) (xs : List ℕ) : K (x :: y :: xs) = x * K (y :: xs) + K xs := by
-  unfold K; rw [prodM_cons_11, prodM_cons_21]
+lemma q18 (x y : ℕ) (xs : List ℕ) : q6 (x :: y :: xs) = x * q6 (y :: xs) + q6 xs := by
+  unfold q6; rw [q14, q15]
 
-lemma K_mono_elem (u v : List ℕ) (c d : ℕ) (hcd : c ≤ d) :
-    K (u ++ c :: v) ≤ K (u ++ d :: v) := by
-  unfold K
-  rw [prodM_append, prodM_append]
-  simp only [prodM, mulM, stepM]
-  have hmul : c * ((prodM u).1.1 * (prodM v).1.1) ≤ d * ((prodM u).1.1 * (prodM v).1.1) :=
+lemma q19 (u v : List ℕ) (c d : ℕ) (hcd : c ≤ d) :
+    q6 (u ++ c :: v) ≤ q6 (u ++ d :: v) := by
+  unfold q6
+  rw [q11, q11]
+  simp only [q5, q1, q4]
+  have hmul : c * ((q5 u).1.1 * (q5 v).1.1) ≤ d * ((q5 u).1.1 * (q5 v).1.1) :=
     Nat.mul_le_mul_right _ hcd
-  calc (prodM u).1.1 * (c * (prodM v).1.1 + 1 * (prodM v).2.1) +
-        (prodM u).1.2 * (1 * (prodM v).1.1 + 0 * (prodM v).2.1)
-      = c * ((prodM u).1.1 * (prodM v).1.1) +
-          ((prodM u).1.1 * (prodM v).2.1 + (prodM u).1.2 * (prodM v).1.1) := by ring
-    _ ≤ d * ((prodM u).1.1 * (prodM v).1.1) +
-          ((prodM u).1.1 * (prodM v).2.1 + (prodM u).1.2 * (prodM v).1.1) := by linarith
-    _ = (prodM u).1.1 * (d * (prodM v).1.1 + 1 * (prodM v).2.1) +
-          (prodM u).1.2 * (1 * (prodM v).1.1 + 0 * (prodM v).2.1) := by ring
+  calc (q5 u).1.1 * (c * (q5 v).1.1 + 1 * (q5 v).2.1) +
+        (q5 u).1.2 * (1 * (q5 v).1.1 + 0 * (q5 v).2.1)
+      = c * ((q5 u).1.1 * (q5 v).1.1) +
+          ((q5 u).1.1 * (q5 v).2.1 + (q5 u).1.2 * (q5 v).1.1) := by ring
+    _ ≤ d * ((q5 u).1.1 * (q5 v).1.1) +
+          ((q5 u).1.1 * (q5 v).2.1 + (q5 u).1.2 * (q5 v).1.1) := by linarith
+    _ = (q5 u).1.1 * (d * (q5 v).1.1 + 1 * (q5 v).2.1) +
+          (q5 u).1.2 * (1 * (q5 v).1.1 + 0 * (q5 v).2.1) := by ring
 
-lemma K_pos (xs : List ℕ) (hpos : ∀ x ∈ xs, 1 ≤ x) : 1 ≤ K xs := by
+lemma q20 (xs : List ℕ) (hpos : ∀ x ∈ xs, 1 ≤ x) : 1 ≤ q6 xs := by
   induction xs with
   | nil => decide
   | cons x xs ih =>
-    unfold K at ih ⊢
-    rw [prodM_cons_11]
+    unfold q6 at ih ⊢
+    rw [q14]
     have hx := hpos x (by simp)
     have hxs := ih (fun y hy => hpos y (by simp [hy]))
     nlinarith
 
-lemma prodM_21_le_11 (xs : List ℕ) (hpos : ∀ x ∈ xs, 1 ≤ x) :
-    (prodM xs).2.1 ≤ (prodM xs).1.1 := by
+lemma q21 (xs : List ℕ) (hpos : ∀ x ∈ xs, 1 ≤ x) :
+    (q5 xs).2.1 ≤ (q5 xs).1.1 := by
   cases xs with
   | nil => decide
   | cons x xs =>
-    rw [prodM_cons_11, prodM_cons_21]
+    rw [q14, q15]
     have hx := hpos x (by simp)
-    have hxs := K_pos xs (fun y hy => hpos y (by simp [hy]))
-    unfold K at hxs
+    have hxs := q20 xs (fun y hy => hpos y (by simp [hy]))
+    unfold q6 at hxs
     nlinarith
 
-lemma prodM_21_lt_11 (x : ℕ) (xs : List ℕ) (hpos : ∀ y ∈ x :: xs, 1 ≤ y)
-    (h : 2 ≤ x ∨ xs ≠ []) : (prodM (x :: xs)).2.1 < (prodM (x :: xs)).1.1 := by
-  rw [prodM_cons_11, prodM_cons_21]
+lemma q22 (x : ℕ) (xs : List ℕ) (hpos : ∀ y ∈ x :: xs, 1 ≤ y)
+    (h : 2 ≤ x ∨ xs ≠ []) : (q5 (x :: xs)).2.1 < (q5 (x :: xs)).1.1 := by
+  rw [q14, q15]
   have hx := hpos x (by simp)
-  have hxs := K_pos xs (fun y hy => hpos y (by simp [hy]))
-  unfold K at hxs
+  have hxs := q20 xs (fun y hy => hpos y (by simp [hy]))
+  unfold q6 at hxs
   rcases h with hx2 | hne
   · nlinarith
   · cases xs with
     | nil => exact absurd rfl hne
     | cons y rest =>
-      rw [prodM_cons_21]
-      have hrest := K_pos rest (fun z hz => hpos z (by simp [hz]))
-      unfold K at hrest
+      rw [q15]
+      have hrest := q20 rest (fun z hz => hpos z (by simp [hz]))
+      unfold q6 at hrest
       nlinarith
 
-lemma prodM_21_pos (xs : List ℕ) (hne : xs ≠ []) (hpos : ∀ x ∈ xs, 1 ≤ x) :
-    1 ≤ (prodM xs).2.1 := by
+lemma q23 (xs : List ℕ) (hne : xs ≠ []) (hpos : ∀ x ∈ xs, 1 ≤ x) :
+    1 ≤ (q5 xs).2.1 := by
   cases xs with
   | nil => exact absurd rfl hne
   | cons x xs =>
-    rw [prodM_cons_21]
-    exact K_pos xs (fun y hy => hpos y (by simp [hy]))
+    rw [q15]
+    exact q20 xs (fun y hy => hpos y (by simp [hy]))
 
-lemma prodM_12_pos (xs : List ℕ) (hne : xs ≠ []) (hpos : ∀ x ∈ xs, 1 ≤ x) :
-    1 ≤ (prodM xs).1.2 := by
-  have h : (prodM xs).1.2 = (prodM xs.reverse).2.1 := by rw [prodM_reverse]; rfl
+lemma q24 (xs : List ℕ) (hne : xs ≠ []) (hpos : ∀ x ∈ xs, 1 ≤ x) :
+    1 ≤ (q5 xs).1.2 := by
+  have h : (q5 xs).1.2 = (q5 xs.reverse).2.1 := by rw [q12]; rfl
   rw [h]
-  exact prodM_21_pos xs.reverse (by simp [hne]) (fun y hy => hpos y (List.mem_reverse.mp hy))
+  exact q23 xs.reverse (by simp [hne]) (fun y hy => hpos y (List.mem_reverse.mp hy))
 
-lemma cfVal_eq_prodM (xs : List ℕ) (hne : xs ≠ []) (hpos : ∀ x ∈ xs, 1 ≤ x) :
-    cfVal xs = ((prodM xs).1.1 : ℚ) / ((prodM xs).2.1 : ℚ) ∧
-    Nat.Coprime (prodM xs).1.1 (prodM xs).2.1 := by
+lemma q25 (xs : List ℕ) (hne : xs ≠ []) (hpos : ∀ x ∈ xs, 1 ≤ x) :
+    cfVal xs = ((q5 xs).1.1 : ℚ) / ((q5 xs).2.1 : ℚ) ∧
+    Nat.Coprime (q5 xs).1.1 (q5 xs).2.1 := by
   induction xs with
   | nil => exact absurd rfl hne
   | cons x xs ih =>
     cases xs with
     | nil =>
       refine ⟨?_, ?_⟩
-      · simp [cfVal, prodM, mulM, stepM, idM]
-      · simp [prodM, mulM, stepM, idM]
+      · simp [cfVal, q5, q1, q4, q3]
+      · simp [q5, q1, q4, q3]
     | cons y rest =>
       obtain ⟨hval, hcop⟩ := ih (by simp) (fun z hz => hpos z (by simp [hz]))
-      have hp1 : 1 ≤ (prodM (y :: rest)).1.1 := K_pos _ (fun z hz => hpos z (by simp [hz]))
-      have hp2 : 1 ≤ (prodM (y :: rest)).2.1 := prodM_21_pos _ (by simp) (fun z hz => hpos z (by simp [hz]))
+      have hp1 : 1 ≤ (q5 (y :: rest)).1.1 := q20 _ (fun z hz => hpos z (by simp [hz]))
+      have hp2 : 1 ≤ (q5 (y :: rest)).2.1 := q23 _ (by simp) (fun z hz => hpos z (by simp [hz]))
       refine ⟨?_, ?_⟩
       · rw [show cfVal (x :: y :: rest) = (x : ℚ) + (cfVal (y :: rest))⁻¹ from rfl,
-          hval, prodM_cons_11 x (y :: rest), prodM_cons_21 x (y :: rest)]
-        have h1q : ((prodM (y :: rest)).1.1 : ℚ) ≠ 0 := by positivity
-        have h2q : ((prodM (y :: rest)).2.1 : ℚ) ≠ 0 := by positivity
+          hval, q14 x (y :: rest), q15 x (y :: rest)]
+        have h1q : ((q5 (y :: rest)).1.1 : ℚ) ≠ 0 := by positivity
+        have h2q : ((q5 (y :: rest)).2.1 : ℚ) ≠ 0 := by positivity
         push_cast
         field_simp
-      · rw [prodM_cons_11 x (y :: rest), prodM_cons_21 x (y :: rest), add_comm, mul_comm x]
+      · rw [q14 x (y :: rest), q15 x (y :: rest), add_comm, mul_comm x]
         exact (Nat.coprime_add_mul_left_left _ _ _).mpr hcop.symm
 
-lemma cfVal_den (x : ℕ) (xs : List ℕ) (hpos : ∀ y ∈ x :: xs, 1 ≤ y) :
-    (cfVal (x :: xs)).den = K xs := by
-  obtain ⟨hval, hcop⟩ := cfVal_eq_prodM (x :: xs) (by simp) hpos
-  have hp1 : 1 ≤ (prodM (x :: xs)).1.1 := K_pos (x :: xs) hpos
-  have hp2 : 1 ≤ (prodM (x :: xs)).2.1 := prodM_21_pos (x :: xs) (by simp) hpos
+lemma q26 (x : ℕ) (xs : List ℕ) (hpos : ∀ y ∈ x :: xs, 1 ≤ y) :
+    (cfVal (x :: xs)).den = q6 xs := by
+  obtain ⟨hval, hcop⟩ := q25 (x :: xs) (by simp) hpos
+  have hp1 : 1 ≤ (q5 (x :: xs)).1.1 := q20 (x :: xs) hpos
+  have hp2 : 1 ≤ (q5 (x :: xs)).2.1 := q23 (x :: xs) (by simp) hpos
   have hnum_eq : ((cfVal (x :: xs)).num : ℚ) / ((cfVal (x :: xs)).den : ℚ) =
-      ((prodM (x :: xs)).1.1 : ℚ) / ((prodM (x :: xs)).2.1 : ℚ) := by
+      ((q5 (x :: xs)).1.1 : ℚ) / ((q5 (x :: xs)).2.1 : ℚ) := by
     rw [Rat.num_div_den, hval]
-  have hcross : (cfVal (x :: xs)).num * ((prodM (x :: xs)).2.1 : ℤ) =
-      ((prodM (x :: xs)).1.1 : ℤ) * ((cfVal (x :: xs)).den : ℤ) := by
-    have hq : ((cfVal (x :: xs)).num : ℚ) * ((prodM (x :: xs)).2.1 : ℚ) =
-        ((prodM (x :: xs)).1.1 : ℚ) * ((cfVal (x :: xs)).den : ℚ) := by
+  have hcross : (cfVal (x :: xs)).num * ((q5 (x :: xs)).2.1 : ℤ) =
+      ((q5 (x :: xs)).1.1 : ℤ) * ((cfVal (x :: xs)).den : ℤ) := by
+    have hq : ((cfVal (x :: xs)).num : ℚ) * ((q5 (x :: xs)).2.1 : ℚ) =
+        ((q5 (x :: xs)).1.1 : ℚ) * ((cfVal (x :: xs)).den : ℚ) := by
       have hd1 : ((cfVal (x :: xs)).den : ℚ) ≠ 0 := by exact_mod_cast (cfVal (x :: xs)).den_nz
-      have hd2 : ((prodM (x :: xs)).2.1 : ℚ) ≠ 0 := by positivity
+      have hd2 : ((q5 (x :: xs)).2.1 : ℚ) ≠ 0 := by positivity
       field_simp at hnum_eq
       linarith
     exact_mod_cast hq
   have hnonneg : 0 ≤ (cfVal (x :: xs)).num := by
-    have : (0 : ℤ) ≤ ((prodM (x :: xs)).1.1 : ℤ) * ((cfVal (x :: xs)).den : ℤ) := by positivity
-    have h2 : (0 : ℤ) < ((prodM (x :: xs)).2.1 : ℤ) := by omega
+    have : (0 : ℤ) ≤ ((q5 (x :: xs)).1.1 : ℤ) * ((cfVal (x :: xs)).den : ℤ) := by positivity
+    have h2 : (0 : ℤ) < ((q5 (x :: xs)).2.1 : ℤ) := by omega
     nlinarith
-  have hnat : (cfVal (x :: xs)).num.natAbs * (prodM (x :: xs)).2.1 =
-      (prodM (x :: xs)).1.1 * (cfVal (x :: xs)).den := by
+  have hnat : (cfVal (x :: xs)).num.natAbs * (q5 (x :: xs)).2.1 =
+      (q5 (x :: xs)).1.1 * (cfVal (x :: xs)).den := by
     zify
     rw [abs_of_nonneg hnonneg]
     exact hcross
-  have hdvd1 : (prodM (x :: xs)).2.1 ∣ (cfVal (x :: xs)).den :=
+  have hdvd1 : (q5 (x :: xs)).2.1 ∣ (cfVal (x :: xs)).den :=
     hcop.symm.dvd_of_dvd_mul_left ⟨(cfVal (x :: xs)).num.natAbs, by linarith⟩
-  have hdvd2 : (cfVal (x :: xs)).den ∣ (prodM (x :: xs)).2.1 :=
-    (cfVal (x :: xs)).reduced.symm.dvd_of_dvd_mul_left ⟨(prodM (x :: xs)).1.1, by linarith⟩
-  have heq : (cfVal (x :: xs)).den = (prodM (x :: xs)).2.1 := Nat.dvd_antisymm hdvd2 hdvd1
-  rw [heq, prodM_cons_21]
+  have hdvd2 : (cfVal (x :: xs)).den ∣ (q5 (x :: xs)).2.1 :=
+    (cfVal (x :: xs)).reduced.symm.dvd_of_dvd_mul_left ⟨(q5 (x :: xs)).1.1, by linarith⟩
+  have heq : (cfVal (x :: xs)).den = (q5 (x :: xs)).2.1 := Nat.dvd_antisymm hdvd2 hdvd1
+  rw [heq, q15]
   rfl
 
 /-- Master reversal identity: reversing a subword `v` inside `u ++ v ++ w`. -/
-lemma K_rev_sub (u v w : List ℕ) :
-    (K (u ++ v.reverse ++ w) : ℤ) - (K (u ++ v ++ w) : ℤ) =
-      (((prodM u).1.1 : ℤ) * ((prodM w).2.1 : ℤ) - ((prodM u).1.2 : ℤ) * ((prodM w).1.1 : ℤ)) *
-      (((prodM v).2.1 : ℤ) - ((prodM v).1.2 : ℤ)) := by
-  unfold K
-  rw [prodM_append, prodM_append, prodM_append, prodM_append, prodM_reverse]
-  simp only [mulM, transM]
+lemma q27 (u v w : List ℕ) :
+    (q6 (u ++ v.reverse ++ w) : ℤ) - (q6 (u ++ v ++ w) : ℤ) =
+      (((q5 u).1.1 : ℤ) * ((q5 w).2.1 : ℤ) - ((q5 u).1.2 : ℤ) * ((q5 w).1.1 : ℤ)) *
+      (((q5 v).2.1 : ℤ) - ((q5 v).1.2 : ℤ)) := by
+  unfold q6
+  rw [q11, q11, q11, q11, q12]
+  simp only [q1, q2]
   push_cast
   ring
 
-lemma rev_factor_pos (L : List ℕ) (M : ℕ) (hne : L ≠ []) (hpos : ∀ y ∈ L, 1 ≤ y)
+lemma q28 (L : List ℕ) (M : ℕ) (hne : L ≠ []) (hpos : ∀ y ∈ L, 1 ≤ y)
     (hlt : ∀ y ∈ L, y < M) :
-    (prodM (L ++ [M])).1.2 < (prodM (L ++ [M])).2.1 := by
+    (q5 (L ++ [M])).1.2 < (q5 (L ++ [M])).2.1 := by
   cases L with
   | nil => exact absurd rfl hne
   | cons x L' =>
-    rw [prodM_snoc_12 (x :: L') M, List.cons_append, prodM_cons_21 x (L' ++ [M]),
-      prodM_cons_11 x L', prodM_snoc_11 L' M]
+    rw [q17 (x :: L') M, List.cons_append, q15 x (L' ++ [M]),
+      q14 x L', q16 L' M]
     have hx : x < M := hlt x (by simp)
     have hLpos : ∀ y ∈ L', 1 ≤ y := fun y hy => hpos y (by simp [hy])
-    have h11 : 1 ≤ (prodM L').1.1 := K_pos L' hLpos
-    have h21 : (prodM L').2.1 ≤ (prodM L').1.1 := prodM_21_le_11 L' hLpos
+    have h11 : 1 ≤ (q5 L').1.1 := q20 L' hLpos
+    have h21 : (q5 L').2.1 ≤ (q5 L').1.1 := q21 L' hLpos
     cases L' with
-    | nil => simp [prodM, idM]; omega
+    | nil => simp [q5, q3]; omega
     | cons z rest =>
-      have h12 : 1 ≤ (prodM (z :: rest)).1.2 := prodM_12_pos _ (by simp) hLpos
+      have h12 : 1 ≤ (q5 (z :: rest)).1.2 := q24 _ (by simp) hLpos
       nlinarith
 
-lemma rev_factor_neg (R : List ℕ) (M : ℕ) (hne : R ≠ []) (hpos : ∀ y ∈ R, 1 ≤ y)
+lemma q29 (R : List ℕ) (M : ℕ) (hne : R ≠ []) (hpos : ∀ y ∈ R, 1 ≤ y)
     (hlt : ∀ y ∈ R, y < M) :
-    (prodM (M :: R)).2.1 < (prodM (M :: R)).1.2 := by
-  have h := rev_factor_pos R.reverse M (by simp [hne])
+    (q5 (M :: R)).2.1 < (q5 (M :: R)).1.2 := by
+  have h := q28 R.reverse M (by simp [hne])
     (fun y hy => hpos y (List.mem_reverse.mp hy))
     (fun y hy => hlt y (List.mem_reverse.mp hy))
   have hr : R.reverse ++ [M] = (M :: R).reverse := by simp
-  rw [hr, prodM_reverse] at h
+  rw [hr, q12] at h
   exact h
 
-lemma side_factor_pos (u' : List ℕ) (x y : ℕ) (rest : List ℕ)
+lemma q30 (u' : List ℕ) (x y : ℕ) (rest : List ℕ)
     (hu : ∀ z ∈ u' ++ [x], 1 ≤ z) (hw : ∀ z ∈ y :: rest, 1 ≤ z)
     (hxy : y + 2 ≤ x ∨ (y + 1 ≤ x ∧ (rest = [] ∨ ∀ z ∈ rest, 2 ≤ z))) :
-    (prodM (u' ++ [x])).1.2 * (prodM (y :: rest)).1.1 <
-      (prodM (u' ++ [x])).1.1 * (prodM (y :: rest)).2.1 := by
-  rw [prodM_snoc_11 u' x, prodM_snoc_12 u' x, prodM_cons_11 y rest, prodM_cons_21 y rest]
-  have hU11 : 1 ≤ (prodM u').1.1 := K_pos u' (fun z hz => hu z (by simp [hz]))
-  have hR11 : 1 ≤ (prodM rest).1.1 := K_pos rest (fun z hz => hw z (by simp [hz]))
-  have hR21 : (prodM rest).2.1 ≤ (prodM rest).1.1 :=
-    prodM_21_le_11 rest (fun z hz => hw z (by simp [hz]))
+    (q5 (u' ++ [x])).1.2 * (q5 (y :: rest)).1.1 <
+      (q5 (u' ++ [x])).1.1 * (q5 (y :: rest)).2.1 := by
+  rw [q16 u' x, q17 u' x, q14 y rest, q15 y rest]
+  have hU11 : 1 ≤ (q5 u').1.1 := q20 u' (fun z hz => hu z (by simp [hz]))
+  have hR11 : 1 ≤ (q5 rest).1.1 := q20 rest (fun z hz => hw z (by simp [hz]))
+  have hR21 : (q5 rest).2.1 ≤ (q5 rest).1.1 :=
+    q21 rest (fun z hz => hw z (by simp [hz]))
   rcases hxy with h2 | ⟨h1, hrest⟩
-  · have hposP : 1 ≤ (prodM u').1.1 * (prodM rest).1.1 := Nat.mul_pos hU11 hR11
-    have hmul : (y + 2) * ((prodM u').1.1 * (prodM rest).1.1) ≤
-        x * ((prodM u').1.1 * (prodM rest).1.1) := Nat.mul_le_mul_right _ h2
-    have hleR : (prodM u').1.1 * (prodM rest).2.1 ≤ (prodM u').1.1 * (prodM rest).1.1 :=
+  · have hposP : 1 ≤ (q5 u').1.1 * (q5 rest).1.1 := Nat.mul_pos hU11 hR11
+    have hmul : (y + 2) * ((q5 u').1.1 * (q5 rest).1.1) ≤
+        x * ((q5 u').1.1 * (q5 rest).1.1) := Nat.mul_le_mul_right _ h2
+    have hleR : (q5 u').1.1 * (q5 rest).2.1 ≤ (q5 u').1.1 * (q5 rest).1.1 :=
       Nat.mul_le_mul_left _ hR21
-    calc (prodM u').1.1 * (y * (prodM rest).1.1 + (prodM rest).2.1)
-        = y * ((prodM u').1.1 * (prodM rest).1.1) + (prodM u').1.1 * (prodM rest).2.1 := by ring
-      _ ≤ y * ((prodM u').1.1 * (prodM rest).1.1) + (prodM u').1.1 * (prodM rest).1.1 := by linarith
-      _ < (y + 2) * ((prodM u').1.1 * (prodM rest).1.1) := by linarith
-      _ ≤ x * ((prodM u').1.1 * (prodM rest).1.1) := hmul
-      _ ≤ (x * (prodM u').1.1 + (prodM u').1.2) * (prodM rest).1.1 := by
-          have : 0 ≤ (prodM u').1.2 * (prodM rest).1.1 := Nat.zero_le _
-          linarith [show (x * (prodM u').1.1 + (prodM u').1.2) * (prodM rest).1.1 =
-            x * ((prodM u').1.1 * (prodM rest).1.1) + (prodM u').1.2 * (prodM rest).1.1 by ring]
-  · have hstrict : (prodM rest).2.1 < (prodM rest).1.1 := by
+    calc (q5 u').1.1 * (y * (q5 rest).1.1 + (q5 rest).2.1)
+        = y * ((q5 u').1.1 * (q5 rest).1.1) + (q5 u').1.1 * (q5 rest).2.1 := by ring
+      _ ≤ y * ((q5 u').1.1 * (q5 rest).1.1) + (q5 u').1.1 * (q5 rest).1.1 := by linarith
+      _ < (y + 2) * ((q5 u').1.1 * (q5 rest).1.1) := by linarith
+      _ ≤ x * ((q5 u').1.1 * (q5 rest).1.1) := hmul
+      _ ≤ (x * (q5 u').1.1 + (q5 u').1.2) * (q5 rest).1.1 := by
+          have : 0 ≤ (q5 u').1.2 * (q5 rest).1.1 := Nat.zero_le _
+          linarith [show (x * (q5 u').1.1 + (q5 u').1.2) * (q5 rest).1.1 =
+            x * ((q5 u').1.1 * (q5 rest).1.1) + (q5 u').1.2 * (q5 rest).1.1 by ring]
+  · have hstrict : (q5 rest).2.1 < (q5 rest).1.1 := by
       rcases hrest with rfl | hge2
       · decide
       · cases rest with
         | nil => decide
         | cons z rest' =>
-          exact prodM_21_lt_11 z rest' (fun t ht => hw t (by simp [ht])) (Or.inl (hge2 z (by simp)))
-    have hmul : (y + 1) * ((prodM u').1.1 * (prodM rest).1.1) ≤
-        x * ((prodM u').1.1 * (prodM rest).1.1) := Nat.mul_le_mul_right _ h1
-    have hltR : (prodM u').1.1 * (prodM rest).2.1 < (prodM u').1.1 * (prodM rest).1.1 :=
+          exact q22 z rest' (fun t ht => hw t (by simp [ht])) (Or.inl (hge2 z (by simp)))
+    have hmul : (y + 1) * ((q5 u').1.1 * (q5 rest).1.1) ≤
+        x * ((q5 u').1.1 * (q5 rest).1.1) := Nat.mul_le_mul_right _ h1
+    have hltR : (q5 u').1.1 * (q5 rest).2.1 < (q5 u').1.1 * (q5 rest).1.1 :=
       Nat.mul_lt_mul_of_pos_left hstrict hU11
-    calc (prodM u').1.1 * (y * (prodM rest).1.1 + (prodM rest).2.1)
-        = y * ((prodM u').1.1 * (prodM rest).1.1) + (prodM u').1.1 * (prodM rest).2.1 := by ring
-      _ < y * ((prodM u').1.1 * (prodM rest).1.1) + (prodM u').1.1 * (prodM rest).1.1 := by linarith
-      _ = (y + 1) * ((prodM u').1.1 * (prodM rest).1.1) := by ring
-      _ ≤ x * ((prodM u').1.1 * (prodM rest).1.1) := hmul
-      _ ≤ (x * (prodM u').1.1 + (prodM u').1.2) * (prodM rest).1.1 := by
-          have : 0 ≤ (prodM u').1.2 * (prodM rest).1.1 := Nat.zero_le _
-          linarith [show (x * (prodM u').1.1 + (prodM u').1.2) * (prodM rest).1.1 =
-            x * ((prodM u').1.1 * (prodM rest).1.1) + (prodM u').1.2 * (prodM rest).1.1 by ring]
+    calc (q5 u').1.1 * (y * (q5 rest).1.1 + (q5 rest).2.1)
+        = y * ((q5 u').1.1 * (q5 rest).1.1) + (q5 u').1.1 * (q5 rest).2.1 := by ring
+      _ < y * ((q5 u').1.1 * (q5 rest).1.1) + (q5 u').1.1 * (q5 rest).1.1 := by linarith
+      _ = (y + 1) * ((q5 u').1.1 * (q5 rest).1.1) := by ring
+      _ ≤ x * ((q5 u').1.1 * (q5 rest).1.1) := hmul
+      _ ≤ (x * (q5 u').1.1 + (q5 u').1.2) * (q5 rest).1.1 := by
+          have : 0 ≤ (q5 u').1.2 * (q5 rest).1.1 := Nat.zero_le _
+          linarith [show (x * (q5 u').1.1 + (q5 u').1.2) * (q5 rest).1.1 =
+            x * ((q5 u').1.1 * (q5 rest).1.1) + (q5 u').1.2 * (q5 rest).1.1 by ring]
 
 /-- Optimal arrangement of a strictly descending list `S`. -/
-def opt : List ℕ → List ℕ
+def q31 : List ℕ → List ℕ
   | [] => []
-  | x :: xs => x :: (opt xs).reverse
+  | x :: xs => x :: (q31 xs).reverse
 
-lemma opt_perm (S : List ℕ) : (opt S).Perm S := by
+lemma q32 (S : List ℕ) : (q31 S).Perm S := by
   induction S with
-  | nil => simp [opt]
+  | nil => simp [q31]
   | cons x S ih =>
-    simp only [opt]
+    simp only [q31]
     exact ((List.reverse_perm _).trans ih).cons x
 
-lemma K_opt_rec (a b c d : ℕ) (rest : List ℕ) :
-    K (opt (a :: b :: c :: d :: rest)) =
-      a * K (opt (b :: c :: d :: rest)) + b * K (opt (d :: rest)) + K (opt rest) := by
-  have h1 : opt (a :: b :: c :: d :: rest) = a :: c :: ((opt (d :: rest)).reverse ++ [b]) := by
-    simp [opt]
-  have h2 : (opt (d :: rest)).reverse ++ [b] = (b :: opt (d :: rest)).reverse := by simp
-  have h3 : (opt (b :: c :: d :: rest)).reverse = c :: ((opt (d :: rest)).reverse ++ [b]) := by
-    simp [opt]
-  rw [h1, K_cons_cons, ← h3, K_reverse, h2, K_reverse]
-  have h4 : opt (d :: rest) = d :: (opt rest).reverse := rfl
+lemma q33 (a b c d : ℕ) (rest : List ℕ) :
+    q6 (q31 (a :: b :: c :: d :: rest)) =
+      a * q6 (q31 (b :: c :: d :: rest)) + b * q6 (q31 (d :: rest)) + q6 (q31 rest) := by
+  have h1 : q31 (a :: b :: c :: d :: rest) = a :: c :: ((q31 (d :: rest)).reverse ++ [b]) := by
+    simp [q31]
+  have h2 : (q31 (d :: rest)).reverse ++ [b] = (b :: q31 (d :: rest)).reverse := by simp
+  have h3 : (q31 (b :: c :: d :: rest)).reverse = c :: ((q31 (d :: rest)).reverse ++ [b]) := by
+    simp [q31]
+  rw [h1, q18, ← h3, q13, h2, q13]
+  have h4 : q31 (d :: rest) = d :: (q31 rest).reverse := rfl
   conv_lhs => rw [h4]
-  rw [K_cons_cons, K_reverse, ← h4]
+  rw [q18, q13, ← h4]
   ring
 
 /-- Existence of a maximizer among permutations of `S`. -/
-lemma exists_max_perm (f : List ℕ → ℕ) (S : List ℕ) :
+lemma q34 (f : List ℕ → ℕ) (S : List ℕ) :
     ∃ p, p.Perm S ∧ ∀ q, q.Perm S → f q ≤ f p := by
   have hne : S.permutations ≠ [] := by
     intro h
@@ -343,15 +343,15 @@ lemma exists_max_perm (f : List ℕ → ℕ) (S : List ℕ) :
   exact ⟨p, List.mem_permutations.mp hp, fun q hq => hmax q (List.mem_permutations.mpr hq)⟩
 
 /-- Core induction: when `u = u' ++ [x]` and `w = y :: w'` lie strictly above `S` with `y < x`,
-`opt S` maximizes `K (u ++ mid ++ w)` over all `mid.Perm S`. -/
-lemma K_le_opt_lr : ∀ n : ℕ, ∀ S : List ℕ, S.length = n → S.Pairwise (· > ·) →
+`q31 S` maximizes `q6 (u ++ mid ++ w)` over all `mid.Perm S`. -/
+lemma q35 : ∀ n : ℕ, ∀ S : List ℕ, S.length = n → S.Pairwise (· > ·) →
     (∀ t ∈ S, 1 ≤ t) →
     ∀ u' : List ℕ, ∀ x y : ℕ, ∀ w' : List ℕ,
       y < x →
       (∀ z ∈ u' ++ [x], 1 ≤ z) → (∀ z ∈ y :: w', 1 ≤ z) →
       (∀ z ∈ u' ++ [x], ∀ t ∈ S, t < z) → (∀ z ∈ y :: w', ∀ t ∈ S, t < z) →
       ∀ mid : List ℕ, mid.Perm S →
-        K ((u' ++ [x]) ++ mid ++ (y :: w')) ≤ K ((u' ++ [x]) ++ opt S ++ (y :: w')) := by
+        q6 ((u' ++ [x]) ++ mid ++ (y :: w')) ≤ q6 ((u' ++ [x]) ++ q31 S ++ (y :: w')) := by
   intro n
   induction n with
   | zero =>
@@ -368,7 +368,7 @@ lemma K_le_opt_lr : ∀ n : ℕ, ∀ S : List ℕ, S.length = n → S.Pairwise (
       have hMpos : 1 ≤ M := hpos M (by simp)
       have hS'pos : ∀ t ∈ S', 1 ≤ t := fun t ht => hpos t (by simp [ht])
       obtain ⟨m, hm_perm, hm_max⟩ :=
-        exists_max_perm (fun q => K ((u' ++ [x]) ++ q ++ (y :: w'))) (M :: S')
+        q34 (fun q => q6 ((u' ++ [x]) ++ q ++ (y :: w'))) (M :: S')
       refine le_trans (hm_max mid hperm) ?_
       have hMmem : M ∈ m := hm_perm.mem_iff.mpr (by simp)
       obtain ⟨L, R, hm_eq⟩ := List.append_of_mem hMmem
@@ -393,12 +393,12 @@ lemma K_le_opt_lr : ∀ n : ℕ, ∀ S : List ℕ, S.length = n → S.Pairwise (
           rcases List.mem_append.mp ht with htR | htw
           · exact hpos t (hm_perm.mem_iff.mp (by rw [hm_eq]; simp [htR]))
           · exact hw t htw
-        have hside : (prodM (u' ++ [x])).1.2 * (prodM (R ++ (y :: w'))).1.1 <
-            (prodM (u' ++ [x])).1.1 * (prodM (R ++ (y :: w'))).2.1 := by
+        have hside : (q5 (u' ++ [x])).1.2 * (q5 (R ++ (y :: w'))).1.1 <
+            (q5 (u' ++ [x])).1.1 * (q5 (R ++ (y :: w'))).2.1 := by
           cases R with
           | nil =>
             simp only [List.nil_append]
-            exact side_factor_pos u' x y w' hu hw
+            exact q30 u' x y w' hu hw
               (Or.inr ⟨by omega, Or.inr (fun z hz => by have := hwS z (by simp [hz]) M (by simp); omega)⟩)
           | cons r R' =>
             simp only [List.cons_append]
@@ -414,18 +414,18 @@ lemma K_le_opt_lr : ∀ n : ℕ, ∀ S : List ℕ, S.length = n → S.Pairwise (
               · exact absurd rfl hneM
               · exact hMgt r hrS'
             have hMx : M < x := huS x (by simp) M (by simp)
-            exact side_factor_pos u' x r (R' ++ y :: w') hu hRpos (Or.inl (by omega))
-        have hrev := rev_factor_pos L M hLne hLpos hLlt
-        have hdiff := K_rev_sub (u' ++ [x]) (L ++ [M]) (R ++ (y :: w'))
-        have hpos_diff : 0 < (K ((u' ++ [x]) ++ (L ++ [M]).reverse ++ (R ++ (y :: w'))) : ℤ) -
-            (K ((u' ++ [x]) ++ (L ++ [M]) ++ (R ++ (y :: w'))) : ℤ) := by
+            exact q30 u' x r (R' ++ y :: w') hu hRpos (Or.inl (by omega))
+        have hrev := q28 L M hLne hLpos hLlt
+        have hdiff := q27 (u' ++ [x]) (L ++ [M]) (R ++ (y :: w'))
+        have hpos_diff : 0 < (q6 ((u' ++ [x]) ++ (L ++ [M]).reverse ++ (R ++ (y :: w'))) : ℤ) -
+            (q6 ((u' ++ [x]) ++ (L ++ [M]) ++ (R ++ (y :: w'))) : ℤ) := by
           rw [hdiff]
-          have h1 : (0 : ℤ) < ((prodM (u' ++ [x])).1.1 : ℤ) * ((prodM (R ++ (y :: w'))).2.1 : ℤ) -
-              ((prodM (u' ++ [x])).1.2 : ℤ) * ((prodM (R ++ (y :: w'))).1.1 : ℤ) := by
-            have : (prodM (u' ++ [x])).1.2 * (prodM (R ++ (y :: w'))).1.1 <
-                (prodM (u' ++ [x])).1.1 * (prodM (R ++ (y :: w'))).2.1 := hside
+          have h1 : (0 : ℤ) < ((q5 (u' ++ [x])).1.1 : ℤ) * ((q5 (R ++ (y :: w'))).2.1 : ℤ) -
+              ((q5 (u' ++ [x])).1.2 : ℤ) * ((q5 (R ++ (y :: w'))).1.1 : ℤ) := by
+            have : (q5 (u' ++ [x])).1.2 * (q5 (R ++ (y :: w'))).1.1 <
+                (q5 (u' ++ [x])).1.1 * (q5 (R ++ (y :: w'))).2.1 := hside
             omega
-          have h2 : (0 : ℤ) < ((prodM (L ++ [M])).2.1 : ℤ) - ((prodM (L ++ [M])).1.2 : ℤ) := by
+          have h2 : (0 : ℤ) < ((q5 (L ++ [M])).2.1 : ℤ) - ((q5 (L ++ [M])).1.2 : ℤ) := by
             omega
           exact mul_pos h1 h2
         have hperm' : ((L ++ [M]).reverse ++ R).Perm (M :: S') := by
@@ -469,23 +469,23 @@ lemma K_le_opt_lr : ∀ n : ℕ, ∀ S : List ℕ, S.length = n → S.Pairwise (
       have hLHS : ((u' ++ [x]) ++ (M :: R) ++ (y :: w')).reverse =
           (w'.reverse ++ [y]) ++ R.reverse ++ (M :: (u' ++ [x]).reverse) := by
         simp [List.append_assoc]
-      have hRHS : ((u' ++ [x]) ++ opt (M :: S') ++ (y :: w')).reverse =
-          (w'.reverse ++ [y]) ++ opt S' ++ (M :: (u' ++ [x]).reverse) := by
-        simp [opt, List.append_assoc]
-      rw [← K_reverse ((u' ++ [x]) ++ (M :: R) ++ (y :: w')),
-        ← K_reverse ((u' ++ [x]) ++ opt (M :: S') ++ (y :: w')), hLHS, hRHS]
+      have hRHS : ((u' ++ [x]) ++ q31 (M :: S') ++ (y :: w')).reverse =
+          (w'.reverse ++ [y]) ++ q31 S' ++ (M :: (u' ++ [x]).reverse) := by
+        simp [q31, List.append_assoc]
+      rw [← q13 ((u' ++ [x]) ++ (M :: R) ++ (y :: w')),
+        ← q13 ((u' ++ [x]) ++ q31 (M :: S') ++ (y :: w')), hLHS, hRHS]
       exact hrev_le
 
-lemma K_le_opt_left (M : ℕ) (S : List ℕ) (hpw : (M :: S).Pairwise (· > ·))
+lemma q36 (M : ℕ) (S : List ℕ) (hpw : (M :: S).Pairwise (· > ·))
     (hpos : ∀ t ∈ M :: S, 1 ≤ t) (mid : List ℕ) (hperm : mid.Perm S) :
-    K (M :: mid) ≤ K (opt (M :: S)) := by
+    q6 (M :: mid) ≤ q6 (q31 (M :: S)) := by
   cases S with
   | nil =>
     rw [← List.Perm.nil_eq hperm.symm]; rfl
   | cons M2 S' =>
     obtain ⟨hMgt, hpw'⟩ := List.pairwise_cons.mp hpw
     obtain ⟨hM2gt, hpw''⟩ := List.pairwise_cons.mp hpw'
-    obtain ⟨m, hm_perm, hm_max⟩ := exists_max_perm (fun q => K (M :: q)) (M2 :: S')
+    obtain ⟨m, hm_perm, hm_max⟩ := q34 (fun q => q6 (M :: q)) (M2 :: S')
     refine le_trans (hm_max mid hperm) ?_
     have hM2mem : M2 ∈ m := hm_perm.mem_iff.mpr (by simp)
     obtain ⟨L, R, hm_eq⟩ := List.append_of_mem hM2mem
@@ -504,21 +504,21 @@ lemma K_le_opt_left (M : ℕ) (S : List ℕ) (hpw : (M :: S).Pairwise (· > ·))
         rcases List.mem_cons.mp htS with rfl | htS'
         · exact absurd rfl hneM2
         · exact hM2gt t htS'
-      have hrev := rev_factor_neg R M2 hRne hRpos hRlt
-      have hdiff := K_rev_sub (M :: L) (M2 :: R) []
+      have hrev := q29 R M2 hRne hRpos hRlt
+      have hdiff := q27 (M :: L) (M2 :: R) []
       have hMLpos : ∀ t ∈ M :: L, 1 ≤ t := by
         intro t ht
         rcases List.mem_cons.mp ht with rfl | htL
         · exact hpos _ (by simp)
         · exact hpos t (List.mem_cons_of_mem M (hm_perm.mem_iff.mp (by rw [hm_eq]; simp [htL])))
-      have h12 : 1 ≤ (prodM (M :: L)).1.2 := prodM_12_pos (M :: L) (by simp) hMLpos
-      have hpos_diff : 0 < (K ((M :: L) ++ (M2 :: R).reverse ++ []) : ℤ) -
-          (K ((M :: L) ++ (M2 :: R) ++ []) : ℤ) := by
+      have h12 : 1 ≤ (q5 (M :: L)).1.2 := q24 (M :: L) (by simp) hMLpos
+      have hpos_diff : 0 < (q6 ((M :: L) ++ (M2 :: R).reverse ++ []) : ℤ) -
+          (q6 ((M :: L) ++ (M2 :: R) ++ []) : ℤ) := by
         rw [hdiff]
-        have hid : prodM [] = idM := rfl
-        rw [hid]; simp only [idM]
-        have h1 : ((prodM (M :: L)).1.1 : ℤ) * 0 - ((prodM (M :: L)).1.2 : ℤ) * 1 < 0 := by omega
-        have h2 : ((prodM (M2 :: R)).2.1 : ℤ) - ((prodM (M2 :: R)).1.2 : ℤ) < 0 := by omega
+        have hid : q5 [] = q3 := rfl
+        rw [hid]; simp only [q3]
+        have h1 : ((q5 (M :: L)).1.1 : ℤ) * 0 - ((q5 (M :: L)).1.2 : ℤ) * 1 < 0 := by omega
+        have h2 : ((q5 (M2 :: R)).2.1 : ℤ) - ((q5 (M2 :: R)).1.2 : ℤ) < 0 := by omega
         exact mul_pos_of_neg_of_neg h1 h2
       have hperm' : (L ++ (M2 :: R).reverse).Perm (M2 :: S') := by
         have : (L ++ (M2 :: R).reverse).Perm (L ++ (M2 :: R)) :=
@@ -536,7 +536,7 @@ lemma K_le_opt_left (M : ℕ) (S : List ℕ) (hpw : (M :: S).Pairwise (· > ·))
         have h1 : (M2 :: L).Perm (L ++ [M2]) := List.perm_append_singleton M2 L |>.symm
         exact h1.trans (by simpa [hm_eq] using hm_perm)
       exact (List.perm_cons M2).mp this
-    have hlr := K_le_opt_lr S'.length S' rfl hpw''
+    have hlr := q35 S'.length S' rfl hpw''
       (fun t ht => hpos t (by simp [ht]))
       [] M M2 [] (hMgt M2 (by simp))
       (fun z hz => by simp at hz; subst hz; exact hpos _ (by simp))
@@ -544,29 +544,29 @@ lemma K_le_opt_left (M : ℕ) (S : List ℕ) (hpw : (M :: S).Pairwise (· > ·))
       (fun z hz t ht => by simp at hz; subst hz; exact hMgt t (by simp [ht]))
       (fun z hz t ht => by simp at hz; subst hz; exact hM2gt t ht)
       L hLperm
-    have hopt : ([] ++ [M]) ++ opt S' ++ [M2] = opt (M :: M2 :: S') := by simp [opt]
+    have hopt : ([] ++ [M]) ++ q31 S' ++ [M2] = q31 (M :: M2 :: S') := by simp [q31]
     have hsrc : ([] ++ [M]) ++ L ++ [M2] = M :: m := by rw [hm_eq]; simp
     rw [hopt, hsrc] at hlr
     exact hlr
 
 /-- General maximizer theorem: for any strictly descending list `S` of positive integers,
-`opt S` maximizes `K` over all permutations of `S`. -/
-lemma K_le_opt (S : List ℕ) (hpw : S.Pairwise (· > ·)) (hpos : ∀ t ∈ S, 1 ≤ t)
-    (p : List ℕ) (hperm : p.Perm S) : K p ≤ K (opt S) := by
+`q31 S` maximizes `q6` over all permutations of `S`. -/
+lemma q37 (S : List ℕ) (hpw : S.Pairwise (· > ·)) (hpos : ∀ t ∈ S, 1 ≤ t)
+    (p : List ℕ) (hperm : p.Perm S) : q6 p ≤ q6 (q31 S) := by
   cases S with
   | nil => rw [← List.Perm.nil_eq hperm.symm]; rfl
   | cons M S' =>
     obtain ⟨hMgt, hpw'⟩ := List.pairwise_cons.mp hpw
-    obtain ⟨m, hm_perm, hm_max⟩ := exists_max_perm K (M :: S')
+    obtain ⟨m, hm_perm, hm_max⟩ := q34 q6 (M :: S')
     refine le_trans (hm_max p hperm) ?_
     have hMmem : M ∈ m := hm_perm.mem_iff.mpr (by simp)
     obtain ⟨L, R, hm_eq⟩ := List.append_of_mem hMmem
     by_cases hL : L = []
     · subst hL; simp only [List.nil_append] at hm_eq; subst hm_eq
-      exact K_le_opt_left M S' hpw hpos R ((List.perm_cons M).mp hm_perm)
+      exact q36 M S' hpw hpos R ((List.perm_cons M).mp hm_perm)
     · by_cases hR : R = []
       · subst hR
-        rw [← K_reverse m, hm_eq]
+        rw [← q13 m, hm_eq]
         simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
           List.singleton_append]
         have hLperm : L.reverse.Perm S' := by
@@ -576,7 +576,7 @@ lemma K_le_opt (S : List ℕ) (hpw : S.Pairwise (· > ·)) (hpos : ∀ t ∈ S, 
               exact List.reverse_perm _
             exact this.trans (by simpa [hm_eq] using hm_perm)
           exact (List.perm_cons M).mp h1
-        exact K_le_opt_left M S' hpw hpos L.reverse hLperm
+        exact q36 M S' hpw hpos L.reverse hLperm
       · exfalso
         have hLpos : ∀ t ∈ L, 1 ≤ t := fun t ht =>
           hpos t (hm_perm.mem_iff.mp (by rw [hm_eq]; simp [ht]))
@@ -593,16 +593,16 @@ lemma K_le_opt (S : List ℕ) (hpw : S.Pairwise (· > ·)) (hpos : ∀ t ∈ S, 
           · exact hMgt t htS'
         have hRpos : ∀ t ∈ R, 1 ≤ t := fun t ht =>
           hpos t (hm_perm.mem_iff.mp (by rw [hm_eq]; simp [ht]))
-        have hrev := rev_factor_pos L M hL hLpos hLlt
-        have hR21 : 1 ≤ (prodM R).2.1 := prodM_21_pos R hR hRpos
-        have hdiff := K_rev_sub [] (L ++ [M]) R
-        have hpos_diff : 0 < (K ([] ++ (L ++ [M]).reverse ++ R) : ℤ) -
-            (K ([] ++ (L ++ [M]) ++ R) : ℤ) := by
+        have hrev := q28 L M hL hLpos hLlt
+        have hR21 : 1 ≤ (q5 R).2.1 := q23 R hR hRpos
+        have hdiff := q27 [] (L ++ [M]) R
+        have hpos_diff : 0 < (q6 ([] ++ (L ++ [M]).reverse ++ R) : ℤ) -
+            (q6 ([] ++ (L ++ [M]) ++ R) : ℤ) := by
           rw [hdiff]
-          have hid : prodM [] = idM := rfl
-          rw [hid]; simp only [idM]
-          have h1 : (0 : ℤ) < 1 * ((prodM R).2.1 : ℤ) - 0 * ((prodM R).1.1 : ℤ) := by omega
-          have h2 : (0 : ℤ) < ((prodM (L ++ [M])).2.1 : ℤ) - ((prodM (L ++ [M])).1.2 : ℤ) := by omega
+          have hid : q5 [] = q3 := rfl
+          rw [hid]; simp only [q3]
+          have h1 : (0 : ℤ) < 1 * ((q5 R).2.1 : ℤ) - 0 * ((q5 R).1.1 : ℤ) := by omega
+          have h2 : (0 : ℤ) < ((q5 (L ++ [M])).2.1 : ℤ) - ((q5 (L ++ [M])).1.2 : ℤ) := by omega
           exact mul_pos h1 h2
         have hperm' : ((L ++ [M]).reverse ++ R).Perm (M :: S') := by
           have : ((L ++ [M]).reverse ++ R).Perm ((L ++ [M]) ++ R) :=
@@ -616,13 +616,13 @@ lemma K_le_opt (S : List ℕ) (hpw : S.Pairwise (· > ·)) (hpos : ∀ t ∈ S, 
         omega
 
 /-- Descending list `[n, n-1, ..., 2]` (empty for `n <= 1`). -/
-def descRange2 : ℕ → List ℕ
+def q38 : ℕ → List ℕ
   | 0 => []
   | 1 => []
-  | n + 2 => (n + 2) :: descRange2 (n + 1)
+  | n + 2 => (n + 2) :: q38 (n + 1)
 
-lemma descRange2_eq_reverse (n : ℕ) (hn : 1 ≤ n) :
-    descRange2 n = (List.range' 2 (n - 1)).reverse := by
+lemma q39 (n : ℕ) (hn : 1 ≤ n) :
+    q38 n = (List.range' 2 (n - 1)).reverse := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
   induction k with
   | zero => rfl
@@ -633,10 +633,10 @@ lemma descRange2_eq_reverse (n : ℕ) (hn : 1 ≤ n) :
     rw [h2, ← ih (by omega)]
     rfl
 
-lemma cons_one_descRange2_perm (n : ℕ) (hn : 1 ≤ n) :
-    (1 :: descRange2 n).Perm (List.range' 1 n) := by
+lemma q40 (n : ℕ) (hn : 1 ≤ n) :
+    (1 :: q38 n).Perm (List.range' 1 n) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  rw [descRange2_eq_reverse (k + 1) (by omega)]
+  rw [q39 (k + 1) (by omega)]
   have hr : List.range' 1 (k + 1) = 1 :: List.range' 2 k := by
     rw [List.range'_succ]
   rw [hr]
@@ -644,32 +644,32 @@ lemma cons_one_descRange2_perm (n : ℕ) (hn : 1 ≤ n) :
   rw [hsub]
   exact (List.reverse_perm _).cons 1
 
-lemma descRange2_mem {n t : ℕ} : t ∈ descRange2 n ↔ 2 ≤ t ∧ t ≤ n := by
+lemma q41 {n t : ℕ} : t ∈ q38 n ↔ 2 ≤ t ∧ t ≤ n := by
   induction n with
-  | zero => simp [descRange2]; omega
+  | zero => simp [q38]; omega
   | succ n ih =>
     cases n with
-    | zero => simp [descRange2]; omega
-    | succ m => simp [descRange2, ih]; omega
+    | zero => simp [q38]; omega
+    | succ m => simp [q38, ih]; omega
 
-lemma descRange2_pairwise (n : ℕ) : (descRange2 n).Pairwise (· > ·) := by
+lemma q42 (n : ℕ) : (q38 n).Pairwise (· > ·) := by
   induction n with
-  | zero => simp [descRange2]
+  | zero => simp [q38]
   | succ n ih =>
     cases n with
-    | zero => simp [descRange2]
+    | zero => simp [q38]
     | succ m =>
-      simp only [descRange2, List.pairwise_cons]
-      exact ⟨fun t ht => by have := descRange2_mem.mp ht; omega, ih⟩
+      simp only [q38, List.pairwise_cons]
+      exact ⟨fun t ht => by have := q41.mp ht; omega, ih⟩
 
-lemma foldr_max_le (l : List ℕ) (M : ℕ) (h : ∀ x ∈ l, x ≤ M) : l.foldr max 0 ≤ M := by
+lemma q43 (l : List ℕ) (M : ℕ) (h : ∀ x ∈ l, x ≤ M) : l.foldr max 0 ≤ M := by
   induction l with
   | nil => simp
   | cons x l ih =>
     simp only [List.foldr_cons]
     exact max_le (h x (by simp)) (ih (fun y hy => h y (by simp [hy])))
 
-lemma le_foldr_max (l : List ℕ) (x : ℕ) (hx : x ∈ l) : x ≤ l.foldr max 0 := by
+lemma q44 (l : List ℕ) (x : ℕ) (hx : x ∈ l) : x ≤ l.foldr max 0 := by
   induction l with
   | nil => simp at hx
   | cons y l ih =>
@@ -678,15 +678,15 @@ lemma le_foldr_max (l : List ℕ) (x : ℕ) (hx : x ∈ l) : x ≤ l.foldr max 0
     · exact le_max_left _ _
     · exact le_trans (ih hx') (le_max_right _ _)
 
-lemma a_eq_K_opt (n : ℕ) (hn : 1 ≤ n) : a n = K (opt (descRange2 n)) := by
+lemma q45 (n : ℕ) (hn : 1 ≤ n) : a n = q6 (q31 (q38 n)) := by
   unfold a
   apply le_antisymm
-  · apply foldr_max_le
+  · apply q43
     intro y hy
     rw [List.mem_map] at hy
     obtain ⟨p, hp, rfl⟩ := hy
     have hperm : p.Perm (List.range' 1 n) := List.mem_permutations.mp hp
-    have hperm1 : p.Perm (1 :: descRange2 n) := hperm.trans (cons_one_descRange2_perm n hn).symm
+    have hperm1 : p.Perm (1 :: q38 n) := hperm.trans (q40 n hn).symm
     cases p with
     | nil =>
       have := hperm.length_eq; simp at this; omega
@@ -695,43 +695,43 @@ lemma a_eq_K_opt (n : ℕ) (hn : 1 ≤ n) : a n = K (opt (descRange2 n)) := by
         intro t ht
         rcases List.mem_cons.mp (hperm1.mem_iff.mp ht) with rfl | ht2
         · omega
-        · have := descRange2_mem.mp ht2; omega
-      rw [cfVal_den x xs hpos]
+        · have := q41.mp ht2; omega
+      rw [q26 x xs hpos]
       have hx_pos : 1 ≤ x := hpos x (by simp)
       by_cases hx1 : x = 1
       · subst hx1
-        have hxs_perm : xs.Perm (descRange2 n) := (List.perm_cons 1).mp hperm1
-        exact K_le_opt (descRange2 n) (descRange2_pairwise n)
-          (fun t ht => by have := descRange2_mem.mp ht; omega) xs hxs_perm
+        have hxs_perm : xs.Perm (q38 n) := (List.perm_cons 1).mp hperm1
+        exact q37 (q38 n) (q42 n)
+          (fun t ht => by have := q41.mp ht; omega) xs hxs_perm
       · have h1mem : 1 ∈ xs := by
           have h1in : 1 ∈ x :: xs := hperm1.mem_iff.mpr (by simp)
           rcases List.mem_cons.mp h1in with heq | hmem
           · exact absurd heq.symm hx1
           · exact hmem
         obtain ⟨u, v, hxs_eq⟩ := List.append_of_mem h1mem
-        have hmono : K (u ++ 1 :: v) ≤ K (u ++ x :: v) := K_mono_elem u v 1 x hx_pos
+        have hmono : q6 (u ++ 1 :: v) ≤ q6 (u ++ x :: v) := q19 u v 1 x hx_pos
         rw [← hxs_eq] at hmono
         have hswap : (1 :: (u ++ x :: v)).Perm (x :: (u ++ 1 :: v)) := by
           calc (1 :: (u ++ x :: v)).Perm (1 :: (x :: (u ++ v))) :=
                 List.perm_middle.cons 1
             _ ≈ x :: (1 :: (u ++ v)) := List.Perm.swap x 1 (u ++ v)
             _ ≈ x :: (u ++ 1 :: v) := List.perm_middle.symm.cons x
-        have huxv_perm : (u ++ x :: v).Perm (descRange2 n) := by
-          have : (1 :: (u ++ x :: v)).Perm (1 :: descRange2 n) :=
+        have huxv_perm : (u ++ x :: v).Perm (q38 n) := by
+          have : (1 :: (u ++ x :: v)).Perm (1 :: q38 n) :=
             hswap.trans (by rw [← hxs_eq]; exact hperm1)
           exact (List.perm_cons 1).mp this
-        exact le_trans hmono (K_le_opt (descRange2 n) (descRange2_pairwise n)
-          (fun t ht => by have := descRange2_mem.mp ht; omega) (u ++ x :: v) huxv_perm)
-  · have hperm : (1 :: opt (descRange2 n)).Perm (List.range' 1 n) :=
-      ((opt_perm (descRange2 n)).cons 1).trans (cons_one_descRange2_perm n hn)
-    have hpos : ∀ t ∈ 1 :: opt (descRange2 n), 1 ≤ t := by
+        exact le_trans hmono (q37 (q38 n) (q42 n)
+          (fun t ht => by have := q41.mp ht; omega) (u ++ x :: v) huxv_perm)
+  · have hperm : (1 :: q31 (q38 n)).Perm (List.range' 1 n) :=
+      ((q32 (q38 n)).cons 1).trans (q40 n hn)
+    have hpos : ∀ t ∈ 1 :: q31 (q38 n), 1 ≤ t := by
       intro t ht
       rcases List.mem_cons.mp ht with rfl | ht2
       · omega
-      · have := descRange2_mem.mp ((opt_perm (descRange2 n)).mem_iff.mp ht2); omega
-    rw [← cfVal_den 1 (opt (descRange2 n)) hpos]
-    apply le_foldr_max
-    exact List.mem_map.mpr ⟨1 :: opt (descRange2 n), List.mem_permutations.mpr hperm, rfl⟩
+      · have := q41.mp ((q32 (q38 n)).mem_iff.mp ht2); omega
+    rw [← q26 1 (q31 (q38 n)) hpos]
+    apply q44
+    exact List.mem_map.mpr ⟨1 :: q31 (q38 n), List.mem_permutations.mpr hperm, rfl⟩
 
 lemma main_proved : ∀ n : ℕ, 5 ≤ n →
     a n = n * a (n - 1) + (n - 1) * a (n - 3) + a (n - 4) := by
@@ -739,15 +739,15 @@ lemma main_proved : ∀ n : ℕ, 5 ≤ n →
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
   rw [show k + 5 - 1 = k + 4 by omega, show k + 5 - 3 = k + 2 by omega,
     show k + 5 - 4 = k + 1 by omega,
-    a_eq_K_opt (k + 5) (by omega), a_eq_K_opt (k + 4) (by omega),
-    a_eq_K_opt (k + 2) (by omega), a_eq_K_opt (k + 1) (by omega)]
-  exact K_opt_rec (k + 5) (k + 4) (k + 3) (k + 2) (descRange2 (k + 1))
+    q45 (k + 5) (by omega), q45 (k + 4) (by omega),
+    q45 (k + 2) (by omega), q45 (k + 1) (by omega)]
+  exact q33 (k + 5) (k + 4) (k + 3) (k + 2) (q38 (k + 1))
 
 -- Control checks against listed OEIS A105216 terms: 1, 2, 7, 31, 164, 1021
-lemma control_terms :
+lemma q46 :
     a 1 = 1 ∧ a 2 = 2 ∧ a 3 = 7 ∧ a 4 = 31 ∧ a 5 = 164 ∧ a 6 = 1021 := by
-  rw [a_eq_K_opt 1 (by omega), a_eq_K_opt 2 (by omega), a_eq_K_opt 3 (by omega),
-    a_eq_K_opt 4 (by omega), a_eq_K_opt 5 (by omega), a_eq_K_opt 6 (by omega)]
+  rw [q45 1 (by omega), q45 2 (by omega), q45 3 (by omega),
+    q45 4 (by omega), q45 5 (by omega), q45 6 (by omega)]
   decide
 
 end OMA.S_oeis_a105216

@@ -1,9 +1,9 @@
 import OMAReductions.R_Erdos101_erdos_101_R2_H1_R1_H1_R3_H2_R1_H2_R2_H2_R1
 import Mathlib
-namespace OMAProof90763H1
 open EuclideanGeometry
 open scoped Classical
-theorem main : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R3_H2_R1_H2_R2_H2_R1.H1 := by
+
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R3_H2_R1_H2_R2_H2_R1.H1 := by
   intro η hη n V E hV hE hsym hcard
   have key : ∀ U : Finset ℝ², ∃ U' ⊆ U,
       ((E.filter (fun e => e.1 ∈ U ∧ e.2 ∈ U)).card : ℝ) ≤
@@ -63,7 +63,3 @@ theorem main : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R3_H2_R1_H2_R2_H2_R1.H1 := b
     mul_le_mul_of_nonneg_left (by linarith) (by positivity)
   show (η / 2) * (n : ℝ) ^ 2 ≤ ((E.filter (fun e => e.1 ∈ U' ∧ e.2 ∈ U')).card : ℝ)
   nlinarith
-
-end OMAProof90763H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R3_H2_R1_H2_R2_H2_R1.H1 := OMAProof90763H1.main

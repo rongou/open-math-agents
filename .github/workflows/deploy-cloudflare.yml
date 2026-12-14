@@ -29,6 +29,13 @@ env:
   NEXT_PUBLIC_GITHUB_SPONSORS_URL: ${{ vars.GITHUB_SPONSORS_URL }}
   # The physics section (/physics, its nav link and sitemap entries, /api/physics): inlined at build time, off without it.
   NEXT_PUBLIC_PHYSICS: "1"
+  # The biology section (/biology, its nav link, the third home card, sitemap entries, /api/biology, the desk's
+  # kind=biology, the "Announced — unverified" note): the same way. Off: the owner's go sets "1" (with the BIO_DESK_DB
+  # binding in cloudflare.config.ts, docs/biology-desk-launch.md); "0" turns it off again.
+  NEXT_PUBLIC_BIOLOGY: "1"
+  # "Submit a problem" (/submit, /proposed, the home band; /propose redirects to /submit): the owner's go, 11 Dec 2026.
+  # Needs the PROPOSALS_DB binding (cloudflare.config.ts); "0" hides it all again (docs/problem-proposals.md).
+  NEXT_PUBLIC_SUBMIT: "1"
   SEED_D1_FULL: ${{ vars.SEED_D1_FULL }}
 jobs:
   deploy:
@@ -53,6 +60,15 @@ jobs:
           cache: npm
       - run: npm ci
         if: steps.inputs.outputs.deploy == 'true'
+      # Biology is shown only with a desk database of its own (docs/biology-desk-launch.md, scripts/check_bio_desk.mjs):
+      # without the BIO_DESK_DB binding, or with its tables missing, the site is built with biology off (a warning, the
+      # deploy goes on); a binding to a mathematics database fails here. Read-only: one query on sqlite_master.
+      - name: Biology desk guard
+        id: biodesk
+        if: steps.inputs.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/check_bio_desk.mjs --remote
       - name: Build the catalogue (cards in memory, the rest for D1)
         if: steps.inputs.outputs.deploy == 'true'
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs
@@ -80,6 +96,7 @@ jobs:
         if: steps.inputs.outputs.deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NEXT_PUBLIC_BIOLOGY: ${{ steps.biodesk.outputs.biology == '1' && '1' || '0' }}
         # --force: the repository is the source of truth; it overrides edits made in the dashboard or the API
         # (secrets are separate and are kept).
         run: npx vite build && npx cf deploy --mode production --force

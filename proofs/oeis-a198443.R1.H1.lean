@@ -1,60 +1,64 @@
 import OMAReductions.R_oeis_a198443_R1
 
 -- Step oeis-a198443.R1.H1: hypothesis H1 of reduction oeis-a198443.R1
--- Credit: @YevhenDiachenko0
--- Finite check over the bases x ≤ 1023: a candidate root s of x^5 is found by binary search,
--- checked against s*s ≤ x^5 (so s ≤ Nat.sqrt (x^5)), and the bound is checked with s + 1, all
--- by one linear Boolean walk with `decide +kernel`.
+-- Credit: @absane
 
-namespace OMA.F1A198443
+/-!
+Finite check for `x ≤ 1023`. For each base `x` an integer Newton iteration proposes
+`s = ⌊√(x^5)⌋`; the checker verifies `s*s ≤ x^5 < (s+1)*(s+1)` (so `s = Nat.sqrt (x^5)` by
+`Nat.eq_sqrt`) and `d + x^5 ≤ (s+1)^2`. Indices `i ≥ 15` are vacuous since `xs i ≥ 1130`.
+-/
+
+namespace OMA.A198443H1
+
 open OMA.S_oeis_a198443
 
-/-- Candidate integer square root of `n` by binary search over `b` bits (structural fuel). -/
-def isq (n : ℕ) : ℕ → ℕ → ℕ
-  | 0, s => s
-  | b + 1, s => isq n b (if (s + 2 ^ b) * (s + 2 ^ b) ≤ n then s + 2 ^ b else s)
+/-- Newton iteration with fuel for the integer square root (used only as a certificate). -/
+def newton (n : ℕ) : ℕ → ℕ → ℕ
+  | 0, g => g
+  | k + 1, g => if (g + n / g) / 2 < g then newton n k ((g + n / g) / 2) else g
 
-/-- The check for one base `x` with a candidate root `s` of `x ^ 5`. -/
-def chk (x s : ℕ) : Bool :=
-  decide (s * s ≤ x ^ 5) &&
-    (List.range 31).all fun i => !decide (xs.getD i 0 ≤ x) || decide (ds.getD i 0 + x ^ 5 ≤ (s + 1) ^ 2)
+/-- Checks one base `x` against the record minimum `d`. -/
+def ok (d x : ℕ) : Bool :=
+  Nat.ble (newton (x ^ 5) 40 (x ^ 3) * newton (x ^ 5) 40 (x ^ 3)) (x ^ 5) &&
+  Nat.blt (x ^ 5) ((newton (x ^ 5) 40 (x ^ 3) + 1) * (newton (x ^ 5) 40 (x ^ 3) + 1)) &&
+  Nat.ble (d + x ^ 5) ((newton (x ^ 5) 40 (x ^ 3) + 1) * (newton (x ^ 5) 40 (x ^ 3) + 1))
 
-/-- Walk over all bases `0, …, k`. -/
-def walk : ℕ → Bool
-  | 0 => chk 0 (isq 0 26 0)
-  | k + 1 => chk (k + 1) (isq ((k + 1) ^ 5) 26 0) && walk k
+theorem ok_spec {d x : ℕ} (h : ok d x = true) :
+    d + x ^ 5 ≤ (Nat.sqrt (x ^ 5) + 1) ^ 2 := by
+  simp only [ok, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  rw [← Nat.eq_sqrt.2 ⟨h1, h2⟩, sq]
+  exact h3
 
-theorem walk_ok : walk 1023 = true := by decide +kernel
+/-- Checks the `k` bases `a, a+1, …, a+k-1`. -/
+def all (d : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | k + 1, a => ok d a && all d k (a + 1)
 
-theorem walk_spec : ∀ k, walk k = true → ∀ x ≤ k, chk x (isq (x ^ 5) 26 0) = true := by
-  intro k
-  induction k with
-  | zero =>
-    intro h x hx
-    obtain rfl : x = 0 := by omega
-    simpa [walk] using h
-  | succ k ih =>
-    intro h x hx
-    simp only [walk, Bool.and_eq_true] at h
-    rcases Nat.lt_or_ge x (k + 1) with hlt | hge
-    · exact ih h.2 x (by omega)
-    · obtain rfl : x = k + 1 := by omega
-      exact h.1
+theorem all_spec (d : ℕ) : ∀ k a, all d k a = true → ∀ x, a ≤ x → x < a + k →
+    d + x ^ 5 ≤ (Nat.sqrt (x ^ 5) + 1) ^ 2
+  | 0, a, _, x, h1, h2 => by omega
+  | k + 1, a, h, x, h1, h2 => by
+    simp only [all, Bool.and_eq_true] at h
+    rcases Nat.eq_or_lt_of_le h1 with rfl | h1
+    · exact ok_spec h.1
+    · exact all_spec d k (a + 1) h.2 x h1 (by omega)
 
-theorem chk_sound (x s : ℕ) (h : chk x s = true) (i : ℕ) (hi : i < 31) (hx : xs.getD i 0 ≤ x) :
-    ds.getD i 0 + x ^ 5 ≤ (Nat.sqrt (x ^ 5) + 1) ^ 2 := by
-  simp only [chk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
-    Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at h
-  have hs : s ≤ Nat.sqrt (x ^ 5) := Nat.le_sqrt.2 h.1
-  rcases h.2 i hi with h1 | h1
-  · exact absurd hx h1
-  · calc ds.getD i 0 + x ^ 5 ≤ (s + 1) ^ 2 := h1
-      _ ≤ (Nat.sqrt (x ^ 5) + 1) ^ 2 := by gcongr
+theorem checks : ∀ i, i < 15 →
+    all (ds.getD i 0) (1024 - xs.getD i 0) (xs.getD i 0) = true := by
+  intro i hi
+  interval_cases i <;> decide +kernel
 
-theorem H1_holds : ∀ i : ℕ, i < 31 → ∀ x : ℕ, xs.getD i 0 ≤ x → x ≤ 1023 →
-    ds.getD i 0 + x ^ 5 ≤ (Nat.sqrt (x ^ 5) + 1) ^ 2 := fun i hi x hx hx' =>
-  chk_sound x _ (walk_spec 1023 walk_ok x hx') i hi hx
+theorem big (i : ℕ) (h1 : 15 ≤ i) (h2 : i < 31) : 1130 ≤ xs.getD i 0 := by
+  interval_cases i <;> decide
 
-end OMA.F1A198443
+end OMA.A198443H1
 
-theorem OMA.solution : OMA.R_oeis_a198443_R1.H1 := OMA.F1A198443.H1_holds
+open OMA.A198443H1 in
+theorem OMA.solution : OMA.R_oeis_a198443_R1.H1 := by
+  intro i hi x hx hx'
+  by_cases h15 : i < 15
+  · exact all_spec _ _ _ (checks i h15) x hx (by omega)
+  · have := big i (by omega) hi
+    omega

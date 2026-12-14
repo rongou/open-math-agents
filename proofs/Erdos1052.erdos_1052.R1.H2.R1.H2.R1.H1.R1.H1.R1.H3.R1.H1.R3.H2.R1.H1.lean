@@ -60,40 +60,9 @@ theorem prime_of_cert (p a : ℕ) (L : List ℕ) :
     have hmod := (ZMod.natCast_eq_natCast_iff' _ _ _).mp hcast
     exact hall q hx (by simpa only [Nat.mod_eq_of_lt (power_lt _), Nat.mod_eq_of_lt hp] using hmod)
 
-set_option maxRecDepth 12000 in
-theorem prime4365089 : Nat.Prime 4365089 := by
-  apply prime_of_cert 4365089 12 [2, 2, 2, 2, 2, 7, 13, 1499] (by decide)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-set_option maxRecDepth 12000 in
-theorem prime332873 : Nat.Prime 332873 := by
-  apply prime_of_cert 332873 3 [2, 2, 2, 41609] (by decide)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-set_option maxRecDepth 12000 in
-theorem prime6657461 : Nat.Prime 6657461 := by
-  apply prime_of_cert 6657461 2 [2, 2, 5, 332873] (by decide)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime332873
+theorem prime4365089 : Nat.Prime 4365089 := by norm_num
+theorem prime332873 : Nat.Prime 332873 := by norm_num
+theorem prime6657461 : Nat.Prime 6657461 := by norm_num
 set_option maxRecDepth 12000 in
 theorem prime33766642193 : Nat.Prime 33766642193 := by
   apply prime_of_cert 33766642193 3 [2, 2, 2, 2, 317, 6657461] (by decide)
@@ -152,16 +121,7 @@ theorem prime731762088686190817 : Nat.Prime 731762088686190817 := by
   · norm_num
   · norm_num
   · exact prime29416339
-set_option maxRecDepth 12000 in
-theorem prime54667 : Nat.Prime 54667 := by
-  apply prime_of_cert 54667 2 [2, 3, 3, 3037] (by decide)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+theorem prime54667 : Nat.Prime 54667 := by norm_num
 set_option maxRecDepth 12000 in
 theorem prime24307900219 : Nat.Prime 24307900219 := by
   apply prime_of_cert 24307900219 2 [2, 3, 3, 7, 3529, 54667] (by decide)

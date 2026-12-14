@@ -8,7 +8,6 @@ immediately outside them. The resulting column has two sixes and zeros
 elsewhere. This gives a nonzero kernel vector after reduction modulo three.
 -/
 
-namespace BisymmetricDivisibility
 
 open OMA.S_oeis_a259057 Matrix
 
@@ -75,7 +74,7 @@ private theorem determinant_dvd (k : ℕ) : (3 : ℤ) ∣ (B (2*(k+2))).det := b
   rw [Int.cast_det]
   exact hdet
 
-theorem result : type_of% @OMA.S_oeis_a259057.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a259057.main := by
   intro m hm
   match m with
   | 0 => omega
@@ -88,6 +87,3 @@ theorem result : type_of% @OMA.S_oeis_a259057.main := by
     obtain ⟨z, hz⟩ := determinant_dvd k
     exact ⟨z, by rw [normalizedDet, hz]; push_cast; ring⟩
 
-end BisymmetricDivisibility
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a259057.main := BisymmetricDivisibility.result

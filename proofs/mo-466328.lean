@@ -1,1009 +1,793 @@
 import OMAStatements.S_mo_466328
-import Mathlib
+/- References:
+Ruy and Christian Remling, MathOverflow question 466328 and its comments, 2024. https://mathoverflow.net/questions/466328
+V. Bargmann, On Unitary Ray Representations of Continuous Groups, 1954. https://doi.org/10.2307/1969831
+-/
 
-namespace OMA.S_mo_466328
+open ContinuousLinearMap Filter
+open scoped Topology InnerProductSpace
 
-universe u
+namespace OMA.MO466328
 
-section Aux
+section Operators
 
-variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-private noncomputable def rankOne (x y : H) : H →L[ℂ] H :=
-  (innerSL ℂ x).smulRight y
+noncomputable def rank (x y : H) : H →L[ℂ] H :=
+  InnerProductSpace.rankOne ℂ x y
 
-private lemma rankOne_apply (x y z : H) :
-    rankOne x y z = (inner ℂ x z) • y := rfl
+@[simp] theorem rank_apply (x y z : H) : rank x y z = inner ℂ y z • x :=
+  InnerProductSpace.rankOne_apply x y z
 
-private lemma rankOne_mul_rankOne (x y u v : H) :
-    rankOne x y * rankOne u v = inner ℂ x v • rankOne u y := by
-  apply ContinuousLinearMap.ext
-  intro z
-  change rankOne x y (rankOne u v z) = inner ℂ x v • rankOne u y z
-  simp only [rankOne_apply, inner_smul_right, smul_smul, mul_comm]
+theorem end_mul (A B : H →L[ℂ] H) (x : H) : (A * B) x = A (B x) := rfl
 
-private lemma mul_rankOne (A : H →L[ℂ] H) (x y : H) :
-    A * rankOne x y = rankOne x (A y) := by
-  apply ContinuousLinearMap.ext
-  intro z
-  change A (rankOne x y z) = rankOne x (A y) z
-  simp only [rankOne_apply, map_smul]
+theorem end_one (x : H) : (1 : H →L[ℂ] H) x = x := rfl
 
-private lemma rankOne_add_right (x y₁ y₂ : H) :
-    rankOne x (y₁ + y₂) = rankOne x y₁ + rankOne x y₂ := by
-  apply ContinuousLinearMap.ext
-  intro z
-  simp [rankOne_apply, smul_add]
-
-private lemma rankOne_smul_right (x : H) (c : ℂ) (y : H) :
-    rankOne x (c • y) = c • rankOne x y := by
-  apply ContinuousLinearMap.ext
-  intro z
-  change (inner ℂ x z) • (c • y) = c • ((inner ℂ x z) • y)
-  exact smul_comm _ _ _
-
-private lemma schur_comm {e₀ : H} (he₀ : ‖e₀‖ = 1) {T : H →L[ℂ] H}
-    (hcomm : ∀ A : H →L[ℂ] H, T * A = A * T) :
-    T = inner ℂ e₀ (T e₀) • (1 : H →L[ℂ] H) := by
-  have he0_inner : inner ℂ e₀ e₀ = (1 : ℂ) := by
-    rw [inner_self_eq_norm_sq_to_K, he₀]
-    simp
-  apply ContinuousLinearMap.ext
-  intro ξ
-  have h1 := congrArg (fun B : H →L[ℂ] H => B e₀) (hcomm (rankOne e₀ ξ))
-  change T (rankOne e₀ ξ e₀) = rankOne e₀ ξ (T e₀) at h1
-  rw [rankOne_apply, he0_inner, one_smul, rankOne_apply] at h1
-  exact h1
-
-private lemma norm_sub_sq_eq {x y : H} :
-    ‖x - y‖ ^ 2 = ‖x‖ ^ 2 + ‖y‖ ^ 2 - 2 * (inner ℂ x y).re := by
-  have h := @norm_sub_sq ℂ H _ _ _ x y
-  simp only [RCLike.re_to_complex] at h
-  linarith
-
-section Complete
-
-variable [CompleteSpace H]
-
-private lemma star_rankOne (x y : H) :
-    star (rankOne x y) = rankOne y x := by
-  apply ContinuousLinearMap.ext
-  intro u
+theorem star_rank (x y : H) : star (rank x y) = rank y x := by
+  ext z
   apply ext_inner_right ℂ
-  intro v
-  rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
-  simp only [rankOne_apply, inner_smul_right, inner_smul_left]
-  rw [inner_conj_symm u y, mul_comm]
+  intro w
+  rw [star_eq_adjoint, adjoint_inner_left, rank_apply, rank_apply,
+    inner_smul_left, inner_smul_right, inner_conj_symm]
+  ring
 
-private lemma inner_proj_self {Q : H →L[ℂ] H} (hstar : star Q = Q) (hidem : Q * Q = Q) (x : H) :
-    inner ℂ (Q x) x = (‖Q x‖ : ℂ) ^ 2 := by
-  have h1 : inner ℂ (Q x) x = inner ℂ (Q x) (Q x) := by
-    calc inner ℂ (Q x) x = inner ℂ ((Q * Q) x) x := by rw [hidem]
-      _ = inner ℂ (Q (Q x)) x := rfl
-      _ = inner ℂ (Q x) (star Q x) := by
-            rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-      _ = inner ℂ (Q x) (Q x) := by rw [hstar]
-  rw [h1, inner_self_eq_norm_sq_to_K]
-  simp
+theorem rank_mul (x y z w : H) :
+    rank x y * rank z w = inner ℂ y z • rank x w := by
+  ext v
+  simp only [end_mul, rank_apply, inner_smul_right, smul_apply, smul_smul]
+  rw [mul_comm]
 
-private lemma unitary_of_isometry_surj (U : H →L[ℂ] H)
-    (hiso : ∀ x y : H, inner ℂ (U x) (U y) = inner ℂ x y)
-    (hsurj : Function.Surjective U) :
-    U ∈ unitary (H →L[ℂ] H) := by
-  have hleft : star U * U = 1 := by
-    apply ContinuousLinearMap.ext
-    intro x
+theorem mul_rank (A : H →L[ℂ] H) (x y : H) :
+    A * rank x y = rank (A x) y := by
+  ext z
+  simp only [end_mul, rank_apply, map_smul]
+
+theorem unitary_of_inner_surjective {V : H →L[ℂ] H}
+    (hV : ∀ x y, inner ℂ (V x) (V y) = inner ℂ x y)
+    (hs : Function.Surjective V) : V ∈ unitary (H →L[ℂ] H) := by
+  have hleft : star V * V = 1 := by
+    ext x
     apply ext_inner_right ℂ
     intro y
-    change inner ℂ ((star U) (U x)) y = inner ℂ x y
-    rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left, hiso]
-  have hright : U * star U = 1 := by
-    apply ContinuousLinearMap.ext
-    intro y
-    obtain ⟨x, rfl⟩ := hsurj y
-    have hx : star U (U x) = x := congrArg (fun T : H →L[ℂ] H => T x) hleft
-    change U (star U (U x)) = U x
-    rw [hx]
-  exact ⟨hleft, hright⟩
+    rw [end_mul, end_one, star_eq_adjoint, adjoint_inner_left, hV]
+  refine ⟨hleft, ?_⟩
+  ext x
+  obtain ⟨y, rfl⟩ := hs x
+  have eq := DFunLike.congr_fun hleft y
+  change star V (V y) = y at eq
+  change V (star V (V y)) = V y
+  rw [eq]
 
-end Complete
+theorem preserve_inner_of_unitary {V : H →L[ℂ] H}
+    (hV : V ∈ unitary (H →L[ℂ] H)) (x y : H) :
+    inner ℂ (V x) (V y) = inner ℂ x y := by
+  rw [← adjoint_inner_left, ← star_eq_adjoint, ← end_mul,
+    Unitary.star_mul_self_of_mem hV, end_one]
 
-private lemma arg_abs_lt_pi_div_three {z : ℂ} (hnorm : ‖z‖ = 1) (hre : (1 / 2 : ℝ) < z.re) :
-    |Complex.arg z| < Real.pi / 3 := by
-  have hz0 : z ≠ 0 := by
-    intro h
-    rw [h, norm_zero] at hnorm
-    norm_num at hnorm
-  have hcos : Real.cos (Complex.arg z) = z.re := by
-    rw [Complex.cos_arg hz0, hnorm, div_one]
-  have hcos_abs : Real.cos |Complex.arg z| > Real.cos (Real.pi / 3) := by
-    rw [Real.cos_abs, hcos, Real.cos_pi_div_three]
-    exact hre
-  have hle : |Complex.arg z| ≤ Real.pi := Complex.abs_arg_le_pi z
-  by_contra hge
-  push Not at hge
-  have hanti : Real.cos |Complex.arg z| ≤ Real.cos (Real.pi / 3) :=
-    Real.strictAntiOn_cos.antitoneOn
-      ⟨by positivity, by linarith [Real.pi_pos]⟩
-      ⟨abs_nonneg _, hle⟩
-      hge
-  linarith
+theorem norm_of_inner {x y : H} (h : inner ℂ x x = inner ℂ y y) :
+    ‖x‖ = ‖y‖ := by
+  have h' := congrArg Complex.re h
+  change RCLike.re (inner ℂ x x) = RCLike.re (inner ℂ y y) at h'
+  rw [inner_self_eq_norm_mul_norm, inner_self_eq_norm_mul_norm] at h'
+  nlinarith [norm_nonneg x, norm_nonneg y]
 
-private lemma exp_arg_I_eq {z : ℂ} (hnorm : ‖z‖ = 1) :
-    Complex.exp ((Complex.arg z : ℂ) * Complex.I) = z := by
-  have h := Complex.norm_mul_exp_arg_mul_I z
-  rw [hnorm, Complex.ofReal_one, one_mul] at h
+theorem norm_apply_unitary {V : H →L[ℂ] H}
+    (hV : V ∈ unitary (H →L[ℂ] H)) (x : H) : ‖V x‖ = ‖x‖ :=
+  norm_of_inner (preserve_inner_of_unitary hV x x)
+
+theorem inner_projection_eq_norm_sq (P : H →L[ℂ] H) (e : H)
+    (hp : P * P = P) (hs : star P = P) :
+    inner ℂ (P e) e = (‖P e‖ : ℂ)^2 := by
+  calc
+    _ = inner ℂ (P e) (P e) := by
+      rw [← adjoint_inner_left P e (P e), ← star_eq_adjoint, hs, ← end_mul, hp]
+    _ = _ := inner_self_eq_norm_sq_to_K _
+
+noncomputable def spatialMap
+    (σ : (H →L[ℂ] H) ≃⋆ₐ[ℂ] (H →L[ℂ] H)) (e ξ : H) : H →L[ℂ] H :=
+  LinearMap.mkContinuous
+    { toFun := fun x => σ (rank x e) ξ
+      map_add' := fun x y => by
+        have h : rank (x + y) e = rank x e + rank y e := by
+          ext z
+          simp only [rank_apply, add_apply, smul_add]
+        rw [h, map_add, add_apply]
+      map_smul' := fun c x => by
+        have h : rank (c • x) e = c • rank x e := by
+          ext z
+          simp only [rank_apply, smul_apply, smul_smul]
+          rw [mul_comm]
+        simpa only [RingHom.id_apply, h, map_smul, smul_apply] }
+    (‖ξ‖ * ‖e‖) (fun x => by
+      change ‖σ (rank x e) ξ‖ ≤ _
+      have hr : ‖rank x e‖ ≤ ‖e‖ * ‖x‖ := by
+        apply opNorm_le_bound _ (mul_nonneg (norm_nonneg _) (norm_nonneg _))
+        intro z
+        simp only [rank_apply, norm_smul]
+        calc
+          _ ≤ (‖e‖ * ‖z‖) * ‖x‖ :=
+            mul_le_mul_of_nonneg_right (norm_inner_le_norm (𝕜 := ℂ) e z) (norm_nonneg _)
+          _ = _ := by ring
+      calc
+        _ ≤ ‖σ (rank x e)‖ * ‖ξ‖ := le_opNorm _ _
+        _ = ‖rank x e‖ * ‖ξ‖ := by rw [(StarAlgEquiv.isometry σ).norm_map_of_map_zero (map_zero σ)]
+        _ ≤ (‖e‖ * ‖x‖) * ‖ξ‖ := mul_le_mul_of_nonneg_right hr (norm_nonneg _)
+        _ = _ := by ring)
+
+@[simp] theorem spatialMap_apply
+    (σ : (H →L[ℂ] H) ≃⋆ₐ[ℂ] (H →L[ℂ] H)) (e ξ x : H) :
+    spatialMap σ e ξ x = σ (rank x e) ξ := by
+  rfl
+
+theorem spatialMap_intertwines
+    (σ : (H →L[ℂ] H) ≃⋆ₐ[ℂ] (H →L[ℂ] H)) (e ξ : H) (A : H →L[ℂ] H) :
+    spatialMap σ e ξ * A = σ A * spatialMap σ e ξ := by
+  ext x
+  change σ (rank (A x) e) ξ = (σ A * σ (rank x e)) ξ
+  rw [← map_mul, mul_rank]
+
+theorem automorphism_star
+    (σ : (H →L[ℂ] H) ≃⋆ₐ[ℂ] (H →L[ℂ] H)) (A : H →L[ℂ] H) :
+    σ (star A) = star (σ A) :=
+  @map_star _ (H →L[ℂ] H) (H →L[ℂ] H) _ _ _ _ σ A
+
+theorem spatialMap_unitary
+    (σ : (H →L[ℂ] H) ≃⋆ₐ[ℂ] (H →L[ℂ] H)) (e ξ : H)
+    (hξ : inner ℂ ξ ξ = 1) (hp : σ (rank e e) ξ = ξ) :
+    spatialMap σ e ξ ∈ unitary (H →L[ℂ] H) := by
+  apply unitary_of_inner_surjective
+  · intro x y
+    simp only [spatialMap_apply]
+    rw [← adjoint_inner_right, ← star_eq_adjoint, ← end_mul, ← automorphism_star σ (rank x e), ← map_mul,
+      star_rank, rank_mul, map_smul, smul_apply, hp, inner_smul_right, hξ, mul_one]
+  · intro y
+    let A := σ.symm (rank y ξ)
+    refine ⟨A e, ?_⟩
+    have h := DFunLike.congr_fun (spatialMap_intertwines σ e ξ A) e
+    simpa only [A, end_mul, spatialMap_apply, StarAlgEquiv.apply_symm_apply, hp,
+      rank_apply, hξ, one_smul] using h
+
+theorem central_scalar (e : H) (he : inner ℂ e e = 1) (B : H →L[ℂ] H)
+    (hB : ∀ A, B * A = A * B) : B = inner ℂ e (B e) • (1 : H →L[ℂ] H) := by
+  ext x
+  have h := DFunLike.congr_fun (hB (rank x e)) e
+  simpa only [end_mul, rank_apply, he, one_smul, smul_apply, end_one] using h
+
+theorem differ_by_phase (e : H) (he : inner ℂ e e = 1) (A B : H →L[ℂ] H)
+    (hB : B ∈ unitary (H →L[ℂ] H))
+    (σ : (H →L[ℂ] H) ≃⋆ₐ[ℂ] (H →L[ℂ] H))
+    (hA' : ∀ T, A * T = σ T * A) (hB' : ∀ T, B * T = σ T * B) :
+    A = inner ℂ (B e) (A e) • B := by
+  have hm : ∀ T, star B * σ T = T * star B := by
+    intro T
+    calc
+      star B * σ T = star B * (σ T * B) * star B := by
+        rw [mul_assoc (star B), mul_assoc (σ T), Unitary.mul_star_self_of_mem hB, mul_one]
+      _ = T * star B := by
+        rw [← hB', ← mul_assoc (star B), Unitary.star_mul_self_of_mem hB, one_mul]
+  have hc := central_scalar e he (star B * A) (fun T => by
+    rw [mul_assoc, hA', ← mul_assoc, hm, mul_assoc])
+  have h := congrArg (fun V : H →L[ℂ] H => B * V) hc
+  change B * (star B * A) = B * (inner ℂ e ((star B * A) e) • 1) at h
+  rw [← mul_assoc, Unitary.mul_star_self_of_mem hB, one_mul, mul_smul_comm,
+    mul_one, end_mul, star_eq_adjoint, adjoint_inner_right] at h
   exact h
 
-private lemma continuousOn_param_integral {a : ℝ} (ha : 0 < a) {F : ℝ → ℝ → ℝ}
-    (hF : ContinuousOn (fun p : ℝ × ℝ => F p.1 p.2) (Set.Icc (-a) a ×ˢ Set.Icc 0 a)) :
-    ContinuousOn (fun x : ℝ => ∫ u in (0 : ℝ)..a, F x u) (Set.Icc (-a) a) := by
-  have hK : IsCompact (Set.Icc (-a) a ×ˢ Set.Icc 0 a) :=
-    isCompact_Icc.prod isCompact_Icc
-  have huc : UniformContinuousOn (fun p : ℝ × ℝ => F p.1 p.2) (Set.Icc (-a) a ×ˢ Set.Icc 0 a) :=
-    hK.uniformContinuousOn_of_continuous hF
-  rw [Metric.continuousOn_iff]
-  intro x hx ε hε
-  rw [Metric.uniformContinuousOn_iff] at huc
-  obtain ⟨δ, hδ, hδ_spec⟩ := huc (ε / (2 * a)) (by positivity)
-  refine ⟨δ, hδ, fun y hy hxy => ?_⟩
-  have hint_x : IntervalIntegrable (fun u => F x u) MeasureTheory.volume 0 a := by
-    apply ContinuousOn.intervalIntegrable
-    rw [Set.uIcc_of_le ha.le]
-    exact hF.comp (continuousOn_const.prodMk continuousOn_id) (fun u hu => ⟨hx, hu⟩)
-  have hint_y : IntervalIntegrable (fun u => F y u) MeasureTheory.volume 0 a := by
-    apply ContinuousOn.intervalIntegrable
-    rw [Set.uIcc_of_le ha.le]
-    exact hF.comp (continuousOn_const.prodMk continuousOn_id) (fun u hu => ⟨hy, hu⟩)
-  rw [Real.dist_eq, ← intervalIntegral.integral_sub hint_y hint_x]
-  have hbound : ∀ u ∈ Set.Icc 0 a, ‖F y u - F x u‖ ≤ ε / (2 * a) := by
-    intro u hu
-    have hdist : dist (y, u) (x, u) < δ := by
-      rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg]
-      exact hxy
-    have hlt := hδ_spec (y, u) ⟨hy, hu⟩ (x, u) ⟨hx, hu⟩ hdist
-    rw [Real.dist_eq] at hlt
-    simpa [Real.norm_eq_abs] using hlt.le
-  have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := a)
-    (C := ε / (2 * a)) (f := fun u => F y u - F x u) (fun u hu => by
-      rw [Set.uIoc_of_le ha.le] at hu
-      exact hbound u ⟨hu.1.le, hu.2⟩)
-  rw [Real.norm_eq_abs] at hle
-  have habs : |a - 0| = a := by rw [sub_zero, abs_of_pos ha]
-  rw [habs] at hle
-  have hcalc : ε / (2 * a) * a = ε / 2 := by field_simp
+end Operators
+end OMA.MO466328
+
+namespace OMA.MO466328
+
+section LocalSpatial
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+theorem weak_to_strong {X : Type*} [TopologicalSpace X] {f : X → H} {x : X}
+    (hw : ContinuousAt (fun t => inner ℂ (f t) (f x)) x)
+    (hn : ∀ᶠ t in 𝓝 x, ‖f t‖ = ‖f x‖) : ContinuousAt f x := by
+  apply tendsto_iff_norm_sub_tendsto_zero.mpr
+  let g (t : X) := ‖f x‖ ^ 2 - 2 * (inner ℂ (f t) (f x)).re + ‖f x‖ ^ 2
+  have hg : ContinuousAt g x :=
+    (continuousAt_const.sub (continuousAt_const.mul (Complex.continuous_re.continuousAt.comp hw))).add
+      continuousAt_const
+  have hgx : g x = 0 := by
+    dsimp [g]
+    change ‖f x‖ ^ 2 - 2 * RCLike.re (inner ℂ (f x) (f x)) + ‖f x‖ ^ 2 = 0
+    rw [inner_self_eq_norm_mul_norm]
+    ring
+  have h : Tendsto g (𝓝 x) (𝓝 0) := hgx ▸ hg.tendsto
+  have hh : Tendsto (fun t => Real.sqrt (g t)) (𝓝 x) (𝓝 0) := by
+    simpa only [Function.comp_def, Real.sqrt_zero] using! Real.continuous_sqrt.continuousAt.tendsto.comp h
+  apply hh.congr'
+  filter_upwards [hn] with t ht
+  have hg' : ‖f t - f x‖ ^ 2 = g t := by
+    rw [norm_sub_sq (𝕜 := ℂ), ht]
+    rfl
+  rw [← hg', Real.sqrt_sq (norm_nonneg _)]
+
+theorem unitary_apply_continuousAt {X : Type*} [TopologicalSpace X]
+    {V : X → H →L[ℂ] H} {x : X} {g : X → H}
+    (hg : ContinuousAt g x) (hV : ContinuousAt (fun t => V t (g x)) x)
+    (hu : ∀ᶠ t in 𝓝 x, V t ∈ unitary (H →L[ℂ] H)) :
+    ContinuousAt (fun t => V t (g t)) x := by
+  apply Metric.tendsto_nhds.mpr
+  intro ε hε
+  filter_upwards [hu, Metric.tendsto_nhds.mp hg.tendsto (ε / 2) (by positivity),
+    Metric.tendsto_nhds.mp hV.tendsto (ε / 2) (by positivity)] with t ht hgt hVt
+  calc
+    dist (V t (g t)) (V x (g x)) ≤
+        dist (V t (g t)) (V t (g x)) + dist (V t (g x)) (V x (g x)) :=
+      dist_triangle _ _ _
+    _ = dist (g t) (g x) + dist (V t (g x)) (V x (g x)) := by
+      rw [dist_eq_norm (V t (g t)), ← map_sub, norm_apply_unitary ht, ← dist_eq_norm]
+    _ < ε := by linarith
+
+theorem local_spatial
+    (σ : ℝ → (H →L[ℂ] H) ≃⋆ₐ[ℂ] (H →L[ℂ] H))
+    (hzero : ∀ A, σ 0 A = A)
+    (hw : ∀ (A : H →L[ℂ] H) (ξ η : H), Continuous fun t => inner ℂ (σ t A ξ) η)
+    (e : H) (he : inner ℂ e e = 1) :
+    ∃ (r : ℝ) (V : ℝ → H →L[ℂ] H), 0 < r ∧ V 0 = 1 ∧
+      (∀ t, |t| < r → V t ∈ unitary (H →L[ℂ] H)) ∧
+      (∀ t A, V t * A = σ t A * V t) ∧
+      ∀ (t : ℝ) (x : H), |t| < r → ContinuousAt (fun s => V s x) t := by
+  -- Normalize the image of the reference vector under the moved projection.
+  let P : H →L[ℂ] H := rank e e
+  let ν (t : ℝ) := ‖σ t P e‖
+  have hp : P * P = P := by simp only [P, rank_mul, he, one_smul]
+  have hpA (t : ℝ) : σ t P * σ t P = σ t P := by rw [← map_mul, hp]
+  have hsA (t : ℝ) : star (σ t P) = σ t P := by rw [← automorphism_star (σ t) P, show star P = P from star_rank e e]
+  have hνeq (t : ℝ) : ν t = Real.sqrt (inner ℂ (σ t P e) e).re := by
+    rw [inner_projection_eq_norm_sq _ _ (hpA t) (hsA t), ← Complex.ofReal_pow, Complex.ofReal_re,
+      Real.sqrt_sq (norm_nonneg _)]
+  have hν : Continuous ν := by
+    have hνfun : ν = fun t => Real.sqrt (inner ℂ (σ t P e) e).re := funext hνeq
+    rw [hνfun]
+    exact Real.continuous_sqrt.comp (Complex.continuous_re.comp (hw P e e))
+  have hν0 : ν 0 = 1 := by
+    have hPe : P e = e := by simp only [P, rank_apply, he, one_smul]
+    rw [hνeq, hzero, hPe, he, Complex.one_re, Real.sqrt_one]
+  have hnear : ∀ᶠ t in 𝓝 (0 : ℝ), 0 < ν t :=
+    (continuousAt_const (y := (0 : ℝ))).eventually_lt hν.continuousAt (by rw [hν0]; norm_num)
+  obtain ⟨r, hr, hsmall⟩ := Metric.eventually_nhds_iff.mp hnear
+  have hpos (t : ℝ) (ht : |t| < r) : 0 < ν t := hsmall (by simpa [Real.dist_eq] using ht)
+  let q (t : ℝ) : ℂ := (ν t : ℂ)⁻¹
+  let V (t : ℝ) : H →L[ℂ] H := q t • spatialMap (σ t) e e
+  have hVapp (t : ℝ) (x : H) : V t x = q t • σ t (rank x e) e := by
+    simp only [V, smul_apply, spatialMap_apply]
+  have hV0 : V 0 = 1 := by
+    ext x
+    simp only [hVapp, q, hν0, hzero, Complex.ofReal_one, inv_one, rank_apply, he, one_smul, end_one]
+  have hUnit (t : ℝ) (ht : |t| < r) : V t ∈ unitary (H →L[ℂ] H) := by
+    let ξ : H := q t • σ t P e
+    have hξnorm : ‖ξ‖ = 1 := by
+      change ‖q t • σ t P e‖ = 1
+      rw [norm_smul, show ‖σ t P e‖ = ν t from rfl]
+      simp only [q, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (hpos t ht)]
+      exact inv_mul_cancel₀ (hpos t ht).ne'
+    have hξ : inner ℂ ξ ξ = 1 := by
+      calc
+        _ = (‖ξ‖ : ℂ) ^ 2 := inner_self_eq_norm_sq_to_K _
+        _ = _ := by simp [hξnorm]
+    have hpξ : σ t P ξ = ξ := by
+      change σ t P (q t • σ t P e) = _
+      rw [map_smul, ← end_mul, hpA]
+    have hEq : V t = spatialMap (σ t) e ξ := by
+      ext x
+      rw [hVapp, spatialMap_apply]
+      change q t • σ t (rank x e) e = σ t (rank x e) (q t • σ t P e)
+      rw [map_smul, ← end_mul, ← map_mul, show rank x e * P = rank x e by
+        simp only [P, rank_mul, he, one_smul]]
+    rw [hEq]
+    exact spatialMap_unitary (σ t) e ξ hξ hpξ
+  refine ⟨r, V, hr, hV0, hUnit, ?_, ?_⟩
+  · intro t A
+    dsimp [V]
+    rw [smul_mul_assoc, mul_smul_comm, spatialMap_intertwines]
+  · intro t x ht
+    apply weak_to_strong
+    · have hqc : ContinuousAt q t :=
+        (Complex.continuous_ofReal.comp hν).continuousAt.inv₀
+          (by change (ν t : ℂ) ≠ 0; exact_mod_cast (hpos t ht).ne')
+      simp only [hVapp, inner_smul_left]
+      exact (continuous_star.continuousAt.comp hqc).mul (hw (rank x e) e (V t x)).continuousAt
+    · filter_upwards [(continuous_abs.continuousAt (x := t)).eventually_lt
+        (continuousAt_const (y := r)) ht] with s hs
+      rw [norm_apply_unitary (hUnit s hs), norm_apply_unitary (hUnit t ht)]
+
+end LocalSpatial
+end OMA.MO466328
+
+open Filter Set intervalIntegral
+open scoped Topology Interval
+
+namespace OMA.MO466328
+
+theorem local_cocycle_trivial (c : ℝ → ℝ → ℝ) (hc : Continuous (Function.uncurry c))
+    (a : ℝ) (ha : 0 < a)
+    (hz : ∀ x, c x 0 = 0)
+    (hC : ∀ x y z, |x| < 2 * a → |y| < 2 * a → |z| < 2 * a →
+      c x y + c (x + y) z = c x (y + z) + c y z) :
+    ∃ b : ℝ → ℝ, Continuous b ∧ b 0 = 0 ∧
+      ∀ x y, |x| < a → |y| < a → c x y = b (x + y) - b x - b y := by
+  -- Averaging replaces the cocycle by one differentiable in its second variable.
+  let F (x : ℝ) := (∫ z in 0..a, c x z) / a
+  let D (x y : ℝ) := c x y + F (x + y) - F x - F y
+  let J (x y : ℝ) := ((∫ z in y..(y + a), c x z) - ∫ z in 0..a, c x z) / a
+  let k (x y : ℝ) := (c x (y + a) - c x y) / a
+  have hcx (x : ℝ) : Continuous (c x) := hc.comp (continuous_const.prodMk continuous_id)
+  have hF : Continuous F :=
+    (continuous_parametric_intervalIntegral_of_continuous' hc 0 a).div_const a
+  have hJ (x y : ℝ) (hx : |x| < 2 * a) (hy : |y| < 2 * a) : D x y = J x y := by
+    have h := integral_congr (μ := MeasureTheory.volume) (a := 0) (b := a)
+      (f := fun z => c x y + c (x + y) z) (g := fun z => c x (z + y) + c y z)
+      (fun z hz' => by
+        rw [uIcc_of_le ha.le] at hz'
+        dsimp only
+        rw [add_comm z y]
+        exact hC x y z hx hy (by rw [abs_of_nonneg hz'.1]; linarith [hz'.2]))
+    have hshift : Continuous (fun z : ℝ => c x (z + y)) :=
+      (hcx x).comp (continuous_id.add continuous_const)
+    rw [integral_add ((continuous_const : Continuous (fun _ : ℝ => c x y)).intervalIntegrable 0 a)
+        ((hcx (x + y)).intervalIntegrable 0 a),
+      integral_add (hshift.intervalIntegrable 0 a)
+        ((hcx y).intervalIntegrable 0 a), integral_const, integral_comp_add_right] at h
+    simp only [zero_add, sub_zero, smul_eq_mul, add_comm a y] at h
+    dsimp [D, F, J]
+    apply (eq_div_iff (ne_of_gt ha)).2
+    field_simp
+    linarith
+  have hJderiv (x y : ℝ) : HasDerivAt (J x) (k x y) y := by
+    let L (z : ℝ) := ∫ t in 0..z, c x t
+    have hL (z : ℝ) : HasDerivAt L (c x z) z :=
+      integral_hasDerivAt_right ((hcx x).intervalIntegrable _ _)
+        (hcx x).stronglyMeasurable.stronglyMeasurableAtFilter (hcx x).continuousAt
+    have hLadd : HasDerivAt (fun z => L (z + a)) (c x (y + a)) y := by
+      simpa only [Function.comp_def, id_eq, mul_one] using! (hL (y + a)).comp y ((hasDerivAt_id y).add_const a)
+    apply (((hLadd.sub (hL y)).sub_const _).div_const a).congr_of_eventuallyEq
+    filter_upwards with z
+    have hz' := integral_add_adjacent_intervals (μ := MeasureTheory.volume)
+      ((hcx x).intervalIntegrable 0 z) ((hcx x).intervalIntegrable z (z + a))
+    dsimp [J, L]
+    congr 2
+    linarith
+  have hDer (x y : ℝ) (hx : |x| < 2 * a) (hy : |y| < 2 * a) :
+      HasDerivAt (D x) (k x y) y := by
+    apply (hJderiv x y).congr_of_eventuallyEq
+    filter_upwards [(continuous_abs.continuousAt (x := y)).eventually_lt
+      (continuousAt_const (y := 2 * a)) hy] with z hz'
+    exact hJ x z hx hz'
+  have hDC (x y z : ℝ) (hx : |x| < 2 * a) (hy : |y| < 2 * a) (hz' : |z| < 2 * a) :
+      D x y + D (x + y) z = D x (y + z) + D y z := by
+    dsimp [D]
+    rw [add_assoc x y z]
+    linarith [hC x y z hx hy hz']
+  have hk (x y : ℝ) (hx : |x| < a) (hy : |y| < a) :
+      k x y = k (x + y) 0 - k y 0 := by
+    have hx' : |x| < 2 * a := by linarith
+    have hy' : |y| < 2 * a := by linarith
+    have h0 : |(0 : ℝ)| < 2 * a := by simp; linarith
+    have hxy : |x + y| < 2 * a := (abs_add_le x y).trans_lt (by linarith)
+    have hd₁ := (hDer (x + y) 0 hxy h0).const_add (D x y)
+    have hd₂ : HasDerivAt (fun z => D x (y + z)) (k x y) 0 := by
+      simpa only [Function.comp_def, id_eq, add_zero, mul_one] using!
+        (hDer x (y + 0) hx' (by simpa using hy')).comp 0 ((hasDerivAt_id (0 : ℝ)).const_add y)
+    have hd₃ := hd₂.add (hDer y 0 hy' h0)
+    have heq : (fun z => D x y + D (x + y) z) =ᶠ[𝓝 0]
+        (fun z => D x (y + z) + D y z) := by
+      filter_upwards [(continuous_abs.continuousAt (x := (0 : ℝ))).eventually_lt
+        (continuousAt_const (y := 2 * a)) h0] with z hz'
+      exact hDC x y z hx' hy' hz'
+    linarith [hd₁.unique (hd₃.congr_of_eventuallyEq heq)]
+  have hkc : Continuous (fun x => k x 0) := by
+    apply Continuous.div_const _ a
+    exact (hc.comp (continuous_id.prodMk continuous_const)).sub
+      (hc.comp (continuous_id.prodMk continuous_const))
+  let G (x : ℝ) := ∫ t in 0..x, k t 0
+  have hGder (x : ℝ) : HasDerivAt G (k x 0) x :=
+    integral_hasDerivAt_right (hkc.intervalIntegrable _ _)
+      hkc.stronglyMeasurable.stronglyMeasurableAtFilter hkc.continuousAt
+  have hG0 : G 0 = 0 := integral_same
+  have hF0 : F 0 = 0 := by
+    have hc0 (z : ℝ) (hz' : z ∈ uIcc 0 a) : c 0 z = 0 := by
+      rw [uIcc_of_le ha.le] at hz'
+      have h0 : |(0 : ℝ)| < 2 * a := by simp; linarith
+      have hh := hC 0 0 z h0 h0 (by rw [abs_of_nonneg hz'.1]; linarith [hz'.2])
+      rw [zero_add, zero_add, hz 0, zero_add] at hh
+      linarith
+    have hzF : (∫ z in 0..a, c 0 z) = ∫ _ : ℝ in 0..a, (0 : ℝ) := integral_congr hc0
+    simp [F, hzF]
+  refine ⟨fun x => G x - F x, (continuous_iff_continuousAt.2
+    (fun x => (hGder x).continuousAt)).sub hF, by simp [hG0, hF0], ?_⟩
+  intro x y hx hy
+  let Q (z : ℝ) := D x z - (G (x + z) - G x - G z)
+  have hQ (z : ℝ) (hz' : |z| < a) : HasDerivAt Q 0 z := by
+    have hGadd : HasDerivAt (fun t => G (x + t)) (k (x + z) 0) z := by
+      simpa only [Function.comp_def, id_eq, mul_one] using! (hGder (x + z)).comp z ((hasDerivAt_id z).const_add x)
+    have hqd := (hDer x z (by linarith) (by linarith)).sub
+      ((hGadd.sub_const (G x)).sub (hGder z))
+    rw [hk x z hx hz', sub_self] at hqd
+    exact hqd
+  have hQeq : Q y = Q 0 := by
+    have hOpen : IsOpen (Ioo (-a) a) := isOpen_Ioo
+    have hzero (z : ℝ) (hz' : z ∈ Ioo (-a) a) : HasDerivAt Q 0 z :=
+      hQ z (abs_lt.mpr hz')
+    apply (convex_Ioo (-a) a).is_const_of_fderivWithin_eq_zero (𝕜 := ℝ)
+    · exact fun z hz' => (hzero z hz').differentiableAt.differentiableWithinAt
+    · intro z hz'
+      rw [(hzero z hz').hasFDerivAt.hasFDerivWithinAt.fderivWithin (hOpen.uniqueDiffOn z hz')]
+      simp
+    · exact abs_lt.mp hy
+    · exact ⟨by linarith, ha⟩
+  dsimp [Q, D] at hQeq
+  rw [hz, add_zero, hF0, hG0] at hQeq
   linarith
 
-private lemma local_coboundary_exists {ε : ℝ} (hε : 0 < ε) {F : ℝ → ℝ → ℝ}
-    (hF_zero : ∀ {t : ℝ}, |t| ≤ ε → F 0 t = 0)
-    (hF_cont : ContinuousOn (fun p : ℝ × ℝ => F p.1 p.2) (Set.Icc (-ε) ε ×ˢ Set.Icc (-ε) ε))
-    (hF_cocycle : ∀ {r' s t : ℝ}, |r'| ≤ ε / 2 → |s| ≤ ε / 2 → |t| ≤ ε / 2 →
-      F r' s + F (r' + s) t = F r' (s + t) + F s t) :
-    ∃ ψ : ℝ → ℝ, ψ 0 = 0 ∧ ContinuousAt ψ 0 ∧
-      ∀ {s t : ℝ}, |s| ≤ ε / 8 → |t| ≤ ε / 8 → ψ s + ψ t - ψ (s + t) = F s t := by
-  let a : ℝ := ε / 4
-  have ha_eq : a = ε / 4 := rfl
-  have ha_pos : 0 < a := by rw [ha_eq]; positivity
-  have ha_le : a ≤ ε := by rw [ha_eq]; linarith
-  let ψ : ℝ → ℝ := fun x => a⁻¹ * ((∫ u in (0 : ℝ)..a, F x u) - (∫ u in (0 : ℝ)..x, F u a))
-  have hψ_zero : ψ 0 = 0 := by
-    have h1 : ∫ u in (0 : ℝ)..a, F 0 u = 0 := by
-      rw [intervalIntegral.integral_congr (g := fun _ => (0 : ℝ))]
-      · simp
-      · intro u hu
-        rw [Set.uIcc_of_le ha_pos.le] at hu
-        exact hF_zero (abs_le.mpr ⟨by linarith [hu.1], by linarith [hu.2]⟩)
-    simp [ψ, h1]
-  have hψ_contOn : ContinuousOn ψ (Set.Icc (-a) a) := by
-    have hF_sub1 : ContinuousOn (fun p : ℝ × ℝ => F p.1 p.2) (Set.Icc (-a) a ×ˢ Set.Icc 0 a) :=
-      hF_cont.mono (Set.prod_mono
-        (Set.Icc_subset_Icc (by linarith) ha_le)
-        (Set.Icc_subset_Icc (by linarith) ha_le))
-    have h1 : ContinuousOn (fun x => ∫ u in (0 : ℝ)..a, F x u) (Set.Icc (-a) a) :=
-      continuousOn_param_integral ha_pos hF_sub1
-    have h2 : ContinuousOn (fun x => ∫ u in (0 : ℝ)..x, F u a) (Set.Icc (-a) a) := by
-      have hFu : ContinuousOn (fun u => F u a) (Set.Icc (-a) a) :=
-        hF_cont.comp (continuousOn_id.prodMk continuousOn_const)
-          (fun u hu => by
-            dsimp only [id_eq]
-            exact ⟨⟨by linarith [hu.1], by linarith [hu.2]⟩, ⟨by linarith, ha_le⟩⟩)
-      have hprim : ContinuousOn (fun x => ∫ u in (-a)..x, F u a) (Set.Icc (-a) a) := by
-        have h := intervalIntegral.continuousOn_primitive_interval (μ := MeasureTheory.volume)
-          (a := -a) (b := a) (by rw [Set.uIcc_of_le (by linarith)]; exact hFu.integrableOn_Icc)
-        rwa [Set.uIcc_of_le (by linarith)] at h
-      have hsub_cont : ContinuousOn (fun x => (∫ u in (-a)..x, F u a) - (∫ u in (-a)..(0 : ℝ), F u a))
-          (Set.Icc (-a) a) := hprim.sub continuousOn_const
-      refine hsub_cont.congr (fun x hx => ?_)
-      have hint1 : IntervalIntegrable (fun u => F u a) MeasureTheory.volume (-a) 0 := by
-        apply ContinuousOn.intervalIntegrable
-        rw [Set.uIcc_of_le (by linarith : -a ≤ 0)]
-        exact hFu.mono (Set.Icc_subset_Icc_right ha_pos.le)
-      have hint2 : IntervalIntegrable (fun u => F u a) MeasureTheory.volume 0 x := by
-        apply ContinuousOn.intervalIntegrable
-        exact hFu.mono (Set.uIcc_subset_Icc ⟨by linarith, ha_pos.le⟩ hx)
-      have hadj := intervalIntegral.integral_add_adjacent_intervals hint1 hint2
-      linarith
-    exact continuousOn_const.mul (h1.sub h2)
-  have hF_int_right : ∀ {x c d : ℝ}, |x| ≤ ε → |c| ≤ ε → |d| ≤ ε →
-      IntervalIntegrable (fun u => F x u) MeasureTheory.volume c d := by
-    intro x c d hx hc hd
-    apply ContinuousOn.intervalIntegrable
-    refine hF_cont.comp (continuousOn_const.prodMk continuousOn_id) (fun u hu => ?_)
-    dsimp only [id_eq]
-    refine ⟨abs_le.mp hx, ?_⟩
-    rcases Set.mem_uIcc.mp hu with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact ⟨by linarith [(abs_le.mp hc).1], by linarith [(abs_le.mp hd).2]⟩
-    · exact ⟨by linarith [(abs_le.mp hd).1], by linarith [(abs_le.mp hc).2]⟩
-  have hF_int_left : ∀ {y c d : ℝ}, |y| ≤ ε → |c| ≤ ε → |d| ≤ ε →
-      IntervalIntegrable (fun u => F u y) MeasureTheory.volume c d := by
-    intro y c d hy hc hd
-    apply ContinuousOn.intervalIntegrable
-    refine hF_cont.comp (continuousOn_id.prodMk continuousOn_const) (fun u hu => ?_)
-    dsimp only [id_eq]
-    refine ⟨?_, abs_le.mp hy⟩
-    rcases Set.mem_uIcc.mp hu with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact ⟨by linarith [(abs_le.mp hc).1], by linarith [(abs_le.mp hd).2]⟩
-    · exact ⟨by linarith [(abs_le.mp hd).1], by linarith [(abs_le.mp hc).2]⟩
-  refine ⟨ψ, hψ_zero, hψ_contOn.continuousAt (Icc_mem_nhds (by linarith) ha_pos), ?_⟩
-  intro s t hs ht
-  have hs_e : |s| ≤ ε := by linarith
-  have ht_e : |t| ≤ ε := by linarith
-  have ha_e : |a| ≤ ε := by rw [abs_of_pos ha_pos]; exact ha_le
-  have hst_e : |s + t| ≤ ε := by linarith [abs_add_le s t]
-  have hat_e : |a + t| ≤ ε := by linarith [abs_add_le a t, abs_of_pos ha_pos, ha_eq]
-  have h0_e : |(0 : ℝ)| ≤ ε := by simpa using hε.le
-  have h1 : (∫ u in (0 : ℝ)..a, F t u) - (∫ u in (0 : ℝ)..a, F (s + t) u) =
-      a * F s t - (∫ u in t..(a + t), F s u) := by
-    rw [← intervalIntegral.integral_sub (hF_int_right ht_e h0_e ha_e)
-      (hF_int_right hst_e h0_e ha_e)]
-    have hcongr : ∫ u in (0 : ℝ)..a, (F t u - F (s + t) u) =
-        ∫ u in (0 : ℝ)..a, (F s t - F s (u + t)) := by
-      apply intervalIntegral.integral_congr
-      intro u hu
-      rw [Set.uIcc_of_le ha_pos.le] at hu
-      have hu_le : |u| ≤ ε / 2 := abs_le.mpr ⟨by linarith [hu.1], by linarith [hu.2, ha_eq]⟩
-      have hc := hF_cocycle (r' := s) (s := t) (t := u) (by linarith) (by linarith) hu_le
-      rw [add_comm t u] at hc
-      linarith
-    rw [hcongr]
-    have hint_shift : IntervalIntegrable (fun u => F s (u + t)) MeasureTheory.volume 0 a := by
-      have := (hF_int_right hs_e ht_e hat_e).comp_add_right t
-      simpa [zero_add] using this
-    rw [intervalIntegral.integral_sub intervalIntegrable_const hint_shift,
-      intervalIntegral.integral_const, sub_zero, smul_eq_mul,
-      intervalIntegral.integral_comp_add_right (fun u => F s u) t, zero_add]
-  have h2 : (∫ u in (0 : ℝ)..a, F s u) - (∫ u in t..(a + t), F s u) =
-      (∫ u in (0 : ℝ)..t, F s u) - (∫ u in (0 : ℝ)..t, F s (u + a)) := by
-    have hsp1 : (∫ u in (0 : ℝ)..t, F s u) + (∫ u in t..a, F s u) =
-        ∫ u in (0 : ℝ)..a, F s u :=
-      intervalIntegral.integral_add_adjacent_intervals
-        (hF_int_right hs_e h0_e ht_e) (hF_int_right hs_e ht_e ha_e)
-    have hsp2 : (∫ u in t..a, F s u) + (∫ u in a..(a + t), F s u) =
-        ∫ u in t..(a + t), F s u :=
-      intervalIntegral.integral_add_adjacent_intervals
-        (hF_int_right hs_e ht_e ha_e) (hF_int_right hs_e ha_e hat_e)
-    have hsh : ∫ u in (0 : ℝ)..t, F s (u + a) = ∫ u in a..(t + a), F s u := by
-      rw [intervalIntegral.integral_comp_add_right (fun u => F s u) a, zero_add]
-    rw [hsh, add_comm t a]
-    linarith
-  have h3 : (∫ u in (0 : ℝ)..(s + t), F u a) - (∫ u in (0 : ℝ)..s, F u a) =
-      ∫ u in (0 : ℝ)..t, F (u + s) a := by
-    have hsp : (∫ u in (0 : ℝ)..s, F u a) + (∫ u in s..(s + t), F u a) =
-        ∫ u in (0 : ℝ)..(s + t), F u a :=
-      intervalIntegral.integral_add_adjacent_intervals
-        (hF_int_left ha_e h0_e hs_e) (hF_int_left ha_e hs_e hst_e)
-    have hsh : ∫ u in (0 : ℝ)..t, F (u + s) a = ∫ u in s..(t + s), F u a := by
-      rw [intervalIntegral.integral_comp_add_right (fun u => F u a) s, zero_add]
-    rw [hsh, add_comm t s]
-    linarith
-  have h4 : (∫ u in (0 : ℝ)..t, F s u) - (∫ u in (0 : ℝ)..t, F s (u + a)) +
-      ((∫ u in (0 : ℝ)..t, F (u + s) a) - (∫ u in (0 : ℝ)..t, F u a)) = 0 := by
-    have hint1 := hF_int_right hs_e h0_e ht_e
-    have hint2 : IntervalIntegrable (fun u => F s (u + a)) MeasureTheory.volume 0 t := by
-      have := (hF_int_right hs_e ha_e hat_e).comp_add_right a
-      simpa [zero_add, add_comm t a] using this
-    have hint3 : IntervalIntegrable (fun u => F (u + s) a) MeasureTheory.volume 0 t := by
-      have := (hF_int_left ha_e hs_e hst_e).comp_add_right s
-      simpa [zero_add, add_comm t s] using this
-    have hint4 := hF_int_left ha_e h0_e ht_e
-    rw [← intervalIntegral.integral_sub hint1 hint2,
-      ← intervalIntegral.integral_sub hint3 hint4,
-      ← intervalIntegral.integral_add (hint1.sub hint2) (hint3.sub hint4)]
-    rw [intervalIntegral.integral_congr (g := fun _ => (0 : ℝ))]
-    · simp
-    · intro u hu
-      have hu_le : |u| ≤ ε / 2 := by
-        rcases Set.mem_uIcc.mp hu with ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · exact abs_le.mpr ⟨by linarith, by linarith [(abs_le.mp ht).2]⟩
-        · exact abs_le.mpr ⟨by linarith [(abs_le.mp ht).1], by linarith⟩
-      have hc := hF_cocycle (r' := s) (s := u) (t := a)
-        (by linarith) hu_le (by rw [abs_of_pos ha_pos, ha_eq]; linarith)
-      dsimp only
-      rw [add_comm u s]
-      linarith
-  have htot : a * (ψ s + ψ t - ψ (s + t)) = a * F s t := by
-    have hψ_mul : ∀ x, a * ψ x = (∫ u in (0 : ℝ)..a, F x u) - (∫ u in (0 : ℝ)..x, F u a) :=
-      fun x => by simp [ψ, mul_inv_cancel_left₀ ha_pos.ne']
-    have hlin : a * (ψ s + ψ t - ψ (s + t)) = a * ψ s + a * ψ t - a * ψ (s + t) := by ring
-    rw [hlin, hψ_mul, hψ_mul, hψ_mul]
-    linarith
-  exact mul_left_cancel₀ ha_pos.ne' htot
+end OMA.MO466328
 
-private lemma extend_local_unitary {H : Type u} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H]
-    {b : ℝ} (hb : 0 < b) {U_loc : ℝ → H →L[ℂ] H}
-    (hunit : ∀ {t : ℝ}, |t| ≤ b → U_loc t ∈ unitary (H →L[ℂ] H))
-    (hadd : ∀ {s t : ℝ}, |s| ≤ b → |t| ≤ b → U_loc (s + t) = U_loc s * U_loc t)
-    (hzero : U_loc 0 = 1)
-    (hcont0 : ∀ ξ : H, ContinuousAt (fun t => U_loc t ξ) 0) :
-    ∃ U : ℝ → H →L[ℂ] H,
-      (∀ t : ℝ, U t ∈ unitary (H →L[ℂ] H)) ∧
-      (∀ s t : ℝ, U (s + t) = U s * U t) ∧
-      (∀ ξ : H, Continuous fun t : ℝ => U t ξ) ∧
-      (∀ {t : ℝ}, |t| < b / 2 → U t = U_loc t) := by
-  let h : ℝ := b / 2
-  have hh_eq : h = b / 2 := rfl
-  have hh_pos : 0 < h := by rw [hh_eq]; positivity
-  let U_loc_u : ℝ → unitary (H →L[ℂ] H) := fun t =>
-    if ht : |t| ≤ b then ⟨U_loc t, hunit ht⟩ else 1
-  have hU_loc_u_val : ∀ {t : ℝ}, |t| ≤ b → (U_loc_u t : H →L[ℂ] H) = U_loc t := by
-    intro t ht
-    simp [U_loc_u, ht]
-  let u_h : unitary (H →L[ℂ] H) := U_loc_u h
-  have hh_le : |h| ≤ b := by rw [abs_of_pos hh_pos, hh_eq]; linarith
-  have hU_loc_u_add : ∀ {s t : ℝ}, |s| ≤ b → |t| ≤ b → |s + t| ≤ b →
-      U_loc_u (s + t) = U_loc_u s * U_loc_u t := by
-    intro s t hs ht hst
-    apply Subtype.ext
-    change (U_loc_u (s + t) : H →L[ℂ] H) = (U_loc_u s : H →L[ℂ] H) * (U_loc_u t : H →L[ℂ] H)
-    rw [hU_loc_u_val hst, hU_loc_u_val hs, hU_loc_u_val ht]
-    exact hadd hs ht
-  have hcomm_h : ∀ {r' : ℝ}, |r'| ≤ h → Commute u_h (U_loc_u r') := by
-    intro r' hr'
-    have hr'_le : |r'| ≤ b := by rw [hh_eq] at hr'; linarith
-    have hhr : |h + r'| ≤ b := by linarith [abs_add_le h r', abs_of_pos hh_pos, hh_eq]
-    have hrh : |r' + h| ≤ b := by rwa [add_comm]
-    have h1 := hU_loc_u_add hh_le hr'_le hhr
-    have h2 := hU_loc_u_add hr'_le hh_le hrh
-    change U_loc_u h * U_loc_u r' = U_loc_u r' * U_loc_u h
-    rw [← h1, ← h2, add_comm]
-  let U_u : ℝ → unitary (H →L[ℂ] H) := fun t =>
-    u_h ^ (⌊t / h⌋) * U_loc_u (t - (⌊t / h⌋ : ℤ) * h)
-  have hU_u_add : ∀ s t : ℝ, U_u (s + t) = U_u s * U_u t := by
-    intro s t
-    set m₁ : ℤ := ⌊s / h⌋
-    set m₂ : ℤ := ⌊t / h⌋
-    set r₁ : ℝ := s - m₁ * h
-    set r₂ : ℝ := t - m₂ * h
-    have hr₁_nonneg : 0 ≤ r₁ := by
-      have := Int.floor_le (s / h)
-      have h2 := mul_le_mul_of_nonneg_right this hh_pos.le
-      rw [div_mul_cancel₀ _ hh_pos.ne'] at h2
-      linarith
-    have hr₁_lt : r₁ < h := by
-      have := Int.lt_floor_add_one (s / h)
-      have h2 := mul_lt_mul_of_pos_right this hh_pos
-      rw [div_mul_cancel₀ _ hh_pos.ne'] at h2
-      linarith
-    have hr₂_nonneg : 0 ≤ r₂ := by
-      have := Int.floor_le (t / h)
-      have h2 := mul_le_mul_of_nonneg_right this hh_pos.le
-      rw [div_mul_cancel₀ _ hh_pos.ne'] at h2
-      linarith
-    have hr₂_lt : r₂ < h := by
-      have := Int.lt_floor_add_one (t / h)
-      have h2 := mul_lt_mul_of_pos_right this hh_pos
-      rw [div_mul_cancel₀ _ hh_pos.ne'] at h2
-      linarith
-    have hr₁_abs : |r₁| ≤ h := abs_le.mpr ⟨by linarith, hr₁_lt.le⟩
-    have hr₂_abs : |r₂| ≤ h := abs_le.mpr ⟨by linarith, hr₂_lt.le⟩
-    have hr₁_le : |r₁| ≤ b := by rw [hh_eq] at hr₁_abs; linarith
-    have hr₂_le : |r₂| ≤ b := by rw [hh_eq] at hr₂_abs; linarith
-    have hcomm1 : Commute (u_h ^ m₂) (U_loc_u r₁) :=
-      (hcomm_h hr₁_abs).zpow_left m₂
-    have hRHS : U_u s * U_u t =
-        u_h ^ (m₁ + m₂) * (U_loc_u r₁ * U_loc_u r₂) := by
-      simp only [U_u, zpow_add]
-      calc (u_h ^ m₁ * U_loc_u r₁) * (u_h ^ m₂ * U_loc_u r₂)
-          = u_h ^ m₁ * (U_loc_u r₁ * u_h ^ m₂) * U_loc_u r₂ := by simp [mul_assoc]
-        _ = u_h ^ m₁ * (u_h ^ m₂ * U_loc_u r₁) * U_loc_u r₂ := by rw [hcomm1.eq]
-        _ = u_h ^ m₁ * u_h ^ m₂ * (U_loc_u r₁ * U_loc_u r₂) := by simp [mul_assoc]
-    rw [hRHS]
-    by_cases hlt : r₁ + r₂ < h
-    · have hfl : ⌊(s + t) / h⌋ = m₁ + m₂ := by
-        rw [Int.floor_eq_iff]
-        constructor
-        · rw [le_div_iff₀ hh_pos]; push_cast; linarith
-        · rw [div_lt_iff₀ hh_pos]; push_cast; linarith
-      have hrem : (s + t) - (m₁ + m₂ : ℤ) * h = r₁ + r₂ := by push_cast; linarith
-      simp only [U_u, hfl, hrem]
-      congr 1
-      exact hU_loc_u_add hr₁_le hr₂_le (abs_le.mpr ⟨by linarith, by linarith [hh_eq]⟩)
-    · push Not at hlt
-      have hfl : ⌊(s + t) / h⌋ = m₁ + m₂ + 1 := by
-        rw [Int.floor_eq_iff]
-        constructor
-        · rw [le_div_iff₀ hh_pos]; push_cast; linarith
-        · rw [div_lt_iff₀ hh_pos]; push_cast; linarith
-      have hrem : (s + t) - (m₁ + m₂ + 1 : ℤ) * h = r₁ + r₂ - h := by push_cast; linarith
-      simp only [U_u, hfl, hrem, zpow_add_one, mul_assoc]
-      congr 1
-      have hrem_le : |r₁ + r₂ - h| ≤ b := abs_le.mpr ⟨by linarith, by linarith [hh_eq]⟩
-      have hsum_le : |r₁ + r₂| ≤ b := abs_le.mpr ⟨by linarith, by linarith [hh_eq]⟩
-      have h1 := hU_loc_u_add hh_le hrem_le (by simpa [add_sub_cancel] using hsum_le)
-      have h2 := hU_loc_u_add hr₁_le hr₂_le hsum_le
-      change U_loc_u h * U_loc_u (r₁ + r₂ - h) = U_loc_u r₁ * U_loc_u r₂
-      rw [← h1, ← h2, add_sub_cancel]
-  have hU_u_zero : U_u 0 = 1 := by
-    apply Subtype.ext
-    show ((u_h ^ (⌊(0 : ℝ) / h⌋) * U_loc_u (0 - (⌊(0 : ℝ) / h⌋ : ℤ) * h) : unitary (H →L[ℂ] H)) : H →L[ℂ] H) = 1
-    simp only [zero_div, Int.floor_zero, zpow_zero, Int.cast_zero, zero_mul, sub_zero, one_mul]
-    rw [hU_loc_u_val (by simp [hb.le]), hzero]
-  have hU_u_eq_loc_nonneg : ∀ {t : ℝ}, 0 ≤ t → t < h → (U_u t : H →L[ℂ] H) = U_loc t := by
-    intro t ht0 hth
-    have hfl : ⌊t / h⌋ = 0 := by
-      rw [Int.floor_eq_iff]
-      constructor
-      · simp only [Int.cast_zero]
-        exact div_nonneg ht0 hh_pos.le
-      · simp only [Int.cast_zero, zero_add]
-        rwa [div_lt_iff₀ hh_pos, one_mul]
-    show ((u_h ^ ⌊t / h⌋ * U_loc_u (t - (⌊t / h⌋ : ℤ) * h) : unitary (H →L[ℂ] H)) : H →L[ℂ] H) = U_loc t
-    rw [hfl]
-    simp only [zpow_zero, Int.cast_zero, zero_mul, sub_zero, one_mul]
-    exact hU_loc_u_val (abs_le.mpr ⟨by linarith, by linarith [hh_eq]⟩)
-  have hU_u_eq_loc : ∀ {t : ℝ}, |t| < h → (U_u t : H →L[ℂ] H) = U_loc t := by
-    intro t ht
-    by_cases h0 : 0 ≤ t
-    · exact hU_u_eq_loc_nonneg h0 (abs_lt.mp ht).2
-    · push Not at h0
-      have hnt : 0 ≤ -t := by linarith
-      have hnt_lt : -t < h := by linarith [(abs_lt.mp ht).1]
-      have hmul_u : U_u (-t) * U_u t = 1 := by
-        rw [← hU_u_add, neg_add_cancel, hU_u_zero]
-      have hmul_loc : U_loc (-t) * U_loc t = 1 := by
-        rw [← hadd (by rw [abs_neg]; linarith [hh_eq]) (by linarith [hh_eq]),
-          neg_add_cancel, hzero]
-      have heq1 : (U_u (-t) : H →L[ℂ] H) * (U_u t : H →L[ℂ] H) = 1 :=
-        congrArg Subtype.val hmul_u
-      rw [hU_u_eq_loc_nonneg hnt hnt_lt] at heq1
-      have hu := hunit (by rw [abs_neg]; linarith [hh_eq] : |-t| ≤ b)
-      calc (U_u t : H →L[ℂ] H) = 1 * (U_u t : H →L[ℂ] H) := (one_mul _).symm
-        _ = (star (U_loc (-t)) * U_loc (-t)) * (U_u t : H →L[ℂ] H) := by rw [hu.1]
-        _ = star (U_loc (-t)) * ((U_loc (-t)) * (U_u t : H →L[ℂ] H)) := mul_assoc _ _ _
-        _ = star (U_loc (-t)) * (U_loc (-t) * U_loc t) := by rw [heq1, hmul_loc]
-        _ = (star (U_loc (-t)) * U_loc (-t)) * U_loc t := (mul_assoc _ _ _).symm
-        _ = U_loc t := by rw [hu.1, one_mul]
-  let U : ℝ → H →L[ℂ] H := fun t => (U_u t : H →L[ℂ] H)
-  have hU_add : ∀ s t, U (s + t) = U s * U t := fun s t => congrArg Subtype.val (hU_u_add s t)
-  refine ⟨U, fun t => (U_u t).2, hU_add, ?_, fun ht => hU_u_eq_loc ht⟩
-  intro ξ
-  have hcontU0 : ContinuousAt (fun t : ℝ => U t ξ) 0 := by
-    have hev : (fun t => U t ξ) =ᶠ[nhds (0 : ℝ)] (fun t => U_loc t ξ) := by
-      have hmem : {t : ℝ | |t| < h} ∈ nhds (0 : ℝ) :=
-        (isOpen_lt continuous_abs continuous_const).mem_nhds (by simpa using hh_pos)
-      filter_upwards [hmem] with t ht
-      exact congrArg (fun A : H →L[ℂ] H => A ξ) (hU_u_eq_loc ht)
-    rw [continuousAt_congr hev]
-    exact hcont0 ξ
-  rw [continuous_iff_continuousAt]
-  intro t₀
-  have heq : (fun t => U t ξ) = fun t => U t₀ (U (t - t₀) ξ) := by
-    funext t
-    have h1 := hU_add t₀ (t - t₀)
-    rw [add_sub_cancel] at h1
-    change U t ξ = (U t₀ * U (t - t₀)) ξ
-    rw [← h1]
-  rw [heq]
-  have hsub : ContinuousAt (fun t => t - t₀) t₀ := (continuous_id.sub continuous_const).continuousAt
-  have hcontU0' : ContinuousAt (fun t : ℝ => U t ξ) (t₀ - t₀) := by rwa [sub_self]
-  have hshift : ContinuousAt (fun t => U (t - t₀) ξ) t₀ :=
-    ContinuousAt.comp (g := fun t => U t ξ) (f := fun t => t - t₀) hcontU0' hsub
-  exact (U t₀).continuous.continuousAt.comp hshift
+namespace OMA.MO466328
 
-private lemma solution_aux :
-    ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-      (σ : ℝ → (H →L[ℂ] H) ≃⋆ₐ[ℂ] (H →L[ℂ] H)),
-      (∀ (s t : ℝ) (A : H →L[ℂ] H), σ (s + t) A = σ s (σ t A)) →
-      (∀ (A : H →L[ℂ] H) (ξ η : H), Continuous fun t : ℝ => inner ℂ (σ t A ξ) η) →
-      ∃ U : ℝ → H →L[ℂ] H,
-        (∀ t : ℝ, U t ∈ unitary (H →L[ℂ] H)) ∧
-        (∀ s t : ℝ, U (s + t) = U s * U t) ∧
-        (∀ ξ : H, Continuous fun t : ℝ => U t ξ) ∧
-        ∀ (t : ℝ) (A : H →L[ℂ] H), σ t A = U t * A * star (U t) := by
-  intro H _ _ _ σ hσ_add hσ_cont
-  by_cases hsub : Subsingleton H
-  · refine ⟨fun _ => 1, fun _ => one_mem (unitary (H →L[ℂ] H)), fun _ _ => (mul_one 1).symm,
-      fun _ => continuous_const, fun t A => ?_⟩
-    apply ContinuousLinearMap.ext
-    intro x
-    exact Subsingleton.elim _ _
-  · -- Non-subsingleton Hilbert space: pick a unit vector e₀
-    have hne : ∃ v : H, v ≠ 0 := by
-      by_contra hall
-      push Not at hall
-      exact hsub ⟨fun x y => by rw [hall x, hall y]⟩
-    obtain ⟨v₀, hv₀⟩ := hne
-    let e₀ : H := ((‖v₀‖ : ℂ)⁻¹) • v₀
-    have he₀ : ‖e₀‖ = 1 := by
-      simp [e₀, norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv₀)]
-    have he₀_inner : inner ℂ e₀ e₀ = (1 : ℂ) := by
-      rw [inner_self_eq_norm_sq_to_K, he₀]; simp
-    -- Basic properties of σ
-    have hσ_star : ∀ (t : ℝ) (A : H →L[ℂ] H), σ t (star A) = star (σ t A) :=
-      fun t A => (σ t).map_star' A
-    have hσ_zero : ∀ A : H →L[ℂ] H, σ 0 A = A := by
-      intro A
-      calc σ 0 A = (σ 0).symm (σ 0 (σ 0 A)) := ((σ 0).symm_apply_apply _).symm
-        _ = (σ 0).symm (σ 0 A) := by rw [← hσ_add 0 0 A, add_zero]
-        _ = A := (σ 0).symm_apply_apply A
-    -- Rank-one projection P₀ and its orbit Q t = σ t P₀
-    let P₀ : H →L[ℂ] H := rankOne e₀ e₀
-    have hP₀_star : star P₀ = P₀ := star_rankOne e₀ e₀
-    have hP₀_idem : P₀ * P₀ = P₀ := by
-      rw [show P₀ * P₀ = rankOne e₀ e₀ * rankOne e₀ e₀ from rfl,
-        rankOne_mul_rankOne, he₀_inner, one_smul]
-    let Q : ℝ → H →L[ℂ] H := fun t => σ t P₀
-    have hQ_star : ∀ t, star (Q t) = Q t := fun t => by
-      change star (σ t P₀) = σ t P₀
-      rw [← hσ_star, hP₀_star]
-    have hQ_idem : ∀ t, Q t * Q t = Q t := fun t => by
-      change σ t P₀ * σ t P₀ = σ t P₀
-      rw [← map_mul (σ t), hP₀_idem]
-    let r : ℝ → ℝ := fun t => ‖Q t e₀‖
-    have hr_sq : ∀ t, (r t) ^ 2 = (inner ℂ (Q t e₀) e₀).re := by
+noncomputable def phaseExp (x : ℝ) : ℂ := Complex.exp ((x : ℂ) * Complex.I)
+
+theorem phaseExp_add (x y : ℝ) : phaseExp (x + y) = phaseExp x * phaseExp y := by
+  simp only [phaseExp, Complex.ofReal_add, add_mul, Complex.exp_add]
+
+theorem phaseExp_zero : phaseExp 0 = 1 := by simp [phaseExp]
+
+theorem phaseExp_continuous : Continuous phaseExp :=
+  Complex.continuous_exp.comp (Complex.continuous_ofReal.mul continuous_const)
+
+theorem phaseExp_arg (z : ℂ) (hz : ‖z‖ = 1) : phaseExp z.arg = z := by
+  have hne : z ≠ 0 := by
+    intro h
+    simp [h] at hz
+  have heq : (z.arg : ℂ) * Complex.I = Complex.log z := by
+    apply Complex.ext
+    · simp [Complex.mul_re, Complex.log_re, hz]
+    · simp [Complex.mul_im, Complex.log_im]
+  rw [phaseExp, heq, Complex.exp_log hne]
+
+theorem phaseExp_inj {x y : ℝ} (hx : |x| < 2) (hy : |y| < 2)
+    (h : phaseExp x = phaseExp y) : x = y := by
+  have hi (v : ℝ) : ((v : ℂ) * Complex.I).im = v := by simp [Complex.mul_im]
+  have hx' := abs_lt.mp hx
+  have hy' := abs_lt.mp hy
+  have heq : (x : ℂ) * Complex.I = (y : ℂ) * Complex.I := by
+    apply Complex.exp_inj_of_neg_pi_lt_of_le_pi
+    · rw [hi]; linarith [Real.pi_gt_three]
+    · rw [hi]; linarith [Real.pi_gt_three]
+    · rw [hi]; linarith [Real.pi_gt_three]
+    · rw [hi]; linarith [Real.pi_gt_three]
+    · exact h
+  simpa only [hi] using congrArg Complex.im heq
+
+section CorrectPhase
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+theorem phaseExp_smul_unitary (t : ℝ) {V : H →L[ℂ] H}
+    (hV : V ∈ unitary (H →L[ℂ] H)) : phaseExp t • V ∈ unitary (H →L[ℂ] H) := by
+  have hnorm : ‖phaseExp t‖ = 1 := by simp [phaseExp, Complex.norm_exp, Complex.mul_re]
+  have hscalar : star (phaseExp t) * phaseExp t = 1 := by
+    change (starRingEnd ℂ) (phaseExp t) * phaseExp t = _
+    rw [← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq, hnorm]
+    norm_num
+  apply Unitary.mem_iff.mpr
+  constructor
+  · rw [star_smul, smul_mul_assoc, mul_smul_comm, Unitary.star_mul_self_of_mem hV,
+      smul_smul, hscalar, one_smul]
+  · rw [star_smul, smul_mul_assoc, mul_smul_comm, Unitary.mul_star_self_of_mem hV,
+      smul_smul, mul_comm (phaseExp t), hscalar, one_smul]
+
+theorem correct_phase
+    (σ : ℝ → (H →L[ℂ] H) ≃⋆ₐ[ℂ] (H →L[ℂ] H))
+    (hσ : ∀ s t A, σ (s + t) A = σ s (σ t A))
+    (e : H) (he : inner ℂ e e = 1) (r₀ : ℝ) (hr₀ : 0 < r₀)
+    (V : ℝ → H →L[ℂ] H) (hV0 : V 0 = 1)
+    (hVu : ∀ t, |t| < r₀ → V t ∈ unitary (H →L[ℂ] H))
+    (hVi : ∀ t A, V t * A = σ t A * V t)
+    (hVc : ∀ (t : ℝ) (x : H), |t| < r₀ → ContinuousAt (fun s => V s x) t) :
+    ∃ (r : ℝ) (W : ℝ → H →L[ℂ] H), 0 < r ∧ W 0 = 1 ∧
+      (∀ t, |t| < r → W t ∈ unitary (H →L[ℂ] H)) ∧
+      (∀ t A, W t * A = σ t A * W t) ∧
+      (∀ x : H, ContinuousAt (fun s => W s x) 0) ∧
+      ∀ s t, |s| < r → |t| < r → |s + t| < r → W (s + t) = W s * W t := by
+  let p (s t : ℝ) := inner ℂ (V (s + t) e) (V s (V t e))
+  have hp0 (s : ℝ) (hs : |s| < r₀) : p s 0 = 1 := by
+    simp only [p, add_zero, hV0, end_one, preserve_inner_of_unitary (hVu s hs), he]
+  have hpmul (s t : ℝ) (hst : |s + t| < r₀) :
+      V s * V t = p s t • V (s + t) := by
+    apply differ_by_phase e he _ _ (hVu _ hst) (σ (s + t))
+    · intro A
+      rw [mul_assoc, hVi t A, ← mul_assoc, hVi s (σ t A), ← hσ s t A, mul_assoc]
+    · exact hVi (s + t)
+  have hen : ‖e‖ ≠ 0 := by
+    intro hn
+    have hz : e = 0 := norm_eq_zero.mp hn
+    simp [hz] at he
+  have hpNorm (s t : ℝ) (hs : |s| < r₀) (ht : |t| < r₀) (hst : |s + t| < r₀) :
+      ‖p s t‖ = 1 := by
+    have hh := congrArg (fun A : H →L[ℂ] H => ‖A e‖) (hpmul s t hst)
+    have hn : ‖e‖ = ‖p s t‖ * ‖e‖ := by
+      simpa only [end_mul, smul_apply, norm_smul, norm_apply_unitary (hVu s hs),
+        norm_apply_unitary (hVu t ht), norm_apply_unitary (hVu _ hst)] using hh
+    exact mul_right_cancel₀ hen (by simpa only [one_mul] using hn.symm)
+  have hpC (x y z : ℝ) (hxy : |x + y| < r₀) (hyz : |y + z| < r₀)
+      (hxyz : |x + y + z| < r₀) :
+      p x y * p (x + y) z = p x (y + z) * p y z := by
+    have hxyz' : |x + (y + z)| < r₀ := by rwa [← add_assoc]
+    have hh : (p x y * p (x + y) z) • V (x + y + z) =
+        (p x (y + z) * p y z) • V (x + y + z) := calc
+      _ = (V x * V y) * V z := by
+        rw [hpmul x y hxy, smul_mul_assoc, hpmul (x + y) z hxyz, smul_smul]
+      _ = V x * (V y * V z) := mul_assoc _ _ _
+      _ = _ := by
+        rw [hpmul y z hyz, mul_smul_comm, hpmul x (y + z) hxyz', smul_smul,
+          add_assoc x y z, mul_comm (p y z)]
+    have h := congrArg (fun A : H →L[ℂ] H => inner ℂ (V (x + y + z) e) (A e)) hh
+    simpa only [smul_apply, inner_smul_right, preserve_inner_of_unitary (hVu _ hxyz), he,
+      mul_one] using h
+  have hpcont (s t : ℝ) (hs : |s| < r₀) (ht : |t| < r₀) (hst : |s + t| < r₀) :
+      ContinuousAt (Function.uncurry p) (s, t) := by
+    have h1 : ContinuousAt (fun q : ℝ × ℝ => V (q.1 + q.2) e) (s, t) :=
+      (hVc _ e hst).comp (f := fun q : ℝ × ℝ => q.1 + q.2) (x := (s, t))
+        (continuous_fst.add continuous_snd).continuousAt
+    have h2 : ContinuousAt (fun q : ℝ × ℝ => V q.1 (V q.2 e)) (s, t) := by
+      have hg : ContinuousAt (fun q : ℝ × ℝ => V q.2 e) (s, t) :=
+        (hVc t e ht).comp (f := Prod.snd) (x := (s, t)) continuous_snd.continuousAt
+      have hVg : ContinuousAt (fun q : ℝ × ℝ => V q.1 (V t e)) (s, t) :=
+        (hVc s (V t e) hs).comp (f := Prod.fst) (x := (s, t)) continuous_fst.continuousAt
+      apply unitary_apply_continuousAt (V := fun q : ℝ × ℝ => V q.1) hg hVg
+      have h : ContinuousAt (fun q : ℝ × ℝ => |q.1|) (s, t) :=
+        (continuous_abs.comp continuous_fst).continuousAt
+      filter_upwards [h.eventually_lt (continuousAt_const (y := r₀)) hs] with q hq
+      exact hVu q.1 hq
+    exact h1.inner h2
+  have hzero : |(0 : ℝ)| < r₀ := by simpa using hr₀
+  have hp00 : p 0 0 = 1 := hp0 0 hzero
+  have hpc := hpcont 0 0 hzero hzero (by simpa using hzero)
+  have hpre : ContinuousAt (fun q : ℝ × ℝ => (p q.1 q.2).re) (0, 0) :=
+    Complex.continuous_re.continuousAt.comp hpc
+  have hparg : ContinuousAt (fun q : ℝ × ℝ => (p q.1 q.2).arg) (0, 0) :=
+    (Complex.continuousAt_arg (by
+      change p 0 0 ∈ Complex.slitPlane
+      rw [hp00, Complex.mem_slitPlane_iff]
+      exact Or.inl (by norm_num))).comp hpc
+  have hnear : ∀ᶠ q : ℝ × ℝ in 𝓝 (0, 0),
+      0 < (p q.1 q.2).re ∧ |(p q.1 q.2).arg| < 1 :=
+    ((continuousAt_const (y := (0 : ℝ))).eventually_lt hpre (by
+      change 0 < (p 0 0).re
+      rw [hp00]; norm_num)).and
+      ((continuous_abs.continuousAt.comp hparg).eventually_lt
+        (continuousAt_const (y := (1 : ℝ))) (by
+          change |(p 0 0).arg| < 1
+          rw [hp00, Complex.arg_one]; norm_num))
+  obtain ⟨r₁, hr₁, hsmall⟩ := Metric.eventually_nhds_iff.mp hnear
+  have hsmall' (x y : ℝ) (hx : |x| < r₁) (hy : |y| < r₁) :
+      0 < (p x y).re ∧ |(p x y).arg| < 1 := hsmall (y := (x, y)) (by
+    simpa only [Prod.dist_eq, Real.dist_eq, sub_zero, max_lt_iff] using And.intro hx hy)
+  let a := min r₀ r₁ / 10
+  have ha : 0 < a := div_pos (lt_min hr₀ hr₁) (by norm_num)
+  have ha₀ : 10 * a ≤ r₀ := by dsimp [a]; linarith [min_le_left r₀ r₁]
+  have ha₁ : 10 * a ≤ r₁ := by dsimp [a]; linarith [min_le_right r₀ r₁]
+  -- Keep the arguments in the neighborhood where the phase has a continuous argument.
+  let d := 4 * a
+  let clip (x : ℝ) := max (-d) (min d x)
+  have hclip : Continuous clip := continuous_const.max (continuous_const.min continuous_id)
+  have hclip_bound (x : ℝ) : |clip x| ≤ d := by
+    apply abs_le.mpr
+    exact ⟨le_max_left _ _, max_le (by dsimp [d]; linarith) (min_le_left _ _)⟩
+  have hclip_eq (x : ℝ) (hx : |x| ≤ d) : clip x = x := by
+    obtain ⟨hlo, hhi⟩ := abs_le.mp hx
+    simp only [clip, min_eq_right hhi, max_eq_right hlo]
+  have hclip0 : clip 0 = 0 := hclip_eq 0 (by simp [d, ha.le])
+  let c (x y : ℝ) := (p (clip x) (clip y)).arg
+  have hcsmall (x y : ℝ) : |c x y| < 1 :=
+    (hsmall' _ _ (by linarith [hclip_bound x, show d = 4 * a from rfl])
+      (by linarith [hclip_bound y, show d = 4 * a from rfl])).2
+  have hc : Continuous (Function.uncurry c) := by
+    apply continuous_iff_continuousAt.mpr
+    rintro ⟨x, y⟩
+    have hx := hclip_bound x
+    have hy := hclip_bound y
+    have hq := hpcont (clip x) (clip y)
+      (by dsimp [d] at hx; linarith) (by dsimp [d] at hy; linarith)
+      (by dsimp [d] at hx hy; linarith [abs_add_le (clip x) (clip y)])
+    have hs : p (clip x) (clip y) ∈ Complex.slitPlane :=
+      Complex.mem_slitPlane_iff.mpr (Or.inl
+        (hsmall' _ _ (by dsimp [d] at hx; linarith) (by dsimp [d] at hy; linarith)).1)
+    have hcl : ContinuousAt (fun q : ℝ × ℝ => (clip q.1, clip q.2)) (x, y) :=
+      ((hclip.comp continuous_fst).prodMk (hclip.comp continuous_snd)).continuousAt
+    have hcp : ContinuousAt (fun q : ℝ × ℝ => p (clip q.1) (clip q.2)) (x, y) :=
+      hq.comp (f := fun q : ℝ × ℝ => (clip q.1, clip q.2)) (x := (x, y)) hcl
+    exact (Complex.continuousAt_arg hs).comp
+      (f := fun q : ℝ × ℝ => p (clip q.1) (clip q.2)) (x := (x, y)) hcp
+  have hc0 (x : ℝ) : c x 0 = 0 := by
+    have hx := hclip_bound x
+    dsimp [d] at hx
+    simp only [c, hclip0, hp0 _ (by linarith), Complex.arg_one]
+  have hcexp (x y : ℝ) (hx : |x| ≤ d) (hy : |y| ≤ d) :
+      phaseExp (c x y) = p x y := by
+    dsimp [c]
+    rw [hclip_eq x hx, hclip_eq y hy]
+    dsimp [d] at hx hy
+    exact phaseExp_arg _ (hpNorm x y (by linarith) (by linarith)
+      (by linarith [abs_add_le x y]))
+  have hcC (x y z : ℝ) (hx : |x| < 2 * a) (hy : |y| < 2 * a) (hz : |z| < 2 * a) :
+      c x y + c (x + y) z = c x (y + z) + c y z := by
+    have hxy : |x + y| ≤ 4 * a := (abs_add_le x y).trans (by linarith)
+    have hyz : |y + z| ≤ 4 * a := (abs_add_le y z).trans (by linarith)
+    have hX : |x| ≤ d := by dsimp [d]; linarith
+    have hY : |y| ≤ d := by dsimp [d]; linarith
+    have hZ : |z| ≤ d := by dsimp [d]; linarith
+    apply phaseExp_inj
+    · exact (abs_add_le _ _).trans_lt (by linarith [hcsmall x y, hcsmall (x + y) z])
+    · exact (abs_add_le _ _).trans_lt (by linarith [hcsmall x (y + z), hcsmall y z])
+    · rw [phaseExp_add, phaseExp_add, hcexp x y hX hY, hcexp (x + y) z hxy hZ,
+        hcexp x (y + z) hX hyz, hcexp y z hY hZ]
+      exact hpC x y z (by linarith) (by linarith) (by linarith [abs_add_le (x + y) z])
+  obtain ⟨b, hb, hb0, hbeq⟩ := local_cocycle_trivial c hc a ha hc0 hcC
+  let W (t : ℝ) : H →L[ℂ] H := phaseExp (b t) • V t
+  refine ⟨a, W, ha, by simp only [W, hb0, phaseExp_zero, one_smul, hV0], ?_, ?_, ?_, ?_⟩
+  · exact fun t ht => phaseExp_smul_unitary _ (hVu t (by linarith))
+  · intro t A
+    dsimp [W]
+    rw [smul_mul_assoc, mul_smul_comm, hVi]
+  · intro x
+    have hphase : ContinuousAt (fun s : ℝ => phaseExp (b s)) 0 :=
+      (phaseExp_continuous.comp hb).continuousAt
+    simpa only [W, smul_apply, Pi.smul_apply] using! hphase.smul (hVc 0 x hzero)
+  · intro s t hs ht hst
+    have hs' : |s| ≤ d := by dsimp [d]; linarith
+    have ht' : |t| ≤ d := by dsimp [d]; linarith
+    have hst' : |s + t| < r₀ := by linarith
+    dsimp [W]
+    rw [smul_mul_assoc, mul_smul_comm, smul_smul, hpmul s t hst', smul_smul,
+      ← hcexp s t hs' ht', ← phaseExp_add, ← phaseExp_add]
+    have hh : b s + b t + c s t = b (s + t) := by linarith [hbeq s t hs ht]
+    rw [hh]
+
+end CorrectPhase
+end OMA.MO466328
+
+namespace OMA.MO466328
+
+theorem extend_local {M : Type*} [Monoid M] (V : ℝ → M) (r : ℝ) (hr : 0 < r)
+    (h0 : V 0 = 1) (hadd : ∀ s t, |s| < r → |t| < r → |s + t| < r →
+      V (s + t) = V s * V t) :
+    ∃ U : ℝ → M, (∀ s t, U (s + t) = U s * U t) ∧
+      ∀ (t : ℝ) (n : ℕ), 0 < n → |t / (n : ℝ)| < r →
+        U t = V (t / (n : ℝ)) ^ n := by
+  have hsteps (x : ℝ) (n : ℕ) (hn : |(n : ℝ) * x| < r) :
+      V ((n : ℝ) * x) = V x ^ n := by
+    induction n with
+    | zero => simpa using h0
+    | succ n ih =>
+      have hn' : ((n : ℝ) + 1) * |x| < r := by
+        rwa [abs_mul, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) (n + 1)), Nat.cast_succ] at hn
+      have hn₁ : |(n : ℝ) * x| < r := by
+        rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg n)]
+        linarith [abs_nonneg x]
+      have hx : |x| < r :=
+        lt_of_le_of_lt (by nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) n) (abs_nonneg x)]) hn'
+      rw [Nat.cast_succ, add_mul, one_mul] at hn ⊢
+      rw [hadd _ _ hn₁ hx hn, ih hn₁, pow_succ]
+  have hden (b : ℝ) (hb : 0 ≤ b) :
+      ∃ n : ℕ, 0 < n ∧ b / (n : ℝ) < r := by
+    obtain ⟨n, hn⟩ := exists_nat_gt (b / r)
+    have hnp : 0 < (n : ℝ) := (div_nonneg hb hr.le).trans_lt hn
+    exact ⟨n, by exact_mod_cast hnp, (div_lt_iff₀ hnp).2 (by
+      rw [mul_comm]; exact (div_lt_iff₀ hr).1 hn)⟩
+  have hex (t : ℝ) : ∃ n : ℕ, 0 < n ∧ |t / (n : ℝ)| < r := by
+    obtain ⟨n, hn, h⟩ := hden |t| (abs_nonneg t)
+    exact ⟨n, hn, by simpa only [abs_div, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) n)] using h⟩
+  choose N hN hNsmall using hex
+  -- A common refinement makes the result independent of the subdivision.
+  have hcompare (t : ℝ) (m n : ℕ) (hm : 0 < m) (hn : 0 < n)
+      (hsm : |t / (m : ℝ)| < r) (hsn : |t / (n : ℝ)| < r) :
+      V (t / (m : ℝ)) ^ m = V (t / (n : ℝ)) ^ n := by
+    let y : ℝ := t / ((m : ℝ) * (n : ℝ))
+    have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
+    have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+    have hmy : (m : ℝ) * y = t / (n : ℝ) := by dsimp [y]; field_simp
+    have hny : (n : ℝ) * y = t / (m : ℝ) := by dsimp [y]; field_simp
+    have hmV := hsteps y m (by rwa [hmy])
+    have hnV := hsteps y n (by rwa [hny])
+    rw [hmy] at hmV
+    rw [hny] at hnV
+    rw [hmV, hnV, ← pow_mul, ← pow_mul, mul_comm m n]
+  let U (t : ℝ) := V (t / (N t : ℝ)) ^ N t
+  have hU (t : ℝ) (n : ℕ) (hn : 0 < n) (hs : |t / (n : ℝ)| < r) :
+      U t = V (t / (n : ℝ)) ^ n := hcompare t (N t) n (hN t) hn (hNsmall t) hs
+  refine ⟨U, ?_, hU⟩
+  intro x y
+  obtain ⟨n, hn, hsmall⟩ := hden (|x| + |y|) (by positivity)
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hs (t : ℝ) (ht : |t| ≤ |x| + |y|) : |t / (n : ℝ)| < r := by
+    rw [abs_div, abs_of_nonneg hn'.le]
+    exact (div_le_div_of_nonneg_right ht hn'.le).trans_lt hsmall
+  have hx := hs x (le_add_of_nonneg_right (abs_nonneg y))
+  have hy := hs y (le_add_of_nonneg_left (abs_nonneg x))
+  have hxy := hs (x + y) (abs_add_le x y)
+  have hxy' : |x / (n : ℝ) + y / (n : ℝ)| < r := by rwa [← add_div]
+  have hp := hadd _ _ hx hy hxy'
+  have hcomm : Commute (V (x / (n : ℝ))) (V (y / (n : ℝ))) := by
+    have hq := hadd (y / (n : ℝ)) (x / (n : ℝ)) hy hx (by rwa [add_comm])
+    rw [add_comm] at hq
+    exact hp.symm.trans hq
+  rw [hU _ n hn hxy, hU _ n hn hx, hU _ n hn hy, add_div, hp, hcomm.mul_pow]
+
+end OMA.MO466328
+
+open OMA.MO466328 in
+theorem OMA.solution : type_of% @OMA.S_mo_466328.main := by
+  intro H _ _ _ σ hσ hw
+  classical
+  have hzero (A : H →L[ℂ] H) : σ 0 A = A := by
+    apply (σ 0).injective
+    exact (by simpa only [zero_add] using hσ 0 0 A : σ 0 A = σ 0 (σ 0 A)).symm
+  cases subsingleton_or_nontrivial H with
+  | inl h =>
+    let := h
+    exact ⟨fun _ => 1, fun _ => (unitary _).one_mem, by simp,
+      fun _ => continuous_const, fun _ _ => Subsingleton.elim _ _⟩
+  | inr h =>
+    let := h
+    obtain ⟨v, hv⟩ := exists_ne (0 : H)
+    let e : H := ((‖v‖ : ℂ)⁻¹) • v
+    have hnv : 0 < ‖v‖ := norm_pos_iff.mpr hv
+    have hne : ‖e‖ = 1 := by
+      simp only [e, norm_smul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hnv]
+      exact inv_mul_cancel₀ hnv.ne'
+    have he : inner ℂ e e = 1 := by
+      calc
+        _ = (‖e‖ : ℂ) ^ 2 := inner_self_eq_norm_sq_to_K _
+        _ = _ := by simp [hne]
+    obtain ⟨r₀, V, hr₀, hV0, hVu, hVi, hVc⟩ := local_spatial σ hzero hw e he
+    obtain ⟨r, W, hr, hW0, hWu, hWi, hWc, hWadd⟩ :=
+      correct_phase σ hσ e he r₀ hr₀ V hV0 hVu hVi hVc
+    obtain ⟨U, hUadd, hU⟩ := extend_local W r hr hW0 hWadd
+    have hnear (t : ℝ) (ht : |t| < r) : U t = W t := by
+      simpa only [Nat.cast_one, div_one, pow_one] using
+        hU t 1 Nat.one_pos (by simpa only [Nat.cast_one, div_one] using ht)
+    have hUc0 (x : H) : ContinuousAt (fun t => U t x) 0 := by
+      apply (hWc x).congr_of_eventuallyEq
+      filter_upwards [(continuous_abs.continuousAt (x := (0 : ℝ))).eventually_lt
+        (continuousAt_const (y := r)) (by simpa using hr)] with t ht
+      rw [hnear t ht]
+    have hUc (x : H) : Continuous fun t => U t x := by
+      apply continuous_iff_continuousAt.mpr
       intro t
-      have h := inner_proj_self (hQ_star t) (hQ_idem t) e₀
-      rw [h]
-      simp [r, sq]
-    have hr_cont : Continuous r := by
-      have hre : Continuous fun t => (inner ℂ (Q t e₀) e₀).re :=
-        Complex.continuous_re.comp (hσ_cont P₀ e₀ e₀)
-      have heq : r = fun t => Real.sqrt (inner ℂ (Q t e₀) e₀).re := by
-        funext t
-        rw [← hr_sq t, Real.sqrt_sq (norm_nonneg _)]
-      rw [heq]
-      exact Real.continuous_sqrt.comp hre
-    have hr_zero : r 0 = 1 := by
-      have h1 : Q 0 e₀ = e₀ := by
-        change σ 0 P₀ e₀ = e₀
-        rw [hσ_zero, show P₀ e₀ = rankOne e₀ e₀ e₀ from rfl, rankOne_apply, he₀_inner, one_smul]
-      change ‖Q 0 e₀‖ = 1
-      rw [h1, he₀]
-    -- Step 1: Choose δ > 0 so r t > 1/2 on (-δ, δ)
-    have hδ_ex : ∃ δ > 0, ∀ t : ℝ, |t| < δ → (1 / 2 : ℝ) < r t := by
-      have hnhds : {t : ℝ | (1 / 2 : ℝ) < r t} ∈ nhds (0 : ℝ) := by
-        have hopen : IsOpen {t : ℝ | (1 / 2 : ℝ) < r t} :=
-          isOpen_lt continuous_const hr_cont
-        exact hopen.mem_nhds (by show (1 / 2 : ℝ) < r 0; rw [hr_zero]; norm_num)
-      rw [Metric.mem_nhds_iff] at hnhds
-      obtain ⟨δ, hδ, hsub⟩ := hnhds
-      exact ⟨δ, hδ, fun t ht => hsub (by simpa [Real.dist_eq] using ht)⟩
-    obtain ⟨δ, hδ_pos, hδ_r⟩ := hδ_ex
-    have hr_pos : ∀ {t : ℝ}, |t| < δ → 0 < r t := fun ht => by linarith [hδ_r _ ht]
-    -- Define W t : H →L[ℂ] H for |t| < δ (and 1 outside)
-    let W_fun : ℝ → H → H := fun t ξ => ((r t : ℂ)⁻¹) • σ t (rankOne e₀ ξ) e₀
-    have hW_inner : ∀ {t : ℝ}, |t| < δ → ∀ ξ η : H,
-        inner ℂ (W_fun t ξ) (W_fun t η) = inner ℂ ξ η := by
-      intro t ht ξ η
-      have hrt : (r t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (hr_pos ht).ne'
-      simp only [W_fun, inner_smul_left, inner_smul_right]
-      have hconj : (starRingEnd ℂ) ((r t : ℂ)⁻¹) = (r t : ℂ)⁻¹ := by
-        rw [map_inv₀, Complex.conj_ofReal]
-      rw [hconj]
-      have hmid : inner ℂ (σ t (rankOne e₀ ξ) e₀) (σ t (rankOne e₀ η) e₀) =
-          inner ℂ ξ η * (r t : ℂ) ^ 2 := by
-        have hstep1 : inner ℂ (σ t (rankOne e₀ ξ) e₀) (σ t (rankOne e₀ η) e₀) =
-            inner ℂ e₀ ((star (σ t (rankOne e₀ ξ)) * σ t (rankOne e₀ η)) e₀) := by
-          change inner ℂ (σ t (rankOne e₀ ξ) e₀) (σ t (rankOne e₀ η) e₀) =
-            inner ℂ e₀ ((star (σ t (rankOne e₀ ξ))) (σ t (rankOne e₀ η) e₀))
-          rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-        rw [hstep1, ← hσ_star, ← map_mul (σ t), star_rankOne, rankOne_mul_rankOne,
-          map_smul (σ t)]
-        change inner ℂ e₀ (inner ℂ ξ η • Q t e₀) = inner ℂ ξ η * (r t : ℂ) ^ 2
-        rw [inner_smul_right]
-        have hQ : inner ℂ e₀ (Q t e₀) = (r t : ℂ) ^ 2 := by
-          rw [← inner_conj_symm, inner_proj_self (hQ_star t) (hQ_idem t) e₀]
-          simp [r, sq]
-        rw [hQ]
-      rw [hmid]
-      field_simp [hrt]
-    have hW_norm : ∀ {t : ℝ}, |t| < δ → ∀ ξ : H, ‖W_fun t ξ‖ = ‖ξ‖ := by
-      intro t ht ξ
-      have hsq : ‖W_fun t ξ‖ ^ 2 = ‖ξ‖ ^ 2 := by
-        have h1 := congrArg Complex.re (hW_inner ht ξ ξ)
-        rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h1
-        change ((‖W_fun t ξ‖ : ℂ) ^ 2).re = ((‖ξ‖ : ℂ) ^ 2).re at h1
-        rw [← Complex.ofReal_pow, ← Complex.ofReal_pow, Complex.ofReal_re, Complex.ofReal_re] at h1
-        exact h1
-      nlinarith [norm_nonneg (W_fun t ξ), norm_nonneg ξ]
-    let W_lin : ∀ t : ℝ, |t| < δ → H →L[ℂ] H := fun t ht =>
-      LinearMap.mkContinuous
-        { toFun := W_fun t
-          map_add' := fun ξ η => by
-            change ((r t : ℂ)⁻¹) • (σ t (rankOne e₀ (ξ + η)) e₀) =
-              ((r t : ℂ)⁻¹) • (σ t (rankOne e₀ ξ) e₀) + ((r t : ℂ)⁻¹) • (σ t (rankOne e₀ η) e₀)
-            rw [rankOne_add_right, map_add]
-            change ((r t : ℂ)⁻¹) • (σ t (rankOne e₀ ξ) e₀ + σ t (rankOne e₀ η) e₀) = _
-            exact smul_add _ _ _
-          map_smul' := fun c ξ => by
-            change ((r t : ℂ)⁻¹) • (σ t (rankOne e₀ (c • ξ)) e₀) =
-              c • (((r t : ℂ)⁻¹) • (σ t (rankOne e₀ ξ) e₀))
-            rw [rankOne_smul_right, map_smul (σ t)]
-            exact smul_comm _ _ _ }
-        1 (fun ξ => by rw [one_mul]; exact (hW_norm ht ξ).le)
-    let W : ℝ → H →L[ℂ] H := fun t => if ht : |t| < δ then W_lin t ht else 1
-    have hW_apply : ∀ {t : ℝ}, |t| < δ → ∀ ξ : H, W t ξ = W_fun t ξ := by
-      intro t ht ξ
-      simp only [W, dif_pos ht, W_lin, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
-    have hW_zero : W 0 = 1 := by
-      have h0 : |(0 : ℝ)| < δ := by simpa using hδ_pos
-      apply ContinuousLinearMap.ext
-      intro ξ
-      rw [hW_apply h0]
-      change ((r 0 : ℂ)⁻¹) • σ 0 (rankOne e₀ ξ) e₀ = ξ
-      rw [hr_zero, hσ_zero, rankOne_apply, he₀_inner]
-      simp
-    have hW_unitary : ∀ {t : ℝ}, |t| < δ → W t ∈ unitary (H →L[ℂ] H) := by
-      intro t ht
-      apply unitary_of_isometry_surj
-      · intro x y
-        rw [hW_apply ht, hW_apply ht]
-        exact hW_inner ht x y
-      · intro y
-        have hrt : (r t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (hr_pos ht).ne'
-        let f : H := ((r t : ℂ)⁻¹) • Q t e₀
-        let ξ : H := (σ t).symm (rankOne f y) e₀
-        refine ⟨ξ, ?_⟩
-        rw [hW_apply ht]
-        have hr1 : rankOne e₀ ξ = (σ t).symm (rankOne f y) * P₀ := by
-          rw [mul_rankOne]
-        simp only [W_fun, hr1, map_mul, StarAlgEquiv.apply_symm_apply]
-        change ((r t : ℂ)⁻¹) • rankOne f y (Q t e₀) = y
-        rw [rankOne_apply, smul_smul]
-        have hinner : inner ℂ f (Q t e₀) = (r t : ℂ) := by
-          simp only [f, inner_smul_left, map_inv₀, Complex.conj_ofReal]
-          rw [inner_self_eq_norm_sq_to_K]
-          change (r t : ℂ)⁻¹ * (r t : ℂ) ^ 2 = (r t : ℂ)
-          field_simp [hrt]
-        rw [hinner, inv_mul_cancel₀ hrt, one_smul]
-    have hW_intertwine : ∀ {t : ℝ}, |t| < δ → ∀ A : H →L[ℂ] H, σ t A * W t = W t * A := by
-      intro t ht A
-      apply ContinuousLinearMap.ext
-      intro ξ
-      change σ t A (W t ξ) = W t (A ξ)
-      rw [hW_apply ht, hW_apply ht]
-      change σ t A (((r t : ℂ)⁻¹) • σ t (rankOne e₀ ξ) e₀) =
-        ((r t : ℂ)⁻¹) • σ t (rankOne e₀ (A ξ)) e₀
-      rw [map_smul, ← mul_rankOne, map_mul (σ t)]
-      rfl
-    have hW_impl : ∀ {t : ℝ}, |t| < δ → ∀ A : H →L[ℂ] H, σ t A = W t * A * star (W t) := by
-      intro t ht A
-      have hu := hW_unitary ht
-      calc σ t A = σ t A * 1 := (mul_one _).symm
-        _ = σ t A * (W t * star (W t)) := by rw [hu.2]
-        _ = (σ t A * W t) * star (W t) := (mul_assoc _ _ _).symm
-        _ = W t * A * star (W t) := by rw [hW_intertwine ht A]
-    -- Strong continuity of W on (-δ, δ)
-    have hW_contAt : ∀ {t₀ : ℝ}, |t₀| < δ → ∀ ξ : H, ContinuousAt (fun t => W t ξ) t₀ := by
-      intro t₀ ht₀ ξ
-      have hweak : ContinuousAt (fun t => inner ℂ (W t ξ) (W t₀ ξ)) t₀ := by
-        have hev : (fun t => inner ℂ (W t ξ) (W t₀ ξ)) =ᶠ[nhds t₀]
-            (fun t => ((r t : ℂ)⁻¹) * inner ℂ (σ t (rankOne e₀ ξ) e₀) (W t₀ ξ)) := by
-          have hmem : {t : ℝ | |t| < δ} ∈ nhds t₀ :=
-            (isOpen_lt continuous_abs continuous_const).mem_nhds ht₀
-          filter_upwards [hmem] with t ht
-          rw [hW_apply ht]
-          simp only [W_fun, inner_smul_left, map_inv₀, Complex.conj_ofReal]
-        rw [continuousAt_congr hev]
-        have hr_inv : ContinuousAt (fun t => (r t : ℂ)⁻¹) t₀ :=
-          (Complex.continuous_ofReal.comp hr_cont).continuousAt.inv₀
-            (Complex.ofReal_ne_zero.mpr (hr_pos ht₀).ne')
-        exact hr_inv.mul (hσ_cont (rankOne e₀ ξ) e₀ (W t₀ ξ)).continuousAt
-      have hsq_tend : Filter.Tendsto (fun t => ‖W t ξ - W t₀ ξ‖ ^ 2) (nhds t₀) (nhds 0) := by
-        have hev : (fun t => ‖W t ξ - W t₀ ξ‖ ^ 2) =ᶠ[nhds t₀]
-            (fun t => 2 * ‖ξ‖ ^ 2 - 2 * (inner ℂ (W t ξ) (W t₀ ξ)).re) := by
-          have hmem : {t : ℝ | |t| < δ} ∈ nhds t₀ :=
-            (isOpen_lt continuous_abs continuous_const).mem_nhds ht₀
-          filter_upwards [hmem] with t ht
-          rw [norm_sub_sq_eq, hW_apply ht, hW_apply ht₀, hW_norm ht, hW_norm ht₀]
-          ring
-        rw [Filter.tendsto_congr' hev]
-        have h0 : 2 * ‖ξ‖ ^ 2 - 2 * (inner ℂ (W t₀ ξ) (W t₀ ξ)).re = 0 := by
-          rw [hW_apply ht₀, hW_inner ht₀, inner_self_eq_norm_sq_to_K]
-          simp [sq]
-        rw [← h0]
-        exact tendsto_const_nhds.sub (tendsto_const_nhds.mul
-          (Complex.continuous_re.continuousAt.tendsto.comp hweak))
-      have hnorm_tend : Filter.Tendsto (fun t => ‖W t ξ - W t₀ ξ‖) (nhds t₀) (nhds 0) := by
-        have hsqrt := (Real.continuous_sqrt.tendsto 0).comp hsq_tend
-        rw [Real.sqrt_zero] at hsqrt
-        exact hsqrt.congr (fun t => Real.sqrt_sq (norm_nonneg _))
-      rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
-      exact hnorm_tend
-    -- Step 2: Cocycle ω(s, t) on (-δ/2, δ/2)²
-    let ω : ℝ → ℝ → ℂ := fun s t => inner ℂ (W (s + t) e₀) (W s (W t e₀))
-    have hW_cocycle : ∀ {s t : ℝ}, |s| < δ / 2 → |t| < δ / 2 →
-        W s * W t = ω s t • W (s + t) := by
-      intro s t hs ht
-      have hs' : |s| < δ := by linarith
-      have ht' : |t| < δ := by linarith
-      have hst : |s + t| < δ := by linarith [abs_add_le s t]
-      let T : H →L[ℂ] H := star (W (s + t)) * (W s * W t)
-      have hT_comm : ∀ A : H →L[ℂ] H, T * A = A * T := by
-        intro A
-        have hu := hW_unitary hst
-        calc T * A = star (W (s + t)) * (W s * (W t * A)) := by simp [T, mul_assoc]
-          _ = star (W (s + t)) * (W s * (σ t A * W t)) := by rw [← hW_intertwine ht' A]
-          _ = star (W (s + t)) * ((W s * σ t A) * W t) := by simp [mul_assoc]
-          _ = star (W (s + t)) * ((σ s (σ t A) * W s) * W t) := by rw [← hW_intertwine hs']
-          _ = star (W (s + t)) * (σ (s + t) A * (W s * W t)) := by rw [← hσ_add, mul_assoc]
-          _ = (star (W (s + t)) * (W (s + t) * A * star (W (s + t)))) * (W s * W t) := by
-                rw [hW_impl hst A]; simp [mul_assoc]
-          _ = ((star (W (s + t)) * W (s + t)) * A) * (star (W (s + t)) * (W s * W t)) := by
-                simp [mul_assoc]
-          _ = A * T := by rw [hu.1, one_mul]
-      have hT_eq : T = ω s t • 1 := by
-        have hschur := schur_comm he₀ hT_comm
-        have hω : inner ℂ e₀ (T e₀) = ω s t := by
-          change inner ℂ e₀ ((star (W (s + t))) (W s (W t e₀))) = ω s t
-          rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-        rwa [hω] at hschur
-      have hu := hW_unitary hst
-      calc W s * W t = 1 * (W s * W t) := (one_mul _).symm
-        _ = (W (s + t) * star (W (s + t))) * (W s * W t) := by rw [hu.2]
-        _ = W (s + t) * T := by simp [T, mul_assoc]
-        _ = W (s + t) * (ω s t • 1) := by rw [hT_eq]
-        _ = ω s t • W (s + t) := by simp
-    have hω_norm : ∀ {s t : ℝ}, |s| < δ / 2 → |t| < δ / 2 → ‖ω s t‖ = 1 := by
-      intro s t hs ht
-      have hs' : |s| < δ := by linarith
-      have ht' : |t| < δ := by linarith
-      have hst : |s + t| < δ := by linarith [abs_add_le s t]
-      have h1 := congrArg (fun A : H →L[ℂ] H => ‖A e₀‖) (hW_cocycle hs ht)
-      change ‖W s (W t e₀)‖ = ‖ω s t • W (s + t) e₀‖ at h1
-      rw [norm_smul, hW_apply hs', hW_norm hs', hW_apply ht', hW_norm ht',
-        hW_apply hst, hW_norm hst, he₀, mul_one] at h1
-      exact h1.symm
-    have hω_zero_left : ∀ {t : ℝ}, |t| < δ / 2 → ω 0 t = 1 := by
-      intro t ht
-      have ht' : |t| < δ := by linarith
-      change inner ℂ (W (0 + t) e₀) (W 0 (W t e₀)) = 1
-      rw [zero_add, hW_zero]
-      change inner ℂ (W t e₀) (W t e₀) = 1
-      rw [hW_apply ht', hW_inner ht', he₀_inner]
-    -- Joint continuity of ω on (-δ/2, δ/2)²
-    have hω_contAt : ∀ {s₀ t₀ : ℝ}, |s₀| < δ / 2 → |t₀| < δ / 2 →
-        ContinuousAt (fun p : ℝ × ℝ => ω p.1 p.2) (s₀, t₀) := by
-      intro s₀ t₀ hs₀ ht₀
-      have h1 : ContinuousAt (fun p : ℝ × ℝ => W (p.1 + p.2) e₀) (s₀, t₀) :=
-        ContinuousAt.comp (g := fun x => W x e₀) (f := fun p : ℝ × ℝ => p.1 + p.2)
-          (hW_contAt (t₀ := s₀ + t₀) (by linarith [abs_add_le s₀ t₀]) e₀)
-          continuous_add.continuousAt
-      have h2 : ContinuousAt (fun p : ℝ × ℝ => W p.1 (W p.2 e₀)) (s₀, t₀) := by
-        rw [ContinuousAt, Metric.tendsto_nhds]
-        intro ε hε
-        have hs₀' : |s₀| < δ := by linarith
-        have ht₀' : |t₀| < δ := by linarith
-        have hW_s : ∀ᶠ s in nhds s₀, ‖W s (W t₀ e₀) - W s₀ (W t₀ e₀)‖ < ε / 2 := by
-          have h := (Metric.tendsto_nhds.mp (hW_contAt (t₀ := s₀) hs₀' (W t₀ e₀))) (ε / 2) (by positivity)
-          simpa [dist_eq_norm] using h
-        have hW_t : ∀ᶠ t in nhds t₀, ‖W t e₀ - W t₀ e₀‖ < ε / 2 := by
-          have h := (Metric.tendsto_nhds.mp (hW_contAt (t₀ := t₀) ht₀' e₀)) (ε / 2) (by positivity)
-          simpa [dist_eq_norm] using h
-        have h_in : ∀ᶠ s in nhds s₀, |s| < δ :=
-          (isOpen_lt continuous_abs continuous_const).mem_nhds hs₀'
-        have hprod : ∀ᶠ p : ℝ × ℝ in nhds (s₀, t₀),
-            (|p.1| < δ ∧ ‖W p.1 (W t₀ e₀) - W s₀ (W t₀ e₀)‖ < ε / 2) ∧
-            ‖W p.2 e₀ - W t₀ e₀‖ < ε / 2 := by
-          rw [nhds_prod_eq]
-          exact (h_in.and hW_s).prod_mk hW_t
-        filter_upwards [hprod] with p ⟨⟨hp1, hps⟩, hpt⟩
-        rw [dist_eq_norm]
-        have htri : ‖W p.1 (W p.2 e₀) - W s₀ (W t₀ e₀)‖ ≤
-            ‖W p.1 (W p.2 e₀ - W t₀ e₀)‖ + ‖W p.1 (W t₀ e₀) - W s₀ (W t₀ e₀)‖ := by
-          have heq : W p.1 (W p.2 e₀) - W s₀ (W t₀ e₀) =
-              W p.1 (W p.2 e₀ - W t₀ e₀) + (W p.1 (W t₀ e₀) - W s₀ (W t₀ e₀)) := by
-            rw [map_sub]; abel
-          rw [heq]
-          exact norm_add_le _ _
-        have hnorm_sub : ‖W p.1 (W p.2 e₀ - W t₀ e₀)‖ = ‖W p.2 e₀ - W t₀ e₀‖ := by
-          rw [hW_apply hp1, hW_norm hp1]
-        rw [hnorm_sub] at htri
-        linarith
-      exact (continuous_inner.continuousAt).comp (h1.prodMk h2)
-    -- Choose ε ∈ (0, δ / 4) so (ω s t).re > 1/2 on [-ε, ε]²
-    have hε_ex : ∃ ε > 0, ε < δ / 4 ∧ ∀ s t : ℝ, |s| ≤ ε → |t| ≤ ε → (1 / 2 : ℝ) < (ω s t).re := by
-      have h0 : (1 / 2 : ℝ) < (ω 0 0).re := by
-        rw [hω_zero_left (by simp [hδ_pos])]; norm_num
-      have hcont0 : ContinuousAt (fun p : ℝ × ℝ => (ω p.1 p.2).re) (0, 0) :=
-        Complex.continuous_re.continuousAt.comp
-          (hω_contAt (s₀ := 0) (t₀ := 0) (by simp [hδ_pos]) (by simp [hδ_pos]))
-      have hnhds : {p : ℝ × ℝ | (1 / 2 : ℝ) < (ω p.1 p.2).re} ∈ nhds ((0 : ℝ), (0 : ℝ)) :=
-        hcont0.preimage_mem_nhds (isOpen_lt continuous_const continuous_id |>.mem_nhds h0)
-      rw [Metric.mem_nhds_iff] at hnhds
-      obtain ⟨η, hη, hsub⟩ := hnhds
-      refine ⟨min (η / 2) (δ / 8), by positivity, by linarith [min_le_right (η / 2) (δ / 8)], ?_⟩
-      intro s t hs ht
-      have hmem : (s, t) ∈ Metric.ball ((0 : ℝ), (0 : ℝ)) η := by
-        rw [Metric.mem_ball, Prod.dist_eq]
-        have hs' : dist s 0 < η := by
-          rw [Real.dist_eq, sub_zero]
-          linarith [min_le_left (η / 2) (δ / 8)]
-        have ht' : dist t 0 < η := by
-          rw [Real.dist_eq, sub_zero]
-          linarith [min_le_left (η / 2) (δ / 8)]
-        exact max_lt hs' ht'
-      exact hsub hmem
-    obtain ⟨ε, hε_pos, hε_lt, hε_re⟩ := hε_ex
-    -- Real 2-cocycle F s t = arg (ω s t)
-    let F : ℝ → ℝ → ℝ := fun s t => Complex.arg (ω s t)
-    have hF_exp : ∀ {s t : ℝ}, |s| ≤ ε → |t| ≤ ε →
-        Complex.exp ((F s t : ℂ) * Complex.I) = ω s t := fun hs ht =>
-      exp_arg_I_eq (hω_norm (by linarith) (by linarith))
-    have hF_bound : ∀ {s t : ℝ}, |s| ≤ ε → |t| ≤ ε → |F s t| < Real.pi / 3 := fun hs ht =>
-      arg_abs_lt_pi_div_three (hω_norm (by linarith) (by linarith)) (hε_re _ _ hs ht)
-    have hF_zero_left : ∀ {t : ℝ}, |t| ≤ ε → F 0 t = 0 := by
-      intro t ht
-      change Complex.arg (ω 0 t) = 0
-      rw [hω_zero_left (by linarith), Complex.arg_one]
-    have hF_contOn : ContinuousOn (fun p : ℝ × ℝ => F p.1 p.2)
-        (Set.Icc (-ε) ε ×ˢ Set.Icc (-ε) ε) := by
-      rintro ⟨s, t⟩ hp
-      have hp1 : |s| ≤ ε := abs_le.mpr hp.1
-      have hp2 : |t| ≤ ε := abs_le.mpr hp.2
-      have hre : 0 < (ω s t).re := by linarith [hε_re s t hp1 hp2]
-      have hslit : ω s t ∈ Complex.slitPlane := Or.inl hre
-      have hc : ContinuousAt (fun q : ℝ × ℝ => Complex.arg (ω q.1 q.2)) (s, t) :=
-        ContinuousAt.comp (g := Complex.arg) (f := fun q : ℝ × ℝ => ω q.1 q.2)
-          (Complex.continuousAt_arg hslit)
-          (hω_contAt (s₀ := s) (t₀ := t) (by linarith) (by linarith))
-      exact hc.continuousWithinAt
-    have hF_cocycle : ∀ {r' s t : ℝ}, |r'| ≤ ε / 2 → |s| ≤ ε / 2 → |t| ≤ ε / 2 →
-        F r' s + F (r' + s) t = F r' (s + t) + F s t := by
-      intro r' s t hr' hs ht
-      have hrs : |r' + s| ≤ ε := by linarith [abs_add_le r' s]
-      have hst : |s + t| ≤ ε := by linarith [abs_add_le s t]
-      have hrst : |r' + s + t| < δ := by linarith [abs_add_le (r' + s) t]
-      have hassoc : (W r' * W s) * W t = W r' * (W s * W t) := mul_assoc _ _ _
-      rw [hW_cocycle (by linarith) (by linarith),
-        hW_cocycle (by linarith) (by linarith),
-        smul_mul_assoc, mul_smul_comm,
-        hW_cocycle (by linarith) (by linarith),
-        hW_cocycle (by linarith) (by linarith),
-        smul_smul, smul_smul, add_assoc] at hassoc
-      have hev := congrArg (fun A : H →L[ℂ] H => A e₀) hassoc
-      change (ω r' s * ω (r' + s) t) • W (r' + (s + t)) e₀ =
-        (ω s t * ω r' (s + t)) • W (r' + (s + t)) e₀ at hev
-      rw [mul_comm (ω s t)] at hev
-      have hne0 : W (r' + (s + t)) e₀ ≠ 0 := by
-        intro h
-        have hnorm : ‖W (r' + (s + t)) e₀‖ = 1 := by
-          rw [hW_apply (by rwa [← add_assoc]), hW_norm (by rwa [← add_assoc]), he₀]
-        rw [h, norm_zero] at hnorm
-        norm_num at hnorm
-      have hω_eq : ω r' s * ω (r' + s) t = ω r' (s + t) * ω s t :=
-        smul_left_injective ℂ hne0 hev
-      rw [← hF_exp (by linarith) (by linarith), ← hF_exp hrs (by linarith),
-        ← hF_exp (by linarith) hst, ← hF_exp (by linarith) (by linarith),
-        ← Complex.exp_add, ← Complex.exp_add] at hω_eq
-      rw [Complex.exp_eq_exp_iff_exists_int] at hω_eq
-      obtain ⟨k, hk⟩ := hω_eq
-      have hreal : F r' s + F (r' + s) t = F r' (s + t) + F s t + k * (2 * Real.pi) := by
-        have him := congrArg Complex.im hk
-        simp only [Complex.add_im, Complex.mul_im, Complex.mul_re, Complex.ofReal_re,
-          Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.intCast_re, Complex.intCast_im,
-          Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, add_zero, sub_zero, mul_one] at him
-        linarith
-      have hb1 := hF_bound (by linarith) (by linarith) (s := r') (t := s)
-      have hb2 := hF_bound hrs (by linarith) (s := r' + s) (t := t)
-      have hb3 := hF_bound (by linarith) hst (s := r') (t := s + t)
-      have hb4 := hF_bound (by linarith) (by linarith) (s := s) (t := t)
-      have hdiff : |(k : ℝ) * (2 * Real.pi)| < 2 * Real.pi := by
-        have h1 : (k : ℝ) * (2 * Real.pi) = (F r' s + F (r' + s) t) - (F r' (s + t) + F s t) := by
-          linarith
-        rw [h1]
-        have h2 : |(F r' s + F (r' + s) t) - (F r' (s + t) + F s t)| ≤
-            |F r' s| + |F (r' + s) t| + |F r' (s + t)| + |F s t| := by
-          have := abs_sub (F r' s + F (r' + s) t) (F r' (s + t) + F s t)
-          linarith [abs_add_le (F r' s) (F (r' + s) t), abs_add_le (F r' (s + t)) (F s t)]
-        linarith [Real.pi_pos]
-      have hk0 : k = 0 := by
-        rw [abs_mul, abs_of_pos (by positivity : 0 < 2 * Real.pi)] at hdiff
-        have habs : |(k : ℝ)| < 1 := by nlinarith [Real.pi_pos]
-        have hki : |k| < 1 := by exact_mod_cast habs
-        rw [abs_lt] at hki
-        omega
-      rw [hk0] at hreal
-      simpa using hreal
-    -- Step 3: Obtain continuous local coboundary ψ on [-ε/8, ε/8]
-    obtain ⟨ψ, hψ_zero, hψ_cont0, hψ_cobound⟩ :=
-      local_coboundary_exists hε_pos hF_zero_left hF_contOn hF_cocycle
-    -- Step 4: Local unitary homomorphism U_loc on [-ε/8, ε/8]
-    let U_loc : ℝ → H →L[ℂ] H := fun t => Complex.exp (-(ψ t : ℂ) * Complex.I) • W t
-    have hU_loc_unitary : ∀ {t : ℝ}, |t| < δ → U_loc t ∈ unitary (H →L[ℂ] H) := by
-      intro t ht
-      have hu := hW_unitary ht
-      have hphase : star (Complex.exp (-(ψ t : ℂ) * Complex.I)) *
-          Complex.exp (-(ψ t : ℂ) * Complex.I) = 1 := by
-        rw [Complex.star_def, ← Complex.exp_conj]
-        simp [← Complex.exp_add]
-      constructor
-      · simp only [U_loc, star_smul, smul_mul_smul_comm, hphase, one_smul, hu.1]
-      · simp only [U_loc, star_smul, smul_mul_smul_comm]
-        rw [mul_comm, hphase, one_smul, hu.2]
-    have hU_loc_add : ∀ {s t : ℝ}, |s| ≤ ε / 8 → |t| ≤ ε / 8 →
-        U_loc (s + t) = U_loc s * U_loc t := by
-      intro s t hs ht
-      simp only [U_loc, smul_mul_smul_comm]
-      rw [hW_cocycle (by linarith) (by linarith), smul_smul,
-        ← hF_exp (by linarith) (by linarith), ← Complex.exp_add, ← Complex.exp_add]
-      congr 2
-      have hcb := hψ_cobound hs ht
-      have hcbC : (ψ s : ℂ) + (ψ t : ℂ) - (ψ (s + t) : ℂ) = (F s t : ℂ) := by exact_mod_cast hcb
-      linear_combination hcbC * Complex.I
-    have hU_loc_zero : U_loc 0 = 1 := by
-      simp [U_loc, hψ_zero, hW_zero]
-    have hU_loc_impl : ∀ {t : ℝ}, |t| < δ → ∀ A : H →L[ℂ] H,
-        σ t A = U_loc t * A * star (U_loc t) := by
-      intro t ht A
-      have hphase : star (Complex.exp (-(ψ t : ℂ) * Complex.I)) *
-          Complex.exp (-(ψ t : ℂ) * Complex.I) = 1 := by
-        rw [Complex.star_def, ← Complex.exp_conj]
-        simp [← Complex.exp_add]
-      simp only [U_loc, star_smul, smul_mul_assoc, mul_smul_comm, smul_smul, hphase, one_smul]
-      exact hW_impl ht A
-    -- Step 5: Global extension U : ℝ → H →L[ℂ] H via extend_local_unitary
-    have hU_loc_cont0 : ∀ ξ : H, ContinuousAt (fun t => U_loc t ξ) 0 := by
-      intro ξ
-      have hphase : ContinuousAt (fun t => Complex.exp (-(ψ t : ℂ) * Complex.I)) 0 :=
-        Complex.continuous_exp.continuousAt.comp
-          (((Complex.continuous_ofReal.continuousAt.comp hψ_cont0).neg).mul continuousAt_const)
-      exact hphase.smul (hW_contAt (by simpa using hδ_pos) ξ)
-    obtain ⟨U, hU_unitary, hU_add, hU_cont, hU_eq_loc⟩ :=
-      extend_local_unitary (b := ε / 8) (U_loc := U_loc) (by positivity)
-        (fun ht => hU_loc_unitary (by linarith)) hU_loc_add hU_loc_zero hU_loc_cont0
-    have hU_zero : U 0 = 1 := by
-      rw [hU_eq_loc (by simp; positivity), hU_loc_zero]
-    have hU_impl : ∀ (t : ℝ) (A : H →L[ℂ] H), σ t A = U t * A * star (U t) := by
-      let S : AddSubgroup ℝ :=
-        { carrier := {t : ℝ | ∀ A : H →L[ℂ] H, σ t A = U t * A * star (U t)}
-          zero_mem' := fun A => by simp [hσ_zero, hU_zero]
-          add_mem' := fun {s t} hs ht A => by
-            rw [hσ_add, ht, hs, hU_add, star_mul]
-            simp [mul_assoc]
-          neg_mem' := fun {t} ht A => by
-            have hinv1 : U (-t) * U t = 1 := by rw [← hU_add, neg_add_cancel, hU_zero]
-            have hinv2 : star (U t) * star (U (-t)) = 1 := by
-              rw [← star_mul, hinv1, star_one]
-            calc σ (-t) A = 1 * σ (-t) A * 1 := by simp
-              _ = (U (-t) * U t) * σ (-t) A * (star (U t) * star (U (-t))) := by rw [hinv1, hinv2]
-              _ = U (-t) * (U t * σ (-t) A * star (U t)) * star (U (-t)) := by simp [mul_assoc]
-              _ = U (-t) * σ t (σ (-t) A) * star (U (-t)) := by rw [← ht]
-              _ = U (-t) * A * star (U (-t)) := by rw [← hσ_add, add_neg_cancel, hσ_zero] }
-      intro t
-      have hh_pos : 0 < ε / 8 / 2 := by positivity
-      obtain ⟨n, hn⟩ := exists_nat_gt (|t| / (ε / 8 / 2))
-      have hn_pos : (0 : ℝ) < n := by
-        have : 0 ≤ |t| / (ε / 8 / 2) := by positivity
-        linarith
-      have hdiv : |t / n| < ε / 8 / 2 := by
-        rw [abs_div, abs_of_pos hn_pos, div_lt_iff₀ hn_pos]
-        rwa [div_lt_iff₀ hh_pos, mul_comm] at hn
-      have hmem_div : t / n ∈ S := by
-        intro A
-        rw [hU_eq_loc hdiv]
-        exact hU_loc_impl (by linarith) A
-      have hmem_t : t ∈ S := by
-        have hnsmul := S.nsmul_mem hmem_div n
-        have heq : n • (t / n) = t := by
-          rw [nsmul_eq_mul, mul_div_cancel₀ _ hn_pos.ne']
-        rwa [heq] at hnsmul
-      exact hmem_t
-    exact ⟨U, hU_unitary, hU_add, hU_cont, hU_impl⟩
-
-end Aux
-
-end OMA.S_mo_466328
-
-theorem OMA.solution : type_of% @OMA.S_mo_466328.main := OMA.S_mo_466328.solution_aux
+      have ht : ContinuousAt (fun s : ℝ => s - t) t := continuousAt_id.sub continuousAt_const
+      have hc : ContinuousAt (fun u => U u x) (t - t) := by simpa only [sub_self] using hUc0 x
+      have hcomp : ContinuousAt (fun s : ℝ => U t (U (s - t) x)) t :=
+        (U t).continuous.continuousAt.comp
+          (hc.comp (f := fun s : ℝ => s - t) (x := t) ht)
+      have heq : (fun s => U t (U (s - t) x)) = fun s => U s x := by
+        funext s
+        rw [← end_mul, ← hUadd, show t + (s - t) = s by ring]
+      exact heq ▸ hcomp
+    have hpow (t : ℝ) (n : ℕ) (A : H →L[ℂ] H) :
+        W t ^ n * A = σ ((n : ℝ) * t) A * W t ^ n := by
+      induction n generalizing A with
+      | zero => simp [hzero]
+      | succ n ih =>
+        rw [pow_succ, mul_assoc, hWi, ← mul_assoc, ih, ← hσ, mul_assoc,
+          Nat.cast_succ, add_mul, one_mul]
+    have hu' (t : ℝ) : ∃ (n : ℕ), 0 < n ∧ |t / (n : ℝ)| < r := by
+      obtain ⟨n, hn⟩ := exists_nat_gt (|t| / r)
+      have hp : 0 < (n : ℝ) := (div_nonneg (abs_nonneg _) hr.le).trans_lt hn
+      refine ⟨n, by exact_mod_cast hp, ?_⟩
+      rw [abs_div, abs_of_pos hp]
+      exact (div_lt_iff₀ hp).2 (by rw [mul_comm]; exact (div_lt_iff₀ hr).1 hn)
+    refine ⟨U, ?_, hUadd, hUc, ?_⟩
+    · intro t
+      obtain ⟨n, hn, hs⟩ := hu' t
+      rw [hU t n hn hs]
+      exact (unitary _).pow_mem (hWu _ hs) n
+    · intro t A
+      obtain ⟨n, hn, hs⟩ := hu' t
+      rw [hU t n hn hs, hpow]
+      have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+      rw [show (n : ℝ) * (t / (n : ℝ)) = t by field_simp,
+        mul_assoc, Unitary.mul_star_self_of_mem ((unitary _).pow_mem (hWu _ hs) n), mul_one]

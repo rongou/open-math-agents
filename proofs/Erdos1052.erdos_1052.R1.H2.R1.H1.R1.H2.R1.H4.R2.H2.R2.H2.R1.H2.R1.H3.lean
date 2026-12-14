@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H2_R2_H2_R1_H2_R1
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R2.H2.R2.H2.R1.H2.R1.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R2.H2.R2.H2.R1.H2.R1
--- Credit: @defvs
 -- The class e = v41(n) = 2^16 mod 2^17 is impossible, so any A works.
 -- p = 132287621890049 = 1009274459 * 2^17 + 1 is prime and divides 1 + 41^(2^16), hence 1 + 41^e,
 -- so p is a simple prime of n. But 5 divides p + 1, while 5 divides 2^a + 1 (a = 2 mod 4),
@@ -12,12 +11,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts kernel_balance_one five_dv
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1 (simple_of_unique_repeated)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H2_R2_H2_R1 (prime_of_cert)
 
-set_option maxRecDepth 25000 in
-theorem gfn41_prime_3409711 : Nat.Prime 3409711 := by
-  apply prime_of_cert 3409711 3 [2, 3, 5, 113657] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+theorem gfn41_prime_3409711 : Nat.Prime 3409711 := by norm_num
 
 set_option maxRecDepth 25000 in
 theorem gfn41_prime_504637229 : Nat.Prime 504637229 := by

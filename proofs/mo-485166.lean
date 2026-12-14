@@ -113,7 +113,7 @@ theorem endpointClassError_le_character_sum (x : ℝ) {q c : ℕ} (hq : 0<q)
 noncomputable def characterMeanError (x : ℝ) (q : ℕ) : ℝ :=
   (∑ χ : DirichletCharacter ℂ q, ‖primeCharacterError x χ‖)/(q.totient:ℝ)
 
-theorem vonMangoldt_noncoprime_sum_le (X : ℕ) {q : ℕ} (hq : 0<q) :
+theorem zz10 (X : ℕ) {q : ℕ} (hq : 0<q) :
     (∑ n∈(Finset.Ioc 0 X).filter (fun n => ¬Nat.Coprime n q),
       ArithmeticFunction.vonMangoldt n)≤(Nat.log 2 X:ℝ)*Real.log q := by
   classical
@@ -159,7 +159,7 @@ theorem primitiveCharacter_eq_one_iff {q : ℕ} (hq : 0<q) (χ : DirichletCharac
   · rintro rfl
     exact DirichletCharacter.primitiveCharacter_one
 
-theorem primeCharacterPrefix_primitive_difference (x : ℝ) {q : ℕ} (hq : 0<q)
+theorem zz12 (x : ℝ) {q : ℕ} (hq : 0<q)
     (χ : DirichletCharacter ℂ q) :
     ‖primeCharacterPrefix x χ-primeCharacterPrefix x χ.primitiveCharacter‖≤
       (Nat.log 2 ⌊x⌋₊:ℝ)*Real.log q := by
@@ -185,9 +185,9 @@ theorem primeCharacterPrefix_primitive_difference (x : ℝ) {q : ℕ} (hq : 0<q)
           abs_of_nonneg ArithmeticFunction.vonMangoldt_nonneg]
         exact mul_le_of_le_one_left ArithmeticFunction.vonMangoldt_nonneg
           (χ.primitiveCharacter.norm_le_one _)
-    _ ≤ _ := vonMangoldt_noncoprime_sum_le _ hq
+    _ ≤ _ := zz10 _ hq
 
-theorem primeCharacterError_primitive_difference (x : ℝ) {q : ℕ} (hq : 0<q)
+theorem zz18 (x : ℝ) {q : ℕ} (hq : 0<q)
     (χ : DirichletCharacter ℂ q) :
     ‖primeCharacterError x χ-primeCharacterError x χ.primitiveCharacter‖≤
       (Nat.log 2 ⌊x⌋₊:ℝ)*Real.log q := by
@@ -196,7 +196,7 @@ theorem primeCharacterError_primitive_difference (x : ℝ) {q : ℕ} (hq : 0<q)
     simp only [primeCharacterError,primitiveCharacter_eq_one_iff hq χ]
     ring
   rw [he]
-  exact primeCharacterPrefix_primitive_difference x hq χ
+  exact zz12 x hq χ
 
 theorem primeCharacterError_le_primitive (x : ℝ) {q : ℕ} (hq : 0<q)
     (χ : DirichletCharacter ℂ q) :
@@ -205,9 +205,9 @@ theorem primeCharacterError_le_primitive (x : ℝ) {q : ℕ} (hq : 0<q)
   have hn := norm_add_le (primeCharacterError x χ.primitiveCharacter)
     (primeCharacterError x χ-primeCharacterError x χ.primitiveCharacter)
   rw [add_sub_cancel] at hn
-  exact hn.trans (add_le_add_right (primeCharacterError_primitive_difference x hq χ) _)
+  exact hn.trans (add_le_add_right (zz18 x hq χ) _)
 
-theorem characterMeanError_le_primitive_average (x : ℝ) {q : ℕ} (hq : 0<q) :
+theorem zz1a (x : ℝ) {q : ℕ} (hq : 0<q) :
     characterMeanError x q≤
       (∑ χ : DirichletCharacter ℂ q,‖primeCharacterError x χ.primitiveCharacter‖)/(q.totient:ℝ)+
       (Nat.log 2 ⌊x⌋₊:ℝ)*Real.log q := by
@@ -267,29 +267,6 @@ theorem bvExp_add (x y : ℝ) : bvExp (x+y)=bvExp x*bvExp y := by
   push_cast
   ring
 
-theorem conj_bvExp (x : ℝ) : conj (bvExp x)=bvExp (-x) := by
-  unfold bvExp
-  rw [←Complex.exp_conj]
-  congr 1
-  simp only [map_mul, Complex.conj_I, Complex.conj_ofReal]
-  push_cast
-  ring
-
-theorem bvExp_sub_one_lower {x : ℝ} (hx : |x|≤1/2) :
-    4*|x|≤‖bvExp x-1‖ := by
-  rw [bvExp,Complex.norm_exp_I_mul_ofReal_sub_one]
-  have hs : |Real.pi*x|≤Real.pi/2 := by
-    rw [abs_mul,abs_of_pos Real.pi_pos]
-    nlinarith [Real.pi_pos]
-  have h := Real.mul_abs_le_abs_sin hs
-  rw [abs_mul,abs_of_pos Real.pi_pos] at h
-  have hpi : Real.pi≠0 := ne_of_gt Real.pi_pos
-  have he : 2/Real.pi*(Real.pi*|x|)=2*|x| := by field_simp
-  rw [he] at h
-  have hid : 2*Real.pi*x/2=Real.pi*x := by ring
-  rw [hid,Real.norm_eq_abs,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<2)]
-  linarith
-
 @[simp] theorem bvExp_int (m : ℤ) : bvExp m=1 := by
   unfold bvExp
   have he : Complex.I * ((2*Real.pi*(m:ℝ):ℝ):ℂ)=(m:ℂ)*(2*Real.pi*Complex.I) := by
@@ -297,28 +274,7 @@ theorem bvExp_sub_one_lower {x : ℝ} (hx : |x|≤1/2) :
     ring
   rw [he,Complex.exp_int_mul,Complex.exp_two_pi_mul_I,one_zpow]
 
-theorem bvExp_sub_int (x : ℝ) (m : ℤ) : bvExp (x-m)=bvExp x := by
-  rw [sub_eq_add_neg,bvExp_add]
-  have h : bvExp (-(m:ℝ))=1 := by simpa using bvExp_int (-m)
-  rw [h,mul_one]
-
 noncomputable def bvCentered (x : ℝ) : ℝ := x-(⌊x+1/2⌋:ℤ)
-
-theorem abs_bvCentered_le (x : ℝ) : |bvCentered x|≤1/2 := by
-  have hl := Int.floor_le (x+1/2)
-  have hu := Int.lt_floor_add_one (x+1/2)
-  dsimp [bvCentered]
-  exact abs_le.mpr ⟨by linarith,by linarith⟩
-
-theorem centered_difference_separated {ι : Type*} (s : Finset ι) (θ : ι→ℝ) {D : ℕ}
-    (hsep : ∀ i∈s,∀ j∈s,i≠j→∀ m:ℤ,1/(D:ℝ)≤|θ i-θ j-m|)
-    (a : ℝ) {i j : ι} (hi : i∈s) (hj : j∈s) (hij : i≠j) :
-    1/(D:ℝ)≤|bvCentered (θ i-a)-bvCentered (θ j-a)| := by
-  have h := hsep i hi j hj hij (⌊θ i-a+1/2⌋-⌊θ j-a+1/2⌋)
-  dsimp [bvCentered]
-  convert h using 2
-  push_cast
-  ring
 
 theorem rat_abs_lower (r : ℚ) (hr : r≠0) : 1/(r.den:ℝ)≤|(r:ℝ)| := by
   have hn : r.num≠0 := fun h => hr (Rat.zero_of_num_zero h)
@@ -391,7 +347,7 @@ def SiegelWalfisz : Prop :=
       ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →
         ‖primeCharacterError x χ‖ ≤ M*x*(Real.log x)^(-A)
 
-theorem eventually_log_rpow_le_rpow (a : ℝ) {s : ℝ} (hs : 0 < s) :
+theorem zz0f (a : ℝ) {s : ℝ} (hs : 0 < s) :
     ∀ᶠ x : ℝ in atTop, (Real.log x)^a ≤ x^s := by
   filter_upwards [(isLittleO_log_rpow_rpow_atTop a hs).bound (by norm_num : (0:ℝ)<1),
     eventually_ge_atTop (1:ℝ)] with x h hx
@@ -439,14 +395,14 @@ noncomputable def primeLogDerivativeRegular {q : ℕ} [NeZero q]
     (χ : DirichletCharacter ℂ q) (s : ℂ) : ℂ :=
   -deriv (poleRemovedL χ) s / poleRemovedL χ s
 
-theorem poleRemovedL_differentiable {q : ℕ} [NeZero q]
+theorem zz0o {q : ℕ} [NeZero q]
     (χ : DirichletCharacter ℂ q) : Differentiable ℂ (poleRemovedL χ) := by
   unfold poleRemovedL
   split_ifs with hχ
   · exact DirichletCharacter.differentiable_LFunctionTrivChar₁ q
   · exact DirichletCharacter.differentiable_LFunction hχ
 
-theorem poleRemovedL_ne_zero {q : ℕ} [NeZero q]
+theorem zz1n {q : ℕ} [NeZero q]
     (χ : DirichletCharacter ℂ q) {s : ℂ} (hs : 1 ≤ s.re) :
     poleRemovedL χ s ≠ 0 := by
   unfold poleRemovedL
@@ -458,10 +414,10 @@ theorem poleRemovedL_ne_zero {q : ℕ} [NeZero q]
       exact DirichletCharacter.LFunction_ne_zero_of_one_le_re 1 (.inr hs1) hs
   · exact DirichletCharacter.LFunction_ne_zero_of_one_le_re χ (.inl hχ) hs
 
-theorem primeLogDerivativeRegular_analyticAt {q : ℕ} [NeZero q]
+theorem zz1q {q : ℕ} [NeZero q]
     (χ : DirichletCharacter ℂ q) {s : ℂ} (hs : poleRemovedL χ s ≠ 0) :
     AnalyticAt ℂ (primeLogDerivativeRegular χ) s := by
-  have h := (poleRemovedL_differentiable χ).analyticAt s
+  have h := (zz0o χ).analyticAt s
   exact h.deriv.neg.div h hs
 
 theorem primeLogDerivativeRegular_eq {q : ℕ} [NeZero q]
@@ -529,7 +485,7 @@ open Complex Filter Topology Set MeasureTheory Asymptotics
 noncomputable def discrepancyTail (A : ℝ → ℂ) (u : ℝ) (s : ℂ) : ℂ :=
   ∫ t in Ioi u, A t * (t:ℂ)^(-(s+1))
 
-lemma discrepancyTail_integrable {A : ℝ → ℂ} {u D : ℝ} (hu : 0 < u) (hD : 0 ≤ D)
+lemma zz0p {A : ℝ → ℂ} {u D : ℝ} (hu : 0 < u) (hD : 0 ≤ D)
     (hA : Measurable A) (hbound : ∀ t, u < t → ‖A t‖ ≤ D) {s : ℂ} (hs : 0 < s.re) :
     IntegrableOn (fun t => A t * (t:ℂ)^(-(s+1))) (Ioi u) := by
   have hp : (-(s+1)).re < -1 := by simp only [neg_re,add_re,one_re]; linarith
@@ -652,7 +608,7 @@ lemma char_sum_Icc_norm_le {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
 noncomputable def seriesDiscrepancy (f : ℕ → ℂ) (c : ℂ) (t : ℝ) : ℂ :=
   (∑ n ∈ Icc 1 ⌊t⌋₊, f n) - c*t
 
-lemma measurable_seriesDiscrepancy (f : ℕ → ℂ) (c : ℂ) :
+lemma zz04 (f : ℕ → ℂ) (c : ℂ) :
     Measurable (seriesDiscrepancy f c) := by
   exact ((measurable_of_countable (fun N : ℕ => ∑ n ∈ Icc 1 N, f n)).comp
     Nat.measurable_floor).sub (measurable_const.mul Complex.continuous_ofReal.measurable)
@@ -660,13 +616,13 @@ lemma measurable_seriesDiscrepancy (f : ℕ → ℂ) (c : ℂ) :
 noncomputable def regularSeries (f : ℕ → ℂ) (c : ℂ) (s : ℂ) : ℂ :=
   c+s*discrepancyTail (seriesDiscrepancy f c) 1 s
 
-lemma regularSeries_differentiableAt {f : ℕ → ℂ} {c : ℂ} {D : ℝ} (hD : 0 ≤ D)
+lemma zz0h {f : ℕ → ℂ} {c : ℂ} {D : ℝ} (hD : 0 ≤ D)
     (hb : ∀ t, 1 < t → ‖seriesDiscrepancy f c t‖ ≤ D) {s : ℂ} (hs : 0 < s.re) :
     DifferentiableAt ℂ (regularSeries f c) s := by
   exact (differentiableAt_const c).add (differentiableAt_id.mul
-    (discrepancyTail_differentiableAt zero_lt_one hD (measurable_seriesDiscrepancy f c) hb hs))
+    (discrepancyTail_differentiableAt zero_lt_one hD (zz04 f c) hb hs))
 
-lemma regularSeries_eq_LSeries_sub {f : ℕ → ℂ} {c : ℂ} {D : ℝ}
+lemma zz0l {f : ℕ → ℂ} {c : ℂ} {D : ℝ}
     (hf : ∀ n, ‖f n‖ ≤ 1) (hD : 0 ≤ D)
     (hb : ∀ t, 1 < t → ‖seriesDiscrepancy f c t‖ ≤ D) {s : ℂ} (hs : 1 < s.re) :
     regularSeries f c s = LSeries f s - c/(s-1) := by
@@ -678,7 +634,7 @@ lemma regularSeries_eq_LSeries_sub {f : ℕ → ℂ} {c : ℂ} {D : ℝ}
       _ ≤ ∑ _k ∈ Icc 1 n, (1:ℝ) := sum_le_sum (fun n _ => hf n)
       _ ≤ |(n:ℝ)| := by simp
   rw [LSeries_eq_mul_integral' f zero_le_one hs hO]
-  have hiA := discrepancyTail_integrable zero_lt_one hD (measurable_seriesDiscrepancy f c) hb
+  have hiA := zz0p zero_lt_one hD (zz04 f c) hb
     (zero_lt_one.trans hs)
   have hi := integrableOn_Ioi_cpow_of_lt (by simpa using neg_lt_neg hs : (-s).re < -1) zero_lt_one
   have he (t : ℝ) (ht : 1 < t) :
@@ -771,7 +727,7 @@ lemma regularSeries_cutoff {f : ℕ → ℂ} {c : ℂ} {D : ℝ} (hf : f 0 = 0)
       c*∫ t in (1:ℝ)..N, (t:ℂ)^(-s) := by
   have hNR : (1:ℝ) ≤ N := by exact_mod_cast hN
   have hn0 : (N:ℂ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hN).ne'
-  have hi := discrepancyTail_integrable zero_lt_one hD (measurable_seriesDiscrepancy f c) hb hs
+  have hi := zz0p zero_lt_one hD (zz04 f c) hb hs
   have htail := intervalIntegral.integral_Ioi_sub_Ioi hi hNR
   have hp : ∀ t ∈ Set.Icc (1:ℝ) (N:ℝ),
       (t:ℂ)*(t:ℂ)^(-(s+1)) = (t:ℂ)^(-s) := by
@@ -863,7 +819,7 @@ lemma regularSeries_norm_cutoff {f : ℕ → ℂ} {c : ℂ} {D ε : ℝ}
   have hNP := zero_lt_one.trans_le hNR
   have hs0 : 0 < s.re := by linarith
   have hhalf : 1/2 ≤ s.re := by linarith
-  have htail := discrepancyTail_norm_le hNP hD (measurable_seriesDiscrepancy f c)
+  have htail := discrepancyTail_norm_le hNP hD (zz04 f c)
     (fun t ht => hb t (hNR.trans ht.le)) hs0
   have hboundary : ‖seriesDiscrepancy f c N * (N:ℂ)^(-s)‖ ≤ D*(N:ℝ)^(-s.re) := by
     rw [norm_mul, ←Complex.ofReal_natCast N, Complex.norm_cpow_eq_rpow_re_of_pos hNP,Complex.neg_re]
@@ -915,7 +871,7 @@ lemma regularSeries_norm_cutoff {f : ℕ → ℂ} {c : ℂ} {D ε : ℝ}
         linarith [div_le_div_of_nonneg_right hp hε.le]
     _ = _ := by ring
 
-lemma regularSeries_norm_small_power {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1/2) :
+lemma zz0b {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1/2) :
     ∃ K : ℝ, 0 < K ∧ ∀ (f : ℕ → ℂ) (c : ℂ) (D : ℝ),
       f 0 = 0 → (∀ n, ‖f n‖ ≤ 1) → ‖c‖ ≤ 1 → 0 ≤ D →
       (∀ t, 1 ≤ t → ‖seriesDiscrepancy f c t‖ ≤ D) →
@@ -947,32 +903,32 @@ lemma regularSeries_norm_small_power {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1/
 
 def positiveCoefficients (f : ℕ → ℂ) (n : ℕ) : ℂ := if n = 0 then 0 else f n
 
-lemma positiveCoefficients_zero (f : ℕ → ℂ) : positiveCoefficients f 0 = 0 := by simp [positiveCoefficients]
+lemma zz0c (f : ℕ → ℂ) : positiveCoefficients f 0 = 0 := by simp [positiveCoefficients]
 
-lemma positiveCoefficients_norm_le {f : ℕ → ℂ} (hf : ∀ n, ‖f n‖ ≤ 1) (n : ℕ) :
+lemma zz00 {f : ℕ → ℂ} (hf : ∀ n, ‖f n‖ ≤ 1) (n : ℕ) :
     ‖positiveCoefficients f n‖ ≤ 1 := by
   by_cases hn : n=0 <;> simp [positiveCoefficients,hn,hf]
 
-lemma sum_positiveCoefficients (f : ℕ → ℂ) (N : ℕ) :
+lemma zz0w (f : ℕ → ℂ) (N : ℕ) :
     ∑ n ∈ Icc 1 N, positiveCoefficients f n = ∑ n ∈ Icc 1 N, f n := by
   apply sum_congr rfl
   intro n hn
   simp [positiveCoefficients,show n ≠ 0 from Nat.ne_of_gt (mem_Icc.mp hn).1]
 
-lemma LSeries_positiveCoefficients (f : ℕ → ℂ) (s : ℂ) :
+lemma zz0m (f : ℕ → ℂ) (s : ℂ) :
     LSeries (positiveCoefficients f) s = LSeries f s := by
   apply LSeries_congr
   intro n hn
   simp [positiveCoefficients,hn]
 
-lemma discrepancy_character_bound {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
+lemma zz05 {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
     (hχ : χ ≠ 1) (t : ℝ) :
     ‖seriesDiscrepancy (positiveCoefficients (fun n => χ (n : ZMod q))) 0 t‖ ≤ q+1 := by
-  simpa [seriesDiscrepancy,sum_positiveCoefficients] using char_sum_Icc_norm_le hχ ⌊t⌋₊
+  simpa [seriesDiscrepancy,zz0w] using char_sum_Icc_norm_le hχ ⌊t⌋₊
 
-lemma discrepancy_constant_bound {t : ℝ} (ht : 1 ≤ t) :
+lemma zz0a {t : ℝ} (ht : 1 ≤ t) :
     ‖seriesDiscrepancy (positiveCoefficients (fun _ => 1)) 1 t‖ ≤ 1 := by
-  simp only [seriesDiscrepancy,sum_positiveCoefficients,Finset.sum_const,nsmul_eq_mul,
+  simp only [seriesDiscrepancy,zz0w,Finset.sum_const,nsmul_eq_mul,
     mul_one,Nat.card_Icc,Nat.add_sub_cancel,one_mul]
   rw [←Complex.ofReal_natCast,←Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs]
   have ht0 := (show (0:ℝ) ≤ t by linarith)
@@ -980,23 +936,23 @@ lemma discrepancy_constant_bound {t : ℝ} (ht : 1 ≤ t) :
   have := Nat.lt_floor_add_one t
   linarith
 
-lemma regularSeries_character_eq {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
+lemma zz09 {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
     (hχ : χ ≠ 1) {s : ℂ} (hs : 0 < s.re) :
     regularSeries (positiveCoefficients (fun n => χ (n : ZMod q))) 0 s = χ.LFunction s := by
   let f := positiveCoefficients (fun n => χ (n : ZMod q))
   have hfrac : AnalyticOnNhd ℂ (regularSeries f 0) {s : ℂ | 0 < s.re} := by
     apply DifferentiableOn.analyticOnNhd ?_ (continuous_re.isOpen_preimage _ isOpen_Ioi)
     intro s hs
-    exact (regularSeries_differentiableAt (by positivity : (0:ℝ) ≤ q+1)
-      (fun t _ => discrepancy_character_bound hχ t) hs).differentiableWithinAt
+    exact (zz0h (by positivity : (0:ℝ) ≤ q+1)
+      (fun t _ => zz05 hχ t) hs).differentiableWithinAt
   have hL : AnalyticOnNhd ℂ χ.LFunction {s : ℂ | 0 < s.re} :=
     fun s _ => (DirichletCharacter.differentiable_LFunction hχ).analyticAt s
   have he : regularSeries f 0 =ᶠ[𝓝 (2:ℂ)] χ.LFunction := by
     filter_upwards [(continuous_re.tendsto (2:ℂ)).eventually (lt_mem_nhds (by norm_num : (1:ℝ) < (2:ℂ).re))] with z hz
-    rw [regularSeries_eq_LSeries_sub (positiveCoefficients_norm_le (fun n => χ.norm_le_one _))
-      (by positivity : (0:ℝ) ≤ q+1) (fun t _ => discrepancy_character_bound hχ t) hz]
+    rw [zz0l (zz00 (fun n => χ.norm_le_one _))
+      (by positivity : (0:ℝ) ≤ q+1) (fun t _ => zz05 hχ t) hz]
     simp only [zero_div,sub_zero]
-    rw [LSeries_positiveCoefficients,DirichletCharacter.LFunction_eq_LSeries χ hz]
+    rw [zz0m,DirichletCharacter.LFunction_eq_LSeries χ hz]
   exact hfrac.eqOn_of_preconnected_of_eventuallyEq hL (convex_halfSpace_re_gt 0).isPreconnected
     (show (2:ℂ) ∈ {s:ℂ | 0<s.re} by norm_num) he hs
 
@@ -1004,22 +960,22 @@ lemma LFunction_norm_small_power {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1/2) :
     ∃ K : ℝ, 0 < K ∧ ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 →
       ∀ s : ℂ, 1-ε ≤ s.re →
       ‖χ.LFunction s‖ ≤ K*((q+2)*(‖s‖+2))^(2*ε) := by
-  obtain ⟨K,hK,h⟩ := regularSeries_norm_small_power hε hε1
+  obtain ⟨K,hK,h⟩ := zz0b hε hε1
   refine ⟨K,hK,fun q _ χ hχ s hs => ?_⟩
-  have he := h _ 0 (q+1) (positiveCoefficients_zero _) (positiveCoefficients_norm_le (fun n => χ.norm_le_one _))
-    (by simp) (by positivity) (fun t _ => discrepancy_character_bound hχ t) s hs
-  rw [regularSeries_character_eq hχ (by linarith)] at he
+  have he := h _ 0 (q+1) (zz0c _) (zz00 (fun n => χ.norm_le_one _))
+    (by simp) (by positivity) (fun t _ => zz05 hχ t) s hs
+  rw [zz09 hχ (by linarith)] at he
   convert he using 1
   congr 3
   ring
 
-lemma regularSeries_deriv_norm_small_power {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1/2) :
+lemma zz0n {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1/2) :
     ∃ K : ℝ, 0 < K ∧ ∀ (f : ℕ → ℂ) (c : ℂ) (D : ℝ),
       f 0 = 0 → (∀ n, ‖f n‖ ≤ 1) → ‖c‖ ≤ 1 → 0 ≤ D →
       (∀ t, 1 ≤ t → ‖seriesDiscrepancy f c t‖ ≤ D) →
       ∀ s : ℂ, 1-ε/2 ≤ s.re →
       ‖deriv (regularSeries f c) s‖ ≤ K*((D+1)*(‖s‖+2))^(2*ε) := by
-  obtain ⟨K,hK,h⟩ := regularSeries_norm_small_power hε hε1
+  obtain ⟨K,hK,h⟩ := zz0b hε hε1
   refine ⟨K*2^(2*ε)/(ε/2),by positivity,?_⟩
   intro f c D hf0 hf hc hD hb s hs
   have hε2 : 0 < ε/2 := by positivity
@@ -1031,7 +987,7 @@ lemma regularSeries_deriv_norm_small_power {ε : ℝ} (hε : 0 < ε) (hε1 : ε 
     apply DifferentiableOn.diffContOnCl
     rw [closure_ball _ hε2.ne']
     intro z hz
-    exact (regularSeries_differentiableAt hD (fun t ht => hb t ht.le) (by
+    exact (zz0h hD (fun t ht => hb t ht.le) (by
       have := hre z (Metric.mem_closedBall.mp hz)
       linarith)).differentiableWithinAt
   have hbnd (z:ℂ) (hz : z ∈ Metric.sphere s (ε/2)) :
@@ -1338,14 +1294,14 @@ open Complex Filter Topology Finset Set MeasureTheory
 noncomputable def zetaRegular : ℂ → ℂ :=
   regularSeries (positiveCoefficients (fun _ => 1)) 1
 
-lemma zetaRegular_differentiableAt {s : ℂ} (hs : 0 < s.re) :
+lemma zz0e {s : ℂ} (hs : 0 < s.re) :
     DifferentiableAt ℂ zetaRegular s :=
-  regularSeries_differentiableAt zero_le_one (fun _ ht => discrepancy_constant_bound ht.le) hs
+  zz0h zero_le_one (fun _ ht => zz0a ht.le) hs
 
 lemma zetaRegular_eq_of_one_lt_re {s : ℂ} (hs : 1 < s.re) :
     zetaRegular s = riemannZeta s-1/(s-1) := by
-  rw [zetaRegular,regularSeries_eq_LSeries_sub (positiveCoefficients_norm_le (by simp))
-    zero_le_one (fun _ ht => discrepancy_constant_bound ht.le) hs,LSeries_positiveCoefficients]
+  rw [zetaRegular,zz0l (zz00 (by simp))
+    zero_le_one (fun _ ht => zz0a ht.le) hs,zz0m]
   rw [show (fun _ : ℕ => (1:ℂ)) = 1 from rfl,LSeries_one_eq_riemannZeta hs]
 
 lemma poleRemovedZeta_eq {s : ℂ} (hs : 0 < s.re) :
@@ -1355,7 +1311,7 @@ lemma poleRemovedZeta_eq {s : ℂ} (hs : 0 < s.re) :
   have hG : AnalyticOnNhd ℂ (fun s : ℂ => (s-1)*zetaRegular s+1) {s : ℂ | 0 < s.re} := by
     apply DifferentiableOn.analyticOnNhd ?_ (continuous_re.isOpen_preimage _ isOpen_Ioi)
     intro z hz
-    exact (((differentiableAt_id.sub_const 1).mul (zetaRegular_differentiableAt hz)).add_const 1).differentiableWithinAt
+    exact (((differentiableAt_id.sub_const 1).mul (zz0e hz)).add_const 1).differentiableWithinAt
   have he : DirichletCharacter.LFunctionTrivChar₁ 1 =ᶠ[𝓝 (2:ℂ)]
       fun s : ℂ => (s-1)*zetaRegular s+1 := by
     filter_upwards [(continuous_re.tendsto (2:ℂ)).eventually
@@ -1379,17 +1335,17 @@ lemma zetaRegular_eq {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) :
   rw [mul_sub,mul_div_cancel₀ _ hn]
   linear_combination -h
 
-lemma regularSeries_norm_simple {f : ℕ → ℂ} {c : ℂ} {D : ℝ} (hD : 0 ≤ D)
+lemma zz1s {f : ℕ → ℂ} {c : ℂ} {D : ℝ} (hD : 0 ≤ D)
     (hb : ∀ t, 1 < t → ‖seriesDiscrepancy f c t‖ ≤ D) {s : ℂ} (hs : 0 < s.re) :
     ‖regularSeries f c s‖ ≤ ‖c‖+‖s‖*D/s.re := by
-  have h := discrepancyTail_norm_le zero_lt_one hD (measurable_seriesDiscrepancy f c) hb hs
+  have h := discrepancyTail_norm_le zero_lt_one hD (zz04 f c) hb hs
   simp only [Real.one_rpow,mul_one] at h
   calc
     _ ≤ ‖c‖+‖s*discrepancyTail (seriesDiscrepancy f c) 1 s‖ := norm_add_le _ _
     _ ≤ ‖c‖+‖s‖*(D/s.re) := by rw [norm_mul]; gcongr
     _ = _ := by ring
 
-lemma closedBall_two_re_norm {s : ℂ} (hs : s ∈ Metric.closedBall 2 (7/4:ℝ)) :
+lemma zz14 {s : ℂ} (hs : s ∈ Metric.closedBall 2 (7/4:ℝ)) :
     (1/4:ℝ) ≤ s.re ∧ ‖s‖ ≤ 4 := by
   have hd := Metric.mem_closedBall.mp hs
   have hr := Complex.re_le_norm ((2:ℂ)-s)
@@ -1398,24 +1354,24 @@ lemma closedBall_two_re_norm {s : ℂ} (hs : s ∈ Metric.closedBall 2 (7/4:ℝ)
   norm_num at hr hn
   constructor <;> linarith
 
-lemma zetaRegular_norm_le_seventeen {s : ℂ} (hs : s ∈ Metric.closedBall 2 (7/4:ℝ)) :
+lemma zz0z {s : ℂ} (hs : s ∈ Metric.closedBall 2 (7/4:ℝ)) :
     ‖zetaRegular s‖ ≤ 17 := by
-  obtain ⟨hre,hnorm⟩ := closedBall_two_re_norm hs
+  obtain ⟨hre,hnorm⟩ := zz14 hs
   have hp : 0 < s.re := by linarith
-  have h := regularSeries_norm_simple zero_le_one (fun _ ht => discrepancy_constant_bound ht.le) hp
+  have h := zz1s zero_le_one (fun _ ht => zz0a ht.le) hp
   change ‖zetaRegular s‖ ≤ _ at h
   norm_num at h
   have hq : ‖s‖/s.re ≤ 16 := (div_le_iff₀ hp).mpr (by linarith)
   linarith
 
-lemma LFunction_norm_polynomial {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
+lemma zz0g {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
     (hχ : χ ≠ 1) {s : ℂ} (hs : s ∈ Metric.closedBall 2 (7/4:ℝ)) :
     ‖χ.LFunction s‖ ≤ 16*((q:ℝ)+1) := by
-  obtain ⟨hre,hnorm⟩ := closedBall_two_re_norm hs
+  obtain ⟨hre,hnorm⟩ := zz14 hs
   have hp : 0 < s.re := by linarith
-  have hb := regularSeries_norm_simple (by positivity : (0:ℝ) ≤ q+1)
-    (fun t _ => discrepancy_character_bound hχ t) hp
-  rw [regularSeries_character_eq hχ hp] at hb
+  have hb := zz1s (by positivity : (0:ℝ) ≤ q+1)
+    (fun t _ => zz05 hχ t) hp
+  rw [zz09 hχ hp] at hb
   simp only [norm_zero,zero_add] at hb
   apply hb.trans
   apply (div_le_iff₀ hp).mpr
@@ -1424,17 +1380,17 @@ lemma LFunction_norm_polynomial {q : ℕ} [NeZero q] {χ : DirichletCharacter �
 noncomputable def regularizedZetaProduct (P : ℂ → ℂ) (s : ℂ) : ℂ :=
   zetaRegular s*P s+dslope P 1 s
 
-lemma regularizedZetaProduct_differentiableOn {P : ℂ → ℂ}
+lemma zz19 {P : ℂ → ℂ}
     (hP : DifferentiableOn ℂ P {s : ℂ | 0 < s.re}) :
     DifferentiableOn ℂ (regularizedZetaProduct P) {s : ℂ | 0 < s.re} := by
   have hs : {s : ℂ | 0 < s.re} ∈ 𝓝 (1:ℂ) :=
     (continuous_re.isOpen_preimage _ isOpen_Ioi).mem_nhds (by norm_num)
   have hd := (Complex.differentiableOn_dslope hs).mpr hP
   have hz : DifferentiableOn ℂ zetaRegular {s : ℂ | 0 < s.re} :=
-    fun s hs => (zetaRegular_differentiableAt hs).differentiableWithinAt
+    fun s hs => (zz0e hs).differentiableWithinAt
   exact (hz.mul hP).add hd
 
-lemma regularizedZetaProduct_eq {P : ℂ → ℂ} {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) :
+lemma zz1r {P : ℂ → ℂ} {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) :
     regularizedZetaProduct P s = riemannZeta s*P s-P 1/(s-1) := by
   rw [regularizedZetaProduct,zetaRegular_eq hs hs1,dslope_of_ne P hs1,slope_def_field]
   ring
@@ -1445,7 +1401,7 @@ lemma regularizedZetaProduct_bound {P : ℂ → ℂ} {B : ℝ}
     DiffContOnCl ℂ (regularizedZetaProduct P) (Metric.ball 2 (3/2:ℝ)) ∧
       ∀ s ∈ Metric.closedBall (2:ℂ) (3/2:ℝ), ‖regularizedZetaProduct P s‖ ≤ 21*B := by
   have hsRe (s : ℂ) (hs : s ∈ Metric.closedBall 2 (7/4:ℝ)) : 0 < s.re := by
-    have := (closedBall_two_re_norm hs).1
+    have := (zz14 hs).1
     linarith
   have hder (s : ℂ) (hs : s ∈ Metric.closedBall 2 (3/2:ℝ)) : ‖deriv P s‖ ≤ 4*B := by
     have hsub : Metric.closedBall s (1/4:ℝ) ⊆ Metric.closedBall (2:ℂ) (7/4:ℝ) := by
@@ -1477,13 +1433,13 @@ lemma regularizedZetaProduct_bound {P : ℂ → ℂ} {B : ℝ}
   constructor
   · apply DifferentiableOn.diffContOnCl
     rw [closure_ball _ (by norm_num : (3/2:ℝ) ≠ 0)]
-    exact (regularizedZetaProduct_differentiableOn hP).mono
+    exact (zz19 hP).mono
       (fun z hz => hsRe z (Metric.closedBall_subset_closedBall (by norm_num) hz))
   · intro s hs
     have hs' := Metric.closedBall_subset_closedBall (by norm_num : (3/2:ℝ) ≤ 7/4) hs
     calc
       _ ≤ ‖zetaRegular s*P s‖+‖dslope P 1 s‖ := norm_add_le _ _
-      _ ≤ 17*B+4*B := by rw [norm_mul]; gcongr; exact zetaRegular_norm_le_seventeen hs'; exact hb s hs'; exact hdslope s hs
+      _ ≤ 17*B+4*B := by rw [norm_mul]; gcongr; exact zz0z hs'; exact hb s hs'; exact hdslope s hs
       _ = _ := by ring
 
 open Complex Finset ArithmeticFunction
@@ -1521,11 +1477,11 @@ lemma primePower_one {p : ℕ} (hp : p.Prime) (k : ℕ) :
       omega
     simp [hp.ne_one]
 
-lemma primePower_character {q p : ℕ} (χ : DirichletCharacter ℂ q) (hp : p.Prime) (k : ℕ) :
+lemma zz06 {q p : ℕ} (χ : DirichletCharacter ℂ q) (hp : p.Prime) (k : ℕ) :
     toArithmeticFunction (χ ·) (p^k) = χ (p : ZMod q)^k := by
   simp [toArithmeticFunction,hp.ne_zero]
 
-lemma arithmetic_convolution_nonneg {f g : ArithmeticFunction ℂ}
+lemma zz0j {f g : ArithmeticFunction ℂ}
     (hf : ∀ n, 0 ≤ f n) (hg : ∀ n, 0 ≤ g n) (n : ℕ) : 0 ≤ (f*g) n := by
   rw [ArithmeticFunction.mul_apply]
   exact Finset.sum_nonneg (fun x _ => mul_nonneg (hf x.1) (hg x.2))
@@ -1535,14 +1491,14 @@ noncomputable def biquadraticCoefficients {q r : ℕ}
   ArithmeticFunction.zeta * toArithmeticFunction (χ ·) * toArithmeticFunction (ψ ·) *
     (toArithmeticFunction (χ ·)).pmul (toArithmeticFunction (ψ ·))
 
-lemma biquadraticCoefficients_multiplicative {q r : ℕ}
+lemma zz0i {q r : ℕ}
     (χ : DirichletCharacter ℂ q) (ψ : DirichletCharacter ℂ r) :
     (biquadraticCoefficients χ ψ).IsMultiplicative := by
   exact ((isMultiplicative_zeta.natCast.mul (DirichletCharacter.isMultiplicative_toArithmeticFunction χ)).mul
     (DirichletCharacter.isMultiplicative_toArithmeticFunction ψ)).mul
     ((DirichletCharacter.isMultiplicative_toArithmeticFunction χ).pmul (DirichletCharacter.isMultiplicative_toArithmeticFunction ψ))
 
-lemma biquadraticCoefficients_comm {q r : ℕ}
+lemma zz17 {q r : ℕ}
     (χ : DirichletCharacter ℂ q) (ψ : DirichletCharacter ℂ r) :
     biquadraticCoefficients χ ψ = biquadraticCoefficients ψ χ := by
   unfold biquadraticCoefficients
@@ -1555,10 +1511,10 @@ lemma biquadratic_prime_zero {q r p : ℕ}
     PrimePowerEq p (biquadraticCoefficients χ ψ) ψ.zetaMul := by
   have hf : PrimePowerEq p (toArithmeticFunction (χ ·)) 1 := by
     intro k
-    rw [primePower_character χ hp, hχ,primePower_one hp]
+    rw [zz06 χ hp, hχ,primePower_one hp]
   have hh : PrimePowerEq p ((toArithmeticFunction (χ ·)).pmul (toArithmeticFunction (ψ ·))) 1 := by
     intro k
-    rw [ArithmeticFunction.pmul_apply,primePower_character χ hp,primePower_character ψ hp,
+    rw [ArithmeticFunction.pmul_apply,zz06 χ hp,zz06 ψ hp,
       hχ,←mul_pow,zero_mul,primePower_one hp]
   have h := ((PrimePowerEq.refl p (ArithmeticFunction.zeta : ArithmeticFunction ℂ)).mul hp hf).mul hp
     (PrimePowerEq.refl p (toArithmeticFunction (ψ ·))) |>.mul hp hh
@@ -1570,11 +1526,11 @@ lemma biquadratic_prime_one {q r p : ℕ}
     PrimePowerEq p (biquadraticCoefficients χ ψ) (ψ.zetaMul*ψ.zetaMul) := by
   have hf : PrimePowerEq p (toArithmeticFunction (χ ·)) ArithmeticFunction.zeta := by
     intro k
-    rw [primePower_character χ hp,hχ,one_pow,primePower_zeta hp]
+    rw [zz06 χ hp,hχ,one_pow,primePower_zeta hp]
   have hh : PrimePowerEq p ((toArithmeticFunction (χ ·)).pmul (toArithmeticFunction (ψ ·)))
       (toArithmeticFunction (ψ ·)) := by
     intro k
-    rw [ArithmeticFunction.pmul_apply,primePower_character χ hp,hχ,one_pow,one_mul]
+    rw [ArithmeticFunction.pmul_apply,zz06 χ hp,hχ,one_pow,one_mul]
   have h := ((PrimePowerEq.refl p (ArithmeticFunction.zeta : ArithmeticFunction ℂ)).mul hp hf).mul hp
     (PrimePowerEq.refl p (toArithmeticFunction (ψ ·))) |>.mul hp hh
   have he : (ArithmeticFunction.zeta : ArithmeticFunction ℂ)*ArithmeticFunction.zeta*
@@ -1589,11 +1545,11 @@ lemma biquadratic_prime_neg_one {q r p : ℕ}
     PrimePowerEq p (biquadraticCoefficients χ ψ) (χ.zetaMul*χ.zetaMul) := by
   have hg : PrimePowerEq p (toArithmeticFunction (ψ ·)) (toArithmeticFunction (χ ·)) := by
     intro k
-    rw [primePower_character ψ hp,primePower_character χ hp,hχ,hψ]
+    rw [zz06 ψ hp,zz06 χ hp,hχ,hψ]
   have hh : PrimePowerEq p ((toArithmeticFunction (χ ·)).pmul (toArithmeticFunction (ψ ·)))
       ArithmeticFunction.zeta := by
     intro k
-    rw [ArithmeticFunction.pmul_apply,primePower_character χ hp,primePower_character ψ hp,
+    rw [ArithmeticFunction.pmul_apply,zz06 χ hp,zz06 ψ hp,
       hχ,hψ,←mul_pow,neg_mul_neg,one_mul,one_pow,primePower_zeta hp]
   have h := ((PrimePowerEq.refl p (ArithmeticFunction.zeta : ArithmeticFunction ℂ)).mul hp
     (PrimePowerEq.refl p (toArithmeticFunction (χ ·)))).mul hp hg |>.mul hp hh
@@ -1611,20 +1567,20 @@ lemma biquadraticCoefficients_nonneg {q r : ℕ} {χ : DirichletCharacter ℂ q}
     · rw [biquadratic_prime_zero χ ψ hp h0 k]
       exact DirichletCharacter.zetaMul_nonneg hψ _
     · rw [biquadratic_prime_one χ ψ hp h1 k]
-      exact arithmetic_convolution_nonneg (DirichletCharacter.zetaMul_nonneg hψ)
+      exact zz0j (DirichletCharacter.zetaMul_nonneg hψ)
         (DirichletCharacter.zetaMul_nonneg hψ) _
     · rcases MulChar.isQuadratic_iff_sq_eq_one.mpr hψ (p:ZMod r) with h0|h1|hm'
-      · rw [biquadraticCoefficients_comm χ ψ,biquadratic_prime_zero ψ χ hp h0 k]
+      · rw [zz17 χ ψ,biquadratic_prime_zero ψ χ hp h0 k]
         exact DirichletCharacter.zetaMul_nonneg hχ _
-      · rw [biquadraticCoefficients_comm χ ψ,biquadratic_prime_one ψ χ hp h1 k]
-        exact arithmetic_convolution_nonneg (DirichletCharacter.zetaMul_nonneg hχ)
+      · rw [zz17 χ ψ,biquadratic_prime_one ψ χ hp h1 k]
+        exact zz0j (DirichletCharacter.zetaMul_nonneg hχ)
           (DirichletCharacter.zetaMul_nonneg hχ) _
       · rw [biquadratic_prime_neg_one χ ψ hp hm hm' k]
-        exact arithmetic_convolution_nonneg (DirichletCharacter.zetaMul_nonneg hχ)
+        exact zz0j (DirichletCharacter.zetaMul_nonneg hχ)
           (DirichletCharacter.zetaMul_nonneg hχ) _
   rcases eq_or_ne n 0 with rfl|hn
   · simp
-  · simpa only [(biquadraticCoefficients_multiplicative χ ψ).multiplicative_factorization _ hn,
+  · simpa only [(zz0i χ ψ).multiplicative_factorization _ hn,
       Finsupp.prod, Nat.support_factorization] using
       Finset.prod_nonneg (fun p hp' => hp p (Nat.prime_of_mem_primeFactors hp') _)
 
@@ -1648,7 +1604,7 @@ lemma regularSeries_im_zero {f : ℕ → ℂ} {c : ℂ} {D : ℝ}
     (hf : ∀ n, (f n).im=0) (hc : c.im=0) (hD : 0 ≤ D)
     (hb : ∀ t, 1<t → ‖seriesDiscrepancy f c t‖ ≤ D) {x : ℝ} (hx : 0<x) :
     (regularSeries f c x).im=0 := by
-  have hi := discrepancyTail_integrable zero_lt_one hD (measurable_seriesDiscrepancy f c) hb
+  have hi := zz0p zero_lt_one hD (zz04 f c) hb
     (show 0<(x:ℂ).re from hx)
   have he : (discrepancyTail (seriesDiscrepancy f c) 1 x).im=0 := by
     unfold discrepancyTail
@@ -1666,22 +1622,22 @@ lemma regularSeries_im_zero {f : ℕ → ℂ} {c : ℂ} {D : ℝ}
     rw [hz,zero_mul]
   simp [regularSeries,Complex.mul_im,hc,he]
 
-lemma quadratic_LFunction_im {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
+lemma zz07 {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
     (hχ : χ≠1) (hχ2 : χ^2=1) {x : ℝ} (hx : 0<x) : (χ.LFunction x).im=0 := by
-  rw [←regularSeries_character_eq hχ hx]
+  rw [←zz09 hχ hx]
   apply regularSeries_im_zero _ (by simp) (by positivity : (0:ℝ)≤q+1)
-    (fun t _ => discrepancy_character_bound hχ t) hx
+    (fun t _ => zz05 hχ t) hx
   intro n
   simp only [positiveCoefficients]
   split_ifs <;> simp [quadratic_character_im hχ2]
 
-lemma LSeries_character_summable {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
+lemma zz02 {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     {s : ℂ} (hs : 1<s.re) :
     LSeriesSummable (toArithmeticFunction (fun n : ℕ => χ (n : ZMod q))) s := by
   apply (LSeriesSummable_congr _ (fun h => (χ.apply_eq_toArithmeticFunction_apply h).symm)).mpr
   exact ZMod.LSeriesSummable_of_one_lt_re χ hs
 
-lemma LSeries_character_eq {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
+lemma zz0v {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     {s : ℂ} (hs : 1<s.re) :
     LSeries (toArithmeticFunction (fun n : ℕ => χ (n : ZMod q))) s = χ.LFunction s := by
   rw [χ.LFunction_eq_LSeries hs]
@@ -1701,10 +1657,10 @@ lemma LSeries_zetaMul_eq {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     intro n hn
     simp [hn]
   rw [DirichletCharacter.zetaMul,ArithmeticFunction.LSeries_mul' hz
-    (LSeries_character_summable χ hs),LSeries_character_eq χ hs,LSeries_zeta_complex_eq hs]
+    (zz02 χ hs),zz0v χ hs,LSeries_zeta_complex_eq hs]
 
 open scoped ComplexOrder in
-lemma quadratic_LFunction_re_pos_of_one_lt {q : ℕ} [NeZero q]
+lemma zz1o {q : ℕ} [NeZero q]
     {χ : DirichletCharacter ℂ q} (hχ2 : χ^2=1) {x : ℝ} (hx : 1<x) :
     0<(χ.LFunction x).re := by
   have hp := LSeries.positive (DirichletCharacter.zetaMul_nonneg hχ2)
@@ -1725,15 +1681,15 @@ lemma quadratic_LFunction_re_pos_one {q : ℕ} [NeZero q] {χ : DirichletCharact
     apply ge_of_tendsto (hc.continuousAt.tendsto.mono_left nhdsWithin_le_nhds :
       Tendsto (fun x : ℝ => (χ.LFunction x).re) (𝓝[>] 1) (𝓝 ((χ.LFunction 1).re)))
     filter_upwards [self_mem_nhdsWithin] with x hx
-    exact (quadratic_LFunction_re_pos_of_one_lt hχ2 hx).le
+    exact (zz1o hχ2 hx).le
   refine lt_of_le_of_ne hn ?_
   intro he
   apply DirichletCharacter.LFunction_apply_one_ne_zero hχ
   apply Complex.ext
   · simpa using he.symm
-  · simpa using quadratic_LFunction_im hχ hχ2 (x:=1) zero_lt_one
+  · simpa using zz07 hχ hχ2 (x:=1) zero_lt_one
 
-lemma quadratic_LFunction_re_pos_of_no_root {q : ℕ} [NeZero q]
+lemma zz1j {q : ℕ} [NeZero q]
     {χ : DirichletCharacter ℂ q} (hχ : χ≠1) (hχ2 : χ^2=1)
     {β : ℝ} (hβ : 0<β) (hβ1 : β≤1)
     (hz : ∀ x ∈ Set.Icc β 1, χ.LFunction x≠0) : 0<(χ.LFunction β).re := by
@@ -1747,7 +1703,7 @@ lemma quadratic_LFunction_re_pos_of_no_root {q : ℕ} [NeZero q]
   apply hz x hx
   apply Complex.ext
   · simpa using hxe
-  · simpa using quadratic_LFunction_im hχ hχ2 (hβ.trans_le hx.1)
+  · simpa using zz07 hχ hχ2 (hβ.trans_le hx.1)
 
 end
 
@@ -1783,7 +1739,7 @@ lemma productCharacter_quadratic {q r : ℕ} {χ : DirichletCharacter ℂ q}
     (productCharacter χ ψ)^2=1 := by
   simp [productCharacter,mul_pow,←map_pow,hχ,hψ]
 
-lemma productCharacter_ne_one_of_levels_ne {q r : ℕ} [NeZero q] [NeZero r]
+lemma zz1p {q r : ℕ} [NeZero q] [NeZero r]
     {χ : DirichletCharacter ℂ q} {ψ : DirichletCharacter ℂ r}
     (hχ : χ.IsPrimitive) (hψ : ψ.IsPrimitive) (hψ2 : ψ^2=1) (hqr : q≠r) :
     productCharacter χ ψ≠1 := by
@@ -1799,7 +1755,7 @@ lemma productCharacter_ne_one_of_levels_ne {q r : ℕ} [NeZero q] [NeZero r]
     hχ,hψ] at hc
   exact hqr hc
 
-lemma productCharacter_toArithmeticFunction {q r : ℕ} (χ : DirichletCharacter ℂ q)
+lemma zz0k {q r : ℕ} (χ : DirichletCharacter ℂ q)
     (ψ : DirichletCharacter ℂ r) :
     toArithmeticFunction (productCharacter χ ψ ·)=
       (toArithmeticFunction (χ ·)).pmul (toArithmeticFunction (ψ ·)) := by
@@ -1816,7 +1772,7 @@ section
 open Complex Filter Topology Set MeasureTheory Finset
 
 open scoped ComplexOrder in
-lemma zeta_product_residue_lower {P : ℂ → ℂ} {a : ℕ → ℂ} {A B Q β ε : ℝ}
+lemma zz1i {P : ℂ → ℂ} {a : ℕ → ℂ} {A B Q β ε : ℝ}
     (hP : DifferentiableOn ℂ P {s : ℂ | 0<s.re})
     (hB : 0≤B) (hb : ∀ s ∈ Metric.closedBall (2:ℂ) (7/4:ℝ), ‖P s‖≤B)
     (hA : 0≤A) (hQ : 2≤Q) (hQA : 12*A≤Q) (hBQ : 21*B≤A*Q^4)
@@ -1832,7 +1788,7 @@ lemma zeta_product_residue_lower {P : ℂ → ℂ} {a : ℕ → ℂ} {A B Q β �
     filter_upwards [(continuous_re.tendsto (2:ℂ)).eventually
       (lt_mem_nhds (by norm_num : (1:ℝ)<(2:ℂ).re))] with s hs
     have hs1 : s≠1 := by intro h; simp [h] at hs
-    rw [show H s=regularizedZetaProduct P s from rfl,regularizedZetaProduct_eq (by linarith) hs1,
+    rw [show H s=regularizedZetaProduct P s from rfl,zz1r (by linarith) hs1,
       ←haP s hs,hR]
     simp only [Complex.ofReal_re]
   have hac : LSeries.abscissaOfAbsConv a<(2:ℝ) := haC.trans_lt (by exact_mod_cast (show (1:ℝ)<2 by norm_num))
@@ -1846,7 +1802,7 @@ lemma zeta_product_residue_lower {P : ℂ → ℂ} {a : ℕ → ℂ} {A B Q β �
     have hβne : (β:ℂ)≠1 := by intro h; have := congrArg Complex.re h; simp at this; linarith
     rw [show (2-(2-β):ℝ)=β by ring]
     change (regularizedZetaProduct P β).re≤_
-    rw [regularizedZetaProduct_eq hβ0 hβne,Complex.sub_re,hR,
+    rw [zz1r hβ0 hβne,Complex.sub_re,hR,
       ←Complex.ofReal_one,←Complex.ofReal_sub,←Complex.ofReal_div,Complex.ofReal_re]
     have hid : (P 1).re/(β-1) = -(P 1).re/((2-β)-1) := by
       rw [show β-1 = -((2-β)-1) by ring,div_neg,neg_div]
@@ -1870,7 +1826,7 @@ lemma zeta_re_neg_near_one {β : ℝ} (hβ : 99/100≤β) (hβ1 : β<1) :
     rw [Metric.mem_closedBall,dist_eq_norm,←Complex.ofReal_ofNat,←Complex.ofReal_sub,
       Complex.norm_real,Real.norm_eq_abs,abs_of_neg (by linarith : β-2<0)]
     linarith
-  have hb := (Complex.re_le_norm (zetaRegular β)).trans (zetaRegular_norm_le_seventeen hmem)
+  have hb := (Complex.re_le_norm (zetaRegular β)).trans (zz0z hmem)
   rw [zetaRegular_eq hβ0 hβne,Complex.sub_re,←Complex.ofReal_one,
     ←Complex.ofReal_sub,←Complex.ofReal_div,Complex.ofReal_re] at hb
   have hd : 1/(β-1)≤-100 := (div_le_iff_of_neg (by linarith : β-1<0)).mpr (by linarith)
@@ -1880,7 +1836,7 @@ end
 
 open Complex Filter Topology Set MeasureTheory Finset ArithmeticFunction
 
-lemma LSeries_zeta_complex_summable {s : ℂ} (hs : 1<s.re) :
+lemma zz11 {s : ℂ} (hs : 1<s.re) :
     LSeriesSummable (ArithmeticFunction.zeta : ArithmeticFunction ℂ) s := by
   apply LSeriesSummable_of_bounded_of_one_lt_re (m:=1) _ hs
   intro n hn
@@ -1889,26 +1845,26 @@ lemma LSeries_zeta_complex_summable {s : ℂ} (hs : 1<s.re) :
 lemma biquadraticCoefficients_summable {q r : ℕ} [NeZero q] [NeZero r]
     (χ : DirichletCharacter ℂ q) (ψ : DirichletCharacter ℂ r) {s : ℂ} (hs : 1<s.re) :
     LSeriesSummable (biquadraticCoefficients χ ψ) s := by
-  rw [biquadraticCoefficients,←productCharacter_toArithmeticFunction]
+  rw [biquadraticCoefficients,←zz0k]
   exact ArithmeticFunction.LSeriesSummable_mul
     (ArithmeticFunction.LSeriesSummable_mul
-      (ArithmeticFunction.LSeriesSummable_mul (LSeries_zeta_complex_summable hs) (LSeries_character_summable χ hs))
-      (LSeries_character_summable ψ hs)) (LSeries_character_summable (productCharacter χ ψ) hs)
+      (ArithmeticFunction.LSeriesSummable_mul (zz11 hs) (zz02 χ hs))
+      (zz02 ψ hs)) (zz02 (productCharacter χ ψ) hs)
 
 lemma LSeries_biquadratic_eq {q r : ℕ} [NeZero q] [NeZero r]
     (χ : DirichletCharacter ℂ q) (ψ : DirichletCharacter ℂ r) {s : ℂ} (hs : 1<s.re) :
     LSeries (biquadraticCoefficients χ ψ) s=
       riemannZeta s*(χ.LFunction s*ψ.LFunction s*(productCharacter χ ψ).LFunction s) := by
-  have hz := LSeries_zeta_complex_summable hs
-  have hχ := LSeries_character_summable χ hs
-  have hψ := LSeries_character_summable ψ hs
-  have hp := LSeries_character_summable (productCharacter χ ψ) hs
-  rw [biquadraticCoefficients,←productCharacter_toArithmeticFunction,
+  have hz := zz11 hs
+  have hχ := zz02 χ hs
+  have hψ := zz02 ψ hs
+  have hp := zz02 (productCharacter χ ψ) hs
+  rw [biquadraticCoefficients,←zz0k,
     ArithmeticFunction.LSeries_mul' (ArithmeticFunction.LSeriesSummable_mul (ArithmeticFunction.LSeriesSummable_mul hz hχ) hψ) hp,
     ArithmeticFunction.LSeries_mul' (ArithmeticFunction.LSeriesSummable_mul hz hχ) hψ,
     ArithmeticFunction.LSeries_mul' hz hχ,LSeries_zeta_complex_eq hs,
-    LSeries_character_eq χ hs,LSeries_character_eq ψ hs,
-    LSeries_character_eq (productCharacter χ ψ) hs]
+    zz0v χ hs,zz0v ψ hs,
+    zz0v (productCharacter χ ψ) hs]
   ring
 
 lemma quadratic_residue_lower_of_no_root {q : ℕ} [NeZero q]
@@ -1919,19 +1875,19 @@ lemma quadratic_residue_lower_of_no_root {q : ℕ} [NeZero q]
   have hQ : (2:ℝ)≤q+1 := by linarith
   have hpow : (q:ℝ)+1≤((q:ℝ)+1)^4 := le_self_pow₀ (by linarith) (by norm_num)
   have hv : (riemannZeta β*χ.LFunction β).re≤0 := by
-    rw [Complex.mul_re,quadratic_LFunction_im hχ hχ2 (by linarith),mul_zero,sub_zero]
+    rw [Complex.mul_re,zz07 hχ hχ2 (by linarith),mul_zero,sub_zero]
     exact mul_nonpos_of_nonpos_of_nonneg (zeta_re_neg_near_one hβ hβ1).le
-      (quadratic_LFunction_re_pos_of_no_root hχ hχ2 (by linarith) hβ1.le hz).le
+      (zz1j hχ hχ2 (by linarith) hβ1.le hz).le
   apply le_trans _ (Complex.re_le_norm _)
-  apply zeta_product_residue_lower (a:=χ.zetaMul) (A:=336) (B:=16*((q:ℝ)+1))
+  apply zz1i (a:=χ.zetaMul) (A:=336) (B:=16*((q:ℝ)+1))
     (DirichletCharacter.differentiable_LFunction hχ).differentiableOn (by positivity)
-    (fun s hs => LFunction_norm_polynomial hχ hs) (by norm_num) hQ
+    (fun s hs => zz0g hχ hs) (by norm_num) hQ
     (by norm_num; exact hq) (by nlinarith) (by linarith) hβ1 hβε
     (DirichletCharacter.zetaMul_nonneg hχ2)
     (by simp only [χ.isMultiplicative_zetaMul.map_one,le_refl])
     (LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable (fun s hs => χ.LSeriesSummable_zetaMul hs))
     (fun s hs => LSeries_zetaMul_eq χ hs) hv
-    (by simpa using quadratic_LFunction_im hχ hχ2 (x:=1) zero_lt_one)
+    (by simpa using zz07 hχ hχ2 (x:=1) zero_lt_one)
 
 lemma biquadratic_norm_bound {q r : ℕ} [NeZero q] [NeZero r]
     {χ : DirichletCharacter ℂ q} {ψ : DirichletCharacter ℂ r}
@@ -1941,14 +1897,14 @@ lemma biquadratic_norm_bound {q r : ℕ} [NeZero q] [NeZero r]
       16^3*((q:ℝ)+1)^2*((r:ℝ)+1)^2 := by
   have hq0 : (0:ℝ)≤q := Nat.cast_nonneg q
   have hr0 : (0:ℝ)≤r := Nat.cast_nonneg r
-  have hp' := LFunction_norm_polynomial hp hs
+  have hp' := zz0g hp hs
   simp only [Nat.cast_mul] at hp'
   calc
     _ ≤ (16*((q:ℝ)+1))*(16*((r:ℝ)+1))*(16*((q:ℝ)*r+1)) := by
       simp only [norm_mul]
       gcongr
-      · exact LFunction_norm_polynomial hχ hs
-      · exact LFunction_norm_polynomial hψ hs
+      · exact zz0g hχ hs
+      · exact zz0g hψ hs
     _ ≤ _ := by nlinarith [mul_nonneg hq0 hr0]
 
 lemma biquadratic_residue_lower_of_root {q r : ℕ} [NeZero q] [NeZero r]
@@ -1969,17 +1925,17 @@ lemma biquadratic_residue_lower_of_root {q r : ℕ} [NeZero q] [NeZero r]
     pow_le_pow_right₀ (by linarith) (by norm_num)
   have hb : ∀ s ∈ Metric.closedBall (2:ℂ) (7/4:ℝ),
       ‖P s‖≤16^3*((r:ℝ)+1)^2*((q:ℝ)+1)^2 := fun s hs => biquadratic_norm_bound hψ hχ hp hs
-  have hiψ : (ψ.LFunction 1).im=0 := by simpa using quadratic_LFunction_im hψ hψ2 (x:=1) zero_lt_one
-  have hiχ : (χ.LFunction 1).im=0 := by simpa using quadratic_LFunction_im hχ hχ2 (x:=1) zero_lt_one
+  have hiψ : (ψ.LFunction 1).im=0 := by simpa using zz07 hψ hψ2 (x:=1) zero_lt_one
+  have hiχ : (χ.LFunction 1).im=0 := by simpa using zz07 hχ hχ2 (x:=1) zero_lt_one
   have hip : ((productCharacter ψ χ).LFunction 1).im=0 := by
-    simpa using quadratic_LFunction_im hp (productCharacter_quadratic hψ2 hχ2) (x:=1) zero_lt_one
+    simpa using zz07 hp (productCharacter_quadratic hψ2 hχ2) (x:=1) zero_lt_one
   have hreal : (P 1).im=0 := by simp [P,Complex.mul_im,hiψ,hiχ,hip]
-  have hR := zeta_product_residue_lower (P:=P) (a:=biquadraticCoefficients ψ χ)
+  have hR := zz1i (P:=P) (a:=biquadraticCoefficients ψ χ)
     (A:=21*16^3*((r:ℝ)+1)^2) (B:=16^3*((r:ℝ)+1)^2*((q:ℝ)+1)^2)
     hd.differentiableOn (by positivity) hb (by positivity) hq1 hq
     (by nlinarith [mul_le_mul_of_nonneg_left hpow (by positivity : (0:ℝ)≤21*16^3*((r:ℝ)+1)^2)])
     hβ hβ1 hβε (biquadraticCoefficients_nonneg hψ2 hχ2)
-    (by simp only [(biquadraticCoefficients_multiplicative ψ χ).map_one,le_refl])
+    (by simp only [(zz0i ψ χ).map_one,le_refl])
     (LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable
       (fun s hs => biquadraticCoefficients_summable ψ χ hs))
     (fun s hs => LSeries_biquadratic_eq ψ χ hs) (by simp [P,hz]) hreal
@@ -2022,7 +1978,7 @@ lemma quadratic_siegel_eventual {ε : ℝ} (hε : 0<ε) (hε1 : ε≤1) :
       push_cast at hr
       linarith
     have hp : productCharacter ψ χ≠1 :=
-      productCharacter_ne_one_of_levels_ne hψprim hχprim hχ2 hqr
+      zz1p hψprim hχprim hχ2 hqr
     have hl := biquadratic_residue_lower_of_root hχ hχ2 hψ hψ2 hp
       (by linarith) hβ1 hβε ((le_max_left _ _).trans hq) hq1 hzero
     have hb := hgrowth ((r+1)*q) (productCharacter ψ χ) hp 1 (by simp; linarith)
@@ -2149,7 +2105,7 @@ lemma periodic_sum_norm_le_mul {f : ℕ → ℂ} {q : ℕ} {D : ℝ} (hq : 0<q) 
 noncomputable def characterMean {q : ℕ} (χ : DirichletCharacter ℂ q) : ℂ :=
   (∑ n∈range q,χ (n : ZMod q))/(q:ℂ)
 
-lemma characterMean_norm_le {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) :
+lemma zz1f {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) :
     ‖characterMean χ‖≤1 := by
   rw [characterMean,norm_div,Complex.norm_natCast]
   apply (div_le_one (by exact_mod_cast NeZero.pos q : (0:ℝ)<q)).mpr
@@ -2161,11 +2117,11 @@ lemma characterMean_norm_le {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
 lemma characterMean_eq_zero {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q} (hχ : χ≠1) :
     characterMean χ=0 := by simp [characterMean,char_sum_range_zero hχ]
 
-lemma discrepancy_characterMean_bound {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
+lemma zz0u {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     {t : ℝ} (ht : 1≤t) :
     ‖seriesDiscrepancy (positiveCoefficients (fun n => χ (n : ZMod q))) (characterMean χ) t‖≤2*q+3 := by
   let c := characterMean χ
-  have hc : ‖c‖≤1 := characterMean_norm_le χ
+  have hc : ‖c‖≤1 := zz1f χ
   have hb (n : ℕ) : ‖χ (n : ZMod q)-c‖≤2 := (norm_sub_le _ _).trans (by linarith [χ.norm_le_one (n : ZMod q)])
   have hz : ∑ n∈range q,(χ (n : ZMod q)-c)=0 := by
     rw [sum_sub_distrib,sum_const,card_range,nsmul_eq_mul]
@@ -2189,7 +2145,7 @@ lemma discrepancy_characterMean_bound {q : ℕ} [NeZero q] (χ : DirichletCharac
   have heq : seriesDiscrepancy (positiveCoefficients (fun n => χ (n : ZMod q))) c t =
       (∑ n∈range (⌊t⌋₊+1),(χ (n : ZMod q)-c))-(χ 0-c)+c*((⌊t⌋₊:ℂ)-(t:ℂ)) := by
     rw [he]
-    simp only [seriesDiscrepancy,sum_positiveCoefficients,sum_sub_distrib,sum_const,Nat.card_Icc,
+    simp only [seriesDiscrepancy,zz0w,sum_sub_distrib,sum_const,Nat.card_Icc,
       Nat.add_sub_cancel,nsmul_eq_mul]
     ring
   rw [heq]
@@ -2202,26 +2158,26 @@ lemma discrepancy_characterMean_bound {q : ℕ} [NeZero q] (χ : DirichletCharac
       · rw [norm_mul]; exact (mul_le_mul hc hfloor (norm_nonneg _) zero_le_one).trans_eq (by ring)
     _ = _ := by ring
 
-lemma LFunction_regularSeries_characterMean {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
+lemma zz1l {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     {s : ℂ} (hs : 1<s.re) :
     χ.LFunction s = regularSeries (positiveCoefficients (fun n => χ (n : ZMod q))) (characterMean χ) s+
       characterMean χ/(s-1) := by
-  rw [regularSeries_eq_LSeries_sub (positiveCoefficients_norm_le (fun n => χ.norm_le_one _))
-    (by positivity : (0:ℝ)≤2*q+3) (fun t ht => discrepancy_characterMean_bound χ ht.le) hs,
-    sub_add_cancel,LSeries_positiveCoefficients,←χ.LFunction_eq_LSeries hs]
+  rw [zz0l (zz00 (fun n => χ.norm_le_one _))
+    (by positivity : (0:ℝ)≤2*q+3) (fun t ht => zz0u χ ht.le) hs,
+    sub_add_cancel,zz0m,←χ.LFunction_eq_LSeries hs]
 
-lemma LFunction_deriv_norm_small_power {ε : ℝ} (hε : 0<ε) (hε1 : ε≤1/2) :
+lemma zz0s {ε : ℝ} (hε : 0<ε) (hε1 : ε≤1/2) :
     ∃ K : ℝ,0<K ∧ ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q),χ≠1 →
       ∀ s : ℂ,1-ε/2 ≤ s.re → ‖deriv χ.LFunction s‖≤K*((q+2)*(‖s‖+2))^(2*ε) := by
-  obtain ⟨K,hK,h⟩ := regularSeries_deriv_norm_small_power hε hε1
+  obtain ⟨K,hK,h⟩ := zz0n hε hε1
   refine ⟨K,hK,?_⟩
   intro q _ χ hχ s hs
   have he : regularSeries (positiveCoefficients (fun n => χ (n : ZMod q))) 0 =ᶠ[𝓝 s] χ.LFunction := by
     filter_upwards [(continuous_re.tendsto s).eventually (lt_mem_nhds (by linarith : 0<s.re))] with z hz
-    exact regularSeries_character_eq hχ hz
+    exact zz09 hχ hz
   rw [←he.deriv_eq]
-  have hb := h _ 0 (q+1) (positiveCoefficients_zero _) (positiveCoefficients_norm_le (fun n => χ.norm_le_one _))
-    (by simp) (by positivity) (fun t _ => discrepancy_character_bound hχ t) s hs
+  have hb := h _ 0 (q+1) (zz0c _) (zz00 (fun n => χ.norm_le_one _))
+    (by simp) (by positivity) (fun t _ => zz05 hχ t) s hs
   convert hb using 1
   congr 3
   ring
@@ -2229,14 +2185,14 @@ lemma LFunction_deriv_norm_small_power {ε : ℝ} (hε : 0<ε) (hε1 : ε≤1/2)
 noncomputable def characterRegular {q : ℕ} (χ : DirichletCharacter ℂ q) : ℂ → ℂ :=
   regularSeries (positiveCoefficients (fun n => χ (n : ZMod q))) (characterMean χ)
 
-lemma character_line_bounds {ε : ℝ} (hε : 0<ε) (hε1 : ε≤1/2) :
+lemma zz1e {ε : ℝ} (hε : 0<ε) (hε1 : ε≤1/2) :
     ∃ K : ℝ,1≤K ∧ ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q) (t : ℝ),
       (∀ s : ℂ,1 ≤ s.re → ‖s‖+2≤4*(|t|+2) →
         ‖characterRegular χ s‖≤K*((q+2)*(|t|+2))^(2*ε)) ∧
       (χ≠1 → ∀ s : ℂ,1 ≤ s.re → ‖s‖+2≤4*(|t|+2) →
         ‖deriv χ.LFunction s‖≤K*((q+2)*(|t|+2))^(2*ε)) := by
-  obtain ⟨K₀,hK₀,h₀⟩ := regularSeries_norm_small_power hε hε1
-  obtain ⟨K₁,hK₁,h₁⟩ := LFunction_deriv_norm_small_power hε hε1
+  obtain ⟨K₀,hK₀,h₀⟩ := zz0b hε hε1
+  obtain ⟨K₁,hK₁,h₁⟩ := zz0s hε hε1
   let K := 1+K₀*8^(2*ε)+K₁*4^(2*ε)
   have hp₀ : 0≤K₀*8^(2*ε) := by positivity
   have hp₁ : 0≤K₁*4^(2*ε) := by positivity
@@ -2249,9 +2205,9 @@ lemma character_line_bounds {ε : ℝ} (hε : 0<ε) (hε1 : ε≤1/2) :
   have he : 0≤2*ε := by positivity
   constructor
   · intro s hs hn
-    have hb := h₀ _ (characterMean χ) (2*q+3) (positiveCoefficients_zero _)
-      (positiveCoefficients_norm_le (fun n => χ.norm_le_one _)) (characterMean_norm_le χ)
-      (by positivity) (fun t ht => discrepancy_characterMean_bound χ ht) s (by linarith)
+    have hb := h₀ _ (characterMean χ) (2*q+3) (zz0c _)
+      (zz00 (fun n => χ.norm_le_one _)) (zz1f χ)
+      (by positivity) (fun t ht => zz0u χ ht) s (by linarith)
     change ‖characterRegular χ s‖≤_ at hb
     have hb' : (2*q+3+1)*(‖s‖+2)≤8*(((q:ℝ)+2)*(|t|+2)) := by
       nlinarith [mul_nonneg (show (0:ℝ)≤2*q+4 by positivity) (sub_nonneg.mpr hn)]
@@ -2272,7 +2228,7 @@ lemma character_line_bounds {ε : ℝ} (hε : 0<ε) (hε1 : ε≤1/2) :
       _ = (K₁*4^(2*ε))*(((q:ℝ)+2)*(|t|+2))^(2*ε) := by rw [Real.mul_rpow (by norm_num) hp]; ring
       _ ≤ _ := by gcongr; dsimp [K]; linarith
 
-lemma line_growth_lipschitz {f : ℂ → ℂ} {t D : ℝ} (hf : Differentiable ℂ f)
+lemma zz1d {f : ℂ → ℂ} {t D : ℝ} (hf : Differentiable ℂ f)
     (hb : ∀ s : ℂ,1 ≤ s.re → ‖s‖+2≤4*(|t|+2) → ‖deriv f s‖≤D)
     {z w : ℂ} (hz : 1 ≤ z.re) (hw : 1 ≤ w.re)
     (hzn : ‖z‖+2≤4*(|t|+2)) (hwn : ‖w‖+2≤4*(|t|+2)) :
@@ -2312,7 +2268,7 @@ lemma three_four_one_lower {a D E : ℝ} (ha : 0≤a) (hD : 1≤D) (hE : 1≤E)
 
 open Complex Filter Topology Finset
 
-lemma line_sample_norm {δ t u : ℝ} (hδ : 0≤δ) (hδ1 : δ≤1) (hu : |u|≤2*|t|) :
+lemma zz03 {δ t u : ℝ} (hδ : 0≤δ) (hδ1 : δ≤1) (hu : |u|≤2*|t|) :
     ‖(1:ℂ)+δ+I*u‖+2≤4*(|t|+2) := by
   have h := Complex.norm_le_abs_re_add_abs_im ((1:ℂ)+δ+I*u)
   simp only [Complex.add_re,Complex.one_re,Complex.ofReal_re,Complex.mul_re,Complex.I_re,
@@ -2321,19 +2277,19 @@ lemma line_sample_norm {δ t u : ℝ} (hδ : 0≤δ) (hδ1 : δ≤1) (hu : |u|�
   rw [abs_of_nonneg (by linarith : (0:ℝ)≤1+δ)] at h
   linarith [abs_nonneg t]
 
-lemma LFunction_norm_le_regular_add_pole {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
+lemma zz01 {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     {s : ℂ} (hs : 1<s.re) :
     ‖χ.LFunction s‖≤‖characterRegular χ s‖+1/‖s-1‖ := by
-  rw [LFunction_regularSeries_characterMean χ hs]
+  rw [zz1l χ hs]
   apply (norm_add_le _ _).trans
   dsimp [characterRegular]
   apply add_le_add le_rfl
   rw [norm_div]
-  exact div_le_div_of_nonneg_right (characterMean_norm_le χ) (norm_nonneg _)
+  exact div_le_div_of_nonneg_right (zz1f χ) (norm_nonneg _)
 
 lemma characterRegular_eq_nonprincipal {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
     (hχ : χ≠1) {s : ℂ} (hs : 0<s.re) : characterRegular χ s=χ.LFunction s := by
-  rw [characterRegular,characterMean_eq_zero hχ,regularSeries_character_eq hχ hs]
+  rw [characterRegular,characterMean_eq_zero hχ,zz09 hχ hs]
 
 lemma nonprincipal_line_lower_aux {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
     (hχ : χ≠1) {t c K P : ℝ} (hc : 0<c) (_hc1 : c≤1) (hK : 1≤K) (hP : 1≤P)
@@ -2347,10 +2303,10 @@ lemma nonprincipal_line_lower_aux {q : ℕ} [NeZero q] {χ : DirichletCharacter 
   have hhc : 0<K+K/c := by positivity
   have hKP : 1≤K*P := one_le_mul_of_one_le_of_one_le hK hP
   have hn0 : ‖(1:ℂ)+I*t‖+2≤4*(|t|+2) := by
-    simpa using line_sample_norm (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
+    simpa using zz03 (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
   have hn1 : ‖(1:ℂ)‖+2≤4*(|t|+2) := by norm_num; linarith [abs_nonneg t]
   by_cases hsmall : χ^2=1 ∧ |t|≤c/(2*K*P^2)
-  · have hdiff := line_growth_lipschitz (DirichletCharacter.differentiable_LFunction hχ) hd
+  · have hdiff := zz1d (DirichletCharacter.differentiable_LFunction hχ) hd
       (z:=1) (w:=1+I*t) (by simp) (by simp) hn1 hn0
     have hnorm : ‖(1:ℂ)-(1+I*t)‖=|t| := by
       rw [show (1:ℂ)-(1+I*t)=-(I*t) by ring,norm_neg,norm_mul,Complex.norm_I,one_mul,
@@ -2380,15 +2336,15 @@ lemma nonprincipal_line_lower_aux {q : ℕ} [NeZero q] {χ : DirichletCharacter 
       intro δ hδ hδ1
       have hrδ : ((1:ℂ)+δ+I*t).re=1+δ := by simp
       have hrδ2 : ((1:ℂ)+δ+2*I*t).re=1+δ := by simp
-      have hnδ := line_sample_norm hδ.le hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
+      have hnδ := zz03 hδ.le hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
       have hnδ2 : ‖(1:ℂ)+δ+2*I*t‖+2≤4*(|t|+2) := by
         simpa only [show I*((2*t:ℝ):ℂ)=2*I*t by push_cast; ring] using
-          line_sample_norm hδ.le hδ1 (t:=t) (u:=2*t) (by rw [abs_mul]; norm_num)
+          zz03 hδ.le hδ1 (t:=t) (u:=2*t) (by rw [abs_mul]; norm_num)
       have hL0 : ‖DirichletCharacter.LFunctionTrivChar q (1+δ)‖≤2*(K*P)/δ := by
         have hn : ‖(1:ℂ)+δ‖+2≤4*(|t|+2) := by
-          simpa using line_sample_norm hδ.le hδ1 (t:=t) (u:=0) (by simp)
+          simpa using zz03 hδ.le hδ1 (t:=t) (u:=0) (by simp)
         have hreg := hr (1:DirichletCharacter ℂ q) (1+δ) (by simp; linarith) hn
-        have hp := LFunction_norm_le_regular_add_pole (1:DirichletCharacter ℂ q)
+        have hp := zz01 (1:DirichletCharacter ℂ q)
           (s:=1+δ) (by simp; linarith)
         have hden : ‖(1:ℂ)+δ-1‖=δ := by simp [Complex.norm_real,Real.norm_eq_abs,abs_of_pos hδ]
         rw [hden] at hp
@@ -2399,7 +2355,7 @@ lemma nonprincipal_line_lower_aux {q : ℕ} [NeZero q] {χ : DirichletCharacter 
         field_simp
         nlinarith
       have hLχ : ‖χ.LFunction (1+δ+I*t)‖≤‖χ.LFunction (1+I*t)‖+(K*P)*δ := by
-        have hl := line_growth_lipschitz (DirichletCharacter.differentiable_LFunction hχ) hd
+        have hl := zz1d (DirichletCharacter.differentiable_LFunction hχ) hd
           (z:=1+δ+I*t) (w:=1+I*t) (by simp; linarith) (by simp) hnδ hn0
         have hden : ‖(1:ℂ)+δ+I*t-(1+I*t)‖=δ := by
           rw [show (1:ℂ)+δ+I*t-(1+I*t)=(δ:ℂ) by ring,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hδ]
@@ -2411,7 +2367,7 @@ lemma nonprincipal_line_lower_aux {q : ℕ} [NeZero q] {χ : DirichletCharacter 
         by_cases hχ2 : χ^2=1
         · have ht : c/(2*K*P^2)< |t| := lt_of_not_ge (fun ht => hsmall ⟨hχ2,ht⟩)
           have ht0 : 0< |t| := (by positivity : 0<c/(2*K*P^2)).trans ht
-          have hp := LFunction_norm_le_regular_add_pole (χ^2) (s:=1+δ+2*I*t) (by rw [hrδ2]; linarith)
+          have hp := zz01 (χ^2) (s:=1+δ+2*I*t) (by rw [hrδ2]; linarith)
           have hn : 2*|t|≤‖(1:ℂ)+δ+2*I*t-1‖ := by
             have h := Complex.abs_im_le_norm ((1:ℂ)+δ+2*I*t-1)
             simpa [abs_mul] using h
@@ -2445,7 +2401,7 @@ lemma nonprincipal_line_lower {ε : ℝ} (hε : 0<ε) (hε1 : ε≤1) :
     ∃ c : ℝ,0<c ∧ ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q),
       χ.IsPrimitive → χ≠1 → ∀ t : ℝ,
         c*(((q:ℝ)+2)*(|t|+2))^(-ε)≤‖χ.LFunction (1+I*t)‖ := by
-  obtain ⟨K,hK,hgrowth⟩ := character_line_bounds (by linarith : 0<ε/16) (by linarith : ε/16≤1/2)
+  obtain ⟨K,hK,hgrowth⟩ := zz1e (by linarith : 0<ε/16) (by linarith : ε/16≤1/2)
   obtain ⟨c₀,hc₀,hsiegel⟩ := quadratic_siegel (by linarith : 0<ε/8) (by linarith : ε/8≤1)
   let c := min c₀ 1
   have hc : 0<c := lt_min hc₀ zero_lt_one
@@ -2492,10 +2448,10 @@ lemma character_interior_lower {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ
   have hKP0 : 0<K*P := by linarith
   have hb (ψ : DirichletCharacter ℂ q) (u : ℝ) (hu : |u|≤2*|t|) :
       ‖ψ.LFunction (1+δ+I*u)‖≤2*K*P/δ := by
-    have hp := LFunction_norm_le_regular_add_pole ψ (s:=1+δ+I*u) (by simp; linarith)
+    have hp := zz01 ψ (s:=1+δ+I*u) (by simp; linarith)
     have hn : δ≤‖(1:ℂ)+δ+I*u-1‖ := by
       simpa using Complex.re_le_norm ((1:ℂ)+δ+I*u-1)
-    have hreg := hr ψ (1+δ+I*u) (by simp; linarith) (line_sample_norm hδ.le hδ1 hu)
+    have hreg := hr ψ (1+δ+I*u) (by simp; linarith) (zz03 hδ.le hδ1 hu)
     have hfrac := div_le_div_of_nonneg_left zero_le_one hδ hn
     apply (hp.trans (add_le_add hreg hfrac)).trans
     apply (le_div_iff₀ hδ).mpr
@@ -2529,9 +2485,9 @@ lemma nonprincipal_strip_lower_aux {q : ℕ} [NeZero q] {χ : DirichletCharacter
   have hP0 : 0<P := by linarith
   by_cases hnear : δ≤c/(2*K*P^2)
   · have hn0 : ‖(1:ℂ)+I*t‖+2≤4*(|t|+2) := by
-      simpa using line_sample_norm (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
-    have hnδ := line_sample_norm hδ hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
-    have hdif := line_growth_lipschitz (DirichletCharacter.differentiable_LFunction hχ) hd
+      simpa using zz03 (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
+    have hnδ := zz03 hδ hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
+    have hdif := zz1d (DirichletCharacter.differentiable_LFunction hχ) hd
       (z:=1+I*t) (w:=1+δ+I*t) (by simp) (by simp; linarith) hn0 hnδ
     have hnorm : ‖(1:ℂ)+I*t-(1+δ+I*t)‖=δ := by
       rw [show (1:ℂ)+I*t-(1+δ+I*t)=-(δ:ℂ) by ring,norm_neg,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg hδ]
@@ -2563,7 +2519,7 @@ lemma nonprincipal_strip_lower {ε : ℝ} (hε : 0<ε) (hε1 : ε≤1) :
     ∃ c : ℝ,0<c ∧ ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q),
       χ.IsPrimitive → χ≠1 → ∀ σ t : ℝ, 1≤σ → σ≤2 →
         c*(((q:ℝ)+2)*(|t|+2))^(-ε)≤‖χ.LFunction (σ+I*t)‖ := by
-  obtain ⟨K,hK,hg⟩ := character_line_bounds (by linarith : 0<ε/6) (by linarith : ε/6≤1/2)
+  obtain ⟨K,hK,hg⟩ := zz1e (by linarith : 0<ε/6) (by linarith : ε/6≤1/2)
   obtain ⟨c,hc,hl⟩ := nonprincipal_line_lower (by linarith : 0<ε/3) (by linarith : ε/3≤1)
   have hK0 : 0<K := by linarith
   refine ⟨c/(4*K^2),by positivity,?_⟩
@@ -2603,16 +2559,16 @@ lemma zetaRegular_bounds {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1/2) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ s : ℂ, 1-ε/2 ≤ s.re →
       ‖zetaRegular s‖ ≤ K*(‖s‖+2)^(2*ε) ∧
       ‖deriv zetaRegular s‖ ≤ K*(‖s‖+2)^(2*ε) := by
-  obtain ⟨K₀,hK₀,h₀⟩ := regularSeries_norm_small_power hε hε1
-  obtain ⟨K₁,hK₁,h₁⟩ := regularSeries_deriv_norm_small_power hε hε1
+  obtain ⟨K₀,hK₀,h₀⟩ := zz0b hε hε1
+  obtain ⟨K₁,hK₁,h₁⟩ := zz0n hε hε1
   let K := 1+(K₀+K₁)*2^(2*ε)
   have hK : 1 ≤ K := by dsimp [K]; linarith [show 0 < (K₀+K₁)*2^(2*ε) by positivity]
   refine ⟨K,hK,?_⟩
   intro s hs
-  have hb₀ := h₀ _ 1 1 (positiveCoefficients_zero _) (positiveCoefficients_norm_le (by simp))
-    (by simp) zero_le_one (fun t ht => discrepancy_constant_bound ht) s (by linarith)
-  have hb₁ := h₁ _ 1 1 (positiveCoefficients_zero _) (positiveCoefficients_norm_le (by simp))
-    (by simp) zero_le_one (fun t ht => discrepancy_constant_bound ht) s hs
+  have hb₀ := h₀ _ 1 1 (zz0c _) (zz00 (by simp))
+    (by simp) zero_le_one (fun t ht => zz0a ht) s (by linarith)
+  have hb₁ := h₁ _ 1 1 (zz0c _) (zz00 (by simp))
+    (by simp) zero_le_one (fun t ht => zz0a ht) s hs
   change ‖zetaRegular s‖ ≤ _ at hb₀
   change ‖deriv zetaRegular s‖ ≤ _ at hb₁
   norm_num only [one_add_one_eq_two] at hb₀ hb₁
@@ -2637,10 +2593,10 @@ lemma zeta_deriv_eq_regular {s : ℂ} (hs : 0 < s.re) (hs1 : s≠1) :
     rw [zetaRegular_eq hz hz1,sub_add_cancel]
   rw [he.deriv_eq]
   have hd := (hasDerivAt_const s (1:ℂ)).div ((hasDerivAt_id s).sub_const 1) (sub_ne_zero.mpr hs1)
-  have hh := (zetaRegular_differentiableAt hs).hasDerivAt.add hd
+  have hh := (zz0e hs).hasDerivAt.add hd
   simpa only [Pi.add_def, Pi.div_def, id_eq, zero_mul, one_mul, zero_sub, neg_div, sub_eq_add_neg, zero_add] using hh.deriv
 
-lemma horizontal_growth_lipschitz {f : ℂ → ℂ} {t D : ℝ}
+lemma zz1c {f : ℂ → ℂ} {t D : ℝ}
     (hf : ∀ s : ℂ, 1 ≤ s.re → s.im=t → DifferentiableAt ℂ f s)
     (hb : ∀ s : ℂ, 1 ≤ s.re → s.im=t → ‖s‖+2 ≤ 4*(|t|+2) → ‖deriv f s‖ ≤ D)
     {z w : ℂ} (hz : 1 ≤ z.re) (hw : 1 ≤ w.re) (hzt : z.im=t) (hwt : w.im=t)
@@ -2661,7 +2617,7 @@ lemma zeta_high_line_bounds {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1/2) :
         ‖characterRegular ψ s‖ ≤ K*(|t|+2)^(2*ε)) ∧
       (∀ s : ℂ, 1 ≤ s.re → s.im=t → ‖s‖+2 ≤ 4*(|t|+2) →
         ‖deriv riemannZeta s‖ ≤ K*(|t|+2)^(2*ε)) := by
-  obtain ⟨K₀,hK₀,h₀⟩ := character_line_bounds hε hε1
+  obtain ⟨K₀,hK₀,h₀⟩ := zz1e hε hε1
   obtain ⟨K₁,hK₁,h₁⟩ := zetaRegular_bounds hε hε1
   let K := K₀*3^(2*ε)+K₁*4^(2*ε)+1
   have hK₀' : 0 < K₀ := by linarith
@@ -2712,13 +2668,13 @@ lemma zeta_high_line_lower_aux {t K P : ℝ} (ht : 1 ≤ |t|) (hK : 1 ≤ K) (hP
     apply three_four_one_lower (norm_nonneg _) hKP (by linarith)
     intro δ hδ hδ1
     have hn0 : ‖(1:ℂ)+I*t‖+2 ≤ 4*(|t|+2) := by
-      simpa using line_sample_norm (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
-    have hnδ := line_sample_norm hδ.le hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
+      simpa using zz03 (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
+    have hnδ := zz03 hδ.le hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
     have hL0 : ‖DirichletCharacter.LFunctionTrivChar 1 (1+δ)‖ ≤ 2*(K*P)/δ := by
       have hn : ‖(1:ℂ)+δ‖+2 ≤ 4*(|t|+2) := by
-        simpa using line_sample_norm hδ.le hδ1 (t:=t) (u:=0) (by simp)
+        simpa using zz03 hδ.le hδ1 (t:=t) (u:=0) (by simp)
       have hreg := hr 1 (1+δ) (by simp; linarith) hn
-      have hp := LFunction_norm_le_regular_add_pole (1:DirichletCharacter ℂ 1)
+      have hp := zz01 (1:DirichletCharacter ℂ 1)
         (s:=1+δ) (by simp; linarith)
       have hden : ‖(1:ℂ)+δ-1‖=δ := by simp [Complex.norm_real,Real.norm_eq_abs,abs_of_pos hδ]
       rw [hden] at hp
@@ -2735,7 +2691,7 @@ lemma zeta_high_line_lower_aux {t K P : ℝ} (ht : 1 ≤ |t|) (hK : 1 ≤ K) (hP
         simp [hs] at him
         rw [←him] at ht
         norm_num at ht
-      have hl := horizontal_growth_lipschitz hf hd (z:=1+δ+I*t) (w:=1+I*t)
+      have hl := zz1c hf hd (z:=1+δ+I*t) (w:=1+I*t)
         (by simp; linarith) (by simp) (by simp) (by simp) hnδ hn0
       have hden : ‖(1:ℂ)+δ+I*t-(1+I*t)‖=δ := by
         rw [show (1:ℂ)+δ+I*t-(1+I*t)=(δ:ℂ) by ring,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hδ]
@@ -2746,8 +2702,8 @@ lemma zeta_high_line_lower_aux {t K P : ℝ} (ht : 1 ≤ |t|) (hK : 1 ≤ K) (hP
     have hL2 : ‖riemannZeta (1+δ+2*I*t)‖ ≤ 2*K*P := by
       have hn : ‖(1:ℂ)+δ+2*I*t‖+2 ≤ 4*(|t|+2) := by
         simpa only [show I*((2*t:ℝ):ℂ)=2*I*t by push_cast; ring] using
-          line_sample_norm hδ.le hδ1 (t:=t) (u:=2*t) (by rw [abs_mul]; norm_num)
-      have hp := LFunction_norm_le_regular_add_pole (1:DirichletCharacter ℂ 1)
+          zz03 hδ.le hδ1 (t:=t) (u:=2*t) (by rw [abs_mul]; norm_num)
+      have hp := zz01 (1:DirichletCharacter ℂ 1)
         (s:=1+δ+2*I*t) (by simp; linarith)
       rw [DirichletCharacter.LFunction_modOne_eq] at hp
       have hreg := hr 1 (1+δ+2*I*t) (by simp; linarith) hn
@@ -2798,15 +2754,15 @@ lemma zeta_high_strip_lower_aux {t c K P δ : ℝ} (ht : 1 ≤ |t|) (hc : 0<c) (
   have hP0 : 0<P := by linarith
   by_cases hnear : δ≤c/(2*K*P^2)
   · have hn0 : ‖(1:ℂ)+I*t‖+2≤4*(|t|+2) := by
-      simpa using line_sample_norm (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
-    have hnδ := line_sample_norm hδ hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
+      simpa using zz03 (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
+    have hnδ := zz03 hδ hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
     have hf (s : ℂ) (_hs : 1 ≤ s.re) (him : s.im=t) : DifferentiableAt ℂ riemannZeta s := by
       apply differentiableAt_riemannZeta
       intro hs
       simp [hs] at him
       rw [←him] at ht
       norm_num at ht
-    have hdif := horizontal_growth_lipschitz hf hd
+    have hdif := zz1c hf hd
       (z:=1+I*t) (w:=1+δ+I*t) (by simp) (by simp; linarith) (by simp) (by simp) hn0 hnδ
     have hnorm : ‖(1:ℂ)+I*t-(1+δ+I*t)‖=δ := by
       rw [show (1:ℂ)+I*t-(1+δ+I*t)=-(δ:ℂ) by ring,norm_neg,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg hδ]
@@ -2870,7 +2826,7 @@ lemma principal_deriv_eq_regular {s : ℂ} (hs : 0 < s.re) :
   have he : poleRemovedL (1:DirichletCharacter ℂ 1) =ᶠ[𝓝 s] (fun z => (z-1)*zetaRegular z+1) := by
     filter_upwards [(continuous_re.tendsto s).eventually (lt_mem_nhds hs)] with z hz
     simpa only [poleRemovedL,ite_true] using poleRemovedZeta_eq hz
-  have hh := (((hasDerivAt_id s).sub_const 1).mul (zetaRegular_differentiableAt hs).hasDerivAt).add_const 1
+  have hh := (((hasDerivAt_id s).sub_const 1).mul (zz0e hs).hasDerivAt).add_const 1
   rw [he.deriv_eq]
   simpa only [id_eq,one_mul,Pi.mul_apply] using hh.deriv
 
@@ -2908,8 +2864,8 @@ lemma principal_strip_lower {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
       simpa only [mul_comm] using Complex.re_add_im z
   have hc : ContinuousOn (fun z => (F z)⁻¹) S := by
     intro z hz
-    exact (((poleRemovedL_differentiable 1).continuous.continuousAt).inv₀
-      (poleRemovedL_ne_zero 1 ((hmem z).mp hz).1)).continuousWithinAt
+    exact (((zz0o 1).continuous.continuousAt).inv₀
+      (zz1n 1 ((hmem z).mp hz).1)).continuousWithinAt
   obtain ⟨M,hM⟩ := hS.exists_bound_of_continuousOn hc
   let D := max M 1
   have hD : 0 < D := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
@@ -2942,7 +2898,7 @@ lemma principal_strip_lower {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
   · have ht1 : |t| ≤ 1 := le_of_not_ge ht
     have hzS : z∈S := (hmem z).mpr ⟨hz,by simpa [z] using hσ2,by simpa [z] using ht1⟩
     have hb := (hM z hzS).trans (le_max_left M 1)
-    have hn : 0 < ‖F z‖ := norm_pos_iff.mpr (poleRemovedL_ne_zero 1 hz)
+    have hn : 0 < ‖F z‖ := norm_pos_iff.mpr (zz1n 1 hz)
     rw [norm_inv,inv_eq_one_div] at hb
     have hlow : 1/D ≤ ‖F z‖ := by
       apply (div_le_iff₀ hD).mpr
@@ -3105,7 +3061,7 @@ lemma nonprincipal_logRiesz_bound (n : ℕ) :
     have hn : (1:ℝ) ≤ (n+1:ℕ) := by exact_mod_cast (Nat.succ_pos n)
     linarith
   obtain ⟨c,hc,hl⟩ := nonprincipal_strip_lower hε hε1
-  obtain ⟨K₀,hK₀,hb⟩ := LFunction_deriv_norm_small_power (by linarith : 0 < ε/2) (by linarith : ε/2 ≤ 1/2)
+  obtain ⟨K₀,hK₀,hb⟩ := zz0s (by linarith : 0 < ε/2) (by linarith : ε/2 ≤ 1/2)
   let K := K₀*3^ε
   have hK : 0 < K := by dsimp [K]; positivity
   let d := min (min (1/4) (ε/4)) (c/(2*K))
@@ -3178,7 +3134,7 @@ open Complex Real Set MeasureTheory Filter Topology
 
 noncomputable def rieszKernel : ℝ → ℂ := (Ioc 0 1).indicator (fun t => 1-(t:ℂ))
 
-lemma hasMellin_rieszKernel {s : ℂ} (hs : 0<s.re) :
+lemma zz0q {s : ℂ} (hs : 0<s.re) :
     HasMellin rieszKernel s (1/(s*(s+1))) := by
   have h₀ := hasMellin_one_Ioc hs
   have h₁ := hasMellin_cpow_Ioc 1 (by simp; linarith : 0<s.re+(1:ℂ).re)
@@ -3199,7 +3155,7 @@ lemma rieszKernel_eq_max {x : ℝ} (hx : 0<x) : rieszKernel x=(max (1-x) 0:ℝ) 
   · simp [rieszKernel,Set.mem_Ioc,hx,hx1]
   · simp [rieszKernel,Set.mem_Ioc,hx,hx1,max_eq_right (by linarith : 1-x≤(0:ℝ))]
 
-lemma rieszKernel_continuousAt {x : ℝ} (hx : 0<x) : ContinuousAt rieszKernel x := by
+lemma zz0x {x : ℝ} (hx : 0<x) : ContinuousAt rieszKernel x := by
   have he : rieszKernel =ᶠ[𝓝 x] (fun x : ℝ => ((max (1-x) 0:ℝ):ℂ)) := by
     filter_upwards [Ioi_mem_nhds hx] with y hy
     exact rieszKernel_eq_max hy
@@ -3218,7 +3174,7 @@ lemma rieszDenominator_bound {s : ℂ} (hs : 1≤ s.re) :
   apply (div_le_div_iff₀ (by positivity : 0<‖s‖*‖s+1‖) (by positivity : 0<1+s.im^2)).mpr
   nlinarith
 
-lemma rieszDenominator_verticalIntegrable {σ : ℝ} (hσ : 1≤σ) :
+lemma zz0d {σ : ℝ} (hσ : 1≤σ) :
     VerticalIntegrable (fun s : ℂ => 1/(s*(s+1))) σ := by
   have hne (t : ℝ) : (σ:ℂ)+(t:ℂ)*I≠0 := by
     intro h
@@ -3244,13 +3200,13 @@ lemma rieszKernel_mellinInv {σ x : ℝ} (hσ : 1≤σ) (hx : 0<x) :
     mellinInv σ (fun s : ℂ => 1/(s*(s+1))) x=rieszKernel x := by
   have hσ0 : (0:ℝ)<σ := by linarith
   have hm (t : ℝ) : mellin rieszKernel (σ+t*I)=1/((σ+t*I)*(σ+t*I+1)) :=
-    (hasMellin_rieszKernel (by simpa using hσ0)).2
+    (zz0q (by simpa using hσ0)).2
   have hF : VerticalIntegrable (mellin rieszKernel) σ := by
     unfold VerticalIntegrable
     simp_rw [hm]
-    exact rieszDenominator_verticalIntegrable hσ
-  rw [←mellinInv_mellin_eq σ rieszKernel hx (hasMellin_rieszKernel (by simpa using hσ0)).1 hF
-    (rieszKernel_continuousAt hx)]
+    exact zz0d hσ
+  rw [←mellinInv_mellin_eq σ rieszKernel hx (zz0q (by simpa using hσ0)).1 hF
+    (zz0x hx)]
   simp only [mellinInv,hm]
 
 open Complex Filter Topology
@@ -3300,7 +3256,7 @@ lemma principal_logRiesz_bound (n : ℕ) :
       _ ≤ K₀*(3*X)*(3*X)^ε := by gcongr
       _ = K*(|t|+2)*P := by rw [Real.mul_rpow (by norm_num) hX0.le]; dsimp [K,P,X]; ring
   have hh := logRiesz_power_bound n hP (by positivity : 0 < |t|+2) hc hK hd hd1 hKd (by simpa using hσ)
-    (fun w _ => (poleRemovedL_differentiable (1:DirichletCharacter ℂ 1)).analyticAt w) hbound hlow
+    (fun w _ => (zz0o (1:DirichletCharacter ℂ 1)).analyticAt w) hbound hlow
   have he : ε*(2*n+2:ℕ)=1/2 := by
     dsimp [ε]
     push_cast
@@ -3349,7 +3305,7 @@ lemma primitive_logRiesz_bound (n : ℕ) :
     apply hb.trans
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)) (by positivity)
 
-lemma logRiesz_poleRemoved_analyticAt {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
+lemma zz0t {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     {s : ℂ} (hs : 1 ≤ s.re) : AnalyticAt ℂ (logRiesz (poleRemovedL χ)) s := by
   have h₀ : s≠0 := by intro h; simp [h] at hs; norm_num at hs
   have h₁ : s+1≠0 := by
@@ -3357,7 +3313,7 @@ lemma logRiesz_poleRemoved_analyticAt {q : ℕ} [NeZero q] (χ : DirichletCharac
     have hh := congrArg Complex.re h
     simp at hh
     linarith
-  exact (primeLogDerivativeRegular_analyticAt χ (poleRemovedL_ne_zero χ hs)).div
+  exact (zz1q χ (zz1n χ hs)).div
     (analyticAt_id.mul (analyticAt_id.add analyticAt_const)) (mul_ne_zero h₀ h₁)
 
 open Complex Filter Topology MeasureTheory
@@ -3459,7 +3415,7 @@ lemma mellinInv_term_riesz {σ y : ℝ} (hσ : 1≤σ) (hy : 0<y)
   simp only [Complex.ofReal_natCast,Complex.cpow_neg]
   ring
 
-lemma riesz_inverse_integrand_norm {σ y : ℝ} (hy : 0<y) (a : ℕ → ℂ) (n : ℕ) (t : ℝ) :
+lemma zz15 {σ y : ℝ} (hy : 0<y) (a : ℕ → ℂ) (n : ℕ) (t : ℝ) :
     ‖(y:ℂ)^(-((σ:ℂ)+t*I))*(LSeries.term a ((σ:ℂ)+t*I) n/(((σ:ℂ)+t*I)*((σ:ℂ)+t*I+1)))‖=
       (y^(-σ)*‖LSeries.term a (σ:ℂ) n‖)*‖1/(((σ:ℂ)+t*I)*((σ:ℂ)+t*I+1))‖ := by
   simp only [norm_mul,norm_div,norm_one,Complex.norm_cpow_eq_rpow_re_of_pos hy,
@@ -3492,10 +3448,10 @@ lemma riesz_inverse_integrand_summable {σ y : ℝ} (hσ : 1≤σ) (hy : 0<y)
       · intro t; exact Complex.cpow_ne_zero_iff.mpr (.inl (Nat.cast_ne_zero.mpr hn))
   have hnorm (n : ℕ) : Integrable (fun t : ℝ => ‖(y:ℂ)^(-((σ:ℂ)+t*I))*
       (LSeries.term a ((σ:ℂ)+t*I) n/(((σ:ℂ)+t*I)*((σ:ℂ)+t*I+1)))‖) := by
-    simp_rw [riesz_inverse_integrand_norm hy]
-    exact (rieszDenominator_verticalIntegrable hσ).norm.const_mul _
+    simp_rw [zz15 hy]
+    exact (zz0d hσ).norm.const_mul _
   refine ⟨fun n => (integrable_norm_iff (hc n).aestronglyMeasurable).mp (hnorm n), ?_⟩
-  simp_rw [riesz_inverse_integrand_norm hy,integral_const_mul]
+  simp_rw [zz15 hy,integral_const_mul]
   exact (ha.norm.mul_left (y^(-σ))).mul_right _
 
 lemma mellinInv_LSeries_riesz {σ y : ℝ} (hσ : 1≤σ) (hy : 0<y)
@@ -3551,8 +3507,8 @@ noncomputable def poleRieszKernel (y : ℝ) : ℂ :=
 
 lemma hasMellin_poleRieszKernel {s : ℂ} (hs : 1<s.re) :
     HasMellin poleRieszKernel s (1/((s-1)*s*(s+1))) := by
-  have h₀ := hasMellin_rieszKernel (s:=s) (by linarith)
-  have h₁ := hasMellin_rieszKernel (s:=s+(-1)) (by simp; linarith)
+  have h₀ := zz0q (s:=s) (by linarith)
+  have h₁ := zz0q (s:=s+(-1)) (by simp; linarith)
   have hshift : MellinConvergent (fun t : ℝ => (t:ℂ)^(-1:ℂ) • rieszKernel t) s :=
     MellinConvergent.cpow_smul.mpr h₁.1
   have hm := mellin_cpow_smul rieszKernel s (-1)
@@ -3576,13 +3532,13 @@ lemma hasMellin_poleRieszKernel {s : ℂ} (hs : 1<s.re) :
 lemma poleRieszKernel_continuousAt {y : ℝ} (hy : 0<y) :
     ContinuousAt poleRieszKernel y := by
   apply continuousAt_const.mul
-  apply ContinuousAt.sub _ (rieszKernel_continuousAt hy)
-  apply ContinuousAt.mul _ (rieszKernel_continuousAt hy)
+  apply ContinuousAt.sub _ (zz0x hy)
+  apply ContinuousAt.mul _ (zz0x hy)
   simp only [Complex.cpow_neg_one]
   have hr : ContinuousAt (fun t : ℝ => (t:ℂ)) y := Complex.continuous_ofReal.continuousAt
   exact hr.inv₀ (Complex.ofReal_ne_zero.mpr hy.ne')
 
-lemma poleRiesz_verticalIntegrable {σ : ℝ} (hσ : 1<σ) :
+lemma zz16 {σ : ℝ} (hσ : 1<σ) :
     VerticalIntegrable (fun s : ℂ => 1/((s-1)*s*(s+1))) σ := by
   have hn (t : ℝ) : ((σ:ℂ)+t*I-1)*((σ:ℂ)+t*I)*((σ:ℂ)+t*I+1)≠0 := by
     apply mul_ne_zero
@@ -3592,7 +3548,7 @@ lemma poleRiesz_verticalIntegrable {σ : ℝ} (hσ : 1<σ) :
     · intro h; have := congrArg Complex.re h; simp at this; linarith
   have hc : Continuous (fun t : ℝ => 1/(((σ:ℂ)+t*I-1)*((σ:ℂ)+t*I)*((σ:ℂ)+t*I+1))) :=
     continuous_const.div (by fun_prop) hn
-  apply ((rieszDenominator_verticalIntegrable hσ.le).norm.const_mul (1/(σ-1))).mono'
+  apply ((zz0d hσ.le).norm.const_mul (1/(σ-1))).mono'
     hc.aestronglyMeasurable
   filter_upwards [] with t
   rw [norm_div,norm_one,norm_mul,norm_mul]
@@ -3609,7 +3565,7 @@ lemma poleRiesz_mellinInv {σ y : ℝ} (hσ : 1<σ) (hy : 0<y) :
   have hf : VerticalIntegrable (mellin poleRieszKernel) σ := by
     unfold VerticalIntegrable
     simp_rw [hm]
-    exact poleRiesz_verticalIntegrable hσ
+    exact zz16 hσ
   rw [←mellinInv_mellin_eq σ poleRieszKernel hy
     (hasMellin_poleRieszKernel (by simpa using hσ)).1 hf (poleRieszKernel_continuousAt hy)]
   simp only [mellinInv,hm]
@@ -3679,7 +3635,7 @@ lemma logRieszVertical_contDiff {q : ℕ} [NeZero q] (χ : DirichletCharacter �
     {σ : ℝ} (hσ : 1≤σ) : ContDiff ℝ ⊤ (logRieszVertical χ σ) := by
   have h : ∀ t : ℝ, AnalyticAt ℂ (logRiesz (poleRemovedL χ)) ((σ:ℂ)+(2*π*I)*(t:ℂ)) := by
     intro t
-    apply logRiesz_poleRemoved_analyticAt
+    apply zz0t
     simpa using hσ
   convert vertical_contDiff h using 1
   ext t
@@ -3693,7 +3649,7 @@ lemma logRieszVertical_iteratedDeriv {q : ℕ} [NeZero q] (χ : DirichletCharact
       ((2:ℂ)*π*I)^n*iteratedDeriv n (logRiesz (poleRemovedL χ)) (σ+2*π*t*I) := by
   have h : ∀ t : ℝ, AnalyticAt ℂ (logRiesz (poleRemovedL χ)) ((σ:ℂ)+(2*π*I)*(t:ℂ)) := by
     intro t
-    apply logRiesz_poleRemoved_analyticAt
+    apply zz0t
     simpa using hσ
   have he : logRieszVertical χ σ=(fun t : ℝ => logRiesz (poleRemovedL χ) ((σ:ℂ)+(2*π*I)*(t:ℂ))) := by
     ext t
@@ -3727,7 +3683,7 @@ lemma logRieszVertical_bound (n : ℕ) :
     _ ≤ (2*π)^n*(D*((q:ℝ)+2)^(1/2:ℝ)*decayMajorant t) := by gcongr
     _ = _ := by ring
 
-lemma logRieszVertical_integrable {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
+lemma zz1b {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     (hp : χ.IsPrimitive) {σ : ℝ} (hσ : 1≤σ) (hσ2 : σ≤2) (n : ℕ) :
     Integrable (iteratedDeriv n (logRieszVertical χ σ)) := by
   obtain ⟨D,hD,hb⟩ := logRieszVertical_bound n
@@ -3746,7 +3702,7 @@ lemma logRiesz_mellinInv_bound (n : ℕ) :
   intro q _ χ hp σ x hσ hσ2 hx
   have hx0 : 0<x := by linarith
   have hlog : 0<Real.log x := Real.log_pos hx
-  have hi := logRieszVertical_integrable χ hp hσ hσ2
+  have hi := zz1b χ hp hσ hσ2
   have hg := logRieszVertical_contDiff χ hσ
   have hb' : (∫ t, ‖iteratedDeriv n (logRieszVertical χ σ) t‖) ≤ D*((q:ℝ)+2)^(1/2:ℝ)*J :=
     integral_norm_le_of_decay_bound (hg.continuous_iteratedDeriv n (by simp)) (hb q χ hp σ · hσ hσ2)
@@ -3805,7 +3761,7 @@ lemma logRiesz_verticalIntegrable {q : ℕ} [NeZero q] (χ : DirichletCharacter 
     (hp : χ.IsPrimitive) {σ : ℝ} (hσ : 1≤σ) (hσ2 : σ≤2) :
     VerticalIntegrable (logRiesz (poleRemovedL χ)) σ := by
   have hπ : (2*π:ℝ)≠0 := by positivity
-  have hi := (logRieszVertical_integrable χ hp hσ hσ2 0).comp_mul_left' (inv_ne_zero hπ)
+  have hi := (zz1b χ hp hσ hσ2 0).comp_mul_left' (inv_ne_zero hπ)
   simp only [iteratedDeriv_zero] at hi
   have he : (fun t : ℝ => logRieszVertical χ σ ((2*π)⁻¹*t))=
       (fun t : ℝ => logRiesz (poleRemovedL χ) (σ+t*I)) := by
@@ -3834,7 +3790,7 @@ lemma primeRiesz_mellinInv {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
       _ = mellinInv σ (logRiesz (poleRemovedL χ)) (1/x)+
           mellinInv σ (fun s => characterMain χ*(1/((s-1)*s*(s+1)))) (1/x) :=
         mellinInv_add_of_verticalIntegrable (one_div_pos.mpr hx)
-          (logRiesz_verticalIntegrable χ hp hσ.le hσ2) ((poleRiesz_verticalIntegrable hσ).const_mul _)
+          (logRiesz_verticalIntegrable χ hp hσ.le hσ2) ((zz16 hσ).const_mul _)
       _ = _ := by rw [mellinInv_const_mul,poleRiesz_mellinInv hσ (one_div_pos.mpr hx)]
   linear_combination -he
 
@@ -4156,7 +4112,7 @@ theorem siegelWalfisz : SiegelWalfisz := by
   obtain ⟨M,hM,hb⟩ := primeCharacterError_log_bound A B hA hB
   have hevent : ∀ᶠ x : ℝ in atTop, 2≤x ∧ 1≤Real.log x ∧ (Real.log x)^(2*A+2)≤x := by
     filter_upwards [eventually_ge_atTop (2:ℝ),eventually_ge_atTop (Real.exp 1),
-      eventually_log_rpow_le_rpow (2*A+2) (by norm_num : (0:ℝ)<1)] with x hx hex hp
+      zz0f (2*A+2) (by norm_num : (0:ℝ)<1)] with x hx hex hp
     refine ⟨hx,?_,by simpa only [Real.rpow_one] using hp⟩
     rw [←Real.log_exp (1:ℝ)]
     exact Real.log_le_log (Real.exp_pos _) hex
@@ -4183,85 +4139,6 @@ theorem even_cube_iff {n : ℕ} :
     exact ⟨t, by ring⟩
   · rintro ⟨t, rfl⟩
     exact ⟨⟨4 * t ^ 3, by ring⟩, 2 * t, by ring⟩
-
-theorem strictMono_evenCube : StrictMono (fun t : ℕ ↦ 8 * t ^ 3) := by
-  intro a b hab
-  exact Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_left hab (by decide)) (by decide)
-
-theorem primes_in_even_cube {t p q : ℕ} (hp : p.Prime) (hq : q.Prime)
-    (h : 8 * t ^ 3 = p + q) : Odd p ∧ Odd q ∧ p ≠ q ∧ ¬p ∣ t ∧ ¬q ∣ t := by
-  have oddLeft (a b : ℕ) (ha : a.Prime) (hb : b.Prime) (hab : 8 * t ^ 3 = a + b) :
-      Odd a := by
-    apply ha.odd_of_ne_two
-    intro ha₂
-    have hbEven : Even b := Nat.even_iff.mpr (by omega)
-    have hb₂ := hb.even_iff.mp hbEven
-    omega
-  have hpq : p ≠ q := by
-    intro hpq
-    have hEven : Even p := ⟨2 * t ^ 3, by omega⟩
-    have hp₂ := hp.even_iff.mp hEven
-    omega
-  have ndvdLeft (a b : ℕ) (hb : b.Prime) (ha : a ≠ 1) (hne : a ≠ b)
-      (hab : 8 * t ^ 3 = a + b) : ¬a ∣ t := by
-    intro hd
-    have hd₃ : a ∣ 8 * t ^ 3 := dvd_mul_of_dvd_right (dvd_pow hd (by decide)) _
-    have hdSum : a ∣ a + b := hab ▸ hd₃
-    have hdB : a ∣ b := by simpa using Nat.dvd_sub hdSum (dvd_refl a)
-    exact ((Nat.dvd_prime hb).mp hdB).elim ha hne
-  exact ⟨oddLeft p q hp hq h, oddLeft q p hq hp (h.trans (add_comm _ _)), hpq,
-    ndvdLeft p q hq hp.ne_one hpq h,
-    ndvdLeft q p hp hq.ne_one hpq.symm (h.trans (add_comm _ _))⟩
-
-/-- The number of ways to write a residue as a sum of two nonzero residues. -/
-theorem local_pair_count {p : ℕ} [NeZero p] (n : ZMod p) :
-    (univ.filter fun x : ZMod p ↦ x ≠ 0 ∧ n - x ≠ 0).card =
-      if n = 0 then p - 1 else p - 2 := by
-  classical
-  have heq : (univ.filter fun x : ZMod p ↦ x ≠ 0 ∧ n - x ≠ 0) =
-      (univ.erase (0 : ZMod p)).erase n := by
-    ext x
-    simp [sub_ne_zero, ne_comm, and_comm]
-  rw [heq]
-  by_cases hn : n = 0
-  · subst n
-    rw [if_pos rfl, Finset.erase_idem, Finset.card_erase_of_mem (mem_univ _),
-      card_univ, ZMod.card]
-  · have hmem : n ∈ (univ.erase (0 : ZMod p)) := by simp [hn]
-    rw [if_neg hn, Finset.card_erase_of_mem hmem, Finset.card_erase_of_mem (mem_univ _),
-      card_univ, ZMod.card]
-    omega
-
-/-- For an odd prime modulus, averaging the number of local pairs over the cube roots gives
-the same total as averaging over all residues. -/
-theorem sum_local_pair_count_even_cube {p : ℕ} [Fact p.Prime] (hp₂ : p ≠ 2) :
-    ∑ t : ZMod p, (univ.filter fun x : ZMod p ↦ x ≠ 0 ∧ (8 * t ^ 3 - x) ≠ 0).card =
-      (p - 1) ^ 2 := by
-  classical
-  have hp : p.Prime := Fact.out
-  have h8 : (8 : ZMod p) ≠ 0 := by
-    intro hz
-    have hp_dvd : p ∣ 2 ^ 3 := (ZMod.natCast_eq_zero_iff (2 ^ 3) p).mp hz
-    exact ((Nat.dvd_prime Nat.prime_two).mp (hp.dvd_of_dvd_pow hp_dvd)).elim hp.ne_one hp₂
-  have hzero (t : ZMod p) : 8 * t ^ 3 = 0 ↔ t = 0 := by
-    simp [mul_eq_zero, h8]
-  simp_rw [local_pair_count, hzero]
-  rw [← sum_erase_add univ (fun t : ZMod p ↦ if t = 0 then p - 1 else p - 2) (mem_univ 0)]
-  rw [if_pos rfl]
-  have hall : ∑ t ∈ (univ.erase (0 : ZMod p)), (if t = 0 then p - 1 else p - 2) =
-      (p - 1) * (p - 2) := by
-    calc
-      _ = ∑ _t ∈ (univ.erase (0 : ZMod p)), (p - 2) := by
-        apply sum_congr rfl
-        intro t ht
-        rw [if_neg (mem_erase.mp ht).1]
-      _ = _ := by
-        rw [sum_const, nsmul_eq_mul, card_erase_of_mem (mem_univ _), card_univ, ZMod.card]
-        rfl
-  rw [hall]
-  have hpPrev : p - 1 = (p - 2) + 1 := by have := hp.two_le; omega
-  rw [hpPrev]
-  ring
 
 open scoped Classical in
 /-- Every proper prime power below `X` comes from a base at most `√X` and an exponent at most
@@ -4298,7 +4175,7 @@ noncomputable def vonMangoldtPairSum (n : ℕ) : ℝ :=
   ∑ a ∈ range (n + 1), Λ a * Λ (n - a)
 
 /-- Without a prime pair, the count can only receive weight from proper prime powers. -/
-theorem vonMangoldtPairSum_le_of_no_prime_pair {n : ℕ}
+theorem zz1g {n : ℕ}
     (hn : ¬ ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ n = p + q) :
     vonMangoldtPairSum n ≤ (2 * (n.sqrt : ℝ) * (Nat.log 2 n : ℝ)) * (Real.log n) ^ 2 := by
   classical
@@ -4354,7 +4231,7 @@ open scoped Asymptotics
 
 /-- The contribution allowed by the proper prime power bound is eventually less than any
 positive multiple of `n`. -/
-theorem proper_prime_power_error_eventually_lt {ε : ℝ} (hε : 0 < ε) :
+theorem zz1h {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop,
       (2 * (n.sqrt : ℝ) * (Nat.log 2 n : ℝ)) * (Real.log n) ^ 2 < ε * n := by
   have h₂ : 0 < Real.log 2 := Real.log_pos (by norm_num)
@@ -4445,36 +4322,6 @@ variable {α : Type*} [AddGroup α] [Fintype α]
 
 noncomputable def correlation (f : α → ℂ) (h x : α) : ℂ := f (x + h) * conj (f x)
 
-/-- Expanding the square and grouping terms by the index difference. -/
-theorem norm_sum_sq_le_correlations (f : α → ℂ) :
-    ‖∑ x, f x‖ ^ 2 ≤ ∑ h, ‖∑ x, correlation f h x‖ := by
-  have hshift (x : α) : ∑ h, f (x + h) = ∑ h, f h :=
-    Fintype.sum_equiv (Equiv.addLeft x) _ _ fun _ ↦ rfl
-  have hsum : (∑ h, ∑ x, correlation f h x) = (∑ x, f x) * conj (∑ x, f x) := by
-    unfold correlation
-    rw [sum_comm]
-    simp_rw [← sum_mul, hshift]
-    rw [← mul_sum, map_sum]
-  calc
-    _ = ‖(∑ x, f x) * conj (∑ x, f x)‖ := by rw [norm_mul, Complex.norm_conj, pow_two]
-    _ = ‖∑ h, ∑ x, correlation f h x‖ := by rw [hsum]
-    _ ≤ _ := norm_sum_le _ _
-
-/-- Two applications of Weyl differencing over a finite group. -/
-theorem norm_sum_pow_four_le_correlations (f : α → ℂ) :
-    ‖∑ x, f x‖ ^ 4 ≤
-      (Fintype.card α : ℝ) * ∑ h, ∑ k, ‖∑ x, correlation (correlation f h) k x‖ := by
-  calc
-    _ = (‖∑ x, f x‖ ^ 2) ^ 2 := by ring
-    _ ≤ (∑ h, ‖∑ x, correlation f h x‖) ^ 2 := by
-      gcongr
-      exact norm_sum_sq_le_correlations f
-    _ ≤ (Fintype.card α : ℝ) * ∑ h, ‖∑ x, correlation f h x‖ ^ 2 := by
-      simpa only [card_univ] using
-        sq_sum_le_card_mul_sum_sq (s := univ) (f := fun h ↦ ‖∑ x, correlation f h x‖)
-    _ ≤ _ := mul_le_mul_of_nonneg_left
-      (sum_le_sum fun h _ ↦ norm_sum_sq_le_correlations (correlation f h)) (by positivity)
-
 end WeylDifferencing
 
 section CompleteCubicSums
@@ -4488,63 +4335,6 @@ theorem natCast_add_eq_iff_of_lt {m a b c : ℕ} (hab : a + b < m) (hc : c < m) 
   rw [Nat.mod_eq_of_lt hab, Nat.mod_eq_of_lt hc]
 
 variable {m : ℕ} [NeZero m]
-
-private theorem conj_stdAddChar (a : ZMod m) :
-    conj (ZMod.stdAddChar a) = ZMod.stdAddChar (-a) := by
-  rw [ZMod.stdAddChar_apply, ZMod.stdAddChar_apply, AddChar.map_neg_eq_inv,
-    Circle.coe_inv_eq_conj]
-
-theorem correlation_stdAddChar (f : ZMod m → ZMod m) (h x : ZMod m) :
-    correlation (fun y ↦ ZMod.stdAddChar (f y)) h x = ZMod.stdAddChar (f (x + h) - f x) := by
-  simp only [correlation, conj_stdAddChar, sub_eq_add_neg, AddChar.map_add_eq_mul]
-
-/-- A power saving for complete cubic sums modulo primes exceeding three. -/
-theorem norm_complete_cubic_sum_pow_four_le {p : ℕ} [Fact p.Prime]
-    (hp₃ : 3 < p) {b : ZMod p} (hb : b ≠ 0) :
-    ‖∑ x : ZMod p, ZMod.stdAddChar (b * x ^ 3)‖ ^ 4 ≤ 2 * (p : ℝ) ^ 3 := by
-  have hp : p.Prime := Fact.out
-  have h₆ : (6 : ZMod p) ≠ 0 := by
-    intro h
-    have hd : p ∣ 6 := (ZMod.natCast_eq_zero_iff 6 p).mp h
-    rcases hp.dvd_mul.mp (show p ∣ 2 * 3 from hd) with h₂ | h₃
-    · have := Nat.le_of_dvd (by decide) h₂
-      omega
-    · have := Nat.le_of_dvd (by decide) h₃
-      omega
-  let f : ZMod p → ℂ := fun x ↦ ZMod.stdAddChar (b * x ^ 3)
-  have hcorr (h k : ZMod p) :
-      ‖∑ x, correlation (correlation f h) k x‖ = if h = 0 ∨ k = 0 then (p : ℝ) else 0 := by
-    have harg (x : ZMod p) :
-        b * (x + k + h) ^ 3 - b * (x + k) ^ 3 - (b * (x + h) ^ 3 - b * x ^ 3) =
-          b * 6 * h * k * x + b * 3 * h * k * (h + k) := by ring
-    have heq (x : ZMod p) : correlation (correlation f h) k x =
-        ZMod.stdAddChar (b * 6 * h * k * x) * ZMod.stdAddChar (b * 3 * h * k * (h + k)) := by
-      have hc (y : ZMod p) : correlation f h y =
-          ZMod.stdAddChar (b * (y + h) ^ 3 - b * y ^ 3) := correlation_stdAddChar _ _ _
-      change correlation f h (x + k) * conj (correlation f h x) = _
-      rw [hc, hc, conj_stdAddChar, ← AddChar.map_add_eq_mul, ← sub_eq_add_neg, harg,
-        AddChar.map_add_eq_mul]
-    simp_rw [heq, ← sum_mul, sum_stdAddChar_mul]
-    have hzero : b * 6 * h * k = 0 ↔ h = 0 ∨ k = 0 := by simp [mul_eq_zero, hb, h₆]
-    simp only [hzero]
-    split_ifs <;> simp [ZMod.stdAddChar_apply, Circle.norm_coe]
-  have hsplit (h k : ZMod p) :
-      ‖∑ x, correlation (correlation f h) k x‖ ≤
-        (if h = 0 then (p : ℝ) else 0) + (if k = 0 then (p : ℝ) else 0) := by
-    rw [hcorr]
-    by_cases hh : h = 0 <;> by_cases hk : k = 0 <;> simp [hh, hk]
-  change ‖∑ x, f x‖ ^ 4 ≤ _
-  calc
-    _ ≤ (p : ℝ) * ∑ h, ∑ k, ‖∑ x, correlation (correlation f h) k x‖ := by
-      simpa only [ZMod.card] using norm_sum_pow_four_le_correlations f
-    _ ≤ (p : ℝ) * ∑ h : ZMod p, ∑ k : ZMod p,
-        ((if h = 0 then (p : ℝ) else 0) + (if k = 0 then (p : ℝ) else 0)) :=
-      mul_le_mul_of_nonneg_left (sum_le_sum fun h _ ↦ sum_le_sum fun k _ ↦ hsplit h k)
-        (Nat.cast_nonneg _)
-    _ = _ := by
-      simp only [sum_add_distrib, sum_const, card_univ, ZMod.card, nsmul_eq_mul]
-      simp only [mul_ite, mul_zero, sum_ite_eq', mem_univ, if_true]
-      ring
 
 end CompleteCubicSums
 
@@ -4825,7 +4615,7 @@ private theorem sum_stdAddChar_multiples (d r : ℕ) [NeZero (d * r)] (n : ℕ) 
   · rw [if_neg h, geom_sum_eq (h ∘ hzne.mp), hzr, sub_self, zero_div]
 
 /-- The divisor formula for the sum of the additive character over reduced residues. -/
-theorem reducedResidueSum_eq (q : ℕ) [NeZero q] (n : ℕ) :
+theorem zz1m (q : ℕ) [NeZero q] (n : ℕ) :
     reducedResidueSum q n =
       ∑ d ∈ q.divisors, if (q / d) ∣ n then (μ d : ℂ) * (q / d : ℕ) else 0 := by
   classical
@@ -4863,22 +4653,9 @@ theorem reducedResidueSum_eq (q : ℕ) [NeZero q] (n : ℕ) :
     exact sum_stdAddChar_multiples d r n
   rw [hs, mul_ite, mul_zero]
 
-/-- The standard additive character on reduced residues sums to the Möbius function. -/
-theorem reducedResidueSum_one (q : ℕ) [NeZero q] :
-    reducedResidueSum q 1 = (μ q : ℂ) := by
-  rw [reducedResidueSum_eq, sum_eq_single_of_mem q (Nat.mem_divisors_self q (NeZero.ne q))]
-  · simp [Nat.div_self (NeZero.pos q)]
-  · intro d hd hne
-    have h := Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hd)
-    have hnd : ¬ q / d ∣ 1 := by
-      intro hdvd
-      rw [Nat.dvd_one.mp hdvd, mul_one] at h
-      exact hne h
-    rw [if_neg hnd]
-
 theorem reducedResidueSum_coprime (q a : ℕ) [NeZero q] (ha : a.Coprime q) :
     reducedResidueSum q a = (μ q : ℂ) := by
-  rw [reducedResidueSum_eq, sum_eq_single_of_mem q (Nat.mem_divisors_self q (NeZero.ne q))]
+  rw [zz1m, sum_eq_single_of_mem q (Nat.mem_divisors_self q (NeZero.ne q))]
   · simp [Nat.div_self (NeZero.pos q)]
   · intro d hd hne
     have h := Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hd)
@@ -4893,7 +4670,7 @@ theorem reducedResidueSum_coprime (q a : ℕ) [NeZero q] (ha : a.Coprime q) :
 /-- On squarefree moduli the cubic and linear arguments have the same reduced residue sum. -/
 theorem reducedResidueSum_evenCube (q t : ℕ) [NeZero q] (hq : Squarefree q) :
     reducedResidueSum q (8 * t ^ 3) = reducedResidueSum q (8 * t) := by
-  rw [reducedResidueSum_eq, reducedResidueSum_eq]
+  rw [zz1m, zz1m]
   refine sum_congr rfl fun d hd ↦ ?_
   have h : q / d ∣ q :=
     ⟨d, (Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hd)).symm.trans (mul_comm _ _)⟩
@@ -5115,7 +4892,7 @@ theorem realPhase_intCast (m : ℤ) : realPhase (m : ℝ) = 1 := by
 theorem realPhase_add_int (x : ℝ) (m : ℤ) : realPhase (x + m) = realPhase x := by
   rw [realPhase_add, realPhase_intCast, mul_one]
 
-theorem stdAddChar_intCast_eq_realPhase {m : ℕ} [NeZero m] (n : ℤ) :
+theorem zz08 {m : ℕ} [NeZero m] (n : ℤ) :
     ZMod.stdAddChar (n : ZMod m) = realPhase ((n : ℝ) / m) := by
   rw [ZMod.stdAddChar_coe, realPhase]
   congr 1
@@ -5133,7 +4910,7 @@ theorem norm_realPhase_sub_le (x y : ℝ) :
     abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hsin
   linarith
 
-theorem norm_realPhase_sub_one_ge (x : ℝ) :
+theorem zz1t (x : ℝ) :
     4 * ‖(x : UnitAddCircle)‖ ≤ ‖realPhase x - 1‖ := by
   rw [UnitAddCircle.norm_eq]
   let y := x - (round x : ℤ)
@@ -5625,7 +5402,7 @@ private theorem norm_cubic_phase_four_le {m : ℕ} [NeZero m] (N : ℕ) (w : ℤ
       realPhase (θ * (h : ℝ) * (k : ℝ)) =
       ZMod.stdAddChar (6 * (w : ZMod m) * (h : ZMod m) * (k : ZMod m)) := by
     rw [show θ * (h : ℝ) * (k : ℝ) = ((6*w*h*k : ℤ) : ℝ) / m by dsimp [θ]; push_cast; ring,
-      ← stdAddChar_intCast_eq_realPhase]
+      ← zz08]
     push_cast
     norm_num
   have hterm (h k : ℤ) :
@@ -5636,7 +5413,7 @@ private theorem norm_cubic_phase_four_le {m : ℕ} [NeZero m] (N : ℕ) (w : ℤ
     let δ := ‖((θ * (h : ℝ) * (k : ℝ) : ℝ) : UnitAddCircle)‖
     have hδ : 4 * δ ≤ ‖ZMod.stdAddChar d - 1‖ := by
       rw [← hθ h k]
-      exact norm_realPhase_sub_one_ge _
+      exact zz1t _
     change (if d = 0 then A else min A (2 / ‖ZMod.stdAddChar d - 1‖)) ≤
       reciprocalCap A ‖((θ * ((h.natAbs * k.natAbs : ℕ) : ℝ) : ℝ) : UnitAddCircle)‖
     rw [← norm_circle_natAbs]
@@ -5904,7 +5681,7 @@ theorem real_grid_fraction (m q a : ℕ) (hm : 0 < m) (hq : 0 < q) (hd : q ∣ m
   push_cast
   nlinarith [congrArg (fun t : ℝ ↦ (a : ℝ) * t) hmul]
 
-theorem toAddCircle_gridCenter (q a : ℕ) (hq : 0 < q) (hd : q ∣ m) :
+theorem zz13 (q a : ℕ) (hq : 0 < q) (hd : q ∣ m) :
     ZMod.toAddCircle (gridCenter m (q, a)) = (((a : ℝ) / q : ℝ) : UnitAddCircle) := by
   dsimp [gridCenter]
   rw [ZMod.toAddCircle_natCast, real_grid_fraction m q a (NeZero.pos m) hq hd]
@@ -5923,7 +5700,7 @@ private theorem unitCircle_int_zero (z : ℤ) : (((z : ℝ) : ℝ) : UnitAddCirc
   apply (AddCircle.coe_eq_zero_iff (p := (1 : ℝ))).mpr
   exact ⟨z, by simp [zsmul_eq_mul]⟩
 
-theorem norm_toAddCircle_eq (b : ZMod m) :
+theorem zz0y (b : ZMod m) :
     ‖ZMod.toAddCircle b‖ = (min b.val (m - b.val) : ℕ) / (m : ℝ) := by
   let : Fact (0 < (1 : ℝ)) := ⟨by norm_num⟩
   rw [ZMod.toAddCircle_apply]
@@ -5938,7 +5715,7 @@ theorem arcOffsets_card_le (B : ℕ) :
   have hsub : arcOffsets m ((B : ℝ)/m) ⊆ P ∪ M := by
     intro b hb
     have h := mem_arcOffsets.mp hb
-    rw [norm_toAddCircle_eq, div_le_div_iff_of_pos_right (by exact_mod_cast NeZero.pos m)] at h
+    rw [zz0y, div_le_div_iff_of_pos_right (by exact_mod_cast NeZero.pos m)] at h
     have h' : min b.val (m - b.val) ≤ B := by exact_mod_cast h
     rcases min_le_iff.mp h' with h₁ | h₂
     · exact mem_union.mpr (Or.inl (mem_image.mpr
@@ -5969,8 +5746,8 @@ theorem gridShift_injOn {Q : ℕ} {δ : ℝ}
     exact he
   have hclose : ‖(((v : ℝ) - (w : ℝ) : ℝ) : UnitAddCircle)‖ ≤ 2*δ := by
     have h := congrArg (ZMod.toAddCircle (N := m)) hshift
-    rw [map_sub, map_sub, toAddCircle_gridCenter q a hq (hdiv q hq hqQ),
-      toAddCircle_gridCenter r b hr (hdiv r hr hrQ), ← AddCircle.coe_sub] at h
+    rw [map_sub, map_sub, zz13 q a hq (hdiv q hq hqQ),
+      zz13 r b hr (hdiv r hr hrQ), ← AddCircle.coe_sub] at h
     have hx' := mem_arcOffsets.mp (mem_product.mp hx).2
     have hy' := mem_arcOffsets.mp (mem_product.mp hy).2
     simp only [v, w, Rat.cast_div, Rat.cast_natCast]
@@ -6029,7 +5806,7 @@ theorem mem_majorFrequencies_of_near {Q : ℕ} {δ : ℝ} (u : ZMod m) (w : ℚ)
         congrArg (fun r : ℚ ↦ (r : ℝ)) hquot
     have hh : ZMod.toAddCircle b = ((((u.val : ℝ)/m - (w : ℝ) : ℝ)) : UnitAddCircle) := by
       dsimp [b]
-      rw [map_sub, ZMod.toAddCircle_apply, toAddCircle_gridCenter q a hq (hdiv q hq hqQ),
+      rw [map_sub, ZMod.toAddCircle_apply, zz13 q a hq (hdiv q hq hqQ),
         ← AddCircle.coe_sub, hreal,
         show (u.val : ℝ)/m - ((w : ℝ) - (z : ℝ)) = (u.val : ℝ)/m - (w : ℝ) + z by ring,
         AddCircle.coe_add, unitCircle_int_zero, add_zero, AddCircle.coe_sub]
@@ -6067,7 +5844,7 @@ noncomputable def cubeArcCoeff (q : ℕ) [NeZero q] (a : ℕ) : ℂ :=
 noncomputable def centeredGridValue (u : ZMod m) : ℝ :=
   (u.val : ℝ)/m - (round ((u.val : ℝ)/m) : ℤ)
 
-theorem abs_centeredGridValue (u : ZMod m) : |centeredGridValue u| = ‖ZMod.toAddCircle u‖ := by
+theorem zz0r (u : ZMod m) : |centeredGridValue u| = ‖ZMod.toAddCircle u‖ := by
   rw [ZMod.toAddCircle_apply, UnitAddCircle.norm_eq, centeredGridValue]
 
 theorem norm_gridChar (u : ZMod m) : ‖ZMod.stdAddChar u‖ = 1 := by
@@ -6082,11 +5859,6 @@ theorem norm_primeArcCoeff_le (q : ℕ) (hq : 0 < q) : ‖primeArcCoeff q‖ ≤
     exact_mod_cast h
   exact h'.trans hphi
 
-theorem norm_cubeArcCoeff_le (q a : ℕ) [NeZero q] : ‖cubeArcCoeff q a‖ ≤ 1 := by
-  rw [cubeArcCoeff, norm_div, Complex.norm_natCast, div_le_one₀ (by exact_mod_cast NeZero.pos q)]
-  refine (norm_sum_le _ _).trans ?_
-  simp [cubeArcWeight]
-
 private theorem gridChar_mul_split (q a : ℕ) [NeZero q] (hq : q ∣ m) (u : ZMod m) (n : ℤ) :
     ZMod.stdAddChar ((n : ZMod m) * (gridCenter m (q,a) + u)) =
       ZMod.stdAddChar ((n : ZMod q) * (a : ZMod q)) *
@@ -6098,12 +5870,12 @@ private theorem gridChar_mul_split (q a : ℕ) [NeZero q] (hq : q ∣ m) (u : ZM
     have hmArg : (n : ZMod m) * ((a*(m/q) : ℕ) : ZMod m) =
         ((n * ((a*(m/q) : ℕ) : ℤ) : ℤ) : ZMod m) := by simp only [Int.cast_mul, Int.cast_natCast]
     have hqArg : (n : ZMod q) * (a : ZMod q) = ((n * (a : ℤ) : ℤ) : ZMod q) := by simp
-    rw [hmArg, hqArg, stdAddChar_intCast_eq_realPhase, stdAddChar_intCast_eq_realPhase]
+    rw [hmArg, hqArg, zz08, zz08]
     congr 1
     simp only [Int.cast_mul, Int.cast_natCast]
     linear_combination (n : ℝ) * h
   · conv_lhs => rw [← ZMod.natCast_zmod_val u]
-    rw [← Int.cast_natCast (R := ZMod m), ← Int.cast_mul, stdAddChar_intCast_eq_realPhase]
+    rw [← Int.cast_natCast (R := ZMod m), ← Int.cast_mul, zz08]
     let z := round ((u.val : ℝ)/m)
     rw [← realPhase_add_int (centeredGridValue u * (n : ℝ)) (z*n)]
     congr 1
@@ -6133,7 +5905,7 @@ theorem norm_cubeArcError_le (N q a : ℕ) [NeZero q] (hq : q ∣ m)
     intro i
     simp [f, cubeArcWeight, Nat.cast_add]
   have hf (i : ℕ) : ‖f i‖ ≤ 1 := le_of_eq (norm_gridChar _)
-  have ht : |t| ≤ δ := by rw [abs_centeredGridValue]; exact mem_arcOffsets.mp hu
+  have ht : |t| ≤ δ := by rw [zz0r]; exact mem_arcOffsets.mp hu
   have hpoly (k : ℕ) (v : ZMod m) :
       ZMod.stdAddChar (((8*k^3 : ℕ) : ZMod m) * (-v)) =
       ZMod.stdAddChar (((-(8*(k:ℤ)^3) : ℤ) : ZMod m) * v) := by
@@ -6176,7 +5948,7 @@ theorem norm_primeArcError_le (X q a : ℕ) [NeZero q] (hq : q ∣ m)
   let t := centeredGridValue u
   let f := fun k : ℕ ↦ (Λ k : ℂ) * ZMod.stdAddChar ((k : ZMod q)*(a : ZMod q))
   let c := primeArcCoeff q
-  have ht : |t| ≤ δ := by rw [abs_centeredGridValue]; exact mem_arcOffsets.mp hu
+  have ht : |t| ≤ δ := by rw [zz0r]; exact mem_arcOffsets.mp hu
   have hf (k : ℕ) (hk : k ≤ X+1) : ‖∑ n ∈ range k, (f n - c)‖ ≤ E+1 := by
     cases k with
     | zero => simp; linarith
@@ -6297,15 +6069,15 @@ private theorem norm_gridPhase_sub_one_ge (u : ZMod m) :
     4 * ‖ZMod.toAddCircle u‖ ≤ ‖ZMod.stdAddChar u - 1‖ := by
   have h := gridChar_mul_offset u 1
   simp only [Int.cast_one, one_mul, mul_one] at h
-  rw [h, ← abs_centeredGridValue]
+  rw [h, ← zz0r]
   have hcoe : ((centeredGridValue u : ℝ) : UnitAddCircle) = ZMod.toAddCircle u := by
     rw [ZMod.toAddCircle_apply, centeredGridValue, AddCircle.coe_sub]
     have hz : (((round ((u.val : ℝ)/m) : ℤ) : ℝ) : UnitAddCircle) = 0 := by
       apply (AddCircle.coe_eq_zero_iff (p := (1 : ℝ))).mpr
       exact ⟨round ((u.val : ℝ)/m), by simp [zsmul_eq_mul]⟩
     rw [hz, sub_zero]
-  rw [abs_centeredGridValue, ← hcoe]
-  exact norm_realPhase_sub_one_ge _
+  rw [zz0r, ← hcoe]
+  exact zz1t _
 
 private theorem norm_unitPhaseSum_inv_le (X : ℕ) (u : ZMod m) (hu : 0 < ‖ZMod.toAddCircle u‖) :
     ‖unitPhaseSum X u‖ ≤ 1 / ‖ZMod.toAddCircle u‖ := by
@@ -6333,11 +6105,11 @@ theorem sum_unitPhase_tail_sq (B X : ℕ) (hB : 0 < B) :
   have hm : 0 < (m : ℝ) := by exact_mod_cast NeZero.pos m
   have hnear (u : ZMod m) (hu : u ∈ U) : B < u.val ∧ B < m-u.val := by
     have h := (mem_sdiff.mp hu).2
-    rw [mem_arcOffsets, norm_toAddCircle_eq, div_le_div_iff_of_pos_right hm] at h
+    rw [mem_arcOffsets, zz0y, div_le_div_iff_of_pos_right hm] at h
     have hb : B < min u.val (m-u.val) := by exact_mod_cast (lt_of_not_ge h)
     exact lt_min_iff.mp hb
   have hp (u : ZMod m) (hu : u ∈ U) : 0 < ‖ZMod.toAddCircle u‖ := by
-    rw [norm_toAddCircle_eq]
+    rw [zz0y]
     have h := hnear u hu
     have he : 0 < min u.val (m-u.val) := lt_min_iff.mpr ⟨hB.trans h.1,hB.trans h.2⟩
     exact div_pos (by exact_mod_cast he) hm
@@ -6345,7 +6117,7 @@ theorem sum_unitPhase_tail_sq (B X : ℕ) (hB : 0 < B) :
       ‖unitPhaseSum X u‖^2 ≤ (m : ℝ)^2 *
         (1 / (u.val : ℝ)^2 + 1 / (((m-u.val : ℕ) : ℝ)^2)) := by
     have h := pow_le_pow_left₀ (norm_nonneg _) (norm_unitPhaseSum_inv_le X u (hp u hu)) 2
-    rw [norm_toAddCircle_eq, one_div_div, div_pow] at h
+    rw [zz0y, one_div_div, div_pow] at h
     refine h.trans ?_
     rcases le_total u.val (m-u.val) with hmin | hmin
     · rw [min_eq_left hmin]
@@ -6639,7 +6411,7 @@ theorem residueError_le_primitive_bound {Y q c : ℕ} (hq : 0 < q) (hc : c < q)
       ‖primeCharacterError (Y : ℝ) χ.primitiveCharacter‖ ≤ M :=
     hM χ.conductor (Nat.pos_of_ne_zero χ.conductor_ne_zero)
       (Nat.le_of_dvd hq χ.conductor_dvd_level) _ χ.primitiveCharacter_isPrimitive
-  have hparent := characterMeanError_le_primitive_average (Y : ℝ) hq
+  have hparent := zz1a (Y : ℝ) hq
   rw [Nat.floor_natCast] at hparent
   calc
     _ ≤ characterMeanError (Y : ℝ) q := by
@@ -6696,7 +6468,7 @@ theorem primeRationalPrefixError_bound (Y q a : ℕ) [NeZero q]
     refine (norm_sum_le _ _).trans ?_
     simp only [w, norm_mul, hf, mul_one, Complex.norm_real,
       Real.norm_of_nonneg vonMangoldt_nonneg]
-    exact vonMangoldt_noncoprime_sum_le Y (NeZero.pos q)
+    exact zz10 Y (NeZero.pos q)
   change ‖(∑ n ∈ S, w n) - ((Y : ℂ) / (q.totient : ℂ)) * (μ q : ℂ)‖ ≤ _
   rw [← sum_filter_add_sum_filter_not S (Nat.Coprime · q) w, hsum, ← hμ, mul_sum]
   have he :
@@ -6743,11 +6515,11 @@ theorem eventually_uniform_residueError (A B : ℕ) (hA : 0 < A) (hB : 0 < B) :
   have hsqrt : ∀ᶠ X : ℕ in atTop, (Real.log X)^(A+2) ≤ Real.sqrt X :=
     tendsto_natCast_atTop_atTop.eventually (by
       simpa only [Real.rpow_natCast, ← Real.sqrt_eq_rpow] using
-        eventually_log_rpow_le_rpow ((A+2 : ℕ) : ℝ) (by norm_num : (0 : ℝ) < 1/2))
+        zz0f ((A+2 : ℕ) : ℝ) (by norm_num : (0 : ℝ) < 1/2))
   have hsmallQ : ∀ᶠ X : ℕ in atTop, (Real.log X)^B ≤ (X : ℝ) :=
     tendsto_natCast_atTop_atTop.eventually (by
       simpa only [Real.rpow_natCast, Real.rpow_one] using
-        eventually_log_rpow_le_rpow (B : ℝ) (by norm_num : (0 : ℝ) < 1))
+        zz0f (B : ℝ) (by norm_num : (0 : ℝ) < 1))
   refine ⟨2 + M * (2 : ℝ)^A + 1 / Real.log 2, by positivity, ?_⟩
   filter_upwards [hlarge, hsqrt, hsmallQ] with X hX hLog hQ
   intro Y hY q hq hqlog c hc hcop
@@ -7254,7 +7026,7 @@ private theorem eventually_large_parameters :
   have hLogPow : ∀ᶠ N : ℕ in atTop, (Real.log N)^960 ≤ (N:ℝ) :=
     tendsto_natCast_atTop_atTop.eventually (by
       simpa only [show (960:ℝ) = ((960:ℕ):ℝ) by norm_num, Real.rpow_natCast,
-        Real.rpow_one] using eventually_log_rpow_le_rpow (960:ℝ) (by norm_num : (0:ℝ)<1))
+        Real.rpow_one] using zz0f (960:ℝ) (by norm_num : (0:ℝ)<1))
   have hConst : ∀ᶠ N : ℕ in atTop, 1/Real.log 2 ≤ (N:ℝ) :=
     tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop _)
   filter_upwards [hL,hLogPow,hScale.eventually hAP,hConst,eventually_ge_atTop (2:ℕ)] with
@@ -7375,14 +7147,14 @@ private theorem weighted_pair_nonneg (n : ℕ) : 0 ≤ vonMangoldtPairSum n := b
   unfold vonMangoldtPairSum
   exact sum_nonneg fun _ _ ↦ mul_nonneg vonMangoldt_nonneg vonMangoldt_nonneg
 
-private theorem infinite_of_large_weighted_cube_count
+private theorem zz1k
     (hLower : ∀ᶠ N : ℕ in atTop, (8*(N:ℝ)^3)*(N:ℝ)/4 ≤
       ∑ k ∈ range (N+1), vonMangoldtPairSum (8*k^3)) :
     type_of% @OMA.S_mo_485166.main := by
   classical
   intro hf
   obtain ⟨B,hB⟩ := hf.bddAbove
-  have hSmall := proper_prime_power_error_eventually_lt (ε := (1/64:ℝ)) (by norm_num)
+  have hSmall := zz1h (ε := (1/64:ℝ)) (by norm_num)
   obtain ⟨T,hT⟩ := eventually_atTop.mp hSmall
   let K := max (B+1) T
   have hTail (k : ℕ) (hk : K ≤ k) :
@@ -7395,7 +7167,7 @@ private theorem infinite_of_large_weighted_cube_count
         have hh := even_cube_iff.mpr ⟨k,rfl⟩
         exact ⟨hh.1,hh.2,h⟩
       exact (not_le_of_gt hN) (hB hm)
-    exact (vonMangoldtPairSum_le_of_no_prime_pair hn).trans
+    exact (zz1g hn).trans
       (hT _ (((le_max_right _ _).trans hk).trans (le_cubeScale k))).le
   let C := ∑ k ∈ range K, vonMangoldtPairSum (8*k^3)
   have hCL : ∀ᶠ N : ℕ in atTop, C ≤ (N:ℝ) :=
@@ -7444,7 +7216,7 @@ end OMA.Mo485166
 -- The prime-distribution input is adapted from the public PrimeGaps formalization cited above.
 open Finset Filter OMA.Mo485166 in
 theorem OMA.solution : type_of% @OMA.S_mo_485166.main := by
-  apply infinite_of_large_weighted_cube_count
+  apply zz1k
   filter_upwards [eventually_large_parameters] with N h
   obtain ⟨Q,hQ,hQN,hlog,hcap,hprefix⟩ := h
   exact large_weighted_cube_count N Q hQ hQN hlog hcap hprefix

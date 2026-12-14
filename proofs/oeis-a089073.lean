@@ -66,8 +66,8 @@ theorem key (G T Y2 : ℚ⟦X⟧)
   have d8110080 : derivative ℚ (8110080 : ℚ⟦X⟧) = 0 := dnum 8110080
   have d9953280 : derivative ℚ (9953280 : ℚ⟦X⟧) = 0 := dnum 9953280
   have dp4 : derivative ℚ (4 : ℚ⟦X⟧) = 0 := dnum 4
-  have hp0 : (-1 : ℚ⟦X⟧) + (1 : ℚ⟦X⟧) * T * T + (-4 * (X * X) : ℚ⟦X⟧) * T * T * T = 0 := by linear_combination hP
-  have hL1 : derivative ℚ ((-1 : ℚ⟦X⟧) + (1 : ℚ⟦X⟧) * T * T + (-4 * (X * X) : ℚ⟦X⟧) * T * T * T) =
+  have hp0 : (-1 : ℚ⟦X⟧) + (1 : ℚ⟦X⟧) * T * T + (-4 * X ^ 2 : ℚ⟦X⟧) * T * T * T = 0 := by linear_combination hP
+  have hL1 : derivative ℚ ((-1 : ℚ⟦X⟧) + (1 : ℚ⟦X⟧) * T * T + (-4 * X ^ 2 : ℚ⟦X⟧) * T * T * T) =
       (2 : ℚ⟦X⟧) * T * (derivative ℚ T) + (-12 * X ^ 2 : ℚ⟦X⟧) * T ^ 2 * (derivative ℚ T) + (-8 * X : ℚ⟦X⟧) * T ^ 3 := by
     simp [Derivation.leibniz, dp4]
     ring
@@ -80,68 +80,68 @@ theorem key (G T Y2 : ℚ⟦X⟧)
     rw [hY2]
     simp [Derivation.leibniz]
     ring
-  have r0_1 : (-128 * (X * X * X * X * X * X) + 13824 * (X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T =
-      (-1536 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) + (-9216 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * T + (1024 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) * Y2 := by
+  have r0_1 : (-128 * X ^ 6 + 13824 * X ^ 10 : ℚ⟦X⟧) * derivative ℚ T =
+      (-1536 * X ^ 7 : ℚ⟦X⟧) + (-9216 * X ^ 9 : ℚ⟦X⟧) * T + (1024 * X ^ 7 : ℚ⟦X⟧) * Y2 := by
     linear_combination s1 - (1024 * X ^ 7) * hY2
-  have hLr0_2 : derivative ℚ ((-128 * (X * X * X * X * X * X) + 13824 * (X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T) =
+  have hLr0_2 : derivative ℚ ((-128 * X ^ 6 + 13824 * X ^ 10 : ℚ⟦X⟧) * derivative ℚ T) =
       (-768 * X ^ 5 + 138240 * X ^ 9) * derivative ℚ T + (-128 * X ^ 6 + 13824 * X ^ 10) * derivative ℚ (derivative ℚ T) := by
     simp [Derivation.leibniz, d128, d13824]
     ring
-  have hRr0_2 : derivative ℚ ((-1536 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) + (-9216 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * T + (1024 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) * Y2) =
+  have hRr0_2 : derivative ℚ ((-1536 * X ^ 7 : ℚ⟦X⟧) + (-9216 * X ^ 9 : ℚ⟦X⟧) * T + (1024 * X ^ 7 : ℚ⟦X⟧) * Y2) =
       (-10752 * X ^ 6) + (-82944 * X ^ 8) * T + (-9216 * X ^ 9) * derivative ℚ T + (7168 * X ^ 6) * Y2 + (1024 * X ^ 7) * derivative ℚ Y2 := by
     simp [Derivation.leibniz, d1024, d1536, d9216]
     ring
   have r0_2 : (-768 * X ^ 5 + 138240 * X ^ 9) * derivative ℚ T + (-128 * X ^ 6 + 13824 * X ^ 10) * derivative ℚ (derivative ℚ T) =
       (-10752 * X ^ 6) + (-82944 * X ^ 8) * T + (-9216 * X ^ 9) * derivative ℚ T + (7168 * X ^ 6) * Y2 + (1024 * X ^ 7) * derivative ℚ Y2 := by
     rw [← hLr0_2, ← hRr0_2, r0_1]
-  have r0_2p : (-768 * (X * X * X * X * X) + 138240 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T + (-128 * (X * X * X * X * X * X) + 13824 * (X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T) =
-      (-10752 * (X * X * X * X * X * X) : ℚ⟦X⟧) + (-82944 * (X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * T + (-9216 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T + (7168 * (X * X * X * X * X * X) : ℚ⟦X⟧) * Y2 + (1024 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ Y2 := by linear_combination r0_2
-  have hLr0_3 : derivative ℚ ((-768 * (X * X * X * X * X) + 138240 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T + (-128 * (X * X * X * X * X * X) + 13824 * (X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T)) =
+  have r0_2p : (-768 * X ^ 5 + 138240 * X ^ 9 : ℚ⟦X⟧) * derivative ℚ T + (-128 * X ^ 6 + 13824 * X ^ 10 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T) =
+      (-10752 * X ^ 6 : ℚ⟦X⟧) + (-82944 * X ^ 8 : ℚ⟦X⟧) * T + (-9216 * X ^ 9 : ℚ⟦X⟧) * derivative ℚ T + (7168 * X ^ 6 : ℚ⟦X⟧) * Y2 + (1024 * X ^ 7 : ℚ⟦X⟧) * derivative ℚ Y2 := by linear_combination r0_2
+  have hLr0_3 : derivative ℚ ((-768 * X ^ 5 + 138240 * X ^ 9 : ℚ⟦X⟧) * derivative ℚ T + (-128 * X ^ 6 + 13824 * X ^ 10 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T)) =
       (-3840 * X ^ 4 + 1244160 * X ^ 8) * derivative ℚ T + 2 * (-768 * X ^ 5 + 138240 * X ^ 9) * derivative ℚ (derivative ℚ T) + (-128 * X ^ 6 + 13824 * X ^ 10) * derivative ℚ (derivative ℚ (derivative ℚ T)) := by
     simp [Derivation.leibniz, d128, d768, d13824, d138240]
     ring
-  have hRr0_3 : derivative ℚ ((-10752 * (X * X * X * X * X * X) : ℚ⟦X⟧) + (-82944 * (X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * T + (-9216 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T + (7168 * (X * X * X * X * X * X) : ℚ⟦X⟧) * Y2 + (1024 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ Y2) =
+  have hRr0_3 : derivative ℚ ((-10752 * X ^ 6 : ℚ⟦X⟧) + (-82944 * X ^ 8 : ℚ⟦X⟧) * T + (-9216 * X ^ 9 : ℚ⟦X⟧) * derivative ℚ T + (7168 * X ^ 6 : ℚ⟦X⟧) * Y2 + (1024 * X ^ 7 : ℚ⟦X⟧) * derivative ℚ Y2) =
       (-64512 * X ^ 5) + (-663552 * X ^ 7) * T + 2 * (-82944 * X ^ 8) * derivative ℚ T + (-9216 * X ^ 9) * derivative ℚ (derivative ℚ T) + (43008 * X ^ 5) * Y2 + 2 * (7168 * X ^ 6) * derivative ℚ Y2 + (1024 * X ^ 7) * derivative ℚ (derivative ℚ Y2) := by
     simp [Derivation.leibniz, d1024, d7168, d9216, d10752, d82944]
     ring
   have r0_3 : (-3840 * X ^ 4 + 1244160 * X ^ 8) * derivative ℚ T + 2 * (-768 * X ^ 5 + 138240 * X ^ 9) * derivative ℚ (derivative ℚ T) + (-128 * X ^ 6 + 13824 * X ^ 10) * derivative ℚ (derivative ℚ (derivative ℚ T)) =
       (-64512 * X ^ 5) + (-663552 * X ^ 7) * T + 2 * (-82944 * X ^ 8) * derivative ℚ T + (-9216 * X ^ 9) * derivative ℚ (derivative ℚ T) + (43008 * X ^ 5) * Y2 + 2 * (7168 * X ^ 6) * derivative ℚ Y2 + (1024 * X ^ 7) * derivative ℚ (derivative ℚ Y2) := by
     rw [← hLr0_3, ← hRr0_3, r0_2p]
-  have r0_3p : (-3840 * (X * X * X * X) + 1244160 * (X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T + 2 * ((-768 * (X * X * X * X * X) + 138240 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T)) + (-128 * (X * X * X * X * X * X) + 13824 * (X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ (derivative ℚ T)) =
-      (-64512 * (X * X * X * X * X) : ℚ⟦X⟧) + (-663552 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) * T + 2 * ((-82944 * (X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T) + (-9216 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T) + (43008 * (X * X * X * X * X) : ℚ⟦X⟧) * Y2 + 2 * ((7168 * (X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ Y2) + (1024 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ Y2) := by linear_combination r0_3
-  have hLr0_4 : derivative ℚ ((-3840 * (X * X * X * X) + 1244160 * (X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T + 2 * ((-768 * (X * X * X * X * X) + 138240 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T)) + (-128 * (X * X * X * X * X * X) + 13824 * (X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ (derivative ℚ T))) =
+  have r0_3p : (-3840 * X ^ 4 + 1244160 * X ^ 8 : ℚ⟦X⟧) * derivative ℚ T + 2 * ((-768 * X ^ 5 + 138240 * X ^ 9 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T)) + (-128 * X ^ 6 + 13824 * X ^ 10 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ (derivative ℚ T)) =
+      (-64512 * X ^ 5 : ℚ⟦X⟧) + (-663552 * X ^ 7 : ℚ⟦X⟧) * T + 2 * ((-82944 * X ^ 8 : ℚ⟦X⟧) * derivative ℚ T) + (-9216 * X ^ 9 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T) + (43008 * X ^ 5 : ℚ⟦X⟧) * Y2 + 2 * ((7168 * X ^ 6 : ℚ⟦X⟧) * derivative ℚ Y2) + (1024 * X ^ 7 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ Y2) := by linear_combination r0_3
+  have hLr0_4 : derivative ℚ ((-3840 * X ^ 4 + 1244160 * X ^ 8 : ℚ⟦X⟧) * derivative ℚ T + 2 * ((-768 * X ^ 5 + 138240 * X ^ 9 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T)) + (-128 * X ^ 6 + 13824 * X ^ 10 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ (derivative ℚ T))) =
       (-15360 * X ^ 3 + 9953280 * X ^ 7) * derivative ℚ T + 3 * (-3840 * X ^ 4 + 1244160 * X ^ 8) * derivative ℚ (derivative ℚ T) + 3 * (-768 * X ^ 5 + 138240 * X ^ 9) * derivative ℚ (derivative ℚ (derivative ℚ T)) + (-128 * X ^ 6 + 13824 * X ^ 10) * derivative ℚ (derivative ℚ (derivative ℚ (derivative ℚ T))) := by
     simp [Derivation.leibniz, d2, d128, d768, d3840, d13824, d138240, d1244160]
     ring
-  have hRr0_4 : derivative ℚ ((-64512 * (X * X * X * X * X) : ℚ⟦X⟧) + (-663552 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) * T + 2 * ((-82944 * (X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T) + (-9216 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T) + (43008 * (X * X * X * X * X) : ℚ⟦X⟧) * Y2 + 2 * ((7168 * (X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ Y2) + (1024 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ Y2)) =
+  have hRr0_4 : derivative ℚ ((-64512 * X ^ 5 : ℚ⟦X⟧) + (-663552 * X ^ 7 : ℚ⟦X⟧) * T + 2 * ((-82944 * X ^ 8 : ℚ⟦X⟧) * derivative ℚ T) + (-9216 * X ^ 9 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ T) + (43008 * X ^ 5 : ℚ⟦X⟧) * Y2 + 2 * ((7168 * X ^ 6 : ℚ⟦X⟧) * derivative ℚ Y2) + (1024 * X ^ 7 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ Y2)) =
       (-322560 * X ^ 4) + (-4644864 * X ^ 6) * T + 3 * (-663552 * X ^ 7) * derivative ℚ T + 3 * (-82944 * X ^ 8) * derivative ℚ (derivative ℚ T) + (-9216 * X ^ 9) * derivative ℚ (derivative ℚ (derivative ℚ T)) + (215040 * X ^ 4) * Y2 + 3 * (43008 * X ^ 5) * derivative ℚ Y2 + 3 * (7168 * X ^ 6) * derivative ℚ (derivative ℚ Y2) + (1024 * X ^ 7) * derivative ℚ (derivative ℚ (derivative ℚ Y2)) := by
     simp [Derivation.leibniz, d2, d1024, d7168, d9216, d43008, d64512, d82944, d663552]
     ring
   have r0_4 : (-15360 * X ^ 3 + 9953280 * X ^ 7) * derivative ℚ T + 3 * (-3840 * X ^ 4 + 1244160 * X ^ 8) * derivative ℚ (derivative ℚ T) + 3 * (-768 * X ^ 5 + 138240 * X ^ 9) * derivative ℚ (derivative ℚ (derivative ℚ T)) + (-128 * X ^ 6 + 13824 * X ^ 10) * derivative ℚ (derivative ℚ (derivative ℚ (derivative ℚ T))) =
       (-322560 * X ^ 4) + (-4644864 * X ^ 6) * T + 3 * (-663552 * X ^ 7) * derivative ℚ T + 3 * (-82944 * X ^ 8) * derivative ℚ (derivative ℚ T) + (-9216 * X ^ 9) * derivative ℚ (derivative ℚ (derivative ℚ T)) + (215040 * X ^ 4) * Y2 + 3 * (43008 * X ^ 5) * derivative ℚ Y2 + 3 * (7168 * X ^ 6) * derivative ℚ (derivative ℚ Y2) + (1024 * X ^ 7) * derivative ℚ (derivative ℚ (derivative ℚ Y2)) := by
     rw [← hLr0_4, ← hRr0_4, r0_3p]
-  have r1_1 : (512 * (X * X * X * X * X * X * X * X) - 55296 * (X * X * X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ Y2 =
-      (2048 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) + (12288 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * T + (-2048 * (X * X * X * X * X * X * X) + 73728 * (X * X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * Y2 := by
+  have r1_1 : (512 * X ^ 8 - 55296 * X ^ 12 : ℚ⟦X⟧) * derivative ℚ Y2 =
+      (2048 * X ^ 7 : ℚ⟦X⟧) + (12288 * X ^ 9 : ℚ⟦X⟧) * T + (-2048 * X ^ 7 + 73728 * X ^ 11 : ℚ⟦X⟧) * Y2 := by
     linear_combination (512 * X ^ 8 - 55296 * X ^ 12) * hdY2 + ((-8 * X ^ 2 : ℚ⟦X⟧) * T) * s1 +
       ((2048 * X ^ 7 : ℚ⟦X⟧)) * hP - (-2048 * X ^ 7 + 73728 * X ^ 11) * hY2
-  have hLr1_2 : derivative ℚ ((512 * (X * X * X * X * X * X * X * X) - 55296 * (X * X * X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ Y2) =
+  have hLr1_2 : derivative ℚ ((512 * X ^ 8 - 55296 * X ^ 12 : ℚ⟦X⟧) * derivative ℚ Y2) =
       (4096 * X ^ 7 - 663552 * X ^ 11) * derivative ℚ Y2 + (512 * X ^ 8 - 55296 * X ^ 12) * derivative ℚ (derivative ℚ Y2) := by
     simp [Derivation.leibniz, d512, d55296]
     ring
-  have hRr1_2 : derivative ℚ ((2048 * (X * X * X * X * X * X * X) : ℚ⟦X⟧) + (12288 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * T + (-2048 * (X * X * X * X * X * X * X) + 73728 * (X * X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * Y2) =
+  have hRr1_2 : derivative ℚ ((2048 * X ^ 7 : ℚ⟦X⟧) + (12288 * X ^ 9 : ℚ⟦X⟧) * T + (-2048 * X ^ 7 + 73728 * X ^ 11 : ℚ⟦X⟧) * Y2) =
       (14336 * X ^ 6) + (110592 * X ^ 8) * T + (12288 * X ^ 9) * derivative ℚ T + (-14336 * X ^ 6 + 811008 * X ^ 10) * Y2 + (-2048 * X ^ 7 + 73728 * X ^ 11) * derivative ℚ Y2 := by
     simp [Derivation.leibniz, d2048, d12288, d73728]
     ring
   have r1_2 : (4096 * X ^ 7 - 663552 * X ^ 11) * derivative ℚ Y2 + (512 * X ^ 8 - 55296 * X ^ 12) * derivative ℚ (derivative ℚ Y2) =
       (14336 * X ^ 6) + (110592 * X ^ 8) * T + (12288 * X ^ 9) * derivative ℚ T + (-14336 * X ^ 6 + 811008 * X ^ 10) * Y2 + (-2048 * X ^ 7 + 73728 * X ^ 11) * derivative ℚ Y2 := by
     rw [← hLr1_2, ← hRr1_2, r1_1]
-  have r1_2p : (4096 * (X * X * X * X * X * X * X) - 663552 * (X * X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ Y2 + (512 * (X * X * X * X * X * X * X * X) - 55296 * (X * X * X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ Y2) =
-      (14336 * (X * X * X * X * X * X) : ℚ⟦X⟧) + (110592 * (X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * T + (12288 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T + (-14336 * (X * X * X * X * X * X) + 811008 * (X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * Y2 + (-2048 * (X * X * X * X * X * X * X) + 73728 * (X * X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ Y2 := by linear_combination r1_2
-  have hLr1_3 : derivative ℚ ((4096 * (X * X * X * X * X * X * X) - 663552 * (X * X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ Y2 + (512 * (X * X * X * X * X * X * X * X) - 55296 * (X * X * X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ (derivative ℚ Y2)) =
+  have r1_2p : (4096 * X ^ 7 - 663552 * X ^ 11 : ℚ⟦X⟧) * derivative ℚ Y2 + (512 * X ^ 8 - 55296 * X ^ 12 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ Y2) =
+      (14336 * X ^ 6 : ℚ⟦X⟧) + (110592 * X ^ 8 : ℚ⟦X⟧) * T + (12288 * X ^ 9 : ℚ⟦X⟧) * derivative ℚ T + (-14336 * X ^ 6 + 811008 * X ^ 10 : ℚ⟦X⟧) * Y2 + (-2048 * X ^ 7 + 73728 * X ^ 11 : ℚ⟦X⟧) * derivative ℚ Y2 := by linear_combination r1_2
+  have hLr1_3 : derivative ℚ ((4096 * X ^ 7 - 663552 * X ^ 11 : ℚ⟦X⟧) * derivative ℚ Y2 + (512 * X ^ 8 - 55296 * X ^ 12 : ℚ⟦X⟧) * derivative ℚ (derivative ℚ Y2)) =
       (28672 * X ^ 6 - 7299072 * X ^ 10) * derivative ℚ Y2 + 2 * (4096 * X ^ 7 - 663552 * X ^ 11) * derivative ℚ (derivative ℚ Y2) + (512 * X ^ 8 - 55296 * X ^ 12) * derivative ℚ (derivative ℚ (derivative ℚ Y2)) := by
     simp [Derivation.leibniz, d512, d4096, d55296, d663552]
     ring
-  have hRr1_3 : derivative ℚ ((14336 * (X * X * X * X * X * X) : ℚ⟦X⟧) + (110592 * (X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * T + (12288 * (X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ T + (-14336 * (X * X * X * X * X * X) + 811008 * (X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * Y2 + (-2048 * (X * X * X * X * X * X * X) + 73728 * (X * X * X * X * X * X * X * X * X * X * X) : ℚ⟦X⟧) * derivative ℚ Y2) =
+  have hRr1_3 : derivative ℚ ((14336 * X ^ 6 : ℚ⟦X⟧) + (110592 * X ^ 8 : ℚ⟦X⟧) * T + (12288 * X ^ 9 : ℚ⟦X⟧) * derivative ℚ T + (-14336 * X ^ 6 + 811008 * X ^ 10 : ℚ⟦X⟧) * Y2 + (-2048 * X ^ 7 + 73728 * X ^ 11 : ℚ⟦X⟧) * derivative ℚ Y2) =
       (86016 * X ^ 5) + (884736 * X ^ 7) * T + 2 * (110592 * X ^ 8) * derivative ℚ T + (12288 * X ^ 9) * derivative ℚ (derivative ℚ T) + (-86016 * X ^ 5 + 8110080 * X ^ 9) * Y2 + 2 * (-14336 * X ^ 6 + 811008 * X ^ 10) * derivative ℚ Y2 + (-2048 * X ^ 7 + 73728 * X ^ 11) * derivative ℚ (derivative ℚ Y2) := by
     simp [Derivation.leibniz, d2048, d12288, d14336, d73728, d110592, d811008]
     ring
@@ -269,15 +269,15 @@ theorem relE0 (G T Y2 : ℚ⟦X⟧)
     (hP : (-1 : ℚ⟦X⟧) + (1 : ℚ⟦X⟧) * T ^ 2 + (-4 * X ^ 2 : ℚ⟦X⟧) * T ^ 3 = 0)
     (hY2 : Y2 = T * T)
     (hG : (2) * G = (-1) + (1 + 2 * X) * T + (0) * Y2) :
-    2760 * coeff (0 + 1 + 1 + 1 + 1 + 1) G + 1320 * coeff (0 + 1 + 1 + 1 + 1 + 1) G +
-      (-6240) * coeff (0 + 1 + 1 + 1 + 1 + 1) G + 3888 * coeff (0 + 1 + 1 + 1 + 1) G +
-      (-3888) * coeff (0 + 1 + 1 + 1) G + 2592 * coeff (0 + 1 + 1) G +
-      900 * coeff (0 + 1 + 1 + 1 + 1 + 1) G + 1632 * coeff (0 + 1 + 1 + 1 + 1) G +
-      (-6336) * coeff (0 + 1 + 1 + 1) G + 13632 * coeff (0 + 1 + 1) G +
-      (-10176) * coeff (0 + 1) G + (-360) * coeff (0 + 1 + 1 + 1 + 1) G +
-      (-96) * coeff (0 + 1 + 1 + 1) G + 4416 * coeff (0 + 1 + 1) G +
-      (-3024) * coeff (0 + 1) G = 0 := by
-  have h := congrArg (coeff (0 + 1 + 1 + 1 + 1 + 1)) (keyC G T Y2 hP hY2 hG)
+    2760 * coeff 5 G + 1320 * coeff 5 G +
+      (-6240) * coeff 5 G + 3888 * coeff 4 G +
+      (-3888) * coeff 3 G + 2592 * coeff 2 G +
+      900 * coeff 5 G + 1632 * coeff 4 G +
+      (-6336) * coeff 3 G + 13632 * coeff 2 G +
+      (-10176) * coeff 1 G + (-360) * coeff 4 G +
+      (-96) * coeff 3 G + 4416 * coeff 2 G +
+      (-3024) * coeff 1 G = 0 := by
+  have h := congrArg (coeff 5) (keyC G T Y2 hP hY2 hG)
   simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
     PowerSeries.coeff_C, Nat.add_one_ne_zero, ↓reduceIte, PowerSeries.coeff_zero_mul_X] at h
   push_cast at h
@@ -289,15 +289,15 @@ theorem relE1 (G T Y2 : ℚ⟦X⟧)
     (hP : (-1 : ℚ⟦X⟧) + (1 : ℚ⟦X⟧) * T ^ 2 + (-4 * X ^ 2 : ℚ⟦X⟧) * T ^ 3 = 0)
     (hY2 : Y2 = T * T)
     (hG : (2) * G = (-1) + (1 + 2 * X) * T + (0) * Y2) :
-    8280 * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1) G + 2640 * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1) G +
-      (-9360) * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1) G + 6480 * coeff (0 + 1 + 1 + 1 + 1 + 1) G +
-      (-7776) * coeff (0 + 1 + 1 + 1 + 1) G + 7776 * coeff (0 + 1 + 1 + 1) G +
-      (-126384) * coeff (0 + 1 + 1) G + 1080 * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1) G +
-      2040 * coeff (0 + 1 + 1 + 1 + 1 + 1) G + (-8448) * coeff (0 + 1 + 1 + 1 + 1) G +
-      20448 * coeff (0 + 1 + 1 + 1) G + (-20352) * coeff (0 + 1 + 1) G +
-      (-360) * coeff (0 + 1 + 1 + 1 + 1 + 1) G + (-96) * coeff (0 + 1 + 1 + 1 + 1) G +
-      4416 * coeff (0 + 1 + 1 + 1) G + (-3024) * coeff (0 + 1 + 1) G = 0 := by
-  have h := congrArg (coeff (0 + 1 + 1 + 1 + 1 + 1 + 1)) (keyC G T Y2 hP hY2 hG)
+    8280 * coeff 6 G + 2640 * coeff 6 G +
+      (-9360) * coeff 6 G + 6480 * coeff 5 G +
+      (-7776) * coeff 4 G + 7776 * coeff 3 G +
+      (-126384) * coeff 2 G + 1080 * coeff 6 G +
+      2040 * coeff 5 G + (-8448) * coeff 4 G +
+      20448 * coeff 3 G + (-20352) * coeff 2 G +
+      (-360) * coeff 5 G + (-96) * coeff 4 G +
+      4416 * coeff 3 G + (-3024) * coeff 2 G = 0 := by
+  have h := congrArg (coeff 6) (keyC G T Y2 hP hY2 hG)
   simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
     PowerSeries.coeff_C, Nat.add_one_ne_zero, ↓reduceIte, PowerSeries.coeff_zero_mul_X] at h
   push_cast at h
@@ -309,16 +309,16 @@ theorem relE2 (G T Y2 : ℚ⟦X⟧)
     (hP : (-1 : ℚ⟦X⟧) + (1 : ℚ⟦X⟧) * T ^ 2 + (-4 * X ^ 2 : ℚ⟦X⟧) * T ^ 3 = 0)
     (hY2 : Y2 = T * T)
     (hG : (2) * G = (-1) + (1 + 2 * X) * T + (0) * Y2) :
-    19320 * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1 + 1) G + 4620 * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1 + 1) G +
-      (-163296) * coeff (0 + 1 + 1 + 1) G + (-13104) * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1 + 1) G +
-      9720 * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1) G + (-12960) * coeff (0 + 1 + 1 + 1 + 1 + 1) G +
-      15552 * coeff (0 + 1 + 1 + 1 + 1) G + (-379152) * coeff (0 + 1 + 1 + 1) G +
-      1260 * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1 + 1) G + 2448 * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1) G +
-      (-10560) * coeff (0 + 1 + 1 + 1 + 1 + 1) G + 27264 * coeff (0 + 1 + 1 + 1 + 1) G +
-      (-30528) * coeff (0 + 1 + 1 + 1) G + (-360) * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1) G +
-      (-96) * coeff (0 + 1 + 1 + 1 + 1 + 1) G + 4416 * coeff (0 + 1 + 1 + 1 + 1) G +
-      (-3024) * coeff (0 + 1 + 1 + 1) G = 0 := by
-  have h := congrArg (coeff (0 + 1 + 1 + 1 + 1 + 1 + 1 + 1)) (keyC G T Y2 hP hY2 hG)
+    19320 * coeff 7 G + 4620 * coeff 7 G +
+      (-163296) * coeff 3 G + (-13104) * coeff 7 G +
+      9720 * coeff 6 G + (-12960) * coeff 5 G +
+      15552 * coeff 4 G + (-379152) * coeff 3 G +
+      1260 * coeff 7 G + 2448 * coeff 6 G +
+      (-10560) * coeff 5 G + 27264 * coeff 4 G +
+      (-30528) * coeff 3 G + (-360) * coeff 6 G +
+      (-96) * coeff 5 G + 4416 * coeff 4 G +
+      (-3024) * coeff 3 G = 0 := by
+  have h := congrArg (coeff 7) (keyC G T Y2 hP hY2 hG)
   simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
     PowerSeries.coeff_C, Nat.add_one_ne_zero, ↓reduceIte, PowerSeries.coeff_zero_mul_X] at h
   push_cast at h

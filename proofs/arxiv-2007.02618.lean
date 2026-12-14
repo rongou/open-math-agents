@@ -1,7 +1,6 @@
 import OMAStatements.S_arxiv_2007_02618
 import Mathlib
 
-namespace OMA.P_arxiv_2007_02618
 
 open OMA.S_arxiv_2007_02618
 
@@ -17,14 +16,14 @@ def A0 : Matrix (Fin 3) (Fin 3) ℝ :=
 def B0 (t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   (1 - t) • A0 + t • A0.transpose
 
-lemma A0_nonnegIrred : IsNonnegIrreducible A0 := by
+lemma q1 : IsNonnegIrreducible A0 := by
   constructor
   · intro i j; fin_cases i <;> fin_cases j <;> norm_num [A0]
   · intro i j; refine ⟨1, Nat.one_pos, ?_⟩
     rw [pow_one]
     fin_cases i <;> fin_cases j <;> norm_num [A0]
 
-private lemma rootSet_bddAbove {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) :
+private lemma q2 {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) :
     BddAbove { r : ℝ | ∃ μ : ℂ, (M.charpoly.map (algebraMap ℝ ℂ)).IsRoot μ ∧ ‖μ‖ = r } := by
   have hne : M.charpoly.map (algebraMap ℝ ℂ) ≠ 0 := by
     have hm : (M.charpoly.map (algebraMap ℝ ℂ)).Monic := M.charpoly_monic.map _
@@ -39,7 +38,7 @@ private lemma rootSet_bddAbove {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) :
       exact ⟨μ, hμ, rfl⟩
   exact hfin.bddAbove
 
-private lemma eval_charpoly_eq_det {R : Type*} [CommRing R] (M : Matrix (Fin 3) (Fin 3) R) (x : R) :
+private lemma q3 {R : Type*} [CommRing R] (M : Matrix (Fin 3) (Fin 3) R) (x : R) :
     M.charpoly.eval x = (Matrix.scalar (Fin 3) x - M).det := by
   rw [Matrix.charpoly, ← Polynomial.coe_evalRingHom, RingHom.map_det]
   congr 1
@@ -49,7 +48,7 @@ private lemma eval_charpoly_eq_det {R : Type*} [CommRing R] (M : Matrix (Fin 3) 
     Polynomial.eval_sub, Polynomial.eval_C]
   split_ifs <;> simp
 
-private lemma det_3x3_formula (X : Matrix (Fin 3) (Fin 3) ℝ) :
+private lemma q4 (X : Matrix (Fin 3) (Fin 3) ℝ) :
     X.det =
       X 0 0 * (X 1 1 * X 2 2 - X 1 2 * X 2 1) -
       X 0 1 * (X 1 0 * X 2 2 - X 1 2 * X 2 0) +
@@ -57,7 +56,7 @@ private lemma det_3x3_formula (X : Matrix (Fin 3) (Fin 3) ℝ) :
   rw [Matrix.det_fin_three]
   ring
 
-private lemma charpoly_B0_eval (t x : ℝ) :
+private lemma q5 (t x : ℝ) :
     (B0 t).charpoly.eval x =
       x ^ 3 - 42 * x ^ 2 + (9801 * t ^ 2 - 9801 * t - 21) * x +
       (3861 + 392040 * t - 392040 * t ^ 2) := by
@@ -70,7 +69,7 @@ private lemma charpoly_B0_eval (t x : ℝ) :
   have h20 : A0 2 0 = 1 := rfl
   have h21 : A0 2 1 = 1 := rfl
   have h22 : A0 2 2 = 40 := rfl
-  rw [eval_charpoly_eq_det, det_3x3_formula]
+  rw [q3, q4]
   simp only [Matrix.sub_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
     B0, Matrix.add_apply, Matrix.smul_apply, Matrix.transpose_apply, smul_eq_mul,
     h00, h01, h02, h10, h11, h12, h20, h21, h22,
@@ -80,49 +79,49 @@ private lemma charpoly_B0_eval (t x : ℝ) :
     ↓reduceIte]
   ring
 
-private lemma le_spectralRadius_of_real_root {M : Matrix (Fin 3) (Fin 3) ℝ} {r : ℝ}
+private lemma q6 {M : Matrix (Fin 3) (Fin 3) ℝ} {r : ℝ}
     (hr : 0 ≤ r) (hroot : M.charpoly.eval r = 0) :
     r ≤ spectralRadius M := by
-  apply le_csSup (rootSet_bddAbove M)
+  apply le_csSup (q2 M)
   refine ⟨(r : ℂ), ?_, ?_⟩
   · change (M.charpoly.map (algebraMap ℝ ℂ)).eval (algebraMap ℝ ℂ r) = 0
     rw [Polynomial.eval_map_apply, hroot, map_zero]
   · simp [Complex.norm_real, abs_of_nonneg hr]
 
-private lemma exists_real_root_ge {M : Matrix (Fin 3) (Fin 3) ℝ} {a b : ℝ}
+private lemma q7 {M : Matrix (Fin 3) (Fin 3) ℝ} {a b : ℝ}
     (hab : a ≤ b) (ha : M.charpoly.eval a ≤ 0) (hb : 0 ≤ M.charpoly.eval b) :
     ∃ r ∈ Set.Icc a b, M.charpoly.eval r = 0 := by
   have hcont : ContinuousOn (fun x => M.charpoly.eval x) (Set.Icc a b) :=
     M.charpoly.continuous.continuousOn
   exact intermediate_value_Icc hab hcont ⟨ha, hb⟩
 
-lemma spectralRadius_B0_01_ge : (403 / 10 : ℝ) ≤ spectralRadius (B0 (1 / 10)) := by
+lemma q8 : (403 / 10 : ℝ) ≤ spectralRadius (B0 (1 / 10)) := by
   have ha : (B0 (1 / 10)).charpoly.eval (403 / 10) ≤ 0 := by
-    rw [charpoly_B0_eval]; norm_num
+    rw [q5]; norm_num
   have hb : 0 ≤ (B0 (1 / 10)).charpoly.eval 60 := by
-    rw [charpoly_B0_eval]; norm_num
-  obtain ⟨r, ⟨hr1, _⟩, hroot⟩ := exists_real_root_ge (by norm_num : (403 / 10 : ℝ) ≤ 60) ha hb
-  exact le_trans hr1 (le_spectralRadius_of_real_root (by linarith) hroot)
+    rw [q5]; norm_num
+  obtain ⟨r, ⟨hr1, _⟩, hroot⟩ := q7 (by norm_num : (403 / 10 : ℝ) ≤ 60) ha hb
+  exact le_trans hr1 (q6 (by linarith) hroot)
 
-lemma spectralRadius_B0_03_ge : (477 / 10 : ℝ) ≤ spectralRadius (B0 (3 / 10)) := by
+lemma q9 : (477 / 10 : ℝ) ≤ spectralRadius (B0 (3 / 10)) := by
   have ha : (B0 (3 / 10)).charpoly.eval (477 / 10) ≤ 0 := by
-    rw [charpoly_B0_eval]; norm_num
+    rw [q5]; norm_num
   have hb : 0 ≤ (B0 (3 / 10)).charpoly.eval 60 := by
-    rw [charpoly_B0_eval]; norm_num
-  obtain ⟨r, ⟨hr1, _⟩, hroot⟩ := exists_real_root_ge (by norm_num : (477 / 10 : ℝ) ≤ 60) ha hb
-  exact le_trans hr1 (le_spectralRadius_of_real_root (by linarith) hroot)
+    rw [q5]; norm_num
+  obtain ⟨r, ⟨hr1, _⟩, hroot⟩ := q7 (by norm_num : (477 / 10 : ℝ) ≤ 60) ha hb
+  exact le_trans hr1 (q6 (by linarith) hroot)
 
 /-- Collatz–Wielandt upper bound: for any nonnegative `3 × 3` matrix `M`, any strictly positive
 vector `v : Fin 3 → ℝ`, and `c : ℝ`, if `(M *ᵥ v) i ≤ c * v i` for all `i`, then every complex
 root `μ` of `M.charpoly` satisfies `‖μ‖ ≤ c`. -/
-private lemma norm_root_le_of_pos_vec (M : Matrix (Fin 3) (Fin 3) ℝ)
+private lemma q10 (M : Matrix (Fin 3) (Fin 3) ℝ)
     (hM : ∀ i j, 0 ≤ M i j) (v : Fin 3 → ℝ) (hv : ∀ i, 0 < v i) (c : ℝ)
     (hMv : ∀ i, (∑ j : Fin 3, M i j * v j) ≤ c * v i)
     {μ : ℂ} (hμ : (M.charpoly.map (algebraMap ℝ ℂ)).IsRoot μ) :
     ‖μ‖ ≤ c := by
   let MC : Matrix (Fin 3) (Fin 3) ℂ := M.map (algebraMap ℝ ℂ)
   have hdet : (Matrix.scalar (Fin 3) μ - MC).det = 0 := by
-    rw [← eval_charpoly_eq_det]
+    rw [← q3]
     have hcm : MC.charpoly = M.charpoly.map (algebraMap ℝ ℂ) := by
       rw [Matrix.charpoly, Matrix.charpoly, ← Polynomial.coe_mapRingHom, RingHom.map_det]
       congr 1; ext i j
@@ -180,18 +179,18 @@ private lemma norm_root_le_of_pos_vec (M : Matrix (Fin 3) (Fin 3) ℝ)
           field_simp [ne_of_gt (hv i0)]
   exact le_of_mul_le_mul_right hbound hwi0_pos
 
-lemma spectralRadius_B0_02_le : spectralRadius (B0 (2 / 10)) ≤ (436 / 10 : ℝ) := by
+lemma q11 : spectralRadius (B0 (2 / 10)) ≤ (436 / 10 : ℝ) := by
   have hne : { r : ℝ | ∃ μ : ℂ, ((B0 (2 / 10)).charpoly.map (algebraMap ℝ ℂ)).IsRoot μ ∧ ‖μ‖ = r }.Nonempty := by
-    have ha : (B0 (2 / 10)).charpoly.eval 40 ≤ 0 := by rw [charpoly_B0_eval]; norm_num
-    have hb : 0 ≤ (B0 (2 / 10)).charpoly.eval 60 := by rw [charpoly_B0_eval]; norm_num
-    obtain ⟨r, _, hroot⟩ := exists_real_root_ge (by norm_num : (40 : ℝ) ≤ 60) ha hb
+    have ha : (B0 (2 / 10)).charpoly.eval 40 ≤ 0 := by rw [q5]; norm_num
+    have hb : 0 ≤ (B0 (2 / 10)).charpoly.eval 60 := by rw [q5]; norm_num
+    obtain ⟨r, _, hroot⟩ := q7 (by norm_num : (40 : ℝ) ≤ 60) ha hb
     refine ⟨‖(r : ℂ)‖, (r : ℂ), ?_, rfl⟩
     change ((B0 (2 / 10)).charpoly.map (algebraMap ℝ ℂ)).eval (algebraMap ℝ ℂ r) = 0
     rw [Polynomial.eval_map_apply, hroot, map_zero]
   apply csSup_le hne
   rintro r ⟨μ, hμ, rfl⟩
   let v : Fin 3 → ℝ := fun i => if i = 0 then 2 else 1
-  refine norm_root_le_of_pos_vec (B0 (2 / 10)) ?_ v ?_ (436 / 10) ?_ hμ
+  refine q10 (B0 (2 / 10)) ?_ v ?_ (436 / 10) ?_ hμ
   · intro i j
     fin_cases i <;> fin_cases j <;>
       simp only [B0, A0, Matrix.add_apply, Matrix.smul_apply, Matrix.transpose_apply, smul_eq_mul,
@@ -205,11 +204,10 @@ lemma spectralRadius_B0_02_le : spectralRadius (B0 (2 / 10)) ≤ (436 / 10 : ℝ
         show (1 : Fin 3) ≠ 0 by decide, show (2 : Fin 3) ≠ 0 by decide, ↓reduceIte] <;>
       norm_num
 
-end OMA.P_arxiv_2007_02618
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2007_02618.main) := by
   intro h
-  have hconc := h 3 (by norm_num) OMA.P_arxiv_2007_02618.A0 OMA.P_arxiv_2007_02618.A0_nonnegIrred
+  have hconc := h 3 (by norm_num) A0 q1
   have hmid := hconc.2
     (show (1 / 10 : ℝ) ∈ Set.Ioo (0 : ℝ) 1 by norm_num)
     (show (3 / 10 : ℝ) ∈ Set.Ioo (0 : ℝ) 1 by norm_num)
@@ -219,10 +217,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2007_02618.main) := by
   have ht : (1 / 2 : ℝ) • (1 / 10 : ℝ) + (1 / 2 : ℝ) • (3 / 10 : ℝ) = 2 / 10 := by norm_num
   rw [ht] at hmid
   simp only [smul_eq_mul] at hmid
-  have h1 := OMA.P_arxiv_2007_02618.spectralRadius_B0_01_ge
-  have h2 := OMA.P_arxiv_2007_02618.spectralRadius_B0_03_ge
-  have hm := OMA.P_arxiv_2007_02618.spectralRadius_B0_02_le
-  change (1 / 2 : ℝ) * OMA.S_arxiv_2007_02618.spectralRadius (OMA.P_arxiv_2007_02618.B0 (1 / 10)) +
-    (1 / 2 : ℝ) * OMA.S_arxiv_2007_02618.spectralRadius (OMA.P_arxiv_2007_02618.B0 (3 / 10)) ≤
-    OMA.S_arxiv_2007_02618.spectralRadius (OMA.P_arxiv_2007_02618.B0 (2 / 10)) at hmid
+  have h1 := q8
+  have h2 := q9
+  have hm := q11
+  change (1 / 2 : ℝ) * OMA.S_arxiv_2007_02618.spectralRadius (B0 (1 / 10)) +
+    (1 / 2 : ℝ) * OMA.S_arxiv_2007_02618.spectralRadius (B0 (3 / 10)) ≤
+    OMA.S_arxiv_2007_02618.spectralRadius (B0 (2 / 10)) at hmid
   linarith

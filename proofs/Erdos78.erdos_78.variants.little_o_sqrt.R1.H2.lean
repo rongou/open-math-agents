@@ -10,11 +10,12 @@ private def digit (a b : ℕ) : Bool :=
 
 private lemma symmetric_digit : ∀ a b : Fin 16, digit a b = digit b a := by decide
 
--- Four increasing digits cannot have all six edges the same color.
+-- The first three vertices of a monochromatic four-set all have the same
+-- color to the fourth, and the other three edges share that color too.
 private def fourOK (a b c d : Fin 16) : Prop :=
-  a < b → b < c → c < d →
-    ¬ (digit a c = digit a b ∧ digit a d = digit a b ∧ digit b c = digit a b ∧
-       digit b d = digit a b ∧ digit c d = digit a b)
+  a < b → b < c → c < d → ∀ k : Bool,
+    digit a b = k → digit a c = k → digit a d = k →
+    digit b c = k → digit b d = k → digit c d ≠ k
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 1400000 in
@@ -32,11 +33,10 @@ private lemma digit_bound (s : Finset ℕ) (small : ∀ x ∈ s, x < 16) (b : Bo
   have inc {i j : Fin 4} (lt : i < j) : p i < p j := e.strictMono lt
   have col {i j : Fin 4} (ne : i ≠ j) : digit (p i) (p j) = b :=
     h _ (mem i) _ (mem j) (e.injective.ne ne)
-  have no := four (p 0) (p 1) (p 2) (p 3)
-    (inc (by decide)) (inc (by decide)) (inc (by decide))
-  exact no ⟨(col (by decide)).trans (col (by decide)).symm,
-    (col (by decide)).trans (col (by decide)).symm,(col (by decide)).trans (col (by decide)).symm,
-    (col (by decide)).trans (col (by decide)).symm,(col (by decide)).trans (col (by decide)).symm⟩
+  exact four (p 0) (p 1) (p 2) (p 3)
+    (inc (by decide)) (inc (by decide)) (inc (by decide)) b
+    (col (by decide)) (col (by decide)) (col (by decide))
+    (col (by decide)) (col (by decide)) (col (by decide))
 
 private def Rule (color : ℕ → ℕ → Bool) : Prop := ∀ u v : ℕ, color u v =
   (if u = v then false else if u%16 = v%16 then color (u/16) (v/16) else digit (u%16) (v%16))
@@ -108,20 +108,6 @@ private lemma power_bound {color : ℕ → ℕ → Bool} (rule : Rule color) (d 
       _ ≤ ∑ _r ∈ R, 3^d := sum_le_sum each
       _ ≤ 3^(d+1) := by simpa [pow_succ,mul_comm] using Nat.mul_le_mul_right (3^d) digits
 
-private lemma fin_bound {color : ℕ → ℕ → Bool} (rule : Rule color) (d n : ℕ) (hn : n ≤ 16^d)
-    (s : Finset (Fin n)) (b : Bool)
-    (h : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → color x.val y.val = b) : s.card ≤ 3^d := by
-  let S := s.map Fin.valEmbedding
-  have cap (i : ℕ) (hi : i ∈ S) : i < 16^d := by
-    obtain ⟨x,_,rfl⟩ := mem_map.mp hi
-    exact x.isLt.trans_le hn
-  have homo : ∀ i ∈ S, ∀ j ∈ S, i ≠ j → color i j = b := by
-    intro i hi j hj ne
-    obtain ⟨x,hx,rfl⟩ := mem_map.mp hi
-    obtain ⟨y,hy,rfl⟩ := mem_map.mp hj
-    exact h x hx y hy (by rintro rfl; exact ne rfl)
-  simpa [S] using power_bound rule d S cap b homo
-
 theorem powers (color : ℕ → ℕ → Bool) (rule : Rule color) (d n : ℕ) (hn : n ≤ 16^d) :
     NoHomogeneousSet (explicitGraph (fun p => color p.2.1 p.2.2) n) (3^d+1) := by
   let G := explicitGraph (fun p => color p.2.1 p.2.2) n
@@ -129,16 +115,26 @@ theorem powers (color : ℕ → ℕ → Bool) (rule : Rule color) (d n : ℕ) (h
     change (x ≠ y ∧ (color x.val y.val = true ∨ color y.val x.val = true)) ↔ _
     rw [symmetric rule y.val x.val]
     simp [ne]
+  have bound (s : Finset (Fin n)) (b : Bool)
+      (h : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → color x.val y.val = b) : s.card ≤ 3^d := by
+    rw [← card_map (f := Fin.valEmbedding) (s := s)]
+    refine power_bound rule d _ ?_ b ?_
+    · rintro i hi
+      obtain ⟨x, -, rfl⟩ := mem_map.mp hi
+      exact x.isLt.trans_le hn
+    · intro i hi j hj ne
+      obtain ⟨x, hx, rfl⟩ := mem_map.mp hi
+      obtain ⟨y, hy, rfl⟩ := mem_map.mp hj
+      exact h x hx y hy (ne ∘ congrArg Fin.val)
   constructor
   · intro s cl
-    have h := fin_bound rule d n hn s true (fun x hx y hy ne => (adj ne).mp (cl.isClique hx hy ne))
+    have h := bound s true (fun x hx y hy ne => (adj ne).mp (cl.isClique hx hy ne))
     have card := cl.card_eq
     omega
   · intro s cl
-    have h := fin_bound rule d n hn s false (by
+    have h := bound s false (by
       intro x hx y hy ne
-      have a := (cl.isClique hx hy ne).2
-      cases bit : color x.val y.val <;> first | rfl | exact False.elim (a ((adj ne).mpr bit)))
+      exact Bool.eq_false_iff.mpr (fun h => (cl.isClique hx hy ne).2 ((adj ne).mpr h)))
     have card := cl.card_eq
     omega
 

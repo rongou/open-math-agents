@@ -8,12 +8,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_507734.main := by
   let u : ModuleAlgAction R R K := {
     rep := Algebra.lsmul R R K
     unit_law := by intro h; rfl
-    mul_law := by intro h a b; simp [CommSemiring.comul_apply, Algebra.smul_def]; ring }
+    mul_law := by intro h a b; simp [Algebra.smul_def]; ring }
   refine ⟨u, ?_⟩
   intro H _ _ v
   have law (h : H) (a : K) : v.rep h a = counit (R := R) h • a := by
     obtain ⟨x, hx⟩ := IsLocalization.surj (nonZeroDivisors R) a
-    have hn : algebraMap R K (x.2 : R) ≠ 0 := fun e => (nonZeroDivisors.ne_zero x.2.property) ((IsFractionRing.injective R K) (by simpa using e : algebraMap R K (x.2 : R) = algebraMap R K 0))
+    have hn : algebraMap R K x.2 ≠ 0 :=
+      (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 (nonZeroDivisors.ne_zero x.2.property)
     have eqn : (x.2 : R) • a = x.1 • (1 : K) := by simpa [Algebra.smul_def, mul_comm] using hx
     have e := congrArg (v.rep h) eqn
     rw [map_smul, map_smul, v.unit_law] at e
@@ -28,3 +29,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_507734.main := by
   change f h • (1 : K) = counit (R := R) h • 1 at e
   apply IsFractionRing.injective R K
   simpa [Algebra.smul_def] using e
+

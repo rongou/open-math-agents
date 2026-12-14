@@ -1,57 +1,42 @@
 import OMAStatements.S_mo_245539
 import Mathlib
 
-theorem mo245539_msum (m : ℕ) (hm : m ≠ 1) :
-    (∑ n ∈ m.divisors, (ArithmeticFunction.moebius n : ℝ)) = 0 := by
-  have h := congrArg (fun F : ArithmeticFunction ℤ => F m) ArithmeticFunction.moebius_mul_coe_zeta
-  simp only [ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.one_apply_ne hm] at h
-  have h' : ((∑ n ∈ m.divisors, ArithmeticFunction.moebius n : ℤ) : ℝ) = 0 := by rw [h]; simp
-  simpa [Int.cast_sum] using h'
+open scoped BigOperators
+open OMA.S_mo_245539
 
 theorem OMA.solution : type_of% @OMA.S_mo_245539.main := by
-  intro P Q ℓ f g w hP hQ hbij hpf hf hg hgf hg1 hw
-  have hprod : ∀ d ∈ Q.divisors, (∏ q ∈ d.primeFactors, (g (ℓ q) - 1)) =
-      ∏ p ∈ (ℓ d).primeFactors, (g p - 1) := by
-    intro d hd
-    exact Finset.prod_nbij ℓ (fun a ha => (hpf d hd).mapsTo ha) (hpf d hd).injOn
-      (hpf d hd).surjOn (fun a ha => rfl)
-  have hq : ∀ d ∈ Q.divisors, ∀ q ∈ d.primeFactors, 1 < g (ℓ q) ∧ g (ℓ q) ≤ f q := by
-    intro d hd q hq
-    have hqQ : q ∈ Q.divisors := by
-      rw [Nat.mem_divisors] at hd ⊢
-      exact ⟨(Nat.dvd_of_mem_primeFactors hq).trans hd.1, hd.2⟩
-    have hqp := Nat.prime_of_mem_primeFactors hq
-    have h1 : ℓ q ∈ (ℓ q).primeFactors := by
-      have hm : q ∈ q.primeFactors := by simp [hqp.primeFactors]
-      exact (hpf q hqQ).mapsTo hm
-    have hlP : ℓ q ∈ P.divisors := hbij.mapsTo hqQ
-    have hlp : ℓ q ∈ P.primeFactors := by
-      rw [Nat.mem_divisors] at hlP
-      exact Nat.mem_primeFactors.2 ⟨Nat.prime_of_mem_primeFactors h1, hlP.1, hlP.2⟩
-    exact ⟨hg1 _ hlp, hgf q hqQ⟩
+  intro P Q l f g w _ _ hb hp _ _ hfg hg hw
   constructor
   · apply Finset.sum_le_sum
     intro d hd
-    by_cases h1 : d = 1
-    · subst h1
-      simp
-    · have hdpos := Nat.pos_of_mem_divisors hd
-      obtain ⟨q, hq'⟩ : d.primeFactors.Nonempty := Nat.nonempty_primeFactors.2 (by omega)
-      have hlq : ℓ q ∈ (ℓ d).primeFactors := (hpf d hd).mapsTo hq'
-      have hld1 : ℓ d ≠ 1 := by
-        intro h
-        rw [h] at hlq
-        simp at hlq
-      have hwle : OMA.S_mo_245539.divisorWeight w (ℓ d) ≤ 0 := by
-        have := hw (ℓ d) (hbij.mapsTo hd)
-        rwa [mo245539_msum _ hld1] at this
-      have hgpos : 0 < ∏ q ∈ d.primeFactors, (g (ℓ q) - 1) :=
-        Finset.prod_pos (fun q hq2 => by linarith [(hq d hd q hq2).1])
-      have hle : ∏ q ∈ d.primeFactors, (g (ℓ q) - 1) ≤ ∏ q ∈ d.primeFactors, (f q - 1) :=
-        Finset.prod_le_prod (fun q hq2 => by linarith [(hq d hd q hq2).1])
-          (fun q hq2 => by linarith [(hq d hd q hq2).2])
-      have hfpos : 0 < ∏ q ∈ d.primeFactors, (f q - 1) := lt_of_lt_of_le hgpos hle
-      rw [div_le_div_iff₀ hgpos hfpos]
-      exact mul_le_mul_of_nonpos_left hle hwle
-  · exact Finset.sum_nbij ℓ (fun a ha => hbij.mapsTo ha) hbij.injOn hbij.surjOn
-      (fun a ha => by rw [hprod a ha])
+    have hm := hb.mapsTo hd
+    by_cases he : l d = 1
+    · have hem : d.primeFactors = ∅ := by
+        apply Finset.eq_empty_iff_forall_notMem.mpr
+        intro q hq
+        have h := (hp d hd).mapsTo hq
+        simpa [he] using h
+      simp [hem]
+    have hneg := hw (l d) hm
+    have hsum : (∑ n ∈ (l d).divisors, ArithmeticFunction.moebius n) = 0 := by
+      rw [← ArithmeticFunction.coe_zeta_mul_apply, ArithmeticFunction.coe_zeta_mul_moebius, ArithmeticFunction.one_apply, if_neg he] 
+    have hz : divisorWeight w (l d) ≤ 0 := by
+      rw [← Int.cast_sum, hsum, Int.cast_zero] at hneg
+      exact hneg
+    have hpos (q) (hq : q ∈ d.primeFactors) : 0 < g (l q) - 1 := by
+      have ha : l q ∈ (l d).primeFactors := (hp d hd).mapsTo hq
+      exact sub_pos.mpr (hg _ (Nat.mem_primeFactors.mpr ⟨(Nat.mem_primeFactors.mp ha).1, dvd_trans (Nat.mem_primeFactors.mp ha).2.1 (Nat.mem_divisors.mp hm).1, (Nat.mem_divisors.mp hm).2⟩))
+    have hle := Finset.prod_le_prod (fun q hq => (hpos q hq).le) (fun q hq => sub_le_sub_right (hfg q (Nat.mem_divisors.mpr ⟨dvd_trans (Nat.mem_primeFactors.mp hq).2.1 (Nat.mem_divisors.mp hd).1, (Nat.mem_divisors.mp hd).2⟩)) 1)
+    simp only [div_eq_mul_inv]
+    exact mul_le_mul_of_nonpos_left (inv_anti₀ (Finset.prod_pos hpos) hle) hz
+  · apply Finset.sum_nbij' l (Function.invFunOn l (↑Q.divisors : Set ℕ))
+    · exact hb.mapsTo
+    · intro n hn
+      exact Function.invFunOn_mem (hb.surjOn hn)
+    · intro d hd
+      exact hb.injOn.leftInvOn_invFunOn hd
+    · intro n hn
+      exact Function.invFunOn_eq (hb.surjOn hn)
+    · intro d hd
+      congr 1
+      exact Finset.prod_nbij l (hp d hd).mapsTo (hp d hd).injOn (hp d hd).surjOn (fun _ _ => rfl)

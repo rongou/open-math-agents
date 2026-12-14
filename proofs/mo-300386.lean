@@ -1,939 +1,683 @@
 import OMAStatements.S_mo_300386
 
 /-!
-# Proof of `mo-300386` (Kostant slice transversality `g = g_e ⊕ [x, g]`)
+# Kostant slice complement for a principal sl2-triple
 
-Given a finite-dimensional complex semisimple Lie algebra `L`, an `sl₂`-triple `(h, e, f)` with
-`e` regular (`finrank ℂ (ker (ad e)) = rank ℂ L`), and `x ∈ f + ker (ad e)`:
-1. `L` has nondegenerate Killing form (`LieAlgebra.HasTrivialRadical.instIsKilling ℂ L`).
-2. Using `ad h` generalized eigenspaces and `IsSl2Triple.HasPrimitiveVectorWith.exists_nat`,
-   we prove `(ad e).range ⊓ (ad f).ker = ⊥`, and then `(ad e).range ⊓ (ad x).ker = ⊥` by
-   taking a minimal real-part generalized `ad h`-weight of a nonzero vector in the intersection.
-3. Killing-form duality gives `(ad e).ker ⊔ (ad x).range = ⊤`.
-4. Regularity of a generic element `y` (`engel ℂ y` is an abelian Cartan subalgebra, so
-   `finrank (ad y).ker = rank L`) together with polynomial minor / `polyCharpoly` perturbation
-   along `x + t • (y - x)` yields `rank ℂ L ≤ finrank ℂ (ad x).ker`, hence
-   `finrank (ad e).ker + finrank (ad x).range ≤ finrank L`, establishing `IsCompl`.
+Target: `OMA.S_mo_300386.main` (MathOverflow 300386; Kostant 1963).
+
+Let `L` be a finite-dimensional complex semisimple Lie algebra, `(h, e, f)` an `sl₂`-triple
+with `finrank ℂ (ker (ad e)) = rank ℂ L`, and `x ∈ f + ker (ad e)`. We prove
+`IsCompl (ker (ad e)) (range (ad x))` in two self-contained parts:
+
+1. **Span (`ker (ad e) ⊔ range (ad x) = ⊤`):**
+   Using the generalized eigenspace decomposition `L = ⨁ μ, maxGenEigenspace (ad h) μ`,
+   the associative commutator identity
+   `(ad e)^(m+1) (ad f) - (ad f) (ad e)^(m+1) = (m+1) (ad e)^m (ad h + m)`,
+   and `IsSl2Triple.HasPrimitiveVectorWith.exists_nat`, we show
+   `Disjoint (ker (ad e)) (range (ad f))`, apply symmetry to obtain
+   `IsCompl (ker (ad e)) (range (ad f))`, show every generalized weight of `ad h` on `ker (ad e)`
+   is a natural number, and prove `maxGenEigenspace (ad h) μ ≤ ker (ad e) ⊔ range (ad x)` by
+   downward induction on `μ.re`.
+2. **Centralizer dimension bound (`rank ℂ L ≤ finrank ℂ (ker (ad x))`):**
+   For a regular element `y₀`, restricting along the complex line `t ↦ x + t • (y₀ - x)` yields
+   two nonzero univariate polynomials over `ℂ` (a dual-basis minor of `ad (x + t • (y₀ - x))` of
+   size `finrank (range (ad x))`, and the `rank ℂ L` coefficient of its characteristic polynomial).
+   A common non-root `t : ℂ` gives a regular element `y` with
+   `finrank (ker (ad y)) ≤ finrank (ker (ad x))`. Since `L` is semisimple over `ℂ`,
+   `engel ℂ y` is an abelian Cartan subalgebra contained in `ker (ad y)`, giving
+   `rank ℂ L = finrank (engel ℂ y) ≤ finrank (ker (ad y)) ≤ finrank (ker (ad x))`.
 -/
 
-section Helpers
+namespace OMA.Proof_mo_300386
 
-open LieAlgebra Module
+open OMA.S_mo_300386 LieAlgebra LieModule Module Polynomial
+open scoped DirectSum
 
-private lemma mem_maxGenEigenspace_lie {L : Type*} [LieRing L] [LieAlgebra ℂ L]
-    (h : L) (c μ : ℂ) {a v : L}
-    (ha : a ∈ (ad ℂ L h).maxGenEigenspace c)
-    (hv : v ∈ (ad ℂ L h).maxGenEigenspace μ) :
-    ⁅a, v⁆ ∈ (ad ℂ L h).maxGenEigenspace (μ + c) := by
-  rw [Module.End.mem_maxGenEigenspace] at ha hv ⊢
-  rcases ha with ⟨k₁, hk₁⟩
-  rcases hv with ⟨k₂, hk₂⟩
-  have hmain : ∀ m k₁ k₂ (a v : L),
-      (((ad ℂ L h - c • (1 : Module.End ℂ L)) ^ k₁) a = 0) →
-      (((ad ℂ L h - μ • (1 : Module.End ℂ L)) ^ k₂) v = 0) →
-      k₁ + k₂ ≤ m →
-      (((ad ℂ L h - (μ + c) • (1 : Module.End ℂ L)) ^ m) ⁅a, v⁆ = 0) := by
-    intro m
-    induction m with
-    | zero =>
-      intro k₁ k₂ a v ha hv hle
-      have hk10 : k₁ = 0 := by omega
-      subst hk10
-      simp only [pow_zero, Module.End.one_apply] at ha
-      simp [ha]
-    | succ m ih =>
-      intro k₁ k₂ a v ha hv hle
-      cases k₁ with
-      | zero =>
-        simp only [pow_zero, Module.End.one_apply] at ha
-        simp [ha]
-      | succ k₁ =>
-        cases k₂ with
-        | zero =>
-          simp only [pow_zero, Module.End.one_apply] at hv
-          simp [hv]
-        | succ k₂ =>
-          have hstep : (ad ℂ L h - (μ + c) • 1) ⁅a, v⁆ =
-              ⁅(ad ℂ L h - c • 1) a, v⁆ + ⁅a, (ad ℂ L h - μ • 1) v⁆ := by
-            simp only [LinearMap.sub_apply, LinearMap.smul_apply, Module.End.one_apply,
-              ad_apply, lie_sub, sub_lie, lie_smul, smul_lie, lie_lie]
-            rw [add_smul]
-            abel
-          rw [pow_succ, Module.End.mul_apply, hstep, map_add]
-          have h1 : ((ad ℂ L h - (μ + c) • 1) ^ m) ⁅(ad ℂ L h - c • 1) a, v⁆ = 0 := by
-            apply ih k₁ (k₂ + 1) _ v
-            · simpa [pow_succ] using ha
-            · exact hv
-            · omega
-          have h2 : ((ad ℂ L h - (μ + c) • 1) ^ m) ⁅a, (ad ℂ L h - μ • 1) v⁆ = 0 := by
-            apply ih (k₁ + 1) k₂ a _
-            · exact ha
-            · simpa [pow_succ] using hv
-            · omega
-          rw [h1, h2, add_zero]
-  exact ⟨k₁ + k₂, hmain (k₁ + k₂) k₁ k₂ a v hk₁ hk₂ le_rfl⟩
+universe u
 
-private lemma eq_zero_of_sum_mem_maxGenEigenspace {L : Type*} [LieRing L] [LieAlgebra ℂ L]
-    (H : Module.End ℂ L) (s : Finset ℂ) (g : ℂ → L)
-    (hg : ∀ μ ∈ s, g μ ∈ H.maxGenEigenspace μ)
-    (hsum : ∑ μ ∈ s, g μ = 0) :
-    ∀ μ ∈ s, g μ = 0 := by
-  intro μ hμ
-  have hind : iSupIndep H.maxGenEigenspace := Module.End.independent_maxGenEigenspace H
-  have hdisj : Disjoint (H.maxGenEigenspace μ) (⨆ ν ≠ μ, H.maxGenEigenspace ν) :=
-    (iSupIndep_def.mp hind) μ
-  have hmem1 : g μ ∈ H.maxGenEigenspace μ := hg μ hμ
-  have hneg : g μ = - ∑ ν ∈ s.erase μ, g ν := by
-    have hsplit := Finset.add_sum_erase s g hμ
-    rw [hsum] at hsplit
-    exact eq_neg_of_add_eq_zero_left hsplit
-  have hmem2 : g μ ∈ ⨆ ν ≠ μ, H.maxGenEigenspace ν := by
-    rw [hneg]
-    apply Submodule.neg_mem
-    apply Submodule.sum_mem
-    intro ν hν
-    rw [Finset.mem_erase] at hν
-    exact Submodule.mem_iSup_of_mem ν (Submodule.mem_iSup_of_mem hν.1 (hg ν hν.2))
-  exact Submodule.disjoint_def.mp hdisj (g μ) hmem1 hmem2
+noncomputable section
 
-private lemma range_e_inf_ker_f_eq_bot {L : Type*} [LieRing L] [LieAlgebra ℂ L]
-    [Module.Finite ℂ L] {h e f : L} (ht : IsSl2Triple h e f) :
-    (LinearMap.range (ad ℂ L e) ⊓ LinearMap.ker (ad ℂ L f) : Submodule ℂ L) = ⊥ := by
-  by_contra hne
-  let E := ad ℂ L e
-  let F := ad ℂ L f
-  let H := ad ℂ L h
-  let S : Submodule ℂ L := LinearMap.range E ⊓ LinearMap.ker F
-  have hS_ne : S ≠ ⊥ := hne
-  have hS_inv : ∀ v ∈ S, H v ∈ S := by
-    intro v hv
-    rcases hv with ⟨⟨u, hu⟩, hFv⟩
-    simp only [SetLike.mem_coe, LinearMap.mem_ker] at hFv
-    refine ⟨⟨2 • u + H u, ?_⟩, ?_⟩
-    · simp only [E, ad_apply, map_add, map_nsmul] at hu ⊢
-      have hhe : ⁅h, e⁆ = 2 • e := ht.lie_h_e_nsmul
-      rw [← hu]
-      simp only [H, ad_apply]
-      have hj : ⁅h, ⁅e, u⁆⁆ = ⁅⁅h, e⁆, u⁆ + ⁅e, ⁅h, u⁆⁆ := leibniz_lie h e u
-      rw [hj, hhe, nsmul_lie]
-    · simp only [SetLike.mem_coe, LinearMap.mem_ker, F, H, ad_apply] at hFv ⊢
-      have hj : ⁅f, ⁅h, v⁆⁆ = ⁅⁅f, h⁆, v⁆ + ⁅h, ⁅f, v⁆⁆ := leibniz_lie f h v
-      have hfh : ⁅f, h⁆ = 2 • f := by
-        rw [← lie_skew f h, ht.lie_h_f_nsmul, neg_neg]
-      rw [hj, hfh, hFv, lie_zero, add_zero, nsmul_lie, hFv, smul_zero]
-  let H_S : Module.End ℂ S := H.restrict hS_inv
-  have hNontriv : Nontrivial S := Submodule.nontrivial_iff_ne_bot.mpr hS_ne
-  obtain ⟨μ, hμ⟩ := Module.End.exists_eigenvalue H_S
-  rw [Module.End.hasEigenvalue_iff] at hμ
-  obtain ⟨⟨v, hvS⟩, hv_eig, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hμ
-  have hv0 : v ≠ 0 := by
-    intro h0
-    apply hv_ne
-    ext
-    exact h0
-  have hHv : ⁅h, v⁆ = μ • v := by
-    have := congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp hv_eig)
-    simpa [H_S, H] using this
-  have hFv : ⁅f, v⁆ = 0 := by
-    have := hvS.2
-    simpa [F] using this
-  have hprim : ht.symm.HasPrimitiveVectorWith v (-μ) :=
-    { ne_zero := hv0
-      lie_e := hFv
-      lie_h := by
-        simp only [neg_lie, hHv, neg_smul] }
-  obtain ⟨n, hn⟩ := hprim.exists_nat (R := ℂ)
-  have hμ_eq : μ = -(n : ℂ) := by
-    linear_combination -hn
-  obtain ⟨w', hw'⟩ := hvS.1
-  have hw'_mem : w' ∈ ⨆ ν, H.maxGenEigenspace ν := by
-    rw [Module.End.iSup_maxGenEigenspace_eq_top]
-    trivial
-  obtain ⟨cw, hcw_mem, hcw_sum⟩ := Submodule.mem_iSup_iff_exists_finsupp _ _ |>.mp hw'_mem
-  let w : L := cw (-((n : ℂ) + 2))
-  have hw_mem : w ∈ H.maxGenEigenspace (-((n : ℂ) + 2)) := hcw_mem _
-  have he_mem : e ∈ H.maxGenEigenspace 2 := by
-    apply Module.End.eigenspace_le_maxGenEigenspace
-    rw [Module.End.mem_eigenspace_iff]
-    change ⁅h, e⁆ = (2 : ℂ) • e
-    rw [ht.lie_h_e_nsmul, two_smul, two_smul]
-  have hv_mem : v ∈ H.maxGenEigenspace (-(n : ℂ)) := by
-    apply Module.End.eigenspace_le_maxGenEigenspace
-    rw [Module.End.mem_eigenspace_iff, ← hμ_eq]
-    exact hHv
-  have hew_eq_v : ⁅e, w⁆ = v := by
-    let s := insert (-((n : ℂ) + 2)) cw.support
-    have hsum_w' : ∑ ν ∈ s, cw ν = w' := by
-      rw [← hcw_sum, Finsupp.sum]
-      exact (Finset.sum_subset (Finset.subset_insert _ _) fun ν _ hν => by
-        simp [Finsupp.notMem_support_iff.mp hν]).symm
-    have hEsum : (∑ ν ∈ s, ⁅e, cw ν⁆) - v = 0 := by
-      have h1 : ∑ ν ∈ s, ⁅e, cw ν⁆ = ⁅e, w'⁆ := by
-        rw [← lie_sum, hsum_w']
-      rw [h1]
-      have hw'e : ⁅e, w'⁆ = v := hw'
-      rw [hw'e, sub_self]
-    let g : ℂ → L := fun α =>
-      if α = -(n : ℂ) then ⁅e, w⁆ - v else ⁅e, cw (α - 2)⁆
-    let t := s.image (fun ν => ν + 2)
-    have hts : -(n : ℂ) ∈ t := by
-      rw [Finset.mem_image]
-      refine ⟨-((n : ℂ) + 2), Finset.mem_insert_self _ _, ?_⟩
-      ring
-    have hg_mem : ∀ α ∈ t, g α ∈ H.maxGenEigenspace α := by
-      intro α hα
-      by_cases hα0 : α = -(n : ℂ)
-      · subst hα0
-        simp only [g, ↓reduceIte]
-        have h1 : ⁅e, w⁆ ∈ H.maxGenEigenspace (-(n : ℂ)) := by
-          have := mem_maxGenEigenspace_lie h 2 (-((n : ℂ) + 2)) he_mem hw_mem
-          rwa [show -((n : ℂ) + 2) + 2 = -(n : ℂ) by ring] at this
-        exact Submodule.sub_mem _ h1 hv_mem
-      · simp only [g, hα0, ↓reduceIte]
-        have := mem_maxGenEigenspace_lie h 2 (α - 2) he_mem (hcw_mem (α - 2))
-        rwa [show α - 2 + 2 = α by ring] at this
-    have hg_sum : ∑ α ∈ t, g α = 0 := by
-      have hsplit := Finset.add_sum_erase t g hts
-      have hg0 : g (-(n : ℂ)) = ⁅e, w⁆ - v := by simp [g]
-      have herase : ∑ α ∈ t.erase (-(n : ℂ)), g α =
-          ∑ ν ∈ s.erase (-((n : ℂ) + 2)), ⁅e, cw ν⁆ := by
-        refine Finset.sum_bij (fun α _ => α - 2) ?_ ?_ ?_ ?_
-        · intro α hα
-          rw [Finset.mem_erase] at hα ⊢
-          rcases hα with ⟨hne, hmem⟩
-          rw [Finset.mem_image] at hmem
-          rcases hmem with ⟨ν, hνs, rfl⟩
-          refine ⟨?_, ?_⟩
-          · intro heq
-            apply hne
-            rw [sub_eq_iff_eq_add] at heq
-            rw [heq]; ring
-          · simpa using hνs
-        · intro α₁ _ α₂ _ h
-          linear_combination h
-        · intro ν hν
-          rw [Finset.mem_erase] at hν
-          refine ⟨ν + 2, Finset.mem_erase.mpr ⟨?_, Finset.mem_image.mpr ⟨ν, hν.2, rfl⟩⟩, ?_⟩
-          · intro heq
-            apply hν.1
-            linear_combination heq
-          · ring
-        · intro α hα
-          rw [Finset.mem_erase] at hα
-          simp [g, hα.1]
-      rw [hg0, herase] at hsplit
-      have hjoin : ⁅e, w⁆ - v + ∑ ν ∈ s.erase (-((n : ℂ) + 2)), ⁅e, cw ν⁆ =
-          (∑ ν ∈ s, ⁅e, cw ν⁆) - v := by
-        have hs1 := Finset.add_sum_erase s (fun ν => ⁅e, cw ν⁆) (Finset.mem_insert_self _ _)
-        dsimp only [w]
-        rw [← hs1]
-        abel
-      rw [← hsplit, hjoin, hEsum]
-    have h0 := eq_zero_of_sum_mem_maxGenEigenspace H t g hg_mem hg_sum (-(n : ℂ)) hts
-    simp only [g, ↓reduceIte] at h0
-    exact sub_eq_zero.mp h0
-  have hw_ne : w ≠ 0 := by
-    intro h0
-    apply hv0
-    rw [← hew_eq_v, h0, lie_zero]
-  have hEF : ∀ j : ℕ, 1 ≤ j →
-      ⁅e, (F ^ j) w⁆ = (j : ℂ) • (H ((F ^ (j - 1)) w) + ((j - 1 : ℕ) : ℂ) • (F ^ (j - 1)) w) := by
-    intro j hj
-    induction j, hj using Nat.le_induction with
-    | base =>
-      simp only [pow_one, Nat.sub_self, pow_zero, Module.End.one_apply, Nat.cast_one,
-        one_smul, Nat.cast_zero, zero_smul, add_zero]
-      have hjc : ⁅e, ⁅f, w⁆⁆ = ⁅⁅e, f⁆, w⁆ + ⁅f, ⁅e, w⁆⁆ := leibniz_lie e f w
-      change ⁅e, ⁅f, w⁆⁆ = ⁅h, w⁆
-      rw [hjc, ht.lie_e_f, hew_eq_v, hFv, add_zero]
-    | succ j hj ih =>
-      have h1 : (j + 1 - 1 : ℕ) = j := by omega
-      rw [h1, pow_succ', Module.End.mul_apply]
-      change ⁅e, ⁅f, (F ^ j) w⁆⁆ = _
-      have hjc : ⁅e, ⁅f, (F ^ j) w⁆⁆ = ⁅⁅e, f⁆, (F ^ j) w⁆ + ⁅f, ⁅e, (F ^ j) w⁆⁆ :=
-        leibniz_lie e f ((F ^ j) w)
-      rw [hjc, ht.lie_e_f, ih]
-      have hj_sub : (j - 1 + 1 : ℕ) = j := by omega
-      have hF_pow : ⁅f, (F ^ (j - 1)) w⁆ = (F ^ j) w := by
-        rw [← hj_sub, pow_succ', Module.End.mul_apply]
-        rfl
-      have hFH : ⁅f, H ((F ^ (j - 1)) w)⁆ = H ((F ^ j) w) + (2 : ℂ) • (F ^ j) w := by
-        have hfh : ⁅f, h⁆ = 2 • f := by
-          rw [← lie_skew f h, ht.lie_h_f_nsmul, neg_neg]
-        change ⁅f, ⁅h, (F ^ (j - 1)) w⁆⁆ = ⁅h, (F ^ j) w⁆ + (2 : ℂ) • (F ^ j) w
-        rw [leibniz_lie f h ((F ^ (j - 1)) w), hfh, nsmul_lie, hF_pow]
-        simp only [two_smul]
-        abel
-      rw [lie_smul, lie_add, lie_smul, hFH, hF_pow]
-      change H ((F ^ j) w) + (j : ℂ) • (H ((F ^ j) w) + (2 : ℂ) • (F ^ j) w +
-        ((j - 1 : ℕ) : ℂ) • (F ^ j) w) =
-        ((j + 1 : ℕ) : ℂ) • (H ((F ^ j) w) + (j : ℂ) • (F ^ j) w)
-      have hj_cast : ((j - 1 : ℕ) : ℂ) = (j : ℂ) - 1 := by
-        rw [Nat.cast_sub hj, Nat.cast_one]
-      rw [hj_cast]
-      simp only [Nat.cast_add, Nat.cast_one]
-      match_scalars <;> ring
-  have hF_mem : ∀ j : ℕ, (F ^ j) w ∈ H.maxGenEigenspace (-((n : ℂ) + 2) - 2 * (j : ℂ)) := by
-    intro j
-    induction j with
-    | zero => simpa using hw_mem
-    | succ j ih =>
-      rw [pow_succ', Module.End.mul_apply]
-      have hf_mem : f ∈ H.maxGenEigenspace (-2) := by
-        apply Module.End.eigenspace_le_maxGenEigenspace
-        rw [Module.End.mem_eigenspace_iff]
-        change ⁅h, f⁆ = (-2 : ℂ) • f
-        rw [ht.lie_h_f_nsmul]
-        simp only [neg_smul, two_smul]
-      have hstep := mem_maxGenEigenspace_lie h (-2) (-((n : ℂ) + 2) - 2 * (j : ℂ)) hf_mem ih
-      have hscalar : -((n : ℂ) + 2) - 2 * (j : ℂ) + (-2) = -((n : ℂ) + 2) - 2 * ((j + 1 : ℕ) : ℂ) := by
-        push_cast; ring
-      rw [hscalar] at hstep
-      exact hstep
-  have hF_nil : ∃ k : ℕ, (F ^ k) w = 0 := by
-    by_contra hne_all
-    push Not at hne_all
-    let N := Module.finrank ℂ L + 1
-    have hind : LinearIndependent ℂ (fun i : Fin N => (F ^ (i : ℕ)) w) := by
-      rw [Fintype.linearIndependent_iff]
-      intro c hc i
-      let g : ℂ → L := fun α =>
-        if hα : ∃ j : Fin N, α = -((n : ℂ) + 2) - 2 * (j : ℕ) then
-          c hα.choose • (F ^ (hα.choose : ℕ)) w
-        else 0
-      let s : Finset ℂ := Finset.univ.image (fun j : Fin N => -((n : ℂ) + 2) - 2 * (j : ℕ))
-      have hinj : Function.Injective (fun j : Fin N => -((n : ℂ) + 2) - 2 * ((j : ℕ) : ℂ)) := by
-        intro j₁ j₂ heq
-        apply Fin.ext
-        have hnat : ((j₁ : ℕ) : ℂ) = ((j₂ : ℕ) : ℂ) := by linear_combination -heq / 2
-        exact Nat.cast_injective hnat
-      have hg_mem : ∀ α ∈ s, g α ∈ H.maxGenEigenspace α := by
-        intro α hα
-        rw [Finset.mem_image] at hα
-        rcases hα with ⟨j, _, rfl⟩
-        have hex : ∃ j' : Fin N, -((n : ℂ) + 2) - 2 * (j : ℕ) = -((n : ℂ) + 2) - 2 * (j' : ℕ) :=
-          ⟨j, rfl⟩
-        simp only [g, dif_pos hex]
-        have hjeq : hex.choose = j := hinj hex.choose_spec.symm
-        rw [hjeq]
-        exact Submodule.smul_mem _ _ (hF_mem (j : ℕ))
-      have hg_sum : ∑ α ∈ s, g α = 0 := by
-        rw [Finset.sum_image (fun j₁ _ j₂ _ heq => hinj heq)]
-        convert hc using 1
-        refine Finset.sum_congr rfl fun j _ => ?_
-        have hex : ∃ j' : Fin N, -((n : ℂ) + 2) - 2 * (j : ℕ) = -((n : ℂ) + 2) - 2 * (j' : ℕ) :=
-          ⟨j, rfl⟩
-        simp only [g, dif_pos hex, hinj hex.choose_spec.symm]
-      have hi_mem : -((n : ℂ) + 2) - 2 * ((i : ℕ) : ℂ) ∈ s :=
-        Finset.mem_image_of_mem _ (Finset.mem_univ i)
-      have hzero := eq_zero_of_sum_mem_maxGenEigenspace H s g hg_mem hg_sum _ hi_mem
-      have hex : ∃ j' : Fin N, -((n : ℂ) + 2) - 2 * (i : ℕ) = -((n : ℂ) + 2) - 2 * (j' : ℕ) :=
-        ⟨i, rfl⟩
-      simp only [g, dif_pos hex, hinj hex.choose_spec.symm] at hzero
-      rcases smul_eq_zero.mp hzero with hc0 | hw0
-      · exact hc0
-      · exact absurd hw0 (hne_all (i : ℕ))
-    have hcard := hind.fintype_card_le_finrank
-    simp only [Fintype.card_fin, N] at hcard
-    omega
-  classical
-  let k := Nat.find hF_nil
-  have hk_spec : (F ^ k) w = 0 := Nat.find_spec hF_nil
-  have hk_pos : 1 ≤ k := by
-    by_contra hk0
-    have hk_eq : k = 0 := by omega
-    rw [hk_eq, pow_zero, Module.End.one_apply] at hk_spec
-    exact hw_ne hk_spec
-  let u₀ : L := (F ^ (k - 1)) w
-  have hu₀_ne : u₀ ≠ 0 := Nat.find_min hF_nil (by omega : k - 1 < k)
-  have hEu₀ := hEF k hk_pos
-  rw [hk_spec, lie_zero] at hEu₀
-  have hk_ne : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hHu₀ : H u₀ + ((k - 1 : ℕ) : ℂ) • u₀ = 0 :=
-    (smul_eq_zero.mp hEu₀.symm).resolve_left hk_ne
-  have hHu₀_eq : H u₀ = -((k - 1 : ℕ) : ℂ) • u₀ := by
-    rw [neg_smul]
-    exact eq_neg_of_add_eq_zero_left hHu₀
-  have hu₀_mem1 : u₀ ∈ H.maxGenEigenspace (-((k - 1 : ℕ) : ℂ)) := by
-    apply Module.End.eigenspace_le_maxGenEigenspace
-    rw [Module.End.mem_eigenspace_iff]
-    exact hHu₀_eq
-  have hu₀_mem2 : u₀ ∈ H.maxGenEigenspace (-((n : ℂ) + 2) - 2 * ((k - 1 : ℕ) : ℂ)) :=
-    hF_mem (k - 1)
-  have hdisj := (iSupIndep_def.mp (Module.End.independent_maxGenEigenspace H)) (-((k - 1 : ℕ) : ℂ))
-  have hne_ev : -((k - 1 : ℕ) : ℂ) ≠ -((n : ℂ) + 2) - 2 * ((k - 1 : ℕ) : ℂ) := by
-    intro heq
-    have hsum_zero : ((n : ℂ) + ((k - 1 : ℕ) : ℂ) + 2) = 0 := by
-      calc (n : ℂ) + ((k - 1 : ℕ) : ℂ) + 2
-        _ = (-((n : ℂ) + 2) - 2 * ((k - 1 : ℕ) : ℂ)) * (-1) + (-((k - 1 : ℕ) : ℂ)) := by ring
-        _ = (-((k - 1 : ℕ) : ℂ)) * (-1) + (-((k - 1 : ℕ) : ℂ)) := by rw [← heq]
-        _ = 0 := by ring
-    have hre := congrArg Complex.re hsum_zero
-    have hre2 : (2 : ℂ).re = 2 := rfl
-    simp only [Complex.add_re, Complex.natCast_re, Complex.zero_re, hre2] at hre
-    linarith [show (0 : ℝ) ≤ (n : ℝ) from Nat.cast_nonneg n,
-              show (0 : ℝ) ≤ ((k - 1 : ℕ) : ℝ) from Nat.cast_nonneg (k - 1)]
-  have hu₀_le : u₀ ∈ ⨆ ν ≠ -((k - 1 : ℕ) : ℂ), H.maxGenEigenspace ν :=
-    Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem hne_ev.symm hu₀_mem2)
-  exact hu₀_ne (Submodule.disjoint_def.mp hdisj u₀ hu₀_mem1 hu₀_le)
+section Sl2Algebra
 
-private lemma sum_ite_add_mem {L : Type*} [AddCommMonoid L]
-    (A B S : Finset ℂ) (φ : ℂ → ℂ → L)
-    (hS : ∀ ν ∈ A, ∀ μ ∈ B, μ + ν ∈ S) :
-    ∑ α ∈ S, ∑ ν ∈ A, ∑ μ ∈ B, (if μ + ν = α then φ ν μ else 0) =
-      ∑ ν ∈ A, ∑ μ ∈ B, φ ν μ := by
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun ν hν => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun μ hμ => ?_
-  rw [Finset.sum_eq_single (μ + ν)]
-  · simp
-  · intro α _ hne
-    simp [Ne.symm hne]
-  · intro hnot
-    exfalso
-    exact hnot (hS ν hν μ hμ)
+variable {L : Type u} [LieRing L] [LieAlgebra ℂ L]
 
-private lemma range_e_inf_ker_x_eq_bot {L : Type*} [LieRing L] [LieAlgebra ℂ L]
-    [Module.Finite ℂ L] {h e f x : L} (ht : IsSl2Triple h e f)
-    (hx : x - f ∈ (ad ℂ L e).ker) :
-    (LinearMap.range (ad ℂ L e) ⊓ LinearMap.ker (ad ℂ L x) : Submodule ℂ L) = ⊥ := by
-  by_contra hne
-  let E := ad ℂ L e
-  let F := ad ℂ L f
-  let H := ad ℂ L h
-  let z : L := x - f
-  have hz_ker : E z = 0 := by simpa [E, z] using hx
-  have hz_mem : z ∈ ⨆ ν, H.maxGenEigenspace ν := by
-    rw [Module.End.iSup_maxGenEigenspace_eq_top]; trivial
-  obtain ⟨cz, hcz_mem, hcz_sum⟩ := Submodule.mem_iSup_iff_exists_finsupp _ _ |>.mp hz_mem
-  have hcz_ker : ∀ ν ∈ cz.support, E (cz ν) = 0 := by
-    have hEcz : ∑ ν ∈ cz.support, ⁅e, cz ν⁆ = 0 := by
-      have hsum_cz : ∑ ν ∈ cz.support, cz ν = z := hcz_sum
-      rw [← lie_sum, hsum_cz]
-      exact hz_ker
-    let tz := cz.support.image (fun ν => ν + 2)
-    have hinj2 : Function.Injective (fun ν : ℂ => ν + 2) := fun _ _ h => by linear_combination h
-    let gz : ℂ → L := fun α => ⁅e, cz (α - 2)⁆
-    have he_mem : e ∈ H.maxGenEigenspace 2 := by
-      apply Module.End.eigenspace_le_maxGenEigenspace
-      rw [Module.End.mem_eigenspace_iff]
-      change ⁅h, e⁆ = (2 : ℂ) • e
-      rw [ht.lie_h_e_nsmul, two_smul, two_smul]
-    have hgz_mem : ∀ α ∈ tz, gz α ∈ H.maxGenEigenspace α := by
-      intro α _
-      have := mem_maxGenEigenspace_lie h 2 (α - 2) he_mem (hcz_mem (α - 2))
-      rwa [show α - 2 + 2 = α by ring] at this
-    have hgz_sum : ∑ α ∈ tz, gz α = 0 := by
-      rw [Finset.sum_image (fun a _ b _ h => hinj2 h)]
-      simpa [gz] using hEcz
-    intro ν hν
-    have h0 := eq_zero_of_sum_mem_maxGenEigenspace H tz gz hgz_mem hgz_sum (ν + 2)
-      (Finset.mem_image_of_mem _ hν)
-    simpa [gz, E] using h0
-  have hcz_nat : ∀ ν ∈ cz.support, ∃ n : ℕ, ν = (n : ℂ) := by
-    intro ν hν
-    let K : Submodule ℂ L := E.ker ⊓ H.maxGenEigenspace ν
-    have hK_ne : K ≠ ⊥ := by
-      intro hbot
-      have hmem : cz ν ∈ K := ⟨hcz_ker ν hν, hcz_mem ν⟩
-      rw [hbot, Submodule.mem_bot] at hmem
-      exact Finsupp.mem_support_iff.mp hν hmem
-    have hK_inv : ∀ v ∈ K, H v ∈ K := by
-      intro v hv
-      have hh_mem : h ∈ H.maxGenEigenspace 0 := by
-        apply Module.End.eigenspace_le_maxGenEigenspace
-        rw [Module.End.mem_eigenspace_iff]
-        change ⁅h, h⁆ = (0 : ℂ) • h
-        rw [lie_self, zero_smul]
-      refine ⟨?_, ?_⟩
-      · simp only [SetLike.mem_coe, LinearMap.mem_ker]
-        have hEv : ⁅e, v⁆ = 0 := hv.1
-        change ⁅e, ⁅h, v⁆⁆ = 0
-        have hj : ⁅h, ⁅e, v⁆⁆ = ⁅⁅h, e⁆, v⁆ + ⁅e, ⁅h, v⁆⁆ := leibniz_lie h e v
-        rw [hEv, lie_zero, ht.lie_h_e_nsmul, nsmul_lie, hEv, smul_zero, zero_add] at hj
-        exact hj.symm
-      · have h0 := mem_maxGenEigenspace_lie h 0 ν hh_mem hv.2
-        rwa [add_zero] at h0
-    have hNontriv : Nontrivial K := Submodule.nontrivial_iff_ne_bot.mpr hK_ne
-    obtain ⟨lam₀, hlam₀⟩ := Module.End.exists_eigenvalue (H.restrict hK_inv)
-    rw [Module.End.hasEigenvalue_iff] at hlam₀
-    obtain ⟨⟨w, hwK⟩, hw_eig, hw_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hlam₀
-    have hw0 : w ≠ 0 := fun h0 => hw_ne (Subtype.ext h0)
-    have hHw : ⁅h, w⁆ = lam₀ • w := by
-      have := congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp hw_eig)
-      simpa [H] using this
-    have hEw : ⁅e, w⁆ = 0 := hwK.1
-    have hw_eig_mem : w ∈ H.maxGenEigenspace lam₀ := by
-      apply Module.End.eigenspace_le_maxGenEigenspace
-      rw [Module.End.mem_eigenspace_iff]
-      exact hHw
-    have hlam_eq_ν : lam₀ = ν := by
-      by_contra hne
-      have hdisj := (iSupIndep_def.mp (Module.End.independent_maxGenEigenspace H)) lam₀
-      have hw_sup : w ∈ ⨆ α ≠ lam₀, H.maxGenEigenspace α :=
-        Submodule.mem_iSup_of_mem ν (Submodule.mem_iSup_of_mem (Ne.symm hne) hwK.2)
-      exact hw0 (Submodule.disjoint_def.mp hdisj w hw_eig_mem hw_sup)
-    rw [← hlam_eq_ν]
-    have hprim : ht.HasPrimitiveVectorWith w lam₀ :=
-      { ne_zero := hw0
-        lie_e := hEw
-        lie_h := hHw }
-    exact hprim.exists_nat (R := ℂ)
-  obtain ⟨y, hy_mem, hy_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-  have hy_E : y ∈ LinearMap.range E := hy_mem.1
-  have hy_x : ⁅x, y⁆ = 0 := by simpa using hy_mem.2
-  have hy_top : y ∈ ⨆ ν, H.maxGenEigenspace ν := by
-    rw [Module.End.iSup_maxGenEigenspace_eq_top]; trivial
-  obtain ⟨cy, hcy_mem, hcy_sum⟩ := Submodule.mem_iSup_iff_exists_finsupp _ _ |>.mp hy_top
-  have hcy_supp : cy.support.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro hemp
-    apply hy_ne
-    rw [← hcy_sum, Finsupp.sum, hemp, Finset.sum_empty]
-  obtain ⟨μ₀, hμ₀_mem, hμ₀_min⟩ := cy.support.exists_min_image Complex.re hcy_supp
-  have hf_mem : f ∈ H.maxGenEigenspace (-2) := by
-    apply Module.End.eigenspace_le_maxGenEigenspace
-    rw [Module.End.mem_eigenspace_iff]
-    change ⁅h, f⁆ = (-2 : ℂ) • f
-    rw [ht.lie_h_f_nsmul]
-    simp only [neg_smul, two_smul]
-  have hxy_eq : ⁅f, y⁆ + ⁅z, y⁆ = 0 := by
-    have hx_split : x = f + z := by simp [z]
-    rw [hx_split, add_lie] at hy_x
-    exact hy_x
-  have hFy₀ : ⁅f, cy μ₀⁆ = 0 := by
-    have hexpand : ∑ μ ∈ cy.support, ⁅f, cy μ⁆ +
-        ∑ ν ∈ cz.support, ∑ μ ∈ cy.support, ⁅cz ν, cy μ⁆ = 0 := by
-      have h1 : ∑ μ ∈ cy.support, ⁅f, cy μ⁆ = ⁅f, y⁆ := by
-        rw [← lie_sum]; exact congrArg (fun t => ⁅f, t⁆) hcy_sum
-      have h2 : ∑ ν ∈ cz.support, ∑ μ ∈ cy.support, ⁅cz ν, cy μ⁆ = ⁅z, y⁆ := by
-        calc ∑ ν ∈ cz.support, ∑ μ ∈ cy.support, ⁅cz ν, cy μ⁆
-          _ = ∑ ν ∈ cz.support, ⁅cz ν, y⁆ := by
-            refine Finset.sum_congr rfl fun ν _ => ?_
-            rw [← lie_sum]; exact congrArg (fun t => ⁅cz ν, t⁆) hcy_sum
-          _ = ⁅z, y⁆ := by
-            rw [← sum_lie]; exact congrArg (fun t => ⁅t, y⁆) hcz_sum
-      rw [h1, h2]
-      exact hxy_eq
-    let S_all : Finset ℂ :=
-      (cy.support.image (fun μ => μ - 2)) ∪
-      (cz.support.biUnion fun ν => cy.support.image fun μ => μ + ν)
-    let g : ℂ → L := fun α =>
-      (if α + 2 ∈ cy.support then ⁅f, cy (α + 2)⁆ else 0) +
-      ∑ ν ∈ cz.support, ∑ μ ∈ cy.support, if μ + ν = α then ⁅cz ν, cy μ⁆ else 0
-    have hg_mem : ∀ α ∈ S_all, g α ∈ H.maxGenEigenspace α := by
-      intro α _
-      apply Submodule.add_mem
-      · split_ifs with h_in
-        · have ht1 := mem_maxGenEigenspace_lie h (-2) (α + 2) hf_mem (hcy_mem (α + 2))
-          rw [show α + 2 + (-2) = α by ring] at ht1
-          exact ht1
-        · exact Submodule.zero_mem _
-      · apply Submodule.sum_mem; intro ν _
-        apply Submodule.sum_mem; intro μ _
-        split_ifs with heq
-        · have ht2 := mem_maxGenEigenspace_lie h ν μ (hcz_mem ν) (hcy_mem μ)
-          rw [heq] at ht2
-          exact ht2
-        · exact Submodule.zero_mem _
-    have hg_sum : ∑ α ∈ S_all, g α = 0 := by
-      rw [Finset.sum_add_distrib]
-      have hA : ∑ α ∈ S_all, (if α + 2 ∈ cy.support then ⁅f, cy (α + 2)⁆ else 0) =
-          ∑ μ ∈ cy.support, ⁅f, cy μ⁆ := by
-        rw [← Finset.sum_filter]
-        refine Finset.sum_bij (fun α _ => α + 2) ?_ ?_ ?_ ?_
-        · intro α hα; exact (Finset.mem_filter.mp hα).2
-        · intro α₁ _ α₂ _ h; linear_combination h
-        · intro μ hμ
-          refine ⟨μ - 2, Finset.mem_filter.mpr ⟨Finset.mem_union_left _
-            (Finset.mem_image_of_mem _ hμ), by simpa using hμ⟩, by ring⟩
-        · intro _ _; rfl
-      have hB : ∑ α ∈ S_all, ∑ ν ∈ cz.support, ∑ μ ∈ cy.support,
-            (if μ + ν = α then ⁅cz ν, cy μ⁆ else 0) =
-          ∑ ν ∈ cz.support, ∑ μ ∈ cy.support, ⁅cz ν, cy μ⁆ :=
-        sum_ite_add_mem cz.support cy.support S_all (fun ν μ => ⁅cz ν, cy μ⁆) fun ν hν μ hμ =>
-          Finset.mem_union_right _
-            (Finset.mem_biUnion.mpr ⟨ν, hν, Finset.mem_image_of_mem _ hμ⟩)
-      rw [hA, hB, hexpand]
-    have hμ_in_S : μ₀ - 2 ∈ S_all :=
-      Finset.mem_union_left _ (Finset.mem_image_of_mem _ hμ₀_mem)
-    have h0 := eq_zero_of_sum_mem_maxGenEigenspace H S_all g hg_mem hg_sum (μ₀ - 2) hμ_in_S
-    have hg_at : g (μ₀ - 2) = ⁅f, cy μ₀⁆ := by
-      dsimp only [g]
-      have h1 : (μ₀ - 2) + 2 = μ₀ := by ring
-      rw [h1, if_pos hμ₀_mem]
-      have h2 : ∑ ν ∈ cz.support, ∑ μ ∈ cy.support,
-          (if μ + ν = μ₀ - 2 then ⁅cz ν, cy μ⁆ else 0) = 0 := by
-        apply Finset.sum_eq_zero; intro ν hν
-        apply Finset.sum_eq_zero; intro μ hμ
-        obtain ⟨n, hn⟩ := hcz_nat ν hν
-        have hne : μ + ν ≠ μ₀ - 2 := by
-          intro heq
-          have hre := congrArg Complex.re heq
-          rw [hn] at hre
-          have hre2 : (2 : ℂ).re = 2 := rfl
-          simp only [Complex.add_re, Complex.natCast_re, Complex.sub_re, hre2] at hre
-          have := hμ₀_min μ hμ
-          linarith [show (0 : ℝ) ≤ (n : ℝ) from Nat.cast_nonneg n]
-        simp [hne]
-      rw [h2, add_zero]
-    rw [hg_at] at h0
-    exact h0
-  have hy₀_E : cy μ₀ ∈ LinearMap.range E := by
-    obtain ⟨w, hw⟩ := hy_E
-    have hw_mem : w ∈ ⨆ ν, H.maxGenEigenspace ν := by
-      rw [Module.End.iSup_maxGenEigenspace_eq_top]; trivial
-    obtain ⟨cw, hcw_mem, hcw_sum⟩ := Submodule.mem_iSup_iff_exists_finsupp _ _ |>.mp hw_mem
-    let S_w := cw.support ∪ cy.support.image (fun μ => μ - 2)
-    let T_w := S_w.image (fun ν => ν + 2)
-    have hsum_cw : ∑ ν ∈ S_w, cw ν = w := by
-      rw [← hcw_sum, Finsupp.sum]
-      refine (Finset.sum_subset Finset.subset_union_left ?_).symm
-      intro ν _ hν
-      simp [Finsupp.notMem_support_iff.mp hν]
-    have hsum_cy : ∑ μ ∈ T_w, (if μ ∈ cy.support then cy μ else 0) = y := by
-      rw [← hcy_sum, Finsupp.sum, ← Finset.sum_filter]
-      refine Finset.sum_bij (fun μ _ => μ) ?_ ?_ ?_ ?_
-      · intro μ hμ; exact (Finset.mem_filter.mp hμ).2
-      · intro _ _ _ _ h; exact h
-      · intro μ hμ
-        refine ⟨μ, Finset.mem_filter.mpr ⟨Finset.mem_image.mpr
-          ⟨μ - 2, Finset.mem_union_right _ (Finset.mem_image_of_mem _ hμ), by ring⟩, hμ⟩, rfl⟩
-      · intro _ _; rfl
-    have he_mem : e ∈ H.maxGenEigenspace 2 := by
-      apply Module.End.eigenspace_le_maxGenEigenspace
-      rw [Module.End.mem_eigenspace_iff]
-      change ⁅h, e⁆ = (2 : ℂ) • e
-      rw [ht.lie_h_e_nsmul, two_smul, two_smul]
-    let d : ℂ → L := fun α => ⁅e, cw (α - 2)⁆ - (if α ∈ cy.support then cy α else 0)
-    have hd_mem : ∀ α ∈ T_w, d α ∈ H.maxGenEigenspace α := by
-      intro α _
-      apply Submodule.sub_mem
-      · have := mem_maxGenEigenspace_lie h 2 (α - 2) he_mem (hcw_mem (α - 2))
-        rwa [show α - 2 + 2 = α by ring] at this
-      · split_ifs with h
-        · exact hcy_mem α
-        · exact Submodule.zero_mem _
-    have hd_sum : ∑ α ∈ T_w, d α = 0 := by
-      rw [Finset.sum_sub_distrib, hsum_cy, Finset.sum_image (fun a _ b _ h => by linear_combination h)]
-      have hEcw : ∑ x ∈ S_w, ⁅e, cw (x + 2 - 2)⁆ = y := by
-        have h1 : (fun x : ℂ => ⁅e, cw (x + 2 - 2)⁆) = (fun x => ⁅e, cw x⁆) := by
-          ext x; ring_nf
-        rw [h1, ← lie_sum, hsum_cw]
-        exact hw
-      rw [hEcw, sub_self]
-    have hμ_in_T : μ₀ ∈ T_w :=
-      Finset.mem_image.mpr ⟨μ₀ - 2, Finset.mem_union_right _ (Finset.mem_image_of_mem _ hμ₀_mem),
-        by ring⟩
-    have h0 := eq_zero_of_sum_mem_maxGenEigenspace H T_w d hd_mem hd_sum μ₀ hμ_in_T
-    simp only [d, if_pos hμ₀_mem] at h0
-    refine ⟨cw (μ₀ - 2), ?_⟩
-    exact sub_eq_zero.mp h0
-  have hy₀_in : cy μ₀ ∈ LinearMap.range E ⊓ LinearMap.ker F := ⟨hy₀_E, hFy₀⟩
-  have hbot := range_e_inf_ker_f_eq_bot ht
-  rw [hbot, Submodule.mem_bot] at hy₀_in
-  exact (Finsupp.mem_support_iff.mp hμ₀_mem) hy₀_in
+private lemma ad_h_mul_ad_e {h e f : L} (ht : IsSl2Triple h e f) :
+    ad ℂ L h * ad ℂ L e = ad ℂ L e * (ad ℂ L h + (2 : ℂ) • 1) := by
+  ext v
+  simp only [Module.End.mul_apply, LinearMap.add_apply, LinearMap.smul_apply, Module.End.one_apply,
+    ad_apply, leibniz_lie h e v, ht.lie_h_e_smul ℂ, smul_lie, lie_add, lie_smul]
+  rw [add_comm]
 
-private lemma ker_e_sup_range_x_eq_top {L : Type*} [LieRing L] [LieAlgebra ℂ L]
-    [Module.Finite ℂ L] [Module.Free ℂ L] [IsSemisimple ℂ L] {h e f x : L}
-    (ht : IsSl2Triple h e f) (hx : x - f ∈ (ad ℂ L e).ker) :
-    (ad ℂ L e).ker ⊔ LinearMap.range (ad ℂ L x) = ⊤ := by
-  by_contra hne
-  let : LieAlgebra.IsKilling ℂ L := LieAlgebra.HasTrivialRadical.instIsKilling ℂ L
-  let S : Submodule ℂ L := (ad ℂ L e).ker ⊔ LinearMap.range (ad ℂ L x)
-  have hNontriv : Nontrivial (L ⧸ S) := Submodule.Quotient.nontrivial_iff.mpr hne
-  obtain ⟨u, hu_ne⟩ := exists_ne (0 : L ⧸ S)
-  let bq := Module.finBasis ℂ (L ⧸ S)
-  have hcoord : ∃ i, bq.repr u i ≠ 0 := by
-    by_contra hAll
-    push Not at hAll
-    apply hu_ne
-    rw [← bq.repr.injective.eq_iff, map_zero]
-    ext i
-    exact hAll i
-  obtain ⟨i₀, hi₀⟩ := hcoord
-  let φ : Module.Dual ℂ L := (bq.coord i₀).comp S.mkQ
-  have hφ_ne : φ ≠ 0 := by
-    obtain ⟨u₀, rfl⟩ := Submodule.mkQ_surjective S u
-    intro h0
-    have := LinearMap.congr_fun h0 u₀
-    simp only [φ, LinearMap.comp_apply, Module.Basis.coord_apply, LinearMap.zero_apply] at this
-    exact hi₀ this
-  have hφ_S : ∀ s ∈ S, φ s = 0 := by
-    intro s hs
-    simp only [φ, LinearMap.comp_apply, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero S).mpr hs,
-      map_zero]
-  let κ : L →ₗ[ℂ] Module.Dual ℂ L := killingForm ℂ L
-  have hκ_inj : LinearMap.ker κ = ⊥ := LieAlgebra.IsKilling.ker_killingForm_eq_bot ℂ L
-  have hκ_surj : LinearMap.range κ = ⊤ := by
-    apply Submodule.eq_top_of_finrank_eq
-    have h1 := LinearMap.finrank_range_add_finrank_ker κ
-    rw [hκ_inj, finrank_bot, add_zero] at h1
-    rw [h1, Subspace.dual_finrank_eq]
-  obtain ⟨y, hy_eq⟩ := Submodule.eq_top_iff'.mp hκ_surj φ
-  have hy_ne : y ≠ 0 := by
-    intro h0
-    apply hφ_ne
-    rw [← hy_eq, h0, map_zero]
-  have hy_ker_x : y ∈ (ad ℂ L x).ker := by
-    rw [LinearMap.mem_ker]
-    have hky : ⁅x, y⁆ ∈ LinearMap.ker κ := by
-      rw [LinearMap.mem_ker]
-      ext v
-      have h1 : κ ⁅x, y⁆ v = - κ ⁅y, x⁆ v := by
-        rw [← lie_skew x y, map_neg, LinearMap.neg_apply]
-      have h2 : κ ⁅y, x⁆ v = κ y ⁅x, v⁆ := LieModule.traceForm_apply_lie_apply ℂ L L y x v
-      have h3 : κ y ⁅x, v⁆ = φ ⁅x, v⁆ := by rw [hy_eq]
-      have h4 : φ ⁅x, v⁆ = 0 := hφ_S ⁅x, v⁆ (Submodule.mem_sup_right ⟨v, rfl⟩)
-      simp [h1, h2, h3, h4]
-    rw [hκ_inj, Submodule.mem_bot] at hky
-    exact hky
-  have hy_range_e : y ∈ LinearMap.range (ad ℂ L e) := by
-    let W : Submodule ℂ (Module.Dual ℂ L) := ((ad ℂ L e).ker).map κ
-    have hW_fin : Module.finrank ℂ W = Module.finrank ℂ (ad ℂ L e).ker := by
-      have h_inj : Function.Injective κ := LinearMap.ker_eq_bot.mp hκ_inj
-      have hr : W = LinearMap.range (κ.domRestrict (ad ℂ L e).ker) := by
-        ext ψ
-        simp [W, Submodule.mem_map]
-      rw [hr, LinearMap.finrank_range_of_inj (fun a b hab => Subtype.ext (h_inj hab))]
-    have hW_co : Module.finrank ℂ W + Module.finrank ℂ (Submodule.dualCoannihilator W) =
-        Module.finrank ℂ L :=
-      Subspace.finrank_add_finrank_dualCoannihilator_eq W
-    have he_rk := LinearMap.finrank_range_add_finrank_ker (ad ℂ L e)
-    have hE_le : LinearMap.range (ad ℂ L e) ≤ Submodule.dualCoannihilator W := by
-      rintro _ ⟨t, rfl⟩
-      rw [Submodule.mem_dualCoannihilator]
-      rintro ψ ⟨w, hw, rfl⟩
-      have hw_e : ⁅e, w⁆ = 0 := hw
-      have h1 : κ w ⁅e, t⁆ = κ ⁅w, e⁆ t := (LieModule.traceForm_apply_lie_apply ℂ L L w e t).symm
-      change κ w ⁅e, t⁆ = 0
-      rw [h1, ← lie_skew w e, hw_e, neg_zero, map_zero, LinearMap.zero_apply]
-    have hfin_eq : Module.finrank ℂ (Submodule.dualCoannihilator W) =
-        Module.finrank ℂ (LinearMap.range (ad ℂ L e)) := by
-      omega
-    have heq_sub : LinearMap.range (ad ℂ L e) = Submodule.dualCoannihilator W :=
-      Submodule.eq_of_le_of_finrank_eq hE_le hfin_eq.symm
-    rw [heq_sub, Submodule.mem_dualCoannihilator]
-    rintro ψ ⟨w, hw, rfl⟩
-    rw [LieModule.traceForm_comm, hy_eq]
-    exact hφ_S w (Submodule.mem_sup_left hw)
-  have hy_in : y ∈ LinearMap.range (ad ℂ L e) ⊓ LinearMap.ker (ad ℂ L x) := ⟨hy_range_e, hy_ker_x⟩
-  rw [range_e_inf_ker_x_eq_bot ht hx, Submodule.mem_bot] at hy_in
-  exact hy_ne hy_in
+private lemma ad_e_mul_ad_f_sub {h e f : L} (ht : IsSl2Triple h e f) :
+    ad ℂ L e * ad ℂ L f - ad ℂ L f * ad ℂ L e = ad ℂ L h := by
+  ext v
+  simp only [LinearMap.sub_apply, Module.End.mul_apply, ad_apply, leibniz_lie e f v, ht.lie_e_f,
+    add_sub_cancel_right]
 
-private lemma engel_cartan_of_isRegular {L : Type*} [LieRing L] [LieAlgebra ℂ L]
-    [Module.Finite ℂ L] [Module.Free ℂ L] {y : L} (hy : IsRegular ℂ y) :
-    (LieSubalgebra.engel ℂ y).IsCartanSubalgebra := by
-  let U : LieSubalgebra ℂ L := LieSubalgebra.engel ℂ y
-  let S_type := {x : LieSubalgebra ℂ L | ∃ u ∈ U, LieSubalgebra.engel ℂ u = x}
-  let E : S_type := ⟨LieSubalgebra.engel ℂ y, ⟨y, LieSubalgebra.self_mem_engel ℂ y, rfl⟩⟩
-  have hE_min : IsMin E := by
-    intro F hFE
-    rcases F with ⟨F_alg, ⟨z, _, hzF⟩⟩
-    subst hzF
-    have hle : LieSubalgebra.engel ℂ z ≤ LieSubalgebra.engel ℂ y := hFE
-    have hrk_z : LieAlgebra.rank ℂ L ≤ Module.finrank ℂ (LieSubalgebra.engel ℂ z) :=
-      LieAlgebra.rank_le_finrank_engel ℂ z
-    have hrk_y : Module.finrank ℂ (LieSubalgebra.engel ℂ y) = LieAlgebra.rank ℂ L :=
-      (LieAlgebra.isRegular_iff_finrank_engel_eq_rank ℂ y).mp hy
-    have hfin_le : Module.finrank ℂ (LieSubalgebra.engel ℂ y) ≤
-        Module.finrank ℂ (LieSubalgebra.engel ℂ z) := by omega
-    have heq : (LieSubalgebra.engel ℂ z : Submodule ℂ L) =
-        (LieSubalgebra.engel ℂ y : Submodule ℂ L) :=
-      Submodule.eq_of_le_of_finrank_le hle hfin_le
-    have hsub : LieSubalgebra.engel ℂ z = LieSubalgebra.engel ℂ y := by
-      ext w
-      exact SetLike.ext_iff.mp heq w
-    change LieSubalgebra.engel ℂ y ≤ LieSubalgebra.engel ℂ z
-    rw [hsub]
-  have hcard : (Module.finrank ℂ L : Cardinal) ≤ Cardinal.mk ℂ :=
-    (Cardinal.natCast_lt_aleph0).le.trans (Cardinal.aleph0_le_mk ℂ)
-  have hbot : IsBot E :=
-    LieAlgebra.engel_isBot_of_isMin hcard U E le_rfl hE_min
-  have hforall : ∀ z ∈ LieSubalgebra.engel ℂ y, LieSubalgebra.engel ℂ y ≤ LieSubalgebra.engel ℂ z := by
-    intro z hz
-    exact hbot ⟨LieSubalgebra.engel ℂ z, ⟨z, hz, rfl⟩⟩
-  exact
-    { nilpotent := LieSubalgebra.isNilpotent_of_forall_le_engel _ hforall
-      self_normalizing := LieSubalgebra.normalizer_eq_self_of_engel_le _ y le_rfl }
-
-private lemma finrank_ker_ad_eq_rank_of_isRegular {L : Type*} [LieRing L] [LieAlgebra ℂ L]
-    [Module.Finite ℂ L] [Module.Free ℂ L] [IsSemisimple ℂ L] {y : L} (hy : IsRegular ℂ y) :
-    Module.finrank ℂ (ad ℂ L y).ker = LieAlgebra.rank ℂ L := by
-  have : LieAlgebra.IsKilling ℂ L := LieAlgebra.HasTrivialRadical.instIsKilling ℂ L
-  have : (LieSubalgebra.engel ℂ y).IsCartanSubalgebra := engel_cartan_of_isRegular hy
-  have habel : LieModule.IsTrivial (LieSubalgebra.engel ℂ y) (LieSubalgebra.engel ℂ y) :=
-    LieAlgebra.IsKilling.instIsLieAbelianOfIsCartanSubalgebra ℂ L (LieSubalgebra.engel ℂ y)
-  have hker_eq : (ad ℂ L y).ker = (LieSubalgebra.engel ℂ y).toLieSubmodule := by
+private lemma ad_h_mul_ad_e_pow {h e f : L} (ht : IsSl2Triple h e f) (k : ℕ) :
+    ad ℂ L h * ad ℂ L e ^ k = ad ℂ L e ^ k * (ad ℂ L h + (2 * (k : ℂ)) • 1) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, ← mul_assoc, ih, mul_assoc, add_mul, smul_mul_assoc, one_mul,
+      ad_h_mul_ad_e ht]
     ext v
-    constructor
-    · intro hv
-      rw [LinearMap.mem_ker] at hv
-      change ⁅y, v⁆ = 0 at hv
-      change v ∈ LieSubalgebra.engel ℂ y
-      rw [LieSubalgebra.mem_engel_iff]
-      exact ⟨1, by simpa using hv⟩
-    · intro hv
-      change v ∈ LieSubalgebra.engel ℂ y at hv
-      rw [LinearMap.mem_ker]
-      have hy_mem : y ∈ LieSubalgebra.engel ℂ y := LieSubalgebra.self_mem_engel ℂ y
-      have hcomm : ⁅(⟨y, hy_mem⟩ : LieSubalgebra.engel ℂ y),
-          (⟨v, hv⟩ : LieSubalgebra.engel ℂ y)⁆ = 0 :=
-        habel.trivial ⟨y, hy_mem⟩ ⟨v, hv⟩
-      exact congrArg Subtype.val hcomm
-  rw [hker_eq]
-  exact (LieAlgebra.isRegular_iff_finrank_engel_eq_rank ℂ y).mp hy
+    simp only [LinearMap.add_apply, LinearMap.smul_apply, Module.End.mul_apply,
+      Module.End.one_apply, map_add, map_smul, Nat.cast_add, Nat.cast_one]
+    module
 
-private lemma rank_le_finrank_ker_ad {L : Type*} [LieRing L] [LieAlgebra ℂ L]
-    [Module.Finite ℂ L] [Module.Free ℂ L] [IsSemisimple ℂ L] (x : L) :
-    LieAlgebra.rank ℂ L ≤ Module.finrank ℂ (ad ℂ L x).ker := by
-  by_contra hlt
-  push Not at hlt
-  obtain ⟨y, hy_reg⟩ := LieAlgebra.exists_isRegular ℂ L
-  let r := LieAlgebra.rank ℂ L
-  let k := Module.finrank ℂ (LinearMap.range (ad ℂ L x))
-  have hr_le : r ≤ Module.finrank ℂ L := by
-    change LieAlgebra.rank ℂ L ≤ Module.finrank ℂ L
-    rw [← (LieAlgebra.isRegular_iff_finrank_engel_eq_rank ℂ y).mp hy_reg]
-    exact Submodule.finrank_le _
-  have hrk_x := LinearMap.finrank_range_add_finrank_ker (ad ℂ L x)
-  have hk_gt : Module.finrank ℂ L - r < k := by dsimp [r, k] at hr_le hrk_x ⊢; omega
-  let bx := Module.finBasis ℂ (LinearMap.range (ad ℂ L x))
-  have hv_ex : ∀ j : Fin k, ∃ u : L, (ad ℂ L x) u = (bx j).1 := fun j => (bx j).2
-  choose v hv using hv_ex
-  obtain ⟨T, hST⟩ := Submodule.exists_isCompl (LinearMap.range (ad ℂ L x))
-  let proj := Submodule.projectionOnto _ _ hST
-  let φ : Fin k → Module.Dual ℂ L := fun i => (bx.coord i).comp proj
-  have hφ_id : ∀ i j : Fin k, φ i ((ad ℂ L x) (v j)) = if i = j then 1 else 0 := by
+private lemma ad_e_pow_mul_ad_h_add {h e f : L} (ht : IsSl2Triple h e f) (k : ℕ) :
+    ad ℂ L e ^ k * (ad ℂ L h + (k : ℂ) • 1) = (ad ℂ L h - (k : ℂ) • 1) * ad ℂ L e ^ k := by
+  rw [sub_mul, ad_h_mul_ad_e_pow ht k, mul_add, mul_add]
+  ext v
+  simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.smul_apply, Module.End.mul_apply,
+    Module.End.one_apply, map_smul]
+  rw [add_sub_assoc, ← sub_smul]
+  congr 2
+  ring
+
+private lemma ad_e_pow_succ_comm_ad_f {h e f : L} (ht : IsSl2Triple h e f) (m : ℕ) :
+    ad ℂ L e ^ (m + 1) * ad ℂ L f - ad ℂ L f * ad ℂ L e ^ (m + 1) =
+      ((m + 1 : ℕ) : ℂ) • (ad ℂ L e ^ m * (ad ℂ L h + (m : ℂ) • 1)) := by
+  induction m with
+  | zero =>
+    simpa using ad_e_mul_ad_f_sub ht
+  | succ m ih =>
+    have hsplit :
+        ad ℂ L e ^ (m + 2) * ad ℂ L f - ad ℂ L f * ad ℂ L e ^ (m + 2) =
+          ad ℂ L e * (ad ℂ L e ^ (m + 1) * ad ℂ L f - ad ℂ L f * ad ℂ L e ^ (m + 1)) +
+            (ad ℂ L e * ad ℂ L f - ad ℂ L f * ad ℂ L e) * ad ℂ L e ^ (m + 1) := by
+      rw [pow_succ', mul_sub, sub_mul, mul_assoc, mul_assoc, mul_assoc,
+        sub_add_sub_cancel, ← mul_assoc, ← pow_succ']
+    rw [hsplit, ih, ad_e_mul_ad_f_sub ht, ad_h_mul_ad_e_pow ht (m + 1)]
+    ext v
+    simp only [LinearMap.add_apply, LinearMap.smul_apply, Module.End.mul_apply,
+      Module.End.one_apply, map_smul, map_add, pow_succ', Nat.cast_add, Nat.cast_one]
+    module
+
+private lemma mem_maxGenEigenspace_of_lie_eq {h v : L} {μ : ℂ} (hv : ⁅h, v⁆ = μ • v) :
+    v ∈ (ad ℂ L h).maxGenEigenspace μ := by
+  rw [Module.End.mem_maxGenEigenspace]
+  refine ⟨1, ?_⟩
+  simp [hv]
+
+private lemma lie_mem_maxGenEigenspace_ad {h u v : L} {α β : ℂ}
+    (hu : u ∈ (ad ℂ L h).maxGenEigenspace α) (hv : v ∈ (ad ℂ L h).maxGenEigenspace β) :
+    ⁅u, v⁆ ∈ (ad ℂ L h).maxGenEigenspace (α + β) :=
+  LieModule.lie_mem_maxGenEigenspace_toEnd hu hv
+
+private lemma ad_e_mem_maxGenEigenspace {h e f v : L} (ht : IsSl2Triple h e f) {μ : ℂ}
+    (hv : v ∈ (ad ℂ L h).maxGenEigenspace μ) :
+    ad ℂ L e v ∈ (ad ℂ L h).maxGenEigenspace (μ + 2) := by
+  have he : e ∈ (ad ℂ L h).maxGenEigenspace (2 : ℂ) :=
+    mem_maxGenEigenspace_of_lie_eq (ht.lie_h_e_smul ℂ)
+  rw [add_comm]
+  exact lie_mem_maxGenEigenspace_ad he hv
+
+private lemma ad_e_pow_mem_maxGenEigenspace {h e f v : L} (ht : IsSl2Triple h e f) {μ : ℂ}
+    (hv : v ∈ (ad ℂ L h).maxGenEigenspace μ) (j : ℕ) :
+    (ad ℂ L e ^ j) v ∈ (ad ℂ L h).maxGenEigenspace (μ + 2 * (j : ℂ)) := by
+  induction j with
+  | zero => simpa using hv
+  | succ j ih =>
+    rw [pow_succ', Module.End.mul_apply]
+    have h' := ad_e_mem_maxGenEigenspace ht ih
+    convert h' using 2
+    push_cast
+    ring
+
+private lemma ad_f_mem_maxGenEigenspace {h e f v : L} (ht : IsSl2Triple h e f) {μ : ℂ}
+    (hv : v ∈ (ad ℂ L h).maxGenEigenspace μ) :
+    ad ℂ L f v ∈ (ad ℂ L h).maxGenEigenspace (μ - 2) := by
+  have hf : f ∈ (ad ℂ L h).maxGenEigenspace (-2 : ℂ) := by
+    apply mem_maxGenEigenspace_of_lie_eq
+    rw [neg_smul]
+    exact ht.lie_lie_smul_f ℂ
+  have h' := lie_mem_maxGenEigenspace_ad hf hv
+  rw [ad_apply]
+  convert h' using 2
+  ring
+
+private lemma ad_h_mapsTo_ker_ad_e {h e f : L} (ht : IsSl2Triple h e f) :
+    ∀ u ∈ (ad ℂ L e).ker, ad ℂ L h u ∈ (ad ℂ L e).ker := by
+  intro u hu
+  rw [LinearMap.mem_ker] at hu ⊢
+  have h1 := congr_arg (fun T : Module.End ℂ L => T u) (ad_h_mul_ad_e ht)
+  simp only [Module.End.mul_apply, LinearMap.add_apply, LinearMap.smul_apply, Module.End.one_apply,
+    hu, map_zero] at h1
+  have h2 : ad ℂ L e (ad ℂ L h u) + (2 : ℂ) • ad ℂ L e u = 0 := by
+    simpa [map_add, map_smul] using h1.symm
+  rw [hu, smul_zero, add_zero] at h2
+  exact h2
+
+private lemma ad_h_mapsTo_range_ad_f {h e f : L} (ht : IsSl2Triple h e f) :
+    ∀ v ∈ (ad ℂ L f).range, ad ℂ L h v ∈ (ad ℂ L f).range := by
+  rintro _ ⟨w, rfl⟩
+  refine ⟨ad ℂ L h w - (2 : ℂ) • w, ?_⟩
+  simp only [ad_apply, leibniz_lie h f w, ht.lie_lie_smul_f ℂ, neg_lie, smul_lie, lie_sub,
+    lie_smul]
+  abel
+
+end Sl2Algebra
+
+section GenEigenspaces
+
+open Classical
+
+variable {L : Type u} [LieRing L] [LieAlgebra ℂ L] [Module.Finite ℂ L]
+
+private lemma isInternal_maxGenEigenspace (h : L) :
+    DirectSum.IsInternal (ad ℂ L h).maxGenEigenspace :=
+  DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+    (Module.End.independent_maxGenEigenspace (ad ℂ L h))
+    (Module.End.iSup_maxGenEigenspace_eq_top (ad ℂ L h))
+
+private def hDecomp (h : L) :
+    L ≃ₗ[ℂ] ⨁ μ : ℂ, (ad ℂ L h).maxGenEigenspace μ :=
+  (LinearEquiv.ofBijective (DirectSum.coeLinearMap (ad ℂ L h).maxGenEigenspace)
+    (isInternal_maxGenEigenspace h)).symm
+
+private lemma hDecomp_val_congr (h u : L) {α β : ℂ} (hab : α = β) :
+    ((hDecomp h u α : (ad ℂ L h).maxGenEigenspace α) : L) =
+      ((hDecomp h u β : (ad ℂ L h).maxGenEigenspace β) : L) := by
+  subst hab
+  rfl
+
+private lemma sum_hDecomp (h v : L) :
+    ∑ μ ∈ (hDecomp h v).support, ((hDecomp h v μ : (ad ℂ L h).maxGenEigenspace μ) : L) = v := by
+  have h1 : (hDecomp h).symm (hDecomp h v) = v := LinearEquiv.symm_apply_apply (hDecomp h) v
+  change DirectSum.coeLinearMap (ad ℂ L h).maxGenEigenspace (hDecomp h v) = v at h1
+  rw [DirectSum.coeLinearMap_eq_dfinsuppSum, DFinsupp.sum] at h1
+  exact h1
+
+private lemma hDecomp_of_mem {h v : L} {μ : ℂ} (hv : v ∈ (ad ℂ L h).maxGenEigenspace μ) :
+    hDecomp h v = DirectSum.of (fun ν => (ad ℂ L h).maxGenEigenspace ν) μ ⟨v, hv⟩ := by
+  apply (hDecomp h).symm.injective
+  rw [LinearEquiv.symm_apply_apply]
+  change v = DirectSum.coeLinearMap (ad ℂ L h).maxGenEigenspace _
+  simp
+
+private lemma hDecomp_of_sum {h : L} {s : Finset ℂ} {g : ℂ → L}
+    (hg : ∀ μ ∈ s, g μ ∈ (ad ℂ L h).maxGenEigenspace μ) :
+    ∀ μ, ((hDecomp h (∑ ν ∈ s, g ν) μ : (ad ℂ L h).maxGenEigenspace μ) : L) =
+      if μ ∈ s then g μ else 0 := by
+  intro μ
+  rw [map_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
+  by_cases hμ : μ ∈ s
+  · rw [if_pos hμ, Finset.sum_eq_single μ]
+    · rw [hDecomp_of_mem (hg μ hμ), DirectSum.of_eq_same]
+    · intro ν hν hνμ
+      rw [hDecomp_of_mem (hg ν hν), DirectSum.of_eq_of_ne _ _ _ hνμ.symm, ZeroMemClass.coe_zero]
+    · intro habs
+      exact absurd hμ habs
+  · rw [if_neg hμ, Finset.sum_eq_zero]
+    intro ν hν
+    have hνμ : ν ≠ μ := fun heq => hμ (heq ▸ hν)
+    rw [hDecomp_of_mem (hg ν hν), DirectSum.of_eq_of_ne _ _ _ hνμ.symm, ZeroMemClass.coe_zero]
+
+private lemma hDecomp_ad_e_apply {h e f : L} (ht : IsSl2Triple h e f) (u : L) (μ : ℂ) :
+    ((hDecomp h (ad ℂ L e u) (μ + 2) : (ad ℂ L h).maxGenEigenspace (μ + 2)) : L) =
+      ad ℂ L e ((hDecomp h u μ : (ad ℂ L h).maxGenEigenspace μ) : L) := by
+  let s : Finset ℂ := insert μ (hDecomp h u).support
+  have hu : u = ∑ ν ∈ s, ((hDecomp h u ν : (ad ℂ L h).maxGenEigenspace ν) : L) := by
+    conv_lhs => rw [← sum_hDecomp h u]
+    refine Finset.sum_subset (Finset.subset_insert μ _) fun ν _ hν => ?_
+    have hz : hDecomp h u ν = 0 := DFinsupp.notMem_support_iff.mp hν
+    simp [hz]
+  have hEu : ad ℂ L e u =
+      ∑ τ ∈ s.image (· + 2), ad ℂ L e ((hDecomp h u (τ - 2) : (ad ℂ L h).maxGenEigenspace (τ - 2)) : L) := by
+    conv_lhs => rw [hu, map_sum]
+    rw [Finset.sum_image (fun a _ b _ hab => add_right_cancel hab)]
+    refine Finset.sum_congr rfl fun ν _ => ?_
+    rw [hDecomp_val_congr h u (add_sub_cancel_right ν 2).symm]
+  rw [hEu]
+  have hmem : ∀ τ ∈ s.image (· + 2),
+      ad ℂ L e ((hDecomp h u (τ - 2) : (ad ℂ L h).maxGenEigenspace (τ - 2)) : L) ∈
+        (ad ℂ L h).maxGenEigenspace τ := by
+    intro τ _
+    have := ad_e_mem_maxGenEigenspace ht (hDecomp h u (τ - 2)).2
+    simpa [sub_add_cancel] using this
+  rw [hDecomp_of_sum hmem (μ + 2), if_pos (Finset.mem_image_of_mem _ (Finset.mem_insert_self μ _)),
+    hDecomp_val_congr h u (add_sub_cancel_right μ 2)]
+
+private lemma hDecomp_ad_f_apply {h e f : L} (ht : IsSl2Triple h e f) (w : L) (μ : ℂ) :
+    ((hDecomp h (ad ℂ L f w) μ : (ad ℂ L h).maxGenEigenspace μ) : L) =
+      ad ℂ L f ((hDecomp h w (μ + 2) : (ad ℂ L h).maxGenEigenspace (μ + 2)) : L) := by
+  let s : Finset ℂ := insert (μ + 2) (hDecomp h w).support
+  have hw : w = ∑ ν ∈ s, ((hDecomp h w ν : (ad ℂ L h).maxGenEigenspace ν) : L) := by
+    conv_lhs => rw [← sum_hDecomp h w]
+    refine Finset.sum_subset (Finset.subset_insert (μ + 2) _) fun ν _ hν => ?_
+    have hz : hDecomp h w ν = 0 := DFinsupp.notMem_support_iff.mp hν
+    simp [hz]
+  have hFw : ad ℂ L f w =
+      ∑ τ ∈ s.image (· - 2), ad ℂ L f ((hDecomp h w (τ + 2) : (ad ℂ L h).maxGenEigenspace (τ + 2)) : L) := by
+    conv_lhs => rw [hw, map_sum]
+    rw [Finset.sum_image (fun a _ b _ hab => sub_left_inj.mp hab)]
+    refine Finset.sum_congr rfl fun ν _ => ?_
+    rw [hDecomp_val_congr h w (sub_add_cancel ν 2).symm]
+  rw [hFw]
+  have hmem : ∀ τ ∈ s.image (· - 2),
+      ad ℂ L f ((hDecomp h w (τ + 2) : (ad ℂ L h).maxGenEigenspace (τ + 2)) : L) ∈
+        (ad ℂ L h).maxGenEigenspace τ := by
+    intro τ _
+    have := ad_f_mem_maxGenEigenspace ht (hDecomp h w (τ + 2)).2
+    simpa [add_sub_cancel_right] using this
+  have hμ_mem : μ ∈ s.image (· - 2) := by
+    refine Finset.mem_image.mpr ⟨μ + 2, Finset.mem_insert_self _ _, ?_⟩
+    ring
+  rw [hDecomp_of_sum hmem μ, if_pos hμ_mem]
+
+private lemma hDecomp_mem_ker_ad_e {h e f : L} (ht : IsSl2Triple h e f) {u : L}
+    (hu : u ∈ (ad ℂ L e).ker) (μ : ℂ) :
+    ((hDecomp h u μ : (ad ℂ L h).maxGenEigenspace μ) : L) ∈ (ad ℂ L e).ker := by
+  rw [LinearMap.mem_ker] at hu ⊢
+  rw [← hDecomp_ad_e_apply ht u μ, hu, map_zero]
+  rfl
+
+private lemma exists_nat_of_mem_ker_ad_e_maxGenEigenspace {h e f : L} (ht : IsSl2Triple h e f)
+    {μ : ℂ} {u : L} (hu0 : u ≠ 0) (hue : u ∈ (ad ℂ L e).ker)
+    (huμ : u ∈ (ad ℂ L h).maxGenEigenspace μ) :
+    ∃ n : ℕ, μ = (n : ℂ) := by
+  let S : Submodule ℂ L := (ad ℂ L e).ker ⊓ (ad ℂ L h).maxGenEigenspace μ
+  have hS_inv : ∀ v ∈ S, ad ℂ L h v ∈ S := fun v ⟨hve, hvμ⟩ =>
+    ⟨ad_h_mapsTo_ker_ad_e ht v hve,
+      Module.End.mapsTo_maxGenEigenspace_of_comm (Commute.refl _) μ hvμ⟩
+  have : Nontrivial S := ⟨⟨⟨u, hue, huμ⟩, 0, by intro h0; exact hu0 (congr_arg Subtype.val h0)⟩⟩
+  let H_S : Module.End ℂ S := (ad ℂ L h).restrict hS_inv
+  obtain ⟨lam, hlam⟩ := Module.End.exists_eigenvalue H_S
+  obtain ⟨⟨v, hve, hvμ⟩, hv_eig⟩ := hlam.exists_hasEigenvector
+  have hv0 : v ≠ 0 := fun h0 => hv_eig.2 (Subtype.ext h0)
+  have hhv : ⁅h, v⁆ = lam • v := by
+    have h1 := congr_arg Subtype.val hv_eig.apply_eq_smul
+    simpa [H_S] using h1
+  have hv_lam : v ∈ (ad ℂ L h).maxGenEigenspace lam := mem_maxGenEigenspace_of_lie_eq hhv
+  have hlam_eq : lam = μ := by
+    by_contra hne
+    have hdisj : Disjoint ((ad ℂ L h).maxGenEigenspace lam) ((ad ℂ L h).maxGenEigenspace μ) :=
+      (Module.End.independent_maxGenEigenspace (ad ℂ L h)).pairwiseDisjoint hne
+    have hv_bot : v ∈ (⊥ : Submodule ℂ L) := hdisj.le_bot ⟨hv_lam, hvμ⟩
+    exact hv0 hv_bot
+  subst hlam_eq
+  have hprim : ht.HasPrimitiveVectorWith v lam :=
+    ⟨hv0, hhv, LinearMap.mem_ker.mp hve⟩
+  exact hprim.exists_nat
+
+private lemma disjoint_ker_ad_e_range_ad_f {h e f : L} (ht : IsSl2Triple h e f) :
+    Disjoint (ad ℂ L e).ker (ad ℂ L f).range := by
+  rw [disjoint_iff]
+  by_contra hne
+  let S : Submodule ℂ L := (ad ℂ L e).ker ⊓ (ad ℂ L f).range
+  have hS_inv : ∀ v ∈ S, ad ℂ L h v ∈ S := fun v ⟨hve, hvf⟩ =>
+    ⟨ad_h_mapsTo_ker_ad_e ht v hve, ad_h_mapsTo_range_ad_f ht v hvf⟩
+  have : Nontrivial S := Submodule.nontrivial_iff_ne_bot.mpr hne
+  let H_S : Module.End ℂ S := (ad ℂ L h).restrict hS_inv
+  obtain ⟨μ, hμ⟩ := Module.End.exists_eigenvalue H_S
+  obtain ⟨⟨v, hve, hvf⟩, hv_eig⟩ := hμ.exists_hasEigenvector
+  have hv0 : v ≠ 0 := fun h0 => hv_eig.2 (Subtype.ext h0)
+  have hhv : ⁅h, v⁆ = μ • v := by
+    have h1 := congr_arg Subtype.val hv_eig.apply_eq_smul
+    simpa [H_S] using h1
+  have hvμ : v ∈ (ad ℂ L h).maxGenEigenspace μ := mem_maxGenEigenspace_of_lie_eq hhv
+  obtain ⟨n, rfl⟩ := exists_nat_of_mem_ker_ad_e_maxGenEigenspace ht hv0 hve hvμ
+  obtain ⟨w₀, hw₀⟩ := hvf
+  let w : L := ((hDecomp h w₀ ((n : ℂ) + 2) : (ad ℂ L h).maxGenEigenspace ((n : ℂ) + 2)) : L)
+  have hw_mem : w ∈ (ad ℂ L h).maxGenEigenspace ((n : ℂ) + 2) := (hDecomp h w₀ ((n : ℂ) + 2)).2
+  have hFw : ad ℂ L f w = v := by
+    have h1 := hDecomp_ad_f_apply ht w₀ (n : ℂ)
+    rw [hw₀, hDecomp_of_mem hvμ] at h1
+    simpa [w] using h1.symm
+  have hw0 : w ≠ 0 := fun h0 => hv0 (by rw [← hFw, h0, map_zero])
+  have h_exists_zero : ∃ m : ℕ, (ad ℂ L e ^ m) w = 0 := by
+    by_contra! hnz
+    let ev (j : ℕ) : ℂ := (n : ℂ) + 2 + 2 * (j : ℂ)
+    have hev_inj : Function.Injective ev := fun a b hab => by
+      have : (2 : ℂ) * (a : ℂ) = 2 * (b : ℂ) := by
+        have := sub_eq_zero.mpr hab
+        have h' : (2 : ℂ) * ((a : ℂ) - (b : ℂ)) = 0 := by
+          linear_combination this
+        rcases mul_eq_zero.mp h' with h2 | hsub
+        · norm_num at h2
+        · rw [sub_eq_zero.mp hsub]
+      exact Nat.cast_injective (mul_left_cancel₀ (by norm_num : (2 : ℂ) ≠ 0) this)
+    have hli : LinearIndependent ℂ (fun j : ℕ => (ad ℂ L e ^ j) w) :=
+      iSupIndep.linearIndependent _
+        ((Module.End.independent_maxGenEigenspace (ad ℂ L h)).comp hev_inj)
+        (fun j => ad_e_pow_mem_maxGenEigenspace ht hw_mem j)
+        hnz
+    have : Finite ℕ := hli.finite
+    exact Set.infinite_univ (Set.toFinite (Set.univ : Set ℕ))
+  obtain ⟨k, hkne, hkzero⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists hw0 h_exists_zero
+  have hcomm := congr_arg (fun T : Module.End ℂ L => T w) (ad_e_pow_succ_comm_ad_f ht k)
+  simp only [LinearMap.sub_apply, Module.End.mul_apply, LinearMap.smul_apply] at hcomm
+  have hlhs1 : (ad ℂ L e ^ (k + 1)) (ad ℂ L f w) = 0 := by
+    rw [hFw, pow_succ, Module.End.mul_apply, LinearMap.mem_ker.mp hve, map_zero]
+  have hlhs2 : ad ℂ L f ((ad ℂ L e ^ (k + 1)) w) = 0 := by
+    rw [hkzero, map_zero]
+  rw [hlhs1, hlhs2, sub_self] at hcomm
+  have h_eq0 : (ad ℂ L e ^ k * (ad ℂ L h + (k : ℂ) • 1)) w = 0 :=
+    (smul_eq_zero.mp hcomm.symm).resolve_left (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k))
+  rw [ad_e_pow_mul_ad_h_add ht k] at h_eq0
+  simp only [Module.End.mul_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+    Module.End.one_apply, sub_eq_zero] at h_eq0
+  have h_in_k : (ad ℂ L e ^ k) w ∈ (ad ℂ L h).maxGenEigenspace (k : ℂ) :=
+    mem_maxGenEigenspace_of_lie_eq h_eq0
+  have h_in_shift : (ad ℂ L e ^ k) w ∈ (ad ℂ L h).maxGenEigenspace ((n : ℂ) + 2 + 2 * (k : ℂ)) :=
+    ad_e_pow_mem_maxGenEigenspace ht hw_mem k
+  have hne_ev : (k : ℂ) ≠ (n : ℂ) + 2 + 2 * (k : ℂ) := by
+    intro heq
+    have hsum : ((n + 2 + k : ℕ) : ℂ) = 0 := by
+      push_cast
+      linear_combination -heq
+    exact Nat.cast_ne_zero.mpr (by omega) hsum
+  have hdisj := (Module.End.independent_maxGenEigenspace (ad ℂ L h)).pairwiseDisjoint hne_ev
+  exact hkne (hdisj.le_bot ⟨h_in_k, h_in_shift⟩)
+
+private lemma isCompl_ker_ad_e_range_ad_f {h e f : L} (ht : IsSl2Triple h e f) :
+    IsCompl (ad ℂ L e).ker (ad ℂ L f).range := by
+  have hdisj_ef : Disjoint (ad ℂ L e).ker (ad ℂ L f).range :=
+    disjoint_ker_ad_e_range_ad_f ht
+  have hdisj_fe : Disjoint (ad ℂ L f).ker (ad ℂ L e).range :=
+    disjoint_ker_ad_e_range_ad_f ht.symm
+  have h_le1 : finrank ℂ (ad ℂ L e).ker ≤ finrank ℂ (ad ℂ L f).ker := by
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq (ad ℂ L e).ker (ad ℂ L f).range
+    rw [hdisj_ef.eq_bot, finrank_bot, add_zero] at h1
+    have h2 : finrank ℂ ↥((ad ℂ L e).ker ⊔ (ad ℂ L f).range) ≤ finrank ℂ L :=
+      Submodule.finrank_le ((ad ℂ L e).ker ⊔ (ad ℂ L f).range)
+    have h3 := LinearMap.finrank_range_add_finrank_ker (ad ℂ L f)
+    omega
+  have h_le2 : finrank ℂ (ad ℂ L f).ker ≤ finrank ℂ (ad ℂ L e).ker := by
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq (ad ℂ L f).ker (ad ℂ L e).range
+    rw [hdisj_fe.eq_bot, finrank_bot, add_zero] at h1
+    have h2 : finrank ℂ ↥((ad ℂ L f).ker ⊔ (ad ℂ L e).range) ≤ finrank ℂ L :=
+      Submodule.finrank_le ((ad ℂ L f).ker ⊔ (ad ℂ L e).range)
+    have h3 := LinearMap.finrank_range_add_finrank_ker (ad ℂ L e)
+    omega
+  have hsup : (ad ℂ L e).ker ⊔ (ad ℂ L f).range = ⊤ := by
+    apply Submodule.eq_top_of_finrank_eq
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq (ad ℂ L e).ker (ad ℂ L f).range
+    rw [hdisj_ef.eq_bot, finrank_bot, add_zero] at h1
+    have h3 := LinearMap.finrank_range_add_finrank_ker (ad ℂ L f)
+    omega
+  exact ⟨hdisj_ef, codisjoint_iff.mpr hsup⟩
+
+private lemma ker_ad_e_sup_range_ad_x_eq_top {h e f x : L} (ht : IsSl2Triple h e f)
+    (hx : x - f ∈ (ad ℂ L e).ker) :
+    (ad ℂ L e).ker ⊔ (ad ℂ L x).range = ⊤ := by
+  let z : L := x - f
+  have hxz : x = f + z := by simp [z]
+  have hA_fin : {μ : ℂ | (ad ℂ L h).maxGenEigenspace μ ≠ ⊥}.Finite := by
+    have h_ind := Module.End.independent_maxGenEigenspace (ad ℂ L h)
+    let A := {μ : ℂ | (ad ℂ L h).maxGenEigenspace μ ≠ ⊥}
+    have h_choose : ∀ μ : A, ∃ v : L, v ∈ (ad ℂ L h).maxGenEigenspace μ.1 ∧ v ≠ 0 := by
+      intro μ
+      exact Submodule.exists_mem_ne_zero_of_ne_bot μ.2
+    have hli : LinearIndependent ℂ (fun μ : A => (h_choose μ).choose) :=
+      iSupIndep.linearIndependent _
+        (h_ind.comp Subtype.val_injective)
+        (fun μ => (h_choose μ).choose_spec.1)
+        (fun μ => (h_choose μ).choose_spec.2)
+    have : Finite A := hli.finite
+    exact Set.toFinite A
+  let A : Finset ℂ := hA_fin.toFinset
+  have hA_mem : ∀ μ : ℂ, μ ∈ A ↔ (ad ℂ L h).maxGenEigenspace μ ≠ ⊥ := by
+    intro μ
+    simp [A]
+  have h_step : ∀ m : ℕ, ∀ μ : ℂ, (A.filter (fun ν => μ.re < ν.re)).card = m →
+      (ad ℂ L h).maxGenEigenspace μ ≤ (ad ℂ L e).ker ⊔ (ad ℂ L x).range := by
+    intro m
+    induction m using Nat.strong_induction_on with
+    | h m ih =>
+      intro μ hcard v hv
+      have hcomp := isCompl_ker_ad_e_range_ad_f ht
+      have hv_top : v ∈ (ad ℂ L e).ker ⊔ (ad ℂ L f).range := by
+        rw [hcomp.sup_eq_top]
+        trivial
+      rcases Submodule.mem_sup.mp hv_top with ⟨u, hu_ker, _, ⟨w, rfl⟩, huv⟩
+      let uμ : L := ((hDecomp h u μ : (ad ℂ L h).maxGenEigenspace μ) : L)
+      let w₂ : L := ((hDecomp h w (μ + 2) : (ad ℂ L h).maxGenEigenspace (μ + 2)) : L)
+      have hv_eq : v = uμ + ad ℂ L f w₂ := by
+        have h1 : hDecomp h (u + ad ℂ L f w) μ = hDecomp h v μ :=
+          congr_arg (fun y => hDecomp h y μ) huv
+        rw [map_add, DFinsupp.add_apply, hDecomp_of_mem hv] at h1
+        have h2 := congr_arg Subtype.val h1
+        simp only [Submodule.coe_add, DirectSum.of_eq_same] at h2
+        rw [hDecomp_ad_f_apply ht w μ] at h2
+        exact h2.symm
+      have huμ_ker : uμ ∈ (ad ℂ L e).ker := hDecomp_mem_ker_ad_e ht hu_ker μ
+      have hzw_mem : ad ℂ L z w₂ ∈ (ad ℂ L e).ker ⊔ (ad ℂ L x).range := by
+        have hz_sum : z = ∑ ν ∈ (hDecomp h z).support,
+            ((hDecomp h z ν : (ad ℂ L h).maxGenEigenspace ν) : L) := (sum_hDecomp h z).symm
+        have had_sum : ad ℂ L z w₂ = ∑ ν ∈ (hDecomp h z).support,
+            ⁅((hDecomp h z ν : (ad ℂ L h).maxGenEigenspace ν) : L), w₂⁆ := by
+          conv_lhs => rw [hz_sum, map_sum, LinearMap.sum_apply]
+          rfl
+        rw [had_sum]
+        refine Submodule.sum_mem _ fun ν hν => ?_
+        have hzν_ne : ((hDecomp h z ν : (ad ℂ L h).maxGenEigenspace ν) : L) ≠ 0 := by
+          intro h0
+          exact (DFinsupp.mem_support_iff.mp hν) (Subtype.ext h0)
+        have hzν_ker : ((hDecomp h z ν : (ad ℂ L h).maxGenEigenspace ν) : L) ∈ (ad ℂ L e).ker :=
+          hDecomp_mem_ker_ad_e ht hx ν
+        obtain ⟨n, rfl⟩ := exists_nat_of_mem_ker_ad_e_maxGenEigenspace ht hzν_ne hzν_ker (hDecomp h z ν).2
+        have hbr_mem : ⁅((hDecomp h z (n : ℂ) : (ad ℂ L h).maxGenEigenspace (n : ℂ)) : L), w₂⁆ ∈
+            (ad ℂ L h).maxGenEigenspace ((n : ℂ) + (μ + 2)) :=
+          lie_mem_maxGenEigenspace_ad (hDecomp h z (n : ℂ)).2 (hDecomp h w (μ + 2)).2
+        by_cases hbot : (ad ℂ L h).maxGenEigenspace ((n : ℂ) + (μ + 2)) = ⊥
+        · rw [hbot] at hbr_mem
+          rw [(Submodule.mem_bot ℂ).mp hbr_mem]
+          exact zero_mem _
+        · have hre_lt : μ.re < ((n : ℂ) + (μ + 2)).re := by
+            simp only [Complex.add_re, Complex.natCast_re, Complex.re_ofNat]
+            have hn0 : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+            linarith
+          have hsub : A.filter (fun τ => ((n : ℂ) + (μ + 2)).re < τ.re) ⊂
+              A.filter (fun τ => μ.re < τ.re) := by
+            rw [Finset.ssubset_iff_subset_ne]
+            refine ⟨fun τ hτ => ?_, fun heq => ?_⟩
+            · simp only [Finset.mem_filter] at hτ ⊢
+              exact ⟨hτ.1, lt_trans hre_lt hτ.2⟩
+            · have hin : (n : ℂ) + (μ + 2) ∈ A.filter (fun τ => μ.re < τ.re) := by
+                rw [Finset.mem_filter]
+                exact ⟨(hA_mem _).mpr hbot, hre_lt⟩
+              rw [← heq, Finset.mem_filter] at hin
+              exact lt_irrefl _ hin.2
+          have hlt_card : (A.filter (fun τ => ((n : ℂ) + (μ + 2)).re < τ.re)).card < m := by
+            rw [← hcard]
+            exact Finset.card_lt_card hsub
+          exact ih _ hlt_card ((n : ℂ) + (μ + 2)) rfl hbr_mem
+      have hv_rw : v = uμ + ad ℂ L x w₂ - ad ℂ L z w₂ := by
+        rw [hv_eq, hxz, map_add, LinearMap.add_apply]
+        abel
+      rw [hv_rw]
+      exact Submodule.sub_mem _
+        (Submodule.add_mem _ (Submodule.mem_sup_left huμ_ker)
+          (Submodule.mem_sup_right (LinearMap.mem_range_self (ad ℂ L x) w₂)))
+        hzw_mem
+  rw [eq_top_iff, ← Module.End.iSup_maxGenEigenspace_eq_top (ad ℂ L h)]
+  exact iSup_le fun μ => h_step _ μ rfl
+
+end GenEigenspaces
+
+section CentralizerDim
+
+variable {L : Type u} [LieRing L] [LieAlgebra ℂ L] [Module.Finite ℂ L] [Module.Free ℂ L]
+
+private lemma isCartanSubalgebra_engel_of_isRegular {y : L} (hy : LieAlgebra.IsRegular ℂ y) :
+    LieSubalgebra.IsCartanSubalgebra (LieSubalgebra.engel ℂ y) := by
+  have hLK : finrank ℂ L ≤ Cardinal.mk ℂ :=
+    Cardinal.natCast_le_aleph0.trans (Cardinal.infinite_iff.mp inferInstance)
+  refine ⟨?_, LieSubalgebra.normalizer_engel ℂ y⟩
+  apply LieSubalgebra.isNilpotent_of_forall_le_engel
+  intro z hz
+  set Ey : {LieSubalgebra.engel ℂ w | w ∈ LieSubalgebra.engel ℂ y} :=
+    ⟨LieSubalgebra.engel ℂ y, y, LieSubalgebra.self_mem_engel ℂ y, rfl⟩
+  suffices IsBot Ey from @this ⟨LieSubalgebra.engel ℂ z, z, hz, rfl⟩
+  apply LieAlgebra.engel_isBot_of_isMin hLK (LieSubalgebra.engel ℂ y) Ey le_rfl
+  rintro ⟨_, w, hw, rfl⟩ hwy
+  suffices finrank ℂ (LieSubalgebra.engel ℂ y) ≤ finrank ℂ (LieSubalgebra.engel ℂ w) by
+    suffices LieSubalgebra.engel ℂ w = LieSubalgebra.engel ℂ y from this.ge
+    apply LieSubalgebra.toSubmodule_injective
+    exact Submodule.eq_of_le_of_finrank_le hwy this
+  rw [(LieAlgebra.isRegular_iff_finrank_engel_eq_rank ℂ y).mp hy]
+  exact LieAlgebra.rank_le_finrank_engel ℂ w
+
+private lemma rank_le_finrank_ker_ad_of_isRegular [IsSemisimple ℂ L] {y : L}
+    (hy : LieAlgebra.IsRegular ℂ y) :
+    LieAlgebra.rank ℂ L ≤ finrank ℂ (ad ℂ L y).ker := by
+  have : LieSubalgebra.IsCartanSubalgebra (LieSubalgebra.engel ℂ y) :=
+    isCartanSubalgebra_engel_of_isRegular hy
+  have : IsLieAbelian (LieSubalgebra.engel ℂ y) := inferInstance
+  have hle : (LieSubalgebra.engel ℂ y : Submodule ℂ L) ≤ (ad ℂ L y).ker := by
+    intro z hz
+    rw [LinearMap.mem_ker, ad_apply]
+    have h0 : ⁅(⟨y, LieSubalgebra.self_mem_engel ℂ y⟩ : LieSubalgebra.engel ℂ y),
+        (⟨z, hz⟩ : LieSubalgebra.engel ℂ y)⁆ = 0 := by
+      simp [trivial_lie_zero]
+    exact congr_arg Subtype.val h0
+  calc
+    LieAlgebra.rank ℂ L = finrank ℂ (LieSubalgebra.engel ℂ y) :=
+      ((LieAlgebra.isRegular_iff_finrank_engel_eq_rank ℂ y).mp hy).symm
+    _ ≤ finrank ℂ (ad ℂ L y).ker := Submodule.finrank_mono hle
+
+private lemma rank_le_finrank_ker_ad [IsSemisimple ℂ L] (x : L) :
+    LieAlgebra.rank ℂ L ≤ finrank ℂ (ad ℂ L x).ker := by
+  classical
+  obtain ⟨y₀, hy₀⟩ := LieAlgebra.exists_isRegular ℂ L
+  let u : L := y₀ - x
+  let r : ℕ := finrank ℂ (ad ℂ L x).range
+  let br : Basis (Fin r) ℂ (ad ℂ L x).range := Module.finBasis ℂ (ad ℂ L x).range
+  have hv_ex : ∀ j : Fin r, ∃ v : L, ad ℂ L x v = (br j : L) :=
+    fun j => LinearMap.mem_range.mp (br j).2
+  let v : Fin r → L := fun j => (hv_ex j).choose
+  have hv_spec : ∀ j : Fin r, ad ℂ L x (v j) = (br j : L) :=
+    fun j => (hv_ex j).choose_spec
+  let proj : L →ₗ[ℂ] (ad ℂ L x).range :=
+    Submodule.projectionOnto _ _ (ad ℂ L x).range.exists_isCompl.choose_spec
+  have hproj : ∀ w : (ad ℂ L x).range, proj w = w := fun w =>
+    Submodule.projectionOnto_apply_left (ad ℂ L x).range.exists_isCompl.choose_spec w
+  let φ : Fin r → L →ₗ[ℂ] ℂ := fun i => (br.coord i).comp proj
+  have hφv : ∀ i j : Fin r, φ i (ad ℂ L x (v j)) = if i = j then 1 else 0 := by
     intro i j
-    simp only [φ, LinearMap.comp_apply, hv, proj]
-    have hp : Submodule.projectionOnto (LinearMap.range (ad ℂ L x)) T hST (bx j).1 = bx j :=
-      Submodule.projectionOnto_apply_left hST (bx j)
-    rw [hp, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-    simp [eq_comm]
-  let A : Matrix (Fin k) (Fin k) (Polynomial ℂ) :=
-    fun i j => Polynomial.C (φ i ((ad ℂ L x) (v j))) +
-      Polynomial.X * Polynomial.C (φ i ((ad ℂ L (y - x)) (v j)))
-  have hA_det0 : Polynomial.eval 0 A.det = 1 := by
-    rw [← Polynomial.coe_evalRingHom, RingHom.map_det]
-    have hmap : (Polynomial.evalRingHom 0).mapMatrix A = (1 : Matrix (Fin k) (Fin k) ℂ) := by
-      ext i j
-      change Polynomial.eval 0 (A i j) = (1 : Matrix (Fin k) (Fin k) ℂ) i j
-      simp only [A, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
-        Polynomial.eval_X, zero_mul, add_zero, Matrix.one_apply, hφ_id]
-    rw [hmap, Matrix.det_one]
-  have hA_det_ne : A.det ≠ 0 := by
-    intro h0
-    rw [h0, Polynomial.eval_zero] at hA_det0
-    exact zero_ne_one hA_det0
-  let bL := Module.finBasis ℂ L
-  let P := (((ad ℂ L : L →ₗ[ℂ] Module.End ℂ L).polyCharpoly bL).coeff (LieAlgebra.rank ℂ L))
-  let fpoly : Fin (Module.finrank ℂ L) → Polynomial ℂ :=
-    fun i => Polynomial.C (bL.repr x i) + Polynomial.X * Polynomial.C (bL.repr (y - x) i)
-  let pQ : Polynomial ℂ := MvPolynomial.eval₂ Polynomial.C fpoly P
-  have hpQ_eval1 : Polynomial.eval 1 pQ = MvPolynomial.eval (⇑(bL.repr y)) P := by
-    rw [← Polynomial.coe_evalRingHom]
-    change (Polynomial.evalRingHom 1) (MvPolynomial.eval₂ Polynomial.C fpoly P) =
-      MvPolynomial.eval₂ (RingHom.id ℂ) (⇑(bL.repr y)) P
-    rw [MvPolynomial.hom_eval₂]
+    simp only [φ, LinearMap.comp_apply, hv_spec j, hproj (br j), Basis.coord_apply, Basis.repr_self,
+      Finsupp.single_apply, eq_comm]
+  let M_minor : Matrix (Fin r) (Fin r) ℂ[X] :=
+    Matrix.of fun i j => C (φ i (ad ℂ L x (v j))) + X * C (φ i (ad ℂ L u (v j)))
+  let p : ℂ[X] := M_minor.det
+  have hp_eval : ∀ t : ℂ, p.eval t =
+      (Matrix.of fun i j : Fin r => φ i (ad ℂ L (x + t • u) (v j))).det := by
+    intro t
+    change Polynomial.evalRingHom t M_minor.det = _
+    rw [RingHom.map_det]
     congr 1
-    · ext c
-      simp
-    · ext i
-      simp only [fpoly, map_add, map_mul, Polynomial.coe_evalRingHom,
-        Polynomial.eval_C, Polynomial.eval_X, one_mul]
-      have hy_eq : x + (y - x) = y := by abel
-      rw [← Finsupp.add_apply, ← map_add, hy_eq]
-  have hpQ_ne : pQ ≠ 0 := by
-    intro h0
-    have hne := (LieAlgebra.isRegular_iff_coeff_polyCharpoly_rank_ne_zero ℂ bL y).mp hy_reg
-    rw [h0, Polynomial.eval_zero] at hpQ_eval1
-    exact hne hpQ_eval1.symm
-  have hprod_ne : A.det * pQ ≠ 0 := mul_ne_zero hA_det_ne hpQ_ne
-  obtain ⟨t, ht_notMem⟩ := Infinite.exists_notMem_finset (A.det * pQ).roots.toFinset
-  have ht_eval : Polynomial.eval t (A.det * pQ) ≠ 0 := by
-    intro h0
-    apply ht_notMem
-    exact Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hprod_ne).mpr h0)
-  rw [Polynomial.eval_mul, mul_ne_zero_iff] at ht_eval
-  let z := x + t • (y - x)
-  have hz_reg : IsRegular ℂ z := by
-    rw [LieAlgebra.isRegular_iff_coeff_polyCharpoly_rank_ne_zero ℂ bL z]
-    have hev : Polynomial.eval t pQ = MvPolynomial.eval (⇑(bL.repr z)) P := by
-      rw [← Polynomial.coe_evalRingHom]
-      change (Polynomial.evalRingHom t) (MvPolynomial.eval₂ Polynomial.C fpoly P) =
-        MvPolynomial.eval₂ (RingHom.id ℂ) (⇑(bL.repr z)) P
-      rw [MvPolynomial.hom_eval₂]
-      congr 1
-      · ext c
-        simp
-      · ext i
-        simp only [fpoly, map_add, map_mul, Polynomial.coe_evalRingHom,
-          Polynomial.eval_C, Polynomial.eval_X]
-        rw [← smul_eq_mul, ← Finsupp.smul_apply, ← Finsupp.add_apply, ← map_smul, ← map_add]
-    rw [← hev]
-    exact ht_eval.2
-  have hz_ker : Module.finrank ℂ (ad ℂ L z).ker = r :=
-    finrank_ker_ad_eq_rank_of_isRegular hz_reg
-  have hz_range : Module.finrank ℂ (LinearMap.range (ad ℂ L z)) < k := by
-    have hrk_z := LinearMap.finrank_range_add_finrank_ker (ad ℂ L z)
-    omega
-  let M : Matrix (Fin k) (Fin k) ℂ := fun i j => φ i ((ad ℂ L z) (v j))
-  have hM_det : M.det ≠ 0 := by
-    have h1 : M = (Polynomial.evalRingHom t).mapMatrix A := by
+    ext i j
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, M_minor, Matrix.of_apply,
+      coe_evalRingHom, eval_add, eval_mul, eval_C, eval_X, map_add, map_smul,
+      LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
+  have hp0 : p.eval 0 = 1 := by
+    rw [hp_eval 0]
+    have h1 : (Matrix.of fun i j : Fin r => φ i (ad ℂ L (x + (0 : ℂ) • u) (v j))) = 1 := by
       ext i j
-      change φ i ((ad ℂ L z) (v j)) = Polynomial.eval t (A i j)
-      simp only [A, z, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-        smul_eq_mul, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
-        Polynomial.eval_X]
-    rw [h1, ← RingHom.map_det, Polynomial.coe_evalRingHom]
-    exact ht_eval.1
-  have hM_indep : LinearIndependent ℂ (fun j : Fin k => (ad ℂ L z) (v j)) := by
-    have hcols : LinearIndependent ℂ (fun j : Fin k => fun i : Fin k => M i j) := by
-      rw [Fintype.linearIndependent_iff]
-      intro c hc j
-      have hmul : M.mulVec c = 0 := by
-        ext i
-        simp only [Matrix.mulVec, dotProduct, Pi.zero_apply]
-        have hci := congrFun hc i
-        simpa [mul_comm, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hci
-      have h0 := Matrix.eq_zero_of_mulVec_eq_zero hM_det hmul
-      exact congrFun h0 j
-    let Ψ : L →ₗ[ℂ] (Fin k → ℂ) := LinearMap.pi (fun i => φ i)
-    exact LinearIndependent.of_comp Ψ hcols
-  have hle_range : k ≤ Module.finrank ℂ (LinearMap.range (ad ℂ L z)) := by
-    have hsp : Submodule.span ℂ (Set.range fun j : Fin k => (ad ℂ L z) (v j)) ≤
-        LinearMap.range (ad ℂ L z) := by
-      rw [Submodule.span_le]
-      rintro _ ⟨j, rfl⟩
-      exact ⟨v j, rfl⟩
-    have hcard := hM_indep.fintype_card_le_finrank
-    have hfin_sp : Module.finrank ℂ (Submodule.span ℂ (Set.range fun j : Fin k => (ad ℂ L z) (v j))) = k := by
-      rw [finrank_span_eq_card hM_indep, Fintype.card_fin]
-    have hmono := Submodule.finrank_mono hsp
+      simp only [Matrix.of_apply, zero_smul, add_zero, hφv, Matrix.one_apply]
+    rw [h1, Matrix.det_one]
+  have hp_ne : p ≠ 0 := by
+    intro h0
+    rw [h0, eval_zero] at hp0
+    exact zero_ne_one hp0
+  let d : ℕ := finrank ℂ L
+  let b : Basis (Fin d) ℂ L := Module.finBasis ℂ L
+  let Ax : Matrix (Fin d) (Fin d) ℂ := LinearMap.toMatrix b b (ad ℂ L x)
+  let Au : Matrix (Fin d) (Fin d) ℂ := LinearMap.toMatrix b b (ad ℂ L u)
+  let M_ad : Matrix (Fin d) (Fin d) ℂ[X] :=
+    Matrix.of fun i j => C (Ax i j) + X * C (Au i j)
+  let q : ℂ[X] := M_ad.charpoly.coeff (LieAlgebra.rank ℂ L)
+  have hq_eval : ∀ t : ℂ, q.eval t = (ad ℂ L (x + t • u)).charpoly.coeff (LieAlgebra.rank ℂ L) := by
+    intro t
+    have hmap : M_ad.map (Polynomial.evalRingHom t) = LinearMap.toMatrix b b (ad ℂ L (x + t • u)) := by
+      ext i j
+      simp only [Matrix.map_apply, M_ad, Matrix.of_apply, coe_evalRingHom, eval_add, eval_mul,
+        eval_C, eval_X, Ax, Au, map_add, map_smul, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+    rw [← coe_evalRingHom, ← coeff_map, ← Matrix.charpoly_map, hmap, LinearMap.charpoly_toMatrix]
+  have hq1 : q.eval 1 ≠ 0 := by
+    rw [hq_eval 1]
+    have hx1 : x + (1 : ℂ) • u = y₀ := by simp [u]
+    rw [hx1]
+    exact (LieAlgebra.isRegular_def ℂ y₀).mp hy₀
+  have hq_ne : q ≠ 0 := by
+    intro h0
+    rw [h0, eval_zero] at hq1
+    exact hq1 rfl
+  have hpq_ne : p * q ≠ 0 := mul_ne_zero hp_ne hq_ne
+  have h_exists_t : ∃ t : ℂ, (p * q).eval t ≠ 0 := by
+    obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset (p * q).roots.toFinset
+    refine ⟨t, ?_⟩
+    intro hev
+    exact ht (Multiset.mem_toFinset.mpr ((mem_roots hpq_ne).mpr hev))
+  obtain ⟨t, ht⟩ := h_exists_t
+  rw [eval_mul] at ht
+  have hpt : p.eval t ≠ 0 := left_ne_zero_of_mul ht
+  have hqt : q.eval t ≠ 0 := right_ne_zero_of_mul ht
+  let y : L := x + t • u
+  have hy_reg : LieAlgebra.IsRegular ℂ y := by
+    rw [LieAlgebra.isRegular_def ℂ y, ← hq_eval t]
+    exact hqt
+  have hdet_ne : (Matrix.of fun i j : Fin r => φ i (ad ℂ L y (v j))).det ≠ 0 := by
+    rw [← hp_eval t]
+    exact hpt
+  let f_range : (Fin r → ℂ) →ₗ[ℂ] (ad ℂ L y).range :=
+    { toFun := fun c => ⟨ad ℂ L y (∑ j : Fin r, c j • v j), LinearMap.mem_range_self _ _⟩
+      map_add' := fun c₁ c₂ => by
+        ext
+        simp [add_smul, Finset.sum_add_distrib, map_add]
+      map_smul' := fun a c => by
+        ext
+        simp [mul_smul, ← Finset.smul_sum, map_smul] }
+  have hf_inj : Function.Injective f_range := by
+    rw [injective_iff_map_eq_zero]
+    intro c hc
+    have hc0 : ad ℂ L y (∑ j : Fin r, c j • v j) = 0 := congr_arg Subtype.val hc
+    have hmul : (Matrix.of fun i j : Fin r => φ i (ad ℂ L y (v j))).mulVec c = 0 := by
+      ext i
+      have hi : φ i (ad ℂ L y (∑ j : Fin r, c j • v j)) = 0 := by rw [hc0, map_zero]
+      simp only [map_sum, map_smul, smul_eq_mul] at hi
+      simpa [Matrix.mulVec, dotProduct, mul_comm] using hi
+    exact Matrix.eq_zero_of_mulVec_eq_zero hdet_ne hmul
+  have hr_le : r ≤ finrank ℂ (ad ℂ L y).range := by
+    have h1 := LinearMap.finrank_le_finrank_of_injective hf_inj
+    simpa [Module.finrank_fin_fun] using h1
+  have hker_le : finrank ℂ (ad ℂ L y).ker ≤ finrank ℂ (ad ℂ L x).ker := by
+    have hx_rk := LinearMap.finrank_range_add_finrank_ker (ad ℂ L x)
+    have hy_rk := LinearMap.finrank_range_add_finrank_ker (ad ℂ L y)
+    dsimp only [r] at hr_le
     omega
-  omega
+  exact (rank_le_finrank_ker_ad_of_isRegular hy_reg).trans hker_le
 
-end Helpers
+end CentralizerDim
 
-theorem OMA.solution : type_of% @OMA.S_mo_300386.main := by
+theorem main_proof :
+    ∀ (L : Type u) [LieRing L] [LieAlgebra ℂ L] [Module.Finite ℂ L] [Module.Free ℂ L]
+      [IsSemisimple ℂ L] (h e f : L),
+      IsSl2Triple h e f →
+      finrank ℂ (centralizerOf ℂ L e) = LieAlgebra.rank ℂ L →
+      ∀ x : L, x - f ∈ centralizerOf ℂ L e →
+        IsCompl (centralizerOf ℂ L e) (ad ℂ L x).range := by
   intro L _ _ _ _ _ h e f ht hreg x hx
-  have hsup : OMA.S_mo_300386.centralizerOf ℂ L e ⊔ LinearMap.range (LieAlgebra.ad ℂ L x) = ⊤ :=
-    ker_e_sup_range_x_eq_top ht hx
-  have hker_le : LieAlgebra.rank ℂ L ≤ Module.finrank ℂ (LieAlgebra.ad ℂ L x).ker :=
-    rank_le_finrank_ker_ad x
-  have hdisj : Disjoint (OMA.S_mo_300386.centralizerOf ℂ L e) (LinearMap.range (LieAlgebra.ad ℂ L x)) := by
+  have hsup : centralizerOf ℂ L e ⊔ (ad ℂ L x).range = ⊤ :=
+    ker_ad_e_sup_range_ad_x_eq_top ht hx
+  have hker_le : finrank ℂ (centralizerOf ℂ L e) ≤ finrank ℂ (ad ℂ L x).ker := by
+    rw [hreg]
+    exact rank_le_finrank_ker_ad x
+  have hdisj : Disjoint (centralizerOf ℂ L e) (ad ℂ L x).range := by
     rw [disjoint_iff]
-    have hdim_sum : Module.finrank ℂ (OMA.S_mo_300386.centralizerOf ℂ L e) +
-        Module.finrank ℂ (LinearMap.range (LieAlgebra.ad ℂ L x)) ≤ Module.finrank ℂ L := by
-      have hrk := LinearMap.finrank_range_add_finrank_ker (LieAlgebra.ad ℂ L x)
-      omega
-    have hinf_add := Submodule.finrank_sup_add_finrank_inf_eq
-      (OMA.S_mo_300386.centralizerOf ℂ L e) (LinearMap.range (LieAlgebra.ad ℂ L x))
-    rw [hsup, finrank_top] at hinf_add
-    have hinf0 : Module.finrank ℂ ↥((OMA.S_mo_300386.centralizerOf ℂ L e) ⊓
-        LinearMap.range (LieAlgebra.ad ℂ L x)) = 0 := by omega
-    exact Submodule.finrank_eq_zero.mp hinf0
+    apply Submodule.finrank_eq_zero.mp
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq (centralizerOf ℂ L e) (ad ℂ L x).range
+    rw [hsup, finrank_top] at h1
+    have h2 := LinearMap.finrank_range_add_finrank_ker (ad ℂ L x)
+    omega
   exact ⟨hdisj, codisjoint_iff.mpr hsup⟩
 
+end
+
+end OMA.Proof_mo_300386
+
+theorem OMA.solution : type_of% @OMA.S_mo_300386.main :=
+  OMA.Proof_mo_300386.main_proof

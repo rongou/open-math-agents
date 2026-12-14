@@ -11,10 +11,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R2_H2_R3.H2 := by
   rcases pt.dvd_mul.mp hd with hu | hs
   · left
     obtain ⟨q, hq, hdq⟩ := (pt.prime.dvd_finsetProd_iff _).mp hu
-    have fac : b.factorization q = (if 2 = q then a else 0) + c.factorization q := by
-      dsimp [b]
-      rw [Nat.factorization_mul (by positivity) hc.pos.ne', Nat.prime_two.factorization_pow]
-      simp [Finsupp.single_apply, eq_comm]
+    have fac : b.factorization q = (if 2 = q then a else 0) + c.factorization q := by simp_all [b, Nat.prime_two.factorization_pow, Finsupp.single_apply]
     rw [fac] at hdq
     by_cases he : 2 = q
     · subst q

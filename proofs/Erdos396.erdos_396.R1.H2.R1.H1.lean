@@ -22,8 +22,6 @@ private def primes : Finset ℕ := {2, 3, 5, 7, 11, 13, 17, 19, 23, 31,
 private def carries (p : ℕ) : ℕ :=
   ((Ico 1 56).filter fun i => p ^ i ≤ witness % p ^ i + witness % p ^ i).card
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 4000 in
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1.H1 := by
   intro k _ hk
   have initial := Dvd.intro_left _ (Nat.descFactorial_mul_descFactorial (n := witness)
@@ -32,11 +30,11 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1.H1 := by
   have covered : witness.descFactorial 17 ∣ primes.lcm (fun p => p ^ carries p) := by
     decide +kernel
   have prime : ∀ p ∈ primes, p.Prime := by norm_num [primes]
-  refine covered.trans (Finset.lcm_dvd ?_)
+  refine covered.trans (lcm_dvd ?_)
   intro p hp
   have hpPrime := prime p hp
   have hlog : Nat.log p (witness + witness) < 56 :=
     (Nat.log_anti_left (by decide : 1 < 2) hpPrime.two_le).trans_lt (by decide +kernel)
-  apply (hpPrime.pow_dvd_iff_le_factorization (Nat.centralBinom_ne_zero witness)).mpr
+  apply (hpPrime.pow_dvd_iff_le_factorization (Nat.centralBinom_ne_zero witness)).2
   rw [Nat.centralBinom_eq_two_mul_choose, two_mul,
     Nat.factorization_choose' hpPrime hlog, carries]

@@ -1,132 +1,66 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R99_H1_R1_H1_R1
 import Mathlib
 
-/-!
-# Σ_{n ≤ p} (log n)^3 / n eventually exceeds C (log p)^3
+/-! Compare the weighted sum above the square root with the integral of the reciprocal. -/
 
-Step H3 of reduction R99.H1.R1.H1.R1 of Erdős 142 (reduction by @bennybuoy): for every C,
-eventually in p, C (log p)^3 ≤ Σ_{n ≤ p} (log n)^3 / n. Elementary.
-
-Proof. the terms with √p < n ≤ p have log n ≥ (log p)/2 and Σ 1/n over them is at least (log p)/4
-(comparison of 1/n with log((n+1)/n), lemmas harm_lb and lb), so the sum is at least (log p)^4 /
-32, which exceeds C (log p)^3 once log p ≥ 32 C.
--/
-
-namespace OMAHarm
-
-/-- Σ_{M < x ≤ Q} 1/x ≥ log (Q + 1) - log (M + 1). -/
-theorem harm_lb (M : ℕ) : ∀ Q : ℕ, M ≤ Q →
-    Real.log ((Q : ℝ) + 1) - Real.log ((M : ℝ) + 1)
-      ≤ ∑ x ∈ Finset.Ioc M Q, ((x : ℝ))⁻¹ := by
-  intro Q hQ
-  induction Q, hQ using Nat.le_induction with
-  | base => simp
-  | succ Q hQ ih =>
-    rw [Finset.sum_Ioc_succ_top hQ]
-    have hq : (0 : ℝ) < (Q : ℝ) + 1 := by positivity
-    have h1 : Real.log (((Q : ℝ) + 1 + 1) / ((Q : ℝ) + 1))
-        ≤ ((Q : ℝ) + 1 + 1) / ((Q : ℝ) + 1) - 1 :=
-      Real.log_le_sub_one_of_pos (by positivity)
-    rw [Real.log_div (by positivity) (by positivity)] at h1
-    have h2 : ((Q : ℝ) + 1 + 1) / ((Q : ℝ) + 1) - 1 = ((Q : ℝ) + 1)⁻¹ := by
-      field_simp
-      ring
-    push_cast
-    linarith
-
-end OMAHarm
-
-namespace OMALogSum
-
-/-- For N ≥ 16 with log N ≥ 4 log 2: (log N / 2)^s · (log N / 4) ≤ Σ_{n ≤ N} (log n)^s / n. -/
-theorem lb (s : ℝ) (hs : 0 < s) (N : ℕ) (hN16 : 16 ≤ N) (L : ℝ) (hL : L = Real.log (N : ℝ))
-    (h2 : 4 * Real.log 2 ≤ L) :
-    (L / 2) ^ s * (L / 4) ≤ ∑ n ∈ Finset.Icc 1 N, Real.log (n : ℝ) ^ s / n := by
-  have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hLpos : 0 < L := by linarith
-  obtain ⟨M, hM⟩ : ∃ M, M = Nat.sqrt N := ⟨_, rfl⟩
-  have hM1 : M * M ≤ N := by
-    rw [hM]
-    exact Nat.sqrt_le N
-  have hM2 : N < (M + 1) * (M + 1) := by
-    rw [hM]
-    exact Nat.lt_succ_sqrt N
-  have hMpos : 1 ≤ M := by
-    by_contra h
-    have h0 : M = 0 := by omega
-    rw [h0] at hM2
-    omega
-  have hMN : M ≤ N := by nlinarith
-  have hNR : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
-  have hM1R : (0 : ℝ) < (M : ℝ) + 1 := by positivity
-  have hlow : L / 2 ≤ Real.log ((M : ℝ) + 1) := by
-    have h : (N : ℝ) ≤ ((M : ℝ) + 1) ^ 2 := by
-      have h' : (N : ℝ) < ((M : ℝ) + 1) * ((M : ℝ) + 1) := by exact_mod_cast hM2
-      nlinarith
-    have h3 := Real.log_le_log hNR h
-    rw [Real.log_pow] at h3
-    push_cast at h3
-    rw [hL]
-    linarith
-  have hupp : Real.log ((M : ℝ) + 1) ≤ Real.log 2 + L / 2 := by
-    have h : ((M : ℝ) + 1) ^ 2 ≤ 4 * N := by
-      have a : (M : ℝ) * M ≤ N := by exact_mod_cast hM1
-      have b : (1 : ℝ) ≤ M := by exact_mod_cast hMpos
-      nlinarith
-    have h3 := Real.log_le_log (by positivity) h
-    rw [Real.log_pow, Real.log_mul (by norm_num) hNR.ne'] at h3
-    have h4 : Real.log 4 = 2 * Real.log 2 := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-      norm_num
-    push_cast at h3
-    rw [hL]
-    linarith
-  have hharm := OMAHarm.harm_lb M N hMN
-  have hlogN1 : L ≤ Real.log ((N : ℝ) + 1) := by
-    rw [hL]
-    exact Real.log_le_log hNR (by linarith)
-  have hS : L / 4 ≤ ∑ x ∈ Finset.Ioc M N, ((x : ℝ))⁻¹ := by linarith
-  have hterm : ∀ n ∈ Finset.Ioc M N,
-      (L / 2) ^ s * ((n : ℝ))⁻¹ ≤ Real.log (n : ℝ) ^ s / n := by
-    intro n hn
-    obtain ⟨hn1, hn2⟩ := Finset.mem_Ioc.mp hn
-    have hnR : (M : ℝ) + 1 ≤ n := by exact_mod_cast hn1
-    have hlogn : L / 2 ≤ Real.log (n : ℝ) := hlow.trans (Real.log_le_log hM1R hnR)
-    have h3 := Real.rpow_le_rpow (by positivity) hlogn hs.le
-    rw [div_eq_mul_inv]
-    exact mul_le_mul_of_nonneg_right h3 (by positivity)
-  have hsub : Finset.Ioc M N ⊆ Finset.Icc 1 N := by
-    intro n hn
-    obtain ⟨hn1, hn2⟩ := Finset.mem_Ioc.mp hn
-    exact Finset.mem_Icc.mpr ⟨by omega, hn2⟩
-  have hnonneg : ∀ n ∈ Finset.Icc 1 N, n ∉ Finset.Ioc M N →
-      0 ≤ Real.log (n : ℝ) ^ s / n := by
-    intro n hn _
-    have h3 : (1 : ℝ) ≤ n := by exact_mod_cast (Finset.mem_Icc.mp hn).1
-    exact div_nonneg (Real.rpow_nonneg (Real.log_nonneg h3) s) (by positivity)
-  have hsum : (L / 2) ^ s * (L / 4) ≤ ∑ n ∈ Finset.Icc 1 N, Real.log (n : ℝ) ^ s / n := by
-    calc (L / 2) ^ s * (L / 4) ≤ (L / 2) ^ s * ∑ x ∈ Finset.Ioc M N, ((x : ℝ))⁻¹ :=
-          mul_le_mul_of_nonneg_left hS (Real.rpow_nonneg (by positivity) s)
-      _ = ∑ x ∈ Finset.Ioc M N, (L / 2) ^ s * ((x : ℝ))⁻¹ := by rw [Finset.mul_sum]
-      _ ≤ ∑ n ∈ Finset.Ioc M N, Real.log (n : ℝ) ^ s / n := Finset.sum_le_sum hterm
-      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hsub hnonneg
-  exact hsum
-
-end OMALogSum
+open Filter Finset Real
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R99_H1_R1_H1_R1.H3 := by
   intro C
-  have hx : Filter.Tendsto (fun N : ℕ => Real.log (N : ℝ)) Filter.atTop Filter.atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [hx.eventually (Filter.eventually_ge_atTop (4 * Real.log 2)),
-    hx.eventually (Filter.eventually_ge_atTop (32 * C)),
-    Filter.eventually_ge_atTop 16] with N h2 hC hN16
-  have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hLpos : 0 < Real.log (N : ℝ) := by linarith
-  have h3 := OMALogSum.lb 3 (by norm_num) N hN16 (Real.log (N : ℝ)) rfl h2
-  simp only [Real.rpow_ofNat] at h3
-  refine le_trans ?_ h3
-  have e : (Real.log (N : ℝ) / 2) ^ 3 * (Real.log (N : ℝ) / 4)
-      = Real.log (N : ℝ) ^ 3 * (Real.log (N : ℝ) / 32) := by ring
-  rw [e, mul_comm C]
-  exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+  have hlog : Tendsto (fun p : ℕ => log (p : ℝ)) atTop atTop :=
+    tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  filter_upwards [(tendsto_atTop.1 hlog) (16 * C + 2 * log 2),
+      eventually_ge_atTop (2 : ℕ)] with p hp hp2
+  let m := p.sqrt + 1
+  have hm1 : 1 ≤ m := by dsimp [m]; omega
+  have hmp : m ≤ p := Nat.succ_le_of_lt (Nat.sqrt_lt_self hp2)
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast (show 0 < p by omega)
+  have hm0 : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
+  have hlogp : 0 ≤ log (p : ℝ) := log_nonneg (by exact_mod_cast (show 1 ≤ p by omega))
+  have hpm : (p : ℝ) ≤ (m : ℝ) ^ 2 := by
+    exact_mod_cast ((Nat.le_succ p).trans (Nat.succ_le_succ_sqrt' p) : p ≤ m ^ 2)
+  have hmlo := log_le_log hp0 hpm
+  rw [log_pow] at hmlo
+  have hmsq : (m : ℝ) ^ 2 ≤ 4 * p := by
+    have hroot : (1 : ℝ) ≤ p.sqrt := by
+      exact_mod_cast (Nat.sqrt_pos.mpr (show 0 < p by omega))
+    have hsq : (p.sqrt : ℝ) ^ 2 ≤ p := by exact_mod_cast Nat.sqrt_le' p
+    have hm : (m : ℝ) ≤ 2 * (p.sqrt : ℝ) := by
+      simp only [m, Nat.cast_add, Nat.cast_one]
+      linarith
+    calc
+      (m : ℝ) ^ 2 ≤ (2 * (p.sqrt : ℝ)) ^ 2 := pow_le_pow_left₀ hm0.le hm _
+      _ ≤ 4 * (p : ℝ) := by nlinarith
+  have hmhi := log_le_log (pow_pos hm0 2) hmsq
+  rw [log_pow, log_mul (by norm_num) hp0.ne',
+    show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow] at hmhi
+  norm_num at hmlo hmhi
+  have hanti : AntitoneOn (fun x : ℝ => x⁻¹) (Set.Icc (m : ℝ) (↑(p + 1) : ℝ)) := by
+    intro x hx y _ hxy
+    exact inv_anti₀ (hm0.trans_le hx.1) hxy
+  have hint := hanti.integral_le_sum_Ico (b := p + 1) (Nat.le_succ_of_le hmp)
+  have hs0 : (0 : ℝ) < ↑(p + 1 : ℕ) := by positivity
+  rw [integral_inv_of_pos hm0 hs0, log_div hs0.ne' hm0.ne', Ico_add_one_right_eq_Icc] at hint
+  have hpnext : log (p : ℝ) ≤ log (↑(p + 1) : ℝ) :=
+    log_le_log hp0 (by exact_mod_cast Nat.le_succ p)
+  have htail : 8 * C ≤ ∑ n ∈ Icc m p, (n : ℝ)⁻¹ := by linarith only [hp, hmhi, hint, hpnext]
+  calc
+    C * log (p : ℝ) ^ 3 = (log (p : ℝ) / 2) ^ 3 * (8 * C) := by ring
+    _ ≤ (log (p : ℝ) / 2) ^ 3 * (∑ n ∈ Icc m p, (n : ℝ)⁻¹) :=
+      mul_le_mul_of_nonneg_left htail (by positivity)
+    _ ≤ ∑ n ∈ Icc m p, log (n : ℝ) ^ 3 / n := by
+      rw [mul_sum]
+      apply sum_le_sum
+      intro n hn
+      have hmn : (m : ℝ) ≤ n := by exact_mod_cast (mem_Icc.mp hn).1
+      have hln := log_le_log hm0 hmn
+      rw [div_eq_mul_inv]
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      apply pow_le_pow_left₀ (by positivity)
+      linarith only [hmlo, hln]
+    _ ≤ ∑ n ∈ Icc 1 p, log (n : ℝ) ^ 3 / n := by
+      apply sum_le_sum_of_subset_of_nonneg
+      · exact Icc_subset_Icc_left hm1
+      · intro n hn _
+        have hnlog : 0 ≤ log (n : ℝ) := log_nonneg (by exact_mod_cast (mem_Icc.mp hn).1)
+        positivity

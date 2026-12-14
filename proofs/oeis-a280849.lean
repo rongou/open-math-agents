@@ -34,7 +34,7 @@ theorem OMA.a280849_le (j i : ℕ) : i ≤ srsRowLen j ↔ i * (i + 1) ≤ 2 * j
     by_contra hc
     have hc' : srsRowLen j + 1 ≤ i := by omega
     have := Nat.mul_le_mul hc' (Nat.succ_le_succ hc')
-    simp only [Nat.succ_eq_add_one] at this
+    simp at this
     linarith
 
 theorem OMA.a280849_N (j : ℕ) (hj : 1 ≤ j) :
@@ -79,7 +79,7 @@ theorem OMA.a280849_N (j : ℕ) (hj : 1 ≤ j) :
       have : h * (2 * t + 1) = 2 * h * t + h := by ring
       omega
   · intro i hi
-    simp only [Finset.mem_coe, Finset.mem_filter] at hi
+    simp at hi
     show 2 * (i / 2) = i
     omega
   · intro h _
@@ -92,7 +92,7 @@ theorem OMA.a280849_O2 (j : ℕ) (hj : 1 ≤ j) :
       (j.divisors.filter (fun d => d % 2 = 1 ∧ 2 * j < d ^ 2)).card := by
   apply Finset.card_nbij' (fun h => j / h) (fun q => j / q)
   · intro h hh
-    simp only [Finset.mem_coe, Finset.mem_filter, Nat.mem_divisors] at hh ⊢
+    simp at hh ⊢
     obtain ⟨⟨⟨c, rfl⟩, h0⟩, h3, h4⟩ := hh
     have hh1 : 1 ≤ h := by
       rcases Nat.eq_zero_or_pos h with h' | h'
@@ -109,7 +109,7 @@ theorem OMA.a280849_O2 (j : ℕ) (hj : 1 ≤ j) :
       exact ⟨t, by rw [ht]; ring⟩
     · omega
   · intro q hq
-    simp only [Finset.mem_coe, Finset.mem_filter, Nat.mem_divisors] at hq ⊢
+    simp at hq ⊢
     obtain ⟨⟨⟨h, rfl⟩, h0⟩, h3, h4⟩ := hq
     have hq1 : 1 ≤ q := by
       rcases Nat.eq_zero_or_pos q with h' | h'
@@ -130,7 +130,7 @@ theorem OMA.a280849_O2 (j : ℕ) (hj : 1 ≤ j) :
     have := Nat.eq_of_mul_eq_mul_left hh1 this
     omega
   · intro h hh
-    simp only [Finset.mem_coe, Finset.mem_filter, Nat.mem_divisors] at hh
+    simp at hh
     obtain ⟨⟨⟨c, rfl⟩, h0⟩, -, -⟩ := hh
     have hh1 : 1 ≤ h := by
       rcases Nat.eq_zero_or_pos h with h' | h'
@@ -143,7 +143,7 @@ theorem OMA.a280849_O2 (j : ℕ) (hj : 1 ≤ j) :
     show h * c / (h * c / h) = h
     rw [Nat.mul_div_cancel_left c hh1, Nat.mul_div_cancel h hc1]
   · intro q hq
-    simp only [Finset.mem_coe, Finset.mem_filter, Nat.mem_divisors] at hq
+    simp at hq
     obtain ⟨⟨⟨c, rfl⟩, h0⟩, -, -⟩ := hq
     have hh1 : 1 ≤ q := by
       rcases Nat.eq_zero_or_pos q with h' | h'

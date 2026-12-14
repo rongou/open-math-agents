@@ -22,8 +22,7 @@ theorem ineq (x y z : ℚ) (hx : 6 ≤ x) (hy : 0 < y) (hz : 0 < z) :
     24 * x * y * z < (1 + x) * (1 + y) * (1 + z) * (x + y + z) := by
   have h0 := ineq0 y z hy hz
   have hd : 0 ≤ (1 + y) * (1 + z) * (13 + y + z) - 24 * y * z := by
-    nlinarith [mul_pos hy hz, sq_nonneg (y - z), mul_pos (mul_pos hy hz) hy,
-      mul_pos (mul_pos hy hz) hz]
+    nlinarith
   obtain ⟨u, hu0, rfl⟩ : ∃ u, 0 ≤ u ∧ x = 6 + u := ⟨x - 6, by linarith, by ring⟩
   nlinarith [mul_nonneg hu0 hd, mul_nonneg (mul_nonneg hu0 hu0)
     (mul_pos (by linarith : (0:ℚ) < 1 + y) (by linarith : (0:ℚ) < 1 + z)).le]
@@ -33,7 +32,7 @@ def E (x y z : ℚ) : Prop := (1 + x) * (1 + y) * (1 + z) * (x + y + z) = 24 * x
 
 theorem E_step (x y z : ℚ) (hx : 0 < x) (hE : E x y z) : E y z ((z + y) / x) := by
   unfold E at *
-  field_simp [hx.ne']
+  field_simp
   linear_combination (y + z) * hE
 
 theorem pos_inv : ∀ n : ℕ, 0 < term n ∧ 0 < term (n + 1) ∧ 0 < term (n + 2) ∧

@@ -1,5 +1,10 @@
 /- OEIS A331012 (Hugo Pfoertner); registered Lean statement by Sudharsan Rajendiran. Registered statement: SudharsanAnimations, lefttosolve2/open-math-agents#82032, Apache 2.0. Enumeration proof: Hermes. -/
 import OMAStatements.S_oeis_a331012
+set_option maxRecDepth 300000 in
+section
+set_option maxHeartbeats 90000000 in
+section
+
 
 namespace OMA.S_oeis_a331012
 abbrev T := ℕ × ℕ × ℕ
@@ -127,14 +132,8 @@ theorem f_short (A : ℕ) : f A = (shortPts A).toFinset.card := by
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 90000000 in
 theorem count20 : f 226195200 = 42 := by rw [f_short]; decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 90000000 in
 theorem count21 : f 230630400 = 52 := by rw [f_short]; decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 90000000 in
 theorem count22 : f 372556800 = 55 := by rw [f_short]; decide +kernel
 end OMA.S_oeis_a331012
 
@@ -229,8 +228,6 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r1 : Ranked 3 1 0 := by
   have c : f 3 = 1 := by rw [f_short]; decide +kernel
   have h0 : ∀ B < 3, f B ≤ 0 := fun B h => f_cap (Nat.zero_le _) (show B ≤ 2 by omega) (b := 2) (by decide +kernel)
@@ -239,26 +236,18 @@ theorem r1 : Ranked 3 1 0 := by
   have := hr.2 0 hr.1
   have := h0 t ht
   omega
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r2 : Ranked 63 2 1 := by
   apply r1.next (by decide) (by decide)
   · intro t ht ht'; exact f_cap (show 4 ≤ t by omega) (show t ≤ 62 by omega) (b := 6) (by decide +kernel)
   · rw [f_short]; decide +kernel
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r3 : Ranked 1575 3 2 := by
   apply r2.next (by decide) (by decide)
   · intro t ht ht'; exact f_cap (show 64 ≤ t by omega) (show t ≤ 1574 by omega) (b := 11) (by decide +kernel)
   · rw [f_short]; decide +kernel
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r4 : Ranked 5760 4 3 := by
   apply r3.next (by decide) (by decide)
   · intro t ht ht'; exact f_cap (show 1576 ≤ t by omega) (show t ≤ 5759 by omega) (b := 13) (by decide +kernel)
   · rw [f_short]; decide +kernel
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r5 : Ranked 24255 5 4 := by
   apply r4.next (by decide) (by decide)
   · intro t ht ht'; exact f_cap (show 5761 ≤ t by omega) (show t ≤ 24254 by omega) (b := 15) (by decide +kernel)
@@ -267,32 +256,22 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r6 : Ranked 51975 6 5 := by
   apply r5.next (by decide) (by decide)
   · intro t ht ht'; exact f_cap (show 24256 ≤ t by omega) (show t ≤ 51974 by omega) (b := 16) (by decide +kernel)
   · rw [f_short]; decide +kernel
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r7 : Ranked 80640 7 6 := by
   apply r6.next (by decide) (by decide)
   · intro t ht ht'; exact f_cap (show 51976 ≤ t by omega) (show t ≤ 80639 by omega) (b := 17) (by decide +kernel)
   · rw [f_short]; decide +kernel
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r8 : Ranked 172800 8 7 := by
   apply r7.next (by decide) (by decide)
   · intro t ht ht'; exact f_cap (show 80641 ≤ t by omega) (show t ≤ 172799 by omega) (b := 18) (by decide +kernel)
   · rw [f_short]; decide +kernel
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r9 : Ranked 322560 9 8 := by
   apply r8.next (by decide) (by decide)
   · intro t ht ht'; exact f_cap (show 172801 ≤ t by omega) (show t ≤ 322559 by omega) (b := 19) (by decide +kernel)
   · rw [f_short]; decide +kernel
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r10 : Ranked 403200 11 9 := by
   apply r9.next (by decide) (by decide)
   · intro t ht ht'; exact f_cap (show 322561 ≤ t by omega) (show t ≤ 403199 by omega) (b := 19) (by decide +kernel)
@@ -516,24 +495,18 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp11x0_bound_scan : bucketRun 32749 (fused 403201 1195200) (List.replicate 11 0) := by decide +kernel
 theorem Grp11x0_bound (t : ℕ) (hl : 403201 ≤ t) (hu : t ≤ 1195200) : f t ≤ 11 := bitmapCap (p := 32749) hl hu (by rw [← fused_eq]; exact Grp11x0_bound_scan)
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp11x1_bound_scan : slotRun 1021 (fused 1195201 1209599) (seed64 1021 11) := by decide +kernel
 theorem Grp11x1_bound (t : ℕ) (hl : 1195201 ≤ t) (hu : t ≤ 1209599) : f t ≤ 11 := slotCap (p := 1021) hl hu (by decide) Grp11x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r11 : Ranked 1209600 13 10 := by
   apply r10.next (by decide) (by decide)
   · intro t ht hu
@@ -545,24 +518,18 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp12x0_bound_scan : slotRun 8191 (fused 1209601 2145024) (seed64 8191 13) := by decide +kernel
 theorem Grp12x0_bound (t : ℕ) (hl : 1209601 ≤ t) (hu : t ≤ 2145024) : f t ≤ 13 := slotCap (p := 8191) hl hu (by decide) Grp12x0_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp12x1_bound_scan : slotRun 2039 (fused 2145025 2822399) (seed64 2039 13) := by decide +kernel
 theorem Grp12x1_bound (t : ℕ) (hl : 2145025 ≤ t) (hu : t ≤ 2822399) : f t ≤ 13 := slotCap (p := 2039) hl hu (by decide) Grp12x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r12 : Ranked 2822400 15 11 := by
   apply r11.next (by decide) (by decide)
   · intro t ht hu
@@ -574,24 +541,18 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp13x0_bound_scan : slotRun 4093 (fused 2822401 3914675) (seed64 4093 15) := by decide +kernel
 theorem Grp13x0_bound (t : ℕ) (hl : 2822401 ≤ t) (hu : t ≤ 3914675) : f t ≤ 15 := slotCap (p := 4093) hl hu (by decide) Grp13x0_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp13x1_bound_scan : slotRun 2039 (fused 3914676 4435199) (seed64 2039 15) := by decide +kernel
 theorem Grp13x1_bound (t : ℕ) (hl : 3914676 ≤ t) (hu : t ≤ 4435199) : f t ≤ 15 := slotCap (p := 2039) hl hu (by decide) Grp13x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r13 : Ranked 4435200 17 12 := by
   apply r12.next (by decide) (by decide)
   · intro t ht hu
@@ -603,40 +564,30 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp14x0_bound_scan : slotRun 4093 (fused 4435201 5626035) (seed64 4093 17) := by decide +kernel
 theorem Grp14x0_bound (t : ℕ) (hl : 4435201 ≤ t) (hu : t ≤ 5626035) : f t ≤ 17 := slotCap (p := 4093) hl hu (by decide) Grp14x0_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp14x1_bound_scan : slotRun 4093 (fused 5626036 6870975) (seed64 4093 17) := by decide +kernel
 theorem Grp14x1_bound (t : ℕ) (hl : 5626036 ≤ t) (hu : t ≤ 6870975) : f t ≤ 17 := slotCap (p := 4093) hl hu (by decide) Grp14x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp14x2_bound_scan : slotRun 8191 (fused 6870976 8164800) (seed64 8191 17) := by decide +kernel
 theorem Grp14x2_bound (t : ℕ) (hl : 6870976 ≤ t) (hu : t ≤ 8164800) : f t ≤ 17 := slotCap (p := 8191) hl hu (by decide) Grp14x2_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp14x3_bound_scan : slotRun 2039 (fused 8164801 8870399) (seed64 2039 17) := by decide +kernel
 theorem Grp14x3_bound (t : ℕ) (hl : 8164801 ≤ t) (hu : t ≤ 8870399) : f t ≤ 17 := slotCap (p := 2039) hl hu (by decide) Grp14x3_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r14 : Ranked 8870400 19 13 := by
   apply r13.next (by decide) (by decide)
   · intro t ht hu
@@ -652,48 +603,36 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp15x0_bound_scan : slotRun 4093 (fused 8870401 10235615) (seed64 4093 19) := by decide +kernel
 theorem Grp15x0_bound (t : ℕ) (hl : 8870401 ≤ t) (hu : t ≤ 10235615) : f t ≤ 19 := slotCap (p := 4093) hl hu (by decide) Grp15x0_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp15x1_bound_scan : slotRun 4093 (fused 10235616 11648000) (seed64 4093 19) := by decide +kernel
 theorem Grp15x1_bound (t : ℕ) (hl : 10235616 ≤ t) (hu : t ≤ 11648000) : f t ≤ 19 := slotCap (p := 4093) hl hu (by decide) Grp15x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp15x2_bound_scan : slotRun 2039 (fused 11648001 13095423) (seed64 2039 19) := by decide +kernel
 theorem Grp15x2_bound (t : ℕ) (hl : 11648001 ≤ t) (hu : t ≤ 13095423) : f t ≤ 19 := slotCap (p := 2039) hl hu (by decide) Grp15x2_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp15x3_bound_scan : slotRun 8191 (fused 13095424 14573559) (seed64 8191 19) := by decide +kernel
 theorem Grp15x3_bound (t : ℕ) (hl : 13095424 ≤ t) (hu : t ≤ 14573559) : f t ≤ 19 := slotCap (p := 8191) hl hu (by decide) Grp15x3_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp15x4_bound_scan : slotRun 8191 (fused 14573560 15523199) (seed64 8191 19) := by decide +kernel
 theorem Grp15x4_bound (t : ℕ) (hl : 14573560 ≤ t) (hu : t ≤ 15523199) : f t ≤ 19 := slotCap (p := 8191) hl hu (by decide) Grp15x4_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r15 : Ranked 15523200 20 14 := by
   apply r14.next (by decide) (by decide)
   · intro t ht hu
@@ -711,24 +650,18 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp16x0_bound_scan : slotRun 4093 (fused 15523201 17054499) (seed64 4093 20) := by decide +kernel
 theorem Grp16x0_bound (t : ℕ) (hl : 15523201 ≤ t) (hu : t ≤ 17054499) : f t ≤ 20 := slotCap (p := 4093) hl hu (by decide) Grp16x0_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp16x1_bound_scan : slotRun 2039 (fused 17054500 17740799) (seed64 2039 20) := by decide +kernel
 theorem Grp16x1_bound (t : ℕ) (hl : 17054500 ≤ t) (hu : t ≤ 17740799) : f t ≤ 20 := slotCap (p := 2039) hl hu (by decide) Grp16x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r16 : Ranked 17740800 26 15 := by
   apply r15.next (by decide) (by decide)
   · intro t ht hu
@@ -740,168 +673,126 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp17x0_bound_scan : slotRun 1021 (fused 17740801 19322303) (seed64 1021 26) := by decide +kernel
 theorem Grp17x0_bound (t : ℕ) (hl : 17740801 ≤ t) (hu : t ≤ 19322303) : f t ≤ 26 := slotCap (p := 1021) hl hu (by decide) Grp17x0_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp17x1_bound_scan : slotRun 2039 (fused 19322304 20923175) (seed64 2039 26) := by decide +kernel
 theorem Grp17x1_bound (t : ℕ) (hl : 19322304 ≤ t) (hu : t ≤ 20923175) : f t ≤ 26 := slotCap (p := 2039) hl hu (by decide) Grp17x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp17x2_bound_scan : slotRun 1021 (fused 20923176 22562499) (seed64 1021 26) := by decide +kernel
 theorem Grp17x2_bound (t : ℕ) (hl : 20923176 ≤ t) (hu : t ≤ 22562499) : f t ≤ 26 := slotCap (p := 1021) hl hu (by decide) Grp17x2_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp17x3_bound_scan : slotRun 1021 (fused 22562500 24219648) (seed64 1021 26) := by decide +kernel
 theorem Grp17x3_bound (t : ℕ) (hl : 22562500 ≤ t) (hu : t ≤ 24219648) : f t ≤ 26 := slotCap (p := 1021) hl hu (by decide) Grp17x3_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp17x4_bound_scan : slotRun 1021 (fused 24219649 25908099) (seed64 1021 26) := by decide +kernel
 theorem Grp17x4_bound (t : ℕ) (hl : 24219649 ≤ t) (hu : t ≤ 25908099) : f t ≤ 26 := slotCap (p := 1021) hl hu (by decide) Grp17x4_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp17x5_bound_scan : slotRun 2039 (fused 25908100 27622080) (seed64 2039 26) := by decide +kernel
 theorem Grp17x5_bound (t : ℕ) (hl : 25908100 ≤ t) (hu : t ≤ 27622080) : f t ≤ 26 := slotCap (p := 2039) hl hu (by decide) Grp17x5_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp17x6_bound_scan : slotRun 1021 (fused 27622081 29355075) (seed64 1021 26) := by decide +kernel
 theorem Grp17x6_bound (t : ℕ) (hl : 27622081 ≤ t) (hu : t ≤ 29355075) : f t ≤ 26 := slotCap (p := 1021) hl hu (by decide) Grp17x6_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp17x7_bound_scan : slotRun 1021 (fused 29355076 31119231) (seed64 1021 26) := by decide +kernel
 theorem Grp17x7_bound (t : ℕ) (hl : 29355076 ≤ t) (hu : t ≤ 31119231) : f t ≤ 26 := slotCap (p := 1021) hl hu (by decide) Grp17x7_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp17x8_bound_scan : slotRun 4093 (fused 31119232 32900175) (seed64 4093 26) := by decide +kernel
 theorem Grp17x8_bound (t : ℕ) (hl : 31119232 ≤ t) (hu : t ≤ 32900175) : f t ≤ 26 := slotCap (p := 4093) hl hu (by decide) Grp17x8_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp17x9_bound_scan : slotRun 8191 (fused 32900176 34698375) (seed64 8191 26) := by decide +kernel
 theorem Grp17x9_bound (t : ℕ) (hl : 32900176 ≤ t) (hu : t ≤ 34698375) : f t ≤ 26 := slotCap (p := 8191) hl hu (by decide) Grp17x9_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp17x10_bound_scan : slotRun 1021 (fused 34698376 36514800) (seed64 1021 26) := by decide +kernel
 theorem Grp17x10_bound (t : ℕ) (hl : 34698376 ≤ t) (hu : t ≤ 36514800) : f t ≤ 26 := slotCap (p := 1021) hl hu (by decide) Grp17x10_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp17x11_bound_scan : slotRun 2039 (fused 36514801 38366055) (seed64 2039 26) := by decide +kernel
 theorem Grp17x11_bound (t : ℕ) (hl : 36514801 ≤ t) (hu : t ≤ 38366055) : f t ≤ 26 := slotCap (p := 2039) hl hu (by decide) Grp17x11_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp17x12_bound_scan : slotRun 2039 (fused 38366056 40219200) (seed64 2039 26) := by decide +kernel
 theorem Grp17x12_bound (t : ℕ) (hl : 38366056 ≤ t) (hu : t ≤ 40219200) : f t ≤ 26 := slotCap (p := 2039) hl hu (by decide) Grp17x12_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp17x13_bound_scan : slotRun 2039 (fused 40219201 42108975) (seed64 2039 26) := by decide +kernel
 theorem Grp17x13_bound (t : ℕ) (hl : 40219201 ≤ t) (hu : t ≤ 42108975) : f t ≤ 26 := slotCap (p := 2039) hl hu (by decide) Grp17x13_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp17x14_bound_scan : slotRun 2039 (fused 42108976 44010371) (seed64 2039 26) := by decide +kernel
 theorem Grp17x14_bound (t : ℕ) (hl : 42108976 ≤ t) (hu : t ≤ 44010371) : f t ≤ 26 := slotCap (p := 2039) hl hu (by decide) Grp17x14_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp17x15_bound_scan : slotRun 2039 (fused 44010372 45926595) (seed64 2039 26) := by decide +kernel
 theorem Grp17x15_bound (t : ℕ) (hl : 44010372 ≤ t) (hu : t ≤ 45926595) : f t ≤ 26 := slotCap (p := 2039) hl hu (by decide) Grp17x15_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp17x16_bound_scan : slotRun 1021 (fused 45926596 47865251) (seed64 1021 26) := by decide +kernel
 theorem Grp17x16_bound (t : ℕ) (hl : 45926596 ≤ t) (hu : t ≤ 47865251) : f t ≤ 26 := slotCap (p := 1021) hl hu (by decide) Grp17x16_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp17x17_bound_scan : slotRun 2039 (fused 47865252 49812480) (seed64 2039 26) := by decide +kernel
 theorem Grp17x17_bound (t : ℕ) (hl : 47865252 ≤ t) (hu : t ≤ 49812480) : f t ≤ 26 := slotCap (p := 2039) hl hu (by decide) Grp17x17_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp17x18_bound_scan : slotRun 1021 (fused 49812481 51789888) (seed64 1021 26) := by decide +kernel
 theorem Grp17x18_bound (t : ℕ) (hl : 49812481 ≤ t) (hu : t ≤ 51789888) : f t ≤ 26 := slotCap (p := 1021) hl hu (by decide) Grp17x18_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp17x19_bound_scan : slotRun 1021 (fused 51789889 53222399) (seed64 1021 26) := by decide +kernel
 theorem Grp17x19_bound (t : ℕ) (hl : 51789889 ≤ t) (hu : t ≤ 53222399) : f t ≤ 26 := slotCap (p := 1021) hl hu (by decide) Grp17x19_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r17 : Ranked 53222400 30 16 := by
   apply r16.next (by decide) (by decide)
   · intro t ht hu
@@ -949,272 +840,204 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x0_bound_scan : slotRun 1021 (fused 53222401 55226655) (seed64 1021 30) := by decide +kernel
 theorem Grp18x0_bound (t : ℕ) (hl : 53222401 ≤ t) (hu : t ≤ 55226655) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x0_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x1_bound_scan : slotRun 1021 (fused 55226656 57239811) (seed64 1021 30) := by decide +kernel
 theorem Grp18x1_bound (t : ℕ) (hl : 55226656 ≤ t) (hu : t ≤ 57239811) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x2_bound_scan : slotRun 1021 (fused 57239812 59270400) (seed64 1021 30) := by decide +kernel
 theorem Grp18x2_bound (t : ℕ) (hl : 57239812 ≤ t) (hu : t ≤ 59270400) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x2_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x3_bound_scan : slotRun 1021 (fused 59270401 61323603) (seed64 1021 30) := by decide +kernel
 theorem Grp18x3_bound (t : ℕ) (hl : 59270401 ≤ t) (hu : t ≤ 61323603) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x3_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x4_bound_scan : slotRun 1021 (fused 61323604 63393408) (seed64 1021 30) := by decide +kernel
 theorem Grp18x4_bound (t : ℕ) (hl : 61323604 ≤ t) (hu : t ≤ 63393408) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x4_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x5_bound_scan : slotRun 1021 (fused 63393409 65470464) (seed64 1021 30) := by decide +kernel
 theorem Grp18x5_bound (t : ℕ) (hl : 63393409 ≤ t) (hu : t ≤ 65470464) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x5_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x6_bound_scan : slotRun 2039 (fused 65470465 67558400) (seed64 2039 30) := by decide +kernel
 theorem Grp18x6_bound (t : ℕ) (hl : 65470465 ≤ t) (hu : t ≤ 67558400) : f t ≤ 30 := slotCap (p := 2039) hl hu (by decide) Grp18x6_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x7_bound_scan : slotRun 1021 (fused 67558401 69672960) (seed64 1021 30) := by decide +kernel
 theorem Grp18x7_bound (t : ℕ) (hl : 67558401 ≤ t) (hu : t ≤ 69672960) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x7_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x8_bound_scan : slotRun 2039 (fused 69672961 71792640) (seed64 2039 30) := by decide +kernel
 theorem Grp18x8_bound (t : ℕ) (hl : 69672961 ≤ t) (hu : t ≤ 71792640) : f t ≤ 30 := slotCap (p := 2039) hl hu (by decide) Grp18x8_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x9_bound_scan : slotRun 1021 (fused 71792641 73930431) (seed64 1021 30) := by decide +kernel
 theorem Grp18x9_bound (t : ℕ) (hl : 71792641 ≤ t) (hu : t ≤ 73930431) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x9_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x10_bound_scan : slotRun 1021 (fused 73930432 76083840) (seed64 1021 30) := by decide +kernel
 theorem Grp18x10_bound (t : ℕ) (hl : 73930432 ≤ t) (hu : t ≤ 76083840) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x10_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x11_bound_scan : slotRun 1021 (fused 76083841 78249015) (seed64 1021 30) := by decide +kernel
 theorem Grp18x11_bound (t : ℕ) (hl : 76083841 ≤ t) (hu : t ≤ 78249015) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x11_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x12_bound_scan : slotRun 2039 (fused 78249016 80424768) (seed64 2039 30) := by decide +kernel
 theorem Grp18x12_bound (t : ℕ) (hl : 78249016 ≤ t) (hu : t ≤ 80424768) : f t ≤ 30 := slotCap (p := 2039) hl hu (by decide) Grp18x12_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x13_bound_scan : slotRun 1021 (fused 80424769 82612224) (seed64 1021 30) := by decide +kernel
 theorem Grp18x13_bound (t : ℕ) (hl : 80424769 ≤ t) (hu : t ≤ 82612224) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x13_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x14_bound_scan : slotRun 1021 (fused 82612225 84823475) (seed64 1021 30) := by decide +kernel
 theorem Grp18x14_bound (t : ℕ) (hl : 82612225 ≤ t) (hu : t ≤ 84823475) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x14_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x15_bound_scan : slotRun 1021 (fused 84823476 87048975) (seed64 1021 30) := by decide +kernel
 theorem Grp18x15_bound (t : ℕ) (hl : 84823476 ≤ t) (hu : t ≤ 87048975) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x15_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x16_bound_scan : slotRun 1021 (fused 87048976 89275095) (seed64 1021 30) := by decide +kernel
 theorem Grp18x16_bound (t : ℕ) (hl : 87048976 ≤ t) (hu : t ≤ 89275095) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x16_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x17_bound_scan : slotRun 2039 (fused 89275096 91520000) (seed64 2039 30) := by decide +kernel
 theorem Grp18x17_bound (t : ℕ) (hl : 89275096 ≤ t) (hu : t ≤ 91520000) : f t ≤ 30 := slotCap (p := 2039) hl hu (by decide) Grp18x17_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x18_bound_scan : slotRun 1021 (fused 91520001 93772800) (seed64 1021 30) := by decide +kernel
 theorem Grp18x18_bound (t : ℕ) (hl : 91520001 ≤ t) (hu : t ≤ 93772800) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x18_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x19_bound_scan : slotRun 1021 (fused 93772801 96039375) (seed64 1021 30) := by decide +kernel
 theorem Grp18x19_bound (t : ℕ) (hl : 93772801 ≤ t) (hu : t ≤ 96039375) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x19_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x20_bound_scan : slotRun 1021 (fused 96039376 98318079) (seed64 1021 30) := by decide +kernel
 theorem Grp18x20_bound (t : ℕ) (hl : 96039376 ≤ t) (hu : t ≤ 98318079) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x20_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x21_bound_scan : slotRun 1021 (fused 98318080 100611251) (seed64 1021 30) := by decide +kernel
 theorem Grp18x21_bound (t : ℕ) (hl : 98318080 ≤ t) (hu : t ≤ 100611251) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x21_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x22_bound_scan : slotRun 1021 (fused 100611252 102925823) (seed64 1021 30) := by decide +kernel
 theorem Grp18x22_bound (t : ℕ) (hl : 100611252 ≤ t) (hu : t ≤ 102925823) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x22_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x23_bound_scan : slotRun 1021 (fused 102925824 105241383) (seed64 1021 30) := by decide +kernel
 theorem Grp18x23_bound (t : ℕ) (hl : 102925824 ≤ t) (hu : t ≤ 105241383) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x23_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x24_bound_scan : slotRun 1021 (fused 105241384 107555139) (seed64 1021 30) := by decide +kernel
 theorem Grp18x24_bound (t : ℕ) (hl : 105241384 ≤ t) (hu : t ≤ 107555139) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x24_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x25_bound_scan : slotRun 1021 (fused 107555140 109900800) (seed64 1021 30) := by decide +kernel
 theorem Grp18x25_bound (t : ℕ) (hl : 107555140 ≤ t) (hu : t ≤ 109900800) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x25_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x26_bound_scan : slotRun 2039 (fused 109900801 112254720) (seed64 2039 30) := by decide +kernel
 theorem Grp18x26_bound (t : ℕ) (hl : 109900801 ≤ t) (hu : t ≤ 112254720) : f t ≤ 30 := slotCap (p := 2039) hl hu (by decide) Grp18x26_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x27_bound_scan : slotRun 2039 (fused 112254721 114605651) (seed64 2039 30) := by decide +kernel
 theorem Grp18x27_bound (t : ℕ) (hl : 112254721 ≤ t) (hu : t ≤ 114605651) : f t ≤ 30 := slotCap (p := 2039) hl hu (by decide) Grp18x27_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x28_bound_scan : slotRun 1021 (fused 114605652 116979200) (seed64 1021 30) := by decide +kernel
 theorem Grp18x28_bound (t : ℕ) (hl : 114605652 ≤ t) (hu : t ≤ 116979200) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x28_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x29_bound_scan : slotRun 1021 (fused 116979201 119356895) (seed64 1021 30) := by decide +kernel
 theorem Grp18x29_bound (t : ℕ) (hl : 116979201 ≤ t) (hu : t ≤ 119356895) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x29_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x30_bound_scan : slotRun 2039 (fused 119356896 121757823) (seed64 2039 30) := by decide +kernel
 theorem Grp18x30_bound (t : ℕ) (hl : 119356896 ≤ t) (hu : t ≤ 121757823) : f t ≤ 30 := slotCap (p := 2039) hl hu (by decide) Grp18x30_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp18x31_bound_scan : slotRun 1021 (fused 121757824 124158375) (seed64 1021 30) := by decide +kernel
 theorem Grp18x31_bound (t : ℕ) (hl : 121757824 ≤ t) (hu : t ≤ 124158375) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x31_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp18x32_bound_scan : slotRun 1021 (fused 124158376 125798399) (seed64 1021 30) := by decide +kernel
 theorem Grp18x32_bound (t : ℕ) (hl : 124158376 ≤ t) (hu : t ≤ 125798399) : f t ≤ 30 := slotCap (p := 1021) hl hu (by decide) Grp18x32_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r18 : Ranked 125798400 34 17 := by
   apply r17.next (by decide) (by decide)
   · intro t ht hu
@@ -1288,80 +1111,60 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp19x0_bound_scan : slotRun 1021 (fused 125798401 128233455) (seed64 1021 34) := by decide +kernel
 theorem Grp19x0_bound (t : ℕ) (hl : 125798401 ≤ t) (hu : t ≤ 128233455) : f t ≤ 34 := slotCap (p := 1021) hl hu (by decide) Grp19x0_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp19x1_bound_scan : slotRun 1021 (fused 128233456 130656240) (seed64 1021 34) := by decide +kernel
 theorem Grp19x1_bound (t : ℕ) (hl : 128233456 ≤ t) (hu : t ≤ 130656240) : f t ≤ 34 := slotCap (p := 1021) hl hu (by decide) Grp19x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp19x2_bound_scan : slotRun 1021 (fused 130656241 133086591) (seed64 1021 34) := by decide +kernel
 theorem Grp19x2_bound (t : ℕ) (hl : 130656241 ≤ t) (hu : t ≤ 133086591) : f t ≤ 34 := slotCap (p := 1021) hl hu (by decide) Grp19x2_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp19x3_bound_scan : slotRun 1021 (fused 133086592 135533775) (seed64 1021 34) := by decide +kernel
 theorem Grp19x3_bound (t : ℕ) (hl : 133086592 ≤ t) (hu : t ≤ 135533775) : f t ≤ 34 := slotCap (p := 1021) hl hu (by decide) Grp19x3_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp19x4_bound_scan : slotRun 1021 (fused 135533776 138009456) (seed64 1021 34) := by decide +kernel
 theorem Grp19x4_bound (t : ℕ) (hl : 135533776 ≤ t) (hu : t ≤ 138009456) : f t ≤ 34 := slotCap (p := 1021) hl hu (by decide) Grp19x4_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp19x5_bound_scan : slotRun 4093 (fused 138009457 140469888) (seed64 4093 34) := by decide +kernel
 theorem Grp19x5_bound (t : ℕ) (hl : 138009457 ≤ t) (hu : t ≤ 140469888) : f t ≤ 34 := slotCap (p := 4093) hl hu (by decide) Grp19x5_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp19x6_bound_scan : slotRun 1021 (fused 140469889 142953255) (seed64 1021 34) := by decide +kernel
 theorem Grp19x6_bound (t : ℕ) (hl : 140469889 ≤ t) (hu : t ≤ 142953255) : f t ≤ 34 := slotCap (p := 1021) hl hu (by decide) Grp19x6_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp19x7_bound_scan : slotRun 2039 (fused 142953256 145434915) (seed64 2039 34) := by decide +kernel
 theorem Grp19x7_bound (t : ℕ) (hl : 142953256 ≤ t) (hu : t ≤ 145434915) : f t ≤ 34 := slotCap (p := 2039) hl hu (by decide) Grp19x7_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp19x8_bound_scan : slotRun 1021 (fused 145434916 146764799) (seed64 1021 34) := by decide +kernel
 theorem Grp19x8_bound (t : ℕ) (hl : 145434916 ≤ t) (hu : t ≤ 146764799) : f t ≤ 34 := slotCap (p := 1021) hl hu (by decide) Grp19x8_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r19 : Ranked 146764800 35 18 := by
   apply r18.next (by decide) (by decide)
   · intro t ht hu
@@ -1387,256 +1190,192 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x0_bound_scan : slotRun 1021 (fused 146764801 149267391) (seed64 1021 35) := by decide +kernel
 theorem Grp20x0_bound (t : ℕ) (hl : 146764801 ≤ t) (hu : t ≤ 149267391) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x0_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x1_bound_scan : slotRun 1021 (fused 149267392 151769088) (seed64 1021 35) := by decide +kernel
 theorem Grp20x1_bound (t : ℕ) (hl : 149267392 ≤ t) (hu : t ≤ 151769088) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x2_bound_scan : slotRun 1021 (fused 151769089 154312560) (seed64 1021 35) := by decide +kernel
 theorem Grp20x2_bound (t : ℕ) (hl : 151769089 ≤ t) (hu : t ≤ 154312560) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x2_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x3_bound_scan : slotRun 1021 (fused 154312561 156835200) (seed64 1021 35) := by decide +kernel
 theorem Grp20x3_bound (t : ℕ) (hl : 154312561 ≤ t) (hu : t ≤ 156835200) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x3_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x4_bound_scan : slotRun 1021 (fused 156835201 159376256) (seed64 1021 35) := by decide +kernel
 theorem Grp20x4_bound (t : ℕ) (hl : 156835201 ≤ t) (hu : t ≤ 159376256) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x4_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x5_bound_scan : slotRun 1021 (fused 159376257 161929335) (seed64 1021 35) := by decide +kernel
 theorem Grp20x5_bound (t : ℕ) (hl : 159376257 ≤ t) (hu : t ≤ 161929335) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x5_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x6_bound_scan : slotRun 1021 (fused 161929336 164491635) (seed64 1021 35) := by decide +kernel
 theorem Grp20x6_bound (t : ℕ) (hl : 161929336 ≤ t) (hu : t ≤ 164491635) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x6_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x7_bound_scan : slotRun 1021 (fused 164491636 167064128) (seed64 1021 35) := by decide +kernel
 theorem Grp20x7_bound (t : ℕ) (hl : 164491636 ≤ t) (hu : t ≤ 167064128) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x7_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x8_bound_scan : slotRun 2039 (fused 167064129 169641815) (seed64 2039 35) := by decide +kernel
 theorem Grp20x8_bound (t : ℕ) (hl : 167064129 ≤ t) (hu : t ≤ 169641815) : f t ≤ 35 := slotCap (p := 2039) hl hu (by decide) Grp20x8_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x9_bound_scan : slotRun 1021 (fused 169641816 172212480) (seed64 1021 35) := by decide +kernel
 theorem Grp20x9_bound (t : ℕ) (hl : 169641816 ≤ t) (hu : t ≤ 172212480) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x9_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x10_bound_scan : slotRun 1021 (fused 172212481 174824375) (seed64 1021 35) := by decide +kernel
 theorem Grp20x10_bound (t : ℕ) (hl : 172212481 ≤ t) (hu : t ≤ 174824375) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x10_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x11_bound_scan : slotRun 1021 (fused 174824376 177422336) (seed64 1021 35) := by decide +kernel
 theorem Grp20x11_bound (t : ℕ) (hl : 174824376 ≤ t) (hu : t ≤ 177422336) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x11_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x12_bound_scan : slotRun 1021 (fused 177422337 180028800) (seed64 1021 35) := by decide +kernel
 theorem Grp20x12_bound (t : ℕ) (hl : 177422337 ≤ t) (hu : t ≤ 180028800) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x12_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x13_bound_scan : slotRun 1021 (fused 180028801 182661479) (seed64 1021 35) := by decide +kernel
 theorem Grp20x13_bound (t : ℕ) (hl : 180028801 ≤ t) (hu : t ≤ 182661479) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x13_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x14_bound_scan : slotRun 2039 (fused 182661480 185278016) (seed64 2039 35) := by decide +kernel
 theorem Grp20x14_bound (t : ℕ) (hl : 182661480 ≤ t) (hu : t ≤ 185278016) : f t ≤ 35 := slotCap (p := 2039) hl hu (by decide) Grp20x14_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x15_bound_scan : slotRun 1021 (fused 185278017 187931520) (seed64 1021 35) := by decide +kernel
 theorem Grp20x15_bound (t : ℕ) (hl : 185278017 ≤ t) (hu : t ≤ 187931520) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x15_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x16_bound_scan : slotRun 1021 (fused 187931521 190550415) (seed64 1021 35) := by decide +kernel
 theorem Grp20x16_bound (t : ℕ) (hl : 187931521 ≤ t) (hu : t ≤ 190550415) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x16_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x17_bound_scan : slotRun 1021 (fused 190550416 193233600) (seed64 1021 35) := by decide +kernel
 theorem Grp20x17_bound (t : ℕ) (hl : 190550416 ≤ t) (hu : t ≤ 193233600) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x17_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x18_bound_scan : slotRun 1021 (fused 193233601 195897735) (seed64 1021 35) := by decide +kernel
 theorem Grp20x18_bound (t : ℕ) (hl : 193233601 ≤ t) (hu : t ≤ 195897735) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x18_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x19_bound_scan : slotRun 1021 (fused 195897736 198549183) (seed64 1021 35) := by decide +kernel
 theorem Grp20x19_bound (t : ℕ) (hl : 195897736 ≤ t) (hu : t ≤ 198549183) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x19_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x20_bound_scan : slotRun 1021 (fused 198549184 201237095) (seed64 1021 35) := by decide +kernel
 theorem Grp20x20_bound (t : ℕ) (hl : 198549184 ≤ t) (hu : t ≤ 201237095) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x20_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x21_bound_scan : slotRun 2039 (fused 201237096 203900375) (seed64 2039 35) := by decide +kernel
 theorem Grp20x21_bound (t : ℕ) (hl : 201237096 ≤ t) (hu : t ≤ 203900375) : f t ≤ 35 := slotCap (p := 2039) hl hu (by decide) Grp20x21_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x22_bound_scan : slotRun 1021 (fused 203900376 206611776) (seed64 1021 35) := by decide +kernel
 theorem Grp20x22_bound (t : ℕ) (hl : 203900376 ≤ t) (hu : t ≤ 206611776) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x22_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x23_bound_scan : slotRun 1021 (fused 206611777 209315939) (seed64 1021 35) := by decide +kernel
 theorem Grp20x23_bound (t : ℕ) (hl : 206611777 ≤ t) (hu : t ≤ 209315939) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x23_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x24_bound_scan : slotRun 1021 (fused 209315940 212021040) (seed64 1021 35) := by decide +kernel
 theorem Grp20x24_bound (t : ℕ) (hl : 209315940 ≤ t) (hu : t ≤ 212021040) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x24_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x25_bound_scan : slotRun 2039 (fused 212021041 214728759) (seed64 2039 35) := by decide +kernel
 theorem Grp20x25_bound (t : ℕ) (hl : 212021041 ≤ t) (hu : t ≤ 214728759) : f t ≤ 35 := slotCap (p := 2039) hl hu (by decide) Grp20x25_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x26_bound_scan : slotRun 1021 (fused 214728760 217462595) (seed64 1021 35) := by decide +kernel
 theorem Grp20x26_bound (t : ℕ) (hl : 214728760 ≤ t) (hu : t ≤ 217462595) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x26_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x27_bound_scan : slotRun 1021 (fused 217462596 220204656) (seed64 1021 35) := by decide +kernel
 theorem Grp20x27_bound (t : ℕ) (hl : 217462596 ≤ t) (hu : t ≤ 220204656) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x27_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x28_bound_scan : slotRun 1021 (fused 220204657 222941763) (seed64 1021 35) := by decide +kernel
 theorem Grp20x28_bound (t : ℕ) (hl : 220204657 ≤ t) (hu : t ≤ 222941763) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x28_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp20x29_bound_scan : slotRun 1021 (fused 222941764 225694080) (seed64 1021 35) := by decide +kernel
 theorem Grp20x29_bound (t : ℕ) (hl : 222941764 ≤ t) (hu : t ≤ 225694080) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x29_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp20x30_bound_scan : slotRun 1021 (fused 225694081 226195199) (seed64 1021 35) := by decide +kernel
 theorem Grp20x30_bound (t : ℕ) (hl : 225694081 ≤ t) (hu : t ≤ 226195199) : f t ≤ 35 := slotCap (p := 1021) hl hu (by decide) Grp20x30_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r20 : Ranked 226195200 42 19 := by
   apply r19.next (by decide) (by decide)
   · intro t ht hu
@@ -1706,24 +1445,18 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp21x0_bound_scan : slotRun 1021 (fused 226195201 228948615) (seed64 1021 42) := by decide +kernel
 theorem Grp21x0_bound (t : ℕ) (hl : 226195201 ≤ t) (hu : t ≤ 228948615) : f t ≤ 42 := slotCap (p := 1021) hl hu (by decide) Grp21x0_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp21x1_bound_scan : slotRun 1021 (fused 228948616 230630399) (seed64 1021 42) := by decide +kernel
 theorem Grp21x1_bound (t : ℕ) (hl : 228948616 ≤ t) (hu : t ≤ 230630399) : f t ≤ 42 := slotCap (p := 1021) hl hu (by decide) Grp21x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r21 : Ranked 230630400 52 20 := by
   apply r20.next (by decide) (by decide)
   · intro t ht hu
@@ -1735,400 +1468,300 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x0_bound_scan : slotRun 1021 (fused 230630401 233424135) (seed64 1021 52) := by decide +kernel
 theorem Grp22x0_bound (t : ℕ) (hl : 230630401 ≤ t) (hu : t ≤ 233424135) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x0_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x1_bound_scan : slotRun 1021 (fused 233424136 236187171) (seed64 1021 52) := by decide +kernel
 theorem Grp22x1_bound (t : ℕ) (hl : 233424136 ≤ t) (hu : t ≤ 236187171) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x1_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x2_bound_scan : slotRun 1021 (fused 236187172 238972800) (seed64 1021 52) := by decide +kernel
 theorem Grp22x2_bound (t : ℕ) (hl : 236187172 ≤ t) (hu : t ≤ 238972800) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x2_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x3_bound_scan : slotRun 1021 (fused 238972801 241768695) (seed64 1021 52) := by decide +kernel
 theorem Grp22x3_bound (t : ℕ) (hl : 238972801 ≤ t) (hu : t ≤ 241768695) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x3_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x4_bound_scan : slotRun 1021 (fused 241768696 244557495) (seed64 1021 52) := by decide +kernel
 theorem Grp22x4_bound (t : ℕ) (hl : 241768696 ≤ t) (hu : t ≤ 244557495) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x4_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x5_bound_scan : slotRun 1021 (fused 244557496 247376775) (seed64 1021 52) := by decide +kernel
 theorem Grp22x5_bound (t : ℕ) (hl : 244557496 ≤ t) (hu : t ≤ 247376775) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x5_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x6_bound_scan : slotRun 1021 (fused 247376776 250192131) (seed64 1021 52) := by decide +kernel
 theorem Grp22x6_bound (t : ℕ) (hl : 247376776 ≤ t) (hu : t ≤ 250192131) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x6_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x7_bound_scan : slotRun 1021 (fused 250192132 253007216) (seed64 1021 52) := by decide +kernel
 theorem Grp22x7_bound (t : ℕ) (hl : 250192132 ≤ t) (hu : t ≤ 253007216) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x7_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x8_bound_scan : slotRun 1021 (fused 253007217 255830400) (seed64 1021 52) := by decide +kernel
 theorem Grp22x8_bound (t : ℕ) (hl : 253007217 ≤ t) (hu : t ≤ 255830400) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x8_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x9_bound_scan : slotRun 1021 (fused 255830401 258666831) (seed64 1021 52) := by decide +kernel
 theorem Grp22x9_bound (t : ℕ) (hl : 255830401 ≤ t) (hu : t ≤ 258666831) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x9_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x10_bound_scan : slotRun 1021 (fused 258666832 261511040) (seed64 1021 52) := by decide +kernel
 theorem Grp22x10_bound (t : ℕ) (hl : 258666832 ≤ t) (hu : t ≤ 261511040) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x10_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x11_bound_scan : slotRun 1021 (fused 261511041 264342375) (seed64 1021 52) := by decide +kernel
 theorem Grp22x11_bound (t : ℕ) (hl : 261511041 ≤ t) (hu : t ≤ 264342375) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x11_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x12_bound_scan : slotRun 1021 (fused 264342376 267213375) (seed64 1021 52) := by decide +kernel
 theorem Grp22x12_bound (t : ℕ) (hl : 264342376 ≤ t) (hu : t ≤ 267213375) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x12_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x13_bound_scan : slotRun 1021 (fused 267213376 270084375) (seed64 1021 52) := by decide +kernel
 theorem Grp22x13_bound (t : ℕ) (hl : 267213376 ≤ t) (hu : t ≤ 270084375) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x13_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x14_bound_scan : slotRun 1021 (fused 270084376 272920851) (seed64 1021 52) := by decide +kernel
 theorem Grp22x14_bound (t : ℕ) (hl : 270084376 ≤ t) (hu : t ≤ 272920851) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x14_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x15_bound_scan : slotRun 1021 (fused 272920852 275832063) (seed64 1021 52) := by decide +kernel
 theorem Grp22x15_bound (t : ℕ) (hl : 272920852 ≤ t) (hu : t ≤ 275832063) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x15_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x16_bound_scan : slotRun 1021 (fused 275832064 278706560) (seed64 1021 52) := by decide +kernel
 theorem Grp22x16_bound (t : ℕ) (hl : 275832064 ≤ t) (hu : t ≤ 278706560) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x16_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x17_bound_scan : slotRun 1021 (fused 278706561 281593584) (seed64 1021 52) := by decide +kernel
 theorem Grp22x17_bound (t : ℕ) (hl : 278706561 ≤ t) (hu : t ≤ 281593584) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x17_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x18_bound_scan : slotRun 1021 (fused 281593585 284487255) (seed64 1021 52) := by decide +kernel
 theorem Grp22x18_bound (t : ℕ) (hl : 281593585 ≤ t) (hu : t ≤ 284487255) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x18_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x19_bound_scan : slotRun 1021 (fused 284487256 287393015) (seed64 1021 52) := by decide +kernel
 theorem Grp22x19_bound (t : ℕ) (hl : 284487256 ≤ t) (hu : t ≤ 287393015) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x19_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x20_bound_scan : slotRun 1021 (fused 287393016 290304000) (seed64 1021 52) := by decide +kernel
 theorem Grp22x20_bound (t : ℕ) (hl : 287393016 ≤ t) (hu : t ≤ 290304000) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x20_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x21_bound_scan : slotRun 1021 (fused 290304001 293216000) (seed64 1021 52) := by decide +kernel
 theorem Grp22x21_bound (t : ℕ) (hl : 290304001 ≤ t) (hu : t ≤ 293216000) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x21_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x22_bound_scan : slotRun 1021 (fused 293216001 296150400) (seed64 1021 52) := by decide +kernel
 theorem Grp22x22_bound (t : ℕ) (hl : 293216001 ≤ t) (hu : t ≤ 296150400) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x22_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x23_bound_scan : slotRun 1021 (fused 296150401 299067923) (seed64 1021 52) := by decide +kernel
 theorem Grp22x23_bound (t : ℕ) (hl : 296150401 ≤ t) (hu : t ≤ 299067923) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x23_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x24_bound_scan : slotRun 1021 (fused 299067924 302022000) (seed64 1021 52) := by decide +kernel
 theorem Grp22x24_bound (t : ℕ) (hl : 299067924 ≤ t) (hu : t ≤ 302022000) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x24_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x25_bound_scan : slotRun 1021 (fused 302022001 304962048) (seed64 1021 52) := by decide +kernel
 theorem Grp22x25_bound (t : ℕ) (hl : 302022001 ≤ t) (hu : t ≤ 304962048) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x25_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x26_bound_scan : slotRun 1021 (fused 304962049 307922615) (seed64 1021 52) := by decide +kernel
 theorem Grp22x26_bound (t : ℕ) (hl : 304962049 ≤ t) (hu : t ≤ 307922615) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x26_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x27_bound_scan : slotRun 1021 (fused 307922616 310861719) (seed64 1021 52) := by decide +kernel
 theorem Grp22x27_bound (t : ℕ) (hl : 307922616 ≤ t) (hu : t ≤ 310861719) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x27_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x28_bound_scan : slotRun 1021 (fused 310861720 313815495) (seed64 1021 52) := by decide +kernel
 theorem Grp22x28_bound (t : ℕ) (hl : 310861720 ≤ t) (hu : t ≤ 313815495) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x28_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x29_bound_scan : slotRun 1021 (fused 313815496 316797975) (seed64 1021 52) := by decide +kernel
 theorem Grp22x29_bound (t : ℕ) (hl : 313815496 ≤ t) (hu : t ≤ 316797975) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x29_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x30_bound_scan : slotRun 1021 (fused 316797976 319765248) (seed64 1021 52) := by decide +kernel
 theorem Grp22x30_bound (t : ℕ) (hl : 316797976 ≤ t) (hu : t ≤ 319765248) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x30_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x31_bound_scan : slotRun 1021 (fused 319765249 322754775) (seed64 1021 52) := by decide +kernel
 theorem Grp22x31_bound (t : ℕ) (hl : 319765249 ≤ t) (hu : t ≤ 322754775) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x31_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x32_bound_scan : slotRun 1021 (fused 322754776 325721088) (seed64 1021 52) := by decide +kernel
 theorem Grp22x32_bound (t : ℕ) (hl : 322754776 ≤ t) (hu : t ≤ 325721088) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x32_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x33_bound_scan : slotRun 1021 (fused 325721089 328734720) (seed64 1021 52) := by decide +kernel
 theorem Grp22x33_bound (t : ℕ) (hl : 325721089 ≤ t) (hu : t ≤ 328734720) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x33_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x34_bound_scan : slotRun 1021 (fused 328734721 331739715) (seed64 1021 52) := by decide +kernel
 theorem Grp22x34_bound (t : ℕ) (hl : 328734721 ≤ t) (hu : t ≤ 331739715) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x34_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x35_bound_scan : slotRun 1021 (fused 331739716 334740480) (seed64 1021 52) := by decide +kernel
 theorem Grp22x35_bound (t : ℕ) (hl : 331739716 ≤ t) (hu : t ≤ 334740480) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x35_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x36_bound_scan : slotRun 1021 (fused 334740481 337756160) (seed64 1021 52) := by decide +kernel
 theorem Grp22x36_bound (t : ℕ) (hl : 334740481 ≤ t) (hu : t ≤ 337756160) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x36_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x37_bound_scan : slotRun 1021 (fused 337756161 340750575) (seed64 1021 52) := by decide +kernel
 theorem Grp22x37_bound (t : ℕ) (hl : 337756161 ≤ t) (hu : t ≤ 340750575) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x37_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x38_bound_scan : slotRun 1021 (fused 340750576 343779840) (seed64 1021 52) := by decide +kernel
 theorem Grp22x38_bound (t : ℕ) (hl : 340750576 ≤ t) (hu : t ≤ 343779840) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x38_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x39_bound_scan : slotRun 1021 (fused 343779841 346803200) (seed64 1021 52) := by decide +kernel
 theorem Grp22x39_bound (t : ℕ) (hl : 343779841 ≤ t) (hu : t ≤ 346803200) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x39_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x40_bound_scan : slotRun 1021 (fused 346803201 349848576) (seed64 1021 52) := by decide +kernel
 theorem Grp22x40_bound (t : ℕ) (hl : 346803201 ≤ t) (hu : t ≤ 349848576) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x40_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x41_bound_scan : slotRun 1021 (fused 349848577 352894080) (seed64 1021 52) := by decide +kernel
 theorem Grp22x41_bound (t : ℕ) (hl : 349848577 ≤ t) (hu : t ≤ 352894080) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x41_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x42_bound_scan : slotRun 1021 (fused 352894081 355942656) (seed64 1021 52) := by decide +kernel
 theorem Grp22x42_bound (t : ℕ) (hl : 352894081 ≤ t) (hu : t ≤ 355942656) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x42_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x43_bound_scan : slotRun 1021 (fused 355942657 359024640) (seed64 1021 52) := by decide +kernel
 theorem Grp22x43_bound (t : ℕ) (hl : 355942657 ≤ t) (hu : t ≤ 359024640) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x43_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x44_bound_scan : slotRun 1021 (fused 359024641 362042835) (seed64 1021 52) := by decide +kernel
 theorem Grp22x44_bound (t : ℕ) (hl : 359024641 ≤ t) (hu : t ≤ 362042835) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x44_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x45_bound_scan : slotRun 1021 (fused 362042836 365133159) (seed64 1021 52) := by decide +kernel
 theorem Grp22x45_bound (t : ℕ) (hl : 362042836 ≤ t) (hu : t ≤ 365133159) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x45_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x46_bound_scan : slotRun 1021 (fused 365133160 368179119) (seed64 1021 52) := by decide +kernel
 theorem Grp22x46_bound (t : ℕ) (hl : 365133160 ≤ t) (hu : t ≤ 368179119) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x46_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 def Grp22x47_bound_scan : slotRun 1021 (fused 368179120 371259999) (seed64 1021 52) := by decide +kernel
 theorem Grp22x47_bound (t : ℕ) (hl : 368179120 ≤ t) (hu : t ≤ 371259999) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x47_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem Grp22x48_bound_scan : slotRun 1021 (fused 371260000 372556799) (seed64 1021 52) := by decide +kernel
 theorem Grp22x48_bound (t : ℕ) (hl : 371260000 ≤ t) (hu : t ≤ 372556799) : f t ≤ 52 := slotCap (p := 1021) hl hu (by decide) Grp22x48_bound_scan
 end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem r22 : Ranked 372556800 55 21 := by
   apply r21.next (by decide) (by decide)
   · intro t ht hu
@@ -2234,9 +1867,10 @@ end OMA.S_oeis_a331012
 
 namespace OMA.S_oeis_a331012
 open scoped Classical
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 90000000 in
 theorem completeRoot : (a 20 = 226195200 ∧ f 226195200 = 42) ∧ (a 21 = 230630400 ∧ f 230630400 = 52) ∧ (a 22 = 372556800 ∧ f 372556800 = 55) := ⟨⟨r20.term,count20⟩,⟨r21.term,count21⟩,r22.term,count22⟩
 end OMA.S_oeis_a331012
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a331012.main := OMA.S_oeis_a331012.completeRoot
+
+end
+end

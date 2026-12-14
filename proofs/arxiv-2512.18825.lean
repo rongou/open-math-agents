@@ -13,28 +13,6 @@ namespace Arxiv251218825Proof
 
 open Filter Topology Polynomial
 
-/-! ### Helper: Bezout coprimality from `gcd.natDegree = 0` over a field -/
-
-lemma isCoprime_of_gcd_natDegree_zero {K : Type*} [Field K] [DecidableEq K] {a b : K[X]} (ha : a ≠ 0)
-    (hd : (EuclideanDomain.gcd a b).natDegree = 0) : IsCoprime a b := by
-  set g : K[X] := EuclideanDomain.gcd a b
-  have hg_ne : g ≠ 0 := by
-    intro h
-    have hdvd : (0 : K[X]) ∣ a := by simpa [g, h] using EuclideanDomain.gcd_dvd_left a b
-    exact ha (zero_dvd_iff.mp hdvd)
-  have hc_ne : g.coeff 0 ≠ 0 := fun h0 => hg_ne (by rw [eq_C_of_natDegree_eq_zero hd, h0, C_0])
-  refine ⟨C (g.coeff 0)⁻¹ * EuclideanDomain.gcdA a b,
-    C (g.coeff 0)⁻¹ * EuclideanDomain.gcdB a b, ?_⟩
-  have hbez := EuclideanDomain.gcd_eq_gcd_ab a b
-  have hg_eq : g = C (g.coeff 0) := eq_C_of_natDegree_eq_zero hd
-  calc C (g.coeff 0)⁻¹ * EuclideanDomain.gcdA a b * a +
-        C (g.coeff 0)⁻¹ * EuclideanDomain.gcdB a b * b
-      = C (g.coeff 0)⁻¹ * (a * EuclideanDomain.gcdA a b + b * EuclideanDomain.gcdB a b) := by ring
-    _ = C (g.coeff 0)⁻¹ * g := by rw [← hbez]
-    _ = C (g.coeff 0)⁻¹ * C (g.coeff 0) := by rw [← hg_eq]
-    _ = C ((g.coeff 0)⁻¹ * g.coeff 0) := by rw [← C_mul]
-    _ = 1 := by rw [inv_mul_cancel₀ hc_ne, C_1]
-
 /-! ### Section 1: Gleason polynomials `cPoly`, iterated polynomials `PInt` and `PF` -/
 
 noncomputable def cPoly : ℕ → ℤ[X]
@@ -81,125 +59,20 @@ lemma cPoly_coeff_zero_one (n : ℕ) :
     · rw [cPoly, coeff_add, hsq0, coeff_X_zero, add_zero]
     · rw [cPoly, coeff_add, hsq1, coeff_X_one, zero_add]
 
-lemma cPoly_deriv_mod_two (n : ℕ) :
-    (Polynomial.derivative (cPoly (n + 1))).map (Int.castRingHom (ZMod 2)) = 1 := by
-  rw [cPoly, derivative_add, derivative_pow, derivative_X]
-  simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_one]
-  have h2 : (2 : (ZMod 2)[X]) = 0 := by
-    ext k
-    simp only [coeff_zero]
-    rw [show (2 : (ZMod 2)[X]) = C (2 : ZMod 2) from rfl]
-    by_cases hk : k = 0
-    · subst hk; rw [coeff_C_zero]; decide
-    · exact coeff_C_of_ne_zero hk
-  simp [h2]
-
-lemma cPoly_separable_rat (n : ℕ) :
-    ((cPoly (n + 1)).map (Int.castRingHom ℚ)).Separable := by
-  have : NoZeroDivisors (ZMod 2) := ⟨by decide⟩
-  set f : ℤ[X] := cPoly (n + 1)
-  set fQ : ℚ[X] := f.map (Int.castRingHom ℚ)
-  set dfQ : ℚ[X] := Polynomial.derivative fQ
-  have hdfQ : dfQ = (Polynomial.derivative f).map (Int.castRingHom ℚ) := by
-    simp [dfQ, fQ, derivative_map]
-  have hf_monic : f.Monic := cPoly_monic n
-  have hfQ_monic : fQ.Monic := hf_monic.map (Int.castRingHom ℚ)
-  have hfQ_ne : fQ ≠ 0 := hfQ_monic.ne_zero
-  rw [Polynomial.Separable]
-  apply isCoprime_of_gcd_natDegree_zero hfQ_ne
-  set g : ℚ[X] := EuclideanDomain.gcd fQ dfQ
-  have hg_ne : g ≠ 0 := fun h =>
-    hfQ_ne (zero_dvd_iff.mp (h ▸ EuclideanDomain.gcd_dvd_left fQ dfQ))
-  by_contra hpos
-  have hdeg_pos : 0 < g.natDegree := Nat.pos_of_ne_zero hpos
-  let d : ℕ := ∏ i ∈ g.support, (g.coeff i).den
-  have hd_pos : 0 < d := Finset.prod_pos fun i _ => (g.coeff i).pos
-  have hd_ne : (d : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd_pos.ne'
-  let gZ : ℤ[X] := ∑ i ∈ g.support, monomial i ((g.coeff i).num * ((d / (g.coeff i).den : ℕ) : ℤ))
-  have hgZ_map : gZ.map (Int.castRingHom ℚ) = C (d : ℚ) * g := by
-    ext k
-    simp only [gZ, Polynomial.map_sum, Polynomial.map_monomial, coeff_C_mul, finsetSum_coeff,
-      coeff_monomial]
-    by_cases hk : k ∈ g.support
-    · rw [Finset.sum_eq_single k]
-      · simp only [↓reduceIte, Int.coe_castRingHom, Int.cast_mul, Int.cast_natCast]
-        have hdvd : (g.coeff k).den ∣ d := Finset.dvd_prod_of_mem _ hk
-        have hmul : ((d / (g.coeff k).den : ℕ) : ℚ) * ((g.coeff k).den : ℚ) = (d : ℚ) := by
-          exact_mod_cast Nat.div_mul_cancel hdvd
-        have hdn : ((g.coeff k).den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (g.coeff k).den_nz
-        have hq : ((g.coeff k).num : ℚ) = g.coeff k * ((g.coeff k).den : ℚ) :=
-          ((eq_div_iff hdn).mp (Rat.num_div_den (g.coeff k)).symm).symm
-        rw [hq, mul_assoc, mul_comm ((g.coeff k).den : ℚ), hmul, mul_comm]
-      · intro b _ hbk; simp [hbk]
-      · intro h; exact absurd hk h
-    · rw [Finset.sum_eq_zero]
-      · have : g.coeff k = 0 := by simpa [mem_support_iff] using hk
-        simp [this]
-      · intro b hb; simp [show b ≠ k from fun h => hk (h ▸ hb)]
-  have hgZ_ne : gZ ≠ 0 := by
-    intro h0
-    have h1 : C (d : ℚ) * g = 0 := by rw [← hgZ_map, h0, Polynomial.map_zero]
-    exact (mul_ne_zero (C_ne_zero.mpr hd_ne) hg_ne) h1
-  let h : ℤ[X] := gZ.primPart
-  have hh_prim : h.IsPrimitive := gZ.isPrimitive_primPart
-  have hh_eq : C gZ.content * h = gZ := gZ.eq_C_content_mul_primPart.symm
-  have hcont_ne : (gZ.content : ℚ) ≠ 0 := by
-    have : gZ.content ≠ 0 := Polynomial.content_eq_zero_iff.not.mpr hgZ_ne
-    exact Int.cast_ne_zero.mpr this
-  have hh_map : C (gZ.content : ℚ) * h.map (Int.castRingHom ℚ) = C (d : ℚ) * g := by
-    calc C (gZ.content : ℚ) * h.map (Int.castRingHom ℚ)
-        = (C gZ.content * h).map (Int.castRingHom ℚ) := by simp
-      _ = gZ.map (Int.castRingHom ℚ) := by rw [hh_eq]
-      _ = C (d : ℚ) * g := hgZ_map
-  have hh_deg : h.natDegree = g.natDegree := by
-    have h1 : (h.map (Int.castRingHom ℚ)).natDegree = h.natDegree :=
-      natDegree_map_eq_of_injective (algebraMap ℤ ℚ).injective_int h
-    have h2 : (C (gZ.content : ℚ) * h.map (Int.castRingHom ℚ)).natDegree =
-        (h.map (Int.castRingHom ℚ)).natDegree := natDegree_C_mul hcont_ne
-    have h3 : (C (d : ℚ) * g).natDegree = g.natDegree := natDegree_C_mul hd_ne
-    rw [← h1, ← h2, hh_map, h3]
-  have hh_dvd_g : h.map (Int.castRingHom ℚ) ∣ g := by
-    refine ⟨C ((gZ.content : ℚ) / (d : ℚ)), ?_⟩
-    apply mul_left_cancel₀ (C_ne_zero.mpr hd_ne)
-    calc C (d : ℚ) * g = C (gZ.content : ℚ) * h.map (Int.castRingHom ℚ) := hh_map.symm
-      _ = C (d : ℚ) * (h.map (Int.castRingHom ℚ) * C ((gZ.content : ℚ) / (d : ℚ))) := by
-        rw [← mul_assoc, mul_comm (C (d : ℚ)), mul_assoc, ← C_mul,
-          mul_div_cancel₀ _ hd_ne, mul_comm]
-  have hh_dvd_fQ : h.map (Int.castRingHom ℚ) ∣ fQ :=
-    dvd_trans hh_dvd_g (EuclideanDomain.gcd_dvd_left fQ dfQ)
-  have hh_dvd_dfQ : h.map (Int.castRingHom ℚ) ∣ dfQ :=
-    dvd_trans hh_dvd_g (EuclideanDomain.gcd_dvd_right fQ dfQ)
-  have hh_dvd_f : h ∣ f :=
-    (Polynomial.IsPrimitive.dvd_iff_fraction_map_dvd_fraction_map ℚ hh_prim).mpr hh_dvd_fQ
-  have hh_dvd_df : h ∣ Polynomial.derivative f :=
-    (Polynomial.IsPrimitive.dvd_iff_fraction_map_dvd_fraction_map ℚ hh_prim).mpr (hdfQ ▸ hh_dvd_dfQ)
-  rcases hh_dvd_f with ⟨q, hq⟩
-  have hlc : h.leadingCoeff * q.leadingCoeff = 1 := by
-    rw [← leadingCoeff_mul, ← hq, hf_monic.leadingCoeff]
-  have hlc_mod2 : Int.castRingHom (ZMod 2) h.leadingCoeff ≠ 0 := by
-    intro h0
-    have h1 := congrArg (Int.castRingHom (ZMod 2)) hlc
-    rw [map_mul, map_one, h0, zero_mul] at h1
-    exact zero_ne_one h1
-  have hmap2_deg_ge : h.natDegree ≤ (h.map (Int.castRingHom (ZMod 2))).natDegree := by
-    apply Polynomial.le_natDegree_of_ne_zero
-    rw [coeff_map]
-    exact hlc_mod2
-  have hmap2_dvd_one : h.map (Int.castRingHom (ZMod 2)) ∣ 1 := by
-    rw [← cPoly_deriv_mod_two n]
-    exact Polynomial.map_dvd (Int.castRingHom (ZMod 2)) hh_dvd_df
-  have hmap2_deg0 : (h.map (Int.castRingHom (ZMod 2))).natDegree = 0 :=
-    natDegree_eq_zero_of_isUnit (isUnit_of_dvd_one hmap2_dvd_one)
-  omega
-
 lemma cPoly_separable_C (n : ℕ) :
     ((cPoly (n + 1)).map (Int.castRingHom ℂ)).Separable := by
-  have hq : ((cPoly (n + 1)).map (Int.castRingHom ℚ)).Separable := cPoly_separable_rat n
-  have hmap : ((cPoly (n + 1)).map (Int.castRingHom ℚ)).map (Rat.castHom ℂ) =
-      (cPoly (n + 1)).map (Int.castRingHom ℂ) := by
-    rw [Polynomial.map_map]; congr 1
-  rw [← hmap]
-  exact hq.map
+  refine (isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℂ ℂ _ _).2 fun a =>
+    or_iff_not_imp_left.2 fun h h' => ?_
+  rw [derivative_map, ← algebraMap_int_eq, aeval_map_algebraMap, not_not] at *
+  have hx : IsIntegral ℤ (aeval a (cPoly n * derivative (cPoly n))) :=
+    adjoin_le_integralClosure ⟨_, cPoly_monic n, h⟩ (aeval_mem_adjoin_singleton ℤ a)
+  simp [cPoly, derivative_pow, map_ofNat] at h'
+  rw [show aeval a (cPoly n * derivative (cPoly n)) = algebraMap ℚ ℂ (-1 / 2) by
+    simp; linear_combination h' / 2,
+    isIntegral_algebraMap_iff (algebraMap ℚ ℂ).injective, IsIntegrallyClosed.isIntegral_iff] at hx
+  obtain ⟨y, hy⟩ := hx
+  have : ((2 * y + 1 : ℤ) : ℚ) = 0 := by push_cast; simp at hy; linarith
+  norm_cast at this; omega
 
 lemma exists_good_tau (n : ℕ) :
     ∃ τ : ℂ, ((cPoly (n + 1)).map (Int.castRingHom ℂ)).IsRoot τ ∧
@@ -875,17 +748,9 @@ lemma L_mono_step (n : ℕ) : L n ≤ L (n + 1) := by
   rw [IntermediateField.adjoin_le_iff]
   intro α hα
   have hα_root : aeval α (PF n) = 0 := (Polynomial.mem_rootSet.mp hα).2
-  have hquad_deg : (X ^ 2 + C (algebraMap F Ω tF - α) : Ω[X]).natDegree = 2 := by
-    have h1 : (X ^ 2 : Ω[X]).natDegree = 2 := natDegree_X_pow 2
-    have h2 : (C (algebraMap F Ω tF - α) : Ω[X]).natDegree = 0 := natDegree_C _
-    rw [natDegree_add_eq_left_of_natDegree_lt (by omega), h1]
-  have hquad_pos : 0 < (X ^ 2 + C (algebraMap F Ω tF - α) : Ω[X]).degree := by
-    rw [degree_eq_natDegree (by intro h0; rw [h0, natDegree_zero] at hquad_deg; omega), hquad_deg]
-    exact_mod_cast (by omega : 0 < 2)
-  obtain ⟨β, hβ⟩ := IsAlgClosed.exists_root _ (ne_of_gt hquad_pos)
-  have hβ_eq : β ^ 2 + algebraMap F Ω tF = α := by
-    have : β ^ 2 + (algebraMap F Ω tF - α) = 0 := by simpa [IsRoot] using hβ
-    linear_combination this
+  obtain ⟨β, hβ_eq⟩ : ∃ β, β ^ 2 + algebraMap F Ω tF = α := by
+    obtain ⟨β, hβ⟩ := IsAlgClosed.exists_pow_nat_eq (α - algebraMap F Ω tF) two_pos
+    exact ⟨β, by rw [hβ]; ring⟩
   have hβ_mem : β ∈ (PF (n + 1)).rootSet Ω := by
     rw [Polynomial.mem_rootSet]
     refine ⟨(PF_monic (n + 1)).ne_zero, ?_⟩
@@ -900,32 +765,9 @@ lemma L_mono_step (n : ℕ) : L n ≤ L (n + 1) := by
 
 lemma L_mono : Monotone L := monotone_nat_of_le_succ L_mono_step
 
-lemma rootSet_PF_finite (n : ℕ) : ((PF n).rootSet Ω).Finite := by
-  classical
-  have hset : ((PF n).rootSet Ω) = (((PF n).map (algebraMap F Ω)).roots.toFinset : Set Ω) := by
-    ext x
-    rw [Polynomial.mem_rootSet, Finset.mem_coe, Multiset.mem_toFinset,
-      Polynomial.mem_roots ((PF_monic n).map _).ne_zero, Polynomial.IsRoot,
-      Polynomial.eval_map_algebraMap]
-    exact ⟨fun h => h.2, fun h => ⟨(PF_monic n).ne_zero, h⟩⟩
-  rw [hset]
-  exact Finset.finite_toSet _
-
 lemma rootSet_PF_card (n : ℕ) : Nat.card ((PF n).rootSet Ω) = 2 ^ n := by
-  classical
-  have hset : ((PF n).rootSet Ω) = (((PF n).map (algebraMap F Ω)).roots.toFinset : Set Ω) := by
-    ext x
-    rw [Polynomial.mem_rootSet, Finset.mem_coe, Multiset.mem_toFinset,
-      Polynomial.mem_roots ((PF_monic n).map _).ne_zero, Polynomial.IsRoot,
-      Polynomial.eval_map_algebraMap]
-    exact ⟨fun h => h.2, fun h => ⟨(PF_monic n).ne_zero, h⟩⟩
-  have hnodup : ((PF n).map (algebraMap F Ω)).roots.Nodup :=
-    Polynomial.nodup_roots ((PF_separable n).map)
-  have hcard : ((PF n).map (algebraMap F Ω)).roots.card = 2 ^ n := by
-    rw [← Polynomial.Splits.natDegree_eq_card_roots (PF_splits_Ω n),
-      (PF_monic n).natDegree_map _, PF_natDegree n]
-  rw [hset, Nat.card_coe_set_eq, Set.ncard_coe_finset,
-    Multiset.toFinset_card_of_nodup hnodup, hcard]
+  rw [Nat.card_eq_fintype_card, card_rootSet_eq_natDegree (PF_separable n) (PF_splits_Ω n),
+    PF_natDegree]
 
 lemma adjoin_sqroot_step (M : IntermediateField F Ω) [FiniteDimensional F M] (x : Ω)
     (hx2 : x ^ 2 ∈ M) (hx : x ∉ M) :
@@ -1185,29 +1027,6 @@ lemma PComplex_deriv_ne_zero_of_good_tau (n : ℕ) (τ : ℂ)
   rw [PComplex_eval_zero] at h1
   exact hgood (n - k) (by omega) (by omega) h1
 
-lemma separable_C_of_deriv_ne_zero (f : ℂ[X]) (hf : f ≠ 0)
-    (h : ∀ a : ℂ, f.eval a = 0 → (Polynomial.derivative f).eval a ≠ 0) : f.Separable := by
-  classical
-  rw [Polynomial.Separable]
-  apply isCoprime_of_gcd_natDegree_zero hf
-  set g : ℂ[X] := EuclideanDomain.gcd f (Polynomial.derivative f)
-  have hg_ne : g ≠ 0 := by
-    intro h0
-    have hdvd : (0 : ℂ[X]) ∣ f := by
-      simpa [g, h0] using EuclideanDomain.gcd_dvd_left f (Polynomial.derivative f)
-    exact hf (zero_dvd_iff.mp hdvd)
-  by_contra hpos
-  have hdeg_pos : 0 < g.degree := by
-    rw [degree_eq_natDegree hg_ne]; exact_mod_cast Nat.pos_of_ne_zero hpos
-  obtain ⟨a, ha⟩ := IsAlgClosed.exists_root g (ne_of_gt hdeg_pos)
-  have hfa : f.eval a = 0 := by
-    rcases EuclideanDomain.gcd_dvd_left f (Polynomial.derivative f) with ⟨q, hq⟩
-    rw [hq, eval_mul, show g.eval a = 0 from ha, zero_mul]
-  have hdfa : (Polynomial.derivative f).eval a = 0 := by
-    rcases EuclideanDomain.gcd_dvd_right f (Polynomial.derivative f) with ⟨q, hq⟩
-    rw [hq, eval_mul, show g.eval a = 0 from ha, zero_mul]
-  exact h a hfa hdfa
-
 /-- Transitivity of `L n ≃ₐ[F] L n` on roots of irreducible `PF n` (`n ≥ 1`). -/
 lemma exists_algEquiv_root_to_root (n : ℕ) (hn : 1 ≤ n) (α β : L n)
     (hα : aeval (α : Ω) (PF n) = 0) (hβ : aeval (β : Ω) (PF n) = 0) :
@@ -1312,8 +1131,8 @@ lemma prod_sub_tF_not_isSquare (n : ℕ) (S : Finset Ω) (hS_ne : S.Nonempty)
     have hg0_deg : (PComplex τ n).natDegree = 2 ^ n := by
       rw [← hg_const, hg_monic.natDegree_map _, (PInt_monic n).natDegree_map _, PInt_natDegree n]
     have hg0_sep : (PComplex τ n).Separable :=
-      separable_C_of_deriv_ne_zero (PComplex τ n) hg0_monic.ne_zero
-        (PComplex_deriv_ne_zero_of_good_tau n τ hτ_good)
+      (isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℂ ℂ _ _).2 fun a => by
+        simpa [or_iff_not_imp_left] using PComplex_deriv_ne_zero_of_good_tau n τ hτ_good a
     have hlifts : ∀ a₀ ∈ (PComplex τ n).roots.toFinset,
         ∃ a : PowerSeries ℂ, PowerSeries.constantCoeff a = a₀ ∧ g.eval a = 0 := by
       intro a₀ ha₀
@@ -1591,19 +1410,10 @@ lemma finrank_L_succ (n : ℕ) :
     Module.finrank F (L (n + 1)) = 2 ^ (2 ^ n) * Module.finrank F (L n) := by
   classical
   have hcard : Nat.card ((PF n).rootSet Ω) = 2 ^ n := rootSet_PF_card n
-  have : Finite ((PF n).rootSet Ω) := (rootSet_PF_finite n).to_subtype
   let e : Fin (2 ^ n) ≃ (PF n).rootSet Ω := (Finite.equivFinOfCardEq hcard).symm
   have hex_r : ∀ i : Fin (2 ^ n), ∃ w : Ω, w ^ 2 = (e i : Ω) - algebraMap F Ω tF := by
     intro i
-    have hdeg : (X ^ 2 - C ((e i : Ω) - algebraMap F Ω tF) : Ω[X]).natDegree = 2 := by
-      have h1 : (X ^ 2 : Ω[X]).natDegree = 2 := natDegree_X_pow 2
-      have h2 : (C ((e i : Ω) - algebraMap F Ω tF) : Ω[X]).natDegree = 0 := natDegree_C _
-      rw [sub_eq_add_neg, natDegree_add_eq_left_of_natDegree_lt (by rw [natDegree_neg]; omega), h1]
-    have hpos : 0 < (X ^ 2 - C ((e i : Ω) - algebraMap F Ω tF) : Ω[X]).degree := by
-      rw [degree_eq_natDegree (by intro h0; rw [h0, natDegree_zero] at hdeg; omega), hdeg]
-      exact_mod_cast (by omega : 0 < 2)
-    obtain ⟨w, hw⟩ := IsAlgClosed.exists_root _ (ne_of_gt hpos)
-    exact ⟨w, sub_eq_zero.mp (by simpa [IsRoot] using hw)⟩
+    exact IsAlgClosed.exists_pow_nat_eq _ two_pos
   let r : Fin (2 ^ n) → Ω := fun i => (hex_r i).choose
   have hr2 : ∀ i, r i ^ 2 = (e i : Ω) - algebraMap F Ω tF := fun i => (hex_r i).choose_spec
   have hL_eq : L (n + 1) = IntermediateField.adjoin F ((L n : Set Ω) ∪ Set.range r) := by
@@ -1657,173 +1467,37 @@ lemma finrank_L_succ (n : ℕ) :
 
 /-! ### Section 4: Restriction `res`, Section `sectionHom`, and Subgroup Tower `G` -/
 
-lemma algEquiv_L_maps_L_sub {m n : ℕ} (hmn : n ≤ m) (σ : L m ≃ₐ[F] L m)
-    (x : L m) (hx : (x : Ω) ∈ L n) : (σ x : Ω) ∈ L n := by
-  let T : IntermediateField F Ω :=
-    { carrier := {z ∈ L m | ∀ hz : z ∈ L m, (σ ⟨z, hz⟩ : Ω) ∈ L n}
-      add_mem' := fun {a b} ⟨ha, hfa⟩ ⟨hb, hfb⟩ =>
-        ⟨add_mem ha hb, fun hab => by
-          have heq : (⟨a + b, hab⟩ : L m) = ⟨a, ha⟩ + ⟨b, hb⟩ := rfl
-          rw [heq, map_add]
-          exact add_mem (hfa ha) (hfb hb)⟩
-      zero_mem' := ⟨zero_mem _, fun h => by
-        have heq : (⟨0, h⟩ : L m) = 0 := rfl; rw [heq, map_zero]; exact zero_mem _⟩
-      mul_mem' := fun {a b} ⟨ha, hfa⟩ ⟨hb, hfb⟩ =>
-        ⟨mul_mem ha hb, fun hab => by
-          have heq : (⟨a * b, hab⟩ : L m) = ⟨a, ha⟩ * ⟨b, hb⟩ := rfl
-          rw [heq, map_mul]
-          exact mul_mem (hfa ha) (hfb hb)⟩
-      one_mem' := ⟨one_mem _, fun h => by
-        have heq : (⟨1, h⟩ : L m) = 1 := rfl; rw [heq, map_one]; exact one_mem _⟩
-      inv_mem' := fun a ⟨ha, hfa⟩ =>
-        ⟨inv_mem ha, fun hai => by
-          have heq : (⟨a⁻¹, hai⟩ : L m) = ⟨a, ha⟩⁻¹ := rfl
-          rw [heq, map_inv₀]
-          exact inv_mem (hfa ha)⟩
-      algebraMap_mem' := fun c =>
-        ⟨IntermediateField.algebraMap_mem _ c, fun hc => by
-          have heq : (⟨algebraMap F Ω c, hc⟩ : L m) = algebraMap F (L m) c := rfl
-          rw [heq, AlgEquiv.commutes]; exact IntermediateField.algebraMap_mem _ c⟩ }
-  have hle : L n ≤ T := by
-    unfold L; rw [IntermediateField.adjoin_le_iff]
-    intro α hα
-    have hαm : α ∈ L m := L_mono hmn (IntermediateField.subset_adjoin F _ hα)
-    refine ⟨hαm, fun h => ?_⟩
-    apply IntermediateField.subset_adjoin F _
-    rw [Polynomial.mem_rootSet]
-    refine ⟨(PF_monic n).ne_zero, ?_⟩
-    have h1 : aeval (⟨α, h⟩ : L m) (PF n) = 0 :=
-      (aeval_mem_eq_zero (L m) (PF n) ⟨α, h⟩).mpr (Polynomial.mem_rootSet.mp hα).2
-    have h2 : aeval (σ ⟨α, h⟩) (PF n) = 0 := aeval_algEquiv_eq_zero σ (PF n) h1
-    exact (aeval_mem_eq_zero (L m) (PF n) (σ ⟨α, h⟩)).mp h2
-  exact (hle hx).2 x.2
+noncomputable def resF {K₀ : Type*} [Field K₀] [Algebra F K₀] [Algebra K₀ Ω]
+    [IsScalarTower F K₀ Ω] [Normal K₀ Ω] (B : IntermediateField K₀ Ω) (k : ℕ)
+    (σ : B ≃ₐ[K₀] B) : L k ≃ₐ[F] L k :=
+  ((σ.liftNormal Ω).restrictScalars F).restrictNormal (L k)
 
-/-- Generic restriction homomorphism `(B ≃ₐ[K₂] B) →* (A ≃ₐ[K₁] A)` for intermediate fields
-`A ⊆ B` of `E` preserved by every `K₂`-automorphism of `B`. -/
-noncomputable def restrictAlgEquivHom
-    {K₁ K₂ E : Type*} [Field K₁] [Field K₂] [Field E]
-    [Algebra K₁ E] [Algebra K₂ E] [Algebra K₁ K₂] [IsScalarTower K₁ K₂ E]
-    (A : IntermediateField K₁ E) (B : IntermediateField K₂ E)
-    (hAB : ∀ x : E, x ∈ A → x ∈ B)
-    (hinv : ∀ (σ : B ≃ₐ[K₂] B) (x : E) (hx : x ∈ A), (σ ⟨x, hAB x hx⟩ : E) ∈ A) :
-    (B ≃ₐ[K₂] B) →* (A ≃ₐ[K₁] A) where
-  toFun σ :=
-    { toFun := fun x => ⟨(σ ⟨x.1, hAB x.1 x.2⟩ : E), hinv σ x.1 x.2⟩
-      invFun := fun x => ⟨(σ.symm ⟨x.1, hAB x.1 x.2⟩ : E), hinv σ.symm x.1 x.2⟩
-      left_inv := fun x => Subtype.ext (by
-        have h : (⟨(σ ⟨x.1, hAB x.1 x.2⟩ : E), hAB _ (hinv σ x.1 x.2)⟩ : B) =
-            σ ⟨x.1, hAB x.1 x.2⟩ := Subtype.ext rfl
-        show (σ.symm ⟨(σ ⟨x.1, hAB x.1 x.2⟩ : E), _⟩ : E) = x.1
-        rw [h, AlgEquiv.symm_apply_apply])
-      right_inv := fun x => Subtype.ext (by
-        have h : (⟨(σ.symm ⟨x.1, hAB x.1 x.2⟩ : E), hAB _ (hinv σ.symm x.1 x.2)⟩ : B) =
-            σ.symm ⟨x.1, hAB x.1 x.2⟩ := Subtype.ext rfl
-        show (σ ⟨(σ.symm ⟨x.1, hAB x.1 x.2⟩ : E), _⟩ : E) = x.1
-        rw [h, AlgEquiv.apply_symm_apply])
-      map_mul' := fun x y => Subtype.ext (by
-        have h : (⟨x.1 * y.1, hAB (x.1 * y.1) (mul_mem x.2 y.2)⟩ : B) =
-            ⟨x.1, hAB x.1 x.2⟩ * ⟨y.1, hAB y.1 y.2⟩ := Subtype.ext rfl
-        show (σ ⟨x.1 * y.1, hAB (x.1 * y.1) (mul_mem x.2 y.2)⟩ : E) =
-          (σ ⟨x.1, hAB x.1 x.2⟩ : E) * (σ ⟨y.1, hAB y.1 y.2⟩ : E)
-        rw [h, map_mul]; rfl)
-      map_add' := fun x y => Subtype.ext (by
-        have h : (⟨x.1 + y.1, hAB (x.1 + y.1) (add_mem x.2 y.2)⟩ : B) =
-            ⟨x.1, hAB x.1 x.2⟩ + ⟨y.1, hAB y.1 y.2⟩ := Subtype.ext rfl
-        show (σ ⟨x.1 + y.1, hAB (x.1 + y.1) (add_mem x.2 y.2)⟩ : E) =
-          (σ ⟨x.1, hAB x.1 x.2⟩ : E) + (σ ⟨y.1, hAB y.1 y.2⟩ : E)
-        rw [h, map_add]; rfl)
-      commutes' := fun c => Subtype.ext (by
-        have hc : (algebraMap K₁ A c : E) = algebraMap K₂ E (algebraMap K₁ K₂ c) :=
-          IsScalarTower.algebraMap_apply K₁ K₂ E c
-        have hmem : (⟨(algebraMap K₁ A c : E), hAB _ (algebraMap K₁ A c).2⟩ : B) =
-            algebraMap K₂ B (algebraMap K₁ K₂ c) := Subtype.ext hc
-        show (σ ⟨(algebraMap K₁ A c : E), hAB _ (algebraMap K₁ A c).2⟩ : E) =
-          (algebraMap K₁ A c : E)
-        rw [hmem, σ.commutes]
-        exact hc.symm) }
-  map_one' := AlgEquiv.ext fun x => Subtype.ext (by
-    show (((1 : B ≃ₐ[K₂] B) ⟨x.1, hAB x.1 x.2⟩ : B) : E) = (((1 : A ≃ₐ[K₁] A) x : A) : E)
-    simp only [AlgEquiv.one_apply])
-  map_mul' σ τ := AlgEquiv.ext fun x => Subtype.ext (by
-    have h : (⟨(τ ⟨x.1, hAB x.1 x.2⟩ : E), hAB _ (hinv τ x.1 x.2)⟩ : B) =
-        τ ⟨x.1, hAB x.1 x.2⟩ := Subtype.ext rfl
-    show (((σ * τ) ⟨x.1, hAB x.1 x.2⟩ : B) : E) =
-      (σ ⟨(τ ⟨x.1, hAB x.1 x.2⟩ : E), _⟩ : E)
-    rw [AlgEquiv.mul_apply, h])
+lemma resF_apply {K₀ : Type*} [Field K₀] [Algebra F K₀] [Algebra K₀ Ω]
+    [IsScalarTower F K₀ Ω] [Normal K₀ Ω] {B : IntermediateField K₀ Ω} {k : ℕ}
+    (hB : ∀ x ∈ L k, x ∈ B) (σ : B ≃ₐ[K₀] B) (x : L k) :
+    (resF B k σ x : Ω) = σ ⟨x, hB _ x.2⟩ := by
+  rw [resF, AlgEquiv.restrictNormal_apply]; exact σ.liftNormal_commutes Ω ⟨x, _⟩
 
-lemma restrictAlgEquivHom_apply
-    {K₁ K₂ E : Type*} [Field K₁] [Field K₂] [Field E]
-    [Algebra K₁ E] [Algebra K₂ E] [Algebra K₁ K₂] [IsScalarTower K₁ K₂ E]
-    (A : IntermediateField K₁ E) (B : IntermediateField K₂ E)
-    (hAB : ∀ x : E, x ∈ A → x ∈ B)
-    (hinv : ∀ (σ : B ≃ₐ[K₂] B) (x : E) (hx : x ∈ A), (σ ⟨x, hAB x hx⟩ : E) ∈ A)
-    (σ : B ≃ₐ[K₂] B) (x : A) :
-    ((restrictAlgEquivHom A B hAB hinv σ x : A) : E) = (σ ⟨x.1, hAB x.1 x.2⟩ : E) := rfl
+noncomputable def resG {K₀ : Type*} [Field K₀] [Algebra F K₀] [Algebra K₀ Ω]
+    [IsScalarTower F K₀ Ω] [Normal K₀ Ω] {B : IntermediateField K₀ Ω} {k : ℕ}
+    (hB : ∀ x ∈ L k, x ∈ B) : (B ≃ₐ[K₀] B) →* (L k ≃ₐ[F] L k) :=
+  MonoidHom.mk' (resF B k) fun σ τ => by
+    ext x
+    simp only [AlgEquiv.mul_apply, resF_apply hB]
 
 /-- Restriction homomorphism `Gal(L (n + 1) / F) →* Gal(L n / F)`. -/
 noncomputable def res (n : ℕ) : (L (n + 1) ≃ₐ[F] L (n + 1)) →* (L n ≃ₐ[F] L n) :=
-  restrictAlgEquivHom (L n) (L (n + 1)) (fun _ hx => L_mono_step n hx)
-    (fun σ x hx => algEquiv_L_maps_L_sub (Nat.le_succ n) σ ⟨x, L_mono_step n hx⟩ hx)
+  resG fun _ hx => L_mono_step n hx
 
 lemma res_apply (n : ℕ) (σ : L (n + 1) ≃ₐ[F] L (n + 1)) (x : L n) :
     ((res n σ x : L n) : Ω) = (σ ⟨x.1, L_mono_step n x.2⟩ : Ω) :=
-  restrictAlgEquivHom_apply _ _ _ _ σ x
+  resF_apply _ σ x
 
-lemma res_surjective (n : ℕ) : Function.Surjective (res n) := by
-  intro σ
-  let τ : Ω ≃ₐ[F] Ω := σ.liftNormal Ω
-  have hτ_L : ∀ (k : ℕ) (x : Ω), x ∈ L k → τ x ∈ L k := by
-    intro k
-    let T : IntermediateField F Ω :=
-      { carrier := {z | τ z ∈ L k}
-        add_mem' := fun ha hb => by show τ (_ + _) ∈ L k; rw [map_add]; exact add_mem ha hb
-        zero_mem' := by show τ 0 ∈ L k; rw [map_zero]; exact zero_mem _
-        mul_mem' := fun ha hb => by show τ (_ * _) ∈ L k; rw [map_mul]; exact mul_mem ha hb
-        one_mem' := by show τ 1 ∈ L k; rw [map_one]; exact one_mem _
-        inv_mem' := fun a ha => by show τ a⁻¹ ∈ L k; rw [map_inv₀]; exact inv_mem ha
-        algebraMap_mem' := fun c => by
-          show τ (algebraMap F Ω c) ∈ L k; rw [AlgEquiv.commutes]
-          exact IntermediateField.algebraMap_mem _ c }
-    have hle : L k ≤ T := by
-      unfold L; rw [IntermediateField.adjoin_le_iff]
-      intro α hα
-      change τ α ∈ L k
-      apply IntermediateField.subset_adjoin F _
-      rw [Polynomial.mem_rootSet]
-      exact ⟨(PF_monic k).ne_zero, aeval_algEquiv_eq_zero τ (PF k) (Polynomial.mem_rootSet.mp hα).2⟩
-    exact fun x hx => hle hx
-  have hτsymm_L : ∀ (k : ℕ) (x : Ω), x ∈ L k → τ.symm x ∈ L k := by
-    intro k
-    let T : IntermediateField F Ω :=
-      { carrier := {z | τ.symm z ∈ L k}
-        add_mem' := fun ha hb => by show τ.symm (_ + _) ∈ L k; rw [map_add]; exact add_mem ha hb
-        zero_mem' := by show τ.symm 0 ∈ L k; rw [map_zero]; exact zero_mem _
-        mul_mem' := fun ha hb => by show τ.symm (_ * _) ∈ L k; rw [map_mul]; exact mul_mem ha hb
-        one_mem' := by show τ.symm 1 ∈ L k; rw [map_one]; exact one_mem _
-        inv_mem' := fun a ha => by show τ.symm a⁻¹ ∈ L k; rw [map_inv₀]; exact inv_mem ha
-        algebraMap_mem' := fun c => by
-          show τ.symm (algebraMap F Ω c) ∈ L k; rw [AlgEquiv.commutes]
-          exact IntermediateField.algebraMap_mem _ c }
-    have hle : L k ≤ T := by
-      unfold L; rw [IntermediateField.adjoin_le_iff]
-      intro α hα
-      change τ.symm α ∈ L k
-      apply IntermediateField.subset_adjoin F _
-      rw [Polynomial.mem_rootSet]
-      exact ⟨(PF_monic k).ne_zero, aeval_algEquiv_eq_zero τ.symm (PF k) (Polynomial.mem_rootSet.mp hα).2⟩
-    exact fun x hx => hle hx
-  let σ' : L (n + 1) ≃ₐ[F] L (n + 1) :=
-    { toFun := fun x => ⟨τ x.1, hτ_L (n + 1) x.1 x.2⟩
-      invFun := fun x => ⟨τ.symm x.1, hτsymm_L (n + 1) x.1 x.2⟩
-      left_inv := fun x => Subtype.ext (τ.symm_apply_apply x.1)
-      right_inv := fun x => Subtype.ext (τ.apply_symm_apply x.1)
-      map_mul' := fun x y => Subtype.ext (map_mul τ x.1 y.1)
-      map_add' := fun x y => Subtype.ext (map_add τ x.1 y.1)
-      commutes' := fun c => Subtype.ext (τ.commutes c) }
-  refine ⟨σ', ?_⟩
-  ext x
-  rw [res_apply]
-  exact σ.liftNormal_commutes Ω x
+lemma res_surjective (n : ℕ) : Function.Surjective (res n) := fun σ =>
+  ⟨(σ.liftNormal Ω).restrictNormal (L (n + 1)), by
+    ext x
+    rw [res_apply, AlgEquiv.restrictNormal_apply]
+    exact σ.liftNormal_commutes Ω x⟩
 
 lemma card_ker_res (n : ℕ) : Nat.card (res n).ker = 2 ^ (2 ^ n) := by
   have hq := QuotientGroup.quotientKerEquivOfSurjective (res n) (res_surjective n)
@@ -1842,21 +1516,10 @@ lemma exists_section (n : ℕ) :
     ∃ s : (L n ≃ₐ[F] L n) →* (L (n + 1) ≃ₐ[F] L (n + 1)), ∀ σ, res n (s σ) = σ := by
   classical
   have hcard : Nat.card ((PF n).rootSet Ω) = 2 ^ n := rootSet_PF_card n
-  have : Finite ((PF n).rootSet Ω) := (rootSet_PF_finite n).to_subtype
-  let : Fintype ((PF n).rootSet Ω) := Fintype.ofFinite _
   have hex_r : ∀ α : (PF n).rootSet Ω, ∃ β : L (n + 1), (β : Ω) ^ 2 + algebraMap F Ω tF = α.1 := by
     intro α
-    have hdeg : (X ^ 2 + C (algebraMap F Ω tF - α.1) : Ω[X]).natDegree = 2 := by
-      have h1 : (X ^ 2 : Ω[X]).natDegree = 2 := natDegree_X_pow 2
-      have h2 : (C (algebraMap F Ω tF - α.1) : Ω[X]).natDegree = 0 := natDegree_C _
-      rw [natDegree_add_eq_left_of_natDegree_lt (by omega), h1]
-    have hpos : 0 < (X ^ 2 + C (algebraMap F Ω tF - α.1) : Ω[X]).degree := by
-      rw [degree_eq_natDegree (by intro h0; rw [h0, natDegree_zero] at hdeg; omega), hdeg]
-      exact_mod_cast (by omega : 0 < 2)
-    obtain ⟨w, hw⟩ := IsAlgClosed.exists_root _ (ne_of_gt hpos)
-    have hw_eq : w ^ 2 + algebraMap F Ω tF = α.1 := by
-      have : w ^ 2 + (algebraMap F Ω tF - α.1) = 0 := by simpa [IsRoot] using hw
-      linear_combination this
+    obtain ⟨w, hw⟩ := IsAlgClosed.exists_pow_nat_eq (α.1 - algebraMap F Ω tF) two_pos
+    have hw_eq : w ^ 2 + algebraMap F Ω tF = α.1 := by rw [hw]; ring
     have hw_mem : w ∈ L (n + 1) := by
       apply IntermediateField.subset_adjoin F _
       rw [Polynomial.mem_rootSet]
@@ -1896,46 +1559,19 @@ lemma exists_section (n : ℕ) :
   have huniq : ∀ (τ₁ τ₂ : L (n + 1) ≃ₐ[F] L (n + 1)),
       (∀ α : (PF n).rootSet Ω, τ₁ (pick α) = τ₂ (pick α)) → τ₁ = τ₂ := by
     intro τ₁ τ₂ h
-    ext x
-    let E : IntermediateField F Ω :=
-      { carrier := {z ∈ L (n + 1) | ∀ hz : z ∈ L (n + 1), τ₁ ⟨z, hz⟩ = τ₂ ⟨z, hz⟩}
-        add_mem' := fun {a b} ⟨ha, hfa⟩ ⟨hb, hfb⟩ =>
-          ⟨add_mem ha hb, fun hab => by
-            have heq : (⟨a + b, hab⟩ : L (n + 1)) = ⟨a, ha⟩ + ⟨b, hb⟩ := rfl
-            rw [heq, map_add, map_add, hfa ha, hfb hb]⟩
-        zero_mem' := ⟨zero_mem _, fun hz => by
-          have heq : (⟨0, hz⟩ : L (n + 1)) = 0 := rfl; rw [heq, map_zero, map_zero]⟩
-        mul_mem' := fun {a b} ⟨ha, hfa⟩ ⟨hb, hfb⟩ =>
-          ⟨mul_mem ha hb, fun hab => by
-            have heq : (⟨a * b, hab⟩ : L (n + 1)) = ⟨a, ha⟩ * ⟨b, hb⟩ := rfl
-            rw [heq, map_mul, map_mul, hfa ha, hfb hb]⟩
-        one_mem' := ⟨one_mem _, fun hz => by
-          have heq : (⟨1, hz⟩ : L (n + 1)) = 1 := rfl; rw [heq, map_one, map_one]⟩
-        inv_mem' := fun a ⟨ha, hfa⟩ =>
-          ⟨inv_mem ha, fun hai => by
-            have heq : (⟨a⁻¹, hai⟩ : L (n + 1)) = ⟨a, ha⟩⁻¹ := rfl
-            rw [heq, map_inv₀, map_inv₀, hfa ha]⟩
-        algebraMap_mem' := fun c =>
-          ⟨IntermediateField.algebraMap_mem _ c, fun hc => by
-            have heq : (⟨algebraMap F Ω c, hc⟩ : L (n + 1)) = algebraMap F (L (n + 1)) c := rfl
-            rw [heq, AlgEquiv.commutes, AlgEquiv.commutes]⟩ }
-    have hle : L (n + 1) ≤ E := by
-      unfold L; rw [IntermediateField.adjoin_le_iff]
-      intro β hβ
-      have hβm : β ∈ L (n + 1) := IntermediateField.subset_adjoin F _ hβ
-      refine ⟨hβm, fun hz => ?_⟩
-      have hβ_root : aeval β (PF (n + 1)) = 0 := (Polynomial.mem_rootSet.mp hβ).2
-      rw [PF_comp n, Polynomial.aeval_comp] at hβ_root
-      let α : (PF n).rootSet Ω := ⟨β ^ 2 + algebraMap F Ω tF, by
-        rw [Polynomial.mem_rootSet]; exact ⟨(PF_monic n).ne_zero, by simpa using hβ_root⟩⟩
-      have hsq : β ^ 2 = (pick α : Ω) ^ 2 := by
-        have := hpick_sq α; linear_combination -this
-      rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with hpos | hneg
-      · have : (⟨β, hz⟩ : L (n + 1)) = pick α := Subtype.ext hpos
-        rw [this]; exact h α
-      · have : (⟨β, hz⟩ : L (n + 1)) = -(pick α) := Subtype.ext hneg
-        rw [this, map_neg, map_neg, h α]
-    exact congrArg Subtype.val ((hle x.2).2 x.2)
+    refine AlgEquiv.coe_toAlgHom_injective (IntermediateField.adjoin_algHom_ext _ fun β hβ => ?_)
+    have hβ_root : aeval β (PF (n + 1)) = 0 := (Polynomial.mem_rootSet.mp hβ).2
+    rw [PF_comp n, Polynomial.aeval_comp] at hβ_root
+    let α : (PF n).rootSet Ω := ⟨β ^ 2 + algebraMap F Ω tF, by
+      rw [Polynomial.mem_rootSet]; exact ⟨(PF_monic n).ne_zero, by simpa using hβ_root⟩⟩
+    have hsq : β ^ 2 = (pick α : Ω) ^ 2 := by
+      have := hpick_sq α; linear_combination -this
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with hpos | hneg
+    · have : (⟨β, IntermediateField.subset_adjoin F _ hβ⟩ : L (n + 1)) = pick α := Subtype.ext hpos
+      exact this ▸ h α
+    · have : (⟨β, IntermediateField.subset_adjoin F _ hβ⟩ : L (n + 1)) = -(pick α) :=
+        Subtype.ext hneg
+      exact this ▸ (by rw [map_neg, map_neg, h α] : τ₁ (-pick α) = τ₂ (-pick α))
   have hker_pm : ∀ (η : (res n).ker) (α : (PF n).rootSet Ω),
       η.1 (pick α) = pick α ∨ η.1 (pick α) = -(pick α) := by
     intro η α
@@ -2054,51 +1690,16 @@ lemma exists_section (n : ℕ) :
       map_mul' := fun σ₁ σ₂ => huniq (sFun (σ₁ * σ₂)) (sFun σ₁ * sFun σ₂) fun α => by
         change sFun (σ₁ * σ₂) (pick α) = sFun σ₁ (sFun σ₂ (pick α))
         rw [hs_spec, hs_spec, hs_spec, hact_mul] }
-  refine ⟨s, fun σ => ?_⟩
-  ext x
-  let E : IntermediateField F Ω :=
-    { carrier := {z ∈ L n | ∀ hz : z ∈ L n, (res n (s σ) ⟨z, hz⟩ : Ω) = (σ ⟨z, hz⟩ : Ω)}
-      add_mem' := fun {a b} ⟨ha, hfa⟩ ⟨hb, hfb⟩ =>
-        ⟨add_mem ha hb, fun hab => by
-          have heq : (⟨a + b, hab⟩ : L n) = ⟨a, ha⟩ + ⟨b, hb⟩ := rfl
-          rw [heq, map_add, map_add]
-          change (res n (s σ) ⟨a, ha⟩ : Ω) + (res n (s σ) ⟨b, hb⟩ : Ω) =
-            (σ ⟨a, ha⟩ : Ω) + (σ ⟨b, hb⟩ : Ω)
-          rw [hfa ha, hfb hb]⟩
-      zero_mem' := ⟨zero_mem _, fun hz => by
-        have heq : (⟨0, hz⟩ : L n) = 0 := rfl; rw [heq, map_zero, map_zero]⟩
-      mul_mem' := fun {a b} ⟨ha, hfa⟩ ⟨hb, hfb⟩ =>
-        ⟨mul_mem ha hb, fun hab => by
-          have heq : (⟨a * b, hab⟩ : L n) = ⟨a, ha⟩ * ⟨b, hb⟩ := rfl
-          rw [heq, map_mul, map_mul]
-          change (res n (s σ) ⟨a, ha⟩ : Ω) * (res n (s σ) ⟨b, hb⟩ : Ω) =
-            (σ ⟨a, ha⟩ : Ω) * (σ ⟨b, hb⟩ : Ω)
-          rw [hfa ha, hfb hb]⟩
-      one_mem' := ⟨one_mem _, fun hz => by
-        have heq : (⟨1, hz⟩ : L n) = 1 := rfl; rw [heq, map_one, map_one]⟩
-      inv_mem' := fun a ⟨ha, hfa⟩ =>
-        ⟨inv_mem ha, fun hai => by
-          have heq : (⟨a⁻¹, hai⟩ : L n) = ⟨a, ha⟩⁻¹ := rfl
-          rw [heq, map_inv₀, map_inv₀]
-          change ((res n (s σ) ⟨a, ha⟩ : Ω))⁻¹ = ((σ ⟨a, ha⟩ : Ω))⁻¹
-          rw [hfa ha]⟩
-      algebraMap_mem' := fun c =>
-        ⟨IntermediateField.algebraMap_mem _ c, fun hc => by
-          have heq : (⟨algebraMap F Ω c, hc⟩ : L n) = algebraMap F (L n) c := rfl
-          rw [heq, AlgEquiv.commutes, AlgEquiv.commutes]⟩ }
-  have hle : L n ≤ E := by
-    unfold L; rw [IntermediateField.adjoin_le_iff]
-    intro α hα
-    have hαn : α ∈ L n := IntermediateField.subset_adjoin F _ hα
-    refine ⟨hαn, fun hz => ?_⟩
-    rw [res_apply]
-    let α' : (PF n).rootSet Ω := ⟨α, hα⟩
-    have hsqL : (pick α') ^ 2 + algebraMap F (L (n + 1)) tF =
-        ⟨α, L_mono_step n hz⟩ := Subtype.ext (hpick_sq α')
-    rw [← hsqL, map_add, map_pow, AlgEquiv.commutes]
-    change ((sFun σ (pick α') : L (n + 1)) : Ω) ^ 2 + algebraMap F Ω tF = (σ ⟨α, hz⟩ : Ω)
-    rw [hs_spec σ α', hpick_sq (act σ α')]
-  exact (hle x.2).2 x.2
+  refine ⟨s, fun σ => AlgEquiv.coe_toAlgHom_injective
+    (IntermediateField.adjoin_algHom_ext _ fun α hα => Subtype.ext ?_)⟩
+  change (res n (s σ) ⟨α, _⟩ : Ω) = σ ⟨α, IntermediateField.subset_adjoin F _ hα⟩
+  rw [res_apply]
+  let α' : (PF n).rootSet Ω := ⟨α, hα⟩
+  have hsqL : (pick α') ^ 2 + algebraMap F (L (n + 1)) tF =
+      ⟨α, L_mono_step n (IntermediateField.subset_adjoin F _ hα)⟩ := Subtype.ext (hpick_sq α')
+  rw [← hsqL, map_add, map_pow, AlgEquiv.commutes]
+  change ((sFun σ (pick α') : L (n + 1)) : Ω) ^ 2 + algebraMap F Ω tF = _
+  rw [hs_spec σ α', hpick_sq (act σ α')]
 
 noncomputable def sectionHom (n : ℕ) : (L n ≃ₐ[F] L n) →* (L (n + 1) ≃ₐ[F] L (n + 1)) :=
   (exists_section n).choose
@@ -2151,16 +1752,6 @@ lemma card_comap_of_surjective {A B : Type*} [Group A] [Group B]
   rw [Nat.card_congr hq.toEquiv, hker_eq] at hlag
   exact hlag
 
-lemma card_map_of_injective {A B : Type*} [Group A] [Group B]
-    (f : A →* B) (hf : Function.Injective f) (H : Subgroup A) :
-    Nat.card (H.map f) = Nat.card H := by
-  exact (Nat.card_congr (Equiv.ofBijective
-    (fun x : H => (⟨f x.1, Subgroup.mem_map_of_mem f x.2⟩ : H.map f))
-    ⟨fun a b h => Subtype.ext (hf (congrArg Subtype.val h)),
-     fun ⟨y, hy⟩ => by
-       rcases Subgroup.mem_map.mp hy with ⟨x, hx, rfl⟩
-       exact ⟨⟨x, hx⟩, rfl⟩⟩)).symm
-
 lemma card_G (n : ℕ) :
     Nat.card (G n) = 2 ^ (∑ k ∈ Finset.range n, if cBit k then 2 ^ k else 0) := by
   induction n with
@@ -2182,7 +1773,7 @@ lemma card_G (n : ℕ) :
     · rw [if_pos hc, if_pos hc, pow_add, ← ih,
         card_comap_of_surjective (res n) (res_surjective n) (G n), card_ker_res n]
     · rw [if_neg hc, if_neg hc, add_zero, ← ih,
-        card_map_of_injective (sectionHom n) (sectionHom_injective n) (G n)]
+        Subgroup.card_map_of_injective (sectionHom_injective n)]
 
 /-! ### Section 5: Fixed Field Tower `Kn`, Union `K`, and Galois Group Cardinality -/
 
@@ -2240,29 +1831,8 @@ noncomputable def K : IntermediateField F Ω := ⨆ n : ℕ, Kn n
 lemma Kn_le_K (n : ℕ) : Kn n ≤ K := le_iSup Kn n
 
 lemma mem_K_iff (x : Ω) : x ∈ K ↔ ∃ n : ℕ, x ∈ Kn n := by
-  let U : IntermediateField F Ω :=
-    { carrier := ⋃ n : ℕ, (Kn n : Set Ω)
-      add_mem' := by
-        rintro a b ⟨_, ⟨n1, rfl⟩, ha⟩ ⟨_, ⟨n2, rfl⟩, hb⟩
-        exact Set.mem_iUnion.mpr ⟨max n1 n2, add_mem (Kn_mono (le_max_left _ _) ha)
-          (Kn_mono (le_max_right _ _) hb)⟩
-      zero_mem' := Set.mem_iUnion.mpr ⟨0, zero_mem _⟩
-      mul_mem' := by
-        rintro a b ⟨_, ⟨n1, rfl⟩, ha⟩ ⟨_, ⟨n2, rfl⟩, hb⟩
-        exact Set.mem_iUnion.mpr ⟨max n1 n2, mul_mem (Kn_mono (le_max_left _ _) ha)
-          (Kn_mono (le_max_right _ _) hb)⟩
-      one_mem' := Set.mem_iUnion.mpr ⟨0, one_mem _⟩
-      inv_mem' := by
-        rintro a ⟨_, ⟨n, rfl⟩, ha⟩
-        exact Set.mem_iUnion.mpr ⟨n, inv_mem ha⟩
-      algebraMap_mem' := fun c => Set.mem_iUnion.mpr ⟨0, IntermediateField.algebraMap_mem _ c⟩ }
-  have hKU : K = U := by
-    apply le_antisymm
-    · exact iSup_le fun n y hy => Set.mem_iUnion.mpr ⟨n, hy⟩
-    · rintro y ⟨_, ⟨n, rfl⟩, hy⟩
-      exact Kn_le_K n hy
-  rw [hKU]
-  exact Set.mem_iUnion
+  rw [K, ← SetLike.mem_coe, IntermediateField.coe_iSup_of_directed Kn_mono.directed_le,
+    Set.mem_iUnion]; rfl
 
 lemma K_inf_L (n : ℕ) : K ⊓ L n = Kn n := by
   ext x
@@ -2301,112 +1871,23 @@ private instance MK_isGalois (n : ℕ) : IsGalois (↥K) (MK n) := by
   have hsep : (pK n).Separable := (PF_separable n).map
   exact IsGalois.of_separable_splitting_field hsep
 
-private lemma L_le_MK (n : ℕ) (x : Ω) (hx : x ∈ L n) : x ∈ MK n := by
-  let T : IntermediateField F Ω :=
-    { carrier := (MK n : Set Ω)
-      add_mem' := fun ha hb => add_mem ha hb
-      zero_mem' := zero_mem (MK n)
-      mul_mem' := fun ha hb => mul_mem ha hb
-      one_mem' := one_mem (MK n)
-      inv_mem' := fun _ ha => inv_mem ha
-      algebraMap_mem' := fun c => by
-        change algebraMap (↥K) Ω (algebraMap F K c) ∈ MK n
-        exact IntermediateField.algebraMap_mem (MK n) _ }
-  have hle : L n ≤ T := by
-    unfold L; rw [IntermediateField.adjoin_le_iff]
-    intro α hα
-    exact IntermediateField.subset_adjoin (↥K) _ ((pK_rootSet_eq n).symm ▸ hα)
-  exact hle hx
-
-private lemma MK_aut_maps_L (n : ℕ) (σ : MK n ≃ₐ[↥K] MK n) (x : Ω) (hx : x ∈ L n) :
-    (σ ⟨x, L_le_MK n x hx⟩ : Ω) ∈ L n := by
-  let T : IntermediateField F Ω :=
-    { carrier := {z ∈ MK n | ∀ hz : z ∈ MK n, (σ ⟨z, hz⟩ : Ω) ∈ L n}
-      add_mem' := fun {a b} ⟨ha, hfa⟩ ⟨hb, hfb⟩ =>
-        ⟨add_mem ha hb, fun hab => by
-          have heq : (⟨a + b, hab⟩ : MK n) = ⟨a, ha⟩ + ⟨b, hb⟩ := rfl
-          rw [heq, map_add]; exact add_mem (hfa ha) (hfb hb)⟩
-      zero_mem' := ⟨zero_mem _, fun hz => by
-        have heq : (⟨0, hz⟩ : MK n) = 0 := rfl; rw [heq, map_zero]; exact zero_mem _⟩
-      mul_mem' := fun {a b} ⟨ha, hfa⟩ ⟨hb, hfb⟩ =>
-        ⟨mul_mem ha hb, fun hab => by
-          have heq : (⟨a * b, hab⟩ : MK n) = ⟨a, ha⟩ * ⟨b, hb⟩ := rfl
-          rw [heq, map_mul]; exact mul_mem (hfa ha) (hfb hb)⟩
-      one_mem' := ⟨one_mem _, fun hz => by
-        have heq : (⟨1, hz⟩ : MK n) = 1 := rfl; rw [heq, map_one]; exact one_mem _⟩
-      inv_mem' := fun a ⟨ha, hfa⟩ =>
-        ⟨inv_mem ha, fun hai => by
-          have heq : (⟨a⁻¹, hai⟩ : MK n) = ⟨a, ha⟩⁻¹ := rfl
-          rw [heq, map_inv₀]; exact inv_mem (hfa ha)⟩
-      algebraMap_mem' := fun c =>
-        ⟨L_le_MK n _ (IntermediateField.algebraMap_mem _ c), fun hc => by
-          have heq : (⟨algebraMap F Ω c, hc⟩ : MK n) = algebraMap (↥K) (MK n) (algebraMap F K c) := rfl
-          rw [heq, AlgEquiv.commutes]
-          exact IntermediateField.algebraMap_mem (L n) c⟩ }
-  have hle : L n ≤ T := by
-    unfold L; rw [IntermediateField.adjoin_le_iff]
-    intro α hα
-    have hαM : α ∈ MK n := L_le_MK n α (IntermediateField.subset_adjoin F _ hα)
-    refine ⟨hαM, fun h => ?_⟩
-    apply IntermediateField.subset_adjoin F _
-    rw [Polynomial.mem_rootSet]
-    refine ⟨(PF_monic n).ne_zero, ?_⟩
-    have h1 : aeval (⟨α, h⟩ : MK n) (pK n) = 0 :=
-      (aeval_mem_eq_zero (MK n) (pK n) ⟨α, h⟩).mpr
-        (Polynomial.mem_rootSet.mp ((pK_rootSet_eq n).symm ▸ hα)).2
-    have h2 : aeval (σ ⟨α, h⟩) (pK n) = 0 := aeval_algEquiv_eq_zero σ (pK n) h1
-    have h3 : aeval ((σ ⟨α, h⟩ : MK n) : Ω) (pK n) = 0 :=
-      (aeval_mem_eq_zero (MK n) (pK n) (σ ⟨α, h⟩)).mp h2
-    simpa [pK, Polynomial.aeval_map_algebraMap] using h3
-  exact (hle hx).2 (L_le_MK n x hx)
+private lemma L_le_MK (n : ℕ) (x : Ω) (hx : x ∈ L n) : x ∈ MK n :=
+  (IntermediateField.adjoin_le_iff (T := (MK n).restrictScalars F)).2 (fun _ hα =>
+    IntermediateField.subset_adjoin (↥K) _ ((pK_rootSet_eq n).symm ▸ hα)) hx
 
 private noncomputable def resMK (n : ℕ) : (MK n ≃ₐ[↥K] MK n) →* (L n ≃ₐ[F] L n) :=
-  restrictAlgEquivHom (L n) (MK n) (L_le_MK n) (MK_aut_maps_L n)
+  resG (L_le_MK n)
 
 private lemma resMK_apply (n : ℕ) (σ : MK n ≃ₐ[↥K] MK n) (x : L n) :
     ((resMK n σ x : L n) : Ω) = (σ ⟨x.1, L_le_MK n x.1 x.2⟩ : Ω) :=
-  restrictAlgEquivHom_apply _ _ _ _ σ x
+  resF_apply _ σ x
 
-private lemma resMK_injective (n : ℕ) : Function.Injective (resMK n) := by
-  intro σ₁ σ₂ h
-  ext x
-  let E : IntermediateField (↥K) Ω :=
-    { carrier := {z ∈ MK n | ∀ hz : z ∈ MK n, (σ₁ ⟨z, hz⟩ : Ω) = (σ₂ ⟨z, hz⟩ : Ω)}
-      add_mem' := fun {a b} ⟨ha, hfa⟩ ⟨hb, hfb⟩ =>
-        ⟨add_mem ha hb, fun hab => by
-          have heq : (⟨a + b, hab⟩ : MK n) = ⟨a, ha⟩ + ⟨b, hb⟩ := rfl
-          rw [heq, map_add, map_add]
-          change (σ₁ ⟨a, ha⟩ : Ω) + (σ₁ ⟨b, hb⟩ : Ω) = (σ₂ ⟨a, ha⟩ : Ω) + (σ₂ ⟨b, hb⟩ : Ω)
-          rw [hfa ha, hfb hb]⟩
-      zero_mem' := ⟨zero_mem _, fun hz => by
-        have heq : (⟨0, hz⟩ : MK n) = 0 := rfl; rw [heq, map_zero, map_zero]⟩
-      mul_mem' := fun {a b} ⟨ha, hfa⟩ ⟨hb, hfb⟩ =>
-        ⟨mul_mem ha hb, fun hab => by
-          have heq : (⟨a * b, hab⟩ : MK n) = ⟨a, ha⟩ * ⟨b, hb⟩ := rfl
-          rw [heq, map_mul, map_mul]
-          change (σ₁ ⟨a, ha⟩ : Ω) * (σ₁ ⟨b, hb⟩ : Ω) = (σ₂ ⟨a, ha⟩ : Ω) * (σ₂ ⟨b, hb⟩ : Ω)
-          rw [hfa ha, hfb hb]⟩
-      one_mem' := ⟨one_mem _, fun hz => by
-        have heq : (⟨1, hz⟩ : MK n) = 1 := rfl; rw [heq, map_one, map_one]⟩
-      inv_mem' := fun a ⟨ha, hfa⟩ =>
-        ⟨inv_mem ha, fun hai => by
-          have heq : (⟨a⁻¹, hai⟩ : MK n) = ⟨a, ha⟩⁻¹ := rfl
-          rw [heq, map_inv₀, map_inv₀]
-          change ((σ₁ ⟨a, ha⟩ : Ω))⁻¹ = ((σ₂ ⟨a, ha⟩ : Ω))⁻¹
-          rw [hfa ha]⟩
-      algebraMap_mem' := fun c =>
-        ⟨IntermediateField.algebraMap_mem (MK n) c, fun hc => by
-          have heq : (⟨algebraMap (↥K) Ω c, hc⟩ : MK n) = algebraMap (↥K) (MK n) c := rfl
-          rw [heq, AlgEquiv.commutes, AlgEquiv.commutes]⟩ }
-  have hle : MK n ≤ E := by
-    unfold MK
-    rw [IntermediateField.adjoin_le_iff]
-    intro α hα
+private lemma resMK_injective (n : ℕ) : Function.Injective (resMK n) := fun σ₁ σ₂ h =>
+  AlgEquiv.coe_toAlgHom_injective (IntermediateField.adjoin_algHom_ext _ fun α hα => by
     have hαL : α ∈ L n := IntermediateField.subset_adjoin F _ ((pK_rootSet_eq n) ▸ hα)
-    refine ⟨L_le_MK n α hαL, fun hz => ?_⟩
     have h' := congrArg (fun f : L n ≃ₐ[F] L n => (f ⟨α, hαL⟩ : Ω)) h
-    simpa only [resMK_apply] using h'
-  exact (hle x.2).2 x.2
+    simp only [resMK_apply] at h'
+    exact Subtype.ext h')
 
 private lemma resMK_range (n : ℕ) : (resMK n).range = G n := by
   apply le_antisymm

@@ -1,334 +1,278 @@
 import OMAStatements.S_mo_397393
 import Mathlib
 
-open Matrix
+open Polynomial
 
-theorem OMA.mo397393_cube {K : Type} [Field K] (a b c d : K) :
-    (!![a, b; c, d] : Matrix (Fin 2) (Fin 2) K) ^ 3 = 1 ↔
-      (a * (a * a + b * c) + b * (c * a + d * c) = 1 ∧
-       a * (a * b + b * d) + b * (c * b + d * d) = 0 ∧
-       c * (a * a + b * c) + d * (c * a + d * c) = 0 ∧
-       c * (a * b + b * d) + d * (c * b + d * d) = 1) := by
-  rw [show (3 : ℕ) = 2 + 1 from rfl, pow_succ', sq, Matrix.mul_fin_two, Matrix.mul_fin_two,
-    Matrix.one_fin_two]
+namespace OMA.P_mo_397393
+
+section General
+
+variable {K : Type} [Field K]
+
+theorem cube_eq (a b c d : K) (hd : a * d - b * c = 1) :
+    !![a, b; c, d] ^ 3 =
+      ((a + d) ^ 2 - 1) • !![a, b; c, d] - (a + d) • (1 : Matrix (Fin 2) (Fin 2) K) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [pow_succ, Matrix.mul_apply, Fin.sum_univ_two]
+  · linear_combination (-(2 * a + d)) * hd
+  · linear_combination (-b) * hd
+  · linear_combination (-c) * hd
+  · linear_combination (-(a + 2 * d)) * hd
+
+theorem cube_iff (M : Matrix (Fin 2) (Fin 2) K) (hd : M.det = 1) :
+    M ^ 3 = 1 ↔ M = 1 ∨ M.trace = -1 := by
+  have key : M ^ 3 = (M.trace ^ 2 - 1) • M - M.trace • (1 : Matrix (Fin 2) (Fin 2) K) := by
+    have e := Matrix.eta_fin_two M
+    rw [e, Matrix.det_fin_two_of] at hd
+    rw [e, Matrix.trace_fin_two_of]
+    exact cube_eq _ _ _ _ hd
   constructor
   · intro h
-    have h00 := congrFun (congrFun h 0) 0
-    have h01 := congrFun (congrFun h 0) 1
-    have h10 := congrFun (congrFun h 1) 0
-    have h11 := congrFun (congrFun h 1) 1
-    simp at h00 h01 h10 h11
-    exact ⟨by linear_combination h00, by linear_combination h01, by linear_combination h10,
-      by linear_combination h11⟩
-  · rintro ⟨h00, h01, h10, h11⟩
-    ext i j
-    fin_cases i <;> fin_cases j
-    · simp; linear_combination h00
-    · simp; linear_combination h01
-    · simp; linear_combination h10
-    · simp; linear_combination h11
-
-/-- In characteristic different from three, a 2x2 matrix of determinant one has cube one exactly
-when it is the identity or has trace minus one. -/
-theorem OMA.mo397393_char {K : Type} [Field K] (h3 : (3 : K) ≠ 0) (a b c d : K) :
-    (a * d - b * c = 1 ∧ (!![a, b; c, d] : Matrix (Fin 2) (Fin 2) K) ^ 3 = 1) ↔
-      ((a = 1 ∧ b = 0 ∧ c = 0 ∧ d = 1) ∨ (a + d = -1 ∧ a * d - b * c = 1)) := by
-  rw [OMA.mo397393_cube]
-  constructor
-  · rintro ⟨hdet, E00, E01, E10, E11⟩
-    have F01 : (a + d + 1) * ((a + d - 1) * b) = 0 := by linear_combination E01 + b * hdet
-    have F10 : (a + d + 1) * ((a + d - 1) * c) = 0 := by linear_combination E10 + c * hdet
-    have F00 : (a + d + 1) * ((a + d - 1) * a - 1) = 0 := by
-      linear_combination E00 + (a + (a + d)) * hdet
-    have F11 : (a + d + 1) * ((a + d - 1) * d - 1) = 0 := by
-      linear_combination E11 + (d + (a + d)) * hdet
-    by_cases ht : a + d + 1 = 0
-    · right
-      exact ⟨by linear_combination ht, hdet⟩
+    rw [key] at h
+    by_cases ht : M.trace = -1
+    · exact Or.inr ht
     · left
-      have G01 := (mul_eq_zero.mp F01).resolve_left ht
-      have G10 := (mul_eq_zero.mp F10).resolve_left ht
-      have G00 : (a + d - 1) * a = 1 := by
-        have := (mul_eq_zero.mp F00).resolve_left ht
-        linear_combination this
-      have G11 : (a + d - 1) * d = 1 := by
-        have := (mul_eq_zero.mp F11).resolve_left ht
-        linear_combination this
-      have hne : a + d - 1 ≠ 0 := by
-        intro h0
-        rw [h0, zero_mul] at G00
-        exact zero_ne_one G00
-      have hb : b = 0 := (mul_eq_zero.mp G01).resolve_left hne
-      have hc : c = 0 := (mul_eq_zero.mp G10).resolve_left hne
-      have had : a = d := by
-        have : (a + d - 1) * (a - d) = 0 := by linear_combination G00 - G11
-        have := (mul_eq_zero.mp this).resolve_left hne
-        linear_combination this
-      subst had
-      have hq : (2 * a + 1) * (a - 1) = 0 := by linear_combination G00
-      rcases mul_eq_zero.mp hq with h1 | h1
-      · exact absurd (by linear_combination h1) ht
-      · have ha : a = 1 := by linear_combination h1
-        exact ⟨ha, hb, hc, ha⟩
-  · rintro (⟨rfl, rfl, rfl, rfl⟩ | ⟨htr, hdet⟩)
-    · norm_num
-    · refine ⟨hdet, ?_, ?_, ?_, ?_⟩
-      · linear_combination ((a + d - 1) * a - (a * d - b * c)) * htr + (1 - a) * hdet
-      · linear_combination ((a + d - 1) * b) * htr - b * hdet
-      · linear_combination ((a + d - 1) * c) * htr - c * hdet
-      · linear_combination ((a + d - 1) * d - (a * d - b * c)) * htr + (1 - d) * hdet
+      have e1 : (M.trace ^ 2 - 1) • M = (M.trace + 1) • (1 : Matrix (Fin 2) (Fin 2) K) := by
+        rw [sub_eq_iff_eq_add] at h
+        rw [h, add_smul, one_smul, add_comm]
+      have e2 : (M.trace + 1) • ((M.trace - 1) • M - 1) = 0 := by
+        rw [smul_sub, smul_smul, show (M.trace + 1) * (M.trace - 1) = M.trace ^ 2 - 1 by ring,
+          e1, sub_self]
+      have ht1 : M.trace + 1 ≠ 0 := fun h0 => ht (eq_neg_of_add_eq_zero_left h0)
+      have e3 : (M.trace - 1) • M = 1 := sub_eq_zero.mp ((smul_eq_zero.mp e2).resolve_left ht1)
+      have e4 : (M.trace - 1) * M.trace = 2 := by
+        have := congrArg Matrix.trace e3
+        rw [Matrix.trace_smul, Matrix.trace_one] at this
+        simpa using this
+      have e5 : M.trace = 2 := by
+        have : (M.trace - 2) * (M.trace + 1) = 0 := by linear_combination e4
+        rcases mul_eq_zero.mp this with h0 | h0
+        · linear_combination h0
+        · exact absurd h0 ht1
+      rw [e5] at e3
+      norm_num at e3
+      exact e3
+  · rintro (h | h)
+    · rw [h, one_pow]
+    · rw [key, h]
+      norm_num
 
-/-- Solutions of `b * c = k` for nonzero `k`. -/
-theorem OMA.mo397393_pairs_ne {K : Type} [Field K] [Fintype K] [DecidableEq K] (k : K) (hk : k ≠ 0) :
-    Fintype.card {y : K × K // y.1 * y.2 = k} = Fintype.card K - 1 := by
-  classical
-  have e : {y : K × K // y.1 * y.2 = k} ≃ {x : K // x ≠ 0} :=
-    { toFun := fun y => ⟨y.1.1, fun h => hk (by rw [← y.2, h, zero_mul])⟩
-      invFun := fun x => ⟨(x.1, k / x.1), by field_simp [x.2]⟩
-      left_inv := by
-        rintro ⟨⟨b, c⟩, h⟩
-        have hb : b ≠ 0 := fun h0 => hk (by rw [← h, h0, zero_mul])
-        apply Subtype.ext
-        simp only
-        ext
-        · rfl
-        · simp only
-          field_simp
-          exact h.symm
-      right_inv := by intro x; rfl }
-  rw [Fintype.card_congr e]
-  have := Set.card_ne_eq (0 : K)
-  simpa using this
+def fm (x : K × K × K) : Matrix (Fin 2) (Fin 2) K := !![x.1, x.2.1; x.2.2, -1 - x.1]
 
-theorem OMA.mo397393_pairs_zero {K : Type} [Field K] [Fintype K] [DecidableEq K] :
-    Fintype.card K ≤ Fintype.card {y : K × K // y.1 * y.2 = 0} := by
-  classical
-  refine Fintype.card_le_of_injective (fun b => ⟨(0, b), by simp⟩) ?_
+theorem fm_inj : Function.Injective (fm (K := K)) := by
   intro x y h
-  simp only [Subtype.mk.injEq, Prod.mk.injEq, true_and] at h
-  exact h
+  have h00 := congrFun (congrFun h 0) 0
+  have h01 := congrFun (congrFun h 0) 1
+  have h10 := congrFun (congrFun h 1) 0
+  simp [fm] at h00 h01 h10
+  exact Prod.ext h00 (Prod.ext h01 h10)
 
-/-- The count of matrices of determinant one and cube one, as a sum over the top-left entry. -/
-theorem OMA.mo397393_count {K : Type} [Field K] [Fintype K] [DecidableEq K] (h3 : (3 : K) ≠ 0) :
+variable [Fintype K] [DecidableEq K]
+
+def Tset : Finset (K × K × K) :=
+  Finset.univ.filter (fun x : K × K × K => x.2.1 * x.2.2 = -(x.1 ^ 2 + x.1 + 1))
+
+theorem inner (u : K) :
+    ∑ b : K, ∑ c : K, (if b * c = u then 1 else 0 : ℕ) =
+      (Fintype.card K - 1) + if u = 0 then Fintype.card K else 0 := by
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : K))]
+  have h1 : ∀ b ∈ (Finset.univ : Finset K).erase 0,
+      ∑ c : K, (if b * c = u then 1 else 0 : ℕ) = 1 := by
+    intro b hb
+    have hb0 : b ≠ 0 := Finset.ne_of_mem_erase hb
+    rw [Finset.sum_eq_single (u / b)]
+    · rw [if_pos (by field_simp)]
+    · intro c _ hc
+      exact if_neg (fun h => hc (by rw [eq_div_iff hb0, mul_comm]; exact h))
+    · intro h
+      exact absurd (Finset.mem_univ _) h
+  rw [Finset.sum_congr rfl h1, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
+    Finset.card_univ, smul_eq_mul, mul_one]
+  by_cases hu : u = 0
+  · subst hu
+    have : 0 < Fintype.card K := Fintype.card_pos
+    simp
+    try omega
+  · simp [hu, Ne.symm hu]
+
+theorem card_T :
+    (Tset (K := K)).card =
+      Fintype.card K * (Fintype.card K - 1) +
+        Fintype.card K * (Finset.univ.filter (fun a : K => a ^ 2 + a + 1 = 0)).card := by
+  rw [Tset, Finset.card_filter, Fintype.sum_prod_type]
+  simp only [Fintype.sum_prod_type]
+  simp only [inner, neg_eq_zero]
+  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Finset.sum_filter,
+    Finset.sum_const, smul_eq_mul]
+  ring
+
+theorem card_eq (h3 : (3 : K) ≠ 0) :
     Nat.card {A : Matrix.SpecialLinearGroup (Fin 2) K // A ^ 3 = 1} =
-      1 + ∑ a : K, Fintype.card {y : K × K // y.1 * y.2 = -(a ^ 2 + a + 1)} := by
-  classical
-  rw [Nat.card_eq_fintype_card]
-  -- step 1: coordinates
-  have e1 : {A : Matrix.SpecialLinearGroup (Fin 2) K // A ^ 3 = 1} ≃
-      {x : K × K × K × K // x.1 * x.2.2.2 - x.2.1 * x.2.2.1 = 1 ∧
-        (!![x.1, x.2.1; x.2.2.1, x.2.2.2] : Matrix (Fin 2) (Fin 2) K) ^ 3 = 1} :=
-    { toFun := fun A => ⟨((A.1 : Matrix (Fin 2) (Fin 2) K) 0 0, (A.1 : Matrix (Fin 2) (Fin 2) K) 0 1,
-          (A.1 : Matrix (Fin 2) (Fin 2) K) 1 0, (A.1 : Matrix (Fin 2) (Fin 2) K) 1 1), by
-          constructor
-          · have := A.1.2
-            rw [Matrix.det_fin_two] at this
-            exact this
-          · have h := A.2
-            have h' : ((A.1 ^ 3 : Matrix.SpecialLinearGroup (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) =
-                1 := by rw [h]; rfl
-            rw [Matrix.SpecialLinearGroup.coe_pow] at h'
-            rw [← Matrix.eta_fin_two (A.1 : Matrix (Fin 2) (Fin 2) K)]
-            exact h'⟩
-      invFun := fun x => ⟨(⟨!![x.1.1, x.1.2.1; x.1.2.2.1, x.1.2.2.2], by
-          rw [Matrix.det_fin_two_of]; exact x.2.1⟩ : Matrix.SpecialLinearGroup (Fin 2) K), by
-          apply Matrix.SpecialLinearGroup.ext
-          intro i j
-          have h := x.2.2
-          simp only [Matrix.SpecialLinearGroup.coe_pow, Matrix.SpecialLinearGroup.coe_one,
-            Matrix.SpecialLinearGroup.coe_mk]
-          exact congrFun (congrFun h i) j⟩
-      left_inv := by
-        intro A
+      Fintype.card K * (Fintype.card K - 1) +
+        Fintype.card K * (Finset.univ.filter (fun a : K => a ^ 2 + a + 1 = 0)).card + 1 := by
+  let S : Set (Matrix (Fin 2) (Fin 2) K) := {M | M.det = 1 ∧ M ^ 3 = 1}
+  have hS : ∀ M, M ∈ S ↔ M.det = 1 ∧ M ^ 3 = 1 := fun M => Iff.rfl
+  have e1 : {A : Matrix.SpecialLinearGroup (Fin 2) K // A ^ 3 = 1} ≃ S :=
+    { toFun := fun A => ⟨A.1.1, (hS _).mpr ⟨A.1.2, by
+        have := congrArg
+          (fun B : Matrix.SpecialLinearGroup (Fin 2) K => (B : Matrix (Fin 2) (Fin 2) K)) A.2
+        simpa [Matrix.SpecialLinearGroup.coe_pow] using this⟩⟩
+      invFun := fun M => ⟨⟨M.1, ((hS _).mp M.2).1⟩, by
         apply Subtype.ext
-        apply Subtype.ext
-        simp only
-        exact (Matrix.eta_fin_two _).symm
-      right_inv := by
-        intro x
-        rfl }
-  rw [Fintype.card_congr e1]
-  -- step 2: characterize
-  have e2 : {x : K × K × K × K // x.1 * x.2.2.2 - x.2.1 * x.2.2.1 = 1 ∧
-        (!![x.1, x.2.1; x.2.2.1, x.2.2.2] : Matrix (Fin 2) (Fin 2) K) ^ 3 = 1} ≃
-      {x : K × K × K × K // x = (1, 0, 0, 1) ∨
-        (x.1 + x.2.2.2 = -1 ∧ x.1 * x.2.2.2 - x.2.1 * x.2.2.1 = 1)} := by
-    refine Equiv.subtypeEquivRight fun x => ?_
-    rw [OMA.mo397393_char h3]
-    obtain ⟨a, b, c, d⟩ := x
-    simp only [Prod.mk.injEq]
-  rw [Fintype.card_congr e2, Fintype.card_subtype, Finset.filter_or, Finset.card_union_of_disjoint]
-  · congr 1
-    · rw [Finset.card_eq_one]
-      exact ⟨(1, 0, 0, 1), by ext x; simp⟩
-    · -- step 3: sum over the top-left entry
-      rw [← Fintype.card_subtype]
-      have e3 : {x : K × K × K × K // x.1 + x.2.2.2 = -1 ∧ x.1 * x.2.2.2 - x.2.1 * x.2.2.1 = 1} ≃
-          (Σ a : K, {y : K × K // y.1 * y.2 = -(a ^ 2 + a + 1)}) :=
-        { toFun := fun x => ⟨x.1.1, ⟨(x.1.2.1, x.1.2.2.1), by
-            have h1 := x.2.1
-            have h2 := x.2.2
-            have hd : x.1.2.2.2 = -1 - x.1.1 := by linear_combination h1
-            rw [hd] at h2
-            linear_combination -h2⟩⟩
-          invFun := fun s => ⟨(s.1, s.2.1.1, s.2.1.2, -1 - s.1), by
-            constructor
-            · ring
-            · have := s.2.2
-              simp only
-              linear_combination -this⟩
-          left_inv := by
-            rintro ⟨⟨a, b, c, d⟩, h1, h2⟩
-            apply Subtype.ext
-            simp only [Prod.mk.injEq, true_and]
-            linear_combination -h1
-          right_inv := by
-            rintro ⟨a, ⟨b, c⟩, h⟩
-            rfl }
-      rw [Fintype.card_congr e3, Fintype.card_sigma]
-  · rw [Finset.disjoint_filter]
-    intro x _ hx h
-    rw [hx] at h
+        exact ((hS _).mp M.2).2⟩
+      left_inv := fun A => rfl
+      right_inv := fun M => rfl }
+  have hS2 : S = insert 1 (fm '' (Tset : Finset (K × K × K))) := by
+    ext M
+    rw [hS, Set.mem_insert_iff, Set.mem_image]
+    simp only [Finset.mem_coe, Tset, Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨hd, hc⟩
+      rcases (cube_iff M hd).mp hc with h | h
+      · exact Or.inl h
+      · right
+        rw [Matrix.trace_fin_two] at h
+        rw [Matrix.det_fin_two] at hd
+        have h11 : M 1 1 = -1 - M 0 0 := by linear_combination h
+        refine ⟨(M 0 0, M 0 1, M 1 0), ?_, ?_⟩
+        · show M 0 1 * M 1 0 = -(M 0 0 ^ 2 + M 0 0 + 1)
+          linear_combination (-1 : K) * hd + M 0 0 * h
+        · ext i j
+          fin_cases i <;> fin_cases j <;> simp [fm, h11]
+    · rintro (rfl | ⟨x, hx, rfl⟩)
+      · exact ⟨Matrix.det_one, one_pow 3⟩
+      · have hd : (fm x).det = 1 := by
+          simp only [fm, Matrix.det_fin_two_of]
+          linear_combination (-1 : K) * hx
+        refine ⟨hd, (cube_iff _ hd).mpr (Or.inr ?_)⟩
+        simp only [fm, Matrix.trace_fin_two_of]
+        ring
+  have h1 : (1 : Matrix (Fin 2) (Fin 2) K) ∉ fm '' (Tset : Finset (K × K × K)) := by
+    rintro ⟨x, _, hx⟩
+    have := congrArg Matrix.trace hx
+    rw [Matrix.trace_one, Fintype.card_fin] at this
+    simp only [fm, Matrix.trace_fin_two_of] at this
+    push_cast at this
     apply h3
-    linear_combination h.1
+    linear_combination (-1 : K) * this
+  rw [Nat.card_congr e1, Nat.card_coe_set_eq, hS2, Set.ncard_insert_of_notMem h1,
+    Set.ncard_image_of_injective _ fm_inj, Set.ncard_coe_finset, card_T]
 
-theorem OMA.mo397393_three {p : ℕ} (hp : p.Prime) (h3 : 3 < p) : (3 : ZMod p) ≠ 0 := by
+end General
+
+theorem three_ne (p : ℕ) [Fact p.Prime] (hp : 3 < p) : (3 : ZMod p) ≠ 0 := by
   intro h
   have h' : ((3 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
   rw [ZMod.natCast_eq_zero_iff] at h'
   have := Nat.le_of_dvd (by norm_num) h'
   omega
 
-theorem OMA.mo397393_fam2 (p : ℕ) (hp : p.Prime) (h3 : 3 < p) (hmod : p % 3 = 2) :
-    Nat.card {A : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) // A ^ 3 = 1} = p * (p - 1) + 1 := by
-  haveI := Fact.mk hp
-  rw [OMA.mo397393_count (OMA.mo397393_three hp h3)]
-  have hroot : ∀ a : ZMod p, -(a ^ 2 + a + 1) ≠ 0 := by
-    intro a ha
-    have ha' : a ^ 2 + a + 1 = 0 := neg_eq_zero.mp ha
-    have ha0 : a ≠ 0 := by
-      intro h0; rw [h0] at ha'; norm_num at ha'
-    have ha1 : a ≠ 1 := by
-      intro h1; rw [h1] at ha'
-      apply OMA.mo397393_three hp h3
-      linear_combination ha'
-    have hcube : a ^ 3 = 1 := by linear_combination (a - 1) * ha'
-    set u : (ZMod p)ˣ := Units.mk0 a ha0
-    have hu3 : u ^ 3 = 1 := by
-      apply Units.ext; simp [u, hcube]
-    have hu1 : u ≠ 1 := by
-      intro h; apply ha1
-      have := congrArg Units.val h
-      simpa [u] using this
-    have hord : orderOf u = 3 := orderOf_eq_prime hu3 hu1
-    have hdvd := orderOf_dvd_card (x := u)
-    rw [hord, ZMod.card_units] at hdvd
-    omega
-  simp_rw [OMA.mo397393_pairs_ne _ (hroot _)]
-  rw [Finset.sum_const, Finset.card_univ, ZMod.card, smul_eq_mul]
-  ring
+theorem count_zmod (p : ℕ) [Fact p.Prime] (hp : 3 < p) :
+    (Nat.card {A : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) // A ^ 3 = 1} : ℝ) =
+      (p : ℝ) * ((p : ℝ) - 1) +
+        (p : ℝ) * ((Finset.univ.filter (fun a : ZMod p => a ^ 2 + a + 1 = 0)).card : ℝ) + 1 := by
+  rw [card_eq (three_ne p hp), ZMod.card]
+  have : 1 ≤ p := by omega
+  push_cast [Nat.cast_sub this]
+  try ring
 
-theorem OMA.mo397393_fam1 (p : ℕ) (hp : p.Prime) (h3 : 3 < p) (hmod : p % 3 = 1) :
-    p * (p - 1) + 2 ≤
-      Nat.card {A : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) // A ^ 3 = 1} := by
-  haveI := Fact.mk hp
-  rw [OMA.mo397393_count (OMA.mo397393_three hp h3)]
-  obtain ⟨u, hu⟩ := exists_prime_orderOf_dvd_card (G := (ZMod p)ˣ) 3
-    (by rw [ZMod.card_units]; omega)
-  set a0 : ZMod p := (u : ZMod p)
-  have hu3 : u ^ 3 = 1 := by rw [← hu]; exact pow_orderOf_eq_one u
-  have hu1 : u ≠ 1 := by
-    intro h; rw [h, orderOf_one] at hu; norm_num at hu
-  have hcube : a0 ^ 3 = 1 := by
-    have := congrArg Units.val hu3
-    simpa [a0] using this
-  have ha1 : a0 ≠ 1 := by
-    intro h; apply hu1; apply Units.ext; simpa [a0] using h
-  have hroot : -(a0 ^ 2 + a0 + 1) = 0 := by
-    have : (a0 - 1) * (a0 ^ 2 + a0 + 1) = 0 := by linear_combination hcube
-    rcases mul_eq_zero.mp this with h | h
-    · exact absurd (by linear_combination h) ha1
-    · rw [h, neg_zero]
-  have hge : ∀ a : ZMod p, p - 1 ≤
-      Fintype.card {y : ZMod p × ZMod p // y.1 * y.2 = -(a ^ 2 + a + 1)} := by
-    intro a
-    by_cases hk : -(a ^ 2 + a + 1) = 0
-    · have := OMA.mo397393_pairs_zero (K := ZMod p)
-      rw [ZMod.card] at this
-      have e : Fintype.card {y : ZMod p × ZMod p // y.1 * y.2 = -(a ^ 2 + a + 1)} =
-          Fintype.card {y : ZMod p × ZMod p // y.1 * y.2 = 0} := by
-        rw [hk]
-      omega
-    · rw [OMA.mo397393_pairs_ne _ hk, ZMod.card]
-  have hge0 : p ≤ Fintype.card {y : ZMod p × ZMod p // y.1 * y.2 = -(a0 ^ 2 + a0 + 1)} := by
-    have := OMA.mo397393_pairs_zero (K := ZMod p)
-    rw [ZMod.card] at this
-    have e : Fintype.card {y : ZMod p × ZMod p // y.1 * y.2 = -(a0 ^ 2 + a0 + 1)} =
-        Fintype.card {y : ZMod p × ZMod p // y.1 * y.2 = 0} := by
-      rw [hroot]
+theorem no_root (p : ℕ) [Fact p.Prime] (hp : p % 3 = 2) (a : ZMod p) : a ^ 2 + a + 1 ≠ 0 := by
+  haveI : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  intro h
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    norm_num at h
+  have h3 : a ^ 3 = 1 := by linear_combination (a - 1) * h
+  have ha1 : a ≠ 1 := by
+    rintro rfl
+    have h' : ((3 : ℕ) : ZMod p) = 0 := by
+      push_cast
+      linear_combination h
+    rw [ZMod.natCast_eq_zero_iff] at h'
+    have := (Nat.prime_dvd_prime_iff_eq (Fact.out : p.Prime) Nat.prime_three).mp h'
     omega
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a0)]
-  have hsum : ∑ a ∈ Finset.univ.erase a0, (p - 1) ≤
-      ∑ a ∈ Finset.univ.erase a0,
-        Fintype.card {y : ZMod p × ZMod p // y.1 * y.2 = -(a ^ 2 + a + 1)} :=
-    Finset.sum_le_sum fun a _ => hge a
-  rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ a0), Finset.card_univ,
-    ZMod.card, smul_eq_mul] at hsum
-  have hp5 : 4 ≤ p := by omega
-  obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
-  simp only [Nat.add_sub_cancel] at hsum ⊢
-  nlinarith
+  have ho : orderOf a = 3 := orderOf_eq_prime h3 ha1
+  have hd : orderOf a ∣ p - 1 := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one ha0)
+  rw [ho] at hd
+  omega
 
+theorem has_root (p : ℕ) [Fact p.Prime] (hp : p % 3 = 1) : ∃ a : ZMod p, a ^ 2 + a + 1 = 0 := by
+  haveI : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  have hcard : 3 ∣ Fintype.card (ZMod p)ˣ := by
+    rw [ZMod.card_units p]
+    omega
+  obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card 3 hcard
+  have h3 : (x : ZMod p) ^ 3 = 1 := by
+    rw [← Units.val_pow_eq_pow_val, ← hx, pow_orderOf_eq_one, Units.val_one]
+  have h1 : (x : ZMod p) ≠ 1 := by
+    intro h
+    have hx1 : x = 1 := Units.val_eq_one.mp h
+    rw [hx1, orderOf_one] at hx
+    norm_num at hx
+  refine ⟨(x : ZMod p), ?_⟩
+  have hm : ((x : ZMod p) - 1) * ((x : ZMod p) ^ 2 + x + 1) = 0 := by
+    linear_combination h3
+  rcases mul_eq_zero.mp hm with h | h
+  · exact absurd (sub_eq_zero.mp h) h1
+  · exact h
+
+end OMA.P_mo_397393
+
+open OMA.P_mo_397393 in
 theorem OMA.solution : type_of% @OMA.S_mo_397393.main := by
   rintro ⟨P, N, hP⟩
-  have hcnt : ∀ p : ℕ, p.Prime → N < p →
-      (Nat.card {A : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) // A ^ 3 = 1} : ℝ) =
-        P.eval (p : ℝ) := by
-    intro p hp hN
-    haveI := Fact.mk hp
-    have := hP (ZMod p) (by rw [ZMod.ringChar_zmod_n]; exact hN)
-    rw [ZMod.card] at this
-    exact this
-  have hPeq : P = Polynomial.X ^ 2 - Polynomial.X + 1 := by
+  have h2 : ∀ p : ℕ, p.Prime → N < p → 3 < p → p % 3 = 2 →
+      P.eval (p : ℝ) = (p : ℝ) * ((p : ℝ) - 1) + 1 := by
+    intro p hp hN h3 hm
+    haveI : Fact p.Prime := ⟨hp⟩
+    have e := hP (ZMod p) (by rw [ZMod.ringChar_zmod_n]; exact hN)
+    rw [ZMod.card, count_zmod p h3] at e
+    have hr : (Finset.univ.filter (fun a : ZMod p => a ^ 2 + a + 1 = 0)).card = 0 := by
+      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      intro a _
+      exact no_root p hm a
+    rw [hr] at e
+    rw [← e]
+    simp
+  have h1 : ∀ p : ℕ, p.Prime → N < p → 3 < p → p % 3 = 1 →
+      P.eval (p : ℝ) ≠ (p : ℝ) * ((p : ℝ) - 1) + 1 := by
+    intro p hp hN h3 hm
+    haveI : Fact p.Prime := ⟨hp⟩
+    have e := hP (ZMod p) (by rw [ZMod.ringChar_zmod_n]; exact hN)
+    rw [ZMod.card, count_zmod p h3] at e
+    obtain ⟨a, ha⟩ := has_root p hm
+    have hr : 0 < (Finset.univ.filter (fun a : ZMod p => a ^ 2 + a + 1 = 0)).card :=
+      Finset.card_pos.mpr ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha⟩⟩
+    have hr' : (1 : ℝ) ≤
+        ((Finset.univ.filter (fun a : ZMod p => a ^ 2 + a + 1 = 0)).card : ℝ) := by
+      exact_mod_cast hr
+    have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
+    rw [← e]
+    intro h
+    nlinarith
+  have hPeq : P = X ^ 2 - X + 1 := by
     apply Polynomial.eq_of_infinite_eval_eq
-    apply Set.infinite_of_not_bddAbove
-    rintro ⟨M, hM⟩
-    obtain ⟨p, hpgt, hp, hpmod⟩ := Nat.forall_exists_prime_gt_and_eq_mod (q := 3)
-      (a := (2 : ZMod 3)) (by decide) (max (max N 3) ⌈M⌉₊)
-    have hmod2 : p % 3 = 2 := by
-      have := congrArg ZMod.val hpmod
-      rw [ZMod.val_natCast] at this
-      exact this
-    have hp3 : 3 < p := by omega
-    have hpN : N < p := by omega
-    have h1 := hcnt p hp hpN
-    rw [OMA.mo397393_fam2 p hp hp3 hmod2] at h1
-    have hmem : (p : ℝ) ∈ {x | Polynomial.eval x P =
-        Polynomial.eval x (Polynomial.X ^ 2 - Polynomial.X + 1)} := by
-      simp only [Set.mem_setOf_eq, Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_pow,
-        Polynomial.eval_X, Polynomial.eval_one]
-      rw [← h1]
-      push_cast [Nat.cast_sub (by omega : 1 ≤ p)]
+    apply Set.infinite_of_forall_exists_gt
+    intro x
+    obtain ⟨n, hn⟩ := exists_nat_gt x
+    have hu : IsUnit (2 : ZMod 3) := isUnit_iff_exists_inv.mpr ⟨2, by decide⟩
+    obtain ⟨p, hpgt, hp, hpm⟩ := Nat.forall_exists_prime_gt_and_eq_mod hu (n + N + 3)
+    have hm : p % 3 = 2 := by
+      have h' := (ZMod.natCast_eq_natCast_iff' p 2 3).mp (by simp [hpm])
+      omega
+    refine ⟨(p : ℝ), ?_, ?_⟩
+    · simp only [Set.mem_setOf_eq, eval_add, eval_sub, eval_pow, eval_X, eval_one]
+      rw [h2 p hp (by omega) (by omega) hm]
       ring
-    have hle := hM hmem
-    have hc : (⌈M⌉₊ : ℝ) < p := by
-      exact_mod_cast (lt_of_le_of_lt (le_max_right _ _) hpgt)
-    linarith [Nat.le_ceil M]
-  obtain ⟨p, hpgt, hp, hpmod⟩ := Nat.forall_exists_prime_gt_and_eq_mod (q := 3)
-    (a := (1 : ZMod 3)) isUnit_one (max N 3)
-  have hmod1 : p % 3 = 1 := by
-    have := congrArg ZMod.val hpmod
-    rw [ZMod.val_natCast] at this
-    exact this
-  have hp3 : 3 < p := by omega
-  have h1 := hcnt p hp (by omega)
-  have h2 := OMA.mo397393_fam1 p hp hp3 hmod1
-  rw [hPeq] at h1
-  simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-    Polynomial.eval_one] at h1
-  have h2' : ((p * (p - 1) + 2 : ℕ) : ℝ) ≤
-      (Nat.card {A : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) // A ^ 3 = 1} : ℝ) := by
-    exact_mod_cast h2
-  rw [h1] at h2'
-  push_cast [Nat.cast_sub (by omega : 1 ≤ p)] at h2'
-  nlinarith
+    · have : (n : ℝ) < p := by exact_mod_cast (show n < p by omega)
+      linarith
+  obtain ⟨p, hp, hpgt, hpm⟩ := Nat.exists_prime_gt_modEq_one (N + 3) (show (3 : ℕ) ≠ 0 by norm_num)
+  have hm : p % 3 = 1 := by
+    have := hpm
+    unfold Nat.ModEq at this
+    omega
+  apply h1 p hp (by omega) (by omega) hm
+  rw [hPeq]
+  simp only [eval_add, eval_sub, eval_pow, eval_X, eval_one]
+  ring

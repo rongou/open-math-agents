@@ -8,7 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_458401.main := by
   have every (p : Equiv.Perm (Fin n)) : p ∈ orders n :=
     mem_permsOfList_of_mem fun x _ => by simp
   refine ⟨by simp [orders, length_permsOfList], ?_, ?_, ?_⟩
-  · exact Finset.disjoint_left.mpr fun _ hg ha => (Finset.mem_sdiff.mp ha).2 hg
+  · exact Finset.disjoint_sdiff
   · intro e he
     by_cases hg : e ∈ G
     · exact Finset.mem_union_left _ hg
@@ -26,11 +26,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_458401.main := by
       simp [hq]
     change cost (bestOrder G) ≤ H.card
     rw [hbest]
-    have hqmem : q ∈ (orders n).argmin cost := by simp [hq]
-    calc
-      cost q ≤ cost p := List.le_of_mem_argmin (every p) hqmem
-      _ ≤ H.card := by
-        apply Finset.card_le_card
-        intro e he
-        obtain ⟨ht, hn⟩ := Finset.mem_sdiff.mp he
-        exact (Finset.mem_union.mp (hp ht)).resolve_left hn
+    exact (List.le_of_mem_argmin (every p) (by simp [hq])).trans (Finset.card_le_card fun e he => (Finset.mem_union.mp (hp (Finset.mem_sdiff.mp he).1)).resolve_left (Finset.mem_sdiff.mp he).2)
+

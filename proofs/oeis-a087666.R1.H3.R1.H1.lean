@@ -1,25 +1,27 @@
 import OMAReductions.R_oeis_a087666_R1_H3_R1
 
--- Credit: @eltociear
--- From x ^ 2 ≤ C * n over ℤ: |x| ≤ √(C n) = √C · √n ≤ (C + 1) · √n, since √C ≤ C + 1.
+-- Step oeis-a087666.R1.H3.R1.H1: hypothesis H1 of reduction oeis-a087666.R1.H3.R1
+-- Credit: @sonyafarmer54-art
+-- H1 := (∃ C : ℕ, ∀ n : ℕ, 6 ≤ n →     ((∑ m ∈ Finset.Icc 6 n, (a m : ℤ)) - 2 * (n : ℤ)) ^ 2 ≤ (C : ℤ) * (n : ℤ)) →   (∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 6 ≤ n →     |(∑ m ∈ Finset.Icc 6 n, (a m : ℝ)) - 2 * (n : ℝ)| ≤ C * Real.sqrt (n : ℝ))
 
-namespace OMA.A087666H3R1H1
+theorem OMA.a087666_bridge (a : ℕ → ℕ)
+    (h : ∃ C : ℕ, ∀ n : ℕ, 6 ≤ n →
+      ((∑ m ∈ Finset.Icc 6 n, (a m : ℤ)) - 2 * (n : ℤ)) ^ 2 ≤ (C : ℤ) * (n : ℤ)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 6 ≤ n →
+      |(∑ m ∈ Finset.Icc 6 n, (a m : ℝ)) - 2 * (n : ℝ)| ≤ C * Real.sqrt (n : ℝ) := by
+  obtain ⟨C, hC⟩ := h
+  refine ⟨Real.sqrt C + 1, by positivity, ?_⟩
+  intro n hn
+  have h1 := hC n hn
+  have h2 : ((∑ m ∈ Finset.Icc 6 n, (a m : ℝ)) - 2 * (n : ℝ)) ^ 2 ≤ (C : ℝ) * (n : ℝ) := by
+    have h' := (Int.cast_le (R := ℝ)).mpr h1
+    push_cast at h'
+    exact h'
+  have h3 := Real.abs_le_sqrt h2
+  rw [Real.sqrt_mul (Nat.cast_nonneg C)] at h3
+  have h4 : 0 ≤ Real.sqrt (n : ℝ) := Real.sqrt_nonneg _
+  nlinarith
 
-private lemma key (x : ℤ) (C n : ℕ) (h : x ^ 2 ≤ (C : ℤ) * (n : ℤ)) :
-    |(x : ℝ)| ≤ ((C : ℝ) + 1) * Real.sqrt (n : ℝ) := by
-  have h' : (x : ℝ) ^ 2 ≤ (C : ℝ) * (n : ℝ) := by exact_mod_cast h
-  have hs : |(x : ℝ)| ≤ Real.sqrt ((C : ℝ) * (n : ℝ)) := Real.abs_le_sqrt h'
-  rw [Real.sqrt_mul (by positivity)] at hs
-  have hC : Real.sqrt (C : ℝ) ≤ (C : ℝ) + 1 :=
-    Real.sqrt_le_iff.mpr ⟨by positivity, by nlinarith [(Nat.cast_nonneg C : (0 : ℝ) ≤ C)]⟩
-  exact hs.trans (mul_le_mul_of_nonneg_right hC (Real.sqrt_nonneg _))
-
-end OMA.A087666H3R1H1
-
-open OMA.S_oeis_a087666 in
 theorem OMA.solution : OMA.R_oeis_a087666_R1_H3_R1.H1 := by
-  rintro ⟨C, hC⟩
-  refine ⟨(C : ℝ) + 1, by positivity, fun n hn => ?_⟩
-  have h := OMA.A087666H3R1H1.key _ C n (hC n hn)
-  push_cast at h
-  exact h
+  intro h
+  exact OMA.a087666_bridge OMA.S_oeis_a087666.a h

@@ -1,213 +1,197 @@
 import OMAStatements.S_arxiv_2311_13071
 import Mathlib
-
-namespace OMA.P_arxiv_2311_13071
-
-open OMA.S_arxiv_2311_13071
-
-lemma term_eq (α x c : ℝ) (m k : ℕ) :
-    (α * x) ^ m / (m.factorial : ℝ) * ((α ^ 2 * c) ^ k / (k.factorial : ℝ))
-      = α ^ (2 * k + m) / ((2 * k + m).factorial : ℝ)
-        * (((2 * k + m).descFactorial (2 * k) : ℝ) / (k.factorial : ℝ) * c ^ k * x ^ m) := by
-  have hle : 2 * k ≤ 2 * k + m := by omega
-  have hd0 : (m.factorial : ℝ) * ((2 * k + m).descFactorial (2 * k) : ℝ)
-      = ((2 * k + m).factorial : ℝ) := by
-    have := Nat.factorial_mul_descFactorial hle
-    rw [show 2 * k + m - 2 * k = m by omega] at this
-    exact_mod_cast this
-  have hmf : (m.factorial : ℝ) ≠ 0 := by positivity
-  have hkf : (k.factorial : ℝ) ≠ 0 := by positivity
-  have hdf : ((2 * k + m).descFactorial (2 * k) : ℝ) ≠ 0 := by
-    have : (2 * k + m).descFactorial (2 * k) ≠ 0 := by
-      rw [Ne, Nat.descFactorial_eq_zero_iff_lt]; omega
-    exact_mod_cast this
-  rw [← hd0]
-  field_simp
-  ring
-
-noncomputable def GG (u v : ℝ) (q : ℕ × ℕ) : ℝ := if 2 * q.2 ≤ q.1 then
-    u ^ (q.1 - 2 * q.2) / ((q.1 - 2 * q.2).factorial : ℝ) * (v ^ q.2 / (q.2.factorial : ℝ)) else 0
-
-def gmap (p : ℕ × ℕ) : ℕ × ℕ := (p.1 + 2 * p.2, p.2)
-
-lemma gmap_inj : Function.Injective gmap := by
-  intro p q hpq
-  simp only [gmap, Prod.mk.injEq] at hpq
-  ext <;> omega
-
-lemma GG_comp (u v : ℝ) : GG u v ∘ gmap
-    = fun p : ℕ × ℕ => u ^ p.1 / (p.1.factorial : ℝ) * (v ^ p.2 / (p.2.factorial : ℝ)) := by
-  funext p
-  have h1 : 2 * p.2 ≤ p.1 + 2 * p.2 := by omega
-  have h2 : p.1 + 2 * p.2 - 2 * p.2 = p.1 := by omega
-  simp only [Function.comp, GG, gmap, h1, if_true, h2]
-
-lemma GG_zero (u v : ℝ) : ∀ q ∉ Set.range gmap, GG u v q = 0 := by
-  intro q hq
-  have : ¬ 2 * q.2 ≤ q.1 := by
-    intro hle
-    apply hq
-    refine ⟨(q.1 - 2 * q.2, q.2), ?_⟩
-    simp only [gmap]
-    ext
-    · show q.1 - 2 * q.2 + 2 * q.2 = q.1
-      omega
-    · rfl
-  simp only [GG, this, if_false]
-
-lemma GG_fib (u v : ℝ) (n : ℕ) :
-    HasSum (fun k => GG u v (n, k)) (∑ k ∈ Finset.range (n + 1), GG u v (n, k)) := by
-  apply hasSum_sum_of_ne_finset_zero
+-- Credit: @AbelCz
+open OMA.S_arxiv_2311_13071 in
+theorem herm_deriv_x (m : ℕ) (t x : ℝ) :
+    HasDerivAt (fun y => h (m + 1) t y) (((m : ℝ) + 1) * h m t x) x := by
+  unfold h
+  have hd : ∀ k ∈ Finset.range (m + 1 + 1), HasDerivAt
+      (fun y : ℝ => ((m + 1).descFactorial (2 * k) : ℝ) / (k.factorial : ℝ) * (-t / 2) ^ k *
+        y ^ (m + 1 - 2 * k))
+      (((m + 1).descFactorial (2 * k) : ℝ) / (k.factorial : ℝ) * (-t / 2) ^ k *
+        (((m + 1 - 2 * k : ℕ) : ℝ) * x ^ (m + 1 - 2 * k - 1))) x := fun k _ =>
+    (hasDerivAt_pow (m + 1 - 2 * k) x).const_mul _
+  refine (HasDerivAt.fun_sum hd).congr_deriv ?_
+  rw [Finset.sum_range_succ, Finset.mul_sum]
+  have hz : ((m + 1).descFactorial (2 * (m + 1)) : ℝ) = 0 := by
+    have : (m + 1).descFactorial (2 * (m + 1)) = 0 :=
+      Nat.descFactorial_eq_zero_iff_lt.2 (by omega)
+    rw [this]; simp
+  rw [hz]
+  simp only [zero_div, zero_mul, add_zero]
+  apply Finset.sum_congr rfl
   intro k hk
-  simp only [Finset.mem_range] at hk
-  have : ¬ 2 * k ≤ n := by omega
-  simp only [GG, this, if_false]
-
-lemma GG_sum (α t x : ℝ) (n : ℕ) :
-    ∑ k ∈ Finset.range (n + 1), GG (α * x) (α ^ 2 * (-t / 2)) (n, k)
-      = α ^ n / (n.factorial : ℝ) * h n t x := by
-  unfold h
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro k _
-  by_cases hk : 2 * k ≤ n
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
-    have hm : 2 * k + m - 2 * k = m := by omega
-    simp only [GG, hk, if_true, hm]
-    exact term_eq α x (-t / 2) m k
-  · have hd : n.descFactorial (2 * k) = 0 := Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)
-    simp only [GG, hk, if_false, hd, Nat.cast_zero, zero_div, zero_mul, mul_zero]
-
-lemma prodSum (u v : ℝ) : HasSum (fun p : ℕ × ℕ => u ^ p.1 / (p.1.factorial : ℝ) * (v ^ p.2 / (p.2.factorial : ℝ)))
-    (Real.exp u * Real.exp v) := by
-  have hu : HasSum (fun i : ℕ => u ^ i / (i.factorial : ℝ)) (Real.exp u) := by
-    rw [Real.exp_eq_exp_ℝ]; exact NormedSpace.expSeries_div_hasSum_exp u
-  have hv : HasSum (fun i : ℕ => v ^ i / (i.factorial : ℝ)) (Real.exp v) := by
-    rw [Real.exp_eq_exp_ℝ]; exact NormedSpace.expSeries_div_hasSum_exp v
-  have hs : Summable (fun p : ℕ × ℕ => u ^ p.1 / (p.1.factorial : ℝ) * (v ^ p.2 / (p.2.factorial : ℝ))) :=
-    summable_mul_of_summable_norm (f := fun i : ℕ => u ^ i / (i.factorial : ℝ))
-      (g := fun i : ℕ => v ^ i / (i.factorial : ℝ))
-      (NormedSpace.norm_expSeries_div_summable u) (NormedSpace.norm_expSeries_div_summable v)
-  exact hu.mul hv hs
-
-lemma GG_hasSum (u v : ℝ) : HasSum (GG u v) (Real.exp u * Real.exp v) := by
-  have h1 : HasSum (GG u v ∘ gmap) (Real.exp u * Real.exp v) := by
-    rw [GG_comp]; exact prodSum u v
-  exact (gmap_inj.hasSum_iff (GG_zero u v)).mp h1
-
-lemma gen (α t x : ℝ) : HasSum (fun n : ℕ => α ^ n / (n.factorial : ℝ) * h n t x)
-    (Real.exp (α * x - α ^ 2 * t / 2)) := by
-  have hS : HasSum (fun n => ∑ k ∈ Finset.range (n + 1), GG (α * x) (α ^ 2 * (-t / 2)) (n, k))
-      (Real.exp (α * x) * Real.exp (α ^ 2 * (-t / 2))) :=
-    (GG_hasSum (α * x) (α ^ 2 * (-t / 2))).prod_fiberwise (GG_fib _ _)
-  have he : Real.exp (α * x) * Real.exp (α ^ 2 * (-t / 2)) = Real.exp (α * x - α ^ 2 * t / 2) := by
-    rw [← Real.exp_add]; congr 1; ring
-  have hfun : (fun n => ∑ k ∈ Finset.range (n + 1), GG (α * x) (α ^ 2 * (-t / 2)) (n, k))
-      = fun n : ℕ => α ^ n / (n.factorial : ℝ) * h n t x := by
-    funext n; exact GG_sum α t x n
-  rw [he, hfun] at hS
-  exact hS
-
-lemma hasDerivX (n : ℕ) (t x : ℝ) : HasDerivAt (fun y => h n t y)
-    (∑ k ∈ Finset.range (n + 1), (n.descFactorial (2 * k) : ℝ) / (k.factorial : ℝ) * (-t / 2) ^ k
-      * (((n - 2 * k : ℕ) : ℝ) * x ^ (n - 2 * k - 1))) x := by
-  unfold h
-  apply HasDerivAt.fun_sum
-  intro k _
-  exact (hasDerivAt_pow (n - 2 * k) x).const_mul _
-
-lemma hasDerivX2 (n : ℕ) (t x : ℝ) : HasDerivAt (fun y => deriv (fun z => h n t z) y)
-    (∑ k ∈ Finset.range (n + 1), (n.descFactorial (2 * k) : ℝ) / (k.factorial : ℝ) * (-t / 2) ^ k
-      * (((n - 2 * k : ℕ) : ℝ) * (((n - 2 * k - 1 : ℕ) : ℝ) * x ^ (n - 2 * k - 1 - 1)))) x := by
-  have hfun : (fun y => deriv (fun z => h n t z) y) = fun y =>
-      ∑ k ∈ Finset.range (n + 1), (n.descFactorial (2 * k) : ℝ) / (k.factorial : ℝ) * (-t / 2) ^ k
-      * (((n - 2 * k : ℕ) : ℝ) * y ^ (n - 2 * k - 1)) := by
-    funext y; exact (hasDerivX n t y).deriv
-  rw [hfun]
-  apply HasDerivAt.fun_sum
-  intro k _
-  exact ((hasDerivAt_pow (n - 2 * k - 1) x).const_mul _).const_mul _
-
-lemma hasDerivT (n : ℕ) (t x : ℝ) : HasDerivAt (fun s => h n s x)
-    (∑ k ∈ Finset.range (n + 1), (n.descFactorial (2 * k) : ℝ) / (k.factorial : ℝ)
-      * ((k : ℝ) * (-t / 2) ^ (k - 1) * (-1 / 2)) * x ^ (n - 2 * k)) t := by
-  unfold h
-  apply HasDerivAt.fun_sum
-  intro k _
-  have h1 : HasDerivAt (fun s : ℝ => -s / 2) (-1 / 2) t := by
-    simpa using ((hasDerivAt_id t).neg.div_const 2)
-  exact ((h1.pow k).const_mul _).mul_const _
-
-lemma partD (n : ℕ) (t x : ℝ) (hn : 1 ≤ n) :
-    deriv (fun y => h n t y) x = n * h (n - 1) t x := by
-  rw [(hasDerivX n t x).deriv]
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [Finset.sum_range_succ]
-  have hlast : (m + 1 - 2 * (m + 1) : ℕ) = 0 := by omega
-  rw [hlast]
-  simp only [Nat.cast_zero, zero_mul, mul_zero, add_zero]
-  have hm1 : m + 1 - 1 = m := by omega
-  rw [hm1]
-  unfold h
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro k _
-  have hnat : (m + 1).descFactorial (2 * k) * (m + 1 - 2 * k) = (m + 1) * m.descFactorial (2 * k) := by
-    have a := Nat.descFactorial_succ (m + 1) (2 * k)
-    have b := Nat.succ_descFactorial_succ m (2 * k)
-    rw [a] at b
-    linarith
-  have key : ((m + 1).descFactorial (2 * k) : ℝ) * ((m + 1 - 2 * k : ℕ) : ℝ)
-      = ((m + 1 : ℕ) : ℝ) * (m.descFactorial (2 * k) : ℝ) := by exact_mod_cast hnat
-  have he : m + 1 - 2 * k - 1 = m - 2 * k := by omega
-  rw [he]
-  linear_combination ((-t / 2) ^ k * x ^ (m - 2 * k) / (k.factorial : ℝ)) * key
-
-lemma partC (n : ℕ) (t x : ℝ) :
-    deriv (fun s => h n s x) t + 1 / 2 * deriv (fun y => deriv (fun z => h n t z) y) x = 0 := by
-  rw [(hasDerivT n t x).deriv, (hasDerivX2 n t x).deriv]
-  rw [Finset.sum_range_succ', Finset.sum_range_succ]
-  have hlast : (n - 2 * n : ℕ) = 0 := by omega
-  rw [hlast]
-  simp only [Nat.cast_zero, zero_mul, mul_zero, add_zero]
-  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-  apply Finset.sum_eq_zero
-  intro k _
-  have hnat : n.descFactorial (2 * (k + 1)) = (n - (2 * k + 1)) * ((n - 2 * k) * n.descFactorial (2 * k)) := by
-    rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring, Nat.descFactorial_succ, Nat.descFactorial_succ]
-  have key : (n.descFactorial (2 * (k + 1)) : ℝ)
-      = (n.descFactorial (2 * k) : ℝ) * ((n - 2 * k : ℕ) : ℝ) * ((n - 2 * k - 1 : ℕ) : ℝ) := by
-    rw [hnat, show n - (2 * k + 1) = n - 2 * k - 1 by omega]
-    push_cast
-    ring
-  have hf : ((k + 1).factorial : ℝ) = ((k : ℝ) + 1) * (k.factorial : ℝ) := by
-    rw [Nat.factorial_succ]; push_cast; ring
-  have he : n - 2 * (k + 1) = n - 2 * k - 1 - 1 := by omega
-  have hk1 : k + 1 - 1 = k := by omega
-  rw [key, hf, he, hk1]
-  have hkf : (k.factorial : ℝ) ≠ 0 := by positivity
-  have hk : (k : ℝ) + 1 ≠ 0 := by positivity
-  push_cast
-  field_simp
+  have key : ((m + 1 - 2 * k : ℕ) : ℝ) * ((m + 1).descFactorial (2 * k) : ℝ) =
+      ((m : ℝ) + 1) * (m.descFactorial (2 * k) : ℝ) := by
+    exact_mod_cast Nat.succ_descFactorial m (2 * k)
+  have hexp : m + 1 - 2 * k - 1 = m - 2 * k := by omega
+  rw [hexp]
+  have : ((m + 1).descFactorial (2 * k) : ℝ) / (k.factorial : ℝ) * (-t / 2) ^ k *
+        (((m + 1 - 2 * k : ℕ) : ℝ) * x ^ (m - 2 * k)) =
+      (((m + 1 - 2 * k : ℕ) : ℝ) * ((m + 1).descFactorial (2 * k) : ℝ)) / (k.factorial : ℝ) *
+        (-t / 2) ^ k * x ^ (m - 2 * k) := by ring
+  rw [this, key]
   ring
 
-theorem solution_main : type_of% @OMA.S_arxiv_2311_13071.main := by
-  refine ⟨gen, ?_, partC, partD, ?_⟩
+open OMA.S_arxiv_2311_13071 in
+theorem herm_deriv_t (m : ℕ) (t x : ℝ) :
+    HasDerivAt (fun s => h (m + 2) s x)
+      (-(1 / 2) * (((m : ℝ) + 2) * ((m : ℝ) + 1)) * h m t x) t := by
+  unfold h
+  have hd : ∀ k ∈ Finset.range (m + 2 + 1), HasDerivAt
+      (fun s : ℝ => ((m + 2).descFactorial (2 * k) : ℝ) / (k.factorial : ℝ) * (-s / 2) ^ k *
+        x ^ (m + 2 - 2 * k))
+      (((m + 2).descFactorial (2 * k) : ℝ) / (k.factorial : ℝ) *
+        ((k : ℝ) * (-t / 2) ^ (k - 1) * (-1 / 2)) * x ^ (m + 2 - 2 * k)) t := by
+    intro k _
+    have h1 : HasDerivAt (fun s : ℝ => -s / 2) (-1 / 2) t := by
+      simpa using ((hasDerivAt_id t).neg.div_const 2)
+    have h2 := (h1.pow k)
+    have h3 := (h2.const_mul (((m + 2).descFactorial (2 * k) : ℝ) / (k.factorial : ℝ))).mul_const
+      (x ^ (m + 2 - 2 * k))
+    simpa [mul_assoc] using h3
+  refine (HasDerivAt.fun_sum hd).congr_deriv ?_
+  rw [Finset.sum_range_succ', Finset.sum_range_succ, Finset.mul_sum]
+  have hz : ((m + 2).descFactorial (2 * (m + 1 + 1)) : ℝ) = 0 := by
+    have : (m + 2).descFactorial (2 * (m + 1 + 1)) = 0 :=
+      Nat.descFactorial_eq_zero_iff_lt.2 (by omega)
+    rw [this]; simp
+  rw [hz]
+  simp only [zero_div, zero_mul, add_zero, Nat.cast_zero, mul_zero]
+  apply Finset.sum_congr rfl
+  intro j _
+  have key : ((m + 2).descFactorial (2 * (j + 1)) : ℝ) =
+      ((m : ℝ) + 2) * ((m : ℝ) + 1) * (m.descFactorial (2 * j) : ℝ) := by
+    have e : (m + 2).descFactorial (2 * (j + 1)) = (m + 2) * ((m + 1) * m.descFactorial (2 * j)) := by
+      have e1 : 2 * (j + 1) = (2 * j + 1) + 1 := by ring
+      rw [e1, show m + 2 = (m + 1) + 1 from rfl, Nat.succ_descFactorial_succ,
+        Nat.succ_descFactorial_succ]
+    rw [e]; push_cast; ring
+  have hexp : m + 2 - 2 * (j + 1) = m - 2 * j := by omega
+  rw [key, hexp, Nat.factorial_succ]
+  push_cast
+  have hf : ((j.factorial : ℕ) : ℝ) ≠ 0 := by positivity
+  field_simp
+
+open OMA.S_arxiv_2311_13071 in
+theorem herm_gen (α t x : ℝ) :
+    HasSum (fun n : ℕ => α ^ n / (n.factorial : ℝ) * h n t x)
+      (Real.exp (α * x - α ^ 2 * t / 2)) := by
+  set a : ℝ := α * x with ha
+  set b : ℝ := -(α ^ 2 * t) / 2 with hb
+  have hexp : ∀ c : ℝ, HasSum (fun i : ℕ => c ^ i / (i.factorial : ℝ)) (Real.exp c) := by
+    intro c
+    have := NormedSpace.expSeries_div_hasSum_exp c
+    rwa [← Real.exp_eq_exp_ℝ] at this
+  have hsumm : ∀ c : ℝ, Summable (fun i : ℕ => ‖c ^ i / (i.factorial : ℝ)‖) := by
+    intro c
+    have := Real.summable_pow_div_factorial |c|
+    refine this.congr (fun i => ?_)
+    rw [norm_div, norm_pow, Real.norm_eq_abs, Real.norm_natCast]
+  have hprod : Summable (fun q : ℕ × ℕ => (a ^ q.1 / (q.1.factorial : ℝ)) *
+      (b ^ q.2 / (q.2.factorial : ℝ))) :=
+    summable_mul_of_summable_norm (hsumm a) (hsumm b)
+  have h1 := (hexp a).mul (hexp b) hprod
+  let F : ℕ × ℕ → ℝ := fun q =>
+    if 2 * q.2 ≤ q.1 then a ^ (q.1 - 2 * q.2) / ((q.1 - 2 * q.2).factorial : ℝ) *
+      (b ^ q.2 / (q.2.factorial : ℝ)) else 0
+  let φ : ℕ × ℕ → ℕ × ℕ := fun p => (p.1 + 2 * p.2, p.2)
+  have hinj : Function.Injective φ := by
+    intro p q hpq
+    simp only [φ, Prod.mk.injEq] at hpq
+    ext
+    · omega
+    · exact hpq.2
+  have hzero : ∀ x, x ∉ Set.range φ → F x = 0 := by
+    intro x hx
+    have : ¬ (2 * x.2 ≤ x.1) := by
+      intro hle
+      exact hx ⟨(x.1 - 2 * x.2, x.2), Prod.ext (by simp only [φ]; omega) (by simp [φ])⟩
+    simp [F, this]
+  have hcomp : F ∘ φ = fun q : ℕ × ℕ => (a ^ q.1 / (q.1.factorial : ℝ)) *
+      (b ^ q.2 / (q.2.factorial : ℝ)) := by
+    funext q
+    simp [F, φ]
+  have h2 : HasSum F (Real.exp a * Real.exp b) := by
+    rw [← hinj.hasSum_iff hzero, hcomp]; exact h1
+  have h3 : ∀ n : ℕ, HasSum (fun k => F (n, k)) (α ^ n / (n.factorial : ℝ) * h n t x) := by
+    intro n
+    have h4 : HasSum (fun k => F (n, k)) (∑ k ∈ Finset.range (n + 1), F (n, k)) := by
+      apply hasSum_sum_of_ne_finset_zero
+      intro k hk
+      have : ¬ (2 * k ≤ n) := by simp at hk; omega
+      simp [F, this]
+    convert h4 using 1
+    unfold h
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro k hk
+    by_cases hkn : 2 * k ≤ n
+    · simp only [F, if_pos hkn]
+      have hN : ((n - 2 * k).factorial : ℝ) * (n.descFactorial (2 * k) : ℝ) = (n.factorial : ℝ) := by
+        exact_mod_cast Nat.factorial_mul_descFactorial hkn
+      have hD : (n.descFactorial (2 * k) : ℝ) ≠ 0 := by
+        have : 0 < n.descFactorial (2 * k) := Nat.descFactorial_pos.2 hkn
+        positivity
+      have hF : ((n - 2 * k).factorial : ℝ) ≠ 0 := by positivity
+      have hK : (k.factorial : ℝ) ≠ 0 := by positivity
+      have hpow : α ^ n = α ^ (n - 2 * k) * (α ^ 2) ^ k := by
+        rw [← pow_mul, ← pow_add]; congr 1; omega
+      have e1 : (α * x) ^ (n - 2 * k) = α ^ (n - 2 * k) * x ^ (n - 2 * k) := mul_pow _ _ _
+      have e2 : (-(α ^ 2 * t) / 2) ^ k = (α ^ 2) ^ k * (-t / 2) ^ k := by
+        rw [← mul_pow]; congr 1; ring
+      rw [← hN, hpow, ha, hb, e1, e2]
+      clear_value a b
+      generalize α ^ (n - 2 * k) = P at *
+      generalize (α ^ 2) ^ k = Q at *
+      generalize x ^ (n - 2 * k) = R at *
+      generalize (-t / 2) ^ k = S at *
+      generalize ((n - 2 * k).factorial : ℝ) = F0 at *
+      generalize (n.descFactorial (2 * k) : ℝ) = D at *
+      generalize (k.factorial : ℝ) = K at *
+      field_simp
+    · have : n.descFactorial (2 * k) = 0 := Nat.descFactorial_eq_zero_iff_lt.2 (by omega)
+      simp [F, hkn, this]
+  have h5 := h2.prod_fiberwise h3
+  convert h5 using 1
+  rw [← Real.exp_add, ha, hb]; congr 1; ring
+
+open OMA.S_arxiv_2311_13071 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2311_13071.main := by
+  refine ⟨herm_gen, ?_, ?_, ?_, ?_⟩
   · intro t x
     constructor
     · simp [h]
-    · simp [h, Finset.sum_range_succ]
+    · simp [h, Finset.sum_range_succ, Nat.descFactorial]
+  · intro n t x
+    rcases n with _ | _ | m
+    · simp [h]
+    · have e : (fun z => h 1 t z) = fun z => z := by
+        funext z; simp [h, Finset.sum_range_succ, Nat.descFactorial]
+      have e2 : (fun s => h 1 s x) = fun _ => x := by
+        funext s; simp [h, Finset.sum_range_succ, Nat.descFactorial]
+      rw [e2, e]
+      simp
+    · rw [(herm_deriv_t m t x).deriv]
+      have e : (fun z => h (m + 2) t z) = fun z => h (m + 2) t z := rfl
+      have e2 : (fun y => deriv (fun z => h (m + 2) t z) y) =
+          fun y => ((m : ℝ) + 1 + 1) * h (m + 1) t y := by
+        funext y
+        rw [(herm_deriv_x (m + 1) t y).deriv]; push_cast; ring
+      rw [e2]
+      have := ((herm_deriv_x m t x).const_mul (((m : ℝ) + 1 + 1))).deriv
+      rw [this]
+      push_cast
+      ring
+  · intro n t x hn
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    rw [(herm_deriv_x m t x).deriv]
+    simp
   · intro n hn
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     unfold h
     apply Finset.sum_eq_zero
     intro k _
-    rcases Nat.eq_zero_or_pos k with hk | hk
-    · subst hk
-      simp
-      omega
-    · simp [zero_pow (Nat.pos_iff_ne_zero.mp hk)]
-
-end OMA.P_arxiv_2311_13071
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2311_13071.main :=
-  OMA.P_arxiv_2311_13071.solution_main
+    rcases k with _ | k
+    · simp
+    · simp [pow_succ]

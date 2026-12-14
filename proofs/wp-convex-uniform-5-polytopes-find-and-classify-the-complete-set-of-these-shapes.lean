@@ -31,13 +31,12 @@ theorem main' :
     fin_cases i <;> fin_cases j <;> simp_all [vertex, Fin.sum_univ_six] <;> norm_num
   · intro i j
     refine ⟨Equiv.swap i j, fun k => ?_⟩
-    have key : (i = k) ↔ (j = Equiv.swap i j k) := by
-      rw [eq_comm (a := j), Equiv.swap_apply_eq_iff, Equiv.swap_apply_right, eq_comm]
-    simp only [vertex]
-    by_cases h : i = k
-    · rw [if_pos h, if_pos (key.1 h)]
-    · rw [if_neg h, if_neg (fun h' => h (key.2 h'))]
+    unfold vertex
+    split_ifs with h1 h2 <;> simp_all [(by
+      rw [eq_comm, Equiv.swap_apply_eq_iff, Equiv.swap_apply_right, eq_comm] :
+      (j = Equiv.swap i j k) ↔ (i = k))]
 
 end OMA.P5simplex
 
 theorem OMA.solution : type_of% @OMA.S_wp_convex_uniform_5_polytopes_find_and_classify_the_complete_set_of_these_shapes.main := OMA.P5simplex.main'
+

@@ -3,6 +3,8 @@ import Mathlib
 
 open OMA.S_mo_461595
 
+-- (→) induction on IK, taking N = lcm m N'. (←) strong induction on m: the order of q mod m divides
+-- N and is less than m (it divides φ m < m).
 theorem OMA.solution : type_of% @OMA.S_mo_461595.main := by
   intro q m hq hm
   have ord (d e : ℕ) : orderOf (q : ZMod d) ∣ e ↔ Nat.ModEq d (q^e) 1 := by
@@ -11,27 +13,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_461595.main := by
   constructor
   · intro h
     induction h with
-    | one => exact ⟨1, by decide, dvd_refl _, by simp, Nat.modEq_one⟩
+    | one => exact ⟨1, one_pos, dvd_rfl, by simp, Nat.modEq_one⟩
     | @step m hlt hcop _ ih =>
       obtain ⟨N, hN, hk, hqN, hpow⟩ := ih (Nat.pos_of_dvd_of_pos ((ord m m.totient).2
-        (Nat.ModEq.pow_totient hcop)) (Nat.totient_pos.mpr (by omega)))
-      let L := m.lcm N
-      have hmL : m ∣ L := Nat.dvd_lcm_left _ _
-      have hNL : N ∣ L := Nat.dvd_lcm_right _ _
-      refine ⟨L, Nat.lcm_pos (by omega) hN, hmL,
-        Nat.Coprime.of_dvd_right (Nat.lcm_dvd_mul _ _) (hcop.mul_right hqN), ?_⟩
-      exact Nat.mod_lcm ((ord m L).1 (hk.trans hNL)) ((ord N L).1 (((ord N N).2 hpow).trans hNL))
+        (.pow_totient hcop)) (Nat.totient_pos.2 (by omega)))
+      exact ⟨_, Nat.lcm_pos (by omega) hN, Nat.dvd_lcm_left .., (hcop.mul_right hqN).of_dvd_right
+        (Nat.lcm_dvd_mul ..), Nat.mod_lcm ((ord m _).1 (hk.trans (Nat.dvd_lcm_right ..)))
+        ((ord N _).1 (((ord N N).2 hpow).trans (Nat.dvd_lcm_right ..)))⟩
   · rintro ⟨N, hN, hmN, hcop, hpow⟩
     induction m using Nat.strong_induction_on with
     | h m ih =>
-      by_cases h : m = 1
-      · subst m
-        exact IK.one
-      have hlt : 1 < m := by omega
-      have hqm := Nat.Coprime.of_dvd_right hmN hcop
-      have hk := (ord m m.totient).2 (Nat.ModEq.pow_totient hqm)
-      have ht : 0 < m.totient := Nat.totient_pos.mpr hm
-      refine IK.step hlt hqm (ih _ (lt_of_le_of_lt (Nat.le_of_dvd ht hk) (Nat.totient_lt m hlt))
-        (Nat.pos_of_dvd_of_pos hk ht) ?_)
-      exact (ord m N).2 (hpow.of_dvd hmN)
-
+      obtain rfl | hlt := (by omega : m = 1 ∨ 1 < m)
+      · exact .one
+      have hqm := hcop.of_dvd_right hmN
+      have hk := (ord m m.totient).2 (.pow_totient hqm)
+      have ht := Nat.totient_pos.2 hm
+      exact .step hlt hqm (ih _ ((Nat.le_of_dvd ht hk).trans_lt (Nat.totient_lt m hlt))
+        (Nat.pos_of_dvd_of_pos hk ht) ((ord m N).2 (hpow.of_dvd hmN)))

@@ -724,7 +724,11 @@ assert ld["if"] == "${{ !cancelled() && needs.site_claim.result == 'success' && 
 # (a claim that got nothing: work=0, so site-land runs and starts the lane's next run, empties counted)
 clr = [s for s in J["site_claim"]["steps"] if s.get("id") == "claim"][0]["run"]
 assert "if (( rc == 0 )) && ! grep -qE '^(work|emptynote)=' \"$SITE_SPLIT_OUT\" 2> /dev/null; then printf 'claimed=0\\nwork=0\\n' >> \"$GITHUB_OUTPUT\"; fi" in clr, clr
-assert "(( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 75 * 60 )) || break" in clr and cl["timeout-minutes"] == 75, clr
+# (the tries' time gate, read once as "more": no other try without it, after an emptynote answer or a plain empty one)
+assert "more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 100 * 60 )) && more=1" in clr and cl["timeout-minutes"] == 100, clr
+assert "--single-branch --branch main --no-tags --filter=blob:none --no-checkout" in st["Main with history, for the rules"]["run"]
+assert "::warning title=Unconfirmed site claim::" in clr
+assert "if (( ! more )); then echo" in clr and "(( more )) || break" in clr, clr
 assert '"$SITE_SPLIT_OUT" || (( $? == 1 )); } >> "$GITHUB_OUTPUT"' in clr and '"$GITHUB_OUTPUT" || true' not in clr, clr
 assert cl["steps"][0]["run"] == 'echo "CLAIM_T0=$(date +%s)" >> "$GITHUB_ENV"', cl["steps"][0]
 dl = [s for s in ld["steps"] if str(s.get("uses", "")).startswith("actions/download-artifact@")]

@@ -254,31 +254,6 @@ private def dfs : Nat → State → Bool
       let left := dfs fuel (leftStep s p)
       if rest = 1 <<< (5*p) then left else left && dfs fuel (rightStep s p)
 
-private theorem dfs_sound (fuel : Nat) (s : State) (ok : dfs fuel s = true) : Closed s := by
-  induction fuel generalizing s with
-  | zero => contradiction
-  | succ fuel ih =>
-    intro R bound hn hit hs ha
-    let i := splitSlot s
-    let rest := live s i
-    let p := pointIndex rest
-    obtain ⟨t, ht, hrt⟩ := hit i
-    have hbit : rest.testBit (5*t) = true := by simp [rest, live, ht, ha t hrt]
-    change (if rest = 0 then true else if rest = 1 <<< (5*p) then dfs fuel (leftStep s p)
-      else dfs fuel (leftStep s p) && dfs fuel (rightStep s p)) = true at ok
-    split at ok
-    · rename_i he
-      simp [he] at hbit
-    · have left (hp : R p) (hl : dfs fuel (leftStep s p) = true) : False :=
-        ih _ hl R bound hn hit (join_good hs (mark_good hn hp (bound _ hp))) (add_safe hs ha hp)
-      split at ok
-      · rename_i he
-        rw [he, Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_two_pow] at hbit
-        exact left ((show t = p by have := of_decide_eq_true hbit; omega) ▸ hrt) ok
-      · obtain ⟨hl,hr⟩ := Bool.and_eq_true_iff.mp ok
-        by_cases hp : R p
-        · exact left hp hl
-        · exact ih _ hr R bound hn hit hs (erase_safe ha hp)
 
 
 private def minMask (z : Nat) : Nat → Nat → Nat
@@ -3878,11 +3853,6 @@ private def sharedBoundaryRows159_0 : List (Nat × SharedGapBoundary.Row) := com
 ]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem sharedBoundaryRefute159_0 (hm : m ∈ commonCatalog)
-    (hcolor : SharedGapBoundary.Contains R 0 m) (ht : SharedGapBoundary.NoTriple R)
-    (hg : SharedGapBoundary.Gap R 0) (hw : SharedGapBoundary.WindowMeets 159 R) : False := by
-  apply SharedGapBoundary.rows_sound (rows := sharedBoundaryRows159_0) (by decide +kernel) ?_ hcolor ht hg hw
-  exact SharedGapBoundary.row_for_model hm (rows := sharedBoundaryRows159_0) (by decide +kernel)
 private def sharedBoundaryRows159_2 : List (Nat × SharedGapBoundary.Row) := commonCatalog.zip [
 (1,8,0x3f1d3f250000682a5d2528172417351d2a18240e1d1725176935),
 (1,8,0x3f1d3f2500002807240728175b0718072a18240e1d1725176935),
@@ -4005,11 +3975,7 @@ private theorem liftBoundary {n o : Nat}
 private theorem nearLong : GapRule 158 78 8 :=
   shareGap (o := 4) (by decide) classifyGap (liftBoundary sharedBoundaryRefute158_4)
 
-private theorem middleLong : GapRule 159 76 8 :=
-  shareGap (o := 2) (by decide) classifyGap (liftBoundary sharedBoundaryRefute159_2)
 
-private theorem farLong : GapRule 159 74 8 :=
-  shareGap (o := 0) (by decide) classifyGap (liftBoundary sharedBoundaryRefute159_0)
 
 private def sN773 := fromBits 158 0x40000000000000000000 0x3ffffffffffffffffffe7fffffffffffffffffff
 
@@ -4890,32 +4856,22 @@ private def bM212_3 : At sM212 1 3 :=
   advised sM212 1 3 (nat_lit 0x5503a3d2736740b36fc13046d00fa365d0f6841a294a41efbfe7c00fa37c608ab9aa8c4b8bc324f81501b49c43a60087ba4540220009b8124f0b28bb0b691ec310018bfd9032650284a5477892465f93004209aa0590a20482349e25807e0bd19837c602ffbec688cfbe0346b0fc50b96813414168f7629341c0f37d86243e73d5b47c9185204371bf6403ec517b6054c31a03539218070a3983027f63d89121ba29918465d97bde32fb1a9e118a92f719b9fa180a01284c904b3ae24b7ea540ac55c82a39773db7672231ecc9945415e981b34a0fd38fc8b6a937f063124b157068034b01aa8a2f5c16f0982882da406cf8af101119f4554a40b00200518766c3d97914710906bf6cbd17961ed1474fcc760d3040c78040944a980ecb0ae650bd5edb2b788929e0d80b351eee390449243ce4cff22e8b2800a99239806fc14f8f812e7477d876dd6be07b00ba167cd1149c98bfbbd00ac05c959282c1f0f030c2f58798c206bf0001d8e1f30603330bf80600b09ae17d4096ecda39985022bd1dd538ec84cf4d342e5210641003ad05dd0910a2080c3ad2726426382af64a4013389874906bc49a23881129860065c963ead061242bc1e6d07e0b84975feb7c9a68093db94002dac001d107bc41284cc8400885c2041e726bee3383ff0505dd3b224efdd832c80e8149442436562adafb5952d87ced84174f83086f3b45f6c34fe2e0cc665002ca79c8b5345428cf094ac8d6cff7e4fc162ab9fb600e6231505304d4349341b0451acebce6be0856add1057c703eb3bde24d3c10b530da8a44a0b1a3cbf3edf5855961c9a628621aa24990b379f78458e4f72be5b6c442589c911796cea408a303738c160c0d443862a200046ce091ca863477a88b4f48f) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M212 : Cover 160 0x430000000000000000000 0xfffffffffffffffffe7c36bfffffffffffffffff :=
-  (forkList (bits 0 1) bM212_2 bM212_3).closed
 
 private def sM213 := fromBits 160 0x420080000000000000000 0xfffffffffffffffdf004200ffdefffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M213 : Cover 160 0x420080000000000000000 0xfffffffffffffffdf004200ffdefffffffffffff :=
-  (advised sM213 0 1 (nat_lit 0x52f5d92a94508f095a8c306c368f9f8d060a98a155228bead33ada33a0824de03b4600871e0031050d27f43141ece07dfe760588eb6ff1c0732d431639503259e9d79b41035d9bc413343c15fb31a43e493e087ae950b7) (by decide +kernel)).closed
 
 private def sM214 := fromBits 160 0x420040000000000000000 0xfffffffffffffffbe0042007ff7bffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M214 : Cover 160 0x420040000000000000000 0xfffffffffffffffbe0042007ff7bffffffffffff :=
-  (advised sM214 0 1 (nat_lit 0x91600606af32c4ac6c67f9d4b00eae9f8f26339db448f022ae64202073d9705676922906552f5fc313c801501c5000f542180b672f7061692f198424d0fa46a428b92823777e11e625de3a04e3f8630) (by decide +kernel)).closed
 
 private def sM215 := fromBits 160 0x420020000000000000000 0xfffffffffffffff7c0042003ffdeffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M215 : Cover 160 0x420020000000000000000 0xfffffffffffffff7c0042003ffdeffffffffffff :=
-  (advised sM215 0 1 (nat_lit 0x81f91c0716203383c) (by decide +kernel)).closed
 
 private def sM216 := fromBits 160 0x420010000000000000000 0xffffffffffffffef80042001fff7bfffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M216 : Cover 160 0x420010000000000000000 0xffffffffffffffef80042001fff7bfffffffffff :=
-  (advised sM216 0 1 (nat_lit 0x2ec362847b12eddd5540bf5efc23a2b5) (by decide +kernel)).closed
 
 private def sM237 := fromBits 160 0x428000000000000000000 0xfffffffffffffffffd742cefffffffffffffffff
 set_option maxRecDepth 20000 in
@@ -4932,44 +4888,30 @@ private def bM237_7 : At sM237 2 7 :=
   advised sM237 2 7 (nat_lit 0x49eb8df5024f1ac33664980060a25a1c7ac05418eeda930ce1051b0c2d1eb94201d7707e43d24a46fa36116cb01400302908398c32c0d040420fe49822d4af0c322f405b7ade3e4c50f2986dc2c361727a233a95b191c1c98208cc72ebc92ba5cbc08070320c02718949313a084bb24fa2997e48d43e839c84182db20fa8920e345035f5205310d18f6cd1615430300634cc06e356e4740e20780eb1806387b847eb94a351805683825ee0b32901c0f7a2ad2c6d9c58a8356b7d20c83445030bcc7cd7b7bdc5cbc5561af5010d9272312bba7841815a0c7a2fd3c1b209a32b6a18dc3fa52fa82bad9e1e42826399bf2bafe4e1dee785acc8c03204117c06b0142d1690d56661f4517cef200060d21d219d82abf4be1b001224949489b26db555a1091dc7c505ce92f8b40931860e72a1ab64ce14ba6da292e03c5ad47252b0874a0ac01bdb7fcdd1c076a2ccae187cdfc9e051de4e91e78c468400e992b06a36ba972419cf4d60e6ac2a9ded5f35f899a8b2fc2616c5023123c60556f4963440ba9c618a9fa8097e80b8a059f87c0c05e1288ff211363881a4930739f97b87080d8159054c0ecf9801eab0080cacc036248723d04100293f4da8d66f605ebc02d11e0e05b334087b1b624f0c7b54305e180ff9583410689a0bc68aad9b220845102078d85b4f5640aaa007968e6460c411836d4a57065a6030190acc90484589450d4a5354b7e1e644076a0301fb1f9fcb44a6c974d4ac6591be41da8651e0a1afc0c02e24df197446a78421953c64dd00269e023af04303bd027b7142b9904a6640a4714305016c5c822a68f8b02de60dbdf0c49e86838eef436a7e0bf0eca3e0d889ac64ba1fa1031775982b22e4631dcecfde69d8233b0636ab7b322a141ad98f380722900f00a794fa4ea1c0a8a519e0007991b109ace8d27a) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M237 : Cover 160 0x428000000000000000000 0xfffffffffffffffffd742cefffffffffffffffff :=
-  (forkList (bits 0 1) bM237_2 (forkList (bits 1 3) bM237_6 bM237_7)).closed
 
 private def sM240 := fromBits 160 0x424000000000000000000 0xfffffffffffffffffb64267bffffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M240 : Cover 160 0x424000000000000000000 0xfffffffffffffffffb64267bffffffffffffffff :=
-  (forkList (bits 0 1) (advised sM240 1 2 (nat_lit 0x3bf080b72522b0905ef06d570498d1bc2641b0934c8de5896139f873a4ee660e323ef0c787a5090ed303caaf8d15eb912ae30ec8a81e88c42b5540454a9228bf520f20e44280285b5a42a406678634ba255ecd8ac19b9141f64804cc48220) (by decide +kernel)) (advised sM240 1 3 (nat_lit 0xec9c613a901d459ddf61740035600199b04b6a8608da6ec60cc5737b436196ac1167cdabaf00377a92370c8600f8f100d40d19e85f955d01cda7db0338f0096998071af7a3b06d86f290100de2c080501ae552e60f302a2058cc8bd3b575eb43181c002de9a63cc5b313d0041837a11e5ae1e1a53be321288a60eabefaa06607aae01c02f56cdbae6824a8394da0638867b04624b0d9a6f1ea6b9401847a32602196a0bc107aa8) (by decide +kernel))).closed
 
 private def sM244 := fromBits 160 0x422000000000000000000 0xfffffffffffffffff74422deffffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M244 : Cover 160 0x422000000000000000000 0xfffffffffffffffff74422deffffffffffffffff :=
-  (forkList (bits 0 1) (advised sM244 1 2 (nat_lit 0x1d54b6d032af53380e37099ca8eba44523c5981aaaf8fdf07ca1a02f15ea7f7060c13429005aca5a70ce0749a237883cc8d0602a26d1204da680d96fb04843cb2e6521116f0db4201e1c46bc41ad18cc341bdff8671acf44ec3d004dbcbf3210e40765bede3027180680bb7531c919b96ee) (by decide +kernel)) (forkList (bits 1 3) (advised sM244 2 6 (nat_lit 0xbc081ea6039fb5e221fa1679632a5b087d9b32599da8d28e9ad9df6b3819db302a8069035925043c45e62300fd8f5abaadd9fd0f5a55f2532f4da7aeb8651872ddc3d33860042d8f2889c) (by decide +kernel)) (advised sM244 2 7 (nat_lit 0x11d20307798327c426031ea8abfc11308581a4024e3550308adcb49ccba16808095f08b4380188dd1e01f2f075c21a0df8644158cbab88723c4a89eb3d7e10171404ae1f30e950dee9db10c5ff0f72660d2306ed60619d80022c6815e5cb312bda5000d013d9395154a19c0ff3750da503b89e8feb785e9c4602f47403c20eb7053a626feb6c808505f2401217c067ab65a69406d) (by decide +kernel)))).closed
 
 private def sM248 := fromBits 160 0x420800000000000000000 0xffffffffffffffffdf0420fdefffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M248 : Cover 160 0x420800000000000000000 0xffffffffffffffffdf0420fdefffffffffffffff :=
-  (forkList (bits 0 1) (advised sM248 1 2 (nat_lit 0x77830a868b03067aa9637894256d4c7134854e5dff800600c56e2b13c28035582eab56eda87144a29b7d3d08446120f3d0174bc3b72d815941ac2d231bf5bdf548e1138d5ea255172ffb7fcd00e1057fe20692b04098c15e894d) (by decide +kernel)) (forkList (bits 1 3) (advised sM248 2 6 (nat_lit 0x9eeb6f7c550fc80076a119c180988fd19943000444a8e78615aa8a14e717f80b1cf031578273485bf5ed5c7f115abb58902e9631d58533b959c80c99db1652f019e00438672689b304c8270c1f6c66466430f2dabbe133cda9fffa083ec29206787b94dce) (by decide +kernel)) (advised sM248 2 7 (nat_lit 0x805125e0082401a1715463a4d05246930928b060576803f5e50d19874408869789529bccc0ecf587371b2888c1c4c344e4d8c0602eb6c0001cf7a280e57891ba333129972ccff2e870f33129578e7f025263cb0b8f5d7b84302529a217629382350) (by decide +kernel)))).closed
 
 private def sM252 := fromBits 160 0x420400000000000000000 0xffffffffffffffffbe04207f7bffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M252 : Cover 160 0x420400000000000000000 0xffffffffffffffffbe04207f7bffffffffffffff :=
-  (forkList (bits 0 1) (advised sM252 1 2 (nat_lit 0xb8d9ff2f5840312c6b04c344674f8a31a4c03b0da9539b003335e44f2702b26718715bc87512082a75663aba3c2ffb2307a68e1ef2712018a7059b6226e540458a7cc968eb1e410177) (by decide +kernel)) (advised sM252 1 3 (nat_lit 0x1d2c0032032e4b1c9da614c38c8e9069f6413d2b84c004b563c63ba002070449828d2a0c0e444e38728cbe7eae645c01a8d15a13d0155253c620c00ebd6224200dd01c10a666d80c6084886ad76064f0e03a18d0eef5fad67af1576aec4157095eaf379c038cb317000cce606e8d0159c1664d27229d0ef916d756086057b6aa9dee21a7d2efe8af06573b790d145c545959f2c8478949af1d305) (by decide +kernel))).closed
 
 private def sM255 := fromBits 160 0x420200000000000000000 0xffffffffffffffff7c04203fdeffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M255 : Cover 160 0x420200000000000000000 0xffffffffffffffff7c04203fdeffffffffffffff :=
-  (forkList (bits 0 1) (advised sM255 1 2 (nat_lit 0x8a89e92e8a140b018205a4786cbc3a930ccc101199f6e83553683d50374c141a1125aff01225) (by decide +kernel)) (forkList (bits 1 3) (advised sM255 2 6 (nat_lit 0x8358f20084108104075eeb0342351840e04f7030b46d3f30e9e29de328e4d540809a615041977408e6040c000855b86fce6c2888485c6d448b8cd60f3364e49539d65901cb4538f783662e3b69472466a1fa88dd8570153b11286c30e2da) (by decide +kernel)) (advised sM255 2 7 (nat_lit 0x5801842a94970ae96c2bac7fe43c2227bae2b8f69286d39059929357aec56215ce4ceaa4203298c14bb5e8550c03917ca60b88ad91c2c0d954d01aaac8cbf2c41759e90c5c1ef3864d9b796c1e6b1ab06816609035132085478a88a85e7b96028b97e28c3f4a1c962163aa220e) (by decide +kernel)))).closed
 
 private def sM256 := fromBits 160 0x420100000000000000000 0xfffffffffffffffef804201ff7bfffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M256 : Cover 160 0x420100000000000000000 0xfffffffffffffffef804201ff7bfffffffffffff :=
-  (advised sM256 0 1 (nat_lit 0x5ff59e920d4ab3a64a2bc596b30f20e472c6989e492ac2174c34023403d07ee744010136c041c40ff24910ff683bc98c06f137e07e7331580162321e2945c0320b8020f1c1a2e94fb1b5c5f5f7bc245755b2af7d683c1b5b) (by decide +kernel)).closed
 
 private def sM272 := fromBits 159 0x418000000000000000000 0x7ffffffffffffffffcfc1bafffffffffffffffff
 set_option maxRecDepth 20000 in
@@ -4982,74 +4924,50 @@ private def bM272_3 : At sM272 1 3 :=
   advised sM272 1 3 (nat_lit 0x531d2c40008430c45c179ab961a05fed04282897b13680fac46fb910cce1ae1b534635f12008ddb3c402006000c0013c730ebd27e4f31da18ccb307aebd73d82c34fdb885161c9cb31b5d855277794ff55a080cdd648e3b6b16b310dac621df6a472df28f9f201a8146f435e7a91b8d0117b5423d4dc4ff906e08c0f060a0ece7c9103012a9d0c3464f840319bf314532ac53b75c18112d4a6818b52f213115ac01d4c5e797d200a3a7a701fde4e5f10b67016e36531fe8635642c0361b805018a027d77b682eb3f4867bfc30d0c98b9c9794382afe879e6cc019736102709188c11302fd0a0158354606a80bc720d10431418005f8d7d03d48badb12926f88d4a41561c1a8f066d1946143111dc00a94d3a99ad790a13d04a7f4b34b39e47ba8e45adee355037b0f2c1d67fe9cbf79a2e62caa9165c1b1cde2b9df858195e828f2c0363d248a301188a0c5971304a030c71fde3615346512f106915a77aac914d148c044a6509881be52613a568233caeb3640d61150c0926de2f55c5347159e3d371090f409b291b05a8a29a660b6c6ee143122b09942164c3ccfb677cd1307193de7b2043bd56443a2c5c6c889d744be8863a6cc910388c07c85000f644d9c34106989ac9cbefa29a0c025e269f5cfd6f6057b081021e752296c14208315461788130e1b3ec704f263c3788fa6dc339039eb0f97919b2fde0f040f2d784302bc63518feb6218e498f878ea420d07e44705c79eb7a205d0f93ec6f1f80a5e0fb16d6b756399580f6053b0c4c56d1f08cc678bbed81bda4c222248f8d19e4ba42478336e6760ea44f09f7ffd2948ca3dc0599be2c357dc9f17290076d3c90634a3b468e651ade40e7efc6b102322018037489d028ac02417022f0830d2f82e2827a3981a200194316e0cbfe01429f72f062fc6c86a4e14e658d43e9e6591582d7409a13972447269a7d280cc28219ed0101b6f026e010522fb0dc0ea4458748044a240e06694c410910235) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M272 : Cover 159 0x418000000000000000000 0x7ffffffffffffffffcfc1bafffffffffffffffff :=
-  (forkList (bits 0 1) bM272_2 bM272_3).closed
 
 private def sM273 := fromBits 159 0x410040000000000000000 0x7ffffffffffffffbf0041007fefbffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M273 : Cover 159 0x410040000000000000000 0x7ffffffffffffffbf0041007fefbffffffffffff :=
-  (advised sM273 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM274 := fromBits 159 0x410020000000000000000 0x7ffffffffffffff7e0041003ffbeffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M274 : Cover 159 0x410020000000000000000 0x7ffffffffffffff7e0041003ffbeffffffffffff :=
-  (advised sM274 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM275 := fromBits 159 0x410010000000000000000 0x7fffffffffffffefc0041001ffefbfffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M275 : Cover 159 0x410010000000000000000 0x7fffffffffffffefc0041001ffefbfffffffffff :=
-  (advised sM275 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM276 := fromBits 159 0x410008000000000000000 0x7fffffffffffffdf80041000fffbefffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M276 : Cover 159 0x410008000000000000000 0x7fffffffffffffdf80041000fffbefffffffffff :=
-  (advised sM276 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM285 := fromBits 159 0x414000000000000000000 0x7ffffffffffffffffaf416bbffffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M285 : Cover 159 0x414000000000000000000 0x7ffffffffffffffffaf416bbffffffffffffffff :=
-  (forkList (bits 0 1) (advised sM285 1 2 (nat_lit 0x391888a00c1d8436c01b3c0444b2804cb8cf0cfbea43a2a173c947686c0c616f927c33947f38861284087cd9990bf022a66ff70d5e368140c60df7a834ac9409e6822a59e2864baf85b54d4841d70bec413041462532db640c57475c17c28c823ee50ff0ab2f90c89a4a06807b6ac3a8d29efbc6c888f5b68032342577c1d60f7518d6066fe3c86b67821b3750600321b4c3bfb3ecc360bf0eee09016981cf8b2f4328d8d0c8c617006e167c925c96c02ca134fbc3001) (by decide +kernel)) (forkList (bits 1 3) (forkList (bits 2 6) (advised sM285 3 12 (nat_lit 0x5a476c8c201d84411586043ffc01395c45f8f2cf788a807e09a0f1d8181d9e06bacf0e3534c8da734014a024cea) (by decide +kernel)) (forkList (bits 3 13) (advised sM285 4 26 (nat_lit 0xb1ab616184127a925a03c67270114383c8ca609b3053a17a420aa4b086346295455952e254b838b909d4f0271718f85db25705d74e65096758095b3d2b71007a328ec06d1) (by decide +kernel)) (advised sM285 4 27 (nat_lit 0xe2c30712a5149600cc19b0241080de3460383aaefe4f7fec8fb85716c593e580419da0a2540eba56d1c15810238b87cf143530e7d9108ebc0f95544cbdb48334679c66cbacf4ef24fe0cb9506c0795da32c0c30701bdd0248087d510b6486434e873d0cc0772dc3b9cdeb669b6d001471b99008472422c883342a1a400a6a63807a0) (by decide +kernel)))) (forkList (bits 2 7) (advised sM285 3 14 (nat_lit 0x26cc1800f86ca0853fff743111ebd8f19ac7a98c357dea3bf78dc35f9961ef234718749f2c6027eb0f880e1a207502a06d2f497e98f9d405990e019d5409abe81762882906222a5195dd) (by decide +kernel)) (advised sM285 3 15 (nat_lit 0x2669bb9830441c303e760b5c918cbb5673512579c355631b0d677e018e5f8048e3ca2073332567db61a884dcba91f8b0065be3dca609fca49b1330b442648f2c115b649262d28e5c8313e3000ef19899b78488bb4af25608553dc51c8668008284a04081201b2a41a499e12a2ccae626edad71066b12516c14b24003635b3a4111e5e74c92fe8018f51aa971db22c54eb0b) (by decide +kernel))))).closed
 
 private def sM291 := fromBits 159 0x412000000000000000000 0x7ffffffffffffffff6e413beffffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M291 : Cover 159 0x412000000000000000000 0x7ffffffffffffffff6e413beffffffffffffffff :=
-  (forkList (bits 0 1) (advised sM291 1 2 (nat_lit 0x7f014f94e29d4392e22aa8de85530accc50608e6c9b24cf18670200cc933f0782129b430242a0514467a98c06e4c65c0ff66e1400271712a6313a5a3def81a0809d7800740c1923cc5e3ead2e001887acb1d9fdb09ebbe904d3551c616251011540f633) (by decide +kernel)) (forkList (bits 1 3) (advised sM291 2 6 (nat_lit 0xa0c4f530c0d32c1df1f04c0ff18300cf19f6602f8d29a9a45b82a385ccdf84845732083e8424b7de01722c7adf42639a070b9967fe3101eef43b50ac1a7701d88099d8a4531f23aae4e168f0295702f3b6fc8c6bc5ab2819c2b3dda158fe4316c4c3ac1da010380556548e320153c8a0094c9c3cf48f3567840403d868fb53d78d866aa08574d2ad59c26d1f5e8958604061c2cf1c421b004bb3aebc7e7513e50b5) (by decide +kernel)) (forkList (bits 2 7) (advised sM291 3 14 (nat_lit 0x10a75f085b117073249701e758b943aaf0a60512ceb93e91ca002c302162c9d4146e9aab4813105ee5ef681ea0006c213f9a47abbc81d11c608bf0fa890900899dc98003e35aacbfcefca8198780703198999f0ce89b3e278446c6f095fd9bf0c875b03fc9d374394e0783d1539bc4043c4f3) (by decide +kernel)) (advised sM291 3 15 (nat_lit 0x1008879a52c613af6d0c78c9c8e4a1ddc21c7afd1fec3d14712b6352d81f575315bb521132482fb8c333d9188355e6d755cc3d0d951869fe0eea0b6cbba18869c32b1cb7baa80b10095166308294ed92d14eb02a3e61bac83390cfb2d921212760352a507833daec7190630b29d7ad1e861) (by decide +kernel))))).closed
 
 private def sM296 := fromBits 159 0x411000000000000000000 0x7fffffffffffffffeec411afbfffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M296 : Cover 159 0x411000000000000000000 0x7fffffffffffffffeec411afbfffffffffffffff :=
-  (forkList (bits 0 1) (advised sM296 1 2 (nat_lit 0x12f6a0a29c08c6b446c22049424c9aa38ed8cd815f93497ea42550a301f532d97da477fc38b0e606586afa7c4412f2734026d0d2d18971160280d3fd9b01e2955f40dca62f70b0d96e912281701da2400a6a6cc1373f5b82e9) (by decide +kernel)) (forkList (bits 1 3) (advised sM296 2 6 (nat_lit 0x2aba3920c58008801870a62828ec8feb18fd0d0413ee91b543478ab5f983419cc80902c8db7ba901071d063f6836ec892bc0ae29c359c1f9fb16e09735961c342d90d0f56ebcbcae7f09fc5a213c393821e7941e4b98219326fe97000866d5934b54762a6) (by decide +kernel)) (advised sM296 2 7 (nat_lit 0x3ac978660c05b604e824a9004d9f192d08cb89335184a7b8958d9595a0b04882390d81405b19ed3425e4342e0c5fb8f0da33a5980e42b8917126f808608ca78e1245239c4e380c0229ef24112e8bfcb50f5ce4829a99fd5803821c8083aadf116e22c795040bf44042007010c96c314a300f7d5681193c381316cecdc1062eb49) (by decide +kernel)))).closed
 
 private def sM300 := fromBits 159 0x410800000000000000000 0x7fffffffffffffffde8410bbefffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M300 : Cover 159 0x410800000000000000000 0x7fffffffffffffffde8410bbefffffffffffffff :=
-  (forkList (bits 0 1) (advised sM300 1 2 (nat_lit 0x2d0c344309eb37332057ae5955d8d16105736e9708b8320cd405eae800e5a9ec02aa0cdefd811b70de2012939858b112a7fa18144c17ee92a9339ba0b29b42f1e03f7103eda606ddf79cf36f4864df4dcee25b2260140002ad31f2b) (by decide +kernel)) (advised sM300 1 3 (nat_lit 0x9cd4b42e57f9259eb0feb3248da8f8451ca413125b855601dbfa4e1fc69869c74f84cff63607b422291b5d5524de81576d1f5cbc384cea0d0048d230a0e5b00008202b2a813d203edda7cb49413c647473184684d91a8a0675048e608ffef796f11861c269831135785c80b7e2083c136e524281e9021f49222128b3597c8edeb1880ae126ba9402b360d2531666246389a8403a05a511e0beaad0f01a160d41633d74f976c73349af5) (by decide +kernel))).closed
 
 private def sM304 := fromBits 159 0x410200000000000000000 0x7fffffffffffffff7e04103fbeffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M304 : Cover 159 0x410200000000000000000 0x7fffffffffffffff7e04103fbeffffffffffffff :=
-  (forkList (bits 0 1) (advised sM304 1 2 (nat_lit 0x7c8abc208135efb17c821190132187b57792165b94bd1bc4011baa21896692b9700c53da0259540570950de7e83c40cda11ad1afa5c554ef92ada6330479aac45c46dd67d2377c9663e88ce552200a47836f4235b50094546005f04f327725aae8e1fd00bcc89a1691e796a8d10714375385fb56bf25e1881a803a0274093f9210c06d01933e4a) (by decide +kernel)) (advised sM304 1 3 (nat_lit 0xacfe97c99002b01dd795520d8c9c4a3dfbaf46cb4b5ade1e0e4e28ee4519bd8c501def477cd3cb0f0512ab34486959ae5f76c2cb6c29f4f5403fe42f08a1ffb185b38028cf07e5d410188f205028d38c22e1c78e717c2aec7b56d2a207a3f2cc6307d0440f5e244bc19cc3ff020c78d197b141911b216d759ae1a78ce6c9df1a) (by decide +kernel))).closed
 
 private def sM305 := fromBits 159 0x410100000000000000000 0x7ffffffffffffffefc04101fefbfffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M305 : Cover 159 0x410100000000000000000 0x7ffffffffffffffefc04101fefbfffffffffffff :=
-  (advised sM305 0 1 (nat_lit 0x40a3dc1e2144d5c3c1f41e251549a273ff22799989b0bbad2f631969a9adb79c33) (by decide +kernel)).closed
 
 private def sM306 := fromBits 159 0x410080000000000000000 0x7ffffffffffffffdf804100ffbefffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M306 : Cover 159 0x410080000000000000000 0x7ffffffffffffffdf804100ffbefffffffffffff :=
-  (advised sM306 0 1 (nat_lit 0x4615040d42e9196019e723b6b453a23858239a785e2c25297786731e5fa9f3184b20c38a5477b388249e99d8fc) (by decide +kernel)).closed
 
 private def sM327 := fromBits 158 0x40c000000000000000000 0x3ffffffffffffffff9fc0debffffffffffffffff
 set_option maxRecDepth 20000 in
@@ -5066,218 +4984,146 @@ private def bM327_15 : At sM327 3 15 :=
   advised sM327 3 15 (nat_lit 0x84ff5784e3c0e0a065cc901edca4431163fe93ec10d245499f07e29cdf8918fde340e288cc87e6a0fc2d2840205974b6b6419e8c6e9dafc26cd5db4cbe1ef15751a199e4ad0c39032fe40a38f9bca9d442e1f3f00ad6ee234305037b0cc3232c73d2dd622f6085c09135904241ab6f0226b01845811e812bd0c4accecf623fc48a92830240c400015189248100a03ae35abc66002b1a9b8c0003cac1f58a600c44cf6ff6c38c98f54a7b45d0d4cb07166a10fa42130032320147e17be72c7df669f00803a98099013b689a11a334b31b20fbe8b71168536aca02206647c1a23b494d2a45676d261b6030668f88225a08280874da6aa6c78066aeb9a0e1e1fa4bc9717f6efc2176436b91991975b0cbd87a34e0bcda102200c9e6b1b72f840e506535d4f6b023406a7e033a97d61fe44bd5e6c6befc9d159dbd7601b5e62d1c2e074c4a3343f441201604482005639221df1febe571978c2d2da97964311e3615241ec24eb5f7699e0f8ea8a449ea988e30b20900b186881aea2eabc48e8b35027c1c62f87ace7d2802c8462ff6812d43826a9a70815097fb01f22fd0a0153200e72b08022e3827dc408ed280660200ec0904283cb89a2b289ba42a54cef6d92718a643c5e018c430a17bb7800047fd2f74fe3de324659bbf509a4a121908181e2f8168e52bfd3f51010a7802d7b1e82e34c6890fc085b3c2c74ae4025dfdb86ac297927a097815a82bef9a103916003c578ebcccf111284a8818d89c79d72e4e1b115d0c02a4d1817f1970a5025238f05fdf06f1b02208de919be81e10d02ecc639937d37980e4488d51c02596e66181c915d3fa56c8b9981b65c0e6d1d49ad4db80006fea42297aa0bf0d534c84f798a6fc61c6570c4bcd0b4aa63663b689f442905965c00dc52e81b0d8314053526ad7075bd67716505602acb7393c991355429e5eb22f0c35d4afe4096060353b99743e8e278ab01ee) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M327 : Cover 158 0x40c000000000000000000 0x3ffffffffffffffff9fc0debffffffffffffffff :=
-  (forkList (bits 0 1) bM327_2 (forkList (bits 1 3) bM327_6 (forkList (bits 2 7) (advised sM327 3 14 (nat_lit 0x2afe3188ca31877bd323fd8874464a2061406163f308f410922bb19d0fd99650c50d43901a347354b712b61446001112a69d04686d9ea5fc6173535363caae11c088997ef852bd024f0bae2c1d4e5841e61298654646e77e885c939a0284ca8e22eb9094aba7ad508b6a457d48f6a40b07e36e9807146220d862e65d660e755b5cee49405830a300445598ed6c30f) (by decide +kernel)) bM327_15))).closed
 
 private def sM330 := fromBits 158 0x408020000000000000000 0x3ffffffffffffff7f0040803ff7effffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M330 : Cover 158 0x408020000000000000000 0x3ffffffffffffff7f0040803ff7effffffffffff :=
-  (advised sM330 0 1 (nat_lit 0xace03132e50b6633059f692aef3c74c95d3c8285ce3a068f1ac66a3ce884ac21b1b59c3b0ca9584901b1f1fb3e6b21901ba99e1f7da481649e2c003d042471d734bb7bc3c0d5a730a24dab5c6a7df0a0a9e6caac024f922791a987457be574634d05eaa5e46ee942ba70d573f5b68716cd0ec3cc74c1dbce) (by decide +kernel)).closed
 
 private def sM331 := fromBits 158 0x408010000000000000000 0x3fffffffffffffefe0040801ffdfbfffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M331 : Cover 158 0x408010000000000000000 0x3fffffffffffffefe0040801ffdfbfffffffffff :=
-  (advised sM331 0 1 (nat_lit 0x5e1617afdeb804577a700fc2114b3a3c9a78a30f822fa099063ec1474d7adae2801d5c93fb6baa672e0e12a09e41ebca71bf29072e824988b523ca7) (by decide +kernel)).closed
 
 private def sM332 := fromBits 158 0x408008000000000000000 0x3fffffffffffffdfc0040800fff7efffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M332 : Cover 158 0x408008000000000000000 0x3fffffffffffffdfc0040800fff7efffffffffff :=
-  (advised sM332 0 1 (nat_lit 0xfefba761427d156c) (by decide +kernel)).closed
 
 private def sM333 := fromBits 158 0x408004000000000000000 0x3fffffffffffffbf800408007ffdfbffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M333 : Cover 158 0x408004000000000000000 0x3fffffffffffffbf800408007ffdfbffffffffff :=
-  (advised sM333 0 1 (nat_lit 0x1d031c3aa65ea7e2fe4f33ac3931c9c6173637dc8a6a8c789) (by decide +kernel)).closed
 
 private def sM342 := fromBits 158 0x40a000000000000000000 0x3ffffffffffffffff5f40b6effffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M342 : Cover 158 0x40a000000000000000000 0x3ffffffffffffffff5f40b6effffffffffffffff :=
-  (forkList (bits 0 1) (forkList (bits 1 2) (advised sM342 2 4 (nat_lit 0x2ed2498065070cfb597b2c75440a3029525b2a415733236d0148441979608629987cf28fd40b5f728006010130b3334ab3002a8352021ce04b8c645201911363d01cf138158befa5b50066c1be0c63f898e) (by decide +kernel)) (advised sM342 2 5 (nat_lit 0x23940860423886484404761242520003cd19a1c25843c4b96b687e2c04238c66874035308804368a885798a876e0ef1f38d5aa9d86270dc6a3c086990a54177de819767de48e116516b7ec13f1b20c2c19876307c7c8638a8b9430e4d254fe598cc845473d2918f5abe5e9000780bf478d003a00454d98dfa9a19bee155642cd0dba) (by decide +kernel))) (forkList (bits 1 3) (advised sM342 2 6 (nat_lit 0x4579b7070f06a331b0f78fb783963119289709888506a514ac9f6ceea83465713574e14e1f310ac6311e2b35fd51cd2011703828d66932b6788a7fbd69c0c946a0b5adf0ac9852aae5054d6f6bf3bf1f000c2f18639a814e40b67287e5183af75ab912e8c0fd25bfc27ee2d22797411693cdb01f84bdac323550a53815fd801c48593fde83402e59c42d7405801e7191f5e3140afc7e17d11ac0079a0c66c71130dcc09fe1796389d2876c01) (by decide +kernel)) (forkList (bits 2 7) (advised sM342 3 14 (nat_lit 0x7ccf3459f20203a1e8374e004603a6ff105fe6849383201ce6188d3f9f1208d06a372054a1cde4b1ce2668537da1f2d8d605dc9cc5a1e3398d194c3203398421708423d088d066f02f8308ef481192340bb7804a2494511ee67cafdd4238fce489b698e44a09515) (by decide +kernel)) (forkList (bits 3 15) (advised sM342 4 30 (nat_lit 0x1d866cec8c00c7e420d0232b31003a5bda7182d008019ec4a7bf7709c9c3780c19a36e45de7f04bb6727c959902162f6286aab3361e8dee9d0c404185ce014ad261bb61af50120c0d0224e54a166b4c17f886c7c61f5d4c7bd16205841b6df63e80656a4b394066867d86850c8493f6bcd3dc326f0c613b748c9436a465e20c2080f45a95) (by decide +kernel)) (advised sM342 4 31 (nat_lit 0x1618aa4de09d5f9a98024a27e0096421f752bdf09b4d7c7abb3031389ef7a3419994247bc0f708081dcca061703640a3f879b684f9fb6806762b47ac46f3999660a6b85fb2bfe6c462b3f02828ed8da5) (by decide +kernel)))))).closed
 
 private def sM347 := fromBits 158 0x409000000000000000000 0x3fffffffffffffffede409cfbfffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M347 : Cover 158 0x409000000000000000000 0x3fffffffffffffffede409cfbfffffffffffffff :=
-  (forkList (bits 0 1) (advised sM347 1 2 (nat_lit 0x46bc87343a6c7aec4be0717039f00b621193c2ac3c2b78863a735cb1a37bd03c60de5fb0abd62a0c8697c02db43fd31a8148bb23ca27a27e0b1b9794269dd49b0ca8866188c5aced6630fd9fdf94cac2a6014794282000b09e3) (by decide +kernel)) (forkList (bits 1 3) (advised sM347 2 6 (nat_lit 0x3b86300da41742ae6f1ea8704d6299b9a598e34bd10c31cccad65ce15e09795ec8be2139398bc5045b2c6312cb1ab75d47f706e2e523f33f51daf5d235826900f4cfb45867b36977e64cc00f82a32c5cf3f7c0d8b4000d400f29e6fdbe10d0b05027c1b78579343fb1bb678232d4b957a556024fcba257a4060f9490b68e0a27b108acd3d5) (by decide +kernel)) (advised sM347 2 7 (nat_lit 0x20c550989602ac64e1a21045ea8a0b66110292a2893790e3f1b00c43f02fc09a3cf20a04440b651eaa77a7041e2e32a54c09860965c761af56fd39b900de2d7a3132fc82a5aed8413bce800cdb398e3161e15d6e2c7031e4c1a3c69ae5b35be027fec59e8c180fbdd137b0f9dcc94d8abea562d5bc3a8338961002c65c7e40bc7aec1bda1a5a737810b8abac93a005d87700220b02dcf76ab0065273d152fc25bc0ece565d184) (by decide +kernel)))).closed
 
 private def sM354 := fromBits 158 0x408800000000000000000 0x3fffffffffffffffddc408e7efffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M354 : Cover 158 0x408800000000000000000 0x3fffffffffffffffddc408e7efffffffffffffff :=
-  (forkList (bits 0 1) (advised sM354 1 2 (nat_lit 0x5cc582b7962bdfa227531a0615e8200fd2c1c74810056bccf6caa8de85db0090e89f80c5146c5088ec76da114c443180c4d7d879bcb52c5d419d76cdd733887052ccc268521866fbc058f2e6df7bfb91640819b77398f0a885461057dd8eb4b210350ab4c030543644457cc18ceff6381b883fed83c4004a417adac64af1b8c49aad1ae6e3f912b) (by decide +kernel)) (forkList (bits 1 3) (advised sM354 2 6 (nat_lit 0x16e844f078e4d744ab9406c0408086841b8a770419e97278c260f1878280c028c1091802c407f4310dc88123d4c532af688dc511577) (by decide +kernel)) (forkList (bits 2 7) (advised sM354 3 14 (nat_lit 0x1605f5076a91891ebc9e03b60808d0733f98a6fd2a6fc402390f8bd19d60261ee1499865d11fce660c3452140bd7fc78d12637c8be064dc09720c661dff51a0350e5f28263b9e0405fa39c5f23266703b7f850b2f6b179fd2f1b0f) (by decide +kernel)) (forkList (bits 3 15) (advised sM354 4 30 (nat_lit 0x388038518d8c440c6214c9adc57a333c6df1d413bbc285ea7591542956e5aa105e373b37e4601421446c304966341edab7dbce8e1e40be428ad889cc173aab78efcd4ecfcc14844e5741ec427e602e13230fa8c09e8383028e11f461841ebb014f5d9a921691601584b65500b088d2f7ef62c59220616a838f248438df) (by decide +kernel)) (advised sM354 4 31 (nat_lit 0x44ec60516001c1a7e6ef7b7f0112e38c4d8aebca6cac00b2c04348009b82180d200dd3e8f0a3f82e06643971a18666c704c84c9f94fa6a9a02f883ca1456572c001489c2dfa071ec57f6ec780a40114e60f79) (by decide +kernel)))))).closed
 
 private def sM357 := fromBits 158 0x408400000000000000000 0x3fffffffffffffffbd84086dfbffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M357 : Cover 158 0x408400000000000000000 0x3fffffffffffffffbd84086dfbffffffffffffff :=
-  (advised sM357 0 1 (nat_lit 0x8b57191280a2edc27dd29e93363ab002b376eba749792bf3bd59fc1b7f51879707203f700d5d17a6d839042285af4454af87077a0ef8215fb3b51a8310683ec0c6f7d1bc8d9308e2eb11be10f5efa35ec1492c4282379fa326e915e0083dd5f761b89ed49701499734a08f8df0800c073d73c2a6c2cdf0c6f27c778600030307808a32a2d40c295523d36bc3aae31161437254638dc8309c2c9cda6015fcf9f08420a00e651069383426160cfaa2afa247e6a) (by decide +kernel)).closed
 
 private def sM359 := fromBits 158 0x408200000000000000000 0x3fffffffffffffff7d04082f7effffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M359 : Cover 158 0x408200000000000000000 0x3fffffffffffffff7d04082f7effffffffffffff :=
-  (advised sM359 0 1 (nat_lit 0x269fdced3b5c22ad0fd9ca9afc001892218300100b36ca1f859cac03aa1cdf340defa53c5521012dab045e5ada9bc108a11d55a3c886055f95276641aa70a5030f0045840d56ecb5937287450d7f4c87e8293a438345c24a0f2a6a56aca47c28ef21c8c89f177721d6bcd360bfd58204f0312c0421865224e1cb3b7978f1b65b65c0c33b78e7078207e04772d399944aa8e99b1d25a5a225d) (by decide +kernel)).closed
 
 private def sM362 := fromBits 158 0x408080000000000000000 0x3ffffffffffffffdfc04080ff7efffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M362 : Cover 158 0x408080000000000000000 0x3ffffffffffffffdfc04080ff7efffffffffffff :=
-  (advised sM362 0 1 (nat_lit 0x1d2557048cc200889785e6c2a0164f4203058c3389e4230ce36322c0a8af8e6480c225b69b9b60a30c38412fea004618514242cad4e8646a52ec1d491c06ed60c3fe50052f1b787f4bf671c5d340c0286863534a66376718db487c1804394c5984006889f31eb8272a48c188fd7ea306e1ba73143a9ac0d71e5c58daa8c78feb05eae33c5fb9) (by decide +kernel)).closed
 
 private def sM365 := fromBits 158 0x408040000000000000000 0x3ffffffffffffffbf8040807fdfbffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M365 : Cover 158 0x408040000000000000000 0x3ffffffffffffffbf8040807fdfbffffffffffff :=
-  (advised sM365 0 1 (nat_lit 0x56f4e8ab354970a9a046031bc0cf67361eb5b61f2acaf3818c4cf884fe1723f09ee6783d90ca070bd57d45134d7a8449a87027accce317be60cf7fe1dff2221d30db1aaf0d80e330152cdb3c6b9e4e74933b7e350db02e816eeaf8e74add4253b4611211de88741a0c8159a1dc68983f22819f2c378c1a8435f09fcc2f3fda2289b62b0e85ac588394b307a0f9c5ee0) (by decide +kernel)).closed
 
 private def sM376 := fromBits 157 0x406000000000000000000 0x1ffffffffffffffff3fc06faffffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M376 : Cover 157 0x406000000000000000000 0x1ffffffffffffffff3fc06faffffffffffffffff :=
-  (forkList (bits 0 1) (forkList (bits 1 2) (advised sM376 2 4 (nat_lit 0x39801383244673f9ffe3dbc19300106a5de121114639714870c11f81c43da80932465faee10d807c1e764a917e1cfbcc38c1cca51a0080d767808d2f0610ae60c1db81b6133ee489e67783a) (by decide +kernel)) (advised sM376 2 5 (nat_lit 0x2c8079295e474801ca6821803e2e63e2e5b49f8ea2933c0a01860b32ad101ed3ec0677fd8de602591bdcd13286288a84003038834c2e0d53a2e702835624c824f6f6ef9d6ad558a1c8d9ca88ff977e489957b4fbc2803187fa9d87b7cd1ae74080135c7878641eee667f8c1a2fcd801846b30a211429863524a6cff0fa00cc85d382f4a3da46c3bb48312838d3f4edc9600ef08b2ee4b68d5e186f7d91990304111602c5ce) (by decide +kernel))) (forkList (bits 1 3) (advised sM376 2 6 (nat_lit 0x12ba684447eff8df8d0fa9c3d6426103845d393a753816ecddfc009900cabf4578ac743b80100764d6ae9000860288d284fae0dc9004e7644d725c0c69e3b68fa5abb405e18b11b5066bd870b93056b86b34645e383c2f11b531c1d3d5d40fc1058eccf2c50b01a14029927249389) (by decide +kernel)) (forkList (bits 2 7) (forkList (bits 3 14) (advised sM376 4 28 (nat_lit 0x20c715bfb7853f0fd1417354ea8320187a060b790011efb01dfbdc700983c181b870731a1a04c019ab79a10c46109f186) (by decide +kernel)) (forkList (bits 4 29) (advised sM376 5 58 (nat_lit 0xa98050826aa0ddf99c36245c9645f29c8b96d0c94adf41c93169eba59d0423dbf128d903d88a02f116a6b243819cd3c2a838ab398cb90d7fc02144e00ae9ad01025964724f360edc1baf8c456858346c072645d40949842a0c5e2b8c252dc74) (by decide +kernel)) (advised sM376 5 59 (nat_lit 0x226cc37ce01ac8b7f7edf3fc17a5a934338c203f2bbf13424201a98d1e61673be404598c33cbf1c267c123f77055fc3610626496b335f4335f420f6459f6758679b000ae39bc80b28594360adb852b22cb2bed7578bf800e231e1b6b097168) (by decide +kernel)))) (forkList (bits 3 15) (advised sM376 4 30 (nat_lit 0x263a01e168cc8d1d0db2f840c8359acf8c148c603f40fcf57cb26351a73d5a4c1ccd6a0021e7e12388b6894b78f7671f344611a425193f8374bc872820047b8500b65d0e404960ada152623c6b482cc960081bc0ea4bc18a434100d4c1eab28160) (by decide +kernel)) (advised sM376 4 31 (nat_lit 0x43a0618d1fab75fcc00660021306461964c6e0049baba88c45d9b40f07bf57835deddfa92e159faaaf70275556f09a45d9520231781b5ad75262d86eaaf22caa038ea6637406f8534335d33cd3b82ad998e9038d4ee6605e139cac618c3fcb50f335a67ab5ffbe45831070608815799b7f960478578102a2a0f421434a5b984b4001233545232314d30de97) (by decide +kernel)))))).closed
 
 private def sM377 := fromBits 157 0x404010000000000000000 0x1fffffffffffffeff0040401ffbfbfffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M377 : Cover 157 0x404010000000000000000 0x1fffffffffffffeff0040401ffbfbfffffffffff :=
-  (advised sM377 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM378 := fromBits 157 0x404008000000000000000 0x1fffffffffffffdfe0040400ffefefffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M378 : Cover 157 0x404008000000000000000 0x1fffffffffffffdfe0040400ffefefffffffffff :=
-  (advised sM378 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM379 := fromBits 157 0x404004000000000000000 0x1fffffffffffffbfc00404007ffbfbffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M379 : Cover 157 0x404004000000000000000 0x1fffffffffffffbfc00404007ffbfbffffffffff :=
-  (advised sM379 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM380 := fromBits 157 0x404002000000000000000 0x1fffffffffffff7f800404003ffefeffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M380 : Cover 157 0x404002000000000000000 0x1fffffffffffff7f800404003ffefeffffffffff :=
-  (advised sM380 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM389 := fromBits 157 0x405000000000000000000 0x1fffffffffffffffebf405bbbfffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M389 : Cover 157 0x405000000000000000000 0x1fffffffffffffffebf405bbbfffffffffffffff :=
-  (forkList (bits 0 1) (forkList (bits 1 2) (advised sM389 2 4 (nat_lit 0x221214c09632ada849c606842440031d0a621518183730ff5f7e3cc01de16bb443a87ea640607) (by decide +kernel)) (forkList (bits 2 5) (advised sM389 3 10 (nat_lit 0x1c62d8285a06920f59540522cc7442b9d68840426069928ab49e62c5db78048972842407e23d660f401d6af55) (by decide +kernel)) (forkList (bits 3 11) (advised sM389 4 22 (nat_lit 0x102546c4888570228118ece1e68bc0e6a908f7833318c701a269ea2518654fb3e3437f78001e6f3031c3ff5e2462a77b5400a0b1b1986086173421e4ce8d76c0cb4460332fe827329) (by decide +kernel)) (advised sM389 4 23 (nat_lit 0x7c907041400d9811633d9141494cda7051e003054545679c0ba530472468415445f12b615a086189d3a2c02a9c492003f74f324e5628b1e1eb931991ad8843e1952b1489cd00b6623001d015dea293c63cc740186c6cc12f1c5651a6d00551430b64a0f809e2313116ae41fd) (by decide +kernel))))) (forkList (bits 1 3) (advised sM389 2 6 (nat_lit 0x22432c1e57a1f5a05b209a941400f04602bf554c538294c94020cc37338e52ba8fe10d303d55ed6d0284633b8539fe09928e974a455bfaf2fc07bcc9b88803d1118008cfe50aac7b8cd66863fa14b9ba5bfa873d841a3c5306e0246a38b0055180a98845a01c2bf98142003f01263ecc985ac8e2fce12300208f6348190cfc30640204ca896bfa5a909ff0040083135dc0fd2b20643d) (by decide +kernel)) (forkList (bits 2 7) (advised sM389 3 14 (nat_lit 0x4681e8f1772c09d5c1517181e099b092c160cd2ef327818971462bd088a19a1817606d4a28f14555443003918c32c01e94096cef660428a61580487f496b7945630c9800f5b8352682366ce01bd09abc364f8425afd1b2a6099dc320c140734f551734b03110cabefd9a478db668c99e8130d) (by decide +kernel)) (forkList (bits 3 15) (advised sM389 4 30 (nat_lit 0x4c6e1e500c71192fea6ae4cf0ca94bd4150e18a734095ea9c2ee82008ace99e31c1fc89fb459f0aac66b11177d212a015e055d695ac043c5295098b6357d89a5f1350e9b86e9fa300a39bd50408a6027181c88266f36faaa980047a071161b3041417) (by decide +kernel)) (advised sM389 4 31 (nat_lit 0xf82176e110901888afb0f4150bb006ec36ca5b0abc65dc67486040054a782d8abdbc0859470348fda0bfcff035b14d3010ccab23ca9cc73940048b9309205a05270c0393310805d70ec37f8a64686ab67e521a4285c80a21db1bb0111aae6f653d780ec183dcb0e190) (by decide +kernel)))))).closed
 
 private def sM392 := fromBits 157 0x404800000000000000000 0x1fffffffffffffffdbe404ebefffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M392 : Cover 157 0x404800000000000000000 0x1fffffffffffffffdbe404ebefffffffffffffff :=
-  (advised sM392 0 1 (nat_lit 0x9469a20619822199c261f180c7c78cfeb1602e9cda707a19816a7a4d316ac2741d24073dc222b91235f9b18021d3f7504714f82803036d884c828cb4033652999f7150bdafb587b01f3104c0924f98a544d9013ba5b737850d464cdf61fa86e52d219a61b6b98c5118cf990b91d8d6e4c3fa20030cca95182ddeb2d8bfbbe9067c28e01b1bd8c20f370ecacc4ad1a81ec51a48f15df103f38715c1f5f39243c929136a16e) (by decide +kernel)).closed
 
 private def sM395 := fromBits 157 0x404400000000000000000 0x1fffffffffffffffbbc4047bfbffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M395 : Cover 157 0x404400000000000000000 0x1fffffffffffffffbbc4047bfbffffffffffffff :=
-  (advised sM395 0 1 (nat_lit 0xe14cba0da80e8741bdf4e6d02c6a505d3c007efd980ae0c6980cedb1196b17c608869cc3023501f57b7be317095a757d570789fcf126411b6afad2b4c9c51261f75928fa6a0bf14ae15d069dd64215085251a1d901870035903c16a2c02122c7696eb15b6362334b93b00fff606b31817f9446d7e80c6de4c3a7e1294076db79874243c3400b8dd929d207574068a907fe0bd18f5767083ca8d587aaf1424a0020b4433533) (by decide +kernel)).closed
 
 private def sM398 := fromBits 157 0x404200000000000000000 0x1fffffffffffffff7b84043afeffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M398 : Cover 157 0x404200000000000000000 0x1fffffffffffffff7b84043afeffffffffffffff :=
-  (forkList (bits 0 1) (advised sM398 1 2 (nat_lit 0x5d0ff3a65e50febb941b2b0a286eeaa2587afb62a142096be42271230fe4201a8530dbd3624854803c817900a35961d71a814e080845399880e9d108414048c66f032620331648d30241bab046b69511ae0b) (by decide +kernel)) (advised sM398 1 3 (nat_lit 0x1f0c9bc03993dde47c881b795628ea08bfe1bcb4b038dc1b8c42bab010b077b63a0c6c70b724441d05aaf5b2967ff4a5985103909837517f81c18e8357a4ae2ca0112440afdc38506d23ea08b8538f1d1c415fb7e0ac2e0c98908c57a685d59d75a56a1000b142602800918ee514287598813df3be03f11af8987558c4301237aeb9dc69391fc10566ac3133bffbe8d7d) (by decide +kernel))).closed
 
 private def sM399 := fromBits 157 0x404100000000000000000 0x1ffffffffffffffefb04041bbfbfffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M399 : Cover 157 0x404100000000000000000 0x1ffffffffffffffefb04041bbfbfffffffffffff :=
-  (advised sM399 0 1 (nat_lit 0x17829c3c902b94a52429b6a1814effe412c5b90e6c81b34de9485044f52d90b6f095ffc157) (by decide +kernel)).closed
 
 private def sM400 := fromBits 157 0x404080000000000000000 0x1ffffffffffffffdfa04040befefffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M400 : Cover 157 0x404080000000000000000 0x1ffffffffffffffdfa04040befefffffffffffff :=
-  (advised sM400 0 1 (nat_lit 0x2801facbd82dd9de208053a860baaea268fe2cab9efdf602bf78370acf690f4019eb9532851c048748330190d42afd3408f81803d9) (by decide +kernel)).closed
 
 private def sM401 := fromBits 157 0x404020000000000000000 0x1ffffffffffffff7f8040403fefeffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M401 : Cover 157 0x404020000000000000000 0x1ffffffffffffff7f8040403fefeffffffffffff :=
-  (advised sM401 0 1 (nat_lit 0xb2f54f43f2570d49438ad2dc0c843c86cda) (by decide +kernel)).closed
 
 private def sM413 := fromBits 156 0x403000000000000000000 0xfffffffffffffffe7fc037ebfffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M413 : Cover 156 0x403000000000000000000 0xfffffffffffffffe7fc037ebfffffffffffffff :=
-  (forkList (bits 0 1) (forkList (bits 1 2) (advised sM413 2 4 (nat_lit 0x3b4147241bd619b0b0a182f50cc06d7425c8ca830d6a3100c5f0662acb220c1126a4a895) (by decide +kernel)) (advised sM413 2 5 (nat_lit 0x5daae4f2796cee5487bb7c536320db2e2ab466213c9b9a9d8350c56ad3fa29e598dbcbc037ba666cd6f1493468ca946c5f0a28e0e187edded4a850f30c5aeef6762cde46fa9537215acfd8a48273871d8697397c014828814998132460b0f44ce10686080d01fbc4808911f053c689adb837b108b291356ba07009d8d9170c0119214259e2bcda093cc28305282b3585244ffd0600e0d0f3b8478d8f7a44297f6ce2dc18c8a341a0f5a9e2e4dc4572117b7ca19e03052f3379922e) (by decide +kernel))) (forkList (bits 1 3) (forkList (bits 2 6) (advised sM413 3 12 (nat_lit 0x13cec0109084340da396dfc00181452c9359fd1c204e016263eff905f34bb163d) (by decide +kernel)) (advised sM413 3 13 (nat_lit 0x23b240e013cec4787a45bc0dd4ec20eb5891abf8062695b1b450d01db2d05fe07e2759345c56a8008633785eab0160d7369b8e7386008d40a5d8b319109b2325acc42cf644ddf8d19167b939880eee63e59802fc0808e443ebeb89a6bc184e678d4a1902148c401a62b6b64cc2a5760b62402188008ed9b5479c7a35127417c10fd84781a41248f2ee9275) (by decide +kernel))) (forkList (bits 2 7) (advised sM413 3 14 (nat_lit 0xb13e30601dfbd76872e2b9bb80fb150bdfbedc06401260bd7a69fe2db50e0d26bfd8710ba7d1e39a78c7b300144db1bea6950238fa7b14dde0464ca56c0efd442f25a84a0b051c95e29b51a05d77916015e2ea04b030686b66a13d82c400a00224dfb5096fca7303a6041ffb67e696b0c3740aa189493f7efa64a0586837501842b412d81ec050c60c3f2181aa88c3f13e7850c2272b31c6c384a710b) (by decide +kernel)) (forkList (bits 3 15) (advised sM413 4 30 (nat_lit 0x4ce3260512c54bda17accb0510c5c177cbe4615635551c14e03c801c4d40bd7ec326d0c012e150188c4c63a732cd86c079e8b410691e319ce1f3140c2af46a252f55831c7f4bb63866040e8a22010c77fb18d28decdb0850462651eb0c8234c6dbb58cf459ecd1e82225f1) (by decide +kernel)) (forkList (bits 4 31) (advised sM413 5 62 (nat_lit 0x24b015297d05af193fead83917a79a5a0c8da88190f35390819b2f0fa630a013a41574b7c0685f1c2dff42d021c0e6a781e594fd3822416861e717bf0d9f00044832cff61c8c8843c34a1adabbc6a83ff4ed5914cc38c34e7e8bb3b7fb72507079630235a81ffb7c7e7ee8025865a35669e948920c35650069c) (by decide +kernel)) (advised sM413 5 63 (nat_lit 0x211052c4e15000a5832632feac3cd544c6ee51a5df3f29278380e11cf3fa5f1f059760c4efa87c86921820a2d1cfcd39ed396496a36d2004318f14a1fde7e2c3b509029c289eb9ab09f96f83bd8dbe312605c0fb609bf02f44386e4ca38cd2a6cf782c020d704d043cc7809e98bf8848650bc4808d17f630d4a2c654c347d09c12aa10252899627) (by decide +kernel))))))).closed
 
 private def sM414 := fromBits 156 0x402008000000000000000 0xfffffffffffffdff0040200ffdfefffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M414 : Cover 156 0x402008000000000000000 0xfffffffffffffdff0040200ffdfefffffffffff :=
-  (advised sM414 0 1 (nat_lit 0x9fafc6cbdb201bee13c333a7bf2ca5381a1b29019534c45c96cacf2031ba9e8151e62c6a11c3cff815d072c51ded3a3f5f02a01632d82c2307b2ecbe760299dcb337a08b0a67e09acac7) (by decide +kernel)).closed
 
 private def sM415 := fromBits 156 0x402004000000000000000 0xfffffffffffffbfe00402007ff7fbffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M415 : Cover 156 0x402004000000000000000 0xfffffffffffffbfe00402007ff7fbffffffffff :=
-  (advised sM415 0 1 (nat_lit 0x11583a6a158da7e06f7805086c38424035da2d1208b7323f234cc75b8b3e6f71b256406f4f83cf1a1fda7f37822d56e650de2361ee00a107) (by decide +kernel)).closed
 
 private def sM416 := fromBits 156 0x402002000000000000000 0xfffffffffffff7fc00402003ffdfeffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M416 : Cover 156 0x402002000000000000000 0xfffffffffffff7fc00402003ffdfeffffffffff :=
-  (advised sM416 0 1 (nat_lit 0x2329fb9e3) (by decide +kernel)).closed
 
 private def sM417 := fromBits 156 0x402001000000000000000 0xffffffffffffeff800402001fff7fbfffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M417 : Cover 156 0x402001000000000000000 0xffffffffffffeff800402001fff7fbfffffffff :=
-  (advised sM417 0 1 (nat_lit 0x17b84554779fcbf4463d150d77977692e2d3671981e616e3cc37) (by decide +kernel)).closed
 
 private def sM427 := fromBits 156 0x402800000000000000000 0xfffffffffffffffd7f402deefffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M427 : Cover 156 0x402800000000000000000 0xfffffffffffffffd7f402deefffffffffffffff :=
-  (forkList (bits 0 1) (forkList (bits 1 2) (advised sM427 2 4 (nat_lit 0x9180b854dead8857896c96b09f138012ae3389145c19a6c65b66eda9cd2f6a393518a101356c64dc561219ffd314c6e6ec0dec7b3d3e9018ec92e0d6b4d9e3a07a25f60ab0e068846ea89060314de664f5641928e6ee50cdfb62fc62d072f90251f) (by decide +kernel)) (advised sM427 2 5 (nat_lit 0x1cd9b9b5deb8c58be022009f14c91d4831e6f1011607f571e5120519739fb0005411f3349d272576d8f630e62e33bab60bf722e420719df422aa08000695c9b24f1857fa6d158a56652000cc6d6f0409249fb97641e8f50abc10c828918c7fae61c11d6c758cecd15efa787c703ed61c6a50a68f92378532955270baa2d0507bcb55d07cdb0b72e13104634e252169e8828811770354b7be1f5a7c601f2ad6ef48c01a0ad3a20df4dea1ba5b218dede042c70) (by decide +kernel))) (forkList (bits 1 3) (advised sM427 2 6 (nat_lit 0x5a2a21408c8dcfd50e82ef86956bc9ec98141a0308d375c62a0a796157364136fb286698326189562252596e355a4ac80eda86dd13854648cab3660b6f012bda5a49f911880632a65f9554a37288f300fd8a4ce0f62caac5038e0cdff513066311090414c0c107) (by decide +kernel)) (forkList (bits 2 7) (advised sM427 3 14 (nat_lit 0x4df00009a88008e3ec8197211a3a5a0a0e70115de81780aa265a84e1f0b9e2c85f119110ef4b084c21e404388d2d1060ba71224fece080cba61f1ccc13bcf4639ea5889) (by decide +kernel)) (forkList (bits 3 15) (advised sM427 4 30 (nat_lit 0x27187b18be80dd867267e7cb83708d8c5cf0747360a54981856f34e3c380aa78d09510480740311ea291bd93a66d3af0e03e759c3d) (by decide +kernel)) (advised sM427 4 31 (nat_lit 0x15745e95d989ed3d3832a26182c20992669008390fcc801059ad0586065625e6b40c8466e008a981a56be0c91bb094b661031c054001b03cf219eab160776da17fd8034869acae0cc5c48c5c52f11e6ca5c02fdaa94f5a3008c8080e6639b81bc40c434c0059191291d83c01a81332c053a0c6360f7e958003c32527089ce739ae11a503428d917518c73c5bea2040c74ca00a9d4fcc827f35dcf26) (by decide +kernel)))))).closed
 
 private def sM431 := fromBits 156 0x402400000000000000000 0xfffffffffffffffb7e40276fbffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M431 : Cover 156 0x402400000000000000000 0xfffffffffffffffb7e40276fbffffffffffffff :=
-  (forkList (bits 0 1) (advised sM431 1 2 (nat_lit 0xe07af201ae041ba7ae3f51f1dfa5b56424cd4ce206dcb1fc6c02bceb658282da223d4223e1e2bb0d3630fc7874c45219aab852044480318d5cb2c10cd99672003f5530465012ccc42ca623c0d9f9b020633010848b5f944bc80e04d89d39be8759a1f2f2981f424940fc931ccc04c09) (by decide +kernel)) (forkList (bits 1 3) (advised sM431 2 6 (nat_lit 0x77ba0c5a18e0ca652f7e84523f16bc6a850c7e3a2f3f631d400f47964eee5e0e461d35b35157480070f20646000bef080d59effcc642751bf0609bb2066e0c33f9b3093a21c6e725225f3bc1846e688ce1fb3c000530259f6deba298680c3) (by decide +kernel)) (advised sM431 2 7 (nat_lit 0x1001b436e942fe10c692b891ee7d16ccb66f0b07ec2fa4c26400c199f478f32f041fb941e413af6a6bf7a715d3210c51e9eefd1a0c2985e029cc341644118eb18123f0ed10741e2a2872fc023210d3b017b8cd9c78d9a78c19b1051f300905d48f7e935e7d266409b52024224a9ae278410ac84609b6eda19) (by decide +kernel)))).closed
 
 private def sM434 := fromBits 156 0x402200000000000000000 0xfffffffffffffff77c4023cfeffffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M434 : Cover 156 0x402200000000000000000 0xfffffffffffffff77c4023cfeffffffffffffff :=
-  (forkList (bits 0 1) (advised sM434 1 2 (nat_lit 0x293da5e024a9648cd4cc549339caa0f43887a030079faf7033521aa5b09dcaa5181d07cefe40eb13a3da0c1af84233a2a5433c864055) (by decide +kernel)) (advised sM434 1 3 (nat_lit 0x3888359d740cd006ec41310d339128c784093000c475049dff0249a84a9c7db52292c40c2892cd05557300cbd2894b8b4a8358c4859041897109b4862df40b910657209593232d5b2c1980332743456008661bcc9c05d0cbc12c1da01a4a3ee02c3400c53b5b86bd65002d2e48172ecca46bff4994c185a0d0421b203b6cf62c8907054140e0a1d09635404c8978bd10036a8053f882de2412) (by decide +kernel))).closed
 
 private def sM438 := fromBits 156 0x402100000000000000000 0xffffffffffffffef784021e7fbfffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M438 : Cover 156 0x402100000000000000000 0xffffffffffffffef784021e7fbfffffffffffff :=
-  (forkList (bits 0 1) (advised sM438 1 2 (nat_lit 0x562d3524391deb0a3bc038141a0ca6d1a8d7bfd7614d11ea5dd659bae1ed2c715c53d58febb8983c3a107fc7d2f27018a5021a0ca9070aa435b167d02f52138f12) (by decide +kernel)) (forkList (bits 1 3) (advised sM438 2 6 (nat_lit 0xf85a063049f9b3642d65477be81c34fa725a2e94075d07b21019a32d6834a5bb74d857d609b5e7dd0e40d6803c22fdda0ee14cf8da86ef98545783d055867466f7ddae9bb5b5ea88d82370801e090827ac349eb9981e21860bfcf00ed2548b18cd4c9100422a212206136660589aaf28e7c080de088ab69826da0c0cc10cc407920318d99c419f613c08471d19434ed8ed802) (by decide +kernel)) (advised sM438 2 7 (nat_lit 0x13d165818aaa31f592910869865c6a6f5e23be1e34b6844b373ef082359ab16028f20c697840967c46403722f16605441f455e2d80ba1832830c71022e670767ab4118548191e0b3fdc00320e4b714e52414a0bce2f03f569e6d0229b1a270805078e40035ac6c13e5aa0ae3ab65662b672868) (by decide +kernel)))).closed
 
 private def sM441 := fromBits 156 0x402080000000000000000 0xffffffffffffffdf704020edfefffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M441 : Cover 156 0x402080000000000000000 0xffffffffffffffdf704020edfefffffffffffff :=
-  (forkList (bits 0 1) (advised sM441 1 2 (nat_lit 0x9fa782a800762de14355034a0135d95dccf8f64116ef30888152882a04b7e4812c84b7e3e233e4689696fc67376174cbdba5001920f10816bb28636ff5ebe7c1ae996367f7b4c4666a48a263312479f2806855f2084cd784c50941bef0cc1c8713a5b481e) (by decide +kernel)) (advised sM441 1 3 (nat_lit 0x1d6e51e6ebbc1fc3ee25c46c27c746434146a02433b3c35ed4f23854262a50ea61ed737aa417002a188f290201ebab27c56cf2de6aab1273bfb3698d60a0e78162d72159050d935261342038322fa808818f95) (by decide +kernel))).closed
 
 private def sM443 := fromBits 156 0x402040000000000000000 0xffffffffffffffbf6040206f7fbffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M443 : Cover 156 0x402040000000000000000 0xffffffffffffffbf6040206f7fbffffffffffff :=
-  (advised sM443 0 1 (nat_lit 0xe51645bd5f160e3da1403e772a7d28d8da611223ca586a9e4073161db9bf0c79b9dd274252f5e5265d2b4b84bb27aa39e5df50c4e05b9bc84ee0ac6dfa2a39802ccea21ef2d478001296ccc392849906d12f3d80b9effc4ad43c20bc0675dc680aec9604249ab6c8f6b01a1794c3c50a03b0f97b0c897ae90248ffcf8c00c19eb61ec8d) (by decide +kernel)).closed
 
 private def sM444 := fromBits 156 0x402020000000000000000 0xffffffffffffff7f4040202fdfeffffffffffff
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def M444 : Cover 156 0x402020000000000000000 0xffffffffffffff7f4040202fdfeffffffffffff :=
-  (advised sM444 0 1 (nat_lit 0x5493ec264da9a5547b5184d8946cfd471946c205af21e92063ed41182a348470a5e3b388f28e3062d248c6132f62a9) (by decide +kernel)).closed
 
 private def sG72 := fromBits 160 0x2000000000000000000 0xffffffffffffffffffc003ffffffffffffffffff
 set_option maxRecDepth 20000 in
@@ -5310,12 +5156,8 @@ private def bG72_31 : At sG72 4 31 :=
   advised sG72 4 31 (nat_lit 0x4403a60277eb791c5410d00c42109499548c3ee0675745f21ab1e53e3ebcb62caa3e89aca386948b2da421ca373aa616e56800064baa87a8a6f0ba59d868f56c33edb87eda6164780714951be364ec0cdfbc0802c0498ea213d9f67a39c07fb2c20d369f3be79e7a7a406c0f8fb24578dcea5ea449b11ff7c40d5c0ca28d24aee5ca2ac2b2c84a92c6ecd0f37ac4363078801f192e1361a518cef85c5970e240f2f48eb90605fe6120460b05c47f140d55168d676abc4cea05d2c295625f04c15f59e6ed80a1e93aa19f1ed84f5563fc0b4416100aaaeb4a7a9445ac5705e218216f9d00aa8c3f11ba8b754e7db6f1a20bc5093f85fd1fc4f755fdf84630826e4f79208d04ea12223792443ea49a98100fa318a11e54f53641521910ff1cf1f0ff8cbb05696c2c107ba8133546bc30d5fa42090494e8ca00074eec54958a5aa48b7f175a2d8d4d21b41652e080ba80a189c08b8c6e605482c39375008f40e0e639bc82a9e7a2f84de8ee3e1dbd35f1cf46ec0cacf70141781006521234fd760c103fb5c06348bfb5950094f4819d60129bf82895961d58b23fd020d8029080c299103211df851c98b2540ebc1ce5aaa98c68750fd17921818a0b82687c8c451b503bc2ed3cf8620fcf4082e0272b18a0dc04c85d82c09a00242fd2433955e58b94c7c4107862637f150c3800ec993c55cddd95012af008118055c78f81438d6ef00fde3c59843cdc4ac18259b0e1871dd22d46b2cc421f735e86c3ea594e2008304c1986f5d194300399169d8270766d5193f0f35c4fce990301d7f3c6da0da12e6003119357c489762a250433d9c244e1723188dde393ecab051916c7957269ad3bd203787b51e468ba53103af0d3a0cb8240e1c4a85251ab2c1042a82e97e376c7a6046579404371892434acc88c03b0709698a3c363bda1c037aea13c423516a33020616481711944511006d215ba800af04001010d0f109e985ee6cc130c79c903184da4dbc46d7d6fc99752cf23103f068c7b18d06135e51603ccf5080c3334324685f2050bc895066e0361421d6ec53733381c2214f1ada8e861ec7cce7a4144a442636adf2da200d254821414f1581001b2ea8581627a81f09bcc088a040883550094cf4de13919be0645fe77664b744564a1931676636313ae7577685810d0259cf54ea3b7fcea360703041be8fc254a3984b60744006aa09a555a69d19a2eac0d57c3722dd48aaf16fc0c12d5fdaddd2fbb4779f4fe39f8f78d7c348b05c4bb8330c24873aec67f702a) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 60000000 in
-private def G72 : Cover 160 0x2000000000000000000 0xffffffffffffffffffc003ffffffffffffffffff :=
-  (forkList (bits 0 1) (forkList (bits 1 2) bG72_4 bG72_5) (forkList (bits 1 3) (forkList (bits 2 6) (advised sG72 3 12 (nat_lit 0xa2e383c63e27f860f3a350a7c789b9077620614581e9ede38e2c4f7997de55570836562daf9197438a2c3f09c8660f7e84000a8106f0796003931d9a07c08d017a0378199623c7020d06ba13e07022cdf983c0a4c032b05200a4a88d0d83000758c2a41982031894690d4024cfba6861d3918669a958e761446587b9026cbb373f3fb9e4456cf650cf28015781b908fefd9b52c1c02226e22a9225e704c670f2326df46f0087a5deb976bde58e131ae) (by decide +kernel)) bG72_13) (forkList (bits 2 7) bG72_14 (forkList (bits 3 15) (forkList (bits 4 30) bG72_60 bG72_61) bG72_31)))).closed
 
-private theorem nearCase : OMA.R_Green14_W_3_13_R1.H1 := greenNear_of_commonCovers (nearFromGaps nearGapClosed3 nearGapClosed4 nearGapClosed5 nearGapClosed6 nearGapClosed7 nearGapClosed8 nearLong) N800
 
-private theorem middleCase : OMA.R_Green14_W_3_13_R1.H2 := OMA.greenMiddle middleLong M212 M213 M214 M215 M216 M237 M240 M244 M248 M252 M255 M256 M272 M273 M274 M275 M276 M285 M291 M296 M300 M304 M305 M306 M327 M330 M331 M332 M333 M342 M347 M354 M357 M359 M362 M365 M376 M377 M378 M379 M380 M389 M392 M395 M398 M399 M400 M401 M413 M414 M415 M416 M417 M427 M431 M434 M438 M441 M443 M444
 
 theorem stepH1 : OMA.R_Green14_W_3_13_R1_H1_R1.H1 := by
   intro LL RR _ _ hdisj
@@ -5354,8 +5196,6 @@ theorem stepH1 : OMA.R_Green14_W_3_13_R1_H1_R1.H1 := by
 
 end OMA.GreenH2Windows
 
-theorem parent_main : OMA.R_Green14_W_3_13_R1.H1 :=
-  OMA.GreenH2Windows.nearCase
 
 theorem OMA.solution : OMA.R_Green14_W_3_13_R1_H1_R1.H1 :=
   OMA.GreenH2Windows.stepH1

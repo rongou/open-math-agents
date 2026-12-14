@@ -1,8 +1,4 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R3_H1_R1_H2_R3
-import Mathlib
-
--- Proof copied from Devin AI's merged proofs/Erdos142.erdos_142.variants.lower.R3.H2.R1.H2.R1.H1.R3.H2.lean;
--- the statement OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R3_H1_R1_H2_R3.H2 is the same as its target (after whitespace).
 abbrev Z (n : ℕ) : Type := ZMod n
 
 namespace W
@@ -21,7 +17,6 @@ lemma sn (z : ℂ) : ((‖z‖ ^ 2 : ℝ) : ℂ) = z * (starRingEnd ℂ) z := by
 lemma pa (u : Z p → ℝ) :
     ∑ ξ : Z p, ‖∑ t : Z p, (u t : ℂ) * ZMod.stdAddChar (t * ξ)‖ ^ 2 =
       (p : ℝ) * ∑ t : Z p, (u t) ^ 2 := by
-  classical
   apply Complex.ofReal_injective
   rw [Complex.ofReal_sum]
   simp_rw [sn]
@@ -42,9 +37,7 @@ lemma pa (u : Z p → ℝ) :
       = if i = y then (u i : ℂ) * (u y : ℂ) * p else 0 := by
     intro i y
     rw [← mul_sum, AddChar.sum_mulShift _ (ZMod.isPrimitive_stdAddChar p), ZMod.card]
-    by_cases h : i = y
-    · simp [h]
-    · simp [h, sub_eq_zero]
+    by_cases h : i = y <;> simp [h, sub_eq_zero]
   simp_rw [h2, sum_ite_eq, mem_univ, if_true, mul_sum]
   refine sum_congr rfl fun i _ => ?_
   ring
@@ -70,8 +63,7 @@ lemma sg (g : Z p → ℝ) (ξ : Z p) :
     refine sum_congr rfl fun t _ => ?_
     simp only [Equiv.coe_addLeft]
     rw [mul_mul_mul_comm, ← AddChar.map_add_eq_mul]
-    have e1 : (y + t) * ξ + -(y * ξ) = t * ξ := by ring
-    rw [e1]
+    rw [show (y + t) * ξ + -(y * ξ) = t * ξ by ring]
     ring
   simp_rw [hy]
   rw [sum_comm]
@@ -95,23 +87,17 @@ lemma ke (g : Z p → ℝ) (hg : ∀ x, |g x| ≤ 1) : ∃ q0 : Z p, U2 g ≤ (p
     rw [← sc, ← pa]
     refine sum_congr rfl fun ξ _ => ?_
     rw [← sg, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-  have h2 : ∑ ξ : Z p, ‖G g ξ‖ ^ 2 = p * ∑ x : Z p, g x ^ 2 := pa g
   have qb : ∑ x : Z p, g x ^ 2 ≤ p := by
-    calc ∑ x : Z p, g x ^ 2 ≤ ∑ x : Z p, (1 : ℝ) := sum_le_sum fun x _ => by
-          rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg _) (hg x)
-      _ = p := by simp [ZMod.card]
+    simpa [ZMod.card] using sum_le_sum fun x (_ : x ∈ univ) =>
+      show g x ^ 2 ≤ 1 by nlinarith [abs_le.1 (hg x)]
   have hp : (0 : ℝ) < p := by exact_mod_cast NeZero.pos p
   have hM : 0 ≤ ‖G g q0‖ ^ 2 := by positivity
-  have qc : (p : ℝ) * U2 g ≤ p * (p * ‖G g q0‖ ^ 2) := by
-    rw [← h4]
-    calc ∑ ξ : Z p, (‖G g ξ‖ ^ 2) ^ 2 ≤ ∑ ξ : Z p, ‖G g q0‖ ^ 2 * ‖G g ξ‖ ^ 2 :=
-          sum_le_sum fun ξ _ => by
-            rw [sq (‖G g ξ‖ ^ 2)]
-            exact mul_le_mul_of_nonneg_right (qa ξ (mem_univ _)) (by positivity)
-      _ = ‖G g q0‖ ^ 2 * (p * ∑ x : Z p, g x ^ 2) := by rw [← mul_sum, h2]
-      _ ≤ ‖G g q0‖ ^ 2 * (p * p) := by gcongr
-      _ = p * (p * ‖G g q0‖ ^ 2) := by ring
-  exact le_of_mul_le_mul_left qc hp
+  have qc : ∑ ξ : Z p, (‖G g ξ‖ ^ 2) ^ 2 ≤ ‖G g q0‖ ^ 2 * ∑ ξ : Z p, ‖G g ξ‖ ^ 2 := by
+    rw [mul_sum]
+    exact sum_le_sum fun ξ _ => by nlinarith [qa ξ (mem_univ _), sq_nonneg ‖G g ξ‖]
+  rw [h4] at qc
+  simp only [G, pa] at qc hM ⊢
+  nlinarith [mul_le_mul_of_nonneg_left qb hM]
 
 end W
 
@@ -120,8 +106,8 @@ open Finset
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R3_H1_R1_H2_R3.H2 := by
   intro p _ f hf
   have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  have hb : ∀ h x : Z p, |f x * f (x + h)| ≤ 1 := fun h x => by
-    rw [abs_mul]; exact mul_le_one₀ (hf x) (abs_nonneg _) (hf _)
+  have hb : ∀ h x : Z p, |f x * f (x + h)| ≤ 1 := fun h x =>
+    (abs_mul _ _).trans_le (mul_le_one₀ (hf x) (abs_nonneg _) (hf _))
   choose ξ hξ using fun h => W.ke (fun x => f x * f (x + h)) (hb h)
   refine ⟨ξ, ?_⟩
   simp_rw [W.ee]

@@ -988,7 +988,7 @@ def firstDouble (N : ℕ) : ℕ → ℕ → ℕ
 
 def raw (N k : ℕ) (O : List ℕ) : List ℕ :=
   (products N O).flatMap fun z => ((List.range (k+1)).map fun j =>
-    firstDouble (N+1) (2*N).log2 (2*(3^j*z)) - 1)
+    firstDouble (N+1) (2*N) (2*(3^j*z)) - 1)
 def avail (X : List ℕ) := X.filter fun q => X.all fun p => (p+1)%q != 0
 def cost (n : ℕ) : ℕ := if n%27=0 then 3 else if n%9=0 then 2 else if n%3=0 then 1 else 0
 def budget (X : List ℕ) : ℕ := 3 - (X.map fun p => cost (p+1)).sum
@@ -999,24 +999,50 @@ def goodUpper (X : List ℕ) (N : ℕ) : Prop :=
   128*(2^64+1)*num X*(N+1)^((avail X).length+budget X+1) <
   243*2^64*X.prod*(N-1)^((avail X).length+budget X)*(N-3)
 
-instance (X : List ℕ) (N : ℕ) : Decidable (goodUpper X N) := by unfold goodUpper; infer_instance
+private def smallFs : List ℕ := [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]
+private def bigFs : List ℕ := [59, 61, 71, 83, 89, 97, 101, 113, 127, 131, 139, 149, 167, 181, 199, 229, 241, 271, 277, 523, 643, 683, 739, 743, 967, 1021, 1163, 1423, 1531, 2647]
+private def W1 : ℕ := 16294579238595022365
+private def W2 : ℕ := 14984360712651998204014200191645393301286624105778213686939281043638869971
 
-inductive Cert where
-  | cap | over | under
-  | jump (M : ℕ) (factors : List ℕ) (next : Cert)
-  | split (yes no : Cert)
+private def checkW (W : ℕ) (fs : List ℕ) (p : ℕ) : Bool :=
+  let g := Nat.gcd p W
+  if Nat.blt 1 g then
+    if Nat.blt g p then true
+    else fs.any fun d => Nat.blt 1 d && Nat.blt d p && p % d == 0
+  else false
 
-def screen (N M : ℕ) (fs : List ℕ) (p : ℕ) : Bool :=
-  decide (p<N ∨ M≤p ∨ p=23 ∨ p=137 ∨ p=547) ||
-  fs.any fun d => decide (1<d ∧ d<p ∧ p%d=0)
+private def isComp (p : ℕ) : Bool :=
+  (Nat.blt 3 p && p % 3 == 0) || (Nat.blt 5 p && p % 5 == 0) ||
+  checkW W1 smallFs p || checkW W2 bigFs p
 
-def check (X : List ℕ) (N : ℕ) : Cert → Bool
-  | .cap => decide (score X < 2)
-  | .over => decide (243*X.prod ≤ 128*num X)
-  | .under => decide (goodUpper X N)
-  | .jump M fs t => decide (N≤M ∧ M≤2*N-1) &&
-      (raw N (budget X) (avail X)).all (screen N M fs) && check X M t
-  | .split a b => check (N::X) (N+1) a && check X (N+1) b
+private def screenP (N p : ℕ) : Bool :=
+  Nat.blt p N || p == 23 || p == 137 || p == 547 || isComp p
+
+private def findMin (N : ℕ) : List ℕ → ℕ → ℕ
+  | [], m => m
+  | p :: ps, m => findMin N ps (if Nat.blt p m && !screenP N p then p else m)
+
+private def goodUpperB (X : List ℕ) (N a : ℕ) : Bool :=
+  Nat.blt (128 * (2 ^ 64 + 1) * num X * (N + 1) ^ (a + 1))
+    (243 * 2 ^ 64 * X.prod * (N - 1) ^ a * (N - 3))
+
+private def search (k : List ℕ → ℕ → Bool) : ℕ → List ℕ → ℕ → Bool
+  | 0, _, _ => false
+  | fuel + 1, X, N =>
+    if k X N then true
+    else
+      let av := avail X
+      let b := budget X
+      if Nat.blt (b + (av.filter fun q =>
+          q % 3 == 2 || (q % 3 == 1 && q % 8 == 3 && Nat.ble 44 q)).length) 2 then true
+      else if Nat.ble (243 * X.prod) (128 * num X) then true
+      else if goodUpperB X N (av.length + b) then true
+      else
+        let M := findMin N (raw N b av) (2 * N - 1)
+        if Nat.blt M (2 * N - 1) then
+          if goodUpperB X M (av.length + b) then true
+          else search k fuel (M :: X) (M + 1) && search k fuel X (M + 1)
+        else search k fuel X (2 * N - 1)
 
 end Search243
 
@@ -1078,7 +1104,7 @@ theorem mem_raw {N k j i z p : ℕ} {O : List ℕ}
   have pos : 0 < 3^j*z := by by_contra! h; rw [show 3^j*z=0 from by omega, mul_zero] at eq; omega
   have e : 2^i*(2*(3^j*z)) = p+1 := by rw [eq,pow_succ]; ring
   have hpow : 2^i ≤ 2*N := (Nat.le_mul_of_pos_right _ (by positivity : 0<2*(3^j*z))).trans (by omega)
-  have hf : i ≤ (2*N).log2 := (Nat.le_log2 (by omega)).mpr hpow
+  have hf : i ≤ 2*N := Nat.lt_two_pow_self.le.trans hpow
   have hh := firstDouble_eq (b:=2*(3^j*z)) hf (by omega : N+1≤2^i*(2*(3^j*z)))
     (by omega : 2^i*(2*(3^j*z))<2*(N+1))
   apply List.mem_flatMap.mpr
@@ -1154,53 +1180,136 @@ structure Rules (Q : Finset ℕ) : Prop where
   deficit : ∀ X N, 4 ≤ N → Prefix Q X N → ¬ goodUpper X N
   scan : ∀ X N, 4≤N → Prefix Q X N → ∀ q∈Q, N≤q → q<2*N-1 → q ∈ raw N (budget X) (avail X)
 
-theorem sound {Q : Finset ℕ} (R : Rules Q) (t : Cert) (X : List ℕ) (N : ℕ)
-    (hN : 4≤N) (h : Prefix Q X N) (valid : check X N t = true) : False := by
-  induction t generalizing X N with
-  | cap => exact (Nat.not_lt_of_le (R.capacity X N h)) (of_decide_eq_true valid)
-  | «over» => exact (Nat.not_le.mpr (R.excess X N h)) (of_decide_eq_true valid)
-  | «under» => exact R.deficit X N hN h (of_decide_eq_true valid)
-  | jump M fs t ih =>
-    obtain ⟨⟨hm,table⟩,go⟩ := (show (_ ∧ _) ∧ _ by simpa only [check,Bool.and_eq_true] using valid)
-    obtain ⟨hl,hu⟩ := of_decide_eq_true hm
-    apply ih X M (hN.trans hl) ⟨h.1,?_⟩ go
-    intro p
-    rw [h.2]
-    constructor
-    · exact fun ⟨hq,hp⟩ => ⟨hq,hp.trans_le hl⟩
-    rintro ⟨hq,hp⟩
-    refine ⟨hq,?_⟩
-    by_contra! hn
-    have hr := R.scan X N hN h p hq hn (hp.trans_le hu)
-    have ht := List.all_eq_true.mp table p hr
-    simp only [screen,Bool.or_eq_true,decide_eq_true_eq,List.any_eq_true] at ht
-    obtain ⟨h23,h137,h547⟩ := R.clean p hq
-    rcases ht with hbad | ⟨d,_,hd,hp',hm⟩
-    · omega
-    have hdvd := Nat.dvd_of_mod_eq_zero hm
-    rcases (Nat.dvd_prime (R.prime p hq)).mp hdvd with rfl|rfl <;> omega
-  | split a b ia ib =>
-    obtain ⟨ha,hb⟩ := (show _ ∧ _ by simpa only [check,Bool.and_eq_true] using valid)
-    by_cases hn : N ∈ Q
-    · apply ia (N::X) (N+1) (by omega) ⟨List.nodup_cons.mpr ⟨fun hx => (Nat.lt_irrefl N) ((h.2 N).mp hx).2,h.1⟩,?_⟩ ha
-      intro q
-      simp only [List.mem_cons,h.2]
-      constructor
-      · rintro (rfl | ⟨hq,lt⟩)
-        · exact ⟨hn,by omega⟩
-        · exact ⟨hq,by omega⟩
-      · rintro ⟨hq,lt⟩
-        by_cases he : q=N
-        · exact Or.inl he
-        · exact Or.inr ⟨hq,by omega⟩
-    · apply ib X (N+1) (by omega) ⟨h.1,?_⟩ hb
-      intro q
-      rw [h.2]
-      constructor
-      · rintro ⟨hq,lt⟩; exact ⟨hq,by omega⟩
-      · rintro ⟨hq,lt⟩
-        have : q≠N := fun e => hn (e ▸ hq)
-        exact ⟨hq,by omega⟩
+private theorem checkW_not_prime {W : ℕ} {fs : List ℕ} {p : ℕ}
+    (h : checkW W fs p = true) : ¬ p.Prime := by
+  intro hp; unfold checkW at h; dsimp only at h
+  split at h
+  · rename_i h1
+    split at h
+    · rename_i h2
+      rw [Nat.blt_eq] at h1 h2
+      rcases (Nat.dvd_prime hp).mp (Nat.gcd_dvd_left p W) with he | he <;> omega
+    · simp only [List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, beq_iff_eq] at h
+      obtain ⟨d, _, ⟨h1d, hdp⟩, hm⟩ := h
+      rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hm) with rfl | rfl <;> omega
+  · contradiction
+
+private theorem isComp_not_prime {p : ℕ} (h : isComp p = true) : ¬ p.Prime := by
+  intro hp
+  simp only [isComp, Bool.or_eq_true, Bool.and_eq_true, Nat.blt_eq, beq_iff_eq] at h
+  rcases h with ((⟨h3, hm⟩ | ⟨h5, hm⟩) | h1) | h2
+  · rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hm) with he | he <;> omega
+  · rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hm) with he | he <;> omega
+  · exact checkW_not_prime h1 hp
+  · exact checkW_not_prime h2 hp
+
+private theorem findMin_le (N : ℕ) : ∀ ps m, findMin N ps m ≤ m
+  | [], _ => le_rfl
+  | p :: ps, m => (findMin_le N ps _).trans (by
+      split
+      · rename_i h; simp only [Bool.and_eq_true, Nat.blt_eq] at h; omega
+      · exact le_rfl)
+
+private theorem findMin_ge (N : ℕ) : ∀ ps m, N ≤ m → N ≤ findMin N ps m
+  | [], _, hm => hm
+  | p :: ps, m, hm => findMin_ge N ps _ (by
+      split
+      · rename_i h
+        simp only [Bool.and_eq_true, Bool.not_eq_true', screenP, Bool.or_eq_false_iff] at h
+        have hlt : ¬ p < N := by rw [← Nat.blt_eq]; simp [h.2.1.1.1.1]
+        omega
+      · exact hm)
+
+private theorem findMin_sound (N : ℕ) : ∀ ps m p, p ∈ ps → p < findMin N ps m → screenP N p = true
+  | [], _, _, hp, _ => nomatch hp
+  | q :: qs, m, p, hp, hlt => by
+    simp only [findMin] at hlt
+    rcases List.mem_cons.mp hp with rfl | hmem
+    · have hle := findMin_le N qs (if Nat.blt p m && !screenP N p then p else m)
+      have hpm : p < (if Nat.blt p m && !screenP N p then p else m) := lt_of_lt_of_le hlt hle
+      by_contra hs
+      have hsf : screenP N p = false := Bool.eq_false_iff.mpr hs
+      by_cases hltm : p < m
+      · have hc : (Nat.blt p m && !screenP N p) = true := by simp [Nat.blt_eq, hltm, hsf]
+        rw [if_pos hc] at hpm; omega
+      · have hc : (Nat.blt p m && !screenP N p) = false := by simp [Nat.blt_eq, hltm]
+        rw [if_neg (by simp [hc])] at hpm; omega
+    · exact findMin_sound N qs _ p hmem hlt
+
+theorem search_sound {Q : Finset ℕ} (R : Rules Q) (k : List ℕ → ℕ → Bool)
+    (hk : ∀ X N, 4 ≤ N → Prefix Q X N → k X N = true → False)
+    (fuel : ℕ) (X : List ℕ) (N : ℕ)
+    (hN : 4 ≤ N) (h : Prefix Q X N) (valid : search k fuel X N = true) : False := by
+  induction fuel generalizing X N with
+  | zero => simp [search] at valid
+  | succ fuel ih =>
+    unfold search at valid
+    dsimp only at valid
+    split at valid
+    · rename_i hkx; exact hk X N hN h hkx
+    split at valid
+    · rename_i hs
+      have hsc : score X < 2 := by
+        rw [Nat.blt_eq] at hs
+        have hfe : (fun q => q % 3 == 2 || (q % 3 == 1 && q % 8 == 3 && Nat.ble 44 q)) =
+            (fun q => q % 3 == 2 || (q % 3 == 1 && q % 8 == 3 && decide (44 ≤ q))) := by
+          funext q; congr 2; rw [Bool.eq_iff_iff]; simp [Nat.ble_eq]
+        simpa [score, hfe] using hs
+      exact (Nat.not_lt_of_le (R.capacity X N h)) hsc
+    split at valid
+    · rename_i ho
+      exact (Nat.not_le.mpr (R.excess X N h)) (Nat.ble_eq.mp ho)
+    split at valid
+    · rename_i hu
+      exact R.deficit X N hN h (Nat.blt_eq.mp hu)
+    set M := findMin N (raw N (budget X) (avail X)) (2 * N - 1)
+    have hNM : N ≤ M := findMin_ge N _ _ (by omega)
+    have hMhi : M ≤ 2 * N - 1 := findMin_le N _ _
+    have hM : Prefix Q X M := ⟨h.1, fun p => by
+      rw [h.2]; constructor
+      · exact fun ⟨hq, hp⟩ => ⟨hq, hp.trans_le hNM⟩
+      · rintro ⟨hq, hp⟩; refine ⟨hq, ?_⟩
+        by_contra! hn
+        have hr := R.scan X N hN h p hq hn (lt_of_lt_of_le hp hMhi)
+        have hs := findMin_sound N _ _ p hr hp
+        simp only [screenP, Bool.or_eq_true, Nat.blt_eq, beq_iff_eq] at hs
+        obtain ⟨h23, h137, h547⟩ := R.clean p hq
+        rcases hs with (((h1 | h2) | h3) | h4) | h5
+        · omega
+        · omega
+        · omega
+        · omega
+        · exact isComp_not_prime h5 (R.prime p hq)⟩
+    split at valid
+    · rename_i hlt
+      split at valid
+      · rename_i hu
+        exact R.deficit X M (hN.trans hNM) hM (Nat.blt_eq.mp hu)
+      · simp only [Bool.and_eq_true] at valid
+        by_cases hm : M ∈ Q
+        · apply ih (M :: X) (M + 1) (by omega)
+            ⟨List.nodup_cons.mpr ⟨fun hx => (Nat.lt_irrefl M) ((hM.2 M).mp hx).2, hM.1⟩, fun q => ?_⟩
+            valid.1
+          simp only [List.mem_cons, hM.2]
+          constructor
+          · rintro (rfl | ⟨hq, lt⟩)
+            · exact ⟨hm, by omega⟩
+            · exact ⟨hq, by omega⟩
+          · rintro ⟨hq, lt⟩
+            by_cases he : q = M
+            · exact Or.inl he
+            · exact Or.inr ⟨hq, by omega⟩
+        · apply ih X (M + 1) (by omega) ⟨hM.1, fun q => ?_⟩ valid.2
+          rw [hM.2]
+          constructor
+          · rintro ⟨hq, lt⟩; exact ⟨hq, by omega⟩
+          · rintro ⟨hq, lt⟩
+            have : q ≠ M := fun e => hm (e ▸ hq)
+            exact ⟨hq, by omega⟩
+    · rename_i hge
+      rw [Nat.blt_eq] at hge
+      have hMeq : M = 2 * N - 1 := by omega
+      exact ih X (2 * N - 1) (by omega) (hMeq ▸ hM) valid
 end Search243
 
 namespace Residual243
@@ -1737,1357 +1846,42 @@ theorem roots_from_balance {Q : Finset ℕ} {b : ℕ}
 end ResidualCyclo
 
 namespace Search243
-
-private theorem checkJump {X N M fs t}
-    (a : (decide (N≤M ∧ M≤2*N-1) && (raw N (budget X) (avail X)).all (screen N M fs)) = true)
-    (b : check X M t = true) : check X N (.jump M fs t) = true := by
-  simp only [check,a,b,Bool.and_self]
-private theorem checkSplit {X N a b}
-    (ha : check (N::X) (N+1) a = true) (hb : check X (N+1) b = true) :
-    check X N (.split a b) = true := by simp only [check,ha,hb,Bool.and_self]
-def piece0 : Cert := (.split (.jump 15583 [] (.split (.jump 16381 [] (.split (.jump 32763 [3,5,181] .under) (.jump 32763 [3,5] .under))) (.jump 16381 [] (.split (.jump 32763 [3,5,7,181] .under) (.jump 32763 [3,5,7] .under))))) (.jump 15583 [] (.split (.jump 16381 [] (.split (.jump 32763 [3,5,71,181] .under) (.jump 32763 [3,5,71] .under))) (.jump 16381 [] (.split (.jump 32763 [3,7,71,181] .under) (.jump 32763 [3,7,71] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked0 : check [8191,1663,487,73,61,47,37,31,19,13,11,7,5] 13723 piece0 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece1 : Cert := (.split (.jump 15583 [3,7,53] (.split (.jump 16381 [] (.split (.jump 32763 [3,5,71,181] (.jump 65525 [3,5,7,17] .under)) (.jump 32763 [3,5,71] (.jump 65525 [3,5,7,17] .under)))) (.jump 16381 [] (.split (.jump 32763 [3,5,7,71,181] (.jump 65525 [3,5,7,17] .under)) (.jump 32763 [3,5,7,71] .under))))) (.jump 13723 [3,7,29,53] piece0))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked1 : check [8191,1663,487,73,61,47,37,31,19,13,11,7,5] 9343 piece1 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))))) (checkJump (by decide) checked0))
-
-def piece2 : Cert := (.split (.jump 15583 [3,7,53] (.split (.jump 31167 [3,5,71] .under) (.jump 31167 [3,5,7,71] .under))) (.jump 13723 [3,7,29,53] (.split (.jump 15583 [] (.split (.jump 31167 [3,5] .under) (.jump 31167 [3,5,7] .under))) (.jump 15583 [] (.split (.jump 31167 [3,5,71] .under) (.jump 31167 [3,7,71] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked2 : check [1663,487,73,61,47,37,31,19,13,11,7,5] 9343 piece2 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece3 : Cert := (.split (.jump 9151 [3] (.split .cap (.jump 9343 [] (.split (.jump 13441 [3,5,7,11,53] (.split .cap (.jump 15583 [] .under))) (.jump 13441 [3,5,7,11,29,53] .under))))) (.jump 9151 [3] (.split .cap (.jump 9343 [] (.split (.jump 13441 [3,5,7,11,53] .under) (.jump 13441 [3,5,7,11,29,53] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked3 : check [487,73,61,47,37,31,19,13,11,7,5] 8191 piece3 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece4 : Cert := (.split (.jump 3327 [3,5,13,23,31] (.jump 6653 [3,5] (.jump 8191 [3] (.split (.jump 9343 [3] piece1) (.jump 9343 [3] piece2))))) (.jump 2287 [3,7,23] (.split .cap (.jump 4575 [3,5,7,13,31] (.jump 7591 [3,5] (.split (.jump 8191 [3] (.split (.jump 15583 [3,7,17,53] .under) (.jump 15583 [3,7,17,53] .under))) (.jump 8191 [3] piece3)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked4 : check [487,73,61,47,37,31,19,13,11,7,5] 1663 piece4 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) checked1) (checkJump (by decide) checked2))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) checked3)))))))
-
-def piece5 : Cert := (.split (.jump 3903 [3,5,23,31,47] (.jump 4567 [3] (.split .cap (.jump 8191 [3] (.split (.jump 9343 [3] (.split (.jump 15607 [53] .under) (.jump 13723 [53] .under))) (.jump 9343 [3] (.split (.jump 15607 [53] .under) (.jump 13723 [53] .under)))))))) (.jump 3903 [3,5,23,31] (.jump 4567 [3] (.split .cap (.jump 8191 [3,37] .under)))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked5 : check [571,73,61,47,37,31,19,13,11,7,5] 1951 piece5 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))
-
-def piece6 : Cert := (.split (.jump 1951 [] (.split (.jump 3903 [3,5,13,23,31,47] (.jump 7805 [3,5] .under)) (.jump 2683 [3,5,23] (.split (.jump 5367 [3,5,31] .under) (.jump 5367 [3,5,13,31] .under))))) (.jump 1951 [7] (.split (.jump 2287 [3,23] (.split .cap (.jump 4575 [3,5,7,13,31,47] (.jump 7591 [3,5] .under)))) (.jump 2287 [3,23] (.split .cap (.jump 2683 [5,7] (.split (.jump 5367 [3,5,31] .under) (.jump 5367 [3,5,13,31] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked6 : check [73,61,47,37,31,19,13,11,7,5] 1663 piece6 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece7 : Cert := (.split (.jump 571 [7] (.split .over (.jump 751 [11,19] (.split .cap (.jump 1033 [3,7] (.split .cap (.jump 1663 [3] piece4))))))) (.jump 571 [7] (.split (.jump 751 [11] (.split .cap (.jump 1503 [3,7] (.jump 1951 [3] piece5)))) (.jump 751 [11,19] (.split .cap (.jump 1033 [3] (.split .cap (.jump 1663 [3,5] piece6))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked7 : check [73,61,47,37,31,19,13,11,7,5] 487 piece7 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked4))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) checked5)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked6))))))))
-
-def piece8 : Cert := (.split (.jump 1033 [3,7] (.split .cap (.jump 1627 [3,7] (.split (.jump 3253 [3,5,23,31] (.split .cap (.jump 6507 [3,5] .under))) (.jump 3255 [3,5,23,31] (.jump 6509 [3,5] .under)))))) (.jump 1033 [3,7] (.split .cap (.jump 1627 [3,7] (.split (.jump 3253 [3,23,31] .under) (.jump 3255 [3,5,23,31] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked8 : check [487,103,61,47,37,31,19,13,11,7,5] 823 piece8 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece9 : Cert := (.split (.jump 1033 [3] (.split .cap (.jump 1627 [3,7] (.split (.jump 1951 [5] (.split (.jump 3253 [23,31] .under) (.jump 3253 [23,31] .under))) (.jump 1951 [5] (.split (.jump 3903 [3,5,23,31,47] .under) (.jump 2683 [3,23] .under))))))) (.jump 1033 [3] (.split .cap (.jump 1627 [3,7] (.split (.jump 1951 [3] .under) (.jump 1951 [3] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked9 : check [103,61,47,37,31,19,13,11,7,5] 823 piece9 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece10 : Cert := (.split .cap (.jump 1033 [3,5,7,31] (.split .cap (.jump 1627 [3,7] (.split (.jump 1663 [] (.split (.jump 3253 [3,23,31] .under) (.jump 3253 [3,7,23,31] .under))) (.jump 1663 [] (.split (.jump 3327 [3,5,23,31] .under) (.jump 2287 [3,23] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked10 : check [487,127,61,47,37,31,19,13,11,7,5] 751 piece10 = true :=
-  (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece11 : Cert := (.split (.jump 751 [3] (.split .cap (.jump 1503 [3,5,7] (.jump 1951 [3] .under)))) (.jump 751 [3,19] (.split .cap (.jump 1033 [3,5,31] (.split .cap (.jump 1627 [3,5,7] (.split (.jump 1663 [] .under) (.jump 1663 [] (.split (.jump 1951 [] .under) (.jump 1951 [3] .under))))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked11 : check [127,61,47,37,31,19,13,11,7,5] 571 piece11 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))))
-
-def piece12 : Cert := (.split (.jump 571 [7] (.split (.jump 751 [3] (.split .cap (.jump 1503 [3,7] .under))) (.jump 751 [3,19] (.split .cap (.jump 1033 [3,7,31] .under))))) (.jump 571 [7] (.split (.jump 751 [3] (.split .cap (.jump 1503 [3,7] .under))) (.jump 751 [3,19] (.split .cap (.jump 1033 [3,31] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked12 : check [61,47,37,31,19,13,11,7,5] 487 piece12 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece13 : Cert := (.split (.jump 255 [3,5,11] (.jump 487 [3,5] (.split (.jump 571 [3,7] (.split (.jump 751 [3] (.split .cap (.jump 1503 [3,5,7] (.jump 3005 [3,23] .under)))) (.jump 751 [3,19] piece10))) (.jump 571 [3,7] piece11)))) (.jump 255 [3,5,11] (.jump 487 [3,5] piece12)))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked13 : check [61,47,37,31,19,13,11,7,5] 127 piece13 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) checked10))) (checkJump (by decide) checked11)))) (checkJump (by decide) (checkJump (by decide) checked12)))
-
-def piece14 : Cert := (.split (.jump 127 [11] (.split .over (.jump 255 [3,5,11] (.jump 487 [3,5] (.split (.jump 751 [3,7,19] (.split .cap (.jump 823 [3] piece8))) (.jump 751 [3,7,19] (.split .cap (.jump 823 [3] piece9)))))))) (.jump 127 [11] piece13))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked14 : check [61,47,37,31,19,13,11,7,5] 103 piece14 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked8))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked9)))))))) (checkJump (by decide) checked13))
-
-def piece15 : Cert := (.split (.jump 16381 [5] (.split (.jump 32763 [3,5,7,181] (.jump 63463 [3,5,7] .under)) (.jump 32763 [3,5,7] (.jump 63463 [3,5,7] .under)))) (.jump 16381 [5] (.split (.jump 18541 [3,71] (.split (.jump 37083 [3,5,7,11,181] (.jump 63463 [3,5,17] .under)) (.jump 37083 [3,5,7,181] (.jump 63463 [3,5,17] .under)))) (.jump 18541 [3,71] (.split (.jump 37083 [3,5,7,11] (.jump 63463 [3,5,17] .under)) (.jump 37083 [3,5,7] (.jump 63463 [3,5,17] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked15 : check [8191,7933,3967,823,127,103,73,47,37,31,19,13,11,7,5] 13723 piece15 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))))))
-
-def piece16 : Cert := (.split (.jump 9343 [3] (.split (.jump 16381 [3,5,7,53] (.split (.jump 32763 [3,5,7,71,181] (.jump 63463 [3,5,7,17] .under)) (.jump 32763 [3,5,7,71] (.jump 63463 [3,5,7,17] .under)))) (.jump 13723 [3,7,29,53] piece15))) (.jump 9343 [3] (.split (.jump 18687 [3,5,7,53,71] (.jump 37373 [3,5,7] .under)) (.jump 13723 [3,7,29,53] (.split (.jump 27447 [3,5,7] .under) (.jump 18541 [3,5,71] (.split (.jump 37083 [3,5,7,11] .under) (.jump 37083 [3,5,7] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked16 : check [7933,3967,823,127,103,73,47,37,31,19,13,11,7,5] 8191 piece16 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) checked15))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece17 : Cert := (.split (.jump 16381 [3,5] (.split (.jump 32763 [3,5,7,181] (.jump 65525 [3,5,7] .under)) (.jump 32763 [3,5,7] .under))) (.jump 16381 [3,5] (.split (.jump 18541 [3,71] (.split (.jump 37083 [3,5,7,11,181] .under) (.jump 37083 [3,5,7,181] .under))) (.jump 18541 [3,71] (.split (.jump 37083 [3,5,7,11] .under) (.jump 37083 [3,5,7] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked17 : check [8191,3967,823,127,103,73,47,37,31,19,13,11,7,5] 13723 piece17 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece18 : Cert := (.split (.jump 9343 [3] (.split (.jump 16381 [3,5,7,53] (.split (.jump 32763 [3,5,7,71,181] (.jump 65525 [3,5,7,17] .under)) (.jump 32763 [3,5,7,71] (.jump 65525 [3,5,7,17] .under)))) (.jump 13723 [3,7,29,53] piece17))) (.jump 9343 [3] (.split (.jump 18687 [3,5,7,53,71] (.jump 37373 [3,5,7] .under)) (.jump 13723 [3,7,29,53] (.split (.jump 27447 [3,5,7] .under) (.jump 18541 [3,5,71] (.split (.jump 37083 [3,5,7,11] .under) (.jump 37083 [3,5,7] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked18 : check [3967,823,127,103,73,47,37,31,19,13,11,7,5] 8191 piece18 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) checked17))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece19 : Cert := (.split (.jump 16381 [3,5,7,43] (.split (.jump 32763 [3,5,7,181] .under) (.jump 32763 [3,5,7] .under))) (.jump 16381 [3,5,7,29,43] (.split (.jump 18541 [3] (.split (.jump 37083 [3,5,7,11,181] .under) (.jump 37083 [3,5,7,181] .under))) (.jump 18541 [3] (.split (.jump 37083 [3,5,7,11] .under) (.jump 37083 [3,5,7] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked19 : check [8191,5827,823,127,103,73,47,37,31,19,13,11,7,5] 9343 piece19 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece20 : Cert := (.split (.jump 16381 [3,5,7,53] (.split (.jump 32763 [3,5,71,181] .under) (.jump 32763 [3,5,71] .under))) (.jump 13723 [3,7,29,53] (.split (.jump 16381 [5] (.split (.jump 32763 [3,5,181] .under) (.jump 32763 [3,5] .under))) (.jump 16381 [5] (.split (.jump 32763 [3,5,71,181] .under) (.jump 32763 [3,5,71] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked20 : check [8191,7873,823,127,103,73,47,37,31,19,13,11,7,5] 9343 piece20 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece21 : Cert := (.split (.jump 16381 [3,5,59] (.split (.jump 32763 [3,5,7,139,181] .under) (.jump 32763 [3,5,7,139] .under))) (.jump 16381 [3,5,59] (.split (.jump 18541 [3,43,71] (.split (.jump 23311 [3,139] .under) (.jump 23311 [3,7,139] .under))) (.jump 18541 [3,43,71] (.split (.jump 23311 [3,139] .under) (.jump 23311 [3,7,139] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked21 : check [8191,823,127,103,73,47,37,31,19,13,11,7,5] 13723 piece21 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece22 : Cert := (.split (.jump 9343 [3] (.split (.jump 16381 [3,5,7,53,59] (.split (.jump 23311 [3,5,7,71,139] (.split .cap (.jump 46623 [3,5,7,181] .under))) (.jump 23311 [3,5,7,71,139] (.split .cap (.jump 46623 [3,5,7] .under))))) (.jump 13723 [3,7,29,53] piece21))) (.jump 9343 [3] (.split (.jump 18687 [3,5,7,53,59,71] .under) (.jump 13723 [3,7,29,53] (.split (.jump 27447 [3,5,7,59,139] .under) (.jump 18541 [3,5,43,59,71] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked22 : check [823,127,103,73,47,37,31,19,13,11,7,5] 8191 piece22 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) checked21))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece23 : Cert := (.jump 7873 [3,29] (.split (.jump 8191 [] (.split (.jump 9343 [3] piece20) (.jump 9343 [3] (.split (.jump 18687 [3,5,7,53,71] (.jump 37373 [3,5,7] .under)) (.jump 13723 [3,7,29,53] (.split (.jump 27447 [3,5] .under) (.jump 27447 [3,5,71] .under))))))) (.jump 8191 [3] piece22)))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked23 : check [823,127,103,73,47,37,31,19,13,11,7,5] 5828 piece23 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked20) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) checked22)))
-
-def piece24 : Cert := (.split (.jump 7933 [3,5,17,29,37] (.split (.jump 8191 [3] piece16) (.jump 8191 [3] piece18))) (.jump 5827 [3,5,17,37] (.split (.jump 8191 [3,29] (.split (.jump 9343 [] piece19) (.jump 9343 [] (.split (.jump 18687 [3,5,7,43] (.jump 37373 [3,5,7] .under)) (.jump 18541 [3,5,7,29,43] .under))))) piece23)))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked24 : check [823,127,103,73,47,37,31,19,13,11,7,5] 3967 piece24 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked16) (checkJump (by decide) checked18))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked19) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))))) checked23)))
-
-def piece25 : Cert := (.split (.jump 16381 [5,83] (.split (.jump 32763 [3,5,7,71,181] .under) (.jump 32763 [3,5,7,71] .under))) (.jump 16381 [5,83] (.split (.jump 18127 [3,71] (.split .cap (.jump 26161 [3,5,7,17] .under))) (.jump 18127 [3,71] (.split .cap (.jump 26161 [3,5,7,17] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked25 : check [9343,8191,7927,991,127,103,73,47,37,31,19,13,11,7,5] 13183 piece25 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece26 : Cert := (.split (.jump 16381 [5,83] (.split (.jump 32763 [3,5,7,181] .under) (.jump 32763 [3,5,7] .under))) (.jump 16381 [5,83] (.split (.jump 18541 [3,71] (.split (.jump 37083 [3,5,7,11,181] .under) (.jump 37083 [3,5,7,181] .under))) (.jump 18541 [3,71] (.split (.jump 37083 [3,5,7,11] .under) (.jump 37083 [3,5,7] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked26 : check [13183,8191,7927,991,127,103,73,47,37,31,19,13,11,7,5] 13723 piece26 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece27 : Cert := (.jump 16381 [5,11,83] (.split (.jump 18127 [3,71] (.split .cap (.jump 18541 [] (.split (.jump 37083 [3,7,11,17,181] .under) (.jump 26161 [3,5,7,17] .under))))) (.jump 18127 [3,71] (.split .cap (.jump 18541 [] (.split .under (.jump 26161 [3,5,7,17] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked27 : check [8191,7927,991,127,103,73,47,37,31,19,13,11,7,5] 13724 piece27 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))))
-
-def piece28 : Cert := (.jump 13183 [3,7,29,53] (.split (.jump 13723 [] piece26) (.jump 13723 [] (.split (.jump 16381 [5,83] (.split (.jump 18127 [3] (.split .cap (.jump 26161 [3,7] .under))) (.jump 18127 [3] (.split .cap (.jump 26161 [3,7] .under))))) piece27))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked28 : check [8191,7927,991,127,103,73,47,37,31,19,13,11,7,5] 9344 piece28 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) checked26) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) checked27))))
-
-def piece29 : Cert := (.split (.jump 13183 [3,7,53] (.split (.jump 26367 [3,5,7,71,83] .under) (.jump 18127 [3,5,71,83] .under))) (.jump 13183 [3,7,29,53] (.split (.jump 13723 [] (.split (.jump 27447 [3,5,7,83] .under) (.jump 18541 [3,5,71,83] .under))) (.jump 13723 [] (.split (.jump 18127 [3,5,83] .under) (.jump 18127 [3,5,11,71,83] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked29 : check [7927,991,127,103,73,47,37,31,19,13,11,7,5] 9343 piece29 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece30 : Cert := (.split (.jump 16381 [3,5] (.split (.jump 32763 [3,5,7,19,71,181] .under) (.jump 32763 [3,5,7,19,71] .under))) (.jump 16381 [3,5] (.split (.jump 18127 [3,71] (.split .cap (.jump 26161 [3,5,7,17] .under))) (.jump 18127 [3,71] (.split .cap (.jump 26161 [3,5,7,17] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked30 : check [9343,8191,991,127,103,73,47,37,31,19,13,11,7,5] 13183 piece30 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece31 : Cert := (.split (.jump 13723 [] (.split (.jump 16381 [3,5] (.split (.jump 32763 [3,5,7,19,181] .under) (.jump 32763 [3,5,7,19] .under))) (.jump 16381 [3,5] (.split (.jump 18541 [3,71] (.split .under (.jump 37083 [3,5,7,19,181] .under))) (.jump 18541 [3,71] .under))))) (.jump 13723 [] (.split (.jump 16381 [3,5] .under) (.jump 16381 [3,5,11] (.split (.jump 18127 [3,71] (.split .cap (.jump 18541 [] .under))) (.jump 18127 [3,71] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked31 : check [8191,991,127,103,73,47,37,31,19,13,11,7,5] 13183 piece31 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))
-
-def piece32 : Cert := (.split (.jump 9343 [3] (.split (.jump 13183 [3,7,53] piece30) (.jump 13183 [3,7,29,53] piece31))) (.jump 9343 [3] (.split (.jump 13183 [3,7,53] (.split (.jump 26367 [3,5,7,71] .under) (.jump 18127 [3,5,71] .under))) (.jump 13183 [3,7,29,53] (.split (.jump 13723 [] (.split .under (.jump 18541 [3,5,71] .under))) (.jump 13723 [] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked32 : check [991,127,103,73,47,37,31,19,13,11,7,5] 8191 piece32 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked30) (checkJump (by decide) checked31))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))
-
-def piece33 : Cert := (.split (.jump 8191 [3] (.split (.jump 9343 [3] (.split (.jump 13183 [3,7,53] .under) (.jump 13183 [3,7,29,53] .under))) (.jump 9343 [3] .under))) (.jump 8191 [3] (.split (.jump 9343 [3] (.split (.jump 13183 [3,7,53] .under) (.jump 13183 [3,7,29,53] .under))) (.jump 9343 [3] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked33 : check [3967,127,103,73,47,37,31,19,13,11,7,5] 7933 piece33 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece34 : Cert := (.split (.jump 1033 [3,5] (.split .cap (.jump 2067 [3,7,23] (.jump 4133 [3,5,13,17,31] (.jump 7927 [3,5,23,37] (.split (.jump 8191 [3] (.split (.jump 9343 [3] (.split (.jump 13183 [3,7,53] piece25) piece28)) (.jump 9343 [3] piece29))) (.jump 8191 [3] piece32))))))) (.jump 1033 [3,5] (.split .cap (.jump 2067 [3,23,29] (.jump 3967 [3,5,13,31] (.split (.jump 7933 [3,5,17,23,37] piece33) (.jump 5827 [3,5,17,23,37] (.split (.jump 8191 [3] .under) (.jump 7873 [3,5] .under)))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked34 : check [127,103,73,47,37,31,19,13,11,7,5] 991 piece34 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked25) checked28)) (checkJump (by decide) checked29))) (checkJump (by decide) checked32))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) checked33) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))))))
-
-def piece35 : Cert := (.split (.jump 991 [] (.split (.jump 1033 [3] (.split .cap (.jump 2067 [3,5,7,23] .under))) (.jump 1033 [3] (.split .cap (.jump 2067 [3,5,23,29] .under))))) (.jump 991 [] (.split (.jump 1033 [3] (.split .cap (.jump 2067 [3,7,23] .under))) (.jump 1033 [3] (.split .cap (.jump 2067 [3,23,29] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked35 : check [103,73,47,37,31,19,13,11,7,5] 823 piece35 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece36 : Cert := (.split (.jump 255 [5,11,13] (.jump 509 [3] (.jump 751 [3,7,11,19] (.split .cap (.jump 823 [] (.split (.jump 991 [] (.split .over (.jump 1033 [3,5] (.split .cap (.jump 2067 [3,5,23,29] (.jump 3967 [3,5,13,31] piece24)))))) (.jump 991 [] piece34))))))) (.jump 255 [5,11,13] (.jump 509 [3] (.jump 751 [3,7,11,19] (.split .cap (.jump 823 [] piece35))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked36 : check [103,73,47,37,31,19,13,11,7,5] 127 piece36 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) checked24)))))) (checkJump (by decide) checked34))))))) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked35))))))
-
-def piece37 : Cert := (.split (.jump 751 [11] (.split .cap (.jump 991 [] (.split (.jump 1983 [3,5,7] .under) (.jump 1983 [3,5,7] .under))))) (.jump 751 [3,11,19] (.split .cap (.jump 991 [3,5] (.split (.jump 1033 [3,5] (.split .cap (.jump 1663 [3] .under))) (.jump 1033 [3,5] (.split .cap (.jump 1663 [3,29] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked37 : check [127,73,47,37,31,19,13,11,7,5] 571 piece37 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece38 : Cert := (.split (.jump 991 [] (.split (.jump 1033 [3,5] (.split .cap (.jump 1627 [3,7] .under))) (.jump 1033 [3,5] (.split .cap (.jump 1627 [3,7,29] .under))))) (.jump 991 [] (.split (.jump 1033 [3,5] (.split .cap (.jump 1627 [3,7] .under))) (.jump 1033 [3,5] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked38 : check [127,103,47,37,31,19,13,11,7,5] 823 piece38 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece39 : Cert := (.split (.jump 127 [3] (.split (.jump 255 [3,5,11,13] (.jump 509 [3,5] (.jump 751 [3,7,19] (.split .cap (.jump 823 [3] piece38))))) (.jump 255 [3,5,11,13] (.jump 509 [3,5] (.jump 751 [3,7,19] .under))))) (.jump 127 [3] (.split (.jump 255 [3,5,11,13] (.jump 509 [3,5] (.jump 571 [7] (.split (.jump 751 [3] .under) (.jump 751 [3,19] .under))))) (.jump 255 [3,5,11,13] (.jump 509 [3,5] .under)))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked39 : check [47,37,31,19,13,11,7,5] 103 piece39 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked38))))) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkJump (by decide) (by decide))))))
-
-def piece40 : Cert := (.split (.jump 103 [3] (.split (.jump 127 [3] piece36) (.jump 127 [3] (.split (.jump 255 [3,5,11,13] (.jump 509 [3,5] (.jump 571 [7] piece37))) (.jump 255 [3,5,11,13] (.jump 509 [3,5] (.jump 571 [7] (.split (.jump 751 [11] .under) (.jump 751 [3,11,19] .under))))))))) (.jump 103 [3] piece39))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked40 : check [47,37,31,19,13,11,7,5] 73 piece40 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked36) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) checked37))) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))) (checkJump (by decide) checked39))
-
-def piece41 : Cert := (.split (.jump 3371007 [5,7] (.jump 6742013 [3] (.jump 10987903 [5,7,47] (.split .cap (.jump 21975807 [3,5,7] (.jump 43951613 [3,5,31,41] (.jump 56663587 [5,11] (.split (.jump 113327173 [3] (.split .cap (.jump 226654347 [7,13,101] .under))) (.jump 113327175 [3,13] (.jump 226654349 [3,5,7,13,101] .under)))))))))) (.jump 3371007 [5,7,19] (.jump 6742013 [3] (.jump 10987903 [5,7,47] (.split .cap (.jump 21975807 [3,5] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked41 : check [1048573,524287,85843,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 1685503 piece41 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkJump (by decide) (by decide))))))))))) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece42 : Cert := (.split (.jump 1048573 [3,5,11,31] (.split (.jump 1685503 [3] piece41) (.jump 1685503 [3] (.split (.jump 3371007 [3,5,7] (.jump 6742013 [3,5] (.jump 10987903 [3,5,47] (.split .cap (.jump 16777183 [5,7] .under))))) (.jump 3371007 [3,5,7,19] (.jump 6742013 [3,5] (.jump 10987903 [3,5,7,47] .under))))))) (.jump 1048575 [3,5,11,31] (.jump 1685503 [3] (.split (.jump 3371007 [5,7] (.jump 6742013 [3] .under)) (.jump 3371007 [5,7,19] (.jump 6742013 [3] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked42 : check [85843,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 524287 piece42 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked41) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece43 : Cert := (.split (.jump 92274421 [3] (.split .cap (.jump 113327173 [3] (.split .cap (.jump 127860223 [] (.split (.jump 255720447 [3,5,7,31,101] (.jump 511440893 [3,5,7] .under)) (.jump 255720447 [3,7,31,101] .under))))))) (.jump 92274421 [3] (.split .cap (.jump 113327173 [3] (.split .cap (.jump 127860223 [] (.split (.jump 255720447 [3,5,7,101] .under) (.jump 255720447 [3,7,101] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked43 : check [56663587,46137211,1685503,1048573,524287,249727,131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 67108351 piece43 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece44 : Cert := (.split (.jump 92274421 [3] (.split .cap (.jump 127860223 [3] (.split (.jump 255720447 [3,5,7,31,101] .under) (.jump 255720447 [3,5,7,31,59,101] .under))))) (.jump 92274421 [3] (.split .cap (.jump 127860223 [3,37] (.split (.jump 255720447 [3,5,7,101] .under) (.jump 255720447 [3,5,7,59,101] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked44 : check [46137211,1685503,1048573,524287,249727,131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 67108351 piece44 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece45 : Cert := (.split (.jump 113327173 [3,271] (.split .cap (.jump 127860223 [] (.split (.jump 255720447 [3,5,7,13,31,101] .under) (.jump 255720447 [3,5,7,13,31,101] .under))))) (.jump 113327173 [3,271,683] (.split .cap (.jump 127860223 [] (.split (.jump 255720447 [3,5,7,13,101] .under) (.jump 255720447 [3,5,7,13,101] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked45 : check [56663587,1685503,1048573,524287,249727,131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 67108351 piece45 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece46 : Cert := (.split (.jump 56663587 [3,5,11] (.split (.jump 67108351 [3] piece43) (.jump 67108351 [3] piece44))) (.jump 56663587 [3,5,7,11] (.split (.jump 67108351 [3] piece45) (.jump 67108351 [3] (.split (.jump 127860223 [3,7,271] (.split (.jump 255720447 [3,5,7,13,31,101,181] .under) (.jump 255720447 [3,5,7,13,31,59,101,181] .under))) (.jump 127860223 [3,7,37,271,683] (.split (.jump 255720447 [3,5,7,13,101,181] .under) (.jump 255720447 [3,5,7,13,59,101,181] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked46 : check [1685503,1048573,524287,249727,131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 46137211 piece46 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked43) (checkJump (by decide) checked44))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked45) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece47 : Cert := (.split (.jump 4302847 [3] (.split .cap (.jump 8605695 [3,5,7,47] (.jump 17211389 [3,5,7,13,19,1423,1531] (.jump 17211391 [] (.split .cap (.jump 33554167 [3,5,643] (.split (.jump 40241407 [3,5,31,41,59] (.split .cap (.jump 43951951 [] .under))) (.jump 40241407 [3,5,31,41,59] .under))))))))) (.jump 4302847 [3] (.split .cap (.jump 8605695 [3,5,7,47,61] (.jump 17211389 [3,5,7,13,19,71,1423,1531] (.jump 17211391 [] (.split .cap (.jump 34422783 [3,5,31,643] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked47 : check [1048573,524287,249727,131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 4194271 piece47 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece48 : Cert := (.split (.jump 3371007 [3,5,7,167,743] (.jump 4194271 [3] (.split .over (.jump 4302847 [3] (.split .cap (.jump 8605695 [3,7,47,61] (.jump 17211389 [3,5,7,13,71,1531] (.jump 17211391 [] (.split .cap (.jump 34422783 [3,5,31] (.jump 43951951 [3,41] (.split .cap (.jump 46137211 [3] piece46))))))))))))) (.jump 3371007 [3,5,7,19,167,743] (.jump 4194271 [3,5] piece47)))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked48 : check [1048573,524287,249727,131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 1685503 piece48 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked46))))))))))))) (checkJump (by decide) (checkJump (by decide) checked47)))
-
-def piece49 : Cert := (.split (.jump 4302847 [3,5] (.split .cap (.jump 8605695 [3,7,47] (.jump 16777183 [3,5,7,13,1531] (.split (.jump 17211391 [3] (.split .cap (.jump 33554167 [3,5] .under))) (.jump 17211391 [3] (.split .cap (.jump 33554167 [3,5,149] .under)))))))) (.jump 4302847 [3,5] (.split .cap (.jump 8605695 [3,7,47,61] (.jump 16777183 [3,5,7,13,71,1531] (.split (.jump 17211391 [3] (.split .cap (.jump 34422783 [3,5,31] .under))) (.jump 17211391 [3] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked49 : check [1685503,524287,249727,131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 4194271 piece49 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide))))))))
-
-def piece50 : Cert := (.split (.jump 3371007 [3,5,7,167,743] (.jump 4194271 [3] piece49)) (.jump 3371007 [3,5,7,19,167,743] (.jump 4194271 [3,5] (.split (.jump 4302847 [3,5] (.split .cap (.jump 8605695 [3,5,7,47] (.jump 16777183 [3,5,7,13,19,1423,1531] .under)))) (.jump 4302847 [3,5] (.split .cap (.jump 8605695 [3,5,7,47,61] (.jump 16777183 [3,5,7,13,19,71,1423,1531] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked50 : check [524287,249727,131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 1685503 piece50 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) checked49)) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece51 : Cert := (.split (.jump 3371007 [3,5,7,167,743] (.jump 4194271 [3] (.split (.jump 4302847 [3] (.split .cap (.jump 8605695 [3,7,47] .under))) (.jump 4302847 [3] (.split .cap (.jump 8605695 [3,7,47,61] .under)))))) (.jump 3371007 [3,5,7,19,167,743] (.jump 4194271 [3,5] (.split (.jump 4302847 [3] (.split .cap (.jump 8605695 [3,5,7,47] .under))) (.jump 4302847 [3] (.split .cap (.jump 8605695 [3,5,7,47,61] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked51 : check [249727,131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 1685503 piece51 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))))
-
-def piece52 : Cert := (.split (.jump 4194271 [] (.split (.jump 4302847 [3] (.split .cap (.jump 8605695 [3,7,47,2647] .under))) (.jump 4302847 [3] (.split .cap (.jump 8605695 [3,7,47,61,2647] .under))))) (.jump 4194271 [] (.split (.jump 4302847 [3] (.split .cap (.jump 8605695 [3,5,7,19,47] .under))) (.jump 4302847 [3] (.split .cap (.jump 8605695 [3,5,7,19,47,61] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked52 : check [1685503,1048573,524287,131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 3995647 piece52 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece53 : Cert := (.split (.jump 1048573 [3,5,11,13,29,967] (.split (.jump 1685503 [3,7,739,1163] (.split (.jump 3371007 [3,5,7,167,743] (.jump 3995647 [] piece52)) (.jump 3371007 [3,5,7,19,167,743] (.jump 3995647 [3,5] .under)))) (.jump 1685503 [3,7,739,1163] (.split (.jump 3371007 [3,5,7,167,743] (.jump 3995647 [] .under)) (.jump 3371007 [3,5,7,19,167,743] .under))))) (.jump 1048575 [3,5,11,13,29,967] (.jump 1685503 [3,7,739,1163] (.split (.jump 3371007 [3,5,7,167,743] .under) (.jump 3371007 [3,5,7,19,167,743] .under)))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked53 : check [131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 524287 piece53 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) checked52)) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))
-
-def piece54 : Cert := (.split (.jump 268927 [3,11] (.split .cap (.jump 524287 [3,5,19] (.split (.jump 1048573 [3,5,11,13,29] (.split (.jump 1685503 [3,7] piece48) (.jump 1685503 [3,7] piece50))) (.jump 1048575 [3,5,11,13,29] (.jump 1685503 [3,7] piece51)))))) (.jump 268927 [3,11] (.split .cap (.jump 524287 [3,5] piece53))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked54 : check [131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 249727 piece54 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked48) (checkJump (by decide) checked50))) (checkJump (by decide) (checkJump (by decide) checked51)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked53))))
-
-def piece55 : Cert := (.jump 524287 [3,5,19] (.split (.jump 1048573 [3,5,11,29] (.split (.jump 1685503 [3,7] (.split (.jump 3371007 [3,5,7,167,743] .under) (.jump 3371007 [3,5,7,19,167,743] .under))) (.jump 1685503 [3,7] (.split (.jump 3371007 [3,5,7,167,743] .under) (.jump 3371007 [3,5,7,19,167,743] .under))))) (.jump 1048575 [3,5,11,29] (.jump 1685503 [3,7] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked55 : check [249727,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 268928 piece55 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkJump (by decide) (by decide)))))
-
-def piece56 : Cert := (.jump 249727 [3,19,131,229] (.split (.jump 268927 [3] (.split .cap piece55)) (.jump 268927 [3] (.split .cap (.jump 524287 [3,5] (.split (.jump 1048573 [3,5,11,29,967] (.split (.jump 1685503 [3,7,739,1163] .under) (.jump 1685503 [3,7,739,1163] .under))) (.jump 1048575 [3,5,11,29,967] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked56 : check [74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 144848 piece56 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) checked55)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide))))))))
-
-def piece57 : Cert := (.split (.jump 131071 [3,7] (.split .over (.jump 262143 [3,5,19,131] (.jump 524285 [3,5] (.jump 524287 [] piece42))))) (.jump 131071 [3,7] (.split (.jump 144847 [3] (.split .cap (.jump 249727 [3,19,131,229] piece54))) (.jump 144847 [3] (.split .cap piece56)))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked57 : check [74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 85843 piece57 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) checked42))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked54))) (checkJump (by decide) (checkSplit (by decide) checked56)))))
-
-def piece58 : Cert := (.jump 524287 [3] (.split .over (.jump 1048575 [3,5,13,17,31] (.jump 2097149 [3,13] (.jump 4194271 [3,5,7] (.split (.jump 8388543 [3,7] (.jump 10987903 [47] (.split .cap (.jump 21804121 [3,5,113] .under)))) (.jump 8388543 [3,7] (.jump 10987903 [3,47] (.split .cap (.jump 21804121 [3,5,71,113] .under))))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked58 : check [131071,120157,85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 388112 piece58 = true :=
-  (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))))
-
-def piece59 : Cert := (.split (.jump 262143 [3,5,11,131,167] (.jump 388111 [3] (.split .cap piece58))) (.jump 262143 [3,5,131,167] (.jump 388111 [3] (.split .cap (.jump 524287 [3] (.split (.jump 1048573 [3,5,17,31] (.split (.jump 2097147 [3,5,13] (.jump 4194293 [3,5,7] .under)) (.jump 2097147 [3,13] .under))) (.jump 1048575 [3,5,17,31] (.jump 2097149 [3,13] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked59 : check [120157,85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 131071 piece59 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) checked58))) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece60 : Cert := (.jump 66584067 [3,5,7,11,13,31] (.jump 67108351 [3,5] (.split (.jump 87216487 [3,5] (.split .cap (.jump 99356671 [3] (.split .cap (.jump 151895047 [3,7,19,31,1021] .under))))) (.jump 87216487 [3,5] (.split .cap (.jump 99356671 [3] (.split .cap (.jump 151895047 [3,5,7,19,37,1021] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked60 : check [16777183,1685503,524287,149503,131071,85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 33292034 piece60 = true :=
-  (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece61 : Cert := (.split (.jump 21804121 [3,7] (.split .cap (.jump 33292033 [3,29] (.split (.jump 66584067 [3,5,11,13,31] (.jump 133168133 [3,5,1021] .under)) piece60)))) (.jump 21804121 [3,7] (.split .cap (.jump 33292033 [3,29] (.split (.jump 66584067 [3,5,11,13,31] (.jump 133168133 [3,5,1021] .under)) (.jump 66584067 [3,5,7,11,13,31] (.jump 67108351 [3,5] (.split (.jump 87216487 [3,5] (.split .cap (.jump 99356671 [3] .under))) (.jump 87216487 [3,5] .under)))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked61 : check [1685503,524287,149503,131071,85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 16777183 piece61 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) checked60)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide))))))))))
-
-def piece62 : Cert := (.jump 10987903 [3,7,47] (.split .cap (.jump 16777183 [3,5,7,113] (.split (.jump 21804121 [3,7] (.split .cap (.jump 33554167 [3,29,643] (.split (.jump 40241407 [3,5,7,31] .under) (.jump 40241407 [3,5,7,31] .under))))) (.jump 21804121 [3,7] (.split .cap (.jump 33554167 [3,29,643] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked62 : check [4194271,524287,149503,131071,85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 8388543 piece62 = true :=
-  (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))))
-
-def piece63 : Cert := (.split (.jump 8388543 [3,5,7] piece62) (.jump 8388543 [3,5,7] (.jump 10987903 [3,7,47] (.split .cap (.jump 16777183 [3,5,7,71,113] (.split (.jump 21804121 [3,7] (.split .cap (.jump 33292033 [3,29,643] .under))) (.jump 21804121 [3,7] (.split .cap (.jump 33292033 [3,29,643] .under)))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked63 : check [524287,149503,131071,85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 4194271 piece63 = true :=
-  (checkSplit (checkJump (by decide) checked62) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))))))
-
-def piece64 : Cert := (.split (.jump 1048573 [3,5,11,13,17,31,71] (.split .over (.jump 1685503 [3,13,23] (.split (.jump 3371007 [3,5,7] (.jump 4194271 [5] (.split .over (.jump 8388543 [3,5,7] (.jump 10987903 [3,47] (.split .cap (.jump 16777183 [3,5,7,71,113] piece61))))))) (.jump 3371007 [3,5,7,11,19] (.jump 4194271 [3,5] piece63)))))) (.jump 1048575 [3,5,11,13,17,31,71] (.jump 1685503 [3,13,23] (.split (.jump 3371007 [3,5,7] (.jump 4194271 [5] (.split (.jump 8388543 [3,5,7] (.jump 10987903 [3,47] .under)) (.jump 8388543 [3,5,7] .under)))) (.jump 3371007 [3,5,7,11,19] (.jump 4194271 [3,5] (.split (.jump 8388543 [3,5,7] .under) (.jump 8388543 [3,5,7] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked64 : check [149503,131071,85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 524287 piece64 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked61))))))) (checkJump (by decide) (checkJump (by decide) checked63)))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece65 : Cert := (.split (.jump 892351 [3,5,11,31,71] (.split .cap (.jump 1048573 [3,13,17] (.split (.jump 1685503 [3,13,523] (.split (.jump 3371007 [3,5,7,41] .under) (.jump 3371007 [3,5,7,11,19,31,41] .under))) (.jump 1685503 [3,13,523] (.split (.jump 3371007 [3,5,7,41] .under) (.jump 3371007 [3,5,7,11,19,31,41] .under))))))) (.jump 892351 [3,5,11,31,71] (.split .cap (.jump 1685503 [3,13,17,523] (.split (.jump 3371007 [3,5,7,41] .under) (.jump 3371007 [3,5,7,11,19,31,41] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked65 : check [131071,85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 524287 piece65 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece66 : Cert := (.jump 524287 [3,5] (.split (.jump 1048573 [3,5,11,17,31,71] (.split (.jump 1685503 [3,13,23] (.split (.jump 3371007 [3,5,7] .under) (.jump 3371007 [3,5,7,11,19] .under))) (.jump 1685503 [3,13,23] (.split (.jump 3371007 [3,5,7] .under) (.jump 3371007 [3,5,7,11,19] .under))))) (.jump 1048575 [3,5,11,17,31,71] (.jump 1685503 [3,13,23] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked66 : check [149503,85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 388112 piece66 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkJump (by decide) (by decide)))))
-
-def piece67 : Cert := (.jump 223087 [3,5,7,131] (.split .cap (.jump 388111 [3,5,241] (.split .cap (.jump 524287 [3,5,23] (.split (.jump 892351 [3,5,11,31,71] (.split .cap (.jump 1048573 [3,17] (.split (.jump 1685503 [3,13,523] .under) (.jump 1685503 [3,13,523] .under))))) (.jump 892351 [3,5,11,31,71] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked67 : check [85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 149504 piece67 = true :=
-  (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (by decide))))))))
-
-def piece68 : Cert := (.split (.jump 149503 [3] (.split (.jump 299007 [3,5,7,11,131] (.jump 388111 [3] (.split .cap (.jump 524287 [3,5] piece64)))) (.jump 223087 [3,5,7,131] (.split .cap (.jump 388111 [3,5,11,241] (.split .cap (.jump 524287 [3,5,23] piece65))))))) (.jump 149503 [3] (.split (.jump 299007 [3,5,7,131] (.jump 388111 [3] (.split .cap piece66))) piece67)))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked68 : check [85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 131071 piece68 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked64)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked65))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) checked66))) checked67)))
-
-def piece69 : Cert := (.jump 268927 [3,5,11] (.split .cap (.jump 388111 [3,43] (.split .cap (.jump 524287 [3,19] (.split (.jump 1048573 [3,5,13,17,19] (.split (.jump 2097147 [3,5,7,13] (.jump 4194271 [3,5,7,743] .under)) (.jump 2097147 [3,5,7,13] (.jump 4194271 [3,5,7,743] .under)))) (.jump 1048575 [3,5,13,17,19] (.jump 2097149 [3,5,7,13] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked69 : check [249727,131071,120157,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 249728 piece69 = true :=
-  (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece70 : Cert := (.split piece69 (.jump 268927 [3,5,11] (.split .cap (.jump 388111 [3,5,43] (.split .cap (.jump 524287 [3,277] (.split (.jump 1048573 [3,5,13,17,19,967] (.split (.jump 2097147 [3,5,7,13,739,1163] .under) (.jump 2097147 [3,5,7,13,739,1163] .under))) (.jump 1048575 [3,5,13,17,19,967] (.jump 2097149 [3,5,7,13,739,1163] .under)))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked70 : check [131071,120157,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 249727 piece70 = true :=
-  (checkSplit checked69 (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkJump (by decide) (by decide))))))))))
-
-def piece71 : Cert := (.split (.jump 268927 [3,5] (.split .cap (.jump 388111 [3,43] (.split .cap (.jump 524287 [3,19] (.split (.jump 1048573 [3,5,17,19] (.split (.jump 2097147 [3,5,7,13] .under) (.jump 2097147 [3,5,7,13] .under))) (.jump 1048575 [3,5,17,19] .under))))))) (.jump 268927 [3,5] (.split .cap (.jump 388111 [3,5,43] (.split .cap (.jump 524287 [3,277] (.split (.jump 1048573 [3,5,17,19,967] .under) (.jump 1048575 [3,5,17,19,967] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked71 : check [120157,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 249727 piece71 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece72 : Cert := (.split (.jump 1048573 [3,5,11,13,17,19,29,71] (.split (.jump 1685503 [3,7,13,23] (.split (.jump 3371007 [3,5,7,743] .under) (.jump 3371007 [3,5,7,11,19,743] .under))) (.jump 1685503 [3,7,13,23] (.split (.jump 3371007 [3,5,7,743] .under) (.jump 3371007 [3,5,7,11,19,743] .under))))) (.jump 1048575 [3,5,11,13,17,19,29,71] (.jump 1685503 [3,7,13,23] (.split (.jump 3371007 [3,5,7,743] .under) (.jump 3371007 [3,5,7,11,19,743] .under)))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked72 : check [249727,149503,131071,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 524287 piece72 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))
-
-def piece73 : Cert := (.split .cap (.jump 388111 [3,5,43] (.split .cap (.jump 524287 [3,5,277] (.split (.jump 1048573 [3,5,11,13,17,19,29,71,967] (.split (.jump 1685503 [3,7,13,23,739,1163] (.split (.jump 3371007 [3,5,7,743] .under) (.jump 3371007 [3,5,7,11,19,743] .under))) (.jump 1685503 [3,7,13,23,739,1163] .under))) (.jump 1048575 [3,5,11,13,17,19,29,71,967] (.jump 1685503 [3,7,13,23,739,1163] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked73 : check [149503,131071,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 268927 piece73 = true :=
-  (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkJump (by decide) (by decide))))))))
-
-def piece74 : Cert := (.split (.jump 892351 [3,5,11,19,29,71,89] (.split .cap (.jump 1048573 [3,13,17] (.split (.jump 1226983 [3,7,523] (.split .cap (.jump 1685503 [3,5,7,13] .under))) (.jump 1226983 [3,7,523] (.split .cap (.jump 1685503 [3,5,7,13] .under))))))) (.jump 892351 [3,5,11,19,29,71,89] (.split .cap (.jump 1226983 [3,7,13,17,523] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked74 : check [249727,131071,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 524287 piece74 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))
-
-def piece75 : Cert := (.split .cap (.jump 388111 [3,5,43,241] (.split .cap (.jump 407923 [3] (.split (.jump 524287 [3,5,19] (.split (.jump 1048573 [3,5,11,13] (.split (.jump 1685503 [3] .under) (.jump 1685503 [3] .under))) (.jump 1048575 [3,5,11,13] .under))) (.jump 524287 [3,5,19,23] piece74))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked75 : check [249727,131071,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 268927 piece75 = true :=
-  (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) checked74))))))
-
-def piece76 : Cert := (.split .cap (.jump 407923 [3] (.split (.jump 524287 [3,5] (.split (.jump 1048573 [3,5,11,13,967] .under) (.jump 1048575 [3,5,11,13,967] .under))) (.jump 524287 [3,5,23,277] (.split (.jump 892351 [3,5,11,19,29,71,89] (.split .cap (.jump 1048573 [3,13,17,967] .under))) (.jump 892351 [3,5,11,19,29,71,89] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked76 : check [131071,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 388111 piece76 = true :=
-  (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))
-
-def piece77 : Cert := (.split (.jump 249727 [3,7,131,229] (.split (.jump 268927 [3,5,11] (.split .cap (.jump 388111 [3,5,43] (.split .cap (.jump 524287 [3,5,19] piece72))))) (.jump 268927 [3,5,11] piece73))) (.jump 223087 [3,7,131,199,229] (.split .cap (.jump 249727 [3] (.split (.jump 268927 [3,5,11] piece75) (.jump 268927 [3,5,11] (.split .cap (.jump 388111 [3,5,43,241] piece76))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked77 : check [131071,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 149503 piece77 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked72))))) (checkJump (by decide) checked73))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) checked75) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked76))))))))
-
-def piece78 : Cert := (.split (.jump 268927 [3,5] (.split .cap (.jump 388111 [3,5,43] (.split .cap (.jump 524287 [3,5,19] (.split (.jump 1048573 [3,5,11,17,19,29,71] (.split (.jump 1685503 [3,7,13,23] .under) (.jump 1685503 [3,7,13,23] .under))) (.jump 1048575 [3,5,11,17,19,29,71] .under))))))) (.jump 268927 [3,5] (.split .cap (.jump 388111 [3,5,43] (.split .cap (.jump 524287 [3,5,277] (.split (.jump 1048573 [3,5,11,17,19,29,71,967] .under) (.jump 1048575 [3,5,11,17,19,29,71,967] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked78 : check [149503,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 249727 piece78 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece79 : Cert := (.split .cap (.jump 388111 [3,5,43,241] (.split .cap (.jump 407923 [3] (.split (.jump 524287 [5,19] (.split (.jump 1048573 [3,5,11] .under) (.jump 1048575 [3,5,11] .under))) (.jump 524287 [3,5,19,23] (.split (.jump 892351 [3,5,11,19,29,71,89] .under) (.jump 892351 [3,5,11,19,29,71,89] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked79 : check [249727,1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 268927 piece79 = true :=
-  (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece80 : Cert := (.split (.jump 268927 [3,5] piece79) (.jump 268927 [3,5] (.split .cap (.jump 388111 [3,5,43,241] (.split .cap (.jump 407923 [3] (.split (.jump 524287 [3,5] .under) (.jump 524287 [3,5,23,277] (.split (.jump 892351 [3,5,11,19,29,71,89] .under) (.jump 892351 [3,5,11,19,29,71,89] .under))))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked80 : check [1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 249727 piece80 = true :=
-  (checkSplit (checkJump (by decide) checked79) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))))
-
-def piece81 : Cert := (.jump 131071 [3] (.split (.jump 144847 [3] (.split .cap (.jump 149503 [3] piece77))) (.jump 144847 [3] (.split .cap (.jump 149503 [3] (.split (.jump 249727 [3,7,131,229] piece78) (.jump 223087 [3,7,131,199,229] (.split .cap (.jump 249727 [3] piece80)))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked81 : check [1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 120158 piece81 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked77))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) checked78) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked80)))))))))
-
-def piece82 : Cert := (.split (.jump 85843 [] piece57) (.jump 85843 [3] (.split (.jump 120157 [3,7] (.split (.jump 131071 [3] piece59) (.jump 131071 [3] piece68))) (.jump 120157 [3,7,29] (.split (.jump 131071 [3] (.split (.jump 249727 [3,131,167,229] piece70) (.jump 249727 [3,131,167,229] piece71))) piece81)))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked82 : check [1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 74167 piece82 = true :=
-  (checkSplit (checkJump (by decide) checked57) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked59) (checkJump (by decide) checked68))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked70) (checkJump (by decide) checked71))) checked81)))))
-
-def piece83 : Cert := (.split .cap (.jump 8191 [3,29,37] (.split .over (.jump 9343 [3] (.split .over (.jump 15607 [3,7,17,29] (.split .over (.jump 18541 [3,5,7] (.split .over (.jump 37083 [3,5,7] (.jump 67231 [3,5,7,17,43,149] (.split .cap (.jump 74167 [3] piece82)))))))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked83 : check [1951,823,191,127,103,73,61,37,31,19,13,11,7,5] 4201 piece83 = true :=
-  (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked82)))))))))))))
-
-def piece84 : Cert := (.split (.jump 343423 [3,11] (.split .cap (.jump 524221 [3,5] (.split (.jump 524287 [3] (.split (.jump 1048573 [3,5,11,13,17] .under) (.jump 1048575 [3,5,11,13,17] .under))) (.jump 524287 [3] (.split (.jump 1048573 [3,5,11,13] .under) (.jump 1048575 [3,5,11,13] .under))))))) (.jump 343423 [3,11] (.split .cap (.jump 524287 [3,5] (.split (.jump 1048447 [3,5,11] .under) (.jump 1048447 [3,5,11] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked84 : check [131071,74167,8191,2683,823,191,127,103,73,61,37,31,19,13,11,7,5] 262111 piece84 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece85 : Cert := (.split (.jump 524287 [3] (.split (.jump 681481 [] (.split .cap (.jump 1048573 [3,5,13,17] .under))) (.jump 681481 [] .under))) (.jump 524287 [3] (.split (.jump 681481 [] (.split .cap (.jump 1048573 [3,5,13,17] .under))) (.jump 681481 [] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked85 : check [262111,131071,120157,8191,2683,823,191,127,103,73,61,37,31,19,13,11,7,5] 524221 piece85 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece86 : Cert := (.split (.jump 343423 [3,11] (.split .cap (.jump 388111 [] (.split .cap (.jump 524221 [3] piece85))))) (.jump 343423 [3,11] (.split .cap (.jump 388111 [] (.split .cap (.jump 524287 [3] (.split (.jump 681481 [] .under) (.jump 681481 [] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked86 : check [131071,120157,8191,2683,823,191,127,103,73,61,37,31,19,13,11,7,5] 262111 piece86 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked85))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece87 : Cert := (.jump 131071 [3] (.split (.jump 262111 [3,5,131,167] piece86) (.jump 262111 [3,5,131,167] (.split (.jump 343423 [3] (.split .cap (.jump 388111 [] (.split .cap (.jump 524221 [3] .under))))) (.jump 343423 [3] (.split .cap (.jump 388111 [] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked87 : check [120157,8191,2683,823,191,127,103,73,61,37,31,19,13,11,7,5] 120158 piece87 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) checked86) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))))
-
-def piece88 : Cert := (.split (.jump 524287 [3] (.split (.jump 681481 [3,11] (.split .cap (.jump 1048573 [3,5,13,17,71] .under))) (.jump 681481 [3,11] (.split .cap (.jump 1362963 [3,5,13,17,23,71] .under))))) (.jump 524287 [3] (.split (.jump 681481 [3,11] (.split .cap (.jump 1048573 [3,5,13,17,71] .under))) (.jump 681481 [3,11] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked88 : check [262111,149503,131071,8191,2683,823,191,127,103,73,61,37,31,19,13,11,7,5] 524221 piece88 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece89 : Cert := (.split (.jump 343423 [3,5,11] (.split .cap (.jump 388111 [] (.split .cap (.jump 524221 [3,5] piece88))))) (.jump 343423 [3,5,11] (.split .cap (.jump 388111 [] (.split .cap (.jump 524287 [3,5] (.split (.jump 681481 [3,11] .under) (.jump 681481 [3,11] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked89 : check [149503,131071,8191,2683,823,191,127,103,73,61,37,31,19,13,11,7,5] 262111 piece89 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked88))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece90 : Cert := (.split (.jump 343423 [3,11,241] (.split .cap (.jump 388111 [] (.split .cap (.jump 391717 [3] (.split .cap (.jump 524221 [3,5,23] .under))))))) (.jump 343423 [3,11,241] (.split .cap (.jump 388111 [] (.split .cap (.jump 391717 [3] (.split .cap (.jump 524287 [3,5,23] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked90 : check [131071,8191,2683,823,191,127,103,73,61,37,31,19,13,11,7,5] 262111 piece90 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece91 : Cert := (.split (.jump 262111 [3,5,7,131] (.split (.jump 343423 [3,5] (.split .cap (.jump 388111 [] (.split .cap (.jump 524221 [3,5] .under))))) (.jump 343423 [3,5] (.split .cap (.jump 388111 [] (.split .cap (.jump 524287 [3,5] .under))))))) (.jump 223087 [3,7,131] (.split .cap (.jump 262111 [3,5] (.split (.jump 343423 [3,241] (.split .cap (.jump 388111 [] .under))) (.jump 343423 [3,241] (.split .cap (.jump 388111 [] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked91 : check [8191,2683,823,191,127,103,73,61,37,31,19,13,11,7,5] 149503 piece91 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece92 : Cert := (.split (.jump 131071 [3,5,7] (.split (.jump 262111 [3,19,131] piece84) (.jump 262111 [3,19,131] (.split (.jump 343423 [3] (.split .cap (.jump 524221 [3,5] .under))) (.jump 343423 [3] (.split .cap (.jump 524287 [3,5] .under))))))) (.jump 120157 [3,5,7] (.split piece87 (.jump 131071 [3] (.split (.jump 149503 [3] (.split (.jump 262111 [3,5,7,131] piece89) (.jump 223087 [3,7,131] (.split .cap (.jump 262111 [3,5] piece90))))) (.jump 149503 [3] piece91))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked92 : check [8191,2683,823,191,127,103,73,61,37,31,19,13,11,7,5] 74167 piece92 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked84) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit checked87 (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked89) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked90))))) (checkJump (by decide) checked91))))))
-
-def piece93 : Cert := (.split (.jump 18687 [3,5,17] (.jump 37373 [3,5,7,13] (.jump 74745 [3,5,7,41] (.jump 131071 [3,5,7] (.split (.jump 262143 [3,5,7,11,131] (.jump 343423 [3,5] .under)) (.jump 262143 [3,5,7,131] .under)))))) (.jump 18541 [3,5,17] (.split (.jump 37083 [3,5,7,11,13] (.jump 74165 [3,5] (.jump 131071 [3,5,7] .under))) (.jump 37083 [3,5,7,13] (.jump 74165 [3,5,7,43] (.jump 74167 [] (.split (.jump 131071 [3,5,7] .under) (.jump 120157 [3,5,7] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked93 : check [2683,823,191,127,103,73,61,37,31,19,13,11,7,5] 9343 piece93 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece94 : Cert := (.split (.jump 31231 [3,5,7] (.split (.jump 62463 [3,5,7,181] (.jump 67231 [3,7] (.split .cap (.jump 131071 [3,7,29,41] .under)))) (.jump 42943 [3,7,181] (.split .cap (.jump 67231 [3,5,7,29] (.split .cap (.jump 131071 [3,5,7,11,29,41] .under))))))) (.jump 31231 [3,5,7] (.split (.jump 62463 [3,5,7] (.jump 67231 [3,7] .under)) (.jump 42943 [3,7] (.split .cap (.jump 67231 [3,5,7,29] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked94 : check [9343,8191,823,191,127,103,73,61,37,31,19,13,11,7,5] 16381 piece94 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece95 : Cert := (.split (.jump 31231 [3,5] (.split (.jump 62463 [3,5,7,11,181] .under) (.jump 42943 [3,7,11,181] (.split .cap (.jump 67231 [3,5,29] .under))))) (.jump 31231 [3,5,7] (.split (.jump 62463 [3,5,7,17,43,181] .under) (.jump 42943 [3,5,7,181] (.split .cap (.jump 67231 [3,5,7,17,29,43] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked95 : check [16381,8191,823,191,127,103,73,61,37,31,19,13,11,7,5] 18541 piece95 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece96 : Cert := (.split (.jump 31231 [3,5] (.split (.jump 62463 [3,5,7,11] .under) (.jump 42943 [3,7,11] (.split .cap (.jump 67231 [3,5,7,29] .under))))) (.jump 31231 [3,5,7] (.split (.jump 62463 [3,5,7,17,43] .under) (.jump 42943 [3,5,7] (.split .cap (.jump 67231 [3,5,7,17,29,43] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked96 : check [8191,823,191,127,103,73,61,37,31,19,13,11,7,5] 18541 piece96 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece97 : Cert := (.split (.jump 15493 [3,5,7,17] (.split (.jump 16381 [] (.split (.jump 32763 [3,5,7,181] (.jump 65525 [3,5,7] (.jump 67231 [3] (.split .cap (.jump 131071 [3,7,41] .under))))) (.jump 32763 [3,5,7] (.jump 65525 [3,5,7] .under)))) (.jump 16381 [3,5] piece94))) (.jump 15493 [3,5,7,17,29] (.split (.jump 16381 [] (.split (.jump 32763 [3,5,7,181] (.jump 65525 [3,5,7,17,43] .under)) (.jump 32763 [3,5,7] (.jump 65525 [3,5,7,17,43] .under)))) (.jump 16381 [3,5] (.split (.jump 18541 [3,7] piece95) (.jump 18541 [3,7] piece96))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked97 : check [8191,823,191,127,103,73,61,37,31,19,13,11,7,5] 9343 piece97 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) checked94))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked95) (checkJump (by decide) checked96))))))
-
-def piece98 : Cert := (.split (.jump 15493 [3,5,7,17] (.split (.jump 30987 [3,5,7] (.jump 61973 [3,5,7] .under)) (.jump 30987 [3,5,7] (.jump 31231 [3] (.split (.jump 62463 [3,5,7] .under) (.jump 42943 [3,7] .under)))))) (.jump 15493 [3,5,7,17,29] (.split (.jump 30987 [3,5,7] .under) (.jump 18541 [3,5,7] (.split (.jump 31231 [3,5] .under) (.jump 31231 [3,5,7] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked98 : check [823,191,127,103,73,61,37,31,19,13,11,7,5] 9343 piece98 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece99 : Cert := (.split (.jump 5367 [3,5,17] (.jump 8191 [3,29] (.split (.jump 9343 [] (.split .over (.jump 16381 [3,5,17] (.split .over (.jump 18541 [3] (.split .over (.jump 37083 [3,5,7,13] (.jump 74165 [3,5,7,43] (.jump 74167 [] piece92))))))))) (.jump 9343 [] piece93)))) (.jump 4201 [3,5,13,17] (.split .cap (.jump 8191 [3,29,37] (.split (.jump 9343 [3,5] piece97) (.jump 9343 [3,5] piece98))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked99 : check [823,191,127,103,73,61,37,31,19,13,11,7,5] 2683 piece99 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) checked92))))))))) (checkJump (by decide) checked93)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) checked97) (checkJump (by decide) checked98))))))
-
-def piece100 : Cert := (.split (.jump 16381 [5] (.split (.jump 18127 [3,7] (.split .cap (.jump 26161 [3,5,7] .under))) (.jump 18127 [3,7] (.split .cap (.jump 26161 [3,5,7] .under))))) (.jump 16381 [5] (.split (.jump 18127 [3,7] (.split .cap (.jump 26161 [3,5,7] .under))) (.jump 18127 [3,7] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked100 : check [9343,8191,1951,191,127,103,73,61,37,31,19,13,11,7,5] 15607 piece100 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece101 : Cert := (.split (.jump 15607 [] (.split (.jump 16381 [5] (.split (.jump 18541 [3,7] (.split .under (.jump 37083 [3,5,7,181] .under))) (.jump 18541 [3,7] .under))) (.jump 16381 [5] (.split (.jump 18541 [3,7] .under) (.jump 18541 [3,7] .under))))) (.jump 15607 [11] (.split (.jump 16381 [5] (.split (.jump 18127 [3,7] .under) (.jump 18127 [3,7] .under))) (.jump 16381 [5] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked101 : check [8191,1951,191,127,103,73,61,37,31,19,13,11,7,5] 13183 piece101 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece102 : Cert := (.split (.jump 13183 [3,7,17] (.split (.jump 15607 [] (.split (.jump 16381 [5] (.split (.jump 32763 [3,5,7,181] .under) (.jump 32763 [3,5,7] .under))) (.jump 16381 [5] (.split (.jump 32763 [3,5,7,181] .under) (.jump 32763 [3,5,7] .under))))) (.jump 15607 [] piece100))) (.jump 13183 [3,7,17,29] piece101))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked102 : check [8191,1951,191,127,103,73,61,37,31,19,13,11,7,5] 9343 piece102 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) checked100))) (checkJump (by decide) checked101))
-
-def piece103 : Cert := (.jump 5367 [3,5,17] (.jump 8191 [3] (.split (.jump 9343 [] (.split (.jump 13183 [3,17] (.split (.jump 16381 [5] .under) (.jump 16381 [5] .under))) (.jump 13183 [3,17] .under))) (.jump 9343 [] (.split (.jump 13183 [3,17] .under) (.jump 13183 [3,17] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked103 : check [2683,191,127,103,73,61,37,31,19,13,11,7,5] 2684 piece103 = true :=
-  (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece104 : Cert := (.split (.jump 3903 [3,5,13,23,47] (.jump 4201 [3,17] (.split .cap (.jump 8191 [3,23,37] (.split (.jump 9343 [3] piece102) (.jump 9343 [3] (.split (.jump 13183 [3,7,17] (.split (.jump 15607 [] .under) (.jump 15607 [] .under))) (.jump 13183 [3,7,17,29] .under)))))))) (.jump 2683 [3,5,23] (.split piece103 (.jump 4201 [3,5,13,17] (.split .cap (.jump 8191 [3,23,37] (.split (.jump 9343 [3,5] (.split (.jump 13183 [3,5,7,17] .under) (.jump 13183 [3,5,7,17,29] .under))) (.jump 9343 [3,5] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked104 : check [191,127,103,73,61,37,31,19,13,11,7,5] 1951 piece104 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) checked102) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide))))))))) (checkJump (by decide) (checkSplit checked103 (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))))
-
-def piece105 : Cert := (.jump 48991 [3,5,7] (.split .cap (.jump 97983 [3,7,29,31,41] (.jump 131071 [3,7] (.split (.jump 144847 [3] (.split .cap (.jump 195967 [3,229] (.split .cap (.jump 391935 [3,5,7,11,19,43] .under))))) (.jump 144847 [3] (.split .cap (.jump 195967 [3,229] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked105 : check [16381,15583,9343,8191,1531,823,487,383,127,103,73,61,37,31,19,13,11,7,5] 32763 piece105 = true :=
-  (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece106 : Cert := (.split (.jump 16381 [5] (.split (.jump 32763 [3,5,7,181] piece105) (.jump 32763 [3,5,7] (.jump 48991 [3,5,7] (.split .cap (.jump 97983 [3,7,29,31,41] (.jump 131071 [3,7] .under))))))) (.jump 16381 [5] (.split (.jump 32763 [3,5,7,181] (.jump 48991 [3,5,7] (.split .cap (.jump 85711 [3,5,7,31,41] (.split .cap (.jump 131071 [3,7,29] .under)))))) (.jump 32763 [3,5,7] (.jump 48991 [3,5,7] (.split .cap (.jump 85711 [3,5,7,31,41] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked106 : check [9343,8191,1531,823,487,383,127,103,73,61,37,31,19,13,11,7,5] 15583 piece106 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked105) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))))
-
-def piece107 : Cert := (.jump 18541 [3] (.split (.jump 37083 [3,5,7,11,181] (.jump 48991 [5] (.split .cap (.jump 97983 [3,31] (.jump 131071 [3,7] .under))))) (.jump 37083 [3,5,7,181] (.jump 48991 [3,5] (.split .cap (.jump 74167 [3,7,17,31] (.split (.jump 131071 [3,7] .under) (.jump 120157 [3,7,29] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked107 : check [16381,15583,8191,1531,823,487,383,127,103,73,61,37,31,19,13,11,7,5] 16382 piece107 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece108 : Cert := (.split (.jump 18541 [3] (.split (.jump 37083 [3,5,7,11,181] (.jump 48991 [3,5] (.split .cap (.jump 85711 [3,5,31] .under)))) (.jump 37083 [3,5,7,181] (.jump 48991 [3,5] (.split .cap (.jump 74167 [3,5,7,17,31,97] .under)))))) (.jump 18541 [3] (.split (.jump 37083 [3,5,7,11] (.jump 48991 [3,5] (.split .cap (.jump 85711 [3,5,7,31] .under)))) (.jump 37083 [3,5,7] (.jump 48991 [3,5] (.split .cap (.jump 74167 [3,5,7,17,31,97] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked108 : check [8191,1531,823,487,383,127,103,73,61,37,31,19,13,11,7,5] 16381 piece108 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))))
-
-def piece109 : Cert := (.split (.jump 16381 [5] (.split piece107 (.jump 18541 [3] (.split (.jump 37083 [3,5,7,11] (.jump 48991 [5] (.split .cap (.jump 97983 [3,7,31] .under)))) (.jump 37083 [3,5,7] (.jump 48991 [3,5] (.split .cap (.jump 74167 [3,7,17,31] .under)))))))) (.jump 16381 [5] piece108))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked109 : check [8191,1531,823,487,383,127,103,73,61,37,31,19,13,11,7,5] 15583 piece109 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit checked107 (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))))) (checkJump (by decide) checked108))
-
-def piece110 : Cert := (.split (.jump 15583 [3,7,37] (.split (.jump 31167 [3,5,7] (.jump 48991 [3,5,7] (.split .cap (.jump 97983 [3,7,29,31,41] .under)))) (.jump 31167 [3,5,7] (.jump 48991 [3,5,7] .under)))) (.jump 15583 [3,7,29,37] (.split (.jump 18541 [3,5] (.split (.jump 37083 [3,5,7,11] (.jump 48991 [5] .under)) (.jump 37083 [3,5,7] (.jump 48991 [3,5] .under)))) (.jump 18541 [3,5] (.split (.jump 37083 [3,5,7,11] .under) (.jump 37083 [3,5,7] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked110 : check [1531,823,487,383,127,103,73,61,37,31,19,13,11,7,5] 9343 piece110 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece111 : Cert := (.split (.jump 16381 [5] (.split (.jump 18541 [3] (.split (.jump 33703 [3,5,7,127,181] .under) (.jump 33703 [3,5,7,127,181] .under))) (.jump 18541 [3] (.split .under (.jump 33703 [3,5,7,127] .under))))) (.jump 16381 [5] (.split (.jump 18541 [3] (.split .under (.jump 33703 [3,5,7,127,181] .under))) (.jump 18541 [3] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked111 : check [8191,823,487,383,127,103,73,61,37,31,19,13,11,7,5] 15583 piece111 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece112 : Cert := (.split (.jump 9343 [5] (.split (.jump 15583 [3,7] (.split (.jump 16381 [5] (.split (.jump 32763 [3,5,7,127,181] .under) (.jump 32763 [3,5,7,127] .under))) (.jump 16381 [5] (.split (.jump 32763 [3,5,7,127,181] .under) (.jump 32763 [3,5,7,127] .under))))) (.jump 15583 [3,7,29] piece111))) (.jump 9343 [5] (.split (.jump 15583 [3,7] (.split (.jump 31167 [3,5,7,127] .under) (.jump 31167 [3,5,7,127] .under))) (.jump 15583 [3,7,29] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked112 : check [823,487,383,127,103,73,61,37,31,19,13,11,7,5] 8191 piece112 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) checked111))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece113 : Cert := (.split (.jump 3061 [3,5,23] (.split .cap (.jump 6123 [3,5,13,17,37] (.jump 8191 [3,29] (.split (.jump 9343 [] (.split (.jump 15583 [3,7,37] piece106) (.jump 15583 [3,7,29,37] piece109))) (.jump 9343 [] piece110)))))) (.jump 3063 [3,5,23] (.jump 6125 [3,5,13,17,37] (.jump 8191 [3,11,29] piece112))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked113 : check [823,487,383,127,103,73,61,37,31,19,13,11,7,5] 1531 piece113 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked106) (checkJump (by decide) checked109))) (checkJump (by decide) checked110)))))) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) checked112))))
-
-def piece114 : Cert := (.split (.jump 3061 [3,5,23] (.split .cap (.jump 6123 [3,5,13,17,23,37] (.jump 8191 [3] (.split (.jump 9343 [3] (.split (.jump 13183 [3,7,37] .under) (.jump 13183 [3,7,29,37] .under))) (.jump 9343 [3] (.split (.jump 13183 [3,7,37] .under) (.jump 13183 [3,7,29,37] .under)))))))) (.jump 3063 [3,5,23] (.jump 6125 [3,5,13,17,23,37] (.jump 8191 [3,11] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked114 : check [487,383,127,103,73,61,37,31,19,13,11,7,5] 1531 piece114 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))))) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (by decide)))))
-
-def piece115 : Cert := (.split (.jump 3061 [3,5,23] (.split .cap (.jump 6123 [3,13,17,37,47] (.jump 8191 [3,29] .under)))) (.jump 2683 [3,5,23] (.split (.jump 3061 [] (.split .cap (.jump 6123 [3,5,17] (.jump 8191 [3,29] .under)))) (.jump 3061 [3,5] (.split .cap (.jump 6123 [3,13,17,37] (.jump 8191 [3,29,37] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked115 : check [1531,823,383,127,103,73,61,37,31,19,13,11,7,5] 1951 piece115 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (by decide))))))))
-
-def piece116 : Cert := (.jump 1951 [3] (.split (.jump 3061 [3,5,23] (.split .cap (.jump 6123 [3,5,13,17,23,37,47] .under))) (.jump 2683 [3,5,23] (.split (.jump 3061 [] (.split .cap (.jump 6123 [3,5,17] .under))) (.jump 3061 [3,5] (.split .cap (.jump 6123 [3,5,13,17,23,37] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked116 : check [1531,383,127,103,73,61,37,31,19,13,11,7,5] 1532 piece116 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))))
-
-def piece117 : Cert := (.split (.jump 1531 [3,5] (.split (.jump 1951 [3,5] piece115) (.jump 1951 [3,5] (.split (.jump 3903 [3,5,13,23,47] (.jump 7805 [3,11,17,29,37] .under)) (.jump 2683 [3,5,23] (.split (.jump 5367 [3,5,17] .under) (.jump 5367 [3,5,13,17] .under))))))) (.jump 1531 [3,5] (.split piece116 (.jump 1951 [3] (.split (.jump 3903 [3,5,13,23,47] (.jump 7805 [3,11,17,23,37] .under)) (.jump 2683 [3,5,23] (.split (.jump 5367 [3,5,17] .under) (.jump 5367 [3,5,13,17,23] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked117 : check [383,127,103,73,61,37,31,19,13,11,7,5] 823 piece117 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked115) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit checked116 (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece118 : Cert := (.split (.jump 1523 [3,5,7] (.split (.jump 3047 [3,5,23] (.jump 6091 [3,5,13] .under)) (.jump 2111 [3,5,17,23] (.split .cap (.jump 4223 [3,5,11,13,17,23,31,37] (.jump 4817 [3,41] .under)))))) (.jump 1523 [3,5,7] (.split (.jump 3047 [3,5,23] (.jump 6091 [3,5,13,23] .under)) (.jump 2111 [3,5,17,23] (.split .cap (.jump 4223 [3,5,7,11,13,17,23,31,37] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked118 : check [487,127,103,73,61,37,31,19,13,11,7,5] 823 piece118 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece119 : Cert := (.split (.jump 1235 [3,5,7,19] (.jump 2467 [3,5,23] (.split (.jump 4933 [3,5,13,17] .under) (.jump 4935 [3,5,13,17] .under)))) (.jump 761 [19] (.split (.jump 823 [] (.split (.jump 1647 [3,5,7] (.jump 3293 [3,5,13,17,23] (.jump 6585 [3,5,29] .under))) (.jump 1647 [3,7] (.jump 3293 [3,5,13,17,23] (.jump 6585 [3,5,23] .under))))) (.jump 823 [13] piece118))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked119 : check [487,127,103,73,61,37,31,19,13,11,7,5] 617 piece119 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) checked118))))
-
-def piece120 : Cert := (.split (.jump 1647 [3,5] (.jump 1951 [] (.split (.jump 3903 [3,5,13,17,23,47] .under) (.jump 2683 [5,23] (.split (.jump 5367 [3,5,17] .under) (.jump 5367 [3,5,13,17] .under)))))) (.jump 1647 [3] (.jump 1951 [3] (.split (.jump 3903 [3,5,13,17,23,47] .under) (.jump 2683 [3,5,23] .under)))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked120 : check [761,127,103,73,61,37,31,19,13,11,7,5] 823 piece120 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))
-
-def piece121 : Cert := (.split (.jump 1951 [3,5] (.split (.jump 3903 [3,5,13,23,47] .under) (.jump 2683 [5,23] (.split .under (.jump 5367 [3,5,13] .under))))) (.jump 1951 [3,5,17] (.split (.jump 2111 [3,23] (.split .cap (.jump 4223 [3,5,11,13,17,31,37,47] .under))) (.jump 2111 [3,23] (.split .cap (.jump 2683 [5] (.split .under (.jump 2927 [3,5] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked121 : check [823,127,103,73,61,37,31,19,13,11,7,5] 1523 piece121 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece122 : Cert := (.split (.jump 1951 [3] (.split (.jump 3903 [3,5,13,23,47] .under) (.jump 2683 [3,5,23] .under))) (.jump 1951 [3,5,17] (.split (.jump 2111 [3,23] (.split .cap (.jump 4223 [3,5,7,11,13,17,31,37,47] .under))) (.jump 2111 [3,23] (.split .cap (.jump 2683 [3,5,7] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked122 : check [127,103,73,61,37,31,19,13,11,7,5] 1523 piece122 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece123 : Cert := (.split (.jump 1235 [3,5,19] (.jump 1951 [3] (.split (.jump 2467 [3,5,23] (.split (.jump 4933 [3,5,13,17,47] .under) (.jump 4935 [3,5,13,17,47] .under))) (.jump 2467 [3,5,23] (.split (.jump 2683 [] (.split .under (.jump 4933 [3,5,13,17] .under))) (.jump 2683 [] .under)))))) (.jump 761 [17,19] (.split (.jump 823 [] piece120) (.jump 823 [13] (.split (.jump 1523 [3,5,7] piece121) (.jump 1523 [3,5,7] piece122))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked123 : check [127,103,73,61,37,31,19,13,11,7,5] 617 piece123 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked120) (checkJump (by decide) (checkSplit (checkJump (by decide) checked121) (checkJump (by decide) checked122))))))
-
-def piece124 : Cert := (.split .cap (.jump 383 [3,5] (.split (.jump 487 [3] (.split (.jump 823 [3,7,11,19] (.split (.jump 1531 [3,5,7] piece113) (.jump 1531 [3,5,7] piece114))) (.jump 823 [3,7,11,19] piece117))) (.jump 487 [3,19] (.split (.jump 617 [3,7,11,17] piece119) (.jump 617 [3,7,11,17] piece123))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked124 : check [127,103,73,61,37,31,19,13,11,7,5] 263 piece124 = true :=
-  (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked113) (checkJump (by decide) checked114))) (checkJump (by decide) checked117))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked119) (checkJump (by decide) checked123))))))
-
-def piece125 : Cert := (.split (.jump 383 [3,5,11] (.jump 487 [3] (.split .over (.jump 823 [3,7,11,19] (.split (.jump 1647 [3,5] (.jump 1951 [] (.split (.jump 3903 [3,5,13,23,47] (.jump 4201 [3,17] piece83)) (.jump 2683 [3,5,23] piece99)))) (.jump 1647 [3,5] (.jump 1951 [3] piece104))))))) (.jump 263 [3,5,11] piece124))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked125 : check [127,103,73,61,37,31,19,13,11,7,5] 191 piece125 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) checked83)) (checkJump (by decide) checked99)))) (checkJump (by decide) (checkJump (by decide) checked104))))))) (checkJump (by decide) checked124))
-
-def piece126 : Cert := (.split (.jump 617 [7,11,17] (.split (.jump 1235 [3,7,19] .under) (.jump 823 [13,19] (.split (.jump 1647 [3,5,7] .under) (.jump 1647 [3,5,7] .under))))) (.jump 617 [7,11,17] (.split (.jump 1235 [3,19] .under) (.jump 823 [13,17,19] (.split (.jump 1647 [3,5,7] .under) (.jump 1647 [3,5,7] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked126 : check [103,73,61,37,31,19,13,11,7,5] 487 piece126 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece127 : Cert := (.split (.jump 487 [3] (.split (.jump 823 [3,7,11,19] (.split (.jump 1531 [3,7] (.split (.jump 3061 [3,5,23] .under) (.jump 3063 [3,5,23] .under))) (.jump 1531 [3,7] .under))) (.jump 823 [3,7,11,19] (.split (.jump 1531 [3] .under) (.jump 1531 [3] .under))))) (.jump 487 [3,19] piece126))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked127 : check [103,73,61,37,31,19,13,11,7,5] 383 piece127 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) checked126))
-
-def piece128 : Cert := (.split (.jump 383 [3,5] (.jump 487 [3] (.split (.jump 823 [7,11,19] (.split (.jump 1647 [3,5,7] (.jump 3293 [3,5,13,23] .under)) (.jump 1647 [3,7] (.jump 3293 [3,5,13,23] .under)))) (.jump 823 [7,11,19] (.split (.jump 1647 [3,5] (.jump 1951 [] .under)) (.jump 1647 [3] .under)))))) (.jump 263 [3,5] (.split .cap (.jump 383 [3,5] piece127))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked128 : check [103,73,61,37,31,19,13,11,7,5] 191 piece128 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked127))))
-
-def piece129 : Cert := (.split (.jump 571 [3,7] (.split (.jump 1143 [3,5,7,11] (.jump 2285 [3,23] .under)) (.jump 1143 [3,5,7,11,19] (.jump 1663 [3] (.split (.jump 3327 [3,5,13,23] .under) (.jump 2287 [3,7,23] .under)))))) (.jump 571 [3,7] (.split (.jump 1143 [3,5,7,11] (.jump 1951 [3] .under)) (.jump 1143 [3,5,7,11,19] (.jump 1663 [3,5] .under)))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked129 : check [191,127,73,61,37,31,19,13,11,7,5] 487 piece129 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))))
-
-def piece130 : Cert := (.split (.jump 571 [3,7,17] (.split (.jump 761 [11] (.split (.jump 1523 [3,7] .under) (.jump 1523 [3,5,7,13] .under))) (.jump 761 [7,11,19] (.split (.jump 1523 [3,7] .under) (.jump 857 [3,13] (.split .cap (.jump 1523 [3,5,7,29] .under))))))) (.jump 571 [3,7,17] (.split (.jump 761 [11,17] (.split (.jump 1523 [3,7] .under) (.jump 1523 [3,5,7,13] .under))) (.jump 761 [7,11,17,19] (.split (.jump 1523 [3] .under) (.jump 857 [3,13] (.split .cap (.jump 1523 [3,5,7,29] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked130 : check [127,73,61,37,31,19,13,11,7,5] 487 piece130 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece131 : Cert := (.split (.jump 487 [5] (.split (.jump 571 [3,7] (.split (.jump 1143 [3,5,7,11] (.jump 1531 [3] .under)) (.jump 1143 [3,5,7,11,19] (.jump 1531 [3] .under)))) (.jump 571 [3,7] (.split (.jump 1143 [3,5,7,11] .under) (.jump 1143 [3,5,11,19] .under))))) (.jump 487 [5,19] piece130))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked131 : check [127,73,61,37,31,19,13,11,7,5] 383 piece131 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) checked130))
-
-def piece132 : Cert := (.split (.jump 383 [3,11] (.jump 487 [5] piece129)) (.jump 263 [3,11] (.split .cap (.jump 311 [3] (.split (.jump 487 [3] (.split (.jump 975 [3,7,11,19] (.jump 1949 [3,5,11] .under)) (.jump 975 [3,7,11,19] (.jump 1949 [3,5,11] .under)))) (.jump 383 [3,5] piece131))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked132 : check [127,73,61,37,31,19,13,11,7,5] 191 piece132 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) checked129)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) checked131))))))
-
-def piece133 : Cert := (.split (.jump 487 [5] (.split (.jump 571 [7] (.split (.jump 1143 [3,7,11] .under) (.jump 1143 [3,7,11,19] .under))) (.jump 571 [7] (.split (.jump 1143 [3,7,11] .under) (.jump 1143 [3,11,19] .under))))) (.jump 487 [5,19] (.split (.jump 571 [7,17] (.split (.jump 1143 [3,5,7,11,13] .under) (.jump 857 [3,7,11,13,19] .under))) (.jump 571 [7,17] (.split .under (.jump 857 [3,7,11,13,17,19] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked133 : check [73,61,37,31,19,13,11,7,5] 383 piece133 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece134 : Cert := (.split (.jump 383 [3] (.jump 487 [5] (.split (.jump 571 [7] (.split (.jump 1143 [3,7,11] .under) (.jump 1143 [3,7,11,19] .under))) (.jump 571 [7] (.split (.jump 1143 [3,7,11] .under) (.jump 1143 [3,7,11,19] .under)))))) (.jump 263 [3] (.split .cap (.jump 311 [3] (.split (.jump 487 [3] (.split (.jump 975 [3,7,11,19] .under) (.jump 975 [3,7,11,19] .under))) (.jump 383 [3,5] piece133))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked134 : check [73,61,37,31,19,13,11,7,5] 191 piece134 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) checked133))))))
-
-def piece135 : Cert := (.split (.jump 127 [11] (.split (.jump 131 [] (.split .cap (.jump 191 [5] piece125))) (.jump 131 [] (.split .cap (.jump 191 [5] piece128))))) (.jump 127 [11] (.split (.jump 131 [] (.split .cap (.jump 191 [5] piece132))) (.jump 131 [] (.split .cap (.jump 191 [5] piece134))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked135 : check [73,61,37,31,19,13,11,7,5] 103 piece135 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked125))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked128))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked132))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked134))))))
-
-def piece136 : Cert := (.split (.jump 617 [3,7,17] (.split (.jump 1235 [3,5,7,19] .under) (.jump 761 [19] (.split (.jump 823 [3] .under) (.jump 823 [3,13] (.split (.jump 887 [] (.split .under (.jump 1523 [3,5,7] .under))) (.jump 887 [] .under))))))) (.jump 617 [3,7,17] (.split (.jump 1235 [3,5,7,19] .under) (.jump 761 [17,19] (.split .under (.jump 823 [3,13] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked136 : check [127,103,61,37,31,19,13,11,7,5] 487 piece136 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece137 : Cert := (.split (.jump 487 [3] (.split (.jump 823 [3,7,19] (.split (.jump 1531 [3,5,7] .under) (.jump 1531 [3,5,7] .under))) (.jump 823 [3,7,19] (.split (.jump 1531 [3,5,7] .under) (.jump 1531 [3,5,7] .under))))) (.jump 443 [3] (.split (.jump 487 [] (.split (.jump 823 [3,7,19] (.split (.jump 1647 [3,5,7] .under) (.jump 1647 [3,5,7] .under))) (.jump 823 [3,7,19] .under))) (.jump 487 [] piece136))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked137 : check [127,103,61,37,31,19,13,11,7,5] 383 piece137 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) checked136))))
-
-def piece138 : Cert := (.split (.jump 383 [3,5,11] (.jump 487 [3] (.split (.jump 823 [3,7,19] (.split (.jump 1627 [3,5,7] .under) (.jump 1627 [3,5,7] .under))) (.jump 823 [3,7,19] (.split (.jump 1627 [3,5,7] .under) (.jump 1627 [3,5,7] .under)))))) (.jump 263 [3,5,11,13] (.split .cap (.jump 383 [3,5] piece137))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked138 : check [127,103,61,37,31,19,13,11,7,5] 191 piece138 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked137))))
-
-def piece139 : Cert := (.split .cap (.jump 383 [3,5] (.split (.jump 487 [3] (.split (.jump 823 [3,7,19] .under) (.jump 823 [3,7,19] .under))) (.jump 443 [3] (.split (.jump 487 [] .under) (.jump 487 [] (.split (.jump 617 [3,7,17] .under) (.jump 617 [3,7,17] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked139 : check [103,61,37,31,19,13,11,7,5] 263 piece139 = true :=
-  (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece140 : Cert := (.split (.jump 131 [] (.split .cap (.jump 191 [3,5] piece138))) (.jump 131 [] (.split .cap (.jump 191 [3,5] (.split (.jump 383 [3,5] (.jump 487 [3] (.split (.jump 823 [3,7,19] .under) (.jump 823 [3,7,19] .under)))) (.jump 263 [3,5,13] piece139))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked140 : check [103,61,37,31,19,13,11,7,5] 127 piece140 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked138))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))) (checkJump (by decide) checked139))))))
-
-def piece141 : Cert := (.split (.jump 487 [5] (.split (.jump 571 [3,7] (.split (.jump 1143 [3,5,7] .under) (.jump 1143 [3,5,7,19,31] .under))) (.jump 571 [3,7] (.split .under (.jump 1143 [3,5,19,31] .under))))) (.jump 443 [5] (.split (.jump 487 [] (.split (.jump 571 [3,7] .under) (.jump 571 [3,7] .under))) (.jump 487 [] (.split (.jump 571 [3,7,17] .under) (.jump 571 [3,7,17] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked141 : check [127,61,37,31,19,13,11,7,5] 383 piece141 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece142 : Cert := (.split (.jump 383 [3,5,11] (.jump 487 [5] (.split (.jump 571 [3,7] (.split (.jump 1143 [3,5,7] .under) (.jump 1143 [3,5,7,19,31] .under))) (.jump 571 [3,7] (.split (.jump 1143 [3,5,7] .under) (.jump 1143 [3,5,7,19,31] .under)))))) (.jump 263 [3,11,13] (.split .cap (.jump 311 [3,5] (.split (.jump 487 [3] (.split (.jump 975 [3,7,19] .under) (.jump 975 [3,7,19] .under))) (.jump 383 [3,5] piece141))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked142 : check [127,61,37,31,19,13,11,7,5] 191 piece142 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) checked141))))))
-
-def piece143 : Cert := (.split (.jump 131 [] (.split .cap (.jump 191 [3,5] piece142))) (.jump 131 [] (.split .cap (.jump 191 [3,5] (.split (.jump 383 [3,5] (.jump 487 [5] .under)) (.jump 263 [3,13] (.split .cap (.jump 311 [3,5] (.split (.jump 487 [3] .under) (.jump 383 [3,5] .under))))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked143 : check [61,37,31,19,13,11,7,5] 127 piece143 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked142))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))))
-
-def piece144 : Cert := (.split (.jump 383 [3,5,11,13] (.jump 765 [3,7,11,19] (.jump 823 [] (.split (.jump 991 [] .under) (.jump 991 [] .under))))) (.jump 263 [3,5,11,13] (.split .cap (.jump 383 [3,7] (.split (.jump 767 [3,7,11,19] (.jump 823 [] .under)) (.jump 617 [3,7,11,17,19] (.split (.jump 991 [3,19] .under) (.jump 743 [3,19] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked144 : check [127,103,73,37,31,19,13,11,7,5] 191 piece144 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece145 : Cert := (.split (.jump 131 [] (.split .cap (.jump 191 [5] piece144))) (.jump 131 [] (.split .cap (.jump 191 [5] (.split (.jump 383 [3,5,13] (.jump 765 [3,7,11,19] .under)) (.jump 263 [3,5,13] (.split .cap (.jump 383 [3,7] (.split (.jump 767 [3,7,11,19] .under) (.jump 617 [3,7,11,17,19] .under))))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked145 : check [103,73,37,31,19,13,11,7,5] 127 piece145 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked144))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))))
-
-def piece146 : Cert := (.split (.jump 383 [3,11,13] (.jump 571 [3,5,7] (.split .under (.jump 991 [3,5,7,11,19] .under)))) (.jump 263 [3,11,13] (.split .cap (.jump 311 [3] (.split (.jump 623 [3,7,11] .under) (.jump 383 [3,7] (.split (.jump 571 [3,5,7] .under) (.jump 571 [3,5,7,17,19] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked146 : check [127,73,37,31,19,13,11,7,5] 191 piece146 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece147 : Cert := (.split (.jump 131 [] (.split .cap (.jump 191 [5] piece146))) (.jump 131 [] (.split .cap (.jump 191 [5] (.split (.jump 383 [3,13] (.jump 571 [3,5,7] .under)) (.jump 263 [3,13] (.split .cap (.jump 311 [3] (.split (.jump 623 [3,7,11] .under) (.jump 383 [3,7] .under))))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked147 : check [73,37,31,19,13,11,7,5] 127 piece147 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked146))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))))
-
-def piece148 : Cert := (.split (.jump 131 [] (.split .cap (.jump 191 [3,5] (.split (.jump 383 [3,5,11,13] (.jump 765 [3,7,19] .under)) (.jump 263 [3,5,11,13] (.split .cap (.jump 383 [3,5,7] (.split (.jump 767 [3,7,19] .under) (.jump 443 [3] .under))))))))) (.jump 131 [] (.split .cap (.jump 191 [3,5] (.split (.jump 383 [3,5,13] .under) (.jump 263 [3,5,13] (.split .cap (.jump 383 [3,5,7] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked148 : check [103,37,31,19,13,11,7,5] 127 piece148 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece149 : Cert := (.split (.jump 131 [] (.split .cap (.jump 191 [3,5] (.split (.jump 383 [3,5,11,13] (.jump 571 [3,5,7] .under)) (.jump 263 [3,11,13] (.split .cap (.jump 311 [3,5] (.split (.jump 623 [3,7] .under) (.jump 383 [3,7] .under))))))))) (.jump 131 [] (.split .cap (.jump 191 [3,5] (.split (.jump 383 [3,5,13] .under) (.jump 263 [3,13] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked149 : check [37,31,19,13,11,7,5] 127 piece149 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece150 : Cert := (.split (.jump 73 [3,5] (.split (.jump 103 [3,5,7] piece135) (.jump 103 [3,5,7] (.split (.jump 127 [11] piece140) (.jump 127 [11] piece143))))) (.jump 73 [3,5] (.split (.jump 103 [3,5,7] (.split (.jump 127 [3] piece145) (.jump 127 [3] piece147))) (.jump 103 [3,5,7] (.split (.jump 127 [3] piece148) (.jump 127 [3] piece149))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked150 : check [37,31,19,13,11,7,5] 61 piece150 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked135) (checkJump (by decide) (checkSplit (checkJump (by decide) checked140) (checkJump (by decide) checked143))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked145) (checkJump (by decide) checked147))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked148) (checkJump (by decide) checked149))))))
-
-def piece151 : Cert := (.split (.jump 61 [3] (.split (.jump 73 [3] (.split (.jump 103 [3] (.split .over (.jump 127 [11] (.split .over (.jump 255 [3,5,11] (.jump 487 [3,5] piece7)))))) (.jump 103 [3] piece14))) (.jump 73 [3] piece40))) (.jump 61 [3] piece150))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked151 : check [37,31,19,13,11,7,5] 47 piece151 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkJump (by decide) checked7)))))) (checkJump (by decide) checked14))) (checkJump (by decide) checked40))) (checkJump (by decide) checked150))
-
-def piece152 : Cert := (.split (.jump 303 [3,5,7,11] (.jump 487 [3] (.split (.jump 751 [3,7,19] (.split .cap (.jump 823 [] (.split (.jump 1033 [3,5,7] .under) (.jump 1033 [3,5,7] .under))))) (.jump 751 [3,7,19] (.split .cap (.jump 823 [] .under)))))) (.jump 303 [3,5,11] (.jump 487 [3] (.split (.jump 607 [3,7] (.split (.jump 751 [19] .under) (.jump 751 [19] .under))) (.jump 607 [3,7] (.split (.jump 751 [19] .under) (.jump 751 [19] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked152 : check [127,103,61,47,31,19,13,11,7,5] 151 piece152 = true :=
-  (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))))))
-
-def piece153 : Cert := (.split (.jump 151 [] (.split (.jump 303 [3,5,7,11] (.jump 487 [3,5] (.split (.jump 571 [3,7] (.split .under (.jump 751 [3,19] .under))) (.jump 571 [3,7] .under)))) (.jump 303 [3,5,11] (.jump 487 [3,5] .under)))) (.jump 151 [] (.split (.jump 303 [3,5,7,11] (.jump 487 [3,5] .under)) (.jump 303 [3,5,11] (.jump 487 [3,5] .under)))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked153 : check [61,47,31,19,13,11,7,5] 127 piece153 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))))
-
-def piece154 : Cert := (.split (.jump 127 [11] (.split (.jump 151 [] piece152) (.jump 151 [] (.split (.jump 303 [3,5,7,11] (.jump 487 [3] (.split (.jump 751 [3,7,19] .under) (.jump 751 [3,7,19] .under)))) (.jump 303 [3,5,11] (.jump 487 [3] .under)))))) (.jump 127 [11] piece153))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked154 : check [61,47,31,19,13,11,7,5] 103 piece154 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked152) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkJump (by decide) (by decide))))))) (checkJump (by decide) checked153))
-
-def piece155 : Cert := (.split (.jump 127 [3] (.split (.jump 151 [] (.split (.jump 303 [3,5,7,11,13] (.jump 605 [3,7] .under)) (.jump 303 [3,5,11,13] (.jump 605 [3,7] .under)))) (.jump 151 [] (.split (.jump 303 [3,5,7,11,13] (.jump 605 [3,7] .under)) (.jump 303 [3,5,11,13] .under))))) (.jump 127 [3] (.split (.jump 151 [] (.split (.jump 303 [3,5,7,11,13] (.jump 571 [3,5,7] .under)) (.jump 303 [3,5,11,13] (.jump 571 [3,5,7,17] .under)))) (.jump 151 [] (.split (.jump 303 [3,5,7,11,13] .under) (.jump 303 [3,5,11,13] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked155 : check [47,31,19,13,11,7,5] 103 piece155 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece156 : Cert := (.split (.jump 191 [5] (.split (.jump 383 [3,5,7,11] (.jump 487 [3] .under)) (.jump 263 [3,5,11] (.split .cap (.jump 383 [3,5,7] (.split (.jump 487 [3] .under) (.jump 487 [3] .under))))))) (.jump 191 [5] (.split (.jump 383 [3,5,11] .under) (.jump 227 [5] (.split (.jump 455 [3,11] .under) (.jump 263 [3,11] (.split .cap (.jump 383 [3,5] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked156 : check [127,103,61,31,19,13,11,7,5] 151 piece156 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece157 : Cert := (.split (.jump 191 [5] (.split (.jump 383 [3,5,7] .under) (.jump 263 [3,5] (.split .cap (.jump 383 [3,5,7] .under))))) (.jump 191 [5] (.split (.jump 383 [3,5] .under) (.jump 227 [5] (.split (.jump 455 [3] .under) (.jump 263 [3] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked157 : check [103,61,31,19,13,11,7,5] 151 piece157 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece158 : Cert := (.split (.jump 127 [11] (.split (.jump 255 [3,5,11] (.jump 487 [3,11] .under)) (.jump 255 [3,5] (.jump 487 [3,11] .under)))) (.jump 127 [11] (.split (.jump 131 [] (.split .cap (.jump 151 [] piece156))) (.jump 131 [] (.split .cap (.jump 151 [] piece157))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked158 : check [103,61,31,19,13,11,7,5] 113 piece158 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked156))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked157))))))
-
-def piece159 : Cert := (.split (.jump 191 [5] (.split (.jump 383 [3,7,11] .under) (.jump 263 [3,11] (.split .cap (.jump 311 [3,7] (.split .under (.jump 383 [3,5] .under))))))) (.jump 191 [5] (.split (.jump 383 [3,11] .under) (.jump 227 [3] (.split (.jump 455 [3,5,11] .under) (.jump 263 [3,11] (.split .cap (.jump 311 [3] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked159 : check [127,61,31,19,13,11,7,5] 151 piece159 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))))
-
-def piece160 : Cert := (.split (.jump 131 [] (.split .cap (.jump 151 [] piece159))) (.jump 131 [] (.split .cap (.jump 151 [] (.split (.jump 191 [5] (.split (.jump 383 [3,7] .under) (.jump 263 [3] .under))) (.jump 191 [5] (.split (.jump 383 [3] .under) (.jump 227 [3] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked160 : check [61,31,19,13,11,7,5] 127 piece160 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked159))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece161 : Cert := (.split (.jump 191 [5] (.split (.jump 383 [3,5,7,11,13] .under) (.jump 263 [3,5,11,13] (.split .cap (.jump 383 [3,7] .under))))) (.jump 191 [5] (.split (.jump 383 [3,5,11,13] .under) (.jump 227 [5] (.split (.jump 455 [3,11,13] .under) (.jump 263 [3,11,13] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked161 : check [127,103,31,19,13,11,7,5] 151 piece161 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece162 : Cert := (.split (.jump 131 [] (.split .cap (.jump 151 [] piece161))) (.jump 131 [] (.split .cap (.jump 151 [] (.split (.jump 191 [5] (.split (.jump 383 [3,5,7,13] .under) (.jump 263 [3,5,13] .under))) (.jump 191 [5] (.split (.jump 383 [3,5,13] .under) (.jump 227 [5] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked162 : check [103,31,19,13,11,7,5] 127 piece162 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked161))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece163 : Cert := (.split (.jump 131 [] (.split .cap (.jump 151 [] (.split (.jump 191 [5] (.split (.jump 383 [3,7,11,13] .under) (.jump 263 [3,11,13] .under))) (.jump 191 [5] (.split (.jump 383 [3,11,13] .under) (.jump 227 [3] .under))))))) (.jump 131 [] (.split .cap (.jump 151 [] (.split (.jump 191 [5] .under) (.jump 191 [5] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked163 : check [31,19,13,11,7,5] 127 piece163 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece164 : Cert := (.split (.jump 113 [] (.split (.jump 127 [3] (.split (.jump 255 [3,5,11,13] (.jump 509 [3,11] .under)) (.jump 255 [3,5,13] .under))) (.jump 127 [3] piece162))) (.jump 113 [] (.split (.jump 127 [3] (.split (.jump 255 [3,5,11,13] .under) (.jump 255 [3,5,13] .under))) (.jump 127 [3] piece163))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked164 : check [31,19,13,11,7,5] 103 piece164 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))) (checkJump (by decide) checked162))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) checked163))))
-
-def piece165 : Cert := (.jump 61 [3] (.split (.jump 103 [3,5,7] (.split (.jump 113 [] piece158) (.jump 113 [] (.split (.jump 127 [11] (.split (.jump 255 [3,5,11] (.jump 487 [3,5,11] .under)) (.jump 255 [3,5] .under))) (.jump 127 [11] piece160))))) (.jump 103 [3,5,7] piece164)))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked165 : check [31,19,13,11,7,5] 48 piece165 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked158) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))) (checkJump (by decide) checked160))))) (checkJump (by decide) checked164)))
-
-def piece166 : Cert := (.jump 37 [] (.split (.jump 43 [] (.split .cap (.jump 47 [] piece151))) (.jump 43 [] (.split .cap (.jump 47 [] (.split (.jump 61 [3] (.split (.jump 103 [3] piece154) (.jump 103 [3] piece155))) piece165))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked166 : check [31,19,13,11,7,5] 32 piece166 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked151))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked154) (checkJump (by decide) checked155))) checked165))))))
-
-def piece167 : Cert := (.split (.jump 103 [3] (.split (.jump 127 [] (.split (.jump 255 [5,11] (.jump 509 [3] .under)) (.jump 255 [5,11] (.jump 509 [3] .under)))) (.jump 127 [] (.split (.jump 255 [3,5,11] (.jump 509 [3,5] .under)) (.jump 255 [3,5,11] .under))))) (.jump 103 [3] (.split (.jump 127 [] (.split (.jump 255 [3,5,11] (.jump 509 [3,5] .under)) (.jump 255 [3,5,11] .under))) (.jump 127 [] (.split (.jump 255 [3,5,11] .under) (.jump 255 [3,5,11] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked167 : check [47,37,19,13,11,7,5] 73 piece167 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (checkJump (by decide) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece168 : Cert := (.jump 127 [] (.split (.jump 131 [] (.split .cap (.jump 191 [5] (.split (.jump 383 [3,5,11] .under) (.jump 263 [3,5,11] .under))))) (.jump 131 [] (.split .cap (.jump 191 [5] (.split (.jump 383 [3,5] .under) .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked168 : check [103,73,37,19,13,11,7,5] 104 piece168 = true :=
-  (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (by decide)))))))
-
-def piece169 : Cert := (.jump 103 [3,5,7] (.split piece168 (.jump 127 [] (.split (.jump 131 [] (.split .cap (.jump 191 [5] (.split (.jump 383 [3,11] .under) (.jump 263 [3,11] .under))))) (.jump 131 [] (.split .cap (.jump 191 [5] .under)))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked169 : check [73,37,19,13,11,7,5] 74 piece169 = true :=
-  (checkJump (by decide) (checkSplit checked168 (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide))))))))
-
-def piece170 : Cert := (.split (.jump 127 [] (.split (.jump 131 [] (.split .cap (.jump 191 [3,5] (.split (.jump 383 [3,5,11] .under) (.jump 263 [3,5,11,13] .under))))) (.jump 131 [] (.split .cap (.jump 191 [3,5] .under))))) (.jump 127 [] (.split (.jump 131 [] (.split .cap (.jump 191 [3,5] .under))) (.jump 131 [] (.split .cap (.jump 191 [3,5] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked170 : check [37,19,13,11,7,5] 103 piece170 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece171 : Cert := (.split (.jump 127 [] (.split (.jump 151 [] (.split (.jump 303 [3,5,7,11] .under) (.jump 303 [3,5,11] .under))) (.jump 151 [] .under))) (.jump 127 [] (.split (.jump 151 [] (.split (.jump 303 [3,5,7,11] .under) (.jump 303 [3,5,11] .under))) (.jump 151 [] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked171 : check [47,19,13,11,7,5] 103 piece171 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece172 : Cert := (.split (.jump 43 [] (.split .cap (.jump 47 [] (.split (.jump 73 [3] piece167) (.jump 73 [3,5] (.split piece169 (.jump 103 [3,5,7] piece170))))))) (.jump 43 [] (.split .cap (.jump 47 [] (.split (.jump 95 [3] (.jump 103 [] piece171)) (.jump 95 [3,5,7] (.jump 103 [5] (.split (.jump 113 [] (.split .under (.jump 127 [] .under))) (.jump 113 [] .under)))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked172 : check [19,13,11,7,5] 37 piece172 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) checked167) (checkJump (by decide) (checkSplit checked169 (checkJump (by decide) checked170))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) checked171)) (checkJump (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide))))))))))
-
-def piece173 : Cert := (.split (.jump 103 [3] (.split (.jump 127 [5,11] (.split (.jump 255 [3,5,11] .under) (.jump 255 [3,5] .under))) (.jump 127 [5,11] (.split (.jump 255 [3,5,11] .under) (.jump 255 [3,5] .under))))) (.jump 103 [3] (.split (.jump 127 [3,5] (.split (.jump 255 [3,5,11,13] .under) (.jump 255 [3,5,13] .under))) (.jump 127 [3,5] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked173 : check [31,29,13,11,7,5] 61 piece173 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece174 : Cert := (.split (.jump 79 [3] (.split .cap (.jump 103 [3,5] (.split (.jump 127 [11] (.split (.jump 255 [3,5,11] (.jump 487 [3,7,11] .under)) (.jump 255 [3,5,11] .under))) (.jump 127 [11] (.split (.jump 255 [3,11] .under) (.jump 255 [3,11] .under))))))) (.jump 79 [3] (.split .cap (.jump 103 [3,5] (.split (.jump 127 [3] (.split (.jump 255 [3,5,11,13] .under) (.jump 255 [3,5,11,13] .under))) (.jump 127 [3] (.split (.jump 255 [3,11,13] .under) (.jump 255 [3,11,13] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked174 : check [47,43,31,13,11,7,5] 61 piece174 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkJump (by decide) (by decide))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece175 : Cert := (.split .cap (.jump 103 [5] (.split (.jump 127 [7,11] (.split (.jump 191 [3] (.split (.jump 383 [3,5,7,11] .under) (.jump 239 [5] .under))) (.jump 191 [3] .under))) (.jump 127 [7,11] (.split (.jump 191 [3,5] .under) (.jump 191 [3,5] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked175 : check [61,43,31,13,11,7,5] 79 piece175 = true :=
-  (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece176 : Cert := (.split (.jump 79 [3,7] piece175) (.jump 79 [3,7] (.split .cap (.jump 103 [5] (.split (.jump 127 [3,7] (.split (.jump 191 [3,5] .under) (.jump 191 [3,5] .under))) (.jump 127 [3,7] (.split (.jump 191 [3,5] .under) (.jump 191 [3,5] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked176 : check [43,31,13,11,7,5] 61 piece176 = true :=
-  (checkSplit (checkJump (by decide) checked175) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece177 : Cert := (.split (.jump 127 [11] (.split (.jump 157 [] (.split (.jump 313 [3,5,11] .under) (.jump 315 [3,5,11] .under))) (.jump 157 [] (.split (.jump 313 [3,5,11] .under) (.jump 315 [3,5,11] .under))))) (.jump 127 [11] (.split (.jump 157 [] (.split (.jump 313 [3,5,11] .under) (.jump 315 [3,5,11] .under))) (.jump 157 [] (.split (.jump 313 [3,5,11] .under) (.jump 315 [3,5,11] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked177 : check [79,61,47,31,13,11,7,5] 103 piece177 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece178 : Cert := (.split (.jump 109 [] (.split .cap (.jump 127 [11] (.split (.jump 255 [3,5,11] .under) (.jump 255 [3,5,11] .under))))) (.jump 109 [] (.split .cap (.jump 127 [11] (.split (.jump 255 [3,5,11] .under) (.jump 255 [3,5,11] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked178 : check [61,47,31,13,11,7,5] 103 piece178 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece179 : Cert := (.split (.jump 127 [3] (.split (.jump 157 [] (.split (.jump 313 [3,5,11,13] .under) (.jump 315 [3,5,11,13] .under))) (.jump 157 [] (.split (.jump 313 [3,5,11,13] .under) .under)))) (.jump 127 [3] (.split (.jump 157 [] (.split (.jump 313 [3,5,11,13] .under) (.jump 315 [3,5,11,13] .under))) (.jump 157 [] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked179 : check [79,47,31,13,11,7,5] 103 piece179 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (by decide))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece180 : Cert := (.split (.jump 103 [3] piece179) (.jump 103 [3] (.split (.jump 109 [] (.split .cap (.jump 127 [3] (.split (.jump 255 [3,5,11,13] .under) (.jump 255 [3,5,11,13] .under))))) (.jump 109 [] (.split .cap (.jump 127 [3] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked180 : check [47,31,13,11,7,5] 79 piece180 = true :=
-  (checkSplit (checkJump (by decide) checked179) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece181 : Cert := (.split (.jump 131 [] (.split .cap (.jump 157 [] (.split (.jump 191 [5] (.split (.jump 313 [3,5,11] .under) (.jump 263 [3,5,11] .under))) (.jump 191 [5] .under))))) (.jump 131 [] (.split .cap (.jump 157 [] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked181 : check [103,79,61,31,13,11,7,5] 127 piece181 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))
-
-def piece182 : Cert := (.split (.jump 127 [11] piece181) (.jump 127 [11] (.split (.jump 131 [] (.split .cap (.jump 157 [5] (.split (.jump 191 [5] .under) (.jump 191 [5] .under))))) (.jump 131 [] (.split .cap (.jump 157 [5] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked182 : check [79,61,31,13,11,7,5] 103 piece182 = true :=
-  (checkSplit (checkJump (by decide) checked181) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece183 : Cert := (.split (.jump 109 [] (.split .cap (.jump 127 [7,11] (.split (.jump 131 [] (.split (.jump 263 [3,5,11] .under) (.jump 191 [3,5] .under))) (.jump 131 [] (.split .under .under)))))) (.jump 109 [] (.split .cap (.jump 127 [7,11] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked183 : check [61,31,13,11,7,5] 103 piece183 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (by decide))))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))
-
-def piece184 : Cert := (.split (.jump 103 [3,5] (.split (.jump 127 [3] (.split (.jump 131 [] (.split .cap (.jump 157 [] .under))) .under)) (.jump 127 [3] .under))) (.jump 103 [3,5] (.split (.jump 109 [] (.split .cap (.jump 127 [3,7] .under))) (.jump 109 [] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked184 : check [31,13,11,7,5] 79 piece184 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (by decide))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece185 : Cert := (.split (.jump 61 [] (.split (.jump 103 [3] (.split (.jump 127 [3,11] (.split (.jump 255 [3,5,11] .under) (.jump 255 [3,5] .under))) (.jump 127 [3,11] .under))) (.jump 103 [3] (.split (.jump 127 [3] .under) (.jump 127 [3] .under))))) (.jump 61 [] (.split (.jump 79 [3,5,7] (.split (.jump 103 [3,5] piece182) (.jump 103 [3,5] piece183))) (.jump 79 [3,5,7] piece184))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked185 : check [31,13,11,7,5] 59 piece185 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked182) (checkJump (by decide) checked183))) (checkJump (by decide) checked184))))
-
-def piece186 : Cert := (.split (.jump 47 [] (.split (.jump 61 [3] piece174) (.jump 59 [3] (.split .cap (.jump 61 [] piece176))))) (.jump 47 [] (.split (.jump 61 [3] (.split (.jump 79 [3] (.split (.jump 103 [3] piece177) (.jump 103 [3] piece178))) (.jump 79 [3] piece180))) (.jump 59 [3] piece185))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked186 : check [31,13,11,7,5] 43 piece186 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked174) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked176))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked177) (checkJump (by decide) checked178))) (checkJump (by decide) checked180))) (checkJump (by decide) checked185))))
-
-def piece187 : Cert := (.split (.jump 47 [] (.split (.jump 79 [3] (.split .cap (.jump 103 [3,5] .under))) (.jump 59 [3] (.split .cap (.jump 79 [3,7] (.split .cap (.jump 103 [5] .under))))))) (.jump 47 [] (.split (.jump 79 [3] (.split (.jump 103 [3] .under) (.jump 103 [3] .under))) (.jump 59 [3] (.split (.jump 103 [3] .under) (.jump 79 [3,5,7] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked187 : check [13,11,7,5] 43 piece187 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece188 : Cert := (.split (.jump 31 [] (.split (.jump 43 [] (.split .cap (.jump 61 [3] piece173))) (.jump 43 [] (.split .cap (.jump 87 [3] .under))))) (.jump 31 [] (.split (.jump 43 [3] piece186) (.jump 43 [3] piece187))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked188 : check [13,11,7,5] 29 piece188 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked173))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked186) (checkJump (by decide) checked187))))
-
-def piece189 : Cert := (.split (.jump 127 [3,11] (.split (.jump 163 [5] (.split (.jump 327 [3,5,11] .under) (.jump 327 [3,5,11] .under))) (.jump 163 [5] .under))) (.jump 127 [3,11] (.split (.jump 163 [3] (.split (.jump 327 [3,5,11] .under) (.jump 327 [3,5,11] .under))) (.jump 163 [3] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked189 : check [61,41,37,31,19,11,7,5] 73 piece189 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece190 : Cert := (.split .cap (.jump 61 [] (.split (.jump 73 [3] piece189) (.jump 73 [3] (.split (.jump 127 [3] (.split (.jump 163 [5] (.split (.jump 327 [3,5,11,13] .under) (.jump 327 [3,5,11,13] .under))) (.jump 163 [5] .under))) (.jump 127 [3] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked190 : check [41,37,31,19,11,7,5] 43 piece190 = true :=
-  (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) checked189) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))
-
-def piece191 : Cert := (.split (.jump 73 [3] (.split (.jump 127 [3,11] (.split (.jump 223 [3,5,11] (.split (.jump 447 [3,5,11] .under) (.jump 307 [3,11] .under))) (.jump 223 [3,5,11] .under))) (.jump 127 [3,11] (.split (.jump 223 [3,5,11] .under) (.jump 223 [3,5,11] .under))))) (.jump 73 [3] (.split (.jump 127 [3] (.split (.jump 223 [3,5,11] .under) (.jump 223 [3,5,11] .under))) (.jump 127 [3] (.split (.jump 223 [3,5,11] .under) (.jump 223 [3,5,11] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked191 : check [47,37,31,19,11,7,5] 61 piece191 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece192 : Cert := (.split (.jump 127 [3,11] (.split (.jump 255 [3,5,11] .under) (.jump 255 [3,5] .under))) (.jump 127 [3,5,11] (.split (.jump 131 [] (.split .cap (.jump 167 [3,5] (.split .under (.jump 191 [5] .under))))) (.jump 131 [] (.split .cap (.jump 167 [3,5] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked192 : check [73,61,37,31,19,11,7,5] 83 piece192 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece193 : Cert := (.split (.jump 73 [3,5] (.split (.jump 83 [] piece192) (.jump 83 [] (.split (.jump 127 [3,11] .under) (.jump 127 [3,5,11] .under))))) (.jump 73 [3,5] (.split (.jump 83 [] (.split (.jump 127 [3] .under) (.jump 127 [3,5] .under))) (.jump 83 [] (.split (.jump 127 [3] .under) (.jump 127 [3,5] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked193 : check [37,31,19,11,7,5] 61 piece193 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked192) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece194 : Cert := (.split (.jump 61 [5] (.split (.jump 123 [3,11] .under) (.jump 123 [3] .under))) (.jump 61 [5] (.split (.jump 83 [3,5] (.split (.jump 127 [3,11] .under) (.jump 113 [3,5] .under))) (.jump 83 [3,5] (.split (.jump 127 [3] .under) (.jump 113 [3,5] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked194 : check [31,19,11,7,5] 47 piece194 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece195 : Cert := (.split (.jump 41 [] (.split (.jump 43 [] piece190) (.jump 43 [] (.split .cap (.jump 47 [] (.split (.jump 61 [5] piece191) (.jump 61 [5] piece193))))))) (.jump 41 [] (.split (.jump 43 [] (.split .cap (.jump 61 [] (.split (.jump 123 [3,11] .under) (.jump 123 [3] .under))))) (.jump 43 [] (.split .cap (.jump 47 [] piece194))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked195 : check [31,19,11,7,5] 37 piece195 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked190) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) checked191) (checkJump (by decide) checked193))))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) checked194))))))
-
-def piece196 : Cert := (.split (.jump 43 [] (.split .cap (.jump 73 [3] (.split (.jump 127 [3] .under) .under)))) (.jump 43 [] (.split .cap (.jump 47 [] (.split (.jump 73 [3,5] (.split (.jump 127 [3] .under) (.jump 127 [3] .under))) (.jump 73 [3,5] (.split (.jump 83 [] .under) (.jump 83 [] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked196 : check [37,19,11,7,5] 41 piece196 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (by decide))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece197 : Cert := (.split (.jump 41 [] piece196) (.jump 41 [] (.split (.jump 43 [] (.split .cap (.jump 87 [3] .under))) (.jump 43 [] (.split .cap (.jump 47 [] (.split (.jump 95 [3,5] .under) (.jump 83 [3,5] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked197 : check [19,11,7,5] 37 piece197 = true :=
-  (checkSplit (checkJump (by decide) checked196) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))))
-
-def piece198 : Cert := (.split (.jump 61 [5] (.split (.jump 79 [3] (.split .cap (.jump 127 [3,5,11] .under))) (.jump 79 [3] (.split .cap (.jump 127 [3,5] .under))))) (.jump 59 [5] (.split .cap (.jump 61 [] (.split (.jump 79 [3] (.split .cap (.jump 83 [] (.split .under (.jump 127 [3,5,7,11] .under))))) (.jump 79 [3] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked198 : check [43,31,11,7,5] 47 piece198 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (by decide)))))))
-
-def piece199 : Cert := (.split (.jump 61 [5] (.split (.jump 79 [3] (.split (.jump 127 [3,11] .under) (.jump 109 [3] .under))) (.jump 79 [3] .under))) (.jump 59 [5] (.split (.jump 61 [] (.split (.jump 123 [3,11] .under) (.jump 123 [3] .under))) (.jump 61 [] (.split (.jump 79 [3,5] .under) (.jump 79 [3,5] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked199 : check [31,11,7,5] 47 piece199 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece200 : Cert := (.split (.jump 43 [] (.split (.jump 61 [] (.split (.jump 79 [3] (.split .cap (.jump 127 [3,5,11] .under))) (.jump 79 [3] .under))) (.jump 61 [] (.split (.jump 79 [3] .under) (.jump 79 [3] .under))))) (.jump 43 [] (.split (.jump 47 [] piece198) (.jump 47 [] piece199))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked200 : check [31,11,7,5] 41 piece200 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked198) (checkJump (by decide) checked199))))
-
-def piece201 : Cert := (.split (.jump 43 [] (.split (.jump 79 [3] .under) (.jump 79 [3] .under))) (.jump 43 [] (.split (.jump 47 [] (.split (.jump 79 [3,5] .under) (.jump 59 [5] .under))) (.jump 47 [] (.split (.jump 79 [3,5] .under) (.jump 59 [5] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked201 : check [11,7,5] 41 piece201 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece202 : Cert := (.split (.jump 31 [] (.split (.jump 43 [] (.split .cap (.jump 61 [3,5] (.split (.jump 123 [3,5,11] .under) (.jump 123 [3,5] .under))))) (.jump 43 [] (.split .cap (.jump 87 [3,5] .under))))) (.jump 31 [] (.split (.jump 41 [3] piece200) (.jump 41 [3] piece201))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked202 : check [11,7,5] 29 piece202 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked200) (checkJump (by decide) checked201))))
-
-def piece203 : Cert := (.split (.jump 19 [3] (.split (.jump 31 [3,5] (.split piece166 (.jump 37 [] piece172))) (.jump 29 [3,5] piece188))) (.jump 19 [3] (.split (.jump 31 [3] (.split (.jump 37 [] piece195) (.jump 37 [] piece197))) (.jump 29 [3] piece202))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked203 : check [11,7,5] 13 piece203 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit checked166 (checkJump (by decide) checked172))) (checkJump (by decide) checked188))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked195) (checkJump (by decide) checked197))) (checkJump (by decide) checked202))))
-
-def piece204 : Cert := (.split (.jump 67 [3] (.split (.jump 79 [] (.split .cap (.jump 103 [] .under))) (.jump 79 [] (.split .cap (.jump 103 [] .under))))) (.jump 67 [3] (.split (.jump 79 [] (.split .cap (.jump 103 [] .under))) (.jump 79 [] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked204 : check [31,17,13,7,5] 61 piece204 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece205 : Cert := (.split (.jump 127 [11] (.split (.jump 191 [5,11] (.split (.jump 383 [3,5,11] .under) (.jump 281 [3,5,11] .under))) (.jump 191 [5,11] .under))) (.jump 127 [11] (.split (.jump 191 [5,11] (.split (.jump 383 [3,11] .under) (.jump 281 [3,11] .under))) (.jump 191 [5,11] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked205 : check [73,61,47,37,31,19,13,7,5] 103 piece205 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece206 : Cert := (.split (.jump 103 [3,5,7] (.split (.jump 127 [3] (.split (.jump 191 [5,11] .under) (.jump 191 [5,11] .under))) (.jump 127 [3] (.split (.jump 191 [5,11] .under) (.jump 191 [5,11] .under))))) (.jump 103 [3,5,7] (.split (.jump 127 [3] .under) (.jump 127 [3] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked206 : check [47,37,31,19,13,7,5] 73 piece206 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))
-
-def piece207 : Cert := (.split (.jump 73 [3] (.split (.jump 103 [3,5,7] piece205) (.jump 103 [3,5,7] (.split (.jump 127 [11] (.split (.jump 191 [3,11] .under) (.jump 191 [3,11] .under))) (.jump 127 [11] (.split (.jump 191 [3,5,11] .under) (.jump 191 [3,5,11] .under))))))) (.jump 73 [3] piece206))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked207 : check [47,37,31,19,13,7,5] 61 piece207 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked205) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))) (checkJump (by decide) checked206))
-
-def piece208 : Cert := (.split .cap (.jump 73 [] (.split (.jump 103 [5,7] (.split (.jump 127 [11] (.split (.jump 191 [5,11] .under) (.jump 191 [5,11] .under))) (.jump 127 [11] .under))) (.jump 103 [5,7] (.split (.jump 127 [11] .under) (.jump 127 [11] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked208 : check [61,37,31,19,13,7,5] 71 piece208 = true :=
-  (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece209 : Cert := (.split (.jump 61 [3] piece207) (.jump 61 [3] (.split (.jump 71 [3] piece208) (.jump 71 [3] (.split .cap (.jump 73 [] (.split (.jump 103 [5,7] (.split (.jump 127 [3] .under) (.jump 127 [3] .under))) (.jump 103 [5,7] .under))))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked209 : check [37,31,19,13,7,5] 47 piece209 = true :=
-  (checkSplit (checkJump (by decide) checked207) (checkJump (by decide) (checkSplit (checkJump (by decide) checked208) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))))
-
-def piece210 : Cert := (.split (.jump 61 [3] (.split (.jump 103 [3,5,7] (.split (.jump 113 [] (.split .under (.jump 127 [11] .under))) (.jump 113 [] .under))) (.jump 103 [3,5,7] .under))) (.jump 61 [3] (.split (.jump 71 [3] (.split .cap (.jump 103 [3,5,7] .under))) (.jump 71 [3] (.split .cap (.jump 103 [3,5,7] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked210 : check [31,19,13,7,5] 47 piece210 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece211 : Cert := (.split (.jump 37 [5] (.split (.jump 47 [] piece209) (.jump 47 [] piece210))) (.jump 37 [5] (.split (.jump 47 [] (.split (.jump 73 [3] (.split (.jump 103 [3,5,7] .under) (.jump 103 [3,5,7] .under))) (.jump 71 [3] .under))) (.jump 47 [] (.split (.jump 95 [3,7] .under) (.jump 71 [3] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked211 : check [19,13,7,5] 31 piece211 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked209) (checkJump (by decide) checked210))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece212 : Cert := (.split (.jump 59 [3] (.split (.jump 61 [] (.split (.jump 103 [3] .under) (.jump 103 [3] .under))) (.jump 61 [] (.split (.jump 79 [3,7] .under) (.jump 79 [3,7] .under))))) (.jump 59 [3] (.split .under (.jump 61 [] (.split (.jump 71 [3] .under) (.jump 71 [3] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked212 : check [31,13,7,5] 47 piece212 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece213 : Cert := (.split (.jump 31 [] (.split (.jump 47 [] (.split (.jump 61 [3] (.split (.jump 103 [3] .under) (.jump 103 [3] .under))) (.jump 61 [3] (.split (.jump 103 [3,5,7] .under) (.jump 103 [3,5,7] .under))))) (.jump 47 [] .under))) (.jump 31 [] (.split (.jump 47 [3,5] piece212) (.jump 47 [3,5] (.split (.jump 59 [3] .under) (.jump 59 [3] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked213 : check [13,7,5] 29 piece213 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked212) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece214 : Cert := (.split (.jump 61 [5] (.split (.jump 73 [3] (.split (.jump 83 [] (.split .under (.jump 127 [3,5,11] .under))) (.jump 83 [] .under))) (.jump 73 [3] .under))) (.jump 61 [5] (.split (.jump 71 [3] .under) (.jump 71 [3] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked214 : check [37,31,19,7,5] 47 piece214 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))
-
-def piece215 : Cert := (.split (.jump 47 [] (.split (.jump 61 [] (.split (.jump 73 [3] (.split (.jump 127 [3,11] .under) (.jump 127 [3,11] .under))) (.jump 73 [3] .under))) (.jump 61 [] (.split (.jump 73 [3] .under) (.jump 73 [3] .under))))) (.jump 47 [] piece214))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked215 : check [37,31,19,7,5] 41 piece215 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) checked214))
-
-def piece216 : Cert := (.split (.jump 47 [] (.split (.jump 61 [] (.split (.jump 123 [3,11] .under) .under)) (.jump 61 [] .under))) (.jump 47 [] (.split (.jump 61 [5] (.split (.jump 83 [3] .under) (.jump 83 [3] .under))) (.jump 61 [5] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked216 : check [31,19,7,5] 41 piece216 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (by decide))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece217 : Cert := (.split (.jump 37 [5] (.split (.jump 41 [] piece215) (.jump 41 [] piece216))) (.jump 37 [5] (.split (.jump 41 [] (.split (.jump 47 [] .under) (.jump 47 [] (.split (.jump 73 [3,5] .under) (.jump 71 [3,5] .under))))) (.jump 41 [] (.split .under (.jump 47 [] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked217 : check [19,7,5] 31 piece217 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked215) (checkJump (by decide) checked216))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))))))
-
-def piece218 : Cert := (.split (.jump 31 [] (.split (.jump 41 [] (.split (.jump 61 [3] .under) (.jump 47 [] .under))) (.jump 41 [] .under))) (.jump 31 [] (.split (.jump 41 [3,5] (.split (.jump 47 [] .under) (.jump 47 [] (.split (.jump 59 [5] .under) (.jump 59 [5] .under))))) (.jump 41 [3,5] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked218 : check [7,5] 29 piece218 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (by decide)))))
-
-def piece219 : Cert := (.split (.jump 17 [3] (.split (.jump 19 [] (.split .cap (.jump 31 [5] (.split (.jump 61 [3] piece204) (.jump 63 [3] .under))))) (.jump 19 [] (.split (.jump 31 [5] piece211) (.jump 29 [5] piece213))))) (.jump 17 [3] (.split (.jump 19 [] (.split .cap (.jump 31 [3] (.split (.jump 61 [3,5] .under) (.jump 63 [3,5] .under))))) (.jump 19 [] (.split (.jump 31 [3] piece217) (.jump 29 [3] piece218))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked219 : check [7,5] 13 piece219 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) checked204) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked211) (checkJump (by decide) checked213))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked217) (checkJump (by decide) checked218))))))
-
-def piece220 : Cert := (.split (.jump 19 [3] (.split (.jump 31 [3] (.split (.jump 37 [] (.split (.jump 43 [] (.split .cap (.jump 47 [] .under))) (.jump 43 [] .under))) .under)) (.jump 29 [3] .under))) (.jump 17 [3] (.split (.jump 19 [] (.split .cap (.jump 31 [] .under))) (.jump 19 [] (.split (.jump 31 [] .under) (.jump 29 [] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked220 : check [5] 11 piece220 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (by decide))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def piece221 : Cert := (.split (.jump 31 [3,5] (.split (.jump 43 [3] (.split .cap (.jump 61 [3] .under))) (.jump 43 [3] .under))) (.jump 31 [3,5] (.split (.jump 43 [5] (.split (.jump 47 [] (.split (.jump 61 [3] .under) (.jump 61 [3] .under))) (.jump 47 [] .under))) (.jump 43 [5] .under))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked221 : check [13,11,7] 17 piece221 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))
-
-def piece222 : Cert := (.split (.jump 13 [] (.split (.jump 17 [3] piece221) (.jump 17 [3] (.split (.jump 31 [3] .under) (.jump 31 [3] .under))))) (.jump 13 [] (.split (.jump 17 [3] (.split (.jump 31 [5] .under) (.jump 31 [5] .under))) (.jump 17 [3] (.split (.jump 31 [3] .under) (.jump 31 [3] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked222 : check [7] 11 piece222 = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked221) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))) (checkJump (by decide) (checkSplit (checkJump (by decide) (by decide)) (checkJump (by decide) (by decide)))))))
-
-def proofTree : Cert := (.split (.jump 7 [] (.split (.jump 11 [3] (.split (.jump 13 [] piece203) (.jump 13 [] piece219))) (.jump 11 [3] piece220))) (.jump 7 [] (.split (.jump 11 [] piece222) (.jump 11 [] (.split (.jump 17 [3] (.split .under (.jump 31 [3] .under))) (.jump 17 [3] .under))))))
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
-theorem checked_tree : check [] 5 proofTree = true :=
-  (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked203) (checkJump (by decide) checked219))) (checkJump (by decide) checked220))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked222) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))
+private def f0 : List (List ℕ × ℕ) := [([823,127,103,73,47,37,31,19,13,11,7,5], 824), ([2683,823,191,127,103,73,61,37,31,19,13,11,7,5], 2684), ([13,7,5], 14), ([127,103,73,61,37,31,19,13,11,7,5], 384), ([191,127,103,73,61,37,31,19,13,11,7,5], 824), ([47,31,19,13,11,7,5], 48), ([383,127,103,73,61,37,31,19,13,11,7,5], 488), ([74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5], 131072)]
+private def f1 : List (List ℕ × ℕ) := [([13,11,7,5], 20), ([11,7,5], 14), ([31,19,13,11,7,5], 48), ([823,191,127,103,73,61,37,31,19,13,11,7,5], 2684), ([61,47,37,31,19,13,11,7,5], 74), ([19,13,11,7,5], 32), ([103,73,61,37,31,19,13,11,7,5], 128), ([], 6)]
+private def f2 : List (List ℕ × ℕ) := [([127,103,73,47,37,31,19,13,11,7,5], 824), ([249727,131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5], 249728), ([61,37,31,19,13,11,7,5], 74), ([73,61,47,37,31,19,13,11,7,5], 74), ([1951,823,191,127,103,73,61,37,31,19,13,11,7,5], 131072), ([7,5], 14), ([131071,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5], 249728), ([73,47,37,31,19,13,11,7,5], 104), ([5], 8)]
+private def f3 : List (List ℕ × ℕ) := [([487,383,127,103,73,61,37,31,19,13,11,7,5], 488), ([85843,1951,823,191,127,103,73,61,37,31,19,13,11,7,5], 85844), ([131071,1951,823,191,127,103,73,61,37,31,19,13,11,7,5], 131072), ([37,31,19,13,11,7,5], 62), ([73,61,37,31,19,13,11,7,5], 104), ([120157,1951,823,191,127,103,73,61,37,31,19,13,11,7,5], 120158), ([85843,74167,1951,823,191,127,103,73,61,37,31,19,13,11,7,5], 85844), ([47,37,31,19,13,11,7,5], 74), ([103,73,47,37,31,19,13,11,7,5], 128)]
+private def front : List (List ℕ × ℕ) := f0 ++ f1 ++ f2 ++ f3
+
+private theorem ok0 : ∀ i : Fin 8, search (fun _ _ => false) 23 (f0[i.1]'i.2).1 (f0[i.1]'i.2).2 = true := by
+  intro i; fin_cases i <;> decide +kernel
+private theorem ok1 : ∀ i : Fin 8, search (fun _ _ => false) 23 (f1[i.1]'i.2).1 (f1[i.1]'i.2).2 = true := by
+  intro i; fin_cases i <;> decide +kernel
+private theorem ok2 : ∀ i : Fin 9, search (fun _ _ => false) 23 (f2[i.1]'i.2).1 (f2[i.1]'i.2).2 = true := by
+  intro i; fin_cases i <;> decide +kernel
+private theorem ok3 : ∀ i : Fin 9, search (fun _ _ => false) 23 (f3[i.1]'i.2).1 (f3[i.1]'i.2).2 = true := by
+  intro i; fin_cases i <;> decide +kernel
+private theorem top_ok : search (fun X N => front.any (· == (X, N))) 40 [] 5 = true := by decide +kernel
+
+private theorem mem_of_fin {L : List (List ℕ × ℕ)}
+    (h : ∀ i : Fin L.length, search (fun _ _ => false) 23 (L[i.1]'i.2).1 (L[i.1]'i.2).2 = true)
+    {p} (hp : p ∈ L) : search (fun _ _ => false) 23 p.1 p.2 = true := by
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hp
+  exact h ⟨i, hi⟩
+
+theorem refute {Q : Finset ℕ} (R : Rules Q) : False :=
+  search_sound R (fun X N => front.any (· == (X, N))) (fun X N hN h hmem => by
+    simp only [List.any_eq_true, beq_iff_eq] at hmem
+    obtain ⟨p, hp, heq⟩ := hmem
+    rw [heq] at hp
+    have hs : search (fun _ _ => false) 23 X N = true := by
+      simp only [front, List.mem_append] at hp
+      rcases hp with ((h0 | h1) | h2) | h3
+      · exact mem_of_fin (L := f0) ok0 h0
+      · exact mem_of_fin (L := f1) ok1 h1
+      · exact mem_of_fin (L := f2) ok2 h2
+      · exact mem_of_fin (L := f3) ok3 h3
+    exact search_sound R (fun _ _ => false) (fun _ _ _ _ hc => by contradiction) 23 X N hN h hs)
+    40 [] 5 (by decide) R.start top_ok
 end Search243
 
 namespace Residual243
@@ -3102,7 +1896,7 @@ theorem never_one_three {Q : Finset ℕ} {b : ℕ}
   by_cases large : 64≤b+7
   · obtain ⟨R,hcard,hR⟩ := ResidualCyclo.roots_from_balance hQ large ha hv ledger E
     have rules := Search243.rulesBridge hQ large ledger E hR hcard.symm.le
-    exact Search243.sound rules Search243.proofTree [] 5 (by decide) rules.start Search243.checked_tree
+    exact Search243.refute rules
   have h15 := exclude_fifteen hQ ha ledger.le E
   have h21 := exclude_twentyone prime ha ledger.le E
   obtain ⟨h11,h13⟩ := exclude_eleven_thirteen hQ ha (by omega) E

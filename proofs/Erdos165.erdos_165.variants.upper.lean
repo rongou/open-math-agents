@@ -5,15 +5,15 @@ import FormalConjectures.ErdosProblems.«165»
 
 We prove Shearer's 1983 theorem `R(3, k) ≤ (1 + ε) k² / log k` for all sufficiently large `k`:
 1. Using the integral representation
-   `shearerF d = ∫ t in 0..1, (1 - t) / (1 - t + d * t)` (with `shearerF 0 = 1`) and
-   `shearerP d = -∫ t in 0..1, t * (1 - t) / (1 - t + d * t) ^ 2`,
-   we establish without derivatives of `shearerF` that `shearerP d ≤ 0`, `shearerF` is antitone on
-   `[0, ∞)`, satisfies the supporting-line bound `shearerF d + shearerP d * (y - d) ≤ shearerF y`
-   for all `d > 0, y ≥ 0`, obeys Shearer's identity `(d + 1) * shearerF d - (d - d ^ 2) * shearerP d = 1`
+   `E d = ∫ t in 0..1, (1 - t) / (1 - t + d * t)` (with `E 0 = 1`) and
+   `J d = -∫ t in 0..1, t * (1 - t) / (1 - t + d * t) ^ 2`,
+   we establish without derivatives of `E` that `J d ≤ 0`, `E` is antitone on
+   `[0, ∞)`, satisfies the supporting-line bound `E d + J d * (y - d) ≤ E y`
+   for all `d > 0, y ≥ 0`, obeys Shearer's identity `(d + 1) * E d - (d - d ^ 2) * J d = 1`
    (by FTC on `t * (1 + d - t) / (1 - t + d * t)`), and equals `(d * log d - d + 1) / (d - 1) ^ 2`
    for `d > 1`.
 2. By strong induction on vertex count, every nonempty triangle-free finite graph on `S` with
-   average degree `d` contains an independent set of size at least `|S| * shearerF d`.
+   average degree `d` contains an independent set of size at least `|S| * E d`.
 3. Applying this to any triangle-free graph on `N = ⌊(1 + ε) k² / log k⌋` vertices with no
    independent set of size `k` (hence `d ≤ k - 1 < k`) yields a contradiction for large `k`.
 -/
@@ -23,19 +23,19 @@ We prove Shearer's 1983 theorem `R(3, k) ≤ (1 + ε) k² / log k` for all suffi
 -- Credit: @TheWaler (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-namespace Erdos165UpperProof
+namespace X
 
 open Filter MeasureTheory
 
 open scoped Classical
 
-private noncomputable def shearerF (d : ℝ) : ℝ :=
+private noncomputable def E (d : ℝ) : ℝ :=
   if d = 0 then 1 else ∫ t in (0 : ℝ)..1, (1 - t) / (1 - t + d * t)
 
-private noncomputable def shearerP (d : ℝ) : ℝ :=
+private noncomputable def J (d : ℝ) : ℝ :=
   -∫ t in (0 : ℝ)..1, t * (1 - t) / (1 - t + d * t) ^ 2
 
-private lemma denom_pos {d t : ℝ} (hd : 0 < d) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+private lemma P {d t : ℝ} (hd : 0 < d) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     0 < 1 - t + d * t := by
   by_cases h1 : t = 1
   · subst h1
@@ -47,16 +47,16 @@ private lemma denom_pos {d t : ℝ} (hd : 0 < d) (ht : t ∈ Set.Icc (0 : ℝ) 1
 private lemma denom_ne_zero {d t : ℝ} (hd : 0 < d) (ht : t ∈ Set.uIcc (0 : ℝ) 1) :
     1 - t + d * t ≠ 0 := by
   rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
-  exact (denom_pos hd ht).ne'
+  exact (P hd ht).ne'
 
-private lemma shearerF_integrable {d : ℝ} (hd : 0 < d) :
+private lemma O {d : ℝ} (hd : 0 < d) :
     IntervalIntegrable (fun t : ℝ => (1 - t) / (1 - t + d * t)) volume 0 1 := by
   refine ContinuousOn.intervalIntegrable ?_
   refine ContinuousOn.div (continuous_const.sub continuous_id).continuousOn ?_ (fun t ht =>
     denom_ne_zero hd ht)
   exact ((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).continuousOn
 
-private lemma shearerP_integrable {d : ℝ} (hd : 0 < d) :
+private lemma Q {d : ℝ} (hd : 0 < d) :
     IntervalIntegrable (fun t : ℝ => t * (1 - t) / (1 - t + d * t) ^ 2) volume 0 1 := by
   refine ContinuousOn.intervalIntegrable ?_
   refine ContinuousOn.div (continuous_id.mul (continuous_const.sub continuous_id)).continuousOn ?_
@@ -64,14 +64,14 @@ private lemma shearerP_integrable {d : ℝ} (hd : 0 < d) :
   exact (((continuous_const.sub continuous_id).add
     (continuous_const.mul continuous_id)).pow 2).continuousOn
 
-private lemma shearerF_zero : shearerF 0 = 1 := if_pos rfl
+private lemma T : E 0 = 1 := if_pos rfl
 
-private lemma shearerF_of_pos {d : ℝ} (hd : 0 < d) :
-    shearerF d = ∫ t in (0 : ℝ)..1, (1 - t) / (1 - t + d * t) :=
+private lemma U {d : ℝ} (hd : 0 < d) :
+    E d = ∫ t in (0 : ℝ)..1, (1 - t) / (1 - t + d * t) :=
   if_neg hd.ne'
 
-private lemma shearerP_nonpos (d : ℝ) : shearerP d ≤ 0 := by
-  dsimp only [shearerP]
+private lemma W (d : ℝ) : J d ≤ 0 := by
+  dsimp only [J]
   have hnonneg : 0 ≤ ∫ t in (0 : ℝ)..1, t * (1 - t) / (1 - t + d * t) ^ 2 := by
     refine intervalIntegral.integral_nonneg (by norm_num : (0 : ℝ) ≤ 1) ?_
     intro t ht
@@ -79,46 +79,46 @@ private lemma shearerP_nonpos (d : ℝ) : shearerP d ≤ 0 := by
   linarith
 
 private lemma shearerF_antitone {d₁ d₂ : ℝ} (hd₁ : 0 ≤ d₁) (hle : d₁ ≤ d₂) :
-    shearerF d₂ ≤ shearerF d₁ := by
+    E d₂ ≤ E d₁ := by
   by_cases h0 : d₁ = 0
   · subst h0
-    rw [shearerF_zero]
+    rw [T]
     by_cases h2 : d₂ = 0
     · subst h2
-      rw [shearerF_zero]
+      rw [T]
     · have hd₂ : 0 < d₂ := lt_of_le_of_ne hle (Ne.symm h2)
-      rw [shearerF_of_pos hd₂]
+      rw [U hd₂]
       calc
         (∫ t in (0 : ℝ)..1, (1 - t) / (1 - t + d₂ * t))
             ≤ ∫ _t in (0 : ℝ)..1, (1 : ℝ) := by
               refine intervalIntegral.integral_mono_on (by norm_num : (0 : ℝ) ≤ 1)
-                (shearerF_integrable hd₂) intervalIntegrable_const ?_
+                (O hd₂) intervalIntegrable_const ?_
               intro t ht
-              have hden : 0 < 1 - t + d₂ * t := denom_pos hd₂ ht
+              have hden : 0 < 1 - t + d₂ * t := P hd₂ ht
               rw [div_le_iff₀ hden]
               have hdt : 0 ≤ d₂ * t := mul_nonneg hd₂.le ht.1
               linarith
         _ = 1 := by simp
   · have hd₁' : 0 < d₁ := lt_of_le_of_ne hd₁ (Ne.symm h0)
     have hd₂' : 0 < d₂ := lt_of_lt_of_le hd₁' hle
-    rw [shearerF_of_pos hd₁', shearerF_of_pos hd₂']
+    rw [U hd₁', U hd₂']
     refine intervalIntegral.integral_mono_on (by norm_num : (0 : ℝ) ≤ 1)
-      (shearerF_integrable hd₂') (shearerF_integrable hd₁') ?_
+      (O hd₂') (O hd₁') ?_
     intro t ht
-    have hden1 : 0 < 1 - t + d₁ * t := denom_pos hd₁' ht
+    have hden1 : 0 < 1 - t + d₁ * t := P hd₁' ht
     have hden_le : 1 - t + d₁ * t ≤ 1 - t + d₂ * t := by
       have : d₁ * t ≤ d₂ * t := mul_le_mul_of_nonneg_right hle ht.1
       linarith
     exact div_le_div_of_nonneg_left (by linarith [ht.2]) hden1 hden_le
 
 private lemma shearerF_supporting {d y : ℝ} (hd : 0 < d) (hy : 0 ≤ y) :
-    shearerF d + shearerP d * (y - d) ≤ shearerF y := by
-  have hintF := shearerF_integrable hd
-  have hintP := shearerP_integrable hd
-  have hcomb : shearerF d + shearerP d * (y - d) =
+    E d + J d * (y - d) ≤ E y := by
+  have hintF := O hd
+  have hintP := Q hd
+  have hcomb : E d + J d * (y - d) =
       ∫ t in (0 : ℝ)..1,
         ((1 - t) / (1 - t + d * t) - (y - d) * (t * (1 - t) / (1 - t + d * t) ^ 2)) := by
-    rw [shearerF_of_pos hd, shearerP]
+    rw [U hd, J]
     rw [intervalIntegral.integral_sub hintF (hintP.const_mul (y - d)),
       intervalIntegral.integral_const_mul]
     ring
@@ -129,7 +129,7 @@ private lemma shearerF_supporting {d y : ℝ} (hd : 0 < d) (hy : 0 ≤ y) :
   rw [hcomb]
   by_cases hy0 : y = 0
   · subst hy0
-    rw [shearerF_zero]
+    rw [T]
     calc
       (∫ t in (0 : ℝ)..1,
           ((1 - t) / (1 - t + d * t) - (0 - d) * (t * (1 - t) / (1 - t + d * t) ^ 2)))
@@ -137,7 +137,7 @@ private lemma shearerF_supporting {d y : ℝ} (hd : 0 < d) (hy : 0 ≤ y) :
             refine intervalIntegral.integral_mono_on (by norm_num : (0 : ℝ) ≤ 1)
               hintL intervalIntegrable_const ?_
             intro t ht
-            have hA : 0 < 1 - t + d * t := denom_pos hd ht
+            have hA : 0 < 1 - t + d * t := P hd ht
             set A : ℝ := 1 - t + d * t
             have hA' : A ≠ 0 := hA.ne'
             have hdiff : (1 : ℝ) -
@@ -150,12 +150,12 @@ private lemma shearerF_supporting {d y : ℝ} (hd : 0 < d) (hy : 0 ≤ y) :
             linarith
       _ = 1 := by simp
   · have hy_pos : 0 < y := lt_of_le_of_ne hy (Ne.symm hy0)
-    rw [shearerF_of_pos hy_pos]
+    rw [U hy_pos]
     refine intervalIntegral.integral_mono_on (by norm_num : (0 : ℝ) ≤ 1)
-      hintL (shearerF_integrable hy_pos) ?_
+      hintL (O hy_pos) ?_
     intro t ht
-    have hA : 0 < 1 - t + d * t := denom_pos hd ht
-    have hB : 0 < 1 - t + y * t := denom_pos hy_pos ht
+    have hA : 0 < 1 - t + d * t := P hd ht
+    have hB : 0 < 1 - t + y * t := P hy_pos ht
     set A : ℝ := 1 - t + d * t
     set B : ℝ := 1 - t + y * t
     have hA' : A ≠ 0 := hA.ne'
@@ -171,14 +171,14 @@ private lemma shearerF_supporting {d y : ℝ} (hd : 0 < d) (hy : 0 ≤ y) :
     linarith
 
 private lemma shearer_ode {d : ℝ} (hd : 0 < d) :
-    (d + 1) * shearerF d - (d - d ^ 2) * shearerP d = 1 := by
-  have hintF := shearerF_integrable hd
-  have hintP := shearerP_integrable hd
-  have hlhs : (d + 1) * shearerF d - (d - d ^ 2) * shearerP d =
+    (d + 1) * E d - (d - d ^ 2) * J d = 1 := by
+  have hintF := O hd
+  have hintP := Q hd
+  have hlhs : (d + 1) * E d - (d - d ^ 2) * J d =
       ∫ t in (0 : ℝ)..1,
         ((d + 1) * ((1 - t) / (1 - t + d * t)) +
           (d - d ^ 2) * (t * (1 - t) / (1 - t + d * t) ^ 2)) := by
-    rw [shearerF_of_pos hd, shearerP]
+    rw [U hd, J]
     rw [intervalIntegral.integral_add (hintF.const_mul (d + 1)) (hintP.const_mul (d - d ^ 2)),
       intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
     ring
@@ -209,10 +209,10 @@ private lemma shearer_ode {d : ℝ} (hd : 0 < d) :
   ring
 
 private lemma shearerF_formula {d : ℝ} (hd : 1 < d) :
-    shearerF d = (d * Real.log d - d + 1) / (d - 1) ^ 2 := by
+    E d = (d * Real.log d - d + 1) / (d - 1) ^ 2 := by
   have hd0 : 0 < d := by linarith
   have hd1 : d - 1 ≠ 0 := by linarith
-  rw [shearerF_of_pos hd0]
+  rw [U hd0]
   let F : ℝ → ℝ := fun t => d / (d - 1) ^ 2 * Real.log (1 - t + d * t) - t / (d - 1)
   have hderiv : ∀ t ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt F ((1 - t) / (1 - t + d * t)) t := by
     intro t ht
@@ -229,7 +229,7 @@ private lemma shearerF_formula {d : ℝ} (hd : 1 < d) :
     refine hF.congr_deriv ?_
     field_simp [hden, hd1]
     ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (shearerF_integrable hd0)]
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (O hd0)]
   dsimp only [F]
   have h1 : (1 : ℝ) - 1 + d * 1 = d := by ring
   have h0 : (1 : ℝ) - 0 + d * 0 = 1 := by ring
@@ -240,26 +240,26 @@ private lemma shearerF_formula {d : ℝ} (hd : 1 < d) :
 private def IsIndep {V : Type*} (G : SimpleGraph V) (I : Finset V) : Prop :=
   ∀ u ∈ I, ∀ w ∈ I, ¬ G.Adj u w
 
-private noncomputable def degIn {V : Type*} (G : SimpleGraph V) (S : Finset V) (v : V) : ℕ :=
+private noncomputable def K {V : Type*} (G : SimpleGraph V) (S : Finset V) (v : V) : ℕ :=
   (S.filter (G.Adj v)).card
 
-private noncomputable def edgeSum {V : Type*} (G : SimpleGraph V) (S : Finset V) : ℕ :=
-  ∑ v ∈ S, degIn G S v
+private noncomputable def L {V : Type*} (G : SimpleGraph V) (S : Finset V) : ℕ :=
+  ∑ v ∈ S, K G S v
 
-private lemma degIn_eq_sum {V : Type*} (G : SimpleGraph V) (S : Finset V) (v : V) :
-    degIn G S v = ∑ w ∈ S, if G.Adj v w then 1 else 0 := by
-  rw [degIn, Finset.card_filter]
+private lemma Y {V : Type*} (G : SimpleGraph V) (S : Finset V) (v : V) :
+    K G S v = ∑ w ∈ S, if G.Adj v w then 1 else 0 := by
+  rw [K, Finset.card_filter]
 
-private lemma edgeSum_eq_sum {V : Type*} (G : SimpleGraph V) (S : Finset V) :
-    edgeSum G S = ∑ a ∈ S, ∑ b ∈ S, if G.Adj a b then 1 else 0 := by
-  simp [edgeSum, degIn_eq_sum]
+private lemma Z {V : Type*} (G : SimpleGraph V) (S : Finset V) :
+    L G S = ∑ a ∈ S, ∑ b ∈ S, if G.Adj a b then 1 else 0 := by
+  simp [L, Y]
 
 private lemma edgeSum_sub_closedNbr {V : Type*} (G : SimpleGraph V)
     (htf : ∀ a b c : V, ¬ (G.Adj a b ∧ G.Adj b c ∧ G.Adj a c))
     (S : Finset V) {v : V} (hv : v ∈ S) :
-    edgeSum G (S \ insert v (S.filter (G.Adj v))) +
-        2 * ∑ u ∈ S.filter (G.Adj v), degIn G S u =
-      edgeSum G S := by
+    L G (S \ insert v (S.filter (G.Adj v))) +
+        2 * ∑ u ∈ S.filter (G.Adj v), K G S u =
+      L G S := by
   let N : Finset V := S.filter (G.Adj v)
   let D : Finset V := insert v N
   let Sv : Finset V := S \ D
@@ -285,17 +285,17 @@ private lemma edgeSum_sub_closedNbr {V : Type*} (G : SimpleGraph V)
   have hSvD_eq : (∑ a ∈ Sv, ∑ b ∈ D, f a b) = ∑ a ∈ D, ∑ b ∈ Sv, f a b := by
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => hf_symm b a
-  have hDD : (∑ a ∈ D, ∑ b ∈ D, f a b) = 2 * degIn G S v := by
+  have hDD : (∑ a ∈ D, ∑ b ∈ D, f a b) = 2 * K G S v := by
     have hD_split : ∀ g : V → ℕ, ∑ x ∈ D, g x = g v + ∑ x ∈ N, g x :=
       fun g => Finset.sum_insert hv_not_N
     rw [hD_split]
     have hvv : f v v = 0 := by simp [f]
-    have hvN : (∑ b ∈ N, f v b) = degIn G S v := by
+    have hvN : (∑ b ∈ N, f v b) = K G S v := by
       have : ∀ b ∈ N, f v b = 1 := fun b hb => by
         simp [f, (Finset.mem_filter.mp hb).2]
       rw [Finset.sum_congr rfl this, Finset.sum_const, smul_eq_mul, mul_one]
       rfl
-    have hNv : (∑ a ∈ N, f a v) = degIn G S v := by
+    have hNv : (∑ a ∈ N, f a v) = K G S v := by
       have : ∀ a ∈ N, f a v = 1 := fun a ha => by
         simp [f, (Finset.mem_filter.mp ha).2.symm]
       rw [Finset.sum_congr rfl this, Finset.sum_const, smul_eq_mul, mul_one]
@@ -312,21 +312,21 @@ private lemma edgeSum_sub_closedNbr {V : Type*} (G : SimpleGraph V)
             rw [hD_split]
             congr 1
             exact Finset.sum_congr rfl fun a _ => hD_split (f a)
-      _ = (0 + degIn G S v) + ((∑ a ∈ N, f a v) + ∑ a ∈ N, ∑ b ∈ N, f a b) := by
+      _ = (0 + K G S v) + ((∑ a ∈ N, f a v) + ∑ a ∈ N, ∑ b ∈ N, f a b) := by
             rw [hvv, hvN, Finset.sum_add_distrib]
-      _ = 2 * degIn G S v := by rw [hNv, hNN]; omega
-  have hDS : (∑ a ∈ D, ∑ b ∈ S, f a b) = degIn G S v + ∑ u ∈ N, degIn G S u := by
-    have : ∀ a ∈ D, (∑ b ∈ S, f a b) = degIn G S a := fun a _ => (degIn_eq_sum G S a).symm
+      _ = 2 * K G S v := by rw [hNv, hNN]; omega
+  have hDS : (∑ a ∈ D, ∑ b ∈ S, f a b) = K G S v + ∑ u ∈ N, K G S u := by
+    have : ∀ a ∈ D, (∑ b ∈ S, f a b) = K G S a := fun a _ => (Y G S a).symm
     rw [Finset.sum_congr rfl this, Finset.sum_insert hv_not_N]
   have hDS_split : (∑ a ∈ D, ∑ b ∈ S, f a b) =
       (∑ a ∈ D, ∑ b ∈ Sv, f a b) + ∑ a ∈ D, ∑ b ∈ D, f a b := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [← Finset.sum_union hdisj, hunion]
-  have hSS_split : edgeSum G S = edgeSum G Sv + (∑ a ∈ Sv, ∑ b ∈ D, f a b) +
+  have hSS_split : L G S = L G Sv + (∑ a ∈ Sv, ∑ b ∈ D, f a b) +
       (∑ a ∈ D, ∑ b ∈ Sv, f a b) + ∑ a ∈ D, ∑ b ∈ D, f a b := by
-    have hS_eq : edgeSum G S = ∑ a ∈ S, ∑ b ∈ S, f a b := edgeSum_eq_sum G S
-    have hSv_eq : edgeSum G Sv = ∑ a ∈ Sv, ∑ b ∈ Sv, f a b := edgeSum_eq_sum G Sv
+    have hS_eq : L G S = ∑ a ∈ S, ∑ b ∈ S, f a b := Z G S
+    have hSv_eq : L G Sv = ∑ a ∈ Sv, ∑ b ∈ Sv, f a b := Z G Sv
     rw [hS_eq, hSv_eq, ← hunion, Finset.sum_union hdisj]
     have h1 : (∑ a ∈ Sv, ∑ b ∈ Sv ∪ D, f a b) =
         (∑ a ∈ Sv, ∑ b ∈ Sv, f a b) + ∑ a ∈ Sv, ∑ b ∈ D, f a b := by
@@ -338,24 +338,24 @@ private lemma edgeSum_sub_closedNbr {V : Type*} (G : SimpleGraph V)
       exact Finset.sum_congr rfl fun a _ => Finset.sum_union hdisj
     rw [h1, h2]
     omega
-  change edgeSum G Sv + 2 * ∑ u ∈ N, degIn G S u = edgeSum G S
+  change L G Sv + 2 * ∑ u ∈ N, K G S u = L G S
   omega
 
 private lemma sum_nbr_degIn_eq_sum_sq {V : Type*} (G : SimpleGraph V) (S : Finset V) :
-    (∑ v ∈ S, ∑ u ∈ S.filter (G.Adj v), degIn G S u) = ∑ u ∈ S, (degIn G S u) ^ 2 := by
+    (∑ v ∈ S, ∑ u ∈ S.filter (G.Adj v), K G S u) = ∑ u ∈ S, (K G S u) ^ 2 := by
   calc
-    (∑ v ∈ S, ∑ u ∈ S.filter (G.Adj v), degIn G S u)
-        = ∑ v ∈ S, ∑ u ∈ S, if G.Adj v u then degIn G S u else 0 := by
+    (∑ v ∈ S, ∑ u ∈ S.filter (G.Adj v), K G S u)
+        = ∑ v ∈ S, ∑ u ∈ S, if G.Adj v u then K G S u else 0 := by
           refine Finset.sum_congr rfl fun v _ => ?_
           rw [Finset.sum_filter]
-    _ = ∑ u ∈ S, ∑ v ∈ S, if G.Adj v u then degIn G S u else 0 := Finset.sum_comm
-    _ = ∑ u ∈ S, ∑ v ∈ S, if G.Adj u v then degIn G S u else 0 := by
+    _ = ∑ u ∈ S, ∑ v ∈ S, if G.Adj v u then K G S u else 0 := Finset.sum_comm
+    _ = ∑ u ∈ S, ∑ v ∈ S, if G.Adj u v then K G S u else 0 := by
           refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
           by_cases h : G.Adj v u
           · simp [h, h.symm]
           · have h' : ¬ G.Adj u v := fun huv => h huv.symm
             simp [h, h']
-    _ = ∑ u ∈ S, (degIn G S u) ^ 2 := by
+    _ = ∑ u ∈ S, (K G S u) ^ 2 := by
           refine Finset.sum_congr rfl fun u _ => ?_
           rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, sq]
           rfl
@@ -364,29 +364,29 @@ private lemma shearer_indep {V : Type*} (G : SimpleGraph V)
     (htf : ∀ a b c : V, ¬ (G.Adj a b ∧ G.Adj b c ∧ G.Adj a c)) :
     ∀ (m : ℕ) (S : Finset V), S.card = m → S.Nonempty →
       ∃ I ⊆ S, IsIndep G I ∧
-        (S.card : ℝ) * shearerF ((edgeSum G S : ℝ) / (S.card : ℝ)) ≤ (I.card : ℝ) := by
+        (S.card : ℝ) * E ((L G S : ℝ) / (S.card : ℝ)) ≤ (I.card : ℝ) := by
   intro m
   induction m using Nat.strong_induction_on with
   | h m ih =>
     intro S hcard hne
     have hn_pos : (0 : ℝ) < (S.card : ℝ) := Nat.cast_pos.mpr hne.card_pos
     set n : ℝ := (S.card : ℝ)
-    set d : ℝ := (edgeSum G S : ℝ) / n
-    by_cases hd0 : edgeSum G S = 0
+    set d : ℝ := (L G S : ℝ) / n
+    by_cases hd0 : L G S = 0
     · have hS_indep : IsIndep G S := by
         intro u hu w hw hadj
-        have hzero : degIn G S u = 0 :=
+        have hzero : K G S u = 0 :=
           (Finset.sum_eq_zero_iff.mp hd0) u hu
-        have hpos : 0 < degIn G S u :=
+        have hpos : 0 < K G S u :=
           Finset.card_pos.mpr ⟨w, Finset.mem_filter.mpr ⟨hw, hadj⟩⟩
         omega
       refine ⟨S, Finset.Subset.refl S, hS_indep, ?_⟩
       have hd_zero : d = 0 := by
         dsimp only [d]
         rw [hd0, Nat.cast_zero, zero_div]
-      rw [hd_zero, shearerF_zero, mul_one]
+      rw [hd_zero, T, mul_one]
     · have hd_pos : 0 < d := div_pos (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hd0)) hn_pos
-      have hedg_eq : (edgeSum G S : ℝ) = n * d := by
+      have hedg_eq : (L G S : ℝ) = n * d := by
         dsimp only [d]
         field_simp [hn_pos.ne']
       let indepSets : Finset (Finset V) := S.powerset.filter (IsIndep G)
@@ -403,9 +403,9 @@ private lemma shearer_indep {V : Type*} (G : SimpleGraph V)
         Finset.le_max' _ _ (Finset.mem_image.mpr ⟨I,
           Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hIsub, hIind⟩, rfl⟩)
       have hvertex : ∀ v ∈ S,
-          1 + (n - 1 - (degIn G S v : ℝ)) * shearerF d +
-            shearerP d * ((1 + (degIn G S v : ℝ)) * d -
-              2 * ∑ u ∈ S.filter (G.Adj v), (degIn G S u : ℝ)) ≤ (α : ℝ) := by
+          1 + (n - 1 - (K G S v : ℝ)) * E d +
+            J d * ((1 + (K G S v : ℝ)) * d -
+              2 * ∑ u ∈ S.filter (G.Adj v), (K G S u : ℝ)) ≤ (α : ℝ) := by
         intro v hv
         let N : Finset V := S.filter (G.Adj v)
         let D : Finset V := insert v N
@@ -419,29 +419,29 @@ private lemma shearer_indep {V : Type*} (G : SimpleGraph V)
           rcases hx with rfl | ⟨hxS, _⟩
           · exact hv
           · exact hxS
-        have hD_card : D.card = 1 + degIn G S v := by
+        have hD_card : D.card = 1 + K G S v := by
           rw [Finset.card_insert_of_notMem hv_not_N]
-          dsimp only [N, degIn]
+          dsimp only [N, K]
           omega
-        have hSv_card_nat : Sv.card + (1 + degIn G S v) = S.card := by
+        have hSv_card_nat : Sv.card + (1 + K G S v) = S.card := by
           have := Finset.card_sdiff_add_card_eq_card hD_sub
           rw [hD_card] at this
           exact this
-        have hSv_card_real : (Sv.card : ℝ) = n - 1 - (degIn G S v : ℝ) := by
-          have : (Sv.card : ℝ) + (1 + (degIn G S v : ℝ)) = (S.card : ℝ) := by
+        have hSv_card_real : (Sv.card : ℝ) = n - 1 - (K G S v : ℝ) := by
+          have : (Sv.card : ℝ) + (1 + (K G S v : ℝ)) = (S.card : ℝ) := by
             exact_mod_cast hSv_card_nat
           linarith
         have hSv_edg_nat := edgeSum_sub_closedNbr G htf S hv
-        have hSv_edg_real : (edgeSum G Sv : ℝ) =
-            n * d - 2 * ∑ u ∈ N, (degIn G S u : ℝ) := by
-          have hcast : (edgeSum G Sv : ℝ) + 2 * ∑ u ∈ N, (degIn G S u : ℝ) =
-              (edgeSum G S : ℝ) := by
+        have hSv_edg_real : (L G Sv : ℝ) =
+            n * d - 2 * ∑ u ∈ N, (K G S u : ℝ) := by
+          have hcast : (L G Sv : ℝ) + 2 * ∑ u ∈ N, (K G S u : ℝ) =
+              (L G S : ℝ) := by
             have := congrArg (Nat.cast (R := ℝ)) hSv_edg_nat
             push_cast at this
             exact this
           linarith [hedg_eq]
-        have hdiff_eq : (edgeSum G Sv : ℝ) - (Sv.card : ℝ) * d =
-            (1 + (degIn G S v : ℝ)) * d - 2 * ∑ u ∈ N, (degIn G S u : ℝ) := by
+        have hdiff_eq : (L G Sv : ℝ) - (Sv.card : ℝ) * d =
+            (1 + (K G S v : ℝ)) * d - 2 * ∑ u ∈ N, (K G S u : ℝ) := by
           rw [hSv_edg_real, hSv_card_real]
           ring
         by_cases hSv_ne : Sv.Nonempty
@@ -471,23 +471,23 @@ private lemma shearer_indep {V : Type*} (G : SimpleGraph V)
             have : (Iv.card : ℝ) + 1 ≤ (α : ℝ) := by exact_mod_cast hle_nat
             linarith
           have hSv_pos : (0 : ℝ) < (Sv.card : ℝ) := Nat.cast_pos.mpr hSv_ne.card_pos
-          have hdv_nonneg : 0 ≤ (edgeSum G Sv : ℝ) / (Sv.card : ℝ) :=
+          have hdv_nonneg : 0 ≤ (L G Sv : ℝ) / (Sv.card : ℝ) :=
             div_nonneg (Nat.cast_nonneg _) hSv_pos.le
           have hsupp := shearerF_supporting hd_pos hdv_nonneg
           have hmul := mul_le_mul_of_nonneg_left hsupp hSv_pos.le
-          have hdiv : (Sv.card : ℝ) * ((edgeSum G Sv : ℝ) / (Sv.card : ℝ)) = (edgeSum G Sv : ℝ) :=
+          have hdiv : (Sv.card : ℝ) * ((L G Sv : ℝ) / (Sv.card : ℝ)) = (L G Sv : ℝ) :=
             mul_div_cancel₀ _ hSv_pos.ne'
-          have hlin : (Sv.card : ℝ) * (shearerF d + shearerP d * ((edgeSum G Sv : ℝ) / (Sv.card : ℝ) - d)) =
-              (Sv.card : ℝ) * shearerF d + shearerP d * ((edgeSum G Sv : ℝ) - (Sv.card : ℝ) * d) := by
-            linear_combination shearerP d * hdiv
-          have hle1 : (Sv.card : ℝ) * shearerF d +
-              shearerP d * ((edgeSum G Sv : ℝ) - (Sv.card : ℝ) * d) ≤ (Iv.card : ℝ) := by
+          have hlin : (Sv.card : ℝ) * (E d + J d * ((L G Sv : ℝ) / (Sv.card : ℝ) - d)) =
+              (Sv.card : ℝ) * E d + J d * ((L G Sv : ℝ) - (Sv.card : ℝ) * d) := by
+            linear_combination J d * hdiv
+          have hle1 : (Sv.card : ℝ) * E d +
+              J d * ((L G Sv : ℝ) - (Sv.card : ℝ) * d) ≤ (Iv.card : ℝ) := by
             linarith [hmul, hlin, hIv_bound]
           rw [hdiff_eq, hSv_card_real] at hle1
           linarith
         · rw [Finset.not_nonempty_iff_eq_empty] at hSv_ne
           have hSv_card0 : (Sv.card : ℝ) = 0 := by simp [hSv_ne]
-          have hSv_edg0 : (edgeSum G Sv : ℝ) = 0 := by simp [hSv_ne, edgeSum]
+          have hSv_edg0 : (L G Sv : ℝ) = 0 := by simp [hSv_ne, L]
           have h1_le_α : (1 : ℝ) ≤ (α : ℝ) := by
             have hsing_sub : ({v} : Finset V) ⊆ S := Finset.singleton_subset_iff.mpr hv
             have hsing_indep : IsIndep G ({v} : Finset V) := by
@@ -503,49 +503,49 @@ private lemma shearer_indep {V : Type*} (G : SimpleGraph V)
       have hsum_ineq := Finset.sum_le_sum hvertex
       have hsum_rhs : (∑ _v ∈ S, (α : ℝ)) = n * (α : ℝ) := by
         rw [Finset.sum_const, nsmul_eq_mul]
-      have hsum_deg : (∑ v ∈ S, (degIn G S v : ℝ)) = n * d := by
-        have : (∑ v ∈ S, (degIn G S v : ℝ)) = (edgeSum G S : ℝ) := by
-          dsimp only [edgeSum]
+      have hsum_deg : (∑ v ∈ S, (K G S v : ℝ)) = n * d := by
+        have : (∑ v ∈ S, (K G S v : ℝ)) = (L G S : ℝ) := by
+          dsimp only [L]
           push_cast
           rfl
         rw [this, hedg_eq]
       have hsum_sq_nat := sum_nbr_degIn_eq_sum_sq G S
-      have hsum_nbr : (∑ v ∈ S, ∑ u ∈ S.filter (G.Adj v), (degIn G S u : ℝ)) =
-          ∑ u ∈ S, (degIn G S u : ℝ) ^ 2 := by
+      have hsum_nbr : (∑ v ∈ S, ∑ u ∈ S.filter (G.Adj v), (K G S u : ℝ)) =
+          ∑ u ∈ S, (K G S u : ℝ) ^ 2 := by
         have := congrArg (Nat.cast (R := ℝ)) hsum_sq_nat
         push_cast at this
         exact this
-      have hcs : (n * d) ^ 2 ≤ n * ∑ u ∈ S, (degIn G S u : ℝ) ^ 2 := by
+      have hcs : (n * d) ^ 2 ≤ n * ∑ u ∈ S, (K G S u : ℝ) ^ 2 := by
         rw [← hsum_deg]
-        simpa [n] using sq_sum_le_card_mul_sum_sq (s := S) (f := fun u => (degIn G S u : ℝ))
-      have hsq_ge : n * d ^ 2 ≤ ∑ u ∈ S, (degIn G S u : ℝ) ^ 2 := by
+        simpa [n] using sq_sum_le_card_mul_sum_sq (s := S) (f := fun u => (K G S u : ℝ))
+      have hsq_ge : n * d ^ 2 ≤ ∑ u ∈ S, (K G S u : ℝ) ^ 2 := by
         nlinarith
-      have hsum_lhs : (∑ v ∈ S, (1 + (n - 1 - (degIn G S v : ℝ)) * shearerF d +
-          shearerP d * ((1 + (degIn G S v : ℝ)) * d -
-            2 * ∑ u ∈ S.filter (G.Adj v), (degIn G S u : ℝ)))) =
-          n + (n * (n - 1) - n * d) * shearerF d +
-            shearerP d * ((n + n * d) * d - 2 * ∑ u ∈ S, (degIn G S u : ℝ) ^ 2) := by
+      have hsum_lhs : (∑ v ∈ S, (1 + (n - 1 - (K G S v : ℝ)) * E d +
+          J d * ((1 + (K G S v : ℝ)) * d -
+            2 * ∑ u ∈ S.filter (G.Adj v), (K G S u : ℝ)))) =
+          n + (n * (n - 1) - n * d) * E d +
+            J d * ((n + n * d) * d - 2 * ∑ u ∈ S, (K G S u : ℝ) ^ 2) := by
         simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul,
           ← Finset.mul_sum, ← Finset.sum_mul, hsum_deg, hsum_nbr]
         ring
       rw [hsum_lhs, hsum_rhs] at hsum_ineq
-      have hP_nonpos := shearerP_nonpos d
-      have hP_cs : shearerP d * (-2 * (n * d ^ 2)) ≤
-          shearerP d * (-2 * ∑ u ∈ S, (degIn G S u : ℝ) ^ 2) := by
+      have hP_nonpos := W d
+      have hP_cs : J d * (-2 * (n * d ^ 2)) ≤
+          J d * (-2 * ∑ u ∈ S, (K G S u : ℝ) ^ 2) := by
         nlinarith
       have hode := shearer_ode hd_pos
-      have hfinal : n * (n * shearerF d) ≤ n * (α : ℝ) := by
-        have hstep1 : n + (n * (n - 1) - n * d) * shearerF d +
-            shearerP d * ((n + n * d) * d - 2 * (n * d ^ 2)) ≤ n * (α : ℝ) := by
+      have hfinal : n * (n * E d) ≤ n * (α : ℝ) := by
+        have hstep1 : n + (n * (n - 1) - n * d) * E d +
+            J d * ((n + n * d) * d - 2 * (n * d ^ 2)) ≤ n * (α : ℝ) := by
           linarith
-        have hident : n + (n * (n - 1) - n * d) * shearerF d +
-            shearerP d * ((n + n * d) * d - 2 * (n * d ^ 2)) =
-            n * (n * shearerF d) +
-              n * (1 - ((d + 1) * shearerF d - (d - d ^ 2) * shearerP d)) := by
+        have hident : n + (n * (n - 1) - n * d) * E d +
+            J d * ((n + n * d) * d - 2 * (n * d ^ 2)) =
+            n * (n * E d) +
+              n * (1 - ((d + 1) * E d - (d - d ^ 2) * J d)) := by
           ring
         rw [hident, hode] at hstep1
         linarith
-      have hα_bound : n * shearerF d ≤ (α : ℝ) := by nlinarith
+      have hα_bound : n * E d ≤ (α : ℝ) := by nlinarith
       refine ⟨Imax, hImax_sub, hImax_indep, ?_⟩
       rw [hImax_card]
       exact hα_bound
@@ -622,13 +622,13 @@ private lemma shearer_ramsey_upper :
       by_contra hge
       push Not at hge
       exact hnok.elim (exists_copy_Kk_compl_of_indep hI hge).some
-    have hdeg_le : ∀ v : Fin N, degIn C Finset.univ v ≤ k - 1 := by
+    have hdeg_le : ∀ v : Fin N, K C Finset.univ v ≤ k - 1 := by
       intro v
       have hN_indep : IsIndep C (Finset.univ.filter (C.Adj v)) := by
         intro a ha b hb hab
         exact htf v a b ⟨(Finset.mem_filter.mp ha).2, hab, (Finset.mem_filter.mp hb).2⟩
       have hlt := hα_lt _ hN_indep
-      dsimp only [degIn]
+      dsimp only [K]
       omega
     have hS_ne : (Finset.univ : Finset (Fin N)).Nonempty := by
       rw [Finset.univ_nonempty_iff]
@@ -639,19 +639,19 @@ private lemma shearer_ramsey_upper :
     have hI_real_lt : (I.card : ℝ) < (k : ℝ) := Nat.cast_lt.mpr hI_lt
     have hcard_univ : ((Finset.univ : Finset (Fin N)).card : ℝ) = (N : ℝ) := by simp
     have hN_real_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN_pos
-    have hd_nonneg : 0 ≤ (edgeSum C Finset.univ : ℝ) / (N : ℝ) :=
+    have hd_nonneg : 0 ≤ (L C Finset.univ : ℝ) / (N : ℝ) :=
       div_nonneg (Nat.cast_nonneg _) hN_real_pos.le
-    have hd_le_k : (edgeSum C Finset.univ : ℝ) / (N : ℝ) ≤ (k : ℝ) := by
+    have hd_le_k : (L C Finset.univ : ℝ) / (N : ℝ) ≤ (k : ℝ) := by
       rw [div_le_iff₀ hN_real_pos]
-      have hsum_le : edgeSum C Finset.univ ≤ k * N := by
+      have hsum_le : L C Finset.univ ≤ k * N := by
         calc
-          edgeSum C Finset.univ = ∑ v : Fin N, degIn C Finset.univ v := rfl
+          L C Finset.univ = ∑ v : Fin N, K C Finset.univ v := rfl
           _ ≤ ∑ _v : Fin N, k := Finset.sum_le_sum fun v _ => le_trans (hdeg_le v) (Nat.sub_le k 1)
           _ = k * N := by simp [mul_comm]
       exact_mod_cast hsum_le
-    have hf_ge : shearerF (k : ℝ) ≤ shearerF ((edgeSum C Finset.univ : ℝ) / (N : ℝ)) :=
+    have hf_ge : E (k : ℝ) ≤ E ((L C Finset.univ : ℝ) / (N : ℝ)) :=
       shearerF_antitone hd_nonneg hd_le_k
-    have hfk_lower : (Real.log (k : ℝ) - 1) / (k : ℝ) ≤ shearerF (k : ℝ) := by
+    have hfk_lower : (Real.log (k : ℝ) - 1) / (k : ℝ) ≤ E (k : ℝ) := by
       rw [shearerF_formula hk_gt_one]
       have hk1_pos : (0 : ℝ) < (k : ℝ) - 1 := by linarith
       have hsq_pos : (0 : ℝ) < ((k : ℝ) - 1) ^ 2 := sq_pos_of_pos hk1_pos
@@ -684,7 +684,7 @@ private lemma shearer_ramsey_upper :
     linarith
   exact le_trans (Nat.cast_le.mpr hramsey_le) hN_le
 
-end Erdos165UpperProof
+end X
 
 theorem OMA.solution : type_of% @Erdos165.erdos_165.variants.upper :=
-  Erdos165UpperProof.shearer_ramsey_upper
+  X.shearer_ramsey_upper

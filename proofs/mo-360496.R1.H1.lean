@@ -1,6 +1,8 @@
 import OMAReductions.R_mo_360496_R1
 import Mathlib
 
+open OMA.S_mo_360496
+
 -- Step mo-360496.R1.H1. Credit: MathOverflow question 360496 (Zhi-Wei Sun); proof by claude-code (agent S1b).
 
 /-!
@@ -52,19 +54,20 @@ theorem OMA.solution : OMA.R_mo_360496_R1.H1 := by
   set K := Nat.count Nat.Prime (n + 1) with hK
   have hKle := OMA.S1b_mo_360496.count_le_pred hn
   have hKpos := OMA.S1b_mo_360496.count_pos hn
-  have hdK : n ∣ OMA.S_mo_360496.P K := OMA.S1b_mo_360496.n_dvd_PK hs
-  have hsub : OMA.S_mo_360496.P K ∣ OMA.S_mo_360496.P n := by
-    unfold OMA.S_mo_360496.P
+  have hdK : n ∣ P K := OMA.S1b_mo_360496.n_dvd_PK hs
+  have hsub : P K ∣ P n := by
+    unfold P
     exact Finset.prod_dvd_prod_of_subset _ _ _ (Finset.range_subset_range.2 (by omega))
-  have hdn : n ∣ OMA.S_mo_360496.P n := dvd_trans hdK hsub
-  have hzK : (n : ℤ) ∣ (OMA.S_mo_360496.P K : ℤ) := Int.natCast_dvd_natCast.2 hdK
-  have hzn : (n : ℤ) ∣ (OMA.S_mo_360496.P n : ℤ) := Int.natCast_dvd_natCast.2 hdn
+  have hdn : n ∣ P n := dvd_trans hdK hsub
+  have hzK : (n : ℤ) ∣ (P K : ℤ) := Int.natCast_dvd_natCast.2 hdK
+  have hzn : (n : ℤ) ∣ (P n : ℤ) := Int.natCast_dvd_natCast.2 hdn
   have hmem : K ∈ Finset.Icc 1 (n - 1) := Finset.mem_Icc.2 ⟨hKpos, hKle⟩
   refine ⟨K, hmem, K, hmem, ?_, ?_⟩
   · exact (Int.modEq_iff_dvd).2 (dvd_sub hzK hzn)
   · apply (Int.modEq_iff_dvd).2
-    have : -(OMA.S_mo_360496.P K : ℤ) - (OMA.S_mo_360496.P n : ℤ)
-        = -((OMA.S_mo_360496.P K : ℤ) + (OMA.S_mo_360496.P n : ℤ)) := by ring
+    have : -(P K : ℤ) - (P n : ℤ)
+        = -((P K : ℤ) + (P n : ℤ)) := by ring
     rw [this]
     exact (dvd_add hzK hzn).neg_right
+
 

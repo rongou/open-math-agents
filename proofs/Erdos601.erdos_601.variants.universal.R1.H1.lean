@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos601_erdos_601_variants_universal_R1
+
+theorem OMA.solution : OMA.R_Erdos601_erdos_601_variants_universal_R1.H1 :=
+  OMA.R_Erdos601_erdos_601_variants_universal_R1.H1_holds

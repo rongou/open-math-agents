@@ -1,9 +1,6 @@
 import OMAReductions.R_oeis_a127441_R1_H2_R1
-import Mathlib
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
-theorem OMA.solution : OMA.R_oeis_a127441_R1_H2_R1.H1 := by
-  intro n h1 h
-  refine ⟨([[127,127,127,127,127,127,127,127,127,127,131,131,131,131,137,137,137,137,137,137,139,139,149,149,149,149,149,149,149,149,149,149],[151,151,157,157,157,157,157,157,163,163,163,163,163,163,167,167,167,167,173,173,173,173,173,173,179,179,179,179,179,179,181,181],[191,191,191,191,191,191,191,191,191,191,193,193,197,197,197,197,199,199,211,211,211,211,211,211,211,211,211,211,211,211,223,223],[223,223,223,223,223,223,223,223,223,223,227,227,227,227,229,229,233,233,233,233,239,239,239,239,239,239,241,241,251,251,251,251],[251,251,251,251,251,251,257,257,257,257,257,257,263,263,263,263,263,263,269,269,269,269]].getD ((n - 117) / 32) []).getD ((n - 117) % 32) 0, ?_⟩
-  interval_cases n <;> norm_num [List.getD]
+-- Shorter proof: the reduction module proves H1 itself (H1_holds, via exists_of_range),
+-- so cite it instead of restating the explicit witness table.
+theorem OMA.solution : OMA.R_oeis_a127441_R1_H2_R1.H1 :=
+  OMA.R_oeis_a127441_R1_H2_R1.H1_holds

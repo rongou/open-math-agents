@@ -2,6 +2,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1
+-- Credit: @joaonevess
 -- a = 404 mod 808, exponent of 3 is 7. 17 divides 2^404+1 and also a successor of another prime factor, contradicting S4.
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (kernel_balance_one facts prime_dvd_prime_pow zmod_ne_one)
@@ -9,24 +10,16 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
-theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
-    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
-  refine lucas_primality p a h1 fun q hq hd => ?_
-  obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
-  rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
-  exact h2 x hx
+theorem L (p a : ℕ) (l : List ℕ) (h : p - 1 = l.prod ∧ (∀ x ∈ l, x.Prime) ∧ (a : ZMod p) ^ (p - 1) = 1 ∧ ∀ x ∈ l, (a : ZMod p) ^ ((p - 1) / x) ≠ 1 := by simp; norm_num; reduce_mod_char; decide) : p.Prime :=
+  lucas_primality p a h.2.2.1 fun q hq hd => by
+    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).1 (h.1 ▸ hd)
+    exact (Nat.prime_dvd_prime_iff_eq hq (h.2.1 x hx)).1 hqx ▸ h.2.2.2 x hx
 
-private theorem prime_813402229 : Nat.Prime 813402229 :=
-  lcert 6 [2, 2, 3, 37, 1831987] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
-
-private theorem prime_2523228945996153559 : Nat.Prime 2523228945996153559 :=
-  lcert 3 [2, 3, 43, 383, 31393, 813402229] (by norm_num) (by reduce_mod_char) (by simp [prime_813402229] <;> norm_num) (by simp; reduce_mod_char; decide)
-
-private theorem prime_4126631533969610752526181761 : Nat.Prime 4126631533969610752526181761 :=
-  lcert 3 [2, 2, 2, 2, 2, 2, 2, 5, 101, 25301, 2523228945996153559] (by norm_num) (by reduce_mod_char) (by simp [prime_2523228945996153559] <;> norm_num) (by simp; reduce_mod_char; decide)
-
-private theorem prime_2498798957 : Nat.Prime 2498798957 :=
-  lcert 2 [2, 2, 41, 167, 91237] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
+@[simp] theorem prime_2498798957 : Nat.Prime 2498798957 := L _ 2 [2, 2, 41, 167, 91237]
+@[simp] theorem c4 : Nat.Prime 1831987 := L _ 3 [2, 3, 3, 13, 7829]
+@[simp] theorem c3 : Nat.Prime 813402229 := L _ 6 [2, 2, 3, 37, 1831987]
+@[simp] theorem c2 : Nat.Prime 2523228945996153559 := L _ 3 [2, 3, 43, 383, 31393, 813402229]
+@[simp] theorem prime_4126631533969610752526181761 : Nat.Prime 4126631533969610752526181761 := L _ 3 [2, 2, 2, 2, 2, 2, 2, 5, 101, 25301, 2523228945996153559]
 
 private theorem k_step {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)

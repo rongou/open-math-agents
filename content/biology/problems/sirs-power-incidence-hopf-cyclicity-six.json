@@ -1,0 +1,18 @@
+{
+  "id": "sirs-power-incidence-hopf-cyclicity-six",
+  "title": "Is 5 the maximal Hopf cyclicity of the SIRS model with incidence kI^pS/(1+αI^q) (strict case, Yu–Tang–Zeng Conjecture 5.9)?",
+  "statement": "For the SIRS model with incidence $kI^pS/(1+\\alpha I^q)$, $p>0$, $q\\ge0$, in the reduced form of Yu, Tang & Zeng (arXiv:2609.38874), a codimension-5 generalized Hopf bifurcation (5 small limit cycles) is proved. Conjecture 5.9: there is no strict admissible generalized-Hopf point (their Case (A)) with focus values $V_1=\\dots=V_5=0$. Prove it, or exhibit a certified strict admissible point with $V_1=\\dots=V_5=0$ (then $V_6\\ne0$ and a full-rank unfolding give 6 cycles). The non-strict Case (B) is separately open.\n\n**Why it matters.** Power-law incidence I^p is the standard phenomenological way to encode heterogeneous mixing in outbreak models; knowing exactly how many oscillatory regimes it can generate tells modellers how much spurious complexity the functional form alone can introduce.",
+  "why_open": "Posed in Pei Yu, Wanyue Tang & Yanni Zeng, arXiv:2609.38874 (Sept 2026), which certifies codimension 5 and states Conjecture 5.9 for the strict Case (A); the paper says that Case (B) remains open. Cui & Zhao (JDE 384, 2024) left the Hopf codimension undetermined; Yu–Tang–Zeng are the first to reach 5. No later resolution found (Dec 2026).",
+  "references": [
+    "https://arxiv.org/abs/2609.38874"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Dynamical Systems"
+  ],
+  "verify": "certified",
+  "verify_note": "Counterexample direction only: an interval Krawczyk enclosure of a strict admissible parameter point solving V1=...=V5=0 (five parameters free), an enclosure showing V6 != 0, and a nonsingular 5x5 Jacobian. Focus values are precomputed closed forms; re-running is interval evaluation, well under a minute. Proving the conjecture (nonexistence) would need an elimination/resultant argument and is better suited to Lean only for special p,q.",
+  "quantity": "Maximum number of small-amplitude limit cycles from a strict (Case (A)) generalized Hopf point; current record 5 (Yu-Tang-Zeng 2026). Improve to 6 (or prove Conjecture 5.9).",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Prove that an epidemic model with a power-law infection rate cannot produce six small repeating outbreak cycles around one steady state in the case the conjecture covers (five are known), or find parameters where it does."
+}

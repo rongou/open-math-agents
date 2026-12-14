@@ -1,5 +1,4 @@
 import OMAStatements.S_arxiv_2502_00624
-import Mathlib
 
 open Matrix
 
@@ -11,7 +10,7 @@ theorem pow_entry {K : Type} [Field K] {m : ℕ} (L : Matrix (Fin m) (Fin m) K)
   | zero =>
     intro i j h
     rw [pow_zero]
-    exact Matrix.one_apply_ne (fun e => by rw [e] at h; simp at h)
+    exact Matrix.one_apply_ne (by rintro rfl; omega)
   | succ k ih =>
     intro i j h
     rw [pow_succ, Matrix.mul_apply]
@@ -19,16 +18,12 @@ theorem pow_entry {K : Type} [Field K] {m : ℕ} (L : Matrix (Fin m) (Fin m) K)
     intro l _
     by_cases hl : l ≤ j
     · rw [hL l j hl, mul_zero]
-    · push_neg at hl
-      have : i.val < l.val + k := by
-        have := Fin.lt_def.1 hl
-        omega
-      rw [ih i l this, zero_mul]
+    · rw [ih i l (by omega), zero_mul]
 
 theorem nilp {K : Type} [Field K] {m : ℕ} (L : Matrix (Fin m) (Fin m) K)
     (hL : ∀ i j, i ≤ j → L i j = 0) : L ^ m = 0 := by
   ext i j
-  exact pow_entry L hL m i j (by have := i.isLt; omega)
+  exact pow_entry L hL m i j (by omega)
 
 theorem inv_one_add {K : Type} [Field K] {m : ℕ} (L : Matrix (Fin m) (Fin m) K)
     (hL : ∀ i j, i ≤ j → L i j = 0) :
@@ -42,22 +37,13 @@ theorem inv_one_add {K : Type} [Field K] {m : ℕ} (L : Matrix (Fin m) (Fin m) K
   simp
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2502_00624.main := by
-  intro K _ m L d hL hd
-  intro D
-  have hDinv : D⁻¹ = diagonal (fun i => (d i)⁻¹) := by
-    apply Matrix.inv_eq_right_inv
-    simp only [D, diagonal_mul_diagonal]
-    rw [← diagonal_one]
-    congr 1
+  intro K _ m L d hL hd D
+  have h1 : D * diagonal (fun i => (d i)⁻¹) = 1 := by
+    simp only [D, diagonal_mul_diagonal, diagonal_eq_one]
     funext i
     exact mul_inv_cancel₀ (hd i)
-  have hDD : D * D⁻¹ = 1 := by
-    rw [hDinv]
-    simp only [D, diagonal_mul_diagonal]
-    rw [← diagonal_one]
-    congr 1
-    funext i
-    exact mul_inv_cancel₀ (hd i)
+  have hDinv : D⁻¹ = diagonal (fun i => (d i)⁻¹) := Matrix.inv_eq_right_inv h1
+  have hDD : D * D⁻¹ = 1 := by rw [hDinv, h1]
   have hL' : ∀ i j, i ≤ j → (D⁻¹ * L) i j = 0 := by
     intro i j h
     rw [hDinv, diagonal_mul, hL i j h, mul_zero]

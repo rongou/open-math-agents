@@ -1,235 +1,90 @@
 import OMAReductions.R_oeis_a237168_R1
+import Mathlib
 
-/-!
-Finite witness certificate for A237168.
-Every arithmetic assertion is checked inside Lean.
-Finiteness is established by an explicit finite product bound,
-without simplifying the product membership expression.
--/
+namespace A168W
+def pb (q : ℕ) : Bool := 2 ≤ q && (List.range' 2 77).all (fun d => d < q → q % d != 0)
 
-open OMA.S_oeis_a237168
+lemma pb_sound (q : ℕ) (hq : q < 6084) (h : pb q = true) : q.Prime := by
+  simp only [pb, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'] at h
+  obtain ⟨h2, h⟩ := h
+  rw [Nat.prime_def_minFac]
+  refine ⟨h2, ?_⟩
+  by_contra hne
+  have hm := Nat.minFac_sq_le_self (by omega : 0 < q) (by
+    intro hp; exact hne (hp.minFac_eq))
+  have hm2 : 2 ≤ q.minFac := (Nat.minFac_prime (by omega)).two_le
+  have hlt : q.minFac < q := lt_of_le_of_ne (Nat.minFac_le (by omega)) hne
+  have h78 : q.minFac < 78 := by nlinarith
+  have := h q.minFac ⟨q.minFac - 2, by omega, by omega⟩
+  revert this
+  simp [Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd q), hlt]
 
-private def candidates237168 : List (ℕ × ℕ) :=
-  [(7, 4), (11, 4), (13, 6), (17, 6),
-   (37, 18), (41, 12), (53, 18), (61, 30),
-   (97, 42), (151, 72), (181, 72), (197, 60),
-   (227, 72), (233, 72), (251, 72), (269, 72),
-   (277, 138), (397, 198), (433, 180),
-   (457, 228), (487, 240), (541, 270),
-   (557, 180), (593, 180), (743, 240)]
+def L : List ℕ := [11, 13, 7, 17, 61, 233, 41, 619, 197, 97, 53, 151, 839, 433, 457, 227, 181, 929, 37, 593, 541, 251, 269]
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 4096 in
-private theorem candidates_valid237168
-    (x : ℕ × ℕ) (hx : x ∈ candidates237168) :
-    Nat.Prime x.1 ∧
-      Nat.totient (x.1 + 1) = x.2 ∧
-      Nat.Prime (x.2 - 1) ∧
-      Nat.Prime (x.2 + 1) := by
-  simp only [candidates237168, List.mem_cons,
-    List.not_mem_nil, or_false] at hx
-  rcases hx with
-    rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl
-  all_goals
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · norm_num
-    · decide
-    · norm_num
-    · norm_num
+lemma tot_eq (n : ℕ) : n.totient = ((List.range n).filter (fun i => Nat.gcd n i == 1)).length := by
+  rw [Nat.totient]
+  rfl
 
-private def trialDivisors237168 : List ℕ :=
-  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29,
-   31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73]
+def tt (n : ℕ) : ℕ := ((List.range n).filter (fun i => Nat.gcd n i == 1)).length
 
-set_option maxHeartbeats 4000000 in
-private theorem small_prime_mem237168
-    (d : ℕ) (hd : d.Prime) (hb : d < 78) :
-    d ∈ trialDivisors237168 := by
-  have hd2 : 2 ≤ d := hd.two_le
-  interval_cases d <;>
-    norm_num [trialDivisors237168] at *
+def good (p : ℕ) : Bool := pb p && pb (tt (p+1) - 1) && pb (tt (p+1) + 1)
 
-private def primeTest237168 (m : ℕ) : Bool :=
-  if 2 ≤ m then
-    trialDivisors237168.all
-      (fun d => decide (m = d ∨ m % d ≠ 0))
-  else false
+lemma good_all : L.all good = true := by decide +kernel
 
-private theorem primeTest_sound237168
-    (m : ℕ) (hm : m < 6000)
-    (h : primeTest237168 m = true) :
-    m.Prime := by
-  have hm2 : 2 ≤ m := by
-    by_contra hn
-    simp [primeTest237168, hn] at h
-  have hall :
-      trialDivisors237168.all
-        (fun d => decide (m = d ∨ m % d ≠ 0)) =
-          true := by
-    simpa only [primeTest237168, if_pos hm2] using h
-  by_contra hnp
-  have hdprime : m.minFac.Prime :=
-    Nat.minFac_prime (by omega)
-  have hdsq : m.minFac ^ 2 ≤ m :=
-    Nat.minFac_sq_le_self (by omega : 0 < m) hnp
-  have hdsqrt : m.minFac ≤ m.sqrt :=
-    Nat.le_sqrt'.mpr hdsq
-  have hsqrt : m.sqrt < 78 :=
-    Nat.sqrt_lt.mpr (by omega)
-  have hdsmall : m.minFac < 78 :=
-    lt_of_le_of_lt hdsqrt hsqrt
-  have hdmem : m.minFac ∈ trialDivisors237168 :=
-    small_prime_mem237168 m.minFac hdprime hdsmall
-  have hdlt : m.minFac < m :=
-    (Nat.not_prime_iff_minFac_lt hm2).mp hnp
-  have hdvd : m.minFac ∣ m :=
-    Nat.minFac_dvd m
-  have hmod : m % m.minFac = 0 :=
-    Nat.mod_eq_zero_of_dvd hdvd
-  have htest :
-      decide (m = m.minFac ∨ m % m.minFac ≠ 0) =
-        true :=
-    (List.all_eq_true.mp hall) _ hdmem
-  have hor : m = m.minFac ∨ m % m.minFac ≠ 0 :=
-    of_decide_eq_true htest
-  rcases hor with he | he
-  · omega
-  · exact he hmod
+def check (n : ℕ) : Bool := L.any (fun p => 2*p+1 < 2*n && pb (2*n-1-2*p))
 
-private def hit237168 (n : ℕ) : Bool :=
-  candidates237168.any
-    (fun x =>
-      if x.1 < n then
-        primeTest237168 (2 * n - 1 - 2 * x.1)
-      else false)
+def chk (a b : ℕ) : Bool := (List.range' a b).all check
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 4096 in
-private theorem blocks237168
-    (b : ℕ) (hb : b < 120) :
-    ∀ i : Fin 25,
-      3000 < 13 + 25 * b + i.val ∨
-      hit237168 (13 + 25 * b + i.val) = true := by
-  interval_cases b <;> decide
+lemma c1 : chk 13 500 = true := by decide +kernel
+lemma c2 : chk 513 500 = true := by decide +kernel
+lemma c3 : chk 1013 500 = true := by decide +kernel
+lemma c4 : chk 1513 500 = true := by decide +kernel
+lemma c5 : chk 2013 500 = true := by decide +kernel
+lemma c6 : chk 2513 488 = true := by decide +kernel
 
-private theorem coverage237168
-    (n : ℕ) (hn : 12 < n) (hN : n ≤ 3000) :
-    hit237168 n = true := by
-  have hb : (n - 13) / 25 < 120 := by omega
-  have hi : (n - 13) % 25 < 25 :=
-    Nat.mod_lt _ (by decide)
-  have h :=
-    blocks237168 ((n - 13) / 25) hb
-      ⟨(n - 13) % 25, hi⟩
-  change
-    3000 < 13 + 25 * ((n - 13) / 25) +
-      (n - 13) % 25 ∨
-    hit237168
-      (13 + 25 * ((n - 13) / 25) +
-        (n - 13) % 25) = true at h
-  have he :
-      13 + 25 * ((n - 13) / 25) +
-        (n - 13) % 25 = n := by omega
-  rw [he] at h
-  exact h.resolve_left (by omega)
+lemma check_all (n : ℕ) (h1 : 13 ≤ n) (h2 : n ≤ 3000) : check n = true := by
+  have hc : ∀ a b, chk a b = true → a ≤ n → n < a + b → check n = true := by
+    intro a b h ha hb
+    simp only [chk, List.all_eq_true, List.mem_range'] at h
+    exact h n ⟨n - a, by omega, by omega⟩
+  by_cases k1 : n < 513; · exact hc _ _ c1 h1 (by omega)
+  by_cases k2 : n < 1013; · exact hc _ _ c2 (by omega) (by omega)
+  by_cases k3 : n < 1513; · exact hc _ _ c3 (by omega) (by omega)
+  by_cases k4 : n < 2013; · exact hc _ _ c4 (by omega) (by omega)
+  by_cases k5 : n < 2513; · exact hc _ _ c5 (by omega) (by omega)
+  exact hc _ _ c6 (by omega) (by omega)
 
-private theorem witness237168
-    (n : ℕ) (hn : 12 < n) (hN : n ≤ 3000) :
-    ∃ p q : ℕ,
-      p < n ∧
-      Nat.Prime p ∧
-      Nat.Prime q ∧
-      Nat.Prime (Nat.totient (p + 1) - 1) ∧
-      Nat.Prime (Nat.totient (p + 1) + 1) ∧
-      2 * n - 1 = 2 * p + q := by
-  have h := coverage237168 n hn hN
-  unfold hit237168 at h
-  obtain ⟨x, hx, ht⟩ := List.any_eq_true.mp h
-  have hpn : x.1 < n := by
-    by_contra hh
-    simp [hh] at ht
-  rw [if_pos hpn] at ht
-  obtain ⟨hp, hphi, hm, hplus⟩ :=
-    candidates_valid237168 x hx
-  rw [← hphi] at hm hplus
-  have hq :
-      Nat.Prime (2 * n - 1 - 2 * x.1) :=
-    primeTest_sound237168 _ (by omega) ht
-  refine
-    ⟨x.1, 2 * n - 1 - 2 * x.1,
-      hpn, hp, hq, hm, hplus, ?_⟩
-  omega
+lemma L_lt : ∀ p ∈ L, p < 1000 := by decide
+end A168W
 
-private theorem solution_set_finite237168
-    (n : ℕ) :
-    ({t : ℕ × ℕ | P n t.1 t.2} :
-      Set (ℕ × ℕ)).Finite := by
-  classical
-  let F : Finset (ℕ × ℕ) :=
-    (Finset.range (2 * n + 1)).product
-      (Finset.range (2 * n + 1))
-  refine F.finite_toSet.subset ?_
-  intro t ht
-  rcases t with ⟨u, v⟩
-  change P n u v at ht
-  unfold P at ht
-  have hu : u < 2 * n + 1 := by omega
-  have hv : v < 2 * n + 1 := by omega
-  have hu_mem : u ∈ Finset.range (2 * n + 1) :=
-    Finset.mem_range.mpr hu
-  have hv_mem : v ∈ Finset.range (2 * n + 1) :=
-    Finset.mem_range.mpr hv
-  change (u, v) ∈
-    (Finset.range (2 * n + 1)).product
-      (Finset.range (2 * n + 1))
-  exact Finset.mem_product.mpr ⟨hu_mem, hv_mem⟩
-
-set_option maxHeartbeats 4000000 in
-private theorem witness_positive237168
-    (n p q : ℕ)
-    (hpn : p < n)
-    (hp : Nat.Prime p)
-    (hq : Nat.Prime q)
-    (hm : Nat.Prime (Nat.totient (p + 1) - 1))
-    (hplus : Nat.Prime (Nat.totient (p + 1) + 1))
-    (he : 2 * n - 1 = 2 * p + q) :
-    0 < a n := by
-  classical
-  have hp2 : 2 ≤ p := hp.two_le
-  have hq2 : 2 ≤ q := hq.two_le
-  have hp0 : 0 < p := hp.pos
-  have hq0 : 0 < q := hq.pos
-  have hqq : q = 2 * n - 1 - 2 * p := by omega
-  have hqq1 : q = 2 * n - 2 * p - 1 := by omega
-  have hqq2 : q = 2 * (n - p) - 1 := by omega
-  have hqq3 : q = 2 * n - (2 * p + 1) := by omega
-  have hq' : Nat.Prime (2 * n - 1 - 2 * p) :=
-    hqq ▸ hq
-  have hq'1 : Nat.Prime (2 * n - 2 * p - 1) :=
-    hqq1 ▸ hq
-  have hq'2 : Nat.Prime (2 * (n - p) - 1) :=
-    hqq2 ▸ hq
-  have hq'3 : Nat.Prime (2 * n - (2 * p + 1)) :=
-    hqq3 ▸ hq
-  have hfinite := solution_set_finite237168 n
-  have hnonempty :
-      ({t : ℕ × ℕ | P n t.1 t.2} :
-        Set (ℕ × ℕ)).Nonempty := by
-    refine ⟨(p, q), ?_⟩
-    change P n p q
-    unfold P
-    repeat' apply And.intro
-    all_goals first | assumption | omega
-  unfold a
-  exact (Set.ncard_pos hfinite).mpr hnonempty
+open A168W OMA.S_oeis_a237168
 
 theorem OMA.solution : OMA.R_oeis_a237168_R1.H1 := by
-  intro n hn hN
-  obtain ⟨p, q, hpn, hp, hq, hm, hplus, he⟩ :=
-    witness237168 n hn hN
-  exact witness_positive237168
-    n p q hpn hp hq hm hplus he
+  unfold OMA.R_oeis_a237168_R1.H1
+  intro n h1 h2
+  have hfin : {t : ℕ × ℕ | P n t.1 t.2}.Finite := by
+    apply ((Set.finite_Iio (2*n)).prod (Set.finite_Iio (2*n))).subset
+    rintro ⟨p, q⟩ ⟨h, -⟩
+    simp only [Set.mem_prod, Set.mem_Iio]
+    omega
+  unfold a
+  rw [Set.ncard_pos hfin]
+  have hc := check_all n (by omega) h2
+  simp only [check, List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨p, hpL, hlt, hq⟩ := hc
+  have hg : good p = true := by
+    have := good_all
+    simp only [List.all_eq_true] at this
+    exact this p hpL
+  have hp1 := L_lt p hpL
+  simp only [good, Bool.and_eq_true] at hg
+  obtain ⟨⟨g1, g2⟩, g3⟩ := hg
+  have ht : tt (p+1) ≤ p + 1 := by
+    rw [tt, ← tot_eq]; exact Nat.totient_le _
+  refine ⟨(p, 2*n-1-2*p), ?_, pb_sound p (by omega) g1, pb_sound _ (by omega) hq, ?_, ?_⟩
+  · show 2 * p + (2*n-1-2*p) + 1 = 2 * n
+    omega
+  · show (Nat.totient (p+1) - 1).Prime
+    rw [tot_eq]; exact pb_sound _ (by rw [tt] at ht; omega) g2
+  · show (Nat.totient (p+1) + 1).Prime
+    rw [tot_eq]; exact pb_sound _ (by rw [tt] at ht; omega) g3

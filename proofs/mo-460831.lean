@@ -10,9 +10,8 @@ theorem proj_lip (n : ℕ) : LipschitzWith 1 (proj n) := by
   refine LipschitzWith.of_dist_le_mul fun x y => ?_
   rw [NNReal.coe_one, one_mul, EuclideanSpace.dist_eq, EuclideanSpace.dist_eq]
   apply Real.sqrt_le_sqrt
-  rw [Fin.sum_univ_castSucc (f := fun i => dist (x i) (y i) ^ 2)]
-  have : ∀ i : Fin n, dist (proj n x i) (proj n y i) = dist (x i.castSucc) (y i.castSucc) := fun i => rfl
-  simp only [this]
+  rw [Fin.sum_univ_castSucc]
+  simp only [proj]
   have := sq_nonneg (dist (x (Fin.last n)) (y (Fin.last n)))
   linarith
 
@@ -30,3 +29,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_460831.main := by
     linarith
   have := (proj_lip n).hausdorffMeasure_image_le hd S
   simpa [h0] using this
+

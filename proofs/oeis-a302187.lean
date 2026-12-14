@@ -502,6 +502,11 @@ lemma R1 (n t : ℕ) : FO n t * (2 * ((n) + 1) * (2 * ((n) - t) + 3)) =
       (2 * ((2 * (t + M + 1)).choose (2 * t) : ℤ) * ((2 * t).choose t : ℤ) * ((M) + 1) *
         ((2 * M + 1).choose (M + 1) : ℤ)) * eG
 
+/-- An odd linear denominator cannot vanish at integer indices. -/
+private lemma odd_factor (n k c : ℕ) :
+    2 * ((n : ℚ) - k) + (2 * c + 1) ≠ 0 := by
+  exact_mod_cast (show 2 * ((n : ℤ) - k) + (2 * c + 1) ≠ 0 by omega)
+
 /-! ### The order-2 operator M of the even terms, an order-3 telescoper, and its certificate -/
 
 /-- M at m: M(m) = p0 SE(m) + p1 SE(m+1) + p2 SE(m+2). -/
@@ -540,52 +545,38 @@ def G (m k : ℕ) : ℚ := cp m k / ((2 * (m) - 2 * k + 5) * (2 * (m) - 2 * k + 
 lemma cert (m k : ℕ) :
     (t0 m : ℚ) * FE m k + t1 m * FE (m + 1) k + t2 m * FE (m + 2) k + t3 m * FE (m + 3) k =
       G m (k + 1) - G m k := by
-  have e2 := FEn (m + 2) k
-  have e1 := FEn (m + 1) k
-  have e0 := FEn m k
-  have ey := FEk (m + 3) k
+  have e2 := congrArg (Int.cast : ℤ → ℚ) (FEn (m + 2) k)
+  have e1 := congrArg (Int.cast : ℤ → ℚ) (FEn (m + 1) k)
+  have e0 := congrArg (Int.cast : ℤ → ℚ) (FEn m k)
+  have ey := congrArg (Int.cast : ℤ → ℚ) (FEk (m + 3) k)
   rw [show m + 2 + 1 = m + 3 from rfl] at e2
   rw [show m + 1 + 1 = m + 2 from rfl] at e1
   push_cast at e2 e1 e0 ey
-  have n7 : (2 * (m : ℚ) - 2 * k + 7) ≠ 0 := by
-    have : (2 * (m : ℤ) - 2 * k + 7) ≠ 0 := by omega
-    exact_mod_cast this
-  have n5 : (2 * (m : ℚ) - 2 * k + 5) ≠ 0 := by
-    have : (2 * (m : ℤ) - 2 * k + 5) ≠ 0 := by omega
-    exact_mod_cast this
-  have n3 : (2 * (m : ℚ) - 2 * k + 3) ≠ 0 := by
-    have : (2 * (m : ℤ) - 2 * k + 3) ≠ 0 := by omega
-    exact_mod_cast this
+  have m3 := odd_factor m k 1
+  have m5 := odd_factor m k 2
+  have m7 := odd_factor m k 3
+  norm_num at m3 m5 m7
+  have n3 : 2 * (m : ℚ) - 2 * k + 3 ≠ 0 := by rwa [← mul_sub]
+  have n5 : 2 * (m : ℚ) - 2 * k + 5 ≠ 0 := by rwa [← mul_sub]
+  have n7 : 2 * (m : ℚ) - 2 * k + 7 ≠ 0 := by rwa [← mul_sub]
   have q2 : (FE (m + 2) k : ℚ) = FE (m + 3) k * (((m : ℚ) - k + 3) ^ 2 * ((m : ℚ) - k + 4)) /
       (4 * ((m : ℚ) + 3) * (2 * m + 5) * (2 * m - 2 * k + 7)) := by
     rw [eq_div_iff (mul_ne_zero (by positivity) n7)]
-    exact_mod_cast (by linear_combination -e2 :
-      FE (m + 2) k * (4 * ((m) + 3) * (2 * m + 5) * (2 * m - 2 * k + 7)) =
-        FE (m + 3) k * (((m) - k + 3) ^ 2 * ((m) - k + 4)))
+    linear_combination -e2
   have q1 : (FE (m + 1) k : ℚ) = FE (m + 2) k * (((m : ℚ) - k + 2) ^ 2 * ((m : ℚ) - k + 3)) /
       (4 * ((m : ℚ) + 2) * (2 * m + 3) * (2 * m - 2 * k + 5)) := by
     rw [eq_div_iff (mul_ne_zero (by positivity) n5)]
-    exact_mod_cast (by linear_combination -e1 :
-      FE (m + 1) k * (4 * ((m) + 2) * (2 * m + 3) * (2 * m - 2 * k + 5)) =
-        FE (m + 2) k * (((m) - k + 2) ^ 2 * ((m) - k + 3)))
+    linear_combination -e1
   have q0 : (FE m k : ℚ) = FE (m + 1) k * (((m : ℚ) - k + 1) ^ 2 * ((m : ℚ) - k + 2)) /
       (4 * ((m : ℚ) + 1) * (2 * m + 1) * (2 * m - 2 * k + 3)) := by
     rw [eq_div_iff (mul_ne_zero (by positivity) n3)]
-    exact_mod_cast (by linear_combination -e0 :
-      FE m k * (4 * ((m) + 1) * (2 * m + 1) * (2 * m - 2 * k + 3)) =
-        FE (m + 1) k * (((m) - k + 1) ^ 2 * ((m) - k + 2)))
+    linear_combination -e0
   have qy : (FE (m + 3) (k + 1) : ℚ) =
       ((m : ℚ) - k + 3) ^ 2 * ((m : ℚ) - k + 4) * FE (m + 3) k / (2 * ((k : ℚ) + 1) ^ 2 * (2 * m - 2 * k + 7)) := by
     rw [eq_div_iff (mul_ne_zero (by positivity) n7)]
-    exact_mod_cast (by linear_combination ey :
-      FE (m + 3) (k + 1) * (2 * ((k) + 1) ^ 2 * (2 * m - 2 * k + 7)) =
-        ((m) - k + 3) ^ 2 * ((m) - k + 4) * FE (m + 3) k)
+    linear_combination ey
   have n5' : (2 * (m : ℚ) - 2 * ((k + 1 : ℕ) : ℚ) + 5) = 2 * m - 2 * k + 3 := by push_cast; ring
   have n7' : (2 * (m : ℚ) - 2 * ((k + 1 : ℕ) : ℚ) + 7) = 2 * m - 2 * k + 5 := by push_cast; ring
-  -- field_simp writes 2m - 2k + c as 2(m - k) + c and needs that form to be nonzero
-  have m7 : 2 * ((m : ℚ) - k) + 7 ≠ 0 := by rw [mul_sub]; exact n7
-  have m5 : 2 * ((m : ℚ) - k) + 5 ≠ 0 := by rw [mul_sub]; exact n5
-  have m3 : 2 * ((m : ℚ) - k) + 3 ≠ 0 := by rw [mul_sub]; exact n3
   simp only [G]
   rw [n5', n7', q0, q1, q2, qy]
   simp only [cp, t0, t1, t2, t3, p0, p1, p2]
@@ -670,53 +661,39 @@ lemma certx (N k : ℕ) :
   simp only [xk]
   push_cast
   rw [show N + 1 + 1 = N + 2 from rfl]
-  have r1 := R1 (N + 1) k
-  have r0 := R1 N k
-  have f1 := FEn (N + 1) k
-  have f0 := FEn N k
-  have fy := FEk (N + 2) k
+  have r1 := congrArg (Int.cast : ℤ → ℚ) (R1 (N + 1) k)
+  have r0 := congrArg (Int.cast : ℤ → ℚ) (R1 N k)
+  have f1 := congrArg (Int.cast : ℤ → ℚ) (FEn (N + 1) k)
+  have f0 := congrArg (Int.cast : ℤ → ℚ) (FEn N k)
+  have fy := congrArg (Int.cast : ℤ → ℚ) (FEk (N + 2) k)
   rw [show N + 1 + 1 = N + 2 from rfl] at r1 f1
   push_cast at r1 r0 f1 f0 fy
-  have n5 : (2 * (N : ℚ) - 2 * k + 5) ≠ 0 := by
-    have : (2 * (N : ℤ) - 2 * k + 5) ≠ 0 := by omega
-    exact_mod_cast this
-  have n3 : (2 * (N : ℚ) - 2 * k + 3) ≠ 0 := by
-    have : (2 * (N : ℤ) - 2 * k + 3) ≠ 0 := by omega
-    exact_mod_cast this
+  have m3 := odd_factor N k 1
+  have m5 := odd_factor N k 2
+  norm_num at m3 m5
+  have n3 : 2 * (N : ℚ) - 2 * k + 3 ≠ 0 := by rwa [← mul_sub]
+  have n5 : 2 * (N : ℚ) - 2 * k + 5 ≠ 0 := by rwa [← mul_sub]
   have qO1 : (FO (N + 1) k : ℚ) = FE (N + 2) k * (((N : ℚ) - k + 2) * ((N : ℚ) - k + 3)) /
       (2 * ((N : ℚ) + 2) * (2 * N - 2 * k + 5)) := by
     rw [eq_div_iff (mul_ne_zero (by positivity) n5)]
-    exact_mod_cast (by linear_combination r1 :
-      FO (N + 1) k * (2 * ((N) + 2) * (2 * N - 2 * k + 5)) =
-        FE (N + 2) k * (((N) - k + 2) * ((N) - k + 3)))
+    linear_combination r1
   have qF1 : (FE (N + 1) k : ℚ) = FE (N + 2) k * (((N : ℚ) - k + 2) ^ 2 * ((N : ℚ) - k + 3)) /
       (4 * ((N : ℚ) + 2) * (2 * N + 3) * (2 * N - 2 * k + 5)) := by
     rw [eq_div_iff (mul_ne_zero (by positivity) n5)]
-    exact_mod_cast (by linear_combination -f1 :
-      FE (N + 1) k * (4 * ((N) + 2) * (2 * N + 3) * (2 * N - 2 * k + 5)) =
-        FE (N + 2) k * (((N) - k + 2) ^ 2 * ((N) - k + 3)))
+    linear_combination -f1
   have qO0 : (FO N k : ℚ) = FE (N + 1) k * (((N : ℚ) - k + 1) * ((N : ℚ) - k + 2)) /
       (2 * ((N : ℚ) + 1) * (2 * N - 2 * k + 3)) := by
     rw [eq_div_iff (mul_ne_zero (by positivity) n3)]
-    exact_mod_cast (by linear_combination r0 :
-      FO N k * (2 * ((N) + 1) * (2 * N - 2 * k + 3)) =
-        FE (N + 1) k * (((N) - k + 1) * ((N) - k + 2)))
+    linear_combination r0
   have qF0 : (FE N k : ℚ) = FE (N + 1) k * (((N : ℚ) - k + 1) ^ 2 * ((N : ℚ) - k + 2)) /
       (4 * ((N : ℚ) + 1) * (2 * N + 1) * (2 * N - 2 * k + 3)) := by
     rw [eq_div_iff (mul_ne_zero (by positivity) n3)]
-    exact_mod_cast (by linear_combination -f0 :
-      FE N k * (4 * ((N) + 1) * (2 * N + 1) * (2 * N - 2 * k + 3)) =
-        FE (N + 1) k * (((N) - k + 1) ^ 2 * ((N) - k + 2)))
+    linear_combination -f0
   have qy : (FE (N + 2) (k + 1) : ℚ) =
       ((N : ℚ) - k + 2) ^ 2 * ((N : ℚ) - k + 3) * FE (N + 2) k / (2 * ((k : ℚ) + 1) ^ 2 * (2 * N - 2 * k + 5)) := by
     rw [eq_div_iff (mul_ne_zero (by positivity) n5)]
-    exact_mod_cast (by linear_combination fy :
-      FE (N + 2) (k + 1) * (2 * ((k) + 1) ^ 2 * (2 * N - 2 * k + 5)) =
-        ((N) - k + 2) ^ 2 * ((N) - k + 3) * FE (N + 2) k)
+    linear_combination fy
   have n5' : (2 * (N : ℚ) - 2 * ((k + 1 : ℕ) : ℚ) + 5) = 2 * N - 2 * k + 3 := by push_cast; ring
-  -- field_simp writes 2N - 2k + c as 2(N - k) + c and needs that form to be nonzero
-  have m5 : 2 * ((N : ℚ) - k) + 5 ≠ 0 := by rw [mul_sub]; exact n5
-  have m3 : 2 * ((N : ℚ) - k) + 3 ≠ 0 := by rw [mul_sub]; exact n3
   simp only [Gx]
   rw [n5', qO0, qF0, qF1, qO1, qy]
   simp only [cpx]
@@ -773,19 +750,19 @@ lemma mathar_even (N : ℕ) :
   have he1 := e_eq_zero (N + 1)
   simp only [X, e, p0, p1, p2, Nat.add_assoc, Nat.reduceAdd] at hX0 hX1 hX2 he0 he1
   push_cast at hX0 hX1 hX2 he0 he1
-  have hD : ((8 * (N : ℤ) ^ 2 + 24 * (N : ℤ) + 19)
-      * (8 * ((N : ℤ) + 1) ^ 2 + 24 * ((N : ℤ) + 1) + 19)
-      * (8 * ((N : ℤ) + 2) ^ 2 + 24 * ((N : ℤ) + 2) + 19) : ℤ) ≠ 0 := by positivity
+  let d0 : ℤ := 8 * (N : ℤ) ^ 2 + 24 * N + 19
+  let d1 : ℤ := 8 * (N + 1 : ℤ) ^ 2 + 24 * (N + 1) + 19
+  let d2 : ℤ := 8 * (N + 2 : ℤ) ^ 2 + 24 * (N + 2) + 19
+  have hD : d0 * d1 * d2 ≠ 0 := by
+    dsimp [d0, d1, d2]
+    positivity
   refine (mul_eq_zero.1 ?_).resolve_left hD
-  linear_combination (-218116800 - 780124608 * (N) - 1153239552 * (N) ^ 2 - 916630272 * (N) ^ 3
-    - 424341504 * (N) ^ 4 - 114720768 * (N) ^ 5 - 16809984 * (N) ^ 6
-    - 1032192 * (N) ^ 7) * hX0 + (86992488 + 281312976 * (N) + 385311424 * (N) ^ 2
-    + 289065088 * (N) ^ 3 + 128046592 * (N) ^ 4 + 33455104 * (N) ^ 5 + 4771840 * (N) ^ 6
-    + 286720 * (N) ^ 7) * hX1 + (-2720952 - 8435436 * (N) - 11109616 * (N) ^ 2
-    - 8039216 * (N) ^ 3 - 3447552 * (N) ^ 4 - 875520 * (N) ^ 5 - 121856 * (N) ^ 6
-    - 7168 * (N) ^ 7) * hX2 + (-123552 - 155424 * (N) - 77376 * (N) ^ 2 - 17664 * (N) ^ 3
-    - 1536 * (N) ^ 4) * he0 + (35340 + 66528 * (N) + 45872 * (N) ^ 2 + 13440 * (N) ^ 3
-    + 1408 * (N) ^ 4) * he1
+  linear_combination (norm := (dsimp [d0, d1, d2]; ring))
+    -576 * d1 * d2 * (1 + (N : ℤ)) * (3 + 2 * (N : ℤ)) * (25 + 14 * (N : ℤ)) * hX0
+    + 8 * d0 * d2 * (5781 + 8122 * (N : ℤ) + 3720 * (N : ℤ) ^ 2 + 560 * (N : ℤ) ^ 3) * hX1
+    - 4 * d0 * d1 * (702 + 739 * (N : ℤ) + 252 * (N : ℤ) ^ 2 + 28 * (N : ℤ) ^ 3) * hX2
+    - 96 * d2 * (13 + 9 * (N : ℤ) + 2 * (N : ℤ) ^ 2) * he0
+    + 4 * d0 * (465 + 288 * (N : ℤ) + 44 * (N : ℤ) ^ 2) * he1
 
 /-- Mathar's expression at n = 2N + 7, from the cross relations and the order-2 recurrence of the even terms. -/
 lemma mathar_odd (N : ℕ) :
@@ -807,27 +784,22 @@ lemma mathar_odd (N : ℕ) :
   have he2 := e_eq_zero (N + 2)
   simp only [X, e, p0, p1, p2, Nat.add_assoc, Nat.reduceAdd] at hX0 hX1 hX2 hX3 he0 he1 he2
   push_cast at hX0 hX1 hX2 hX3 he0 he1 he2
-  have hD : ((8 * (N : ℤ) ^ 2 + 24 * (N : ℤ) + 19)
-      * (8 * ((N : ℤ) + 1) ^ 2 + 24 * ((N : ℤ) + 1) + 19) * (8 * ((N : ℤ) + 2) ^ 2 + 24 * ((N : ℤ) + 2) + 19)
-      * (8 * ((N : ℤ) + 3) ^ 2 + 24 * ((N : ℤ) + 3) + 19) : ℤ) ≠ 0 := by positivity
+  let d0 : ℤ := 8 * (N : ℤ) ^ 2 + 24 * N + 19
+  let d1 : ℤ := 8 * (N + 1 : ℤ) ^ 2 + 24 * (N + 1) + 19
+  let d2 : ℤ := 8 * (N + 2 : ℤ) ^ 2 + 24 * (N + 2) + 19
+  let d3 : ℤ := 8 * (N + 3 : ℤ) ^ 2 + 24 * (N + 3) + 19
+  have hD : d0 * d1 * d2 * d3 ≠ 0 := by
+    dsimp [d0, d1, d2, d3]
+    positivity
   refine (mul_eq_zero.1 ?_).resolve_left hD
-  linear_combination (68261833728 + 270204553728 * (N) + 457948131840 * (N) ^ 2
-    + 437880480768 * (N) ^ 3 + 261155155968 * (N) ^ 4 + 101011857408 * (N) ^ 5
-    + 25392807936 * (N) ^ 6 + 4007854080 * (N) ^ 7 + 360972288 * (N) ^ 8
-    + 14155776 * (N) ^ 9) * hX0 + (-42914608704 - 149036608800 * (N) - 226613752320 * (N) ^ 2
-    - 197709128832 * (N) ^ 3 - 109003502592 * (N) ^ 4 - 39382520832 * (N) ^ 5
-    - 9327034368 * (N) ^ 6 - 1396924416 * (N) ^ 7 - 120127488 * (N) ^ 8
-    - 4521984 * (N) ^ 9) * hX1 + (4213394172 + 13953925128 * (N) + 20184146336 * (N) ^ 2
-    + 16706501952 * (N) ^ 3 + 8714094848 * (N) ^ 4 + 2970076672 * (N) ^ 5
-    + 661624832 * (N) ^ 6 + 92925952 * (N) ^ 7 + 7471104 * (N) ^ 8 + 262144 * (N) ^ 9) * hX2 +
-    (-62163288 - 205609590 * (N) - 297312552 * (N) ^ 2 - 246328008 * (N) ^ 3
-    - 128837248 * (N) ^ 4 - 44131648 * (N) ^ 5 - 9906688 * (N) ^ 6 - 1406464 * (N) ^ 7
-    - 114688 * (N) ^ 8 - 4096 * (N) ^ 9) * hX3 + (-74359296 - 186446592 * (N)
-    - 177778944 * (N) ^ 2 - 84529152 * (N) ^ 3 - 21491712 * (N) ^ 4 - 2801664 * (N) ^ 5
-    - 147456 * (N) ^ 6) * he0 + (23487648 + 55255984 * (N) + 52560416 * (N) ^ 2
-    + 25688320 * (N) ^ 3 + 6804992 * (N) ^ 4 + 928768 * (N) ^ 5 + 51200 * (N) ^ 6) * he1 +
-    (156978 + 391176 * (N) + 396840 * (N) ^ 2 + 208256 * (N) ^ 3 + 59392 * (N) ^ 4
-    + 8704 * (N) ^ 5 + 512 * (N) ^ 6) * he2
+  linear_combination (norm := (dsimp [d0, d1, d2, d3]; ring))
+    13824 * d1 * d2 * d3 * (1 + (N : ℤ)) * (2 + (N : ℤ)) * (3 + 2 * (N : ℤ)) * hX0
+    - 96 * d0 * d2 * d3 * (2 + (N : ℤ)) * (729 + 512 * (N : ℤ) + 92 * (N : ℤ) ^ 2) * hX1
+    + 4 * d0 * d1 * d3 * (27 + 8 * (N : ℤ)) * (247 + 130 * (N : ℤ) + 16 * (N : ℤ) ^ 2) * hX2
+    - 2 * d0 * d1 * d2 * (4 + (N : ℤ)) * (9 + 2 * (N : ℤ)) ^ 2 * hX3
+    - 2304 * d2 * d3 * (1 + (N : ℤ)) * (2 + (N : ℤ)) * he0
+    + 16 * d0 * d3 * (474 + 307 * (N : ℤ) + 50 * (N : ℤ) ^ 2) * he1
+    + 2 * d0 * d1 * (9 + 2 * (N : ℤ)) ^ 2 * he2
 
 /-- Mathar's recurrence, for every n ≥ 6. -/
 theorem conjecture :

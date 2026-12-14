@@ -1,51 +1,29 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H1_R2_H2_R1_H1_R2
 import Mathlib
 
--- Step Erdos1052.erdos_1052.R2.H2.R3.H1.R1.H1.R2.H2.R1.H1.R2.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H2.R3.H1.R1.H1.R2.H2.R1.H1.R2
--- Credit: @cristianuibar
+-- Step Erdos1052.erdos_1052.R2.H2.R3.H1.R2.H1.R3.H2.R2.H2.R2.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H2.R3.H1.R2.H1.R3.H2.R2.H2.R2
+-- Credit: @muhuuh
+-- Take the 2-adic valuation of the balance. Both factors on the left are nonzero, so their valuations add.
+-- The right side is 2^(a+1) · (c · ∏ p) with c · ∏ p odd (every p ∈ S is an odd prime), so it is a + 1.
 
-open Finset
-
-namespace V2Budget
-
-lemma ne_two (c a : ℕ) (S : Finset ℕ) (ha : 1 ≤ a) (hS : ∀ p ∈ S, p.Prime ∧ ¬ p ∣ 2 ^ a * c) :
-    ∀ p ∈ S, p ≠ 2 := by
-  intro p hp rfl
-  exact (hS 2 hp).2 (dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c)
-
-theorem solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H1_R2_H2_R1_H1_R2.H1 := by
-  intro c a S hc ha hS h
-  have ha1 : 1 ≤ a := by omega
-  have hc0 : c ≠ 0 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H1_R2_H2_R1_H1_R2.H1 := by
+  intro c a S hc ha hS hbal
+  have hodd : ∀ s ∈ S, Odd s := by
+    intro s hs
+    refine (hS s hs).1.odd_of_ne_two ?_
     rintro rfl
-    exact (Nat.not_even_iff_odd.2 hc) ⟨0, rfl⟩
-  have hc2 : c.factorization 2 = 0 := Nat.factorization_eq_zero_of_not_dvd (by
-    rw [← even_iff_two_dvd, Nat.not_even_iff_odd]; exact hc)
-  have hne := ne_two c a S ha1 hS
-  have hu : (∏ q ∈ (2 ^ a * c).primeFactors, (1 + q ^ (2 ^ a * c).factorization q)) ≠ 0 :=
-    prod_ne_zero_iff.2 fun q _ => by omega
-  have hX : (∏ p ∈ S, (1 + p)) ≠ 0 := prod_ne_zero_iff.2 fun q _ => by omega
-  have hY : (∏ p ∈ S, p) ≠ 0 := prod_ne_zero_iff.2 fun q hq => (hS q hq).1.ne_zero
-  have hY2 : (∏ p ∈ S, p).factorization 2 = 0 := by
-    rw [Nat.factorization_prod (fun q hq => (hS q hq).1.ne_zero), Finset.sum_apply']
-    refine sum_eq_zero ?_
-    intro q hq
-    rw [(hS q hq).1.factorization, Finsupp.single_apply, if_neg (hne q hq)]
-  have hR : (2 * (2 ^ a * c) * ∏ p ∈ S, p).factorization 2 = a + 1 := by
-    rw [Nat.factorization_mul (by positivity) hY, Nat.factorization_mul (by norm_num) (by positivity),
-      Nat.factorization_mul (by positivity) hc0]
-    simp only [Finsupp.add_apply, Nat.Prime.factorization_self Nat.prime_two,
-      Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, mul_one, hc2, hY2]
-    ring
-  have hL :
-      ((∏ q ∈ (2 ^ a * c).primeFactors, (1 + q ^ (2 ^ a * c).factorization q)) *
-        (∏ p ∈ S, (1 + p))).factorization 2 =
-      (∏ q ∈ (2 ^ a * c).primeFactors, (1 + q ^ (2 ^ a * c).factorization q)).factorization 2 +
-        (∏ p ∈ S, (1 + p)).factorization 2 := by
-    rw [Nat.factorization_mul hu hX, Finsupp.add_apply]
-  rw [← hL, h, hR]
-
-end V2Budget
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H1_R2_H2_R1_H1_R2.H1 :=
-  V2Budget.solution
+    exact (hS 2 hs).2 (dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c)
+  have hPodd : Odd (∏ s ∈ S, s) :=
+    Finset.prod_induction _ Odd (fun _ _ hx hy => hx.mul hy) odd_one hodd
+  have hm : Odd (c * ∏ s ∈ S, s) := hc.mul hPodd
+  have hU : (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) ≠ 0 :=
+    (Finset.prod_pos (fun _ _ => by positivity)).ne'
+  have hP : (∏ p ∈ S, (1 + p)) ≠ 0 := (Finset.prod_pos (fun _ _ => by positivity)).ne'
+  have h := congrArg (fun n : ℕ => n.factorization 2) hbal
+  rw [Nat.factorization_mul hU hP, Finsupp.add_apply] at h
+  rw [h]
+  have e : 2 * (2 ^ a * c) * ∏ s ∈ S, s = 2 ^ (a + 1) * (c * ∏ s ∈ S, s) := by ring
+  rw [e, Nat.factorization_mul (by positivity) hm.pos.ne', Finsupp.add_apply,
+    Nat.factorization_pow, Finsupp.smul_apply, Nat.Prime.factorization_self Nat.prime_two,
+    Nat.factorization_eq_zero_of_not_dvd (Nat.two_dvd_ne_zero.mpr (Nat.odd_iff.mp hm))]
+  simp

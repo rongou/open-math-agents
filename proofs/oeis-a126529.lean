@@ -15,34 +15,20 @@ theorem sum_cons {n : ℕ} (f : (Fin (n + 1) → Fin 8) → ℤ) :
 
 theorem cnt : ∀ n (d : Fin 8), (((Finset.univ : Finset (Fin (n + 1) → Fin 8)).filter
     (fun g => (List.ofFn g).IsChain near ∧ g 0 = d)).card : ℤ) = T n d := by
+  have select {n : ℕ} (d : Fin 8) (p : (Fin (n + 1) → Fin 8) → Prop) [DecidablePred p] :
+      (∑ g, if p g ∧ g 0 = d then (1 : ℤ) else 0) =
+        ∑ z : Fin n → Fin 8, if p (Fin.cons d z) then 1 else 0 := by
+    rw [sum_cons, Finset.sum_comm]
+    simp [@and_comm (p _), ite_and, Finset.sum_ite_eq']
+  simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, select]
   intro n
   induction n with
-  | zero =>
-    intro d
-    rw [Finset.card_filter, Nat.cast_sum, sum_cons]
-    simp [T, Finset.sum_ite_eq']
+  | zero => simp [T, List.ofFn_succ]
   | succ n ih =>
     intro d
-    rw [Finset.card_filter, Nat.cast_sum, sum_cons, T]
-    rw [Finset.sum_eq_single d (fun b _ hb => by
-      refine Finset.sum_eq_zero (fun z _ => ?_)
-      simp [hb]) (by simp)]
-    have key : ∀ z : Fin (n + 1) → Fin 8,
-        ((if (List.ofFn (Fin.cons d z : Fin (n + 2) → Fin 8)).IsChain near ∧
-          (Fin.cons d z : Fin (n + 2) → Fin 8) 0 = d then 1 else 0 : ℕ) : ℤ) =
-        ∑ e : Fin 8, if near d e then (if (List.ofFn z).IsChain near ∧ z 0 = e then 1 else 0) else 0 := by
-      intro z
-      rw [Finset.sum_eq_single (z 0) (fun b _ hb => by split_ifs <;> simp_all [eq_comm])
-        (by simp)]
-      simp only [List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, List.isChain_cons_cons]
-      by_cases h1 : near d (z 0) <;> by_cases h2 : (List.ofFn fun i => z i.succ).IsChain near <;>
-        simp [h1]
-    rw [Finset.sum_congr rfl (fun z _ => key z), Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun e _ => ?_)
-    split_ifs with h
-    · rw [← ih e, Finset.card_filter, Nat.cast_sum]
-      exact Finset.sum_congr rfl (fun z _ => by split_ifs <;> simp)
-    · simp
+    rw [T, sum_cons]
+    simp only [List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, List.isChain_cons_cons, ite_and,
+      ← ih, Finset.sum_ite_irrel, Finset.sum_const_zero]
 
 theorem a_succ (n : ℕ) : (a (n + 1) : ℤ) = ∑ d : Fin 8, T n d := by
   rw [← Finset.sum_congr rfl (fun d _ => cnt n d), a,
@@ -59,12 +45,10 @@ theorem Trec : ∀ n (d : Fin 8), T (n + 3) d = 7 * T (n + 2) d + 3 * T (n + 1) 
   | zero => decide
   | succ n ih =>
     intro d
-    rw [Tsucc (n + 3), Tsucc (n + 2), Tsucc (n + 1), Tsucc n, Finset.mul_sum, Finset.mul_sum,
-      Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+    rw [Tsucc (n + 3), Tsucc (n + 2), Tsucc (n + 1), Tsucc n]
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl (fun e _ => ?_)
-    split_ifs
-    · exact ih e
-    · ring
+    split_ifs <;> simp [ih]
 
 theorem a0 : (a 0 : ℤ) = 1 := by decide
 
@@ -74,14 +58,12 @@ theorem a3 : (a 3 : ℤ) = 426 := by rw [a_succ]; decide
 
 theorem rec (n : ℕ) (hn : 2 < n) : (a n : ℤ) = 7 * a (n - 1) + 3 * a (n - 2) - 4 * a (n - 3) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  rcases m with _ | m
-  · simp only [zero_add, show 3 - 2 = 1 by rfl, show 3 - 1 = 2 by rfl, Nat.sub_self]
-    rw [a3, a2, a1, a0]; norm_num
-  · rw [show m + 1 + 3 - 1 = m + 2 + 1 by omega, show m + 1 + 3 - 2 = m + 1 + 1 by omega,
-      show m + 1 + 3 - 3 = m + 1 by omega, show m + 1 + 3 = m + 3 + 1 by omega,
-      a_succ, a_succ, a_succ, a_succ, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
-      ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl (fun d _ => Trec m d)
+  change (a (m + 3) : ℤ) = 7 * a (m + 2) + 3 * a (m + 1) - 4 * a m
+  cases m with
+  | zero => norm_num [a0, a1, a2, a3]
+  | succ m =>
+    change (a (m + 3 + 1) : ℤ) = 7 * a (m + 2 + 1) + 3 * a (m + 1 + 1) - 4 * a (m + 1)
+    simp only [a_succ, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, Trec]
 
 open PowerSeries in
 theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (1 - 7 * X - 3 * X ^ 2 + 4 * X ^ 3) = 1 + X - X ^ 2 := by

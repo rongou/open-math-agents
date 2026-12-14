@@ -1,6 +1,6 @@
 import FormalConjectures.ErdosProblems.«762»
 
-/-! A finite instance of Steiner's construction from arXiv:2408.02400, Section 3.
+/-! A finite instance of Steiner's construction from arXiv:2408.02400, Section 3. Original formalization: @Genbox. This shortening checks the graph axioms and the four-vertex clique directly.
 
 The first eleven vertices form the graph in Lemma 3.1. The last eight form an
 independent set with selected neighborhoods in the first eleven vertices.
@@ -20,12 +20,8 @@ private def edge (a b : ℕ) : Bool := rows[a]!.testBit b
 
 private def graph : SimpleGraph (Fin 19) where
   Adj a b := edge a b = true
-  symm := by
-    have h : ∀ a b : Fin 19, edge a b = edge b a := by decide +kernel
-    exact ⟨fun {a b} hab => (h a b).symm.trans hab⟩
-  loopless := by
-    have h : ∀ a : Fin 19, edge a a = false := by decide +kernel
-    exact ⟨fun a hab => Bool.false_ne_true ((h a).symm.trans hab)⟩
+  symm := ⟨by decide +kernel⟩
+  loopless := ⟨by decide +kernel⟩
 
 /-- Search extensions of a prefix by checking each new entry against every earlier entry. -/
 private def search {k : ℕ} (rel : ℕ → ℕ → Fin k → Fin k → Bool) :
@@ -84,14 +80,10 @@ set_option maxHeartbeats 100000000 in
 private lemma no_clique_search : search cliqueRel 5 [] = false := by decide +kernel
 
 private lemma clique_num : graph.cliqueNum = 4 := by
-  have complete : ∀ a b : Fin 19, a ≤ 3 → b ≤ 3 → a ≠ b → edge a b = true := by decide +kernel
   have hcl : graph.IsClique ({0,1,2,3} : Finset (Fin 19)) := by
-    intro a ha b hb hab
-    refine complete a b ?_ ?_ hab
-    · simp at ha; rcases ha with rfl | rfl | rfl | rfl <;> decide
-    · simp at hb; rcases hb with rfl | rfl | rfl | rfl <;> decide
-  have hcard : ({0,1,2,3} : Finset (Fin 19)).card = 4 := by decide
-  have hlo := hcard ▸ IsClique.card_le_cliqueNum (tc := hcl)
+    unfold SimpleGraph.IsClique Set.Pairwise graph
+    decide +kernel
+  have hlo : 4 ≤ graph.cliqueNum := by simpa using hcl.card_le_cliqueNum
   apply le_antisymm _ hlo
   by_contra! h
   obtain ⟨s, hs⟩ := graph.exists_isNClique_cliqueNum

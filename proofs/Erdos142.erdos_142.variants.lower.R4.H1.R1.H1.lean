@@ -61,54 +61,54 @@ lemma shift_avg (k N : ℕ) (hk : 1 < k) (B : Finset ℕ) (hB : B ⊆ Finset.Icc
   have hmem : r k N ∈ {m | ∃ S : Finset ℕ, ∃ _ : S ⊆ Finset.Icc 1 N,
       ∃ _ : (S : Set ℕ).IsAPOfLengthFree k, S.card = m} := by
     apply Nat.sSup_mem
-    · refine ⟨0, ∅, Finset.empty_subset _, ?_, Finset.card_empty⟩
+    · refine ⟨0, ∅, empty_subset _, ?_, card_empty⟩
       rw [_root_.A.af hk]
       rintro ⟨a, d, -, h⟩
       simpa using h 0 (by omega)
     · refine ⟨N, ?_⟩
       rintro _ ⟨S, hS, -, rfl⟩
-      simpa using Finset.card_le_card hS
+      simpa using card_le_card hS
   obtain ⟨A, hA, hAfree, hAcard⟩ := hmem
   have hT : ∀ t : ℕ, (B.filter (fun b => ∃ a ∈ A, b + N = a + t)).card ≤ B.maxAPFreeCard k := by
     intro t
-    unfold Finset.maxAPFreeCard
-    refine Finset.le_sup (f := Finset.card) (Finset.mem_filter.2 ⟨Finset.mem_powerset.2 (Finset.filter_subset _ _), ?_⟩)
+    unfold maxAPFreeCard
+    refine le_sup (f := card) (mem_filter.2 ⟨mem_powerset.2 (filter_subset _ _), ?_⟩)
     rw [_root_.A.af hk]
     rintro ⟨a0, d, hd, h⟩
     have h0 := h 0 (by omega)
-    rw [Finset.mem_coe, Finset.mem_filter] at h0
+    rw [mem_coe, mem_filter] at h0
     obtain ⟨a', ha', e0⟩ := h0.2
-    have hA1 := (Finset.mem_Icc.1 (hA ha')).1
+    have hA1 := (mem_Icc.1 (hA ha')).1
     refine (_root_.A.af hk).1 hAfree ⟨a0 + N - t, d, hd, fun i hi => ?_⟩
     have hi' := h i hi
-    rw [Finset.mem_coe, Finset.mem_filter] at hi'
+    rw [mem_coe, mem_filter] at hi'
     obtain ⟨a, ha, e⟩ := hi'.2
     have e1 : a0 + N - t + i * d = a := by
       simp only [zero_mul, add_zero] at e0
       omega
-    rw [e1]; exact Finset.mem_coe.2 ha
+    rw [e1]; exact mem_coe.2 ha
   have h1 : ∀ b ∈ B, A.card ≤ ∑ t ∈ range (2 * N), if (∃ a ∈ A, b + N = a + t) then 1 else 0 := by
     intro b hb
-    rw [← Finset.card_filter]
-    have hb1 := Finset.mem_Icc.1 (hB hb)
-    apply Finset.card_le_card_of_injOn (fun a => b + N - a)
+    rw [← card_filter]
+    have hb1 := mem_Icc.1 (hB hb)
+    apply card_le_card_of_injOn (fun a => b + N - a)
     · intro a ha
-      have ha1 := Finset.mem_Icc.1 (hA ha)
+      have ha1 := mem_Icc.1 (hA ha)
       have hm : b + N - a ∈ (range (2 * N)).filter (fun t => ∃ a ∈ A, b + N = a + t) :=
-        Finset.mem_filter.2 ⟨Finset.mem_range.2 (by omega), a, ha, by omega⟩
+        mem_filter.2 ⟨mem_range.2 (by omega), a, ha, by omega⟩
       simpa using hm
     · intro a1 h1 a2 h2 h
-      have ha1 := Finset.mem_Icc.1 (hA h1)
-      have ha2 := Finset.mem_Icc.1 (hA h2)
+      have ha1 := mem_Icc.1 (hA h1)
+      have ha2 := mem_Icc.1 (hA h2)
       simp only at h
       omega
   calc r k N * B.card = ∑ _b ∈ B, A.card := by
-        rw [Finset.sum_const, smul_eq_mul, hAcard, mul_comm]
-    _ ≤ ∑ b ∈ B, ∑ t ∈ range (2 * N), if (∃ a ∈ A, b + N = a + t) then 1 else 0 := Finset.sum_le_sum h1
-    _ = ∑ t ∈ range (2 * N), ∑ b ∈ B, if (∃ a ∈ A, b + N = a + t) then 1 else 0 := Finset.sum_comm
+        rw [sum_const, smul_eq_mul, hAcard, mul_comm]
+    _ ≤ ∑ b ∈ B, ∑ t ∈ range (2 * N), if (∃ a ∈ A, b + N = a + t) then 1 else 0 := sum_le_sum h1
+    _ = ∑ t ∈ range (2 * N), ∑ b ∈ B, if (∃ a ∈ A, b + N = a + t) then 1 else 0 := sum_comm
     _ = ∑ t ∈ range (2 * N), (B.filter (fun b => ∃ a ∈ A, b + N = a + t)).card :=
-        Finset.sum_congr rfl (fun t _ => (Finset.card_filter _ _).symm)
-    _ ≤ ∑ _t ∈ range (2 * N), B.maxAPFreeCard k := Finset.sum_le_sum (fun t _ => hT t)
+        sum_congr rfl (fun t _ => (card_filter _ _).symm)
+    _ ≤ ∑ _t ∈ range (2 * N), B.maxAPFreeCard k := sum_le_sum (fun t _ => hT t)
     _ = (2 * N) * B.maxAPFreeCard k := by simp
 
 end OMA142Avg

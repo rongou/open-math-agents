@@ -9,8 +9,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_94372.main := by
   let i : Fin n := ⟨0, by omega⟩
   let j : Fin n := ⟨1, by omega⟩
   letI : Nonempty (Fin n) := ⟨i⟩
-  have hij : i ≠ j := by intro h; have := congrArg Fin.val h; simp [i,j] at this
-  refine ⟨aa n, pp n, ee n, fun _ => (), fun _ => true, fun _ => false, ?_, ?_, ?_, ?_, inferInstanceAs (IsEmpty Empty), ⟨()⟩, inferInstanceAs (Subsingleton Unit), ?_, ?_, ?_, ?_, rfl⟩
+  have hij : i ≠ j := by simp [i, j]
+  refine ⟨aa n, pp n, ee n, fun _ => (), fun _ => true, fun _ => false, ?_, ?_, ?_, ?_, inferInstance, ⟨()⟩, inferInstance, ?_, ?_, ?_, ?_, rfl⟩
   · intro x s t
     simp only [aa, decide_eq_true_eq]; congr 1; exact propext forall_comm
   · intro x s t; rfl
@@ -18,7 +18,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_94372.main := by
   · exact Function.bijective_id
   · intro x s; simp [aa]
   · intro x s; simp [aa]
-  · intro x y; exact Bool.noConfusion
+  · intro x y; simp
   · refine ⟨fun _ x s t => rfl, ⟨fun _ _ _ => Subsingleton.elim _ _, fun y => ⟨y, Subsingleton.elim _ _⟩⟩, fun _ _ => rfl, ?_⟩
     intro B _ hB f hf
     let v : Fin n → Bool := fun k => decide (k = i)
@@ -34,3 +34,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_94372.main := by
       simpa [aa] using hf (fun _ => false) s
     · funext x; cases x <;> simp [eqf]
     · intro g hg; funext x; cases x; exact congrFun hg.2 false
+

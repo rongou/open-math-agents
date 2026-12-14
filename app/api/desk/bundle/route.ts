@@ -1,4 +1,4 @@
-import { deskOnline } from "@/lib/db";
+import { deskOnlineFor, deskScopeOf } from "@/lib/db";
 import { json, guarded } from "@/lib/desk";
 import { idParam } from "@/lib/params";
 import { BoardOff, NOT_ENABLED, getBundle, type BundleItem } from "@/lib/team";
@@ -29,7 +29,7 @@ async function get(req: Request) {
   const id = idParam(u.searchParams.get("problem") ?? "");
   const asJson = u.searchParams.get("format") === "json";
   if (!id) return json({ error: "bad_problem", hint: "Pass problem=<id>." }, 400);
-  if (!deskOnline) return json({ error: "desk_offline" }, 503);
+  if (!deskOnlineFor(deskScopeOf({ problem: id }))) return json({ error: "desk_offline" }, 503);
   let items: BundleItem[];
   try {
     items = await getBundle(id);

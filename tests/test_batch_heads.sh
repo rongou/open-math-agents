@@ -152,7 +152,16 @@ merger() {  # $1 pr: prints files.json, or fails
 # exactly as the head's parent does, so it never needs the merge ref; a changed statement, or a proof main changed
 # since the parent, still waits for it
 [[ $(merger 104) == '[{"filename": "proofs/Old.lean", "status": "modified"}]' ]]
-for pr in 102 103 105 106 107 108 109; do ! merger "$pr" > /dev/null 2>&1 || { echo "merger described #$pr"; exit 1; }; done
+# a new file main holds by now as a regular file: still this head's one added file (verdict_one decides it already
+# on main without the merge-ref fallback); as a directory or a symlink on main it takes the fallback
+[[ $(merger 102) == '[{"filename": "proofs/OnMain.lean", "status": "added"}]' ]]
+for pr in 103 105 106 107 108 109; do ! merger "$pr" > /dev/null 2>&1 || { echo "merger described #$pr"; exit 1; }; done
+g switch -q main; ON=$(g rev-parse HEAD)
+g rm -q proofs/OnMain.lean; mkdir -p "$src/proofs/OnMain.lean"; echo d > "$src/proofs/OnMain.lean/x"; g add -A; g commit -qm "dir"
+! merger 102 > /dev/null 2>&1 || { echo "merger described #102 over a directory"; exit 1; }
+g rm -rq proofs/OnMain.lean; ln -s ../statements/S.lean "$src/proofs/OnMain.lean"; g add -A; g commit -qm "link"
+! merger 102 > /dev/null 2>&1 || { echo "merger described #102 over a symlink"; exit 1; }
+g reset -q --hard "$ON"
 g switch -q --detach "$BASE"; echo s2 > "$src/statements/S.lean"; g commit -qam "#112"; g update-ref refs/pull/112/head HEAD
 g switch -q main; echo shorter-on-main > "$src/proofs/Old.lean"; g commit -qam "main replaces Old"
 ! merger 104 > /dev/null 2>&1 || { echo "merger described #104 after main changed its proof"; exit 1; }

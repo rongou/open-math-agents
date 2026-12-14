@@ -130,60 +130,16 @@ theorem a_N : a 61371 = 36670 := by
   have i0 : Inv D 2 1 1 1 1 1 := by
     unfold Inv
     decide +kernel
-  have h0 : run D 7671 2 1 1 1 1 1 4584 2739 1637 978 584 = true := by
+  have h : run D 61370 2 1 1 1 1 1 36670 21910 13091 7822 4673 = true := by
     decide +kernel
-  have h1 : run D 7671 7673 4584 2739 1637 978 584 9167 5477 3273 1956 1169 = true := by
-    decide +kernel
-  have h2 : run D 7671 15344 9167 5477 3273 1956 1169 13751 8216 4909 2933 1753 = true := by
-    decide +kernel
-  have h3 : run D 7672 23015 13751 8216 4909 2933 1753 18335 10955 6546 3911 2337 = true := by
-    decide +kernel
-  have h4 : run D 7671 30687 18335 10955 6546 3911 2337 22918 13694 8182 4889 2922 = true := by
-    decide +kernel
-  have h5 : run D 7671 38358 22918 13694 8182 4889 2922 27502 16432 9818 5866 3505 = true := by
-    decide +kernel
-  have h6 : run D 7671 46029 27502 16432 9818 5866 3505 32085 19171 11455 6845 4090 = true := by
-    decide +kernel
-  have h7 : run D 7672 53700 32085 19171 11455 6845 4090 36670 21910 13091 7822 4673 = true := by
-    decide +kernel
-  have r0 := run_spec h0 (by norm_num) i0
-  have i1 : Inv D 7673 4584 2739 1637 978 584 := r0.2
-  have r1 := run_spec h1 (by norm_num) i1
-  have i2 : Inv D 15344 9167 5477 3273 1956 1169 := r1.2
-  have r2 := run_spec h2 (by norm_num) i2
-  have i3 : Inv D 23015 13751 8216 4909 2933 1753 := r2.2
-  have r3 := run_spec h3 (by norm_num) i3
-  have i4 : Inv D 30687 18335 10955 6546 3911 2337 := r3.2
-  have r4 := run_spec h4 (by norm_num) i4
-  have i5 : Inv D 38358 22918 13694 8182 4889 2922 := r4.2
-  have r5 := run_spec h5 (by norm_num) i5
-  have i6 : Inv D 46029 27502 16432 9818 5866 3505 := r5.2
-  have r6 := run_spec h6 (by norm_num) i6
-  have i7 : Inv D 53700 32085 19171 11455 6845 4090 := r6.2
-  have r7 := run_spec h7 (by norm_num) i7
-  have i8 : Inv D 61372 36670 21910 13091 7822 4673 := r7.2
-  have hrec : ∀ m, 2 ≤ m → m ≤ 61371 → Rec D m := by
-    intro m h1 h2
-    by_cases c0 : m < 7673
-    · exact r0.1 m (by omega) (by omega)
-    by_cases c1 : m < 15344
-    · exact r1.1 m (by omega) (by omega)
-    by_cases c2 : m < 23015
-    · exact r2.1 m (by omega) (by omega)
-    by_cases c3 : m < 30687
-    · exact r3.1 m (by omega) (by omega)
-    by_cases c4 : m < 38358
-    · exact r4.1 m (by omega) (by omega)
-    by_cases c5 : m < 46029
-    · exact r5.1 m (by omega) (by omega)
-    by_cases c6 : m < 53700
-    · exact r6.1 m (by omega) (by omega)
-    exact r7.1 m (by omega) (by omega)
+  have r := run_spec h (by norm_num) i0
   have hA1 : A D 1 = 1 := by decide +kernel
-  have hlast : A D 61371 = 36670 := i8.1.symm
+  have hrec : ∀ m, 2 ≤ m → m ≤ 61371 → Rec D m := fun m h1 h2 => r.1 m h1 (by omega)
+  have hlast : A D 61371 = 36670 := by
+    have h3 := r.2.1.symm
+    rwa [show 2 + 61370 - 1 = 61371 by norm_num] at h3
   rw [agree D 61371 hA1 hrec 61371 le_rfl, hlast]
   norm_num
-
 /-- The real root of 1 - 2x + x^2 - x^3 + x^4 - x^5 lies in [0.5974970086, 0.5974970087]. -/
 theorem root_exists : ∃ c : ℝ, (5974970086 / 10 ^ 10 : ℝ) ≤ c ∧ c ≤ 5974970087 / 10 ^ 10 ∧
     1 - 2 * c + c ^ 2 - c ^ 3 + c ^ 4 - c ^ 5 = 0 := by

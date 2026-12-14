@@ -12,11 +12,8 @@ import Mathlib
 theorem OMA.solution : type_of% @OMA.S_arxiv_2212_12764.main := by
   intro X _ _ _ f hf
   obtain ⟨k, hk0, hk1, hk⟩ := hf
-  have hc : ContractingWith (⟨k, hk0⟩ : NNReal) f := by
-    refine ⟨?_, LipschitzWith.of_dist_le_mul (fun x y => hk x y)⟩
+  have hc : ContractingWith ⟨k, hk0⟩ f := by
+    refine ⟨?_, LipschitzWith.of_dist_le_mul hk⟩
     exact_mod_cast hk1
-  refine ⟨ContractingWith.fixedPoint f hc, hc.fixedPoint_isFixedPt, ?_, ?_⟩
-  · intro y hy
-    exact hc.fixedPoint_unique hy
-  · intro y
-    exact hc.tendsto_iterate_fixedPoint y
+  exact ⟨ContractingWith.fixedPoint f hc, hc.fixedPoint_isFixedPt, fun y => hc.fixedPoint_unique,
+    hc.tendsto_iterate_fixedPoint⟩

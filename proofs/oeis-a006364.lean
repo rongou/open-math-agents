@@ -54,11 +54,6 @@ lemma nth_pair (b r : ℕ) (hr : r < 2) :
   rw [← hindex]
   exact Nat.nth_count hq
 
-lemma sign_pow (e : ℕ) : (-1 : ℤ) ^ e = if e % 2 = 0 then 1 else -1 := by
-  induction e with
-  | zero => decide
-  | succ e ih => rw [pow_succ, ih]; split <;> split <;> omega
-
 end A006364Proof
 
 open OMA.S_oeis_a006364 A006364Proof
@@ -68,6 +63,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a006364.main := by
   obtain ⟨b, r, hr, rfl⟩ : ∃ b r : ℕ, r < 2 ∧ n = 2 * b + r + 1 :=
     ⟨(n - 1) / 2, (n - 1) % 2, by omega, by omega⟩
   simp only [a, Nat.add_sub_cancel, nth_pair b r hr, bitCount_bit b r hr]
-  rw [sign_pow, sign_pow]
+  simp only [neg_one_pow_eq_ite, Nat.even_iff]
   have h : bitCount b ≤ b := Nat.digit_sum_le 2 b
   split <;> split <;> omega

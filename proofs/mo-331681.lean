@@ -1,79 +1,79 @@
 import OMAStatements.S_mo_331681
-import Mathlib
-
 open OMA.S_mo_331681
 
-theorem OMA.mo331681_bd_single {k F : Type*} [Field k] (n : ℕ) (a : F) (t : Tuples F (n + 1))
-    (c : k) : boundary (k := k) (F := F) (n + 1) (Finsupp.single (a, t) c) =
-      c • (Finsupp.single t 1 - prepend a (boundary n (Finsupp.single t 1))) := by
-  rw [show boundary (k := k) (F := F) (n + 1) = Finsupp.linearCombination k
-      (fun t : F × Tuples F (n + 1) => Finsupp.single t.2 (1 : k) -
-        prepend t.1 (boundary n (Finsupp.single t.2 1))) by rw [boundary]]
-  rw [Finsupp.linearCombination_single]
+namespace OMA.S_mo_331681
 
-theorem OMA.mo331681_prepend_single {k F : Type*} [Field k] {n : ℕ} (a : F) (t : Tuples F n)
-    (c : k) : prepend (k := k) a (Finsupp.single t c) = Finsupp.single (a, t) c := by
-  simp [prepend, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
+variable {k F : Type*} [Field k]
 
-theorem OMA.mo331681_P {k F : Type*} [Field k] (n : ℕ) (a : F) :
-    (boundary (k := k) (F := F) (n + 1)).comp (prepend a) =
-      LinearMap.id - (prepend a).comp (boundary n) := by
-  apply Finsupp.lhom_ext
-  intro t c
-  simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply]
-  rw [OMA.mo331681_prepend_single, OMA.mo331681_bd_single]
-  have : (Finsupp.single t c : Chains k F (n + 1)) = c • Finsupp.single t 1 := by
-    rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-  rw [this, map_smul, map_smul, smul_sub]
+lemma mo331681_prepend_single {n : ℕ} (a : F) (t : Tuples F n) (r : k) :
+    prepend a (Finsupp.single t r) = Finsupp.single (a, t) r := by
+  change Finsupp.mapDomain (fun t : Tuples F n => (a, t)) (Finsupp.single t r) = _
+  rw [Finsupp.mapDomain_single]
 
-theorem OMA.mo331681_P0 {k F : Type*} [Field k] (a : F) :
-    (boundary (k := k) (F := F) 0).comp (prepend a) = LinearMap.id := by
-  apply Finsupp.lhom_ext
-  intro u c
-  rw [LinearMap.comp_apply, OMA.mo331681_prepend_single (n := 0)]
-  simp only [LinearMap.id_apply, boundary, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
+lemma mo331681_boundary_zero_single (t : Tuples F 1) (r : k) :
+    boundary 0 (Finsupp.single t r) = Finsupp.single PUnit.unit r := by
+  change Finsupp.mapDomain (fun _ : Tuples F 1 => PUnit.unit) (Finsupp.single t r) = _
+  rw [Finsupp.mapDomain_single]
 
-theorem OMA.mo331681_dd {k F : Type*} [Field k] :
-    ∀ n : ℕ, (boundary (k := k) (F := F) n).comp (boundary (n + 1)) = 0 := by
-  intro n
+lemma mo331681_boundary_single (n : ℕ) (a : F) (t : Tuples F (n + 1)) (r : k) :
+    boundary (n + 1) (Finsupp.single (a, t) r) =
+      Finsupp.single t r - prepend a (boundary n (Finsupp.single t r)) := by
+  have h : boundary (n + 1) (Finsupp.single (a, t) (1 : k)) =
+      Finsupp.single t 1 - prepend a (boundary n (Finsupp.single t 1)) := by
+    simp [boundary]
+  simpa only [smul_sub, ← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one] using
+    congrArg (fun z : Chains k F (n + 1) => r • z) h
+
+lemma mo331681_boundary_zero_prepend (a : F) (x : Chains k F 0) :
+    boundary 0 (prepend a x) = x := by
+  induction x using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [map_add, hx, hy]
+  | single t r =>
+    cases t
+    rw [mo331681_prepend_single, mo331681_boundary_zero_single]
+
+lemma mo331681_boundary_prepend (n : ℕ) (a : F) (x : Chains k F (n + 1)) :
+    boundary (n + 1) (prepend a x) = x - prepend a (boundary n x) := by
+  induction x using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [map_add, hx, hy, add_sub_add_comm]
+  | single t r => rw [mo331681_prepend_single, mo331681_boundary_single]
+
+lemma mo331681_boundary_boundary (n : ℕ) (x : Chains k F (n + 2)) :
+    boundary n (boundary (n + 1) x) = 0 := by
   induction n with
   | zero =>
-    apply Finsupp.lhom_ext
-    rintro ⟨a, t⟩ c
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply]
-    rw [OMA.mo331681_bd_single 0 a t c, map_smul, map_sub]
-    have := congrArg (fun f => f (boundary (k := k) (F := F) 0 (Finsupp.single t 1)))
-      (OMA.mo331681_P0 (k := k) (F := F) a)
-    simp only [LinearMap.comp_apply, LinearMap.id_apply] at this
-    rw [this, sub_self, smul_zero]
+    induction x using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp [map_add, hx, hy]
+    | single t r =>
+      rcases t with ⟨a, t⟩
+      rw [mo331681_boundary_single, map_sub, mo331681_boundary_zero_prepend, sub_self]
   | succ n ih =>
-    apply Finsupp.lhom_ext
-    rintro ⟨a, t⟩ c
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply]
-    rw [OMA.mo331681_bd_single (n + 1) a t c, map_smul, map_sub]
-    have := congrArg (fun f => f (boundary (k := k) (F := F) (n + 1) (Finsupp.single t 1)))
-      (OMA.mo331681_P (k := k) (F := F) n a)
-    simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply] at this
-    rw [this]
-    have h2 := congrArg (fun f => f (Finsupp.single t 1)) ih
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply] at h2
-    rw [h2, map_zero, sub_zero, sub_self, smul_zero]
+    induction x using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp [map_add, hx, hy]
+    | single t r =>
+      rcases t with ⟨a, t⟩
+      rw [mo331681_boundary_single, map_sub, mo331681_boundary_prepend, ih]
+      simp
+
+end OMA.S_mo_331681
 
 theorem OMA.solution : type_of% @OMA.S_mo_331681.main := by
-  intro k B C _ _ _ π hπ c F
+  intro k B C _ _ _ π hπ c
   obtain ⟨b, hb⟩ := hπ c
-  let a0 : F := ⟨b, hb⟩
-  refine ⟨fun y => ⟨prepend a0 y, ?_⟩, fun n => ?_⟩
-  · have := congrArg (fun f => f y) (OMA.mo331681_P0 (k := k) (F := F) a0)
-    simpa using this
-  · apply le_antisymm
-    · rintro _ ⟨x, rfl⟩
-      rw [LinearMap.mem_ker]
-      have := congrArg (fun f => f x) (OMA.mo331681_dd (k := k) (F := F) n)
-      simpa using this
-    · intro x hx
-      rw [LinearMap.mem_ker] at hx
-      refine ⟨prepend a0 x, ?_⟩
-      have := congrArg (fun f => f x) (OMA.mo331681_P (k := k) (F := F) n a0)
-      simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply] at this
-      rw [this, hx, map_zero, sub_zero]
+  let a : {b : B // π b = c} := ⟨b, hb⟩
+  constructor
+  · intro x
+    exact ⟨prepend a x, mo331681_boundary_zero_prepend a x⟩
+  · intro n
+    apply SetLike.ext
+    intro x
+    constructor
+    · rintro ⟨y, rfl⟩
+      exact LinearMap.mem_ker.mpr (mo331681_boundary_boundary n y)
+    · intro hx
+      refine ⟨prepend a x, ?_⟩
+      rw [mo331681_boundary_prepend, LinearMap.mem_ker.mp hx, map_zero, sub_zero]

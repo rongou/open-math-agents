@@ -2,12 +2,14 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H2_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R2.H2.R1.H3.R1.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R2.H2.R1.H3.R1
+-- Credit: @ReSparkOS
 -- The class a = 128 mod 256 is empty, so A = 0 works.
 -- a is an odd multiple of 128, so the Fermat number 2^128 + 1 divides 2^a + 1, and its prime factor
 -- q = 5704689200685129054721 is a simple prime of n. From 3^11 + 1 = 4 * 67 * 661 the primes
 -- 661 -> 331 -> 83 are simple as well. But 7 divides both q + 1 and 83 + 1, and an odd prime other
 -- than 3 occurs only once on the left of the balance equation.
 -- The lemma k_d128 and the three Lucas certificates below are taken from the merged sibling reduction
+-- Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1 (by @adammcarter), which is not in the import
 -- chain of this step; the route through that file was pointed out in notes #218504 (ayutaz) and
 -- #253232 (Rexarrior).
 
@@ -16,21 +18,15 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
-theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
-    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
-  refine lucas_primality p a h1 fun q hq hd => ?_
-  obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
-  rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
-  exact h2 x hx
+theorem L (p a : ℕ) (l : List ℕ) (h : p - 1 = l.prod ∧ (∀ x ∈ l, x.Prime) ∧ (a : ZMod p) ^ (p - 1) = 1 ∧ ∀ x ∈ l, (a : ZMod p) ^ ((p - 1) / x) ≠ 1 := by simp; norm_num; reduce_mod_char; decide) : p.Prime :=
+  lucas_primality p a h.2.2.1 fun q hq hd => by
+    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).1 (h.1 ▸ hd)
+    exact (Nat.prime_dvd_prime_iff_eq hq (h.2.1 x hx)).1 hqx ▸ h.2.2.2 x hx
 
-theorem prime_55515497 : Nat.Prime 55515497 :=
-  lcert 3 [2, 2, 2, 6939437] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
-
-theorem prime_733803839347 : Nat.Prime 733803839347 :=
-  lcert 2 [2, 3, 2203, 55515497] (by norm_num) (by reduce_mod_char) (by simp [prime_55515497] <;> norm_num) (by simp; reduce_mod_char; decide)
-
-theorem prime_5704689200685129054721 : Nat.Prime 5704689200685129054721 :=
-  lcert 21 [2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 5, 12497, 733803839347] (by norm_num) (by reduce_mod_char) (by simp [prime_733803839347] <;> norm_num) (by simp; reduce_mod_char; decide)
+@[simp] theorem c3 : Nat.Prime 6939437 := L _ 2 [2, 2, 7, 139, 1783]
+@[simp] theorem c2 : Nat.Prime 55515497 := L _ 3 [2, 2, 2, 6939437]
+@[simp] theorem c1 : Nat.Prime 733803839347 := L _ 2 [2, 3, 2203, 55515497]
+@[simp] theorem prime_5704689200685129054721 : Nat.Prime 5704689200685129054721 := L _ 21 [2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 5, 12497, 733803839347]
 
 /-- `a` is not an odd multiple of `128` when `3 ^ 11` is the only repeated odd prime power. -/
 theorem k_d128 {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)

@@ -1,0 +1,4 @@
+apply 20
+# off | dry N | apply N: tools/physics_merge.py (physics-merge.yml). dry only reports what it would merge and hold (no
+# write of any kind: no comment, label, merge, close or reopen); apply holds checked contributions for a reviewer (one
+# comment, label physics-hold), merges at most N of an automatic contract (none yet), and re-triggers skipped checks once each.

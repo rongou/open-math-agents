@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H1_R2
-import Mathlib
 
 /-!
 Proof of OMA.R_Erdos114_erdos_114_R1_H2_R1_H1_R2.H3 (large and intermediate critical-value diameters).
@@ -9,15 +8,12 @@ namespace OMA.R_Erdos114_erdos_114_R1_H2_R1_H1_R2_H3_Proof
 
 open Polynomial MeasureTheory Set
 
-private lemma log_norm_one_sub_exp_mul_integrable_and_integral_zero (v : ℂ) (hv : ‖v‖ = 1) :
+lemma log_norm_one_sub_exp_mul_integrable_and_integral_zero (v : ℂ) (hv : ‖v‖ = 1) :
     IntegrableOn (fun t : ℝ => Real.log ‖1 - Complex.exp ((t : ℂ) * Complex.I) * v‖)
       (Set.Ioo 0 (2 * Real.pi)) ∧
     ∫ t in Set.Ioo 0 (2 * Real.pi),
       Real.log ‖1 - Complex.exp ((t : ℂ) * Complex.I) * v‖ = 0 := by
-  have hv0 : v ≠ 0 := by
-    intro h0
-    rw [h0, norm_zero] at hv
-    norm_num at hv
+  have hv0 : v ≠ 0 := by aesop
   have hvinv : ‖v⁻¹‖ = 1 := by simp [hv]
   have hfun : (fun t : ℝ => Real.log ‖1 - Complex.exp ((t : ℂ) * Complex.I) * v‖) =
       (fun t : ℝ => Real.log ‖circleMap 0 1 t - v⁻¹‖) := by
@@ -28,12 +24,8 @@ private lemma log_norm_one_sub_exp_mul_integrable_and_integral_zero (v : ℂ) (h
     rw [hcm]
     calc
       ‖1 - Complex.exp ((t : ℂ) * Complex.I) * v‖
-        = ‖-(v * (Complex.exp ((t : ℂ) * Complex.I) - v⁻¹))‖ := by
-            congr 1
-            field_simp [hv0]
-            ring
-      _ = ‖v‖ * ‖Complex.exp ((t : ℂ) * Complex.I) - v⁻¹‖ := by
-            rw [norm_neg, norm_mul]
+        = ‖-(v * (Complex.exp ((t : ℂ) * Complex.I) - v⁻¹))‖ := by grind
+      _ = ‖v‖ * ‖Complex.exp ((t : ℂ) * Complex.I) - v⁻¹‖ := by simp
       _ = ‖Complex.exp ((t : ℂ) * Complex.I) - v⁻¹‖ := by rw [hv, one_mul]
   rw [hfun]
   have hci : CircleIntegrable (fun z : ℂ => Real.log ‖z - v⁻¹‖) 0 1 :=
@@ -47,21 +39,14 @@ private lemma log_norm_one_sub_exp_mul_integrable_and_integral_zero (v : ℂ) (h
     (intervalIntegrable_iff_integrableOn_Ioo_of_le hpi).mp hii
   have havg : Real.circleAverage (fun z : ℂ => Real.log ‖z - v⁻¹‖) 0 1 = 0 :=
     circleAverage_log_norm_sub_const₁ hvinv
-  have hival : ∫ t in (0 : ℝ)..(2 * Real.pi), Real.log ‖circleMap 0 1 t - v⁻¹‖ = 0 := by
-    simp only [Real.circleAverage, smul_eq_mul, mul_eq_zero, inv_eq_zero] at havg
-    rcases havg with hzero | hzero
-    · exfalso
-      rcases hzero with h2 | hpi0
-      · norm_num at h2
-      · exact Real.pi_ne_zero hpi0
-    · exact hzero
+  have hival : ∫ t in (0 : ℝ)..(2 * Real.pi), Real.log ‖circleMap 0 1 t - v⁻¹‖ = 0 := by grind [Real.circleAverage, smul_eq_mul, mul_eq_zero, inv_eq_zero, Real.pi_ne_zero]
   have hset : ∫ t in Set.Ioo 0 (2 * Real.pi), Real.log ‖circleMap 0 1 t - v⁻¹‖ = 0 := by
     rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
       ← intervalIntegral.integral_of_le hpi]
     exact hival
   exact ⟨hint, hset⟩
 
-private lemma deriv_ne_zero_of_monic {G : ℂ[X]} {n : ℕ} (hG : G.Monic) (hdG : G.natDegree = n)
+lemma deriv_ne_zero_of_monic {G : ℂ[X]} {n : ℕ} (hG : G.Monic) (hdG : G.natDegree = n)
     (hn : 2 ≤ n) : G.derivative ≠ 0 := by
   intro h0
   have hc := congr_arg (fun P : ℂ[X] => P.coeff (n - 1)) h0
@@ -69,33 +54,27 @@ private lemma deriv_ne_zero_of_monic {G : ℂ[X]} {n : ℕ} (hG : G.Monic) (hdG 
   have hsub : n - 1 + 1 = n := Nat.sub_add_cancel (by omega)
   rw [hsub, ← hdG, hG.coeff_natDegree, one_mul] at hc
   rw [hdG] at hc
-  have hcast : ((n - 1 : ℕ) : ℂ) + 1 = (n : ℂ) := by
-    norm_cast
+  have hcast : ((n - 1 : ℕ) : ℂ) + 1 = (n : ℂ) := by aesop
   rw [hcast] at hc
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   exact hn0 hc
 
-private lemma exists_max_crit_dist {G : ℂ[X]} {n : ℕ} (hG : G.Monic) (hdG : G.natDegree = n)
+lemma exists_max_crit_dist {G : ℂ[X]} {n : ℕ} (hG : G.Monic) (hdG : G.natDegree = n)
     (hn : 2 ≤ n) (u₁ u₂ : ℂ) (hu₁ : G.derivative.IsRoot u₁) (hu₂ : G.derivative.IsRoot u₂) :
     ∃ M : ℝ,
       (∃ x y : ℂ, G.derivative.IsRoot x ∧ G.derivative.IsRoot y ∧ ‖G.eval x - G.eval y‖ = M) ∧
       (∀ x y : ℂ, G.derivative.IsRoot x → G.derivative.IsRoot y → ‖G.eval x - G.eval y‖ ≤ M) := by
-  have hG' : G.derivative ≠ 0 := deriv_ne_zero_of_monic hG hdG hn
   let S : Finset ℂ := G.derivative.roots.toFinset
-  have hmem : ∀ z : ℂ, z ∈ S ↔ G.derivative.IsRoot z := by
-    intro z
-    simp [S, Polynomial.mem_roots hG']
+  have hmem : ∀ z : ℂ, z ∈ S ↔ G.derivative.IsRoot z := by aesop
   have hne : (S ×ˢ S).Nonempty :=
     ⟨(u₁, u₂), Finset.mem_product.mpr ⟨(hmem u₁).mpr hu₁, (hmem u₂).mpr hu₂⟩⟩
   obtain ⟨⟨x₀, y₀⟩, hxy₀, hmax⟩ :=
     Finset.exists_max_image (S ×ˢ S) (fun p : ℂ × ℂ => ‖G.eval p.1 - G.eval p.2‖) hne
   refine ⟨‖G.eval x₀ - G.eval y₀‖, ?_, ?_⟩
-  · exact ⟨x₀, y₀, (hmem x₀).mp (Finset.mem_product.mp hxy₀).1,
-      (hmem y₀).mp (Finset.mem_product.mp hxy₀).2, rfl⟩
-  · intro x y hx hy
-    exact hmax (x, y) (Finset.mem_product.mpr ⟨(hmem x).mpr hx, (hmem y).mpr hy⟩)
+  · grind
+  · aesop
 
-private lemma linear_pow_coeff_top (a b : ℂ) :
+lemma linear_pow_coeff_top (a b : ℂ) :
     ∀ k : ℕ, ((C a * X + C b) ^ k).coeff k = a ^ k := by
   intro k
   induction k with
@@ -117,7 +96,7 @@ private lemma linear_pow_coeff_top (a b : ℂ) :
       Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
     rw [ih, hzero, zero_mul, add_zero, pow_succ, mul_comm]
 
-private lemma linear_pow_coeff_sub_one (a b : ℂ) :
+lemma linear_pow_coeff_sub_one (a b : ℂ) :
     ∀ k : ℕ, 1 ≤ k → ((C a * X + C b) ^ k).coeff (k - 1) = (k : ℂ) * a ^ (k - 1) * b := by
   intro k hk
   induction k with
@@ -139,7 +118,7 @@ private lemma linear_pow_coeff_sub_one (a b : ℂ) :
       push_cast
       ring
 
-private lemma rescale_center_poly {G : ℂ[X]} {n : ℕ} (hG : G.Monic) (hdG : G.natDegree = n)
+lemma rescale_center_poly {G : ℂ[X]} {n : ℕ} (hG : G.Monic) (hdG : G.natDegree = n)
     (hn : 2 ≤ n) {M : ℝ} (hM : 0 < M)
     (hmax1 : ∃ x y : ℂ, G.derivative.IsRoot x ∧ G.derivative.IsRoot y ∧ ‖G.eval x - G.eval y‖ = M)
     (hmax2 : ∀ x y : ℂ, G.derivative.IsRoot x → G.derivative.IsRoot y → ‖G.eval x - G.eval y‖ ≤ M) :
@@ -167,16 +146,10 @@ private lemma rescale_center_poly {G : ℂ[X]} {n : ℕ} (hG : G.Monic) (hdG : G
     rw [inv_pow, this]
     push_cast
     field_simp [hM.ne']
-  have heval : ∀ z : ℂ, H.eval z = ((2 / M : ℝ) : ℂ) * G.eval ((r : ℂ) * z + c) := by
-    intro z
-    simp [H, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_comp, hcoeff_pow]
+  have heval : ∀ z : ℂ, H.eval z = ((2 / M : ℝ) : ℂ) * G.eval ((r : ℂ) * z + c) := by aesop
   let L : ℂ[X] := C (r : ℂ) * X + C c
-  have hLdeg : L.natDegree = 1 := by
-    dsimp only [L]
-    rw [Polynomial.natDegree_add_C, Polynomial.natDegree_C_mul_X _ hrC]
-  have hLlc : L.leadingCoeff = (r : ℂ) := by
-    rw [Polynomial.leadingCoeff, hLdeg]
-    simp [L]
+  have hLdeg : L.natDegree = 1 := by grind
+  have hLlc : L.leadingCoeff = (r : ℂ) := by aesop
   have hcomp_deg : (G.comp L).natDegree = n := by
     rw [Polynomial.natDegree_comp, hdG, hLdeg, mul_one]
   have hcomp_lc : (G.comp L).leadingCoeff = (r : ℂ) ^ n := by
@@ -251,14 +224,14 @@ private lemma rescale_center_poly {G : ℂ[X]} {n : ℕ} (hG : G.Monic) (hdG : G
     obtain ⟨x₀, y₀, hx₀, hy₀, hxy₀⟩ := hmax1
     refine ⟨(x₀ - c) / (r : ℂ), (y₀ - c) / (r : ℂ), ?_, ?_, ?_⟩
     · rw [hderiv_iff]
-      have : (r : ℂ) * ((x₀ - c) / (r : ℂ)) + c = x₀ := by field_simp [hrC]; ring
+      have : (r : ℂ) * ((x₀ - c) / (r : ℂ)) + c = x₀ := by grind
       rwa [this]
     · rw [hderiv_iff]
-      have : (r : ℂ) * ((y₀ - c) / (r : ℂ)) + c = y₀ := by field_simp [hrC]; ring
+      have : (r : ℂ) * ((y₀ - c) / (r : ℂ)) + c = y₀ := by grind
       rwa [this]
     · rw [heval, heval]
-      have hx' : (r : ℂ) * ((x₀ - c) / (r : ℂ)) + c = x₀ := by field_simp [hrC]; ring
-      have hy' : (r : ℂ) * ((y₀ - c) / (r : ℂ)) + c = y₀ := by field_simp [hrC]; ring
+      have hx' : (r : ℂ) * ((x₀ - c) / (r : ℂ)) + c = x₀ := by grind
+      have hy' : (r : ℂ) * ((y₀ - c) / (r : ℂ)) + c = y₀ := by grind
       rw [hx', hy', ← mul_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
         hxy₀]
       field_simp [hM.ne']
@@ -274,7 +247,7 @@ private lemma rescale_center_poly {G : ℂ[X]} {n : ℕ} (hG : G.Monic) (hdG : G
       _ = 2 := by field_simp [hM.ne']
   exact ⟨hr, hrn, hHmonic, hHdeg, hHcoeff, hHmax1, hHmax2, heval⟩
 
-private lemma D_gt_four_fifths_mul_r {n : ℕ} {G H : ℂ[X]} {t M r : ℝ} {c : ℂ}
+lemma D_gt_four_fifths_mul_r {n : ℕ} {G H : ℂ[X]} {t M r : ℝ} {c : ℂ}
     (hr : 0 < r) (hM : 0 < M)
     (heval : ∀ z : ℂ, H.eval z = ((2 / M : ℝ) : ℂ) * G.eval ((r : ℂ) * z + c))
     (hdefH : ∀ w₀ : ℂ, ∀ ψ : ℝ, (4 : ℝ) / 5 <
@@ -346,9 +319,7 @@ private lemma D_gt_four_fifths_mul_r {n : ℕ} {G H : ℂ[X]} {t M r : ℝ} {c :
         have hexp_th : Complex.exp ((θ : ℂ) * Complex.I) * Complex.exp (-(θ : ℂ) * Complex.I) = 1 := by
           rw [← Complex.exp_add]
           simp
-        have hc_eq : c = Complex.exp ((θ : ℂ) * Complex.I) * ((a : ℂ) + (b : ℂ) * Complex.I) := by
-          rw [hab, ← mul_assoc, mul_comm (Complex.exp ((θ : ℂ) * Complex.I)) c, mul_assoc,
-            hexp_th, mul_one]
+        have hc_eq : c = Complex.exp ((θ : ℂ) * Complex.I) * ((a : ℂ) + (b : ℂ) * Complex.I) := by grind
         have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
         rw [hc_eq]
         push_cast
@@ -357,11 +328,7 @@ private lemma D_gt_four_fifths_mul_r {n : ℕ} {G H : ℂ[X]} {t M r : ℝ} {c :
       have himg : (fun x' : ℝ => r * x' + a) '' S₂ = S₁ := by
         ext x
         constructor
-        · rintro ⟨x', hx', rfl⟩
-          change (Complex.exp ((t : ℂ) * Complex.I) * G.eval (Complex.exp ((θ : ℂ) *
-            Complex.I) * (((r * x' + a : ℝ) : ℂ) + (h : ℂ) * Complex.I))).re = -1 / 2
-          rw [← hcoord x', ← him_iff]
-          exact hx'
+        · grind
         · intro hx
           refine ⟨(x - a) / r, ?_, by field_simp [hr.ne']; ring⟩
           change (Complex.exp (-(ψ : ℂ) * Complex.I) *
@@ -390,11 +357,10 @@ private lemma D_gt_four_fifths_mul_r {n : ℕ} {G H : ℂ[X]} {t M r : ℝ} {c :
   have hmul := mul_lt_mul_of_pos_right hlt hr
   linarith
 
-private lemma bad_t_measure_zero {q : ℂ[X]} {n : ℕ} (hq : q.Monic) (hdq : q.natDegree = n)
+lemma bad_t_measure_zero {q : ℂ[X]} {n : ℕ} (hq : q.Monic) (hdq : q.natDegree = n)
     (hn : 2 ≤ n) :
     volume {t ∈ Set.Ioo (0 : ℝ) (2 * Real.pi) |
       ¬ ∀ x : ℂ, q.derivative.IsRoot x → Complex.exp ((t : ℂ) * Complex.I) * q.eval x ≠ 1} = 0 := by
-  have hq' : q.derivative ≠ 0 := deriv_ne_zero_of_monic hq hdq hn
   let S : Finset ℂ := q.derivative.roots.toFinset
   have hsub :
       {t ∈ Set.Ioo (0 : ℝ) (2 * Real.pi) |
@@ -405,9 +371,7 @@ private lemma bad_t_measure_zero {q : ℂ[X]} {n : ℕ} (hq : q.Monic) (hdq : q.
     rcases ht with ⟨htI, hnot⟩
     push Not at hnot
     obtain ⟨x, hx, hxeq⟩ := hnot
-    have hxS : x ∈ (S : Set ℂ) := by
-      simp only [Finset.mem_coe, S, Multiset.mem_toFinset, Polynomial.mem_roots hq']
-      exact hx
+    have hxS : x ∈ (S : Set ℂ) := by aesop
     exact Set.mem_iUnion₂.mpr ⟨x, hxS, htI, hxeq⟩
   have hfin : (⋃ x ∈ (S : Set ℂ), {t ∈ Set.Ioo (0 : ℝ) (2 * Real.pi) |
       Complex.exp ((t : ℂ) * Complex.I) * q.eval x = 1}).Finite := by
@@ -415,29 +379,19 @@ private lemma bad_t_measure_zero {q : ℂ[X]} {n : ℕ} (hq : q.Monic) (hdq : q.
     intro x _
     apply Set.Subsingleton.finite
     intro t₁ ht₁ t₂ ht₂
-    have hqx0 : q.eval x ≠ 0 := by
-      intro h0
-      have := ht₁.2
-      rw [h0, mul_zero] at this
-      exact zero_ne_one this
+    have hqx0 : q.eval x ≠ 0 := by grind
     have hexp : Complex.exp ((t₁ : ℂ) * Complex.I) = Complex.exp ((t₂ : ℂ) * Complex.I) :=
       mul_right_cancel₀ hqx0 (ht₁.2.trans ht₂.2.symm)
     rw [Complex.exp_eq_exp_iff_exists_int] at hexp
     obtain ⟨k, hk⟩ := hexp
     have hre : t₁ = t₂ + (k : ℝ) * (2 * Real.pi) := by
       have h2pi : (2 * (Real.pi : ℂ) * Complex.I).im = 2 * Real.pi := by simp
-      have h2pi_re : (2 * (Real.pi : ℂ) * Complex.I).re = 0 := by simp
-      have hki : ((k : ℂ) * (2 * (Real.pi : ℂ) * Complex.I)).im = (k : ℝ) * (2 * Real.pi) := by
-        rw [Complex.mul_im, Complex.intCast_re, Complex.intCast_im, h2pi, h2pi_re]
-        ring
+      have hki : ((k : ℂ) * (2 * (Real.pi : ℂ) * Complex.I)).im = (k : ℝ) * (2 * Real.pi) := by simp
       have him2 := congr_arg Complex.im hk
       rw [Complex.add_im, hki] at him2
       simpa using him2
-    have hpi : 0 < 2 * Real.pi := by positivity
-    have hlt1 : -(2 * Real.pi) < (k : ℝ) * (2 * Real.pi) := by
-      linarith [ht₁.1.1, ht₂.1.2]
-    have hlt2 : (k : ℝ) * (2 * Real.pi) < 2 * Real.pi := by
-      linarith [ht₁.1.2, ht₂.1.1]
+    have hlt1 : -(2 * Real.pi) < (k : ℝ) * (2 * Real.pi) := by grind
+    have hlt2 : (k : ℝ) * (2 * Real.pi) < 2 * Real.pi := by grind
     have hk1 : (-1 : ℝ) < (k : ℝ) := by nlinarith
     have hk2 : (k : ℝ) < (1 : ℝ) := by nlinarith
     have hk1' : (-1 : ℤ) < k := by exact_mod_cast hk1
@@ -447,7 +401,7 @@ private lemma bad_t_measure_zero {q : ℂ[X]} {n : ℕ} (hq : q.Monic) (hdq : q.
     simpa using hre
   exact measure_mono_null hsub (hfin.measure_zero volume)
 
-private lemma left_endpoint_bound (n : ℕ) (hn : 28 ≤ n) :
+lemma left_endpoint_bound (n : ℕ) (hn : 28 ≤ n) :
     128 * (n : ℝ) ^ 2 * (13 / 20 : ℝ) ^ n < 1 := by
   induction n, hn using Nat.le_induction with
   | base => norm_num
@@ -456,28 +410,22 @@ private lemma left_endpoint_bound (n : ℕ) (hn : 28 ≤ n) :
     have hstep : ((k + 1 : ℕ) : ℝ) ^ 2 * (13 / 20 : ℝ) ≤ (k : ℝ) ^ 2 := by
       push_cast
       nlinarith
-    have hpow : (0 : ℝ) < (13 / 20 : ℝ) ^ k := by positivity
     calc
       128 * ((k + 1 : ℕ) : ℝ) ^ 2 * (13 / 20 : ℝ) ^ (k + 1)
-        = 128 * (((k + 1 : ℕ) : ℝ) ^ 2 * (13 / 20 : ℝ)) * (13 / 20 : ℝ) ^ k := by
-            rw [pow_succ]; ring
+        = 128 * (((k + 1 : ℕ) : ℝ) ^ 2 * (13 / 20 : ℝ)) * (13 / 20 : ℝ) ^ k := by ring
       _ ≤ 128 * (k : ℝ) ^ 2 * (13 / 20 : ℝ) ^ k := by gcongr
       _ < 1 := ih
 
-private lemma right_endpoint_bound (n : ℕ) (hn : 28 ≤ n) :
+lemma right_endpoint_bound (n : ℕ) (hn : 28 ≤ n) :
     (n : ℝ) * (739 / 800 : ℝ) ^ (2 * n) < 1 / 3 := by
   induction n, hn using Nat.le_induction with
   | base => norm_num
   | succ k hk ih =>
     have hkR : (28 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-    have hstep : ((k + 1 : ℕ) : ℝ) * (739 / 800 : ℝ) ^ 2 ≤ (k : ℝ) := by
-      push_cast
-      nlinarith
-    have hpow : (0 : ℝ) < (739 / 800 : ℝ) ^ (2 * k) := by positivity
+    have hstep : ((k + 1 : ℕ) : ℝ) * (739 / 800 : ℝ) ^ 2 ≤ (k : ℝ) := by grind
     calc
       ((k + 1 : ℕ) : ℝ) * (739 / 800 : ℝ) ^ (2 * (k + 1))
-        = (((k + 1 : ℕ) : ℝ) * (739 / 800 : ℝ) ^ 2) * (739 / 800 : ℝ) ^ (2 * k) := by
-            rw [show 2 * (k + 1) = 2 * k + 2 by omega, pow_add]; ring
+        = (((k + 1 : ℕ) : ℝ) * (739 / 800 : ℝ) ^ 2) * (739 / 800 : ℝ) ^ (2 * k) := by ring
       _ ≤ (k : ℝ) * (739 / 800 : ℝ) ^ (2 * k) := by gcongr
       _ < 1 / 3 := ih
 
@@ -508,9 +456,7 @@ theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H1_R2.H3 := by
   let v' : ℂ := q.eval y₁
   have hv_norm : ‖v‖ = 1 := hunit x₁ hx₁
   have hv'_norm : ‖v'‖ = 1 := hunit y₁ hy₁
-  have hvv' : ‖v - v'‖ = 2 * δ := by
-    dsimp only [v, v', δ]
-    linarith
+  have hvv' : ‖v - v'‖ = 2 * δ := by grind
   have hlog_v := log_norm_one_sub_exp_mul_integrable_and_integral_zero v hv_norm
   have hlog_v' := log_norm_one_sub_exp_mul_integrable_and_integral_zero v' hv'_norm
   have h1_int : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Set.Ioo 0 (2 * Real.pi)) :=
@@ -584,10 +530,6 @@ theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H1_R2.H3 := by
           2 * (δ / (‖1 - Complex.exp ((t : ℂ) * Complex.I) * v‖ *
           ‖1 - Complex.exp ((t : ℂ) * Complex.I) * v'‖)) := by ring
       linarith only [hM_ge, h2]
-    have hr_ge : (δ / (‖1 - Complex.exp ((t : ℂ) * Complex.I) * v‖ *
-        ‖1 - Complex.exp ((t : ℂ) * Complex.I) * v'‖)) ^ (1 / (n : ℝ)) ≤
-        (M / 2) ^ (1 / (n : ℝ)) :=
-      Real.rpow_le_rpow (by positivity) hhalf_ge (by positivity)
     have hden_eq : (δ / (‖1 - Complex.exp ((t : ℂ) * Complex.I) * v‖ *
         ‖1 - Complex.exp ((t : ℂ) * Complex.I) * v'‖)) ^ (1 / (n : ℝ)) =
         δ ^ (1 / (n : ℝ)) * Real.exp (-(1 / (n : ℝ)) *
@@ -643,8 +585,7 @@ theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H1_R2.H3 := by
     have h2pi : (0 : ℝ) < 2 * Real.pi := by positivity
     calc
       (4 / 5 : ℝ) * δ ^ (1 / (n : ℝ))
-        = (1 / (2 * Real.pi)) * ((2 * Real.pi) * ((4 / 5 : ℝ) * δ ^ (1 / (n : ℝ)))) := by
-            field_simp [h2pi.ne']
+        = (1 / (2 * Real.pi)) * ((2 * Real.pi) * ((4 / 5 : ℝ) * δ ^ (1 / (n : ℝ)))) := by grind
       _ ≤ (1 / (2 * Real.pi)) * ∫ t in Set.Ioo 0 (2 * Real.pi), D t := by gcongr
   by_cases hbig : q₀ ^ n ≤ δ
   · have hrpow_ge : q₀ ≤ δ ^ (1 / (n : ℝ)) := by
@@ -654,14 +595,14 @@ theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H1_R2.H3 := by
         mul_one_div_cancel hn_pos.ne', Real.rpow_one] at h1
       exact h1
     have hmean_big : (739 / 1000 : ℝ) ≤ (1 / (2 * Real.pi)) * ∫ t in Set.Ioo 0 (2 * Real.pi), D t := by
-      have : (4 / 5 : ℝ) * q₀ = 739 / 1000 := by dsimp only [q₀]; norm_num
+      have : (4 / 5 : ℝ) * q₀ = 739 / 1000 := by grind
       linarith [mul_le_mul_of_nonneg_left hrpow_ge (show (0 : ℝ) ≤ 4 / 5 by norm_num)]
     linarith only [hE, hlt, hmean_big]
   · push Not at hbig
     have hq0_lt : q₀ ^ n < 1 / 9 := by
       have hpow_le : q₀ ^ n ≤ q₀ ^ 28 :=
         pow_le_pow_of_le_one (by dsimp only [q₀]; norm_num) (by dsimp only [q₀]; norm_num) hn
-      have h28 : q₀ ^ 28 < 1 / 9 := by dsimp only [q₀]; norm_num
+      have h28 : q₀ ^ 28 < 1 / 9 := by grind
       exact lt_of_le_of_lt hpow_le h28
     have hd_lt : d < 2 / 9 := by
       have : δ < 1 / 9 := lt_trans hbig hq0_lt
@@ -730,7 +671,7 @@ theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H1_R2.H3 := by
     have hconc : ConcaveOn ℝ (Set.Ici (0 : ℝ)) (fun t : ℝ => t ^ (1 / (n : ℝ))) :=
       Real.concaveOn_rpow (by positivity) (div_le_one_of_le₀ (by linarith only [hnR]) (by positivity))
     let w : ℝ := (δ - τ₀) / (q₀ ^ n - τ₀)
-    have hden_pos : 0 < q₀ ^ n - τ₀ := by linarith only [hδ_gt, hbig]
+    have hden_pos : 0 < q₀ ^ n - τ₀ := by grind
     have hw0 : 0 ≤ w := div_nonneg (by linarith only [hδ_gt]) hden_pos.le
     have hw1 : 0 ≤ 1 - w := by
       dsimp only [w]

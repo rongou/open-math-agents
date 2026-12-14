@@ -1,72 +1,64 @@
 import OMAStatements.S_mo_253149
 import Mathlib
 
-open LaurentPolynomial
+-- Credit: @Oceanswave
+/-! Direct proof of `mo-253149`: first, `T 1` is a nonconstant unit in `LaurentPolynomial ℂ`.
+Second, every unit `f` of `LaurentPolynomial ℂ` clears denominators via `exists_T_pow` to a
+divisor of `X ^ (m + n)` in `ℂ[X]`, hence has the form `C a * T k` with `a ≠ 0` by
+`dvd_prime_pow Polynomial.prime_X`. If `invert f = C c * f` with `c ≠ 0`, comparing supports
+yields `{-k} = {k}`, forcing `k = 0` and `f = C a`. -/
 
-namespace OMA.Aux253149
-
-lemma unit_form (f : LaurentPolynomial ℂ) (hf : IsUnit f) :
-    ∃ (a : ℂ) (k : ℤ), a ≠ 0 ∧ f = C a * T k := by
-  obtain ⟨g, hfg⟩ := hf.exists_right_inv
-  obtain ⟨n, f', hf'⟩ := exists_T_pow f
-  obtain ⟨m, g', hg'⟩ := exists_T_pow g
-  have hprod : f' * g' = (Polynomial.X : Polynomial ℂ) ^ (n + m) := by
-    apply Polynomial.toLaurent_injective
-    rw [map_mul, hf', hg', Polynomial.toLaurent_X_pow]
-    have h0 : f * T n * (g * T m) = (f * g) * (T n * T m) := by ring
-    rw [h0, hfg, one_mul, ← T_add, Nat.cast_add]
-  have hdvd : f' ∣ (Polynomial.X : Polynomial ℂ) ^ (n + m) := Dvd.intro g' hprod
-  obtain ⟨i, _, hassoc⟩ := (dvd_prime_pow Polynomial.prime_X (n + m)).mp hdvd
-  obtain ⟨u, hu⟩ := hassoc
-  have hu0 : ((u : Polynomial ℂ)).coeff 0 ≠ 0 := Polynomial.coeff_coe_units_zero_ne_zero u
-  have huC : (u : Polynomial ℂ) = Polynomial.C ((u : Polynomial ℂ).coeff 0) :=
-    Polynomial.eq_C_of_natDegree_eq_zero (Polynomial.natDegree_coe_units u)
-  have h1 : f * T n * C ((u : Polynomial ℂ).coeff 0) = T i := by
-    have h0 := congrArg Polynomial.toLaurent hu
-    rw [map_mul, hf', huC, Polynomial.toLaurent_C, Polynomial.toLaurent_X_pow] at h0
-    exact h0
-  refine ⟨((u : Polynomial ℂ).coeff 0)⁻¹, (i : ℤ) - n, inv_ne_zero hu0, ?_⟩
-  have hTT : (T (n : ℤ) : LaurentPolynomial ℂ) * T (-(n : ℤ)) = 1 := by
-    rw [← T_add]
-    simp
-  have hCC : (C ((u : Polynomial ℂ).coeff 0) : LaurentPolynomial ℂ)
-      * C (((u : Polynomial ℂ).coeff 0)⁻¹) = 1 := by
-    rw [← map_mul, mul_inv_cancel₀ hu0, map_one]
-  have h2 : f = f * T n * C ((u : Polynomial ℂ).coeff 0) * T (-(n : ℤ))
-      * C (((u : Polynomial ℂ).coeff 0)⁻¹) := by
-    calc f = f * (T (n : ℤ) * T (-(n : ℤ)))
-          * (C ((u : Polynomial ℂ).coeff 0) * C (((u : Polynomial ℂ).coeff 0)⁻¹)) := by
-          rw [hTT, hCC, mul_one, mul_one]
-      _ = f * T n * C ((u : Polynomial ℂ).coeff 0) * T (-(n : ℤ))
-          * C (((u : Polynomial ℂ).coeff 0)⁻¹) := by ring
-  rw [h1] at h2
-  rw [h2, T_sub]
-  ring
-
-end OMA.Aux253149
-
+open LaurentPolynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_253149.main := by
   constructor
-  · refine ⟨T 1, isUnit_T 1, ?_⟩
-    intro c h
-    have hdeg := congrArg LaurentPolynomial.degree h
-    rw [degree_T] at hdeg
-    by_cases hc : c = 0
-    · rw [hc, map_zero, degree_zero] at hdeg
-      exact WithBot.coe_ne_bot hdeg
-    · rw [degree_C hc] at hdeg
-      have h9 : ((1 : ℤ) : WithBot ℤ) = ((0 : ℤ) : WithBot ℤ) := hdeg
-      have h10 := WithBot.coe_injective h9
-      norm_num at h10
+  · refine ⟨T 1, isUnit_T 1, fun c hc => ?_⟩
+    by_cases hc0 : c = 0
+    · subst hc0
+      rw [map_zero] at hc
+      exact (isUnit_T (R := ℂ) 1).ne_zero hc
+    · have h1 : C (1 : ℂ) * T 1 = C c * T 0 := by
+        rw [map_one, one_mul, T_zero, mul_one]
+        exact hc
+      have hsupp := congrArg (fun r : LaurentPolynomial ℂ => r.coeff.support) h1
+      rw [support_coeff_C_mul_T_of_ne_zero one_ne_zero 1,
+        support_coeff_C_mul_T_of_ne_zero hc0 0] at hsupp
+      exact one_ne_zero (Finset.singleton_injective hsupp)
   · rintro f hf ⟨c, hc, hinv⟩
-    obtain ⟨a, k, ha, rfl⟩ := OMA.Aux253149.unit_form f hf
-    rw [map_mul, invert_C, invert_T] at hinv
-    have e : (C c * (C a * T k) : LaurentPolynomial ℂ) = C (c * a) * T k := by
-      rw [map_mul, mul_assoc]
-    rw [e] at hinv
-    have hdeg := congrArg LaurentPolynomial.degree hinv
-    rw [degree_C_mul_T _ _ ha, degree_C_mul_T _ _ (mul_ne_zero hc ha)] at hdeg
-    have hk' : (-k : ℤ) = k := WithBot.coe_injective hdeg
-    have hk : k = 0 := by omega
-    refine ⟨a, ha, ?_⟩
-    rw [hk, T_zero, mul_one]
+    obtain ⟨g, hfg⟩ := hf.exists_right_inv
+    obtain ⟨m, p, hp⟩ := f.exists_T_pow
+    obtain ⟨n, q, hq⟩ := g.exists_T_pow
+    have hpq : p * q = Polynomial.X ^ (m + n) := by
+      apply Polynomial.toLaurent_injective
+      calc Polynomial.toLaurent (p * q)
+          = Polynomial.toLaurent p * Polynomial.toLaurent q := map_mul _ p q
+        _ = (f * T m) * (g * T n) := by rw [hp, hq]
+        _ = (f * g) * (T m * T n) := by ring
+        _ = 1 * T ((m : ℤ) + (n : ℤ)) := by rw [hfg, ← T_add]
+        _ = T ((m + n : ℕ) : ℤ) := by rw [one_mul, Int.natCast_add]
+        _ = Polynomial.toLaurent (Polynomial.X ^ (m + n)) :=
+              (Polynomial.toLaurent_X_pow (m + n)).symm
+    obtain ⟨i, _, hassoc⟩ := (dvd_prime_pow Polynomial.prime_X (m + n)).mp ⟨q, hpq.symm⟩
+    obtain ⟨v, hv⟩ := hassoc.symm
+    obtain ⟨a, ha_unit, ha⟩ := Polynomial.isUnit_iff.mp v.isUnit
+    have ha0 : a ≠ 0 := ha_unit.ne_zero
+    have hp_eq : p = Polynomial.C a * Polynomial.X ^ i := by
+      rw [← hv, ← ha, mul_comm]
+    let k : ℤ := (i : ℤ) - (m : ℤ)
+    have hf_eq : f = C a * T k := by
+      calc f = (f * T m) * T (-(m : ℤ)) := by
+            rw [mul_assoc, ← T_add, add_neg_cancel, T_zero, mul_one]
+        _ = Polynomial.toLaurent p * T (-(m : ℤ)) := by rw [← hp]
+        _ = (C a * T i) * T (-(m : ℤ)) := by rw [hp_eq, Polynomial.toLaurent_C_mul_X_pow]
+        _ = C a * T k := by rw [mul_assoc, ← T_sub]
+    have heq : C a * T (-k) = C (c * a) * T k := by
+      have h1 := hinv
+      rw [hf_eq, map_mul, invert_C, invert_T] at h1
+      rw [h1, ← mul_assoc, ← map_mul]
+    have hsupp := congrArg (fun r : LaurentPolynomial ℂ => r.coeff.support) heq
+    rw [support_coeff_C_mul_T_of_ne_zero ha0 (-k),
+      support_coeff_C_mul_T_of_ne_zero (mul_ne_zero hc ha0) k] at hsupp
+    have hk : k = 0 := by
+      have hneg : -k = k := Finset.singleton_injective hsupp
+      omega
+    refine ⟨a, ha0, ?_⟩
+    rw [hf_eq, hk, T_zero, mul_one]

@@ -1,30 +1,24 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R3_H1_R2
 
-/-!
-# Step Erdos1052.erdos_1052.R2.H2.R1.H2.R2.H1.R3.H1.R2.H3
+-- Proof text reused from proofs/Erdos1052.erdos_1052.R2.H1.R1.H2.R3.H2.R2.H2.lean on main (identical statement); filed by @eltociear
 
-For `p ≡ 2 (mod 3)` and odd `e`, `p ^ e ≡ 2`, so `3 ∣ 1 + p ^ e`. Hence `3 ^ c` divides the product over
-the filtered primes (`c` its card), hence the whole product, which is nonzero; so `c ≤ v₃`.
--/
+-- Shorter proof. Credit: @mhismail3, porting the merged proof of the identical statement
+-- Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2.
 
--- Step Erdos1052.erdos_1052.R2.H1.R1.H2.R1.H1.R2.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R2.H1.R1.H2.R1.H1.R2
--- Credit: @dogaozden (proof adapted from the identical merged step Erdos1052.erdos_1052.R2.H1.R1.H2.R1.H1.R2.H2)
+open Finset
 
-open Finset in
+
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R3_H1_R2.H3 := by
   intro P e
-  have hodd : ∀ p f : ℕ, p % 3 = 2 → Odd f → 3 ∣ 1 + p ^ f := by
-    rintro p f hp ⟨k, rfl⟩
-    have h : p ^ (2 * k + 1) % 3 = 2 := by
-      rw [Nat.pow_mod, hp, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
-      norm_num
-    omega
-  have hne : ∏ p ∈ P, (1 + p ^ e p) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun p _ => by omega)
-  rw [← Nat.prime_three.pow_dvd_iff_le_factorization hne]
-  calc 3 ^ (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card
-      = ∏ _p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), 3 := (prod_const 3).symm
-    _ ∣ ∏ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), (1 + p ^ e p) :=
-        prod_dvd_prod_of_dvd _ _ (fun p hp => by
-          obtain ⟨-, h1, h2⟩ := mem_filter.mp hp
-          exact hodd p (e p) h1 h2)
-    _ ∣ ∏ p ∈ P, (1 + p ^ e p) := prod_dvd_prod_of_subset _ _ _ (filter_subset _ _)
+  classical
+  have hd (p : ℕ) (h : p%3=2 ∧ Odd (e p)) : 3 ∣ 1+p^e p := by
+    obtain ⟨hp,k,hk⟩ := h
+    rw [Nat.dvd_iff_mod_eq_zero,Nat.add_mod,Nat.pow_mod p,hp,hk,pow_succ,Nat.mul_mod,pow_mul,Nat.pow_mod (a:=2^2)]
+    norm_num
+  rw [Nat.factorization_prod (fun p hp => by positivity), Finsupp.finsetSum_apply]
+  rw [Finset.card_eq_sum_ones, Finset.sum_filter]
+  apply Finset.sum_le_sum
+  intro p hp
+  split_ifs with h
+  · exact (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp (hd p h)
+  · exact Nat.zero_le _

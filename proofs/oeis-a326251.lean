@@ -8,7 +8,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a326251.main) := by
   let g : Digraph 4 := {(0, 3), (1, 2)}
   have hnc : Noncrossing g := by
     intro e he f hf
-    simp only [g, Finset.mem_insert, Finset.mem_singleton] at he hf
+    simp [g] at he hf
     rcases he with rfl | rfl <;> rcases hf with rfl | rfl <;> unfold Crosses <;> decide
   have hnest : ¬ Nonnesting g := by
     intro hn

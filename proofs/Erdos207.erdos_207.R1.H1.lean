@@ -26,36 +26,36 @@ private lemma isBlockDesign_of_exists_of_card_le {V : Type*} [Fintype V] [Decida
     (hcov : ∀ u v : V, u ≠ v → ∃ e ∈ H, u ∈ e ∧ v ∈ e) :
     H.IsBlockDesign 2 3 := by
   refine ⟨hunif, ?_⟩
-  let P : Finset (Finset V) := (Finset.univ : Finset V).powersetCard 2
+  let P : Finset (Finset V) := (univ : Finset V).powersetCard 2
   have hPcard : P.card = (Fintype.card V).choose 2 := by
-    simp [P, Finset.card_powersetCard]
+    simp [P, card_powersetCard]
   have hge1 : ∀ S ∈ P, 1 ≤ (H.filter (fun e => S ⊆ e)).card := by
     intro S hS
-    have hS2 : S.card = 2 := (Finset.mem_powersetCard.mp hS).2
-    obtain ⟨u, v, huv, rfl⟩ := Finset.card_eq_two.mp hS2
+    have hS2 : S.card = 2 := (mem_powersetCard.1 hS).2
+    obtain ⟨u, v, huv, rfl⟩ := card_eq_two.1 hS2
     obtain ⟨e, heH, hu, hv⟩ := hcov u v huv
-    refine Finset.card_pos.mpr ⟨e, Finset.mem_filter.mpr ⟨heH, ?_⟩⟩
+    refine card_pos.2 ⟨e, mem_filter.2 ⟨heH, ?_⟩⟩
     intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    simp only [mem_insert, mem_singleton] at hx
     rcases hx with rfl | rfl
     · exact hu
     · exact hv
   have hsum_eq : ∑ S ∈ P, (H.filter (fun e => S ⊆ e)).card = 3 * H.card := by
-    simp_rw [Finset.card_eq_sum_ones, Finset.sum_filter]
-    rw [Finset.sum_comm]
+    simp_rw [card_eq_sum_ones, sum_filter]
+    rw [sum_comm]
     have heach : ∀ e ∈ H, (∑ S ∈ P, if S ⊆ e then 1 else 0) = 3 := by
       intro e heH
-      rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
+      rw [← sum_filter, sum_const, smul_eq_mul, mul_one]
       have hfilt : P.filter (fun S => S ⊆ e) = e.powersetCard 2 := by
         ext S
-        simp only [P, Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and]
+        simp only [P, mem_filter, mem_powersetCard, subset_univ, true_and]
         exact ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
-      rw [hfilt, Finset.card_powersetCard, hunif e heH]
+      rw [hfilt, card_powersetCard, hunif e heH]
       decide
-    rw [Finset.sum_congr rfl heach, Finset.sum_const, smul_eq_mul, Nat.mul_comm]
+    rw [sum_congr rfl heach, sum_const, smul_eq_mul, Nat.mul_comm]
     simp
   have hsum_le : ∑ S ∈ P, (H.filter (fun e => S ⊆ e)).card ≤ ∑ _S ∈ P, 1 := by
-    rw [hsum_eq, Finset.sum_const, smul_eq_mul, mul_one, hPcard]
+    rw [hsum_eq, sum_const, smul_eq_mul, mul_one, hPcard]
     exact hcard
   have heq1 : ∀ S ∈ P, (H.filter (fun e => S ⊆ e)).card = 1 := by
     intro S hS
@@ -65,11 +65,11 @@ private lemma isBlockDesign_of_exists_of_card_le {V : Type*} [Fintype V] [Decida
       have hrest : (P.erase S).card ≤ ∑ T ∈ P.erase S, (H.filter (fun e => T ⊆ e)).card := by
         calc (P.erase S).card = ∑ _T ∈ P.erase S, 1 := by simp
           _ ≤ ∑ T ∈ P.erase S, (H.filter (fun e => T ⊆ e)).card :=
-              Finset.sum_le_sum fun T hT => hge1 T (Finset.mem_of_mem_erase hT)
-      have htot := Finset.add_sum_erase P (fun T => (H.filter (fun e => T ⊆ e)).card) hS
+              sum_le_sum fun T hT => hge1 T (mem_of_mem_erase hT)
+      have htot := add_sum_erase P (fun T => (H.filter (fun e => T ⊆ e)).card) hS
       have hP1 : (P.erase S).card + 1 = P.card := by
-        rw [Finset.card_erase_of_mem hS]
-        have := Finset.card_pos.mpr ⟨S, hS⟩
+        rw [card_erase_of_mem hS]
+        have := card_pos.2 ⟨S, hS⟩
         omega
       have hsum1 : ∑ _T ∈ P, 1 = P.card := by simp
       rw [hsum1] at hsum_le
@@ -77,39 +77,39 @@ private lemma isBlockDesign_of_exists_of_card_le {V : Type*} [Fintype V] [Decida
     have := hge1 S hS
     omega
   intro S hS
-  have hSP : S ∈ P := Finset.mem_powersetCard.mpr ⟨Finset.subset_univ S, hS⟩
-  obtain ⟨e, he⟩ := Finset.card_eq_one.mp (heq1 S hSP)
+  have hSP : S ∈ P := mem_powersetCard.2 ⟨subset_univ S, hS⟩
+  obtain ⟨e, he⟩ := card_eq_one.1 (heq1 S hSP)
   refine ⟨e, ?_, ?_⟩
-  · have hmem : e ∈ H.filter (fun x => S ⊆ x) := by rw [he]; exact Finset.mem_singleton_self e
-    exact Finset.mem_filter.mp hmem
+  · have hmem : e ∈ H.filter (fun x => S ⊆ x) := by rw [he]; exact mem_singleton_self e
+    exact mem_filter.1 hmem
   · intro y hy
-    have hmem : y ∈ H.filter (fun x => S ⊆ x) := Finset.mem_filter.mpr hy
+    have hmem : y ∈ H.filter (fun x => S ⊆ x) := mem_filter.2 hy
     rw [he] at hmem
-    exact Finset.mem_singleton.mp hmem
+    exact mem_singleton.1 hmem
 
 private lemma isBlockDesign_transport {V W : Type*} [Fintype V] [DecidableEq V]
     [Fintype W] [DecidableEq W] (e : V ≃ W)
     {H : Finset (Finset V)} (hH : H.IsBlockDesign 2 3) :
-    (H.image (Finset.map e.toEmbedding)).IsBlockDesign 2 3 := by
+    (H.image (map e.toEmbedding)).IsBlockDesign 2 3 := by
   refine ⟨?_, ?_⟩
   · intro B hB
-    obtain ⟨A, hA, rfl⟩ := Finset.mem_image.mp hB
-    rw [Finset.card_map]
+    obtain ⟨A, hA, rfl⟩ := mem_image.1 hB
+    rw [card_map]
     exact hH.1 A hA
   · intro S hS
     let S' : Finset V := S.map e.symm.toEmbedding
-    have hS'card : S'.card = 2 := by rw [Finset.card_map]; exact hS
+    have hS'card : S'.card = 2 := by rw [card_map]; exact hS
     obtain ⟨A, ⟨hAH, hS'A⟩, huniq⟩ := hH.2 S' hS'card
-    refine ⟨A.map e.toEmbedding, ⟨Finset.mem_image.mpr ⟨A, hAH, rfl⟩, ?_⟩, ?_⟩
+    refine ⟨A.map e.toEmbedding, ⟨mem_image.2 ⟨A, hAH, rfl⟩, ?_⟩, ?_⟩
     · intro w hw
-      have hw' : e.symm w ∈ S' := Finset.mem_map.mpr ⟨w, hw, rfl⟩
-      exact Finset.mem_map.mpr ⟨e.symm w, hS'A hw', e.apply_symm_apply w⟩
+      have hw' : e.symm w ∈ S' := mem_map.2 ⟨w, hw, rfl⟩
+      exact mem_map.2 ⟨e.symm w, hS'A hw', e.apply_symm_apply w⟩
     · rintro B ⟨hBH, hSB⟩
-      obtain ⟨A', hA'H, rfl⟩ := Finset.mem_image.mp hBH
+      obtain ⟨A', hA'H, rfl⟩ := mem_image.1 hBH
       have hS'A' : S' ⊆ A' := by
         intro v hv
-        obtain ⟨w, hw, rfl⟩ := Finset.mem_map.mp hv
-        obtain ⟨u, hu, huw⟩ := Finset.mem_map.mp (hSB hw)
+        obtain ⟨w, hw, rfl⟩ := mem_map.1 hv
+        obtain ⟨u, hu, huw⟩ := mem_map.1 (hSB hw)
         have : e.symm w = u := by
           apply e.injective
           rw [e.apply_symm_apply]
@@ -121,7 +121,7 @@ private lemma isBlockDesign_transport {V W : Type*} [Fintype V] [DecidableEq V]
 private lemma card_triple_of_ne {V : Type*} [DecidableEq V] {a b c : V}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     ({a, b, c} : Finset V).card = 3 := by
-  rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+  rw [card_insert_of_notMem, card_insert_of_notMem, card_singleton]
   · simp [hbc]
   · simp [hab, hac]
 
@@ -161,31 +161,30 @@ private lemma boseOp_solve_ne (k : ℕ) {a b : ZMod (2 * k + 1)} (hab : a ≠ b)
 
 private lemma bose_sts (k : ℕ) :
     ∃ H : Finset (Finset (ZMod (2 * k + 1) × Fin 3)), H.IsBlockDesign 2 3 := by
-  classical
   let m := 2 * k + 1
   have : NeZero m := ⟨by omega⟩
   let Q := ZMod m
   let H1 : Finset (Finset (Q × Fin 3)) :=
-    Finset.univ.image fun x : Q => ({(x, 0), (x, 1), (x, 2)} : Finset (Q × Fin 3))
-  let pairs : Finset (Finset Q) := (Finset.univ : Finset Q).powersetCard 2
+    univ.image fun x : Q => ({(x, 0), (x, 1), (x, 2)} : Finset (Q × Fin 3))
+  let pairs : Finset (Finset Q) := (univ : Finset Q).powersetCard 2
   let mkH2 (p : Finset Q × Fin 3) : Finset (Q × Fin 3) :=
     if h : p.1.card = 2 then
-      let x := (Finset.card_eq_two.mp h).choose
-      let y := (Finset.card_eq_two.mp h).choose_spec.choose
+      let x := (card_eq_two.1 h).choose
+      let y := (card_eq_two.1 h).choose_spec.choose
       {(x, p.2), (y, p.2), (boseOp k x y, p.2 + 1)}
     else ∅
-  let H2 : Finset (Finset (Q × Fin 3)) := (pairs ×ˢ (Finset.univ : Finset (Fin 3))).image mkH2
+  let H2 : Finset (Finset (Q × Fin 3)) := (pairs ×ˢ (univ : Finset (Fin 3))).image mkH2
   let H := H1 ∪ H2
   have hmkH2_eq : ∀ (x y : Q) (j : Fin 3), x ≠ y →
       mkH2 ({x, y}, j) = {(x, j), (y, j), (boseOp k x y, j + 1)} := by
     intro x y j hxy
-    have hcard2 : ({x, y} : Finset Q).card = 2 := Finset.card_pair hxy
+    have hcard2 : ({x, y} : Finset Q).card = 2 := card_pair hxy
     dsimp only [mkH2]
     rw [dif_pos hcard2]
-    let x' := (Finset.card_eq_two.mp hcard2).choose
-    let y' := (Finset.card_eq_two.mp hcard2).choose_spec.choose
+    let x' := (card_eq_two.1 hcard2).choose
+    let y' := (card_eq_two.1 hcard2).choose_spec.choose
     change {(x', j), (y', j), (boseOp k x' y', j + 1)} = {(x, j), (y, j), (boseOp k x y, j + 1)}
-    have hspec := (Finset.card_eq_two.mp hcard2).choose_spec.choose_spec
+    have hspec := (card_eq_two.1 hcard2).choose_spec.choose_spec
     have hset : ({x, y} : Finset Q) = {x', y'} := hspec.2
     have hx' : x' = x ∨ x' = y := by
       have : x' ∈ ({x, y} : Finset Q) := by rw [hset]; simp
@@ -202,15 +201,15 @@ private lemma bose_sts (k : ℕ) :
     · exact absurd (hx'.trans hy'.symm) hne'
   refine ⟨H, isBlockDesign_of_exists_of_card_le H ?_ ?_ ?_⟩
   · intro e he
-    rcases Finset.mem_union.mp he with he1 | he2
-    · obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp he1
+    rcases mem_union.1 he with he1 | he2
+    · obtain ⟨x, _, rfl⟩ := mem_image.1 he1
       exact card_triple_of_ne
         (fun h => (by decide : (0 : Fin 3) ≠ 1) (congrArg Prod.snd h))
         (fun h => (by decide : (0 : Fin 3) ≠ 2) (congrArg Prod.snd h))
         (fun h => (by decide : (1 : Fin 3) ≠ 2) (congrArg Prod.snd h))
-    · obtain ⟨⟨S, j⟩, hSj, rfl⟩ := Finset.mem_image.mp he2
-      have hS2 : S.card = 2 := (Finset.mem_powersetCard.mp (Finset.mem_product.mp hSj).1).2
-      obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hS2
+    · obtain ⟨⟨S, j⟩, hSj, rfl⟩ := mem_image.1 he2
+      have hS2 : S.card = 2 := (mem_powersetCard.1 (mem_product.1 hSj).1).2
+      obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 hS2
       rw [hmkH2_eq x y j hxy]
       have hjne : j ≠ j + 1 := by fin_cases j <;> decide
       exact card_triple_of_ne
@@ -218,14 +217,14 @@ private lemma bose_sts (k : ℕ) :
         (fun h => hjne (congrArg Prod.snd h))
         (fun h => hjne (congrArg Prod.snd h))
   · have hH1 : H1.card ≤ m := by
-      calc H1.card ≤ (Finset.univ : Finset Q).card := Finset.card_image_le
-        _ = m := by rw [Finset.card_univ, ZMod.card]
+      calc H1.card ≤ (univ : Finset Q).card := card_image_le
+        _ = m := by rw [card_univ, ZMod.card]
     have hH2 : H2.card ≤ 3 * m.choose 2 := by
-      calc H2.card ≤ (pairs ×ˢ (Finset.univ : Finset (Fin 3))).card := Finset.card_image_le
-        _ = pairs.card * 3 := by rw [Finset.card_product, Finset.card_univ, Fintype.card_fin]
+      calc H2.card ≤ (pairs ×ˢ (univ : Finset (Fin 3))).card := card_image_le
+        _ = pairs.card * 3 := by rw [card_product, card_univ, Fintype.card_fin]
         _ = 3 * m.choose 2 := by
-            rw [Nat.mul_comm, Finset.card_powersetCard, Finset.card_univ, ZMod.card]
-    have hH : H.card ≤ m + 3 * m.choose 2 := (Finset.card_union_le H1 H2).trans (Nat.add_le_add hH1 hH2)
+            rw [Nat.mul_comm, card_powersetCard, card_univ, ZMod.card]
+    have hH : H.card ≤ m + 3 * m.choose 2 := (card_union_le H1 H2).trans (Nat.add_le_add hH1 hH2)
     have hV : Fintype.card (Q × Fin 3) = 3 * m := by
       rw [Fintype.card_prod, ZMod.card, Fintype.card_fin, Nat.mul_comm]
     rw [hV]
@@ -251,15 +250,15 @@ private lemma bose_sts (k : ℕ) :
     by_cases hij : i = j
     · subst hij
       have hab : a ≠ b := fun h => huv (by rw [h])
-      refine ⟨mkH2 ({a, b}, i), Finset.mem_union_right _ ?_, ?_, ?_⟩
-      · exact Finset.mem_image.mpr ⟨({a, b}, i),
-          Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, Finset.card_pair hab⟩,
-            Finset.mem_univ _⟩, rfl⟩
+      refine ⟨mkH2 ({a, b}, i), mem_union_right _ ?_, ?_, ?_⟩
+      · exact mem_image.2 ⟨({a, b}, i),
+          mem_product.2 ⟨mem_powersetCard.2 ⟨subset_univ _, card_pair hab⟩,
+            mem_univ _⟩, rfl⟩
       · rw [hmkH2_eq a b i hab]; simp
       · rw [hmkH2_eq a b i hab]; simp
     · by_cases hab : a = b
       · subst hab
-        refine ⟨{(a, 0), (a, 1), (a, 2)}, Finset.mem_union_left _ (Finset.mem_image.mpr ⟨a, Finset.mem_univ _, rfl⟩), ?_, ?_⟩
+        refine ⟨{(a, 0), (a, 1), (a, 2)}, mem_union_left _ (mem_image.2 ⟨a, mem_univ _, rfl⟩), ?_, ?_⟩
         · fin_cases i <;> simp
         · fin_cases j <;> simp
       · have hstep : j = i + 1 ∨ i = j + 1 := by
@@ -267,18 +266,18 @@ private lemma bose_sts (k : ℕ) :
         rcases hstep with rfl | rfl
         · let y := 2 * b - a
           have hay : a ≠ y := boseOp_solve_ne k hab
-          refine ⟨mkH2 ({a, y}, i), Finset.mem_union_right _ ?_, ?_, ?_⟩
-          · exact Finset.mem_image.mpr ⟨({a, y}, i),
-              Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, Finset.card_pair hay⟩,
-                Finset.mem_univ _⟩, rfl⟩
+          refine ⟨mkH2 ({a, y}, i), mem_union_right _ ?_, ?_, ?_⟩
+          · exact mem_image.2 ⟨({a, y}, i),
+              mem_product.2 ⟨mem_powersetCard.2 ⟨subset_univ _, card_pair hay⟩,
+                mem_univ _⟩, rfl⟩
           · rw [hmkH2_eq a y i hay]; simp
           · rw [hmkH2_eq a y i hay, boseOp_solve k a b]; simp
         · let y := 2 * a - b
           have hby : b ≠ y := boseOp_solve_ne k (Ne.symm hab)
-          refine ⟨mkH2 ({b, y}, j), Finset.mem_union_right _ ?_, ?_, ?_⟩
-          · exact Finset.mem_image.mpr ⟨({b, y}, j),
-              Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, Finset.card_pair hby⟩,
-                Finset.mem_univ _⟩, rfl⟩
+          refine ⟨mkH2 ({b, y}, j), mem_union_right _ ?_, ?_, ?_⟩
+          · exact mem_image.2 ⟨({b, y}, j),
+              mem_product.2 ⟨mem_powersetCard.2 ⟨subset_univ _, card_pair hby⟩,
+                mem_univ _⟩, rfl⟩
           · rw [hmkH2_eq b y j hby, boseOp_solve k b a]; simp
           · rw [hmkH2_eq b y j hby]; simp
 
@@ -375,37 +374,36 @@ private lemma skolem_solve (k : ℕ) (hk : 0 < k) (a b : Fin (2 * k))
 
 private lemma skolem_sts (k : ℕ) (hk : 0 < k) :
     ∃ H : Finset (Finset (Option (Fin (2 * k) × Fin 3))), H.IsBlockDesign 2 3 := by
-  classical
   let Q := Fin (2 * k)
   let V := Option (Q × Fin 3)
   let emb (x : Fin k) : Q := ⟨x.val, by omega⟩
   let embHi (x : Fin k) : Q := ⟨x.val + k, by omega⟩
   let H1 : Finset (Finset V) :=
-    (Finset.univ : Finset (Fin k)).image fun x =>
+    (univ : Finset (Fin k)).image fun x =>
       ({some (emb x, 0), some (emb x, 1), some (emb x, 2)} : Finset V)
   let H2 : Finset (Finset V) :=
-    ((Finset.univ : Finset (Fin k)) ×ˢ (Finset.univ : Finset (Fin 3))).image fun p =>
+    ((univ : Finset (Fin k)) ×ˢ (univ : Finset (Fin 3))).image fun p =>
       ({none, some (embHi p.1, p.2), some (emb p.1, p.2 + 1)} : Finset V)
-  let pairs : Finset (Finset Q) := (Finset.univ : Finset Q).powersetCard 2
+  let pairs : Finset (Finset Q) := (univ : Finset Q).powersetCard 2
   let mkH3 (p : Finset Q × Fin 3) : Finset V :=
     if h : p.1.card = 2 then
-      let x := (Finset.card_eq_two.mp h).choose
-      let y := (Finset.card_eq_two.mp h).choose_spec.choose
+      let x := (card_eq_two.1 h).choose
+      let y := (card_eq_two.1 h).choose_spec.choose
       {some (x, p.2), some (y, p.2), some (skolemOp k hk x y, p.2 + 1)}
     else ∅
-  let H3 : Finset (Finset V) := (pairs ×ˢ (Finset.univ : Finset (Fin 3))).image mkH3
+  let H3 : Finset (Finset V) := (pairs ×ˢ (univ : Finset (Fin 3))).image mkH3
   let H := (H1 ∪ H2) ∪ H3
   have hmkH3_eq : ∀ (x y : Q) (j : Fin 3), x ≠ y →
       mkH3 ({x, y}, j) = {some (x, j), some (y, j), some (skolemOp k hk x y, j + 1)} := by
     intro x y j hxy
-    have hcard2 : ({x, y} : Finset Q).card = 2 := Finset.card_pair hxy
+    have hcard2 : ({x, y} : Finset Q).card = 2 := card_pair hxy
     dsimp only [mkH3]
     rw [dif_pos hcard2]
-    let x' := (Finset.card_eq_two.mp hcard2).choose
-    let y' := (Finset.card_eq_two.mp hcard2).choose_spec.choose
+    let x' := (card_eq_two.1 hcard2).choose
+    let y' := (card_eq_two.1 hcard2).choose_spec.choose
     change {some (x', j), some (y', j), some (skolemOp k hk x' y', j + 1)} =
       {some (x, j), some (y, j), some (skolemOp k hk x y, j + 1)}
-    have hspec := (Finset.card_eq_two.mp hcard2).choose_spec.choose_spec
+    have hspec := (card_eq_two.1 hcard2).choose_spec.choose_spec
     have hset : ({x, y} : Finset Q) = {x', y'} := hspec.2
     have hx' : x' = x ∨ x' = y := by
       have : x' ∈ ({x, y} : Finset Q) := by rw [hset]; simp
@@ -422,22 +420,22 @@ private lemma skolem_sts (k : ℕ) (hk : 0 < k) :
     · exact absurd (hx'.trans hy'.symm) hne'
   refine ⟨H, isBlockDesign_of_exists_of_card_le H ?_ ?_ ?_⟩
   · intro e he
-    rcases Finset.mem_union.mp he with he12 | he3
-    · rcases Finset.mem_union.mp he12 with he1 | he2
-      · obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp he1
+    rcases mem_union.1 he with he12 | he3
+    · rcases mem_union.1 he12 with he1 | he2
+      · obtain ⟨x, _, rfl⟩ := mem_image.1 he1
         exact card_triple_of_ne
           (fun h => (by decide : (0 : Fin 3) ≠ 1) (congrArg Prod.snd (Option.some.inj h)))
           (fun h => (by decide : (0 : Fin 3) ≠ 2) (congrArg Prod.snd (Option.some.inj h)))
           (fun h => (by decide : (1 : Fin 3) ≠ 2) (congrArg Prod.snd (Option.some.inj h)))
-      · obtain ⟨⟨x, j⟩, _, rfl⟩ := Finset.mem_image.mp he2
+      · obtain ⟨⟨x, j⟩, _, rfl⟩ := mem_image.1 he2
         have hjne : j ≠ j + 1 := by fin_cases j <;> decide
         exact card_triple_of_ne
           (by simp)
           (by simp)
           (fun h => hjne (congrArg Prod.snd (Option.some.inj h)))
-    · obtain ⟨⟨S, j⟩, hSj, rfl⟩ := Finset.mem_image.mp he3
-      have hS2 : S.card = 2 := (Finset.mem_powersetCard.mp (Finset.mem_product.mp hSj).1).2
-      obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hS2
+    · obtain ⟨⟨S, j⟩, hSj, rfl⟩ := mem_image.1 he3
+      have hS2 : S.card = 2 := (mem_powersetCard.1 (mem_product.1 hSj).1).2
+      obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 hS2
       rw [hmkH3_eq x y j hxy]
       have hjne : j ≠ j + 1 := by fin_cases j <;> decide
       exact card_triple_of_ne
@@ -445,20 +443,20 @@ private lemma skolem_sts (k : ℕ) (hk : 0 < k) :
         (fun h => hjne (congrArg Prod.snd (Option.some.inj h)))
         (fun h => hjne (congrArg Prod.snd (Option.some.inj h)))
   · have hH1 : H1.card ≤ k := by
-      calc H1.card ≤ (Finset.univ : Finset (Fin k)).card := Finset.card_image_le
+      calc H1.card ≤ (univ : Finset (Fin k)).card := card_image_le
         _ = k := by simp
     have hH2 : H2.card ≤ 3 * k := by
-      calc H2.card ≤ ((Finset.univ : Finset (Fin k)) ×ˢ (Finset.univ : Finset (Fin 3))).card :=
-            Finset.card_image_le
+      calc H2.card ≤ ((univ : Finset (Fin k)) ×ˢ (univ : Finset (Fin 3))).card :=
+            card_image_le
         _ = 3 * k := by simp [Nat.mul_comm]
     have hH3 : H3.card ≤ 3 * (2 * k).choose 2 := by
-      calc H3.card ≤ (pairs ×ˢ (Finset.univ : Finset (Fin 3))).card := Finset.card_image_le
-        _ = pairs.card * 3 := by rw [Finset.card_product, Finset.card_univ, Fintype.card_fin]
+      calc H3.card ≤ (pairs ×ˢ (univ : Finset (Fin 3))).card := card_image_le
+        _ = pairs.card * 3 := by rw [card_product, card_univ, Fintype.card_fin]
         _ = 3 * (2 * k).choose 2 := by
-            rw [Nat.mul_comm, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
+            rw [Nat.mul_comm, card_powersetCard, card_univ, Fintype.card_fin]
     have hH : H.card ≤ k + 3 * k + 3 * (2 * k).choose 2 :=
-      (Finset.card_union_le (H1 ∪ H2) H3).trans
-        (Nat.add_le_add ((Finset.card_union_le H1 H2).trans (Nat.add_le_add hH1 hH2)) hH3)
+      (card_union_le (H1 ∪ H2) H3).trans
+        (Nat.add_le_add ((card_union_le H1 H2).trans (Nat.add_le_add hH1 hH2)) hH3)
     have hV : Fintype.card V = 6 * k + 1 := by
       simp [V, Q]; omega
     rw [hV]
@@ -483,15 +481,15 @@ private lemma skolem_sts (k : ℕ) (hk : 0 < k) :
       · let x : Fin k := ⟨a.val, hak⟩
         have hax : emb x = a := Fin.ext rfl
         refine ⟨{none, some (embHi x, j - 1), some (emb x, (j - 1) + 1)},
-          Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image.mpr
-            ⟨(x, j - 1), Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, rfl⟩)),
+          mem_union_left _ (mem_union_right _ (mem_image.2
+            ⟨(x, j - 1), mem_product.2 ⟨mem_univ _, mem_univ _⟩, rfl⟩)),
           by simp, ?_⟩
         rw [hax, sub_add_cancel]; simp
       · let x : Fin k := ⟨a.val - k, by omega⟩
         have hax : embHi x = a := Fin.ext (by dsimp [embHi, x]; omega)
         refine ⟨{none, some (embHi x, j), some (emb x, j + 1)},
-          Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image.mpr
-            ⟨(x, j), Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, rfl⟩)),
+          mem_union_left _ (mem_union_right _ (mem_image.2
+            ⟨(x, j), mem_product.2 ⟨mem_univ _, mem_univ _⟩, rfl⟩)),
           by simp, ?_⟩
         rw [hax]; simp
     have hcov_step : ∀ (a b : Q) (i : Fin 3),
@@ -502,7 +500,7 @@ private lemma skolem_sts (k : ℕ) (hk : 0 < k) :
         have hax : emb x = a := Fin.ext h1.1.symm
         have hbx : emb x = b := Fin.ext rfl
         refine ⟨{some (emb x, 0), some (emb x, 1), some (emb x, 2)},
-          Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨x, Finset.mem_univ _, rfl⟩)),
+          mem_union_left _ (mem_union_left _ (mem_image.2 ⟨x, mem_univ _, rfl⟩)),
           ?_, ?_⟩
         · rw [hax]; fin_cases i <;> simp
         · rw [hbx]; fin_cases i <;> simp
@@ -511,16 +509,16 @@ private lemma skolem_sts (k : ℕ) (hk : 0 < k) :
           have hax : embHi x = a := Fin.ext h2.1.symm
           have hbx : emb x = b := Fin.ext rfl
           refine ⟨{none, some (embHi x, i), some (emb x, i + 1)},
-            Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image.mpr
-              ⟨(x, i), Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, rfl⟩)),
+            mem_union_left _ (mem_union_right _ (mem_image.2
+              ⟨(x, i), mem_product.2 ⟨mem_univ _, mem_univ _⟩, rfl⟩)),
             ?_, ?_⟩
           · rw [hax]; simp
           · rw [hbx]; simp
         · obtain ⟨y, hay, hop⟩ := skolem_solve k hk a b h1 h2
-          refine ⟨mkH3 ({a, y}, i), Finset.mem_union_right _ ?_, ?_, ?_⟩
-          · exact Finset.mem_image.mpr ⟨({a, y}, i),
-              Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, Finset.card_pair hay⟩,
-                Finset.mem_univ _⟩, rfl⟩
+          refine ⟨mkH3 ({a, y}, i), mem_union_right _ ?_, ?_, ?_⟩
+          · exact mem_image.2 ⟨({a, y}, i),
+              mem_product.2 ⟨mem_powersetCard.2 ⟨subset_univ _, card_pair hay⟩,
+                mem_univ _⟩, rfl⟩
           · rw [hmkH3_eq a y i hay]; simp
           · rw [hmkH3_eq a y i hay, hop]; simp
     cases u with
@@ -539,10 +537,10 @@ private lemma skolem_sts (k : ℕ) (hk : 0 < k) :
         by_cases hij : i = j
         · subst hij
           have hab : a ≠ b := fun h => huv (by rw [h])
-          refine ⟨mkH3 ({a, b}, i), Finset.mem_union_right _ ?_, ?_, ?_⟩
-          · exact Finset.mem_image.mpr ⟨({a, b}, i),
-              Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, Finset.card_pair hab⟩,
-                Finset.mem_univ _⟩, rfl⟩
+          refine ⟨mkH3 ({a, b}, i), mem_union_right _ ?_, ?_, ?_⟩
+          · exact mem_image.2 ⟨({a, b}, i),
+              mem_product.2 ⟨mem_powersetCard.2 ⟨subset_univ _, card_pair hab⟩,
+                mem_univ _⟩, rfl⟩
           · rw [hmkH3_eq a b i hab]; simp
           · rw [hmkH3_eq a b i hab]; simp
         · have hstep : j = i + 1 ∨ i = j + 1 := by

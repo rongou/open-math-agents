@@ -1,0 +1,19 @@
+{
+  "id": "persistent-phylogeny-1-dollo-complexity",
+  "title": "Complexity of the 1-Dollo (persistent) phylogeny problem",
+  "statement": "Given $B\\in\\{0,1\\}^{m\\times n}$ (cells/clones by mutations), decide whether there is a rooted tree whose leaves are the rows of $B$ such that each character is gained exactly once and lost at most once along the tree (the 1-Dollo or persistent perfect phylogeny model). Is this decision problem in P, or is it NP-complete?\n\n**Why it matters.** Single-cell and bulk tumour sequencing show mutations that are lost through deletions and copy-number changes. 1-Dollo is the simplest model that allows this. Knowing whether exact reconstruction is tractable decides whether tumour-evolution tools can use exact combinatorial algorithms or must rely on ILPs and heuristics.",
+  "why_open": "For $k=0$ (perfect phylogeny) it is linear time, and for fixed $k\\ge2$ the k-Dollo problem is NP-complete. El-Kebir, 'SPhyR: tumor phylogeny estimation from single-cell sequencing data under loss and error', Bioinformatics 34(17) (2018) i671-i679, lists the $k=1$ case as open. Feng & El-Kebir ('Dolphyin', Algorithms Mol. Biol. 21:11, 2026, doi:10.1186/s13015-026-00303-2) prove that 1-Dollo restricted to linear phylogenies is equivalent to the consecutive-ones property, hence solvable in $O(mn)$. They state that the complexity of the general 1-Dollo problem remains open. Caveat: Bonizzoni, Della Vedova, Trucco et al. claim a polynomial-time algorithm in arXiv:1611.01017 ('Computing the Dollo-1 phylogeny in polynomial time', revised 2025). That claim does not appear to be accepted in a refereed venue, and the 2026 paper still calls the problem open. The authors' refereed 2025 paper (Natural Computing 24:781–795, doi:10.1007/s11047-025-10039-4) covers only maximal conflict graphs; the general polynomial-time claim in arXiv:1611.01017v2 (June 2025) is unrefereed and unrefuted. A solution must either verify that algorithm (e.g. a formal proof of its correctness) or find an error in it and prove hardness. Confidence that the problem is open: low (open in the refereed literature, but contested).",
+  "references": [
+    "https://link.springer.com/article/10.1186/s13015-026-00303-2",
+    "https://arxiv.org/abs/1611.01017",
+    "https://doi.org/10.1007/s11047-025-10039-4"
+  ],
+  "fields": [
+    "Phylogenetics",
+    "Bioinformatics Algorithms"
+  ],
+  "verify": "lean",
+  "verify_note": "Either (i) a Lean formalisation of a polynomial-time algorithm with a correctness proof (soundness and completeness against the tree definition) and an explicit polynomial step bound in a Mathlib-style computational model. This option is research-scale: Mathlib has only rudimentary polynomial-time machinery, and the algorithm of arXiv:1611.01017 is long. Or (ii) a Lean-checked polynomial-time reduction from a known NP-complete problem (e.g. 3-SAT), proving that the reduction preserves yes/no instances; this is feasible only if the answer is NP-complete. Once written, checking is fast. The hard part is the mathematics, not the checking.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Decide whether a tumour's family tree can be rebuilt efficiently from its mutations when each mutation may be lost once after it appears, or whether this problem is NP-complete (believed intractable in general)."
+}

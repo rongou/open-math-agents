@@ -15,7 +15,7 @@ namespace OMA.TaoAsymptotic
 
 
 
-lemma abel_reciprocal (c : ℕ → ℝ) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+lemma q35 (c : ℕ → ℝ) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     IntervalIntegrable (fun t : ℝ => (∑ n ∈ Finset.Icc 0 ⌊t⌋₊, c n) / t ^ 2) volume a b ∧
     ∑ n ∈ Finset.Ioc ⌊a⌋₊ ⌊b⌋₊, c n / (n : ℝ) =
       (∑ n ∈ Finset.Icc 0 ⌊b⌋₊, c n) / b - (∑ n ∈ Finset.Icc 0 ⌊a⌋₊, c n) / a +
@@ -54,7 +54,7 @@ lemma abel_reciprocal (c : ℕ → ℝ) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
   rw [hint] at hf
   simpa only [f, div_eq_mul_inv, mul_comm, sub_neg_eq_add] using hf
 
-lemma prime_reciprocal_abel {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+lemma q31 {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     IntervalIntegrable (fun t : ℝ => (Nat.primeCounting ⌊t⌋₊ : ℝ) / t ^ 2) volume a b ∧
     ∑ p ∈ (Finset.Ioc ⌊a⌋₊ ⌊b⌋₊).filter Nat.Prime, (1 : ℝ) / p =
       (Nat.primeCounting ⌊b⌋₊ : ℝ) / b - (Nat.primeCounting ⌊a⌋₊ : ℝ) / a +
@@ -65,7 +65,7 @@ lemma prime_reciprocal_abel {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     rw [← Nat.primesLE_card_eq_primeCounting]
     simp only [c, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one,
       ← Nat.range_succ_eq_Icc_zero, Nat.primesLE, Nat.primesBelow]
-  obtain ⟨hint, heq⟩ := abel_reciprocal c ha hab
+  obtain ⟨hint, heq⟩ := q35 c ha hab
   refine ⟨?_, ?_⟩
   · simpa only [hc] using hint
   simp only [hc] at heq
@@ -74,7 +74,7 @@ lemma prime_reciprocal_abel {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
   intro p hp
   by_cases h : p.Prime <;> simp [h, c]
 
-lemma eventual_chebyshev_pair :
+lemma q26 :
     ∃ y : ℝ, 1 < y ∧ ∀ t ≥ y,
       Real.log 2 / 2 * t / Real.log t ≤ (Nat.primeCounting ⌊t⌋₊ : ℝ) ∧
         (Nat.primeCounting ⌊t⌋₊ : ℝ) ≤ (Real.log 4 + 1) * t / Real.log t := by
@@ -99,13 +99,13 @@ lemma eventual_chebyshev_pair :
   exact ⟨max a 2, (by norm_num : (1 : ℝ) < 2).trans_le (le_max_right a 2),
     fun t ht => ha t ((le_max_left a 2).trans ht)⟩
 
-theorem prime_reciprocal_interval_bounds :
+theorem q14 :
     ∃ y : ℝ, 1 < y ∧ ∀ a b : ℝ, y ≤ a → a ≤ b →
       let w := ∑ p ∈ (Finset.Ioc ⌊a⌋₊ ⌊b⌋₊).filter Nat.Prime, (1 : ℝ) / p
       let z := Real.log (Real.log b) - Real.log (Real.log a)
       Real.log 2 / 2 * z - (Real.log 4 + 1) / Real.log a ≤ w ∧
         w ≤ (Real.log 4 + 1) * z + (Real.log 4 + 1) / Real.log a := by
-  obtain ⟨y, hy, hY⟩ := eventual_chebyshev_pair
+  obtain ⟨y, hy, hY⟩ := q26
   refine ⟨y, hy, ?_⟩
   intro a b ha hab
   have ha1 : 1 < a := hy.trans_le ha
@@ -118,7 +118,7 @@ theorem prime_reciprocal_interval_bounds :
   have hC0 : 0 < C := by dsimp [C]; linarith [Real.log_pos (show (1 : ℝ) < 4 by norm_num)]
   let T (t : ℝ) := (Nat.primeCounting ⌊t⌋₊ : ℝ)
   let g (t : ℝ) := t⁻¹ / Real.log t
-  obtain ⟨hi, heq⟩ := prime_reciprocal_abel ha0 hab
+  obtain ⟨hi, heq⟩ := q31 ha0 hab
   have h1 (t : ℝ) (ht : t ∈ Set.Icc a b) : 1 < t := ha1.trans_le ht.1
   have hg : ContinuousOn g (Set.Icc a b) := by
     apply ContinuousOn.div
@@ -170,10 +170,10 @@ theorem prime_reciprocal_interval_bounds :
   · change _ ≤ C * (Real.log (Real.log b) - Real.log (Real.log a)) + C / Real.log a
     linarith only [hIntU, hTB, hTA0]
 
-noncomputable def primeMass (x : ℝ) : ℝ := ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p
+noncomputable def q1 (x : ℝ) : ℝ := ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p
 
-lemma prime_mass_sub_eq {a b : ℝ} (hab : a ≤ b) :
-    primeMass b - primeMass a =
+lemma q11 {a b : ℝ} (hab : a ≤ b) :
+    q1 b - q1 a =
       ∑ p ∈ (Finset.Ioc ⌊a⌋₊ ⌊b⌋₊).filter Nat.Prime, (1 : ℝ) / p := by
   classical
   have hsub : Nat.primesLE ⌊a⌋₊ ⊆ Nat.primesLE ⌊b⌋₊ := by
@@ -185,21 +185,21 @@ lemma prime_mass_sub_eq {a b : ℝ} (hab : a ≤ b) :
     ext p
     simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_Ioc, Nat.mem_primesLE]
     by_cases h : p.Prime <;> simp [h, not_le, and_comm]
-  rw [← he, primeMass, primeMass]
+  rw [← he, q1, q1]
   exact (eq_sub_iff_add_eq.mpr (Finset.sum_sdiff hsub)).symm
 
-lemma prime_mass_mono : Monotone primeMass := by
+lemma q36 : Monotone q1 := by
   intro a b hab
-  have h := prime_mass_sub_eq hab
+  have h := q11 hab
   exact sub_nonneg.mp (h ▸ Finset.sum_nonneg (fun _ _ => by positivity))
 
-lemma prime_mass_nonneg (x : ℝ) : 0 ≤ primeMass x := Finset.sum_nonneg (fun _ _ => by positivity)
+lemma q4 (x : ℝ) : 0 ≤ q1 x := Finset.sum_nonneg (fun _ _ => by positivity)
 
-lemma prime_mass_between {a b : ℝ} (hab : a ≤ b) :
+lemma q6 {a b : ℝ} (hab : a ≤ b) :
     (∑ p ∈ (Nat.primesLE ⌊b⌋₊).filter (fun p : ℕ => a < (p : ℝ)), (1 : ℝ) / p) =
-      primeMass b - primeMass a := by
+      q1 b - q1 a := by
   classical
-  rw [prime_mass_sub_eq hab]
+  rw [q11 hab]
   congr 1
   ext p
   simp only [Finset.mem_filter, Finset.mem_Ioc, Nat.mem_primesLE]
@@ -209,12 +209,12 @@ lemma prime_mass_between {a b : ℝ} (hab : a ≤ b) :
     tauto
   · tauto
 
-theorem prime_mass_log_log_comparison :
+theorem q8 :
     ∃ y : ℝ, Real.exp 1 ≤ y ∧ ∀ a b : ℝ, y ≤ a → a ≤ b →
       let z := Real.log (Real.log b) - Real.log (Real.log a)
-      Real.log 2 / 2 * z - (Real.log 4 + 1) ≤ primeMass b - primeMass a ∧
-        primeMass b - primeMass a ≤ (Real.log 4 + 1) * z + (Real.log 4 + 1) := by
-  obtain ⟨y, hy, h⟩ := prime_reciprocal_interval_bounds
+      Real.log 2 / 2 * z - (Real.log 4 + 1) ≤ q1 b - q1 a ∧
+        q1 b - q1 a ≤ (Real.log 4 + 1) * z + (Real.log 4 + 1) := by
+  obtain ⟨y, hy, h⟩ := q14
   refine ⟨max y (Real.exp 1), le_max_right _ _, ?_⟩
   intro a b ha hab
   have hya := (le_max_left y (Real.exp 1)).trans ha
@@ -225,12 +225,12 @@ theorem prime_mass_log_log_comparison :
   have hA : (Real.log 4 + 1) / Real.log a ≤ Real.log 4 + 1 := by
     apply (div_le_iff₀ (by linarith : 0 < Real.log a)).mpr
     simpa only [mul_one] using mul_le_mul_of_nonneg_left hloga hC
-  rw [prime_mass_sub_eq hab]
+  rw [q11 hab]
   have hh := h a b hya hab
   exact ⟨(sub_le_sub_left hA _).trans hh.1, hh.2.trans (add_le_add_right hA _)⟩
 
 
-lemma weighted_subsets_recurrence {α : Type} [DecidableEq α] (S : Finset α)
+lemma q19 {α : Type} [DecidableEq α] (S : Finset α)
     (w : α → ℝ) (k : ℕ) :
     ((k + 1 : ℕ) : ℝ) * (∑ T ∈ S.powersetCard (k + 1), ∏ a ∈ T, w a) =
       ∑ T ∈ S.powersetCard k, (∏ a ∈ T, w a) * (∑ a ∈ S \ T, w a) := by
@@ -283,7 +283,7 @@ lemma weighted_subsets_recurrence {α : Type} [DecidableEq α] (S : Finset α)
       intro T hT
       rw [Finset.sum_const, nsmul_eq_mul, (Finset.mem_powersetCard.mp hT).2]
 
-theorem weighted_subsets_factorial_lower {α : Type} [DecidableEq α] (w : α → ℝ)
+theorem q15 {α : Type} [DecidableEq α] (w : α → ℝ)
     (S : Finset α) (k : ℕ) {M : ℝ} (hM : 0 ≤ M)
     (hW : ∀ a ∈ S, 0 ≤ w a ∧ w a ≤ M)
     (hL : 0 ≤ (∑ a ∈ S, w a) - (k : ℝ) * M) :
@@ -296,7 +296,7 @@ theorem weighted_subsets_factorial_lower {α : Type} [DecidableEq α] (w : α �
     | zero => simp
     | succ j ih =>
       intro hj
-      have hrec := weighted_subsets_recurrence S w j
+      have hrec := q19 S w j
       rw [pow_succ, Nat.factorial_succ, Nat.cast_mul]
       calc
         _ ≤ ((j.factorial : ℝ) * (∑ T ∈ S.powersetCard j, ∏ a ∈ T, w a)) * r :=
@@ -323,39 +323,39 @@ theorem weighted_subsets_factorial_lower {α : Type} [DecidableEq α] (w : α �
   exact hstep k le_rfl
 
 
-noncomputable def doubleExp (x : ℝ) : ℝ := Real.exp (Real.exp x)
+noncomputable def q2 (x : ℝ) : ℝ := Real.exp (Real.exp x)
 
-lemma doubleExp_pos (x : ℝ) : 0 < doubleExp x := Real.exp_pos _
+lemma q7 (x : ℝ) : 0 < q2 x := Real.exp_pos _
 
-lemma doubleExp_mono : StrictMono doubleExp := Real.exp_strictMono.comp Real.exp_strictMono
+lemma doubleExp_mono : StrictMono q2 := Real.exp_strictMono.comp Real.exp_strictMono
 
-lemma log_log_doubleExp (x : ℝ) : Real.log (Real.log (doubleExp x)) = x := by
-  simp [doubleExp]
+lemma q5 (x : ℝ) : Real.log (Real.log (q2 x)) = x := by
+  simp [q2]
 
-lemma le_doubleExp (x : ℝ) : x ≤ doubleExp x := by
+lemma q28 (x : ℝ) : x ≤ q2 x := by
   have h1 := Real.add_one_le_exp x
   have h2 := Real.add_one_le_exp (Real.exp x)
-  dsimp [doubleExp]
+  dsimp [q2]
   linarith
 
-lemma doubleExp_to_pow_le (k : ℕ) :
-    doubleExp ((k : ℝ) ^ 2 - k) ^ k ≤ doubleExp ((k : ℝ) ^ 2) := by
-  rw [doubleExp, doubleExp, ← Real.exp_nat_mul]
+lemma q34 (k : ℕ) :
+    q2 ((k : ℝ) ^ 2 - k) ^ k ≤ q2 ((k : ℝ) ^ 2) := by
+  rw [q2, q2, ← Real.exp_nat_mul]
   apply Real.exp_le_exp.mpr
   rw [Real.exp_sub, ← mul_div_assoc]
   have hk : (k : ℝ) ≤ Real.exp (k : ℝ) := by linarith [Real.add_one_le_exp (k : ℝ)]
   apply (div_le_iff₀ (Real.exp_pos _)).mpr
   exact mul_le_mul_of_nonneg_right hk (Real.exp_pos _).le |>.trans_eq (mul_comm _ _)
 
-lemma doubleExp_shift_sq (x : ℝ) : doubleExp (x - 1) ^ 2 ≤ doubleExp x := by
-  rw [doubleExp, doubleExp, ← Real.exp_nat_mul]
+lemma q12 (x : ℝ) : q2 (x - 1) ^ 2 ≤ q2 x := by
+  rw [q2, q2, ← Real.exp_nat_mul]
   apply Real.exp_le_exp.mpr
   rw [Nat.cast_ofNat, Real.exp_sub, ← mul_div_assoc]
   apply (div_le_iff₀ (Real.exp_pos _)).mpr
   have h : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   exact (mul_le_mul_of_nonneg_right h (Real.exp_pos _).le).trans_eq (mul_comm _ _)
 
-lemma exp_neg_four_mul_le_degree_ratio {a r B : ℝ} {k j : ℕ}
+lemma q16 {a r B : ℝ} {k j : ℕ}
     (hB : 0 ≤ B) (hk : 0 < k) (hj : j ≤ k)
     (ha : (k : ℝ) ^ 2 / 2 ≤ a) (hr : a - B * k ≤ r) (hbig : 4 * B ≤ (k : ℝ)) :
     Real.exp (-4 * B) * a ^ j ≤ r ^ j := by
@@ -399,13 +399,13 @@ lemma exp_neg_four_mul_le_degree_ratio {a r B : ℝ} {k j : ℕ}
     _ ≤ _ := pow_le_pow_left₀ (by positivity) hbase _
 
 
-lemma squarefree_product_of_primes (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
+lemma q18 (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
     Squarefree (∏ p ∈ s, p) := by
   refine Finset.squarefree_prod_of_pairwise_isCoprime (fun p hp q hq hne => ?_)
     (fun p hp => (hs p hp).squarefree)
   exact Nat.coprime_iff_isRelPrime.mp ((Nat.coprime_primes (hs p hp) (hs q hq)).mpr hne)
 
-lemma tao_mass_from_prime_products (t : ℕ → ℝ) (A : Set ℕ)
+lemma q9 (t : ℕ → ℝ) (A : Set ℕ)
     (hA : ∀ n, n ∈ A ↔ Squarefree n ∧ ∃ k : ℕ, 1 ≤ k ∧
       t k < (n : ℝ) ∧ (n : ℝ) ≤ t (k + 1) ∧
       (n.primeFactors.filter (fun p : ℕ => (p : ℝ) ≤ t k)).card ≤ k ∧
@@ -449,7 +449,7 @@ lemma tao_mass_from_prime_products (t : ℕ → ℝ) (A : Set ℕ)
     exact Nat.primeFactors_prod (hpr w hw)
   have hsf (w : Finset ℕ × ℕ) (hw : w ∈ F) : Squarefree (f w) := by
     rw [← hProd w hw]
-    exact squarefree_product_of_primes _ (hpr w hw)
+    exact q18 _ (hpr w hw)
   have hi : Set.InjOn f (↑F : Set (Finset ℕ × ℕ)) := by
     intro w hw z hz h
     have he : insert w.2 w.1 = insert z.2 z.1 := by
@@ -535,7 +535,7 @@ lemma tao_mass_from_prime_products (t : ℕ → ℝ) (A : Set ℕ)
     _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hsubset (fun _ _ _ => by positivity)
 
 
-lemma log_le_exp_prime_reciprocal_sum (N : ℕ) :
+lemma q3 (N : ℕ) :
     Real.log ((N + 1 : ℕ) : ℝ) ≤ Real.exp (2 * (∑ p ∈ N.primesLE, (1 : ℝ) / p)) := by
   classical
   let f : ℕ →* ℝ := {
@@ -601,23 +601,23 @@ lemma log_le_exp_prime_reciprocal_sum (N : ℕ) :
     _ = _ := by
       rw [← Real.exp_sum, ← Finset.mul_sum]
       rfl
-lemma small_prime_subsets_lower {a B z : ℝ} {j k : ℕ}
+lemma q22 {a B z : ℝ} {j k : ℕ}
     (hB : 0 ≤ B) (hk : 0 < k) (hj : j ≤ k)
     (ha : (k : ℝ) ^ 2 / 2 ≤ a) (hbig : 4 * B ≤ (k : ℝ))
-    (hz : a - B * k ≤ primeMass z - (j : ℝ) / 2) :
+    (hz : a - B * k ≤ q1 z - (j : ℝ) / 2) :
     Real.exp (-4 * B) * (a ^ j / (j.factorial : ℝ)) ≤
       ∑ T ∈ (Nat.primesLE ⌊z⌋₊).powersetCard j, ∏ p ∈ T, (1 : ℝ) / p := by
   have hk0 : 0 ≤ (k : ℝ) := by positivity
   have hBK := mul_le_mul_of_nonneg_right hbig hk0
-  have hr0 : 0 ≤ primeMass z - (j : ℝ) / 2 := by nlinarith only [ha, hz, hBK, sq_nonneg (k : ℝ)]
+  have hr0 : 0 ≤ q1 z - (j : ℝ) / 2 := by nlinarith only [ha, hz, hBK, sq_nonneg (k : ℝ)]
   have hf : 0 < (j.factorial : ℝ) := by exact_mod_cast j.factorial_pos
   rw [← mul_div_assoc]
   apply (div_le_iff₀ hf).mpr
   rw [mul_comm (∑ T ∈ (Nat.primesLE ⌊z⌋₊).powersetCard j, ∏ p ∈ T, (1 : ℝ) / p)]
-  apply (exp_neg_four_mul_le_degree_ratio hB hk hj ha hz hbig).trans
-  change (primeMass z - (j : ℝ) / 2) ^ j ≤ _
+  apply (q16 hB hk hj ha hz hbig).trans
+  change (q1 z - (j : ℝ) / 2) ^ j ≤ _
   rw [div_eq_mul_inv]
-  apply weighted_subsets_factorial_lower (fun p : ℕ => (1 : ℝ) / p) _ _ (by norm_num)
+  apply q15 (fun p : ℕ => (1 : ℝ) / p) _ _ (by norm_num)
   · intro p hp
     have hprime := Nat.prime_of_mem_primesLE hp
     have h2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hprime.two_le
@@ -626,9 +626,9 @@ lemma small_prime_subsets_lower {a B z : ℝ} {j k : ℕ}
     rw [← one_div (2 : ℝ)]
     apply (div_le_div_iff₀ hp0 (by norm_num : (0 : ℝ) < 2)).mpr
     linarith
-  · simpa only [primeMass, div_eq_mul_inv] using hr0
+  · simpa only [q1, div_eq_mul_inv] using hr0
 
-lemma previous_factorial_term {a C : ℝ} {k : ℕ} (hk : 0 < k) (ha : 0 ≤ a) (hC : 0 < C)
+lemma q27 {a C : ℝ} {k : ℕ} (hk : 0 < k) (ha : 0 ≤ a) (hC : 0 < C)
     (h : a ≤ C * (k : ℝ) ^ 2) :
     (a ^ k / (k.factorial : ℝ)) / C ≤ (k : ℝ) * (a ^ (k - 1) / ((k - 1).factorial : ℝ)) := by
   have hkstep : (k - 1) + 1 = k := Nat.sub_add_cancel hk
@@ -655,7 +655,7 @@ lemma previous_factorial_term {a C : ℝ} {k : ℕ} (hk : 0 < k) (ha : 0 ≤ a) 
       mul_le_mul_of_nonneg_right ha' (by positivity)
     _ = _ := by ring
 
-lemma combine_tao_mass_lower {M y q b c D : ℝ} (hb : 0 < b) (hc : 0 < c) (hD : 0 ≤ D)
+lemma q29 {M y q b c D : ℝ} (hb : 0 < b) (hc : 0 < c) (hD : 0 ≤ D)
     (hbase : b * y ≤ M) (hcurr : c * y * (q - D) ≤ M) :
     ((1 / c + (D + 1) / b)⁻¹) * (1 + q) * y ≤ M := by
   have htotal : 0 < 1 / c + (D + 1) / b :=
@@ -668,7 +668,7 @@ lemma combine_tao_mass_lower {M y q b c D : ℝ} (hb : 0 < b) (hc : 0 < c) (hD :
   have heq : M * (1 / c + (D + 1) / b) = M / c + (D + 1) * (M / b) := by ring
   rw [heq]
   nlinarith only [h2, h3]
-theorem tao_reciprocal_mass_lower (t : ℕ → ℝ) (A : Set ℕ)
+theorem q23 (t : ℕ → ℝ) (A : Set ℕ)
     (hT : ∀ k, t k = Real.exp (Real.exp ((k : ℝ) ^ 2)))
     (hA : ∀ n, n ∈ A ↔ Squarefree n ∧ ∃ k : ℕ, 1 ≤ k ∧
       t k < (n : ℝ) ∧ (n : ℝ) ≤ t (k + 1) ∧
@@ -682,18 +682,18 @@ theorem tao_reciprocal_mass_lower (t : ℕ → ℝ) (A : Set ℕ)
         let q := ∑ p ∈ Q, (1 : ℝ) / p
         δ * (1 + q) * (a ^ k / (k.factorial : ℝ)) ≤ ∑ n ∈ S, (1 : ℝ) / n := by
   classical
-  obtain ⟨Y, hY, hcomp⟩ := prime_mass_log_log_comparison
+  obtain ⟨Y, hY, hcomp⟩ := q8
   let c := Real.log 2 / 2
   let C := Real.log 4 + 1
   let B := 4 * C + 1
-  let U := primeMass Y + 2 * C + 1
+  let U := q1 Y + 2 * C + 1
   let η := Real.exp (-4 * B)
   let b := η * c / U
   let D := 2 * C
   have hc : 0 < c := by dsimp [c]; exact div_pos (Real.log_pos (by norm_num)) (by norm_num)
   have hC : 0 < C := by dsimp [C]; linarith [Real.log_pos (show (1 : ℝ) < 4 by norm_num)]
   have hB : 0 < B := by dsimp [B]; positivity
-  have hU : 0 < U := by dsimp [U]; linarith [prime_mass_nonneg Y]
+  have hU : 0 < U := by dsimp [U]; linarith [q4 Y]
   have hη : 0 < η := Real.exp_pos _
   have hb : 0 < b := div_pos (mul_pos hη hc) hU
   have hD : 0 ≤ D := by dsimp [D]; positivity
@@ -705,20 +705,20 @@ theorem tao_reciprocal_mass_lower (t : ℕ → ℝ) (A : Set ℕ)
   have hlogY : 1 ≤ Real.log Y := by
     simpa only [Real.log_exp] using Real.log_le_log (Real.exp_pos _) hY
   have hlY : 0 ≤ Real.log (Real.log Y) := Real.log_nonneg hlogY
-  have tCut (n : ℕ) : t n = doubleExp ((n : ℝ) ^ 2) := hT n
-  have tPos (n : ℕ) : 0 < t n := tCut n ▸ doubleExp_pos _
+  have tCut (n : ℕ) : t n = q2 ((n : ℝ) ^ 2) := hT n
+  have tPos (n : ℕ) : 0 < t n := tCut n ▸ q7 _
   have tMono : StrictMono t := by
     intro i j h
     rw [tCut i, tCut j]
     exact doubleExp_mono (pow_lt_pow_left₀ (by exact_mod_cast h) (by positivity) (by decide))
-  have tLog (n : ℕ) : Real.log (Real.log (t n)) = (n : ℝ) ^ 2 := by rw [tCut, log_log_doubleExp]
-  let s (n : ℕ) := doubleExp ((n : ℝ) ^ 2 - n)
-  have sPos (n : ℕ) : 0 < s n := doubleExp_pos _
+  have tLog (n : ℕ) : Real.log (Real.log (t n)) = (n : ℝ) ^ 2 := by rw [tCut, q5]
+  let s (n : ℕ) := q2 ((n : ℝ) ^ 2 - n)
+  have sPos (n : ℕ) : 0 < s n := q7 _
   have sLe (n : ℕ) : s n ≤ t n := by
     rw [tCut]
     exact doubleExp_mono.monotone (sub_le_self _ (by positivity))
-  have sPow (n : ℕ) : s n ^ n ≤ t n := by rw [tCut]; exact doubleExp_to_pow_le n
-  have sLog (n : ℕ) : Real.log (Real.log (s n)) = (n : ℝ) ^ 2 - n := log_log_doubleExp _
+  have sPow (n : ℕ) : s n ^ n ≤ t n := by rw [tCut]; exact q34 n
+  have sLog (n : ℕ) : Real.log (Real.log (s n)) = (n : ℝ) ^ 2 - n := q5 _
   obtain ⟨K, hK⟩ := exists_nat_gt (Y + 4 * B + C / c + 10)
   refine ⟨(1 / η + (D + 1) / b)⁻¹, inv_pos.mpr (by positivity), ?_⟩
   filter_upwards [eventually_gt_atTop (t K)] with x hx
@@ -750,11 +750,11 @@ theorem tao_reciprocal_mass_lower (t : ℕ → ℝ) (A : Set ℕ)
     have hi2 : (2 : ℝ) ≤ (i : ℝ) := by rw [hjr] at hir; linarith
     have hprod := mul_nonneg (show (0 : ℝ) ≤ (i : ℝ) by positivity) (sub_nonneg.mpr hi2)
     have hinum : (i : ℝ) ≤ (i : ℝ) ^ 2 - i := by nlinarith only [hprod]
-    exact (hYj.trans (hir.trans hinum)).trans (le_doubleExp _)
+    exact (hYj.trans (hir.trans hinum)).trans (q28 _)
   have hYtk : Y ≤ t k := (hYs k hjk).trans (sLe k)
   have hYtj : Y ≤ t j := (hYs j le_rfl).trans (sLe j)
-  let a := primeMass (t k)
-  let q := primeMass x - a
+  let a := q1 (t k)
+  let q := q1 x - a
   let S := (A ∩ Set.Icc 1 ⌊x⌋₊ : Set ℕ).toFinset
   let m := ∑ n ∈ S, (1 : ℝ) / n
   let y := a ^ k / (k.factorial : ℝ)
@@ -764,17 +764,17 @@ theorem tao_reciprocal_mass_lower (t : ℕ → ℝ) (A : Set ℕ)
       exact_mod_cast Nat.lt_floor_add_one (a := t k)
     have hlog : Real.exp ((k : ℝ) ^ 2) ≤ Real.log ((⌊t k⌋₊ + 1 : ℕ) : ℝ) := by
       simpa only [hT k, Real.log_exp] using Real.log_le_log (tPos k) hfloor.le
-    have he := Real.exp_le_exp.mp (hlog.trans (log_le_exp_prime_reciprocal_sum ⌊t k⌋₊))
+    have he := Real.exp_le_exp.mp (hlog.trans (q3 ⌊t k⌋₊))
     change (k : ℝ) ^ 2 ≤ 2 * a at he
     linarith
-  have ha0 : 0 ≤ a := prime_mass_nonneg _
+  have ha0 : 0 ≤ a := q4 _
   have hy0 : 0 ≤ y := by dsimp [y]; positivity
   have haU : a ≤ U * (k : ℝ) ^ 2 := by
     have he := (hcomp Y (t k) le_rfl hYtk).2
     rw [tLog k] at he
-    change a - primeMass Y ≤ C * ((k : ℝ) ^ 2 - Real.log (Real.log Y)) + C at he
+    change a - q1 Y ≤ C * ((k : ℝ) ^ 2 - Real.log (Real.log Y)) + C at he
     have hprod := mul_nonneg hC.le hlY
-    have hcoef : 0 ≤ primeMass Y + C + 1 := by linarith [prime_mass_nonneg Y]
+    have hcoef : 0 ≤ q1 Y + C + 1 := by linarith [q4 Y]
     have hscale := mul_le_mul_of_nonneg_left hk2 hcoef
     dsimp [U]
     nlinarith only [he, hprod, hscale]
@@ -784,27 +784,27 @@ theorem tao_reciprocal_mass_lower (t : ℕ → ℝ) (A : Set ℕ)
     have hle : s i ≤ t k := (sLe i).trans (tMono.monotone hik)
     have hs := (hcomp (s i) (t k) (hYs i hi) hle).2
     rw [tLog k, sLog i] at hs
-    change a - primeMass (s i) ≤ C * ((k : ℝ) ^ 2 - ((i : ℝ) ^ 2 - i)) + C at hs
+    change a - q1 (s i) ≤ C * ((k : ℝ) ^ 2 - ((i : ℝ) ^ 2 - i)) + C at hs
     have hir : (i : ℝ) ≤ (k : ℝ) := by exact_mod_cast hik
     have hil : (k : ℝ) - 1 ≤ (i : ℝ) := hjr ▸ Nat.cast_le.mpr hi
     have hpw := pow_le_pow_left₀ (show 0 ≤ (k : ℝ) - 1 by linarith) hil 2
     have hd : (k : ℝ) ^ 2 - ((i : ℝ) ^ 2 - i) ≤ 3 * k := by nlinarith only [hpw, hir]
     have hdc := mul_le_mul_of_nonneg_left hd hC.le
     have hCk := mul_le_mul_of_nonneg_left hkone hC.le
-    have hbnd : a - B * k ≤ primeMass (s i) - (i : ℝ) / 2 := by
+    have hbnd : a - B * k ≤ q1 (s i) - (i : ℝ) / 2 := by
       dsimp [B]
       nlinarith only [hs, hdc, hCk, hir, hkr0]
-    exact small_prime_subsets_lower hB.le hk0 hik haL hkB hbnd
-  let v := doubleExp ((k : ℝ) ^ 2 - 1)
+    exact q22 hB.le hk0 hik haL hkB hbnd
+  let v := q2 ((k : ℝ) ^ 2 - 1)
   have hvj : t j ≤ v := by
     rw [tCut j]
     apply doubleExp_mono.monotone
     rw [hjr]
     nlinarith only [hk10]
-  have hvSq : v ^ 2 ≤ t k := by rw [tCut]; exact doubleExp_shift_sq _
-  have hprev : c * (k : ℝ) ≤ primeMass v - primeMass (t j) := by
+  have hvSq : v ^ 2 ≤ t k := by rw [tCut]; exact q12 _
+  have hprev : c * (k : ℝ) ≤ q1 v - q1 (t j) := by
     have he := (hcomp (t j) v hYtj hvj).1
-    rw [tLog j, log_log_doubleExp] at he
+    rw [tLog j, q5] at he
     change c * ((k : ℝ) ^ 2 - 1 - (j : ℝ) ^ 2) - C ≤ _ at he
     have hCk : C ≤ ((k : ℝ) - 2) * c := (div_le_iff₀ hc).mp (by linarith)
     rw [hjr] at he
@@ -813,15 +813,15 @@ theorem tao_reciprocal_mass_lower (t : ℕ → ℝ) (A : Set ℕ)
     nlinarith only [he, hCk]
   have hcut_prev : s j ^ j * v ≤ t (j + 1) := by
     rw [hjstep]
-    have hv0 : 0 ≤ v := (doubleExp_pos _).le
+    have hv0 : 0 ≤ v := (q7 _).le
     exact (mul_le_mul_of_nonneg_right ((sPow j).trans hvj) hv0).trans
       (by simpa only [pow_two] using hvSq)
-  have hprevProduct := tao_mass_from_prime_products t A hA j hj1 (sLe j) hcut_prev
+  have hprevProduct := q9 t A hA j hj1 (sLe j) hcut_prev
     ((hjstep ▸ hcut_prev : s j ^ j * v ≤ t k).trans hkx.le)
   dsimp only at hprevProduct
-  rw [prime_mass_between hvj] at hprevProduct
+  rw [q6 hvj] at hprevProduct
   have hbase : b * y ≤ m := by
-    have hp := previous_factorial_term hk0 ha0 hU haU
+    have hp := q27 hk0 ha0 hU haU
     change y / U ≤ (k : ℝ) * (a ^ j / (j.factorial : ℝ)) at hp
     calc
       _ = (η * c) * (y / U) := by dsimp [b]; ring
@@ -829,7 +829,7 @@ theorem tao_reciprocal_mass_lower (t : ℕ → ℝ) (A : Set ℕ)
         mul_le_mul_of_nonneg_left hp (by positivity)
       _ = (η * (a ^ j / (j.factorial : ℝ))) * (c * (k : ℝ)) := by ring
       _ ≤ (∑ T ∈ (Nat.primesLE ⌊s j⌋₊).powersetCard j, ∏ p ∈ T, (1 : ℝ) / p) *
-          (primeMass v - primeMass (t j)) := by
+          (q1 v - q1 (t j)) := by
         exact mul_le_mul (hsubset j le_rfl hjk) hprev (by positivity)
           (Finset.sum_nonneg (fun _ _ => by positivity))
       _ ≤ _ := hprevProduct
@@ -837,11 +837,11 @@ theorem tao_reciprocal_mass_lower (t : ℕ → ℝ) (A : Set ℕ)
     by_cases hq : q ≤ D
     · exact (mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hη.le hy0) (sub_nonpos.mpr hq)).trans hm0
     let ell := Real.log (Real.log x)
-    let u := doubleExp (ell - 1)
+    let u := q2 (ell - 1)
     have hx0 : 0 < x := hY0.trans_le (hYtk.trans hkx.le)
     have hx1 : 1 < x := hY1.trans_le (hYtk.trans hkx.le)
-    have hxe : doubleExp ell = x := by
-      dsimp [doubleExp, ell]
+    have hxe : q2 ell = x := by
+      dsimp [q2, ell]
       rw [Real.exp_log (Real.log_pos hx1), Real.exp_log hx0]
     have htu : t k ≤ u := by
       by_contra! h
@@ -857,37 +857,37 @@ theorem tao_reciprocal_mass_lower (t : ℕ → ℝ) (A : Set ℕ)
     have hux : u ≤ x := by
       rw [← hxe]
       exact doubleExp_mono.monotone (by linarith)
-    have huSq : u ^ 2 ≤ x := hxe ▸ doubleExp_shift_sq ell
-    have hu0 : 0 ≤ u := (doubleExp_pos _).le
+    have huSq : u ^ 2 ≤ x := hxe ▸ q12 ell
+    have hu0 : 0 ≤ u := (q7 _).le
     have huProd : s k ^ k * u ≤ x :=
       (mul_le_mul_of_nonneg_right ((sPow k).trans htu) hu0).trans
         (by simpa only [pow_two] using huSq)
-    have hcurrProduct := tao_mass_from_prime_products t A hA k hk (sLe k)
+    have hcurrProduct := q9 t A hA k hk (sLe k)
       (huProd.trans hxk) huProd
     dsimp only at hcurrProduct
-    rw [prime_mass_between htu] at hcurrProduct
+    rw [q6 htu] at hcurrProduct
     have hgap := (hcomp u x (hYtk.trans htu) hux).2
-    have hlu : Real.log (Real.log u) = ell - 1 := log_log_doubleExp _
+    have hlu : Real.log (Real.log u) = ell - 1 := q5 _
     rw [hlu] at hgap
-    have hgap' : q - D ≤ primeMass u - a := by
-      change primeMass x - primeMass u ≤ C * (ell - (ell - 1)) + C at hgap
+    have hgap' : q - D ≤ q1 u - a := by
+      change q1 x - q1 u ≤ C * (ell - (ell - 1)) + C at hgap
       dsimp [q, D]
       linarith only [hgap]
     calc
       _ ≤ (∑ T ∈ (Nat.primesLE ⌊s k⌋₊).powersetCard k, ∏ p ∈ T, (1 : ℝ) / p) *
-          (primeMass u - a) := by
+          (q1 u - a) := by
         exact mul_le_mul (hsubset k hjk le_rfl) hgap' (sub_nonneg.mpr (le_of_not_ge hq))
           (Finset.sum_nonneg (fun _ _ => by positivity))
       _ ≤ _ := hcurrProduct
   have hq : (∑ p ∈ (Nat.primesLE ⌊x⌋₊).filter (fun p : ℕ => t k < (p : ℝ)), (1 : ℝ) / p) =
-      q := prime_mass_between hkx.le
+      q := q6 hkx.le
   dsimp only
   rw [hq]
-  exact combine_tao_mass_lower hb hη hD hbase hcurr
+  exact q29 hb hη hD hbase hcurr
 
 open Asymptotics
 
-theorem tao_block_reciprocal_lower (t : ℕ → ℝ)
+theorem q20 (t : ℕ → ℝ)
     (hT : ∀ k, t k = Real.exp (Real.exp ((k : ℝ) ^ 2))) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ x : ℝ in atTop,
       ∃ k : ℕ, 1 ≤ k ∧ t k < x ∧ x ≤ t (k + 1) ∧
@@ -925,14 +925,14 @@ theorem tao_block_reciprocal_lower (t : ℕ → ℝ)
   have hlog : Real.exp ((k : ℝ) ^ 2) ≤ Real.log ((N + 1 : ℕ) : ℝ) := by
     have hle := Real.log_le_log htk hfloor.le
     simpa only [hT k, Real.log_exp] using hle
-  have hbound := Real.exp_le_exp.mp (hlog.trans (log_le_exp_prime_reciprocal_sum N))
+  have hbound := Real.exp_le_exp.mp (hlog.trans (q3 N))
   have hk4' : (4 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk4
   have hm : 0 ≤ (k : ℝ) * ((k : ℝ) - 4) :=
     mul_nonneg (by positivity) (sub_nonneg.mpr hk4')
   dsimp only
   constructor <;> nlinarith only [hbound, hm]
 
-theorem weighted_subsets_factorial_le {α : Type} (w : α → ℝ) (hw : ∀ a, 0 ≤ w a)
+theorem q17 {α : Type} (w : α → ℝ) (hw : ∀ a, 0 ≤ w a)
     (S : Finset α) (k : ℕ) :
     (k.factorial : ℝ) * (∑ T ∈ S.powersetCard k, ∏ a ∈ T, w a) ≤ (∑ a ∈ S, w a) ^ k := by
   classical
@@ -985,7 +985,7 @@ theorem weighted_subsets_factorial_le {α : Type} (w : α → ℝ) (hw : ∀ a, 
           ring
         _ ≤ _ := pow_add_mul_le_add_pow hz (by linarith [hw a]) (k + 1)
 
-lemma reciprocal_sum_le_factor_families (S P Q : Finset ℕ) (hPQ : Disjoint P Q)
+lemma q13 (S P Q : Finset ℕ) (hPQ : Disjoint P Q)
     (F G : Finset (Finset ℕ)) (hS : ∀ n ∈ S, Squarefree n ∧ n.primeFactors ⊆ P ∪ Q ∧
         n.primeFactors ∩ P ∈ F ∧ n.primeFactors ∩ Q ∈ G) :
     ∑ n ∈ S, (1 : ℝ) / n ≤
@@ -1025,7 +1025,7 @@ lemma reciprocal_sum_le_factor_families (S P Q : Finset ℕ) (hPQ : Disjoint P Q
       rw [Finset.sum_product]
       simp only [w, ← Finset.mul_sum, ← Finset.sum_mul]
 
-lemma powerset_le_eq_biUnion (P : Finset ℕ) (k : ℕ) :
+lemma q30 (P : Finset ℕ) (k : ℕ) :
     (P.powerset.filter (fun T => T.card ≤ k)) =
       (Finset.range (k + 1)).biUnion (fun j => P.powersetCard j) := by
   ext T
@@ -1038,47 +1038,29 @@ lemma powerset_le_eq_biUnion (P : Finset ℕ) (k : ℕ) :
     obtain ⟨hsub, hc⟩ := Finset.mem_powersetCard.mp hT
     exact ⟨hsub, hc ▸ Nat.le_of_lt_succ (Finset.mem_range.mp hj)⟩
 
-lemma prime_weights_sum_le {P : Finset ℕ} (j : ℕ) :
+lemma q33 {P : Finset ℕ} (j : ℕ) :
     ∑ T ∈ P.powersetCard j, ∏ p ∈ T, (1 : ℝ) / p ≤
       (∑ p ∈ P, (1 : ℝ) / p) ^ j / (j.factorial : ℝ) := by
   have hf : 0 < (j.factorial : ℝ) := by exact_mod_cast j.factorial_pos
   apply (le_div_iff₀ hf).mpr
   rw [mul_comm]
-  exact weighted_subsets_factorial_le (fun p : ℕ => (1 : ℝ) / p) (fun _ => by positivity) P j
+  exact q17 (fun p : ℕ => (1 : ℝ) / p) (fun _ => by positivity) P j
 
-lemma prime_weights_sum_at_most {P : Finset ℕ} (k : ℕ) :
+lemma q10 {P : Finset ℕ} (k : ℕ) :
     ∑ T ∈ P.powerset.filter (fun T => T.card ≤ k), ∏ p ∈ T, (1 : ℝ) / p ≤
       ∑ j ∈ Finset.range (k + 1), (∑ p ∈ P, (1 : ℝ) / p) ^ j / (j.factorial : ℝ) := by
   classical
-  rw [powerset_le_eq_biUnion]
+  rw [q30]
   have hd : (↑(Finset.range (k + 1)) : Set ℕ).PairwiseDisjoint (fun j => P.powersetCard j) := by
     intro i hi j hj hij
     apply Finset.disjoint_left.mpr
     intro T hTi hTj
     exact hij ((Finset.mem_powersetCard.mp hTi).2.symm.trans (Finset.mem_powersetCard.mp hTj).2)
   rw [Finset.sum_biUnion hd]
-  exact Finset.sum_le_sum (fun j _ => prime_weights_sum_le j)
+  exact Finset.sum_le_sum (fun j _ => q33 j)
 
-lemma reciprocal_exact_profile_bound (S P Q : Finset ℕ) (hPQ : Disjoint P Q)
-    (j b : ℕ)
-    (hS : ∀ n ∈ S, Squarefree n ∧ n.primeFactors ⊆ P ∪ Q ∧
-      (n.primeFactors ∩ P).card = j ∧ (n.primeFactors ∩ Q).card = b) :
-    ∑ n ∈ S, (1 : ℝ) / n ≤
-      ((∑ p ∈ P, (1 : ℝ) / p) ^ j / (j.factorial : ℝ)) *
-        ((∑ p ∈ Q, (1 : ℝ) / p) ^ b / (b.factorial : ℝ)) := by
-  classical
-  calc
-    _ ≤ (∑ T ∈ P.powersetCard j, ∏ p ∈ T, (1 : ℝ) / p) *
-        (∑ U ∈ Q.powersetCard b, ∏ p ∈ U, (1 : ℝ) / p) := by
-      apply reciprocal_sum_le_factor_families S P Q hPQ
-      intro n hn
-      obtain ⟨hsf, hsub, hP, hQ⟩ := hS n hn
-      exact ⟨hsf, hsub, Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, hP⟩,
-        Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, hQ⟩⟩
-    _ ≤ _ := mul_le_mul (prime_weights_sum_le j) (prime_weights_sum_le b)
-      (Finset.sum_nonneg (fun _ _ => by positivity)) (by positivity)
 
-lemma reciprocal_bounded_profile (S P Q : Finset ℕ) (hPQ : Disjoint P Q)
+lemma q21 (S P Q : Finset ℕ) (hPQ : Disjoint P Q)
     (j b : ℕ)
     (hS : ∀ n ∈ S, Squarefree n ∧ n.primeFactors ⊆ P ∪ Q ∧
       (n.primeFactors ∩ P).card ≤ j ∧ (n.primeFactors ∩ Q).card ≤ b) :
@@ -1089,56 +1071,18 @@ lemma reciprocal_bounded_profile (S P Q : Finset ℕ) (hPQ : Disjoint P Q)
   calc
     _ ≤ (∑ T ∈ P.powerset.filter (fun T => T.card ≤ j), ∏ p ∈ T, (1 : ℝ) / p) *
         (∑ U ∈ Q.powerset.filter (fun U => U.card ≤ b), ∏ p ∈ U, (1 : ℝ) / p) := by
-      apply reciprocal_sum_le_factor_families S P Q hPQ
+      apply q13 S P Q hPQ
       intro n hn
       obtain ⟨hsf, hsub, hP, hQ⟩ := hS n hn
       exact ⟨hsf, hsub,
         Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr Finset.inter_subset_right, hP⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr Finset.inter_subset_right, hQ⟩⟩
-    _ ≤ _ := mul_le_mul (prime_weights_sum_at_most j) (prime_weights_sum_at_most b)
+    _ ≤ _ := mul_le_mul (q10 j) (q10 b)
       (Finset.sum_nonneg (fun _ _ => by positivity)) (by positivity)
 
-lemma divisor_profile_of_support (P Q : Finset ℕ) {n d k : ℕ}
-    (hn : Squarefree n) (hd : d ∣ n) (hsub : n.primeFactors ⊆ P ∪ Q)
-    (hP : (n.primeFactors ∩ P).card ≤ k) (hQ : (n.primeFactors ∩ Q).card ≤ 1) :
-    Squarefree d ∧ d.primeFactors ⊆ P ∪ Q ∧
-      (d.primeFactors ∩ P).card ≤ k ∧ (d.primeFactors ∩ Q).card ≤ 1 := by
-  have hm := Nat.primeFactors_mono hd hn.ne_zero
-  exact ⟨hn.squarefree_of_dvd hd, hm.trans hsub,
-    (Finset.card_le_card (Finset.inter_subset_inter_right hm)).trans hP,
-    (Finset.card_le_card (Finset.inter_subset_inter_right hm)).trans hQ⟩
 
-lemma quotient_profile_of_support (P Q : Finset ℕ) {n d k : ℕ}
-    (hn : Squarefree n) (hd : d ∣ n) (hsub : n.primeFactors ⊆ P ∪ Q)
-    (hP : (n.primeFactors ∩ P).card ≤ k) (hQ : (n.primeFactors ∩ Q).card ≤ 1) :
-    Squarefree (n / d) ∧ (n / d).primeFactors ⊆ P ∪ Q ∧
-      ((n / d).primeFactors ∩ P).card ≤ k - (d.primeFactors ∩ P).card ∧
-      ((n / d).primeFactors ∩ Q).card ≤ 1 - (d.primeFactors ∩ Q).card := by
-  have hd0 : d ≠ 0 := by
-    intro he
-    subst d
-    exact hn.ne_zero (zero_dvd_iff.mp hd)
-  have hdiff : (n / d).primeFactors = n.primeFactors \ d.primeFactors := by
-    simpa only [Nat.gcd_eq_right_iff_dvd.mpr hd] using Nat.primeFactors_div_gcd hn hd0
-  have hcount (T : Finset ℕ) : ((n / d).primeFactors ∩ T).card =
-      (n.primeFactors ∩ T).card - (d.primeFactors ∩ T).card := by
-    have hm : d.primeFactors ∩ T ⊆ n.primeFactors ∩ T :=
-      Finset.inter_subset_inter_right (Nat.primeFactors_mono hd hn.ne_zero)
-    have he : (n / d).primeFactors ∩ T = (n.primeFactors ∩ T) \ (d.primeFactors ∩ T) := by
-      ext x
-      rw [hdiff]
-      simp only [Finset.mem_inter, Finset.mem_sdiff]
-      tauto
-    rw [he, Finset.card_sdiff_of_subset hm]
-  refine ⟨hn.squarefree_of_dvd (Nat.div_dvd_of_dvd hd), ?_, ?_, ?_⟩
-  · rw [hdiff]
-    exact Finset.sdiff_subset.trans hsub
-  · rw [hcount]
-    exact Nat.sub_le_sub_right hP _
-  · rw [hcount]
-    exact Nat.sub_le_sub_right hQ _
 
-lemma truncated_exponential_le {a : ℝ} (ha : 0 < a) (k : ℕ) (hk : 2 * (k : ℝ) ≤ a) :
+lemma q25 {a : ℝ} (ha : 0 < a) (k : ℕ) (hk : 2 * (k : ℝ) ≤ a) :
     ∑ j ∈ Finset.range (k + 1), a ^ j / (j.factorial : ℝ) ≤ 2 * (a ^ k / (k.factorial : ℝ)) := by
   induction k with
   | zero => norm_num
@@ -1158,7 +1102,7 @@ lemma truncated_exponential_le {a : ℝ} (ha : 0 < a) (k : ℕ) (hk : 2 * (k : �
     rw [Finset.sum_range_succ]
     linarith [ih hk']
 
-lemma tao_support_at_cutoff (t : ℕ → ℝ) (ht : StrictMono t) (A : Set ℕ)
+lemma q32 (t : ℕ → ℝ) (ht : StrictMono t) (A : Set ℕ)
     (hA : ∀ n, n ∈ A ↔ Squarefree n ∧ ∃ k : ℕ, 1 ≤ k ∧
       t k < (n : ℝ) ∧ (n : ℝ) ≤ t (k + 1) ∧
       (n.primeFactors.filter (fun p : ℕ => (p : ℝ) ≤ t k)).card ≤ k ∧
@@ -1219,7 +1163,7 @@ lemma tao_support_at_cutoff (t : ℕ → ℝ) (ht : StrictMono t) (A : Set ℕ)
   rw [hempty]
   decide
 
-lemma log_reciprocal_mass_close {k : ℕ} {a q M δ U C : ℝ}
+lemma q24 {k : ℕ} {a q M δ U C : ℝ}
     (hk : 1 ≤ k) (hδ : 0 < δ) (hU : 0 < U) (hC : 0 ≤ C)
     (hq : 0 ≤ q) (hqU : q ≤ 4 * C * (k : ℝ))
     (haL : (k : ℝ) ^ 2 / 2 ≤ a) (haU : a ≤ U * (k : ℝ) ^ 2)
@@ -1282,7 +1226,7 @@ lemma log_reciprocal_mass_close {k : ℕ} {a q M δ U C : ℝ}
   · nlinarith only [hML', hLowerA, hfU, hi, hδlog, hEU, hEC, hk0.le]
   · nlinarith only [hMU', hUpperA, hfL, hlogq, hqU, hUpperU, hUpper2, hEδ]
 
-lemma tao_scale_close {k : ℕ} {s : ℝ}
+lemma q37 {k : ℕ} {s : ℝ}
     (hk : 1 ≤ k) (hs : (k : ℝ) ^ 2 ≤ s) (hS : s ≤ ((k + 1 : ℕ) : ℝ) ^ 2) :
     (k : ℝ) * Real.log (k : ℝ) ≤ √s * Real.log s / 2 ∧
       √s * Real.log s / 2 - (k : ℝ) * Real.log (k : ℝ) ≤ 2 * (k : ℝ) := by
@@ -1331,32 +1275,32 @@ open OMA.TaoAsymptotic
 theorem OMA.solution : OMA.R_Erdos442_erdos_442_variants_tao_R1.H1 := by
   intro t A hT hA
   classical
-  obtain ⟨δ, hδ, hlower⟩ := tao_reciprocal_mass_lower t A hT hA
-  obtain ⟨_, _, hblocks⟩ := tao_block_reciprocal_lower t hT
-  obtain ⟨Y, hY, hcomp⟩ := prime_mass_log_log_comparison
+  obtain ⟨δ, hδ, hlower⟩ := q23 t A hT hA
+  obtain ⟨_, _, hblocks⟩ := q20 t hT
+  obtain ⟨Y, hY, hcomp⟩ := q8
   let L := Erdos442.Real.maxLogOne
   let R (x : ℝ) := √(L (L x)) * L (L (L x))
   let M (x : ℝ) := ∑ n ∈ (A ∩ Set.Icc 1 ⌊x⌋₊ : Set ℕ).toFinset, (1 : ℝ) / n
   let f (x : ℝ) := Real.log (M x) / R x - 1 / 2
   let C := Real.log 4 + 1
-  let U := primeMass Y + 2 * C + 1
+  let U := q1 Y + 2 * C + 1
   let E := |Real.log δ| + |Real.log U| + Real.log 2 + 4 * C + 3
   have hC : 0 < C := by
     dsimp [C]
     linarith [Real.log_pos (show (1 : ℝ) < 4 by norm_num)]
-  have hU : 0 < U := by dsimp [U]; linarith [prime_mass_nonneg Y]
+  have hU : 0 < U := by dsimp [U]; linarith [q4 Y]
   have hE : 0 < E := by dsimp [E]; positivity
   have hY0 : 0 < Y := (Real.exp_pos _).trans_le hY
   have hlogY : 1 ≤ Real.log Y := by
     simpa only [Real.log_exp] using Real.log_le_log (Real.exp_pos _) hY
   have hloglogY : 0 ≤ Real.log (Real.log Y) := Real.log_nonneg hlogY
-  have tCut (n : ℕ) : t n = doubleExp ((n : ℝ) ^ 2) := hT n
-  have tPos (n : ℕ) : 0 < t n := tCut n ▸ doubleExp_pos _
+  have tCut (n : ℕ) : t n = q2 ((n : ℝ) ^ 2) := hT n
+  have tPos (n : ℕ) : 0 < t n := tCut n ▸ q7 _
   have tMono : StrictMono t := by
     intro i j h
     rw [tCut i, tCut j]
     exact doubleExp_mono (pow_lt_pow_left₀ (by exact_mod_cast h) (by positivity) (by decide))
-  have tLog (n : ℕ) : Real.log (Real.log (t n)) = (n : ℝ) ^ 2 := by rw [tCut, log_log_doubleExp]
+  have tLog (n : ℕ) : Real.log (Real.log (t n)) = (n : ℝ) ^ 2 := by rw [tCut, q5]
   have data (r : ℝ) (hr : 1 ≤ r) :
       ∀ᶠ x : ℝ in atTop, ∃ k : ℕ, 1 ≤ k ∧ r ≤ Real.log (k : ℝ) ∧
         0 < M x ∧ 2 * (k : ℝ) * Real.log (k : ℝ) ≤ R x ∧
@@ -1375,17 +1319,17 @@ theorem OMA.solution : OMA.R_Erdos442_erdos_442_variants_tao_R1.H1 := by
     have hpow : (k : ℝ) ≤ (k : ℝ) ^ 2 := by nlinarith [mul_nonneg hk0.le (sub_nonneg.mpr hkr)]
     have hYtk : Y ≤ t k := by
       rw [tCut]
-      exact (show Y ≤ (k : ℝ) by linarith [Real.exp_pos r]).trans (hpow.trans (le_doubleExp _))
+      exact (show Y ≤ (k : ℝ) by linarith [Real.exp_pos r]).trans (hpow.trans (q28 _))
     have hrk : r ≤ Real.log (k : ℝ) := by
       have he : Real.exp r ≤ (k : ℝ) := by linarith [Real.exp_pos r]
       simpa only [Real.log_exp] using Real.log_le_log (Real.exp_pos r) he
     let S := (A ∩ Set.Icc 1 ⌊x⌋₊ : Set ℕ).toFinset
     let P := Nat.primesLE ⌊t k⌋₊
     let Q := (Nat.primesLE ⌊x⌋₊).filter (fun p : ℕ => t k < (p : ℝ))
-    let a := primeMass (t k)
-    let q := primeMass x - a
-    have hqeq : ∑ p ∈ Q, (1 : ℝ) / p = q := prime_mass_between hkx.le
-    have hq0 : 0 ≤ q := sub_nonneg.mpr (prime_mass_mono hkx.le)
+    let a := q1 (t k)
+    let q := q1 x - a
+    have hqeq : ∑ p ∈ Q, (1 : ℝ) / p = q := q6 hkx.le
+    have hq0 : 0 ≤ q := sub_nonneg.mpr (q36 hkx.le)
     have ha0 : 0 < a := by
       change 2 * (k : ℝ) ≤ a at hka
       linarith
@@ -1394,15 +1338,15 @@ theorem OMA.solution : OMA.R_Erdos442_erdos_442_variants_tao_R1.H1 := by
         exact_mod_cast Nat.lt_floor_add_one (a := t k)
       have he : Real.exp ((k : ℝ) ^ 2) ≤ Real.log ((⌊t k⌋₊ + 1 : ℕ) : ℝ) := by
         simpa only [hT k, Real.log_exp] using Real.log_le_log (tPos k) hfloor.le
-      have hp := Real.exp_le_exp.mp (he.trans (log_le_exp_prime_reciprocal_sum ⌊t k⌋₊))
+      have hp := Real.exp_le_exp.mp (he.trans (q3 ⌊t k⌋₊))
       change (k : ℝ) ^ 2 ≤ 2 * a at hp
       linarith
     have haU : a ≤ U * (k : ℝ) ^ 2 := by
       have he := (hcomp Y (t k) le_rfl hYtk).2
       rw [tLog k] at he
-      change a - primeMass Y ≤ C * ((k : ℝ) ^ 2 - Real.log (Real.log Y)) + C at he
+      change a - q1 Y ≤ C * ((k : ℝ) ^ 2 - Real.log (Real.log Y)) + C at he
       have hprod := mul_nonneg hC.le hloglogY
-      have hcoef : 0 ≤ primeMass Y + C + 1 := by linarith [prime_mass_nonneg Y]
+      have hcoef : 0 ≤ q1 Y + C + 1 := by linarith [q4 Y]
       have hscale := mul_le_mul_of_nonneg_left hk2 hcoef
       dsimp [U]
       nlinarith only [he, hprod, hscale]
@@ -1413,8 +1357,8 @@ theorem OMA.solution : OMA.R_Erdos442_erdos_442_variants_tao_R1.H1 := by
         have h : Real.exp 0 < Real.exp 1 := Real.exp_strictMono zero_lt_one
         simpa only [Real.exp_zero] using h
       exact h1.trans_le (hY.trans (hYtk.trans hkx.le))
-    have hxe : doubleExp s = x := by
-      dsimp [doubleExp, s]
+    have hxe : q2 s = x := by
+      dsimp [q2, s]
       rw [Real.exp_log (Real.log_pos hx1), Real.exp_log hx0]
     have hsL : (k : ℝ) ^ 2 ≤ s := by
       apply doubleExp_mono.le_iff_le.mp
@@ -1448,12 +1392,12 @@ theorem OMA.solution : OMA.R_Erdos442_erdos_442_variants_tao_R1.H1 := by
         exact (not_lt_of_ge hle) (Finset.mem_filter.mp hq').2
       have hS (n : ℕ) (hn : n ∈ S) : Squarefree n ∧ n.primeFactors ⊆ P ∪ Q ∧
           (n.primeFactors ∩ P).card ≤ k ∧ (n.primeFactors ∩ Q).card ≤ 1 :=
-        tao_support_at_cutoff t tMono A hA x k hxk hx0.le n (Set.mem_toFinset.mp hn)
-      have he := reciprocal_bounded_profile S P Q hPQ k 1 hS
+        q32 t tMono A hA x k hxk hx0.le n (Set.mem_toFinset.mp hn)
+      have he := q21 S P Q hPQ k 1 hS
       rw [hqeq] at he
       have hterm : (∑ j ∈ Finset.range (k + 1), a ^ j / (j.factorial : ℝ)) ≤
           2 * (a ^ k / (k.factorial : ℝ)) :=
-        truncated_exponential_le ha0 k hka
+        q25 ha0 k hka
       have hqterm : (∑ j ∈ Finset.range (1 + 1), q ^ j / (j.factorial : ℝ)) = 1 + q := by
         norm_num [Finset.sum_range_succ, add_comm]
       change M x ≤ (∑ j ∈ Finset.range (k + 1), a ^ j / (j.factorial : ℝ)) *
@@ -1463,7 +1407,7 @@ theorem OMA.solution : OMA.R_Erdos442_erdos_442_variants_tao_R1.H1 := by
     have hR : R x = √s * Real.log s := by
       have hs0 : 0 ≤ s := (by positivity : 0 ≤ (k : ℝ) ^ 2).trans hsL
       have hs1 : 1 ≤ s := hk2.trans hsL
-      have hXlog : Real.log x = Real.exp s := by rw [← hxe, doubleExp, Real.log_exp]
+      have hXlog : Real.log x = Real.exp s := by rw [← hxe, q2, Real.log_exp]
       have hL1 : L x = Real.log x := max_eq_left (hXlog.symm ▸ Real.one_le_exp hs0)
       have hL2 : L (L x) = s := by rw [hL1]; exact max_eq_left hs1
       have hlogS : 1 ≤ Real.log s := by
@@ -1474,8 +1418,8 @@ theorem OMA.solution : OMA.R_Erdos442_erdos_442_variants_tao_R1.H1 := by
       have hL3 : L (L (L x)) = Real.log s := by rw [hL2]; exact max_eq_left hlogS
       change √(L (L x)) * L (L (L x)) = _
       rw [hL3, hL2]
-    obtain ⟨hmpos, hmass⟩ := log_reciprocal_mass_close hk hδ hU hC.le hq0 hqU haL haU hML hMU
-    obtain ⟨hRL, hRU⟩ := tao_scale_close hk hsL hsU
+    obtain ⟨hmpos, hmass⟩ := q24 hk hδ hU hC.le hq0 hqU haL haU hML hMU
+    obtain ⟨hRL, hRU⟩ := q37 hk hsL hsU
     rw [← hR] at hRL hRU
     refine ⟨k, hk, hrk, hmpos, by nlinarith only [hRL], ?_⟩
     obtain ⟨hML, hMU⟩ := abs_le.mp hmass

@@ -1,32 +1,6 @@
 import OMAStatements.S_mo_501505
 
-open OMA.S_mo_501505
-open CategoryTheory Bicategory
-open scoped Pseudofunctor.StrongTrans
-
-theorem OMA.solution : type_of% @OMA.S_mo_501505.main := by
-  intro G H _ _ φ ψ η θ
-  constructor
-  · intro x
-    exact Discrete.eq_of_hom (η.naturality (⟨x⟩ : base G ⟶ base G)).hom
-  · constructor
-    · intro x
-      exact Discrete.eq_of_hom (θ.naturality (⟨x⟩ : base G ⟶ base G)).hom
-    · constructor
-      · constructor
-        intro a b
-        ext Y
-        exact Subsingleton.elim _ _
-      · constructor
-        · intro ⟨m⟩
-          exact Discrete.eq_of_hom (m.app (base G))
-        · intro h
-          refine ⟨{ app := ?_, naturality := ?_ }⟩
-          · intro a
-            have ha : a = base G := by
-              cases a with
-              | mk a => cases a; rfl
-            subst a
-            exact eqToHom (congrArg Discrete.mk h)
-          · intros
-            exact Subsingleton.elim _ _
+-- 2-cells of a locally discrete bicategory are ULift PLift equalities, so .1.1 extracts them;
+-- a modification is built from the equation, its naturality filled by the autoParam.
+theorem OMA.solution : type_of% @OMA.S_mo_501505.main := fun _ _ η θ =>
+  ⟨(η.naturality ⟨·⟩ |>.1.1.1), (θ.naturality ⟨·⟩ |>.1.1.1), ⟨fun _ _ => by ext; subsingleton⟩, (·.some.1 _ |>.1.1), (⟨.mk fun _ => ⟨⟨·⟩⟩⟩)⟩

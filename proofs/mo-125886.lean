@@ -2,18 +2,18 @@ import OMAStatements.S_mo_125886
 
 -- Shortens the proof by @marcusbuffett (PR #60625) using the exact catalogue target and cast simplification.
 
-open OMA.S_mo_125886
+open OMA.S_mo_125886 Finset
 
 theorem OMA.solution : type_of% @OMA.S_mo_125886.main := by
   intro n u v h
   constructor
   · intro i x
-    refine ⟨x + (u i : ℝ), ?_⟩
+    use x + (u i : ℝ)
     simp [quad]
     ring
   · rintro ⟨x, hx⟩
-    obtain ⟨i, _, hi⟩ := Finset.exists_max_image Finset.univ x Finset.univ_nonempty
-    have hle := hi (i + 1) (Finset.mem_univ _)
+    obtain ⟨i, _, hi⟩ := exists_max_image univ x univ_nonempty
+    have hle := hi (i + 1) (mem_univ _)
     have eqn := hx i
     simp [quad] at eqn
     have hz : (x (i+1) - x i - u i) * (x (i+1) - x i - v i) = 0 := by

@@ -4,8 +4,6 @@ import OMAReductions.R_oeis_a327943_R1
 -- Credit: @mburv
 -- Per prime power p^e of m: Hensel-type lifting (dvd_sub_pow_of_dvd_sub) and Fermat, then CRT.
 
-namespace OMA_A327943
-
 theorem fermat_int {p : ℕ} (hp : p.Prime) (c : ℤ) : c ^ p ≡ c [ZMOD (p : ℤ)] := by
   rw [← ZMod.intCast_eq_intCast_iff]
   push_cast
@@ -80,10 +78,7 @@ theorem global_iff (a b : ℤ) (m : ℕ) (hm : 0 < m) :
     · intro p hp
       exact Int.modEq_iff_dvd.mp (h p hp)
 
-theorem criterion : ∀ (a b : ℤ) (m : ℕ), 0 < m →
-    (a ^ m ≡ b [ZMOD (m : ℤ)] ↔ ∀ p ∈ m.primeFactors,
-      a ^ (m / p ^ (m.factorization p)) ≡ b [ZMOD (p : ℤ)] ∧
-      b ^ p ≡ b [ZMOD (p : ℤ) ^ (m.factorization p)]) := by
+theorem OMA.solution : OMA.R_oeis_a327943_R1.H1 := by
   intro a b m hm
   rw [global_iff a b m hm]
   apply forall₂_congr
@@ -96,6 +91,3 @@ theorem criterion : ∀ (a b : ℤ) (m : ℕ), 0 < m →
   rw [hm']
   exact local_iff hp' he _ b
 
-end OMA_A327943
-
-theorem OMA.solution : OMA.R_oeis_a327943_R1.H1 := OMA_A327943.criterion

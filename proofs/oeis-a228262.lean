@@ -208,599 +208,179 @@ def hasMove (q : Fin 6 → ℤ) : Prop :=
   ∃ v ∈ moves, ∀ i, (0 < v i → v i ≤ q i) ∧ (v i < 0 → q i ≤ v i)
 
 theorem moveFits0 (q : Fin 6 → ℤ) (h0 : 1 ≤ q 0) (h1 : 1 ≤ q 1) (h2 : 1 ≤ q 2) (h3 : 1 ≤ q 3) (h4 : 1 ≤ q 4) (h5 : 1 ≤ q 5) : hasMove q := by
-  refine ⟨moves[0]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![1, 1, 1, 1, 1, 1], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 1 → 1 ≤ q 0) ∧ (1 < 0 → q 0 ≤ 1)
-    omega
-  · change (0 < 1 → 1 ≤ q 1) ∧ (1 < 0 → q 1 ≤ 1)
-    omega
-  · change (0 < 1 → 1 ≤ q 2) ∧ (1 < 0 → q 2 ≤ 1)
-    omega
-  · change (0 < 1 → 1 ≤ q 3) ∧ (1 < 0 → q 3 ≤ 1)
-    omega
-  · change (0 < 1 → 1 ≤ q 4) ∧ (1 < 0 → q 4 ≤ 1)
-    omega
-  · change (0 < 1 → 1 ≤ q 5) ∧ (1 < 0 → q 5 ≤ 1)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits1 (q : Fin 6 → ℤ) (h0 : 2 ≤ q 0) (h2 : q 2 ≤ -1) (h3 : q 3 ≤ -1) (h5 : 2 ≤ q 5) : hasMove q := by
-  refine ⟨moves[1]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![2, 0, -1, -1, 0, 2], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 2 → 2 ≤ q 0) ∧ (2 < 0 → q 0 ≤ 2)
-    omega
-  · change (0 < 0 → 0 ≤ q 1) ∧ (0 < 0 → q 1 ≤ 0)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 2) ∧ ((-1) < 0 → q 2 ≤ (-1))
-    omega
-  · change (0 < (-1) → (-1) ≤ q 3) ∧ ((-1) < 0 → q 3 ≤ (-1))
-    omega
-  · change (0 < 0 → 0 ≤ q 4) ∧ (0 < 0 → q 4 ≤ 0)
-    omega
-  · change (0 < 2 → 2 ≤ q 5) ∧ (2 < 0 → q 5 ≤ 2)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits2 (q : Fin 6 → ℤ) (h0 : 1 ≤ q 0) (h1 : q 1 ≤ -1) (h2 : q 2 ≤ -2) (h3 : q 3 ≤ -2) (h4 : q 4 ≤ -1) (h5 : 1 ≤ q 5) : hasMove q := by
-  refine ⟨moves[2]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![1, -1, -2, -2, -1, 1], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 1 → 1 ≤ q 0) ∧ (1 < 0 → q 0 ≤ 1)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 1) ∧ ((-1) < 0 → q 1 ≤ (-1))
-    omega
-  · change (0 < (-2) → (-2) ≤ q 2) ∧ ((-2) < 0 → q 2 ≤ (-2))
-    omega
-  · change (0 < (-2) → (-2) ≤ q 3) ∧ ((-2) < 0 → q 3 ≤ (-2))
-    omega
-  · change (0 < (-1) → (-1) ≤ q 4) ∧ ((-1) < 0 → q 4 ≤ (-1))
-    omega
-  · change (0 < 1 → 1 ≤ q 5) ∧ (1 < 0 → q 5 ≤ 1)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits3 (q : Fin 6 → ℤ) (h0 : 3 ≤ q 0) (h1 : 1 ≤ q 1) (h4 : 1 ≤ q 4) (h5 : 3 ≤ q 5) : hasMove q := by
-  refine ⟨moves[3]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![3, 1, 0, 0, 1, 3], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 3 → 3 ≤ q 0) ∧ (3 < 0 → q 0 ≤ 3)
-    omega
-  · change (0 < 1 → 1 ≤ q 1) ∧ (1 < 0 → q 1 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 2) ∧ (0 < 0 → q 2 ≤ 0)
-    omega
-  · change (0 < 0 → 0 ≤ q 3) ∧ (0 < 0 → q 3 ≤ 0)
-    omega
-  · change (0 < 1 → 1 ≤ q 4) ∧ (1 < 0 → q 4 ≤ 1)
-    omega
-  · change (0 < 3 → 3 ≤ q 5) ∧ (3 < 0 → q 5 ≤ 3)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits4 (q : Fin 6 → ℤ) (h1 : 1 ≤ q 1) (h2 : 1 ≤ q 2) (h4 : q 4 ≤ -2) (h5 : q 5 ≤ -5) : hasMove q := by
-  refine ⟨moves[4]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![0, 1, 1, 0, -2, -5], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 0 → 0 ≤ q 0) ∧ (0 < 0 → q 0 ≤ 0)
-    omega
-  · change (0 < 1 → 1 ≤ q 1) ∧ (1 < 0 → q 1 ≤ 1)
-    omega
-  · change (0 < 1 → 1 ≤ q 2) ∧ (1 < 0 → q 2 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 3) ∧ (0 < 0 → q 3 ≤ 0)
-    omega
-  · change (0 < (-2) → (-2) ≤ q 4) ∧ ((-2) < 0 → q 4 ≤ (-2))
-    omega
-  · change (0 < (-5) → (-5) ≤ q 5) ∧ ((-5) < 0 → q 5 ≤ (-5))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits5 (q : Fin 6 → ℤ) (h0 : 2 ≤ q 0) (h1 : 1 ≤ q 1) (h3 : q 3 ≤ -1) (h4 : q 4 ≤ -2) (h5 : q 5 ≤ -3) : hasMove q := by
-  refine ⟨moves[5]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![2, 1, 0, -1, -2, -3], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 2 → 2 ≤ q 0) ∧ (2 < 0 → q 0 ≤ 2)
-    omega
-  · change (0 < 1 → 1 ≤ q 1) ∧ (1 < 0 → q 1 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 2) ∧ (0 < 0 → q 2 ≤ 0)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 3) ∧ ((-1) < 0 → q 3 ≤ (-1))
-    omega
-  · change (0 < (-2) → (-2) ≤ q 4) ∧ ((-2) < 0 → q 4 ≤ (-2))
-    omega
-  · change (0 < (-3) → (-3) ≤ q 5) ∧ ((-3) < 0 → q 5 ≤ (-3))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits6 (q : Fin 6 → ℤ) (h0 : 3 ≤ q 0) (h1 : 2 ≤ q 1) (h2 : 1 ≤ q 2) (h4 : q 4 ≤ -1) (h5 : q 5 ≤ -2) : hasMove q := by
-  refine ⟨moves[6]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![3, 2, 1, 0, -1, -2], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 3 → 3 ≤ q 0) ∧ (3 < 0 → q 0 ≤ 3)
-    omega
-  · change (0 < 2 → 2 ≤ q 1) ∧ (2 < 0 → q 1 ≤ 2)
-    omega
-  · change (0 < 1 → 1 ≤ q 2) ∧ (1 < 0 → q 2 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 3) ∧ (0 < 0 → q 3 ≤ 0)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 4) ∧ ((-1) < 0 → q 4 ≤ (-1))
-    omega
-  · change (0 < (-2) → (-2) ≤ q 5) ∧ ((-2) < 0 → q 5 ≤ (-2))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits7 (q : Fin 6 → ℤ) (h0 : 5 ≤ q 0) (h1 : 2 ≤ q 1) (h3 : q 3 ≤ -1) (h4 : q 4 ≤ -1) : hasMove q := by
-  refine ⟨moves[7]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![5, 2, 0, -1, -1, 0], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 5 → 5 ≤ q 0) ∧ (5 < 0 → q 0 ≤ 5)
-    omega
-  · change (0 < 2 → 2 ≤ q 1) ∧ (2 < 0 → q 1 ≤ 2)
-    omega
-  · change (0 < 0 → 0 ≤ q 2) ∧ (0 < 0 → q 2 ≤ 0)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 3) ∧ ((-1) < 0 → q 3 ≤ (-1))
-    omega
-  · change (0 < (-1) → (-1) ≤ q 4) ∧ ((-1) < 0 → q 4 ≤ (-1))
-    omega
-  · change (0 < 0 → 0 ≤ q 5) ∧ (0 < 0 → q 5 ≤ 0)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits8 (q : Fin 6 → ℤ) (h1 : 2 ≤ q 1) (h2 : 3 ≤ q 2) (h3 : 3 ≤ q 3) (h4 : 2 ≤ q 4) : hasMove q := by
-  refine ⟨moves[8]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![0, 2, 3, 3, 2, 0], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 0 → 0 ≤ q 0) ∧ (0 < 0 → q 0 ≤ 0)
-    omega
-  · change (0 < 2 → 2 ≤ q 1) ∧ (2 < 0 → q 1 ≤ 2)
-    omega
-  · change (0 < 3 → 3 ≤ q 2) ∧ (3 < 0 → q 2 ≤ 3)
-    omega
-  · change (0 < 3 → 3 ≤ q 3) ∧ (3 < 0 → q 3 ≤ 3)
-    omega
-  · change (0 < 2 → 2 ≤ q 4) ∧ (2 < 0 → q 4 ≤ 2)
-    omega
-  · change (0 < 0 → 0 ≤ q 5) ∧ (0 < 0 → q 5 ≤ 0)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits9 (q : Fin 6 → ℤ) (h0 : 1 ≤ q 0) (h2 : q 2 ≤ -1) (h3 : q 3 ≤ -2) (h4 : q 4 ≤ -3) (h5 : q 5 ≤ -4) : hasMove q := by
-  refine ⟨moves[9]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![1, 0, -1, -2, -3, -4], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 1 → 1 ≤ q 0) ∧ (1 < 0 → q 0 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 1) ∧ (0 < 0 → q 1 ≤ 0)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 2) ∧ ((-1) < 0 → q 2 ≤ (-1))
-    omega
-  · change (0 < (-2) → (-2) ≤ q 3) ∧ ((-2) < 0 → q 3 ≤ (-2))
-    omega
-  · change (0 < (-3) → (-3) ≤ q 4) ∧ ((-3) < 0 → q 4 ≤ (-3))
-    omega
-  · change (0 < (-4) → (-4) ≤ q 5) ∧ ((-4) < 0 → q 5 ≤ (-4))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits10 (q : Fin 6 → ℤ) (h0 : 1 ≤ q 0) (h3 : 1 ≤ q 3) (h4 : 3 ≤ q 4) (h5 : 6 ≤ q 5) : hasMove q := by
-  refine ⟨moves[10]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![1, 0, 0, 1, 3, 6], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 1 → 1 ≤ q 0) ∧ (1 < 0 → q 0 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 1) ∧ (0 < 0 → q 1 ≤ 0)
-    omega
-  · change (0 < 0 → 0 ≤ q 2) ∧ (0 < 0 → q 2 ≤ 0)
-    omega
-  · change (0 < 1 → 1 ≤ q 3) ∧ (1 < 0 → q 3 ≤ 1)
-    omega
-  · change (0 < 3 → 3 ≤ q 4) ∧ (3 < 0 → q 4 ≤ 3)
-    omega
-  · change (0 < 6 → 6 ≤ q 5) ∧ (6 < 0 → q 5 ≤ 6)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits11 (q : Fin 6 → ℤ) (h0 : 1 ≤ q 0) (h1 : 2 ≤ q 1) (h2 : 2 ≤ q 2) (h3 : 1 ≤ q 3) (h4 : q 4 ≤ -1) (h5 : q 5 ≤ -4) : hasMove q := by
-  refine ⟨moves[11]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![1, 2, 2, 1, -1, -4], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 1 → 1 ≤ q 0) ∧ (1 < 0 → q 0 ≤ 1)
-    omega
-  · change (0 < 2 → 2 ≤ q 1) ∧ (2 < 0 → q 1 ≤ 2)
-    omega
-  · change (0 < 2 → 2 ≤ q 2) ∧ (2 < 0 → q 2 ≤ 2)
-    omega
-  · change (0 < 1 → 1 ≤ q 3) ∧ (1 < 0 → q 3 ≤ 1)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 4) ∧ ((-1) < 0 → q 4 ≤ (-1))
-    omega
-  · change (0 < (-4) → (-4) ≤ q 5) ∧ ((-4) < 0 → q 5 ≤ (-4))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits12 (q : Fin 6 → ℤ) (h0 : 4 ≤ q 0) (h1 : 1 ≤ q 1) (h2 : q 2 ≤ -1) (h3 : q 3 ≤ -2) (h4 : q 4 ≤ -2) (h5 : q 5 ≤ -1) : hasMove q := by
-  refine ⟨moves[12]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![4, 1, -1, -2, -2, -1], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 4 → 4 ≤ q 0) ∧ (4 < 0 → q 0 ≤ 4)
-    omega
-  · change (0 < 1 → 1 ≤ q 1) ∧ (1 < 0 → q 1 ≤ 1)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 2) ∧ ((-1) < 0 → q 2 ≤ (-1))
-    omega
-  · change (0 < (-2) → (-2) ≤ q 3) ∧ ((-2) < 0 → q 3 ≤ (-2))
-    omega
-  · change (0 < (-2) → (-2) ≤ q 4) ∧ ((-2) < 0 → q 4 ≤ (-2))
-    omega
-  · change (0 < (-1) → (-1) ≤ q 5) ∧ ((-1) < 0 → q 5 ≤ (-1))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits13 (q : Fin 6 → ℤ) (h0 : 4 ≤ q 0) (h1 : 3 ≤ q 1) (h2 : 2 ≤ q 2) (h3 : 1 ≤ q 3) (h5 : q 5 ≤ -1) : hasMove q := by
-  refine ⟨moves[13]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![4, 3, 2, 1, 0, -1], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 4 → 4 ≤ q 0) ∧ (4 < 0 → q 0 ≤ 4)
-    omega
-  · change (0 < 3 → 3 ≤ q 1) ∧ (3 < 0 → q 1 ≤ 3)
-    omega
-  · change (0 < 2 → 2 ≤ q 2) ∧ (2 < 0 → q 2 ≤ 2)
-    omega
-  · change (0 < 1 → 1 ≤ q 3) ∧ (1 < 0 → q 3 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 4) ∧ (0 < 0 → q 4 ≤ 0)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 5) ∧ ((-1) < 0 → q 5 ≤ (-1))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits14 (q : Fin 6 → ℤ) (h0 : 6 ≤ q 0) (h1 : 3 ≤ q 1) (h2 : 1 ≤ q 2) (h5 : 1 ≤ q 5) : hasMove q := by
-  refine ⟨moves[14]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![6, 3, 1, 0, 0, 1], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 6 → 6 ≤ q 0) ∧ (6 < 0 → q 0 ≤ 6)
-    omega
-  · change (0 < 3 → 3 ≤ q 1) ∧ (3 < 0 → q 1 ≤ 3)
-    omega
-  · change (0 < 1 → 1 ≤ q 2) ∧ (1 < 0 → q 2 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 3) ∧ (0 < 0 → q 3 ≤ 0)
-    omega
-  · change (0 < 0 → 0 ≤ q 4) ∧ (0 < 0 → q 4 ≤ 0)
-    omega
-  · change (0 < 1 → 1 ≤ q 5) ∧ (1 < 0 → q 5 ≤ 1)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits15 (q : Fin 6 → ℤ) (h0 : 2 ≤ q 0) (h1 : 3 ≤ q 1) (h2 : 3 ≤ q 2) (h3 : 2 ≤ q 3) (h5 : q 5 ≤ -3) : hasMove q := by
-  refine ⟨moves[15]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![2, 3, 3, 2, 0, -3], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 2 → 2 ≤ q 0) ∧ (2 < 0 → q 0 ≤ 2)
-    omega
-  · change (0 < 3 → 3 ≤ q 1) ∧ (3 < 0 → q 1 ≤ 3)
-    omega
-  · change (0 < 3 → 3 ≤ q 2) ∧ (3 < 0 → q 2 ≤ 3)
-    omega
-  · change (0 < 2 → 2 ≤ q 3) ∧ (2 < 0 → q 3 ≤ 2)
-    omega
-  · change (0 < 0 → 0 ≤ q 4) ∧ (0 < 0 → q 4 ≤ 0)
-    omega
-  · change (0 < (-3) → (-3) ≤ q 5) ∧ ((-3) < 0 → q 5 ≤ (-3))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits16 (q : Fin 6 → ℤ) (h0 : 3 ≤ q 0) (h2 : q 2 ≤ -2) (h3 : q 3 ≤ -3) (h4 : q 4 ≤ -3) (h5 : q 5 ≤ -2) : hasMove q := by
-  refine ⟨moves[16]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![3, 0, -2, -3, -3, -2], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 3 → 3 ≤ q 0) ∧ (3 < 0 → q 0 ≤ 3)
-    omega
-  · change (0 < 0 → 0 ≤ q 1) ∧ (0 < 0 → q 1 ≤ 0)
-    omega
-  · change (0 < (-2) → (-2) ≤ q 2) ∧ ((-2) < 0 → q 2 ≤ (-2))
-    omega
-  · change (0 < (-3) → (-3) ≤ q 3) ∧ ((-3) < 0 → q 3 ≤ (-3))
-    omega
-  · change (0 < (-3) → (-3) ≤ q 4) ∧ ((-3) < 0 → q 4 ≤ (-3))
-    omega
-  · change (0 < (-2) → (-2) ≤ q 5) ∧ ((-2) < 0 → q 5 ≤ (-2))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits17 (q : Fin 6 → ℤ) (h1 : 1 ≤ q 1) (h2 : 2 ≤ q 2) (h3 : 3 ≤ q 3) (h4 : 4 ≤ q 4) (h5 : 5 ≤ q 5) : hasMove q := by
-  refine ⟨moves[17]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![0, 1, 2, 3, 4, 5], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 0 → 0 ≤ q 0) ∧ (0 < 0 → q 0 ≤ 0)
-    omega
-  · change (0 < 1 → 1 ≤ q 1) ∧ (1 < 0 → q 1 ≤ 1)
-    omega
-  · change (0 < 2 → 2 ≤ q 2) ∧ (2 < 0 → q 2 ≤ 2)
-    omega
-  · change (0 < 3 → 3 ≤ q 3) ∧ (3 < 0 → q 3 ≤ 3)
-    omega
-  · change (0 < 4 → 4 ≤ q 4) ∧ (4 < 0 → q 4 ≤ 4)
-    omega
-  · change (0 < 5 → 5 ≤ q 5) ∧ (5 < 0 → q 5 ≤ 5)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits18 (q : Fin 6 → ℤ) (h1 : 3 ≤ q 1) (h2 : 4 ≤ q 2) (h3 : 3 ≤ q 3) (h5 : q 5 ≤ -5) : hasMove q := by
-  refine ⟨moves[18]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![0, 3, 4, 3, 0, -5], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 0 → 0 ≤ q 0) ∧ (0 < 0 → q 0 ≤ 0)
-    omega
-  · change (0 < 3 → 3 ≤ q 1) ∧ (3 < 0 → q 1 ≤ 3)
-    omega
-  · change (0 < 4 → 4 ≤ q 2) ∧ (4 < 0 → q 2 ≤ 4)
-    omega
-  · change (0 < 3 → 3 ≤ q 3) ∧ (3 < 0 → q 3 ≤ 3)
-    omega
-  · change (0 < 0 → 0 ≤ q 4) ∧ (0 < 0 → q 4 ≤ 0)
-    omega
-  · change (0 < (-5) → (-5) ≤ q 5) ∧ ((-5) < 0 → q 5 ≤ (-5))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits19 (q : Fin 6 → ℤ) (h0 : 1 ≤ q 0) (h1 : q 1 ≤ -2) (h2 : q 2 ≤ -3) (h3 : q 3 ≤ -2) (h4 : 1 ≤ q 4) (h5 : 6 ≤ q 5) : hasMove q := by
-  refine ⟨moves[19]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![1, -2, -3, -2, 1, 6], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 1 → 1 ≤ q 0) ∧ (1 < 0 → q 0 ≤ 1)
-    omega
-  · change (0 < (-2) → (-2) ≤ q 1) ∧ ((-2) < 0 → q 1 ≤ (-2))
-    omega
-  · change (0 < (-3) → (-3) ≤ q 2) ∧ ((-3) < 0 → q 2 ≤ (-3))
-    omega
-  · change (0 < (-2) → (-2) ≤ q 3) ∧ ((-2) < 0 → q 3 ≤ (-2))
-    omega
-  · change (0 < 1 → 1 ≤ q 4) ∧ (1 < 0 → q 4 ≤ 1)
-    omega
-  · change (0 < 6 → 6 ≤ q 5) ∧ (6 < 0 → q 5 ≤ 6)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits20 (q : Fin 6 → ℤ) (h0 : 3 ≤ q 0) (h2 : q 2 ≤ -1) (h4 : 3 ≤ q 4) (h5 : 8 ≤ q 5) : hasMove q := by
-  refine ⟨moves[20]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![3, 0, -1, 0, 3, 8], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 3 → 3 ≤ q 0) ∧ (3 < 0 → q 0 ≤ 3)
-    omega
-  · change (0 < 0 → 0 ≤ q 1) ∧ (0 < 0 → q 1 ≤ 0)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 2) ∧ ((-1) < 0 → q 2 ≤ (-1))
-    omega
-  · change (0 < 0 → 0 ≤ q 3) ∧ (0 < 0 → q 3 ≤ 0)
-    omega
-  · change (0 < 3 → 3 ≤ q 4) ∧ (3 < 0 → q 4 ≤ 3)
-    omega
-  · change (0 < 8 → 8 ≤ q 5) ∧ (8 < 0 → q 5 ≤ 8)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits21 (q : Fin 6 → ℤ) (h0 : 5 ≤ q 0) (h2 : q 2 ≤ -3) (h3 : q 3 ≤ -4) (h4 : q 4 ≤ -3) : hasMove q := by
-  refine ⟨moves[21]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![5, 0, -3, -4, -3, 0], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 5 → 5 ≤ q 0) ∧ (5 < 0 → q 0 ≤ 5)
-    omega
-  · change (0 < 0 → 0 ≤ q 1) ∧ (0 < 0 → q 1 ≤ 0)
-    omega
-  · change (0 < (-3) → (-3) ≤ q 2) ∧ ((-3) < 0 → q 2 ≤ (-3))
-    omega
-  · change (0 < (-4) → (-4) ≤ q 3) ∧ ((-4) < 0 → q 3 ≤ (-4))
-    omega
-  · change (0 < (-3) → (-3) ≤ q 4) ∧ ((-3) < 0 → q 4 ≤ (-3))
-    omega
-  · change (0 < 0 → 0 ≤ q 5) ∧ (0 < 0 → q 5 ≤ 0)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits22 (q : Fin 6 → ℤ) (h0 : 5 ≤ q 0) (h1 : 4 ≤ q 1) (h2 : 3 ≤ q 2) (h3 : 2 ≤ q 3) (h4 : 1 ≤ q 4) : hasMove q := by
-  refine ⟨moves[22]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![5, 4, 3, 2, 1, 0], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 5 → 5 ≤ q 0) ∧ (5 < 0 → q 0 ≤ 5)
-    omega
-  · change (0 < 4 → 4 ≤ q 1) ∧ (4 < 0 → q 1 ≤ 4)
-    omega
-  · change (0 < 3 → 3 ≤ q 2) ∧ (3 < 0 → q 2 ≤ 3)
-    omega
-  · change (0 < 2 → 2 ≤ q 3) ∧ (2 < 0 → q 3 ≤ 2)
-    omega
-  · change (0 < 1 → 1 ≤ q 4) ∧ (1 < 0 → q 4 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 5) ∧ (0 < 0 → q 5 ≤ 0)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits23 (q : Fin 6 → ℤ) (h0 : 6 ≤ q 0) (h1 : 1 ≤ q 1) (h2 : q 2 ≤ -2) (h3 : q 3 ≤ -3) (h4 : q 4 ≤ -2) (h5 : 1 ≤ q 5) : hasMove q := by
-  refine ⟨moves[23]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![6, 1, -2, -3, -2, 1], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 6 → 6 ≤ q 0) ∧ (6 < 0 → q 0 ≤ 6)
-    omega
-  · change (0 < 1 → 1 ≤ q 1) ∧ (1 < 0 → q 1 ≤ 1)
-    omega
-  · change (0 < (-2) → (-2) ≤ q 2) ∧ ((-2) < 0 → q 2 ≤ (-2))
-    omega
-  · change (0 < (-3) → (-3) ≤ q 3) ∧ ((-3) < 0 → q 3 ≤ (-3))
-    omega
-  · change (0 < (-2) → (-2) ≤ q 4) ∧ ((-2) < 0 → q 4 ≤ (-2))
-    omega
-  · change (0 < 1 → 1 ≤ q 5) ∧ (1 < 0 → q 5 ≤ 1)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits24 (q : Fin 6 → ℤ) (h0 : 8 ≤ q 0) (h1 : 3 ≤ q 1) (h3 : q 3 ≤ -1) (h5 : 3 ≤ q 5) : hasMove q := by
-  refine ⟨moves[24]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![8, 3, 0, -1, 0, 3], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 8 → 8 ≤ q 0) ∧ (8 < 0 → q 0 ≤ 8)
-    omega
-  · change (0 < 3 → 3 ≤ q 1) ∧ (3 < 0 → q 1 ≤ 3)
-    omega
-  · change (0 < 0 → 0 ≤ q 2) ∧ (0 < 0 → q 2 ≤ 0)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 3) ∧ ((-1) < 0 → q 3 ≤ (-1))
-    omega
-  · change (0 < 0 → 0 ≤ q 4) ∧ (0 < 0 → q 4 ≤ 0)
-    omega
-  · change (0 < 3 → 3 ≤ q 5) ∧ (3 < 0 → q 5 ≤ 3)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits25 (q : Fin 6 → ℤ) (h0 : 2 ≤ q 0) (h1 : q 1 ≤ -1) (h2 : q 2 ≤ -3) (h3 : q 3 ≤ -4) (h4 : q 4 ≤ -4) (h5 : q 5 ≤ -3) : hasMove q := by
-  refine ⟨moves[25]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![2, -1, -3, -4, -4, -3], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 2 → 2 ≤ q 0) ∧ (2 < 0 → q 0 ≤ 2)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 1) ∧ ((-1) < 0 → q 1 ≤ (-1))
-    omega
-  · change (0 < (-3) → (-3) ≤ q 2) ∧ ((-3) < 0 → q 2 ≤ (-3))
-    omega
-  · change (0 < (-4) → (-4) ≤ q 3) ∧ ((-4) < 0 → q 3 ≤ (-4))
-    omega
-  · change (0 < (-4) → (-4) ≤ q 4) ∧ ((-4) < 0 → q 4 ≤ (-4))
-    omega
-  · change (0 < (-3) → (-3) ≤ q 5) ∧ ((-3) < 0 → q 5 ≤ (-3))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits26 (q : Fin 6 → ℤ) (h0 : 3 ≤ q 0) (h1 : 4 ≤ q 1) (h2 : 4 ≤ q 2) (h3 : 3 ≤ q 3) (h4 : 1 ≤ q 4) (h5 : q 5 ≤ -2) : hasMove q := by
-  refine ⟨moves[26]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![3, 4, 4, 3, 1, -2], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 3 → 3 ≤ q 0) ∧ (3 < 0 → q 0 ≤ 3)
-    omega
-  · change (0 < 4 → 4 ≤ q 1) ∧ (4 < 0 → q 1 ≤ 4)
-    omega
-  · change (0 < 4 → 4 ≤ q 2) ∧ (4 < 0 → q 2 ≤ 4)
-    omega
-  · change (0 < 3 → 3 ≤ q 3) ∧ (3 < 0 → q 3 ≤ 3)
-    omega
-  · change (0 < 1 → 1 ≤ q 4) ∧ (1 < 0 → q 4 ≤ 1)
-    omega
-  · change (0 < (-2) → (-2) ≤ q 5) ∧ ((-2) < 0 → q 5 ≤ (-2))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits27 (q : Fin 6 → ℤ) (h0 : 1 ≤ q 0) (h1 : 1 ≤ q 1) (h3 : q 3 ≤ -2) (h4 : q 4 ≤ -5) (h5 : q 5 ≤ -9) : hasMove q := by
-  refine ⟨moves[27]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![1, 1, 0, -2, -5, -9], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 1 → 1 ≤ q 0) ∧ (1 < 0 → q 0 ≤ 1)
-    omega
-  · change (0 < 1 → 1 ≤ q 1) ∧ (1 < 0 → q 1 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 2) ∧ (0 < 0 → q 2 ≤ 0)
-    omega
-  · change (0 < (-2) → (-2) ≤ q 3) ∧ ((-2) < 0 → q 3 ≤ (-2))
-    omega
-  · change (0 < (-5) → (-5) ≤ q 4) ∧ ((-5) < 0 → q 4 ≤ (-5))
-    omega
-  · change (0 < (-9) → (-9) ≤ q 5) ∧ ((-9) < 0 → q 5 ≤ (-9))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits28 (q : Fin 6 → ℤ) (h0 : 9 ≤ q 0) (h1 : 5 ≤ q 1) (h2 : 2 ≤ q 2) (h4 : q 4 ≤ -1) (h5 : q 5 ≤ -1) : hasMove q := by
-  refine ⟨moves[28]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![9, 5, 2, 0, -1, -1], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 9 → 9 ≤ q 0) ∧ (9 < 0 → q 0 ≤ 9)
-    omega
-  · change (0 < 5 → 5 ≤ q 1) ∧ (5 < 0 → q 1 ≤ 5)
-    omega
-  · change (0 < 2 → 2 ≤ q 2) ∧ (2 < 0 → q 2 ≤ 2)
-    omega
-  · change (0 < 0 → 0 ≤ q 3) ∧ (0 < 0 → q 3 ≤ 0)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 4) ∧ ((-1) < 0 → q 4 ≤ (-1))
-    omega
-  · change (0 < (-1) → (-1) ≤ q 5) ∧ ((-1) < 0 → q 5 ≤ (-1))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits29 (q : Fin 6 → ℤ) (h0 : 1 ≤ q 0) (h1 : 4 ≤ q 1) (h2 : 5 ≤ q 2) (h3 : 4 ≤ q 3) (h4 : 1 ≤ q 4) (h5 : q 5 ≤ -4) : hasMove q := by
-  refine ⟨moves[29]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![1, 4, 5, 4, 1, -4], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 1 → 1 ≤ q 0) ∧ (1 < 0 → q 0 ≤ 1)
-    omega
-  · change (0 < 4 → 4 ≤ q 1) ∧ (4 < 0 → q 1 ≤ 4)
-    omega
-  · change (0 < 5 → 5 ≤ q 2) ∧ (5 < 0 → q 2 ≤ 5)
-    omega
-  · change (0 < 4 → 4 ≤ q 3) ∧ (4 < 0 → q 3 ≤ 4)
-    omega
-  · change (0 < 1 → 1 ≤ q 4) ∧ (1 < 0 → q 4 ≤ 1)
-    omega
-  · change (0 < (-4) → (-4) ≤ q 5) ∧ ((-4) < 0 → q 5 ≤ (-4))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits30 (q : Fin 6 → ℤ) (h0 : 4 ≤ q 0) (h1 : q 1 ≤ -1) (h2 : q 2 ≤ -4) (h3 : q 3 ≤ -5) (h4 : q 4 ≤ -4) (h5 : q 5 ≤ -1) : hasMove q := by
-  refine ⟨moves[30]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![4, -1, -4, -5, -4, -1], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 4 → 4 ≤ q 0) ∧ (4 < 0 → q 0 ≤ 4)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 1) ∧ ((-1) < 0 → q 1 ≤ (-1))
-    omega
-  · change (0 < (-4) → (-4) ≤ q 2) ∧ ((-4) < 0 → q 2 ≤ (-4))
-    omega
-  · change (0 < (-5) → (-5) ≤ q 3) ∧ ((-5) < 0 → q 3 ≤ (-5))
-    omega
-  · change (0 < (-4) → (-4) ≤ q 4) ∧ ((-4) < 0 → q 4 ≤ (-4))
-    omega
-  · change (0 < (-1) → (-1) ≤ q 5) ∧ ((-1) < 0 → q 5 ≤ (-1))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits31 (q : Fin 6 → ℤ) (h2 : 1 ≤ q 2) (h3 : 3 ≤ q 3) (h4 : 6 ≤ q 4) (h5 : 10 ≤ q 5) : hasMove q := by
-  refine ⟨moves[31]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![0, 0, 1, 3, 6, 10], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 0 → 0 ≤ q 0) ∧ (0 < 0 → q 0 ≤ 0)
-    omega
-  · change (0 < 0 → 0 ≤ q 1) ∧ (0 < 0 → q 1 ≤ 0)
-    omega
-  · change (0 < 1 → 1 ≤ q 2) ∧ (1 < 0 → q 2 ≤ 1)
-    omega
-  · change (0 < 3 → 3 ≤ q 3) ∧ (3 < 0 → q 3 ≤ 3)
-    omega
-  · change (0 < 6 → 6 ≤ q 4) ∧ (6 < 0 → q 4 ≤ 6)
-    omega
-  · change (0 < 10 → 10 ≤ q 5) ∧ (10 < 0 → q 5 ≤ 10)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits32 (q : Fin 6 → ℤ) (h0 : 10 ≤ q 0) (h1 : 6 ≤ q 1) (h2 : 3 ≤ q 2) (h3 : 1 ≤ q 3) : hasMove q := by
-  refine ⟨moves[32]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![10, 6, 3, 1, 0, 0], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 10 → 10 ≤ q 0) ∧ (10 < 0 → q 0 ≤ 10)
-    omega
-  · change (0 < 6 → 6 ≤ q 1) ∧ (6 < 0 → q 1 ≤ 6)
-    omega
-  · change (0 < 3 → 3 ≤ q 2) ∧ (3 < 0 → q 2 ≤ 3)
-    omega
-  · change (0 < 1 → 1 ≤ q 3) ∧ (1 < 0 → q 3 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 4) ∧ (0 < 0 → q 4 ≤ 0)
-    omega
-  · change (0 < 0 → 0 ≤ q 5) ∧ (0 < 0 → q 5 ≤ 0)
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits33 (q : Fin 6 → ℤ) (h1 : 1 ≤ q 1) (h3 : q 3 ≤ -3) (h4 : q 4 ≤ -8) (h5 : q 5 ≤ -15) : hasMove q := by
-  refine ⟨moves[33]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![0, 1, 0, -3, -8, -15], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 0 → 0 ≤ q 0) ∧ (0 < 0 → q 0 ≤ 0)
-    omega
-  · change (0 < 1 → 1 ≤ q 1) ∧ (1 < 0 → q 1 ≤ 1)
-    omega
-  · change (0 < 0 → 0 ≤ q 2) ∧ (0 < 0 → q 2 ≤ 0)
-    omega
-  · change (0 < (-3) → (-3) ≤ q 3) ∧ ((-3) < 0 → q 3 ≤ (-3))
-    omega
-  · change (0 < (-8) → (-8) ≤ q 4) ∧ ((-8) < 0 → q 4 ≤ (-8))
-    omega
-  · change (0 < (-15) → (-15) ≤ q 5) ∧ ((-15) < 0 → q 5 ≤ (-15))
-    omega
+  fin_cases i <;> simp <;> omega
 
 theorem moveFits34 (q : Fin 6 → ℤ) (h0 : 15 ≤ q 0) (h1 : 8 ≤ q 1) (h2 : 3 ≤ q 2) (h4 : q 4 ≤ -1) : hasMove q := by
-  refine ⟨moves[34]'(by decide), List.getElem_mem (by decide), ?_⟩
+  refine ⟨![15, 8, 3, 0, -1, 0], by decide +kernel, ?_⟩
   intro i
-  fin_cases i
-  · change (0 < 15 → 15 ≤ q 0) ∧ (15 < 0 → q 0 ≤ 15)
-    omega
-  · change (0 < 8 → 8 ≤ q 1) ∧ (8 < 0 → q 1 ≤ 8)
-    omega
-  · change (0 < 3 → 3 ≤ q 2) ∧ (3 < 0 → q 2 ≤ 3)
-    omega
-  · change (0 < 0 → 0 ≤ q 3) ∧ (0 < 0 → q 3 ≤ 0)
-    omega
-  · change (0 < (-1) → (-1) ≤ q 4) ∧ ((-1) < 0 → q 4 ≤ (-1))
-    omega
-  · change (0 < 0 → 0 ≤ q 5) ∧ (0 < 0 → q 5 ≤ 0)
-    omega
+  fin_cases i <;> simp <;> omega
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 8000000 in

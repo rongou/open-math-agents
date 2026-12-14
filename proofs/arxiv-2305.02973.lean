@@ -5,7 +5,7 @@ namespace M7Disproof
 open OMA.S_arxiv_2305_02973
 
 /-- The 21 edges of K_7 as ordered pairs (a, b) with a < b. -/
-def edgeVerts (i : Fin 21) : Fin 7 × Fin 7 :=
+def q11 (i : Fin 21) : Fin 7 × Fin 7 :=
   match i.val with
   | 0  => (0, 1) | 1  => (0, 2) | 2  => (0, 3) | 3  => (0, 4)
   | 4  => (0, 5) | 5  => (0, 6) | 6  => (1, 2) | 7  => (1, 3)
@@ -14,28 +14,28 @@ def edgeVerts (i : Fin 21) : Fin 7 × Fin 7 :=
   | 16 => (3, 5) | 17 => (3, 6) | 18 => (4, 5) | 19 => (4, 6)
   | _  => (5, 6)
 
-def edgeSet (i : Fin 21) : Finset (Fin 7) :=
-  {(edgeVerts i).1, (edgeVerts i).2}
+def q3 (i : Fin 21) : Finset (Fin 7) :=
+  {(q11 i).1, (q11 i).2}
 
-def edgeDisj (i j : Fin 21) : Bool :=
-  let p := edgeVerts i
-  let q := edgeVerts j
+def q9 (i j : Fin 21) : Bool :=
+  let p := q11 i
+  let q := q11 j
   (p.1 != q.1) && (p.1 != q.2) && (p.2 != q.1) && (p.2 != q.2)
 
-private lemma edgeVerts_lt : ∀ i : Fin 21, (edgeVerts i).1 < (edgeVerts i).2 := by
+private lemma q25 : ∀ i : Fin 21, (q11 i).1 < (q11 i).2 := by
   decide
 
-private lemma edgeVerts_inj : ∀ i j : Fin 21, edgeVerts i = edgeVerts j → i = j := by
+private lemma q50 : ∀ i j : Fin 21, q11 i = q11 j → i = j := by
   decide
 
-private lemma edgeVerts_surj :
-    ∀ a b : Fin 7, a < b → ∃ i : Fin 21, edgeVerts i = (a, b) := by
+private lemma q33 :
+    ∀ a b : Fin 7, a < b → ∃ i : Fin 21, q11 i = (a, b) := by
   decide
 
-private lemma edgeSet_card (i : Fin 21) : (edgeSet i).card = 2 := by
-  exact Finset.card_pair (ne_of_lt (edgeVerts_lt i))
+private lemma q26 (i : Fin 21) : (q3 i).card = 2 := by
+  exact Finset.card_pair (ne_of_lt (q25 i))
 
-private lemma pair_eq_of_lt {α : Type*} [LinearOrder α] {a b c d : α}
+private lemma q37 {α : Type*} [LinearOrder α] {a b c d : α}
     (hab : a < b) (hcd : c < d) (h : ({a, b} : Finset α) = {c, d}) :
     a = c ∧ b = d := by
   have ha : a = c ∨ a = d := by
@@ -62,15 +62,15 @@ private lemma pair_eq_of_lt {α : Type*} [LinearOrder α] {a b c d : α}
       · exact absurd (hdb ▸ hcd) (lt_irrefl _)
     · rfl
 
-private lemma edgeSet_injective : Function.Injective edgeSet := by
+private lemma edgeSet_injective : Function.Injective q3 := by
   intro i j hij
-  have hlt := pair_eq_of_lt (edgeVerts_lt i) (edgeVerts_lt j) hij
-  exact edgeVerts_inj i j (Prod.ext hlt.1 hlt.2)
+  have hlt := q37 (q25 i) (q25 j) hij
+  exact q50 i j (Prod.ext hlt.1 hlt.2)
 
-private lemma edgeSet_disjoint_iff (i j : Fin 21) :
-    Disjoint (edgeSet i) (edgeSet j) ↔ edgeDisj i j = true := by
+private lemma q6 (i j : Fin 21) :
+    Disjoint (q3 i) (q3 j) ↔ q9 i j = true := by
   rw [Finset.disjoint_left]
-  simp only [edgeSet, edgeDisj, Finset.mem_insert, Finset.mem_singleton, Bool.and_eq_true,
+  simp only [q3, q9, Finset.mem_insert, Finset.mem_singleton, Bool.and_eq_true,
     bne_iff_ne]
   constructor
   · intro h
@@ -85,16 +85,16 @@ private lemma edgeSet_disjoint_iff (i j : Fin 21) :
     · exact h3 hx
     · exact h4 hx
 
-private lemma edgeSet_surj (e : Finset (Fin 7)) (he : e.card = 2) :
-    ∃ i : Fin 21, edgeSet i = e := by
+private lemma q12 (e : Finset (Fin 7)) (he : e.card = 2) :
+    ∃ i : Fin 21, q3 i = e := by
   rcases Finset.card_eq_two.mp he with ⟨x, y, hxy, rfl⟩
   rcases lt_or_gt_of_ne hxy with hlt | hgt
-  · rcases edgeVerts_surj x y hlt with ⟨i, hi⟩
+  · rcases q33 x y hlt with ⟨i, hi⟩
     refine ⟨i, ?_⟩
-    simp [edgeSet, hi]
-  · rcases edgeVerts_surj y x hgt with ⟨i, hi⟩
+    simp [q3, hi]
+  · rcases q33 y x hgt with ⟨i, hi⟩
     refine ⟨i, ?_⟩
-    simp [edgeSet, hi, Finset.pair_comm]
+    simp [q3, hi, Finset.pair_comm]
 
 /-- Canonical representation of nonempty simplices of M_7. -/
 inductive SId where
@@ -105,10 +105,10 @@ inductive SId where
 
 def SId.valid : SId → Bool
   | .v _ => true
-  | .e a b => Nat.blt a.val b.val && edgeDisj a b
+  | .e a b => Nat.blt a.val b.val && q9 a b
   | .t a b c =>
       Nat.blt a.val b.val && Nat.blt b.val c.val &&
-      edgeDisj a b && edgeDisj a c && edgeDisj b c
+      q9 a b && q9 a c && q9 b c
 
 def SId.dim : SId → ℕ
   | .v _ => 0
@@ -116,9 +116,9 @@ def SId.dim : SId → ℕ
   | .t _ _ _ => 2
 
 def SId.dec : SId → Simplex
-  | .v a => {edgeSet a}
-  | .e a b => {edgeSet a, edgeSet b}
-  | .t a b c => {edgeSet a, edgeSet b, edgeSet c}
+  | .v a => {q3 a}
+  | .e a b => {q3 a, q3 b}
+  | .t a b c => {q3 a, q3 b, q3 c}
 
 private lemma SId.dec_card {x : SId} (hx : x.valid = true) :
     x.dec.card = x.dim + 1 := by
@@ -127,16 +127,16 @@ private lemma SId.dec_card {x : SId} (hx : x.valid = true) :
     simp [SId.dec, SId.dim]
   | e a b =>
     simp only [SId.valid, Bool.and_eq_true, Nat.blt_eq] at hx
-    have hne : edgeSet a ≠ edgeSet b := fun h =>
+    have hne : q3 a ≠ q3 b := fun h =>
       Nat.ne_of_lt hx.1 (congrArg Fin.val (edgeSet_injective h))
     simp [SId.dec, SId.dim, Finset.card_pair hne]
   | t a b c =>
     simp only [SId.valid, Bool.and_eq_true, Nat.blt_eq] at hx
-    have hab : edgeSet a ≠ edgeSet b := fun h =>
+    have hab : q3 a ≠ q3 b := fun h =>
       Nat.ne_of_lt hx.1.1.1.1 (congrArg Fin.val (edgeSet_injective h))
-    have hac : edgeSet a ≠ edgeSet c := fun h =>
+    have hac : q3 a ≠ q3 c := fun h =>
       Nat.ne_of_lt (lt_trans hx.1.1.1.1 hx.1.1.1.2) (congrArg Fin.val (edgeSet_injective h))
-    have hbc : edgeSet b ≠ edgeSet c := fun h =>
+    have hbc : q3 b ≠ q3 c := fun h =>
       Nat.ne_of_lt hx.1.1.1.2 (congrArg Fin.val (edgeSet_injective h))
     simp only [SId.dec, SId.dim]
     rw [Finset.card_insert_of_notMem, Finset.card_pair hbc]
@@ -153,17 +153,17 @@ private lemma SId.dec_isSimplex {x : SId} (hx : x.valid = true) : IsSimplex x.de
     · intro e he
       simp only [SId.dec, Finset.mem_singleton] at he
       rw [he]
-      exact edgeSet_card a
+      exact q26 a
     · intro u hu v hv huv
       simp only [SId.dec, Finset.coe_singleton, Set.mem_singleton_iff] at hu hv
       exact absurd (hu.trans hv.symm) huv
   | e a b =>
     simp only [SId.valid, Bool.and_eq_true, Nat.blt_eq] at hx
-    have hdisj : Disjoint (edgeSet a) (edgeSet b) := (edgeSet_disjoint_iff a b).mpr hx.2
+    have hdisj : Disjoint (q3 a) (q3 b) := (q6 a b).mpr hx.2
     refine ⟨?_, ?_⟩
     · intro e he
       simp only [SId.dec, Finset.mem_insert, Finset.mem_singleton] at he
-      rcases he with rfl | rfl <;> exact edgeSet_card _
+      rcases he with rfl | rfl <;> exact q26 _
     · intro u hu v hv huv
       simp only [SId.dec, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
         Set.mem_singleton_iff] at hu hv
@@ -174,13 +174,13 @@ private lemma SId.dec_isSimplex {x : SId} (hx : x.valid = true) : IsSimplex x.de
       · exact absurd rfl huv
   | t a b c =>
     simp only [SId.valid, Bool.and_eq_true, Nat.blt_eq] at hx
-    have hab : Disjoint (edgeSet a) (edgeSet b) := (edgeSet_disjoint_iff a b).mpr hx.1.1.2
-    have hac : Disjoint (edgeSet a) (edgeSet c) := (edgeSet_disjoint_iff a c).mpr hx.1.2
-    have hbc : Disjoint (edgeSet b) (edgeSet c) := (edgeSet_disjoint_iff b c).mpr hx.2
+    have hab : Disjoint (q3 a) (q3 b) := (q6 a b).mpr hx.1.1.2
+    have hac : Disjoint (q3 a) (q3 c) := (q6 a c).mpr hx.1.2
+    have hbc : Disjoint (q3 b) (q3 c) := (q6 b c).mpr hx.2
     refine ⟨?_, ?_⟩
     · intro e he
       simp only [SId.dec, Finset.mem_insert, Finset.mem_singleton] at he
-      rcases he with rfl | rfl | rfl <;> exact edgeSet_card _
+      rcases he with rfl | rfl | rfl <;> exact q26 _
     · intro u hu v hv huv
       simp only [SId.dec, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
         Set.mem_singleton_iff] at hu hv
@@ -195,15 +195,15 @@ private lemma SId.dec_isSimplex {x : SId} (hx : x.valid = true) : IsSimplex x.de
       · exact hbc.symm
       · exact absurd rfl huv
 
-private lemma triple_eq_of_lt {a b c d e f : Fin 21}
+private lemma q44 {a b c d e f : Fin 21}
     (hab : a.val < b.val) (hbc : b.val < c.val)
     (hde : d.val < e.val) (hef : e.val < f.val)
-    (h : ({edgeSet a, edgeSet b, edgeSet c} : Simplex) = {edgeSet d, edgeSet e, edgeSet f}) :
+    (h : ({q3 a, q3 b, q3 c} : Simplex) = {q3 d, q3 e, q3 f}) :
     a = d ∧ b = e ∧ c = f := by
   have mem_lr : ∀ u : Fin 21, (u = a ∨ u = b ∨ u = c) ↔ (u = d ∨ u = e ∨ u = f) := by
     intro u
-    have hu : edgeSet u ∈ ({edgeSet a, edgeSet b, edgeSet c} : Simplex) ↔
-        edgeSet u ∈ ({edgeSet d, edgeSet e, edgeSet f} : Simplex) := by rw [h]
+    have hu : q3 u ∈ ({q3 a, q3 b, q3 c} : Simplex) ↔
+        q3 u ∈ ({q3 d, q3 e, q3 f} : Simplex) := by rw [h]
     simp only [Finset.mem_insert, Finset.mem_singleton, edgeSet_injective.eq_iff] at hu
     exact hu
   have ha := (mem_lr a).mp (Or.inl rfl)
@@ -245,13 +245,13 @@ private lemma SId.dec_inj {x y : SId} (hx : x.valid = true) (hy : y.valid = true
       simp only [SId.dec] at h
       have hmem : ∀ u : Fin 21, (u = a ∨ u = b) ↔ (u = a' ∨ u = b') := by
         intro u
-        have hu : edgeSet u ∈ ({edgeSet a, edgeSet b} : Simplex) ↔
-            edgeSet u ∈ ({edgeSet a', edgeSet b'} : Simplex) := by rw [h]
+        have hu : q3 u ∈ ({q3 a, q3 b} : Simplex) ↔
+            q3 u ∈ ({q3 a', q3 b'} : Simplex) := by rw [h]
         simp only [Finset.mem_insert, Finset.mem_singleton, edgeSet_injective.eq_iff] at hu
         exact hu
       have hset : ({a, b} : Finset (Fin 21)) = {a', b'} := by
         ext u; simpa using hmem u
-      have hp := pair_eq_of_lt (Fin.lt_def.mpr hx.1) (Fin.lt_def.mpr hy.1) hset
+      have hp := q37 (Fin.lt_def.mpr hx.1) (Fin.lt_def.mpr hy.1) hset
       rw [hp.1, hp.2]
     | t _ _ _ => simp [SId.dim] at hdim
   | t a b c =>
@@ -260,10 +260,10 @@ private lemma SId.dec_inj {x y : SId} (hx : x.valid = true) (hy : y.valid = true
     | e _ _ => simp [SId.dim] at hdim
     | t a' b' c' =>
       simp only [SId.valid, Bool.and_eq_true, Nat.blt_eq] at hx hy
-      have ht := triple_eq_of_lt hx.1.1.1.1 hx.1.1.1.2 hy.1.1.1.1 hy.1.1.1.2 h
+      have ht := q44 hx.1.1.1.1 hx.1.1.1.2 hy.1.1.1.1 hy.1.1.1.2 h
       rw [ht.1, ht.2.1, ht.2.2]
 
-private lemma isSimplex_card_le_three {σ : Simplex} (hσ : IsSimplex σ) : σ.card ≤ 3 := by
+private lemma q24 {σ : Simplex} (hσ : IsSimplex σ) : σ.card ≤ 3 := by
   have h1 : (σ.biUnion id).card = ∑ e ∈ σ, e.card := Finset.card_biUnion hσ.2
   have h2 : ∑ e ∈ σ, e.card = σ.card * 2 := by
     calc ∑ e ∈ σ, e.card = ∑ _e ∈ σ, 2 := Finset.sum_congr rfl fun e he => hσ.1 e he
@@ -274,9 +274,9 @@ private lemma isSimplex_card_le_three {σ : Simplex} (hσ : IsSimplex σ) : σ.c
       _ = 7 := by simp
   omega
 
-private lemma sort3_edges {a b c : Fin 21} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+private lemma q58 {a b c : Fin 21} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     ∃ x y z : Fin 21, x.val < y.val ∧ y.val < z.val ∧
-      ({edgeSet x, edgeSet y, edgeSet z} : Simplex) = {edgeSet a, edgeSet b, edgeSet c} := by
+      ({q3 x, q3 y, q3 z} : Simplex) = {q3 a, q3 b, q3 c} := by
   rcases lt_or_gt_of_ne hab with h1 | h1 <;>
   rcases lt_or_gt_of_ne hac with h2 | h2 <;>
   rcases lt_or_gt_of_ne hbc with h3 | h3
@@ -291,52 +291,52 @@ private lemma sort3_edges {a b c : Fin 21} (hab : a ≠ b) (hac : a ≠ c) (hbc 
 
 private lemma SId.dec_surj {σ : Simplex} (hσ : IsSimplex σ) (hne : σ.Nonempty) :
     ∃ x : SId, x.valid = true ∧ x.dec = σ := by
-  have hle := isSimplex_card_le_three hσ
+  have hle := q24 hσ
   have hpos := Finset.card_pos.mpr hne
   have hcases : σ.card = 1 ∨ σ.card = 2 ∨ σ.card = 3 := by omega
   rcases hcases with h1 | h2 | h3
   · rcases Finset.card_eq_one.mp h1 with ⟨e1, rfl⟩
-    rcases edgeSet_surj e1 (hσ.1 e1 (Finset.mem_singleton_self e1)) with ⟨a, ha⟩
+    rcases q12 e1 (hσ.1 e1 (Finset.mem_singleton_self e1)) with ⟨a, ha⟩
     exact ⟨.v a, rfl, by simp [SId.dec, ha]⟩
   · rcases Finset.card_eq_two.mp h2 with ⟨e1, e2, he12, rfl⟩
-    rcases edgeSet_surj e1 (hσ.1 e1 (by simp)) with ⟨a, rfl⟩
-    rcases edgeSet_surj e2 (hσ.1 e2 (by simp)) with ⟨b, rfl⟩
-    have hab : a ≠ b := fun h => he12 (congrArg edgeSet h)
-    have hdisj : Disjoint (edgeSet a) (edgeSet b) :=
+    rcases q12 e1 (hσ.1 e1 (by simp)) with ⟨a, rfl⟩
+    rcases q12 e2 (hσ.1 e2 (by simp)) with ⟨b, rfl⟩
+    have hab : a ≠ b := fun h => he12 (congrArg q3 h)
+    have hdisj : Disjoint (q3 a) (q3 b) :=
       hσ.2 (Finset.mem_coe.mpr (Finset.mem_insert_self _ _))
            (Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))) he12
     rcases lt_or_gt_of_ne hab with hlt | hgt
     · refine ⟨.e a b, ?_, rfl⟩
-      simp [SId.valid, Nat.blt_eq, Fin.lt_def.mp hlt, (edgeSet_disjoint_iff a b).mp hdisj]
+      simp [SId.valid, Nat.blt_eq, Fin.lt_def.mp hlt, (q6 a b).mp hdisj]
     · refine ⟨.e b a, ?_, by simp [SId.dec, Finset.pair_comm]⟩
-      simp [SId.valid, Nat.blt_eq, Fin.lt_def.mp hgt, (edgeSet_disjoint_iff b a).mp hdisj.symm]
+      simp [SId.valid, Nat.blt_eq, Fin.lt_def.mp hgt, (q6 b a).mp hdisj.symm]
   · rcases Finset.card_eq_three.mp h3 with ⟨e1, e2, e3, he12, he13, he23, rfl⟩
-    rcases edgeSet_surj e1 (hσ.1 e1 (by simp)) with ⟨a, rfl⟩
-    rcases edgeSet_surj e2 (hσ.1 e2 (by simp)) with ⟨b, rfl⟩
-    rcases edgeSet_surj e3 (hσ.1 e3 (by simp)) with ⟨c, rfl⟩
-    have hab : a ≠ b := fun h => he12 (congrArg edgeSet h)
-    have hac : a ≠ c := fun h => he13 (congrArg edgeSet h)
-    have hbc : b ≠ c := fun h => he23 (congrArg edgeSet h)
-    rcases sort3_edges hab hac hbc with ⟨x, y, z, hxy, hyz, heq⟩
-    have hσ' : IsSimplex ({edgeSet x, edgeSet y, edgeSet z} : Simplex) := heq.symm ▸ hσ
-    have hne_xy : edgeSet x ≠ edgeSet y := fun h =>
+    rcases q12 e1 (hσ.1 e1 (by simp)) with ⟨a, rfl⟩
+    rcases q12 e2 (hσ.1 e2 (by simp)) with ⟨b, rfl⟩
+    rcases q12 e3 (hσ.1 e3 (by simp)) with ⟨c, rfl⟩
+    have hab : a ≠ b := fun h => he12 (congrArg q3 h)
+    have hac : a ≠ c := fun h => he13 (congrArg q3 h)
+    have hbc : b ≠ c := fun h => he23 (congrArg q3 h)
+    rcases q58 hab hac hbc with ⟨x, y, z, hxy, hyz, heq⟩
+    have hσ' : IsSimplex ({q3 x, q3 y, q3 z} : Simplex) := heq.symm ▸ hσ
+    have hne_xy : q3 x ≠ q3 y := fun h =>
       Nat.ne_of_lt hxy (congrArg Fin.val (edgeSet_injective h))
-    have hne_xz : edgeSet x ≠ edgeSet z := fun h =>
+    have hne_xz : q3 x ≠ q3 z := fun h =>
       Nat.ne_of_lt (lt_trans hxy hyz) (congrArg Fin.val (edgeSet_injective h))
-    have hne_yz : edgeSet y ≠ edgeSet z := fun h =>
+    have hne_yz : q3 y ≠ q3 z := fun h =>
       Nat.ne_of_lt hyz (congrArg Fin.val (edgeSet_injective h))
-    have hx_mem : edgeSet x ∈ (({edgeSet x, edgeSet y, edgeSet z} : Simplex) : Set _) :=
+    have hx_mem : q3 x ∈ (({q3 x, q3 y, q3 z} : Simplex) : Set _) :=
       Finset.mem_coe.mpr (Finset.mem_insert_self _ _)
-    have hy_mem : edgeSet y ∈ (({edgeSet x, edgeSet y, edgeSet z} : Simplex) : Set _) :=
+    have hy_mem : q3 y ∈ (({q3 x, q3 y, q3 z} : Simplex) : Set _) :=
       Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
-    have hz_mem : edgeSet z ∈ (({edgeSet x, edgeSet y, edgeSet z} : Simplex) : Set _) :=
+    have hz_mem : q3 z ∈ (({q3 x, q3 y, q3 z} : Simplex) : Set _) :=
       Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))
-    have dxy : edgeDisj x y = true :=
-      (edgeSet_disjoint_iff x y).mp (hσ'.2 hx_mem hy_mem hne_xy)
-    have dxz : edgeDisj x z = true :=
-      (edgeSet_disjoint_iff x z).mp (hσ'.2 hx_mem hz_mem hne_xz)
-    have dyz : edgeDisj y z = true :=
-      (edgeSet_disjoint_iff y z).mp (hσ'.2 hy_mem hz_mem hne_yz)
+    have dxy : q9 x y = true :=
+      (q6 x y).mp (hσ'.2 hx_mem hy_mem hne_xy)
+    have dxz : q9 x z = true :=
+      (q6 x z).mp (hσ'.2 hx_mem hz_mem hne_xz)
+    have dyz : q9 y z = true :=
+      (q6 y z).mp (hσ'.2 hy_mem hz_mem hne_yz)
     refine ⟨.t x y z, ?_, heq⟩
     simp [SId.valid, Nat.blt_eq, hxy, hyz, dxy, dxz, dyz]
 
@@ -347,17 +347,17 @@ def allV : List SId :=
 def allE : List SId :=
   (List.finRange 21).flatMap fun a =>
     (List.finRange 21).flatMap fun b =>
-      if Nat.blt a.val b.val && edgeDisj a b then [SId.e a b] else []
+      if Nat.blt a.val b.val && q9 a b then [SId.e a b] else []
 
 def allT : List SId :=
   allE.flatMap fun s =>
     match s with
     | .e a b =>
         (List.finRange 21).flatMap fun c =>
-          if Nat.blt b.val c.val && edgeDisj a c && edgeDisj b c then [SId.t a b c] else []
+          if Nat.blt b.val c.val && q9 a c && q9 b c then [SId.t a b c] else []
     | _ => []
 
-def allDim : ℕ → List SId
+def q19 : ℕ → List SId
   | 0 => allV
   | 1 => allE
   | 2 => allT
@@ -365,13 +365,13 @@ def allDim : ℕ → List SId
 
 def allSimp : List SId := allV ++ allE ++ allT
 
-private lemma mem_allV (x : SId) : x ∈ allV ↔ x.valid = true ∧ x.dim = 0 := by
+private lemma q38 (x : SId) : x ∈ allV ↔ x.valid = true ∧ x.dim = 0 := by
   cases x with
   | v a => simp [allV, SId.valid, SId.dim]
   | e _ _ => simp [allV, SId.dim]
   | t _ _ _ => simp [allV, SId.dim]
 
-private lemma mem_allE (x : SId) : x ∈ allE ↔ x.valid = true ∧ x.dim = 1 := by
+private lemma q23 (x : SId) : x ∈ allE ↔ x.valid = true ∧ x.dim = 1 := by
   cases x with
   | v _ =>
     simp only [allE, List.mem_flatMap, List.mem_finRange, true_and, SId.dim]
@@ -396,7 +396,7 @@ private lemma mem_allE (x : SId) : x ∈ allE ↔ x.valid = true ∧ x.dim = 1 :
     · rintro ⟨a, b, h⟩; split_ifs at h <;> simp at h
     · intro h; omega
 
-private lemma mem_allT (x : SId) : x ∈ allT ↔ x.valid = true ∧ x.dim = 2 := by
+private lemma q45 (x : SId) : x ∈ allT ↔ x.valid = true ∧ x.dim = 2 := by
   cases x with
   | v _ =>
     simp only [allT, List.mem_flatMap, SId.dim]
@@ -427,7 +427,7 @@ private lemma mem_allT (x : SId) : x ∈ allT ↔ x.valid = true ∧ x.dim = 2 :
       cases s with
       | v _ => simp at hs
       | e a' b' =>
-        have hv : (SId.e a' b').valid = true := ((mem_allE (.e a' b')).mp hsE).1
+        have hv : (SId.e a' b').valid = true := ((q23 (.e a' b')).mp hsE).1
         simp only [List.mem_flatMap, List.mem_finRange, true_and] at hs
         rcases hs with ⟨c', hc'⟩
         split_ifs at hc' with hcond
@@ -439,16 +439,16 @@ private lemma mem_allT (x : SId) : x ∈ allT ↔ x.valid = true ∧ x.dim = 2 :
       | t _ _ _ => simp at hs
     · intro h
       simp only [Bool.and_eq_true] at h
-      refine ⟨.e a b, (mem_allE (.e a b)).mpr ⟨by simp [SId.valid, h.1.1.1.1, h.1.1.2], rfl⟩, ?_⟩
+      refine ⟨.e a b, (q23 (.e a b)).mpr ⟨by simp [SId.valid, h.1.1.1.1, h.1.1.2], rfl⟩, ?_⟩
       simp only [List.mem_flatMap, List.mem_finRange, true_and]
       refine ⟨c, ?_⟩
       simp [h.1.1.1.2, h.1.2, h.2]
 
-private lemma mem_allSimp (x : SId) : x ∈ allSimp ↔ x.valid = true := by
-  simp only [allSimp, List.mem_append, mem_allV, mem_allE, mem_allT]
+private lemma q32 (x : SId) : x ∈ allSimp ↔ x.valid = true := by
+  simp only [allSimp, List.mem_append, q38, q23, q45]
   cases x <;> simp [SId.dim]
 
-private lemma allV_nodup : allV.Nodup :=
+private lemma q46 : allV.Nodup :=
   (List.nodup_finRange 21).map fun _ _ h => by cases h; rfl
 
 private lemma allE_nodup : allE.Nodup := by
@@ -474,7 +474,7 @@ private lemma allE_nodup : allE.Nodup := by
       cases hb2
       exact hne rfl
 
-private lemma allT_nodup : allT.Nodup := by
+private lemma q47 : allT.Nodup := by
   rw [allT, List.nodup_flatMap]
   constructor
   · intro s _
@@ -509,37 +509,37 @@ private lemma allT_nodup : allT.Nodup := by
           cases hc2
           exact hne rfl
 
-private lemma allSimp_nodup : allSimp.Nodup := by
+private lemma q51 : allSimp.Nodup := by
   rw [allSimp, List.nodup_append]
-  refine ⟨?_, allT_nodup, ?_⟩
+  refine ⟨?_, q47, ?_⟩
   · rw [List.nodup_append]
-    refine ⟨allV_nodup, allE_nodup, ?_⟩
+    refine ⟨q46, allE_nodup, ?_⟩
     intro x hxV y hyE hxy
     subst hxy
-    have h0 := ((mem_allV x).mp hxV).2
-    have h1 := ((mem_allE x).mp hyE).2
+    have h0 := ((q38 x).mp hxV).2
+    have h1 := ((q23 x).mp hyE).2
     omega
   · intro x hxVE y hyT hxy
     subst hxy
-    have h2 := ((mem_allT x).mp hyT).2
+    have h2 := ((q45 x).mp hyT).2
     rcases List.mem_append.mp hxVE with hxV | hxE
-    · have h0 := ((mem_allV x).mp hxV).2; omega
-    · have h1 := ((mem_allE x).mp hxE).2; omega
+    · have h0 := ((q38 x).mp hxV).2; omega
+    · have h1 := ((q23 x).mp hxE).2; omega
 
-private lemma allV_length : allV.length = 21 := by
+private lemma q41 : allV.length = 21 := by
   simp [allV]
 
-private lemma allE_length : allE.length = 105 := by
+private lemma q43 : allE.length = 105 := by
   decide +kernel
 
-private lemma allT_length : allT.length = 105 := by
+private lemma q42 : allT.length = 105 := by
   decide +kernel
 
-private lemma allSimp_length : allSimp.length = 231 := by
-  simp [allSimp, allV_length, allE_length, allT_length]
+private lemma q48 : allSimp.length = 231 := by
+  simp [allSimp, q41, q43, q42]
 
-/-- Combinatorial validity, faces, endpoints, and topological ordering of a matching list. -/
-def isValidPair : SId × SId → Bool
+/-- Combinatorial validity, faces, q4, and topological ordering of a matching list. -/
+def q5 : SId × SId → Bool
   | (.v a, .e x y) =>
       (SId.e x y).valid && ((a == x) || (a == y))
   | (.e a b, .t x y z) =>
@@ -547,46 +547,46 @@ def isValidPair : SId × SId → Bool
       (((a == x) && (b == y)) || ((a == x) && (b == z)) || ((a == y) && (b == z)))
   | _ => false
 
-def otherFaces : SId × SId → List SId
+def q10 : SId × SId → List SId
   | (.v a, .e x y) => if a == x then [.v y] else [.v x]
   | (.e a b, .t x y z) =>
       [SId.e x y, SId.e x z, SId.e y z].filter (· != SId.e a b)
   | _ => []
 
-def isAcyclicOrder : List (SId × SId) → Bool
+def q8 : List (SId × SId) → Bool
   | [] => true
   | p :: rest =>
-      (otherFaces p).all (fun f => rest.all (fun q => q.1 != f)) &&
-      isAcyclicOrder rest
+      (q10 p).all (fun f => rest.all (fun q => q.1 != f)) &&
+      q8 rest
 
-def endpoints (L : List (SId × SId)) : List SId :=
+def q4 (L : List (SId × SId)) : List SId :=
   L.flatMap fun p => [p.1, p.2]
 
-def isNodupBool : List SId → Bool
+def q22 : List SId → Bool
   | [] => true
-  | x :: xs => xs.all (· != x) && isNodupBool xs
+  | x :: xs => xs.all (· != x) && q22 xs
 
-def toVF (L : List (SId × SId)) : Finset (Simplex × Simplex) :=
+def q18 (L : List (SId × SId)) : Finset (Simplex × Simplex) :=
   (L.map fun p => (p.1.dec, p.2.dec)).toFinset
 
-private lemma nodup_of_isNodupBool {l : List SId} (h : isNodupBool l = true) : l.Nodup := by
+private lemma q34 {l : List SId} (h : q22 l = true) : l.Nodup := by
   induction l with
   | nil => exact List.nodup_nil
   | cons x xs ih =>
-    simp only [isNodupBool, Bool.and_eq_true, List.all_eq_true, bne_iff_ne] at h
+    simp only [q22, Bool.and_eq_true, List.all_eq_true, bne_iff_ne] at h
     exact List.nodup_cons.mpr ⟨fun hx => h.1 x hx rfl, ih h.2⟩
 
-private lemma valid_of_isValidPair {p : SId × SId} (hp : isValidPair p = true) :
+private lemma q7 {p : SId × SId} (hp : q5 p = true) :
     p.1.valid = true ∧ p.2.valid = true ∧
     p.1.dec ⊂ p.2.dec ∧ p.2.dec.card = p.1.dec.card + 1 := by
   rcases p with ⟨s1, s2⟩
   cases s1 with
   | v a =>
     cases s2 with
-    | v _ => simp [isValidPair] at hp
-    | t _ _ _ => simp [isValidPair] at hp
+    | v _ => simp [q5] at hp
+    | t _ _ _ => simp [q5] at hp
     | e x y =>
-      simp only [isValidPair, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hp
+      simp only [q5, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hp
       have hv1 : (SId.v a).valid = true := rfl
       have hv2 : (SId.e x y).valid = true := hp.1
       have hsub : (SId.v a).dec ⊆ (SId.e x y).dec := by
@@ -602,10 +602,10 @@ private lemma valid_of_isValidPair {p : SId × SId} (hp : isValidPair p = true) 
       exact ⟨hv1, hv2, hssub, hcard⟩
   | e a b =>
     cases s2 with
-    | v _ => simp [isValidPair] at hp
-    | e _ _ => simp [isValidPair] at hp
+    | v _ => simp [q5] at hp
+    | e _ _ => simp [q5] at hp
     | t x y z =>
-      simp only [isValidPair, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hp
+      simp only [q5, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hp
       have hv1 : (SId.e a b).valid = true := hp.1.1
       have hv2 : (SId.t x y z).valid = true := hp.1.2
       have hsub : (SId.e a b).dec ⊆ (SId.t x y z).dec := by
@@ -619,34 +619,34 @@ private lemma valid_of_isValidPair {p : SId × SId} (hp : isValidPair p = true) 
         Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => by
           have := congrArg Finset.card heq; omega⟩
       exact ⟨hv1, hv2, hssub, hcard⟩
-  | t _ _ _ => simp [isValidPair] at hp
+  | t _ _ _ => simp [q5] at hp
 
-private lemma mem_otherFaces_of_step {p : SId × SId} {q : SId}
-    (hp : isValidPair p = true) (hq : q.valid = true)
+private lemma q28 {p : SId × SId} {q : SId}
+    (hp : q5 p = true) (hq : q.valid = true)
     (hsub : q.dec ⊆ p.2.dec) (hcard : q.dec.card = p.1.dec.card)
-    (hne : q.dec ≠ p.1.dec) : q ∈ otherFaces p := by
-  have hv := valid_of_isValidPair hp
+    (hne : q.dec ≠ p.1.dec) : q ∈ q10 p := by
+  have hv := q7 hp
   have hdim : q.dim = p.1.dim := by
     rw [SId.dec_card hq, SId.dec_card hv.1] at hcard; omega
   rcases p with ⟨s1, s2⟩
   cases s1 with
   | v a =>
     cases s2 with
-    | v _ => simp [isValidPair] at hp
-    | t _ _ _ => simp [isValidPair] at hp
+    | v _ => simp [q5] at hp
+    | t _ _ _ => simp [q5] at hp
     | e x y =>
       cases q with
       | e _ _ => simp [SId.dim] at hdim
       | t _ _ _ => simp [SId.dim] at hdim
       | v c =>
-        simp only [isValidPair, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hp
+        simp only [q5, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hp
         have hc : c = x ∨ c = y := by
-          have := hsub (Finset.mem_singleton_self (edgeSet c))
+          have := hsub (Finset.mem_singleton_self (q3 c))
           simp only [SId.dec, Finset.mem_insert, Finset.mem_singleton,
             edgeSet_injective.eq_iff] at this
           exact this
         have hca : c ≠ a := fun h => hne (by simp [SId.dec, h])
-        simp only [otherFaces]
+        simp only [q10]
         split_ifs with hax
         · simp only [beq_iff_eq] at hax
           subst hax
@@ -661,23 +661,23 @@ private lemma mem_otherFaces_of_step {p : SId × SId} {q : SId}
             · exact absurd rfl hca
   | e a b =>
     cases s2 with
-    | v _ => simp [isValidPair] at hp
-    | e _ _ => simp [isValidPair] at hp
+    | v _ => simp [q5] at hp
+    | e _ _ => simp [q5] at hp
     | t x y z =>
       cases q with
       | v _ => simp [SId.dim] at hdim
       | t _ _ _ => simp [SId.dim] at hdim
       | e c d =>
-        simp only [isValidPair, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hp
+        simp only [q5, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hp
         have hxyz := hp.1.2
         simp only [SId.valid, Bool.and_eq_true, Nat.blt_eq] at hxyz hq
         have hc : c = x ∨ c = y ∨ c = z := by
-          have := hsub (Finset.mem_insert_self (edgeSet c) {edgeSet d})
+          have := hsub (Finset.mem_insert_self (q3 c) {q3 d})
           simp only [SId.dec, Finset.mem_insert, Finset.mem_singleton,
             edgeSet_injective.eq_iff] at this
           exact this
         have hd : d = x ∨ d = y ∨ d = z := by
-          have := hsub (Finset.mem_insert_of_mem (Finset.mem_singleton_self (edgeSet d)))
+          have := hsub (Finset.mem_insert_of_mem (Finset.mem_singleton_self (q3 d)))
           simp only [SId.dec, Finset.mem_insert, Finset.mem_singleton,
             edgeSet_injective.eq_iff] at this
           exact this
@@ -693,55 +693,55 @@ private lemma mem_otherFaces_of_step {p : SId × SId} {q : SId}
           · omega
           · omega
         have hqne : SId.e c d ≠ SId.e a b := fun h => hne (by rw [h])
-        simp only [otherFaces, List.mem_filter, bne_iff_ne]
+        simp only [q10, List.mem_filter, bne_iff_ne]
         exact ⟨hcd_mem, hqne⟩
-  | t _ _ _ => simp [isValidPair] at hp
+  | t _ _ _ => simp [q5] at hp
 
-private lemma acyclic_lt {L : List (SId × SId)} (h : isAcyclicOrder L = true)
-    {i j : Fin L.length} (hf : (L[j]).1 ∈ otherFaces (L[i])) (hne : (L[j]).1 ≠ (L[i]).1) :
+private lemma q59 {L : List (SId × SId)} (h : q8 L = true)
+    {i j : Fin L.length} (hf : (L[j]).1 ∈ q10 (L[i])) (hne : (L[j]).1 ≠ (L[i]).1) :
     j.val < i.val := by
   induction L with
   | nil => exact Fin.elim0 i
   | cons p rest ih =>
-    simp only [isAcyclicOrder, Bool.and_eq_true, List.all_eq_true, bne_iff_ne] at h
+    simp only [q8, Bool.and_eq_true, List.all_eq_true, bne_iff_ne] at h
     cases i using Fin.cases with
     | zero =>
       cases j using Fin.cases with
       | zero => exact absurd rfl hne
       | succ j' =>
-        have hf' : (rest[j']).1 ∈ otherFaces p := hf
+        have hf' : (rest[j']).1 ∈ q10 p := hf
         exact absurd rfl (h.1 _ hf' (rest[j']) (List.getElem_mem _))
     | succ i' =>
       cases j using Fin.cases with
       | zero => exact Nat.zero_lt_succ _
       | succ j' =>
-        have hf' : (rest[j']).1 ∈ otherFaces (rest[i']) := hf
+        have hf' : (rest[j']).1 ∈ q10 (rest[i']) := hf
         have hne' : (rest[j']).1 ≠ (rest[i']).1 := hne
         have hlt := ih h.2 hf' hne'
         exact Nat.succ_lt_succ hlt
 
-private lemma endpoints_valid {L : List (SId × SId)} (hval : L.all isValidPair = true) :
-    ∀ x ∈ endpoints L, x.valid = true := by
+private lemma q13 {L : List (SId × SId)} (hval : L.all q5 = true) :
+    ∀ x ∈ q4 L, x.valid = true := by
   simp only [List.all_eq_true] at hval
   intro x hx
-  simp only [endpoints, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at hx
+  simp only [q4, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at hx
   rcases hx with ⟨p, hp, rfl | rfl⟩
-  · exact (valid_of_isValidPair (hval p hp)).1
-  · exact (valid_of_isValidPair (hval p hp)).2.1
+  · exact (q7 (hval p hp)).1
+  · exact (q7 (hval p hp)).2.1
 
-private lemma pair_eq_of_shared_endpoint {L : List (SId × SId)} (hnod : (endpoints L).Nodup)
+private lemma q20 {L : List (SId × SId)} (hnod : (q4 L).Nodup)
     {i j : Fin L.length}
     (h : (L[i]).1 = (L[j]).1 ∨ (L[i]).1 = (L[j]).2 ∨
          (L[i]).2 = (L[j]).1 ∨ (L[i]).2 = (L[j]).2) : i = j := by
   induction L with
   | nil => exact Fin.elim0 i
   | cons p rest ih =>
-    have hcons : endpoints (p :: rest) = p.1 :: p.2 :: endpoints rest := rfl
+    have hcons : q4 (p :: rest) = p.1 :: p.2 :: q4 rest := rfl
     rw [hcons, List.nodup_cons, List.nodup_cons] at hnod
     rcases hnod with ⟨hp1, hp2, hrest⟩
-    have mem_ep : ∀ (k : Fin rest.length), (rest[k]).1 ∈ endpoints rest ∧ (rest[k]).2 ∈ endpoints rest := by
+    have mem_ep : ∀ (k : Fin rest.length), (rest[k]).1 ∈ q4 rest ∧ (rest[k]).2 ∈ q4 rest := by
       intro k
-      simp only [endpoints, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false]
+      simp only [q4, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false]
       exact ⟨⟨rest[k], List.getElem_mem _, Or.inl rfl⟩, ⟨rest[k], List.getElem_mem _, Or.inr rfl⟩⟩
     cases i using Fin.cases with
     | zero =>
@@ -766,26 +766,26 @@ private lemma pair_eq_of_shared_endpoint {L : List (SId × SId)} (hnod : (endpoi
       | succ j' =>
         exact congrArg Fin.succ (ih hrest h)
 
-private lemma isDiscreteVectorField_toVF {L : List (SId × SId)}
-    (hval : L.all isValidPair = true) (hnod : (endpoints L).Nodup) :
-    IsDiscreteVectorField (toVF L) := by
+private lemma q21 {L : List (SId × SId)}
+    (hval : L.all q5 = true) (hnod : (q4 L).Nodup) :
+    IsDiscreteVectorField (q18 L) := by
   have hall := List.all_eq_true.mp hval
   constructor
   · intro p hp
-    simp only [toVF, List.mem_toFinset, List.mem_map] at hp
+    simp only [q18, List.mem_toFinset, List.mem_map] at hp
     rcases hp with ⟨q, hq, rfl⟩
-    have hv := valid_of_isValidPair (hall q hq)
+    have hv := q7 (hall q hq)
     exact ⟨SId.dec_isSimplex hv.1, SId.dec_isSimplex hv.2.1, hv.2.2.1, hv.2.2.2⟩
   · intro σ
     rw [Finset.card_le_one]
     intro p1 hp1 p2 hp2
-    simp only [Finset.mem_filter, toVF, List.mem_toFinset, List.mem_map] at hp1 hp2
+    simp only [Finset.mem_filter, q18, List.mem_toFinset, List.mem_map] at hp1 hp2
     rcases hp1 with ⟨⟨q1, hq1, rfl⟩, hσ1⟩
     rcases hp2 with ⟨⟨q2, hq2, rfl⟩, hσ2⟩
     rcases List.getElem_of_mem hq1 with ⟨i, hi, rfl⟩
     rcases List.getElem_of_mem hq2 with ⟨j, hj, rfl⟩
-    have hv1 := valid_of_isValidPair (hall (L[i]) (List.getElem_mem hi))
-    have hv2 := valid_of_isValidPair (hall (L[j]) (List.getElem_mem hj))
+    have hv1 := q7 (hall (L[i]) (List.getElem_mem hi))
+    have hv2 := q7 (hall (L[j]) (List.getElem_mem hj))
     have hshared : (L[i]).1 = (L[j]).1 ∨ (L[i]).1 = (L[j]).2 ∨
                    (L[i]).2 = (L[j]).1 ∨ (L[i]).2 = (L[j]).2 := by
       rcases hσ1 with h1 | h1 <;> rcases hσ2 with h2 | h2
@@ -794,20 +794,20 @@ private lemma isDiscreteVectorField_toVF {L : List (SId × SId)}
       · exact Or.inr (Or.inr (Or.inl (SId.dec_inj hv1.2.1 hv2.1 (h1.trans h2.symm))))
       · exact Or.inr (Or.inr (Or.inr (SId.dec_inj hv1.2.1 hv2.2.1 (h1.trans h2.symm))))
     have hij : (⟨i, hi⟩ : Fin L.length) = ⟨j, hj⟩ :=
-      pair_eq_of_shared_endpoint hnod hshared
+      q20 hnod hshared
     have hEq : i = j := congrArg Fin.val hij
     subst hEq
     rfl
 
-private lemma not_hasClosedPath_toVF {L : List (SId × SId)}
-    (hval : L.all isValidPair = true) (hacyc : isAcyclicOrder L = true) :
-    ¬ HasClosedPath (toVF L) := by
+private lemma q27 {L : List (SId × SId)}
+    (hval : L.all q5 = true) (hacyc : q8 L = true) :
+    ¬ HasClosedPath (q18 L) := by
   have hall := List.all_eq_true.mp hval
   rintro ⟨k, α, β, hstep, hclosed⟩
   have hmem : ∀ m ≤ k, ∃ i : Fin L.length, α m = (L[i]).1.dec ∧ β m = (L[i]).2.dec := by
     intro m hm
     have hVF := (hstep m hm).1
-    simp only [toVF, List.mem_toFinset, List.mem_map] at hVF
+    simp only [q18, List.mem_toFinset, List.mem_map] at hVF
     rcases hVF with ⟨q, hq, hqeq⟩
     rcases List.getElem_of_mem hq with ⟨i, hi, rfl⟩
     exact ⟨⟨i, hi⟩, (Prod.mk.inj hqeq).1.symm, (Prod.mk.inj hqeq).2.symm⟩
@@ -832,17 +832,17 @@ private lemma not_hasClosedPath_toVF {L : List (SId × SId)}
       exact hidx ⟨m, Nat.lt_succ_of_le hm⟩
     have hfm1 : α (m + 1) = (L[f (m + 1)]).1.dec := hf_eq (m + 1) (by omega)
     have hp := hall (L[f m]) (List.getElem_mem _)
-    have hq := (valid_of_isValidPair (hall (L[f (m + 1)]) (List.getElem_mem _))).1
+    have hq := (q7 (hall (L[f (m + 1)]) (List.getElem_mem _))).1
     have hsub : (L[f (m + 1)]).1.dec ⊆ (L[f m]).2.dec := by
       rw [← hfm1, ← hfm.2]; exact hsm.2.1
     have hcard : (L[f (m + 1)]).1.dec.card = (L[f m]).1.dec.card := by
       rw [← hfm1, ← hfm.1]; exact hsm.2.2.1
     have hne_dec : (L[f (m + 1)]).1.dec ≠ (L[f m]).1.dec := by
       rw [← hfm1, ← hfm.1]; exact hsm.2.2.2
-    have hof : (L[f (m + 1)]).1 ∈ otherFaces (L[f m]) :=
-      mem_otherFaces_of_step hp hq hsub hcard hne_dec
+    have hof : (L[f (m + 1)]).1 ∈ q10 (L[f m]) :=
+      q28 hp hq hsub hcard hne_dec
     have hne : (L[f (m + 1)]).1 ≠ (L[f m]).1 := fun heq => hne_dec (congrArg SId.dec heq)
-    exact acyclic_lt hacyc hof hne
+    exact q59 hacyc hof hne
   have hchain : ∀ m ≤ k + 1, (f m).val + m ≤ (f 0).val := by
     intro m hm
     induction m with
@@ -858,26 +858,26 @@ private lemma not_hasClosedPath_toVF {L : List (SId × SId)}
   rw [htop] at hbot
   omega
 
-private lemma isGradient_toVF {L : List (SId × SId)}
-    (hval : L.all isValidPair = true) (hnod : (endpoints L).Nodup)
-    (hacyc : isAcyclicOrder L = true) : IsGradient (toVF L) :=
-  ⟨isDiscreteVectorField_toVF hval hnod, not_hasClosedPath_toVF hval hacyc⟩
+private lemma q29 {L : List (SId × SId)}
+    (hval : L.all q5 = true) (hnod : (q4 L).Nodup)
+    (hacyc : q8 L = true) : IsGradient (q18 L) :=
+  ⟨q21 hval hnod, q27 hval hacyc⟩
 
-private lemma isCritical_toVF_iff {L : List (SId × SId)} (hval : L.all isValidPair = true)
+private lemma q17 {L : List (SId × SId)} (hval : L.all q5 = true)
     (σ : Simplex) :
-    IsCritical (toVF L) σ ↔ σ.Nonempty ∧ ∀ x ∈ endpoints L, x.dec ≠ σ := by
+    IsCritical (q18 L) σ ↔ σ.Nonempty ∧ ∀ x ∈ q4 L, x.dec ≠ σ := by
   have hall := List.all_eq_true.mp hval
-  have hno_empty : (∅, σ) ∉ toVF L := by
-    simp only [toVF, List.mem_toFinset, List.mem_map, not_exists, not_and]
+  have hno_empty : (∅, σ) ∉ q18 L := by
+    simp only [q18, List.mem_toFinset, List.mem_map, not_exists, not_and]
     intro q hq heq
-    have hv := (valid_of_isValidPair (hall q hq)).1
+    have hv := (q7 (hall q hq)).1
     have hne := SId.dec_nonempty hv
     have h1 : q.1.dec = ∅ := (Prod.mk.inj heq).1
     rw [h1] at hne
     exact Finset.not_nonempty_empty hne
   simp only [IsCritical, hno_empty, and_false, or_false]
   refine and_congr_right fun _ => ?_
-  simp only [toVF, List.mem_toFinset, List.mem_map, endpoints, List.mem_flatMap,
+  simp only [q18, List.mem_toFinset, List.mem_map, q4, List.mem_flatMap,
     List.mem_cons, List.not_mem_nil, or_false]
   constructor
   · rintro h x ⟨q, hq, rfl | rfl⟩
@@ -886,62 +886,62 @@ private lemma isCritical_toVF_iff {L : List (SId × SId)} (hval : L.all isValidP
   · rintro h p ⟨q, hq, rfl⟩
     exact ⟨h q.1 ⟨q, hq, Or.inl rfl⟩, h q.2 ⟨q, hq, Or.inr rfl⟩⟩
 
-private lemma numCrit_toVF {L : List (SId × SId)}
-    (hval : L.all isValidPair = true) (hnod : (endpoints L).Nodup) :
-    numCrit (toVF L) = 231 - (endpoints L).length := by
-  let C : Finset SId := allSimp.toFinset \ (endpoints L).toFinset
-  have hset : {σ : Simplex | IsSimplex σ ∧ IsCritical (toVF L) σ} =
+private lemma q39 {L : List (SId × SId)}
+    (hval : L.all q5 = true) (hnod : (q4 L).Nodup) :
+    numCrit (q18 L) = 231 - (q4 L).length := by
+  let C : Finset SId := allSimp.toFinset \ (q4 L).toFinset
+  have hset : {σ : Simplex | IsSimplex σ ∧ IsCritical (q18 L) σ} =
       (C.image SId.dec : Set Simplex) := by
     ext σ
     simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_image, C, Finset.mem_sdiff,
-      List.mem_toFinset, mem_allSimp, isCritical_toVF_iff hval]
+      List.mem_toFinset, q32, q17 hval]
     constructor
     · rintro ⟨hσ, hne, hfree⟩
       rcases SId.dec_surj hσ hne with ⟨x, hxv, rfl⟩
       exact ⟨x, ⟨hxv, fun hx => hfree x hx rfl⟩, rfl⟩
     · rintro ⟨x, ⟨hxv, hnot⟩, rfl⟩
       refine ⟨SId.dec_isSimplex hxv, SId.dec_nonempty hxv, fun y hy heq => ?_⟩
-      have hyv := endpoints_valid hval y hy
+      have hyv := q13 hval y hy
       exact hnot (SId.dec_inj hyv hxv heq ▸ hy)
   have hinj : Set.InjOn SId.dec (C : Set SId) := by
     intro x hx y hy hxy
-    simp only [Finset.mem_coe, C, Finset.mem_sdiff, List.mem_toFinset, mem_allSimp] at hx hy
+    simp only [Finset.mem_coe, C, Finset.mem_sdiff, List.mem_toFinset, q32] at hx hy
     exact SId.dec_inj hx.1 hy.1 hxy
-  have hsub : (endpoints L).toFinset ⊆ allSimp.toFinset := by
+  have hsub : (q4 L).toFinset ⊆ allSimp.toFinset := by
     intro x hx
-    simp only [List.mem_toFinset, mem_allSimp] at hx ⊢
-    exact endpoints_valid hval x hx
+    simp only [List.mem_toFinset, q32] at hx ⊢
+    exact q13 hval x hx
   have hcard_all : allSimp.toFinset.card = 231 := by
-    rw [List.toFinset_card_of_nodup allSimp_nodup, allSimp_length]
-  have hcard_ep : (endpoints L).toFinset.card = (endpoints L).length :=
+    rw [List.toFinset_card_of_nodup q51, q48]
+  have hcard_ep : (q4 L).toFinset.card = (q4 L).length :=
     List.toFinset_card_of_nodup hnod
-  have hcard_C : C.card + (endpoints L).toFinset.card = allSimp.toFinset.card :=
+  have hcard_C : C.card + (q4 L).toFinset.card = allSimp.toFinset.card :=
     Finset.card_sdiff_add_card_eq_card hsub
   rw [numCrit, hset, Set.ncard_coe_finset, Finset.card_image_of_injOn hinj]
   omega
 
-private lemma numCritDim_toVF {L : List (SId × SId)}
-    (hval : L.all isValidPair = true) (hnod : (endpoints L).Nodup)
+private lemma q16 {L : List (SId × SId)}
+    (hval : L.all q5 = true) (hnod : (q4 L).Nodup)
     (d : ℕ) (hd : d ≤ 2) :
-    numCritDim (toVF L) d =
-      (allDim d).length - ((endpoints L).filter (fun x => x.dim == d)).length := by
-  have hallD_mem : ∀ x : SId, x ∈ allDim d ↔ x.valid = true ∧ x.dim = d := by
+    numCritDim (q18 L) d =
+      (q19 d).length - ((q4 L).filter (fun x => x.dim == d)).length := by
+  have hallD_mem : ∀ x : SId, x ∈ q19 d ↔ x.valid = true ∧ x.dim = d := by
     match d, hd with
-    | 0, _ => exact mem_allV
-    | 1, _ => exact mem_allE
-    | 2, _ => exact mem_allT
-  have hallD_nodup : (allDim d).Nodup := by
+    | 0, _ => exact q38
+    | 1, _ => exact q23
+    | 2, _ => exact q45
+  have hallD_nodup : (q19 d).Nodup := by
     match d, hd with
-    | 0, _ => exact allV_nodup
+    | 0, _ => exact q46
     | 1, _ => exact allE_nodup
-    | 2, _ => exact allT_nodup
-  let U : List SId := (endpoints L).filter (fun x => x.dim == d)
-  let C : Finset SId := (allDim d).toFinset \ U.toFinset
-  have hset : {σ : Simplex | IsSimplex σ ∧ σ.card = d + 1 ∧ IsCritical (toVF L) σ} =
+    | 2, _ => exact q47
+  let U : List SId := (q4 L).filter (fun x => x.dim == d)
+  let C : Finset SId := (q19 d).toFinset \ U.toFinset
+  have hset : {σ : Simplex | IsSimplex σ ∧ σ.card = d + 1 ∧ IsCritical (q18 L) σ} =
       (C.image SId.dec : Set Simplex) := by
     ext σ
     simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_image, C, U, Finset.mem_sdiff,
-      List.mem_toFinset, List.mem_filter, beq_iff_eq, hallD_mem, isCritical_toVF_iff hval]
+      List.mem_toFinset, List.mem_filter, beq_iff_eq, hallD_mem, q17 hval]
     constructor
     · rintro ⟨hσ, hcard, hne, hfree⟩
       rcases SId.dec_surj hσ hne with ⟨x, hxv, rfl⟩
@@ -950,23 +950,23 @@ private lemma numCritDim_toVF {L : List (SId × SId)}
     · rintro ⟨x, ⟨⟨hxv, hxd⟩, hnot⟩, rfl⟩
       refine ⟨SId.dec_isSimplex hxv, by rw [SId.dec_card hxv, hxd], SId.dec_nonempty hxv, ?_⟩
       intro y hy heq
-      have hyv := endpoints_valid hval y hy
+      have hyv := q13 hval y hy
       have hyx : y = x := SId.dec_inj hyv hxv heq
       exact hnot ⟨hyx ▸ hy, hxd⟩
   have hinj : Set.InjOn SId.dec (C : Set SId) := by
     intro x hx y hy hxy
     simp only [Finset.mem_coe, C, Finset.mem_sdiff, List.mem_toFinset, hallD_mem] at hx hy
     exact SId.dec_inj hx.1.1 hy.1.1 hxy
-  have hsub : U.toFinset ⊆ (allDim d).toFinset := by
+  have hsub : U.toFinset ⊆ (q19 d).toFinset := by
     intro x hx
     simp only [U, List.mem_toFinset, List.mem_filter, beq_iff_eq, hallD_mem] at hx ⊢
-    exact ⟨endpoints_valid hval x hx.1, hx.2⟩
+    exact ⟨q13 hval x hx.1, hx.2⟩
   have hU_nodup : U.Nodup := hnod.filter _
-  have hcard_D : (allDim d).toFinset.card = (allDim d).length :=
+  have hcard_D : (q19 d).toFinset.card = (q19 d).length :=
     List.toFinset_card_of_nodup hallD_nodup
   have hcard_U : U.toFinset.card = U.length :=
     List.toFinset_card_of_nodup hU_nodup
-  have hcard_C : C.card + U.toFinset.card = (allDim d).toFinset.card :=
+  have hcard_C : C.card + U.toFinset.card = (q19 d).toFinset.card :=
     Finset.card_sdiff_add_card_eq_card hsub
   rw [hcard_D, hcard_U] at hcard_C
   dsimp only [U] at hcard_C
@@ -1006,7 +1006,7 @@ def wList : List (SId × SId) := [
 
 def vList : List (SId × SId) := wList.tail
 
-private lemma all_tail {α : Type*} {p : α → Bool} {L : List α}
+private lemma q60 {α : Type*} {p : α → Bool} {L : List α}
     (h : L.all p = true) : L.tail.all p = true := by
   cases L with
   | nil => rfl
@@ -1014,58 +1014,58 @@ private lemma all_tail {α : Type*} {p : α → Bool} {L : List α}
     simp only [List.all_cons, Bool.and_eq_true] at h
     exact h.2
 
-private lemma endpoints_nodup_tail {L : List (SId × SId)}
-    (h : (endpoints L).Nodup) : (endpoints L.tail).Nodup := by
+private lemma q35 {L : List (SId × SId)}
+    (h : (q4 L).Nodup) : (q4 L.tail).Nodup := by
   cases L with
   | nil => exact List.nodup_nil
   | cons x xs =>
-    have hc : endpoints (x :: xs) = x.1 :: x.2 :: endpoints xs := rfl
+    have hc : q4 (x :: xs) = x.1 :: x.2 :: q4 xs := rfl
     rw [hc, List.nodup_cons, List.nodup_cons] at h
     exact h.2.2
 
-private lemma acyclic_tail {L : List (SId × SId)}
-    (h : isAcyclicOrder L = true) : isAcyclicOrder L.tail = true := by
+private lemma q54 {L : List (SId × SId)}
+    (h : q8 L = true) : q8 L.tail = true := by
   cases L with
   | nil => rfl
   | cons _ _ =>
-    simp only [isAcyclicOrder, Bool.and_eq_true] at h
+    simp only [q8, Bool.and_eq_true] at h
     exact h.2
 
-private lemma wList_valid : wList.all isValidPair = true := by decide +kernel
-private lemma wList_nodup_bool : isNodupBool (endpoints wList) = true := by decide +kernel
-private lemma wList_acyclic : isAcyclicOrder wList = true := by decide +kernel
+private lemma q30 : wList.all q5 = true := by decide +kernel
+private lemma q40 : q22 (q4 wList) = true := by decide +kernel
+private lemma q36 : q8 wList = true := by decide +kernel
 
-private lemma wList_nodup : (endpoints wList).Nodup :=
-  nodup_of_isNodupBool wList_nodup_bool
+private lemma q31 : (q4 wList).Nodup :=
+  q34 q40
 
-private lemma vList_valid : vList.all isValidPair = true := all_tail wList_valid
-private lemma vList_nodup : (endpoints vList).Nodup := endpoints_nodup_tail wList_nodup
-private lemma vList_acyclic : isAcyclicOrder vList = true := acyclic_tail wList_acyclic
+private lemma q14 : vList.all q5 = true := q60 q30
+private lemma q15 : (q4 vList).Nodup := q35 q31
+private lemma q49 : q8 vList = true := q54 q36
 
-private lemma wList_ep_len : (endpoints wList).length = 208 := by decide +kernel
-private lemma vList_ep_len : (endpoints vList).length = 206 := by decide +kernel
-private lemma vList_ep_d0 : ((endpoints vList).filter (fun x => x.dim == 0)).length = 20 := by decide +kernel
-private lemma vList_ep_d1 : ((endpoints vList).filter (fun x => x.dim == 1)).length = 103 := by decide +kernel
-private lemma vList_ep_d2 : ((endpoints vList).filter (fun x => x.dim == 2)).length = 83 := by decide +kernel
+private lemma q52 : (q4 wList).length = 208 := by decide +kernel
+private lemma q53 : (q4 vList).length = 206 := by decide +kernel
+private lemma q57 : ((q4 vList).filter (fun x => x.dim == 0)).length = 20 := by decide +kernel
+private lemma q56 : ((q4 vList).filter (fun x => x.dim == 1)).length = 103 := by decide +kernel
+private lemma q55 : ((q4 vList).filter (fun x => x.dim == 2)).length = 83 := by decide +kernel
 
 theorem not_main :
     ¬ (∀ V : Finset (Simplex × Simplex), IsGradient V →
         numCritDim V 2 = 22 → numCritDim V 1 = 2 → numCritDim V 0 = 1 → IsOptimal V) := by
   intro hConj
-  have hGradW : IsGradient (toVF wList) :=
-    isGradient_toVF wList_valid wList_nodup wList_acyclic
-  have hGradV : IsGradient (toVF vList) :=
-    isGradient_toVF vList_valid vList_nodup vList_acyclic
-  have hV2 : numCritDim (toVF vList) 2 = 22 := by
-    rw [numCritDim_toVF vList_valid vList_nodup 2 (by omega), allDim, allT_length, vList_ep_d2]
-  have hV1 : numCritDim (toVF vList) 1 = 2 := by
-    rw [numCritDim_toVF vList_valid vList_nodup 1 (by omega), allDim, allE_length, vList_ep_d1]
-  have hV0 : numCritDim (toVF vList) 0 = 1 := by
-    rw [numCritDim_toVF vList_valid vList_nodup 0 (by omega), allDim, allV_length, vList_ep_d0]
-  have hOptV : IsOptimal (toVF vList) := hConj (toVF vList) hGradV hV2 hV1 hV0
-  have hle : numCrit (toVF vList) ≤ numCrit (toVF wList) := hOptV.2 (toVF wList) hGradW
-  rw [numCrit_toVF vList_valid vList_nodup, vList_ep_len,
-      numCrit_toVF wList_valid wList_nodup, wList_ep_len] at hle
+  have hGradW : IsGradient (q18 wList) :=
+    q29 q30 q31 q36
+  have hGradV : IsGradient (q18 vList) :=
+    q29 q14 q15 q49
+  have hV2 : numCritDim (q18 vList) 2 = 22 := by
+    rw [q16 q14 q15 2 (by omega), q19, q42, q55]
+  have hV1 : numCritDim (q18 vList) 1 = 2 := by
+    rw [q16 q14 q15 1 (by omega), q19, q43, q56]
+  have hV0 : numCritDim (q18 vList) 0 = 1 := by
+    rw [q16 q14 q15 0 (by omega), q19, q41, q57]
+  have hOptV : IsOptimal (q18 vList) := hConj (q18 vList) hGradV hV2 hV1 hV0
+  have hle : numCrit (q18 vList) ≤ numCrit (q18 wList) := hOptV.2 (q18 wList) hGradW
+  rw [q39 q14 q15, q53,
+      q39 q30 q31, q52] at hle
   omega
 
 end M7Disproof

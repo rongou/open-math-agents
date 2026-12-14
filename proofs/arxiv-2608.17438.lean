@@ -17,19 +17,11 @@ theorem least {L : Type*} [Lattice L] (h : JoinSemidistributive L) {x y j z : L}
 theorem half {L : Type*} [Lattice L] (h : JoinSemidistributive L) {u p q v : L}
     (hup : u ⋖ p) (huq : u ⋖ q) (hpv : p ⋖ v) (hqv : q ⋖ v) (hne : p ≠ q) {a b : L}
     (ha : IsJoinLabel u p a) (hb : IsJoinLabel q v b) : a = b := by
-  have hpq : p ⊔ q = v := by
-    rcases hpv.eq_or_eq (le_sup_left : p ≤ p ⊔ q) (sup_le hpv.le hqv.le) with h1 | h1
-    · exfalso
-      have hqp : q ≤ p := h1 ▸ le_sup_right
-      rcases hup.eq_or_eq huq.le hqp with h2 | h2
-      · exact huq.ne h2.symm
-      · exact hne h2.symm
-    · exact h1
   have hba : b ≤ a := by
     apply least h hb
     calc q ⊔ a = q ⊔ (u ⊔ a) := by rw [← sup_assoc, sup_eq_left.2 huq.le]
       _ = q ⊔ p := by rw [ha.1]
-      _ = v := by rw [sup_comm, hpq]
+      _ = v := by rw [sup_comm, hpv.wcovBy.sup_eq hqv.wcovBy hne]
   have hap : a ≤ p := ha.1 ▸ le_sup_right
   rcases hup.eq_or_eq (le_sup_left : u ≤ u ⊔ b) (sup_le hup.le (hba.trans hap)) with h1 | h1
   · exfalso
@@ -44,3 +36,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2608_17438.main := by
   intro L _ h u p q v hup huq hpv hqv hne a b c d ha hb hc hd
   exact ⟨OMA.Proof_arxiv_2608_17438.half h hup huq hpv hqv hne ha hb,
     OMA.Proof_arxiv_2608_17438.half h huq hup hqv hpv (Ne.symm hne) hc hd⟩
+

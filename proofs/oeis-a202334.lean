@@ -247,74 +247,47 @@ private lemma dp_eq_tbl_0 (j k : Fin 10) : dp 0 j k = tbl_0 j k := by
 
 private lemma dp_eq_tbl_1 (j k : Fin 10) : dp 1 j k = tbl_1 j k := by
   rw [dp_succ_eq]
-  have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 0 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_0 i j else 0 := by
-    apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_0]
-  rw [h1]
+  simp only [dp_eq_tbl_0]
   fin_cases j <;> fin_cases k <;> rfl
 
 private lemma dp_eq_tbl_2 (j k : Fin 10) : dp 2 j k = tbl_2 j k := by
   rw [dp_succ_eq]
-  have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 1 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_1 i j else 0 := by
-    apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_1]
-  rw [h1]
+  simp only [dp_eq_tbl_1]
   fin_cases j <;> fin_cases k <;> rfl
 
 private lemma dp_eq_tbl_3 (j k : Fin 10) : dp 3 j k = tbl_3 j k := by
   rw [dp_succ_eq]
-  have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 2 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_2 i j else 0 := by
-    apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_2]
-  rw [h1]
+  simp only [dp_eq_tbl_2]
   fin_cases j <;> fin_cases k <;> rfl
 
 private lemma dp_eq_tbl_4 (j k : Fin 10) : dp 4 j k = tbl_4 j k := by
   rw [dp_succ_eq]
-  have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 3 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_3 i j else 0 := by
-    apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_3]
-  rw [h1]
+  simp only [dp_eq_tbl_3]
   fin_cases j <;> fin_cases k <;> rfl
 
 private lemma dp_eq_tbl_5 (j k : Fin 10) : dp 5 j k = tbl_5 j k := by
   rw [dp_succ_eq]
-  have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 4 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_4 i j else 0 := by
-    apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_4]
-  rw [h1]
+  simp only [dp_eq_tbl_4]
   fin_cases j <;> fin_cases k <;> rfl
 
 private lemma dp_eq_tbl_6 (j k : Fin 10) : dp 6 j k = tbl_6 j k := by
   rw [dp_succ_eq]
-  have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 5 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_5 i j else 0 := by
-    apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_5]
-  rw [h1]
+  simp only [dp_eq_tbl_5]
   fin_cases j <;> fin_cases k <;> rfl
 
 private lemma dp_eq_tbl_7 (j k : Fin 10) : dp 7 j k = tbl_7 j k := by
   rw [dp_succ_eq]
-  have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 6 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_6 i j else 0 := by
-    apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_6]
-  rw [h1]
+  simp only [dp_eq_tbl_6]
   fin_cases j <;> fin_cases k <;> rfl
 
 private lemma dp_eq_tbl_8 (j k : Fin 10) : dp 8 j k = tbl_8 j k := by
   rw [dp_succ_eq]
-  have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 7 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_7 i j else 0 := by
-    apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_7]
-  rw [h1]
+  simp only [dp_eq_tbl_7]
   fin_cases j <;> fin_cases k <;> rfl
 
 private lemma dp_eq_tbl_9 (j k : Fin 10) : dp 9 j k = tbl_9 j k := by
   rw [dp_succ_eq]
-  have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 8 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_8 i j else 0 := by
-    apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_8]
-  rw [h1]
+  simp only [dp_eq_tbl_8]
   fin_cases j <;> fin_cases k <;> rfl
 
 private lemma dp_rec_base :
@@ -468,68 +441,23 @@ private lemma a_rec_d (m : ℕ) :
 
 private lemma a_zero : a 0 = 0 := by unfold a; simp
 private lemma a_val_1 : a 1 = 100 := by
-  rw [a_eq_sum_dp 0]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 0 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_0 j k := by
-    apply Finset.sum_congr rfl; intro j _
-    apply Finset.sum_congr rfl; intro k _
-    exact dp_eq_tbl_0 j k
-  rw [h]; decide
+  rw [a_eq_sum_dp 0]; simp only [dp_eq_tbl_0]; decide
 private lemma a_val_2 : a 2 = 368 := by
-  rw [a_eq_sum_dp 1]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 1 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_1 j k := by
-    apply Finset.sum_congr rfl; intro j _
-    apply Finset.sum_congr rfl; intro k _
-    exact dp_eq_tbl_1 j k
-  rw [h]; decide
+  rw [a_eq_sum_dp 1]; simp only [dp_eq_tbl_1]; decide
 private lemma a_val_3 : a 3 = 1112 := by
-  rw [a_eq_sum_dp 2]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 2 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_2 j k := by
-    apply Finset.sum_congr rfl; intro j _
-    apply Finset.sum_congr rfl; intro k _
-    exact dp_eq_tbl_2 j k
-  rw [h]; decide
+  rw [a_eq_sum_dp 2]; simp only [dp_eq_tbl_2]; decide
 private lemma a_val_4 : a 4 = 2906 := by
-  rw [a_eq_sum_dp 3]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 3 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_3 j k := by
-    apply Finset.sum_congr rfl; intro j _
-    apply Finset.sum_congr rfl; intro k _
-    exact dp_eq_tbl_3 j k
-  rw [h]; decide
+  rw [a_eq_sum_dp 3]; simp only [dp_eq_tbl_3]; decide
 private lemma a_val_5 : a 5 = 6800 := by
-  rw [a_eq_sum_dp 4]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 4 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_4 j k := by
-    apply Finset.sum_congr rfl; intro j _
-    apply Finset.sum_congr rfl; intro k _
-    exact dp_eq_tbl_4 j k
-  rw [h]; decide
+  rw [a_eq_sum_dp 4]; simp only [dp_eq_tbl_4]; decide
 private lemma a_val_6 : a 6 = 14588 := by
-  rw [a_eq_sum_dp 5]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 5 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_5 j k := by
-    apply Finset.sum_congr rfl; intro j _
-    apply Finset.sum_congr rfl; intro k _
-    exact dp_eq_tbl_5 j k
-  rw [h]; decide
+  rw [a_eq_sum_dp 5]; simp only [dp_eq_tbl_5]; decide
 private lemma a_val_7 : a 7 = 29174 := by
-  rw [a_eq_sum_dp 6]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 6 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_6 j k := by
-    apply Finset.sum_congr rfl; intro j _
-    apply Finset.sum_congr rfl; intro k _
-    exact dp_eq_tbl_6 j k
-  rw [h]; decide
+  rw [a_eq_sum_dp 6]; simp only [dp_eq_tbl_6]; decide
 private lemma a_val_8 : a 8 = 55057 := by
-  rw [a_eq_sum_dp 7]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 7 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_7 j k := by
-    apply Finset.sum_congr rfl; intro j _
-    apply Finset.sum_congr rfl; intro k _
-    exact dp_eq_tbl_7 j k
-  rw [h]; decide
+  rw [a_eq_sum_dp 7]; simp only [dp_eq_tbl_7]; decide
 private lemma a_val_9 : a 9 = 98958 := by
-  rw [a_eq_sum_dp 8]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 8 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_8 j k := by
-    apply Finset.sum_congr rfl; intro j _
-    apply Finset.sum_congr rfl; intro k _
-    exact dp_eq_tbl_8 j k
-  rw [h]; decide
+  rw [a_eq_sum_dp 8]; simp only [dp_eq_tbl_8]; decide
 
 private lemma coeff_X_pow_mul_eq (f : PowerSeries ℚ) (j n : ℕ) :
     PowerSeries.coeff n (PowerSeries.X ^ j * f) = if j ≤ n then PowerSeries.coeff (n - j) f else 0 := by

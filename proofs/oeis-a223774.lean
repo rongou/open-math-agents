@@ -257,229 +257,46 @@ instance rokDec : ∀ (f : Fin 3) (l : List (Fin 2)), Decidable (runOK f l)
     haveI := rokDec (fnx f b) l
     unfold runOK; infer_instance
 
-def pbk (f : Fin 3 → Fin 3) : Fin 3 → Fin 2 := fun j => if f j = 1 then 1 else 0
-def nxk (f : Fin 3 → Fin 3) (c : Fin 3 → Fin 2) : Fin 3 → Fin 3 := fun j => fnx (f j) (c j)
 
-theorem pbk_nxk (f : Fin 3 → Fin 3) (c : Fin 3 → Fin 2) : pbk (nxk f c) = c := by
-  funext j
-  unfold pbk nxk fnx
-  have := (c j).2
-  by_cases h : c j = 1
-  · simp [h]
-  · have : c j = 0 := by omega
-    simp [this]
-    split_ifs <;> decide
 
 theorem uni_run (l : List (Fin 2)) : KUni (l.map Fin.val) ↔ runOK 0 l := by
   rw [runOK_iff]; exact Iff.rfl
 
-theorem mono3 (v : Fin 3 → Fin 2) : Monotone v ↔ (v 0 ≤ v 1 ∧ v 1 ≤ v 2) := by
-  constructor
-  · intro h; exact ⟨h (by decide), h (by decide)⟩
-  · rintro ⟨h1, h2⟩ a b hab
-    fin_cases a <;> fin_cases b <;> simp at hab ⊢
-    · exact h1
-    · exact le_trans h1 h2
-    · exact h2
 
 end extra
 
 
 section finuni
 
-def specF : Fin 3 → ∀ {L : ℕ}, (Fin L → Fin 2) → Prop
-  | 0, _, g => ∀ a b c : Fin _, a < b → b < c → ¬ (g b < g a ∧ g b < g c)
-  | 1, _, g => ∀ a b : Fin _, a < b → ¬ (g a < g b)
-  | 2, _, g => ∀ a, g a = 0
 
-theorem specF_nil (f : Fin 3) (g : Fin 0 → Fin 2) : specF f g := by
-  fin_cases f
-  · intro a; exact a.elim0
-  · intro a; exact a.elim0
-  · intro a; exact a.elim0
 
-theorem sF0_0 {L : ℕ} (g : Fin (L + 1) → Fin 2) (h : g 0 = 0) :
-    specF 0 g ↔ specF 0 (fun i => g i.succ) := by
-  simp [specF, Fin.forall_fin_succ, h]
 
-theorem sF0_1 {L : ℕ} (g : Fin (L + 1) → Fin 2) (h : g 0 = 1) :
-    specF 0 g ↔ specF 1 (fun i => g i.succ) := by
-  simp only [specF, Fin.forall_fin_succ, h]
-  simp
-  constructor
-  · rintro ⟨h1, _⟩ a b hab
-    by_cases ha : g a.succ = 0
-    · exact h1 a b hab ha
-    · have := (g b.succ).2
-      have := (g a.succ).2
-      have hv : (g a.succ).val ≠ 0 := fun hh => ha (Fin.ext hh)
-      rw [Fin.le_def]; omega
-  · intro h
-    exact ⟨fun i j hij _ => h i j hij, fun i j k hij hjk _ => h j k hjk⟩
 
-theorem sF1_1 {L : ℕ} (g : Fin (L + 1) → Fin 2) (h : g 0 = 1) :
-    specF 1 g ↔ specF 1 (fun i => g i.succ) := by
-  simp [specF, Fin.forall_fin_succ, h]
-  intro _ i
-  have := (g i.succ).2
-  exact Fin.le_def.mpr (by simp; omega)
 
-theorem sF1_0 {L : ℕ} (g : Fin (L + 1) → Fin 2) (h : g 0 = 0) :
-    specF 1 g ↔ specF 2 (fun i => g i.succ) := by
-  simp [specF, Fin.forall_fin_succ, h]
-  intro hh i j _
-  rw [hh i, hh j]
 
-theorem sF2_0 {L : ℕ} (g : Fin (L + 1) → Fin 2) (h : g 0 = 0) :
-    specF 2 g ↔ specF 2 (fun i => g i.succ) := by
-  simp [specF, Fin.forall_fin_succ, h]
 
-theorem sF2_1 {L : ℕ} (g : Fin (L + 1) → Fin 2) (h : g 0 = 1) : ¬ specF 2 g := by
-  intro hh; have := hh 0; simp [h] at this
 
-theorem runF : ∀ (L : ℕ) (f : Fin 3) (g : Fin L → Fin 2), runOK f (List.ofFn g) ↔ specF f g := by
-  intro L
-  induction L with
-  | zero => intro f g; simp only [List.ofFn_zero, runOK]; exact ⟨fun _ => specF_nil f g, fun _ => trivial⟩
-  | succ L ih =>
-    intro f g
-    rw [List.ofFn_succ, runOK]
-    have hg : g 0 = 0 ∨ g 0 = 1 := by
-      have := (g 0).2
-      rcases Fin.exists_fin_two.mp ⟨g 0, rfl⟩ with h | h <;> simp [h]
-    rcases hg with h | h
-    · rw [h]
-      fin_cases f
-      · have h1 : fnx 0 0 = 0 := by decide
-        have h2 : fok 0 0 := by decide
-        show (fok 0 0 ∧ runOK (fnx 0 0) (List.ofFn fun i => g i.succ)) ↔ specF 0 g
-        rw [sF0_0 g h, ← ih 0 (fun i => g i.succ), h1]
-        exact ⟨fun hh => hh.2, fun hh => ⟨h2, hh⟩⟩
-      · have h1 : fnx 1 0 = 2 := by decide
-        have h2 : fok 1 0 := by decide
-        show (fok 1 0 ∧ runOK (fnx 1 0) (List.ofFn fun i => g i.succ)) ↔ specF 1 g
-        rw [sF1_0 g h, ← ih 2 (fun i => g i.succ), h1]
-        exact ⟨fun hh => hh.2, fun hh => ⟨h2, hh⟩⟩
-      · have h1 : fnx 2 0 = 2 := by decide
-        have h2 : fok 2 0 := by decide
-        show (fok 2 0 ∧ runOK (fnx 2 0) (List.ofFn fun i => g i.succ)) ↔ specF 2 g
-        rw [sF2_0 g h, ← ih 2 (fun i => g i.succ), h1]
-        exact ⟨fun hh => hh.2, fun hh => ⟨h2, hh⟩⟩
-    · rw [h]
-      fin_cases f
-      · have h1 : fnx 0 1 = 1 := by decide
-        have h2 : fok 0 1 := by decide
-        show (fok 0 1 ∧ runOK (fnx 0 1) (List.ofFn fun i => g i.succ)) ↔ specF 0 g
-        rw [sF0_1 g h, ← ih 1 (fun i => g i.succ), h1]
-        exact ⟨fun hh => hh.2, fun hh => ⟨h2, hh⟩⟩
-      · have h1 : fnx 1 1 = 1 := by decide
-        have h2 : fok 1 1 := by decide
-        show (fok 1 1 ∧ runOK (fnx 1 1) (List.ofFn fun i => g i.succ)) ↔ specF 1 g
-        rw [sF1_1 g h, ← ih 1 (fun i => g i.succ), h1]
-        exact ⟨fun hh => hh.2, fun hh => ⟨h2, hh⟩⟩
-      · constructor
-        · intro hh; exact absurd ⟨rfl, rfl⟩ hh.1
-        · intro hh; exact absurd hh (sF2_1 g h)
 
-theorem uniF_run {L : ℕ} (g : Fin L → Fin 2) :
-    (∀ a b c : Fin L, a < b → b < c → ¬ (g b < g a ∧ g b < g c)) ↔ runOK 0 (List.ofFn g) := by
-  rw [runF]; rfl
 
 end finuni
 
 
 section win
 
-abbrev Col := Fin 3 → Fin 2
 
-def Win : List Col → Prop
-  | a :: b :: c :: t => ¬ (b 1 < a 2 ∧ b 1 < c 0) ∧ Win (b :: c :: t)
-  | _ => True
 
-def TC : Fin 2 → Col → List Col → Prop
-  | _, _, [] => True
-  | u, v, w :: l => ¬ (v 1 < u ∧ v 1 < w 0) ∧ TC (v 2) w l
 
-def mkU (u : Fin 2) : Col := fun i => if i = 2 then u else 0
 
-theorem win_congr (a a' b : Col) (l : List Col) (h : a 2 = a' 2) :
-    Win (a :: b :: l) ↔ Win (a' :: b :: l) := by
-  cases l with
-  | nil => simp [Win]
-  | cons c t => simp only [Win, h]
 
-theorem tc_win : ∀ (l : List Col) (u : Fin 2) (v : Col), TC u v l ↔ Win (mkU u :: v :: l) := by
-  intro l
-  induction l with
-  | nil => intro u v; simp [TC, Win]
-  | cons w l ih =>
-    intro u v
-    rw [TC, ih]
-    show _ ↔ ¬ (v 1 < (mkU u) 2 ∧ v 1 < w 0) ∧ Win (v :: w :: l)
-    rw [win_congr (mkU (v 2)) v w l (by simp [mkU])]
-    simp [mkU]
 
-theorem win_zero (l : List Col) : Win (mkU 0 :: l) ↔ Win l := by
-  cases l with
-  | nil => simp [Win]
-  | cons b t =>
-    cases t with
-    | nil => simp [Win]
-    | cons c r =>
-      show (¬ (b 1 < (mkU 0) 2 ∧ b 1 < c 0) ∧ Win (b :: c :: r)) ↔ Win (b :: c :: r)
-      simp [mkU]
 
-theorem tc_zero (l : List Col) : TC 0 (fun _ => 0) l ↔ Win l := by
-  have : (fun _ : Fin 3 => (0 : Fin 2)) = mkU 0 := by
-    funext i; simp [mkU]
-  rw [this, tc_win, win_zero, win_zero]
 
-theorem win_idx : ∀ l : List Col, Win l ↔
-    ∀ (j : ℕ) (h : j + 2 < l.length), ¬ (l[j + 1] 1 < l[j] 2 ∧ l[j + 1] 1 < l[j + 2] 0) := by
-  intro l
-  induction l with
-  | nil => simp [Win]
-  | cons a t ih =>
-    cases t with
-    | nil => simp [Win]
-    | cons b t' =>
-      cases t' with
-      | nil => simp [Win]
-      | cons c r =>
-        have ih' := ih
-        rw [show Win (a :: b :: c :: r) ↔ ¬ (b 1 < a 2 ∧ b 1 < c 0) ∧ Win (b :: c :: r) from Iff.rfl, ih']
-        constructor
-        · rintro ⟨h0, h1⟩ j hj
-          cases j with
-          | zero => exact h0
-          | succ j => exact h1 j (by simpa using hj)
-        · intro h
-          refine ⟨h 0 (by simp), fun j hj => ?_⟩
-          exact h (j + 1) (by simpa using hj)
 
 end win
 
 
 section ofn
 
-theorem card_ofFn {A : Type} (n : ℕ) (P : List A → Prop) :
-    Nat.card {y : Fin n → A // P (List.ofFn y)} = Nat.card {l : List A // l.length = n ∧ P l} := by
-  apply Nat.card_congr
-  exact
-    { toFun := fun y => ⟨List.ofFn y.1, by simp, y.2⟩
-      invFun := fun l => ⟨fun i => l.1.get (i.cast l.2.1.symm), by
-        have : List.ofFn (fun i : Fin n => l.1.get (i.cast l.2.1.symm)) = l.1 := by
-          apply List.ext_getElem
-          · simp [l.2.1]
-          · intro i h1 h2; simp
-        rw [this]; exact l.2.2⟩
-      left_inv := by
-        intro y; apply Subtype.ext; funext i; simp
-      right_inv := by
-        intro l; apply Subtype.ext
-        apply List.ext_getElem
-        · simp [l.2.1]
-        · intro i h1 h2; simp }
 
 end ofn
 
@@ -519,32 +336,7 @@ section win2
 
 variable {A : Type}
 
-def Tri (T : A → A → A → Prop) : List A → Prop
-  | a :: b :: c :: t => T a b c ∧ Tri T (b :: c :: t)
-  | _ => True
 
-theorem tri_idx (T : A → A → A → Prop) : ∀ l : List A, Tri T l ↔
-    ∀ (j : ℕ) (h : j + 2 < l.length), T l[j] l[j + 1] l[j + 2] := by
-  intro l
-  induction l with
-  | nil => simp [Tri]
-  | cons a t ih =>
-    cases t with
-    | nil => simp [Tri]
-    | cons b t' =>
-      cases t' with
-      | nil => simp [Tri]
-      | cons c r =>
-        have ih' := ih
-        rw [show Tri T (a :: b :: c :: r) ↔ T a b c ∧ Tri T (b :: c :: r) from Iff.rfl, ih']
-        constructor
-        · rintro ⟨h0, h1⟩ j hj
-          cases j with
-          | zero => exact h0
-          | succ j => exact h1 j (by simpa using hj)
-        · intro h
-          refine ⟨h 0 (by simp), fun j hj => ?_⟩
-          exact h (j + 1) (by simpa using hj)
 
 variable (U : A → Prop) (B : A → A → Prop) (T : A → A → A → Prop)
 
@@ -552,7 +344,6 @@ def okW (s : Option A × Option A) (c : A) : Prop :=
   U c ∧ (match s.2 with | none => True | some b => B b c) ∧
     (match s.1, s.2 with | some a, some b => T a b c | _, _ => True)
 
-def nxW (s : Option A × Option A) (c : A) : Option A × Option A := (s.2, some c)
 
 instance okWDec [DecidablePred U] [∀ a b, Decidable (B a b)] [∀ a b c, Decidable (T a b c)]
     (s : Option A × Option A) (c : A) : Decidable (okW U B T s c) := by
@@ -571,100 +362,11 @@ instance tsetWDec [DecidablePred U] [∀ a b, Decidable (B a b)] (s : Option A �
   rcases s with ⟨p2, p1⟩
   cases p2 <;> cases p1 <;> dsimp only <;> infer_instance
 
-theorem hT_W (s : Option A × Option A) (c : A) (hs : TsetW U B s) (h : okW U B T s c) :
-    TsetW U B (nxW s c) := by
-  rcases s with ⟨p2, p1⟩
-  cases p1 with
-  | none => exact absurd hs (by simp [TsetW])
-  | some b =>
-    simp only [TsetW, okW, nxW] at hs h ⊢
-    exact ⟨h.1, hs.1, h.2.1⟩
 
-theorem hs0_W (c : A) (h : okW U B T (none, none) c) : TsetW U B (nxW (none, none) c) := by
-  simp only [TsetW, okW, nxW] at h ⊢
-  exact ⟨h.1, trivial⟩
 
-theorem acc_S2 : ∀ (l : List A) (a b : A), RunAcc (okW U B T) nxW (some a, some b) l ↔
-    ((∀ c ∈ l, U c) ∧ (b :: l).IsChain B ∧ Tri T (a :: b :: l)) := by
-  intro l
-  induction l with
-  | nil => intro a b; simp [RunAcc, Tri]
-  | cons c l ih =>
-    intro a b
-    rw [RunAcc]
-    show (okW U B T (some a, some b) c ∧ RunAcc (okW U B T) nxW (some b, some c) l) ↔ _
-    rw [ih b c]
-    simp only [okW, nxW, List.mem_cons, forall_eq_or_imp, List.isChain_cons_cons]
-    show _ ↔ _ ∧ _ ∧ (T a b c ∧ Tri T (b :: c :: l))
-    constructor
-    · rintro ⟨⟨h1, h2, h3⟩, h4, h5, h6⟩
-      exact ⟨⟨h1, h4⟩, ⟨h2, h5⟩, h3, h6⟩
-    · rintro ⟨⟨h1, h4⟩, ⟨h2, h5⟩, h3, h6⟩
-      exact ⟨⟨h1, h2, h3⟩, h4, h5, h6⟩
 
-theorem acc_Q : ∀ (l : List A) (b : A), RunAcc (okW U B T) nxW (none, some b) l ↔
-    ((∀ c ∈ l, U c) ∧ (b :: l).IsChain B ∧ Tri T (b :: l)) := by
-  intro l b
-  cases l with
-  | nil => simp [RunAcc, Tri]
-  | cons c l =>
-    rw [RunAcc]
-    show (okW U B T (none, some b) c ∧ RunAcc (okW U B T) nxW (some b, some c) l) ↔ _
-    rw [acc_S2 U B T l b c]
-    simp only [okW, List.mem_cons, forall_eq_or_imp, List.isChain_cons_cons]
-    constructor
-    · rintro ⟨⟨h1, h2, _⟩, h4, h5, h6⟩
-      exact ⟨⟨h1, h4⟩, ⟨h2, h5⟩, h6⟩
-    · rintro ⟨⟨h1, h4⟩, ⟨h2, h5⟩, h6⟩
-      exact ⟨⟨h1, h2, trivial⟩, h4, h5, h6⟩
 
-theorem acc_R : ∀ (l : List A), RunAcc (okW U B T) nxW (none, none) l ↔
-    ((∀ c ∈ l, U c) ∧ l.IsChain B ∧ Tri T l) := by
-  intro l
-  cases l with
-  | nil => simp [RunAcc, Tri]
-  | cons c l =>
-    rw [RunAcc]
-    show (okW U B T (none, none) c ∧ RunAcc (okW U B T) nxW (none, some c) l) ↔ _
-    rw [acc_Q U B T l c]
-    simp only [okW, List.mem_cons, forall_eq_or_imp]
-    constructor
-    · rintro ⟨⟨h1, _, _⟩, h4, h5, h6⟩
-      exact ⟨⟨h1, h4⟩, h5, h6⟩
-    · rintro ⟨⟨h1, h4⟩, h5, h6⟩
-      exact ⟨⟨h1, trivial, trivial⟩, h4, h5, h6⟩
 
-theorem good_iff {n : ℕ} (x : Fin n → A) :
-    ((∀ i, U (x i)) ∧ (∀ i j : Fin n, j.val = i.val + 1 → B (x i) (x j)) ∧
-      (∀ i j l : Fin n, j.val = i.val + 1 → l.val = j.val + 1 → T (x i) (x j) (x l))) ↔
-    RunAcc (okW U B T) nxW (none, none) (List.ofFn x) := by
-  rw [acc_R, List.isChain_ofFn, tri_idx]
-  simp only [List.getElem_ofFn, List.length_ofFn]
-  have h1 : (∀ c ∈ List.ofFn x, U c) ↔ ∀ i, U (x i) := by
-    simp [List.mem_ofFn']
-  rw [h1]
-  refine and_congr Iff.rfl (and_congr ?_ ?_)
-  · constructor
-    · intro h i hi
-      exact h ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl
-    · intro h i j hij
-      obtain ⟨iv, hiv⟩ := i
-      obtain ⟨jv, hjv⟩ := j
-      have e : jv = iv + 1 := hij
-      subst e
-      exact h iv hjv
-  · constructor
-    · intro h i hi
-      exact h ⟨i, by omega⟩ ⟨i + 1, by omega⟩ ⟨i + 2, hi⟩ rfl rfl
-    · intro h i j l hij hjl
-      obtain ⟨iv, hiv⟩ := i
-      obtain ⟨jv, hjv⟩ := j
-      obtain ⟨lv, hlv⟩ := l
-      have e1 : jv = iv + 1 := hij
-      have e2 : lv = jv + 1 := hjl
-      subst e1
-      subst e2
-      exact h iv hlv
 
 end win2
 
@@ -674,7 +376,6 @@ section chain2
 variable {A : Type} (U : A → Prop) (B : A → A → Prop)
 
 def okC (s : Option A) (c : A) : Prop := U c ∧ (match s with | none => True | some b => B b c)
-def nxC (_ : Option A) (c : A) : Option A := some c
 
 instance okCDec [DecidablePred U] [∀ a b, Decidable (B a b)] (s : Option A) (c : A) :
     Decidable (okC U B s c) := by
@@ -690,60 +391,10 @@ instance tsetCDec [DecidablePred U] (s : Option A) : Decidable (TsetC U s) := by
   unfold TsetC
   cases s <;> dsimp only <;> infer_instance
 
-theorem hT_C (s : Option A) (c : A) (_ : TsetC U s) (h : okC U B s c) : TsetC U (nxC s c) := h.1
 
-theorem hs0_C (c : A) (h : okC U B none c) : TsetC U (nxC none c) := h.1
 
-theorem acc_C : ∀ (l : List A) (b : A), RunAcc (okC U B) nxC (some b) l ↔
-    ((∀ c ∈ l, U c) ∧ (b :: l).IsChain B) := by
-  intro l
-  induction l with
-  | nil => intro b; simp [RunAcc]
-  | cons c l ih =>
-    intro b
-    rw [RunAcc]
-    show (okC U B (some b) c ∧ RunAcc (okC U B) nxC (some c) l) ↔ _
-    rw [ih c]
-    simp only [okC, List.mem_cons, forall_eq_or_imp, List.isChain_cons_cons]
-    constructor
-    · rintro ⟨⟨h1, h2⟩, h4, h5⟩
-      exact ⟨⟨h1, h4⟩, h2, h5⟩
-    · rintro ⟨⟨h1, h4⟩, h2, h5⟩
-      exact ⟨⟨h1, h2⟩, h4, h5⟩
 
-theorem acc_C0 : ∀ (l : List A), RunAcc (okC U B) nxC none l ↔
-    ((∀ c ∈ l, U c) ∧ l.IsChain B) := by
-  intro l
-  cases l with
-  | nil => simp [RunAcc]
-  | cons c l =>
-    rw [RunAcc]
-    show (okC U B none c ∧ RunAcc (okC U B) nxC (some c) l) ↔ _
-    rw [acc_C U B l c]
-    simp only [okC, List.mem_cons, forall_eq_or_imp]
-    constructor
-    · rintro ⟨⟨h1, _⟩, h4, h5⟩
-      exact ⟨⟨h1, h4⟩, h5⟩
-    · rintro ⟨⟨h1, h4⟩, h5⟩
-      exact ⟨⟨h1, trivial⟩, h4, h5⟩
 
-theorem good_iff_chain {n : ℕ} (x : Fin n → A) :
-    ((∀ i, U (x i)) ∧ (∀ i j : Fin n, j.val = i.val + 1 → B (x i) (x j))) ↔
-    RunAcc (okC U B) nxC none (List.ofFn x) := by
-  rw [acc_C0, List.isChain_ofFn]
-  have h1 : (∀ c ∈ List.ofFn x, U c) ↔ ∀ i, U (x i) := by
-    simp [List.mem_ofFn']
-  rw [h1]
-  refine and_congr Iff.rfl ?_
-  constructor
-  · intro h i hi
-    exact h ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl
-  · intro h i j hij
-    obtain ⟨iv, hiv⟩ := i
-    obtain ⟨jv, hjv⟩ := j
-    have e : jv = iv + 1 := hij
-    subst e
-    exact h iv hjv
 
 end chain2
 

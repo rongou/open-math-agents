@@ -1,7 +1,4 @@
 import FormalConjectures.ErdosProblems.«940»
-import Mathlib.Analysis.PSeries
-import Mathlib.Data.ZMod.QuotientRing
-import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 
 /-! An elementary finite congruence sieve with a square–cube tail bound. -/
 
@@ -21,7 +18,7 @@ theorem square_cube {n : ℕ} (hn : 0 < n) (hfull : (2 : ℕ).Full n) :
     by_cases hp : p.Prime
     · by_cases hpdvd : p ∣ b
       · have hbp := Nat.factorization_eq_one_of_squarefree hsq hp hpdvd
-        have hpn : p ∣ n := by rw [← heq]; exact dvd_mul_of_dvd_right hpdvd _
+        have hpn : p ∣ n := by grind
         have hp2 : p ^ 2 ∣ n := hfull p (Nat.mem_primeFactors.mpr ⟨hp, hpn, hn.ne'⟩)
         have hp2 := (hp.pow_dvd_iff_le_factorization hn.ne').mp hp2
         rw [← heq, Nat.factorization_mul (pow_ne_zero _ hc0) hb0,
@@ -29,14 +26,9 @@ theorem square_cube {n : ℕ} (hn : 0 < n) (hfull : (2 : ℕ).Full n) :
         omega
       · rw [Nat.factorization_eq_zero_of_not_dvd hpdvd]
         exact Nat.zero_le _
-    · rw [Nat.factorization_eq_zero_of_not_prime _ hp]
-      exact Nat.zero_le _
+    · aesop
   obtain ⟨a, ha⟩ := hbcdvd
-  have ha0 : 0 < a := by
-    by_contra! h
-    have : a = 0 := by omega
-    simp [this] at ha
-    contradiction
+  have ha0 : 0 < a := by grind
   refine ⟨a, b, ha0, hb, ?_⟩
   rw [← heq, ha]
   ring
@@ -49,22 +41,16 @@ theorem nonresidue_excludes_single_divisibility {A B p x y : ℕ} (hp : p.Prime)
   have hnon : ¬ IsSquare (-((A : ZMod p) * B)) := by
     have h' := ZMod.nonsquare_of_jacobiSym_eq_neg_one hχ
     simpa only [Int.cast_neg, Int.cast_mul, Int.cast_natCast] using h'
-  have hA : (A : ZMod p) ≠ 0 := by
-    intro hz
-    exact hnon (by rw [hz, zero_mul, neg_zero]; exact ⟨0, by simp⟩)
+  have hA : (A : ZMod p) ≠ 0 := by aesop
   have hs : (A : ZMod p) * (x : ZMod p) ^ 2 + (B : ZMod p) * (y : ZMod p) ^ 2 = 0 := by
     exact_mod_cast (ZMod.natCast_eq_zero_iff _ _).mpr h
   have hy : (y : ZMod p) = 0 := by
     by_contra hy
     apply hnon
     refine ⟨(A : ZMod p) * (x : ZMod p) / (y : ZMod p), ?_⟩
-    rw [← pow_two]
-    field_simp
-    linear_combination -hs
+    grind
   rw [hy, zero_pow (by decide : 2 ≠ 0), mul_zero, add_zero] at hs
-  have hx : (x : ZMod p) = 0 := by
-    by_contra hx
-    exact (pow_ne_zero _ hx) ((mul_eq_zero.mp hs).resolve_left hA)
+  have hx : (x : ZMod p) = 0 := by grind
   have hdX : p ∣ x := (ZMod.natCast_eq_zero_iff _ _).mp hx
   have hdY : p ∣ y := (ZMod.natCast_eq_zero_iff _ _).mp hy
   exact dvd_add (dvd_mul_of_dvd_right (pow_dvd_pow_of_dvd hdX 2) A)
@@ -74,7 +60,7 @@ end PowerfulSums
 
 namespace PowerfulSums
 
-private theorem jacobi_last_residue {d : ℕ} (hd : 0 < d) :
+theorem jacobi_last_residue {d : ℕ} (hd : 0 < d) :
     J(-(d : ℤ) | 4 * d - 1) = -1 := by
   let q := 4 * d - 1
   have hq : 0 < q := by dsimp [q]; omega
@@ -84,20 +70,17 @@ private theorem jacobi_last_residue {d : ℕ} (hd : 0 < d) :
     simpa [Int.gcd_eq_natAbs, Nat.Coprime] using ho.coprime_two_left
   have hfour : J(4 | q) = 1 := by
     convert jacobiSym.sq_one' htwo using 2
-    norm_num
+    ring
   have hn : J(-1 | q) = -1 := by
     rw [jacobiSym.at_neg_one ho, ZMod.χ₄_nat_three_mod_four hqm]
   have hm : J((-(d : ℤ)) * 4 | q) = J(-1 | q) := by
     apply jacobiSym.mod_left'
-    have heq : (-(d : ℤ)) * 4 = -1 - (q : ℤ) := by
-      dsimp [q]
-      push_cast [Nat.cast_sub (show 1 ≤ 4 * d by omega)]
-      ring
+    have heq : (-(d : ℤ)) * 4 = -1 - (q : ℤ) := by omega
     rw [heq, Int.sub_emod_right]
   rw [jacobiSym.mul_left, hfour, mul_one, hn] at hm
   exact hm
 
-private theorem jacobi_negative_prime {d : ℤ} {m : ℕ}
+theorem jacobi_negative_prime {d : ℤ} {m : ℕ}
     (h : J(d | m) = -1) : ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ J(d | p) = -1 := by
   by_contra! hnone
   have hpos : 0 ≤ J(d | m) := by
@@ -114,7 +97,7 @@ private theorem jacobi_negative_prime {d : ℤ} {m : ℕ}
     · exact False.elim (hnone p hp' (Nat.dvd_of_mem_primeFactorsList hp) hn)
   omega
 
-private theorem residue_count (M N p : ℕ) (hp : p.Prime) (hM : 2 ≤ M) :
+theorem residue_count (M N p : ℕ) (hp : p.Prime) (hM : 2 ≤ M) :
     ((Icc 1 N).filter (fun j => p ∣ M * j - 1)).card ≤ N / p + 1 := by
   let : Fact p.Prime := ⟨hp⟩
   rw [← card_range (N / p + 1)]
@@ -131,14 +114,12 @@ private theorem residue_count (M N p : ℕ) (hp : p.Prime) (hM : 2 ≤ M) :
     have h_i : (M : ZMod p) * i = 1 := by
       have he := (ZMod.natCast_eq_zero_iff _ _).mpr hiD
       push_cast [Nat.cast_sub (show 1 ≤ M * i by nlinarith)] at he
-      exact sub_eq_zero.mp he
+      grind
     have h_j : (M : ZMod p) * j = 1 := by
       have he := (ZMod.natCast_eq_zero_iff _ _).mpr hjD
       push_cast [Nat.cast_sub (show 1 ≤ M * j by nlinarith)] at he
-      exact sub_eq_zero.mp he
-    have hM0 : (M : ZMod p) ≠ 0 := by
-      intro h
-      simp [h] at h_i
+      grind
+    have hM0 : (M : ZMod p) ≠ 0 := by grind
     have hq : i % p = j % p := (ZMod.natCast_eq_natCast_iff' _ _ _).mp
       (mul_left_cancel₀ hM0 (h_i.trans h_j.symm))
     calc
@@ -146,16 +127,16 @@ private theorem residue_count (M N p : ℕ) (hp : p.Prime) (hM : 2 ≤ M) :
       _ = p * (j / p) + j % p := by rw [hij, hq]
       _ = j := Nat.div_add_mod j p
 
-private def negativePrime (d p : ℕ) : Prop := p.Prime ∧ J(-(d : ℤ) | p) = -1
+def negativePrime (d p : ℕ) : Prop := p.Prime ∧ J(-(d : ℤ) | p) = -1
 
 open scoped Classical in
-private noncomputable def primeWeight (d p : ℕ) : ℝ :=
+noncomputable def primeWeight (d p : ℕ) : ℝ :=
   if negativePrime d p then (p : ℝ)⁻¹ else 0
 
-private theorem weight_nonneg (d p : ℕ) : 0 ≤ primeWeight d p := by
+theorem weight_nonneg (d p : ℕ) : 0 ≤ primeWeight d p := by
   classical
   unfold primeWeight
-  split <;> positivity
+  positivity
 
 theorem not_summable_negative_primes {d : ℕ} (hd : 0 < d) :
     ¬ Summable (primeWeight d) := by
@@ -178,20 +159,14 @@ theorem not_summable_negative_primes {d : ℕ} (hd : 0 < d) :
     intro j hj
     obtain ⟨hj₁, hj₂⟩ := mem_Icc.mp hj
     have hMj : 1 ≤ M * j := by nlinarith
-    have hMj' : 0 < M * j - 1 := by
-      have hmj : M ≤ M * j := by simpa using Nat.mul_le_mul_left M hj₁
-      omega
+    have hMj' : 0 < M * j - 1 := by grind
     have hmod : M * j ≡ 4 * d [MOD 4 * d] := by
       change (M * j) % (4 * d) = (4 * d) % (4 * d)
       rw [Nat.mod_self, Nat.mod_eq_zero_of_dvd]
       exact ⟨K.factorial * j, by dsimp [M]; ring⟩
     have hmod' := Nat.ModEq.sub hMj (show 1 ≤ 4 * d by omega) hmod
       (show 1 ≡ 1 [MOD 4 * d] from rfl)
-    have hjodd : Odd (M * j - 1) := by
-      refine Nat.odd_iff.mpr ?_
-      obtain ⟨z, hz⟩ : ∃ z, M * j = 4 * z := by
-        exact ⟨d * K.factorial * j, by dsimp [M]; ring⟩
-      omega
+    have hjodd : Odd (M * j - 1) := by grind
     have hjχ : J(-(d : ℤ) | M * j - 1) = -1 := by
       rw [jacobiSym.mod_right _ hjodd]
       rw [show (-(d : ℤ)).natAbs = d by simp]
@@ -203,9 +178,7 @@ theorem not_summable_negative_primes {d : ℕ} (hd : 0 < d) :
       by_contra! hle
       have hpM : p ∣ M := dvd_mul_of_dvd_right (Nat.dvd_factorial hpp.pos hle) _
       have hpMj : p ∣ M * j := dvd_mul_of_dvd_left hpM _
-      have hpone : p ∣ 1 := by
-        convert Nat.dvd_sub hpMj hpdiv using 1
-        omega
+      have hpone : p ∣ 1 := by aesop
       exact hpp.not_dvd_one hpone
     have hpN : p ≤ M * N := (Nat.le_of_dvd hMj' hpdiv).trans
       (Nat.sub_le _ _ |>.trans (Nat.mul_le_mul_left _ hj₂))
@@ -213,19 +186,8 @@ theorem not_summable_negative_primes {d : ℕ} (hd : 0 < d) :
       mem_filter.mpr ⟨hj, hpdiv⟩⟩
   let Q := P.filter (· ≤ N)
   let R := P.filter (fun p => ¬ p ≤ N)
-  have hQ : ∑ p ∈ Q, primeWeight d p < 1 / 8 := by
-    apply hs Q
-    refine disjoint_left.mpr (fun p hq hps => ?_)
-    have hp := (mem_Icc.mp (mem_filter.mp (mem_filter.mp hq).1).1).1
-    have hsmall := mem_range.mp (hK hps)
-    omega
-  have hR : ∑ p ∈ R, primeWeight d p < 1 / (4 * M) := by
-    apply ht R
-    refine disjoint_left.mpr (fun p hq hps => ?_)
-    have hp := (mem_filter.mp hq).2
-    have hsmall := mem_range.mp (hN₀ hps)
-    dsimp [N] at hp
-    omega
+  have hQ : ∑ p ∈ Q, primeWeight d p < 1 / 8 := by grind [disjoint_left.mpr]
+  have hR : ∑ p ∈ R, primeWeight d p < 1 / (4 * M) := by grind [disjoint_left.mpr]
   have hsum : (N : ℝ) ≤ ∑ p ∈ P, (((Icc 1 N).filter (fun j => p ∣ M * j - 1)).card : ℝ) := by
     exact_mod_cast (by
       calc
@@ -274,10 +236,10 @@ end PowerfulSums
 
 namespace PowerfulSums
 
-private def allowed (p : ℕ) : Finset ℕ :=
+def allowed (p : ℕ) : Finset ℕ :=
   (range (p ^ 2)).filter (fun r => ¬ p ∣ r ∨ r = 0)
 
-private theorem card_allowed {p : ℕ} (hp : p.Prime) : (allowed p).card = p ^ 2 - (p - 1) := by
+theorem card_allowed {p : ℕ} (hp : p.Prime) : (allowed p).card = p ^ 2 - (p - 1) := by
   let f : ℕ ↪ ℕ := ⟨fun k => p * k, by
     intro i j h
     exact mul_left_cancel₀ hp.ne_zero h⟩
@@ -304,15 +266,14 @@ private theorem card_allowed {p : ℕ} (hp : p.Prime) : (allowed p).card = p ^ 2
         obtain ⟨x, rfl⟩ := hd
         by_contra hm
         apply hb
-        have hx : 0 < x := by cases x <;> simp_all
+        have hx : 0 < x := by grind
         have hx' : x < p := by
           have h := mem_range.mp hr
-          rw [sq] at h
-          exact Nat.lt_of_mul_lt_mul_left h
+          nlinarith
         exact mem_map.mpr ⟨x, mem_Ico.mpr ⟨hx, hx'⟩, rfl⟩
       · exact Or.inl hd
   rw [heq, card_sdiff_of_subset hbad, card_range]
-  simp [bad, Nat.card_Ico]
+  simp [bad]
 
 /-- Cardinal bounds for the allowed residues modulo the product of the prime squares. -/
 theorem finite_sieve_card (P : Finset ℕ) (hP : ∀ p ∈ P, Nat.Prime p)
@@ -334,12 +295,7 @@ theorem finite_sieve_card (P : Finset ℕ) (hP : ∀ p ∈ P, Nat.Prime p)
       fun p => ⟨a.val % square p, by
         refine mem_filter.mpr ⟨mem_range.mpr (Nat.mod_lt _ (hS p)), ?_⟩
         by_cases hlocal : p.val ∣ a.val % square p
-        · right
-          have hpD : p.val ∣ square p := ⟨p.val, by simp [square, sq]⟩
-          have hpa : p.val ∣ a.val := by
-            rw [Nat.dvd_iff_mod_eq_zero, ← Nat.mod_mod_of_dvd a.val hpD]
-            exact Nat.mod_eq_zero_of_dvd hlocal
-          exact Nat.mod_eq_zero_of_dvd (hgood a.val a.property p.val p.property hpa)
+        · simp_all [square, sq, Nat.dvd_iff_mod_eq_zero]
         · exact Or.inl hlocal⟩)
   have htag : Function.Injective tag := by
     intro a b hab
@@ -383,10 +339,7 @@ theorem finite_sieve_ratio (P : Finset ℕ) (hP : ∀ p ∈ P, Nat.Prime p)
     exact_mod_cast Nat.div_mul_le_self N M
   have hprod : (K : ℝ) / M ≤ ∏ p ∈ P, (1 - 1 / (2 * (p : ℝ))) := by
     calc
-      (K : ℝ) / M = ∏ p : ↥P, (((p.val ^ 2 - (p.val - 1) : ℕ) : ℝ) / (p.val : ℝ) ^ 2) := by
-        dsimp [K, M]
-        push_cast
-        rw [prod_div_distrib]
+      (K : ℝ) / M = ∏ p : ↥P, (((p.val ^ 2 - (p.val - 1) : ℕ) : ℝ) / (p.val : ℝ) ^ 2) := by aesop
       _ ≤ ∏ p : ↥P, (1 - 1 / (2 * (p.val : ℝ))) := by
         apply Finset.prod_le_prod
         · intro p _
@@ -394,7 +347,6 @@ theorem finite_sieve_ratio (P : Finset ℕ) (hP : ∀ p ∈ P, Nat.Prime p)
         · intro p _
           have hp : p.val.Prime := hP _ p.property
           have hcast : (2 : ℝ) ≤ (p.val : ℝ) := by exact_mod_cast hp.two_le
-          have hcast' : (0 : ℝ) < (p.val : ℝ) := by linarith
           have h₁ : 1 ≤ p.val := hp.pos
           have h₂ : p.val - 1 ≤ p.val ^ 2 :=
             (Nat.sub_le ..).trans (Nat.le_self_pow (by decide) _)
@@ -416,17 +368,17 @@ end PowerfulSums
 
 namespace PowerfulSums
 
-private def products (B N : ℕ) : Finset ℕ :=
+def products (B N : ℕ) : Finset ℕ :=
   (Icc B N).biUnion fun b =>
     (Icc 1 (Nat.sqrt (N / b ^ 3))).image fun a => a ^ 2 * b ^ 3
 
-private noncomputable def cubeWeight (b : ℕ) : ℝ := ((b : ℝ) ^ (3 / 2 : ℝ))⁻¹
+noncomputable def cubeWeight (b : ℕ) : ℝ := ((b : ℝ) ^ (3 / 2 : ℝ))⁻¹
 
-private theorem cubeWeight_nonneg (b : ℕ) : 0 ≤ cubeWeight b := by
+theorem cubeWeight_nonneg (b : ℕ) : 0 ≤ cubeWeight b := by
   unfold cubeWeight
   positivity
 
-private theorem cube_summable : Summable cubeWeight :=
+theorem cube_summable : Summable cubeWeight :=
   Real.summable_nat_rpow_inv.mpr (by norm_num)
 
 theorem mem_products {a b B N : ℕ} (ha : 0 < a) (hb : 0 < b) (hbB : B ≤ b)
@@ -437,7 +389,7 @@ theorem mem_products {a b B N : ℕ} (ha : 0 < a) (hb : 0 < b) (hbB : B ≤ b)
   refine mem_biUnion.mpr ⟨b, mem_Icc.mpr ⟨hbB, hbb⟩, mem_image.mpr ⟨a, ?_, rfl⟩⟩
   refine mem_Icc.mpr ⟨ha, Nat.le_sqrt'.mpr ((Nat.le_div_iff_mul_le (by positivity)).mpr hab)⟩
 
-private theorem root_estimate (b N : ℕ) (hb : 0 < b) :
+theorem root_estimate (b N : ℕ) (hb : 0 < b) :
     (Nat.sqrt (N / b ^ 3) : ℝ) ≤ Real.sqrt N * cubeWeight b := by
   have hb' : (0 : ℝ) < b := by exact_mod_cast hb
   have hnat : (Nat.sqrt (N / b ^ 3)) ^ 2 * b ^ 3 ≤ N :=
@@ -449,10 +401,10 @@ private theorem root_estimate (b N : ℕ) (hb : 0 < b) :
   rw [Real.sqrt_div (by positivity), div_eq_mul_inv] at h
   have heq : Real.sqrt ((b : ℝ) ^ 3) = (b : ℝ) ^ (3 / 2 : ℝ) := by
     rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast_mul hb'.le]
-    norm_num
+    ring
   simpa only [heq, cubeWeight] using h
 
-private theorem card_products (B N : ℕ) (hB : 0 < B) :
+theorem card_products (B N : ℕ) (hB : 0 < B) :
     ((products B N).card : ℝ) ≤ Real.sqrt N * ∑ b ∈ Icc B N, cubeWeight b := by
   calc
     ((products B N).card : ℝ) ≤
@@ -474,11 +426,7 @@ theorem tail_products (ε : ℝ) (hε : 0 < ε) :
   let B := max B₀ 2
   have hB : 2 ≤ B := le_max_right _ _
   refine ⟨B, by omega, fun N => ?_⟩
-  have hdisj : Disjoint (Icc B N) s := disjoint_left.mpr fun x hx hx' => by
-    have hlo := (mem_Icc.mp hx).1
-    have hhi := mem_range.mp (hB₀ hx')
-    have hB' : B₀ ≤ B := le_max_left _ _
-    omega
+  have hdisj : Disjoint (Icc B N) s := disjoint_left.mpr fun x hx hx' => by grind
   have hsum := hs (Icc B N) hdisj
   refine (card_products B N (by omega)).trans ?_
   rw [mul_comm ε]
@@ -491,9 +439,7 @@ theorem all_products_bound :
   refine ⟨1 + T, by positivity, fun N hN => ?_⟩
   have hsum : (∑ b ∈ Icc 1 N, cubeWeight b) ≤ T :=
     cube_summable.sum_le_tsum _ (fun b _ => cubeWeight_nonneg b)
-  have hs : (1 : ℝ) ≤ Real.sqrt N := by
-    apply Real.le_sqrt_of_sq_le
-    exact_mod_cast (show 1 ^ 2 ≤ N by simpa using hN)
+  have hs : (1 : ℝ) ≤ Real.sqrt N := by aesop
   calc
     ((insert 0 (products 1 N)).card : ℝ) ≤ (products 1 N).card + 1 := by
       exact_mod_cast card_insert_le 0 (products 1 N)
@@ -507,7 +453,7 @@ end PowerfulSums
 namespace PowerfulSums
 
 open scoped Classical in
-private theorem fixed_form_bound (a b : ℕ) (ha : 0 < a) (hb : 0 < b)
+theorem fixed_form_bound (a b : ℕ) (ha : 0 < a) (hb : 0 < b)
     (ε : ℝ) (hε : 0 < ε) : ∀ᶠ N : ℕ in atTop,
     (((range N).filter (fun x => ∃ y z : ℕ, a * y ^ 2 + b * z ^ 2 = x)).card : ℝ) ≤ ε * N := by
   classical
@@ -518,17 +464,12 @@ private theorem fixed_form_bound (a b : ℕ) (ha : 0 < a) (hb : 0 < b)
   let P := (range K).filter (negativePrime d)
   have hP (p : ℕ) (hp : p ∈ P) : p.Prime := (mem_filter.mp hp).2.1
   have hbig : -Real.log (ε / 2) ≤ ∑ p ∈ P, 1 / (2 * (p : ℝ)) := by
-    have h : (∑ p ∈ range K, primeWeight d p) = ∑ p ∈ P, (p : ℝ)⁻¹ := by
-      simp only [primeWeight, P, sum_filter]
+    have h : (∑ p ∈ range K, primeWeight d p) = ∑ p ∈ P, (p : ℝ)⁻¹ := by simp [primeWeight, P, sum_filter]
     rw [h] at hK
     have hs : (∑ p ∈ P, (p : ℝ)⁻¹) / 2 = ∑ p ∈ P, 1 / (2 * (p : ℝ)) := by
       rw [sum_div]
-      apply sum_congr rfl
-      intro p _
-      rw [one_div, mul_inv]
       ring
-    rw [← hs]
-    linarith
+    grind
   have hsmall : 2 * ∏ p ∈ P, (1 - 1 / (2 * (p : ℝ))) ≤ ε := by
     have hle : (∏ p ∈ P, (1 - 1 / (2 * (p : ℝ)))) ≤
         Real.exp (-(∑ p ∈ P, 1 / (2 * (p : ℝ)))) := by
@@ -546,7 +487,7 @@ private theorem fixed_form_bound (a b : ℕ) (ha : 0 < a) (hb : 0 < b)
       _ ≤ 2 * Real.exp (-(∑ p ∈ P, 1 / (2 * (p : ℝ)))) := by gcongr
       _ ≤ 2 * Real.exp (Real.log (ε / 2)) := by
         gcongr
-        linarith
+        grind
       _ = ε := by rw [Real.exp_log he]; ring
   let M := ∏ p : ↥P, p.val ^ 2
   have hM : 0 < M := prod_pos (fun p _ => pow_pos (hP _ p.property).pos _)
@@ -560,7 +501,7 @@ private theorem fixed_form_bound (a b : ℕ) (ha : 0 < a) (hb : 0 < b)
   have hh := (finite_sieve_ratio P hP N hn A (filter_subset _ _) hlocal).trans hsmall
   exact (div_le_iff₀ (show (0 : ℝ) < N by exact_mod_cast hM.trans_le hn)).mp hh
 
-private theorem two_entries {S : Multiset ℕ} (hS : S.card ≤ 2)
+theorem two_entries {S : Multiset ℕ} (hS : S.card ≤ 2)
     (hfull : ∀ s ∈ S, (2 : ℕ).Full s) :
     ∃ u v : ℕ, (2 : ℕ).Full u ∧ (2 : ℕ).Full v ∧ u + v = S.sum := by
   have hc : S.card = 0 ∨ S.card = 1 ∨ S.card = 2 := by omega
@@ -572,10 +513,10 @@ private theorem two_entries {S : Multiset ℕ} (hS : S.card ≤ 2)
   · obtain ⟨a, b, rfl⟩ := Multiset.card_eq_two.mp h2
     exact ⟨a, b, hfull a (by simp), hfull b (by simp), by simp⟩
 
-private theorem square_cube_or_zero {x : ℕ} (hfull : (2 : ℕ).Full x) :
+theorem square_cube_or_zero {x : ℕ} (hfull : (2 : ℕ).Full x) :
     ∃ a b : ℕ, 0 < b ∧ a ^ 2 * b ^ 3 = x ∧ (0 < a ∨ b = 1 ∧ x = 0) := by
   rcases Nat.eq_zero_or_pos x with rfl | hx
-  · exact ⟨0, 1, by decide, by simp, by simp⟩
+  · aesop
   · obtain ⟨a, b, ha, hb, he⟩ := square_cube hx hfull
     exact ⟨a, b, hb, he, Or.inl ha⟩
 
@@ -591,11 +532,11 @@ theorem OMA.solution : type_of% @Erdos940.erdos_940.variants.two := by
   intro ε hε
   obtain ⟨C, hC, hCbound⟩ := all_products_bound
   let δ := ε / (4 * C)
-  have hδ : 0 < δ := by dsimp [δ]; positivity
+  have hδ : 0 < δ := by positivity
   obtain ⟨B, hB, htail⟩ := tail_products δ hδ
   let P := Ico 1 B ×ˢ Ico 1 B
   let η := ε / (4 * (P.card + 1))
-  have hη : 0 < η := by dsimp [η]; positivity
+  have hη : 0 < η := by positivity
   let forms (N : ℕ) (p : ℕ × ℕ) :=
     (range N).filter (fun x => ∃ y z : ℕ, p.1 ^ 3 * y ^ 2 + p.2 ^ 3 * z ^ 2 = x)
   have hevent : ∀ᶠ N : ℕ in atTop, ∀ p ∈ P, ((forms N p).card : ℝ) ≤ η * N := by
@@ -641,8 +582,8 @@ theorem OMA.solution : type_of% @Erdos940.erdos_940.variants.two := by
       exact mem_add.mpr ⟨v, h₂, u, hat₁, (add_comm v u).trans hsum'⟩
     · apply mem_union_left
       refine mem_biUnion.mpr ⟨(b₁, b₂), mem_product.mpr ⟨?_, ?_⟩, ?_⟩
-      · exact mem_Ico.mpr ⟨hb₁, by omega⟩
-      · exact mem_Ico.mpr ⟨hb₂, by omega⟩
+      · grind
+      · grind
       · exact mem_filter.mpr ⟨hxN, a₁, a₂, by
           dsimp
           rw [mul_comm _ (a₁ ^ 2), mul_comm _ (a₂ ^ 2), ha₁, ha₂, hsum']⟩
@@ -652,7 +593,7 @@ theorem OMA.solution : type_of% @Erdos940.erdos_940.variants.two := by
       _ ≤ ∑ p ∈ P, η * N := sum_le_sum hsmall
       _ = (P.card : ℝ) * (η * N) := by simp
       _ ≤ (P.card + 1 : ℝ) * (η * N) := by gcongr; linarith
-      _ = (ε / 4) * N := by dsimp [η]; field_simp
+      _ = (ε / 4) * N := by grind
   have hlarge : (Large.card : ℝ) ≤ (ε / 4) * N := by
     calc
       (Large.card : ℝ) ≤ ((products B N).card : ℝ) * (insert 0 (products 1 N)).card := by
@@ -662,13 +603,12 @@ theorem OMA.solution : type_of% @Erdos940.erdos_940.variants.two := by
       _ = (δ * C) * (Real.sqrt N) ^ 2 := by ring
       _ = (ε / 4) * N := by
         rw [Real.sq_sqrt (by positivity)]
-        dsimp [δ]
-        field_simp
+        grind
   have ha : (A.card : ℝ) ≤ (ε / 2) * N := by
     have hb : (A.card : ℝ) ≤ (Small.card : ℝ) + Large.card := by
       exact_mod_cast (card_le_card hcover).trans (card_union_le _ _)
-    linarith
-  have hset : (A : Set ℕ) = T ∩ Set.Iio N := by ext x; simp [A, and_comm]
+    grind
+  have hset : (A : Set ℕ) = T ∩ Set.Iio N := by grind
   have hpd : T.partialDensity Set.univ N = (A.card : ℝ) / N := by
     simp only [Set.partialDensity, Set.inter_univ, Set.univ_inter, Nat.ncard_Iio, ← hset,
       Set.ncard_coe_finset]

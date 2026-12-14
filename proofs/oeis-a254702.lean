@@ -36,49 +36,49 @@ def Cy (y : Fin 5 → ℕ) : Prop :=
 
 theorem cy_to (y : Fin 5 → ℕ) (h : Cy y) (w : ℕ) : (univ.filter (fun t => y t ≤ w)).card ≠ 2 := by
   obtain ⟨S, hS, v, h1, ⟨s, hs, hsv⟩, h3, ⟨t0, ht0, ht0v⟩⟩ := h
-  have hc : S.card = 2 := (Finset.mem_powersetCard.1 hS).2
+  have hc : S.card = 2 := (mem_powersetCard.1 hS).2
   by_cases hw : w < v
   · have hsub : univ.filter (fun t => y t ≤ w) ⊆ S.erase s := by
       intro t ht
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
+      simp only [mem_filter, mem_univ, true_and] at ht
       have htS : t ∈ S := by
         by_contra hn
         have := h3 t hn
         omega
-      refine Finset.mem_erase.2 ⟨?_, htS⟩
+      refine mem_erase.2 ⟨?_, htS⟩
       rintro rfl
       omega
-    have h1' := Finset.card_le_card hsub
-    rw [Finset.card_erase_of_mem hs, hc] at h1'
+    have h1' := card_le_card hsub
+    rw [card_erase_of_mem hs, hc] at h1'
     omega
   · have hsub : insert t0 S ⊆ univ.filter (fun t => y t ≤ w) := by
       intro t ht
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rcases Finset.mem_insert.1 ht with rfl | ht'
+      simp only [mem_filter, mem_univ, true_and]
+      rcases mem_insert.1 ht with rfl | ht'
       · omega
       · have := h1 t ht'
         omega
-    have h1' := Finset.card_le_card hsub
-    rw [Finset.card_insert_of_notMem ht0, hc] at h1'
+    have h1' := card_le_card hsub
+    rw [card_insert_of_notMem ht0, hc] at h1'
     omega
 
 theorem cy_of (y : Fin 5 → ℕ) (h : ∀ w : ℕ, (univ.filter (fun t => y t ≤ w)).card ≠ 2) :
     Cy y := by
   set U := univ.filter (fun s => 2 ≤ (univ.filter (fun t => y t ≤ y s)).card) with hU
   have hUne : U.Nonempty := by
-    obtain ⟨m, _, hm⟩ := Finset.exists_max_image (univ : Finset (Fin 5)) y Finset.univ_nonempty
+    obtain ⟨m, _, hm⟩ := exists_max_image (univ : Finset (Fin 5)) y univ_nonempty
     refine ⟨m, ?_⟩
-    rw [hU, Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, ?_⟩
+    rw [hU, mem_filter]
+    refine ⟨mem_univ _, ?_⟩
     have : univ.filter (fun t => y t ≤ y m) = univ := by
-      apply Finset.filter_true_of_mem
+      apply filter_true_of_mem
       intro t _
-      exact hm t (Finset.mem_univ t)
+      exact hm t (mem_univ t)
     rw [this]
     simp
-  obtain ⟨s, hsU, hmin⟩ := Finset.exists_min_image U y hUne
+  obtain ⟨s, hsU, hmin⟩ := exists_min_image U y hUne
   have hs2 : 2 ≤ (univ.filter (fun t => y t ≤ y s)).card := by
-    rw [hU, Finset.mem_filter] at hsU
+    rw [hU, mem_filter] at hsU
     exact hsU.2
   have hs3 : 3 ≤ (univ.filter (fun t => y t ≤ y s)).card := by
     have := h (y s)
@@ -87,118 +87,118 @@ theorem cy_of (y : Fin 5 → ℕ) (h : ∀ w : ℕ, (univ.filter (fun t => y t �
   set E := univ.filter (fun t => y t = y s) with hE
   have hLc : L.card ≤ 1 := by
     by_cases hLne : L.Nonempty
-    · obtain ⟨l, hl, hlmax⟩ := Finset.exists_max_image L y hLne
+    · obtain ⟨l, hl, hlmax⟩ := exists_max_image L y hLne
       have hyl : y l < y s := by
-        rw [hL, Finset.mem_filter] at hl
+        rw [hL, mem_filter] at hl
         exact hl.2
       have hlU : l ∉ U := by
         intro hlU
         have := hmin l hlU
         omega
       have hcl : (univ.filter (fun t => y t ≤ y l)).card ≤ 1 := by
-        rw [hU, Finset.mem_filter] at hlU
+        rw [hU, mem_filter] at hlU
         have : ¬ 2 ≤ (univ.filter (fun t => y t ≤ y l)).card :=
-          fun h2 => hlU ⟨Finset.mem_univ _, h2⟩
+          fun h2 => hlU ⟨mem_univ _, h2⟩
         omega
       have hsub : L ⊆ univ.filter (fun t => y t ≤ y l) := by
         intro t ht
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [mem_filter, mem_univ, true_and]
         exact hlmax t ht
-      exact le_trans (Finset.card_le_card hsub) hcl
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hLne]
+      exact le_trans (card_le_card hsub) hcl
+    · rw [not_nonempty_iff_eq_empty.1 hLne]
       simp
   have hsplit : (univ.filter (fun t => y t ≤ y s)) ⊆ L ∪ E := by
     intro t ht
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
-    rw [Finset.mem_union, hL, hE, Finset.mem_filter, Finset.mem_filter]
+    simp only [mem_filter, mem_univ, true_and] at ht
+    rw [mem_union, hL, hE, mem_filter, mem_filter]
     rcases Nat.lt_or_ge (y t) (y s) with h' | h'
-    · exact Or.inl ⟨Finset.mem_univ _, h'⟩
-    · exact Or.inr ⟨Finset.mem_univ _, by omega⟩
-  have hcard := le_trans (Finset.card_le_card hsplit) (Finset.card_union_le L E)
+    · exact Or.inl ⟨mem_univ _, h'⟩
+    · exact Or.inr ⟨mem_univ _, by omega⟩
+  have hcard := le_trans (card_le_card hsplit) (card_union_le L E)
   have hsE : s ∈ E := by
-    rw [hE, Finset.mem_filter]
-    exact ⟨Finset.mem_univ _, rfl⟩
+    rw [hE, mem_filter]
+    exact ⟨mem_univ _, rfl⟩
   have hnotL : ∀ t, ¬ y t < y s → t ∉ L := by
     intro t ht htL
-    rw [hL, Finset.mem_filter] at htL
+    rw [hL, mem_filter] at htL
     exact ht htL.2
   rcases Nat.lt_or_ge 0 L.card with hpos | hzero
   · -- one value below `y s`
-    obtain ⟨l, hLl⟩ := Finset.card_eq_one.1 (by omega : L.card = 1)
-    have hlL : l ∈ L := by rw [hLl]; exact Finset.mem_singleton_self l
+    obtain ⟨l, hLl⟩ := card_eq_one.1 (by omega : L.card = 1)
+    have hlL : l ∈ L := by rw [hLl]; exact mem_singleton_self l
     have hyl : y l < y s := by
-      rw [hL, Finset.mem_filter] at hlL
+      rw [hL, mem_filter] at hlL
       exact hlL.2
     have hE1 : 1 ≤ (E.erase s).card := by
-      rw [Finset.card_erase_of_mem hsE]
+      rw [card_erase_of_mem hsE]
       omega
-    obtain ⟨e, he⟩ := Finset.card_pos.1 (by omega : 0 < (E.erase s).card)
-    have hes : e ≠ s := (Finset.mem_erase.1 he).1
+    obtain ⟨e, he⟩ := card_pos.1 (by omega : 0 < (E.erase s).card)
+    have hes : e ≠ s := (mem_erase.1 he).1
     have hye : y e = y s := by
-      have := (Finset.mem_erase.1 he).2
-      rw [hE, Finset.mem_filter] at this
+      have := (mem_erase.1 he).2
+      rw [hE, mem_filter] at this
       exact this.2
     have hls : l ≠ s := by
       rintro rfl
       omega
     refine ⟨{l, s}, ?_, y s, ?_, ⟨s, by simp, rfl⟩, ?_, ⟨e, ?_, hye⟩⟩
-    · rw [Finset.mem_powersetCard]
-      exact ⟨Finset.subset_univ _, Finset.card_pair hls⟩
+    · rw [mem_powersetCard]
+      exact ⟨subset_univ _, card_pair hls⟩
     · intro t ht
-      rcases Finset.mem_insert.1 ht with rfl | ht'
+      rcases mem_insert.1 ht with rfl | ht'
       · omega
-      · rw [Finset.mem_singleton.1 ht']
+      · rw [mem_singleton.1 ht']
     · intro t ht
       by_contra hlt
       rw [not_le] at hlt
       have htL : t ∈ L := by
-        rw [hL, Finset.mem_filter]
-        exact ⟨Finset.mem_univ _, hlt⟩
-      rw [hLl, Finset.mem_singleton] at htL
+        rw [hL, mem_filter]
+        exact ⟨mem_univ _, hlt⟩
+      rw [hLl, mem_singleton] at htL
       apply ht
       rw [htL]
-      exact Finset.mem_insert_self l {s}
+      exact mem_insert_self l {s}
     · intro he'
-      rcases Finset.mem_insert.1 he' with rfl | he''
+      rcases mem_insert.1 he' with rfl | he''
       · omega
-      · exact hes (Finset.mem_singleton.1 he'')
+      · exact hes (mem_singleton.1 he'')
   · -- no value below `y s`
     have hL0 : L.card = 0 := by omega
     have hE3 : 3 ≤ E.card := by omega
     have hE2 : 1 < (E.erase s).card := by
-      rw [Finset.card_erase_of_mem hsE]
+      rw [card_erase_of_mem hsE]
       omega
-    obtain ⟨e1, he1, e2, he2, he12⟩ := Finset.one_lt_card.1 hE2
-    have he1s : e1 ≠ s := (Finset.mem_erase.1 he1).1
-    have he2s : e2 ≠ s := (Finset.mem_erase.1 he2).1
+    obtain ⟨e1, he1, e2, he2, he12⟩ := one_lt_card.1 hE2
+    have he1s : e1 ≠ s := (mem_erase.1 he1).1
+    have he2s : e2 ≠ s := (mem_erase.1 he2).1
     have hye1 : y e1 = y s := by
-      have := (Finset.mem_erase.1 he1).2
-      rw [hE, Finset.mem_filter] at this
+      have := (mem_erase.1 he1).2
+      rw [hE, mem_filter] at this
       exact this.2
     have hye2 : y e2 = y s := by
-      have := (Finset.mem_erase.1 he2).2
-      rw [hE, Finset.mem_filter] at this
+      have := (mem_erase.1 he2).2
+      rw [hE, mem_filter] at this
       exact this.2
-    have hLempty : L = ∅ := Finset.card_eq_zero.1 hL0
+    have hLempty : L = ∅ := card_eq_zero.1 hL0
     refine ⟨{s, e1}, ?_, y s, ?_, ⟨s, by simp, rfl⟩, ?_, ⟨e2, ?_, hye2⟩⟩
-    · rw [Finset.mem_powersetCard]
-      exact ⟨Finset.subset_univ _, Finset.card_pair he1s.symm⟩
+    · rw [mem_powersetCard]
+      exact ⟨subset_univ _, card_pair he1s.symm⟩
     · intro t ht
-      rcases Finset.mem_insert.1 ht with rfl | ht'
+      rcases mem_insert.1 ht with rfl | ht'
       · exact le_rfl
-      · rw [Finset.mem_singleton.1 ht', hye1]
+      · rw [mem_singleton.1 ht', hye1]
     · intro t _
       by_contra hlt
       rw [not_le] at hlt
       have htL : t ∈ L := by
-        rw [hL, Finset.mem_filter]
-        exact ⟨Finset.mem_univ _, hlt⟩
+        rw [hL, mem_filter]
+        exact ⟨mem_univ _, hlt⟩
       rw [hLempty] at htL
-      exact Finset.notMem_empty t htL
+      exact notMem_empty t htL
     · intro he'
-      rcases Finset.mem_insert.1 he' with h' | h'
+      rcases mem_insert.1 he' with h' | h'
       · exact he2s h'
-      · exact he12 (Finset.mem_singleton.1 h').symm
+      · exact he12 (mem_singleton.1 h').symm
 
 theorem window_iff (y : Fin 5 → ℕ) :
     Cy y ↔ ∀ v : ℕ, (univ.filter (fun t => y t ≤ v)).card ≠ 2 :=
@@ -248,7 +248,7 @@ theorem good_iff {n : ℕ} (x : Fin 8 → Fin (n + 1)) :
         univ.filter (fun t : Fin 5 => fget (Tv x v) (i + t) = true) := by
     intro i hi v
     ext t
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     have ht : i + (t : ℕ) < 8 := by have := t.isLt; omega
     unfold OMA.S_oeis_a254702.get fget Tv
     rw [dif_pos ht, dif_pos ht, decide_eq_true_iff]
@@ -277,14 +277,12 @@ theorem good_iff {n : ℕ} (x : Fin 8 → Fin (n + 1)) :
 /-- Arrays with entries in `0..n`, all threshold sets below `n` good, and the positions with
 entries `< n` inside `T`. -/
 noncomputable def M (n : ℕ) (T : Fin 8 → Bool) : ℕ := by
-  classical
   exact ((univ : Finset (Fin 8 → Fin (n + 1))).filter
     (fun x => (∀ p, (x p : ℕ) < n → T p = true) ∧ ∀ v < n, GoodF (Tv x v))).card
 
 theorem M_zero (T : Fin 8 → Bool) : M 0 T = 1 := by
-  classical
   unfold M
-  rw [Finset.filter_true_of_mem]
+  rw [filter_true_of_mem]
   · simp
   · intro x _
     exact ⟨fun p hp => absurd hp (Nat.not_lt_zero _), fun v hv => absurd hv (Nat.not_lt_zero _)⟩
@@ -312,17 +310,16 @@ theorem raise_val {n : ℕ} (S : Fin 8 → Bool) (x : Fin 8 → Fin (n + 1)) (p 
 theorem M_succ (n : ℕ) (T : Fin 8 → Bool) :
     M (n + 1) T = ∑ S : Fin 8 → Bool,
       if GoodF S ∧ (∀ p, S p = true → T p = true) then M n S else 0 := by
-  classical
   unfold M
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun x => Tv x n) (t := univ)
-    (fun x _ => Finset.mem_univ _)]
-  refine Finset.sum_congr rfl fun S _ => ?_
-  rw [Finset.filter_filter]
+  rw [card_eq_sum_card_fiberwise (f := fun x => Tv x n) (t := univ)
+    (fun x _ => mem_univ _)]
+  refine sum_congr rfl fun S _ => ?_
+  rw [filter_filter]
   split_ifs with hS
   · -- the fibre over a good `S ⊆ T`
-    apply Finset.card_bij' (fun x _ => lower x) (fun x _ => raise S x)
+    apply card_bij' (fun x _ => lower x) (fun x _ => raise S x)
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      simp only [mem_filter, mem_univ, true_and] at hx ⊢
       obtain ⟨⟨_, h2⟩, h3⟩ := hx
       refine ⟨fun p hp => ?_, fun v hv => ?_⟩
       · have hp' : min (x p : ℕ) n < n := hp
@@ -331,7 +328,7 @@ theorem M_succ (n : ℕ) (T : Fin 8 → Bool) :
       · rw [Tv_lower x v hv]
         exact h2 v (by omega)
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      simp only [mem_filter, mem_univ, true_and] at hx ⊢
       obtain ⟨h1, h2⟩ := hx
       have hTS : Tv (raise S x) n = S := by
         funext p
@@ -367,7 +364,7 @@ theorem M_succ (n : ℕ) (T : Fin 8 → Bool) :
           rw [hTS]
           exact hS.1
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+      simp only [mem_filter, mem_univ, true_and] at hx
       obtain ⟨_, h3⟩ := hx
       funext p
       apply Fin.ext
@@ -383,7 +380,7 @@ theorem M_succ (n : ℕ) (T : Fin 8 → Bool) :
         have := (x p).isLt
         omega
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+      simp only [mem_filter, mem_univ, true_and] at hx
       obtain ⟨h1, _⟩ := hx
       funext p
       apply Fin.ext
@@ -396,7 +393,7 @@ theorem M_succ (n : ℕ) (T : Fin 8 → Bool) :
         have := (x p).isLt
         omega
   · -- otherwise the fibre is empty
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rw [card_eq_zero, filter_eq_empty_iff]
     intro x _
     rintro ⟨⟨h1, h2⟩, h3⟩
     apply hS
@@ -484,8 +481,8 @@ theorem M_eq_G (n : ℕ) : ∀ u : Fin 256, M n (row u) = G n u := by
     intro u
     rw [M_succ, ← row_bijective.sum_comp]
     simp only [G, goodSet]
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun w _ => ?_
+    rw [sum_filter]
+    refine sum_congr rfl fun w _ => ?_
     rw [ih w]
     by_cases hg : goodc w.val = true
     · rw [if_pos hg]
@@ -499,7 +496,7 @@ theorem M_eq_G (n : ℕ) : ∀ u : Fin 256, M n (row u) = G n u := by
 theorem a_eq_G (n : ℕ) : a n = (G n 255 : ℤ) := by
   have h1 : (univ.filter (fun x : Fin 8 → Fin (n + 1) => good x)) =
       univ.filter (fun x => (∀ p, (x p : ℕ) < n → row 255 p = true) ∧ ∀ v < n, GoodF (Tv x v)) := by
-    apply Finset.filter_congr
+    apply filter_congr
     intro x _
     rw [good_iff]
     have hr : ∀ p, row 255 p = true := by decide
@@ -533,9 +530,9 @@ theorem G_rec (m : ℕ) : ∀ u : Fin 256, goodc u.val = true →
       show m + 1 + 3 = (m + 3) + 1 by omega]
     rw [G_succ (m + 8), G_succ (m + 6), G_succ (m + 4), G_succ (m + 2), G_succ m,
       G_succ (m + 7), G_succ (m + 5), G_succ (m + 3), G_succ (m + 1)]
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun w hw => ?_
-    have hg : goodc w.val = true := (Finset.mem_filter.1 hw).2
+    simp only [mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun w hw => ?_
+    have hg : goodc w.val = true := (mem_filter.1 hw).2
     split_ifs
     · exact ih w hg
     · rfl

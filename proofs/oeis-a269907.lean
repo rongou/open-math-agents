@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a269907
-import Mathlib
+
+open OMA.S_oeis_a269907 PowerSeries
 
 namespace CAOEISA269907Aux
 
@@ -25,13 +26,11 @@ def nxt (code : ℕ) (g : ℤ → ℤ → Bool) : ℤ → ℤ → Bool := fun i 
   code.testBit ((g i j).toNat + 2 * ((g (i + 1) j).toNat + (g (i - 1) j).toNat +
     (g i (j + 1)).toNat + (g i (j - 1)).toNat))
 
-open OMA.S_oeis_a269907 in
 lemma cell_succ (code t : ℕ) : cell code (t + 1) = nxt code (cell code t) := by
   funext i j
   rw [cell]
   rfl
 
-open OMA.S_oeis_a269907 in
 lemma cell_zero (code : ℕ) : cell code 0 = pat false [(0, 0)] := by
   funext i j
   unfold pat
@@ -121,7 +120,6 @@ lemma count_mem (t : ℕ) (L : List (ℤ × ℤ)) (hn : L.Nodup)
       ih hn' (fun q hq => hb q (List.mem_cons_of_mem _ hq))]
     simp [add_comm]
 
-open OMA.S_oeis_a269907 in
 lemma onCount_false (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.length = c) (hn : L.Nodup)
     (hb : ∀ p ∈ L, -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t)
     (h : cell code t = pat false L) : onCount code t = c := by
@@ -134,7 +132,6 @@ lemma onCount_false (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.len
   unfold pat
   by_cases hm : ((i : ℤ) - t, (j : ℤ) - t) ∈ L <;> simp [hm]
 
-open OMA.S_oeis_a269907 in
 lemma onCount_true (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.length = c) (hn : L.Nodup)
     (hb : ∀ p ∈ L, -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t)
     (h : cell code t = pat true L) : onCount code t + c = (2 * t + 1) ^ 2 := by
@@ -159,26 +156,21 @@ lemma onCount_true (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.leng
   ring
 
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
-open OMA.S_oeis_a269907 in
 lemma st0 : cell 1 0 = pat false [(0, 0)] := cell_zero 1
 
-open OMA.S_oeis_a269907 in
 lemma st1 : cell 1 1 = pat true [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] := by
   rw [show (1 : ℕ) = 0 + 1 from rfl, cell_succ, st0]
   exact step_pat 1 false true [(0, 0)] [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-open OMA.S_oeis_a269907 in
 lemma st2 : cell 1 2 = pat false [(0, 0)] := by
   rw [show (2 : ℕ) = 1 + 1 from rfl, cell_succ, st1]
   exact step_pat 1 true false [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] [(0, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-open OMA.S_oeis_a269907 in
 lemma st3 : cell 1 3 = pat true [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] := by
   rw [show (3 : ℕ) = 2 + 1 from rfl, cell_succ, st2]
   exact step_pat 1 false true [(0, 0)] [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
@@ -189,7 +181,6 @@ lemma stepAB : nxt 1 (pat false [(0, 0)]) = pat true [(-1, 0), (0, -1), (0, 0), 
 lemma stepBA : nxt 1 (pat true [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)]) = pat false [(0, 0)] :=
   step_pat 1 true false [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] [(0, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-open OMA.S_oeis_a269907 in
 lemma stP (m : ℕ) : cell 1 (2 + 2 * m) = pat false [(0, 0)] ∧
     cell 1 (2 + 2 * m + 1) = pat true [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] := by
   induction m with
@@ -202,22 +193,17 @@ lemma stP (m : ℕ) : cell 1 (2 + 2 * m) = pat false [(0, 0)] ∧
     rw [cell_succ, h1]
     exact stepAB
 
-open OMA.S_oeis_a269907 in
 lemma oc0 : onCount 1 0 = 1 :=
   onCount_false 1 0 _ 1 rfl (by decide) (by decide) st0
 
-open OMA.S_oeis_a269907 in
 lemma oc1 : onCount 1 1 = 4 := by
   have h := onCount_true 1 1 _ 5 rfl (by decide) (by decide) st1
   omega
 
-open OMA.S_oeis_a269907 in
 
-open OMA.S_oeis_a269907 in
 
 lemma hLE : inBox [(0, 0)] := by unfold inBox; decide
 
-open OMA.S_oeis_a269907 in
 lemma ocE (m : ℕ) : (onCount 1 (2 + 2 * m) : ℤ) = 1 := by
   have h := onCount_false 1 (2 + 2 * m) _ 1 rfl (by decide) (fun p hp => by have h := hLE p hp; omega) (stP m).1
   rw [h]
@@ -225,23 +211,18 @@ lemma ocE (m : ℕ) : (onCount 1 (2 + 2 * m) : ℤ) = 1 := by
 
 lemma hLO : inBox [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] := by unfold inBox; decide
 
-open OMA.S_oeis_a269907 in
 lemma ocO (m : ℕ) : (onCount 1 (2 + 2 * m + 1) : ℤ) = (2 * (2 + 2 * (m : ℤ) + 1) + 1) ^ 2 - 5 := by
   have h := onCount_true 1 (2 + 2 * m + 1) _ 5 rfl (by decide) (fun p hp => by have h := hLO p hp; omega) (stP m).2
   have h' : ((onCount 1 (2 + 2 * m + 1) : ℕ) : ℤ) + 5 = (2 * (2 + 2 * (m : ℤ) + 1) + 1) ^ 2 := by exact_mod_cast h
   linarith
 
-open OMA.S_oeis_a269907 in
 
-open OMA.S_oeis_a269907 in
 lemma a0 : (a 0 : ℚ) = 1 := by
   norm_num [a, oc0]
 
-open OMA.S_oeis_a269907 in
 lemma a1 : (a 1 : ℚ) = 4 := by
   norm_num [a, oc1]
 
-open OMA.S_oeis_a269907 in
 lemma a_big (m : ℕ) : (a (m + 2) : ℚ) = 4 * ((4 : ℚ) ^ (m + 2) - (2 : ℚ) ^ (m + 2) - 1) := by
   have h1 : 2 ≤ 2 ^ (m + 1) := by
     have : 1 ≤ 2 ^ m := Nat.one_le_two_pow
@@ -259,7 +240,6 @@ lemma a_big (m : ℕ) : (a (m + 2) : ℚ) = 4 * ((4 : ℚ) ^ (m + 2) - (2 : ℚ)
   rw [e4]
   ring
 
-open OMA.S_oeis_a269907 in
 lemma a_cl (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = 4 * ((4 : ℚ) ^ n - (2 : ℚ) ^ n - 1) := by
   rcases Nat.lt_or_ge n 2 with h | h
   · interval_cases n
@@ -269,8 +249,8 @@ lemma a_cl (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = 4 * ((4 : ℚ) ^ n - (2 : �
     exact a_big m
 
 end CAOEISA269907Aux
+open CAOEISA269907Aux
 
-open OMA.S_oeis_a269907 CAOEISA269907Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269907.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
@@ -282,17 +262,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269907.main := by
     rw [a_cl (m + 4) (by omega), a_cl (m + 3) (by omega), a_cl (m + 2) (by omega),
       a_cl (m + 1) (by omega)]
     ring
-  · have hD : (((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 4 * PowerSeries.X)) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-7) * PowerSeries.X ^ 1 + PowerSeries.C 14 * PowerSeries.X ^ 2 + PowerSeries.C (-8) * PowerSeries.X ^ 3 := by
+  · have hD : (((1 - X) * (1 - 2 * X) * (1 - 4 * X)) : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C (-7) * X ^ 1 + C 14 * X ^ 2 + C (-8) * X ^ 3 := by
       simp only [map_one, map_ofNat, map_neg]
       ring
-    have hN : ((1 - 3 * PowerSeries.X + 30 * PowerSeries.X ^ 2 - 40 * PowerSeries.X ^ 3) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-3) * PowerSeries.X ^ 1 + PowerSeries.C 30 * PowerSeries.X ^ 2 + PowerSeries.C (-40) * PowerSeries.X ^ 3 := by
+    have hN : ((1 - 3 * X + 30 * X ^ 2 - 40 * X ^ 3) : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C (-3) * X ^ 1 + C 30 * X ^ 2 + C (-40) * X ^ 3 := by
       simp only [map_one, map_ofNat, map_neg]
       ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     have v2 := a_cl 2 (by norm_num)
     have v3 := a_cl 3 (by norm_num)
     norm_num at v2 v3

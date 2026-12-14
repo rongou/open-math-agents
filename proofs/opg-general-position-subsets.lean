@@ -140,7 +140,7 @@ def expect : List V → State → (List V → State → ℝ) → ℝ
       R.chance x s * expect xs (R.next x true s) (fun A t => f (x :: A) t) +
       (1 - R.chance x s) * expect xs (R.next x false s) f
 
-theorem expect_const (xs : List V) (s : State) (c : ℝ) :
+theorem zz0f (xs : List V) (s : State) (c : ℝ) :
     R.expect xs s (fun _ _ => c) = c := by
   induction xs generalizing s with
   | nil => rfl
@@ -186,7 +186,7 @@ theorem expect_nonneg {I : State → Prop} {τ : ℝ} (hR : R.Capped I τ)
     (xs : List V) {s : State} (hs : I s) {f : List V → State → ℝ}
     (h : ∀ A, A.Sublist xs → ∀ t, I t → 0 ≤ f A t) :
     0 ≤ R.expect xs s f := by
-  rw [← R.expect_const xs s 0]
+  rw [← R.zz0f xs s 0]
   exact R.expect_mono hR xs hs h
 
 section Joint
@@ -197,7 +197,7 @@ variable [DecidableEq V]
 def joint (xs : List V) (s : State) (T : Finset V) : ℝ :=
   R.expect xs s (fun A _ => if T ⊆ A.toFinset then 1 else 0)
 
-private theorem subset_toFinset_cons_iff {x : V} {A : List V} {T : Finset V} :
+private theorem zz0l {x : V} {A : List V} {T : Finset V} :
     T ⊆ (x :: A).toFinset ↔ T.erase x ⊆ A.toFinset := by
   rw [List.toFinset_cons]
   constructor
@@ -220,15 +220,15 @@ theorem joint_cons_of_mem {x : V} {xs : List V} (hx : x ∉ xs)
         apply R.expect_congr
         intro A hA _
         exact if_neg (fun h => hx (hA.subset (List.mem_toFinset.mp (h hT))))
-      _ = _ := R.expect_const _ _ _
-  simp only [joint, expect, subset_toFinset_cons_iff, reject, mul_zero, add_zero]
+      _ = _ := R.zz0f _ _ _
+  simp only [joint, expect, zz0l, reject, mul_zero, add_zero]
 
 theorem joint_cons_of_notMem {x : V} (xs : List V) (s : State)
     {T : Finset V} (hT : x ∉ T) :
     R.joint (x :: xs) s T =
       R.chance x s * R.joint xs (R.next x true s) T +
         (1 - R.chance x s) * R.joint xs (R.next x false s) T := by
-  simp only [joint, expect, subset_toFinset_cons_iff, Finset.erase_eq_of_notMem hT]
+  simp only [joint, expect, zz0l, Finset.erase_eq_of_notMem hT]
 
 /-- Under an adaptive cap, any k specified distinct vertices are jointly
 accepted with probability at most τ^k. The requested set need not be contained
@@ -294,7 +294,7 @@ def outcomes : List V → State → List (Outcome V State)
       (outcomes xs (R.next x false s)).map
         (fun o => ⟨(1 - R.chance x s) * o.weight, o.accepted, o.state⟩)
 
-theorem expect_eq_outcomes_sum (xs : List V) (s : State) (f : List V → State → ℝ) :
+theorem zz01 (xs : List V) (s : State) (f : List V → State → ℝ) :
     R.expect xs s f = ((R.outcomes xs s).map (fun o => o.weight * f o.accepted o.state)).sum := by
   induction xs generalizing s f with
   | nil => simp [expect, outcomes]
@@ -304,9 +304,9 @@ theorem expect_eq_outcomes_sum (xs : List V) (s : State) (f : List V → State �
 
 theorem outcomes_normalized (xs : List V) (s : State) :
     ((R.outcomes xs s).map Outcome.weight).sum = 1 := by
-  simpa [R.expect_const] using (R.expect_eq_outcomes_sum xs s (fun _ _ => 1)).symm
+  simpa [R.zz0f] using (R.zz01 xs s (fun _ _ => 1)).symm
 
-theorem outcomes_valid {I : State → Prop} {τ : ℝ} (hR : R.Capped I τ)
+theorem zz0h {I : State → Prop} {τ : ℝ} (hR : R.Capped I τ)
     {xs : List V} {s : State} (hs : I s) {o : Outcome V State} (ho : o ∈ R.outcomes xs s) :
     0 ≤ o.weight ∧ o.accepted.Sublist xs ∧ I o.state := by
   induction xs generalizing s o with
@@ -342,12 +342,12 @@ theorem outcomes_positive_invariant {I : State → Prop} {τ : ℝ} (hR : R.Capp
       simp only [outcomes, List.mem_append, List.mem_map] at ho
       rcases ho with ⟨r, hr, rfl⟩ | ⟨r, hr, rfl⟩
       · have hvalid := hR.next_valid x true s hs
-        have hr0 := (R.outcomes_valid hR hvalid hr).1
+        have hr0 := (R.zz0h hR hvalid hr).1
         have hbranch : 0 < R.chance x s := pos_of_mul_pos_left hpos hr0
         exact ih (o := r) hvalid (hstep x xs s true hP (by simpa using hbranch)) hr
           (pos_of_mul_pos_right hpos hq0)
       · have hvalid := hR.next_valid x false s hs
-        have hr0 := (R.outcomes_valid hR hvalid hr).1
+        have hr0 := (R.zz0h hR hvalid hr).1
         have hbranch : 0 < 1 - R.chance x s := pos_of_mul_pos_left hpos hr0
         exact ih (o := r) hvalid (hstep x xs s false hP (by simpa using hbranch)) hr
           (pos_of_mul_pos_right hpos (sub_nonneg.mpr (hqτ.trans hR.cap_le_one)))
@@ -398,13 +398,13 @@ theorem expect_chance_eq_joint (before after : List V) (x : V) (s : State)
     calc
       _ = R.expect after (R.next x true t) (fun _ _ => if T ⊆ A.toFinset then 1 else 0) :=
         R.expect_congr _ _ (fun B hB _ => by simp only [haccept B hB])
-      _ = _ := R.expect_const _ _ _
+      _ = _ := R.zz0f _ _ _
   have hno : R.expect after (R.next x false t)
       (fun B _ => if insert x T ⊆ (A ++ B).toFinset then 1 else 0) = 0 := by
     calc
       _ = R.expect after (R.next x false t) (fun _ _ => 0) :=
         R.expect_congr _ _ (fun B hB _ => if_neg (hreject B hB))
-      _ = _ := R.expect_const _ _ _
+      _ = _ := R.zz0f _ _ _
   simp only [expect, hyes, hno, mul_zero, add_zero]
   by_cases ht : T ⊆ A.toFinset <;> simp [ht]
 
@@ -476,7 +476,7 @@ noncomputable def process (E : Finset (Finset V)) (τ : ℝ) : Rule V (Hypergrap
 def WeightsIn (τ : ℝ) (s : HypergraphState V) : Prop :=
   ∀ u, 0 ≤ s.weight u ∧ s.weight u ≤ τ
 
-theorem process_capped (E : Finset (Finset V)) {τ : ℝ} (hτ : 0 ≤ τ) (hτ1 : τ < 1) :
+theorem zz0e (E : Finset (Finset V)) {τ : ℝ} (hτ : 0 ≤ τ) (hτ1 : τ < 1) :
     (process E τ).Capped (WeightsIn τ) τ := by
   refine ⟨hτ, hτ1.le, fun x s hs => hs x, ?_⟩
   intro x b s hs u
@@ -491,42 +491,21 @@ theorem process_capped (E : Finset (Finset V)) {τ : ℝ} (hτ : 0 ≤ τ) (hτ1
     · simp [updateWeight, h, hτ]
   · simpa [updateWeight, h] using hs u
 
-theorem updateWeight_of_zero {E : Finset (Finset V)} {τ : ℝ} (hτ : 0 ≤ τ)
+theorem zz0g {E : Finset (Finset V)} {τ : ℝ} (hτ : 0 ≤ τ)
     {s : HypergraphState V} (x : V) (b : Bool) {u : V} (hu : s.weight u = 0) :
     updateWeight E τ s x b u = 0 := by
   by_cases h : Affected E s x u <;> cases b <;>
     simp [updateWeight, h, hu, min_eq_left hτ]
 
-theorem updateWeight_accept_of_affected {E : Finset (Finset V)} {τ : ℝ}
+theorem zz03 {E : Finset (Finset V)} {τ : ℝ}
     {s : HypergraphState V} {x u : V} (h : Affected E s x u) :
     updateWeight E τ s x true u = 0 := by
   simp [updateWeight, h]
 
-theorem updateWeight_reject_of_affected {E : Finset (Finset V)} {τ : ℝ}
+theorem zz0a {E : Finset (Finset V)} {τ : ℝ}
     {s : HypergraphState V} {x u : V} (h : Affected E s x u) :
     updateWeight E τ s x false u = min (s.weight u / (1 - s.weight x)) τ := by
   simp [updateWeight, h]
-
-/-- Affected weights have local expected update at most their prior value. -/
-theorem affected_weight_mean_le {E : Finset (Finset V)} {τ : ℝ}
-    {s : HypergraphState V} {x u : V} (h : Affected E s x u) (hq : s.weight x < 1) :
-    s.weight x * updateWeight E τ s x true u +
-        (1 - s.weight x) * updateWeight E τ s x false u ≤ s.weight u := by
-  rw [updateWeight_accept_of_affected h, updateWeight_reject_of_affected h, mul_zero, zero_add]
-  have hd := sub_pos.mpr hq
-  calc
-    _ ≤ (1 - s.weight x) * (s.weight u / (1 - s.weight x)) :=
-      mul_le_mul_of_nonneg_left (min_le_left _ _) hd.le
-    _ = _ := by rw [mul_comm, div_mul_cancel₀ _ hd.ne']
-
-/-- The local expectation is exactly preserved when rejection is unclipped. -/
-theorem affected_weight_mean_eq_of_unclipped {E : Finset (Finset V)} {τ : ℝ}
-    {s : HypergraphState V} {x u : V} (h : Affected E s x u) (hq : s.weight x < 1)
-    (hclip : s.weight u / (1 - s.weight x) ≤ τ) :
-    s.weight x * updateWeight E τ s x true u +
-        (1 - s.weight x) * updateWeight E τ s x false u = s.weight u := by
-  rw [updateWeight_accept_of_affected h, updateWeight_reject_of_affected h,
-    mul_zero, zero_add, min_eq_left hclip, mul_comm, div_mul_cancel₀ _ (sub_pos.mpr hq).ne']
 
 /-- A weight is either zero or still at least its original positive floor. -/
 theorem updateWeight_zero_or_ge {E : Finset (Finset V)} {τ a : ℝ}
@@ -535,17 +514,17 @@ theorem updateWeight_zero_or_ge {E : Finset (Finset V)} {τ a : ℝ}
     (hu : s.weight u = 0 ∨ a ≤ s.weight u) :
     updateWeight E τ s x b u = 0 ∨ a ≤ updateWeight E τ s x b u := by
   rcases hu with hz | ha
-  · exact Or.inl (updateWeight_of_zero hτ x b hz)
+  · exact Or.inl (zz0g hτ x b hz)
   by_cases h : Affected E s x u
   · cases b
     · right
-      rw [updateWeight_reject_of_affected h]
+      rw [zz0a h]
       have hd : 0 < 1 - s.weight x := sub_pos.mpr ((hs x).2.trans_lt hτ1)
       have hden : 1 - s.weight x ≤ 1 := sub_le_self _ (hs x).1
       have hscale : s.weight u ≤ s.weight u / (1 - s.weight x) :=
         (le_div_iff₀ hd).mpr (by simpa using mul_le_mul_of_nonneg_left hden (hs u).1)
       exact le_min (ha.trans hscale) haτ
-    · exact Or.inl (updateWeight_accept_of_affected h)
+    · exact Or.inl (zz03 h)
   · exact Or.inr (by simpa [updateWeight, h] using ha)
 
 def Independent (E : Finset (Finset V)) (J : Finset V) : Prop :=
@@ -574,7 +553,7 @@ theorem advance_safe {E : Finset (Finset V)} {τ : ℝ} (hτ : 0 ≤ τ)
   cases b
   · refine ⟨hs.disjoint.mono_right (erase_subset _ _), hs.independent, ?_⟩
     intro B hB hb u hu huB
-    exact updateWeight_of_zero hτ x false
+    exact zz0g hτ x false
       (hs.saturated B hB hb u (mem_of_mem_erase hu) huB)
   · have hxJ : x ∉ s.selected := fun hxJ => Finset.disjoint_left.mp hs.disjoint hxJ hx
     have hq := haccept rfl
@@ -628,12 +607,12 @@ theorem advance_safe {E : Finset (Finset V)} {τ : ℝ} (hτ : 0 ≤ τ)
         have hpos : 0 < (s.selected ∩ B).card := by omega
         obtain ⟨y, hy⟩ := card_pos.mp hpos
         obtain ⟨hyJ, hyB⟩ := mem_inter.mp hy
-        exact updateWeight_accept_of_affected ⟨hu, y, hyJ, B, hB, h, hyB, huB⟩
+        exact zz03 ⟨hu, y, hyJ, B, hB, h, hyB, huB⟩
       · rw [inter_notMem h] at hcard
-        exact updateWeight_of_zero hτ x true
+        exact zz0g hτ x true
           (hs.saturated B hB hcard u (mem_of_mem_erase hu) huB)
 
-theorem outcome_selected_eq (E : Finset (Finset V)) (τ : ℝ)
+theorem zz0k (E : Finset (Finset V)) (τ : ℝ)
     {xs : List V} {s : HypergraphState V} {o : Outcome V (HypergraphState V)}
     (ho : o ∈ (process E τ).outcomes xs s) :
     o.state.selected = s.selected ∪ o.accepted.toFinset := by
@@ -675,11 +654,11 @@ theorem positive_outcome_independent (E : Finset (Finset V)) {τ a : ℝ}
     refine ⟨hxerase, hys, advance_safe hτ hsafe hxrem b ?_⟩
     rintro rfl
     exact hm
-  have hf := (process E τ).outcomes_positive_invariant (process_capped E hτ hτ1) hstep
+  have hf := (process E τ).outcomes_positive_invariant (zz0e E hτ hτ1) hstep
     (fun _ => ⟨ha0, haτ⟩) (show P xs (initial xs.toFinset a) from
       ⟨rfl, hxs, initial_safe E _ _⟩) ho hpos
   have he : o.state.selected = o.accepted.toFinset := by
-    simpa [initial] using outcome_selected_eq E τ ho
+    simpa [initial] using zz0k E τ ho
   exact he ▸ hf.2.2.independent
 
 end HypergraphState
@@ -763,26 +742,6 @@ variable {V : Type*} [DecidableEq V]
 
 /-- The degree-j elementary symmetric sum of t on A. -/
 def elementary (A : Finset V) (t : V → ℝ) (j : ℕ) : ℝ := ∑ S ∈ A.powersetCard j, ∏ x ∈ S, t x
-
-/-- The displayed elementary-symmetric inequality in §2.3. The j=0,1 terms
-vanish for k=2. More generally, it holds for every marked degree k. -/
-theorem elementary_choose_le (A : Finset V) (t : V → ℝ) (ht : ∀ x ∈ A, 0 ≤ t x) (k : ℕ) :
-    ∑ j ∈ range (A.card+1), (j.choose k : ℝ) * elementary A t j ≤
-      elementary A t k * ∏ x ∈ A, (1+t x) := by
-  classical
-  have hmap (S : Finset V) (hS : S ∈ A.powerset) : S.card ∈ range (A.card+1) :=
-    mem_range.mpr (Nat.lt_succ_of_le (card_le_card (mem_powerset.mp hS)))
-  calc
-    _ = ∑ j ∈ range (A.card+1), ∑ S ∈ A.powerset.filter (·.card = j),
-        (S.card.choose k : ℝ) * ∏ x ∈ S, t x := by
-      apply sum_congr rfl
-      intro j _
-      rw [elementary, powersetCard_eq_filter, mul_sum]
-      apply sum_congr rfl
-      intro S hS
-      rw [(mem_filter.mp hS).2]
-    _ = _ := sum_fiberwise_of_maps_to hmap _
-    _ ≤ _ := marked_monomial_le A k t ht
 
 end OMA.GeneralPositionProducts
 
@@ -1143,32 +1102,9 @@ theorem sample_count (p : ℝ) {V : Finset α} {T : Finset (Finset α)}
   simp only [mul_ite, mul_zero, ← Finset.sum_filter, ← Finset.sum_mul]
   rw [sample_fixed p (hT U hU)]
 
-theorem sample_nonneg {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) (V S : Finset α) :
+theorem zz07 {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) (V S : Finset α) :
     0 ≤ sampleWeight p V S :=
   mul_nonneg (pow_nonneg hp _) (pow_nonneg (sub_nonneg.mpr hp') _)
-
-theorem exists_ge_of_sample_expectation {p c : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
-    (V : Finset α) (f : Finset α → ℝ)
-    (hc : c ≤ ∑ S ∈ V.powerset, sampleWeight p V S * f S) :
-    ∃ S ⊆ V, c ≤ f S := by
-  by_contra! h
-  have hmass : ∑ S ∈ V.powerset, sampleWeight p V S = 1 := by
-    simpa using sample_fixed (α := α) p (Finset.empty_subset V)
-  have hlt : (∑ S ∈ V.powerset, sampleWeight p V S * f S) <
-      ∑ S ∈ V.powerset, sampleWeight p V S * c := by
-    have hex : ∃ S ∈ V.powerset, 0 < sampleWeight p V S := by
-      by_contra! hn
-      have : ∑ S ∈ V.powerset, sampleWeight p V S ≤ 0 :=
-        Finset.sum_nonpos hn
-      linarith
-    obtain ⟨S, hS, hw⟩ := hex
-    apply Finset.sum_lt_sum
-    · intro T hT
-      exact mul_le_mul_of_nonneg_left
-        (h T (Finset.mem_powerset.mp hT)).le (sample_nonneg hp hp' V T)
-    · exact ⟨S, hS, mul_lt_mul_of_pos_left (h S (Finset.mem_powerset.mp hS)) hw⟩
-  rw [← Finset.sum_mul, hmass, one_mul] at hlt
-  linarith
 
 theorem sample_prod (p : ℝ) {V U : Finset α} (hU : U ⊆ V) (f : α → ℝ) :
     ∑ S ∈ V.powerset.filter (U ⊆ ·), sampleWeight p V S * ∏ x ∈ S, f x =
@@ -1196,7 +1132,7 @@ noncomputable def sampleMass (p : ℝ) (V : Finset α) (ok : Finset α → Prop)
   ∑ S ∈ V.powerset.filter ok, sampleWeight p V S
 
 open scoped Classical in
-theorem sample_mass_mono {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) {V : Finset α}
+theorem zz0i {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) {V : Finset α}
     {f g : Finset α → Prop} (h : ∀ S ∈ V.powerset, f S → g S) :
     sampleMass p V f ≤ sampleMass p V g := by
   unfold sampleMass
@@ -1205,7 +1141,7 @@ theorem sample_mass_mono {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) {V : Finset α
     exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hS).1,
       h S (Finset.mem_filter.mp hS).1 (Finset.mem_filter.mp hS).2⟩
   · intro S _ _
-    exact sample_nonneg hp hp' V S
+    exact zz07 hp hp' V S
 
 open scoped Classical in
 theorem sample_mass_markov {p c : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) {V : Finset α}
@@ -1225,14 +1161,14 @@ theorem sample_mass_markov {p c : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) {V : Finse
       intro S hS
       have hgt := ((hbad S).mp hS).2.2
       rw [mul_comm c]
-      exact mul_le_mul_of_nonneg_left hgt (sample_nonneg hp hp' V S)
+      exact mul_le_mul_of_nonneg_left hgt (zz07 hp hp' V S)
     _ ≤ _ := by
       apply Finset.sum_le_sum_of_subset_of_nonneg
       · intro S hS
         obtain ⟨hSV, hf, _⟩ := (hbad S).mp hS
         exact Finset.mem_filter.mpr ⟨hSV, hf⟩
       · intro S hS _
-        exact mul_nonneg (sample_nonneg hp hp' V S)
+        exact mul_nonneg (zz07 hp hp' V S)
           (hg S (Finset.mem_filter.mp hS).1 (Finset.mem_filter.mp hS).2)
 
 theorem sample_edge_moment (p : ℝ) {V U B : Finset α} (hU : U ⊆ V) (hB : B ⊆ V \ U) :
@@ -1280,7 +1216,7 @@ theorem sample_edge_tail {p t : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
     _ ≤ Real.exp (3 * t / 2) * sampleMass p V
         (fun S => U ⊆ S ∧ Real.exp (3 * t / 2) ≤ (2 : ℝ) ^ (S ∩ B).card) := by
       apply mul_le_mul_of_nonneg_left _ ht'.le
-      apply sample_mass_mono hp hp'
+      apply zz0i hp hp'
       intro S _ hS
       refine ⟨hS.1, ?_⟩
       have hexp : (2 : ℝ) ^ (S ∩ B).card =
@@ -1326,7 +1262,7 @@ theorem sample_degree_tail {p D : ℝ} (hp : 0 < p) (hp' : p ≤ 1) (hD : 0 < D)
     _ ≤ ∑ S ∈ V.powerset, sampleWeight p V S * g S := by
       apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
       intro S _ _
-      exact mul_nonneg (sample_nonneg hp.le hp' V S) (Nat.cast_nonneg _)
+      exact mul_nonneg (zz07 hp.le hp' V S) (Nat.cast_nonneg _)
     _ = ∑ U ∈ T, (p ^ U.card) * 1 := by
       simpa [g] using sample_count p (fun _ => 1) (fun U hU => (hT U hU).1)
     _ = p ^ 3 * T.card := by
@@ -1354,7 +1290,7 @@ theorem sample_mass_union_bound {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
   rw [Finset.sum_comm (s := A)]
   apply Finset.sum_le_sum
   intro S _
-  have hS := sample_nonneg hp hp' V S
+  have hS := zz07 hp hp' V S
   by_cases he : ∃ b ∈ A, f b S
   · obtain ⟨b, hb, hf⟩ := he
     rw [if_pos ⟨b, hb, hf⟩]
@@ -1401,7 +1337,7 @@ theorem sample_retained_vertex {D p t : ℝ} (hp : 0 < p) (hp' : p ≤ 1) (hD : 
   have hsplit₂ := sample_mass_partition p V (fun S => v ∈ S ∧ dGood S) eGood
   have hdBad : sampleMass p V (fun S => v ∈ S ∧ ¬dGood S) ≤ p / 20 := by
     refine le_trans ?_ (sample_degree_tail hp hp' hD v hT hdegree)
-    apply sample_mass_mono hp.le hp'
+    apply zz0i hp.le hp'
     intro S _ h
     exact ⟨h.1, (lt_of_not_ge h.2).le⟩
   have heBad : sampleMass p V (fun S => (v ∈ S ∧ dGood S) ∧ ¬eGood S) ≤
@@ -1409,7 +1345,7 @@ theorem sample_retained_vertex {D p t : ℝ} (hp : 0 < p) (hp' : p ≤ 1) (hD : 
     calc
       _ ≤ sampleMass p V (fun S => ∃ B ∈ A,
           ({v} : Finset α) ⊆ S ∧ 3 * t ≤ (S ∩ B.erase v).card) := by
-        apply sample_mass_mono hp.le hp'
+        apply zz0i hp.le hp'
         intro S _ h
         obtain ⟨B, hB⟩ := not_forall.mp h.2
         obtain ⟨hBA, hlarge⟩ := Classical.not_imp.mp hB
@@ -1434,7 +1370,7 @@ theorem sample_retained_vertex {D p t : ℝ} (hp : 0 < p) (hp' : p ≤ 1) (hD : 
         (mul_le_mul_of_nonneg_right hincidence (Real.exp_pos _).le) hp.le
   have hgood : sampleMass p V (fun S => (v ∈ S ∧ dGood S) ∧ eGood S) ≤
       sampleMass p V (v ∈ retained D p t E triples ·) := by
-    apply sample_mass_mono hp.le hp'
+    apply zz0i hp.le hp'
     intro S _ h
     have hm : v ∈ retained D p t E triples S := by
       simpa only [retained, Finset.mem_filter] using
@@ -1469,7 +1405,7 @@ In a linear family this is a single edge weight or zero. -/
 def pairWeight (E : Finset (Finset V)) (a : Finset V → ℝ) (v x : V) : ℝ :=
   if v = x then 0 else ∑ e ∈ (incident E v).filter (x ∈ ·), a e
 
-theorem Linear.edge_eq_of_pair {E : Finset (Finset V)} (hE : Linear E)
+theorem Linear.zz02 {E : Finset (Finset V)} (hE : Linear E)
     {e f : Finset V} (he : e ∈ E) (hf : f ∈ E)
     {v x : V} (hvx : v ≠ x) (hve : v ∈ e) (hvf : v ∈ f)
     (hxe : x ∈ e) (hxf : x ∈ f) : e = f := by
@@ -1485,7 +1421,7 @@ theorem common_card_le_one {E : Finset (Finset V)} (hE : Linear E)
   obtain ⟨hf, hxf⟩ := mem_filter.mp hf
   obtain ⟨he, hve⟩ := mem_filter.mp he
   obtain ⟨hf, hvf⟩ := mem_filter.mp hf
-  exact hE.edge_eq_of_pair he hf hvx hve hvf hxe hxf
+  exact hE.zz02 he hf hvx hve hvf hxe hxf
 
 theorem common_eq_singleton {E : Finset (Finset V)} (hE : Linear E)
     {v x : V} (hvx : v ≠ x) {e : Finset V}
@@ -1505,12 +1441,6 @@ theorem pairWeight_nonneg {E : Finset (Finset V)} {a : Finset V → ℝ}
   split
   · exact le_rfl
   · exact sum_nonneg (fun e he => ha e (mem_filter.mp (mem_filter.mp he).1).1)
-
-theorem pairWeight_of_mem {E : Finset (Finset V)} {a : Finset V → ℝ}
-    (hE : Linear E) {e : Finset V} (he : e ∈ E) {v x : V}
-    (hvx : v ≠ x) (hv : v ∈ e) (hx : x ∈ e) : pairWeight E a v x = a e := by
-  have h := common_eq_singleton hE hvx (mem_filter.mpr ⟨mem_filter.mpr ⟨he, hv⟩, hx⟩)
-  simp [pairWeight, hvx, h]
 
 private theorem pairWeight_sq_eq {E : Finset (Finset V)} (hE : Linear E)
     (a : Finset V → ℝ) {v x : V} (hvx : v ≠ x) :
@@ -1745,10 +1675,6 @@ theorem card_le_edgeExcess_add_two (e : Finset V) :
   change (e.card : ℝ) ≤ ((e.card - 2 : ℕ) : ℝ) + 2
   exact_mod_cast (show e.card ≤ (e.card - 2) + 2 by omega)
 
-theorem codegree_nonneg (E : Finset (Finset V)) (u v : V) :
-    0 ≤ codegree E u v :=
-  pairWeight_nonneg (fun e _ => edgeExcess_nonneg e) u v
-
 theorem twice_tripleDegree (E : Finset (Finset V)) (v : V) :
     2 * (tripleDegree E v : ℝ) =
       ∑ e ∈ incident E v, ((e.erase v).card : ℝ) * edgeExcess e := by
@@ -1766,7 +1692,7 @@ theorem twice_tripleDegree (E : Finset (Finset V)) (v : V) :
     ring
 
 /-- The squared-edge budget in (2.1). -/
-theorem edgeExcess_sq_sum_le_twice_tripleDegree (E : Finset (Finset V)) (v : V) :
+theorem zz04 (E : Finset (Finset V)) (v : V) :
     ∑ e ∈ incident E v, edgeExcess e ^ 2 ≤ 2 * (tripleDegree E v : ℝ) := by
   rw [twice_tripleDegree]
   refine sum_le_sum (fun e he => ?_)
@@ -1794,33 +1720,6 @@ theorem codegree_sum_le_twice_tripleDegree (E : Finset (Finset V)) (S : Finset V
         exact_mod_cast card_le_card hsub
       simpa [mul_comm] using mul_le_mul_of_nonneg_left hcard (edgeExcess_nonneg e)
 
-/-- The exact mass identity in (2.1) when the ambient set contains all edges. -/
-theorem codegree_sum_eq_twice_tripleDegree {E : Finset (Finset V)} {S : Finset V}
-    (hS : ∀ e ∈ E, e ⊆ S) (v : V) :
-    ∑ x ∈ S, codegree E v x = 2 * (tripleDegree E v : ℝ) := by
-  rw [twice_tripleDegree]
-  calc
-    _ = ∑ e ∈ incident E v, edgeExcess e * ((S.erase v ∩ e).card : ℝ) := by
-      simpa [codegree, sum_const, nsmul_eq_mul] using
-        weighted_pairWeight_sum E edgeExcess S v (fun _ => 1)
-    _ = _ := by
-      refine sum_congr rfl (fun e he => ?_)
-      have hSe : S.erase v ∩ e = e.erase v := by
-        ext x
-        simp only [mem_inter, mem_erase]
-        exact ⟨fun ⟨⟨hn, _⟩, hx⟩ => ⟨hn, hx⟩,
-          fun ⟨hn, hx⟩ => ⟨⟨hn, hS e (mem_filter.mp he).1 hx⟩, hx⟩⟩
-      rw [hSe, mul_comm]
-
-/-- Lemma 6 with the paper's triple degree budget. -/
-theorem codegree_sum_le_sqrt {E : Finset (Finset V)} (hE : Linear E)
-    {B : Finset V} (hB : B ∈ E) {v : V} (hv : v ∉ B)
-    {D : ℝ} (hdeg : (tripleDegree E v : ℝ) ≤ D) :
-    ∑ x ∈ B, codegree E v x ≤ Real.sqrt (2 * B.card * D) :=
-  pairWeight_sum_le_sqrt hE edgeExcess hB hv
-    ((edgeExcess_sq_sum_le_twice_tripleDegree E v).trans
-      (mul_le_mul_of_nonneg_left hdeg (by norm_num)))
-
 /-- Lemma 7 with the paper's triple degree budget, on any domain avoiding all
 edges through the two endpoints. This includes the case of no common edge. -/
 theorem codegree_product_sum_le {E : Finset (Finset V)} (hE : Linear E)
@@ -1831,9 +1730,9 @@ theorem codegree_product_sum_le {E : Finset (Finset V)} (hE : Linear E)
     ∑ x ∈ S, codegree E u x * codegree E v x ≤ 7 * D ^ (4 / 3 : ℝ) :=
   pairWeight_product_sum_le hE (fun e _ => edgeExcess_nonneg e)
     (fun e _ => card_le_edgeExcess_add_two e) S u v havoid hD
-    ((edgeExcess_sq_sum_le_twice_tripleDegree E u).trans
+    ((zz04 E u).trans
       (mul_le_mul_of_nonneg_left hu (by norm_num)))
-    ((edgeExcess_sq_sum_le_twice_tripleDegree E v).trans
+    ((zz04 E v).trans
       (mul_le_mul_of_nonneg_left hv (by norm_num)))
     ((codegree_sum_le_twice_tripleDegree E S v).trans
       (mul_le_mul_of_nonneg_left hv (by norm_num)))
@@ -1846,7 +1745,7 @@ theorem codegree_product_sum_sdiff_le {E : Finset (Finset V)} (hE : Linear E)
     (hu : (tripleDegree E u : ℝ) ≤ D) (hv : (tripleDegree E v : ℝ) ≤ D) :
     ∑ x ∈ S \ B, codegree E u x * codegree E v x ≤ 7 * D ^ (4 / 3 : ℝ) := by
   refine codegree_product_sum_le hE _ _ _ (fun e he hue hve => ?_) hD hu hv
-  rw [hE.edge_eq_of_pair he hB huv hue huB hve hvB]
+  rw [hE.zz02 he hB huv hue huB hve hvB]
   exact disjoint_left.mpr (fun _ hx => (mem_sdiff.mp hx).2)
 
 end OMA.GeneralPositionCodegrees
@@ -1898,7 +1797,7 @@ theorem card_incidentTriples {E : Finset (Finset α)} (hE : Linear E) (v : α) :
         mem_singleton.mpr (hnone x hx))
       simp only [hcard, card_singleton] at hle
       omega
-    exact hBC (hE.edge_eq_of_pair (mem_filter.mp hB).1 (mem_filter.mp hC).1 hxv
+    exact hBC (hE.zz02 (mem_filter.mp hB).1 (mem_filter.mp hC).1 hxv
       (hsubB hxT) (hsubC hxT) (hsubB hv) (hsubC hv))
 
 def trace (E : Finset (Finset α)) (S : Finset α) : Finset (Finset α) :=
@@ -2272,7 +2171,7 @@ theorem sampled_initial_lower {U : Finset V} {E : Finset (Finset V)} (hE : Linea
     _ ≤ _ := by
       apply sum_le_sum
       intro S _
-      have hw := sample_nonneg hp hp1 U S
+      have hw := zz07 hp hp1 U S
       by_cases hv : v ∈ Q S
       · rw [if_pos hv]
         exact mul_le_mul_of_nonneg_left (retained_initial_lower hE hv ha haτ hσ hlam hsize hscalar) hw
@@ -2385,7 +2284,7 @@ theorem link_disjoint_edge {E : Finset (Finset V)} (hE : Linear E)
   apply disjoint_left.mpr
   intro y hy hyB
   obtain ⟨_, hyu, _, e, he, hue, hxe, hye⟩ := mem_link.mp hy
-  have heB := hE.edge_eq_of_pair he hB hyu.symm hue hu hye hyB
+  have heB := hE.zz02 he hB hyu.symm hue hu hye hyB
   exact hx (heB ▸ hxe)
 
 /-- The links from two different vertices of the same anchor edge to an
@@ -2398,8 +2297,8 @@ theorem links_disjoint {E : Finset (Finset V)} (hE : Linear E)
   intro y hy hz
   obtain ⟨_, _, hyx, e, he, hue, hxe, hye⟩ := mem_link.mp hy
   obtain ⟨_, _, _, f, hf, hvf, hxf, hyf⟩ := mem_link.mp hz
-  have hef := hE.edge_eq_of_pair he hf hyx.symm hxe hxf hye hyf
-  have heB := hE.edge_eq_of_pair he hB huv hue hu (hef.symm ▸ hvf) hv
+  have hef := hE.zz02 he hf hyx.symm hxe hxf hye hyf
+  have heB := hE.zz02 he hB huv hue hu (hef.symm ▸ hvf) hv
   exact hx (heB ▸ hxe)
 
 /-- The two choices of endpoints for the additional forbidden triples. -/
@@ -2508,7 +2407,7 @@ theorem sixVertexTuples_nodup {E : Finset (Finset V)} (hE : Linear E)
     neq_of_mem _ _ hu₂ hy₂B, hy₁x.symm, hy₂x.symm, hy₁₂]
 
 /-- The supporting anchor edge is uniquely determined by the ordered tuple. -/
-theorem card_sixVertexTuples_eq_witnesses {E : Finset (Finset V)} (hE : Linear E)
+theorem zz08 {E : Finset (Finset V)} (hE : Linear E)
     (S : Finset V) (v : V) (pattern : SixVertexPattern) :
     (sixVertexTuples E S v pattern).card = (sixVertexWitnesses E S v pattern).card := by
   apply card_image_iff.mpr
@@ -2519,7 +2418,7 @@ theorem card_sixVertexTuples_eq_witnesses {E : Finset (Finset V)} (hE : Linear E
   rcases hab with ⟨rfl, rfl, rfl, rfl, rfl⟩
   obtain ⟨hA, hvA, huA, _, hn, _, _⟩ := mem_anchorChoices.mp (mem_sigma.mp ha).1
   obtain ⟨hB, hvB, huB, _, _, _, _⟩ := mem_anchorChoices.mp (mem_sigma.mp hb).1
-  have hAB : A = B := hE.edge_eq_of_pair hA hB hn huA huB hvA hvB
+  have hAB : A = B := hE.zz02 hA hB hn huA huB hvA hvB
   subst B
   rfl
 
@@ -2538,7 +2437,7 @@ theorem sixVertexTuples_card_le {E : Finset (Finset V)} (hE : Linear E)
     rw [completionChoices, card_sigma, Nat.cast_sum]
     simp_rw [card_product, Nat.cast_mul, ← codegree_eq_card_link hE]
     exact codegree_product_sum_sdiff_le hE S hB hpq hp hq hD (hdeg _) (hdeg _)
-  rw [card_sixVertexTuples_eq_witnesses hE, sixVertexWitnesses, card_sigma, Nat.cast_sum]
+  rw [zz08 hE, sixVertexWitnesses, card_sigma, Nat.cast_sum]
   calc
     _ ≤ ∑ a ∈ anchorChoices E v, 7 * D ^ (4 / 3 : ℝ) := sum_le_sum fiber
     _ = (2 * (tripleDegree E v : ℝ)) * (7 * D ^ (4 / 3 : ℝ)) := by
@@ -2618,7 +2517,7 @@ def decode (p : SixVertexPattern) (w : LossWitness V) : Incidence V :=
 
 /-- The process's affected predicate agrees with existence of a selected link
 witness whenever the current vertex is unprocessed and the state is disjoint. -/
-theorem affected_iff_hasWitness {E : Finset (Finset V)} {s : HypergraphState V} {x u : V}
+theorem zz06 {E : Finset (Finset V)} {s : HypergraphState V} {x u : V}
     (hd : Disjoint s.selected s.remaining) (hx : x ∈ s.remaining) :
     HypergraphState.Affected E s x u ↔
       u ∈ s.remaining.erase x ∧ HasWitness E s.selected x u := by
@@ -2632,15 +2531,6 @@ theorem affected_iff_hasWitness {E : Finset (Finset V)} {s : HypergraphState V} 
     obtain ⟨hyA, hyLink⟩ := mem_inter.mp hy
     obtain ⟨_, _, _, B, hB, huB, hxB, hyB⟩ := mem_link.mp hyLink
     exact ⟨hu, y, hyA, B, hB, hxB, hyB, huB⟩
-
-/-- Given the unique common edge in (2.6), excluding it is equivalent to
-requiring that x is outside the anchor edge. -/
-theorem notMem_iff_ne_common {E : Finset (Finset V)} (hE : Linear E)
-    {B C : Finset V} (hB : B ∈ E) (hC : C ∈ E) {v x : V} (hvx : v ≠ x)
-    (hvB : v ∈ B) (hvC : v ∈ C) (hxC : x ∈ C) :
-    x ∉ B ↔ B ≠ C := by
-  exact ⟨fun h heq => h (heq.symm ▸ hxC),
-    fun h hxB => h (hE.edge_eq_of_pair hB hC hvx hvB hvC hxB hxC)⟩
 
 theorem seen_of_vertices {E : Finset (Finset V)} {Q A B : Finset V}
     {v u₁ u₂ x y₁ y₂ : V} {p : SixVertexPattern}
@@ -2703,14 +2593,6 @@ theorem incidences_card_le_seen {E : Finset (Finset V)} {Q A L : Finset V} {v x 
     (hvQ : v ∈ Q) (hxQ : x ∈ Q) (hAQ : A ⊆ Q) (hLQ : L ⊆ Q) (p : SixVertexPattern) :
     (incidences E Q A L v x p).card ≤ (seen E Q A v x p).card :=
   card_le_card_of_surjOn (decode p) (decode_surjOn_seen hvQ hxQ hAQ hLQ p)
-
-theorem eligible_card_le {E : Finset (Finset V)} (hE : Linear E)
-    (Q : Finset V) (v : V) (p : SixVertexPattern) {D : ℝ}
-    (hD : 1 ≤ D) (hdeg : ∀ u : V, (tripleDegree E u : ℝ) ≤ D) :
-    ((eligible E Q v p).card : ℝ) ≤ 14 * D ^ (7 / 3 : ℝ) := by
-  refine le_trans ?_ (sixVertexTuples_card_le hE Q v p hD hdeg)
-  rw [card_sixVertexTuples_eq_witnesses hE]
-  exact_mod_cast card_le_card (filter_subset _ _)
 
 /-- The same original configuration is eligible exactly when all six vertices
 survive. The ambient domain S may be larger than the realized retained set Q. -/
@@ -2789,7 +2671,7 @@ theorem expectedLossesFrom_eq_expect (loss : V → List V → State → ℝ)
     R.expectedLossesFrom loss before xs s =
       R.expect before s (fun _ t => R.expectedLosses loss xs t) := by
   induction xs generalizing before with
-  | nil => simp [expectedLossesFrom, expectedLosses, expect_const]
+  | nil => simp [expectedLossesFrom, expectedLosses, zz0f]
   | cons x xs ih =>
       rw [expectedLossesFrom, ih, expect_append, ← expect_add]
       apply R.expect_congr
@@ -2797,7 +2679,7 @@ theorem expectedLossesFrom_eq_expect (loss : V → List V → State → ℝ)
       simp only [expect, expectedLosses]
       ring
 
-theorem expectedLosses_eq_prefix_sum (loss : V → List V → State → ℝ)
+theorem zz0d (loss : V → List V → State → ℝ)
     (xs : List V) (s : State) :
     R.expectedLosses loss xs s = R.expectedLossesFrom loss [] xs s :=
   (R.expectedLossesFrom_eq_expect loss [] xs s).symm
@@ -2861,9 +2743,9 @@ theorem expect_mono_on_outcomes {I : State → Prop} {τ : ℝ} (hR : R.Capped I
     (before : List V) {s : State} (hs : I s) {f g : List V → State → ℝ}
     (h : ∀ o ∈ R.outcomes before s, 0 < o.weight → f o.accepted o.state ≤ g o.accepted o.state) :
     R.expect before s f ≤ R.expect before s g := by
-  rw [R.expect_eq_outcomes_sum, R.expect_eq_outcomes_sum]
+  rw [R.zz01, R.zz01]
   refine List.sum_le_sum (fun o ho => ?_)
-  have hw := (R.outcomes_valid hR hs ho).1
+  have hw := (R.zz0h hR hs ho).1
   by_cases hp : 0 < o.weight
   · exact mul_le_mul_of_nonneg_left (h o ho hp) hw
   · simp [le_antisymm (le_of_not_gt hp) hw]
@@ -2881,7 +2763,7 @@ theorem expect_finset_sum {α : Type*} (B : Finset α) (xs : List V) (s : State)
     R.expect xs s (fun A t => ∑ b ∈ B, f b A t) = ∑ b ∈ B, R.expect xs s (f b) := by
   classical
   induction B using Finset.induction_on with
-  | empty => simp [Rule.expect_const]
+  | empty => simp [Rule.zz0f]
   | insert b B hb ih => simp only [sum_insert hb, Rule.expect_add, ih]
 
 /-- A prefix-by-prefix comparison on a fixed schedule. -/
@@ -2945,7 +2827,7 @@ theorem expected_localLoss_le {E : Finset (Finset V)} (hE : Linear E)
   let S := F.filter (fun w => firstWitness w ∈ before ∧ secondWitness w ∈ before)
   let term (w : LossWitness V) (A : List V) (t : HypergraphState V) : ℝ :=
     if firstWitness w ∈ A ∧ secondWitness w ∈ A then R.chance x t else 0
-  have hR := HypergraphState.process_capped E hτ hτ1
+  have hR := HypergraphState.zz0e E hτ hτ1
   have hs : HypergraphState.WeightsIn τ s := fun _ => ⟨ha0, haτ⟩
   have hxQ : x ∈ Q := hQ (List.mem_toFinset.mpr (List.mem_append.mpr (Or.inr (by simp))))
   have htailQ : after.toFinset ⊆ Q := by
@@ -2957,9 +2839,9 @@ theorem expected_localLoss_le {E : Finset (Finset V)} (hE : Linear E)
     _ ≤ R.expect before s (fun A t => c * ∑ w ∈ S, term w A t) := by
       apply expect_mono_on_outcomes R hR before hs
       intro o ho _
-      have hvalid := R.outcomes_valid hR hs ho
+      have hvalid := R.zz0h hR hs ho
       have hselected : o.state.selected = o.accepted.toFinset := by
-        simpa [s, HypergraphState.initial] using HypergraphState.outcome_selected_eq E τ ho
+        simpa [s, HypergraphState.initial] using HypergraphState.zz0k E τ ho
       have hAQ : o.state.selected ⊆ Q := by
         rw [hselected]
         intro u hu
@@ -3041,7 +2923,7 @@ theorem expected_localLosses_le {E : Finset (Finset V)} (hE : Linear E)
     (HypergraphState.process E τ).expectedLosses (localLoss E Q v p c) xs
         (HypergraphState.initial Q a) ≤
       c * τ ^ 3 * ((eligible E Q v p).card : ℝ) := by
-  rw [Rule.expectedLosses_eq_prefix_sum]
+  rw [Rule.zz0d]
   refine (expected_localLossesFrom_le hE hv hτ hτ1 ha0 haτ hc p [] xs hxs (by simpa only [List.nil_append, hQ] using (Subset.rfl : Q ⊆ Q))).trans ?_
   apply mul_le_mul_of_nonneg_left _ (mul_nonneg hc (pow_nonneg hτ _))
   exact_mod_cast card_le_card (filter_subset _ _)
@@ -3069,8 +2951,8 @@ theorem expected_both_losses_le {E : Finset (Finset V)} (hE : Linear E)
   have hs : HypergraphState.WeightsIn τ s := fun _ => ⟨ha0, haτ⟩
   calc
     _ ≤ R.expectedLosses (fun x after t => g x after t + h x after t) order s := by
-      simp only [Rule.expectedLosses_eq_prefix_sum]
-      exact expectedLossesFrom_mono R (HypergraphState.process_capped E hτ hτ1) order [] order
+      simp only [Rule.zz0d]
+      exact expectedLossesFrom_mono R (HypergraphState.zz0e E hτ hτ1) order [] order
         hs rfl hlocal
     _ = R.expectedLosses g order s + R.expectedLosses h order s :=
       expectedLosses_add R order s g h
@@ -3130,7 +3012,7 @@ theorem link_mem_retained_iff {E : Finset (Finset V)} {Q : Finset V} {u x y : V}
     exact ⟨hux, hyu, hyx, B ∩ Q, mem_filter.mpr ⟨mem_image_of_mem _ hB, hsize⟩,
       mem_inter.mpr ⟨huB, hu⟩, mem_inter.mpr ⟨hxB, hx⟩, mem_inter.mpr ⟨hyB, hy⟩⟩
 
-theorem hasWitness_retained_iff {E : Finset (Finset V)} {Q A : Finset V} {x u : V}
+theorem zz05 {E : Finset (Finset V)} {Q A : Finset V} {x u : V}
     (hA : A ⊆ Q) (hx : x ∈ Q) (hu : u ∈ Q) :
     HasWitness (retainedEdges E Q) A x u ↔ HasWitness E A x u := by
   constructor
@@ -3145,8 +3027,8 @@ theorem affected_retained_iff {E : Finset (Finset V)} {Q : Finset V}
     {s : HypergraphState V} {x u : V} (hS : s.selected ⊆ Q) (hR : s.remaining ⊆ Q)
     (hd : Disjoint s.selected s.remaining) (hx : x ∈ s.remaining) :
     HypergraphState.Affected (retainedEdges E Q) s x u ↔ HypergraphState.Affected E s x u := by
-  rw [affected_iff_hasWitness hd hx, affected_iff_hasWitness hd hx]
-  exact and_congr_right (fun hu => hasWitness_retained_iff hS (hR hx) (hR (mem_of_mem_erase hu)))
+  rw [zz06 hd hx, zz06 hd hx]
+  exact and_congr_right (fun hu => zz05 hS (hR hx) (hR (mem_of_mem_erase hu)))
 
 private theorem target_retained_eq {E : Finset (Finset V)} {Q A L B : Finset V} {v x : V}
     (hA : A ⊆ Q) (hL : L ⊆ Q) (hx : x ∈ Q) :
@@ -3155,16 +3037,16 @@ private theorem target_retained_eq {E : Finset (Finset V)} {Q A L B : Finset V} 
   simp only [targets, mem_filter, mem_inter]
   constructor
   · rintro ⟨⟨huB, huQ⟩, huL, huv, hw⟩
-    exact ⟨huB, huL, huv, (hasWitness_retained_iff hA hx huQ).mp hw⟩
+    exact ⟨huB, huL, huv, (zz05 hA hx huQ).mp hw⟩
   · rintro ⟨huB, huL, huv, hw⟩
-    exact ⟨⟨huB, hL huL⟩, huL, huv, (hasWitness_retained_iff hA hx (hL huL)).mpr hw⟩
+    exact ⟨⟨huB, hL huL⟩, huL, huv, (zz05 hA hx (hL huL)).mpr hw⟩
 
 private theorem gate_retained_iff {E : Finset (Finset V)} {Q A : Finset V} {v x : V}
     (hA : A ⊆ Q) (hx : x ∈ Q) (hv : v ∈ Q) (p : SixVertexPattern) :
     centerGate (retainedEdges E Q) A v x p ↔ centerGate E A v x p := by
   cases p
   · rfl
-  · exact hasWitness_retained_iff hA hx hv
+  · exact zz05 hA hx hv
 
 def traceIncidence (Q : Finset V) (i : Incidence V) : Incidence V := ⟨i.1 ∩ Q, i.2⟩
 
@@ -3198,7 +3080,7 @@ theorem image_incidences_retained {E : Finset (Finset V)} {Q A L : Finset V}
 /-- An original edge with a retained trace of size at least three is determined
 by that trace. Consequently the G and H incidence counts are exactly the
 counts on the retained edge family used by the local inequalities. -/
-theorem card_incidences_retained {E : Finset (Finset V)} (hE : Linear E)
+theorem zz0m {E : Finset (Finset V)} (hE : Linear E)
     {Q A L : Finset V} {v x : V} (hA : A ⊆ Q) (hL : L ⊆ Q) (hx : x ∈ Q) (hv : v ∈ Q)
     (p : SixVertexPattern) :
     (incidences (retainedEdges E Q) Q A L v x p).card =
@@ -3273,7 +3155,7 @@ theorem losses_project (E : Finset (Finset V)) (v : V) (a τ σ lam : ℝ)
 theorem lifted_capped (E : Finset (Finset V)) (v : V) {a τ σ lam : ℝ}
     (hτ : 0 ≤ τ) (hτ1 : τ < 1) :
     (lifted E v a τ σ lam).Capped (fun t => WeightsIn τ t.base) τ := by
-  have h := process_capped E hτ hτ1
+  have h := zz0e E hτ hτ1
   exact ⟨h.cap_nonneg, h.cap_le_one, fun x t ht => h.chance_bounds x t.base ht,
     fun x b t ht => h.next_valid x b t.base ht⟩
 
@@ -3283,11 +3165,6 @@ noncomputable def value (E : Finset (Finset V)) (v : V) (a τ σ lam : ℝ)
     (xs : List V) (t : History V) : ℝ :=
   if v ∈ xs then potential t.live E t.base v a τ σ lam
   else if t.live = true ∧ v ∈ t.base.selected then 1 else 0
-
-theorem dead_absorbing (E : Finset (Finset V)) (v : V) (a τ σ lam : ℝ)
-    (x : V) (b : Bool) (s : HypergraphState V) :
-    nextFlag E v a τ σ lam x b ⟨s,false⟩ = false := by
-  by_cases hv : v ∈ s.remaining <;> simp [nextFlag, hv, potential]
 
 theorem terminal_value_le (E : Finset (Finset V)) (v : V) (a τ σ lam : ℝ) (t : History V) :
     value E v a τ σ lam [] t ≤ if v ∈ t.base.selected then (1:ℝ) else 0 := by
@@ -3299,11 +3176,11 @@ theorem terminal_selection_eq_joint (E : Finset (Finset V)) (v : V) (τ a : ℝ)
     (Q : Finset V) (xs : List V) :
     (process E τ).expect xs (initial Q a) (fun _ t => if v ∈ t.selected then (1:ℝ) else 0) =
       (process E τ).joint xs (initial Q a) {v} := by
-  rw [Rule.joint, Rule.expect_eq_outcomes_sum, Rule.expect_eq_outcomes_sum]
+  rw [Rule.joint, Rule.zz01, Rule.zz01]
   apply congrArg List.sum
   apply List.map_congr_left
   intro o ho
-  have he := outcome_selected_eq E τ (s := initial Q a) ho
+  have he := zz0k E τ (s := initial Q a) ho
   simp only [initial, empty_union] at he
   simp [he]
 
@@ -3543,8 +3420,8 @@ private theorem paperLoss_trace_eq {E : Finset (Finset V)} (hE : Linear E) {v : 
     rw [hs.remaining,List.toFinset_cons]
     exact mem_insert_of_mem hu
   unfold paperLoss localLoss
-  rw [card_incidences_retained hE hs.selected ht (hs.within hx) hv .twoNeighbors,
-    card_incidences_retained hE hs.selected ht (hs.within hx) hv .centerAndNeighbor]
+  rw [zz0m hE hs.selected ht (hs.within hx) hv .twoNeighbors,
+    zz0m hE hs.selected ht (hs.within hx) hv .centerAndNeighbor]
 
 private theorem losses_trace_eq {E : Finset (Finset V)} (hE : Linear E) {v : V} {Q : Finset V}
     (hv : v ∈ Q) (τ σ : ℝ) (xs : List V) {s : HypergraphState V} (hs : InOrder Q xs s) :
@@ -3581,7 +3458,7 @@ theorem fixed_order_bound {E : Finset (Finset V)} (hE : Linear E) {Q : Finset V}
     change potential true F _ _ _ _ _ _ ≤ _
     rw [hC]
     have hprob : 0 ≤ (process F τ).joint xs (initial Q a) {v} :=
-      (process F τ).expect_nonneg (process_capped F hτ hτ1) xs (fun _ => ⟨ha.le,haτ.le⟩)
+      (process F τ).expect_nonneg (zz0e F hτ hτ1) xs (fun _ => ⟨ha.le,haτ.le⟩)
         (fun _ _ _ _ => by split <;> norm_num)
     positivity
 
@@ -3613,107 +3490,6 @@ theorem eligible_card_eq_sum_original (E : Finset (Finset V)) {Q S : Finset V}
   rw [eligible_eq_filter_original E hQS v p, ← sum_filter]
   simp
 
-theorem eligible_eq_empty_of_notMem {E : Finset (Finset V)} {Q : Finset V} {v : V}
-    (hv : v ∉ Q) (p : SixVertexPattern) : eligible E Q v p = ∅ := by
-  apply eq_empty_of_forall_notMem
-  intro w hw
-  exact hv ((mem_filter.mp hw).2 (by simp [vertices]))
-
-/-- The remaining set in a prefix outcome is the initial set minus the
-processed prefix, regardless of which branches were taken. -/
-theorem outcome_remaining_eq (E : Finset (Finset V)) (τ : ℝ)
-    {xs : List V} {s : HypergraphState V} {o : Outcome V (HypergraphState V)}
-    (ho : o ∈ (HypergraphState.process E τ).outcomes xs s) :
-    o.state.remaining = s.remaining \ xs.toFinset := by
-  induction xs generalizing s o with
-  | nil =>
-      simp only [Rule.outcomes, List.mem_singleton] at ho
-      subst o
-      simp
-  | cons x xs ih =>
-      simp only [Rule.outcomes, List.mem_append, List.mem_map] at ho
-      rcases ho with ⟨r, hr, rfl⟩ | ⟨r, hr, rfl⟩
-      · have hh := ih hr
-        change r.state.remaining = s.remaining.erase x \ xs.toFinset at hh
-        rw [hh, List.toFinset_cons]
-        ext u
-        simp only [mem_sdiff, mem_erase, mem_insert]
-        tauto
-      · have hh := ih hr
-        change r.state.remaining = s.remaining.erase x \ xs.toFinset at hh
-        rw [hh, List.toFinset_cons]
-        ext u
-        simp only [mem_sdiff, mem_erase, mem_insert]
-        tauto
-
-/-- Immediately before processing x, the unprocessed set is x and the tail. -/
-theorem prefix_remaining (E : Finset (Finset V)) (τ a : ℝ) {Q : Finset V}
-    {before after : List V} {x : V} {o : Outcome V (HypergraphState V)}
-    (horder : (before ++ x :: after).Nodup) (hQ : (before ++ x :: after).toFinset = Q)
-    (ho : o ∈ (HypergraphState.process E τ).outcomes before (HypergraphState.initial Q a)) :
-    o.state.remaining = (x :: after).toFinset := by
-  rw [outcome_remaining_eq E τ ho]
-  change Q \ before.toFinset = (x :: after).toFinset
-  rw [← hQ, List.toFinset_append]
-  ext u
-  simp only [mem_sdiff, mem_union]
-  constructor
-  · rintro ⟨hb | ht, hn⟩
-    · exact (hn hb).elim
-    · exact ht
-  · intro ht
-    refine ⟨Or.inr ht, fun hb => ?_⟩
-    exact (List.disjoint_iff_ne.mp horder.disjoint) u (List.mem_toFinset.mp hb)
-      u (List.mem_toFinset.mp ht) rfl
-
-/-- Transfer the fixed-retention estimate to a process that stores auxiliary
-state, for example the absorbing flag of the stopped potential. -/
-theorem expected_both_losses_le_projected {State : Type*} (R : Rule V State)
-    {E : Finset (Finset V)} (hE : Linear E) {Q : Finset V} {v : V} (hv : v ∈ Q)
-    {τ a cG cH : ℝ} (hτ : 0 ≤ τ) (hτ1 : τ < 1) (ha0 : 0 ≤ a) (haτ : a ≤ τ)
-    (hcG : 0 ≤ cG) (hcH : 0 ≤ cH) (order : List V) (horder : order.Nodup) (hQ : order.toFinset = Q)
-    (project : State → HypergraphState V) (s : State) (hs : project s = HypergraphState.initial Q a)
-    (hchance : ∀ x t, R.chance x t = (project t).weight x)
-    (hnext : ∀ x b t, project (R.next x b t) = HypergraphState.advance E τ x b (project t))
-    (loss : V → List V → State → ℝ)
-    (hlocal : ∀ before x after, before ++ x :: after = order →
-      ∀ o ∈ R.outcomes before s, 0 < o.weight →
-      loss x after o.state ≤
-        localLoss E Q v .twoNeighbors cG x after (project o.state) +
-        localLoss E Q v .centerAndNeighbor cH x after (project o.state)) :
-    R.expectedLosses loss order s ≤
-      cG * τ ^ 3 * ((eligible E Q v .twoNeighbors).card : ℝ) +
-      cH * τ ^ 3 * ((eligible E Q v .centerAndNeighbor).card : ℝ) := by
-  let P := HypergraphState.process E τ
-  let I (t : State) := HypergraphState.WeightsIn τ (project t)
-  let raw (x : V) (after : List V) (t : HypergraphState V) :=
-    localLoss E Q v .twoNeighbors cG x after t + localLoss E Q v .centerAndNeighbor cH x after t
-  have hBase := HypergraphState.process_capped E hτ hτ1
-  have hR : R.Capped I τ := by
-    refine ⟨hτ, hτ1.le, ?_, ?_⟩
-    · intro x t ht
-      rw [hchance]
-      exact ht x
-    · intro x b t ht
-      change HypergraphState.WeightsIn τ (project (R.next x b t))
-      rw [hnext]
-      exact hBase.next_valid x b (project t) ht
-  have hi : I s := by
-    change HypergraphState.WeightsIn τ (project s)
-    rw [hs]
-    exact fun _ => ⟨ha0, haτ⟩
-  calc
-    _ ≤ R.expectedLosses (fun x after t => raw x after (project t)) order s := by
-      simp only [Rule.expectedLosses_eq_prefix_sum]
-      exact expectedLossesFrom_mono R hR order [] order hi rfl hlocal
-    _ = P.expectedLosses raw order (project s) :=
-      expectedLosses_project R P project hchance hnext raw order s
-    _ ≤ _ := by
-      rw [hs]
-      exact expected_both_losses_le hE hv hτ hτ1 ha0 haτ hcG hcH order horder hQ raw (by
-        intros
-        exact le_rfl)
-
 end OMA.GeneralPositionLoss
 
 /-! Parameter limits for Lemma 9 of Pham, Le Quang-Ham and Xue,
@@ -3724,7 +3500,7 @@ namespace OMA.GeneralPositionSelection
 open Filter
 open scoped Topology
 
-theorem tendsto_rpow_log {a : ℝ} (ha : a < 0) (b : ℝ) :
+theorem zz09 {a : ℝ} (ha : a < 0) (b : ℝ) :
     Tendsto (fun n : ℝ => n ^ a * Real.log n ^ b) atTop (𝓝 0) := by
   refine ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero b (-a)
     (neg_pos.mpr ha)).comp Real.tendsto_log_atTop).congr' ?_
@@ -3809,7 +3585,7 @@ lemma log_ratio {K n : ℝ} (hK : 0 < K) (hn : 0 < n) :
 theorem initial_edge_mass_eventually {K : ℝ} (hK : 1 ≤ K) :
     ∀ᶠ n : ℝ in atTop, a K n * edgeLimit K n ≤ 1 / 32 := by
   have hK' : 0 < K := lt_of_lt_of_le zero_lt_one hK
-  have hlim := tendsto_rpow_log (show (-1/6 : ℝ) < 0 by norm_num) 0
+  have hlim := zz09 (show (-1/6 : ℝ) < 0 by norm_num) 0
   have ha : Tendsto (a K) atTop (𝓝 0) := by
     change Tendsto (fun n : ℝ => gamma K * n ^ (-1/6 : ℝ)) atTop (𝓝 0)
     simpa only [Real.rpow_zero, mul_one, mul_zero] using
@@ -3833,8 +3609,8 @@ theorem loss_scale_eventually {K : ℝ} (hK : 0 < K) :
       256 * p n ^ 6 * degreeLimit K n ^ (7/3 : ℝ) *
         (tau n ^ 6 / sigma n ^ 2 + tau n ^ 5 / sigma n) ≤ p n * a K n / 16 := by
   let c := 256 * K ^ (7/3 : ℝ) / gamma K
-  have h1 := tendsto_rpow_log (show (-17/60 : ℝ) < 0 by norm_num) (13/3)
-  have h2 := tendsto_rpow_log (show (-1/8 : ℝ) < 0 by norm_num) (10/3)
+  have h1 := zz09 (show (-17/60 : ℝ) < 0 by norm_num) (13/3)
+  have h2 := zz09 (show (-1/8 : ℝ) < 0 by norm_num) (10/3)
   have h1' := (tendsto_const_nhds (x := (128 : ℝ)^2)).mul h1
   have h2' := (tendsto_const_nhds (x := (128 : ℝ))).mul h2
   have hnorm : Tendsto (fun n : ℝ =>
@@ -3927,7 +3703,7 @@ theorem expected_eligible_le {E : Finset (Finset V)} (hE : Linear E)
       apply Finset.sum_le_sum
       intro S hS
       rw [eligible_card_eq_sum_original E ((hQ S).trans (mem_powerset.mp hS))]
-      apply mul_le_mul_of_nonneg_left _ (sample_nonneg hp hp1 _ _)
+      apply mul_le_mul_of_nonneg_left _ (zz07 hp hp1 _ _)
       apply Finset.sum_le_sum
       intro w _
       by_cases h : vertices v w ⊆ Q S
@@ -3942,7 +3718,7 @@ theorem expected_eligible_le {E : Finset (Finset V)} (hE : Linear E)
     _ = p ^ 6 * (W.card : ℝ) := by simp [mul_comm]
     _ ≤ _ := by
       gcongr
-      rw [show W = sixVertexWitnesses E U v pattern by rfl, ← card_sixVertexTuples_eq_witnesses hE]
+      rw [show W = sixVertexWitnesses E U v pattern by rfl, ← zz08 hE]
       exact sixVertexTuples_card_le hE U v pattern hD hdeg
 
 
@@ -3985,7 +3761,7 @@ theorem sampled_joint_lower {U : Finset V} {E : Finset (Finset V)} (hE : Linear 
       3*p*a/8 ≤ (∑ S ∈ U.powerset, w S * prob S) + p*a/16 := calc
     _ ≤ ∑ S ∈ U.powerset, w S *
         (prob S + ((8*τ^6/σ^2)*A S + (16*τ^5/σ)*B S)) := by
-      refine hf.trans (sum_le_sum fun S hS => mul_le_mul_of_nonneg_left ?_ (sample_nonneg hp.le hp1 U S))
+      refine hf.trans (sum_le_sum fun S hS => mul_le_mul_of_nonneg_left ?_ (zz07 hp.le hp1 U S))
       exact fixed_order_bound hE ha haτ hτ1 hσ hlam0 (Q S).toList
         (nodup_toList _) (toList_toFinset _) (case1 S hS) (case2 S hS)
     _ = (∑ S ∈ U.powerset, w S * prob S) +
@@ -4043,7 +3819,7 @@ private theorem sum_singletons (R : Rule V (HypergraphState V)) (xs : List V)
     ∑ v ∈ U, R.joint xs s {v} =
       ((R.outcomes xs s).map (fun o => o.weight * (o.accepted.toFinset.card : ℝ))).sum := by
   classical
-  simp only [Rule.joint, Rule.expect_eq_outcomes_sum, singleton_subset_iff]
+  simp only [Rule.joint, Rule.zz01, singleton_subset_iff]
   have h (L : List (Outcome V (HypergraphState V)))
       (hL : ∀ o ∈ L, o.accepted.toFinset ⊆ U) :
       (∑ v ∈ U, (L.map (fun o => o.weight * (if v ∈ o.accepted.toFinset then 1 else 0))).sum) =
@@ -4103,7 +3879,7 @@ theorem exists_large_from_joint {U : Finset V} {E : Finset (Finset V)}
     change ((O S).map (fun o => o.weight * (o.accepted.toFinset.card : ℝ))).sum ≤ _
     have hn : ((O S).map Outcome.weight).sum = 1 := (P S).outcomes_normalized _ _
     have hterm o (ho : o ∈ O S) : o.weight * (o.accepted.toFinset.card : ℝ) ≤ o.weight * J.card := by
-      have hvalid := (P S).outcomes_valid (process_capped _ hτ hτ1) (fun _ => ⟨ha, haτ⟩) ho
+      have hvalid := (P S).zz0h (zz0e _ hτ hτ1) (fun _ => ⟨ha, haτ⟩) ho
       rcases eq_or_lt_of_le hvalid.1 with hz | hpos
       · simp [← hz]
       · have hsub : o.accepted.toFinset ⊆ Q S := by
@@ -4131,7 +3907,7 @@ theorem exists_large_from_joint {U : Finset V} {E : Finset (Finset V)}
       simp only [mul_sum]
       rw [sum_comm]
     _ ≤ ∑ S ∈ U.powerset, sampleWeight p U S * (J.card : ℝ) :=
-      sum_le_sum (fun S hS => mul_le_mul_of_nonneg_left (hlocal S hS) (sample_nonneg hp hp1 U S))
+      sum_le_sum (fun S hS => mul_le_mul_of_nonneg_left (hlocal S hS) (zz07 hp hp1 U S))
     _ = _ := by rw [← sum_mul, hmass, one_mul]
 
 
@@ -4145,7 +3921,7 @@ open scoped Topology
 private theorem initial_product_eventually (K : ℝ) :
     ∀ᶠ n : ℝ in atTop, sampledDegree K n * Real.exp (-((1/8 : ℝ)/(4*sigma n))) ≤ 1/16 := by
   have h := (tendsto_const_nhds (x := 20*K)).mul
-    (tendsto_rpow_log (show (-11/3 : ℝ) < 0 by norm_num) 1)
+    (zz09 (show (-11/3 : ℝ) < 0 by norm_num) 1)
   simp only [Real.rpow_one, mul_zero] at h
   filter_upwards [h.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1/16)),
     eventually_gt_atTop (1 : ℝ)] with n hn h1
@@ -4215,8 +3991,8 @@ theorem selection_parameters_eventually {K : ℝ} (hK : 1 ≤ K) :
   have hg1 : gamma K ≤ 1 := by
     unfold gamma
     exact (div_le_one (by positivity)).2 (by linarith)
-  have hτ := tendsto_rpow_log (show (-19/120 : ℝ) < 0 by norm_num) 0
-  have htlog := tendsto_rpow_log (show (-19/120 : ℝ) < 0 by norm_num) 1
+  have hτ := zz09 (show (-19/120 : ℝ) < 0 by norm_num) 0
+  have htlog := zz09 (show (-19/120 : ℝ) < 0 by norm_num) 1
   simp only [Real.rpow_zero, mul_one] at hτ
   simp only [Real.rpow_one] at htlog
   filter_upwards [eventually_gt_atTop (1 : ℝ), Real.tendsto_log_atTop.eventually_ge_atTop (120 : ℝ),
@@ -4510,21 +4286,21 @@ theorem active_eq_targets {E : Finset (Finset V)} {s : HypergraphState V} {x v :
     rw [h.remaining,List.toFinset_cons,erase_insert (by simpa using (List.nodup_cons.mp h.nodup).1)]
   ext u
   simp only [activeSet, unprocessed, targets, mem_filter, mem_erase, mem_inter,
-    affected_iff_hasWitness h.safe.disjoint hx, hel]
+    zz06 h.safe.disjoint hx, hel]
   constructor
   · rintro ⟨⟨huv, _, huB⟩, hut, hw⟩
     exact ⟨huB,hut,huv,hw⟩
   · rintro ⟨huB,hut,huv,hw⟩
     exact ⟨⟨huv,mem_of_mem_erase (hel.symm ▸ hut),huB⟩,hut,hw⟩
 
-theorem unprocessed_advance (E : Finset (Finset V)) (s : HypergraphState V)
+theorem zz0c (E : Finset (Finset V)) (s : HypergraphState V)
     (x v : V) (τ : ℝ) (b : Bool) (B : Finset V) :
     unprocessed (advance E τ x b s) v B = (unprocessed s v B).erase x := by
   ext u
   simp [unprocessed,advance,and_comm,and_left_comm]
 
 omit [DecidableEq V] in
-theorem edgeProduct_congr {U : Finset V} {f g : V → ℝ} (h : ∀ u ∈ U, f u = g u) (σ : ℝ) :
+theorem zz0b {U : Finset V} {f g : V → ℝ} (h : ∀ u ∈ U, f u = g u) (σ : ℝ) :
     edgeProduct U f σ = edgeProduct U g σ :=
   prod_congr rfl (fun u hu => by rw [h u hu])
 
@@ -4550,7 +4326,7 @@ theorem common_unaffected {E : Finset (Finset V)} (hE : Linear E)
   refine ⟨hem,?_⟩
   rintro u hu ⟨_,y,hy,C,hC,hxC,hyC,huC⟩
   have huB := (mem_inter.mp (mem_erase.mp (mem_of_mem_erase hu)).2).2
-  have hCB := hE.edge_eq_of_pair hC hB (mem_erase.mp hu).1 huC huB hxC hxB
+  have hCB := hE.zz02 hC hB (mem_erase.mp hu).1 huC huB hxC hxB
   subst C
   have hin : y ∈ s.selected ∩ B := mem_inter.mpr ⟨hy,hyC⟩
   simp [hem] at hin
@@ -4583,7 +4359,7 @@ theorem mixed_drift {E : Finset (Finset V)} {s : HypergraphState V} {x v : V} {B
   let y := onSelect A s.weight
   let n := onReject A s.weight q τ
   have hU (b : Bool) : unprocessed (advance E τ x b s) v B = U := by
-    rw [unprocessed_advance,erase_eq_of_notMem]
+    rw [zz0c,erase_eq_of_notMem]
     exact fun h => hx (mem_inter.mp (mem_of_mem_erase h)).2
   have hB (b : Bool) : (advance E τ x b s).selected ∩ B = s.selected ∩ B := by
     cases b
@@ -4599,11 +4375,11 @@ theorem mixed_drift {E : Finset (Finset V)} {s : HypergraphState V} {x v : V} {B
   have hG1 : edgeG yes v σ B = edgeProduct U y σ := by
     unfold edgeG
     rw [hU true]
-    exact edgeProduct_congr hy _
+    exact zz0b hy _
   have hG0 : edgeG no v σ B = edgeProduct U n σ := by
     unfold edgeG
     rw [hU false]
-    exact edgeProduct_congr hn _
+    exact zz0b hn _
   constructor
   · rw [hG1,hG0]
     exact capped_product hA s.weight hz (hs x).1 hq hσ hτ hmass
@@ -4636,11 +4412,11 @@ theorem common_drift {E : Finset (Finset V)} (hE : Linear E) {s : HypergraphStat
   obtain ⟨hem,hnaR⟩ := common_unaffected hE hB hvB hxB hv hna
   have hw (b : Bool) (u : V) (hu : u ∈ R) : (advance E τ x b s).weight u = s.weight u := by
     simp [advance,updateWeight,hnaR u hu]
-  have hur (b : Bool) : unprocessed (advance E τ x b s) v B = R := unprocessed_advance _ _ _ _ _ _ _
+  have hur (b : Bool) : unprocessed (advance E τ x b s) v B = R := zz0c _ _ _ _ _ _ _
   have hprod (b : Bool) : edgeG (advance E τ x b s) v σ B = edgeProduct R s.weight σ := by
     unfold edgeG
     rw [hur]
-    exact edgeProduct_congr (hw b) _
+    exact zz0b (hw b) _
   have hc := common_case_one (R := R) (x := x) (notMem_erase x U) s.weight rfl
     (fun u _ => (hs u).1) (hs x).1 hσ
   rw [hR] at hc
@@ -4882,22 +4658,6 @@ theorem localBound_false {E : Finset (Finset V)} (hE : Linear E) (Q : Finset V) 
   apply from_cost hv' hna hs (by linarith) hp
   exact hsum.trans (le_add_of_nonneg_right hlocal)
 
-/-- Fixed-order integration interface. Only the affected one-step estimate is
-left as a local premise. The two counted configurations use the original E. -/
-theorem fixed_order_of_affected {E : Finset (Finset V)} (hE : Linear E) {Q : Finset V} {v : V}
-    {a τ σ η lam : ℝ} (ha : 0 < a) (haτ : a < τ) (hτ4 : τ ≤ 1/4)
-    (hτσ : τ ≤ σ) (hσ1 : σ ≤ 1)
-    (hscale : 2*τ*η/σ ≤ Real.log 2) (hL : 1 ≤ Real.log (τ/a))
-    (hlam : lam = Real.exp (-(η/(2*σ)))) (xs : List V) (hxs : xs.Nodup) (hQ : xs.toFinset = Q)
-    (affected : LocalBound true (retainedEdges E Q) v a τ σ lam (paperLoss (retainedEdges E Q) Q v τ σ)) :
-    potential true (retainedEdges E Q) (initial Q a) v a τ σ lam ≤
-      (process (retainedEdges E Q) τ).joint xs (initial Q a) {v} +
-      (8*τ^6/σ^2 * ((eligible E Q v .twoNeighbors).card : ℝ) +
-       16*τ^5/σ * ((eligible E Q v .centerAndNeighbor).card : ℝ)) :=
-  fixed_order_bound hE ha haτ (by linarith) ((ha.trans haτ).trans_le hτσ)
-    (hlam ▸ (Real.exp_pos _).le) xs hxs hQ
-    (localBound_false hE Q v ha haτ hτ4 hτσ hσ1 hscale hL hlam) affected
-
 end OMA.GeneralPositionUnaffected
 
 namespace OMA.GeneralPositionUnaffected
@@ -4920,7 +4680,7 @@ theorem affected_common_edge {E : Finset (Finset V)} (hE : Linear E)
   have hpos := card_pos.mpr (show (s.selected ∩ B).Nonempty from ⟨y,mem_inter.mpr ⟨hy,hyB⟩⟩)
   refine ⟨B,hB,hxB,hvB,by omega,?_,?_⟩
   · intro C hC hxC hvC
-    exact hE.edge_eq_of_pair hC hB (mem_erase.mp hv).1 hvC hvB hxC hxB
+    exact hE.zz02 hC hB (mem_erase.mp hv).1 hvC hvB hxC hxB
   · intro u hu
     have hint := mem_inter.mp (mem_of_mem_erase (mem_of_mem_erase hu))
     exact ⟨mem_erase.mpr ⟨(mem_erase.mp hu).1,hint.1⟩,y,hy,B,hB,hxB,hyB,hint.2⟩
@@ -4933,7 +4693,7 @@ theorem affected_incidence_sum {E : Finset (Finset V)} {Q : Finset V} {s : Hyper
     ∑ B ∈ E.filter (v ∈ ·), (if x ∈ B then (0:ℝ) else (activeSet E s x v B).card) =
       (incidences E Q s.selected tail.toFinset v x .centerAndNeighbor).card := by
   have hx : x ∈ s.remaining := by simp [h.remaining]
-  have hg := ((affected_iff_hasWitness h.safe.disjoint hx).mp haff).2
+  have hg := ((zz06 h.safe.disjoint hx).mp haff).2
   rw [card_incidences_eq_sum]
   push_cast
   simp only [active_eq_targets h, markCount,Nat.choose_one_right,centerGate,hg,and_true]
@@ -5142,39 +4902,6 @@ namespace OMA.GeneralPositionPretrim
 open OMA.S_opg_general_position_subsets
 open scoped Classical
 
-/-- A finite law with prescribed lower marginals has a realization at least
-as large as the sum of the marginal lower bounds. -/
-theorem exists_large_of_marginals {V : Type*} [DecidableEq V] (U : Finset V)
-    (S : Finset (Finset V)) (w : Finset V → ℝ) (q : ℝ)
-    (hsub : ∀ I ∈ S, I ⊆ U) (hw : ∀ I ∈ S, 0 ≤ w I)
-    (mass : ∑ I ∈ S, w I = 1)
-    (hmarg : ∀ x ∈ U, q ≤ ∑ I ∈ S.filter (x ∈ ·), w I) :
-    ∃ I ∈ S, q * U.card ≤ I.card := by
-  classical
-  have hne : S.Nonempty := by
-    by_contra! h
-    simp [h] at mass
-  obtain ⟨J, hJ, hmax⟩ := S.exists_max_image Finset.card hne
-  refine ⟨J, hJ, ?_⟩
-  calc
-    q * U.card = ∑ _x ∈ U, q := by simp [mul_comm]
-    _ ≤ ∑ x ∈ U, ∑ I ∈ S.filter (x ∈ ·), w I := Finset.sum_le_sum hmarg
-    _ = ∑ I ∈ S, (I.card : ℝ) * w I := by
-      simp only [Finset.sum_filter]
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro I hI
-      have heq : U.filter (· ∈ I) = I := by
-        ext x
-        simpa using (show x ∈ I → x ∈ U from fun hx => hsub I hI hx)
-      rw [← Finset.sum_filter, heq]
-      simp
-    _ ≤ ∑ I ∈ S, (J.card : ℝ) * w I := by
-      apply Finset.sum_le_sum
-      intro I hI
-      exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (hmax I hI)) (hw I hI)
-    _ = J.card := by rw [← Finset.mul_sum, mass, mul_one]
-
 /-- Lemma 9, specialized to the single constant used in Section 2.4.
 The law of the random independent set is represented on its finite support. -/
 def Lemma9Marginals : Prop :=
@@ -5187,23 +4914,6 @@ def Lemma9Marginals : Prop :=
       (∀ I ∈ S, I ⊆ U ∧ ∀ B ∈ F, (I ∩ B).card ≤ 2) ∧
       (∀ I ∈ S, 0 ≤ w I) ∧ (∑ I ∈ S, w I) = 1 ∧
       ∀ x ∈ U, 1 / (4000 * 884736 * n) ≤ ∑ I ∈ S.filter (x ∈ ·), w I
-
-theorem selection_of_marginals : Lemma9Marginals → Lemma9Selection := by
-  rintro ⟨n₀, h⟩
-  refine ⟨max 1 n₀, ?_⟩
-  intro n U F hn hedge hlin hdeg
-  have h₀ : (n₀ : ℝ) ≤ n := (Nat.cast_le.mpr (le_max_right 1 n₀)).trans hn
-  have h₁ : (1 : ℝ) ≤ n := (by exact_mod_cast (le_max_left 1 n₀) : (1 : ℝ) ≤ (max 1 n₀ : ℕ)).trans hn
-  have hpos : 0 < n := by linarith
-  obtain ⟨S, w, hset, hw, hmass, hm⟩ := h n U F h₀ hedge hlin hdeg
-  obtain ⟨I, hI, hcard⟩ := exists_large_of_marginals U S w _ (fun I hI => (hset I hI).1) hw hmass hm
-  refine ⟨I, (hset I hI).1, ?_, (hset I hI).2⟩
-  calc
-    _ = n * (1 / (4000 * 884736 * n) * U.card) := by field_simp
-    _ ≤ _ := mul_le_mul_of_nonneg_left hcard hpos.le
-
-theorem h1_of_marginals : Lemma9Marginals → OMA.R_opg_general_position_subsets_R1.H1 :=
-  h1_of_lemma9 ∘ selection_of_marginals
 
 end OMA.GeneralPositionPretrim
 
@@ -5495,10 +5205,10 @@ theorem common_rejection {E : Finset (Finset V)} {s : HypergraphState V} {x v : 
   let w := onReject R s.weight (s.weight x) τ
   have hxu : x ∈ U := mem_erase.mpr ⟨(mem_erase.mp haff.1).1.symm,mem_inter.mpr ⟨hx,hxB⟩⟩
   have hi : insert x R = U := insert_erase hxu
-  have hnr : unprocessed N v B = R := unprocessed_advance _ _ _ _ _ _ _
+  have hnr : unprocessed N v B = R := zz0c _ _ _ _ _ _ _
   have hw (u : V) (hu : u ∈ R) : N.weight u = w u := by
     simp [N,w,advance,updateWeight,onReject,hu,hR u hu]
-  have hz : N.weight v = min (s.weight v/(1-s.weight x)) τ := updateWeight_reject_of_affected haff
+  have hz : N.weight v = min (s.weight v/(1-s.weight x)) τ := zz0a haff
   have hphi : edgePhi s v B = 2 * ∑ u ∈ U, s.weight u := by
     simp only [edgePhi,hc,one_ne_zero,if_false,mass,U]
   have hphi' : edgePhi N v B = 2 * ∑ u ∈ R, w u := by
@@ -5507,7 +5217,7 @@ theorem common_rejection {E : Finset (Finset V)} {s : HypergraphState V} {x v : 
   have hg' : edgeG N v σ B = edgeProduct R w σ := by
     unfold edgeG
     rw [hnr]
-    exact edgeProduct_congr hw σ
+    exact zz0b hw σ
   have hsum : edgePhi s v B ≤ sumPhi E s v :=
     single_le_sum (fun C _ => edgePhi_nonneg s v C (fun u => (hs u).1)) (mem_filter.mpr ⟨hB,hvB⟩)
   have hΦ : 2*(∑ u ∈ insert x R, s.weight u) ≤ sumPhi E s v := by rwa [hi,← hphi]
@@ -5552,12 +5262,12 @@ theorem mixed_rejection {E : Finset (Finset V)} {s : HypergraphState V} {x v : V
   have hn (u : V) (hu : u ∈ U) : N.weight u = w u := (weight_update_on E s x v B τ hu).2
   have hA : A ⊆ U := filter_subset _ _
   have hU : unprocessed N v B = U := by
-    rw [unprocessed_advance,erase_eq_of_notMem]
+    rw [zz0c,erase_eq_of_notMem]
     exact fun h => hx (mem_inter.mp (mem_of_mem_erase h)).2
   have hG : edgeG N v σ B = edgeProduct U w σ := by
     unfold edgeG
     rw [hU]
-    exact edgeProduct_congr hn _
+    exact zz0b hn _
   have hz (u : V) (_ : u ∈ U) := hs u
   have hP := reject_mixed_phi hA s.weight (hs x).1 hq hz hm
   constructor
@@ -5640,7 +5350,7 @@ theorem accept_zero {E : Finset (Finset V)} {s : HypergraphState V} {x v : V}
     (h : Affected E s x v) (a τ σ lam : ℝ) :
     potential true E (advance E τ x true s) v a τ σ lam = 0 := by
   have hv : v ∈ (advance E τ x true s).remaining := h.1
-  have hz : (advance E τ x true s).weight v = 0 := updateWeight_accept_of_affected h
+  have hz : (advance E τ x true s).weight v = 0 := zz03 h
   rw [potential,if_pos ⟨rfl,hv⟩,hz,zero_mul]
 
 theorem from_rejection_cost {E : Finset (Finset V)} {s : HypergraphState V} {x v : V}
@@ -5745,19 +5455,6 @@ theorem localBound_true {E : Finset (Finset V)} (hE : Linear E) (Q : Finset V) (
   apply from_rejection_cost haff (by linarith) hp hn hcomp
   exact hsum.trans (sub_le_sub_right (le_add_of_nonneg_left hadd) logChange)
 
-/-- Fixed-order terminal bound with both one-step cases discharged. -/
-theorem fixed_order {E : Finset (Finset V)} (hE : Linear E) {Q : Finset V} {v : V}
-    {a τ σ η lam : ℝ} (ha : 0 < a) (haτ : a < τ) (hτ4 : τ ≤ 1/4)
-    (hτσ : τ ≤ σ) (hσ1 : σ ≤ 1) (hη : η ≤ 1/8)
-    (hscale : 2*τ*η/σ ≤ Real.log 2) (hL : 1 ≤ Real.log (τ/a))
-    (hlam : lam = Real.exp (-(η/(2*σ)))) (xs : List V) (hxs : xs.Nodup) (hQ : xs.toFinset = Q) :
-    potential true (retainedEdges E Q) (initial Q a) v a τ σ lam ≤
-      (process (retainedEdges E Q) τ).joint xs (initial Q a) {v} +
-      (8*τ^6/σ^2 * ((eligible E Q v .twoNeighbors).card : ℝ) +
-       16*τ^5/σ * ((eligible E Q v .centerAndNeighbor).card : ℝ)) :=
-  fixed_order_of_affected hE ha haτ hτ4 hτσ hσ1 hscale hL hlam xs hxs hQ
-    (localBound_true hE Q v ha haτ hτ4 hτσ hσ1 hη hscale hL hlam)
-
 end OMA.GeneralPositionAffected
 
 theorem OMA.GeneralPositionOuter.selection_proof : OMA.R_opg_general_position_subsets_R1.H1 :=
@@ -5834,7 +5531,7 @@ theorem line_pair_eq {a b : P} {L : AffineSubspace ℝ P}
   · exact (isLine_pair hab).trans hL.symm
 
 /-- Every determined line is one-dimensional. -/
-theorem isLine_of_mem_determinedLines {s : Finset P} {L : AffineSubspace ℝ P}
+theorem zz00 {s : Finset P} {L : AffineSubspace ℝ P}
     (hL : L ∈ determinedLines s) : IsLine L := by
   obtain ⟨a, _, b, _, hab, rfl⟩ := mem_determinedLines.mp hL
   exact isLine_pair hab
@@ -5853,7 +5550,7 @@ theorem determinedLines_eq {s : Finset P} {L : AffineSubspace ℝ P} :
   constructor
   · intro h
     obtain ⟨a, ha, b, hb, hab, heq⟩ := mem_determinedLines.mp h
-    refine ⟨isLine_of_mem_determinedLines h, ?_⟩
+    refine ⟨zz00 h, ?_⟩
     apply Nat.succ_le_iff.mpr
     apply Finset.one_lt_card.mpr
     exact ⟨a, Finset.mem_filter.mpr ⟨ha, heq ▸ left_mem_affineSpan_pair ℝ a b⟩,
@@ -5863,39 +5560,6 @@ theorem determinedLines_eq {s : Finset P} {L : AffineSubspace ℝ P} :
     exact mem_determinedLines.mpr ⟨a, (Finset.mem_filter.mp ha).1,
       b, (Finset.mem_filter.mp hb).1,
       hab, line_pair_eq hL (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hb).2 hab⟩
-
-open scoped Classical in
-/-- The fiber over a geometric line consists of the ordered pairs of distinct incident points. -/
-theorem pair_fiber_eq {s : Finset P} {L : AffineSubspace ℝ P} (hL : IsLine L) :
-    (s.offDiag.filter fun p => line[ℝ, p.1, p.2] = L) =
-      (s.filter fun p => p ∈ L).offDiag := by
-  classical
-  ext p
-  simp only [Finset.mem_filter, Finset.mem_offDiag]
-  constructor
-  · rintro ⟨⟨ha, hb, hab⟩, heq⟩
-    exact ⟨⟨ha, heq ▸ left_mem_affineSpan_pair ℝ p.1 p.2⟩,
-      ⟨hb, heq ▸ right_mem_affineSpan_pair ℝ p.1 p.2⟩, hab⟩
-  · rintro ⟨⟨ha, haL⟩, ⟨hb, hbL⟩, hab⟩
-    exact ⟨⟨ha, hb, hab⟩, line_pair_eq hL haL hbL hab⟩
-
-open scoped Classical in
-/-- Exact double counting: each ordered pair belongs to its unique determined line. -/
-theorem ordered_pair_count (s : Finset P) :
-    s.card * (s.card - 1) = ∑ L ∈ determinedLines s,
-      (s.filter fun p => p ∈ L).card * ((s.filter fun p => p ∈ L).card - 1) := by
-  classical
-  have h := Finset.card_eq_sum_card_image (fun p : P × P => line[ℝ, p.1, p.2]) s.offDiag
-  have hoff : s.offDiag.card = s.card * (s.card - 1) := by
-    rw [Finset.offDiag_card, Nat.mul_sub_left_distrib, Nat.mul_one]
-  rw [hoff] at h
-  calc
-    s.card * (s.card - 1) = _ := h
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro L hL
-      rw [pair_fiber_eq (isLine_of_mem_determinedLines hL), Finset.offDiag_card, Nat.mul_sub_left_distrib, Nat.mul_one]
-
 
 end Erdos211
 
@@ -7489,7 +7153,7 @@ theorem rich_bucket (A : Finset P) (k : ℕ) (hk : 2 ≤ k) :
   apply OMA.ST105.rich A (bucket A k) k hk
   intro L hL
   obtain ⟨hdet, hlo, _⟩ := Finset.mem_filter.mp hL
-  refine ⟨Erdos211.isLine_of_mem_determinedLines hdet, ?_⟩
+  refine ⟨Erdos211.zz00 hdet, ?_⟩
   have heq : (A : Set P) ∩ (L : Set P) = ↑(A.filter (· ∈ L)) := by
     ext x
     simp
@@ -7533,7 +7197,7 @@ namespace OMA.GeneralPositionLines
 open OMA.S_opg_general_position_subsets
 open scoped Classical
 
-theorem two_le_multiplicity {A : Finset P} {L : AffineSubspace ℝ P}
+theorem zz0j {A : Finset P} {L : AffineSubspace ℝ P}
     (hL : L ∈ Erdos211.determinedLines A) : 2 ≤ multiplicity A L := by
   have h := (Erdos211.determinedLines_eq.mp hL).2
   have heq : (A : Set P) ∩ (L : Set P) = ↑(A.filter (· ∈ L)) := by ext; simp
@@ -7549,7 +7213,7 @@ theorem triple_budget_nat (A : Finset P)
   let J := Finset.Icc 1 (Nat.log 2 A.card)
   have hmaps : ∀ L ∈ D, level L ∈ J := by
     intro L hL
-    exact Finset.mem_Icc.mpr ⟨Nat.log_pos_iff.mpr ⟨two_le_multiplicity hL, by decide⟩,
+    exact Finset.mem_Icc.mpr ⟨Nat.log_pos_iff.mpr ⟨zz0j hL, by decide⟩,
       Nat.log_mono_right ((hcap L hL).trans (Nat.sqrt_le_self _))⟩
   have hpart := Finset.sum_fiberwise_of_maps_to hmaps (fun L => (multiplicity A L).choose 3)
   rw [← hpart]
@@ -7564,7 +7228,7 @@ theorem triple_budget_nat (A : Finset P)
           obtain ⟨hd, he⟩ := Finset.mem_filter.mp h
           change Nat.log 2 (multiplicity A L) = j at he
           rw [← he]
-          exact Nat.pow_log_le_self 2 (by have := two_le_multiplicity hd; omega)
+          exact Nat.pow_log_le_self 2 (by have := zz0j hd; omega)
         have hsub : F ⊆ bucket A (2 ^ j) := by
           intro L hL
           obtain ⟨hd, he⟩ := Finset.mem_filter.mp hL
@@ -7630,9 +7294,9 @@ theorem trace_inter_le_one {A : Finset P} {L M : AffineSubspace ℝ P}
   obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp h
   obtain ⟨hxL, hxM⟩ := Finset.mem_inter.mp hx
   obtain ⟨hyL, hyM⟩ := Finset.mem_inter.mp hy
-  exact hne ((Erdos211.line_pair_eq (Erdos211.isLine_of_mem_determinedLines hL)
+  exact hne ((Erdos211.line_pair_eq (Erdos211.zz00 hL)
       (Finset.mem_filter.mp hxL).2 (Finset.mem_filter.mp hyL).2 hxy).symm.trans
-    (Erdos211.line_pair_eq (Erdos211.isLine_of_mem_determinedLines hM)
+    (Erdos211.line_pair_eq (Erdos211.zz00 hM)
       (Finset.mem_filter.mp hxM).2 (Finset.mem_filter.mp hyM).2 hxy))
 
 theorem traceFamily_linear (A : Finset P) :
@@ -7648,7 +7312,7 @@ theorem lineTrace_injOn (A : Finset P) :
   by_contra hne
   have bound := trace_inter_le_one hL hM hne
   rw [← heq, Finset.inter_self] at bound
-  have lower : 2 ≤ (lineTrace A L).card := two_le_multiplicity hL
+  have lower : 2 ≤ (lineTrace A L).card := zz0j hL
   omega
 
 theorem traceFamily_triple_budget (A : Finset P)
@@ -7676,7 +7340,7 @@ theorem generalPosition_iff_traceFamily {A I : Finset P} (hI : I ⊆ A) :
       exact (Finset.mem_filter.mp (Finset.mem_inter.mp (hT hx)).2).2
     · apply collinear_iff_finrank_le_one.mpr
       rw [← AffineSubspace.direction_eq_vectorSpan]
-      exact (Erdos211.isLine_of_mem_determinedLines hL).le
+      exact (Erdos211.zz00 hL).le
   · intro h T hT hthree hcol
     obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (show 1 < T.card by omega)
     let L := line[ℝ, x, y]
@@ -7703,7 +7367,7 @@ theorem OMA.GeneralPositionOuter.geometry_proof : OMA.R_opg_general_position_sub
       (fun x hx => (Finset.mem_filter.mp hx).2)
     apply collinear_iff_finrank_le_one.mpr
     rw [← AffineSubspace.direction_eq_vectorSpan]
-    exact (Erdos211.isLine_of_mem_determinedLines hL).le
+    exact (Erdos211.zz00 hL).le
   refine ⟨traceFamily A, ?_, traceFamily_linear A, traceFamily_triple_budget A cap, ?_⟩
   · intro B hB
     obtain ⟨L, hL, rfl⟩ := Finset.mem_image.mp hB

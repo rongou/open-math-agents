@@ -529,70 +529,29 @@ lemma closure : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
       (fun v => (fun B E => if reach (B 0) (B 1) (E 1) = true then 0 else 1) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = 0 := by
   decide +kernel
 
-set_option maxHeartbeats 4000000 in
-lemma check1 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun _ _ => 1) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T1 a0 a1 d1 := by
-  decide +kernel
+def TT (k : ℕ) : Fin 4 → Fin 4 → Fin 4 → ℕ :=
+  match k with
+  | 0 => fun _ _ _ => (1 : ℕ)
+  | 1 => T1
+  | 2 => T2
+  | 3 => T3
+  | 4 => T4
+  | 5 => T5
+  | 6 => T6
+  | 7 => T7
+  | 8 => T8
+  | 9 => T9
+  | 10 => T10
+  | 11 => T11
+  | 12 => T12
+  | _ => T13
 
 set_option maxHeartbeats 4000000 in
-lemma check2 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T1 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T2 a0 a1 d1 := by
-  decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma check3 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T2 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T3 a0 a1 d1 := by
-  decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma check4 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T3 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T4 a0 a1 d1 := by
-  decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma check5 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T4 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T5 a0 a1 d1 := by
-  decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma check6 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T5 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T6 a0 a1 d1 := by
-  decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma check7 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T6 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T7 a0 a1 d1 := by
-  decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma check8 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T7 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T8 a0 a1 d1 := by
-  decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma check9 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T8 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T9 a0 a1 d1 := by
-  decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma check10 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T9 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T10 a0 a1 d1 := by
-  decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma check11 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T10 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T11 a0 a1 d1 := by
-  decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma check12 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T11 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T12 a0 a1 d1 := by
-  decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma check13 : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
-    nest 2 ![a0, a1] ![0, d1] 1 (fun v => (fun B E => T12 (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) = T13 a0 a1 d1 := by
-  decide +kernel
+lemma check (n : ℕ) (hn : n < 13) : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
+    nest 2 ![a0, a1] ![0, d1] 1
+      (fun v => (fun B E => TT n (B 0) (B 1) (E 1)) (nxt ![a0, a1] v) (nxtD ![0, d1] v)) =
+      TT (n + 1) a0 a1 d1 := by
+  interval_cases n <;> decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma base_check : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →
@@ -634,56 +593,56 @@ lemma W_succ_R (m : ℕ) (A D : Fin 2 → Fin 4) (F : (Fin 2 → Fin 4) → (Fin
   · rfl
 
 lemma W1 (A D : Fin 2 → Fin 4) (hA : R A D) : W 1 A D = T1 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 0 A D (fun _ _ => 1) (fun B E _ => W_zero B E) hA, vec_eta A, vec_etaD D hA.1]
-  exact check1 _ _ _ hA.2
+  rw [W_succ_R 0 A D (fun B E => TT 0 (B 0) (B 1) (E 1)) (fun B E _ => W_zero B E) hA, vec_eta A, vec_etaD D hA.1]
+  exact check 0 (by norm_num) _ _ _ hA.2
 
 lemma W2 (A D : Fin 2 → Fin 4) (hA : R A D) : W 2 A D = T2 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 1 A D (fun B E => T1 (B 0) (B 1) (E 1)) W1 hA, vec_eta A, vec_etaD D hA.1]
-  exact check2 _ _ _ hA.2
+  rw [W_succ_R 1 A D (fun B E => TT 1 (B 0) (B 1) (E 1)) W1 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 1 (by norm_num) _ _ _ hA.2
 
 lemma W3 (A D : Fin 2 → Fin 4) (hA : R A D) : W 3 A D = T3 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 2 A D (fun B E => T2 (B 0) (B 1) (E 1)) W2 hA, vec_eta A, vec_etaD D hA.1]
-  exact check3 _ _ _ hA.2
+  rw [W_succ_R 2 A D (fun B E => TT 2 (B 0) (B 1) (E 1)) W2 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 2 (by norm_num) _ _ _ hA.2
 
 lemma W4 (A D : Fin 2 → Fin 4) (hA : R A D) : W 4 A D = T4 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 3 A D (fun B E => T3 (B 0) (B 1) (E 1)) W3 hA, vec_eta A, vec_etaD D hA.1]
-  exact check4 _ _ _ hA.2
+  rw [W_succ_R 3 A D (fun B E => TT 3 (B 0) (B 1) (E 1)) W3 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 3 (by norm_num) _ _ _ hA.2
 
 lemma W5 (A D : Fin 2 → Fin 4) (hA : R A D) : W 5 A D = T5 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 4 A D (fun B E => T4 (B 0) (B 1) (E 1)) W4 hA, vec_eta A, vec_etaD D hA.1]
-  exact check5 _ _ _ hA.2
+  rw [W_succ_R 4 A D (fun B E => TT 4 (B 0) (B 1) (E 1)) W4 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 4 (by norm_num) _ _ _ hA.2
 
 lemma W6 (A D : Fin 2 → Fin 4) (hA : R A D) : W 6 A D = T6 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 5 A D (fun B E => T5 (B 0) (B 1) (E 1)) W5 hA, vec_eta A, vec_etaD D hA.1]
-  exact check6 _ _ _ hA.2
+  rw [W_succ_R 5 A D (fun B E => TT 5 (B 0) (B 1) (E 1)) W5 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 5 (by norm_num) _ _ _ hA.2
 
 lemma W7 (A D : Fin 2 → Fin 4) (hA : R A D) : W 7 A D = T7 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 6 A D (fun B E => T6 (B 0) (B 1) (E 1)) W6 hA, vec_eta A, vec_etaD D hA.1]
-  exact check7 _ _ _ hA.2
+  rw [W_succ_R 6 A D (fun B E => TT 6 (B 0) (B 1) (E 1)) W6 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 6 (by norm_num) _ _ _ hA.2
 
 lemma W8 (A D : Fin 2 → Fin 4) (hA : R A D) : W 8 A D = T8 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 7 A D (fun B E => T7 (B 0) (B 1) (E 1)) W7 hA, vec_eta A, vec_etaD D hA.1]
-  exact check8 _ _ _ hA.2
+  rw [W_succ_R 7 A D (fun B E => TT 7 (B 0) (B 1) (E 1)) W7 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 7 (by norm_num) _ _ _ hA.2
 
 lemma W9 (A D : Fin 2 → Fin 4) (hA : R A D) : W 9 A D = T9 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 8 A D (fun B E => T8 (B 0) (B 1) (E 1)) W8 hA, vec_eta A, vec_etaD D hA.1]
-  exact check9 _ _ _ hA.2
+  rw [W_succ_R 8 A D (fun B E => TT 8 (B 0) (B 1) (E 1)) W8 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 8 (by norm_num) _ _ _ hA.2
 
 lemma W10 (A D : Fin 2 → Fin 4) (hA : R A D) : W 10 A D = T10 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 9 A D (fun B E => T9 (B 0) (B 1) (E 1)) W9 hA, vec_eta A, vec_etaD D hA.1]
-  exact check10 _ _ _ hA.2
+  rw [W_succ_R 9 A D (fun B E => TT 9 (B 0) (B 1) (E 1)) W9 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 9 (by norm_num) _ _ _ hA.2
 
 lemma W11 (A D : Fin 2 → Fin 4) (hA : R A D) : W 11 A D = T11 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 10 A D (fun B E => T10 (B 0) (B 1) (E 1)) W10 hA, vec_eta A, vec_etaD D hA.1]
-  exact check11 _ _ _ hA.2
+  rw [W_succ_R 10 A D (fun B E => TT 10 (B 0) (B 1) (E 1)) W10 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 10 (by norm_num) _ _ _ hA.2
 
 lemma W12 (A D : Fin 2 → Fin 4) (hA : R A D) : W 12 A D = T12 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 11 A D (fun B E => T11 (B 0) (B 1) (E 1)) W11 hA, vec_eta A, vec_etaD D hA.1]
-  exact check12 _ _ _ hA.2
+  rw [W_succ_R 11 A D (fun B E => TT 11 (B 0) (B 1) (E 1)) W11 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 11 (by norm_num) _ _ _ hA.2
 
 lemma W13 (A D : Fin 2 → Fin 4) (hA : R A D) : W 13 A D = T13 (A 0) (A 1) (D 1) := by
-  rw [W_succ_R 12 A D (fun B E => T12 (B 0) (B 1) (E 1)) W12 hA, vec_eta A, vec_etaD D hA.1]
-  exact check13 _ _ _ hA.2
+  rw [W_succ_R 12 A D (fun B E => TT 12 (B 0) (B 1) (E 1)) W12 hA, vec_eta A, vec_etaD D hA.1]
+  exact check 12 (by norm_num) _ _ _ hA.2
 
 lemma W_rec (n : ℕ) (A D : Fin 2 → Fin 4) (hA : R A D) :
     W (n + 14) A D + 9 * W (n + 6) A D + 84 * W (n + 8) A D + 126 * W (n + 10) A D + 36 * W (n + 12) A D = W (n + 5) A D + 36 * W (n + 7) A D + 126 * W (n + 9) A D + 84 * W (n + 11) A D + 9 * W (n + 13) A D := by

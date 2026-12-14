@@ -21,7 +21,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_414381.main := by
     · intro h R _ _ χ
       apply MonoidHom.ext
       intro m
-      simpa only [MonoidHom.pow_apply, MonoidHom.one_apply, map_pow, map_one] using
+      simpa using
         congrArg χ (h m)
   simp only [hk]
   rw [← Nat.card_eq_fintype_card]

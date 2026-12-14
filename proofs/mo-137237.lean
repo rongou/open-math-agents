@@ -1,37 +1,36 @@
 import OMAStatements.S_mo_137237
-import Mathlib
 
-open OMA.S_mo_137237 in
+open OMA.S_mo_137237
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_137237.main) := by
   intro h
-  have hs := h 3 (by norm_num)
-  have hq : expAtOrigin (3, 4) ∈ expAtOrigin '' {v : ℝ × ℝ | v.1 = 3} := ⟨(3, 4), rfl, rfl⟩
-  rw [hs] at hq
-  obtain ⟨_, _, hd⟩ := hq
-  have h5 : Real.sqrt ((3:ℝ) ^ 2 + 4 ^ 2) = 5 := by
-    rw [show (3:ℝ) ^ 2 + 4 ^ 2 = 5 ^ 2 by norm_num]; exact Real.sqrt_sq (by norm_num)
-  have h6 : Real.sqrt ((2 * 3 : ℝ) ^ 2 + 0 ^ 2) = 6 := by
-    rw [show (2 * 3 : ℝ) ^ 2 + 0 ^ 2 = 6 ^ 2 by norm_num]; exact Real.sqrt_sq (by norm_num)
-  simp only [expAtOrigin, hyperbolicDist, h5, h6] at hd
-  have e1 : (1 : ℝ) * Real.cosh 5 - 0 * (Real.sinh 5 / 5 * 3) - 0 * (Real.sinh 5 / 5 * 4)
-      = Real.cosh 5 := by ring
-  have e2 : Real.cosh 6 * Real.cosh 5 - Real.sinh 6 / 6 * (2 * 3) * (Real.sinh 5 / 5 * 3)
-      - Real.sinh 6 / 6 * 0 * (Real.sinh 5 / 5 * 4)
-      = Real.cosh 6 * Real.cosh 5 - 3 / 5 * (Real.sinh 6 * Real.sinh 5) := by ring
-  rw [e1, e2] at hd
-  have c5 : 1 ≤ Real.cosh 5 := Real.one_le_cosh 5
-  have s5 : 0 < Real.sinh 5 := Real.sinh_pos_iff.mpr (by norm_num)
-  have s6 : 0 < Real.sinh 6 := Real.sinh_pos_iff.mpr (by norm_num)
-  have l5 : Real.sinh 5 < Real.cosh 5 := Real.sinh_lt_cosh 5
-  have l6 : Real.sinh 6 < Real.cosh 6 := Real.sinh_lt_cosh 6
-  have c6 : 5 / 2 < Real.cosh 6 := by
-    rw [Real.cosh_eq]
-    have := Real.add_one_le_exp (6 : ℝ)
-    have := Real.exp_pos (-6 : ℝ)
+  have h1 := h 1 one_pos
+  have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hr1 : Real.sqrt (1 ^ 2 + Real.sqrt 3 ^ 2) = 2 := by
+    rw [hs, show ((1:ℝ) ^ 2 + 3) = 2 ^ 2 by norm_num]
+    exact Real.sqrt_sq (by norm_num)
+  have hr2 : Real.sqrt ((2 * (1:ℝ)) ^ 2 + (0:ℝ) ^ 2) = 2 := by
+    rw [show ((2 * (1:ℝ)) ^ 2 + 0 ^ 2) = 2 ^ 2 by norm_num]
+    exact Real.sqrt_sq (by norm_num)
+  have hmem : expAtOrigin (1, Real.sqrt 3) ∈ expAtOrigin '' {v : ℝ × ℝ | v.1 = 1} :=
+    ⟨(1, Real.sqrt 3), rfl, rfl⟩
+  rw [h1] at hmem
+  obtain ⟨_, _, heq⟩ := hmem
+  simp only [expAtOrigin, hyperbolicDist] at heq
+  simp only [hr1, hr2] at heq
+  have hc : 1 ≤ Real.cosh 2 := Real.one_le_cosh 2
+  have hcs : Real.cosh 2 ^ 2 - Real.sinh 2 ^ 2 = 1 := by
+    have := Real.cosh_sq 2
+    linarith [Real.cosh_sq 2, Real.sinh_sq 2]
+  have hne : Real.cosh 2 ≠ 1 := by
+    intro h0
+    have : Real.sinh 2 ^ 2 = 0 := by nlinarith
+    have : Real.sinh 2 = 0 := by simpa using this
+    have := Real.sinh_pos_iff.mpr (show (0:ℝ) < 2 by norm_num)
     linarith
-  have hp : Real.sinh 6 * Real.sinh 5 ≤ Real.cosh 6 * Real.cosh 5 :=
-    mul_le_mul l6.le l5.le s5.le (by linarith)
-  have hy : Real.cosh 5 < Real.cosh 6 * Real.cosh 5 - 3 / 5 * (Real.sinh 6 * Real.sinh 5) := by
-    nlinarith
-  have := Real.arcosh_injOn (Set.mem_Ici.mpr c5) (Set.mem_Ici.mpr (by linarith)) hd
-  linarith
+  have hinj := Real.arcosh_injOn
+  have key := hinj (x₁ := 1 * Real.cosh 2 - 0 * (Real.sinh 2 / 2 * 1) - 0 * (Real.sinh 2 / 2 * Real.sqrt 3))
+    (x₂ := Real.cosh 2 * Real.cosh 2 - Real.sinh 2 / 2 * (2 * 1) * (Real.sinh 2 / 2 * 1) - Real.sinh 2 / 2 * 0 * (Real.sinh 2 / 2 * Real.sqrt 3))
+    (by simp only [Set.mem_Ici]; linarith) (by simp only [Set.mem_Ici]; nlinarith) heq
+  apply hne
+  nlinarith [sq_nonneg (Real.cosh 2 - 1)]

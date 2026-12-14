@@ -1,45 +1,47 @@
 import OMAStatements.S_mo_278914
-import Mathlib
 
-open OMA.S_mo_278914 in
+open OMA.S_mo_278914
+
 theorem OMA.solution : type_of% @OMA.S_mo_278914.main := by
   intro X _
   constructor
-  · intro hI
-    refine ⟨⟨hI.nonempty.some⟩, fun g => ?_⟩
-    have c1 : Continuous fun x => (g x).1.1 := continuous_fst.comp (continuous_subtype_val.comp g.continuous)
-    have c2 : Continuous fun x => (g x).1.2 := continuous_snd.comp (continuous_subtype_val.comp g.continuous)
-    by_cases h2 : ∃ x, (g x).1.2
-    · by_cases h1 : ∃ x, (g x).1.1
-      · exfalso
-        obtain ⟨x, -, hx1, hx2⟩ := hI.isPreirreducible _ _ (continuous_Prop.mp c1) (continuous_Prop.mp c2)
-          (by obtain ⟨x, hx⟩ := h1; exact ⟨x, trivial, hx⟩) (by obtain ⟨x, hx⟩ := h2; exact ⟨x, trivial, hx⟩)
-        exact (g x).2 ⟨hx1, hx2⟩
-      · push Not at h1
-        right
-        refine ⟨⟨fun x => (g x).1.2, c2⟩, ?_⟩
-        ext x
-        · simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, right]
-          exact ⟨False.elim, fun h => h1 x h⟩
-        · simp [right]
-    · push Not at h2
-      left
-      refine ⟨⟨fun x => (g x).1.1, c1⟩, ?_⟩
+  · rintro ⟨⟨x₀, _⟩, hpre⟩
+    refine ⟨⟨x₀⟩, ?_⟩
+    intro g
+    let f₁ : C(X, Prop) := ⟨fun x => (g x).1.1,
+      continuous_fst.comp (continuous_subtype_val.comp g.continuous)⟩
+    let f₂ : C(X, Prop) := ⟨fun x => (g x).1.2,
+      continuous_snd.comp (continuous_subtype_val.comp g.continuous)⟩
+    have hU : IsOpen {x : X | f₁ x} := continuous_Prop.mp f₁.continuous
+    have hV : IsOpen {x : X | f₂ x} := continuous_Prop.mp f₂.continuous
+    by_cases h1 : ∃ x : X, f₁ x
+    · left
+      refine ⟨f₁, ?_⟩
       ext x
-      · simp [left]
-      · simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, left]
-        exact ⟨False.elim, fun h => h2 x h⟩
-  · rintro ⟨hne, hg⟩
-    refine ⟨Set.univ_nonempty, ?_⟩
-    rintro u v hu hv ⟨x, -, hx⟩ ⟨y, -, hy⟩
-    by_contra hc
-    have hd : ∀ z, ¬ (z ∈ u ∧ z ∈ v) := fun z hz => hc ⟨z, trivial, hz⟩
-    let g : C(X, Fork) := ⟨fun z => ⟨(z ∈ u, z ∈ v), hd z⟩,
-      ((continuous_Prop.mpr hu).prodMk (continuous_Prop.mpr hv)).subtype_mk _⟩
-    rcases hg g with ⟨f, hf⟩ | ⟨f, hf⟩
-    · have := congrArg (fun k => (k y).1.2) hf
-      simp [left, g] at this
-      exact this hy
-    · have := congrArg (fun k => (k x).1.1) hf
-      simp [right, g] at this
-      exact this hx
+      · rfl
+      · refine ⟨False.elim, fun h2x => ?_⟩
+        obtain ⟨x₁, hx₁⟩ := h1
+        obtain ⟨z, -, hz1, hz2⟩ := hpre {x | f₁ x} {x | f₂ x} hU hV
+          ⟨x₁, Set.mem_univ _, hx₁⟩ ⟨x, Set.mem_univ _, h2x⟩
+        exact (g z).2 ⟨hz1, hz2⟩
+    · right
+      refine ⟨f₂, ?_⟩
+      ext x
+      · exact ⟨False.elim, fun h1x => h1 ⟨x, h1x⟩⟩
+      · rfl
+  · rintro ⟨⟨x₀⟩, hfork⟩
+    refine ⟨⟨x₀, Set.mem_univ _⟩, ?_⟩
+    intro U V hU hV ⟨x, _, hxU⟩ ⟨y, _, hyV⟩
+    by_contra hdisj
+    have hnot : ∀ z : X, ¬ (z ∈ U ∧ z ∈ V) := fun z ⟨hzU, hzV⟩ =>
+      hdisj ⟨z, Set.mem_univ _, hzU, hzV⟩
+    let g : C(X, Fork) :=
+      ⟨fun z => ⟨(z ∈ U, z ∈ V), hnot z⟩,
+        ((continuous_Prop.mpr hU).prodMk (continuous_Prop.mpr hV)).subtype_mk hnot⟩
+    rcases hfork g with ⟨f, hf⟩ | ⟨f, hf⟩
+    · have hy := congrArg (fun h : C(X, Fork) => (h y).1.2) hf
+      change False = (y ∈ V) at hy
+      exact hy.symm ▸ hyV
+    · have hx := congrArg (fun h : C(X, Fork) => (h x).1.1) hf
+      change False = (x ∈ U) at hx
+      exact hx.symm ▸ hxU

@@ -11,9 +11,7 @@ theorem OMA.solution : OMA.R_Erdos436_erdos_436_variants_three_two_R1.H1 := by
   intro w
   obtain ⟨n, hn, h⟩ : ∃ n ∈ [1, 7, 8, 11, 12, 21, 26, 27, 63, 77],
       (n.primeFactorsList.map w).sum = 0 ∧ ((n + 1).primeFactorsList.map w).sum = 0 := by
-    simp only [List.mem_cons, List.not_mem_nil, exists_eq_or_imp, or_false, exists_eq_left,
-      Nat.reduceAdd, Nat.primeFactorsList_ofNat, Nat.primeFactorsList_one, List.map_cons,
-      List.map_nil, List.sum_cons, List.sum_nil]
+    simp
     generalize w 2 = a, w 3 = b, w 7 = d, w 11 = e, w 13 = f
     revert a b d e f
     set_option synthInstance.maxSize 2000 in decide

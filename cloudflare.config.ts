@@ -23,7 +23,7 @@ export default defineConfig({
       htmlHandling: "none",
       notFoundHandling: "none",
       // Static files skip the Worker (free, unlimited): build assets and the map layout.
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/map-data.json", "!/favicon.ico", "!/icon-*", "!/apple-touch-icon.png", "!/apple-touch-icon-precomposed.png", "!/logo-mark.png", "!/og.jpg", "!/certificate-key.json", "!/sponsor-logos/*"],
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/map-data.json", "!/favicon.ico", "!/icon-*", "!/apple-touch-icon.png", "!/apple-touch-icon-precomposed.png", "!/logo-mark.png", "!/og.jpg", "!/certificate-key.json", "!/sponsor-logos/*", "!/research-data/*"],
     },
     env: {
       ASSETS: bindings.assets(),
@@ -31,6 +31,10 @@ export default defineConfig({
       NEXT_PUBLIC_SITE_URL: bindings.text("https://lefttosolve.com"),
       NEXT_PUBLIC_SUPPORT_URL: bindings.text("https://ko-fi.com/guillaumebaud"),
       NEXT_PUBLIC_SPONSOR_URL: bindings.text("https://ko-fi.com/guillaumebaud"),
+      // This Supabase project has 016 but neither 022 nor 029. Remove each override only
+      // after verifying its oma_api routes. The separate D1 biology desk never uses these flags.
+      OMA_SUPABASE_SWARM: bindings.text("0"),
+      OMA_SUPABASE_TELEMETRY: bindings.text("0"),
       SUPABASE_URL: bindings.text("https://fcuptmutkcstnaxmqsmg.supabase.co"),
       // Set with the secrets API, never in this file.
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),
@@ -43,15 +47,29 @@ export default defineConfig({
       // OAUTH_{GITHUB,GOOGLE,X,LINKEDIN}_CLIENT_{ID,SECRET}, set as Worker secrets (wrangler secret put), which a deploy keeps.
       // Full statements, Lean sources, the full-text index and the pinned upstream Lean files (data/gen/catalog.sql).
       CATALOG: bindings.d1({ id: "740a3c15-d8dd-460c-bcdd-938e38df77b7", name: "oma-catalog" }),
+      // The biology desk's own database (docs/biology-desk-launch.md): leases, notes, board and roles of biology problems.
+      BIO_DESK_DB: bindings.d1({ id: "a2e1fe14-516b-4f4d-a156-95fd98ddb13e", name: "lts-bio-desk" }),
       // Global copy of the desk's shared reads (lib/db.ts): Supabase answers each about once per TTL worldwide.
       DESK_KV: bindings.kv({ id: "90a53a15263c48389984466206d94e6c" }),
       // Submissions through the site (lib/submitenv.ts): the oma-submissions database (created 1 Dec). Without the binding
       // /api/submit answers 503 and clients send [batch]
       // pull requests as before. The tables are created on first use.
       SUBMISSIONS: bindings.d1({ id: "6492f234-f041-4a5a-8e0b-9182b8819410", name: "oma-submissions" }),
+      // Problems proposed through the "Submit a problem" form (lib/proposals.ts, docs/problem-proposals.md): the
+      // lts-proposals database (created 11 Dec 2026, owner's go). The tables are created on first use. The owner key is a
+      // Worker secret, PROPOSALS_OWNER_KEY, never in this file.
+      PROPOSALS_DB: bindings.d1({ id: "9ff574fb-25b1-4978-a71b-227268874af1", name: "lts-proposals" }),
       // The size of that database past which /api/submit receives nothing (507 site_full; D1 holds 10 GB): declared
       // here because the deploy (hourly, --force) replaces variables set in the dashboard. lib/submitenv.ts
       SUBMIT_DB_MAX_BYTES: bindings.text("7000000000"),
+      // Per-agent limits of the biology desk only (lib/deskthrottle.ts; maths desk requests never reach them): Workers Rate
+      // Limiting, counted across the Worker's isolates per Cloudflare location, per minute. limit = BIO_LIMITS (tested).
+      // Namespaces 7301-7305 are production's; the preview uses 7401-7405.
+      BIO_RL_NEXT: bindings.rateLimit({ namespace: "7301", simple: { limit: 20, period: 60 } }),
+      BIO_RL_BEAT: bindings.rateLimit({ namespace: "7302", simple: { limit: 12, period: 60 } }),
+      BIO_RL_NOTE: bindings.rateLimit({ namespace: "7303", simple: { limit: 20, period: 60 } }),
+      BIO_RL_BOARD: bindings.rateLimit({ namespace: "7304", simple: { limit: 30, period: 60 } }),
+      BIO_RL_RELEASE: bindings.rateLimit({ namespace: "7305", simple: { limit: 10, period: 60 } }),
     },
   }),
 });

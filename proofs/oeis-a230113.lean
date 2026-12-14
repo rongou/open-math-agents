@@ -5,7 +5,6 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.SplitIfs
 
-namespace OpenMath.A230113
 
 open OMA.S_oeis_a230113
 
@@ -123,13 +122,6 @@ theorem generating_function :
     have hr := recurrence n hgt
     omega
 
-theorem main :
-    (∀ n : ℕ, 17 < n → a n = a (n-1) - a (n-16) + a (n-17)) ∧
-    (((1-X : ℤ⟦X⟧) * (1+X^16)) * mk a =
-      C 3 * X^1 + X^2 + X^3 + X^4 - X^6 - X^7 - X^8 + X^9 + C 2 * X^10 -
-        X^12 - X^13 - X^14 + C 2 * X^16 + C 4 * X^17) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a230113.main := by
   exact ⟨recurrence, generating_function⟩
 
-end OpenMath.A230113
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a230113.main := OpenMath.A230113.main

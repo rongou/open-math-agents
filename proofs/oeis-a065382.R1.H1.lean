@@ -1,268 +1,80 @@
 import OMAReductions.R_oeis_a065382_R1
+import Mathlib
 
--- Step oeis-a065382.R1.H1: hypothesis H1 of reduction oeis-a065382.R1
--- Credit: @DataCraftsmanAU
--- H1 := ∀ n : ℕ, 1 ≤ n → n ≤ 250 → ∃ p : ℕ, Nat.Prime p ∧ n * (n + 1) / 2 ≤ p ∧ p ≤ (n + 1) * (n + 2) / 2
---
--- A prime sits between consecutive triangular numbers T_n and T_(n+1) for every 1 <= n <= 250.
--- The witness for each n is the least prime above T_n, computed in Python before this file was
--- written, so each of the 250 cases is a primality check plus two arithmetic checks.
+-- Step oeis-a065382.R1.H1: for n <= 250 the kernel finds a prime between consecutive triangular numbers. Checked in 2 kernel chunks.
 
-/-- One named prime between two bounds proves the existential. -/
-lemma oma_exists_prime_lt_le {a b p : ℕ} (hp : p.Prime) (ha : a < p) (hb : p ≤ b) :
-    ∃ p : ℕ, Nat.Prime p ∧ a < p ∧ p ≤ b :=
-  ⟨p, And.intro hp (And.intro ha hb)⟩
+namespace OMAHelp_np
+def noDiv (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | f + 1, m => if n < m * m then true else if n % m = 0 then false else noDiv n f (m + 1)
+lemma noDiv_spec (n : ℕ) : ∀ f m, noDiv n f m = true → n < (m + f) * (m + f) →
+    ∀ d, m ≤ d → d * d ≤ n → ¬ d ∣ n := by
+  intro f
+  induction f with
+  | zero =>
+    intro m _ h d hd hdd _
+    have : m * m ≤ d * d := Nat.mul_le_mul hd hd
+    simp at h
+    omega
+  | succ f ih =>
+    intro m hnd h d hd hdd hdvd
+    simp only [noDiv] at hnd
+    by_cases h1 : n < m * m
+    · have : m * m ≤ d * d := Nat.mul_le_mul hd hd
+      omega
+    · rw [if_neg h1] at hnd
+      by_cases h2 : n % m = 0
+      · rw [if_pos h2] at hnd; exact Bool.noConfusion hnd
+      · rw [if_neg h2] at hnd
+        rcases Nat.eq_or_lt_of_le hd with h3 | h3
+        · subst h3; exact h2 (Nat.mod_eq_zero_of_dvd hdvd)
+        · exact ih (m + 1) hnd (by rw [show m + 1 + f = m + (f + 1) by omega]; exact h) d h3 hdd hdvd
+def isP (n : ℕ) : Bool := decide (2 ≤ n) && noDiv n n 2
+lemma prime_of_isP {n : ℕ} (h : isP n = true) : n.Prime := by
+  simp only [isP, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, h⟩ := h
+  by_contra hp
+  have hsq := Nat.minFac_sq_le_self (by omega) hp
+  have hpr := Nat.minFac_prime (show n ≠ 1 by omega)
+  refine noDiv_spec n n 2 h (by nlinarith) n.minFac hpr.two_le (by rw [← sq]; exact hsq) (Nat.minFac_dvd n)
+lemma noDiv_of_prime {n : ℕ} (hp : n.Prime) : ∀ f m, 2 ≤ m → noDiv n f m = true := by
+  intro f
+  induction f with
+  | zero => intro m _; rfl
+  | succ f ih =>
+    intro m hm
+    simp only [noDiv]
+    by_cases h1 : n < m * m
+    · rw [if_pos h1]
+    · rw [if_neg h1]
+      by_cases h2 : n % m = 0
+      · exfalso
+        have hmn : m < n := by nlinarith
+        rcases hp.eq_one_or_self_of_dvd m (Nat.dvd_of_mod_eq_zero h2) with h | h <;> omega
+      · rw [if_neg h2]; exact ih (m + 1) (by omega)
+lemma isP_of_prime {n : ℕ} (hp : n.Prime) : isP n = true := by
+  simp only [isP, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨hp.two_le, noDiv_of_prime hp n 2 le_rfl⟩
+lemma prime_iff_isP (n : ℕ) : n.Prime ↔ isP n = true := ⟨isP_of_prime, prime_of_isP⟩
+end OMAHelp_np
+namespace OMAHelp_np
+lemma ext_range (Q : ℕ → Prop) (a C : ℕ) (h1 : ∀ n < a, Q n) (h2 : ∀ i < C, Q (a + i)) :
+    ∀ n < a + C, Q n := by
+  intro n hn
+  by_cases h : n < a
+  · exact h1 n h
+  · have := h2 (n - a) (by omega)
+    rwa [show a + (n - a) = n by omega] at this
+end OMAHelp_np
 
+open OMAHelp_np in
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_oeis_a065382_R1.H1 := by
-  intro n hlo hhi
-  interval_cases n
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 5) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 7) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 11) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 17) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 23) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 29) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 37) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 47) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 59) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 67) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 79) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 97) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 107) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 127) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 137) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 157) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 173) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 191) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 211) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 233) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 257) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 277) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 307) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 331) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 353) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 379) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 409) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 439) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 467) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 499) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 541) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 563) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 599) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 631) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 673) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 709) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 743) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 787) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 821) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 863) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 907) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 947) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 991) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1039) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1087) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1129) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1181) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1229) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1277) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1327) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1381) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1433) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1487) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1543) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1597) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1657) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1721) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1777) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1831) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1901) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 1973) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2017) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2081) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2153) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2213) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2281) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2347) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2417) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2503) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2557) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2633) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2707) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2777) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2851) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 2927) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3011) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3083) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3163) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3251) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3323) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3407) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3491) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3571) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3659) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3761) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3833) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 3917) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 4007) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 4099) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 4201) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 4283) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 4373) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 4481) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 4561) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 4657) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 4759) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 4861) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 4951) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 5051) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 5153) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 5261) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 5381) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 5471) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 5569) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 5683) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 5779) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 5897) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 6007) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 6113) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 6217) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 6329) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 6449) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 6563) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 6673) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 6791) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 6907) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 7027) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 7151) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 7283) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 7393) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 7507) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 7639) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 7753) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 7877) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 8009) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 8147) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 8263) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 8387) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 8521) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 8647) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 8779) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 8923) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 9049) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 9181) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 9319) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 9461) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 9601) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 9733) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 9871) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 10037) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 10159) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 10301) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 10453) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 10589) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 10733) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 10883) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 11027) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 11177) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 11329) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 11483) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 11633) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 11783) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 11939) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 12097) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 12251) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 12409) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 12569) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 12721) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 12889) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 13043) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 13217) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 13367) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 13537) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 13697) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 13873) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 14029) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 14197) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 14369) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 14537) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 14713) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 14879) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 15053) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 15227) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 15401) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 15581) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 15761) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 15937) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 16111) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 16301) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 16477) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 16657) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 16843) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 17021) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 17207) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 17393) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 17579) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 17783) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 17957) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 18149) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 18341) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 18539) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 18731) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 18917) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 19121) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 19309) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 19507) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 19709) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 19913) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 20101) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 20323) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 20507) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 20707) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 20921) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 21121) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 21323) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 21529) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 21737) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 21961) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 22157) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 22367) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 22613) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 22807) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 23011) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 23227) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 23447) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 23663) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 23873) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 24091) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 24317) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 24533) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 24763) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 24977) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 25219) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 25439) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 25657) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 25889) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 26107) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 26339) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 26573) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 26801) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 27031) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 27271) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 27509) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 27733) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 27967) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 28211) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 28447) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 28687) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 28921) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 29167) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 29411) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 29663) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 29917) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 30137) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 30389) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 30631) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 30881) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 31139) (by norm_num) (by norm_num)
-  · exact oma_exists_prime_lt_le (by norm_num : Nat.Prime 31379) (by norm_num) (by norm_num)
+  have r0 : ∀ n < 0, (fun n => 1 ≤ n → ∃ k < n + 1, isP (n * (n + 1) / 2 + 1 + k) = true ∧ n * (n + 1) / 2 + 1 + k ≤ (n + 1) * (n + 2) / 2) n := fun n h => absurd h (by omega)
+  have r1 := ext_range ((fun n => 1 ≤ n → ∃ k < n + 1, isP (n * (n + 1) / 2 + 1 + k) = true ∧ n * (n + 1) / 2 + 1 + k ≤ (n + 1) * (n + 2) / 2)) 0 193 r0 (by decide +kernel)
+  have r2 := ext_range ((fun n => 1 ≤ n → ∃ k < n + 1, isP (n * (n + 1) / 2 + 1 + k) = true ∧ n * (n + 1) / 2 + 1 + k ≤ (n + 1) * (n + 2) / 2)) 193 58 r1 (by decide +kernel)
+  have key : ∀ n < 251, 1 ≤ n → ∃ k < n + 1, isP (n * (n + 1) / 2 + 1 + k) = true ∧ n * (n + 1) / 2 + 1 + k ≤ (n + 1) * (n + 2) / 2 := fun n hn => r2 n (by omega)
+  intro n h1 hn
+  obtain ⟨k, -, a, b⟩ := key n (by omega) h1
+  exact ⟨_, prime_of_isP a, by omega, b⟩

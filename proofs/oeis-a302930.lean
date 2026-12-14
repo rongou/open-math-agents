@@ -21,16 +21,16 @@ namespace MineMask
 def val (S : Finset (ℤ × ℤ)) (p : ℤ × ℤ) : ℕ := if p ∈ S then 1 else 0
 
 /-- The occupancy indicator at a specified offset from a point. -/
-def atOffset (S : Finset (ℤ × ℤ)) (p : ℤ × ℤ) (dx dy : ℤ) : ℕ :=
+def q1 (S : Finset (ℤ × ℤ)) (p : ℤ × ℤ) (dx dy : ℤ) : ℕ :=
   val S (p.1 + dx, p.2 + dy)
 
 /-- Occupied cardinal neighbors counted from a given point. -/
 def axis (S : Finset (ℤ × ℤ)) (p : ℤ × ℤ) : ℕ :=
-  atOffset S p 1 0 + atOffset S p (-1) 0 + atOffset S p 0 1 + atOffset S p 0 (-1)
+  q1 S p 1 0 + q1 S p (-1) 0 + q1 S p 0 1 + q1 S p 0 (-1)
 
 /-- Occupied diagonal neighbors counted from a given point. -/
 def diag (S : Finset (ℤ × ℤ)) (p : ℤ × ℤ) : ℕ :=
-  atOffset S p 1 1 + atOffset S p 1 (-1) + atOffset S p (-1) 1 + atOffset S p (-1) (-1)
+  q1 S p 1 1 + q1 S p 1 (-1) + q1 S p (-1) 1 + q1 S p (-1) (-1)
 
 end MineMask
 
@@ -132,24 +132,24 @@ end MineExpand
 
 namespace A302930
 
-private abbrev Point := ℤ × ℤ
+private abbrev w9 := ℤ × ℤ
 
-private def rightStep : Point := (1, 0)
-private def leftStep : Point := (-1, 0)
-private def upStep : Point := (0, 1)
-private def downStep : Point := (0, -1)
+private def q3 : w9 := (1, 0)
+private def q6 : w9 := (-1, 0)
+private def w3 : w9 := (0, 1)
+private def q4 : w9 := (0, -1)
 
 /-- The number of occupied cardinal neighbors of a point. -/
 def straightDegree (S : Finset (ℤ × ℤ)) (p : ℤ × ℤ) : ℕ :=
   (if p + (1, 0) ∈ S then 1 else 0) + (if p + (-1, 0) ∈ S then 1 else 0) +
   (if p + (0, 1) ∈ S then 1 else 0) + (if p + (0, -1) ∈ S then 1 else 0)
 
-private def horizontal (S : Finset Point) (p : Point) : Prop :=
-  p + rightStep ∈ S ∨ p + leftStep ∈ S
+private def w8 (S : Finset w9) (p : w9) : Prop :=
+  p + q3 ∈ S ∨ p + q6 ∈ S
 
 /-- In each occupied fiber, the point maximizing `order` has no occupied successor. -/
-private lemma card_projection_le_card_ends (S T : Finset Point) (projection order : Point → ℤ)
-    (step : Point) (hprojection : ∀ p, projection (p + step) = projection p)
+private lemma q2 (S T : Finset w9) (projection order : w9 → ℤ)
+    (step : w9) (hprojection : ∀ p, projection (p + step) = projection p)
     (hincrease : ∀ p, order p < order (p + step))
     (hclosed : ∀ p ∈ T, p + step ∈ S → p + step ∈ T) :
     (T.image projection).card ≤ (T.filter fun p => p + step ∉ S).card := by
@@ -168,7 +168,7 @@ private lemma card_projection_le_card_ends (S T : Finset Point) (projection orde
   exact (Finset.card_le_card hsubset).trans Finset.card_image_le
 
 /-- A set with no point lying at a right-angle turn satisfies the projection bound.
-Each occupied row of horizontal points and each occupied column of other points supplies
+Each occupied row of w8 points and each occupied column of other points supplies
 two missing cardinal neighbors. -/
 theorem straight_area_bound (S : Finset (ℤ × ℤ))
     (hcorner : ∀ p ∈ S, (p + (1, 0) ∈ S ∨ p + (-1, 0) ∈ S) →
@@ -176,63 +176,63 @@ theorem straight_area_bound (S : Finset (ℤ × ℤ))
     2 * S.card ≤ (∑ p ∈ S, (2 - straightDegree S p)) *
       max (S.image Prod.fst).card (S.image Prod.snd).card := by
   classical
-  let horizontalPoints := S.filter (horizontal S)
-  let verticalPoints := S.filter fun p => ¬ horizontal S p
-  let rightEnds := horizontalPoints.filter fun p => p + rightStep ∉ S
-  let leftEnds := horizontalPoints.filter fun p => p + leftStep ∉ S
-  let upEnds := verticalPoints.filter fun p => p + upStep ∉ S
-  let downEnds := verticalPoints.filter fun p => p + downStep ∉ S
+  let horizontalPoints := S.filter (w8 S)
+  let verticalPoints := S.filter fun p => ¬ w8 S p
+  let rightEnds := horizontalPoints.filter fun p => p + q3 ∉ S
+  let leftEnds := horizontalPoints.filter fun p => p + q6 ∉ S
+  let upEnds := verticalPoints.filter fun p => p + w3 ∉ S
+  let downEnds := verticalPoints.filter fun p => p + q4 ∉ S
   let rows := (horizontalPoints.image Prod.snd).card
   let columns := (verticalPoints.image Prod.fst).card
   let width := max (S.image Prod.fst).card (S.image Prod.snd).card
-  have hrightLeft (p : Point) : (p + rightStep) + leftStep = p := by
-    simp [add_assoc, show rightStep + leftStep = 0 by decide]
-  have hleftRight (p : Point) : (p + leftStep) + rightStep = p := by
-    simp [add_assoc, show leftStep + rightStep = 0 by decide]
-  have hupDown (p : Point) : (p + upStep) + downStep = p := by
-    simp [add_assoc, show upStep + downStep = 0 by decide]
-  have hdownUp (p : Point) : (p + downStep) + upStep = p := by
-    simp [add_assoc, show downStep + upStep = 0 by decide]
+  have hrightLeft (p : w9) : (p + q3) + q6 = p := by
+    simp [add_assoc, show q3 + q6 = 0 by decide]
+  have hleftRight (p : w9) : (p + q6) + q3 = p := by
+    simp [add_assoc, show q6 + q3 = 0 by decide]
+  have hupDown (p : w9) : (p + w3) + q4 = p := by
+    simp [add_assoc, show w3 + q4 = 0 by decide]
+  have hdownUp (p : w9) : (p + q4) + w3 = p := by
+    simp [add_assoc, show q4 + w3 = 0 by decide]
   have hright : rows ≤ rightEnds.card := by
-    apply card_projection_le_card_ends S horizontalPoints Prod.snd Prod.fst rightStep
+    apply q2 S horizontalPoints Prod.snd Prod.fst q3
     · intro p
-      simp [rightStep]
+      simp [q3]
     · intro p
-      simp [rightStep]
+      simp [q3]
     · intro p hp hnext
-      refine Finset.mem_filter.mpr ⟨hnext, Or.inr (?_ : (p + rightStep) + leftStep ∈ S)⟩
+      refine Finset.mem_filter.mpr ⟨hnext, Or.inr (?_ : (p + q3) + q6 ∈ S)⟩
       rw [hrightLeft]
       exact Finset.mem_of_mem_filter p hp
   have hleft : rows ≤ leftEnds.card := by
-    apply card_projection_le_card_ends S horizontalPoints Prod.snd (fun p => -p.1) leftStep
+    apply q2 S horizontalPoints Prod.snd (fun p => -p.1) q6
     · intro p
-      simp [leftStep]
+      simp [q6]
     · intro p
-      simp [leftStep]
+      simp [q6]
     · intro p hp hnext
-      refine Finset.mem_filter.mpr ⟨hnext, Or.inl (?_ : (p + leftStep) + rightStep ∈ S)⟩
+      refine Finset.mem_filter.mpr ⟨hnext, Or.inl (?_ : (p + q6) + q3 ∈ S)⟩
       rw [hleftRight]
       exact Finset.mem_of_mem_filter p hp
   have hup : columns ≤ upEnds.card := by
-    apply card_projection_le_card_ends S verticalPoints Prod.fst Prod.snd upStep
+    apply q2 S verticalPoints Prod.fst Prod.snd w3
     · intro p
-      simp [upStep]
+      simp [w3]
     · intro p
-      simp [upStep]
+      simp [w3]
     · intro p hp hnext
-      refine Finset.mem_filter.mpr ⟨hnext, fun hh => hcorner (p + upStep) hnext hh (Or.inr ?_)⟩
-      change (p + upStep) + downStep ∈ S
+      refine Finset.mem_filter.mpr ⟨hnext, fun hh => hcorner (p + w3) hnext hh (Or.inr ?_)⟩
+      change (p + w3) + q4 ∈ S
       rw [hupDown]
       exact Finset.mem_of_mem_filter p hp
   have hdown : columns ≤ downEnds.card := by
-    apply card_projection_le_card_ends S verticalPoints Prod.fst (fun p => -p.2) downStep
+    apply q2 S verticalPoints Prod.fst (fun p => -p.2) q4
     · intro p
-      simp [downStep]
+      simp [q4]
     · intro p
-      simp [downStep]
+      simp [q4]
     · intro p hp hnext
-      refine Finset.mem_filter.mpr ⟨hnext, fun hh => hcorner (p + downStep) hnext hh (Or.inl ?_)⟩
-      change (p + downStep) + upStep ∈ S
+      refine Finset.mem_filter.mpr ⟨hnext, fun hh => hcorner (p + q4) hnext hh (Or.inl ?_)⟩
+      change (p + q4) + w3 ∈ S
       rw [hdownUp]
       exact Finset.mem_of_mem_filter p hp
   have hhorizontalCard : horizontalPoints.card ≤ rows * width := by
@@ -256,28 +256,28 @@ theorem straight_area_bound (S : Finset (ℤ × ℤ))
         simpa [columns] using Finset.card_le_card hsubset
       _ ≤ columns * width := Nat.mul_le_mul_left columns (le_max_right _ _)
   have hpartition : horizontalPoints.card + verticalPoints.card = S.card :=
-    Finset.card_filter_add_card_filter_not (horizontal S)
-  have hEndsSubset (T : Finset Point) (hT : T ⊆ S) (d : Point) :
+    Finset.card_filter_add_card_filter_not (w8 S)
+  have hEndsSubset (T : Finset w9) (hT : T ⊆ S) (d : w9) :
       T.filter (fun p => p + d ∉ S) ⊆ S := (Finset.filter_subset _ _).trans hT
   have hsum : (∑ p ∈ S, (2 - straightDegree S p)) =
       rightEnds.card + leftEnds.card + upEnds.card + downEnds.card := by
     have hH : horizontalPoints ⊆ S := Finset.filter_subset _ _
     have hV : verticalPoints ⊆ S := Finset.filter_subset _ _
-    rw [Finset.card_eq_sum_ite (hEndsSubset _ hH rightStep),
-      Finset.card_eq_sum_ite (hEndsSubset _ hH leftStep),
-      Finset.card_eq_sum_ite (hEndsSubset _ hV upStep),
-      Finset.card_eq_sum_ite (hEndsSubset _ hV downStep)]
+    rw [Finset.card_eq_sum_ite (hEndsSubset _ hH q3),
+      Finset.card_eq_sum_ite (hEndsSubset _ hH q6),
+      Finset.card_eq_sum_ite (hEndsSubset _ hV w3),
+      Finset.card_eq_sum_ite (hEndsSubset _ hV q4)]
     simp only [← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl
     intro p hp
-    have hlocal : horizontal S p → ¬ (p + upStep ∈ S ∨ p + downStep ∈ S) := hcorner p hp
-    change 2 - ((if p + rightStep ∈ S then 1 else 0) +
-      (if p + leftStep ∈ S then 1 else 0) + (if p + upStep ∈ S then 1 else 0) +
-      (if p + downStep ∈ S then 1 else 0)) = _
-    by_cases hr : p + rightStep ∈ S <;> by_cases hl : p + leftStep ∈ S <;>
-      by_cases hu : p + upStep ∈ S <;> by_cases hd : p + downStep ∈ S <;>
+    have hlocal : w8 S p → ¬ (p + w3 ∈ S ∨ p + q4 ∈ S) := hcorner p hp
+    change 2 - ((if p + q3 ∈ S then 1 else 0) +
+      (if p + q6 ∈ S then 1 else 0) + (if p + w3 ∈ S then 1 else 0) +
+      (if p + q4 ∈ S then 1 else 0)) = _
+    by_cases hr : p + q3 ∈ S <;> by_cases hl : p + q6 ∈ S <;>
+      by_cases hu : p + w3 ∈ S <;> by_cases hd : p + q4 ∈ S <;>
       simp_all [rightEnds, leftEnds, upEnds, downEnds, horizontalPoints, verticalPoints,
-        horizontal]
+        w8]
   have hbudget : 2 * (rows + columns) ≤ ∑ p ∈ S, (2 - straightDegree S p) := by
     rw [hsum]
     omega
@@ -302,7 +302,7 @@ theorem mem_nbhd_iff {p q : ℤ × ℤ} : q ∈ nbhd p ↔
 private lemma mine_count_of_mem_sixes {M : Finset Pt} {p : Pt} (hp : p ∈ sixes M) :
     ((nbhd p).filter (· ∈ M)).card = 6 := (Finset.mem_filter.mp hp).2
 
-private lemma not_mine_of_mem_sixes {M : Finset Pt} {p : Pt} (hp : p ∈ sixes M) :
+private lemma w6 {M : Finset Pt} {p : Pt} (hp : p ∈ sixes M) :
     p ∉ M := (Finset.mem_sdiff.mp (Finset.mem_filter.mp hp).1).2
 
 private lemma card_nbhd (p : Pt) : (nbhd p).card = 8 := by
@@ -329,7 +329,7 @@ theorem six_neighbor_count_le (M : Finset (ℤ × ℤ)) {p : ℤ × ℤ} (hp : p
   apply Finset.card_le_card
   intro q hq
   obtain ⟨hqn, hqs⟩ := Finset.mem_filter.mp hq
-  exact Finset.mem_filter.mpr ⟨hqn, not_mine_of_mem_sixes hqs⟩
+  exact Finset.mem_filter.mpr ⟨hqn, w6 hqs⟩
 
 private noncomputable def otherNeighbors (M : Finset Pt) (p : Pt) : Finset Pt :=
   (nbhd p).filter fun q => q ∉ M ∧ q ∉ sixes M
@@ -341,7 +341,7 @@ private lemma other_neighbors_card (M : Finset Pt) {p : Pt} (hp : p ∈ sixes M)
     ext q
     simp only [nonmines, Finset.mem_filter]
     exact ⟨fun ⟨⟨h, _⟩, hs⟩ => ⟨h, hs⟩,
-      fun ⟨h, hs⟩ => ⟨⟨h, not_mine_of_mem_sixes hs⟩, hs⟩⟩
+      fun ⟨h, hs⟩ => ⟨⟨h, w6 hs⟩, hs⟩⟩
   have hothers : nonmines.filter (· ∉ sixes M) = otherNeighbors M p := by
     ext q
     simp [nonmines, otherNeighbors, and_assoc]
@@ -349,7 +349,7 @@ private lemma other_neighbors_card (M : Finset Pt) {p : Pt} (hp : p ∈ sixes M)
   rw [hsixes, hothers, nonmines_card M hp] at hpart
   omega
 
-private lemma source_of_mem_grow {T : Finset Pt} {f : Pt → Pt} {q : Pt}
+private lemma q8 {T : Finset Pt} {f : Pt → Pt} {q : Pt}
     (hq : q ∈ grow T f) : ∃ p ∈ T, q = p ∨ q = f p := by
   rcases Finset.mem_union.mp hq with hstay | hstep
   · exact ⟨q, hstay, Or.inl rfl⟩
@@ -358,10 +358,10 @@ private lemma source_of_mem_grow {T : Finset Pt} {f : Pt → Pt} {q : Pt}
 
 private lemma source_of_mem_N {S : Finset Pt} {q : Pt} (hq : q ∈ N S) :
     ∃ p ∈ S, p.1 - 1 ≤ q.1 ∧ q.1 ≤ p.1 + 1 ∧ p.2 - 1 ≤ q.2 ∧ q.2 ≤ p.2 + 1 := by
-  obtain ⟨a, ha, hqa⟩ := source_of_mem_grow hq
-  obtain ⟨b, hb, hab⟩ := source_of_mem_grow ha
-  obtain ⟨c, hc, hbc⟩ := source_of_mem_grow hb
-  obtain ⟨p, hp, hcp⟩ := source_of_mem_grow hc
+  obtain ⟨a, ha, hqa⟩ := q8 hq
+  obtain ⟨b, hb, hab⟩ := q8 ha
+  obtain ⟨c, hc, hbc⟩ := q8 hb
+  obtain ⟨p, hp, hcp⟩ := q8 hc
   have hdown : q.1 = a.1 ∧ a.2 - 1 ≤ q.2 ∧ q.2 ≤ a.2 := by
     rcases hqa with rfl | rfl <;> simp [down]
   have hleft : a.2 = b.2 ∧ b.1 - 1 ≤ a.1 ∧ a.1 ≤ b.1 := by
@@ -410,17 +410,17 @@ namespace MineMask
 
 open OMA.S_oeis_a302930 (nbhd)
 
-private abbrev MaskPoint := ℤ × ℤ
+private abbrev q7 := ℤ × ℤ
 
-private def offsets : Finset MaskPoint :=
+private def offsets : Finset q7 :=
   {(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)}
 
-private def translate (p : MaskPoint) : MaskPoint ↪ MaskPoint :=
+private def translate (p : q7) : q7 ↪ q7 :=
   ⟨(p + ·), fun _ _ => add_left_cancel⟩
 
-private lemma coordinates_add (p q : MaskPoint) : p + q = (p.1 + q.1, p.2 + q.2) := rfl
+private lemma q5 (p q : q7) : p + q = (p.1 + q.1, p.2 + q.2) := rfl
 
-private lemma mem_offsets_iff {d : MaskPoint} : d ∈ offsets ↔
+private lemma mem_offsets_iff {d : q7} : d ∈ offsets ↔
     -1 ≤ d.1 ∧ d.1 ≤ 1 ∧ -1 ≤ d.2 ∧ d.2 ≤ 1 ∧ d ≠ 0 := by
   constructor
   · simp only [offsets, Finset.mem_insert, Finset.mem_singleton]
@@ -436,7 +436,7 @@ private lemma mem_offsets_iff {d : MaskPoint} : d ∈ offsets ↔
     rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl <;>
       first | contradiction | decide
 
-private lemma nbhd_eq_offset_map (p : MaskPoint) : nbhd p = offsets.map (translate p) := by
+private lemma nbhd_eq_offset_map (p : q7) : nbhd p = offsets.map (translate p) := by
   ext q
   rw [A302930.mem_nbhd_iff, Finset.mem_map]
   constructor
@@ -465,42 +465,42 @@ theorem neighbor_split (S : Finset (ℤ × ℤ)) (p : ℤ × ℤ) :
       rw [nbhd_eq_offset_map, Finset.sum_map]
       rfl
     _ = axis S p + diag S p := by
-      norm_num [offsets, Finset.sum_insert, axis, diag, atOffset, Prod.mk.injEq,
-        coordinates_add, Nat.add_assoc]
+      norm_num [offsets, Finset.sum_insert, axis, diag, q1, Prod.mk.injEq,
+        q5, Nat.add_assoc]
 
 /-- In the absence of diagonal neighbors, the full degree budget controls the area via
 the larger coordinate projection. -/
 theorem no_diagonal_area_bound (S : Finset (ℤ × ℤ)) (hdiag : (∑ p ∈ S, diag S p) = 0) :
     2 * S.card ≤ (∑ p ∈ S, (2 - ((nbhd p).filter (· ∈ S)).card)) *
       max (S.image Prod.fst).card (S.image Prod.snd).card := by
-  have hzero (p : MaskPoint) (hp : p ∈ S) : diag S p = 0 := by
+  have hzero (p : q7) (hp : p ∈ S) : diag S p = 0 := by
     have hle := Finset.single_le_sum (f := diag S) (fun q _ => Nat.zero_le (diag S q)) hp
     omega
-  have hnone (p : MaskPoint) (hp : p ∈ S) :
+  have hnone (p : q7) (hp : p ∈ S) :
       (p.1 + 1, p.2 + 1) ∉ S ∧ (p.1 + 1, p.2 + (-1)) ∉ S ∧
       (p.1 + (-1), p.2 + 1) ∉ S ∧ (p.1 + (-1), p.2 + (-1)) ∉ S := by
     have h := hzero p hp
     unfold diag at h
-    exact ⟨by simpa [atOffset, val] using (show atOffset S p 1 1 = 0 by omega),
-      by simpa [atOffset, val] using (show atOffset S p 1 (-1) = 0 by omega),
-      by simpa [atOffset, val] using (show atOffset S p (-1) 1 = 0 by omega),
-      by simpa [atOffset, val] using (show atOffset S p (-1) (-1) = 0 by omega)⟩
-  have hcorner (p : MaskPoint) (_ : p ∈ S)
+    exact ⟨by simpa [q1, val] using (show q1 S p 1 1 = 0 by omega),
+      by simpa [q1, val] using (show q1 S p 1 (-1) = 0 by omega),
+      by simpa [q1, val] using (show q1 S p (-1) 1 = 0 by omega),
+      by simpa [q1, val] using (show q1 S p (-1) (-1) = 0 by omega)⟩
+  have hcorner (p : q7) (_ : p ∈ S)
       (hh : p + (1, 0) ∈ S ∨ p + (-1, 0) ∈ S) :
       ¬ (p + (0, 1) ∈ S ∨ p + (0, -1) ∈ S) := by
     rcases hh with hr | hl
     · have hs := hnone (p + (1, 0)) hr
       rintro (hu | hd)
-      · exact (show p + (0, 1) ∉ S by simpa [coordinates_add, add_assoc] using hs.2.2.1) hu
-      · exact (show p + (0, -1) ∉ S by simpa [coordinates_add, add_assoc] using hs.2.2.2) hd
+      · exact (show p + (0, 1) ∉ S by simpa [q5, add_assoc] using hs.2.2.1) hu
+      · exact (show p + (0, -1) ∉ S by simpa [q5, add_assoc] using hs.2.2.2) hd
     · have hs := hnone (p + (-1, 0)) hl
       rintro (hu | hd)
-      · exact (show p + (0, 1) ∉ S by simpa [coordinates_add, add_assoc] using hs.1) hu
-      · exact (show p + (0, -1) ∉ S by simpa [coordinates_add, add_assoc] using hs.2.1) hd
-  have hdegree (p : MaskPoint) (hp : p ∈ S) :
+      · exact (show p + (0, 1) ∉ S by simpa [q5, add_assoc] using hs.1) hu
+      · exact (show p + (0, -1) ∉ S by simpa [q5, add_assoc] using hs.2.1) hd
+  have hdegree (p : q7) (hp : p ∈ S) :
       ((nbhd p).filter (· ∈ S)).card = A302930.straightDegree S p := by
     rw [neighbor_split, hzero p hp, Nat.add_zero]
-    simp [axis, atOffset, val, A302930.straightDegree, coordinates_add]
+    simp [axis, q1, val, A302930.straightDegree, q5]
   have hsum : (∑ p ∈ S, (2 - ((nbhd p).filter (· ∈ S)).card)) =
       ∑ p ∈ S, (2 - A302930.straightDegree S p) :=
     Finset.sum_congr rfl fun p hp => by rw [hdegree p hp]
@@ -538,13 +538,13 @@ theorem shift_sum (S : Finset Pt) (x y : ℤ)
   intro p hp
   simp [g,tr,val,hp]
 
-theorem pair_sum (S : Finset Pt) (x y u v : ℤ)
+theorem q9 (S : Finset Pt) (x y u v : ℤ)
     (inside : ∀ p ∈ S, (p.1+x,p.2+y) ∈ B S) :
     (∑ q ∈ B S, val S (q.1-x,q.2-y) * val S (q.1-u,q.2-v)) =
-      ∑ p ∈ S, atOffset S p (x-u) (y-v) := by
-  have h := shift_sum S x y inside (fun p => atOffset S p (x-u) (y-v))
+      ∑ p ∈ S, q1 S p (x-u) (y-v) := by
+  have h := shift_sum S x y inside (fun p => q1 S p (x-u) (y-v))
   have cancel (a b c : ℤ) : a-b+(b-c)=a-c := by omega
-  simpa only [atOffset,cancel] using h
+  simpa only [q1,cancel] using h
 
 theorem one_sum (S : Finset Pt) (x y : ℤ)
     (inside : ∀ p ∈ S, (p.1+x,p.2+y) ∈ B S) :
@@ -574,18 +574,18 @@ theorem tile_bound (S : Finset Pt) :
   have bound := Finset.sum_le_sum (s := B S) (fun q _ => mask_bound (val S (q.1-0,q.2-0)) (val S (q.1-1,q.2-0)) (val S (q.1-0,q.2-1)) (val S (q.1-1,q.2-1)) (bit _) (bit _) (bit _) (bit _))
   simp only [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul] at bound
   rw [one_sum S 0 0 b0, one_sum S 1 0 b1, one_sum S 0 1 b2, one_sum S 1 1 b3] at bound
-  rw [pair_sum S 0 0 1 0 b0] at bound
-  rw [pair_sum S 0 0 0 1 b0] at bound
-  rw [pair_sum S 0 0 1 1 b0] at bound
-  rw [pair_sum S 1 0 0 0 b1] at bound
-  rw [pair_sum S 1 0 0 1 b1] at bound
-  rw [pair_sum S 1 0 1 1 b1] at bound
-  rw [pair_sum S 0 1 0 0 b2] at bound
-  rw [pair_sum S 0 1 1 0 b2] at bound
-  rw [pair_sum S 0 1 1 1 b2] at bound
-  rw [pair_sum S 1 1 0 0 b3] at bound
-  rw [pair_sum S 1 1 1 0 b3] at bound
-  rw [pair_sum S 1 1 0 1 b3] at bound
+  rw [q9 S 0 0 1 0 b0] at bound
+  rw [q9 S 0 0 0 1 b0] at bound
+  rw [q9 S 0 0 1 1 b0] at bound
+  rw [q9 S 1 0 0 0 b1] at bound
+  rw [q9 S 1 0 0 1 b1] at bound
+  rw [q9 S 1 0 1 1 b1] at bound
+  rw [q9 S 0 1 0 0 b2] at bound
+  rw [q9 S 0 1 1 0 b2] at bound
+  rw [q9 S 0 1 1 1 b2] at bound
+  rw [q9 S 1 1 0 0 b3] at bound
+  rw [q9 S 1 1 1 0 b3] at bound
+  rw [q9 S 1 1 0 1 b3] at bound
   norm_num only [Int.reduceSub, Nat.cast_id] at bound
   simp only [axis,diag,Finset.sum_add_distrib]
   omega
@@ -755,17 +755,17 @@ namespace StripeCertificate
 open OMA.S_oeis_a302930
 
 -- A rectangle of width `width` with one extra column along its first `extra` rows.
-private def stripeIndices (rows width extra : ℕ) : Finset (ℕ × ℕ) :=
+private def w0 (rows width extra : ℕ) : Finset (ℕ × ℕ) :=
   (Finset.range width ×ˢ Finset.range rows) ∪ ({width} ×ˢ Finset.range extra)
 
-private theorem stripeIndices_mem {rows width extra x y : ℕ} :
-    (x,y) ∈ stripeIndices rows width extra ↔
+private theorem w4 {rows width extra x y : ℕ} :
+    (x,y) ∈ w0 rows width extra ↔
       (x < width ∧ y < rows) ∨ (x = width ∧ y < extra) := by
-  simp [stripeIndices, and_comm, eq_comm]
+  simp [w0, and_comm, eq_comm]
 
-private theorem stripeIndices_card (rows width extra : ℕ) :
-    (stripeIndices rows width extra).card = width * rows + extra := by
-  unfold stripeIndices
+private theorem w7 (rows width extra : ℕ) :
+    (w0 rows width extra).card = width * rows + extra := by
+  unfold w0
   have hd : Disjoint (Finset.range width ×ˢ Finset.range rows)
       (({width} : Finset ℕ) ×ˢ Finset.range extra) := by
     rw [Finset.disjoint_left]
@@ -775,25 +775,25 @@ private theorem stripeIndices_card (rows width extra : ℕ) :
   rw [Finset.card_union_of_disjoint hd]
   simp only [Finset.card_product, Finset.card_range, Finset.card_singleton, Nat.one_mul]
 
-private def stripePoint (offset : ℤ) (p : ℕ × ℕ) : ℤ × ℤ :=
+private def q0 (offset : ℤ) (p : ℕ × ℕ) : ℤ × ℤ :=
   ((p.1 : ℤ) + offset, 2 * (p.2 : ℤ) + offset)
 
-private theorem stripePoint_injective (offset : ℤ) : Function.Injective (stripePoint offset) := by
+private theorem w1 (offset : ℤ) : Function.Injective (q0 offset) := by
   rintro ⟨x,y⟩ ⟨u,v⟩ h
-  simp only [stripePoint, Prod.mk.injEq] at h ⊢
+  simp only [q0, Prod.mk.injEq] at h ⊢
   omega
 
-private def stripeMines (i L r : ℕ) : Finset (ℤ × ℤ) :=
-  (stripeIndices i L r).image (stripePoint 0)
+private def w2 (i L r : ℕ) : Finset (ℤ × ℤ) :=
+  (w0 i L r).image (q0 0)
 
 private def stripeSixes (i L r : ℕ) : Finset (ℤ × ℤ) :=
-  (stripeIndices (i-1) (L-2) (r-1)).image (stripePoint 1)
+  (w0 (i-1) (L-2) (r-1)).image (q0 1)
 
-private def stripeAdjacent (x y : ℕ) : Finset (ℤ × ℤ) :=
-  (Finset.Icc x (x+2) ×ˢ Finset.Icc y (y+1)).image (stripePoint 0)
+private def w5 (x y : ℕ) : Finset (ℤ × ℤ) :=
+  (Finset.Icc x (x+2) ×ˢ Finset.Icc y (y+1)).image (q0 0)
 
-private theorem stripeAdjacent_card (x y : ℕ) : (stripeAdjacent x y).card = 6 := by
-  rw [stripeAdjacent, Finset.card_image_of_injective _ (stripePoint_injective 0),
+private theorem stripeAdjacent_card (x y : ℕ) : (w5 x y).card = 6 := by
+  rw [w5, Finset.card_image_of_injective _ (w1 0),
     Finset.card_product, Nat.card_Icc, Nat.card_Icc]
   have hx : x+2+1-x = 3 := by omega
   have hy : y+1+1-y = 2 := by omega
@@ -801,21 +801,21 @@ private theorem stripeAdjacent_card (x y : ℕ) : (stripeAdjacent x y).card = 6 
 
 private theorem stripeAdjacent_eq {i L r x y : ℕ}
     (hy : y+1 < i) (hx : x+2 < L ∨ (x+2 = L ∧ y+1 < r)) :
-    ((nbhd (stripePoint 1 (x,y))).filter (· ∈ stripeMines i L r)) = stripeAdjacent x y := by
+    ((nbhd (q0 1 (x,y))).filter (· ∈ w2 i L r)) = w5 x y := by
   ext p
-  simp only [Finset.mem_filter, stripeAdjacent, Finset.mem_image, Finset.mem_product,
+  simp only [Finset.mem_filter, w5, Finset.mem_image, Finset.mem_product,
     Finset.mem_Icc]
   constructor
   · rintro ⟨hnear, hmine⟩
     obtain ⟨⟨u,v⟩, _, rfl⟩ := Finset.mem_image.mp hmine
     refine ⟨(u,v), ?_, rfl⟩
-    simp only [nbhd, stripePoint, Finset.mem_erase, Finset.mem_product,
+    simp only [nbhd, q0, Finset.mem_erase, Finset.mem_product,
       Finset.mem_Icc] at hnear
     dsimp
     omega
   · rintro ⟨⟨u,v⟩, ⟨⟨hxu,hux⟩,⟨hyv,hvy⟩⟩, rfl⟩
     constructor
-    · simp only [nbhd, stripePoint, Finset.mem_erase, Finset.mem_product, Finset.mem_Icc]
+    · simp only [nbhd, q0, Finset.mem_erase, Finset.mem_product, Finset.mem_Icc]
       dsimp at hxu hux hyv hvy
       refine ⟨?_, by omega⟩
       intro he
@@ -823,25 +823,25 @@ private theorem stripeAdjacent_eq {i L r x y : ℕ}
       dsimp at he'
       omega
     · apply Finset.mem_image.mpr
-      refine ⟨(u,v), stripeIndices_mem.mpr ?_, rfl⟩
+      refine ⟨(u,v), w4.mpr ?_, rfl⟩
       dsimp at hxu hux hyv hvy
       omega
 
 private theorem stripe_point_six {i L r x y : ℕ}
     (hy : y+1 < i) (hx : x+2 < L ∨ (x+2 = L ∧ y+1 < r)) :
-    stripePoint 1 (x,y) ∈ sixes (stripeMines i L r) := by
+    q0 1 (x,y) ∈ sixes (w2 i L r) := by
   have hadj := stripeAdjacent_eq hy hx
-  have hm : stripePoint 0 (x,y) ∈ stripeMines i L r := by
+  have hm : q0 0 (x,y) ∈ w2 i L r := by
     apply Finset.mem_image.mpr
-    exact ⟨(x,y), stripeIndices_mem.mpr (Or.inl ⟨by omega, by omega⟩), rfl⟩
-  have hnm : stripePoint 1 (x,y) ∉ stripeMines i L r := by
+    exact ⟨(x,y), w4.mpr (Or.inl ⟨by omega, by omega⟩), rfl⟩
+  have hnm : q0 1 (x,y) ∉ w2 i L r := by
     intro h
     obtain ⟨⟨u,v⟩, _, he⟩ := Finset.mem_image.mp h
-    simp only [stripePoint, Prod.mk.injEq] at he
+    simp only [q0, Prod.mk.injEq] at he
     omega
   simp only [sixes, Finset.mem_filter, Finset.mem_sdiff, Finset.mem_biUnion]
-  refine ⟨⟨⟨stripePoint 0 (x,y),hm,?_⟩, hnm⟩, ?_⟩
-  · simp only [nbhd, stripePoint, Finset.mem_erase, Finset.mem_product, Finset.mem_Icc]
+  refine ⟨⟨⟨q0 0 (x,y),hm,?_⟩, hnm⟩, ?_⟩
+  · simp only [nbhd, q0, Finset.mem_erase, Finset.mem_product, Finset.mem_Icc]
     refine ⟨?_, by omega⟩
     intro he
     have he' := congrArg Prod.snd he
@@ -850,11 +850,11 @@ private theorem stripe_point_six {i L r x y : ℕ}
   · rw [hadj, stripeAdjacent_card]
 
 private theorem stripe_subset {i L r : ℕ} (hL : 2 ≤ L) (hr : r ≤ i) :
-    stripeSixes i L r ⊆ sixes (stripeMines i L r) := by
+    stripeSixes i L r ⊆ sixes (w2 i L r) := by
   intro p hp
   unfold stripeSixes at hp
   obtain ⟨⟨x,y⟩, hindex, rfl⟩ := Finset.mem_image.mp hp
-  obtain hp | hp := stripeIndices_mem.mp hindex
+  obtain hp | hp := w4.mp hindex
   · exact stripe_point_six (by omega) (Or.inl (by omega))
   · exact stripe_point_six (by omega) (Or.inr ⟨by omega, by omega⟩)
 
@@ -888,14 +888,14 @@ theorem exists_stripe {n i : ℕ} (hi : 2 ≤ i) (hi' : i ≤ n/2) :
     apply (Nat.le_div_iff_mul_le hip).2
     omega
   have hr : n%i ≤ i := (Nat.mod_lt n hip).le
-  refine ⟨stripeMines i (n/i) (n%i), ?_, ?_⟩
-  · rw [stripeMines, Finset.card_image_of_injective _ (stripePoint_injective 0),
-      stripeIndices_card, Nat.mul_comm (n/i), Nat.add_comm]
+  refine ⟨w2 i (n/i) (n%i), ?_, ?_⟩
+  · rw [w2, Finset.card_image_of_injective _ (w1 0),
+      w7, Nat.mul_comm (n/i), Nat.add_comm]
     exact Nat.mod_add_div n i
   · refine (stripe_quotient_le n i hi hi').trans ?_
     have hc := Finset.card_le_card (stripe_subset hL hr)
-    simpa only [stripeSixes, Finset.card_image_of_injective _ (stripePoint_injective 1),
-      stripeIndices_card] using hc
+    simpa only [stripeSixes, Finset.card_image_of_injective _ (w1 1),
+      w7] using hc
 
 private theorem stripe_nbhd_card (p : ℤ × ℤ) : (nbhd p).card = 8 := by
   have hp : p ∈ Finset.Icc (p.1-1) (p.1+1) ×ˢ Finset.Icc (p.2-1) (p.2+1) := by

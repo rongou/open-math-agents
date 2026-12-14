@@ -1,47 +1,45 @@
 import OMAStatements.S_mo_449731
-import Mathlib
+
+open OMA.S_mo_449731
+
+namespace OMA.P_mo_449731
 
 open CategoryTheory
 
-abbrev OMA.B449731 : Cat.{0, 0} := Cat.of (Codiscrete Unit)
+abbrev B0 : Cat.{0, 0} := Cat.of (Codiscrete Unit)
 
-def OMA.X449731 : BasedCategory.{0, 0} OMA.B449731 where
-  obj := Codiscrete Bool
-  p := Codiscrete.functor (fun _ => ())
+def P : Codiscrete Bool ⥤ B0 where
+  obj _ := ⟨()⟩
+  map _ := ⟨⟩
+  map_id _ := rfl
+  map_comp _ _ := rfl
 
-lemma OMA.lift449731 {R S : OMA.B449731} (f : R ⟶ S) {a b : OMA.X449731.obj} (φ : a ⟶ b) :
-    OMA.X449731.p.IsHomLift f φ := by
-  exact IsHomLift.of_fac OMA.X449731.p f φ rfl rfl rfl
+abbrev X0 : BasedCategory.{0, 0} B0 := BasedCategory.ofFunctor P
 
-lemma OMA.iso449731 {a b : OMA.X449731.obj} (φ : a ⟶ b) : IsIso φ :=
-  ⟨⟨(Codiscrete.iso b a).hom, rfl, rfl⟩⟩
+lemma homLift {R S : B0} {a b : Codiscrete Bool} (f : R ⟶ S) (φ : a ⟶ b) :
+    P.IsHomLift f φ :=
+  IsHomLift.of_fac P f φ rfl rfl rfl
 
-lemma OMA.sc449731 {R S : OMA.B449731} (f : R ⟶ S) {a b : OMA.X449731.obj} (φ : a ⟶ b) :
-    OMA.X449731.p.IsStronglyCartesian f φ := by
-  haveI := OMA.lift449731 f φ
-  haveI := OMA.iso449731 φ
-  infer_instance
+lemma sc {R S : B0} {a b : Codiscrete Bool} (f : R ⟶ S) (φ : a ⟶ b) :
+    P.IsStronglyCartesian f φ := by
+  have := homLift f φ
+  have : IsIso φ := (Codiscrete.iso a b).isIso_hom
+  exact Functor.IsStronglyCartesian.of_isIso P f φ
 
-lemma OMA.cart449731 {R S : OMA.B449731} (f : R ⟶ S) {a b : OMA.X449731.obj} (φ : a ⟶ b) :
-    OMA.X449731.p.IsCartesian f φ := by
-  haveI := OMA.sc449731 f φ
-  infer_instance
+end OMA.P_mo_449731
 
+open CategoryTheory OMA.P_mo_449731 in
 theorem OMA.solution : type_of% @OMA.S_mo_449731.main := by
-  let K : OMA.S_mo_449731.Cleavage OMA.X449731 := fun a b f =>
-    { source := a, hom := 𝟙 a, isCartesian := OMA.sc449731 f _ }
-  let K' : OMA.S_mo_449731.Cleavage OMA.X449731 := fun a b f =>
-    { source := (⟨!a.as⟩ : Codiscrete Bool), hom := (Codiscrete.iso _ a).hom,
-      isCartesian := OMA.sc449731 f _ }
-  have hfib : OMA.X449731.p.IsFibered :=
-    { exists_isCartesian' := fun {a} {R} f => ⟨a, 𝟙 a, OMA.cart449731 f _⟩
-      comp := by
-        intros
-        exact OMA.cart449731 _ _ }
-  refine ⟨OMA.B449731, OMA.X449731, OMA.X449731, K, K', BasedFunctor.id _, hfib, hfib, ?_, ?_⟩
+  refine ⟨B0, X0, X0, fun a b f => ⟨a, 𝟙 a, sc _ _⟩,
+    fun a b f => ⟨(Codiscrete.mk (!a.as)), (Codiscrete.iso (Codiscrete.mk (!a.as)) a).hom,
+      sc _ _⟩, CategoryTheory.BasedFunctor.id X0, ?_, ?_, ?_, ⟨⟨false⟩, ⟨()⟩, ⟨⟩, ?_⟩⟩
+  · exact CategoryTheory.Functor.IsFibered.of_exists_isStronglyCartesian
+      (fun a R f => ⟨a, 𝟙 a, sc _ _⟩)
+  · exact CategoryTheory.Functor.IsFibered.of_exists_isStronglyCartesian
+      (fun a R f => ⟨a, 𝟙 a, sc _ _⟩)
   · intro a a' b b' f g _
-    exact OMA.cart449731 f _
-  · refine ⟨(⟨true⟩ : Codiscrete Bool), (⟨()⟩ : Codiscrete Unit), 𝟙 _, ?_⟩
-    intro h
-    have := congrArg (fun x => (Comma.left x : Codiscrete Bool).as) h
-    exact absurd (this : true = false) (by decide)
+    have := sc f g
+    exact CategoryTheory.Functor.IsStronglyCartesian.isCartesian_of_isStronglyCartesian P f g
+  · intro h
+    have h2 := congrArg (fun A => A.left.as) h
+    exact absurd h2 (by decide)

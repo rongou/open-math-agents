@@ -17,18 +17,15 @@ private theorem edges (n : ℕ) (hn : 2 ≤ n) :
     T (n+1) 2 = 5-4*(n : ℤ)-3*T n 2 ∧
     T (n+1) n = 5-4*(n : ℤ)-3*T n (n-1) := by
   obtain ⟨left, right⟩ := borders n (by omega)
-  constructor
-  · rw [A392665.rowRecurrence n 2 (by decide) (by omega), show (2 : ℕ)-1 = 1 by decide, left]
-    ring
-  · rw [A392665.rowRecurrence n n (by omega) (by omega), right]
-    ring
+  constructor <;> rw [A392665.rowRecurrence _ _ (by omega) (by omega)]
+  · rw [show (2 : ℕ) - 1 = 1 by decide, left]; ring
+  · rw [right]; ring
 
 -- Composing the edge map twice gives 9 times the old edge plus 8n - 14.
 private theorem two_rows (n : ℕ) (hn : 2 ≤ n) (h : rowNonneg n) : rowNonneg (n+2) := by
   have middleNonpos (k : ℕ) (a : 1 < k) (b : k < n+1) : T (n+1) k ≤ 0 := by
     rw [A392665.rowRecurrence _ _ a b]
-    exact add_nonpos (mul_nonpos_of_nonpos_of_nonneg (by omega) (h _ (by omega) (by omega)))
-      (mul_nonpos_of_nonpos_of_nonneg (by omega) (h _ (by omega) (by omega)))
+    refine add_nonpos ?_ ?_ <;> exact mul_nonpos_of_nonpos_of_nonneg (by omega) (h _ (by omega) (by omega))
   obtain ⟨l, r⟩ := edges n hn
   obtain ⟨l', r'⟩ := edges (n+1) (by omega)
   simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] at l' r'
@@ -44,8 +41,7 @@ private theorem two_rows (n : ℕ) (hn : 2 ≤ n) (h : rowNonneg n) : rowNonneg 
     have := h (n-1) (by omega) (by omega)
     omega
   · rw [A392665.rowRecurrence (n+1) k (by omega) (by omega)]
-    exact add_nonneg (mul_nonneg_of_nonpos_of_nonpos (by omega) (middleNonpos _ (by omega) (by omega)))
-      (mul_nonneg_of_nonpos_of_nonpos (by omega) (middleNonpos _ (by omega) (by omega)))
+    refine add_nonneg ?_ ?_ <;> exact mul_nonneg_of_nonpos_of_nonpos (by omega) (middleNonpos _ (by omega) (by omega))
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a392665.main := by
   have rows (m : ℕ) : rowNonneg (2*m) := by
@@ -60,3 +56,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a392665.main := by
       | succ m => rw [Nat.mul_succ]; exact two_rows _ (by omega) ih
   rintro n k ⟨m, rfl⟩
   simpa [two_mul] using rows m k
+

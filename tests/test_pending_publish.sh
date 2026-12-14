@@ -5,7 +5,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 ROOT=$(mktemp -d); trap 'rm -rf -- "$ROOT"' EXIT
 REPO=sample/test; export ROOT REPO
 mkdir -p "$ROOT/work" "$ROOT/base/tools" "$ROOT/done"; cd "$ROOT/work"
-cp "$repo/tools/pending_states.py" "$ROOT/base/tools/"
+cp "$repo/tools/pending_states.py" "$repo/tools/pending_items.py" "$ROOT/base/tools/"
 sed -n '/^list_pending_pulls()/,/^}/p; /^publish_pending()/,/^}/p' "$repo/tools/merger_loop.sh" > publish.sh
 source publish.sh
 iso() { echo '2020-01-01T00:00:00Z'; }
@@ -53,6 +53,8 @@ jq -e '(.items|length) == 100 and (.prs|length) == 103 and
        .prs[0].st == "checking" and .prs[1].st == "verdict" and
        .prs[2].reason == "fix this" and .prs[102].st == "review" and
        .items[0].id == "p-4" and .queue.queued == 123' "$ROOT/posted" >/dev/null
+# each desk row names its author; no batch list (tools/taken_batches.sh absent): no batchesAt, as an older merger
+jq -e '(.items|all(.by == "submitter")) and (has("batchesAt")|not) and (.items|all(has("f")|not))' "$ROOT/posted" >/dev/null
 # A new revision has its own checking, queue and desk status. Rows carried
 # over from an old index keep their previous behavior until refreshed.
 sha=$(printf '%040d' 123)
@@ -110,4 +112,22 @@ if GRAPH_BUDGET=100 publish_pending; then exit 1; fi
 touch "$ROOT/budget_low"
 if publish_pending; then exit 1; fi
 [[ ! -e "$ROOT/posted" ]]
+# The desk's taken list (12 Dec): a "[batch]" pull request counts file by file from the batch job's shared list (only a
+# batch still open in the listing), a passed check holds its problem whatever its age, and batchesAt is posted.
+rm -f "$ROOT/budget_low"
+printf '{"number":200,"title":"[batch] 2 files","created_at":"2021-01-01","by":"batcher","review":false}\n' >> "$ROOT/open"
+cat > "$ROOT/base/tools/taken_batches.sh" <<'SH'
+printf '200 batcher 1600000000\n201 gone 1600000000\n' > "$2"
+printf '200\tproofs/q-1.lean\n200\tstatements/q-2.lean\n201\tproofs/q-9.lean\n' > "$2.paths"
+echo 1765540000 > "$2.at"
+SH
+publish_pending
+jq -e '.batchesAt == "2025-12-12T11:46:40Z" and
+       ([.items[] | select(.pr == 200) | [.id, .f, .by]] == [["q-1", "proofs/q-1.lean", "batcher"], ["q-2", "statements/q-2.lean", "batcher"]]) and
+       ([.items[] | select(.id == "q-9")] == []) and
+       ([.prs[] | select(.pr == 200)] | length) == 1' "$ROOT/posted" >/dev/null
+# a failing batch list: published without batch rows nor batchesAt (fail open)
+printf 'exit 1\n' > "$ROOT/base/tools/taken_batches.sh"
+publish_pending
+jq -e '(has("batchesAt")|not) and ([.items[] | select(.pr == 200)] == [])' "$ROOT/posted" >/dev/null
 echo 'Complete paginated reports, status precedence, large rejection sets and failed reads passed.'

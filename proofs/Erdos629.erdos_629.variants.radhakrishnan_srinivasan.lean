@@ -59,8 +59,7 @@ lemma OMA.property_b_finite_choosable {V : Type*} [Fintype V] (G : SimpleGraph V
         _ = (L v).card := (hL v).symm
         _ ≤ (S.biUnion L).card := Finset.card_le_card fun c hc =>
           Finset.mem_biUnion.mpr ⟨v, hv, hc⟩
-    · have hEmpty := Finset.not_nonempty_iff_eq_empty.mp hS
-      simp [hEmpty]
+    · aesop
   obtain ⟨c, hc_inj, hc_mem⟩ :=
     (Finset.all_card_le_biUnion_card_iff_existsInjective' L).mp hHall
   exact ⟨Coloring.mk c (fun h => hc_inj.ne h.ne), hc_mem⟩
@@ -76,9 +75,7 @@ lemma OMA.property_b_to_bipartite {k m : ℕ} (H : Finset (Finset (Fin m)))
       symm := ⟨fun _ _ h => Ne.symm h⟩
       loopless := ⟨fun _ h => h rfl⟩ }
   let L (v : Fin (2 * H.card)) : Finset ℕ := (e v).2.val.map Fin.valEmbedding
-  have hL (v : Fin (2 * H.card)) : (L v).card = k := by
-    rw [show L v = (e v).2.val.map Fin.valEmbedding from rfl, Finset.card_map]
-    exact hU _ (e v).2.property
+  have hL (v : Fin (2 * H.card)) : (L v).card = k := by aesop
   have hBad : ¬ G.IsKChoosable k := by
     intro h
     obtain ⟨C, hC⟩ := h L hL
@@ -88,19 +85,15 @@ lemma OMA.property_b_to_bipartite {k m : ℕ} (H : Finset (Finset (Fin m)))
     refine ⟨color, ?_⟩
     intro edge he
     let E : ↥H := ⟨edge, he⟩
-    have hleft : C (e.symm (0, E)) ∈ edge.map Fin.valEmbedding := by
-      simpa only [L, e.apply_symm_apply] using hC (e.symm (0, E))
-    have hright : C (e.symm (1, E)) ∈ edge.map Fin.valEmbedding := by
-      simpa only [L, e.apply_symm_apply] using hC (e.symm (1, E))
+    have hleft : C (e.symm (0, E)) ∈ edge.map Fin.valEmbedding := by grind
+    have hright : C (e.symm (1, E)) ∈ edge.map Fin.valEmbedding := by grind
     obtain ⟨x, hx, hx_eq⟩ := Finset.mem_map.mp hleft
     obtain ⟨y, hy, hy_eq⟩ := Finset.mem_map.mp hright
     have h0 : color x = 0 := if_pos ⟨E, hx_eq.symm⟩
     have h1 : color y = 1 := by
       apply if_neg
       rintro ⟨F, hF⟩
-      have hAdj : G.Adj (e.symm (0, F)) (e.symm (1, E)) := by
-        change (e (e.symm (0, F))).1 ≠ (e (e.symm (1, E))).1
-        simp
+      have hAdj : G.Adj (e.symm (0, F)) (e.symm (1, E)) := by grind
       exact C.valid hAdj (hF.trans hy_eq)
     exact ⟨x, hx, y, hy, by rw [h0, h1]; decide⟩
   have hs : {j : ℕ | G.IsKChoosable j}.Nonempty :=
@@ -135,8 +128,7 @@ lemma OMA.property_b_from_bipartite {k n : ℕ} (G : SimpleGraph (Fin n))
   have hU : H.IsUniform k := by
     intro edge he
     obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp he
-    dsimp [lists]
-    rw [Finset.card_map, Finset.card_attach, hL]
+    grind
   have hNot : ¬ H.HypergraphColorable 2 := by
     rintro ⟨c, hc⟩
     have hget (v : Fin n) {t : Fin P.card} (ht : t ∈ lists v) :
@@ -146,18 +138,9 @@ lemma OMA.property_b_from_bipartite {k n : ℕ} (G : SimpleGraph (Fin n))
     have hselect (v : Fin n) : ∃ q : ↥P, q.val ∈ L v ∧ c (e q) = C v := by
       have hvH : lists v ∈ H := Finset.mem_image_of_mem lists (Finset.mem_univ _)
       obtain ⟨x, hx, y, hy, hxy⟩ := hc (lists v) hvH
-      have hcases : ∀ a b d : Fin 2, a ≠ b → a = d ∨ b = d := by decide
-      rcases hcases (c x) (c y) (C v) hxy with hal | har
-      · obtain ⟨q, hq, hqe⟩ := hget v hx
-        exact ⟨q, hq, hqe.symm ▸ hal⟩
-      · obtain ⟨q, hq, hqe⟩ := hget v hy
-        exact ⟨q, hq, hqe.symm ▸ har⟩
+      grind
     choose q hqL hqColor using hselect
-    have hValid : ∀ {a b}, G.Adj a b → (q a).val ≠ (q b).val := by
-      intro a b hab heq
-      have hqEq : q a = q b := Subtype.ext heq
-      apply C.valid hab
-      rw [← hqColor a, ← hqColor b, hqEq]
+    have hValid : ∀ {a b}, G.Adj a b → (q a).val ≠ (q b).val := by grind [C.valid]
     exact hNo ⟨Coloring.mk (fun v => (q v).val) hValid, hqL⟩
   exact ⟨P.card, H, hU, hNot, Finset.card_image_le.trans_eq (by simp)⟩
 
@@ -178,17 +161,7 @@ lemma rs_mem_box {n N : ℕ} (S : Finset (Fin n)) (T : Fin n → Finset (Fin N))
 
 lemma rs_box {n N : ℕ} (hN : 0 < N) (S : Finset (Fin n)) (T : Fin n → Finset (Fin N)) :
     ((rsBox S T).card : ℝ) = (∏ u ∈ S, ((T u).card : ℝ) / N) * (N : ℝ) ^ n := by
-  have h1 : rsBox S T = Fintype.piFinset (fun u => if u ∈ S then T u else Finset.univ) := by
-    ext w
-    rw [rs_mem_box, Fintype.mem_piFinset]
-    constructor
-    · intro h u
-      by_cases hu : u ∈ S
-      · simp [hu, h u hu]
-      · simp [hu]
-    · intro h u hu
-      have := h u
-      simpa [hu] using this
+  have h1 : rsBox S T = Fintype.piFinset (fun u => if u ∈ S then T u else Finset.univ) := by grind [rs_mem_box, Fintype.mem_piFinset]
   rw [h1, Fintype.card_piFinset]
   push_cast
   have hN' : (N : ℝ) ≠ 0 := by positivity
@@ -196,8 +169,7 @@ lemma rs_box {n N : ℕ} (hN : 0 < N) (S : Finset (Fin n)) (T : Fin n → Finset
       = (if u ∈ S then ((T u).card : ℝ) / N else 1) * N := by
     intro u
     by_cases hu : u ∈ S
-    · simp only [hu, if_true]
-      field_simp
+    · grind
     · simp [hu]
   rw [Finset.prod_congr rfl (fun u _ => h2 u), Finset.prod_mul_distrib, Finset.prod_const,
     Finset.card_univ, Fintype.card_fin, Finset.prod_ite_mem, Finset.univ_inter]
@@ -210,7 +182,6 @@ lemma rs_cardA {n N k : ℕ} (hN : 0 < N) (e : Finset (Fin n)) (he : e.card = k)
 lemma rs_cardD {n N : ℕ} (hN : 0 < N) (u v : Fin n) (huv : u ≠ v) :
     (((Finset.univ : Finset (Fin n → Fin N)).filter (fun w => w u = w v)).card : ℝ)
       ≤ (1 / N) * (N : ℝ) ^ n := by
-  have hN' : (N : ℝ) ≠ 0 := by positivity
   have hsub : (Finset.univ : Finset (Fin n → Fin N)).filter (fun w => w u = w v)
       ⊆ (Finset.univ : Finset (Fin N)).biUnion (fun x =>
           rsBox ({u, v} : Finset (Fin n)) (fun _ => ({x} : Finset (Fin N)))) := by
@@ -244,13 +215,10 @@ lemma rs_cardC {n N k : ℕ} (hN : 0 < N) (hk : 1 ≤ k) (e f : Finset (Fin n))
         w v < b ∧ (∀ u ∈ e, w u ≤ w v) ∧ (∀ u ∈ f, w v ≤ w u))).card : ℝ)
       ≤ (((b : ℕ) - (a : ℕ) : ℕ) : ℝ) *
           (1 / N * (((N : ℝ) + 1) ^ 2 / (4 * (N : ℝ) ^ 2)) ^ (k - 1)) * (N : ℝ) ^ n := by
-  have hN' : (0 : ℝ) < N := by positivity
   set q : ℝ := 1 / N * (((N : ℝ) + 1) ^ 2 / (4 * (N : ℝ) ^ 2)) ^ (k - 1) with hq
-  have hq0 : 0 ≤ q := by positivity
   by_cases hex : ∃ v0, e ∩ f = {v0}
   · obtain ⟨v0, hv0⟩ := hex
     have hv0e : v0 ∈ e := (Finset.mem_inter.mp (by rw [hv0]; simp)).1
-    have hv0f : v0 ∈ f := (Finset.mem_inter.mp (by rw [hv0]; simp)).2
     set T : Fin N → Fin n → Finset (Fin N) := fun x u =>
       if u = v0 then {x} else if u ∈ e then Finset.Iic x else Finset.Ici x with hT
     have hsub : (Finset.univ : Finset (Fin n → Fin N)).filter (fun w => ∃ v, e ∩ f = {v} ∧
@@ -259,22 +227,14 @@ lemma rs_cardC {n N k : ℕ} (hN : 0 < N) (hk : 1 ≤ k) (e f : Finset (Fin n))
       intro w hw
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
       obtain ⟨v, hv, hav, hvb, hle, hge⟩ := hw
-      have hvv : v = v0 := by
-        have : ({v} : Finset (Fin n)) = {v0} := by rw [← hv, hv0]
-        exact Finset.singleton_injective this
+      have hvv : v = v0 := by aesop
       subst hvv
       simp only [Finset.mem_biUnion, Finset.mem_Ico, rs_mem_box]
       refine ⟨w v, ⟨hav, hvb⟩, ?_⟩
       intro u hu
       by_cases huv : u = v
       · simp [hT, huv]
-      · by_cases hue : u ∈ e
-        · simp [hT, huv, hue, hle u hue]
-        · have huf : u ∈ f := by
-            rcases Finset.mem_union.mp hu with h | h
-            · exact absurd h hue
-            · exact h
-          simp [hT, huv, hue, hge u huf]
+      · grind
     have hbox : ∀ x : Fin N, ((rsBox (e ∪ f) (T x)).card : ℝ) ≤ q * (N : ℝ) ^ n := by
       intro x
       rw [rs_box hN]
@@ -292,7 +252,7 @@ lemma rs_cardC {n N k : ℕ} (hN : 0 < N) (hk : 1 ≤ k) (e f : Finset (Fin n))
           intro u hu
           have hu1 := (Finset.mem_erase.mp hu).1
           have hu2 := (Finset.mem_erase.mp hu).2
-          simp [hT, hu1, hu2, Fin.card_Iic]
+          simp [hT, hu1, hu2]
         rw [Finset.prod_congr rfl this, Finset.prod_const, Finset.card_erase_of_mem hv0e, he]
       have p3 : ∏ u ∈ f \ e, (((T x u).card : ℝ) / N)
           = (((N : ℝ) - (x : ℕ)) / N) ^ (k - 1) := by
@@ -300,12 +260,8 @@ lemma rs_cardC {n N k : ℕ} (hN : 0 < N) (hk : 1 ≤ k) (e f : Finset (Fin n))
           intro u hu
           have hu1 := (Finset.mem_sdiff.mp hu).2
           have hu2 : u ≠ v0 := fun h => hu1 (h ▸ hv0e)
-          have hxN : (x : ℕ) ≤ N := x.2.le
-          simp [hT, hu1, hu2, Fin.card_Ici, Nat.cast_sub hxN]
-        have hcard : (f \ e).card = k - 1 := by
-          have h1 := Finset.card_sdiff_add_card_inter f e
-          rw [Finset.inter_comm, hv0, Finset.card_singleton, hf] at h1
-          omega
+          simp [hT, hu1, hu2]
+        have hcard : (f \ e).card = k - 1 := by grind
         rw [Finset.prod_congr rfl this, Finset.prod_const, hcard]
       rw [p1, p2, p3, hq, mul_assoc, ← mul_pow]
       refine mul_le_mul_of_nonneg_left ?_ (by positivity)
@@ -315,8 +271,7 @@ lemma rs_cardC {n N k : ℕ} (hN : 0 < N) (hk : 1 ≤ k) (e f : Finset (Fin n))
       rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity)]
       have h4 : (((x : ℕ) : ℝ) + 1) * ((N : ℝ) - (x : ℕ)) * 4 ≤ ((N : ℝ) + 1) ^ 2 := by
         nlinarith [sq_nonneg ((((x : ℕ) : ℝ) + 1) - ((N : ℝ) - (x : ℕ)))]
-      have h5 : (0 : ℝ) ≤ (N : ℝ) * N := by positivity
-      nlinarith [mul_le_mul_of_nonneg_right h4 h5]
+      nlinarith
     have h1 : (((Finset.univ : Finset (Fin n → Fin N)).filter (fun w => ∃ v, e ∩ f = {v} ∧
         a ≤ w v ∧ w v < b ∧ (∀ u ∈ e, w u ≤ w v) ∧ (∀ u ∈ f, w v ≤ w u))).card : ℝ)
         ≤ ∑ x ∈ Finset.Ico a b, ((rsBox (e ∪ f) (T x)).card : ℝ) := by
@@ -345,9 +300,7 @@ lemma rs_criterion {n N : ℕ} (H : Finset (Finset (Fin n))) (w : Fin n → Fin 
   obtain ⟨vmin, hvmin, hmin⟩ := Finset.exists_min_image f w (hne f hf)
   refine ⟨vmin, hvmin, vmax, hvmax, ?_⟩
   have h1 : (∃ e ∈ H, vmax ∈ e ∧ ∀ u ∈ e, w u ≤ w vmax) := ⟨f, hf, hvmax, hmax⟩
-  have h0 : ¬ (∃ e ∈ H, vmin ∈ e ∧ ∀ u ∈ e, w u ≤ w vmin) := by
-    rintro ⟨e, he, hve, hle⟩
-    exact hno e he f hf vmin hve hvmin hle hmin
+  have h0 : ¬ (∃ e ∈ H, vmin ∈ e ∧ ∀ u ∈ e, w u ≤ w vmin) := by grind
   show (if ∃ e ∈ H, vmin ∈ e ∧ ∀ u ∈ e, w u ≤ w vmin then (1 : Fin 2) else 0)
     ≠ (if ∃ e ∈ H, vmax ∈ e ∧ ∀ u ∈ e, w u ≤ w vmax then (1 : Fin 2) else 0)
   rw [if_neg h0, if_pos h1]
@@ -418,7 +371,7 @@ lemma rs_good_weight {n N k : ℕ} (hN : 0 < N) (hk : 1 ≤ k) (H : Finset (Fins
         calc P.card ≤ (Finset.univ : Finset (Fin n × Fin n)).card := Finset.card_filter_le _ _
           _ = n * n := by simp
       have h2 : (P.card : ℝ) ≤ (n : ℝ) * n := by exact_mod_cast h1
-      nlinarith
+      grind
     have h0 : 0 ≤ (1 / N : ℝ) * Nn := by positivity
     nlinarith
   have htot : ((X1 ∪ X2 ∪ X3 ∪ X4).card : ℝ) < Nn := by
@@ -428,7 +381,6 @@ lemma rs_good_weight {n N k : ℕ} (hN : 0 < N) (hk : 1 ≤ k) (H : Finset (Fins
       have h3 := Finset.card_union_le X1 X2
       exact_mod_cast (by omega :
         (X1 ∪ X2 ∪ X3 ∪ X4).card ≤ X1.card + X2.card + X3.card + X4.card)
-    have h5 := mul_lt_mul_of_pos_right hsum hNn0
     nlinarith
   have hex : ∃ w, w ∉ X1 ∪ X2 ∪ X3 ∪ X4 := by
     by_contra hcon
@@ -436,8 +388,7 @@ lemma rs_good_weight {n N k : ℕ} (hN : 0 < N) (hk : 1 ≤ k) (H : Finset (Fins
     have huniv : X1 ∪ X2 ∪ X3 ∪ X4 = Finset.univ := Finset.eq_univ_iff_forall.mpr hcon
     have hc : ((Finset.univ : Finset (Fin n → Fin N)).card : ℝ) = Nn := by
       simp [hNn]
-    rw [huniv, hc] at htot
-    exact lt_irrefl _ htot
+    grind
   obtain ⟨w, hw⟩ := hex
   simp only [Finset.mem_union, not_or] at hw
   obtain ⟨⟨⟨hw1, hw2⟩, hw3⟩, hw4⟩ := hw
@@ -469,60 +420,43 @@ lemma rs_param {n k L : ℕ} (hk : 2 ≤ k) (hL : L < 2 * k) (m : ℝ) (hm0 : 0 
           (1 / N * (((N : ℝ) + 1) ^ 2 / (4 * (N : ℝ) ^ 2)) ^ (k - 1)))
       + (n : ℝ) ^ 2 * (1 / N) < 1 := by
   have hT0 : 0 < T := by omega
-  have hk0 : 0 < k := by omega
   have hLk : L ≤ 2 * k := hL.le
-  have hbN : bv ≤ N := by
-    rw [hbv, hNdef]
-    exact Nat.mul_le_mul_right T (by omega)
+  have hbN : bv ≤ N := by nlinarith
   have hTr : (1 : ℝ) ≤ (T : ℝ) := by exact_mod_cast hT0
   have hKr : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-  have hNr : (N : ℝ) = 4 * k * T := by rw [hNdef]; push_cast; ring
+  have hNr : (N : ℝ) = 4 * k * T := by simp_all
   have hLr : (L : ℝ) ≤ 2 * k := by exact_mod_cast hLk
-  have hL0 : (0 : ℝ) ≤ L := by positivity
-  have har : (av : ℝ) = (2 * k - L) * T := by
-    rw [hav, Nat.cast_mul, Nat.cast_sub hLk]; push_cast; ring
+  have har : (av : ℝ) = (2 * k - L) * T := by aesop
   have hbr : (((N - bv : ℕ)) : ℝ) = (2 * k - L) * T := by
     rw [Nat.cast_sub hbN, hbv, hNr]; push_cast; ring
   have hba : ((((bv - av : ℕ))) : ℝ) = 2 * L * T := by
     have hle : av ≤ bv := by
       rw [hav, hbv]; exact Nat.mul_le_mul_right T (by omega)
     rw [Nat.cast_sub hle, hav, hbv, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hLk]
-    push_cast; ring
+    grind
   set P : ℝ := (2 : ℝ) ^ (k - 1) with hPdef
-  have hP0 : 0 < P := by positivity
   have h2k : (2 : ℝ) ^ k = 2 * P := by
     rw [hPdef, ← pow_succ']
-    congr 1
-    omega
+    grind
   set E : ℝ := Real.exp (-(L : ℝ) / 2) with hE
-  have hE0 : 0 < E := Real.exp_pos _
-  have hx : (2 * (k : ℝ) - L) * T / (4 * k * T) = (1 / 2) * (1 - (L : ℝ) / (2 * k)) := by
-    field_simp
-    ring
+  have hx : (2 * (k : ℝ) - L) * T / (4 * k * T) = (1 / 2) * (1 - (L : ℝ) / (2 * k)) := by grind
   have hx0 : 0 ≤ 1 - (L : ℝ) / (2 * k) := by
     rw [sub_nonneg, div_le_one (by positivity)]
-    exact hLr
+    omega
   have hpow : (1 - (L : ℝ) / (2 * k)) ^ k ≤ E := by
     calc (1 - (L : ℝ) / (2 * k)) ^ k ≤ (Real.exp (-((L : ℝ) / (2 * k)))) ^ k :=
           pow_le_pow_left₀ hx0 (Real.one_sub_le_exp_neg _) k
       _ = Real.exp (k * (-((L : ℝ) / (2 * k)))) := (Real.exp_nat_mul _ k).symm
-      _ = E := by
-          rw [hE]
-          congr 1
-          field_simp
-  have hhalf : ((1 : ℝ) / 2) ^ k = 1 / (2 * P) := by
-    rw [one_div_pow, h2k]
-  have hA : ((2 * (k : ℝ) - L) * T / (4 * k * T)) ^ k ≤ 1 / (2 * P) * E := by
-    rw [hx, mul_pow, hhalf]
-    exact mul_le_mul_of_nonneg_left hpow (by positivity)
+      _ = E := by grind
+  have hA : ((2 * (k : ℝ) - L) * T / (4 * k * T)) ^ k ≤ 1 / (2 * P) * E := by simp_all [mul_pow]
   have hquarter : ((1 : ℝ) / 4) ^ (k - 1) = 1 / P ^ 2 := by
     rw [hPdef, one_div_pow, ← pow_mul, mul_comm, pow_mul]
-    norm_num
-  have hNpos : (0 : ℝ) < N := by rw [hNr]; positivity
+    ring
+  have hNpos : (0 : ℝ) < N := by grind
   have hexp2 : Real.exp (1 / 2) ≤ 2 := by
     have h1 : (1 : ℝ) / 2 ≤ Real.log 2 := by
       have := Real.log_two_gt_d9
-      linarith
+      grind
     calc Real.exp (1 / 2) ≤ Real.exp (Real.log 2) := Real.exp_le_exp.mpr h1
       _ = 2 := Real.exp_log (by norm_num)
   have hCb : (((N : ℝ) + 1) ^ 2 / (4 * (N : ℝ) ^ 2)) ^ (k - 1) ≤ 2 * (1 / P ^ 2) := by
@@ -532,7 +466,7 @@ lemma rs_param {n k L : ℕ} (hk : 2 ≤ k) (hL : L < 2 * k) (m : ℝ) (hm0 : 0 
     have h2 : ((1 + 1 / (N : ℝ)) ^ 2) ^ (k - 1) ≤ 2 := by
       have h3 : 1 + 1 / (N : ℝ) ≤ Real.exp (1 / (N : ℝ)) := by
         have := Real.add_one_le_exp (1 / (N : ℝ))
-        linarith
+        grind
       have h4 : (0 : ℝ) ≤ 1 + 1 / (N : ℝ) := by positivity
       calc ((1 + 1 / (N : ℝ)) ^ 2) ^ (k - 1) = (1 + 1 / (N : ℝ)) ^ (2 * (k - 1)) := by
             rw [← pow_mul]
@@ -543,12 +477,12 @@ lemma rs_param {n k L : ℕ} (hk : 2 ≤ k) (hL : L < 2 * k) (m : ℝ) (hm0 : 0 
             apply Real.exp_le_exp.mpr
             have h5 : (((2 * (k - 1) : ℕ)) : ℝ) ≤ 2 * k := by
               have : 2 * (k - 1) ≤ 2 * k := by omega
-              exact_mod_cast this
+              simp
             have h6 : (4 : ℝ) * k ≤ N := by
               rw [hNr]
               have h8 : (0 : ℝ) ≤ 4 * k := by positivity
               have h9 := mul_le_mul_of_nonneg_left hTr h8
-              linarith
+              grind
             rw [mul_one_div, div_le_iff₀ hNpos]
             linarith
         _ ≤ 2 := hexp2
@@ -562,13 +496,13 @@ lemma rs_param {n k L : ℕ} (hk : 2 ≤ k) (hL : L < 2 * k) (m : ℝ) (hm0 : 0 
     rw [hNr, mul_one_div, div_le_div_iff₀ (by positivity) (by positivity)]
     have h2 : (0 : ℝ) ≤ 4 * k := by positivity
     have h3 := mul_le_mul_of_nonneg_left h1 h2
-    linarith
+    grind
   have t1 : m * ((av : ℝ) / N) ^ k ≤ m * (1 / (2 * P) * E) := by
     rw [har, hNr]
     exact mul_le_mul_of_nonneg_left hA hm0
   have t2 : m * (((N - bv : ℕ) : ℝ) / N) ^ k ≤ m * (1 / (2 * P) * E) := by
     rw [hbr, hNr]
-    exact mul_le_mul_of_nonneg_left hA hm0
+    grind
   have t3 : m ^ 2 * ((((bv - av : ℕ)) : ℝ) *
       (1 / N * (((N : ℝ) + 1) ^ 2 / (4 * (N : ℝ) ^ 2)) ^ (k - 1)))
       ≤ m ^ 2 * (2 * L * T * (1 / N * (2 * (1 / P ^ 2)))) := by
@@ -578,7 +512,7 @@ lemma rs_param {n k L : ℕ} (hk : 2 ≤ k) (hL : L < 2 * k) (m : ℝ) (hm0 : 0 
     exact mul_le_mul_of_nonneg_left hCb (by positivity)
   have hfinal : 2 * (m / (2 * P)) * E + 4 * (m / (2 * P)) ^ 2 * L / k + 1 / (4 * k) < 1 := by
     rw [h2k] at hineq
-    exact hineq
+    omega
   have heq : m * (1 / (2 * P) * E) + m * (1 / (2 * P) * E)
       + m ^ 2 * (2 * L * T * (1 / N * (2 * (1 / P ^ 2)))) + 1 / (4 * k)
       = 2 * (m / (2 * P)) * E + 4 * (m / (2 * P)) ^ 2 * L / k + 1 / (4 * k) := by
@@ -594,33 +528,22 @@ lemma rs_core {n k : ℕ} (hk : 2 ≤ k) (H : Finset (Finset (Fin n))) (hU : H.I
     H.HypergraphColorable 2 := by
   set T : ℕ := n ^ 2 + 1 with hT
   set N : ℕ := 4 * k * T with hNdef
-  have hT0 : 0 < T := by positivity
-  have hk0 : 0 < k := by omega
   have hN : 0 < N := by positivity
-  have hLk : L ≤ 2 * k := hL.le
   have ha : (2 * k - L) * T < N := by
     have h1 : (2 * k - L) * T ≤ 2 * k * T := Nat.mul_le_mul_right T (Nat.sub_le _ _)
-    have h2 : 0 < k * T := Nat.mul_pos hk0 hT0
-    rw [hNdef]
-    nlinarith
-  have hb : (2 * k + L) * T < N := by
-    have h1 : (2 * k + L) * T < (4 * k) * T :=
-      Nat.mul_lt_mul_of_pos_right (by omega) hT0
-    rw [hNdef]
-    exact h1
+    grind
+  have hb : (2 * k + L) * T < N := by nlinarith
   have hsum := rs_param (n := n) hk hL (H.card : ℝ) (by positivity) hineq T hT N hNdef
     ((2 * k - L) * T) ((2 * k + L) * T) rfl rfl
   obtain ⟨w, hwA, hwB, hwC, hwI⟩ := rs_good_weight hN (by omega) H hU
     ⟨(2 * k - L) * T, ha⟩ ⟨(2 * k + L) * T, hb⟩ hsum
   apply rs_criterion H w
-  · intro e he
-    rw [← Finset.card_pos, hU e he]
-    omega
+  · grind
   · intro e he f hf v hve hvf hle hge
     by_cases h1 : w v < ⟨(2 * k - L) * T, ha⟩
-    · exact hwA e he (fun u hu => lt_of_le_of_lt (hle u hu) h1)
+    · grind
     · by_cases h2 : (⟨(2 * k + L) * T, hb⟩ : Fin N) ≤ w v
-      · exact hwB f hf (fun u hu => le_trans h2 (hge u hu))
+      · grind
       · have hint : e ∩ f = {v} := by
           ext u
           simp only [Finset.mem_inter, Finset.mem_singleton]
@@ -642,20 +565,17 @@ lemma rs_numeric {k : ℕ} (hk : 3 ≤ k) (m : ℝ) (hm0 : 0 ≤ m)
   have hx1 : 1 ≤ x := by
     rw [hxdef, Real.le_log_iff_exp_le hK0]
     have := Real.exp_one_lt_d9
-    linarith
-  have hx0 : 0 < x := by linarith
+    grind
   have h2pos : (0 : ℝ) < 2 ^ k := by positivity
   set M : ℝ := m / 2 ^ k with hMdef
   have hM0 : 0 ≤ M := by positivity
   set s : ℝ := Real.sqrt (k / x) with hs
-  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-  have hss : s ^ 2 = k / x := Real.sq_sqrt (by positivity)
   have hMs : M < s / 8 := by
     rw [hMdef, div_lt_iff₀ h2pos]
-    linarith
+    grind
   have hM2 : M ^ 2 * (64 * x) ≤ k := by
     have h1 : M ^ 2 ≤ (s / 8) ^ 2 := pow_le_pow_left₀ hM0 hMs.le 2
-    have h2 : (s / 8) ^ 2 = k / x / 64 := by rw [div_pow, hss]; norm_num
+    have h2 : (s / 8) ^ 2 = k / x / 64 := by grind
     rw [h2] at h1
     have h3 : k / x / 64 * (64 * x) = k := by field_simp
     nlinarith
@@ -667,53 +587,31 @@ lemma rs_numeric {k : ℕ} (hk : 3 ≤ k) (m : ℝ) (hm0 : 0 ≤ m)
     have := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) k
     rw [pow_succ] at this
     have h : (k : ℝ) < (2 : ℝ) ^ L * 2 := by exact_mod_cast this
-    linarith
+    grind
   have hLlog : (L : ℝ) * 0.69 ≤ x := by
     have h1 : Real.log ((2 : ℝ) ^ L) ≤ Real.log k := Real.log_le_log (by positivity) hL1
     rw [Real.log_pow] at h1
     have h2 := Real.log_two_gt_d9
-    have h3 : (0 : ℝ) ≤ L := by positivity
-    rw [hxdef]
     nlinarith
   have hexpL : (2 : ℝ) ^ L ≤ Real.exp L := by
     have h1 : (2 : ℝ) ≤ Real.exp 1 := by
       have := Real.add_one_le_exp 1
-      linarith
+      grind
     calc (2 : ℝ) ^ L ≤ (Real.exp 1) ^ L := pow_le_pow_left₀ (by norm_num) h1 L
-      _ = Real.exp L := by rw [← Real.exp_nat_mul, mul_one]
+      _ = Real.exp L := by simp
   set E : ℝ := Real.exp (-(L : ℝ) / 2) with hE
-  have hE0 : 0 < E := Real.exp_pos _
   have hEE : E ^ 2 * Real.exp L = 1 := by
     rw [hE, sq, ← Real.exp_add, ← Real.exp_add]
-    have : -(L : ℝ) / 2 + -(L : ℝ) / 2 + L = 0 := by ring
-    rw [this, Real.exp_zero]
-  have hexpLpos : 0 < Real.exp (L : ℝ) := Real.exp_pos _
+    simp
   have hME : M * E < 1 / 5 := by
-    have h1 : (M * E) ^ 2 * (64 * x) * Real.exp L ≤ 2 * Real.exp L := by
-      have h2 : (M * E) ^ 2 * (64 * x) * Real.exp L
-          = M ^ 2 * (64 * x) * (E ^ 2 * Real.exp L) := by
-        ring
-      rw [h2, hEE]
-      nlinarith
-    have h3 : (M * E) ^ 2 * (64 * x) ≤ 2 := by
-      by_contra hcon
-      push_neg at hcon
-      nlinarith
-    have h4 : (M * E) ^ 2 < (1 / 5) ^ 2 := by
-      have h5 : (M * E) ^ 2 * 64 ≤ (M * E) ^ 2 * (64 * x) := by
-        have : 0 ≤ (M * E) ^ 2 := by positivity
-        nlinarith
-      nlinarith
-    exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) h4
+    have h1 : (M * E) ^ 2 * (64 * x) * Real.exp L ≤ 2 * Real.exp L := by nlinarith
+    nlinarith
   have hterm2 : 4 * M ^ 2 * (L : ℝ) / k ≤ 1 / 10 := by
     rw [div_le_iff₀ hK0]
-    have h1 : M ^ 2 * ((L : ℝ) * 0.69) ≤ M ^ 2 * x :=
-      mul_le_mul_of_nonneg_left hLlog (by positivity)
-    have h2 : 0 ≤ M ^ 2 * x := by positivity
     nlinarith
   have hterm3 : 1 / (4 * (k : ℝ)) ≤ 1 / 12 := by
     rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-    linarith
+    grind
   nlinarith
 
 end RS

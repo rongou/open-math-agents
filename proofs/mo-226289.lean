@@ -1,128 +1,92 @@
 import OMAStatements.S_mo_226289
+import Mathlib
 
-namespace OMA.S_mo_226289
+namespace OMA.W251
 
-open Polynomial MvPolynomial
-open scoped Polynomial BigOperators
+/-- evaluation of an elementary symmetric polynomial -/
+theorem eval₂_esymm {n : ℕ} (φ : Polynomial ℂ →+* ℂ) (b : Fin n → ℂ) (k : ℕ) :
+    MvPolynomial.eval₂ φ b (MvPolynomial.esymm (Fin n) (Polynomial ℂ) k) =
+      ∑ t ∈ Finset.univ.powersetCard k, ∏ i ∈ t, b i := by
+  simp [MvPolynomial.esymm, MvPolynomial.eval₂_sum, MvPolynomial.eval₂_prod]
 
-private lemma esymmAlgEquiv_val_eq {n : ℕ} (q : MvPolynomial (Fin n) ℂ[X]) :
-    ((MvPolynomial.esymmAlgEquiv (Fin n) ℂ[X] (Fintype.card_fin n) q :
-      MvPolynomial.symmetricSubalgebra (Fin n) ℂ[X]) : MvPolynomial (Fin n) ℂ[X]) =
-    MvPolynomial.aeval (fun j : Fin n => MvPolynomial.esymm (Fin n) ℂ[X] (j.val + 1)) q :=
-  MvPolynomial.esymmAlgHom_apply q
-
-private lemma eval_complementCoeffs {n : ℕ} (x : Fin (n + 1) → ℂ)
-    (σ : Equiv.Perm (Fin (n + 1))) (j : Fin n) :
-    Polynomial.eval (x (σ 0)) (complementCoeffs x j) =
-      MvPolynomial.eval (fun i : Fin n => x (σ i.succ))
-        (MvPolynomial.esymm (Fin n) ℂ (j.val + 1)) := by
-  let ev : ℂ[X] →+* ℂ := Polynomial.evalRingHom (x (σ 0))
-  change ev (complementCoeffs x j) = _
-  dsimp [complementCoeffs]
-  rw [← Polynomial.coeff_map]
-  have hmonic : (Polynomial.X + Polynomial.C (Polynomial.X : ℂ[X])).Monic :=
+theorem compl_eval {n : ℕ} (x : Fin (n + 1) → ℂ) (σ : Equiv.Perm (Fin (n + 1))) (k : Fin n) :
+    Polynomial.eval (x (σ 0)) (OMA.S_mo_226289.complementCoeffs x k) =
+      ∑ t ∈ (Finset.univ : Finset (Fin n)).powersetCard (k.val + 1), ∏ i ∈ t, x (σ i.succ) := by
+  set a := x (σ 0)
+  set φ : Polynomial ℂ →+* ℂ := Polynomial.evalRingHom a
+  have hmon : (Polynomial.X + Polynomial.C (Polynomial.X : Polynomial ℂ)).Monic :=
     Polynomial.monic_X_add_C _
-  rw [Polynomial.map_divByMonic _ hmonic]
-  have hmapD : (Polynomial.X + Polynomial.C (Polynomial.X : ℂ[X])).map ev =
-      Polynomial.X + Polynomial.C (x (σ 0)) := by
-    simp [ev]
-  have hmapF : (∏ i : Fin (n + 1), (Polynomial.X + Polynomial.C (Polynomial.C (x i)))).map ev =
-      (Polynomial.X + Polynomial.C (x (σ 0))) *
+  have hF : (∏ i : Fin (n + 1), (Polynomial.X + Polynomial.C (Polynomial.C (x i)))).map φ =
+      (Polynomial.X + Polynomial.C a) *
         ∏ i : Fin n, (Polynomial.X + Polynomial.C (x (σ i.succ))) := by
     rw [Polynomial.map_prod]
-    rw [← Fintype.prod_equiv σ _
-      (fun i => Polynomial.map ev (Polynomial.X + Polynomial.C (Polynomial.C (x i))))
-      (fun _ => rfl)]
-    rw [Fin.prod_univ_succ]
-    simp [ev]
-  rw [hmapD, hmapF, Polynomial.mul_divByMonic_cancel_left _ (Polynomial.monic_X_add_C _)]
-  have hle : n - (j.val + 1) ≤ (Finset.univ : Finset (Fin n)).card := by
-    rw [Finset.card_fin]
-    exact Nat.sub_le n (j.val + 1)
-  rw [Finset.prod_X_add_C_coeff Finset.univ (fun i : Fin n => x (σ i.succ)) hle]
-  have hcard : (Finset.univ : Finset (Fin n)).card - (n - (j.val + 1)) = j.val + 1 := by
-    rw [Finset.card_fin]
-    have hj : j.val + 1 ≤ n := j.isLt
-    omega
-  rw [hcard]
-  simp [MvPolynomial.esymm]
+    simp only [Polynomial.map_add, Polynomial.map_X, Polynomial.map_C]
+    rw [← Equiv.prod_comp σ, Fin.prod_univ_succ]
+    simp [φ, a]
+  have hD : (Polynomial.X + Polynomial.C (Polynomial.X : Polynomial ℂ)).map φ =
+      Polynomial.X + Polynomial.C a := by
+    simp [φ]
+  show Polynomial.eval a (((∏ i : Fin (n + 1), (Polynomial.X + Polynomial.C (Polynomial.C (x i))))
+      /ₘ (Polynomial.X + Polynomial.C (Polynomial.X : Polynomial ℂ))).coeff (n - (k.val + 1))) = _
+  rw [← Polynomial.coe_evalRingHom, ← Polynomial.coeff_map, Polynomial.map_divByMonic _ hmon, hF, hD,
+    Polynomial.mul_divByMonic_cancel_left _ (Polynomial.monic_X_add_C a),
+    Finset.prod_X_add_C_coeff _ _ (by simp)]
+  congr 1
+  simp only [Finset.card_univ, Fintype.card_fin]
+  have := k.isLt
+  congr 1
+  omega
 
-private lemma prod_X_sub_C_dvd_iff_isRoot {R : ℂ[X]} {s : Finset ℂ} :
-    (∏ z ∈ s, (Polynomial.X - Polynomial.C z)) ∣ R ↔ ∀ z ∈ s, R.IsRoot z := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s has ih =>
-    rw [Finset.prod_insert has, Finset.forall_mem_insert]
-    constructor
-    · rintro ⟨Q, hQ⟩
-      refine ⟨?_, ih.mp ⟨(Polynomial.X - Polynomial.C a) * Q, by rw [hQ]; ring⟩⟩
-      simp [Polynomial.IsRoot, hQ]
-    · rintro ⟨ha, hs⟩
-      have hcop : IsCoprime (Polynomial.X - Polynomial.C a)
-          (∏ z ∈ s, (Polynomial.X - Polynomial.C z)) := by
-        refine IsCoprime.prod_right fun z hz => ?_
-        have hne : a ≠ z := fun h => has (h ▸ hz)
-        exact Polynomial.isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr hne).isUnit
-      exact hcop.mul_dvd (Polynomial.dvd_iff_isRoot.mpr ha) (ih.mpr hs)
-
-end OMA.S_mo_226289
-
-open OMA.S_mo_226289 Polynomial MvPolynomial
-open scoped Polynomial BigOperators
+end OMA.W251
 
 theorem OMA.solution : type_of% @OMA.S_mo_226289.main := by
   intro n p hp
-  let q : MvPolynomial (Fin n) ℂ[X] :=
-    (MvPolynomial.esymmAlgEquiv (Fin n) ℂ[X] (Fintype.card_fin n)).symm ⟨p, hp⟩
+  obtain ⟨q, hq⟩ := MvPolynomial.esymmAlgHom_surjective (σ := Fin n) (Polynomial ℂ)
+    (n := n) (by simp) ⟨p, hp⟩
+  have hq' : MvPolynomial.aeval (fun i : Fin n => MvPolynomial.esymm (Fin n) (Polynomial ℂ) (i + 1)) q
+      = p := by
+    rw [← MvPolynomial.esymmAlgHom_apply, hq]
   refine ⟨q, fun x => ?_⟩
-  have hq : p = MvPolynomial.aeval
-      (fun j : Fin n => MvPolynomial.esymm (Fin n) ℂ[X] (j.val + 1)) q := by
-    have h1 := congrArg Subtype.val
-      ((MvPolynomial.esymmAlgEquiv (Fin n) ℂ[X] (Fintype.card_fin n)).apply_symm_apply ⟨p, hp⟩)
-    rw [esymmAlgEquiv_val_eq] at h1
-    exact h1.symm
+  set g := MvPolynomial.eval (OMA.S_mo_226289.complementCoeffs x) q with hg
   have key : ∀ σ : Equiv.Perm (Fin (n + 1)),
       Polynomial.eval (x (σ 0))
         (MvPolynomial.aeval (fun i : Fin n => Polynomial.C (x (σ i.succ))) p) =
-      Polynomial.eval (x (σ 0)) (MvPolynomial.eval (complementCoeffs x) q) := by
+      Polynomial.eval (x (σ 0)) g := by
     intro σ
-    let ev : ℂ[X] →+* ℂ := Polynomial.evalRingHom (x (σ 0))
-    change ev (MvPolynomial.aeval (fun i : Fin n => Polynomial.C (x (σ i.succ))) p) =
-      ev (MvPolynomial.eval (complementCoeffs x) q)
-    have hq2 : p = MvPolynomial.eval₂ MvPolynomial.C
-        (fun j : Fin n => MvPolynomial.esymm (Fin n) ℂ[X] (j.val + 1)) q := hq
-    rw [hq2]
-    change ev (MvPolynomial.eval₂ (RingHom.id ℂ[X])
-        (fun i : Fin n => Polynomial.C (x (σ i.succ)))
-        (MvPolynomial.eval₂ MvPolynomial.C
-          (fun j : Fin n => MvPolynomial.esymm (Fin n) ℂ[X] (j.val + 1)) q)) =
-      ev (MvPolynomial.eval₂ (RingHom.id ℂ[X]) (complementCoeffs x) q)
-    rw [← MvPolynomial.eval₂_assoc]
-    rw [MvPolynomial.hom_eval₂, MvPolynomial.hom_eval₂]
+    set φ : Polynomial ℂ →+* ℂ := Polynomial.evalRingHom (x (σ 0)) with hφ
+    have e1 : ∀ r, Polynomial.eval (x (σ 0)) r = φ r := fun r => rfl
+    rw [e1, e1, ← hq']
+    have hb : ∀ k : Fin n, MvPolynomial.eval₂Hom φ (fun i : Fin n => x (σ i.succ))
+        (MvPolynomial.esymm (Fin n) (Polynomial ℂ) (k + 1)) = φ (OMA.S_mo_226289.complementCoeffs x k) := by
+      intro k
+      rw [MvPolynomial.coe_eval₂Hom, OMA.W251.eval₂_esymm, ← e1, OMA.W251.compl_eval x σ k]
+    have hR : φ g = MvPolynomial.eval₂ φ (φ ∘ OMA.S_mo_226289.complementCoeffs x) q := by
+      have := MvPolynomial.eval₂_comp_left φ (RingHom.id _) (OMA.S_mo_226289.complementCoeffs x) q
+      rw [RingHom.comp_id] at this
+      exact this
+    rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_comp_left, MvPolynomial.aeval_def,
+      Algebra.algebraMap_self, RingHom.comp_id]
+    have hfun : (⇑φ ∘ fun i : Fin n => Polynomial.C (x (σ i.succ))) = fun i => x (σ i.succ) := by
+      funext i; simp [φ]
+    rw [hfun, ← MvPolynomial.coe_eval₂Hom, MvPolynomial.eval₂_comp_left, MvPolynomial.algebraMap_eq, MvPolynomial.eval₂Hom_comp_C,
+      hR]
     congr 1
-    funext j
-    rw [MvPolynomial.hom_eval₂]
-    change MvPolynomial.eval₂ ev (fun i : Fin n => ev (Polynomial.C (x (σ i.succ))))
-        (MvPolynomial.esymm (Fin n) ℂ[X] (j.val + 1)) =
-      ev (complementCoeffs x j)
-    rw [← MvPolynomial.eval_map, MvPolynomial.map_esymm]
-    have hfun : (fun i : Fin n => ev (Polynomial.C (x (σ i.succ)))) =
-        (fun i : Fin n => x (σ i.succ)) := by
-      funext i
-      exact Polynomial.eval_C
-    rw [hfun]
-    exact (eval_complementCoeffs x σ j).symm
-  rw [prod_X_sub_C_dvd_iff_isRoot]
+    funext k
+    exact hb k
+  simp_rw [key]
+  clear_value g
   constructor
-  · intro hσ z hz
-    rcases Finset.mem_image.mp hz with ⟨k, _, rfl⟩
-    have h0 := hσ (Equiv.swap 0 k)
-    rw [Equiv.swap_apply_left] at h0
-    have hk := key (Equiv.swap 0 k)
-    rw [Equiv.swap_apply_left] at hk
-    rw [hk] at h0
-    exact h0
-  · intro hz σ
-    rw [key σ]
-    exact hz (x (σ 0)) (Finset.mem_image_of_mem x (Finset.mem_univ (σ 0)))
+  · intro h
+    apply Finset.prod_dvd_of_coprime
+    · intro z _ w _ hzw
+      exact Polynomial.isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.2 hzw).isUnit
+    · intro z hz
+      obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hz
+      rw [Polynomial.dvd_iff_isRoot]
+      have := h (Equiv.swap 0 j)
+      simpa using this
+  · intro h σ
+    have : Polynomial.X - Polynomial.C (x (σ 0)) ∣ g :=
+      dvd_trans (Finset.dvd_prod_of_mem (fun z : ℂ => Polynomial.X - Polynomial.C z)
+        (Finset.mem_image_of_mem x (Finset.mem_univ (σ 0)))) h
+    exact Polynomial.dvd_iff_isRoot.1 this

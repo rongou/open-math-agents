@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a180291
+open Finset Nat
 
 -- Problem: A180291: Number of arrangements of n indistinguishable balls in n boxes with the maximum number of balls in any box equal to n-1.
 -- Upstream: formal-conjectures statements/oeis-a180291.lean:0 (declaration OMA.S_oeis_a180291.main)
@@ -37,24 +38,24 @@ theorem g_sum (m : ℕ) (p : Fin (m + 3) × Fin (m + 3)) (hp : p.1 ≠ p.2) :
   have h : ∀ k, g m p k = (if k = p.1 then m + 2 else 0) + (if k = p.2 then 1 else 0) := by
     intro k
     by_cases h1 : k = p.1 <;> simp [g, h1, hp]
-  simp [h, Finset.sum_add_distrib]
+  simp [h, sum_add_distrib]
 
 theorem card_eq (m : ℕ) : a (m + 3) = (m + 3) * (m + 2) := by
   have hsub : m + 3 - 1 = m + 2 := by omega
-  have hcard : ((Finset.univ : Finset (Fin (m + 3))).offDiag).card = (m + 3) * (m + 2) := by
+  have hcard : ((univ : Finset (Fin (m + 3))).offDiag).card = (m + 3) * (m + 2) := by
     rw [Finset.offDiag_card, Finset.card_univ, Fintype.card_fin]
     exact Nat.sub_eq_of_eq_add (by ring)
   unfold a
   rw [hsub, ← hcard]
   symm
-  apply Finset.card_bij (fun p _ => g m p)
+  apply card_bij (fun p _ => g m p)
   · intro p hp
-    have hp2 : p.1 ≠ p.2 := (Finset.mem_offDiag.mp hp).2.2
-    simp only [Finset.mem_filter, Finset.Nat.mem_antidiagonalTuple]
+    have hp2 : p.1 ≠ p.2 := (mem_offDiag.mp hp).2.2
+    simp only [mem_filter, Finset.Nat.mem_antidiagonalTuple]
     exact ⟨g_sum m p hp2, fun k => g_le m p k, p.1, g_at1 m p⟩
   · intro p hp q hq hpq
-    have hp2 : p.1 ≠ p.2 := (Finset.mem_offDiag.mp hp).2.2
-    have hq2 : q.1 ≠ q.2 := (Finset.mem_offDiag.mp hq).2.2
+    have hp2 : p.1 ≠ p.2 := (mem_offDiag.mp hp).2.2
+    have hq2 : q.1 ≠ q.2 := (mem_offDiag.mp hq).2.2
     have hpq' : g m p = g m q := hpq
     have e1 : g m q p.1 = m + 2 := by
       rw [← hpq']
@@ -77,31 +78,31 @@ theorem card_eq (m : ℕ) : a (m + 3) = (m + 3) * (m + 2) := by
         omega
     exact Prod.ext h1 h2
   · intro f hf
-    simp only [Finset.mem_filter, Finset.Nat.mem_antidiagonalTuple] at hf
+    simp only [mem_filter, Finset.Nat.mem_antidiagonalTuple] at hf
     obtain ⟨hsum, _, i, hi⟩ := hf
-    have hsplit := Finset.add_sum_erase (Finset.univ : Finset (Fin (m + 3))) f (Finset.mem_univ i)
-    have hrest : ∑ x ∈ Finset.univ.erase i, f x = 1 := by omega
-    have hex : ∃ j ∈ Finset.univ.erase i, f j ≠ 0 := by
+    have hsplit := add_sum_erase (univ : Finset (Fin (m + 3))) f (mem_univ i)
+    have hrest : ∑ x ∈ univ.erase i, f x = 1 := by omega
+    have hex : ∃ j ∈ univ.erase i, f j ≠ 0 := by
       by_contra! hcon
-      have := Finset.sum_eq_zero hcon
+      have := sum_eq_zero hcon
       omega
     obtain ⟨j, hj, hfj⟩ := hex
-    have hji : j ≠ i := Finset.ne_of_mem_erase hj
+    have hji : j ≠ i := ne_of_mem_erase hj
     have hfj1 : f j = 1 := by
-      have hle1 := Finset.single_le_sum (fun x _ => Nat.zero_le (f x)) hj
+      have hle1 := single_le_sum (fun x _ => zero_le (f x)) hj
       omega
     have hzero : ∀ k, k ≠ i → k ≠ j → f k = 0 := by
       intro k hki hkj
-      have hk : k ∈ Finset.univ.erase i := Finset.mem_erase.mpr ⟨hki, Finset.mem_univ k⟩
-      have hsubset : ({j, k} : Finset (Fin (m + 3))) ⊆ Finset.univ.erase i :=
-        Finset.insert_subset hj (Finset.singleton_subset_iff.2 hk)
+      have hk : k ∈ univ.erase i := mem_erase.mpr ⟨hki, mem_univ k⟩
+      have hsubset : ({j, k} : Finset (Fin (m + 3))) ⊆ univ.erase i :=
+        insert_subset hj (singleton_subset_iff.2 hk)
       have hle2 : ∑ x ∈ ({j, k} : Finset (Fin (m + 3))), f x ≤
-          ∑ x ∈ Finset.univ.erase i, f x := Finset.sum_le_sum_of_subset hsubset
-      rw [Finset.sum_pair (Ne.symm hkj)] at hle2
+          ∑ x ∈ univ.erase i, f x := sum_le_sum_of_subset hsubset
+      rw [sum_pair (Ne.symm hkj)] at hle2
       omega
     refine ⟨(i, j), ?_, ?_⟩
-    · rw [Finset.mem_offDiag]
-      exact ⟨Finset.mem_univ _, Finset.mem_univ _, hji.symm⟩
+    · rw [mem_offDiag]
+      exact ⟨mem_univ _, mem_univ _, hji.symm⟩
     · funext k
       show g m (i, j) k = f k
       by_cases hki : k = i
@@ -125,6 +126,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a180291.main := by
   refine ⟨?_, ?_⟩
   · rw [hc]
   · rw [hc, A000217]
-    have he := Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self (m + 2))
+    have he := two_mul_div_two_of_even (even_mul_succ_self (m + 2))
     rw [he]
     ring

@@ -16,8 +16,6 @@ injective on these differences because their coordinates lie strictly between `-
 (`lift_card_le`).
 -/
 
-namespace E142Box16
-
 open Finset
 
 /-- Every residue lies in one of four intervals of length `< p / 4` starting at multiples of
@@ -94,14 +92,8 @@ lemma lift_card_le {p : ℕ} [Fact p.Prime] (ξ : ZMod p → ZMod p) (H H' : Fin
 
 /-- One of sixteen boxes of side `< p / 4` holds a sixteenth of the graph of `ξ` over `H`, and its lift to
 `ℤ × ℤ` has no more differences than the graph. -/
-theorem box16 : ∀ (p : ℕ) [Fact p.Prime] (ξ : ZMod p → ZMod p) (H : Finset (ZMod p)),
-    ∃ (H' : Finset (ZMod p)) (u v : ZMod p), H' ⊆ H ∧ (H.card : ℝ) ≤ 16 * (H'.card : ℝ) ∧
-      (∀ h ∈ H', 4 * (h - u).val < p ∧ 4 * (ξ h - v).val < p) ∧
-      (((H'.image (fun h => (((h - u).val : ℤ), ((ξ h - v).val : ℤ))) ×ˢ
-          H'.image (fun h => (((h - u).val : ℤ), ((ξ h - v).val : ℤ)))).image
-            (fun z => z.1 - z.2)).card : ℝ) ≤
-        (((H.image (fun h => (h, ξ h)) ×ˢ H.image (fun h => (h, ξ h))).image
-          (fun z => z.1 - z.2)).card : ℝ) := by
+
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H1_R2_H2_R3_H3_R31_H2_R31.H1 := by
   intro p _ ξ H
   choose idx hidx using box_index p
   obtain ⟨b₀, -, hb₀⟩ := Finset.exists_max_image (Finset.univ : Finset (Fin 4 × Fin 4))
@@ -131,8 +123,3 @@ theorem box16 : ∀ (p : ℕ) [Fact p.Prime] (ξ : ZMod p → ZMod p) (H : Finse
       rw [e2] at this
       exact this
   exact ⟨_, _, _, hsub, hcount, hbox, Nat.cast_le.2 (lift_card_le ξ H _ _ _ hsub hbox)⟩
-
-end E142Box16
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H1_R2_H2_R3_H3_R31_H2_R31.H1 :=
-  E142Box16.box16

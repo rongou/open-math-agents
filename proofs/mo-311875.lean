@@ -1,360 +1,278 @@
 import OMAStatements.S_mo_311875
 import Mathlib
 
+namespace OMA.S_mo_311875_pf
+
 open OMA.S_mo_311875
 
-namespace MO311875
-section Cover
+section General
 
-variable {T C : Type*} [DecidableEq C]
-variable {cells : T → Finset C} {paint : Finset T → Bool}
-variable {U S used : Finset T} {R : Finset C} {a : T} {c : C}
+variable {T C : Type*} [DecidableEq T] [DecidableEq C] [Fintype C]
 
-lemma choice_mem :
-    a ∈ choices cells U R c ↔ a ∈ U ∧ c ∈ cells a ∧ cells a ⊆ R := by
-  simp [choices]
+theorem count_erase (cells : T → Finset C) (S : Finset T) (a : T) (ha : a ∈ S) (x : C) :
+    ((S.erase a).filter fun b => x ∈ cells b).card =
+      (S.filter fun b => x ∈ cells b).card - (if x ∈ cells a then 1 else 0) := by
+  rw [Finset.filter_erase]
+  split_ifs with hx
+  · rw [Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨ha, hx⟩)]
+  · rw [Finset.erase_eq_of_notMem (s := S.filter (fun b => x ∈ cells b)) (a := a)
+      (fun h => hx (Finset.mem_filter.mp h).2), Nat.sub_zero]
 
-lemma part_inside (h : partitions cells R S) (ha : a ∈ S) : cells a ⊆ R := by
-  intro d hd
-  by_contra hn
-  have he := h d
-  rw [if_neg hn] at he
-  have hm : a ∈ S.filter (fun b => d ∈ cells b) := Finset.mem_filter.mpr ⟨ha, hd⟩
-  have hp := Finset.card_pos.mpr ⟨a, hm⟩
-  omega
+theorem count_insert (cells : T → Finset C) (S : Finset T) (a : T) (ha : a ∉ S) (x : C) :
+    ((insert a S).filter fun b => x ∈ cells b).card =
+      (S.filter fun b => x ∈ cells b).card + (if x ∈ cells a then 1 else 0) := by
+  rw [Finset.filter_insert]
+  split_ifs with hx
+  · rw [Finset.card_insert_of_notMem (fun h => ha (Finset.mem_filter.mp h).1)]
+  · rfl
 
-lemma part_pivot (h : partitions cells R S) (hc : c ∈ R) :
-    ∃ a ∈ S, c ∈ cells a ∧ ∀ b ∈ S, c ∈ cells b → b = a := by
-  have he := h c
-  rw [if_pos hc, Finset.card_eq_one] at he
-  obtain ⟨a, ha⟩ := he
-  have hm : a ∈ S.filter (fun b => c ∈ cells b) := by simp [ha]
-  refine ⟨a, (Finset.mem_filter.mp hm).1, (Finset.mem_filter.mp hm).2, ?_⟩
-  intro b hb hbc
-  have : b ∈ S.filter (fun b => c ∈ cells b) := Finset.mem_filter.mpr ⟨hb, hbc⟩
-  simpa [ha] using this
-
-lemma part_empty (hne : ∀ a ∈ U, (cells a).Nonempty) (hS : S ⊆ U) :
-    partitions cells ∅ S ↔ S = ∅ := by
-  constructor
-  · intro hp
-    apply Finset.eq_empty_iff_forall_notMem.mpr
-    intro a ha
-    obtain ⟨c, hc⟩ := hne a (hS ha)
-    simpa using part_inside hp ha hc
-  · rintro rfl
-    intro c
-    simp
-
-variable [DecidableEq T]
-
-lemma part_insert (ha : a ∉ S) (hsub : cells a ⊆ R) :
-    partitions cells R (insert a S) ↔ partitions cells (R \ cells a) S := by
-  unfold partitions
-  refine forall_congr' fun d => ?_
-  by_cases hd : d ∈ cells a
-  · have hn : a ∉ S.filter (fun b => d ∈ cells b) :=
-      fun h => ha (Finset.mem_filter.mp h).1
-    rw [Finset.filter_insert, if_pos hd, Finset.card_insert_of_notMem hn, if_pos (hsub hd)]
-    simp [hd]
-  · rw [Finset.filter_insert, if_neg hd]
-    simp [hd]
-
-variable [Fintype C]
-
-lemma comp_mem :
+omit [Fintype C] in
+theorem mem_completions (cells : T → Finset C) (paint : Finset T → Bool) (U : Finset T)
+    (R : Finset C) (used S : Finset T) [Fintype C] :
     S ∈ completions cells paint U R used ↔
       S ⊆ U ∧ partitions cells R S ∧ paint (used ∪ S) = true := by
-  simp [completions]
+  unfold completions
+  rw [Finset.mem_filter, Finset.mem_powerset]
 
-lemma comp_insert_iff (ha : a ∈ U) (hsub : cells a ⊆ R) (hn : a ∉ S) :
-    insert a S ∈ completions cells paint U R used ↔
-      S ∈ completions cells paint (U.erase a) (R \ cells a) (insert a used) := by
-  have he : used ∪ insert a S = insert a used ∪ S := by
-    ext b
-    simp only [Finset.mem_union, Finset.mem_insert]
-    tauto
-  rw [comp_mem, comp_mem, part_insert hn hsub, he]
-  have hs : insert a S ⊆ U ↔ S ⊆ U.erase a := by
-    constructor
-    · intro h b hb
-      exact Finset.mem_erase.mpr ⟨fun e => hn (e ▸ hb), h (Finset.mem_insert_of_mem hb)⟩
-    · intro h b hb
-      rcases Finset.mem_insert.mp hb with rfl | hb
-      · exact ha
-      · exact (Finset.mem_erase.mp (h hb)).2
-  rw [hs]
+theorem mem_choices (cells : T → Finset C) (U : Finset T) (R : Finset C) (c : C) (a : T) :
+    a ∈ choices cells U R c ↔ a ∈ U ∧ c ∈ cells a ∧ cells a ⊆ R := by
+  unfold choices
+  rw [Finset.mem_filter]
 
-lemma erase_insert_inj (ha : a ∉ S) {S' : Finset T} (ha' : a ∉ S')
-    (h : insert a S = insert a S') : S = S' := by
-  simpa [Finset.erase_insert, ha, ha'] using congrArg (fun s : Finset T => s.erase a) h
-
-lemma comp_split (hc : c ∈ R) :
-    (completions cells paint U R used).card =
-      ∑ a ∈ choices cells U R c,
-        (completions cells paint (U.erase a) (R \ cells a) (insert a used)).card := by
-  let branch (a : T) : Finset (Finset T) :=
-    (completions cells paint (U.erase a) (R \ cells a) (insert a used)).image (insert a)
-  have hn (a : T) (s : Finset T)
-      (hs : s ∈ completions cells paint (U.erase a) (R \ cells a) (insert a used)) :
-      a ∉ s := fun h => (Finset.mem_erase.mp ((comp_mem.mp hs).1 h)).1 rfl
-  have hm (a : T) (ha : a ∈ choices cells U R c) (s : Finset T) (hs : s ∈ branch a) :
-      s ∈ completions cells paint U R used ∧ a ∈ s := by
-    obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hs
-    have ha' := choice_mem.mp ha
-    exact ⟨(comp_insert_iff ha'.1 ha'.2.2 (hn a t ht)).mpr ht, by simp⟩
-  have he : completions cells paint U R used = (choices cells U R c).biUnion branch := by
-    ext s
-    rw [Finset.mem_biUnion]
-    constructor
-    · intro hs
-      obtain ⟨a, ha, hb, _⟩ := part_pivot (comp_mem.mp hs).2.1 hc
-      have hau := (comp_mem.mp hs).1 ha
-      have hsub := part_inside (comp_mem.mp hs).2.1 ha
-      refine ⟨a, choice_mem.mpr ⟨hau, hb, hsub⟩, Finset.mem_image.mpr
-        ⟨s.erase a, ?_, Finset.insert_erase ha⟩⟩
-      apply (comp_insert_iff hau hsub (Finset.notMem_erase a s)).mp
-      rwa [Finset.insert_erase ha]
-    · rintro ⟨a, ha, hs⟩
-      exact (hm a ha s hs).1
-  rw [he, Finset.card_biUnion]
-  · apply Finset.sum_congr rfl
-    intro a ha
-    apply Finset.card_image_of_injOn
-    intro s hs t ht heq
-    exact erase_insert_inj (hn a s hs) (hn a t ht) heq
-  · intro a ha b hb hab
-    apply Finset.disjoint_left.mpr
-    intro s hs ht
-    obtain ⟨hcomp, hsa⟩ := hm a ha s hs
-    have hsb := (hm b hb s ht).2
-    obtain ⟨d, _, _, hd⟩ := part_pivot (comp_mem.mp hcomp).2.1 hc
-    exact hab ((hd a hsa (choice_mem.mp ha).2.1).trans (hd b hsb (choice_mem.mp hb).2.1).symm)
-
-lemma count_empty (hne : ∀ a ∈ U, (cells a).Nonempty) :
-    (completions cells paint U (∅ : Finset C) used).card =
-      if paint used then 1 else 0 := by
-  have he : completions cells paint U (∅ : Finset C) used =
-      if paint used then {∅} else ∅ := by
-    ext s
-    rw [comp_mem]
-    by_cases hp : paint used = true <;> by_cases h : s ⊆ U
-    · rw [part_empty hne h, if_pos hp]
-      simp only [h, true_and, Finset.mem_singleton]
-      exact ⟨And.left, by rintro rfl; simpa using hp⟩
-    · have hs : s ≠ ∅ := fun he => h (he ▸ Finset.empty_subset U)
-      simp [if_pos hp, h, hs]
-    · rw [part_empty hne h, if_neg hp]
-      simp only [h, true_and, Finset.notMem_empty, iff_false]
-      rintro ⟨rfl, hs⟩
-      exact hp (by simpa using hs)
-    · simp [if_neg hp, h]
-  rw [he]
-  split <;> simp_all
-
-lemma count_correct (pick : Finset C → C) (hpick : ∀ r, r ≠ ∅ → pick r ∈ r)
-    (n : ℕ) (U : Finset T) (R : Finset C) (used : Finset T)
-    (hne : ∀ a ∈ U, (cells a).Nonempty) (hle : R.card ≤ n) :
-    pivotCount cells paint pick n U R used = (completions cells paint U R used).card := by
-  induction n generalizing U R used with
-  | zero =>
-    have hr : R = ∅ := Finset.card_eq_zero.mp (Nat.eq_zero_of_le_zero hle)
-    subst R
-    simp [pivotCount, count_empty hne]
-  | succ n ih =>
-    by_cases hr : R = ∅
-    · subst R
-      simp [pivotCount, count_empty hne]
-    · rw [pivotCount, if_neg hr, comp_split (hpick R hr)]
-      apply Finset.sum_congr rfl
-      intro a ha
-      obtain ⟨hau, hac, has⟩ := choice_mem.mp ha
-      apply ih
-      · intro b hb
-        exact hne b (Finset.mem_of_mem_erase hb)
-      · have hss : R \ cells a ⊂ R := by
-          apply Finset.ssubset_iff_subset_ne.mpr
-          refine ⟨Finset.sdiff_subset, ?_⟩
-          intro he
-          have hm : pick R ∈ R \ cells a := he.symm ▸ hpick R hr
-          exact (Finset.mem_sdiff.mp hm).2 hac
-        have hlt := Finset.card_lt_card hss
-        omega
-
-end Cover
-
-abbrev Grid := Fin 6 × Fin 3 × Fin 2
-
-def gridPlacement (k : Grid) : Placement :=
-  (![k.1, ⟨2 * k.2.1.val, by have := k.2.1.isLt; omega⟩,
-    ⟨3 * k.2.2.val, by have := k.2.2.isLt; omega⟩], id)
-
-def gridIndex (c : Cell) : Grid :=
-  (c 0, ⟨(c 1).val / 2, by have := (c 1).isLt; omega⟩,
-    ⟨(c 2).val / 3, by have := (c 2).isLt; omega⟩)
-
-lemma original_mem {p : Placement} :
-    p ∈ original ↔ fits p ∧ p.2 = id ∧ ∀ i, (p.1 i).val % extent p i = 0 := by
-  simp only [original, Finset.mem_filter, Finset.mem_univ, true_and]
-
-lemma occupied_mem {p : Placement} {c : Cell} :
-    c ∈ occupied p ↔ ∀ i, (p.1 i).val ≤ (c i).val ∧
-      (c i).val < (p.1 i).val + extent p i := by
-  simp only [occupied, Finset.mem_filter, Finset.mem_univ, true_and]
-
-lemma grid_mem (k : Grid) : gridPlacement k ∈ original := by
-  rw [original_mem]
-  refine ⟨⟨fun _ _ h => h, ?_⟩, rfl, ?_⟩
-  · intro i
-    have h0 := k.1.isLt
-    have h1 := k.2.1.isLt
-    have h2 := k.2.2.isLt
-    fin_cases i <;> change _ + _ ≤ 6 <;>
-      simp [gridPlacement, extent] <;> omega
-  · intro i
-    fin_cases i <;> simp [gridPlacement, extent, Nat.mod_one]
-
-lemma index_placement (k : Grid) : gridIndex (gridPlacement k).1 = k := by
-  rcases k with ⟨x, y, z⟩
-  apply Prod.ext
-  · rfl
-  · apply Prod.ext <;> apply Fin.ext <;> simp [gridIndex, gridPlacement]
-
-set_option maxRecDepth 4096 in
-lemma grid_recover {p : Placement} (hp : p ∈ original) :
-    gridPlacement (gridIndex p.1) = p := by
-  have hp' := (original_mem (p := p)).mp hp
-  have hid := hp'.2.1
-  have hdiv := hp'.2.2
-  apply Prod.ext
-  · funext i
-    apply Fin.ext
-    have h := hdiv i
-    unfold extent at h
-    rw [hid] at h
-    fin_cases i <;> simp [gridPlacement, gridIndex] at h ⊢ <;> omega
-  · exact hid.symm
-
-def gridEmbedding : Grid ↪ Placement :=
-  ⟨gridPlacement, fun x y h => by
-    have he := congrArg (fun p : Placement => gridIndex p.1) h
-    change gridIndex (gridPlacement x).1 = gridIndex (gridPlacement y).1 at he
-    simpa only [index_placement] using he⟩
-
-set_option maxRecDepth 4096 in
-lemma original_card : original.card = 36 := by
-  have he : original = (Finset.univ : Finset Grid).map gridEmbedding := by
-    apply Finset.ext
-    intro p
-    rw [Finset.mem_map]
-    constructor
-    · intro hp
-      refine ⟨gridIndex p.1, Finset.mem_univ _, ?_⟩
-      change gridPlacement (gridIndex p.1) = p
-      exact grid_recover (p := p) hp
-    · rintro ⟨k, _, hk⟩
-      change gridPlacement k = p at hk
-      rw [← hk]
-      exact grid_mem k
-  rw [he, Finset.card_map]
-  simp [Grid]
-
-lemma grid_covers (c : Cell) : c ∈ occupied (gridPlacement (gridIndex c)) := by
-  simp only [occupied, Finset.mem_filter, Finset.mem_univ, true_and]
-  intro i
-  fin_cases i <;> simp [gridPlacement, gridIndex, extent] <;> omega
-
-lemma grid_unique (c : Cell) (k : Grid) (hc : c ∈ occupied (gridPlacement k)) :
-    k = gridIndex c := by
-  have h := occupied_mem.mp hc
-  have h0 := h 0
-  have h1 := h 1
-  have h2 := h 2
-  rcases k with ⟨x, y, z⟩
-  simp [gridPlacement, extent] at h0 h1 h2
-  apply Prod.ext
-  · apply Fin.ext
-    change x.val = (c 0).val
-    omega
-  · apply Prod.ext
-    · apply Fin.ext
-      change y.val = (c 1).val / 2
-      omega
-    · apply Fin.ext
-      change z.val = (c 2).val / 3
-      omega
-
-set_option maxRecDepth 4096 in
-lemma original_partitions : partitions occupied Finset.univ original := by
-  intro c
-  rw [if_pos (Finset.mem_univ _), Finset.card_eq_one]
-  refine ⟨gridPlacement (gridIndex c), ?_⟩
-  apply Finset.ext
-  intro p
-  simp only [Finset.mem_filter, Finset.mem_singleton]
+theorem completions_eq (cells : T → Finset C) (paint : Finset T → Bool) (U : Finset T)
+    (R : Finset C) (used : Finset T) (c : C) (hc : c ∈ R) :
+    completions cells paint U R used = (choices cells U R c).biUnion (fun a =>
+      (completions cells paint (U.erase a) (R \ cells a) (insert a used)).image (insert a)) := by
+  ext S
+  simp only [mem_completions, Finset.mem_biUnion, mem_choices, Finset.mem_image]
+  unfold partitions
   constructor
-  · rintro ⟨hp, hc⟩
-    have hr := grid_recover (p := p) hp
-    rw [← hr] at hc
-    exact hr.symm.trans (congrArg gridPlacement (grid_unique c _ hc))
-  · rintro rfl
-    exact ⟨grid_mem (gridIndex c), grid_covers c⟩
+  · rintro ⟨hSU, hpart, hpaint⟩
+    have h1 := hpart c
+    rw [if_pos hc] at h1
+    obtain ⟨a, ha⟩ := Finset.card_eq_one.mp h1
+    have hmemf : a ∈ S.filter (fun b => c ∈ cells b) := by rw [ha]; exact Finset.mem_singleton_self a
+    have haS : a ∈ S := (Finset.mem_filter.mp hmemf).1
+    have hca : c ∈ cells a := (Finset.mem_filter.mp hmemf).2
+    have hsub : cells a ⊆ R := by
+      intro x hx
+      by_contra hxR
+      have := hpart x
+      rw [if_neg hxR, Finset.card_eq_zero] at this
+      have : a ∈ S.filter (fun b => x ∈ cells b) := Finset.mem_filter.mpr ⟨haS, hx⟩
+      simp_all
+    refine ⟨a, ⟨hSU haS, hca, hsub⟩, S.erase a, ⟨?_, ?_, ?_⟩, Finset.insert_erase haS⟩
+    · exact Finset.erase_subset_erase a hSU
+    · intro x
+      rw [count_erase cells S a haS x, hpart x]
+      by_cases hx : x ∈ cells a
+      · rw [if_pos (hsub hx), if_pos hx, if_neg (fun h => (Finset.mem_sdiff.mp h).2 hx)]
+      · rw [if_neg hx, Nat.sub_zero]
+        congr 1
+        exact propext ⟨fun h => Finset.mem_sdiff.mpr ⟨h, hx⟩, fun h => (Finset.mem_sdiff.mp h).1⟩
+    · have : insert a used ∪ S.erase a = used ∪ S := by
+        ext y
+        simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_erase]
+        constructor
+        · rintro ((rfl | h) | ⟨-, h⟩)
+          · exact Or.inr haS
+          · exact Or.inl h
+          · exact Or.inr h
+        · rintro (h | h)
+          · exact Or.inl (Or.inr h)
+          · by_cases hy : y = a
+            · exact Or.inl (Or.inl hy)
+            · exact Or.inr ⟨hy, h⟩
+      rw [this]; exact hpaint
+  · rintro ⟨a, ⟨haU, hca, hsub⟩, S', ⟨hS'U, hpart, hpaint⟩, rfl⟩
+    have haS' : a ∉ S' := fun h => (Finset.mem_erase.mp (hS'U h)).1 rfl
+    refine ⟨?_, ?_, ?_⟩
+    · intro y hy
+      rcases Finset.mem_insert.mp hy with rfl | hy
+      · exact haU
+      · exact (Finset.mem_erase.mp (hS'U hy)).2
+    · intro x
+      rw [count_insert cells S' a haS' x, hpart x]
+      by_cases hx : x ∈ cells a
+      · rw [if_pos (hsub hx), if_pos hx, if_neg (fun h => (Finset.mem_sdiff.mp h).2 hx)]
+      · rw [if_neg hx, add_zero]
+        congr 1
+        exact propext ⟨fun h => (Finset.mem_sdiff.mp h).1, fun h => Finset.mem_sdiff.mpr ⟨h, hx⟩⟩
+    · have : used ∪ insert a S' = insert a used ∪ S' := by
+        ext y; simp only [Finset.mem_union, Finset.mem_insert]; tauto
+      rw [this]; exact hpaint
 
-set_option maxRecDepth 4096 in
-lemma original_paint {p : Placement} (hp : p ∈ original) : paintMatches p p := by
-  have hid := ((original_mem (p := p)).mp hp).2.1
-  refine ⟨fun _ => false, ?_, ?_⟩
-  · rw [hid]
-    decide
-  · intro i b
-    rw [hid]
-    cases b <;> rfl
+theorem completions_card (cells : T → Finset C) (paint : Finset T → Bool) (U : Finset T)
+    (R : Finset C) (used : Finset T) (c : C) (hc : c ∈ R) :
+    (completions cells paint U R used).card = ∑ a ∈ choices cells U R c,
+      (completions cells paint (U.erase a) (R \ cells a) (insert a used)).card := by
+  rw [completions_eq cells paint U R used c hc, Finset.card_biUnion]
+  · refine Finset.sum_congr rfl fun a ha => ?_
+    apply Finset.card_image_of_injOn
+    intro S1 hS1 S2 hS2 h
+    have h1 : a ∉ S1 := fun h' =>
+      (Finset.mem_erase.mp (((mem_completions _ _ _ _ _ _).mp hS1).1 h')).1 rfl
+    have h2 : a ∉ S2 := fun h' =>
+      (Finset.mem_erase.mp (((mem_completions _ _ _ _ _ _).mp hS2).1 h')).1 rfl
+    have := congrArg (fun S => Finset.erase S a) h
+    simpa [Finset.erase_insert h1, Finset.erase_insert h2] using this
+  · intro a ha b hb hab
+    rw [Function.onFun, Finset.disjoint_left]
+    intro S hSa hSb
+    obtain ⟨S1, hS1, rfl⟩ := Finset.mem_image.mp hSa
+    obtain ⟨S2, hS2, hS2eq⟩ := Finset.mem_image.mp hSb
+    -- both a and b cover c in the same completion
+    have hmem : insert a S1 ∈ completions cells paint U R used := by
+      rw [completions_eq cells paint U R used c hc, Finset.mem_biUnion]
+      exact ⟨a, ha, Finset.mem_image_of_mem _ hS1⟩
+    rw [mem_completions] at hmem
+    have h1 := hmem.2.1 c
+    rw [if_pos hc] at h1
+    have hca : c ∈ cells a := ((mem_choices _ _ _ _ _).mp ha).2.1
+    have hcb : c ∈ cells b := ((mem_choices _ _ _ _ _).mp hb).2.1
+    have hbS : b ∈ insert a S1 := by rw [← hS2eq]; exact Finset.mem_insert_self _ _
+    have hsub : ({a, b} : Finset T) ⊆ (insert a S1).filter (fun d => c ∈ cells d) := by
+      intro y hy
+      rcases Finset.mem_insert.mp hy with rfl | hy
+      · exact Finset.mem_filter.mpr ⟨Finset.mem_insert_self _ _, hca⟩
+      · rw [Finset.mem_singleton] at hy; subst hy
+        exact Finset.mem_filter.mpr ⟨hbS, hcb⟩
+    have := Finset.card_le_card hsub
+    rw [h1, Finset.card_pair hab] at this
+    omega
 
-set_option maxRecDepth 4096 in
-lemma original_pattern : original ∈ crackPatterns := by
-  simp only [crackPatterns, Finset.mem_filter, Finset.mem_powerset]
-  refine ⟨?_, original_partitions, ?_⟩
+theorem completions_empty (cells : T → Finset C) (paint : Finset T → Bool) (U : Finset T)
+    (used : Finset T) (hne : ∀ a, (cells a).Nonempty) :
+    (completions cells paint U ∅ used).card = if paint used then 1 else 0 := by
+  have : completions cells paint U ∅ used = if paint used then {∅} else ∅ := by
+    ext S
+    rw [mem_completions]
+    unfold partitions
+    constructor
+    · rintro ⟨-, hpart, hp⟩
+      have hS : S = ∅ := by
+        by_contra hS
+        obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+        obtain ⟨x, hx⟩ := hne a
+        have h0 := hpart x
+        rw [if_neg (Finset.notMem_empty x), Finset.card_eq_zero] at h0
+        have : a ∈ S.filter (fun b => x ∈ cells b) := Finset.mem_filter.mpr ⟨ha, hx⟩
+        rw [h0] at this
+        exact Finset.notMem_empty a this
+      subst hS
+      rw [Finset.union_empty] at hp
+      rw [if_pos hp]
+      exact Finset.mem_singleton_self _
+    · intro h
+      by_cases hp : paint used = true
+      · rw [if_pos hp, Finset.mem_singleton] at h
+        subst h
+        refine ⟨Finset.empty_subset _, fun x => by simp, by rw [Finset.union_empty]; exact hp⟩
+      · rw [if_neg hp] at h
+        exact absurd h (Finset.notMem_empty S)
+  rw [this]
+  split_ifs <;> simp
+
+theorem pivot_eq (cells : T → Finset C) (paint : Finset T → Bool) (pick : Finset C → C)
+    (hne : ∀ a, (cells a).Nonempty) (hpick : ∀ R : Finset C, R.Nonempty → pick R ∈ R) :
+    ∀ (h : ℕ) (U : Finset T) (R : Finset C) (used : Finset T), R.card ≤ h →
+      pivotCount cells paint pick h U R used = (completions cells paint U R used).card := by
+  intro h
+  induction h with
+  | zero =>
+    intro U R used hR
+    have hR0 : R = ∅ := Finset.card_eq_zero.mp (by omega)
+    subst hR0
+    simp only [pivotCount, true_and]
+    rw [completions_empty cells paint U used hne]
+  | succ h ih =>
+    intro U R used hR
+    simp only [pivotCount]
+    by_cases hR0 : R = ∅
+    · rw [if_pos hR0]
+      subst hR0
+      rw [completions_empty cells paint U used hne]
+    · rw [if_neg hR0]
+      have hRne : R.Nonempty := Finset.nonempty_iff_ne_empty.mpr hR0
+      have hc := hpick R hRne
+      rw [completions_card cells paint U R used (pick R) hc]
+      refine Finset.sum_congr rfl fun a ha => ?_
+      apply ih
+      have ha' := (mem_choices _ _ _ _ _).mp ha
+      have hsub : cells a ⊆ R := ha'.2.2
+      have hcard := Finset.card_sdiff_add_card_eq_card hsub
+      have hpos : 0 < (cells a).card := Finset.card_pos.mpr ⟨_, ha'.2.1⟩
+      omega
+
+end General
+
+theorem card_original : original.card = 36 := by decide +kernel
+
+theorem partitions_original : partitions occupied Finset.univ original := by
+  unfold partitions; decide +kernel
+
+theorem allCells_complete : ∀ c : Cell, c ∈ allCells := by decide +kernel
+
+theorem proper_id : proper id (fun _ => false) := by decide
+
+theorem self_match (p : Placement) (hp : p.2 = id) : paintMatches p p := by
+  refine ⟨fun _ => false, by rw [hp]; exact proper_id, fun i b => ?_⟩
+  rw [hp]
+  simp
+
+theorem mem_original (p : Placement) : p ∈ original ↔
+    fits p ∧ p.2 = id ∧ ∀ i, (p.1 i).val % extent p i = 0 := by
+  unfold original; rw [Finset.mem_filter]; simp
+
+set_option maxRecDepth 100000 in
+theorem original_mem : original ∈ crackPatterns := by
+  unfold crackPatterns
+  rw [Finset.mem_filter, Finset.mem_powerset]
+  refine ⟨?_, partitions_original, ?_⟩
   · intro p hp
-    simp only [candidates, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨((original_mem (p := p)).mp hp).1, p, hp, original_paint (p := p) hp⟩
-  · exact ⟨id, Function.bijective_id, fun p => original_paint (p := p.val) p.property⟩
+    have hp' := (mem_original p).mp hp
+    unfold candidates
+    rw [Finset.mem_filter]
+    exact ⟨Finset.mem_univ _, hp'.1, p, hp, self_match p hp'.2.1⟩
+  · refine ⟨fun x => x, Function.bijective_id, fun p => ?_⟩
+    exact self_match p.val ((mem_original p.val).mp p.2).2.1
 
-lemma allCells_complete (c : Cell) : c ∈ allCells := by
-  have he : (![c 0, c 1, c 2] : Cell) = c := by
-    funext i
-    fin_cases i <;> rfl
-  rw [← he]
-  exact List.mem_flatMap.mpr ⟨c 0, by simp, List.mem_flatMap.mpr
-    ⟨c 1, by simp, List.mem_map.mpr ⟨c 2, by simp, by rw [he]⟩⟩⟩
+theorem crack_eq : crackPatterns = completions occupied allowedPaint candidates Finset.univ ∅ := by
+  ext S
+  rw [mem_completions]
+  unfold crackPatterns allowedPaint
+  rw [Finset.mem_filter, Finset.mem_powerset, Finset.empty_union, decide_eq_true_iff]
 
-lemma firstFree_mem (r : Finset Cell) (hr : r ≠ ∅) : firstFree r ∈ r := by
-  obtain ⟨c, hc⟩ := Finset.nonempty_iff_ne_empty.mpr hr
+theorem occupied_nonempty (p : Placement) : (occupied p).Nonempty := by
+  refine ⟨p.1, ?_⟩
+  unfold occupied
+  rw [Finset.mem_filter]
+  refine ⟨Finset.mem_univ _, fun i => ⟨le_rfl, ?_⟩⟩
+  unfold extent
+  omega
+
+theorem firstFree_mem (R : Finset Cell) (hR : R.Nonempty) : firstFree R ∈ R := by
+  obtain ⟨c, hc⟩ := hR
   unfold firstFree
-  cases h : allCells.find? (fun c => decide (c ∈ r)) with
-  | none =>
-    have hn := List.find?_eq_none.mp h c (allCells_complete c)
-    simp [hc] at hn
-  | some d =>
-    have hd := List.find?_some h
-    simpa using hd
+  have hsome : (allCells.find? (fun c => decide (c ∈ R))).isSome := by
+    rw [List.find?_isSome]
+    exact ⟨c, allCells_complete c, by simpa using hc⟩
+  obtain ⟨y, hy⟩ := Option.isSome_iff_exists.mp hsome
+  rw [hy, Option.getD_some]
+  have := List.find?_some hy
+  simpa using this
 
-lemma occupied_nonempty (p : Placement) : (occupied p).Nonempty := by
-  refine ⟨p.1, occupied_mem.mpr ?_⟩
-  intro i
-  simp [extent]
+theorem pivot_main :
+    pivotCount occupied allowedPaint firstFree 216 candidates Finset.univ ∅ = crackPatterns.card := by
+  rw [crack_eq]
+  apply pivot_eq occupied allowedPaint firstFree occupied_nonempty firstFree_mem
+  rw [Finset.card_univ]
+  simp
 
-end MO311875
+end OMA.S_mo_311875_pf
 
-set_option maxRecDepth 4096 in
-theorem OMA.solution : type_of% @OMA.S_mo_311875.main := by
-  refine ⟨MO311875.original_card, MO311875.original_pattern, ?_, ?_⟩
-  · rw [MO311875.count_correct (cells := occupied) (paint := allowedPaint)
-      firstFree MO311875.firstFree_mem 216 candidates Finset.univ ∅]
-    · have he : completions occupied allowedPaint candidates Finset.univ ∅ = crackPatterns := by
-        ext s
-        simp [completions, crackPatterns, allowedPaint]
-      rw [he]
-    · exact fun a _ => MO311875.occupied_nonempty a
-    · simp [Cell, Axis]
-  · intro U R used c hc
-    exact MO311875.comp_split hc
+set_option maxRecDepth 100000 in
+open OMA.S_mo_311875 OMA.S_mo_311875_pf in
+theorem OMA.solution : type_of% @OMA.S_mo_311875.main :=
+  ⟨card_original, original_mem, pivot_main,
+    fun U R used c hc => completions_card occupied allowedPaint U R used c hc⟩

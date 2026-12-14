@@ -18,7 +18,7 @@ open scoped Classical BigOperators
 
 /- ### Part 1: Elementary affine geometry in ℝ² -/
 
-lemma affineSpan_pair_eq_of_mem {a b p q : ℝ²} (hpq : p ≠ q) (hab : a ≠ b)
+lemma q0 {a b p q : ℝ²} (hpq : p ≠ q) (hab : a ≠ b)
     (ha : a ∈ affineSpan ℝ ({p, q} : Set ℝ²)) (hb : b ∈ affineSpan ℝ ({p, q} : Set ℝ²)) :
     affineSpan ℝ ({a, b} : Set ℝ²) = affineSpan ℝ ({p, q} : Set ℝ²) := by
   have hle : affineSpan ℝ ({a, b} : Set ℝ²) ≤ affineSpan ℝ ({p, q} : Set ℝ²) := by
@@ -47,22 +47,22 @@ lemma affineSpan_pair_eq_of_mem {a b p q : ℝ²} (hpq : p ≠ q) (hab : a ≠ b
     AffineSubspace.vadd_mem_of_mem_direction hmem
       (subset_affineSpan ℝ ({a, b} : Set ℝ²) (Set.mem_insert a {b}))
 
-lemma determined_line_eq_of_two_mem {S : Set ℝ²} {L : AffineSubspace ℝ ℝ²}
+lemma q1 {S : Set ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ { affineSpan ℝ ({p, q} : Set ℝ²) | (p ∈ S) (q ∈ S) (_ : p ≠ q) })
     {a b : ℝ²} (hab : a ≠ b) (ha : a ∈ L) (hb : b ∈ L) :
     line[ℝ, a, b] = L := by
   rcases hL with ⟨p, _, q, _, hpq, rfl⟩
-  exact affineSpan_pair_eq_of_mem hpq hab ha hb
+  exact q0 hpq hab ha hb
 
-lemma determined_lines_eq_of_two_mem {S : Set ℝ²} {L₁ L₂ : AffineSubspace ℝ ℝ²}
+lemma q2 {S : Set ℝ²} {L₁ L₂ : AffineSubspace ℝ ℝ²}
     (hL₁ : L₁ ∈ { affineSpan ℝ ({p, q} : Set ℝ²) | (p ∈ S) (q ∈ S) (_ : p ≠ q) })
     (hL₂ : L₂ ∈ { affineSpan ℝ ({p, q} : Set ℝ²) | (p ∈ S) (q ∈ S) (_ : p ≠ q) })
     {a b : ℝ²} (hab : a ≠ b) (ha₁ : a ∈ L₁) (hb₁ : b ∈ L₁) (ha₂ : a ∈ L₂) (hb₂ : b ∈ L₂) :
     L₁ = L₂ := by
-  rw [← determined_line_eq_of_two_mem hL₁ hab ha₁ hb₁,
-      ← determined_line_eq_of_two_mem hL₂ hab ha₂ hb₂]
+  rw [← q1 hL₁ hab ha₁ hb₁,
+      ← q1 hL₂ hab ha₂ hb₂]
 
-lemma linesWithPointsFor_subset_image (k : ℕ) (S : Finset ℝ²) :
+lemma q3 (k : ℕ) (S : Finset ℝ²) :
     linesWithPointsFor k (S : Set ℝ²) ⊆
       (((S ×ˢ S).image (fun pq : ℝ² × ℝ² => affineSpan ℝ ({pq.1, pq.2} : Set ℝ²))) :
         Set (AffineSubspace ℝ ℝ²)) := by
@@ -71,11 +71,11 @@ lemma linesWithPointsFor_subset_image (k : ℕ) (S : Finset ℝ²) :
   rw [Finset.mem_coe, Finset.mem_image]
   exact ⟨(p, q), Finset.mem_product.mpr ⟨hp, hq⟩, rfl⟩
 
-lemma linesWithPointsFor_finite (k : ℕ) (S : Finset ℝ²) :
+lemma q4 (k : ℕ) (S : Finset ℝ²) :
     (linesWithPointsFor k (S : Set ℝ²)).Finite :=
-  (Finset.finite_toSet _).subset (linesWithPointsFor_subset_image k S)
+  (Finset.finite_toSet _).subset (q3 k S)
 
-lemma filter_line_card_eq_four {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
+lemma q5 {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
     (S.filter (· ∈ L)).card = 4 := by
   have hset : ((S.filter (· ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ (S : Set ℝ²) := by
@@ -85,7 +85,7 @@ lemma filter_line_card_eq_four {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
   rw [← hset, Set.ncard_coe_finset] at hnc
   exact hnc
 
-lemma mem_linesWithPointsFor_of_subset {S T : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
+lemma q6 {S T : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) (hTS : T ⊆ S)
     (hLT : S.filter (· ∈ L) ⊆ T) :
     L ∈ linesWithPointsFor 4 (T : Set ℝ²) := by
@@ -96,7 +96,7 @@ lemma mem_linesWithPointsFor_of_subset {S T : Finset ℝ²} {L : AffineSubspace 
       exact ⟨hxL, hTS hxT⟩
     · rintro ⟨hxL, hxS⟩
       exact ⟨hxL, hLT (Finset.mem_filter.mpr ⟨hxS, hxL⟩)⟩
-  have hcard : (S.filter (· ∈ L)).card = 4 := filter_line_card_eq_four hL
+  have hcard : (S.filter (· ∈ L)).card = 4 := q5 hL
   have htwo : 1 < (S.filter (· ∈ L)).card := by omega
   obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp htwo
   have haT : a ∈ T := hLT ha
@@ -104,17 +104,17 @@ lemma mem_linesWithPointsFor_of_subset {S T : Finset ℝ²} {L : AffineSubspace 
   have haL : a ∈ L := (Finset.mem_filter.mp ha).2
   have hbL : b ∈ L := (Finset.mem_filter.mp hb).2
   have hLeq : affineSpan ℝ ({a, b} : Set ℝ²) = L :=
-    determined_line_eq_of_two_mem hL.1 hab haL hbL
+    q1 hL.1 hab haL hbL
   refine ⟨⟨a, haT, b, hbT, hab, hLeq⟩, ?_⟩
   rw [hcap]
   exact hL.2
 
-lemma card_lines_le_sq {T : Finset ℝ²} {F : Finset (AffineSubspace ℝ ℝ²)}
+lemma q7 {T : Finset ℝ²} {F : Finset (AffineSubspace ℝ ℝ²)}
     (hF : ∀ L ∈ F, L ∈ linesWithPointsFor 4 (T : Set ℝ²)) :
     F.card ≤ T.card ^ 2 := by
   have hsub : F ⊆ (T ×ˢ T).image (fun pq : ℝ² × ℝ² => affineSpan ℝ ({pq.1, pq.2} : Set ℝ²)) := by
     intro L hLF
-    have hL := linesWithPointsFor_subset_image 4 T (hF L hLF)
+    have hL := q3 4 T (hF L hLF)
     simpa using hL
   calc
     F.card ≤ ((T ×ˢ T).image (fun pq : ℝ² × ℝ² => affineSpan ℝ ({pq.1, pq.2} : Set ℝ²))).card :=
@@ -124,26 +124,26 @@ lemma card_lines_le_sq {T : Finset ℝ²} {F : Finset (AffineSubspace ℝ ℝ²)
 
 /- ### Part 2: Iterative pruning to high minimum degree -/
 
-noncomputable def activeLines (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ ℝ²)) (U : Finset ℝ²) :
+noncomputable def q8 (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ ℝ²)) (U : Finset ℝ²) :
     Finset (AffineSubspace ℝ ℝ²) :=
   L0.filter (fun L => S.filter (· ∈ L) ⊆ U)
 
-lemma activeLines_self (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ ℝ²)) :
-    activeLines S L0 S = L0 := by
+lemma q9 (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ ℝ²)) :
+    q8 S L0 S = L0 := by
   ext L
-  simp [activeLines, Finset.filter_subset]
+  simp [q8, Finset.filter_subset]
 
-lemma activeLines_erase_diff (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ ℝ²))
+lemma q10 (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ ℝ²))
     (U : Finset ℝ²) (p : ℝ²) :
-    activeLines S L0 U \ activeLines S L0 (U.erase p) ⊆
-      (activeLines S L0 U).filter (fun L => p ∈ L) := by
+    q8 S L0 U \ q8 S L0 (U.erase p) ⊆
+      (q8 S L0 U).filter (fun L => p ∈ L) := by
   intro L hL
   rw [Finset.mem_sdiff] at hL
   rw [Finset.mem_filter]
   refine ⟨hL.1, ?_⟩
   by_contra hpL
   apply hL.2
-  rw [activeLines, Finset.mem_filter] at hL ⊢
+  rw [q8, Finset.mem_filter] at hL ⊢
   refine ⟨hL.1.1, ?_⟩
   intro x hx
   have hxU : x ∈ U := hL.1.2 hx
@@ -153,27 +153,27 @@ lemma activeLines_erase_diff (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ
     exact hpL (Finset.mem_filter.mp hx).2
   exact Finset.mem_erase.mpr ⟨hxp, hxU⟩
 
-lemma activeLines_erase_subset (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ ℝ²))
+lemma q11 (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ ℝ²))
     (U : Finset ℝ²) (p : ℝ²) :
-    activeLines S L0 (U.erase p) ⊆ activeLines S L0 U := by
+    q8 S L0 (U.erase p) ⊆ q8 S L0 U := by
   intro L hL
-  rw [activeLines, Finset.mem_filter] at hL ⊢
+  rw [q8, Finset.mem_filter] at hL ⊢
   exact ⟨hL.1, hL.2.trans (Finset.erase_subset p U)⟩
 
-lemma exists_pruned_subset (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ ℝ²))
+lemma q12 (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ ℝ²))
     (s : ℕ) :
     ∀ U : Finset ℝ², U ⊆ S →
-      2 * s * L0.card ≤ 2 * s * (activeLines S L0 U).card + (S.card - U.card) * S.card →
+      2 * s * L0.card ≤ 2 * s * (q8 S L0 U).card + (S.card - U.card) * S.card →
       ∃ U1 : Finset ℝ², U1 ⊆ S ∧
-        2 * s * L0.card ≤ 2 * s * (activeLines S L0 U1).card + (S.card - U1.card) * S.card ∧
-        ∀ p ∈ U1, S.card ≤ 2 * s * ((activeLines S L0 U1).filter (fun L => p ∈ L)).card := by
+        2 * s * L0.card ≤ 2 * s * (q8 S L0 U1).card + (S.card - U1.card) * S.card ∧
+        ∀ p ∈ U1, S.card ≤ 2 * s * ((q8 S L0 U1).filter (fun L => p ∈ L)).card := by
   intro U
   induction hcard : U.card using Nat.strong_induction_on generalizing U with
   | _ m ih =>
     intro hUS hinv
     rw [← hcard] at hinv
     by_cases hgood : ∀ p ∈ U,
-        S.card ≤ 2 * s * ((activeLines S L0 U).filter (fun L => p ∈ L)).card
+        S.card ≤ 2 * s * ((q8 S L0 U).filter (fun L => p ∈ L)).card
     · exact ⟨U, hUS, hinv, hgood⟩
     · push Not at hgood
       obtain ⟨p, hpU, hdeg⟩ := hgood
@@ -184,29 +184,29 @@ lemma exists_pruned_subset (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ �
         exact Finset.card_erase_lt_of_mem hpU
       have hU'eq : U'.card + 1 = U.card := Finset.card_erase_add_one hpU
       have hUleS : U.card ≤ S.card := Finset.card_le_card hUS
-      have hsubL : activeLines S L0 U' ⊆ activeLines S L0 U :=
-        activeLines_erase_subset S L0 U p
-      have hdiff : (activeLines S L0 U).card - (activeLines S L0 U').card ≤
-          ((activeLines S L0 U).filter (fun L => p ∈ L)).card := by
-        have hsd : (activeLines S L0 U \ activeLines S L0 U').card =
-            (activeLines S L0 U).card - (activeLines S L0 U').card := by
+      have hsubL : q8 S L0 U' ⊆ q8 S L0 U :=
+        q11 S L0 U p
+      have hdiff : (q8 S L0 U).card - (q8 S L0 U').card ≤
+          ((q8 S L0 U).filter (fun L => p ∈ L)).card := by
+        have hsd : (q8 S L0 U \ q8 S L0 U').card =
+            (q8 S L0 U).card - (q8 S L0 U').card := by
           rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hsubL]
         rw [← hsd]
-        exact Finset.card_le_card (activeLines_erase_diff S L0 U p)
-      have hleL : (activeLines S L0 U').card ≤ (activeLines S L0 U).card :=
+        exact Finset.card_le_card (q10 S L0 U p)
+      have hleL : (q8 S L0 U').card ≤ (q8 S L0 U).card :=
         Finset.card_le_card hsubL
       have hinv' : 2 * s * L0.card ≤
-          2 * s * (activeLines S L0 U').card + (S.card - U'.card) * S.card := by
-        have hstep : 2 * s * (activeLines S L0 U).card ≤
-            2 * s * (activeLines S L0 U').card + S.card := by
-          have h1 : 2 * s * ((activeLines S L0 U).card - (activeLines S L0 U').card) ≤
-              2 * s * ((activeLines S L0 U).filter (fun L => p ∈ L)).card :=
+          2 * s * (q8 S L0 U').card + (S.card - U'.card) * S.card := by
+        have hstep : 2 * s * (q8 S L0 U).card ≤
+            2 * s * (q8 S L0 U').card + S.card := by
+          have h1 : 2 * s * ((q8 S L0 U).card - (q8 S L0 U').card) ≤
+              2 * s * ((q8 S L0 U).filter (fun L => p ∈ L)).card :=
             Nat.mul_le_mul_left _ hdiff
-          have h2 : 2 * s * (activeLines S L0 U).card - 2 * s * (activeLines S L0 U').card ≤
+          have h2 : 2 * s * (q8 S L0 U).card - 2 * s * (q8 S L0 U').card ≤
               S.card := by
             rw [← Nat.mul_sub]
             omega
-          have h3 : 2 * s * (activeLines S L0 U').card ≤ 2 * s * (activeLines S L0 U).card :=
+          have h3 : 2 * s * (q8 S L0 U').card ≤ 2 * s * (q8 S L0 U).card :=
             Nat.mul_le_mul_left _ hleL
           omega
         have hsub_eq : S.card - U'.card = (S.card - U.card) + 1 := by omega
@@ -216,39 +216,39 @@ lemma exists_pruned_subset (S : Finset ℝ²) (L0 : Finset (AffineSubspace ℝ �
 
 /- ### Part 3: Finite Bernoulli product measure on Finset.powerset -/
 
-def bWeight {α : Type*} (q : ℝ) (U B : Finset α) : ℝ :=
+def q13 {α : Type*} (q : ℝ) (U B : Finset α) : ℝ :=
   q ^ B.card * (1 - q) ^ (U.card - B.card)
 
-lemma bWeight_nonneg {α : Type*} {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (U B : Finset α) :
-    0 ≤ bWeight q U B := by
-  unfold bWeight
+lemma q14 {α : Type*} {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (U B : Finset α) :
+    0 ≤ q13 q U B := by
+  unfold q13
   have h1 : 0 ≤ 1 - q := by linarith
   positivity
 
-lemma sum_bWeight {α : Type*} [DecidableEq α] (q : ℝ) (U : Finset α) :
-    ∑ B ∈ U.powerset, bWeight q U B = 1 := by
+lemma q15 {α : Type*} [DecidableEq α] (q : ℝ) (U : Finset α) :
+    ∑ B ∈ U.powerset, q13 q U B = 1 := by
   induction U using Finset.induction_on with
   | empty =>
-    simp [bWeight]
+    simp [q13]
   | @insert a U ha ih =>
     rw [Finset.powerset_insert, Finset.sum_union]
-    · have h1 : ∑ B ∈ U.powerset, bWeight q (insert a U) B =
-          (1 - q) * ∑ B ∈ U.powerset, bWeight q U B := by
+    · have h1 : ∑ B ∈ U.powerset, q13 q (insert a U) B =
+          (1 - q) * ∑ B ∈ U.powerset, q13 q U B := by
         rw [Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro B hB
         have hBU : B.card ≤ U.card := Finset.card_le_card (Finset.mem_powerset.mp hB)
-        unfold bWeight
+        unfold q13
         rw [Finset.card_insert_of_notMem ha, Nat.succ_sub hBU, pow_succ]
         ring
-      have h2 : ∑ B ∈ U.powerset.image (insert a), bWeight q (insert a U) B =
-          q * ∑ B ∈ U.powerset, bWeight q U B := by
+      have h2 : ∑ B ∈ U.powerset.image (insert a), q13 q (insert a U) B =
+          q * ∑ B ∈ U.powerset, q13 q U B := by
         rw [Finset.sum_image]
         · rw [Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro B hB
           have haB : a ∉ B := fun h => ha (Finset.mem_powerset.mp hB h)
-          unfold bWeight
+          unfold q13
           rw [Finset.card_insert_of_notMem ha, Finset.card_insert_of_notMem haB,
               Nat.succ_sub_succ, pow_succ]
           ring
@@ -264,31 +264,31 @@ lemma sum_bWeight {α : Type*} [DecidableEq α] (q : ℝ) (U : Finset α) :
       obtain ⟨C, _, rfl⟩ := Finset.mem_image.mp hB2
       exact ha (Finset.mem_powerset.mp hB1 (Finset.mem_insert_self a C))
 
-lemma sum_bWeight_card {α : Type*} [DecidableEq α] (q : ℝ) (U : Finset α) :
-    ∑ B ∈ U.powerset, bWeight q U B * (B.card : ℝ) = q * (U.card : ℝ) := by
+lemma q16 {α : Type*} [DecidableEq α] (q : ℝ) (U : Finset α) :
+    ∑ B ∈ U.powerset, q13 q U B * (B.card : ℝ) = q * (U.card : ℝ) := by
   induction U using Finset.induction_on with
   | empty =>
-    simp [bWeight]
+    simp [q13]
   | @insert a U ha ih =>
     rw [Finset.powerset_insert, Finset.sum_union]
-    · have h1 : ∑ B ∈ U.powerset, bWeight q (insert a U) B * (B.card : ℝ) =
-          (1 - q) * ∑ B ∈ U.powerset, bWeight q U B * (B.card : ℝ) := by
+    · have h1 : ∑ B ∈ U.powerset, q13 q (insert a U) B * (B.card : ℝ) =
+          (1 - q) * ∑ B ∈ U.powerset, q13 q U B * (B.card : ℝ) := by
         rw [Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro B hB
         have hBU : B.card ≤ U.card := Finset.card_le_card (Finset.mem_powerset.mp hB)
-        unfold bWeight
+        unfold q13
         rw [Finset.card_insert_of_notMem ha, Nat.succ_sub hBU, pow_succ]
         ring
-      have h2 : ∑ B ∈ U.powerset.image (insert a), bWeight q (insert a U) B * (B.card : ℝ) =
-          q * (∑ B ∈ U.powerset, bWeight q U B * (B.card : ℝ) +
-               ∑ B ∈ U.powerset, bWeight q U B) := by
+      have h2 : ∑ B ∈ U.powerset.image (insert a), q13 q (insert a U) B * (B.card : ℝ) =
+          q * (∑ B ∈ U.powerset, q13 q U B * (B.card : ℝ) +
+               ∑ B ∈ U.powerset, q13 q U B) := by
         rw [Finset.sum_image]
         · rw [← Finset.sum_add_distrib, Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro B hB
           have haB : a ∉ B := fun h => ha (Finset.mem_powerset.mp hB h)
-          unfold bWeight
+          unfold q13
           rw [Finset.card_insert_of_notMem ha, Finset.card_insert_of_notMem haB,
               Nat.succ_sub_succ, pow_succ, Nat.cast_add, Nat.cast_one]
           ring
@@ -297,18 +297,18 @@ lemma sum_bWeight_card {α : Type*} [DecidableEq α] (q : ℝ) (U : Finset α) :
           have ha2 : a ∉ B₂ := fun h => ha (Finset.mem_powerset.mp hB₂ h)
           have := congrArg (fun X => X.erase a) hEq
           simpa [Finset.erase_insert ha1, Finset.erase_insert ha2] using this
-      rw [h1, h2, ih, sum_bWeight, Finset.card_insert_of_notMem ha, Nat.cast_add, Nat.cast_one]
+      rw [h1, h2, ih, q15, Finset.card_insert_of_notMem ha, Nat.cast_add, Nat.cast_one]
       ring
     · rw [Finset.disjoint_left]
       intro B hB1 hB2
       obtain ⟨C, _, rfl⟩ := Finset.mem_image.mp hB2
       exact ha (Finset.mem_powerset.mp hB1 (Finset.mem_insert_self a C))
 
-lemma sum_bWeight_mul_disjoint {α : Type*} [DecidableEq α] (q : ℝ) {A C : Finset α} (hAC : Disjoint A C)
+lemma q17 {α : Type*} [DecidableEq α] (q : ℝ) {A C : Finset α} (hAC : Disjoint A C)
     (f g : Finset α → ℝ) :
-    ∑ B ∈ (A ∪ C).powerset, bWeight q (A ∪ C) B * (f (B ∩ A) * g (B ∩ C)) =
-      (∑ B₁ ∈ A.powerset, bWeight q A B₁ * f B₁) *
-      (∑ B₂ ∈ C.powerset, bWeight q C B₂ * g B₂) := by
+    ∑ B ∈ (A ∪ C).powerset, q13 q (A ∪ C) B * (f (B ∩ A) * g (B ∩ C)) =
+      (∑ B₁ ∈ A.powerset, q13 q A B₁ * f B₁) *
+      (∑ B₂ ∈ C.powerset, q13 q C B₂ * g B₂) := by
   rw [Finset.sum_mul_sum, ← Finset.sum_product']
   symm
   refine Finset.sum_nbij (fun p : Finset α × Finset α => p.1 ∪ p.2) ?_ ?_ ?_ ?_
@@ -356,19 +356,19 @@ lemma sum_bWeight_mul_disjoint {α : Type*} [DecidableEq α] (q : ℝ) {A C : Fi
       rw [Finset.card_union_of_disjoint hAC, Finset.card_union_of_disjoint hdisj]
       omega
     rw [hB1A, hB2C]
-    unfold bWeight
+    unfold q13
     rw [hsub_card, Finset.card_union_of_disjoint hdisj, pow_add, pow_add]
     ring
 
-lemma sum_bWeight_prod_disjoint {α ι : Type*} [DecidableEq α] [DecidableEq ι] (q : ℝ) (U : Finset α)
+lemma q18 {α ι : Type*} [DecidableEq α] [DecidableEq ι] (q : ℝ) (U : Finset α)
     (F : Finset ι) (A : ι → Finset α) (h : ι → Finset α → ℝ)
     (hsub : ∀ i ∈ F, A i ⊆ U)
     (hpw : (F : Set ι).PairwiseDisjoint A) :
-    ∑ B ∈ U.powerset, bWeight q U B * ∏ i ∈ F, h i (B ∩ A i) =
-      ∏ i ∈ F, (∑ C ∈ (A i).powerset, bWeight q (A i) C * h i C) := by
+    ∑ B ∈ U.powerset, q13 q U B * ∏ i ∈ F, h i (B ∩ A i) =
+      ∏ i ∈ F, (∑ C ∈ (A i).powerset, q13 q (A i) C * h i C) := by
   induction F using Finset.induction_on generalizing U with
   | empty =>
-    simp [sum_bWeight]
+    simp [q15]
   | @insert i F hi ih =>
     have hAiU : A i ⊆ U := hsub i (Finset.mem_insert_self i F)
     have hsplit : A i ∪ (U \ A i) = U := Finset.union_sdiff_of_subset hAiU
@@ -383,9 +383,9 @@ lemma sum_bWeight_prod_disjoint {α ι : Type*} [DecidableEq α] [DecidableEq ι
     have hpw' : (F : Set ι).PairwiseDisjoint A :=
       hpw.subset (Finset.coe_subset.mpr (Finset.subset_insert i F))
     have hrewrite :
-        ∑ B ∈ U.powerset, bWeight q U B * ∏ j ∈ insert i F, h j (B ∩ A j) =
+        ∑ B ∈ U.powerset, q13 q U B * ∏ j ∈ insert i F, h j (B ∩ A j) =
         ∑ B ∈ (A i ∪ (U \ A i)).powerset,
-          bWeight q (A i ∪ (U \ A i)) B *
+          q13 q (A i ∪ (U \ A i)) B *
             (h i (B ∩ A i) * ∏ j ∈ F, h j ((B ∩ (U \ A i)) ∩ A j)) := by
       rw [hsplit]
       apply Finset.sum_congr rfl
@@ -397,13 +397,13 @@ lemma sum_bWeight_prod_disjoint {α ι : Type*} [DecidableEq α] [DecidableEq ι
       have hinter : (B ∩ (U \ A i)) ∩ A j = B ∩ A j := by
         rw [Finset.inter_assoc, Finset.inter_eq_right.mpr (hsub' j hj)]
       rw [hinter]
-    rw [hrewrite, sum_bWeight_mul_disjoint q hdisj (h i)
+    rw [hrewrite, q17 q hdisj (h i)
           (fun C => ∏ j ∈ F, h j (C ∩ A j)),
         ih (U \ A i) hsub' hpw', Finset.prod_insert hi]
 
-lemma sum_bWeight_triple_bound {α : Type*} [DecidableEq α] {q : ℝ} (_hq0 : 0 ≤ q) (hq1 : q ≤ 1 / 2)
+lemma q19 {α : Type*} [DecidableEq α] {q : ℝ} (_hq0 : 0 ≤ q) (hq1 : q ≤ 1 / 2)
     {A : Finset α} (hA : A.card = 3) :
-    ∑ C ∈ A.powerset, bWeight q A C * (if 2 ≤ C.card then (1 / 2 : ℝ) else 1) ≤ 1 - q ^ 2 := by
+    ∑ C ∈ A.powerset, q13 q A C * (if 2 ≤ C.card then (1 / 2 : ℝ) else 1) ≤ 1 - q ^ 2 := by
   obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := Finset.card_eq_three.mp hA
   have h1 : ({x, y, z} : Finset α).card = 3 := by
     rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
@@ -516,12 +516,12 @@ lemma sum_bWeight_triple_bound {α : Type*} [DecidableEq α] {q : ℝ} (_hq0 : 0
   have hcxy : ({x, y} : Finset α).card = 2 := Finset.card_pair hxy
   have hcxz : ({x, z} : Finset α).card = 2 := Finset.card_pair hxz
   have hcyz : ({y, z} : Finset α).card = 2 := Finset.card_pair hyz
-  unfold bWeight
+  unfold q13
   rw [h1, hcxy, hcxz, hcyz, Finset.card_empty, Finset.card_singleton]
   norm_num
   nlinarith [sq_nonneg q]
 
-lemma bernoulli_inv_bound {x : ℝ} (_hx0 : 0 ≤ x) (hx1 : x ≤ 1) (d : ℕ) :
+lemma q20 {x : ℝ} (_hx0 : 0 ≤ x) (hx1 : x ≤ 1) (d : ℕ) :
     (1 - x) ^ d * (1 + (d : ℝ) * x) ≤ 1 := by
   induction d with
   | zero => simp
@@ -536,7 +536,7 @@ lemma bernoulli_inv_bound {x : ℝ} (_hx0 : 0 ≤ x) (hx1 : x ≤ 1) (d : ℕ) :
       _ ≤ (1 - x) ^ d * (1 + (d : ℝ) * x) := mul_le_mul_of_nonneg_left hstep h1x
       _ ≤ 1 := ih
 
-lemma indicator_le_two_mul_half_pow (k : ℕ) :
+lemma q21 (k : ℕ) :
     (if k < 2 then (1 : ℝ) else 0) ≤ 2 * (1 / 2 : ℝ) ^ k := by
   by_cases h0 : k = 0
   · subst h0; norm_num
@@ -546,7 +546,7 @@ lemma indicator_le_two_mul_half_pow (k : ℕ) :
       rw [if_neg hk2]
       positivity
 
-lemma nat_sq_bound_of_real {b s n t : ℕ} {q : ℝ} (hs : 0 < s) (hn : 0 < n)
+lemma q22 {b s n t : ℕ} {q : ℝ} (hs : 0 < s) (hn : 0 < n)
     (hq_sq : q ^ 2 = 64 * (s : ℝ) / (n : ℝ)) (hb : (b : ℝ) < 4 * q * (n : ℝ))
     (hnt : n ≤ 4 * s * t) :
     b ^ 2 ≤ 4096 * s ^ 3 * t := by
@@ -574,7 +574,7 @@ lemma nat_sq_bound_of_real {b s n t : ℕ} {q : ℝ} (hs : 0 < s) (hn : 0 < n)
 /- ### Part 4: Main proof of Erdos101.R3.H1 -/
 
 set_option maxHeartbeats 400000 in
-lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
+lemma q23 : OMA.R_Erdos101_erdos_101_R3.H1 := by
   intro s hs
   refine ⟨256 * s, ?_⟩
   intro S hS_card _hS_nc hS_dense
@@ -582,7 +582,7 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
   have hn_ge : 256 * s ≤ n := hS_card
   have hn_pos : 0 < n := by omega
   have hS_fin : (linesWithPointsFor 4 (S : Set ℝ²)).Finite :=
-    linesWithPointsFor_finite 4 S
+    q4 4 S
   let L0 : Finset (AffineSubspace ℝ ℝ²) := hS_fin.toFinset
   have hL0_card : L0.card = (linesWithPointsFor 4 (S : Set ℝ²)).ncard := by
     rw [Set.ncard_eq_toFinset_card _ hS_fin]
@@ -593,9 +593,9 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
     simpa [n, hL0_card] using hS_dense
   -- Step 1: Prune S to S1 where every point has degree >= n / (2s)
   obtain ⟨S1, hS1S, hS1_inv, hS1_deg⟩ :=
-    exists_pruned_subset S L0 s S (Finset.Subset.refl S) (by
-      rw [activeLines_self, Nat.sub_self, zero_mul, add_zero])
-  let L1 : Finset (AffineSubspace ℝ ℝ²) := activeLines S L0 S1
+    q12 S L0 s S (Finset.Subset.refl S) (by
+      rw [q9, Nat.sub_self, zero_mul, add_zero])
+  let L1 : Finset (AffineSubspace ℝ ℝ²) := q8 S L0 S1
   have hL1_sub : L1 ⊆ L0 := Finset.filter_subset _ _
   have hL1_dense : n ^ 2 ≤ 2 * s * L1.card := by
     have h1 : 2 * s * L0.card ≤ 2 * s * L1.card + (n - S1.card) * n := hS1_inv
@@ -645,7 +645,7 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
     L1.filter (fun L => ¬ S.filter (· ∈ L) ⊆ Tof B)
   -- Step 4: Bound P(hitCount B p < 2) <= 2 / 33 for every p in S1
   have hpt_bound : ∀ p ∈ S1,
-      ∑ B ∈ S1.powerset, bWeight q S1 B * (if hitCount B p < 2 then (1 : ℝ) else 0) ≤
+      ∑ B ∈ S1.powerset, q13 q S1 B * (if hitCount B p < 2 then (1 : ℝ) else 0) ≤
         (2 : ℝ) / 33 := by
     intro p hpS1
     have hsub_rest : ∀ L ∈ pencil p, rest p L ⊆ S1 := by
@@ -661,7 +661,7 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
       have hxp : x ≠ p := (Finset.mem_erase.mp hx₁).1
       have hxL₁ : x ∈ L₁ := (Finset.mem_filter.mp (Finset.mem_erase.mp hx₁).2).2
       have hxL₂ : x ∈ L₂ := (Finset.mem_filter.mp (Finset.mem_erase.mp hx₂).2).2
-      have hEq : L₁ = L₂ := determined_lines_eq_of_two_mem
+      have hEq : L₁ = L₂ := q2
         (hL0_mem L₁ (hL1_sub hL₁.1)).1 (hL0_mem L₂ (hL1_sub hL₂.1)).1
         hxp hxL₁ hL₁.2 hxL₂ hL₂.2
       exact hne hEq
@@ -676,7 +676,7 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
                fun ⟨hxS, hxL⟩ => ⟨hL1m.2 (Finset.mem_filter.mpr ⟨hxS, hxL⟩), hxL⟩⟩
       have hc4 : (S1.filter (· ∈ L)).card = 4 := by
         rw [hfeq]
-        exact filter_line_card_eq_four (hL0_mem L hL1m.1)
+        exact q5 (hL0_mem L hL1m.1)
       have hp_mem : p ∈ S1.filter (· ∈ L) := Finset.mem_filter.mpr ⟨hpS1, hL.2⟩
       have := Finset.card_erase_add_one hp_mem
       dsimp [rest]
@@ -687,34 +687,34 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
       intro B
       rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]
     have hle1 :
-        ∑ B ∈ S1.powerset, bWeight q S1 B * (if hitCount B p < 2 then (1 : ℝ) else 0) ≤
-        2 * ∑ B ∈ S1.powerset, bWeight q S1 B *
+        ∑ B ∈ S1.powerset, q13 q S1 B * (if hitCount B p < 2 then (1 : ℝ) else 0) ≤
+        2 * ∑ B ∈ S1.powerset, q13 q S1 B *
               ∏ L ∈ pencil p, (if 2 ≤ (B ∩ rest p L).card then (1 / 2 : ℝ) else 1) := by
       rw [Finset.mul_sum]
       apply Finset.sum_le_sum
       intro B _
-      have hw : 0 ≤ bWeight q S1 B := bWeight_nonneg hq0 hq1 S1 B
-      have hind := indicator_le_two_mul_half_pow (hitCount B p)
+      have hw : 0 ≤ q13 q S1 B := q14 hq0 hq1 S1 B
+      have hind := q21 (hitCount B p)
       rw [hprod_eq B] at hind
       nlinarith
-    have hfact := sum_bWeight_prod_disjoint q S1 (pencil p) (rest p)
+    have hfact := q18 q S1 (pencil p) (rest p)
       (fun _ C => if 2 ≤ C.card then (1 / 2 : ℝ) else 1) hsub_rest hpw_rest
     have hprod_le :
         ∏ L ∈ pencil p, (∑ C ∈ (rest p L).powerset,
-          bWeight q (rest p L) C * (if 2 ≤ C.card then (1 / 2 : ℝ) else 1)) ≤
+          q13 q (rest p L) C * (if 2 ≤ C.card then (1 / 2 : ℝ) else 1)) ≤
         (1 - q ^ 2) ^ (pencil p).card := by
       rw [← Finset.prod_const]
       apply Finset.prod_le_prod
       · intro L _
         apply Finset.sum_nonneg
         intro C _
-        have hw := bWeight_nonneg hq0 hq1 (rest p L) C
+        have hw := q14 hq0 hq1 (rest p L) C
         split_ifs <;> positivity
       · intro L hL
-        exact sum_bWeight_triple_bound hq0 hq_half (hcard_rest L hL)
+        exact q19 hq0 hq_half (hcard_rest L hL)
     have hqsq0 : 0 ≤ q ^ 2 := sq_nonneg q
     have hqsq1 : q ^ 2 ≤ 1 := by nlinarith
-    have hbern := bernoulli_inv_bound hqsq0 hqsq1 (pencil p).card
+    have hbern := q20 hqsq0 hqsq1 (pencil p).card
     have hdeg_nat : n ≤ 2 * s * (pencil p).card := hS1_deg p hpS1
     have hdeg_real : (n : ℝ) ≤ 2 * (s : ℝ) * ((pencil p).card : ℝ) := by
       exact_mod_cast hdeg_nat
@@ -731,22 +731,22 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
         linarith
       exact hdiv.trans hcmp
     calc
-      ∑ B ∈ S1.powerset, bWeight q S1 B * (if hitCount B p < 2 then (1 : ℝ) else 0)
-          ≤ 2 * ∑ B ∈ S1.powerset, bWeight q S1 B *
+      ∑ B ∈ S1.powerset, q13 q S1 B * (if hitCount B p < 2 then (1 : ℝ) else 0)
+          ≤ 2 * ∑ B ∈ S1.powerset, q13 q S1 B *
               ∏ L ∈ pencil p, (if 2 ≤ (B ∩ rest p L).card then (1 / 2 : ℝ) else 1) := hle1
       _ = 2 * ∏ L ∈ pencil p, (∑ C ∈ (rest p L).powerset,
-            bWeight q (rest p L) C * (if 2 ≤ C.card then (1 / 2 : ℝ) else 1)) :=
+            q13 q (rest p L) C * (if 2 ≤ C.card then (1 / 2 : ℝ) else 1)) :=
           congrArg (2 * ·) hfact
       _ ≤ 2 * (1 - q ^ 2) ^ (pencil p).card := mul_le_mul_of_nonneg_left hprod_le (by norm_num)
       _ ≤ 2 * ((1 : ℝ) / 33) := mul_le_mul_of_nonneg_left h33 (by norm_num)
       _ = (2 : ℝ) / 33 := by ring
   -- Step 5: Bound expected number of lost lines <= (8 / 33) * L1.card
   have hlost_bound :
-      ∑ B ∈ S1.powerset, bWeight q S1 B * ((lost B).card : ℝ) ≤
+      ∑ B ∈ S1.powerset, q13 q S1 B * ((lost B).card : ℝ) ≤
         ((8 : ℝ) / 33) * (L1.card : ℝ) := by
     have hswap :
-        ∑ B ∈ S1.powerset, bWeight q S1 B * ((lost B).card : ℝ) =
-        ∑ L ∈ L1, ∑ B ∈ S1.powerset, bWeight q S1 B *
+        ∑ B ∈ S1.powerset, q13 q S1 B * ((lost B).card : ℝ) =
+        ∑ L ∈ L1, ∑ B ∈ S1.powerset, q13 q S1 B *
           (if ¬ S.filter (· ∈ L) ⊆ Tof B then (1 : ℝ) else 0) := by
       have h1 : ∀ B : Finset ℝ²,
           ((lost B).card : ℝ) =
@@ -761,12 +761,12 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
       exact Finset.sum_comm
     rw [hswap]
     have hline_le : ∀ L ∈ L1,
-        ∑ B ∈ S1.powerset, bWeight q S1 B *
+        ∑ B ∈ S1.powerset, q13 q S1 B *
           (if ¬ S.filter (· ∈ L) ⊆ Tof B then (1 : ℝ) else 0) ≤ (8 : ℝ) / 33 := by
       intro L hL
       have hLsub : S.filter (· ∈ L) ⊆ S1 := (Finset.mem_filter.mp hL).2
       have hLcard : (S.filter (· ∈ L)).card = 4 :=
-        filter_line_card_eq_four (hL0_mem L (hL1_sub hL))
+        q5 (hL0_mem L (hL1_sub hL))
       have hpt_sum : ∀ B : Finset ℝ²,
           (if ¬ S.filter (· ∈ L) ⊆ Tof B then (1 : ℝ) else 0) ≤
           ∑ p ∈ S.filter (· ∈ L), (if hitCount B p < 2 then (1 : ℝ) else 0) := by
@@ -789,15 +789,15 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
               Finset.single_le_sum (f := fun x => if hitCount B x < 2 then (1 : ℝ) else 0)
                 (fun x _ => by split_ifs <;> norm_num) hpL
       calc
-        ∑ B ∈ S1.powerset, bWeight q S1 B *
+        ∑ B ∈ S1.powerset, q13 q S1 B *
             (if ¬ S.filter (· ∈ L) ⊆ Tof B then (1 : ℝ) else 0)
-            ≤ ∑ B ∈ S1.powerset, bWeight q S1 B *
+            ≤ ∑ B ∈ S1.powerset, q13 q S1 B *
                 ∑ p ∈ S.filter (· ∈ L), (if hitCount B p < 2 then (1 : ℝ) else 0) := by
               apply Finset.sum_le_sum
               intro B _
-              exact mul_le_mul_of_nonneg_left (hpt_sum B) (bWeight_nonneg hq0 hq1 S1 B)
+              exact mul_le_mul_of_nonneg_left (hpt_sum B) (q14 hq0 hq1 S1 B)
         _ = ∑ p ∈ S.filter (· ∈ L),
-              ∑ B ∈ S1.powerset, bWeight q S1 B * (if hitCount B p < 2 then (1 : ℝ) else 0) := by
+              ∑ B ∈ S1.powerset, q13 q S1 B * (if hitCount B p < 2 then (1 : ℝ) else 0) := by
               simp_rw [Finset.mul_sum]
               exact Finset.sum_comm
         _ ≤ ∑ _p ∈ S.filter (· ∈ L), ((2 : ℝ) / 33) := by
@@ -808,7 +808,7 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
               rw [Finset.sum_const, hLcard]
               norm_num
     calc
-      ∑ L ∈ L1, ∑ B ∈ S1.powerset, bWeight q S1 B *
+      ∑ L ∈ L1, ∑ B ∈ S1.powerset, q13 q S1 B *
           (if ¬ S.filter (· ∈ L) ⊆ Tof B then (1 : ℝ) else 0)
           ≤ ∑ _L ∈ L1, ((8 : ℝ) / 33) := Finset.sum_le_sum hline_le
       _ = ((8 : ℝ) / 33) * (L1.card : ℝ) := by
@@ -818,12 +818,12 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
     (B.card : ℝ) / (4 * q * (n : ℝ)) + 2 * ((lost B).card : ℝ) / (L1.card : ℝ)
   have hL1R : (0 : ℝ) < (L1.card : ℝ) := Nat.cast_pos.mpr hL1_pos
   have h4qn : (0 : ℝ) < 4 * q * (n : ℝ) := by positivity
-  have hE_Phi : ∑ B ∈ S1.powerset, bWeight q S1 B * Φ B <
-      ∑ B ∈ S1.powerset, bWeight q S1 B * (1 : ℝ) := by
+  have hE_Phi : ∑ B ∈ S1.powerset, q13 q S1 B * Φ B <
+      ∑ B ∈ S1.powerset, q13 q S1 B * (1 : ℝ) := by
     have hsplit :
-        ∑ B ∈ S1.powerset, bWeight q S1 B * Φ B =
-        (∑ B ∈ S1.powerset, bWeight q S1 B * (B.card : ℝ)) / (4 * q * (n : ℝ)) +
-        2 * (∑ B ∈ S1.powerset, bWeight q S1 B * ((lost B).card : ℝ)) / (L1.card : ℝ) := by
+        ∑ B ∈ S1.powerset, q13 q S1 B * Φ B =
+        (∑ B ∈ S1.powerset, q13 q S1 B * (B.card : ℝ)) / (4 * q * (n : ℝ)) +
+        2 * (∑ B ∈ S1.powerset, q13 q S1 B * ((lost B).card : ℝ)) / (L1.card : ℝ) := by
       simp only [Φ, mul_add, Finset.sum_add_distrib]
       congr 1
       · rw [Finset.sum_div]
@@ -832,25 +832,25 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
       · rw [Finset.mul_sum, Finset.sum_div]
         apply Finset.sum_congr rfl
         intro B _; ring
-    have hterm1 : (∑ B ∈ S1.powerset, bWeight q S1 B * (B.card : ℝ)) / (4 * q * (n : ℝ)) ≤
+    have hterm1 : (∑ B ∈ S1.powerset, q13 q S1 B * (B.card : ℝ)) / (4 * q * (n : ℝ)) ≤
         (1 : ℝ) / 4 := by
-      rw [sum_bWeight_card]
+      rw [q16]
       have hS1le : (S1.card : ℝ) ≤ (n : ℝ) := by exact_mod_cast Finset.card_le_card hS1S
       rw [div_le_div_iff₀ h4qn (by norm_num : (0 : ℝ) < 4)]
       nlinarith
-    have hterm2 : 2 * (∑ B ∈ S1.powerset, bWeight q S1 B * ((lost B).card : ℝ)) / (L1.card : ℝ) ≤
+    have hterm2 : 2 * (∑ B ∈ S1.powerset, q13 q S1 B * ((lost B).card : ℝ)) / (L1.card : ℝ) ≤
         (16 : ℝ) / 33 := by
       rw [div_le_iff₀ hL1R]
       linarith
-    have hone : ∑ B ∈ S1.powerset, bWeight q S1 B * (1 : ℝ) = 1 := by
-      simp [sum_bWeight]
+    have hone : ∑ B ∈ S1.powerset, q13 q S1 B * (1 : ℝ) = 1 := by
+      simp [q15]
     rw [hsplit, hone]
     linarith
   obtain ⟨B, hBpow, hBstrict⟩ := Finset.exists_lt_of_sum_lt hE_Phi
-  have hBw_pos : 0 < bWeight q S1 B := by
-    have hge := bWeight_nonneg hq0 hq1 S1 B
+  have hBw_pos : 0 < q13 q S1 B := by
+    have hge := q14 hq0 hq1 S1 B
     by_contra hle
-    have hzero : bWeight q S1 B = 0 := le_antisymm (not_lt.mp hle) hge
+    have hzero : q13 q S1 B = 0 := le_antisymm (not_lt.mp hle) hge
     rw [hzero, zero_mul, zero_mul] at hBstrict
     exact lt_irrefl 0 hBstrict
   have hPhi_lt : Φ B < 1 := by
@@ -887,9 +887,9 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
     have hsubT : S.filter (· ∈ L) ⊆ T := by
       by_contra hnot
       exact hL.2 (Finset.mem_filter.mpr ⟨hL.1, hnot⟩)
-    exact mem_linesWithPointsFor_of_subset (hL0_mem L (hL1_sub hL.1)) hTS hsubT
+    exact q6 (hL0_mem L (hL1_sub hL.1)) hTS hsubT
   have hLsurv_le_ncard : Lsurv.card ≤ (linesWithPointsFor 4 (T : Set ℝ²)).ncard := by
-    have hTfin := linesWithPointsFor_finite 4 T
+    have hTfin := q4 4 T
     have hsub : (Lsurv : Set (AffineSubspace ℝ ℝ²)) ⊆ linesWithPointsFor 4 (T : Set ℝ²) := by
       intro L hL
       exact hLsurv_mem L (Finset.mem_coe.mp hL)
@@ -907,7 +907,7 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
       _ ≤ 4 * s * (linesWithPointsFor 4 (T : Set ℝ²)).ncard :=
           Nat.mul_le_mul_left _ hLsurv_le_ncard
   have hS_le_4sT : S.card ≤ 4 * s * T.card := by
-    have hLleT2 : Lsurv.card ≤ T.card ^ 2 := card_lines_le_sq hLsurv_mem
+    have hLleT2 : Lsurv.card ≤ T.card ^ 2 := q7 hLsurv_mem
     have hs4 : 4 * s ≤ 16 * s ^ 2 := by
       have : 1 ≤ s := hs
       nlinarith
@@ -922,7 +922,7 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
     have hlt' : 4 * s * T.card < n := hlt
     exact absurd (Nat.pow_lt_pow_left hlt' (by norm_num : 2 ≠ 0)) (not_lt.mpr hsq)
   have hB2_le : B.card ^ 2 ≤ 4096 * s ^ 3 * T.card :=
-    nat_sq_bound_of_real hs hn_pos hq_sq hB_small_R hS_le_4sT
+    q22 hs hn_pos hq_sq hB_small_R hS_le_4sT
   have hgen : ∀ p ∈ T, p ∈ B ∨ ∃ a ∈ B, ∃ b ∈ B, ∃ c ∈ B, ∃ d ∈ B,
       a ≠ b ∧ c ≠ d ∧ line[ℝ, a, b] ≠ line[ℝ, c, d] ∧
       p ∈ line[ℝ, a, b] ∧ p ∈ line[ℝ, c, d] := by
@@ -948,9 +948,9 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
       have hcLb : c ∈ Lb := (Finset.mem_filter.mp (Finset.mem_erase.mp hc.2).2).2
       have hdLb : d ∈ Lb := (Finset.mem_filter.mp (Finset.mem_erase.mp hd.2).2).2
       have hline_ab : line[ℝ, a, b] = La :=
-        determined_line_eq_of_two_mem (hL0_mem La hLa_L0).1 hab haLa hbLa
+        q1 (hL0_mem La hLa_L0).1 hab haLa hbLa
       have hline_cd : line[ℝ, c, d] = Lb :=
-        determined_line_eq_of_two_mem (hL0_mem Lb hLb_L0).1 hcd hcLb hdLb
+        q1 (hL0_mem Lb hLb_L0).1 hcd hcLb hdLb
       exact ⟨a, ha.1, b, hb.1, c, hc.1, d, hd.1, hab, hcd,
         by rw [hline_ab, hline_cd]; exact hLaLb,
         by rw [hline_ab]; exact hLa_p,
@@ -960,4 +960,4 @@ lemma main_proof : OMA.R_Erdos101_erdos_101_R3.H1 := by
 end Erdos101R3H1Proof
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3.H1 :=
-  Erdos101R3H1Proof.main_proof
+  Erdos101R3H1Proof.q23

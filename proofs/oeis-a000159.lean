@@ -64,35 +64,21 @@ private lemma count_cast (n : ℕ) (hn : 3 ≤ n) :
 
 private lemma second_choose (p m k : ℕ) [Fact p.Prime] (h : k < 2*p) :
     ((m+2*p).choose k : ZMod p) - 2 * ((m+p).choose k : ZMod p) + (m.choose k : ZMod p) = 0 := by
-  let Y : (ZMod p)[X] := 1 + X
-  have hY : Y^p = 1 + X^p := by
-    simp only [Y]
-    rw [add_pow_char]
-    simp
-  have heq : Y^(m+2*p) - C 2 * Y^(m+p) + Y^m = Y^m * X^(2*p) := by
-    have hC : (C (2 : ZMod p) : (ZMod p)[X]) = 2 := by
-      simpa only [Nat.cast_ofNat] using (Polynomial.C_eq_natCast (R := ZMod p) 2)
-    rw [pow_add, pow_add, Nat.mul_comm 2 p, pow_mul, pow_mul, hY, hC]
-    ring
-  have hc := congrArg (fun f : (ZMod p)[X] => f.coeff k) heq
-  simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul,
-    Y, Polynomial.coeff_one_add_X_pow, Polynomial.coeff_mul_X_pow', if_neg (not_le.mpr h)] at hc
-  exact hc
+  have hpoly := congrArg (coeff · k) (show
+      ((1 : (ZMod p)[X]) + X) ^ (m + 2 * p) + (1 + X) ^ m -
+        2 * (1 + X) ^ (m + p) = (1 + X) ^ m * X ^ (2 * p) by
+    simp only [pow_add, two_mul, add_pow_char, one_pow]
+    ring)
+  have hc : ((m + 2 * p).choose k : ZMod p) + m.choose k = 2 * (m + p).choose k := by
+    simpa [coeff_one_add_X_pow, coeff_mul_X_pow', not_le.2 h, sub_eq_zero] using hpoly
+  linear_combination hc
 
 private lemma mod_two_choose (m k : ℕ) (h : k < 4) :
-    ((m+4).choose k : ZMod 2) = (m.choose k : ZMod 2) := by
-  let Y : (ZMod 2)[X] := 1 + X
-  have hY : Y^4 = 1 + X^4 := by
-    change Y^(2^2) = _
-    simp only [Y]
-    rw [add_pow_char_pow]
-    simp
-  have hmul : Y^(m+4) = Y^m + Y^m * X^4 := by
-    rw [pow_add, hY, mul_add, mul_one]
-  have hc := congrArg (fun f : (ZMod 2)[X] => f.coeff k) hmul
-  simpa [Y, Polynomial.coeff_add, Polynomial.coeff_one_add_X_pow,
-    Polynomial.coeff_mul_X_pow', if_neg (not_le.mpr h)] using hc
-
+    ((m + 4).choose k : ZMod 2) = m.choose k := by
+  letI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  apply sub_eq_zero.mp
+  rw [CharTwo.sub_eq_add]
+  simpa only [show (2 : ZMod 2) = 0 by decide, zero_mul, sub_zero] using second_choose 2 m k h
 
 private def pair (p n j : ℕ) : ZMod p :=
   ((n+j).choose (2*j) : ZMod p) + ((n+j-1).choose (2*j) : ZMod p)
@@ -137,10 +123,7 @@ private lemma falling_eq (p n j : ℕ) (hj : j ≤ n) :
   · interval_cases m <;> norm_num [Nat.descFactorial_succ]
 
 private lemma pair_zero (p n j : ℕ) (h : n < j) : pair p n j = 0 := by
-  unfold pair
-  rw [Nat.choose_eq_zero_of_lt (by omega : n+j < 2*j),
-    Nat.choose_eq_zero_of_lt (by omega : n+j-1 < 2*j)]
-  simp
+  simp (disch := omega) [pair, Nat.choose_eq_zero_of_lt]
 
 private def S (p n : ℕ) : ZMod p :=
   ∑ j ∈ range p,

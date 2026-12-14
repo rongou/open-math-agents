@@ -1,17 +1,15 @@
 import OMAStatements.S_arxiv_1803_01377
 
-open OMA.S_arxiv_1803_01377
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_1803_01377.main := by
   classical
   intro S A _ hw B _
   obtain ⟨w, hw⟩ := hw
   obtain ⟨idx, hidx⟩ := Countable.exists_injective_nat (α := B)
-  let substLetters : FreeSemigroup B →ₙ* FreeSemigroup A := FreeSemigroup.lift (w ∘ idx)
+  let substLetters := FreeSemigroup.lift (w ∘ idx)
   refine ⟨fun u n => substLetters (u n), fun u => ⟨?_, ?_⟩⟩
   · intro hu values
     obtain ⟨p, hp⟩ := hu values
-    let defaultValue : S := values 0
+    let defaultValue := values 0
     let extension (n : ℕ) : S :=
       if h : ∃ b, idx b = n then p (FreeSemigroup.of h.choose) else defaultValue
     obtain ⟨q, hq⟩ := hw extension

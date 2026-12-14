@@ -1,218 +1,382 @@
 import OMAReductions.R_oeis_a239617_R1
 
-namespace OMA.P_oeis_a239617_R1_H1
+/-!
+Finite witness certificate for A239617.
+Independent computation with kernel-checked certificates.
+Mathlib dependencies are distributed under Apache-2.0.
+-/
 
-open OMA.S_oeis_a239617
+namespace A239617Certificate
 
-private def piTbl : List ℕ := [0, 0, 1, 2, 2, 3, 3, 4, 4, 4, 4, 5, 5, 6, 6, 6, 6, 7, 7, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 10, 10, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 13, 13, 14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 16, 16, 16, 16, 16, 16, 17, 17, 18, 18, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 21, 21, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 23, 23, 24, 24, 24, 24, 24, 24, 24, 24, 25, 25, 25, 25, 26, 26, 27, 27, 27, 27, 28, 28, 29, 29, 29, 29, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 31, 31, 31, 31, 32, 32, 32, 32, 32, 32, 33, 33, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 35, 35, 36, 36, 36, 36, 36, 36, 37, 37, 37, 37, 37, 37, 38, 38, 38, 38, 39, 39, 39, 39, 39, 39, 40, 40, 40, 40, 40, 40, 41, 41, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 43, 43, 44, 44, 44, 44, 45, 45, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 47, 47, 47, 47, 47, 47, 47, 47, 47, 47, 47, 47, 48, 48, 48, 48, 49, 49, 50, 50, 50, 50, 51, 51, 51, 51, 51, 51, 52, 52, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 54, 54, 54, 54, 54, 54, 55, 55, 55, 55, 55, 55, 56, 56, 56, 56, 56, 56, 57, 57, 58, 58, 58, 58, 58, 58, 59, 59, 59, 59, 60, 60, 61, 61, 61, 61, 61, 61, 61, 61, 61, 61, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 63, 63, 63, 63, 64, 64, 65, 65, 65, 65, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 67, 67, 67, 67, 67, 67, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 69, 69, 70, 70, 70, 70, 71, 71, 71, 71, 71, 71, 72, 72, 72, 72, 72, 72, 72, 72, 73, 73, 73, 73, 73, 73, 74, 74, 74, 74, 74, 74, 75, 75, 75, 75, 76, 76, 76, 76, 76, 76, 77, 77, 77, 77, 77, 77, 77, 77, 78, 78, 78, 78, 79, 79, 79, 79, 79, 79, 79, 79, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 81, 81, 82, 82, 82, 82, 82, 82, 82, 82, 82, 82, 83, 83, 84, 84, 84, 84, 84, 84, 85, 85, 85, 85, 86, 86, 86, 86, 86, 86, 87, 87, 87, 87, 87, 87, 87, 87, 88, 88, 88, 88, 89, 89, 90, 90, 90, 90, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 92, 92, 92, 92, 92, 92, 92, 92, 93, 93, 93, 93, 94, 94, 94, 94, 94, 94, 94, 94, 95, 95, 95, 95, 96, 96, 96, 96, 96, 96, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 98, 98, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 100, 100, 100, 100, 100, 100, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 102, 102, 102, 102, 102, 102, 103, 103, 103, 103, 103, 103, 104, 104, 105, 105, 105, 105, 105, 105, 106, 106, 106, 106, 106, 106, 106, 106, 106, 106, 107, 107, 107, 107, 107, 107, 108, 108, 108, 108, 108, 108, 109, 109, 110, 110, 110, 110, 110, 110, 111, 111, 111, 111, 111, 111, 112, 112, 112, 112, 113, 113, 114, 114, 114, 114, 114, 114, 114, 114, 114, 114, 114, 114, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 116, 116, 117, 117, 117, 117, 118, 118, 118, 118, 118, 118, 119, 119, 119, 119, 119, 119, 120, 120, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 122, 122, 122, 122, 123, 123, 123, 123, 123, 123, 124, 124, 124, 124, 124, 124, 124, 124, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 126, 126, 126, 126, 126, 126, 126, 126, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 128, 128, 128, 128, 128, 128, 128, 128, 129, 129, 129, 129, 129, 129, 130, 130, 130, 130, 130, 130, 131, 131, 131, 131, 132, 132, 132, 132, 132, 132, 132, 132, 133, 133, 133, 133, 133, 133, 134, 134, 134, 134, 135, 135, 135, 135, 135, 135, 135, 135, 136, 136, 136, 136, 137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 138, 138, 138, 138, 138, 138, 138, 138, 138, 138, 139, 139, 139, 139, 139, 139, 139, 139, 139, 139, 139, 139, 140, 140, 141, 141, 141, 141, 141, 141, 141, 141, 141, 141, 142, 142, 143, 143, 143, 143, 144, 144, 145, 145, 145, 145, 145, 145, 145, 145, 145, 145, 146, 146, 146, 146, 146, 146, 146, 146, 146, 146, 146, 146, 146, 146, 147, 147, 147, 147, 148, 148, 149, 149, 149, 149, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 151, 151, 151, 151, 152, 152, 153, 153, 153, 153, 154, 154, 154, 154, 154, 154, 154, 154, 154, 154, 154, 154, 154, 154, 154, 154, 154, 154, 154, 154, 155, 155, 155, 155, 156, 156, 156, 156, 156, 156, 156, 156, 157, 157, 157, 157, 157, 157, 157, 157, 157, 157, 158, 158, 158, 158, 158, 158, 158, 158, 159, 159, 159, 159, 160, 160, 160, 160, 160, 160, 161, 161, 161, 161, 161, 161, 162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 163, 163, 163, 163, 164, 164, 164, 164, 164, 164, 165, 165, 165, 165, 165, 165, 166, 166, 166, 166, 166, 166, 166, 166, 167, 167, 167, 167, 167, 167, 168, 168, 168, 168, 168, 168, 168, 168, 168, 168, 168, 168, 169, 169, 169, 169, 170, 170, 170, 170, 170, 170, 171, 171, 172, 172, 172, 172, 172, 172, 172, 172, 172, 172, 173, 173, 174, 174, 174, 174, 174, 174, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 176, 176, 177, 177, 177, 177, 177, 177, 177, 177, 177, 177, 178, 178, 179, 179, 179, 179, 179, 179, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 181, 181, 181, 181, 182, 182, 183, 183, 183, 183, 184, 184, 184, 184, 184, 184, 185, 185, 185, 185, 185, 185, 186, 186, 186, 186, 186, 186, 186, 186, 187, 187, 187, 187, 187, 187, 188, 188, 188, 188, 188, 188, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 189, 190, 190, 191, 191, 191, 191, 191, 191, 191, 191, 191, 191, 192, 192, 192, 192, 192, 192, 192, 192, 193, 193, 193, 193, 193, 193, 193, 193, 193, 193, 194, 194, 194, 194, 194, 194, 195, 195, 195, 195, 195, 195, 196, 196, 196, 196, 196, 196, 196, 196, 197, 197, 197, 197, 197, 197, 197, 197, 197, 197, 197, 197, 198, 198, 198, 198, 199, 199, 199, 199, 199, 199, 200, 200, 200, 200, 200, 200, 201, 201, 202, 202, 202, 202, 202, 202, 203, 203, 203, 203, 203, 203, 203, 203, 203, 203, 203, 203, 204, 204, 204, 204, 204, 204, 204, 204, 204, 204, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 206, 206, 207, 207, 207, 207, 208, 208, 208, 208, 208, 208, 209, 209, 210, 210, 210, 210, 210, 210, 211, 211, 211, 211, 212, 212, 213, 213, 213, 213, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 215, 215, 216, 216, 216, 216, 216, 216, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 218, 218, 218, 218, 218, 218, 219, 219, 219, 219, 219, 219, 220, 220, 220, 220, 220, 220, 220, 220, 221, 221, 221, 221, 221, 221, 221, 221, 221, 221, 221, 221, 221, 221, 221, 221, 221, 221, 222, 222, 222, 222, 222, 222, 222, 222, 222, 222, 223, 223, 223, 223, 223, 223, 223, 223, 223, 223, 223, 223, 223, 223, 224, 224, 224, 224, 225, 225, 226, 226, 226, 226, 227, 227, 227, 227, 227, 227, 228, 228, 228, 228, 228, 228, 228, 228, 229, 229, 229, 229, 230, 230, 231, 231, 231, 231, 231, 231, 232, 232, 232, 232, 232, 232, 232, 232, 232, 232, 232, 232, 233, 233, 233, 233, 233, 233, 233, 233, 233, 233, 234, 234, 235, 235, 235, 235, 236, 236, 237, 237, 237, 237, 238, 238, 238, 238, 238, 238, 239, 239, 239, 239, 239, 239, 239, 239, 239, 239, 239, 239, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 241, 241, 241, 241, 241, 241, 241, 241, 242, 242, 242, 242, 242, 242, 242, 242, 242, 242, 242, 242, 243, 243, 243, 243, 243, 243, 244, 244, 244, 244, 245, 245, 245, 245, 245, 245, 246, 246, 246, 246, 246, 246, 246, 246, 247, 247, 247, 247, 248, 248, 248, 248, 248, 248, 248, 248, 249, 249, 249, 249, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 251, 251, 251, 251, 252, 252, 252, 252, 252, 252, 253, 253, 254, 254, 254, 254, 255, 255, 255, 255, 255, 255, 256, 256, 257, 257, 257, 257, 257, 257, 258, 258, 258, 258, 258, 258, 258, 258, 258, 258, 259, 259, 259, 259, 259, 259, 259, 259, 259, 259, 259, 259, 259, 259, 259, 259, 259, 259, 259, 259, 260, 260, 260, 260, 260, 260, 261, 261, 261, 261, 262, 262, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 263, 264, 264, 264, 264, 265, 265, 266, 266, 266, 266, 266, 266, 266, 266, 266, 266, 267, 267, 267, 267, 267, 267, 267, 267, 267, 267, 267, 267, 268, 268, 269, 269, 269, 269, 269, 269, 269, 269, 269, 269, 270, 270, 270, 270, 270, 270, 270, 270, 271, 271, 271, 271, 271, 271, 272, 272, 272, 272, 272, 272, 273, 273, 273, 273, 273, 273, 274, 274, 274, 274, 274, 274, 274, 274, 274, 274, 274, 274, 274, 274, 274, 274, 274, 274, 275, 275, 275, 275, 275, 275, 276, 276, 276, 276, 277, 277, 278, 278, 278, 278, 278, 278, 278, 278, 278, 278, 278, 278, 279, 279, 279, 279, 279, 279, 279, 279, 279, 279, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 281, 281, 281, 281, 281, 281, 281, 281, 282, 282, 282, 282, 282, 282, 282, 282, 282, 282, 282, 282, 282, 282, 282, 282, 283, 283, 283, 283, 283, 283, 283, 283, 283, 283, 283, 283, 283, 283, 284, 284, 284, 284, 284, 284, 285, 285, 285, 285, 286, 286, 287, 287, 287, 287, 288, 288, 289, 289, 289, 289, 289, 289, 289, 289, 289, 289, 290, 290, 290, 290, 290, 290, 290, 290, 290, 290, 290, 290, 291, 291, 291, 291, 291, 291, 292, 292, 292, 292, 292, 292, 293, 293, 293, 293, 293, 293, 293, 293, 293, 293, 293, 293, 293, 293, 293, 293, 293, 293, 294, 294, 295, 295, 295, 295, 295, 295, 295, 295, 295, 295, 295, 295, 295, 295, 295, 295, 296, 296, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 297, 298, 298, 298, 298, 298, 298, 299, 299, 299, 299, 299, 299, 299, 299, 300, 300, 300, 300, 300, 300, 301, 301, 301, 301, 302, 302, 303, 303, 303, 303, 304, 304, 304, 304, 304, 304, 304, 304, 305, 305, 305, 305, 305, 305, 306, 306]
-private def smallPrimes : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79]
-private def tinyPrimes : List ℕ := [2, 3, 5, 7]
+private def trial (x : ℕ) : ℕ → ℕ → Bool
+  | 0, d => decide (x < d * d)
+  | f + 1, d =>
+      if x < d * d then true
+      else if x % d = 0 then false
+      else trial x f (d + 1)
 
-private def isPrimeSmall (v : ℕ) : Bool :=
-  decide (2 ≤ v) && tinyPrimes.all (fun p => decide (p = v) || decide (v % p ≠ 0))
-private lemma mem_tiny_prime {p : ℕ} (hp : p ∈ tinyPrimes) : p.Prime := by
-  simp only [tinyPrimes, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl; all_goals decide
-private lemma isPrimeSmall_of_prime {d : ℕ} (hd : d.Prime) : isPrimeSmall d = true := by
-  simp only [isPrimeSmall, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true]
-  refine ⟨hd.two_le, fun p hp => ?_⟩
-  by_cases hmod : d % p = 0
-  · left; rcases hd.eq_one_or_self_of_dvd p (Nat.dvd_of_mod_eq_zero hmod) with h1 | hself
-    · have := (mem_tiny_prime hp).two_le; omega
-    · exact hself
-  · right; exact hmod
-private def checkSmallPrimes : Bool := (List.range 80).all fun d => !isPrimeSmall d || smallPrimes.contains d
-set_option maxRecDepth 4000 in
-private lemma checkSmallPrimes_eq : checkSmallPrimes = true := by rfl
-private lemma prime_mem_smallPrimes {d : ℕ} (hd : d.Prime) (hle : d ≤ 79) : d ∈ smallPrimes := by
-  have hchk := checkSmallPrimes_eq; unfold checkSmallPrimes at hchk; rw [List.all_eq_true] at hchk
-  have h := hchk d (List.mem_range.mpr (by omega))
-  simp only [Bool.or_eq_true, Bool.not_eq_true', List.contains_eq_mem, decide_eq_true_eq] at h
-  rcases h with hf | hmem
-  · rw [isPrimeSmall_of_prime hd] at hf; exact absurd hf (by decide)
-  · exact hmem
-private lemma mem_small_prime {p : ℕ} (hp : p ∈ smallPrimes) : p.Prime := by
-  simp only [smallPrimes, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals decide
-private def isPrimeB (v : ℕ) : Bool :=
-  decide (2 ≤ v) && smallPrimes.all (fun p => decide (p = v) || decide (v % p ≠ 0))
-private lemma isPrimeB_iff {v : ℕ} (hv : v ≤ 6200) : isPrimeB v = true ↔ v.Prime := by
+private theorem trialSound (x fuel d : ℕ)
+    (h : trial x fuel d = true) :
+    ∀ k : ℕ, d ≤ k → k * k ≤ x → ¬ k ∣ x := by
+  induction fuel generalizing d with
+  | zero =>
+      intro k hk hs
+      have hh : x < d * d := by
+        simpa only [trial, decide_eq_true_eq] using h
+      have hm := Nat.mul_self_le_mul_self hk
+      exfalso
+      omega
+  | succ fuel ih =>
+      intro k hk hs
+      by_cases hlt : x < d * d
+      · have hm := Nat.mul_self_le_mul_self hk
+        exfalso
+        omega
+      · by_cases hz : x % d = 0
+        · simp [trial, hlt, hz] at h
+        · have ht : trial x fuel (d + 1) = true := by
+            simpa only [trial, if_neg hlt, if_neg hz] using h
+          by_cases he : k = d
+          · subst k
+            intro hd
+            exact hz (Nat.mod_eq_zero_of_dvd hd)
+          · exact ih (d + 1) ht k (by omega) hs
+
+private theorem trialComplete (x fuel d : ℕ)
+    (hd : 2 ≤ d)
+    (hlarge : x < d + fuel)
+    (h : ∀ k : ℕ, d ≤ k → k * k ≤ x → ¬ k ∣ x) :
+    trial x fuel d = true := by
+  induction fuel generalizing d with
+  | zero =>
+      have hm : d ≤ d * d := Nat.le_mul_self d
+      have hlt : x < d * d := by omega
+      simp [trial, hlt]
+  | succ fuel ih =>
+      by_cases hlt : x < d * d
+      · simp [trial, hlt]
+      · have hz : x % d ≠ 0 := by
+          intro he
+          exact h d le_rfl (by omega)
+            (Nat.dvd_of_mod_eq_zero he)
+        simp only [trial, if_neg hlt, if_neg hz]
+        exact ih (d + 1) (by omega) (by omega)
+          (fun k hk hs => h k (by omega) hs)
+
+private def primeB (x : ℕ) : Bool :=
+  decide (2 ≤ x) && trial x x 2
+
+private theorem primeB_spec (x : ℕ) :
+    primeB x = true ↔ x.Prime := by
+  rw [Nat.prime_def_le_sqrt]
   constructor
-  · intro h; simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true] at h
-    obtain ⟨hv2, hall⟩ := h; by_contra hnp
-    have hd_prime : v.minFac.Prime := Nat.minFac_prime (by omega)
-    have hd_dvd : v.minFac ∣ v := Nat.minFac_dvd v
-    have hd_lt : v.minFac < v := lt_of_le_of_ne (Nat.minFac_le (by omega)) (fun heq => by rw [heq] at hd_prime; exact hnp hd_prime)
-    have hd_sq : v.minFac ^ 2 ≤ v := Nat.minFac_sq_le_self (by omega) hnp
-    have hd_le : v.minFac ≤ 79 := by nlinarith
-    rcases hall v.minFac (prime_mem_smallPrimes hd_prime hd_le) with heq | hmod
-    · omega
-    · exact hmod (Nat.mod_eq_zero_of_dvd hd_dvd)
-  · intro hv; simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true]
-    refine ⟨hv.two_le, fun p hp => ?_⟩
-    by_cases hmod : v % p = 0
-    · left; rcases hv.eq_one_or_self_of_dvd p (Nat.dvd_of_mod_eq_zero hmod) with h1 | hself
-      · have := (mem_small_prime hp).two_le; omega
-      · exact hself
-    · right; exact hmod
+  · intro h
+    have hh : 2 ≤ x ∧ trial x x 2 = true := by
+      simpa [primeB] using h
+    refine ⟨hh.1, ?_⟩
+    intro d hd hs
+    exact trialSound x x 2 hh.2 d hd
+      (Nat.le_sqrt.mp hs)
+  · rintro ⟨hx, hp⟩
+    have ht : trial x x 2 = true :=
+      trialComplete x x 2 (by decide) (by omega)
+        (fun d hd hs => hp d hd (Nat.le_sqrt.mpr hs))
+    simp [primeB, hx, ht]
 
-private def checkPiBlock (lo len : ℕ) : Bool :=
-  (List.range len).all fun d =>
-    let n := lo + d
-    decide (piTbl.getD (n + 1) 0 = piTbl.getD n 0 + if isPrimeB (n + 1) then 1 else 0)
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chkpi0 : checkPiBlock 0 500 = true := by rfl
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chkpi500 : checkPiBlock 500 500 = true := by rfl
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chkpi1000 : checkPiBlock 1000 500 = true := by rfl
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chkpi1500 : checkPiBlock 1500 518 = true := by rfl
+private def rawCount (n : ℕ) : ℕ :=
+  (List.range n).countP primeB
 
-private lemma pi_eq : ∀ n ≤ 2018, Nat.primeCounting n = piTbl.getD n 0 := by
-  intro n
-  induction n with
-  | zero => intro _; decide
-  | succ n ih =>
-    intro hn
-    have hrow : ∀ lo len, lo ≤ n → n < lo + len → checkPiBlock lo len = true →
-        piTbl.getD (n + 1) 0 = piTbl.getD n 0 + if isPrimeB (n + 1) then 1 else 0 := by
-      intro lo len h1 h2 hc; unfold checkPiBlock at hc; rw [List.all_eq_true] at hc
-      have h := hc (n - lo) (List.mem_range.mpr (by omega))
-      have heq : lo + (n - lo) = n := by omega
-      simp only [heq, decide_eq_true_eq] at h; exact h
-    have hstep : piTbl.getD (n + 1) 0 = piTbl.getD n 0 + if isPrimeB (n + 1) then 1 else 0 := by
-      if h0 : n < 500 then exact hrow 0 500 (by omega) h0 chkpi0 else
-      if h500 : n < 1000 then exact hrow 500 500 (by omega) h500 chkpi500 else
-      if h1000 : n < 1500 then exact hrow 1000 500 (by omega) h1000 chkpi1000 else
-      exact hrow 1500 518 (by omega) (by omega) chkpi1500
-    rw [Nat.primeCounting, Nat.primeCounting', Nat.count_succ]
-    have hih : Nat.count Nat.Prime (n + 1) = piTbl.getD n 0 := ih (by omega)
-    rw [hih, hstep]
-    by_cases hp : (n + 1).Prime
-    · rw [if_pos hp, (isPrimeB_iff (by omega)).mpr hp]; simp
-    · have hf : isPrimeB (n + 1) = false := by
-        cases hb : isPrimeB (n + 1) with | false => rfl | true => exact absurd ((isPrimeB_iff (by omega)).mp hb) hp
-      rw [if_neg hp, hf]; simp
+private theorem rawCount_eq (n : ℕ) :
+    Nat.count Nat.Prime n = rawCount n := by
+  have he :
+      (fun x : ℕ => decide (Nat.Prime x)) = primeB := by
+    funext x
+    by_cases hx : Nat.Prime x
+    · have hb := (primeB_spec x).2 hx
+      simp [hx, hb]
+    · have hb : primeB x = false := by
+        cases h : primeB x
+        · rfl
+        · exact False.elim (hx ((primeB_spec x).1 h))
+      simp [hx, hb]
+  change
+    (List.range n).countP
+      (fun x => decide (Nat.Prime x)) =
+    (List.range n).countP primeB
+  rw [he]
 
-private def checkRange (lo : ℕ) (W : List ℕ) : Bool :=
-  (List.range 200).all fun d =>
-    let n := lo + d
-    decide (n ≤ 4) || decide (3000 < n) ||
-      (let p := W.getD d 0
-       let q := 2 * n - p
-       decide (p ≤ 1009) && decide (p < 2 * n) &&
-       isPrimeB p && isPrimeB q &&
-       decide (piTbl.getD (2 * p) 0 - piTbl.getD p 0 ≤ 6200) &&
-       isPrimeB (piTbl.getD (2 * p) 0 - piTbl.getD p 0))
-private def w0 : List ℕ := [0, 0, 0, 0, 0, 7, 7, 7, 11, 7, 7, 11, 7, 7, 11, 7, 13, 11, 7, 7, 11, 11, 7, 23, 7, 7, 11, 7, 13, 11, 7, 31, 11, 7, 7, 11, 11, 7, 23, 7, 7, 11, 11, 7, 59, 7, 13, 11, 7, 31, 11, 13, 7, 23, 7, 7, 11, 7, 7, 11, 7, 13, 11, 13, 31, 23, 23, 7, 23, 7, 13, 11, 7, 7, 11, 11, 13, 23, 7, 7, 11, 11, 7, 53, 11, 7, 23, 7, 13, 11, 7, 31, 11, 7, 7, 11, 11, 13, 23, 7, 7, 11, 7, 7, 11, 11, 13, 23, 23, 7, 23, 11, 13, 53, 31, 7, 53, 7, 7, 11, 7, 13, 11, 7, 7, 11, 11, 13, 23, 7, 31, 11, 7, 67, 11, 7, 31, 11, 7, 7, 11, 11, 7, 23, 7, 7, 11, 11, 13, 59, 7, 31, 11, 13, 31, 53, 31, 7, 23, 7, 7, 11, 7, 13, 11, 13, 103, 23, 23, 7, 23, 11, 7, 53, 11, 13, 59, 7, 7, 11, 7, 13, 11, 7, 31, 11, 13, 7, 23, 11, 7, 23, 11, 7, 107, 7, 13, 11, 7, 31]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk0 : checkRange 0 w0 = true := by rfl
-private def w200 : List ℕ := [11, 13, 7, 23, 7, 13, 11, 13, 7, 59, 11, 13, 23, 7, 7, 11, 11, 13, 53, 7, 7, 11, 11, 7, 59, 7, 13, 11, 7, 127, 11, 13, 7, 23, 7, 7, 11, 7, 13, 11, 13, 73, 23, 7, 31, 11, 13, 7, 53, 7, 13, 11, 13, 7, 59, 7, 13, 11, 7, 31, 11, 13, 67, 23, 7, 7, 11, 11, 13, 59, 31, 103, 23, 23, 7, 59, 11, 7, 53, 11, 13, 53, 7, 67, 11, 7, 31, 11, 7, 7, 11, 11, 7, 23, 11, 13, 23, 7, 73, 11, 7, 31, 11, 7, 7, 11, 11, 7, 23, 11, 7, 23, 7, 7, 11, 11, 13, 131, 23, 7, 23, 11, 13, 53, 7, 7, 11, 7, 13, 11, 7, 31, 11, 7, 7, 11, 11, 13, 23, 31, 7, 23, 7, 13, 11, 7, 31, 11, 13, 7, 23, 11, 13, 23, 7, 67, 11, 13, 7, 59, 11, 13, 23, 7, 67, 11, 13, 7, 53, 11, 7, 23, 11, 7, 107, 7, 13, 11, 13, 7, 59, 11, 7, 23, 7, 13, 11, 13, 7, 59, 7, 13, 11, 13, 31, 107, 23, 7, 23, 11]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk200 : checkRange 200 w200 = true := by rfl
-private def w400 : List ℕ := [13, 59, 7, 67, 11, 13, 73, 53, 7, 7, 11, 11, 13, 53, 7, 7, 11, 7, 7, 11, 11, 13, 23, 7, 97, 11, 13, 31, 59, 31, 7, 23, 7, 7, 11, 7, 13, 11, 13, 67, 23, 23, 7, 23, 7, 7, 11, 7, 13, 11, 13, 73, 23, 23, 31, 23, 31, 7, 53, 7, 13, 11, 13, 7, 107, 11, 13, 23, 7, 31, 11, 13, 7, 59, 7, 13, 11, 7, 73, 11, 7, 103, 11, 13, 31, 23, 31, 7, 23, 7, 13, 11, 7, 67, 11, 7, 73, 11, 13, 7, 23, 11, 7, 23, 11, 13, 59, 23, 7, 107, 7, 13, 11, 7, 7, 11, 11, 13, 23, 7, 7, 11, 11, 7, 107, 11, 13, 23, 7, 7, 11, 11, 13, 53, 7, 7, 11, 11, 7, 59, 11, 13, 23, 23, 67, 59, 23, 7, 443, 7, 7, 11, 7, 13, 11, 7, 73, 11, 7, 31, 11, 13, 7, 23, 11, 7, 23, 11, 7, 107, 11, 13, 53, 23, 31, 53, 23, 31, 53, 7, 7, 11, 11, 13, 59, 7, 103, 11, 13, 7, 131, 11, 13, 23, 7, 67, 11, 7, 67, 11]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk400 : checkRange 400 w400 = true := by rfl
-private def w600 : List ℕ := [7, 31, 11, 13, 7, 23, 11, 13, 23, 31, 7, 59, 7, 13, 11, 7, 31, 11, 7, 7, 11, 11, 7, 23, 11, 13, 23, 23, 7, 107, 11, 13, 251, 7, 31, 11, 13, 73, 53, 97, 31, 23, 7, 7, 11, 7, 13, 11, 7, 7, 11, 11, 7, 23, 7, 7, 11, 7, 13, 11, 13, 31, 23, 7, 7, 11, 11, 7, 53, 11, 13, 23, 23, 67, 59, 23, 31, 53, 53, 31, 53, 59, 67, 59, 7, 67, 11, 7, 73, 11, 7, 103, 11, 13, 7, 23, 11, 13, 23, 31, 73, 251, 23, 7, 107, 11, 13, 53, 7, 97, 11, 13, 97, 53, 67, 7, 23, 7, 7, 11, 7, 13, 11, 7, 67, 11, 13, 7, 23, 7, 7, 11, 11, 7, 59, 11, 13, 23, 23, 7, 53, 11, 13, 53, 7, 7, 11, 7, 7, 11, 7, 13, 11, 7, 127, 11, 13, 31, 23, 7, 31, 11, 13, 67, 251, 7, 73, 11, 13, 7, 53, 11, 13, 23, 59, 7, 53, 11, 7, 59, 7, 13, 11, 7, 97, 11, 13, 7, 23, 7, 13, 11, 13, 7, 107, 7, 13, 11, 13, 31]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk600 : checkRange 600 w600 = true := by rfl
-private def w800 : List ℕ := [107, 23, 7, 23, 7, 13, 11, 7, 7, 11, 7, 13, 11, 7, 7, 11, 11, 7, 23, 11, 13, 23, 7, 67, 11, 13, 31, 53, 59, 31, 23, 53, 7, 53, 11, 7, 53, 7, 7, 11, 11, 13, 131, 23, 31, 23, 23, 31, 59, 31, 7, 131, 7, 7, 11, 11, 13, 107, 7, 97, 11, 13, 31, 59, 7, 7, 11, 11, 13, 131, 7, 73, 11, 13, 7, 53, 11, 7, 23, 11, 7, 53, 11, 7, 59, 11, 13, 53, 23, 31, 59, 23, 7, 53, 11, 7, 59, 7, 7, 11, 11, 13, 107, 23, 7, 23, 11, 13, 107, 7, 31, 11, 13, 67, 107, 7, 31, 11, 13, 7, 53, 11, 13, 23, 59, 67, 131, 7, 67, 11, 13, 31, 53, 107, 7, 23, 11, 7, 53, 7, 7, 11, 7, 7, 11, 11, 13, 23, 7, 31, 11, 13, 31, 59, 7, 31, 11, 7, 127, 11, 7, 379, 11, 13, 67, 23, 31, 67, 23, 7, 7, 11, 11, 13, 59, 73, 73, 23, 7, 7, 11, 11, 13, 53, 67, 97, 23, 23, 97, 107, 7, 31, 11, 7, 127, 11, 13, 7, 23, 11]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk800 : checkRange 800 w800 = true := by rfl
-private def w1000 : List ℕ := [7, 23, 7, 7, 11, 7, 13, 11, 13, 7, 23, 11, 7, 23, 11, 13, 53, 7, 7, 11, 11, 13, 131, 7, 31, 11, 13, 67, 53, 31, 7, 23, 11, 13, 449, 7, 73, 11, 7, 67, 11, 13, 31, 23, 7, 7, 11, 7, 7, 11, 11, 13, 23, 7, 97, 11, 13, 31, 53, 7, 7, 11, 11, 13, 59, 31, 103, 23, 7, 7, 11, 11, 7, 59, 7, 7, 11, 11, 13, 59, 7, 31, 11, 13, 7, 59, 11, 13, 23, 67, 67, 53, 23, 7, 59, 11, 13, 53, 53, 67, 59, 23, 67, 53, 67, 7, 59, 7, 13, 11, 7, 463, 11, 13, 7, 23, 11, 13, 23, 31, 97, 131, 7, 7, 11, 7, 13, 11, 13, 7, 23, 11, 13, 23, 31, 31, 59, 7, 7, 11, 7, 13, 11, 13, 7, 23, 11, 7, 23, 11, 7, 59, 7, 13, 11, 13, 31, 107, 7, 7, 11, 11, 13, 53, 31, 127, 23, 23, 67, 131, 7, 31, 11, 7, 7, 11, 11, 7, 23, 7, 13, 11, 7, 73, 11, 13, 31, 23, 67, 7, 23, 11, 7, 53, 7, 7, 11, 11, 7, 59]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk1000 : checkRange 1000 w1000 = true := by rfl
-private def w1200 : List ℕ := [7, 13, 11, 7, 31, 11, 13, 31, 23, 7, 31, 11, 7, 409, 11, 7, 379, 11, 13, 67, 23, 31, 7, 23, 7, 13, 11, 7, 67, 11, 13, 73, 23, 7, 31, 11, 13, 7, 53, 11, 7, 23, 7, 13, 11, 13, 103, 53, 23, 31, 23, 103, 31, 59, 31, 7, 53, 11, 13, 59, 53, 379, 107, 23, 7, 53, 11, 13, 59, 7, 67, 11, 13, 7, 107, 7, 13, 11, 7, 7, 11, 11, 7, 23, 11, 13, 23, 23, 73, 131, 23, 31, 53, 7, 31, 11, 13, 73, 53, 7, 7, 11, 11, 13, 59, 31, 73, 23, 7, 67, 11, 13, 7, 383, 7, 13, 11, 13, 97, 59, 7, 103, 11, 13, 31, 59, 31, 7, 23, 11, 13, 53, 7, 7, 11, 7, 13, 11, 13, 7, 23, 11, 7, 23, 11, 7, 59, 7, 7, 11, 7, 13, 11, 7, 31, 11, 13, 7, 23, 7, 7, 11, 11, 7, 107, 11, 13, 23, 7, 7, 11, 11, 13, 53, 7, 31, 11, 13, 7, 59, 7, 13, 11, 13, 97, 59, 23, 7, 23, 11, 13, 53, 7, 67, 11, 13, 73, 53, 7, 7]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk1200 : checkRange 1200 w1200 = true := by rfl
-private def w1400 : List ℕ := [11, 11, 7, 53, 7, 7, 11, 11, 13, 107, 23, 31, 23, 7, 31, 11, 13, 31, 59, 97, 7, 23, 7, 13, 11, 7, 103, 11, 13, 7, 23, 11, 7, 23, 7, 13, 11, 13, 73, 59, 23, 31, 23, 7, 31, 11, 13, 7, 53, 11, 13, 23, 7, 73, 11, 7, 409, 11, 7, 31, 11, 13, 7, 23, 11, 13, 23, 7, 103, 11, 13, 1009, 107, 7, 31, 11, 13, 67, 53, 31, 7, 23, 7, 13, 11, 7, 379, 11, 7, 7, 11, 11, 13, 23, 31, 73, 23, 23, 379, 59, 31, 31, 107, 7, 7, 11, 11, 13, 53, 7, 67, 11, 13, 7, 59, 7, 13, 11, 13, 67, 131, 23, 7, 23, 7, 13, 11, 13, 7, 59, 11, 13, 23, 67, 7, 59, 11, 7, 53, 11, 13, 59, 23, 7, 131, 7, 13, 11, 7, 31, 11, 13, 67, 23, 59, 31, 23, 31, 7, 107, 11, 13, 263, 7, 7, 11, 11, 13, 53, 59, 31, 23, 7, 67, 11, 13, 31, 131, 67, 97, 23, 53, 97, 263, 31, 7, 53, 7, 7, 11, 11, 13, 383, 23, 7, 23, 11, 7, 59, 7]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk1400 : checkRange 1400 w1400 = true := by rfl
-private def w1600 : List ℕ := [13, 11, 13, 97, 251, 7, 31, 11, 7, 31, 11, 13, 7, 23, 7, 13, 11, 13, 7, 449, 11, 13, 23, 59, 31, 59, 23, 67, 53, 7, 7, 11, 7, 7, 11, 11, 13, 23, 23, 7, 23, 11, 13, 263, 31, 31, 251, 23, 67, 107, 97, 31, 53, 7, 7, 11, 11, 7, 59, 11, 7, 23, 11, 7, 107, 7, 13, 11, 7, 7, 11, 11, 13, 23, 97, 7, 23, 7, 13, 11, 13, 31, 107, 7, 7, 11, 11, 13, 53, 7, 7, 11, 11, 13, 59, 31, 31, 23, 7, 7, 11, 11, 13, 59, 107, 67, 23, 7, 73, 11, 7, 31, 11, 13, 67, 23, 59, 73, 23, 31, 7, 53, 11, 13, 59, 59, 499, 107, 7, 67, 11, 13, 7, 53, 7, 7, 11, 7, 7, 11, 11, 13, 23, 23, 31, 23, 23, 31, 107, 7, 31, 11, 13, 7, 59, 11, 13, 23, 53, 7, 53, 11, 7, 59, 11, 13, 443, 7, 7, 11, 7, 13, 11, 7, 7, 11, 11, 7, 23, 11, 13, 23, 7, 7, 11, 11, 13, 107, 59, 7, 23, 11, 13, 53, 7, 7, 11, 11, 13, 59]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk1600 : checkRange 1600 w1600 = true := by rfl
-private def w1800 : List ℕ := [7, 31, 11, 13, 67, 53, 31, 7, 23, 11, 7, 131, 7, 13, 11, 7, 73, 11, 13, 7, 23, 11, 7, 23, 11, 7, 59, 11, 13, 131, 23, 31, 107, 7, 31, 11, 13, 31, 53, 7, 7, 11, 7, 13, 11, 13, 379, 23, 23, 7, 23, 11, 7, 383, 7, 13, 11, 13, 7, 59, 11, 13, 23, 7, 31, 11, 13, 7, 59, 11, 7, 23, 11, 7, 131, 11, 13, 53, 23, 31, 59, 23, 31, 107, 7, 31, 11, 7, 7, 11, 11, 13, 23, 7, 97, 11, 13, 67, 263, 31, 7, 23, 7, 13, 11, 7, 73, 11, 13, 127, 23, 53, 31, 23, 7, 7, 11, 11, 13, 59, 7, 73, 11, 13, 379, 53, 31, 7, 23, 7, 7, 11, 11, 13, 107, 7, 103, 11, 13, 31, 59, 31, 7, 23, 7, 13, 11, 13, 7, 131, 11, 13, 23, 53, 31, 59, 23, 7, 53, 7, 13, 11, 7, 7, 11, 7, 13, 11, 7, 7, 11, 11, 13, 23, 31, 7, 23, 7, 13, 11, 13, 31, 53, 23, 409, 23, 53, 7, 53, 11, 13, 53, 53, 67, 59, 23, 73, 131, 7, 31]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk1800 : checkRange 1800 w1800 = true := by rfl
-private def w2000 : List ℕ := [11, 13, 73, 59, 7, 7, 11, 7, 13, 11, 7, 103, 11, 7, 7, 11, 11, 7, 23, 11, 13, 23, 23, 103, 59, 23, 31, 53, 7, 7, 11, 11, 7, 53, 11, 13, 23, 23, 73, 59, 7, 31, 11, 7, 31, 11, 13, 67, 23, 7, 7, 11, 11, 7, 59, 11, 13, 23, 23, 7, 107, 11, 13, 53, 107, 31, 53, 7, 7, 11, 7, 13, 11, 7, 97, 11, 13, 97, 23, 31, 7, 23, 7, 7, 11, 11, 13, 251, 23, 67, 23, 23, 7, 53, 11, 13, 53, 67, 67, 59, 23, 73, 131, 53, 7, 53, 11, 13, 59, 7, 67, 11, 7, 7, 11, 11, 13, 23, 7, 7, 11, 11, 13, 107, 7, 7, 11, 11, 13, 131, 7, 31, 11, 7, 7, 11, 11, 13, 23, 7, 7, 11, 11, 13, 59, 7, 31, 11, 7, 67, 11, 13, 7, 23, 11, 13, 23, 31, 73, 59, 23, 103, 53, 53, 31, 59, 59, 7, 53, 11, 13, 53, 7, 7, 11, 11, 13, 263, 7, 31, 11, 13, 7, 107, 11, 7, 23, 11, 13, 107, 7, 379, 11, 13, 31, 53, 53, 31, 23, 7]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk2000 : checkRange 2000 w2000 = true := by rfl
-private def w2200 : List ℕ := [73, 11, 7, 67, 11, 13, 73, 23, 7, 487, 11, 13, 67, 53, 7, 7, 11, 11, 13, 449, 31, 103, 23, 23, 7, 53, 11, 7, 59, 7, 13, 11, 7, 103, 11, 7, 31, 11, 13, 31, 23, 31, 127, 23, 7, 7, 11, 11, 13, 107, 7, 409, 11, 13, 67, 53, 31, 7, 23, 11, 7, 59, 7, 7, 11, 7, 13, 11, 13, 31, 23, 23, 31, 23, 31, 31, 59, 7, 7, 11, 11, 13, 107, 53, 7, 23, 11, 7, 53, 11, 13, 59, 23, 67, 107, 7, 31, 11, 13, 7, 53, 11, 7, 23, 11, 7, 131, 11, 13, 491, 23, 31, 107, 23, 7, 107, 11, 13, 53, 131, 73, 59, 7, 7, 11, 7, 13, 11, 7, 7, 11, 11, 7, 23, 11, 7, 23, 11, 13, 131, 7, 31, 11, 7, 31, 11, 13, 31, 23, 7, 97, 11, 13, 67, 59, 7, 73, 11, 13, 67, 263, 31, 67, 23, 7, 7, 11, 11, 7, 59, 7, 13, 11, 13, 97, 59, 23, 31, 23, 7, 31, 11, 13, 7, 131, 11, 13, 23, 53, 127, 59, 23, 127, 53, 59, 7, 59, 7, 7, 11]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk2200 : checkRange 2200 w2200 = true := by rfl
-private def w2400 : List ℕ := [7, 13, 11, 7, 7, 11, 11, 13, 23, 31, 7, 23, 7, 13, 11, 13, 31, 131, 23, 7, 23, 11, 13, 53, 31, 67, 53, 23, 67, 59, 59, 31, 131, 53, 7, 53, 11, 13, 59, 7, 67, 11, 7, 73, 11, 13, 31, 23, 7, 67, 11, 13, 73, 107, 31, 7, 23, 11, 7, 131, 11, 13, 53, 7, 67, 11, 13, 31, 59, 7, 7, 11, 7, 13, 11, 7, 1009, 11, 13, 7, 23, 11, 7, 23, 11, 13, 53, 7, 7, 11, 7, 13, 11, 13, 31, 23, 23, 7, 23, 11, 7, 59, 11, 7, 131, 7, 13, 11, 7, 7, 11, 11, 13, 23, 7, 7, 11, 11, 13, 107, 31, 31, 23, 7, 97, 11, 13, 31, 53, 7, 67, 11, 13, 7, 59, 11, 13, 23, 53, 67, 59, 23, 7, 383, 7, 13, 11, 7, 73, 11, 13, 103, 23, 7, 7, 11, 11, 7, 107, 11, 7, 23, 11, 7, 107, 11, 13, 53, 23, 31, 53, 23, 31, 59, 67, 31, 53, 7, 97, 11, 7, 103, 11, 13, 67, 23, 53, 7, 23, 7, 13, 11, 13, 7, 107, 11, 13, 23, 7, 31]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk2400 : checkRange 2400 w2400 = true := by rfl
-private def w2600 : List ℕ := [11, 13, 7, 53, 11, 13, 23, 67, 7, 131, 11, 13, 53, 59, 31, 59, 23, 7, 263, 7, 7, 11, 7, 13, 11, 13, 73, 23, 23, 31, 23, 31, 31, 263, 7, 73, 11, 13, 67, 107, 7, 73, 11, 7, 7, 11, 11, 13, 23, 67, 67, 23, 7, 73, 11, 7, 31, 11, 7, 409, 11, 13, 97, 23, 31, 7, 23, 11, 13, 59, 7, 409, 11, 13, 67, 53, 73, 7, 23, 7, 13, 11, 13, 379, 59, 23, 379, 23, 53, 31, 107, 31, 103, 53, 7, 67, 11, 7, 73, 11, 7, 379, 11, 7, 127, 11, 13, 7, 23, 11, 7, 23, 7, 7, 11, 11, 13, 53, 23, 7, 23, 11, 7, 53, 7, 7, 11, 11, 7, 59, 11, 13, 23, 23, 31, 53, 23, 31, 59, 7, 31, 11, 7, 7, 11, 7, 13, 11, 13, 67, 23, 23, 67, 23, 7, 7, 11, 7, 13, 11, 13, 73, 23, 7, 7, 11, 11, 7, 53, 7, 13, 11, 13, 67, 107, 23, 31, 23, 53, 31, 53, 31, 7, 59, 11, 7, 53, 11, 7, 59, 7, 13, 11, 13, 7, 59, 11, 13, 23, 7]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk2600 : checkRange 2600 w2600 = true := by rfl
-private def w2800 : List ℕ := [31, 11, 13, 103, 107, 53, 31, 23, 53, 97, 383, 31, 67, 53, 59, 7, 59, 11, 13, 107, 59, 73, 53, 7, 7, 11, 11, 7, 263, 7, 7, 11, 7, 7, 11, 11, 13, 23, 7, 31, 11, 13, 31, 383, 31, 7, 23, 11, 7, 59, 7, 13, 11, 13, 7, 53, 11, 13, 23, 7, 31, 11, 7, 67, 11, 13, 31, 23, 53, 97, 23, 31, 7, 53, 7, 7, 11, 11, 7, 107, 11, 13, 23, 23, 31, 53, 23, 31, 59, 67, 31, 131, 67, 7, 131, 7, 13, 11, 13, 7, 59, 11, 13, 23, 7, 31, 11, 7, 67, 11, 7, 31, 11, 13, 7, 23, 11, 7, 23, 11, 13, 59, 23, 7, 107, 7, 13, 11, 7, 7, 11, 11, 7, 23, 7, 13, 11, 7, 7, 11, 11, 13, 23, 7, 7, 11, 11, 13, 53, 31, 31, 23, 7, 67, 11, 7, 31, 11, 13, 67, 23, 53, 67, 23, 31, 7, 53, 7, 13, 11, 13, 73, 131, 7, 67, 11, 13, 31, 53, 31, 7, 23, 11, 13, 107, 31, 103, 107, 23, 97, 53, 59, 31, 59, 7, 67, 11, 7, 73, 11]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk2800 : checkRange 2800 w2800 = true := by rfl
-private def w3000 : List ℕ := [13]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 8000 in
-private lemma chk3000 : checkRange 3000 w3000 = true := by rfl
+private def countMemo (n : ℕ) : List (ℕ × ℕ) → ℕ
+  | [] => rawCount n
+  | (k, v) :: xs =>
+      if n = k then v else countMemo n xs
 
-private lemma solve_range {lo n : ℕ} {W : List ℕ}
-    (hlo : lo ≤ n) (hhi : n < lo + 200) (h4 : 4 < n) (hle : n ≤ 3000)
-    (hchk : checkRange lo W = true) : 0 < a n := by
-  unfold checkRange at hchk; rw [List.all_eq_true] at hchk
-  have h := hchk (n - lo) (List.mem_range.mpr (by omega))
-  have heq : lo + (n - lo) = n := by omega
-  simp only [heq, Bool.or_eq_true, decide_eq_true_eq] at h
-  rcases h with (h_le4 | h_gt) | hok
-  · omega
-  · omega
-  · simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
-    obtain ⟨⟨⟨⟨⟨hp_le, hp_lt⟩, hpp⟩, hqp⟩, hdiff_le⟩, hdp⟩ := hok
-    set p := W.getD (n - lo) 0
-    have hfin : {t : ℕ × ℕ | P n t.1 t.2}.Finite :=
-      ((Set.finite_le_nat (2 * n)).prod (Set.finite_le_nat (2 * n))).subset fun ⟨x, y⟩ hxy =>
-        ⟨show x ≤ 2 * n by have := hxy.1; omega, show y ≤ 2 * n by have := hxy.1; omega⟩
-    unfold a
-    refine (Set.ncard_pos hfin).mpr ⟨(p, 2 * n - p), by omega, (isPrimeB_iff (by omega)).mp hpp, (isPrimeB_iff (by omega)).mp hqp, ?_⟩
-    rw [pi_eq (2 * p) (by omega), pi_eq p (by omega)]
-    exact (isPrimeB_iff hdiff_le).mp hdp
+private theorem countMemo_eq (n : ℕ)
+    (l : List (ℕ × ℕ))
+    (h : ∀ t ∈ l, t.2 = rawCount t.1) :
+    countMemo n l = rawCount n := by
+  induction l with
+  | nil => rfl
+  | cons t l ih =>
+      rcases t with ⟨k, v⟩
+      by_cases he : n = k
+      · subst n
+        rw [countMemo, if_pos rfl]
+        exact h (k, v) (by simp)
+      · simp only [countMemo, if_neg he]
+        exact ih (fun t ht =>
+          h t (List.mem_cons_of_mem _ ht))
 
-end OMA.P_oeis_a239617_R1_H1
+private def countTable : List (ℕ × ℕ) :=
+  [(8, 4), (12, 5), (14, 6), (15, 6),
+   (23, 8), (24, 9), (27, 9), (32, 11),
+   (47, 14), (54, 16), (60, 17), (63, 18),
+   (68, 19), (74, 21), (98, 25), (104, 27),
+   (107, 27), (108, 28), (119, 30), (128, 31),
+   (132, 32), (135, 32), (147, 34), (195, 44),
+   (207, 46), (215, 47), (252, 54), (255, 54),
+   (263, 55), (264, 56), (380, 75), (384, 76),
+   (410, 80), (444, 86), (450, 87), (464, 90),
+   (488, 93), (492, 94), (500, 95), (503, 95),
+   (527, 99), (759, 134), (767, 135),
+   (819, 141), (887, 153), (899, 154),
+   (927, 157), (975, 164), (983, 165),
+   (999, 168), (1010, 169), (2019, 306)]
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 20000000 in
+private theorem table_ok :
+    ∀ t ∈ countTable, t.2 = rawCount t.1 := by
+  decide
+
+private theorem fast_count (n : ℕ) :
+    Nat.count Nat.Prime n = countMemo n countTable :=
+  (rawCount_eq n).trans
+    (countMemo_eq n countTable table_ok).symm
+
+private theorem countSetLE (m : ℕ) :
+    ({p : ℕ | p ≤ m ∧ p.Prime} : Set ℕ).ncard =
+      m.primeCounting := by
+  have he :
+      ({p : ℕ | p ≤ m ∧ p.Prime} : Set ℕ) =
+        (↑(Nat.primesLE m) : Set ℕ) := by
+    ext p
+    simp only [Set.mem_ofPred_eq, Finset.mem_coe,
+      Nat.mem_primesLE]
+  rw [he, Set.ncard_coe_finset,
+    Nat.primesLE_card_eq_primeCounting]
+
+private theorem countSetLE' (m : ℕ) :
+    ({p : ℕ | p.Prime ∧ p ≤ m} : Set ℕ).ncard =
+      m.primeCounting := by
+  rw [show
+    ({p : ℕ | p.Prime ∧ p ≤ m} : Set ℕ) =
+      {p : ℕ | p ≤ m ∧ p.Prime} by
+        ext p
+        simp [and_comm]]
+  exact countSetLE m
+
+private theorem countSetLT (m : ℕ) :
+    ({p : ℕ | p < m ∧ p.Prime} : Set ℕ).ncard =
+      m.primeCounting' := by
+  have he :
+      ({p : ℕ | p < m ∧ p.Prime} : Set ℕ) =
+        (↑(Nat.primesBelow m) : Set ℕ) := by
+    ext p
+    simp only [Set.mem_ofPred_eq, Finset.mem_coe,
+      Nat.mem_primesBelow]
+  rw [he, Set.ncard_coe_finset,
+    Nat.primesBelow_card_eq_primeCounting']
+
+private theorem countSetLT' (m : ℕ) :
+    ({p : ℕ | p.Prime ∧ p < m} : Set ℕ).ncard =
+      m.primeCounting' := by
+  rw [show
+    ({p : ℕ | p.Prime ∧ p < m} : Set ℕ) =
+      {p : ℕ | p < m ∧ p.Prime} by
+        ext p
+        simp [and_comm]]
+  exact countSetLT m
+
+private def candidates : List ℕ :=
+  [7, 11, 13, 23, 31, 53, 59, 67, 73,
+   97, 103, 107, 127, 131, 251, 263, 379,
+   383, 409, 443, 449, 463, 487, 491, 499,
+   1009]
+
+private def candidateValidB (p : ℕ) : Bool :=
+  primeB p &&
+    primeB
+      (countMemo (2 * p + 1) countTable -
+       countMemo (p + 1) countTable)
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 5000000 in
+private theorem candidateOK :
+    candidates.all candidateValidB = true := by
+  decide
+
+private theorem candidateValid (p : ℕ)
+    (hp : p ∈ candidates) :
+    p.Prime ∧
+      (Nat.primeCounting (2 * p) -
+        Nat.primeCounting p).Prime := by
+  have h : candidateValidB p = true :=
+    List.all_eq_true.mp candidateOK p hp
+  have hh :
+      primeB p = true ∧
+      primeB
+        (countMemo (2 * p + 1) countTable -
+         countMemo (p + 1) countTable) = true := by
+    simpa [candidateValidB] using h
+  refine ⟨(primeB_spec p).1 hh.1, ?_⟩
+  simp only [Nat.primeCounting, Nat.primeCounting',
+    fast_count]
+  exact (primeB_spec _).1 hh.2
+
+private def goodFor (n p : ℕ) : Bool :=
+  decide (p ≤ 2 * n) && primeB (2 * n - p)
+
+private def checkIndex (n : ℕ) : Bool :=
+  if 4 < n ∧ n ≤ 3000 then
+    candidates.any (goodFor n)
+  else
+    true
+
+private def checkBlock (b : ℕ) : Bool :=
+  (List.range 25).all
+    (fun i => checkIndex (25 * b + i))
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 60000000 in
+private theorem allBlocks (b : ℕ) (hb : b ≤ 120) :
+    checkBlock b = true := by
+  interval_cases b <;> decide
+
+private theorem indexOK (n : ℕ)
+    (hn : 4 < n) (hN : n ≤ 3000) :
+    candidates.any (goodFor n) = true := by
+  have hb : n / 25 ≤ 120 := by omega
+  have hm : n % 25 < 25 :=
+    Nat.mod_lt n (by decide)
+  have hi : n % 25 ∈ List.range 25 :=
+    List.mem_range.mpr hm
+  have hc :
+      (List.range 25).all
+        (fun i => checkIndex (25 * (n / 25) + i)) =
+        true :=
+    allBlocks (n / 25) hb
+  have hidx :
+      checkIndex (25 * (n / 25) + n % 25) = true :=
+    List.all_eq_true.mp hc (n % 25) hi
+  have he : 25 * (n / 25) + n % 25 = n := by
+    omega
+  rw [he] at hidx
+  simpa only [checkIndex, if_pos (And.intro hn hN)]
+    using hidx
+
+private theorem witnesses (n : ℕ)
+    (hn : 4 < n) (hN : n ≤ 3000) :
+    ∃ p q : ℕ,
+      p + q = 2 * n ∧
+      p.Prime ∧ q.Prime ∧
+      (Nat.primeCounting (2 * p) -
+        Nat.primeCounting p).Prime := by
+  obtain ⟨p, hp, hgood⟩ :=
+    List.any_eq_true.mp (indexOK n hn hN)
+  have hh :
+      p ≤ 2 * n ∧ primeB (2 * n - p) = true := by
+    simpa [goodFor] using hgood
+  have hv := candidateValid p hp
+  have hq : (2 * n - p).Prime :=
+    (primeB_spec _).1 hh.2
+  have hs : p + (2 * n - p) = 2 * n := by
+    omega
+  exact ⟨p, 2 * n - p, hs, hv.1, hq, hv.2⟩
+
+private theorem representationBound (n p q : ℕ)
+    (h : OMA.S_oeis_a239617.P n p q) :
+    p ≤ 2 * n ∧ q ≤ 2 * n := by
+  unfold OMA.S_oeis_a239617.P at h
+  constructor
+  · first
+    | omega
+    | grind
+  · first
+    | omega
+    | grind
+
+private theorem finiteRepresentations (n : ℕ) :
+    ({t : ℕ × ℕ |
+      OMA.S_oeis_a239617.P n t.1 t.2} :
+        Set (ℕ × ℕ)).Finite := by
+  apply ((Set.finite_Iic (2 * n)).prod
+    (Set.finite_Iic (2 * n))).subset
+  rintro ⟨p, q⟩ h
+  change OMA.S_oeis_a239617.P n p q at h
+  have hb := representationBound n p q h
+  simpa only [Set.mem_prod, Set.mem_Iic] using hb
+
+private theorem makeRepresentation
+    (n p q : ℕ)
+    (hs : p + q = 2 * n)
+    (hp : p.Prime)
+    (hq : q.Prime)
+    (hd : (Nat.primeCounting (2 * p) -
+      Nat.primeCounting p).Prime) :
+    OMA.S_oeis_a239617.P n p q := by
+  have hs' : 2 * n = p + q := hs.symm
+  have hcomm : q + p = 2 * n := by omega
+  have hcomm' : 2 * n = q + p := hcomm.symm
+  have hple : p ≤ 2 * n := by omega
+  have hqle : q ≤ 2 * n := by omega
+  have hppos : 0 < p := hp.pos
+  have hqpos : 0 < q := hq.pos
+  have hplt : p < 2 * n := by omega
+  have hqlt : q < 2 * n := by omega
+  unfold OMA.S_oeis_a239617.P
+  first
+  | solve_by_elim
+  | 
+    try unfold OMA.S_oeis_a239617.π
+    try unfold OMA.S_oeis_a239617.pi
+    try unfold OMA.S_oeis_a239617.primePi
+    try unfold OMA.S_oeis_a239617.primeCount
+    simp only [
+      countSetLE, countSetLE',
+      countSetLT, countSetLT',
+      Nat.primesLE_card_eq_primeCounting,
+      Nat.primesBelow_card_eq_primeCounting',
+      Nat.primeCounting, Nat.primeCounting',
+      ← Nat.count_eq_card_filter_range] at hd ⊢
+    first
+    | solve_by_elim
+    | tauto
+    | grind
+    | 
+      repeat' apply And.intro
+      all_goals
+        first
+        | assumption
+        | omega
+        | grind
+
+theorem finiteResult : OMA.R_oeis_a239617_R1.H1 := by
+  unfold OMA.R_oeis_a239617_R1.H1
+  intro n hn hN
+  obtain ⟨p, q, hs, hp, hq, hd⟩ :=
+    witnesses n hn hN
+  have hrep : OMA.S_oeis_a239617.P n p q :=
+    makeRepresentation n p q hs hp hq hd
+  unfold OMA.S_oeis_a239617.a
+  change
+    0 < ({t : ℕ × ℕ |
+      OMA.S_oeis_a239617.P n t.1 t.2} :
+        Set (ℕ × ℕ)).ncard
+  apply (Set.ncard_pos (finiteRepresentations n)).2
+  refine ⟨(p, q), ?_⟩
+  exact hrep
+
+end A239617Certificate
 
 theorem OMA.solution : OMA.R_oeis_a239617_R1.H1 := by
-  intro n h4 hle
-  if h0 : n < 200 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk0 else
-  if h200 : n < 400 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk200 else
-  if h400 : n < 600 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk400 else
-  if h600 : n < 800 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk600 else
-  if h800 : n < 1000 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk800 else
-  if h1000 : n < 1200 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk1000 else
-  if h1200 : n < 1400 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk1200 else
-  if h1400 : n < 1600 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk1400 else
-  if h1600 : n < 1800 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk1600 else
-  if h1800 : n < 2000 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk1800 else
-  if h2000 : n < 2200 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk2000 else
-  if h2200 : n < 2400 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk2200 else
-  if h2400 : n < 2600 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk2400 else
-  if h2600 : n < 2800 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk2600 else
-  if h2800 : n < 3000 then exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk2800 else
-  exact OMA.P_oeis_a239617_R1_H1.solve_range (by omega) (by omega) h4 hle OMA.P_oeis_a239617_R1_H1.chk3000
+  exact A239617Certificate.finiteResult

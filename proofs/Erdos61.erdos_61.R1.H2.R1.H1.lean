@@ -1,74 +1,77 @@
 import OMAReductions.R_Erdos61_erdos_61_R1_H2_R1
 
+-- Step Erdos61.erdos_61.R1.H2.R1.H1: hypothesis H1 of reduction Erdos61.erdos_61.R1.H2.R1
+-- Credit: @ryanchard
+
 open Erdos61 SimpleGraph
 
-private lemma connected_or_compl_connected {m : ℕ} (hm : 1 ≤ m) (H : SimpleGraph (Fin m)) :
-    H.Connected ∨ Hᶜ.Connected := by
-  by_cases hconn : H.Connected
-  · exact Or.inl hconn
-  · right
-    have : Nonempty (Fin m) := ⟨⟨0, by omega⟩⟩
-    have hnot : ∃ u v : Fin m, ¬ H.Reachable u v := by
-      by_contra hall
-      push Not at hall
-      exact hconn ⟨hall⟩
-    obtain ⟨u, v, huv⟩ := hnot
-    have huv_ne : u ≠ v := fun h => huv (h ▸ Reachable.refl u)
-    have huv_c : Hᶜ.Adj u v := ⟨huv_ne, fun hadj => huv hadj.reachable⟩
-    refine ⟨fun x y => ?_⟩
-    have hreach_u : ∀ z : Fin m, Hᶜ.Reachable u z := by
-      intro z
-      by_cases hzu : H.Reachable u z
-      · have hzv : ¬ H.Reachable v z := fun h => huv (hzu.trans h.symm)
-        have hzv_ne : v ≠ z := fun h => hzv (h ▸ Reachable.refl v)
-        have hzv_c : Hᶜ.Adj v z := ⟨hzv_ne, fun hadj => hzv hadj.reachable⟩
-        exact huv_c.reachable.trans hzv_c.reachable
-      · have hzu_ne : u ≠ z := fun h => hzu (h ▸ Reachable.refl u)
-        have hzu_c : Hᶜ.Adj u z := ⟨hzu_ne, fun hadj => hzu hadj.reachable⟩
-        exact hzu_c.reachable
-    exact (hreach_u x).symm.trans (hreach_u y)
+namespace OMA.Erdos61_R1_H2_R1_H1
 
-private lemma isErdosHajnalLowerBound_compl {m : ℕ} {H : SimpleGraph (Fin m)} {f : ℕ → ℝ}
+lemma comap_compl_eq {m n : ℕ} (G : SimpleGraph (Fin n)) (g : Fin m ↪ Fin n) :
+    (Gᶜ.comap g)ᶜ = G.comap g := by
+  ext a b
+  simp only [compl_adj, comap_adj, ne_eq, g.injective.eq_iff]
+  constructor
+  · rintro ⟨hab, h⟩
+    by_contra hG
+    exact h ⟨hab, hG⟩
+  · intro hG
+    refine ⟨?_, ?_⟩
+    · intro hab
+      subst hab
+      exact G.ne_of_adj hG rfl
+    · rintro ⟨_, h⟩
+      exact h hG
+
+lemma dual {m : ℕ} (H : SimpleGraph (Fin m)) (f : ℕ → ℝ)
     (h : IsErdosHajnalLowerBound Hᶜ f) : IsErdosHajnalLowerBound H f := by
-  refine h.mono ?_
-  intro n hn G hno
-  have hno_c : ¬ ∃ g : Fin m ↪ Fin n, Hᶜ = Gᶜ.comap g := by
+  unfold IsErdosHajnalLowerBound at h ⊢
+  filter_upwards [h] with n hn G hG
+  have key := hn Gᶜ (by
     rintro ⟨g, hg⟩
-    apply hno
+    apply hG
     refine ⟨g, ?_⟩
-    ext a b
-    have hab := congrArg (fun K : SimpleGraph (Fin m) => K.Adj a b) hg
-    simp only [compl_adj, comap_adj] at hab
-    by_cases hne : a = b
-    · subst hne; exact ⟨fun h => (H.loopless.irrefl a h).elim, fun h => (G.loopless.irrefl (g a) h).elim⟩
-    · have hne' : g a ≠ g b := fun heq => hne (g.injective heq)
-      simp [hne, hne'] at hab
-      tauto
-  rcases hn Gᶜ hno_c with hind | hcliq
-  · right
-    rwa [SimpleGraph.indepNum_compl] at hind
-  · left
-    rwa [SimpleGraph.cliqueNum_compl] at hcliq
+    rw [← compl_compl H, hg]
+    exact comap_compl_eq G g)
+  rw [indepNum_compl, cliqueNum_compl] at key
+  exact key.symm
 
+lemma small {m : ℕ} (hm : m < 3) (H : SimpleGraph (Fin m)) : H = ⊤ ∨ H = ⊥ := by
+  interval_cases m
+  · right; ext a; exact a.elim0
+  · right; ext a b
+    simp only [bot_adj, iff_false]
+    intro h
+    exact H.ne_of_adj h (Subsingleton.elim a b)
+  · by_cases hA : H.Adj 0 1
+    · left
+      ext a b
+      fin_cases a <;> fin_cases b <;> simp [hA, hA.symm]
+    · right
+      ext a b
+      fin_cases a <;> fin_cases b <;> simp [hA, H.adj_comm 1 0]
+
+end OMA.Erdos61_R1_H2_R1_H1
+
+open OMA.Erdos61_R1_H2_R1_H1 in
 theorem OMA.solution : OMA.R_Erdos61_erdos_61_R1_H2_R1.H1 := by
-  intro h2 m H hne_top hne_bot
-  have hm3 : 3 ≤ m := by
-    by_contra hlt
-    interval_cases m
-    · apply hne_bot; ext a b; exact Fin.elim0 a
-    · apply hne_bot; ext a b
-      have : a = b := Subsingleton.elim a b
-      subst this; simp
-    · by_cases h01 : H.Adj 0 1
-      · apply hne_top; ext a b
-        fin_cases a <;> fin_cases b <;> simp [h01, h01.symm]
-      · apply hne_bot; ext a b
-        fin_cases a <;> fin_cases b <;> simp [h01]
-        exact fun h => h01 h.symm
-  rcases connected_or_compl_connected (by omega) H with hconn | hconn_c
-  · obtain ⟨k, hk⟩ := h2 m H hm3 hne_top hne_bot hconn
+  intro h m H hT hB
+  by_cases hm : m < 3
+  · rcases small hm H with h1 | h1
+    · exact absurd h1 hT
+    · exact absurd h1 hB
+  rw [not_lt] at hm
+  haveI : Nonempty (Fin m) := ⟨⟨0, by omega⟩⟩
+  rcases H.connected_or_connected_compl with hc | hc
+  · obtain ⟨k, hk⟩ := h m H hm hT hB hc
     exact ⟨1 / ((k : ℝ) + 1), by positivity, hk⟩
-  · have hne_top_c : Hᶜ ≠ ⊤ := fun h => hne_bot (by rw [← compl_compl H, h, compl_top])
-    have hne_bot_c : Hᶜ ≠ ⊥ := fun h => hne_top (by rw [← compl_compl H, h, compl_bot])
-    obtain ⟨k, hk⟩ := h2 m Hᶜ hm3 hne_top_c hne_bot_c hconn_c
-    exact ⟨1 / ((k : ℝ) + 1), by positivity, isErdosHajnalLowerBound_compl hk⟩
+  · have hT' : Hᶜ ≠ ⊤ := by
+      intro e
+      apply hB
+      rw [← compl_compl H, e, compl_top]
+    have hB' : Hᶜ ≠ ⊥ := by
+      intro e
+      apply hT
+      rw [← compl_compl H, e, compl_bot]
+    obtain ⟨k, hk⟩ := h m Hᶜ hm hT' hB' hc
+    exact ⟨1 / ((k : ℝ) + 1), by positivity, dual H _ hk⟩

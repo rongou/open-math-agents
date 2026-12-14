@@ -50,85 +50,20 @@ lemma isConnected_iInter_of_antitone {X : Type*} [MetricSpace X]
     {E : ℕ → Set X} (hanti : Antitone E)
     (hcomp : ∀ n, IsCompact (E n)) (hconn : ∀ n, IsConnected (E n)) :
     IsConnected (⋂ n, E n) := by
-  have hne : (⋂ n, E n).Nonempty :=
-    IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed E
+  have hK : IsCompact (⋂ n, E n) :=
+    (hcomp 0).of_isClosed_subset (isClosed_iInter fun k => (hcomp k).isClosed) (iInter_subset E 0)
+  refine ⟨IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed E
       (fun n => hanti (Nat.le_succ n)) (fun n => (hconn n).nonempty) (hcomp 0)
-      (fun n => (hcomp n).isClosed)
-  refine ⟨hne, ?_⟩
-  intro U V hU hV hsub hneU hneV
-  by_contra hdisj
-  rw [Set.not_nonempty_iff_eq_empty] at hdisj
-  have hKcomp : IsCompact (⋂ k, E k) :=
-    (hcomp 0).of_isClosed_subset (isClosed_iInter (fun k => (hcomp k).isClosed)) (iInter_subset E 0)
-  set K1 : Set X := (⋂ k, E k) \ V
-  set K2 : Set X := (⋂ k, E k) \ U
-  have hK1_cl : IsClosed K1 := hKcomp.isClosed.sdiff hV
-  have hK2_cl : IsClosed K2 := hKcomp.isClosed.sdiff hU
-  have hK1_ne : K1.Nonempty := by
-    obtain ⟨x, hxK, hxU⟩ := hneU
-    refine ⟨x, hxK, fun hv => ?_⟩
-    have : x ∈ (⋂ k, E k) ∩ (U ∩ V) := ⟨hxK, hxU, hv⟩
-    rw [hdisj] at this
-    exact this
-  have hK2_ne : K2.Nonempty := by
-    obtain ⟨x, hxK, hxV⟩ := hneV
-    refine ⟨x, hxK, fun hu => ?_⟩
-    have : x ∈ (⋂ k, E k) ∩ (U ∩ V) := ⟨hxK, hu, hxV⟩
-    rw [hdisj] at this
-    exact this
-  have hK12_disj : Disjoint K1 K2 := by
-    rw [Set.disjoint_left]
-    intro x hx1 hx2
-    rcases hsub hx1.1 with hxU | hxV
-    · exact hx2.2 hxU
-    · exact hx1.2 hxV
-  set U' : Set X := {x | Metric.infDist x K1 < Metric.infDist x K2}
-  set V' : Set X := {x | Metric.infDist x K2 < Metric.infDist x K1}
-  have hU'o : IsOpen U' := isOpen_lt (Metric.continuous_infDist_pt K1) (Metric.continuous_infDist_pt K2)
-  have hV'o : IsOpen V' := isOpen_lt (Metric.continuous_infDist_pt K2) (Metric.continuous_infDist_pt K1)
-  have hK1U' : K1 ⊆ U' := by
-    intro x hx1
-    change Metric.infDist x K1 < Metric.infDist x K2
-    rw [Metric.infDist_zero_of_mem hx1]
-    exact (hK2_cl.notMem_iff_infDist_pos hK2_ne).mp (hK12_disj.notMem_of_mem_left hx1)
-  have hK2V' : K2 ⊆ V' := by
-    intro x hx2
-    change Metric.infDist x K2 < Metric.infDist x K1
-    rw [Metric.infDist_zero_of_mem hx2]
-    exact (hK1_cl.notMem_iff_infDist_pos hK1_ne).mp (hK12_disj.notMem_of_mem_right hx2)
-  have hsub' : (⋂ k, E k) ⊆ U' ∪ V' := by
-    intro x hx
-    rcases hsub hx with hxU | hxV
-    · have hxnotV : x ∉ V := fun hv => by
-        have : x ∈ (⋂ k, E k) ∩ (U ∩ V) := ⟨hx, hxU, hv⟩
-        rw [hdisj] at this; exact this
-      exact Or.inl (hK1U' ⟨hx, hxnotV⟩)
-    · have hxnotU : x ∉ U := fun hu => by
-        have : x ∈ (⋂ k, E k) ∩ (U ∩ V) := ⟨hx, hu, hxV⟩
-        rw [hdisj] at this; exact this
-      exact Or.inr (hK2V' ⟨hx, hxnotU⟩)
-  have hex' : ∃ m, E m ⊆ U' ∪ V' := by
-    by_contra hall
-    push Not at hall
-    have hne_int := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
-      (fun m => E m \ (U' ∪ V'))
-      (fun m => sdiff_subset_sdiff_left (hanti (Nat.le_succ m)))
-      (fun m => Set.sdiff_nonempty.mpr (hall m))
-      ((hcomp 0).diff (hU'o.union hV'o))
-      (fun m => (hcomp m).isClosed.sdiff (hU'o.union hV'o))
-    obtain ⟨x, hx⟩ := hne_int
-    rw [mem_iInter] at hx
-    exact (hx 0).2 (hsub' (mem_iInter.mpr (fun m => (hx m).1)))
-  obtain ⟨m, hm⟩ := hex'
-  have hneU' : (E m ∩ U').Nonempty := by
-    obtain ⟨x, hx1⟩ := hK1_ne
-    exact ⟨x, iInter_subset E m hx1.1, hK1U' hx1⟩
-  have hneV' : (E m ∩ V').Nonempty := by
-    obtain ⟨x, hx2⟩ := hK2_ne
-    exact ⟨x, iInter_subset E m hx2.1, hK2V' hx2⟩
-  obtain ⟨w, _, hwU', hwV'⟩ := (hconn m).isPreconnected U' V' hU'o hV'o hm hneU' hneV'
-  exact lt_asymm (show Metric.infDist w K1 < Metric.infDist w K2 from hwU')
-    (show Metric.infDist w K2 < Metric.infDist w K1 from hwV')
+      (fun n => (hcomp n).isClosed),
+    isPreconnected_closed_iff.2 fun a b ha hb hab ⟨x, hx⟩ ⟨y, hy⟩ => ?_⟩
+  by_contra h
+  obtain ⟨U, V, hU, hV, haU, hbV, hUV⟩ := SeparatedNhds.of_isCompact_isCompact (hK.inter_right ha)
+    (hK.inter_right hb) (Set.disjoint_left.2 fun z h1 h2 => h ⟨z, h1.1, h1.2, h2.2⟩)
+  obtain ⟨m, hm⟩ := exists_subset_nhds_of_isCompact hanti.directed_ge hcomp fun z hz =>
+    (hU.union hV).mem_nhds ((hab hz).imp (fun h => haU ⟨hz, h⟩) fun h => hbV ⟨hz, h⟩)
+  obtain ⟨w, -, hwU, hwV⟩ := (hconn m).isPreconnected U V hU hV hm
+    ⟨x, mem_iInter.1 hx.1 m, haU hx⟩ ⟨y, mem_iInter.1 hy.1 m, hbV hy⟩
+  exact Set.disjoint_left.1 hUV hwU hwV
 
 /-! ### Part 2A: Periodic Triangle Wave -/
 
@@ -509,6 +444,8 @@ noncomputable def s (n : ℕ) : ℂ ≃ₜ ℂ where
   continuous_toFun := shear_continuous n
   continuous_invFun := shearInv_continuous n
 
+lemma s_apply (n : ℕ) (z : ℂ) : s n z = shearFun n z := rfl
+
 lemma s_zero (n : ℕ) : s n 0 = 0 := by
   change shearFun n 0 = 0
   unfold shearFun
@@ -790,118 +727,30 @@ lemma four_star_subset {n : ℕ} {i j p₀ q₀ p q : ℤ}
     (hmeet : (D (n + 1) p₀ q₀ ∩ D n i j).Nonempty)
     (hp : |p - p₀| ≤ 3) (hq : |q - q₀| ≤ 3) :
     D (n + 1) p q ⊆ star n i j := by
-  -- Pull back by G (n + 1)! Since D (n + 1) a b = G (n + 1) '' (s (n + 1) '' R (n + 1) a b),
-  -- we show s (n + 1) '' R (n + 1) p q ⊆ block3 n i j!
-  rintro w ⟨z, hz, rfl⟩
-  rw [G_succ_apply]
+  rintro _ ⟨z, ⟨hz1, hz2, hz3, hz4⟩, rfl⟩
   refine ⟨s (n + 1) z, ?_, rfl⟩
-  obtain ⟨w₀, ⟨z₀, hz₀, hw₀1⟩, ⟨u₀, hu₀, hw₀2⟩⟩ := hmeet
-  rw [G_succ_apply] at hw₀1
-  have hsu : s (n + 1) z₀ = u₀ := (G (n + 1)).injective (hw₀1.trans hw₀2.symm)
+  obtain ⟨_, ⟨z₀, ⟨h01, h02, h03, h04⟩, h₀⟩, ⟨u₀, ⟨hu1, hu2, hu3, hu4⟩, h₁⟩⟩ := hmeet
+  rw [G_succ_apply] at h₀
+  obtain rfl : s (n + 1) z₀ = u₀ := (G (n + 1)).injective (h₀.trans h₁.symm)
   rw [abs_le] at hp hq
-  have hαn := α_pos n
-  have hβn := β_pos n
-  have hα1 := α_succ_le n
-  have hβ1 := β_eq (n + 1)
-  have hγ1 := γ_succ n
-  have hβn_eq := β_eq n
-  have hbound1 : γ (n + 1) + 4 * β (n + 1) < α n := by linarith
-  have hbound2 : 4 * α (n + 1) < β n := by linarith
-  rcases Nat.even_or_odd n with hev | hodd
-  · have hodd1 : ¬ Even (n + 1) := by
-      intro h; exact (Nat.not_even_iff_odd.mpr (Even.add_one hev)) h
-    have hwx_n : wx n = α n := by unfold wx; rw [if_pos hev]
-    have hwy_n : wy n = β n := by unfold wy; rw [if_pos hev]
-    have hwx_1 : wx (n + 1) = β (n + 1) := by unfold wx; rw [if_neg hodd1]
-    have hwy_1 : wy (n + 1) = α (n + 1) := by unfold wy; rw [if_neg hodd1]
-    have hs_z : s (n + 1) z = ⟨z.re + φ (n + 1) z.im, z.im⟩ := by
-      change shearFun (n + 1) z = _; unfold shearFun; rw [if_neg hodd1]
-    have hs_z₀ : s (n + 1) z₀ = ⟨z₀.re + φ (n + 1) z₀.im, z₀.im⟩ := by
-      change shearFun (n + 1) z₀ = _; unfold shearFun; rw [if_neg hodd1]
-    have hu₀_re : u₀.re = z₀.re + φ (n + 1) z₀.im := by rw [← hsu, hs_z₀]
-    have hu₀_im : u₀.im = z₀.im := by rw [← hsu, hs_z₀]
-    have hφz0 := φ_nonneg (n + 1) z.im
-    have hφz1 := φ_le_γ (n + 1) z.im
-    have hφ00 := φ_nonneg (n + 1) z₀.im
-    have hφ01 := φ_le_γ (n + 1) z₀.im
-    rcases hz with ⟨hz1, hz2, hz3, hz4⟩
-    rcases hz₀ with ⟨hz01, hz02, hz03, hz04⟩
-    rcases hu₀ with ⟨hu1, hu2, hu3, hu4⟩
-    rw [hwx_1] at hz1 hz2 hz01 hz02
-    rw [hwy_1] at hz3 hz4 hz03 hz04
-    rw [hwx_n] at hu1 hu2
-    rw [hwy_n] at hu3 hu4
-    have hp_lo : ((p₀ : ℝ) - 3) ≤ (p : ℝ) := by exact_mod_cast (by omega : p₀ - 3 ≤ p)
-    have hp_hi : (p : ℝ) ≤ (p₀ : ℝ) + 3 := by exact_mod_cast (by omega : p ≤ p₀ + 3)
-    have hq_lo : ((q₀ : ℝ) - 3) ≤ (q : ℝ) := by exact_mod_cast (by omega : q₀ - 3 ≤ q)
-    have hq_hi : (q : ℝ) ≤ (q₀ : ℝ) + 3 := by exact_mod_cast (by omega : q ≤ q₀ + 3)
-    have hβ1pos := β_pos (n + 1)
-    have hα1pos := α_pos (n + 1)
-    have hpm1 : ((p₀ : ℝ) - 3) * β (n + 1) ≤ (p : ℝ) * β (n + 1) := by gcongr
-    have hpp1 : ((p + 1 : ℤ) : ℝ) * β (n + 1) ≤ ((p₀ : ℝ) + 4) * β (n + 1) := by
-      have : ((p + 1 : ℤ) : ℝ) ≤ (p₀ : ℝ) + 4 := by push_cast; linarith
-      exact mul_le_mul_of_nonneg_right this (le_of_lt hβ1pos)
-    have hqm1 : ((q₀ : ℝ) - 3) * α (n + 1) ≤ (q : ℝ) * α (n + 1) := by gcongr
-    have hqp1 : ((q + 1 : ℤ) : ℝ) * α (n + 1) ≤ ((q₀ : ℝ) + 4) * α (n + 1) := by
-      have : ((q + 1 : ℤ) : ℝ) ≤ (q₀ : ℝ) + 4 := by push_cast; linarith
-      exact mul_le_mul_of_nonneg_right this (le_of_lt hα1pos)
-    have heq_p0 : ((p₀ + 1 : ℤ) : ℝ) * β (n + 1) = (p₀ : ℝ) * β (n + 1) + β (n + 1) := by push_cast; ring
-    have heq_q0 : ((q₀ + 1 : ℤ) : ℝ) * α (n + 1) = (q₀ : ℝ) * α (n + 1) + α (n + 1) := by push_cast; ring
-    have heq_i1 : ((i + 1 : ℤ) : ℝ) * α n = (i : ℝ) * α n + α n := by push_cast; ring
-    have heq_im : ((i - 1 : ℤ) : ℝ) * α n = (i : ℝ) * α n - α n := by push_cast; ring
-    have heq_i2 : ((i + 2 : ℤ) : ℝ) * α n = (i : ℝ) * α n + 2 * α n := by push_cast; ring
-    have heq_j1 : ((j + 1 : ℤ) : ℝ) * β n = (j : ℝ) * β n + β n := by push_cast; ring
-    have heq_jm : ((j - 1 : ℤ) : ℝ) * β n = (j : ℝ) * β n - β n := by push_cast; ring
-    have heq_j2 : ((j + 2 : ℤ) : ℝ) * β n = (j : ℝ) * β n + 2 * β n := by push_cast; ring
-    unfold block3; simp only [Set.mem_ofPred_eq]; rw [hwx_n, hwy_n, hs_z]
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [] <;> linarith
-  · have hev1 : Even (n + 1) := Odd.add_one hodd
-    have hnot_ev : ¬ Even n := Nat.not_even_iff_odd.mpr hodd
-    have hwx_n : wx n = β n := by unfold wx; rw [if_neg hnot_ev]
-    have hwy_n : wy n = α n := by unfold wy; rw [if_neg hnot_ev]
-    have hwx_1 : wx (n + 1) = α (n + 1) := by unfold wx; rw [if_pos hev1]
-    have hwy_1 : wy (n + 1) = β (n + 1) := by unfold wy; rw [if_pos hev1]
-    have hs_z : s (n + 1) z = ⟨z.re, z.im + φ (n + 1) z.re⟩ := by
-      change shearFun (n + 1) z = _; unfold shearFun; rw [if_pos hev1]
-    have hs_z₀ : s (n + 1) z₀ = ⟨z₀.re, z₀.im + φ (n + 1) z₀.re⟩ := by
-      change shearFun (n + 1) z₀ = _; unfold shearFun; rw [if_pos hev1]
-    have hu₀_re : u₀.re = z₀.re := by rw [← hsu, hs_z₀]
-    have hu₀_im : u₀.im = z₀.im + φ (n + 1) z₀.re := by rw [← hsu, hs_z₀]
-    have hφz0 := φ_nonneg (n + 1) z.re
-    have hφz1 := φ_le_γ (n + 1) z.re
-    have hφ00 := φ_nonneg (n + 1) z₀.re
-    have hφ01 := φ_le_γ (n + 1) z₀.re
-    rcases hz with ⟨hz1, hz2, hz3, hz4⟩
-    rcases hz₀ with ⟨hz01, hz02, hz03, hz04⟩
-    rcases hu₀ with ⟨hu1, hu2, hu3, hu4⟩
-    rw [hwx_1] at hz1 hz2 hz01 hz02
-    rw [hwy_1] at hz3 hz4 hz03 hz04
-    rw [hwx_n] at hu1 hu2
-    rw [hwy_n] at hu3 hu4
-    have hp_lo : ((p₀ : ℝ) - 3) ≤ (p : ℝ) := by exact_mod_cast (by omega : p₀ - 3 ≤ p)
-    have hp_hi : (p : ℝ) ≤ (p₀ : ℝ) + 3 := by exact_mod_cast (by omega : p ≤ p₀ + 3)
-    have hq_lo : ((q₀ : ℝ) - 3) ≤ (q : ℝ) := by exact_mod_cast (by omega : q₀ - 3 ≤ q)
-    have hq_hi : (q : ℝ) ≤ (q₀ : ℝ) + 3 := by exact_mod_cast (by omega : q ≤ q₀ + 3)
-    have hβ1pos := β_pos (n + 1)
-    have hα1pos := α_pos (n + 1)
-    have hpm1 : ((p₀ : ℝ) - 3) * α (n + 1) ≤ (p : ℝ) * α (n + 1) := by gcongr
-    have hpp1 : ((p + 1 : ℤ) : ℝ) * α (n + 1) ≤ ((p₀ : ℝ) + 4) * α (n + 1) := by
-      have : ((p + 1 : ℤ) : ℝ) ≤ (p₀ : ℝ) + 4 := by push_cast; linarith
-      exact mul_le_mul_of_nonneg_right this (le_of_lt hα1pos)
-    have hqm1 : ((q₀ : ℝ) - 3) * β (n + 1) ≤ (q : ℝ) * β (n + 1) := by gcongr
-    have hqp1 : ((q + 1 : ℤ) : ℝ) * β (n + 1) ≤ ((q₀ : ℝ) + 4) * β (n + 1) := by
-      have : ((q + 1 : ℤ) : ℝ) ≤ (q₀ : ℝ) + 4 := by push_cast; linarith
-      exact mul_le_mul_of_nonneg_right this (le_of_lt hβ1pos)
-    have heq_p0 : ((p₀ + 1 : ℤ) : ℝ) * α (n + 1) = (p₀ : ℝ) * α (n + 1) + α (n + 1) := by push_cast; ring
-    have heq_q0 : ((q₀ + 1 : ℤ) : ℝ) * β (n + 1) = (q₀ : ℝ) * β (n + 1) + β (n + 1) := by push_cast; ring
-    have heq_i1 : ((i + 1 : ℤ) : ℝ) * β n = (i : ℝ) * β n + β n := by push_cast; ring
-    have heq_im : ((i - 1 : ℤ) : ℝ) * β n = (i : ℝ) * β n - β n := by push_cast; ring
-    have heq_i2 : ((i + 2 : ℤ) : ℝ) * β n = (i : ℝ) * β n + 2 * β n := by push_cast; ring
-    have heq_j1 : ((j + 1 : ℤ) : ℝ) * α n = (j : ℝ) * α n + α n := by push_cast; ring
-    have heq_jm : ((j - 1 : ℤ) : ℝ) * α n = (j : ℝ) * α n - α n := by push_cast; ring
-    have heq_j2 : ((j + 2 : ℤ) : ℝ) * α n = (j : ℝ) * α n + 2 * α n := by push_cast; ring
-    unfold block3; simp only [Set.mem_ofPred_eq]; rw [hwx_n, hwy_n, hs_z]
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [] <;> linarith
+  have := mul_le_mul_of_nonneg_right (Int.cast_le.2 (by omega : p₀ - 3 ≤ p) : ((p₀ - 3 : ℤ) : ℝ) ≤ p)
+    (wx_pos (n + 1)).le
+  have := mul_le_mul_of_nonneg_right (Int.cast_le.2 (by omega : p + 1 ≤ p₀ + 4) :
+    ((p + 1 : ℤ) : ℝ) ≤ ((p₀ + 4 : ℤ) : ℝ)) (wx_pos (n + 1)).le
+  have := mul_le_mul_of_nonneg_right (Int.cast_le.2 (by omega : q₀ - 3 ≤ q) : ((q₀ - 3 : ℤ) : ℝ) ≤ q)
+    (wy_pos (n + 1)).le
+  have := mul_le_mul_of_nonneg_right (Int.cast_le.2 (by omega : q + 1 ≤ q₀ + 4) :
+    ((q + 1 : ℤ) : ℝ) ≤ ((q₀ + 4 : ℤ) : ℝ)) (wy_pos (n + 1)).le
+  have := α_succ_le n; have := β_eq (n + 1); have := γ_succ n; have := β_eq n
+  have := α_pos (n + 1); have := α_pos n
+  have := φ_nonneg (n + 1) z.re; have := φ_le_γ (n + 1) z.re
+  have := φ_nonneg (n + 1) z.im; have := φ_le_γ (n + 1) z.im
+  have := φ_nonneg (n + 1) z₀.re; have := φ_le_γ (n + 1) z₀.re
+  have := φ_nonneg (n + 1) z₀.im; have := φ_le_γ (n + 1) z₀.im
+  by_cases h : Even n <;>
+    simp only [block3, Set.mem_ofPred_eq, s_apply, shearFun, wx, wy, Nat.even_add_one, h,
+      if_true, if_false, not_true, not_false_eq_true] at * <;> push_cast at * <;>
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
 
 -- Estimate 2: Adjacent cells in D_n are within lam / 2^(n+1)!
 lemma neighbor_approx {n : ℕ} {i j i' j' : ℤ} (hi : |i' - i| ≤ 1) (hj : |j' - j| ≤ 1)
@@ -958,298 +807,148 @@ lemma neighbor_approx {n : ℕ} {i j i' j' : ℤ} (hi : |i' - i| ≤ 1) (hj : |j
     _ < lam / (2 : ℝ) ^ (n + 1) := three_halves_mul_lt n
 
 -- Estimate 3: Predecessor approximation (split by parity for fast compilation)!
+lemma dist_le_of_re_im {z w : ℂ} {a b : ℝ} (h1 : |z.re - w.re| ≤ a) (h2 : |z.im - w.im| ≤ b) :
+    dist z w ≤ a + b := by
+  rw [dist_eq_norm]; exact (Complex.norm_le_abs_re_add_abs_im (z - w)).trans (add_le_add h1 h2)
+
 lemma predecessor_approx_even {n : ℕ} (hev : Even n) (p q : ℤ) :
     ∃ i j : ℤ, (D n i j ∩ D (n + 1) p q).Nonempty ∧
       ∀ x ∈ D n i j, ∃ y ∈ D (n + 1) p q, dist x y < lam / (2 : ℝ) ^ (n + 1) := by
   have hαn := α_pos n
-  have hβn := β_pos n
   have hα1 := α_pos (n + 1)
   have hβ1 := β_pos (n + 1)
   have hγ1 := γ_succ n
   have hβ_div := β_eq_four_mul_ν_mul_α n
-  have h4ν_pos : (0 : ℤ) < (4 * ν (n + 1) : ℕ) := by
-    have := ν_succ_ge_13 n; omega
-  have hodd1 : ¬ Even (n + 1) := fun h => (Nat.not_even_iff_odd.mpr (Even.add_one hev)) h
-  have hwx_n : wx n = α n := by unfold wx; rw [if_pos hev]
-  have hwy_n : wy n = β n := by unfold wy; rw [if_pos hev]
-  have hwx_1 : wx (n + 1) = β (n + 1) := by unfold wx; rw [if_neg hodd1]
-  have hwy_1 : wy (n + 1) = α (n + 1) := by unfold wy; rw [if_neg hodd1]
-  let M : ℤ := (4 * ν (n + 1) : ℕ)
-  let j : ℤ := q / M
-  have hj_lo : j * M ≤ q := Int.ediv_mul_le q (ne_of_gt h4ν_pos)
-  have hj_hi : q + 1 ≤ (j + 1) * M := by
-    have hrem : q % M < M := Int.emod_lt_of_pos q h4ν_pos
-    have hdiv : M * (q / M) + q % M = q := Int.mul_ediv_add_emod q M
-    have hmul : (j + 1) * M = M * (q / M) + M := by ring
-    linarith
-  have hband_lo : (j : ℝ) * β n ≤ (q : ℝ) * α (n + 1) := by
-    rw [hβ_div]
-    have h1 : (j : ℝ) * (M : ℝ) ≤ (q : ℝ) := by exact_mod_cast hj_lo
-    have hM : ((4 * ν (n + 1) : ℕ) : ℝ) = (M : ℝ) := rfl
-    rw [hM, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right h1 (le_of_lt hα1)
-  have hband_hi : ((q + 1 : ℤ) : ℝ) * α (n + 1) ≤ ((j + 1 : ℤ) : ℝ) * β n := by
-    rw [hβ_div]
-    have h1 : ((q + 1 : ℤ) : ℝ) ≤ ((j + 1 : ℤ) : ℝ) * (M : ℝ) := by exact_mod_cast hj_hi
-    have hM : ((4 * ν (n + 1) : ℕ) : ℝ) = (M : ℝ) := rfl
-    rw [hM, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right h1 (le_of_lt hα1)
-  let a : ℝ := (p : ℝ) * β (n + 1)
-  let k : ℤ := ⌈4 * a / α n⌉
-  have hk_lo : a ≤ (k : ℝ) * (α n / 4) := by
-    have h1 : 4 * a / α n ≤ (k : ℝ) := Int.le_ceil _
-    have h2 := (div_le_iff₀ hαn).mp h1
-    linarith
+  have hodd1 : ¬ Even (n + 1) := by simpa [Nat.even_add_one]
+  have hwx_n : wx n = α n := if_pos hev
+  have hwy_n : wy n = β n := if_pos hev
+  have hwx_1 : wx (n + 1) = β (n + 1) := if_neg hodd1
+  have hwy_1 : wy (n + 1) = α (n + 1) := if_neg hodd1
+  have hM : (0 : ℤ) < (4 * ν (n + 1) : ℕ) := by have := ν_succ_ge_13 n; omega
+  have hband_lo : ((q / (4 * ν (n + 1) : ℕ) : ℤ) : ℝ) * β n ≤ (q : ℝ) * α (n + 1) := by
+    rw [hβ_div, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast Int.ediv_mul_le q hM.ne') hα1.le
+  have hband_hi : ((q + 1 : ℤ) : ℝ) * α (n + 1) ≤ ((q / (4 * ν (n + 1) : ℕ) + 1 : ℤ) : ℝ) * β n := by
+    rw [hβ_div, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right
+      (by exact_mod_cast Int.add_one_le_iff.2 (Int.lt_ediv_add_one_mul_self q hM)) hα1.le
+  set a : ℝ := (p : ℝ) * β (n + 1) with ha
+  set k : ℤ := ⌈4 * a / α n⌉
+  have h4 : 4 * a / α n * α n = 4 * a := div_mul_cancel₀ _ hαn.ne'
+  have hk_lo : a ≤ (k : ℝ) * (α n / 4) := by nlinarith [Int.le_ceil (4 * a / α n)]
   have hk_hi : ((k + 1 : ℤ) : ℝ) * (α n / 4) ≤ ((p + 1 : ℤ) : ℝ) * β (n + 1) + γ (n + 1) := by
-    have h1 : (k : ℝ) < 4 * a / α n + 1 := Int.ceil_lt_add_one _
-    have h2 : (k : ℝ) * α n < (4 * a / α n + 1) * α n := mul_lt_mul_of_pos_right h1 hαn
-    rw [add_mul, div_mul_cancel₀ _ (ne_of_gt hαn), one_mul] at h2
-    have hp1 : ((p + 1 : ℤ) : ℝ) * β (n + 1) = a + β (n + 1) := by
-      simp only [a]; push_cast; ring
-    have hk1 : ((k + 1 : ℤ) : ℝ) * (α n / 4) = (k : ℝ) * (α n / 4) + α n / 4 := by
-      push_cast; ring
-    rw [hp1, hk1]
-    linarith
-  let i : ℤ := k / 4
-  have hi_lo : (i : ℝ) * α n ≤ (k : ℝ) * (α n / 4) := by
-    have h1 : (4 * i : ℤ) ≤ k := by omega
-    have h2 : (4 : ℝ) * (i : ℝ) ≤ (k : ℝ) := by exact_mod_cast h1
-    have h3 := mul_le_mul_of_nonneg_right h2 (by linarith : (0 : ℝ) ≤ α n / 4)
-    linarith
-  have hi_hi : ((k + 1 : ℤ) : ℝ) * (α n / 4) ≤ ((i + 1 : ℤ) : ℝ) * α n := by
-    have h1 : k + 1 ≤ 4 * (i + 1) := by omega
-    have h2 : ((k + 1 : ℤ) : ℝ) ≤ 4 * ((i + 1 : ℤ) : ℝ) := by exact_mod_cast h1
-    have h3 := mul_le_mul_of_nonneg_right h2 (by linarith : (0 : ℝ) ≤ α n / 4)
-    linarith
+    push_cast; nlinarith [Int.ceil_lt_add_one (4 * a / α n)]
+  have h1 : (4 * (k / 4 : ℤ) : ℝ) ≤ k := by exact_mod_cast (by omega : 4 * (k / 4) ≤ k)
+  have h2 : (k + 1 : ℝ) ≤ 4 * ((k / 4 : ℤ) + 1 : ℝ) := by
+    exact_mod_cast (by omega : k + 1 ≤ 4 * (k / 4 + 1))
+  have hi_lo : ((k / 4 : ℤ) : ℝ) * α n ≤ (k : ℝ) * (α n / 4) := by nlinarith
+  have hi_hi : ((k + 1 : ℤ) : ℝ) * (α n / 4) ≤ ((k / 4 + 1 : ℤ) : ℝ) * α n := by push_cast; nlinarith
   have hproj : ∀ u : ℝ, a ≤ u → u ≤ ((p + 1 : ℤ) : ℝ) * β (n + 1) + γ (n + 1) →
       ∃ z' ∈ R (n + 1) p q, (s (n + 1) z').re = u := by
     intro u hu1 hu2
-    have hs_eq : ∀ w : ℂ, (s (n + 1) w).re = w.re + φ (n + 1) w.im := fun w => by
-      change (shearFun (n + 1) w).re = _; unfold shearFun; rw [if_neg hodd1]
-    have hq_lo_eq : ((4 * q : ℤ) : ℝ) * (α (n + 1) / 4) = (q : ℝ) * α (n + 1) := by
-      push_cast; ring
-    have hq_hi_le : (((4 * q + 1 : ℤ) : ℝ) * (α (n + 1) / 4)) ≤ ((q + 1 : ℤ) : ℝ) * α (n + 1) := by
-      push_cast; linarith
-    have hp1_eq : ((p + 1 : ℤ) : ℝ) * β (n + 1) = a + β (n + 1) := by
-      simp only [a]; push_cast; ring
-    by_cases hc : u ≤ a + γ (n + 1)
-    · obtain ⟨y, ⟨hy1, hy2⟩, hφy⟩ :=
-        φ_surj_quarter (n + 1) (4 * q) (v := u - a) (by linarith) (by linarith)
-      refine ⟨⟨a, y⟩, ?_, ?_⟩
-      · unfold R; simp only [Set.mem_ofPred_eq]; rw [hwx_1, hwy_1]
-        exact ⟨le_refl _, by rw [hp1_eq]; linarith, by linarith, by linarith⟩
-      · rw [hs_eq]; simp only []; linarith
-    · push Not at hc
-      obtain ⟨y, ⟨hy1, hy2⟩, hφy⟩ :=
-        φ_surj_quarter (n + 1) (4 * q) (v := γ (n + 1)) (le_of_lt (γ_pos _)) (le_refl _)
-      refine ⟨⟨u - γ (n + 1), y⟩, ?_, ?_⟩
-      · unfold R; simp only [Set.mem_ofPred_eq]; rw [hwx_1, hwy_1]
-        exact ⟨by linarith, by linarith, by linarith, by linarith⟩
-      · rw [hs_eq]; simp only []; linarith
-  refine ⟨i, j, ?_, ?_⟩
-  · have hkl : (k : ℝ) * (α n / 4) ≤ ((k + 1 : ℤ) : ℝ) * (α n / 4) := by
-      push_cast; linarith
-    obtain ⟨z', hz', hre⟩ := hproj ((k : ℝ) * (α n / 4)) hk_lo (le_trans hkl hk_hi)
-    refine ⟨G (n + 2) z', ?_, ⟨z', hz', rfl⟩⟩
-    rw [G_succ_apply]
-    refine ⟨s (n + 1) z', ?_, rfl⟩
-    have him : (s (n + 1) z').im = z'.im := by
-      change (shearFun (n + 1) z').im = _; unfold shearFun; rw [if_neg hodd1]
-    unfold R; simp only [Set.mem_ofPred_eq]; rw [hwx_n, hwy_n, hre, him]
-    rcases hz' with ⟨_, _, hz3, hz4⟩
-    rw [hwy_1] at hz3 hz4
-    exact ⟨hi_lo, le_trans hkl hi_hi, le_trans hband_lo hz3, le_trans hz4 hband_hi⟩
-  · rintro _ ⟨z, hz, rfl⟩
+    push_cast at hu2
+    obtain ⟨y, ⟨hy1, hy2⟩, hφy⟩ := φ_surj_quarter (n + 1) (4 * q) (v := min (u - a) (γ (n + 1)))
+      (le_min (by linarith) (γ_pos _).le) (min_le_right _ _)
+    have := le_min (by linarith : u - ((p : ℝ) + 1) * β (n + 1) ≤ u - a)
+      (by linarith : u - ((p : ℝ) + 1) * β (n + 1) ≤ γ (n + 1))
+    have := min_le_left (u - a) (γ (n + 1))
+    refine ⟨⟨u - min (u - a) (γ (n + 1)), y⟩, ?_, ?_⟩
+    · simp only [R, mem_ofPred_eq, hwx_1, hwy_1]
+      push_cast at *
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
+    · simp [s_apply, shearFun, hodd1, hφy]
+  refine ⟨k / 4, q / (4 * ν (n + 1) : ℕ), ?_, ?_⟩
+  · obtain ⟨z', hz', hre⟩ := hproj (k * (α n / 4)) hk_lo (by push_cast at hk_hi ⊢; linarith)
+    refine ⟨G (n + 2) z', ⟨s (n + 1) z', ?_, rfl⟩, z', hz', rfl⟩
+    rcases hz' with ⟨-, -, h5, h6⟩
+    simp only [R, mem_ofPred_eq, hre, hwx_n, hwy_n, hwy_1] at *
+    simp only [s_apply, shearFun, hodd1, if_false]
+    push_cast at *
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
+  · rintro _ ⟨z, ⟨hz1, hz2, hz3, hz4⟩, rfl⟩
     obtain ⟨x', ⟨hx'1, hx'2⟩, hφx'⟩ :=
       φ_surj_quarter n k (v := φ n z.re) (φ_nonneg n z.re) (φ_le_γ n z.re)
-    obtain ⟨z', hz', hre'⟩ := hproj x' (le_trans hk_lo hx'1) (le_trans hx'2 hk_hi)
+    obtain ⟨z', hz', hre'⟩ := hproj x' (hk_lo.trans hx'1) (hx'2.trans hk_hi)
     refine ⟨G (n + 2) z', ⟨z', hz', rfl⟩, ?_⟩
+    obtain ⟨-, -, h5, h6⟩ := hz'
     rw [G_succ_apply, G_succ_apply, G_succ_apply]
-    set u := s (n + 1) z'
-    have hu_im : u.im = z'.im := by
-      change (shearFun (n + 1) z').im = _; unfold shearFun; rw [if_neg hodd1]
-    have hsu : s n u = ⟨u.re, u.im + φ n u.re⟩ := by
-      change shearFun n u = _; unfold shearFun; rw [if_pos hev]
-    have hsz : s n z = ⟨z.re, z.im + φ n z.re⟩ := by
-      change shearFun n z = _; unfold shearFun; rw [if_pos hev]
-    rcases hz with ⟨hz1, hz2, hz3, hz4⟩
-    rw [hwx_n] at hz1 hz2
-    rw [hwy_n] at hz3 hz4
-    rcases hz' with ⟨_, _, hz'3, hz'4⟩
-    rw [hwy_1] at hz'3 hz'4
-    have hdist_s : dist (s n z) (s n u) ≤ α n + β n := by
-      rw [dist_eq_norm, hsz, hsu, hre', hφx']
-      have hdiff : (⟨z.re, z.im + φ n z.re⟩ : ℂ) - ⟨x', u.im + φ n z.re⟩
-          = ((z.re - x' : ℝ) : ℂ) + ((z.im - u.im : ℝ) : ℂ) * Complex.I := by
-        apply Complex.ext <;> simp
-      rw [hdiff]
-      have h1 : ‖((z.re - x' : ℝ) : ℂ) + ((z.im - u.im : ℝ) : ℂ) * Complex.I‖
-          ≤ |z.re - x'| + |z.im - u.im| := by
-        calc _ ≤ ‖((z.re - x' : ℝ) : ℂ)‖ + ‖((z.im - u.im : ℝ) : ℂ) * Complex.I‖ := norm_add_le _ _
-          _ = |z.re - x'| + |z.im - u.im| := by
-              rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Complex.norm_real,
-                Real.norm_eq_abs, Real.norm_eq_abs]
-      have hx'lo : (i : ℝ) * α n ≤ x' := le_trans hi_lo hx'1
-      have hx'hi : x' ≤ ((i + 1 : ℤ) : ℝ) * α n := le_trans hx'2 hi_hi
-      have huim_lo : (j : ℝ) * β n ≤ u.im := by rw [hu_im]; exact le_trans hband_lo hz'3
-      have huim_hi : u.im ≤ ((j + 1 : ℤ) : ℝ) * β n := by rw [hu_im]; exact le_trans hz'4 hband_hi
-      have hi1_eq : ((i + 1 : ℤ) : ℝ) * α n = (i : ℝ) * α n + α n := by push_cast; ring
-      have hj1_eq : ((j + 1 : ℤ) : ℝ) * β n = (j : ℝ) * β n + β n := by push_cast; ring
-      have hdx : |z.re - x'| ≤ α n := abs_le.mpr ⟨by linarith, by linarith⟩
-      have hdy : |z.im - u.im| ≤ β n := abs_le.mpr ⟨by linarith, by linarith⟩
-      linarith
-    calc dist (G n (s n z)) (G n (s n u))
-        ≤ μ n * dist (s n z) (s n u) := G_lipschitz n _ _
-      _ ≤ μ n * (α n + β n) := by gcongr; exact le_of_lt (μ_pos n)
-      _ = (3 / 2 : ℝ) * μ n * α n := by rw [β_eq]; ring
-      _ < lam / (2 : ℝ) ^ (n + 1) := three_halves_mul_lt n
+    simp only [s_apply, shearFun, hodd1, if_false] at hre'
+    have hd : dist (s n z) (s n (s (n + 1) z')) ≤ α n + β n := by
+      simp only [s_apply, shearFun, hodd1, hev, if_false, if_true, hre', hφx']
+      simp only [hwx_n, hwy_n, hwy_1] at *
+      push_cast at *
+      apply dist_le_of_re_im <;> rw [abs_le] <;> constructor <;> dsimp only <;> linarith
+    nlinarith [G_lipschitz n (s n z) (s n (s (n + 1) z')), μ_pos n, three_halves_mul_lt n, β_eq n]
 
 lemma predecessor_approx_odd {n : ℕ} (hodd : Odd n) (p q : ℤ) :
     ∃ i j : ℤ, (D n i j ∩ D (n + 1) p q).Nonempty ∧
       ∀ x ∈ D n i j, ∃ y ∈ D (n + 1) p q, dist x y < lam / (2 : ℝ) ^ (n + 1) := by
   have hαn := α_pos n
-  have hβn := β_pos n
   have hα1 := α_pos (n + 1)
   have hβ1 := β_pos (n + 1)
   have hγ1 := γ_succ n
   have hβ_div := β_eq_four_mul_ν_mul_α n
-  have h4ν_pos : (0 : ℤ) < (4 * ν (n + 1) : ℕ) := by
-    have := ν_succ_ge_13 n; omega
-  have hev1 : Even (n + 1) := Odd.add_one hodd
-  have hnot_ev : ¬ Even n := Nat.not_even_iff_odd.mpr hodd
-  have hwx_n : wx n = β n := by unfold wx; rw [if_neg hnot_ev]
-  have hwy_n : wy n = α n := by unfold wy; rw [if_neg hnot_ev]
-  have hwx_1 : wx (n + 1) = α (n + 1) := by unfold wx; rw [if_pos hev1]
-  have hwy_1 : wy (n + 1) = β (n + 1) := by unfold wy; rw [if_pos hev1]
-  let M : ℤ := (4 * ν (n + 1) : ℕ)
-  let i : ℤ := p / M
-  have hi_lo_M : i * M ≤ p := Int.ediv_mul_le p (ne_of_gt h4ν_pos)
-  have hi_hi_M : p + 1 ≤ (i + 1) * M := by
-    have hrem : p % M < M := Int.emod_lt_of_pos p h4ν_pos
-    have hdiv : M * (p / M) + p % M = p := Int.mul_ediv_add_emod p M
-    have hmul : (i + 1) * M = M * (p / M) + M := by ring
-    linarith
-  have hband_lo : (i : ℝ) * β n ≤ (p : ℝ) * α (n + 1) := by
-    rw [hβ_div]
-    have h1 : (i : ℝ) * (M : ℝ) ≤ (p : ℝ) := by exact_mod_cast hi_lo_M
-    have hM : ((4 * ν (n + 1) : ℕ) : ℝ) = (M : ℝ) := rfl
-    rw [hM, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right h1 (le_of_lt hα1)
-  have hband_hi : ((p + 1 : ℤ) : ℝ) * α (n + 1) ≤ ((i + 1 : ℤ) : ℝ) * β n := by
-    rw [hβ_div]
-    have h1 : ((p + 1 : ℤ) : ℝ) ≤ ((i + 1 : ℤ) : ℝ) * (M : ℝ) := by exact_mod_cast hi_hi_M
-    have hM : ((4 * ν (n + 1) : ℕ) : ℝ) = (M : ℝ) := rfl
-    rw [hM, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right h1 (le_of_lt hα1)
-  let a : ℝ := (q : ℝ) * β (n + 1)
-  let k : ℤ := ⌈4 * a / α n⌉
-  have hk_lo : a ≤ (k : ℝ) * (α n / 4) := by
-    have h1 : 4 * a / α n ≤ (k : ℝ) := Int.le_ceil _
-    have h2 := (div_le_iff₀ hαn).mp h1
-    linarith
+  have hev1 : Even (n + 1) := hodd.add_one
+  have hev : ¬ Even n := Nat.not_even_iff_odd.2 hodd
+  have hwx_n : wx n = β n := if_neg hev
+  have hwy_n : wy n = α n := if_neg hev
+  have hwx_1 : wx (n + 1) = α (n + 1) := if_pos hev1
+  have hwy_1 : wy (n + 1) = β (n + 1) := if_pos hev1
+  have hM : (0 : ℤ) < (4 * ν (n + 1) : ℕ) := by have := ν_succ_ge_13 n; omega
+  have hband_lo : ((p / (4 * ν (n + 1) : ℕ) : ℤ) : ℝ) * β n ≤ (p : ℝ) * α (n + 1) := by
+    rw [hβ_div, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast Int.ediv_mul_le p hM.ne') hα1.le
+  have hband_hi : ((p + 1 : ℤ) : ℝ) * α (n + 1) ≤ ((p / (4 * ν (n + 1) : ℕ) + 1 : ℤ) : ℝ) * β n := by
+    rw [hβ_div, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right
+      (by exact_mod_cast Int.add_one_le_iff.2 (Int.lt_ediv_add_one_mul_self p hM)) hα1.le
+  set a : ℝ := (q : ℝ) * β (n + 1) with ha
+  set k : ℤ := ⌈4 * a / α n⌉
+  have h4 : 4 * a / α n * α n = 4 * a := div_mul_cancel₀ _ hαn.ne'
+  have hk_lo : a ≤ (k : ℝ) * (α n / 4) := by nlinarith [Int.le_ceil (4 * a / α n)]
   have hk_hi : ((k + 1 : ℤ) : ℝ) * (α n / 4) ≤ ((q + 1 : ℤ) : ℝ) * β (n + 1) + γ (n + 1) := by
-    have h1 : (k : ℝ) < 4 * a / α n + 1 := Int.ceil_lt_add_one _
-    have h2 : (k : ℝ) * α n < (4 * a / α n + 1) * α n := mul_lt_mul_of_pos_right h1 hαn
-    rw [add_mul, div_mul_cancel₀ _ (ne_of_gt hαn), one_mul] at h2
-    have hq1 : ((q + 1 : ℤ) : ℝ) * β (n + 1) = a + β (n + 1) := by
-      simp only [a]; push_cast; ring
-    have hk1 : ((k + 1 : ℤ) : ℝ) * (α n / 4) = (k : ℝ) * (α n / 4) + α n / 4 := by
-      push_cast; ring
-    rw [hq1, hk1]
-    linarith
-  let j : ℤ := k / 4
-  have hj_lo : (j : ℝ) * α n ≤ (k : ℝ) * (α n / 4) := by
-    have h1 : (4 * j : ℤ) ≤ k := by omega
-    have h2 : (4 : ℝ) * (j : ℝ) ≤ (k : ℝ) := by exact_mod_cast h1
-    have h3 := mul_le_mul_of_nonneg_right h2 (by linarith : (0 : ℝ) ≤ α n / 4)
-    linarith
-  have hj_hi : ((k + 1 : ℤ) : ℝ) * (α n / 4) ≤ ((j + 1 : ℤ) : ℝ) * α n := by
-    have h1 : k + 1 ≤ 4 * (j + 1) := by omega
-    have h2 : ((k + 1 : ℤ) : ℝ) ≤ 4 * ((j + 1 : ℤ) : ℝ) := by exact_mod_cast h1
-    have h3 := mul_le_mul_of_nonneg_right h2 (by linarith : (0 : ℝ) ≤ α n / 4)
-    linarith
+    push_cast; nlinarith [Int.ceil_lt_add_one (4 * a / α n)]
+  have h1 : (4 * (k / 4 : ℤ) : ℝ) ≤ k := by exact_mod_cast (by omega : 4 * (k / 4) ≤ k)
+  have h2 : (k + 1 : ℝ) ≤ 4 * ((k / 4 : ℤ) + 1 : ℝ) := by
+    exact_mod_cast (by omega : k + 1 ≤ 4 * (k / 4 + 1))
+  have hi_lo : ((k / 4 : ℤ) : ℝ) * α n ≤ (k : ℝ) * (α n / 4) := by nlinarith
+  have hi_hi : ((k + 1 : ℤ) : ℝ) * (α n / 4) ≤ ((k / 4 + 1 : ℤ) : ℝ) * α n := by push_cast; nlinarith
   have hproj : ∀ u : ℝ, a ≤ u → u ≤ ((q + 1 : ℤ) : ℝ) * β (n + 1) + γ (n + 1) →
       ∃ z' ∈ R (n + 1) p q, (s (n + 1) z').im = u := by
     intro u hu1 hu2
-    have hs_eq : ∀ w : ℂ, (s (n + 1) w).im = w.im + φ (n + 1) w.re := fun w => by
-      change (shearFun (n + 1) w).im = _; unfold shearFun; rw [if_pos hev1]
-    have hp_lo_eq : ((4 * p : ℤ) : ℝ) * (α (n + 1) / 4) = (p : ℝ) * α (n + 1) := by
-      push_cast; ring
-    have hp_hi_le : (((4 * p + 1 : ℤ) : ℝ) * (α (n + 1) / 4)) ≤ ((p + 1 : ℤ) : ℝ) * α (n + 1) := by
-      push_cast; linarith
-    have hq1_eq : ((q + 1 : ℤ) : ℝ) * β (n + 1) = a + β (n + 1) := by
-      simp only [a]; push_cast; ring
-    by_cases hc : u ≤ a + γ (n + 1)
-    · obtain ⟨x, ⟨hx1, hx2⟩, hφx⟩ :=
-        φ_surj_quarter (n + 1) (4 * p) (v := u - a) (by linarith) (by linarith)
-      refine ⟨⟨x, a⟩, ?_, ?_⟩
-      · unfold R; simp only [Set.mem_ofPred_eq]; rw [hwx_1, hwy_1]
-        exact ⟨by linarith, by linarith, le_refl _, by rw [hq1_eq]; linarith⟩
-      · rw [hs_eq]; simp only []; linarith
-    · push Not at hc
-      obtain ⟨x, ⟨hx1, hx2⟩, hφx⟩ :=
-        φ_surj_quarter (n + 1) (4 * p) (v := γ (n + 1)) (le_of_lt (γ_pos _)) (le_refl _)
-      refine ⟨⟨x, u - γ (n + 1)⟩, ?_, ?_⟩
-      · unfold R; simp only [Set.mem_ofPred_eq]; rw [hwx_1, hwy_1]
-        exact ⟨by linarith, by linarith, by linarith, by linarith⟩
-      · rw [hs_eq]; simp only []; linarith
-  refine ⟨i, j, ?_, ?_⟩
-  · have hkl : (k : ℝ) * (α n / 4) ≤ ((k + 1 : ℤ) : ℝ) * (α n / 4) := by
-      push_cast; linarith
-    obtain ⟨z', hz', him⟩ := hproj ((k : ℝ) * (α n / 4)) hk_lo (le_trans hkl hk_hi)
-    refine ⟨G (n + 2) z', ?_, ⟨z', hz', rfl⟩⟩
-    rw [G_succ_apply]
-    refine ⟨s (n + 1) z', ?_, rfl⟩
-    have hre : (s (n + 1) z').re = z'.re := by
-      change (shearFun (n + 1) z').re = _; unfold shearFun; rw [if_pos hev1]
-    unfold R; simp only [Set.mem_ofPred_eq]; rw [hwx_n, hwy_n, hre, him]
-    rcases hz' with ⟨hz1, hz2, _, _⟩
-    rw [hwx_1] at hz1 hz2
-    exact ⟨le_trans hband_lo hz1, le_trans hz2 hband_hi, hj_lo, le_trans hkl hj_hi⟩
-  · rintro _ ⟨z, hz, rfl⟩
-    obtain ⟨y', ⟨hy'1, hy'2⟩, hφy'⟩ :=
+    push_cast at hu2
+    obtain ⟨y, ⟨hy1, hy2⟩, hφy⟩ := φ_surj_quarter (n + 1) (4 * p) (v := min (u - a) (γ (n + 1)))
+      (le_min (by linarith) (γ_pos _).le) (min_le_right _ _)
+    have := le_min (by linarith : u - ((q : ℝ) + 1) * β (n + 1) ≤ u - a)
+      (by linarith : u - ((q : ℝ) + 1) * β (n + 1) ≤ γ (n + 1))
+    have := min_le_left (u - a) (γ (n + 1))
+    refine ⟨⟨y, u - min (u - a) (γ (n + 1))⟩, ?_, ?_⟩
+    · simp only [R, mem_ofPred_eq, hwx_1, hwy_1]
+      push_cast at *
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
+    · simp [s_apply, shearFun, hev1, hφy]
+  refine ⟨p / (4 * ν (n + 1) : ℕ), k / 4, ?_, ?_⟩
+  · obtain ⟨z', hz', hre⟩ := hproj (k * (α n / 4)) hk_lo (by push_cast at hk_hi ⊢; linarith)
+    refine ⟨G (n + 2) z', ⟨s (n + 1) z', ?_, rfl⟩, z', hz', rfl⟩
+    rcases hz' with ⟨h5, h6, -, -⟩
+    simp only [R, mem_ofPred_eq, hre, hwx_n, hwy_n, hwx_1] at *
+    simp only [s_apply, shearFun, hev1, if_true]
+    push_cast at *
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
+  · rintro _ ⟨z, ⟨hz1, hz2, hz3, hz4⟩, rfl⟩
+    obtain ⟨x', ⟨hx'1, hx'2⟩, hφx'⟩ :=
       φ_surj_quarter n k (v := φ n z.im) (φ_nonneg n z.im) (φ_le_γ n z.im)
-    obtain ⟨z', hz', him'⟩ := hproj y' (le_trans hk_lo hy'1) (le_trans hy'2 hk_hi)
+    obtain ⟨z', hz', hre'⟩ := hproj x' (hk_lo.trans hx'1) (hx'2.trans hk_hi)
     refine ⟨G (n + 2) z', ⟨z', hz', rfl⟩, ?_⟩
+    obtain ⟨h5, h6, -, -⟩ := hz'
     rw [G_succ_apply, G_succ_apply, G_succ_apply]
-    set u := s (n + 1) z'
-    have hu_re : u.re = z'.re := by
-      change (shearFun (n + 1) z').re = _; unfold shearFun; rw [if_pos hev1]
-    have hsu : s n u = ⟨u.re + φ n u.im, u.im⟩ := by
-      change shearFun n u = _; unfold shearFun; rw [if_neg hnot_ev]
-    have hsz : s n z = ⟨z.re + φ n z.im, z.im⟩ := by
-      change shearFun n z = _; unfold shearFun; rw [if_neg hnot_ev]
-    rcases hz with ⟨hz1, hz2, hz3, hz4⟩
-    rw [hwx_n] at hz1 hz2
-    rw [hwy_n] at hz3 hz4
-    rcases hz' with ⟨hz'1, hz'2, _, _⟩
-    rw [hwx_1] at hz'1 hz'2
-    have hdist_s : dist (s n z) (s n u) ≤ α n + β n := by
-      rw [dist_eq_norm, hsz, hsu, him', hφy']
-      have hdiff : (⟨z.re + φ n z.im, z.im⟩ : ℂ) - ⟨u.re + φ n z.im, y'⟩
-          = ((z.re - u.re : ℝ) : ℂ) + ((z.im - y' : ℝ) : ℂ) * Complex.I := by
-        apply Complex.ext <;> simp
-      rw [hdiff]
-      have h1 : ‖((z.re - u.re : ℝ) : ℂ) + ((z.im - y' : ℝ) : ℂ) * Complex.I‖
-          ≤ |z.re - u.re| + |z.im - y'| := by
-        calc _ ≤ ‖((z.re - u.re : ℝ) : ℂ)‖ + ‖((z.im - y' : ℝ) : ℂ) * Complex.I‖ := norm_add_le _ _
-          _ = |z.re - u.re| + |z.im - y'| := by
-              rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Complex.norm_real,
-                Real.norm_eq_abs, Real.norm_eq_abs]
-      have hy'lo : (j : ℝ) * α n ≤ y' := le_trans hj_lo hy'1
-      have hy'hi : y' ≤ ((j + 1 : ℤ) : ℝ) * α n := le_trans hy'2 hj_hi
-      have hure_lo : (i : ℝ) * β n ≤ u.re := by rw [hu_re]; exact le_trans hband_lo hz'1
-      have hure_hi : u.re ≤ ((i + 1 : ℤ) : ℝ) * β n := by rw [hu_re]; exact le_trans hz'2 hband_hi
-      have hi1_eq : ((i + 1 : ℤ) : ℝ) * β n = (i : ℝ) * β n + β n := by push_cast; ring
-      have hj1_eq : ((j + 1 : ℤ) : ℝ) * α n = (j : ℝ) * α n + α n := by push_cast; ring
-      have hdx : |z.re - u.re| ≤ β n := abs_le.mpr ⟨by linarith, by linarith⟩
-      have hdy : |z.im - y'| ≤ α n := abs_le.mpr ⟨by linarith, by linarith⟩
-      linarith
-    calc dist (G n (s n z)) (G n (s n u))
-        ≤ μ n * dist (s n z) (s n u) := G_lipschitz n _ _
-      _ ≤ μ n * (α n + β n) := by gcongr; exact le_of_lt (μ_pos n)
-      _ = (3 / 2 : ℝ) * μ n * α n := by rw [β_eq]; ring
-      _ < lam / (2 : ℝ) ^ (n + 1) := three_halves_mul_lt n
+    simp only [s_apply, shearFun, hev1, if_true] at hre'
+    have hd : dist (s n z) (s n (s (n + 1) z')) ≤ β n + α n := by
+      simp only [s_apply, shearFun, hev1, hev, if_false, if_true, hre', hφx']
+      simp only [hwx_n, hwy_n, hwx_1] at *
+      push_cast at *
+      apply dist_le_of_re_im <;> rw [abs_le] <;> constructor <;> dsimp only <;> linarith
+    nlinarith [G_lipschitz n (s n z) (s n (s (n + 1) z')), μ_pos n, three_halves_mul_lt n, β_eq n]
 
 lemma predecessor_approx (n : ℕ) (p q : ℤ) :
     ∃ i j : ℤ, (D n i j ∩ D (n + 1) p q).Nonempty ∧
@@ -2966,107 +2665,22 @@ lemma F_complex_isOpenMap : IsOpenMap F_complex := by
     rw [himg]
     exact hF_open_sub _ hU_sub
 
-/-! ### Part 5: Isometric Transport between `EuclideanSpace ℝ (Fin 2)` and `ℂ` -/
-
-abbrev Plane := EuclideanSpace ℝ (Fin 2)
-abbrev Annulus := {x : Plane // 1 ≤ ‖x‖ ∧ ‖x‖ ≤ 2}
-abbrev Disk := {x : Plane // ‖x‖ ≤ 2}
-
-noncomputable def planeToComplex : Plane ≃ₜ ℂ where
-  toFun x := ⟨x 0, x 1⟩
-  invFun z := (EuclideanSpace.equiv (Fin 2) ℝ).symm ![z.re, z.im]
-  left_inv x := by
-    ext i
-    fin_cases i <;> rfl
-  right_inv z := by
-    apply Complex.ext <;> rfl
-  continuous_toFun := by
-    have h0 : Continuous fun x : Plane => x 0 :=
-      (continuous_apply 0).comp (EuclideanSpace.equiv (Fin 2) ℝ).continuous
-    have h1 : Continuous fun x : Plane => x 1 :=
-      (continuous_apply 1).comp (EuclideanSpace.equiv (Fin 2) ℝ).continuous
-    have h : Continuous fun x : Plane => ((x 0 : ℂ) + (x 1 : ℂ) * Complex.I) :=
-      (Complex.continuous_ofReal.comp h0).add ((Complex.continuous_ofReal.comp h1).mul continuous_const)
-    convert h using 1
-    ext x; apply Complex.ext <;> simp
-  continuous_invFun := by
-    refine (EuclideanSpace.equiv (Fin 2) ℝ).symm.continuous.comp ?_
-    rw [continuous_pi_iff]
-    intro i
-    fin_cases i
-    · exact Complex.continuous_re
-    · exact Complex.continuous_im
-
-lemma norm_planeToComplex (x : Plane) : ‖planeToComplex x‖ = ‖x‖ := by
-  rw [EuclideanSpace.norm_eq, Fin.sum_univ_two, Complex.norm_def, Complex.normSq_apply]
-  congr 1
-  change x 0 * x 0 + x 1 * x 1 = ‖x 0‖ ^ 2 + ‖x 1‖ ^ 2
-  simp [Real.norm_eq_abs, sq]
-
-lemma planeToComplex_zero : planeToComplex 0 = 0 := by
-  apply Complex.ext <;> rfl
-
-lemma planeToComplex_symm_zero : planeToComplex.symm 0 = 0 := by
-  exact planeToComplex.injective (by rw [planeToComplex.apply_symm_apply, planeToComplex_zero])
-
-noncomputable def annulusEquiv : Annulus ≃ₜ AnnulusC where
-  toFun x := ⟨planeToComplex x.1, by rw [norm_planeToComplex]; exact x.2⟩
-  invFun z := ⟨planeToComplex.symm z.1, by
-    have h : ‖planeToComplex.symm z.1‖ = ‖z.1‖ := by
-      rw [← norm_planeToComplex, planeToComplex.apply_symm_apply]
-    rw [h]; exact z.2⟩
-  left_inv x := by apply Subtype.ext; exact planeToComplex.symm_apply_apply x.1
-  right_inv z := by apply Subtype.ext; exact planeToComplex.apply_symm_apply z.1
-  continuous_toFun :=
-    (planeToComplex.continuous.comp continuous_subtype_val).subtype_mk
-      (fun x => by dsimp; rw [norm_planeToComplex]; exact x.2)
-  continuous_invFun :=
-    (planeToComplex.symm.continuous.comp continuous_subtype_val).subtype_mk
-      (fun z => by
-        dsimp
-        have h : ‖planeToComplex.symm z.1‖ = ‖z.1‖ := by
-          rw [← norm_planeToComplex, planeToComplex.apply_symm_apply]
-        rw [h]; exact z.2)
-
-noncomputable def diskEquiv : DiskC ≃ₜ Disk where
-  toFun z := ⟨planeToComplex.symm z.1, by
-    have h : ‖planeToComplex.symm z.1‖ = ‖z.1‖ := by
-      rw [← norm_planeToComplex, planeToComplex.apply_symm_apply]
-    rw [h]; exact z.2⟩
-  invFun x := ⟨planeToComplex x.1, by rw [norm_planeToComplex]; exact x.2⟩
-  left_inv z := by apply Subtype.ext; exact planeToComplex.apply_symm_apply z.1
-  right_inv x := by apply Subtype.ext; exact planeToComplex.symm_apply_apply x.1
-  continuous_toFun :=
-    (planeToComplex.symm.continuous.comp continuous_subtype_val).subtype_mk
-      (fun z => by
-        dsimp
-        have h : ‖planeToComplex.symm z.1‖ = ‖z.1‖ := by
-          rw [← norm_planeToComplex, planeToComplex.apply_symm_apply]
-        rw [h]; exact z.2)
-  continuous_invFun :=
-    (planeToComplex.continuous.comp continuous_subtype_val).subtype_mk
-      (fun x => by dsimp; rw [norm_planeToComplex]; exact x.2)
-
 theorem mo_452140_main :
     ∃ f : Annulus → Disk, Continuous f ∧ IsOpenMap f ∧
       (∀ x : Annulus, ‖x.val‖ = 2 → (f x).val = x.val) ∧
       ∀ x : Annulus, ‖x.val‖ = 1 → (f x).val = 0 := by
-  refine ⟨fun x => diskEquiv (F_complex (annulusEquiv x)), ?_, ?_, ?_, ?_⟩
-  · exact diskEquiv.continuous.comp (F_complex_continuous.comp annulusEquiv.continuous)
-  · exact diskEquiv.isOpenMap.comp (F_complex_isOpenMap.comp annulusEquiv.isOpenMap)
-  · intro x hx
-    dsimp only
-    change planeToComplex.symm (F_complex (annulusEquiv x)).1 = x.val
-    have hx' : ‖(annulusEquiv x).1‖ = 2 := by
-      change ‖planeToComplex x.val‖ = 2; rw [norm_planeToComplex, hx]
-    rw [F_complex_outer (annulusEquiv x) hx']
-    exact planeToComplex.symm_apply_apply x.val
-  · intro x hx
-    dsimp only
-    change planeToComplex.symm (F_complex (annulusEquiv x)).1 = 0
-    have hx' : ‖(annulusEquiv x).1‖ = 1 := by
-      change ‖planeToComplex x.val‖ = 1; rw [norm_planeToComplex, hx]
-    rw [F_complex_inner (annulusEquiv x) hx', planeToComplex_symm_zero]
+  let r := Complex.orthonormalBasisOneI.repr
+  let e := r.toHomeomorph
+  let A : Annulus ≃ₜ AnnulusC := e.symm.subtype fun x => by
+    rw [show ‖e.symm x‖ = ‖x‖ from r.symm.norm_map x]
+  let B : DiskC ≃ₜ Disk := e.subtype fun x => by rw [show ‖e x‖ = ‖x‖ from r.norm_map x]
+  refine ⟨B ∘ F_complex ∘ A, B.continuous.comp (F_complex_continuous.comp A.continuous),
+    B.isOpenMap.comp (F_complex_isOpenMap.comp A.isOpenMap), fun x hx => ?_, fun x hx => ?_⟩
+  · show r (F_complex (A x)).1 = x.1
+    rw [F_complex_outer _ ((r.symm.norm_map x.1).trans hx)]
+    exact r.apply_symm_apply x.1
+  · show r (F_complex (A x)).1 = 0
+    rw [F_complex_inner _ ((r.symm.norm_map x.1).trans hx), map_zero]
 
 end OMA.S_mo_452140.Proof
 

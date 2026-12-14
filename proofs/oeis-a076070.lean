@@ -618,134 +618,16 @@ private theorem known_exception (n : ℕ) (h : n ∈ exceptions) : Works n := by
   · exact witness_147
   · exact witness_151
 private def covered (n : ℕ) := checkCert n || exceptions.contains n || n==0
-private theorem batch_0 : ∀ j : Fin 50, covered (0+j.val) = true := by decide +kernel
-private theorem batch_1 : ∀ j : Fin 50, covered (50+j.val) = true := by decide +kernel
-private theorem batch_2 : ∀ j : Fin 50, covered (100+j.val) = true := by decide +kernel
-private theorem batch_3 : ∀ j : Fin 50, covered (150+j.val) = true := by decide +kernel
-private theorem batch_4 : ∀ j : Fin 50, covered (200+j.val) = true := by decide +kernel
-private theorem batch_5 : ∀ j : Fin 50, covered (250+j.val) = true := by decide +kernel
-private theorem batch_6 : ∀ j : Fin 50, covered (300+j.val) = true := by decide +kernel
-private theorem batch_7 : ∀ j : Fin 50, covered (350+j.val) = true := by decide +kernel
-private theorem batch_8 : ∀ j : Fin 50, covered (400+j.val) = true := by decide +kernel
-private theorem batch_9 : ∀ j : Fin 50, covered (450+j.val) = true := by decide +kernel
-private theorem batch_10 : ∀ j : Fin 50, covered (500+j.val) = true := by decide +kernel
-private theorem batch_11 : ∀ j : Fin 50, covered (550+j.val) = true := by decide +kernel
-private theorem batch_12 : ∀ j : Fin 50, covered (600+j.val) = true := by decide +kernel
-private theorem batch_13 : ∀ j : Fin 50, covered (650+j.val) = true := by decide +kernel
-private theorem batch_14 : ∀ j : Fin 50, covered (700+j.val) = true := by decide +kernel
-private theorem batch_15 : ∀ j : Fin 50, covered (750+j.val) = true := by decide +kernel
-private theorem batch_16 : ∀ j : Fin 50, covered (800+j.val) = true := by decide +kernel
-private theorem batch_17 : ∀ j : Fin 50, covered (850+j.val) = true := by decide +kernel
-private theorem batch_18 : ∀ j : Fin 50, covered (900+j.val) = true := by decide +kernel
-private theorem batch_19 : ∀ j : Fin 50, covered (950+j.val) = true := by decide +kernel
-private theorem batch_20 : ∀ j : Fin 50, covered (1000+j.val) = true := by decide +kernel
-private theorem batch_21 : ∀ j : Fin 50, covered (1050+j.val) = true := by decide +kernel
-private theorem batch_22 : ∀ j : Fin 50, covered (1100+j.val) = true := by decide +kernel
-private theorem batch_23 : ∀ j : Fin 50, covered (1150+j.val) = true := by decide +kernel
-private theorem batch_24 : ∀ j : Fin 50, covered (1200+j.val) = true := by decide +kernel
-private theorem batch_25 : ∀ j : Fin 50, covered (1250+j.val) = true := by decide +kernel
-private theorem batch_26 : ∀ j : Fin 50, covered (1300+j.val) = true := by decide +kernel
-private theorem batch_27 : ∀ j : Fin 50, covered (1350+j.val) = true := by decide +kernel
-private theorem batch_28 : ∀ j : Fin 50, covered (1400+j.val) = true := by decide +kernel
-private theorem batch_29 : ∀ j : Fin 50, covered (1450+j.val) = true := by decide +kernel
-private theorem batch_30 : ∀ j : Fin 50, covered (1500+j.val) = true := by decide +kernel
-private theorem batch_31 : ∀ j : Fin 50, covered (1550+j.val) = true := by decide +kernel
-private theorem batch_32 : ∀ j : Fin 50, covered (1600+j.val) = true := by decide +kernel
-private theorem batch_33 : ∀ j : Fin 50, covered (1650+j.val) = true := by decide +kernel
-private theorem batch_34 : ∀ j : Fin 50, covered (1700+j.val) = true := by decide +kernel
-private theorem batch_35 : ∀ j : Fin 50, covered (1750+j.val) = true := by decide +kernel
-private theorem batch_36 : ∀ j : Fin 50, covered (1800+j.val) = true := by decide +kernel
-private theorem batch_37 : ∀ j : Fin 50, covered (1850+j.val) = true := by decide +kernel
-private theorem batch_38 : ∀ j : Fin 50, covered (1900+j.val) = true := by decide +kernel
-private theorem batch_39 : ∀ j : Fin 50, covered (1950+j.val) = true := by decide +kernel
+set_option maxHeartbeats 0 in
 theorem all_works (n : ℕ) (hn : 0 < n) : Works n := by
   by_cases big : 2000 ≤ n
   · exact large n big
   have hb : n/50 < 40 := by omega
   have cover : covered n=true := by
-    let j : Fin 50 := ⟨n%50,by omega⟩
-    generalize e : n/50=k at hb
-    interval_cases k
-    · have h := batch_0 j
-      rwa [show 0+j.val=n by dsimp [j];omega] at h
-    · have h := batch_1 j
-      rwa [show 50+j.val=n by dsimp [j];omega] at h
-    · have h := batch_2 j
-      rwa [show 100+j.val=n by dsimp [j];omega] at h
-    · have h := batch_3 j
-      rwa [show 150+j.val=n by dsimp [j];omega] at h
-    · have h := batch_4 j
-      rwa [show 200+j.val=n by dsimp [j];omega] at h
-    · have h := batch_5 j
-      rwa [show 250+j.val=n by dsimp [j];omega] at h
-    · have h := batch_6 j
-      rwa [show 300+j.val=n by dsimp [j];omega] at h
-    · have h := batch_7 j
-      rwa [show 350+j.val=n by dsimp [j];omega] at h
-    · have h := batch_8 j
-      rwa [show 400+j.val=n by dsimp [j];omega] at h
-    · have h := batch_9 j
-      rwa [show 450+j.val=n by dsimp [j];omega] at h
-    · have h := batch_10 j
-      rwa [show 500+j.val=n by dsimp [j];omega] at h
-    · have h := batch_11 j
-      rwa [show 550+j.val=n by dsimp [j];omega] at h
-    · have h := batch_12 j
-      rwa [show 600+j.val=n by dsimp [j];omega] at h
-    · have h := batch_13 j
-      rwa [show 650+j.val=n by dsimp [j];omega] at h
-    · have h := batch_14 j
-      rwa [show 700+j.val=n by dsimp [j];omega] at h
-    · have h := batch_15 j
-      rwa [show 750+j.val=n by dsimp [j];omega] at h
-    · have h := batch_16 j
-      rwa [show 800+j.val=n by dsimp [j];omega] at h
-    · have h := batch_17 j
-      rwa [show 850+j.val=n by dsimp [j];omega] at h
-    · have h := batch_18 j
-      rwa [show 900+j.val=n by dsimp [j];omega] at h
-    · have h := batch_19 j
-      rwa [show 950+j.val=n by dsimp [j];omega] at h
-    · have h := batch_20 j
-      rwa [show 1000+j.val=n by dsimp [j];omega] at h
-    · have h := batch_21 j
-      rwa [show 1050+j.val=n by dsimp [j];omega] at h
-    · have h := batch_22 j
-      rwa [show 1100+j.val=n by dsimp [j];omega] at h
-    · have h := batch_23 j
-      rwa [show 1150+j.val=n by dsimp [j];omega] at h
-    · have h := batch_24 j
-      rwa [show 1200+j.val=n by dsimp [j];omega] at h
-    · have h := batch_25 j
-      rwa [show 1250+j.val=n by dsimp [j];omega] at h
-    · have h := batch_26 j
-      rwa [show 1300+j.val=n by dsimp [j];omega] at h
-    · have h := batch_27 j
-      rwa [show 1350+j.val=n by dsimp [j];omega] at h
-    · have h := batch_28 j
-      rwa [show 1400+j.val=n by dsimp [j];omega] at h
-    · have h := batch_29 j
-      rwa [show 1450+j.val=n by dsimp [j];omega] at h
-    · have h := batch_30 j
-      rwa [show 1500+j.val=n by dsimp [j];omega] at h
-    · have h := batch_31 j
-      rwa [show 1550+j.val=n by dsimp [j];omega] at h
-    · have h := batch_32 j
-      rwa [show 1600+j.val=n by dsimp [j];omega] at h
-    · have h := batch_33 j
-      rwa [show 1650+j.val=n by dsimp [j];omega] at h
-    · have h := batch_34 j
-      rwa [show 1700+j.val=n by dsimp [j];omega] at h
-    · have h := batch_35 j
-      rwa [show 1750+j.val=n by dsimp [j];omega] at h
-    · have h := batch_36 j
-      rwa [show 1800+j.val=n by dsimp [j];omega] at h
-    · have h := batch_37 j
-      rwa [show 1850+j.val=n by dsimp [j];omega] at h
-    · have h := batch_38 j
-      rwa [show 1900+j.val=n by dsimp [j];omega] at h
-    · have h := batch_39 j
-      rwa [show 1950+j.val=n by dsimp [j];omega] at h
+    have key : ∀ k < 40, ∀ j : Fin 50, covered (50 * k + j.val) = true := by
+      intro k hk; interval_cases k <;> decide +kernel
+    have h := key (n/50) hb ⟨n%50, by omega⟩
+    rwa [show 50 * (n/50) + n%50 = n by omega] at h
   simp only [covered,Bool.or_eq_true,List.contains_iff_mem,beq_iff_eq] at cover
   rcases cover with (h|h)|h
   · exact works_of_check h

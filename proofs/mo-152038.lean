@@ -25,7 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_152038.main := by
     intro a b g
     cases a
     cases b
-    simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+    simp
     change i.map g = i.map (𝟙 x)
     exact collapse g (𝟙 x)
   have he := (cancel_mono i).mp ht

@@ -1,163 +1,98 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R51_H1_R1_H2_R2
-import Mathlib
 
-/-!
-Adapted from the proof of Erdos142.erdos_142.variants.lower.R51.H1.R1.H2.R1.H1 in PR #111897: for all large `N`, a set
-`A ⊆ [1, N]` with `N ≤ 2 |A|` covers `[1, N]` by `⌈8 log N⌉` translates.
+open Finset Filter Real
 
-This is the classical greedy covering argument. The popular-shift lemma is the one of the merged
-step R3.H2.R15.H1. For the uncovered set `U`, the pairs `(x, b) ∈ U × A` have
-`x + N - b ∈ [0, 2N)`, so some value is taken by at least `|U| |A| / 2N ≥ |U| / 4` pairs, with
-distinct `x`. That shift covers those `x`, leaving at most `3/4` of `U` uncovered. After `m`
-shifts, `4^m |U| ≤ 3^m N`. Since `log (4/3) ≥ 1/4`, `m = ⌈8 log N⌉` gives `3^m N < 4^m` once
-`N ≥ 2`, so nothing is left uncovered.
--/
-
-namespace OMA.FullCoverR51
-
-open Finset
-
-/-- One popular shift covers at least `|U| |S| / 2N` points of `U`. -/
-theorem popular (N : ℕ) (hN : 0 < N) (S U : Finset ℕ) (hS : S ⊆ Icc 1 N)
-    (hU : U ⊆ Icc 1 N) :
-    ∃ v : ℕ, ∃ E ⊆ U, U.card * S.card ≤ (2 * N) * E.card ∧
-      ∀ x ∈ E, ∃ b ∈ S, x + N = b + v := by
+private lemma shrink {N : ℕ} (hN : 0 < N) (A U : Finset ℕ)
+    (ha : A ⊆ Icc 1 N) (hu : U ⊆ Icc 1 N) (hd : N ≤ 2 * A.card) :
+    ∃ d : ℕ, ∃ V ⊆ U, 4 * V.card ≤ 3 * U.card ∧
+      ∀ x ∈ U, x ∉ V → ∃ b ∈ A, x + N = b + d := by
   classical
-  let P := U ×ˢ S
-  let D := range (2 * N)
-  let diff (z : ℕ × ℕ) := z.1 + N - z.2
-  let fiber (j : ℕ) := P.filter fun z => diff z = j
-  have hxy {z : ℕ × ℕ} (hz : z ∈ P) : (1 ≤ z.1 ∧ z.1 ≤ N) ∧ 1 ≤ z.2 ∧ z.2 ≤ N :=
-    ⟨mem_Icc.mp (hU (mem_product.mp hz).1), mem_Icc.mp (hS (mem_product.mp hz).2)⟩
-  have hmap : (P : Set (ℕ × ℕ)).MapsTo diff D := by
-    intro z hz
-    have hh := hxy hz
-    apply mem_range.mpr
-    dsimp [diff]
+  let f (p : ℕ × ℕ) := p.1 + N - p.2
+  let P := U ×ˢ A
+  let fiber (d : ℕ) := P.filter fun p => f p = d
+  have bounds {p : ℕ × ℕ} (hp : p ∈ P) :
+      p.1 ≤ N ∧ 1 ≤ p.2 ∧ p.2 ≤ N := by
+    obtain ⟨hx, hb⟩ := mem_product.mp hp
+    exact ⟨(mem_Icc.mp (hu hx)).2, mem_Icc.mp (ha hb)⟩
+  have maps : ∀ p ∈ P, f p ∈ range (2*N) := by
+    intro p hp
+    obtain ⟨hx,hb,hle⟩ := bounds hp
+    simp only [f, mem_range]
     omega
-  obtain ⟨j, -, hmax⟩ := D.exists_max_image (fun i => (fiber i).card)
-    ⟨0, mem_range.mpr (by omega)⟩
-  have hmass : U.card * S.card ≤ (2 * N) * (fiber j).card := by
-    calc U.card * S.card = P.card := (card_product U S).symm
-      _ = ∑ i ∈ D, (fiber i).card := card_eq_sum_card_fiberwise hmap
-      _ ≤ ∑ _i ∈ D, (fiber j).card := sum_le_sum hmax
-      _ = _ := by simp [D]
-  let E := (fiber j).image Prod.fst
-  have heq {z : ℕ × ℕ} (hz : z ∈ fiber j) : z.1 + N = z.2 + j := by
-    obtain ⟨hzP, hj'⟩ := mem_filter.mp hz
-    have hh := hxy hzP
-    change z.1 + N - z.2 = j at hj'
-    omega
-  have hcard : E.card = (fiber j).card := by
-    apply card_image_of_injOn
-    intro z hz w hw h
-    apply Prod.ext h
-    have h1 := heq hz
-    have h2 := heq hw
-    change z.1 = w.1 at h
-    omega
-  have hEU : E ⊆ U := by
+  obtain ⟨d, hdm, hm⟩ := exists_max_image (range (2*N)) (fun d => (fiber d).card)
+    (nonempty_range_iff.mpr (by omega))
+  have count := card_le_mul_card_image_of_maps_to maps (fiber d).card hm
+  change (U ×ˢ A).card ≤ (fiber d).card * (range (2*N)).card at count
+  rw [card_product, card_range] at count
+  have quarter : U.card ≤ 4 * (fiber d).card := by
+    refine Nat.le_of_mul_le_mul_right ?_ hN
+    nlinarith [Nat.mul_le_mul_left U.card hd]
+  let C := (fiber d).image Prod.fst
+  have spec {p : ℕ × ℕ} (hp : p ∈ fiber d) :
+      p.1 ∈ U ∧ p.2 ∈ A ∧ p.1 + N = p.2 + d := by
+    obtain ⟨hm,he⟩ := mem_filter.mp hp
+    obtain ⟨hx,hb⟩ := mem_product.mp hm
+    have := (bounds hm).2.2
+    change p.1 + N - p.2 = d at he
+    exact ⟨hx,hb,by omega⟩
+  have sub : C ⊆ U := by
     intro x hx
-    obtain ⟨z, hz, rfl⟩ := mem_image.mp hx
-    exact (mem_product.mp (mem_filter.mp hz).1).1
-  refine ⟨j, E, hEU, by rw [hcard]; exact hmass, ?_⟩
-  intro x hx
-  obtain ⟨z, hz, rfl⟩ := mem_image.mp hx
-  exact ⟨z.2, (mem_product.mp (mem_filter.mp hz).1).2, heq hz⟩
-
-/-- The greedy invariant: after `m` shifts the uncovered part `U` of `[1, N]` has
-`4^m |U| ≤ 3^m N`. -/
-theorem iterate (N : ℕ) (hN : 0 < N) (A : Finset ℕ) (hA : A ⊆ Icc 1 N)
-    (hhalf : N ≤ 2 * A.card) (m : ℕ) :
-    ∃ s t : ℕ → ℕ, ∃ C ⊆ Icc 1 N, 4 ^ m * (Icc 1 N \ C).card ≤ 3 ^ m * N ∧
-      ∀ x ∈ C, ∃ i < m, ∃ b ∈ A, x + s i = b + t i := by
-  classical
-  induction m with
-  | zero => exact ⟨fun _ => 0, fun _ => 0, ∅, empty_subset _, by simp, by simp⟩
-  | succ m ih =>
-    obtain ⟨s, t, C, hC, hinv, hcov⟩ := ih
-    obtain ⟨v, E, hEU, hmass, hE⟩ := popular N hN A (Icc 1 N \ C) hA sdiff_subset
-    have hE4 : (Icc 1 N \ C).card ≤ 4 * E.card := by
-      have h1 : N * (Icc 1 N \ C).card ≤ N * (4 * E.card) := by
-        calc N * (Icc 1 N \ C).card ≤ (2 * A.card) * (Icc 1 N \ C).card :=
-              Nat.mul_le_mul_right _ hhalf
-          _ = 2 * ((Icc 1 N \ C).card * A.card) := by ring
-          _ ≤ 2 * ((2 * N) * E.card) := Nat.mul_le_mul_left _ hmass
-          _ = N * (4 * E.card) := by ring
-      exact Nat.le_of_mul_le_mul_left h1 hN
-    have hdisj : Disjoint C E := by
-      rw [disjoint_left]
-      intro x hx hxE
-      exact (mem_sdiff.mp (hEU hxE)).2 hx
-    have hrest : Icc 1 N \ (C ∪ E) = (Icc 1 N \ C) \ E := by
-      ext x
-      simp only [mem_sdiff, mem_union]
-      tauto
-    have hcard' : (Icc 1 N \ (C ∪ E)).card = (Icc 1 N \ C).card - E.card := by
-      rw [hrest, card_sdiff_of_subset hEU]
-    have hstep : 4 * (Icc 1 N \ (C ∪ E)).card ≤ 3 * (Icc 1 N \ C).card := by
-      rw [hcard']
-      omega
-    refine ⟨Function.update s m N, Function.update t m v, C ∪ E,
-      union_subset hC (hEU.trans sdiff_subset), ?_, ?_⟩
-    · calc 4 ^ (m + 1) * (Icc 1 N \ (C ∪ E)).card
-            = 4 ^ m * (4 * (Icc 1 N \ (C ∪ E)).card) := by ring
-        _ ≤ 4 ^ m * (3 * (Icc 1 N \ C).card) := Nat.mul_le_mul_left _ hstep
-        _ = 3 * (4 ^ m * (Icc 1 N \ C).card) := by ring
-        _ ≤ 3 * (3 ^ m * N) := Nat.mul_le_mul_left _ hinv
-        _ = 3 ^ (m + 1) * N := by ring
-    · intro x hx
-      rcases mem_union.mp hx with hx | hx
-      · obtain ⟨i, hi, b, hb, h⟩ := hcov x hx
-        exact ⟨i, by omega, b, hb, by simpa [Function.update_of_ne (Nat.ne_of_lt hi)] using h⟩
-      · obtain ⟨b, hb, h⟩ := hE x hx
-        exact ⟨m, by omega, b, hb, by simpa using h⟩
-
-/-- `⌈8 log N⌉` shifts suffice: `3^q N < 4^q` for `q = ⌈8 log N⌉` and `N ≥ 2`. -/
-theorem enough_shifts (N : ℕ) (hN : 2 ≤ N) :
-    3 ^ ⌈8 * Real.log (N : ℝ)⌉₊ * N < 4 ^ ⌈8 * Real.log (N : ℝ)⌉₊ := by
-  set q := ⌈8 * Real.log (N : ℝ)⌉₊
-  have hNr : (2 : ℝ) ≤ N := by exact_mod_cast hN
-  have hNpos : (0 : ℝ) < N := by linarith
-  have hlogN : 0 < Real.log N := Real.log_pos (by linarith)
-  have hq : 8 * Real.log N ≤ q := Nat.le_ceil _
-  have hL : (1 / 4 : ℝ) ≤ Real.log (4 / 3) := by
-    have h := Real.one_sub_inv_le_log_of_pos (show (0 : ℝ) < 4 / 3 by norm_num)
-    norm_num at h ⊢
-    linarith
-  have hlt : Real.log N < Real.log ((4 / 3 : ℝ) ^ q) := by
-    rw [Real.log_pow]
-    calc Real.log N < 2 * Real.log N := by linarith
-      _ = 8 * Real.log N * (1 / 4) := by ring
-      _ ≤ (q : ℝ) * Real.log (4 / 3) :=
-          mul_le_mul hq hL (by norm_num) (by positivity)
-  have h1 : (N : ℝ) < (4 / 3 : ℝ) ^ q :=
-    (Real.log_lt_log_iff hNpos (by positivity)).mp hlt
-  have h3 : (0 : ℝ) < 3 ^ q := by positivity
-  have h2 : (3 : ℝ) ^ q * N < 4 ^ q := by
-    rw [div_pow, lt_div_iff₀ h3] at h1
-    linarith
-  exact_mod_cast h2
-
-end OMA.FullCoverR51
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hx
+    exact (spec hp).1
+  have hc : C.card = (fiber d).card := by
+    apply card_image_of_injOn
+    intro p hp q hq he
+    apply Prod.ext he
+    have := (spec hp).2.2
+    have := (spec hq).2.2
+    change p.1 = q.1 at he
+    omega
+  refine ⟨d,U \ C,sdiff_subset,?_,?_⟩
+  · rw [card_sdiff_of_subset sub, hc]
+    omega
+  · intro x hx hmiss
+    have hxc : x ∈ C := by simpa [hx] using hmiss
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hxc
+    exact ⟨p.2,(spec hp).2⟩
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R51_H1_R1_H2_R2.H1 := by
-  filter_upwards [Filter.eventually_ge_atTop 2] with N hN A hA hhalf
-  obtain ⟨s, t, C, hC, hinv, hcov⟩ :=
-    OMA.FullCoverR51.iterate N (by omega) A hA hhalf ⌈8 * Real.log (N : ℝ)⌉₊
-  have hkey := OMA.FullCoverR51.enough_shifts N hN
-  have hempty : Finset.Icc 1 N \ C = ∅ := by
-    rw [← Finset.card_eq_zero]
-    by_contra hne
-    have hpos : 1 ≤ (Finset.Icc 1 N \ C).card := Nat.one_le_iff_ne_zero.mpr hne
-    have hle := Nat.mul_le_mul_left (4 ^ ⌈8 * Real.log (N : ℝ)⌉₊) hpos
-    omega
-  refine ⟨fun u => s u.val, fun u => t u.val, ?_⟩
+  classical
+  filter_upwards [eventually_ge_atTop (2 : ℕ)] with N hN
+  intro A ha hd
+  let I := Icc 1 N
+  have iter (k : ℕ) : ∃ t : Fin k → ℕ, ∃ U ⊆ I,
+      (U.card : ℝ) ≤ N * exp (-(k : ℝ) / 4) ∧
+      ∀ x ∈ I, x ∉ U → ∃ u, ∃ b ∈ A, x + N = b + t u := by
+    induction k with
+    | zero =>
+      exact ⟨Fin.elim0,I,Subset.rfl,by simp [I, Nat.card_Icc],by simp⟩
+    | succ k ih =>
+      obtain ⟨t,U,hu,hsize,hcov⟩ := ih
+      obtain ⟨d,V,hv,hsmall,hnew⟩ := shrink (by omega) A U ha hu hd
+      refine ⟨Fin.cons d t,V,hv.trans hu,?_,?_⟩
+      · have hs : 4 * (V.card : ℝ) ≤ 3 * U.card := by exact_mod_cast hsmall
+        have he := Real.add_one_le_exp (-(1:ℝ)/4)
+        rw [Nat.cast_succ, show -((k : ℝ)+1)/4 = -(k : ℝ)/4 + -(1:ℝ)/4 by ring,
+          Real.exp_add, ← mul_assoc]
+        nlinarith [mul_le_mul_of_nonneg_left he (show 0 ≤ (N : ℝ) * exp (-(k : ℝ)/4) by positivity)]
+      · intro x hx hmiss
+        by_cases h : x ∈ U
+        · obtain ⟨b,hb,he⟩ := hnew x h hmiss
+          exact ⟨0,b,hb,by simpa using he⟩
+        · obtain ⟨u,b,hb,he⟩ := hcov x hx h
+          exact ⟨u.succ,b,hb,by simpa using he⟩
+  let k := ⌈8 * log (N : ℝ)⌉₊
+  obtain ⟨t,U,hu,hsize,hcov⟩ := iter k
+  have hn : 1 < (N : ℝ) := by exact_mod_cast (show 1 < N by omega)
+  have hk : 8 * log (N : ℝ) ≤ (k : ℝ) := Nat.le_ceil _
+  have he : (N : ℝ) * exp (-(k : ℝ)/4) < 1 := by
+    rw [← Real.exp_log (show 0 < (N : ℝ) by positivity), ← Real.exp_add, ← Real.exp_zero]
+    apply Real.exp_lt_exp.mpr
+    linarith [Real.log_pos hn]
+  have hz : U.card = 0 := by
+    by_contra h
+    have hp : 1 ≤ (U.card : ℝ) := by exact_mod_cast (show 1 ≤ U.card by omega)
+    linarith
+  refine ⟨fun _ => N,t,?_⟩
   intro x hx
-  have hxC : x ∈ C := by
-    by_contra hxC
-    have hmem : x ∈ Finset.Icc 1 N \ C := Finset.mem_sdiff.mpr ⟨hx, hxC⟩
-    rw [hempty] at hmem
-    exact Finset.notMem_empty x hmem
-  obtain ⟨i, hi, b, hb, h⟩ := hcov x hxC
-  exact ⟨⟨i, hi⟩, b, hb, h⟩
+  exact hcov x hx (by simp [card_eq_zero.mp hz])

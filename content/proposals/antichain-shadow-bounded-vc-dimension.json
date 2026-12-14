@@ -1,0 +1,20 @@
+{
+  "id": "antichain-shadow-bounded-vc-dimension",
+  "title": "Shadows of antichains with bounded VC-dimension",
+  "statement": "Let $d\\ge 1$ and $n$ be integers. For a family $\\mathcal{A}$ of subsets of $[n]=\\{1,\\ldots,n\\}$, its $d$-shadow $\\partial_d\\mathcal{A}$ is the set of $d$-element subsets of $[n]$ contained in some member of $\\mathcal{A}$. A set $S\\subseteq[n]$ is shattered by $\\mathcal{A}$ if every subset of $S$ equals $A\\cap S$ for some $A\\in\\mathcal{A}$. The VC-dimension of $\\mathcal{A}$ is the largest size of a shattered set. Suppose $\\mathcal{A}$ is a nonempty antichain with VC-dimension at most $d$, and every member of $\\mathcal{A}$ has at least $d+1$ elements.\n\nIs it true that $|\\mathcal{A}|\\le|\\partial_d\\mathcal{A}|$? Is equality attained only when $\\mathcal{A}$ consists of all $r$-element subsets of some $Q\\subseteq[n]$ with $|Q|=r+d$ and $r>d$?",
+  "why_open": "Xiaochen Zhao and Gennian Ge state this as Conjecture 4.1 in their November 2026 paper. Their Theorem 1.2 settles the case where all members have the same size, and Theorem 4.4 settles $d\\le 2$. Their Proposition 4.3 shows that the inequality implies Frankl's conjecture that an antichain on $[n]$ with VC-dimension at most $d$ and $n\\ge 2d$ has at most $\\binom{n}{d}$ members. Frankl's conjecture is proved for $d\\le 3$ and, by Ge, Wang, Xu and Zhang, for every fixed $d$ and large $n$. Our search found no counterexample with $n\\le 7$.",
+  "references": [
+    "https://arxiv.org/html/2611.24505v1#S4.Thmtheorem1",
+    "https://arxiv.org/abs/2611.24505",
+    "https://github.com/rpinho/solved-one/blob/main/problems/zhao-ge-antichain-shadow/PROBLEM.md"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Xiaochen Zhao",
+    "Gennian Ge"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

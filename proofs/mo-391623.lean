@@ -11,4 +11,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_391623.main := by
   · intro θ
     refine ⟨differentiableAt_const θ, ?_, ?_⟩
     · simp [deriv_id'', hs θ]
-    · norm_num [deriv_id'', deriv_const]
+    · norm_num

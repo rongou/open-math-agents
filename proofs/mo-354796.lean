@@ -1,40 +1,39 @@
 import OMAStatements.S_mo_354796
-import Mathlib
 
-open OMA.S_mo_354796
+/-!
+Credit: @gearashi
+
+The sets of edges containing each matching are intervals in the Boolean
+lattice. For the upper bound, every matching in a graph missing a fixed
+row projects to at most n-1 rows.
+-/
+
+open OMA.S_mo_354796 Finset
 
 theorem OMA.solution : type_of% @OMA.S_mo_354796.main := by
   classical
   constructor
   · intro n k _
-    unfold graphs
-    rw [Finset.inclusion_exclusion_card_biUnion]
-    apply Finset.sum_congr rfl
+    rw [graphs, inclusion_exclusion_card_biUnion]
+    apply sum_congr rfl
     intro t _
     congr 1
-    have he : t.val.inf' (Finset.mem_filter.mp t.property).2
-        (fun e => Finset.Icc e (Finset.univ : Edges n)) =
-        Finset.Icc (t.val.biUnion id) Finset.univ := by
-      ext g
-      simp [Finset.mem_inf', Finset.mem_Icc, Finset.biUnion_subset_iff_forall_subset]
-    rw [he, Finset.card_Icc_finset (Finset.subset_univ _)]
-    simp
+    have h : t.val.inf' (mem_filter.mp t.prop).2 (fun e => Icc e (univ : Edges n)) =
+        Icc (t.val.biUnion id) univ := by ext; simp [mem_inf',biUnion_subset_iff_forall_subset]
+    simp [h,card_Icc_finset]
   · intro m
-    let rowFree : Edges (m+1) := (Finset.univ.erase (0 : Fin (m+1))).product Finset.univ
-    have hd : Disjoint (graphs (m+1) (m+1)) rowFree.powerset := by
-      rw [Finset.disjoint_left]
-      intro g hg hfree
-      obtain ⟨p,hp,hpg⟩ := Finset.mem_biUnion.mp hg
-      have hrows := (Finset.mem_filter.mp hp).2.2.1
-      have hall : p.image Prod.fst = Finset.univ :=
-        Finset.eq_univ_of_card _ (by simpa using hrows)
-      have hzero : (0 : Fin (m+1)) ∈ p.image Prod.fst := by simp [hall]
-      obtain ⟨e,he,he0⟩ := Finset.mem_image.mp hzero
-      have hmem := (Finset.mem_powerset.mp hfree) ((Finset.mem_Icc.mp hpg).1 he)
-      exact (Finset.mem_erase.mp (Finset.mem_product.mp hmem).1).1 he0
-    have bound := Finset.card_le_univ ((graphs (m+1) (m+1)) ∪ rowFree.powerset)
-    rw [Finset.card_union_of_disjoint hd] at bound
-    simp [rowFree, Finset.card_erase_of_mem] at bound
-    dsimp
-    omega
-
+    let U := univ.erase (0 : Fin (m+1))
+    let R : Edges (m+1) := U ×ˢ univ
+    have sub : graphs (m+1) (m+1) ⊆ R.powersetᶜ := by
+      intro g hg
+      obtain ⟨p,hp,hg⟩ := mem_biUnion.mp hg
+      rw [mem_compl]
+      intro free
+      have rows : p.image Prod.fst ⊆ U := by
+        rintro i hi
+        obtain ⟨e,he,rfl⟩ := mem_image.mp hi
+        exact (mem_product.mp (mem_powerset.mp free ((mem_Icc.mp hg).1 he))).1
+      have many := card_le_card rows
+      rw [(mem_filter.mp hp).2.2.1] at many
+      simp [U] at many
+    simpa [R,U,card_compl] using card_le_card sub

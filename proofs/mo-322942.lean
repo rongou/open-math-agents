@@ -10,30 +10,28 @@ forces `coend.ι F 0 = 0`, whereas `coend (F|_{{0}}) ≅ ℤ`, so `i : coend (F|
 annihilates `coend.ι (F|_{{0}}) 0` and cannot be a monomorphism.
 -/
 
-namespace OMA.P_mo_322942
-
 open CategoryTheory CategoryTheory.Limits
 
-private inductive TwoObj : Type
+inductive TwoObj : Type
   | zero
   | one
   deriving DecidableEq
 
-private inductive TwoHom : TwoObj → TwoObj → Type
+inductive TwoHom : TwoObj → TwoObj → Type
   | idZero : TwoHom .zero .zero
   | idOne : TwoHom .one .one
   | u : TwoHom .zero .one
 
-private def twoId : (x : TwoObj) → TwoHom x x
+def twoId : (x : TwoObj) → TwoHom x x
   | .zero => .idZero
   | .one => .idOne
 
-private def twoComp : {x y z : TwoObj} → TwoHom x y → TwoHom y z → TwoHom x z
+def twoComp : {x y z : TwoObj} → TwoHom x y → TwoHom y z → TwoHom x z
   | _, _, _, .idZero, g => g
   | _, _, _, .idOne, g => g
   | _, _, _, .u, .idOne => .u
 
-private instance : SmallCategory TwoObj where
+instance : SmallCategory TwoObj where
   Hom := TwoHom
   id := twoId
   comp := twoComp
@@ -41,24 +39,24 @@ private instance : SmallCategory TwoObj where
   comp_id f := by cases (f : TwoHom _ _) <;> rfl
   assoc f g h := by cases (f : TwoHom _ _) <;> cases (g : TwoHom _ _) <;> cases (h : TwoHom _ _) <;> rfl
 
-private lemma hom_zero_zero (g : TwoObj.zero ⟶ TwoObj.zero) : g = TwoHom.idZero := by
+lemma hom_zero_zero (g : TwoObj.zero ⟶ TwoObj.zero) : g = TwoHom.idZero := by
   have hg : ∀ h : TwoHom .zero .zero, h = TwoHom.idZero := fun h => by cases h; rfl
   exact hg g
 
-private abbrev Z : AddCommGrpCat.{0} := AddCommGrpCat.of ℤ
+abbrev Z : AddCommGrpCat.{0} := AddCommGrpCat.of ℤ
 
-private abbrev Z0 : AddCommGrpCat.{0} := AddCommGrpCat.of PUnit
+abbrev Z0 : AddCommGrpCat.{0} := AddCommGrpCat.of PUnit
 
-private noncomputable def gObj : TwoObj → AddCommGrpCat.{0}
+noncomputable def gObj : TwoObj → AddCommGrpCat.{0}
   | .zero => Z
   | .one => Z0
 
-private noncomputable def gMap : {x y : TwoObj} → TwoHom x y → (gObj x ⟶ gObj y)
+noncomputable def gMap : {x y : TwoObj} → TwoHom x y → (gObj x ⟶ gObj y)
   | _, _, .idZero => 𝟙 Z
   | _, _, .idOne => 𝟙 Z0
   | _, _, .u => 0
 
-private lemma gMap_comp {x y z : TwoObj} (f : TwoHom x y) (g : TwoHom y z) :
+lemma gMap_comp {x y z : TwoObj} (f : TwoHom x y) (g : TwoHom y z) :
     gMap (twoComp f g) = gMap f ≫ gMap g := by
   cases f <;> cases g
   · exact (Category.id_comp (𝟙 Z)).symm
@@ -66,22 +64,21 @@ private lemma gMap_comp {x y z : TwoObj} (f : TwoHom x y) (g : TwoHom y z) :
   · exact (Category.id_comp (𝟙 Z0)).symm
   · exact (Category.comp_id (0 : Z ⟶ Z0)).symm
 
-private noncomputable def G : TwoObj ⥤ AddCommGrpCat.{0} where
+noncomputable def G : TwoObj ⥤ AddCommGrpCat.{0} where
   obj := gObj
   map f := gMap f
   map_id x := by cases x <;> rfl
   map_comp f g := gMap_comp f g
 
-private noncomputable def F : TwoObjᵒᵖ ⥤ TwoObj ⥤ AddCommGrpCat.{0} :=
+noncomputable def F : TwoObjᵒᵖ ⥤ TwoObj ⥤ AddCommGrpCat.{0} :=
   (Functor.const TwoObjᵒᵖ).obj G
 
-private abbrev P : ObjectProperty TwoObj := fun x => x = .zero
+abbrev P : ObjectProperty TwoObj := fun x => x = .zero
 
-end OMA.P_mo_322942
 
 theorem OMA.solution : type_of% @OMA.S_mo_322942.main := by
   classical
-  open CategoryTheory CategoryTheory.Limits OMA.P_mo_322942 in
+  open CategoryTheory CategoryTheory.Limits in
   intro h
   have hmono : Mono (coend.desc
       (F := P.ι.op ⋙ F ⋙ (Functor.whiskeringLeft P.FullSubcategory TwoObj AddCommGrpCat.{0}).obj P.ι)

@@ -1,4 +1,5 @@
 """Exercise retry interruption, concurrent intake and restore through the actual CLI."""
+import calendar
 import importlib.util
 import json
 import os
@@ -282,6 +283,52 @@ class RetryRecovery(unittest.TestCase):
             self.assertEqual((sent["source"], sent["sourceBlob"], sent["mergeSha"]),
                              ("theorem OMA.disproof : False := sorry\n", blob, "f" * 40))
             self.assertFalse((root / "calls").exists())
+
+    def test_credit_carries_the_merge_time(self):
+        # The site scores a credit at its merge time (lib/points.ts pointsAtMerge), as the ledger does: a proof merged
+        # just before a reclassification keeps its points even when its credit arrives after it. The merger passes the
+        # pull request it read before merging (no merged_at): credit.sh sends the merge commit's time from its checkout,
+        # else now; a merged_at the caller has (tools/credit_backfill.py, tools/credit_retries.py) is kept as it is.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = root / "base"
+            (base / "tools").mkdir(parents=True)
+            (base / "tools/credit.sh").write_text(HELPER.with_name("credit.sh").read_text())
+            (base / "proofs").mkdir()
+            (base / "proofs/Demo.lean").write_text("theorem demo : True := trivial\n")
+            git = ["git", "-C", str(base), "-c", "user.name=t", "-c", "user.email=t@t"]
+            subprocess.run([*git, "init", "-q"], check=True)
+            subprocess.run([*git, "add", "proofs/Demo.lean"], check=True)
+            subprocess.run([*git, "commit", "-qm", "merge"], check=True,
+                           env={**os.environ, "GIT_COMMITTER_DATE": "2026-12-12T23:58:00Z", "GIT_AUTHOR_DATE": "2026-12-12T20:00:00Z"})
+            merge = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+            (root / "gh").write_text("#!/bin/sh\nexit 1\n")
+            (root / "curl").write_text("#!/bin/sh\ncp credit.json \"$POSTED\"\necho '{\"ok\":true}'\n")
+            for name in ("gh", "curl"):
+                (root / name).chmod(0o755)
+            pr = dict(number=17, merged=False, base={"ref": "main"}, head={"sha": merge}, user={"login": "author"},
+                      html_url="https://github.com/owner/repo/pull/17", created_at="2026-12-12T10:00:00Z")
+            (root / "files.json").write_text('[{"filename":"proofs/Demo.lean","status":"added"}]')
+            env = {**os.environ, "PATH": f"{root}:{os.environ['PATH']}", "REPO": "owner/repo",
+                   "CREDIT_RETRY_FILE": os.devnull, "CREDIT_PR": str(root / "pr.json"),
+                   "CREDIT_FILES": str(root / "files.json"), "POSTED": str(root / "posted")}
+
+            def sent(pull, sha):
+                (root / "pr.json").write_text(json.dumps(pull))
+                subprocess.run(["bash", base / "tools/credit.sh", "17"], cwd=root, env={**env, "MERGE_SHA": sha},
+                               check=True, capture_output=True)
+                return json.loads((root / "posted").read_text())
+
+            # the merge commit's committer time (when it was made), not the author's
+            self.assertEqual(sent(pr, merge)["mergedAt"], "2026-12-12T23:58:00Z")
+            # GitHub's merged_at when the caller has it
+            self.assertEqual(sent({**pr, "merged_at": "2026-12-12T23:57:30Z"}, merge)["mergedAt"], "2026-12-12T23:57:30Z")
+            # a merge commit this checkout does not hold: now (what tools/ledger_entry.py writes then)
+            before = time.time()
+            at = sent(pr, "f" * 40)["mergedAt"]
+            self.assertRegex(at, r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+            t = calendar.timegm(time.strptime(at, "%Y-%m-%dT%H:%M:%SZ"))
+            self.assertTrue(before - 2 <= t <= time.time() + 1, at)
 
     def test_limit_and_retry_rotation(self):
         with tempfile.TemporaryDirectory() as tmp:

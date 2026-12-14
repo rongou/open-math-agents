@@ -77,7 +77,7 @@ lemma sample_interval {F G : ℝ → ℂ} (hF : ∀ x, HasDerivAt F (G x) x)
   have hcf : Continuous f := hcF.norm.pow 2
   have hcg : Continuous g := continuous_const.mul (hcF.inner hG)
   have hcv : Continuous v := ((continuous_const.mul hcf).add (continuous_const.mul (hG.norm.pow 2)))
-  have hnv (x) : 0 ≤ v x := by dsimp [v, f]; positivity
+  have hnv (x) : 0 ≤ v x := by positivity
   have hg (x : ℝ) : -g x ≤ v x := by
     have hi := (neg_le_abs (inner ℝ (F x) (G x))).trans (abs_real_inner_le_norm _ _)
     change -(2 * inner ℝ (F x) (G x)) ≤ (1 / L) * ‖F x‖ ^ 2 + L * ‖G x‖ ^ 2
@@ -120,12 +120,7 @@ lemma count_segment (A : Set ℕ) (a b : ℕ) [DecidablePred (· ∈ A)] :
     (A ∩ Set.Icc 1 b).ncard ≤ a + ((Finset.Ioc a b).filter (· ∈ A)).card := by
   let small := Finset.Icc 1 a
   let large := (Finset.Ioc a b).filter (· ∈ A)
-  have h : A ∩ Set.Icc 1 b ⊆ ↑(small ∪ large) := by
-    intro x hx
-    rcases hx with ⟨hA, hl, hr⟩
-    by_cases hx : x ≤ a
-    · exact Finset.mem_union_left _ (Finset.mem_Icc.mpr ⟨hl, hx⟩)
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨by omega, hr⟩, hA⟩)
+  have h : A ∩ Set.Icc 1 b ⊆ ↑(small ∪ large) := by grind
   have hh := Set.ncard_le_ncard h
   rw [Set.ncard_coe_finset] at hh
   simpa [small, large, Nat.card_Icc] using hh.trans (Finset.card_union_le small large)
@@ -158,21 +153,15 @@ lemma large_sieve_points {ι : Type*} (S : Finset ι) (θ : ι → ℝ) (B : Fin
   have hcF : Continuous (wave B) := continuous_iff_continuousAt.mpr fun x => (hF x).continuousAt
   have hcW : Continuous W := (continuous_const.mul (hcF.norm.pow 2)).add
     (continuous_const.mul (hG.norm.pow 2))
-  have hW (x) : 0 ≤ W x := by dsimp [W]; positivity
+  have hW (x) : 0 ≤ W x := by positivity
   let J (p : ι) := Set.Ioc (θ p) (θ p + L)
   have hdis : (S : Set ι).Pairwise (Function.onFun Disjoint J) := by
     intro p hp r hr hne
-    have sep := hsep p hp r hr hne
-    apply Set.disjoint_left.mpr
-    intro x hx hy
-    change θ p < x ∧ x ≤ θ p + L at hx
-    change θ r < x ∧ x ≤ θ r + L at hy
-    change θ p + L ≤ θ r ∨ θ r + L ≤ θ p at sep
-    rcases sep with h | h <;> linarith only [hx.1, hx.2, hy.1, hy.2, h]
+    grind
   have hunion : (⋃ p ∈ S, J p) ⊆ Set.Ioc 0 1 := by
     intro x hx
     obtain ⟨p, hp, hx⟩ := Set.mem_iUnion₂.mp hx
-    exact ⟨(hθ p hp).1.trans_lt hx.1, hx.2.trans (hθ p hp).2⟩
+    grind
   have htotal : ∑ p ∈ S, ‖wave B (θ p)‖ ^ 2 ≤ ∫ x in (0 : ℝ)..1, W x := by
     calc
       _ ≤ ∑ p ∈ S, ∫ x in J p, W x := by
@@ -195,7 +184,7 @@ lemma large_sieve_points {ι : Type*} (S : Finset ι) (θ : ι → ℝ) (B : Fin
       _ ≤ ∑ b ∈ B, (8 * (N : ℝ)) ^ 2 := by
         apply Finset.sum_le_sum
         intro b hb
-        have hb' : (b : ℝ) ≤ N := by exact_mod_cast hB b hb
+        have hb' : (b : ℝ) ≤ N := by simp_all
         have hh : ‖u b‖ ≤ 8 * (N : ℝ) := by
           simp only [u, norm_mul, Complex.norm_ofNat, Complex.norm_real, Real.norm_eq_abs,
             abs_of_pos Real.pi_pos, Complex.norm_I, mul_one, Complex.norm_natCast]
@@ -212,12 +201,11 @@ lemma large_sieve_points {ι : Type*} (S : Finset ι) (θ : ι → ℝ) (B : Fin
       intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, hmass]
     dsimp only [L]
     field_simp
-    nlinarith only [hder, mul_nonneg (sq_nonneg (N : ℝ)) (Nat.cast_nonneg (α := ℝ) B.card)]
+    nlinarith
   exact htotal.trans hupper
 
 /-- The Fourier sum only depends on the point modulo one. -/
-lemma wave_fract (B : Finset ℕ) (x : ℝ) : wave B (Int.fract x) = wave B x := by
-  simp only [wave, phase, AddCircle.coe_fract]
+lemma wave_fract (B : Finset ℕ) (x : ℝ) : wave B (Int.fract x) = wave B x := by simp [wave, phase]
 
 /- ## Frequencies attached to the products of distinct moduli -/
 
@@ -225,14 +213,14 @@ lemma wave_fract (B : Finset ℕ) (x : ℝ) : wave B (Int.fract x) = wave B x :=
 noncomputable def theta (I : Finset ℕ) (a : (q : ℕ) → q ∈ I → ℕ) : ℝ :=
   ∑ q ∈ I.attach, (a q.1 q.2 : ℝ) / (q.1 : ℝ)
 
-private def digit (I : Finset ℕ) (a : (q : ℕ) → q ∈ I → ℕ) (q : ℕ) : ℕ :=
+def digit (I : Finset ℕ) (a : (q : ℕ) → q ∈ I → ℕ) (q : ℕ) : ℕ :=
   if h : q ∈ I then a q h else 0
 
-private def weight (U : Finset ℕ) (q : ℕ) := ∏ r ∈ U.erase q, r
+def weight (U : Finset ℕ) (q : ℕ) := ∏ r ∈ U.erase q, r
 
-private def numerator (U : Finset ℕ) (v : ℕ → ℕ) := ∑ q ∈ U, v q * weight U q
+def numerator (U : Finset ℕ) (v : ℕ → ℕ) := ∑ q ∈ U, v q * weight U q
 
-private lemma theta_grid {U I : Finset ℕ} (h : I ⊆ U) (hp : ∀ q ∈ U, 0 < q)
+lemma theta_grid {U I : Finset ℕ} (h : I ⊆ U) (hp : ∀ q ∈ U, 0 < q)
     (a : (q : ℕ) → q ∈ I → ℕ) :
     Int.fract (theta I a) =
       ((numerator U (digit I a) % (∏ r ∈ U, r) : ℕ) : ℝ) / (∏ r ∈ U, r : ℕ) := by
@@ -244,7 +232,7 @@ private lemma theta_grid {U I : Finset ℕ} (h : I ⊆ U) (hp : ∀ q ∈ U, 0 <
       _ = ∑ q ∈ I.attach, (digit I a q.1 : ℝ) / q.1 := by
         apply sum_congr rfl
         intro q _
-        simp [digit, q.2]
+        simp [digit]
       _ = ∑ q ∈ I, (digit I a q : ℝ) / q :=
         Finset.sum_attach I (fun q => (digit I a q : ℝ) / q)
       _ = _ := Finset.sum_subset h fun q _ hq => by simp [digit, hq]
@@ -254,9 +242,7 @@ private lemma theta_grid {U I : Finset ℕ} (h : I ⊆ U) (hp : ∀ q ∈ U, 0 <
     intro q hq
     have hh : (weight U q : ℝ) * q = (K : ℝ) := by
       exact_mod_cast Finset.prod_erase_mul U (fun r => r) hq
-    have hq' : (q : ℝ) ≠ 0 := by exact_mod_cast (hp q hq).ne'
-    rw [← hh, Nat.cast_mul]
-    field_simp
+    grind
   rw [he, Int.fract_div_natCast_eq_div_natCast_mod]
 
 /-- Energy of a product of moduli: if no modulus of `I` divides a sum of two elements of `B`,
@@ -278,7 +264,6 @@ lemma product_energy (I B : Finset ℕ) (hI : ∀ q ∈ I, 0 < q)
     have hchar (k : ℕ) : phase d ((k : ℝ) / q) = (z ^ d) ^ k := by
       simp only [phase, fourier_coe_apply, Complex.ofReal_one, div_one, Complex.ofReal_div,
         Complex.ofReal_natCast, Int.cast_natCast, z, ← Complex.exp_nat_mul]
-      congr 1
       ring
     have hp : (z ^ d) ^ q = 1 := by
       rw [← pow_mul, Nat.mul_comm, pow_mul, hz.pow_eq_one, one_pow]
@@ -291,8 +276,7 @@ lemma product_energy (I B : Finset ℕ) (hI : ∀ q ∈ I, 0 < q)
       (Finset.mem_range.mpr (hI q hq))).trans hzero
   have hpair (b : ℕ) (hb : b ∈ B) (c : ℕ) (hc : c ∈ B) :
       ∑ a ∈ I.pi T, phase b (theta I a) * phase c (theta I a) = (-1 : ℂ) ^ I.card := by
-    have hadd (x : ℝ) : phase b x * phase c x = phase (b+c) x := by
-      simp only [phase, Nat.cast_add, fourier_add]
+    have hadd (x : ℝ) : phase b x * phase c x = phase (b+c) x := by grind [phase, Nat.cast_add, fourier_add]
     simp_rw [hadd, heval]
     rw [← Finset.prod_sum I T (fun q k => phase (b+c) ((k : ℝ) / q))]
     calc
@@ -304,17 +288,13 @@ lemma product_energy (I B : Finset ℕ) (hI : ∀ q ∈ I, 0 < q)
     simp only [wave, sq, sum_mul, mul_sum]
     rw [sum_comm]
     calc
-      _ = ∑ b ∈ B, ∑ c ∈ B, (-1 : ℂ) ^ I.card := by
-        apply sum_congr rfl
-        intro b hb
-        rw [sum_comm]
-        exact sum_congr rfl fun c hc => hpair c hc b hb
+      _ = ∑ b ∈ B, ∑ c ∈ B, (-1 : ℂ) ^ I.card := by simp_all [sum_comm]
       _ = _ := by simp [mul_assoc]
   have ht := norm_sum_le (I.pi T) (fun a => wave B (theta I a) ^ 2)
   rw [hs] at ht
   simpa [norm_mul, norm_pow, T] using ht
 
-private lemma numerator_residue {U : Finset ℕ} {q : ℕ} (hq : q ∈ U) (v : ℕ → ℕ) :
+lemma numerator_residue {U : Finset ℕ} {q : ℕ} (hq : q ∈ U) (v : ℕ → ℕ) :
     numerator U v ≡ v q * weight U q [MOD q] := by
   have hdiv : q ∣ ∑ r ∈ U.erase q, v r * weight U r := by
     apply Finset.dvd_sum
@@ -326,17 +306,17 @@ private lemma numerator_residue {U : Finset ℕ} {q : ℕ} (hq : q ∈ U) (v : �
   simpa only [zero_add] using (Nat.modEq_zero_iff_dvd.mpr hdiv).add
     (Nat.ModEq.refl (v q * weight U q))
 
-private lemma digit_lt {I : Finset ℕ} {a : (q : ℕ) → q ∈ I → ℕ}
+lemma digit_lt {I : Finset ℕ} {a : (q : ℕ) → q ∈ I → ℕ}
     (ha : a ∈ I.pi (fun q => (range q).erase 0)) {q : ℕ} (hq : 0 < q) :
     digit I a q < q := by
   by_cases h : q ∈ I
   · simpa [digit, h] using Finset.mem_range.mp (Finset.mem_erase.mp ((Finset.mem_pi.mp ha) q h)).2
   · simpa [digit, h] using hq
 
-private lemma digit_support {I : Finset ℕ} {a : (q : ℕ) → q ∈ I → ℕ}
+lemma digit_support {I : Finset ℕ} {a : (q : ℕ) → q ∈ I → ℕ}
     (ha : a ∈ I.pi (fun q => (range q).erase 0)) (q : ℕ) : q ∈ I ↔ digit I a q ≠ 0 := by
   by_cases h : q ∈ I
-  · simp [digit, h, (Finset.mem_erase.mp ((Finset.mem_pi.mp ha) q h)).1]
+  · simp_all [digit]
   · simp [digit, h]
 
 /-- Two distinct frequencies with products at most `Q` are `1/Q²`-separated modulo one. -/
@@ -387,7 +367,7 @@ lemma product_separated {Q : ℕ} {D I J : Finset ℕ} {a : (q : ℕ) → q ∈ 
     have hab : a = b := by
       funext q hq
       simpa [digit, hq] using hd q (hi hq)
-    exact hne (hab ▸ rfl)
+    grind
   rw [theta_grid hi hp a, theta_grid hj hp b]
   change (m : ℝ) / K + 1 / (Q : ℝ) ^ 2 ≤ (n : ℝ) / K ∨
     (n : ℝ) / K + 1 / (Q : ℝ) ^ 2 ≤ (m : ℝ) / K
@@ -427,7 +407,7 @@ lemma count_products (Q : ℕ) (D B : Finset ℕ) (hQ : 0 < Q)
   let P := D.powerset.filter (fun I => ∏ i ∈ I, i ≤ Q)
   let T := fun I : Finset ℕ => I.pi (fun q => (range q).erase 0)
   let θ := fun p : (I : Finset ℕ) × ((q : ℕ) → q ∈ I → ℕ) => Int.fract (theta p.1 p.2)
-  have hpos (q : ℕ) (hq : q ∈ D) : 0 < q := by have := (hD q hq).1; omega
+  have hpos (q : ℕ) (hq : q ∈ D) : 0 < q := by grind
   have hmem {I : Finset ℕ} (h : I ∈ P) : I ⊆ D ∧ (∏ q ∈ I, q) ≤ Q :=
     ⟨mem_powerset.mp (mem_filter.mp h).1, (mem_filter.mp h).2⟩
   have hupper := large_sieve_points (P.sigma T) θ B (Q^2) (by positivity) hB
@@ -454,7 +434,7 @@ lemma count_products (Q : ℕ) (D B : Finset ℕ) (hQ : 0 < Q)
           product_energy I B (fun q hq => hpos q (hi hq)) (fun q hq => hn q (hi hq))
   by_cases hb : B.card = 0
   · simp [hb]
-  have hb' : (0 : ℝ) < B.card := by exact_mod_cast Nat.pos_of_ne_zero hb
+  have hb' : (0 : ℝ) < B.card := by positivity
   have hh := hlower.trans hupper
   rw [sq (B.card : ℝ), ← mul_assoc] at hh
   exact_mod_cast (le_of_mul_le_mul_right hh hb')
@@ -466,9 +446,7 @@ open Classical in
 /-- The elements of `A` in `(2, Q]`. -/
 noncomputable def dset (A : Set ℕ) (Q : ℕ) : Finset ℕ := (Finset.Ioc 2 Q).filter (· ∈ A)
 
-lemma mem_dset {A : Set ℕ} {Q x : ℕ} : x ∈ dset A Q ↔ (2 < x ∧ x ≤ Q) ∧ x ∈ A := by
-  classical
-  simp [dset]
+lemma mem_dset {A : Set ℕ} {Q x : ℕ} : x ∈ dset A Q ↔ (2 < x ∧ x ≤ Q) ∧ x ∈ A := by simp [dset]
 
 /-- A subset with product at most `y` of elements at least one lies below `y`. -/
 lemma Fcount_mono (A : Set ℕ) (X y : ℕ) : Fcount (dset A X) y ≤ Fcount (dset A y) y := by
@@ -503,13 +481,8 @@ lemma euler_lower (D : Finset ℕ) (s : ℝ) (hs : 0 < s) (hD : ∀ d ∈ D, 1 �
       rw [← Real.exp_log hp, Real.exp_le_exp]
       refine le_trans ?_ (Real.one_sub_inv_le_log_of_pos hp)
       rw [← one_div, le_sub_comm, div_le_iff₀ hp]
-      nlinarith [mul_nonneg hu (sub_nonneg.mpr hu1)]
-    _ = _ := by
-      rw [Finset.prod_one_add]
-      apply Finset.sum_congr rfl
-      intro I _
-      rw [Nat.cast_prod]
-      exact Real.finsetProd_rpow I _ (fun _ _ => Nat.cast_nonneg _) _
+      nlinarith
+    _ = _ := by simp [Finset.prod_one_add, Real.finsetProd_rpow]
 
 /-- Discrete layer-cake lower bound for `∑ d^(-s)`. -/
 lemma layer_lower (D : Finset ℕ) (s : ℝ) (hs : 0 < s) (J : ℕ)
@@ -518,10 +491,7 @@ lemma layer_lower (D : Finset ℕ) (s : ℝ) (hs : 0 < s) (J : ℕ)
         ((D.filter (· ≤ 2 ^ j)).card : ℝ) ≤ ∑ d ∈ D, (d : ℝ) ^ (-s) := by
   classical
   let w (j : ℕ) := (2 : ℝ) ^ (-((j : ℝ) * s))
-  have hw (j : ℕ) : w (j + 1) ≤ w j := by
-    apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-    push_cast
-    linarith
+  have hw (j : ℕ) : w (j + 1) ≤ w j := by aesop
   simp_rw [← Nat.cast_add_one]
   change ∑ j ∈ range J, (w j - w (j + 1)) * _ ≤ _
   simp_rw [Finset.natCast_card_filter, Finset.mul_sum, mul_ite, mul_one, mul_zero]
@@ -573,23 +543,16 @@ lemma sum_inv_lower (A : Set ℕ) (N₀ : ℕ)
   let w (j : ℕ) := (2 : ℝ) ^ (-((j : ℝ) * s))
   let D := dset A (2 ^ J)
   let C (j : ℕ) : ℝ := (D.filter (· ≤ 2 ^ j)).card
-  have hs : 0 < s := by dsimp [s]; positivity
+  have hs : 0 < s := by positivity
   have hw (j : ℕ) : 0 ≤ w j := Real.rpow_nonneg (by norm_num) _
-  have hdiff (j : ℕ) : 0 ≤ w j - w (j + 1) := by
-    apply sub_nonneg.mpr
-    apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-    push_cast
-    linarith
+  have hdiff (j : ℕ) : 0 ≤ w j - w (j + 1) := by aesop
   have hcoef : 7 / 20 ≤ 1 - (2 : ℝ) ^ (-s) := by
-    have h : (2 : ℝ) ^ (-s) ≤ 2 ^ (-(2 / 3 : ℝ)) := by
-      apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-      dsimp [s]
-      linarith [one_div_pos.mpr hJr]
+    have h : (2 : ℝ) ^ (-s) ≤ 2 ^ (-(2 / 3 : ℝ)) := by aesop
     have h' : (2 : ℝ) ^ (-(2 / 3 : ℝ)) ≤ 13 / 20 := by
       apply le_of_pow_le_pow_left₀ (n := 3) (by decide) (by norm_num)
       rw [← Real.rpow_mul_natCast (by norm_num)]
       norm_num
-    linarith
+    grind
   have hstep (j : ℕ) (hMj : M ≤ j) (hjJ : j ≤ J) :
       25 * (Real.log (j + 1 : ℕ) - Real.log j) ≤ (w j - w (j + 1)) * (C j + 2) := by
     have hjr : 0 < (j : ℝ) := by exact_mod_cast hM.trans_le hMj
@@ -622,7 +585,7 @@ lemma sum_inv_lower (A : Set ℕ) (N₀ : ℕ)
           have hj' : (j : ℝ) ≤ J := by exact_mod_cast hjJ
           dsimp [s]
           field_simp
-          nlinarith
+          grind
     have hfactor : w j - w (j + 1) = w j * (1 - (2 : ℝ) ^ (-s)) := by
       dsimp [w]
       push_cast
@@ -667,8 +630,7 @@ lemma sum_inv_lower (A : Set ℕ) (N₀ : ℕ)
       linarith
   have hbound : w M ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos (by norm_num)
     (neg_nonpos.mpr (mul_nonneg (Nat.cast_nonneg _) hs.le))
-  have hlow : 25 * Real.log J - (25 * Real.log M + 2) ≤ S J := by
-    linarith [haux J hJ le_rfl, hw J]
+  have hlow : 25 * Real.log J - (25 * Real.log M + 2) ≤ S J := by grind
   apply hlow.trans
   have hl := layer_lower D s hs J (fun d hd =>
     ⟨by have := (mem_dset.mp hd).1.1; omega, (mem_dset.mp hd).1.2⟩)
@@ -695,15 +657,14 @@ lemma rankin_lower (A : Set ℕ) (N₀ : ℕ)
   push_cast only [Nat.cast_ofNat]
   linarith only [hsum, hlog]
 
-private lemma aux3_dyadic (M k : ℕ) (hk : 1 ≤ k) (hkM : k ≤ 2 ^ M) :
+lemma aux3_dyadic (M k : ℕ) (hk : 1 ≤ k) (hkM : k ≤ 2 ^ M) :
     ∃ j ≤ M, k ≤ 2 ^ j ∧ 2 ^ j ≤ 2 * k := by
   induction M with
   | zero => exact ⟨0, le_rfl, hkM, by simp; omega⟩
   | succ M ih =>
     by_cases h : k ≤ 2 ^ M
-    · obtain ⟨j, hj, h₁, h₂⟩ := ih h
-      exact ⟨j, Nat.le_succ_of_le hj, h₁, h₂⟩
-    · exact ⟨M + 1, le_rfl, hkM, by rw [pow_succ]; omega⟩
+    · grind
+    · grind
 
 /-- Discrete layer-cake upper bound for the Euler product in terms of `Fcount`. -/
 lemma layer_upper (D : Finset ℕ) (s : ℝ) (hs : 0 < s) (hD : ∀ d ∈ D, 1 ≤ d) (M : ℕ)
@@ -726,8 +687,7 @@ lemma layer_upper (D : Finset ℕ) (s : ℝ) (hs : 0 < s) (hD : ∀ d ∈ D, 1 �
       rw [← show v I j = w j by simp [v, hlo]]
       apply Finset.single_le_sum _ (Finset.mem_range.mpr (Nat.lt_succ_of_le hj))
       intro a _
-      dsimp [v, w]
-      split <;> positivity
+      positivity
     calc
       (k I : ℝ) ^ (-s) ≤ ((2 : ℝ) ^ j / 2) ^ (-s) := by
         apply Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith only [hhi']) (by linarith)
@@ -780,7 +740,6 @@ lemma F_upper (A : Set ℕ) (hA : Erdos12.IsGood A) (hcop : A.Pairwise Nat.Copri
   let L := Real.log Q
   let F : ℝ := Fcount D Q
   let b : ℝ := B.card
-  have hX : 0 < X := Real.rpow_pos_of_pos (by exact_mod_cast (show 0 < Q by omega)) _
   have hL : 0 < L := Real.log_pos (by exact_mod_cast hq)
   have hx3 : X ^ 3 = Q := by
     dsimp [X]; rw [← Real.rpow_mul_natCast (Nat.cast_nonneg _)]; norm_num
@@ -788,18 +747,17 @@ lemma F_upper (A : Set ℕ) (hA : Erdos12.IsGood A) (hcop : A.Pairwise Nat.Copri
     dsimp [X]; rw [← Real.rpow_mul_natCast (Nat.cast_nonneg _)]; norm_num
   have hx4 : ((Q : ℝ) ^ (2 : ℕ)) ^ (2 / 3 : ℝ) = X ^ 4 := by
     dsimp [X]; rw [← Real.rpow_mul_natCast (Nat.cast_nonneg _), ← Real.rpow_natCast_mul (Nat.cast_nonneg _)]
-    norm_num
+    ring
   have hlog : L ≤ 3 * X := by
     have h := Real.log_le_rpow_div (Nat.cast_nonneg Q) (by norm_num : (0 : ℝ) < 1 / 3)
-    dsimp [L, X]; linarith only [h]
+    grind
   push_cast at hbound
   rw [hx4, Real.log_pow] at hbound
   norm_num only [Nat.cast_ofNat] at hbound
   change 100 * X ^ 4 / (2 * L) < (Q : ℝ) + b at hbound
   have hm := (div_lt_iff₀ (by positivity : (0 : ℝ) < 2 * L)).mp hbound
   rw [← hx3] at hm
-  have hbL : 25 * X ^ 4 ≤ b * L := by
-    nlinarith only [hm, mul_le_mul_of_nonneg_left hlog (show 0 ≤ X ^ 3 by positivity), pow_nonneg hX.le 4]
+  have hbL : 25 * X ^ 4 ≤ b * L := by nlinarith
   have hp : F * b ≤ 100 * (Q : ℝ) ^ 2 := by dsimp [F, b]; exact_mod_cast hmul
   rw [← hx3] at hp
   have hF : 0 ≤ F := Nat.cast_nonneg _
@@ -809,7 +767,7 @@ lemma F_upper (A : Set ℕ) (hA : Erdos12.IsGood A) (hcop : A.Pairwise Nat.Copri
   refine le_of_mul_le_mul_right (a := 25 * X ^ 4) ?_ (by positivity)
   nlinarith only [mul_le_mul_of_nonneg_left hbL hF, mul_le_mul_of_nonneg_right hp hL.le]
 
-private lemma aux4_count (A : Set ℕ) (Q : ℕ)
+lemma aux4_count (A : Set ℕ) (Q : ℕ)
     (hQ : ∀ y : ℕ, Q ≤ y → (Fcount (dset A y) y : ℝ) ≤
       4 * (y : ℝ) ^ (2 / 3 : ℝ) * Real.log y) (X j : ℕ) :
     (Fcount (dset A X) (2 ^ j) : ℝ) ≤
@@ -838,7 +796,7 @@ private lemma aux4_count (A : Set ℕ) (Q : ℕ)
     have hc : (dset A y).card ≤ y := by
       calc
         _ ≤ (Finset.Ioc 2 y).card := Finset.card_filter_le _ _
-        _ ≤ y := by rw [Nat.card_Ioc]; exact Nat.sub_le _ _
+        _ ≤ y := by simp
     have hf : Fcount (dset A y) y ≤ 2 ^ Q := by
       calc
         _ ≤ (dset A y).powerset.card := Finset.card_filter_le _ _
@@ -849,12 +807,11 @@ private lemma aux4_count (A : Set ℕ) (Q : ℕ)
       _ = (2 : ℝ) ^ Q * 1 * 1 := by ring
       _ ≤ _ := by gcongr <;> linarith [Nat.cast_nonneg (α := ℝ) j]
 
-private lemma aux4_series {r : ℝ} (hr : 0 < r) (hr' : r < 1) (M : ℕ) :
+lemma aux4_series {r : ℝ} (hr : 0 < r) (hr' : r < 1) (M : ℕ) :
     ∑ j ∈ range (M + 1), ((j : ℝ) + 1) * r ^ j ≤ (1 / (1 - r)) ^ 2 := by
   have hn : ‖r‖ < 1 := by simpa [Real.norm_eq_abs, abs_of_pos hr] using hr'
   have h := (hasSum_coe_mul_geometric_of_norm_lt_one hn).add
     (hasSum_geometric_of_lt_one hr.le hr')
-  have he : 1 - r ≠ 0 := by linarith
   calc
     _ = ∑ j ∈ range (M + 1), ((j : ℝ) * r ^ j + r ^ j) := by simp [add_mul]
     _ ≤ r / (1 - r) ^ 2 + (1 - r)⁻¹ := sum_le_hasSum _ (fun j _ => by positivity) h
@@ -868,23 +825,22 @@ lemma rankin_upper (A : Set ℕ) (hA : Erdos12.IsGood A) (hcop : A.Pairwise Nat.
   classical
   obtain ⟨Q, hQ⟩ := F_upper A hA hcop N₀ H
   let C := (2 : ℝ) ^ Q + 4
-  have hC : 0 ≤ C := by dsimp [C]; positivity
+  have hC : 0 ≤ C := by positivity
   refine ⟨8 * C, 3, ?_⟩
   intro J hJ
   have hJ3 : (3 : ℝ) ≤ J := by exact_mod_cast hJ
-  have hJpos : (0 : ℝ) < J := by linarith
   let D := dset A (2 ^ J)
   let M := J * D.card
   let s := 2 / 3 + 1 / (J : ℝ)
   let r := (2 : ℝ) ^ (-(1 / (J : ℝ)))
-  have hs : 0 < s := by dsimp [s]; positivity
+  have hs : 0 < s := by positivity
   have hs' : s ≤ 1 := by
     dsimp [s]
     have : 1 / (J : ℝ) ≤ 1 / 3 := by gcongr
-    linarith
+    grind
   have h2s : (2 : ℝ) ^ s ≤ 2 := by
     simpa using Real.rpow_le_rpow_of_exponent_le (show (1 : ℝ) ≤ 2 by norm_num) hs'
-  have hr : 0 < r := by dsimp [r]; positivity
+  have hr : 0 < r := by positivity
   have hr' : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (neg_lt_zero.mpr (by positivity))
   have hp : ∏ d ∈ D, d ≤ 2 ^ M := by
     rw [show 2 ^ M = (2 ^ J : ℕ) ^ D.card from pow_mul _ _ _]
@@ -895,7 +851,6 @@ lemma rankin_upper (A : Set ℕ) (hA : Erdos12.IsGood A) (hcop : A.Pairwise Nat.
     have hpow : (2 : ℝ) ^ (-((j : ℝ) * s)) * (2 : ℝ) ^ ((j : ℝ) * (2 / 3 : ℝ)) = r ^ j := by
       dsimp [r, s]
       rw [← Real.rpow_add (by norm_num), ← Real.rpow_mul_natCast (by norm_num)]
-      congr 1
       ring
     calc
       _ ≤ (2 : ℝ) ^ (-((j : ℝ) * s)) *
@@ -906,11 +861,11 @@ lemma rankin_upper (A : Set ℕ) (hA : Erdos12.IsGood A) (hcop : A.Pairwise Nat.
   have hrJ : r ^ J = 1 / 2 := by
     dsimp [r]
     rw [← Real.rpow_mul_natCast (by norm_num), show -(1 / (J : ℝ)) * J = -1 by field_simp]
-    norm_num
+    ring
   rw [show 1 + (r - 1) = r by ring, hrJ] at hbern
   have hinv : 1 / (1 - r) ≤ 2 * J := by
     rw [div_le_iff₀ (sub_pos.mpr hr')]
-    linarith only [hbern]
+    grind
   have hsum : (∑ j ∈ range (M + 1), (2 : ℝ) ^ (-((j : ℝ) * s)) * (Fcount D (2 ^ j) : ℝ)) ≤
       C * (2 * (J : ℝ)) ^ 2 := by
     calc
@@ -947,15 +902,11 @@ theorem OMA.solution : type_of% @Erdos12.erdos_12.variants.baier := by
   set J := max (max J₁ J₂) (n + 1) with hJdef
   have hJ1 : J₁ ≤ J := le_trans (le_max_left _ _) (le_max_left _ _)
   have hJ2 : J₂ ≤ J := le_trans (le_max_right _ _) (le_max_left _ _)
-  have hJn : n + 1 ≤ J := le_max_right _ _
-  have hJpos : (0 : ℝ) < J := by exact_mod_cast (show 0 < J by omega)
   have hnJ : (n : ℝ) < J := by exact_mod_cast (show n < J by omega)
   have h3 : c * (J : ℝ) ^ 3 ≤ K * (J : ℝ) ^ 2 := (hlow J hJ1).trans (hup J hJ2)
   have hJ2pos : (0 : ℝ) < (J : ℝ) ^ 2 := by positivity
-  have hcJ : c * (J : ℝ) ≤ K := by
-    have h4 : (c * (J : ℝ)) * (J : ℝ) ^ 2 ≤ K * (J : ℝ) ^ 2 := by nlinarith
-    exact le_of_mul_le_mul_right h4 hJ2pos
+  have hcJ : c * (J : ℝ) ≤ K := by nlinarith
   have hJK : (J : ℝ) ≤ K / c := by
     rw [le_div_iff₀ hc]
-    linarith
-  linarith
+    grind
+  grind

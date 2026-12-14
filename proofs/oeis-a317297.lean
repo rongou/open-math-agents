@@ -20,45 +20,23 @@ lemma M_eq (m : ℕ) : M m = U m * V m := by
   simp only [M, U, V]
   split_ifs <;> simp_all <;> ring
 
-lemma sum_r (c : ℂ) (q : ℕ) :
+lemma sums (c : ℂ) (q : ℕ) :
     ∑ i ∈ range (2 * q), (if (i + 1) % 2 = 1 then c * (i : ℂ) else c * ((i : ℂ) + 1) + 1)
-      = 2 * c * (q : ℂ) ^ 2 + q := by
-  induction q with
-  | zero => simp
-  | succ q ih =>
-    rw [show 2 * (q + 1) = 2 * q + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ, ih]
-    have h1 : (2 * q + 1) % 2 = 1 := by omega
-    have h2 : ¬ ((2 * q + 1 + 1) % 2 = 1) := by omega
-    rw [if_pos h1, if_neg h2]
-    push_cast
-    ring
-
-lemma sum_s (q : ℕ) :
-    ∑ i ∈ range (2 * q), (if (i + 1) % 2 = 1 then (1 : ℂ) else -1) = 0 := by
-  induction q with
-  | zero => simp
-  | succ q ih =>
-    rw [show 2 * (q + 1) = 2 * q + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ, ih]
-    have h1 : (2 * q + 1) % 2 = 1 := by omega
-    have h2 : ¬ ((2 * q + 1 + 1) % 2 = 1) := by omega
-    rw [if_pos h1, if_neg h2]
-    ring
-
-lemma sum_js (q : ℕ) :
+      = 2 * c * (q : ℂ) ^ 2 + q ∧
+    ∑ i ∈ range (2 * q), (if (i + 1) % 2 = 1 then (1 : ℂ) else -1) = 0 ∧
     ∑ i ∈ range (2 * q), ((i : ℂ) + 1) * (if (i + 1) % 2 = 1 then (1 : ℂ) else -1) = -(q : ℂ) := by
   induction q with
   | zero => simp
   | succ q ih =>
-    rw [show 2 * (q + 1) = 2 * q + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ, ih]
-    have h1 : (2 * q + 1) % 2 = 1 := by omega
-    have h2 : ¬ ((2 * q + 1 + 1) % 2 = 1) := by omega
-    rw [if_pos h1, if_neg h2]
+    rw [show 2 * (q + 1) = 2 * q + 1 + 1 by ring]
+    simp only [Finset.sum_range_succ, ih.1, ih.2.1, ih.2.2, show (2 * q + 1) % 2 = 1 by omega,
+      show (2 * q + 1 + 1) % 2 = 0 by omega, ↓reduceIte, zero_ne_one]
     push_cast
-    ring
+    exact ⟨by ring, by ring, by ring⟩
 
 lemma e00 (q : ℕ) : (V (2 * q) * U (2 * q)) 0 0 = (q : ℂ) * (4 * (q : ℂ) ^ 2 + 1) := by
   rw [Matrix.mul_apply]
-  have h := sum_r ((2 * q : ℕ) : ℂ) q
+  have h := (sums ((2 * q : ℕ) : ℂ) q).1
   rw [← Fin.sum_univ_eq_sum_range] at h
   have h2 : ∑ j : Fin (2 * q), V (2 * q) 0 j * U (2 * q) j 0
       = ∑ i : Fin (2 * q), (if ((i : ℕ) + 1) % 2 = 1 then ((2 * q : ℕ) : ℂ) * ((i : ℕ) : ℂ)
@@ -71,7 +49,7 @@ lemma e00 (q : ℕ) : (V (2 * q) * U (2 * q)) 0 0 = (q : ℂ) * (4 * (q : ℂ) ^
 
 lemma e01 (q : ℕ) : (V (2 * q) * U (2 * q)) 0 1 = 0 := by
   rw [Matrix.mul_apply]
-  have h := sum_s q
+  have h := (sums 0 q).2.1
   rw [← Fin.sum_univ_eq_sum_range] at h
   have h2 : ∑ j : Fin (2 * q), V (2 * q) 0 j * U (2 * q) j 1
       = ∑ i : Fin (2 * q), (if ((i : ℕ) + 1) % 2 = 1 then (1 : ℂ) else -1) := by
@@ -81,7 +59,7 @@ lemma e01 (q : ℕ) : (V (2 * q) * U (2 * q)) 0 1 = 0 := by
 
 lemma e11 (q : ℕ) : (V (2 * q) * U (2 * q)) 1 1 = -(q : ℂ) := by
   rw [Matrix.mul_apply]
-  have h := sum_js q
+  have h := (sums 0 q).2.2
   rw [← Fin.sum_univ_eq_sum_range (fun i : ℕ => ((i : ℂ) + 1) * (if (i + 1) % 2 = 1 then (1 : ℂ) else -1))] at h
   have h2 : ∑ j : Fin (2 * q), V (2 * q) 1 j * U (2 * q) j 1
       = ∑ i : Fin (2 * q), (((i : ℕ) : ℂ) + 1) * (if ((i : ℕ) + 1) % 2 = 1 then (1 : ℂ) else -1) := by

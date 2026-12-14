@@ -1,0 +1,20 @@
+{
+  "id": "glucose-insulin-sdm-global-stability",
+  "title": "Global stability of the glucose-insulin single-delay model (SDM) at the fitted parameters of subjects 7 and 27",
+  "statement": "Consider $G'(t)=b-eG(t)-aG(t)I(t)$, $I'(t)=d\\,f(G(t-\\tau))-cI(t)$ with $f(x)=\\frac{x^{\\gamma}}{\\alpha^{\\gamma}+x^{\\gamma}}$, $\\gamma>1$, all parameters positive, and positive initial history. There is a unique positive equilibrium $(G_b,I_b)$. Known: if $\\gamma aI_b/(1+(G_b/\\alpha)^\\gamma)\\le e+aI_b$ the equilibrium is GAS for all $\\tau$ (Palumbo–Panunzi–De Gaetano 2007); otherwise there is a Hopf delay $\\tau_0$ beyond which it is unstable. Delay-dependent sufficient conditions of Li et al. (2012) fail for fitted subjects 7 and 27.\n\n**Question.** For the fitted parameter sets of subject 7 ($a=0.000369212$, $b=1.24217$, $c=0.18146$, $d=18.9992$, $e=1.0081\\times10^{-6}$, $\\alpha=102.628$, $\\gamma=3.31137$, $\\tau=10.1688$) and subject 27 ($a=6.37576\\times10^{-5}$, $b=0.246901$, $c=0.09$, $d=32.3333$, $e=5\\times10^{-5}$, $\\alpha=160$, $\\gamma=3.2$, $\\tau=21.25$) from Li et al. (2012), prove that $(G_b,I_b)$ is GAS for positive continuous initial histories. Stretch goal: GAS for all $\\tau\\in[0,\\tau_0)$ at these parameters, or a stable periodic orbit for some $\\tau\\lt\\tau_0$.\n\n**Why it matters.** The SDM is used to estimate insulin sensitivity and secretion from clinical tolerance tests; its use assumes that the model returns to basal state after a glucose load. A proof would remove an unverified assumption behind those estimates; a counterexample would flag parameter regimes where the model can oscillate spuriously.",
+  "why_open": "Conjecture from P. Palumbo, S. Panunzi & A. De Gaetano, Discrete Contin. Dyn. Syst. Ser. B 7 (2007) 399-424, model in S. Panunzi, P. Palumbo & A. De Gaetano, Theor. Biol. Med. Model. 4:35 (2007), PMC2072949: from simulations the models could be conjectured globally asymptotically stable, but the sufficient criteria are not satisfied for physiological parameter values. The conjecture concerns the fitted parameters with their fitted delays: it cannot hold for every delay, since whenever the delay-independent condition fails (about 97% of the fits) a Hopf bifurcation at $\\tau_0$ destabilises $(G_b,I_b)$ (Thm 6 of the 2007 paper). Partial delay-dependent results: J. Li, M. Wang, A. De Gaetano, P. Palumbo & S. Panunzi, Math. Biosci. 235 (2012) 128-137, PMC4332817, whose conditions are not satisfied by fitted subjects 7, 13 and 27 although simulations converge. A curator computation (Dec 2026, floating point) finds that subject 13 satisfies the delay-independent condition (ratio 0.70), so it is likely already covered and is left out here; subjects 7 and 27 do not (ratios 2.09 and 2.76; Hopf delays about 74.9 and 254.6 min against fitted delays 10.17 and 21.25 min). No full proof found (Dec 2026).",
+  "references": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2072949/",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4332817/",
+    "https://www.aimsciences.org/article/doi/10.3934/dcdsb.2007.7.399"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Delay Differential Equations",
+    "Dynamical Systems"
+  ],
+  "verify": "lean",
+  "verify_note": "Lean: a Lyapunov-Krasovskii or monotone-systems argument formalised for this 2D delay system (heavy but finite). Certified fallback, which is a genuine partial result: for each of subjects 7 and 27 at their fitted delays, a certificate that a delay-dependent LMI/Lyapunov-Krasovskii condition holds, checked by interval evaluation of eigenvalues of a few small matrices: seconds per subject.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Prove that a standard model of how blood sugar and insulin act on each other, with the delay in insulin release, always returns to its resting level for the fitted parameters of two real patients."
+}

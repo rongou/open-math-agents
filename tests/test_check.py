@@ -158,7 +158,7 @@ class CheckTest(unittest.TestCase):
     def check(
         self, log, status, verdict, reason, *,
         submission=None, audit_line="", compiler_exit=0, audit_result="", scan_fails=False, stdout=False,
-        fc=None, template=None, shared_sources=False, shown_log=None,
+        fc=None, template=None, shared_sources=False, shown_log=None, extra_env=None,
     ):
         submission = submission or self.proof
         with tempfile.TemporaryDirectory(dir=self.root) as tmp:
@@ -186,6 +186,7 @@ class CheckTest(unittest.TestCase):
                 env["OMA_FC_TEMPLATE"] = str(template)
             if shared_sources:
                 env["OMA_FC_SHARED_SOURCES"] = "1"
+            env.update(extra_env or {})
             command = ["bash", "tools/check.sh", submission]
             if not stdout:
                 command.append(str(verdict_file.relative_to(self.root)))
@@ -419,6 +420,38 @@ class CheckTest(unittest.TestCase):
         lakefile = (self.fc / "lakefile.toml").read_text(encoding="utf-8")
         self.assertEqual(lakefile.count("leanOptions"), 1, lakefile)
         self.assertIn('globs = ["OMAStatements.+"]\nleanOptions = { autoImplicit = true, relaxedAutoImplicit = true }\n', lakefile)
+
+    def test_merged_files_are_linted_on_a_contributors_machine(self):
+        # tools/oma.sh sets OMA_LINT_MERGED=1: the merged statements and reductions a submission imports are linted
+        # (tools/lint.py --merged) before anything compiles; CI (no variable) compiles them as before.
+        statement_id = Path(self.statement).stem
+        module = "OMAStatements.S_" + re.sub(r"[^A-Za-z0-9]", "_", statement_id)
+        namespace = "OMA.S_" + "".join(c if c.isalnum() else "_" for c in statement_id)
+        proof = f"proofs/{statement_id}.lean"
+        (self.root / proof).write_text(f"import {module}\n\ntheorem OMA.solution : type_of% @{namespace}.main := by\n  exact?\n",
+                                       encoding="utf-8")
+        self.addCleanup((self.root / proof).unlink)
+        clean = (self.root / self.statement).read_text(encoding="utf-8")
+        self.addCleanup((self.root / self.statement).write_text, clean, encoding="utf-8")
+        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, submission=proof, extra_env={"OMA_LINT_MERGED": "1"})
+        staged = self.fc / module.replace(".", "/")
+        (self.root / self.statement).write_text(clean.replace("theorem main", "#eval 1\n\ntheorem main"), encoding="utf-8")
+        with tempfile.TemporaryDirectory(dir=self.root) as tmp:
+            work = Path(tmp)
+            env = dict(os.environ, PATH=str(self.bin) + os.pathsep + os.environ["PATH"], OMA_FC=str(self.fc),
+                       OMA_TEST_COMPILED=str(work / "compiled"), OMA_TEST_PYTHON=sys.executable,
+                       OMA_TEST_GREP=shutil.which("grep"), OMA_LINT_MERGED="1")
+            result = subprocess.run(["bash", "tools/check.sh", proof, str(work / "verdict.json")], cwd=self.root, env=env,
+                                    capture_output=True, text=True, timeout=20)
+            data = json.loads((work / "verdict.json").read_text(encoding="utf-8"))
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertEqual(data["verdict"], "fault", data)
+            self.assertEqual(data["reason"], f"lint refused merged files that {module} imports, so nothing was compiled: "
+                                             f"{module.replace('.', '/')}.lean: forbidden: '#eval'")
+            self.assertFalse((work / "compiled").exists())
+        self.assertIn("#eval", Path(str(staged) + ".lean").read_text(encoding="utf-8"))
+        # CI: unchanged, the merged file is compiled as it is (in its sandbox)
+        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, submission=proof)
 
     def test_statement_guard(self):
         # tools/oma_guard.lean right after the imports; its command on the line before the marker, and its "ok" must be

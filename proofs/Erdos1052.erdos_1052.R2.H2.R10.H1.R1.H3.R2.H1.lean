@@ -1,153 +1,59 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R10_H1_R1_H3_R2
 import Mathlib
 
-namespace E1052R10H1
-open Finset
+/-! Bounded-support shifted-product finiteness via Dickson's lemma along a strictly increasing dyadic ratio. -/
 
-noncomputable def x (S : Finset ℕ) : ℝ := ∏ p ∈ S, (1 + 1 / (p : ℝ))
+private lemma finite_fixed_card (k : ℕ) {f : ℕ → ℚ} (hf : StrictMono f) :
+    {a : ℕ | ∃ v : Fin k → ℕ, (∀ j, 0 < v j) ∧
+      f a = ∏ j, (1 + 1 / (v j : ℚ))}.Finite := by
+  classical
+  by_contra hi
+  obtain ⟨g, hg, h⟩ := Nat.exists_strictMono_subsequence fun N => by
+    obtain ⟨a, ha, hN⟩ := Set.Infinite.exists_gt hi N
+    exact ⟨a, hN, ha⟩
+  choose v hv heq using h
+  obtain ⟨i, j, hij, hle⟩ := wellQuasiOrdered_le v
+  have hprod : (∏ t, (1 + 1 / (v j t : ℚ))) ≤ ∏ t, (1 + 1 / (v i t : ℚ)) := by
+    refine Finset.prod_le_prod (fun _ _ => by positivity) fun t _ => ?_
+    have hpos : 0 < (v i t : ℚ) := by exact_mod_cast hv i t
+    have hden : (v i t : ℚ) ≤ (v j t : ℚ) := by exact_mod_cast hle t
+    linarith [one_div_le_one_div_of_le hpos hden]
+  exact (hf (hg hij)).not_ge (by simpa only [heq] using hprod)
 
-theorem one_le_x (S : Finset ℕ) : 1 ≤ x S := by
-  unfold x
-  induction S using Finset.induction_on with
-  | empty => simp
-  | insert p S hp ih =>
-    rw [Finset.prod_insert hp]
-    have : (0 : ℝ) ≤ 1 / (p : ℝ) := by positivity
-    nlinarith
-
-theorem bern (t : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) : ∀ n : ℕ, (1 + t) ^ n ≤ 1 + (2 ^ n - 1) * t := by
-  intro n
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h2 : (1 : ℝ) ≤ 2 ^ n := one_le_pow₀ (by norm_num)
-    rw [pow_succ, pow_succ]
-    have : 0 ≤ 1 + t := by linarith
-    calc (1 + t) ^ n * (1 + t) ≤ (1 + (2 ^ n - 1) * t) * (1 + t) := mul_le_mul_of_nonneg_right ih this
-      _ ≤ 1 + (2 ^ n * 2 - 1) * t := by nlinarith [mul_nonneg (sub_nonneg.mpr h2) (mul_nonneg ht0 (sub_nonneg.mpr ht1))]
-
-theorem large_bound (S : Finset ℕ) (M K : ℕ) (hK : S.card ≤ K) (hS : ∀ p ∈ S, M < p) :
-    x S ≤ 1 + (2 ^ K - 1) * (1 / ((M : ℝ) + 1)) := by
-  have ht0 : (0 : ℝ) ≤ 1 / ((M : ℝ) + 1) := by positivity
-  have ht1 : 1 / ((M : ℝ) + 1) ≤ 1 := by
-    rw [div_le_one (by positivity)]; have : (0 : ℝ) ≤ M := Nat.cast_nonneg M; linarith
-  calc x S ≤ ∏ _p ∈ S, (1 + 1 / ((M : ℝ) + 1)) := by
-        apply Finset.prod_le_prod
-        · intro p _; positivity
-        · intro p hp
-          have hp' : (M : ℝ) + 1 ≤ p := by exact_mod_cast hS p hp
-          have : 1 / (p : ℝ) ≤ 1 / ((M : ℝ) + 1) := one_div_le_one_div_of_le (by positivity) hp'
-          linarith
-    _ = (1 + 1 / ((M : ℝ) + 1)) ^ S.card := Finset.prod_const _
-    _ ≤ (1 + 1 / ((M : ℝ) + 1)) ^ K := pow_le_pow_right₀ (by linarith) hK
-    _ ≤ 1 + (2 ^ K - 1) * (1 / ((M : ℝ) + 1)) := bern _ ht0 ht1 K
-
-theorem L (K : ℕ) : ∀ r : ℝ, ∃ ε > 0, ∀ S : Finset ℕ, S.card ≤ K → (∀ p ∈ S, 0 < p) →
-    ¬ (r - ε < x S ∧ x S < r) := by
-  induction K with
-  | zero =>
-    intro r
-    by_cases hr : r ≤ 1
-    · refine ⟨1, one_pos, fun S _ _ h => ?_⟩
-      have := one_le_x S; linarith [h.2]
-    · refine ⟨r - 1, by linarith, fun S hS _ h => ?_⟩
-      have : S = ∅ := Finset.card_eq_zero.mp (by omega)
-      subst this
-      simp [x] at h
-  | succ K ih =>
-    intro r
-    by_cases hr : r ≤ 1
-    · refine ⟨1, one_pos, fun S _ _ h => ?_⟩
-      have := one_le_x S; linarith [h.2]
-    push_neg at hr
-    choose e he hP using fun p : ℕ => ih (r / (1 + 1 / (p : ℝ)))
-    obtain ⟨M, hM⟩ := exists_nat_gt ((2 ^ (K + 1) - 1) * 2 / (r - 1))
-    have hrange : (Finset.range (M + 1)).Nonempty := ⟨0, by simp⟩
-    set E := (Finset.range (M + 1)).inf' hrange e
-    have hE : 0 < E := (Finset.lt_inf'_iff hrange).mpr (fun p _ => he p)
-    refine ⟨min ((r - 1) / 2) E, lt_min (by linarith) hE, fun S hS hpos h => ?_⟩
-    have hε1 : min ((r - 1) / 2) E ≤ (r - 1) / 2 := min_le_left _ _
-    have hε2 : min ((r - 1) / 2) E ≤ E := min_le_right _ _
-    by_cases hsmall : ∃ p ∈ S, p ≤ M
-    · obtain ⟨p, hpS, hpM⟩ := hsmall
-      have hp0 := hpos p hpS
-      have hc : (1 : ℝ) ≤ 1 + 1 / (p : ℝ) := by
-        have : (0 : ℝ) ≤ 1 / (p : ℝ) := by positivity
-        linarith
-      have hc0 : (0 : ℝ) < 1 + 1 / (p : ℝ) := by linarith
-      have hsplit : x S = (1 + 1 / (p : ℝ)) * x (S.erase p) := by
-        unfold x; exact (Finset.mul_prod_erase S (fun q : ℕ => 1 + 1 / (q : ℝ)) hpS).symm
-      have hcard : (S.erase p).card ≤ K := by
-        rw [Finset.card_erase_of_mem hpS]; omega
-      apply hP p (S.erase p) hcard (fun q hq => hpos q (Finset.mem_of_mem_erase hq))
-      have hEp : E ≤ e p := Finset.inf'_le _ (Finset.mem_range.mpr (by omega))
-      rw [hsplit] at h
-      obtain ⟨h1, h2⟩ := h
-      constructor
-      · rw [sub_lt_iff_lt_add, div_lt_iff₀ hc0]
-        have hε0 : 0 < min ((r - 1) / 2) E := lt_min (by linarith) hE
-        have hx0 : 0 ≤ x (S.erase p) := by linarith [one_le_x (S.erase p)]
-        nlinarith
-      · rw [lt_div_iff₀ hc0]; linarith
-    · push_neg at hsmall
-      have hb := large_bound S M (K + 1) hS hsmall
-      have hM1 : (0 : ℝ) < (M : ℝ) + 1 := by positivity
-      have hr1 : 0 < r - 1 := by linarith
-      have hkey : (2 ^ (K + 1) - 1) * (1 / ((M : ℝ) + 1)) < (r - 1) / 2 := by
-        rw [div_lt_iff₀ hr1] at hM
-        rw [mul_one_div, div_lt_iff₀ hM1]
-        nlinarith
-      linarith [h.1]
-
-end E1052R10H1
-
-open E1052R10H1 in
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R10_H1_R1_H3_R2.H1 := by
+  classical
   intro C D K hC hD
-  set r : ℝ := 2 * (D : ℝ) / (C : ℝ)
-  have hC' : (0 : ℝ) < C := by exact_mod_cast hC
-  have hD' : (0 : ℝ) < D := by exact_mod_cast hD
-  have hr : 0 < r := by positivity
-  obtain ⟨ε, hε, hL⟩ := L K r
-  obtain ⟨a0, ha0⟩ := pow_unbounded_of_one_lt (r / ε) (by norm_num : (1 : ℝ) < 2)
-  apply (Finset.range a0).finite_toSet.subset
-  rintro a ⟨S, hS, hpos, heq⟩
-  simp only [Finset.coe_range, Set.mem_Iio]
-  by_contra hge
-  push_neg at hge
-  have hxS : x S = 2 ^ (a + 1) * (D : ℝ) / ((2 ^ a + 1) * (C : ℝ)) := by
-    have hprod : x S = (∏ p ∈ S, ((p : ℝ) + 1)) / ∏ p ∈ S, (p : ℝ) := by
-      unfold x
-      rw [← Finset.prod_div_distrib]
-      apply Finset.prod_congr rfl
-      intro p hp
-      have : (p : ℝ) ≠ 0 := by exact_mod_cast (hpos p hp).ne'
-      field_simp
-    have hP0 : (∏ p ∈ S, (p : ℝ)) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr (fun p hp => by exact_mod_cast (hpos p hp).ne')
-    have heqR : ((2 : ℝ) ^ a + 1) * C * (∏ p ∈ S, ((p : ℝ) + 1)) =
-        2 ^ (a + 1) * D * ∏ p ∈ S, (p : ℝ) := by
-      have h' := congrArg (Nat.cast : ℕ → ℝ) heq
-      push_cast at h'
-      linarith
-    rw [hprod, div_eq_div_iff hP0 (by positivity)]
-    linarith
-  have h2a : (2 : ℝ) ^ a0 ≤ 2 ^ a := pow_le_pow_right₀ (by norm_num) hge
-  have hpa : (0 : ℝ) < 2 ^ a := by positivity
-  apply hL S hS hpos
-  rw [hxS]
-  constructor
-  · -- r - ε < value  ⟺  r / (2^a+1) < ε
-    have hval : 2 ^ (a + 1) * (D : ℝ) / ((2 ^ a + 1) * (C : ℝ)) = r - r / (2 ^ a + 1) := by
-      simp only [r]; field_simp; ring
-    rw [hval]
-    have : r / (2 ^ a + 1) < ε := by
-      rw [div_lt_iff₀ (by positivity)]
-      rw [div_lt_iff₀ hε] at ha0
-      nlinarith
-    linarith
-  · simp only [r]
-    rw [div_lt_div_iff₀ (by positivity) hC']
-    have : (2 : ℝ) ^ (a + 1) = 2 * 2 ^ a := by ring
-    rw [this]
-    nlinarith
+  let f : ℕ → ℚ := fun a => (2 * (D : ℚ) / (C : ℚ)) * (2 : ℚ) ^ a / ((2 : ℚ) ^ a + 1)
+  have hf : StrictMono f := by
+    intro i j hij
+    have hpow : (2 : ℚ) ^ i < (2 : ℚ) ^ j := pow_lt_pow_right₀ (by norm_num) hij
+    have hcoef : 0 < 2 * (D : ℚ) / (C : ℚ) := by positivity
+    dsimp only [f]
+    rw [div_lt_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_lt_mul_of_pos_left hpow hcoef]
+  refine (Set.finite_iUnion fun k : Fin (K + 1) => finite_fixed_card k.val hf).subset ?_
+  rintro a ⟨P, hcard, hpos, hbal⟩
+  refine Set.mem_iUnion.mpr ⟨⟨P.card, Nat.lt_succ_of_le hcard⟩, P.orderEmbOfFin rfl,
+    fun j => hpos _ (P.orderEmbOfFin_mem rfl j), ?_⟩
+  have hmap : (∏ j : Fin P.card, (1 + 1 / ((P.orderEmbOfFin rfl j : ℕ) : ℚ))) =
+      ∏ p ∈ P, (1 + 1 / (p : ℚ)) := by
+    conv_rhs => rw [← P.map_orderEmbOfFin_univ (k := P.card) rfl, Finset.prod_map]
+    rfl
+  rw [hmap]
+  have hcast : ((2 : ℚ) ^ a + 1) * (C : ℚ) * (∏ p ∈ P, ((p : ℚ) + 1)) =
+      (2 : ℚ) ^ (a + 1) * (D : ℚ) * (∏ p ∈ P, (p : ℚ)) := by
+    simpa only [Nat.cast_mul, Nat.cast_prod, Nat.cast_add, Nat.cast_pow, Nat.cast_one,
+      Nat.cast_ofNat] using congrArg (Nat.cast : ℕ → ℚ) hbal
+  have hden : (∏ p ∈ P, (p : ℚ)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun p hp => Nat.cast_ne_zero.mpr (hpos p hp).ne'
+  have hterm : ∀ p ∈ P, (1 + 1 / (p : ℚ)) = ((p : ℚ) + 1) / (p : ℚ) := by
+    intro p hp
+    have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (hpos p hp).ne'
+    field_simp [hp0]
+  rw [Finset.prod_congr rfl hterm, Finset.prod_div_distrib]
+  have hC0 : (C : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hC.ne'
+  have h2a : (2 : ℚ) ^ a + 1 ≠ 0 := by positivity
+  dsimp only [f]
+  field_simp [hC0, hden, h2a]
+  rw [pow_succ] at hcast
+  linarith

@@ -1,158 +1,139 @@
 import OMAStatements.S_mo_461904
 import Mathlib
 
-namespace OMA.Aux461904
+def OMA.chiAux (y : ℚ) : ℚ := y * (3 : ℚ) ^ (padicValRat 3 y)
 
-noncomputable def pp (x : ℚ) : ℚ := max x 0
-noncomputable def nn (x : ℚ) : ℚ := min x 0
-noncomputable def rho (x : ℚ) : ℚ := x * (2 : ℚ) ^ padicValRat 3 x
-noncomputable def mm (x y : ℚ) : ℚ := pp x * pp y + (nn x * rho (pp y) + rho (pp x) * nn y)
+def OMA.mAux (x y : ℚ) : ℚ :=
+  if x < 0 then (if y < 0 then 0 else x * OMA.chiAux y)
+  else (if y < 0 then OMA.chiAux x * y else x * y)
 
-instance fact3 : Fact (Nat.Prime 3) := ⟨by norm_num⟩
-
-lemma rho_zero : rho 0 = 0 := by simp [rho]
-
-lemma rho_mul (x y : ℚ) : rho (x * y) = rho x * rho y := by
+theorem OMA.chiAux_mul (x y : ℚ) : OMA.chiAux (x * y) = OMA.chiAux x * OMA.chiAux y := by
+  unfold OMA.chiAux
   by_cases hx : x = 0
-  · simp [rho, hx]
+  · simp [hx]
   by_cases hy : y = 0
-  · simp [rho, hy]
-  unfold rho
-  rw [padicValRat.mul hx hy, zpow_add₀ (by norm_num : (2 : ℚ) ≠ 0)]
+  · simp [hy]
+  rw [padicValRat.mul hx hy, zpow_add₀ (by norm_num : (3 : ℚ) ≠ 0)]
   ring
 
-lemma rho_pos {x : ℚ} (hx : 0 < x) : 0 < rho x := mul_pos hx (zpow_pos (by norm_num) _)
+theorem OMA.chiAux_nonneg {y : ℚ} (hy : 0 ≤ y) : 0 ≤ OMA.chiAux y :=
+  mul_nonneg hy (zpow_nonneg (by norm_num) _)
 
-lemma rho_one : rho 1 = 1 := by simp [rho]
+theorem OMA.chiAux_pos {y : ℚ} (hy : 0 < y) : 0 < OMA.chiAux y :=
+  mul_pos hy (zpow_pos (by norm_num) _)
 
-lemma rho_nat (n : ℕ) : rho (n : ℚ) = (n : ℚ) * (2 : ℚ) ^ (padicValNat 3 n) := by
-  unfold rho
-  rw [padicValRat.of_nat, zpow_natCast]
+theorem OMA.chiAux_zero : OMA.chiAux 0 = 0 := by simp [OMA.chiAux]
 
-lemma rho_two : rho 2 = 2 := by
-  have h := rho_nat 2
-  have h2 : padicValNat 3 2 = 0 := padicValNat.eq_zero_of_not_dvd (by norm_num)
-  rw [h2] at h
-  simpa using h
+theorem OMA.mAux_np {w z : ℚ} (hw : w ≤ 0) (hz : 0 ≤ z) : OMA.mAux w z = w * OMA.chiAux z := by
+  unfold OMA.mAux
+  rcases hw.lt_or_eq with h | h
+  · rw [if_pos h, if_neg (not_lt.2 hz)]
+  · subst h; simp [not_lt.2 hz]
 
-lemma rho_three : rho 3 = 6 := by
-  have h := rho_nat 3
-  have h2 : padicValNat 3 3 = 1 := padicValNat_self
-  rw [h2] at h
-  norm_num at h
-  exact h
+theorem OMA.mAux_pn {w z : ℚ} (hw : 0 ≤ w) (hz : z ≤ 0) : OMA.mAux w z = OMA.chiAux w * z := by
+  unfold OMA.mAux
+  rw [if_neg (not_lt.2 hw)]
+  rcases hz.lt_or_eq with h | h
+  · rw [if_pos h]
+  · subst h; simp
 
-lemma pp_of_nonpos {x : ℚ} (h : x ≤ 0) : pp x = 0 := max_eq_right h
-lemma nn_of_nonpos {x : ℚ} (h : x ≤ 0) : nn x = x := min_eq_left h
-lemma pp_of_nonneg {x : ℚ} (h : 0 ≤ x) : pp x = x := max_eq_left h
-lemma nn_of_nonneg {x : ℚ} (h : 0 ≤ x) : nn x = 0 := min_eq_right h
-lemma pp_add_nn (x : ℚ) : pp x + nn x = x := by
-  have := max_add_min x 0
-  simpa [pp, nn] using this
+theorem OMA.mAux_nn {w z : ℚ} (hw : w ≤ 0) (hz : z ≤ 0) : OMA.mAux w z = 0 := by
+  unfold OMA.mAux
+  rcases hw.lt_or_eq with h | h
+  · rcases hz.lt_or_eq with h' | h'
+    · rw [if_pos h, if_pos h']
+    · subst h'; simp [OMA.chiAux_zero]
+  · subst h
+    rcases hz.lt_or_eq with h' | h'
+    · simp [h', OMA.chiAux_zero]
+    · subst h'; simp
 
-lemma key (x y : ℚ) :
-    pp (mm x y) = pp x * pp y ∧ nn (mm x y) = nn x * rho (pp y) + rho (pp x) * nn y := by
-  rcases le_or_gt x 0 with hx | hx <;> rcases le_or_gt y 0 with hy | hy
-  · have h : mm x y = 0 := by
-      simp [mm, pp_of_nonpos hx, pp_of_nonpos hy, rho_zero]
-    rw [h, pp_of_nonpos hx, pp_of_nonpos hy, rho_zero, pp_of_nonpos le_rfl, nn_of_nonpos le_rfl]
-    simp
-  · have h : mm x y = x * rho y := by
-      simp [mm, pp_of_nonpos hx, pp_of_nonneg hy.le, nn_of_nonneg hy.le, nn_of_nonpos hx, rho_zero]
-    have h2 : x * rho y ≤ 0 := by
-      have := mul_nonneg (neg_nonneg.mpr hx) (rho_pos hy).le
-      linarith
-    rw [h, pp_of_nonpos h2, nn_of_nonpos h2, pp_of_nonpos hx, pp_of_nonneg hy.le,
-      nn_of_nonneg hy.le, nn_of_nonpos hx, rho_zero]
-    simp
-  · have h : mm x y = rho x * y := by
-      simp [mm, pp_of_nonpos hy, pp_of_nonneg hx.le, nn_of_nonneg hx.le, nn_of_nonpos hy, rho_zero]
-    have h2 : rho x * y ≤ 0 := by
-      have := mul_nonneg (rho_pos hx).le (neg_nonneg.mpr hy)
-      linarith
-    rw [h, pp_of_nonpos h2, nn_of_nonpos h2, pp_of_nonpos hy, pp_of_nonneg hx.le,
-      nn_of_nonneg hx.le, nn_of_nonpos hy, rho_zero]
-    simp
-  · have h : mm x y = x * y := by
-      simp [mm, pp_of_nonneg hx.le, pp_of_nonneg hy.le, nn_of_nonneg hx.le, nn_of_nonneg hy.le]
-    have h2 : 0 ≤ x * y := (mul_pos hx hy).le
-    rw [h, pp_of_nonneg h2, nn_of_nonneg h2, pp_of_nonneg hx.le, pp_of_nonneg hy.le,
-      nn_of_nonneg hx.le, nn_of_nonneg hy.le]
-    simp
+theorem OMA.mAux_pp {w z : ℚ} (hw : 0 ≤ w) (hz : 0 ≤ z) : OMA.mAux w z = w * z := by
+  unfold OMA.mAux
+  rw [if_neg (not_lt.2 hw), if_neg (not_lt.2 hz)]
 
-lemma mm_assoc (x y z : ℚ) : mm (mm x y) z = mm x (mm y z) := by
-  have h1 := key x y
-  have h2 := key y z
-  show pp (mm x y) * pp z + (nn (mm x y) * rho (pp z) + rho (pp (mm x y)) * nn z) =
-    pp x * pp (mm y z) + (nn x * rho (pp (mm y z)) + rho (pp x) * nn (mm y z))
-  rw [h1.1, h1.2, h2.1, h2.2, rho_mul, rho_mul]
-  ring
-
-lemma mm_comm (x y : ℚ) : mm x y = mm y x := by
-  unfold mm
-  ring
-
-lemma mm_pos_right (x : ℚ) {z : ℚ} (hz : 0 < z) : mm x z = pp x * z + nn x * rho z := by
-  simp [mm, pp_of_nonneg hz.le, nn_of_nonneg hz.le]
-
-lemma mm_lt {x y z : ℚ} (hxy : x < y) (hz : 0 < z) : mm x z < mm y z := by
-  rw [mm_pos_right x hz, mm_pos_right y hz]
-  have hr := rho_pos hz
-  rcases le_or_gt y 0 with hy | hy
-  · have hx : x ≤ 0 := hxy.le.trans hy
-    rw [pp_of_nonpos hx, pp_of_nonpos hy, nn_of_nonpos hx, nn_of_nonpos hy]
-    have := mul_lt_mul_of_pos_right hxy hr
-    linarith
-  · rcases le_or_gt x 0 with hx | hx
-    · rw [pp_of_nonpos hx, pp_of_nonneg hy.le, nn_of_nonpos hx, nn_of_nonneg hy.le]
-      have h1 := mul_nonneg (neg_nonneg.mpr hx) hr.le
-      have h2 := mul_pos hy hz
-      linarith
-    · rw [pp_of_nonneg hx.le, pp_of_nonneg hy.le, nn_of_nonneg hx.le, nn_of_nonneg hy.le]
-      have := mul_lt_mul_of_pos_right hxy hz
-      linarith
-
-end OMA.Aux461904
-
-open OMA.Aux461904 in
 theorem OMA.solution : type_of% @OMA.S_mo_461904.main := by
-  refine ⟨mm, ?_, mm_comm, mm_assoc, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have chi1 : OMA.chiAux 1 = 1 := by simp [OMA.chiAux]
+  have chi2 : OMA.chiAux 2 = 2 := by
+    have h : padicValRat 3 ((2 : ℕ) : ℚ) = 0 := by
+      rw [padicValRat.of_nat]
+      exact_mod_cast padicValNat.eq_zero_of_not_dvd (by norm_num)
+    have h' : padicValRat 3 (2 : ℚ) = 0 := by exact_mod_cast h
+    unfold OMA.chiAux
+    rw [h']; norm_num
+  have chi3 : OMA.chiAux 3 = 9 := by
+    have h : padicValRat 3 ((3 : ℕ) : ℚ) = 1 := padicValRat.self (by norm_num)
+    have h' : padicValRat 3 (3 : ℚ) = 1 := by exact_mod_cast h
+    unfold OMA.chiAux
+    rw [h']; norm_num
+  have np := @OMA.mAux_np
+  have pn := @OMA.mAux_pn
+  have nn := @OMA.mAux_nn
+  have pp := @OMA.mAux_pp
+  have cn := @OMA.chiAux_nonneg
+  refine ⟨OMA.mAux, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x
-    rw [mm_pos_right x one_pos, rho_one]
-    have := pp_add_nn x
-    linarith
+    rcases le_total x 0 with h | h
+    · rw [np h zero_le_one, chi1, mul_one]
+    · rw [pp h zero_le_one, mul_one]
+  · intro x y
+    unfold OMA.mAux
+    by_cases hx : x < 0 <;> by_cases hy : y < 0 <;> simp [hx, hy, mul_comm]
+  · intro x y z
+    rcases le_total x 0 with hx | hx <;> rcases le_total y 0 with hy | hy <;>
+      rcases le_total z 0 with hz | hz
+    · rw [nn hx hy, nn le_rfl hz, nn hy hz, nn hx le_rfl]
+    · rw [nn hx hy, pp le_rfl hz, np hy hz,
+        nn hx (mul_nonpos_of_nonpos_of_nonneg hy (cn hz))]; simp
+    · rw [np hx hy, nn (mul_nonpos_of_nonpos_of_nonneg hx (cn hy)) hz, pn hy hz,
+        nn hx (mul_nonpos_of_nonneg_of_nonpos (cn hy) hz)]
+    · rw [np hx hy, np (mul_nonpos_of_nonpos_of_nonneg hx (cn hy)) hz, pp hy hz,
+        np hx (mul_nonneg hy hz), OMA.chiAux_mul]; ring
+    · rw [pn hx hy, nn (mul_nonpos_of_nonneg_of_nonpos (cn hx) hy) hz, nn hy hz,
+        pp hx le_rfl]; simp
+    · rw [pn hx hy, np (mul_nonpos_of_nonneg_of_nonpos (cn hx) hy) hz, np hy hz,
+        pn hx (mul_nonpos_of_nonpos_of_nonneg hy (cn hz))]; ring
+    · rw [pp hx hy, pn (mul_nonneg hx hy) hz, pn hy hz,
+        pn hx (mul_nonpos_of_nonneg_of_nonpos (cn hy) hz), OMA.chiAux_mul]; ring
+    · rw [pp hx hy, pp (mul_nonneg hx hy) hz, pp hy hz, pp hx (mul_nonneg hy hz)]; ring
   · intro a b
     refine ⟨a * b, ?_⟩
-    have ha : (0 : ℚ) ≤ a := Nat.cast_nonneg a
-    have hb : (0 : ℚ) ≤ b := Nat.cast_nonneg b
-    simp [mm, pp_of_nonneg ha, pp_of_nonneg hb, nn_of_nonneg ha, nn_of_nonneg hb]
+    rw [pp (Nat.cast_nonneg a) (Nat.cast_nonneg b)]; push_cast; ring
   · intro x
-    rw [mm_pos_right x two_pos, rho_two]
-    have := pp_add_nn x
-    linarith
-  · intro x
-    exact ⟨x / 2, by ring⟩
+    rcases le_total x 0 with h | h
+    · rw [np h (by norm_num), chi2]; ring
+    · rw [pp h (by norm_num)]; ring
+  · intro x; exact ⟨x / 2, by ring⟩
   · intro x y z hxy hz
-    exact mm_lt hxy hz
+    rcases lt_or_ge x 0 with hx | hx
+    · rcases lt_or_ge y 0 with hy | hy
+      · rw [np hx.le hz.le, np hy.le hz.le]
+        exact mul_lt_mul_of_pos_right hxy (OMA.chiAux_pos hz)
+      · rw [np hx.le hz.le, pp hy hz.le]
+        have h1 := mul_neg_of_neg_of_pos hx (OMA.chiAux_pos hz)
+        have h2 := mul_nonneg hy hz.le
+        linarith
+    · rw [pp hx hz.le, pp (hx.trans hxy.le) hz.le]
+      exact mul_lt_mul_of_pos_right hxy hz
   · intro x
-    have hd : (0 : ℚ) < (x.den : ℚ) := by exact_mod_cast x.den_pos
-    have hxd : x * (x.den : ℚ) = (x.num : ℚ) := Rat.mul_den_eq_num x
-    rcases le_or_gt 0 x with hx | hx
-    · have hnum : 0 ≤ x.num := Rat.num_nonneg.mpr hx
-      obtain ⟨c, hc⟩ := Int.eq_ofNat_of_zero_le hnum
-      refine ⟨x.den, c, x.den_pos, Or.inl ?_⟩
-      rw [mm_pos_right x hd, pp_of_nonneg hx, nn_of_nonneg hx, hxd, hc]
-      simp
-    · have hnum : x.num ≤ 0 := (Rat.num_neg.mpr hx).le
-      obtain ⟨c, hc⟩ := Int.exists_eq_neg_ofNat hnum
-      refine ⟨x.den, c * 2 ^ padicValNat 3 x.den, x.den_pos, Or.inr ?_⟩
-      rw [mm_pos_right x hd, pp_of_nonpos hx.le, nn_of_nonpos hx.le, rho_nat]
-      have h3 : x * ((x.den : ℚ) * (2 : ℚ) ^ padicValNat 3 x.den) =
-          (x.num : ℚ) * (2 : ℚ) ^ padicValNat 3 x.den := by
-        rw [← mul_assoc, hxd]
-      rw [h3, hc]
+    have h1 : x * (x.den : ℚ) = x.num := by
+      have h0 : (x.den : ℚ) ≠ 0 := by exact_mod_cast x.den_nz
+      have := Rat.num_div_den x
+      field_simp at this
+      linarith
+    rcases lt_or_ge x 0 with hx | hx
+    · refine ⟨x.den, (-x.num).toNat * 3 ^ (padicValNat 3 x.den), x.den_pos, Or.inr ?_⟩
+      rw [np hx.le (Nat.cast_nonneg _)]
+      unfold OMA.chiAux
+      rw [padicValRat.of_nat, zpow_natCast]
+      have hn : ¬ 0 ≤ x.num := fun h => absurd (Rat.num_nonneg.1 h) (not_le.2 hx)
+      have h2 : ((-x.num).toNat : ℤ) = -x.num := Int.toNat_of_nonneg (by omega)
+      have h3 : (((-x.num).toNat : ℕ) : ℚ) = -(x.num : ℚ) := by exact_mod_cast h2
       push_cast
-      ring
+      rw [h3, ← mul_assoc, h1]; ring
+    · refine ⟨x.den, x.num.toNat, x.den_pos, Or.inl ?_⟩
+      rw [pp hx (Nat.cast_nonneg _)]
+      have h2 : (x.num.toNat : ℤ) = x.num := Int.toNat_of_nonneg (Rat.num_nonneg.2 hx)
+      rw [h1]; exact_mod_cast h2.symm
   · refine ⟨-1, ?_⟩
-    rw [mm_pos_right (-1) three_pos, rho_three, pp_of_nonpos (by norm_num), nn_of_nonpos (by norm_num)]
-    norm_num
+    rw [np (by norm_num) (by norm_num), chi3]; norm_num

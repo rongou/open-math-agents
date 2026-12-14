@@ -1,37 +1,15 @@
 import OMAReductions.R_Erdos889_erdos_889_variants_general_R1
 
-/-!
-Credit: @JamesSlash. Both counts are thresholds on the same set of prime
-factors. The factors lost when the threshold rises by l lie in an interval of size l.
--/
-
-open Finset
-
-private theorem v_eq_card (n k : ℕ) :
-    Erdos889.v n k = ((n + k).primeFactors.filter (fun p => k < p)).card := by
-  unfold Erdos889.v
-  congr 1
-  apply filter_congr
-  intro p hp
-  have hpos := (Nat.prime_of_mem_primeFactors hp).pos
-  have hdvd := Nat.dvd_of_mem_primeFactors hp
-  constructor
-  · intro h
-    by_contra! hle
-    exact h (k - p) (mem_range.mpr (by omega))
-      ((show n + k - p = n + (k - p) by omega) ▸ Nat.dvd_sub hdvd (dvd_refl p))
-  · intro hlt i hi hdiv
-    have hi' := mem_range.mp hi
-    have hle := Nat.le_of_dvd (by omega : 0 < n + k - (n + i)) (Nat.dvd_sub hdvd hdiv)
-    omega
-
+open Finset in
 theorem OMA.solution : OMA.R_Erdos889_erdos_889_variants_general_R1.H2 := by
   intro l n k
-  rw [v_eq_card, v_eq_card, ← Nat.add_assoc]
-  let S := (n + l + k).primeFactors
-  have hsub : S.filter (k < ·) ⊆ S.filter (l + k < ·) ∪ Ioc k (l + k) := by
-    intro p hp
-    simp only [mem_filter] at hp
-    simp only [mem_union, mem_filter, mem_Ioc]
-    exact (lt_or_ge (l + k) p).imp (fun h => ⟨hp.1, h⟩) (fun h => ⟨hp.2, h⟩)
-  simpa [Nat.card_Ioc] using (card_le_card hsub).trans (card_union_le _ _)
+  unfold Erdos889.v
+  refine (card_le_card_sdiff_add_card ..).trans ((add_le_add ((card_le_card (t := Ioc k (l + k)) fun p hp => ?_).trans (by simp)) le_rfl).trans_eq (add_comm _ _))
+  simp [add_assoc] at hp
+  obtain ⟨⟨⟨hp, h, h0⟩, h1⟩, h3⟩ := hp
+  obtain ⟨i, hi, h2⟩ := h3 hp h h0
+  have := Nat.le_of_dvd (by omega) (Nat.dvd_sub h h2)
+  have := hp.pos
+  simp only [mem_Ioc]
+  by_contra
+  exact h1 (k - p) (by omega) (by simpa [show n + (l + k) - p = n + (l + (k - p)) by omega] using Nat.dvd_sub h (dvd_refl p))

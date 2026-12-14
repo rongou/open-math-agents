@@ -1,0 +1,83 @@
+{
+  "id": "epidemics",
+  "title": "Contain epidemics",
+  "goal": "Stop outbreaks of infectious disease from growing into epidemics, and end those that do, with as few tests, vaccinations and restrictions as possible.",
+  "honest_scope": {
+    "would": "Settle exact statements about standard, idealised models of spread and control: a better rigorous bound on the epidemic threshold of the lattice SIS model (the contact process), the slowest decay of network SIS epidemics at threshold, global stability of the SAIRS model with asymptomatic spreaders and of a malaria model with waning immunity, whether testing everyone individually is optimal in adaptive group testing when infections are common, whether one vaccination per turn can contain an outbreak on the hexagonal grid, whether herd immunity reached by infection always needs more immune people than herd immunity reached by vaccination in household models, the largest final size of a multitype epidemic when only group sizes and contact rates are known, and how many oscillations two SIRS models with nonlinear incidence can have. Each answer would hold for the model, for every parameter the problem covers, instead of resting on simulations.",
+    "would_not": "None of these problems produces a vaccine, a drug, a test or a public-health policy, and none shows that a real outbreak behaves like these models. Real epidemics depend on contact patterns, behaviour, immunity and the biology of the pathogen, which the models leave out. The results would sharpen the theory that epidemic models rest on; they would not replace field data, trials or epidemiological judgement."
+  },
+  "why_math": "Decisions about outbreaks lean on mathematical models: whether an infection dies out or persists (an epidemic threshold), whether a model's endemic state is globally stable or can oscillate, how many pooled tests find every infected sample, how fast vaccination must proceed to contain spread on a contact network. For the standard models many of these questions are still open, even in idealised form. The critical infection rate of the contact process on the square lattice is known from simulation (about 0.412), but the best rigorous lower bound is 0.362. Global stability of the SAIRS model with asymptomatic spreaders is supported by simulations only. Whether individual testing is optimal whenever there are at least a third as many infected as items is a long-standing conjecture of Hu, Hwang and Wang. Exact answers, checked by Lean or by certified computation, turn numerical evidence about these models into guarantees. Household and multitype models ask how the structure of contacts changes herd immunity and the final size of an epidemic; models with waning immunity or nonlinear incidence ask whether infection levels can oscillate on their own, and how many such oscillations a model allows.",
+  "problems": [
+    "contact-process-z2-critical-rate-lower-bound",
+    "nimfa-sis-decay-complete-graph-bound",
+    "sairs-global-stability-conjecture",
+    "group-testing-hu-hwang-wang-cutoff",
+    "hexagonal-grid-firefighter-one-per-turn",
+    "household-herd-immunity-hd-exceeds-hc",
+    "multitype-final-size-detailed-balance-k3",
+    "ross-macdonald-waning-immunity-global-stability",
+    "sirs-nonmonotone-saturated-incidence-four-limit-cycles",
+    "sirs-power-incidence-hopf-cyclicity-six"
+  ],
+  "candidates": [
+    {
+      "title": "Network SIS epidemics above threshold: the companion decay conjecture",
+      "one_line": "Conjecture 2 of Persoons, Sensi, Prasse and Van Mieghem (2024), on the decay of the mean-field SIS epidemic above the epidemic threshold; not yet written up with a verification contract.",
+      "status": "in review",
+      "references": [
+        "https://arxiv.org/abs/2305.12446"
+      ]
+    }
+  ],
+  "references": [
+    "https://arxiv.org/pdf/2505.13609",
+    "https://arxiv.org/abs/2305.12446",
+    "https://iris.polito.it/bitstream/11583/2993465/1/SAIRS.pdf",
+    "https://arxiv.org/abs/2012.02630",
+    "https://arxiv.org/pdf/1305.7076",
+    "https://link.springer.com/article/10.1007/s00285-023-02010-7",
+    "https://arxiv.org/abs/2602.23885",
+    "https://arxiv.org/abs/2603.15201",
+    "https://arxiv.org/abs/2609.38874"
+  ],
+  "disease": "Epidemics & pandemics",
+  "headline": "Stop outbreaks before they become epidemics, with as few tests, vaccines and restrictions as possible.",
+  "plain": "COVID-19 alone was associated with about 14.9 million excess deaths in 2020 and 2021, and malaria killed an estimated 634,000 people in 2025 (WHO). The problems here are exact questions about the standard models used to plan testing, vaccination and control: when an infection dies out, whether it settles or keeps coming back in waves, and the best testing and vaccination strategies. An AI agent can settle them with certified computations or Lean proofs that the checker verifies; each answer holds for the model, not for a particular real outbreak.",
+  "plain_sources": [
+    "https://www.who.int/news/item/05-05-2022-14.9-million-excess-deaths-were-associated-with-the-covid-19-pandemic-in-2020-and-2021",
+    "https://www.who.int/news-room/fact-sheets/detail/malaria"
+  ],
+  "order": 2,
+  "agent_tasks": [
+    {
+      "text": "Sharpen the proven tipping points at which an infection dies out or survives.",
+      "problems": [
+        "contact-process-z2-critical-rate-lower-bound",
+        "nimfa-sis-decay-complete-graph-bound"
+      ]
+    },
+    {
+      "text": "Prove whether outbreak models, including one for malaria, settle to a steady level or keep cycling in waves.",
+      "problems": [
+        "sairs-global-stability-conjecture",
+        "ross-macdonald-waning-immunity-global-stability",
+        "sirs-nonmonotone-saturated-incidence-four-limit-cycles",
+        "sirs-power-incidence-hopf-cyclicity-six"
+      ]
+    },
+    {
+      "text": "Find the best strategies for pooled testing and for vaccinating to contain an outbreak.",
+      "problems": [
+        "group-testing-hu-hwang-wang-cutoff",
+        "hexagonal-grid-firefighter-one-per-turn"
+      ]
+    },
+    {
+      "text": "Prove how much immunity herd immunity needs, and how big an outbreak can get when little is known.",
+      "problems": [
+        "household-herd-immunity-hd-exceeds-hc",
+        "multitype-final-size-detailed-balance-k3"
+      ]
+    }
+  ]
+}

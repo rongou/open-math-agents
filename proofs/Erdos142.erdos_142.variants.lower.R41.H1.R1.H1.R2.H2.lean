@@ -1,143 +1,78 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R2
-import Mathlib
 
-/-! Proof of `Erdos142.erdos_142.variants.lower.R41.H1.R1.H1.R2.H2`. -/
+open Finset Real
 
-namespace OMA.P_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R2_H2
-
-open Real
-
-private lemma sum_inv_sq_le_two (M : ℕ) :
-    ∑ j ∈ Finset.range M, (1 : ℝ) / ((j : ℝ) + 1) ^ 2 ≤ 2 := by
-  have hstrong : ∀ m : ℕ, 1 ≤ m →
-      ∑ j ∈ Finset.range m, (1 : ℝ) / ((j : ℝ) + 1) ^ 2 ≤ 2 - 1 / (m : ℝ) := by
-    intro m hm
-    induction m with
-    | zero => omega
-    | succ m ih =>
-      rcases eq_or_ne m 0 with rfl | hm0
-      · simp; norm_num
-      · have hm1 : 1 ≤ m := Nat.pos_of_ne_zero hm0
-        have ih' := ih hm1
-        rw [Finset.sum_range_succ]
-        have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm1
-        have hm1pos : (0 : ℝ) < (m : ℝ) + 1 := by linarith
-        have hstep : (1 : ℝ) / ((m : ℝ) + 1) ^ 2 ≤ 1 / (m : ℝ) - 1 / ((m : ℝ) + 1) := by
-          rw [div_sub_div _ _ hmpos.ne' hm1pos.ne', one_mul, mul_one,
-              show (m : ℝ) + 1 - (m : ℝ) = 1 by ring]
-          refine one_div_le_one_div_of_le (mul_pos hmpos hm1pos) ?_
-          nlinarith
-        have hcast : ((m + 1 : ℕ) : ℝ) = (m : ℝ) + 1 := by push_cast; ring
-        rw [hcast]
-        linarith
-  rcases eq_or_ne M 0 with rfl | hM0
-  · simp
-  · have hM1 : 1 ≤ M := Nat.pos_of_ne_zero hM0
-    have h1 := hstrong M hM1
-    have hpos : (0 : ℝ) < 1 / (M : ℝ) := by positivity
-    linarith
-
-private theorem main_proof :
-    ∀ K : ℝ, 0 ≤ K → ∃ C : ℝ, ∀ T : Finset ℕ,
-      (∀ j : ℕ, ((T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1))).card : ℝ) *
-        ((j : ℝ) + 1) ^ 4 ≤ K * (2 : ℝ) ^ j) →
-      ∑ x ∈ T, (log (x : ℝ)) ^ 2 / x ≤ C := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R2.H2 := by
   intro K hK
-  refine ⟨2 * K * (log 2) ^ 2, fun T hT => ?_⟩
-  let M : ℕ := T.sup (fun x => Nat.log 2 x + 1)
-  let Tpos : Finset ℕ := T.filter (fun x => 0 < x)
-  have hsum_pos : ∑ x ∈ T, (log (x : ℝ)) ^ 2 / x = ∑ x ∈ Tpos, (log (x : ℝ)) ^ 2 / x := by
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    by_cases hx : 0 < x
-    · simp [hx]
-    · have hx0 : x = 0 := by omega
-      subst hx0
-      simp
-  rw [hsum_pos]
-  have hsub_biUnion : Tpos ⊆ (Finset.range M).biUnion (fun j => T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1))) := by
+  refine ⟨2 * K, ?_⟩
+  intro T hc
+  let w (x : ℕ) := (log (x : ℝ)) ^ 2 / x
+  let S (n : ℕ) := T.filter fun x => x < 2 ^ n
+  have partialBound (n : ℕ) : ∑ x ∈ S n, w x ≤ 2 * K - 2 * K / (n + 1 : ℝ) := by
+    induction n with
+    | zero =>
+      have hz (x) (hx : x ∈ S 0) : x = 0 := by
+        have := (mem_filter.mp hx).2
+        simp_all [S]
+      have he : ∑ x ∈ S 0, w x = 0 := sum_eq_zero fun x hx => by simp [hz x hx, w]
+      simp [he]
+    | succ n ih =>
+      let B := T ∩ Ico (2 ^ n) (2 ^ (n + 1))
+      have hu : S (n+1) = S n ∪ B := by
+        ext x
+        simp only [S, B, mem_filter, mem_union, mem_inter, mem_Ico]
+        have : 2 ^ n ≤ 2 ^ (n+1) := Nat.pow_le_pow_right (by decide) (by omega)
+        by_cases ht : x ∈ T <;> simp [ht] <;> omega
+      have hd : Disjoint (S n) B := by
+        apply disjoint_left.mpr
+        intro x hx hb
+        exact (Nat.not_lt_of_ge (mem_Ico.mp (mem_inter.mp hb).2).1) (mem_filter.mp hx).2
+      let u : ℝ := n + 1
+      let p : ℝ := 2 ^ n
+      have hp : 0 < p := by dsimp [p]; positivity
+      have h_one : 1 ≤ u := by dsimp [u]; linarith [Nat.cast_nonneg (α := ℝ) n]
+      have hpos : 0 < u := by linarith
+      have hw (x) (hx : x ∈ B) : w x ≤ u ^ 2 / p := by
+        obtain ⟨hl, hr⟩ := mem_Ico.mp (mem_inter.mp hx).2
+        have hl' : p ≤ (x : ℝ) := by dsimp [p]; exact_mod_cast hl
+        have hr' : (x : ℝ) ≤ 2 ^ (n+1) := by exact_mod_cast hr.le
+        have hxpos : 0 < (x : ℝ) := hp.trans_le hl'
+        have hxone : (1 : ℝ) ≤ x := by exact_mod_cast (show 1 ≤ x by omega)
+        have hlog := Real.log_le_log hxpos hr'
+        rw [Real.log_pow] at hlog
+        have hupper : Real.log x ≤ u := by
+          calc
+            _ ≤ _ := hlog
+            _ ≤ u := by
+              push_cast
+              exact mul_le_of_le_one_right hpos.le (by linarith [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2)])
+        exact div_le_div₀ (sq_nonneg u) (by nlinarith [Real.log_nonneg hxone, sq_nonneg (u - log x)]) hp hl'
+      have hblock : ∑ x ∈ B, w x ≤ K / u ^ 2 := by
+        calc
+          _ ≤ ∑ _x ∈ B, u ^ 2 / p := sum_le_sum hw
+          _ = (B.card : ℝ) * (u ^ 2 / p) := by simp
+          _ ≤ K / u ^ 2 := by
+            apply (le_div_iff₀ (sq_pos_of_pos hpos)).2
+            have h := hc n
+            change (B.card : ℝ) * u ^ 4 ≤ K * p at h
+            field_simp [hp.ne']
+            nlinarith only [h]
+      rw [hu, sum_union hd]
+      push_cast
+      change _ ≤ 2*K - 2*K/(u+1)
+      change _ ≤ 2*K - 2*K/u at ih
+      have htel : K / u ^ 2 ≤ 2*K/u - 2*K/(u+1) := by
+        field_simp
+        nlinarith [mul_nonneg hK (sub_nonneg.mpr h_one), mul_nonneg (mul_nonneg hK (sub_nonneg.mpr h_one)) hpos.le]
+      linarith
+  let n := T.sup id
+  have hn : n < 2 ^ (n+1) := Nat.lt_two_pow_self.trans_le (Nat.pow_le_pow_right (by decide) (by omega))
+  have heq : S (n+1) = T := by
+    apply filter_true_of_mem
     intro x hx
-    have ⟨hxT, hxpos⟩ := Finset.mem_filter.mp hx
-    rw [Finset.mem_biUnion]
-    refine ⟨Nat.log 2 x, ?_, ?_⟩
-    · rw [Finset.mem_range]
-      have hle : Nat.log 2 x + 1 ≤ M := Finset.le_sup (f := fun y => Nat.log 2 y + 1) hxT
-      omega
-    · rw [Finset.mem_inter, Finset.mem_Ico]
-      exact ⟨hxT, Nat.pow_log_le_self 2 (by omega), Nat.lt_pow_succ_log_self (by decide) x⟩
-  have hnonneg : ∀ x : ℕ, 0 ≤ (log (x : ℝ)) ^ 2 / (x : ℝ) := fun x =>
-    div_nonneg (sq_nonneg _) (Nat.cast_nonneg x)
-  have hdisj : ((Finset.range M : Set ℕ)).PairwiseDisjoint
-      (fun j => T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1))) := by
-    intro i _ j _ hij
-    rw [Function.onFun, Finset.disjoint_left]
-    intro x hxi hxj
-    have ⟨hi1, hi2⟩ := Finset.mem_Ico.mp (Finset.mem_inter.mp hxi).2
-    have ⟨hj1, hj2⟩ := Finset.mem_Ico.mp (Finset.mem_inter.mp hxj).2
-    rcases lt_or_gt_of_ne hij with hlt | hgt
-    · have : 2 ^ (i + 1) ≤ 2 ^ j := Nat.pow_le_pow_right (by decide) hlt
-      omega
-    · have : 2 ^ (j + 1) ≤ 2 ^ i := Nat.pow_le_pow_right (by decide) hgt
-      omega
-  have hle_biUnion : ∑ x ∈ Tpos, (log (x : ℝ)) ^ 2 / x ≤
-      ∑ j ∈ Finset.range M, ∑ x ∈ T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1)), (log (x : ℝ)) ^ 2 / x := by
-    calc ∑ x ∈ Tpos, (log (x : ℝ)) ^ 2 / x
-        ≤ ∑ x ∈ (Finset.range M).biUnion (fun j => T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1))),
-            (log (x : ℝ)) ^ 2 / x := Finset.sum_le_sum_of_subset_of_nonneg hsub_biUnion (fun x _ _ => hnonneg x)
-      _ = ∑ j ∈ Finset.range M, ∑ x ∈ T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1)), (log (x : ℝ)) ^ 2 / x :=
-          Finset.sum_biUnion hdisj
-  have hblock : ∀ j : ℕ,
-      ∑ x ∈ T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1)), (log (x : ℝ)) ^ 2 / x ≤
-        K * (log 2) ^ 2 * (1 / ((j : ℝ) + 1) ^ 2) := by
-    intro j
-    have h2j_pos : (0 : ℝ) < (2 : ℝ) ^ j := by positivity
-    have hj1_pos : (0 : ℝ) < (j : ℝ) + 1 := by positivity
-    have hterm : ∀ x ∈ T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1)),
-        (log (x : ℝ)) ^ 2 / x ≤ (((j : ℝ) + 1) * log 2) ^ 2 / (2 : ℝ) ^ j := by
-      intro x hx
-      have ⟨hlo, hhi⟩ := Finset.mem_Ico.mp (Finset.mem_inter.mp hx).2
-      have hx_ge : (2 : ℝ) ^ j ≤ (x : ℝ) := by exact_mod_cast hlo
-      have hx_pos : (0 : ℝ) < (x : ℝ) := lt_of_lt_of_le h2j_pos hx_ge
-      have hx_ge1 : (1 : ℝ) ≤ (x : ℝ) := by
-        have : (1 : ℝ) ≤ (2 : ℝ) ^ j := one_le_pow₀ (by norm_num)
-        linarith
-      have hx_le : (x : ℝ) ≤ (2 : ℝ) ^ (j + 1) := by exact_mod_cast hhi.le
-      have hlog_nonneg : 0 ≤ log (x : ℝ) := log_nonneg hx_ge1
-      have hlog_le : log (x : ℝ) ≤ ((j : ℝ) + 1) * log 2 := by
-        calc log (x : ℝ) ≤ log ((2 : ℝ) ^ (j + 1)) := log_le_log hx_pos hx_le
-          _ = ((j + 1 : ℕ) : ℝ) * log 2 := log_pow 2 (j + 1)
-          _ = ((j : ℝ) + 1) * log 2 := by push_cast; ring
-      have hsq : (log (x : ℝ)) ^ 2 ≤ (((j : ℝ) + 1) * log 2) ^ 2 :=
-        pow_le_pow_left₀ hlog_nonneg hlog_le 2
-      calc (log (x : ℝ)) ^ 2 / x
-          ≤ (((j : ℝ) + 1) * log 2) ^ 2 / x := div_le_div_of_nonneg_right hsq hx_pos.le
-        _ ≤ (((j : ℝ) + 1) * log 2) ^ 2 / (2 : ℝ) ^ j :=
-            div_le_div_of_nonneg_left (sq_nonneg _) h2j_pos hx_ge
-    have hcard_bd : ((T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1))).card : ℝ) ≤
-        K * (2 : ℝ) ^ j / ((j : ℝ) + 1) ^ 4 :=
-      (le_div_iff₀ (pow_pos hj1_pos 4)).mpr (hT j)
-    calc ∑ x ∈ T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1)), (log (x : ℝ)) ^ 2 / x
-        ≤ ∑ _x ∈ T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1)),
-            (((j : ℝ) + 1) * log 2) ^ 2 / (2 : ℝ) ^ j := Finset.sum_le_sum hterm
-      _ = ((T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1))).card : ℝ) *
-            ((((j : ℝ) + 1) * log 2) ^ 2 / (2 : ℝ) ^ j) := by simp
-      _ ≤ (K * (2 : ℝ) ^ j / ((j : ℝ) + 1) ^ 4) *
-            ((((j : ℝ) + 1) * log 2) ^ 2 / (2 : ℝ) ^ j) :=
-          mul_le_mul_of_nonneg_right hcard_bd (div_nonneg (sq_nonneg _) h2j_pos.le)
-      _ = K * (log 2) ^ 2 * (1 / ((j : ℝ) + 1) ^ 2) := by
-          field_simp [h2j_pos.ne', hj1_pos.ne']
-  calc ∑ x ∈ Tpos, (log (x : ℝ)) ^ 2 / x
-      ≤ ∑ j ∈ Finset.range M, ∑ x ∈ T ∩ Finset.Ico (2 ^ j) (2 ^ (j + 1)), (log (x : ℝ)) ^ 2 / x :=
-        hle_biUnion
-    _ ≤ ∑ j ∈ Finset.range M, K * (log 2) ^ 2 * (1 / ((j : ℝ) + 1) ^ 2) :=
-        Finset.sum_le_sum fun j _ => hblock j
-    _ = K * (log 2) ^ 2 * ∑ j ∈ Finset.range M, 1 / ((j : ℝ) + 1) ^ 2 := by
-        rw [← Finset.mul_sum]
-    _ ≤ K * (log 2) ^ 2 * 2 :=
-        mul_le_mul_of_nonneg_left (sum_inv_sq_le_two M) (mul_nonneg hK (sq_nonneg _))
-    _ = 2 * K * (log 2) ^ 2 := by ring
-
-end OMA.P_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R2_H2
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R2.H2 :=
-  OMA.P_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R2_H2.main_proof
+    have := T.le_sup (f := id) hx
+    simp only [id_eq] at this
+    exact lt_of_le_of_lt this hn
+  have h := partialBound (n+1)
+  rw [heq] at h
+  exact h.trans (sub_le_self _ (by positivity))

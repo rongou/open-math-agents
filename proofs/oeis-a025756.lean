@@ -10,9 +10,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a025756.main := by
     have h := Ring.choose_smul_choose r (Nat.le_succ j)
     simp at h
     linarith
-  have a2 := t (2/3) (k+2)
-  have a1 := t (2/3) (k+1)
-  have b2 := t (1/3) (k+2)
-  have b1 := t (1/3) (k+1)
-  simp [a, d, term, Finset.sum_range_succ, add_assoc] at a1 a2 b1 b2 ⊢
+  simp [a, d, term, Finset.sum_range_succ, add_assoc, t (2/3) (k+2), t (2/3) (k+1),
+    t (1/3) (k+2), t (1/3) (k+1)]
   grind

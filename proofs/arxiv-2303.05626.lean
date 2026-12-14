@@ -14,14 +14,6 @@ open scoped Classical
 
 variable {A : Type}
 
-theorem indep (S : Finset A) (c : ℤ) (hc : c ≠ 0) :
-    LinearIndependent ℤ (fun s : S => (Pi.single s c : S → ℤ)) := by
-  rw [Fintype.linearIndependent_iff]
-  intro g hg i
-  have h := congrFun hg i
-  simp [Finset.sum_apply, Pi.single_apply] at h
-  exact h.resolve_right hc
-
 theorem rank_le (S : Finset A) (T : Set (S → ℤ)) :
     finrank ℤ (Submodule.span ℤ T) ≤ S.card := by
   have h := Submodule.finrank_le (Submodule.span ℤ T)
@@ -33,20 +25,14 @@ omit [AddCommGroup A] in
 theorem rank_ge (S : Finset A) (T : Set (S → ℤ)) (c : ℤ) (hc : c ≠ 0)
     (h : ∀ s : S, (Pi.single s c : S → ℤ) ∈ T) :
     S.card ≤ finrank ℤ (Submodule.span ℤ T) := by
-  have h1 := finrank_span_eq_card (indep S c hc)
-  have h2 : Submodule.span ℤ (Set.range fun s : S => (Pi.single s c : S → ℤ)) ≤
-      Submodule.span ℤ T := Submodule.span_mono (by rintro _ ⟨s, rfl⟩; exact h s)
-  have h3 := Submodule.finrank_mono h2
-  rw [h1] at h3
-  simpa using h3
+  have h1 := finrank_span_eq_card (Pi.linearIndependent_single_of_ne_zero (R := ℤ) (fun (_ : S) => hc))
+  have h2 := Submodule.finrank_mono
+    (Submodule.span_mono (R := ℤ) (Set.range_subset_iff.mpr h))
+  simpa [h1] using h2
 
 theorem sum_single (S : Finset A) (s : S) (c : ℤ) :
     ∑ t : S, (Pi.single s c : S → ℤ) t • (t : A) = c • (s : A) := by
-  rw [Finset.sum_eq_single s]
-  · simp
-  · intro b _ hb
-    simp [Pi.single_eq_of_ne hb]
-  · simp
+  simp [Pi.single_apply, ite_smul]
 
 theorem rank_low (S : Finset A) (c : ℕ) (hc : 0 < c) (h : ∀ s ∈ S, c • s = 0) :
     finrank ℤ (Submodule.span ℤ (lowDegree S c)) = S.card := by
@@ -99,10 +85,7 @@ theorem core (S : Finset A) (h0S : (0 : A) ∉ S) (a : S → ℤ) (ha : a ∈ lo
       exact e2
   · have hau : a u = 1 := by omega
     have hr1 : ∑ s ∈ Finset.univ.erase u, a s = 1 := by omega
-    obtain ⟨t, ht, htne⟩ : ∃ t ∈ Finset.univ.erase u, a t ≠ 0 := by
-      by_contra hcon
-      push Not at hcon
-      exact hr (Finset.sum_eq_zero hcon)
+    obtain ⟨t, ht, htne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hr
     have e3 : a t + ∑ s ∈ (Finset.univ.erase u).erase t, a s = 1 := by
       rw [Finset.add_sum_erase _ _ ht]
       exact hr1
@@ -164,13 +147,7 @@ theorem not_two (S : Finset A) (h0S : (0 : A) ∉ S) (s0 : A) (hs0 : s0 ∈ S)
       nth_rewrite 1 [← h']
       exact neg_add_cancel s0
     obtain ⟨φ, hφ⟩ : ∃ φ : (S → ℤ) →ₗ[ℤ] ℤ, ∀ a, φ a = a ⟨s0, hs0⟩ - a ⟨-s0, hneg⟩ :=
-      ⟨{ toFun := fun a => a ⟨s0, hs0⟩ - a ⟨-s0, hneg⟩
-         map_add' := fun x y => by
-           simp only [Pi.add_apply]
-           ring
-         map_smul' := fun c x => by
-           simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-           ring }, fun a => rfl⟩
+      ⟨LinearMap.proj (⟨s0, hs0⟩ : S) - LinearMap.proj (⟨-s0, hneg⟩ : S), fun a => LinearMap.sub_apply _ _ a⟩
     refine rank_lt S _ φ (fun z => ⟨Pi.single (⟨s0, hs0⟩ : S) z, by
       rw [hφ, Pi.single_eq_same, Pi.single_eq_of_ne hne, sub_zero]⟩) ?_
     intro a ha

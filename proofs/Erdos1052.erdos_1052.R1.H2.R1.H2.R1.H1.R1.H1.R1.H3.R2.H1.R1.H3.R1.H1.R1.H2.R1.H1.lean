@@ -19,7 +19,7 @@ import Mathlib.Data.Nat.Prime.Factorial
 
 /-!
 The half-order obstructions, the nine forced seed primes, and the bounds
-on the repeated support are due to @Draconna in #60860. The proofs and
+on the repeated support are due to in #60860. The proofs and
 their primality certificates below are reproduced from the signed commit
 9ab66e63c27bb9eea4415ae8d898bc3c8de4411c. Prime candidates in that
 work came from FactorDB and the certificates are checked in Lean.
@@ -233,15 +233,7 @@ private theorem prime_23569921 : Nat.Prime 23569921 := by
   · norm_num
   · norm_num
 
-private theorem prime_52937 : Nat.Prime 52937 := by
-  refine lucas_table 52937 5 [(2,3), (13,1), (509,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_52937 : Nat.Prime 52937 := by norm_num
 
 private theorem prime_85329633085441 : Nat.Prime 85329633085441 := by
   refine lucas_table 85329633085441 14 [(2,11), (3,1), (5,1), (137,1), (383,1), (52937,1)]
@@ -256,24 +248,9 @@ private theorem prime_85329633085441 : Nat.Prime 85329633085441 := by
   · norm_num
   · exact prime_52937
 
-private theorem prime_52673 : Nat.Prime 52673 := by
-  refine lucas_table 52673 3 [(2,6), (823,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · norm_num
+private theorem prime_52673 : Nat.Prime 52673 := by norm_num
 
-private theorem prime_1896229 : Nat.Prime 1896229 := by
-  refine lucas_table 1896229 2 [(2,2), (3,2), (52673,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact prime_52673
+private theorem prime_1896229 : Nat.Prime 1896229 := by norm_num
 
 private theorem prime_18533742247 : Nat.Prime 18533742247 := by
   refine lucas_table 18533742247 6 [(2,1), (3,3), (181,1), (1896229,1)]
@@ -306,15 +283,7 @@ private theorem prime_59649589127497217 : Nat.Prime 59649589127497217 := by
   · norm_num
   · exact prime_116503103764643
 
-private theorem prime_4909 : Nat.Prime 4909 := by
-  refine lucas_table 4909 6 [(2,2), (3,1), (409,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_4909 : Nat.Prime 4909 := by norm_num
 
 private theorem prime_14083481 : Nat.Prime 14083481 := by
   refine lucas_table 14083481 3 [(2,3), (5,1), (17,1), (139,1), (149,1)]
@@ -346,27 +315,9 @@ private theorem prime_3288416281349499632641 : Nat.Prime 3288416281349499632641 
   · norm_num
   · exact prime_14083481
 
-private theorem prime_3229 : Nat.Prime 3229 := by
-  refine lucas_table 3229 6 [(2,2), (3,1), (269,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_3229 : Nat.Prime 3229 := by norm_num
 
-private theorem prime_71821 : Nat.Prime 71821 := by
-  refine lucas_table 71821 2 [(2,2), (3,3), (5,1), (7,1), (19,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_71821 : Nat.Prime 71821 := by norm_num
 
 private theorem prime_675979253 : Nat.Prime 675979253 := by
   refine lucas_table 675979253 3 [(2,2), (13,1), (181,1), (71821,1)]
@@ -406,16 +357,7 @@ private theorem prime_945929930653739550435841 : Nat.Prime 945929930653739550435
   · exact prime_3229
   · exact prime_55042286654779
 
-private theorem prime_6961 : Nat.Prime 6961 := by
-  refine lucas_table 6961 13 [(2,4), (3,1), (5,1), (29,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_6961 : Nat.Prime 6961 := by norm_num
 
 private theorem prime_3812929517 : Nat.Prime 3812929517 := by
   refine lucas_table 3812929517 2 [(2,2), (11,1), (59,1), (211,1), (6961,1)]
@@ -429,17 +371,7 @@ private theorem prime_3812929517 : Nat.Prime 3812929517 := by
   · norm_num
   · exact prime_6961
 
-private theorem prime_897601 : Nat.Prime 897601 := by
-  refine lucas_table 897601 14 [(2,6), (3,1), (5,2), (11,1), (17,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_897601 : Nat.Prime 897601 := by norm_num
 
 private theorem prime_15140717 : Nat.Prime 15140717 := by
   refine lucas_table 15140717 2 [(2,2), (23,1), (199,1), (827,1)]
@@ -509,55 +441,15 @@ private theorem prime_349621839326921795694385454593 : Nat.Prime 349621839326921
   · norm_num
   · exact prime_1614314787081310005237817
 
-private theorem prime_1019 : Nat.Prime 1019 := by
-  refine lucas_table 1019 2 [(2,1), (509,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · norm_num
+private theorem prime_1019 : Nat.Prime 1019 := by norm_num
 
-private theorem prime_1931 : Nat.Prime 1931 := by
-  refine lucas_table 1931 2 [(2,1), (5,1), (193,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1931 : Nat.Prime 1931 := by norm_num
 
-private theorem prime_34759 : Nat.Prime 34759 := by
-  refine lucas_table 34759 6 [(2,1), (3,2), (1931,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact prime_1931
+private theorem prime_34759 : Nat.Prime 34759 := by norm_num
 
-private theorem prime_3323 : Nat.Prime 3323 := by
-  refine lucas_table 3323 2 [(2,1), (11,1), (151,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_3323 : Nat.Prime 3323 := by norm_num
 
-private theorem prime_2312809 : Nat.Prime 2312809 := by
-  refine lucas_table 2312809 13 [(2,3), (3,1), (29,1), (3323,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_3323
+private theorem prime_2312809 : Nat.Prime 2312809 := by norm_num
 
 private theorem prime_1035435153039281 : Nat.Prime 1035435153039281 := by
   refine lucas_table 1035435153039281 3 [(2,4), (5,1), (7,1), (23,1), (34759,1), (2312809,1)]
@@ -611,46 +503,13 @@ private theorem prime_7771646317471635593256655841281 : Nat.Prime 77716463174716
   · norm_num
   · exact prime_256315378483819457414377
 
-private theorem prime_2683 : Nat.Prime 2683 := by
-  refine lucas_table 2683 2 [(2,1), (3,2), (149,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_2683 : Nat.Prime 2683 := by norm_num
 
-private theorem prime_127951 : Nat.Prime 127951 := by
-  refine lucas_table 127951 3 [(2,1), (3,1), (5,2), (853,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_127951 : Nat.Prime 127951 := by norm_num
 
-private theorem prime_1823 : Nat.Prime 1823 := by
-  refine lucas_table 1823 5 [(2,1), (911,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · norm_num
+private theorem prime_1823 : Nat.Prime 1823 := by norm_num
 
-private theorem prime_473981 : Nat.Prime 473981 := by
-  refine lucas_table 473981 2 [(2,2), (5,1), (13,1), (1823,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_1823
+private theorem prime_473981 : Nat.Prime 473981 := by norm_num
 
 private theorem prime_18193902879301 : Nat.Prime 18193902879301 := by
   refine lucas_table 18193902879301 2 [(2,2), (3,1), (5,2), (127951,1), (473981,1)]
@@ -664,35 +523,11 @@ private theorem prime_18193902879301 : Nat.Prime 18193902879301 := by
   · exact prime_127951
   · exact prime_473981
 
-private theorem prime_4481 : Nat.Prime 4481 := by
-  refine lucas_table 4481 3 [(2,7), (5,1), (7,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_4481 : Nat.Prime 4481 := by norm_num
 
-private theorem prime_8963 : Nat.Prime 8963 := by
-  refine lucas_table 8963 2 [(2,1), (4481,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · exact prime_4481
+private theorem prime_8963 : Nat.Prime 8963 := by norm_num
 
-private theorem prime_9907 : Nat.Prime 9907 := by
-  refine lucas_table 9907 2 [(2,1), (3,1), (13,1), (127,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_9907 : Nat.Prime 9907 := by norm_num
 
 private theorem prime_22909481779 : Nat.Prime 22909481779 := by
   refine lucas_table 22909481779 2 [(2,1), (3,1), (43,1), (8963,1), (9907,1)]
@@ -755,50 +590,13 @@ private theorem prime_5189667641633884250428103426001434457601 : Nat.Prime 51896
   · exact prime_2683
   · exact prime_50371820661280557468591822606083
 
-private theorem prime_1847 : Nat.Prime 1847 := by
-  refine lucas_table 1847 5 [(2,1), (13,1), (71,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1847 : Nat.Prime 1847 := by norm_num
 
-private theorem prime_55411 : Nat.Prime 55411 := by
-  refine lucas_table 55411 2 [(2,1), (3,1), (5,1), (1847,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_1847
+private theorem prime_55411 : Nat.Prime 55411 := by norm_num
 
-private theorem prime_914941 : Nat.Prime 914941 := by
-  refine lucas_table 914941 6 [(2,2), (3,2), (5,1), (13,1), (17,1), (23,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_914941 : Nat.Prime 914941 := by norm_num
 
-private theorem prime_21139 : Nat.Prime 21139 := by
-  refine lucas_table 21139 2 [(2,1), (3,1), (13,1), (271,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_21139 : Nat.Prime 21139 := by norm_num
 
 private theorem prime_4500779702563 : Nat.Prime 4500779702563 := by
   refine lucas_table 4500779702563 2 [(2,1), (3,2), (11,1), (13,1), (181,1), (457,1), (21139,1)]
@@ -814,26 +612,9 @@ private theorem prime_4500779702563 : Nat.Prime 4500779702563 := by
   · norm_num
   · exact prime_21139
 
-private theorem prime_6163 : Nat.Prime 6163 := by
-  refine lucas_table 6163 3 [(2,1), (3,1), (13,1), (79,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_6163 : Nat.Prime 6163 := by norm_num
 
-private theorem prime_7219 : Nat.Prime 7219 := by
-  refine lucas_table 7219 2 [(2,1), (3,2), (401,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_7219 : Nat.Prime 7219 := by norm_num
 
 private theorem prime_35474167 : Nat.Prime 35474167 := by
   refine lucas_table 35474167 3 [(2,1), (3,3), (7,1), (13,1), (7219,1)]
@@ -885,35 +666,11 @@ private theorem prime_331192380488114152600457428497953408512758882817 : Nat.Pri
   · exact prime_4500779702563
   · exact prime_3592994388016967449
 
-private theorem prime_2161 : Nat.Prime 2161 := by
-  refine lucas_table 2161 23 [(2,4), (3,3), (5,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_2161 : Nat.Prime 2161 := by norm_num
 
-private theorem prime_60509 : Nat.Prime 60509 := by
-  refine lucas_table 60509 2 [(2,2), (7,1), (2161,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact prime_2161
+private theorem prime_60509 : Nat.Prime 60509 := by norm_num
 
-private theorem prime_726109 : Nat.Prime 726109 := by
-  refine lucas_table 726109 2 [(2,2), (3,1), (60509,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact prime_60509
+private theorem prime_726109 : Nat.Prime 726109 := by norm_num
 
 private theorem prime_495206339 : Nat.Prime 495206339 := by
   refine lucas_table 495206339 2 [(2,1), (11,1), (31,1), (726109,1)]
@@ -926,35 +683,11 @@ private theorem prime_495206339 : Nat.Prime 495206339 := by
   · norm_num
   · exact prime_726109
 
-private theorem prime_3121 : Nat.Prime 3121 := by
-  refine lucas_table 3121 7 [(2,4), (3,1), (5,1), (13,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_3121 : Nat.Prime 3121 := by norm_num
 
-private theorem prime_7691 : Nat.Prime 7691 := by
-  refine lucas_table 7691 2 [(2,1), (5,1), (769,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_7691 : Nat.Prime 7691 := by norm_num
 
-private theorem prime_15383 : Nat.Prime 15383 := by
-  refine lucas_table 15383 5 [(2,1), (7691,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · exact prime_7691
+private theorem prime_15383 : Nat.Prime 15383 := by norm_num
 
 private theorem prime_949131101 : Nat.Prime 949131101 := by
   refine lucas_table 949131101 2 [(2,2), (5,2), (617,1), (15383,1)]
@@ -967,16 +700,7 @@ private theorem prime_949131101 : Nat.Prime 949131101 := by
   · norm_num
   · exact prime_15383
 
-private theorem prime_884977 : Nat.Prime 884977 := by
-  refine lucas_table 884977 5 [(2,4), (3,1), (103,1), (179,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_884977 : Nat.Prime 884977 := by norm_num
 
 private theorem prime_8761272301 : Nat.Prime 8761272301 := by
   refine lucas_table 8761272301 7 [(2,2), (3,2), (5,2), (11,1), (884977,1)]
@@ -1001,35 +725,11 @@ private theorem prime_66524768201671467209 : Nat.Prime 66524768201671467209 := b
   · exact prime_949131101
   · exact prime_8761272301
 
-private theorem prime_119311 : Nat.Prime 119311 := by
-  refine lucas_table 119311 3 [(2,1), (3,1), (5,1), (41,1), (97,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_119311 : Nat.Prime 119311 := by norm_num
 
-private theorem prime_1229 : Nat.Prime 1229 := by
-  refine lucas_table 1229 2 [(2,2), (307,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · norm_num
+private theorem prime_1229 : Nat.Prime 1229 := by norm_num
 
-private theorem prime_2459 : Nat.Prime 2459 := by
-  refine lucas_table 2459 2 [(2,1), (1229,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · exact prime_1229
+private theorem prime_2459 : Nat.Prime 2459 := by norm_num
 
 private theorem prime_439492153 : Nat.Prime 439492153 := by
   refine lucas_table 439492153 10 [(2,3), (3,1), (11,1), (677,1), (2459,1)]
@@ -1043,25 +743,9 @@ private theorem prime_439492153 : Nat.Prime 439492153 := by
   · norm_num
   · exact prime_2459
 
-private theorem prime_2273 : Nat.Prime 2273 := by
-  refine lucas_table 2273 3 [(2,5), (71,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · norm_num
+private theorem prime_2273 : Nat.Prime 2273 := by norm_num
 
-private theorem prime_1691113 : Nat.Prime 1691113 := by
-  refine lucas_table 1691113 5 [(2,3), (3,1), (31,1), (2273,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_2273
+private theorem prime_1691113 : Nat.Prime 1691113 := by norm_num
 
 private theorem prime_27852631111 : Nat.Prime 27852631111 := by
   refine lucas_table 27852631111 7 [(2,1), (3,3), (5,1), (61,1), (1691113,1)]
@@ -1075,26 +759,9 @@ private theorem prime_27852631111 : Nat.Prime 27852631111 := by
   · norm_num
   · exact prime_1691113
 
-private theorem prime_14783 : Nat.Prime 14783 := by
-  refine lucas_table 14783 5 [(2,1), (19,1), (389,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_14783 : Nat.Prime 14783 := by norm_num
 
-private theorem prime_6652351 : Nat.Prime 6652351 := by
-  refine lucas_table 6652351 6 [(2,1), (3,2), (5,2), (14783,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_14783
+private theorem prime_6652351 : Nat.Prime 6652351 := by norm_num
 
 private theorem prime_361329096917 : Nat.Prime 361329096917 := by
   refine lucas_table 361329096917 2 [(2,2), (37,1), (367,1), (6652351,1)]
@@ -1107,15 +774,7 @@ private theorem prime_361329096917 : Nat.Prime 361329096917 := by
   · norm_num
   · exact prime_6652351
 
-private theorem prime_40123 : Nat.Prime 40123 := by
-  refine lucas_table 40123 2 [(2,1), (3,3), (743,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_40123 : Nat.Prime 40123 := by norm_num
 
 private theorem prime_18938057 : Nat.Prime 18938057 := by
   refine lucas_table 18938057 3 [(2,3), (59,1), (40123,1)]
@@ -1202,26 +861,9 @@ private theorem prime_5246358479381121760405486263590156413357173197955772381272
   · exact prime_495206339
   · exact prime_682903246656598566441741132722599149164735938797642314940046667267680752881513216029271
 
-private theorem prime_2689 : Nat.Prime 2689 := by
-  refine lucas_table 2689 19 [(2,7), (3,1), (7,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_2689 : Nat.Prime 2689 := by norm_num
 
-private theorem prime_758299 : Nat.Prime 758299 := by
-  refine lucas_table 758299 2 [(2,1), (3,1), (47,1), (2689,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_2689
+private theorem prime_758299 : Nat.Prime 758299 := by norm_num
 
 private theorem prime_48919385089 : Nat.Prime 48919385089 := by
   refine lucas_table 48919385089 47 [(2,10), (3,2), (7,1), (758299,1)]
@@ -1234,25 +876,9 @@ private theorem prime_48919385089 : Nat.Prime 48919385089 := by
   · norm_num
   · exact prime_758299
 
-private theorem prime_1663 : Nat.Prime 1663 := by
-  refine lucas_table 1663 3 [(2,1), (3,1), (277,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1663 : Nat.Prime 1663 := by norm_num
 
-private theorem prime_635267 : Nat.Prime 635267 := by
-  refine lucas_table 635267 2 [(2,1), (191,1), (1663,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact prime_1663
+private theorem prime_635267 : Nat.Prime 635267 := by norm_num
 
 set_option maxRecDepth 8192 in
 private theorem prime_39257233394241687553 : Nat.Prime 39257233394241687553 := by
@@ -1270,36 +896,11 @@ private theorem prime_39257233394241687553 : Nat.Prime 39257233394241687553 := b
   · norm_num
   · exact prime_635267
 
-private theorem prime_2129 : Nat.Prime 2129 := by
-  refine lucas_table 2129 3 [(2,4), (7,1), (19,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_2129 : Nat.Prime 2129 := by norm_num
 
-private theorem prime_1637 : Nat.Prime 1637 := by
-  refine lucas_table 1637 2 [(2,2), (409,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · norm_num
+private theorem prime_1637 : Nat.Prime 1637 := by norm_num
 
-private theorem prime_3192151 : Nat.Prime 3192151 := by
-  refine lucas_table 3192151 3 [(2,1), (3,1), (5,2), (13,1), (1637,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_1637
+private theorem prime_3192151 : Nat.Prime 3192151 := by norm_num
 
 private theorem prime_2483493479 : Nat.Prime 2483493479 := by
   refine lucas_table 2483493479 11 [(2,1), (389,1), (3192151,1)]
@@ -1311,57 +912,15 @@ private theorem prime_2483493479 : Nat.Prime 2483493479 := by
   · norm_num
   · exact prime_3192151
 
-private theorem prime_39929 : Nat.Prime 39929 := by
-  refine lucas_table 39929 3 [(2,3), (7,1), (23,1), (31,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_39929 : Nat.Prime 39929 := by norm_num
 
-private theorem prime_2707 : Nat.Prime 2707 := by
-  refine lucas_table 2707 2 [(2,1), (3,1), (11,1), (41,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_2707 : Nat.Prime 2707 := by norm_num
 
-private theorem prime_1231 : Nat.Prime 1231 := by
-  refine lucas_table 1231 3 [(2,1), (3,1), (5,1), (41,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1231 : Nat.Prime 1231 := by norm_num
 
-private theorem prime_71399 : Nat.Prime 71399 := by
-  refine lucas_table 71399 11 [(2,1), (29,1), (1231,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact prime_1231
+private theorem prime_71399 : Nat.Prime 71399 := by norm_num
 
-private theorem prime_142799 : Nat.Prime 142799 := by
-  refine lucas_table 142799 13 [(2,1), (71399,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · exact prime_71399
+private theorem prime_142799 : Nat.Prime 142799 := by norm_num
 
 private theorem prime_3637500363131 : Nat.Prime 3637500363131 := by
   refine lucas_table 3637500363131 2 [(2,1), (5,1), (941,1), (2707,1), (142799,1)]
@@ -1411,47 +970,13 @@ private theorem prime_328516339886958171419482857961643272193 : Nat.Prime 328516
   · exact prime_2483493479
   · exact prime_11619340159956615929
 
-private theorem prime_8431 : Nat.Prime 8431 := by
-  refine lucas_table 8431 3 [(2,1), (3,1), (5,1), (281,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_8431 : Nat.Prime 8431 := by norm_num
 
-private theorem prime_82981 : Nat.Prime 82981 := by
-  refine lucas_table 82981 2 [(2,2), (3,2), (5,1), (461,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_82981 : Nat.Prime 82981 := by norm_num
 
-private theorem prime_1091 : Nat.Prime 1091 := by
-  refine lucas_table 1091 2 [(2,1), (5,1), (109,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1091 : Nat.Prime 1091 := by norm_num
 
-private theorem prime_2686043 : Nat.Prime 2686043 := by
-  refine lucas_table 2686043 2 [(2,1), (1091,1), (1231,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · exact prime_1091
-  · exact prime_1231
+private theorem prime_2686043 : Nat.Prime 2686043 := by norm_num
 
 private theorem prime_150418409 : Nat.Prime 150418409 := by
   refine lucas_table 150418409 6 [(2,3), (7,1), (2686043,1)]
@@ -1463,15 +988,7 @@ private theorem prime_150418409 : Nat.Prime 150418409 := by
   · norm_num
   · exact prime_2686043
 
-private theorem prime_1087 : Nat.Prime 1087 := by
-  refine lucas_table 1087 3 [(2,1), (3,1), (181,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1087 : Nat.Prime 1087 := by norm_num
 
 private theorem prime_1278859849 : Nat.Prime 1278859849 := by
   refine lucas_table 1278859849 13 [(2,3), (3,1), (7,1), (47,1), (149,1), (1087,1)]
@@ -1486,44 +1003,13 @@ private theorem prime_1278859849 : Nat.Prime 1278859849 := by
   · norm_num
   · exact prime_1087
 
-private theorem prime_1129 : Nat.Prime 1129 := by
-  refine lucas_table 1129 11 [(2,3), (3,1), (47,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1129 : Nat.Prime 1129 := by norm_num
 
-private theorem prime_4517 : Nat.Prime 4517 := by
-  refine lucas_table 4517 2 [(2,2), (1129,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · exact prime_1129
+private theorem prime_4517 : Nat.Prime 4517 := by norm_num
 
-private theorem prime_81307 : Nat.Prime 81307 := by
-  refine lucas_table 81307 2 [(2,1), (3,2), (4517,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact prime_4517
+private theorem prime_81307 : Nat.Prime 81307 := by norm_num
 
-private theorem prime_487843 : Nat.Prime 487843 := by
-  refine lucas_table 487843 2 [(2,1), (3,1), (81307,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact prime_81307
+private theorem prime_487843 : Nat.Prime 487843 := by norm_num
 
 private theorem prime_80981939 : Nat.Prime 80981939 := by
   refine lucas_table 80981939 2 [(2,1), (83,1), (487843,1)]
@@ -1573,36 +1059,11 @@ private theorem prime_12914340854285079433782775726161803964147713 : Nat.Prime 1
   · exact prime_150418409
   · exact prime_8560231469306820683833
 
-private theorem prime_764789 : Nat.Prime 764789 := by
-  refine lucas_table 764789 3 [(2,2), (19,1), (29,1), (347,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_764789 : Nat.Prime 764789 := by norm_num
 
-private theorem prime_5569 : Nat.Prime 5569 := by
-  refine lucas_table 5569 13 [(2,6), (3,1), (29,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_5569 : Nat.Prime 5569 := by norm_num
 
-private theorem prime_44263 : Nat.Prime 44263 := by
-  refine lucas_table 44263 3 [(2,1), (3,2), (2459,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact prime_2459
+private theorem prime_44263 : Nat.Prime 44263 := by norm_num
 
 private theorem prime_25761067 : Nat.Prime 25761067 := by
   refine lucas_table 25761067 2 [(2,1), (3,1), (97,1), (44263,1)]
@@ -1635,25 +1096,9 @@ private theorem prime_37095936841 : Nat.Prime 37095936841 := by
   · norm_num
   · exact prime_103044269
 
-private theorem prime_18149 : Nat.Prime 18149 := by
-  refine lucas_table 18149 2 [(2,2), (13,1), (349,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_18149 : Nat.Prime 18149 := by norm_num
 
-private theorem prime_35837 : Nat.Prime 35837 := by
-  refine lucas_table 35837 2 [(2,2), (17,2), (31,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_35837 : Nat.Prime 35837 := by norm_num
 
 private theorem prime_172662667 : Nat.Prime 172662667 := by
   refine lucas_table 172662667 3 [(2,1), (3,1), (11,1), (73,1), (35837,1)]
@@ -1716,57 +1161,15 @@ private theorem prime_77338582801985556033595814340666648061420033 : Nat.Prime 7
   · exact prime_764789
   · exact prime_2796652162067189904181747224563
 
-private theorem prime_1201 : Nat.Prime 1201 := by
-  refine lucas_table 1201 11 [(2,4), (3,1), (5,2)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1201 : Nat.Prime 1201 := by norm_num
 
-private theorem prime_192161 : Nat.Prime 192161 := by
-  refine lucas_table 192161 3 [(2,5), (5,1), (1201,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact prime_1201
+private theorem prime_192161 : Nat.Prime 192161 := by norm_num
 
-private theorem prime_21977 : Nat.Prime 21977 := by
-  refine lucas_table 21977 3 [(2,3), (41,1), (67,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_21977 : Nat.Prime 21977 := by norm_num
 
-private theorem prime_1361 : Nat.Prime 1361 := by
-  refine lucas_table 1361 3 [(2,4), (5,1), (17,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1361 : Nat.Prime 1361 := by norm_num
 
-private theorem prime_7921021 : Nat.Prime 7921021 := by
-  refine lucas_table 7921021 2 [(2,2), (3,1), (5,1), (97,1), (1361,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_1361
+private theorem prime_7921021 : Nat.Prime 7921021 := by norm_num
 
 private theorem prime_316840841 : Nat.Prime 316840841 := by
   refine lucas_table 316840841 6 [(2,3), (5,1), (7921021,1)]
@@ -1814,26 +1217,9 @@ private theorem prime_8658565074311022385171 : Nat.Prime 8658565074311022385171 
   · norm_num
   · exact prime_375317081677981031
 
-private theorem prime_1753 : Nat.Prime 1753 := by
-  refine lucas_table 1753 7 [(2,3), (3,1), (73,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1753 : Nat.Prime 1753 := by norm_num
 
-private theorem prime_178807 : Nat.Prime 178807 := by
-  refine lucas_table 178807 5 [(2,1), (3,1), (17,1), (1753,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_1753
+private theorem prime_178807 : Nat.Prime 178807 := by norm_num
 
 private theorem prime_62224837 : Nat.Prime 62224837 := by
   refine lucas_table 62224837 2 [(2,2), (3,1), (29,1), (178807,1)]
@@ -1846,49 +1232,13 @@ private theorem prime_62224837 : Nat.Prime 62224837 := by
   · norm_num
   · exact prime_178807
 
-private theorem prime_1399 : Nat.Prime 1399 := by
-  refine lucas_table 1399 13 [(2,1), (3,1), (233,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1399 : Nat.Prime 1399 := by norm_num
 
-private theorem prime_647557 : Nat.Prime 647557 := by
-  refine lucas_table 647557 6 [(2,2), (3,1), (7,1), (13,1), (593,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_647557 : Nat.Prime 647557 := by norm_num
 
-private theorem prime_1123 : Nat.Prime 1123 := by
-  refine lucas_table 1123 2 [(2,1), (3,1), (11,1), (17,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_1123 : Nat.Prime 1123 := by norm_num
 
-private theorem prime_1078081 : Nat.Prime 1078081 := by
-  refine lucas_table 1078081 19 [(2,6), (3,1), (5,1), (1123,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_1123
+private theorem prime_1078081 : Nat.Prime 1078081 := by norm_num
 
 private theorem prime_7018307311 : Nat.Prime 7018307311 := by
   refine lucas_table 7018307311 6 [(2,1), (3,1), (5,1), (7,1), (31,1), (1078081,1)]
@@ -1955,43 +1305,13 @@ private theorem prime_2291294512183126362122718551418904564131626288578953058558
   · exact prime_8658565074311022385171
   · exact prime_200124615191081898173937731774136911189
 
-private theorem prime_17921 : Nat.Prime 17921 := by
-  refine lucas_table 17921 3 [(2,9), (5,1), (7,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_17921 : Nat.Prime 17921 := by norm_num
 
-private theorem prime_18433 : Nat.Prime 18433 := by
-  refine lucas_table 18433 5 [(2,11), (3,2)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · norm_num
+private theorem prime_18433 : Nat.Prime 18433 := by norm_num
 
-private theorem prime_19457 : Nat.Prime 19457 := by
-  refine lucas_table 19457 3 [(2,10), (19,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · norm_num
-  · norm_num
+private theorem prime_19457 : Nat.Prime 19457 := by norm_num
 
-private theorem prime_136193 : Nat.Prime 136193 := by
-  refine lucas_table 136193 3 [(2,10), (7,1), (19,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_136193 : Nat.Prime 136193 := by norm_num
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -2201,7 +1521,7 @@ theorem support896_floor {p : ℕ} (hp : p ∈ support896) :
   simp only [support896, Finset.mem_insert, Finset.mem_singleton] at hp
   rcases hp with h|h|h|h|h|h|h|h|h <;> subst p <;> decide
 
-/-- Apply the two half-order results of @Draconna to the registered alternative. -/
+/-- Apply the two half-order results of to the registered alternative. -/
 theorem draconna_cases {n r : ℕ} {S : Finset ℕ}
     (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n)

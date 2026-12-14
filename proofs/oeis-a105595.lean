@@ -18,7 +18,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a105595.main := by
       fun x _ hx => by simp [Nat.choose_eq_zero_of_lt (by simpa using hx : j < x)],
       ← Nat.cast_sum, Nat.sum_range_choose, Nat.cast_pow, Nat.cast_ofNat]
   refine ZMod.intCast_eq_one_iff_odd.mp ?_
-  simp only [a, T, hc, Int.cast_sum, Int.cast_mul, Int.cast_natCast]
+  simp [a, T, hc]
   rw [Finset.sum_comm, Finset.sum_congr rfl fun j hj => by rw [← Finset.mul_sum, hs j hj],
     Finset.sum_eq_single 0 (fun j _ hj => by rw [h2, zero_pow hj, mul_zero]) (by simp)]
   simp

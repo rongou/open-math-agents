@@ -10,27 +10,38 @@ import Mathlib.Data.List.Nodup
 import Mathlib.Data.Multiset.Sort
 import Mathlib.SetTheory.Cardinal.Finite
 
+
 section
 /-!
 The parity estimate in Easwar–Johari, §5, applied directly to arbitrary sides
 of a separating vertex. The side need not have been constructed as a block.
 -/
+-- Changes in this revision (whole file, compared with the merged version):
+-- Removed declarations: Graph189CutCore.evenCard, sortedDegrees, secondDegree,
+--   Side.full_contact_of_two_other_sides, no_three_sides, componentVertices_disjoint,
+--   components_after_deleting_le_two, degree_pair (replaced by the reduction module's
+--   degree_pair), components_after_cut_eq_two; Graph189CutInterface.components_after_cut_eq_two
+--   (with its whole section); Graph189CutExtract.componentVertices_connected and
+--   two_connected_sides (with their whole section); Graph189CutExtreme.dist_two_of_two_edges
+--   (replaced by the reduction module's dist_two); Graph189CutBounds.side_card_le_two_k
+--   (replaced by Side.other); Graph189CutJoin.walk_of_chain.
+-- Added declarations: Graph189CutCore.Side.other, Side.compl, exists_sides.
+-- Rewritten, statement and proof: Graph189CutExtreme.contact_universal (a side with a
+--   gate contact replaces connectivity of the induced side, and the no-longer-needed membership
+--   hypothesis is dropped) and Graph189CutExtreme.rooted_at_two_k (no connectivity hypothesis).
+-- Rewritten, statement only (evenCard G v replaced by G.distEven v): Side.parity_bound,
+--   Side.card_bounds, Graph189CutBounds.two_le_degree.
+-- Rewritten, proof only: Graph189CutJoin.hamiltonian_of_rooted_sides,
+--   Graph189CutH1Assembly.h1_of_small_rooted, Graph189CutH1.cut_vertex_case.
+-- Moved: the Graph189CutJoin and Graph189CutH1Assembly sections now follow the
+--   Graph189 closure section.
+-- The deleted gate no longer needs exactly two components: one component and everything
+-- else beyond the gate form the two sides (exists_sides), so the three-branch obstruction
+-- and the connectivity of the sides are no longer used.
 
 namespace Graph189CutCore
 open SimpleGraph Finset
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
-
-/-- The defining expression of the upstream even-distance invariant. -/
-noncomputable def evenCard (G : SimpleGraph V) (v : V) : ℕ :=
-  (Finset.univ.filter fun y => Even (G.dist v y)).card
-
-/-- The defining expression of the upstream degree sequence. -/
-noncomputable def sortedDegrees (G : SimpleGraph V) [DecidableRel G.Adj] : List ℕ :=
-  (Finset.univ.val.map fun v : V => G.degree v).sort (· ≤ ·)
-
-/-- The defining expression of the upstream second-smallest degree. -/
-noncomputable def secondDegree (G : SimpleGraph V) [DecidableRel G.Adj] : ℕ :=
-  (sortedDegrees G).getD 1 0
 
 /-- All edges leaving a nonempty side pass through the gate. -/
 structure Side (G : SimpleGraph V) (c : V) (S : Finset V) : Prop where
@@ -61,7 +72,7 @@ theorem Side.dist_add {c x y : V} {S : Finset V} (h : Side G c S)
     omega)
 
 theorem Side.parity_bound {c : V} {S : Finset V} (h : Side G c S)
-    (hc : G.Connected) {k : ℕ} (hσ : ∀ v, evenCard G v ≤ 1 + k) :
+    (hc : G.Connected) {k : ℕ} (hσ : ∀ v, G.distEven v ≤ 1 + k) :
     Sᶜ.card + (S.filter (fun y => Even (G.dist c y))).card + 1 ≤ 2*k+2 := by
   classical
   obtain ⟨x,hx,hxc⟩ := h.contact hc
@@ -93,10 +104,26 @@ theorem Side.parity_bound {c : V} {S : Finset V} (h : Side G c S)
   change Sᶜ.card + A.card + 1 ≤ 2*k+2
   omega
 
+/-- A side disjoint from another side `B` fits, together with the gate and the
+even part of `B`, inside the parity budget of `B`. -/
+theorem Side.other {c : V} {A B : Finset V} (hA : Side G c A) (hB : Side G c B)
+    (hAB : Disjoint A B) (hc : G.Connected) {k : ℕ} (hσ : ∀ v, G.distEven v ≤ 1 + k) :
+    A.card + (B.filter (fun y => Even (G.dist c y))).card ≤ 2*k := by
+  have hs : insert c A ⊆ Bᶜ := by
+    intro y hy
+    apply mem_compl.mpr
+    rcases mem_insert.mp hy with rfl | hy
+    · exact hB.outside
+    · exact Finset.disjoint_left.mp hAB hy
+  have hh := card_le_card hs
+  rw [card_insert_of_notMem hA.outside] at hh
+  have := hB.parity_bound hc hσ
+  omega
+
 /-- In a graph of order above the small-order threshold, every branch
 contains two vertices, and consequently contains a vertex of high degree. -/
 theorem Side.card_bounds [DecidableRel G.Adj] {c : V} {S : Finset V} (h : Side G c S)
-    (hc : G.Connected) {k : ℕ} (hσ : ∀ v, evenCard G v ≤ 1+k)
+    (hc : G.Connected) {k : ℕ} (hσ : ∀ v, G.distEven v ≤ 1+k)
     (horder : 2*k+3 ≤ Fintype.card V)
     (hpair : ∀ x y : V, x ≠ y → k ≤ G.degree x ∨ k ≤ G.degree y) :
     2 ≤ S.card ∧ k ≤ S.card ∧ Sᶜ.card ≤ 2*k+1 := by
@@ -140,63 +167,12 @@ theorem Side.exists_distance_two {c : V} {S : Finset V} (h : Side G c S)
     (show c ≠ d.fst from fun he => h.outside (he ▸ hin.1)) hin.2
   exact ⟨d.fst, hin.1, by omega⟩
 
-/-- At a branching cut, two other large branches exhaust both parity budgets.
-This forces every vertex in the first branch to touch the gate. -/
-theorem Side.full_contact_of_two_other_sides {c : V} {S T U : Finset V}
-    (hS : Side G c S) (hT : Side G c T) (hU : Side G c U)
-    (hST : Disjoint S T) (hSU : Disjoint S U) (hTU : Disjoint T U)
-    (hc : G.Connected) {k : ℕ} (hσ : ∀ v, evenCard G v ≤ 1+k)
-    (ht : k ≤ T.card) (hu : k ≤ U.card) :
-    ∀ x ∈ S, G.Adj c x := by
-  classical
-  have hdis : c ∉ T ∪ U := fun hm => (mem_union.mp hm).elim hT.outside hU.outside
-  have hin : insert c (T ∪ U) ⊆ Sᶜ := by
-    intro v hv
-    apply mem_compl.mpr
-    rcases mem_insert.mp hv with rfl | hv
-    · exact hS.outside
-    · rcases mem_union.mp hv with ht | hu
-      · exact fun hs => Finset.disjoint_left.mp hST hs ht
-      · exact fun hs => Finset.disjoint_left.mp hSU hs hu
-  have hcs := card_le_card hin
-  rw [card_insert_of_notMem hdis,card_union_of_disjoint hTU] at hcs
-  have hb := hS.parity_bound hc hσ
-  intro x hx
-  by_contra hn
-  obtain ⟨y,hy,hy2⟩ := hS.exists_distance_two hc hx hn
-  have hp : 0 < (S.filter (fun y => Even (G.dist c y))).card :=
-    card_pos.mpr ⟨y,mem_filter.mpr ⟨hy,by simp [hy2]⟩⟩
-  omega
-
-/-- Under the large-order Graph 189 hypotheses, a single cut vertex cannot
-have three disjoint branches. -/
-theorem no_three_sides [DecidableRel G.Adj] {c : V} {S T U : Finset V}
-    (hS : Side G c S) (hT : Side G c T) (hU : Side G c U)
-    (hST : Disjoint S T) (hSU : Disjoint S U) (hTU : Disjoint T U)
-    (hc : G.Connected) {k : ℕ} (hσ : ∀ v, evenCard G v ≤ 1+k)
-    (horder : 2*k+3 ≤ Fintype.card V)
-    (hpair : ∀ x y : V, x ≠ y → k ≤ G.degree x ∨ k ≤ G.degree y) : False := by
-  classical
-  obtain ⟨hs,hs',_⟩ := hS.card_bounds hc hσ horder hpair
-  obtain ⟨ht,ht',_⟩ := hT.card_bounds hc hσ horder hpair
-  obtain ⟨hu,hu',_⟩ := hU.card_bounds hc hσ horder hpair
-  obtain ⟨x,hx,hxc⟩ := hS.contact hc
-  have hadjT := hT.full_contact_of_two_other_sides hS hU hST.symm hTU hSU hc hσ hs' hu'
-  have hadjU := hU.full_contact_of_two_other_sides hS hT hSU.symm hTU.symm hST hc hσ hs' ht'
-  have hxa : x ∉ T ∪ U := fun hm => (mem_union.mp hm).elim
-    (Finset.disjoint_left.mp hST hx) (Finset.disjoint_left.mp hSU hx)
-  have hsub : insert x (T ∪ U) ⊆ univ.filter (fun y => Even (G.dist x y)) := by
-    intro y hy
-    rcases mem_insert.mp hy with rfl | hy
-    · simp
-    · rcases mem_union.mp hy with h | h
-      · have hd := hS.dist_add hc hx (fun hs => Finset.disjoint_left.mp hST hs h)
-        simp [hd,dist_eq_one_iff_adj.mpr hxc,dist_eq_one_iff_adj.mpr (hadjT y h)]
-      · have hd := hS.dist_add hc hx (fun hs => Finset.disjoint_left.mp hSU hs h)
-        simp [hd,dist_eq_one_iff_adj.mpr hxc,dist_eq_one_iff_adj.mpr (hadjU y h)]
-  have hb : (insert x (T ∪ U)).card ≤ 1+k := (card_le_card hsub).trans (hσ x)
-  rw [card_insert_of_notMem hxa,card_union_of_disjoint hTU] at hb
-  omega
+/-- The vertices off a side and off its gate form a side, provided there is one. -/
+theorem Side.compl {c v : V} {A : Finset V} (h : Side G c A) (hv : v ≠ c) (hvA : v ∉ A) :
+    Side G c (insert c A)ᶜ :=
+  ⟨⟨v, by simp [hv, hvA]⟩, by simp, fun {x y} hx hxy hy => by
+    simp only [mem_compl, mem_insert, not_or] at hx hy
+    exact by_contra fun hyc => hy ⟨hyc, fun hyA => hx.1 (h.exit_eq hyA hxy.symm hx.2)⟩⟩
 
 /-- The ambient vertex set of one connected component after deleting the gate. -/
 noncomputable def componentVertices (c : V)
@@ -227,165 +203,25 @@ private theorem componentVertices_side (c : V) (C : (G.induce {v | v ≠ c}).Con
     exact hv (mem_componentVertices.mpr
       ⟨hne,(ConnectedComponent.connectedComponentMk_eq_of_adj h').symm.trans hC⟩)
 
-private theorem componentVertices_disjoint {c : V}
-    {A B : (G.induce {v | v ≠ c}).ConnectedComponent} (hne : A ≠ B) :
-    Disjoint (componentVertices c A) (componentVertices c B) := by
-  refine Finset.disjoint_left.mpr ?_
-  intro v hA hB
-  obtain ⟨_,ha⟩ := mem_componentVertices.mp hA
-  obtain ⟨_,hb⟩ := mem_componentVertices.mp hB
-  exact hne (ha.symm.trans hb)
+-- The order-statistic argument from OMA's
+-- `WrittenOnTheWallII.GraphConjecture189.conjecture189.R1` (PR #2971).
+-- (Former docstring of the removed local degree_pair; the reduction module's
+-- degree_pair is used instead.)
 
-/-- The local block-branching obstruction. Removing any vertex leaves at most
-two connected components. The exact Graph 189 degree statistic is used through
-its defining order-statistic property. -/
-theorem components_after_deleting_le_two [DecidableRel G.Adj]
-    (hc : G.Connected) {k : ℕ} (hσ : ∀ v, evenCard G v ≤ 1+k)
-    (horder : 2*k+3 ≤ Fintype.card V)
-    (hpair : ∀ x y : V, x ≠ y → k ≤ G.degree x ∨ k ≤ G.degree y) (c : V) :
-    Nat.card (G.induce {v | v ≠ c}).ConnectedComponent ≤ 2 := by
-  classical
-  let _ := Fintype.ofFinite (G.induce {v | v ≠ c}).ConnectedComponent
-  rw [Nat.card_eq_fintype_card]
-  by_contra! h
-  obtain ⟨A,B,C,hAB,hAC,hBC⟩ := Fintype.two_lt_card_iff.mp h
-  exact no_three_sides (componentVertices_side c A) (componentVertices_side c B)
-    (componentVertices_side c C) (componentVertices_disjoint hAB)
-    (componentVertices_disjoint hAC) (componentVertices_disjoint hBC) hc hσ horder hpair
-
-omit [DecidableEq V] in
-/-- The order-statistic argument from OMA's
-`WrittenOnTheWallII.GraphConjecture189.conjecture189.R1` (PR #2971). -/
-private lemma degree_pair [DecidableRel G.Adj] [Nontrivial V] (x y : V) (hne : x ≠ y) :
-    secondDegree G ≤ G.degree x ∨ secondDegree G ≤ G.degree y := by
-  classical
-  let ds := sortedDegrees G
-  have hlen : 2 ≤ ds.length := by
-    simpa [ds, sortedDegrees] using Nat.succ_le_of_lt (Fintype.one_lt_card (α := V))
-  obtain ⟨a,b,l,heq⟩ : ∃ a b l, ds = a :: b :: l := by
-    cases h : ds with
-    | nil => simp [h] at hlen
-    | cons a tail =>
-      cases hh : tail with
-      | nil => simp [h, hh] at hlen
-      | cons b l => exact ⟨a,b,l,rfl⟩
-  have hs : ds.Pairwise (· ≤ ·) := by simp [ds, sortedDegrees]
-  rw [heq] at hs
-  have hlow : ∀ t ∈ l, b ≤ t := (List.pairwise_cons.mp (List.pairwise_cons.mp hs).2).1
-  have hnil : l.filter (fun t => decide (t < b)) = [] := by
-    simpa [List.filter_eq_nil_iff] using hlow
-  have hct : (ds.filter (fun t => decide (t < b))).length ≤ 1 := by
-    rw [heq]
-    by_cases h : a < b <;> simp [h,hnil]
-  have hcoeds : (↑ds : Multiset ℕ) = Finset.univ.val.map (fun v : V => G.degree v) := by
-    simp [ds, sortedDegrees]
-  let low := Finset.univ.filter (fun v : V => G.degree v < b)
-  have hl : low.card ≤ 1 := by
-    change (Multiset.filter (fun t => G.degree t < b) Finset.univ.val).card ≤ 1
-    have hct' : (Multiset.filter (fun t => t < b) (↑ds : Multiset ℕ)).card ≤ 1 := hct
-    rw [hcoeds, Multiset.filter_map, Multiset.card_map] at hct'
-    exact hct'
-  have hb : secondDegree G = b := by
-    change ds.getD 1 0 = b
-    simp [heq] 
-  rw [hb]
-  by_contra! h
-  exact hne (Finset.card_le_one.mp hl x (by simpa [low] using h.1) y (by simpa [low] using h.2))
-
-/-- The cut-vertex branch of R2 can be restricted to a deletion with exactly
-two components. No assumption is made on their sizes, connectivity, or shape. -/
-theorem components_after_cut_eq_two [DecidableRel G.Adj] [Nontrivial V]
-    (hc : G.Connected) (hσ : ∀ v, evenCard G v ≤ 1 + (secondDegree G))
-    (horder : 2 * (secondDegree G) + 3 ≤ Fintype.card V) {c : V}
-    (hcut : ¬ (G.induce {v | v ≠ c}).Connected) :
-    Nat.card (G.induce {v | v ≠ c}).ConnectedComponent = 2 := by
-  classical
-  have hub := components_after_deleting_le_two hc hσ horder (degree_pair (G := G)) c
-  apply le_antisymm hub
-  by_contra! h
-  let _ := Fintype.ofFinite (G.induce {v | v ≠ c}).ConnectedComponent
-  rw [Nat.card_eq_fintype_card] at h
-  have _ : Subsingleton (G.induce {v | v ≠ c}).ConnectedComponent :=
-    Fintype.card_le_one_iff_subsingleton.mp (by omega)
+/-- A vertex whose deletion disconnects the graph is the gate of a side whose
+complement beyond the gate is again a side. -/
+theorem exists_sides [Nontrivial V] {c : V} (hcut : ¬ (G.induce {v | v ≠ c}).Connected) :
+    ∃ A : Finset V, Side G c A ∧ Side G c (insert c A)ᶜ := by
   obtain ⟨w,hw⟩ := exists_ne c
-  exact hcut { preconnected := fun u v => ConnectedComponent.exact (Subsingleton.elim _ _)
-               nonempty := ⟨⟨w,hw⟩⟩ }
+  obtain ⟨u,v,huv⟩ : ∃ u v, ¬ (G.induce {v | v ≠ c}).Reachable u v := by
+    by_contra! h
+    exact hcut { preconnected := h, nonempty := ⟨⟨w,hw⟩⟩ }
+  refine ⟨_, componentVertices_side c (connectedComponentMk _ u),
+    (componentVertices_side c _).compl v.2 fun hv => huv ?_⟩
+  obtain ⟨_,he⟩ := mem_componentVertices.mp hv
+  exact (ConnectedComponent.exact he).symm
 
 end Graph189CutCore
-end
-
-section
-namespace Graph189CutInterface
-open SimpleGraph
-variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
-  {G : SimpleGraph V} [DecidableRel G.Adj]
-
-/-- In the large-order cut-vertex branch of WOWII Graph 189, deleting a cut
-vertex separates the graph into exactly two connected components. -/
-theorem components_after_cut_eq_two (hc : G.Connected)
-    (hσ : ∀ v, G.distEven v ≤ 1 + G.secondSmallestDegree)
-    (horder : 2 * G.secondSmallestDegree + 3 ≤ Fintype.card V) {c : V}
-    (hcut : ¬ (G.induce {v | v ≠ c}).Connected) :
-    Nat.card (G.induce {v | v ≠ c}).ConnectedComponent = 2 :=
-  Graph189CutCore.components_after_cut_eq_two hc hσ horder hcut
-
-end Graph189CutInterface
-end
-
-section
-namespace Graph189CutExtract
-open SimpleGraph Graph189CutCore
-variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
-
-/-- Passing from a component on the deletion subtype to its ambient vertex set
-preserves connectedness of the induced graph. -/
-theorem componentVertices_connected (c : V)
-    (C : (G.induce {v | v ≠ c}).ConnectedComponent) :
-    (G.induce (componentVertices c C : Set V)).Connected := by
-  classical
-  let φ : C.toSimpleGraph →g G.induce (componentVertices c C : Set V) :=
-    { toFun := fun z => ⟨z.val.val, mem_componentVertices.mpr ⟨z.val.property,z.property⟩⟩
-      map_rel' := fun h => h }
-  have hsurj : Function.Surjective φ := by
-    intro z
-    obtain ⟨hn,hC⟩ := mem_componentVertices.mp z.property
-    exact ⟨⟨⟨z.val,hn⟩,hC⟩, Subtype.ext rfl⟩
-  exact Connected.map φ hsurj C.connected_toSimpleGraph
-
-/-- Two components after deletion supply the two disjoint connected sides
-covering every vertex except the deleted vertex. -/
-theorem two_connected_sides (c : V)
-    (htwo : Nat.card (G.induce {v | v ≠ c}).ConnectedComponent = 2) :
-    ∃ A B : Finset V, Side G c A ∧ Side G c B ∧ Disjoint A B ∧
-      (∀ x, x = c ∨ x ∈ A ∨ x ∈ B) ∧
-      (G.induce (A : Set V)).Connected ∧ (G.induce (B : Set V)).Connected := by
-  classical
-  let H := G.induce {v | v ≠ c}
-  let _ := Fintype.ofFinite H.ConnectedComponent
-  have hcard : Fintype.card H.ConnectedComponent = 2 := by
-    rw [← Nat.card_eq_fintype_card]
-    exact htwo
-  let e : H.ConnectedComponent ≃ Fin 2 := Fintype.equivFinOfCardEq hcard
-  let C := e.symm 0
-  let D := e.symm 1
-  have hne : C ≠ D := fun eq => (by decide : (0 : Fin 2) ≠ 1) (e.symm.injective eq)
-  refine ⟨componentVertices c C, componentVertices c D,
-    componentVertices_side c C, componentVertices_side c D, componentVertices_disjoint hne,
-    ?_, componentVertices_connected c C, componentVertices_connected c D⟩
-  intro x
-  by_cases hx : x = c
-  · exact Or.inl hx
-  · let t := H.connectedComponentMk ⟨x,hx⟩
-    have alt : e t = 0 ∨ e t = 1 := by
-      have lim := (e t).isLt
-      rcases (by omega : (e t).val = 0 ∨ (e t).val = 1) with h | h
-      · exact Or.inl (Fin.ext h)
-      · exact Or.inr (Fin.ext h)
-    rcases alt with h | h
-    · exact Or.inr (Or.inl (mem_componentVertices.mpr ⟨hx, (e.eq_symm_apply).mpr h⟩))
-    · exact Or.inr (Or.inr (mem_componentVertices.mpr ⟨hx, (e.eq_symm_apply).mpr h⟩))
-
-end Graph189CutExtract
 end
 
 section
@@ -412,7 +248,7 @@ end
 
 section
 namespace Graph189CutExtreme
-open SimpleGraph Finset Graph189CutCore
+open SimpleGraph Finset Graph189CutCore OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2
 variable {V : Type*} [DecidableEq V] {G : SimpleGraph V}
 
 -- Equal-size alternating-chain construction from OMA Graph 189 R1, also
@@ -464,58 +300,44 @@ theorem alternating_chain (left right : Finset V) (z : V)
 termination_by left.card
 decreasing_by rw [Finset.card_erase_of_mem hxl]; have hpos := Finset.card_pos.mpr hn; omega
 
-omit [DecidableEq V] in
-private theorem dist_two_of_two_edges (hc : G.Connected) {a b x : V}
-    (hab : G.Adj a b) (hbx : G.Adj b x) (hne : a ≠ x) (hn : ¬ G.Adj a x) :
-    G.dist a x = 2 := by
-  have hlt := hc.one_lt_dist_of_ne_of_not_adj hne hn
-  have hle : G.dist a x ≤ 2 := G.dist_le (.cons hab (.cons hbx .nil))
-  omega
+variable [Fintype V]
 
-omit [DecidableEq V] in
-private theorem contact_universal (hc : G.Connected) {A : Finset V}
-    (ha : (G.induce (A : Set V)).Connected) {x : V} (hx : x ∈ A)
+/-- A gate neighbor in a side is adjacent to every other vertex of the side,
+unless the side contains a vertex at distance two from it. -/
+private theorem contact_universal (hc : G.Connected) {c : V} {A : Finset V} (hA : Side G c A)
+    {x : V} (hcx : G.Adj c x)
     (hn : ∀ y ∈ A, G.dist x y ≠ 2) {v : V} (hv : v ∈ A) (hnv : x ≠ v) :
     G.Adj x v := by
   by_contra hvn
-  let F : Set (A : Set V) := {w | x ≠ w.val ∧ ¬ G.Adj x w.val}
-  obtain ⟨P⟩ := ha (⟨v,hv⟩ : (A : Set V)) ⟨x,hx⟩
-  have notx : (⟨x,hx⟩ : (A : Set V)) ∉ F := fun h => h.1 rfl
-  obtain ⟨b,_,hi,ho⟩ := P.exists_boundary_dart F ⟨hnv,hvn⟩ notx
-  have he : G.Adj b.fst.val b.snd.val := b.adj
-  have hnext : G.Adj x b.snd.val := by
-    by_contra h
-    by_cases hh : x = b.snd.val
-    · exact hi.2 (hh ▸ he.symm)
-    · exact ho ⟨hh,h⟩
-  exact hn b.fst.val b.fst.property (dist_two_of_two_edges hc hnext he.symm hi.1 hi.2)
+  obtain ⟨P⟩ := hc v x
+  obtain ⟨b,_,hi,ho⟩ :=
+    P.exists_boundary_dart {w | w ∈ A ∧ x ≠ w ∧ ¬ G.Adj x w} ⟨hv,hnv,hvn⟩ fun h => h.2.1 rfl
+  have hnext : G.Adj x b.snd := by
+    by_cases hs : b.snd ∈ A
+    · by_contra h
+      by_cases hh : x = b.snd
+      · exact hi.2.2 (hh ▸ b.adj.symm)
+      · exact ho ⟨hs,hh,h⟩
+    · exact hA.exit_eq hi.1 b.adj hs ▸ hcx.symm
+  exact hn _ hi.1 (dist_two hc hnext b.adj.symm hi.2.2 (Ne.symm hi.2.1))
 
-variable [Fintype V] [DecidableRel G.Adj]
+variable [DecidableRel G.Adj]
 
-/-- A component of order exactly twice the second-degree threshold has a
-spanning path starting at its gate. -/
+/-- A side of order exactly twice the degree threshold, disjoint from a side
+with at least that many vertices, has a spanning path starting at its gate. -/
 theorem rooted_at_two_k {k : ℕ} (hc : G.Connected)
-    (hσ : ∀ v, evenCard G v ≤ 1+k) {c : V} {A B : Finset V}
+    (hσ : ∀ v, G.distEven v ≤ 1+k) {c : V} {A B : Finset V}
     (hA : Side G c A) (hB : Side G c B) (hAB : Disjoint A B)
-    (hconn : (G.induce (A : Set V)).Connected) (hsize : A.card = 2*k)
-    (hb : k ≤ B.card) :
+    (hsize : A.card = 2*k) (hb : k ≤ B.card) :
     ∃ L : List V, L.head? = some c ∧ L.Nodup ∧ L.IsChain G.Adj ∧
       ∀ x, x ∈ L ↔ x = c ∨ x ∈ A := by
   classical
-  have pb := hB.parity_bound hc hσ
-  have hsub : insert c A ⊆ Bᶜ := by
-    intro x hx
-    apply mem_compl.mpr
-    rcases mem_insert.mp hx with rfl | hx
-    · exact hB.outside
-    · exact Finset.disjoint_left.mp hAB hx
-  have hcount := card_le_card hsub
-  rw [card_insert_of_notMem hA.outside] at hcount
+  have pb := hA.other hB hAB hc hσ
   have hBcontact : ∀ x ∈ B, G.Adj c x :=
     Graph189CutMiddle.all_contacts_of_empty_even hB hc (by omega)
   have hfull {x : V} (hx : x ∈ A) (hcx : G.Adj c x) {v : V} (hv : v ∈ A)
       (hne : x ≠ v) : G.Adj x v := by
-    apply contact_universal hc hconn hx _ hv hne
+    apply contact_universal hc hA hcx _ hv hne
     intro y hy hdy
     have hxb := Finset.disjoint_left.mp hAB hx
     have hyb := Finset.disjoint_left.mp hAB hy
@@ -542,8 +364,8 @@ theorem rooted_at_two_k {k : ℕ} (hc : G.Connected)
     · obtain ⟨hyA,hyP⟩ := mem_sdiff.mp hy
       have hcy : ¬ G.Adj c y := fun he => hyP (mem_filter.mpr ⟨hyA,he⟩)
       have hay : a ≠ y := fun e => hcy (e ▸ hac.symm)
-      have hdy := dist_two_of_two_edges hc hac.symm (hfull ha hac.symm hyA hay)
-        (fun e => hA.outside (e ▸ hyA)) hcy
+      have hdy := dist_two hc hac.symm (hfull ha hac.symm hyA hay) hcy
+        (fun e => hA.outside (e ▸ hyA))
       simp [hdy]
   have hq := (card_le_card hQsub).trans (hσ c)
   rw [card_insert_of_notMem (fun h => hA.outside (mem_sdiff.mp h).1)] at hq
@@ -577,7 +399,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 
 /-- The large-order regime excludes all leaves and isolated vertices. -/
 theorem two_le_degree [DecidableRel G.Adj] [Nontrivial V] (hc : G.Connected)
-    {k : ℕ} (hσ : ∀ v, evenCard G v ≤ 1+k) (horder : 2*k+3 ≤ Fintype.card V)
+    {k : ℕ} (hσ : ∀ v, G.distEven v ≤ 1+k) (horder : 2*k+3 ≤ Fintype.card V)
     (v : V) : 2 ≤ G.degree v := by
   classical
   obtain ⟨a,hva⟩ := hc.preconnected.exists_adj_of_nontrivial v
@@ -598,120 +420,8 @@ theorem two_le_degree [DecidableRel G.Adj] [Nontrivial V] (hc : G.Connected)
   rw [card_singleton] at hs
   omega
 
-/-- The other side's gate parity budget bounds the order of a remote side. -/
-theorem side_card_le_two_k {k : ℕ} (hc : G.Connected)
-    (hσ : ∀ v, evenCard G v ≤ 1+k) {c : V} {A B : Finset V}
-    (hA : Side G c A) (hB : Side G c B) (hAB : Disjoint A B) : A.card ≤ 2*k := by
-  have hs : insert c A ⊆ Bᶜ := by
-    intro y hy
-    apply mem_compl.mpr
-    rcases mem_insert.mp hy with rfl | hy
-    · exact hB.outside
-    · exact Finset.disjoint_left.mp hAB hy
-  have hh := card_le_card hs
-  rw [card_insert_of_notMem hA.outside] at hh
-  have := hB.parity_bound hc hσ
-  omega
-
 end Graph189CutBounds
 end
-
-section
-open SimpleGraph
-
-namespace Graph189CutJoin
-
-variable {V : Type*} {G : SimpleGraph V}
-
-private theorem walk_of_chain {a : V} {xs : List V} (h : (a :: xs).IsChain G.Adj) :
-    ∃ b, ∃ w : G.Walk a b, w.support = a :: xs := by
-  induction xs generalizing a with
-  | nil => exact ⟨a, .nil, rfl⟩
-  | cons x xs ih =>
-    obtain ⟨e, ht⟩ := List.isChain_cons_cons.mp h
-    obtain ⟨b, w, hw⟩ := ih ht
-    exact ⟨b, .cons e w, by simp [hw]⟩
-
-/-- Splice two ambient vertex lists rooted at the common cut vertex. -/
-theorem hamiltonian_of_rooted_sides [DecidableEq V] {c : V} {A B : Finset V}
-    (hdis : Disjoint A B) (hcover : ∀ x, x=c ∨ x∈A ∨ x∈B)
-    (rootA : ∃ L : List V, L.head? = some c ∧ L.Nodup ∧ L.IsChain G.Adj ∧
-      ∀ x, x∈L ↔ x=c ∨ x∈A)
-    (rootB : ∃ L : List V, L.head? = some c ∧ L.Nodup ∧ L.IsChain G.Adj ∧
-      ∀ x, x∈L ↔ x=c ∨ x∈B) :
-    ∃ a b, ∃ p : G.Walk a b, p.IsHamiltonian := by
-  obtain ⟨left, hlhead, hln, hlc, hlm⟩ := rootA
-  obtain ⟨right, hrhead, hrn, hrc, hrm⟩ := rootB
-  cases left with
-  | nil => simp at hlhead
-  | cons l ls =>
-    simp only [List.head?_cons, Option.some.injEq] at hlhead
-    subst l
-    cases right with
-    | nil => simp at hrhead
-    | cons r rs =>
-      simp only [List.head?_cons, Option.some.injEq] at hrhead
-      subst r
-      obtain ⟨a, p, hp⟩ := walk_of_chain hlc
-      obtain ⟨b, q, hq⟩ := walk_of_chain hrc
-      refine ⟨a, b, p.reverse.append q, ?_⟩
-      intro x
-      simp only [Walk.support_append, Walk.support_reverse, hp, hq, List.tail_cons,
-        List.count_append, List.count_reverse]
-      by_cases hx : x ∈ c :: ls
-      · have hr : x ∉ rs := by
-          intro hxr
-          have hne : x ≠ c := fun he => (List.nodup_cons.mp hrn).1 (he ▸ hxr)
-          have ha := (hlm x).mp hx
-          have hb := (hrm x).mp (List.mem_cons_of_mem _ hxr)
-          exact Finset.disjoint_left.mp hdis (ha.resolve_left hne) (hb.resolve_left hne)
-        simp [List.count_eq_one_of_mem hln hx, List.count_eq_zero_of_not_mem hr]
-      · have hne : x ≠ c := fun he => hx (he ▸ List.mem_cons_self)
-        have hb : x∈B := ((hcover x).resolve_left hne).resolve_left
-          (fun ha => hx ((hlm x).mpr (.inr ha)))
-        have hxr : x ∈ rs := (List.mem_cons.mp ((hrm x).mpr (.inr hb))).resolve_left hne
-        simp [List.count_eq_zero_of_not_mem hx, List.count_eq_one_of_mem
-          (List.nodup_cons.mp hrn).2 hxr]
-
-end Graph189CutJoin
-end
-
-section
-namespace Graph189CutH1Assembly
-open SimpleGraph Finset Graph189CutCore
-variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
-  {G : SimpleGraph V} [DecidableRel G.Adj]
-
-/-- It suffices to construct the rooted path on components of order at most
-twice the degree threshold minus one. The saturated size is proved outright. -/
-theorem h1_of_small_rooted (hc : G.Connected)
-    (hσ : ∀ v, G.distEven v ≤ 1 + G.secondSmallestDegree)
-    (horder : 2 * G.secondSmallestDegree + 3 ≤ Fintype.card V)
-    (hcut : ∃ c : V, ¬ (G.induce {v | v ≠ c}).Connected)
-    (small : ∀ {c : V} {A : Finset V}, Side G c A →
-      A.card ≤ 2 * G.secondSmallestDegree - 1 →
-      ∃ L : List V, L.head? = some c ∧ L.Nodup ∧ L.IsChain G.Adj ∧
-        ∀ x, x ∈ L ↔ x = c ∨ x ∈ A) :
-    ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
-  classical
-  obtain ⟨c,cc⟩ := hcut
-  have htwo := Graph189CutInterface.components_after_cut_eq_two hc hσ horder cc
-  obtain ⟨A,B,hA,hB,hAB,hcover,hconnA,hconnB⟩ := Graph189CutExtract.two_connected_sides c htwo
-  have roots {S T : Finset V} (hs : Side G c S) (ht : Side G c T) (hd : Disjoint S T)
-      (hconn : (G.induce (S : Set V)).Connected) :
-      ∃ L : List V, L.head? = some c ∧ L.Nodup ∧ L.IsChain G.Adj ∧
-        ∀ x, x ∈ L ↔ x = c ∨ x ∈ S := by
-    have hu := Graph189CutBounds.side_card_le_two_k hc hσ hs ht hd
-    by_cases heq : S.card = 2 * G.secondSmallestDegree
-    · have hlo := (ht.card_bounds hc hσ horder (Graph189CutCore.degree_pair (G := G))).2.1
-      exact Graph189CutExtreme.rooted_at_two_k hc hσ hs ht hd hconn heq hlo
-    · exact small hs (by omega)
-  exact Graph189CutJoin.hamiltonian_of_rooted_sides hAB hcover (roots hA hB hAB hconnA)
-    (roots hB hA hAB.symm hconnB)
-
-end Graph189CutH1Assembly
-end
-
 section
 namespace Graph189InducedSide
 open SimpleGraph Finset
@@ -792,7 +502,6 @@ theorem small_side_of_induced [Fintype V] {G : SimpleGraph V} [DecidableRel G.Ad
 
 end Graph189InducedSide
 end
-
 section
 namespace Graph189
 open SimpleGraph Finset
@@ -1065,6 +774,85 @@ theorem traceable_of_sup_edge {V : Type*} [Fintype V] [DecidableEq V]
 end Graph189
 end
 
+section
+open SimpleGraph
+
+namespace Graph189CutJoin
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- Splice two ambient vertex lists rooted at the common cut vertex. -/
+theorem hamiltonian_of_rooted_sides [DecidableEq V] {c : V} {A B : Finset V}
+    (hdis : Disjoint A B) (hcover : ∀ x, x=c ∨ x∈A ∨ x∈B)
+    (rootA : ∃ L : List V, L.head? = some c ∧ L.Nodup ∧ L.IsChain G.Adj ∧
+      ∀ x, x∈L ↔ x=c ∨ x∈A)
+    (rootB : ∃ L : List V, L.head? = some c ∧ L.Nodup ∧ L.IsChain G.Adj ∧
+      ∀ x, x∈L ↔ x=c ∨ x∈B) :
+    ∃ a b, ∃ p : G.Walk a b, p.IsHamiltonian := by
+  obtain ⟨_ | ⟨l, ls⟩, hl, hln, hlc, hlm⟩ := rootA
+  · simp at hl
+  obtain ⟨_ | ⟨r, rs⟩, hr, hrn, hrc, hrm⟩ := rootB
+  · simp at hr
+  simp only [List.head?_cons, Option.some.injEq] at hl hr
+  subst hr
+  subst hl
+  have hrs := List.isChain_cons.mp hrc
+  have hrl := List.nodup_cons.mp hrn
+  refine Graph189.trace_of_list ((l :: ls).reverse ++ rs)
+    (List.nodup_append.mpr ⟨List.nodup_reverse.mpr hln, hrl.2, ?_⟩)
+    (List.isChain_append.mpr ⟨Graph189.reverse_chain hlc, hrs.2, by simpa using hrs.1⟩)
+    (fun x => ?_) (by simp)
+  · intro x hx y hy hxy
+    subst hxy
+    have hne : x ≠ l := fun he => hrl.1 (he ▸ hy)
+    exact Finset.disjoint_left.mp hdis
+      (((hlm x).mp (List.mem_reverse.mp hx)).resolve_left hne)
+      (((hrm x).mp (.tail _ hy)).resolve_left hne)
+  · simp only [List.mem_append, List.mem_reverse]
+    rcases hcover x with h | h | h
+    · exact .inl ((hlm x).mpr (.inl h))
+    · exact .inl ((hlm x).mpr (.inr h))
+    · exact (List.mem_cons.mp ((hrm x).mpr (.inr h))).imp (fun e => by simp [e]) id
+
+end Graph189CutJoin
+end
+
+section
+namespace Graph189CutH1Assembly
+open SimpleGraph Finset Graph189CutCore
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+  {G : SimpleGraph V} [DecidableRel G.Adj]
+
+/-- It suffices to construct the rooted path on components of order at most
+twice the degree threshold minus one. The saturated size is proved outright. -/
+theorem h1_of_small_rooted (hc : G.Connected)
+    (hσ : ∀ v, G.distEven v ≤ 1 + G.secondSmallestDegree)
+    (horder : 2 * G.secondSmallestDegree + 3 ≤ Fintype.card V)
+    (hcut : ∃ c : V, ¬ (G.induce {v | v ≠ c}).Connected)
+    (small : ∀ {c : V} {A : Finset V}, Side G c A →
+      A.card ≤ 2 * G.secondSmallestDegree - 1 →
+      ∃ L : List V, L.head? = some c ∧ L.Nodup ∧ L.IsChain G.Adj ∧
+        ∀ x, x ∈ L ↔ x = c ∨ x ∈ A) :
+    ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
+  classical
+  obtain ⟨c,cc⟩ := hcut
+  obtain ⟨A,hA,hB⟩ := exists_sides cc
+  have roots {S T : Finset V} (hs : Side G c S) (ht : Side G c T) (hd : Disjoint S T) :
+      ∃ L : List V, L.head? = some c ∧ L.Nodup ∧ L.IsChain G.Adj ∧
+        ∀ x, x ∈ L ↔ x = c ∨ x ∈ S := by
+    have hu := hs.other ht hd hc hσ
+    by_cases heq : S.card = 2 * G.secondSmallestDegree
+    · have hlo := (ht.card_bounds hc hσ horder
+        (OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2.degree_pair (G := G))).2.1
+      exact Graph189CutExtreme.rooted_at_two_k hc hσ hs ht hd heq hlo
+    · exact small hs (by omega)
+  have hd : Disjoint A (insert c A)ᶜ := Finset.disjoint_left.mpr fun _ hx h => mem_compl.mp h (mem_insert_of_mem hx)
+  exact Graph189CutJoin.hamiltonian_of_rooted_sides hd (fun x => by
+    by_cases h : x = c <;> by_cases h' : x ∈ A <;> simp [h, h'])
+    (roots hA hB hd) (roots hB hA hd.symm)
+
+end Graph189CutH1Assembly
+end
 section
 namespace Graph189SmallRoot
 open SimpleGraph
@@ -1456,7 +1244,7 @@ theorem cut_vertex_case (G : SimpleGraph V) [DecidableRel G.Adj] (hc : G.Connect
   intro c A hA hsize
   have hp := Finset.card_pos.mpr hA.nonempty
   apply small_side_of_induced (k := G.secondSmallestDegree) hA hc (by omega)
-    (Graph189CutCore.degree_pair (G := G)) (Graph189CutBounds.two_le_degree hc hσ horder)
+    (OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2.degree_pair (G := G)) (Graph189CutBounds.two_le_degree hc hσ horder)
   intro hsz hcontact hpair htwo
   apply rooted_of_marked_traceable
   exact marked_trace_at_small_root (sideGraph G c A) (sideRoot c A)

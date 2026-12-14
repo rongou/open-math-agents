@@ -7,18 +7,17 @@ def OMA.u : ℕ → ℤ × ℤ
 
 open Polynomial OMA OMA.S_oeis_a192744 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a192744.main := by
-  have m : (X^2 - X - 1 : ℤ[X]).Monic := by monicity!
-  have A (n : ℕ) : a n = (u n).2 := by
+  have A n : a n = (u n).2 := by
     have ⟨s, hs⟩ : ∃ s, p n = (X^2-X-1)*s + (C (u n).2 + C (u n).1 * X) := by
       induction n with
       | zero => exact ⟨0, by simp [p, u]⟩
       | succ n ih =>
         obtain ⟨s, hs⟩ := ih
         exact ⟨X*s + C (u n).1, by simp [p, u, hs]; ring⟩
-    rw [a, hs, add_modByMonic, self_mul_modByMonic m, (modByMonic_eq_self_iff m).2
-      ((show degree _ ≤ 1 by compute_degree).trans_lt (by
-        rw [show (X^2-X-1 : ℤ[X]).degree = 2 by compute_degree!]
-        norm_num))]
-    simp [-eq_intCast, coeff_C]
+    have hmod : p n %ₘ (X^2-X-1) = C (u n).2 + C (u n).1 * X :=
+      (div_modByMonic_unique s _ (by monicity!) ⟨by rw [hs]; ring, by
+        rw [show (X^2-X-1 : ℤ[X]).degree = 2 by compute_degree!]; compute_degree!⟩).2
+    rw [a, hmod]
+    simp
   constructor <;> intro n hn <;> obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn <;>
     simp [A, u, Nat.factorial_succ] <;> ring

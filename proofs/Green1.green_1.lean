@@ -198,7 +198,7 @@ theorem dense_fixed {ι : Type*} [Fintype ι] (a : ι → ℤ) (k : ℕ)
 
 /-- An inclusion-maximal dissociated subset of a finite set of integers
 represents every member by a signed sum (Bedert, Lemma 6.4). -/
-theorem smallSpan_of_dissociated {ι : Type*} [Fintype ι] (a : ι → ℤ) (k : ℕ)
+theorem zz10 {ι : Type*} [Fintype ι] (a : ι → ℤ) (k : ℕ)
     (dimension : ∀ D : Finset ℤ, D ⊆ univ.image a → AddDissociated (D : Set ℤ) → D.card ≤ k) :
     (∃ D : Finset ℤ, D.card ≤ k ∧ ∀ i, ∃ c : D → ℤ, (∀ d, |c d| ≤ 1) ∧ a i=∑ d, c d*(d:ℤ)) := by
   classical
@@ -240,7 +240,7 @@ theorem dense_original {ι : Type*} [Fintype ι] (a : ι → ℤ) (k : ℕ)
     (dimension : ∀ D : Finset ℤ, D ⊆ Finset.univ.image a →
       AddDissociated (D : Set ℤ) → D.card ≤ k) :
     ∃ b : ι → ℤ, (∀ (x : Fin 4 → _) (c : Fin 4 → ℤ), (∀ i, |c i| ≤ 1) → ((∑ i, c i*a (x i))=0 ↔ (∑ i, c i*b (x i))=0)) ∧ ∀ i, |b i| ≤ ((16*(k+1))^k : ℕ) :=
-  dense_fixed a k (smallSpan_of_dissociated a k dimension)
+  dense_fixed a k (zz10 a k dimension)
 
 theorem dense_of_dissociated {ι : Type*} [Fintype ι] (a : ι → ℤ) (k : ℕ)
     (dimension : ∀ b : ι → ℤ, (∀ (x : Fin 4 → _) (c : Fin 4 → ℤ), (∀ i, |c i| ≤ 1) → ((∑ i, c i*a (x i))=0 ↔ (∑ i, c i*b (x i))=0)) → ∀ D : Finset ℤ, D ⊆ univ.image b →
@@ -263,23 +263,6 @@ theorem relations {ι : Type*} {a b : ι → ℤ} (h : (∀ (x : Fin 4 → _) (c
   · intro i j l
     have t := h ![i,j,l,i] ![1,1,-1,0] (by decide)
     simpa [Fin.sum_univ_four,←sub_eq_add_neg,sub_eq_zero,←add_assoc] using t
-
-/-- On a finite positive input one obtains an injective, zero-free integer
-model of the same size and with the same additive triples. -/
-theorem reindex (A : Finset ℕ) (pos : ∀ x ∈ A, 0<x) (k : ℕ)
-    (dimension : ∀ b : A → ℤ, (∀ (x : Fin 4 → _) (c : Fin 4 → ℤ), (∀ i, |c i| ≤ 1) → ((∑ i, c i*(fun x : A => (x.val : ℤ)) (x i))=0 ↔ (∑ i, c i*b (x i))=0)) →
-      ∀ D : Finset ℤ, D ⊆ univ.image b → AddDissociated (D : Set ℤ) → D.card ≤ k) :
-    ∃ b : A → ℤ, Function.Injective b ∧
-      (∀ x, b x ≠ 0) ∧ (∀ x y z : A, x.val+y.val=z.val ↔ b x+b y=b z) ∧
-      (univ.image b).card=A.card ∧ ∀ x, |b x| ≤ ((16*(k+1))^k : ℕ) := by
-  obtain ⟨b,iso,small⟩ := dense_of_dissociated (fun x : A => (x.val : ℤ)) k dimension
-  obtain ⟨hz,he,ht⟩ := relations (a:=fun x : A => (x.val : ℤ)) (b:=b) iso
-  have inj : Function.Injective b := fun x y h => Subtype.ext (by exact_mod_cast (he x y).mpr h)
-  refine ⟨b,inj,fun x hx => ?_,fun x y z => ?_,by simp [card_image_of_injective _ inj],small⟩
-  · have hh := (hz x).mpr hx
-    have hp := pos x.val x.property
-    omega
-  · exact_mod_cast ht x y z
 
 end BedertModel
 end
@@ -309,7 +292,7 @@ theorem middle_sumFree :
   omega
 
 /-- The circle arc is measurable and has normalized Haar mass one third. -/
-theorem middle_measure :
+theorem zz08 :
     let I := ((↑) : ℝ → UnitAddCircle) '' Ioo (1/3 : ℝ) (2/3)
     MeasurableSet I ∧ volume.real I = 1/3 := by
   intro I
@@ -328,7 +311,7 @@ theorem middle_measure :
   norm_num
 
 /-- Every nonzero integer dilation preserves the normalized Haar measure. -/
-theorem dilation_preserves (b : ℤ) (hb : b ≠ 0) :
+theorem zz05 (b : ℤ) (hb : b ≠ 0) :
     MeasurePreserving (fun x : UnitAddCircle => b • x) volume volume :=
   Measure.measurePreserving_zsmul volume hb
 
@@ -431,8 +414,8 @@ theorem middle_surplus (B : Finset ℤ) (hB : ∀ b∈B, b≠0) :
         ∑ b∈B, if b•x∈I then (1:ℝ) else 0 := by
   intro I
   let _ : IsProbabilityMeasure (volume : Measure UnitAddCircle) := ⟨UnitAddCircle.measure_univ⟩
-  obtain ⟨hm,hvol⟩ := Green1Circle.middle_measure
-  obtain ⟨x,hx⟩ := arc_surplus volume I hm hvol B (fun b y => b • y) (fun b hb => Green1Circle.dilation_preserves b (hB b hb))
+  obtain ⟨hm,hvol⟩ := Green1Circle.zz08
+  obtain ⟨x,hx⟩ := arc_surplus volume I hm hvol B (fun b y => b • y) (fun b hb => Green1Circle.zz05 b (hB b hb))
   refine ⟨x,?_⟩
   simpa only [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one_div] using hx
 
@@ -471,7 +454,7 @@ theorem fourier_duality (D : UnitAddCircle → ℂ) (hD : Integrable D)
   exact mul_le_of_le_one_left (norm_nonneg _) (bound x)
 
 /-- The same coefficient certificate for a real centered counting function. -/
-theorem real_fourier_duality (D : UnitAddCircle → ℝ) (hD : Integrable D)
+theorem zz1m (D : UnitAddCircle → ℝ) (hD : Integrable D)
     (K : Finset ℤ) (c : ℤ → ℂ) (bound : ∀ x : UnitAddCircle, ‖∑ k∈K, c k * fourier (-k) x‖ ≤ 1) :
     ‖∑ k∈K, c k * fourierCoeff (fun x => (D x : ℂ)) k‖ ≤ ∫ x, |D x| := by
   simpa only [Complex.norm_real, Real.norm_eq_abs] using
@@ -486,7 +469,7 @@ namespace GreenBedert
 
 /-- Uniform approximation of continuous functions on the unit circle in the
 negative-frequency convention used by the Fourier-coefficient pairing. -/
-theorem continuous_approximation (h : C(UnitAddCircle,ℂ)) {δ : ℝ} (small : 0<δ) :
+theorem zz0c (h : C(UnitAddCircle,ℂ)) {δ : ℝ} (small : 0<δ) :
     ∃ (K : Finset ℤ) (c : ℤ → ℂ), ∀ x, ‖(∑ k∈K,c k*fourier (-k) x)-h x‖ < δ := by
   classical
   let v (k : ℤ) : C(UnitAddCircle,ℂ) := fourier (-k)
@@ -578,7 +561,7 @@ theorem pairing_identity (D : UnitAddCircle → ℂ) (hD : Integrable D)
 
 /-- Continuous duality and uniform trigonometric approximation show that every
 strict L¹ lower bound for a real circle function already has a finite test. -/
-theorem finite_certificate (D : UnitAddCircle → ℝ) (hD : Integrable D) (q : ℝ)
+theorem zz0y (D : UnitAddCircle → ℝ) (hD : Integrable D) (q : ℝ)
     (strict : q < ∫ x, |D x|) :
     ∃ (K : Finset ℤ) (c : ℤ → ℂ), (∀ x : UnitAddCircle, ‖∑ k∈K, c k*fourier (-k) x‖≤1) ∧
       q ≤ ‖∑ k∈K, c k*fourierCoeff (fun x => (D x:ℂ)) k‖ := by
@@ -596,7 +579,7 @@ theorem finite_certificate (D : UnitAddCircle → ℝ) (hD : Integrable D) (q : 
   have bal : δ*(M+q)=ε := div_mul_cancel₀ _ denom.ne'
   obtain ⟨h,hb,ht⟩ := continuous_norming D hD ep
   let H : C(UnitAddCircle,ℂ) := ⟨fun x => (h x:ℂ),Complex.continuous_ofReal.comp h.continuous⟩
-  obtain ⟨K,c,close⟩ := continuous_approximation H dp
+  obtain ⟨K,c,close⟩ := zz0c H dp
   let P (x : UnitAddCircle) := ∑ k∈K, c k*fourier (-k) x
   let f (x : UnitAddCircle) : ℂ := D x
   have cP : Continuous P := continuous_finsetSum _ fun k _ => continuous_const.mul (fourier (-k)).continuous
@@ -659,10 +642,10 @@ theorem middle_certificate (B : Finset ℤ) (hB : ∀ b∈B, b≠0)
   have int : Integrable D := by
     apply integrable_finsetSum B
     intro b hb
-    have s := Green1Circle.middle_measure.1.preimage (Green1Circle.dilation_preserves b (hB b hb)).measurable
+    have s := Green1Circle.zz08.1.preimage (Green1Circle.zz05 b (hB b hb)).measurable
     exact ((integrable_const (1:ℝ)).indicator s).sub (integrable_const _)
   obtain ⟨x,hi⟩ := middle_surplus B hB
-  exact ⟨x, (add_le_add_right (div_le_div_of_nonneg_right (real_fourier_duality D int K c bound) (by norm_num : (0:ℝ) ≤ 2)) _).trans hi⟩
+  exact ⟨x, (add_le_add_right (div_le_div_of_nonneg_right (zz1m D int K c bound) (by norm_num : (0:ℝ) ≤ 2)) _).trans hi⟩
 
 end GreenBedert
 end
@@ -673,7 +656,7 @@ open AddCircle MeasureTheory
 
 /-- A Fourier coefficient of a dilation survives exactly on frequencies divisible
 by the dilation factor. This statement includes negative dilations and index zero. -/
-theorem fourierCoeff_dilate (h : UnitAddCircle → ℂ) (hh : Integrable h haarAddCircle)
+theorem zz0r (h : UnitAddCircle → ℂ) (hh : Integrable h haarAddCircle)
     (b k : ℤ) (hb : b ≠ 0) :
     fourierCoeff (fun x : UnitAddCircle => h (b • x)) k =
       if b ∣ k then fourierCoeff h (k/b) else 0 := by
@@ -730,7 +713,7 @@ open AddCircle MeasureTheory
 
 /-- For a finite superposition of circle dilations, each coefficient is the
 divisor sum of the corresponding base coefficients. -/
-theorem fourierCoeff_dilates (h : UnitAddCircle → ℂ) (hh : Integrable h haarAddCircle)
+theorem zz0n (h : UnitAddCircle → ℂ) (hh : Integrable h haarAddCircle)
     (B : Finset ℤ) (nonzero : ∀ b ∈ B, b ≠ 0) (k : ℤ) :
     fourierCoeff (fun x : UnitAddCircle => ∑ b ∈ B, h (b • x)) k =
       ∑ b ∈ B, if b ∣ k then fourierCoeff h (k/b) else 0 := by
@@ -743,7 +726,7 @@ theorem fourierCoeff_dilates (h : UnitAddCircle → ℂ) (hh : Integrable h haar
          convert eq using 2
          ext x
          simp [g]
-       _ = _ := Finset.sum_congr rfl (fun b hb => fourierCoeff_dilate h hh b k (nonzero b hb))
+       _ = _ := Finset.sum_congr rfl (fun b hb => zz0r h hh b k (nonzero b hb))
 
 end Green1Circle
 end
@@ -754,7 +737,7 @@ open scoped Real BigOperators
 
 namespace GreenArcFourier
 
-lemma coe_mem_arc_iff {t : ℝ} (ht : t ∈ Ioo 0 1) :
+lemma zz1i {t : ℝ} (ht : t ∈ Ioo 0 1) :
     (t : UnitAddCircle) ∈ (((↑) : ℝ → UnitAddCircle) '' Ioo (1 / 3 : ℝ) (2 / 3)) ↔ t ∈ Ioo (1 / 3) (2 / 3) := by
   refine ⟨?_, fun h ↦ ⟨t, h, rfl⟩⟩
   rintro ⟨s, ⟨hs, hs'⟩, he⟩
@@ -763,7 +746,7 @@ lemma coe_mem_arc_iff {t : ℝ} (ht : t ∈ Ioo 0 1) :
     ⟨ht.1.le, by simpa using ht.2⟩).mp he
   exact hst ▸ (show s ∈ Ioo (1 / 3) (2 / 3) from ⟨hs, hs'⟩)
 
-lemma coeff_eq_arc_integral (n : ℤ) :
+lemma zz0k (n : ℤ) :
     fourierCoeff ((((↑) : ℝ → UnitAddCircle) '' Ioo (1 / 3 : ℝ) (2 / 3)).indicator (fun _ ↦ (1 : ℂ))) n = ∫ x in (1/3 : ℝ)..(2/3 : ℝ), fourier (-n) (x : UnitAddCircle) := by
   rw [fourierCoeff_eq_intervalIntegral ((((↑) : ℝ → UnitAddCircle) '' Ioo (1 / 3 : ℝ) (2 / 3)).indicator (fun _ ↦ (1 : ℂ))) n 0]
   simp only [zero_add, div_one, one_smul]
@@ -774,8 +757,8 @@ lemma coeff_eq_arc_integral (n : ℤ) :
       apply intervalIntegral.integral_congr_Ioo_of_le zero_le_one
       intro x hx
       by_cases h : x ∈ Ioo (1/3 : ℝ) (2/3)
-      · simp only [indicator_of_mem ((coe_mem_arc_iff hx).mpr h), s, indicator_of_mem h, smul_eq_mul, mul_one, g]
-      · simp only [indicator_of_notMem (mt (coe_mem_arc_iff hx).mp h), s, indicator_of_notMem h, smul_zero]
+      · simp only [indicator_of_mem ((zz1i hx).mpr h), s, indicator_of_mem h, smul_eq_mul, mul_one, g]
+      · simp only [indicator_of_notMem (mt (zz1i hx).mp h), s, indicator_of_notMem h, smul_zero]
     _ = ∫ x in (1/3 : ℝ)..(2/3 : ℝ), g x := by
       rw [intervalIntegral.integral_of_le zero_le_one, integral_indicator measurableSet_Ioo,
         Measure.restrict_restrict measurableSet_Ioo, intervalIntegral.integral_of_le (by norm_num),
@@ -787,7 +770,7 @@ lemma coeff_arc (n : ℤ) (hn : n ≠ 0) :
     fourierCoeff ((((↑) : ℝ → UnitAddCircle) '' Ioo (1 / 3 : ℝ) (2 / 3)).indicator (fun _ ↦ (1 : ℂ))) n =
       (fourier (-n) ((2/3 : ℝ) : UnitAddCircle) - fourier (-n) ((1/3 : ℝ) : UnitAddCircle)) /
         (-2 * (Real.pi : ℂ) * Complex.I * n) := by
-  rw [coeff_eq_arc_integral]
+  rw [zz0k]
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (a := (1/3 : ℝ)) (b := (2/3 : ℝ))
     (fun x _ ↦ has_antideriv_at_fourier_neg (T := (1:ℝ)) inferInstance hn x)
@@ -873,13 +856,13 @@ lemma centered_coeff (n : ℤ) :
   rw [hadd, hc]
   by_cases h : n = 0
   · subst n
-    rw [coeff_eq_arc_integral]
+    rw [zz0k]
     simp only [neg_zero, fourier_zero, intervalIntegral.integral_const,
       Pi.single_eq_same, mul_one, Int.cast_zero, mul_zero, div_zero]
     norm_num
   · rw [coeff_eq_chi n h, Pi.single_eq_of_ne h, mul_zero, add_zero]
 
-lemma signal_coeff (B : Finset ℤ) (hB : ∀ b ∈ B, b ≠ 0) (n : ℤ) :
+lemma zz1j (B : Finset ℤ) (hB : ∀ b ∈ B, b ≠ 0) (n : ℤ) :
     fourierCoeff (fun x : UnitAddCircle ↦ ((∑ b ∈ B,
       ((if b • x ∈ (((↑) : ℝ → UnitAddCircle) '' Ioo (1 / 3 : ℝ) (2 / 3)) then (1:ℝ) else 0) - 1/3) : ℝ) : ℂ)) n =
        ∑ b ∈ B, if b ∣ n then
@@ -887,7 +870,7 @@ lemma signal_coeff (B : Finset ℤ) (hB : ∀ b ∈ B, b ≠ 0) (n : ℤ) :
        else 0 := by
   have hm : MeasurableSet (((↑) : ℝ → UnitAddCircle) '' Ioo (1 / 3 : ℝ) (2 / 3)) := (QuotientAddGroup.isOpenMap_coe _ isOpen_Ioo).measurableSet
   have hi : Integrable ((((↑) : ℝ → UnitAddCircle) '' Ioo (1 / 3 : ℝ) (2 / 3)).indicator (fun _ ↦ (1 : ℂ))) AddCircle.haarAddCircle := (integrable_const (1:ℂ)).indicator hm
-  have h := Green1Circle.fourierCoeff_dilates (fun y ↦ ((((↑) : ℝ → UnitAddCircle) '' Ioo (1 / 3 : ℝ) (2 / 3)).indicator (fun _ ↦ (1 : ℂ))) y - (1/3 : ℂ))
+  have h := Green1Circle.zz0n (fun y ↦ ((((↑) : ℝ → UnitAddCircle) '' Ioo (1 / 3 : ℝ) (2 / 3)).indicator (fun _ ↦ (1 : ℂ))) y - (1/3 : ℂ))
     (hi.sub (integrable_const _)) B hB n
   simp_rw [centered_coeff] at h
   rw [← h]
@@ -1121,7 +1104,7 @@ theorem main : H1 → H2 → type_of% @Green1.green_1 := by
   have nz : ∀ b ∈ B, b ≠ 0 := fun b hb eq ↦ hB (eq ▸ hb)
   let I := ((↑) : ℝ → UnitAddCircle) '' Ioo (1/3 : ℝ) (2/3)
   obtain ⟨x, hx⟩ := GreenBedert.middle_certificate B nz K c bound
-  simp_rw [GreenArcFourier.signal_coeff B nz] at hx
+  simp_rw [GreenArcFourier.zz1j B nz] at hx
   change (B.card : ℝ)/3 + ‖∑ m ∈ K, c m * ∑ b ∈ B, if b ∣ m then w (m/b) else 0‖/2 ≤
       ∑ b ∈ B, if b • x ∈ I then (1:ℝ) else 0 at hx
   refine ⟨B.filter (fun b ↦ b • x ∈ I), Finset.filter_subset _ _, ?_, ?_⟩
@@ -1154,7 +1137,7 @@ namespace OMALib.Mertens
 
 open Real Finset
 
-theorem log_factorial_eq_sum (N : ℕ) :
+theorem zz0m (N : ℕ) :
     Real.log (N.factorial : ℝ) =
       ∑ p ∈ Nat.primesLE N, ((N.factorial.factorization p : ℕ) : ℝ) * Real.log p := by
   rw [Real.log_nat_eq_sum_factorization]
@@ -1166,7 +1149,7 @@ theorem log_factorial_eq_sum (N : ℕ) :
   · intro p _
     simp
 
-theorem div_le_factorization_factorial {p : ℕ} (hp : p.Prime) (N : ℕ) :
+theorem zz0h {p : ℕ} (hp : p.Prime) (N : ℕ) :
     N / p ≤ N.factorial.factorization p := by
   rcases lt_or_ge N p with h | h
   · simp [Nat.div_eq_of_lt h]
@@ -1178,7 +1161,7 @@ theorem div_le_factorization_factorial {p : ℕ} (hp : p.Prime) (N : ℕ) :
   have := Finset.single_le_sum (f := fun i => N / p ^ i) (fun i _ => Nat.zero_le _) h1
   simpa using this
 
-theorem real_div_sub_one_le_nat_div (N p : ℕ) (hp : 0 < p) :
+theorem zz0p (N p : ℕ) (hp : 0 < p) :
     (N : ℝ) / p - 1 ≤ ((N / p : ℕ) : ℝ) := by
   have h := Nat.lt_div_mul_add (a := N) hp
   have hp' : (0 : ℝ) < p := by exact_mod_cast hp
@@ -1240,15 +1223,15 @@ theorem sum_log_div_le_nat (N : ℕ) :
     exact Real.log_nonneg (by norm_num)
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have key : ∑ p ∈ Nat.primesLE N, Real.log p * ((N : ℝ) / p - 1) ≤ Real.log (N.factorial : ℝ) := by
-    rw [log_factorial_eq_sum]
+    rw [zz0m]
     apply Finset.sum_le_sum
     intro p hp
     have hpp := (Nat.mem_primesLE.mp hp).2
     have hl : 0 ≤ Real.log p := Real.log_nonneg (by exact_mod_cast hpp.one_lt.le)
     rw [mul_comm]
     apply mul_le_mul_of_nonneg_right _ hl
-    calc (N : ℝ) / p - 1 ≤ ((N / p : ℕ) : ℝ) := real_div_sub_one_le_nat_div N p hpp.pos
-      _ ≤ _ := by exact_mod_cast div_le_factorization_factorial hpp N
+    calc (N : ℝ) / p - 1 ≤ ((N / p : ℕ) : ℝ) := zz0p N p hpp.pos
+      _ ≤ _ := by exact_mod_cast zz0h hpp N
   have hsplit : ∑ p ∈ Nat.primesLE N, Real.log p * ((N : ℝ) / p - 1) =
       N * ∑ p ∈ Nat.primesLE N, Real.log p / p - Chebyshev.theta N := by
     rw [Chebyshev.theta_eq_sum_primesLE_log, Finset.mul_sum, ← Finset.sum_sub_distrib]
@@ -1266,7 +1249,7 @@ theorem sum_log_div_le_nat (N : ℕ) :
 higher prime powers in Legendre's formula. -/
 noncomputable def primePowerConst : ℝ := ∑' n : ℕ, Real.log n / ((n : ℝ) * ((n : ℝ) - 1))
 
-theorem sum_log_div_mul_sub_one_le (s : Finset ℕ) :
+theorem zz00 (s : Finset ℕ) :
     ∑ p ∈ s, Real.log p / ((p : ℝ) * ((p : ℝ) - 1)) ≤ primePowerConst := by
   apply summable_log_div_mul_sub_one.sum_le_tsum s
   intro n _
@@ -1280,13 +1263,13 @@ theorem sum_log_div_mul_sub_one_le (s : Finset ℕ) :
 theorem sum_log_div_ge_nat (N : ℕ) :
     Real.log N - 1 - primePowerConst ≤ ∑ p ∈ Nat.primesLE N, Real.log p / p := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
-  · have := sum_log_div_mul_sub_one_le ∅
+  · have := zz00 ∅
     simp at this ⊢
     linarith
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have key : Real.log (N.factorial : ℝ) ≤
       ∑ p ∈ Nat.primesLE N, Real.log p * ((N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1))) := by
-    rw [log_factorial_eq_sum]
+    rw [zz0m]
     apply Finset.sum_le_sum
     intro p hp
     have hpp := (Nat.mem_primesLE.mp hp).2
@@ -1314,24 +1297,24 @@ theorem sum_log_div_ge_nat (N : ℕ) :
     intro p _
     ring
   rw [hsplit] at key
-  have hK := sum_log_div_mul_sub_one_le (Nat.primesLE N)
+  have hK := zz00 (Nat.primesLE N)
   have hf := log_factorial_ge N
   have : (N : ℝ) * (Real.log N - 1 - primePowerConst) ≤ N * ∑ p ∈ Nat.primesLE N, Real.log p / p := by
     nlinarith
   exact le_of_mul_le_mul_left this hNr
 
-theorem primePowerConst_nonneg : 0 ≤ primePowerConst := by
-  have := sum_log_div_mul_sub_one_le ∅
+theorem zz0g : 0 ≤ primePowerConst := by
+  have := zz00 ∅
   simpa using this
 
 /-- The constant in Mertens' first theorem proved here. -/
 noncomputable def mertens1Const : ℝ := Real.log 4 + 1 + primePowerConst
 
-theorem abs_sum_log_div_sub_log_le_nat (N : ℕ) :
+theorem zz02 (N : ℕ) :
     |∑ p ∈ Nat.primesLE N, Real.log p / p - Real.log N| ≤ mertens1Const := by
   have h1 := sum_log_div_le_nat N
   have h2 := sum_log_div_ge_nat N
-  have h3 := primePowerConst_nonneg
+  have h3 := zz0g
   have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
   rw [abs_le]; unfold mertens1Const; constructor <;> linarith
 
@@ -1346,21 +1329,6 @@ theorem log_le_log_floor_add (x : ℝ) (hx : 1 ≤ x) :
   · rw [← Real.log_mul (by linarith) (by norm_num)]
     apply Real.log_le_log (by linarith)
     linarith
-
-/-- **Mertens' first theorem.** For real `x ≥ 1`,
-`|∑_{p ≤ x} log p / p - log x| ≤ log 4 + log 2 + 1 + primePowerConst`. -/
-theorem abs_sum_log_div_sub_log_le (x : ℝ) (hx : 1 ≤ x) :
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ mertens1Const + Real.log 2 := by
-  have h := abs_sum_log_div_sub_log_le_nat ⌊x⌋₊
-  obtain ⟨h1, h2⟩ := log_le_log_floor_add x hx
-  have h3 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-  rw [abs_le] at h ⊢
-  constructor <;> linarith [h.1, h.2]
-
-/-- **Mertens' first theorem**, existential form. -/
-theorem mertens1 : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ C :=
-  ⟨mertens1Const + Real.log 2, fun x hx => abs_sum_log_div_sub_log_le x (by linarith)⟩
 
 theorem sum_succ_eq (N : ℕ) (f : ℕ → ℝ) :
     ∑ p ∈ Nat.primesLE (N + 1), f p =
@@ -1386,7 +1354,7 @@ theorem recip_step (N : ℕ) :
   · simp
 
 /-- Elementary comparison of `log b - log a` with `(b - a) / b`, for `0 < a ≤ b ≤ a + 1`. -/
-theorem abs_log_sub_log_sub_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb1 : b ≤ a + 1) :
+theorem zz1b {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb1 : b ≤ a + 1) :
     |(b - a) / b - (Real.log b - Real.log a)| ≤ 1 / a - 1 / b := by
   have hb : 0 < b := by linarith
   have hq : 0 < b / a := div_pos hb ha
@@ -1433,7 +1401,7 @@ theorem mertensG_step (N : ℕ) (hN : 2 ≤ N) :
   set F0 := ∑ p ∈ Nat.primesLE N, (1 : ℝ) / p
   set F1 := ∑ p ∈ Nat.primesLE (N + 1), (1 : ℝ) / p
   have hstep : F1 - F0 = (S1 - S0) / b := recip_step N
-  have hR : |S0 - a| ≤ mertens1Const := abs_sum_log_div_sub_log_le_nat N
+  have hR : |S0 - a| ≤ mertens1Const := zz02 N
   have hdiff : mertensG (N + 1) - mertensG N =
       (S0 - a) * (1 / a - 1 / b) + ((b - a) / b - (Real.log b - Real.log a)) := by
     have e : mertensG (N + 1) - mertensG N =
@@ -1443,7 +1411,7 @@ theorem mertensG_step (N : ℕ) (hN : 2 ≤ N) :
     rw [e, hstep]
     field_simp
     ring
-  have hE := abs_log_sub_log_sub_le ha hab hb1
+  have hE := zz1b ha hab hb1
   have hpos : 0 ≤ 1 / a - 1 / b := by
     rw [sub_nonneg]; exact one_div_le_one_div_of_le ha hab
   rw [hdiff]
@@ -1471,20 +1439,20 @@ noncomputable def mertens2NatConst : ℝ :=
   |mertensG 2| + (2 * mertens1Const + 1) / Real.log 2
 
 theorem mertens1Const_nonneg : 0 ≤ mertens1Const := by
-  have := primePowerConst_nonneg
+  have := zz0g
   have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
   unfold mertens1Const; linarith
 
 /-- **Mertens' second theorem** over the naturals: for `N ≥ 2`,
 `|∑_{p ≤ N} 1 / p - log log N| ≤ mertens2NatConst`. -/
-theorem abs_sum_inv_sub_log_log_le_nat (N : ℕ) (hN : 2 ≤ N) :
+theorem zz0i (N : ℕ) (hN : 2 ≤ N) :
     |∑ p ∈ Nat.primesLE N, (1 : ℝ) / p - Real.log (Real.log N)| ≤ mertens2NatConst := by
   have hN2 : (2 : ℝ) ≤ N := by exact_mod_cast hN
   have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hlN : Real.log 2 ≤ Real.log N := Real.log_le_log (by norm_num) hN2
   have hlN0 : 0 < Real.log N := by linarith
   have hG := abs_mertensG_sub_le N hN
-  have hR := abs_sum_log_div_sub_log_le_nat N
+  have hR := zz02 N
   have hC := mertens1Const_nonneg
   have e : ∑ p ∈ Nat.primesLE N, (1 : ℝ) / p - Real.log (Real.log N) =
       mertensG 2 + (mertensG N - mertensG 2) +
@@ -1539,10 +1507,10 @@ noncomputable def mertens2Const : ℝ := mertens2NatConst + 1
 
 /-- **Mertens' second theorem.** For real `x ≥ 2`,
 `|∑_{p ≤ x} 1 / p - log log x| ≤ mertens2Const`. -/
-theorem abs_sum_inv_sub_log_log_le (x : ℝ) (hx : 2 ≤ x) :
+theorem zz0w (x : ℝ) (hx : 2 ≤ x) :
     |∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p - Real.log (Real.log x)| ≤ mertens2Const := by
   have hN2 : 2 ≤ ⌊x⌋₊ := Nat.le_floor (by exact_mod_cast hx)
-  have h := abs_sum_inv_sub_log_log_le_nat ⌊x⌋₊ hN2
+  have h := zz0i ⌊x⌋₊ hN2
   obtain ⟨h1, h2⟩ := log_log_floor_le x hx
   unfold mertens2Const
   rw [abs_le] at h ⊢
@@ -1551,7 +1519,7 @@ theorem abs_sum_inv_sub_log_log_le (x : ℝ) (hx : 2 ≤ x) :
 /-- **Mertens' second theorem**, existential form. -/
 theorem mertens2 : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
     |∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p - Real.log (Real.log x)| ≤ C :=
-  ⟨mertens2Const, abs_sum_inv_sub_log_log_le⟩
+  ⟨mertens2Const, zz0w⟩
 
 end OMALib.Mertens
 
@@ -1559,7 +1527,7 @@ namespace BedertSieve
 open Finset
 
 /-- The reciprocal weights in the divisor sifting operator form a finite Euler product. -/
-theorem primorial_divisor_sum (Q : ℕ) :
+theorem zz1c (Q : ℕ) :
     ∑ d ∈ (primorial Q).divisors, (1:ℝ)/d =
     ∏ p ∈ Nat.primesLE Q, (1 + (1:ℝ)/p) := by
   classical
@@ -1590,7 +1558,7 @@ theorem primorial_divisor_sum (Q : ℕ) :
     rw [← Nat.cast_prod,code d hd]
 
 /-- The loss of sifting all primes at most Q is logarithmic. -/
-theorem primorial_divisor_bound : ∃ C : ℝ, 0 < C ∧ ∀ Q : ℕ, 2 ≤ Q →
+theorem zz0e : ∃ C : ℝ, 0 < C ∧ ∀ Q : ℕ, 2 ≤ Q →
     ∑ d ∈ (primorial Q).divisors, (1:ℝ)/d ≤ C*Real.log Q := by
   obtain ⟨b,mer⟩ := OMALib.Mertens.mertens2
   refine ⟨Real.exp b,Real.exp_pos _,?_⟩
@@ -1599,7 +1567,7 @@ theorem primorial_divisor_bound : ∃ C : ℝ, 0 < C ∧ ∀ Q : ℕ, 2 ≤ Q �
   have logpos : 0 < Real.log Q := Real.log_pos (by linarith)
   have h := (abs_le.mp (mer Q hq)).2
   rw [Nat.floor_natCast] at h
-  rw [primorial_divisor_sum]
+  rw [zz1c]
   calc
     _ ≤ ∏ p ∈ Nat.primesLE Q, Real.exp ((1:ℝ)/p) := by
       apply Finset.prod_le_prod (fun _ _ => by positivity)
@@ -1696,7 +1664,7 @@ open AddCircle MeasureTheory ArithmeticFunction
 open scoped ArithmeticFunction.Moebius
 
 /-- Möbius inclusion-exclusion for the common divisors of two nonzero integers. -/
-theorem moebius_common_divisors {M n : ℕ} (hM : M ≠ 0) :
+theorem zz14 {M n : ℕ} (hM : M ≠ 0) :
     (∑ d ∈ M.divisors, if d ∣ n then (ArithmeticFunction.moebius d : ℂ) else 0) =
       if M.Coprime n then 1 else 0 := by
   have gne : M.gcd n ≠ 0 := Nat.ne_of_gt (Nat.gcd_pos_of_pos_left n (Nat.pos_of_ne_zero hM))
@@ -1714,45 +1682,6 @@ theorem moebius_common_divisors {M n : ℕ} (hM : M ≠ 0) :
   · rw [if_neg heq] at inv
     exact_mod_cast inv
 
-/-- The finite Möbius combination of dilates sifts a completely multiplicative
-positive-frequency sequence down to indices coprime to M. -/
-theorem fourierCoeff_moebius_sieve (h : UnitAddCircle → ℂ) (hh : Integrable h haarAddCircle)
-    (w : ℕ →* ℂ) (C : ℂ) (coeff : ∀ n : ℕ, 0 < n → fourierCoeff h (n:ℤ) = C*w n)
-    {M n : ℕ} (hM : M ≠ 0) (hn : 0 < n) :
-    fourierCoeff (fun x : UnitAddCircle => ∑ d ∈ M.divisors,
-        ((ArithmeticFunction.moebius d : ℂ) * w d) * h ((d:ℤ) • x)) (n:ℤ) =
-      if M.Coprime n then C*w n else 0 := by
-  let a (d : ℕ) := (ArithmeticFunction.moebius d : ℂ) * w d
-  let g (d : ℕ) (x : UnitAddCircle) := h ((d:ℤ) • x)
-  have nz (d : ℕ) (hd : d ∈ M.divisors) : (d:ℤ) ≠ 0 := by
-    exact_mod_cast (Nat.pos_of_mem_divisors hd).ne'
-  have integ (d : ℕ) (hd : d ∈ M.divisors) : Integrable (g d) haarAddCircle :=
-    ((Measure.measurePreserving_zsmul haarAddCircle (nz d hd)).integrable_comp hh.aestronglyMeasurable).mpr hh
-  have eq := congrFun (fourierCoeff.sum M.divisors (fun d => a d • g d)
-      (fun d hd => (integ d hd).smul (a d))) (n:ℤ)
-  simp only [Finset.sum_apply, fourierCoeff.const_smul, smul_eq_mul] at eq
-  calc
-    _ = ∑ d ∈ M.divisors, a d * fourierCoeff (g d) (n:ℤ) := by
-      convert eq using 2
-      ext x
-      simp [g,a]
-    _ = ∑ d ∈ M.divisors, (if d ∣ n then (ArithmeticFunction.moebius d : ℂ) else 0)*(C*w n) := by
-      apply Finset.sum_congr rfl
-      intro d hd
-      rw [show fourierCoeff (g d) (n:ℤ) = _ from fourierCoeff_dilate h hh (d:ℤ) (n:ℤ) (nz d hd)]
-      simp only [Int.natCast_dvd_natCast]
-      by_cases div : d ∣ n
-      · have pos := Nat.div_pos (Nat.le_of_dvd hn div) (Nat.pos_of_mem_divisors hd)
-        rw [if_pos div, if_pos div, ← Int.natCast_ediv, coeff _ pos]
-        have wmul : w d * w (n/d) = w n := by rw [← map_mul, Nat.mul_div_cancel' div]
-        dsimp [a]
-        rw [← wmul]
-        ring
-      · simp [div]
-    _ = _ := by
-      rw [← Finset.sum_mul, moebius_common_divisors hM]
-      split_ifs <;> simp
-
 end Green1Circle
 
 end
@@ -1765,7 +1694,7 @@ open scoped ArithmeticFunction.Moebius
 
 /-- The same sieve simultaneously at all positive, negative and zero indices.
 The even Fourier sequence is recorded using the absolute frequency. -/
-theorem fourierCoeff_sieve_signed (h : UnitAddCircle → ℂ) (hh : Integrable h haarAddCircle)
+theorem zz07 (h : UnitAddCircle → ℂ) (hh : Integrable h haarAddCircle)
     (w : ℕ →* ℂ) (coeff : ∀ k : ℤ, fourierCoeff h k = w k.natAbs)
     {M : ℕ} (hM : M ≠ 0) (k : ℤ) :
     fourierCoeff (fun x : UnitAddCircle => ∑ d ∈ M.divisors,
@@ -1788,7 +1717,7 @@ theorem fourierCoeff_sieve_signed (h : UnitAddCircle → ℂ) (hh : Integrable h
     _ = ∑ d ∈ M.divisors, (if d ∣ k.natAbs then (ArithmeticFunction.moebius d : ℂ) else 0)*(w k.natAbs) := by
       apply Finset.sum_congr rfl
       intro d hd
-      rw [show fourierCoeff (g d) k = _ from fourierCoeff_dilate h hh (d:ℤ) k (nz d hd)]
+      rw [show fourierCoeff (g d) k = _ from zz0r h hh (d:ℤ) k (nz d hd)]
       have equiv : ((d:ℤ) ∣ k) ↔ d ∣ k.natAbs := by
         rw [← Int.natAbs_dvd_natAbs, Int.natAbs_natCast]
       by_cases div : (d:ℤ) ∣ k
@@ -1797,7 +1726,7 @@ theorem fourierCoeff_sieve_signed (h : UnitAddCircle → ℂ) (hh : Integrable h
         rw [mul_assoc, ← map_mul, Nat.mul_div_cancel' (equiv.mp div)]
       · simp [div, not_congr equiv |>.mp div]
     _ = _ := by
-      rw [← Finset.sum_mul, moebius_common_divisors hM]
+      rw [← Finset.sum_mul, zz14 hM]
       split_ifs <;> simp
 
 end Green1Circle
@@ -1836,7 +1765,7 @@ noncomputable def base (x : UnitAddCircle) : ℂ :=
   (-(2 * Real.pi / Real.sqrt 3 : ℝ) : ℂ) *
     (arc.indicator (fun _ => (1 : ℂ)) x - 1/3)
 
-lemma weight_bound (n : ℕ) : ‖weight n‖ ≤ 1/(n:ℝ) := by
+lemma zz0z (n : ℕ) : ‖weight n‖ ≤ 1/(n:ℝ) := by
   change ‖(chi (n:ℤ) : ℂ)/(n:ℂ)‖ ≤ _
   rw [norm_div, Complex.norm_natCast]
   apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg n)
@@ -1866,7 +1795,7 @@ lemma base_coeff (k : ℤ) : fourierCoeff base k = weight k.natAbs := by
     field_simp [Real.pi_ne_zero, show (Real.sqrt 3 : ℝ) ≠ 0 by positivity]
 
 lemma base_memLp : MemLp base 2 haarAddCircle := by
-  have meas : MeasurableSet arc := Green1Circle.middle_measure.1
+  have meas : MeasurableSet arc := Green1Circle.zz08.1
   exact (((memLp_const (1:ℂ)).indicator meas).sub (memLp_const (1/3:ℂ))).const_mul _
 
 end GreenBourgain
@@ -1886,7 +1815,7 @@ noncomputable def tail (Q : ℕ) (x : UnitAddCircle) : ℂ := sieve Q x - head x
 
 lemma sieve_coeff (Q : ℕ) (k : ℤ) :
     fourierCoeff (sieve Q) k = if (primorial Q).Coprime k.natAbs then weight k.natAbs else 0 :=
-  Green1Circle.fourierCoeff_sieve_signed base (base_memLp.integrable (by norm_num)) weight base_coeff
+  Green1Circle.zz07 base (base_memLp.integrable (by norm_num)) weight base_coeff
     (primorial_pos Q).ne' k
 
 lemma sieve_memLp (Q : ℕ) : MemLp (sieve Q) 2 haarAddCircle := by
@@ -1947,7 +1876,7 @@ lemma tail_high {Q : ℕ} (pos : 0 < Q) (k : ℤ) (high : Q < k.natAbs) :
   rw [tail_coeff, Pi.single_eq_of_ne (by omega : k ≠ 1), Pi.single_eq_of_ne (by omega : k ≠ -1),
     add_zero, sub_zero]
   split_ifs
-  · exact weight_bound _
+  · exact zz0z _
   · simp
 
 end GreenBourgain
@@ -1961,7 +1890,7 @@ open AddCircle MeasureTheory
 
 noncomputable def mass (h : UnitAddCircle → ℂ) : ℝ := ∫ x, ‖h x‖ ∂haarAddCircle
 
-lemma mass_nonnegative (h : UnitAddCircle → ℂ) : 0 ≤ mass h := integral_nonneg (fun _ => norm_nonneg _)
+lemma zz03 (h : UnitAddCircle → ℂ) : 0 ≤ mass h := integral_nonneg (fun _ => norm_nonneg _)
 
 lemma mass_sum {ι : Type*} (B : Finset ι) (f : ι → UnitAddCircle → ℂ)
     (hi : ∀ b ∈ B, Integrable (f b) haarAddCircle) :
@@ -1984,12 +1913,12 @@ lemma mass_dilate (f : UnitAddCircle → ℂ) (hf : Integrable f haarAddCircle)
 lemma mass_const (f : UnitAddCircle → ℂ) (c : ℂ) : mass (fun x => c * f x) = ‖c‖ * mass f := by
   simp only [mass, norm_mul, integral_const_mul]
 
-lemma weight_moebius_bound (d : ℕ) :
+lemma zz0l (d : ℕ) :
     ‖(ArithmeticFunction.moebius d : ℂ) * weight d‖ ≤ 1/(d:ℝ) := by
   rw [norm_mul, Complex.norm_intCast]
   have hmu : |(ArithmeticFunction.moebius d : ℝ)| ≤ 1 := by
     exact_mod_cast (ArithmeticFunction.abs_moebius_le_one (n := d))
-  exact (mul_le_mul_of_nonneg_right hmu (norm_nonneg _)).trans (by simpa using weight_bound d)
+  exact (mul_le_mul_of_nonneg_right hmu (norm_nonneg _)).trans (by simpa using zz0z d)
 
 noncomputable def signal (B : Finset ℤ) (f : UnitAddCircle → ℂ) (x : UnitAddCircle) : ℂ :=
   ∑ b ∈ B, f (b • x)
@@ -2029,7 +1958,7 @@ lemma mass_sieve_signal (B : Finset ℤ) (nonzero : ∀ b ∈ B, b ≠ 0) (Q : �
          apply Finset.sum_le_sum
          intro d hd
          rw [mass_const, mass_dilate S sint _ (nz d hd)]
-         exact mul_le_mul_of_nonneg_right (weight_moebius_bound _) (mass_nonnegative _)
+         exact mul_le_mul_of_nonneg_right (zz0l _) (zz03 _)
 
 end GreenBourgain
 
@@ -2108,7 +2037,7 @@ with a single logarithmic loss. The cutoff 8N² makes the rough tail at most 1/2
 theorem lift_normalized :
     ∃ C : ℝ, 0 < C ∧ ∀ B : Finset ℤ, 2 ≤ B.card → (∀ b ∈ B, b ≠ 0) →
       mass (signal B head) ≤ C * Real.log B.card * mass (signal B base) := by
-  obtain ⟨C,cp,loss⟩ := BedertSieve.primorial_divisor_bound
+  obtain ⟨C,cp,loss⟩ := BedertSieve.zz0e
   refine ⟨10*C, by positivity, ?_⟩
   intro B big nz
   let N : ℕ := B.card
@@ -2141,7 +2070,7 @@ theorem lift_normalized :
     norm_num
     linarith
   have bound := (loss Q hQ).trans (mul_le_mul_of_nonneg_left lg cp.le)
-  have hnorm := (sieve.trans (mul_le_mul_of_nonneg_right bound (mass_nonnegative _)))
+  have hnorm := (sieve.trans (mul_le_mul_of_nonneg_right bound (zz03 _)))
   have nonempty : B.Nonempty := Finset.card_pos.mp (by omega)
   have floor := head_mass_ge_one B nonempty
   change mass (signal B head) ≤ mass (signal B (GreenBourgain.sieve Q)) + (N:ℝ)*mass (tail Q) at split
@@ -2161,7 +2090,7 @@ theorem head_cosine (B : Finset ℤ) :
   rw [integral_const_mul]
 
 /-- Comparison with the unscaled real centered middle-third indicator. -/
-theorem base_discrepancy (B : Finset ℤ) :
+theorem zz1a (B : Finset ℤ) :
     mass (signal B base) = (2 * Real.pi / Real.sqrt 3) *
       ∫ x : UnitAddCircle, |∑ b ∈ B, ((if b • x ∈ arc then (1:ℝ) else 0)-1/3)| := by
   classical
@@ -2192,7 +2121,7 @@ theorem bourgain_lift :
   refine ⟨C*(Real.pi/Real.sqrt 3), by positivity, ?_⟩
   intro B big nz
   have h := cmp B big nz
-  rw [head_cosine,base_discrepancy] at h
+  rw [head_cosine,zz1a] at h
   change _ ≤ C * (Real.pi / Real.sqrt 3) * Real.log ↑B.card *
     (∫ x : UnitAddCircle, |∑ b ∈ B, ((if b • x ∈ arc then (1:ℝ) else 0)-1/3)|)
   apply (mul_le_mul_iff_right₀ (by norm_num : (0:ℝ)<2)).mp
@@ -2460,7 +2389,7 @@ open MeasureTheory
 open scoped ComplexConjugate
 namespace GreenBedert
 
-theorem character_real_mean (k : ℤ) :
+theorem zz0s (k : ℤ) :
     (∫x : UnitAddCircle, (fourier k x).re ∂AddCircle.haarAddCircle) = if k=0 then 1 else 0 := by
   split_ifs with h
   · simp [h]
@@ -2481,10 +2410,10 @@ theorem cos_pair (a d : ℤ) :
     rw [sub_eq_add_neg,fourier_add,fourier_add,fourier_neg]
     simp [Complex.mul_re]; ring
   simp_rw [formula]
-  rw [integral_add (int _) (int _),character_real_mean,character_real_mean]
+  rw [integral_add (int _) (int _),zz0s,zz0s]
   simp only [sub_eq_zero,add_eq_zero_iff_eq_neg]
 
-theorem dissociated_cosine_L1 (A D : Finset ℤ) (sub : D ⊆ A)
+theorem zz1h (A D : Finset ℤ) (sub : D ⊆ A)
     (diss : AddDissociated (D : Set ℤ)) :
     (D.card:ℝ) ≤ 8*(∫x : UnitAddCircle, |∑ a∈A,(fourier a x).re| ∂AddCircle.haarAddCircle)^2 *
       Real.log (4*(A.card:ℝ)) := by
@@ -2568,7 +2497,7 @@ namespace GreenBedert
 
 /-- A dimension threshold of log⁴ dominates the log³ loss in the squared
 discrepancy estimate for every fixed surplus. -/
-theorem eventual_high_conversion (C : ℝ) (pC : 0 < C) (j : ℕ) :
+theorem zz12 (C : ℝ) (pC : 0 < C) (j : ℕ) :
     ∀ᶠ n : ℕ in atTop, ∀ (d : ℕ) (L U : ℝ), 0 ≤ U →
       ⌈(Real.log (n:ℝ))^4⌉₊ < d →
       (d:ℝ) ≤ 8*U^2*Real.log (4*(n:ℝ)) →
@@ -2597,7 +2526,7 @@ theorem eventual_high_conversion (C : ℝ) (pC : 0 < C) (j : ℕ) :
 
 /-- The high-dimensional child follows from the logarithmic cost of extracting
 the first cosine block of the middle-third indicator. -/
-theorem high_child_of_cosine_bound
+theorem zz0v
     (comparison : ∃ C : ℝ, 0 < C ∧ ∀ᶠ n : ℕ in atTop, ∀ B : Finset ℤ, 0∉B → B.card=n → (∀ b∈B,-b∉B) →
       let I := ((↑) : ℝ → UnitAddCircle) '' Ioo (1/3:ℝ) (2/3)
       (∫ x : UnitAddCircle, |∑ b∈B, (fourier b x).re| ∂AddCircle.haarAddCircle) ≤ C*Real.log (n:ℝ) *
@@ -2605,7 +2534,7 @@ theorem high_child_of_cosine_bound
     OMA.R_Green1_green_1_R1.H1 := by
   obtain ⟨C,pC,bound⟩ := comparison
   intro j
-  filter_upwards [bound,eventual_high_conversion C pC j] with n up grow
+  filter_upwards [bound,zz12 C pC j] with n up grow
   intro B nz card antisign k
   rintro ⟨D,sub,diss,lower⟩
   let I := ((↑) : ℝ → UnitAddCircle) '' Ioo (1/3:ℝ) (2/3)
@@ -2615,15 +2544,15 @@ theorem high_child_of_cosine_bound
   have hi : Integrable F := by
     apply integrable_finsetSum B
     intro b hb
-    have set := Green1Circle.middle_measure.1.preimage (Green1Circle.dilation_preserves b (bne b hb)).measurable
+    have set := Green1Circle.zz08.1.preimage (Green1Circle.zz05 b (bne b hb)).measurable
     exact ((integrable_const (1:ℝ)).indicator set).sub (integrable_const _)
-  have ent := dissociated_cosine_L1 B D sub diss
+  have ent := zz1h B D sub diss
   rw [card] at ent
   have large := grow D.card (∫x,|F x|) U (integral_nonneg (fun _ => abs_nonneg _)) lower ent (up B nz card antisign)
-  obtain ⟨K,c,bnd,size⟩ := finite_certificate F hi (2*j) large
+  obtain ⟨K,c,bnd,size⟩ := zz0y F hi (2*j) large
   refine ⟨K,c,bnd,?_⟩
   dsimp only [F,I] at size
-  simp_rw [GreenArcFourier.signal_coeff B bne] at size
+  simp_rw [GreenArcFourier.zz1j B bne] at size
   exact size
 end GreenBedert
 
@@ -2635,7 +2564,7 @@ end
 Bourgain's cosine comparison force arbitrarily large arc discrepancy. -/
 theorem GreenHigh.high_child : OMA.R_Green1_green_1_R1.H1 := by
   classical
-  apply GreenBedert.high_child_of_cosine_bound
+  apply GreenBedert.zz0v
   obtain ⟨C,hC,h⟩ := GreenBourgain.bourgain_lift
   refine ⟨C,hC,?_⟩
   filter_upwards [Filter.eventually_ge_atTop (2:ℕ)] with n large
@@ -2746,7 +2675,7 @@ section
 open Finset MeasureTheory
 namespace BedertTest
 
-theorem sqrt_pairing_bound {X : Type*} [TopologicalSpace X] [T2Space X] [CompactSpace X]
+theorem zz04 {X : Type*} [TopologicalSpace X] [T2Space X] [CompactSpace X]
     [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [IsFiniteMeasure μ]
     {f g : X → ℂ} (cf : Continuous f) (cg : Continuous g) {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hf : ∫ x, ‖f x‖^2 ∂μ ≤ a^2) (hg : ∫ x, ‖g x‖^2 ∂μ ≤ b^2) :
@@ -2763,7 +2692,7 @@ theorem sqrt_pairing_bound {X : Type*} [TopologicalSpace X] [T2Space X] [Compact
     nlinarith [mul_le_mul_of_nonneg_left hf (sq_nonneg b),mul_le_mul_of_nonneg_left hg (sq_nonneg a)]
   exact le_of_mul_le_mul_left z (by positivity)
 
-theorem sum_inverse_tail {w : ℕ → ℝ} {i J : ℕ} (hw : ∀ i, 0 < w i)
+theorem zz19 {w : ℕ → ℝ} {i J : ℕ} (hw : ∀ i, 0 < w i)
     (grow : ∀ i, i+1 < J → 3*w i ≤ w (i+1)) (h : i < J) : ∑ j ∈ Ico (i+1) J, (w j)⁻¹ ≤ (w i)⁻¹/2 := by
   by_cases last : i+1=J
   · rw [last, Ico_self, sum_empty]; have := hw i; positivity
@@ -2819,10 +2748,10 @@ theorem norm_lower {X : Type*} [TopologicalSpace X] [T2Space X] [CompactSpace X]
       intro j hj
       apply (integral_mono (integ ((cb i).abs.mul (cg j).norm))
         (integ ((cD i).norm.mul (cg j).norm)) (point j)).trans
-      exact sqrt_pairing_bound μ (cD i) (cg j) (by have := hw i; positivity)
+      exact zz04 μ (cD i) (cg j) (by have := hw i; positivity)
         (inv_pos.mpr (hw j)) (nD i hi) (ng j (mem_Ico.mp hj).2)
     _ = (11/10*w i)* ∑ j ∈ Ico (i+1) J, (w j)⁻¹ := (mul_sum ..).symm
-    _ ≤ (11/10*w i)*((w i)⁻¹/2) := mul_le_mul_of_nonneg_left (sum_inverse_tail hw grow hi)
+    _ ≤ (11/10*w i)*((w i)⁻¹/2) := mul_le_mul_of_nonneg_left (zz19 hw grow hi)
       (by have := hw i; positivity)
     _ = 11/20 := by field_simp [ne_of_gt (hw i)]; ring
 
@@ -2855,7 +2784,7 @@ theorem packets_lower {X : Type*} [TopologicalSpace X] [T2Space X] [CompactSpace
   have integ {v : X → ℝ} (hv : Continuous v) : Integrable v μ :=
     integrableOn_univ.mp (hv.continuousOn.integrableOn_compact isCompact_univ)
   have pair i (hi : i < J) : ∫ x, ‖E i x‖ * ‖g i x‖ ∂μ ≤ 1/10 := by
-    apply (sqrt_pairing_bound μ (ce i) (cg i) (by have := hw i; positivity : 0 < w i/10)
+    apply (zz04 μ (ce i) (cg i) (by have := hw i; positivity : 0 < w i/10)
       (inv_pos.mpr (hw i)) (ne i hi) (ng i hi).le).trans
     field_simp [ne_of_gt (hw i)]; norm_num
   apply norm_lower μ J F g D w cF cg cD hw grow amp (fun i hi => (ng i hi).le) _ _ _
@@ -2910,7 +2839,7 @@ namespace BedertTest
 
 /-- Translation by the q-torsion point distinguishes exactly the q-residue
 classes among the additive characters of the circle. -/
-theorem phase_eq_iff {q : ℕ} (hq : 0 < q) (n r : ℤ) :
+theorem zz1k {q : ℕ} (hq : 0 < q) (n r : ℤ) :
     fourier n (↑(1/(q:ℝ)) : AddCircle (1:ℝ)) = fourier r (↑(1/(q:ℝ)) : AddCircle (1:ℝ)) ↔
       (q:ℤ) ∣ n-r := by
   let t : AddCircle (1:ℝ) := ↑(1/(q:ℝ))
@@ -2923,7 +2852,7 @@ theorem phase_eq_iff {q : ℕ} (hq : 0 < q) (n r : ℤ) :
     _ ↔ (n-r) • t = 0 := by rw [sub_zsmul, ←sub_eq_add_neg, sub_eq_zero]
     _ ↔ _ := by rw [←addOrderOf_dvd_iff_zsmul_eq_zero,order]
 
-theorem char_translate {n : ℤ} (t x : AddCircle (1:ℝ)) :
+theorem zz09 {n : ℤ} (t x : AddCircle (1:ℝ)) :
     fourier n (t + x) = fourier n t * fourier n x := by
   simp only [fourier_apply,zsmul_add,toCircle_add,Circle.coe_mul]
 
@@ -2956,7 +2885,7 @@ theorem restrict_pairing (s : Finset ℤ) (c : ℤ → ℂ) {q : ℕ} (hq : 0 < 
   symm
   apply sum_subset (filter_subset ..)
   intro n mem hn
-  have sep : δ n ≠ δ r := (phase_eq_iff hq n r).not.mpr (by simpa [mem] using hn)
+  have sep : δ n ≠ δ r := (zz1k hq n r).not.mpr (by simpa [mem] using hn)
   apply integral_eigen_zero _ t (δ n * star (δ r)) _ _
   · intro eq
     apply sep
@@ -2964,7 +2893,7 @@ theorem restrict_pairing (s : Finset ℤ) (c : ℤ → ℂ) {q : ℕ} (hq : 0 < 
     rw [mul_assoc, mul_comm (star (δ r)), unit, mul_one, one_mul] at e
     exact e
   · intro x
-    rw [char_translate, shift, star_mul]
+    rw [zz09, shift, star_mul]
     change c n * (δ n * fourier n x) * (star (H x) * star (δ r)) = _
     ring
 
@@ -3031,7 +2960,7 @@ theorem packet_shift (A : Finset ℤ) (c : ℤ → ℂ) (q : ℕ) (pos : 0 < q) 
   rw [mul_sum]
   apply sum_congr rfl
   intro n hn
-  rw [char_translate, (phase_eq_iff pos n r).mpr (support n hn)]
+  rw [zz09, (zz1k pos n r).mpr (support n hn)]
   ring
 
 /-- Restricting the Fourier support to a residue class preserves the real
@@ -3305,7 +3234,7 @@ theorem one_sided_correction (g : UnitAddCircle → ℂ) (cg : Continuous g)
   let δ := v/10
   have positive : 0 < δ := by dsimp [δ]; positivity
   let h : C(UnitAddCircle,ℂ) := ⟨fun x => ↑‖g x‖,Complex.continuous_ofReal.comp cg.norm⟩
-  obtain ⟨K,c,near⟩ := GreenBedert.continuous_approximation h positive
+  obtain ⟨K,c,near⟩ := GreenBedert.zz0c h positive
   let L : Finset ℤ := K.map (Equiv.neg ℤ).toEmbedding
   let a (n : ℤ) := c (-n)
   let p (x : UnitAddCircle) := ∑ n ∈ L, a n*fourier n x
@@ -3405,7 +3334,7 @@ theorem ordered_inverse_tail {w : ℕ → ℝ} {i J : ℕ} (hw : ∀ i, 0 < w i)
   by_cases last : i+1=J
   · rw [last,Ico_self,sum_empty]; exact div_nonneg (inv_nonneg.mpr (hw i).le) (by norm_num)
   have ip : i+1<J := by omega
-  have rough := sum_inverse_tail (i := i+1) hw (fun k hk => by linarith [grow k hk,hw k]) ip
+  have rough := zz19 (i := i+1) hw (fun k hk => by linarith [grow k hk,hw k]) ip
   rw [sum_eq_sum_Ico_succ_bot ip]
   have step : 64*(w (i+1))⁻¹ ≤ (w i)⁻¹ := by
     rw [←div_eq_mul_inv,inv_eq_one_div]
@@ -3419,7 +3348,7 @@ section
 open MeasureTheory Finset Polynomial AddCircle
 namespace BedertTest
 
-theorem polynomial_char_orthogonal (h : Polynomial ℂ) {a b : ℤ} (lt : a < b) :
+theorem zz0t (h : Polynomial ℂ) {a b : ℤ} (lt : a < b) :
     ∫ x : UnitAddCircle, fourier b x * star (fourier a x * h.eval (fourier (-1) x)) ∂haarAddCircle = 0 := by
   have integ {f : UnitAddCircle → ℂ} (cf : Continuous f) : Integrable f haarAddCircle :=
     integrableOn_univ.mp (cf.continuousOn.integrableOn_compact isCompact_univ)
@@ -3470,7 +3399,7 @@ theorem ordered_filter (s A : Finset ℤ) (c d : ℤ → ℂ) (h : Polynomial �
   intro b hb out
   apply sum_eq_zero; intro a ha
   have lt : a < b := by have := cut a ha; simp [hb] at out; omega
-  rw [show (∫ x, I b a x ∂haarAddCircle) = 0 from polynomial_char_orthogonal h lt,mul_zero]
+  rw [show (∫ x, I b a x ∂haarAddCircle) = 0 from zz0t h lt,mul_zero]
 
 end BedertTest
 end
@@ -3529,7 +3458,7 @@ theorem ordered_row_loss {X : Type*} [TopologicalSpace X] [T2Space X] [CompactSp
     _ = ∑ j ∈ I, ∫ x, ‖D x‖*‖1-q j x‖ ∂μ := integral_finsetSum _ (fun j _ => integ (ci j))
     _ ≤ ∑ j ∈ I, (3*w i)*(3*(w j)⁻¹) := by
       apply sum_le_sum; intro j hj
-      exact sqrt_pairing_bound μ cD (continuous_const.sub (cq j)) (by have := hw i; positivity)
+      exact zz04 μ cD (continuous_const.sub (cq j)) (by have := hw i; positivity)
         (by have := hw j; positivity) size (small j (mem_Ico.mp hj).2)
     _ = (9*w i)*∑ j ∈ I, (w j)⁻¹ := by rw [mul_sum]; apply sum_congr rfl; intros; ring
     _ ≤ (9*w i)*((w i)⁻¹/32) := mul_le_mul_of_nonneg_left (ordered_inverse_tail hw grow hi) (by have := hw i; positivity)
@@ -3753,7 +3682,7 @@ theorem ordered_mps (s : Finset ℤ) (c : ℤ → ℝ) (J K : ℕ)
       have en : ∫ x, ‖E x‖^2 ∂haarAddCircle ≤ (w i/4)^2 := by
         apply noise.trans
         rw [div_le_iff₀ (by positivity),div_pow,sq]; nlinarith only [nsc,mul_le_mul_of_nonneg_right mm (sq_nonneg (K:ℝ))]
-      apply (sqrt_pairing_bound haarAddCircle ce (cg i) (by have := wp i; positivity) (inv_pos.mpr (wp i)) en (ng i)).trans
+      apply (zz04 haarAddCircle ce (cg i) (by have := wp i; positivity) (inv_pos.mpr (wp i)) en (ng i)).trans
       field_simp [(wp i).ne']; norm_num
     · apply ordered_row_loss haarAddCircle hi (F (T i)) q w (cF _) cq wp growth aq _ (fun j _ => qs j)
       rw [show (∫ x, ‖F (T i) x‖^2 ∂haarAddCircle) = _ from trig_square (T i) (fun n => (c n:ℂ))]
@@ -3786,31 +3715,6 @@ section
 open MeasureTheory Finset AddCircle
 namespace BedertTest
 
-theorem two_set_mps (B₁ B₂ : Finset ℤ) (J K : ℕ) (hk : 4096^(J+1) ≤ K) (large : K ≤ B₁.card)
-    (E : UnitAddCircle → ℂ) (ce : Continuous E)
-    (noise : (∫ x, ‖E x‖^2 ∂haarAddCircle) ≤ (B₁.card:ℝ)/(K:ℝ)^2) :
-    (15/64:ℝ)*J ≤ ∫ x : UnitAddCircle,
-      ‖((∑ n ∈ B₁, fourier n x)+(∑ n ∈ B₂, fourier n x))+E x‖ ∂haarAddCircle := by
-  classical
-  let S := B₁ ∪ B₂
-  let a (T : Finset ℤ) (n : ℤ) : ℝ := if n ∈ T then 1 else 0
-  let c n := a B₁ n + a B₂ n
-  have present (n : ℤ) (hn : n ∈ S) : 1 ≤ c n ∧ c n ≤ 2 := by
-    have either := mem_union.mp hn
-    by_cases h₁ : n ∈ B₁ <;> by_cases h₂ : n ∈ B₂ <;> simp_all [c,a]
-    norm_num
-  have cnt : B₁.card ≤ S.card := card_le_card subset_union_left
-  have b := ordered_mps S c J K hk (large.trans cnt) (fun n hn => (present n hn).1)
-    (fun n hn => (present n hn).2) E ce (noise.trans (div_le_div_of_nonneg_right (by exact_mod_cast cnt) (sq_nonneg _)))
-  have sum_eq (T : Finset ℤ) (sub : T ⊆ S) (x : UnitAddCircle) :
-      (∑ n ∈ S, (a T n : ℂ)*fourier n x) = ∑ n ∈ T, fourier n x := by
-    rw [←sum_subset sub (fun n _ hn => by simp [a,hn])]
-    apply sum_congr rfl; intro n hn; simp [a,hn]
-  have pt (x : UnitAddCircle) : (∑ n ∈ S, (c n:ℂ)*fourier n x) =
-      (∑ n ∈ B₁, fourier n x)+(∑ n ∈ B₂, fourier n x) := by
-    simp only [c,Complex.ofReal_add,add_mul,sum_add_distrib,sum_eq B₁ subset_union_left,sum_eq B₂ subset_union_right]
-  simpa only [pt] using b
-
 end BedertTest
 end
 end
@@ -3826,7 +3730,7 @@ namespace BedertSieve
 open Finset Real
 
 /-- Divisor mass for an arbitrary selected collection of small primes. -/
-theorem prime_set_divisor_sum {Q : ℕ} (S : Finset ℕ) (sub : S ⊆ Nat.primesLE Q) :
+theorem zz1d {Q : ℕ} (S : Finset ℕ) (sub : S ⊆ Nat.primesLE Q) :
     let M := ∏ p ∈ S,p
     ∑ d ∈ M.divisors, (1:ℝ)/d = ∏ p ∈ S, (1+(1:ℝ)/p) := by
   classical
@@ -3854,7 +3758,7 @@ theorem prime_set_divisor_sum {Q : ℕ} (S : Finset ℕ) (sub : S ⊆ Nat.primes
 
 /-- Sifting only the primes in (x,y] costs the ratio of the logarithms of the
 endpoints, uniformly for real endpoints. -/
-theorem medium_prime_divisor_bound : ∃ C : ℝ, 0<C ∧ ∀ x y : ℝ, 2≤x → x≤y →
+theorem zz0u : ∃ C : ℝ, 0<C ∧ ∀ x y : ℝ, 2≤x → x≤y →
     let S := Nat.primesLE ⌊y⌋₊ \ Nat.primesLE ⌊x⌋₊
     ∑ d ∈ (∏ p ∈ S,p).divisors, (1:ℝ)/d ≤ C*(Real.log y / Real.log x) := by
   obtain ⟨b,mer⟩ := OMALib.Mertens.mertens2
@@ -3872,7 +3776,7 @@ theorem medium_prime_divisor_bound : ∃ C : ℝ, 0<C ∧ ∀ x y : ℝ, 2≤x �
   have bound : ∑ p∈S, (1:ℝ)/p ≤ 2*b + (Real.log (Real.log y)-Real.log (Real.log x)) := by
     dsimp only [S]
     linarith
-  rw [prime_set_divisor_sum S sdiff_subset]
+  rw [zz1d S sdiff_subset]
   calc
     _ ≤ ∏ p ∈ S, Real.exp ((1:ℝ)/p) := by
       apply Finset.prod_le_prod (fun _ _ => by positivity)
@@ -3883,10 +3787,10 @@ theorem medium_prime_divisor_bound : ∃ C : ℝ, 0<C ∧ ∀ x y : ℝ, 2≤x �
 
 /-- The medium-prime sieve of Bedert §7 has absolute bounded divisor mass.
 Here x=√(log N), so its upper endpoint x^40 is (log N)^20. -/
-theorem medium_sieve_constant : ∃ D : ℝ, 0<D ∧ ∀ x:ℝ, 2≤x →
+theorem zz1f : ∃ D : ℝ, 0<D ∧ ∀ x:ℝ, 2≤x →
     let S := Nat.primesLE ⌊x^40⌋₊ \ Nat.primesLE ⌊x⌋₊
     ∑ d ∈ (∏ p ∈ S,p).divisors, (1:ℝ)/d ≤ D := by
-  obtain ⟨C,hC,bound⟩ := medium_prime_divisor_bound
+  obtain ⟨C,hC,bound⟩ := zz0u
   refine ⟨C*40,by positivity,fun x hx => ?_⟩
   have h := bound x (x^40) hx (by
     calc x = x^1 := by simp
@@ -3904,7 +3808,7 @@ open scoped Classical
 
 /-- The product of the medium primes is coprime to the multiplier exactly when
 each such prime avoids it. This equivalence covers signed multipliers. -/
-theorem medium_coprime_iff (L Q : ℕ) (n : ℤ) :
+theorem zz0x (L Q : ℕ) (n : ℤ) :
     let S := Nat.primesLE Q \ Nat.primesLE L
     (∏ p∈S,p).Coprime n.natAbs ↔ ∀p:ℕ, p.Prime → L<p → p≤Q → ¬(p:ℤ) ∣ n := by
   intro S
@@ -3954,32 +3858,32 @@ theorem sieve_signal (M : ℕ) (hm : M ≠ 0) (B : Finset ℤ) (nz : ∀ b∈B,b
     · exact (((Measure.measurePreserving_zsmul haarAddCircle (nzD hd)).integrable_comp
         fi.aestronglyMeasurable).mpr fi).const_mul _
     · rw [mass_const,mass_dilate f fi _ (nzD hd)]
-      exact mul_le_mul_of_nonneg_right (weight_moebius_bound _) (mass_nonnegative _)
+      exact mul_le_mul_of_nonneg_right (zz0l _) (zz03 _)
   · intro k
-    rw [show fourierCoeff F k = _ from Green1Circle.fourierCoeff_dilates g gint B nz k]
+    rw [show fourierCoeff F k = _ from Green1Circle.zz0n g gint B nz k]
     apply sum_congr rfl
     intro b _
-    rw [Green1Circle.fourierCoeff_sieve_signed base baseint weight base_coeff hm (k/b)]
+    rw [Green1Circle.zz07 base baseint weight base_coeff hm (k/b)]
     split_ifs <;> simp_all
 
 /-- At Bedert's two cutoffs, the actual medium-sieved signal has uniformly bounded
 circle integral relative to the unsieved signal and exactly the required signed coefficients. -/
-theorem medium_signal_uniform : ∃ D : ℝ, 0<D ∧ ∀ x:ℝ, 2≤x → ∀ B:Finset ℤ,
+theorem zz1e : ∃ D : ℝ, 0<D ∧ ∀ x:ℝ, 2≤x → ∀ B:Finset ℤ,
     (∀ b∈B,b≠0) → ∃ F : UnitAddCircle → ℂ, Integrable F haarAddCircle ∧
       mass F ≤ D*mass (signal B base) ∧ ∀ k:ℤ, fourierCoeff F k = ∑ b∈B,
         if b∣k ∧ (∀p:ℕ, p.Prime → ⌊x⌋₊<p → p≤⌊x^40⌋₊ → ¬(p:ℤ)∣k/b)
         then weight (k/b).natAbs else 0 := by
   classical
-  obtain ⟨D,pos,bound⟩ := medium_sieve_constant
+  obtain ⟨D,pos,bound⟩ := zz1f
   refine ⟨D,pos,?_⟩
   intro x hx B nz
   let S := Nat.primesLE ⌊x^40⌋₊ \ Nat.primesLE ⌊x⌋₊
   let M := ∏ p∈S,p
   have hm : M≠0 := prod_ne_zero_iff.mpr (fun p hp => (Nat.prime_of_mem_primesLE (mem_sdiff.mp hp).1).ne_zero)
   obtain ⟨inte,massle,coeff⟩ := sieve_signal M hm B nz
-  refine ⟨_,inte,massle.trans (mul_le_mul_of_nonneg_right (bound x hx) (mass_nonnegative _)),fun k => ?_⟩
+  refine ⟨_,inte,massle.trans (mul_le_mul_of_nonneg_right (bound x hx) (zz03 _)),fun k => ?_⟩
   exact (coeff k).trans (Finset.sum_congr rfl (fun b _ => by
-    simp only [show M.Coprime (k/b).natAbs ↔ _ from medium_coprime_iff ⌊x⌋₊ ⌊x^40⌋₊ (k/b)]))
+    simp only [show M.Coprime (k/b).natAbs ↔ _ from zz0x ⌊x⌋₊ ⌊x^40⌋₊ (k/b)]))
 
 end BedertSieve
 end
@@ -3997,15 +3901,15 @@ theorem full_signal_uniform : ∃ C : ℝ, 0<C ∧ ∀ Q : ℕ, 2≤Q → ∀ B:
       mass F ≤ C*Real.log Q*mass (signal B base) ∧ ∀ k:ℤ, fourierCoeff F k = ∑ b∈B,
         if b∣k ∧ (∀p:ℕ, p.Prime → p≤Q → ¬(p:ℤ)∣k/b)
         then weight (k/b).natAbs else 0 := by
-  obtain ⟨C,pos,bound⟩ := primorial_divisor_bound
+  obtain ⟨C,pos,bound⟩ := zz0e
   refine ⟨C,pos,?_⟩
   intro Q hQ B nz
   obtain ⟨inte,est,coeff⟩ := sieve_signal (primorial Q) (primorial_ne_zero _) B nz
-  refine ⟨_,inte,est.trans (mul_le_mul_of_nonneg_right (bound Q hQ) (mass_nonnegative _)),?_⟩
+  refine ⟨_,inte,est.trans (mul_le_mul_of_nonneg_right (bound Q hQ) (zz03 _)),?_⟩
   intro k
   refine (coeff k).trans (sum_congr rfl (fun b _ => ?_))
   have iff : (primorial Q).Coprime (k/b).natAbs ↔ ∀p:ℕ, p.Prime → p≤Q → ¬(p:ℤ)∣k/b := by
-    have e := medium_coprime_iff 0 Q (k/b)
+    have e := zz0x 0 Q (k/b)
     simpa only [Nat.primesLE_zero, sdiff_empty,←primorial_eq_prod_primesLE] using
       e.trans ⟨fun h p hp hq => h p hp hp.pos hq,fun h p hp _ hq => h p hp hq⟩
   simp only [iff]
@@ -4025,7 +3929,7 @@ theorem translate_coeff (f : UnitAddCircle → ℂ) (t : UnitAddCircle) (n : ℤ
       (fun x => fourier n t * (fourier (-n) x * f x)) t]
   apply integral_congr_ae
   filter_upwards with x
-  rw [BedertTest.char_translate,←mul_assoc,←mul_assoc,←fourier_add]
+  rw [BedertTest.zz09,←mul_assoc,←mul_assoc,←fourier_add]
   simp only [add_neg_cancel, fourier_zero, one_mul]
 
 theorem torsion_sum (q : ℕ) (pos : 0 < q) (r n : ℤ) :
@@ -4036,12 +3940,12 @@ theorem torsion_sum (q : ℕ) (pos : 0 < q) (r n : ℤ) :
   have power (m : ℤ) (i : ℕ) : fourier m (i • t) = (fourier m t)^i := by
     induction i with
     | zero => simp
-    | succ i ih => rw [succ_nsmul,BedertTest.char_translate,ih,pow_succ]
+    | succ i ih => rw [succ_nsmul,BedertTest.zz09,ih,pow_succ]
   have p (i : ℕ) : fourier (-r) (i • t) * fourier n (i • t) = (fourier (n-r) t)^i := by
     rw [mul_comm,←fourier_add,←sub_eq_add_neg,power]
   simp_rw [p]
   have modl : fourier (n-r) t = 1 ↔ (q:ℤ) ∣ n-r := by
-    simpa only [sub_zero,fourier_zero] using (BedertTest.phase_eq_iff pos (n-r) 0)
+    simpa only [sub_zero,fourier_zero] using (BedertTest.zz1k pos (n-r) 0)
   split_ifs with dv
   · simp [modl.mpr dv]
   · have z : q • t = 0 := by
@@ -4211,65 +4115,6 @@ namespace GreenOneProjection
 open MeasureTheory AddCircle ContinuousLinearMap
 open scoped Convolution
 
-/-- Convolution on the unit circle multiplies Fourier coefficients, and its
-L¹ norm is bounded by the product of the L¹ norms. -/
-theorem convolution_multiplier (K f : UnitAddCircle → ℂ)
-    (ik : Integrable K haarAddCircle) (hf : Integrable f haarAddCircle) :
-    ∃ g : UnitAddCircle → ℂ, Integrable g haarAddCircle ∧
-      (∀ n, fourierCoeff g n = fourierCoeff K n * fourierCoeff f n) ∧
-      (∫ x, ‖g x‖ ∂haarAddCircle) ≤ (∫ x, ‖K x‖ ∂haarAddCircle) * (∫ x, ‖f x‖ ∂haarAddCircle) := by
-  let μ : Measure UnitAddCircle := haarAddCircle
-  let g := K ⋆[mul ℂ ℂ, μ] f
-  have ig : Integrable g μ := ik.integrable_convolution (mul ℂ ℂ) hf
-  refine ⟨g,ig,?_,?_⟩
-  · intro n
-    let twist (u : UnitAddCircle → ℂ) (x : UnitAddCircle) := fourier (-n) x * u x
-    have twistI (u : UnitAddCircle → ℂ) (iu : Integrable u μ) : Integrable (twist u) μ :=
-      iu.fourier_smul (-n)
-    have eq : twist g = (twist K ⋆[mul ℂ ℂ, μ] twist f) := by
-      funext x
-      simp only [twist,g,convolution_mul,←integral_const_mul]
-      apply integral_congr_ae
-      filter_upwards with t
-      have add : fourier (-n) x = fourier (-n) t * fourier (-n) (x-t) := by
-        rw [←BedertTest.char_translate,add_sub_cancel]
-      rw [add]
-      ring
-    change (∫ x, twist g x ∂μ) = (∫ x, twist K x ∂μ) * (∫ x, twist f x ∂μ)
-    rw [eq]
-    exact integral_convolution (mul ℂ ℂ) (twistI K ik) (twistI f hf)
-  · let nk := fun x => ‖K x‖
-    let nf := fun x => ‖f x‖
-    let G := nk ⋆[mul ℝ ℝ, μ] nf
-    have upper : Integrable G μ := ik.norm.integrable_convolution (mul ℝ ℝ) hf.norm
-    calc _ ≤ ∫ x, G x ∂μ := by
-           apply integral_mono ig.norm upper
-           intro x
-           simpa only [G,g,nk,nf,convolution_mul,norm_mul] using
-             norm_integral_le_integral_norm (μ:=μ) (fun t => K t * f (x-t))
-         _ = _ := integral_convolution (mul ℝ ℝ) ik.norm hf.norm
-
-/-- Uniform approximation by a flat-top multiplier. The Fourier coefficients
-below T are retained exactly, and those at or above 2T vanish. -/
-theorem cutoff_function (T : ℕ) (pos : 0<T) (f : UnitAddCircle → ℂ)
-    (hf : Integrable f haarAddCircle) :
-    ∃ g : UnitAddCircle → ℂ, Integrable g haarAddCircle ∧
-      (∫ x, ‖g x‖ ∂haarAddCircle) ≤ 2*(∫ x, ‖f x‖ ∂haarAddCircle) ∧
-      (∀ n, ‖fourierCoeff g n‖ ≤ ‖fourierCoeff f n‖) ∧
-      (∀ n : ℤ, n.natAbs ≤ T → fourierCoeff g n = fourierCoeff f n) ∧
-      (∀ n : ℤ, 2*T ≤ n.natAbs → fourierCoeff g n = 0) := by
-  obtain ⟨K,ck,bound,amp,low,high⟩ := cutoff_kernel T pos
-  have ik : Integrable K haarAddCircle :=
-    integrableOn_univ.mp (ck.continuousOn.integrableOn_compact isCompact_univ)
-  obtain ⟨g,ig,prod,bg⟩ := convolution_multiplier K f ik hf
-  refine ⟨g,ig,bg.trans (mul_le_mul_of_nonneg_right bound (integral_nonneg fun _ => norm_nonneg _)),?_,?_,?_⟩
-  · intro n
-    rw [prod,norm_mul]
-    exact mul_le_of_le_one_left (norm_nonneg _) (amp n)
-  · intro n hn
-    rw [prod,low n hn,one_mul]
-  · intro n hn
-    rw [prod,high n hn,zero_mul]
 end GreenOneProjection
 end
 end
@@ -4312,7 +4157,7 @@ theorem cutoff_polynomial (T : ℕ) (pos : 0<T) (f : UnitAddCircle → ℂ)
   have intK : Integrable K μ := integrableOn_univ.mp (cK.continuousOn.integrableOn_compact isCompact_univ)
   have fg (x : UnitAddCircle) : G x = ∑ i ∈ W, w i * fourierCoeff f i * fourier i x := by
     have chr (i : ℤ) (t : UnitAddCircle) : fourier i (x-t) = fourier i x * fourier (-i) t := by
-      rw [sub_eq_add_neg,BedertTest.char_translate]
+      rw [sub_eq_add_neg,BedertTest.zz09]
       simp only [fourier_apply,zsmul_neg,neg_zsmul]
     have pt (t : UnitAddCircle) : f t*K (x-t) =
         ∑ i ∈ W, (w i*fourier i x) * (fourier (-i) t*f t) := by
@@ -4549,84 +4394,9 @@ theorem symmetric_cell_size (A : Finset ℤ) (q r : ℤ) :
     exact (Finset.card_le_card sub).trans ((Finset.card_union_le _ _).trans
       (Nat.add_le_add_left Finset.card_image_le _))
 
-/-- The residue classes of a Bedert chain meet his MPS growth condition on symmetric
-frequencies whenever its original slices grow by a factor greater than twenty. -/
-theorem symmetric_growth (A : Finset ℤ) (q r : ℕ → ℤ) (j : ℕ)
-    (maximum : ∀ i ≤ j, (A.filter (fun x => x ≡ -(r i) [ZMOD q i])).card ≤
-      (A.filter (fun x => x ≡ r i [ZMOD q i])).card)
-    (growth : ∀ i < j, 20*(A.filter (fun x => x ≡ r i [ZMOD q i])).card <
-      (A.filter (fun x => x ≡ r (i+1) [ZMOD q (i+1)])).card) :
-    let B := A ∪ A.image (fun x : ℤ => -x)
-    ∀ i < j, 10*(B.filter (fun x => x ≡ r i [ZMOD q i])).card <
-      (B.filter (fun x => x ≡ r (i+1) [ZMOD q (i+1)])).card := by
-  intro B i hi
-  have small := (symmetric_cell_size A (q i) (r i)).2
-  have big := (symmetric_cell_size A (q (i+1)) (r (i+1))).1
-  have major := maximum i hi.le
-  have next := growth i hi
-  dsimp only at small big
-  change 10*(B.filter _).card < (B.filter _).card
-  dsimp only [B]
-  omega
-
 end BedertSelection
 
 namespace BedertSelection
-
-/-- The seed and predecessor estimates of Lemma 8.1 furnish the full combinatorial
-inputs to Bedert's non-Archimedean test function, including growth for A union -A. -/
-theorem structural_inputs {P R : Type*} [Fintype P] [Finite R] [Nonempty R]
-    (base : P → ℕ) (positive : ∀ p, 0 < base p) (ρ : R → ℤ)
-    (unit : ∀ s p, ¬(base p : ℤ) ∣ ρ s)
-    (closed : ∀ s, ∃ t, ρ t ≡ -(ρ s) [ZMOD (∏ p, base p : ℕ)])
-    (A : Finset ℤ) (N : ℕ) (hN : 1 < Real.log N) (twenty : 20 ≤ (Real.log N)^4) :
-    let V := fun v : P → ℕ => ∏ p, base p^(v p)
-    let Q := fun v : P → ℕ => ∏ p, base p^(v p+1)
-    let card := fun v s => (A.filter (fun x => x ≡ V v*ρ s [ZMOD Q v])).card
-    (∀ v r, (∀ s, card v s ≤ card v r) → (Real.log N)^4 ≤ (card v r : ℝ) →
-      ∃ u < v, ∃ s, (card v r : ℝ) ≤ (Real.log N)^4*card u s) →
-    (∃ seed r, Real.sqrt N ≤ (card seed r : ℝ)) →
-    ∃ (J : ℕ) (q : Fin (J+1) → ℕ) (r : Fin (J+1) → ℤ),
-      (Real.log N)/(16*Real.log (Real.log N)) < J+1 ∧
-      (∀ i j, i ≤ j → q i ∣ q j) ∧
-      Pairwise (fun i j => Disjoint {x : ℤ | x ≡ r i [ZMOD q i]}
-                                     {x : ℤ | x ≡ r j [ZMOD q j]}) ∧
-      let B := A ∪ A.image (fun x : ℤ => -x)
-      let b := fun i => (B.filter fun x => x ≡ r i [ZMOD q i]).card
-      1 ≤ b 0 ∧ ∀ i : Fin J, 10*b i.castSucc < b i.succ := by
-  classical
-  intro V Q card pred seed
-  obtain ⟨z,t,large⟩ := seed
-  obtain ⟨J,v,s,lower,_,mono,maximal,first,growth⟩ := log_fiber_chain card N hN pred z t large
-  obtain ⟨order,disj⟩ := valuation_cells base positive v mono (fun i => ρ (s i)) (fun i => unit _)
-  refine ⟨J,fun i => Q (v i),fun i => (V (v i) : ℤ)*ρ (s i),lower,order,disj,?_⟩
-  intro B b
-  have bound (i : Fin (J+1)) : card (v i) (s i) ≤ b i ∧ b i ≤ 2*card (v i) (s i) := by
-    let u := v i
-    let a : ℤ := V u*ρ (s i)
-    obtain ⟨r',h'⟩ := closed (s i)
-    have QQ : Q u = V u * ∏ p, base p := by simp [V,Q,pow_succ,Finset.prod_mul_distrib]
-    have flip : (V u:ℤ)*ρ r' ≡ -a [ZMOD Q u] := by
-      rw [QQ,Nat.cast_mul]
-      simpa [a] using h'.mul_left' (c := (V u : ℤ))
-    have revert : A.filter (fun x => x ≡ -a [ZMOD Q u]) =
-        A.filter (fun x => x ≡ (V u:ℤ)*ρ r' [ZMOD Q u]) := by
-      apply Finset.filter_congr
-      intro x _
-      exact ⟨fun h => h.trans flip.symm, fun h => h.trans flip⟩
-    obtain ⟨lo,hi⟩ := symmetric_cell_size A (Q u) a
-    dsimp only at hi
-    rw [revert] at hi
-    have hi' : b i ≤ card (v i) (s i) + card (v i) r' := hi
-    exact ⟨lo,by have h := maximal i r'; omega⟩
-  refine ⟨first.trans (bound 0).1,?_⟩
-  intro i
-  have grows : (20:ℝ)*card (v i.castSucc) (s i.castSucc) < card (v i.succ) (s i.succ) :=
-    (mul_le_mul_of_nonneg_right twenty (Nat.cast_nonneg _)).trans_lt (growth i)
-  have natg : 20*card (v i.castSucc) (s i.castSucc) < card (v i.succ) (s i.succ) := by exact_mod_cast grows
-  obtain ⟨_,small⟩ := bound i.castSucc
-  obtain ⟨big,_⟩ := bound i.succ
-  omega
 
 end BedertSelection
 
@@ -4634,7 +4404,7 @@ namespace BedertSelection
 
 /-- Units modulo the product of the bases, represented by their ordinary integer values,
 satisfy the two residue conditions of the structural theorem. -/
-theorem unit_residue_conditions {P : Type*} [Fintype P] (base : P → ℕ) (gt : ∀ p, 1 < base p) :
+theorem zz13 {P : Type*} [Fintype P] (base : P → ℕ) (gt : ∀ p, 1 < base p) :
     let M := ∏ p, base p
     let ρ := fun s : (ZMod M)ˣ => ((s : ZMod M).val : ℤ)
     (∀ s p, ¬ (base p : ℤ) ∣ ρ s) ∧
@@ -4661,7 +4431,7 @@ namespace BedertSelection
 
 /-- Distinct valuations force dissociation by considering the term of smallest
 valuation in a hypothetical equality of two disjoint subset sums (Bedert, Lemma 7.1). -/
-theorem dissociated_of_valuation_injective (p : ℕ) (hp : p.Prime) (D : Finset ℤ)
+theorem zz0d (p : ℕ) (hp : p.Prime) (D : Finset ℤ)
     (nz : ∀ x ∈ D, x ≠ 0) (inj : Set.InjOn (fun x : ℤ => x.natAbs.factorization p) D) :
     AddDissociated (D : Set ℤ) := by
   classical
@@ -4707,7 +4477,7 @@ theorem valuation_card_le (A : Finset ℤ) (k : ℕ) (nz : ∀ x∈A, x≠0)
     (A : Set ℤ) (A.image ν) (fun _ hy => by simpa [Finset.mem_image] using hy)
   change (A.image ν).card ≤ k
   rw [← img, Finset.card_image_of_injOn inj]
-  exact dim D sub (dissociated_of_valuation_injective p hp D (fun x hx => nz x (sub hx)) inj)
+  exact dim D sub (zz0d p hp D (fun x hx => nz x (sub hx)) inj)
 
 end BedertSelection
 
@@ -4716,7 +4486,7 @@ open Finset
 namespace BedertSelection
 
 /-- Removing all prime powers at the selected primes leaves a unit residue. -/
-theorem valuation_unit_cover (Q : ℕ) (x : ℤ) (nz : x ≠ 0) :
+theorem zz06 (Q : ℕ) (x : ℤ) (nz : x ≠ 0) :
     let P := ↥(Nat.primesLE Q)
     let v := fun p : P => x.natAbs.factorization p
     ∃ r : (ZMod (primorial Q))ˣ, x ≡ ((∏ p : P, (p:ℕ)^v p : ℕ) : ℤ) *
@@ -4782,7 +4552,7 @@ theorem large_valuation_cell (A : Finset ℤ) (nonempty : A.Nonempty) (nz : ∀ 
   let cell (l : Label) := A.filter fun x =>
     x ≡ ((∏ p:P, (p:ℕ)^(val l p):ℕ):ℤ)*((l.2:ZMod M).val:ℤ) [ZMOD (∏ p:P, (p:ℕ)^(val l p+1):ℕ)]
   have cover (x : ℤ) (hx : x ∈ A) : ∃ l : Label, x ∈ cell l := by
-    obtain ⟨r,hr⟩ := valuation_unit_cover Q x (nz _ hx)
+    obtain ⟨r,hr⟩ := zz06 Q x (nz _ hx)
     let l : Label := ⟨fun p => ⟨_,mem_image_of_mem (fun x:ℤ => x.natAbs.factorization p) hx⟩,r⟩
     exact ⟨l,mem_filter.mpr ⟨hx,hr⟩⟩
   obtain ⟨x,hx⟩ := nonempty
@@ -4869,7 +4639,7 @@ namespace BedertSelection
 
 /-- Bedert's Corollary 7.2 on the low-dimensional branch, with unit leading
 constant for all sufficiently large N and uniform in the choice of Q. -/
-theorem eventually_large_cell (C ε : ℝ) (pos : 0 < ε) :
+theorem zz1g (C ε : ℝ) (pos : 0 < ε) :
     ∀ᶠ N : ℕ in atTop, ∀ (A : Finset ℤ), A.card = N → (∀ x∈A, x≠0) →
       ∀ k Q : ℕ, (∀ D : Finset ℤ, D⊆A → AddDissociated (D : Set ℤ) → D.card ≤ k) →
       (k:ℝ) ≤ C*(Real.log N)^4 → (Q:ℝ) ≤ √(Real.log N) →
@@ -4896,47 +4666,6 @@ end BedertSelection
 open Filter Finset Real
 
 namespace BedertSelection
-
-/-- Bedert's low-dimensional structural conclusion, with the single predecessor
-estimate of Proposition 7.9 as the only remaining hypothesis on valuation cells. -/
-theorem eventually_structural (C : ℝ) :
-    ∀ᶠ N : ℕ in atTop, ∀ (A : Finset ℤ), A.card = N → (∀ x∈A, x≠0) →
-    ∀ k Q : ℕ, (∀ D : Finset ℤ, D⊆A → AddDissociated (D : Set ℤ) → D.card ≤ k) →
-    (k:ℝ) ≤ C*(Real.log N)^4 → (Q:ℝ) ≤ √(Real.log N) →
-    let P := ↥(Nat.primesLE Q)
-    let M := primorial Q
-    let card := fun (v : P → ℕ) (r : (ZMod M)ˣ) =>
-      (A.filter fun x => x ≡ ((∏ p:P, (p:ℕ)^v p : ℕ):ℤ)*((r:ZMod M).val:ℤ)
-        [ZMOD (∏ p:P, (p:ℕ)^(v p+1) : ℕ)]).card
-    (∀ v r, (∀ s, card v s ≤ card v r) → (Real.log N)^4 ≤ (card v r:ℝ) →
-      ∃ u < v, ∃ s, (card v r:ℝ) ≤ (Real.log N)^4*card u s) →
-    ∃ (J : ℕ) (q : Fin (J+1) → ℕ) (r : Fin (J+1) → ℤ),
-      (Real.log N)/(16*Real.log (Real.log N)) < J+1 ∧ (∀ i j, i ≤ j → q i ∣ q j) ∧
-      Pairwise (fun i j => Disjoint {x : ℤ | x ≡ r i [ZMOD q i]} {x : ℤ | x ≡ r j [ZMOD q j]}) ∧
-      let B := A ∪ A.image (fun x:ℤ => -x)
-      let b := fun i => (B.filter fun x => x ≡ r i [ZMOD q i]).card
-      1 ≤ b 0 ∧ ∀ i : Fin J, 10*b i.castSucc < b i.succ := by
-  have grows : Tendsto (fun N:ℕ => Real.log N) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [eventually_large_cell C (1/2) (by norm_num),grows.eventually_ge_atTop 3]
-    with N seed hn A size nz k Q dim small cutoff P M card pred
-  let base : P → ℕ := fun p => p
-  have gt (p:P) : 1 < base p := (Nat.prime_of_mem_primesLE p.property).one_lt
-  have eqM : (∏ p:P,base p) = M := by
-    change (∏ p : ↥(Nat.primesLE Q), (p:ℕ)) = M
-    rw [Finset.prod_coe_sort (Nat.primesLE Q) (fun z => z)]; rfl
-  have units := unit_residue_conditions base gt
-  dsimp only at units
-  rw [eqM] at units
-  let : NeZero M := ⟨primorial_ne_zero Q⟩
-  apply structural_inputs base (fun p => zero_lt_one.trans (gt p))
-    (fun r:(ZMod M)ˣ => ((r:ZMod M).val:ℤ)) units.1 (by rw [eqM]; exact units.2) A N
-    (by change (3:ℝ)≤ Real.log N at hn; linarith)
-    (by have := pow_le_pow_left₀ (by norm_num : (0:ℝ)≤3) hn 4; norm_num at this; linarith) pred
-  obtain ⟨v,r,large⟩ := seed A size nz k Q dim small cutoff
-  refine ⟨v,r,?_⟩
-  rw [show (1:ℝ)-1/2=1/2 by norm_num,← Real.sqrt_eq_rpow] at large
-  exact large
 
 end BedertSelection
 end
@@ -5010,7 +4739,7 @@ namespace BedertSelection
 
 /-- Bedert's low-dimensional structural conclusion, with the single predecessor
 estimate of Proposition 7.9 as the only remaining hypothesis on valuation cells. -/
-theorem eventually_structural_levels (C : ℝ) :
+theorem zz0o (C : ℝ) :
     ∀ᶠ N : ℕ in atTop, ∀ (A : Finset ℤ), A.card = N → (∀ x∈A, x≠0) →
     ∀ k Q : ℕ, (∀ D : Finset ℤ, D⊆A → AddDissociated (D : Set ℤ) → D.card ≤ k) →
     (k:ℝ) ≤ C*(Real.log N)^4 → (Q:ℝ) ≤ √(Real.log N) →
@@ -5032,14 +4761,14 @@ theorem eventually_structural_levels (C : ℝ) :
       1 ≤ b 0 ∧ ∀ i : Fin J, 10*b i.castSucc < b i.succ := by
   have grows : Tendsto (fun N:ℕ => Real.log N) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [eventually_large_cell C (1/2) (by norm_num),grows.eventually_ge_atTop 3]
+  filter_upwards [zz1g C (1/2) (by norm_num),grows.eventually_ge_atTop 3]
     with N seed hn A size nz k Q dim small cutoff P M card pred
   let base : P → ℕ := fun p => p
   have gt (p:P) : 1 < base p := (Nat.prime_of_mem_primesLE p.property).one_lt
   have eqM : (∏ p:P,base p) = M := by
     change (∏ p : ↥(Nat.primesLE Q), (p:ℕ)) = M
     rw [Finset.prod_coe_sort (Nat.primesLE Q) (fun z => z)]; rfl
-  have units := unit_residue_conditions base gt
+  have units := zz13 base gt
   dsimp only at units
   rw [eqM] at units
   let : NeZero M := ⟨primorial_ne_zero Q⟩
@@ -5125,7 +4854,7 @@ namespace GreenLow
 /-- The two quantitative estimates from the valuation-cell argument imply the
 literal bounded-model target of the public Green reduction. The sieve constants
 are uniform in the level of the Fourier certificate. -/
-theorem low_child_of_alternative (C D : ℝ) (hC : 0<C) (hD : 0<D)
+theorem zz11 (C D : ℝ) (hC : 0<C) (hD : 0<D)
     (alternatives : ∀ j K : ℕ, 4096^(j+1) ≤ K → ∀ᶠ n : ℕ in atTop,
       (K:ℝ) ≤ Real.log n → ∀ A : Finset ℤ, 0 ∉ A → A.card=n → (∀ a∈A,-a∉A) →
       let k := ⌈Real.log (n:ℝ)^4⌉₊
@@ -5145,13 +4874,13 @@ theorem low_child_of_alternative (C D : ℝ) (hC : 0<C) (hD : 0<D)
   have hi : Integrable F := by
     apply integrable_finsetSum A
     intro b hb
-    have sm := Green1Circle.middle_measure.1.preimage (Green1Circle.dilation_preserves b (bne b hb)).measurable
+    have sm := Green1Circle.zz08.1.preimage (Green1Circle.zz05 b (bne b hb)).measurable
     exact ((integrable_const (1:ℝ)).indicator sm).sub (integrable_const _)
   have gt := large.2 (∫ x, |F x|) (fine large.1 A nz card antisym dim radius)
-  obtain ⟨S,c,hc,hs⟩ := GreenBedert.finite_certificate F hi (2*g) gt
+  obtain ⟨S,c,hc,hs⟩ := GreenBedert.zz0y F hi (2*g) gt
   refine ⟨S,c,hc,?_⟩
   dsimp only [F,I] at hs
-  simp_rw [GreenArcFourier.signal_coeff A bne] at hs
+  simp_rw [GreenArcFourier.zz1j A bne] at hs
   exact hs
 
 end GreenLow
@@ -5398,15 +5127,15 @@ namespace GreenLow
 
 /-- Both sieve branches and the §8.1 chain establish the full bounded-model
 Fourier certificate from the two explicit arithmetic error estimates. -/
-theorem low_of_projected_bounds (arithmetic : ProjectedBounds) : OMA.R_Green1_green_1_R1.H2 := by
-  obtain ⟨C,cpos,medium⟩ := BedertSieve.medium_signal_uniform
+theorem zz15 (arithmetic : ProjectedBounds) : OMA.R_Green1_green_1_R1.H2 := by
+  obtain ⟨C,cpos,medium⟩ := BedertSieve.zz1e
   obtain ⟨D,dpos,full⟩ := BedertSieve.full_signal_uniform
   let a := 2*Real.pi/Real.sqrt 3
   have ap : 0 < a := by dsimp [a]; positivity
-  apply low_child_of_alternative (2*C*a) (40*D*a) (by positivity) (by positivity)
+  apply zz11 (2*C*a) (40*D*a) (by positivity) (by positivity)
   intro j K hK
   have logs : Tendsto (fun n:ℕ => Real.log (n:ℝ)) atTop atTop := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [arithmetic j,BedertSelection.eventually_structural_levels 2,logs.eventually_ge_atTop 4]
+  filter_upwards [arithmetic j,BedertSelection.zz0o 2,logs.eventually_ge_atTop 4]
     with n errors levels big
   intro klog A nz card antisym k dim rad I U
   let z := Real.log (n:ℝ)
@@ -5433,7 +5162,7 @@ theorem low_of_projected_bounds (arithmetic : ProjectedBounds) : OMA.R_Green1_gr
     have low := one_le_pow₀ (show 1≤z by change 4≤z at big; linarith) (n := 4)
     change (⌈z^4⌉₊:ℝ) ≤ _; linarith
   let cellN (v : Levels L) (r : Residue L) := (cell A v r).card
-  have base : GreenBourgain.mass (GreenBourgain.signal A GreenBourgain.base) = a*U := GreenBourgain.base_discrepancy A
+  have base : GreenBourgain.mass (GreenBourgain.signal A GreenBourgain.base) = a*U := GreenBourgain.zz1a A
   have ne : ∀ b∈A,b≠0 := fun b hb he => nz (he ▸ hb)
   have up : 0≤U := integral_nonneg fun _ => abs_nonneg _
   by_cases pred : ∀ v r, (∀ s, cellN v s ≤ cellN v r) → z^4 ≤ (cellN v r:ℝ) →
@@ -5484,7 +5213,7 @@ open Finset
 namespace BedertSelection
 
 /-- Divide an exact common factor out of both the frequency and its congruence modulus. -/
-theorem cell_quotient (V M : ℕ) (r x : ℤ) :
+theorem zz18 (V M : ℕ) (r x : ℤ) :
     x ≡ (V:ℤ)*r [ZMOD (V:ℤ)*M] ↔ ∃ y : ℤ, x=(V:ℤ)*y ∧ y ≡ r [ZMOD M] := by
   constructor
   · intro h
@@ -5497,7 +5226,7 @@ theorem cell_quotient (V M : ℕ) (r x : ℤ) :
 
 /-- A product of prime powers at distinct primes has the specified valuation at
 every coordinate. -/
-theorem factorization_of_levels (Q : ℕ) (v : ↥(Nat.primesLE Q) → ℕ) (p : ↥(Nat.primesLE Q)) :
+theorem zz16 (Q : ℕ) (v : ↥(Nat.primesLE Q) → ℕ) (p : ↥(Nat.primesLE Q)) :
     (∏ i : ↥(Nat.primesLE Q), (i:ℕ)^v i).factorization p = v p := by
   classical
   have hp (i : ↥(Nat.primesLE Q)) := Nat.prime_of_mem_primesLE i.property
@@ -5511,14 +5240,14 @@ theorem factorization_of_levels (Q : ℕ) (v : ↥(Nat.primesLE Q) → ℕ) (p :
 
 /-- The unit residue condition recovers every exact valuation of an integer from
 the projected frequency class. -/
-theorem valuations_of_cell (Q : ℕ) (v : ↥(Nat.primesLE Q) → ℕ)
+theorem zz01 (Q : ℕ) (v : ↥(Nat.primesLE Q) → ℕ)
     (r : (ZMod (primorial Q))ˣ) (x : ℤ) (nz : x≠0) :
     let V := (∏ p : ↥(Nat.primesLE Q), (p:ℕ)^v p)
     x ≡ (V:ℤ)*((r:ZMod (primorial Q)).val:ℤ) [ZMOD (V:ℤ)*(primorial Q:ℕ)] →
     ∀ p : ↥(Nat.primesLE Q), x.natAbs.factorization p = v p := by
   intro V cell p
   let M := primorial Q
-  obtain ⟨y,hxy,hy⟩ := (cell_quotient _ _ _ _).mp cell
+  obtain ⟨y,hxy,hy⟩ := (zz18 _ _ _ _).mp cell
   have non : V*y.natAbs ≠ 0 := by simpa [hxy,Int.natAbs_mul] using Int.natAbs_ne_zero.mpr nz
   have divM : (p:ℕ) ∣ M := (Nat.prime_of_mem_primesLE p.property).dvd_primorial_iff.mpr
     (Nat.mem_primesLE.mp p.property).1
@@ -5530,19 +5259,19 @@ theorem valuations_of_cell (Q : ℕ) (v : ↥(Nat.primesLE Q) → ℕ)
       (Nat.eq_one_of_dvd_coprimes (ZMod.val_coe_unit_coprime r) d' divM)
   rw [hxy,Int.natAbs_mul,Int.natAbs_natCast,Nat.factorization_mul (left_ne_zero_of_mul non)
     (right_ne_zero_of_mul non),Finsupp.add_apply,Nat.factorization_eq_zero_of_not_dvd ny,add_zero]
-  exact factorization_of_levels Q v p
+  exact zz16 Q v p
 
 /-- In a selected dilated Fourier frequency, the input level is below the target
 level, and the multiplier supplies their precise coordinatewise difference. -/
-theorem multiplier_valuations (Q : ℕ) (mu ν : ↥(Nat.primesLE Q) → ℕ)
+theorem zz0j (Q : ℕ) (mu ν : ↥(Nat.primesLE Q) → ℕ)
     (s r : (ZMod (primorial Q))ˣ) (a n : ℤ) (ha : a≠0) (hn : n≠0) :
     let V := fun u : ↥(Nat.primesLE Q) → ℕ => ∏ p : ↥(Nat.primesLE Q), (p:ℕ)^u p
     let cell := fun u (r : (ZMod (primorial Q))ˣ) (x:ℤ) =>
       x ≡ (V u:ℤ)*((r:ZMod (primorial Q)).val:ℤ) [ZMOD (V u:ℤ)*(primorial Q:ℕ)]
     cell mu s a → cell ν r (n*a) → mu ≤ ν ∧ (∀ p : ↥(Nat.primesLE Q), n.natAbs.factorization p = ν p-mu p) := by
   intro V cell source target
-  have hv := valuations_of_cell Q ν r (n*a) (mul_ne_zero hn ha) target
-  have hmu := valuations_of_cell Q mu s a ha source
+  have hv := zz01 Q ν r (n*a) (mul_ne_zero hn ha) target
+  have hmu := zz01 Q mu s a ha source
   have eqn (p : ↥(Nat.primesLE Q)) : n.natAbs.factorization p + mu p = ν p := by
     simpa only [Int.natAbs_mul,Nat.factorization_mul (Int.natAbs_ne_zero.mpr hn)
       (Int.natAbs_ne_zero.mpr ha),Finsupp.add_apply,hmu] using hv p
@@ -5558,7 +5287,7 @@ namespace BedertSelection
 negative frequencies are covered by the signed integer n. The only surviving
 multipliers are a prescribed product of small prime powers times a Q-rough integer,
 in a prescribed unit residue modulo the small primorial. -/
-theorem projected_multiplier_iff (L Q : ℕ)
+theorem zz0a (L Q : ℕ)
     (mu v : ↥(Nat.primesLE L) → ℕ) (s r : (ZMod (primorial L))ˣ)
     (a n : ℤ) (ha : a ≠ 0) (hn : n ≠ 0)
     (medium : ∀ p : ℕ, p.Prime → L < p → p ≤ Q → ¬(p:ℤ) ∣ n) :
@@ -5580,7 +5309,7 @@ theorem projected_multiplier_iff (L Q : ℕ)
     apply prod_congr rfl
     intro i _
     rw [← pow_add,Pi.sub_apply,Nat.sub_add_cancel (leq i)]
-  obtain ⟨y,ay,ys⟩ := (cell_quotient _ _ _ _).mp source
+  obtain ⟨y,ay,ys⟩ := (zz18 _ _ _ _).mp source
   have valcast (z : ℤ) (u : (ZMod M)ˣ) :
       z ≡ ((u : ZMod M).val:ℤ) [ZMOD M] ↔ (z:ZMod M)=u := by
     rw [← ZMod.intCast_eq_intCast_iff]; simp
@@ -5592,15 +5321,15 @@ theorem projected_multiplier_iff (L Q : ℕ)
     change n*a ≡ (V v:ℤ)*((r:ZMod M).val:ℤ) [ZMOD (V v:ℤ)*M] ↔ _
     rw [rearr,Int.ModEq.mul_left_cancel_iff' (Nat.cast_ne_zero.mpr (positive v)),valcast,Int.cast_mul,yc]
   refine ⟨fun target => ?_,?_⟩
-  · obtain ⟨leq,vals⟩ := multiplier_valuations L mu v s r a n ha hn source target
+  · obtain ⟨leq,vals⟩ := zz0j L mu v s r a n ha hn source target
     let w := fun i : ↥(Nat.primesLE L) => n.natAbs.factorization i
     have wval : w = v-mu := funext vals
-    obtain ⟨u,nu⟩ := valuation_unit_cover L n hn
+    obtain ⟨u,nu⟩ := zz06 L n hn
     have mm : (∏ p : ↥(Nat.primesLE L),(p:ℕ)) = M := by
       rw [Finset.prod_coe_sort (Nat.primesLE L) (fun z => z)]; rfl
     change n ≡ (V w : ℤ)*((u:ZMod M).val:ℤ) [ZMOD ((∏ p : ↥(Nat.primesLE L),(p:ℕ)^(w p+1):ℕ):ℤ)] at nu
     simp only [pow_succ,prod_mul_distrib,mm,Nat.cast_mul] at nu
-    obtain ⟨h,nh,hu⟩ := (cell_quotient (V w) M _ n).mp nu
+    obtain ⟨h,nh,hu⟩ := (zz18 (V w) M _ n).mp nu
     rw [wval] at nh
     refine ⟨leq,h,nh,(test leq h nh).mp target,?_⟩
     intro p hp pq ph
@@ -5630,7 +5359,7 @@ theorem prime_outside_levels (L : ℕ) (v : ↥(Nat.primesLE L) → ℕ) (p : �
 /-- Coefficient-by-coefficient form of the medium-prime block identity in Bedert §7.
 For each source slice, the remaining rough weight is dilated by its prescribed
 prime powers, and multiplied by the scalar weight of that dilation. -/
-theorem medium_block_coefficient {R : Type*} [CommSemiring R] (w : ℕ →* R) (L Q : ℕ)
+theorem zz0b {R : Type*} [CommSemiring R] (w : ℕ →* R) (L Q : ℕ)
     (mu v : ↥(Nat.primesLE L) → ℕ) (s r : (ZMod (primorial L))ˣ) (A : Finset ℤ)
     (anz : ∀ a ∈ A, a≠0) (m : ℤ) (mnz : m≠0) :
     let M := primorial L
@@ -5655,7 +5384,7 @@ theorem medium_block_coefficient {R : Type*} [CommSemiring R] (w : ℕ →* R) (
         m/a = (K:ℤ)*(m/((K:ℤ)*a)) := by
     have ma := Int.ediv_mul_cancel hit.1
     have nz : m/a≠0 := fun h => mnz (by rwa [h,zero_mul,eq_comm] at ma)
-    obtain ⟨leq,h,nh,hs,hr⟩ := (projected_multiplier_iff L Q mu v s r a (m/a)
+    obtain ⟨leq,h,nh,hs,hr⟩ := (zz0a L Q mu v s r a (m/a)
       (anz a ha) nz hit.2 (src a ha)).mp (by change cell v r (m/a*a); rw [ma]; exact tgt)
     have eq : m = (K:ℤ)*a*h := by rw [← ma,nh]; ring
     have quotient : m/((K:ℤ)*a)=h := by
@@ -5700,7 +5429,7 @@ open scoped Classical
 
 /-- Partition any finite sum by the exact valuation levels and unit residues of its
 integer frequencies. -/
-theorem sum_valuation_cells {R : Type*} [AddCommMonoid R] (L : ℕ) (A : Finset ℤ)
+theorem zz0q {R : Type*} [AddCommMonoid R] (L : ℕ) (A : Finset ℤ)
     (nz : ∀ a ∈ A, a≠0) (F : ℤ → R) :
     let M := primorial L
     letI : NeZero M := ⟨primorial_ne_zero L⟩
@@ -5712,7 +5441,7 @@ theorem sum_valuation_cells {R : Type*} [AddCommMonoid R] (L : ℕ) (A : Finset 
   intro M levels V cell
   let : NeZero M := ⟨primorial_ne_zero L⟩
   have covers (a:ℤ) (ha : a≠0) : ∃ r, cell (levels a) r a := by
-    obtain ⟨r,hr⟩ := valuation_unit_cover L a ha
+    obtain ⟨r,hr⟩ := zz06 L a ha
     have mm : (∏ p : ↥(Nat.primesLE L),(p:ℕ)) = M := by
       rw [Finset.prod_coe_sort (Nat.primesLE L) (fun z => z)]; rfl
     refine ⟨r,?_⟩
@@ -5723,7 +5452,7 @@ theorem sum_valuation_cells {R : Type*} [AddCommMonoid R] (L : ℕ) (A : Finset 
       (levels a,residue a)=(u,r) ↔ cell u r a := by
     have cur : cell (levels a) (residue a) a := by simpa [residue,nz _ ha] using spec ha
     refine ⟨fun h => by obtain ⟨rfl,rfl⟩ := Prod.mk.inj h; exact cur,fun target => ?_⟩
-    have eq : levels a=u := funext (valuations_of_cell L u r a (nz _ ha) target)
+    have eq : levels a=u := funext (zz01 L u r a (nz _ ha) target)
     apply Prod.ext eq
     rw [←eq] at target
     have nonzero : (V (levels a):ℤ)≠0 := Nat.cast_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr
@@ -5776,7 +5505,7 @@ theorem medium_spectrum {R : Type*} [CommSemiring R] (w : ℕ →* R) (L Q : ℕ
   intro M V cell levels medium rough selected
   let : NeZero M := ⟨primorial_ne_zero L⟩
   let F := fun a:ℤ => if a∣m ∧ medium (m/a) then w (m/a).natAbs else 0
-  rw [show (∑ a∈A, F a) = _ from sum_valuation_cells L A nz F, Finset.sum_filter]
+  rw [show (∑ a∈A, F a) = _ from zz0q L A nz F, Finset.sum_filter]
   apply sum_congr rfl
   intro mu _
   dsimp only
@@ -5784,12 +5513,12 @@ theorem medium_spectrum {R : Type*} [CommSemiring R] (w : ℕ →* R) (L Q : ℕ
   · rw [if_pos leq,mul_sum]
     apply sum_congr rfl
     intro s _
-    simpa only [if_pos leq] using medium_block_coefficient w L Q mu v s r (A.filter (cell mu s))
+    simpa only [if_pos leq] using zz0b w L Q mu v s r (A.filter (cell mu s))
       (fun a ha => nz a (mem_filter.mp ha).1) m mnz (fun _ h => (mem_filter.mp h).2) selected
   · rw [if_neg leq]
     apply sum_eq_zero
     intro s _
-    simpa only [if_neg leq] using medium_block_coefficient w L Q mu v s r (A.filter (cell mu s))
+    simpa only [if_neg leq] using zz0b w L Q mu v s r (A.filter (cell mu s))
       (fun a ha => nz a (mem_filter.mp ha).1) m mnz (fun _ h => (mem_filter.mp h).2) selected
 
 end BedertSelection
@@ -5824,7 +5553,7 @@ theorem full_spectrum {R : Type*} [CommSemiring R] (w : ℕ →* R) (L Q : ℕ) 
     have ma := Int.ediv_mul_cancel div
     have nn : m/a≠0 := fun h => mnz (by rwa [h,zero_mul,eq_comm] at ma)
     have sel : cell v r (m/a*a) := ma.symm ▸ tgt
-    obtain ⟨le,vals⟩ := multiplier_valuations L u v s r a (m/a) (nz a ha) nn src sel
+    obtain ⟨le,vals⟩ := zz0j L u v s r a (m/a) (nz a ha) nn src sel
     have uv : u=v := by
       funext p
       have zer := Nat.factorization_eq_zero_of_not_dvd (fun d => hr p (Nat.prime_of_mem_primesLE p.property)
@@ -5833,12 +5562,12 @@ theorem full_spectrum {R : Type*} [CommSemiring R] (w : ℕ →* R) (L Q : ℕ) 
       have lo : u p ≤ v p := le p
       omega
     subst u
-    obtain ⟨_,h,nh,hs,_⟩ := (projected_multiplier_iff L Q v v s r a (m/a) (nz a ha) nn
+    obtain ⟨_,h,nh,hs,_⟩ := (zz0a L Q v v s r a (m/a) (nz a ha) nn
       (fun p hp _ hi => hr p hp hi) src).mp sel
     have same : m/a=h := by simpa using nh
     exact ⟨rfl,same ▸ hs⟩
   have last : (∑a∈A,F a) = row v := by
-    rw [show (∑a∈A,F a) = ∑u∈A.image levels,row u from sum_valuation_cells L A nz F]
+    rw [show (∑a∈A,F a) = ∑u∈A.image levels,row u from zz0q L A nz F]
     apply sum_eq_single v
     · intro u _ une
       apply sum_eq_zero
@@ -5851,7 +5580,7 @@ theorem full_spectrum {R : Type*} [CommSemiring R] (w : ℕ →* R) (L Q : ℕ) 
       intro s _
       apply sum_eq_zero
       intro a ha
-      have eq : levels a=v := funext (valuations_of_cell L v s a (nz a (mem_filter.mp ha).1)
+      have eq : levels a=v := funext (zz01 L v s a (nz a (mem_filter.mp ha).1)
         (mem_filter.mp ha).2)
       exact False.elim (absent (mem_image.mpr ⟨a,(mem_filter.mp ha).1,eq⟩))
   refine last.trans (sum_congr rfl (fun s _ => sum_congr rfl (fun a ha => ?_)))
@@ -6263,7 +5992,7 @@ namespace GreenLayers
 
 /-- The actual radius in the low-dimensional reduction against the two sieve
 cutoffs. The constants are uniform in the chosen valuation layer and frequency. -/
-theorem eventually_noise_scales (C : ℝ) (J : ℕ) :
+theorem zz17 (C : ℝ) (J : ℕ) :
     ∀ᶠ n : ℕ in atTop,
     let z := Real.log n
     let k := ⌈z^4⌉₊
@@ -6347,7 +6076,7 @@ theorem eventually_noise_scales (C : ℝ) (J : ℕ) :
 /-- Direct normalization of the product of the signed-divisor supremum and
 the signed-multiplier mass, plus the comparison with the ordered and
 non-Archimedean perturbation tolerances. -/
-theorem eventually_noise_energy (J : ℕ) :
+theorem zz0f (J : ℕ) :
     ∀ᶠ n : ℕ in atTop,
     let z := Real.log n
     let k := ⌈z^4⌉₊
@@ -6362,7 +6091,7 @@ theorem eventually_noise_energy (J : ℕ) :
       (3*(max 1 L:ℕ)*d)^2 ≤ S/((4096^(J+1):ℕ):ℝ)^2 := by
   have tend : Tendsto (fun n:ℕ => Real.log (n:ℝ)) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [eventually_noise_scales (8/Real.log 2) J,tend.eventually_ge_atTop 1]
+  filter_upwards [zz17 (8/Real.log 2) J,tend.eventually_ge_atTop 1]
     with n bounds zn
   intro z k H Q L
   obtain ⟨hp,qp,lq,rough,per,aggregate,hundred,packet⟩ := bounds
@@ -6398,7 +6127,7 @@ namespace GreenRough
 
 /-- Removing one prime factor injects each nonunit rough divisor into a pair.
 Summing 1/d first over this image avoids estimating the divisor count. -/
-theorem reciprocal_recursion (D P : Finset ℕ) (Q : ℕ) (pos : 0 < Q)
+theorem zz1l (D P : Finset ℕ) (Q : ℕ) (pos : 0 < Q)
     (one : 1 ∈ D)
     (fac : ∀ d ∈ D.erase 1, ∃ p ∈ P, Q ≤ p ∧ ∃ q ∈ D, 0 < q ∧ d = p*q) :
     (Q : ℝ) * (∑ d ∈ D.erase 1, (d : ℝ)⁻¹) ≤
@@ -6447,7 +6176,7 @@ theorem reciprocal_bound (m Q : ℕ) (hm : 0 < m) (hq : 0 < Q)
     ∑ d ∈ D.erase 1, (d:ℝ)⁻¹ ≤ 2 * m.primeFactors.card / (Q:ℝ) := by
   intro D
   have one : 1 ∈ D := by simp [D, hm.ne']
-  have h := reciprocal_recursion D m.primeFactors Q hq one (by
+  have h := zz1l D m.primeFactors Q hq one (by
     intro d hd
     obtain ⟨hne, hd⟩ := mem_erase.mp hd
     obtain ⟨div, rough⟩ := mem_filter.mp hd
@@ -6869,7 +6598,7 @@ theorem actual_layer {L Q H K:ℕ} (A W : Finset ℤ) (u v : Levels L) (r : Resi
     fun a _ s t h j => cell_unique (powers u) (primorial L) (powers_nz u) a s t h j
   have groupmax (s:Residue L) : (src s).card≤K := (sets s) ▸ bins s
   have w := fun d => (show ‖GreenBourgain.weight d‖≤(d:ℝ)⁻¹ by
-    simpa only [one_div] using GreenBourgain.weight_bound d)
+    simpa only [one_div] using GreenBourgain.zz0z d)
   obtain ⟨tail,split,energy⟩ := single_layer A W (primorial L) Q H K k hk nz r pred unique groupmax
     hQ pos hW few GreenBourgain.weight w cut amp
   refine ⟨tail,?_,energy⟩
@@ -6925,7 +6654,7 @@ theorem medium_actual {L Q T K : ℕ} (A : Finset ℤ) (v : Levels L) (r:Residue
     obtain ⟨a,ha⟩ := large
     rw [cell_eq] at ha
     obtain ⟨mem,tgt⟩ := mem_filter.mp ha
-    have eq : level L a=v := funext (BedertSelection.valuations_of_cell L v r a (nz a mem) tgt)
+    have eq : level L a=v := funext (BedertSelection.zz01 L v r a (nz a mem) tgt)
     exact mem_filter.mpr ⟨mem_image.mpr ⟨a,mem,eq⟩,le_rfl⟩
   have Wspec := window_spec T v r
   have hW (m:ℤ) (hm:m∈W) : m≠0 ∧ m.natAbs≤2*T := ⟨(Wspec m hm).1,(Wspec m hm).2.1⟩
@@ -6935,7 +6664,7 @@ theorem medium_actual {L Q T K : ℕ} (A : Finset ℤ) (v : Levels L) (r:Residue
   let tail (u:Levels L) : ℤ→ℂ := if hu:u∈U then t ⟨u,hu⟩ else 0
   let w (u:Levels L) := GreenBourgain.weight (powers (v-u))
   have coef (u) (_:u∈U) : ‖w u‖ ≤ ((powers (v-u):ℕ):ℝ)⁻¹ := by
-    simpa only [w,one_div] using GreenBourgain.weight_bound (powers (v-u))
+    simpa only [w,one_div] using GreenBourgain.zz0z (powers (v-u))
   have unit : w v=1 := by simp [w,powers]
   have tails (u) (hu:u∈U) : ∑m∈W, ‖cut m*tail u m‖^2≤d^2 := by
     simpa only [tail,dif_pos hu] using (bound ⟨u,hu⟩).trans numeric
@@ -7003,7 +6732,7 @@ theorem eventually_full : ∀ᶠ n : ℕ in Filter.atTop, ∀ A : Finset ℤ, 0�
     (∀ s, (cell A v s).card ≤ (cell A v r).card) → ∀ cut : ℤ → ℂ,
     (∀ m, ‖cut m‖≤1) → (∀ m:ℤ,m.natAbs≤radius n → cut m=1) →
     errorEnergy A (window (radius n)) v r cut (fullEligible (bigPrimes n)) ≤ ((cell A v r).card:ℝ)/100 := by
-  filter_upwards [GreenLayers.eventually_noise_energy 0] with n scales A nz sign size v r maxim cut amp flat
+  filter_upwards [GreenLayers.zz0f 0] with n scales A nz sign size v r maxim cut amp flat
   obtain ⟨tp,qp,lq,few,es⟩ := scales
   obtain ⟨bound,small,_⟩ := es ((cell A v r).card:ℝ) (Nat.cast_nonneg _)
   have ns : ∀ a∈A,a≠0 := fun a ha h => nz (h ▸ ha)
@@ -7028,7 +6757,7 @@ theorem projected_bounds : GreenLow.ProjectedBounds := by
   intro j
   have logT : Tendsto (fun n:ℕ => Real.log (n:ℝ)) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [eventually_full,GreenLayers.eventually_noise_energy j,logT.eventually_ge_atTop 1]
+  filter_upwards [eventually_full,GreenLayers.zz0f j,logT.eventually_ge_atTop 1]
     with n full scales logn A nz _ sign size
   intro L Q T v r maximum cut amp flat
   refine ⟨full A nz sign size v r maximum cut amp flat,?_⟩
@@ -7068,7 +6797,7 @@ end
 
 /-- The bounded low-dimensional case of Bedert's theorem. -/
 theorem GreenLow.low_child : OMA.R_Green1_green_1_R1.H2 :=
-  GreenLow.low_of_projected_bounds GreenDistribution.projected_bounds
+  GreenLow.zz15 GreenDistribution.projected_bounds
 end
 
 theorem OMA.solution : type_of% @Green1.green_1 := by

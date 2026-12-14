@@ -1,461 +1,231 @@
 import OMAStatements.S_mo_446786
-
-namespace OMA.S_mo_446786
-section
+open OMA.S_mo_446786
 open Set MeasureTheory
-abbrev Cant := ℕ → Bool
-end
-end OMA.S_mo_446786
+open scoped ENNReal
 
-namespace OMA.S_mo_446786
-section
-open Set MeasureTheory
-def readRow (n : ℕ) (p : Cant) : Cant := fun k => p (Nat.pair n k)
-end
-end OMA.S_mo_446786
+namespace MOCounter
 
-namespace OMA.S_mo_446786
-section
-open Set MeasureTheory
-theorem cont_readRow (n : ℕ) : Continuous (readRow n) := by
-  exact continuous_pi fun k => continuous_apply (Nat.pair n k)
-end
-end OMA.S_mo_446786
+abbrev Pattern := ℕ → ZMod 2
+abbrev Codes := ℕ → Pattern
 
-namespace OMA.S_mo_446786
-section
-open Set MeasureTheory
-theorem readRow_encode (f : ℕ → Cant) : ∃ p, ∀ n, readRow n p = f n := by
-  refine ⟨fun k => f k.unpair.1 k.unpair.2, ?_⟩
-  intro n
-  funext k
-  simp [readRow]
-end
-end OMA.S_mo_446786
+noncomputable def testBit (p : Prop) : ZMod 2 := by
+  classical
+  exact if p then 1 else 0
 
-open Set MeasureTheory
+lemma open_test_pattern {X : Type*} [TopologicalSpace X] {A : Set X}
+    (hA : @MeasurableSet X (borel X) A) :
+    ∃ U : ℕ → Set X, (∀ n, IsOpen (U n)) ∧
+      ∃ B : Set Pattern, MeasurableSet B ∧
+        A = (fun x n => testBit (x ∈ U n)) ⁻¹' B := by
+  classical
+  change MeasurableSpace.GenerateMeasurable {s : Set X | IsOpen s} A at hA
+  induction hA with
+  | basic A hA =>
+    refine ⟨fun _ => A, fun _ => hA, {p | p 0 = 1}, ?_, ?_⟩
+    · exact (measurableSet_singleton (1 : ZMod 2)).preimage (measurable_pi_apply 0)
+    · ext x
+      by_cases hx : x ∈ A <;> simp [testBit, hx]
+  | empty => exact ⟨fun _ => ∅, fun _ => isOpen_empty, ∅, MeasurableSet.empty, rfl⟩
+  | compl A hA ih =>
+    obtain ⟨U, hU, B, hB, h⟩ := ih
+    exact ⟨U, hU, Bᶜ, hB.compl, congrArg Set.compl h⟩
+  | iUnion A hA ih =>
+    choose U hU B hB h using ih
+    refine ⟨fun k => U k.unpair.1 k.unpair.2, fun _ => hU _ _,
+      ⋃ i, (fun p j => p (Nat.pair i j)) ⁻¹' B i, ?_, ?_⟩
+    · exact MeasurableSet.iUnion (fun i =>
+        (hB i).preimage (measurable_pi_lambda _ (fun j => measurable_pi_apply (Nat.pair i j))))
+    · ext x
+      simp only [mem_iUnion, mem_preimage, Nat.unpair_pair]
+      exact exists_congr (fun i => Iff.of_eq (congrArg (fun s : Set X => x ∈ s) (h i)))
 
-theorem OMA.S_mo_446786.locallyBorel_of_measurable
-    {X : Type*} [TopologicalSpace X] (μ : @Measure X (borel X)) {E : Set X}
-    (hE : @MeasurableSet X (borel X) E) : LocallyBorel μ E := by
-  intro A hA hμ
-  exact hE.inter hA
+lemma countable_open_basis :
+    ∃ V : ℕ → Set Codes, (∀ n, IsOpen (V n)) ∧
+      ∀ U : Set Codes, IsOpen U → ∀ x ∈ U, ∃ n, x ∈ V n ∧ V n ⊆ U := by
+  obtain ⟨b, hb, _, hbas⟩ := TopologicalSpace.exists_countable_basis Codes
+  have hn : b.Nonempty := by
+    obtain ⟨v, hv, _, _⟩ := hbas.exists_subset_of_mem_open (mem_univ (0 : Codes)) isOpen_univ
+    exact ⟨v, hv⟩
+  obtain ⟨V, rfl⟩ := hb.exists_eq_range hn
+  refine ⟨V, fun n => hbas.isOpen (mem_range_self n), ?_⟩
+  intro U hU x hx
+  obtain ⟨v, ⟨n, rfl⟩, hxn, hnU⟩ := hbas.exists_subset_of_mem_open hx hU
+  exact ⟨n, hxn, hnU⟩
 
-theorem OMA.S_mo_446786.measurable_of_locallyBorel_of_measure_lt_top
-    {X : Type*} [TopologicalSpace X] (μ : @Measure X (borel X)) {E : Set X}
-    (hE : LocallyBorel μ E) (hμ : μ Set.univ < ⊤) :
-    @MeasurableSet X (borel X) E := by
-  simpa using hE Set.univ MeasurableSet.univ hμ
+abbrev Index := Codes → ZMod 2
+abbrev BorelPattern := {B : Set Pattern // MeasurableSet B}
 
-namespace OMA.S_mo_446786
-section
-open Set MeasureTheory
-theorem locallyBorel_inter
-    {X : Type*} [TopologicalSpace X]
-    (μ : @Measure X (borel X)) {E A : Set X}
-    (hE : LocallyBorel μ E)
-    (hA : @MeasurableSet X (borel X) A) (hμ : μ A < ⊤) :
-    @MeasurableSet X (borel X) (E ∩ A) := by
-  exact hE A hA hμ
-end
-end OMA.S_mo_446786
+noncomputable def counterIndex (B : BorelPattern) : Index :=
+  fun c => testBit (c 0 ∈ B.1)
 
-open MeasureTheory Set
+lemma counterIndex_injective : Function.Injective counterIndex := by
+  classical
+  intro B D h
+  apply Subtype.ext
+  ext p
+  have hp := congrFun h (fun _ => p)
+  by_cases hb : p ∈ B.1 <;> by_cases hd : p ∈ D.1 <;>
+    simp_all [counterIndex, testBit]
 
-theorem OMA.S_mo_446786.countable_fst_open {D C : Type*} [TopologicalSpace D] [DiscreteTopology D] [TopologicalSpace C]
-    [MeasurableSpace (D × C)] [BorelSpace (D × C)] (μ : Measure (D × C)) [μ.IsOpenPosMeasure]
-    (U : Set (D × C)) (hU : IsOpen U) (hfin : μ U < ⊤) : (Prod.fst '' U).Countable := by
-  let A : D → Set (D × C) := fun d => U ∩ Prod.fst ⁻¹' {d}
-  have ho (d) : IsOpen (A d) := hU.inter ((isOpen_discrete _).preimage continuous_fst)
-  have hd : Pairwise (Function.onFun Disjoint A) := by
+lemma diagonal_counterexample {I : Type*} [TopologicalSpace I]
+    (embed : BorelPattern → I) (hembed : Function.Injective embed) :
+    ∃ E : Set (I × Codes),
+      (∀ i : I, @MeasurableSet Codes (borel Codes) ((fun x => (i, x)) ⁻¹' E)) ∧
+      ¬ @MeasurableSet (I × Codes) (borel (I × Codes)) E := by
+  classical
+  obtain ⟨V, hV, hbas⟩ := countable_open_basis
+  let eval : Codes → Codes → Pattern := fun c x n =>
+    testBit (∃ k, c n k = 1 ∧ x ∈ V k)
+  have hm : Measurable (fun c => eval c c) := by
+    refine measurable_pi_lambda _ (fun n => ?_)
+    change Measurable (fun c : Codes => testBit (∃ k, c n k = 1 ∧ c ∈ V k))
+    unfold testBit
+    apply Measurable.ite _ measurable_const measurable_const
+    have hs : {c : Codes | ∃ k, c n k = 1 ∧ c ∈ V k} =
+        ⋃ k, {c : Codes | c n k = 1} ∩ V k := by ext c; simp
+    rw [hs]
+    exact MeasurableSet.iUnion (fun k =>
+      ((measurableSet_singleton (1 : ZMod 2)).preimage
+        ((measurable_pi_apply k).comp (measurable_pi_apply n))).inter (hV k).measurableSet)
+  let E : Set (I × Codes) := {p | ∃ B : BorelPattern,
+    embed B = p.1 ∧ eval p.2 p.2 ∉ B.1}
+  refine ⟨E, ?_, ?_⟩
+  · intro i
+    have hbc : (inferInstance : MeasurableSpace Codes) = borel Codes := BorelSpace.measurable_eq
+    rw [← hbc]
+    by_cases hi : ∃ B, embed B = i
+    · obtain ⟨B, hB⟩ := hi
+      have hset : (fun x : Codes => (i, x)) ⁻¹' E = (fun c => eval c c) ⁻¹' B.1ᶜ := by
+        ext c
+        change (∃ D : BorelPattern, embed D = i ∧ eval c c ∉ D.1) ↔ eval c c ∉ B.1
+        constructor
+        · rintro ⟨D, hD, hc⟩
+          rwa [hembed (hD.trans hB.symm)] at hc
+        · exact fun hc => ⟨B, hB, hc⟩
+      rw [hset]
+      exact B.2.compl.preimage hm
+    · have hset : (fun x : Codes => (i, x)) ⁻¹' E = ∅ := by
+        ext c
+        exact ⟨fun ⟨B, hB, _⟩ => (hi ⟨B, hB⟩).elim, False.elim⟩
+      rw [hset]
+      exact MeasurableSet.empty
+  · intro hE
+    obtain ⟨U, hU, B, hB, hEq⟩ := open_test_pattern hE
+    let i := embed ⟨B, hB⟩
+    let W : ℕ → Set Codes := fun n => (fun x => (i, x)) ⁻¹' U n
+    have hW : ∀ n, IsOpen (W n) := fun n =>
+      (hU n).preimage (continuous_const.prodMk continuous_id)
+    let c : Codes := fun n k => if V k ⊆ W n then 1 else 0
+    have hc (x : Codes) (n : ℕ) :
+        (∃ k, c n k = 1 ∧ x ∈ V k) ↔ (i, x) ∈ U n := by
+      change (∃ k, (if V k ⊆ W n then (1 : ZMod 2) else 0) = 1 ∧ x ∈ V k) ↔ x ∈ W n
+      constructor
+      · rintro ⟨k, hk, hx⟩
+        split at hk
+        · exact ‹V k ⊆ W n› hx
+        · exact (zero_ne_one hk).elim
+      · intro hx
+        obtain ⟨k, hk, hsub⟩ := hbas _ (hW n) x hx
+        exact ⟨k, if_pos hsub, hk⟩
+    have heval : eval c c = fun n => testBit ((i, c) ∈ U n) := by
+      funext n
+      simp only [eval, hc]
+    have hmem : (i, c) ∈ E ↔ eval c c ∈ B := by
+      rw [heval]
+      exact Iff.of_eq (congrArg (fun T : Set (I × Codes) => (i, c) ∈ T) hEq)
+    have hnmem : (i, c) ∈ E ↔ eval c c ∉ B := by
+      change (∃ D : BorelPattern, embed D = i ∧ eval c c ∉ D.1) ↔ eval c c ∉ B
+      constructor
+      · rintro ⟨D, hD, hc⟩
+        have he : D = ⟨B, hB⟩ := hembed hD
+        rwa [he] at hc
+      · exact fun hc => ⟨⟨B, hB⟩, rfl, hc⟩
+    tauto
+
+lemma sections_locallyBorel {I C : Type*} [TopologicalSpace I] [DiscreteTopology I]
+    [TopologicalSpace C] {μ : @Measure (I × C) (borel (I × C))}
+    (hreg : @Measure.Regular (I × C) (borel (I × C)) _ μ)
+    (hpos : @Measure.IsOpenPosMeasure (I × C) _ (borel (I × C)) μ) {E : Set (I × C)}
+    (hE : ∀ i : I, @MeasurableSet C (borel C) ((fun x => (i, x)) ⁻¹' E)) :
+    LocallyBorel μ E := by
+  classical
+  let _ : MeasurableSpace (I × C) := borel (I × C)
+  let _ : BorelSpace (I × C) := ⟨rfl⟩
+  let _ : MeasurableSpace C := borel C
+  let _ : BorelSpace C := ⟨rfl⟩
+  let _ := hreg
+  let _ := hpos
+  intro A hA hAf
+  obtain ⟨U, hAU, hU, hUf⟩ :=
+    Measure.OuterRegular.outerRegular hA ⊤ hAf
+  let S : I → Set (I × C) := fun i => U ∩ Prod.fst ⁻¹' {i}
+  have hS (i : I) : IsOpen (S i) :=
+    hU.inter ((isOpen_discrete {i}).preimage continuous_fst)
+  have hdis : Pairwise (Function.onFun Disjoint S) := by
     intro i j hij
-    apply Set.disjoint_left.mpr
-    intro x hx hy
-    exact hij (hx.2.symm.trans hy.2)
-  have hc := μ.countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top (fun d => (ho d).measurableSet) hd
-    (ne_top_of_le_ne_top hfin.ne (measure_mono (iUnion_subset fun d => inter_subset_left)))
-  apply hc.mono
-  rintro d ⟨x,hx,rfl⟩
-  exact (ho _).measure_pos μ ⟨x,hx,rfl⟩
-
-namespace OMA.S_mo_446786
-section
-open Set MeasureTheory
-def ParamFamily {D : Type*} (s : Set (D × Cant)) : Prop :=
-  ∃ r : Set (Cant × Cant), @MeasurableSet _ (borel _) r ∧ ∃ f : D → Cant, ∀ d x, (d,x) ∈ s ↔ (f d,x) ∈ r
-end
-end OMA.S_mo_446786
-
-namespace OMA.S_mo_446786
-section
-open Set MeasureTheory
-theorem paramFamily_iff {D : Type*} (s : Set (D × Cant)) : ParamFamily s ↔
-    ∃ r : Set (Cant × Cant), @MeasurableSet _ (borel _) r ∧ ∃ f : D → Cant, ∀ d x, (d,x) ∈ s ↔ (f d,x) ∈ r := by
-  rfl
-end
-end OMA.S_mo_446786
-
-theorem OMA.S_mo_446786.locallyBorel_iff_measurable_of_finite
-    {X : Type*} [TopologicalSpace X] (μ : @Measure X (borel X))
-    (hμ : μ Set.univ < ⊤) {E : Set X} :
-    LocallyBorel μ E ↔ @MeasurableSet X (borel X) E := by
-  constructor
-  · exact fun hE => measurable_of_locallyBorel_of_measure_lt_top μ hE hμ
-  · exact fun hE => locallyBorel_of_measurable μ hE
-
-namespace OMA.S_mo_446786
-section
-open Set MeasureTheory
-theorem paramFamily_refl {D : Type*} (s : Set (D × Cant)) :
-    ParamFamily s → ParamFamily s := by
-  intro h
-  exact h
-end
-end OMA.S_mo_446786
-
-open Set MeasureTheory
-
-theorem OMA.S_mo_446786.section_local {D C : Type*} [TopologicalSpace D] [DiscreteTopology D] [TopologicalSpace C] :
-    letI : MeasurableSpace (D × C) := borel _; ∀ (μ : Measure (D × C)) [μ.IsOpenPosMeasure] [μ.OuterRegular] (E : Set (D × C)),
-    (∀ d, @MeasurableSet C (borel C) (Prod.mk d ⁻¹' E)) → LocallyBorel μ E := by
-  letI : MeasurableSpace (D × C) := borel _
-  letI : MeasurableSpace C := borel _
-  letI : BorelSpace (D × C) := ⟨rfl⟩
-  letI : BorelSpace C := ⟨rfl⟩
-  intro μ _ _ E hs A hA hfin
-  obtain ⟨U,hAU,ho,hU⟩ := A.exists_isOpen_lt_of_lt ⊤ hfin
-  have hc := countable_fst_open μ U ho hU
-  letI := hc.toEncodable
-  have heq : E ∩ A = ⋃ d : Prod.fst '' U, (A ∩ Prod.fst ⁻¹' {d.val}) ∩ Prod.snd ⁻¹' (Prod.mk d.val ⁻¹' E) := by
-    ext ⟨i,c⟩
-    simp only [mem_inter_iff,mem_iUnion,mem_preimage,mem_singleton_iff]
+    change Disjoint (S i) (S j)
+    rw [Set.disjoint_left]
+    intro p hp hq
+    have hi : p.1 = i := hp.2
+    have hj : p.1 = j := hq.2
+    exact hij (hi.symm.trans hj)
+  have hcount : {i | 0 < μ (S i)}.Countable :=
+    μ.countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top
+      (fun i => (hS i).measurableSet) hdis
+      ((measure_mono (iUnion_subset (fun _ => inter_subset_left))).trans_lt hUf).ne
+  have hset : E ∩ A = ⋃ i ∈ {i | 0 < μ (S i)},
+      A ∩ (Prod.fst ⁻¹' {i} ∩ Prod.snd ⁻¹' ((fun x => (i, x)) ⁻¹' E)) := by
+    ext p
+    simp only [mem_inter_iff, mem_iUnion, mem_ofPred_eq, mem_preimage, mem_singleton_iff]
     constructor
-    · rintro ⟨h1,h2⟩
-      exact ⟨⟨i,⟨(i,c),hAU h2,rfl⟩⟩,⟨h2,rfl⟩,h1⟩
-    · rintro ⟨d,⟨h,hd⟩,h'⟩
-      change i = d.val at hd
-      subst i
-      exact ⟨h',h⟩
-  rw [heq]
-  apply MeasurableSet.iUnion
-  intro d
-  exact (hA.inter (((isOpen_discrete _).preimage continuous_fst).measurableSet)).inter (continuous_snd.measurable (hs _))
+    · rintro ⟨he, ha⟩
+      exact ⟨p.1, (hS p.1).measure_pos μ ⟨p, hAU ha, rfl⟩, ha, rfl, he⟩
+    · rintro ⟨i, _, ha, hi, he⟩
+      exact ⟨by simpa only [← hi, Prod.eta] using he, ha⟩
+  rw [hset]
+  exact MeasurableSet.biUnion hcount fun i _ =>
+    hA.inter (((isOpen_discrete {i}).preimage continuous_fst).measurableSet.inter
+      ((hE i).preimage continuous_snd.measurable))
 
-namespace OMA.S_mo_446786
-section
-open Set MeasureTheory
-theorem param_compl {D : Type*} {s : Set (D × Cant)} (hs : ParamFamily s) : ParamFamily sᶜ := by
-  obtain ⟨r,hr,f,h⟩ := hs
-  exact ⟨rᶜ,hr.compl,f,fun d x => not_congr (h d x)⟩
-end
-end OMA.S_mo_446786
+end MOCounter
 
-namespace OMA.S_mo_446786
-section
-open Set MeasureTheory
-theorem param_union {D : Type*} {s : ℕ → Set (D × Cant)} (hs : ∀ n, ParamFamily (s n)) : ParamFamily (⋃ n, s n) := by
-  classical
-  choose r hr f hf using hs
-  choose g hg using fun d => readRow_encode (fun n => f n d)
-  refine ⟨⋃ n, (fun p : Cant × Cant => (readRow n p.1,p.2)) ⁻¹' r n, ?_, g, ?_⟩
-  · apply MeasurableSet.iUnion
-    intro n
-    exact (((cont_readRow n).comp continuous_fst).prodMk continuous_snd).borel_measurable (hr n)
-  · intro d x
-    simp only [mem_iUnion,mem_preimage,hg,hf]
-end
-end OMA.S_mo_446786
-
-open Set MeasureTheory
-
-theorem OMA.S_mo_446786.locallyBorel_empty
-    {X : Type*} [TopologicalSpace X] (μ : @Measure X (borel X)) :
-    LocallyBorel μ (∅ : Set X) := by
-  intro A hA hμ
-  simpa using (MeasurableSet.empty : @MeasurableSet X (borel X) (∅ : Set X))
-
-theorem OMA.S_mo_446786.locallyBorel_univ
-    {X : Type*} [TopologicalSpace X] (μ : @Measure X (borel X)) :
-    LocallyBorel μ (Set.univ : Set X) := by
-  intro A hA hμ
-  simpa using hA
-
-namespace OMA.S_mo_446786
-section
-open Set MeasureTheory
-theorem param_open {D : Type*} [TopologicalSpace D] (s : Set (D × Cant)) (hs : IsOpen s) : ParamFamily s := by
-  classical
-  obtain ⟨b, hc, _, hb⟩ := TopologicalSpace.exists_countable_basis Cant
-  letI : Countable b := hc.to_subtype
-  letI : Encodable b := Encodable.ofCountable b
-  let r : Set (Cant × Cant) := ⋃ t : b, {p | p.1 (Encodable.encode t) = true} ∩ Prod.snd ⁻¹' (t : Set Cant)
-  refine ⟨r, ?_, fun d n => decide (∃ t : b, Encodable.encode t = n ∧ ∀ x ∈ (t : Set Cant), (d,x) ∈ s), ?_⟩
-  · apply MeasurableSpace.measurableSet_generateFrom
-    change IsOpen r
-    apply isOpen_iUnion
-    intro t
-    have hbit : Continuous (fun p : Cant × Cant => p.1 (Encodable.encode t)) := (continuous_apply _).comp continuous_fst
-    exact ((isOpen_discrete ({true} : Set Bool)).preimage hbit).inter ((hb.isOpen t.property).preimage continuous_snd)
-  · intro d x
-    simp only [r, mem_iUnion, mem_inter_iff, mem_setOf_eq, mem_preimage, decide_eq_true_eq]
-    constructor
-    · intro h
-      obtain ⟨v,hv,hx,hsub⟩ := hb.exists_subset_of_mem_open (show x ∈ (fun y => (d,y)) ⁻¹' s from h) (hs.preimage (continuous_const.prodMk continuous_id))
-      exact ⟨⟨v,hv⟩, ⟨⟨v,hv⟩, rfl, hsub⟩, hx⟩
-    · rintro ⟨t,⟨v,he,hv⟩,hx⟩
-      exact hv x (Encodable.encode_injective he ▸ hx)
-end
-end OMA.S_mo_446786
-
-open Set MeasureTheory
-
-theorem OMA.S_mo_446786.no_zero_product {X : Type*} [TopologicalSpace X] (E : Set X)
-    (hne : ¬ @MeasurableSet X (borel X) E) : ¬ LocallyBorel (0 : @Measure (X × Unit) (borel _)) (E ×ˢ (univ : Set Unit)) := by
-  letI : MeasurableSpace X := borel _
-  letI : MeasurableSpace (X × Unit) := borel _
-  letI : BorelSpace X := ⟨rfl⟩
-  letI : BorelSpace (X × Unit) := ⟨rfl⟩
-  intro h
-  have hm := measurable_of_locallyBorel_of_measure_lt_top _ h (by simp)
-  have hf : Continuous (fun x : X => (x, ())) := continuous_id.prodMk continuous_const
-  exact hne (by simpa using hf.measurable hm)
-
-theorem OMA.S_mo_446786.paramFamily_inter_self {D : Type*} {s : Set (D × Cant)}
-    (hs : ParamFamily s) : ParamFamily (s ∩ s) := by
-  simpa using hs
-
-theorem OMA.S_mo_446786.param_meas_open {D : Type*} [TopologicalSpace D] {s : Set (D × Cant)}
-    (hs : IsOpen s) : ParamFamily s := param_open s hs
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-theorem OMA.S_mo_446786.measurable_of_locallyBorel_of_finite_measure
-    {X : Type*} [TopologicalSpace X] (μ : @Measure X (borel X)) {E : Set X}
-    (hE : LocallyBorel μ E) (hμ : μ Set.univ < ⊤) :
-    @MeasurableSet X (borel X) E := by
-  have h := OMA.S_mo_446786.measurable_of_locallyBorel_of_measure_lt_top μ hE hμ
-  simpa only [Set.inter_univ] using h
-end
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-theorem OMA.S_mo_446786.locallyBorel_inter_univ
-    {X : Type*} [TopologicalSpace X]
-    (μ : @Measure X (borel X)) {E : Set X}
-    (hE : LocallyBorel μ E) : LocallyBorel μ (E ∩ Set.univ) := by
-  simpa only [Set.inter_univ] using hE
-end
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-theorem OMA.S_mo_446786.locallyBorel_compl
-    {X : Type*} [TopologicalSpace X] (μ : @Measure X (borel X))
-    {E : Set X} (hE : LocallyBorel μ E) : LocallyBorel μ Eᶜ := by
-  intro A hA hμ
-  have hEA : @MeasurableSet X (borel X) (E ∩ A) := hE A hA hμ
-  have hd : @MeasurableSet X (borel X) (A \ (E ∩ A)) := hA.diff hEA
-  convert hd using 1
-  ext x
-  simp [and_assoc, and_left_comm, and_comm]
-end
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-theorem OMA.S_mo_446786.param_of_borel {D : Type*} [TopologicalSpace D] {s : Set (D × Cant)} (hs : @MeasurableSet _ (borel _) s) : ParamFamily s := by
-  exact MeasurableSpace.generateFrom_induction {t : Set (D × Cant) | IsOpen t} (fun t _ => ParamFamily t) (fun t ht _ => param_open t ht) (param_open _ isOpen_empty) (fun _ _ h => param_compl h) (fun _ _ h => param_union h) s hs
-end
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-theorem OMA.S_mo_446786.nonborel_universal {D : Type*} [TopologicalSpace D] (s : Set (D × Cant)) (h : ∀ t : Set Cant, @MeasurableSet _ (borel _) t → ∃ d : D, ∀ x, (d,x) ∈ s ↔ x ∈ t) : ¬ @MeasurableSet _ (borel _) s := by
-  intro hs
-  obtain ⟨r,hr,f,hf⟩ := (paramFamily_iff _).mp (param_of_borel hs)
-  letI : MeasurableSpace Cant := borel _
-  letI : MeasurableSpace (Cant × Cant) := borel _
-  letI : BorelSpace Cant := ⟨rfl⟩
-  letI : BorelSpace (Cant × Cant) := ⟨rfl⟩
-  have hd : Continuous (fun x : Cant => (x,x)) := continuous_id.prodMk continuous_id
-  obtain ⟨d,hd'⟩ := h _ (hd.measurable hr.compl)
-  have ha := hf d (f d)
-  have hb := hd' (f d)
-  change (d, f d) ∈ s ↔ (f d, f d) ∉ r at hb
-  tauto
-end
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-theorem OMA.S_mo_446786.paramFamily_section_eq
-    {D : Type*} {s : Set (D × Cant)} (hs : ParamFamily s) (d : D) :
-    ∃ r : Set (Cant × Cant), @MeasurableSet _ (borel _) r ∧ ∃ f : D → Cant,
-      ∀ x, (d,x) ∈ s ↔ (f d,x) ∈ r := by
-  obtain ⟨r, hr, f, hf⟩ := (paramFamily_iff s).mp hs
-  exact ⟨r, hr, f, fun x => hf d x⟩
-end
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-theorem OMA.S_mo_446786.paramFamily_self_inter
-    {D : Type*} {s : Set (D × Cant)} (hs : ParamFamily s) :
-    ParamFamily (s ∩ s) := by
-  exact OMA.S_mo_446786.paramFamily_inter_self hs
-end
-
-open MeasureTheory Set OMA.S_mo_446786 in
-theorem haar_section_counter {D : Type*} [AddGroup D] [TopologicalSpace D] [DiscreteTopology D]
-    (E : Set (D × Cant)) (hs : ∀ d, @MeasurableSet Cant (borel Cant) (Prod.mk d ⁻¹' E)) :
-    letI : MeasurableSpace (D × Cant) := borel _
-    ∃ μ : Measure (D × Cant), μ.Regular ∧ LocallyBorel μ E := by
-  letI : MeasurableSpace (D × Cant) := borel _
-  letI : BorelSpace (D × Cant) := ⟨rfl⟩
-  refine ⟨Measure.addHaar, inferInstance, section_local _ E hs⟩
-
-open Set MeasureTheory
-
-namespace OMA.S_mo_446786
-
-noncomputable section
-
-def USet : Set ((Cant → Bool) × Cant) :=
-  {p | MeasurableSet {x : Cant | p.1 x = true} ∧ p.1 p.2 = true}
-
-theorem USet_section (d : Cant → Bool) :
-    @MeasurableSet Cant (borel Cant) (Prod.mk d ⁻¹' USet) := by
-  classical
-  by_cases h : MeasurableSet {x : Cant | d x = true}
-  · have he : Prod.mk d ⁻¹' USet = {x : Cant | d x = true} := by
-      ext x
-      change (_ ∧ _) ↔ _
-      exact and_iff_right h
-    rw [he, ← BorelSpace.measurable_eq (α := Cant)]
-    exact h
-  · have he : Prod.mk d ⁻¹' USet = ∅ := by
-      ext x
-      change (_ ∧ _) ↔ False
-      tauto
-    rw [he, ← BorelSpace.measurable_eq (α := Cant)]; exact MeasurableSet.empty
-
-theorem USet_nonmeasurable (τ : TopologicalSpace (Cant → Bool)) :
-    ¬ @MeasurableSet ((Cant → Bool) × Cant) (borel _) USet := by
-  classical
-  apply nonborel_universal USet
-  intro t ht
-  let d : Cant → Bool := fun x => if x ∈ t then true else false
-  have hd : {x : Cant | d x = true} = t := by ext x; simp [d]
-  rw [← BorelSpace.measurable_eq (α := Cant)] at ht
-  have hm : MeasurableSet {x : Cant | d x = true} := hd.symm ▸ ht
-  refine ⟨d, fun x => ?_⟩
-  change (_ ∧ _) ↔ _
-  rw [and_iff_right hm]
-  simp [d]
-
-end
-
-end OMA.S_mo_446786
-
-open Set MeasureTheory
-
-namespace OMA.S_mo_446786
-
-noncomputable section
-
-theorem zero_regular_unit : (0 : Measure Unit).Regular := by
-  infer_instance
-
-end
-
-end OMA.S_mo_446786
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-theorem OMA.S_mo_446786.zero_rect_regular : (0 : Measure (Unit × Unit)).Regular := by
-  infer_instance
-end
-
-open OMA.S_mo_446786 Set MeasureTheory in
-theorem lifted_haar_bad.{w} : ∃ (D : Type w) (τ : TopologicalSpace D) (_hd : DiscreteTopology D),
-    letI : MeasurableSpace (D × Cant) := borel _
-    ∃ (μ : Measure (D × Cant)) (E : Set (D × Cant)), μ.Regular ∧ LocallyBorel μ E ∧ ¬ MeasurableSet E := by
-  classical
-  let D := ULift.{w} (Cant → Bool)
-  letI : TopologicalSpace D := ⊥
-  letI : DiscreteTopology D := ⟨rfl⟩
-  letI : TopologicalSpace (Cant → Bool) := ⊥
-  letI : DiscreteTopology (Cant → Bool) := ⟨rfl⟩
-  let E : Set (D × Cant) := (fun p => (p.1.down, p.2)) ⁻¹' USet
-  obtain ⟨μ, hr, hE⟩ := haar_section_counter (D := D) E (fun d => USet_section d.down)
-  refine ⟨D, ⊥, ⟨rfl⟩, μ, E, hr, hE, ?_⟩
-  intro hm
-  apply USet_nonmeasurable (⊥ : TopologicalSpace (Cant → Bool))
-  letI : MeasurableSpace ((Cant → Bool) × Cant) := borel _
-  letI : MeasurableSpace (D × Cant) := borel _
-  letI : BorelSpace ((Cant → Bool) × Cant) := ⟨rfl⟩
-  letI : BorelSpace (D × Cant) := ⟨rfl⟩
-  have hc : Continuous (fun p : (Cant → Bool) × Cant => ((ULift.up p.1 : D), p.2)) :=
-    (continuous_of_discreteTopology (f := (ULift.up : (Cant → Bool) → D))).comp continuous_fst |>.prodMk continuous_snd
-  exact hc.measurable hm
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-theorem OMA.S_mo_446786.zero_regular_prod (X Y : Type*) [TopologicalSpace X] [TopologicalSpace Y] [MeasurableSpace X] [MeasurableSpace Y] : (0 : Measure (X × Y)).Regular := by
-  infer_instance
-end
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-open OMA.S_mo_446786 Set MeasureTheory in
-theorem no_zero_nonempty {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] (y : Y) (E : Set X) (hne : ¬ @MeasurableSet X (borel X) E) : ¬ LocallyBorel (0 : @Measure (X × Y) (borel _)) (E ×ˢ (univ : Set Y)) := by
-  letI : MeasurableSpace X := borel _
-  letI : MeasurableSpace (X × Y) := borel _
-  letI : BorelSpace X := ⟨rfl⟩
-  letI : BorelSpace (X × Y) := ⟨rfl⟩
-  intro h
-  have hm := measurable_of_locallyBorel_of_measure_lt_top _ h (by simp)
-  have hf : Continuous (fun x : X => (x,y)) := continuous_id.prodMk continuous_const
-  exact hne (by simpa using hf.measurable hm)
-end
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-theorem OMA.S_mo_446786.zero_rect_eq {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] (K : Set X) (L : Set Y) : (0 : Measure (X × Y)) (K ×ˢ L) = 0 := by
-  simp
-end
-
-section
-open Set MeasureTheory
-open MeasureTheory Set
-theorem OMA.S_mo_446786.zero_measure_regular_of_borel {X : Type*} [TopologicalSpace X] : letI : MeasurableSpace X := borel X; (0 : Measure X).Regular := by
-  letI : MeasurableSpace X := borel X
-  infer_instance
-end
-
-open OMA.S_mo_446786 Set MeasureTheory in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_446786.main) := by
   classical
   intro h
-  obtain ⟨D, τ, hD, μ, E, hr, he, hnm⟩ := lifted_haar_bad.{u_1}
-  letI : TopologicalSpace D := τ
-  letI : DiscreteTopology D := hD
-  let X := D × Cant
-  let Y := ULift.{u_2} Unit
-  letI : MeasurableSpace X := borel X
-  letI : MeasurableSpace Y := borel Y
-  letI : MeasurableSpace (X × Y) := borel (X × Y)
-  letI : BorelSpace Y := ⟨rfl⟩
-  letI : BorelSpace (X × Y) := ⟨rfl⟩
-  have hrect : ∀ (K : Set X) (L : Set Y), IsCompact K → IsCompact L →
-      (0 : Measure (X × Y)) (K ×ˢ L) = μ K * (0 : Measure Y) L := by
-    intros K L hK hL
-    simp
-  apply no_zero_nonempty (X := X) (Y := Y) default E hnm
-  exact h X Y μ 0 0 hr (by infer_instance) (by infer_instance) hrect E (univ : Set Y) he (locallyBorel_univ 0)
+  let I := ULift.{_} MOCounter.Index
+  let _ : TopologicalSpace I := ⊥
+  let _ : DiscreteTopology I := ⟨rfl⟩
+  let _ : IsTopologicalAddGroup I :=
+    { continuous_add := continuous_of_discreteTopology
+      continuous_neg := continuous_of_discreteTopology }
+  let X := I × MOCounter.Codes
+  let Y := PUnit
+  let _ : MeasurableSpace X := borel X
+  let _ : BorelSpace X := ⟨rfl⟩
+  let _ : MeasurableSpace Y := borel Y
+  let _ : BorelSpace Y := ⟨rfl⟩
+  let _ : MeasurableSpace (X × Y) := borel (X × Y)
+  let _ : BorelSpace (X × Y) := ⟨rfl⟩
+  let μ : Measure X := Measure.addHaar
+  obtain ⟨E, hE, hNot⟩ :=
+    MOCounter.diagonal_counterexample
+      (fun B => (ULift.up (MOCounter.counterIndex B) : I))
+      (fun _ _ he => MOCounter.counterIndex_injective (congrArg ULift.down he))
+  have hloc : LocallyBorel μ E :=
+    MOCounter.sections_locallyBorel (inferInstance : μ.Regular)
+      (inferInstance : μ.IsOpenPosMeasure) hE
+  have hf : LocallyBorel (0 : Measure Y) univ := by
+    intro A hA _
+    simpa only [univ_inter] using hA
+  have hp := h X Y μ 0 0 (inferInstance : μ.Regular)
+    (Measure.Regular.zero : (0 : Measure Y).Regular)
+    (Measure.Regular.zero : (0 : Measure (X × Y)).Regular)
+    (by intro K L _ _; simp) E univ hloc hf
+  have hprod : MeasurableSet (E ×ˢ (univ : Set Y)) := by
+    simpa only [inter_univ] using hp univ MeasurableSet.univ (by simp)
+  have hcont : Continuous (fun x : X => (x, (PUnit.unit : Y))) :=
+    continuous_id.prodMk continuous_const
+  apply hNot
+  convert hprod.preimage hcont.measurable using 1
+  ext x
+  simp

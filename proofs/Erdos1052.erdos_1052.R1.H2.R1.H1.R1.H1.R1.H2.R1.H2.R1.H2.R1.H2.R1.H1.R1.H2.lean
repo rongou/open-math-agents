@@ -11,68 +11,53 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 hiding H1 H2 H3 main
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1 hiding H1 H2 H3 main
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1 hiding H1 H2 H3 main
 
--- Section 1. Lucas certificates for the 122-digit prime factor of 2^424 + 1.
--- 2^424 + 1 = 257 * 1697 * P122.  The certificate pattern is the one of the theorems prime_<p> in
--- reductions/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R1.lean (lucas_primality and reduce_mod_char);
--- the prime factorizations of p - 1 were computed for this file.
+-- Section 1. Lucas certificates (base, prime factors of p - 1 with multiplicity).
 
+theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
+    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
+  refine lucas_primality p a h1 fun q hq hd => ?_
+  obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
+  rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
+  exact h2 x hx
 
-theorem pratt_bin {M : Type*} [Monoid M] (n : ℕ) (a : M) : npowBinRec n a = a ^ n := by
-  induction n with
-  | zero => simp [npowBinRec_zero]
-  | succ n ih => rw [npowBinRec_succ, ih, pow_succ]
+theorem pr424_212312431 : Nat.Prime 212312431 :=
+  lcert 3 [2, 3, 3, 5, 11, 214457] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
 
-/-- Lucas primality test with the modular powers computed by repeated squaring. -/
-theorem pratt (p w : ℕ) (f : List ({q : ℕ // q.Prime} × ℕ))
-    (hf : (f.map fun x => (x.1 : ℕ) ^ x.2).prod = p - 1)
-    (h : npowBinRec (p - 1) (w : ZMod p) = 1 ∧
-      f.all (fun x => decide (npowBinRec ((p - 1) / x.1) (w : ZMod p) ≠ 1)) = true) : p.Prime := by
-  refine lucas_primality p w (by rw [← pratt_bin]; exact h.1) fun q hq hd => ?_
-  rw [← hf] at hd
-  obtain ⟨b, hb, hdiv⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  obtain ⟨⟨⟨r, hr⟩, e⟩, hme, rfl⟩ := List.mem_map.mp hb
-  obtain rfl := (Nat.prime_dvd_prime_iff_eq hq hr).mp (hq.dvd_of_dvd_pow hdiv)
-  rw [← pratt_bin]
-  exact of_decide_eq_true (List.all_eq_true.mp h.2 _ hme)
+theorem pr424_7070469846317 : Nat.Prime 7070469846317 :=
+  lcert 2 [2, 2, 85819, 20597041] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem pr424_212312431 : Nat.Prime 212312431 := pratt _ 3 [(⟨2, by norm_num⟩, 1), (⟨3, by norm_num⟩, 2), (⟨5, by norm_num⟩, 1), (⟨11, by norm_num⟩, 1), (⟨214457, by norm_num⟩, 1)] (by decide) (by decide)
+theorem pr424_601209015715120237651 : Nat.Prime 601209015715120237651 :=
+  lcert 3 [2, 3, 3, 5, 5, 127, 659, 647617, 24649357] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem pr424_7070469846317 : Nat.Prime 7070469846317 := pratt _ 2 [(⟨2, by norm_num⟩, 2), (⟨85819, by norm_num⟩, 1), (⟨20597041, by norm_num⟩, 1)] (by decide) (by decide)
+theorem pr424_4664179543917902803696459 : Nat.Prime 4664179543917902803696459 :=
+  lcert 3 [2, 3, 3, 431, 601209015715120237651] (by norm_num) (by reduce_mod_char) (by simp [pr424_601209015715120237651] <;> norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem pr424_601209015715120237651 : Nat.Prime 601209015715120237651 := pratt _ 3 [(⟨2, by norm_num⟩, 1), (⟨3, by norm_num⟩, 2), (⟨5, by norm_num⟩, 2), (⟨127, by norm_num⟩, 1), (⟨659, by norm_num⟩, 1), (⟨647617, by norm_num⟩, 1), (⟨24649357, by norm_num⟩, 1)] (by decide) (by decide)
+theorem pr424_59593691 : Nat.Prime 59593691 :=
+  lcert 2 [2, 5, 13, 19, 23, 1049] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem pr424_4664179543917902803696459 : Nat.Prime 4664179543917902803696459 := pratt _ 3 [(⟨2, by norm_num⟩, 1), (⟨3, by norm_num⟩, 2), (⟨431, by norm_num⟩, 1), (⟨_, pr424_601209015715120237651⟩, 1)] (by decide) (by decide)
+theorem pr424_4382485688481880477 : Nat.Prime 4382485688481880477 :=
+  lcert 5 [2, 2, 3, 7, 7, 7, 47, 97, 3919, 59593691] (by norm_num) (by reduce_mod_char) (by simp [pr424_59593691] <;> norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem pr424_59593691 : Nat.Prime 59593691 := pratt _ 2 [(⟨2, by norm_num⟩, 1), (⟨5, by norm_num⟩, 1), (⟨13, by norm_num⟩, 1), (⟨19, by norm_num⟩, 1), (⟨23, by norm_num⟩, 1), (⟨1049, by norm_num⟩, 1)] (by decide) (by decide)
+theorem pr424_6542463879821190980177083 : Nat.Prime 6542463879821190980177083 :=
+  lcert 2 [2, 3, 3, 197, 421, 4382485688481880477] (by norm_num) (by reduce_mod_char) (by simp [pr424_4382485688481880477] <;> norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem pr424_4382485688481880477 : Nat.Prime 4382485688481880477 := pratt _ 5 [(⟨2, by norm_num⟩, 2), (⟨3, by norm_num⟩, 1), (⟨7, by norm_num⟩, 3), (⟨47, by norm_num⟩, 1), (⟨97, by norm_num⟩, 1), (⟨3919, by norm_num⟩, 1), (⟨_, pr424_59593691⟩, 1)] (by decide) (by decide)
+theorem pr424_143934205356066201563895827 : Nat.Prime 143934205356066201563895827 :=
+  lcert 2 [2, 11, 6542463879821190980177083] (by norm_num) (by reduce_mod_char) (by simp [pr424_6542463879821190980177083] <;> norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem pr424_6542463879821190980177083 : Nat.Prime 6542463879821190980177083 := pratt _ 2 [(⟨2, by norm_num⟩, 1), (⟨3, by norm_num⟩, 2), (⟨197, by norm_num⟩, 1), (⟨421, by norm_num⟩, 1), (⟨_, pr424_4382485688481880477⟩, 1)] (by decide) (by decide)
+theorem pr424_205719441953 : Nat.Prime 205719441953 :=
+  lcert 3 [2, 2, 2, 2, 2, 2711, 2371351] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem pr424_143934205356066201563895827 : Nat.Prime 143934205356066201563895827 := pratt _ 2 [(⟨2, by norm_num⟩, 1), (⟨11, by norm_num⟩, 1), (⟨_, pr424_6542463879821190980177083⟩, 1)] (by decide) (by decide)
+theorem pr424_195748758767437 : Nat.Prime 195748758767437 :=
+  lcert 5 [2, 2, 3, 7, 77069, 30237091] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem pr424_205719441953 : Nat.Prime 205719441953 := pratt _ 3 [(⟨2, by norm_num⟩, 5), (⟨2711, by norm_num⟩, 1), (⟨2371351, by norm_num⟩, 1)] (by decide) (by decide)
+theorem pr424_248411481702484405280107514962673 : Nat.Prime 248411481702484405280107514962673 :=
+  lcert 3 [2, 2, 2, 2, 31, 12437, 205719441953, 195748758767437] (by norm_num) (by reduce_mod_char) (by simp [pr424_205719441953, pr424_195748758767437] <;> norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem pr424_195748758767437 : Nat.Prime 195748758767437 := pratt _ 5 [(⟨2, by norm_num⟩, 2), (⟨3, by norm_num⟩, 1), (⟨7, by norm_num⟩, 1), (⟨77069, by norm_num⟩, 1), (⟨30237091, by norm_num⟩, 1)] (by decide) (by decide)
+theorem pr424_364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 : Nat.Prime 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 :=
+  lcert 3 [2, 2, 2, 7, 5527, 7070469846317, 4664179543917902803696459, 143934205356066201563895827, 248411481702484405280107514962673] (by norm_num) (by reduce_mod_char) (by simp [pr424_7070469846317, pr424_4664179543917902803696459, pr424_143934205356066201563895827, pr424_248411481702484405280107514962673] <;> norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem pr424_248411481702484405280107514962673 : Nat.Prime 248411481702484405280107514962673 := pratt _ 3 [(⟨2, by norm_num⟩, 4), (⟨31, by norm_num⟩, 1), (⟨12437, by norm_num⟩, 1), (⟨_, pr424_205719441953⟩, 1), (⟨_, pr424_195748758767437⟩, 1)] (by decide) (by decide)
-
-set_option maxRecDepth 16384 in
-theorem pr424_364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 : Nat.Prime 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 := pratt _ 3 [(⟨2, by norm_num⟩, 3), (⟨7, by norm_num⟩, 1), (⟨5527, by norm_num⟩, 1), (⟨_, pr424_7070469846317⟩, 1), (⟨_, pr424_4664179543917902803696459⟩, 1), (⟨_, pr424_143934205356066201563895827⟩, 1), (⟨_, pr424_248411481702484405280107514962673⟩, 1)] (by decide) (by decide)
-
-set_option maxRecDepth 16384 in
-theorem pr424_99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 : Nat.Prime 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 := pratt _ 3 [(⟨2, by norm_num⟩, 5), (⟨53, by norm_num⟩, 1), (⟨281, by norm_num⟩, 1), (⟨2690041, by norm_num⟩, 1), (⟨_, pr424_212312431⟩, 1), (⟨_, pr424_364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057⟩, 1)] (by decide) (by decide)
+theorem pr424_99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 : Nat.Prime 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 :=
+  lcert 3 [2, 2, 2, 2, 2, 53, 281, 2690041, 212312431, 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057] (by norm_num) (by reduce_mod_char) (by simp [pr424_212312431, pr424_364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057] <;> norm_num) (by simp; reduce_mod_char; decide)
 
 -- Section 2. The class a = 424 mod 848 is impossible.
 -- If a is an odd multiple of 424 then 2^424 + 1 divides 2^a + 1, so its prime factor P122 is a simple prime

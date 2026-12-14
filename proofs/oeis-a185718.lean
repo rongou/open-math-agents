@@ -1,121 +1,72 @@
 import OMAStatements.S_oeis_a185718
 
-/-! Original proof: caa1982 (git author); this is a shorter version of it, where `decide` fills in the
-subset and sum checks of each base case. -/
-
+/-! Bobby Browning's A185718 construction, first formal proof in #77433 and shortening in
+#123715. Each sufficiently large twin pair is attained both with and without the factor 3.
+For example, 3 + 13 = 5 + 11. A finite seed interval with both choices extends by Bertrand. -/
 open OMA.S_oeis_a185718
+namespace A185718
 
-namespace A185718D
+private def pool (x : ℕ) := (Finset.Ioc 2 x).filter Nat.Prime
+private def Rep (x t : ℕ) (b : Bool) :=
+  ∃ s ⊆ pool x, s.sum id = t ∧ decide (3 ∈ s) = b
 
-def Rep (x N : ℕ) : Prop := ∃ s : Finset ℕ, (∀ q ∈ s, q.Prime ∧ q ≠ 2 ∧ q ≤ x) ∧ s.sum id = N
+private theorem grow {x y t b} (h : Rep x t b) (hxy : x ≤ y) : Rep y t b := by
+  obtain ⟨s, hs, hsum, hb⟩ := h
+  exact ⟨s, hs.trans (Finset.filter_subset_filter _ (Finset.Ioc_subset_Ioc_right hxy)), hsum, hb⟩
 
-def P17 : Finset ℕ := {3, 5, 7, 11, 13, 17}
+private theorem coverage (x : ℕ) (hx : 31 ≤ x) (t : ℕ) (lo : 31 ≤ t) (hi : t ≤ 31 + x)
+    (b : Bool) : Rep x t b := by
+  induction x using Nat.strong_induction_on generalizing t with
+  | h x ih =>
+    by_cases small : x ≤ 63
+    · have seed : ∀ i : Fin 64, ∀ flag : Bool, ∃ s ∈ (pool 31).powerset,
+          s.sum id = i.val + 31 ∧ decide (3 ∈ s) = flag := by decide +kernel
+      obtain ⟨s, hs, he, hb⟩ := seed ⟨t - 31, by omega⟩ b
+      exact grow (x := 31) ⟨s, Finset.mem_powerset.mp hs, by simpa [Nat.sub_add_cancel lo] using he, hb⟩ hx
+    obtain ⟨q, hq, lower, upper⟩ := Nat.exists_prime_lt_and_le_two_mul (x / 2) (by omega)
+    by_cases short : t ≤ 31 + (q - 1)
+    · exact grow (ih (q - 1) (by omega) (by omega) t lo short) (by omega)
+    obtain ⟨s, hs, he, hb⟩ := ih (q - 1) (by omega) (by omega) (t - q) (by omega) (by omega)
+    have old {r} (hr : r ∈ s) := Finset.mem_filter.mp (hs hr)
+    have fresh : q ∉ s := fun h => by have := (Finset.mem_Ioc.mp (old h).1).2; omega
+    refine ⟨insert q s, Finset.insert_subset ?_ (hs.trans (Finset.filter_subset_filter _ (Finset.Ioc_subset_Ioc_right (by omega)))), ?_, ?_⟩
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨by omega, by omega⟩, hq⟩
+    · rw [Finset.sum_insert fresh, he]; simp only [id]; omega
+    · simpa [show 3 ≠ q by omega] using hb
 
-lemma ok17 : ∀ q ∈ P17, q.Prime ∧ q ≠ 2 ∧ q ≤ 17 := by
-  intro q hq
-  simp only [P17, Finset.mem_insert, Finset.mem_singleton] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+/-- Every pair (t,t+2) from 37 onward is attained with either choice of divisibility by 3. -/
+theorem fiber (t : ℕ) (ht : 37 ≤ t) (b : Bool) :
+    ∃ n : ℕ, 0 < n ∧ A n = t ∧ B n = t+2 ∧ decide (3 ∣ n) = b := by
+  obtain ⟨s, hs, he, hb⟩ := coverage t (by omega) (t-6) (by omega) (by omega) b
+  have old {p} (hp : p ∈ s) := Finset.mem_filter.mp (hs hp)
+  have htwo : 2 ∉ s := fun h => (lt_irrefl 2) (Finset.mem_Ioc.mp (old h).1).1
+  let f : ℕ →₀ ℕ := Finsupp.onFinset (insert 2 s)
+    (fun p => if p = 2 then 3 else if p ∈ s then 1 else 0) (by intro p; split_ifs <;> simp_all)
+  have supp : f.support = insert 2 s := by ext p; simp [Finsupp.mem_support_iff, f]; split_ifs <;> simp_all
+  have primes : ∀ p ∈ f.support, Nat.Prime p := by
+    rw [supp]; exact (Finset.forall_mem_insert ..).mpr ⟨Nat.prime_two, fun p h => (old h).2⟩
+  let n := f.prod (· ^ ·)
+  have hf : n.factorization = f := Nat.prod_pow_factorization_eq_self primes
+  have factors : n.primeFactors = insert 2 s := congrArg Finsupp.support hf |>.trans supp
+  have hn : n ≠ 0 := fun h => by simpa [h] using factors.symm
+  refine ⟨n, Nat.pos_of_ne_zero hn, ?_, ?_, ?_⟩
+  · simp only [A, factors, hf, Finset.sum_insert htwo, f, Finsupp.onFinset_apply, ite_true, Nat.reduceMul]
+    have eq := Finset.sum_congr (s₂ := s) rfl (fun p hp => show p * (if p = 2 then 3 else if p ∈ s then 1 else 0) = id p by
+      simp [hp, ne_of_mem_of_not_mem hp htwo]); omega
+  · simp only [B, factors, hf, Finset.sum_insert htwo, f, Finsupp.onFinset_apply, ite_true, Nat.reducePow]
+    have eq := Finset.sum_congr (s₂ := s) rfl (fun p hp => show p ^ (if p = 2 then 3 else if p ∈ s then 1 else 0) = id p by
+      simp [hp, ne_of_mem_of_not_mem hp htwo]); omega
+  · have test : 3 ∈ n.primeFactors ↔ 3 ∣ n := by simp [Nat.mem_primeFactors_of_ne_zero hn, Nat.prime_three]
+    simpa [← test, factors] using hb
 
-lemma r {N : ℕ} (s : Finset ℕ) (h : s ⊆ P17 := by decide) (e : s.sum id = N := by decide) : Rep 17 N :=
-  ⟨s, fun q hq => ok17 q (h hq), e⟩
-
-lemma base : ∀ N, 10 ≤ N → N ≤ 45 → Rep 17 N := by
-  intro N h1 h2
-  interval_cases N
-  exacts [r {3, 7}, r {11}, r {5, 7}, r {13}, r {3, 11}, r {3, 5, 7}, r {5, 11}, r {17}, r {7, 11},
-    r {3, 5, 11}, r {7, 13}, r {3, 7, 11}, r {5, 17}, r {5, 7, 11}, r {11, 13}, r {5, 7, 13},
-    r {3, 5, 7, 11}, r {3, 11, 13}, r {3, 5, 7, 13}, r {5, 11, 13}, r {13, 17}, r {7, 11, 13},
-    r {3, 5, 11, 13}, r {5, 11, 17}, r {3, 7, 11, 13}, r {7, 11, 17}, r {5, 7, 11, 13}, r {7, 13, 17},
-    r {3, 7, 11, 17}, r {3, 5, 7, 11, 13}, r {5, 7, 11, 17}, r {11, 13, 17}, r {5, 7, 13, 17},
-    r {3, 5, 7, 11, 17}, r {3, 11, 13, 17}, r {3, 5, 7, 13, 17}]
-
-lemma mono {x y N : ℕ} (h : Rep x N) (hxy : x ≤ y) : Rep y N := by
-  obtain ⟨s, hs, hsum⟩ := h
-  exact ⟨s, fun q hq => ⟨(hs q hq).1, (hs q hq).2.1, le_trans (hs q hq).2.2 hxy⟩, hsum⟩
-
-lemma rep (x : ℕ) : 17 ≤ x → ∀ N, 10 ≤ N → N ≤ 10 + x → Rep x N := by
-  induction x using Nat.strong_induction_on with
-  | _ x ih =>
-  intro hx N h1 h2
-  by_cases hx2 : x ≤ 35
-  · exact mono (base N h1 (by omega)) hx
-  · obtain ⟨q, hq, hmq, hq2⟩ := Nat.exists_prime_lt_and_le_two_mul (x / 2) (by omega)
-    have hq3 : q ≠ 2 := by omega
-    by_cases hN : N ≤ 10 + (q - 1)
-    · exact mono (ih (q - 1) (by omega) (by omega) N h1 hN) (by omega)
-    · obtain ⟨s, hs, hsum⟩ := ih (q - 1) (by omega) (by omega) (N - q) (by omega) (by omega)
-      have hqs : q ∉ s := fun h => by have := (hs q h).2.2; omega
-      refine ⟨insert q s, ?_, ?_⟩
-      · intro r hr
-        rcases Finset.mem_insert.mp hr with rfl | hr
-        · exact ⟨hq, hq3, by omega⟩
-        · exact ⟨(hs r hr).1, (hs r hr).2.1, by have := (hs r hr).2.2; omega⟩
-      · rw [Finset.sum_insert hqs, hsum]
-        simp only [id]
-        omega
-
-lemma fac (s : Finset ℕ) (hs : ∀ q ∈ s, q.Prime ∧ q ≠ 2) :
-    (8 * ∏ q ∈ s, q).primeFactors = insert 2 s ∧ (8 * ∏ q ∈ s, q).factorization 2 = 3 ∧
-      ∀ q ∈ s, (8 * ∏ q ∈ s, q).factorization q = 1 := by
-  have hP : ∀ q ∈ s, q.Prime := fun q hq => (hs q hq).1
-  have h0 : (∏ q ∈ s, q) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun q hq => (hP q hq).ne_zero)
-  have h8 : (8 : ℕ) = 2 ^ 3 := by norm_num
-  have hf : (8 * ∏ q ∈ s, q).factorization =
-      (fun₀ | 2 => 3) + ∑ q ∈ s, (fun₀ | q => 1) := by
-    rw [Nat.factorization_mul (by norm_num) h0, h8, Nat.Prime.factorization_pow Nat.prime_two,
-      Nat.factorization_prod (fun q hq => (hP q hq).ne_zero)]
-    congr 1
-    exact Finset.sum_congr rfl (fun q hq => (hP q hq).factorization)
-  refine ⟨?_, ?_, ?_⟩
-  · rw [Nat.primeFactors_mul (by norm_num) h0, Nat.primeFactors_prod hP, h8,
-      Nat.primeFactors_prime_pow (by norm_num) Nat.prime_two]
-    rfl
-  · rw [hf, Finsupp.add_apply, Finsupp.finsetSum_apply]
-    simp only [Finsupp.single_eq_same]
-    rw [Finset.sum_eq_zero (fun q hq => Finsupp.single_eq_of_ne (Ne.symm (hs q hq).2))]
-    rfl
-  · intro q hq
-    rw [hf, Finsupp.add_apply, Finsupp.finsetSum_apply, Finsupp.single_eq_of_ne (hs q hq).2,
-      Finset.sum_eq_single q]
-    · simp
-    · intro r _ hr
-      exact Finsupp.single_eq_of_ne (Ne.symm hr)
-    · intro h; exact absurd hq h
-
-lemma AB (s : Finset ℕ) (hs : ∀ q ∈ s, q.Prime ∧ q ≠ 2) :
-    A (8 * ∏ q ∈ s, q) = 6 + s.sum id ∧ B (8 * ∏ q ∈ s, q) = 8 + s.sum id := by
-  obtain ⟨h1, h2, h3⟩ := fac s hs
-  have h2s : (2 : ℕ) ∉ s := fun h => (hs 2 h).2 rfl
-  constructor
-  · unfold A
-    rw [h1, Finset.sum_insert h2s, h2]
-    congr 1
-    exact Finset.sum_congr rfl (fun q hq => by rw [h3 q hq]; simp)
-  · unfold B
-    rw [h1, Finset.sum_insert h2s, h2]
-    congr 1
-    exact Finset.sum_congr rfl (fun q hq => by rw [h3 q hq]; simp)
-
-end A185718D
+end A185718
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a185718.main := by
-  intro htw hfin
-  apply htw
-  have hsub : {p : ℕ | p.Prime ∧ (p + 2).Prime} ⊆
-      (A '' {n : ℕ | 1 ≤ n ∧ (A n).Prime ∧ (B n).Prime ∧ B n = A n + 2}) ∪ Set.Iic 16 := by
-    intro p hp
-    by_cases h16 : p ≤ 16
-    · exact Or.inr h16
-    · left
-      obtain ⟨s, hs, hsum⟩ := A185718D.rep (p - 6 + 17) (by omega) (p - 6) (by omega) (by omega)
-      have hs' : ∀ q ∈ s, q.Prime ∧ q ≠ 2 := fun q hq => ⟨(hs q hq).1, (hs q hq).2.1⟩
-      obtain ⟨hA, hB⟩ := A185718D.AB s hs'
-      have hA' : A (8 * ∏ q ∈ s, q) = p := by rw [hA, hsum]; omega
-      have hB' : B (8 * ∏ q ∈ s, q) = p + 2 := by rw [hB, hsum]; omega
-      refine ⟨8 * ∏ q ∈ s, q, ⟨?_, ?_, ?_, ?_⟩, hA'⟩
-      · have : (∏ q ∈ s, q) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun q hq => (hs' q hq).1.ne_zero)
-        omega
-      · rw [hA']; exact hp.1
-      · rw [hB']; exact hp.2
-      · rw [hA', hB']
-  exact ((hfin.image A).union (Set.finite_Iic 16)).subset hsub
+  intro twins finite
+  apply twins
+  apply ((finite.image A).union (Set.finite_Iio 37)).subset
+  intro p hp
+  by_cases small : p < 37
+  · exact Or.inr small
+  obtain ⟨n, hn, ha, hb, _⟩ := A185718.fiber p (by omega) false
+  exact Or.inl ⟨n, ⟨hn, ha ▸ hp.1, hb ▸ hp.2, by rw [ha, hb]⟩, ha⟩

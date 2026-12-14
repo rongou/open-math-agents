@@ -1,63 +1,65 @@
 import OMAStatements.S_oeis_a229827
 
 /-!
-# A229827 (ii) as stated is false
+Sun's A229827(ii), statement #17522, first disproved in #63832 using a cubic.
+The linear polynomial `2X` already fails on the arithmetic progression {0,1,2}.
 
-The exclusion `P ≠ C c - X` is on polynomials, not on the function `P` defines on `A`. Over `ℚ`
-take `A = {0, 1, 2}` and `P = -X + X (X - 1) (X - 2)`. It has degree 3, so it is not of the form
-`c - X`, and the characteristic hypothesis is empty because `ℚ` has characteristic zero. On `A`
-the polynomial agrees with `-x`, so the three sums are the cyclic differences
-`a₂ - a₁, a₃ - a₂, a₁ - a₃` of an ordering of `{0, 1, 2}`. These are `1, 1, -2` or `2, -1, -1`
-up to rotation, never pairwise distinct.
+For an affine map the constant term cancels in all label differences. The product of
+the three differences detects a collision. Adding and subtracting those products for
+the two cyclic orders isolates the midpoint condition and the three exceptional slopes.
 -/
 
-namespace A229827Disproof
+namespace A229827
 
-open Polynomial
+variable {K : Type*} [Field K]
 
-/-- The cubic `-x + x (x - 1) (x - 2)`, which agrees with `-x` on `{0, 1, 2}`. -/
-noncomputable def P0 : ℚ[X] := -X + X * (X - 1) * (X - 2)
+def cycleProduct (k a b c : K) : K :=
+  (k*(a-b)+(b-c)) * (k*(b-c)+(c-a)) * (k*(c-a)+(a-b))
 
-lemma P0_eval (x : ℚ) (hx : x ∈ ({0, 1, 2} : Finset ℚ)) : P0.eval x = -x := by
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-  rcases hx with rfl | rfl | rfl <;> norm_num [P0]
+/-- Classify affine failures on triples over every field of characteristic other than two. -/
+theorem both_orders {k a b c : K} (two : (2 : K) ≠ 0)
+    (ab : a ≠ b) (ac : a ≠ c) (bc : b ≠ c) :
+    cycleProduct k a b c = 0 ∧ cycleProduct k c b a = 0 ↔
+      (k = -1 ∨ k = 2 ∨ 2*k = 1) ∧
+      (a+c = 2*b ∨ a+b = 2*c ∨ b+c = 2*a) := by
+  let f := cycleProduct k a b c
+  let r := cycleProduct k c b a
+  have diff : f-r = -(a-b)*(a-c)*(b-c)*(k-2)*(k+1)*(2*k-1) := by
+    unfold f r cycleProduct; ring
+  have sum : f+r = k*(k-1)*(a-2*b+c)*(a+b-2*c)*(2*a-b-c) := by
+    unfold f r cycleProduct; ring
+  change f = 0 ∧ r = 0 ↔ _
+  have eqs : f = 0 ∧ r = 0 ↔ f-r = 0 ∧ f+r = 0 := by
+    constructor
+    · rintro ⟨h,j⟩; simp [h,j]
+    · rintro ⟨h,j⟩
+      have e := sub_eq_zero.mp h
+      rw [e, ← two_mul] at j
+      exact ⟨e.trans ((mul_eq_zero.mp j).resolve_left two), (mul_eq_zero.mp j).resolve_left two⟩
+  rw [eqs, diff, sum]
+  simp only [mul_eq_zero, neg_eq_zero, sub_eq_zero, ab, ac, bc, false_or]
+  clear sum diff eqs
+  have nonzero : (1:K)+1 ≠ 0 := by rwa [one_add_one_eq_two]
+  grind only
 
-/-- `P0` is not `c - X`: evaluating at `0` forces `c = 0`, evaluating at `3` forces `c = 6`. -/
-lemma P0_ne (c : ℚ) : P0 ≠ C c - X := by
-  intro hc
-  have h0 := congrArg (eval 0) hc
-  have h3 := congrArg (eval 3) hc
-  norm_num [P0] at h0 h3
-  linarith
+end A229827
 
-/-- The degree hypothesis holds vacuously: `ℚ` has no prime characteristic. -/
-lemma P0_deg (p : ℕ) (hp : p.Prime) (hc : CharP ℚ p) : P0.natDegree < p - 1 :=
-  absurd (Nat.cast_eq_zero.mp (CharP.cast_eq_zero ℚ p)) hp.ne_zero
-
-/-- No ordering `a, b, c` of `{0, 1, 2}` has pairwise distinct cyclic differences. -/
-lemma no_three (a b c : ℚ) (ha : a ∈ ({0, 1, 2} : Finset ℚ)) (hb : b ∈ ({0, 1, 2} : Finset ℚ))
-    (hc : c ∈ ({0, 1, 2} : Finset ℚ)) (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-    (h1 : -a + b ≠ -b + c) (h2 : -b + c ≠ -c + a) (h3 : -a + b ≠ -c + a) : False := by
-  simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb hc
-  rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
-    rcases hc with rfl | rfl | rfl <;> norm_num at *
-
-end A229827Disproof
-
-open Polynomial A229827Disproof in
+open Polynomial in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a229827.main) := by
-  intro h
-  obtain ⟨f, hf⟩ := h ℚ (Or.inl inferInstance) 3 (by norm_num) ({0, 1, 2} : Finset ℚ)
-    (by simp) P0 P0_deg P0_ne
-  have e01 : P0.eval (f 0).val + (f 1).val ≠ P0.eval (f 1).val + (f 2).val :=
-    fun e => absurd (hf (a₁ := 0) (a₂ := 1) e) (by decide)
-  have e12 : P0.eval (f 1).val + (f 2).val ≠ P0.eval (f 2).val + (f 0).val :=
-    fun e => absurd (hf (a₁ := 1) (a₂ := 2) e) (by decide)
-  have e02 : P0.eval (f 0).val + (f 1).val ≠ P0.eval (f 2).val + (f 0).val :=
-    fun e => absurd (hf (a₁ := 0) (a₂ := 2) e) (by decide)
-  have n01 : (f 0).val ≠ (f 1).val := fun e => absurd (f.injective (Subtype.ext e)) (by decide)
-  have n12 : (f 1).val ≠ (f 2).val := fun e => absurd (f.injective (Subtype.ext e)) (by decide)
-  have n02 : (f 0).val ≠ (f 2).val := fun e => absurd (f.injective (Subtype.ext e)) (by decide)
-  simp only [P0_eval _ (f 0).property, P0_eval _ (f 1).property, P0_eval _ (f 2).property]
-    at e01 e12 e02
-  exact no_three _ _ _ (f 0).property (f 1).property (f 2).property n01 n12 n02 e01 e12 e02
+  intro H
+  let : Fact (Nat.Prime 11) := ⟨by decide⟩
+  let A : Finset (ZMod 11) := {0,1,2}
+  let P : (ZMod 11)[X] := X + X
+  obtain ⟨f, hf⟩ := H (ZMod 11) (Or.inr ⟨inferInstance, by decide⟩) 3 (by decide)
+    A (by decide) P (by
+      intro p hp hc
+      have := CharP.eq (ZMod 11) hc (ZMod.charP 11)
+      subst p
+      exact lt_of_le_of_lt (natDegree_add_le _ _) (by simp)) (by
+      intro c e
+      have := congrArg (fun q : (ZMod 11)[X] => q.coeff 1) e
+      norm_num [P] at this
+      exact (by decide : (2 : ZMod 11) ≠ -1) this)
+  have bad : ∀ g : Fin 3 ≃ A, ¬ Function.Injective (fun i : Fin 3 =>
+      (g i).val + (g i).val + (g ⟨(i.val+1)%3, by omega⟩).val) := by decide
+  exact bad f (by simpa [P] using hf)

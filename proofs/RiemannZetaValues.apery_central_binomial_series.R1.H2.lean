@@ -4,7 +4,6 @@ import OMAReductions.R_RiemannZetaValues_apery_central_binomial_series_R1
 -- Credit: @steveDOTdigital
 
 open Filter Topology Finset
-namespace OMA.AperyTail
 theorem fact_le (a b : ℕ) : a.factorial * b.factorial ≤ (a+b).factorial :=
   Nat.le_of_dvd (Nat.factorial_pos _) (Nat.factorial_mul_factorial_dvd_factorial_add _ _)
 theorem bound {N k : ℕ} (h : k < N) :
@@ -22,7 +21,7 @@ theorem bound {N k : ℕ} (h : k < N) :
     _ ≤ ((m+1)*(m+2)*k.factorial)*m.factorial := Nat.mul_le_mul_left _ h₁
     _ = _ := by ring
 
-theorem vanish : OMA.R_RiemannZetaValues_apery_central_binomial_series_R1.H2 := by
+theorem OMA.solution : OMA.R_RiemannZetaValues_apery_central_binomial_series_R1.H2 := by
   apply tendsto_zero_iff_norm_tendsto_zero.mpr
   apply squeeze_zero' (Filter.Eventually.of_forall fun _ => norm_nonneg _)
     _ tendsto_one_div_add_atTop_nhds_zero_nat
@@ -42,6 +41,3 @@ theorem vanish : OMA.R_RiemannZetaValues_apery_central_binomial_series_R1.H2 := 
       apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
       nlinarith
     _ = _ := by simp; field_simp
-end OMA.AperyTail
-
-theorem OMA.solution : OMA.R_RiemannZetaValues_apery_central_binomial_series_R1.H2 := OMA.AperyTail.vanish

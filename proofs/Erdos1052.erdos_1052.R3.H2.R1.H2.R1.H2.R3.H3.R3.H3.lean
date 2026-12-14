@@ -1,45 +1,24 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R1_H2_R3_H3_R3
-import Mathlib
 
--- READY step Erdos1052.erdos_1052.R3.H2.R1.H2.R1.H2.R3.H3.R3.H3 | PR 96470 | by LB1 (claude-code, claude-opus-5-5)
-
-open Finset
-
-namespace LB3t11
-open Finset
-
-theorem t11 : ∀ n : ℕ, 1 ≤ n.factorization 2 → ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n → 2 ^ n.factorization 2 + 1 ∣ n / 2 ^ n.factorization 2 := by
-  intro n hv hprod
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R1_H2_R3_H3_R3.H3 := by
+  intro n ha hprod
   have hn : n ≠ 0 := by
     rintro rfl
-    simp at hv
-  have h2 : 2 ∈ n.primeFactors := by
-    rw [← Nat.support_factorization]
-    rw [Finsupp.mem_support_iff]
-    omega
+    simp at ha
+  have h2n : 2 ∣ n := Nat.dvd_of_factorization_pos (by omega)
+  have h2 : 2 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, h2n, hn⟩
   have hdvd : 1 + 2 ^ n.factorization 2 ∣ 2 * n := by
     rw [← hprod]
-    exact Finset.dvd_prod_of_mem (fun p => 1 + p ^ n.factorization p) h2
-  have hodd : Odd (2 ^ n.factorization 2 + 1) := by
-    have : Even (2 ^ n.factorization 2) := by
-      apply (Nat.even_pow).2
-      exact ⟨even_two, by omega⟩
-    exact this.add_one
-  have hc2 : Nat.Coprime (2 ^ n.factorization 2 + 1) 2 := by
-    exact Nat.coprime_two_right.2 hodd
-  have hc : Nat.Coprime (2 ^ n.factorization 2 + 1) (2 ^ n.factorization 2) := by
-    simp
-  have hdvd' : 2 ^ n.factorization 2 + 1 ∣ 2 * n := by
-    rw [add_comm]; exact hdvd
-  have hdn : 2 ^ n.factorization 2 + 1 ∣ n := hc2.dvd_of_dvd_mul_left hdvd'
-  have hn2 : n = 2 ^ n.factorization 2 * (n / 2 ^ n.factorization 2) := by
-    rw [Nat.mul_div_cancel']
-    exact Nat.ordProj_dvd n 2
-  have hdn' : 2 ^ n.factorization 2 + 1 ∣ 2 ^ n.factorization 2 * (n / 2 ^ n.factorization 2) := by
-    rw [← hn2]; exact hdn
-  exact hc.dvd_of_dvd_mul_left hdn'
-
-end LB3t11
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R1_H2_R3_H3_R3.H3 :=
-  LB3t11.t11
+    exact Finset.dvd_prod_of_mem _ h2
+  have hsplit : 2 ^ n.factorization 2 * (n / 2 ^ n.factorization 2) = n :=
+    Nat.mul_div_cancel' (Nat.ordProj_dvd n 2)
+  have hcop : Nat.Coprime (2 ^ n.factorization 2 + 1) (2 ^ (n.factorization 2 + 1)) := by
+    apply Nat.Coprime.pow_right
+    rw [Nat.coprime_two_right]
+    exact (Nat.even_pow.mpr ⟨even_two, by omega⟩).add_one
+  have h2n' : 2 * n = 2 ^ (n.factorization 2 + 1) * (n / 2 ^ n.factorization 2) := by
+    rw [pow_succ]
+    conv_lhs => rw [← hsplit]
+    ring
+  rw [h2n', add_comm] at hdvd
+  exact hcop.dvd_of_dvd_mul_left hdvd

@@ -6,13 +6,8 @@ open OMA.S_oeis_a176542 PowerSeries
 
 lemma two_mul_choose_two (m : ℕ) : 2 * (m + 1).choose 2 = m * (m + 1) := by
   rw [Nat.choose_two_right, Nat.add_sub_cancel]
-  have h : Even ((m + 1) * m) := by
-    rw [mul_comm]
-    exact Nat.even_mul_succ_self m
-  obtain ⟨k, hk⟩ := h
-  rw [mul_comm (m + 1) m] at hk ⊢
-  rw [hk]
-  omega
+  have h : Even ((m + 1) * m) := by grind
+  grind
 
 lemma block_closed_form (n j : ℕ) :
     6 * block n j =
@@ -47,34 +42,25 @@ lemma starts_infinite_of_not_isSquare {n : ℕ} (hn : 0 < n) (hnsq : ¬ IsSquare
   obtain ⟨p, q, hpq, hq0⟩ := Pell.exists_of_not_isSquare (by positivity : (0 : ℤ) < 2 * (n : ℤ)) hnsq
   set p₁ : ℤ := |p|
   set q₁ : ℤ := |q|
-  have hpq₁ : p₁ ^ 2 - 2 * (n : ℤ) * q₁ ^ 2 = 1 := by
-    simpa [p₁, q₁, sq_abs] using hpq
+  have hpq₁ : p₁ ^ 2 - 2 * (n : ℤ) * q₁ ^ 2 = 1 := by grind
   have hq₁_pos : 0 < q₁ := abs_pos.mpr hq0
   have hp₁_nonneg : 0 ≤ p₁ := abs_nonneg p
   have hp₁_pos : 1 ≤ p₁ := by nlinarith
   set A : ℤ := p₁ ^ 2 + 2 * (n : ℤ) * q₁ ^ 2
   set C : ℤ := p₁ * q₁
-  have hA_eq : A = 1 + 4 * (n : ℤ) * q₁ ^ 2 := by
-    dsimp [A]; linarith
-  have hAC : A ^ 2 - 8 * (n : ℤ) * C ^ 2 = 1 := by
-    dsimp [A, C]
-    linear_combination (p₁ ^ 2 - 2 * (n : ℤ) * q₁ ^ 2 + 1) * hpq₁
+  have hA_eq : A = 1 + 4 * (n : ℤ) * q₁ ^ 2 := by grind
+  have hAC : A ^ 2 - 8 * (n : ℤ) * C ^ 2 = 1 := by grind
   have hA_pos : 0 < A := by nlinarith
   have hC_pos : 0 < C := by nlinarith
   intro hfin
-  have hne_fin : hfin.toFinset.Nonempty := by
-    obtain ⟨j₀, hj₀⟩ := hne
-    exact ⟨j₀, hfin.mem_toFinset.mpr hj₀⟩
+  have hne_fin : hfin.toFinset.Nonempty := by aesop
   set j := hfin.toFinset.max' hne_fin
   have hj : j ∈ starts n := hfin.mem_toFinset.mp (Finset.max'_mem _ hne_fin)
   obtain ⟨x, hx⟩ := (mem_starts_iff n j).mp hj
   set u : ℤ := 2 * (j : ℤ) + (n : ℤ)
   have hu_pos : 0 < u := by omega
   have hx'_nonneg : 0 ≤ A * (x : ℤ) + (n : ℤ) * C * u := by positivity
-  have hj'_gt : (j : ℤ) < (j : ℤ) + 4 * C * (x : ℤ) + 2 * (n : ℤ) * q₁ ^ 2 * u := by
-    have h1 : 0 ≤ 4 * C * (x : ℤ) := by positivity
-    have h2 : 0 < 2 * (n : ℤ) * q₁ ^ 2 * u := by positivity
-    linarith
+  have hj'_gt : (j : ℤ) < (j : ℤ) + 4 * C * (x : ℤ) + 2 * (n : ℤ) * q₁ ^ 2 * u := by nlinarith
   set x' : ℕ := (A * (x : ℤ) + (n : ℤ) * C * u).toNat
   set j' : ℕ := ((j : ℤ) + 4 * C * (x : ℤ) + 2 * (n : ℤ) * q₁ ^ 2 * u).toNat
   have hx'_eq : (x' : ℤ) = A * (x : ℤ) + (n : ℤ) * C * u := Int.toNat_of_nonneg hx'_nonneg
@@ -82,8 +68,7 @@ lemma starts_infinite_of_not_isSquare {n : ℕ} (hn : 0 < n) (hnsq : ¬ IsSquare
     Int.toNat_of_nonneg (by omega)
   have hu'_eq : 2 * (j' : ℤ) + (n : ℤ) = 8 * C * (x : ℤ) + A * u := by
     rw [hj'_eq, hA_eq]
-    dsimp [u]
-    ring
+    grind
   have hj'_mem : j' ∈ starts n := by
     rw [mem_starts_iff]
     refine ⟨x', ?_⟩
@@ -116,9 +101,7 @@ lemma starts_empty_of_dvd_three {m : ℕ} (hm : 1 ≤ m) (h3 : 3 ∣ m) : starts
   simp only [Set.mem_empty_iff_false, iff_false]
   intro hj
   obtain ⟨x, hx⟩ := (mem_starts_iff (2 * m ^ 2) j).mp hj
-  have hm3 : 3 ≤ m := by
-    obtain ⟨t, rfl⟩ := h3
-    omega
+  have hm3 : 3 ≤ m := by omega
   have h1 : 12 * (x : ℤ) ^ 2 =
       (m : ℤ) ^ 2 * (3 * (2 * (j : ℤ) + 2 * (m : ℤ) ^ 2) ^ 2 + 4 * (m : ℤ) ^ 4 - 4) := by
     push_cast at hx
@@ -130,22 +113,11 @@ lemma starts_empty_of_dvd_three {m : ℕ} (hm : 1 ≤ m) (h3 : 3 ∣ m) : starts
   have hK_cast : (K : ℤ) = 3 * (2 * (j : ℤ) + 2 * (m : ℤ) ^ 2) ^ 2 + 4 * (m : ℤ) ^ 4 - 4 := by
     dsimp [K]
     rw [Nat.cast_sub (by omega)]
-    push_cast
-    ring
-  have hnat : 12 * x ^ 2 = m ^ 2 * K := by
-    have : ((12 * x ^ 2 : ℕ) : ℤ) = ((m ^ 2 * K : ℕ) : ℤ) := by
-      push_cast
-      rw [hK_cast]
-      exact h1
-    exact_mod_cast this
+    simp
+  have hnat : 12 * x ^ 2 = m ^ 2 * K := by nlinarith
   have h3_not_dvd_K : ¬ 3 ∣ K := by
     obtain ⟨t, rfl⟩ := h3
-    have hpow : 3 ∣ 4 * (3 * t) ^ 4 := by
-      refine ⟨108 * t ^ 4, ?_⟩
-      ring
-    obtain ⟨s, hs⟩ := hpow
-    dsimp [K]
-    omega
+    grind
   exact no_twelve_sq_eq_sq_mul m x K h3_not_dvd_K (by omega) hnat
 
 lemma not_mem_lengths_two : 2 ∉ lengths := by
@@ -154,8 +126,7 @@ lemma not_mem_lengths_two : 2 ∉ lengths := by
     ext j
     simp only [Set.mem_univ, iff_true, mem_starts_iff]
     refine ⟨j + 1, ?_⟩
-    push_cast
-    ring
+    grind
   rw [huniv] at hfin
   exact Set.infinite_univ hfin
 
@@ -164,15 +135,12 @@ lemma not_mem_lengths_eight : 8 ∉ lengths := by
   obtain ⟨x, hx⟩ := (mem_starts_iff 8 j).mp hj
   set u : ℤ := 2 * (j : ℤ) + 8
   have hu : 8 ≤ u := by dsimp [u]; omega
-  have hsq : (x : ℤ) ^ 2 - u ^ 2 = 20 := by
-    dsimp [u] at hx ⊢
-    linarith
+  have hsq : (x : ℤ) ^ 2 - u ^ 2 = 20 := by grind
   have hlt1 : u < (x : ℤ) := by nlinarith
   have hlt2 : (x : ℤ) < u + 2 := by nlinarith
   have heq : (x : ℤ) = u + 1 := by omega
   rw [heq] at hsq
-  have hlin : 2 * u + 1 = 20 := by linarith
-  omega
+  grind
 
 lemma starts_finite_of_two_mul_sq {m : ℕ} (hm : 2 ≤ m) : (starts (2 * m ^ 2)).Finite := by
   set M : ℕ := 4 * m ^ 2 * (m ^ 4 - 1)
@@ -183,7 +151,6 @@ lemma starts_finite_of_two_mul_sq {m : ℕ} (hm : 2 ≤ m) : (starts (2 * m ^ 2)
   have hM_pos : 0 < M := by
     have h1 : 0 < m ^ 2 := by positivity
     have h2 : 0 < m ^ 4 - 1 := by omega
-    dsimp [M]
     positivity
   refine (Set.finite_Iic M).subset ?_
   intro j hj
@@ -195,22 +162,12 @@ lemma starts_finite_of_two_mul_sq {m : ℕ} (hm : 2 ≤ m) : (starts (2 * m ^ 2)
     dsimp [u]
     push_cast at hx
     linarith
-  have hM_cast : (M : ℤ) = 4 * (m : ℤ) ^ 2 * ((m : ℤ) ^ 4 - 1) := by
-    dsimp [M]
-    rw [Nat.cast_sub (by omega)]
-    push_cast
-    ring
+  have hM_cast : (M : ℤ) = 4 * (m : ℤ) ^ 2 * ((m : ℤ) ^ 4 - 1) := by grind
   have hsum_pos : 0 < 2 * (x : ℤ) + (m : ℤ) * u := by nlinarith
-  have hdiff_pos : 1 ≤ 2 * (x : ℤ) - (m : ℤ) * u := by
-    by_contra h
-    push Not at h
-    have : 3 * (2 * (x : ℤ) - (m : ℤ) * u) * (2 * (x : ℤ) + (m : ℤ) * u) ≤ 0 := by nlinarith
-    linarith
+  have hdiff_pos : 1 ≤ 2 * (x : ℤ) - (m : ℤ) * u := by nlinarith
   have hsum_le : 2 * (x : ℤ) + (m : ℤ) * u ≤ (M : ℤ) := by nlinarith
-  have hj_le : (j : ℤ) ≤ (M : ℤ) := by
-    dsimp [u] at hsum_le
-    nlinarith
-  exact_mod_cast hj_le
+  have hj_le : (j : ℤ) ≤ (M : ℤ) := by nlinarith
+  grind
 
 lemma starts_nonempty_of_ge_four {m : ℕ} (hm : 4 ≤ m) (h3 : ¬ 3 ∣ m) :
     (starts (2 * m ^ 2)).Nonempty := by
@@ -254,11 +211,8 @@ lemma mem_lengths_iff (n : ℕ) : n ∈ lengths ↔ ∃ m : ℕ, 4 ≤ m ∧ ¬ 
     obtain ⟨k, hk⟩ := hsq
     set k' : ℕ := k.natAbs
     have hk' : 2 * n = k' ^ 2 := by
-      have : (2 * (n : ℤ)) = (k' : ℤ) ^ 2 := by
-        have hk2 : k * k = (k' : ℤ) ^ 2 := by
-          rw [← sq, Int.natAbs_sq]
-        linarith
-      exact_mod_cast this
+      have : (2 * (n : ℤ)) = (k' : ℤ) ^ 2 := by grind
+      linarith
     have h2k : 2 ∣ k' := by
       have : 2 ∣ k' ^ 2 := ⟨n, hk'.symm⟩
       exact Nat.prime_two.dvd_of_dvd_pow this
@@ -297,9 +251,7 @@ lemma seqA_even {r : ℕ} (hr : 1 ≤ r) : seqA (2 * r) = 2 * (3 * r + 2) ^ 2 :=
 
 lemma seqA_odd (r : ℕ) : seqA (2 * r + 1) = 2 * (3 * r + 4) ^ 2 := by
   have hne : 2 * r + 1 ≠ 0 := by omega
-  have hnev : ¬ Even (2 * r + 1) := by
-    rintro ⟨k, hk⟩
-    omega
+  have hnev : ¬ Even (2 * r + 1) := by simp
   simp only [seqA, hne, ↓reduceIte, hnev]
   have h : 9 * (2 * r + 1) ^ 2 + 30 * (2 * r + 1) + 25 = 2 * (2 * (3 * r + 4) ^ 2) := by ring
   omega
@@ -343,13 +295,13 @@ lemma lengths_eq_image : lengths = seqA '' Set.Ioi 0 := by
       rw [seqA_odd r]
       exact ⟨3 * r + 4, by omega, by omega, rfl⟩
 
-private lemma seqA_uniform (n : ℕ) (hn : 0 < n) :
+lemma seqA_uniform (n : ℕ) (hn : 0 < n) :
     seqA n = 2 * (3 * (n / 2) + 2 + 2 * (n % 2)) ^ 2 := by
   rcases Nat.even_or_odd' n with ⟨r, rfl | rfl⟩
   · rw [seqA_even (by omega), show 2 * r / 2 = r by omega, show 2 * r % 2 = 0 by omega]
   · rw [seqA_odd, show (2 * r + 1) / 2 = r by omega, show (2 * r + 1) % 2 = 1 by omega]
 
-private lemma seqA_step_two (n : ℕ) (hn : 0 < n) :
+lemma seqA_step_two (n : ℕ) (hn : 0 < n) :
     (seqA (n + 4) : ℤ) - 2 * (seqA (n + 2) : ℤ) + (seqA n : ℤ) = 36 := by
   rw [seqA_uniform (n + 4) (by omega), seqA_uniform (n + 2) (by omega), seqA_uniform n hn]
   rw [show (n + 4) / 2 = n / 2 + 2 by omega, show (n + 2) / 2 = n / 2 + 1 by omega,

@@ -666,880 +666,446 @@ private def s434 := right s432 29
 private def s435 := right s431 113
 private def s436 := right s418 74
 set_option maxRecDepth 8000 in
+section
 private def c2 : {s : St // Closed s} := ⟨s2, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c4 : {s : St // Closed s} := ⟨s4, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c6 : {s : St // Closed s} := ⟨s6, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c8 : {s : St // Closed s} := ⟨s8, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c9 : {s : St // Closed s} := ⟨s9, checked rule1 29 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c7 : {s : St // Closed s} := ⟨s7, bb 101 c8.2 c9.2⟩
-set_option maxRecDepth 8000 in
 private def c5 : {s : St // Closed s} := ⟨s5, bb 77 c6.2 c7.2⟩
-set_option maxRecDepth 8000 in
 private def c3 : {s : St // Closed s} := ⟨s3, bb 73 c4.2 c5.2⟩
-set_option maxRecDepth 8000 in
 private def c1 : {s : St // Closed s} := ⟨s1, bb 69 c2.2 c3.2⟩
-set_option maxRecDepth 8000 in
 private def c12 : {s : St // Closed s} := ⟨s12, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c14 : {s : St // Closed s} := ⟨s14, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c15 : {s : St // Closed s} := ⟨s15, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c13 : {s : St // Closed s} := ⟨s13, bb 75 c14.2 c15.2⟩
-set_option maxRecDepth 8000 in
 private def c11 : {s : St // Closed s} := ⟨s11, bb 73 c12.2 c13.2⟩
-set_option maxRecDepth 8000 in
 private def c18 : {s : St // Closed s} := ⟨s18, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c20 : {s : St // Closed s} := ⟨s20, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c21 : {s : St // Closed s} := ⟨s21, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c19 : {s : St // Closed s} := ⟨s19, bb 75 c20.2 c21.2⟩
-set_option maxRecDepth 8000 in
 private def c17 : {s : St // Closed s} := ⟨s17, bb 73 c18.2 c19.2⟩
-set_option maxRecDepth 8000 in
 private def c24 : {s : St // Closed s} := ⟨s24, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c26 : {s : St // Closed s} := ⟨s26, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c28 : {s : St // Closed s} := ⟨s28, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c30 : {s : St // Closed s} := ⟨s30, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c31 : {s : St // Closed s} := ⟨s31, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c29 : {s : St // Closed s} := ⟨s29, bb 121 c30.2 c31.2⟩
-set_option maxRecDepth 8000 in
 private def c27 : {s : St // Closed s} := ⟨s27, bb 117 c28.2 c29.2⟩
-set_option maxRecDepth 8000 in
 private def c25 : {s : St // Closed s} := ⟨s25, bb 105 c26.2 c27.2⟩
-set_option maxRecDepth 8000 in
 private def c23 : {s : St // Closed s} := ⟨s23, bb 77 c24.2 c25.2⟩
-set_option maxRecDepth 8000 in
 private def c33 : {s : St // Closed s} := ⟨s33, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c35 : {s : St // Closed s} := ⟨s35, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c36 : {s : St // Closed s} := ⟨s36, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c34 : {s : St // Closed s} := ⟨s34, bb 101 c35.2 c36.2⟩
-set_option maxRecDepth 8000 in
 private def c32 : {s : St // Closed s} := ⟨s32, bb 77 c33.2 c34.2⟩
-set_option maxRecDepth 8000 in
 private def c22 : {s : St // Closed s} := ⟨s22, bb 73 c23.2 c32.2⟩
-set_option maxRecDepth 8000 in
 private def c16 : {s : St // Closed s} := ⟨s16, bb 69 c17.2 c22.2⟩
-set_option maxRecDepth 8000 in
 private def c10 : {s : St // Closed s} := ⟨s10, bb 65 c11.2 c16.2⟩
-set_option maxRecDepth 8000 in
 private def c0 : {s : St // Closed s} := ⟨s0, bb 61 c1.2 c10.2⟩
-set_option maxRecDepth 8000 in
 private def c39 : {s : St // Closed s} := ⟨s39, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c41 : {s : St // Closed s} := ⟨s41, checked rule1 21 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c43 : {s : St // Closed s} := ⟨s43, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c44 : {s : St // Closed s} := ⟨s44, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c42 : {s : St // Closed s} := ⟨s42, bb 69 c43.2 c44.2⟩
-set_option maxRecDepth 8000 in
 private def c40 : {s : St // Closed s} := ⟨s40, bb 65 c41.2 c42.2⟩
-set_option maxRecDepth 8000 in
 private def c38 : {s : St // Closed s} := ⟨s38, bb 61 c39.2 c40.2⟩
-set_option maxRecDepth 8000 in
 private def c48 : {s : St // Closed s} := ⟨s48, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c49 : {s : St // Closed s} := ⟨s49, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c47 : {s : St // Closed s} := ⟨s47, bb 42 c48.2 c49.2⟩
-set_option maxRecDepth 8000 in
 private def c52 : {s : St // Closed s} := ⟨s52, checked rule1 20 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c53 : {s : St // Closed s} := ⟨s53, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c51 : {s : St // Closed s} := ⟨s51, bb 74 c52.2 c53.2⟩
-set_option maxRecDepth 8000 in
 private def c56 : {s : St // Closed s} := ⟨s56, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c57 : {s : St // Closed s} := ⟨s57, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c55 : {s : St // Closed s} := ⟨s55, bb 52 c56.2 c57.2⟩
-set_option maxRecDepth 8000 in
 private def c59 : {s : St // Closed s} := ⟨s59, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c61 : {s : St // Closed s} := ⟨s61, checked rule1 29 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c62 : {s : St // Closed s} := ⟨s62, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c60 : {s : St // Closed s} := ⟨s60, bb 57 c61.2 c62.2⟩
-set_option maxRecDepth 8000 in
 private def c58 : {s : St // Closed s} := ⟨s58, bb 52 c59.2 c60.2⟩
-set_option maxRecDepth 8000 in
 private def c54 : {s : St // Closed s} := ⟨s54, bb 47 c55.2 c58.2⟩
-set_option maxRecDepth 8000 in
 private def c50 : {s : St // Closed s} := ⟨s50, bb 42 c51.2 c54.2⟩
-set_option maxRecDepth 8000 in
 private def c46 : {s : St // Closed s} := ⟨s46, bb 37 c47.2 c50.2⟩
-set_option maxRecDepth 8000 in
 private def c65 : {s : St // Closed s} := ⟨s65, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c67 : {s : St // Closed s} := ⟨s67, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c69 : {s : St // Closed s} := ⟨s69, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c70 : {s : St // Closed s} := ⟨s70, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c68 : {s : St // Closed s} := ⟨s68, bb 53 c69.2 c70.2⟩
-set_option maxRecDepth 8000 in
 private def c66 : {s : St // Closed s} := ⟨s66, bb 46 c67.2 c68.2⟩
-set_option maxRecDepth 8000 in
 private def c64 : {s : St // Closed s} := ⟨s64, bb 39 c65.2 c66.2⟩
-set_option maxRecDepth 8000 in
 private def c72 : {s : St // Closed s} := ⟨s72, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c76 : {s : St // Closed s} := ⟨s76, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c78 : {s : St // Closed s} := ⟨s78, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c80 : {s : St // Closed s} := ⟨s80, checked rule1 21 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c81 : {s : St // Closed s} := ⟨s81, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c79 : {s : St // Closed s} := ⟨s79, bb 107 c80.2 c81.2⟩
-set_option maxRecDepth 8000 in
 private def c77 : {s : St // Closed s} := ⟨s77, bb 106 c78.2 c79.2⟩
-set_option maxRecDepth 8000 in
 private def c75 : {s : St // Closed s} := ⟨s75, bb 103 c76.2 c77.2⟩
-set_option maxRecDepth 8000 in
 private def c83 : {s : St // Closed s} := ⟨s83, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c85 : {s : St // Closed s} := ⟨s85, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c88 : {s : St // Closed s} := ⟨s88, checked rule1 20 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c89 : {s : St // Closed s} := ⟨s89, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c87 : {s : St // Closed s} := ⟨s87, bb 37 c88.2 c89.2⟩
-set_option maxRecDepth 8000 in
 private def c90 : {s : St // Closed s} := ⟨s90, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c86 : {s : St // Closed s} := ⟨s86, bb 73 c87.2 c90.2⟩
-set_option maxRecDepth 8000 in
 private def c84 : {s : St // Closed s} := ⟨s84, bb 69 c85.2 c86.2⟩
-set_option maxRecDepth 8000 in
 private def c82 : {s : St // Closed s} := ⟨s82, bb 61 c83.2 c84.2⟩
-set_option maxRecDepth 8000 in
 private def c74 : {s : St // Closed s} := ⟨s74, bb 57 c75.2 c82.2⟩
-set_option maxRecDepth 8000 in
 private def c92 : {s : St // Closed s} := ⟨s92, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c95 : {s : St // Closed s} := ⟨s95, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c97 : {s : St // Closed s} := ⟨s97, checked rule1 20 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c98 : {s : St // Closed s} := ⟨s98, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c96 : {s : St // Closed s} := ⟨s96, bb 103 c97.2 c98.2⟩
-set_option maxRecDepth 8000 in
 private def c94 : {s : St // Closed s} := ⟨s94, bb 101 c95.2 c96.2⟩
-set_option maxRecDepth 8000 in
 private def c99 : {s : St // Closed s} := ⟨s99, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c93 : {s : St // Closed s} := ⟨s93, bb 123 c94.2 c99.2⟩
-set_option maxRecDepth 8000 in
 private def c91 : {s : St // Closed s} := ⟨s91, bb 120 c92.2 c93.2⟩
-set_option maxRecDepth 8000 in
 private def c73 : {s : St // Closed s} := ⟨s73, bb 117 c74.2 c91.2⟩
-set_option maxRecDepth 8000 in
 private def c71 : {s : St // Closed s} := ⟨s71, bb 111 c72.2 c73.2⟩
-set_option maxRecDepth 8000 in
 private def c63 : {s : St // Closed s} := ⟨s63, bb 108 c64.2 c71.2⟩
-set_option maxRecDepth 8000 in
 private def c45 : {s : St // Closed s} := ⟨s45, bb 105 c46.2 c63.2⟩
-set_option maxRecDepth 8000 in
 private def c37 : {s : St // Closed s} := ⟨s37, bb 102 c38.2 c45.2⟩
-set_option maxRecDepth 8000 in
 private def c102 : {s : St // Closed s} := ⟨s102, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c104 : {s : St // Closed s} := ⟨s104, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c106 : {s : St // Closed s} := ⟨s106, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c108 : {s : St // Closed s} := ⟨s108, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c109 : {s : St // Closed s} := ⟨s109, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c107 : {s : St // Closed s} := ⟨s107, bb 111 c108.2 c109.2⟩
-set_option maxRecDepth 8000 in
 private def c105 : {s : St // Closed s} := ⟨s105, bb 107 c106.2 c107.2⟩
-set_option maxRecDepth 8000 in
 private def c103 : {s : St // Closed s} := ⟨s103, bb 105 c104.2 c105.2⟩
-set_option maxRecDepth 8000 in
 private def c101 : {s : St // Closed s} := ⟨s101, bb 103 c102.2 c103.2⟩
-set_option maxRecDepth 8000 in
 private def c112 : {s : St // Closed s} := ⟨s112, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c114 : {s : St // Closed s} := ⟨s114, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c115 : {s : St // Closed s} := ⟨s115, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c113 : {s : St // Closed s} := ⟨s113, bb 105 c114.2 c115.2⟩
-set_option maxRecDepth 8000 in
 private def c111 : {s : St // Closed s} := ⟨s111, bb 103 c112.2 c113.2⟩
-set_option maxRecDepth 8000 in
 private def c118 : {s : St // Closed s} := ⟨s118, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c120 : {s : St // Closed s} := ⟨s120, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c122 : {s : St // Closed s} := ⟨s122, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c123 : {s : St // Closed s} := ⟨s123, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c121 : {s : St // Closed s} := ⟨s121, bb 52 c122.2 c123.2⟩
-set_option maxRecDepth 8000 in
 private def c119 : {s : St // Closed s} := ⟨s119, bb 48 c120.2 c121.2⟩
-set_option maxRecDepth 8000 in
 private def c117 : {s : St // Closed s} := ⟨s117, bb 44 c118.2 c119.2⟩
-set_option maxRecDepth 8000 in
 private def c126 : {s : St // Closed s} := ⟨s126, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c128 : {s : St // Closed s} := ⟨s128, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c130 : {s : St // Closed s} := ⟨s130, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c132 : {s : St // Closed s} := ⟨s132, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c133 : {s : St // Closed s} := ⟨s133, checked rule1 31 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c131 : {s : St // Closed s} := ⟨s131, bb 115 c132.2 c133.2⟩
-set_option maxRecDepth 8000 in
 private def c129 : {s : St // Closed s} := ⟨s129, bb 111 c130.2 c131.2⟩
-set_option maxRecDepth 8000 in
 private def c127 : {s : St // Closed s} := ⟨s127, bb 107 c128.2 c129.2⟩
-set_option maxRecDepth 8000 in
 private def c125 : {s : St // Closed s} := ⟨s125, bb 105 c126.2 c127.2⟩
-set_option maxRecDepth 8000 in
 private def c135 : {s : St // Closed s} := ⟨s135, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c138 : {s : St // Closed s} := ⟨s138, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c139 : {s : St // Closed s} := ⟨s139, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c137 : {s : St // Closed s} := ⟨s137, bb 61 c138.2 c139.2⟩
-set_option maxRecDepth 8000 in
 private def c140 : {s : St // Closed s} := ⟨s140, checked rule1 3 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c136 : {s : St // Closed s} := ⟨s136, bb 78 c137.2 c140.2⟩
-set_option maxRecDepth 8000 in
 private def c134 : {s : St // Closed s} := ⟨s134, bb 75 c135.2 c136.2⟩
-set_option maxRecDepth 8000 in
 private def c124 : {s : St // Closed s} := ⟨s124, bb 69 c125.2 c134.2⟩
-set_option maxRecDepth 8000 in
 private def c116 : {s : St // Closed s} := ⟨s116, bb 66 c117.2 c124.2⟩
-set_option maxRecDepth 8000 in
 private def c110 : {s : St // Closed s} := ⟨s110, bb 63 c111.2 c116.2⟩
-set_option maxRecDepth 8000 in
 private def c100 : {s : St // Closed s} := ⟨s100, bb 60 c101.2 c110.2⟩
-set_option maxRecDepth 8000 in
 private def c143 : {s : St // Closed s} := ⟨s143, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c145 : {s : St // Closed s} := ⟨s145, checked rule1 29 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c147 : {s : St // Closed s} := ⟨s147, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c148 : {s : St // Closed s} := ⟨s148, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c146 : {s : St // Closed s} := ⟨s146, bb 47 c147.2 c148.2⟩
-set_option maxRecDepth 8000 in
 private def c144 : {s : St // Closed s} := ⟨s144, bb 42 c145.2 c146.2⟩
-set_option maxRecDepth 8000 in
 private def c142 : {s : St // Closed s} := ⟨s142, bb 37 c143.2 c144.2⟩
-set_option maxRecDepth 8000 in
 private def c151 : {s : St // Closed s} := ⟨s151, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c152 : {s : St // Closed s} := ⟨s152, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c150 : {s : St // Closed s} := ⟨s150, bb 79 c151.2 c152.2⟩
-set_option maxRecDepth 8000 in
 private def c155 : {s : St // Closed s} := ⟨s155, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c157 : {s : St // Closed s} := ⟨s157, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c158 : {s : St // Closed s} := ⟨s158, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c156 : {s : St // Closed s} := ⟨s156, bb 42 c157.2 c158.2⟩
-set_option maxRecDepth 8000 in
 private def c154 : {s : St // Closed s} := ⟨s154, bb 37 c155.2 c156.2⟩
-set_option maxRecDepth 8000 in
 private def c160 : {s : St // Closed s} := ⟨s160, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c161 : {s : St // Closed s} := ⟨s161, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c159 : {s : St // Closed s} := ⟨s159, bb 75 c160.2 c161.2⟩
-set_option maxRecDepth 8000 in
 private def c153 : {s : St // Closed s} := ⟨s153, bb 69 c154.2 c159.2⟩
-set_option maxRecDepth 8000 in
 private def c149 : {s : St // Closed s} := ⟨s149, bb 66 c150.2 c153.2⟩
-set_option maxRecDepth 8000 in
 private def c141 : {s : St // Closed s} := ⟨s141, bb 63 c142.2 c149.2⟩
-set_option maxRecDepth 8000 in
 private def c164 : {s : St // Closed s} := ⟨s164, checked rule1 29 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c167 : {s : St // Closed s} := ⟨s167, checked rule1 18 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c168 : {s : St // Closed s} := ⟨s168, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c166 : {s : St // Closed s} := ⟨s166, bb 78 c167.2 c168.2⟩
-set_option maxRecDepth 8000 in
 private def c171 : {s : St // Closed s} := ⟨s171, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c172 : {s : St // Closed s} := ⟨s172, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c170 : {s : St // Closed s} := ⟨s170, bb 108 c171.2 c172.2⟩
-set_option maxRecDepth 8000 in
 private def c175 : {s : St // Closed s} := ⟨s175, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c176 : {s : St // Closed s} := ⟨s176, checked rule1 29 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c174 : {s : St // Closed s} := ⟨s174, bb 71 c175.2 c176.2⟩
-set_option maxRecDepth 8000 in
 private def c177 : {s : St // Closed s} := ⟨s177, checked rule1 3 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c173 : {s : St // Closed s} := ⟨s173, bb 108 c174.2 c177.2⟩
-set_option maxRecDepth 8000 in
 private def c169 : {s : St // Closed s} := ⟨s169, bb 78 c170.2 c173.2⟩
-set_option maxRecDepth 8000 in
 private def c165 : {s : St // Closed s} := ⟨s165, bb 75 c166.2 c169.2⟩
-set_option maxRecDepth 8000 in
 private def c163 : {s : St // Closed s} := ⟨s163, bb 69 c164.2 c165.2⟩
-set_option maxRecDepth 8000 in
 private def c180 : {s : St // Closed s} := ⟨s180, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c183 : {s : St // Closed s} := ⟨s183, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c184 : {s : St // Closed s} := ⟨s184, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c182 : {s : St // Closed s} := ⟨s182, bb 108 c183.2 c184.2⟩
-set_option maxRecDepth 8000 in
 private def c187 : {s : St // Closed s} := ⟨s187, checked rule1 19 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c189 : {s : St // Closed s} := ⟨s189, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c191 : {s : St // Closed s} := ⟨s191, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c192 : {s : St // Closed s} := ⟨s192, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c190 : {s : St // Closed s} := ⟨s190, bb 76 c191.2 c192.2⟩
-set_option maxRecDepth 8000 in
 private def c188 : {s : St // Closed s} := ⟨s188, bb 73 c189.2 c190.2⟩
-set_option maxRecDepth 8000 in
 private def c186 : {s : St // Closed s} := ⟨s186, bb 71 c187.2 c188.2⟩
-set_option maxRecDepth 8000 in
 private def c195 : {s : St // Closed s} := ⟨s195, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c197 : {s : St // Closed s} := ⟨s197, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c198 : {s : St // Closed s} := ⟨s198, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c196 : {s : St // Closed s} := ⟨s196, bb 42 c197.2 c198.2⟩
-set_option maxRecDepth 8000 in
 private def c194 : {s : St // Closed s} := ⟨s194, bb 36 c195.2 c196.2⟩
-set_option maxRecDepth 8000 in
 private def c199 : {s : St // Closed s} := ⟨s199, checked rule1 3 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c193 : {s : St // Closed s} := ⟨s193, bb 111 c194.2 c199.2⟩
-set_option maxRecDepth 8000 in
 private def c185 : {s : St // Closed s} := ⟨s185, bb 108 c186.2 c193.2⟩
-set_option maxRecDepth 8000 in
 private def c181 : {s : St // Closed s} := ⟨s181, bb 78 c182.2 c185.2⟩
-set_option maxRecDepth 8000 in
 private def c179 : {s : St // Closed s} := ⟨s179, bb 75 c180.2 c181.2⟩
-set_option maxRecDepth 8000 in
 private def c202 : {s : St // Closed s} := ⟨s202, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c205 : {s : St // Closed s} := ⟨s205, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c207 : {s : St // Closed s} := ⟨s207, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c208 : {s : St // Closed s} := ⟨s208, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c206 : {s : St // Closed s} := ⟨s206, bb 54 c207.2 c208.2⟩
-set_option maxRecDepth 8000 in
 private def c204 : {s : St // Closed s} := ⟨s204, bb 49 c205.2 c206.2⟩
-set_option maxRecDepth 8000 in
 private def c210 : {s : St // Closed s} := ⟨s210, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c213 : {s : St // Closed s} := ⟨s213, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c215 : {s : St // Closed s} := ⟨s215, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c216 : {s : St // Closed s} := ⟨s216, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c214 : {s : St // Closed s} := ⟨s214, bb 54 c215.2 c216.2⟩
-set_option maxRecDepth 8000 in
 private def c212 : {s : St // Closed s} := ⟨s212, bb 49 c213.2 c214.2⟩
-set_option maxRecDepth 8000 in
 private def c217 : {s : St // Closed s} := ⟨s217, checked rule1 3 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c211 : {s : St // Closed s} := ⟨s211, bb 117 c212.2 c217.2⟩
-set_option maxRecDepth 8000 in
 private def c209 : {s : St // Closed s} := ⟨s209, bb 111 c210.2 c211.2⟩
-set_option maxRecDepth 8000 in
 private def c203 : {s : St // Closed s} := ⟨s203, bb 108 c204.2 c209.2⟩
-set_option maxRecDepth 8000 in
 private def c201 : {s : St // Closed s} := ⟨s201, bb 78 c202.2 c203.2⟩
-set_option maxRecDepth 8000 in
 private def c220 : {s : St // Closed s} := ⟨s220, checked rule1 31 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c223 : {s : St // Closed s} := ⟨s223, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c224 : {s : St // Closed s} := ⟨s224, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c222 : {s : St // Closed s} := ⟨s222, bb 57 c223.2 c224.2⟩
-set_option maxRecDepth 8000 in
 private def c227 : {s : St // Closed s} := ⟨s227, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c229 : {s : St // Closed s} := ⟨s229, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c231 : {s : St // Closed s} := ⟨s231, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c232 : {s : St // Closed s} := ⟨s232, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c230 : {s : St // Closed s} := ⟨s230, bb 119 c231.2 c232.2⟩
-set_option maxRecDepth 8000 in
 private def c228 : {s : St // Closed s} := ⟨s228, bb 79 c229.2 c230.2⟩
-set_option maxRecDepth 8000 in
 private def c226 : {s : St // Closed s} := ⟨s226, bb 74 c227.2 c228.2⟩
-set_option maxRecDepth 8000 in
 private def c233 : {s : St // Closed s} := ⟨s233, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c225 : {s : St // Closed s} := ⟨s225, bb 117 c226.2 c233.2⟩
-set_option maxRecDepth 8000 in
 private def c221 : {s : St // Closed s} := ⟨s221, bb 111 c222.2 c225.2⟩
-set_option maxRecDepth 8000 in
 private def c219 : {s : St // Closed s} := ⟨s219, bb 108 c220.2 c221.2⟩
-set_option maxRecDepth 8000 in
 private def c234 : {s : St // Closed s} := ⟨s234, checked rule1 3 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c218 : {s : St // Closed s} := ⟨s218, bb 78 c219.2 c234.2⟩
-set_option maxRecDepth 8000 in
 private def c200 : {s : St // Closed s} := ⟨s200, bb 75 c201.2 c218.2⟩
-set_option maxRecDepth 8000 in
 private def c178 : {s : St // Closed s} := ⟨s178, bb 69 c179.2 c200.2⟩
-set_option maxRecDepth 8000 in
 private def c162 : {s : St // Closed s} := ⟨s162, bb 66 c163.2 c178.2⟩
-set_option maxRecDepth 8000 in
 private def c237 : {s : St // Closed s} := ⟨s237, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c239 : {s : St // Closed s} := ⟨s239, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c240 : {s : St // Closed s} := ⟨s240, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c238 : {s : St // Closed s} := ⟨s238, bb 70 c239.2 c240.2⟩
-set_option maxRecDepth 8000 in
 private def c236 : {s : St // Closed s} := ⟨s236, bb 66 c237.2 c238.2⟩
-set_option maxRecDepth 8000 in
 private def c243 : {s : St // Closed s} := ⟨s243, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c245 : {s : St // Closed s} := ⟨s245, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c247 : {s : St // Closed s} := ⟨s247, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c248 : {s : St // Closed s} := ⟨s248, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c246 : {s : St // Closed s} := ⟨s246, bb 102 c247.2 c248.2⟩
-set_option maxRecDepth 8000 in
 private def c244 : {s : St // Closed s} := ⟨s244, bb 74 c245.2 c246.2⟩
-set_option maxRecDepth 8000 in
 private def c242 : {s : St // Closed s} := ⟨s242, bb 70 c243.2 c244.2⟩
-set_option maxRecDepth 8000 in
 private def c251 : {s : St // Closed s} := ⟨s251, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c253 : {s : St // Closed s} := ⟨s253, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c255 : {s : St // Closed s} := ⟨s255, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c257 : {s : St // Closed s} := ⟨s257, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c259 : {s : St // Closed s} := ⟨s259, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c260 : {s : St // Closed s} := ⟨s260, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c258 : {s : St // Closed s} := ⟨s258, bb 118 c259.2 c260.2⟩
-set_option maxRecDepth 8000 in
 private def c256 : {s : St // Closed s} := ⟨s256, bb 114 c257.2 c258.2⟩
-set_option maxRecDepth 8000 in
 private def c254 : {s : St // Closed s} := ⟨s254, bb 106 c255.2 c256.2⟩
-set_option maxRecDepth 8000 in
 private def c252 : {s : St // Closed s} := ⟨s252, bb 102 c253.2 c254.2⟩
-set_option maxRecDepth 8000 in
 private def c250 : {s : St // Closed s} := ⟨s250, bb 74 c251.2 c252.2⟩
-set_option maxRecDepth 8000 in
 private def c263 : {s : St // Closed s} := ⟨s263, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c265 : {s : St // Closed s} := ⟨s265, checked rule1 21 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c266 : {s : St // Closed s} := ⟨s266, checked rule1 29 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c264 : {s : St // Closed s} := ⟨s264, bb 108 c265.2 c266.2⟩
-set_option maxRecDepth 8000 in
 private def c262 : {s : St // Closed s} := ⟨s262, bb 102 c263.2 c264.2⟩
-set_option maxRecDepth 8000 in
 private def c269 : {s : St // Closed s} := ⟨s269, checked rule1 21 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c271 : {s : St // Closed s} := ⟨s271, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c273 : {s : St // Closed s} := ⟨s273, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c274 : {s : St // Closed s} := ⟨s274, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c272 : {s : St // Closed s} := ⟨s272, bb 117 c273.2 c274.2⟩
-set_option maxRecDepth 8000 in
 private def c270 : {s : St // Closed s} := ⟨s270, bb 114 c271.2 c272.2⟩
-set_option maxRecDepth 8000 in
 private def c268 : {s : St // Closed s} := ⟨s268, bb 108 c269.2 c270.2⟩
-set_option maxRecDepth 8000 in
 private def c276 : {s : St // Closed s} := ⟨s276, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c279 : {s : St // Closed s} := ⟨s279, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c281 : {s : St // Closed s} := ⟨s281, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c283 : {s : St // Closed s} := ⟨s283, checked rule1 30 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c284 : {s : St // Closed s} := ⟨s284, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c282 : {s : St // Closed s} := ⟨s282, bb 110 c283.2 c284.2⟩
-set_option maxRecDepth 8000 in
 private def c280 : {s : St // Closed s} := ⟨s280, bb 108 c281.2 c282.2⟩
-set_option maxRecDepth 8000 in
 private def c278 : {s : St // Closed s} := ⟨s278, bb 106 c279.2 c280.2⟩
-set_option maxRecDepth 8000 in
 private def c287 : {s : St // Closed s} := ⟨s287, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c289 : {s : St // Closed s} := ⟨s289, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c290 : {s : St // Closed s} := ⟨s290, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c288 : {s : St // Closed s} := ⟨s288, bb 108 c289.2 c290.2⟩
-set_option maxRecDepth 8000 in
 private def c286 : {s : St // Closed s} := ⟨s286, bb 106 c287.2 c288.2⟩
-set_option maxRecDepth 8000 in
 private def c291 : {s : St // Closed s} := ⟨s291, checked rule1 3 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c285 : {s : St // Closed s} := ⟨s285, bb 119 c286.2 c291.2⟩
-set_option maxRecDepth 8000 in
 private def c277 : {s : St // Closed s} := ⟨s277, bb 117 c278.2 c285.2⟩
-set_option maxRecDepth 8000 in
 private def c275 : {s : St // Closed s} := ⟨s275, bb 115 c276.2 c277.2⟩
-set_option maxRecDepth 8000 in
 private def c267 : {s : St // Closed s} := ⟨s267, bb 113 c268.2 c275.2⟩
-set_option maxRecDepth 8000 in
 private def c261 : {s : St // Closed s} := ⟨s261, bb 107 c262.2 c267.2⟩
-set_option maxRecDepth 8000 in
 private def c249 : {s : St // Closed s} := ⟨s249, bb 105 c250.2 c261.2⟩
-set_option maxRecDepth 8000 in
 private def c241 : {s : St // Closed s} := ⟨s241, bb 103 c242.2 c249.2⟩
-set_option maxRecDepth 8000 in
 private def c235 : {s : St // Closed s} := ⟨s235, bb 101 c236.2 c241.2⟩
-set_option maxRecDepth 8000 in
 private def c294 : {s : St // Closed s} := ⟨s294, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c295 : {s : St // Closed s} := ⟨s295, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c293 : {s : St // Closed s} := ⟨s293, bb 50 c294.2 c295.2⟩
-set_option maxRecDepth 8000 in
 private def c298 : {s : St // Closed s} := ⟨s298, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c300 : {s : St // Closed s} := ⟨s300, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c302 : {s : St // Closed s} := ⟨s302, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c303 : {s : St // Closed s} := ⟨s303, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c301 : {s : St // Closed s} := ⟨s301, bb 103 c302.2 c303.2⟩
-set_option maxRecDepth 8000 in
 private def c299 : {s : St // Closed s} := ⟨s299, bb 61 c300.2 c301.2⟩
-set_option maxRecDepth 8000 in
 private def c297 : {s : St // Closed s} := ⟨s297, bb 40 c298.2 c299.2⟩
-set_option maxRecDepth 8000 in
 private def c306 : {s : St // Closed s} := ⟨s306, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c307 : {s : St // Closed s} := ⟨s307, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c305 : {s : St // Closed s} := ⟨s305, bb 50 c306.2 c307.2⟩
-set_option maxRecDepth 8000 in
 private def c309 : {s : St // Closed s} := ⟨s309, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c312 : {s : St // Closed s} := ⟨s312, checked rule1 21 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c313 : {s : St // Closed s} := ⟨s313, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c311 : {s : St // Closed s} := ⟨s311, bb 45 c312.2 c313.2⟩
-set_option maxRecDepth 8000 in
 private def c315 : {s : St // Closed s} := ⟨s315, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c316 : {s : St // Closed s} := ⟨s316, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c314 : {s : St // Closed s} := ⟨s314, bb 105 c315.2 c316.2⟩
-set_option maxRecDepth 8000 in
 private def c310 : {s : St // Closed s} := ⟨s310, bb 101 c311.2 c314.2⟩
-set_option maxRecDepth 8000 in
 private def c308 : {s : St // Closed s} := ⟨s308, bb 81 c309.2 c310.2⟩
-set_option maxRecDepth 8000 in
 private def c304 : {s : St // Closed s} := ⟨s304, bb 73 c305.2 c308.2⟩
-set_option maxRecDepth 8000 in
 private def c296 : {s : St // Closed s} := ⟨s296, bb 69 c297.2 c304.2⟩
-set_option maxRecDepth 8000 in
 private def c292 : {s : St // Closed s} := ⟨s292, bb 65 c293.2 c296.2⟩
-set_option maxRecDepth 8000 in
 private def c319 : {s : St // Closed s} := ⟨s319, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c321 : {s : St // Closed s} := ⟨s321, checked rule1 21 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c323 : {s : St // Closed s} := ⟨s323, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c324 : {s : St // Closed s} := ⟨s324, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c322 : {s : St // Closed s} := ⟨s322, bb 78 c323.2 c324.2⟩
-set_option maxRecDepth 8000 in
 private def c320 : {s : St // Closed s} := ⟨s320, bb 74 c321.2 c322.2⟩
-set_option maxRecDepth 8000 in
 private def c318 : {s : St // Closed s} := ⟨s318, bb 70 c319.2 c320.2⟩
-set_option maxRecDepth 8000 in
 private def c326 : {s : St // Closed s} := ⟨s326, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c328 : {s : St // Closed s} := ⟨s328, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c331 : {s : St // Closed s} := ⟨s331, checked rule1 20 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c333 : {s : St // Closed s} := ⟨s333, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c335 : {s : St // Closed s} := ⟨s335, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c336 : {s : St // Closed s} := ⟨s336, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c334 : {s : St // Closed s} := ⟨s334, bb 113 c335.2 c336.2⟩
-set_option maxRecDepth 8000 in
 private def c332 : {s : St // Closed s} := ⟨s332, bb 111 c333.2 c334.2⟩
-set_option maxRecDepth 8000 in
 private def c330 : {s : St // Closed s} := ⟨s330, bb 103 c331.2 c332.2⟩
-set_option maxRecDepth 8000 in
 private def c339 : {s : St // Closed s} := ⟨s339, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c341 : {s : St // Closed s} := ⟨s341, checked rule1 21 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c343 : {s : St // Closed s} := ⟨s343, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c344 : {s : St // Closed s} := ⟨s344, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c342 : {s : St // Closed s} := ⟨s342, bb 111 c343.2 c344.2⟩
-set_option maxRecDepth 8000 in
 private def c340 : {s : St // Closed s} := ⟨s340, bb 108 c341.2 c342.2⟩
-set_option maxRecDepth 8000 in
 private def c338 : {s : St // Closed s} := ⟨s338, bb 105 c339.2 c340.2⟩
-set_option maxRecDepth 8000 in
 private def c346 : {s : St // Closed s} := ⟨s346, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c347 : {s : St // Closed s} := ⟨s347, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c345 : {s : St // Closed s} := ⟨s345, bb 119 c346.2 c347.2⟩
-set_option maxRecDepth 8000 in
 private def c337 : {s : St // Closed s} := ⟨s337, bb 113 c338.2 c345.2⟩
-set_option maxRecDepth 8000 in
 private def c329 : {s : St // Closed s} := ⟨s329, bb 110 c330.2 c337.2⟩
-set_option maxRecDepth 8000 in
 private def c327 : {s : St // Closed s} := ⟨s327, bb 107 c328.2 c329.2⟩
-set_option maxRecDepth 8000 in
 private def c325 : {s : St // Closed s} := ⟨s325, bb 104 c326.2 c327.2⟩
-set_option maxRecDepth 8000 in
 private def c317 : {s : St // Closed s} := ⟨s317, bb 101 c318.2 c325.2⟩
-set_option maxRecDepth 8000 in
 private def c350 : {s : St // Closed s} := ⟨s350, checked rule1 30 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c352 : {s : St // Closed s} := ⟨s352, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c355 : {s : St // Closed s} := ⟨s355, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c356 : {s : St // Closed s} := ⟨s356, checked rule1 31 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c354 : {s : St // Closed s} := ⟨s354, bb 101 c355.2 c356.2⟩
-set_option maxRecDepth 8000 in
 private def c359 : {s : St // Closed s} := ⟨s359, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c361 : {s : St // Closed s} := ⟨s361, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c363 : {s : St // Closed s} := ⟨s363, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c364 : {s : St // Closed s} := ⟨s364, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c362 : {s : St // Closed s} := ⟨s362, bb 107 c363.2 c364.2⟩
-set_option maxRecDepth 8000 in
 private def c360 : {s : St // Closed s} := ⟨s360, bb 104 c361.2 c362.2⟩
-set_option maxRecDepth 8000 in
 private def c358 : {s : St // Closed s} := ⟨s358, bb 101 c359.2 c360.2⟩
-set_option maxRecDepth 8000 in
 private def c365 : {s : St // Closed s} := ⟨s365, checked rule1 29 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c357 : {s : St // Closed s} := ⟨s357, bb 74 c358.2 c365.2⟩
-set_option maxRecDepth 8000 in
 private def c353 : {s : St // Closed s} := ⟨s353, bb 71 c354.2 c357.2⟩
-set_option maxRecDepth 8000 in
 private def c351 : {s : St // Closed s} := ⟨s351, bb 65 c352.2 c353.2⟩
-set_option maxRecDepth 8000 in
 private def c349 : {s : St // Closed s} := ⟨s349, bb 62 c350.2 c351.2⟩
-set_option maxRecDepth 8000 in
 private def c369 : {s : St // Closed s} := ⟨s369, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c370 : {s : St // Closed s} := ⟨s370, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c368 : {s : St // Closed s} := ⟨s368, bb 71 c369.2 c370.2⟩
-set_option maxRecDepth 8000 in
 private def c373 : {s : St // Closed s} := ⟨s373, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c374 : {s : St // Closed s} := ⟨s374, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c372 : {s : St // Closed s} := ⟨s372, bb 101 c373.2 c374.2⟩
-set_option maxRecDepth 8000 in
 private def c376 : {s : St // Closed s} := ⟨s376, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c379 : {s : St // Closed s} := ⟨s379, checked rule1 20 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c381 : {s : St // Closed s} := ⟨s381, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c382 : {s : St // Closed s} := ⟨s382, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c380 : {s : St // Closed s} := ⟨s380, bb 70 c381.2 c382.2⟩
-set_option maxRecDepth 8000 in
 private def c378 : {s : St // Closed s} := ⟨s378, bb 66 c379.2 c380.2⟩
-set_option maxRecDepth 8000 in
 private def c383 : {s : St // Closed s} := ⟨s383, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c377 : {s : St // Closed s} := ⟨s377, bb 101 c378.2 c383.2⟩
-set_option maxRecDepth 8000 in
 private def c375 : {s : St // Closed s} := ⟨s375, bb 74 c376.2 c377.2⟩
-set_option maxRecDepth 8000 in
 private def c371 : {s : St // Closed s} := ⟨s371, bb 71 c372.2 c375.2⟩
-set_option maxRecDepth 8000 in
 private def c367 : {s : St // Closed s} := ⟨s367, bb 65 c368.2 c371.2⟩
-set_option maxRecDepth 8000 in
 private def c386 : {s : St // Closed s} := ⟨s386, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c388 : {s : St // Closed s} := ⟨s388, checked rule1 27 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c390 : {s : St // Closed s} := ⟨s390, checked rule1 24 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c392 : {s : St // Closed s} := ⟨s392, checked rule1 29 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c393 : {s : St // Closed s} := ⟨s393, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c391 : {s : St // Closed s} := ⟨s391, bb 104 c392.2 c393.2⟩
-set_option maxRecDepth 8000 in
 private def c389 : {s : St // Closed s} := ⟨s389, bb 101 c390.2 c391.2⟩
-set_option maxRecDepth 8000 in
 private def c387 : {s : St // Closed s} := ⟨s387, bb 74 c388.2 c389.2⟩
-set_option maxRecDepth 8000 in
 private def c385 : {s : St // Closed s} := ⟨s385, bb 71 c386.2 c387.2⟩
-set_option maxRecDepth 8000 in
 private def c397 : {s : St // Closed s} := ⟨s397, checked rule1 29 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c399 : {s : St // Closed s} := ⟨s399, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c400 : {s : St // Closed s} := ⟨s400, checked rule1 29 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c398 : {s : St // Closed s} := ⟨s398, bb 54 c399.2 c400.2⟩
-set_option maxRecDepth 8000 in
 private def c396 : {s : St // Closed s} := ⟨s396, bb 50 c397.2 c398.2⟩
-set_option maxRecDepth 8000 in
 private def c402 : {s : St // Closed s} := ⟨s402, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c405 : {s : St // Closed s} := ⟨s405, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c406 : {s : St // Closed s} := ⟨s406, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c404 : {s : St // Closed s} := ⟨s404, bb 57 c405.2 c406.2⟩
-set_option maxRecDepth 8000 in
 private def c409 : {s : St // Closed s} := ⟨s409, checked rule1 19 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c411 : {s : St // Closed s} := ⟨s411, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c413 : {s : St // Closed s} := ⟨s413, checked rule1 23 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c415 : {s : St // Closed s} := ⟨s415, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c416 : {s : St // Closed s} := ⟨s416, checked rule1 21 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c414 : {s : St // Closed s} := ⟨s414, bb 117 c415.2 c416.2⟩
-set_option maxRecDepth 8000 in
 private def c412 : {s : St // Closed s} := ⟨s412, bb 115 c413.2 c414.2⟩
-set_option maxRecDepth 8000 in
 private def c410 : {s : St // Closed s} := ⟨s410, bb 113 c411.2 c412.2⟩
-set_option maxRecDepth 8000 in
 private def c408 : {s : St // Closed s} := ⟨s408, bb 103 c409.2 c410.2⟩
-set_option maxRecDepth 8000 in
 private def c417 : {s : St // Closed s} := ⟨s417, checked rule1 28 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c407 : {s : St // Closed s} := ⟨s407, bb 110 c408.2 c417.2⟩
-set_option maxRecDepth 8000 in
 private def c403 : {s : St // Closed s} := ⟨s403, bb 107 c404.2 c407.2⟩
-set_option maxRecDepth 8000 in
 private def c401 : {s : St // Closed s} := ⟨s401, bb 104 c402.2 c403.2⟩
-set_option maxRecDepth 8000 in
 private def c395 : {s : St // Closed s} := ⟨s395, bb 101 c396.2 c401.2⟩
-set_option maxRecDepth 8000 in
 private def c420 : {s : St // Closed s} := ⟨s420, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c422 : {s : St // Closed s} := ⟨s422, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c425 : {s : St // Closed s} := ⟨s425, checked rule1 21 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c426 : {s : St // Closed s} := ⟨s426, checked rule1 25 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c424 : {s : St // Closed s} := ⟨s424, bb 63 c425.2 c426.2⟩
-set_option maxRecDepth 8000 in
 private def c429 : {s : St // Closed s} := ⟨s429, checked rule1 22 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c430 : {s : St // Closed s} := ⟨s430, checked rule1 29 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c428 : {s : St // Closed s} := ⟨s428, bb 102 c429.2 c430.2⟩
-set_option maxRecDepth 8000 in
 private def c433 : {s : St // Closed s} := ⟨s433, checked rule1 21 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c434 : {s : St // Closed s} := ⟨s434, checked rule1 26 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c432 : {s : St // Closed s} := ⟨s432, bb 29 c433.2 c434.2⟩
-set_option maxRecDepth 8000 in
 private def c435 : {s : St // Closed s} := ⟨s435, checked rule1 3 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c431 : {s : St // Closed s} := ⟨s431, bb 113 c432.2 c435.2⟩
-set_option maxRecDepth 8000 in
 private def c427 : {s : St // Closed s} := ⟨s427, bb 110 c428.2 c431.2⟩
-set_option maxRecDepth 8000 in
 private def c423 : {s : St // Closed s} := ⟨s423, bb 107 c424.2 c427.2⟩
-set_option maxRecDepth 8000 in
 private def c421 : {s : St // Closed s} := ⟨s421, bb 104 c422.2 c423.2⟩
-set_option maxRecDepth 8000 in
 private def c419 : {s : St // Closed s} := ⟨s419, bb 101 c420.2 c421.2⟩
-set_option maxRecDepth 8000 in
 private def c436 : {s : St // Closed s} := ⟨s436, checked rule1 3 _ (by decide +kernel)⟩
-set_option maxRecDepth 8000 in
 private def c418 : {s : St // Closed s} := ⟨s418, bb 74 c419.2 c436.2⟩
-set_option maxRecDepth 8000 in
 private def c394 : {s : St // Closed s} := ⟨s394, bb 71 c395.2 c418.2⟩
-set_option maxRecDepth 8000 in
 private def c384 : {s : St // Closed s} := ⟨s384, bb 65 c385.2 c394.2⟩
-set_option maxRecDepth 8000 in
 private def c366 : {s : St // Closed s} := ⟨s366, bb 62 c367.2 c384.2⟩
-set_option maxRecDepth 8000 in
 private def c348 : {s : St // Closed s} := ⟨s348, bb 59 c349.2 c366.2⟩
 
+end
 end OMA.W314StepB
 
 open OMA.W314StepB in

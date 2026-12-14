@@ -11,38 +11,38 @@ We prove unconditionally for every `b` with `b % 6 = 5` and every `X > b` that
 
 1. **Suffix-free inverse Syracuse word system (`allWords`, 26 words, max depth 3, max `e = 8`)**:
    Every word `w ∈ allWords` satisfies `2 ^ w.sum > 3 ^ w.length`, and its reversed exponent
-   sequence is uniquely parsed by the forward Syracuse map (`parentLen`, `parent`).
-2. **Exact mod-81 eigen-weight certificate (`weight`, `cert_ok`)**:
+   sequence is uniquely parsed by the forward Syracuse map (`q22`, `q14`).
+2. **Exact mod-81 eigen-q4 certificate (`q4`, `q43`)**:
    For every residue `r < 81` with `r % 3 ≠ 0`,
-   `1000 * weight r <= ∑_{w ∈ validWords r} qCoeff w * minLiftWeight (applyMod w 81 r)`,
-   where `qCoeff w = Nat.sqrt (1000000 * 3 ^ w.length / 2 ^ w.sum)` satisfies
-   `(qCoeff w : ℝ) / 1000 <= sqrt (3 ^ w.length / 2 ^ w.sum)`.
-3. **Disjoint subtree induction (`exists_good_tree`)**:
+   `1000 * q4 r <= ∑_{w ∈ q12 r} q11 w * q2 (q5 w 81 r)`,
+   where `q11 w = Nat.sqrt (1000000 * 3 ^ w.length / 2 ^ w.sum)` satisfies
+   `(q11 w : ℝ) / 1000 <= sqrt (3 ^ w.length / 2 ^ w.sum)`.
+3. **Disjoint subtree induction (`q33`)**:
    Strong induction on `X - x` produces a finite predecessor tree `S ⊆ [x, X)` with
-   `parent z ∈ S ∧ parent z < z` for every `z ∈ S \ {x}`, guaranteeing pairwise disjointness of
-   child subtrees via a 10-line descent on `parent` and yielding
-   `(weight (x % 81) / (100 * sqrt 86)) * sqrt (X / x) <= S.card`.
+   `q14 z ∈ S ∧ q14 z < z` for every `z ∈ S \ {x}`, guaranteeing pairwise disjointness of
+   child subtrees via a 10-line descent on `q14` and yielding
+   `(q4 (x % 81) / (100 * sqrt 86)) * sqrt (X / x) <= S.card`.
 -/
 
 open CollatzConjecture
 
-private def oddPart : ℕ → ℕ
+private def q13 : ℕ → ℕ
   | 0 => 0
-  | n + 1 => if (n + 1) % 2 = 0 then oddPart ((n + 1) / 2) else n + 1
+  | n + 1 => if (n + 1) % 2 = 0 then q13 ((n + 1) / 2) else n + 1
 
 private def v2 : ℕ → ℕ
   | 0 => 0
   | n + 1 => if (n + 1) % 2 = 0 then 1 + v2 ((n + 1) / 2) else 0
 
-private lemma oddPart_of_odd {x : ℕ} (hx : x % 2 = 1) : oddPart x = x := by
+private lemma q35 {x : ℕ} (hx : x % 2 = 1) : q13 x = x := by
   cases x with
   | zero => omega
   | succ k =>
-    conv_lhs => unfold oddPart
+    conv_lhs => unfold q13
     have hne : (k + 1) % 2 ≠ 0 := by omega
     simp [hne]
 
-private lemma v2_of_odd {x : ℕ} (hx : x % 2 = 1) : v2 x = 0 := by
+private lemma q42 {x : ℕ} (hx : x % 2 = 1) : v2 x = 0 := by
   cases x with
   | zero => omega
   | succ k =>
@@ -50,16 +50,16 @@ private lemma v2_of_odd {x : ℕ} (hx : x % 2 = 1) : v2 x = 0 := by
     have hne : (k + 1) % 2 ≠ 0 := by omega
     simp [hne]
 
-private lemma oddPart_two_mul {m : ℕ} (hm : 0 < m) : oddPart (2 * m) = oddPart m := by
+private lemma q34 {m : ℕ} (hm : 0 < m) : q13 (2 * m) = q13 m := by
   cases h : 2 * m with
   | zero => omega
   | succ k =>
-    conv_lhs => unfold oddPart
+    conv_lhs => unfold q13
     have hev : (k + 1) % 2 = 0 := by omega
     have hdiv : (k + 1) / 2 = m := by omega
     simp [hev, hdiv]
 
-private lemma v2_two_mul {m : ℕ} (hm : 0 < m) : v2 (2 * m) = 1 + v2 m := by
+private lemma q41 {m : ℕ} (hm : 0 < m) : v2 (2 * m) = 1 + v2 m := by
   cases h : 2 * m with
   | zero => omega
   | succ k =>
@@ -68,35 +68,35 @@ private lemma v2_two_mul {m : ℕ} (hm : 0 < m) : v2 (2 * m) = 1 + v2 m := by
     have hdiv : (k + 1) / 2 = m := by omega
     simp [hev, hdiv]
 
-private lemma oddPart_two_pow_mul : ∀ k x : ℕ, x % 2 = 1 → oddPart (2 ^ k * x) = x
-  | 0, x, hx => by simpa using oddPart_of_odd hx
+private lemma q9 : ∀ k x : ℕ, x % 2 = 1 → q13 (2 ^ k * x) = x
+  | 0, x, hx => by simpa using q35 hx
   | k + 1, x, hx => by
     have hpos : 0 < 2 ^ k * x := Nat.mul_pos (pow_pos (by decide : 0 < 2) k) (by omega)
-    rw [pow_succ', mul_assoc, oddPart_two_mul hpos]
-    exact oddPart_two_pow_mul k x hx
+    rw [pow_succ', mul_assoc, q34 hpos]
+    exact q9 k x hx
 
-private lemma v2_two_pow_mul : ∀ k x : ℕ, x % 2 = 1 → v2 (2 ^ k * x) = k
-  | 0, x, hx => by simpa using v2_of_odd hx
+private lemma q19 : ∀ k x : ℕ, x % 2 = 1 → v2 (2 ^ k * x) = k
+  | 0, x, hx => by simpa using q42 hx
   | k + 1, x, hx => by
     have hpos : 0 < 2 ^ k * x := Nat.mul_pos (pow_pos (by decide : 0 < 2) k) (by omega)
-    rw [pow_succ', mul_assoc, v2_two_mul hpos, v2_two_pow_mul k x hx]
+    rw [pow_succ', mul_assoc, q41 hpos, q19 k x hx]
     omega
 
-private def syr (y : ℕ) : ℕ := oddPart (3 * y + 1)
-private def syrExp (y : ℕ) : ℕ := v2 (3 * y + 1)
+private def syr (y : ℕ) : ℕ := q13 (3 * y + 1)
+private def q36 (y : ℕ) : ℕ := v2 (3 * y + 1)
 
-private def syrExpList : ℕ → ℕ → List ℕ
+private def q3 : ℕ → ℕ → List ℕ
   | 0, _ => []
-  | k + 1, z => syrExp z :: syrExpList k (syr z)
+  | k + 1, z => q36 z :: q3 k (syr z)
 
-private lemma syrExpList_add (a b z : ℕ) :
-    syrExpList (a + b) z = syrExpList a z ++ syrExpList b (syr^[a] z) := by
+private lemma q37 (a b z : ℕ) :
+    q3 (a + b) z = q3 a z ++ q3 b (syr^[a] z) := by
   induction a generalizing z with
-  | zero => simp [syrExpList]
+  | zero => simp [q3]
   | succ a ih =>
-    rw [Nat.succ_add, syrExpList, syrExpList, List.cons_append, ih (syr z), Function.iterate_succ_apply]
+    rw [Nat.succ_add, q3, q3, List.cons_append, ih (syr z), Function.iterate_succ_apply]
 
-private lemma collatz_even_pow : ∀ e x : ℕ, collatzStep^[e] (2 ^ e * x) = x
+private lemma q15 : ∀ e x : ℕ, collatzStep^[e] (2 ^ e * x) = x
   | 0, x => by simp
   | e + 1, x => by
     rw [Function.iterate_succ_apply]
@@ -108,9 +108,9 @@ private lemma collatz_even_pow : ∀ e x : ℕ, collatzStep^[e] (2 ^ e * x) = x
       rw [pow_succ', mul_assoc]
       omega
     rw [hstep]
-    exact collatz_even_pow e x
+    exact q15 e x
 
-private lemma collatz_odd_reach {c x e : ℕ} (hc : c % 2 = 1) (h3 : 3 * c + 1 = 2 ^ e * x) :
+private lemma q25 {c x e : ℕ} (hc : c % 2 = 1) (h3 : 3 * c + 1 = 2 ^ e * x) :
     ∃ t : ℕ, collatzStep^[t] c = x := by
   refine ⟨e + 1, ?_⟩
   rw [Function.iterate_succ_apply]
@@ -118,13 +118,13 @@ private lemma collatz_odd_reach {c x e : ℕ} (hc : c % 2 = 1) (h3 : 3 * c + 1 =
   have hstep : collatzStep c = 2 ^ e * x := by
     simp only [collatzStep, if_neg ho, h3]
   rw [hstep]
-  exact collatz_even_pow e x
+  exact q15 e x
 
-private def stepInv (e x : ℕ) : ℕ := (2 ^ e * x - 1) / 3
+private def q1 (e x : ℕ) : ℕ := (2 ^ e * x - 1) / 3
 
-private def applyWord : List ℕ → ℕ → ℕ
+private def q0 : List ℕ → ℕ → ℕ
   | [], x => x
-  | e :: es, x => applyWord es (stepInv e x)
+  | e :: es, x => q0 es (q1 e x)
 
 private def allWords : List (List ℕ) :=
   [[3, 1, 1], [4, 1, 1], [5, 1, 1], [6, 1, 1], [7, 1, 1], [8, 1, 1],
@@ -139,21 +139,21 @@ private def weightTable : List ℕ :=
    0, 80, 37, 0, 58, 69, 0, 43, 27, 0, 96, 66, 0, 37, 51, 0, 48, 30,
    0, 78, 49, 0, 61, 50, 0, 35, 25]
 
-private def weight (r : ℕ) : ℕ := weightTable.getD (r % 81) 0
+private def q4 (r : ℕ) : ℕ := weightTable.getD (r % 81) 0
 
-private def applyMod : List ℕ → ℕ → ℕ → Option (ℕ × ℕ)
+private def q5 : List ℕ → ℕ → ℕ → Option (ℕ × ℕ)
   | [], m, v => if 3 ≤ m ∧ v % 3 ≠ 0 then some (m, v) else none
   | e :: es, m, v =>
       if 3 ≤ m ∧ 1 ≤ e ∧ (2 ^ e * v) % 3 = 1 then
         let m' := m / 3
         let v' := ((2 ^ e * v - 1) / 3) % m'
-        applyMod es m' v'
+        q5 es m' v'
       else none
 
-private def minLiftWeight (m' v' : ℕ) : ℕ :=
-  (List.range (81 / m')).foldl (fun acc j => min acc (weight (v' + j * m'))) 100
+private def q2 (m' v' : ℕ) : ℕ :=
+  (List.range (81 / m')).foldl (fun acc j => min acc (q4 (v' + j * m'))) 100
 
-private def qCoeff (w : List ℕ) : ℕ :=
+private def q11 (w : List ℕ) : ℕ :=
   match w.length, w.sum with
   | 1, 2 => 866
   | 1, 3 => 612
@@ -177,50 +177,50 @@ private def qCoeff (w : List ℕ) : ℕ :=
   | 3, 11 => 114
   | _, _ => 0
 
-private lemma qCoeff_sq_le :
-    ∀ w ∈ allWords, (qCoeff w) ^ 2 * 2 ^ w.sum ≤ 1000000 * 3 ^ w.length := by
+private lemma q40 :
+    ∀ w ∈ allWords, (q11 w) ^ 2 * 2 ^ w.sum ≤ 1000000 * 3 ^ w.length := by
   decide
 
-private def validWords (r : ℕ) : List (List ℕ) :=
-  allWords.filter (fun w => (applyMod w 81 r).isSome)
+private def q12 (r : ℕ) : List (List ℕ) :=
+  allWords.filter (fun w => (q5 w 81 r).isSome)
 
-private def rhsTerm (r : ℕ) (w : List ℕ) : ℕ :=
-  match applyMod w 81 r with
-  | some (m', v') => qCoeff w * minLiftWeight m' v'
+private def q26 (r : ℕ) (w : List ℕ) : ℕ :=
+  match q5 w 81 r with
+  | some (m', v') => q11 w * q2 m' v'
   | none => 0
 
-private def rhsSum (r : ℕ) : ℕ :=
-  (validWords r).foldl (fun acc w => acc + rhsTerm r w) 0
+private def q29 (r : ℕ) : ℕ :=
+  (q12 r).foldl (fun acc w => acc + q26 r w) 0
 
-private lemma weight_bounds :
-    ∀ r : Fin 81, r.val % 3 ≠ 0 → 21 ≤ weight r.val ∧ weight r.val ≤ 100 := by
+private lemma q38 :
+    ∀ r : Fin 81, r.val % 3 ≠ 0 → 21 ≤ q4 r.val ∧ q4 r.val ≤ 100 := by
   decide
 
-private lemma weight_le_100 : ∀ r : Fin 81, weight r.val ≤ 100 := by
+private lemma q39 : ∀ r : Fin 81, q4 r.val ≤ 100 := by
   decide
 
 private lemma allWords_nodup : allWords.Nodup := by
   decide
 
-private lemma cert_ok :
-    ∀ r : Fin 81, r.val % 3 ≠ 0 → 1000 * weight r.val ≤ rhsSum r.val := by
+private lemma q43 :
+    ∀ r : Fin 81, r.val % 3 ≠ 0 → 1000 * q4 r.val ≤ q29 r.val := by
   decide +kernel
 
-private lemma allWords_scale_lt :
+private lemma q27 :
     ∀ w ∈ allWords, 2 ^ w.sum < 86 * 3 ^ w.length := by
   decide
 
-private def parentLen (z : ℕ) : ℕ :=
-  let e1 := syrExp z
+private def q22 (z : ℕ) : ℕ :=
+  let e1 := q36 z
   if 2 ≤ e1 then 1
   else
-    let e2 := syrExp (syr z)
+    let e2 := q36 (syr z)
     if 3 ≤ e2 then 2
     else 3
 
-private def parent (z : ℕ) : ℕ := syr^[parentLen z] z
+private def q14 (z : ℕ) : ℕ := syr^[q22 z] z
 
-private lemma foldl_min_le_init (l : List ℕ) (f : ℕ → ℕ) (init : ℕ) :
+private lemma q28 (l : List ℕ) (f : ℕ → ℕ) (init : ℕ) :
     l.foldl (fun acc j => min acc (f j)) init ≤ init := by
   induction l generalizing init with
   | nil => exact le_rfl
@@ -228,19 +228,19 @@ private lemma foldl_min_le_init (l : List ℕ) (f : ℕ → ℕ) (init : ℕ) :
     simp only [List.foldl_cons]
     exact le_trans (ih (min init (f a))) (min_le_left _ _)
 
-private lemma foldl_min_le_mem (l : List ℕ) (f : ℕ → ℕ) (init x : ℕ) (hx : x ∈ l) :
+private lemma q30 (l : List ℕ) (f : ℕ → ℕ) (init x : ℕ) (hx : x ∈ l) :
     l.foldl (fun acc j => min acc (f j)) init ≤ f x := by
   induction l generalizing init with
   | nil => simp at hx
   | cons a t ih =>
     simp only [List.foldl_cons]
     rcases List.mem_cons.mp hx with rfl | ht
-    · exact le_trans (foldl_min_le_init t f (min init (f x))) (min_le_right _ _)
+    · exact le_trans (q28 t f (min init (f x))) (min_le_right _ _)
     · exact ih (min init (f a)) ht
 
-private lemma minLiftWeight_le {m' v' y : ℕ} (hdvd : m' ∣ 81) (hm' : 0 < m')
+private lemma q31 {m' v' y : ℕ} (hdvd : m' ∣ 81) (hm' : 0 < m')
     (hmod : y % m' = v') :
-    minLiftWeight m' v' ≤ weight (y % 81) := by
+    q2 m' v' ≤ q4 (y % 81) := by
   have h81 : y % 81 % m' = v' := by
     rw [Nat.mod_mod_of_dvd y hdvd, hmod]
   have hlt81 : y % 81 < 81 := Nat.mod_lt y (by decide)
@@ -255,16 +255,16 @@ private lemma minLiftWeight_le {m' v' y : ℕ} (hdvd : m' ∣ 81) (hm' : 0 < m')
     have hcomm : m' * ((y % 81) / m') = ((y % 81) / m') * m' := mul_comm _ _
     omega
   have hmem : (y % 81) / m' ∈ List.range (81 / m') := List.mem_range.mpr hj_lt
-  have hle := foldl_min_le_mem (List.range (81 / m')) (fun k => weight (v' + k * m')) 100 ((y % 81) / m') hmem
+  have hle := q30 (List.range (81 / m')) (fun k => q4 (v' + k * m')) 100 ((y % 81) / m') hmem
   rw [← hy_eq] at hle
   exact hle
 
-private lemma stepInv_spec {e m x : ℕ} (hm3 : 3 ∣ m) (he : 1 ≤ e)
+private lemma q10 {e m x : ℕ} (hm3 : 3 ∣ m) (he : 1 ≤ e)
     (hx_odd : x % 2 = 1) (hx_ge : 2 ≤ x) (hmod : (2 ^ e * (x % m)) % 3 = 1) :
-    3 * stepInv e x + 1 = 2 ^ e * x ∧
-    stepInv e x % 2 = 1 ∧
-    1 ≤ stepInv e x ∧
-    stepInv e x % (m / 3) = ((2 ^ e * (x % m) - 1) / 3) % (m / 3) := by
+    3 * q1 e x + 1 = 2 ^ e * x ∧
+    q1 e x % 2 = 1 ∧
+    1 ≤ q1 e x ∧
+    q1 e x % (m / 3) = ((2 ^ e * (x % m) - 1) / 3) % (m / 3) := by
   have h3x : (2 ^ e * x) % 3 = 1 := by
     have hxm : x % 3 = (x % m) % 3 := (Nat.mod_mod_of_dvd x hm3).symm
     calc (2 ^ e * x) % 3 = ((2 ^ e % 3) * (x % 3)) % 3 := Nat.mul_mod _ _ _
@@ -275,16 +275,16 @@ private lemma stepInv_spec {e m x : ℕ} (hm3 : 3 ∣ m) (he : 1 ≤ e)
     calc 2 = 2 ^ 1 := (pow_one 2).symm
       _ ≤ 2 ^ e := Nat.pow_le_pow_right (by decide) he
   have h2ex : 4 ≤ 2 ^ e * x := by nlinarith only [h2e, hx_ge]
-  have heq : 3 * stepInv e x + 1 = 2 ^ e * x := by
-    unfold stepInv
+  have heq : 3 * q1 e x + 1 = 2 ^ e * x := by
+    unfold q1
     omega
   have h2even : 2 ∣ 2 ^ e := dvd_pow_self 2 (by omega)
-  have hodd : stepInv e x % 2 = 1 := by
+  have hodd : q1 e x % 2 = 1 := by
     obtain ⟨t, ht⟩ := h2even
     rw [ht, mul_assoc] at heq
     omega
-  have hge1 : 1 ≤ stepInv e x := by omega
-  have hcong : stepInv e x % (m / 3) = ((2 ^ e * (x % m) - 1) / 3) % (m / 3) := by
+  have hge1 : 1 ≤ q1 e x := by omega
+  have hcong : q1 e x % (m / 3) = ((2 ^ e * (x % m) - 1) / 3) % (m / 3) := by
     have hxm_pos : 1 ≤ x % m := by
       by_contra h0
       have hz : x % m = 0 := by omega
@@ -294,8 +294,8 @@ private lemma stepInv_spec {e m x : ℕ} (hm3 : 3 ∣ m) (he : 1 ≤ e)
     have hdiv_v : 3 * ((2 ^ e * (x % m) - 1) / 3) + 1 = 2 ^ e * (x % m) := by omega
     have hdm : m * (x / m) + x % m = x := Nat.div_add_mod x m
     have hm_eq : 3 * (m / 3) = m := Nat.mul_div_cancel' hm3
-    have hdiff : stepInv e x = (2 ^ e * (x % m) - 1) / 3 + (m / 3) * (2 ^ e * (x / m)) := by
-      have h3eq : 3 * stepInv e x =
+    have hdiff : q1 e x = (2 ^ e * (x % m) - 1) / 3 + (m / 3) * (2 ^ e * (x / m)) := by
+      have h3eq : 3 * q1 e x =
           3 * ((2 ^ e * (x % m) - 1) / 3 + (m / 3) * (2 ^ e * (x / m))) := by
         have h1 : 2 ^ e * x = 2 ^ e * (x % m) + 3 * ((m / 3) * (2 ^ e * (x / m))) := by
           calc 2 ^ e * x = 2 ^ e * (m * (x / m) + x % m) := by rw [hdm]
@@ -308,49 +308,49 @@ private lemma stepInv_spec {e m x : ℕ} (hm3 : 3 ∣ m) (he : 1 ≤ e)
     rw [hdiff, Nat.add_mul_mod_self_left]
   exact ⟨heq, hodd, hge1, hcong⟩
 
-private lemma dvd_81_three_dvd_fin :
+private lemma q20 :
     ∀ m : Fin 82, m.val ∣ 81 → 3 ≤ m.val → 3 ∣ m.val := by
   decide
 
-private lemma applyWord_spec :
+private lemma q7 :
     ∀ (w : List ℕ) (m m' v' x : ℕ),
       m ∣ 81 → 3 ^ w.length ∣ m → x % 2 = 1 → 2 ≤ x →
-      applyMod w m (x % m) = some (m', v') →
-      let z := applyWord w x
+      q5 w m (x % m) = some (m', v') →
+      let z := q0 w x
       z % 2 = 1 ∧
       ¬ 3 ∣ z ∧
       m' = m / 3 ^ w.length ∧
       z % m' = v' ∧
       3 ^ w.length * z ≤ 2 ^ w.sum * x ∧
       syr^[w.length] z = x ∧
-      syrExpList w.length z = w.reverse ∧
+      q3 w.length z = w.reverse ∧
       (∃ t : ℕ, collatzStep^[t] z = x) := by
   intro w
   induction w with
   | nil =>
     intro m m' v' x hm81 _ hx_odd _ hmod
-    simp only [applyMod] at hmod
+    simp only [q5] at hmod
     split_ifs at hmod with hcond
     injection hmod with hpair
     have hm' : m' = m := (Prod.mk.inj hpair).1.symm
     have hv' : v' = x % m := (Prod.mk.inj hpair).2.symm
     have hle81 : m ≤ 81 := Nat.le_of_dvd (by decide) hm81
-    have h3m : 3 ∣ m := dvd_81_three_dvd_fin ⟨m, Nat.lt_succ_of_le hle81⟩ hm81 hcond.1
+    have h3m : 3 ∣ m := q20 ⟨m, Nat.lt_succ_of_le hle81⟩ hm81 hcond.1
     have h3x : ¬ 3 ∣ x := by
       intro hdvd
       have h0 : x % 3 = 0 := Nat.mod_eq_zero_of_dvd hdvd
       have h1 : (x % m) % 3 = 0 := by rw [Nat.mod_mod_of_dvd x h3m]; exact h0
       exact hcond.2 h1
     exact ⟨hx_odd, h3x, by simpa using hm', by rw [hm', hv']; rfl,
-      by simp [applyWord], by simp [applyWord], by simp [syrExpList], ⟨0, rfl⟩⟩
+      by simp [q0], by simp [q0], by simp [q3], ⟨0, rfl⟩⟩
   | cons e es ih =>
     intro m m' v' x hm81 hpowm hx_odd hx_ge hmod
-    simp only [applyMod] at hmod
+    simp only [q5] at hmod
     split_ifs at hmod with hcond
     have h3m : 3 ∣ m := dvd_trans (by simp [pow_succ'] : 3 ∣ 3 ^ (es.length + 1)) hpowm
-    have hstep := stepInv_spec h3m hcond.2.1 hx_odd hx_ge hcond.2.2
+    have hstep := q10 h3m hcond.2.1 hx_odd hx_ge hcond.2.2
     obtain ⟨h3y, hy_odd, hy_ge1, hy_mod⟩ := hstep
-    set y := stepInv e x
+    set y := q1 e x
     have hy_ge2 : 2 ≤ y := by
       by_contra hlt
       have hy1 : y = 1 := by omega
@@ -372,7 +372,7 @@ private lemma applyWord_spec :
     have hrec := ih (m / 3) m' v' y hm'_81 hpow_m' hy_odd hy_ge2 hmod
     dsimp only at hrec
     obtain ⟨hz_odd, hz3, hm'eq, hz_mod, hscale, hsyr, hlist, t2, ht2⟩ := hrec
-    set z := applyWord es y
+    set z := q0 es y
     have h3m' : m' = m / 3 ^ (es.length + 1) := by
       rw [hm'eq, Nat.div_div_eq_div_mul, pow_succ']
     have hscale' : 3 ^ (es.length + 1) * z ≤ 2 ^ (e + es.sum) * x := by
@@ -385,37 +385,37 @@ private lemma applyWord_spec :
     have hsyr_y : syr y = x := by
       unfold syr
       rw [h3y]
-      exact oddPart_two_pow_mul e x hx_odd
-    have hexp_y : syrExp y = e := by
-      unfold syrExp
+      exact q9 e x hx_odd
+    have hexp_y : q36 y = e := by
+      unfold q36
       rw [h3y]
-      exact v2_two_pow_mul e x hx_odd
+      exact q19 e x hx_odd
     have hsyr' : syr^[es.length + 1] z = x := by
       rw [Function.iterate_succ_apply', hsyr, hsyr_y]
-    have hlist' : syrExpList (es.length + 1) z = (e :: es).reverse := by
-      rw [syrExpList_add es.length 1 z, hlist, hsyr, syrExpList, syrExpList, hexp_y, List.reverse_cons]
-    obtain ⟨t1, ht1⟩ := collatz_odd_reach hy_odd h3y
+    have hlist' : q3 (es.length + 1) z = (e :: es).reverse := by
+      rw [q37 es.length 1 z, hlist, hsyr, q3, q3, hexp_y, List.reverse_cons]
+    obtain ⟨t1, ht1⟩ := q25 hy_odd h3y
     have hreach' : ∃ t : ℕ, collatzStep^[t] z = x := by
       refine ⟨t1 + t2, ?_⟩
       rw [Function.iterate_add_apply, ht2, ht1]
     exact ⟨hz_odd, hz3, h3m', hz_mod, hscale', hsyr', hlist', hreach'⟩
 
-private lemma applyWord_three_eq {e1 e2 e3 x m' v' : ℕ} (hx_odd : x % 2 = 1) (hx5 : 5 ≤ x)
-    (hmod : applyMod [e1, e2, e3] 81 (x % 81) = some (m', v')) :
-    3 * stepInv e1 x + 1 = 2 ^ e1 * x ∧
-    3 * stepInv e2 (stepInv e1 x) + 1 = 2 ^ e2 * stepInv e1 x ∧
-    3 * stepInv e3 (stepInv e2 (stepInv e1 x)) + 1 = 2 ^ e3 * stepInv e2 (stepInv e1 x) := by
-  simp only [applyMod] at hmod
+private lemma q23 {e1 e2 e3 x m' v' : ℕ} (hx_odd : x % 2 = 1) (hx5 : 5 ≤ x)
+    (hmod : q5 [e1, e2, e3] 81 (x % 81) = some (m', v')) :
+    3 * q1 e1 x + 1 = 2 ^ e1 * x ∧
+    3 * q1 e2 (q1 e1 x) + 1 = 2 ^ e2 * q1 e1 x ∧
+    3 * q1 e3 (q1 e2 (q1 e1 x)) + 1 = 2 ^ e3 * q1 e2 (q1 e1 x) := by
+  simp only [q5] at hmod
   split_ifs at hmod with h1 h2 h3 h4
-  have hs1 := stepInv_spec (by decide : 3 ∣ 81) h1.2.1 hx_odd (by omega) h1.2.2
-  set y1 := stepInv e1 x
+  have hs1 := q10 (by decide : 3 ∣ 81) h1.2.1 hx_odd (by omega) h1.2.2
+  set y1 := q1 e1 x
   have hy1_ge2 : 2 ≤ y1 := by
     have h2e : 2 ≤ 2 ^ e1 := le_trans (by decide) (Nat.pow_le_pow_right (by decide) h1.2.1)
     have : 10 ≤ 2 ^ e1 * x := by nlinarith only [h2e, hx5]
     omega
   rw [← hs1.2.2.2] at h2 h3
-  have hs2 := stepInv_spec (by decide : 3 ∣ 81 / 3) h2.2.1 hs1.2.1 hy1_ge2 h2.2.2
-  set y2 := stepInv e2 y1
+  have hs2 := q10 (by decide : 3 ∣ 81 / 3) h2.2.1 hs1.2.1 hy1_ge2 h2.2.2
+  set y2 := q1 e2 y1
   have hy2_ge2 : 2 ≤ y2 := by
     by_contra hlt
     have hy21 : y2 = 1 := by omega
@@ -424,45 +424,45 @@ private lemma applyWord_three_eq {e1 e2 e3 x m' v' : ℕ} (hx_odd : x % 2 = 1) (
     have : 6 ≤ 2 ^ e2 * y1 := by nlinarith only [h2e, hy1_3]
     omega
   rw [← hs2.2.2.2] at h3
-  have hs3 := stepInv_spec (by decide : 3 ∣ 81 / 3 / 3) h3.2.1 hs2.2.1 hy2_ge2 h3.2.2
+  have hs3 := q10 (by decide : 3 ∣ 81 / 3 / 3) h3.2.1 hs2.2.1 hy2_ge2 h3.2.2
   exact ⟨hs1.1, hs2.1, hs3.1⟩
 
-private def growthOk : List ℕ → Bool
+private def q16 : List ℕ → Bool
   | [e1] => decide (2 ≤ e1)
   | [e1, e2] => decide (3 ≤ e1 ∧ e2 = 1)
   | [e1, e2, e3] => decide (5 ≤ e1 + e2 + e3 ∧ e2 ≤ 2 ∧ e3 = 1)
   | _ => false
 
-private lemma allWords_growth_bounds : ∀ w ∈ allWords, growthOk w = true := by
+private lemma q17 : ∀ w ∈ allWords, q16 w = true := by
   decide
 
-private lemma applyWord_gt_self {w : List ℕ} (hw : w ∈ allWords) {x : ℕ}
-    (hx5 : 5 ≤ x) (hx_odd : x % 2 = 1) (hvalid : (applyMod w 81 (x % 81)).isSome = true) :
-    x < applyWord w x := by
+private lemma q6 {w : List ℕ} (hw : w ∈ allWords) {x : ℕ}
+    (hx5 : 5 ≤ x) (hx_odd : x % 2 = 1) (hvalid : (q5 w 81 (x % 81)).isSome = true) :
+    x < q0 w x := by
   rcases Option.isSome_iff_exists.mp hvalid with ⟨⟨m', v'⟩, hmod⟩
-  have hb := allWords_growth_bounds w hw
+  have hb := q17 w hw
   match w with
   | [e1] =>
-    simp only [growthOk, decide_eq_true_eq] at hb
+    simp only [q16, decide_eq_true_eq] at hb
     have h2e : 4 ≤ 2 ^ e1 := by
       calc 4 = 2 ^ 2 := by decide
         _ ≤ 2 ^ e1 := Nat.pow_le_pow_right (by decide) hb
-    simp only [applyWord, stepInv]
+    simp only [q0, q1]
     have : 4 * x ≤ 2 ^ e1 * x := Nat.mul_le_mul_right x h2e
     omega
   | [e1, e2] =>
-    simp only [growthOk, decide_eq_true_eq] at hb
+    simp only [q16, decide_eq_true_eq] at hb
     obtain ⟨he1, rfl⟩ := hb
     have h2e : 8 ≤ 2 ^ e1 := by
       calc 8 = 2 ^ 3 := by decide
         _ ≤ 2 ^ e1 := Nat.pow_le_pow_right (by decide) he1
-    simp only [applyWord, stepInv]
+    simp only [q0, q1]
     have : 8 * x ≤ 2 ^ e1 * x := Nat.mul_le_mul_right x h2e
     omega
   | [e1, e2, e3] =>
-    simp only [growthOk, decide_eq_true_eq] at hb
+    simp only [q16, decide_eq_true_eq] at hb
     obtain ⟨hsum, he2, rfl⟩ := hb
-    obtain ⟨h1, h2, h3⟩ := applyWord_three_eq hx_odd hx5 hmod
+    obtain ⟨h1, h2, h3⟩ := q23 hx_odd hx5 hmod
     have h2sum : 32 ≤ 2 ^ (e1 + e2 + 1) := by
       calc 32 = 2 ^ 5 := by decide
         _ ≤ 2 ^ (e1 + e2 + 1) := Nat.pow_le_pow_right (by decide) hsum
@@ -471,40 +471,40 @@ private lemma applyWord_gt_self {w : List ℕ} (hw : w ∈ allWords) {x : ℕ}
         _ = 8 := by decide
     have hmul_eq : 2 ^ (e1 + e2 + 1) = 2 ^ e1 * 2 ^ e2 * 2 ^ 1 := by
       rw [pow_add, pow_add]
-    have h27 : 27 * stepInv 1 (stepInv e2 (stepInv e1 x)) + (9 + 3 * 2 + 2 ^ (e2 + 1)) =
+    have h27 : 27 * q1 1 (q1 e2 (q1 e1 x)) + (9 + 3 * 2 + 2 ^ (e2 + 1)) =
         2 ^ (e1 + e2 + 1) * x := by
       have hp : 2 ^ (e2 + 1) = 2 ^ e2 * 2 := by rw [pow_succ]
       rw [hmul_eq, hp]
-      calc 27 * stepInv 1 (stepInv e2 (stepInv e1 x)) + (9 + 3 * 2 + 2 ^ e2 * 2)
-          = 9 * (3 * stepInv 1 (stepInv e2 (stepInv e1 x)) + 1) + 6 + 2 ^ e2 * 2 := by ring
-        _ = 9 * (2 ^ 1 * stepInv e2 (stepInv e1 x)) + 6 + 2 ^ e2 * 2 := by rw [h3]
-        _ = 6 * (3 * stepInv e2 (stepInv e1 x) + 1) + 2 ^ e2 * 2 := by ring
-        _ = 6 * (2 ^ e2 * stepInv e1 x) + 2 ^ e2 * 2 := by rw [h2]
-        _ = 2 * 2 ^ e2 * (3 * stepInv e1 x + 1) := by ring
+      calc 27 * q1 1 (q1 e2 (q1 e1 x)) + (9 + 3 * 2 + 2 ^ e2 * 2)
+          = 9 * (3 * q1 1 (q1 e2 (q1 e1 x)) + 1) + 6 + 2 ^ e2 * 2 := by ring
+        _ = 9 * (2 ^ 1 * q1 e2 (q1 e1 x)) + 6 + 2 ^ e2 * 2 := by rw [h3]
+        _ = 6 * (3 * q1 e2 (q1 e1 x) + 1) + 2 ^ e2 * 2 := by ring
+        _ = 6 * (2 ^ e2 * q1 e1 x) + 2 ^ e2 * 2 := by rw [h2]
+        _ = 2 * 2 ^ e2 * (3 * q1 e1 x + 1) := by ring
         _ = 2 * 2 ^ e2 * (2 ^ e1 * x) := by rw [h1]
         _ = 2 ^ e1 * 2 ^ e2 * 2 ^ 1 * x := by ring
     have hx32 : 32 * x ≤ 2 ^ (e1 + e2 + 1) * x := Nat.mul_le_mul_right x h2sum
-    simp only [applyWord]
+    simp only [q0]
     omega
-  | [] => simp [growthOk] at hb
-  | _ :: _ :: _ :: _ :: _ => simp [growthOk] at hb
+  | [] => simp [q16] at hb
+  | _ :: _ :: _ :: _ :: _ => simp [q16] at hb
 
-private lemma parentLen_of_allWords {w : List ℕ} (hw : w ∈ allWords) {z : ℕ}
-    (hlist : syrExpList w.length z = w.reverse) :
-    parentLen z = w.length := by
+private lemma q18 {w : List ℕ} (hw : w ∈ allWords) {z : ℕ}
+    (hlist : q3 w.length z = w.reverse) :
+    q22 z = w.length := by
   simp only [allWords, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   · simp only [List.length_cons, List.length_nil, List.reverse_cons, List.reverse_nil,
-      List.nil_append, List.cons_append, syrExpList, List.cons.injEq, and_true] at hlist
-    simp only [parentLen, List.length_cons, List.length_nil]
+      List.nil_append, List.cons_append, q3, List.cons.injEq, and_true] at hlist
+    simp only [q22, List.length_cons, List.length_nil]
     try (rcases hlist with ⟨h1, h2, h3⟩; simp [h1, h2])
     try (rcases hlist with ⟨h1, h2⟩; simp [h1, h2])
     try simp [hlist]
 
-private lemma parent_applyWord {w : List ℕ} (hw : w ∈ allWords) {x : ℕ}
-    (hx5 : 5 ≤ x) (hx_odd : x % 2 = 1) (hvalid : (applyMod w 81 (x % 81)).isSome = true) :
-    parent (applyWord w x) = x ∧ parentLen (applyWord w x) = w.length := by
+private lemma q8 {w : List ℕ} (hw : w ∈ allWords) {x : ℕ}
+    (hx5 : 5 ≤ x) (hx_odd : x % 2 = 1) (hvalid : (q5 w 81 (x % 81)).isSome = true) :
+    q14 (q0 w x) = x ∧ q22 (q0 w x) = w.length := by
   rcases Option.isSome_iff_exists.mp hvalid with ⟨⟨m', v'⟩, hmod⟩
   have hpow : 3 ^ w.length ∣ 81 := by
     have hle : w.length ≤ 3 := by
@@ -513,25 +513,25 @@ private lemma parent_applyWord {w : List ℕ} (hw : w ∈ allWords) {x : ℕ}
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     have : w.length = 0 ∨ w.length = 1 ∨ w.length = 2 ∨ w.length = 3 := by omega
     rcases this with h | h | h | h <;> rw [h] <;> decide
-  have hspec := applyWord_spec w 81 m' v' x dvd_rfl hpow hx_odd (by omega) hmod
+  have hspec := q7 w 81 m' v' x dvd_rfl hpow hx_odd (by omega) hmod
   dsimp only at hspec
-  have hplen := parentLen_of_allWords hw hspec.2.2.2.2.2.2.1
+  have hplen := q18 hw hspec.2.2.2.2.2.2.1
   refine ⟨?_, hplen⟩
-  unfold parent
+  unfold q14
   rw [hplen]
   exact hspec.2.2.2.2.2.1
 
-private lemma qCoeff_div_le_sqrt {w : List ℕ} (hw : w ∈ allWords) :
-    ((qCoeff w : ℝ) / 1000) ≤ Real.sqrt ((3 ^ w.length : ℝ) / (2 ^ w.sum : ℝ)) := by
-  have hmul_nat : (qCoeff w) ^ 2 * 2 ^ w.sum ≤ 1000000 * 3 ^ w.length := qCoeff_sq_le w hw
-  have hmul_r : ((qCoeff w : ℝ) ^ 2) * (2 ^ w.sum : ℝ) ≤ (1000000 : ℝ) * (3 ^ w.length : ℝ) := by
+private lemma q24 {w : List ℕ} (hw : w ∈ allWords) :
+    ((q11 w : ℝ) / 1000) ≤ Real.sqrt ((3 ^ w.length : ℝ) / (2 ^ w.sum : ℝ)) := by
+  have hmul_nat : (q11 w) ^ 2 * 2 ^ w.sum ≤ 1000000 * 3 ^ w.length := q40 w hw
+  have hmul_r : ((q11 w : ℝ) ^ 2) * (2 ^ w.sum : ℝ) ≤ (1000000 : ℝ) * (3 ^ w.length : ℝ) := by
     exact_mod_cast hmul_nat
-  have hdiv_r : ((qCoeff w : ℝ) / 1000) ^ 2 ≤ (3 ^ w.length : ℝ) / (2 ^ w.sum : ℝ) := by
+  have hdiv_r : ((q11 w : ℝ) / 1000) ^ 2 ≤ (3 ^ w.length : ℝ) / (2 ^ w.sum : ℝ) := by
     rw [div_pow, div_le_div_iff₀ (by positivity) (by positivity)]
     linarith only [hmul_r]
   exact Real.le_sqrt_of_sq_le hdiv_r
 
-private lemma foldl_add_eq_sum {α : Type*} (l : List α) (f : α → ℕ) (init : ℕ) :
+private lemma q32 {α : Type*} (l : List α) (f : α → ℕ) (init : ℕ) :
     l.foldl (fun acc a => acc + f a) init = init + (l.map f).sum := by
   induction l generalizing init with
   | nil => simp
@@ -539,20 +539,20 @@ private lemma foldl_add_eq_sum {α : Type*} (l : List α) (f : α → ℕ) (init
     simp only [List.foldl_cons, List.map_cons, List.sum_cons, ih]
     omega
 
-private lemma rhsSum_eq_finset_sum (r : ℕ) :
-    rhsSum r = ∑ w ∈ (validWords r).toFinset, rhsTerm r w := by
-  unfold rhsSum
-  rw [foldl_add_eq_sum, zero_add]
-  have hnd : (validWords r).Nodup := allWords_nodup.filter _
+private lemma q21 (r : ℕ) :
+    q29 r = ∑ w ∈ (q12 r).toFinset, q26 r w := by
+  unfold q29
+  rw [q32, zero_add]
+  have hnd : (q12 r).Nodup := allWords_nodup.filter _
   rw [List.sum_toFinset _ hnd]
 
-private lemma exists_good_tree (X : ℕ) :
+private lemma q33 (X : ℕ) :
     ∀ d x : ℕ, d = X - x → 5 ≤ x → x < X → x % 2 = 1 → ¬ 3 ∣ x →
       ∃ S : Finset ℕ,
         (∀ z ∈ S, x ≤ z ∧ z < X ∧ z % 2 = 1 ∧ ¬ 3 ∣ z ∧
           (∃ t : ℕ, collatzStep^[t] z = x) ∧
-          (z ≠ x → parent z ∈ S ∧ parent z < z)) ∧
-        ((weight (x % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (x : ℝ)) ≤ (S.card : ℝ) := by
+          (z ≠ x → q14 z ∈ S ∧ q14 z < z)) ∧
+        ((q4 (x % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (x : ℝ)) ≤ (S.card : ℝ) := by
   intro d
   induction d using Nat.strong_induction_on with
   | h d ih =>
@@ -561,7 +561,7 @@ private lemma exists_good_tree (X : ℕ) :
       rw [Nat.mod_mod_of_dvd x (by decide : 3 ∣ 81)]
       exact fun h => hx3 (Nat.dvd_of_mod_eq_zero h)
     have hrx_lt : x % 81 < 81 := Nat.mod_lt x (by decide)
-    have hw_le100 : weight (x % 81) ≤ 100 := weight_le_100 ⟨x % 81, hrx_lt⟩
+    have hw_le100 : q4 (x % 81) ≤ 100 := q39 ⟨x % 81, hrx_lt⟩
     by_cases hsmall : X ≤ 86 * x
     · refine ⟨{x}, ?_, ?_⟩
       · intro z hz
@@ -574,28 +574,28 @@ private lemma exists_good_tree (X : ℕ) :
           rw [div_le_iff₀ hx_pos]
           exact_mod_cast hsmall
         have hsq : Real.sqrt ((X : ℝ) / (x : ℝ)) ≤ Real.sqrt 86 := Real.sqrt_le_sqrt hdiv
-        have hwR : (weight (x % 81) : ℝ) ≤ 100 := by exact_mod_cast hw_le100
+        have hwR : (q4 (x % 81) : ℝ) ≤ 100 := by exact_mod_cast hw_le100
         have hsqrt86 : (0 : ℝ) < Real.sqrt 86 := Real.sqrt_pos.mpr (by norm_num)
-        have hstep1 : ((weight (x % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (x : ℝ)) ≤
-            ((weight (x % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt 86 :=
+        have hstep1 : ((q4 (x % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (x : ℝ)) ≤
+            ((q4 (x % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt 86 :=
           mul_le_mul_of_nonneg_left hsq (by positivity)
-        have hstep2 : ((weight (x % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt 86 =
-            (weight (x % 81) : ℝ) / 100 := by
+        have hstep2 : ((q4 (x % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt 86 =
+            (q4 (x % 81) : ℝ) / 100 := by
           field_simp
         linarith only [hstep1, hstep2, hwR]
     · have hbig : 86 * x < X := by omega
-      let V := (validWords (x % 81)).toFinset
+      let V := (q12 (x % 81)).toFinset
       have hchild : ∀ w : List ℕ, w ∈ V →
           ∃ S : Finset ℕ,
-            (∀ z ∈ S, applyWord w x ≤ z ∧ z < X ∧ z % 2 = 1 ∧ ¬ 3 ∣ z ∧
-              (∃ t : ℕ, collatzStep^[t] z = applyWord w x) ∧
-              (z ≠ applyWord w x → parent z ∈ S ∧ parent z < z)) ∧
-            ((weight (applyWord w x % 81) : ℝ) / (100 * Real.sqrt 86)) *
-              Real.sqrt ((X : ℝ) / (applyWord w x : ℝ)) ≤ (S.card : ℝ) := by
+            (∀ z ∈ S, q0 w x ≤ z ∧ z < X ∧ z % 2 = 1 ∧ ¬ 3 ∣ z ∧
+              (∃ t : ℕ, collatzStep^[t] z = q0 w x) ∧
+              (z ≠ q0 w x → q14 z ∈ S ∧ q14 z < z)) ∧
+            ((q4 (q0 w x % 81) : ℝ) / (100 * Real.sqrt 86)) *
+              Real.sqrt ((X : ℝ) / (q0 w x : ℝ)) ≤ (S.card : ℝ) := by
         intro w hwV
-        have hw_mem : w ∈ validWords (x % 81) := List.mem_toFinset.mp hwV
+        have hw_mem : w ∈ q12 (x % 81) := List.mem_toFinset.mp hwV
         have hw_all : w ∈ allWords := (List.mem_filter.mp hw_mem).1
-        have hw_some : (applyMod w 81 (x % 81)).isSome = true := (List.mem_filter.mp hw_mem).2
+        have hw_some : (q5 w 81 (x % 81)).isSome = true := (List.mem_filter.mp hw_mem).2
         rcases Option.isSome_iff_exists.mp hw_some with ⟨⟨m', v'⟩, hmod⟩
         have hpow : 3 ^ w.length ∣ 81 := by
           have hle : w.length ≤ 3 := by
@@ -604,20 +604,20 @@ private lemma exists_good_tree (X : ℕ) :
                 rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
           have : w.length = 0 ∨ w.length = 1 ∨ w.length = 2 ∨ w.length = 3 := by omega
           rcases this with h | h | h | h <;> rw [h] <;> decide
-        have hspec := applyWord_spec w 81 m' v' x dvd_rfl hpow hx_odd (by omega) hmod
+        have hspec := q7 w 81 m' v' x dvd_rfl hpow hx_odd (by omega) hmod
         dsimp only at hspec
-        have hgt : x < applyWord w x := applyWord_gt_self hw_all hx5 hx_odd hw_some
-        have hlt86 : applyWord w x < 86 * x := by
-          have hsc := allWords_scale_lt w hw_all
+        have hgt : x < q0 w x := q6 hw_all hx5 hx_odd hw_some
+        have hlt86 : q0 w x < 86 * x := by
+          have hsc := q27 w hw_all
           have h3pos : 0 < 3 ^ w.length := pow_pos (by decide) _
-          have hmul : 3 ^ w.length * applyWord w x < 3 ^ w.length * (86 * x) := by
-            calc 3 ^ w.length * applyWord w x ≤ 2 ^ w.sum * x := hspec.2.2.2.2.1
+          have hmul : 3 ^ w.length * q0 w x < 3 ^ w.length * (86 * x) := by
+            calc 3 ^ w.length * q0 w x ≤ 2 ^ w.sum * x := hspec.2.2.2.2.1
               _ < (86 * 3 ^ w.length) * x := Nat.mul_lt_mul_of_pos_right hsc (by omega)
               _ = 3 ^ w.length * (86 * x) := by ring
           exact Nat.lt_of_mul_lt_mul_left hmul
-        have hyX : applyWord w x < X := lt_trans hlt86 hbig
-        have hd' : X - applyWord w x < d := by omega
-        exact ih (X - applyWord w x) hd' (applyWord w x) rfl (by omega) hyX hspec.1 hspec.2.1
+        have hyX : q0 w x < X := lt_trans hlt86 hbig
+        have hd' : X - q0 w x < d := by omega
+        exact ih (X - q0 w x) hd' (q0 w x) rfl (by omega) hyX hspec.1 hspec.2.1
       choose Sfun hSfun using hchild
       let Sbig : Finset ℕ := V.biUnion (fun w => if h : w ∈ V then Sfun w h else ∅)
       let S : Finset ℕ := insert x Sbig
@@ -636,18 +636,18 @@ private lemma exists_good_tree (X : ℕ) :
             have h1 := (hSfun w1 hw1V).1 u hu1
             have h2 := (hSfun w2 hw2V).1 u hu2
             have hw1_all : w1 ∈ allWords := (List.mem_filter.mp (List.mem_toFinset.mp hw1V)).1
-            have hw1_some : (applyMod w1 81 (x % 81)).isSome = true :=
+            have hw1_some : (q5 w1 81 (x % 81)).isSome = true :=
               (List.mem_filter.mp (List.mem_toFinset.mp hw1V)).2
             have hw2_all : w2 ∈ allWords := (List.mem_filter.mp (List.mem_toFinset.mp hw2V)).1
-            have hw2_some : (applyMod w2 81 (x % 81)).isSome = true :=
+            have hw2_some : (q5 w2 81 (x % 81)).isSome = true :=
               (List.mem_filter.mp (List.mem_toFinset.mp hw2V)).2
-            have hgt1 : x < applyWord w1 x := applyWord_gt_self hw1_all hx5 hx_odd hw1_some
-            have hgt2 : x < applyWord w2 x := applyWord_gt_self hw2_all hx5 hx_odd hw2_some
-            have hp1 := parent_applyWord hw1_all hx5 hx_odd hw1_some
-            have hp2 := parent_applyWord hw2_all hx5 hx_odd hw2_some
-            by_cases heq1 : u = applyWord w1 x
-            · by_cases heq2 : u = applyWord w2 x
-              · have hy_eq : applyWord w1 x = applyWord w2 x := by omega
+            have hgt1 : x < q0 w1 x := q6 hw1_all hx5 hx_odd hw1_some
+            have hgt2 : x < q0 w2 x := q6 hw2_all hx5 hx_odd hw2_some
+            have hp1 := q8 hw1_all hx5 hx_odd hw1_some
+            have hp2 := q8 hw2_all hx5 hx_odd hw2_some
+            by_cases heq1 : u = q0 w1 x
+            · by_cases heq2 : u = q0 w2 x
+              · have hy_eq : q0 w1 x = q0 w2 x := by omega
                 rcases Option.isSome_iff_exists.mp hw1_some with ⟨⟨m1, v1⟩, hmod1⟩
                 rcases Option.isSome_iff_exists.mp hw2_some with ⟨⟨m2, v2⟩, hmod2⟩
                 have hpow1 : 3 ^ w1.length ∣ 81 := by
@@ -664,8 +664,8 @@ private lemma exists_good_tree (X : ℕ) :
                         rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
                   have : w2.length = 0 ∨ w2.length = 1 ∨ w2.length = 2 ∨ w2.length = 3 := by omega
                   rcases this with h | h | h | h <;> rw [h] <;> decide
-                have hs1 := applyWord_spec w1 81 m1 v1 x dvd_rfl hpow1 hx_odd (by omega) hmod1
-                have hs2 := applyWord_spec w2 81 m2 v2 x dvd_rfl hpow2 hx_odd (by omega) hmod2
+                have hs1 := q7 w1 81 m1 v1 x dvd_rfl hpow1 hx_odd (by omega) hmod1
+                have hs2 := q7 w2 81 m2 v2 x dvd_rfl hpow2 hx_odd (by omega) hmod2
                 dsimp only at hs1 hs2
                 have hlen_eq : w1.length = w2.length := by
                   rw [← hp1.2, hy_eq, hp2.2]
@@ -673,17 +673,17 @@ private lemma exists_good_tree (X : ℕ) :
                   rw [← hs1.2.2.2.2.2.2.1, hy_eq, hlen_eq, hs2.2.2.2.2.2.2.1]
                 exact List.reverse_injective hrev_eq
               · obtain ⟨hpar_mem, _⟩ := h2.2.2.2.2.2 heq2
-                have hle2 := ((hSfun w2 hw2V).1 (parent u) hpar_mem).1
+                have hle2 := ((hSfun w2 hw2V).1 (q14 u) hpar_mem).1
                 rw [heq1, hp1.1] at hle2
                 omega
-            · by_cases heq2 : u = applyWord w2 x
+            · by_cases heq2 : u = q0 w2 x
               · obtain ⟨hpar_mem, _⟩ := h1.2.2.2.2.2 heq1
-                have hle1 := ((hSfun w1 hw1V).1 (parent u) hpar_mem).1
+                have hle1 := ((hSfun w1 hw1V).1 (q14 u) hpar_mem).1
                 rw [heq2, hp2.1] at hle1
                 omega
               · obtain ⟨hp1m, hp1lt⟩ := h1.2.2.2.2.2 heq1
                 obtain ⟨hp2m, _⟩ := h2.2.2.2.2.2 heq2
-                exact ihn (parent u) (by omega) (parent u) rfl hp1m hp2m
+                exact ihn (q14 u) (by omega) (q14 u) rfl hp1m hp2m
         exact hne (hcontra z z rfl hz1 hz2)
       refine ⟨S, ?_, ?_⟩
       · intro z hz
@@ -693,10 +693,10 @@ private lemma exists_good_tree (X : ℕ) :
           rw [dif_pos hwV] at hzw
           have hzw_prop := (hSfun w hwV).1 z hzw
           have hw_all : w ∈ allWords := (List.mem_filter.mp (List.mem_toFinset.mp hwV)).1
-          have hw_some : (applyMod w 81 (x % 81)).isSome = true :=
+          have hw_some : (q5 w 81 (x % 81)).isSome = true :=
             (List.mem_filter.mp (List.mem_toFinset.mp hwV)).2
-          have hgt : x < applyWord w x := applyWord_gt_self hw_all hx5 hx_odd hw_some
-          have hpar := parent_applyWord hw_all hx5 hx_odd hw_some
+          have hgt : x < q0 w x := q6 hw_all hx5 hx_odd hw_some
+          have hpar := q8 hw_all hx5 hx_odd hw_some
           rcases Option.isSome_iff_exists.mp hw_some with ⟨⟨m', v'⟩, hmod⟩
           have hpow : 3 ^ w.length ∣ 81 := by
             have hle : w.length ≤ 3 := by
@@ -705,14 +705,14 @@ private lemma exists_good_tree (X : ℕ) :
                   rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
             have : w.length = 0 ∨ w.length = 1 ∨ w.length = 2 ∨ w.length = 3 := by omega
             rcases this with h | h | h | h <;> rw [h] <;> decide
-          have hspec := applyWord_spec w 81 m' v' x dvd_rfl hpow hx_odd (by omega) hmod
+          have hspec := q7 w 81 m' v' x dvd_rfl hpow hx_odd (by omega) hmod
           dsimp only at hspec
           obtain ⟨t1, ht1⟩ := hspec.2.2.2.2.2.2.2
           obtain ⟨t2, ht2⟩ := hzw_prop.2.2.2.2.1
           refine ⟨le_trans (le_of_lt hgt) hzw_prop.1, hzw_prop.2.1, hzw_prop.2.2.1, hzw_prop.2.2.2.1,
             ⟨t1 + t2, by rw [Function.iterate_add_apply, ht2, ht1]⟩, ?_⟩
           intro _
-          by_cases hzy : z = applyWord w x
+          by_cases hzy : z = q0 w x
           · rw [hzy, hpar.1]
             exact ⟨Finset.mem_insert_self x Sbig, hgt⟩
           · obtain ⟨hpm, hplt⟩ := hzw_prop.2.2.2.2.2 hzy
@@ -723,15 +723,15 @@ private lemma exists_good_tree (X : ℕ) :
         have hcard_eq : Sbig.card = ∑ w ∈ V, (if h : w ∈ V then Sfun w h else ∅).card :=
           Finset.card_biUnion hdisj
         have hterm : ∀ w ∈ V,
-            (rhsTerm (x % 81) w : ℝ) / (1000 * 100 * Real.sqrt 86) * Real.sqrt ((X : ℝ) / (x : ℝ)) ≤
+            (q26 (x % 81) w : ℝ) / (1000 * 100 * Real.sqrt 86) * Real.sqrt ((X : ℝ) / (x : ℝ)) ≤
             ((if h : w ∈ V then Sfun w h else ∅).card : ℝ) := by
           intro w hwV
           rw [dif_pos hwV]
           have hw_all : w ∈ allWords := (List.mem_filter.mp (List.mem_toFinset.mp hwV)).1
-          have hw_some : (applyMod w 81 (x % 81)).isSome = true :=
+          have hw_some : (q5 w 81 (x % 81)).isSome = true :=
             (List.mem_filter.mp (List.mem_toFinset.mp hwV)).2
           rcases Option.isSome_iff_exists.mp hw_some with ⟨⟨m', v'⟩, hmod⟩
-          unfold rhsTerm
+          unfold q26
           rw [hmod]
           have hpow : 3 ^ w.length ∣ 81 := by
             have hle : w.length ≤ 3 := by
@@ -740,7 +740,7 @@ private lemma exists_good_tree (X : ℕ) :
                   rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
             have : w.length = 0 ∨ w.length = 1 ∨ w.length = 2 ∨ w.length = 3 := by omega
             rcases this with h | h | h | h <;> rw [h] <;> decide
-          have hspec := applyWord_spec w 81 m' v' x dvd_rfl hpow hx_odd (by omega) hmod
+          have hspec := q7 w 81 m' v' x dvd_rfl hpow hx_odd (by omega) hmod
           dsimp only at hspec
           have hm'_dvd : m' ∣ 81 := by
             rw [hspec.2.2.1]
@@ -748,50 +748,50 @@ private lemma exists_good_tree (X : ℕ) :
           have hm'_pos : 0 < m' := by
             rw [hspec.2.2.1]
             exact Nat.div_pos (Nat.le_of_dvd (by decide) hpow) (pow_pos (by decide) _)
-          have hminw : minLiftWeight m' v' ≤ weight (applyWord w x % 81) :=
-            minLiftWeight_le hm'_dvd hm'_pos hspec.2.2.2.1
-          have hminwR : (minLiftWeight m' v' : ℝ) ≤ (weight (applyWord w x % 81) : ℝ) := by
+          have hminw : q2 m' v' ≤ q4 (q0 w x % 81) :=
+            q31 hm'_dvd hm'_pos hspec.2.2.2.1
+          have hminwR : (q2 m' v' : ℝ) ≤ (q4 (q0 w x % 81) : ℝ) := by
             exact_mod_cast hminw
-          have hy_pos : (0 : ℝ) < (applyWord w x : ℝ) := by
-            have hgt := applyWord_gt_self hw_all hx5 hx_odd hw_some
-            exact_mod_cast (by omega : 0 < applyWord w x)
+          have hy_pos : (0 : ℝ) < (q0 w x : ℝ) := by
+            have hgt := q6 hw_all hx5 hx_odd hw_some
+            exact_mod_cast (by omega : 0 < q0 w x)
           have hratio : ((3 ^ w.length : ℝ) / (2 ^ w.sum : ℝ)) * ((X : ℝ) / (x : ℝ)) ≤
-              (X : ℝ) / (applyWord w x : ℝ) := by
-            have hscR : (3 ^ w.length : ℝ) * (applyWord w x : ℝ) ≤ (2 ^ w.sum : ℝ) * (x : ℝ) := by
+              (X : ℝ) / (q0 w x : ℝ) := by
+            have hscR : (3 ^ w.length : ℝ) * (q0 w x : ℝ) ≤ (2 ^ w.sum : ℝ) * (x : ℝ) := by
               exact_mod_cast hspec.2.2.2.2.1
             have hx_pos : (0 : ℝ) < (x : ℝ) := by exact_mod_cast (by omega : 0 < x)
             rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) hy_pos]
             have hX0 : (0 : ℝ) ≤ (X : ℝ) := by positivity
             nlinarith only [hscR, hX0]
           have hsqrt_le : Real.sqrt ((3 ^ w.length : ℝ) / (2 ^ w.sum : ℝ)) * Real.sqrt ((X : ℝ) / (x : ℝ)) ≤
-              Real.sqrt ((X : ℝ) / (applyWord w x : ℝ)) := by
+              Real.sqrt ((X : ℝ) / (q0 w x : ℝ)) := by
             rw [← Real.sqrt_mul (by positivity)]
             exact Real.sqrt_le_sqrt hratio
-          have hq := qCoeff_div_le_sqrt hw_all
+          have hq := q24 hw_all
           have hih := (hSfun w hwV).2
-          have hcomb : ((qCoeff w : ℝ) / 1000) * Real.sqrt ((X : ℝ) / (x : ℝ)) ≤
-              Real.sqrt ((X : ℝ) / (applyWord w x : ℝ)) :=
+          have hcomb : ((q11 w : ℝ) / 1000) * Real.sqrt ((X : ℝ) / (x : ℝ)) ≤
+              Real.sqrt ((X : ℝ) / (q0 w x : ℝ)) :=
             le_trans (mul_le_mul_of_nonneg_right hq (Real.sqrt_nonneg _)) hsqrt_le
           have hstep :
-              ((qCoeff w * minLiftWeight m' v' : ℕ) : ℝ) / (1000 * 100 * Real.sqrt 86) *
+              ((q11 w * q2 m' v' : ℕ) : ℝ) / (1000 * 100 * Real.sqrt 86) *
                 Real.sqrt ((X : ℝ) / (x : ℝ)) ≤
-              ((weight (applyWord w x % 81) : ℝ) / (100 * Real.sqrt 86)) *
-                Real.sqrt ((X : ℝ) / (applyWord w x : ℝ)) := by
+              ((q4 (q0 w x % 81) : ℝ) / (100 * Real.sqrt 86)) *
+                Real.sqrt ((X : ℝ) / (q0 w x : ℝ)) := by
             push_cast
-            have h1 : (qCoeff w : ℝ) * (minLiftWeight m' v' : ℝ) / (1000 * 100 * Real.sqrt 86) *
+            have h1 : (q11 w : ℝ) * (q2 m' v' : ℝ) / (1000 * 100 * Real.sqrt 86) *
                 Real.sqrt ((X : ℝ) / (x : ℝ)) =
-                ((minLiftWeight m' v' : ℝ) / (100 * Real.sqrt 86)) *
-                  (((qCoeff w : ℝ) / 1000) * Real.sqrt ((X : ℝ) / (x : ℝ))) := by ring
+                ((q2 m' v' : ℝ) / (100 * Real.sqrt 86)) *
+                  (((q11 w : ℝ) / 1000) * Real.sqrt ((X : ℝ) / (x : ℝ))) := by ring
             rw [h1]
-            have h2 : ((minLiftWeight m' v' : ℝ) / (100 * Real.sqrt 86)) *
-                (((qCoeff w : ℝ) / 1000) * Real.sqrt ((X : ℝ) / (x : ℝ))) ≤
-                ((minLiftWeight m' v' : ℝ) / (100 * Real.sqrt 86)) *
-                  Real.sqrt ((X : ℝ) / (applyWord w x : ℝ)) :=
+            have h2 : ((q2 m' v' : ℝ) / (100 * Real.sqrt 86)) *
+                (((q11 w : ℝ) / 1000) * Real.sqrt ((X : ℝ) / (x : ℝ))) ≤
+                ((q2 m' v' : ℝ) / (100 * Real.sqrt 86)) *
+                  Real.sqrt ((X : ℝ) / (q0 w x : ℝ)) :=
               mul_le_mul_of_nonneg_left hcomb (by positivity)
-            have h3 : ((minLiftWeight m' v' : ℝ) / (100 * Real.sqrt 86)) *
-                Real.sqrt ((X : ℝ) / (applyWord w x : ℝ)) ≤
-                ((weight (applyWord w x % 81) : ℝ) / (100 * Real.sqrt 86)) *
-                  Real.sqrt ((X : ℝ) / (applyWord w x : ℝ)) :=
+            have h3 : ((q2 m' v' : ℝ) / (100 * Real.sqrt 86)) *
+                Real.sqrt ((X : ℝ) / (q0 w x : ℝ)) ≤
+                ((q4 (q0 w x % 81) : ℝ) / (100 * Real.sqrt 86)) *
+                  Real.sqrt ((X : ℝ) / (q0 w x : ℝ)) :=
               mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hminwR (by positivity))
                 (Real.sqrt_nonneg _)
             exact le_trans h2 h3
@@ -799,17 +799,17 @@ private lemma exists_good_tree (X : ℕ) :
         have hsum_le := Finset.sum_le_sum hterm
         rw [← Finset.sum_mul, ← Finset.sum_div] at hsum_le
         have hcast_sum :
-            (∑ w ∈ V, (rhsTerm (x % 81) w : ℝ)) = (rhsSum (x % 81) : ℝ) := by
-          rw [← Nat.cast_sum, ← rhsSum_eq_finset_sum]
+            (∑ w ∈ V, (q26 (x % 81) w : ℝ)) = (q29 (x % 81) : ℝ) := by
+          rw [← Nat.cast_sum, ← q21]
         rw [hcast_sum] at hsum_le
-        have hcert := cert_ok ⟨x % 81, hrx_lt⟩ hrx3
-        have hcertR : (1000 : ℝ) * (weight (x % 81) : ℝ) ≤ (rhsSum (x % 81) : ℝ) := by
+        have hcert := q43 ⟨x % 81, hrx_lt⟩ hrx3
+        have hcertR : (1000 : ℝ) * (q4 (x % 81) : ℝ) ≤ (q29 (x % 81) : ℝ) := by
           exact_mod_cast hcert
         have hcardR : (∑ w ∈ V, ((if h : w ∈ V then Sfun w h else ∅).card : ℝ)) ≤ (S.card : ℝ) := by
           rw [← Nat.cast_sum, ← hcard_eq]
           exact_mod_cast hcard_sub
-        have hfinal : ((weight (x % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (x : ℝ)) ≤
-            ((rhsSum (x % 81) : ℝ) / (1000 * 100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (x : ℝ)) := by
+        have hfinal : ((q4 (x % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (x : ℝ)) ≤
+            ((q29 (x % 81) : ℝ) / (1000 * 100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (x : ℝ)) := by
           apply mul_le_mul_of_nonneg_right _ (Real.sqrt_nonneg _)
           have hsqrt86 : (0 : ℝ) < Real.sqrt 86 := Real.sqrt_pos.mpr (by norm_num)
           rw [div_le_div_iff₀ (by positivity) (by positivity)]
@@ -824,7 +824,7 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H2_R1_H3_R2
   have hb3 : ¬ 3 ∣ b := by omega
   refine ⟨2000 * b, by omega, ?_⟩
   intro X hXb
-  obtain ⟨S, hSprop, hScard⟩ := exists_good_tree X (X - b) b rfl hb5_ge hXb hb_odd hb3
+  obtain ⟨S, hSprop, hScard⟩ := q33 X (X - b) b rfl hb5_ge hXb hb_odd hb3
   let Target := (Finset.range X).filter (fun m =>
     m % 2 = 1 ∧ ¬ 3 ∣ m ∧ ∃ t : ℕ, collatzStep^[t] m = b)
   have hsub : S ⊆ Target := by
@@ -837,11 +837,11 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H2_R1_H3_R2
   have hrb3 : (b % 81) % 3 ≠ 0 := by
     rw [Nat.mod_mod_of_dvd b (by decide : 3 ∣ 81)]
     omega
-  have hw21 : 21 ≤ weight (b % 81) := (weight_bounds ⟨b % 81, hrb_lt⟩ hrb3).1
-  have hw21R : (21 : ℝ) ≤ (weight (b % 81) : ℝ) := by exact_mod_cast hw21
+  have hw21 : 21 ≤ q4 (b % 81) := (q38 ⟨b % 81, hrb_lt⟩ hrb3).1
+  have hw21R : (21 : ℝ) ≤ (q4 (b % 81) : ℝ) := by exact_mod_cast hw21
   have hlow : ((21 : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (b : ℝ)) ≤ (Target.card : ℝ) := by
     have h1 : ((21 : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (b : ℝ)) ≤
-        ((weight (b % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (b : ℝ)) :=
+        ((q4 (b % 81) : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (b : ℝ)) :=
       mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hw21R (by positivity)) (Real.sqrt_nonneg _)
     exact le_trans h1 (le_trans hScard hcard_le)
   have hsq : (((21 : ℝ) / (100 * Real.sqrt 86)) * Real.sqrt ((X : ℝ) / (b : ℝ))) ^ 2 ≤

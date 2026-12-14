@@ -1,0 +1,21 @@
+{
+  "id": "planar-mass-action-hilbert-number",
+  "title": "Chemical Hilbert numbers: limit cycles in two-species mass-action reaction networks",
+  "statement": "A two-species reaction network with mass-action kinetics gives a planar polynomial ODE $\\dot x=f(x,y)$, $\\dot y=g(x,y)$ on $\\mathbb{R}^2_{>0}$. Following Craciun–Erban (2024/25), let $\\mathbb{S}_n$ be the systems from networks whose reactions all have order at most $n$ (reactant complex $\\alpha X+\\beta Y$ with $\\alpha+\\beta\\le n$). Equivalently, these are polynomial systems of degree $\\le n$ with 'no negative cross-effect': every monomial with negative coefficient in $f$ is divisible by $x$, and in $g$ by $y$. Let $\\mathbb{M}_n\\subset\\mathbb{S}_n$ be the systems from $n$-molecular networks (reactant and product complexes both have at most $n$ molecules), and $\\mathbb{W}_n\\subset\\mathbb{M}_n$ the weakly reversible ones. Let $S(n),M(n),W(n)$ be the maximum numbers of limit cycles in the open positive quadrant. Known: $M(2)=W(2)=0$ (bimolecular planar networks have no limit cycles); $S(2)\\ge 3$ (Escher 1981); $M(3)\\ge 3$, $W(3)\\ge 3$; $S(3)\\ge 6$; $M(4),W(4)\\ge 6$; $S(4)\\ge 13$. Compare $H(2)\\ge 4$ for general quadratic systems. Also open: whether $W^a(3)\\ge 1$, i.e. whether a cubic weakly reversible two-species system can have an algebraic limit cycle.\n\n**Question.** Exhibit an explicit two-species network with rational rate constants that has at least 4 limit cycles in $\\mathbb{R}^2_{>0}$, and is either (a) of order $\\le 2$ (giving $S(2)\\ge4$) or (b) at most trimolecular (giving $M(3)\\ge 4$, or $W(3)\\ge4$ if also weakly reversible).",
+  "why_open": "Craciun and Erban, 'Planar chemical reaction systems with algebraic and non-algebraic limit cycles' (arXiv 2406.05057, v2 Apr 2025; published in J. Math. Biol., 2025), define S(n), M(n) and W(n). Their Table 1 gives W(2)=M(2)=0, S(2) >= 3, H(2) >= 4; W(3) >= 3, M(3) >= 3, S(3) >= 6, H(3) >= 13; W(4) >= 6, M(4) >= 6, S(4) >= 13. M(3) >= 3 comes from S(2) >= 3 (Escher 1981) and S(n) <= M(n+1). Boros and Hofbauer (EJQTDE 2022, arXiv 2202.10406) found up to three limit cycles in trimolecular and tetramolecular deficiency-one networks numerically (MATCONT). They also proved that rank-two bimolecular networks admit no limit cycles. My Dec 2026 searches for later improvements of S(2), M(3) or W(3), and for any 2025–2026 follow-ups by these authors, found nothing beyond these bounds. Confidence is moderate, because a specialist result could exist in a venue I did not reach.",
+  "references": [
+    "https://arxiv.org/abs/2406.05057",
+    "https://arxiv.org/html/2406.05057v2",
+    "https://arxiv.org/abs/2202.10406"
+  ],
+  "fields": [
+    "Chemical Reaction Networks",
+    "Systems Biology",
+    "Dynamical Systems"
+  ],
+  "verify": "certified",
+  "verify_note": "The submission gives the reaction list (complexes as nonnegative integer vectors) with positive rational rate constants. The checker (1) verifies the class constraints exactly: order <= 2, or reactant and product molecularity <= 3, and weak reversibility via strongly connected components of the reaction graph if W is claimed. (2) It builds the mass-action ODE exactly. (3) It certifies >= 4 distinct limit cycles inside the open positive quadrant with validated Poincaré-map arguments, or via an exact focal-value (Bautin) certificate at a weak focus in R^2_{>0}, as in the Kolmogorov problem. Run time < 10 min.",
+  "quantity": "Integer N = number of certified limit cycles in R^2_{>0} for the given network, together with the class achieved (S_2, M_3 or W_3); progress means N >= 4 in any of these classes.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Build a chemical network of two substances whose concentrations can follow at least four separate repeating cycles, beating the known record of three for networks of that size."
+}

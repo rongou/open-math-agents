@@ -1,6 +1,6 @@
 import OMAStatements.S_mo_157527
 open OMA.S_mo_157527
-private theorem mid (S T : Submodule ℂ V) (h : S ≤ T) (n : ℕ)
+theorem mid (S T : Submodule ℂ V) (h : S ≤ T) (n : ℕ)
     (hs : Module.finrank ℂ S ≤ n) (ht : n ≤ Module.finrank ℂ T) :
     ∃ P : Submodule ℂ V, S ≤ P ∧ P ≤ T ∧ Module.finrank ℂ P = n := by
   induction n with
@@ -14,14 +14,12 @@ private theorem mid (S T : Submodule ℂ V) (h : S ≤ T) (n : ℕ)
     exact ⟨P ⊔ Submodule.span ℂ {x}, hP.trans le_sup_left,
       sup_le pT ((Submodule.span_singleton_le_iff_mem x T).2 hx),
       (Submodule.finrank_sup_span_singleton hx').trans (by omega)⟩
-private theorem lineOf (U : Plane) : ∃ A : Submodule ℂ V, A ≤ U.val ∧ Module.finrank ℂ A = 1 := by
-  obtain ⟨A,-,ha,hd⟩ := mid ⊥ U.val bot_le 1 (by simp) (by rw [U.property]; decide)
+theorem lineOf (U : Plane) : ∃ A : Submodule ℂ V, A ≤ U.val ∧ Module.finrank ℂ A = 1 := by
+  obtain ⟨A,-,ha,hd⟩ := mid ⊥ U.val bot_le 1 (by simp) (by omega)
   exact ⟨A,ha,hd⟩
-private theorem pencil (U W : Plane) (A : Submodule ℂ V) (ha : Module.finrank ℂ A = 1) (hu : A ≤ U.val) (hw : A ≤ W.val) : OnPencil U W := by
+theorem pencil (U W : Plane) (A : Submodule ℂ V) (ha : Module.finrank ℂ A = 1) (hu : A ≤ U.val) (hw : A ≤ W.val) : OnPencil U W := by
   have h := Submodule.finrank_mono (le_inf hu hw)
   have d := Submodule.finrank_sup_add_finrank_inf_eq U.val W.val
-  rw [ha] at h
-  rw [U.property, W.property] at d
   obtain ⟨B, hB,-,db⟩ := mid (U.val ⊔ W.val) ⊤ le_top 3 (by omega) (by simp [V])
   exact ⟨A,B,ha,db,hu,le_sup_left.trans hB,hw,le_sup_right.trans hB⟩
 theorem OMA.solution : type_of% @OMA.S_mo_157527.main := by
@@ -29,6 +27,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_157527.main := by
   obtain ⟨A,hu,ha⟩ := lineOf U
   obtain ⟨B,hw,hb⟩ := lineOf W
   have h := Submodule.finrank_sup_add_finrank_inf_eq A B
-  rw [ha,hb] at h
   obtain ⟨M,hm,-,hd⟩ := mid (A ⊔ B) ⊤ le_top 2 (by omega) (by simp [V])
   exact ⟨⟨M,hd⟩,pencil U ⟨M,hd⟩ A ha hu (le_sup_left.trans hm),pencil ⟨M,hd⟩ W B hb (le_sup_right.trans hm) hw⟩

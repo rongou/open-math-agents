@@ -356,56 +356,14 @@ private lemma a_div_24_pow_eq_quadrant_integral (n : ℕ) :
 
 /-! ### Part 3: Elementary trig and exponential inequalities -/
 
-private lemma sin_le_self_of_nonneg {x : ℝ} (hx : 0 ≤ x) : Real.sin x ≤ x := by
-  have hmono : MonotoneOn (fun t => t - Real.sin t) (Set.Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-    · fun_prop
-    · fun_prop
-    · intro t _
-      have hd : HasDerivAt (fun s => s - Real.sin s) (1 - Real.cos t) t :=
-        (hasDerivAt_id t).sub (Real.hasDerivAt_sin t)
-      rw [hd.deriv]; linarith [Real.cos_le_one t]
-  have h := hmono Set.self_mem_Ici hx hx
-  simp only [Real.sin_zero, sub_zero] at h
-  linarith
+private lemma sin_le_self_of_nonneg {x : ℝ} (hx : 0 ≤ x) : Real.sin x ≤ x :=
+  Real.sin_le hx
 
-private lemma cos_lower {x : ℝ} (hx : 0 ≤ x) : 1 - x ^ 2 / 2 ≤ Real.cos x := by
-  have hmono : MonotoneOn (fun t => Real.cos t - (1 - t ^ 2 / 2)) (Set.Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-    · fun_prop
-    · fun_prop
-    · intro t ht
-      have h1 := (Real.hasDerivAt_cos t).sub ((hasDerivAt_const t (1 : ℝ)).sub
-        ((hasDerivAt_pow 2 t).div_const 2))
-      have heq : -Real.sin t - (0 - (2 : ℕ) * t ^ (2 - 1) / 2) = -Real.sin t + t := by
-        norm_num
-      have hd : HasDerivAt (fun s => Real.cos s - (1 - s ^ 2 / 2)) (-Real.sin t + t) t := by
-        rw [← heq]; exact h1
-      rw [hd.deriv]
-      linarith [sin_le_self_of_nonneg (le_of_lt (by simpa using ht))]
-  have h := hmono Set.self_mem_Ici hx hx
-  simp only [Real.cos_zero, sq, mul_zero, zero_div, sub_zero, sub_self] at h
-  linarith
+private lemma cos_lower {x : ℝ} (_hx : 0 ≤ x) : 1 - x ^ 2 / 2 ≤ Real.cos x :=
+  Real.one_sub_sq_div_two_le_cos
 
-private lemma sin_lower {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 6 ≤ Real.sin x := by
-  have hmono : MonotoneOn (fun t => Real.sin t - (t - t ^ 3 / 6)) (Set.Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-    · fun_prop
-    · fun_prop
-    · intro t ht
-      have h1 := (Real.hasDerivAt_sin t).sub ((hasDerivAt_id t).sub
-        ((hasDerivAt_pow 3 t).div_const 6))
-      have heq : Real.cos t - (1 - (3 : ℕ) * t ^ (3 - 1) / 6) =
-          Real.cos t - (1 - t ^ 2 / 2) := by norm_num; ring
-      have hd : HasDerivAt (fun s => Real.sin s - (s - s ^ 3 / 6))
-          (Real.cos t - (1 - t ^ 2 / 2)) t := by
-        rw [← heq]; exact h1
-      rw [hd.deriv]
-      linarith [cos_lower (le_of_lt (by simpa using ht))]
-  have h := hmono Set.self_mem_Ici hx hx
-  simp only [Real.sin_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div,
-    sub_self] at h
-  linarith
+private lemma sin_lower {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 6 ≤ Real.sin x :=
+  Real.sin_ge_sub_cube hx
 
 private lemma cos_upper {x : ℝ} (hx : 0 ≤ x) : Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 := by
   have hmono : MonotoneOn (fun t => 1 - t ^ 2 / 2 + t ^ 4 / 24 - Real.cos t) (Set.Ici 0) := by
@@ -422,10 +380,7 @@ private lemma cos_upper {x : ℝ} (hx : 0 ≤ x) : Real.cos x ≤ 1 - x ^ 2 / 2 
         rw [← heq]; exact h1
       rw [hd.deriv]
       linarith [sin_lower (le_of_lt (by simpa using ht))]
-  have h := hmono Set.self_mem_Ici hx hx
-  simp only [Real.cos_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div,
-    sub_zero, add_zero, sub_self] at h
-  linarith
+  simpa using hmono Set.self_mem_Ici hx hx
 
 private lemma exp_neg_le_quad {y : ℝ} (hy : 0 ≤ y) : Real.exp (-y) ≤ 1 - y + y ^ 2 / 2 := by
   have hmono : MonotoneOn (fun t => 1 - t + t ^ 2 / 2 - Real.exp (-t)) (Set.Ici 0) := by
@@ -442,10 +397,7 @@ private lemma exp_neg_le_quad {y : ℝ} (hy : 0 ≤ y) : Real.exp (-y) ≤ 1 - y
         rw [← heq]; exact h1
       rw [hd.deriv]
       linarith [Real.add_one_le_exp (-t)]
-  have h := hmono Set.self_mem_Ici hy hy
-  simp only [neg_zero, Real.exp_zero, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-    zero_pow, zero_div, add_zero, sub_self] at h
-  linarith
+  simpa using hmono Set.self_mem_Ici hy hy
 
 private lemma prod_quad_le {a b : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hb0 : 0 ≤ b) (hb1 : b ≤ 1) :
     (1 - a + a ^ 2 / 6) * (1 - b + b ^ 2 / 6) ≤ 1 - a - b + (a + b) ^ 2 := by

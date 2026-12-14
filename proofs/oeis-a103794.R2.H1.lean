@@ -1,45 +1,16 @@
 import OMAReductions.R_oeis_a103794_R2
 
-open Polynomial Finset in
+open Finset OMA.R_oeis_a103794_R2 in
 theorem OMA.solution : OMA.R_oeis_a103794_R2.H1 := by
   intro p q hp _
   classical
-  have hq : q.Prime := Fact.out
-  have hpos := hp.pos
+  rw [card_bij' (t := primitiveRoots p (ZMod q)) (fun x _ => 1 + x⁻¹) (fun z _ => (z - 1)⁻¹)
+    (fun x hx => (mem_primitiveRoots hp.pos).2 (root_to_primitive hp (mem_filter.1 hx).2))
+    (fun z hz => mem_filter.2 ⟨mem_univ _, (ratio_pow (inv_ne_zero (sub_ne_zero.2 (((mem_primitiveRoots hp.pos).1 hz).ne_one hp.one_lt)))).2 (by simpa using ((mem_primitiveRoots hp.pos).1 hz).pow_eq_one)⟩)
+    (by simp) (by simp)]
   split_ifs with hd
-  · have hcard := ZMod.card_units q
-    have := Fact.mk hp
-    obtain ⟨g, hg⟩ := exists_prime_orderOf_dvd_card p (hcard ▸ hd)
-    have hζ : IsPrimitiveRoot ((g : (ZMod q)ˣ) : ZMod q) p :=
-      IsPrimitiveRoot.coe_units_iff.mpr (hg ▸ IsPrimitiveRoot.orderOf g)
-    have hR := hζ.card_nthRootsFinset
-    have h1 : (1 : ZMod q) ∈ nthRootsFinset p (1 : ZMod q) := by
-      rw [mem_nthRootsFinset hpos]; simp
-    rw [show p - 1 = ((nthRootsFinset p (1 : ZMod q)).erase 1).card by
-      rw [card_erase_of_mem h1, hR]]
-    refine card_nbij' (fun x => 1 + x⁻¹) (fun y => (y - 1)⁻¹) ?_ ?_ ?_ ?_
-    · intro x hx
-      have hx' := (mem_filter.mp (mem_coe.mp hx)).2
-      have hx0 : x ≠ 0 := by rintro rfl; simp [hp.ne_zero] at hx'
-      simp only [mem_coe, mem_erase, mem_nthRootsFinset hpos]
-      exact ⟨by simpa using inv_ne_zero hx0, (OMA.R_oeis_a103794_R2.ratio_pow hx0).1 hx'⟩
-    · intro y hy
-      simp only [mem_coe, mem_erase, mem_nthRootsFinset hpos] at hy
-      have hy1 := sub_ne_zero.mpr hy.1
-      simp only [mem_coe, mem_filter, mem_univ, true_and]
-      rw [OMA.R_oeis_a103794_R2.ratio_pow (inv_ne_zero hy1), inv_inv]
-      simpa using hy.2
-    · intro x hx
-      simp
-    · intro y hy
-      simp
-  · rw [card_eq_zero, filter_eq_empty_iff]
-    intro x _ hx
-    apply hd
-    have hr := OMA.R_oeis_a103794_R2.root_to_primitive hp hx
-    have hn : (1 + x⁻¹ : ZMod q) ≠ 0 := by
-      intro hz
-      have ht := hr.pow_eq_one
-      simp [hz, hp.ne_zero] at ht
-    exact hr.eq_orderOf ▸ ZMod.orderOf_dvd_card_sub_one hn
-
+  · obtain ⟨u, hu⟩ := card_pos.1 ((IsCyclic.card_orderOf_eq_totient (α := (ZMod q)ˣ) (by simpa only [ZMod.card_units] using hd)).symm ▸ Nat.totient_pos.2 hp.pos)
+    exact ((orderOf_units.trans (mem_filter.1 hu).2) ▸ IsPrimitiveRoot.orderOf (u : ZMod q)).card_primitiveRoots.trans (Nat.totient_prime hp)
+  · refine card_eq_zero.2 (eq_empty_iff_forall_notMem.2 fun z hz => ?_)
+    have hpr := (mem_primitiveRoots hp.pos).1 hz
+    exact hd (hpr.eq_orderOf ▸ ZMod.orderOf_dvd_card_sub_one fun h => by simp [h] at hpr; simpa [hp.ne_zero] using hpr.pow_eq_one)

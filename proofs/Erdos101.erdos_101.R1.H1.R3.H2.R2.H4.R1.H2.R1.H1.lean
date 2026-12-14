@@ -1,89 +1,68 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R3_H2_R2_H4_R1_H2_R1
-import Mathlib
 
-/-!
-# Pair Counting for Four-Point Lines (`Erdos101.erdos_101.R1.H1.R3.H2.R2.H4.R1.H2.R1.H1`)
+-- Step Erdos101.erdos_101.R1.H1.R1.H1.R2.H2.R1.H2.R3.H2.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R1.H1.R1.H1.R2.H2.R1.H2.R3.H2.R1
+-- Credit: @josusanmartin
+-- Each four point line contains 12 ordered pairs of distinct points of S and two distinct lines share no such pair, so 12 |D| is at most the number of ordered pairs of distinct points.
 
-Proves `12 * D.card ≤ S.card * (S.card - 1)` for any finite family `D` of four-point lines of `S`
-by double-counting point-line incidences (`4 * D.card = ∑ p ∈ S, deg_D(p)`) and bounding each
-point degree via pairwise-disjoint three-point punctured fibers (`3 * deg_D(p) ≤ S.card - 1`).
--/
+open EuclideanGeometry
 
-open EuclideanGeometry Finset
-open scoped Classical BigOperators
+-- The helpers oma_mem_lines, oma_line_eq and oma_pairs are copied from bank26 (LINES).
+lemma oma_mem_lines {S : Set ℝ²} {L : AffineSubspace ℝ ℝ²} (h : L ∈ linesWithPointsFor 4 S) :
+    (∃ a ∈ S, ∃ b ∈ S, a ≠ b ∧ affineSpan ℝ {a, b} = L) ∧ ((L : Set ℝ²) ∩ S).ncard = 4 := by
+  obtain ⟨⟨a, ha, b, hb, hab, hL⟩, h4⟩ := h
+  exact ⟨⟨a, ha, b, hb, hab, hL⟩, h4⟩
 
-private lemma filter_card_eq_ncard (S : Finset ℝ²) (L : AffineSubspace ℝ ℝ²) :
-    (S.filter (fun p => p ∈ L)).card = ((L : Set ℝ²) ∩ (S : Set ℝ²)).ncard := by
-  rw [← Set.ncard_coe_finset]
-  congr 1
-  ext p
-  simp [and_comm]
+lemma oma_line_eq {L : AffineSubspace ℝ ℝ²} {a b p x : ℝ²} (hab : a ≠ b)
+    (hL : affineSpan ℝ {a, b} = L) (hp : p ∈ L) (hx : x ∈ L) (hpx : p ≠ x) :
+    L = affineSpan ℝ {p, x} := by
+  subst hL
+  have hcol := collinear_insert_insert_of_mem_affineSpan_pair hp hx
+  have h1 := hcol.affineSpan_eq_of_ne (by simp) (by simp) hpx
+  have h2 := hcol.affineSpan_eq_of_ne (by simp) (by simp) hab
+  exact h2.trans h1.symm
 
-private lemma four_points_card {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
-    (S.filter (fun p => p ∈ L)).card = 4 := by
-  rw [filter_card_eq_ncard]
-  exact hL.2
-
-private lemma line_through_four {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
-    (hp : p ∈ L) (hq : q ∈ L) (hne : p ≠ q) : line[ℝ, p, q] = L := by
-  obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hL
-  exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hne
-
-private lemma three_line_deg_bound {S : Finset ℝ²} {A : Finset (AffineSubspace ℝ ℝ²)}
-    (hA : ∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p : ℝ²} (hpS : p ∈ S) :
-    3 * (A.filter (fun L => p ∈ L)).card ≤ S.card - 1 := by
-  let Ap := A.filter (fun L => p ∈ L)
-  let fib : AffineSubspace ℝ ℝ² → Finset ℝ² := fun L => (S.filter (fun q => q ∈ L)).erase p
-  have hfib_card (L : AffineSubspace ℝ ℝ²) (hL : L ∈ Ap) : (fib L).card = 3 := by
-    obtain ⟨hLA, hpL⟩ := Finset.mem_filter.mp hL
-    have hp_in : p ∈ S.filter (fun q => q ∈ L) := Finset.mem_filter.mpr ⟨hpS, hpL⟩
-    dsimp only [fib]
-    rw [Finset.card_erase_of_mem hp_in, four_points_card (hA L hLA)]
-  have hdisj : (Ap : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint fib := by
-    intro L₁ hL₁ L₂ hL₂ hne
-    obtain ⟨hLA₁, hpL₁⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hL₁)
-    obtain ⟨hLA₂, hpL₂⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hL₂)
-    apply Finset.disjoint_left.mpr
-    intro q hq₁ hq₂
-    obtain ⟨hqp, hqS₁⟩ := Finset.mem_erase.mp hq₁
-    obtain ⟨_, hqS₂⟩ := Finset.mem_erase.mp hq₂
-    have e1 := line_through_four (hA L₁ hLA₁) hpL₁ (Finset.mem_filter.mp hqS₁).2 hqp.symm
-    have e2 := line_through_four (hA L₂ hLA₂) hpL₂ (Finset.mem_filter.mp hqS₂).2 hqp.symm
-    exact hne (e1.symm.trans e2)
-  have hsub : Ap.biUnion fib ⊆ S.erase p := by
-    intro q hq
-    obtain ⟨L, _, hqL⟩ := Finset.mem_biUnion.mp hq
-    obtain ⟨hqp, hqSL⟩ := Finset.mem_erase.mp hqL
-    exact Finset.mem_erase.mpr ⟨hqp, (Finset.mem_filter.mp hqSL).1⟩
-  calc
-    3 * Ap.card = ∑ L ∈ Ap, (fib L).card := by
-      rw [Finset.sum_congr rfl hfib_card, Finset.sum_const, smul_eq_mul, mul_comm]
-    _ = (Ap.biUnion fib).card := (Finset.card_biUnion hdisj).symm
-    _ ≤ (S.erase p).card := Finset.card_le_card hsub
-    _ = S.card - 1 := Finset.card_erase_of_mem hpS
-
-private lemma bipartite_inc_eq {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (U : Finset α) (V : Finset β) (R : α → β → Prop) [DecidableRel R] :
-    ∑ u ∈ U, (V.filter (fun v => R u v)).card = ∑ v ∈ V, (U.filter (fun u => R u v)).card := by
-  simp only [Finset.card_filter]
-  exact Finset.sum_comm
+lemma oma_pairs (S : Finset ℝ²) (A : Finset (AffineSubspace ℝ ℝ²))
+    (hA : ∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) : 12 * A.card ≤ S.card * (S.card - 1) := by
+  classical
+  obtain ⟨T, hT⟩ : ∃ T : AffineSubspace ℝ ℝ² → Finset (ℝ² × ℝ²),
+      ∀ L, T L = (S.filter (fun x => x ∈ L)).offDiag := ⟨_, fun _ => rfl⟩
+  have hcard : ∀ L ∈ A, (T L).card = 12 := by
+    intro L hL
+    have h4 := (oma_mem_lines (hA L hL)).2
+    have hset : ((S.filter (fun x => x ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ (S : Set ℝ²) := by
+      ext x
+      simp [and_comm]
+    have h4' : (S.filter (fun x => x ∈ L)).card = 4 := by
+      rw [← Set.ncard_coe_finset, hset]
+      exact h4
+    rw [hT, Finset.offDiag_card, h4']
+  have hdisj : ∀ L ∈ A, ∀ L' ∈ A, L ≠ L' → Disjoint (T L) (T L') := by
+    intro L hL L' hL' hne
+    rw [Finset.disjoint_left]
+    intro x hx hx'
+    rw [hT, Finset.mem_offDiag] at hx hx'
+    obtain ⟨h1, h2, hxy⟩ := hx
+    obtain ⟨h1', h2', _⟩ := hx'
+    obtain ⟨a, _, b, _, hab, hLe⟩ := (oma_mem_lines (hA L hL)).1
+    obtain ⟨a', _, b', _, hab', hLe'⟩ := (oma_mem_lines (hA L' hL')).1
+    exact hne ((oma_line_eq hab hLe (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h2).2 hxy).trans
+      (oma_line_eq hab' hLe' (Finset.mem_filter.mp h1').2 (Finset.mem_filter.mp h2').2 hxy).symm)
+  have hsub : A.biUnion T ⊆ S.offDiag := by
+    intro x hx
+    obtain ⟨L, _, hxT⟩ := Finset.mem_biUnion.mp hx
+    rw [hT, Finset.mem_offDiag] at hxT
+    obtain ⟨h1, h2, hxy⟩ := hxT
+    exact Finset.mem_offDiag.mpr ⟨(Finset.mem_filter.mp h1).1, (Finset.mem_filter.mp h2).1, hxy⟩
+  have hcb : (A.biUnion T).card = ∑ L ∈ A, (T L).card :=
+    Finset.card_biUnion (fun L hL L' hL' hne => hdisj L hL L' hL' hne)
+  have hsum : ∑ L ∈ A, (T L).card = 12 * A.card := by
+    rw [Finset.sum_congr rfl hcard, Finset.sum_const, smul_eq_mul]
+    ring
+  have hle := Finset.card_le_card hsub
+  rw [hcb, hsum, Finset.offDiag_card] at hle
+  rw [Nat.mul_sub_one]
+  exact hle
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R3_H2_R2_H4_R1_H2_R1.H1 := by
   intro S D hD
-  have hinc : 4 * D.card = ∑ p ∈ S, (D.filter (fun L => p ∈ L)).card := by
-    calc
-      4 * D.card = ∑ L ∈ D, (S.filter (fun p => p ∈ L)).card := by
-        have h4 : ∀ L ∈ D, (S.filter (fun p => p ∈ L)).card = 4 := fun L hL =>
-          four_points_card (hD L hL)
-        rw [Finset.sum_congr rfl h4, Finset.sum_const, smul_eq_mul, mul_comm]
-      _ = ∑ p ∈ S, (D.filter (fun L => p ∈ L)).card :=
-        bipartite_inc_eq D S (fun L p => p ∈ L)
-  calc
-    12 * D.card = 3 * (4 * D.card) := by ring
-    _ = 3 * ∑ p ∈ S, (D.filter (fun L => p ∈ L)).card := by rw [hinc]
-    _ = ∑ p ∈ S, 3 * (D.filter (fun L => p ∈ L)).card := by rw [Finset.mul_sum]
-    _ ≤ ∑ _p ∈ S, (S.card - 1) :=
-      Finset.sum_le_sum (fun p hp => three_line_deg_bound hD hp)
-    _ = S.card * (S.card - 1) := by rw [Finset.sum_const, smul_eq_mul]
+  exact oma_pairs S D hD

@@ -1,117 +1,102 @@
 import OMAStatements.S_mo_224130
-import Mathlib
+open OMA.S_mo_224130
+open MeasureTheory ProbabilityTheory Set Filter
 
-open MeasureTheory ProbabilityTheory Set Filter Topology in
 theorem OMA.solution : type_of% @OMA.S_mo_224130.main := by
   intro μ _ _
-  set F : ℝ → ℝ := fun x => cdf μ x with hFdef
-  have hmono : Monotone F := monotone_cdf μ
-  have hFc : Continuous F := by
-    rw [continuous_iff_continuousAt]
-    intro a
-    rw [hmono.continuousAt_iff_leftLim_eq_rightLim]
-    have h1 : (cdf μ).measure {a} = 0 := by rw [measure_cdf]; exact measure_singleton a
-    rw [StieltjesFunction.measure_singleton, ENNReal.ofReal_eq_zero] at h1
-    have h2 : Function.leftLim F a ≤ F a := hmono.leftLim_le (le_refl a)
-    have h3 : Function.rightLim F a = F a := (cdf μ).rightLim_eq a
-    rw [h3]
-    have : Function.leftLim F a = Function.leftLim (cdf μ) a := rfl
-    linarith
-  set Q : ℝ → ℝ := fun u => if u ∈ Ioo (0 : ℝ) 1 then sInf {x | u ≤ F x} else 0 with hQdef
-  have hQ : ∀ u ∈ Ioo (0 : ℝ) 1, F (Q u) = u ∧ ∀ x, Q u ≤ x ↔ u ≤ F x := by
-    intro u hu
-    have hQu : Q u = sInf {x | u ≤ F x} := by simp only [hQdef, if_pos hu]
-    obtain ⟨x0, hx0⟩ : ∃ x0, u ≤ F x0 := by
-      have := (tendsto_cdf_atTop μ).eventually (lt_mem_nhds hu.2)
-      obtain ⟨x, hx⟩ := this.exists
-      exact ⟨x, hx.le⟩
-    obtain ⟨b, hb⟩ : ∃ b, F b < u := by
-      have := (tendsto_cdf_atBot μ).eventually (gt_mem_nhds hu.1)
-      obtain ⟨x, hx⟩ := this.exists
-      exact ⟨x, hx⟩
-    have hbdd : BddBelow {x | u ≤ F x} := by
-      refine ⟨b, fun x hx => ?_⟩
-      by_contra h
-      push_neg at h
-      have := hmono h.le
-      simp only [mem_setOf_eq] at hx
-      linarith
-    have hgal : ∀ x, Q u ≤ x ↔ u ≤ F x := by
-      intro x
-      constructor
-      · intro hx
-        have hclosed : IsClosed {x | u ≤ F x} := isClosed_le continuous_const hFc
-        have hmem := hclosed.csInf_mem ⟨x0, hx0⟩ hbdd
-        rw [← hQu] at hmem
-        exact le_trans hmem (hmono hx)
-      · intro hx
-        rw [hQu]
-        exact csInf_le hbdd hx
-    refine ⟨?_, hgal⟩
-    have hbx : b ≤ x0 := by
-      by_contra h
-      push_neg at h
-      have := hmono h.le
-      linarith
-    obtain ⟨c, _, hc⟩ := intermediate_value_Icc hbx hFc.continuousOn ⟨hb.le, hx0⟩
-    have h1 : Q u ≤ c := (hgal c).2 hc.ge
-    have h2 : u ≤ F (Q u) := (hgal (Q u)).1 le_rfl
-    have h3 := hmono h1
-    linarith
-  have hFm : Measurable F := hFc.measurable
-  have hQm : Measurable Q := by
-    refine measurable_of_Iic fun a => ?_
-    have : Q ⁻¹' Iic a = (Ioo (0 : ℝ) 1 ∩ Iic (F a)) ∪ ((Ioo (0 : ℝ) 1)ᶜ ∩ {_u | (0 : ℝ) ≤ a}) := by
-      ext u
-      by_cases hu : u ∈ Ioo (0 : ℝ) 1
-      · simp only [mem_preimage, mem_Iic, mem_union, mem_inter_iff, hu, true_and, mem_compl_iff,
-          not_true_eq_false, false_and, or_false]
-        exact (hQ u hu).2 a
-      · have hQ0 : Q u = 0 := if_neg hu
-        simp only [mem_preimage, mem_Iic, mem_union, mem_inter_iff, hu, false_and, mem_compl_iff,
-          not_false_eq_true, true_and, false_or, mem_setOf_eq, hQ0]
-    rw [this]
-    exact (measurableSet_Ioo.inter measurableSet_Iic).union
-      (measurableSet_Ioo.compl.inter (MeasurableSet.const _))
-  have hν : volume.restrict (Icc (0 : ℝ) 1) = volume.restrict (Ioo (0 : ℝ) 1) :=
-    Measure.restrict_congr_set Ioo_ae_eq_Icc.symm
-  have hFQ : ∀ᵐ u ∂(volume.restrict (Ioo (0 : ℝ) 1)), F (Q u) = u :=
-    ae_restrict_of_forall_mem measurableSet_Ioo fun u hu => (hQ u hu).1
-  have hmapQ : (volume.restrict (Ioo (0 : ℝ) 1)).map Q = μ := by
-    refine Measure.ext_of_Iic _ _ fun a => ?_
-    rw [Measure.map_apply hQm measurableSet_Iic, Measure.restrict_apply (hQm measurableSet_Iic),
-      ← ofReal_cdf]
-    have hpre : Q ⁻¹' Iic a ∩ Ioo (0 : ℝ) 1 = Iic (F a) ∩ Ioo (0 : ℝ) 1 := by
-      ext u
-      constructor
-      · rintro ⟨h1, h2⟩
-        exact ⟨((hQ u h2).2 a).1 h1, h2⟩
-      · rintro ⟨h1, h2⟩
-        exact ⟨((hQ u h2).2 a).2 h1, h2⟩
+  classical
+  let f : ℝ → ℝ := cdf μ
+  let ν : Measure ℝ := volume.restrict (Icc 0 1)
+  have hmono : Monotone f := monotone_cdf μ
+  have hf : Continuous f := by
+    apply continuous_iff_continuousAt.mpr
+    intro x
+    apply hmono.continuousAt_iff_leftLim_eq_rightLim.mpr
+    have hright : Function.rightLim f x = f x :=
+      ((cdf μ).right_continuous x).rightLim_eq
+    have hz : ENNReal.ofReal (f x - Function.leftLim f x) = 0 := by
+      change ENNReal.ofReal ((cdf μ) x - Function.leftLim (cdf μ) x) = 0
+      rw [← StieltjesFunction.measure_singleton, measure_cdf, measure_singleton]
+    rw [hright]
+    exact le_antisymm (hmono.leftLim_le le_rfl)
+      (sub_nonpos.mp (ENNReal.ofReal_eq_zero.mp hz))
+  have hends (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 1) :
+      ∃ a b : ℝ, f a < y ∧ y < f b := by
+    have hl : ∀ᶠ x in (atBot : Filter ℝ), f x < y :=
+      (tendsto_order.mp (tendsto_cdf_atBot μ)).2 y hy.1
+    have hu : ∀ᶠ x in (atTop : Filter ℝ), y < f x :=
+      (tendsto_order.mp (tendsto_cdf_atTop μ)).1 y hy.2
+    obtain ⟨a, ha⟩ := hl.exists
+    obtain ⟨b, hb⟩ := hu.exists
+    exact ⟨a, b, ha, hb⟩
+  let A (y : ℝ) : Set ℝ := {x | y ≤ f x}
+  let g (y : ℝ) : ℝ := if y ∈ Ioo (0 : ℝ) 1 then sInf (A y) else 0
+  have hmin (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 1) : IsLeast (A y) (g y) := by
+    obtain ⟨a, b, ha, hb⟩ := hends y hy
+    have hne : (A y).Nonempty := ⟨b, hb.le⟩
+    have hbd : BddBelow (A y) := by
+      refine ⟨a, fun z hz => le_of_not_gt fun hza => ?_⟩
+      exact (not_le_of_gt (lt_of_le_of_lt (hmono hza.le) ha)) hz
+    have hclosed : IsClosed (A y) := isClosed_le continuous_const hf
+    rw [show g y = sInf (A y) from if_pos hy]
+    exact ⟨hclosed.csInf_mem hne hbd, fun z hz => csInf_le hbd hz⟩
+  have hle (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 1) (x : ℝ) :
+      g y ≤ x ↔ y ≤ f x := by
+    have hmem : y ≤ f (g y) := (hmin y hy).1
+    exact ⟨fun h => hmem.trans (hmono h), fun h => (hmin y hy).2 h⟩
+  have hval (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 1) : f (g y) = y := by
+    obtain ⟨a, b, ha, hb⟩ := hends y hy
+    have hab : a ≤ b := le_of_not_gt fun hba =>
+      (not_lt_of_ge (hmono hba.le)) (ha.trans hb)
+    obtain ⟨z, _, hz⟩ := intermediate_value_Icc hab hf.continuousOn
+      (show y ∈ Icc (f a) (f b) from ⟨ha.le, hb.le⟩)
+    have hgz : g y ≤ z := (hle y hy z).2 hz.ge
+    exact le_antisymm ((hmono hgz).trans hz.le) (hmin y hy).1
+  have hg : Measurable g := by
+    apply measurable_of_Iic
+    intro x
+    have hpre : g ⁻¹' Iic x =
+        (Ioo 0 1 ∩ Iic (f x)) ∪ ((Ioo 0 1)ᶜ ∩ {y : ℝ | (0 : ℝ) ≤ x}) := by
+      ext y
+      by_cases hy : y ∈ Ioo (0 : ℝ) 1
+      · simp [hy, hle y hy x]
+      · have hgy : g y = 0 := if_neg hy
+        simp [hy, hgy]
     rw [hpre]
-    have h0 : 0 ≤ F a := cdf_nonneg μ a
-    have h1 : F a ≤ 1 := cdf_le_one μ a
-    rcases h1.lt_or_eq with h1 | h1
-    · have : Iic (F a) ∩ Ioo (0 : ℝ) 1 = Ioc 0 (F a) := by
-        ext u; simp only [mem_inter_iff, mem_Iic, mem_Ioo, mem_Ioc]
-        constructor
-        · rintro ⟨h, h', _⟩; exact ⟨h', h⟩
-        · rintro ⟨h, h'⟩; exact ⟨h', h, by linarith⟩
-      rw [this, Real.volume_Ioc, sub_zero]
-    · have : Iic (F a) ∩ Ioo (0 : ℝ) 1 = Ioo 0 1 := by
-        rw [h1]; exact inter_eq_right.2 (fun u hu => le_of_lt hu.2)
-      rw [this, Real.volume_Ioo, sub_zero]
-      show _ = ENNReal.ofReal (F a)
-      rw [h1]
-  refine ⟨F, Q, hFm, hQm, ?_, ?_, ?_, ?_⟩
-  · rw [hν, ← hmapQ, Measure.map_map hFm hQm]
-    have hFQ' : (F ∘ Q) =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] id := hFQ
-    rw [Measure.map_congr hFQ', Measure.map_id]
-  · rw [hν, hmapQ]
-  · rw [← hmapQ]
-    have hms : MeasurableSet {x | Q (F x) = x} := measurableSet_eq_fun (hQm.comp hFm) measurable_id
-    rw [ae_map_iff hQm.aemeasurable hms]
-    filter_upwards [hFQ] with u hu
-    rw [hu]
-  · rw [hν]
-    exact hFQ
+    apply MeasurableSet.union (measurableSet_Ioo.inter measurableSet_Iic)
+    by_cases hx : (0 : ℝ) ≤ x <;> simp [hx]
+  have hν : ∀ᵐ y ∂ν, y ∈ Ioo (0 : ℝ) 1 := by
+    apply (ae_restrict_iff' measurableSet_Icc).2
+    filter_upwards [Ioo_ae_eq_Icc (μ := (volume : Measure ℝ)) (a := 0) (b := 1)] with y hy
+    exact fun hy' => Eq.mpr hy hy'
+  have hgmap : ν.map g = μ := by
+    symm
+    apply Measure.ext_of_Iic
+    intro x
+    rw [Measure.map_apply hg measurableSet_Iic]
+    have hsets : (g ⁻¹' Iic x) =ᵐ[ν] Iic (f x) := by
+      filter_upwards [hν] with y hy
+      exact propext (hle y hy x)
+    rw [measure_congr hsets]
+    change μ (Iic x) = (volume.restrict (Icc 0 1)) (Iic (f x))
+    rw [Measure.restrict_apply measurableSet_Iic]
+    have hinter : Iic (f x) ∩ Icc 0 1 = Icc 0 (f x) := by
+      ext y
+      simp only [mem_inter_iff, mem_Iic, mem_Icc]
+      exact ⟨fun h => ⟨h.2.1, h.1⟩,
+        fun h => ⟨h.2, h.1, h.2.trans (cdf_le_one μ x)⟩⟩
+    rw [hinter, Real.volume_Icc, sub_zero]
+    change μ (Iic x) = ENNReal.ofReal ((cdf μ) x)
+    rw [cdf_eq_real]
+    exact (ENNReal.ofReal_toReal (measure_ne_top μ _)).symm
+  have hfg : ∀ᵐ y ∂ν, f (g y) = y := hν.mono fun y hy => hval y hy
+  have hfmap : μ.map f = ν := by
+    rw [← hgmap, Measure.map_map hf.measurable hg]
+    calc
+      ν.map (f ∘ g) = ν.map id := Measure.map_congr hfg
+      _ = ν := Measure.map_id
+  refine ⟨f, g, hf.measurable, hg, hfmap, hgmap, ?_, hfg⟩
+  rw [← hgmap]
+  exact (ae_map_iff hg.aemeasurable (measurableSet_eq_fun
+    (hg.comp hf.measurable) measurable_id)).2
+    (hfg.mono fun y hy => congrArg g hy)

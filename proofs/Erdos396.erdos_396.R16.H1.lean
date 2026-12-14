@@ -55,20 +55,11 @@ theorem pdiv (k n : ℕ) (hkn : k < n)
       rw [h4] at h3
       have h5 := Nat.le_of_dvd (by omega) h3
       omega
-  have ha : p ^ e ∣ (2 * n).choose (n + k + 1) := by
-    have : p ^ e ∣ (n + k + 1).descFactorial (k + 1) * (2 * n).choose (n + k + 1) := by
-      rw [hid]; exact hdiv.mul_right _
-    exact hcop.dvd_of_dvd_mul_left this
-  refine ⟨ha, ?_⟩
-  have hle : (2 * n).choose (n + k + 1) ≤ n.centralBinom := by
-    rw [Nat.centralBinom_eq_two_mul_choose]
-    have := Nat.choose_le_middle (n + k + 1) (2 * n)
-    rwa [show 2 * n / 2 = n by omega] at this
-  constructor
-  · intro h; exact Nat.dvd_sub h ha
-  · intro h
-    have : n.centralBinom = (n.centralBinom - (2 * n).choose (n + k + 1)) + (2 * n).choose (n + k + 1) := by omega
-    rw [this]; exact dvd_add h ha
+  have ha : p ^ e ∣ (2 * n).choose (n + k + 1) :=
+    hcop.dvd_of_dvd_mul_left (hid ▸ hdiv.mul_right _)
+  refine ⟨ha, fun h => Nat.dvd_sub h ha, fun h => ?_⟩
+  have := dvd_add h ha
+  rwa [Nat.sub_add_cancel (Nat.choose_le_centralBinom _ _)] at this
 
 theorem H1 : ∀ (k n : ℕ), k < n →
     (n + k + 1).descFactorial (k + 1) * (2 * n).choose (n + k + 1) =

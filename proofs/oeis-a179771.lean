@@ -1,6 +1,12 @@
 import OMAStatements.S_oeis_a179771
 import Mathlib
 
+/-!
+Shorter verification of DanielZagaynov's proof (LeftToSolve PR #86804).
+The initial state is checked directly, and a traversal of the tree iteration verifies the
+finite prefix against one packed natural number.
+-/
+
 open OMA.S_oeis_a179771
 
 inductive OMA.T : Type
@@ -239,30 +245,9 @@ theorem OMA.rowStep_rv (m : OMA.T) : rowStep (OMA.rv m) = OMA.rv (OMA.rr m) := b
   simp only [h1, h2, hxy, List.headD_cons, h3, OMA.refl_top, h4, h5]
   rw [OMA.rr, hxy, OMA.rv]
 
-theorem OMA.rowStep_of_scan (k : ℕ) (x y : OMA.T)
-    (h2 : baseFourScan (k / 2) [fork leaf leaf] = [OMA.wd (OMA.T.n x y)]) :
-    rowStep k = OMA.rv (OMA.mir (OMA.T.n x y)) := by
-  have h3 : (OMA.wd (OMA.T.n x y)).bits / 2 = OMA.hb (OMA.T.n x y) := by
-    rw [OMA.wd_bits]; omega
-  have h4 : (OMA.wd (OMA.mir (OMA.T.n x y))).bits / 2 = OMA.hb (OMA.mir (OMA.T.n x y)) := by
-    rw [OMA.wd_bits]; omega
-  have h5 : (Nat.digits 2 (OMA.hb (OMA.mir (OMA.T.n x y)))).length
-      = 2 * OMA.sz (OMA.mir (OMA.T.n x y)) := by
-    rw [OMA.mir]; exact OMA.dig_len _ _
-  unfold rowStep
-  simp only [h2, List.headD_cons, h3, OMA.refl_top, h4, h5]
-  rw [OMA.rv]
-
 def OMA.m2 : OMA.T := OMA.T.n (OMA.T.n (OMA.T.n OMA.T.l OMA.T.l) OMA.T.l) OMA.T.l
 
-theorem OMA.row2 : rowStep 42 = OMA.rv OMA.m2 := by
-  have h2 : baseFourScan (42 / 2) [fork leaf leaf]
-      = [OMA.wd (OMA.T.n OMA.T.l (OMA.T.n OMA.T.l (OMA.T.n OMA.T.l OMA.T.l)))] := by
-    rw [show (42 : ℕ) / 2 = 4 * 5 + 1 from rfl, OMA.scan_step 5 1 _ (by norm_num) (by norm_num),
-      show (5 : ℕ) = 4 * 1 + 1 from rfl, OMA.scan_step 1 1 _ (by norm_num) (by norm_num), OMA.scan_one]
-    simp [baseFourStep, OMA.wd]
-  rw [OMA.rowStep_of_scan 42 _ _ h2]
-  simp [OMA.mir, OMA.m2]
+theorem OMA.row2 : rowStep 42 = OMA.rv OMA.m2 := by decide +kernel
 
 theorem OMA.iter_rv : ∀ (k : ℕ) (m : OMA.T), rowStep^[k] (OMA.rv m) = OMA.rv (OMA.rr^[k] m) := by
   intro k
@@ -358,28 +343,25 @@ theorem OMA.enc_eq (t : OMA.T) :
 theorem OMA.enc_rv (m : OMA.T) : OMA.enc m 1 = OMA.rv m := by
   rw [OMA.enc_eq, OMA.wd_width, OMA.wd_bits, OMA.rv]; ring
 
-def OMA.chk : List Bool → OMA.T → ℕ → Bool
-  | [], _, _ => true
-  | b :: t, m, i => (Nat.testBit (OMA.enc m 1) (4 * i + 5) == b)
-      && OMA.chk t (OMA.rrF (OMA.rrF (OMA.rrF (OMA.rrF m)))) (i + 1)
+def OMA.sampleEntries : ℕ → OMA.T → ℕ → List Bool
+  | 0, _, _ => []
+  | k + 1, m, i => Nat.testBit (OMA.enc m 1) (4 * i + 5) ::
+      OMA.sampleEntries k (OMA.rrF^[4] m) (i + 1)
 
-theorem OMA.chk_spec : ∀ (t : List Bool) (m : OMA.T) (i : ℕ), OMA.chk t m i = true →
-    ∀ j, j < t.length →
-      Nat.testBit (OMA.rv (OMA.rr^[4 * j] m)) (4 * (i + j) + 5) = t.getD j true := by
-  intro t
-  induction t with
-  | nil => intro m i _ j hj; simp at hj
-  | cons b t ih =>
-    intro m i h j hj
-    simp only [OMA.chk, Bool.and_eq_true, beq_iff_eq, OMA.rrF_eq, OMA.enc_rv] at h
+theorem OMA.sampleEntries_spec (k : ℕ) : ∀ (m : OMA.T) (i j : ℕ), j < k →
+    Nat.testBit (OMA.rv (OMA.rr^[4 * j] m)) (4 * (i + j) + 5) =
+      (OMA.sampleEntries k m i).getD j true := by
+  induction k with
+  | zero => intro m i j hj; omega
+  | succ k ih =>
+    intro m i j hj
     cases j with
-    | zero => simpa using h.1
+    | zero => simp [OMA.sampleEntries, OMA.enc_rv]
     | succ j =>
-      have h3 := ih _ _ h.2 j (by simpa using hj)
-      have e1 : 4 * (j + 1) = 4 * j + 4 := by ring
-      have e2 : 4 * (i + (j + 1)) + 5 = 4 * (i + 1 + j) + 5 := by ring
-      rw [e1, Function.iterate_add_apply, e2]
-      simpa using h3
+      have h := ih (OMA.rr^[4] m) (i + 1) j (by omega)
+      rw [show 4 * (j + 1) = 4 * j + 4 by omega, Function.iterate_add_apply,
+        show i + (j + 1) = i + 1 + j by omega]
+      simpa [OMA.sampleEntries, show OMA.rrF = OMA.rr from funext OMA.rrF_eq] using h
 
 theorem OMA.sz_psi2 (a b : OMA.T) :
     OMA.sz (OMA.psi a b).2 + OMA.sz (OMA.psi a b).1 = OMA.sz a + OMA.sz b := by
@@ -452,27 +434,14 @@ theorem OMA.isT1_inv (m : OMA.T) (j : ℕ) (h : OMA.isT1 m j = true) : OMA.Inv j
     exact ⟨_, _, _, _, rfl, h.1, h.2⟩
   · exact absurd h (by simp)
 
-def OMA.tbl : List Bool := [
-  true, true, false, false, false, false, true, true, true, false, false, false, true, false, true,
-  false, false, false, false, true, true, false, false, true, false, true, true, false, false, true,
-  true, false, false, false, false, true, false, true, true, false, false, false, false, false, false,
-  false, true, false, false, false, false, true, false, false, false, true, false, false, false, false,
-  true, false, true, true, true, false, false, true, true, false, true, false, true, false, false,
-  true, false, false, false, false, true, false, true, true, false, false, false, true, false, false,
-  false, false, true, false, true, true, true, false, false, false, true, false, true, false, true,
-  true, false, false, false, true, false, true, false, true, false, false, false, false, false, true,
-  false, false, false, false, true, false, false, false, false, true, false, false, false, false, false,
-  false, true, false, false, false, false, true, false, true, true, true, false, false, false, true,
-  false, true, false, false, false, false, true, true, false, true, true, false, false, false, true,
-  false, true]
+def OMA.tbl : List Bool := List.ofFn fun i : Fin 167 => (119390064046716038328616120253141730636027116671427 : ℕ).testBit i
 
-theorem OMA.tbl_ok : OMA.chk OMA.tbl (OMA.rrF (OMA.rrF OMA.m2)) 0 = true := by decide +kernel
+theorem OMA.samples_checked : OMA.sampleEntries 167 (OMA.rrF^[2] OMA.m2) 0 = OMA.tbl := by
+  decide +kernel
 
 theorem OMA.base_ok : OMA.isT1 (OMA.rrF^[670] OMA.m2) 168 = true := by decide +kernel
 
 theorem OMA.iter4 (f : OMA.T → OMA.T) (x : OMA.T) : f^[4] x = f (f (f (f x))) := rfl
-
-theorem OMA.iter2 (f : OMA.T → OMA.T) (x : OMA.T) : f^[2] x = f (f x) := rfl
 
 theorem OMA.inv_all : ∀ d : ℕ, OMA.Inv (168 + d) (OMA.rr^[4 * d + 670] OMA.m2) := by
   intro d
@@ -488,16 +457,10 @@ theorem OMA.inv_all : ∀ d : ℕ, OMA.Inv (168 + d) (OMA.rr^[4 * d + 670] OMA.m
     exact h
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a179771.main := by
-  have hok := OMA.tbl_ok
-  rw [OMA.rrF_eq, OMA.rrF_eq] at hok
-  have htab := OMA.chk_spec OMA.tbl _ 0 hok
-  have hlen : OMA.tbl.length = 167 := by rfl
-  have hent : ∀ i, i < 167 → entry (i + 1) = OMA.tbl.getD i true := by
-    intro i hi
-    rw [OMA.entry_eq, Function.iterate_add_apply, OMA.iter2]
-    have h := htab i (by omega)
-    rw [Nat.zero_add] at h
-    exact h
+  have hent (i : ℕ) (hi : i < 167) : entry (i + 1) = OMA.tbl.getD i true := by
+    rw [OMA.entry_eq, Function.iterate_add_apply, ← OMA.samples_checked]
+    simpa only [ show OMA.rrF = OMA.rr from funext OMA.rrF_eq, Nat.zero_add] using
+      OMA.sampleEntries_spec 167 (OMA.rr^[2] OMA.m2) 0 i hi
   refine ⟨?_, ?_, ?_⟩
   · have h := hent 165 (by norm_num)
     rw [show (166 : ℕ) = 165 + 1 from rfl, h]

@@ -1,44 +1,25 @@
 import OMAReductions.R_oeis_a228574_R1
 import Mathlib
 
--- READY step oeis-a228574.R1.H1 | PR 57587 | by R2 (claude-code, claude-opus-5-5)
+-- The row and column sets follow the original proof in PR 57587.
 
 namespace OMA.R2det
 
-open Module
+open scoped BigOperators
 
-lemma det_zero_of_rows {N : ℕ} (M : Matrix (Fin N) (Fin N) ℚ) (I J : Finset (Fin N))
+lemma det_zero_of_rows {N : ℕ} (M : Matrix (Fin N) (Fin N) ℤ) (I J : Finset (Fin N))
     (hsupp : ∀ i ∈ I, ∀ k, k ∉ J → M i k = 0) (hcard : J.card < I.card) : M.det = 0 := by
   classical
-  by_contra hdet
-  have hli : LinearIndependent ℚ M.row := by
-    rw [Matrix.linearIndependent_rows_iff_isUnit, Matrix.isUnit_iff_isUnit_det]
-    exact isUnit_iff_ne_zero.mpr hdet
-  have hliI : LinearIndependent ℚ (fun i : I => M.row i) := hli.comp _ Subtype.val_injective
-  set T : Finset (Fin N → ℚ) := J.image (fun j => (Pi.single j (1 : ℚ) : Fin N → ℚ)) with hT
-  have hW : finrank ℚ (Submodule.span ℚ (T : Set (Fin N → ℚ))) ≤ J.card :=
-    (finrank_span_finset_le_card T).trans Finset.card_image_le
-  have hle : Submodule.span ℚ (Set.range fun i : I => M.row i) ≤
-      Submodule.span ℚ (T : Set (Fin N → ℚ)) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    have hrow : M.row i = ∑ j ∈ J, M i j • (Pi.single j (1 : ℚ) : Fin N → ℚ) := by
-      ext k
-      rw [Finset.sum_apply, Matrix.row_apply]
-      simp only [Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
-      rw [Finset.sum_ite_eq]
-      split_ifs with hk
-      · rfl
-      · exact hsupp i i.2 k hk
-    show M.row i ∈ _
-    rw [hrow]
-    exact Submodule.sum_mem _ fun j hj => Submodule.smul_mem _ _
-      (Submodule.subset_span (by simp only [hT, Finset.coe_image]; exact ⟨j, hj, rfl⟩))
-  have h1 := finrank_span_eq_card hliI
-  have h2 := Submodule.finrank_mono hle
-  rw [h1] at h2
-  simp only [Fintype.card_coe] at h2
-  omega
+  rw [Matrix.det_apply]
+  apply Finset.sum_eq_zero
+  intro σ _
+  obtain ⟨i, hi, hj⟩ : ∃ i ∈ I, σ.symm i ∉ J := by
+    by_contra! h
+    exact hcard.not_ge (Finset.card_le_card_of_injOn σ.symm h σ.symm.injective.injOn)
+  have hzero : (∏ j : Fin N, M (σ j) j) = 0 :=
+    Finset.prod_eq_zero (Finset.mem_univ (σ.symm i))
+      (by simpa only [Equiv.apply_symm_apply] using hsupp i hi (σ.symm i) hj)
+  rw [hzero, smul_zero]
 
 lemma main_det (n : ℕ) (hn : 0 < n) :
     (Matrix.of (fun i j : Fin (2 * (2 * n - 1)) =>
@@ -50,10 +31,10 @@ lemma main_det (n : ℕ) (hn : 0 < n) :
         then (1 : ℤ) else 0)) with hM
   set I : Finset (Fin (2 * (2 * n - 1))) := Finset.univ.filter (fun i => i.val % 4 = 0) with hI
   set J : Finset (Fin (2 * (2 * n - 1))) := Finset.univ.filter (fun j => j.val % 4 = 3) with hJ
-  have hsupp : ∀ i ∈ I, ∀ k, k ∉ J → (M.map (Int.castRingHom ℚ)) i k = 0 := by
+  have hsupp : ∀ i ∈ I, ∀ k, k ∉ J → M i k = 0 := by
     intro i hi k hk
     simp only [hI, hJ, Finset.mem_filter, Finset.mem_univ, true_and] at hi hk
-    simp only [hM, Matrix.map_apply, Matrix.of_apply]
+    simp only [hM, Matrix.of_apply]
     split_ifs with h
     · exfalso
       exact hk (by omega)
@@ -78,12 +59,7 @@ lemma main_det (n : ℕ) (hn : 0 < n) :
     have := Finset.card_erase_of_mem hi0
     have : 0 < I.card := Finset.card_pos.mpr ⟨i0, hi0⟩
     omega
-  have key : (M.map (Int.castRingHom ℚ)).det = 0 := det_zero_of_rows _ I J hsupp hcard
-  have hmap : (Int.castRingHom ℚ) M.det = 0 := by
-    rw [RingHom.map_det]
-    exact key
-  rw [eq_intCast] at hmap
-  exact_mod_cast hmap
+  exact det_zero_of_rows M I J hsupp hcard
 
 end OMA.R2det
 

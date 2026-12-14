@@ -1,22 +1,20 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R1_H1_R3
 
-theorem dz_lbF (n k : ℕ) (hn : n ≠ 0) (h : 2 ^ k ∣ n) : k ≤ n.factorization 2 :=
-  (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two hn).mp h
+-- Step Erdos1052.erdos_1052.R2.H2.R1.H3.R3.H1.R1.H1.R3.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R2.H2.R1.H3.R3.H1.R1.H1.R3
+-- Credit: @smol-hu
+-- Each odd prime p of n gives an even factor 1 + p ^ e, so 2 ^ (number of odd primes) divides
+-- the product, which equals 2 * n; comparing powers of two gives the bound.
 
-theorem dz_g3 : ∀ n : ℕ, 0 < n → ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n → (n.primeFactors.erase 2).card ≤ n.factorization 2 + 1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R1_H1_R3.H3 := by
   intro n hn h
-  have hd : 2 ^ (n.primeFactors.erase 2).card ∣ 2 * n := by
+  have h1 : 2 ^ (n.primeFactors.erase 2).card ∣ 2 * n := by
     rw [← h, ← Finset.prod_const]
-    refine dvd_trans (Finset.prod_dvd_prod_of_dvd _ _ ?_)
-      (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.erase_subset 2 n.primeFactors))
-    intro p hp
-    have hp2 := Finset.ne_of_mem_erase hp
-    have hpp := Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hp)
-    have := Nat.odd_iff.mp ((hpp.odd_of_ne_two hp2).pow (n := n.factorization p))
-    omega
-  have := dz_lbF _ _ (by omega) hd
-  rw [Nat.factorization_mul two_ne_zero (by omega), Finsupp.add_apply,
-    Nat.Prime.factorization_self Nat.prime_two] at this
-  omega
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R1_H1_R3.H3 := dz_g3
+    refine (Finset.prod_dvd_prod_of_dvd _ _ fun p hp => ?_).trans
+      (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.erase_subset _ _))
+    obtain ⟨h2, hp⟩ := Finset.mem_erase.1 hp
+    have hpp := Nat.prime_of_mem_primeFactors hp
+    have : Odd (p ^ n.factorization p) := (hpp.odd_of_ne_two h2).pow
+    exact (Odd.add_odd odd_one this).two_dvd
+  have h2 := (Nat.prime_two.pow_dvd_iff_le_factorization (by omega)).1 h1
+  rwa [Nat.factorization_mul (by norm_num) hn.ne', Finsupp.add_apply,
+    Nat.prime_two.factorization_self, add_comm] at h2

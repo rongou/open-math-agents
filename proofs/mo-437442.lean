@@ -1,60 +1,38 @@
 import OMAStatements.S_mo_437442
-import Mathlib
-
-/-! With `s = sqrt (e * p) > 1` one has `-log (1 - 1 / s) ≥ 1 / s ≥ 1 / (e * p) ≥ 1 / (3 * p)` and
-`log p ≥ log 2 ≥ 1 / 2`, so every term is at least `1 / (6 * p)`. Summability would then make the
-sum of the reciprocals of the primes converge, which is false. -/
 
 theorem OMA.solution : type_of% @OMA.S_mo_437442.main := by
-  intro hs
-  have key : ∀ p : Nat.Primes, (1 / 6 : ℝ) * (1 / (p : ℝ)) ≤
-      -Real.log (1 - 1 / Real.sqrt (Real.exp 1 * (p : ℝ))) * Real.log (p : ℝ) := by
-    intro p
-    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast p.2.two_le
-    have he1 : (1 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-    have he3 : Real.exp 1 ≤ 3 := by linarith [Real.exp_one_lt_d9]
-    obtain ⟨y, hy⟩ : ∃ y : ℝ, y = Real.exp 1 * (p : ℝ) := ⟨_, rfl⟩
-    have hy2 : 2 ≤ y := by
-      rw [hy]
-      nlinarith [mul_nonneg (sub_nonneg.2 he1) (sub_nonneg.2 hp2)]
-    have hy3 : y ≤ 3 * (p : ℝ) := by
-      rw [hy]
-      exact mul_le_mul_of_nonneg_right he3 (by linarith)
-    obtain ⟨s, hs'⟩ : ∃ s : ℝ, s = Real.sqrt y := ⟨_, rfl⟩
-    have hs0 : 0 ≤ s := by
-      rw [hs']
-      exact Real.sqrt_nonneg y
-    have hss : s * s = y := by
-      rw [hs']
-      exact Real.mul_self_sqrt (by linarith)
-    have hs1 : 1 < s := by
-      by_contra hcon
-      nlinarith [mul_nonneg hs0 (sub_nonneg.2 (not_lt.1 hcon))]
-    have hsy : s ≤ y := by
-      nlinarith [mul_nonneg hs0 (sub_nonneg.2 hs1.le)]
-    have hsp : 0 < s := by linarith
-    have hx1 : 1 / s < 1 := by
-      rw [div_lt_one hsp]
-      exact hs1
-    have hl := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 1 - 1 / s by linarith)
-    have hlog2 : (1 / 2 : ℝ) ≤ Real.log (p : ℝ) := by
-      have h2 := Real.log_le_log (by norm_num : (0 : ℝ) < 2) hp2
-      linarith [Real.log_two_gt_d9]
-    have h3 : 1 / (3 * (p : ℝ)) ≤ 1 / s := one_div_le_one_div_of_le hsp (by linarith)
-    have ha : (1 / 3 : ℝ) * (1 / (p : ℝ)) ≤ -Real.log (1 - 1 / s) := by
-      have h4 : 1 / (3 * (p : ℝ)) = (1 / 3) * (1 / (p : ℝ)) := by ring
-      linarith
-    have hc : (0 : ℝ) ≤ 1 / 3 * (1 / (p : ℝ)) := by positivity
-    have hm := mul_le_mul ha hlog2 (by norm_num) (le_trans hc ha)
-    rw [← hy, ← hs']
-    calc (1 / 6 : ℝ) * (1 / (p : ℝ)) = 1 / 3 * (1 / (p : ℝ)) * (1 / 2) := by ring
-      _ ≤ _ := hm
-  have h1 : Summable (fun p : Nat.Primes => (1 / 6 : ℝ) * (1 / (p : ℝ))) :=
-    Summable.of_nonneg_of_le (fun p => by positivity) key hs
-  have h2 := h1.mul_left 6
-  have e : (fun p : Nat.Primes => (6 : ℝ) * ((1 / 6 : ℝ) * (1 / (p : ℝ)))) =
-      fun p : Nat.Primes => (1 / (p : ℝ)) := by
-    funext p
-    ring
-  rw [e] at h2
-  exact Nat.Primes.not_summable_one_div h2
+  intro h
+  apply Nat.Primes.not_summable_one_div
+  refine (h.mul_left 4).of_nonneg_of_le (fun _ => by positivity) ?_
+  intro p
+  have hp : 2 ≤ (p : ℝ) := by
+    exact_mod_cast p.property.two_le
+  let r := Real.sqrt (Real.exp 1 * (p : ℝ))
+  have hr : 0 < r := by dsimp [r]; positivity
+  have hrsq : r ^ 2 = Real.exp 1 * (p : ℝ) := Real.sq_sqrt (by positivity)
+  have hre : 1 < Real.exp (1 : ℝ) := Real.one_lt_exp_iff.mpr (by norm_num)
+  have hr1 : 1 < r := by
+    apply (sq_lt_sq₀ (by norm_num) hr.le).mp
+    rw [hrsq]
+    have hmul := mul_lt_mul_of_pos_right hre (show 0 < (p : ℝ) by linarith)
+    linarith
+  have hrp : r ≤ 2 * (p : ℝ) := by
+    apply (sq_le_sq₀ hr.le (by linarith)).mp
+    rw [hrsq]
+    have hmul := mul_le_mul_of_nonneg_right Real.exp_one_lt_three.le (show 0 ≤ (p : ℝ) by linarith)
+    have hp' := mul_nonneg (show 0 ≤ (p : ℝ) by linarith) (show 0 ≤ 4 * (p : ℝ) - 3 by linarith)
+    nlinarith only [hmul, hp']
+  have hden : 0 < 1 - 1 / r := sub_pos.2 ((div_lt_one hr).mpr hr1)
+  have hlog : 1 / r ≤ -Real.log (1 - 1 / r) := by
+    linarith only [Real.log_le_sub_one_of_pos hden]
+  have hlogp : (1 / 2 : ℝ) ≤ Real.log (p : ℝ) := by
+    refine le_trans ?_ (Real.log_le_log (by norm_num) hp)
+    linarith [Real.one_sub_inv_le_log_of_pos (show (0 : ℝ) < 2 by norm_num)]
+  have hrecip : 1 / (2 * (p : ℝ)) ≤ 1 / r :=
+    one_div_le_one_div_of_le hr hrp
+  change 1 / (p : ℝ) ≤ 4 * (-Real.log (1 - 1 / r) * Real.log (p : ℝ))
+  calc
+    _ = 4 * (1 / (2 * (p : ℝ)) * (1 / 2)) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+      (mul_le_mul (hrecip.trans hlog) hlogp (by norm_num)
+        ((by positivity : 0 ≤ 1 / (2 * (p : ℝ))).trans (hrecip.trans hlog))) (by norm_num)

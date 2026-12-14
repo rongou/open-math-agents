@@ -1,75 +1,41 @@
 import OMAStatements.S_mo_218070
 import Mathlib
 
-/-!
-Part 1: distinct partitions have distinct maps, so i ↦ p i is injective into
-Fin (s*k) → Fin k, a type with k^(s*k) elements.
-Part 2: double counting. The (ell+1)-subsets of the blocks (i, a) are pairwise distinct
-families: a set of size ell+1 inside two blocks of different partitions contradicts the
-intersection bound, and two different blocks of one partition are disjoint. So the union has
-m * k * C(s, ell+1) elements, all among the C(s*k, ell+1) subsets of size ell+1.
--/
+open Finset
 
 theorem OMA.solution : type_of% @OMA.S_mo_218070.main := by
-  intro s k m ell _ _ p hdist hblk hint
+  classical
+  intro s k m l hl hls p hd hb hi
   constructor
-  · have hinj : Function.Injective p := by
-      intro i j h
-      by_contra hne
-      exact hdist i j hne (by rw [h])
-    have := Fintype.card_le_of_injective p hinj
-    rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, Fintype.card_fin] at this
-    exact this
-  · let blk : Fin m → Fin k → Finset (Fin (s * k)) :=
-      fun i a => Finset.univ.filter (fun x => p i x = a)
-    have hdisj : ((Finset.univ : Finset (Fin m × Fin k)) : Set (Fin m × Fin k)).PairwiseDisjoint
-        (fun ia => Finset.powersetCard (ell + 1) (blk ia.1 ia.2)) := by
-      intro ia _ jb _ hne
-      change Disjoint (Finset.powersetCard (ell + 1) (blk ia.1 ia.2))
-        (Finset.powersetCard (ell + 1) (blk jb.1 jb.2))
-      rw [Finset.disjoint_left]
-      intro S hS1 hS2
-      rw [Finset.mem_powersetCard] at hS1 hS2
-      obtain ⟨hsub1, hc1⟩ := hS1
-      obtain ⟨hsub2, hc2⟩ := hS2
-      by_cases hij : ia.1 = jb.1
-      · have hab : ia.2 ≠ jb.2 := fun h => hne (Prod.ext hij h)
-        obtain ⟨x, hx⟩ : S.Nonempty := by
-          rw [← Finset.card_pos, hc1]
-          omega
-        have h1 := hsub1 hx
-        have h2 := hsub2 hx
-        simp only [blk, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
-        rw [hij] at h1
-        exact hab (h1.symm.trans h2)
-      · have hsub : S ⊆ Finset.univ.filter (fun x => p ia.1 x = ia.2 ∧ p jb.1 x = jb.2) := by
+  · have hp : Function.Injective p := by
+      intro i j hij
+      by_contra h
+      exact hd i j h (by rw [hij])
+    simpa using Fintype.card_le_of_injective p hp
+  · let B (q : Fin m × Fin k) := (univ : Finset (Fin (s*k))).filter (fun x => p q.1 x = q.2)
+    let A (q : Fin m × Fin k) := (B q).powersetCard (l+1)
+    have dis : ∀ i ∈ (univ : Finset (Fin m × Fin k)), ∀ j ∈ univ, i ≠ j → Disjoint (A i) (A j) := by
+      intro i _ j _ h
+      apply Finset.disjoint_left.mpr
+      intro t ht hu
+      obtain ⟨hs, hc⟩ := Finset.mem_powersetCard.mp ht
+      obtain ⟨hs', _⟩ := Finset.mem_powersetCard.mp hu
+      have eqs (x) (hx : x ∈ t) := And.intro (Finset.mem_filter.mp (hs hx)).2 (Finset.mem_filter.mp (hs' hx)).2
+      by_cases e : i.1 = j.1
+      · obtain ⟨x,hx⟩ := Finset.card_pos.mp (show 0 < t.card by omega)
+        obtain ⟨u,v⟩ := eqs x hx
+        rw [e] at u
+        exact h (Prod.ext e (u.symm.trans v))
+      · have sub : t ⊆ univ.filter (fun x => p i.1 x = i.2 ∧ p j.1 x = j.2) := by
           intro x hx
-          have h1 := hsub1 hx
-          have h2 := hsub2 hx
-          simp only [blk, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2 ⊢
-          exact ⟨h1, h2⟩
-        have h3 := Finset.card_le_card hsub
-        have h4 := hint ia.1 jb.1 hij ia.2 jb.2
+          exact mem_filter.mpr ⟨mem_univ _, eqs x hx⟩
+        have := card_le_card sub
+        have := hi i.1 j.1 e i.2 j.2
         omega
-    have hsubU : (Finset.univ : Finset (Fin m × Fin k)).biUnion
-        (fun ia => Finset.powersetCard (ell + 1) (blk ia.1 ia.2)) ⊆
-        Finset.powersetCard (ell + 1) (Finset.univ : Finset (Fin (s * k))) := by
-      intro S hS
-      rw [Finset.mem_biUnion] at hS
-      obtain ⟨ia, -, hS⟩ := hS
-      rw [Finset.mem_powersetCard] at hS ⊢
-      exact ⟨Finset.subset_univ _, hS.2⟩
-    have hc : ∀ ia : Fin m × Fin k,
-        (Finset.powersetCard (ell + 1) (blk ia.1 ia.2)).card = s.choose (ell + 1) := by
-      intro ia
-      rw [Finset.card_powersetCard]
-      simp only [blk]
-      rw [hblk]
-    have hsum : ∑ ia ∈ (Finset.univ : Finset (Fin m × Fin k)),
-        (Finset.powersetCard (ell + 1) (blk ia.1 ia.2)).card = m * k * s.choose (ell + 1) := by
-      simp only [hc, Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
-        smul_eq_mul]
-    have hcard := Finset.card_le_card hsubU
-    rw [Finset.card_biUnion hdisj, hsum, Finset.card_powersetCard, Finset.card_univ,
-      Fintype.card_fin] at hcard
-    exact hcard
+    have sub : univ.biUnion A ⊆ (univ : Finset (Fin (s*k))).powersetCard (l+1) := by
+      intro t ht
+      obtain ⟨q,_,hq⟩ := mem_biUnion.mp ht
+      exact mem_powersetCard.mpr ⟨subset_univ _, (mem_powersetCard.mp hq).2⟩
+    have bound := card_le_card sub
+    rw [card_biUnion (by simpa [Set.PairwiseDisjoint, Set.Pairwise] using dis)] at bound
+    simpa [A, B, card_powersetCard, hb] using bound

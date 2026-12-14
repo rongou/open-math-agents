@@ -13,9 +13,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_308419.main := by
     by rw [show 2 * k + 3 = 2 + (2 * k + 1) by omega, Nat.coprime_add_self_right, Nat.coprime_two_right]
        exact ⟨k, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
   · push_cast
-    nlinarith [show (0 : ℤ) ≤ k by positivity]
+    nlinarith
   · push_cast
-    nlinarith [sq_nonneg (k : ℤ), show (0 : ℤ) ≤ k by positivity]
+    nlinarith
   · exact Int.modEq_iff_dvd.2 ⟨(k : ℤ) + 1, by push_cast; ring⟩
   · exact Int.modEq_iff_dvd.2 ⟨-(2 * (k : ℤ) ^ 2 + 2 * k + 1), by push_cast; ring⟩
   · rw [abs_of_neg (neg_lt_zero.2 (by positivity)), lt_div_iff₀ (by positivity)]
@@ -23,4 +23,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_308419.main := by
       Real.sqrt_le_iff.2 ⟨by positivity, by push_cast; nlinarith⟩
     have := Real.sqrt_nonneg (((2 * k + 1) ^ 2 + (2 * k + 3) ^ 2 : ℕ) : ℝ)
     push_cast at hs this ⊢
-    nlinarith [mul_le_mul_of_nonneg_right hkB.le this, mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg (α := ℝ) k)]
+    nlinarith

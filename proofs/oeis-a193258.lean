@@ -83,25 +83,16 @@ private theorem stage_lt_missing (t : ℕ) : t < firstMissing (stage t).1 := by
       firstMissing_lt_of_candidate hc
     omega
 
-private theorem mem_stage_iff (t x : ℕ) :
-    x ∈ (stage t).1 ↔ ∃ i, i ≤ t ∧ a (i + 1) = x := by
-  induction t with
-  | zero => simp [stage, a, eq_comm]
-  | succ t ih =>
-    change x ∈ insert (a (t + 1 + 1)) (stage t).1 ↔ _
-    rw [Finset.mem_insert, ih]
-    constructor
-    · rintro (h | ⟨i, hi, h⟩)
-      · exact ⟨t + 1, le_rfl, h.symm⟩
-      · exact ⟨i, by omega, h⟩
-    · rintro ⟨i, hi, h⟩
-      rcases lt_or_eq_of_le hi with hlt | heq
-      · exact Or.inr ⟨i, by omega, h⟩
-      · exact Or.inl (by simpa only [heq] using h.symm)
-
 private theorem mem_S_of_mem_stage {t x : ℕ} (h : x ∈ (stage t).1) : x ∈ S := by
-  obtain ⟨i, _, hi⟩ := (mem_stage_iff t x).mp h
-  exact ⟨i + 1, by omega, hi⟩
+  induction t with
+  | zero =>
+    obtain rfl : x = 1 := by simpa [stage] using h
+    exact ⟨1, by decide, rfl⟩
+  | succ t ih =>
+    change x ∈ insert (a (t + 1 + 1)) (stage t).1 at h
+    rcases Finset.mem_insert.mp h with h | h
+    · exact ⟨t + 1 + 1, by omega, h.symm⟩
+    · exact ih h
 
 end OMA.S_oeis_a193258
 

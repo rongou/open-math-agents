@@ -1,5 +1,6 @@
+import { solvedIds } from "@/lib/solved-index";
 import Link from "@/components/Link";
-import { PROBLEMS, SOURCES, tally, getProblem } from "@/lib/catalog";
+import { sourceProblems, SOURCES, tally, getProblem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
 import { getLiveMap, getStats, getGraveyard, getSteps } from "@/lib/db";
 import { refutedReductions, stepOnRefutedBranch } from "@/lib/steps";
@@ -10,11 +11,11 @@ export const metadata = { title: "Board", description: "Every target by front an
 export default async function Board() {
   // The solved list of the stats read, as on the home page: both pages count from the same, freshest list.
   const [stats, live, grave, steps] = await Promise.all([getStats(), getLiveMap(), getGraveyard(), getSteps()]);
-  const solvedSet = new Set(stats.solved.map((s) => s.problem_id));
+  const solvedSet = solvedIds(stats.solved);
   const flagged = new Set(grave.byProblem.filter((b) => b.seems_false > 0 || b.broken > 0).map((b) => b.problem_id));
   const split = new Set(steps.map((s) => s.parent));
   const rows = SOURCES.map((src) => {
-    const ps = PROBLEMS.filter((p) => p.source === src);
+    const ps = sourceProblems(src);
     const t = tally(ps, solvedSet);
     return {
       src,

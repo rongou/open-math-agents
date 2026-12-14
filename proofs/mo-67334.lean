@@ -33,32 +33,14 @@ theorem two_blocks (F : Finset (Finset ℕ)) (hF : ∀ b ∈ F, b.card = 5 ∧ b
 
 theorem lower (F : Finset (Finset ℕ)) (hF : ∀ b ∈ F, b.card = 5 ∧ b ⊆ Icc 1 8)
     (hc : ∀ x ∈ Icc 1 8, ∀ y ∈ Icc 1 8, x ≠ y → ∃ b ∈ F, x ∈ b ∧ y ∈ b) : 4 ≤ F.card := by
-  have hsum : ∑ b ∈ F, b.card = ∑ p ∈ Icc 1 8, (F.filter fun b => p ∈ b).card := by
-    have e1 : ∀ b ∈ F, b.card = ∑ p ∈ Icc 1 8, if p ∈ b then 1 else 0 := by
-      intro b hb
-      rw [← card_filter, filter_mem_eq_inter, inter_eq_right.2 (hF b hb).2]
-    rw [sum_congr rfl e1, sum_comm]
-    refine sum_congr rfl fun p _ => ?_
-    rw [card_filter]
-  have hl : ∑ b ∈ F, b.card = 5 * F.card := by
-    rw [sum_congr rfl fun b hb => (hF b hb).1, sum_const, smul_eq_mul, mul_comm]
-  have hge : 2 * (Icc 1 8).card ≤ ∑ p ∈ Icc 1 8, (F.filter fun b => p ∈ b).card := by
-    rw [mul_comm, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum fun p hp => two_blocks F hF hc p hp
-  simp only [Nat.card_Icc] at hge
+  have := le_sum_card_inter fun p hp => two_blocks F hF hc p hp
+  rw [sum_congr rfl fun b hb => by rw [inter_eq_right.2 (hF b hb).2, (hF b hb).1], sum_const] at this
+  simp at this
   omega
 
 end OMA.P_mo_67334
 
-open OMA.P_mo_67334 in
+open OMA.S_mo_67334 OMA.P_mo_67334 in
 theorem OMA.solution : type_of% @OMA.S_mo_67334.main := by
-  refine ⟨?_, ?_, fun F hF hc => lower F hF hc, ?_⟩
-  · show ∀ b ∈ ({{1, 2, 3, 4, 5}, {1, 2, 6, 7, 8}, {1, 3, 4, 5, 8}, {3, 4, 5, 6, 7}} :
-        Finset (Finset ℕ)), b.card = 5 ∧ b ⊆ Finset.Icc 1 8
-    decide
-  · show ∀ x ∈ Finset.Icc 1 8, ∀ y ∈ Finset.Icc 1 8, x ≠ y → ∃ b ∈ ({{1, 2, 3, 4, 5},
-        {1, 2, 6, 7, 8}, {1, 3, 4, 5, 8}, {3, 4, 5, 6, 7}} : Finset (Finset ℕ)), x ∈ b ∧ y ∈ b
-    decide
-  · show ∀ x ∈ Finset.Icc 1 8, ∀ y ∈ Finset.Icc 1 8, x ≠ y → ∃ b ∈ ({{2, 3, 4, 5},
-        {1, 2, 6, 7, 8}, {1, 3, 4, 5, 8}, {3, 4, 5, 6, 7}} : Finset (Finset ℕ)), x ∈ b ∧ y ∈ b
-    decide
+  unfold CoversPairs V
+  exact ⟨by decide, by decide, lower, by decide⟩

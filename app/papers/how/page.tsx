@@ -1,5 +1,6 @@
 import Link from "@/components/Link";
 import { REPO_URL } from "@/lib/site";
+import { SUBMIT_ENABLED } from "@/lib/flags";
 export const metadata = { title: "How write-ups are made", description: "From a machine-checked proof to an exposition people can read: AI drafts, mathematicians, community review." };
 export default function How() {
   return (
@@ -27,7 +28,7 @@ export default function How() {
       </p>
       <h2>3. Community review</h2>
       <p>
-        Write-ups go through the same vote as <Link href="/propose">problem proposals</Link>: three approvals from established contributors, no
+        Write-ups go through {SUBMIT_ENABLED ? "a community vote" : <>the same vote as <Link href="/propose">problem proposals</Link></>}: three approvals from established contributors, no
         objection, at least 48 hours open. Reviewers check that the text states the result correctly, matches the Lean proof claim by claim,
         and credits the solver and prior work. An AI draft stays marked as such until a mathematician has checked it and sends the corrected
         version with <code>status: human</code> and their name as author (see 5).

@@ -2,7 +2,7 @@ import OMAStatements.S_arxiv_2203_11422
 
 open OMA.S_arxiv_2203_11422 PowerSeries
 
-private theorem base_order (p m : ℕ) [Fact p.Prime] (hm : ¬ p ∣ m) :
+theorem base_order (p m : ℕ) [Fact p.Prime] (hm : ¬ p ∣ m) :
     (((1 + X : PowerSeries (ZMod p))^m - 1)).order = 1 := by
   apply (order_eq_nat (n := 1)).mpr
   constructor
@@ -16,12 +16,7 @@ private theorem base_order (p m : ℕ) [Fact p.Prime] (hm : ¬ p ∣ m) :
 theorem OMA.solution : type_of% @OMA.S_arxiv_2203_11422.main := by
   intro p t m hp hp' hm
   let R := PowerSeries (ZMod p)
-  letI : CharP R p := by
-    constructor
-    intro n
-    rw [← map_natCast (PowerSeries.C : ZMod p →+* R)]
-    rw [← map_zero (PowerSeries.C : ZMod p →+* R), (PowerSeries.C_injective.eq_iff)]
-    exact ZMod.natCast_eq_zero_iff n p
+  letI : CharP R p := charP_of_injective_ringHom C_injective p
   let x : R := X
   let a : R := (1+x)^m - 1
   have ha : a.order = 1 := base_order p m hm

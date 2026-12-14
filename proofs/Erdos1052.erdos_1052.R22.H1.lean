@@ -41,35 +41,15 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R22.H1 := by
     have hm0 : m ≠ 0 := by positivity
     constructor
     · intro hemp
-      have hfac := Nat.factorization_prod_pow_eq_self hm0
-      have hsub : m.primeFactors ⊆ {2} := by
-        intro q hq
-        rw [Finset.mem_singleton]
-        by_contra hq2
-        have : q ∈ m.primeFactors.erase 2 := Finset.mem_erase.mpr ⟨hq2, hq⟩
-        rw [hemp] at this
-        exact Finset.notMem_empty q this
-      have hm_eq : ∏ q ∈ m.primeFactors, q ^ m.factorization q = 2 ^ m.factorization 2 := by
-        by_cases h2m : 2 ∈ m.primeFactors
-        · have heq : m.primeFactors = {2} :=
-            Finset.Subset.antisymm hsub (Finset.singleton_subset_iff.mpr h2m)
-          rw [heq, Finset.prod_singleton]
-        · have hem : m.primeFactors = ∅ := by
-            ext q; simp only [Finset.notMem_empty, iff_false]
-            intro hq; exact h2m (Finset.mem_singleton.mp (hsub hq) ▸ hq)
-          have hv2 : m.factorization 2 = 0 := by
-            apply Nat.factorization_eq_zero_of_not_dvd
-            intro h2d; exact h2m (Nat.mem_primeFactors.mpr ⟨Nat.prime_two, h2d, hm0⟩)
-          rw [hem, Finset.prod_empty, hv2, pow_zero]
-      calc m = m.factorization.prod (fun q e => q ^ e) := hfac.symm
-        _ = ∏ q ∈ m.primeFactors, q ^ m.factorization q := by
-            rw [Finsupp.prod, Nat.support_factorization]
-        _ = 2 ^ m.factorization 2 := hm_eq
+      obtain ⟨k, hk⟩ : ∃ k, m = 2 ^ k := ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd hm0 fun {d} hd hdn => by
+        by_contra h
+        have : d ∈ m.primeFactors.erase 2 := by simp [h, hd, hdn, hm0]
+        simp [hemp] at this⟩
+      simp [hk, Nat.prime_two.factorization_self]
     · intro hpow
       ext q
       simp only [Finset.notMem_empty, iff_false, Finset.mem_erase, Nat.mem_primeFactors]
       rintro ⟨hqne2, hqp, hqdvd, _⟩
       rw [hpow] at hqdvd
-      have hq2 : q ∣ 2 := hqp.dvd_of_dvd_pow hqdvd
-      exact hqne2 ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_two).mp hq2)
+      exact hqne2 ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_two).mp (hqp.dvd_of_dvd_pow hqdvd))
   exact ⟨hbi, hirr, hsink⟩

@@ -1,412 +1,387 @@
 import OMAStatements.S_mo_366379
-
-open OMA.S_mo_366379 Set Finset Filter Topology
+open OMA.S_mo_366379
+open Set Finset
 open scoped BigOperators
 
-namespace OMA_mo_366379_Proof
+lemma mo366379_mono {a b : ℝ} {n : ℕ} {p : ℕ → ℝ} (h : IsPartition a b n p) :
+    MonotoneOn p (Set.Iic n) := by
+  intro i hi j hj hij
+  induction j, hij using Nat.le_induction with
+  | base => exact le_rfl
+  | succ j hij ih =>
+    exact (ih (le_trans (Nat.le_succ j) hj)).trans (h.2.2 j (by
+      have : j + 1 ≤ n := hj
+      omega))
 
-/-! ### Part 1: Additivity of Young integrals on `[a, b]` -/
+lemma mo366379_member {a b : ℝ} {n : ℕ} {p : ℕ → ℝ} (h : IsPartition a b n p)
+    {i : ℕ} (hi : i ≤ n) : p i ∈ Icc a b := by
+  have hm := mo366379_mono h
+  exact ⟨h.1 ▸ hm (Nat.zero_le n) hi (Nat.zero_le i),
+    h.2.1 ▸ hm hi (show n ∈ Set.Iic n from Nat.le_refl n) hi⟩
 
-private noncomputable def unifPart (a b : ℝ) (n : ℕ) (i : ℕ) : ℝ :=
+noncomputable def mo366379_grid (a b : ℝ) (n i : ℕ) : ℝ :=
   a + (i : ℝ) * ((b - a) / (n : ℝ))
 
-private lemma isPartition_unifPart {a b : ℝ} (hab : a ≤ b) {n : ℕ} (hn : 0 < n) :
-    IsPartition a b n (unifPart a b n) := by
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  refine ⟨by simp [unifPart], ?_, fun i _ => ?_⟩
-  · unfold unifPart; field_simp; ring
-  · unfold unifPart
-    have hstep : 0 ≤ (b - a) / (n : ℝ) := div_nonneg (sub_nonneg.mpr hab) (Nat.cast_nonneg n)
+lemma mo366379_grid_part {a b : ℝ} (hab : a ≤ b) {n : ℕ} (hn : 0 < n) :
+    IsPartition a b n (mo366379_grid a b n) := by
+  have hn' : (n : ℝ) ≠ 0 := by positivity
+  refine ⟨by simp [mo366379_grid], ?_, ?_⟩
+  · unfold mo366379_grid
+    field_simp
+    ring
+  · intro i hi
+    unfold mo366379_grid
     push_cast
+    have hh : 0 ≤ (b - a) / (n : ℝ) := by positivity
     linarith
 
-private lemma unifPart_step (a b : ℝ) (n : ℕ) (i : ℕ) :
-    unifPart a b n (i + 1) - unifPart a b n i = (b - a) / (n : ℝ) := by
-  unfold unifPart; push_cast; ring
+lemma mo366379_grid_step (a b : ℝ) (n i : ℕ) :
+    mo366379_grid a b n (i + 1) - mo366379_grid a b n i = (b - a) / (n : ℝ) := by
+  unfold mo366379_grid
+  push_cast
+  ring
 
-private lemma hasYoungIntegral_sub {X Y : ℝ → ℝ} {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b)
-    (hIa : HasYoungIntegral X Y 0 a (Y a)) (hIb : HasYoungIntegral X Y 0 b (Y b)) :
+lemma mo366379_subintegral {X Y : ℝ → ℝ} {a b : ℝ} (ha : 0 ≤ a)
+    (hA : HasYoungIntegral X Y 0 a (Y a)) (hB : HasYoungIntegral X Y 0 b (Y b)) :
     HasYoungIntegral X Y a b (Y b - Y a) := by
   intro ε hε
-  obtain ⟨δ₁, hδ₁_pos, hδ₁⟩ := hIa (ε / 2) (by linarith)
-  obtain ⟨δ₂, hδ₂_pos, hδ₂⟩ := hIb (ε / 2) (by linarith)
-  set δ := min δ₁ δ₂
-  have hδ_pos : 0 < δ := lt_min hδ₁_pos hδ₂_pos
-  refine ⟨δ, hδ_pos, fun n p hp hmesh => ?_⟩
-  obtain ⟨m₀, hm₀⟩ := exists_nat_gt (a / δ)
-  set m := m₀ + 1
-  have hm_pos : 0 < m := Nat.succ_pos m₀
-  have hm_real : (0 : ℝ) < m := Nat.cast_pos.mpr hm_pos
-  have hq_mesh : a / (m : ℝ) < δ := by
-    rw [div_lt_iff₀ hm_real]
-    have h1 : a / δ < (m : ℝ) := by dsimp [m]; push_cast; linarith
-    exact (div_lt_iff₀ hδ_pos).mp h1 |> fun h => by linarith
-  let q : ℕ → ℝ := unifPart 0 a m
-  let r : ℕ → ℝ := fun i => if i ≤ m then q i else p (i - m)
-  have hqm : q m = a := (isPartition_unifPart ha hm_pos).2.1
-  have hr_eq : ∀ i ≤ m, r i = q i := fun i hi => if_pos hi
-  have hr_eq_ge : ∀ j, r (m + j) = p j := by
-    intro j
-    by_cases hj : j = 0
-    · subst hj; simp [r, hqm, hp.1]
-    · have hgt : ¬ (m + j ≤ m) := by omega
-      simp [r, hgt]
-  have hr_part : IsPartition 0 b (m + n) r := by
-    refine ⟨?_, ?_, fun i hi => ?_⟩
-    · rw [hr_eq 0 (Nat.zero_le m)]; exact (isPartition_unifPart ha hm_pos).1
-    · rw [hr_eq_ge n]; exact hp.2.1
-    · by_cases him : i < m
-      · rw [hr_eq i him.le, hr_eq (i + 1) him]
-        exact (isPartition_unifPart ha hm_pos).2.2 i him
-      · have hge : m ≤ i := not_lt.mp him
-        obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hge
-        rw [hr_eq_ge j, show m + j + 1 = m + (j + 1) by omega, hr_eq_ge (j + 1)]
-        exact hp.2.2 j (by omega)
-  have hr_mesh : ∀ i < m + n, r (i + 1) - r i < δ := by
+  obtain ⟨δA, hdA, hA⟩ := hA (ε / 2) (by positivity)
+  obtain ⟨δB, hdB, hB⟩ := hB (ε / 2) (by positivity)
+  let δ := min δA δB
+  have hd : 0 < δ := lt_min hdA hdB
+  refine ⟨δ, hd, ?_⟩
+  intro n p hp hm
+  obtain ⟨k, hk⟩ := exists_nat_gt (a / δ + 1)
+  have hkpos : 0 < (k : ℝ) := lt_of_le_of_lt (by positivity) hk
+  let q := mo366379_grid 0 a k
+  have hq : IsPartition 0 a k q := mo366379_grid_part ha (by exact_mod_cast hkpos)
+  have hqm : ∀ i : ℕ, q (i+1) - q i < δ := by
+    intro i
+    dsimp [q]
+    rw [mo366379_grid_step, sub_zero, div_lt_iff₀ hkpos, mul_comm δ, ← div_lt_iff₀ hd]
+    linarith
+  let r := fun i : ℕ => if i < k then q i else p (i - k)
+  have hrL (i : ℕ) (hi : i ≤ k) : r i = q i := by
+    rcases lt_or_eq_of_le hi with h | rfl
+    · simp [r, h]
+    · simp [r, hp.1, hq.2.1]
+  have hrR (i : ℕ) : r (k + i) = p i := by simp [r]
+  have hrEq : r (k+n) = b := (hrR n).trans hp.2.1
+  have hsplit (i : ℕ) (hi : i < k+n) (hik : k ≤ i) :
+      i-k < n ∧ r i = p (i-k) ∧ r (i+1) = p (i-k+1) := by
+    refine ⟨by omega, by simp [r, not_lt.mpr hik], ?_⟩
+    have he : i+1 = k + (i-k+1) := by omega
+    rw [he, hrR]
+  have hr : IsPartition 0 b (k+n) r := by
+    refine ⟨(hrL 0 (Nat.zero_le _)).trans hq.1, hrEq, ?_⟩
     intro i hi
-    by_cases him : i < m
-    · rw [hr_eq i him.le, hr_eq (i + 1) him]
-      dsimp [q]
-      rw [unifPart_step, sub_zero]
-      exact hq_mesh
-    · have hge : m ≤ i := not_lt.mp him
-      obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hge
-      rw [hr_eq_ge j, show m + j + 1 = m + (j + 1) by omega, hr_eq_ge (j + 1)]
-      exact hmesh j (by omega)
-  have hsum_split : youngSum X Y (m + n) r = youngSum X Y m q + youngSum X Y n p := by
+    by_cases h : i < k
+    · rw [hrL i (by omega), hrL (i+1) (by omega)]
+      exact hq.2.2 i h
+    · obtain ⟨h₁,h₂,h₃⟩ := hsplit i hi (by omega)
+      rw [h₂,h₃]
+      exact hp.2.2 _ h₁
+  have hrm : ∀ i < k+n, r (i+1) - r i < δB := by
+    intro i hi
+    apply lt_of_lt_of_le _ (min_le_right δA δB)
+    by_cases h : i < k
+    · rw [hrL i (by omega), hrL (i+1) (by omega)]
+      exact hqm i
+    · obtain ⟨h₁,h₂,h₃⟩ := hsplit i hi (by omega)
+      rw [h₂,h₃]
+      exact hm _ h₁
+  have he : youngSum X Y (k+n) r = youngSum X Y k q + youngSum X Y n p := by
     unfold youngSum
     rw [Finset.sum_range_add]
     congr 1
-    · refine Finset.sum_congr rfl fun i hi => ?_
-      rw [Finset.mem_range] at hi
-      rw [hr_eq i hi.le, hr_eq (i + 1) hi]
-    · refine Finset.sum_congr rfl fun j _ => ?_
-      rw [hr_eq_ge j, show m + j + 1 = m + (j + 1) by omega, hr_eq_ge (j + 1)]
-  have h1 : |youngSum X Y m q - Y a| < ε / 2 :=
-    hδ₁ m q (isPartition_unifPart ha hm_pos) fun i _ => by
-      dsimp [q]; rw [unifPart_step, sub_zero]; exact lt_of_lt_of_le hq_mesh (min_le_left _ _)
-  have h2 : |youngSum X Y (m + n) r - Y b| < ε / 2 :=
-    hδ₂ (m + n) r hr_part fun i hi => lt_of_lt_of_le (hr_mesh i hi) (min_le_right _ _)
-  have htri : |youngSum X Y n p - (Y b - Y a)| ≤
-      |youngSum X Y (m + n) r - Y b| + |youngSum X Y m q - Y a| := by
-    have : youngSum X Y n p - (Y b - Y a) =
-        (youngSum X Y (m + n) r - Y b) - (youngSum X Y m q - Y a) := by linarith
-    rw [this]
-    exact abs_sub _ _
+    · apply Finset.sum_congr rfl
+      intro i hi
+      have h := Finset.mem_range.mp hi
+      rw [hrL i (by omega), hrL (i+1) (by omega)]
+    · apply Finset.sum_congr rfl
+      intro i hi
+      rw [hrR, Nat.add_assoc, hrR]
+  have h₁ := hA k q hq (fun i _ => (hqm i).trans_le (min_le_left δA δB))
+  have h₂ := hB (k+n) r hr hrm
+  rw [he] at h₂
+  calc
+    |youngSum X Y n p - (Y b - Y a)| =
+        |(youngSum X Y k q + youngSum X Y n p - Y b) - (youngSum X Y k q - Y a)| := by
+          congr 1
+          ring
+    _ ≤ |youngSum X Y k q + youngSum X Y n p - Y b| +
+        |youngSum X Y k q - Y a| := abs_sub _ _
+    _ < ε := by linarith
+
+lemma mo366379_fine {a b δ : ℝ} (hab : a ≤ b) (hd : 0 < δ) :
+    ∃ n : ℕ, 0 < n ∧ (b - a) / (n : ℝ) < δ ∧
+      IsPartition a b n (mo366379_grid a b n) := by
+  obtain ⟨n, hn⟩ := exists_nat_gt ((b-a) / δ + 1)
+  have hn' : 0 < (n : ℝ) := lt_of_le_of_lt (by positivity) hn
+  have hnN : 0 < n := by exact_mod_cast hn'
+  refine ⟨n, hnN, ?_, mo366379_grid_part hab hnN⟩
+  rw [div_lt_iff₀ hn', mul_comm δ, ← div_lt_iff₀ hd]
   linarith
 
-/-! ### Part 2: Dyadic refinement and Young remainder estimate -/
-
-private lemma youngSum_dyadic_step {X Y : ℝ → ℝ} {α β CX CY a b : ℝ}
-    (hαβ : 1 < α + β) (hCX : 0 ≤ CX) (hCY : 0 ≤ CY) (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1)
-    (hX : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, |X t - X s| ≤ CX * |t - s| ^ β)
-    (hY : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, |Y t - Y s| ≤ CY * |t - s| ^ α)
-    (k : ℕ) :
-    |youngSum X Y (2 ^ (k + 1)) (unifPart a b (2 ^ (k + 1))) -
-     youngSum X Y (2 ^ k) (unifPart a b (2 ^ k))| ≤
-      (2 : ℝ) ^ k * (CY * CX * ((b - a) / (2 : ℝ) ^ (k + 1)) ^ (α + β)) := by
-  set p := unifPart a b (2 ^ k)
-  set q := unifPart a b (2 ^ (k + 1))
-  have hq_even : ∀ i : ℕ, q (2 * i) = p i := by
-    intro i; dsimp [p, q, unifPart]; push_cast; rw [pow_succ]; field_simp
-  have hpair : youngSum X Y (2 ^ (k + 1)) q =
-      ∑ i ∈ Finset.range (2 ^ k),
-        (Y (q (2 * i)) * (X (q (2 * i + 1)) - X (q (2 * i))) +
-         Y (q (2 * i + 1)) * (X (q (2 * i + 2)) - X (q (2 * i + 1)))) := by
-    unfold youngSum
-    rw [pow_succ, mul_comm (2 ^ k) 2]
-    induction (2 ^ k) with
-    | zero => simp
-    | succ m ih =>
-      rw [Nat.mul_succ, Finset.sum_range_succ, Finset.sum_range_succ, ih, Finset.sum_range_succ]
-      ring
-  have hdiff : youngSum X Y (2 ^ (k + 1)) q - youngSum X Y (2 ^ k) p =
-      ∑ i ∈ Finset.range (2 ^ k),
-        (Y (q (2 * i + 1)) - Y (q (2 * i))) * (X (q (2 * i + 2)) - X (q (2 * i + 1))) := by
-    rw [hpair]
-    unfold youngSum
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [hq_even i, show 2 * i + 2 = 2 * (i + 1) by omega, hq_even (i + 1)]
-    ring
-  rw [hdiff]
-  have hq_mem : ∀ j ≤ 2 ^ (k + 1), q j ∈ Icc (0 : ℝ) 1 := by
-    intro j hj
-    dsimp [q, unifPart]
+lemma mo366379_split (X Y : ℝ → ℝ) (a b : ℝ) {n : ℕ} (hn : 0 < n) :
+    youngSum X Y (n+n) (mo366379_grid a b (n+n)) =
+      youngSum X Y n (mo366379_grid a ((a+b)/2) n) +
+      youngSum X Y n (mo366379_grid ((a+b)/2) b n) := by
+  have hn' : (n : ℝ) ≠ 0 := by positivity
+  have hl (i : ℕ) :
+      mo366379_grid a b (n+n) i = mo366379_grid a ((a+b)/2) n i := by
+    unfold mo366379_grid
     push_cast
-    have hpow : (0 : ℝ) < (2 : ℝ) ^ (k + 1) := by positivity
-    have hj' : (j : ℝ) ≤ (2 : ℝ) ^ (k + 1) := by exact_mod_cast hj
-    constructor
-    · have : 0 ≤ (j : ℝ) * ((b - a) / (2 : ℝ) ^ (k + 1)) := by positivity
-      linarith
-    · have : (j : ℝ) * ((b - a) / (2 : ℝ) ^ (k + 1)) ≤ b - a := by
-        rw [mul_div_assoc', div_le_iff₀ hpow]
-        nlinarith [sub_nonneg.mpr hab]
-      linarith
-  have hstep_len : ∀ j, q (j + 1) - q j = (b - a) / (2 : ℝ) ^ (k + 1) := fun j => by
-    dsimp [q]; rw [unifPart_step]; push_cast; rfl
-  have hstep_nn : 0 ≤ (b - a) / (2 : ℝ) ^ (k + 1) := by positivity
-  calc |∑ i ∈ Finset.range (2 ^ k),
-        (Y (q (2 * i + 1)) - Y (q (2 * i))) * (X (q (2 * i + 2)) - X (q (2 * i + 1)))|
-      ≤ ∑ i ∈ Finset.range (2 ^ k),
-        |(Y (q (2 * i + 1)) - Y (q (2 * i))) * (X (q (2 * i + 2)) - X (q (2 * i + 1)))| :=
-        Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _i ∈ Finset.range (2 ^ k),
-        (CY * CX * ((b - a) / (2 : ℝ) ^ (k + 1)) ^ (α + β)) := by
-        refine Finset.sum_le_sum fun i hi => ?_
-        rw [Finset.mem_range] at hi
-        have h1 : 2 * i ≤ 2 ^ (k + 1) := by rw [pow_succ]; omega
-        have h2 : 2 * i + 1 ≤ 2 ^ (k + 1) := by rw [pow_succ]; omega
-        have h3 : 2 * i + 2 ≤ 2 ^ (k + 1) := by rw [pow_succ]; omega
-        have hY_bd := hY (q (2 * i)) (hq_mem _ h1) (q (2 * i + 1)) (hq_mem _ h2)
-        have hX_bd := hX (q (2 * i + 1)) (hq_mem _ h2) (q (2 * i + 2)) (hq_mem _ h3)
-        rw [hstep_len (2 * i), abs_of_nonneg hstep_nn] at hY_bd
-        rw [hstep_len (2 * i + 1), abs_of_nonneg hstep_nn] at hX_bd
-        rw [abs_mul]
-        calc |Y (q (2 * i + 1)) - Y (q (2 * i))| * |X (q (2 * i + 2)) - X (q (2 * i + 1))|
-            ≤ (CY * ((b - a) / (2 : ℝ) ^ (k + 1)) ^ α) *
-              (CX * ((b - a) / (2 : ℝ) ^ (k + 1)) ^ β) :=
-              mul_le_mul hY_bd hX_bd (abs_nonneg _) (by positivity)
-          _ = CY * CX * (((b - a) / (2 : ℝ) ^ (k + 1)) ^ α *
-                ((b - a) / (2 : ℝ) ^ (k + 1)) ^ β) := by ring
-          _ = CY * CX * ((b - a) / (2 : ℝ) ^ (k + 1)) ^ (α + β) := by
-              rw [← Real.rpow_add' hstep_nn (by linarith)]
-    _ = (2 : ℝ) ^ k * (CY * CX * ((b - a) / (2 : ℝ) ^ (k + 1)) ^ (α + β)) := by
-        simp
-
-private lemma young_remainder_bound {X Y : ℝ → ℝ} {α β CX CY a b : ℝ}
-    (hαβ : 1 < α + β) (hCX : 0 ≤ CX) (hCY : 0 ≤ CY) (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1)
-    (hX : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, |X t - X s| ≤ CX * |t - s| ^ β)
-    (hY : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, |Y t - Y s| ≤ CY * |t - s| ^ α)
-    (hIab : HasYoungIntegral X Y a b (Y b - Y a)) :
-    |Y b - Y a - Y a * (X b - X a)| ≤
-      (CY * CX / ((2 : ℝ) ^ (α + β) - 2)) * (b - a) ^ (α + β) := by
-  set S : ℕ → ℝ := fun k => youngSum X Y (2 ^ k) (unifPart a b (2 ^ k))
-  have hS0 : S 0 = Y a * (X b - X a) := by
-    dsimp [S, youngSum, unifPart]
-    simp
-  have h2_gt : (2 : ℝ) < (2 : ℝ) ^ (α + β) := by
-    calc (2 : ℝ) = (2 : ℝ) ^ (1 : ℝ) := (Real.rpow_one 2).symm
-      _ < (2 : ℝ) ^ (α + β) := Real.rpow_lt_rpow_of_exponent_lt (by norm_num) hαβ
-  set r : ℝ := (2 : ℝ) / (2 : ℝ) ^ (α + β)
-  have hr_pos : 0 < r := by dsimp [r]; positivity
-  have hr_lt : r < 1 := by
-    dsimp [r]; rw [div_lt_one (by positivity)]; exact h2_gt
-  have hstep_r : ∀ k : ℕ, |S (k + 1) - S k| ≤
-      (CY * CX * (b - a) ^ (α + β) / (2 : ℝ) ^ (α + β)) * r ^ k := by
-    intro k
-    have h1 := youngSum_dyadic_step hαβ hCX hCY ha0 hab hb1 hX hY k
-    refine h1.trans_eq ?_
-    rw [Real.div_rpow (sub_nonneg.mpr hab) (by positivity)]
-    have hpow : ((2 : ℝ) ^ (k + 1)) ^ (α + β) = (2 : ℝ) ^ (α + β) * ((2 : ℝ) ^ (α + β)) ^ k := by
-      rw [pow_succ, Real.mul_rpow (by positivity) (by norm_num), mul_comm,
-          ← Real.rpow_natCast (2 : ℝ) k, ← Real.rpow_mul (by norm_num), mul_comm (k : ℝ),
-          Real.rpow_mul (by norm_num), Real.rpow_natCast]
-    rw [hpow]
-    dsimp [r]
-    rw [div_pow]
-    have hne1 : (2 : ℝ) ^ (α + β) ≠ 0 := (Real.rpow_pos_of_pos (by norm_num) _).ne'
-    have hne2 : ((2 : ℝ) ^ (α + β)) ^ k ≠ 0 := pow_ne_zero k hne1
     field_simp
-  have hbound_k : ∀ k : ℕ, |S k - S 0| ≤ (CY * CX / ((2 : ℝ) ^ (α + β) - 2)) * (b - a) ^ (α + β) := by
-    intro k
-    have htele : S k - S 0 = ∑ j ∈ Finset.range k, (S (j + 1) - S j) := by
-      induction k with
-      | zero => simp
-      | succ m ih => rw [Finset.sum_range_succ, ← ih]; ring
-    rw [htele]
-    calc |∑ j ∈ Finset.range k, (S (j + 1) - S j)|
-        ≤ ∑ j ∈ Finset.range k, |S (j + 1) - S j| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ j ∈ Finset.range k, ((CY * CX * (b - a) ^ (α + β) / (2 : ℝ) ^ (α + β)) * r ^ j) :=
-          Finset.sum_le_sum fun j _ => hstep_r j
-      _ = (CY * CX * (b - a) ^ (α + β) / (2 : ℝ) ^ (α + β)) * ∑ j ∈ Finset.range k, r ^ j := by
-          rw [← Finset.mul_sum]
-      _ ≤ (CY * CX * (b - a) ^ (α + β) / (2 : ℝ) ^ (α + β)) * (1 / (1 - r)) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-          rw [geom_sum_eq hr_lt.ne]
-          have h1 : (r ^ k - 1) / (r - 1) = (1 - r ^ k) / (1 - r) := by
-            have : r - 1 ≠ 0 := by linarith
-            have : 1 - r ≠ 0 := by linarith
-            field_simp; ring
-          rw [h1]
-          exact div_le_div_of_nonneg_right (by linarith [pow_nonneg hr_pos.le k]) (by linarith)
-      _ = (CY * CX / ((2 : ℝ) ^ (α + β) - 2)) * (b - a) ^ (α + β) := by
-          dsimp [r]
-          have hne1 : (2 : ℝ) ^ (α + β) ≠ 0 := (Real.rpow_pos_of_pos (by norm_num) _).ne'
-          have hne2 : (2 : ℝ) ^ (α + β) - 2 ≠ 0 := by linarith
-          have hne3 : 1 - (2 : ℝ) / (2 : ℝ) ^ (α + β) ≠ 0 := by
-            rw [sub_ne_zero]; exact hr_lt.ne'
-          field_simp
-  -- Show S k → Y b - Y a
-  have hlim : Tendsto S atTop (𝓝 (Y b - Y a)) := by
-    rw [Metric.tendsto_atTop]
-    intro ε hε
-    obtain ⟨δ, hδ_pos, hδ⟩ := hIab ε hε
-    obtain ⟨K, hK⟩ := exists_nat_gt ((b - a) / δ)
-    refine ⟨K, fun k hk => ?_⟩
-    rw [Real.dist_eq]
-    have hpow_pos : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-    have hpow_gt : (b - a) / δ < (2 : ℝ) ^ k := by
-      have hk_le : (K : ℝ) ≤ (k : ℝ) := Nat.cast_le.mpr hk
-      have h2k : (k : ℝ) < (2 : ℝ) ^ k := by exact_mod_cast Nat.lt_two_pow_self (n := k)
-      linarith
-    have hmesh : (b - a) / ((2 ^ k : ℕ) : ℝ) < δ := by
-      push_cast
-      rw [div_lt_iff₀ hpow_pos]
-      have := (div_lt_iff₀ hδ_pos).mp hpow_gt
-      linarith
-    exact hδ (2 ^ k) (unifPart a b (2 ^ k)) (isPartition_unifPart hab (by positivity))
-      fun i _ => by rw [unifPart_step]; exact hmesh
-  have hlim_abs : Tendsto (fun k => |S k - S 0|) atTop (𝓝 |Y b - Y a - S 0|) :=
-    ((hlim.sub tendsto_const_nhds).abs)
-  rw [← hS0]
-  exact le_of_tendsto hlim_abs (Eventually.of_forall hbound_k)
+    ring
+  have hr (i : ℕ) :
+      mo366379_grid a b (n+n) (n+i) = mo366379_grid ((a+b)/2) b n i := by
+    unfold mo366379_grid
+    push_cast
+    field_simp
+    ring
+  unfold youngSum
+  rw [Finset.sum_range_add]
+  congr 1
+  · apply Finset.sum_congr rfl
+    intro i hi
+    rw [hl, hl]
+  · apply Finset.sum_congr rfl
+    intro i hi
+    rw [hr, Nat.add_assoc, hr]
 
-end OMA_mo_366379_Proof
+lemma mo366379_dyadic {X Y : ℝ → ℝ} {α β CX CY D : ℝ}
+    (hα : 0 < α) (hβ : 0 < β) (hCX : 0 ≤ CX) (hCY : 0 ≤ CY) (hD : 0 ≤ D)
+    (hcoef : (D + D) * (1 / 2 : ℝ) ^ (α+β) + CX * CY ≤ D)
+    (hX : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1,
+      |X t - X s| ≤ CX * |t - s| ^ β)
+    (hY : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1,
+      |Y t - Y s| ≤ CY * |t - s| ^ α)
+    (k : ℕ) {a b : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) (hb : b ∈ Icc (0 : ℝ) 1)
+    (hab : a ≤ b) :
+    |youngSum X Y (2^k) (mo366379_grid a b (2^k)) - Y a * (X b - X a)|
+      ≤ D * (b-a) ^ (α+β) := by
+  induction k generalizing a b with
+  | zero =>
+    simp [youngSum, mo366379_grid, show a + (b-a) = b by ring]
+    positivity
+  | succ k ih =>
+    let m := (a+b)/2
+    have ham : a ≤ m := by dsimp [m]; linarith
+    have hmb : m ≤ b := by dsimp [m]; linarith
+    have hm : m ∈ Icc (0 : ℝ) 1 := ⟨ha.1.trans ham, hmb.trans hb.2⟩
+    have hL := ih ha hm ham
+    have hR := ih hm hb hmb
+    have h₁ := hY a ha m hm
+    have h₂ := hX m hm b hb
+    rw [abs_of_nonneg (sub_nonneg.mpr ham)] at h₁
+    rw [abs_of_nonneg (sub_nonneg.mpr hmb)] at h₂
+    have hd : 0 ≤ b-a := sub_nonneg.mpr hab
+    have herr : |(Y m - Y a) * (X b - X m)| ≤ (CX*CY) * (b-a)^(α+β) := by
+      rw [abs_mul]
+      calc
+        _ ≤ (CY * (b-a)^α) * (CX * (b-a)^β) := by
+          apply mul_le_mul
+          · exact h₁.trans (mul_le_mul_of_nonneg_left
+              (Real.rpow_le_rpow (sub_nonneg.mpr ham) (by linarith) hα.le) hCY)
+          · exact h₂.trans (mul_le_mul_of_nonneg_left
+              (Real.rpow_le_rpow (sub_nonneg.mpr hmb) (by linarith) hβ.le) hCX)
+          · positivity
+          · positivity
+        _ = _ := by
+          by_cases h : a = b
+          · subst b
+            simp [Real.zero_rpow, hα.ne', hβ.ne', (add_pos hα hβ).ne']
+          · rw [Real.rpow_add (lt_of_le_of_ne hd (by intro he; apply h; linarith))]
+            ring
+    have hhalf₁ : m-a = (b-a)*(1/2) := by dsimp [m]; ring
+    have hhalf₂ : b-m = (b-a)*(1/2) := by dsimp [m]; ring
+    rw [hhalf₁, Real.mul_rpow hd (by norm_num)] at hL
+    rw [hhalf₂, Real.mul_rpow hd (by norm_num)] at hR
+    rw [pow_succ, Nat.mul_two, mo366379_split X Y a b (by positivity)]
+    change |youngSum X Y (2^k) (mo366379_grid a m (2^k)) +
+      youngSum X Y (2^k) (mo366379_grid m b (2^k)) - Y a * (X b-X a)| ≤ _
+    let L := youngSum X Y (2^k) (mo366379_grid a m (2^k)) - Y a * (X m-X a)
+    let R := youngSum X Y (2^k) (mo366379_grid m b (2^k)) - Y m * (X b-X m)
+    have he : youngSum X Y (2^k) (mo366379_grid a m (2^k)) +
+      youngSum X Y (2^k) (mo366379_grid m b (2^k)) - Y a * (X b-X a) =
+      (L+R) + (Y m-Y a)*(X b-X m) := by dsimp [L,R]; ring
+    rw [he]
+    calc
+      _ ≤ |L| + |R| + |(Y m-Y a)*(X b-X m)| :=
+        (abs_add_le ..).trans (add_le_add (abs_add_le ..) le_rfl)
+      _ ≤ (D * ((b-a)^(α+β)*(1/2 : ℝ)^(α+β))) +
+          (D * ((b-a)^(α+β)*(1/2 : ℝ)^(α+β))) + (CX*CY)*(b-a)^(α+β) :=
+        add_le_add (add_le_add hL hR) herr
+      _ = ((D+D)*(1/2 : ℝ)^(α+β) + CX*CY)*(b-a)^(α+β) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right hcoef (by positivity)
 
-open OMA_mo_366379_Proof in
+lemma mo366379_remainder {X Y : ℝ → ℝ} {a b D : ℝ}
+    (hab : a ≤ b) (hI : HasYoungIntegral X Y a b (Y b-Y a))
+    (hbound : ∀ k : ℕ,
+      |youngSum X Y (2^k) (mo366379_grid a b (2^k)) - Y a * (X b-X a)| ≤ D) :
+    |Y b-Y a - Y a*(X b-X a)| ≤ D := by
+  by_contra! hc
+  let ε := |Y b-Y a - Y a*(X b-X a)| - D
+  obtain ⟨δ, hd, hδ⟩ := hI ε (sub_pos.mpr hc)
+  obtain ⟨k, hk⟩ := exists_nat_gt ((b-a)/δ)
+  have hk' : (k : ℝ) ≤ ((2^k : ℕ) : ℝ) := by
+    exact_mod_cast (Nat.lt_two_pow_self (n := k)).le
+  have hn : 0 < (2^k : ℕ) := by positivity
+  have hn' : 0 < ((2^k : ℕ) : ℝ) := by exact_mod_cast hn
+  have hm : (b-a) / ((2^k : ℕ) : ℝ) < δ := by
+    rw [div_lt_iff₀ hn', mul_comm δ, ← div_lt_iff₀ hd]
+    exact hk.trans_le hk'
+  let S := youngSum X Y (2^k) (mo366379_grid a b (2^k))
+  have hs : |S - (Y b-Y a)| < ε :=
+    hδ _ _ (mo366379_grid_part hab hn) (fun i _ => by rwa [mo366379_grid_step])
+  have he : Y b-Y a - Y a*(X b-X a) = (S - Y a*(X b-X a)) - (S - (Y b-Y a)) := by ring
+  have hh := abs_sub (S - Y a*(X b-X a)) (S - (Y b-Y a))
+  rw [← he] at hh
+  have hb' : |S - Y a*(X b-X a)| ≤ D := hbound k
+  dsimp [ε] at hs
+  linarith
+
+lemma mo366379_small {C p ε : ℝ} (hC : 0 ≤ C) (hp : 0 < p) (hε : 0 < ε) :
+    ∃ δ > 0, ∀ d : ℝ, 0 ≤ d → d < δ → C*d^p < ε := by
+  have h : ContinuousAt (fun x : ℝ => x ^ p) 0 := by
+    exact Real.continuousAt_rpow_const 0 p (Or.inr hp.le)
+  have h' : ContinuousAt (fun x : ℝ => C*x^p) 0 := continuousAt_const.mul h
+  obtain ⟨δ, hd, hh⟩ := Metric.continuousAt_iff.mp h' ε hε
+  refine ⟨δ, hd, ?_⟩
+  intro d hdn hdl
+  have hh' := hh (show dist d 0 < δ by simpa [Real.dist_eq, abs_of_nonneg hdn] using hdl)
+  simpa [Real.dist_eq, Real.zero_rpow hp.ne', abs_of_nonneg hC, abs_of_nonneg (Real.rpow_nonneg hdn p)] using hh'
+
+lemma mo366379_accumulate {Z : ℝ → ℝ} {a b δ ε : ℝ}
+    (ha : a ∈ Icc (0 : ℝ) 1) (hb : b ∈ Icc (0 : ℝ) 1) (hab : a ≤ b) (hd : 0 < δ)
+    (h : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1,
+      s ≤ t → t-s < δ → Z t ≤ Z s + ε*(t-s)) :
+    Z b ≤ Z a + ε*(b-a) := by
+  obtain ⟨n, hn, hm, hp⟩ := mo366379_fine hab hd
+  let p := mo366379_grid a b n
+  have hmem {i : ℕ} (hi : i ≤ n) : p i ∈ Icc (0 : ℝ) 1 :=
+    let hi' := mo366379_member hp hi
+    ⟨ha.1.trans hi'.1, hi'.2.trans hb.2⟩
+  have hh (i : ℕ) (hi : i ≤ n) : Z (p i) ≤ Z (p 0) + ε*(p i-p 0) := by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      have hi' : i ≤ n := by omega
+      have hstep : p (i+1)-p i < δ := by
+        change mo366379_grid a b n (i+1)-mo366379_grid a b n i < δ
+        rwa [mo366379_grid_step]
+      have ht := h (p i) (hmem hi') (p (i+1)) (hmem hi) (hp.2.2 i (by omega)) hstep
+      linarith [ih hi']
+  have hf := hh n (Nat.le_refl n)
+  have h0 : p 0 = a := hp.1
+  have hN : p n = b := hp.2.1
+  simpa [h0, hN] using hf
+
 theorem OMA.solution : type_of% @OMA.S_mo_366379.main := by
-  intro X Y α β hβ_pos _ hαβ ⟨M, hM⟩ ⟨CX, hCX_nn, hX⟩ ⟨CY, hCY_nn, hY⟩
-  have hαβ_gt : 1 < α + β := by linarith
+  intro X Y α β hβ hβhalf hαβ hbounded hX hY
+  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
   constructor
-  · rintro ⟨hY0, hYI⟩ t ht
-    rcases eq_or_lt_of_le ht.1 with rfl | ht_pos
-    · exact hY0
-    set CR : ℝ := CY * CX / ((2 : ℝ) ^ (α + β) - 2)
-    have h2_gt : (2 : ℝ) < (2 : ℝ) ^ (α + β) := by
-      calc (2 : ℝ) = (2 : ℝ) ^ (1 : ℝ) := (Real.rpow_one 2).symm
-        _ < (2 : ℝ) ^ (α + β) := Real.rpow_lt_rpow_of_exponent_lt (by norm_num) hαβ_gt
-    have hCR_nn : 0 ≤ CR := div_nonneg (mul_nonneg hCY_nn hCX_nn) (by linarith)
-    set Z : ℝ → ℝ := fun s => Real.exp (-X s) * |Y s|
+  · rintro ⟨hY0, hI⟩
+    obtain ⟨M, hM⟩ := hbounded
+    obtain ⟨CX, hCX, hX⟩ := hX
+    obtain ⟨CY, hCY, hY⟩ := hY
+    have hα : 0 < α := by linarith
+    have hg : 1 < α+β := by linarith
+    let q := (1/2 : ℝ)^(α+β)
+    have hq : q < 1 / 2 := by
+      change (1/2 : ℝ)^(α+β) < 1/2
+      conv_rhs => rw [← Real.rpow_one (1 / 2 : ℝ)]
+      exact Real.rpow_lt_rpow_of_exponent_gt (by norm_num) (by norm_num) hg
+    have hden : 0 < 1-2*q := by linarith
+    let D := (CX*CY)/(1-2*q)
+    have hD : 0 ≤ D := div_nonneg (mul_nonneg hCX hCY) hden.le
+    have hcoef : (D+D)*q + CX*CY ≤ D := by
+      have hh : D*(1-2*q) = CX*CY := div_mul_cancel₀ _ hden.ne'
+      linarith only [show D*(1-2*q) = CX*CY from hh]
+    have hrem (a : ℝ) (ha : a ∈ Icc (0 : ℝ) 1) (b : ℝ)
+        (hb : b ∈ Icc (0 : ℝ) 1) (hab : a ≤ b) :
+        |Y b-Y a - Y a*(X b-X a)| ≤ D*(b-a)^(α+β) :=
+      mo366379_remainder hab (mo366379_subintegral ha.1 (hI a ha) (hI b hb))
+        (fun k => mo366379_dyadic hα hβ hCX hCY hD hcoef hX hY k ha hb hab)
+    let Z := fun t : ℝ => Real.exp (-X t) * |Y t|
+    let E := Real.exp M * D
+    have hE : 0 ≤ E := mul_nonneg (Real.exp_pos M).le hD
+    have hZ (a : ℝ) (ha : a ∈ Icc (0 : ℝ) 1) (b : ℝ)
+        (hb : b ∈ Icc (0 : ℝ) 1) (hab : a ≤ b) (hsmall : CX*(b-a)^β < 1) :
+        Z b ≤ Z a + E*(b-a)^(α+β) := by
+      have hx := hX a ha b hb
+      rw [abs_of_nonneg (sub_nonneg.mpr hab)] at hx
+      have hx' := (abs_lt.mp (hx.trans_lt hsmall)).1
+      have hnon : 0 ≤ 1 + (X b-X a) := by linarith
+      let R := Y b-Y a - Y a*(X b-X a)
+      have he : Y b = Y a*(1+(X b-X a)) + R := by dsimp [R]; ring
+      have hbound : |Y b| ≤ |Y a| * Real.exp (X b-X a) + D*(b-a)^(α+β) := by
+        calc
+          _ ≤ |Y a| * (1+(X b-X a)) + |R| := by
+            have hh := abs_add_le (Y a * (1+(X b-X a))) R
+            rw [abs_mul, abs_of_nonneg hnon, ← he] at hh
+            exact hh
+          _ ≤ _ := add_le_add
+            (mul_le_mul_of_nonneg_left (by linarith [Real.add_one_le_exp (X b-X a)])
+              (abs_nonneg _)) (hrem a ha b hb hab)
+      have hExp : Real.exp (-X b) ≤ Real.exp M :=
+        Real.exp_le_exp.mpr ((neg_le_abs _).trans (hM b hb))
+      calc
+        Z b ≤ Real.exp (-X b) * (|Y a| * Real.exp (X b-X a) + D*(b-a)^(α+β)) :=
+          mul_le_mul_of_nonneg_left hbound (Real.exp_pos _).le
+        _ = Z a + Real.exp (-X b)*(D*(b-a)^(α+β)) := by
+          have hex : Real.exp (-X b) * Real.exp (X b-X a) = Real.exp (-X a) := by
+            rw [← Real.exp_add]
+            congr 1
+            ring
+          dsimp [Z]
+          rw [← hex]
+          ring
+        _ ≤ _ := by
+          apply add_le_add le_rfl
+          unfold E
+          rw [mul_assoc]
+          exact mul_le_mul_of_nonneg_right hExp (by positivity)
+    intro t ht
     have hZ0 : Z 0 = 0 := by simp [Z, hY0]
-    -- One-step inequality for Z on any [a, b] ⊆ [0, 1] with |X b - X a| ≤ 1/2
-    have hZ_step : ∀ {a b : ℝ}, 0 ≤ a → a ≤ b → b ≤ 1 → |X b - X a| ≤ 1 / 2 →
-        Z b - Z a ≤ Real.exp M * CR * (b - a) ^ (α + β) := by
-      intro a b ha0 hab hb1 hXab
-      have hIab : HasYoungIntegral X Y a b (Y b - Y a) :=
-        hasYoungIntegral_sub ha0 hab (hYI a ⟨ha0, hab.trans hb1⟩) (hYI b ⟨ha0.trans hab, hb1⟩)
-      have hrem := young_remainder_bound hαβ_gt hCX_nn hCY_nn ha0 hab hb1 hX hY hIab
-      have h1plus_nn : 0 ≤ 1 + (X b - X a) := by linarith [(abs_le.mp hXab).1]
-      have h1plus_exp : 1 + (X b - X a) ≤ Real.exp (X b - X a) := by
-        linarith [Real.add_one_le_exp (X b - X a)]
-      have hYb : |Y b| ≤ |Y a| * Real.exp (X b - X a) + CR * (b - a) ^ (α + β) := by
-        have hdecomp : Y b = Y a * (1 + (X b - X a)) + (Y b - Y a - Y a * (X b - X a)) := by ring
-        calc |Y b|
-            ≤ |Y a * (1 + (X b - X a))| + |Y b - Y a - Y a * (X b - X a)| := by
-              conv_lhs => rw [hdecomp]
-              exact abs_add_le _ _
-          _ = |Y a| * (1 + (X b - X a)) + |Y b - Y a - Y a * (X b - X a)| := by
-              rw [abs_mul, abs_of_nonneg h1plus_nn]
-          _ ≤ |Y a| * Real.exp (X b - X a) + CR * (b - a) ^ (α + β) :=
-              add_le_add (mul_le_mul_of_nonneg_left h1plus_exp (abs_nonneg _)) hrem
-      have hexp_mul := mul_le_mul_of_nonneg_left hYb (Real.exp_pos (-X b)).le
-      have hexp_cancel : Real.exp (-X b) * (|Y a| * Real.exp (X b - X a)) = Z a := by
-        dsimp [Z]
-        rw [show Real.exp (-X b) * (|Y a| * Real.exp (X b - X a)) =
-            (Real.exp (-X b) * Real.exp (X b - X a)) * |Y a| by ring, ← Real.exp_add]
-        congr 2; ring
-      have hexp_bd : Real.exp (-X b) ≤ Real.exp M :=
-        Real.exp_le_exp.mpr (by linarith [(abs_le.mp (hM b ⟨ha0.trans hab, hb1⟩)).1])
-      have hterm_bd : Real.exp (-X b) * (CR * (b - a) ^ (α + β)) ≤
-          Real.exp M * CR * (b - a) ^ (α + β) := by
-        rw [← mul_assoc]
-        exact mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_right hexp_bd hCR_nn) (Real.rpow_nonneg (sub_nonneg.mpr hab) _)
-      dsimp [Z]
-      rw [mul_add, hexp_cancel] at hexp_mul
+    have hZt : Z t ≤ 0 := by
+      by_contra! hpos
+      let ε := Z t / 2
+      have hε : 0 < ε := by dsimp [ε]; positivity
+      obtain ⟨δ₁, hd₁, h₁⟩ := mo366379_small hCX hβ (zero_lt_one : (0 : ℝ) < 1)
+      obtain ⟨δ₂, hd₂, h₂⟩ := mo366379_small hE (sub_pos.mpr hg) hε
+      have hacc := mo366379_accumulate h0 ht ht.1 (lt_min hd₁ hd₂)
+        (Z := Z) (ε := ε) (by
+          intro a ha b hb hab hδ
+          have hd : 0 ≤ b-a := sub_nonneg.mpr hab
+          have hsmall := h₁ _ hd (hδ.trans_le (min_le_left δ₁ δ₂))
+          have hsmall' := h₂ _ hd (hδ.trans_le (min_le_right δ₁ δ₂))
+          have hpow : (b-a)^(α+β) = (b-a)^(α+β-1)*(b-a) := by
+            by_cases hh : b-a = 0
+            · simp [hh, Real.zero_rpow (by linarith : α+β ≠ 0)]
+            · have hp := Real.rpow_add (lt_of_le_of_ne hd (Ne.symm hh)) (α+β-1) 1
+              rwa [Real.rpow_one, sub_add_cancel] at hp
+          refine (hZ a ha b hb hab hsmall).trans (add_le_add le_rfl ?_)
+          rw [hpow, ← mul_assoc]
+          exact mul_le_mul_of_nonneg_right hsmall'.le hd)
+      rw [hZ0, zero_add, sub_zero] at hacc
+      have hmul := mul_le_mul_of_nonneg_left ht.2 hε.le
+      dsimp [ε] at hacc hmul
       linarith
-    -- Telescope over N uniform subintervals of [0, t] for large N
-    have hZt_le : ∀ N : ℕ, 0 < N → CX * (t / (N : ℝ)) ^ β ≤ 1 / 2 →
-        Z t ≤ Real.exp M * CR * t ^ (α + β) * (N : ℝ) ^ (1 - (α + β)) := by
-      intro N hN hN_small
-      have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-      set p := unifPart 0 t N
-      have hp_mem : ∀ i ≤ N, p i ∈ Icc (0 : ℝ) 1 := by
-        intro i hi
-        dsimp [p, unifPart]
-        have hi' : (i : ℝ) ≤ N := Nat.cast_le.mpr hi
-        constructor
-        · positivity
-        · have : (i : ℝ) * ((t - 0) / (N : ℝ)) ≤ t := by
-            rw [sub_zero, mul_div_assoc', div_le_iff₀ hN_pos]; nlinarith
-          linarith [ht.2]
-      have htele : Z t = ∑ i ∈ Finset.range N, (Z (p (i + 1)) - Z (p i)) := by
-        have hsum : ∀ m : ℕ, ∑ i ∈ Finset.range m, (Z (p (i + 1)) - Z (p i)) = Z (p m) - Z (p 0) := by
-          intro m
-          induction m with
-          | zero => simp
-          | succ m ih => rw [Finset.sum_range_succ, ih]; ring
-        rw [hsum N]
-        dsimp [p]
-        rw [(isPartition_unifPart ht.1 hN).2.1, (isPartition_unifPart ht.1 hN).1, hZ0, sub_zero]
-      rw [htele]
-      calc ∑ i ∈ Finset.range N, (Z (p (i + 1)) - Z (p i))
-          ≤ ∑ _i ∈ Finset.range N, (Real.exp M * CR * (t / (N : ℝ)) ^ (α + β)) := by
-            refine Finset.sum_le_sum fun i hi => ?_
-            rw [Finset.mem_range] at hi
-            have hstep : p (i + 1) - p i = t / (N : ℝ) := by dsimp [p]; rw [unifPart_step, sub_zero]
-            have ha0 : 0 ≤ p i := (hp_mem i hi.le).1
-            have hab : p i ≤ p (i + 1) := by linarith [show (0 : ℝ) ≤ t / (N : ℝ) by positivity]
-            have hb1 : p (i + 1) ≤ 1 := (hp_mem (i + 1) hi).2
-            have hXstep : |X (p (i + 1)) - X (p i)| ≤ 1 / 2 := by
-              have h1 := hX (p i) (hp_mem i hi.le) (p (i + 1)) (hp_mem (i + 1) hi)
-              rw [hstep, abs_of_nonneg (div_nonneg ht.1 hN_pos.le)] at h1
-              exact h1.trans hN_small
-            simpa [hstep] using hZ_step ha0 hab hb1 hXstep
-        _ = (N : ℝ) * (Real.exp M * CR * (t / (N : ℝ)) ^ (α + β)) := by simp
-        _ = Real.exp M * CR * t ^ (α + β) * (N : ℝ) ^ (1 - (α + β)) := by
-            rw [Real.div_rpow ht_pos.le hN_pos.le, Real.rpow_sub hN_pos, Real.rpow_one]
-            field_simp
-    -- Take N → ∞ to get Z t ≤ 0
-    have hZt_nonpos : Z t ≤ 0 := by
-      have hlim_zero : Tendsto (fun N : ℕ => Real.exp M * CR * t ^ (α + β) * (N : ℝ) ^ (1 - (α + β)))
-          atTop (𝓝 0) := by
-        have h1 : Tendsto (fun N : ℕ => (N : ℝ) ^ (1 - (α + β))) atTop (𝓝 0) := by
-          have h := (tendsto_rpow_neg_atTop (show 0 < (α + β) - 1 by linarith)).comp
-            tendsto_natCast_atTop_atTop
-          simpa [Function.comp_def, neg_sub] using h
-        simpa using h1.const_mul (Real.exp M * CR * t ^ (α + β))
-      have hlim_beta : Tendsto (fun N : ℕ => CX * (t / (N : ℝ)) ^ β) atTop (𝓝 0) := by
-        have h1 : Tendsto (fun N : ℕ => t / (N : ℝ)) atTop (𝓝 0) :=
-          tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-        have h2 : Tendsto (fun x : ℝ => CX * x ^ β) (𝓝 0) (𝓝 (CX * (0 : ℝ) ^ β)) :=
-          (continuousAt_const.mul (Real.continuousAt_rpow_const 0 β (Or.inr hβ_pos.le)))
-        rw [Real.zero_rpow hβ_pos.ne', mul_zero] at h2
-        exact h2.comp h1
-      have hev_small : ∀ᶠ N : ℕ in atTop, 0 < N ∧ CX * (t / (N : ℝ)) ^ β ≤ 1 / 2 :=
-        (eventually_gt_atTop 0).and (hlim_beta.eventually (ge_mem_nhds (by norm_num)))
-      refine le_of_tendsto_of_tendsto tendsto_const_nhds hlim_zero ?_
-      filter_upwards [hev_small] with N ⟨hN, hNs⟩
-      exact hZt_le N hN hNs
-    have hYt0 : |Y t| ≤ 0 := nonpos_of_mul_nonpos_right hZt_nonpos (Real.exp_pos _)
-    exact abs_eq_zero.mp (le_antisymm hYt0 (abs_nonneg _))
-  · intro hY0
-    refine ⟨hY0 0 ⟨le_refl 0, zero_le_one⟩, fun t ht => ?_⟩
-    rw [hY0 t ht]
-    intro ε hε
-    refine ⟨1, one_pos, fun n p hp _ => ?_⟩
-    have hsum0 : youngSum X Y n p = 0 := by
+    have habs : |Y t| ≤ 0 := by
+      by_contra! hpos
+      exact (not_lt_of_ge hZt) (mul_pos (Real.exp_pos _) hpos)
+    exact abs_eq_zero.mp (le_antisymm habs (abs_nonneg _))
+  · intro h
+    refine ⟨h 0 h0, ?_⟩
+    intro t ht ε hε
+    refine ⟨1, zero_lt_one, ?_⟩
+    intro n p hp _
+    have hs : youngSum X Y n p = 0 := by
       unfold youngSum
-      refine Finset.sum_eq_zero fun i hi => ?_
-      rw [Finset.mem_range] at hi
-      have hp_mono : ∀ j ≤ n, p 0 ≤ p j ∧ p j ≤ p n := by
-        intro j hj
-        constructor
-        · clear hi; induction j with
-          | zero => exact le_refl _
-          | succ m ih => exact (ih (by omega)).trans (hp.2.2 m (by omega))
-        · clear hi; induction h : n - j generalizing j with
-          | zero =>
-            have hjn : j = n := by omega
-            rw [hjn]
-          | succ d ih =>
-            have h1 : j < n := by omega
-            exact (hp.2.2 j h1).trans (ih (j + 1) (by omega) (by omega))
-      have hmem : p i ∈ Icc (0 : ℝ) 1 := by
-        have h1 := hp_mono i hi.le
-        rw [hp.1, hp.2.1] at h1
-        exact ⟨h1.1, h1.2.trans ht.2⟩
-      rw [hY0 (p i) hmem, zero_mul]
-    rw [hsum0, sub_zero, abs_zero]
-    exact hε
-
+      apply Finset.sum_eq_zero
+      intro i hi
+      have hi' := mo366379_member hp (Nat.le_of_lt (Finset.mem_range.mp hi))
+      rw [h _ ⟨hi'.1, hi'.2.trans ht.2⟩, zero_mul]
+    simpa [hs, h t ht] using hε

@@ -18,7 +18,7 @@ universe u
 namespace NonfreeEleven
 
 /-- For a prime-order quotient, a point stabilizer is either in the kernel or projects onto the quotient. -/
-theorem stabilizer_dichotomy {A Q X : Type*} [Group A] [Group Q] [MulAction A X]
+theorem q52 {A Q X : Type*} [Group A] [Group Q] [MulAction A X]
     [Fact (Nat.card Q).Prime] (f : A →* Q) (x : X) :
     (∀ g : A, g • x = x → f g = 1) ∨
     (∀ q : Q, ∃ g : A, g • x = x ∧ f g = q) := by
@@ -34,7 +34,7 @@ theorem stabilizer_dichotomy {A Q X : Type*} [Group A] [Group Q] [MulAction A X]
     exact mem
 
 /-- A stabilizer projecting onto the quotient makes the kernel transitive on this orbit. -/
-theorem orbit_eq_kernel_orbit {A Q X : Type*} [Group A] [Group Q] [MulAction A X]
+theorem q49 {A Q X : Type*} [Group A] [Group Q] [MulAction A X]
     (f : A →* Q) (x : X) (covers : ∀ q : Q, ∃ g : A, g • x=x ∧ f g=q) :
     MulAction.orbit A x = MulAction.orbit f.ker x := by
   ext y
@@ -52,7 +52,7 @@ theorem orbit_eq_kernel_orbit {A Q X : Type*} [Group A] [Group Q] [MulAction A X
 
 /-- On an orbit with a surjective stabilizer, an abelian kernel is the translation group
 in additive coordinates. The linear parts of all group elements factor through the quotient. -/
-theorem affine_orbit_coordinates {A : Type u} {Q X : Type*} [Group A] [Group Q] [MulAction A X]
+theorem q36 {A : Type u} {Q X : Type*} [Group A] [Group Q] [MulAction A X]
     (f : A →* Q) (comm : ∀ a b : f.ker, a*b=b*a) (x : X)
     (covers : ∀ q : Q, ∃ g : A, g • x=x ∧ f g=q) :
     ∃ (V : Type u) (_ : AddCommGroup V) (e : V ↪ X) (L : Q →* Multiplicative (AddAut V)) (c : A → V),
@@ -113,7 +113,7 @@ theorem affine_orbit_coordinates {A : Type u} {Q X : Type*} [Group A] [Group Q] 
   let L : Q →* Multiplicative (AddAut V) := MonoidHom.mk' (fun q => Multiplicative.ofAdd (K q)) mult
   have origin : e 0=x := one_smul f.ker x
   refine ⟨V,inferInstance,e,L,c,?_,origin,act,?_,?_,H.card_quotient_dvd_card⟩
-  · rw [orbit_eq_kernel_orbit f x covers]
+  · rw [q49 f x covers]
     ext y
     constructor
     · rintro ⟨z,rfl⟩
@@ -134,40 +134,6 @@ theorem affine_orbit_coordinates {A : Type u} {Q X : Type*} [Group A] [Group Q] 
     rw [origin,sx,map_zero,zero_add] at h
     exact h.symm.trans origin.symm
 
-/-- The faithful permutation image on the orbit consists of precisely the affine maps with
-linear part in the image of the quotient. This identifies the action even if the original
-group acts on this orbit with a nontrivial kernel. -/
-theorem affine_orbit_permutation_image {A : Type u} {Q X : Type*} [Group A] [Group Q]
-    [MulAction A X] (f : A →* Q) (comm : ∀ a b : f.ker, a*b=b*a) (x : X)
-    (covers : ∀ q : Q, ∃ g : A, g • x=x ∧ f g=q) :
-    ∃ (V : Type u) (_ : AddCommGroup V) (e : V ↪ X) (L : Q →* Multiplicative (AddAut V))
-      (ρ : A →* Equiv.Perm V) (c : A → V),
-      Set.range e = MulAction.orbit A x ∧ Nat.card V ∣ Nat.card f.ker ∧
-      (∀ g z, g • e z=e (ρ g z)) ∧ (∀ g z, ρ g z=(L (f g)).toAdd z+c g) ∧
-      ∀ h : Equiv.Perm V, h ∈ ρ.range ↔ ∃ (q : Q) (b : V), ∀ z, h z=(L q).toAdd z+b := by
-  classical
-  obtain ⟨V,inst,e,L,c,range,_,act,trans,pure,card⟩ := affine_orbit_coordinates f comm x covers
-  let F (g : A) : Equiv.Perm V := (L (f g)).toAdd.toEquiv.trans (Equiv.addRight (c g))
-  have equivariant (g : A) (z : V) : g • e z=e (F g z) := act g z
-  have mult (g h : A) : F (g*h)=F g*F h := by
-    ext z
-    apply e.injective
-    change e (F (g*h) z)=e (F g (F h z))
-    rw [← equivariant,← equivariant,← equivariant,mul_smul]
-  let ρ := MonoidHom.mk' F mult
-  refine ⟨V,inst,e,L,ρ,c,range,card,equivariant,fun _ _ => rfl,?_⟩
-  intro h
-  constructor
-  · rintro ⟨g,rfl⟩
-    exact ⟨f g,c g,fun _ => rfl⟩
-  · rintro ⟨q,b,description⟩
-    obtain ⟨n,translate⟩ := trans b
-    obtain ⟨g,hg,hc⟩ := pure q
-    refine ⟨(n:A)*g,?_⟩
-    ext z
-    apply e.injective
-    change e (F ((n:A)*g) z)=e (h z)
-    rw [← equivariant,mul_smul,act g,hg,hc,add_zero,translate,description,add_comm]
 
 end NonfreeEleven
 end
@@ -178,7 +144,7 @@ section
 namespace NonfreeEleven
 
 /-- An injective evaluation point on two separate lists, using unordered pairs. -/
-theorem exists_separating_point {A X Y : Type*} [Fintype X]
+theorem q40 {A X Y : Type*} [Fintype X]
     (eval : A → X → Y) (B : ℕ)
     (small : ∀ g h : A,g≠h → {x : X | eval g x=eval h x}.ncard≤B)
     (left right : Finset A)
@@ -227,7 +193,7 @@ theorem exists_separating_point {A X Y : Type*} [Fintype X]
 
 /-- Equalities between two affine transformations on a finite abelian group have no more
 solutions than the equalizer of their linear parts. -/
-theorem affine_fiber_bound {V : Type*} [AddCommGroup V] [Fintype V]
+theorem q60 {V : Type*} [AddCommGroup V] [Fintype V]
     (S T : V →+ V) (a b : V) :
     {x : V | S x+a=T x+b}.ncard ≤ {u : V | S u=T u}.ncard := by
   classical
@@ -249,7 +215,7 @@ open SimpleGraph
 /-- A cycle of length at most 32 in the bipartite regular graph descends at a suitable
 evaluation point if every coincidence between distinct actions occupies less than one
 240th of the finite space. There are at most 120 unordered vertex pairs on either side. -/
-theorem transfer_short_cycle {A X : Type*} [Fintype X]
+theorem q53 {A X : Type*} [Fintype X]
     (eval : A → X → X) (B : ℕ)
     (small : ∀ g h : A,g≠h → {x : X | eval g x=eval h x}.ncard≤B)
     (room : 240*B<Fintype.card X)
@@ -279,7 +245,7 @@ theorem transfer_short_cycle {A X : Type*} [Fintype X]
     have c (b : Bool) : (labels b).card.choose 2≤120 :=
       (Nat.choose_le_choose 2 (size b)).trans (by decide)
     exact (Nat.mul_le_mul_right B (Nat.add_le_add (c false) (c true))).trans_lt room
-  obtain ⟨x,safeLeft,safeRight⟩ := exists_separating_point eval B small (labels false) (labels true) capacity
+  obtain ⟨x,safeLeft,safeRight⟩ := q40 eval B small (labels false) (labels true) capacity
   have safe (b : Bool) : Set.InjOn (fun g => eval g x) (labels b : Set A) := by
     cases b
     · exact safeLeft
@@ -293,7 +259,7 @@ theorem transfer_short_cycle {A X : Type*} [Fintype X]
 
 /-- For a prime-order linear action all unequal affine maps have at most one coset
 of the common fixed subgroup as their coincidence set. -/
-theorem prime_affine_collision {V Q : Type*} [AddCommGroup V] [Fintype V]
+theorem q42 {V Q : Type*} [AddCommGroup V] [Fintype V]
     [Group Q] [DistribMulAction Q V] (prime : (Nat.card Q).Prime)
     (g h : Q × V) (ne : g ≠ h) :
     {x : V | g.1 • x+g.2=h.1 • x+h.2}.ncard ≤
@@ -308,7 +274,7 @@ theorem prime_affine_collision {V Q : Type*} [AddCommGroup V] [Fintype V]
       exact ne (Prod.ext parts (add_left_cancel eq))
     simp [none]
   let T (k : Q) : V →+ V := { toFun := fun v => k • v, map_zero' := smul_zero _, map_add' := smul_add _ }
-  apply (affine_fiber_bound (T g.1) (T h.1) g.2 h.2).trans
+  apply (q60 (T g.1) (T h.1) g.2 h.2).trans
   apply Set.ncard_le_ncard (ht := Set.toFinite _)
   intro u eq
   change g.1 • u=h.1 • u at eq
@@ -328,7 +294,7 @@ theorem prime_affine_collision {V Q : Type*} [AddCommGroup V] [Fintype V]
 /-- A finite affine action with prime-order linear quotient preserves any regular
 power-of-two cycle of length ≤32 on at least one evaluation orbit when its fixed
 subgroup has index greater than 240. -/
-theorem prime_affine_transfer {V Q : Type*} [AddCommGroup V] [Fintype V]
+theorem q50 {V Q : Type*} [AddCommGroup V] [Fintype V]
     [Group Q] [DistribMulAction Q V] (prime : (Nat.card Q).Prime)
     (room : 240*{u : V | ∀ k : Q,k • u=u}.ncard<Fintype.card V)
     (R : SimpleGraph (Bool × (Q × V))) (G : SimpleGraph (Bool × V))
@@ -336,8 +302,8 @@ theorem prime_affine_transfer {V Q : Type*} [AddCommGroup V] [Fintype V]
     (edge : ∀ u v,R.Adj u v → ∀ x : V,G.Adj (u.1,u.2.1 • x+u.2.2) (v.1,v.2.1 • x+v.2.2))
     (n : ℕ) (hn : n=4 ∨ n=8 ∨ n=16 ∨ n=32) (cycle : cycleGraph n ⊑ R) :
     cycleGraph n ⊑ G :=
-  transfer_short_cycle (fun (g : Q × V) x => g.1 • x+g.2) _
-    (prime_affine_collision prime) room R G bip edge n hn cycle
+  q53 (fun (g : Q × V) x => g.1 • x+g.2) _
+    (q42 prime) room R G bip edge n hn cycle
 
 end NonfreeEleven
 end
@@ -351,7 +317,7 @@ open SimpleGraph
 /-- Three normalized affine matchings on a finite abelian group with an order-eleven
 linear action contain a power-of-two cycle when the common fixed subgroup has index
 above 240. Distinctness is required only for the affine group elements. -/
-theorem large_affine_eleven_cycle {V : Type*} [AddCommGroup V] [Fintype V]
+theorem q32 {V : Type*} [AddCommGroup V] [Fintype V]
     [DistribMulAction (Multiplicative (ZMod 11)) V]
     (room : 240*{x : V | ∀ k : Multiplicative (ZMod 11),k • x=x}.ncard<Fintype.card V)
     (p q : Multiplicative (ZMod 11) × V) (moving : p.1≠1 ∨ q.1≠1)
@@ -421,7 +387,7 @@ theorem large_affine_eleven_cycle {V : Type*} [AddCommGroup V] [Fintype V]
   have prime : (Nat.card Q).Prime := by change (Nat.card (ZMod 11)).Prime; simp; decide
   have transfer (n : ℕ) (hn : n=4 ∨ n=8 ∨ n=16 ∨ n=32) (h : cycleGraph n ⊑ R) :
       cycleGraph n ⊑ G :=
-    prime_affine_transfer prime room R G (fun _ _ e => e.1) (fun _ _ e => e.2) n hn h
+    q50 prime room R G (fun _ _ e => e.1) (fun _ _ e => e.2) n hn h
   rcases regular with h|h|h|h
   · exact Or.inl (transfer 4 (by decide) h)
   · exact Or.inr (Or.inl (transfer 8 (by decide) h))
@@ -505,7 +471,7 @@ section
 namespace NonfreeEleven
 
 /-- Away from eleven, the order of every Sylow subgroup is one modulo eleven. -/
-theorem moving_sylow_order {M : Type*} [CommGroup M] [Fintype M]
+theorem q61 {M : Type*} [CommGroup M] [Fintype M]
     (T : MulAut M) (period : T^11=1) (fixed : ∀ x : M, T x=x → x^11=1)
     (p : ℕ) (hp : p.Prime) (away : p≠11) :
     p^(Nat.card M).factorization p ≡ 1 [MOD 11] := by
@@ -541,7 +507,7 @@ theorem moving_sylow_order {M : Type*} [CommGroup M] [Fintype M]
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 4000000 in
 /-- The possible orders of a moving subgroup of size at most 240. -/
-theorem small_moving_orders {M : Type*} [CommGroup M] [Fintype M]
+theorem q58 {M : Type*} [CommGroup M] [Fintype M]
     (T : MulAut M) (period : T^11=1) (fixed : ∀ x : M, T x=x → x^11=1)
     (size : Nat.card M ≤ 240) :
     Nat.card M ∈ ([1,11,23,67,89,121,199] : List ℕ) := by
@@ -595,13 +561,13 @@ theorem small_moving_orders {M : Type*} [CommGroup M] [Fintype M]
       rw [eqn,Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) nonzero]
       simp only [Finsupp.add_apply,hp.factorization_pow,Finsupp.single_eq_same,
         Nat.factorization_eq_zero_of_not_dvd nd,add_zero]
-    have congr := moving_sylow_order T period fixed z.1 hp away
+    have congr := q61 T period fixed z.1 hp away
     rw [fk] at congr
     exact (notmod congr).elim
 
 set_option maxHeartbeats 800000 in
 /-- Small moving subgroups in finite abelian actions of period eleven. -/
-theorem affine_small_moving_orders {V : Type*} [AddCommGroup V] [Finite V]
+theorem q28 {V : Type*} [AddCommGroup V] [Finite V]
     (T : V →+ V) (period : ∀ x : V,T^[11] x=x)
     (size : Nat.card (T-AddMonoidHom.id V).range ≤ 240) :
     Nat.card (T-AddMonoidHom.id V).range ∈ ([1,11,23,67,89,121,199] : List ℕ) := by
@@ -644,7 +610,7 @@ theorem affine_small_moving_orders {V : Type*} [AddCommGroup V] [Finite V]
     apply Subtype.ext
     exact fixed_image_torsion T 11 period (project m:V) (project m).property he
   have card : Nat.card (Multiplicative M)=Nat.card M := Nat.card_congr Multiplicative.toAdd
-  have order := small_moving_orders (M := Multiplicative M) e ep fixed (card ▸ size)
+  have order := q58 (M := Multiplicative M) e ep fixed (card ▸ size)
   rwa [card] at order
 
 
@@ -670,7 +636,7 @@ abbrev Word := List (Label × Label)
 def forward {R : Type*} [Ring R] (a b : R) (k : Label) (x : R) : R :=
   if k = 0 then x else if k = 1 then a*x else b*x+1
 
-def backward {R : Type*} [Ring R] (ia ib : R) (k : Label) (y : R) : R :=
+def q15 {R : Type*} [Ring R] (ia ib : R) (k : Label) (y : R) : R :=
   if k = 0 then y else if k = 1 then ia*y else ib*(y-1)
 
 structure Trace (R : Type*) where
@@ -685,54 +651,46 @@ def trace {R : Type*} (f g : Label → R → R) (x : R) : Word → Trace R
     let r := trace f g (g j y) rest
     ⟨x::r.left, y::r.right, r.endpoint⟩
 
-theorem trace_lengths {R : Type*} (f g : Label → R → R) (x : R) (w : Word) :
-    (trace f g x w).left.length = w.length ∧ (trace f g x w).right.length = w.length := by
-  induction w generalizing x with
-  | nil => simp [trace]
-  | cons ij w ih =>
-    rcases ij with ⟨i,j⟩
-    obtain ⟨hl,hr⟩ := ih (g j (f i x))
-    simp [trace,hl,hr]
 
 /-- Both sides have distinct vertices before the final return. Every label has
 the same number of forward and inverse occurrences. -/
-def BalancedCycle {R : Type*} (f g : Label → R → R) (x : R) (w : Word) : Prop :=
+def q3 {R : Type*} (f g : Label → R → R) (x : R) (w : Word) : Prop :=
   let r := trace f g x w
   (2*w.length = 16 ∨ 2*w.length = 32) ∧
     (∀ k : Label, (w.map Prod.fst).count k = (w.map Prod.snd).count k) ∧
     r.endpoint = x ∧ r.left.Nodup ∧ r.right.Nodup
 
 instance {R : Type*} [DecidableEq R] (f g : Label → R → R) (x : R) (w : Word) :
-    Decidable (BalancedCycle f g x w) := by unfold BalancedCycle; infer_instance
+    Decidable (q3 f g x w) := by unfold q3; infer_instance
 
-def decode : ℕ → ℕ → Word
+def q75 : ℕ → ℕ → Word
   | 0, _ => []
-  | k+1, n => (Fin.ofNat 3 n, Fin.ofNat 3 (n/3)) :: decode k (n/9)
+  | k+1, n => (Fin.ofNat 3 n, Fin.ofNat 3 (n/3)) :: q75 k (n/9)
 
 private abbrev Seed := ℕ × ℕ × ℕ
 private abbrev Table := List (ℕ × List (ℕ × Seed))
 
-private def record (t : Table) (a b : ℕ) : Seed :=
+private def q84 (t : Table) (a b : ℕ) : Seed :=
   ((t.lookup a).bind (fun row => row.lookup b)).getD (0,0,0)
 
 private def check (q : ℕ) (t : Table) (a b : ZMod q) : Bool :=
-  let (z,k,c) := record t a.val b.val
-  decide (BalancedCycle (forward a b) (backward (a^10) (b^10)) (z : ZMod q) (decode k c))
+  let (z,k,c) := q84 t a.val b.val
+  decide (q3 (forward a b) (q15 (a^10) (b^10)) (z : ZMod q) (q75 k c))
 
-private theorem inverse_tenth {R : Type*} [Field R] {a : R} (h : a^11=1) : a^10=a⁻¹ := by
+private theorem q37 {R : Type*} [Field R] {a : R} (h : a^11=1) : a^10=a⁻¹ := by
   have ha : a ≠ 0 := fun eq => by simp [eq] at h
   apply (mul_right_cancel₀ ha)
   simpa [← pow_succ, inv_mul_cancel₀ ha] using h
 
 /-- A positive certificate uses the actual inverse transformations over the field. -/
-private theorem of_check (q : ℕ) [Fact q.Prime] (t : Table) (a b : ZMod q)
+private theorem q29 (q : ℕ) [Fact q.Prime] (t : Table) (a b : ZMod q)
     (ha : a^11=1) (hb : b^11=1) (good : check q t a b = true) :
-    ∃ z w, BalancedCycle (forward a b) (backward a⁻¹ b⁻¹) z w := by
-  obtain ⟨u,j,n,hr⟩ : ∃ u j n, record t a.val b.val = (u,j,n) := ⟨_,_,_,rfl⟩
-  exact ⟨(u : ZMod q), decode j n, by
-    simpa [check,hr,inverse_tenth ha,inverse_tenth hb] using good⟩
+    ∃ z w, q3 (forward a b) (q15 a⁻¹ b⁻¹) z w := by
+  obtain ⟨u,j,n,hr⟩ : ∃ u j n, q84 t a.val b.val = (u,j,n) := ⟨_,_,_,rfl⟩
+  exact ⟨(u : ZMod q), q75 j n, by
+    simpa [check,hr,q37 ha,q37 hb] using good⟩
 
-private def Covered (q : ℕ) (t : Table) : Prop :=
+private def q16 (q : ℕ) (t : Table) : Prop :=
   ∀ a : ZMod q, a^11=1 → a≠1 → ∀ b : ZMod q, b^11=1 → check q t a b = true
 
 -- Each entry gives b, the starting point, the number of label pairs and their base-nine code.
@@ -750,7 +708,7 @@ private def t23 : Table := [
 
 set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 50000 in
-private theorem c23 : Covered 23 t23 := by unfold Covered; decide +kernel
+private theorem c23 : q16 23 t23 := by unfold q16; decide +kernel
 
 private def t67 : Table := [
   (9,[(1,1,8,34695840),(9,1,8,26676156),(14,1,8,25081104),(15,1,8,37355556),(22,1,8,37629228),(24,1,8,31458720),(25,0,16,529390831131776),(40,1,8,25108032),(59,1,8,34851108),(62,0,16,493478932065176),(64,0,16,1496818283909424)]),
@@ -766,7 +724,7 @@ private def t67 : Table := [
 
 set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 50000 in
-private theorem c67 : Covered 67 t67 := by unfold Covered; decide +kernel
+private theorem c67 : q16 67 t67 := by unfold q16; decide +kernel
 
 private def t89 : Table := [
   (2,[(1,2,8,34695840),(2,3,8,24904308),(4,0,16,451721386908920),(8,1,8,31487592),(16,1,8,25973724),(32,0,16,498731376484676),(39,0,16,1469927677455448),(45,0,16,1592786205618648),(64,0,16,500143889269004),(67,1,8,25973724),(78,1,8,31487592)]),
@@ -782,7 +740,7 @@ private def t89 : Table := [
 
 set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 50000 in
-private theorem c89 : Covered 89 t89 := by unfold Covered; decide +kernel
+private theorem c89 : q16 89 t89 := by unfold q16; decide +kernel
 
 private def t199 : Table := [
   (18,[(1,1,8,34695840),(18,1,8,26676156),(61,1,8,34853304),(62,1,8,32552904),(63,0,16,1363071683687280),(103,1,8,26681988),(114,0,16,497712051212828),(121,1,8,34469004),(125,0,16,1115245327465580),(139,0,16,500410805025740),(188,0,16,1500754782304564)]),
@@ -798,7 +756,7 @@ private def t199 : Table := [
 
 set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 50000 in
-private theorem c199 : Covered 199 t199 := by unfold Covered; decide +kernel
+private theorem c199 : q16 199 t199 := by unfold q16; decide +kernel
 
 
 set_option maxRecDepth 5000 in
@@ -806,18 +764,18 @@ set_option maxRecDepth 5000 in
 of length 16 or 32. This theorem concerns the four listed prime fields. -/
 theorem normalized (q : ℕ) (hq : q=23 ∨ q=67 ∨ q=89 ∨ q=199)
     (a b : ZMod q) (ha : orderOf a = 11) (hb : b^11=1) :
-    ∃ z w, BalancedCycle (forward a b) (backward a⁻¹ b⁻¹) z w := by
+    ∃ z w, q3 (forward a b) (q15 a⁻¹ b⁻¹) z w := by
   have pa : a^11=1 := ha ▸ pow_orderOf_eq_one a
   have ne : a≠1 := by rintro rfl; simp at ha
   rcases hq with rfl|rfl|rfl|rfl
   · let : Fact (Nat.Prime 23) := ⟨by decide⟩
-    exact of_check 23 t23 a b pa hb (c23 a pa ne b hb)
+    exact q29 23 t23 a b pa hb (c23 a pa ne b hb)
   · let : Fact (Nat.Prime 67) := ⟨by decide⟩
-    exact of_check 67 t67 a b pa hb (c67 a pa ne b hb)
+    exact q29 67 t67 a b pa hb (c67 a pa ne b hb)
   · let : Fact (Nat.Prime 89) := ⟨by decide⟩
-    exact of_check 89 t89 a b pa hb (c89 a pa ne b hb)
+    exact q29 89 t89 a b pa hb (c89 a pa ne b hb)
   · let : Fact (Nat.Prime 199) := ⟨by decide⟩
-    exact of_check 199 t199 a b pa hb (c199 a pa ne b hb)
+    exact q29 199 t199 a b pa hb (c199 a pa ne b hb)
 
 end NonfreeEleven.SmallField
 end
@@ -832,15 +790,15 @@ open SimpleGraph
 
 variable {F X : Type*} [AddCommGroup F]
 
-def addForward (d : Label → F) (f : Label → X → X) (k : Label) (v : F × X) : F × X :=
+def q5 (d : Label → F) (f : Label → X → X) (k : Label) (v : F × X) : F × X :=
   (v.1+d k,f k v.2)
 
-def addBackward (d : Label → F) (g : Label → X → X) (k : Label) (v : F × X) : F × X :=
+def q12 (d : Label → F) (g : Label → X → X) (k : Label) (v : F × X) : F × X :=
   (v.1-d k,g k v.2)
 
-private theorem trace_translation (d : Label → F) (f g : Label → X → X)
+private theorem q66 (d : Label → F) (f g : Label → X → X)
     (u : F) (x : X) (w : Word) :
-    let r := trace (addForward d f) (addBackward d g) (u,x) w
+    let r := trace (q5 d f) (q12 d g) (u,x) w
     let s := trace f g x w
     r.left.map Prod.snd = s.left ∧ r.right.map Prod.snd = s.right ∧
       r.endpoint.2 = s.endpoint ∧
@@ -850,18 +808,18 @@ private theorem trace_translation (d : Label → F) (f g : Label → X → X)
   | cons ij w ih =>
     rcases ij with ⟨i,j⟩
     obtain ⟨hl,hr,he,hu⟩ := ih (u+d i-d j) (g j (f i x))
-    dsimp only [trace,addForward,addBackward]
+    dsimp only [trace,q5,q12]
     refine ⟨congrArg (List.cons x) hl, congrArg (List.cons (f i x)) hr, he, ?_⟩
     rw [hu]
     simp
     abel
 
 /-- Label balance closes the first coordinate. Projection preserves simplicity. -/
-theorem lift_balanced (d : Label → F) (f g : Label → X → X) (u : F) {x : X} {w : Word}
-    (h : BalancedCycle f g x w) :
-    BalancedCycle (addForward d f) (addBackward d g) (u,x) w := by
+theorem q78 (d : Label → F) (f g : Label → X → X) (u : F) {x : X} {w : Word}
+    (h : q3 f g x w) :
+    q3 (q5 d f) (q12 d g) (u,x) w := by
   obtain ⟨len,bal,stop,left,right⟩ := h
-  obtain ⟨hl,hr,he,hu⟩ := trace_translation d f g u x w
+  obtain ⟨hl,hr,he,hu⟩ := q66 d f g u x w
   have same := ((List.perm_iff_count.mpr bal).map d).sum_eq
   refine ⟨len,bal,Prod.ext ?_ (he.trans stop),List.Nodup.of_map Prod.snd (hl ▸ left),
     List.Nodup.of_map Prod.snd (hr ▸ right)⟩
@@ -872,7 +830,7 @@ private def vertices (f g : Label → X → X) (x : X) : Word → List (Bool × 
   | [] => []
   | (i,j)::w => (false,x)::(true,f i x)::vertices f g (g j (f i x)) w
 
-private theorem mem_vertices (f g : Label → X → X) (x z : X) (w : Word) :
+private theorem q43 (f g : Label → X → X) (x z : X) (w : Word) :
     ((false,z) ∈ vertices f g x w ↔ z ∈ (trace f g x w).left) ∧
     ((true,z) ∈ vertices f g x w ↔ z ∈ (trace f g x w).right) := by
   induction w generalizing x with
@@ -882,7 +840,7 @@ private theorem mem_vertices (f g : Label → X → X) (x z : X) (w : Word) :
     obtain ⟨hl,hr⟩ := ih (g j (f i x))
     simp [vertices,trace,hl,hr]
 
-private theorem nodup_vertices (f g : Label → X → X) (x : X) (w : Word)
+private theorem q76 (f g : Label → X → X) (x : X) (w : Word)
     (left : (trace f g x w).left.Nodup) (right : (trace f g x w).right.Nodup) :
     (vertices f g x w).Nodup := by
   induction w generalizing x with
@@ -895,47 +853,47 @@ private theorem nodup_vertices (f g : Label → X → X) (x : X) (w : Word)
       intro hm
       rcases List.mem_cons.mp hm with hit|later
       · exact Bool.noConfusion (congrArg Prod.fst hit)
-      · exact hl ((mem_vertices f g _ _ w).1.mp later),
-      List.nodup_cons.mpr ⟨fun hx => hr ((mem_vertices f g _ _ w).2.mp hx),ih _ ls rs⟩⟩
+      · exact hl ((q43 f g _ _ w).1.mp later),
+      List.nodup_cons.mpr ⟨fun hx => hr ((q43 f g _ _ w).2.mp hx),ih _ ls rs⟩⟩
 
 section Walk
 variable (f g : Label → X → X) (G : SimpleGraph (Bool × X))
   (edge : ∀ k x, G.Adj (false,x) (true,f k x))
   (inv : ∀ k x, f k (g k x) = x)
 
-private def asWalk (x : X) : (w : Word) →
+private def q44 (x : X) : (w : Word) →
     G.Walk (false,x) (false,(trace f g x w).endpoint)
   | [] => .nil
   | (i,j)::w => .cons (edge i x) (.cons
       (show G.Adj (true,f i x) (false,g j (f i x)) by
         simpa only [inv] using (edge j (g j (f i x))).symm)
-      (asWalk (g j (f i x)) w))
+      (q44 (g j (f i x)) w))
 
-private theorem asWalk_info (x : X) (w : Word) :
-    let p := asWalk f g G edge inv x w
+private theorem q82 (x : X) (w : Word) :
+    let p := q44 f g G edge inv x w
     p.length = 2*w.length ∧ p.support = vertices f g x w ++ [(false,(trace f g x w).endpoint)] := by
   induction w generalizing x with
-  | nil => simp [asWalk,vertices,trace]
+  | nil => simp [q44,vertices,trace]
   | cons ij w ih =>
     rcases ij with ⟨i,j⟩
     obtain ⟨hl,hs⟩ := ih (g j (f i x))
-    simp [asWalk,vertices,trace,hl,hs,Nat.mul_add]
+    simp [q44,vertices,trace,hl,hs,Nat.mul_add]
 
 include edge inv in
 /-- Convert a balanced alternating word to actual containment of the ordinary cycle graph. -/
-theorem graph_of_balanced (x : X) (w : Word) (ok : BalancedCycle f g x w) :
+theorem q67 (x : X) (w : Word) (ok : q3 f g x w) :
     cycleGraph 16 ⊑ G ∨ cycleGraph 32 ⊑ G := by
   obtain ⟨size,_,closed,left,right⟩ := ok
-  let p := asWalk f g G edge inv x w
+  let p := q44 f g G edge inv x w
   let c := p.copy rfl (congrArg (Prod.mk false) closed)
-  obtain ⟨len,supp⟩ := asWalk_info f g G edge inv x w
+  obtain ⟨len,supp⟩ := q82 f g G edge inv x w
   have length : c.length = 2*w.length := by simpa [c,p] using len
   have large : 3 ≤ c.length := by omega
   have nn : ¬c.Nil := fun h => by have := h.length_eq_zero; omega
   have distinct : c.support.dropLast.Nodup := by
     dsimp [c,p]
     rw [Walk.support_copy,supp]
-    simpa using nodup_vertices f g x w left right
+    simpa using q76 f g x w left right
   have cycle : c.IsCycle := Walk.isCycle_iff_isPath_tail_and_le_length.mpr ⟨by
     rw [Walk.isPath_def,c.support_tail_of_not_nil nn]
     exact c.tail_support_perm_dropLast_support.nodup_iff.mpr distinct,large⟩
@@ -947,25 +905,25 @@ end Walk
 set_option maxRecDepth 5000 in
 /-- The normalized small-field cycles survive arbitrary independent label translations
 on an abelian coordinate. The graph may have additional edges. -/
-theorem separated (q : ℕ) (hq : q=23 ∨ q=67 ∨ q=89 ∨ q=199)
+theorem q71 (q : ℕ) (hq : q=23 ∨ q=67 ∨ q=89 ∨ q=199)
     (a b : ZMod q) (ha : orderOf a=11) (hb : b^11=1)
     (d : Label → F) (G : SimpleGraph (Bool × (F × ZMod q)))
-    (edge : ∀ k x, G.Adj (false,x) (true,addForward d (forward a b) k x)) :
+    (edge : ∀ k x, G.Adj (false,x) (true,q5 d (forward a b) k x)) :
     cycleGraph 16 ⊑ G ∨ cycleGraph 32 ⊑ G := by
   obtain ⟨x,w,ok⟩ := normalized q hq a b ha hb
   let prime : Fact q.Prime := ⟨by rcases hq with rfl|rfl|rfl|rfl <;> decide⟩
   have pa : a^11=1 := ha ▸ pow_orderOf_eq_one a
   have na : a≠0 := fun h => by simp [h] at pa
   have nb : b≠0 := fun h => by simp [h] at hb
-  apply graph_of_balanced (addForward d (forward a b)) (addBackward d (backward a⁻¹ b⁻¹)) G edge
-    _ (0,x) w (lift_balanced d _ _ 0 ok)
+  apply q67 (q5 d (forward a b)) (q12 d (q15 a⁻¹ b⁻¹)) G edge
+    _ (0,x) w (q78 d _ _ 0 ok)
   rintro k ⟨v,z⟩
   apply Prod.ext
-  · simp [addForward,addBackward]
-  · change forward a b k (backward a⁻¹ b⁻¹ k z) = z
+  · simp [q5,q12]
+  · change forward a b k (q15 a⁻¹ b⁻¹ k z) = z
     by_cases h : k=0
-    · simp [h,forward,backward]
-    by_cases h' : k=1 <;> simp [h,h',forward,backward,na,nb]
+    · simp [h,forward,q15]
+    by_cases h' : k=1 <;> simp [h,h',forward,q15,na,nb]
 
 end NonfreeEleven.SmallField
 end
@@ -974,7 +932,7 @@ section
 /- # Nilpotence of the displacement operator on the 121-element moving subgroup -/
 namespace NonfreeEleven
 
-private theorem fixed_card_congr {A : Type*} [AddCommGroup A] [Finite A]
+private theorem q23 {A : Type*} [AddCommGroup A] [Finite A]
     (U : A →+ A) (period : ∀ x : A,U^[11] x=x) :
     Nat.card A ≡ Nat.card (U-AddMonoidHom.id A).ker [MOD 11] := by
   classical
@@ -993,13 +951,13 @@ private theorem fixed_card_congr {A : Type*} [AddCommGroup A] [Finite A]
   rw [← Nat.card_congr e,Nat.card_eq_fintype_card,Nat.card_eq_fintype_card]
   exact Equiv.Perm.card_fixedPoints_modEq ep
 
-private theorem displacement_zero_small {A : Type*} [AddCommGroup A] [Finite A]
+private theorem q41 {A : Type*} [AddCommGroup A] [Finite A]
     (U : A →+ A) (period : ∀ x : A,U^[11] x=x) (size : Nat.card A=1 ∨ Nat.card A=11) :
     ∀ x : A, U x=x := by
   let D := U-AddMonoidHom.id A
   have prod : Nat.card D.ker*Nat.card D.range=Nat.card A := by
     rw [← AddSubgroup.index_ker,D.ker.card_mul_index]
-  have cong := fixed_card_congr U period
+  have cong := q23 U period
   change Nat.card A%11=Nat.card D.ker%11 at cong
   have hk : 0<Nat.card D.ker := Nat.card_pos
   have hr : 0<Nat.card D.range := Nat.card_pos
@@ -1020,7 +978,7 @@ private theorem displacement_zero_small {A : Type*} [AddCommGroup A] [Finite A]
 
 /-- On a finite abelian group of order eleven squared, every period-eleven
 endomorphism satisfies (U−1)²=0. -/
-theorem displacement_sq_of_121 {A : Type*} [AddCommGroup A] [Finite A]
+theorem q45 {A : Type*} [AddCommGroup A] [Finite A]
     (U : A →+ A) (period : ∀ x : A,U^[11] x=x) (size : Nat.card A=121) :
     ∀ x : A,U (U x-x)=U x-x := by
   let D := U-AddMonoidHom.id A
@@ -1039,7 +997,7 @@ theorem displacement_sq_of_121 {A : Type*} [AddCommGroup A] [Finite A]
     change Nat.card D.ker*Nat.card D.range=121
     rw [← AddSubgroup.index_ker,D.ker.card_mul_index,size]
   have div : Nat.card M ∣ 11^2 := ⟨Nat.card D.ker,by rw [Nat.mul_comm]; exact prod.symm⟩
-  have cong := fixed_card_congr U period
+  have cong := q23 U period
   change Nat.card A%11=Nat.card D.ker%11 at cong
   rw [size] at cong
   obtain ⟨k,hk,eq⟩ := (Nat.dvd_prime_pow (by decide : Nat.Prime 11)).mp div
@@ -1053,11 +1011,11 @@ theorem displacement_sq_of_121 {A : Type*} [AddCommGroup A] [Finite A]
       rw [one] at cong
       contradiction
   intro x
-  exact congrArg (fun z : M => (z:A)) (displacement_zero_small S sp small (D.rangeRestrict x))
+  exact congrArg (fun z : M => (z:A)) (q41 S sp small (D.rangeRestrict x))
 
 /-- In a moving subgroup of size 121 all elements are killed by eleven,
 and (T−1) cubed vanishes on the entire abelian group. -/
-theorem moving_121_exponent {V : Type*} [AddCommGroup V] [Finite V]
+theorem q8 {V : Type*} [AddCommGroup V] [Finite V]
     (T : V →+ V) (period : ∀ x : V,T^[11] x=x)
     (size : Nat.card (T-AddMonoidHom.id V).range=121) (x : V) :
     11 • (T x-x)=0 ∧ T (T (T x-x)-(T x-x))=T (T x-x)-(T x-x) := by
@@ -1076,7 +1034,7 @@ theorem moving_121_exponent {V : Type*} [AddCommGroup V] [Finite V]
   let b : V := T x-x
   let c : V := T b-b
   have tc : T c=c := congrArg (fun z : M => (z:V))
-    (displacement_sq_of_121 S sp size (D.rangeRestrict x))
+    (q45 S sp size (D.rangeRestrict x))
   have tx : T x=x+b := by dsimp [b]; abel
   have tb : T b=b+c := by dsimp [c]; abel
   have orbit (n : ℕ) : T^[n] x=x+n • b+n.choose 2 • c := by
@@ -1136,18 +1094,18 @@ theorem Hall.ext {a b : Hall} (hx : a.x=b.x) (hy : a.y=b.y) (hz : a.z=b.z)
   simp_all
 
 def tri (n : ℤ) := n*(n-1)/2
-lemma twice_tri (n : ℤ) : 2*tri n = n*(n-1) := by
+lemma q10 (n : ℤ) : 2*tri n = n*(n-1) := by
   have dv : 2 ∣ n*(n-1) := by
     rcases Int.even_or_odd n with ⟨a,ha⟩ | ⟨a,ha⟩
     · exact ⟨a*(n-1),by rw [ha]; ring⟩
     · exact ⟨n*a,by rw [ha]; ring⟩
   exact Int.mul_ediv_cancel' dv
 
-lemma tri_add (m n : ℤ) : tri (m+n) = tri m + tri n + m*n := by
-  nlinarith only [twice_tri (m+n),twice_tri m,twice_tri n]
+lemma q80 (m n : ℤ) : tri (m+n) = tri m + tri n + m*n := by
+  nlinarith only [q10 (m+n),q10 m,q10 n]
 
-lemma tri_neg (n : ℤ) : tri (-n) = tri n + n := by
-  nlinarith only [twice_tri (-n),twice_tri n]
+lemma q86 (n : ℤ) : tri (-n) = tri n + n := by
+  nlinarith only [q10 (-n),q10 n]
 
 instance hMul : Mul Hall := ⟨fun g h =>
   ⟨g.x+h.x,g.y+h.y,g.z+h.z+g.x*h.y,
@@ -1160,28 +1118,28 @@ instance hInv : Inv Hall := ⟨fun g =>
    -g.u+g.y*tri g.x+g.x*(g.z-g.x*g.y),
    -g.v+g.y*g.z-g.x*tri (-g.y)⟩⟩
 
-lemma mul_mk (g h : Hall) : g*h =
+lemma q14 (g h : Hall) : g*h =
   ⟨g.x+h.x,g.y+h.y,g.z+h.z+g.x*h.y,
     g.u+h.u+h.y*tri g.x+h.x*(g.z+g.x*h.y),
     g.v+h.v+h.y*g.z+g.x*tri h.y⟩ := rfl
-lemma one_mk : (1 : Hall) = ⟨0,0,0,0,0⟩ := rfl
-lemma inv_mk (g : Hall) : g⁻¹ =
+lemma q46 : (1 : Hall) = ⟨0,0,0,0,0⟩ := rfl
+lemma q88 (g : Hall) : g⁻¹ =
   ⟨-g.x,-g.y,-g.z+g.x*g.y,
    -g.u+g.y*tri g.x+g.x*(g.z-g.x*g.y),
    -g.v+g.y*g.z-g.x*tri (-g.y)⟩ := rfl
 
-lemma tri_zero : tri 0 = 0 := rfl
+lemma q6 : tri 0 = 0 := rfl
 instance : Group Hall where
   mul := (·*·)
   one := 1
   inv := Inv.inv
-  mul_assoc g h k := by apply Hall.ext <;> simp only [mul_mk,tri_add] <;> ring
-  one_mul g := by apply Hall.ext <;> simp [mul_mk,one_mk,tri_zero]
-  mul_one g := by apply Hall.ext <;> simp [mul_mk,one_mk,tri_zero]
+  mul_assoc g h k := by apply Hall.ext <;> simp only [q14,q80] <;> ring
+  one_mul g := by apply Hall.ext <;> simp [q14,q46,q6]
+  mul_one g := by apply Hall.ext <;> simp [q14,q46,q6]
   inv_mul_cancel g := by
-    apply Hall.ext <;> simp [mul_mk,inv_mk,one_mk,tri_neg]
-    all_goals nlinarith only [congrArg (fun q : ℤ => g.y*q) (twice_tri g.x),
-      congrArg (fun q : ℤ => g.x*q) (twice_tri g.y)]
+    apply Hall.ext <;> simp [q14,q88,q46,q86]
+    all_goals nlinarith only [congrArg (fun q : ℤ => g.y*q) (q10 g.x),
+      congrArg (fun q : ℤ => g.x*q) (q10 g.y)]
 
 def X : Hall := ⟨1,0,0,0,0⟩
 def Y : Hall := ⟨0,1,0,0,0⟩
@@ -1191,10 +1149,10 @@ def E : Hall := ⟨0,0,0,0,1⟩
 
 variable {A : Type*} [Group A] (φ : Hall →* A)
 
-lemma tri_succ (n : ℤ) : tri (n+1) = tri n+n := by
-  rw [tri_add]; change tri n+0+n*1=tri n+n; ring
+lemma q85 (n : ℤ) : tri (n+1) = tri n+n := by
+  rw [q80]; change tri n+0+n*1=tri n+n; ring
 
-lemma collect_class_two (a b c : A) (ab : a*b = b*a*c) (ac : Commute a c) (bc : Commute b c)
+lemma q13 (a b c : A) (ab : a*b = b*a*c) (ac : Commute a c) (bc : Commute b c)
     (x y : ℤ) : a^x*b^y = b^y*a^x*c^(x*y) := by
   have hr : SemiconjBy b (a*c) a := by simpa only [SemiconjBy,mul_assoc] using ab.symm
   have hh := (hr.zpow_right x).eq.symm
@@ -1208,11 +1166,11 @@ lemma collect_class_two (a b c : A) (ab : a*b = b*a*c) (ac : Commute a c) (bc : 
     a^x*b^y = b^y*c^(x*y)*a^x := hy
     _ = b^y*a^x*c^(x*y) := by rw [mul_assoc,(ac.zpow_zpow x (x*y)).symm.eq,mul_assoc]
 
-lemma collect_a_power_b (a b c d : A) (ab : a*b=b*a*c) (ca : c*a=a*c*d)
+lemma q68 (a b c d : A) (ab : a*b=b*a*c) (ca : c*a=a*c*d)
     (dc : ∀ t : A, Commute d t) (n : ℤ) :
     a^n*b = b*a^n*c^n*d^tri n := by
   have shift (i : ℤ) : c^i*a=a*c^i*d^i := by
-    simpa using collect_class_two c a d ca (dc c).symm (dc a).symm i 1
+    simpa using q13 c a d ca (dc c).symm (dc a).symm i 1
   have step (i : ℤ) :
       a^(i+1)*b = b*a^(i+1)*c^(i+1)*d^tri (i+1) ↔
       a^i*b = b*a^i*c^i*d^tri i := by
@@ -1228,20 +1186,20 @@ lemma collect_a_power_b (a b c d : A) (ab : a*b=b*a*c) (ca : c*a=a*c*d)
           simpa only [mul_assoc] using congrArg (fun t => b*a^i*c^i*t) c1
         _ = (b*a^i)*(a*c^i*d^i)*c*d^tri i := by rw [shift i]
         _ = b*a^(i+1)*c^(i+1)*d^tri (i+1) := by
-          rw [zpow_add_one,zpow_add_one,tri_succ,add_comm (tri i),zpow_add]
+          rw [zpow_add_one,zpow_add_one,q85,add_comm (tri i),zpow_add]
           simpa only [mul_assoc] using congrArg (fun t => b*a^i*a*c^i*t*d^tri i) c2
     rw [left,right,mul_left_inj]
   induction n using Int.induction_on with
-  | zero => simp [tri_zero]
+  | zero => simp [q6]
   | succ k ih => exact (step _).mpr ih
   | pred k ih =>
     apply (step _).mp
     simpa using ih
 
-def evalFn (a b c d e : A) (g : Hall) :=
+def q2 (a b c d e : A) (g : Hall) :=
   b^g.y * a^g.x * c^g.z * (d^g.u*e^g.v)
 
-lemma axisHall (x y z u v : ℤ) (h : (x,y,z,u,v)=(1,0,0,0,0) ∨
+lemma q20 (x y z u v : ℤ) (h : (x,y,z,u,v)=(1,0,0,0,0) ∨
     (x,y,z,u,v)=(0,1,0,0,0) ∨ (x,y,z,u,v)=(0,0,1,0,0) ∨
     (x,y,z,u,v)=(0,0,0,1,0) ∨ (x,y,z,u,v)=(0,0,0,0,1)) (n : ℤ) :
     (⟨x,y,z,u,v⟩ : Hall)^n = ⟨n*x,n*y,n*z,n*u,n*v⟩ := by
@@ -1250,27 +1208,27 @@ lemma axisHall (x y z u v : ℤ) (h : (x,y,z,u,v)=(1,0,0,0,0) ∨
   have adds (i j : ℤ) : f (i+j)=f i*f j := by
     rcases h with h|h|h|h|h <;> simp only [Prod.mk.injEq] at h <;>
       obtain ⟨rfl,rfl,rfl,rfl,rfl⟩ := h <;>
-      apply Hall.ext <;> simp [f,mul_mk,tri_zero]
+      apply Hall.ext <;> simp [f,q14,q6]
   let F : Multiplicative ℤ →* Hall := {
     toFun t := f t.toAdd
-    map_one' := by simp [f,one_mk]
+    map_one' := by simp [f,q46]
     map_mul' := fun i j => adds _ _ }
   have eq := map_zpow F (Multiplicative.ofAdd 1) n
   change f (n • (1:ℤ)) = (f 1)^n at eq
   simpa [f] using eq.symm
 
 
-lemma factors (g : Hall) : Y^g.y*X^g.x*C^g.z*D^g.u*E^g.v=g := by
-  have hx := axisHall 1 0 0 0 0 (by decide) g.x
-  have hy := axisHall 0 1 0 0 0 (by decide) g.y
-  have hz := axisHall 0 0 1 0 0 (by decide) g.z
-  have hu := axisHall 0 0 0 1 0 (by decide) g.u
-  have hv := axisHall 0 0 0 0 1 (by decide) g.v
+lemma q87 (g : Hall) : Y^g.y*X^g.x*C^g.z*D^g.u*E^g.v=g := by
+  have hx := q20 1 0 0 0 0 (by decide) g.x
+  have hy := q20 0 1 0 0 0 (by decide) g.y
+  have hz := q20 0 0 1 0 0 (by decide) g.z
+  have hu := q20 0 0 0 1 0 (by decide) g.u
+  have hv := q20 0 0 0 0 1 (by decide) g.v
   unfold X Y C D E
   rw [hx,hy,hz,hu,hv]
-  apply Hall.ext <;> simp [mul_mk,tri_zero]
+  apply Hall.ext <;> simp [q14,q6]
 
-lemma telescope {F : Hall → A} (s : Hall) (q : A) (move : ∀ g,F (g*s)=F g*q)
+lemma q18 {F : Hall → A} (s : Hall) (q : A) (move : ∀ g,F (g*s)=F g*q)
     (g : Hall) (n : ℤ) : F (g*s^n)=F g*q^n := by
   have step (k : ℤ) : F (g*s^(k+1))=F g*q^(k+1) ↔ F (g*s^k)=F g*q^k := by
     rw [zpow_add_one,zpow_add_one,←mul_assoc,move,←mul_assoc,mul_left_inj]
@@ -1279,34 +1237,34 @@ lemma telescope {F : Hall → A} (s : Hall) (q : A) (move : ∀ g,F (g*s)=F g*q)
   | succ k ih => exact (step _).mpr ih
   | pred k ih => apply (step _).mp; simpa using ih
 
-lemma central_slide (d : A) (hd : ∀ x, Commute d x) (k : ℤ) (s t : A) :
+lemma q38 (d : A) (hd : ∀ x, Commute d x) (k : ℤ) (s t : A) :
     d^k*(s*t)=s*(d^k*t) := by rw [←mul_assoc,((hd s).zpow_left k).eq,mul_assoc]
 
-lemma extend_letters (a b c d e : A)
+lemma q77 (a b c d e : A)
     (ab : a*b=b*a*c) (ca : c*a=a*c*d) (cb : c*b=b*c*e)
     (hd : ∀ t : A, Commute d t) (he : ∀ t : A, Commute e t) :
     ∀ g : Hall,
-      evalFn a b c d e (g*X) = evalFn a b c d e g*a ∧
-      evalFn a b c d e (g*Y) = evalFn a b c d e g*b ∧
-      evalFn a b c d e (g*C) = evalFn a b c d e g*c ∧
-      evalFn a b c d e (g*D) = evalFn a b c d e g*d ∧
-      evalFn a b c d e (g*E) = evalFn a b c d e g*e := by
+      q2 a b c d e (g*X) = q2 a b c d e g*a ∧
+      q2 a b c d e (g*Y) = q2 a b c d e g*b ∧
+      q2 a b c d e (g*C) = q2 a b c d e g*c ∧
+      q2 a b c d e (g*D) = q2 a b c d e g*d ∧
+      q2 a b c d e (g*E) = q2 a b c d e g*e := by
   intro g
   let tail := d^g.u*e^g.v
   have tc (t : A) : Commute tail t :=
     ((hd t).zpow_left g.u).mul_left ((he t).zpow_left g.v)
   have shiftA : c^g.z*a=a*c^g.z*d^g.z := by
-    simpa using collect_class_two c a d ca (hd c).symm (hd a).symm g.z 1
+    simpa using q13 c a d ca (hd c).symm (hd a).symm g.z 1
   have shiftB : c^g.z*b=b*c^g.z*e^g.z := by
-    simpa using collect_class_two c b e cb (he c).symm (he b).symm g.z 1
-  have right (t : A) : evalFn a b c d e g*t=b^g.y*a^g.x*(c^g.z*t)*tail := by
-    simpa only [evalFn,tail,mul_assoc] using congrArg (fun w => b^g.y*a^g.x*c^g.z*w) (tc t).eq
+    simpa using q13 c b e cb (he c).symm (he b).symm g.z 1
+  have right (t : A) : q2 a b c d e g*t=b^g.y*a^g.x*(c^g.z*t)*tail := by
+    simpa only [q2,tail,mul_assoc] using congrArg (fun w => b^g.y*a^g.x*c^g.z*w) (tc t).eq
   refine ⟨?_,?_,?_,?_,?_⟩
   · rw [right,shiftA]
-    simp [evalFn,X,mul_mk,tri_zero,zpow_add,tail,mul_assoc]
+    simp [q2,X,q14,q6,zpow_add,tail,mul_assoc]
     rw [(Commute.zpow_zpow_self d g.z g.u).left_comm]
   · rw [right,shiftB]
-    have hb := collect_a_power_b a b c d ab ca hd g.x
+    have hb := q68 a b c d ab ca hd g.x
     have h2 : b^g.y*a^g.x*(b*c^g.z*e^g.z)*tail =
         b^g.y*(b*a^g.x*c^g.x*d^tri g.x)*c^g.z*e^g.z*tail := by
       rw [←hb]; simp only [mul_assoc]
@@ -1314,32 +1272,32 @@ lemma extend_letters (a b c d e : A)
     have zz : g.z+g.x=g.x+g.z := add_comm _ _
     have uu : g.u+tri g.x=tri g.x+g.u := add_comm _ _
     have vv : g.v+g.z=g.z+g.v := add_comm _ _
-    simp [evalFn,Y,mul_mk,show tri 1=0 from rfl,zz,uu,vv,zpow_add,tail,mul_assoc]
-    rw [central_slide d hd (tri g.x) (c^g.z), central_slide e he g.z (d^g.u)]
+    simp [q2,Y,q14,show tri 1=0 from rfl,zz,uu,vv,zpow_add,tail,mul_assoc]
+    rw [q38 d hd (tri g.x) (c^g.z), q38 e he g.z (d^g.u)]
   · rw [right]
-    simp [evalFn,C,mul_mk,tri_zero,zpow_add_one,tail,mul_assoc]
+    simp [q2,C,q14,q6,zpow_add_one,tail,mul_assoc]
   · change _ = b^g.y*a^g.x*c^g.z*(d^g.u*e^g.v)*d
-    simp [evalFn,D,mul_mk,tri_zero,zpow_add_one,mul_assoc,((he d).zpow_left g.v).eq]
-  · simp [evalFn,E,mul_mk,tri_zero,zpow_add_one,mul_assoc]
+    simp [q2,D,q14,q6,zpow_add_one,mul_assoc,((he d).zpow_left g.v).eq]
+  · simp [q2,E,q14,q6,zpow_add_one,mul_assoc]
 
-def toGroup (a b c d e : A)
+def q69 (a b c d e : A)
     (ab : a*b=b*a*c) (ca : c*a=a*c*d) (cb : c*b=b*c*e)
     (hd : ∀ t : A, Commute d t) (he : ∀ t : A, Commute e t) : Hall →* A where
-  toFun := evalFn a b c d e
-  map_one' := by simp [evalFn,one_mk]
+  toFun := q2 a b c d e
+  map_one' := by simp [q2,q46]
   map_mul' g h := by
-    let F := evalFn a b c d e
-    have letters := extend_letters a b c d e ab ca cb hd he
+    let F := q2 a b c d e
+    have letters := q77 a b c d e ab ca cb hd he
     have letters' (u : Hall) : F (u*X)=F u*a ∧ F (u*Y)=F u*b ∧ F (u*C)=F u*c ∧
         F (u*D)=F u*d ∧ F (u*E)=F u*e := letters u
-    have eq := congrArg (fun w => g*w) (factors h)
+    have eq := congrArg (fun w => g*w) (q87 h)
     change F (g*h)=F g * _
     rw [←eq]
     simp only [←mul_assoc]
-    rw [telescope E e (fun u => (letters' u).2.2.2.2),telescope D d (fun u => (letters' u).2.2.2.1),
-      telescope C c (fun u => (letters' u).2.2.1),telescope X a (fun u => (letters' u).1),
-      telescope Y b (fun u => (letters' u).2.1)]
-    simp [F,evalFn,mul_assoc]
+    rw [q18 E e (fun u => (letters' u).2.2.2.2),q18 D d (fun u => (letters' u).2.2.2.1),
+      q18 C c (fun u => (letters' u).2.2.1),q18 X a (fun u => (letters' u).1),
+      q18 Y b (fun u => (letters' u).2.1)]
+    simp [F,q2,mul_assoc]
 
 open scoped commutatorElement
 
@@ -1362,9 +1320,9 @@ theorem class_three_closed {A : Type*} [Group A] [Group.IsNilpotent A]
   have ab : a*b=b*a*c := by dsimp [c,commutatorElement_def]; group
   have ca : c*a=a*c*d := by dsimp only [d,commutatorElement_def]; group
   have cb : c*b=b*c*e := by dsimp only [e,commutatorElement_def]; group
-  let F := toGroup a b c d e ab ca cb (third a) (third b)
-  have fa : F X=a := by simp [F,toGroup,evalFn,X]
-  have fb : F Y=b := by simp [F,toGroup,evalFn,Y]
+  let F := q69 a b c d e ab ca cb (third a) (third b)
+  have fa : F X=a := by simp [F,q69,q2,X]
+  have fb : F Y=b := by simp [F,q69,q2,Y]
   have close : Y⁻¹*X*Y*Y*X⁻¹*Y*X*Y⁻¹*X*X*Y*X⁻¹*X⁻¹*Y⁻¹*X*X*Y⁻¹*X⁻¹*X⁻¹*X⁻¹=1 := by decide
   simpa only [map_mul,map_inv,map_one,fa,fb] using congrArg F close
 
@@ -1382,14 +1340,14 @@ Codex, gpt-6.2-astra.
 
 namespace NonfreeEleven.Projected
 
-def direction : Fin 12 → ZMod 11 × ZMod 11 := ![(1,0),(1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(1,9),(1,10),(0,1)]
+def q1 : Fin 12 → ZMod 11 × ZMod 11 := ![(1,0),(1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(1,9),(1,10),(0,1)]
 def word : Fin 32 → Fin 3 := ![0,1,0,1,0,1,0,2,1,0,1,2,0,1,0,1,2,0,1,0,1,2,1,0,2,1,2,0,2,0,1,2]
 
 def step (i j u v : ZMod 11) (c : Fin 3) (z : ZMod 11 × ZMod 11) : ZMod 11 × ZMod 11 :=
   (z.1+(![0,u,v] : Fin 3 → ZMod 11) c, z.2+(![0,i,j] : Fin 3 → ZMod 11) c*z.1)
 
 /-- Positions indexed by a cyclic word, alternating between its two sides. -/
-def SimplePath (i j u v : ZMod 11) (z : Fin 32 → ZMod 11 × ZMod 11) : Prop :=
+def q11 (i j u v : ZMod 11) (z : Fin 32 → ZMod 11 × ZMod 11) : Prop :=
   (∀ p q : Fin 32,p.val%2=q.val%2 → z p=z q → p=q) ∧
   ∀ k : Fin 32,if k.val%2=0 then z (k+1)=step i j u v (word k) (z k)
     else z k=step i j u v (word k) (z (k+1))
@@ -1408,30 +1366,30 @@ private def packed : Fin 12 → Fin 12 → ℕ := ![
   ![17138542271360200490846470426793003853957741531526179488530288787972,13251098894315178921187006556275422344719643593972359986688663077638,21808766823471610781584792194715109924340555026299833128584795111682,799378035943598378016806043885396928771888305202968943166539251712,993417905126195049167287886989026060276299128729077273520364666880,24531958837850695399136516439948796110809874814325024784278890741889,22584926300926959099043058790151553294571916568919626922108433187074,1575537513404218796889641460917218024956982421818282058932040318976,1769577382581020719276224161775179656463040883838255443227433058304,1963617251757868264057769526624785757495130487039011563289012682752,0,17315998641213136786361506302770419978226630020290276984828122644996],
   ![10187924340766157899882415838537468024820649692027048223400611856900,15494998128110647275621957887456900300237600147674580926434172289798,422909652640812261869551425922465946792276114271563172550421938176,635192596101346701599445537038200854656780118898574374601773711360,847475539561926769250605377360607789794592921948185908765987602432,1059758483022506836901765217683072289896900039066091459345285021696,3819435735024121244635811270847091892808156894691008300921919635585,1484324369943625492275661508139944934050477877985565663883300077568,4244001621945239899758511967387715597868028951178840820674042265729,4686809570639516514099666302967885692129718481715332491297178009858,7428245975363623178187064893916548419543268062678476104801724694915,0]]
 
-private def packedPoint (r s : Fin 12) (k : Fin 32) : ZMod 11 × ZMod 11 :=
+private def q54 (r s : Fin 12) (k : Fin 32) : ZMod 11 × ZMod 11 :=
   let code := (packed r s >>> (7*k.val))%128
   ((code%11 : ℕ),(code/11 : ℕ))
 
 set_option maxRecDepth 5000 in
 set_option maxHeartbeats 20000000 in
-private theorem table_valid (r : Fin 12) :
-    ∀ s : Fin 12, r≠s → SimplePath (direction r).1 (direction r).2 (direction s).1 (direction s).2 (packedPoint r s) := by
-  fin_cases r <;> unfold SimplePath <;> decide
+private theorem q83 (r : Fin 12) :
+    ∀ s : Fin 12, r≠s → q11 (q1 r).1 (q1 r).2 (q1 s).1 (q1 s).2 (q54 r s) := by
+  fin_cases r <;> unfold q11 <;> decide
 
 /-- Every ordered pair of different projective directions admits the projected simple cycle. -/
-theorem projected_normalized (r s : Fin 12) (ne : r≠s) :
-    ∃ z : Fin 32 → ZMod 11 × ZMod 11, SimplePath (direction r).1 (direction r).2 (direction s).1 (direction s).2 z :=
-  ⟨packedPoint r s,table_valid r s ne⟩
+theorem q55 (r s : Fin 12) (ne : r≠s) :
+    ∃ z : Fin 32 → ZMod 11 × ZMod 11, q11 (q1 r).1 (q1 r).2 (q1 s).1 (q1 s).2 z :=
+  ⟨q54 r s,q83 r s ne⟩
 
 /-- Reinsert arbitrary nonzero scalar multiples of the two projective directions. -/
-theorem projective_scaling
+theorem q62
     (good : ∀ r s : Fin 12,r≠s → ∃ z : Fin 32 → ZMod 11 × ZMod 11,
-      SimplePath (direction r).1 (direction r).2 (direction s).1 (direction s).2 z)
+      q11 (q1 r).1 (q1 r).2 (q1 s).1 (q1 s).2 z)
     (i j u v : ZMod 11) (det : i*v≠j*u) :
-    ∃ z : Fin 32 → ZMod 11 × ZMod 11,SimplePath i j u v z := by
+    ∃ z : Fin 32 → ZMod 11 × ZMod 11,q11 i j u v z := by
   let _ : Fact (Nat.Prime 11) := ⟨by decide⟩
   have directions : ∀ x y : ZMod 11,x≠0 ∨ y≠0 →
-      ∃ n : Fin 12, ∃ k : ZMod 11,k≠0 ∧ x=k*(direction n).1 ∧ y=k*(direction n).2 := by decide
+      ∃ n : Fin 12, ∃ k : ZMod 11,k≠0 ∧ x=k*(q1 n).1 ∧ y=k*(q1 n).2 := by decide
   have ij : i≠0 ∨ j≠0 := by by_contra! h; exact det (by simp [h.1,h.2])
   have uv : u≠0 ∨ v≠0 := by by_contra! h; exact det (by simp [h.1,h.2])
   obtain ⟨r,A,nA,hi,hj⟩ := directions i j ij
@@ -1448,7 +1406,7 @@ theorem projective_scaling
     exact Prod.ext (mul_left_cancel₀ nB (congrArg Prod.fst e))
       (mul_left_cancel₀ (mul_ne_zero nA nB) (congrArg Prod.snd e))
   have transform (c : Fin 3) (w : ZMod 11 × ZMod 11) :
-      φ (step (direction r).1 (direction r).2 (direction s).1 (direction s).2 c w)=step i j u v c (φ w) := by
+      φ (step (q1 r).1 (q1 r).2 (q1 s).1 (q1 s).2 c w)=step i j u v c (φ w) := by
     rw [hi,hj,hu,hv]
     fin_cases c <;> apply Prod.ext <;> dsimp [φ,step] <;> ring
   refine ⟨fun k => φ (z k),fun p q h e => inz p q h (inj e),?_⟩
@@ -1457,8 +1415,8 @@ theorem projective_scaling
   split <;> rename_i e <;> simp only [e,ite_true,ite_false] at h <;> exact (congrArg φ h).trans (transform _ _)
 
 /-- The two additive constants in the vertical coordinates can be arbitrary. -/
-theorem affine_constants (i j u v a b : ZMod 11) (det : i*v≠j*u)
-    (good : ∃ z : Fin 32 → ZMod 11 × ZMod 11,SimplePath i j u v z) :
+theorem q72 (i j u v a b : ZMod 11) (det : i*v≠j*u)
+    (good : ∃ z : Fin 32 → ZMod 11 × ZMod 11,q11 i j u v z) :
     let advance (c : Fin 3) (z : ZMod 11 × ZMod 11) :=
       (z.1+(![0,u,v] : Fin 3 → ZMod 11) c,
        z.2+(![0,i,j] : Fin 3 → ZMod 11) c*z.1+(![0,a,b] : Fin 3 → ZMod 11) c)
@@ -1500,7 +1458,7 @@ theorem affine_constants (i j u v a b : ZMod 11) (det : i*v≠j*u)
 
 /-- For any invertible slope matrix and any additive vertical constants, the fixed
 32-letter word has a closed trajectory with distinct vertices on either side. -/
-theorem projected_simple (i j u v a b : ZMod 11) (det : i*v≠j*u) :
+theorem q73 (i j u v a b : ZMod 11) (det : i*v≠j*u) :
     let advance (c : Fin 3) (z : ZMod 11 × ZMod 11) :=
       (z.1+(![0,u,v] : Fin 3 → ZMod 11) c,
        z.2+(![0,i,j] : Fin 3 → ZMod 11) c*z.1+(![0,a,b] : Fin 3 → ZMod 11) c)
@@ -1508,7 +1466,7 @@ theorem projected_simple (i j u v a b : ZMod 11) (det : i*v≠j*u) :
       (∀ p q : Fin 32,p.val%2=q.val%2 → z p=z q → p=q) ∧
       ∀ k : Fin 32,if k.val%2=0 then z (k+1)=advance (word k) (z k)
         else z k=advance (word k) (z (k+1)) :=
-  affine_constants i j u v a b det (projective_scaling projected_normalized i j u v det)
+  q72 i j u v a b det (q62 q55 i j u v det)
 
 end NonfreeEleven.Projected
 end
@@ -1547,7 +1505,7 @@ theorem class_three_plane_lift {K X : Type*} [Group K] [Group.IsNilpotent K] [Mu
       y.2+(![0,i,j] : Fin 3 → ZMod 11) c*y.1+(![0,s,t] : Fin 3 → ZMod 11) c at second
     rw [first] at second
     exact Prod.ext first (add_right_cancel (add_right_cancel second))
-  obtain ⟨z,distinct,zedge⟩ := projected_simple i j u v s t det
+  obtain ⟨z,distinct,zedge⟩ := q73 i j u v s t det
   obtain ⟨x,hx⟩ := onto (z 0)
   let atom (k : ℕ) := S (word ⟨k%32,Nat.mod_lt _ (by decide)⟩)
   let pathProduct (n : ℕ) : K := Nat.rec 1 (fun k g => (if k%2=0 then atom k else (atom k)⁻¹)*g) n
@@ -1589,7 +1547,7 @@ theorem class_three_plane_lift {K X : Type*} [Group K] [Group.IsNilpotent K] [Mu
         exact (projection _ _).symm.trans ((congrArg π xh).symm.trans (ih.trans zh))
   let side (k : Fin 32) : Bool := decide (k.val%2=1)
   have same : ∀ l k : Fin 32,side l=side k → l.val%2=k.val%2 := by dsimp only [side]; decide
-  have direction : ∀ k : Fin 32,if k.val%2=0 then side k=false ∧ side (k+1)=true
+  have q1 : ∀ k : Fin 32,if k.val%2=0 then side k=false ∧ side (k+1)=true
       else side k=true ∧ side (k+1)=false := by dsimp only [side]; decide
   let f (k : Fin 32) := (side k,pos k)
   have inj : Function.Injective f := by
@@ -1603,7 +1561,7 @@ theorem class_three_plane_lift {K X : Type*} [Group K] [Group.IsNilpotent K] [Mu
     · exact hb _
   have stepEdge (k : Fin 32) : G.Adj (f k) (f (k+1)) := by
     have e := walk k
-    have d := direction k
+    have d := q1 k
     change G.Adj (side k,pos k) (side (k+1),pos (k+1))
     by_cases even : k.val%2=0
     · simp only [even,ite_true] at d e
@@ -1635,7 +1593,7 @@ abbrev act (L : Q →* Multiplicative (AddAut V)) (q : Q) : AddMonoid.End V :=
   (L q).toAdd.toAddMonoidHom
 
 /-- The natural affine action of the semidirect product on the translation group. -/
-def permAction (L : Q →* Multiplicative (AddAut V)) : Aff L →* Equiv.Perm V where
+def q63 (L : Q →* Multiplicative (AddAut V)) : Aff L →* Equiv.Perm V where
   toFun g := (L g.right).toAdd.toEquiv.trans (Equiv.addRight g.left.toAdd)
   map_one' := by apply Equiv.ext; intro (x : V); change act L 1 x+0=x; simp only [act,map_one,add_zero]; rfl
   map_mul' g h := by
@@ -1652,14 +1610,14 @@ def permAction (L : Q →* Multiplicative (AddAut V)) : Aff L →* Equiv.Perm V 
       _ = _ := congrArg (fun v : V => v+g.left.toAdd)
         ((act L g.right).map_add (act L h.right x) h.left.toAdd).symm
 
-@[simp] theorem permAction_apply (L : Q →* Multiplicative (AddAut V)) (g : Aff L) (x : V) :
-    permAction L g x=act L g.right x+g.left.toAdd := rfl
+@[simp] theorem q24 (L : Q →* Multiplicative (AddAut V)) (g : Aff L) (x : V) :
+    q63 L g x=act L g.right x+g.left.toAdd := rfl
 
 def tr (L : Q →* Multiplicative (AddAut V)) (x : V) : Aff L :=
   SemidirectProduct.inl (Multiplicative.ofAdd x)
 
 /-- The commutator of two affine transformations is a translation. -/
-theorem affine_comm (L : Q →* Multiplicative (AddAut V)) (g h : Aff L) :
+theorem q56 (L : Q →* Multiplicative (AddAut V)) (g h : Aff L) :
     ⁅g,h⁆=tr L ((act L g.right h.left.toAdd-h.left.toAdd)-
       (act L h.right g.left.toAdd-g.left.toAdd)) := by
   apply (mul_right_cancel (b := h*g))
@@ -1674,7 +1632,7 @@ theorem affine_comm (L : Q →* Multiplicative (AddAut V)) (g h : Aff L) :
   · change g.right*h.right=1*(h.right*g.right)
     rw [one_mul,mul_comm]
 
-private theorem iterated_difference (T : AddMonoid.End V) (k m : ℕ) (x : V) :
+private theorem q59 (T : AddMonoid.End V) (k m : ℕ) (x : V) :
     ∃ y : V, (T^m) (((T-1)^k) x) - ((T-1)^k) x = ((T-1)^(k+1)) y := by
   let D := T-1
   change ∃ y,(T^m) ((D^k) x)-(D^k) x=(D^(k+1)) y
@@ -1694,7 +1652,7 @@ private theorem iterated_difference (T : AddMonoid.End V) (k m : ℕ) (x : V) :
 
 /-- Positive powers of the selected linear part account for every cyclic quotient element.
 The kth lower-central subgroup, for k≥1, consists of translations by elements of im (T−1)^k. -/
-theorem affine_lower_central_range (L : Q →* Multiplicative (AddAut V)) (t : Q)
+theorem q30 (L : Q →* Multiplicative (AddAut V)) (t : Q)
     (powers : ∀ q : Q, ∃ m : ℕ, t^m=q) (k : ℕ) {g : Aff L}
     (hg : g∈(⊤ : Subgroup (Aff L)).lowerCentralSeries (k+1)) :
     ∃ x : V, tr L (((act L t-1)^(k+1)) x)=g := by
@@ -1709,7 +1667,7 @@ theorem affine_lower_central_range (L : Q →* Multiplicative (AddAut V)) (t : Q
   have diff (q : Q) (r : ℕ) (x : V) : ∃ y, act L q ((D^r) x) - (D^r) x = (D^(r+1)) y := by
     obtain ⟨m,rfl⟩ := powers q
     rw [pow_act]
-    exact iterated_difference T r m x
+    exact q59 T r m x
   have bound (n : ℕ) : (⊤ : Subgroup (Aff L)).lowerCentralSeries (n+1) ≤ K (n+1) := by
     induction n with
     | zero =>
@@ -1721,7 +1679,7 @@ theorem affine_lower_central_range (L : Q →* Multiplicative (AddAut V)) (t : Q
       change act L b.right a.left.toAdd-a.left.toAdd = D y at hy
       refine ⟨Multiplicative.ofAdd (x-y),?_⟩
       change tr L (D (x-y))=⁅a,b⁆
-      rw [affine_comm,map_sub,hx,hy]
+      rw [q56,map_sub,hx,hy]
     | succ n ih =>
       apply Subgroup.commutator_le.mpr
       intro a ha b _
@@ -1731,7 +1689,7 @@ theorem affine_lower_central_range (L : Q →* Multiplicative (AddAut V)) (t : Q
       obtain ⟨y,hy⟩ := diff b.right (n+1) v.toAdd
       refine ⟨Multiplicative.ofAdd (-y),?_⟩
       change tr L ((D^(n+1+1)) (-y))=⁅tr L ((D^(n+1)) v.toAdd),b⁆
-      rw [affine_comm,map_neg]
+      rw [q56,map_neg]
       change tr L (-(D^(n+1+1)) y)=tr L ((act L 1 b.left.toAdd-b.left.toAdd)-_)
       rw [← hy]
       simp only [act,map_one]; change _=tr L ((b.left.toAdd-b.left.toAdd)-_)
@@ -1741,14 +1699,14 @@ theorem affine_lower_central_range (L : Q →* Multiplicative (AddAut V)) (t : Q
   exact ⟨x.toAdd,h⟩
 
 /-- Vanishing of a positive power of T−1 bounds the nilpotency class of the whole affine group. -/
-theorem affine_lower_central_bound (L : Q →* Multiplicative (AddAut V)) (t : Q)
+theorem q31 (L : Q →* Multiplicative (AddAut V)) (t : Q)
     (powers : ∀ q : Q, ∃ m : ℕ, t^m=q) (k : ℕ)
     (nil : ∀ x : V,((act L t-1)^(k+1)) x=0) :
     Group.IsNilpotent (Aff L) ∧ Group.nilpotencyClass (Aff L) ≤ k+1 := by
   have bot : (⊤ : Subgroup (Aff L)).lowerCentralSeries (k+1)=⊥ := by
     apply bot_unique
     intro g hg
-    obtain ⟨x,rfl⟩ := affine_lower_central_range L t powers k hg
+    obtain ⟨x,rfl⟩ := q30 L t powers k hg
     rw [nil]
     exact Subgroup.one_mem _
   let _ : Group.IsNilpotent (Aff L) := Subgroup.nilpotent_iff_lowerCentralSeries.mpr ⟨_,bot⟩
@@ -1764,7 +1722,7 @@ Codex, gpt-6.2-astra. -/
 namespace NonfreeEleven
 
 /-- Every iterated displacement belongs to the range of the first displacement. -/
-private theorem iterate_sub_mem {V : Type*} [AddCommGroup V] (T : V →+ V)
+private theorem q7 {V : Type*} [AddCommGroup V] (T : V →+ V)
     (n : ℕ) (z : V) : T^[n] z-z∈(T-AddMonoidHom.id V).range := by
   let D := T-AddMonoidHom.id V
   induction n with
@@ -1777,7 +1735,7 @@ private theorem iterate_sub_mem {V : Type*} [AddCommGroup V] (T : V →+ V)
 
 /-- A nontrivial square-zero endomorphism on an elementary group of order 121
 has coordinates in which it sends (x,y) to (0,x). -/
-private theorem shear_coordinates {M : Type*} [AddCommGroup M] [Finite M]
+private theorem q70 {M : Type*} [AddCommGroup M] [Finite M]
     (card : Nat.card M=121) (torsion : ∀ z : M, 11 • z=0) (E : M →+ M)
     (nil : ∀ z : M,E (E z)=0) (e : M) (nonzero : E e≠0) :
     ∃ C : M ≃+ (ZMod 11 × ZMod 11),∀ z,C (E z)=(0,(C z).1) := by
@@ -1817,7 +1775,7 @@ private theorem shear_coordinates {M : Type*} [AddCommGroup M] [Finite M]
 /-- For two affine maps with linear parts powers of T, either their commutator
 translation is T-fixed, or the moving quotient is a shear plane with independent
 slope and horizontal-shift vectors. -/
-theorem moving_121_plane_or_fixed {V : Type*} [AddCommGroup V] [Finite V]
+theorem q33 {V : Type*} [AddCommGroup V] [Finite V]
     (T : V →+ V) (period : ∀ z : V,T^[11] z=z)
     (size : Nat.card (T-AddMonoidHom.id V).range=121)
     (i j : ℕ) (P Q : V) :
@@ -1839,19 +1797,19 @@ theorem moving_121_plane_or_fixed {V : Type*} [AddCommGroup V] [Finite V]
     apply Subtype.ext
     change 11 • (z:V)=0
     rw [←hx]
-    exact (moving_121_exponent T period size x).1
+    exact (q8 T period size x).1
   have nil (z : M) : E (E z)=0 := by
     obtain ⟨x,hx⟩ := z.property
     apply Subtype.ext
     change T (T z-z)-(T z-z)=0
     rw [←hx]
-    exact sub_eq_zero.mpr (moving_121_exponent T period size x).2
-  let e : M := ⟨c,D.range.sub_mem (iterate_sub_mem T i Q) (iterate_sub_mem T j P)⟩
+    exact sub_eq_zero.mpr (q8 T period size x).2
+  let e : M := ⟨c,D.range.sub_mem (q7 T i Q) (q7 T j P)⟩
   have ne : E e≠0 := by
     intro eq
     apply fixed
     exact sub_eq_zero.mp (congrArg (fun z : M => (z:V)) eq)
-  obtain ⟨C,hC⟩ := shear_coordinates size exp E nil e ne
+  obtain ⟨C,hC⟩ := q70 size exp E nil e ne
   let π : V →+ (ZMod 11 × ZMod 11) := C.toAddMonoidHom.comp D.rangeRestrict
   have transform (z : V) : π (T z)=((π z).1,(π z).2+(π z).1) := by
     have d : D.rangeRestrict (T z)=D.rangeRestrict z+E (D.rangeRestrict z) := by
@@ -1893,7 +1851,7 @@ theorem moving_121_plane_or_fixed {V : Type*} [AddCommGroup V] [Finite V]
 /-- For a moving subgroup of size at most 11, all iterated displacements are fixed
 by a period-eleven operator. Thus the commutator translation of any two affine
 powers is fixed as well. -/
-theorem small_moving_commutator_fixed {V : Type*} [AddCommGroup V] [Finite V]
+theorem q25 {V : Type*} [AddCommGroup V] [Finite V]
     (T : V →+ V) (period : ∀ z : V,T^[11] z=z)
     (size : Nat.card (T-AddMonoidHom.id V).range≤11) (i j : ℕ) (P Q : V) :
     let c := (T^[i] Q-Q)-(T^[j] P-P)
@@ -1925,7 +1883,7 @@ theorem small_moving_commutator_fixed {V : Type*} [AddCommGroup V] [Finite V]
   have eqcard : Nat.card F=Nat.card M := by omega
   have allfixed : F=Set.univ := F.eq_univ_iff_ncard.mpr eqcard
   intro c
-  let e : M := ⟨c,D.range.sub_mem (iterate_sub_mem T i Q) (iterate_sub_mem T j P)⟩
+  let e : M := ⟨c,D.range.sub_mem (q7 T i Q) (q7 T j P)⟩
   have mem : e∈F := allfixed ▸ Set.mem_univ e
   exact congrArg (fun z : M => (z:V)) (show f e=e from mem)
 
@@ -1940,7 +1898,7 @@ namespace NonfreeEleven
 open AffineClass SimpleGraph
 
 /-- The action of a natural power is the corresponding iterate of the generator. -/
-theorem affine_generator_iterate {Q V : Type*} [CommGroup Q] [AddCommGroup V]
+theorem q4 {Q V : Type*} [CommGroup Q] [AddCommGroup V]
     (L : Q →* Multiplicative (AddAut V)) (t : Q) (k : ℕ) (z : V) :
     act L (t^k) z=(act L t)^[k] z := by
   let T := act L t
@@ -1953,7 +1911,7 @@ theorem affine_generator_iterate {Q V : Type*} [CommGroup Q] [AddCommGroup V]
 
 /-- If the moving subgroup has at most eleven elements, every affine commutator
 is a fixed translation. -/
-theorem small_affine_commutator_fixed {Q V : Type*} [CommGroup Q] [AddCommGroup V]
+theorem q26 {Q V : Type*} [CommGroup Q] [AddCommGroup V]
     [Finite V] (L : Q →* Multiplicative (AddAut V)) (t : Q)
     (powers : ∀ q : Q, ∃ m : ℕ,t^m=q)
     (period : ∀ z : V,(act L t)^[11] z=z)
@@ -1964,12 +1922,12 @@ theorem small_affine_commutator_fixed {Q V : Type*} [CommGroup Q] [AddCommGroup 
   obtain ⟨i,rfl⟩ := powers p
   obtain ⟨j,rfl⟩ := powers q
   dsimp only
-  rw [affine_generator_iterate L t i,affine_generator_iterate L t j]
-  exact small_moving_commutator_fixed (act L t) period size i j P R
+  rw [q4 L t i,q4 L t j]
+  exact q25 (act L t) period size i j P R
 
 /-- An affine matching graph whose moving group has order 121 contains a 32-cycle
 whenever the commutator displacement is not fixed by the generator of the linear parts. -/
-theorem moving_121_affine_cycle_or_fixed {Q V : Type*} [CommGroup Q] [AddCommGroup V]
+theorem q21 {Q V : Type*} [CommGroup Q] [AddCommGroup V]
     [Finite V] (L : Q →* Multiplicative (AddAut V)) (t : Q)
     (powers : ∀ q : Q, ∃ m : ℕ,t^m=q)
     (period : ∀ z : V,(act L t)^[11] z=z)
@@ -1982,25 +1940,25 @@ theorem moving_121_affine_cycle_or_fixed {Q V : Type*} [CommGroup Q] [AddCommGro
     act L t c=c ∨ cycleGraph 32 ⊑ G := by
   classical
   let T := act L t
-  have power := affine_generator_iterate L t
+  have power := q4 L t
   obtain ⟨i,rfl⟩ := powers p
   obtain ⟨j,rfl⟩ := powers q
   intro c
-  rcases moving_121_plane_or_fixed T period size i j P R with fixed|⟨π,onto,det,hπ⟩
+  rcases q33 T period size i j P R with fixed|⟨π,onto,det,hπ⟩
   · left
     change T c=c
     dsimp only [c]; rw [power,power]; exact fixed
   right
   have nil (x : V) : ((T-1 : AddMonoid.End V)^(3 : ℕ)) x=0 := by
     change T (T (T x-x)-(T x-x))-(T (T x-x)-(T x-x))=0
-    exact sub_eq_zero.mpr (moving_121_exponent T period size x).2
-  obtain ⟨inst,cls⟩ := affine_lower_central_bound L t powers 2 nil
+    exact sub_eq_zero.mpr (q8 T period size x).2
+  obtain ⟨inst,cls⟩ := q31 L t powers 2 nil
   let _ : Group.IsNilpotent (Aff L) := inst
-  let _ : MulAction (Aff L) V := MulAction.compHom V (permAction L)
+  let _ : MulAction (Aff L) V := MulAction.compHom V (q63 L)
   let a : Aff L := ⟨Multiplicative.ofAdd P,t^i⟩
   let b : Aff L := ⟨Multiplicative.ofAdd R,t^j⟩
-  have fa (z : V) : a • z=act L (t^i) z+P := permAction_apply L a z
-  have fb (z : V) : b • z=act L (t^j) z+R := permAction_apply L b z
+  have fa (z : V) : a • z=act L (t^i) z+P := q24 L a z
+  have fb (z : V) : b • z=act L (t^j) z+R := q24 L b z
   apply Projected.class_three_plane_lift cls a b i j (π P).1 (π R).1 (π P).2 (π R).2 det π onto
   · intro z; rw [fa,power]; exact hπ i P z
   · intro z; rw [fb,power]; exact hπ j R z
@@ -2019,7 +1977,7 @@ open SimpleGraph
 open scoped commutatorElement
 
 /-- Periodicity makes every power of an endomorphism invertible. -/
-def periodicPerm {V : Type*} (T : V → V) (period : ∀ x,T^[11] x=x) : Equiv.Perm V where
+def q81 {V : Type*} (T : V → V) (period : ∀ x,T^[11] x=x) : Equiv.Perm V where
   toFun := T
   invFun := T^[10]
   left_inv x := by simpa only [Function.iterate_succ_apply] using period x
@@ -2027,7 +1985,7 @@ def periodicPerm {V : Type*} (T : V → V) (period : ∀ x,T^[11] x=x) : Equiv.P
 
 /-- A generator-fixed translation commutator gives a simple cycle of length 4, 8 or 16.
 The linear parts of the two matching maps may be arbitrary powers of T. -/
-theorem fixed_commutator_short {V : Type*} [AddCommGroup V] (T : V →+ V)
+theorem q47 {V : Type*} [AddCommGroup V] (T : V →+ V)
     (period : ∀ x,T^[11] x=x) (i j : ℕ) (P Q : V)
     (fixed : T ((T^[i] Q-Q)-(T^[j] P-P))=(T^[i] Q-Q)-(T^[j] P-P))
     (separate : ∀ z : V,T^[i] z+P≠z ∧ T^[j] z+Q≠z ∧ T^[i] z+P≠T^[j] z+Q)
@@ -2035,7 +1993,7 @@ theorem fixed_commutator_short {V : Type*} [AddCommGroup V] (T : V →+ V)
     (pEdge : ∀ z,G.Adj (false,z) (true,T^[i] z+P))
     (qEdge : ∀ z,G.Adj (false,z) (true,T^[j] z+Q)) :
     cycleGraph 4 ⊑ G ∨ cycleGraph 8 ⊑ G ∨ cycleGraph 16 ⊑ G := by
-  let R := periodicPerm T period
+  let R := q81 T period
   let p := (R^i).trans (Equiv.addRight P)
   let q := (R^j).trans (Equiv.addRight Q)
   let c := (T^[i] Q-Q)-(T^[j] P-P)
@@ -2074,28 +2032,16 @@ theorem fixed_commutator_short {V : Type*} [AddCommGroup V] (T : V →+ V)
     rw [qq,qq,plus,stable]; abel
 
 /-- The canonical order-eleven generator covers the entire cyclic linear quotient by positive powers. -/
-theorem eleven_powers (q : Multiplicative (ZMod 11)) :
+theorem q39 (q : Multiplicative (ZMod 11)) :
     ∃ m : ℕ, (Multiplicative.ofAdd (1 : ZMod 11))^m=q := by
   refine ⟨q.toAdd.val,Multiplicative.toAdd.injective ?_⟩
   change q.toAdd.val • (1 : ZMod 11)=q.toAdd
   simp
 
-/-- Square-zero displacement fixes every commutator vector of the two affine generators. -/
-theorem fixed_of_square_zero {V : Type*} [AddCommGroup V] (T : V →+ V)
-    (nil : ∀ x,T (T x-x)=T x-x) (i j : ℕ) (P Q : V) :
-    T ((T^[i] Q-Q)-(T^[j] P-P))=(T^[i] Q-Q)-(T^[j] P-P) := by
-  have fixes (n : ℕ) (x : V) : T (T^[n] x-x)=T^[n] x-x := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Function.iterate_succ_apply']
-      have split : T (T^[n] x)-x=(T (T^[n] x)-T^[n] x)+(T^[n] x-x) := by abel
-      rw [split,map_add,nil,ih]
-  rw [map_sub,fixes,fixes]
 
 /-- A fixed commutator yields a short cycle on the original affine space without
 assuming that the point stabilizers are trivial. -/
-theorem fixed_linear_short {V Q : Type*} [AddCommGroup V] [CommGroup Q]
+theorem q19 {V Q : Type*} [AddCommGroup V] [CommGroup Q]
     (L : Q →* Multiplicative (AddAut V)) (t : Q) (powers : ∀ q : Q, ∃ m : ℕ,t^m=q)
     (period : ∀ z : V,(act L t)^[11] z=z) (p q : Q) (P R : V)
     (fixed : act L t ((act L p R-R)-(act L q P-P))=(act L p R-R)-(act L q P-P))
@@ -2115,15 +2061,8 @@ theorem fixed_linear_short {V Q : Type*} [AddCommGroup V] [CommGroup Q]
   obtain ⟨i,rfl⟩ := powers p
   obtain ⟨j,rfl⟩ := powers q
   simp only [iter] at sep pEdge qEdge fixed
-  exact fixed_commutator_short (act L t) period i j P R fixed sep G idEdge pEdge qEdge
+  exact q47 (act L t) period i j P R fixed sep G idEdge pEdge qEdge
 
-/-- The class-three identity used by the plane certificate holds on the full affine group. -/
-theorem affine_word_closed {V Q : Type*} [AddCommGroup V] [CommGroup Q]
-    (L : Q →* Multiplicative (AddAut V)) (t : Q) (powers : ∀ q : Q, ∃ m : ℕ, t^m=q)
-    (nil : ∀ x : V,((act L t-1 : AddMonoid.End V)^(3 : ℕ)) x=0) (a b : Aff L) :
-    b⁻¹*a*b*b*a⁻¹*b*a*b⁻¹*a*a*b*a⁻¹*a⁻¹*b⁻¹*a*a*b⁻¹*a⁻¹*a⁻¹*a⁻¹=1 := by
-  obtain ⟨inst,bound⟩ := affine_lower_central_bound L t powers 2 nil
-  exact ClassThreeWord.class_three_closed bound a b
 
 end NonfreeEleven.AffineClass
 end
@@ -2138,7 +2077,7 @@ open AffineClass SimpleGraph
 /-- A fixed-point-free matching triple from an affine action of period eleven
 has a power-of-two cycle of length at most 32 whenever its moving subgroup has
 order at most eleven or exactly 121. -/
-theorem small_or_121_affine_short {Q V : Type*} [CommGroup Q] [AddCommGroup V]
+theorem q34 {Q V : Type*} [CommGroup Q] [AddCommGroup V]
     [Finite V] (L : Q →* Multiplicative (AddAut V)) (t : Q)
     (powers : ∀ q : Q, ∃ m : ℕ,t^m=q) (period : ∀ z : V,(act L t)^[11] z=z)
     (size : Nat.card (act L t-1 : AddMonoid.End V).range≤11 ∨
@@ -2152,10 +2091,10 @@ theorem small_or_121_affine_short {Q V : Type*} [CommGroup Q] [AddCommGroup V]
   have alt : act L t ((act L p R-R)-(act L q P-P))=(act L p R-R)-(act L q P-P) ∨
       cycleGraph 32 ⊑ G := by
     rcases size with small|plane
-    · exact Or.inl (small_affine_commutator_fixed L t powers period small p q P R)
-    · exact moving_121_affine_cycle_or_fixed L t powers period plane p q P R G idEdge pEdge qEdge
+    · exact Or.inl (q26 L t powers period small p q P R)
+    · exact q21 L t powers period plane p q P R G idEdge pEdge qEdge
   rcases alt with fixed|long
-  · rcases fixed_linear_short L t powers period p q P R fixed sep G idEdge pEdge qEdge with h|h|h
+  · rcases q19 L t powers period p q P R fixed sep G idEdge pEdge qEdge with h|h|h
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr (Or.inl h))
@@ -2171,7 +2110,7 @@ namespace NonfreeEleven.AffineClass
 open SimpleGraph
 
 /-- The homomorphism to additive automorphisms associated with a distributive group action. -/
-def actionLinear (Q V : Type*) [Group Q] [AddCommGroup V] [DistribMulAction Q V] :
+def q9 (Q V : Type*) [Group Q] [AddCommGroup V] [DistribMulAction Q V] :
     Q →* Multiplicative (AddAut V) where
   toFun k := Multiplicative.ofAdd {
     toFun := fun z : V => k • z, invFun := fun z => k⁻¹ • z,
@@ -2185,10 +2124,10 @@ def actionLinear (Q V : Type*) [Group Q] [AddCommGroup V] [DistribMulAction Q V]
     exact mul_smul g h z
 
 /-- The action of one in Z/11Z, written as an additive endomorphism, has period eleven. -/
-theorem eleven_action_period {V : Type*} [AddCommGroup V] [DistribMulAction (Multiplicative (ZMod 11)) V]
-    (x : V) : (act (actionLinear (Multiplicative (ZMod 11)) V) (Multiplicative.ofAdd 1))^[11] x=x := by
+theorem q17 {V : Type*} [AddCommGroup V] [DistribMulAction (Multiplicative (ZMod 11)) V]
+    (x : V) : (act (q9 (Multiplicative (ZMod 11)) V) (Multiplicative.ofAdd 1))^[11] x=x := by
   let t := Multiplicative.ofAdd (1 : ZMod 11)
-  let L := actionLinear (Multiplicative (ZMod 11)) V
+  let L := q9 (Multiplicative (ZMod 11)) V
   have powers (n : ℕ) : (act L t)^[n] x=t^n • x := by
     induction n with
     | zero => simp
@@ -2207,7 +2146,7 @@ theorem fixed_eleven_action_cycle {V : Type*} [AddCommGroup V]
     (pEdge : ∀ z,G.Adj (false,z) (true,p.1 • z+p.2))
     (qEdge : ∀ z,G.Adj (false,z) (true,q.1 • z+q.2)) :
     cycleGraph 4 ⊑ G ∨ cycleGraph 8 ⊑ G ∨ cycleGraph 16 ⊑ G :=
-  fixed_linear_short (actionLinear _ V) (Multiplicative.ofAdd 1) eleven_powers eleven_action_period
+  q19 (q9 _ V) (Multiplicative.ofAdd 1) q39 q17
     p.1 q.1 p.2 q.2 fixed sep G idEdge pEdge qEdge
 
 end NonfreeEleven.AffineClass
@@ -2222,9 +2161,9 @@ open AffineClass SimpleGraph
 
 /-- The order-one, order-eleven and order-121 alternatives collectively give the asserted
 power-of-two cycle for the standard C11 action on an affine orbit. -/
-theorem small_or_121_action_short {V : Type*} [AddCommGroup V] [Finite V]
+theorem q35 {V : Type*} [AddCommGroup V] [Finite V]
     [DistribMulAction (Multiplicative (ZMod 11)) V]
-    (size : let D : AddMonoid.End V := act (actionLinear (Multiplicative (ZMod 11)) V) (Multiplicative.ofAdd 1)-1;
+    (size : let D : AddMonoid.End V := act (q9 (Multiplicative (ZMod 11)) V) (Multiplicative.ofAdd 1)-1;
       Nat.card D.range≤11 ∨ Nat.card D.range=121)
     (i j : Multiplicative (ZMod 11)) (P R : V)
     (sep : ∀ z : V,i • z+P≠z ∧ j • z+R≠z ∧ i • z+P≠j • z+R)
@@ -2232,8 +2171,8 @@ theorem small_or_121_action_short {V : Type*} [AddCommGroup V] [Finite V]
     (pEdge : ∀ z,G.Adj (false,z) (true,i • z+P))
     (qEdge : ∀ z,G.Adj (false,z) (true,j • z+R)) :
     cycleGraph 4 ⊑ G ∨ cycleGraph 8 ⊑ G ∨ cycleGraph 16 ⊑ G ∨ cycleGraph 32 ⊑ G :=
-  small_or_121_affine_short (actionLinear _ V) (Multiplicative.ofAdd 1)
-    eleven_powers eleven_action_period size i j P R sep G idEdge pEdge qEdge
+  q34 (q9 _ V) (Multiplicative.ofAdd 1)
+    q39 q17 size i j P R sep G idEdge pEdge qEdge
 
 end NonfreeEleven
 end
@@ -2244,7 +2183,7 @@ namespace NonfreeEleven.PrimeNormal
 
 universe u
 
-private theorem scalar_action {q : ℕ} [NeZero q] (h : ZMod q →+ ZMod q) (z : ZMod q) :
+private theorem q79 {q : ℕ} [NeZero q] (h : ZMod q →+ ZMod q) (z : ZMod q) :
     h z=h 1*z := by
   calc
     h z = h (z.val • (1 : ZMod q)) := by simp [nsmul_eq_mul]
@@ -2282,7 +2221,7 @@ theorem coordinates {V : Type u} [AddCommGroup V] [Finite V] (T : V →+ V)
   let phi := e.symm.toAddMonoidHom.comp (S.comp e.toAddMonoidHom)
   let a := phi 1
   have move (z : ZMod q) : T (e z : V) = e (a*z) := by
-    have h := congrArg e (scalar_action phi z)
+    have h := congrArg e (q79 phi z)
     change e (e.symm (S (e z))) = e (a*z) at h
     rw [e.apply_symm_apply] at h
     exact congrArg (fun t : M => (t:V)) h
@@ -2333,7 +2272,7 @@ set_option maxRecDepth 5000 in
 /-- A chart with two constant translations on an abelian factor and arbitrary affine
 offsets on the prime field suffices. It is enough for the three matchings to be
 distinct at one point. The ambient graph may contain further edges. -/
-theorem affine_chart {F V X : Type*} [AddCommGroup F] (q : ℕ)
+theorem q48 {F V X : Type*} [AddCommGroup F] (q : ℕ)
     (hq : q=23 ∨ q=67 ∨ q=89 ∨ q=199) (a b c e : ZMod q)
     (ha : orderOf a=11) (hb : b^11=1)
     (C : F × ZMod q ≃ V) (P Q : Equiv.Perm V) (u v : F)
@@ -2393,7 +2332,7 @@ theorem affine_chart {F V X : Type*} [AddCommGroup F] (q : ℕ)
       apply Prod.ext
       · rfl
       · dsimp [s]; ring
-    have edges : ∀ k x, (G.comap J).Adj (false,x) (true,addForward d (forward a b) k x) := by
+    have edges : ∀ k x, (G.comap J).Adj (false,x) (true,q5 d (forward a b) k x) := by
       rintro k ⟨t,z⟩
       fin_cases k
       · change G.Adj (ι (false,B (t,z))) (ι (true,B (t+0,z)))
@@ -2403,7 +2342,7 @@ theorem affine_chart {F V X : Type*} [AddCommGroup F] (q : ℕ)
       · change G.Adj (ι (false,B (t,z))) (ι (true,B (t+v,b*z+1)))
         rw [qmap]; exact edgeQ _
     have incl : G.comap J ⊑ G := isContained_iff_exists_le_comap.mpr ⟨J,le_rfl⟩
-    rcases separated q hq a b ha hb d (G.comap J) edges with s16|s32
+    rcases q71 q hq a b ha hb d (G.comap J) edges with s16|s32
     · exact Or.inr (Or.inr (Or.inl (s16.trans incl)))
     · exact Or.inr (Or.inr (Or.inr (s32.trans incl)))
 
@@ -2471,9 +2410,9 @@ theorem cycles {V X : Type*} [AddCommGroup V] [Finite V] (T : V →+ V)
       · exact Or.inl h4
       · exact Or.inr (Or.inl h8)
       · exact Or.inr (Or.inr (Or.inl h16))
-    · exact affine_chart q hq (a^j) (a^i) v.2 u.2 (orderOf_eq_prime (power _) hj)
+    · exact q48 q hq (a^j) (a^i) v.2 u.2 (orderOf_eq_prime (power _) hj)
         (power _) C.toEquiv Q P v.1 u.1 qc pc z₀ sepQ sepP (Ne.symm sepPQ) G ι edge₀ edgeQ edgeP
-  · exact affine_chart q hq (a^i) (a^j) u.2 v.2 (orderOf_eq_prime (power _) hi)
+  · exact q48 q hq (a^i) (a^j) u.2 v.2 (orderOf_eq_prime (power _) hi)
       (power _) C.toEquiv P Q u.1 v.1 pc qc z₀ sepP sepQ sepPQ G ι edge₀ edgeP edgeQ
 
 end NonfreeEleven.PrimeNormal
@@ -2484,9 +2423,9 @@ section
 namespace NonfreeEleven.PrimeNormal
 
 open SimpleGraph
-abbrev Eleven := Multiplicative (ZMod 11)
+abbrev q64 := Multiplicative (ZMod 11)
 
-variable {V : Type*} [AddCommGroup V] [DistribMulAction Eleven V]
+variable {V : Type*} [AddCommGroup V] [DistribMulAction q64 V]
 
 /-- The additive map induced by the standard generator of the cyclic linear quotient. -/
 def generator : V →+ V where
@@ -2494,30 +2433,30 @@ def generator : V →+ V where
   map_zero' := smul_zero _
   map_add' := smul_add _
 
-private theorem generator_power (k : ℕ) :
+private theorem q74 (k : ℕ) :
     Multiplicative.ofAdd (1 : ZMod 11)^k = Multiplicative.ofAdd (k : ZMod 11) := by
   apply Multiplicative.toAdd.injective
   simp [nsmul_eq_mul]
 
-theorem generator_iterate (k : ℕ) (x : V) :
+theorem q22 (k : ℕ) (x : V) :
     (generator (V:=V))^[k] x = Multiplicative.ofAdd (k : ZMod 11) • x := by
   change ((Multiplicative.ofAdd (1 : ZMod 11)) • ·)^[k] x = _
-  rw [smul_iterate_apply,generator_power]
+  rw [smul_iterate_apply,q74]
 
 theorem generator_period (x : V) : (generator (V:=V))^[11] x=x := by
-  rw [generator_iterate]
+  rw [q22]
   rw [show ((11 : ℕ) : ZMod 11) = 0 by decide]
-  exact one_smul Eleven x
+  exact one_smul q64 x
 
-theorem exponent_action (k : Eleven) (x : V) : (generator (V:=V))^[k.toAdd.val] x = k • x := by
-  rw [generator_iterate,ZMod.natCast_zmod_val]
+theorem q27 (k : q64) (x : V) : (generator (V:=V))^[k.toAdd.val] x = k • x := by
+  rw [q22,ZMod.natCast_zmod_val]
   rfl
 
 /-- Direct interface for a cyclic group action and two of its actual linear components. -/
 theorem cycles_of_action {X : Type*} [Finite V] (q : ℕ)
     (hq : q=23 ∨ q=67 ∨ q=89 ∨ q=199)
     (card : Nat.card ((generator (V:=V))-AddMonoidHom.id V).range=q)
-    (i j : Eleven) (P Q : Equiv.Perm V) (c e : V)
+    (i j : q64) (P Q : Equiv.Perm V) (c e : V)
     (hP : ∀ v, P v=i • v+c) (hQ : ∀ v, Q v=j • v+e)
     (z₀ : V) (sepP : P z₀≠z₀) (sepQ : Q z₀≠z₀) (sepPQ : P z₀≠Q z₀)
     (G : SimpleGraph X) (ι : (Bool × V) ↪ X)
@@ -2526,8 +2465,8 @@ theorem cycles_of_action {X : Type*} [Finite V] (q : ℕ)
     (edgeQ : ∀ v, G.Adj (ι (false,v)) (ι (true,Q v))) :
     cycleGraph 4 ⊑ G ∨ cycleGraph 8 ⊑ G ∨ cycleGraph 16 ⊑ G ∨ cycleGraph 32 ⊑ G :=
   cycles generator generator_period q hq card i.toAdd.val j.toAdd.val P Q c e
-    (fun v => (hP v).trans (congrArg (·+c) (exponent_action i v).symm))
-    (fun v => (hQ v).trans (congrArg (·+e) (exponent_action j v).symm))
+    (fun v => (hP v).trans (congrArg (·+c) (q27 i v).symm))
+    (fun v => (hQ v).trans (congrArg (·+e) (q27 j v).symm))
     z₀ sepP sepQ sepPQ G ι edge₀ edgeP edgeQ
 
 end NonfreeEleven.PrimeNormal
@@ -2539,7 +2478,7 @@ namespace NonfreeEleven
 open SimpleGraph
 
 /-- The finite affine form of the three-matching cycle assertion. -/
-def AffineShort : Prop :=
+def q57 : Prop :=
   ∀ (V : Type) [AddCommGroup V] [Fintype V]
       [DistribMulAction (Multiplicative (ZMod 11)) V]
       (i j : Multiplicative (ZMod 11)) (P Q : V),
@@ -2550,8 +2489,8 @@ def AffineShort : Prop :=
 
 /-- The finite affine case suffices for every orbit of a three-matching action
 whose generated group has an abelian normal subgroup of index eleven. -/
-theorem from_affine_cycles
-    (solve : AffineShort)
+theorem q65
+    (solve : q57)
     {A X : Type} [Group A] [MulAction A X] [Finite X]
     (f : A →* Multiplicative (ZMod 11)) (onto : Function.Surjective f)
     (abelian : ∀ g h : f.ker,g*h=h*g) (x : X) (a b : A) (moving : f a≠1 ∨ f b≠1)
@@ -2563,9 +2502,9 @@ theorem from_affine_cycles
   let _ : Fact (Nat.card (Multiplicative (ZMod 11))).Prime := ⟨by
     have h : Nat.card (Multiplicative (ZMod 11))=11 := by change Nat.card (ZMod 11)=11; simp
     rw [h]; decide⟩
-  rcases stabilizer_dichotomy f x with contained|covers
+  rcases q52 f x with contained|covers
   · exact index_eleven_orbit f onto abelian x contained a b moving sep G idEdge aEdge bEdge
-  obtain ⟨V,inst,e,L,c,_,_,act,_,_,_⟩ := affine_orbit_coordinates f abelian x covers
+  obtain ⟨V,inst,e,L,c,_,_,act,_,_,_⟩ := q36 f abelian x covers
   let C := Multiplicative (ZMod 11)
   let _ : Finite V := Finite.of_injective e e.injective
   let _ : Fintype V := Fintype.ofFinite V
@@ -2603,7 +2542,7 @@ open SimpleGraph
 
 /-- Every finite affine action with cyclic linear quotient of order eleven has a short
 power-of-two cycle when its three matching neighbors are distinct at each point. -/
-theorem affine_short_complete : AffineShort := by
+theorem q51 : q57 := by
   classical
   intro V _ _ _ i j P Q sep G idEdge pEdge qEdge
   let C := Multiplicative (ZMod 11)
@@ -2619,10 +2558,10 @@ theorem affine_short_complete : AffineShort := by
     exact ht.imp id (fun h => h.imp id Or.inl)
   have moving : i≠1 ∨ j≠1 := by tauto
   by_cases small : m≤240
-  · have options := affine_small_moving_orders T period small
+  · have options := q28 T period small
     change m ∈ ([1,11,23,67,89,121,199] : List ℕ) at options
     by_cases smallPlane : m≤11 ∨ m=121
-    · exact small_or_121_action_short smallPlane i j P Q sep G idEdge pEdge qEdge
+    · exact q35 smallPlane i j P Q sep G idEdge pEdge qEdge
     have primeCase : m=23 ∨ m=67 ∨ m=89 ∨ m=199 := by
       simp only [List.mem_cons,List.not_mem_nil,or_false] at options
       omega
@@ -2649,7 +2588,7 @@ theorem affine_short_complete : AffineShort := by
     have distinct : (i,P)≠((1,0) : C × V) ∧ (j,Q)≠((1,0) : C × V) ∧ (i,P)≠(j,Q) :=
       ⟨fun h => at0.1 (congrArg Prod.snd h),fun h => at0.2.1 (congrArg Prod.snd h),
         fun h => at0.2.2 (congrArg Prod.snd h)⟩
-    exact large_affine_eleven_cycle room (i,P) (j,Q) moving distinct G idEdge pEdge qEdge
+    exact q32 room (i,P) (j,Q) moving distinct G idEdge pEdge qEdge
 end NonfreeEleven
 end
 
@@ -2660,7 +2599,7 @@ Codex, gpt-6.2-astra. -/
 namespace NonfreeEleven
 open SimpleGraph
 
-/-- If the permutations defining a separated matching triple generate a group with
+/-- If the permutations defining a q71 matching triple generate a group with
 an abelian normal subgroup of index eleven, every graph containing these three
 matchings has a cycle of length 4, 8, 16 or 32. -/
 theorem index_eleven_matching_cycle {X : Type} [Finite X] [Nonempty X]
@@ -2706,7 +2645,7 @@ theorem index_eleven_matching_cycle {X : Type} [Finite X] [Nonempty X]
     have nt : N=⊤ := top_unique hle
     rw [nt,Subgroup.index_top] at idx
     contradiction
-  exact from_affine_cycles affine_short_complete f onto abelian x a b moving sep
+  exact q65 q51 f onto abelian x a b moving sep
     G idEdge pEdge qEdge
 
 end NonfreeEleven

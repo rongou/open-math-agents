@@ -30,15 +30,12 @@ theorem sum_pow_zmod {p : ℕ} [Fact p.Prime] (k : ℕ) (hk : k ≠ 0) :
 
 theorem sum_range_eq_univ {p : ℕ} [NeZero p] (f : ZMod p → ZMod p) :
     ∑ j ∈ range p, f (j : ZMod p) = ∑ x : ZMod p, f x := by
-  apply Finset.sum_nbij (fun j : ℕ => (j : ZMod p))
-  · intro a _; exact mem_univ _
-  · intro a ha b hb hab
-    simp only [coe_range, Set.mem_Iio] at ha hb
-    have := (ZMod.natCast_eq_natCast_iff' a b p).mp hab
-    rwa [Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at this
-  · intro x _
-    exact ⟨x.val, by simp [ZMod.val_lt], ZMod.natCast_zmod_val x⟩
-  · intro a _; rfl
+  cases p with
+  | zero => exact (NeZero.ne 0 rfl).elim
+  | succ p =>
+    rw [← Fin.sum_univ_eq_sum_range]
+    change ∑ x : ZMod (p+1), f x.val = _
+    simp only [ZMod.natCast_zmod_val]
 
 theorem sum_range_mul (p m k : ℕ) :
     (∑ i ∈ range (p * m), ((i : ℕ) : ZMod p) ^ k) =

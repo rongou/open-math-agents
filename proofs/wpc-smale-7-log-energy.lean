@@ -758,12 +758,12 @@ noncomputable def goodA (N : ℕ) : Fin N → ℤ :=
 noncomputable def goodB (N : ℕ) : Fin N → ℤ :=
   if h : 0 < N then (exists_good_coords N h).choose_spec.choose else fun _ => 0
 
-lemma goodAB_bound {N : ℕ} (hN : 0 < N) (i : Fin N) :
+lemma gbo {N : ℕ} (hN : 0 < N) (i : Fin N) :
     |goodA N i| < (2 : ℤ) ^ (12 * N ^ 2) ∧ |goodB N i| < (2 : ℤ) ^ (12 * N ^ 2) := by
   simp only [goodA, goodB, dif_pos hN]
   exact (exists_good_coords N hN).choose_spec.choose_spec.1 i
 
-lemma goodAB_spec {N : ℕ} (hN : 0 < N) :
+lemma gsp {N : ℕ} (hN : 0 < N) :
     let u : Fin N → ℝ := fun i => (goodA N i : ℝ) / (2 : ℝ) ^ (8 * N ^ 2)
     let v : Fin N → ℝ := fun i => (goodB N i : ℝ) / (2 : ℝ) ^ (8 * N ^ 2)
     let q : Fin N → Space := fun i => stereo (u i) (v i)
@@ -777,7 +777,7 @@ def encodeNat : ℕ → ℕ → List ℕ
   | 0, _ => []
   | w + 1, m => (if m / 2 ^ w = 0 then 1 else 2) :: encodeNat w (m % 2 ^ w)
 
-lemma encodeNat_length (w m : ℕ) : (encodeNat w m).length = w := by
+lemma enl (w m : ℕ) : (encodeNat w m).length = w := by
   induction w generalizing m with
   | zero => simp [encodeNat]
   | succ w ih => simp [encodeNat, ih]
@@ -795,8 +795,8 @@ lemma encodeNat_digits (w m : ℕ) : ∀ d ∈ encodeNat w m, d = 1 ∨ d = 2 :=
 def encodeInt (w : ℕ) (z : ℤ) : List ℕ :=
   (if 0 ≤ z then 1 else 2) :: encodeNat w z.natAbs
 
-lemma encodeInt_length (w : ℕ) (z : ℤ) : (encodeInt w z).length = 1 + w := by
-  simp [encodeInt, encodeNat_length, add_comm]
+lemma eil (w : ℕ) (z : ℤ) : (encodeInt w z).length = 1 + w := by
+  simp [encodeInt, enl, add_comm]
 
 lemma encodeInt_digits (w : ℕ) (z : ℤ) : ∀ d ∈ encodeInt w z, d = 1 ∨ d = 2 := by
   intro d hd
@@ -809,10 +809,10 @@ noncomputable def blockDigits (N : ℕ) : List ℕ :=
   (List.finRange N).reverse.flatMap fun i =>
     encodeInt (12 * N ^ 2) (goodA N i) ++ encodeInt (12 * N ^ 2) (goodB N i)
 
-def blockLen (N : ℕ) : ℕ := 2 * N * (1 + 12 * N ^ 2)
+def bl (N : ℕ) : ℕ := 2 * N * (1 + 12 * N ^ 2)
 
-lemma blockDigits_length (N : ℕ) : (blockDigits N).length = blockLen N := by
-  unfold blockDigits blockLen
+lemma bdl (N : ℕ) : (blockDigits N).length = bl N := by
+  unfold blockDigits bl
   rw [List.length_flatMap]
   have hmap : ((List.finRange N).reverse.map fun i =>
       (encodeInt (12 * N ^ 2) (goodA N i) ++ encodeInt (12 * N ^ 2) (goodB N i)).length) =
@@ -820,7 +820,7 @@ lemma blockDigits_length (N : ℕ) : (blockDigits N).length = blockLen N := by
     apply List.ext_getElem
     · simp
     · intro k hk1 hk2
-      simp [encodeInt_length, two_mul]
+      simp [eil, two_mul]
   rw [hmap, List.sum_replicate, smul_eq_mul]
   ring
 
@@ -834,84 +834,84 @@ lemma blockDigits_digits (N : ℕ) : ∀ d ∈ blockDigits N, d = 1 ∨ d = 2 :=
   · exact encodeInt_digits _ _ d hA
   · exact encodeInt_digits _ _ d hB
 
-def blockStart (N : ℕ) : ℕ := ∑ m ∈ Finset.Ico 1 N, blockLen m
+def bs (N : ℕ) : ℕ := ∑ m ∈ Finset.Ico 1 N, bl m
 
 lemma blockStart_succ (N : ℕ) (hN : 1 ≤ N) :
-    blockStart (N + 1) = blockStart N + blockLen N := by
-  unfold blockStart
+    bs (N + 1) = bs N + bl N := by
+  unfold bs
   rw [Finset.sum_Ico_succ_top hN]
 
-lemma blockStart_mono {m n : ℕ} (h : m ≤ n) : blockStart m ≤ blockStart n := by
-  unfold blockStart
+lemma blockStart_mono {m n : ℕ} (h : m ≤ n) : bs m ≤ bs n := by
+  unfold bs
   exact Finset.sum_le_sum_of_subset (Finset.Ico_subset_Ico_right h)
 
-lemma blockStart_pos_of_two {N : ℕ} (hN : 2 ≤ N) : 0 < blockStart N := by
-  have h1 : blockStart 2 ≤ blockStart N := blockStart_mono hN
-  have h2 : blockStart 2 = blockLen 1 := by
-    unfold blockStart
+lemma blockStart_pos_of_two {N : ℕ} (hN : 2 ≤ N) : 0 < bs N := by
+  have h1 : bs 2 ≤ bs N := blockStart_mono hN
+  have h2 : bs 2 = bl 1 := by
+    unfold bs
     simp
-  have h3 : 0 < blockLen 1 := by unfold blockLen; norm_num
+  have h3 : 0 < bl 1 := by unfold bl; norm_num
   omega
 
-lemma blockStart_gt (k : ℕ) : ∃ N, k < blockStart N := by
+lemma blockStart_gt (k : ℕ) : ∃ N, k < bs N := by
   induction k with
   | zero => exact ⟨2, blockStart_pos_of_two (by norm_num)⟩
   | succ k ih =>
     obtain ⟨N, hN⟩ := ih
     refine ⟨max N 1 + 1, ?_⟩
-    have h1 : blockStart (max N 1) + blockLen (max N 1) = blockStart (max N 1 + 1) :=
+    have h1 : bs (max N 1) + bl (max N 1) = bs (max N 1 + 1) :=
       (blockStart_succ (max N 1) (le_max_right N 1)).symm
-    have h2 : blockStart N ≤ blockStart (max N 1) := blockStart_mono (le_max_left N 1)
-    have h3 : 0 < blockLen (max N 1) := by
-      unfold blockLen
+    have h2 : bs N ≤ bs (max N 1) := blockStart_mono (le_max_left N 1)
+    have h3 : 0 < bl (max N 1) := by
+      unfold bl
       have : 1 ≤ max N 1 := le_max_right N 1
       positivity
     omega
 
-noncomputable def streamDigit (k : ℕ) : ℕ :=
+noncomputable def sd (k : ℕ) : ℕ :=
   let N := Nat.find (blockStart_gt k) - 1
-  (blockDigits N).getD (k - blockStart N) 1
+  (blockDigits N).getD (k - bs N) 1
 
-lemma streamDigit_eq {N j : ℕ} (hN : 1 ≤ N) (hj : j < blockLen N) :
-    streamDigit (blockStart N + j) = (blockDigits N)[j]'(by rw [blockDigits_length]; exact hj) := by
-  unfold streamDigit
-  have hfind : Nat.find (blockStart_gt (blockStart N + j)) = N + 1 := by
+lemma streamDigit_eq {N j : ℕ} (hN : 1 ≤ N) (hj : j < bl N) :
+    sd (bs N + j) = (blockDigits N)[j]'(by rw [bdl]; exact hj) := by
+  unfold sd
+  have hfind : Nat.find (blockStart_gt (bs N + j)) = N + 1 := by
     apply le_antisymm
     · apply Nat.find_le
       rw [blockStart_succ N hN]
       omega
     · by_contra hlt
       push Not at hlt
-      have hspec := Nat.find_spec (blockStart_gt (blockStart N + j))
-      have hle : Nat.find (blockStart_gt (blockStart N + j)) ≤ N := by omega
+      have hspec := Nat.find_spec (blockStart_gt (bs N + j))
+      have hle : Nat.find (blockStart_gt (bs N + j)) ≤ N := by omega
       have hmono := blockStart_mono hle
       omega
   rw [hfind]
   simp only [Nat.add_sub_cancel, Nat.add_sub_cancel_left]
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [blockDigits_length]; exact hj)]
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [bdl]; exact hj)]
   rfl
 
-lemma streamDigit_bounds (k : ℕ) : streamDigit k = 1 ∨ streamDigit k = 2 := by
-  unfold streamDigit
+lemma streamDigit_bounds (k : ℕ) : sd k = 1 ∨ sd k = 2 := by
+  unfold sd
   set M := Nat.find (blockStart_gt k)
   set N := M - 1
   rw [List.getD_eq_getElem?_getD]
-  cases h : (blockDigits N)[k - blockStart N]? with
+  cases h : (blockDigits N)[k - bs N]? with
   | none => simp
   | some d =>
     simp only [Option.getD_some]
     exact blockDigits_digits N d (List.mem_of_getElem? h)
 
-noncomputable def streamVal (m : ℕ) : ℝ :=
-  ∑' k : ℕ, (streamDigit (m + k) : ℝ) / (4 : ℝ) ^ (k + 1)
+noncomputable def svv (m : ℕ) : ℝ :=
+  ∑' k : ℕ, (sd (m + k) : ℝ) / (4 : ℝ) ^ (k + 1)
 
 lemma streamVal_summable (m : ℕ) :
-    Summable (fun k : ℕ => (streamDigit (m + k) : ℝ) / (4 : ℝ) ^ (k + 1)) := by
+    Summable (fun k : ℕ => (sd (m + k) : ℝ) / (4 : ℝ) ^ (k + 1)) := by
   refine Summable.of_nonneg_of_le (fun k => by positivity) (fun k => ?_)
     ((summable_geometric_of_lt_one (by positivity) (by norm_num : (1 : ℝ) / 4 < 1)).mul_left 2)
-  have hd : streamDigit (m + k) = 1 ∨ streamDigit (m + k) = 2 := streamDigit_bounds _
-  have hle : (streamDigit (m + k) : ℝ) ≤ 2 := by rcases hd with h | h <;> rw [h] <;> norm_num
-  calc (streamDigit (m + k) : ℝ) / (4 : ℝ) ^ (k + 1)
+  have hd : sd (m + k) = 1 ∨ sd (m + k) = 2 := streamDigit_bounds _
+  have hle : (sd (m + k) : ℝ) ≤ 2 := by rcases hd with h | h <;> rw [h] <;> norm_num
+  calc (sd (m + k) : ℝ) / (4 : ℝ) ^ (k + 1)
       ≤ 2 / (4 : ℝ) ^ (k + 1) := by gcongr
     _ = 2 * ((1 / 4 : ℝ) ^ k * (1 / 4 : ℝ)) := by rw [pow_succ, one_div, inv_pow]; ring
     _ ≤ 2 * (1 / 4 : ℝ) ^ k := by
@@ -920,7 +920,7 @@ lemma streamVal_summable (m : ℕ) :
           linarith
         linarith
 
-lemma streamVal_bounds (m : ℕ) : 1 / 3 ≤ streamVal m ∧ streamVal m ≤ 2 / 3 := by
+lemma streamVal_bounds (m : ℕ) : 1 / 3 ≤ svv m ∧ svv m ≤ 2 / 3 := by
   have hs1 : Summable (fun k : ℕ => (1 / 4 : ℝ) ^ (k + 1)) := by
     have := (summable_geometric_of_lt_one (by positivity) (by norm_num : (1 : ℝ) / 4 < 1)).mul_right (1 / 4 : ℝ)
     simpa [pow_succ] using this
@@ -938,25 +938,25 @@ lemma streamVal_bounds (m : ℕ) : 1 / 3 ≤ streamVal m ∧ streamVal m ≤ 2 /
   · rw [← hsum1]
     exact Summable.tsum_le_tsum (fun k => by
       have hd := streamDigit_bounds (m + k)
-      have hge : (1 : ℝ) ≤ streamDigit (m + k) := by rcases hd with h | h <;> rw [h] <;> norm_num
+      have hge : (1 : ℝ) ≤ sd (m + k) := by rcases hd with h | h <;> rw [h] <;> norm_num
       calc (1 / 4 : ℝ) ^ (k + 1) = 1 / (4 : ℝ) ^ (k + 1) := by rw [one_div, inv_pow, ← one_div]
-        _ ≤ (streamDigit (m + k) : ℝ) / (4 : ℝ) ^ (k + 1) := by gcongr)
+        _ ≤ (sd (m + k) : ℝ) / (4 : ℝ) ^ (k + 1) := by gcongr)
       hs1 (streamVal_summable m)
   · rw [← hsum2]
     exact Summable.tsum_le_tsum (fun k => by
       have hd := streamDigit_bounds (m + k)
-      have hle : (streamDigit (m + k) : ℝ) ≤ 2 := by rcases hd with h | h <;> rw [h] <;> norm_num
-      calc (streamDigit (m + k) : ℝ) / (4 : ℝ) ^ (k + 1)
+      have hle : (sd (m + k) : ℝ) ≤ 2 := by rcases hd with h | h <;> rw [h] <;> norm_num
+      calc (sd (m + k) : ℝ) / (4 : ℝ) ^ (k + 1)
           ≤ 2 / (4 : ℝ) ^ (k + 1) := by gcongr
         _ = 2 * (1 / 4 : ℝ) ^ (k + 1) := by rw [one_div, inv_pow]; ring)
       (streamVal_summable m) hs2
 
-lemma four_mul_streamVal (m : ℕ) :
-    4 * streamVal m = (streamDigit m : ℝ) + streamVal (m + 1) := by
-  unfold streamVal
+lemma fms (m : ℕ) :
+    4 * svv m = (sd m : ℝ) + svv (m + 1) := by
+  unfold svv
   rw [← tsum_mul_left, Summable.tsum_eq_zero_add]
   · simp only [add_zero, zero_add, pow_one]
-    have h0 : 4 * ((streamDigit m : ℝ) / 4) = (streamDigit m : ℝ) := by ring
+    have h0 : 4 * ((sd m : ℝ) / 4) = (sd m : ℝ) := by ring
     rw [h0]
     congr 1
     refine tsum_congr fun k => ?_
@@ -974,10 +974,10 @@ def Exec {q : ℕ} (prog : Program q) (steps : ℕ) (s₀ s₁ : State q) : Prop
     (∀ i : Fin steps, step prog (trace i.castSucc) = some (trace i.succ)) ∧
     trace (Fin.last steps) = s₁
 
-lemma Exec.refl {q : ℕ} (prog : Program q) (s : State q) : Exec prog 0 s s :=
+lemma er {q : ℕ} (prog : Program q) (s : State q) : Exec prog 0 s s :=
   ⟨fun _ => s, rfl, fun i => Fin.elim0 i, rfl⟩
 
-lemma Exec.step_one {q : ℕ} {prog : Program q} {s₀ s₁ : State q}
+lemma so {q : ℕ} {prog : Program q} {s₀ s₁ : State q}
     (h : step prog s₀ = some s₁) : Exec prog 1 s₀ s₁ := by
   refine ⟨fun i => if i.val = 0 then s₀ else s₁, rfl, fun i => ?_, rfl⟩
   have hi : i.val = 0 := by omega
@@ -1026,11 +1026,11 @@ lemma Exec.trans {q : ℕ} {prog : Program q} {k₁ k₂ : ℕ} {s₀ s₁ s₂ 
       simp only [Fin.last, hk1, ↓reduceDIte, Nat.add_sub_cancel_left]
       exact ht2_last
 
-lemma Exec.step_trans {q : ℕ} {prog : Program q} {k : ℕ} {s₀ s₁ s₂ : State q}
+lemma stx {q : ℕ} {prog : Program q} {k : ℕ} {s₀ s₁ s₂ : State q}
     (h1 : step prog s₀ = some s₁) (h2 : Exec prog k s₁ s₂) :
     Exec prog (k + 1) s₀ s₂ := by
   rw [Nat.add_comm]
-  exact (Exec.step_one h1).trans h2
+  exact (so h1).trans h2
 
 lemma Exec.toComputes {q N steps : ℕ} {prog : Program q} {s₁ : State q}
     {points : Fin N → Space}
@@ -1048,7 +1048,7 @@ lemma Exec.toComputes {q N steps : ℕ} {prog : Program q} {s₁ : State q}
 Part 4: The explicit `Program 179` and its verification.
 -/
 
-def decodeProg (base : ℕ) (dest : ℤ) (next : Fin 180) (offset : ℕ) : Instruction 179 :=
+def dp (base : ℕ) (dest : ℤ) (next : Fin 180) (offset : ℕ) : Instruction 179 :=
   match offset with
   | 0 => .constant (-5) 4 ⟨(base + 1) % 180, Nat.mod_lt _ (by norm_num)⟩
   | 1 => .mul (-2) (-2) (-5) ⟨(base + 2) % 180, Nat.mod_lt _ (by norm_num)⟩
@@ -1081,7 +1081,7 @@ def decodeProg (base : ℕ) (dest : ℤ) (next : Fin 180) (offset : ℕ) : Instr
   | 28 => .mul dest (-8) (-9) ⟨(base + 29) % 180, Nat.mod_lt _ (by norm_num)⟩
   | _ => .mul dest dest (-7) next
 
-def pushProg (base : ℕ) (src : ℤ) (next : Fin 180) (offset : ℕ) : Instruction 179 :=
+def pp (base : ℕ) (src : ℤ) (next : Fin 180) (offset : ℕ) : Instruction 179 :=
   match offset with
   | 0 => .shift false ⟨(base + 1) % 180, Nat.mod_lt _ (by norm_num)⟩
   | 1 => .copy 1 (src + 1) ⟨(base + 2) % 180, Nat.mod_lt _ (by norm_num)⟩
@@ -1098,11 +1098,11 @@ def pushProg (base : ℕ) (src : ℤ) (next : Fin 180) (offset : ℕ) : Instruct
   | 12 => .copy (-2) (-1) ⟨(base + 13) % 180, Nat.mod_lt _ (by norm_num)⟩
   | _ => .copy (-1) 0 next
 
-noncomputable def smaleProg : Program 179 := fun pc =>
+noncomputable def sp : Program 179 := fun pc =>
   if pc.val < 48 then
     match pc.val with
     | 0 => .copy (-1) 0 1
-    | 1 => .constant (-2) (streamVal 0) 2
+    | 1 => .constant (-2) (svv 0) 2
     | 2 => .constant (-3) 1 5
     | 5 => .sub (-5) (-3) (-1) 6
     | 6 => .test (-5) 7 30
@@ -1147,8 +1147,8 @@ noncomputable def smaleProg : Program 179 := fun pc =>
     | 46 => .sub (-5) (-5) (-3) 47
     | 47 => .test (-5) 48 179
     | _ => .halt
-  else if pc.val < 78 then decodeProg 48 (-10) 78 (pc.val - 48)
-  else if pc.val < 108 then decodeProg 78 (-11) 108 (pc.val - 78)
+  else if pc.val < 78 then dp 48 (-10) 78 (pc.val - 48)
+  else if pc.val < 108 then dp 78 (-11) 108 (pc.val - 78)
   else if pc.val < 121 then
     match pc.val with
     | 108 => .mul (-8) (-10) (-10) 109
@@ -1164,50 +1164,50 @@ noncomputable def smaleProg : Program 179 := fun pc =>
     | 118 => .add (-11) (-10) (-10) 119
     | 119 => .div (-11) (-11) (-13) 120
     | _ => .copy (-10) (-5) 121
-  else if pc.val < 135 then pushProg 121 (-12) 135 (pc.val - 121)
-  else if pc.val < 149 then pushProg 135 (-11) 149 (pc.val - 135)
-  else if pc.val < 163 then pushProg 149 (-10) 163 (pc.val - 149)
+  else if pc.val < 135 then pp 121 (-12) 135 (pc.val - 121)
+  else if pc.val < 149 then pp 135 (-11) 149 (pc.val - 135)
+  else if pc.val < 163 then pp 149 (-10) 163 (pc.val - 149)
   else match pc.val with
     | 163 => .constant (-5) 1 164
     | 164 => .sub (-3) (-3) (-5) 45
     | _ => .halt
 
-lemma step_const {q : ℕ} {prog : Program q} {s : State q} {d : ℤ} {v : ℝ} {nxt : Fin (q + 1)}
+lemma sc {q : ℕ} {prog : Program q} {s : State q} {d : ℤ} {v : ℝ} {nxt : Fin (q + 1)}
     (h : prog s.pc = .constant d v nxt) :
     step prog s = some ⟨nxt, Function.update s.cells d v⟩ := by
   simp [step, h]
 
-lemma step_copy {q : ℕ} {prog : Program q} {s : State q} {d src : ℤ} {nxt : Fin (q + 1)}
+lemma cp {q : ℕ} {prog : Program q} {s : State q} {d src : ℤ} {nxt : Fin (q + 1)}
     (h : prog s.pc = .copy d src nxt) :
     step prog s = some ⟨nxt, Function.update s.cells d (s.cells src)⟩ := by
   simp [step, h]
 
-lemma step_add {q : ℕ} {prog : Program q} {s : State q} {d l r : ℤ} {nxt : Fin (q + 1)}
+lemma sa {q : ℕ} {prog : Program q} {s : State q} {d l r : ℤ} {nxt : Fin (q + 1)}
     (h : prog s.pc = .add d l r nxt) :
     step prog s = some ⟨nxt, Function.update s.cells d (s.cells l + s.cells r)⟩ := by
   simp [step, h]
 
-lemma step_sub {q : ℕ} {prog : Program q} {s : State q} {d l r : ℤ} {nxt : Fin (q + 1)}
+lemma suv {q : ℕ} {prog : Program q} {s : State q} {d l r : ℤ} {nxt : Fin (q + 1)}
     (h : prog s.pc = .sub d l r nxt) :
     step prog s = some ⟨nxt, Function.update s.cells d (s.cells l - s.cells r)⟩ := by
   simp [step, h]
 
-lemma step_mul {q : ℕ} {prog : Program q} {s : State q} {d l r : ℤ} {nxt : Fin (q + 1)}
+lemma sm {q : ℕ} {prog : Program q} {s : State q} {d l r : ℤ} {nxt : Fin (q + 1)}
     (h : prog s.pc = .mul d l r nxt) :
     step prog s = some ⟨nxt, Function.update s.cells d (s.cells l * s.cells r)⟩ := by
   simp [step, h]
 
-lemma step_div {q : ℕ} {prog : Program q} {s : State q} {d num den : ℤ} {nxt : Fin (q + 1)}
+lemma dv {q : ℕ} {prog : Program q} {s : State q} {d num den : ℤ} {nxt : Fin (q + 1)}
     (h : prog s.pc = .div d num den nxt) (hne : s.cells den ≠ 0) :
     step prog s = some ⟨nxt, Function.update s.cells d (s.cells num / s.cells den)⟩ := by
   simp [step, h, hne]
 
-lemma step_test_neg {q : ℕ} {prog : Program q} {s : State q} {src : ℤ} {ifN ifP : Fin (q + 1)}
+lemma tn {q : ℕ} {prog : Program q} {s : State q} {src : ℤ} {ifN ifP : Fin (q + 1)}
     (h : prog s.pc = .test src ifN ifP) (hs : s.cells src < 0) :
     step prog s = some ⟨ifN, s.cells⟩ := by
   simp [step, h, hs]
 
-lemma step_test_nonneg {q : ℕ} {prog : Program q} {s : State q} {src : ℤ} {ifN ifP : Fin (q + 1)}
+lemma tp {q : ℕ} {prog : Program q} {s : State q} {src : ℤ} {ifN ifP : Fin (q + 1)}
     (h : prog s.pc = .test src ifN ifP) (hs : ¬ s.cells src < 0) :
     step prog s = some ⟨ifP, s.cells⟩ := by
   simp [step, h, hs]
@@ -1218,9 +1218,9 @@ lemma step_shift_false {q : ℕ} {prog : Program q} {s : State q} {nxt : Fin (q 
   simp [step, h, sub_eq_add_neg]
 
 lemma exec_skip_inner (cnt pos : ℕ) :
-    ∀ s : State 179, s.pc = 14 → s.cells (-2) = streamVal pos → s.cells (-4) = (cnt : ℝ) →
-      ∃ k ≤ 12 * cnt + 3, ∃ s' : State 179, Exec smaleProg k s s' ∧
-        s'.pc = 28 ∧ s'.cells (-2) = streamVal (pos + cnt) ∧
+    ∀ s : State 179, s.pc = 14 → s.cells (-2) = svv pos → s.cells (-4) = (cnt : ℝ) →
+      ∃ k ≤ 12 * cnt + 3, ∃ s' : State 179, Exec sp k s s' ∧
+        s'.pc = 28 ∧ s'.cells (-2) = svv (pos + cnt) ∧
         s'.cells (-1) = s.cells (-1) ∧ s'.cells (-3) = s.cells (-3) := by
   induction cnt generalizing pos with
   | zero =>
@@ -1228,16 +1228,16 @@ lemma exec_skip_inner (cnt pos : ℕ) :
     let s1 : State 179 := ⟨15, Function.update s.cells (-5) (s.cells (-5) - s.cells (-5))⟩
     let s2 : State 179 := ⟨16, Function.update s1.cells (-5) (s1.cells (-5) - s1.cells (-4))⟩
     let s3 : State 179 := ⟨28, s2.cells⟩
-    have hs1 : step smaleProg s = some s1 := step_sub (by simp [smaleProg, hpc])
-    have hs2 : step smaleProg s1 = some s2 := step_sub (by simp [smaleProg, s1])
+    have hs1 : step sp s = some s1 := suv (by simp [sp, hpc])
+    have hs2 : step sp s1 = some s2 := suv (by simp [sp, s1])
     have hs2_val : s2.cells (-5) = 0 := by simp [s2, s1, hcnt]
-    have hs3 : step smaleProg s2 = some s3 :=
-      step_test_nonneg (src := -5) (ifN := 17) (by simp [smaleProg, s2]) (by linarith)
-    refine ⟨3, by omega, s3, Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_one hs3)),
+    have hs3 : step sp s2 = some s3 :=
+      tp (src := -5) (ifN := 17) (by simp [sp, s2]) (by linarith)
+    refine ⟨3, by omega, s3, stx hs1 (stx hs2 (so hs3)),
       rfl, ?_, ?_, ?_⟩ <;> simp [s3, s2, s1, hC, Function.update_of_ne]
   | succ cnt ih =>
     intro s hpc hC hcnt
-    have h4C : 4 * streamVal pos = (streamDigit pos : ℝ) + streamVal (pos + 1) := four_mul_streamVal pos
+    have h4C : 4 * svv pos = (sd pos : ℝ) + svv (pos + 1) := fms pos
     have hbounds := streamVal_bounds (pos + 1)
     have hdigits := streamDigit_bounds pos
     let s1 : State 179 := ⟨15, Function.update s.cells (-5) (s.cells (-5) - s.cells (-5))⟩
@@ -1247,24 +1247,24 @@ lemma exec_skip_inner (cnt pos : ℕ) :
     let s5 : State 179 := ⟨19, Function.update s4.cells (-2) (s4.cells (-2) * s4.cells (-5))⟩
     let s6 : State 179 := ⟨20, Function.update s5.cells (-5) 2⟩
     let s7 : State 179 := ⟨21, Function.update s6.cells (-5) (s6.cells (-2) - s6.cells (-5))⟩
-    have hs1 : step smaleProg s = some s1 := step_sub (by simp [smaleProg, hpc])
-    have hs2 : step smaleProg s1 = some s2 := step_sub (by simp [smaleProg, s1])
+    have hs1 : step sp s = some s1 := suv (by simp [sp, hpc])
+    have hs2 : step sp s1 = some s2 := suv (by simp [sp, s1])
     have hs2_val : s2.cells (-5) = -((cnt + 1 : ℕ) : ℝ) := by simp [s2, s1, hcnt]
-    have hs3 : step smaleProg s2 = some s3 :=
-      step_test_neg (src := -5) (ifP := 28) (by simp [smaleProg, s2]) (by rw [hs2_val]; push_cast; linarith)
-    have hs4 : step smaleProg s3 = some s4 := step_const (by simp [smaleProg, s3])
-    have hs5 : step smaleProg s4 = some s5 := step_mul (by simp [smaleProg, s4])
-    have hs6 : step smaleProg s5 = some s6 := step_const (by simp [smaleProg, s5])
-    have hs7 : step smaleProg s6 = some s7 := step_sub (by simp [smaleProg, s6])
-    have hs7_C : s7.cells (-2) = 4 * streamVal pos := by
+    have hs3 : step sp s2 = some s3 :=
+      tn (src := -5) (ifP := 28) (by simp [sp, s2]) (by rw [hs2_val]; push_cast; linarith)
+    have hs4 : step sp s3 = some s4 := sc (by simp [sp, s3])
+    have hs5 : step sp s4 = some s5 := sm (by simp [sp, s4])
+    have hs6 : step sp s5 = some s6 := sc (by simp [sp, s5])
+    have hs7 : step sp s6 = some s7 := suv (by simp [sp, s6])
+    have hs7_C : s7.cells (-2) = 4 * svv pos := by
       simp [s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, hC]; ring
-    have hs7_val : s7.cells (-5) = 4 * streamVal pos - 2 := by
+    have hs7_val : s7.cells (-5) = 4 * svv pos - 2 := by
       simp [s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, hC]; ring
     have hs7_cnt : s7.cells (-4) = ((cnt + 1 : ℕ) : ℝ) := by
       simp [s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, hcnt]
-    have hpre : Exec smaleProg 7 s s7 :=
-      Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_trans hs3
-        (Exec.step_trans hs4 (Exec.step_trans hs5 (Exec.step_trans hs6 (Exec.step_one hs7))))))
+    have hpre : Exec sp 7 s s7 :=
+      stx hs1 (stx hs2 (stx hs3
+        (stx hs4 (stx hs5 (stx hs6 (so hs7))))))
     rcases hdigits with hd1 | hd2
     · have htest : s7.cells (-5) < 0 := by
         rw [hs7_val, h4C, hd1]; norm_num; linarith [hbounds.2]
@@ -1273,15 +1273,15 @@ lemma exec_skip_inner (cnt pos : ℕ) :
       let s10 : State 179 := ⟨25, Function.update s9.cells (-2) (s9.cells (-2) - s9.cells (-5))⟩
       let s11 : State 179 := ⟨26, Function.update s10.cells (-5) 1⟩
       let s12 : State 179 := ⟨14, Function.update s11.cells (-4) (s11.cells (-4) - s11.cells (-5))⟩
-      have hs8 : step smaleProg s7 = some s8 :=
-        step_test_neg (src := -5) (ifP := 24) (by simp [smaleProg, s7]) htest
-      have hs9 : step smaleProg s8 = some s9 := step_const (by simp [smaleProg, s8])
-      have hs10 : step smaleProg s9 = some s10 := step_sub (by simp [smaleProg, s9])
-      have hs11 : step smaleProg s10 = some s11 := step_const (by simp [smaleProg, s10])
-      have hs12 : step smaleProg s11 = some s12 := step_sub (by simp [smaleProg, s11])
-      have hmid : Exec smaleProg 5 s7 s12 :=
-        Exec.step_trans hs8 (Exec.step_trans hs9 (Exec.step_trans hs10 (Exec.step_trans hs11 (Exec.step_one hs12))))
-      have h12_C : s12.cells (-2) = streamVal (pos + 1) := by
+      have hs8 : step sp s7 = some s8 :=
+        tn (src := -5) (ifP := 24) (by simp [sp, s7]) htest
+      have hs9 : step sp s8 = some s9 := sc (by simp [sp, s8])
+      have hs10 : step sp s9 = some s10 := suv (by simp [sp, s9])
+      have hs11 : step sp s10 = some s11 := sc (by simp [sp, s10])
+      have hs12 : step sp s11 = some s12 := suv (by simp [sp, s11])
+      have hmid : Exec sp 5 s7 s12 :=
+        stx hs8 (stx hs9 (stx hs10 (stx hs11 (so hs12))))
+      have h12_C : s12.cells (-2) = svv (pos + 1) := by
         simp [s12, s11, s10, s9, s8, Function.update_of_ne, hs7_C, h4C, hd1]
       have h12_cnt : s12.cells (-4) = (cnt : ℝ) := by
         simp [s12, s11, s10, s9, s8, Function.update_of_ne, hs7_cnt]
@@ -1296,14 +1296,14 @@ lemma exec_skip_inner (cnt pos : ℕ) :
       let s9 : State 179 := ⟨25, Function.update s8.cells (-2) (s8.cells (-5))⟩
       let s10 : State 179 := ⟨26, Function.update s9.cells (-5) 1⟩
       let s11 : State 179 := ⟨14, Function.update s10.cells (-4) (s10.cells (-4) - s10.cells (-5))⟩
-      have hs8 : step smaleProg s7 = some s8 :=
-        step_test_nonneg (src := -5) (ifN := 22) (by simp [smaleProg, s7]) htest
-      have hs9 : step smaleProg s8 = some s9 := step_copy (by simp [smaleProg, s8])
-      have hs10 : step smaleProg s9 = some s10 := step_const (by simp [smaleProg, s9])
-      have hs11 : step smaleProg s10 = some s11 := step_sub (by simp [smaleProg, s10])
-      have hmid : Exec smaleProg 4 s7 s11 :=
-        Exec.step_trans hs8 (Exec.step_trans hs9 (Exec.step_trans hs10 (Exec.step_one hs11)))
-      have h11_C : s11.cells (-2) = streamVal (pos + 1) := by
+      have hs8 : step sp s7 = some s8 :=
+        tp (src := -5) (ifN := 22) (by simp [sp, s7]) htest
+      have hs9 : step sp s8 = some s9 := cp (by simp [sp, s8])
+      have hs10 : step sp s9 = some s10 := sc (by simp [sp, s9])
+      have hs11 : step sp s10 = some s11 := suv (by simp [sp, s10])
+      have hmid : Exec sp 4 s7 s11 :=
+        stx hs8 (stx hs9 (stx hs10 (so hs11)))
+      have h11_C : s11.cells (-2) = svv (pos + 1) := by
         simp [s11, s10, s9, s8, Function.update_of_ne, hs7_val, h4C, hd2]
       have h11_cnt : s11.cells (-4) = (cnt : ℝ) := by
         simp [s11, s10, s9, s8, Function.update_of_ne, hs7_cnt]
@@ -1316,9 +1316,9 @@ lemma exec_skip_inner (cnt pos : ℕ) :
 lemma exec_skip_outer (N : ℕ) :
     ∀ (d m : ℕ), 1 ≤ m → m + d = N →
       ∀ s : State 179, s.pc = 5 → s.cells (-1) = (N : ℝ) → s.cells (-3) = (m : ℝ) →
-        s.cells (-2) = streamVal (blockStart m) →
-        ∃ k ≤ d * (12 * blockLen N + 15) + 2, ∃ s' : State 179, Exec smaleProg k s s' ∧
-          s'.pc = 30 ∧ s'.cells (-1) = (N : ℝ) ∧ s'.cells (-2) = streamVal (blockStart N) := by
+        s.cells (-2) = svv (bs m) →
+        ∃ k ≤ d * (12 * bl N + 15) + 2, ∃ s' : State 179, Exec sp k s s' ∧
+          s'.pc = 30 ∧ s'.cells (-1) = (N : ℝ) ∧ s'.cells (-2) = svv (bs N) := by
   intro d
   induction d with
   | zero =>
@@ -1327,11 +1327,11 @@ lemma exec_skip_outer (N : ℕ) :
     subst hmN
     let s1 : State 179 := ⟨6, Function.update s.cells (-5) (s.cells (-3) - s.cells (-1))⟩
     let s2 : State 179 := ⟨30, s1.cells⟩
-    have hs1 : step smaleProg s = some s1 := step_sub (by simp [smaleProg, hpc])
+    have hs1 : step sp s = some s1 := suv (by simp [sp, hpc])
     have hs1_val : s1.cells (-5) = 0 := by simp [s1, h3, h1]
-    have hs2 : step smaleProg s1 = some s2 :=
-      step_test_nonneg (src := -5) (ifN := 7) (by simp [smaleProg, s1]) (by linarith)
-    refine ⟨2, by omega, s2, Exec.step_trans hs1 (Exec.step_one hs2), rfl, ?_, ?_⟩ <;>
+    have hs2 : step sp s1 = some s2 :=
+      tp (src := -5) (ifN := 7) (by simp [sp, s1]) (by linarith)
+    refine ⟨2, by omega, s2, stx hs1 (so hs2), rfl, ?_, ?_⟩ <;>
       simp [s2, s1, h1, hC, Function.update_of_ne]
   | succ d ih =>
     intro m hm hmn s hpc h1 h3 hC
@@ -1344,55 +1344,55 @@ lemma exec_skip_outer (N : ℕ) :
     let s7 : State 179 := ⟨12, Function.update s6.cells (-4) (s6.cells (-4) + s6.cells (-5))⟩
     let s8 : State 179 := ⟨13, Function.update s7.cells (-4) (s7.cells (-4) * s7.cells (-3))⟩
     let s9 : State 179 := ⟨14, Function.update s8.cells (-4) (s8.cells (-4) + s8.cells (-4))⟩
-    have hs1 : step smaleProg s = some s1 := step_sub (by simp [smaleProg, hpc])
+    have hs1 : step sp s = some s1 := suv (by simp [sp, hpc])
     have hs1_val : s1.cells (-5) = (m : ℝ) - (N : ℝ) := by simp [s1, h3, h1]
-    have hs2 : step smaleProg s1 = some s2 :=
-      step_test_neg (src := -5) (ifP := 30) (by simp [smaleProg, s1])
+    have hs2 : step sp s1 = some s2 :=
+      tn (src := -5) (ifP := 30) (by simp [sp, s1])
         (by rw [hs1_val]; exact_mod_cast (by omega : (m : ℤ) - N < 0))
-    have hs3 : step smaleProg s2 = some s3 := step_mul (by simp [smaleProg, s2])
-    have hs4 : step smaleProg s3 = some s4 := step_const (by simp [smaleProg, s3])
-    have hs5 : step smaleProg s4 = some s5 := step_mul (by simp [smaleProg, s4])
-    have hs6 : step smaleProg s5 = some s6 := step_const (by simp [smaleProg, s5])
-    have hs7 : step smaleProg s6 = some s7 := step_add (by simp [smaleProg, s6])
-    have hs8 : step smaleProg s7 = some s8 := step_mul (by simp [smaleProg, s7])
-    have hs9 : step smaleProg s8 = some s9 := step_add (by simp [smaleProg, s8])
-    have hpre : Exec smaleProg 9 s s9 :=
-      Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_trans hs3 (Exec.step_trans hs4
-        (Exec.step_trans hs5 (Exec.step_trans hs6 (Exec.step_trans hs7 (Exec.step_trans hs8 (Exec.step_one hs9))))))))
-    have h9_C : s9.cells (-2) = streamVal (blockStart m) := by
+    have hs3 : step sp s2 = some s3 := sm (by simp [sp, s2])
+    have hs4 : step sp s3 = some s4 := sc (by simp [sp, s3])
+    have hs5 : step sp s4 = some s5 := sm (by simp [sp, s4])
+    have hs6 : step sp s5 = some s6 := sc (by simp [sp, s5])
+    have hs7 : step sp s6 = some s7 := sa (by simp [sp, s6])
+    have hs8 : step sp s7 = some s8 := sm (by simp [sp, s7])
+    have hs9 : step sp s8 = some s9 := sa (by simp [sp, s8])
+    have hpre : Exec sp 9 s s9 :=
+      stx hs1 (stx hs2 (stx hs3 (stx hs4
+        (stx hs5 (stx hs6 (stx hs7 (stx hs8 (so hs9))))))))
+    have h9_C : s9.cells (-2) = svv (bs m) := by
       simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, hC]
     have h9_1 : s9.cells (-1) = (N : ℝ) := by
       simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, h1]
     have h9_3 : s9.cells (-3) = (m : ℝ) := by
       simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, h3]
-    have h9_4 : s9.cells (-4) = (blockLen m : ℝ) := by
-      simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, h3, blockLen]
+    have h9_4 : s9.cells (-4) = (bl m : ℝ) := by
+      simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, h3, bl]
       ring
     obtain ⟨k1, hk1, s10, hmid, h10_pc, h10_C, h10_1, h10_3⟩ :=
-      exec_skip_inner (blockLen m) (blockStart m) s9 rfl h9_C h9_4
+      exec_skip_inner (bl m) (bs m) s9 rfl h9_C h9_4
     let s11 : State 179 := ⟨29, Function.update s10.cells (-5) 1⟩
     let s12 : State 179 := ⟨5, Function.update s11.cells (-3) (s11.cells (-3) + s11.cells (-5))⟩
-    have hs11 : step smaleProg s10 = some s11 := step_const (by simp [smaleProg, h10_pc])
-    have hs12 : step smaleProg s11 = some s12 := step_add (by simp [smaleProg, s11])
-    have hpost : Exec smaleProg 2 s10 s12 := Exec.step_trans hs11 (Exec.step_one hs12)
+    have hs11 : step sp s10 = some s11 := sc (by simp [sp, h10_pc])
+    have hs12 : step sp s11 = some s12 := sa (by simp [sp, s11])
+    have hpost : Exec sp 2 s10 s12 := stx hs11 (so hs12)
     have h12_1 : s12.cells (-1) = (N : ℝ) := by simp [s12, s11, h10_1, h9_1, Function.update_of_ne]
     have h12_3 : s12.cells (-3) = ((m + 1 : ℕ) : ℝ) := by
       simp [s12, s11, h10_3, h9_3, Function.update_of_ne]
-    have h12_C : s12.cells (-2) = streamVal (blockStart (m + 1)) := by
+    have h12_C : s12.cells (-2) = svv (bs (m + 1)) := by
       simp [s12, s11, h10_C, blockStart_succ m hm]
     obtain ⟨k2, hk2, s', htail, hpc', h1', hC'⟩ := ih (m + 1) (by omega) (by omega) s12 rfl h12_1 h12_3 h12_C
-    have hbl_le : blockLen m ≤ blockLen N := by
-      unfold blockLen
+    have hbl_le : bl m ≤ bl N := by
+      unfold bl
       have : m ≤ N := by omega
       gcongr
     refine ⟨9 + k1 + 2 + k2, ?_, s', ((hpre.trans hmid).trans hpost).trans htail, hpc', h1', hC'⟩
-    calc 9 + k1 + 2 + k2 ≤ 9 + (12 * blockLen m + 3) + 2 + (d * (12 * blockLen N + 15) + 2) := by omega
-      _ ≤ 12 * blockLen N + 14 + (d * (12 * blockLen N + 15) + 2) := by omega
-      _ ≤ (d + 1) * (12 * blockLen N + 15) + 2 := by ring_nf; omega
+    calc 9 + k1 + 2 + k2 ≤ 9 + (12 * bl m + 3) + 2 + (d * (12 * bl N + 15) + 2) := by omega
+      _ ≤ 12 * bl N + 14 + (d * (12 * bl N + 15) + 2) := by omega
+      _ ≤ (d + 1) * (12 * bl N + 15) + 2 := by ring_nf; omega
 
 lemma exec_scale (cnt : ℕ) (val : ℝ) :
     ∀ s : State 179, s.pc = 37 → s.cells (-4) = (cnt : ℝ) → s.cells (-7) = val →
-      ∃ k ≤ 7 * cnt + 3, ∃ s' : State 179, Exec smaleProg k s s' ∧
+      ∃ k ≤ 7 * cnt + 3, ∃ s' : State 179, Exec sp k s s' ∧
         s'.pc = 44 ∧ s'.cells (-7) = val * (1 / 2 : ℝ) ^ cnt ∧
         s'.cells (-1) = s.cells (-1) ∧ s'.cells (-2) = s.cells (-2) ∧
         s'.cells (-6) = s.cells (-6) := by
@@ -1402,12 +1402,12 @@ lemma exec_scale (cnt : ℕ) (val : ℝ) :
     let s1 : State 179 := ⟨38, Function.update s.cells (-5) (s.cells (-5) - s.cells (-5))⟩
     let s2 : State 179 := ⟨39, Function.update s1.cells (-5) (s1.cells (-5) - s1.cells (-4))⟩
     let s3 : State 179 := ⟨44, s2.cells⟩
-    have hs1 : step smaleProg s = some s1 := step_sub (by simp [smaleProg, hpc])
-    have hs2 : step smaleProg s1 = some s2 := step_sub (by simp [smaleProg, s1])
+    have hs1 : step sp s = some s1 := suv (by simp [sp, hpc])
+    have hs2 : step sp s1 = some s2 := suv (by simp [sp, s1])
     have hs2_val : s2.cells (-5) = 0 := by simp [s2, s1, hcnt]
-    have hs3 : step smaleProg s2 = some s3 :=
-      step_test_nonneg (src := -5) (ifN := 40) (by simp [smaleProg, s2]) (by linarith)
-    refine ⟨3, by omega, s3, Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_one hs3)),
+    have hs3 : step sp s2 = some s3 :=
+      tp (src := -5) (ifN := 40) (by simp [sp, s2]) (by linarith)
+    refine ⟨3, by omega, s3, stx hs1 (stx hs2 (so hs3)),
       rfl, by simp [s3, s2, s1, hval, Function.update_of_ne],
       by simp [s3, s2, s1, Function.update_of_ne],
       by simp [s3, s2, s1, Function.update_of_ne],
@@ -1421,18 +1421,18 @@ lemma exec_scale (cnt : ℕ) (val : ℝ) :
     let s5 : State 179 := ⟨42, Function.update s4.cells (-7) (s4.cells (-7) * s4.cells (-5))⟩
     let s6 : State 179 := ⟨43, Function.update s5.cells (-5) 1⟩
     let s7 : State 179 := ⟨37, Function.update s6.cells (-4) (s6.cells (-4) - s6.cells (-5))⟩
-    have hs1 : step smaleProg s = some s1 := step_sub (by simp [smaleProg, hpc])
-    have hs2 : step smaleProg s1 = some s2 := step_sub (by simp [smaleProg, s1])
+    have hs1 : step sp s = some s1 := suv (by simp [sp, hpc])
+    have hs2 : step sp s1 = some s2 := suv (by simp [sp, s1])
     have hs2_val : s2.cells (-5) = -((cnt + 1 : ℕ) : ℝ) := by simp [s2, s1, hcnt]
-    have hs3 : step smaleProg s2 = some s3 :=
-      step_test_neg (src := -5) (ifP := 44) (by simp [smaleProg, s2]) (by rw [hs2_val]; push_cast; linarith)
-    have hs4 : step smaleProg s3 = some s4 := step_const (by simp [smaleProg, s3])
-    have hs5 : step smaleProg s4 = some s5 := step_mul (by simp [smaleProg, s4])
-    have hs6 : step smaleProg s5 = some s6 := step_const (by simp [smaleProg, s5])
-    have hs7 : step smaleProg s6 = some s7 := step_sub (by simp [smaleProg, s6])
-    have hpre : Exec smaleProg 7 s s7 :=
-      Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_trans hs3
-        (Exec.step_trans hs4 (Exec.step_trans hs5 (Exec.step_trans hs6 (Exec.step_one hs7))))))
+    have hs3 : step sp s2 = some s3 :=
+      tn (src := -5) (ifP := 44) (by simp [sp, s2]) (by rw [hs2_val]; push_cast; linarith)
+    have hs4 : step sp s3 = some s4 := sc (by simp [sp, s3])
+    have hs5 : step sp s4 = some s5 := sm (by simp [sp, s4])
+    have hs6 : step sp s5 = some s6 := sc (by simp [sp, s5])
+    have hs7 : step sp s6 = some s7 := suv (by simp [sp, s6])
+    have hpre : Exec sp 7 s s7 :=
+      stx hs1 (stx hs2 (stx hs3
+        (stx hs4 (stx hs5 (stx hs6 (so hs7))))))
     have h7_cnt : s7.cells (-4) = (cnt : ℝ) := by simp [s7, s6, s5, s4, s3, s2, s1, hcnt, Function.update_of_ne]
     have h7_val : s7.cells (-7) = val * (1 / 2 : ℝ) := by simp [s7, s6, s5, s4, s3, s2, s1, hval, Function.update_of_ne]
     obtain ⟨k, hk, s', htail, hpc', h7', h1', h2', h6'⟩ := ih (val * (1 / 2 : ℝ)) s7 rfl h7_cnt h7_val
@@ -1444,17 +1444,17 @@ lemma exec_scale (cnt : ℕ) (val : ℝ) :
 
 lemma exec_decode_bits (base : ℕ) (dest : ℤ) (next : Fin 180)
     (hbase_lt : base + 30 ≤ 180)
-    (hprog : ∀ j (hj : j < 30), smaleProg ⟨base + j, by omega⟩ = decodeProg base dest next j)
+    (hprog : ∀ j (hj : j < 30), sp ⟨base + j, by omega⟩ = dp base dest next j)
     (w : ℕ) :
     ∀ (m pos acc : ℕ), m < 2 ^ w →
       ∀ s : State 179, s.pc = ⟨base + 12, by omega⟩ →
-        s.cells (-2) = streamVal pos →
+        s.cells (-2) = svv pos →
         s.cells (-4) = (w : ℝ) →
         s.cells (-9) = (acc : ℝ) →
-        (∀ j (hj : j < w), streamDigit (pos + j) = (encodeNat w m)[j]'(by rw [encodeNat_length]; exact hj)) →
-        ∃ k ≤ 14 * w + 3, ∃ s' : State 179, Exec smaleProg k s s' ∧
+        (∀ j (hj : j < w), sd (pos + j) = (encodeNat w m)[j]'(by rw [enl]; exact hj)) →
+        ∃ k ≤ 14 * w + 3, ∃ s' : State 179, Exec sp k s s' ∧
           s'.pc = ⟨base + 28, by omega⟩ ∧
-          s'.cells (-2) = streamVal (pos + w) ∧
+          s'.cells (-2) = svv (pos + w) ∧
           s'.cells (-9) = ((acc * 2 ^ w + m : ℕ) : ℝ) ∧
           (∀ r : ℤ, r ≠ -2 → r ≠ -4 → r ≠ -5 → r ≠ -9 → s'.cells r = s.cells r) := by
   induction w with
@@ -1465,19 +1465,19 @@ lemma exec_decode_bits (base : ℕ) (dest : ℤ) (next : Fin 180)
     let s1 : State 179 := ⟨⟨base + 13, by omega⟩, Function.update s.cells (-5) (s.cells (-5) - s.cells (-5))⟩
     let s2 : State 179 := ⟨⟨base + 14, by omega⟩, Function.update s1.cells (-5) (s1.cells (-5) - s1.cells (-4))⟩
     let s3 : State 179 := ⟨⟨base + 28, by omega⟩, s2.cells⟩
-    have hp12 : smaleProg s.pc = decodeProg base dest next 12 := by rw [hpc]; exact hprog 12 (by omega)
-    have hp13 : smaleProg s1.pc = decodeProg base dest next 13 := hprog 13 (by omega)
-    have hp14 : smaleProg s2.pc = decodeProg base dest next 14 := hprog 14 (by omega)
-    have hs1 : step smaleProg s = some s1 := step_sub (by
-      rw [hp12]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 13 < 180)])
-    have hs2 : step smaleProg s1 = some s2 := step_sub (by
-      rw [hp13]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 14 < 180)])
+    have hp12 : sp s.pc = dp base dest next 12 := by rw [hpc]; exact hprog 12 (by omega)
+    have hp13 : sp s1.pc = dp base dest next 13 := hprog 13 (by omega)
+    have hp14 : sp s2.pc = dp base dest next 14 := hprog 14 (by omega)
+    have hs1 : step sp s = some s1 := suv (by
+      rw [hp12]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 13 < 180)])
+    have hs2 : step sp s1 = some s2 := suv (by
+      rw [hp13]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 14 < 180)])
     have hs2_val : s2.cells (-5) = 0 := by simp [s2, s1, hw]
-    have hs3 : step smaleProg s2 = some s3 := step_test_nonneg (src := -5)
+    have hs3 : step sp s2 = some s3 := tp (src := -5)
       (ifN := ⟨(base + 15) % 180, Nat.mod_lt _ (by norm_num)⟩)
-      (by rw [hp14]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 28 < 180)])
+      (by rw [hp14]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 28 < 180)])
       (by linarith)
-    refine ⟨3, by omega, s3, Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_one hs3)),
+    refine ⟨3, by omega, s3, stx hs1 (stx hs2 (so hs3)),
       rfl, by simp [s3, s2, s1, hC, Function.update_of_ne],
       by simp [s3, s2, s1, hacc, Function.update_of_ne],
       fun r _ _ h5 _ => by simp [s3, s2, s1, Function.update_of_ne h5]⟩
@@ -1490,17 +1490,17 @@ lemma exec_decode_bits (base : ℕ) (dest : ℤ) (next : Fin 180)
       rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp hlt2) with hlt1 | heq1
       · left; exact Nat.lt_one_iff.mp hlt1
       · right; exact heq1
-    have hdig_head : streamDigit pos = if m / 2 ^ w = 0 then 1 else 2 := by
+    have hdig_head : sd pos = if m / 2 ^ w = 0 then 1 else 2 := by
       have h0 := hdig 0 (by omega)
       simp only [add_zero, encodeNat, List.getElem_cons_zero] at h0
       exact h0
-    have hdig_tail : ∀ j (hj : j < w), streamDigit (pos + 1 + j) =
-        (encodeNat w (m % 2 ^ w))[j]'(by rw [encodeNat_length]; exact hj) := by
+    have hdig_tail : ∀ j (hj : j < w), sd (pos + 1 + j) =
+        (encodeNat w (m % 2 ^ w))[j]'(by rw [enl]; exact hj) := by
       intro j hj
       have hj1 := hdig (j + 1) (by omega)
       rw [show pos + (j + 1) = pos + 1 + j by omega] at hj1
       simpa [encodeNat] using hj1
-    have h4C : 4 * streamVal pos = (streamDigit pos : ℝ) + streamVal (pos + 1) := four_mul_streamVal pos
+    have h4C : 4 * svv pos = (sd pos : ℝ) + svv (pos + 1) := fms pos
     have hbounds := streamVal_bounds (pos + 1)
     let s1 : State 179 := ⟨⟨base + 13, by omega⟩, Function.update s.cells (-5) (s.cells (-5) - s.cells (-5))⟩
     let s2 : State 179 := ⟨⟨base + 14, by omega⟩, Function.update s1.cells (-5) (s1.cells (-5) - s1.cells (-4))⟩
@@ -1510,58 +1510,58 @@ lemma exec_decode_bits (base : ℕ) (dest : ℤ) (next : Fin 180)
     let s6 : State 179 := ⟨⟨base + 18, by omega⟩, Function.update s5.cells (-2) (s5.cells (-2) * s5.cells (-5))⟩
     let s7 : State 179 := ⟨⟨base + 19, by omega⟩, Function.update s6.cells (-5) 2⟩
     let s8 : State 179 := ⟨⟨base + 20, by omega⟩, Function.update s7.cells (-5) (s7.cells (-2) - s7.cells (-5))⟩
-    have hs1 : step smaleProg s = some s1 := step_sub (by
-      rw [hpc, hprog 12 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 13 < 180)])
-    have hs2 : step smaleProg s1 = some s2 := step_sub (by
-      rw [hprog 13 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 14 < 180)])
+    have hs1 : step sp s = some s1 := suv (by
+      rw [hpc, hprog 12 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 13 < 180)])
+    have hs2 : step sp s1 = some s2 := suv (by
+      rw [hprog 13 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 14 < 180)])
     have hs2_val : s2.cells (-5) = -((w + 1 : ℕ) : ℝ) := by simp [s2, s1, hw]
-    have hs3 : step smaleProg s2 = some s3 := step_test_neg (src := -5)
+    have hs3 : step sp s2 = some s3 := tn (src := -5)
       (ifP := ⟨(base + 28) % 180, Nat.mod_lt _ (by norm_num)⟩)
-      (by rw [hprog 14 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 15 < 180)])
+      (by rw [hprog 14 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 15 < 180)])
       (by rw [hs2_val]; push_cast; linarith)
-    have hs4 : step smaleProg s3 = some s4 := step_add (by
-      rw [hprog 15 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 16 < 180)])
-    have hs5 : step smaleProg s4 = some s5 := step_const (by
-      rw [hprog 16 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 17 < 180)])
-    have hs6 : step smaleProg s5 = some s6 := step_mul (by
-      rw [hprog 17 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 18 < 180)])
-    have hs7 : step smaleProg s6 = some s7 := step_const (by
-      rw [hprog 18 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 19 < 180)])
-    have hs8 : step smaleProg s7 = some s8 := step_sub (by
-      rw [hprog 19 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 20 < 180)])
-    have hpre : Exec smaleProg 8 s s8 :=
-      Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_trans hs3 (Exec.step_trans hs4
-        (Exec.step_trans hs5 (Exec.step_trans hs6 (Exec.step_trans hs7 (Exec.step_one hs8)))))))
-    have hs8_C : s8.cells (-2) = 4 * streamVal pos := by
+    have hs4 : step sp s3 = some s4 := sa (by
+      rw [hprog 15 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 16 < 180)])
+    have hs5 : step sp s4 = some s5 := sc (by
+      rw [hprog 16 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 17 < 180)])
+    have hs6 : step sp s5 = some s6 := sm (by
+      rw [hprog 17 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 18 < 180)])
+    have hs7 : step sp s6 = some s7 := sc (by
+      rw [hprog 18 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 19 < 180)])
+    have hs8 : step sp s7 = some s8 := suv (by
+      rw [hprog 19 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 20 < 180)])
+    have hpre : Exec sp 8 s s8 :=
+      stx hs1 (stx hs2 (stx hs3 (stx hs4
+        (stx hs5 (stx hs6 (stx hs7 (so hs8)))))))
+    have hs8_C : s8.cells (-2) = 4 * svv pos := by
       simp [s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, hC]; ring
-    have hs8_val : s8.cells (-5) = 4 * streamVal pos - 2 := by
+    have hs8_val : s8.cells (-5) = 4 * svv pos - 2 := by
       simp [s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, hC]; ring
     have hs8_acc : s8.cells (-9) = ((2 * acc : ℕ) : ℝ) := by
       simp [s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, hacc]; ring
     have hs8_w : s8.cells (-4) = ((w + 1 : ℕ) : ℝ) := by
       simp [s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, hw]
     rcases hm_div with hdiv0 | hdiv1
-    · have hd1 : streamDigit pos = 1 := by simp [hdig_head, hdiv0]
+    · have hd1 : sd pos = 1 := by simp [hdig_head, hdiv0]
       have htest : s8.cells (-5) < 0 := by rw [hs8_val, h4C, hd1]; norm_num; linarith [hbounds.2]
       let s9 : State 179 := ⟨⟨base + 21, by omega⟩, s8.cells⟩
       let s10 : State 179 := ⟨⟨base + 22, by omega⟩, Function.update s9.cells (-5) 1⟩
       let s11 : State 179 := ⟨⟨base + 26, by omega⟩, Function.update s10.cells (-2) (s10.cells (-2) - s10.cells (-5))⟩
       let s12 : State 179 := ⟨⟨base + 27, by omega⟩, Function.update s11.cells (-5) 1⟩
       let s13 : State 179 := ⟨⟨base + 12, by omega⟩, Function.update s12.cells (-4) (s12.cells (-4) - s12.cells (-5))⟩
-      have hs9 : step smaleProg s8 = some s9 := step_test_neg (src := -5)
+      have hs9 : step sp s8 = some s9 := tn (src := -5)
         (ifP := ⟨(base + 23) % 180, Nat.mod_lt _ (by norm_num)⟩)
-        (by rw [hprog 20 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 21 < 180)]) htest
-      have hs10 : step smaleProg s9 = some s10 := step_const (by
-        rw [hprog 21 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 22 < 180)])
-      have hs11 : step smaleProg s10 = some s11 := step_sub (by
-        rw [hprog 22 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 26 < 180)])
-      have hs12 : step smaleProg s11 = some s12 := step_const (by
-        rw [hprog 26 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 27 < 180)])
-      have hs13 : step smaleProg s12 = some s13 := step_sub (by
-        rw [hprog 27 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 12 < 180)])
-      have hmid : Exec smaleProg 5 s8 s13 :=
-        Exec.step_trans hs9 (Exec.step_trans hs10 (Exec.step_trans hs11 (Exec.step_trans hs12 (Exec.step_one hs13))))
-      have h13_C : s13.cells (-2) = streamVal (pos + 1) := by
+        (by rw [hprog 20 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 21 < 180)]) htest
+      have hs10 : step sp s9 = some s10 := sc (by
+        rw [hprog 21 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 22 < 180)])
+      have hs11 : step sp s10 = some s11 := suv (by
+        rw [hprog 22 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 26 < 180)])
+      have hs12 : step sp s11 = some s12 := sc (by
+        rw [hprog 26 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 27 < 180)])
+      have hs13 : step sp s12 = some s13 := suv (by
+        rw [hprog 27 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 12 < 180)])
+      have hmid : Exec sp 5 s8 s13 :=
+        stx hs9 (stx hs10 (stx hs11 (stx hs12 (so hs13))))
+      have h13_C : s13.cells (-2) = svv (pos + 1) := by
         simp [s13, s12, s11, s10, s9, Function.update_of_ne, hs8_C, h4C, hd1]
       have h13_w : s13.cells (-4) = (w : ℝ) := by
         simp [s13, s12, s11, s10, s9, Function.update_of_ne, hs8_w]
@@ -1582,7 +1582,7 @@ lemma exec_decode_bits (base : ℕ) (dest : ℤ) (next : Fin 180)
         simp [s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1,
           Function.update_of_ne hr2, Function.update_of_ne hr4,
           Function.update_of_ne hr5, Function.update_of_ne hr9]
-    · have hd2 : streamDigit pos = 2 := by simp [hdig_head, hdiv1]
+    · have hd2 : sd pos = 2 := by simp [hdig_head, hdiv1]
       have htest : ¬ s8.cells (-5) < 0 := by rw [hs8_val, h4C, hd2]; norm_num; linarith [hbounds.1]
       let s9 : State 179 := ⟨⟨base + 23, by omega⟩, s8.cells⟩
       let s10 : State 179 := ⟨⟨base + 24, by omega⟩, Function.update s9.cells (-2) (s9.cells (-5))⟩
@@ -1590,23 +1590,23 @@ lemma exec_decode_bits (base : ℕ) (dest : ℤ) (next : Fin 180)
       let s12 : State 179 := ⟨⟨base + 26, by omega⟩, Function.update s11.cells (-9) (s11.cells (-9) + s11.cells (-5))⟩
       let s13 : State 179 := ⟨⟨base + 27, by omega⟩, Function.update s12.cells (-5) 1⟩
       let s14 : State 179 := ⟨⟨base + 12, by omega⟩, Function.update s13.cells (-4) (s13.cells (-4) - s13.cells (-5))⟩
-      have hs9 : step smaleProg s8 = some s9 := step_test_nonneg (src := -5)
+      have hs9 : step sp s8 = some s9 := tp (src := -5)
         (ifN := ⟨(base + 21) % 180, Nat.mod_lt _ (by norm_num)⟩)
-        (by rw [hprog 20 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 23 < 180)]) htest
-      have hs10 : step smaleProg s9 = some s10 := step_copy (by
-        rw [hprog 23 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 24 < 180)])
-      have hs11 : step smaleProg s10 = some s11 := step_const (by
-        rw [hprog 24 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 25 < 180)])
-      have hs12 : step smaleProg s11 = some s12 := step_add (by
-        rw [hprog 25 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 26 < 180)])
-      have hs13 : step smaleProg s12 = some s13 := step_const (by
-        rw [hprog 26 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 27 < 180)])
-      have hs14 : step smaleProg s13 = some s14 := step_sub (by
-        rw [hprog 27 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 12 < 180)])
-      have hmid : Exec smaleProg 6 s8 s14 :=
-        Exec.step_trans hs9 (Exec.step_trans hs10 (Exec.step_trans hs11
-          (Exec.step_trans hs12 (Exec.step_trans hs13 (Exec.step_one hs14)))))
-      have h14_C : s14.cells (-2) = streamVal (pos + 1) := by
+        (by rw [hprog 20 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 23 < 180)]) htest
+      have hs10 : step sp s9 = some s10 := cp (by
+        rw [hprog 23 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 24 < 180)])
+      have hs11 : step sp s10 = some s11 := sc (by
+        rw [hprog 24 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 25 < 180)])
+      have hs12 : step sp s11 = some s12 := sa (by
+        rw [hprog 25 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 26 < 180)])
+      have hs13 : step sp s12 = some s13 := sc (by
+        rw [hprog 26 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 27 < 180)])
+      have hs14 : step sp s13 = some s14 := suv (by
+        rw [hprog 27 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 12 < 180)])
+      have hmid : Exec sp 6 s8 s14 :=
+        stx hs9 (stx hs10 (stx hs11
+          (stx hs12 (stx hs13 (so hs14)))))
+      have h14_C : s14.cells (-2) = svv (pos + 1) := by
         simp [s14, s13, s12, s11, s10, s9, Function.update_of_ne, hs8_val, h4C, hd2]
       have h14_w : s14.cells (-4) = (w : ℝ) := by
         simp [s14, s13, s12, s11, s10, s9, Function.update_of_ne, hs8_w]
@@ -1634,24 +1634,24 @@ lemma exec_decode_bits (base : ℕ) (dest : ℤ) (next : Fin 180)
 lemma exec_decode (base : ℕ) (dest : ℤ) (next : Fin 180)
     (hdest : dest = -10 ∨ dest = -11)
     (hbase_lt : base + 30 ≤ 180)
-    (hprog : ∀ j (hj : j < 30), smaleProg ⟨base + j, by omega⟩ = decodeProg base dest next j)
+    (hprog : ∀ j (hj : j < 30), sp ⟨base + j, by omega⟩ = dp base dest next j)
     (w pos : ℕ) (z : ℤ) (hz : |z| < (2 : ℤ) ^ w)
     (s : State 179) (hpc : s.pc = ⟨base, by omega⟩)
-    (hC : s.cells (-2) = streamVal pos) (hw : s.cells (-6) = (w : ℝ))
-    (hdig : ∀ j (hj : j < 1 + w), streamDigit (pos + j) = (encodeInt w z)[j]'(by rw [encodeInt_length]; exact hj)) :
-    ∃ k ≤ 14 * w + 15, ∃ s' : State 179, Exec smaleProg k s s' ∧
+    (hC : s.cells (-2) = svv pos) (hw : s.cells (-6) = (w : ℝ))
+    (hdig : ∀ j (hj : j < 1 + w), sd (pos + j) = (encodeInt w z)[j]'(by rw [eil]; exact hj)) :
+    ∃ k ≤ 14 * w + 15, ∃ s' : State 179, Exec sp k s s' ∧
       s'.pc = next ∧
-      s'.cells (-2) = streamVal (pos + (1 + w)) ∧
+      s'.cells (-2) = svv (pos + (1 + w)) ∧
       s'.cells dest = (z : ℝ) * s.cells (-7) ∧
       (∀ r : ℤ, r ≠ dest → r ≠ -2 → r ≠ -4 → r ≠ -5 → r ≠ -8 → r ≠ -9 → s'.cells r = s.cells r) := by
   have hm : z.natAbs < 2 ^ w := by exact_mod_cast (by simpa [Int.natCast_natAbs] using hz : (z.natAbs : ℤ) < 2 ^ w)
-  have h4C : 4 * streamVal pos = (streamDigit pos : ℝ) + streamVal (pos + 1) := four_mul_streamVal pos
+  have h4C : 4 * svv pos = (sd pos : ℝ) + svv (pos + 1) := fms pos
   have hbounds := streamVal_bounds (pos + 1)
-  have hdig0 : streamDigit pos = if 0 ≤ z then 1 else 2 := by
+  have hdig0 : sd pos = if 0 ≤ z then 1 else 2 := by
     have h0 := hdig 0 (by omega)
     simpa [encodeInt] using h0
-  have hdig_tail : ∀ j (hj : j < w), streamDigit (pos + 1 + j) =
-      (encodeNat w z.natAbs)[j]'(by rw [encodeNat_length]; exact hj) := by
+  have hdig_tail : ∀ j (hj : j < w), sd (pos + 1 + j) =
+      (encodeNat w z.natAbs)[j]'(by rw [enl]; exact hj) := by
     intro j hj
     have hj1 := hdig (j + 1) (by omega)
     rw [show pos + (j + 1) = pos + 1 + j by omega] at hj1
@@ -1661,29 +1661,29 @@ lemma exec_decode (base : ℕ) (dest : ℤ) (next : Fin 180)
   let s3 : State 179 := ⟨⟨base + 3, by omega⟩, Function.update s2.cells (-5) 2⟩
   let s4 : State 179 := ⟨⟨base + 4, by omega⟩, Function.update s3.cells (-5) (s3.cells (-2) - s3.cells (-5))⟩
   have hpc0 : s.pc = ⟨base + 0, by omega⟩ := hpc
-  have hs1 : step smaleProg s = some s1 := step_const (by
-    rw [hpc0, hprog 0 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 1 < 180)])
-  have hs2 : step smaleProg s1 = some s2 := step_mul (by
-    rw [hprog 1 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 2 < 180)])
-  have hs3 : step smaleProg s2 = some s3 := step_const (by
-    rw [hprog 2 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 3 < 180)])
-  have hs4 : step smaleProg s3 = some s4 := step_sub (by
-    rw [hprog 3 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 4 < 180)])
-  have hpre : Exec smaleProg 4 s s4 :=
-    Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_trans hs3 (Exec.step_one hs4)))
-  have hs4_C : s4.cells (-2) = 4 * streamVal pos := by
+  have hs1 : step sp s = some s1 := sc (by
+    rw [hpc0, hprog 0 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 1 < 180)])
+  have hs2 : step sp s1 = some s2 := sm (by
+    rw [hprog 1 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 2 < 180)])
+  have hs3 : step sp s2 = some s3 := sc (by
+    rw [hprog 2 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 3 < 180)])
+  have hs4 : step sp s3 = some s4 := suv (by
+    rw [hprog 3 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 4 < 180)])
+  have hpre : Exec sp 4 s s4 :=
+    stx hs1 (stx hs2 (stx hs3 (so hs4)))
+  have hs4_C : s4.cells (-2) = 4 * svv pos := by
     simp [s4, s3, s2, s1, Function.update_of_ne, hC]; ring
-  have hs4_val : s4.cells (-5) = 4 * streamVal pos - 2 := by
+  have hs4_val : s4.cells (-5) = 4 * svv pos - 2 := by
     simp [s4, s3, s2, s1, Function.update_of_ne, hC]; ring
-  have hmid : ∃ k ≤ 6, ∃ s_mid : State 179, Exec smaleProg k s4 s_mid ∧
+  have hmid : ∃ k ≤ 6, ∃ s_mid : State 179, Exec sp k s4 s_mid ∧
       s_mid.pc = ⟨base + 12, by omega⟩ ∧
-      s_mid.cells (-2) = streamVal (pos + 1) ∧
+      s_mid.cells (-2) = svv (pos + 1) ∧
       s_mid.cells (-4) = (w : ℝ) ∧
       s_mid.cells (-9) = ((0 : ℕ) : ℝ) ∧
       s_mid.cells (-8) = (if 0 ≤ z then (1 : ℝ) else -1) ∧
       (∀ r : ℤ, r ≠ -2 → r ≠ -4 → r ≠ -5 → r ≠ -8 → r ≠ -9 → s_mid.cells r = s.cells r) := by
     by_cases hz_nonneg : 0 ≤ z
-    · have hd1 : streamDigit pos = 1 := by simp [hdig0, hz_nonneg]
+    · have hd1 : sd pos = 1 := by simp [hdig0, hz_nonneg]
       have htest : s4.cells (-5) < 0 := by rw [hs4_val, h4C, hd1]; norm_num; linarith [hbounds.2]
       let s5 : State 179 := ⟨⟨base + 5, by omega⟩, s4.cells⟩
       let s6 : State 179 := ⟨⟨base + 6, by omega⟩, Function.update s5.cells (-5) 1⟩
@@ -1691,22 +1691,22 @@ lemma exec_decode (base : ℕ) (dest : ℤ) (next : Fin 180)
       let s8 : State 179 := ⟨⟨base + 10, by omega⟩, Function.update s7.cells (-8) 1⟩
       let s9 : State 179 := ⟨⟨base + 11, by omega⟩, Function.update s8.cells (-9) 0⟩
       let s10 : State 179 := ⟨⟨base + 12, by omega⟩, Function.update s9.cells (-4) (s9.cells (-6))⟩
-      have hs5 : step smaleProg s4 = some s5 := step_test_neg (src := -5)
+      have hs5 : step sp s4 = some s5 := tn (src := -5)
         (ifP := ⟨(base + 8) % 180, Nat.mod_lt _ (by norm_num)⟩)
-        (by rw [hprog 4 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 5 < 180)]) htest
-      have hs6 : step smaleProg s5 = some s6 := step_const (by
-        rw [hprog 5 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 6 < 180)])
-      have hs7 : step smaleProg s6 = some s7 := step_sub (by
-        rw [hprog 6 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 7 < 180)])
-      have hs8 : step smaleProg s7 = some s8 := step_const (by
-        rw [hprog 7 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 10 < 180)])
-      have hs9 : step smaleProg s8 = some s9 := step_const (by
-        rw [hprog 10 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 11 < 180)])
-      have hs10 : step smaleProg s9 = some s10 := step_copy (by
-        rw [hprog 11 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 12 < 180)])
+        (by rw [hprog 4 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 5 < 180)]) htest
+      have hs6 : step sp s5 = some s6 := sc (by
+        rw [hprog 5 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 6 < 180)])
+      have hs7 : step sp s6 = some s7 := suv (by
+        rw [hprog 6 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 7 < 180)])
+      have hs8 : step sp s7 = some s8 := sc (by
+        rw [hprog 7 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 10 < 180)])
+      have hs9 : step sp s8 = some s9 := sc (by
+        rw [hprog 10 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 11 < 180)])
+      have hs10 : step sp s9 = some s10 := cp (by
+        rw [hprog 11 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 12 < 180)])
       refine ⟨6, by omega, s10,
-        Exec.step_trans hs5 (Exec.step_trans hs6 (Exec.step_trans hs7
-          (Exec.step_trans hs8 (Exec.step_trans hs9 (Exec.step_one hs10))))),
+        stx hs5 (stx hs6 (stx hs7
+          (stx hs8 (stx hs9 (so hs10))))),
         rfl,
         by simp [s10, s9, s8, s7, s6, s5, Function.update_of_ne, hs4_C, h4C, hd1],
         by simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, hw],
@@ -1716,26 +1716,26 @@ lemma exec_decode (base : ℕ) (dest : ℤ) (next : Fin 180)
           simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1,
             Function.update_of_ne hr2, Function.update_of_ne hr4,
             Function.update_of_ne hr5, Function.update_of_ne hr8, Function.update_of_ne hr9]⟩
-    · have hd2 : streamDigit pos = 2 := by simp [hdig0, hz_nonneg]
+    · have hd2 : sd pos = 2 := by simp [hdig0, hz_nonneg]
       have htest : ¬ s4.cells (-5) < 0 := by rw [hs4_val, h4C, hd2]; norm_num; linarith [hbounds.1]
       let s5 : State 179 := ⟨⟨base + 8, by omega⟩, s4.cells⟩
       let s6 : State 179 := ⟨⟨base + 9, by omega⟩, Function.update s5.cells (-2) (s5.cells (-5))⟩
       let s7 : State 179 := ⟨⟨base + 10, by omega⟩, Function.update s6.cells (-8) (-1)⟩
       let s8 : State 179 := ⟨⟨base + 11, by omega⟩, Function.update s7.cells (-9) 0⟩
       let s9 : State 179 := ⟨⟨base + 12, by omega⟩, Function.update s8.cells (-4) (s8.cells (-6))⟩
-      have hs5 : step smaleProg s4 = some s5 := step_test_nonneg (src := -5)
+      have hs5 : step sp s4 = some s5 := tp (src := -5)
         (ifN := ⟨(base + 5) % 180, Nat.mod_lt _ (by norm_num)⟩)
-        (by rw [hprog 4 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 8 < 180)]) htest
-      have hs6 : step smaleProg s5 = some s6 := step_copy (by
-        rw [hprog 8 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 9 < 180)])
-      have hs7 : step smaleProg s6 = some s7 := step_const (by
-        rw [hprog 9 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 10 < 180)])
-      have hs8 : step smaleProg s7 = some s8 := step_const (by
-        rw [hprog 10 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 11 < 180)])
-      have hs9 : step smaleProg s8 = some s9 := step_copy (by
-        rw [hprog 11 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 12 < 180)])
+        (by rw [hprog 4 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 8 < 180)]) htest
+      have hs6 : step sp s5 = some s6 := cp (by
+        rw [hprog 8 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 9 < 180)])
+      have hs7 : step sp s6 = some s7 := sc (by
+        rw [hprog 9 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 10 < 180)])
+      have hs8 : step sp s7 = some s8 := sc (by
+        rw [hprog 10 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 11 < 180)])
+      have hs9 : step sp s8 = some s9 := cp (by
+        rw [hprog 11 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 12 < 180)])
       refine ⟨5, by omega, s9,
-        Exec.step_trans hs5 (Exec.step_trans hs6 (Exec.step_trans hs7 (Exec.step_trans hs8 (Exec.step_one hs9)))),
+        stx hs5 (stx hs6 (stx hs7 (stx hs8 (so hs9)))),
         rfl,
         by simp [s9, s8, s7, s6, s5, Function.update_of_ne, hs4_val, h4C, hd2],
         by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne, hw],
@@ -1750,11 +1750,11 @@ lemma exec_decode (base : ℕ) (dest : ℤ) (next : Fin 180)
     exec_decode_bits base dest next hbase_lt hprog w z.natAbs (pos + 1) 0 hm s_mid hmid_pc hmid_C hmid_w hmid_acc hdig_tail
   let s_f1 : State 179 := ⟨⟨base + 29, by omega⟩, Function.update s_bits.cells dest (s_bits.cells (-8) * s_bits.cells (-9))⟩
   let s_f2 : State 179 := ⟨next, Function.update s_f1.cells dest (s_f1.cells dest * s_f1.cells (-7))⟩
-  have hsf1 : step smaleProg s_bits = some s_f1 := step_mul (by
-    rw [hbits_pc, hprog 28 (by omega)]; simp [decodeProg, Nat.mod_eq_of_lt (by omega : base + 29 < 180)])
-  have hsf2 : step smaleProg s_f1 = some s_f2 := step_mul (by
-    rw [hprog 29 (by omega)]; simp [decodeProg])
-  have hpost : Exec smaleProg 2 s_bits s_f2 := Exec.step_trans hsf1 (Exec.step_one hsf2)
+  have hsf1 : step sp s_bits = some s_f1 := sm (by
+    rw [hbits_pc, hprog 28 (by omega)]; simp [dp, Nat.mod_eq_of_lt (by omega : base + 29 < 180)])
+  have hsf2 : step sp s_f1 = some s_f2 := sm (by
+    rw [hprog 29 (by omega)]; simp [dp])
+  have hpost : Exec sp 2 s_bits s_f2 := stx hsf1 (so hsf2)
   refine ⟨4 + k1 + k2 + 2, by omega, s_f2, ((hpre.trans hex_mid).trans hex_bits).trans hpost,
     rfl, ?_, ?_, ?_⟩
   · have hnd : (-2 : ℤ) ≠ dest := by rcases hdest with rfl | rfl <;> decide
@@ -1786,9 +1786,9 @@ lemma exec_decode (base : ℕ) (dest : ℤ) (next : Fin 180)
 lemma exec_push (base : ℕ) (src : ℤ) (next : Fin 180)
     (_hsrc : src = -12 ∨ src = -11 ∨ src = -10)
     (hbase_lt : base + 14 ≤ 180)
-    (hprog : ∀ j (hj : j < 14), smaleProg ⟨base + j, by omega⟩ = pushProg base src next j)
+    (hprog : ∀ j (hj : j < 14), sp ⟨base + j, by omega⟩ = pp base src next j)
     (s : State 179) (hpc : s.pc = ⟨base, by omega⟩) :
-    ∃ s' : State 179, Exec smaleProg 14 s s' ∧
+    ∃ s' : State 179, Exec sp 14 s s' ∧
       s'.pc = next ∧ s'.cells 1 = s.cells src ∧
       (∀ j : ℤ, 1 ≤ j → s'.cells (j + 1) = s.cells j) ∧
       (∀ r : ℤ, -12 ≤ r → r ≤ -1 → s'.cells r = s.cells r) := by
@@ -1807,39 +1807,39 @@ lemma exec_push (base : ℕ) (src : ℤ) (next : Fin 180)
   let s13 : State 179 := ⟨⟨base + 13, by omega⟩, Function.update s12.cells (-2) (s12.cells (-1))⟩
   let s14 : State 179 := ⟨next, Function.update s13.cells (-1) (s13.cells 0)⟩
   have hpc0 : s.pc = ⟨base + 0, by omega⟩ := hpc
-  have hs1 : step smaleProg s = some s1 := step_shift_false (by
-    rw [hpc0, hprog 0 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 1 < 180)])
-  have hs2 : step smaleProg s1 = some s2 := step_copy (by
-    rw [hprog 1 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 2 < 180)])
-  have hs3 : step smaleProg s2 = some s3 := step_copy (by
-    rw [hprog 2 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 3 < 180)])
-  have hs4 : step smaleProg s3 = some s4 := step_copy (by
-    rw [hprog 3 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 4 < 180)])
-  have hs5 : step smaleProg s4 = some s5 := step_copy (by
-    rw [hprog 4 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 5 < 180)])
-  have hs6 : step smaleProg s5 = some s6 := step_copy (by
-    rw [hprog 5 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 6 < 180)])
-  have hs7 : step smaleProg s6 = some s7 := step_copy (by
-    rw [hprog 6 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 7 < 180)])
-  have hs8 : step smaleProg s7 = some s8 := step_copy (by
-    rw [hprog 7 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 8 < 180)])
-  have hs9 : step smaleProg s8 = some s9 := step_copy (by
-    rw [hprog 8 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 9 < 180)])
-  have hs10 : step smaleProg s9 = some s10 := step_copy (by
-    rw [hprog 9 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 10 < 180)])
-  have hs11 : step smaleProg s10 = some s11 := step_copy (by
-    rw [hprog 10 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 11 < 180)])
-  have hs12 : step smaleProg s11 = some s12 := step_copy (by
-    rw [hprog 11 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 12 < 180)])
-  have hs13 : step smaleProg s12 = some s13 := step_copy (by
-    rw [hprog 12 (by omega)]; simp [pushProg, Nat.mod_eq_of_lt (by omega : base + 13 < 180)])
-  have hs14 : step smaleProg s13 = some s14 := step_copy (by
-    rw [hprog 13 (by omega)]; simp [pushProg])
+  have hs1 : step sp s = some s1 := step_shift_false (by
+    rw [hpc0, hprog 0 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 1 < 180)])
+  have hs2 : step sp s1 = some s2 := cp (by
+    rw [hprog 1 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 2 < 180)])
+  have hs3 : step sp s2 = some s3 := cp (by
+    rw [hprog 2 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 3 < 180)])
+  have hs4 : step sp s3 = some s4 := cp (by
+    rw [hprog 3 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 4 < 180)])
+  have hs5 : step sp s4 = some s5 := cp (by
+    rw [hprog 4 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 5 < 180)])
+  have hs6 : step sp s5 = some s6 := cp (by
+    rw [hprog 5 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 6 < 180)])
+  have hs7 : step sp s6 = some s7 := cp (by
+    rw [hprog 6 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 7 < 180)])
+  have hs8 : step sp s7 = some s8 := cp (by
+    rw [hprog 7 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 8 < 180)])
+  have hs9 : step sp s8 = some s9 := cp (by
+    rw [hprog 8 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 9 < 180)])
+  have hs10 : step sp s9 = some s10 := cp (by
+    rw [hprog 9 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 10 < 180)])
+  have hs11 : step sp s10 = some s11 := cp (by
+    rw [hprog 10 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 11 < 180)])
+  have hs12 : step sp s11 = some s12 := cp (by
+    rw [hprog 11 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 12 < 180)])
+  have hs13 : step sp s12 = some s13 := cp (by
+    rw [hprog 12 (by omega)]; simp [pp, Nat.mod_eq_of_lt (by omega : base + 13 < 180)])
+  have hs14 : step sp s13 = some s14 := cp (by
+    rw [hprog 13 (by omega)]; simp [pp])
   refine ⟨s14,
-    Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_trans hs3 (Exec.step_trans hs4
-      (Exec.step_trans hs5 (Exec.step_trans hs6 (Exec.step_trans hs7 (Exec.step_trans hs8
-        (Exec.step_trans hs9 (Exec.step_trans hs10 (Exec.step_trans hs11
-          (Exec.step_trans hs12 (Exec.step_trans hs13 (Exec.step_one hs14))))))))))))),
+    stx hs1 (stx hs2 (stx hs3 (stx hs4
+      (stx hs5 (stx hs6 (stx hs7 (stx hs8
+        (stx hs9 (stx hs10 (stx hs11
+          (stx hs12 (stx hs13 (so hs14))))))))))))),
     rfl, ?_, ?_, ?_⟩
   · simp [s14, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Function.update_of_ne]
   · intro j hj
@@ -1876,10 +1876,10 @@ lemma flatMap_const_len_getElem {α β : Type*} (l : List α) (f : α → List �
 
 lemma blockDigits_getElem (N k j : ℕ) (hk : k < N) (hj : j < 2 * (1 + 12 * N ^ 2)) :
     (blockDigits N)[(N - 1 - k) * (2 * (1 + 12 * N ^ 2)) + j]'(by
-      rw [blockDigits_length, blockLen]
+      rw [bdl, bl]
       nlinarith [show N - 1 - k < N by omega]) =
     (encodeInt (12 * N ^ 2) (goodA N ⟨k, hk⟩) ++ encodeInt (12 * N ^ 2) (goodB N ⟨k, hk⟩))[j]'(by
-      simp [encodeInt_length]; omega) := by
+      simp [eil]; omega) := by
   unfold blockDigits
   have hrev_len : (List.finRange N).reverse.length = N := by simp
   have hrev_get : (List.finRange N).reverse[N - 1 - k]'(by rw [hrev_len]; omega) = ⟨k, hk⟩ := by
@@ -1888,33 +1888,33 @@ lemma blockDigits_getElem (N k j : ℕ) (hk : k < N) (hj : j < 2 * (1 + 12 * N ^
   have h := flatMap_const_len_getElem (List.finRange N).reverse
     (fun i => encodeInt (12 * N ^ 2) (goodA N i) ++ encodeInt (12 * N ^ 2) (goodB N i))
     (2 * (1 + 12 * N ^ 2))
-    (fun i _ => by simp [encodeInt_length, two_mul])
+    (fun i _ => by simp [eil, two_mul])
     (N - 1 - k) j (by rw [hrev_len]; omega) hj
   simpa [hrev_get] using h
 
-lemma decodeProg_48 : ∀ j (hj : j < 30), smaleProg ⟨48 + j, by omega⟩ = decodeProg 48 (-10) 78 j := by
+lemma decodeProg_48 : ∀ j (hj : j < 30), sp ⟨48 + j, by omega⟩ = dp 48 (-10) 78 j := by
   intro j hj
-  simp only [smaleProg]
+  simp only [sp]
   split_ifs <;> first | omega | simp
 
-lemma decodeProg_78 : ∀ j (hj : j < 30), smaleProg ⟨78 + j, by omega⟩ = decodeProg 78 (-11) 108 j := by
+lemma decodeProg_78 : ∀ j (hj : j < 30), sp ⟨78 + j, by omega⟩ = dp 78 (-11) 108 j := by
   intro j hj
-  simp only [smaleProg]
+  simp only [sp]
   split_ifs <;> first | omega | simp
 
-lemma pushProg_121 : ∀ j (hj : j < 14), smaleProg ⟨121 + j, by omega⟩ = pushProg 121 (-12) 135 j := by
+lemma pushProg_121 : ∀ j (hj : j < 14), sp ⟨121 + j, by omega⟩ = pp 121 (-12) 135 j := by
   intro j hj
-  simp only [smaleProg]
+  simp only [sp]
   split_ifs <;> first | omega | simp
 
-lemma pushProg_135 : ∀ j (hj : j < 14), smaleProg ⟨135 + j, by omega⟩ = pushProg 135 (-11) 149 j := by
+lemma pushProg_135 : ∀ j (hj : j < 14), sp ⟨135 + j, by omega⟩ = pp 135 (-11) 149 j := by
   intro j hj
-  simp only [smaleProg]
+  simp only [sp]
   split_ifs <;> first | omega | simp
 
-lemma pushProg_149 : ∀ j (hj : j < 14), smaleProg ⟨149 + j, by omega⟩ = pushProg 149 (-10) 163 j := by
+lemma pushProg_149 : ∀ j (hj : j < 14), sp ⟨149 + j, by omega⟩ = pp 149 (-10) 163 j := by
   intro j hj
-  simp only [smaleProg]
+  simp only [sp]
   split_ifs <;> first | omega | simp
 
 set_option maxHeartbeats 800000 in
@@ -1927,11 +1927,11 @@ lemma exec_point_loop (N : ℕ) (hN : 0 < N) :
         s.cells (-3) = (k : ℝ) →
         s.cells (-6) = ((12 * N ^ 2 : ℕ) : ℝ) →
         s.cells (-7) = (1 / 2 : ℝ) ^ (8 * N ^ 2) →
-        s.cells (-2) = streamVal (blockStart N + (N - k) * (2 * (1 + 12 * N ^ 2))) →
+        s.cells (-2) = svv (bs N + (N - k) * (2 * (1 + 12 * N ^ 2))) →
         (∀ (r : ℕ) (hr : r < N - k), ∀ j : Fin 3,
           s.cells (Int.ofNat (1 + 3 * r + j.val)) = q ⟨k + r, by omega⟩ j) →
         ∃ steps ≤ k * (28 * (12 * N ^ 2) + 95) + 3, ∃ s' : State 179,
-          Exec smaleProg steps s s' ∧
+          Exec sp steps s s' ∧
           s'.pc = 179 ∧
           ∀ (i : Fin N) (j : Fin 3),
             q i j = s'.cells (Int.ofNat (1 + 3 * i.val + j.val)) := by
@@ -1942,12 +1942,12 @@ lemma exec_point_loop (N : ℕ) (hN : 0 < N) :
     let s1 : State 179 := ⟨46, Function.update s.cells (-5) (s.cells (-5) - s.cells (-5))⟩
     let s2 : State 179 := ⟨47, Function.update s1.cells (-5) (s1.cells (-5) - s1.cells (-3))⟩
     let s3 : State 179 := ⟨179, s2.cells⟩
-    have hs1 : step smaleProg s = some s1 := step_sub (by simp [smaleProg, hpc])
-    have hs2 : step smaleProg s1 = some s2 := step_sub (by simp [smaleProg, s1])
+    have hs1 : step sp s = some s1 := suv (by simp [sp, hpc])
+    have hs2 : step sp s1 = some s2 := suv (by simp [sp, s1])
     have hs2_val : s2.cells (-5) = 0 := by simp [s2, s1, h3]
-    have hs3 : step smaleProg s2 = some s3 :=
-      step_test_nonneg (src := -5) (ifN := 48) (by simp [smaleProg, s2]) (by linarith)
-    refine ⟨3, by omega, s3, Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_one hs3)), rfl, ?_⟩
+    have hs3 : step sp s2 = some s3 :=
+      tp (src := -5) (ifN := 48) (by simp [sp, s2]) (by linarith)
+    refine ⟨3, by omega, s3, stx hs1 (stx hs2 (so hs3)), rfl, ?_⟩
     intro i j
     have hi := hout i.val (by omega) j
     have hfin : (⟨0 + i.val, by omega⟩ : Fin N) = i := Fin.ext (by simp)
@@ -1959,41 +1959,41 @@ lemma exec_point_loop (N : ℕ) (hN : 0 < N) :
     have h1_le_N : 1 ≤ N := hN
     let W := 12 * N ^ 2
     let P := 2 * (1 + W)
-    let pos := blockStart N + (N - (k + 1)) * P
+    let pos := bs N + (N - (k + 1)) * P
     have hk_lt : k < N := by omega
-    have hbound := goodAB_bound hN ⟨k, hk_lt⟩
-    have hdigA : ∀ j (hj : j < 1 + W), streamDigit (pos + j) =
-        (encodeInt W (goodA N ⟨k, hk_lt⟩))[j]'(by rw [encodeInt_length]; exact hj) := by
+    have hbound := gbo hN ⟨k, hk_lt⟩
+    have hdigA : ∀ j (hj : j < 1 + W), sd (pos + j) =
+        (encodeInt W (goodA N ⟨k, hk_lt⟩))[j]'(by rw [eil]; exact hj) := by
       intro j hj
       have hj' : j < 1 + 12 * N ^ 2 := hj
-      have hpos_eq : pos + j = blockStart N + ((N - 1 - k) * P + j) := by
+      have hpos_eq : pos + j = bs N + ((N - 1 - k) * P + j) := by
         dsimp [pos]; rw [show N - (k + 1) = N - 1 - k by omega]; ring
       have hP : P = 2 * (1 + 12 * N ^ 2) := rfl
-      rw [hpos_eq, streamDigit_eq h1_le_N (by unfold blockLen; rw [hP]; nlinarith [show N - 1 - k + 1 ≤ N by omega])]
+      rw [hpos_eq, streamDigit_eq h1_le_N (by unfold bl; rw [hP]; nlinarith [show N - 1 - k + 1 ≤ N by omega])]
       have hbg := blockDigits_getElem N k j hk_lt (by omega)
-      rw [hbg, List.getElem_append_left (by rw [encodeInt_length]; exact hj)]
-    have hdigB : ∀ j (hj : j < 1 + W), streamDigit (pos + (1 + W) + j) =
-        (encodeInt W (goodB N ⟨k, hk_lt⟩))[j]'(by rw [encodeInt_length]; exact hj) := by
+      rw [hbg, List.getElem_append_left (by rw [eil]; exact hj)]
+    have hdigB : ∀ j (hj : j < 1 + W), sd (pos + (1 + W) + j) =
+        (encodeInt W (goodB N ⟨k, hk_lt⟩))[j]'(by rw [eil]; exact hj) := by
       intro j hj
       have hj' : j < 1 + 12 * N ^ 2 := hj
       have hP : P = 2 * (1 + 12 * N ^ 2) := rfl
-      have hpos_eq : pos + (1 + W) + j = blockStart N + ((N - 1 - k) * P + ((1 + W) + j)) := by
+      have hpos_eq : pos + (1 + W) + j = bs N + ((N - 1 - k) * P + ((1 + W) + j)) := by
         dsimp [pos]; rw [show N - (k + 1) = N - 1 - k by omega]; ring
-      rw [hpos_eq, streamDigit_eq h1_le_N (by unfold blockLen; rw [hP]; change (N - 1 - k) * (2 * (1 + 12 * N ^ 2)) + (1 + 12 * N ^ 2 + j) < 2 * N * (1 + 12 * N ^ 2); nlinarith [show N - 1 - k + 1 ≤ N by omega])]
+      rw [hpos_eq, streamDigit_eq h1_le_N (by unfold bl; rw [hP]; change (N - 1 - k) * (2 * (1 + 12 * N ^ 2)) + (1 + 12 * N ^ 2 + j) < 2 * N * (1 + 12 * N ^ 2); nlinarith [show N - 1 - k + 1 ≤ N by omega])]
       have hbg := blockDigits_getElem N k ((1 + W) + j) hk_lt (by dsimp [W]; omega)
-      rw [hbg, List.getElem_append_right (by rw [encodeInt_length]; dsimp [W]; omega)]
+      rw [hbg, List.getElem_append_right (by rw [eil]; dsimp [W]; omega)]
       congr 1
-      rw [encodeInt_length]; dsimp [W]; omega
+      rw [eil]; dsimp [W]; omega
     let s1 : State 179 := ⟨46, Function.update s.cells (-5) (s.cells (-5) - s.cells (-5))⟩
     let s2 : State 179 := ⟨47, Function.update s1.cells (-5) (s1.cells (-5) - s1.cells (-3))⟩
     let s3 : State 179 := ⟨48, s2.cells⟩
-    have hs1 : step smaleProg s = some s1 := step_sub (by simp [smaleProg, hpc])
-    have hs2 : step smaleProg s1 = some s2 := step_sub (by simp [smaleProg, s1])
+    have hs1 : step sp s = some s1 := suv (by simp [sp, hpc])
+    have hs2 : step sp s1 = some s2 := suv (by simp [sp, s1])
     have hs2_val : s2.cells (-5) = -((k + 1 : ℕ) : ℝ) := by simp [s2, s1, h3]
-    have hs3 : step smaleProg s2 = some s3 :=
-      step_test_neg (src := -5) (ifP := 179) (by simp [smaleProg, s2]) (by rw [hs2_val]; push_cast; linarith)
-    have hpre : Exec smaleProg 3 s s3 := Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_one hs3))
-    have h3_C : s3.cells (-2) = streamVal pos := by
+    have hs3 : step sp s2 = some s3 :=
+      tn (src := -5) (ifP := 179) (by simp [sp, s2]) (by rw [hs2_val]; push_cast; linarith)
+    have hpre : Exec sp 3 s s3 := stx hs1 (stx hs2 (so hs3))
+    have h3_C : s3.cells (-2) = svv pos := by
       dsimp [pos, P, W]; simp [s3, s2, s1, hC, Function.update_of_ne]
     have h3_6 : s3.cells (-6) = (W : ℝ) := by
       dsimp [W]; simp [s3, s2, s1, h6, Function.update_of_ne]
@@ -2028,30 +2028,30 @@ lemma exec_point_loop (N : ℕ) (hN : 0 < N) :
     let st12 : State 179 := ⟨120, Function.update st11.cells (-11) (st11.cells (-11) / st11.cells (-13))⟩
     let st13 : State 179 := ⟨121, Function.update st12.cells (-10) (st12.cells (-5))⟩
     have hden_ne : 1 + u_val ^ 2 + v_val ^ 2 ≠ 0 := by positivity
-    have hst1 : step smaleProg sv = some st1 := step_mul (by simp [smaleProg, hv_pc])
-    have hst2 : step smaleProg st1 = some st2 := step_mul (by simp [smaleProg, st1])
-    have hst3 : step smaleProg st2 = some st3 := step_const (by simp [smaleProg, st2])
-    have hst4 : step smaleProg st3 = some st4 := step_add (by simp [smaleProg, st3])
-    have hst5 : step smaleProg st4 = some st5 := step_add (by simp [smaleProg, st4])
-    have hst6 : step smaleProg st5 = some st6 := step_sub (by simp [smaleProg, st5])
-    have hst7 : step smaleProg st6 = some st7 := step_sub (by simp [smaleProg, st6])
+    have hst1 : step sp sv = some st1 := sm (by simp [sp, hv_pc])
+    have hst2 : step sp st1 = some st2 := sm (by simp [sp, st1])
+    have hst3 : step sp st2 = some st3 := sc (by simp [sp, st2])
+    have hst4 : step sp st3 = some st4 := sa (by simp [sp, st3])
+    have hst5 : step sp st4 = some st5 := sa (by simp [sp, st4])
+    have hst6 : step sp st5 = some st6 := suv (by simp [sp, st5])
+    have hst7 : step sp st6 = some st7 := suv (by simp [sp, st6])
     have hst7_den : st7.cells (-13) = 1 + u_val ^ 2 + v_val ^ 2 := by
       simp [st7, st6, st5, st4, st3, st2, st1, Function.update_of_ne, hu_val', hv_val']; ring
-    have hst8 : step smaleProg st7 = some st8 := step_div (by simp [smaleProg, st7]) (by rw [hst7_den]; exact hden_ne)
-    have hst9 : step smaleProg st8 = some st9 := step_add (by simp [smaleProg, st8])
+    have hst8 : step sp st7 = some st8 := dv (by simp [sp, st7]) (by rw [hst7_den]; exact hden_ne)
+    have hst9 : step sp st8 = some st9 := sa (by simp [sp, st8])
     have hst9_den : st9.cells (-13) = 1 + u_val ^ 2 + v_val ^ 2 := by
       simp [st9, st8, Function.update_of_ne, hst7_den]
-    have hst10 : step smaleProg st9 = some st10 := step_div (by simp [smaleProg, st9]) (by rw [hst9_den]; exact hden_ne)
-    have hst11 : step smaleProg st10 = some st11 := step_add (by simp [smaleProg, st10])
+    have hst10 : step sp st9 = some st10 := dv (by simp [sp, st9]) (by rw [hst9_den]; exact hden_ne)
+    have hst11 : step sp st10 = some st11 := sa (by simp [sp, st10])
     have hst11_den : st11.cells (-13) = 1 + u_val ^ 2 + v_val ^ 2 := by
       simp [st11, st10, Function.update_of_ne, hst9_den]
-    have hst12 : step smaleProg st11 = some st12 := step_div (by simp [smaleProg, st11]) (by rw [hst11_den]; exact hden_ne)
-    have hst13 : step smaleProg st12 = some st13 := step_copy (by simp [smaleProg, st12])
-    have hex_st : Exec smaleProg 13 sv st13 :=
-      Exec.step_trans hst1 (Exec.step_trans hst2 (Exec.step_trans hst3 (Exec.step_trans hst4
-        (Exec.step_trans hst5 (Exec.step_trans hst6 (Exec.step_trans hst7 (Exec.step_trans hst8
-          (Exec.step_trans hst9 (Exec.step_trans hst10 (Exec.step_trans hst11
-            (Exec.step_trans hst12 (Exec.step_one hst13))))))))))))
+    have hst12 : step sp st11 = some st12 := dv (by simp [sp, st11]) (by rw [hst11_den]; exact hden_ne)
+    have hst13 : step sp st12 = some st13 := cp (by simp [sp, st12])
+    have hex_st : Exec sp 13 sv st13 :=
+      stx hst1 (stx hst2 (stx hst3 (stx hst4
+        (stx hst5 (stx hst6 (stx hst7 (stx hst8
+          (stx hst9 (stx hst10 (stx hst11
+            (stx hst12 (so hst13))))))))))))
     have hst13_x : st13.cells (-10) = q ⟨k, hk_lt⟩ 0 := by
       simp [st13, st12, st11, st10, st9, st8, st7, st6, st5, st4, st3, st2, st1, Function.update_of_ne,
         hu_val', hv_val', q, stereo]; ring
@@ -2088,9 +2088,9 @@ lemma exec_point_loop (N : ℕ) (hN : 0 < N) :
       exec_push 149 (-10) 163 (Or.inr (Or.inr rfl)) (by norm_num) pushProg_149 sp2 hp2_pc
     let sd1 : State 179 := ⟨164, Function.update sp3.cells (-5) 1⟩
     let sd2 : State 179 := ⟨45, Function.update sd1.cells (-3) (sd1.cells (-3) - sd1.cells (-5))⟩
-    have hsd1 : step smaleProg sp3 = some sd1 := step_const (by simp [smaleProg, hp3_pc])
-    have hsd2 : step smaleProg sd1 = some sd2 := step_sub (by simp [smaleProg, sd1])
-    have hex_dec : Exec smaleProg 2 sp3 sd2 := Exec.step_trans hsd1 (Exec.step_one hsd2)
+    have hsd1 : step sp sp3 = some sd1 := sc (by simp [sp, hp3_pc])
+    have hsd2 : step sp sd1 = some sd2 := suv (by simp [sp, sd1])
+    have hex_dec : Exec sp 2 sp3 sd2 := stx hsd1 (so hsd2)
     have hsd2_1 : sd2.cells (-1) = (N : ℝ) := by
       simp [sd2, sd1, Function.update_of_ne, hp3_ws (-1) (by omega) (by omega),
         hp2_ws (-1) (by omega) (by omega), hp1_ws (-1) (by omega) (by omega),
@@ -2120,7 +2120,7 @@ lemma exec_point_loop (N : ℕ) (hN : 0 < N) :
         hp1_ws (-7) (by omega) (by omega)]
       simp [st13, st12, st11, st10, st9, st8, st7, st6, st5, st4, st3, st2, st1, Function.update_of_ne,
         hv_rest (-7) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hu_7]
-    have hsd2_2 : sd2.cells (-2) = streamVal (blockStart N + (N - k) * P) := by
+    have hsd2_2 : sd2.cells (-2) = svv (bs N + (N - k) * P) := by
       simp only [sd2, sd1, Function.update_of_ne (by decide : (-2 : ℤ) ≠ -3),
         Function.update_of_ne (by decide : (-2 : ℤ) ≠ -5)]
       rw [hp3_ws (-2) (by omega) (by omega), hp2_ws (-2) (by omega) (by omega),
@@ -2174,26 +2174,26 @@ lemma exec_point_loop (N : ℕ) (hN : 0 < N) :
 end OMA.WpcSmale7Proof
 
 theorem OMA.solution : type_of% @OMA.S_wpc_smale_7_log_energy.main := by
-  refine ⟨179, OMA.WpcSmale7Proof.smaleProg, 5000, 4, 2, by norm_num, ?_⟩
+  refine ⟨179, OMA.WpcSmale7Proof.sp, 5000, 4, 2, by norm_num, ?_⟩
   intro N hN
   open OMA.WpcSmale7Proof OMA.S_wpc_smale_7_log_energy in
   let q : Fin N → Space := fun i =>
     stereo ((goodA N i : ℝ) / (2 : ℝ) ^ (8 * N ^ 2)) ((goodB N i : ℝ) / (2 : ℝ) ^ (8 * N ^ 2))
-  have hq := goodAB_spec hN
+  have hq := gsp hN
   dsimp only at hq
   -- Phase 0: init 0 -> 1 -> 2 -> 5 (3 steps)
   let s0 := initialState 179 N
   let s1 : State 179 := ⟨1, Function.update s0.cells (-1) (s0.cells 0)⟩
-  let s2 : State 179 := ⟨2, Function.update s1.cells (-2) (streamVal 0)⟩
+  let s2 : State 179 := ⟨2, Function.update s1.cells (-2) (svv 0)⟩
   let s3 : State 179 := ⟨5, Function.update s2.cells (-3) 1⟩
-  have hs1 : step smaleProg s0 = some s1 := step_copy (by simp [smaleProg, s0, initialState])
-  have hs2 : step smaleProg s1 = some s2 := step_const (by simp [smaleProg, s1])
-  have hs3 : step smaleProg s2 = some s3 := step_const (by simp [smaleProg, s2])
-  have hinit : Exec smaleProg 3 s0 s3 := Exec.step_trans hs1 (Exec.step_trans hs2 (Exec.step_one hs3))
+  have hs1 : step sp s0 = some s1 := cp (by simp [sp, s0, initialState])
+  have hs2 : step sp s1 = some s2 := sc (by simp [sp, s1])
+  have hs3 : step sp s2 = some s3 := sc (by simp [sp, s2])
+  have hinit : Exec sp 3 s0 s3 := stx hs1 (stx hs2 (so hs3))
   have h3_1 : s3.cells (-1) = (N : ℝ) := by simp [s3, s2, s1, s0, initialState, Function.update_of_ne]
   have h3_3 : s3.cells (-3) = ((1 : ℕ) : ℝ) := by simp [s3]
-  have h3_C : s3.cells (-2) = streamVal (blockStart 1) := by
-    have : blockStart 1 = 0 := by unfold blockStart; simp
+  have h3_C : s3.cells (-2) = svv (bs 1) := by
+    have : bs 1 = 0 := by unfold bs; simp
     rw [this]; simp [s3, s2, Function.update_of_ne]
   obtain ⟨k_skip, hk_skip, s4, hex_skip, h4_pc, h4_1, h4_C⟩ :=
     exec_skip_outer N (N - 1) 1 (by norm_num) (by omega) s3 rfl h3_1 h3_3 h3_C
@@ -2205,16 +2205,16 @@ theorem OMA.solution : type_of% @OMA.S_wpc_smale_7_log_energy.main := by
   let w5 : State 179 := ⟨35, Function.update w4.cells (-5) 8⟩
   let w6 : State 179 := ⟨36, Function.update w5.cells (-4) (w5.cells (-4) * w5.cells (-5))⟩
   let w7 : State 179 := ⟨37, Function.update w6.cells (-7) 1⟩
-  have hw1 : step smaleProg s4 = some w1 := step_mul (by simp [smaleProg, h4_pc])
-  have hw2 : step smaleProg w1 = some w2 := step_const (by simp [smaleProg, w1])
-  have hw3 : step smaleProg w2 = some w3 := step_mul (by simp [smaleProg, w2])
-  have hw4 : step smaleProg w3 = some w4 := step_mul (by simp [smaleProg, w3])
-  have hw5 : step smaleProg w4 = some w5 := step_const (by simp [smaleProg, w4])
-  have hw6 : step smaleProg w5 = some w6 := step_mul (by simp [smaleProg, w5])
-  have hw7 : step smaleProg w6 = some w7 := step_const (by simp [smaleProg, w6])
-  have hsetup : Exec smaleProg 7 s4 w7 :=
-    Exec.step_trans hw1 (Exec.step_trans hw2 (Exec.step_trans hw3 (Exec.step_trans hw4
-      (Exec.step_trans hw5 (Exec.step_trans hw6 (Exec.step_one hw7))))))
+  have hw1 : step sp s4 = some w1 := sm (by simp [sp, h4_pc])
+  have hw2 : step sp w1 = some w2 := sc (by simp [sp, w1])
+  have hw3 : step sp w2 = some w3 := sm (by simp [sp, w2])
+  have hw4 : step sp w3 = some w4 := sm (by simp [sp, w3])
+  have hw5 : step sp w4 = some w5 := sc (by simp [sp, w4])
+  have hw6 : step sp w5 = some w6 := sm (by simp [sp, w5])
+  have hw7 : step sp w6 = some w7 := sc (by simp [sp, w6])
+  have hsetup : Exec sp 7 s4 w7 :=
+    stx hw1 (stx hw2 (stx hw3 (stx hw4
+      (stx hw5 (stx hw6 (so hw7))))))
   have hw7_4 : w7.cells (-4) = ((8 * N ^ 2 : ℕ) : ℝ) := by
     simp [w7, w6, w5, w4, w3, w2, w1, Function.update_of_ne, h4_1]; ring
   have hw7_7 : w7.cells (-7) = 1 := by simp [w7]
@@ -2222,7 +2222,7 @@ theorem OMA.solution : type_of% @OMA.S_wpc_smale_7_log_energy.main := by
     exec_scale (8 * N ^ 2) 1 w7 rfl hw7_4 hw7_7
   -- 44 -> 45 (1 step)
   let s6 : State 179 := ⟨45, Function.update s5.cells (-3) (s5.cells (-1))⟩
-  have hs6 : step smaleProg s5 = some s6 := step_copy (by simp [smaleProg, h5_pc])
+  have hs6 : step sp s5 = some s6 := cp (by simp [sp, h5_pc])
   have h6_1 : s6.cells (-1) = (N : ℝ) := by
     simp [s6, Function.update_of_ne, h5_1, w7, w6, w5, w4, w3, w2, w1, h4_1]
   have h6_3 : s6.cells (-3) = (N : ℝ) := by
@@ -2231,18 +2231,18 @@ theorem OMA.solution : type_of% @OMA.S_wpc_smale_7_log_energy.main := by
     simp [s6, Function.update_of_ne, h5_6, w7, w6, w5, w4, w3, w2, w1, h4_1]; ring
   have h6_7 : s6.cells (-7) = (1 / 2 : ℝ) ^ (8 * N ^ 2) := by
     simp [s6, Function.update_of_ne, h5_7]
-  have h6_C : s6.cells (-2) = streamVal (blockStart N + (N - N) * (2 * (1 + 12 * N ^ 2))) := by
+  have h6_C : s6.cells (-2) = svv (bs N + (N - N) * (2 * (1 + 12 * N ^ 2))) := by
     simp [s6, Function.update_of_ne, h5_C, w7, w6, w5, w4, w3, w2, w1, h4_C]
   obtain ⟨k_pt, hk_pt, sf, hex_pt, hf_pc, hf_out⟩ :=
     exec_point_loop N hN N le_rfl s6 rfl h6_1 h6_3 h6_6 h6_7 h6_C (fun r hr => by omega)
-  have hex_full := ((((hinit.trans hex_skip).trans hsetup).trans hex_sc).trans (Exec.step_one hs6)).trans hex_pt
+  have hex_full := ((((hinit.trans hex_skip).trans hsetup).trans hex_sc).trans (so hs6)).trans hex_pt
   have hsteps_le : 3 + k_skip + 7 + k_sc + 1 + k_pt ≤ 5000 * N ^ 4 := by
-    have hbl : blockLen N ≤ 26 * N ^ 3 := by
-      unfold blockLen
+    have hbl : bl N ≤ 26 * N ^ 3 := by
+      unfold bl
       have : 1 ≤ N ^ 2 := by nlinarith
       nlinarith
     have hk1 : k_skip ≤ N * (12 * (26 * N ^ 3) + 15) + 2 := by
-      calc k_skip ≤ (N - 1) * (12 * blockLen N + 15) + 2 := hk_skip
+      calc k_skip ≤ (N - 1) * (12 * bl N + 15) + 2 := hk_skip
         _ ≤ N * (12 * (26 * N ^ 3) + 15) + 2 := by gcongr; omega
     have hN1 : 1 ≤ N := hN
     have hN2 : N ≤ N ^ 4 := by nlinarith
@@ -2250,4 +2250,4 @@ theorem OMA.solution : type_of% @OMA.S_wpc_smale_7_log_energy.main := by
     have hN4 : N ^ 3 ≤ N ^ 4 := by nlinarith
     nlinarith
   refine ⟨3 + k_skip + 7 + k_sc + 1 + k_pt, q, hsteps_le,
-    hex_full.toComputes (by simp [smaleProg, hf_pc]) hf_out, hq.1, hq.2⟩
+    hex_full.toComputes (by simp [sp, hf_pc]) hf_out, hq.1, hq.2⟩

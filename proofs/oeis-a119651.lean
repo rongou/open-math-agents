@@ -115,6 +115,7 @@ theorem kstep119651 (n : ℕ) (hn : 7 ≤ n) :
     rw [kshift119651 m hm, Finset.card_image_of_injective _ (add_left_injective 24)] at e1
     omega
 
+set_option maxRecDepth 10000 in
 open OMA.S_oeis_a119651 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a119651.main := by
   obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8⟩ := kc119651
@@ -190,93 +191,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a119651.main := by
       PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_C,
       PowerSeries.coeff_X_pow]
     rcases Nat.lt_or_ge m 9 with hm | hm
-    · interval_cases m
-      · norm_num
-      · norm_num [q1]
-      · norm_num [q1, q2]
-      · norm_num [q1, q2, q3]
-      · norm_num [q2, q3, q4]
-      · rw [if_neg (show ¬ ((5 : ℕ) = 0 : Prop) by decide), if_pos (show (1 ≤ (5 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((5 : ℕ) - 1 = 0 : Prop) by decide),
-          if_pos (show (2 ≤ (5 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((5 : ℕ) - 2 = 0 : Prop) by decide),
-          if_pos (show (1 ≤ (5 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((5 : ℕ) - 1 = 0 : Prop) by decide),
-          if_pos (show (2 ≤ (5 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((5 : ℕ) - 2 = 0 : Prop) by decide),
-          if_pos (show (3 ≤ (5 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((5 : ℕ) - 3 = 0 : Prop) by decide),
-          if_pos (show (4 ≤ (5 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((5 : ℕ) - 4 = 0 : Prop) by decide),
-          if_pos (show ((5 : ℕ) ≤ 5 : Prop) by decide),
-          if_pos (show ((5 : ℕ) - 5 = 0 : Prop) by decide),
-          if_neg (show ¬ (6 ≤ (5 : ℕ) : Prop) by decide),
-          if_neg (show ¬ (7 ≤ (5 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((5 : ℕ) = 8 : Prop) by decide), show (5 : ℕ) - 1 = 4 from rfl,
-          show (5 : ℕ) - 2 = 3 from rfl, q5, q4, q3]
-        norm_num
-      · rw [if_neg (show ¬ ((6 : ℕ) = 0 : Prop) by decide), if_pos (show (1 ≤ (6 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((6 : ℕ) - 1 = 0 : Prop) by decide),
-          if_pos (show (2 ≤ (6 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((6 : ℕ) - 2 = 0 : Prop) by decide),
-          if_pos (show (1 ≤ (6 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((6 : ℕ) - 1 = 0 : Prop) by decide),
-          if_pos (show (2 ≤ (6 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((6 : ℕ) - 2 = 0 : Prop) by decide),
-          if_pos (show (3 ≤ (6 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((6 : ℕ) - 3 = 0 : Prop) by decide),
-          if_pos (show (4 ≤ (6 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((6 : ℕ) - 4 = 0 : Prop) by decide),
-          if_pos (show (5 ≤ (6 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((6 : ℕ) - 5 = 0 : Prop) by decide),
-          if_pos (show ((6 : ℕ) ≤ 6 : Prop) by decide),
-          if_pos (show ((6 : ℕ) - 6 = 0 : Prop) by decide),
-          if_neg (show ¬ (7 ≤ (6 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((6 : ℕ) = 8 : Prop) by decide), show (6 : ℕ) - 1 = 5 from rfl,
-          show (6 : ℕ) - 2 = 4 from rfl, q6, q5, q4]
-        norm_num
-      · rw [if_neg (show ¬ ((7 : ℕ) = 0 : Prop) by decide), if_pos (show (1 ≤ (7 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((7 : ℕ) - 1 = 0 : Prop) by decide),
-          if_pos (show (2 ≤ (7 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((7 : ℕ) - 2 = 0 : Prop) by decide),
-          if_pos (show (1 ≤ (7 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((7 : ℕ) - 1 = 0 : Prop) by decide),
-          if_pos (show (2 ≤ (7 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((7 : ℕ) - 2 = 0 : Prop) by decide),
-          if_pos (show (3 ≤ (7 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((7 : ℕ) - 3 = 0 : Prop) by decide),
-          if_pos (show (4 ≤ (7 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((7 : ℕ) - 4 = 0 : Prop) by decide),
-          if_pos (show (5 ≤ (7 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((7 : ℕ) - 5 = 0 : Prop) by decide),
-          if_pos (show (6 ≤ (7 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((7 : ℕ) - 6 = 0 : Prop) by decide),
-          if_pos (show ((7 : ℕ) ≤ 7 : Prop) by decide),
-          if_pos (show ((7 : ℕ) - 7 = 0 : Prop) by decide),
-          if_neg (show ¬ ((7 : ℕ) = 8 : Prop) by decide), show (7 : ℕ) - 1 = 6 from rfl,
-          show (7 : ℕ) - 2 = 5 from rfl, q7, q6, q5]
-        norm_num
-      · rw [if_neg (show ¬ ((8 : ℕ) = 0 : Prop) by decide), if_pos (show (1 ≤ (8 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((8 : ℕ) - 1 = 0 : Prop) by decide),
-          if_pos (show (2 ≤ (8 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((8 : ℕ) - 2 = 0 : Prop) by decide),
-          if_pos (show (1 ≤ (8 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((8 : ℕ) - 1 = 0 : Prop) by decide),
-          if_pos (show (2 ≤ (8 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((8 : ℕ) - 2 = 0 : Prop) by decide),
-          if_pos (show (3 ≤ (8 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((8 : ℕ) - 3 = 0 : Prop) by decide),
-          if_pos (show (4 ≤ (8 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((8 : ℕ) - 4 = 0 : Prop) by decide),
-          if_pos (show (5 ≤ (8 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((8 : ℕ) - 5 = 0 : Prop) by decide),
-          if_pos (show (6 ≤ (8 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((8 : ℕ) - 6 = 0 : Prop) by decide),
-          if_pos (show (7 ≤ (8 : ℕ) : Prop) by decide),
-          if_neg (show ¬ ((8 : ℕ) - 7 = 0 : Prop) by decide),
-          if_pos (show ((8 : ℕ) = 8 : Prop) by decide), show (8 : ℕ) - 1 = 7 from rfl,
-          show (8 : ℕ) - 2 = 6 from rfl, q8, q7, q6]
-        norm_num
+    · interval_cases m <;> norm_num [q1, q2, q3, q4, q5, q6, q7, q8]
     · obtain ⟨k, rfl⟩ : ∃ k, m = k + 9 := ⟨m - 9, by omega⟩
       have n0 : ¬ (k + 9 = 0) := by omega
       have n8 : ¬ (k + 9 = 8) := by omega

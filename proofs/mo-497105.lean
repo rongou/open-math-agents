@@ -1,22 +1,12 @@
 import OMAStatements.S_mo_497105
-import Mathlib
 
-/-! The counterexample from MathOverflow 497105 is checked by repeated squaring in the residue ring, using Mathlib’s kernel-proved binary exponentiation. -/
-
-private lemma common_modulus {a r : ℕ} (h :
-    npowBinRecAuto (M := ZMod 1040942311) 591403862 (a : ZMod 1040942311) = r) :
-    (1040942311 : ℤ) ∣ (a : ℤ)^591403862 - r := by
-  apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 1040942311).mp
-  push_cast
-  apply sub_eq_zero.mpr
-  change npowRecAuto 591403862 (a : ZMod 1040942311) = _
-  rwa [npowRec_eq_npowBinRec]
-
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/cf5cdebc379c9e9f10a96054ce5a196d9adb24a4/proofs/mo-497105.lean#L15-L22 (via LTS Wiki)
+-- Use the published witness and normalize both powers directly in its residue ring.
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_497105.main) := by
   intro h
-  have h₂ := common_modulus (a:=2) (r:=5) (by decide +kernel)
-  have h₃ := common_modulus (a:=3) (r:=7) (by decide +kernel)
-  have hg := Int.dvd_coe_gcd h₂ h₃
-  simp only [Nat.cast_ofNat] at hg
-  rw [h 591403862 (by decide)] at hg
-  norm_num at hg
+  have d : (1040942311 : ℤ) ∣ ((1 : ℕ) : ℤ) := by
+    rw [← h 591403862 (by decide)]
+    apply Int.dvd_coe_gcd <;>
+      apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 1040942311).mp <;>
+      push_cast <;> reduce_mod_char
+  norm_num at d

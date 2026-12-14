@@ -1,5 +1,4 @@
 import OMAStatements.S_arxiv_2011_12591
-import Mathlib
 
 open OMA.S_arxiv_2011_12591
 
@@ -7,10 +6,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2011_12591.main) := by
   intro h
   let u : Fin 4 → Normal 2 := ![![1, 3], ![1, -3], ![-1, 3], ![-1, -3]]
   let a : Fin 4 → ℚ := fun _ => 1
-  let mids : Fin 4 → Point 2 := ![![1/2, 1/6], ![1/2, -1/6], ![-1/2, 1/6], ![-1/2, -1/6]]
   have pres : facetPresentation u a 1 := ⟨fun j => ⟨⟨![u j 0, 0], by fin_cases j <;> decide⟩, by norm_num⟩,
-    fun j => ⟨mids j, (show ∀ j, pairing (u j) (mids j) = a j ∧ ∀ k, k ≠ j → pairing (u k) (mids j) < a k
-      by decide +kernel) j⟩, fun x hx i => by
+    fun j => ⟨![![1/2, 1/6], ![1/2, -1/6], ![-1/2, 1/6], ![-1/2, -1/6]] j, by fin_cases j <;> decide +kernel⟩, fun x hx i => by
       have h0 := hx 0; have h1 := hx 1; have h2 := hx 2; have h3 := hx 3
       change pairing ![-1, 3] x ≤ 1 at h2; change pairing ![-1, -3] x ≤ 1 at h3
       norm_num [pairing, Fin.sum_univ_two, u, a] at h0 h1 h2 h3

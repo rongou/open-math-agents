@@ -8,6 +8,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_436630.main := fun p _ hp g hg n _ _ =
   have h (k : ℕ) : (g ^ (2 * k)) ^ ((4*m+3+1)/4) = (-g) ^ k := by
     rw [show (4*m+3+1)/4 = m+1 by omega, ← pow_mul, show 2*k*(m+1) = (2*m+1)*k + k by ring, pow_add, pow_mul, hneg, neg_pow g]
   unfold OMA.S_mo_436630.canonicalRoot
-  refine ⟨?_, ?_, h n⟩
-  · simpa [show 4 * n = 2 * (2 * n) by omega, pow_mul] using h (2 * n)
-  · simpa [show 4 * n + 2 = 2 * (2 * n + 1) by omega, pow_add, pow_mul] using h (2 * n + 1)
+  simpa [mul_add, ← mul_assoc, pow_add, pow_mul] using
+    And.intro (h (2 * n)) (And.intro (h (2 * n + 1)) (h n))

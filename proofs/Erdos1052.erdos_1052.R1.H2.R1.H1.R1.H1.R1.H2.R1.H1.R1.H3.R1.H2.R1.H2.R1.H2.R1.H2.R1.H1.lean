@@ -4,7 +4,6 @@ import Mathlib.NumberTheory.LucasPrimality
 /-! A prime factor of 2^{568} + 1 forces two copies of 5 in the balance. -/
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1
--- Credit: @barislabs
 -- The prime factor is listed in the Cunningham Project's table 2+, row 568.
 
 open scoped BigOperators
@@ -28,24 +27,9 @@ private lemma prime_of_lucas_list (n g : ℕ) (f : List (ℕ × ℕ))
   have he := (Nat.prime_dvd_prime_iff_eq hq hxprime).mp (hq.dvd_of_dvd_pow hqr)
   rwa [he]
 
-private theorem prime_20443 : Nat.Prime 20443 := by
-  refine prime_of_lucas_list 20443 2
-    [(2, 1), (3, 1), (3407, 1)] (by norm_num) (by reduce_mod_char) ?_
-  intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl
-  · exact ⟨(show Nat.Prime 2 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 3 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 3407 by norm_num), by reduce_mod_char; decide +kernel⟩
+private theorem prime_20443 : Nat.Prime 20443 := by norm_num
 
-private theorem prime_81773 : Nat.Prime 81773 := by
-  refine prime_of_lucas_list 81773 2
-    [(2, 2), (20443, 1)] (by norm_num) (by reduce_mod_char) ?_
-  intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl
-  · exact ⟨(show Nat.Prime 2 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨prime_20443, by reduce_mod_char; decide +kernel⟩
+private theorem prime_81773 : Nat.Prime 81773 := by norm_num
 
 private theorem prime_1861971211 : Nat.Prime 1861971211 := by
   refine prime_of_lucas_list 1861971211 2

@@ -9,30 +9,16 @@ private lemma two {g : ℝ → ℝ} {a b : ℝ} (ab : a < b) (dg : Differentiabl
   obtain ⟨c,hc,e⟩ := exists_deriv_eq_zero ab dg.continuous.continuousOn (ha.trans hb.symm)
   have D : ∀ x ∈ Icc a b, deriv g x = 0 := fun x hx => (constOn dd hz (Ioo_subset_Icc_self hc) hx).trans e
   exact fun x hx => (constOn dg D (left_mem_Icc.mpr ab.le) hx).trans ha
-private lemma noHingedZero {h : ℝ} (hh : 0 < h) (L : ℝ → ℝ) (hz : ∀ x, L x = 0) : ¬ eigen h L (hinged h) 0 := by
+private lemma noHingedZero {h : ℝ} (hh : 0 < h) : ¬ eigen h (fun _ => 0) (hinged h) 0 := by
   rintro ⟨f, hf, ⟨ha,hb,h2a,h2b⟩, ⟨x,hx,hn⟩, eq⟩
   have ab : -h < h := by linarith
   have d (n : ℕ) (hn : n < 4) := ContDiff.differentiable_iteratedDeriv n hf (by exact_mod_cast hn)
-  have z := two (g := iteratedDeriv 2 f) ab (d 2 (by decide)) (by simpa [iteratedDeriv_succ] using d 3 (by decide)) h2a h2b (by intro y hy; simpa [iteratedDeriv_succ, hz] using eq y hy)
+  have z := two (g := iteratedDeriv 2 f) ab (d 2 (by decide)) (by simpa [iteratedDeriv_succ] using d 3 (by decide)) h2a h2b (by intro y hy; simpa [iteratedDeriv_succ] using eq y hy)
   exact hn (two ab (by simpa using d 0 (by decide)) (by simpa [iteratedDeriv_succ] using d 1 (by decide)) ha hb (by simpa [iteratedDeriv_succ] using z) x hx)
 
-theorem OMA.solution : type_of% @OMA.S_mo_160534.main := by
-  constructor
-  · intro h hh
-    constructor
-    · refine ⟨fun _ => 1, contDiff_const, ?_, ⟨0, ⟨by linarith, by linarith⟩, by norm_num⟩, ?_⟩
-      · intro n hn
-        interval_cases n <;> simp [iteratedDeriv_succ]
-      · intro x hx
-        simp [iteratedDeriv_succ]
-    · apply noHingedZero hh (fun _ => 0)
-      intro x; rfl
-  · refine ⟨(fun _ => 0), (fun _ => 1), ?_, ?_, ?_, ?_⟩
-    · intro s; simp
-    · intro s; simp
-    · apply noHingedZero Real.pi_pos (fun _ => 0)
-      intro x; rfl
-    · refine ⟨Real.sin, Real.contDiff_sin, ?_, ⟨Real.pi / 2, ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩, by simp⟩, ?_⟩
-      · simp [hinged, iteratedDeriv_succ, Real.deriv_sin, Real.deriv_cos]
-      · intro x hx
-        simp [iteratedDeriv_succ, Real.deriv_sin, Real.deriv_cos]
+theorem OMA.solution : type_of% @OMA.S_mo_160534.main :=
+  ⟨fun h hh => ⟨⟨fun _ => 1, contDiff_const, fun n hn => by interval_cases n <;> simp [iteratedDeriv_succ],
+    ⟨0, ⟨by linarith, by linarith⟩, by norm_num⟩, fun x _ => by simp [iteratedDeriv_succ]⟩, noHingedZero hh⟩,
+   _, fun _ => 1, fun _ => rfl, fun _ => rfl, noHingedZero Real.pi_pos, Real.sin, Real.contDiff_sin,
+   by simp [hinged, iteratedDeriv_succ], ⟨Real.pi / 2, ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩, by simp⟩,
+   fun x _ => by simp [iteratedDeriv_succ]⟩

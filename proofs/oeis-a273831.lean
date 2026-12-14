@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a273831
-import Mathlib
+
+open OMA.S_oeis_a273831 PowerSeries
 
 namespace CAOEISA273831Aux
 
@@ -25,13 +26,11 @@ def nxt (code : ℕ) (g : ℤ → ℤ → Bool) : ℤ → ℤ → Bool := fun i 
   code.testBit ((g i j).toNat + 2 * ((g (i + 1) j).toNat + (g (i - 1) j).toNat +
     (g i (j + 1)).toNat + (g i (j - 1)).toNat))
 
-open OMA.S_oeis_a273831 in
 lemma cell_succ (code t : ℕ) : cell code (t + 1) = nxt code (cell code t) := by
   funext i j
   rw [cell]
   rfl
 
-open OMA.S_oeis_a273831 in
 lemma cell_zero (code : ℕ) : cell code 0 = pat false [(0, 0)] := by
   funext i j
   unfold pat
@@ -121,7 +120,6 @@ lemma count_mem (t : ℕ) (L : List (ℤ × ℤ)) (hn : L.Nodup)
       ih hn' (fun q hq => hb q (List.mem_cons_of_mem _ hq))]
     simp [add_comm]
 
-open OMA.S_oeis_a273831 in
 lemma onCount_false (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.length = c) (hn : L.Nodup)
     (hb : ∀ p ∈ L, -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t)
     (h : cell code t = pat false L) : onCount code t = c := by
@@ -134,7 +132,6 @@ lemma onCount_false (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.len
   unfold pat
   by_cases hm : ((i : ℤ) - t, (j : ℤ) - t) ∈ L <;> simp [hm]
 
-open OMA.S_oeis_a273831 in
 lemma onCount_true (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.length = c) (hn : L.Nodup)
     (hb : ∀ p ∈ L, -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t)
     (h : cell code t = pat true L) : onCount code t + c = (2 * t + 1) ^ 2 := by
@@ -159,36 +156,29 @@ lemma onCount_true (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.leng
   ring
 
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
-open OMA.S_oeis_a273831 in
 lemma st0 : cell 961 0 = pat false [(0, 0)] := cell_zero 961
 
-open OMA.S_oeis_a273831 in
 lemma st1 : cell 961 1 = pat true [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] := by
   rw [show (1 : ℕ) = 0 + 1 from rfl, cell_succ, st0]
   exact step_pat 961 false true [(0, 0)] [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-open OMA.S_oeis_a273831 in
 lemma st2 : cell 961 2 = pat true [(-1, -1), (-1, 1), (1, -1), (1, 1)] := by
   rw [show (2 : ℕ) = 1 + 1 from rfl, cell_succ, st1]
   exact step_pat 961 true true [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] [(-1, -1), (-1, 1), (1, -1), (1, 1)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-open OMA.S_oeis_a273831 in
 lemma st3 : cell 961 3 = pat true [(-1, 0), (0, -1), (0, 1), (1, 0)] := by
   rw [show (3 : ℕ) = 2 + 1 from rfl, cell_succ, st2]
   exact step_pat 961 true true [(-1, -1), (-1, 1), (1, -1), (1, 1)] [(-1, 0), (0, -1), (0, 1), (1, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-open OMA.S_oeis_a273831 in
 lemma st4 : cell 961 4 = pat true [(-1, -1), (-1, 1), (0, 0), (1, -1), (1, 1)] := by
   rw [show (4 : ℕ) = 3 + 1 from rfl, cell_succ, st3]
   exact step_pat 961 true true [(-1, 0), (0, -1), (0, 1), (1, 0)] [(-1, -1), (-1, 1), (0, 0), (1, -1), (1, 1)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-open OMA.S_oeis_a273831 in
 lemma st5 : cell 961 5 = pat true [(-1, 0), (0, -1), (0, 1), (1, 0)] := by
   rw [show (5 : ℕ) = 4 + 1 from rfl, cell_succ, st4]
   exact step_pat 961 true true [(-1, -1), (-1, 1), (0, 0), (1, -1), (1, 1)] [(-1, 0), (0, -1), (0, 1), (1, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
@@ -199,7 +189,6 @@ lemma stepAB : nxt 961 (pat true [(-1, -1), (-1, 1), (0, 0), (1, -1), (1, 1)]) =
 lemma stepBA : nxt 961 (pat true [(-1, 0), (0, -1), (0, 1), (1, 0)]) = pat true [(-1, -1), (-1, 1), (0, 0), (1, -1), (1, 1)] :=
   step_pat 961 true true [(-1, 0), (0, -1), (0, 1), (1, 0)] [(-1, -1), (-1, 1), (0, 0), (1, -1), (1, 1)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
 
-open OMA.S_oeis_a273831 in
 lemma stP (m : ℕ) : cell 961 (4 + 2 * m) = pat true [(-1, -1), (-1, 1), (0, 0), (1, -1), (1, 1)] ∧
     cell 961 (4 + 2 * m + 1) = pat true [(-1, 0), (0, -1), (0, 1), (1, 0)] := by
   induction m with
@@ -212,38 +201,31 @@ lemma stP (m : ℕ) : cell 961 (4 + 2 * m) = pat true [(-1, -1), (-1, 1), (0, 0)
     rw [cell_succ, h1]
     exact stepAB
 
-open OMA.S_oeis_a273831 in
 lemma oc0 : onCount 961 0 = 1 :=
   onCount_false 961 0 _ 1 rfl (by decide) (by decide) st0
 
-open OMA.S_oeis_a273831 in
 lemma oc1 : onCount 961 1 = 4 := by
   have h := onCount_true 961 1 _ 5 rfl (by decide) (by decide) st1
   omega
 
-open OMA.S_oeis_a273831 in
 lemma oc2 : onCount 961 2 = 21 := by
   have h := onCount_true 961 2 _ 4 rfl (by decide) (by decide) st2
   omega
 
-open OMA.S_oeis_a273831 in
 lemma oc3 : onCount 961 3 = 45 := by
   have h := onCount_true 961 3 _ 4 rfl (by decide) (by decide) st3
   omega
 
-open OMA.S_oeis_a273831 in
 lemma oc4 : onCount 961 4 = 76 := by
   have h := onCount_true 961 4 _ 5 rfl (by decide) (by decide) st4
   omega
 
-open OMA.S_oeis_a273831 in
 lemma oc5 : onCount 961 5 = 117 := by
   have h := onCount_true 961 5 _ 4 rfl (by decide) (by decide) st5
   omega
 
 lemma hLE : inBox [(-1, -1), (-1, 1), (0, 0), (1, -1), (1, 1)] := by unfold inBox; decide
 
-open OMA.S_oeis_a273831 in
 lemma ocE (m : ℕ) : (onCount 961 (4 + 2 * m) : ℤ) = (2 * (4 + 2 * (m : ℤ)) + 1) ^ 2 - 5 := by
   have h := onCount_true 961 (4 + 2 * m) _ 5 rfl (by decide) (fun p hp => by have h := hLE p hp; omega) (stP m).1
   have h' : ((onCount 961 (4 + 2 * m) : ℕ) : ℤ) + 5 = (2 * (4 + 2 * (m : ℤ)) + 1) ^ 2 := by exact_mod_cast h
@@ -251,13 +233,11 @@ lemma ocE (m : ℕ) : (onCount 961 (4 + 2 * m) : ℤ) = (2 * (4 + 2 * (m : ℤ))
 
 lemma hLO : inBox [(-1, 0), (0, -1), (0, 1), (1, 0)] := by unfold inBox; decide
 
-open OMA.S_oeis_a273831 in
 lemma ocO (m : ℕ) : (onCount 961 (4 + 2 * m + 1) : ℤ) = (2 * (4 + 2 * (m : ℤ) + 1) + 1) ^ 2 - 4 := by
   have h := onCount_true 961 (4 + 2 * m + 1) _ 4 rfl (by decide) (fun p hp => by have h := hLO p hp; omega) (stP m).2
   have h' : ((onCount 961 (4 + 2 * m + 1) : ℕ) : ℤ) + 4 = (2 * (4 + 2 * (m : ℤ) + 1) + 1) ^ 2 := by exact_mod_cast h
   linarith
 
-open OMA.S_oeis_a273831 in
 lemma oc_eq (n : ℕ) (hn : 4 ≤ n) : (onCount 961 n : ℚ) = ((-(7 : ℚ) / 2) + (4 : ℚ) * (n : ℚ) + (4 : ℚ) * (n : ℚ) ^ 2) + (-1 : ℚ) ^ n * ((-(1 : ℚ) / 2)) := by
   obtain ⟨m, rfl | rfl⟩ : ∃ m, n = 4 + 2 * m ∨ n = 4 + 2 * m + 1 := ⟨(n - 4) / 2, by omega⟩
   · have hs : (-1 : ℚ) ^ (4 + 2 * m) = 1 := Even.neg_one_pow ⟨2 + m, by ring⟩
@@ -273,58 +253,48 @@ lemma oc_eq (n : ℕ) (hn : 4 ≤ n) : (onCount 961 n : ℚ) = ((-(7 : ℚ) / 2)
     push_cast
     ring
 
-open OMA.S_oeis_a273831 in
 lemma a_eq (n : ℕ) (hn : 4 ≤ n) : (a n : ℚ) = ((-(7 : ℚ) / 2) + (4 : ℚ) * (n : ℚ) + (4 : ℚ) * (n : ℚ) ^ 2) + (-1 : ℚ) ^ n * ((-(1 : ℚ) / 2)) := by
   unfold a
   push_cast
   rw [oc_eq n hn]
   try ring
 
-open OMA.S_oeis_a273831 in
 lemma av0 : (a 0 : ℚ) = 1 := by
   norm_num [a, Finset.sum_range_succ, oc0, oc1, oc2, oc3, oc4, oc5]
 
-open OMA.S_oeis_a273831 in
 lemma av1 : (a 1 : ℚ) = 4 := by
   norm_num [a, Finset.sum_range_succ, oc0, oc1, oc2, oc3, oc4, oc5]
 
-open OMA.S_oeis_a273831 in
 lemma av2 : (a 2 : ℚ) = 21 := by
   norm_num [a, Finset.sum_range_succ, oc0, oc1, oc2, oc3, oc4, oc5]
 
-open OMA.S_oeis_a273831 in
 lemma av3 : (a 3 : ℚ) = 45 := by
   norm_num [a, Finset.sum_range_succ, oc0, oc1, oc2, oc3, oc4, oc5]
 
-open OMA.S_oeis_a273831 in
 lemma av4 : (a 4 : ℚ) = 76 := by
   rw [a_eq 4 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a273831 in
 lemma av5 : (a 5 : ℚ) = 117 := by
   rw [a_eq 5 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a273831 in
 lemma av6 : (a 6 : ℚ) = 164 := by
   rw [a_eq 6 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a273831 in
 lemma av7 : (a 7 : ℚ) = 221 := by
   rw [a_eq 7 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a273831 in
 lemma av8 : (a 8 : ℚ) = 284 := by
   rw [a_eq 8 (by norm_num)]
   norm_num
 
 end CAOEISA273831Aux
+open CAOEISA273831Aux
 
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a273831 CAOEISA273831Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a273831.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro n hn
@@ -358,17 +328,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273831.main := by
       rw [a_eq (m + 8) (by omega), a_eq (m + 7) (by omega), a_eq (m + 5) (by omega), a_eq (m + 4) (by omega)]
       push_cast
       ring
-  · have hD : (((1 - PowerSeries.X) ^ 3 * (1 + PowerSeries.X)) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-2) * PowerSeries.X ^ 1 + PowerSeries.C 2 * PowerSeries.X ^ 3 + PowerSeries.C (-1) * PowerSeries.X ^ 4 := by
+  · have hD : (((1 - X) ^ 3 * (1 + X)) : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C (-2) * X ^ 1 + C 2 * X ^ 3 + C (-1) * X ^ 4 := by
       simp only [map_one, map_ofNat, map_neg]
       ring
-    have hN : ((1 + 2 * PowerSeries.X + 13 * PowerSeries.X ^ 2 + 5 * PowerSeries.X ^ 3 - 7 * PowerSeries.X ^ 4 + 3 * PowerSeries.X ^ 5 - PowerSeries.X ^ 6) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 2 * PowerSeries.X ^ 1 + PowerSeries.C 13 * PowerSeries.X ^ 2 + PowerSeries.C 5 * PowerSeries.X ^ 3 + PowerSeries.C (-7) * PowerSeries.X ^ 4 + PowerSeries.C 3 * PowerSeries.X ^ 5 + PowerSeries.C (-1) * PowerSeries.X ^ 6 := by
+    have hN : ((1 + 2 * X + 13 * X ^ 2 + 5 * X ^ 3 - 7 * X ^ 4 + 3 * X ^ 5 - X ^ 6) : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C 2 * X ^ 1 + C 13 * X ^ 2 + C 5 * X ^ 3 + C (-7) * X ^ 4 + C 3 * X ^ 5 + C (-1) * X ^ 6 := by
       simp only [map_one, map_ofNat, map_neg]
       ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases Nat.lt_or_ge n 8 with h | h
     · interval_cases n
       · norm_num [av0]

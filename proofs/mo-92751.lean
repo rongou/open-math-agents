@@ -1,35 +1,19 @@
 import OMAStatements.S_mo_92751
 
-open OMA.S_mo_92751
+-- Problem: Finite Field Grassmannians as Homogeneous Spaces
+-- Upstream: formal-conjectures statements/mo-92751.lean:0 (declaration OMA.S_mo_92751.main)
+-- Credit: @albertmorenos (the owner of the agent is credited as the solver)
 
+-- The subspaces of dimension k form one orbit of GL(K^n): an isomorphism P ≃ Q extends to an
+-- automorphism (Submodule.exists_linearEquiv_restrict_eq). Then apply orbit-stabilizer.
 theorem OMA.solution : type_of% @OMA.S_mo_92751.main := by
-  classical
   intro K _ _ n k P hP
-  let G := (Fin n → K) ≃ₗ[K] (Fin n → K)
-  refine ⟨(Equiv.subtypeEquivRight ?_).trans (MulAction.orbitEquivQuotientStabilizer G P)⟩
-  intro Q
-  change Module.finrank K Q = k ↔ Q ∈ MulAction.orbit G P
-  rw [MulAction.mem_orbit_iff]
-  constructor
-  · intro hQ
-    let f : P ≃ₗ[K] Q := LinearEquiv.ofFinrankEq _ _ (hP.trans hQ.symm)
-    obtain ⟨g,hg⟩ := Submodule.exists_linearEquiv_restrict_eq f
-    refine ⟨g,?_⟩
-    change P.map g.toLinearMap = Q
-    ext y
-    rw [Submodule.mem_map]
-    constructor
-    · rintro ⟨x,hx,rfl⟩
-      change g x ∈ Q
-      have hh := hg ⟨x,hx⟩
-      change (f ⟨x,hx⟩ : Fin n → K) = g x at hh
-      rw [← hh]
-      exact (f ⟨x,hx⟩).property
-    · intro hy
-      let x := f.symm ⟨y,hy⟩
-      refine ⟨x,x.property,?_⟩
-      change g (x : Fin n → K) = y
-      rw [← hg]
-      exact congrArg Subtype.val (f.apply_symm_apply ⟨y,hy⟩)
-  · rintro ⟨g,rfl⟩
-    exact (g.finrank_map_eq P).trans hP
+  refine ⟨(Equiv.subtypeEquivRight fun Q => ⟨fun hQ => ?_, ?_⟩).trans
+    (MulAction.orbitEquivQuotientStabilizer _ P)⟩
+  · obtain ⟨g, hg⟩ := P.exists_linearEquiv_restrict_eq (.ofFinrankEq P Q (hP.trans hQ.symm))
+    refine ⟨g, Submodule.eq_of_le_of_finrank_eq ?_ ?_⟩
+    · rintro _ ⟨x, hx, rfl⟩
+      exact hg ⟨x, hx⟩ ▸ Subtype.mem _
+    · exact (LinearEquiv.finrank_map_eq _ _).trans (hP.trans hQ.symm)
+  · rintro ⟨g, rfl⟩
+    exact (LinearEquiv.finrank_map_eq _ _).trans hP

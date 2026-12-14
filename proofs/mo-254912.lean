@@ -16,15 +16,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_254912.main := by
   rw [Finset.card_filter]
   apply Fintype.sum_equiv (pack n)
   intro g
-  simp only [contribution, Equiv.symm_apply_apply]
   have h : sameNeighborhoodCounts g ↔
       adjacency g * (adjacency g).transpose = (adjacency g).transpose * adjacency g := by
     rw [← Matrix.ext_iff]
     unfold sameNeighborhoodCounts
-    apply forall_congr'
-    intro p
-    apply forall_congr'
-    intro q
+    refine forall₂_congr fun p q => ?_
     rw [dot (g p) (g q), dot (fun i => g i p) (fun i => g i q)]
     rfl
-  simp only [h]
+  simp [contribution, h]

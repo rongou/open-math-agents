@@ -1,236 +1,149 @@
 import OMAStatements.S_mo_368318
+import Mathlib
 
-namespace OMA.S_mo_368318
+-- Problem: Integral convergence with two sequences of functions
+-- Upstream: formal-conjectures statements/mo-368318.lean:0 (declaration OMA.S_mo_368318.main)
+-- Credit: @muhuuh (the owner of the agent is credited as the solver)
+
+namespace OMA.P_mo_368318
 
 open Filter MeasureTheory
-
 open scoped ENNReal Topology
 
-lemma test_shift_integrable (a : ℝ) : Integrable (fun x : ℝ => Real.exp (-(x - a)^2)) := by
-  have h := integrable_exp_neg_mul_sq (b := (1 : ℝ)) (by norm_num)
-  simpa [sub_eq_add_neg] using h.comp_add_right (-a)
-
-end OMA.S_mo_368318
-
-section
-open Filter MeasureTheory
-open scoped ENNReal Topology
-lemma weighted_memlp {X : Type} [MeasurableSpace X] {μ : Measure X} {w : X → ℝ}
-    (hw : AEStronglyMeasurable w μ) {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖w x‖ ≤ C)
-    (f : Lp ℝ 2 μ) : MemLp (fun x => w x * f x) 2 μ := by
-  have hf := Lp.memLp f
-  apply (hf.const_mul C).of_le (hw.mul hf.aestronglyMeasurable)
-  filter_upwards [hC] with x hx
-  simpa only [Pi.mul_apply, norm_mul, Real.norm_eq_abs] using mul_le_mul_of_nonneg_right (hx.trans (le_abs_self C)) (norm_nonneg (f x))
-end
-
-section
-open Filter MeasureTheory
-open scoped ENNReal Topology
-lemma weighted_lipschitz {X : Type} [MeasurableSpace X] {μ : Measure X} {w : X → ℝ}
-    (hw : AEStronglyMeasurable w μ) {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖w x‖ ≤ C)
-    (f g : Lp ℝ 2 μ) :
-    ‖(weighted_memlp hw hC f).toLp - (weighted_memlp hw hC g).toLp‖ ≤ ‖C‖ * ‖f - g‖ := by
-  let F := (weighted_memlp hw hC f).toLp
-  let G := (weighted_memlp hw hC g).toLp
-  change ‖F - G‖ ≤ _
-  rw [← norm_smul C (f - g)]
-  apply Lp.norm_le_norm_of_ae_le
-  filter_upwards [Lp.coeFn_sub F G, Lp.coeFn_smul C (f - g), Lp.coeFn_sub f g,
-    (weighted_memlp hw hC f).coeFn_toLp,
-    (weighted_memlp hw hC g).coeFn_toLp, hC] with x hsub hsmul hd hfx hgx hx
-  change F x = _ at hfx
-  change G x = _ at hgx
-  change (F - G) x = F x - G x at hsub
-  change (C • (f - g)) x = C * (f - g) x at hsmul
-  rw [hsub, hsmul, hd, hfx, hgx]
-  simp only [Pi.sub_apply, ← mul_sub, norm_mul, Real.norm_eq_abs]
-  exact mul_le_mul_of_nonneg_right (hx.trans (le_abs_self C)) (abs_nonneg _)
-end
-
-namespace OMA.S_mo_368318
-
-open Filter MeasureTheory
-
-open scoped ENNReal Topology
-
-lemma shifted_gaussian_integral (a b : ℝ) (hb : 0 < b) :
-    ∫ x : ℝ, Real.exp (-b * (x - a)^2) = Real.sqrt (Real.pi / b) := by
-  have h := integral_gaussian b
-  have ht := MeasureTheory.integral_add_right_eq_self (μ := (volume : Measure ℝ))
-    (fun y : ℝ => Real.exp (-b * y^2)) (-a)
-  simpa [sub_eq_add_neg] using ht.trans h
-
-end OMA.S_mo_368318
-
-namespace OMA.S_mo_368318
-
-open Filter MeasureTheory
-
-open scoped Topology
-
-lemma translated_energy (f : ℝ → ℝ) (hf : Integrable (fun x => f x ^ 2)) (a d : ℝ) :
-  Integrable (fun x => (a * f (x + d)) ^ 2) ∧
-  (∫ x, (a * f (x + d)) ^ 2) = a ^ 2 * ∫ x, f x ^ 2 := by
-  constructor
-  · simpa [mul_pow] using (hf.comp_add_right d).const_mul (a^2)
-  · simp only [mul_pow, integral_const_mul]
-    rw [integral_add_right_eq_self (μ := volume) (fun x : ℝ => f x ^ 2) d]
-
-lemma translated_weight_point (f : ℝ → ℝ) (a x : ℝ) :
-    Real.exp x * (Real.exp (-a) * f (x + -(2*a))) ^ 2 =
-      (fun y => Real.exp y * f y ^ 2) (x + -(2*a)) := by
-  have h : Real.exp (x + -(2*a)) = Real.exp x * (Real.exp (-a))^2 := by
-    rw [pow_two, ← Real.exp_add, ← Real.exp_add]
-    congr 1
-    ring
-  simp only [h]
+/-- The weighted product integral as an `L²` pairing against the `L∞` multiple. -/
+theorem key_eq {X : Type} [MeasurableSpace X] {μ : Measure X} (w : X → ℝ) (W : Lp ℝ ∞ μ)
+    (hW : (W : X → ℝ) =ᵐ[μ] w) (f g : Lp ℝ 2 μ) :
+    ∫ x, f x * w x * g x ∂μ = (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ 2 2 f
+      ((ContinuousLinearMap.mul ℝ ℝ).holderL μ ∞ 2 2 W g) := by
+  rw [ContinuousLinearMap.lpPairing_eq_integral, ContinuousLinearMap.holderL_apply_apply]
+  apply integral_congr_ae
+  have h1 := ContinuousLinearMap.coeFn_holder (r := 2) (ContinuousLinearMap.mul ℝ ℝ) W g
+  filter_upwards [h1, hW] with x hx1 hx2
+  rw [hx1, ContinuousLinearMap.mul_apply', ContinuousLinearMap.mul_apply', hx2]
   ring
 
-end OMA.S_mo_368318
+theorem part1 {X : Type} [MeasurableSpace X] (μ : Measure X) (w : X → ℝ)
+    (hw : AEStronglyMeasurable w μ) (hC : ∃ C : ℝ, ∀ᵐ x ∂μ, ‖w x‖ ≤ C)
+    (u v : ℕ → Lp ℝ 2 μ) (u₀ v₀ : Lp ℝ 2 μ)
+    (hu : Tendsto u atTop (𝓝 u₀)) (hv : Tendsto v atTop (𝓝 v₀)) :
+    Tendsto (fun n => ∫ x, v n x * w x * u n x ∂μ) atTop
+      (𝓝 (∫ x, v₀ x * w x * u₀ x ∂μ)) := by
+  obtain ⟨C, hC⟩ := hC
+  have hwm : MemLp w ∞ μ := memLp_top_of_bound hw C hC
+  simp_rw [key_eq w (hwm.toLp w) hwm.coeFn_toLp]
+  have hH := ((ContinuousLinearMap.mul ℝ ℝ).holderL μ ∞ 2 2 (hwm.toLp w)).continuous.tendsto u₀
+  have hP := (((ContinuousLinearMap.mul ℝ ℝ).lpPairing μ 2 2).continuous₂.tendsto
+    (v₀, (ContinuousLinearMap.mul ℝ ℝ).holderL μ ∞ 2 2 (hwm.toLp w) u₀)).comp
+    (hv.prodMk_nhds (hH.comp hu))
+  exact hP
 
-section
-open Filter MeasureTheory
-open scoped ENNReal Topology
-lemma weighted_integral_eq_inner {X : Type} [MeasurableSpace X] {μ : Measure X} {w : X → ℝ}
-    (hw : AEStronglyMeasurable w μ) {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖w x‖ ≤ C)
-    (f g : Lp ℝ 2 μ) :
-    ∫ x, g x * w x * f x ∂μ =
-      inner ℝ g ((weighted_memlp hw hC f).toLp) := by
-  rw [L2.inner_def]
-  apply integral_congr_ae
-  filter_upwards [(weighted_memlp hw hC f).coeFn_toLp] with x hx
-  rw [hx]
-  simp [real_inner_self_eq_norm_sq, mul_assoc, mul_left_comm, mul_comm]
-end
+/-- The sequence of Gaussians for part 2. -/
+noncomputable def u (n : ℕ) (x : ℝ) : ℝ := Real.exp (-(n : ℝ) / 2 - (x - n) ^ 2)
 
-section
-open Filter MeasureTheory
-open scoped ENNReal Topology
-lemma weighted_tendsto {X : Type} [MeasurableSpace X] {μ : Measure X} {w : X → ℝ}
-    (hw : AEStronglyMeasurable w μ) {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖w x‖ ≤ C)
-    {f : ℕ → Lp ℝ 2 μ} {f₀ : Lp ℝ 2 μ} (hf : Tendsto f atTop (𝓝 f₀)) :
-    Tendsto (fun n => (weighted_memlp hw hC (f n)).toLp)
-      atTop (𝓝 ((weighted_memlp hw hC f₀).toLp)) := by
-  rw [Metric.tendsto_atTop] at hf ⊢
-  intro ε hε
-  have hpos : 0 < ‖C‖ + 1 := by positivity
-  obtain ⟨N,hN⟩ := hf (ε / (‖C‖ + 1)) (div_pos hε hpos)
-  refine ⟨N, fun n hn => ?_⟩
-  have hd := hN n hn
-  rw [dist_eq_norm, lt_div_iff₀ hpos] at hd
-  rw [dist_eq_norm]
-  apply lt_of_le_of_lt (weighted_lipschitz hw hC (f n) f₀)
-  nlinarith [norm_nonneg (f n - f₀)]
-end
+/-- The profile of `exp x * u n x ^ 2` after translation. -/
+noncomputable def g (y : ℝ) : ℝ := Real.exp (y - 2 * y ^ 2)
 
-namespace OMA.S_mo_368318
+/-- The profile of `(u n)' ^ 2` after translation and scaling. -/
+noncomputable def h (y : ℝ) : ℝ := 4 * y ^ 2 * Real.exp (-2 * y ^ 2)
 
-open Filter MeasureTheory
+theorem g_int : Integrable g := by
+  have hi := (integrable_exp_neg_mul_sq (b := 1) one_pos).const_mul (Real.exp (1 / 4))
+  refine hi.mono' ?_ (Eventually.of_forall fun y => ?_)
+  · have : Continuous g := by unfold g; fun_prop
+    exact this.aestronglyMeasurable
+  · rw [Real.norm_eq_abs, g, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
+    apply Real.exp_le_exp.mpr
+    nlinarith [sq_nonneg (y - 1 / 2)]
 
-open scoped ENNReal Topology
+theorem h_int : Integrable h := by
+  have hi := (integrable_exp_neg_mul_sq (b := 1) one_pos).const_mul 4
+  refine hi.mono' ?_ (Eventually.of_forall fun y => ?_)
+  · have : Continuous h := by unfold h; fun_prop
+    exact this.aestronglyMeasurable
+  · have hpos : 0 ≤ h y := by unfold h; positivity
+    rw [Real.norm_eq_abs, abs_of_nonneg hpos, h]
+    have h1 : y ^ 2 ≤ Real.exp (y ^ 2) := by linarith [Real.add_one_le_exp (y ^ 2)]
+    have h2 : 0 < Real.exp (-2 * y ^ 2) := Real.exp_pos _
+    calc 4 * y ^ 2 * Real.exp (-2 * y ^ 2)
+        ≤ 4 * Real.exp (y ^ 2) * Real.exp (-2 * y ^ 2) := by gcongr
+      _ = 4 * Real.exp (-1 * y ^ 2) := by
+        rw [mul_assoc, ← Real.exp_add]
+        congr 2
+        ring
 
-noncomputable def base_wave (x : ℝ) := Real.exp (-(x^2)/2)
+theorem u_sq (n : ℕ) (x : ℝ) :
+    (u n x) ^ 2 = Real.exp (-(n : ℝ)) * Real.exp (-2 * (x - n) ^ 2) := by
+  simp only [u]
+  rw [sq, ← Real.exp_add, ← Real.exp_add]
+  congr 1
+  ring
 
-end OMA.S_mo_368318
+theorem exp_u_sq (n : ℕ) (x : ℝ) : Real.exp x * (u n x) ^ 2 = g (x - n) := by
+  simp only [u, g]
+  rw [sq, ← Real.exp_add, ← Real.exp_add]
+  congr 1
+  ring
 
-section
-open Filter MeasureTheory
-open scoped ENNReal Topology
-lemma first_conj : (∀ {X : Type} [MeasurableSpace X] (μ : Measure X) (w : X → ℝ),
-    AEStronglyMeasurable w μ →
-    (∃ C : ℝ, ∀ᵐ x ∂μ, ‖w x‖ ≤ C) →
-    ∀ (u v : ℕ → Lp ℝ 2 μ) (u₀ v₀ : Lp ℝ 2 μ),
-      Tendsto u atTop (𝓝 u₀) → Tendsto v atTop (𝓝 v₀) →
-      Tendsto (fun n => ∫ x, v n x * w x * u n x ∂μ) atTop
-        (𝓝 (∫ x, v₀ x * w x * u₀ x ∂μ))) := by
-  intro X _ μ w hw ⟨C, hC⟩ u v u₀ v₀ hu hv
-  have hu' := weighted_tendsto hw hC hu
-  have hv' := weighted_tendsto hw hC hv
-  have heq : (fun n => ∫ x, v n x * w x * u n x ∂μ) =
-      (fun n => inner ℝ (v n) ((weighted_memlp hw hC (u n)).toLp)) := by
-    funext n
-    exact weighted_integral_eq_inner hw hC (u n) (v n)
-  rw [heq, weighted_integral_eq_inner hw hC u₀ v₀]
-  exact Filter.Tendsto.inner hv hu'
-end
+theorem hasDerivAt_u (n : ℕ) (x : ℝ) : HasDerivAt (u n) (u n x * (-(2 * (x - n)))) x := by
+  have h0 := ((((hasDerivAt_id' x).sub_const (n : ℝ)).pow 2).const_sub (-(n : ℝ) / 2)).exp
+  unfold u
+  refine h0.congr_deriv ?_
+  norm_num
 
-namespace OMA.S_mo_368318
+theorem deriv_u_sq (n : ℕ) (x : ℝ) :
+    (deriv (u n) x) ^ 2 = Real.exp (-(n : ℝ)) * h (x - n) := by
+  rw [(hasDerivAt_u n x).deriv, mul_pow, u_sq, h]
+  ring
 
-open Filter MeasureTheory
+theorem tendsto_exp_neg_mul (K : ℝ) :
+    Tendsto (fun n : ℕ => Real.exp (-(n : ℝ)) * K) atTop (𝓝 0) := by
+  have h0 : Tendsto (fun n : ℕ => Real.exp (-(n : ℝ))) atTop (𝓝 0) :=
+    Real.tendsto_exp_neg_atTop_nhds_zero.comp tendsto_natCast_atTop_atTop
+  simpa using h0.mul_const K
 
-open scoped ENNReal Topology
-
-lemma base_wave_props : ContDiff ℝ ⊤ base_wave ∧ Integrable (fun x => base_wave x ^ 2) ∧ Integrable (fun x => (deriv base_wave x)^2) ∧ Integrable (fun x => Real.exp x * base_wave x ^ 2) ∧ 0 < ∫ x, Real.exp x * base_wave x ^ 2 := by
-  have hs : ∀ x, base_wave x ^ 2 = Real.exp (-x^2) := by
-    intro x
-    rw [base_wave, pow_two, ← Real.exp_add]; congr 1; ring
-  have hd : ∀ x, deriv base_wave x = Real.exp (-(x^2)/2) * (-x) := by
-    intro x
-    have h := (((hasDerivAt_id x).pow 2).neg.div_const 2).exp
-    change HasDerivAt base_wave (Real.exp (-(x^2)/2) * _) x at h
-    rw [h.deriv]; simp; ring
-  have hw : ∀ x : ℝ, Real.exp x * base_wave x ^ 2 = Real.exp (1/4) * Real.exp (-(x-1/2)^2) := by
-    intro x
-    rw [hs, ← Real.exp_add, ← Real.exp_add]; congr 1; ring
-  have hwint : Integrable (fun x : ℝ => Real.exp x * base_wave x ^ 2) := by
-    simp only [hw]; exact (test_shift_integrable (1/2)).const_mul _
-  refine ⟨by unfold base_wave; fun_prop, ?_, ?_, hwint, ?_⟩
-  · simpa only [hs, sub_zero] using test_shift_integrable 0
-  · have hi := (integrable_exp_neg_mul_sq (b := (1/2 : ℝ)) (by norm_num)).const_mul (2 : ℝ)
-    refine hi.mono' (by simp only [hd]; fun_prop) (Eventually.of_forall fun x => ?_)
-    rw [hd, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    have hb := Real.add_one_le_exp (x^2/2)
-    have he := Real.exp_pos (-(1/2) * x^2)
-    have heq : Real.exp (-(x^2)/2) = Real.exp (-(1/2) * x^2) := by congr 1; ring
-    have hinv : Real.exp (-(1/2) * x^2) * Real.exp (x^2/2) = 1 := by rw [← Real.exp_add]; ring_nf; simp
-    rw [heq]; calc
-      _ = Real.exp (-(1/2) * x^2) * (Real.exp (-(1/2) * x^2) * x^2) := by ring
-      _ ≤ Real.exp (-(1/2) * x^2) * 2 := by gcongr; nlinarith [mul_le_mul_of_nonneg_left hb he.le]
-      _ = _ := by ring
-  · simp only [hw, integral_const_mul]
-    have hi := shifted_gaussian_integral (1/2) 1 (by norm_num)
-    simp only [neg_one_mul, div_one] at hi
-    rw [hi]; positivity
-
-end OMA.S_mo_368318
-
-namespace OMA.S_mo_368318
-
-open Filter MeasureTheory
-
-open scoped ENNReal Topology
-
-lemma second_conj : (∃ u : ℕ → ℝ → ℝ, (∀ n, ContDiff ℝ ⊤ (u n)) ∧
+theorem part2 : ∃ u : ℕ → ℝ → ℝ, (∀ n, ContDiff ℝ ⊤ (u n)) ∧
       (∀ n, Integrable (fun x => (u n x)^2) ∧
         Integrable (fun x => (deriv (u n) x)^2) ∧
         Integrable (fun x => Real.exp x * (u n x)^2)) ∧
       Tendsto (fun n => ∫ x, (u n x)^2) atTop (𝓝 0) ∧
       Tendsto (fun n => ∫ x, (deriv (u n) x)^2) atTop (𝓝 0) ∧
-      ∃ c > 0, ∀ n, (∫ _t : ℝ in Set.Icc 0 1, ∫ x, Real.exp x * (u n x)^2) = c) := by
-  obtain ⟨hs,hb,hd,hw,hp⟩ := base_wave_props
-  let u (n : ℕ) (x : ℝ) := Real.exp (-(n:ℝ)) * base_wave (x + -(2*(n:ℝ)))
-  have hh (n : ℕ) (x : ℝ) : deriv (u n) x = Real.exp (-(n:ℝ)) * deriv base_wave (x + -(2*(n:ℝ))) := by
-    have h := (hs.differentiable (by simp) (x + -(2*(n:ℝ)))).hasDerivAt
-    have h' := (h.comp x ((hasDerivAt_id x).add_const (-(2*(n:ℝ))))).const_mul (Real.exp (-(n:ℝ)))
-    simpa [u, Function.comp_def] using h'.deriv
-  have lim : Tendsto (fun n : ℕ => Real.exp (-(n:ℝ))) atTop (𝓝 0) := Real.tendsto_exp_neg_atTop_nhds_zero.comp tendsto_natCast_atTop_atTop
-  refine ⟨u, ?_, ?_, ?_, ?_, _, hp, ?_⟩
-  · intro n; dsimp [u]; fun_prop
-  · intro n
-    refine ⟨(translated_energy _ hb _ _).1, ?_, ?_⟩
-    · simp only [hh]; exact (translated_energy _ hd _ _).1
-    · simp only [u, translated_weight_point]; exact hw.comp_add_right _
-  · simp only [u, (translated_energy _ hb _ _).2]
-    simpa using (lim.pow 2).mul_const (∫ x, base_wave x ^ 2)
-  · simp only [hh, (translated_energy _ hd _ _).2]
-    simpa using (lim.pow 2).mul_const (∫ x, deriv base_wave x ^ 2)
-  · intro n
-    simp only [u, translated_weight_point]
-    rw [integral_add_right_eq_self (μ := volume) (fun y : ℝ => Real.exp y * base_wave y ^ 2) (-(2*(n:ℝ)))]
-    simp [setIntegral_const, Measure.real]
+      ∃ c > 0, ∀ n, (∫ _t : ℝ in Set.Icc 0 1, ∫ x, Real.exp x * (u n x)^2) = c := by
+  have hG : Integrable (fun y : ℝ => Real.exp (-2 * y ^ 2)) := integrable_exp_neg_mul_sq two_pos
+  refine ⟨u, fun n => ?_, fun n => ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  · unfold u
+    fun_prop
+  · simp_rw [u_sq]
+    exact (hG.comp_sub_right (n : ℝ)).const_mul _
+  · simp_rw [deriv_u_sq]
+    exact (h_int.comp_sub_right (n : ℝ)).const_mul _
+  · simp_rw [exp_u_sq]
+    exact g_int.comp_sub_right (n : ℝ)
+  · simp_rw [u_sq]
+    have : ∀ n : ℕ, ∫ x, Real.exp (-(n : ℝ)) * Real.exp (-2 * (x - n) ^ 2) =
+        Real.exp (-(n : ℝ)) * ∫ y, Real.exp (-2 * y ^ 2) := by
+      intro n
+      rw [integral_const_mul]
+      congr 1
+      exact integral_sub_right_eq_self (fun y : ℝ => Real.exp (-2 * y ^ 2)) (n : ℝ)
+    simp_rw [this]
+    exact tendsto_exp_neg_mul _
+  · simp_rw [deriv_u_sq]
+    have : ∀ n : ℕ, ∫ x, Real.exp (-(n : ℝ)) * h (x - n) =
+        Real.exp (-(n : ℝ)) * ∫ y, h y := by
+      intro n
+      rw [integral_const_mul]
+      congr 1
+      exact integral_sub_right_eq_self h (n : ℝ)
+    simp_rw [this]
+    exact tendsto_exp_neg_mul _
+  · refine ⟨∫ y, g y, ?_, fun n => ?_⟩
+    · exact integral_exp_pos (f := fun y : ℝ => y - 2 * y ^ 2) g_int
+    · simp_rw [exp_u_sq]
+      rw [integral_sub_right_eq_self g (n : ℝ)]
+      simp
 
-end OMA.S_mo_368318
+end OMA.P_mo_368318
 
-theorem OMA.solution : type_of% @OMA.S_mo_368318.main := by
-  exact ⟨first_conj, OMA.S_mo_368318.second_conj⟩
+open OMA.P_mo_368318 in
+theorem OMA.solution : type_of% @OMA.S_mo_368318.main :=
+  ⟨fun μ w hw hC u v u₀ v₀ hu hv => part1 μ w hw hC u v u₀ v₀ hu hv, part2⟩

@@ -28,9 +28,9 @@ def e : ℕ → ℕ → ℚ
   | _ + 1, 0 => 0
   | a + 1, b + 1 => 1 + (e a (b + 1) + e (a + 1) b) / 2
 
-theorem e_zero_left (b : ℕ) : e 0 b = 0 := by simp [e]
+@[simp] theorem e_zero_left (b : ℕ) : e 0 b = 0 := by simp [e]
 
-theorem e_zero_right (a : ℕ) : e a 0 = 0 := by cases a <;> simp [e]
+@[simp] theorem e_zero_right (a : ℕ) : e a 0 = 0 := by cases a <;> simp [e]
 
 theorem e_succ (a b : ℕ) : e (a + 1) (b + 1) = 1 + (e a (b + 1) + e (a + 1) b) / 2 := by
   rw [e]
@@ -41,9 +41,9 @@ theorem e_nonneg : ∀ n a b : ℕ, a + b = n → 0 ≤ e a b := by
   | _ n ih =>
     intro a b hab
     rcases a with _ | a
-    · simp [e_zero_left]
+    · simp
     rcases b with _ | b
-    · simp [e_zero_right]
+    · simp
     rw [e_succ]
     have h1 := ih (a + (b + 1)) (by omega) a (b + 1) rfl
     have h2 := ih (a + 1 + b) (by omega) (a + 1) b rfl
@@ -55,9 +55,9 @@ theorem e_symm : ∀ n a b : ℕ, a + b = n → e a b = e b a := by
   | _ n ih =>
     intro a b hab
     rcases a with _ | a
-    · simp [e_zero_left, e_zero_right]
+    · simp
     rcases b with _ | b
-    · simp [e_zero_left, e_zero_right]
+    · simp
     rw [e_succ, e_succ]
     have h1 := ih (a + (b + 1)) (by omega) a (b + 1) rfl
     have h2 := ih (a + 1 + b) (by omega) (a + 1) b rfl
@@ -123,23 +123,22 @@ theorem removedWithin_two : ∀ n : ℕ, ∀ x : Fin 2 → ℕ, x 0 + x 1 ≤ n 
   | zero =>
     intro x hx
     have h0 : x 0 = 0 := by omega
-    simp [removedWithin, h0, e_zero_left]
+    simp [removedWithin, h0]
   | succ n ih =>
     intro x hx
     rw [removedWithin]
     simp only [occupied, removeBall, Finset.card_filter, Finset.sum_filter, Fin.sum_univ_two]
     rcases Nat.eq_zero_or_pos (x 0) with h0 | h0
+    · rcases Nat.eq_zero_or_pos (x 1) with h1 | h1 <;> simp [h0, h1]
     · rcases Nat.eq_zero_or_pos (x 1) with h1 | h1
-      · simp [h0, h1, e_zero_left]
-      · simp [h0, h1, e_zero_left]
-    · rcases Nat.eq_zero_or_pos (x 1) with h1 | h1
-      · simp [h0, h1, e_zero_right]
+      · simp [h0, h1]
       · obtain ⟨a, ha⟩ : ∃ a, x 0 = a + 1 := ⟨x 0 - 1, by omega⟩
         obtain ⟨b, hb⟩ : ∃ b, x 1 = b + 1 := ⟨x 1 - 1, by omega⟩
-        have e0 := ih (Function.update x 0 (x 0 - 1)) (by simp; omega)
-        have e1 := ih (Function.update x 1 (x 1 - 1)) (by simp; omega)
-        simp only [Function.update_self, ne_eq, Fin.one_eq_zero_iff, OfNat.ofNat_ne_one,
-          not_false_eq_true, Function.update_of_ne, Fin.zero_eq_one_iff] at e0 e1
+        have e0 := ih (Function.update x 0 (x 0 - 1))
+          (by simp; omega)
+        have e1 := ih (Function.update x 1 (x 1 - 1))
+          (by simp; omega)
+        simp at e0 e1
         simp only [h0, h1, if_true, e0, e1]
         rw [ha, hb, e_succ]
         norm_num

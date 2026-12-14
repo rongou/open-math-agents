@@ -1,505 +1,364 @@
 import OMAStatements.S_mo_234032
-import Mathlib
 
-namespace W256
+/-!
+# Selecting distinct columns with a strict majority in every row
+Source: https://mathoverflow.net/questions/234032
+Lean proof: @mariebks, with credit to @koganei for the circulant witness and
+the counting argument. The MathOverflow answer gives the fixed-margin sampling bound.
+The upper bound here uses a deterministic selection with decreasing total row weight.
+-/
 
-noncomputable def W (c n : ℕ) (β : ℝ) : ℕ :=
-  sInf {k : ℕ | ∀ A : Fin (2^n) → Fin c → Bool,
-    (∀ i, β * (c : ℝ) < ((Finset.univ.filter (fun j => A i j = true)).card : ℝ)) →
-    ∃ S : Finset (Fin c), S.card ≤ k ∧
-      ∀ i, S.card < 2 * (S.filter (fun j => A i j = true)).card}
+open Finset
+open scoped BigOperators
 
-lemma ub_row (t G : ℕ) (hG : 0 < G) (a : Fin (t * G) → Bool) (μ q : ℝ) (hμ : 1 ≤ μ)
-    (hz : ((Finset.univ.filter (fun j => a j = false)).card : ℝ) ≤ q * (t * G)) :
-    ((Finset.univ.filter (fun s : Fin t → Fin G => ¬ (t < 2 *
-      (Finset.univ.filter (fun k => a (finProdFinEquiv (k, s k)) = true)).card))).card : ℝ)
-      * μ ^ t ≤ (G : ℝ) ^ t * Real.exp ((μ ^ 2 - 1) * q * t) := by
+namespace ColumnMajority
+
+private noncomputable def factor (h : ℝ) (bit : Bool) : ℝ :=
+  if bit = true then (1+h)⁻¹ else 1+h
+
+private noncomputable def weight {ι κ : Type*} (h : ℝ) (A : ι → κ → Bool)
+    (S : Finset κ) (i : ι) : ℝ := ∏ j ∈ S, factor h (A i j)
+
+private lemma factor_pos {h : ℝ} (hh : 0 < h) (b : Bool) : 0 < factor h b := by
+  cases b <;> simp [factor] <;> positivity
+
+private lemma weight_nonneg {ι κ : Type*} {h : ℝ} (hh : 0 < h)
+    (A : ι → κ → Bool) (S : Finset κ) (i : ι) : 0 ≤ weight h A S i := by
+  exact Finset.prod_nonneg fun j _ => (factor_pos hh (A i j)).le
+
+private lemma mean_factor {h u v : ℝ} (hh : 0 < h) (hu : 0 ≤ u)
+    (hv : (1/2+h)*u ≤ v) :
+    v*(1+h)⁻¹+(u-v)*(1+h) ≤ u*(1-h^2) := by
+  have hq : 0 < 1+h := by linarith
+  apply (mul_le_mul_iff_of_pos_right hq).mp
+  rw [add_mul, mul_assoc v, inv_mul_cancel₀ hq.ne',mul_one]
+  nlinarith [mul_nonneg (sub_nonneg.mpr hv) (show 0 ≤ 2*h+h^2 by positivity),
+    mul_nonneg hu (sq_nonneg h)]
+
+private lemma remaining {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (S : Finset κ) (row : κ → Bool) {h : ℝ} (hh : 0 < h)
+    (hs : (S.card : ℝ) ≤ h * Fintype.card κ)
+    (hd : (1/2+2*h) * Fintype.card κ < ((univ.filter fun j => row j = true).card : ℝ)) :
+    (1/2+h) * (Sᶜ.card : ℝ) ≤ ((Sᶜ.filter fun j => row j = true).card : ℝ) := by
   classical
-  set e := (finProdFinEquiv : Fin t × Fin G ≃ Fin (t * G))
-  set ind : Fin t → Fin G → ℝ := fun k x => if a (e (k, x)) = true then 0 else 1 with hind
-  set f : Fin t → Fin G → ℝ := fun k x => 1 + (μ ^ 2 - 1) * ind k x with hf
-  have hl : 0 ≤ μ ^ 2 - 1 := by nlinarith
-  have hfpos : ∀ k x, 0 ≤ f k x := by
-    intro k x; simp only [hf, hind]; split_ifs <;> nlinarith
-  -- step 1
-  have step1 : ∀ s : Fin t → Fin G, ¬ (t < 2 *
-      (Finset.univ.filter (fun k => a (e (k, s k)) = true)).card) →
-      μ ^ t ≤ ∏ k, f k (s k) := by
-    intro s hs
-    have hprod : ∏ k, f k (s k) = (μ ^ 2) ^
-        (Finset.univ.filter (fun k => ¬ a (e (k, s k)) = true)).card := by
-      rw [← Finset.prod_const, Finset.prod_filter]
-      refine Finset.prod_congr rfl (fun k _ => ?_)
-      simp only [hf, hind]; split_ifs <;> ring
-    rw [hprod, ← pow_mul]
-    apply pow_le_pow_right₀ hμ
-    have := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin t)))
-      (fun k => a (e (k, s k)) = true)
-    simp only [Finset.card_univ, Fintype.card_fin] at this
-    omega
-  -- step 2
-  have step2 : ∑ s : Fin t → Fin G, ∏ k, f k (s k) = ∏ k, ∑ x, f k x := by
-    rw [Finset.prod_univ_sum]; simp
-  have step3 : ∀ k, ∑ x, f k x ≤ G * Real.exp ((μ ^ 2 - 1) * (∑ x, ind k x) / G) := by
-    intro k
-    have hGr : (0 : ℝ) < G := by exact_mod_cast hG
-    have : ∑ x, f k x = G * (1 + (μ ^ 2 - 1) * (∑ x, ind k x) / G) := by
-      simp only [hf, Finset.sum_add_distrib, ← Finset.mul_sum]
-      simp
-      field_simp
-    rw [this]
-    gcongr
-    linarith [Real.add_one_le_exp ((μ ^ 2 - 1) * (∑ x, ind k x) / G)]
-  have step4 : ∑ k, ∑ x, ind k x = ((Finset.univ.filter (fun j => a j = false)).card : ℝ) := by
-    rw [Finset.card_filter, Nat.cast_sum, ← Fintype.sum_prod_type']
-    rw [← e.sum_comp]
-    refine Finset.sum_congr rfl (fun p _ => ?_)
-    simp only [hind]
-    cases h : a (e p) <;> simp
-  have hGr : (0 : ℝ) < G := by exact_mod_cast hG
-  calc _ = ∑ s ∈ Finset.univ.filter (fun s : Fin t → Fin G => ¬ (t < 2 *
-        (Finset.univ.filter (fun k => a (e (k, s k)) = true)).card)), μ ^ t := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-    _ ≤ ∑ s ∈ Finset.univ.filter (fun s : Fin t → Fin G => ¬ (t < 2 *
-        (Finset.univ.filter (fun k => a (e (k, s k)) = true)).card)), ∏ k, f k (s k) := by
-          apply Finset.sum_le_sum
-          intro s hs
-          exact step1 s (Finset.mem_filter.mp hs).2
-    _ ≤ ∑ s : Fin t → Fin G, ∏ k, f k (s k) := by
-          apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-          intro s _ _
-          exact Finset.prod_nonneg (fun k _ => hfpos k (s k))
-    _ = ∏ k, ∑ x, f k x := step2
-    _ ≤ ∏ k : Fin t, (G * Real.exp ((μ ^ 2 - 1) * (∑ x, ind k x) / G)) := by
-          apply Finset.prod_le_prod
-          · intro k _; exact Finset.sum_nonneg (fun x _ => hfpos k x)
-          · intro k _; exact step3 k
-    _ = (G : ℝ) ^ t * Real.exp ((μ ^ 2 - 1) * (∑ k, ∑ x, ind k x) / G) := by
-          rw [Finset.prod_mul_distrib, ← Real.exp_sum, Finset.prod_const, Finset.card_univ,
-            Fintype.card_fin, Finset.mul_sum, Finset.sum_div]
-    _ ≤ (G : ℝ) ^ t * Real.exp ((μ ^ 2 - 1) * q * t) := by
-          gcongr
-          rw [step4, div_le_iff₀ hGr, mul_assoc, mul_assoc]
-          apply mul_le_mul_of_nonneg_left _ hl
-          linarith
-
-lemma ub (n t G : ℕ) (hG : 0 < G) (β μ : ℝ) (hμ : 1 ≤ μ)
-    (hcond : (2 : ℝ) ^ n * Real.exp ((μ ^ 2 - 1) * (1 - β) * t) < μ ^ t) :
-    W (t * G) n β ≤ t := by
-  classical
-  unfold W
-  apply Nat.sInf_le
-  intro A hA
-  set e := (finProdFinEquiv : Fin t × Fin G ≃ Fin (t * G))
-  set Bad : Fin (2 ^ n) → Finset (Fin t → Fin G) := fun i =>
-    Finset.univ.filter (fun s : Fin t → Fin G => ¬ (t < 2 *
-      (Finset.univ.filter (fun k => A i (e (k, s k)) = true)).card)) with hBad
-  have hGr : (0 : ℝ) < G := by exact_mod_cast hG
-  have hμt : 0 < μ ^ t := by positivity
-  have hrow : ∀ i, ((Bad i).card : ℝ) * μ ^ t ≤ (G : ℝ) ^ t * Real.exp ((μ ^ 2 - 1) * (1 - β) * t) := by
-    intro i
-    apply ub_row t G hG (A i) μ (1 - β) hμ
-    have h1 := hA i
-    have h2 := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin (t * G))))
-      (fun j => A i j = true)
-    simp only [Finset.card_univ, Fintype.card_fin] at h2
-    have h3 : (Finset.univ.filter (fun j => ¬ A i j = true)) =
-        (Finset.univ.filter (fun j => A i j = false)) := by
-      ext j; simp
-    rw [h3] at h2
-    have h4 : ((Finset.univ.filter (fun j => A i j = true)).card : ℝ) +
-        ((Finset.univ.filter (fun j => A i j = false)).card : ℝ) = (t * G : ℕ) := by
-      exact_mod_cast h2
-    push_cast at h4 h1
-    linarith
-  have hsum : (∑ i, ((Bad i).card : ℝ)) < (G : ℝ) ^ t := by
-    have : (∑ i, ((Bad i).card : ℝ)) * μ ^ t < (G : ℝ) ^ t * μ ^ t := by
-      calc (∑ i, ((Bad i).card : ℝ)) * μ ^ t = ∑ i, ((Bad i).card : ℝ) * μ ^ t := by
-            rw [Finset.sum_mul]
-        _ ≤ ∑ i : Fin (2 ^ n), (G : ℝ) ^ t * Real.exp ((μ ^ 2 - 1) * (1 - β) * t) :=
-            Finset.sum_le_sum (fun i _ => hrow i)
-        _ = (G : ℝ) ^ t * ((2 : ℝ) ^ n * Real.exp ((μ ^ 2 - 1) * (1 - β) * t)) := by
-            rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-            push_cast; ring
-        _ < (G : ℝ) ^ t * μ ^ t := by
-            apply mul_lt_mul_of_pos_left hcond; positivity
-    exact lt_of_mul_lt_mul_right this hμt.le
-  have hcard : (Finset.univ.biUnion Bad).card < (Finset.univ : Finset (Fin t → Fin G)).card := by
-    have h1 := Finset.card_biUnion_le (s := (Finset.univ : Finset (Fin (2 ^ n)))) (t := Bad)
-    have h2 : ((∑ i, (Bad i).card : ℕ) : ℝ) < ((G ^ t : ℕ) : ℝ) := by
-      push_cast; exact hsum
-    have h3 : ∑ i, (Bad i).card < G ^ t := by exact_mod_cast h2
-    rw [Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
-    omega
-  obtain ⟨s, -, hs⟩ := Finset.exists_mem_notMem_of_card_lt_card hcard
-  have hgood : ∀ i, t < 2 * (Finset.univ.filter (fun k => A i (e (k, s k)) = true)).card := by
-    intro i
-    by_contra hc
-    apply hs
-    rw [Finset.mem_biUnion]
-    exact ⟨i, Finset.mem_univ _, by simp only [hBad, Finset.mem_filter]; exact ⟨Finset.mem_univ _, hc⟩⟩
-  have hinj : Function.Injective (fun k : Fin t => e (k, s k)) := by
-    intro k k' h
-    have := e.injective h
-    exact (Prod.ext_iff.mp this).1
-  refine ⟨Finset.univ.image (fun k : Fin t => e (k, s k)), ?_, ?_⟩
-  · rw [Finset.card_image_of_injective _ hinj]; simp
-  · intro i
-    rw [Finset.filter_image, Finset.card_image_of_injective _ hinj,
-      Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
-    exact hgood i
-
-lemma count_prod (P B : ℕ) (hP : 1 ≤ P) (a0 : Fin 2) (j0 : Fin P) :
-    (((Finset.univ.filter (fun p : Fin 2 × Fin P × Fin B => p.2.1 = j0 ∨ p.1 = a0)).card : ℕ) : ℝ)
-      = ((P : ℝ) + 1) * B := by
-  classical
-  have h2 := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin 2 × Fin P × Fin B)))
-      (fun p => p.2.1 = j0 ∨ p.1 = a0)
-  have h3 : (Finset.univ.filter (fun p : Fin 2 × Fin P × Fin B => ¬ (p.2.1 = j0 ∨ p.1 = a0))) =
-      (Finset.univ.erase a0) ×ˢ ((Finset.univ.erase j0) ×ˢ (Finset.univ : Finset (Fin B))) := by
-    ext p; simp [Finset.mem_product]; tauto
-  rw [h3, Finset.card_product, Finset.card_product, Finset.card_erase_of_mem (Finset.mem_univ _),
-    Finset.card_erase_of_mem (Finset.mem_univ _)] at h2
-  simp only [Finset.card_univ, Fintype.card_fin, Fintype.card_prod] at h2
-  have h4 : (((Finset.univ.filter (fun p : Fin 2 × Fin P × Fin B => p.2.1 = j0 ∨ p.1 = a0)).card : ℕ) : ℝ)
-      + ((2 - 1 : ℕ) : ℝ) * (((P - 1 : ℕ) : ℝ) * B) = 2 * (P * B) := by exact_mod_cast h2
-  rw [Nat.cast_sub hP] at h4
-  norm_num at h4
+  let G := univ.filter fun j => row j = true
+  have he : G \ S = Sᶜ.filter (fun j => row j = true) := by ext j; simp [G, and_comm]
+  have hcut := Finset.card_sdiff_add_card_inter G S
+  rw [he] at hcut
+  have hrem : (G ∩ S).card ≤ S.card := Finset.card_le_card Finset.inter_subset_right
+  have heq : G.card ≤ (Sᶜ.filter fun j => row j = true).card + S.card := by omega
+  have hcard : (Sᶜ.card : ℝ) ≤ Fintype.card κ := by exact_mod_cast Finset.card_le_univ Sᶜ
+  have hge : (1/2+h) * (Sᶜ.card : ℝ) ≤ (1/2+h)*Fintype.card κ :=
+    mul_le_mul_of_nonneg_left hcard (by positivity)
+  change (1/2+2*h)*(Fintype.card κ : ℝ) < (G.card : ℝ) at hd
+  have hex : (G.card : ℝ) ≤ ((Sᶜ.filter fun j => row j = true).card : ℝ) + S.card := by exact_mod_cast heq
   linarith
 
-lemma lb (c n P B : ℕ) (hP : 1 ≤ P) (e : Fin c ≃ Fin 2 × Fin P × Fin B)
-    (ρ : Fin (2 ^ n) → Fin 2 × Fin P) (hρ : Function.Surjective ρ) (β : ℝ) (hβ : 1 / 2 ≤ β)
-    (hd : β * c < ((P : ℝ) + 1) * B) : P ≤ W c n β := by
+private lemma row_sum {κ : Type*} (T : Finset κ) (row : κ → Bool) {h : ℝ}
+    (hh : 0 < h) (hv : (1/2+h)*(T.card : ℝ) ≤ ((T.filter fun j => row j = true).card : ℝ)) :
+    ∑ j ∈ T, factor h (row j) ≤ (T.card : ℝ)*(1-h^2) := by
   classical
-  unfold W
-  apply le_csInf
-  · refine ⟨c, fun A hA => ⟨Finset.univ, by simp, fun i => ?_⟩⟩
-    have h1 := hA i
-    have hc0 : (0 : ℝ) ≤ c := by positivity
-    have : (c : ℝ) < 2 * ((Finset.univ.filter (fun j => A i j = true)).card : ℝ) := by nlinarith
-    rw [Finset.card_univ, Fintype.card_fin]
-    exact_mod_cast this
-  · intro k hk
-    set A : Fin (2 ^ n) → Fin c → Bool := fun i x =>
-      decide ((e x).2.1 = (ρ i).2 ∨ (e x).1 = (ρ i).1) with hAdef
-    have hcnt : ∀ i, ((Finset.univ.filter (fun j => A i j = true)).card : ℝ) = ((P : ℝ) + 1) * B := by
-      intro i
-      rw [← count_prod P B hP (ρ i).1 (ρ i).2]
-      congr 1
-      exact_mod_cast Finset.card_equiv e (fun x => by simp [hAdef])
-    obtain ⟨S, hSk, hS⟩ := hk A (fun i => by rw [hcnt i]; exact hd)
-    have himg : S.image (fun x => (e x).2.1) = Finset.univ := by
-      apply Finset.eq_univ_of_forall
-      intro j
-      by_contra hj
-      rw [Finset.mem_image] at hj
-      push_neg at hj
-      obtain ⟨i0, hi0⟩ := hρ (0, j)
-      obtain ⟨i1, hi1⟩ := hρ (1, j)
-      have e0 : S.filter (fun x => A i0 x = true) = S.filter (fun x => (e x).1 = 0) := by
-        apply Finset.filter_congr
-        intro x hx
-        simp [hAdef, hi0, hj x hx]
-      have e1 : S.filter (fun x => A i1 x = true) = S.filter (fun x => ¬ (e x).1 = 0) := by
-        apply Finset.filter_congr
-        intro x hx
-        simp only [hAdef, hi1, hj x hx, false_or, decide_eq_true_eq]
-        constructor
-        · intro h; rw [h]; decide
-        · intro h; exact Fin.eq_one_of_ne_zero _ h
-      have h0 := hS i0
-      have h1 := hS i1
-      rw [e0] at h0
-      rw [e1] at h1
-      have := Finset.card_filter_add_card_filter_not (s := S) (fun x => (e x).1 = 0)
-      omega
-    have := Finset.card_image_le (s := S) (f := fun x => (e x).2.1)
-    rw [himg, Finset.card_univ, Fintype.card_fin] at this
-    omega
+  have hc := T.card_filter_add_card_filter_not (fun j => row j = true)
+  have hc' : ((T.filter fun j => ¬ row j = true).card : ℝ) =
+      T.card - ((T.filter fun j => row j = true).card : ℝ) := by
+    have hcast : ((T.filter fun j => row j = true).card : ℝ) +
+      ((T.filter fun j => ¬ row j = true).card : ℝ) = T.card := by exact_mod_cast hc
+    linarith
+  simp only [factor, Finset.sum_ite, Finset.sum_const, nsmul_eq_mul, hc']
+  exact mean_factor hh (Nat.cast_nonneg T.card) hv
 
-lemma triv (c n : ℕ) (β : ℝ) (hβ : 1 / 2 ≤ β) : W c n β ≤ c := by
+private lemma weight_lt_implies_majority {ι κ : Type*} {h : ℝ} (hh : 0 < h)
+    (A : ι → κ → Bool) (S : Finset κ) (i : ι) (hlt : weight h A S i < 1) :
+    S.card < 2*(S.filter (fun j => A i j = true)).card := by
   classical
-  unfold W
-  apply Nat.sInf_le
-  refine fun A hA => ⟨Finset.univ, by simp, fun i => ?_⟩
-  have h1 := hA i
-  have hc0 : (0 : ℝ) ≤ c := by positivity
-  have : (c : ℝ) < 2 * ((Finset.univ.filter (fun j => A i j = true)).card : ℝ) := by nlinarith
+  by_contra! hbad
+  have hc := S.card_filter_add_card_filter_not (fun j => A i j = true)
+  have hcomp : (S.filter (fun j => A i j = true)).card ≤
+      (S.filter (fun j => ¬ A i j = true)).card := by omega
+  have hq : 1 ≤ 1+h := by linarith
+  have hscale := pow_le_pow_right₀ hq hcomp
+  simp only [weight, factor, Finset.prod_ite, Finset.prod_const, inv_pow] at hlt
+  have hpos : 0 < (1+h) ^ (S.filter fun j => A i j = true).card := by positivity
+  have hone : 1 ≤ ((1+h) ^ (S.filter fun j => A i j = true).card)⁻¹ *
+      (1+h) ^ (S.filter fun j => ¬ A i j = true).card := by
+    rw [← div_eq_inv_mul, le_div_iff₀ hpos, one_mul]
+    exact hscale
+  exact (not_lt_of_ge hone) hlt
+
+private lemma select_step {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    (A : ι → κ → Bool) (S : Finset κ) {h : ℝ} (hh : 0 < h)
+    (hs : (S.card : ℝ) ≤ h*Fintype.card κ) (hne : Sᶜ.Nonempty)
+    (hd : ∀ i, (1/2+2*h)*Fintype.card κ < ((univ.filter fun j => A i j = true).card : ℝ)) :
+    ∃ j ∉ S, (∑ i, weight h A (insert j S) i) ≤ (∑ i, weight h A S i)*(1-h^2) := by
+  classical
+  let T := Sᶜ
+  have havg : (∑ j ∈ T, ∑ i, weight h A S i * factor h (A i j)) ≤
+      ∑ _j ∈ T, (∑ i, weight h A S i)*(1-h^2) := calc
+    _ = ∑ i, weight h A S i * (∑ j ∈ T, factor h (A i j)) := by
+      rw [Finset.sum_comm]; simp only [Finset.mul_sum]
+    _ ≤ ∑ i, weight h A S i * ((T.card : ℝ)*(1-h^2)) := by
+      exact Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left
+        (row_sum T (A i) hh (remaining S (A i) hh hs (hd i))) (weight_nonneg hh A S i)
+    _ = _ := by rw [← Finset.sum_mul]; simp only [Finset.sum_const, nsmul_eq_mul]; ring
+  obtain ⟨j, hj, hj'⟩ := Finset.exists_le_of_sum_le hne havg
+  have hjs : j ∉ S := Finset.mem_compl.mp hj
+  refine ⟨j, hjs, ?_⟩
+  simpa only [weight, Finset.prod_insert hjs, mul_comm (factor h _)] using hj'
+
+private lemma finite_greedy {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    (A : ι → κ → Bool) {h : ℝ} (hh : 0 < h) (h1 : h < 1)
+    (hd : ∀ i, (1/2+2*h)*Fintype.card κ < ((univ.filter fun j => A i j = true).card : ℝ))
+    {L : ℕ} (hL : (L : ℝ) ≤ h*Fintype.card κ) (hD : 0 < Fintype.card κ) :
+    ∃ S : Finset κ, S.card = L ∧ (∑ i, weight h A S i) ≤ (Fintype.card ι : ℝ)*(1-h^2)^L := by
+  classical
+  induction L with
+  | zero => exact ⟨∅, by simp, by simp [weight]⟩
+  | succ t ih =>
+    have ht : (t : ℝ) < h*Fintype.card κ := by push_cast at hL; linarith
+    obtain ⟨S,hS,hpot⟩ := ih ht.le
+    have hsl : (S.card : ℝ) < Fintype.card κ := by
+      rw [hS]; exact ht.trans (by simpa using mul_lt_mul_of_pos_right h1 (show (0:ℝ)<Fintype.card κ by exact_mod_cast hD))
+    have hne : Sᶜ.Nonempty := by
+      apply Finset.card_pos.mp
+      rw [Finset.card_compl]; exact Nat.sub_pos_of_lt (by exact_mod_cast hsl)
+    obtain ⟨j,hj,hstep⟩ := select_step A S hh (by simpa [hS] using ht.le) hne hd
+    have hfac : 0 ≤ 1-h^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr h1.le) (show 0 ≤ 1+h by linarith)]
+    refine ⟨insert j S, by simp [hj,hS], hstep.trans ?_⟩
+    simpa only [pow_succ,mul_assoc] using mul_le_mul_of_nonneg_right hpot hfac
+
+/-- A dimension-free finite selection bound, with pairwise distinct columns. -/
+theorem select_majorities {κ : Type*} [Fintype κ] [DecidableEq κ] (n m : ℕ) (hm : 2 ≤ m)
+    (hD : 0 < Fintype.card κ) (A : Fin (2^n) → κ → Bool)
+    (hd : ∀ i, (1/2+2/(m:ℝ))*(Fintype.card κ) <
+      ((univ.filter fun j => A i j = true).card : ℝ)) :
+    ∃ S : Finset κ, S.card ≤ (n+1)*m^3 ∧ ∀ i, S.card < 2*(S.filter (fun j => A i j = true)).card := by
+  classical
+  let h : ℝ := 1/m
+  let L : ℕ := (n+1)*m^2
+  have hmpos : 0 < (m:ℝ) := by exact_mod_cast (show 0 < m by omega)
+  have hh : 0 < h := by dsimp [h]; positivity
+  have h1 : h < 1 := by dsimp [h]; rw [div_lt_iff₀ hmpos]; simp; exact_mod_cast (show 1 < m by omega)
+  have hd' : ∀ i, (1/2+2*h)*(Fintype.card κ) <
+      ((univ.filter fun j => A i j = true).card : ℝ) := by
+    intro i; simpa [h,div_eq_mul_inv] using hd i
+  by_cases small : (L:ℝ) ≤ h*Fintype.card κ
+  · obtain ⟨S,hS,hs⟩ := finite_greedy A hh h1 hd' small hD
+    have hN : 0 ≤ 1-h^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr h1.le) (show 0 ≤ 1+h by linarith)]
+    have hexp : 1-h^2 ≤ Real.exp (-h^2) := by linarith [Real.add_one_le_exp (-h^2)]
+    have hscale : (L:ℝ)*h^2 = (n:ℝ)+1 := by
+      dsimp [L,h]; push_cast; field_simp
+    have hle : (2:ℝ)^n*(1-h^2)^L < 1 := calc
+      _ ≤ (Real.exp 1)^n*(Real.exp (-h^2))^L := mul_le_mul
+        (pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp (1:ℝ)]) n)
+        (pow_le_pow_left₀ hN hexp L) (pow_nonneg hN L) (by positivity)
+      _ = Real.exp ((n:ℝ) - (L:ℝ)*h^2) := by
+        rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+      _ < 1 := by rw [hscale, Real.exp_lt_one_iff]; linarith
+    refine ⟨S, ?_, fun i => weight_lt_implies_majority hh A S i ?_⟩
+    · rw [hS]; exact Nat.mul_le_mul_left (n+1) (Nat.pow_le_pow_right (by omega : 0 < m) (by decide : 2 ≤ 3))
+    · have hsingle := Finset.single_le_sum (s := univ) (f := weight h A S)
+          (fun j _ => weight_nonneg hh A S j) (mem_univ i)
+      simp only [Fintype.card_fin,Nat.cast_pow,Nat.cast_ofNat] at hs
+      exact hsingle.trans_lt (hs.trans_lt hle)
+  · refine ⟨univ, ?_, ?_⟩
+    · have hc : (Fintype.card κ : ℝ) < L*m := by
+        have hh' : (Fintype.card κ : ℝ) / m < L := by
+          simpa [h,div_eq_mul_inv,mul_comm] using lt_of_not_ge small
+        exact (div_lt_iff₀ hmpos).mp hh'
+      rw [Finset.card_univ]
+      have : Fintype.card κ ≤ L*m := by exact_mod_cast hc.le
+      simpa [L,pow_succ, Nat.mul_assoc] using this
+    · intro i
+      have hpos : 0 ≤ 2*h*(Fintype.card κ : ℝ) := by positivity
+      have hb := hd' i
+      rw [Finset.card_univ]
+      exact_mod_cast (show (Fintype.card κ : ℝ) < 2*((univ.filter fun j => A i j = true).card : ℝ) by linarith)
+
+end ColumnMajority
+
+open Finset
+open scoped BigOperators
+
+namespace ColumnMajority
+
+def achieves (n b : ℕ) (β : ℝ) (k : ℕ) : Prop :=
+  ∀ A : Fin (2 ^ n) → Fin (2 ^ b) → Bool,
+    (∀ i, β * (2 ^ b : ℕ) < ((univ.filter fun j => A i j = true).card : ℝ)) →
+    ∃ S : Finset (Fin (2^b)), S.card ≤ k ∧ ∀ i, S.card < 2*(S.filter (fun j => A i j = true)).card
+
+noncomputable def minCols (n b : ℕ) (β : ℝ) : ℕ := sInf {k | achieves n b β k}
+
+lemma min_achieves {n b : ℕ} {β : ℝ} (hβ : 1/2 ≤ β) : achieves n b β (minCols n b β) := by
+  apply Nat.sInf_mem (s := {k | achieves n b β k})
+  refine ⟨2^b, ?_⟩
+  intro A hd
+  refine ⟨univ, by simp, ?_⟩
+  intro i
+  have hi := hd i
+  have hmul := mul_le_mul_of_nonneg_right hβ (show 0 ≤ ((2^b : ℕ):ℝ) by positivity)
   rw [Finset.card_univ, Fintype.card_fin]
-  exact_mod_cast this
+  exact_mod_cast (show ((2^b : ℕ):ℝ) < 2*((univ.filter fun j => A i j = true).card : ℝ) by linarith)
 
-lemma clause1_bound (n m : ℕ) (hn : 1 ≤ n) : W (2 ^ m) n (3 / 4) ≤ 16 * n := by
-  have hlog : 2 ^ Nat.log 2 n ≤ n := Nat.pow_log_le_self 2 (by omega)
-  have hlog2 : n < 2 ^ (Nat.log 2 n + 1) := Nat.lt_pow_succ_log_self (by norm_num) n
-  by_cases hm : Nat.log 2 n + 4 ≤ m
-  · have heq : 2 ^ m = 2 ^ (Nat.log 2 n + 4) * 2 ^ (m - (Nat.log 2 n + 4)) := by
-      rw [← pow_add]; congr 1; omega
-    rw [heq]
-    have h := ub n (2 ^ (Nat.log 2 n + 4)) (2 ^ (m - (Nat.log 2 n + 4))) (by positivity) (3 / 4)
-      (Real.sqrt 2) (by rw [Real.one_le_sqrt]; norm_num) ?_
-    · calc _ ≤ 2 ^ (Nat.log 2 n + 4) := h
-        _ = 16 * 2 ^ Nat.log 2 n := by ring
-        _ ≤ 16 * n := by omega
-    · set s := 2 ^ (Nat.log 2 n + 1) with hs
-      have hts : ((2 ^ (Nat.log 2 n + 4) : ℕ) : ℝ) = 8 * s := by
-        rw [hs]; push_cast; ring
-      rw [hts, Real.sq_sqrt (by norm_num)]
-      have e1 : Real.exp ((2 - 1) * (1 - 3 / 4) * (8 * (s : ℝ))) = Real.exp 2 ^ s := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
-      have e2 : Real.sqrt 2 ^ (2 ^ (Nat.log 2 n + 4)) = (16 : ℝ) ^ s := by
-        rw [show 2 ^ (Nat.log 2 n + 4) = 8 * s by rw [hs]; ring, pow_mul]
-        congr 1
-        rw [show (8 : ℕ) = 2 * 4 by rfl, pow_mul, Real.sq_sqrt (by norm_num)]; norm_num
-      have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-      rw [e2, e1]
-      have hns : (2 : ℝ) ^ n ≤ 2 ^ s := pow_le_pow_right₀ (by norm_num) hlog2.le
-      have he2 : Real.exp 2 < 8 := by
-        have := Real.exp_one_lt_d9
-        have h2 : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
-        rw [h2]; nlinarith [Real.exp_pos 1]
-      have hs0 : s ≠ 0 := by positivity
-      calc (2 : ℝ) ^ n * Real.exp 2 ^ s ≤ 2 ^ s * Real.exp 2 ^ s := by
-            gcongr
-        _ = (2 * Real.exp 2) ^ s := by rw [mul_pow]
-        _ < 16 ^ s := by
-            apply pow_lt_pow_left₀ (by linarith) (by positivity) hs0
-  · push_neg at hm
-    calc W (2 ^ m) n (3 / 4) ≤ 2 ^ m := triv _ _ _ (by norm_num)
-      _ ≤ 2 ^ (Nat.log 2 n + 3) := Nat.pow_le_pow_right (by norm_num) (by omega)
-      _ = 8 * 2 ^ Nat.log 2 n := by ring
-      _ ≤ 16 * n := by omega
+/-- The double counting argument from @koganei's desk note, allowing repeated column types. -/
+private theorem balanced_bound {ι κ : Type*} [Fintype ι] (S : Finset κ)
+    (A : ι → κ → ℕ) (r d : ℕ) (hr : Fintype.card ι = 2*r)
+    (hc : ∀ j ∈ S, ∑ i, A i j = r+d)
+    (hm : ∀ i, S.card < 2 * ∑ j ∈ S, A i j) : r ≤ S.card*d := by
+  have h : Fintype.card ι * (S.card+1) ≤ 2*(S.card*(r+d)) := calc
+    _ = ∑ _i : ι, (S.card+1) := by simp
+    _ ≤ ∑ i, (2*∑ j ∈ S, A i j) := Finset.sum_le_sum (fun i _ => hm i)
+    _ = 2*(∑ j ∈ S, ∑ i, A i j) := by rw [← Finset.mul_sum, Finset.sum_comm]
+    _ = _ := by simp [Finset.sum_congr rfl hc]
+  rw [hr] at h
+  nlinarith only [h]
 
-lemma lb2 (n m : ℕ) (hn : 2 ≤ n) (hm : n ≤ m) (g : ℝ) (hg : (2 : ℝ) ^ n ≤ g) :
-    2 ^ (n - 2) ≤ W (2 ^ m) n (1 / 2 + 1 / g) := by
-  have hPB : 2 * (2 ^ (n - 2) * 2 ^ (m + 1 - n)) = 2 ^ m := by
-    rw [← pow_add, ← pow_succ']; congr 1; omega
-  have e : Fin (2 ^ m) ≃ Fin 2 × Fin (2 ^ (n - 2)) × Fin (2 ^ (m + 1 - n)) :=
-    Fintype.equivOfCardEq (by simp only [Fintype.card_fin, Fintype.card_prod]; exact hPB.symm)
-  have ρ0 : Fin (2 ^ (n - 1)) ≃ Fin 2 × Fin (2 ^ (n - 2)) :=
-    Fintype.equivOfCardEq (by
-      simp only [Fintype.card_fin, Fintype.card_prod]
-      rw [← pow_succ']; congr 1; omega)
-  have hle : 2 ^ (n - 1) ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) (by omega)
-  set f : Fin (2 ^ n) → Fin (2 ^ (n - 1)) := fun i => ⟨i.val % 2 ^ (n - 1), Nat.mod_lt _ (by positivity)⟩
-  have hf : Function.Surjective f := by
-    intro j
-    refine ⟨⟨j.val, lt_of_lt_of_le j.isLt hle⟩, ?_⟩
-    ext; simp [f, Nat.mod_eq_of_lt j.isLt]
-  have hρ : Function.Surjective (ρ0 ∘ f) := ρ0.surjective.comp hf
-  have hg0 : 0 < g := lt_of_lt_of_le (by positivity) hg
-  apply lb (2 ^ m) n (2 ^ (n - 2)) (2 ^ (m + 1 - n)) Nat.one_le_two_pow e (ρ0 ∘ f) hρ
-  · have : 0 ≤ 1 / g := by positivity
-    linarith
-  · have h1 : ((2 : ℝ) ^ (n - 2)) * 2 ^ (m + 1 - n) * 2 = 2 ^ m := by
-      have := congrArg (fun x : ℕ => (x : ℝ)) hPB
-      push_cast at this; linarith
-    have h2 : ((2 : ℝ) ^ (m + 1 - n)) * 2 ^ n = 2 * 2 ^ m := by
-      rw [← pow_add, ← pow_succ']; congr 1; omega
-    push_cast
-    have hB : (0 : ℝ) < 2 ^ (m + 1 - n) := by positivity
-    have hm0 : (0 : ℝ) < 2 ^ m := by positivity
-    have key : (2 : ℝ) ^ m / g < 2 ^ (m + 1 - n) := by
-      rw [div_lt_iff₀ hg0]
-      nlinarith
-    have : (1 / 2 + 1 / g) * (2 : ℝ) ^ m = 2 ^ m / 2 + 2 ^ m / g := by ring
-    rw [this]
-    nlinarith
+lemma regular_lower (n b : ℕ) (hn : 3 ≤ n) (hb : n ≤ b) :
+    2^n ≤ 4*minCols n b (1/2 + 1/(2:ℝ)^n) := by
+  classical
+  let R := 2^n
+  let r := 2^(n-1)
+  let M := 2^(b-n)
+  have hR : R = 2*r := by
+    have e : n = n-1+1 := by omega
+    calc R = 2^(n-1+1) := congrArg ((2:ℕ)^·) e
+         _ = 2*r := pow_succ' 2 (n-1)
+  have hM : 2^b = R*M := by dsimp [R,M]; rw [← pow_add]; congr 1; omega
+  have hpR : 0 < R := by dsimp [R]; positivity
+  have hpM : 0 < M := by dsimp [M]; positivity
+  let : NeZero R := ⟨hpR.ne'⟩
+  have hr2 : 2 ≤ r := by
+    calc 2 = 2^1 := by decide
+         _ ≤ 2^(n-1) := Nat.pow_le_pow_right (by decide) (by omega)
+  have hsize : r+2 ≤ (univ : Finset (ZMod R)).card := by
+    rw [card_univ, ZMod.card]; omega
+  obtain ⟨B, _, hB⟩ := Finset.exists_subset_card_eq hsize
+  let w : ZMod R → ℕ := fun x => if x ∈ B then 1 else 0
+  have hw : ∑ x, w x = r+2 := by simpa [w] using hB
+  let ei : Fin (2^n) ≃ ZMod R := Fintype.equivOfCardEq (by simp [ZMod.card, R])
+  let ej : Fin (2^b) ≃ ZMod R × Fin M := Fintype.equivOfCardEq (by simpa [Fintype.card_prod,ZMod.card] using hM)
+  let A : Fin (2^n) → Fin (2^b) → Bool := fun i j => decide ((ej j).1-ei i ∈ B)
+  have rowSum (i : Fin (2^n)) : (univ.filter fun j => A i j = true).card = (r+2)*M := calc
+    _ = ∑ j, w ((ej j).1-ei i) := by simp [A,w]
+    _ = ∑ p : ZMod R × Fin M, w (p.1-ei i) := ej.sum_comp (fun p => w (p.1-ei i))
+    _ = _ := by
+      rw [Fintype.sum_prod_type]; simp only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+      have hs : ∑ x : ZMod R, w (x-ei i) = r+2 := ((Equiv.subRight (ei i)).sum_comp w).trans hw
+      rw [← Finset.mul_sum, hs]; exact Nat.mul_comm _ _
+  have colSum (j : Fin (2^b)) : ∑ i, w ((ej j).1-ei i) = r+2 := calc
+    _ = ∑ x : ZMod R, w ((ej j).1-x) := ei.sum_comp (fun x => w ((ej j).1-x))
+    _ = _ := ((Equiv.subLeft (ej j).1).sum_comp w).trans hw
+  obtain ⟨S, hS, hm⟩ := min_achieves (n := n) (b := b) (β := 1/2+1/(2:ℝ)^n) (by linarith [show (0:ℝ) ≤ 1/(2:ℝ)^n by positivity]) A (by
+    intro i
+    rw [rowSum,hM]
+    have hcast : (2:ℝ)^n = R := by simp [R]
+    have hrR : (R:ℝ) = 2*r := by exact_mod_cast hR
+    have hnR : (R:ℝ) ≠ 0 := by positivity
+    have hMR : (0:ℝ) < M := by exact_mod_cast hpM
+    rw [hcast]; push_cast; field_simp [hnR]; nlinarith [mul_pos hMR (show (0:ℝ)<R by positivity)])
+  have hc := balanced_bound S (fun i j => w ((ej j).1-ei i)) r 2 (by simpa using hR)
+    (fun j _ => colSum j) (fun i => by simpa [A,w,Finset.sum_ite] using hm i)
+  change R ≤ _
+  omega
 
-lemma three_mul_le (k : ℕ) (hk : 4 ≤ k) : 3 * k ≤ 2 ^ k := by
-  induction k, hk using Nat.le_induction with
-  | base => norm_num
-  | succ k hk ih =>
-    have : 3 ≤ 2 ^ k := le_trans (by norm_num) (Nat.pow_le_pow_right (by norm_num) hk)
-    rw [pow_succ]; omega
+end ColumnMajority
 
-lemma ub4 (i m : ℕ) (hi : 3 ≤ i) (hm : 2 ^ (2 ^ i) ≤ m) :
-    W (2 ^ m) (2 ^ (2 ^ i)) (1 / 2 + 1 / (i : ℝ)) ≤ 2 * (2 ^ (2 ^ i)) ^ 3 := by
-  set n := 2 ^ (2 ^ i) with hn
-  set T := 2 ^ (2 ^ i + 2 * i) with hT
-  have hil : i < 2 ^ i := Nat.lt_two_pow_self
-  have hk8 : 4 ≤ 2 ^ i := le_trans (by norm_num) (Nat.pow_le_pow_right (by norm_num) hi)
-  have h3k := three_mul_le (2 ^ i) hk8
-  have hexp : 2 ^ i + 2 * i + 1 ≤ m := by omega
-  have heq : 2 ^ m = 2 ^ (2 ^ i + 2 * i + 1) * 2 ^ (m - (2 ^ i + 2 * i + 1)) := by
-    rw [← pow_add]; congr 1; omega
-  have hipos : (0 : ℝ) < i := by exact_mod_cast (show 0 < i by omega)
-  set x : ℝ := 1 / (i : ℝ) with hx
-  have hx0 : 0 < x := by positivity
-  have hx1 : x ≤ 1 := by rw [hx, div_le_one hipos]; exact_mod_cast (show 1 ≤ i by omega)
-  have hTx : (n : ℝ) ≤ T * x ^ 2 := by
-    have h1 : (T : ℝ) = n * ((2 : ℝ) ^ i) ^ 2 := by
-      rw [hT, hn]; push_cast; ring
-    have h2 : (i : ℝ) ≤ (2 : ℝ) ^ i := by exact_mod_cast hil.le
-    rw [h1, hx]
-    have : (1 : ℝ) ≤ ((2 : ℝ) ^ i) ^ 2 * (1 / (i : ℝ)) ^ 2 := by
-      rw [← mul_pow, ← div_eq_mul_one_div, one_le_sq_iff_one_le_abs, abs_of_pos (by positivity),
-        one_le_div hipos]
-      exact h2
-    have hn0 : (0 : ℝ) ≤ n := by positivity
-    nlinarith
-  rw [heq]
-  have h := ub n (2 ^ (2 ^ i + 2 * i + 1)) (2 ^ (m - (2 ^ i + 2 * i + 1))) (by positivity)
-    (1 / 2 + x) (Real.sqrt (1 + x)) (by rw [Real.one_le_sqrt]; linarith) ?_
-  · refine le_trans h ?_
-    have : 2 ^ (2 ^ i + 2 * i + 1) = 2 * 2 ^ (2 ^ i) * 2 ^ (2 * i) := by
-      rw [pow_succ, pow_add]; ring
-    rw [this]
-    have h2 : 2 ^ (2 * i) ≤ (2 ^ (2 ^ i)) ^ 2 := by
-      rw [← pow_mul]; exact Nat.pow_le_pow_right (by norm_num) (by omega)
-    calc 2 * 2 ^ 2 ^ i * 2 ^ (2 * i) ≤ 2 * 2 ^ 2 ^ i * (2 ^ (2 ^ i)) ^ 2 := by gcongr
-      _ = 2 * (2 ^ 2 ^ i) ^ 3 := by ring
-  · have hsq : Real.sqrt (1 + x) ^ 2 = 1 + x := Real.sq_sqrt (by linarith)
-    have htT : 2 ^ (2 ^ i + 2 * i + 1) = 2 * T := by rw [hT, pow_succ]; ring
-    rw [hsq, htT, pow_mul, hsq]
-    have hlog : x / (1 + x) ≤ Real.log (1 + x) := by
-      have h1 := Real.log_le_sub_one_of_pos (show 0 < 1 / (1 + x) by positivity)
-      rw [one_div, Real.log_inv] at h1
-      have : (1 + x)⁻¹ - 1 = - (x / (1 + x)) := by field_simp; ring
-      linarith
-    have hpow1 : (2 : ℝ) ^ n = Real.exp (n * Real.log 2) := by
-      rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
-    have hpow2 : (1 + x) ^ T = Real.exp (T * Real.log (1 + x)) := by
-      rw [Real.exp_nat_mul, Real.exp_log (by linarith)]
-    rw [hpow1, hpow2, ← Real.exp_add, Real.exp_lt_exp]
-    push_cast
-    have hl2 : Real.log 2 < 1 := by
-      have := Real.log_two_lt_d9; linarith
-    have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_two_pow
-    have hT0 : (0 : ℝ) ≤ T := by positivity
-    have hgap : (T : ℝ) * x ^ 2 ≤ T * (x / (1 + x)) - (1 + x - 1) * (1 - (1 / 2 + x)) * (2 * T) := by
-      have : (x / (1 + x)) - (1 + x - 1) * (1 - (1 / 2 + x)) * 2 - x ^ 2 = x ^ 2 * x / (1 + x) := by
-        field_simp; ring
-      have hnn : 0 ≤ x ^ 2 * x / (1 + x) := by positivity
-      nlinarith
-    have := mul_le_mul_of_nonneg_left hlog hT0
-    nlinarith
+open Finset Filter
+open OMA.S_mo_234032
 
-end W256
+namespace ColumnMajority
 
-open OMA.S_mo_234032 in
-theorem OMA.solution : type_of% @OMA.S_mo_234032.main := by
-  have worst_eq : ∀ (n : ℕ) (α β : ℝ), worst n α β = W256.W (2 ^ ⌊(n : ℝ) ^ α⌋₊) n β :=
-    fun _ _ _ => rfl
-  have hfl : ∀ (n : ℕ) (α : ℝ), 1 ≤ α → n ≤ ⌊(n : ℝ) ^ α⌋₊ := by
-    intro n α hα
-    apply Nat.le_floor
-    rcases Nat.eq_zero_or_pos n with h | h
-    · subst h; simp only [Nat.cast_zero]; exact Real.rpow_nonneg le_rfl _
-    · exact Real.self_le_rpow_of_one_le (by exact_mod_cast h) hα
-  refine ⟨?_, ?_⟩
+private theorem worst_eq (n : ℕ) (α β : ℝ) :
+    worst n α β = minCols n ⌊(n:ℝ)^α⌋₊ β := rfl
+
+private theorem upper (n m : ℕ) (hm : 2 ≤ m) (α : ℝ) :
+    worst n α (1/2+2/(m:ℝ)) ≤ (n+1)*m^3 := by
+  rw [worst_eq]
+  apply Nat.sInf_le
+  intro A hA
+  apply select_majorities n m hm (by simp) A
+  simpa using hA
+
+private theorem fixed_bound (α : ℝ) : boundedByPower (fun n => worst n α (3/4)) 1 := by
+  refine ⟨1024, by norm_num, 1, ?_⟩
+  intro n hn
+  have h := upper n 8 (by decide) α
+  norm_num at h
+  rw [Real.rpow_one]
+  have hcast : (worst n α (3/4) : ℝ) ≤ ((n:ℝ)+1)*512 := by exact_mod_cast h
+  have hpos : (1:ℝ) ≤ n := by exact_mod_cast hn
+  linarith
+
+private theorem slow_bound (α : ℝ) : boundedByPower (variableWorst α id) 4 := by
+  refine ⟨16, by norm_num, 1, ?_⟩
+  intro n hn
+  have h := upper n (2*n) (by omega) α
+  have hpos : (0:ℝ) < n := by exact_mod_cast (show 0<n by omega)
+  have hi : 2/((2*n : ℕ):ℝ) = 1/(n:ℝ) := by push_cast; field_simp
+  rw [hi] at h
+  change (worst n α (1/2+1/(n:ℝ)) : ℝ) ≤ 16*(n:ℝ)^(4:ℝ)
+  rw [show (4:ℝ) = ((4:ℕ):ℝ) by norm_num, Real.rpow_natCast]
+  have hc : (worst n α (1/2+1/(n:ℝ)):ℝ) ≤ ((n:ℝ)+1)*(2*n)^3 := by exact_mod_cast h
+  have h1 : (1:ℝ) ≤ n := by exact_mod_cast hn
+  nlinarith [mul_nonneg (sub_nonneg.mpr h1) (pow_nonneg hpos.le 3)]
+
+private lemma nat_le_rpow (ζ : ℝ) (hζ : 1 ≤ ζ) (n : ℕ) : (n:ℝ) ≤ (n:ℝ)^ζ := by
+  rcases n with _ | n
+  · simp [Real.zero_rpow (by linarith : ζ ≠ 0)]
+  · simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le
+      (show (1:ℝ) ≤ (n+1:ℕ) by exact_mod_cast (show 1 ≤ n+1 by omega)) hζ
+
+private noncomputable def fast (x : ℝ) := (2:ℝ)^x
+
+private lemma fast_ok (ζ : ℝ) (hζ : 1 ≤ ζ) : admissible fast ζ := by
+  refine ⟨fun _ _ h => Real.rpow_le_rpow_of_exponent_le (by norm_num) h,
+    fun n => Real.rpow_le_rpow_of_exponent_le (by norm_num) (nat_le_rpow ζ hζ n), 1, ?_⟩
+  intro n hn
+  change (2:ℝ) ≤ 2^(n:ℝ)
+  simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2)
+    (show (1:ℝ) ≤ n by exact_mod_cast hn)
+
+private lemma slow_ok (ζ : ℝ) (hζ : 1 ≤ ζ) : admissible id ζ := by
+  refine ⟨monotone_id, fun n => ?_, 2, fun n hn => by change (2:ℝ) ≤ n; exact_mod_cast hn⟩
+  have h : (n:ℝ) ≤ (2:ℝ)^n := by exact_mod_cast (Nat.le_of_lt (Nat.lt_two_pow_self (n := n)))
+  exact h.trans (by simpa only [fast, Real.rpow_natCast] using (fast_ok ζ hζ).2.1 n)
+
+private theorem fast_not_poly (α p : ℝ) (hα : 1 ≤ α) : ¬ boundedByPower (variableWorst α fast) p := by
+  rintro ⟨K,hK,N,hB⟩
+  have hg := (tendsto_exp_mul_div_rpow_atTop p (Real.log 2) (Real.log_pos (by norm_num))).comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  obtain ⟨n, hn, hnN, hn3⟩ := ((hg.eventually_gt_atTop (4*K)).and
+      ((eventually_ge_atTop N).and (eventually_ge_atTop 3))).exists
+  have hpow : Real.exp (Real.log 2 * (n:ℝ)) = (2:ℝ)^n := by
+    rw [mul_comm, Real.exp_nat_mul, Real.exp_log (by norm_num)]
+  change 4*K < Real.exp (Real.log 2 * (n:ℝ))/(n:ℝ)^p at hn
+  rw [hpow, lt_div_iff₀ (Real.rpow_pos_of_pos (by exact_mod_cast (show 0<n by omega)) p)] at hn
+  have hl := regular_lower n ⌊(n:ℝ)^α⌋₊ hn3 (Nat.le_floor (nat_le_rpow α hα n))
+  have hb := hB n hnN
+  simp only [variableWorst, fast, Real.rpow_natCast, worst_eq] at hb
+  have hc : (2:ℝ)^n ≤ 4*(minCols n ⌊(n:ℝ)^α⌋₊ (1/2+1/(2:ℝ)^n):ℝ) := by exact_mod_cast hl
+  linarith
+
+theorem full : type_of% @OMA.S_mo_234032.main := by
+  constructor
   · intro α hα
-    refine ⟨1 / α, by positivity, 16, by norm_num, 1, fun n hn => ?_⟩
-    beta_reduce
-    rw [worst_eq, show α * (1 / α) = 1 by field_simp, Real.rpow_one]
-    have := W256.clause1_bound n ⌊(n : ℝ) ^ α⌋₊ hn
-    exact_mod_cast this
-  intro α ζ hζ hζα
-  have hα : 1 ≤ α := le_trans hζ hζα
-  set g0 : ℝ → ℝ := fun x => (2 : ℝ) ^ ((max x 0) ^ ζ) with hg0
-  have hg0n : ∀ n : ℕ, g0 n = (2 : ℝ) ^ ((n : ℝ) ^ ζ) := by
-    intro n; simp only [hg0]; rw [max_eq_left (by positivity)]
-  have adm0 : admissible g0 ζ := by
-    refine ⟨?_, fun n => le_of_eq (hg0n n), 1, fun n hn => ?_⟩
-    · intro x y hxy
-      simp only [hg0]
-      apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-      exact Real.rpow_le_rpow (le_max_right _ _) (max_le_max hxy le_rfl) (by linarith)
-    · rw [hg0n]
-      have h1 : (1 : ℝ) ≤ (n : ℝ) ^ ζ := Real.one_le_rpow (by exact_mod_cast hn) (by linarith)
-      calc (2 : ℝ) = 2 ^ (1 : ℝ) := by norm_num
-        _ ≤ _ := Real.rpow_le_rpow_of_exponent_le (by norm_num) h1
-  have nb : ∀ γ : ℝ, ¬ boundedByPower (variableWorst α g0) (α * γ) := by
-    rintro γ ⟨K, hK, N, hN⟩
-    have hlow : ∀ n : ℕ, 2 ≤ n → (2 : ℝ) ^ (n - 2) ≤ (variableWorst α g0 n : ℝ) := by
-      intro n hn
-      have hg : (2 : ℝ) ^ n ≤ g0 n := by
-        rw [hg0n, ← Real.rpow_natCast]
-        apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-        exact Real.self_le_rpow_of_one_le (by exact_mod_cast (show 1 ≤ n by omega)) hζ
-      have := W256.lb2 n ⌊(n : ℝ) ^ α⌋₊ hn (hfl n α hα) (g0 n) hg
-      unfold variableWorst
-      rw [worst_eq]
-      exact_mod_cast this
-    have ht := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (α * γ) (Real.log 2)
-      (Real.log_pos (by norm_num))
-    have ht2 := ht.comp tendsto_natCast_atTop_atTop
-    have hev := (ht2.eventually (gt_mem_nhds (show (0 : ℝ) < 1 / (4 * K) by positivity)))
-    obtain ⟨N2, hN2⟩ := Filter.eventually_atTop.mp hev
-    set n := max N N2 + 2 with hn
-    have h1 := hN n (by omega)
-    have h2 := hN2 n (by omega)
-    have h3 := hlow n (by omega)
-    simp only [Function.comp] at h2
-    have hexp : Real.exp (-Real.log 2 * n) * (2 : ℝ) ^ n = 1 := by
-      rw [← Real.rpow_natCast, Real.rpow_def_of_pos (by norm_num), ← Real.exp_add]
-      simp
-    have h4 : (4 : ℝ) * 2 ^ (n - 2) = 2 ^ n := by
-      rw [show n = (n - 2) + 2 by omega, pow_add]; simp; ring
-    have hp0 : (0 : ℝ) ≤ (n : ℝ) ^ (α * γ) := by positivity
-    have h5 : (n : ℝ) ^ (α * γ) * (4 * K) < 2 ^ n := by
-      have hx : (n : ℝ) ^ (α * γ) * Real.exp (-Real.log 2 * n) * (4 * K) < 1 := by
-        rw [lt_div_iff₀ (by positivity)] at h2; linarith
-      have h2n : (0 : ℝ) < 2 ^ n := by positivity
-      calc (n : ℝ) ^ (α * γ) * (4 * K)
-          = (n : ℝ) ^ (α * γ) * Real.exp (-Real.log 2 * n) * (4 * K) * 2 ^ n := by
-            rw [show (n : ℝ) ^ (α * γ) * Real.exp (-Real.log 2 * n) * (4 * K) * 2 ^ n
-              = (n : ℝ) ^ (α * γ) * (4 * K) * (Real.exp (-Real.log 2 * n) * 2 ^ n) by ring, hexp,
-              mul_one]
-        _ < 1 * 2 ^ n := by gcongr
-        _ = 2 ^ n := one_mul _
-    nlinarith
-  refine ⟨?_, ?_, ?_⟩
-  · rintro ⟨γ, -, h⟩; exact nb γ (h g0 adm0)
-  · intro h; obtain ⟨γ, -, hb⟩ := h g0 adm0; exact nb γ hb
-  · intro h
-    set g1 : ℝ → ℝ := fun x => max 1 ((Nat.log 2 (Nat.log 2 ⌊x⌋₊) : ℕ) : ℝ) with hg1
-    have adm1 : admissible g1 ζ := by
-      refine ⟨?_, fun n => ?_, 16, fun n hn => ?_⟩
-      · intro x y hxy
-        simp only [hg1]
-        apply max_le_max le_rfl
-        exact_mod_cast Nat.log_mono_right (Nat.log_mono_right (Nat.floor_mono hxy))
-      · simp only [hg1, Nat.floor_natCast]
-        apply max_le
-        · exact Real.one_le_rpow (by norm_num) (by positivity)
-        · have a1 : Nat.log 2 (Nat.log 2 n) ≤ n :=
-            le_trans (Nat.log_le_self _ _) (Nat.log_le_self _ _)
-          have a2 : n < 2 ^ n := Nat.lt_two_pow_self
-          have a3 : ((Nat.log 2 (Nat.log 2 n) : ℕ) : ℝ) ≤ (2 : ℝ) ^ n := by
-            exact_mod_cast (show Nat.log 2 (Nat.log 2 n) ≤ 2 ^ n by omega)
-          refine le_trans a3 ?_
-          rw [← Real.rpow_natCast]
-          apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-          rcases Nat.eq_zero_or_pos n with h0 | h0
-          · subst h0; simp only [Nat.cast_zero]; exact Real.rpow_nonneg le_rfl _
-          · exact Real.self_le_rpow_of_one_le (by exact_mod_cast h0) hζ
-      · simp only [hg1, Nat.floor_natCast]
-        have b1 : 4 ≤ Nat.log 2 n := Nat.le_log_of_pow_le (by norm_num) (by norm_num; omega)
-        have b2 : 2 ≤ Nat.log 2 (Nat.log 2 n) := Nat.le_log_of_pow_le (by norm_num) (by norm_num; omega)
-        exact le_trans (by exact_mod_cast b2) (le_max_right _ _)
-    have tend1 : Filter.Tendsto g1 Filter.atTop Filter.atTop := by
-      rw [Filter.tendsto_atTop]
-      intro b
-      filter_upwards [Filter.eventually_ge_atTop ((2 : ℝ) ^ (2 ^ ⌈b⌉₊))] with x hx
-      have c1 : 2 ^ (2 ^ ⌈b⌉₊) ≤ ⌊x⌋₊ := Nat.le_floor (by exact_mod_cast hx)
-      have c2 : 2 ^ ⌈b⌉₊ ≤ Nat.log 2 ⌊x⌋₊ := Nat.le_log_of_pow_le (by norm_num) c1
-      have c3 : ⌈b⌉₊ ≤ Nat.log 2 (Nat.log 2 ⌊x⌋₊) := Nat.le_log_of_pow_le (by norm_num) c2
-      simp only [hg1]
-      refine le_trans (Nat.le_ceil b) (le_trans ?_ (le_max_right _ _))
-      exact_mod_cast c3
-    have hd := h g1 adm1 tend1 (3 / α) (by positivity) 2 (by norm_num)
-    obtain ⟨N, hN⟩ := hd
-    set i := max N 3 with hi
-    have hi1 : i < 2 ^ i := Nat.lt_two_pow_self
-    have hi2 : 2 ^ i < 2 ^ (2 ^ i) := Nat.lt_two_pow_self
-    have hgi : g1 ((2 ^ (2 ^ i) : ℕ) : ℝ) = (i : ℝ) := by
-      simp only [hg1, Nat.floor_natCast, Nat.log_pow (by norm_num : 1 < 2)]
-      exact max_eq_right (by exact_mod_cast (show 1 ≤ i by omega))
-    have hc := hN (2 ^ (2 ^ i)) (by omega)
-    unfold variableWorst at hc
-    rw [hgi, worst_eq] at hc
-    have hb := W256.ub4 i ⌊(((2 ^ (2 ^ i) : ℕ) : ℝ)) ^ α⌋₊ (by omega) (hfl _ α hα)
-    have hb' : (W256.W (2 ^ ⌊(((2 ^ (2 ^ i) : ℕ) : ℝ)) ^ α⌋₊) (2 ^ (2 ^ i)) (1 / 2 + 1 / (i : ℝ)) : ℝ)
-        ≤ 2 * (((2 ^ (2 ^ i) : ℕ) : ℝ)) ^ 3 := by exact_mod_cast hb
-    rw [show α * (3 / α) = ((3 : ℕ) : ℝ) by field_simp; norm_num, Real.rpow_natCast] at hc
-    linarith
+    refine ⟨1/α, by positivity, ?_⟩
+    rw [show α*(1/α)=1 by field_simp]; exact fixed_bound α
+  · intro α ζ hζ hζα
+    have hα := hζ.trans hζα
+    have hetero : ¬ ∀ g, admissible g ζ → ∃ γ : ℝ, 0 ≤ γ ∧ boundedByPower (variableWorst α g) (α*γ) := by
+      intro H
+      obtain ⟨γ,_,hg⟩ := H fast (fast_ok ζ hζ)
+      exact fast_not_poly α _ hα hg
+    refine ⟨?_, hetero, ?_⟩
+    · rintro ⟨γ,hγ,hu⟩; exact hetero (fun g hg => ⟨γ,hγ,hu g hg⟩)
+    · intro H
+      obtain ⟨K,hK,N,hN⟩ := slow_bound α
+      have hα0 : 0 < α := by linarith
+      have hdom := H id (slow_ok ζ hζ) tendsto_id (4/α) (by positivity)
+      rw [show α*(4/α)=4 by field_simp] at hdom
+      obtain ⟨M,hM⟩ := hdom K hK
+      exact (not_lt_of_ge (hN (max N M) (le_max_left ..))) (hM (max N M) (le_max_right ..))
+
+end ColumnMajority
+
+theorem OMA.solution : type_of% @OMA.S_mo_234032.main := ColumnMajority.full

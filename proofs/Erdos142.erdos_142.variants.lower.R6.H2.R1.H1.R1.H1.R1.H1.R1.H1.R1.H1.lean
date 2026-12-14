@@ -1,6 +1,4 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R6_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1
-
--- Port of proofs/Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.lean by its author onto the identical hypothesis statement of this step.
 open Finset
 
 namespace W
@@ -62,15 +60,8 @@ lemma al (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (ξ : ZMod p → ZMod p)
 
 lemma cd (a : ZMod p → ZMod p → ℝ) :
     (∑ u : ZMod p, ∑ x : ZMod p, a u x) ^ 2 ≤ (p : ℝ) ^ 2 * ∑ u : ZMod p, ∑ x : ZMod p, a u x ^ 2 := by
-  have h1 := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (ZMod p))) (f := fun u => ∑ x, a u x)
-  have h2 : ∀ u, (∑ x, a u x) ^ 2 ≤ (p : ℝ) * ∑ x, a u x ^ 2 := fun u => by
-    have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (ZMod p))) (f := fun x => a u x)
-    simpa [ZMod.card] using this
-  simp only [card_univ, ZMod.card] at h1
-  calc _ ≤ _ := h1
-    _ ≤ (p : ℝ) * ∑ u : ZMod p, ((p : ℝ) * ∑ x, a u x ^ 2) := by
-        gcongr with u; exact h2 u
-    _ = _ := by rw [← mul_sum]; ring
+  simpa [Fintype.sum_prod_type, ZMod.card, sq] using
+    sq_sum_le_card_mul_sum_sq (s := (univ : Finset (ZMod p × ZMod p))) (f := fun q => a q.1 q.2)
 
 lemma be (f : ZMod p → ℝ) (ξ : ZMod p → ZMod p) (u : ZMod p) :
     ((∑ x : ZMod p, ‖G f ξ u x‖ ^ 2 : ℝ) : ℂ) = ∑ v : ZMod p, (C f u v : ℂ) * D ξ u v := by
@@ -115,20 +106,12 @@ lemma bl (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (ξ : ZMod p → ZMod p)
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
   have hg : ∀ u s, |g f u s| ≤ 1 := fun u s => by
     rw [g, abs_mul]; exact mul_le_one₀ (hf s) (abs_nonneg _) (hf _)
-  have hC : ∀ u v, C f u v ^ 2 ≤ (p : ℝ) ^ 2 := fun u v => by
-    have h1 : |C f u v| ≤ p := by
-      rw [C]
-      refine (abs_sum_le_sum_abs _ _).trans ?_
-      calc ∑ s : ZMod p, |g f u s * g f u (s + v)| ≤ ∑ s : ZMod p, (1 : ℝ) :=
-            sum_le_sum fun s _ => by
-              rw [abs_mul]; exact mul_le_one₀ (hg u s) (abs_nonneg _) (hg u _)
-        _ = p := by simp [ZMod.card]
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) h1 2
-  have hCsum : ∑ u : ZMod p, ∑ v : ZMod p, |C f u v| ^ 2 ≤ (p : ℝ) ^ 4 := by
-    calc ∑ u : ZMod p, ∑ v : ZMod p, |C f u v| ^ 2 ≤ ∑ u : ZMod p, ∑ v : ZMod p, (p : ℝ) ^ 2 :=
-          sum_le_sum fun u _ => sum_le_sum fun v _ => by rw [sq_abs]; exact hC u v
-      _ = (p : ℝ) ^ 4 := by simp [ZMod.card]; ring
+  have hC (u v) : |C f u v| ^ 2 ≤ (p : ℝ) ^ 2 := by
+    refine pow_le_pow_left₀ (abs_nonneg _) ((abs_sum_le_sum_abs _ _).trans ?_) 2
+    simpa [ZMod.card] using sum_le_sum fun s (_ : s ∈ univ) =>
+      (abs_mul _ _).trans_le (mul_le_one₀ (hg u s) (abs_nonneg _) (hg u (s + v)))
+  have hCsum : ∑ u : ZMod p, ∑ v : ZMod p, |C f u v| ^ 2 ≤ (p : ℝ) ^ 4 :=
+    (sum_le_sum fun u _ => sum_le_sum fun v _ => hC u v).trans_eq (by simp [ZMod.card]; ring)
   calc (∑ u : ZMod p, ∑ x : ZMod p, ‖G f ξ u x‖ ^ 2) ^ 2
       ≤ (∑ u : ZMod p, ∑ v : ZMod p, |C f u v| * ‖D ξ u v‖) ^ 2 :=
         pow_le_pow_left₀ (by positivity) hT 2
@@ -182,9 +165,7 @@ lemma cl (ξ : ZMod p → ZMod p) :
   · intro t _ t' _ htt
     simp only [Prod.mk.injEq] at htt
     obtain ⟨h1, h2, h3, h4⟩ := htt
-    have e1 : t.1 = t'.1 := by
-      have := h3; rw [h1] at this; exact add_left_cancel this
-    exact Prod.ext e1 (Prod.ext h1 h4)
+    exact Prod.ext (by simpa [h1] using h3) (Prod.ext h1 h4)
 
 end W
 
@@ -194,37 +175,13 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R1_H1_R1_H1
   have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
   simp_rw [W.ee] at hS
   change (p : ℝ) ^ 3 * (α ^ 4 / 8) ^ 8 ≤ W.Ssum f ξ at hS
-  have hp : (0 : ℝ) < p := by exact_mod_cast NeZero.pos p
-  set θ : ℝ := (α ^ 4 / 8) ^ 8 with hθdef
-  have hθ : 0 ≤ θ := by positivity
-  have hA := W.al f hf ξ
-  have hA2 := W.cd (fun u x => ‖W.G f ξ u x‖)
+  have hS0 : 0 ≤ (p : ℝ) ^ 3 * (α ^ 4 / 8) ^ 8 := by positivity
   have hB := W.bl f hf ξ
   rw [W.sc] at hB
-  have hNQ := (Nat.cast_le (α := ℝ)).2 (W.cl ξ)
-  generalize W.Ssum f ξ = S at hS hA
-  generalize ∑ u : ZMod p, ∑ x : ZMod p, ‖W.G f ξ u x‖ = A at hA hA2
-  generalize ∑ u : ZMod p, ∑ x : ZMod p, ‖W.G f ξ u x‖ ^ 2 = T at hA2 hB
-  generalize ((((univ : Finset (ZMod p × ZMod p × ZMod p)).filter (fun t : ZMod p × ZMod p × ZMod p =>
-        ξ t.2.1 + ξ (t.2.2 + t.1) = ξ (t.2.1 + t.1) + ξ t.2.2)).card : ℕ) : ℝ) = N at hB hNQ
-  generalize ((((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
-            (fun q => q.1 + q.2.1 = q.2.2.1 + q.2.2.2 ∧
-              ξ q.1 + ξ q.2.1 = ξ q.2.2.1 + ξ q.2.2.2)).card : ℕ) : ℝ) = Q at hNQ ⊢
-  have hS0 : 0 ≤ (p : ℝ) ^ 3 * θ := by positivity
-  have h1 : S ^ 2 ≤ (p : ℝ) ^ 2 * T :=
-    (pow_le_pow_left₀ (hS0.trans hS) hA 2).trans hA2
-  have h2 : S ^ 4 ≤ (p : ℝ) ^ 9 * Q := by
-    have h3 : (S ^ 2) ^ 2 ≤ ((p : ℝ) ^ 2 * T) ^ 2 := pow_le_pow_left₀ (by positivity) h1 2
-    calc S ^ 4 = (S ^ 2) ^ 2 := by ring
-      _ ≤ ((p : ℝ) ^ 2 * T) ^ 2 := h3
-      _ = (p : ℝ) ^ 4 * T ^ 2 := by ring
-      _ ≤ (p : ℝ) ^ 4 * ((p : ℝ) ^ 4 * ((p : ℝ) * N)) := by gcongr
-      _ ≤ (p : ℝ) ^ 4 * ((p : ℝ) ^ 4 * ((p : ℝ) * Q)) := by gcongr
-      _ = (p : ℝ) ^ 9 * Q := by ring
-  have h4 : ((p : ℝ) ^ 3 * θ) ^ 4 ≤ S ^ 4 := pow_le_pow_left₀ hS0 hS 4
-  have h5 : (p : ℝ) ^ 9 * ((1 / 8) ^ 32 * α ^ 128 * (p : ℝ) ^ 3) ≤ (p : ℝ) ^ 9 * Q := by
-    calc (p : ℝ) ^ 9 * ((1 / 8) ^ 32 * α ^ 128 * (p : ℝ) ^ 3) = ((p : ℝ) ^ 3 * θ) ^ 4 := by
-          rw [hθdef]; ring
-      _ ≤ S ^ 4 := h4
-      _ ≤ _ := h2
-  exact le_of_mul_le_mul_left h5 (by positivity)
+  have h3 := pow_le_pow_left₀ (by positivity)
+    ((pow_le_pow_left₀ (hS0.trans hS) (W.al f hf ξ) 2).trans (W.cd fun u x => ‖W.G f ξ u x‖)) 2
+  have := mul_le_mul_of_nonneg_left hB (by positivity : (0 : ℝ) ≤ p ^ 4)
+  have := mul_le_mul_of_nonneg_left ((Nat.cast_le (α := ℝ)).2 (W.cl ξ))
+    (by positivity : (0 : ℝ) ≤ p ^ 9)
+  refine le_of_mul_le_mul_left ?_ (pow_pos (Nat.cast_pos.2 (NeZero.pos p)) 9)
+  nlinarith [pow_le_pow_left₀ hS0 hS 4]

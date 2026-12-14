@@ -1,21 +1,13 @@
 import OMAStatements.S_oeis_a107393
-
 open OMA.S_oeis_a107393
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a107393.main := by
-  intro g n hn
+theorem OMA.solution : type_of% @OMA.S_oeis_a107393.main := fun g n hn => by
   unfold a
   split_ifs with hp h3 h2 <;> try decide
-  have h : ∀ k, k.Prime → n ≠ k := fun k hk e => hp (e ▸ hk)
-  have := h 2 Nat.prime_two
-  have := h 3 Nat.prime_three
-  have := h 5 Nat.prime_five
-  have := h 7 (by norm_num)
-  by_cases he : Even n
-  · exact absurd (g n (by omega) he) h2
-  rw [Nat.even_iff] at he
-  obtain ⟨p, q, hp', hq', e⟩ := g (n - 3) (by omega) (by rw [Nat.even_iff]; omega)
-  have := hp'.eq_two_or_odd
-  have := hq'.eq_two_or_odd
-  exact absurd ⟨3, p, q, Nat.prime_three, by decide, hp', Nat.odd_iff.2 (by omega), hq',
-    Nat.odd_iff.2 (by omega), by omega⟩ h3
+  intro
+  have : n ≠ 2 ∧ n ≠ 3 ∧ n ≠ 5 ∧ n ≠ 7 := by refine ⟨?_, ?_, ?_, ?_⟩ <;> rintro rfl <;> norm_num at hp
+  rcases Nat.even_or_odd n with he | ⟨k, rfl⟩
+  · exact h2 (g _ (by omega) he)
+  obtain ⟨p, q, a, b, e⟩ := g (2 * k - 2) (by omega) ⟨k - 1, by omega⟩
+  have := a.eq_two_or_odd
+  have := b.eq_two_or_odd
+  exact h3 ⟨3, p, q, Nat.prime_three, by decide, a, Nat.odd_iff.2 (by omega), b, Nat.odd_iff.2 (by omega), by omega⟩

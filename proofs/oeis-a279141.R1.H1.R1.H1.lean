@@ -1,19 +1,23 @@
 import OMAReductions.R_oeis_a279141_R1_H1_R1
-import Mathlib
 
 /-!
-# Bounded lightcone depth evaluation for Rule 137 (oeis-a279141.R1.H1.R1.H1)
+# Rule 137 at depths 15 through 31
 
-Certifies the 32-column front strip `u = t - x <= 31`, `|y| <= 31` of Rule 137 across
-all generations `t`: after the transient `t < 34`, the 32x32 frame enters an exact cycle
-of period 32 (`t = 34..65`). Since 8 divides 32, `t % 8` is preserved on the cycle, so the
-required dark residue condition `(x + 8 * t + 1) % 24 = 0` at `y = 1` reduces to a finite
-check over `24 <= s < 66` and `15 <= u <= 31`.
+We extend the moving-frame certificate used in the parent reduction
+`oeis-a279141.R1` (its `edge_certificate` theorem). In the frame moving
+with the rightmost perturbed site, a column depends only on itself and
+the two columns closer to the front. At depth at most 31 the whole
+frame repeats after 32 steps beginning at time 34. The kernel checks
+each transition, including the closing edge, before the final readout.
 -/
 
 open OMA.S_oeis_a279141
 
-private def edgeFrames : Array ℕ := #[
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 8000000 in
+theorem OMA.solution : OMA.R_oeis_a279141_R1_H1_R1.H1 := by
+  let edgePhase (t : ℕ) : ℕ := if t < 34 then t else 34 + (t-34)%32
+  let edgeFrames : Array ℕ := #[
     0x1,
     0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffcfffffffe,
     0x100000000000000050000000000000001,
@@ -80,170 +84,68 @@ private def edgeFrames : Array ℕ := #[
     0x1c1a22222a0c4040400e888a88af0501010fae28a22fc701441fea8288aff007505ffa2222effc40544ffe8a8aafff07150fffafb8afffc7100fffea828ffff0004ffffa22affffc404ffffe88afffff050fffffae2fffffc71fffffeabffffff01ffffffa2ffffffc4ffffffe8fffffff0fffffffafffffffcfffffffe,
     0x888888e11515155022202200545454500882088011541140023a220005550540008a88a00115015000222000005050500008aa00001055500002283000055d100000880000011510000022000000545000000880000011500000022000000550000000800000011000000030000000500000000000000010000000000000001,
     0xc4040404e888a88af0101010fa228a22fc411c41fe8a888bff010501ffa20220ffc40540ffe888eafff05050fffa200afffc5001fffe88aaffff0145ffffa2aeffffc404ffffe88afffff010fffffa22fffffc40fffffe88ffffff00ffffffa2ffffffc5ffffffeafffffff1fffffffafffffffcfffffffefffffffcfffffffe]
-
-private def edgePhase (t : ℕ) : ℕ :=
-  if t < 34 then t else 34 + (t - 34) % 32
-
-private def edgeRow (s : ℕ) (u y : ℤ) : Bool :=
-  if u < 0 ∨ y < -31 ∨ 31 < y then decide (s % 2 = 1)
-  else if s = 0 then decide (u = 0 ∧ y = 0)
-  else edgeFrames[s]!.testBit (32 * u.toNat + y.natAbs)
-
-private def edgeUpdate (s : ℕ) (u y : ℤ) : Bool :=
-  (137 : ℕ).testBit ((edgeRow s (u - 1) y).toNat + 2 * (
-    (edgeRow s (u - 2) y).toNat + (edgeRow s u y).toNat +
-    (edgeRow s (u - 1) (y + 1)).toNat + (edgeRow s (u - 1) (y - 1)).toNat))
-
-private lemma edgeRow_neg_y (s : ℕ) (u y : ℤ) : edgeRow s u (-y) = edgeRow s u y := by
-  unfold edgeRow
-  have hcond : (u < 0 ∨ -y < -31 ∨ 31 < -y) ↔ (u < 0 ∨ y < -31 ∨ 31 < y) := by omega
-  simp only [hcond, neg_eq_zero, Int.natAbs_neg]
-
-private lemma edgeUpdate_neg_y (s : ℕ) (u y : ℤ) : edgeUpdate s u (-y) = edgeUpdate s u y := by
-  unfold edgeUpdate
-  have h1 : (-y : ℤ) + 1 = -(y - 1) := by omega
-  have h2 : (-y : ℤ) - 1 = -(y + 1) := by omega
-  rw [h1, h2, edgeRow_neg_y, edgeRow_neg_y, edgeRow_neg_y, edgeRow_neg_y, edgeRow_neg_y]
-  ac_rfl
-
-private lemma edgeRow_abs_y (s : ℕ) (u y : ℤ) : edgeRow s u |y| = edgeRow s u y := by
-  rcases le_total 0 y with hy | hy
-  · simp [abs_of_nonneg hy]
-  · simp [abs_of_nonpos hy, edgeRow_neg_y]
-
-private lemma edgeUpdate_abs_y (s : ℕ) (u y : ℤ) : edgeUpdate s u |y| = edgeUpdate s u y := by
-  rcases le_total 0 y with hy | hy
-  · simp [abs_of_nonneg hy]
-  · simp [abs_of_nonpos hy, edgeUpdate_neg_y]
-
-private lemma edge_check_part (lo hi : ℕ)
-    (h : ∀ q ∈ List.range (hi - lo),
-      ∀ (v : Fin 32) (w : Fin 33),
-        edgeUpdate (lo + q) v.1 w.1 =
-          edgeRow (if lo + q = 65 then 34 else lo + q + 1) v.1 w.1) :
-    ∀ s : Fin 66, lo ≤ s.1 → s.1 < hi → ∀ (v : Fin 32) (w : Fin 33),
-      edgeUpdate s.1 v.1 w.1 =
-        edgeRow (if s.1 = 65 then 34 else s.1 + 1) v.1 w.1 := by
-  intro s hs1 hs2 v w
-  have hm : s.1 - lo ∈ List.range (hi - lo) := List.mem_range.mpr (by omega)
-  have heq : lo + (s.1 - lo) = s.1 := by omega
-  simpa [heq] using h (s.1 - lo) hm v w
-
-private lemma ec0 : ∀ q ∈ List.range (11 - 0), ∀ (v : Fin 32) (w : Fin 33),
-    edgeUpdate (0 + q) v.1 w.1 = edgeRow (if 0 + q = 65 then 34 else 0 + q + 1) v.1 w.1 := by
-  decide +kernel
-
-private lemma ec1 : ∀ q ∈ List.range (22 - 11), ∀ (v : Fin 32) (w : Fin 33),
-    edgeUpdate (11 + q) v.1 w.1 = edgeRow (if 11 + q = 65 then 34 else 11 + q + 1) v.1 w.1 := by
-  decide +kernel
-
-private lemma ec2 : ∀ q ∈ List.range (33 - 22), ∀ (v : Fin 32) (w : Fin 33),
-    edgeUpdate (22 + q) v.1 w.1 = edgeRow (if 22 + q = 65 then 34 else 22 + q + 1) v.1 w.1 := by
-  decide +kernel
-
-private lemma ec3 : ∀ q ∈ List.range (44 - 33), ∀ (v : Fin 32) (w : Fin 33),
-    edgeUpdate (33 + q) v.1 w.1 = edgeRow (if 33 + q = 65 then 34 else 33 + q + 1) v.1 w.1 := by
-  decide +kernel
-
-private lemma ec4 : ∀ q ∈ List.range (55 - 44), ∀ (v : Fin 32) (w : Fin 33),
-    edgeUpdate (44 + q) v.1 w.1 = edgeRow (if 44 + q = 65 then 34 else 44 + q + 1) v.1 w.1 := by
-  decide +kernel
-
-private lemma ec5 : ∀ q ∈ List.range (66 - 55), ∀ (v : Fin 32) (w : Fin 33),
-    edgeUpdate (55 + q) v.1 w.1 = edgeRow (if 55 + q = 65 then 34 else 55 + q + 1) v.1 w.1 := by
-  decide +kernel
-
-private lemma edge_transition (s : Fin 66) (u y : ℤ) (hu : u ≤ 31) :
-    edgeUpdate s.1 u y = edgeRow (if s.1 = 65 then 34 else s.1 + 1) u y := by
-  by_cases inner : 0 ≤ u ∧ -32 ≤ y ∧ y ≤ 32
-  · rw [← edgeUpdate_abs_y, ← edgeRow_abs_y]
-    have hy0 : 0 ≤ |y| := abs_nonneg y
-    have hy32 : |y| ≤ 32 := abs_le.mpr ⟨by omega, by omega⟩
-    let v : Fin 32 := ⟨u.toNat, by omega⟩
-    let w : Fin 33 := ⟨(|y|).toNat, by omega⟩
-    have hv : (v.1 : ℤ) = u := by dsimp [v]; omega
-    have hw : (w.1 : ℤ) = |y| := by dsimp [w]; omega
-    rw [← hv, ← hw]
-    rcases (by omega : s.1 < 11 ∨ (11 ≤ s.1 ∧ s.1 < 22) ∨ (22 ≤ s.1 ∧ s.1 < 33) ∨
-        (33 ≤ s.1 ∧ s.1 < 44) ∨ (44 ≤ s.1 ∧ s.1 < 55) ∨ 55 ≤ s.1) with
-      h | h | h | h | h | h
-    · exact edge_check_part 0 11 ec0 s (by omega) h v w
-    · exact edge_check_part 11 22 ec1 s h.1 h.2 v w
-    · exact edge_check_part 22 33 ec2 s h.1 h.2 v w
-    · exact edge_check_part 33 44 ec3 s h.1 h.2 v w
-    · exact edge_check_part 44 55 ec4 s h.1 h.2 v w
-    · exact edge_check_part 55 66 ec5 s h s.2 v w
-  · have off (q : ℕ) (v z : ℤ) (h : v < 0 ∨ z < -31 ∨ 31 < z) :
-        edgeRow q v z = decide (q % 2 = 1) := if_pos h
-    simp only [edgeUpdate,
-      off _ _ _ (show u - 1 < 0 ∨ y < -31 ∨ 31 < y by omega),
-      off _ _ _ (show u < 0 ∨ y < -31 ∨ 31 < y by omega),
-      off _ _ _ (show u - 2 < 0 ∨ y < -31 ∨ 31 < y by omega),
-      off _ _ _ (show u - 1 < 0 ∨ y + 1 < -31 ∨ 31 < y + 1 by omega),
-      off _ _ _ (show u - 1 < 0 ∨ y - 1 < -31 ∨ 31 < y - 1 by omega)]
-    rcases Nat.mod_two_eq_zero_or_one s.1 with hs | hs
-    · have hs' : (if s.1 = 65 then 34 else s.1 + 1) % 2 = 1 := by split_ifs <;> omega
-      simp [hs, hs']
-    · have hs' : (if s.1 = 65 then 34 else s.1 + 1) % 2 = 0 := by split_ifs <;> omega
-      simp [hs, hs']
-      decide
-
-private lemma edge_live (t : ℕ) (u y : ℤ) (hu : u ≤ 31) :
-    cell 137 t ((t : ℤ) - u) y = edgeRow (edgePhase t) u y := by
-  induction t generalizing u y with
-  | zero =>
-    simp only [edgePhase, show 0 < 34 by decide, if_true, edgeRow, Nat.cast_zero, zero_sub,
-      cell, neg_eq_zero]
-    split_ifs with h
-    · change decide (u = 0 ∧ y = 0) = false
-      exact decide_eq_false (by omega)
-    · rfl
-  | succ t ih =>
-    have hbound : edgePhase t < 66 := by unfold edgePhase; split <;> omega
-    have hnext : edgePhase (t + 1) = if edgePhase t = 65 then 34 else edgePhase t + 1 := by
-      simp only [edgePhase]
-      split_ifs <;> omega
-    rw [hnext, cell]
-    dsimp only
-    have ab : ((t + 1 : ℕ) : ℤ) - u = (t : ℤ) - (u - 1) := by omega
-    have ar : ((t + 1 : ℕ) : ℤ) - u + 1 = (t : ℤ) - (u - 2) := by omega
-    have al : ((t + 1 : ℕ) : ℤ) - u - 1 = (t : ℤ) - u := by omega
-    rw [ar, al, ab, ih (u - 1) y (by omega), ih u y hu, ih (u - 2) y (by omega),
-      ih (u - 1) (y + 1) (by omega), ih (u - 1) (y - 1) (by omega)]
-    exact edge_transition ⟨_, hbound⟩ u y hu
-
-private lemma final_table_ok : ∀ (s : Fin 66) (u : Fin 32),
-    24 ≤ s.1 → 15 ≤ u.1 → (s.1 < 34 → 3 + u.1 ≤ s.1) →
-    (9 * (s.1 : ℤ) - (u.1 : ℤ) + 1) % 24 = 0 →
-    edgeRow s.1 u.1 1 = false := by
-  decide +kernel
-
-theorem OMA.solution : OMA.R_oeis_a279141_R1_H1_R1.H1 := by
-  intro t x ht hx hlo hhi hmod
-  let u : ℤ := (t : ℤ) - x
-  have hu_range : 15 ≤ u ∧ u ≤ 31 := ⟨by omega, by omega⟩
-  have hx_eq : x = (t : ℤ) - u := by dsimp [u]; omega
-  rw [hx_eq, edge_live t u 1 hu_range.2]
-  have hs_lt : edgePhase t < 66 := by unfold edgePhase; split_ifs <;> omega
-  have hs_ge : 24 ≤ edgePhase t := by unfold edgePhase; split_ifs <;> omega
-  have hs_early : edgePhase t < 34 → 3 + u.toNat ≤ edgePhase t := by
-    intro hlt
-    have ht34 : t < 34 := by
-      by_contra hge
-      have : 34 ≤ edgePhase t := by unfold edgePhase; split_ifs; all_goals omega
-      omega
-    have he : edgePhase t = t := by unfold edgePhase; exact if_pos ht34
-    omega
-  have hs_mod8 : ((edgePhase t : ℤ) - (t : ℤ)) % 8 = 0 := by
-    unfold edgePhase
-    split_ifs <;> omega
-  have hmod' : (9 * (edgePhase t : ℤ) - ((u.toNat : ℕ) : ℤ) + 1) % 24 = 0 := by
-    have h1 : (9 * (t : ℤ) - u + 1) % 24 = 0 := by
-      have heq : x + 8 * (t : ℤ) + 1 = 9 * (t : ℤ) - u + 1 := by dsimp [u]; omega
-      rw [← heq]
-      exact hmod
-    omega
-  let sF : Fin 66 := ⟨edgePhase t, hs_lt⟩
-  let uF : Fin 32 := ⟨u.toNat, by omega⟩
-  have huF : (uF.1 : ℤ) = u := by dsimp [uF]; omega
-  simpa [sF, uF, huF] using final_table_ok sF uF hs_ge (by omega) hs_early hmod'
+  let edgeRow (s : ℕ) (u y : ℤ) : Bool :=
+    if u < 0 ∨ y < -31 ∨ 31 < y then decide (s%2=1)
+    else if s=0 then decide (u=0 ∧ y=0)
+    else edgeFrames[s]!.testBit (32*u.toNat + y.natAbs)
+  let edgeUpdate (s : ℕ) (u y : ℤ) : Bool :=
+    (137 : ℕ).testBit ((edgeRow s (u-1) y).toNat + 2*((edgeRow s (u-2) y).toNat +
+      (edgeRow s u y).toNat + (edgeRow s (u-1) (y+1)).toNat +
+      (edgeRow s (u-1) (y-1)).toNat))
+  have edge_transition (s : Fin 66) (u y : ℤ) (hu : u ≤ 31) :
+      edgeUpdate s u y = edgeRow (if s.val=65 then 34 else s.val+1) u y := by
+    by_cases inner : 0 ≤ u ∧ -32 ≤ y ∧ y ≤ 32
+    · let i : Fin 32 := ⟨u.toNat,by omega⟩
+      let j : Fin 65 := ⟨(y+32).toNat,by omega⟩
+      have hi : (i:ℤ) = u := by dsimp [i]; omega
+      have hj : (j:ℤ)-32 = y := by dsimp [j]; omega
+      have checked (q : Fin 66) : ∀ (v : Fin 32) (w : Fin 65),
+          edgeUpdate q v ((w:ℤ)-32) = edgeRow (if q.val=65 then 34 else q.val+1) v ((w:ℤ)-32) := by
+        fin_cases q <;> decide +kernel
+      simpa only [hi,hj] using checked s i j
+    · have off (q : ℕ) (v z : ℤ) (h : v < 0 ∨ z < -31 ∨ 31 < z) : edgeRow q v z = decide (q%2=1) := if_pos h
+      simp only [edgeUpdate, off _ _ _ (show u-1<0 ∨ y < -31 ∨ 31<y by omega),
+        off _ _ _ (show u<0 ∨ y < -31 ∨ 31<y by omega),
+        off _ _ _ (show u-2<0 ∨ y < -31 ∨ 31<y by omega),
+        off _ _ _ (show u-1<0 ∨ y+1 < -31 ∨ 31<y+1 by omega),
+        off _ _ _ (show u-1<0 ∨ y-1 < -31 ∨ 31<y-1 by omega)]
+      fin_cases s <;> decide
+  have edge_live (t : ℕ) (u y : ℤ) (hu : u ≤ 31) :
+      cell 137 t ((t:ℤ)-u) y = edgeRow (edgePhase t) u y := by
+    induction t generalizing u y with
+    | zero =>
+      simp only [edgePhase,show 0<34 by decide,if_true,edgeRow,Nat.cast_zero,zero_sub,cell,neg_eq_zero]
+      split_ifs with h
+      · change decide (_ = 0 ∧ _ = 0) = false
+        apply decide_eq_false; omega
+      · rfl
+    | succ t ih =>
+      have hbound : edgePhase t < 66 := by unfold edgePhase; split <;> omega
+      have hnext : edgePhase (t+1) = if edgePhase t=65 then 34 else edgePhase t+1 := by
+        simp only [edgePhase]; split_ifs <;> omega
+      rw [hnext,cell]
+      dsimp only
+      have ab : ((t+1:ℕ):ℤ)-u = (t:ℤ)-(u-1) := by omega
+      have ar : ((t+1:ℕ):ℤ)-u+1 = (t:ℤ)-(u-2) := by omega
+      have al : ((t+1:ℕ):ℤ)-u-1 = (t:ℤ)-u := by omega
+      rw [ar,al,ab,ih (u-1) y (by omega),ih u y hu,ih (u-2) y (by omega),
+        ih (u-1) (y+1) (by omega),ih (u-1) (y-1) (by omega)]
+      exact edge_transition ⟨_,hbound⟩ u y hu
+  intro t x ht hx hlo hhi hres
+  let u : ℤ := (t:ℤ)-x
+  have ub : 15 ≤ u ∧ u ≤ 31 := by dsimp [u]; omega
+  have hcoord : (t:ℤ)-u=x := by dsimp [u]; omega
+  rw [← hcoord,edge_live t u 1 ub.2]
+  let p : Fin 66 := ⟨edgePhase t,by dsimp [edgePhase]; split <;> omega⟩
+  let d : Fin 32 := ⟨u.toNat,by omega⟩
+  have hd : (d:ℤ)=u := by dsimp [d]; omega
+  have readout : ∀ (q : Fin 66) (v : Fin 32), 24 ≤ q.val → 15 ≤ v.val →
+      (v:ℤ)+3 ≤ (q:ℤ) → (9*(q:ℤ)-(v:ℤ)+1)%24=0 → edgeRow q v 1=false := by
+    decide +kernel
+  change edgeRow p u 1=false
+  rw [← hd]
+  apply readout
+  · dsimp [p,edgePhase]; split <;> omega
+  · omega
+  · dsimp [p,edgePhase]; split <;> omega
+  · dsimp [p,edgePhase]; split <;> omega

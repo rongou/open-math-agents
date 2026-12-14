@@ -1,0 +1,150 @@
+{
+  "_doc": "Best known rigorous enclosure [lo, hi] of each certified physics problem (null: no bound on that side), for points only (lib/ledgercore.ts physicsCredits): the first recorded certified result whose interval is strictly tighter at one end, with lo < hi and meeting this enclosure, earns the problem's points. A problem with no entry earns no points. PROPOSED 12 Dec 2026, extracted from each problem's 'Progress:' sentence (verify_note): a maintainer reviews every entry. REVIEWED 12 Dec 2026: the reviewer's corrections applied, each with its source in 'from'; the cubic SAW upper end stays at the refereed 4.7387 (not the 2026 preprint 4.73195); never edited by contributors.",
+  "baselines": {
+    "aklt-spin-two-square-lattice-spectral-gap": {
+      "lo": "0",
+      "hi": null,
+      "from": "verify_note: a positive lower end"
+    },
+    "bb84-one-way-error-threshold": {
+      "lo": "0.13011",
+      "hi": "0.1464466094",
+      "from": "verify_note: lower end above 0.13011 (largest checker-certified value, 5 Dec 2026; above (2 − √3)/2 ≈ 0.1339746 it beats every claim) or upper end below (2 − √2)/4; hi: (2 − √2)/4 = 0.14644660940673… (refereed upper bound) rounded down (reviewer sign-off 12 Dec 2026)"
+    },
+    "cubic-lattice-bond-percolation-threshold": {
+      "lo": "0.2113",
+      "hi": "0.3472964",
+      "from": "verify_note: a above 0.2113 (ideally above the unreviewed 0.22251) or b below 0.3472964"
+    },
+    "cubic-lattice-dimer-constant": {
+      "lo": "0.441075",
+      "hi": "0.452010",
+      "from": "verify_note: a above 0.441075 or b below 0.452010"
+    },
+    "cubic-lattice-ising-critical-point": {
+      "lo": "0.2164203058",
+      "hi": "0.2293910295",
+      "from": "verify_note: lower end above 0.2164203058 or upper end below 0.2293910295"
+    },
+    "cubic-lattice-saw-connective-constant": {
+      "lo": "4.572140",
+      "hi": "4.7387",
+      "from": "verify_note: lower end above 4.572140 or upper end below 4.7387"
+    },
+    "cubic-lattice-site-percolation-threshold": {
+      "lo": "0.2522",
+      "hi": "1/2",
+      "from": "literature: lo Georgakopoulos-Panagiotis, CPC 2023; hi 1/2 Campanino-Russo 1985 (reviewer sign-off 12 Dec 2026)"
+    },
+    "diamond-lattice-ice-residual-entropy": {
+      "lo": "1.5053744189",
+      "hi": "1.52769873835",
+      "from": "verify_note: a above 1.5053744189 or b below 1.52769873835"
+    },
+    "gilbert-disk-model-critical-density": {
+      "lo": "0.7698",
+      "hi": "3.372",
+      "from": "verify_note: a above 0.7698 or b below 3.372; reaching the Monte Carlo window rigorously would be a major result"
+    },
+    "ground-state-energy-spin-half-pyrochlore-heisenberg-antiferromagnet": {
+      "lo": "-0.5415476",
+      "hi": "-0.46713",
+      "from": "verify_note: lower end above -0.5415476 (best checker-accepted, 2 Dec 2026) or upper end below -0.46713 (best proved); below -0.48947 also beats the best variational estimat"
+    },
+    "ground-state-energy-spin-half-triangular-heisenberg-antiferromagnet": {
+      "lo": "-0.60",
+      "hi": "-0.53",
+      "from": "verify_note: a >= -0.60 or b <= -0.53"
+    },
+    "growth-constant-polyhexes-triangular-lattice-site-animals": {
+      "lo": "4.8049",
+      "hi": "5.9047",
+      "from": "verify_note: upper end below 5.9047, or lower end above 4.8049; run.py may read the published counts up to n = 46 (Guttmann 2009) as input"
+    },
+    "growth-constant-polyiamonds-honeycomb-site-animals": {
+      "lo": "2.8578",
+      "hi": "3.6107186",
+      "from": "verify_note: lower end above 2.8578 or upper end below $1+2z+3z^2=3.6107186\\ldots$ ($2z^3+z^2=1$); hi: that bound 3.61071861… rounded down (reviewer sign-off 12 Dec 2026)"
+    },
+    "henon-map-topological-entropy": {
+      "lo": "0.46469",
+      "hi": "0.6931471805",
+      "from": "verify_note: upper end below $\\log 2$ or lower end above 0.46469; hi: log 2 = 0.69314718055… (degree-2 polynomial map) rounded down (reviewer sign-off 12 Dec 2026)"
+    },
+    "honeycomb-lattice-monomer-dimer-entropy": {
+      "lo": "0.58170036482",
+      "hi": "0.58170036794",
+      "from": "verify_note: a lower end above 0.58170036482 or an upper end below 0.58170036794"
+    },
+    "kagome-heisenberg-ground-state-energy": {
+      "lo": "-0.454976",
+      "hi": "-0.4332",
+      "from": "verify_note: a above -0.454976 or b below -0.4332"
+    },
+    "kagome-lattice-bond-percolation-threshold": {
+      "lo": "0.522551",
+      "hi": "0.526490",
+      "from": "verify_note: a above 0.522551 or b below 0.526490 (ideally beyond the unreviewed 0.523680100 and 0.525533999)"
+    },
+    "klarner-constant-polyomino-growth": {
+      "lo": "4.00253",
+      "hi": "4.29569",
+      "from": "verify_note: lower end above 4.00253 or upper end below 4.29569"
+    },
+    "lennard-jones-eight-atom-cluster-minimum": {
+      "lo": "-19.8215",
+      "hi": "-19.8214891922",
+      "from": "verify_note: a above -19.8215; hi: energy of the known C_s minimiser, enclosed in Li arXiv 2611.37098 (an explicit configuration at that energy is not progress) (reviewer sign-off 12 Dec 2026)"
+    },
+    "one-dimensional-contact-process-critical-rate": {
+      "lo": "1.5517",
+      "hi": "1.942",
+      "from": "verify_note: a above 1.5517 or b below 1.942"
+    },
+    "oriented-bond-percolation-threshold-square-lattice": {
+      "lo": "0.636893",
+      "hi": "2/3",
+      "from": "literature: lo Couronne arXiv 2308.11259 (preprint); hi 2/3 Liggett 1995 (reviewer sign-off 12 Dec 2026)"
+    },
+    "polycube-growth-constant-cubic-lattice-animals": {
+      "lo": "6.5542",
+      "hi": "9.3835",
+      "from": "verify_note: a above 6.5542 or b below 9.3835"
+    },
+    "regular-tetrahedra-packing-density-upper-bound": {
+      "lo": "4000/4671",
+      "hi": "0.99",
+      "from": "verify_note: b at most 0.99, or a above 4000/4671"
+    },
+    "shastry-sutherland-dimer-phase-boundary": {
+      "lo": "0.63",
+      "hi": "0.7050",
+      "from": "verify_note: a above 0.63 or b below 0.7050"
+    },
+    "square-lattice-hard-core-uniqueness-threshold": {
+      "lo": "2.538",
+      "hi": "5.3506",
+      "from": "verify_note: a above 2.538 or b below 5.3506"
+    },
+    "square-lattice-heisenberg-ground-state-energy": {
+      "lo": "-0.68",
+      "hi": "-0.668047",
+      "from": "verify_note: b below -0.668047 or a above -0.68"
+    },
+    "square-lattice-saw-connective-constant": {
+      "lo": "2.6275696",
+      "hi": "2.6586513",
+      "from": "verify_note: a above 2.6275696 or b below 2.6586513"
+    },
+    "square-lattice-site-percolation-threshold": {
+      "lo": "0.55855",
+      "hi": "0.63345",
+      "from": "verify_note: a above 0.55855 or b below 0.63345"
+    },
+    "two-electron-atom-critical-nuclear-charge": {
+      "lo": "1/2",
+      "hi": "0.9111",
+      "from": "verify_note: a above 1/2 or b below 0.9111"
+    }
+  }
+}

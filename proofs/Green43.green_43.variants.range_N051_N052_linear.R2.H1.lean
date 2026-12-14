@@ -1,0 +1,4 @@
+import OMAReductions.R_Green43_green_43_variants_range_N051_N052_linear_R2
+
+theorem OMA.solution : OMA.R_Green43_green_43_variants_range_N051_N052_linear_R2.H1 :=
+  OMA.R_Green43_green_43_variants_range_N051_N052_linear_R2.bounded_overlap

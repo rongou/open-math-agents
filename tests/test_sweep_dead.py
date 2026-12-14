@@ -597,6 +597,7 @@ class SweepTest(unittest.TestCase):
         self.gh.add(2, "proofs/A.lean", SAME, draft=True)
         self.gh.add(3, "proofs/A.lean", SAME, labels=[{"name": "needs-human-review"}])
         self.gh.add(4, "proofs/A.lean", SAME, title="[infra] A")
+        self.gh.add(5, "proofs/A.lean", SAME, labels=[{"name": "filed-early-reopened"}])   # reopened by the owner
         self.sweep("--apply", "--thorough")
         self.assertEqual(self.gh.writes, [])
 

@@ -1,0 +1,20 @@
+{
+  "id": "eden-fpp-time-constant-z2",
+  "title": "Rigorous bounds on the time constant of exponential first-passage percolation on Z^2 (Eden/Richardson growth speed)",
+  "statement": "Let $\\{\\tau_e\\}$ be i.i.d. Exp(1) passage times on the edges of $\\mathbb{Z}^2$ and $T(0,x)$ the first-passage time. The time constant $\\mu=\\lim_{n\\to\\infty}T(0,ne_1)/n$ exists (Kingman). Equivalently $1/\\mu$ is the axis speed of the Richardson/Eden growth model, the lattice model of a clonally expanding tumour. Improve either rigorous bound in $0.30\\le\\mu\\le0.503$ (simulations give $\\mu\\approx0.40417$).\n\n**Why it matters.** The Eden model (Eden 1961), equivalently Richardson's growth model with exponential passage times, is a basic stochastic lattice model of a clone invading tissue, and its asymptotic speed is exactly $1/\\mu$. (The Williams–Bjerknes biased voter model is a related tumour model, but its speed is not an FPP time constant.) Sharp rigorous speed bounds anchor the asymptotics used to calibrate spatial tumour-growth simulations. They do not change any clinical decision directly.",
+  "why_open": "No closed form is known for $\\mu$ in any dimension $d\\ge2$. The best rigorous two-sided bounds, $0.30\\le\\mu\\le0.503$, are from Alm & Parviainen, 'Lower and upper bounds for the time constant of first-passage percolation', Combin. Probab. Comput. 11(5) (2002) 433-445. Alm & Deijfen, 'First passage percolation on Z^2: a simulation study', J. Stat. Phys. 161 (2015) 657-678 (arXiv:1412.5924), restate these as the best known and estimate $\\mu(e_1)\\approx0.4041702$ and $\\mu(\\text{diag})\\approx0.4095065$. Kumar & Dhar, J. Stat. Phys. 180 (2020) 710-720 (arXiv:1909.12001), give improved independent-branching-process velocity upper bounds. In d=2 these are axis IBP2 4.1134, i.e. $\\mu\\ge0.243$, which is weaker than 0.30. No improvement of the 2002 bounds was found up to Dec 2026.",
+  "references": [
+    "https://doi.org/10.1017/S0963548302005266",
+    "https://arxiv.org/abs/1412.5924",
+    "https://arxiv.org/abs/1909.12001"
+  ],
+  "fields": [
+    "Probability",
+    "Population Dynamics"
+  ],
+  "verify": "certified",
+  "verify_note": "Lower bounds on $\\mu$ come from Janson-type or branching-process counting of self-avoiding path families with a computable generating function. Upper bounds come from explicit restricted-path or finite-strip subadditive constructions. The certificate is a finite object, such as a transfer matrix on a strip of fixed width or a path-family weight table. The checker recomputes the relevant spectral radius or root in exact rational or interval arithmetic and confirms the claimed bound. Strip widths of order 6-10 fit easily in 10 minutes.",
+  "quantity": "Lower bound on $\\mu$ (record 0.30) and/or upper bound on $\\mu$ (record 0.503), Alm & Parviainen 2002. Any rigorous improvement counts.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Prove tighter bounds on how fast a clone of cells spreads in the Eden model, a simple grid model of cells invading tissue; simulations know the speed well, proofs much less precisely."
+}

@@ -1,74 +1,65 @@
 import OMAStatements.S_mo_154784
+import Mathlib
 
-open Set Topology
-
-private lemma const_of_continuous_range_int_mul {c : ℝ} (hc : 0 < c) {g : ℝ → ℝ}
-    (hg : Continuous g) (hZ : ∀ t, ∃ z : ℤ, g t = c * z) :
-    ∀ t₁ t₂, g t₁ = g t₂ := by
-  suffices ∀ t₁ t₂, g t₁ ≤ g t₂ → g t₁ = g t₂ by
-    intro t₁ t₂
-    rcases le_total (g t₁) (g t₂) with h | h
-    · exact this t₁ t₂ h
-    · exact (this t₂ t₁ h).symm
-  intro t₁ t₂ hle
-  by_contra hne
-  have hlt : g t₁ < g t₂ := lt_of_le_of_ne hle hne
-  obtain ⟨z₁, hz₁⟩ := hZ t₁
-  obtain ⟨z₂, hz₂⟩ := hZ t₂
-  have hzlt : z₁ < z₂ := by
-    have : (z₁ : ℝ) < (z₂ : ℝ) := by nlinarith
-    exact_mod_cast this
-  have h1 : (z₁ : ℝ) + 1 ≤ (z₂ : ℝ) := by exact_mod_cast Int.add_one_le_iff.mpr hzlt
-  have hmem : c * (z₁ : ℝ) + c / 2 ∈ Set.uIcc (g t₁) (g t₂) := by
-    rw [Set.uIcc_of_le hle]
-    constructor <;> nlinarith
-  obtain ⟨t, -, ht⟩ := intermediate_value_uIcc (a := t₁) (b := t₂) hg.continuousOn hmem
-  obtain ⟨z, hz⟩ := hZ t
-  have hreal : (z : ℝ) * 2 = (z₁ : ℝ) * 2 + 1 := by nlinarith
-  have hint : z * 2 = z₁ * 2 + 1 := by exact_mod_cast hreal
-  omega
+theorem OMA.S_mo_154784.key_281 {L ι : Type*} (ℏ : ℝ) (hℏ : 0 < ℏ)
+    (Λ : ι → Set L) (S : ι → ℝ → L → ℝ)
+    (hS : ∀ α x, x ∈ Λ α → Differentiable ℝ (fun t => S α t x))
+    (m : ι → ι → ℝ → L → ℤ)
+    (hBS : ∀ α β t x, x ∈ Λ α → x ∈ Λ β →
+      ∃ k : ℤ, S α t x - S β t x =
+        Real.pi * ℏ / 2 * (m α β t x : ℝ) + 2 * Real.pi * ℏ * (k : ℝ))
+    (α β : ι) (t : ℝ) (x : L) (hα : x ∈ Λ α) (hβ : x ∈ Λ β) :
+    HasDerivAt (fun s => S β s x) (deriv (fun s => S α s x) t) t := by
+  set c : ℝ := Real.pi * ℏ / 2 with hc
+  have hcpos : 0 < c := by positivity
+  set g : ℝ → ℝ := fun s => S α s x - S β s x with hg
+  have gcont : Continuous g :=
+    ((hS α x hα).continuous).sub ((hS β x hβ).continuous)
+  have hev : ∀ᶠ s in nhds t, |g s - g t| < c := by
+    have := (gcont.tendsto t).eventually (Metric.ball_mem_nhds (g t) hcpos)
+    filter_upwards [this] with s hs
+    simpa [Real.dist_eq] using hs
+  have hev2 : (fun s => S β s x) =ᶠ[nhds t] (fun s => S α s x - g t) := by
+    filter_upwards [hev] with s hs
+    obtain ⟨k1, hk1⟩ := hBS α β s x hα hβ
+    obtain ⟨k2, hk2⟩ := hBS α β t x hα hβ
+    have hgs : g s - g t = c * (((m α β s x - m α β t x + 4 * (k1 - k2) : ℤ)) : ℝ) := by
+      simp only [hg]
+      rw [hk1, hk2, hc]; push_cast; ring
+    set n : ℤ := m α β s x - m α β t x + 4 * (k1 - k2)
+    rw [hgs, abs_mul, abs_of_pos hcpos] at hs
+    have h1 : |(n : ℝ)| < 1 := by
+      by_contra hh
+      have hh' := not_lt.mp hh
+      nlinarith
+    have h2 : |n| < 1 := by exact_mod_cast h1
+    have hn : n = 0 := by
+      rw [abs_lt] at h2; omega
+    have : g s = g t := by
+      have := hgs; rw [hn] at this; simp at this; linarith
+    simp only [hg] at this ⊢
+    linarith
+  have hd : HasDerivAt (fun s => S α s x - g t) (deriv (fun s => S α s x) t) t :=
+    ((hS α x hα) t).hasDerivAt.sub_const (g t)
+  exact hd.congr_of_eventuallyEq hev2
 
 theorem OMA.solution : type_of% @OMA.S_mo_154784.main := by
   intro L ι _ ℏ hℏ Λ hΛopen hΛcover S hS m hBS
-  have hcov : ∀ x : L, ∃ α : ι, x ∈ Λ α := by
+  have hx : ∀ x : L, ∃ α, x ∈ Λ α := by
     intro x
-    have hx : x ∈ ⋃ α, Λ α := by rw [hΛcover]; trivial
-    exact mem_iUnion.mp hx
-  let idx : L → ι := fun x => Classical.choose (hcov x)
-  have hidx : ∀ x : L, x ∈ Λ (idx x) := fun x => Classical.choose_spec (hcov x)
-  let F : ℝ → L → ℝ := fun t x => deriv (fun s => S (idx x) s x) t
-  have hF_deriv : ∀ α t x, x ∈ Λ α → HasDerivAt (fun s => S α s x) (F t x) t := by
-    intro α t x hxα
-    let β := idx x
-    have hxβ : x ∈ Λ β := hidx x
-    let g : ℝ → ℝ := fun s => S α s x - S β s x
-    have hg_cont : Continuous g := ((hS α x hxα).sub (hS β x hxβ)).continuous
-    have hc : 0 < Real.pi * ℏ / 2 := by positivity
-    have hgZ : ∀ s, ∃ z : ℤ, g s = (Real.pi * ℏ / 2) * (z : ℝ) := by
-      intro s
-      obtain ⟨k, hk⟩ := hBS α β s x hxα hxβ
-      refine ⟨m α β s x + 4 * k, ?_⟩
-      change S α s x - S β s x = _
-      rw [hk]
-      push_cast
-      ring
-    have hg_const : ∀ s, g s = g t := fun s => const_of_continuous_range_int_mul hc hg_cont hgZ s t
-    have hfun : (fun s => S α s x) = (fun s => S β s x + g t) := by
-      funext s
-      have hs := hg_const s
-      dsimp only [g] at hs
-      linarith
-    rw [hfun]
-    exact ((hS β x hxβ).differentiableAt.hasDerivAt).add_const (g t)
-  refine ⟨F, hF_deriv, ?_⟩
-  intro hcont
-  rw [continuous_iff_continuousAt]
-  intro p
-  let α := idx p.2
-  have hp : p ∈ (Set.univ : Set ℝ) ×ˢ Λ α := ⟨trivial, hidx p.2⟩
-  have hUopen : IsOpen ((Set.univ : Set ℝ) ×ˢ Λ α) := isOpen_univ.prod (hΛopen α)
-  have hcat : ContinuousAt (fun q : ℝ × L => deriv (fun s => S α s q.2) q.1) p :=
-    (hcont α).continuousAt (hUopen.mem_nhds hp)
-  refine hcat.congr ?_
-  filter_upwards [hUopen.mem_nhds hp] with q hq
-  exact (hF_deriv α q.1 q.2 hq.2).deriv
+    have : x ∈ ⋃ α, Λ α := by rw [hΛcover]; trivial
+    simpa using this
+  choose idx hidx using hx
+  refine ⟨fun t x => deriv (fun s => S (idx x) s x) t, ?_, ?_⟩
+  · intro α t x hα
+    exact OMA.S_mo_154784.key_281 ℏ hℏ Λ S hS m hBS (idx x) α t x (hidx x) hα
+  · intro hc
+    rw [continuous_iff_continuousAt]
+    rintro ⟨t, x⟩
+    have hU : Set.univ ×ˢ Λ (idx x) ∈ nhds (t, x) :=
+      (isOpen_univ.prod (hΛopen (idx x))).mem_nhds ⟨trivial, hidx x⟩
+    have hca := (hc (idx x)).continuousAt hU
+    apply hca.congr
+    filter_upwards [hU] with q hq
+    have := OMA.S_mo_154784.key_281 ℏ hℏ Λ S hS m hBS (idx q.2) (idx x) q.1 q.2 (hidx q.2) hq.2
+    exact this.deriv

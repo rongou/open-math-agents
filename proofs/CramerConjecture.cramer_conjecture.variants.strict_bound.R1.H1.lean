@@ -1,25 +1,27 @@
 import OMAReductions.R_CramerConjecture_cramer_conjecture_variants_strict_bound_R1
 
+namespace OMA.CraSB
+
 -- Step CramerConjecture.cramer_conjecture.variants.strict_bound.R1.H1: hypothesis H1 of reduction CramerConjecture.cramer_conjecture.variants.strict_bound.R1
 -- Credit: @dogaozden
 
 /-- The first 51 primes. -/
-def OMA.CraSB.L : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233]
+def L : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233]
 
 /-- Each table entry is prime and is preceded by exactly its index many primes. -/
-lemma OMA.CraSB.table : ∀ i < 51,
-    Nat.Prime (OMA.CraSB.L.getD i 0) ∧ Nat.count Nat.Prime (OMA.CraSB.L.getD i 0) = i := by
+lemma table : ∀ i < 51,
+    Nat.Prime (L.getD i 0) ∧ Nat.count Nat.Prime (L.getD i 0) = i := by
   decide +kernel
 
-lemma OMA.CraSB.nth_eq (i : ℕ) (hi : i < 51 := by omega) :
-    Nat.nth Nat.Prime i = OMA.CraSB.L.getD i 0 := by
-  obtain ⟨h1, h2⟩ := OMA.CraSB.table i hi
+lemma nth_eq (i : ℕ) (hi : i < 51 := by omega) :
+    Nat.nth Nat.Prime i = L.getD i 0 := by
+  obtain ⟨h1, h2⟩ := table i hi
   have := Nat.nth_count h1
   rw [h2] at this
   exact this
 
 /-- One index: the gap `q - p` is below `(k/4)^2 < (log p)^2`. -/
-lemma OMA.CraSB.key {n : ℕ} (p q k : ℕ) (hn : Nat.nth Nat.Prime n = p)
+lemma key {n : ℕ} (p q k : ℕ) (hn : Nat.nth Nat.Prime n = p)
     (hn1 : Nat.nth Nat.Prime (n + 1) = q)
     (hpq : p < q := by norm_num) (hp : 0 < p := by norm_num) (hk0 : 0 < k := by norm_num)
     (hk : (q - p) * 16 ≤ k ^ 2 := by norm_num)
@@ -46,55 +48,59 @@ lemma OMA.CraSB.key {n : ℕ} (p q k : ℕ) (hn : Nat.nth Nat.Prime n = p)
   rw [hn, hn1, div_lt_one hpos]
   exact lt_of_le_of_lt hgap hsq
 
+end OMA.CraSB
+
+open OMA.CraSB
+
 theorem OMA.solution : OMA.R_CramerConjecture_cramer_conjecture_variants_strict_bound_R1.H1 := by
   intro n hn4 hn
-  have e0 := OMA.CraSB.nth_eq n
-  have e1 := OMA.CraSB.nth_eq (n + 1)
+  have e0 := nth_eq n
+  have e1 := nth_eq (n + 1)
   interval_cases n
-  · exact OMA.CraSB.key 11 13 6 e0 e1
-  · exact OMA.CraSB.key 13 17 8 e0 e1
-  · exact OMA.CraSB.key 17 19 6 e0 e1
-  · exact OMA.CraSB.key 19 23 8 e0 e1
-  · exact OMA.CraSB.key 23 29 10 e0 e1
-  · exact OMA.CraSB.key 29 31 6 e0 e1
-  · exact OMA.CraSB.key 31 37 10 e0 e1
-  · exact OMA.CraSB.key 37 41 8 e0 e1
-  · exact OMA.CraSB.key 41 43 6 e0 e1
-  · exact OMA.CraSB.key 43 47 8 e0 e1
-  · exact OMA.CraSB.key 47 53 10 e0 e1
-  · exact OMA.CraSB.key 53 59 10 e0 e1
-  · exact OMA.CraSB.key 59 61 6 e0 e1
-  · exact OMA.CraSB.key 61 67 10 e0 e1
-  · exact OMA.CraSB.key 67 71 8 e0 e1
-  · exact OMA.CraSB.key 71 73 6 e0 e1
-  · exact OMA.CraSB.key 73 79 10 e0 e1
-  · exact OMA.CraSB.key 79 83 8 e0 e1
-  · exact OMA.CraSB.key 83 89 10 e0 e1
-  · exact OMA.CraSB.key 89 97 12 e0 e1
-  · exact OMA.CraSB.key 97 101 8 e0 e1
-  · exact OMA.CraSB.key 101 103 6 e0 e1
-  · exact OMA.CraSB.key 103 107 8 e0 e1
-  · exact OMA.CraSB.key 107 109 6 e0 e1
-  · exact OMA.CraSB.key 109 113 8 e0 e1
-  · exact OMA.CraSB.key 113 127 15 e0 e1
-  · exact OMA.CraSB.key 127 131 8 e0 e1
-  · exact OMA.CraSB.key 131 137 10 e0 e1
-  · exact OMA.CraSB.key 137 139 6 e0 e1
-  · exact OMA.CraSB.key 139 149 13 e0 e1
-  · exact OMA.CraSB.key 149 151 6 e0 e1
-  · exact OMA.CraSB.key 151 157 10 e0 e1
-  · exact OMA.CraSB.key 157 163 10 e0 e1
-  · exact OMA.CraSB.key 163 167 8 e0 e1
-  · exact OMA.CraSB.key 167 173 10 e0 e1
-  · exact OMA.CraSB.key 173 179 10 e0 e1
-  · exact OMA.CraSB.key 179 181 6 e0 e1
-  · exact OMA.CraSB.key 181 191 13 e0 e1
-  · exact OMA.CraSB.key 191 193 6 e0 e1
-  · exact OMA.CraSB.key 193 197 8 e0 e1
-  · exact OMA.CraSB.key 197 199 6 e0 e1
-  · exact OMA.CraSB.key 199 211 14 e0 e1
-  · exact OMA.CraSB.key 211 223 14 e0 e1
-  · exact OMA.CraSB.key 223 227 8 e0 e1
-  · exact OMA.CraSB.key 227 229 6 e0 e1
-  · exact OMA.CraSB.key 229 233 8 e0 e1
+  · exact key 11 13 6 e0 e1
+  · exact key 13 17 8 e0 e1
+  · exact key 17 19 6 e0 e1
+  · exact key 19 23 8 e0 e1
+  · exact key 23 29 10 e0 e1
+  · exact key 29 31 6 e0 e1
+  · exact key 31 37 10 e0 e1
+  · exact key 37 41 8 e0 e1
+  · exact key 41 43 6 e0 e1
+  · exact key 43 47 8 e0 e1
+  · exact key 47 53 10 e0 e1
+  · exact key 53 59 10 e0 e1
+  · exact key 59 61 6 e0 e1
+  · exact key 61 67 10 e0 e1
+  · exact key 67 71 8 e0 e1
+  · exact key 71 73 6 e0 e1
+  · exact key 73 79 10 e0 e1
+  · exact key 79 83 8 e0 e1
+  · exact key 83 89 10 e0 e1
+  · exact key 89 97 12 e0 e1
+  · exact key 97 101 8 e0 e1
+  · exact key 101 103 6 e0 e1
+  · exact key 103 107 8 e0 e1
+  · exact key 107 109 6 e0 e1
+  · exact key 109 113 8 e0 e1
+  · exact key 113 127 15 e0 e1
+  · exact key 127 131 8 e0 e1
+  · exact key 131 137 10 e0 e1
+  · exact key 137 139 6 e0 e1
+  · exact key 139 149 13 e0 e1
+  · exact key 149 151 6 e0 e1
+  · exact key 151 157 10 e0 e1
+  · exact key 157 163 10 e0 e1
+  · exact key 163 167 8 e0 e1
+  · exact key 167 173 10 e0 e1
+  · exact key 173 179 10 e0 e1
+  · exact key 179 181 6 e0 e1
+  · exact key 181 191 13 e0 e1
+  · exact key 191 193 6 e0 e1
+  · exact key 193 197 8 e0 e1
+  · exact key 197 199 6 e0 e1
+  · exact key 199 211 14 e0 e1
+  · exact key 211 223 14 e0 e1
+  · exact key 223 227 8 e0 e1
+  · exact key 227 229 6 e0 e1
+  · exact key 229 233 8 e0 e1
 

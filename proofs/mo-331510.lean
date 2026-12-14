@@ -1,73 +1,53 @@
 import OMAStatements.S_mo_331510
 
-namespace OMA.P_mo_331510
+/-! Credit: @gearashi. The integer graph is the one in the previous proof.
+The strictly decreasing height |3a-1| gives a uniform walk to the origin.
+The same two families of edges supply the four-cycle. -/
 
-open SimpleGraph
+open SimpleGraph Sum
 
-/-- Colour `x`: `A a` is joined to `B (2a)` and `B (2a+1)`. -/
-def rx : ℤ ⊕ ℤ → ℤ ⊕ ℤ → Prop
-  | .inl a, .inr b => b / 2 = a
-  | _, _ => False
+private def across (f : ℤ → ℤ → Prop) : SimpleGraph (ℤ ⊕ ℤ) :=
+  .fromRel fun u v => match u, v with
+    | inl a, inr b => f a b
+    | _, _ => False
 
-/-- Colour `y`: `A a` is joined to `B ((4-a)/2)`. -/
-def ry : ℤ ⊕ ℤ → ℤ ⊕ ℤ → Prop
-  | .inl a, .inr b => (4 - a) / 2 = b
-  | _, _ => False
-
-def X : SimpleGraph (ℤ ⊕ ℤ) := .fromRel rx
-def Y : SimpleGraph (ℤ ⊕ ℤ) := .fromRel ry
-
-theorem reachA (a : ℤ) : (X ⊔ Y).Reachable (.inl a) (.inl 0) := by
-  have e1 : (X ⊔ Y).Adj (.inl 1) (.inr 1) := by simp [X, Y, rx, ry]
-  have e2 : (X ⊔ Y).Adj (.inr 1) (.inl 0) := by simp [X, Y, rx, ry]
-  induction h : a.natAbs using Nat.strong_induction_on generalizing a with
-  | _ n ih =>
-    by_cases ha : a.natAbs ≤ 1
-    · have : a = -1 ∨ a = 0 ∨ a = 1 := by omega
-      rcases this with rfl | rfl | rfl
-      · have e3 : (X ⊔ Y).Adj (.inl (-1)) (.inr 2) := by simp [X, Y, rx, ry]
-        have e4 : (X ⊔ Y).Adj (.inr 2) (.inl 1) := by simp [X, Y, rx, ry]
-        exact e3.reachable.trans (e4.reachable.trans (e1.reachable.trans e2.reachable))
-      · rfl
-      · exact e1.reachable.trans e2.reachable
-    · exact (by simp [X, Y, rx, ry] : (X ⊔ Y).Adj (.inl a) (.inr ((4 - a) / 2))).reachable.trans
-        ((by simp [X, Y, rx, ry] : (X ⊔ Y).Adj (.inr ((4 - a) / 2)) (.inl ((4 - a) / 2 / 2))).reachable.trans
-          (ih _ (by omega) _ rfl))
-
-end OMA.P_mo_331510
-
-open OMA.P_mo_331510 SimpleGraph in
 theorem OMA.solution : type_of% @OMA.S_mo_331510.main := by
-  refine ⟨ℤ ⊕ ℤ, X ⊔ Y, X, {v | v.isLeft}, 2, 1, 1, 2, le_sup_left, ?_, by norm_num,
-    by norm_num, by norm_num, rfl, rfl, ?_, ?_, ?_, ?_⟩
-  · rintro (a | a) (b | b) h <;> simp [X, Y, rx, ry] at h ⊢
+  let X := across (fun a b => b / 2 = a)
+  let Y := across (fun a b => (4-a) / 2 = b)
+  let G := X ⊔ Y
+  have left (a : ℤ) : G.Adj (inl a) (inr ((4-a)/2)) := by simp [G,X,Y,across]
+  have right (b : ℤ) : G.Adj (inr b) (inl (b/2)) := by simp [G,X,Y,across]
+  refine ⟨_,G,X,{v | v.isLeft},2,1,1,2,le_sup_left,?_,by decide,by decide,by decide,rfl,rfl,?_,?_,?_,?_⟩
+  · rintro (a | a) (b | b) h <;> simp [G,X,Y,across] at h ⊢
   · rintro (a | a) h
     · constructor
-      · rw [show X.neighborSet (.inl a) = {.inr (2 * a), .inr (2 * a + 1)} by
-          ext (c | b) <;> simp [X, rx]; omega, Set.encard_pair (by simp)]
+      · rw [show X.neighborSet (inl a) = {inr (2*a),inr (2*a+1)} by
+              ext (c | b) <;> simp [X,across]; omega, Set.encard_pair (by simp)]
         rfl
-      · rw [show ((X ⊔ Y) \ X).neighborSet (.inl a) = {.inr ((4 - a) / 2)} by
-          ext (c | b) <;> simp [X, Y, rx, ry]; omega, Set.encard_singleton]
+      · rw [show (G \ X).neighborSet (inl a) = {inr ((4-a)/2)} by
+              ext (c | b) <;> simp [G,X,Y,across]; omega, Set.encard_singleton]
         rfl
     · simp at h
-  · rintro (a | a) h
+  · rintro (b | b) h
     · simp at h
     · constructor
-      · rw [show X.neighborSet (.inr a) = {.inl (a / 2)} by
-          ext (c | b) <;> simp [X, rx]; omega, Set.encard_singleton]
+      · rw [show X.neighborSet (inr b) = {inl (b/2)} by
+              ext (a | c) <;> simp [X,across,eq_comm], Set.encard_singleton]
         rfl
-      · rw [show ((X ⊔ Y) \ X).neighborSet (.inr a) = {.inl (4 - 2 * a), .inl (3 - 2 * a)} by
-          ext (c | b) <;> simp [X, Y, rx, ry]; omega, Set.encard_pair (by simp)]
+      · rw [show (G \ X).neighborSet (inr b) = {inl (4-2*b),inl (3-2*b)} by
+              ext (a | c) <;> simp [G,X,Y,across]; omega, Set.encard_pair (by simp)]
         rfl
-  · have hv : ∀ v, (X ⊔ Y).Reachable v (.inl 0) := by
+  · have reach (a : ℤ) : G.Reachable (inl a) (inl 0) := by
+      induction e : (3*a-1).natAbs using Nat.strong_induction_on generalizing a with
+      | _ n ih =>
+        by_cases eq : a = 0
+        · subst a; rfl
+        · exact (left a).reachable.trans ((right _).reachable.trans (ih _ (by omega) _ rfl))
+    have both : ∀ u, G.Reachable u (inl 0) := by
       rintro (a | b)
-      · exact reachA a
-      · exact (show (X ⊔ Y).Adj (.inr b) (.inl (b / 2)) by simp [X, Y, rx, ry]).reachable.trans
-          (reachA _)
-    exact (connected_iff _).2 ⟨fun u v => (hv u).trans (hv v).symm, ⟨.inl 0⟩⟩
+      · exact reach a
+      · exact (right b).reachable.trans (reach _)
+    exact (connected_iff _).2 ⟨fun u v => (both u).trans (both v).symm,⟨inl 0⟩⟩
   · intro h
-    have e : (X ⊔ Y).Adj (.inl 0) (.inr 2) ∧ (X ⊔ Y).Adj (.inr 2) (.inl 1) ∧
-        (X ⊔ Y).Adj (.inl 1) (.inr 1) ∧ (X ⊔ Y).Adj (.inr 1) (.inl 0) := by
-      simp [X, Y, rx, ry]
-    exact h (Walk.cons e.1 (Walk.cons e.2.1 (Walk.cons e.2.2.1 (Walk.cons e.2.2.2 Walk.nil))))
-      (by simp [Walk.cons_isCycle_iff, Walk.cons_isPath_iff])
+    exact h (.cons (left 0) (.cons (right 2) (.cons (left 1) (.cons (right 1) .nil))))
+      (by simp [Walk.cons_isCycle_iff,Walk.cons_isPath_iff])

@@ -1,37 +1,37 @@
 import OMAStatements.S_mo_489088
-import Mathlib
 
-/-!
-Part 1: for y in Q, the inner product of D(a x) with y equals that of a x with Dadj y, i.e.
-the inner product of x with Dadj y times star a, i.e. that of D x with y times star a, i.e.
-that of a (D x) with y. So z = D(a x) - a D x is orthogonal to the dense set Q, hence (by
-continuity of the inner product) to itself, so z = 0.
-Part 2: the commutator is the difference of two composed linear maps; uniqueness is ext.
+/- References:
+Boris Bilich, MathOverflow answer on the commutator for a Hilbert C-star module, 2025,
+https://mathoverflow.net/a/489180 (using a supplied left action).
 -/
 
+open CStarModule
+
 theorem OMA.solution : type_of% @OMA.S_mo_489088.main := by
-  intro A E _ _ _ _ _ _ _ _ P Q _ hQ D Dadj hD a _
-  refine ⟨fun x h => ?_, fun L => ?_⟩
-  · have key : ∀ y : Q, inner A (D ⟨a • (x : E), h⟩ - a • D x) (y : E) = 0 := by
-      intro y
-      have e1 : inner A (D ⟨a • (x : E), h⟩) (y : E) = inner A (a • (x : E)) (Dadj y) :=
-        hD _ _
-      rw [CStarModule.inner_sub_left, e1, CStarModule.inner_op_smul_left,
-        CStarModule.inner_op_smul_left, ← hD x y, sub_self]
-    have hc : Continuous (fun w : E => inner A (D ⟨a • (x : E), h⟩ - a • D x) w) :=
-      (CStarModule.continuous_inner (A := A) (E := E)).comp
-        (continuous_const.prodMk continuous_id)
-    have hcl : IsClosed {w : E | inner A (D ⟨a • (x : E), h⟩ - a • D x) w = 0} :=
-      isClosed_eq hc continuous_const
-    have hsub : closure (Q : Set E) ⊆
-        {w : E | inner A (D ⟨a • (x : E), h⟩ - a • D x) w = 0} :=
-      closure_minimal (fun w hw => key ⟨w, hw⟩) hcl
-    have hzz : inner A (D ⟨a • (x : E), h⟩ - a • D x) (D ⟨a • (x : E), h⟩ - a • D x) = 0 :=
-      hsub (hQ.closure_eq ▸ Set.mem_univ _)
-    exact sub_eq_zero.1 ((CStarModule.inner_self (A := A)).1 hzz)
-  · let S : Submodule ℂ E := P.comap (L a).toLinearMap ⊓ P
-    let f1 : S →ₗ[ℂ] P :=
-      LinearMap.codRestrict P ((L a).toLinearMap ∘ₗ S.subtype) (fun x => x.property.1)
-    let f2 : S →ₗ[ℂ] P := Submodule.inclusion (inf_le_right : S ≤ P)
-    refine ⟨D ∘ₗ f1 - (L a).toLinearMap ∘ₗ D ∘ₗ f2, fun x => rfl, fun C hC => ?_⟩
-    exact LinearMap.ext fun x => hC x
+  intro A E _ _ _ _ _ _ _ _ P Q _ hQ D Dadj hAdj a _
+  constructor
+  · intro x hx
+    have inner_smul (u v : E) : inner A (a • u) v = inner A u v * star a := by
+      rw [← CStarModule.star_inner v (a • u), CStarModule.inner_op_smul_right,
+        star_mul, CStarModule.star_inner]
+    let z : E := D ⟨a • (x : E), hx⟩ - a • D x
+    have hz : Set.EqOn (fun y : E => inner A z y) (fun _ => (0 : A)) (Q : Set E) := by
+      intro y hy
+      change inner A (D ⟨a • (x : E), hx⟩ - a • D x) y = 0
+      rw [CStarModule.inner_sub_left, hAdj ⟨a • (x : E), hx⟩ ⟨y, hy⟩,
+        inner_smul, inner_smul, hAdj x ⟨y, hy⟩, sub_self]
+    have hcont : Continuous (fun y : E => inner A z y) :=
+      CStarModule.continuous_inner.comp (continuous_const.prodMk continuous_id)
+    have hall := hz.closure hcont continuous_const
+    rw [hQ.closure_eq] at hall
+    exact sub_eq_zero.mp (CStarModule.inner_self.mp (hall (Set.mem_univ z)))
+  · intro L
+    let T := (L a).toLinearMap
+    let R := P.comap T ⊓ P
+    let toP : R →ₗ[ℂ] P := Submodule.inclusion inf_le_right
+    let throughT : R →ₗ[ℂ] P := T.restrict (fun _ hx => hx.1)
+    let C := D.comp throughT - T.comp (D.comp toP)
+    refine ⟨C, fun _ => rfl, ?_⟩
+    intro C' hC'
+    ext x
+    exact hC' x

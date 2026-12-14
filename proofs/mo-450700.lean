@@ -11,7 +11,7 @@ open Complex
 
 namespace OMA.Mo450700
 
-lemma norm_pow_sub_pow_le (u v : ℂ) (R : ℝ) (hu : ‖u‖ ≤ R) (hv : ‖v‖ ≤ R)
+lemma q0 (u v : ℂ) (R : ℝ) (hu : ‖u‖ ≤ R) (hv : ‖v‖ ≤ R)
     (n : ℕ) : ‖u ^ (n + 1) - v ^ (n + 1)‖ ≤ (n + 1 : ℝ) * ‖u - v‖ * R ^ n := by
   have hR : 0 ≤ R := (norm_nonneg u).trans hu
   induction n with
@@ -28,7 +28,7 @@ lemma norm_pow_sub_pow_le (u v : ℂ) (R : ℝ) (hu : ‖u‖ ≤ R) (hv : ‖v�
           (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hv _) (norm_nonneg _))
       _ = _ := by push_cast; rw [pow_succ R n]; ring
 
-lemma norm_inv_pow_sub_inv_pow_le (u v : ℂ) (d : ℝ) (hd : 0 < d)
+lemma q1 (u v : ℂ) (d : ℝ) (hd : 0 < d)
     (hu : d ≤ ‖u‖) (hv : d ≤ ‖v‖) (n : ℕ) :
     ‖(u⁻¹) ^ (n + 1) - (v⁻¹) ^ (n + 1)‖ ≤
       (n + 1 : ℝ) * ‖u - v‖ / d ^ (n + 2) := by
@@ -40,40 +40,40 @@ lemma norm_inv_pow_sub_inv_pow_le (u v : ℂ) (d : ℝ) (hd : 0 < d)
       (by rw [pow_two]; exact mul_le_mul hu hv hd.le (norm_nonneg _))
   calc
     _ ≤ (n + 1 : ℝ) * ‖u⁻¹ - v⁻¹‖ * (d⁻¹) ^ n :=
-      norm_pow_sub_pow_le _ _ _ (by simpa only [norm_inv] using inv_anti₀ hd hu)
+      q0 _ _ _ (by simpa only [norm_inv] using inv_anti₀ hd hu)
         (by simpa only [norm_inv] using inv_anti₀ hd hv) _
     _ ≤ (n + 1 : ℝ) * (‖u - v‖ / d ^ 2) * (d⁻¹) ^ n := by gcongr
     _ = _ := by simp [div_eq_mul_inv, pow_add, mul_assoc, mul_left_comm]
 
 noncomputable def kernel (k : ℕ) (x : ℝ) (w : ℂ) : ℂ := I * ((w - x)⁻¹) ^ k
 
-lemma kernel_norm (k : ℕ) (x : ℝ) (w : ℂ) : ‖kernel k x w‖ = ‖w - x‖⁻¹ ^ k := by
+lemma q2 (k : ℕ) (x : ℝ) (w : ℂ) : ‖kernel k x w‖ = ‖w - x‖⁻¹ ^ k := by
   simp [kernel, norm_inv]
 
-lemma kernel_diff (n : ℕ) (d : ℝ) (hd : 0 < d) {x y : ℝ} {w z : ℂ}
+lemma q3 (n : ℕ) (d : ℝ) (hd : 0 < d) {x y : ℝ} {w z : ℂ}
     (hw : d ≤ ‖w - x‖) (hz : d ≤ ‖z - y‖) :
     ‖kernel (n + 1) x w - kernel (n + 1) y z‖ ≤
       (n + 1 : ℝ) * ‖(w - x) - (z - y)‖ / d ^ (n + 2) := by
   simp only [kernel, ← mul_sub, norm_mul, norm_I, one_mul]
-  exact norm_inv_pow_sub_inv_pow_le _ _ d hd hw hz n
+  exact q1 _ _ d hd hw hz n
 
-lemma kernel_conj (k : ℕ) (x : ℝ) (w : ℂ) : kernel k x (starRingEnd ℂ w) =
+lemma q4 (k : ℕ) (x : ℝ) (w : ℂ) : kernel k x (starRingEnd ℂ w) =
     -(starRingEnd ℂ (kernel k x w)) := by
   simp [kernel]
 
-lemma norm_sub_conj (w : ℂ) : ‖w - starRingEnd ℂ w‖ = 2 * |w.im| := by
+lemma q5 (w : ℂ) : ‖w - starRingEnd ℂ w‖ = 2 * |w.im| := by
   rw [Complex.sub_conj, norm_mul, norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
 
-lemma abs_re_kernel_le (n : ℕ) (x : ℝ) {w : ℂ} (hw : w - x ≠ 0) :
+lemma q6 (n : ℕ) (x : ℝ) {w : ℂ} (hw : w - x ≠ 0) :
     |(kernel (n + 1) x w).re| ≤ (n + 1 : ℝ) * |w.im| / ‖w - x‖ ^ (n + 2) := by
   have hn : 0 < ‖w - x‖ := norm_pos_iff.mpr hw
   have hc : ‖starRingEnd ℂ w - (x : ℂ)‖ = ‖w - x‖ := by
     simpa only [map_sub, Complex.conj_ofReal] using Complex.norm_conj (w - x)
-  have h := kernel_diff n ‖w - x‖ hn (x := x) (y := x) (w := w) (z := starRingEnd ℂ w) le_rfl hc.ge
-  rw [kernel_conj, sub_neg_eq_add, Complex.add_conj, Complex.norm_real, Real.norm_eq_abs, abs_mul,
+  have h := q3 n ‖w - x‖ hn (x := x) (y := x) (w := w) (z := starRingEnd ℂ w) le_rfl hc.ge
+  rw [q4, sub_neg_eq_add, Complex.add_conj, Complex.norm_real, Real.norm_eq_abs, abs_mul,
     abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2),
     show w - (x : ℂ) - (starRingEnd ℂ w - (x : ℂ)) = w - starRingEnd ℂ w by ring,
-    norm_sub_conj] at h
+    q5] at h
   rw [show (n + 1 : ℝ) * (2 * |w.im|) / ‖w - x‖ ^ (n + 2) =
     2 * ((n + 1 : ℝ) * |w.im| / ‖w - x‖ ^ (n + 2)) by ring] at h
   linarith
@@ -87,51 +87,51 @@ open Set
 
 namespace OMA.Mo450700
 
-abbrev Digit (m : ℕ) := Option (Fin m × Bool)
+abbrev q7 (m : ℕ) := Option (Fin m × Bool)
 
-def width (m : ℕ) : ℕ := 2 * m + 1
+def q8 (m : ℕ) : ℕ := 2 * m + 1
 
-def slot {m : ℕ} : Digit m → ℕ
+def q9 {m : ℕ} : q7 m → ℕ
   | none => 0
   | some (i, false) => 2 * i.val + 1
   | some (i, true) => 2 * i.val + 2
 
-noncomputable def digit {m : ℕ} (j : Digit m) : ℝ := (slot j : ℝ) / (width m : ℝ)
+noncomputable def q10 {m : ℕ} (j : q7 m) : ℝ := (q9 j : ℝ) / (q8 m : ℝ)
 
-def weight {m : ℕ} : Digit m → ℂ
+def q11 {m : ℕ} : q7 m → ℂ
   | none => 1
   | some (_, false) => 1
   | some (_, true) => -1
 
-lemma width_pos (m : ℕ) : 0 < width m := by simp [width]
+lemma q12 (m : ℕ) : 0 < q8 m := by simp [q8]
 
-lemma width_real_pos (m : ℕ) : 0 < (width m : ℝ) := by exact_mod_cast width_pos m
+lemma q13 (m : ℕ) : 0 < (q8 m : ℝ) := by exact_mod_cast q12 m
 
-lemma card_digit (m : ℕ) : Fintype.card (Digit m) = width m := by
-  simp [Digit, width, Nat.mul_comm]
+lemma q14 (m : ℕ) : Fintype.card (q7 m) = q8 m := by
+  simp [q7, q8, Nat.mul_comm]
 
-lemma slot_lt {m : ℕ} (j : Digit m) : slot j < width m := by
+lemma q15 {m : ℕ} (j : q7 m) : q9 j < q8 m := by
   cases j with
-  | none => exact width_pos m
+  | none => exact q12 m
   | some a =>
     rcases a with ⟨i, b⟩
     have hi := i.isLt
-    cases b <;> simp only [slot, width] <;> omega
+    cases b <;> simp only [q9, q8] <;> omega
 
-lemma slot_injective (m : ℕ) : Function.Injective (@slot m) := by
+lemma q16 (m : ℕ) : Function.Injective (@q9 m) := by
   intro i j h
   cases i with
   | none =>
     cases j with
     | none => rfl
-    | some j => rcases j with ⟨j, b⟩; cases b <;> simp only [slot] at h <;> omega
+    | some j => rcases j with ⟨j, b⟩; cases b <;> simp only [q9] at h <;> omega
   | some i =>
     rcases i with ⟨i, b⟩
     cases j with
-    | none => cases b <;> simp only [slot] at h <;> omega
+    | none => cases b <;> simp only [q9] at h <;> omega
     | some j =>
       rcases j with ⟨j, b'⟩
-      cases b <;> cases b' <;> simp only [slot] at h
+      cases b <;> cases b' <;> simp only [q9] at h
       · have hij : i = j := Fin.ext (by omega)
         simp [hij]
       · omega
@@ -139,119 +139,119 @@ lemma slot_injective (m : ℕ) : Function.Injective (@slot m) := by
       · have hij : i = j := Fin.ext (by omega)
         simp [hij]
 
-lemma digit_mem {m : ℕ} (j : Digit m) : digit j ∈ Icc (0 : ℝ) 1 := by
+lemma q17 {m : ℕ} (j : q7 m) : q10 j ∈ Icc (0 : ℝ) 1 := by
   constructor
-  · exact div_nonneg (by positivity) (width_real_pos m).le
-  · rw [digit, div_le_one (width_real_pos m)]
-    exact_mod_cast (slot_lt j).le
+  · exact div_nonneg (by positivity) (q13 m).le
+  · rw [q10, div_le_one (q13 m)]
+    exact_mod_cast (q15 j).le
 
-lemma digit_gap {m : ℕ} {i j : Digit m} (hij : i ≠ j) :
-    (width m : ℝ)⁻¹ ≤ |digit i - digit j| := by
-  have hslot : slot i ≠ slot j := fun h => hij (slot_injective m h)
-  have hunit : (1 : ℝ) ≤ |(slot i : ℝ) - (slot j : ℝ)| := by
+lemma q18 {m : ℕ} {i j : q7 m} (hij : i ≠ j) :
+    (q8 m : ℝ)⁻¹ ≤ |q10 i - q10 j| := by
+  have hslot : q9 i ≠ q9 j := fun h => hij (q16 m h)
+  have hunit : (1 : ℝ) ≤ |(q9 i : ℝ) - (q9 j : ℝ)| := by
     rcases lt_or_gt_of_ne hslot with hij' | hij'
-    · have h₁ : (slot i : ℝ) + 1 ≤ (slot j : ℝ) := by exact_mod_cast hij'
+    · have h₁ : (q9 i : ℝ) + 1 ≤ (q9 j : ℝ) := by exact_mod_cast hij'
       rw [abs_of_nonpos (by linarith)]
       linarith
-    · have h₁ : (slot j : ℝ) + 1 ≤ (slot i : ℝ) := by exact_mod_cast hij'
+    · have h₁ : (q9 j : ℝ) + 1 ≤ (q9 i : ℝ) := by exact_mod_cast hij'
       rw [abs_of_nonneg (by linarith)]
       linarith
-  simpa only [digit, ← sub_div, abs_div, abs_of_pos (width_real_pos m), one_div] using
-    div_le_div_of_nonneg_right hunit (width_real_pos m).le
+  simpa only [q10, ← sub_div, abs_div, abs_of_pos (q13 m), one_div] using
+    div_le_div_of_nonneg_right hunit (q13 m).le
 
-lemma norm_weight {m : ℕ} (j : Digit m) : ‖weight j‖ = 1 := by
+lemma q19 {m : ℕ} (j : q7 m) : ‖q11 j‖ = 1 := by
   cases j with
-  | none => simp [weight]
-  | some j => rcases j with ⟨j, b⟩; cases b <;> simp [weight]
+  | none => simp [q11]
+  | some j => rcases j with ⟨j, b⟩; cases b <;> simp [q11]
 
-noncomputable def sample (m : ℕ) (h : ℝ) (g : ℝ → ℂ) (x : ℝ) : ℂ :=
-  ∑ j : Digit m, weight j * g (x + h * digit j)
+noncomputable def q20 (m : ℕ) (h : ℝ) (g : ℝ → ℂ) (x : ℝ) : ℂ :=
+  ∑ j : q7 m, q11 j * g (x + h * q10 j)
 
-lemma sample_sub (m : ℕ) (h : ℝ) (g : ℝ → ℂ) (x : ℝ) : sample m h g x - g x =
-    ∑ j : Fin m, (g (x + h * digit (some (j, false))) - g (x + h * digit (some (j, true)))) := by
+lemma q21 (m : ℕ) (h : ℝ) (g : ℝ → ℂ) (x : ℝ) : q20 m h g x - g x =
+    ∑ j : Fin m, (g (x + h * q10 (some (j, false))) - g (x + h * q10 (some (j, true)))) := by
   classical
-  rw [sample, Fintype.sum_option, Fintype.sum_prod_type]
-  simp only [Fintype.sum_bool, weight, digit, slot, Nat.cast_zero, zero_div,
+  rw [q20, Fintype.sum_option, Fintype.sum_prod_type]
+  simp only [Fintype.sum_bool, q11, q10, q9, Nat.cast_zero, zero_div,
     mul_zero, add_zero, one_mul, neg_one_mul, add_sub_cancel_left]
   simp only [sub_eq_add_neg, add_comm]
 
-lemma norm_sample_sub_le (m : ℕ) {h L : ℝ} (hh : 0 ≤ h) (hL : 0 ≤ L) {g : ℝ → ℂ}
+lemma q22 (m : ℕ) {h L : ℝ} (hh : 0 ≤ h) (hL : 0 ≤ L) {g : ℝ → ℂ}
     {x : ℝ} (hg : ∀ a ∈ Icc x (x+h), ∀ b ∈ Icc x (x+h), ‖g a - g b‖ ≤ L * |a - b|) :
-    ‖sample m h g x - g x‖ ≤ L * h := by
-  rw [sample_sub]
-  have hmem (j : Digit m) : x + h * digit j ∈ Icc x (x + h) := by
-    have hj := digit_mem j
+    ‖q20 m h g x - g x‖ ≤ L * h := by
+  rw [q21]
+  have hmem (j : q7 m) : x + h * q10 j ∈ Icc x (x + h) := by
+    have hj := q17 j
     constructor
     · linarith [mul_nonneg hh hj.1]
     · linarith [mul_le_mul_of_nonneg_left hj.2 hh]
   calc
-    _ ≤ ∑ j : Fin m, ‖g (x + h * digit (some (j, false))) - g (x + h * digit (some (j, true)))‖ := norm_sum_le _ _
-    _ ≤ ∑ _ : Fin m, L * (h / width m) := by
+    _ ≤ ∑ j : Fin m, ‖g (x + h * q10 (some (j, false))) - g (x + h * q10 (some (j, true)))‖ := norm_sum_le _ _
+    _ ≤ ∑ _ : Fin m, L * (h / q8 m) := by
       apply Finset.sum_le_sum
       intro j _
-      have hij : digit (some (j, false)) - digit (some (j, true)) = -(width m : ℝ)⁻¹ := by
-        simp only [digit, slot, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-        field_simp [(width_real_pos m).ne']
+      have hij : q10 (some (j, false)) - q10 (some (j, true)) = -(q8 m : ℝ)⁻¹ := by
+        simp only [q10, q9, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+        field_simp [(q13 m).ne']
         ring
-      have hdist : |x + h * digit (some (j, false)) - (x + h * digit (some (j, true)))| =
-          h / width m := by
-        rw [show x + h * digit (some (j, false)) - (x + h * digit (some (j, true))) =
-          h * (digit (some (j, false)) - digit (some (j, true))) by ring,
+      have hdist : |x + h * q10 (some (j, false)) - (x + h * q10 (some (j, true)))| =
+          h / q8 m := by
+        rw [show x + h * q10 (some (j, false)) - (x + h * q10 (some (j, true))) =
+          h * (q10 (some (j, false)) - q10 (some (j, true))) by ring,
           hij, abs_mul, abs_of_nonneg hh, abs_neg, abs_of_nonneg (by positivity), div_eq_mul_inv]
       rw [← hdist]
       exact hg _ (hmem _) _ (hmem _)
     _ ≤ _ := by
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      rw [show (m : ℝ) * (L * (h / ↑(width m))) = L * h * ((m : ℝ) / width m) by ring]
+      rw [show (m : ℝ) * (L * (h / ↑(q8 m))) = L * h * ((m : ℝ) / q8 m) by ring]
       nth_rw 2 [← mul_one (L * h)]
       apply mul_le_mul_of_nonneg_left _ (mul_nonneg hL hh)
-      rw [div_le_one (width_real_pos m)]
-      simp only [width, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+      rw [div_le_one (q13 m)]
+      simp only [q8, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
       linarith
 
-noncomputable def approx (m : ℕ) (a : ℝ) : ℕ → ℝ → (ℝ → ℂ) → ℝ → ℂ
+noncomputable def q23 (m : ℕ) (a : ℝ) : ℕ → ℝ → (ℝ → ℂ) → ℝ → ℂ
   | 0, _, g, x => g x
-  | n+1, h, g, x => sample m h (approx m a n (h * a) g) x
+  | n+1, h, g, x => q20 m h (q23 m a n (h * a) g) x
 
-lemma approx_diff (m : ℕ) (a : ℝ) (n : ℕ) (h : ℝ) (g : ℝ → ℂ) (x : ℝ) :
-    approx m a (n+1) h g x - approx m a n h g x =
-      approx m a n h (fun y => sample m (h * a ^ n) g y - g y) x := by
+lemma q24 (m : ℕ) (a : ℝ) (n : ℕ) (h : ℝ) (g : ℝ → ℂ) (x : ℝ) :
+    q23 m a (n+1) h g x - q23 m a n h g x =
+      q23 m a n h (fun y => q20 m (h * a ^ n) g y - g y) x := by
   induction n generalizing h x with
-  | zero => simp [approx]
+  | zero => simp [q23]
   | succ n ih =>
-    change sample m h (approx m a (n + 1) (h*a) g) x -
-      sample m h (approx m a n (h*a) g) x =
-      sample m h (approx m a n (h*a) (fun y => sample m (h*a^(n+1)) g y - g y)) x
-    simp only [sample, ← Finset.sum_sub_distrib, ← mul_sub]
+    change q20 m h (q23 m a (n + 1) (h*a) g) x -
+      q20 m h (q23 m a n (h*a) g) x =
+      q20 m h (q23 m a n (h*a) (fun y => q20 m (h*a^(n+1)) g y - g y)) x
+    simp only [q20, ← Finset.sum_sub_distrib, ← mul_sub]
     apply Finset.sum_congr rfl
     intro j _
     rw [ih]
     rw [show h*a*a^n = h*a^(n+1) by rw [pow_succ]; ring]
     rfl
 
-lemma approx_norm_le (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
+lemma q25 (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
     (n : ℕ) {h : ℝ} (hh : 0 ≤ h) {C : ℝ} {g : ℝ → ℂ} {x : ℝ}
     (hg : ∀ y ∈ Icc x (x+2*h), ‖g y‖ ≤ C) :
-    ‖approx m a n h g x‖ ≤ (width m : ℝ)^n * C := by
+    ‖q23 m a n h g x‖ ≤ (q8 m : ℝ)^n * C := by
   induction n generalizing h x with
-  | zero => simpa [approx] using hg x ⟨le_rfl, by linarith⟩
+  | zero => simpa [q23] using hg x ⟨le_rfl, by linarith⟩
   | succ n ih =>
-    rw [approx, sample]
+    rw [q23, q20]
     calc
-      _ ≤ ∑ j : Digit m, ‖weight j * approx m a n (h * a) g (x + h * digit j)‖ := norm_sum_le _ _
-      _ ≤ ∑ _ : Digit m, (width m : ℝ)^n * C := by
+      _ ≤ ∑ j : q7 m, ‖q11 j * q23 m a n (h * a) g (x + h * q10 j)‖ := norm_sum_le _ _
+      _ ≤ ∑ _ : q7 m, (q8 m : ℝ)^n * C := by
         apply Finset.sum_le_sum
         intro j _
-        rw [norm_mul, norm_weight, one_mul]
+        rw [norm_mul, q19, one_mul]
         apply ih (mul_nonneg hh ha)
         intro y hy
-        have hj := digit_mem j
+        have hj := q17 j
         apply hg
         constructor
         · linarith [hy.1, mul_nonneg hh hj.1]
         · linarith [hy.2, mul_le_mul_of_nonneg_left hj.2 hh, mul_le_mul_of_nonneg_left ha' hh]
       _ = _ := by
-        rw [Finset.sum_const, Finset.card_univ, card_digit, nsmul_eq_mul, pow_succ]
+        rw [Finset.sum_const, Finset.card_univ, q14, nsmul_eq_mul, pow_succ]
         ring
 
 end OMA.Mo450700
@@ -263,30 +263,30 @@ open scoped Topology BigOperators
 
 namespace OMA.Mo450700
 
-lemma approx_affine (m : ℕ) (a : ℝ) (n : ℕ) (h B D x : ℝ) (g : ℝ → ℂ) :
-    approx m a n h (fun y => g (B + D*y)) x = approx m a n (D*h) g (B+D*x) := by
+lemma q26 (m : ℕ) (a : ℝ) (n : ℕ) (h B D x : ℝ) (g : ℝ → ℂ) :
+    q23 m a n h (fun y => g (B + D*y)) x = q23 m a n (D*h) g (B+D*x) := by
   induction n generalizing h x with
   | zero => rfl
   | succ n ih =>
-    rw [approx, approx, sample, sample]
+    rw [q23, q23, q20, q20]
     apply Finset.sum_congr rfl
     intro j _
     rw [ih]
     rw [show D * (h*a) = D*h*a by ring,
-      show B+D*(x+h*digit j) = B+D*x+(D*h)*digit j by ring]
+      show B+D*(x+h*q10 j) = B+D*x+(D*h)*q10 j by ring]
 
-lemma approx_mul (m : ℕ) (a : ℝ) (n : ℕ) (h x : ℝ) (c : ℂ) (g : ℝ → ℂ) :
-    approx m a n h (fun y => c * g y) x = c * approx m a n h g x := by
+lemma q27 (m : ℕ) (a : ℝ) (n : ℕ) (h x : ℝ) (c : ℂ) (g : ℝ → ℂ) :
+    q23 m a n h (fun y => c * g y) x = c * q23 m a n h g x := by
   induction n generalizing h x with
   | zero => rfl
   | succ n ih =>
-    rw [approx, approx, sample, sample, Finset.mul_sum]
+    rw [q23, q23, q20, q20, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro j _
     rw [ih]
     ring
 
-lemma kernel_scale (k : ℕ) (x h y : ℝ) (hh : h ≠ 0) (w : ℂ) :
+lemma q28 (k : ℕ) (x h y : ℝ) (hh : h ≠ 0) (w : ℂ) :
     kernel k (x + h*y) w = (((h⁻¹) ^ k : ℝ) : ℂ) * kernel k y ((w - x) / h) := by
   have hh' : (h : ℂ) ≠ 0 := by exact_mod_cast hh
   have he : w - ((x + h*y : ℝ) : ℂ) = (h : ℂ) * ((w - (x : ℂ)) / h - y) := by
@@ -296,36 +296,36 @@ lemma kernel_scale (k : ℕ) (x h y : ℝ) (hh : h ≠ 0) (w : ℂ) :
   simp only [kernel, he, mul_inv_rev, mul_pow, Complex.ofReal_pow, Complex.ofReal_inv]
   ring
 
-noncomputable def poly (m : ℕ) (a : ℝ) (k n : ℕ) (w : ℂ) : ℂ :=
-  approx m a n 1 (fun x => kernel k x w) 0
+noncomputable def q29 (m : ℕ) (a : ℝ) (k n : ℕ) (w : ℂ) : ℂ :=
+  q23 m a n 1 (fun x => kernel k x w) 0
 
-lemma poly_zero (m : ℕ) (a : ℝ) (k : ℕ) (w : ℂ) : poly m a k 0 w = kernel k 0 w := rfl
+lemma q30 (m : ℕ) (a : ℝ) (k : ℕ) (w : ℂ) : q29 m a k 0 w = kernel k 0 w := rfl
 
-lemma poly_succ (m : ℕ) {a : ℝ} (ha : a ≠ 0) (k n : ℕ) (w : ℂ) :
-    poly m a k (n+1) w = ∑ j : Digit m,
-      weight j * (((a⁻¹) ^ k : ℝ) : ℂ) * poly m a k n ((w - digit j) / a) := by
-  rw [poly, approx, sample]
+lemma q31 (m : ℕ) {a : ℝ} (ha : a ≠ 0) (k n : ℕ) (w : ℂ) :
+    q29 m a k (n+1) w = ∑ j : q7 m,
+      q11 j * (((a⁻¹) ^ k : ℝ) : ℂ) * q29 m a k n ((w - q10 j) / a) := by
+  rw [q29, q23, q20]
   apply Finset.sum_congr rfl
   intro j _
   simp only [one_mul, zero_add]
-  have he := approx_affine m a n 1 (digit j) a 0 (fun x => kernel k x w)
+  have he := q26 m a n 1 (q10 j) a 0 (fun x => kernel k x w)
   simp only [mul_one, mul_zero, add_zero] at he
   rw [← he]
-  simp_rw [kernel_scale k (digit j) a _ ha, approx_mul, ← mul_assoc]
+  simp_rw [q28 k (q10 j) a _ ha, q27, ← mul_assoc]
   rfl
 
-lemma abs_re_weight {m : ℕ} (j : Digit m) (z : ℂ) : |(weight j * z).re| = |z.re| := by
+lemma q32 {m : ℕ} (j : q7 m) (z : ℂ) : |(q11 j * z).re| = |z.re| := by
   cases j with
-  | none => simp [weight]
-  | some j => rcases j with ⟨j, b⟩; cases b <;> simp [weight]
+  | none => simp [q11]
+  | some j => rcases j with ⟨j, b⟩; cases b <;> simp [q11]
 
-lemma abs_im_weight {m : ℕ} (j : Digit m) (z : ℂ) : |(weight j * z).im| = |z.im| := by
+lemma q33 {m : ℕ} (j : q7 m) (z : ℂ) : |(q11 j * z).im| = |z.im| := by
   cases j with
-  | none => simp [weight]
-  | some j => rcases j with ⟨j, b⟩; cases b <;> simp [weight]
+  | none => simp [q11]
+  | some j => rcases j with ⟨j, b⟩; cases b <;> simp [q11]
 
-lemma approx_kernel_differentiable (m : ℕ) (a : ℝ) (k n : ℕ) (h x : ℝ) {d : ℝ} (hd : 0 ≤ d) :
-    DifferentiableOn ℂ (fun w => approx m a n h (fun y => kernel k y w) x)
+lemma q34 (m : ℕ) (a : ℝ) (k n : ℕ) (h x : ℝ) {d : ℝ} (hd : 0 ≤ d) :
+    DifferentiableOn ℂ (fun w => q23 m a n h (fun y => kernel k y w) x)
       {w : ℂ | d < w.im} := by
   induction n generalizing h x with
   | zero =>
@@ -340,59 +340,59 @@ lemma approx_kernel_differentiable (m : ℕ) (a : ℝ) (k n : ℕ) (h x : ℝ) {
     exact DifferentiableAt.mul (differentiableAt_const I)
       (((differentiableAt_id.sub (differentiableAt_const (x : ℂ))).inv hne).pow _)
   | succ n ih =>
-    change DifferentiableOn ℂ (fun w => ∑ j : Digit m, weight j *
-      approx m a n (h*a) (fun y => kernel k y w) (x+h*digit j)) _
-    exact DifferentiableOn.fun_sum (fun j _ => DifferentiableOn.mul (differentiableOn_const (weight j)) (ih _ _))
+    change DifferentiableOn ℂ (fun w => ∑ j : q7 m, q11 j *
+      q23 m a n (h*a) (fun y => kernel k y w) (x+h*q10 j)) _
+    exact DifferentiableOn.fun_sum (fun j _ => DifferentiableOn.mul (differentiableOn_const (q11 j)) (ih _ _))
 
-lemma poly_diff_le (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2) (k n : ℕ)
+lemma q35 (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2) (k n : ℕ)
     {d : ℝ} (hd : 0 < d) {w : ℂ} (hw : ∀ x ∈ Icc (0 : ℝ) 3, d ≤ ‖w - x‖) :
-    ‖poly m a (k+1) (n+1) w - poly m a (k+1) n w‖ ≤
-      ((k+1 : ℝ) / d ^ (k+2)) * ((width m : ℝ) * a) ^ n := by
-  simp only [poly, approx_diff, one_mul]
+    ‖q29 m a (k+1) (n+1) w - q29 m a (k+1) n w‖ ≤
+      ((k+1 : ℝ) / d ^ (k+2)) * ((q8 m : ℝ) * a) ^ n := by
+  simp only [q29, q24, one_mul]
   calc
-    _ ≤ (width m : ℝ)^n * (((k+1 : ℝ) / d^(k+2)) * a^n) := by
-      apply approx_norm_le m ha ha' n (by norm_num : (0 : ℝ) ≤ 1)
+    _ ≤ (q8 m : ℝ)^n * (((k+1 : ℝ) / d^(k+2)) * a^n) := by
+      apply q25 m ha ha' n (by norm_num : (0 : ℝ) ≤ 1)
       intro y hy
-      apply norm_sample_sub_le m (pow_nonneg ha _) (by positivity)
+      apply q22 m (pow_nonneg ha _) (by positivity)
       intro v hv z hz
       have ha1 : a ^ n ≤ 1 := pow_le_one₀ ha (ha'.trans (by norm_num))
       have hv' : v ∈ Icc (0 : ℝ) 3 := ⟨hy.1.trans hv.1, by linarith [hy.2, hv.2]⟩
       have hz' : z ∈ Icc (0 : ℝ) 3 := ⟨hy.1.trans hz.1, by linarith [hy.2, hz.2]⟩
-      have hh := kernel_diff k d hd (hw v hv') (hw z hz')
+      have hh := q3 k d hd (hw v hv') (hw z hz')
       rw [show w - (v : ℂ) - (w - (z : ℂ)) = ((z-v : ℝ) : ℂ) by push_cast; ring,
         Complex.norm_real, Real.norm_eq_abs, abs_sub_comm z v] at hh
       convert hh using 1
       ring
     _ = _ := by rw [mul_pow]; ring
 
-noncomputable def cluster (m : ℕ) (a : ℝ) (k : ℕ) (w : ℂ) : ℂ :=
-  kernel k 0 w + ∑' n : ℕ, (poly m a k (n+1) w - poly m a k n w)
+noncomputable def q36 (m : ℕ) (a : ℝ) (k : ℕ) (w : ℂ) : ℂ :=
+  kernel k 0 w + ∑' n : ℕ, (q29 m a k (n+1) w - q29 m a k n w)
 
-lemma summable_poly_diff_norm (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
-    (hra : (width m : ℝ)*a < 1) (k : ℕ) {d : ℝ} (hd : 0 < d) {w : ℂ}
+lemma q37 (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
+    (hra : (q8 m : ℝ)*a < 1) (k : ℕ) {d : ℝ} (hd : 0 < d) {w : ℂ}
     (hw : ∀ x ∈ Icc (0 : ℝ) 3, d ≤ ‖w - x‖) :
-    Summable (fun n : ℕ => ‖poly m a (k+1) (n+1) w - poly m a (k+1) n w‖) :=
-  ((summable_geometric_of_lt_one (mul_nonneg (width_real_pos m).le ha) hra).mul_left
+    Summable (fun n : ℕ => ‖q29 m a (k+1) (n+1) w - q29 m a (k+1) n w‖) :=
+  ((summable_geometric_of_lt_one (mul_nonneg (q13 m).le ha) hra).mul_left
     ((k+1 : ℝ) / d^(k+2))).of_nonneg_of_le (fun _ => norm_nonneg _)
-    (fun n => poly_diff_le m ha ha' k n hd hw)
+    (fun n => q35 m ha ha' k n hd hw)
 
-lemma tendsto_poly_cluster (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
-    (hra : (width m : ℝ)*a < 1) (k : ℕ) {w : ℂ} (hw : 0 < w.im) :
-    Tendsto (fun n => poly m a (k+1) n w) atTop (𝓝 (cluster m a (k+1) w)) := by
-  have hnorm := summable_poly_diff_norm m ha ha' hra k hw (w := w) (by
+lemma q38 (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
+    (hra : (q8 m : ℝ)*a < 1) (k : ℕ) {w : ℂ} (hw : 0 < w.im) :
+    Tendsto (fun n => q29 m a (k+1) n w) atTop (𝓝 (q36 m a (k+1) w)) := by
+  have hnorm := q37 m ha ha' hra k hw (w := w) (by
     intro x hx
     simpa [Complex.sub_im, abs_of_pos hw] using abs_im_le_norm (w - (x : ℂ)))
   have hs := hnorm.of_norm.hasSum.tendsto_sum_nat
   have h := (tendsto_const_nhds (x := kernel (k+1) 0 w)).add hs
-  unfold cluster
+  unfold q36
   convert h using 1
   ext n
-  rw [Finset.sum_range_sub (fun n => poly m a (k+1) n w), poly_zero]
+  rw [Finset.sum_range_sub (fun n => q29 m a (k+1) n w), q30]
   ring
 
-lemma cluster_differentiable (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
-    (hra : (width m : ℝ)*a < 1) (k : ℕ) :
-    DifferentiableOn ℂ (cluster m a (k+1)) {w : ℂ | 0 < w.im} := by
+lemma q39 (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
+    (hra : (q8 m : ℝ)*a < 1) (k : ℕ) :
+    DifferentiableOn ℂ (q36 m a (k+1)) {w : ℂ | 0 < w.im} := by
   intro w hw
   have hw' : 0 < w.im := hw
   let d := w.im / 2
@@ -401,59 +401,59 @@ lemma cluster_differentiable (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2
   have hwU : w ∈ {z : ℂ | d < z.im} := by change w.im / 2 < w.im; linarith
   apply DifferentiableAt.differentiableWithinAt
   refine DifferentiableOn.differentiableAt ?_ (hU.mem_nhds hwU)
-  unfold cluster
+  unfold q36
   apply DifferentiableOn.add
-  · exact approx_kernel_differentiable m a (k+1) 0 1 0 hd.le
+  · exact q34 m a (k+1) 0 1 0 hd.le
   · apply Complex.differentiableOn_tsum_of_summable_norm
-      (((summable_geometric_of_lt_one (mul_nonneg (width_real_pos m).le ha) hra)).mul_left
+      (((summable_geometric_of_lt_one (mul_nonneg (q13 m).le ha) hra)).mul_left
         ((k+1 : ℝ) / d^(k+2)))
     · intro n
-      exact (approx_kernel_differentiable m a (k+1) (n+1) 1 0 hd.le).sub
-        (approx_kernel_differentiable m a (k+1) n 1 0 hd.le)
+      exact (q34 m a (k+1) (n+1) 1 0 hd.le).sub
+        (q34 m a (k+1) n 1 0 hd.le)
     · exact hU
     · intro n z hz
-      apply poly_diff_le m ha ha' k n hd
+      apply q35 m ha ha' k n hd
       intro x hx
       have hz' : d < z.im := hz
       have hi : 0 < z.im := hd.trans hz'
       exact hz'.le.trans (by simpa [Complex.sub_im, abs_of_pos hi] using abs_im_le_norm (z - (x : ℂ)))
 
-lemma cluster_error (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
-    (hra : (width m : ℝ)*a ≤ 1/2) (k : ℕ) {d : ℝ} (hd : 0 < d) {w : ℂ}
+lemma q40 (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
+    (hra : (q8 m : ℝ)*a ≤ 1/2) (k : ℕ) {d : ℝ} (hd : 0 < d) {w : ℂ}
     (hw : ∀ x ∈ Icc (0 : ℝ) 3, d ≤ ‖w - x‖) :
-    ‖cluster m a (k+1) w - kernel (k+1) 0 w‖ ≤ (2 * (k+1 : ℝ)) / d^(k+2) := by
-  rw [cluster, add_sub_cancel_left]
-  have hra' : (width m : ℝ)*a < 1 := hra.trans_lt (by norm_num)
-  have hgeom := summable_geometric_of_lt_one (mul_nonneg (width_real_pos m).le ha) hra'
+    ‖q36 m a (k+1) w - kernel (k+1) 0 w‖ ≤ (2 * (k+1 : ℝ)) / d^(k+2) := by
+  rw [q36, add_sub_cancel_left]
+  have hra' : (q8 m : ℝ)*a < 1 := hra.trans_lt (by norm_num)
+  have hgeom := summable_geometric_of_lt_one (mul_nonneg (q13 m).le ha) hra'
   calc
-    _ ≤ ∑' n : ℕ, ‖poly m a (k+1) (n+1) w - poly m a (k+1) n w‖ :=
-      norm_tsum_le_tsum_norm (summable_poly_diff_norm m ha ha' hra' k hd hw)
-    _ ≤ ∑' n : ℕ, ((k+1 : ℝ) / d^(k+2)) * ((width m : ℝ) * a) ^ n :=
-      (summable_poly_diff_norm m ha ha' hra' k hd hw).tsum_le_tsum (fun n => poly_diff_le m ha ha' k n hd hw)
+    _ ≤ ∑' n : ℕ, ‖q29 m a (k+1) (n+1) w - q29 m a (k+1) n w‖ :=
+      norm_tsum_le_tsum_norm (q37 m ha ha' hra' k hd hw)
+    _ ≤ ∑' n : ℕ, ((k+1 : ℝ) / d^(k+2)) * ((q8 m : ℝ) * a) ^ n :=
+      (q37 m ha ha' hra' k hd hw).tsum_le_tsum (fun n => q35 m ha ha' k n hd hw)
         (hgeom.mul_left _)
-    _ = ((k+1 : ℝ) / d^(k+2)) * (1 - (width m : ℝ)*a)⁻¹ := by
-      rw [tsum_mul_left, tsum_geometric_of_lt_one (mul_nonneg (width_real_pos m).le ha) hra']
+    _ = ((k+1 : ℝ) / d^(k+2)) * (1 - (q8 m : ℝ)*a)⁻¹ := by
+      rw [tsum_mul_left, tsum_geometric_of_lt_one (mul_nonneg (q13 m).le ha) hra']
     _ ≤ _ := by
-      have hi : (1 - (width m : ℝ)*a)⁻¹ ≤ 2 := by rw [← one_div, div_le_iff₀ (by linarith)]; linarith
+      have hi : (1 - (q8 m : ℝ)*a)⁻¹ ≤ 2 := by rw [← one_div, div_le_iff₀ (by linarith)]; linarith
       calc
         _ ≤ ((k+1 : ℝ) / d^(k+2)) * 2 := by gcongr
         _ = _ := by ring
 
-lemma cluster_succ (m : ℕ) {a : ℝ} (ha : 0 < a) (ha' : a ≤ 1/2)
-    (hra : (width m : ℝ)*a < 1) (k : ℕ) {w : ℂ} (hw : 0 < w.im) :
-    cluster m a (k+1) w = ∑ j : Digit m,
-      weight j * (((a⁻¹) ^ (k+1) : ℝ) : ℂ) * cluster m a (k+1) ((w - digit j) / a) := by
-  have hsub (j : Digit m) : 0 < ((w - digit j) / (a : ℂ)).im := by
+lemma q41 (m : ℕ) {a : ℝ} (ha : 0 < a) (ha' : a ≤ 1/2)
+    (hra : (q8 m : ℝ)*a < 1) (k : ℕ) {w : ℂ} (hw : 0 < w.im) :
+    q36 m a (k+1) w = ∑ j : q7 m,
+      q11 j * (((a⁻¹) ^ (k+1) : ℝ) : ℂ) * q36 m a (k+1) ((w - q10 j) / a) := by
+  have hsub (j : q7 m) : 0 < ((w - q10 j) / (a : ℂ)).im := by
     rw [Complex.div_ofReal_im, Complex.sub_im, Complex.ofReal_im, sub_zero]
     exact div_pos hw ha
-  have h₁ := (tendsto_poly_cluster m ha.le ha' hra k hw).comp (tendsto_add_atTop_nat 1)
+  have h₁ := (q38 m ha.le ha' hra k hw).comp (tendsto_add_atTop_nat 1)
   have h₂ := tendsto_finsetSum Finset.univ (fun j _ =>
-    (tendsto_poly_cluster m ha.le ha' hra k (hsub j)).const_mul
-      (weight j * (((a⁻¹) ^ (k+1) : ℝ) : ℂ)))
+    (q38 m ha.le ha' hra k (hsub j)).const_mul
+      (q11 j * (((a⁻¹) ^ (k+1) : ℝ) : ℂ)))
   apply tendsto_nhds_unique h₁
   convert h₂ using 1
   ext n
-  exact poly_succ m ha.ne' (k+1) n w
+  exact q31 m ha.ne' (k+1) n w
 
 end OMA.Mo450700
 
@@ -464,12 +464,12 @@ open scoped BigOperators
 
 namespace OMA.Mo450700
 
-noncomputable def shift {m : ℕ} (a : ℝ) (j : Digit m) (s : ℝ) : ℝ := digit j + a*s
+noncomputable def q42 {m : ℕ} (a : ℝ) (j : q7 m) (s : ℝ) : ℝ := q10 j + a*s
 
-lemma shift_image_eq {m : ℕ} {a : ℝ} (ha : a ≠ 0) (j : Digit m) (S : Set ℝ) :
-    shift a j '' S = (fun x => a⁻¹ * (x + -digit j)) ⁻¹' S := by
+lemma q43 {m : ℕ} {a : ℝ} (ha : a ≠ 0) (j : q7 m) (S : Set ℝ) :
+    q42 a j '' S = (fun x => a⁻¹ * (x + -q10 j)) ⁻¹' S := by
   ext x
-  change (∃ y ∈ S, digit j + a*y = x) ↔ a⁻¹ * (x + -digit j) ∈ S
+  change (∃ y ∈ S, q10 j + a*y = x) ↔ a⁻¹ * (x + -q10 j) ∈ S
   constructor
   · rintro ⟨y, hy, rfl⟩
     convert hy using 1
@@ -480,72 +480,72 @@ lemma shift_image_eq {m : ℕ} {a : ℝ} (ha : a ≠ 0) (j : Digit m) (S : Set �
     field_simp
     ring
 
-lemma measurableSet_shift_image {m : ℕ} {a : ℝ} (ha : a ≠ 0) (j : Digit m)
-    {S : Set ℝ} (hS : MeasurableSet S) : MeasurableSet (shift a j '' S) := by
-  rw [shift_image_eq ha]
+lemma q44 {m : ℕ} {a : ℝ} (ha : a ≠ 0) (j : q7 m)
+    {S : Set ℝ} (hS : MeasurableSet S) : MeasurableSet (q42 a j '' S) := by
+  rw [q43 ha]
   exact hS.preimage (by fun_prop)
 
-lemma volume_shift_image {m : ℕ} {a : ℝ} (ha : 0 < a) (j : Digit m) (S : Set ℝ) :
-    volume (shift a j '' S) = ENNReal.ofReal a * volume S := by
-  rw [shift_image_eq ha.ne']
-  change volume ((fun x => x + -digit j) ⁻¹' ((fun x => a⁻¹*x) ⁻¹' S)) = _
+lemma q45 {m : ℕ} {a : ℝ} (ha : 0 < a) (j : q7 m) (S : Set ℝ) :
+    volume (q42 a j '' S) = ENNReal.ofReal a * volume S := by
+  rw [q43 ha.ne']
+  change volume ((fun x => x + -q10 j) ⁻¹' ((fun x => a⁻¹*x) ⁻¹' S)) = _
   rw [measure_preimage_add_right, Real.volume_preimage_mul_left (inv_ne_zero ha.ne'), inv_inv, abs_of_pos ha]
 
-noncomputable def bands (m : ℕ) (a A : ℝ) : ℕ → Set ℝ
+noncomputable def q46 (m : ℕ) (a A : ℝ) : ℕ → Set ℝ
   | 0 => Ioc A (2*A)
-  | n+1 => ⋃ j : Digit m, shift a j '' bands m a A n
+  | n+1 => ⋃ j : q7 m, q42 a j '' q46 m a A n
 
-lemma bands_measurable (m : ℕ) {a A : ℝ} (ha : a ≠ 0) (n : ℕ) :
-    MeasurableSet (bands m a A n) := by
+lemma q47 (m : ℕ) {a A : ℝ} (ha : a ≠ 0) (n : ℕ) :
+    MeasurableSet (q46 m a A n) := by
   induction n with
   | zero => exact measurableSet_Ioc
-  | succ n ih => exact MeasurableSet.iUnion (fun j => measurableSet_shift_image ha j ih)
+  | succ n ih => exact MeasurableSet.iUnion (fun j => q44 ha j ih)
 
-lemma shift_mem_Ioc {m : ℕ} {a A s : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4)
-    (hA : 2 ≤ A) (j : Digit m) (hs : s ∈ Ioc 0 (2*A)) : shift a j s ∈ Ioc 0 A := by
-  have hj := digit_mem j
+lemma q48 {m : ℕ} {a A s : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4)
+    (hA : 2 ≤ A) (j : q7 m) (hs : s ∈ Ioc 0 (2*A)) : q42 a j s ∈ Ioc 0 A := by
+  have hj := q17 j
   constructor
   · exact add_pos_of_nonneg_of_pos hj.1 (mul_pos ha hs.1)
   · have h₁ := mul_le_mul_of_nonneg_left hs.2 ha.le
     have h₂ := mul_le_mul_of_nonneg_right ha' (by linarith : 0 ≤ 2*A)
-    change digit j + a*s ≤ A
+    change q10 j + a*s ≤ A
     linarith [hj.2]
 
-lemma bands_subset (m : ℕ) {a A : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4) (hA : 2 ≤ A)
-    (n : ℕ) : bands m a A n ⊆ Ioc 0 (2*A) := by
+lemma q49 (m : ℕ) {a A : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4) (hA : 2 ≤ A)
+    (n : ℕ) : q46 m a A n ⊆ Ioc 0 (2*A) := by
   induction n with
   | zero => exact Ioc_subset_Ioc_left (by linarith)
   | succ n ih =>
     intro x hx
-    rw [bands, mem_iUnion] at hx
+    rw [q46, mem_iUnion] at hx
     obtain ⟨j, s, hs, rfl⟩ := hx
-    have h := shift_mem_Ioc ha ha' hA j (ih hs)
+    have h := q48 ha ha' hA j (ih hs)
     exact ⟨h.1, by linarith [h.2]⟩
 
-lemma bands_succ_subset (m : ℕ) {a A : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4) (hA : 2 ≤ A)
-    (n : ℕ) : bands m a A (n+1) ⊆ Ioc 0 A := by
+lemma q50 (m : ℕ) {a A : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4) (hA : 2 ≤ A)
+    (n : ℕ) : q46 m a A (n+1) ⊆ Ioc 0 A := by
   intro x hx
-  rw [bands, mem_iUnion] at hx
+  rw [q46, mem_iUnion] at hx
   obtain ⟨j, s, hs, rfl⟩ := hx
-  exact shift_mem_Ioc ha ha' hA j (bands_subset m ha ha' hA n hs)
+  exact q48 ha ha' hA j (q49 m ha ha' hA n hs)
 
-lemma shift_disjoint {m : ℕ} {a A : ℝ} (ha : 0 < a) (hgap : a*(2*A) < (width m : ℝ)⁻¹)
-    {i j : Digit m} (hij : i ≠ j) {S T : Set ℝ} (hS : S ⊆ Ioc 0 (2*A))
-    (hT : T ⊆ Ioc 0 (2*A)) : Disjoint (shift a i '' S) (shift a j '' T) := by
+lemma q51 {m : ℕ} {a A : ℝ} (ha : 0 < a) (hgap : a*(2*A) < (q8 m : ℝ)⁻¹)
+    {i j : q7 m} (hij : i ≠ j) {S T : Set ℝ} (hS : S ⊆ Ioc 0 (2*A))
+    (hT : T ⊆ Ioc 0 (2*A)) : Disjoint (q42 a i '' S) (q42 a j '' T) := by
   apply Set.disjoint_left.mpr
   rintro x ⟨s, hs, rfl⟩ ⟨t, ht, hst⟩
   have hab : |t-s| ≤ 2*A := abs_le.mpr ⟨by linarith [(hS hs).2, (hT ht).1],
     by linarith [(hS hs).1, (hT ht).2]⟩
-  have he : digit i - digit j = a*(t-s) := by
-    dsimp [shift] at hst
+  have he : q10 i - q10 j = a*(t-s) := by
+    dsimp [q42] at hst
     linarith
-  have h := digit_gap hij
+  have h := q18 hij
   rw [he, abs_mul, abs_of_pos ha] at h
   exact (h.trans (mul_le_mul_of_nonneg_left hab ha.le)).not_gt hgap
 
-lemma bands_disjoint (m : ℕ) {a A : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4) (hA : 2 ≤ A)
-    (hgap : a*(2*A) < (width m : ℝ)⁻¹) : Pairwise (fun i j => Disjoint (bands m a A i) (bands m a A j)) := by
-  have haux : ∀ n l : ℕ, n < l → Disjoint (bands m a A n) (bands m a A l) := by
+lemma q52 (m : ℕ) {a A : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4) (hA : 2 ≤ A)
+    (hgap : a*(2*A) < (q8 m : ℝ)⁻¹) : Pairwise (fun i j => Disjoint (q46 m a A i) (q46 m a A j)) := by
+  have haux : ∀ n l : ℕ, n < l → Disjoint (q46 m a A n) (q46 m a A l) := by
     intro n
     induction n with
     | zero =>
@@ -553,45 +553,45 @@ lemma bands_disjoint (m : ℕ) {a A : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4) (hA : 
       obtain ⟨l, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl.ne'
       apply Set.disjoint_left.mpr
       intro x hx hy
-      have hh := bands_succ_subset m ha ha' hA l hy
+      have hh := q50 m ha ha' hA l hy
       exact hx.1.not_ge hh.2
     | succ n ih =>
       intro l hl
       obtain ⟨l, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : l ≠ 0)
       apply Set.disjoint_left.mpr
       intro x hx hy
-      rw [bands, mem_iUnion] at hx hy
+      rw [q46, mem_iUnion] at hx hy
       obtain ⟨i, s, hs, rfl⟩ := hx
       obtain ⟨j, t, ht, hst⟩ := hy
       by_cases he : i = j
       · subst j
-        have hst' : s = t := by dsimp [shift] at hst; nlinarith
+        have hst' : s = t := by dsimp [q42] at hst; nlinarith
         subst t
         exact Set.disjoint_left.mp (ih l (by omega)) hs ht
-      · exact Set.disjoint_left.mp (shift_disjoint ha hgap he
-          (bands_subset m ha ha' hA n) (bands_subset m ha ha' hA l))
+      · exact Set.disjoint_left.mp (q51 ha hgap he
+          (q49 m ha ha' hA n) (q49 m ha ha' hA l))
           (mem_image_of_mem _ hs) ⟨t, ht, hst⟩
   intro i j hij
   rcases lt_or_gt_of_ne hij with h | h
   · exact haux i j h
   · exact (haux j i h).symm
 
-lemma volume_bands (m : ℕ) {a A : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4) (hA : 2 ≤ A)
-    (hgap : a*(2*A) < (width m : ℝ)⁻¹) (n : ℕ) :
-    volume (bands m a A n) = ENNReal.ofReal (((width m : ℝ)*a)^n * A) := by
+lemma q53 (m : ℕ) {a A : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4) (hA : 2 ≤ A)
+    (hgap : a*(2*A) < (q8 m : ℝ)⁻¹) (n : ℕ) :
+    volume (q46 m a A n) = ENNReal.ofReal (((q8 m : ℝ)*a)^n * A) := by
   induction n with
   | zero =>
-    rw [bands, Real.volume_Ioc, pow_zero, one_mul]
+    rw [q46, Real.volume_Ioc, pow_zero, one_mul]
     congr 1
     ring
   | succ n ih =>
-    rw [bands, measure_iUnion (fun i j hij => shift_disjoint ha hgap hij
-      (bands_subset m ha ha' hA n) (bands_subset m ha ha' hA n)) (fun j =>
-        measurableSet_shift_image ha.ne' j (bands_measurable m ha.ne' n)), tsum_fintype]
-    simp_rw [volume_shift_image ha, ih]
-    rw [Finset.sum_const, Finset.card_univ, card_digit, nsmul_eq_mul]
+    rw [q46, measure_iUnion (fun i j hij => q51 ha hgap hij
+      (q49 m ha ha' hA n) (q49 m ha ha' hA n)) (fun j =>
+        q44 ha.ne' j (q47 m ha.ne' n)), tsum_fintype]
+    simp_rw [q45 ha, ih]
+    rw [Finset.sum_const, Finset.card_univ, q14, nsmul_eq_mul]
     rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul ha.le,
-      ← ENNReal.ofReal_mul (Nat.cast_nonneg (width m)), pow_succ]
+      ← ENNReal.ofReal_mul (Nat.cast_nonneg (q8 m)), pow_succ]
     congr 1
     ring
 
@@ -604,25 +604,25 @@ open scoped BigOperators
 
 namespace OMA.Mo450700
 
-noncomputable def farConst (k : ℕ) : ℝ := 1 + 2*(k+1 : ℝ)*2^(k+2)
+noncomputable def q54 (k : ℕ) : ℝ := 1 + 2*(k+1 : ℝ)*2^(k+2)
 
-lemma cluster_far (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
-    (hra : (width m : ℝ)*a ≤ 1/2) (k : ℕ) {w : ℂ} (hw : 6 ≤ ‖w‖) :
-    ‖cluster m a (k+1) w‖ ≤ farConst k / ‖w‖^(k+1) := by
+lemma q55 (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
+    (hra : (q8 m : ℝ)*a ≤ 1/2) (k : ℕ) {w : ℂ} (hw : 6 ≤ ‖w‖) :
+    ‖q36 m a (k+1) w‖ ≤ q54 k / ‖w‖^(k+1) := by
   have hd : 0 < ‖w‖/2 := by linarith
   have hnorm (x : ℝ) (hx : x ∈ Icc (0 : ℝ) 3) : ‖w‖/2 ≤ ‖w - x‖ := by
     have h := norm_add_le (w - (x : ℂ)) (x : ℂ)
     rw [sub_add_cancel, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hx.1] at h
     linarith [hx.2]
-  have hE := cluster_error m ha ha' hra k hd hnorm
-  have htri := norm_add_le (cluster m a (k+1) w - kernel (k+1) 0 w) (kernel (k+1) 0 w)
-  rw [sub_add_cancel, kernel_norm, Complex.ofReal_zero, sub_zero] at htri
+  have hE := q40 m ha ha' hra k hd hnorm
+  have htri := norm_add_le (q36 m a (k+1) w - kernel (k+1) 0 w) (kernel (k+1) 0 w)
+  rw [sub_add_cancel, q2, Complex.ofReal_zero, sub_zero] at htri
   calc
     _ ≤ (2*(k+1 : ℝ)) / (‖w‖/2)^(k+2) + ‖w‖⁻¹ ^ (k+1) := htri.trans (add_le_add_left hE _)
     _ = (2*(k+1 : ℝ)*2^(k+2)) / ‖w‖^(k+2) + 1 / ‖w‖^(k+1) := by
       rw [div_pow, div_div_eq_mul_div, inv_pow, one_div]
     _ ≤ _ := by
-      unfold farConst
+      unfold q54
       rw [add_div]
       rw [add_comm]
       apply add_le_add_right
@@ -630,16 +630,16 @@ lemma cluster_far (m : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
       rw [show k+2 = (k+1)+1 by omega, pow_succ]
       exact le_mul_of_one_le_right (by positivity) (by linarith)
 
-lemma kernel_im_at_real (k : ℕ) (s : ℝ) : (kernel k 0 (s : ℂ)).im = (s⁻¹)^k := by
+lemma q56 (k : ℕ) (s : ℝ) : (kernel k 0 (s : ℂ)).im = (s⁻¹)^k := by
   rw [kernel, Complex.ofReal_zero, sub_zero, ← Complex.ofReal_inv, ← Complex.ofReal_pow, mul_comm]
   simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
     mul_one, mul_zero, add_zero]
 
-lemma cluster_base_lower (m : ℕ) {a A B : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
-    (hra : (width m : ℝ)*a ≤ 1/2) (k : ℕ) (hA : 8 ≤ A) {s : ℝ} {w : ℂ}
+lemma q57 (m : ℕ) {a A B : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
+    (hra : (q8 m : ℝ)*a ≤ 1/2) (k : ℕ) (hA : 8 ≤ A) {s : ℝ} {w : ℂ}
     (hs : s ∈ Ioc A (2*A)) (hw : ‖w-(s : ℂ)‖ ≤ 1)
     (hB : 2*B + 3*(k+1 : ℝ)/(A/2)^(k+2) ≤ ((2*A)⁻¹)^(k+1)) :
-    2*B ≤ |(cluster m a (k+1) w).im| := by
+    2*B ≤ |(q36 m a (k+1) w).im| := by
   have hd : 0 < A/2 := by linarith
   have hs₀ : 0 < s := by linarith [hs.1]
   have hdist (x : ℝ) (hx : x ∈ Icc (0 : ℝ) 3) : A/2 ≤ ‖w-x‖ := by
@@ -648,132 +648,132 @@ lemma cluster_base_lower (m : ℕ) {a A B : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2
     rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
       abs_of_nonneg (by linarith [hx.2, hs.1])] at h₁
     linarith [hs.1, hx.2]
-  have hE := cluster_error m ha ha' hra k hd hdist
-  have hD := kernel_diff k (A/2) hd (x := 0) (y := 0) (w := w) (z := (s : ℂ))
+  have hE := q40 m ha ha' hra k hd hdist
+  have hD := q3 k (A/2) hd (x := 0) (y := 0) (w := w) (z := (s : ℂ))
     (hdist 0 (by simp)) (by simpa [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hs₀] using
       (show A/2 ≤ s by linarith [hs.1]))
   simp only [Complex.ofReal_zero, sub_zero] at hD
   have hD' := hD.trans (div_le_div_of_nonneg_right
     (mul_le_mul_of_nonneg_left hw (by positivity : 0 ≤ (k+1 : ℝ))) (by positivity))
   rw [mul_one] at hD'
-  have hT := norm_sub_le_norm_sub_add_norm_sub (cluster m a (k+1) w)
+  have hT := norm_sub_le_norm_sub_add_norm_sub (q36 m a (k+1) w)
     (kernel (k+1) 0 w) (kernel (k+1) 0 (s : ℂ))
   have htot := (abs_im_le_norm _).trans (hT.trans (add_le_add hE hD'))
-  rw [Complex.sub_im, kernel_im_at_real] at htot
+  rw [Complex.sub_im, q56] at htot
   have hS : ((2*A)⁻¹)^(k+1) ≤ (s⁻¹)^(k+1) :=
     pow_le_pow_left₀ (by positivity) (inv_anti₀ hs₀ hs.2) _
-  have hi := le_abs_self ((cluster m a (k+1) w).im)
+  have hi := le_abs_self ((q36 m a (k+1) w).im)
   rw [← add_div, show 2*(k+1 : ℝ)+(k+1 : ℝ) = 3*(k+1 : ℝ) by ring] at htot
   have hm := neg_le_of_abs_le htot
   linarith [hB.trans hS]
 
-lemma sibling_far (m : ℕ) {a A s t : ℝ} (ha : 0 < a) {i j : Digit m} (hij : i ≠ j)
-    (hs : s = shift a j t) (ht : t ∈ Ioc 0 (2*A)) {w : ℂ} (hw : ‖w-(s : ℂ)‖ ≤ a)
-    (hsmall : a*(2*A+1) ≤ (2*(width m : ℝ))⁻¹) :
-    (2*(width m : ℝ)*a)⁻¹ ≤ ‖(w-digit i)/(a : ℂ)‖ := by
-  have hwd : ‖w-(digit j : ℂ)‖ ≤ a*(2*A+1) := by
-    have h := norm_sub_le_norm_sub_add_norm_sub w (s : ℂ) (digit j : ℂ)
+lemma q58 (m : ℕ) {a A s t : ℝ} (ha : 0 < a) {i j : q7 m} (hij : i ≠ j)
+    (hs : s = q42 a j t) (ht : t ∈ Ioc 0 (2*A)) {w : ℂ} (hw : ‖w-(s : ℂ)‖ ≤ a)
+    (hsmall : a*(2*A+1) ≤ (2*(q8 m : ℝ))⁻¹) :
+    (2*(q8 m : ℝ)*a)⁻¹ ≤ ‖(w-q10 i)/(a : ℂ)‖ := by
+  have hwd : ‖w-(q10 j : ℂ)‖ ≤ a*(2*A+1) := by
+    have h := norm_sub_le_norm_sub_add_norm_sub w (s : ℂ) (q10 j : ℂ)
     rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
-      hs, shift, add_sub_cancel_left, abs_of_pos (mul_pos ha ht.1)] at h
-    rw [hs, shift] at hw
+      hs, q42, add_sub_cancel_left, abs_of_pos (mul_pos ha ht.1)] at h
+    rw [hs, q42] at hw
     linarith [mul_le_mul_of_nonneg_left ht.2 ha.le]
-  have htri := norm_sub_le_norm_sub_add_norm_sub (digit i : ℂ) w (digit j : ℂ)
-  rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, norm_sub_rev (digit i : ℂ) w] at htri
-  have hgap := digit_gap hij
-  have hhalf : (2*(width m : ℝ))⁻¹ ≤ ‖w-(digit i : ℂ)‖ := by
-    have he : (width m : ℝ)⁻¹ = 2*(2*(width m : ℝ))⁻¹ := by
-      field_simp [(width_real_pos m).ne']
+  have htri := norm_sub_le_norm_sub_add_norm_sub (q10 i : ℂ) w (q10 j : ℂ)
+  rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, norm_sub_rev (q10 i : ℂ) w] at htri
+  have hgap := q18 hij
+  have hhalf : (2*(q8 m : ℝ))⁻¹ ≤ ‖w-(q10 i : ℂ)‖ := by
+    have he : (q8 m : ℝ)⁻¹ = 2*(2*(q8 m : ℝ))⁻¹ := by
+      field_simp [(q13 m).ne']
     linarith [hwd.trans hsmall]
   rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ha]
   simpa only [mul_inv_rev, mul_comm a⁻¹, div_eq_mul_inv] using div_le_div_of_nonneg_right hhalf ha.le
 
-noncomputable def otherBound (m k : ℕ) : ℝ := (width m : ℝ) * (farConst k * (2*(width m : ℝ))^(k+1))
+noncomputable def q59 (m k : ℕ) : ℝ := (q8 m : ℝ) * (q54 k * (2*(q8 m : ℝ))^(k+1))
 
-lemma cluster_lower (m : ℕ) {a A B : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4)
-    (hra : (width m : ℝ)*a ≤ 1/2) (k : ℕ) (hA : 8 ≤ A)
+lemma q60 (m : ℕ) {a A B : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4)
+    (hra : (q8 m : ℝ)*a ≤ 1/2) (k : ℕ) (hA : 8 ≤ A)
     (hB : 2*B + 3*(k+1 : ℝ)/(A/2)^(k+2) ≤ ((2*A)⁻¹)^(k+1))
-    (hsmall : a*(2*A+1) ≤ (2*(width m : ℝ))⁻¹)
-    (hfar : 6 ≤ (2*(width m : ℝ)*a)⁻¹)
-    (herror : (otherBound m k+B)*a^(k+1) ≤ B) (n : ℕ) {s : ℝ}
-    (hs : s ∈ bands m a A n) {w : ℂ} (hw : 0 < w.im) (hws : ‖w-(s : ℂ)‖ ≤ a^n) :
-    B / (a^(k+1))^n + B ≤ |(cluster m a (k+1) w).im| := by
+    (hsmall : a*(2*A+1) ≤ (2*(q8 m : ℝ))⁻¹)
+    (hfar : 6 ≤ (2*(q8 m : ℝ)*a)⁻¹)
+    (herror : (q59 m k+B)*a^(k+1) ≤ B) (n : ℕ) {s : ℝ}
+    (hs : s ∈ q46 m a A n) {w : ℂ} (hw : 0 < w.im) (hws : ‖w-(s : ℂ)‖ ≤ a^n) :
+    B / (a^(k+1))^n + B ≤ |(q36 m a (k+1) w).im| := by
   have ha'' : a ≤ 1/2 := ha'.trans (by norm_num)
   have ha1 : a ≤ 1 := ha'.trans (by norm_num)
   have hA' : 2 ≤ A := by linarith
-  have hra' : (width m : ℝ)*a < 1 := hra.trans_lt (by norm_num)
-  have hC : 0 ≤ farConst k := by unfold farConst; positivity
+  have hra' : (q8 m : ℝ)*a < 1 := hra.trans_lt (by norm_num)
+  have hC : 0 ≤ q54 k := by unfold q54; positivity
   induction n generalizing s w with
   | zero =>
     simp only [pow_zero, div_one] at hws ⊢
-    simpa only [two_mul] using cluster_base_lower m ha.le ha'' hra k hA hs hws hB
+    simpa only [two_mul] using q57 m ha.le ha'' hra k hA hs hws hB
   | succ n ih =>
-    rw [bands, mem_iUnion] at hs
+    rw [q46, mem_iUnion] at hs
     obtain ⟨j, t, ht, rfl⟩ := hs
-    have hti := bands_subset m ha ha' hA' n ht
-    have hw' : 0 < ((w - digit j) / (a : ℂ)).im := by
+    have hti := q49 m ha ha' hA' n ht
+    have hw' : 0 < ((w - q10 j) / (a : ℂ)).im := by
       simp only [Complex.div_ofReal_im, Complex.sub_im, Complex.ofReal_im, sub_zero]
       exact div_pos hw ha
-    have hwnear : ‖(w - digit j) / (a : ℂ) - (t : ℂ)‖ ≤ a^n := by
-      have he : (w - (digit j : ℂ)) / (a : ℂ) - (t : ℂ) =
-          (w - (shift a j t : ℝ)) / (a : ℂ) := by
-        unfold shift
+    have hwnear : ‖(w - q10 j) / (a : ℂ) - (t : ℂ)‖ ≤ a^n := by
+      have he : (w - (q10 j : ℂ)) / (a : ℂ) - (t : ℂ) =
+          (w - (q42 a j t : ℝ)) / (a : ℂ) := by
+        unfold q42
         push_cast
         field_simp [show (a : ℂ) ≠ 0 by exact_mod_cast ha.ne']
         ring
       rw [he, norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ha]
       exact (div_le_iff₀ ha).2 (by simpa only [pow_succ] using hws)
     have hil := ih ht hw' hwnear
-    have hws' : ‖w - (shift a j t : ℝ)‖ ≤ a := hws.trans (by
+    have hws' : ‖w - (q42 a j t : ℝ)‖ ≤ a := hws.trans (by
       rw [pow_succ]; exact mul_le_of_le_one_left ha.le (pow_le_one₀ ha.le ha1))
-    let term (i : Digit m) := weight i * (((a⁻¹) ^ (k+1) : ℝ) : ℂ) *
-      cluster m a (k+1) ((w - digit i) / a)
+    let term (i : q7 m) := q11 i * (((a⁻¹) ^ (k+1) : ℝ) : ℂ) *
+      q36 m a (k+1) ((w - q10 i) / a)
     classical
     let others := ∑ i ∈ Finset.univ.erase j, term i
-    have hsplit : cluster m a (k+1) w = others + term j := by
-      rw [cluster_succ m ha ha'' hra' k hw]
+    have hsplit : q36 m a (k+1) w = others + term j := by
+      rw [q41 m ha ha'' hra' k hw]
       exact (Finset.sum_erase_add _ _ (Finset.mem_univ j)).symm
-    have hother : ‖others‖ ≤ otherBound m k := by
-      unfold others otherBound
+    have hother : ‖others‖ ≤ q59 m k := by
+      unfold others q59
       calc
         _ ≤ ∑ i ∈ Finset.univ.erase j, ‖term i‖ := norm_sum_le _ _
-        _ ≤ ∑ _i ∈ Finset.univ.erase j, farConst k * (2*(width m : ℝ))^(k+1) := by
+        _ ≤ ∑ _i ∈ Finset.univ.erase j, q54 k * (2*(q8 m : ℝ))^(k+1) := by
           apply Finset.sum_le_sum
           intro i hi
           have hi' := (Finset.mem_erase.mp hi).1
-          have hf := sibling_far m ha hi' rfl hti hws' hsmall
-          have hF := cluster_far m ha.le ha'' hra k (hfar.trans hf)
+          have hf := q58 m ha hi' rfl hti hws' hsmall
+          have hF := q55 m ha.le ha'' hra k (hfar.trans hf)
           have hpow := pow_le_pow_left₀ (by positivity) hf (k+1)
           have hF' := hF.trans (div_le_div_of_nonneg_left hC (by positivity) hpow)
           dsimp only [term]
-          rw [norm_mul, norm_mul, norm_weight, one_mul, Complex.norm_real, Real.norm_eq_abs,
+          rw [norm_mul, norm_mul, q19, one_mul, Complex.norm_real, Real.norm_eq_abs,
             abs_of_nonneg (by positivity)]
           calc
-            _ ≤ (a⁻¹)^(k+1) * (farConst k / ((2*(width m : ℝ)*a)⁻¹)^(k+1)) := by gcongr
+            _ ≤ (a⁻¹)^(k+1) * (q54 k / ((2*(q8 m : ℝ)*a)⁻¹)^(k+1)) := by gcongr
             _ = _ := by
-              rw [inv_pow (2*(width m : ℝ)*a), div_inv_eq_mul, mul_pow (2*(width m : ℝ)) a]
+              rw [inv_pow (2*(q8 m : ℝ)*a), div_inv_eq_mul, mul_pow (2*(q8 m : ℝ)) a]
               have he : (a⁻¹)^ (k+1) * a^(k+1) = 1 := by rw [← mul_pow, inv_mul_cancel₀ ha.ne', one_pow]
               calc
-                _ = ((a⁻¹)^(k+1)*a^(k+1)) * (farConst k * (2*(width m : ℝ))^(k+1)) := by ring
+                _ = ((a⁻¹)^(k+1)*a^(k+1)) * (q54 k * (2*(q8 m : ℝ))^(k+1)) := by ring
                 _ = _ := by rw [he, one_mul]
         _ ≤ _ := by
           rw [Finset.sum_const, nsmul_eq_mul]
-          have hcard := Finset.card_le_card (Finset.erase_subset j (Finset.univ : Finset (Digit m)))
-          rw [Finset.card_univ, card_digit] at hcard
+          have hcard := Finset.card_le_card (Finset.erase_subset j (Finset.univ : Finset (q7 m)))
+          rw [Finset.card_univ, q14] at hcard
           exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) (by positivity)
-    have hterm : |(term j).im| = (a⁻¹)^(k+1) * |(cluster m a (k+1) ((w-digit j)/a)).im| := by
+    have hterm : |(term j).im| = (a⁻¹)^(k+1) * |(q36 m a (k+1) ((w-q10 j)/a)).im| := by
       dsimp only [term]
-      rw [mul_assoc, abs_im_weight, Complex.mul_im]
+      rw [mul_assoc, q33, Complex.mul_im]
       simp only [Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero, abs_mul,
         abs_of_nonneg (show 0 ≤ (a⁻¹)^(k+1) by positivity)]
-    have hc0 : |(cluster m a (k+1) w).im - others.im| ≤
-        |(cluster m a (k+1) w).im| + |others.im| := by
-      simpa only [sub_zero, zero_sub, abs_neg] using abs_sub_le (cluster m a (k+1) w).im 0 others.im
+    have hc0 : |(q36 m a (k+1) w).im - others.im| ≤
+        |(q36 m a (k+1) w).im| + |others.im| := by
+      simpa only [sub_zero, zero_sub, abs_neg] using abs_sub_le (q36 m a (k+1) w).im 0 others.im
     have hc := hc0.trans (add_le_add_right ((abs_im_le_norm others).trans hother) _)
-    have he : (cluster m a (k+1) w).im - others.im = (term j).im := by rw [hsplit, Complex.add_im, add_sub_cancel_left]
+    have he : (q36 m a (k+1) w).im - others.im = (term j).im := by rw [hsplit, Complex.add_im, add_sub_cancel_left]
     rw [he, hterm] at hc
     have h₁ := (mul_le_mul_of_nonneg_left hil (show 0 ≤ (a⁻¹)^(k+1) by positivity)).trans hc
     have hpow' : 0 < a^(k+1) := by positivity
-    have h₂ : B + otherBound m k ≤ B / a^(k+1) :=
+    have h₂ : B + q59 m k ≤ B / a^(k+1) :=
       (le_div_iff₀ hpow').2 (by simpa only [add_comm] using herror)
     rw [inv_pow, inv_mul_eq_div, add_div, div_div, ← pow_succ] at h₁
     linarith
@@ -786,132 +786,132 @@ open Complex
 
 namespace OMA.Mo450700
 
-noncomputable def cayley (z : ℂ) : ℂ := I * (1 - z) / (1 + z)
-noncomputable def pole (x : ℝ) : ℂ := (I - x) / (I + x)
+noncomputable def q61 (z : ℂ) : ℂ := I * (1 - z) / (1 + z)
+noncomputable def q62 (x : ℝ) : ℂ := (I - x) / (I + x)
 
-lemma one_add_ne_zero_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) : 1 + z ≠ 0 := by
+lemma q63 {z : ℂ} (hz : ‖z‖ < 1) : 1 + z ≠ 0 := by
   intro h
   have hn : z = -1 := by linear_combination h
   norm_num [hn] at hz
 
-lemma norm_I_add_real (x : ℝ) : ‖I + (x : ℂ)‖ ^ 2 = 1 + x ^ 2 := by
+lemma q64 (x : ℝ) : ‖I + (x : ℂ)‖ ^ 2 = 1 + x ^ 2 := by
   rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
   simp only [add_re, add_im, I_re, I_im, ofReal_re, ofReal_im, zero_add, add_zero]
   ring
 
-lemma norm_I_sub_real (x : ℝ) : ‖I - (x : ℂ)‖ ^ 2 = 1 + x ^ 2 := by
-  simpa only [ofReal_neg, sub_eq_add_neg, neg_sq] using norm_I_add_real (-x)
+lemma q65 (x : ℝ) : ‖I - (x : ℂ)‖ ^ 2 = 1 + x ^ 2 := by
+  simpa only [ofReal_neg, sub_eq_add_neg, neg_sq] using q64 (-x)
 
-lemma I_add_real_ne_zero (x : ℝ) : I + (x : ℂ) ≠ 0 := by
+lemma q66 (x : ℝ) : I + (x : ℂ) ≠ 0 := by
   intro h
   have hn := congrArg Complex.im h
   simp at hn
 
-lemma norm_I_add_real_ge (x : ℝ) : 1 ≤ ‖I + (x : ℂ)‖ := by
-  have h := norm_I_add_real x
+lemma q67 (x : ℝ) : 1 ≤ ‖I + (x : ℂ)‖ := by
+  have h := q64 x
   nlinarith [norm_nonneg (I + (x : ℂ)), sq_nonneg x]
 
-lemma pole_norm (x : ℝ) : ‖pole x‖ = 1 := by
-  rw [pole, norm_div, div_eq_one_iff_eq (norm_ne_zero_iff.mpr (I_add_real_ne_zero x))]
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ((norm_I_sub_real x).trans (norm_I_add_real x).symm)
+lemma q68 (x : ℝ) : ‖q62 x‖ = 1 := by
+  rw [q62, norm_div, div_eq_one_iff_eq (norm_ne_zero_iff.mpr (q66 x))]
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ((q65 x).trans (q64 x).symm)
 
-lemma cayley_sub_real_eq (x : ℝ) {z : ℂ} (hz : 1 + z ≠ 0) :
-    cayley z - x = (I + x) * (pole x - z) / (1 + z) := by
-  have hx := I_add_real_ne_zero x
-  unfold cayley pole
+lemma q69 (x : ℝ) {z : ℂ} (hz : 1 + z ≠ 0) :
+    q61 z - x = (I + x) * (q62 x - z) / (1 + z) := by
+  have hx := q66 x
+  unfold q61 q62
   field_simp
   ring
 
-lemma cayley_im (z : ℂ) : (cayley z).im = (1 - ‖z‖ ^ 2) / ‖1 + z‖ ^ 2 := by
-  rw [cayley, Complex.div_im, ← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq,
+lemma q70 (z : ℂ) : (q61 z).im = (1 - ‖z‖ ^ 2) / ‖1 + z‖ ^ 2 := by
+  rw [q61, Complex.div_im, ← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq,
     Complex.normSq_apply z]
   simp only [Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.one_re,
     Complex.one_im, Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im]
   ring
 
-lemma cayley_dist_pole (x : ℝ) {z : ℂ} (hz : 1 + z ≠ 0) :
-    ‖cayley z - x‖ * ‖1 + z‖ = ‖I + (x : ℂ)‖ * ‖pole x - z‖ := by
-  rw [cayley_sub_real_eq x hz, norm_div, norm_mul, div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hz)]
+lemma q71 (x : ℝ) {z : ℂ} (hz : 1 + z ≠ 0) :
+    ‖q61 z - x‖ * ‖1 + z‖ = ‖I + (x : ℂ)‖ * ‖q62 x - z‖ := by
+  rw [q69 x hz, norm_div, norm_mul, div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hz)]
 
-lemma cayley_dist_ge (x : ℝ) {z : ℂ} (hz : ‖z‖ < 1) :
-    ‖pole x - z‖ / 2 ≤ ‖cayley z - x‖ := by
-  have h := cayley_dist_pole x (one_add_ne_zero_of_norm_lt_one hz)
+lemma q72 (x : ℝ) {z : ℂ} (hz : ‖z‖ < 1) :
+    ‖q62 x - z‖ / 2 ≤ ‖q61 z - x‖ := by
+  have h := q71 x (q63 hz)
   have h₂ : ‖1 + z‖ ≤ 2 := by simpa using (norm_add_le 1 z).trans (by simp; linarith)
-  have ha := mul_le_mul_of_nonneg_left h₂ (norm_nonneg (cayley z - (x : ℂ)))
-  have hb := mul_le_mul_of_nonneg_right (norm_I_add_real_ge x) (norm_nonneg (pole x - z))
+  have ha := mul_le_mul_of_nonneg_left h₂ (norm_nonneg (q61 z - (x : ℂ)))
+  have hb := mul_le_mul_of_nonneg_right (q67 x) (norm_nonneg (q62 x - z))
   rw [h] at ha
   linarith
 
-lemma pole_left_distance (x : ℝ) (z : ℂ) : 1 - ‖z‖ ≤ ‖pole x - z‖ := by
-  have h := norm_add_le (pole x - z) z
-  rw [sub_add_cancel, pole_norm] at h
+lemma q73 (x : ℝ) (z : ℂ) : 1 - ‖z‖ ≤ ‖q62 x - z‖ := by
+  have h := norm_add_le (q62 x - z) z
+  rw [sub_add_cancel, q68] at h
   linarith
 
-lemma cayley_im_pos {z : ℂ} (hz : ‖z‖ < 1) : 0 < (cayley z).im := by
-  rw [cayley_im]
+lemma q74 {z : ℂ} (hz : ‖z‖ < 1) : 0 < (q61 z).im := by
+  rw [q70]
   exact div_pos (by nlinarith [norm_nonneg z])
-    (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr (one_add_ne_zero_of_norm_lt_one hz)))
+    (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr (q63 hz)))
 
-lemma differentiableOn_cayley : DifferentiableOn ℂ cayley (Metric.ball 0 1) := by
+lemma q75 : DifferentiableOn ℂ q61 (Metric.ball 0 1) := by
   intro z hz
-  unfold cayley
+  unfold q61
   apply DifferentiableAt.differentiableWithinAt
   apply DifferentiableAt.div (by fun_prop) (by fun_prop)
-  exact one_add_ne_zero_of_norm_lt_one (by simpa [Metric.mem_ball, dist_zero_right] using hz)
+  exact q63 (by simpa [Metric.mem_ball, dist_zero_right] using hz)
 
-lemma pole_eq_exp (x : ℝ) : pole x = exp ((2 * Real.arctan x : ℝ) * I) := by
-  rw [pole, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
+lemma q76 (x : ℝ) : q62 x = exp ((2 * Real.arctan x : ℝ) * I) := by
+  rw [q62, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
     Real.cos_two_mul, Real.sin_two_mul, Real.cos_arctan, Real.sin_arctan]
   have hs : 0 < Real.sqrt (1 + x ^ 2) := Real.sqrt_pos.2 (by positivity)
   have hsq : Real.sqrt (1 + x ^ 2) ^ 2 = 1 + x ^ 2 := Real.sq_sqrt (by positivity)
   have hsq' : ((Real.sqrt (1 + x ^ 2) : ℝ) : ℂ) ^ 2 = 1 + (x : ℂ) ^ 2 := by exact_mod_cast hsq
   have hI := Complex.I_sq
   push_cast
-  field_simp [I_add_real_ne_zero x, hs.ne']
+  field_simp [q66 x, hs.ne']
   linear_combination (2 * I) * hsq' - (2 * (x : ℂ)) * hI
 
 end OMA.Mo450700
 
--- Integrating inverse powers of the distance to a pole.
+-- Integrating inverse powers of the distance to a q62.
 
 open Complex MeasureTheory Set
 
 namespace OMA.Mo450700
 
-noncomputable def circle (r θ : ℝ) : ℂ := (r : ℂ) * exp (θ * I)
-noncomputable def poleDistance (r φ θ : ℝ) : ℝ := ‖circle 1 φ - circle r θ‖
+noncomputable def q77 (r θ : ℝ) : ℂ := (r : ℂ) * exp (θ * I)
+noncomputable def q78 (r φ θ : ℝ) : ℝ := ‖q77 1 φ - q77 r θ‖
 
-lemma norm_circle (r θ : ℝ) : ‖circle r θ‖ = |r| := by simp [circle, Complex.norm_real]
+lemma q79 (r θ : ℝ) : ‖q77 r θ‖ = |r| := by simp [q77, Complex.norm_real]
 
-lemma poleDistance_ge {r : ℝ} (hr : 0 ≤ r) (φ θ : ℝ) : 1 - r ≤ poleDistance r φ θ := by
-  have := norm_add_le (circle 1 φ - circle r θ) (circle r θ)
-  rw [sub_add_cancel, norm_circle, abs_one, norm_circle, abs_of_nonneg hr] at this
+lemma q80 {r : ℝ} (hr : 0 ≤ r) (φ θ : ℝ) : 1 - r ≤ q78 r φ θ := by
+  have := norm_add_le (q77 1 φ - q77 r θ) (q77 r θ)
+  rw [sub_add_cancel, q79, abs_one, q79, abs_of_nonneg hr] at this
   exact sub_le_iff_le_add.mpr this
 
-lemma poleDistance_shift (r φ θ : ℝ) : poleDistance r φ θ = poleDistance r 0 (θ - φ) := by
+lemma q81 (r φ θ : ℝ) : q78 r φ θ = q78 r 0 (θ - φ) := by
   have he : exp ((θ : ℂ) * I) = exp ((φ : ℂ) * I) * exp (((θ - φ : ℝ) : ℂ) * I) := by
     rw [← Complex.exp_add]
     congr 1
     push_cast
     ring
-  unfold poleDistance circle
+  unfold q78 q77
   rw [he]
   simp only [Complex.ofReal_one, one_mul, Complex.ofReal_zero, zero_mul, Complex.exp_zero]
   rw [show exp ((φ : ℂ) * I) - (r : ℂ) * (exp ((φ : ℂ) * I) * exp (↑(θ - φ) * I)) =
     exp ((φ : ℂ) * I) * (1 - (r : ℂ) * exp (↑(θ - φ) * I)) by ring,
     norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
 
-lemma circle_periodic (r : ℝ) : Function.Periodic (circle r) (2 * Real.pi) := by
+lemma q82 (r : ℝ) : Function.Periodic (q77 r) (2 * Real.pi) := by
   intro θ
   have h := Complex.exp_periodic (θ * I)
-  unfold circle
+  unfold q77
   congr 1
   convert h using 2
   push_cast
   ring
 
-lemma abs_angle_le_pi_mul_poleDistance {r θ : ℝ} (hr : 0 ≤ r) (hr' : r < 1) (hθ : |θ| ≤ Real.pi) :
-    |θ| ≤ Real.pi * poleDistance r 0 θ := by
+lemma q83 {r θ : ℝ} (hr : 0 ≤ r) (hr' : r < 1) (hθ : |θ| ≤ Real.pi) :
+    |θ| ≤ Real.pi * q78 r 0 θ := by
   have hsin : |θ| / Real.pi ≤ |Real.sin (θ / 2)| := by
     have h := Real.mul_le_sin (x := |θ| / 2) (by positivity) (by linarith)
     have he : Real.sin (|θ| / 2) = |Real.sin (θ / 2)| := by
@@ -924,23 +924,23 @@ lemma abs_angle_le_pi_mul_poleDistance {r θ : ℝ} (hr : 0 ≤ r) (hr' : r < 1)
     rw [he] at h
     convert h using 1
     ring
-  have hnorm : ‖circle 1 θ - circle 1 0‖ = 2 * |Real.sin (θ / 2)| := by
-    simpa only [circle, Complex.ofReal_one, one_mul, Complex.ofReal_zero, zero_mul,
+  have hnorm : ‖q77 1 θ - q77 1 0‖ = 2 * |Real.sin (θ / 2)| := by
+    simpa only [q77, Complex.ofReal_one, one_mul, Complex.ofReal_zero, zero_mul,
       Complex.exp_zero, mul_comm (θ : ℂ) I, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] using
         (Complex.norm_exp_I_mul_ofReal_sub_one (x := θ))
-  have hd : ‖circle 1 θ - circle r θ‖ = 1 - r := by
-    simp only [circle, Complex.ofReal_one, one_mul]
+  have hd : ‖q77 1 θ - q77 r θ‖ = 1 - r := by
+    simp only [q77, Complex.ofReal_one, one_mul]
     rw [show exp ((θ : ℂ) * I) - (r : ℂ) * exp ((θ : ℂ) * I) =
       (1 - (r : ℂ)) * exp ((θ : ℂ) * I) by ring, norm_mul,
       Complex.norm_exp_ofReal_mul_I, mul_one, ← Complex.ofReal_one, ← Complex.ofReal_sub,
       Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hr'.le)]
-  have htri := norm_sub_le_norm_sub_add_norm_sub (circle 1 θ) (circle r θ) (circle 1 0)
-  rw [hnorm, hd, norm_sub_rev (circle r θ) (circle 1 0)] at htri
-  have hroom := poleDistance_ge hr 0 θ
-  have ha : |Real.sin (θ / 2)| ≤ poleDistance r 0 θ := by dsimp [poleDistance] at hroom ⊢; linarith
+  have htri := norm_sub_le_norm_sub_add_norm_sub (q77 1 θ) (q77 r θ) (q77 1 0)
+  rw [hnorm, hd, norm_sub_rev (q77 r θ) (q77 1 0)] at htri
+  have hroom := q80 hr 0 θ
+  have ha : |Real.sin (θ / 2)| ≤ q78 r 0 θ := by dsimp [q78] at hroom ⊢; linarith
   exact (div_le_iff₀ Real.pi_pos).mp (hsin.trans ha) |>.trans_eq (mul_comm _ _)
 
-lemma abs_power_integral (q t : ℝ) (hq : 1 < q) (ht : 0 < t) :
+lemma q84 (q t : ℝ) (hq : 1 < q) (ht : 0 < t) :
     (∫ θ in -Real.pi..Real.pi, (t + |θ|) ^ (-q)) ≤ 2 / (q - 1) * t ^ (1 - q) := by
   have hcont : Continuous (fun θ : ℝ => (t + |θ|) ^ (-q)) :=
     (continuous_const.add continuous_abs).rpow_const (fun θ => Or.inl ((add_pos_of_pos_of_nonneg ht (abs_nonneg θ)).ne'))
@@ -978,25 +978,25 @@ lemma abs_power_integral (q t : ℝ) (hq : 1 < q) (ht : 0 < t) :
       exact add_le_add h h
     _ = _ := by ring
 
-lemma circle_inverse_integral (q : ℝ) (hq : 1 < q) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) (φ : ℝ) :
-    (∫ θ in (0 : ℝ)..(2 * Real.pi), poleDistance r φ θ ^ (-q)) ≤
+lemma q85 (q : ℝ) (hq : 1 < q) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) (φ : ℝ) :
+    (∫ θ in (0 : ℝ)..(2 * Real.pi), q78 r φ θ ^ (-q)) ≤
       ((1 + Real.pi) ^ q * (2 / (q - 1))) * (1 - r) ^ (1 - q) := by
   have ht : 0 < 1 - r := sub_pos.mpr hr'
-  have hcont : Continuous (fun θ : ℝ => poleDistance r 0 θ ^ (-q)) := by
+  have hcont : Continuous (fun θ : ℝ => q78 r 0 θ ^ (-q)) := by
     apply Continuous.rpow_const
-    · unfold poleDistance circle
+    · unfold q78 q77
       fun_prop
     · intro θ
-      exact Or.inl (ht.trans_le (poleDistance_ge hr 0 θ)).ne'
-  have hperiod : Function.Periodic (fun θ : ℝ => poleDistance r 0 θ ^ (-q)) (2 * Real.pi) := by
+      exact Or.inl (ht.trans_le (q80 hr 0 θ)).ne'
+  have hperiod : Function.Periodic (fun θ : ℝ => q78 r 0 θ ^ (-q)) (2 * Real.pi) := by
     intro θ
-    change ‖circle 1 0 - circle r (θ + (2 * Real.pi))‖ ^ (-q) = _
-    rw [circle_periodic]
+    change ‖q77 1 0 - q77 r (θ + (2 * Real.pi))‖ ^ (-q) = _
+    rw [q82]
     rfl
-  have hshift : (∫ θ in (0 : ℝ)..(2 * Real.pi), poleDistance r φ θ ^ (-q)) =
-      ∫ θ in -Real.pi..Real.pi, poleDistance r 0 θ ^ (-q) := by
-    simp_rw [poleDistance_shift r φ, sub_eq_add_neg]
-    rw [intervalIntegral.integral_comp_add_right (fun θ => poleDistance r 0 θ ^ (-q)) (-φ)]
+  have hshift : (∫ θ in (0 : ℝ)..(2 * Real.pi), q78 r φ θ ^ (-q)) =
+      ∫ θ in -Real.pi..Real.pi, q78 r 0 θ ^ (-q) := by
+    simp_rw [q81 r φ, sub_eq_add_neg]
+    rw [intervalIntegral.integral_comp_add_right (fun θ => q78 r 0 θ ^ (-q)) (-φ)]
     simpa only [zero_add, show -Real.pi + 2 * Real.pi = Real.pi by ring,
       add_comm (2 * Real.pi) (-φ)] using hperiod.intervalIntegral_add_eq (-φ) (-Real.pi)
   rw [hshift]
@@ -1007,7 +1007,7 @@ lemma circle_inverse_integral (q : ℝ) (hq : 1 < q) {r : ℝ} (hr : 0 ≤ r) (h
           (fun θ => Or.inl ((add_pos_of_pos_of_nonneg ht (abs_nonneg θ)).ne')))).intervalIntegrable _ _
       · intro θ hθ
         have hθ' : |θ| ≤ Real.pi := abs_le.mpr hθ
-        have hlow := add_le_add (poleDistance_ge hr 0 θ) (abs_angle_le_pi_mul_poleDistance hr hr' hθ')
+        have hlow := add_le_add (q80 hr 0 θ) (q83 hr hr' hθ')
         rw [← one_add_mul] at hlow
         have hcoef : 0 < 1 + Real.pi := by positivity
         have hbase : 0 < 1 - r + |θ| := by positivity
@@ -1018,7 +1018,7 @@ lemma circle_inverse_integral (q : ℝ) (hq : 1 < q) {r : ℝ} (hr : 0 ≤ r) (h
           mul_comm] using h
     _ = (1 + Real.pi) ^ q * (∫ θ in -Real.pi..Real.pi, (1 - r + |θ|) ^ (-q)) := by
       rw [intervalIntegral.integral_const_mul]
-    _ ≤ _ := by rw [mul_assoc]; gcongr; exact abs_power_integral q (1 - r) hq ht
+    _ ≤ _ := by rw [mul_assoc]; gcongr; exact q84 q (1 - r) hq ht
 
 end OMA.Mo450700
 
@@ -1029,60 +1029,60 @@ open scoped Topology BigOperators
 
 namespace OMA.Mo450700
 
-noncomputable def pIntegral (p : ℝ) (g : ℝ → ℝ) : ℝ := ∫ θ in (0 : ℝ)..(2 * Real.pi), |g θ| ^ p
+noncomputable def q86 (p : ℝ) (g : ℝ → ℝ) : ℝ := ∫ θ in (0 : ℝ)..(2 * Real.pi), |g θ| ^ p
 
-lemma abs_add_rpow_le (p : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) (u v : ℝ) :
+lemma q87 (p : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) (u v : ℝ) :
     |u + v| ^ p ≤ |u| ^ p + |v| ^ p :=
   (Real.rpow_le_rpow (abs_nonneg _) (abs_add_le _ _) hp).trans
     (Real.rpow_add_le_add_rpow (abs_nonneg _) (abs_nonneg _) hp hp1)
 
-lemma continuous_abs_rpow {p : ℝ} (hp : 0 ≤ p) {g : ℝ → ℝ} (hg : Continuous g) :
+lemma q88 {p : ℝ} (hp : 0 ≤ p) {g : ℝ → ℝ} (hg : Continuous g) :
     Continuous (fun θ => |g θ| ^ p) := hg.abs.rpow_const (fun _ => Or.inr hp)
 
-lemma pIntegral_add_le {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) {g h : ℝ → ℝ}
+lemma q89 {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) {g h : ℝ → ℝ}
     (hg : Continuous g) (hh : Continuous h) :
-    pIntegral p (fun θ => g θ + h θ) ≤ pIntegral p g + pIntegral p h := by
-  unfold pIntegral
-  have hgi := (continuous_abs_rpow hp hg).intervalIntegrable (μ := volume) 0 (2 * Real.pi)
-  have hhi := (continuous_abs_rpow hp hh).intervalIntegrable (μ := volume) 0 (2 * Real.pi)
+    q86 p (fun θ => g θ + h θ) ≤ q86 p g + q86 p h := by
+  unfold q86
+  have hgi := (q88 hp hg).intervalIntegrable (μ := volume) 0 (2 * Real.pi)
+  have hhi := (q88 hp hh).intervalIntegrable (μ := volume) 0 (2 * Real.pi)
   rw [← intervalIntegral.integral_add hgi hhi]
   exact intervalIntegral.integral_mono_on (by positivity)
-    ((continuous_abs_rpow hp (hg.add hh)).intervalIntegrable _ _) (hgi.add hhi)
-    (fun θ _ => abs_add_rpow_le p hp hp1 _ _)
+    ((q88 hp (hg.add hh)).intervalIntegrable _ _) (hgi.add hhi)
+    (fun θ _ => q87 p hp hp1 _ _)
 
-lemma pIntegral_sum_le {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) {ι : Type*} (s : Finset ι)
+lemma q90 {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) {ι : Type*} (s : Finset ι)
     (g : ι → ℝ → ℝ) (hg : ∀ i ∈ s, Continuous (g i)) :
-    pIntegral p (fun θ => ∑ i ∈ s, g i θ) ≤ ∑ i ∈ s, pIntegral p (g i) := by
+    q86 p (fun θ => ∑ i ∈ s, g i θ) ≤ ∑ i ∈ s, q86 p (g i) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [pIntegral, Real.zero_rpow hp.ne']
+  | empty => simp [q86, Real.zero_rpow hp.ne']
   | insert i s hi ih =>
     simp only [Finset.sum_insert hi]
     have h₁ := hg i (Finset.mem_insert_self _ _)
     have h₂ : ∀ j ∈ s, Continuous (g j) := fun j hj => hg j (Finset.mem_insert_of_mem hj)
-    exact (pIntegral_add_le hp.le hp1 h₁ (continuous_finsetSum _ h₂)).trans
+    exact (q89 hp.le hp1 h₁ (continuous_finsetSum _ h₂)).trans
       (add_le_add_right (ih h₂) _)
 
-lemma pIntegral_congr_abs (p : ℝ) {g h : ℝ → ℝ} (he : ∀ θ, |g θ| = |h θ|) :
-    pIntegral p g = pIntegral p h := by simp only [pIntegral, he]
+lemma q91 (p : ℝ) {g h : ℝ → ℝ} (he : ∀ θ, |g θ| = |h θ|) :
+    q86 p g = q86 p h := by simp only [q86, he]
 
-lemma pIntegral_const {p : ℝ} (v : ℝ) : pIntegral p (fun _ => v) = (2 * Real.pi) * |v|^p := by
-  simp [pIntegral]
+lemma q92 {p : ℝ} (v : ℝ) : q86 p (fun _ => v) = (2 * Real.pi) * |v|^p := by
+  simp [q86]
 
-lemma pIntegral_limit_le {p : ℝ} (hp : 0 ≤ p) {g : ℝ → ℝ} {u : ℕ → ℝ → ℝ}
+lemma q93 {p : ℝ} (hp : 0 ≤ p) {g : ℝ → ℝ} {u : ℕ → ℝ → ℝ}
     (hu : ∀ n, Continuous (u n)) (C : ℝ)
     (hC : ∀ n θ, |u n θ| ≤ C) (ht : ∀ θ, Tendsto (fun n => u n θ) atTop (𝓝 (g θ)))
-    {B : ℝ} (hB : ∀ᶠ n in atTop, pIntegral p (u n) ≤ B) : pIntegral p g ≤ B := by
-  unfold pIntegral at *
+    {B : ℝ} (hB : ∀ᶠ n in atTop, q86 p (u n) ≤ B) : q86 p g ≤ B := by
+  unfold q86 at *
   have hD : Tendsto (fun n => ∫ θ in (0 : ℝ)..(2 * Real.pi), |u n θ|^p)
       atTop (𝓝 (∫ θ in (0 : ℝ)..(2 * Real.pi), |g θ|^p)) := by
     simp only [intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
     refine MeasureTheory.tendsto_integral_of_dominated_convergence (fun _ => C^p)
-      (fun n => (continuous_abs_rpow hp (hu n)).aestronglyMeasurable) (integrable_const _)
+      (fun n => (q88 hp (hu n)).aestronglyMeasurable) (integrable_const _)
       (fun n => ae_of_all _ fun θ => ?_) (ae_of_all _ fun θ => ?_)
     · rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
       exact Real.rpow_le_rpow (abs_nonneg _) (hC n θ) hp
-    · exact ((continuous_abs_rpow hp continuous_id).continuousAt (x := g θ)).tendsto.comp (ht θ)
+    · exact ((q88 hp continuous_id).continuousAt (x := g θ)).tendsto.comp (ht θ)
   exact le_of_tendsto hD hB
 
 end OMA.Mo450700
@@ -1094,7 +1094,7 @@ open scoped Topology
 
 namespace OMA.Mo450700
 
-lemma continuous_trace (f : ℂ → ℂ) (hf : ContinuousOn f (Metric.ball 0 1))
+lemma q94 (f : ℂ → ℂ) (hf : ContinuousOn f (Metric.ball 0 1))
     {r : ℝ} (hr : |r| < 1) : Continuous (fun θ : ℝ => f ((r : ℂ) * exp (θ * I))) := by
   apply hf.comp_continuous
   · fun_prop
@@ -1102,7 +1102,7 @@ lemma continuous_trace (f : ℂ → ℂ) (hf : ContinuousOn f (Metric.ball 0 1))
     simp [Metric.mem_ball, dist_zero_right, Complex.norm_real,
       Complex.norm_exp_ofReal_mul_I, hr]
 
-lemma notLittleO_of_profile {u : ℝ → ℝ} {r : ℕ → ℝ} {c C : ℝ}
+lemma q95 {u : ℝ → ℝ} {r : ℕ → ℝ} {c C : ℝ}
     (hc : 0 < c) (hC : 0 < C)
     (hr : Tendsto r atTop (𝓝[<] (1 : ℝ)))
     (hlo : ∀ᶠ n : ℕ in atTop, c * (n : ℝ) ≤ u (r n))
@@ -1130,45 +1130,45 @@ open scoped Topology BigOperators
 
 namespace OMA.Mo450700
 
-lemma rpow_of_pow (x : ℝ) (hx : 0 ≤ x) (n : ℕ) (p : ℝ) : (x^n)^p = (x^p)^n := by
+lemma q96 (x : ℝ) (hx : 0 ≤ x) (n : ℕ) (p : ℝ) : (x^n)^p = (x^p)^n := by
   rw [← Real.rpow_natCast_mul hx, mul_comm, Real.rpow_mul hx, Real.rpow_natCast]
 
-lemma mass_scaling (p : ℝ) (m k : ℕ) {a : ℝ} (ha : 0 < a)
-    (hm : (width m : ℝ)*a^(1-(k+1 : ℝ)*p) = 1) :
-    (width m : ℝ)*a = (a^(k+1))^p := by
+lemma q97 (p : ℝ) (m k : ℕ) {a : ℝ} (ha : 0 < a)
+    (hm : (q8 m : ℝ)*a^(1-(k+1 : ℝ)*p) = 1) :
+    (q8 m : ℝ)*a = (a^(k+1))^p := by
   rw [← Real.rpow_natCast_mul ha.le, Nat.cast_add, Nat.cast_one]
   calc
-    (width m : ℝ)*a = (width m : ℝ)*a^((1-(k+1 : ℝ)*p) + (k+1)*p) := by
+    (q8 m : ℝ)*a = (q8 m : ℝ)*a^((1-(k+1 : ℝ)*p) + (k+1)*p) := by
       rw [show (1-(k+1 : ℝ)*p) + (k+1)*p = 1 by ring, Real.rpow_one]
     _ = _ := by rw [Real.rpow_add ha, ← mul_assoc, hm, one_mul]
 
-lemma integral_bands_lower (m k : ℕ) {p a A B : ℝ} (hp : 0 < p) (ha : 0 < a) (ha' : a ≤ 1/4)
-    (hA : 2 ≤ A) (hB : 0 < B) (hgap : a*(2*A) < (width m : ℝ)⁻¹)
-    (hm : (width m : ℝ)*a^(1-(k+1 : ℝ)*p) = 1) (M : ℕ)
-    {g : ℝ → ℝ} (hg : Continuous g) (h : ∀ n ≤ M, ∀ s ∈ bands m a A n, B/(a^(k+1))^n ≤ |g s|) :
+lemma q98 (m k : ℕ) {p a A B : ℝ} (hp : 0 < p) (ha : 0 < a) (ha' : a ≤ 1/4)
+    (hA : 2 ≤ A) (hB : 0 < B) (hgap : a*(2*A) < (q8 m : ℝ)⁻¹)
+    (hm : (q8 m : ℝ)*a^(1-(k+1 : ℝ)*p) = 1) (M : ℕ)
+    {g : ℝ → ℝ} (hg : Continuous g) (h : ∀ n ≤ M, ∀ s ∈ q46 m a A n, B/(a^(k+1))^n ≤ |g s|) :
     ((M : ℝ)+1)*(A*B^p) ≤ ∫ s in (0 : ℝ)..(2*A), |g s|^p := by
   have hA₀ : 0 < 2*A := by linarith
   let V := Finset.range (M+1)
-  let S := bands m a A
+  let S := q46 m a A
   let F := fun s => |g s|^p
   have hfi : IntegrableOn F (Ioc 0 (2*A)) :=
-    ((continuous_abs_rpow hp.le hg).intervalIntegrable (μ := volume) 0 (2*A)).1
-  have hi (n : ℕ) : IntegrableOn F (S n) := hfi.mono_set (bands_subset m ha ha' hA n)
-  have hmeas (n : ℕ) : MeasurableSet (S n) := bands_measurable m ha.ne' n
+    ((q88 hp.le hg).intervalIntegrable (μ := volume) 0 (2*A)).1
+  have hi (n : ℕ) : IntegrableOn F (S n) := hfi.mono_set (q49 m ha ha' hA n)
+  have hmeas (n : ℕ) : MeasurableSet (S n) := q47 m ha.ne' n
   have hh (n : ℕ) (hn : n ∈ V) : A*B^p ≤ ∫ s in S n, F s := by
     let C := (B/(a^(k+1))^n)^p
-    have hvol : volume (S n) < ⊤ := by rw [volume_bands m ha ha' hA hgap]; simp
+    have hvol : volume (S n) < ⊤ := by rw [q53 m ha ha' hA hgap]; simp
     have hci : IntegrableOn (fun _ : ℝ => C) (S n) := integrableOn_const hvol.ne
     have hmono : (∫ _ in S n, C) ≤ ∫ s in S n, F s := by
       apply setIntegral_mono_on hci (hi n) (hmeas n)
       intro s hs
       exact Real.rpow_le_rpow (by positivity) (h n (by simpa [V] using hn) s hs) hp.le
-    have hpos : 0 < ((width m : ℝ)*a)^n := pow_pos (mul_pos (width_real_pos m) ha) n
+    have hpos : 0 < ((q8 m : ℝ)*a)^n := pow_pos (mul_pos (q13 m) ha) n
     have hval : (∫ _ in S n, C) = A*B^p := by
-      rw [setIntegral_const, smul_eq_mul, Measure.real, volume_bands m ha ha' hA hgap,
-        ENNReal.toReal_ofReal (by positivity : 0 ≤ ((width m : ℝ)*a)^n * A)]
+      rw [setIntegral_const, smul_eq_mul, Measure.real, q53 m ha ha' hA hgap,
+        ENNReal.toReal_ofReal (by positivity : 0 ≤ ((q8 m : ℝ)*a)^n * A)]
       dsimp only [C]
-      rw [Real.div_rpow hB.le (by positivity), rpow_of_pow (a^(k+1)) (by positivity), ← mass_scaling p m k ha hm]
+      rw [Real.div_rpow hB.le (by positivity), q96 (a^(k+1)) (by positivity), ← q97 p m k ha hm]
       field_simp [hpos.ne']
     exact hval.ge.trans hmono
   calc
@@ -1177,16 +1177,16 @@ lemma integral_bands_lower (m k : ℕ) {p a A B : ℝ} (hp : 0 < p) (ha : 0 < a)
     _ = ∫ s in ⋃ n ∈ V, S n, F s := by
       symm
       exact integral_biUnion_finset V (fun n _ => hmeas n)
-        (fun i _ j _ hij => bands_disjoint m ha ha' hA hgap hij) (fun n _ => hi n)
+        (fun i _ j _ hij => q52 m ha ha' hA hgap hij) (fun n _ => hi n)
     _ ≤ _ := by
       rw [intervalIntegral.integral_of_le hA₀.le]
       apply setIntegral_mono_set hfi (ae_of_all _ (fun _ => Real.rpow_nonneg (abs_nonneg _) _))
       exact ae_of_all _ (by
         intro x hx
         obtain ⟨i, _, hi⟩ := mem_iUnion₂.mp hx
-        exact bands_subset m ha ha' hA i hi)
+        exact q49 m ha ha' hA i hi)
 
-lemma angular_integral_lower (A : ℝ) (hA : 0 ≤ A) {g : ℝ → ℝ} (hg : Continuous g)
+lemma q99 (A : ℝ) (hA : 0 ≤ A) {g : ℝ → ℝ} (hg : Continuous g)
     (hpos : ∀ θ, 0 ≤ g θ) :
     (2 / (1+(2*A)^2)) * (∫ s in (0 : ℝ)..(2*A), g (2*Real.arctan s)) ≤
       ∫ θ in (0 : ℝ)..(2*Real.pi), g θ := by
@@ -1227,124 +1227,124 @@ lemma angular_integral_lower (A : ℝ) (hA : 0 ≤ A) {g : ℝ → ℝ} (hg : Co
         (ae_of_all _ hpos)
       exact ae_of_all _ (Ioc_subset_Ioc_right hφπ)
 
-lemma cayley_radial_near {A r s : ℝ} (hA : 0 ≤ A) (hr : 0 ≤ r) (hr' : r < 1)
+lemma q100 {A r s : ℝ} (hA : 0 ≤ A) (hr : 0 ≤ r) (hr' : r < 1)
     (hs : s ∈ Icc 0 (2*A)) (ht : 1-r ≤ (1+2*A)⁻¹) :
-    ‖cayley (circle r (2 * Real.arctan s)) - (s : ℂ)‖ ≤ (1+2*A)^2 * (1-r) := by
+    ‖q61 (q77 r (2 * Real.arctan s)) - (s : ℂ)‖ ≤ (1+2*A)^2 * (1-r) := by
   let M := 1+2*A
-  let z := circle r (2 * Real.arctan s)
+  let z := q77 r (2 * Real.arctan s)
   have hM : 0 < M := by dsimp [M]; positivity
-  have hz' : z = (r : ℂ)*pole s := by rw [pole_eq_exp]; rfl
-  have hz : ‖z‖ < 1 := by rw [norm_circle, abs_of_nonneg hr]; exact hr'
+  have hz' : z = (r : ℂ)*q62 s := by rw [q76]; rfl
+  have hz : ‖z‖ < 1 := by rw [q79, abs_of_nonneg hr]; exact hr'
   have hIs : ‖I + (s : ℂ)‖ ≤ M := by
     calc
       _ ≤ ‖I‖ + ‖(s : ℂ)‖ := norm_add_le _ _
       _ ≤ _ := by rw [norm_I, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hs.1]; linarith [hs.2]
-  have hPS : ‖1 + pole s‖ = 2/‖I+(s : ℂ)‖ := by
-    rw [show 1+pole s = 2*I/(I+(s : ℂ)) by unfold pole; field_simp [I_add_real_ne_zero s]; ring,
+  have hPS : ‖1 + q62 s‖ = 2/‖I+(s : ℂ)‖ := by
+    rw [show 1+q62 s = 2*I/(I+(s : ℂ)) by unfold q62; field_simp [q66 s]; ring,
       norm_div, norm_mul, norm_I, mul_one]
     norm_num
-  have hB : 2/M ≤ ‖1+pole s‖ := by
+  have hB : 2/M ≤ ‖1+q62 s‖ := by
     rw [hPS]
-    exact div_le_div_of_nonneg_left (by norm_num) (norm_pos_iff.mpr (I_add_real_ne_zero s)) hIs
-  have hdist : ‖pole s-z‖ = 1-r := by
-    rw [hz', show pole s - (r : ℂ)*pole s = (1-(r : ℂ))*pole s by ring, norm_mul, pole_norm,
+    exact div_le_div_of_nonneg_left (by norm_num) (norm_pos_iff.mpr (q66 s)) hIs
+  have hdist : ‖q62 s-z‖ = 1-r := by
+    rw [hz', show q62 s - (r : ℂ)*q62 s = (1-(r : ℂ))*q62 s by ring, norm_mul, q68,
       mul_one, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos (sub_pos.mpr hr')]
   have hS : M⁻¹ ≤ ‖1+z‖ := by
-    have h := norm_add_le (1+z) (pole s-z)
-    rw [show 1+z+(pole s-z) = 1+pole s by ring, hdist] at h
+    have h := norm_add_le (1+z) (q62 s-z)
+    rw [show 1+z+(q62 s-z) = 1+q62 s by ring, hdist] at h
     rw [div_eq_mul_inv] at hB
     linarith
-  have h := cayley_dist_pole s (one_add_ne_zero_of_norm_lt_one hz)
+  have h := q71 s (q63 hz)
   rw [hdist] at h
-  have ha := mul_le_mul_of_nonneg_left hS (norm_nonneg (cayley z - (s : ℂ)))
+  have ha := mul_le_mul_of_nonneg_left hS (norm_nonneg (q61 z - (s : ℂ)))
   have hb := mul_le_mul_of_nonneg_right hIs (sub_nonneg.mpr hr'.le)
   rw [h] at ha
   have he := (div_le_iff₀ hM).mp ((by simpa only [div_eq_mul_inv] using ha.trans hb) :
-    ‖cayley z - (s : ℂ)‖ / M ≤ M*(1-r))
+    ‖q61 z - (s : ℂ)‖ / M ≤ M*(1-r))
   refine he.trans_eq ?_
   dsimp [M]
   ring
 
-noncomputable def analyticWitness (m k : ℕ) (a : ℝ) (z : ℂ) : ℂ := cluster m a (k+1) (cayley z)
+noncomputable def q101 (m k : ℕ) (a : ℝ) (z : ℂ) : ℂ := q36 m a (k+1) (q61 z)
 
-lemma witness_differentiable (m k : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
-    (hNa : (width m : ℝ)*a < 1) : DifferentiableOn ℂ (analyticWitness m k a) (Metric.ball 0 1) := by
-  refine (cluster_differentiable m ha ha' hNa k).comp differentiableOn_cayley ?_
+lemma q102 (m k : ℕ) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
+    (hNa : (q8 m : ℝ)*a < 1) : DifferentiableOn ℂ (q101 m k a) (Metric.ball 0 1) := by
+  refine (q39 m ha ha' hNa k).comp q75 ?_
   intro z hz
-  exact cayley_im_pos (by simpa [Metric.mem_ball, dist_zero_right] using hz)
+  exact q74 (by simpa [Metric.mem_ball, dist_zero_right] using hz)
 
-noncomputable def approach (a A : ℝ) (n : ℕ) : ℝ := 1 - ((1+2*A)^2)⁻¹*a^n
+noncomputable def q103 (a A : ℝ) (n : ℕ) : ℝ := 1 - ((1+2*A)^2)⁻¹*a^n
 
-lemma approach_mem {a A : ℝ} (ha : 0 < a) (ha' : a ≤ 1) (hA : 0 ≤ A) (n : ℕ) :
-    approach a A n ∈ Ico (0 : ℝ) 1 := by
+lemma q104 {a A : ℝ} (ha : 0 < a) (ha' : a ≤ 1) (hA : 0 ≤ A) (n : ℕ) :
+    q103 a A n ∈ Ico (0 : ℝ) 1 := by
   have hM : 1 ≤ (1+2*A)^2 := by nlinarith
   have hI : ((1+2*A)^2)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hM
   refine ⟨?_, ?_⟩
   · exact sub_nonneg.mpr (mul_le_one₀ hI (by positivity) (pow_le_one₀ ha.le ha'))
   · exact sub_lt_self 1 (by positivity)
 
-lemma witness_growth (m k : ℕ) {p a A B : ℝ} (hp : 0 < p) (ha : 0 < a) (ha' : a ≤ 1/4)
-    (hNa : (width m : ℝ)*a ≤ 1/2) (hA : 8 ≤ A) (hB₀ : 0 < B)
+lemma q105 (m k : ℕ) {p a A B : ℝ} (hp : 0 < p) (ha : 0 < a) (ha' : a ≤ 1/4)
+    (hNa : (q8 m : ℝ)*a ≤ 1/2) (hA : 8 ≤ A) (hB₀ : 0 < B)
     (hB : 2*B + 3*(k+1 : ℝ)/(A/2)^(k+2) ≤ ((2*A)⁻¹)^(k+1))
-    (hsmall : a*(2*A+1) ≤ (2*(width m : ℝ))⁻¹)
-    (hfar : 6 ≤ (2*(width m : ℝ)*a)⁻¹)
-    (herror : (otherBound m k+B)*a^(k+1) ≤ B)
-    (hm : (width m : ℝ)*a^(1-(k+1 : ℝ)*p) = 1) (N : ℕ) :
+    (hsmall : a*(2*A+1) ≤ (2*(q8 m : ℝ))⁻¹)
+    (hfar : 6 ≤ (2*(q8 m : ℝ)*a)⁻¹)
+    (herror : (q59 m k+B)*a^(k+1) ≤ B)
+    (hm : (q8 m : ℝ)*a^(1-(k+1 : ℝ)*p) = 1) (N : ℕ) :
     (2/(1+(2*A)^2)*(A*B^p))*((N : ℝ)+1) ≤
-      pIntegral p (fun θ => (analyticWitness m k a (circle (approach a A N) θ)).im) := by
-  let r := approach a A N
+      q86 p (fun θ => (q101 m k a (q77 (q103 a A N) θ)).im) := by
+  let r := q103 a A N
   have hA₀ : 0 ≤ A := by linarith
   have hA' : 2 ≤ A := by linarith
   have ha1 : a ≤ 1 := ha'.trans (by norm_num)
-  have hgap : a*(2*A) < (width m : ℝ)⁻¹ := by
-    have he : (2*(width m : ℝ))⁻¹ = (width m : ℝ)⁻¹/2 := by field_simp [(width_real_pos m).ne']
+  have hgap : a*(2*A) < (q8 m : ℝ)⁻¹ := by
+    have he : (2*(q8 m : ℝ))⁻¹ = (q8 m : ℝ)⁻¹/2 := by field_simp [(q13 m).ne']
     rw [he] at hsmall
-    linarith [inv_pos.mpr (width_real_pos m)]
-  have hr := approach_mem ha ha1 hA₀ N
-  have htrace : Continuous (fun θ => (analyticWitness m k a (circle r θ)).im) :=
-    Complex.continuous_im.comp (continuous_trace _ (witness_differentiable m k ha.le
+    linarith [inv_pos.mpr (q13 m)]
+  have hr := q104 ha ha1 hA₀ N
+  have htrace : Continuous (fun θ => (q101 m k a (q77 r θ)).im) :=
+    Complex.continuous_im.comp (q94 _ (q102 m k ha.le
       (ha'.trans (by norm_num)) (hNa.trans_lt (by norm_num))).continuousOn
       (by rw [abs_of_nonneg hr.1]; exact hr.2))
-  have hBnd (n : ℕ) (hn : n ≤ N) (s : ℝ) (hs : s ∈ bands m a A n) :
-      B/(a^(k+1))^n ≤ |(analyticWitness m k a (circle r (2*Real.arctan s))).im| := by
-    have hs' := bands_subset m ha ha' hA' n hs
+  have hBnd (n : ℕ) (hn : n ≤ N) (s : ℝ) (hs : s ∈ q46 m a A n) :
+      B/(a^(k+1))^n ≤ |(q101 m k a (q77 r (2*Real.arctan s))).im| := by
+    have hs' := q49 m ha ha' hA' n hs
     let M := 1+2*A
     have hM : 0 < M := by dsimp [M]; positivity
     have hM' : 1 ≤ M := by dsimp [M]; linarith
-    have ht : 1-r = (M^2)⁻¹*a^N := by dsimp [r, approach, M]; ring
+    have ht : 1-r = (M^2)⁻¹*a^N := by dsimp [r, q103, M]; ring
     have htn : 1-r ≤ M⁻¹ := by
       rw [ht]
       have h₁ := mul_le_of_le_one_right (by positivity : 0 ≤ (M^2)⁻¹) (pow_le_one₀ ha.le ha1 (n := N))
       exact h₁.trans (inv_anti₀ hM (by rw [pow_two]; exact le_mul_of_one_le_right hM.le hM'))
-    have hnear := cayley_radial_near hA₀ hr.1 hr.2 ⟨hs'.1.le, hs'.2⟩ htn
+    have hnear := q100 hA₀ hr.1 hr.2 ⟨hs'.1.le, hs'.2⟩ htn
     change _ ≤ M^2*(1-r) at hnear
     rw [ht, ← mul_assoc, mul_inv_cancel₀ (by positivity : M^2 ≠ 0), one_mul] at hnear
     have hnear' := hnear.trans (pow_le_pow_of_le_one ha.le ha1 hn)
-    have hw : 0 < (cayley (circle r (2*Real.arctan s))).im := cayley_im_pos (by
-      rw [norm_circle, abs_of_nonneg hr.1]; exact hr.2)
+    have hw : 0 < (q61 (q77 r (2*Real.arctan s))).im := q74 (by
+      rw [q79, abs_of_nonneg hr.1]; exact hr.2)
     exact (le_add_of_nonneg_right hB₀.le).trans
-      (cluster_lower m ha ha' hNa k hA hB hsmall hfar herror n hs hw hnear')
-  have h := integral_bands_lower m k hp ha ha' hA' hB₀ hgap hm N
+      (q60 m ha ha' hNa k hA hB hsmall hfar herror n hs hw hnear')
+  have h := q98 m k hp ha ha' hA' hB₀ hgap hm N
     (htrace.comp (continuous_const.mul Real.continuous_arctan)) hBnd
-  have h' := angular_integral_lower A hA₀ (continuous_abs_rpow hp.le htrace) (fun _ => Real.rpow_nonneg (abs_nonneg _) _)
+  have h' := q99 A hA₀ (q88 hp.le htrace) (fun _ => Real.rpow_nonneg (abs_nonneg _) _)
   calc
     _ = (2/(1+(2*A)^2))*(((N : ℝ)+1)*(A*B^p)) := by ring
     _ ≤ _ := (mul_le_mul_of_nonneg_left h (by positivity)).trans h'
 
 end OMA.Mo450700
 
--- Choosing the pole order and contraction.
+-- Choosing the q62 order and contraction.
 
 open Filter
 open scoped Topology
 
 namespace OMA.Mo450700
 
-lemma width_real_one_le (m : ℕ) : 1 ≤ (width m : ℝ) := by
-  exact_mod_cast width_pos m
+lemma q106 (m : ℕ) : 1 ≤ (q8 m : ℝ) := by
+  exact_mod_cast q12 m
 
-lemma exists_order (p : ℝ) (hp : 0 < p) (hp1 : p ≤ 1) :
+lemma q107 (p : ℝ) (hp : 0 < p) (hp1 : p ≤ 1) :
     ∃ k : ℕ, (k+1 : ℝ)*p ≤ 1 ∧ 1 < (k+2 : ℝ)*p := by
   let q := 1 / p
   have hq : 1 ≤ q := (le_div_iff₀ hp).2 (by simpa using hp1)
@@ -1356,11 +1356,11 @@ lemma exists_order (p : ℝ) (hp : 0 < p) (hp1 : p ≤ 1) :
   rw [hk, Nat.cast_succ] at hfloor hceil
   exact ⟨k, (le_div_iff₀ hp).1 hfloor, (div_lt_iff₀ hp).1 (by convert hceil using 1; ring)⟩
 
-lemma exists_scales (p : ℝ) (k : ℕ) (hk : (k+1 : ℝ)*p ≤ 1) (hk' : 1 < (k+2 : ℝ)*p)
+lemma q108 (p : ℝ) (k : ℕ) (hk : (k+1 : ℝ)*p ≤ 1) (hk' : 1 < (k+2 : ℝ)*p)
     {u v : ℝ} (hu : 0 < u) (hv : 0 < v) :
     ∃ (m : ℕ) (a : ℝ),
-      0 < a ∧ (width m : ℝ)*a < u ∧ (width m : ℝ)^(k+2) * a^(k+1) < v ∧
-        (width m : ℝ) * a ^ (1-(k+1 : ℝ)*p) = 1 := by
+      0 < a ∧ (q8 m : ℝ)*a < u ∧ (q8 m : ℝ)^(k+2) * a^(k+1) < v ∧
+        (q8 m : ℝ) * a ^ (1-(k+1 : ℝ)*p) = 1 := by
   let e := 1-(k+1 : ℝ)*p
   have he₀ : 0 ≤ e := sub_nonneg.mpr hk
   rcases he₀.eq_or_lt with he | he
@@ -1370,13 +1370,13 @@ lemma exists_scales (p : ℝ) (k : ℕ) (hk : (k+1 : ℝ)*p ≤ 1) (hk' : 1 < (k
     have h₂ : a < v := by dsimp [a]; linarith [(min_le_right u (min v 1)).trans (min_le_left v 1)]
     have h₃ : a ≤ 1 := by dsimp [a]; linarith [(min_le_right u (min v 1)).trans (min_le_right v 1)]
     refine ⟨0, a, h₀, ?_, ?_, ?_⟩
-    · simpa [width] using h₁
+    · simpa [q8] using h₁
     · have hpow : a^(k+1) ≤ a := by
         rw [pow_succ]
         exact mul_le_of_le_one_left h₀.le (pow_le_one₀ h₀.le h₃)
-      simpa [width] using hpow.trans_lt h₂
-    · change (width 0 : ℝ) * a^e = 1
-      rw [← he]; norm_num [width]
+      simpa [q8] using hpow.trans_lt h₂
+    · change (q8 0 : ℝ) * a^e = 1
+      rw [← he]; norm_num [q8]
   · have hkR : (1 : ℝ) ≤ (k+1 : ℝ) := by linarith [Nat.cast_nonneg (α := ℝ) k]
     have hp₀ : 0 < p := by nlinarith
     have hsmall : (k+2 : ℝ)*e < (k+1 : ℝ) := by
@@ -1386,9 +1386,9 @@ lemma exists_scales (p : ℝ) (k : ℕ) (hk : (k+1 : ℝ)*p ≤ 1) (hk' : 1 < (k
       dsimp [e]
       nlinarith
     have he₁ : e < 1 := by dsimp [e]; nlinarith
-    let N : ℕ → ℝ := fun m => (width m : ℝ)
+    let N : ℕ → ℝ := fun m => (q8 m : ℝ)
     let a : ℕ → ℝ := fun m => N m ^ (-(1/e))
-    have hN (m : ℕ) : 0 < N m := width_real_pos m
+    have hN (m : ℕ) : 0 < N m := q13 m
     have ha (m : ℕ) : 0 < a m := Real.rpow_pos_of_pos (hN m) _
     have hId (m : ℕ) : N m * (a m)^e = 1 := by
       dsimp [a]
@@ -1397,7 +1397,7 @@ lemma exists_scales (p : ℝ) (k : ℕ) (hk : (k+1 : ℝ)*p ≤ 1) (hk' : 1 < (k
     have hN_tend : Tendsto N atTop atTop := by
       apply Filter.tendsto_atTop_mono _ (tendsto_natCast_atTop_atTop (R := ℝ))
       intro m
-      simp only [N, width, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+      simp only [N, q8, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
       linarith [Nat.cast_nonneg (α := ℝ) m]
     have hq₀ : 0 < 1/e - 1 := by
       have h : 1 < 1/e := (lt_div_iff₀ he).2 (by simpa using he₁)
@@ -1424,7 +1424,7 @@ lemma exists_scales (p : ℝ) (k : ℕ) (hk : (k+1 : ℝ)*p ≤ 1) (hk' : 1 < (k
     obtain ⟨m, hm₀, hm₁⟩ := (hB₀.and hB₁).exists
     exact ⟨m, a m, ha m, hm₀, hm₁, hId m⟩
 
-lemma near_scale (a t : ℝ) (ha : 0 < a) (ha1 : a < 1) (ht : 0 < t) (ht1 : t ≤ 1) :
+lemma q109 (a t : ℝ) (ha : 0 < a) (ha1 : a < 1) (ht : 0 < t) (ht1 : t ≤ 1) :
     ∃ n : ℕ, a ^ n ≤ t ∧ a * t ≤ a ^ n := by
   have h := exists_pow_lt_of_lt_one ht ha1
   have hex : ∃ n : ℕ, a ^ n ≤ t := h.imp (fun _ h => h.le)
@@ -1438,43 +1438,43 @@ lemma near_scale (a t : ℝ) (ha : 0 < a) (ha1 : a < 1) (ht : 0 < t) (ht1 : t �
 
 end OMA.Mo450700
 
--- Real-part and refinement estimates on the circle.
+-- Real-part and refinement estimates on the q77.
 
 open Complex Set MeasureTheory
 open scoped BigOperators
 
 namespace OMA.Mo450700
 
-lemma norm_pole_sub_circle (x r θ : ℝ) : ‖pole x - circle r θ‖ = poleDistance r (2 * Real.arctan x) θ := by
-  rw [poleDistance, pole_eq_exp]
-  simp [circle]
+lemma q110 (x r θ : ℝ) : ‖q62 x - q77 r θ‖ = q78 r (2 * Real.arctan x) θ := by
+  rw [q78, q76]
+  simp [q77]
 
-lemma abs_re_cayley_kernel (k : ℕ) (x : ℝ) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) (θ : ℝ) :
-    |(kernel (k+1) x (cayley (circle r θ))).re| ≤
-      (2*(k+1 : ℝ)*2^k)*(1-r) / poleDistance r (2*Real.arctan x) θ ^ (k+2) := by
-  let z := circle r θ
-  let D := poleDistance r (2*Real.arctan x) θ
+lemma q111 (k : ℕ) (x : ℝ) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) (θ : ℝ) :
+    |(kernel (k+1) x (q61 (q77 r θ))).re| ≤
+      (2*(k+1 : ℝ)*2^k)*(1-r) / q78 r (2*Real.arctan x) θ ^ (k+2) := by
+  let z := q77 r θ
+  let D := q78 r (2*Real.arctan x) θ
   let S := ‖1+z‖
-  let V := ‖cayley z - x‖
+  let V := ‖q61 z - x‖
   let W := ‖I + (x : ℂ)‖
-  have hz₀ : ‖z‖ = r := by rw [norm_circle, abs_of_nonneg hr]
+  have hz₀ : ‖z‖ = r := by rw [q79, abs_of_nonneg hr]
   have hz : ‖z‖ < 1 := hz₀.trans_lt hr'
-  have hS₀ := one_add_ne_zero_of_norm_lt_one hz
+  have hS₀ := q63 hz
   have hS : 0 < S := norm_pos_iff.mpr hS₀
-  have hD : 0 < D := (sub_pos.mpr hr').trans_le (poleDistance_ge hr _ _)
+  have hD : 0 < D := (sub_pos.mpr hr').trans_le (q80 hr _ _)
   have hV : 0 < V := by
-    have hh := cayley_dist_ge x hz
-    rw [norm_pole_sub_circle] at hh
+    have hh := q72 x hz
+    rw [q110] at hh
     exact (half_pos hD).trans_le hh
-  have hW : 1 ≤ W := norm_I_add_real_ge x
+  have hW : 1 ≤ W := q67 x
   have hprod : V*S = W*D := by
     dsimp only [V, S, W, D, z]
-    rw [← norm_pole_sub_circle]
-    exact cayley_dist_pole x hS₀
+    rw [← q110]
+    exact q71 x hS₀
   have hVpow : V^(k+2) * S^(k+2) = (W*D)^(k+2) := by rw [← mul_pow, hprod]
   have hs₂ : S ≤ 2 := (norm_add_le 1 z).trans (by rw [norm_one, hz₀]; linarith)
-  have hym : |(cayley z).im| = (1-r^2) / S^2 := by
-    rw [abs_of_pos (cayley_im_pos hz), cayley_im, hz₀]
+  have hym : |(q61 z).im| = (1-r^2) / S^2 := by
+    rw [abs_of_pos (q74 hz), q70, hz₀]
   have hrew : (k+1 : ℝ) * ((1-r^2) / S^2) / V^(k+2) =
       (k+1 : ℝ)*(1-r^2)*S^k / (W*D)^(k+2) := by
     rw [← hVpow, pow_add S k 2]
@@ -1486,124 +1486,124 @@ lemma abs_re_cayley_kernel (k : ℕ) (x : ℝ) {r : ℝ} (hr : 0 ≤ r) (hr' : r
       _ ≤ (k+1 : ℝ)*(2*(1-r))*2^k := by gcongr
       _ = _ := by ring
   have hWD : D^(k+2) ≤ (W*D)^(k+2) := pow_le_pow_left₀ hD.le (le_mul_of_one_le_left hD.le hW) _
-  change |(kernel (k+1) x (cayley z)).re| ≤ _
+  change |(kernel (k+1) x (q61 z)).re| ≤ _
   calc
-    _ ≤ (k+1 : ℝ)*|(cayley z).im| / V^(k+2) := abs_re_kernel_le k x (norm_pos_iff.mp hV)
+    _ ≤ (k+1 : ℝ)*|(q61 z).im| / V^(k+2) := q6 k x (norm_pos_iff.mp hV)
     _ = _ / (W*D)^(k+2) := by rw [hym, hrew]
     _ ≤ ((2*(k+1 : ℝ)*2^k)*(1-r)) / D^(k+2) := by
       exact (div_le_div_of_nonneg_right hN (by positivity)).trans
         (div_le_div_of_nonneg_left (by positivity) (pow_pos hD _) hWD)
 
-lemma abs_sample_kernel_sub (m k : ℕ) {r h : ℝ} (hr : 0 ≤ r) (hr' : r < 1)
+lemma q112 (m k : ℕ) {r h : ℝ} (hr : 0 ≤ r) (hr' : r < 1)
     (hh : 0 ≤ h) (hh' : h ≤ (1-r)/4) (x θ : ℝ) :
-    ‖sample m h (fun y => kernel (k+1) y (cayley (circle r θ))) x -
-        kernel (k+1) x (cayley (circle r θ))‖ ≤
-      ((k+1 : ℝ)*4^(k+2))*h / poleDistance r (2*Real.arctan x) θ ^ (k+2) := by
-  let w := cayley (circle r θ)
-  let D := poleDistance r (2*Real.arctan x) θ
-  have hD : 0 < D := (sub_pos.mpr hr').trans_le (poleDistance_ge hr _ _)
-  have hz : ‖circle r θ‖ < 1 := by rwa [norm_circle, abs_of_nonneg hr]
+    ‖q20 m h (fun y => kernel (k+1) y (q61 (q77 r θ))) x -
+        kernel (k+1) x (q61 (q77 r θ))‖ ≤
+      ((k+1 : ℝ)*4^(k+2))*h / q78 r (2*Real.arctan x) θ ^ (k+2) := by
+  let w := q61 (q77 r θ)
+  let D := q78 r (2*Real.arctan x) θ
+  have hD : 0 < D := (sub_pos.mpr hr').trans_le (q80 hr _ _)
+  have hz : ‖q77 r θ‖ < 1 := by rwa [q79, abs_of_nonneg hr]
   have hlow : D/2 ≤ ‖w - (x : ℂ)‖ := by
-    simpa only [norm_pole_sub_circle] using cayley_dist_ge x hz
+    simpa only [q110] using q72 x hz
   have hnear (y : ℝ) (hy : y ∈ Icc x (x+h)) : D/4 ≤ ‖w - (y : ℂ)‖ := by
     have htri := norm_sub_le_norm_sub_add_norm_sub w (y : ℂ) (x : ℂ)
     rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
       abs_of_nonneg (sub_nonneg.mpr hy.1)] at htri
-    linarith [hy.2, poleDistance_ge hr (2*Real.arctan x) θ]
+    linarith [hy.2, q80 hr (2*Real.arctan x) θ]
   calc
     _ ≤ ((k+1 : ℝ)/(D/4)^(k+2))*h := by
-      apply norm_sample_sub_le m hh (by positivity)
+      apply q22 m hh (by positivity)
       intro u hu v hv
-      have hk := kernel_diff k (D/4) (by positivity) (hnear u hu) (hnear v hv)
+      have hk := q3 k (D/4) (by positivity) (hnear u hu) (hnear v hv)
       rw [show w - (u : ℂ) - (w - (v : ℂ)) = ((v-u : ℝ) : ℂ) by push_cast; ring,
         Complex.norm_real, Real.norm_eq_abs, abs_sub_comm v u] at hk
       convert hk using 1
       ring
     _ = _ := by rw [div_pow, div_div_eq_mul_div]; ring
 
-lemma pIntegral_poleDistance_bound (p : ℝ) (hp : 0 ≤ p) (k : ℕ) (hq : 1 < (k+2 : ℝ)*p)
+lemma q113 (p : ℝ) (hp : 0 ≤ p) (k : ℕ) (hq : 1 < (k+2 : ℝ)*p)
     {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) (φ : ℝ) {M : ℝ} (hM : 0 ≤ M)
     {g : ℝ → ℝ} (hg : Continuous g)
-    (h : ∀ θ, |g θ| ≤ M / poleDistance r φ θ ^ (k+2)) :
-    pIntegral p g ≤ M^p * (((1+Real.pi)^((k+2 : ℝ)*p)) * (2/((k+2 : ℝ)*p-1))) *
+    (h : ∀ θ, |g θ| ≤ M / q78 r φ θ ^ (k+2)) :
+    q86 p g ≤ M^p * (((1+Real.pi)^((k+2 : ℝ)*p)) * (2/((k+2 : ℝ)*p-1))) *
       (1-r)^(1-(k+2 : ℝ)*p) := by
   let q := (k+2 : ℝ)*p
-  have hd (θ : ℝ) : 0 < poleDistance r φ θ := (sub_pos.mpr hr').trans_le (poleDistance_ge hr _ _)
-  have hD : Continuous (fun θ => poleDistance r φ θ ^ (-q)) := by
+  have hd (θ : ℝ) : 0 < q78 r φ θ := (sub_pos.mpr hr').trans_le (q80 hr _ _)
+  have hD : Continuous (fun θ => q78 r φ θ ^ (-q)) := by
     apply Continuous.rpow_const
-    · unfold poleDistance circle
+    · unfold q78 q77
       fun_prop
     · intro θ
       exact Or.inl (hd θ).ne'
-  have hpt (θ : ℝ) : |g θ|^p ≤ M^p * poleDistance r φ θ^(-q) := by
+  have hpt (θ : ℝ) : |g θ|^p ≤ M^p * q78 r φ θ^(-q) := by
     have h₁ := Real.rpow_le_rpow (abs_nonneg _) (h θ) hp
     rw [Real.div_rpow hM (pow_nonneg (hd θ).le _), ← Real.rpow_natCast_mul (hd θ).le] at h₁
     rw [Real.rpow_neg (hd θ).le, ← div_eq_mul_inv]
     push_cast at h₁
     exact h₁
-  unfold pIntegral
+  unfold q86
   calc
-    _ ≤ ∫ θ in (0 : ℝ)..(2*Real.pi), M^p * poleDistance r φ θ^(-q) :=
+    _ ≤ ∫ θ in (0 : ℝ)..(2*Real.pi), M^p * q78 r φ θ^(-q) :=
       intervalIntegral.integral_mono_on (by positivity)
-        ((continuous_abs_rpow hp hg).intervalIntegrable _ _)
+        ((q88 hp hg).intervalIntegrable _ _)
         ((continuous_const.mul hD).intervalIntegrable _ _) (fun θ _ => hpt θ)
-    _ = M^p * (∫ θ in (0 : ℝ)..(2*Real.pi), poleDistance r φ θ^(-q)) := by rw [intervalIntegral.integral_const_mul]
+    _ = M^p * (∫ θ in (0 : ℝ)..(2*Real.pi), q78 r φ θ^(-q)) := by rw [intervalIntegral.integral_const_mul]
     _ ≤ _ := by
       rw [mul_assoc]
-      exact mul_le_mul_of_nonneg_left (circle_inverse_integral q hq hr hr' φ) (Real.rpow_nonneg hM _)
+      exact mul_le_mul_of_nonneg_left (q85 q hq hr hr' φ) (Real.rpow_nonneg hM _)
 
-lemma approx_continuous (m : ℕ) (a : ℝ) (n : ℕ) (h : ℝ) (G : ℝ → ℝ → ℂ) (x : ℝ)
-    (hG : ∀ x, Continuous (G x)) : Continuous (fun θ => approx m a n h (fun y => G y θ) x) := by
+lemma q114 (m : ℕ) (a : ℝ) (n : ℕ) (h : ℝ) (G : ℝ → ℝ → ℂ) (x : ℝ)
+    (hG : ∀ x, Continuous (G x)) : Continuous (fun θ => q23 m a n h (fun y => G y θ) x) := by
   induction n generalizing h x with
   | zero => exact hG x
   | succ n ih =>
-    change Continuous (fun θ => ∑ j : Digit m, weight j * approx m a n (h*a)
-      (fun y => G y θ) (x+h*digit j))
+    change Continuous (fun θ => ∑ j : q7 m, q11 j * q23 m a n (h*a)
+      (fun y => G y θ) (x+h*q10 j))
     exact continuous_finsetSum _ (fun j _ => continuous_const.mul (ih _ _))
 
-lemma approx_pIntegral (m : ℕ) {a p : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2) (hp : 0 < p) (hp' : p ≤ 1)
+lemma q115 (m : ℕ) {a p : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2) (hp : 0 < p) (hp' : p ≤ 1)
     (n : ℕ) {h : ℝ} (hh : 0 ≤ h) (G : ℝ → ℝ → ℂ) (x C : ℝ)
-    (hG : ∀ x, Continuous (G x)) (hB : ∀ y ∈ Icc x (x+2*h), pIntegral p (fun θ => (G y θ).re) ≤ C) :
-    pIntegral p (fun θ => (approx m a n h (fun y => G y θ) x).re) ≤ (width m : ℝ)^n*C := by
+    (hG : ∀ x, Continuous (G x)) (hB : ∀ y ∈ Icc x (x+2*h), q86 p (fun θ => (G y θ).re) ≤ C) :
+    q86 p (fun θ => (q23 m a n h (fun y => G y θ) x).re) ≤ (q8 m : ℝ)^n*C := by
   induction n generalizing h x with
-  | zero => simpa [approx] using hB x ⟨le_rfl, by linarith⟩
+  | zero => simpa [q23] using hB x ⟨le_rfl, by linarith⟩
   | succ n ih =>
-    simp only [approx, sample, Complex.re_sum]
-    change pIntegral p (fun θ => ∑ j : Digit m, (weight j *
-      approx m a n (h*a) (fun y => G y θ) (x+h*digit j)).re) ≤ _
+    simp only [q23, q20, Complex.re_sum]
+    change q86 p (fun θ => ∑ j : q7 m, (q11 j *
+      q23 m a n (h*a) (fun y => G y θ) (x+h*q10 j)).re) ≤ _
     calc
-      _ ≤ ∑ j : Digit m, pIntegral p (fun θ => (weight j *
-          approx m a n (h*a) (fun y => G y θ) (x+h*digit j)).re) := by
-        apply pIntegral_sum_le hp hp'
+      _ ≤ ∑ j : q7 m, q86 p (fun θ => (q11 j *
+          q23 m a n (h*a) (fun y => G y θ) (x+h*q10 j)).re) := by
+        apply q90 hp hp'
         intro j _
-        exact Complex.continuous_re.comp (continuous_const.mul (approx_continuous m a n _ G _ hG))
-      _ ≤ ∑ _j : Digit m, (width m : ℝ)^n*C := by
+        exact Complex.continuous_re.comp (continuous_const.mul (q114 m a n _ G _ hG))
+      _ ≤ ∑ _j : q7 m, (q8 m : ℝ)^n*C := by
         apply Finset.sum_le_sum
         intro j _
-        rw [pIntegral_congr_abs p (fun θ => abs_re_weight j _)]
+        rw [q91 p (fun θ => q32 j _)]
         apply ih (mul_nonneg hh ha)
         intro y hy
-        have hj := digit_mem j
+        have hj := q17 j
         apply hB
         constructor
         · linarith [hy.1, mul_nonneg hh hj.1]
         · linarith [hy.2, mul_le_mul_of_nonneg_left hj.2 hh, mul_le_mul_of_nonneg_left ha' hh]
-      _ = _ := by rw [Finset.sum_const, Finset.card_univ, card_digit, nsmul_eq_mul, pow_succ]; ring
+      _ = _ := by rw [Finset.sum_const, Finset.card_univ, q14, nsmul_eq_mul, pow_succ]; ring
 
-lemma continuous_cayley_kernel (k : ℕ) (x : ℝ) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) :
-    Continuous (fun θ => kernel (k+1) x (cayley (circle r θ))) := by
-  have hnorm (θ : ℝ) : ‖circle r θ‖ < 1 := by rwa [norm_circle, abs_of_nonneg hr]
-  apply ContinuousOn.comp_continuous (approx_kernel_differentiable 0 0 (k+1) 0 0 x le_rfl).continuousOn
-  · unfold cayley
+lemma q116 (k : ℕ) (x : ℝ) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) :
+    Continuous (fun θ => kernel (k+1) x (q61 (q77 r θ))) := by
+  have hnorm (θ : ℝ) : ‖q77 r θ‖ < 1 := by rwa [q79, abs_of_nonneg hr]
+  apply ContinuousOn.comp_continuous (q34 0 0 (k+1) 0 0 x le_rfl).continuousOn
+  · unfold q61
     apply Continuous.div
-    · unfold circle
+    · unfold q77
       fun_prop
-    · unfold circle
+    · unfold q77
       fun_prop
     · intro θ
-      exact one_add_ne_zero_of_norm_lt_one (hnorm θ)
+      exact q63 (hnorm θ)
   · intro θ
-    exact cayley_im_pos (hnorm θ)
+    exact q74 (hnorm θ)
 
 end OMA.Mo450700
 
@@ -1614,118 +1614,118 @@ open scoped Topology BigOperators
 
 namespace OMA.Mo450700
 
-noncomputable def circleFactor (q : ℝ) : ℝ := (1+Real.pi)^q * (2/(q-1))
-noncomputable def coarseFactor (p : ℝ) (k : ℕ) : ℝ :=
-  (2*(k+1 : ℝ)*2^k)^p * circleFactor ((k+2 : ℝ)*p)
-noncomputable def fineFactor (p : ℝ) (k : ℕ) : ℝ :=
-  ((k+1 : ℝ)*4^(k+2))^p * circleFactor ((k+2 : ℝ)*p)
+noncomputable def q117 (q : ℝ) : ℝ := (1+Real.pi)^q * (2/(q-1))
+noncomputable def q118 (p : ℝ) (k : ℕ) : ℝ :=
+  (2*(k+1 : ℝ)*2^k)^p * q117 ((k+2 : ℝ)*p)
+noncomputable def q119 (p : ℝ) (k : ℕ) : ℝ :=
+  ((k+1 : ℝ)*4^(k+2))^p * q117 ((k+2 : ℝ)*p)
 
-lemma coarseFactor_nonneg (p : ℝ) (k : ℕ) (hq : 1 < (k+2 : ℝ)*p) : 0 ≤ coarseFactor p k := by
-  unfold coarseFactor circleFactor
+lemma q120 (p : ℝ) (k : ℕ) (hq : 1 < (k+2 : ℝ)*p) : 0 ≤ q118 p k := by
+  unfold q118 q117
   positivity
 
-lemma fineFactor_nonneg (p : ℝ) (k : ℕ) (hq : 1 < (k+2 : ℝ)*p) : 0 ≤ fineFactor p k := by
-  unfold fineFactor circleFactor
+lemma q121 (p : ℝ) (k : ℕ) (hq : 1 < (k+2 : ℝ)*p) : 0 ≤ q119 p k := by
+  unfold q119 q117
   positivity
 
-lemma kernel_pIntegral {p : ℝ} (hp : 0 ≤ p) (k : ℕ) (hq : 1 < (k+2 : ℝ)*p)
+lemma q122 {p : ℝ} (hp : 0 ≤ p) (k : ℕ) (hq : 1 < (k+2 : ℝ)*p)
     {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) (x : ℝ) :
-    pIntegral p (fun θ => (kernel (k+1) x (cayley (circle r θ))).re) ≤
-      coarseFactor p k * (1-r)^(1-(k+1 : ℝ)*p) := by
+    q86 p (fun θ => (kernel (k+1) x (q61 (q77 r θ))).re) ≤
+      q118 p k * (1-r)^(1-(k+1 : ℝ)*p) := by
   have ht := sub_pos.mpr hr'
-  refine (pIntegral_poleDistance_bound p hp k hq hr hr' _ (by positivity)
-    (Complex.continuous_re.comp (continuous_cayley_kernel k x hr hr'))
-    (abs_re_cayley_kernel k x hr hr')).trans_eq ?_
-  unfold coarseFactor circleFactor
+  refine (q113 p hp k hq hr hr' _ (by positivity)
+    (Complex.continuous_re.comp (q116 k x hr hr'))
+    (q111 k x hr hr')).trans_eq ?_
+  unfold q118 q117
   rw [Real.mul_rpow (by positivity) ht.le, mul_right_comm _ ((1-r)^p), mul_assoc,
     ← Real.rpow_add ht]
   congr 1
   ring
 
-lemma sample_pIntegral (m k : ℕ) {p r h : ℝ} (hp : 0 ≤ p) (hq : 1 < (k+2 : ℝ)*p)
+lemma q123 (m k : ℕ) {p r h : ℝ} (hp : 0 ≤ p) (hq : 1 < (k+2 : ℝ)*p)
     (hr : 0 ≤ r) (hr' : r < 1) (hh : 0 ≤ h) (hh' : h ≤ (1-r)/4) (x : ℝ) :
-    pIntegral p (fun θ => (sample m h (fun y => kernel (k+1) y (cayley (circle r θ))) x -
-      kernel (k+1) x (cayley (circle r θ))).re) ≤
-      fineFactor p k * h^p * (1-r)^(1-(k+2 : ℝ)*p) := by
-  have hG (x : ℝ) := continuous_cayley_kernel k x hr hr'
-  have hS : Continuous (fun θ => sample m h (fun y => kernel (k+1) y (cayley (circle r θ))) x) :=
+    q86 p (fun θ => (q20 m h (fun y => kernel (k+1) y (q61 (q77 r θ))) x -
+      kernel (k+1) x (q61 (q77 r θ))).re) ≤
+      q119 p k * h^p * (1-r)^(1-(k+2 : ℝ)*p) := by
+  have hG (x : ℝ) := q116 k x hr hr'
+  have hS : Continuous (fun θ => q20 m h (fun y => kernel (k+1) y (q61 (q77 r θ))) x) :=
     continuous_finsetSum _ (fun j _ => continuous_const.mul (hG _))
-  refine (pIntegral_poleDistance_bound p hp k hq hr hr' _ (by positivity)
+  refine (q113 p hp k hq hr hr' _ (by positivity)
       (Complex.continuous_re.comp (hS.sub (hG x)))
-      (fun θ => (abs_re_le_norm _).trans (abs_sample_kernel_sub m k hr hr' hh hh' x θ))).trans_eq ?_
-  unfold fineFactor circleFactor
+      (fun θ => (abs_re_le_norm _).trans (q112 m k hr hr' hh hh' x θ))).trans_eq ?_
+  unfold q119 q117
   rw [Real.mul_rpow (by positivity) hh]
   ring
 
-lemma poly_pIntegral_coarse (m k n : ℕ) {a p r : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
+lemma q124 (m k n : ℕ) {a p r : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
     (hp : 0 < p) (hp' : p ≤ 1) (hq : 1 < (k+2 : ℝ)*p) (hr : 0 ≤ r) (hr' : r < 1) :
-    pIntegral p (fun θ => (poly m a (k+1) n (cayley (circle r θ))).re) ≤
-      (width m : ℝ)^n * (coarseFactor p k * (1-r)^(1-(k+1 : ℝ)*p)) :=
-  approx_pIntegral m ha ha' hp hp' n zero_le_one _ 0 _ (fun x => continuous_cayley_kernel k x hr hr')
-    (fun x _ => kernel_pIntegral hp.le k hq hr hr' x)
+    q86 p (fun θ => (q29 m a (k+1) n (q61 (q77 r θ))).re) ≤
+      (q8 m : ℝ)^n * (q118 p k * (1-r)^(1-(k+1 : ℝ)*p)) :=
+  q115 m ha ha' hp hp' n zero_le_one _ 0 _ (fun x => q116 k x hr hr')
+    (fun x _ => q122 hp.le k hq hr hr' x)
 
-lemma poly_pIntegral_fine (m k n : ℕ) {a p r : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
+lemma q125 (m k n : ℕ) {a p r : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
     (hp : 0 < p) (hp' : p ≤ 1) (hq : 1 < (k+2 : ℝ)*p) (hr : 0 ≤ r) (hr' : r < 1)
     (hn : a^n ≤ (1-r)/4) :
-    pIntegral p (fun θ => (poly m a (k+1) (n+1) (cayley (circle r θ)) -
-      poly m a (k+1) n (cayley (circle r θ))).re) ≤
-      fineFactor p k * (((width m : ℝ)*a^p)^n) * (1-r)^(1-(k+2 : ℝ)*p) := by
-  simp only [poly, approx_diff, one_mul]
-  have hG (x : ℝ) := continuous_cayley_kernel k x hr hr'
+    q86 p (fun θ => (q29 m a (k+1) (n+1) (q61 (q77 r θ)) -
+      q29 m a (k+1) n (q61 (q77 r θ))).re) ≤
+      q119 p k * (((q8 m : ℝ)*a^p)^n) * (1-r)^(1-(k+2 : ℝ)*p) := by
+  simp only [q29, q24, one_mul]
+  have hG (x : ℝ) := q116 k x hr hr'
   have hS (x : ℝ) : Continuous (fun θ =>
-      sample m (a^n) (fun y => kernel (k+1) y (cayley (circle r θ))) x -
-        kernel (k+1) x (cayley (circle r θ))) := by
+      q20 m (a^n) (fun y => kernel (k+1) y (q61 (q77 r θ))) x -
+        kernel (k+1) x (q61 (q77 r θ))) := by
     apply Continuous.sub _ (hG x)
     exact continuous_finsetSum _ (fun j _ => continuous_const.mul (hG _))
-  refine (approx_pIntegral m ha ha' hp hp' n zero_le_one _ 0 _ hS
-    (fun x _ => sample_pIntegral m k hp.le hq hr hr' (pow_nonneg ha _) hn x)).trans_eq ?_
-  rw [rpow_of_pow a ha, mul_pow]
+  refine (q115 m ha ha' hp hp' n zero_le_one _ 0 _ hS
+    (fun x _ => q123 m k hp.le hq hr hr' (pow_nonneg ha _) hn x)).trans_eq ?_
+  rw [q96 a ha, mul_pow]
   ring
 
-lemma sum_geometric_le {b : ℝ} (hb : 0 ≤ b) (hb' : b < 1) (n : ℕ) :
+lemma q126 {b : ℝ} (hb : 0 ≤ b) (hb' : b < 1) (n : ℕ) :
     ∑ j ∈ Finset.range n, b^j ≤ (1-b)⁻¹ := by
   rw [← tsum_geometric_of_lt_one hb hb']
   exact (summable_geometric_of_lt_one hb hb').sum_le_tsum _ (fun j _ => pow_nonneg hb j)
 
-lemma poly_norm_uniform (m k : ℕ) {a d : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
-    (hN : (width m : ℝ)*a < 1) (hd : 0 < d) {w : ℂ}
+lemma q127 (m k : ℕ) {a d : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1/2)
+    (hN : (q8 m : ℝ)*a < 1) (hd : 0 < d) {w : ℂ}
     (hw : ∀ x ∈ Icc (0 : ℝ) 3, d ≤ ‖w - x‖) (n : ℕ) :
-    ‖poly m a (k+1) n w‖ ≤ (d⁻¹)^(k+1) + ((k+1 : ℝ)/d^(k+2))*(1-(width m : ℝ)*a)⁻¹ := by
-  have hdecomp : poly m a (k+1) n w = kernel (k+1) 0 w +
-      ∑ j ∈ Finset.range n, (poly m a (k+1) (j+1) w - poly m a (k+1) j w) := by
-    rw [Finset.sum_range_sub (fun j => poly m a (k+1) j w), poly_zero]
+    ‖q29 m a (k+1) n w‖ ≤ (d⁻¹)^(k+1) + ((k+1 : ℝ)/d^(k+2))*(1-(q8 m : ℝ)*a)⁻¹ := by
+  have hdecomp : q29 m a (k+1) n w = kernel (k+1) 0 w +
+      ∑ j ∈ Finset.range n, (q29 m a (k+1) (j+1) w - q29 m a (k+1) j w) := by
+    rw [Finset.sum_range_sub (fun j => q29 m a (k+1) j w), q30]
     ring
   rw [hdecomp]
   calc
     _ ≤ ‖kernel (k+1) 0 w‖ + ‖∑ j ∈ Finset.range n,
-        (poly m a (k+1) (j+1) w - poly m a (k+1) j w)‖ := norm_add_le _ _
-    _ ≤ (d⁻¹)^(k+1) + ∑ j ∈ Finset.range n, ((k+1 : ℝ)/d^(k+2))*((width m : ℝ)*a)^j := by
+        (q29 m a (k+1) (j+1) w - q29 m a (k+1) j w)‖ := norm_add_le _ _
+    _ ≤ (d⁻¹)^(k+1) + ∑ j ∈ Finset.range n, ((k+1 : ℝ)/d^(k+2))*((q8 m : ℝ)*a)^j := by
       apply add_le_add
-      · rw [kernel_norm]
+      · rw [q2]
         exact pow_le_pow_left₀ (by positivity) (inv_anti₀ hd (hw 0 (by norm_num))) _
-      · exact (norm_sum_le _ _).trans (Finset.sum_le_sum (fun j _ => poly_diff_le m ha ha' k j hd hw))
+      · exact (norm_sum_le _ _).trans (Finset.sum_le_sum (fun j _ => q35 m ha ha' k j hd hw))
     _ ≤ _ := by
       rw [← Finset.mul_sum]
       exact add_le_add_right (mul_le_mul_of_nonneg_left
-        (sum_geometric_le (mul_nonneg (width_real_pos m).le ha) hN n) (by positivity)) _
+        (q126 (mul_nonneg (q13 m).le ha) hN n) (by positivity)) _
 
-lemma poly_trace_continuous (m k n : ℕ) (a : ℝ) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) :
-    Continuous (fun θ => (poly m a (k+1) n (cayley (circle r θ))).re) :=
-  Complex.continuous_re.comp (approx_continuous m a n 1 _ 0 (fun x => continuous_cayley_kernel k x hr hr'))
+lemma q128 (m k n : ℕ) (a : ℝ) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) :
+    Continuous (fun θ => (q29 m a (k+1) n (q61 (q77 r θ))).re) :=
+  Complex.continuous_re.comp (q114 m a n 1 _ 0 (fun x => q116 k x hr hr'))
 
-lemma witness_real_bound (m k : ℕ) {a p : ℝ} (ha : 0 < a) (ha' : a ≤ 1/2) (hN : (width m : ℝ)*a < 1)
+lemma q129 (m k : ℕ) {a p : ℝ} (ha : 0 < a) (ha' : a ≤ 1/2) (hN : (q8 m : ℝ)*a < 1)
     (hp : 0 < p) (hp' : p ≤ 1) (he : (k+1 : ℝ)*p ≤ 1) (hq : 1 < (k+2 : ℝ)*p)
-    (hm : (width m : ℝ)*a^(1-(k+1 : ℝ)*p) = 1) :
+    (hm : (q8 m : ℝ)*a^(1-(k+1 : ℝ)*p) = 1) :
     ∃ C : ℝ, ∀ r ∈ Ico (0 : ℝ) 1,
-      pIntegral p (fun θ => (analyticWitness m k a (circle r θ)).re) ≤ C := by
-  let N : ℝ := width m
+      q86 p (fun θ => (q101 m k a (q77 r θ)).re) ≤ C := by
+  let N : ℝ := q8 m
   let e := 1-(k+1 : ℝ)*p
   let γ := (k+2 : ℝ)*p-1
   let b := N*a^p
-  let B₀ := coarseFactor p k
-  let B₁ := fineFactor p k
-  have hB₀ : 0 ≤ B₀ := coarseFactor_nonneg p k hq
-  have hB₁ : 0 ≤ B₁ := fineFactor_nonneg p k hq
+  let B₀ := q118 p k
+  let B₁ := q119 p k
+  have hB₀ : 0 ≤ B₀ := q120 p k hq
+  have hB₁ : 0 ≤ B₁ := q121 p k hq
   have he₀ : 0 ≤ e := sub_nonneg.mpr he
   have hγ : 0 < γ := sub_pos.mpr hq
   have ha1 : a < 1 := ha'.trans_lt (by norm_num)
@@ -1740,9 +1740,9 @@ lemma witness_real_bound (m k : ℕ) {a p : ℝ} (ha : 0 < a) (ha' : a ≤ 1/2) 
   let t := 1-r
   have ht : 0 < t := sub_pos.mpr hr.2
   have ht1 : t ≤ 1 := by dsimp [t]; linarith [hr.1]
-  obtain ⟨n, hn, hn'⟩ := near_scale a (t/4) ha ha1 (by positivity) (by linarith)
+  obtain ⟨n, hn, hn'⟩ := q109 a (t/4) ha ha1 (by positivity) (by linarith)
   have Hcoarse : N^n * (B₀*t^e) ≤ B₀*(4/a)^e := by
-    have hmul : N^n*(a^n)^e = 1 := by rw [rpow_of_pow a ha.le, ← mul_pow, show N*a^e = 1 from hm, one_pow]
+    have hmul : N^n*(a^n)^e = 1 := by rw [q96 a ha.le, ← mul_pow, show N*a^e = 1 from hm, one_pow]
     have hR : t/a^n ≤ 4/a := by
       apply (div_le_div_iff₀ (by positivity) ha).2
       linarith
@@ -1755,22 +1755,22 @@ lemma witness_real_bound (m k : ℕ) {a p : ℝ} (ha : 0 < a) (ha' : a ≤ 1/2) 
     rw [heq]
     exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) hR he₀) hB₀
   have Hfine : b^n*t^(-γ) ≤ 1 := by
-    rw [hbeq, ← rpow_of_pow a ha.le, Real.rpow_neg ht.le, ← div_eq_mul_inv, ← Real.div_rpow (by positivity) ht.le]
+    rw [hbeq, ← q96 a ha.le, Real.rpow_neg ht.le, ← div_eq_mul_inv, ← Real.div_rpow (by positivity) ht.le]
     exact Real.rpow_le_one (by positivity) ((div_le_one ht).mpr (by linarith)) hγ.le
-  let G (j : ℕ) (θ : ℝ) := poly m a (k+1) j (cayley (circle r θ))
-  let P (j : ℕ) := pIntegral p (fun θ => (G j θ).re)
-  have hcoarse : P n ≤ N^n*(B₀*t^e) := poly_pIntegral_coarse m k n ha.le ha' hp hp' hq hr.1 hr.2
-  have hcont (j : ℕ) : Continuous (fun θ => (G j θ).re) := poly_trace_continuous m k j a hr.1 hr.2
+  let G (j : ℕ) (θ : ℝ) := q29 m a (k+1) j (q61 (q77 r θ))
+  let P (j : ℕ) := q86 p (fun θ => (G j θ).re)
+  have hcoarse : P n ≤ N^n*(B₀*t^e) := q124 m k n ha.le ha' hp hp' hq hr.1 hr.2
+  have hcont (j : ℕ) : Continuous (fun θ => (G j θ).re) := q128 m k j a hr.1 hr.2
   have hstep (l : ℕ) : P (n+l+1) ≤ P (n+l) + B₁ * b^(n+l) * t^(-γ) := by
     have hnl : a^(n+l) ≤ t/4 := (pow_le_pow_of_le_one ha.le ha1.le (by omega : n ≤ n+l)).trans hn
-    have hfi := poly_pIntegral_fine m k (n+l) ha.le ha' hp hp' hq hr.1 hr.2 hnl
+    have hfi := q125 m k (n+l) ha.le ha' hp hp' hq hr.1 hr.2 hnl
     have hsub : Continuous (fun θ => ((G (n+l+1) θ) - G (n+l) θ).re) := by
       simpa only [Complex.sub_re, Pi.sub_def] using (hcont (n+l+1)).sub (hcont (n+l))
     have heq : (fun θ => (G (n+l+1) θ).re) =
         fun θ => (G (n+l) θ).re + ((G (n+l+1) θ) - G (n+l) θ).re := by
       funext θ
       simp [Complex.sub_re]
-    have hadd := pIntegral_add_le hp.le hp' (hcont (n+l)) hsub
+    have hadd := q89 hp.le hp' (hcont (n+l)) hsub
     rw [← heq] at hadd
     have hg : 1-(k+2 : ℝ)*p = -γ := by dsimp [γ]; ring
     rw [hg] at hfi
@@ -1791,27 +1791,27 @@ lemma witness_real_bound (m k : ℕ) {a p : ℝ} (ha : 0 < a) (ha' : a ≤ 1/2) 
     obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hj
     refine (hL l).trans (add_le_add Hcoarse ?_)
     rw [div_eq_mul_inv]
-    have hs := sum_geometric_le hb hb' l
+    have hs := q126 hb hb' l
     have hs₀ : 0 ≤ ∑ j ∈ Finset.range l, b^j := Finset.sum_nonneg (fun j _ => pow_nonneg hb _)
     calc
       _ ≤ B₁*1*(∑ j ∈ Finset.range l, b^j) := by gcongr
       _ ≤ _ := by rw [mul_one]; exact mul_le_mul_of_nonneg_left hs hB₁
-  have hw (θ : ℝ) : ‖circle r θ‖ < 1 := by rw [norm_circle, abs_of_nonneg hr.1]; exact hr.2
+  have hw (θ : ℝ) : ‖q77 r θ‖ < 1 := by rw [q79, abs_of_nonneg hr.1]; exact hr.2
   have htend (θ : ℝ) : Tendsto (fun j => (G j θ).re) atTop
-      (𝓝 (analyticWitness m k a (circle r θ)).re) :=
-    Complex.continuous_re.continuousAt.tendsto.comp (tendsto_poly_cluster m ha.le ha' hN k (cayley_im_pos (hw θ)))
+      (𝓝 (q101 m k a (q77 r θ)).re) :=
+    Complex.continuous_re.continuousAt.tendsto.comp (q38 m ha.le ha' hN k (q74 (hw θ)))
   let d := t/2
   have hd : 0 < d := by dsimp [d]; positivity
   have hdom (j : ℕ) (θ : ℝ) : |(G j θ).re| ≤
       (d⁻¹)^(k+1) + ((k+1 : ℝ)/d^(k+2))*(1-N*a)⁻¹ := by
     apply (abs_re_le_norm _).trans
-    apply poly_norm_uniform m k ha.le ha' hN hd _ j
+    apply q127 m k ha.le ha' hN hd _ j
     intro x _
-    have h₁ := cayley_dist_ge x (hw θ)
-    have h₂ := pole_left_distance x (circle r θ)
-    rw [norm_circle, abs_of_nonneg hr.1] at h₂
+    have h₁ := q72 x (hw θ)
+    have h₂ := q73 x (q77 r θ)
+    rw [q79, abs_of_nonneg hr.1] at h₂
     exact (div_le_div_of_nonneg_right h₂ (by norm_num)).trans h₁
-  exact pIntegral_limit_le hp.le hcont _ hdom htend hpbound
+  exact q93 hp.le hcont _ hdom htend hpbound
 
 end OMA.Mo450700
 
@@ -1822,7 +1822,7 @@ open scoped Topology
 
 namespace OMA.Mo450700
 
-lemma exists_base (k : ℕ) : ∃ A B : ℝ, 8 ≤ A ∧ 0 < B ∧
+lemma q130 (k : ℕ) : ∃ A B : ℝ, 8 ≤ A ∧ 0 < B ∧
     2*B + 3*(k+1 : ℝ)/(A/2)^(k+2) ≤ ((2*A)⁻¹)^(k+1) := by
   let L := 3*(k+1 : ℝ)*2^(k+2)*2^(k+1)
   have hL : 0 < L := by dsimp [L]; positivity
@@ -1842,23 +1842,23 @@ lemma exists_base (k : ℕ) : ∃ A B : ℝ, 8 ≤ A ∧ 0 < B ∧
   rw [hterm]
   linarith [mul_le_mul_of_nonneg_left hfrac hH.le]
 
-lemma exists_witness_scales (p : ℝ) (k : ℕ) (hk : (k+1 : ℝ)*p ≤ 1)
+lemma q131 (p : ℝ) (k : ℕ) (hk : (k+1 : ℝ)*p ≤ 1)
     (hk' : 1 < (k+2 : ℝ)*p) {A B : ℝ} (hA : 8 ≤ A) (hB : 0 < B) :
-    ∃ (m : ℕ) (a : ℝ), 0 < a ∧ a ≤ 1/4 ∧ (width m : ℝ)*a ≤ 1/2 ∧
-      a*(2*A+1) ≤ (2*(width m : ℝ))⁻¹ ∧ 6 ≤ (2*(width m : ℝ)*a)⁻¹ ∧
-      (otherBound m k+B)*a^(k+1) ≤ B ∧ (width m : ℝ)*a^(1-(k+1 : ℝ)*p) = 1 := by
+    ∃ (m : ℕ) (a : ℝ), 0 < a ∧ a ≤ 1/4 ∧ (q8 m : ℝ)*a ≤ 1/2 ∧
+      a*(2*A+1) ≤ (2*(q8 m : ℝ))⁻¹ ∧ 6 ≤ (2*(q8 m : ℝ)*a)⁻¹ ∧
+      (q59 m k+B)*a^(k+1) ≤ B ∧ (q8 m : ℝ)*a^(1-(k+1 : ℝ)*p) = 1 := by
   let u := min (1/12 : ℝ) (1/(2*(2*A+1)))
   have hA₀ : 0 < A := by linarith
   have hu : 0 < u := by dsimp [u]; positivity
-  let D := farConst k * 2^(k+1)
-  have hD : 0 < D := by dsimp [D, farConst]; positivity
+  let D := q54 k * 2^(k+1)
+  have hD : 0 < D := by dsimp [D, q54]; positivity
   let v := B/(2*D)
   have hv : 0 < v := by dsimp [v]; positivity
-  obtain ⟨m, a, ha, hNa, hNpow, hcrit⟩ := exists_scales p k hk hk' hu hv
-  let N : ℝ := width m
-  have hN : 0 < N := width_real_pos m
+  obtain ⟨m, a, ha, hNa, hNpow, hcrit⟩ := q108 p k hk hk' hu hv
+  let N : ℝ := q8 m
+  have hN : 0 < N := q13 m
   have hA12 : N*a < 1/12 := hNa.trans_le (min_le_left _ _)
-  have hNa₁ : a ≤ N*a := le_mul_of_one_le_left ha.le (width_real_one_le m)
+  have hNa₁ : a ≤ N*a := le_mul_of_one_le_left ha.le (q106 m)
   have ha4 : a ≤ 1/4 := by linarith
   refine ⟨m, a, ha, ha4, by linarith, ?_, ?_, ?_, hcrit⟩
   · rw [← one_div]
@@ -1876,25 +1876,25 @@ lemma exists_witness_scales (p : ℝ) (k : ℕ) (hk : (k+1 : ℝ)*p ≤ 1)
     have ha1 : a ≤ 1 := ha4.trans (by norm_num)
     have hpow : a^(k+1) ≤ 1/2 := (pow_le_of_le_one ha.le ha1 (Nat.succ_pos k).ne').trans (ha4.trans (by norm_num))
     have hs' : B*a^(k+1) ≤ B/2 := by simpa [div_eq_mul_inv] using mul_le_mul_of_nonneg_left hpow hB.le
-    have he : (otherBound m k+B)*a^(k+1) = D*(N^(k+2)*a^(k+1)) + B*a^(k+1) := by
-      change (N*(farConst k*(2*N)^(k+1))+B)*a^(k+1) = _
+    have he : (q59 m k+B)*a^(k+1) = D*(N^(k+2)*a^(k+1)) + B*a^(k+1) := by
+      change (N*(q54 k*(2*N)^(k+1))+B)*a^(k+1) = _
       rw [mul_pow, pow_succ N (k+1)]
       dsimp [D]
       ring
     rw [he]
     linarith
 
-lemma approach_tendsto {a A : ℝ} (ha : 0 < a) (ha' : a < 1) (hA : 0 ≤ A) :
-    Tendsto (approach a A) atTop (𝓝[<] (1 : ℝ)) := by
+lemma q132 {a A : ℝ} (ha : 0 < a) (ha' : a < 1) (hA : 0 ≤ A) :
+    Tendsto (q103 a A) atTop (𝓝[<] (1 : ℝ)) := by
   rw [tendsto_nhdsWithin_iff]
-  refine ⟨?_, Eventually.of_forall (fun n => (approach_mem ha ha'.le hA n).2)⟩
+  refine ⟨?_, Eventually.of_forall (fun n => (q104 ha ha'.le hA n).2)⟩
   have h := (tendsto_pow_atTop_nhds_zero_of_lt_one ha.le ha').const_mul (((1+2*A)^2)⁻¹)
   change Tendsto (fun n => 1 - ((1+2*A)^2)⁻¹*a^n) atTop (𝓝 1)
   simpa only [mul_zero, sub_zero] using (tendsto_const_nhds (x := (1:ℝ))).sub h
 
-lemma approach_log_bound {a A : ℝ} (ha : 0 < a) (hA : 0 ≤ A) :
+lemma q133 {a A : ℝ} (ha : 0 < a) (hA : 0 ≤ A) :
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ n : ℕ in atTop,
-      |Real.log (1/(1-approach a A n))| ≤ C * (n : ℝ) := by
+      |Real.log (1/(1-q103 a A n))| ≤ C * (n : ℝ) := by
   let M := (1+2*A)^2
   have hM : 0 < M := by dsimp [M]; positivity
   let C := |Real.log M| + |Real.log a| + 1
@@ -1902,8 +1902,8 @@ lemma approach_log_bound {a A : ℝ} (ha : 0 < a) (hA : 0 ≤ A) :
   refine ⟨C, hC, ?_⟩
   filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
   have hn₁ : 1 ≤ (n : ℝ) := by exact_mod_cast hn
-  have he : 1/(1-approach a A n) = M * (a^n)⁻¹ := by
-    unfold approach
+  have he : 1/(1-q103 a A n) = M * (a^n)⁻¹ := by
+    unfold q103
     rw [sub_sub_cancel, one_div, mul_inv_rev, inv_inv, mul_comm]
   rw [he, Real.log_mul hM.ne' (by positivity), Real.log_inv, Real.log_pow a n]
   calc
@@ -1914,10 +1914,10 @@ lemma approach_log_bound {a A : ℝ} (ha : 0 < a) (hA : 0 ≤ A) :
       dsimp [C]
       nlinarith [mul_nonneg (sub_nonneg.mpr hn₁) (abs_nonneg (Real.log M))]
 
-lemma normalized_profile {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) {F : ℂ → ℂ}
+lemma q134 {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) {F : ℂ → ℂ}
     (hF : DifferentiableOn ℂ F (Metric.ball 0 1)) {r : ℕ → ℝ}
     (hr : ∀ n, r n ∈ Ico (0 : ℝ) 1) {c : ℝ} (hc : 0 < c)
-    (hg : ∀ n : ℕ, c*((n : ℝ)+1) ≤ pIntegral p (fun θ => (F (circle (r n) θ)).im)) :
+    (hg : ∀ n : ℕ, c*((n : ℝ)+1) ≤ q86 p (fun θ => (F (q77 (r n) θ)).im)) :
     ∃ d : ℝ, 0 < d ∧ ∀ᶠ n : ℕ in atTop, d*(n : ℝ) ≤
       OMA.S_mo_450700.meanPow p (r n) (fun z => (F z - (F 0).im * I).im) := by
   let b := (F 0).im
@@ -1931,22 +1931,22 @@ lemma normalized_profile {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) {F : ℂ → ℂ
   have hNB : N ≤ c/2*(n : ℝ) := by
     have h := (div_le_iff₀ (half_pos hc)).mp hn
     linarith only [h]
-  let g : ℝ → ℝ := fun θ => (F (circle (r n) θ)).im
-  have hgm : Continuous g := Complex.continuous_im.comp (continuous_trace F hF.continuousOn
+  let g : ℝ → ℝ := fun θ => (F (q77 (r n) θ)).im
+  have hgm : Continuous g := Complex.continuous_im.comp (q94 F hF.continuousOn
     (by rw [abs_of_nonneg (hr n).1]; exact (hr n).2))
-  have hs := pIntegral_add_le hp.le hp1 (hgm.sub (continuous_const (y := b))) (continuous_const (y := b))
+  have hs := q89 hp.le hp1 (hgm.sub (continuous_const (y := b))) (continuous_const (y := b))
   have hrew : (fun θ => g θ - b + b) = g := by funext θ; ring
-  change pIntegral p (fun θ => g θ-b+b) ≤ pIntegral p (fun θ => g θ-b) + pIntegral p (fun _ => b) at hs
-  rw [hrew, pIntegral_const] at hs
+  change q86 p (fun θ => g θ-b+b) ≤ q86 p (fun θ => g θ-b) + q86 p (fun _ => b) at hs
+  rw [hrew, q92] at hs
   have hL := (hg n).trans hs
-  have hB : (c/2)*(n : ℝ) ≤ pIntegral p (fun θ => g θ-b) := by
-    change c*((n : ℝ)+1) ≤ pIntegral p (fun θ => g θ - b) + N at hL
+  have hB : (c/2)*(n : ℝ) ≤ q86 p (fun θ => g θ-b) := by
+    change c*((n : ℝ)+1) ≤ q86 p (fun θ => g θ - b) + N at hL
     linarith
   have hM : ∀ z : ℂ, (F z - (F 0).im*I).im = (F z).im - b := by
     intro z
     simp [b, Complex.sub_im, Complex.mul_im]
   simp_rw [hM, OMA.S_mo_450700.meanPow]
-  change T*(c/2)*(n : ℝ) ≤ T * pIntegral p (fun θ => g θ-b)
+  change T*(c/2)*(n : ℝ) ≤ T * q86 p (fun θ => g θ-b)
   rw [mul_assoc]
   exact mul_le_mul_of_nonneg_left hB hT.le
 
@@ -1956,21 +1956,21 @@ open OMA.Mo450700
 
 theorem OMA.solution : type_of% @OMA.S_mo_450700.main := by
   intro p hp hp1
-  obtain ⟨k, hk, hk'⟩ := exists_order p hp hp1
-  obtain ⟨A, B, hA, hB, hb⟩ := exists_base k
-  obtain ⟨m, a, ha, ha', hNa, hsmall, hfar, herror, hmass⟩ := exists_witness_scales p k hk hk' hA hB
-  let f := analyticWitness m k a
+  obtain ⟨k, hk, hk'⟩ := q107 p hp hp1
+  obtain ⟨A, B, hA, hB, hb⟩ := q130 k
+  obtain ⟨m, a, ha, ha', hNa, hsmall, hfar, herror, hmass⟩ := q131 p k hk hk' hA hB
+  let f := q101 m k a
   have ha1 : a < 1 := ha'.trans_lt (by norm_num)
   have ha2 : a ≤ 1/2 := ha'.trans (by norm_num)
-  have hNa1 : (width m : ℝ)*a < 1 := hNa.trans_lt (by norm_num)
+  have hNa1 : (q8 m : ℝ)*a < 1 := hNa.trans_lt (by norm_num)
   have hA0 : 0 ≤ A := by linarith
-  have hf : DifferentiableOn ℂ f (Metric.ball 0 1) := witness_differentiable m k ha.le ha2 hNa1
+  have hf : DifferentiableOn ℂ f (Metric.ball 0 1) := q102 m k ha.le ha2 hNa1
   have hApos : 0 < A := by linarith
   have hC : 0 < 2/(1+(2*A)^2)*(A*B^p) := by positivity
-  obtain ⟨d, hd, hlo⟩ := normalized_profile hp hp1 hf (approach_mem ha ha1.le hA0) hC
-    (witness_growth m k hp ha ha' hNa hA hB hb hsmall hfar herror hmass)
-  obtain ⟨C, hC', hhi⟩ := approach_log_bound ha hA0
-  obtain ⟨U, hU⟩ := witness_real_bound m k ha ha2 hNa1 hp hp1 hk hk' hmass
+  obtain ⟨d, hd, hlo⟩ := q134 hp hp1 hf (q104 ha ha1.le hA0) hC
+    (q105 m k hp ha ha' hNa hA hB hb hsmall hfar herror hmass)
+  obtain ⟨C, hC', hhi⟩ := q133 ha hA0
+  obtain ⟨U, hU⟩ := q129 m k ha ha2 hNa1 hp hp1 hk hk' hmass
   refine ⟨fun z => f z - (f 0).im*I, hf.sub (differentiableOn_const _), ?_, ?_, ?_⟩
   · simp [Complex.sub_im, Complex.mul_im]
   · refine ⟨(1/(2*Real.pi))*U, ?_⟩
@@ -1978,4 +1978,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_450700.main := by
     have he (z : ℂ) : (f z - (f 0).im*I).re = (f z).re := by simp [Complex.sub_re, Complex.mul_re]
     simp_rw [he, OMA.S_mo_450700.meanPow]
     exact mul_le_mul_of_nonneg_left (hU r r.property) (by positivity)
-  · exact notLittleO_of_profile hd hC' (approach_tendsto ha ha1 hA0) hlo hhi
+  · exact q95 hd hC' (q132 ha ha1 hA0) hlo hhi

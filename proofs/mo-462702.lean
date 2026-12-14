@@ -1,11 +1,11 @@
 import OMAStatements.S_mo_462702
 import Mathlib
 
-open Matrix MvPolynomial in
+open Matrix MvPolynomial OMA.S_mo_462702 in
 theorem OMA.solution : type_of% @OMA.S_mo_462702.main := by
-  let dA : MvPolynomial (OMA.S_mo_462702.Four × OMA.S_mo_462702.Four) ℚ :=
+  let dA : MvPolynomial (Four × Four) ℚ :=
     X (Sum.inl 0, Sum.inl 0) * X (Sum.inl 1, Sum.inl 1) - X (Sum.inl 0, Sum.inl 1) * X (Sum.inl 1, Sum.inl 0)
-  let dD : MvPolynomial (OMA.S_mo_462702.Four × OMA.S_mo_462702.Four) ℚ :=
+  let dD : MvPolynomial (Four × Four) ℚ :=
     X (Sum.inr 0, Sum.inr 0) * X (Sum.inr 1, Sum.inr 1) - X (Sum.inr 0, Sum.inr 1) * X (Sum.inr 1, Sum.inr 0)
   refine ⟨!![dA, 0; 0, dD], ?_, ?_⟩
   · have h1 : IsHomogeneous dA 2 := by
@@ -16,3 +16,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_462702.main := by
   · intro A B D
     simp only [det_fromBlocks_zero₂₁, det_fin_two]
     simp [dA, dD]
+

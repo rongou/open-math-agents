@@ -1,847 +1,578 @@
 import OMAReductions.R_oeis_a227036_R1
+import Mathlib
 
 /-!
-# Proof of `oeis-a227036.R1.H3`
-
-Proves the inhomogeneous recurrence for the number of complete unit squares enclosed by the
-`n`-th Harter–Heighway dragon curve:
-`((squares (n + 3)).card : ℤ) = (squares (n + 2)).card + 2 * (squares n).card + 2 ^ n - 1`.
-
-Using the Davis–Knuth `(1 + i)` subdivision (`f ∈ dragonEdges (n + 1) ↔ parentEdge f ∈ dragonEdges n`)
-and the 2-to-1 square map `parentSq` with inverses `child1, child2`, every unit square `P` of `ℤ²`
-(none of which is pinched or of class `LA`) maps its 4-bit edge pattern deterministically onto the
-edge patterns of `child1 P` and `child2 P`. Counting classes `S, A, B, LB, U` and aligned edge-sides
-gives the exact recurrence system:
-- `S(n + 1) = 2 * S(n) + A(n)`
-- `A(n + 1) = B(n)`
-- `B(n + 1) = B(n) + LB(n)`
-- `LB(n + 1) = A(n) + U(n)`
-- `2 * S(n) + A(n) + 2 * B(n) + LB(n) + U(n) = 2 ^ n`
-
-Eliminating `A, B, LB, U` gives `S(n + 4) - 2*S(n + 3) + S(n + 2) - 2*S(n + 1) + 2*S(n) = 2 ^ n`,
-which telescopes from `n = 0` (`S(3) = S(2) = S(0) = 0`) to `H3`.
+Each fold replaces a grid edge by two perpendicular edges after scaling
+the old vertices by a 45-degree rotation and a factor of √2. Every
+fine edge has a unique parent. Pulling back translates of the square
+boundary gives a closed system of twenty finite edge patterns.
 -/
 
--- Step oeis-a227036.R1.H3: hypothesis H3 of reduction oeis-a227036.R1
--- Credit: @tomduenas
-
-namespace DragonH3Proof
+namespace DragonSquareCount
 
 open OMA.S_oeis_a227036 Finset
 
-private def sqEdge (s : ℤ × ℤ) : Fin 4 → GridEdge
-  | 0 => .horiz s.1 s.2
-  | 1 => .horiz s.1 (s.2 + 1)
-  | 2 => .vert s.1 s.2
-  | 3 => .vert (s.1 + 1) s.2
+abbrev Point := ℤ × ℤ
 
-private def interleave (b : Bool) : List Bool → List Bool
+def add (p q : Point) : Point := (p.1 + q.1, p.2 + q.2)
+def shift (p : Point) : GridEdge → GridEdge
+  | .horiz x y => .horiz (p.1 + x) (p.2 + y)
+  | .vert x y => .vert (p.1 + x) (p.2 + y)
+
+theorem shift_add (p q : Point) (e : GridEdge) :
+    shift p (shift q e) = shift (add p q) e := by
+  cases e <;> simp [shift, add, add_assoc]
+
+theorem shift_anchor_injective (e : GridEdge) : Function.Injective (fun p => shift p e) := by
+  intro p q h
+  cases p
+  cases q
+  cases e <;> simp_all [shift]
+
+def tile (a : Point) : Point := (2 * a.1, 2 * a.2)
+def anchor (a : Point) : Point := (a.1 + a.2, a.2 - a.1)
+def scale (p : Point) : Point := (p.1 - p.2, p.1 + p.2)
+
+theorem anchor_injective : Function.Injective anchor := by
+  rintro ⟨a, b⟩ ⟨c, d⟩ h
+  simp [anchor] at h ⊢
+  omega
+
+theorem anchor_add (a b : Point) : anchor (add a b) = add (anchor a) (anchor b) := by
+  ext <;> simp [anchor, add] <;> omega
+
+theorem scale_add (a b : Point) : scale (add a b) = add (scale a) (scale b) := by
+  ext <;> simp [scale, add] <;> omega
+
+theorem scale_anchor (a : Point) : scale (anchor a) = tile a := by
+  ext <;> simp [scale, anchor, tile] <;> omega
+
+def phase (p : Point) : Bool := ((p.1 + p.2) % 2 == 0)
+
+/-- The parent of an edge is determined by the two coordinate residues
+of its lower or left endpoint, up to translation by an even-sum vector. -/
+def parent : GridEdge → GridEdge
+  | .horiz x y =>
+    let a := x / 2
+    let b := y / 2
+    shift (anchor (a, b)) (if x % 2 = 0 then
+      if y % 2 = 0 then .horiz 0 0 else .vert 1 0
+      else if y % 2 = 0 then .horiz 0 (-1) else .vert 1 (-1))
+  | .vert x y =>
+    let a := x / 2
+    let b := y / 2
+    shift (anchor (a, b)) (if x % 2 = 0 then
+      if y % 2 = 0 then .vert 0 0 else .vert 1 0
+      else if y % 2 = 0 then .horiz 0 0 else .horiz 1 0)
+
+theorem parent_shift (a : Point) (e : GridEdge) :
+    parent (shift (tile a) e) = shift (anchor a) (parent e) := by
+  cases a with
+  | mk a b =>
+    cases e with
+    | horiz x y | vert x y =>
+      have hx : (2 * a + x) / 2 = a + x / 2 := by omega
+      have hy : (2 * b + y) / 2 = b + y / 2 := by omega
+      have rx : (2 * a + x) % 2 = x % 2 := by omega
+      have ry : (2 * b + y) % 2 = y % 2 := by omega
+      simp only [shift, tile, parent, hx, hy, rx, ry]
+      split_ifs <;> simp [anchor] <;> omega
+
+def vec (k : Fin 4) : Point := ![(1, 0), (0, 1), (-1, 0), (0, -1)] k
+
+def turn (t : Bool) (k : Fin 4) : Fin 4 := if t then k + 1 else k - 1
+
+theorem vec_turn (t : Bool) (k : Fin 4) :
+    (if t then (-(vec k).2, (vec k).1) else ((vec k).2, -(vec k).1)) =
+      vec (turn t k) := by
+  cases t <;> fin_cases k <;> rfl
+
+theorem phase_step (p : Point) (k : Fin 4) :
+    phase (add p (vec k)) = !(phase p) := by
+  apply Bool.eq_iff_iff.mpr
+  fin_cases k <;> simp [phase, add, vec] <;> omega
+
+def start (p : Point) (k : Fin 4) : Fin 4 := if phase p then k else k + 1
+
+theorem phase_rep (p a : Point) :
+    phase (add (anchor a) p) = phase p := by
+  unfold phase add anchor
+  congr 1
+  omega
+
+theorem anchor_phase_rep (p : Point) :
+    ∃ a : Point, p = add (anchor a) (if phase p then (0, 0) else (1, 0)) := by
+  obtain ⟨x, y⟩ := p
+  by_cases h : (x + y) % 2 = 0
+  · refine ⟨((x-y)/2, (x+y)/2), ?_⟩
+    simp [phase, h, add, anchor]
+    omega
+  · refine ⟨((x-1-y)/2, (x-1+y)/2), ?_⟩
+    simp [phase, h, add, anchor]
+    omega
+
+theorem step_shift (p q d : Point) :
+    stepEdge (add p q) d = shift p (stepEdge q d) := by
+  unfold stepEdge add
+  split_ifs <;> simp [shift] <;> omega
+
+def piece (p : Point) (k : Fin 4) : List GridEdge :=
+  let d := start p k
+  [stepEdge (scale p) (vec d),
+   stepEdge (add (scale p) (vec d)) (vec (turn (phase p) d))]
+
+theorem piece_shift (p a : Point) (k : Fin 4) :
+    piece (add (anchor a) p) k = (piece p k).map (shift (tile a)) := by
+  have hh (q : Point) :
+      add (add (tile a) (scale p)) q = add (tile a) (add (scale p) q) := by
+    ext <;> simp [add, add_assoc]
+  simp [piece, start, phase_rep, scale_add, scale_anchor, hh, step_shift]
+
+theorem fine_endpoint (p : Point) (k : Fin 4) :
+    add (add (scale p) (vec (start p k))) (vec (turn (phase p) (start p k))) =
+      scale (add p (vec k)) := by
+  fin_cases k <;> cases h : phase p <;>
+    simp [start, h, turn, scale, add, vec] <;> omega
+
+theorem fine_direction (p : Point) (k : Fin 4) (t : Bool) :
+    turn t (turn (phase p) (start p k)) = start (add p (vec k)) (turn t k) := by
+  cases h : phase p <;> cases t <;> fin_cases k <;>
+    simp [start, phase_step, h, turn] <;> decide
+
+theorem mem_piece_rep (f : GridEdge) (k : Fin 4) (b : Bool) :
+    let p : Point := if b then (1, 0) else (0, 0)
+    f ∈ piece p k ↔ parent f = stepEdge p (vec k) := by
+  cases f with
+  | horiz x y | vert x y =>
+    have rx : x % 2 = 0 ∨ x % 2 = 1 := by omega
+    have ry : y % 2 = 0 ∨ y % 2 = 1 := by omega
+    rcases rx with hx | hx <;> rcases ry with hy | hy <;>
+      cases b <;> fin_cases k <;>
+      simp [piece, start, phase, scale, add, vec, turn, stepEdge, parent, shift, anchor, hx, hy] <;>
+      omega
+
+theorem mem_piece (f : GridEdge) (p : Point) (k : Fin 4) :
+    f ∈ piece p k ↔ parent f = stepEdge p (vec k) := by
+  obtain ⟨a, ha⟩ := anchor_phase_rep p
+  generalize hb : phase p = b at ha
+  have hs : f = shift (tile a) (shift (-2 * a.1, -2 * a.2) f) := by
+    rw [shift_add]
+    cases f <;> simp [shift, tile, add]
+  conv_lhs => rw [ha, piece_shift, hs]
+  conv_rhs => rw [ha, step_shift, hs, parent_shift]
+  have hinj (q : Point) : Function.Injective (shift q) := by
+    intro e e' he
+    cases e <;> cases e' <;> simp_all [shift]
+  simp only [List.mem_map, (hinj _).eq_iff, exists_eq_right]
+  cases b
+  · exact mem_piece_rep _ _ true
+  · exact mem_piece_rep _ _ false
+
+def inflate (b : Bool) : List Bool → List Bool
   | [] => [b]
-  | t :: ts => b :: t :: interleave (!b) ts
+  | t :: ts => b :: t :: inflate (!b) ts
 
-private lemma interleave_append (b : Bool) (l₁ : List Bool) (t : Bool) (l₂ : List Bool) :
-    interleave b (l₁ ++ t :: l₂) =
-      interleave b l₁ ++ t :: interleave (if l₁.length % 2 = 0 then !b else b) l₂ := by
-  induction l₁ generalizing b with
-  | nil => simp [interleave]
-  | cons x xs ih =>
-    simp only [List.cons_append, interleave, List.length_cons]
-    rw [ih (!b)]
-    congr 2
-    by_cases h : xs.length % 2 = 0
-    · have h1 : (xs.length + 1) % 2 ≠ 0 := by omega
-      simp [h, h1]
-    · have h1 : (xs.length + 1) % 2 = 0 := by omega
-      simp [h, h1]
+theorem refine_trace (p : Point) (k : Fin 4) (ts : List Bool) (f : GridEdge) :
+    f ∈ traceEdges (scale p) (vec (start p k)) (inflate (phase p) ts) ↔
+      parent f ∈ traceEdges p (vec k) ts := by
+  induction ts generalizing p k with
+  | nil =>
+    simpa [inflate, traceEdges, vec_turn, piece, add] using mem_piece f p k
+  | cons t ts ih =>
+    have h := ih (add p (vec k)) (turn t k)
+    rw [phase_step, ← fine_endpoint, ← fine_direction] at h
+    have hm := mem_piece f p k
+    simp only [inflate, traceEdges, List.mem_cons, vec_turn]
+    change
+      (f = stepEdge (scale p) (vec (start p k)) ∨
+        f = stepEdge (add (scale p) (vec (start p k))) (vec (turn (phase p) (start p k))) ∨
+          f ∈ traceEdges
+            (add (add (scale p) (vec (start p k))) (vec (turn (phase p) (start p k))))
+            (vec (turn t (turn (phase p) (start p k)))) (inflate (!phase p) ts)) ↔
+      (parent f = stepEdge p (vec k) ∨ parent f ∈ traceEdges (add p (vec k)) (vec (turn t k)) ts)
+    rw [h, ← or_assoc, ← hm]
+    simp [piece]
 
-private lemma interleave_snoc (b : Bool) (l : List Bool) (t : Bool) :
-    interleave b (l ++ [t]) =
-      interleave b l ++ [t, if l.length % 2 = 0 then !b else b] := by
-  simpa [interleave] using interleave_append b l t []
+def mirror (ts : List Bool) : List Bool := ts.reverse.map (! ·)
 
-private lemma interleave_reverse_map (b : Bool) (l : List Bool) :
-    (interleave b l).reverse.map (! ·) =
-      interleave (if l.length % 2 = 0 then !b else b) (l.reverse.map (! ·)) := by
-  induction l generalizing b with
-  | nil => simp [interleave]
-  | cons x xs ih =>
-    simp only [interleave, List.reverse_cons, List.map_append, List.map_cons, List.map_nil,
-      List.append_assoc, List.cons_append, List.nil_append, List.length_cons]
-    rw [ih (!b), interleave_snoc]
-    simp only [List.length_map, List.length_reverse]
-    by_cases h : xs.length % 2 = 0
-    · have h1 : (xs.length + 1) % 2 ≠ 0 := by omega
-      simp [h, h1]
-    · have h1 : (xs.length + 1) % 2 = 0 := by omega
-      simp [h, h1]
+def lastPhase (b : Bool) (ts : List Bool) : Bool :=
+  if ts.length % 2 = 0 then b else !b
 
-private lemma dragonTurns_succ_eq_interleave (n : ℕ) :
-    dragonTurns (n + 1) = interleave true (dragonTurns n) := by
+theorem lastPhase_cons (b t : Bool) (ts : List Bool) :
+    lastPhase b (t :: ts) = lastPhase (!b) ts := by
+  simp only [lastPhase, List.length_cons]
+  split_ifs <;> simp_all <;> omega
+
+theorem inflate_append (a t : Bool) (xs ys : List Bool) :
+    inflate a (xs ++ t :: ys) = inflate a xs ++ t :: inflate (!(lastPhase a xs)) ys := by
+  induction xs generalizing a with
+  | nil => simp [inflate, lastPhase]
+  | cons x xs ih => simp [inflate, ih, lastPhase_cons]
+
+theorem mirror_inflate (b : Bool) (ts : List Bool) :
+    mirror (inflate b ts) = inflate (!(lastPhase b ts)) (mirror ts) := by
+  induction ts generalizing b with
+  | nil => simp [inflate, lastPhase, mirror]
+  | cons t ts ih =>
+    have h : lastPhase (!(lastPhase (!b) ts)) (mirror ts) = b := by
+      simp only [lastPhase, mirror, List.length_map, List.length_reverse]
+      split_ifs <;> cases b <;> decide
+    calc
+      _ = mirror (inflate (!b) ts) ++ [!t, !b] := by
+        simp [inflate, mirror, List.reverse_cons, List.map_append, List.append_assoc]
+      _ = _ := by
+        rw [ih, lastPhase_cons]
+        have hr : mirror (t :: ts) = mirror ts ++ [!t] := by
+          simp [mirror, List.reverse_cons, List.map_append]
+        rw [hr, inflate_append, h]
+        rfl
+
+theorem dragon_eq (n : ℕ) :
+    dragonTurns (n + 1) = dragonTurns n ++ true :: mirror (dragonTurns n) := by
+  rw [dragonTurns]
+  simp [mirror, List.append_assoc]
+
+theorem inflate_dragon (n : ℕ) : inflate true (dragonTurns n) = dragonTurns (n + 1) := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    conv_lhs =>
-      unfold dragonTurns
-      rw [ih, interleave_reverse_map]
-    conv_rhs =>
-      unfold dragonTurns
-      rw [List.append_assoc, List.singleton_append, interleave_append]
-    simp only [List.append_assoc, List.singleton_append]
-
-private def T (p : ℤ × ℤ) : ℤ × ℤ := (p.1 - p.2, p.1 + p.2)
-
-private def subdivideDir (b : Bool) (d : ℤ × ℤ) : ℤ × ℤ :=
-  if b then d else (-d.2, d.1)
-
-private def parentEdge : GridEdge → GridEdge
-  | GridEdge.horiz a b =>
-    if b % 2 = 0 then
-      GridEdge.horiz ((a + b) / 2) ((b - a) / 2)
-    else
-      GridEdge.vert ((a + b + 1) / 2) ((b - a - 1) / 2)
-  | GridEdge.vert a b =>
-    if a % 2 ≠ 0 then
-      GridEdge.horiz ((a + b) / 2) ((b - a + 1) / 2)
-    else
-      GridEdge.vert ((a + b + 1) / 2) ((b - a) / 2)
-
-private def validState (b : Bool) (p d : ℤ × ℤ) : Prop :=
-  (b = true ∧ (p.1 + p.2) % 2 = 0 ∧ (d = (1, 0) ∨ d = (-1, 0))) ∨
-  (b = false ∧ (p.1 + p.2) % 2 = 1 ∧ (d = (0, 1) ∨ d = (0, -1)))
-
-private lemma validState_step {b t : Bool} {p d : ℤ × ℤ} (h : validState b p d) :
-    validState (!b) (p.1 + d.1, p.2 + d.2) (if t then (-d.2, d.1) else (d.2, -d.1)) := by
-  rcases h with ⟨rfl, hp, rfl | rfl⟩ | ⟨rfl, hp, rfl | rfl⟩
-  · cases t <;> right <;> refine ⟨rfl, by omega, by simp⟩
-  · cases t <;> right <;> refine ⟨rfl, by omega, by simp⟩
-  · cases t <;> left <;> refine ⟨rfl, by omega, by simp⟩
-  · cases t <;> left <;> refine ⟨rfl, by omega, by simp⟩
-
-private lemma parentEdge_first {b : Bool} {p d : ℤ × ℤ} (h : validState b p d) :
-    parentEdge (stepEdge (T p) (subdivideDir b d)) = stepEdge p d := by
-  obtain ⟨x, y⟩ := p
-  rcases h with ⟨rfl, hp, rfl | rfl⟩ | ⟨rfl, hp, rfl | rfl⟩ <;>
-    (simp [T, subdivideDir, stepEdge, parentEdge]; split_ifs <;> first | omega | (congr 1 <;> omega))
-
-private lemma parentEdge_second {b : Bool} {p d : ℤ × ℤ} (h : validState b p d) :
-    let d0 := subdivideDir b d
-    let p1 := ((T p).1 + d0.1, (T p).2 + d0.2)
-    let d1 := if b then (-d0.2, d0.1) else (d0.2, -d0.1)
-    parentEdge (stepEdge p1 d1) = stepEdge p d := by
-  obtain ⟨x, y⟩ := p
-  rcases h with ⟨rfl, hp, rfl | rfl⟩ | ⟨rfl, hp, rfl | rfl⟩ <;>
-    (simp [T, subdivideDir, stepEdge, parentEdge]; split_ifs <;> first | omega | (congr 1 <;> omega))
-
-private lemma first_ne_second {b : Bool} {p d : ℤ × ℤ} (h : validState b p d) :
-    let d0 := subdivideDir b d
-    let p1 := ((T p).1 + d0.1, (T p).2 + d0.2)
-    let d1 := if b then (-d0.2, d0.1) else (d0.2, -d0.1)
-    stepEdge (T p) d0 ≠ stepEdge p1 d1 := by
-  obtain ⟨x, y⟩ := p
-  rcases h with ⟨rfl, _, rfl | rfl⟩ | ⟨rfl, _, rfl | rfl⟩ <;>
-    simp [T, subdivideDir, stepEdge]
-
-private lemma parentEdge_preimage {b : Bool} {p d : ℤ × ℤ} {f : GridEdge}
-    (h : validState b p d) (hf : parentEdge f = stepEdge p d) :
-    let d0 := subdivideDir b d
-    let p1 := ((T p).1 + d0.1, (T p).2 + d0.2)
-    let d1 := if b then (-d0.2, d0.1) else (d0.2, -d0.1)
-    f = stepEdge (T p) d0 ∨ f = stepEdge p1 d1 := by
-  obtain ⟨x, y⟩ := p
-  cases f with
-  | horiz a c =>
-    rcases h with ⟨rfl, hp, rfl | rfl⟩ | ⟨rfl, hp, rfl | rfl⟩ <;>
-      (simp only [T, subdivideDir, stepEdge, parentEdge, ↓reduceIte, Bool.false_eq_true,
-        neg_zero, neg_neg] at hf ⊢;
-       split_ifs at hf <;> (simp_all; try exact ⟨by omega, by omega⟩))
-  | vert a c =>
-    rcases h with ⟨rfl, hp, rfl | rfl⟩ | ⟨rfl, hp, rfl | rfl⟩ <;>
-      (simp only [T, subdivideDir, stepEdge, parentEdge, ↓reduceIte, Bool.false_eq_true,
-        neg_zero, neg_neg] at hf ⊢;
-       split_ifs at hf <;> (simp_all; try exact ⟨by omega, by omega⟩))
-
-private lemma mem_traceEdges_interleave_iff :
-    ∀ (ts : List Bool) (b : Bool) (p d : ℤ × ℤ), validState b p d →
-      ∀ f : GridEdge,
-        f ∈ traceEdges (T p) (subdivideDir b d) (interleave b ts) ↔
-        parentEdge f ∈ traceEdges p d ts := by
-  intro ts
-  induction ts with
-  | nil =>
-    intro b p d h f
-    simp only [interleave, traceEdges, List.mem_cons, List.not_mem_nil, or_false]
-    constructor
-    · rintro (rfl | rfl)
-      · exact parentEdge_first h
-      · exact parentEdge_second h
-    · intro hf
-      exact parentEdge_preimage h hf
-  | cons t ts ih =>
-    intro b p d h f
-    simp only [interleave, traceEdges, List.mem_cons]
-    have hpos :
-        let d0 := subdivideDir b d
-        let p1 := ((T p).1 + d0.1, (T p).2 + d0.2)
-        let d1 := if b then (-d0.2, d0.1) else (d0.2, -d0.1)
-        (p1.1 + d1.1, p1.2 + d1.2) = T (p.1 + d.1, p.2 + d.2) ∧
-        (if t then (-d1.2, d1.1) else (d1.2, -d1.1)) =
-          subdivideDir (!b) (if t then (-d.2, d.1) else (d.2, -d.1)) := by
-      obtain ⟨x, y⟩ := p
-      rcases h with ⟨rfl, _, rfl | rfl⟩ | ⟨rfl, _, rfl | rfl⟩ <;>
-        cases t <;> simp [T, subdivideDir] <;> omega
-    rcases hpos with ⟨hp2, hd2⟩
-    dsimp only at hp2 hd2
-    rw [hp2, hd2, ih (!b) (p.1 + d.1, p.2 + d.2) (if t then (-d.2, d.1) else (d.2, -d.1))
-      (validState_step h) f]
-    constructor
-    · rintro (rfl | rfl | hmem)
-      · exact Or.inl (parentEdge_first h)
-      · exact Or.inl (parentEdge_second h)
-      · exact Or.inr hmem
-    · rintro (hf | hmem)
-      · rcases parentEdge_preimage h hf with h1 | h2
-        · exact Or.inl h1
-        · exact Or.inr (Or.inl h2)
-      · exact Or.inr (Or.inr hmem)
-
-private lemma mem_dragonEdges_succ_iff (n : ℕ) (f : GridEdge) :
-    f ∈ dragonEdges (n + 1) ↔ parentEdge f ∈ dragonEdges n := by
-  simp only [dragonEdges, List.mem_toFinset]
-  rw [dragonTurns_succ_eq_interleave]
-  have hvalid : validState true (0, 0) (1, 0) := Or.inl ⟨rfl, by decide, Or.inl rfl⟩
-  simpa [T, subdivideDir] using
-    mem_traceEdges_interleave_iff (dragonTurns n) true (0, 0) (1, 0) hvalid f
-
-private lemma traceEdges_interleave_map_parent :
-    ∀ (ts : List Bool) (b : Bool) (p d : ℤ × ℤ), validState b p d →
-      (traceEdges (T p) (subdivideDir b d) (interleave b ts)).map parentEdge =
-        (traceEdges p d ts).flatMap (fun e => [e, e]) := by
-  intro ts
-  induction ts with
-  | nil =>
-    intro b p d h
-    simp only [interleave, traceEdges, List.map_cons, List.map_nil, List.flatMap_cons,
-      List.flatMap_nil, List.append_nil]
-    rw [parentEdge_first h, parentEdge_second h]
-  | cons t ts ih =>
-    intro b p d h
-    simp only [interleave, traceEdges, List.map_cons, List.flatMap_cons, List.cons_append,
-      List.nil_append]
-    rw [parentEdge_first h, parentEdge_second h]
-    congr 2
-    have hpos :
-        let d0 := subdivideDir b d
-        let p1 := ((T p).1 + d0.1, (T p).2 + d0.2)
-        let d1 := if b then (-d0.2, d0.1) else (d0.2, -d0.1)
-        (p1.1 + d1.1, p1.2 + d1.2) = T (p.1 + d.1, p.2 + d.2) ∧
-        (if t then (-d1.2, d1.1) else (d1.2, -d1.1)) =
-          subdivideDir (!b) (if t then (-d.2, d.1) else (d.2, -d.1)) := by
-      obtain ⟨x, y⟩ := p
-      rcases h with ⟨rfl, _, rfl | rfl⟩ | ⟨rfl, _, rfl | rfl⟩ <;>
-        cases t <;> simp [T, subdivideDir] <;> omega
-    rcases hpos with ⟨hp2, hd2⟩
-    dsimp only at hp2 hd2
-    rw [hp2, hd2]
-    exact ih (!b) (p.1 + d.1, p.2 + d.2) (if t then (-d.2, d.1) else (d.2, -d.1))
-      (validState_step h)
-
-private lemma traceEdges_interleave_nodup :
-    ∀ (ts : List Bool) (b : Bool) (p d : ℤ × ℤ), validState b p d →
-      (traceEdges p d ts).Nodup →
-      (traceEdges (T p) (subdivideDir b d) (interleave b ts)).Nodup := by
-  intro ts
-  induction ts with
-  | nil =>
-    intro b p d h _
-    simp only [interleave, traceEdges, List.nodup_cons, List.mem_singleton, List.not_mem_nil,
-      not_false_eq_true, List.nodup_nil, and_true]
-    exact first_ne_second h
-  | cons t ts ih =>
-    intro b p d h hnodup
-    simp only [traceEdges, List.nodup_cons] at hnodup
-    rcases hnodup with ⟨hnotmem, htail_nodup⟩
-    simp only [interleave, traceEdges, List.nodup_cons]
-    have hpos :
-        let d0 := subdivideDir b d
-        let p1 := ((T p).1 + d0.1, (T p).2 + d0.2)
-        let d1 := if b then (-d0.2, d0.1) else (d0.2, -d0.1)
-        (p1.1 + d1.1, p1.2 + d1.2) = T (p.1 + d.1, p.2 + d.2) ∧
-        (if t then (-d1.2, d1.1) else (d1.2, -d1.1)) =
-          subdivideDir (!b) (if t then (-d.2, d.1) else (d.2, -d.1)) := by
-      obtain ⟨x, y⟩ := p
-      rcases h with ⟨rfl, _, rfl | rfl⟩ | ⟨rfl, _, rfl | rfl⟩ <;>
-        cases t <;> simp [T, subdivideDir] <;> omega
-    rcases hpos with ⟨hp2, hd2⟩
-    dsimp only at hp2 hd2
-    rw [hp2, hd2]
-    have hstep := validState_step (t := t) h
-    have hmap := traceEdges_interleave_map_parent ts (!b) (p.1 + d.1, p.2 + d.2)
-      (if t then (-d.2, d.1) else (d.2, -d.1)) hstep
-    have hnot_in_tail : ∀ e, parentEdge e = stepEdge p d →
-        e ∉ traceEdges (T (p.1 + d.1, p.2 + d.2))
-          (subdivideDir (!b) (if t then (-d.2, d.1) else (d.2, -d.1))) (interleave (!b) ts) := by
-      intro e he hmem
-      have hm : parentEdge e ∈ (traceEdges (T (p.1 + d.1, p.2 + d.2))
-          (subdivideDir (!b) (if t then (-d.2, d.1) else (d.2, -d.1)))
-          (interleave (!b) ts)).map parentEdge := List.mem_map.mpr ⟨e, hmem, rfl⟩
-      rw [hmap, he, List.mem_flatMap] at hm
-      obtain ⟨e', he', hpair⟩ := hm
-      simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at hpair
-      exact hnotmem (hpair ▸ he')
-    refine ⟨?_, ?_, ih (!b) (p.1 + d.1, p.2 + d.2)
-      (if t then (-d.2, d.1) else (d.2, -d.1)) hstep htail_nodup⟩
-    · simp only [List.mem_cons, not_or]
-      exact ⟨first_ne_second h, hnot_in_tail _ (parentEdge_first h)⟩
-    · exact hnot_in_tail _ (parentEdge_second h)
-
-private lemma dragonEdges_card (n : ℕ) : (dragonEdges n).card = 2 ^ n := by
-  have hnodup : (traceEdges (0, 0) (1, 0) (dragonTurns n)).Nodup := by
-    induction n with
-    | zero => simp [dragonTurns, traceEdges]
-    | succ n ih =>
-      rw [dragonTurns_succ_eq_interleave]
-      have hvalid : validState true (0, 0) (1, 0) := Or.inl ⟨rfl, by decide, Or.inl rfl⟩
-      simpa [T, subdivideDir] using
-        traceEdges_interleave_nodup (dragonTurns n) true (0, 0) (1, 0) hvalid ih
-  have hlen_trace : ∀ p d ts, (traceEdges p d ts).length = ts.length + 1 := by
-    intro p d ts
-    induction ts generalizing p d with
-    | nil => rfl
-    | cons t ts ih => simp [traceEdges, ih, Nat.add_comm]
-  have hlen_turns : ∀ k, (dragonTurns k).length + 1 = 2 ^ k := by
-    intro k
-    induction k with
+    rw [dragon_eq (n + 1)]
+    conv_lhs => rw [dragon_eq n]
+    cases n with
     | zero => rfl
-    | succ k ih =>
-      simp only [dragonTurns, List.length_append, List.length_cons, List.length_nil,
-        List.length_map, List.length_reverse, pow_succ]
-      omega
-  unfold dragonEdges
-  rw [List.toFinset_card_of_nodup hnodup, hlen_trace, hlen_turns]
+    | succ n =>
+      have hh : lastPhase true (dragonTurns (n + 1)) = false := by
+        simp only [lastPhase, dragonTurns, List.length_append, List.length_cons,
+          List.length_nil, List.length_map, List.length_reverse]
+        split_ifs <;> first | rfl | omega
+      rw [inflate_append, hh]
+      have hm := mirror_inflate true (dragonTurns (n + 1))
+      rw [hh] at hm
+      change mirror (inflate true (dragonTurns (n + 1))) =
+        inflate true (mirror (dragonTurns (n + 1))) at hm
+      change inflate true (dragonTurns (n + 1)) ++ true :: inflate true (mirror (dragonTurns (n + 1))) = _
+      rw [← hm, ih]
 
-private def parentSq (s : ℤ × ℤ) : ℤ × ℤ :=
-  if s.1 % 2 = 0 then
-    if s.2 % 2 = 0 then ((s.1 + s.2) / 2, (s.2 - s.1) / 2)
-    else ((s.1 + s.2 + 1) / 2, (s.2 - s.1 - 1) / 2)
-  else
-    if s.2 % 2 = 0 then ((s.1 + s.2 - 1) / 2, (s.2 - s.1 - 1) / 2)
-    else ((s.1 + s.2) / 2, (s.2 - s.1 - 2) / 2)
+theorem mem_dragon_succ (n : ℕ) (f : GridEdge) :
+    f ∈ dragonEdges (n + 1) ↔ parent f ∈ dragonEdges n := by
+  simpa only [dragonEdges, List.mem_toFinset, show phase (0, 0) = true from rfl,
+    inflate_dragon, show scale (0, 0) = (0, 0) from rfl,
+    show start (0, 0) 0 = 0 from rfl, show vec 0 = (1, 0) from rfl]
+    using refine_trace (0, 0) 0 (dragonTurns n) f
 
-private def child1 (P : ℤ × ℤ) : ℤ × ℤ :=
-  if (P.1 + P.2) % 2 = 0 then (P.1 - P.2, P.1 + P.2)
-  else (P.1 - P.2 - 1, P.1 + P.2)
+/-- Translates of a finite edge pattern, with translations restricted to
+vertices of even coordinate sum. -/
+def Occurs (E P : Finset GridEdge) (a : Point) : Prop :=
+  ∀ e ∈ P, shift (anchor a) e ∈ E
 
-private def child2 (P : ℤ × ℤ) : ℤ × ℤ :=
-  if (P.1 + P.2) % 2 = 0 then (P.1 - P.2 - 1, P.1 + P.2 + 1)
-  else (P.1 - P.2, P.1 + P.2 + 1)
+noncomputable def count (E P : Finset GridEdge) : ℕ := Nat.card {a // Occurs E P a}
 
-private lemma parentSq_child1 (P : ℤ × ℤ) : parentSq (child1 P) = P := by
-  obtain ⟨x, y⟩ := P; simp only [child1, parentSq]; split_ifs <;> (ext <;> omega)
+theorem finite_occurs (E P : Finset GridEdge) (hP : P.Nonempty) :
+    Finite {a // Occurs E P a} := by
+  obtain ⟨e, he⟩ := hP
+  apply Finite.of_injective (fun a : {a // Occurs E P a} =>
+    (⟨shift (anchor a.1) e, a.2 e he⟩ : ↥E))
+  intro a b h
+  apply Subtype.ext
+  exact anchor_injective (shift_anchor_injective e (congrArg Subtype.val h))
 
-private lemma parentSq_child2 (P : ℤ × ℤ) : parentSq (child2 P) = P := by
-  obtain ⟨x, y⟩ := P; simp only [child2, parentSq]; split_ifs <;> (ext <;> omega)
+noncomputable def pointSplit : Point ⊕ Point ≃ Point :=
+  Equiv.ofBijective (Sum.elim anchor (fun a => add (anchor a) (1, 0))) (by
+    constructor
+    · intro a b h
+      cases a with
+      | inl a =>
+        cases b with
+        | inl b => exact congrArg Sum.inl (anchor_injective h)
+        | inr b => simp [anchor, add] at h; omega
+      | inr a =>
+        cases b with
+        | inl b => simp [anchor, add] at h; omega
+        | inr b =>
+          apply congrArg Sum.inr
+          apply anchor_injective
+          simpa [Prod.ext_iff, add] using h
+    · intro p
+      obtain ⟨a, ha⟩ := anchor_phase_rep p
+      cases h : phase p <;> rw [h] at ha
+      · exact ⟨Sum.inr a, ha.symm⟩
+      · refine ⟨Sum.inl a, ?_⟩
+        simpa [add] using ha.symm)
 
-private lemma child1_ne_child2 (P Q : ℤ × ℤ) : child1 P ≠ child2 Q := by
-  obtain ⟨x, y⟩ := P; obtain ⟨u, v⟩ := Q
-  simp only [child1, child2]
-  split_ifs <;> intro h <;> have h1 := congrArg Prod.fst h <;> omega
+noncomputable def tileSplit : Point ⊕ Point ≃ Point :=
+  (Equiv.sumCongr (Equiv.prodComm ℤ ℤ) (Equiv.prodComm ℤ ℤ)).trans
+    (pointSplit.trans (Equiv.prodComm ℤ ℤ))
 
-private lemma child1_inj : Function.Injective child1 :=
-  Function.LeftInverse.injective parentSq_child1
+def residue (b : Bool) : Point := if b then (1, 1) else (0, 0)
 
-private lemma child2_inj : Function.Injective child2 :=
-  Function.LeftInverse.injective parentSq_child2
+theorem tileSplit_left (a : Point) :
+    anchor (tileSplit (Sum.inl a)) = add (tile a) (residue false) := by
+  change anchor (a.1 - a.2, a.2 + a.1) = _
+  ext <;> simp [anchor, tile, residue, add] <;> omega
 
-private lemma child_eq_or (s : ℤ × ℤ) : s = child1 (parentSq s) ∨ s = child2 (parentSq s) := by
-  obtain ⟨a, b⟩ := s
-  by_cases ha : a % 2 = 0 <;> by_cases hb : b % 2 = 0
-  · left; simp [parentSq, child1, ha, hb]; split_ifs <;> (ext <;> omega)
-  · left; simp [parentSq, child1, ha, hb]; split_ifs <;> (ext <;> omega)
-  · right; simp [parentSq, child2, ha, hb]; split_ifs <;> (ext <;> omega)
-  · right; simp [parentSq, child2, ha, hb]; split_ifs <;> (ext <;> omega)
+theorem tileSplit_right (a : Point) :
+    anchor (tileSplit (Sum.inr a)) = add (tile a) (residue true) := by
+  change anchor (a.1 - a.2 + 0, a.2 + a.1 + 1) = _
+  ext <;> simp [anchor, tile, residue, add] <;> omega
 
-private def touched (n : ℕ) : Finset (ℤ × ℤ) :=
-  (dragonEdges n).image side1 ∪ (dragonEdges n).image side2
+theorem card_split (e : Point ⊕ Point ≃ Point)
+    (Q : Point → Prop) (L R : Point → Prop)
+    (hL : ∀ a, L a ↔ Q (e (Sum.inl a)))
+    (hR : ∀ a, R a ↔ Q (e (Sum.inr a)))
+    [Finite {a // L a}] [Finite {a // R a}] :
+    Nat.card {a // Q a} = Nat.card {a // L a} + Nat.card {a // R a} := by
+  let f : {a // L a} ⊕ {a // R a} → Point ⊕ Point :=
+    Sum.map Subtype.val Subtype.val
+  let g (s : {a // L a} ⊕ {a // R a}) : {a // Q a} := ⟨e (f s), by
+    cases s with
+    | inl a => exact (hL a.1).mp a.2
+    | inr a => exact (hR a.1).mp a.2⟩
+  have hg : Function.Bijective g := by
+    constructor
+    · intro a b hab
+      have hh := e.injective (congrArg Subtype.val hab)
+      cases a <;> cases b
+      · exact congrArg Sum.inl (Subtype.ext (Sum.inl.inj hh))
+      · simp [f] at hh
+      · simp [f] at hh
+      · exact congrArg Sum.inr (Subtype.ext (Sum.inr.inj hh))
+    · rintro ⟨a, ha⟩
+      obtain ⟨s, hs⟩ := e.surjective a
+      cases s with
+      | inl x =>
+        exact ⟨Sum.inl ⟨x, (hL x).mpr (hs ▸ ha)⟩, Subtype.ext hs⟩
+      | inr x =>
+        exact ⟨Sum.inr ⟨x, (hR x).mpr (hs ▸ ha)⟩, Subtype.ext hs⟩
+  rw [← Nat.card_sum]
+  exact (Nat.card_congr (Equiv.ofBijective g hg)).symm
 
-private lemma mem_touched_of_edge {n : ℕ} {s : ℤ × ℤ} {i : Fin 4}
-    (h : sqEdge s i ∈ dragonEdges n) : s ∈ touched n := by
-  obtain ⟨x, y⟩ := s
-  fin_cases i
-  · exact mem_union_left _ (mem_image.mpr ⟨.horiz x y, h, rfl⟩)
-  · exact mem_union_right _ (mem_image.mpr ⟨.horiz x (y + 1), h, by simp [side2]⟩)
-  · exact mem_union_left _ (mem_image.mpr ⟨.vert x y, h, rfl⟩)
-  · exact mem_union_right _ (mem_image.mpr ⟨.vert (x + 1) y, h, by simp [side2]⟩)
+def pullback (P : Finset GridEdge) (b : Bool) : Finset GridEdge :=
+  P.image (fun e => parent (shift (residue b) e))
 
-private def isEvenSq (s : ℤ × ℤ) : Bool := decide ((s.1 + s.2) % 2 = 0)
+theorem occurs_pullback (n : ℕ) (P : Finset GridEdge) (a : Point) (b : Bool) (x : Point)
+    (h : anchor x = add (tile a) (residue b)) :
+    Occurs (dragonEdges (n + 1)) P x ↔ Occurs (dragonEdges n) (pullback P b) a := by
+  simp only [Occurs, pullback, h, ← shift_add, mem_dragon_succ, parent_shift,
+    Finset.forall_mem_image]
 
-private lemma isEvenSq_child1 (P : ℤ × ℤ) : isEvenSq (child1 P) = isEvenSq P := by
-  obtain ⟨x, y⟩ := P
-  simp only [isEvenSq, child1]
-  by_cases h : (x + y) % 2 = 0
-  · simp only [h, ↓reduceIte, decide_true, decide_eq_true_eq]; omega
-  · simp only [h, ↓reduceIte, decide_false, decide_eq_false_iff_not]; omega
+theorem count_pullback (n : ℕ) (P : Finset GridEdge) (hP : P.Nonempty) :
+    count (dragonEdges (n + 1)) P =
+      count (dragonEdges n) (pullback P false) + count (dragonEdges n) (pullback P true) := by
+  have : Finite {a // Occurs (dragonEdges n) (pullback P false) a} :=
+    finite_occurs _ _ (hP.image _)
+  have : Finite {a // Occurs (dragonEdges n) (pullback P true) a} :=
+    finite_occurs _ _ (hP.image _)
+  exact card_split tileSplit _ _ _
+    (fun a => (occurs_pullback n P a false _ (tileSplit_left a)).symm)
+    (fun a => (occurs_pullback n P a true _ (tileSplit_right a)).symm)
 
-private lemma isEvenSq_child2 (P : ℤ × ℤ) : isEvenSq (child2 P) = isEvenSq P := by
-  obtain ⟨x, y⟩ := P
-  simp only [isEvenSq, child2]
-  by_cases h : (x + y) % 2 = 0
-  · simp only [h, ↓reduceIte, decide_true, decide_eq_true_eq]; omega
-  · simp only [h, ↓reduceIte, decide_false, decide_eq_false_iff_not]; omega
+def translateIndex (off : Point) : Point ≃ Point where
+  toFun a := add a off
+  invFun a := add a (-off.1, -off.2)
+  left_inv a := by ext <;> simp [add]
+  right_inv a := by ext <;> simp [add]
 
-private def sqBits (n : ℕ) (s : ℤ × ℤ) : Bool × Bool × Bool × Bool :=
-  (decide (sqEdge s 0 ∈ dragonEdges n),
-   decide (sqEdge s 1 ∈ dragonEdges n),
-   decide (sqEdge s 2 ∈ dragonEdges n),
-   decide (sqEdge s 3 ∈ dragonEdges n))
+theorem count_translate (E P : Finset GridEdge) (off : Point) :
+    count E (P.image (shift (anchor off))) = count E P := by
+  apply Nat.card_congr (Equiv.subtypeEquiv (translateIndex off) _)
+  intro a
+  simp only [Occurs, Finset.forall_mem_image, shift_add, translateIndex,
+    Equiv.coe_fn_mk, anchor_add]
 
-private lemma parentEdge_child1_edges (P : ℤ × ℤ) :
-    ((P.1 + P.2) % 2 = 0 →
-      parentEdge (sqEdge (child1 P) 0) = sqEdge P 0 ∧
-      parentEdge (sqEdge (child1 P) 1) = sqEdge P 3 ∧
-      parentEdge (sqEdge (child1 P) 2) = sqEdge P 2 ∧
-      parentEdge (sqEdge (child1 P) 3) = sqEdge P 0) ∧
-    ((P.1 + P.2) % 2 ≠ 0 →
-      parentEdge (sqEdge (child1 P) 0) = sqEdge P 2 ∧
-      parentEdge (sqEdge (child1 P) 1) = sqEdge P 1 ∧
-      parentEdge (sqEdge (child1 P) 2) = sqEdge P 2 ∧
-      parentEdge (sqEdge (child1 P) 3) = sqEdge P 0) := by
-  obtain ⟨x, y⟩ := P
-  constructor <;> intro h <;>
-    refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    ((simp [child1, h, sqEdge, parentEdge]; try split_ifs) <;> first | omega | (congr 1 <;> omega))
+/-- The two square boundaries and the edge patterns obtained by repeatedly
+taking their parents and translating by vectors of even coordinate sum. -/
+def pattern (i : Fin 20) : Finset GridEdge :=
+  ![
+    {.horiz 0 0, .horiz 0 1, .vert 0 0, .vert 1 0},
+    {.horiz 1 0, .horiz 1 1, .vert 1 0, .vert 2 0},
+    {.horiz 0 0, .vert 0 0, .vert 1 0},
+    {.horiz 1 0, .vert 1 (-1), .vert 2 (-1)},
+    {.horiz 1 0, .horiz 1 1, .vert 2 0},
+    {.horiz 1 0, .horiz 1 1, .vert 1 0},
+    {.horiz 0 0, .vert 0 0},
+    {.horiz 1 0, .vert 2 (-1)},
+    {.horiz 1 0, .vert 2 0},
+    {.horiz 0 0, .vert 0 (-1)},
+    {.horiz 1 0, .vert 1 (-1)},
+    {.horiz 0 0, .vert 1 0},
+    {.horiz 1 0, .vert 1 0},
+    {.horiz 0 0, .vert 1 (-1)},
+    {.horiz 1 0},
+    {.vert 0 0, .vert 1 0},
+    {.horiz 0 0},
+    {.horiz 1 0, .horiz 1 1},
+    {.vert 1 0},
+    {.vert 0 0}] i
 
-private lemma parentEdge_child2_edges (P : ℤ × ℤ) :
-    ((P.1 + P.2) % 2 = 0 →
-      parentEdge (sqEdge (child2 P) 0) = sqEdge P 2 ∧
-      parentEdge (sqEdge (child2 P) 1) = sqEdge P 1 ∧
-      parentEdge (sqEdge (child2 P) 2) = sqEdge P 1 ∧
-      parentEdge (sqEdge (child2 P) 3) = sqEdge P 3) ∧
-    ((P.1 + P.2) % 2 ≠ 0 →
-      parentEdge (sqEdge (child2 P) 0) = sqEdge P 0 ∧
-      parentEdge (sqEdge (child2 P) 1) = sqEdge P 3 ∧
-      parentEdge (sqEdge (child2 P) 2) = sqEdge P 1 ∧
-      parentEdge (sqEdge (child2 P) 3) = sqEdge P 3) := by
-  obtain ⟨x, y⟩ := P
-  constructor <;> intro h <;>
-    refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    (simp [child2, h, sqEdge, parentEdge]; split_ifs <;> first | omega | (congr 1 <;> omega))
+/-- For each pattern, the parent pattern and translation in each of the
+two residue classes of anchors. -/
+def transitions (i : Fin 20) : (Fin 20 × Point) × (Fin 20 × Point) :=
+  ![
+    ((2, (0, 0)), (3, (0, 0))),
+    ((4, (0, -1)), (5, (1, 0))),
+    ((6, (0, 0)), (3, (0, 0))),
+    ((7, (0, -1)), (2, (1, 0))),
+    ((8, (0, -1)), (5, (1, 0))),
+    ((4, (0, -1)), (9, (1, 1))),
+    ((6, (0, 0)), (10, (0, 0))),
+    ((7, (0, -1)), (11, (1, 0))),
+    ((8, (0, -1)), (12, (1, 0))),
+    ((9, (0, 0)), (13, (0, 0))),
+    ((14, (0, -1)), (15, (1, 0))),
+    ((16, (0, 0)), (15, (1, 0))),
+    ((17, (0, -1)), (18, (1, 0))),
+    ((17, (0, -1)), (19, (1, 0))),
+    ((14, (0, -1)), (18, (1, 0))),
+    ((6, (0, 0)), (7, (0, 0))),
+    ((16, (0, 0)), (19, (1, 0))),
+    ((8, (0, -1)), (9, (1, 1))),
+    ((16, (0, 0)), (18, (1, 0))),
+    ((19, (0, 0)), (14, (0, 0)))] i
 
-private lemma sqBits_child1 (n : ℕ) (P : ℤ × ℤ) :
-    sqBits (n + 1) (child1 P) =
-      let p := sqBits n P
-      if isEvenSq P then (p.1, p.2.2.2, p.2.2.1, p.1) else (p.2.2.1, p.2.1, p.2.2.1, p.1) := by
-  simp only [sqBits, mem_dragonEdges_succ_iff, isEvenSq]
-  by_cases h : (P.1 + P.2) % 2 = 0
-  · obtain ⟨h0, h1, h2, h3⟩ := (parentEdge_child1_edges P).1 h
-    simp [h, h0, h1, h2, h3]
-  · obtain ⟨h0, h1, h2, h3⟩ := (parentEdge_child1_edges P).2 h
-    simp [h, h0, h1, h2, h3]
+theorem pattern_nonempty : ∀ i, (pattern i).Nonempty := by
+  intro i
+  fin_cases i <;> simp [pattern]
 
-private lemma sqBits_child2 (n : ℕ) (P : ℤ × ℤ) :
-    sqBits (n + 1) (child2 P) =
-      let p := sqBits n P
-      if isEvenSq P then (p.2.2.1, p.2.1, p.2.1, p.2.2.2) else (p.1, p.2.2.2, p.2.1, p.2.2.2) := by
-  simp only [sqBits, mem_dragonEdges_succ_iff, isEvenSq]
-  by_cases h : (P.1 + P.2) % 2 = 0
-  · obtain ⟨h0, h1, h2, h3⟩ := (parentEdge_child2_edges P).1 h
-    simp [h, h0, h1, h2, h3]
-  · obtain ⟨h0, h1, h2, h3⟩ := (parentEdge_child2_edges P).2 h
-    simp [h, h0, h1, h2, h3]
+set_option maxHeartbeats 1000000 in
+theorem pullback_table : ∀ (i : Fin 20) (b : Bool),
+    pullback (pattern i) b =
+      let t := if b then (transitions i).2 else (transitions i).1
+      (pattern t.1).image (shift (anchor t.2)) := by
+  decide +kernel
 
-private def classifyBits (evenSq : Bool) : Bool × Bool × Bool × Bool → ℕ
-  | (false, false, false, false) => 0
-  | (true, true, true, true) => 1
-  | (false, true, true, true) => if evenSq then 2 else 3
-  | (true, false, true, true) => if evenSq then 2 else 3
-  | (true, true, false, true) => if evenSq then 3 else 2
-  | (true, true, true, false) => if evenSq then 3 else 2
-  | (true, false, true, false) => if evenSq then 4 else 5
-  | (false, true, false, true) => if evenSq then 4 else 5
-  | (false, true, true, false) => if evenSq then 5 else 4
-  | (true, false, false, true) => if evenSq then 5 else 4
-  | (true, false, false, false) => if evenSq then 6 else 7
-  | (false, true, false, false) => if evenSq then 6 else 7
-  | (false, false, true, false) => if evenSq then 7 else 6
-  | (false, false, false, true) => if evenSq then 7 else 6
-  | (true, true, false, false) => 8
-  | (false, false, true, true) => 8
+noncomputable def counts (n : ℕ) (i : Fin 20) : ℤ :=
+  count (dragonEdges n) (pattern i)
 
-private def sqClass (n : ℕ) (s : ℤ × ℤ) : ℕ :=
-  classifyBits (isEvenSq s) (sqBits n s)
+def advance (v : Fin 20 → ℤ) (i : Fin 20) : ℤ :=
+  v (transitions i).1.1 + v (transitions i).2.1
 
-private lemma sqClass_ne_zero_mem_touched {n : ℕ} {s : ℤ × ℤ} (h : sqClass n s ≠ 0) :
-    s ∈ touched n := by
-  unfold sqClass sqBits at h
-  by_cases h0 : sqEdge s 0 ∈ dragonEdges n; · exact mem_touched_of_edge h0
-  by_cases h1 : sqEdge s 1 ∈ dragonEdges n; · exact mem_touched_of_edge h1
-  by_cases h2 : sqEdge s 2 ∈ dragonEdges n; · exact mem_touched_of_edge h2
-  by_cases h3 : sqEdge s 3 ∈ dragonEdges n; · exact mem_touched_of_edge h3
-  simp [h0, h1, h2, h3, classifyBits] at h
+theorem counts_succ (n : ℕ) : counts (n + 1) = advance (counts n) := by
+  funext i
+  unfold counts advance
+  have hl := pullback_table i false
+  have hr := pullback_table i true
+  simp at hl hr
+  rw [count_pullback n (pattern i) (pattern_nonempty i), hl, hr,
+    count_translate, count_translate, Nat.cast_add]
 
-private lemma sqClass_ne_4_8 (n : ℕ) (s : ℤ × ℤ) : sqClass n s ≠ 4 ∧ sqClass n s ≠ 8 := by
+def squareBoundary (s : Point) (i : Fin 4) : GridEdge :=
+  ![.horiz s.1 s.2, .horiz s.1 (s.2 + 1),
+    .vert s.1 s.2, .vert (s.1 + 1) s.2] i
+
+def squareSet (n : ℕ) : Finset Point :=
+  ((dragonEdges n).image side1).filter fun s =>
+    ∀ i : Fin 4, squareBoundary s i ∈ dragonEdges n
+
+theorem mem_squareSet (n : ℕ) (s : Point) :
+    s ∈ squareSet n ↔ ∀ i : Fin 4, squareBoundary s i ∈ dragonEdges n := by
+  rw [squareSet, mem_filter]
+  constructor
+  · exact And.right
+  · intro h
+    exact ⟨mem_image.mpr ⟨squareBoundary s 0, h 0, rfl⟩, h⟩
+
+theorem shift_squareBoundary (p s : Point) (i : Fin 4) :
+    shift p (squareBoundary s i) = squareBoundary (add p s) i := by
+  fin_cases i <;> simp [squareBoundary, shift, add, add_assoc]
+
+theorem square_split (n : ℕ) :
+    (squareSet n).card =
+      count (dragonEdges n) (pattern 0) + count (dragonEdges n) (pattern 1) := by
+  have : Finite {a // Occurs (dragonEdges n) (pattern 0) a} :=
+    finite_occurs _ _ (pattern_nonempty 0)
+  have : Finite {a // Occurs (dragonEdges n) (pattern 1) a} :=
+    finite_occurs _ _ (pattern_nonempty 1)
+  have h₀ : pattern 0 = univ.image (squareBoundary (0, 0)) := by decide +kernel
+  have h₁ : pattern 1 = univ.image (squareBoundary (1, 0)) := by decide +kernel
+  have h := card_split pointSplit (· ∈ squareSet n)
+    (Occurs (dragonEdges n) (pattern 0)) (Occurs (dragonEdges n) (pattern 1))
+    (by
+      intro a
+      change Occurs (dragonEdges n) (pattern 0) a ↔ anchor a ∈ squareSet n
+      simp [h₀, mem_squareSet, Occurs, shift_squareBoundary, add])
+    (by
+      intro a
+      change Occurs (dragonEdges n) (pattern 1) a ↔ add (anchor a) (1, 0) ∈ squareSet n
+      simp [h₁, mem_squareSet, Occurs, shift_squareBoundary])
+  rw [show Nat.card ↥(squareSet n) = (squareSet n).card by simp] at h
+  exact h
+
+def readSquares (v : Fin 20 → ℤ) : ℤ := v 0 + v 1
+
+theorem read_counts (n : ℕ) : readSquares (counts n) = (squareSet n).card := by
+  rw [square_split, Nat.cast_add]
+  rfl
+
+theorem counts_add (n k : ℕ) : counts (n + k) = (advance^[k]) (counts n) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [Nat.add_succ, counts_succ (n + k), ih, Function.iterate_succ_apply']
+
+set_option maxHeartbeats 1000000 in
+/-- The transition table gives an annihilating polynomial for the square count. -/
+theorem advance_identity (v : Fin 20 → ℤ) :
+    readSquares ((advance^[6]) v) - 4 * readSquares ((advance^[5]) v) +
+      5 * readSquares ((advance^[4]) v) - 4 * readSquares ((advance^[3]) v) +
+      6 * readSquares ((advance^[2]) v) - 4 * readSquares (advance v) = 0 := by
+  simp [Function.iterate_succ_apply', advance, readSquares, transitions]
+  ring
+
+noncomputable def defect (n : ℕ) : ℤ :=
+  readSquares (counts (n + 3)) - readSquares (counts (n + 2)) - 2 * readSquares (counts n)
+
+theorem defect_zero : defect 0 = 0 := by
+  simp only [defect, read_counts]
+  decide +kernel
+
+theorem defect_one : defect 1 = 1 := by
+  simp only [defect, read_counts]
+  decide +kernel
+
+theorem defect_step (n : ℕ) : defect (n + 2) - 3 * defect (n + 1) + 2 * defect n = 0 := by
   cases n with
   | zero =>
-    obtain ⟨x, y⟩ := s
-    have h0 : sqEdge (x, y) 0 ∈ dragonEdges 0 ↔ x = 0 ∧ y = 0 := by
-      simp [sqEdge, dragonEdges, dragonTurns, traceEdges, stepEdge]
-    have h1 : sqEdge (x, y) 1 ∈ dragonEdges 0 ↔ x = 0 ∧ y = -1 := by
-      simp [sqEdge, dragonEdges, dragonTurns, traceEdges, stepEdge]; omega
-    have h2 : sqEdge (x, y) 2 ∉ dragonEdges 0 := by
-      simp [sqEdge, dragonEdges, dragonTurns, traceEdges, stepEdge]
-    have h3 : sqEdge (x, y) 3 ∉ dragonEdges 0 := by
-      simp [sqEdge, dragonEdges, dragonTurns, traceEdges, stepEdge]
-    simp only [sqClass, sqBits, h0, h1, h2, h3, classifyBits]
-    by_cases hx : x = 0 <;> by_cases hy0 : y = 0 <;> by_cases hy1 : y = -1
-    · omega
-    · simp [hx, hy0]; cases isEvenSq (x, y) <;> decide
-    · simp [hx, hy1]; cases isEvenSq (x, y) <;> decide
-    · simp [hx, hy0, hy1]
-    · omega
-    · simp [hx, hy0]
-    · simp [hx, hy1]
-    · simp [hx, hy0, hy1]
+    simp only [defect, read_counts]
+    decide +kernel
   | succ n =>
-    rcases child_eq_or s with hs | hs <;> rw [hs]
-    · unfold sqClass
-      rw [isEvenSq_child1, sqBits_child1]
-      rcases sqBits n (parentSq s) with ⟨b0, t0, l0, r0⟩
-      cases isEvenSq (parentSq s) <;> cases b0 <;> cases t0 <;> cases l0 <;> cases r0 <;> decide
-    · unfold sqClass
-      rw [isEvenSq_child2, sqBits_child2]
-      rcases sqBits n (parentSq s) with ⟨b0, t0, l0, r0⟩
-      cases isEvenSq (parentSq s) <;> cases b0 <;> cases t0 <;> cases l0 <;> cases r0 <;> decide
+    have h := advance_identity (counts n)
+    rw [← counts_add n 6, ← counts_add n 5, ← counts_add n 4,
+      ← counts_add n 3, ← counts_add n 2, ← counts_succ n] at h
+    unfold defect
+    change
+      (readSquares (counts (n + 6)) - readSquares (counts (n + 5)) -
+        2 * readSquares (counts (n + 3))) -
+      3 * (readSquares (counts (n + 5)) - readSquares (counts (n + 4)) -
+        2 * readSquares (counts (n + 2))) +
+      2 * (readSquares (counts (n + 4)) - readSquares (counts (n + 3)) -
+        2 * readSquares (counts (n + 1))) = 0
+    linear_combination h
 
-private def cnt (c n : ℕ) : ℕ := ((touched n).filter (fun s => sqClass n s = c)).card
-
-private lemma touched_succ_subset (n : ℕ) :
-    touched (n + 1) ⊆ (touched n).image child1 ∪ (touched n).image child2 := by
-  intro s hs
-  have hP : parentSq s ∈ touched n := by
-    -- s touches some edge f ∈ dragonEdges (n + 1), so parentSq s touches parentEdge f ∈ dragonEdges n
-    have hne : sqClass (n + 1) s ≠ 0 := by
-      unfold touched at hs
-      rcases mem_union.mp hs with h1 | h2
-      · obtain ⟨e, he, rfl⟩ := mem_image.mp h1
-        cases e with
-        | horiz x y =>
-          intro h0; unfold sqClass sqBits at h0
-          have : sqEdge (side1 (.horiz x y)) 0 ∈ dragonEdges (n + 1) := by simpa [sqEdge, side1] using he
-          rcases h' : sqBits (n + 1) (side1 (.horiz x y)) with ⟨b0, t0, l0, r0⟩
-          have hb : b0 = true := by simp [sqBits, this] at h'; exact h'.1
-          subst hb; simp only [sqBits] at h'; rw [h'] at h0
-          generalize isEvenSq (side1 (.horiz x y)) = ev at h0
-          cases ev <;> cases t0 <;> cases l0 <;> cases r0 <;> simp [classifyBits] at h0
-        | vert x y =>
-          intro h0; unfold sqClass sqBits at h0
-          have : sqEdge (side1 (.vert x y)) 2 ∈ dragonEdges (n + 1) := by simpa [sqEdge, side1] using he
-          rcases h' : sqBits (n + 1) (side1 (.vert x y)) with ⟨b0, t0, l0, r0⟩
-          have hl : l0 = true := by simp [sqBits, this] at h'; exact h'.2.2.1
-          subst hl; simp only [sqBits] at h'; rw [h'] at h0
-          generalize isEvenSq (side1 (.vert x y)) = ev at h0
-          cases ev <;> cases b0 <;> cases t0 <;> cases r0 <;> simp [classifyBits] at h0
-      · obtain ⟨e, he, rfl⟩ := mem_image.mp h2
-        cases e with
-        | horiz x y =>
-          intro h0; unfold sqClass sqBits at h0
-          have : sqEdge (side2 (.horiz x y)) 1 ∈ dragonEdges (n + 1) := by
-            simpa [sqEdge, side2, show y - 1 + 1 = y by omega] using he
-          rcases h' : sqBits (n + 1) (side2 (.horiz x y)) with ⟨b0, t0, l0, r0⟩
-          have ht : t0 = true := by simp [sqBits, this] at h'; exact h'.2.1
-          subst ht; simp only [sqBits] at h'; rw [h'] at h0
-          generalize isEvenSq (side2 (.horiz x y)) = ev at h0
-          cases ev <;> cases b0 <;> cases l0 <;> cases r0 <;> simp [classifyBits] at h0
-        | vert x y =>
-          intro h0; unfold sqClass sqBits at h0
-          have : sqEdge (side2 (.vert x y)) 3 ∈ dragonEdges (n + 1) := by
-            simpa [sqEdge, side2, show x - 1 + 1 = x by omega] using he
-          rcases h' : sqBits (n + 1) (side2 (.vert x y)) with ⟨b0, t0, l0, r0⟩
-          have hr : r0 = true := by simp [sqBits, this] at h'; exact h'.2.2.2
-          subst hr; simp only [sqBits] at h'; rw [h'] at h0
-          generalize isEvenSq (side2 (.vert x y)) = ev at h0
-          cases ev <;> cases b0 <;> cases t0 <;> cases l0 <;> simp [classifyBits] at h0
-    apply sqClass_ne_zero_mem_touched
-    intro h0
-    rcases child_eq_or s with hc | hc <;> rw [hc] at hne
-    · unfold sqClass at hne h0
-      rw [isEvenSq_child1, sqBits_child1] at hne
-      rcases h' : sqBits n (parentSq s) with ⟨b0, t0, l0, r0⟩
-      rw [h'] at h0 hne
-      generalize isEvenSq (parentSq s) = ev at h0 hne
-      cases ev <;> cases b0 <;> cases t0 <;> cases l0 <;> cases r0 <;>
-        simp [classifyBits] at h0 hne
-    · unfold sqClass at hne h0
-      rw [isEvenSq_child2, sqBits_child2] at hne
-      rcases h' : sqBits n (parentSq s) with ⟨b0, t0, l0, r0⟩
-      rw [h'] at h0 hne
-      generalize isEvenSq (parentSq s) = ev at h0 hne
-      cases ev <;> cases b0 <;> cases t0 <;> cases l0 <;> cases r0 <;>
-        simp [classifyBits] at h0 hne
-  rcases child_eq_or s with hc | hc
-  · exact mem_union_left _ (mem_image.mpr ⟨parentSq s, hP, hc.symm⟩)
-  · exact mem_union_right _ (mem_image.mpr ⟨parentSq s, hP, hc.symm⟩)
-
-private lemma cnt_succ_eq_sum (c n : ℕ) (hc : c ≠ 0) :
-    cnt c (n + 1) = ∑ P ∈ touched n,
-      ((if sqClass (n + 1) (child1 P) = c then 1 else 0) +
-       (if sqClass (n + 1) (child2 P) = c then 1 else 0)) := by
-  let U := (touched n).image child1 ∪ (touched n).image child2
-  have hfilt : (touched (n + 1)).filter (fun s => sqClass (n + 1) s = c) =
-      U.filter (fun s => sqClass (n + 1) s = c) := by
-    ext s
-    simp only [mem_filter]
-    constructor
-    · rintro ⟨hs, hsc⟩; exact ⟨touched_succ_subset n hs, hsc⟩
-    · rintro ⟨_, hsc⟩; exact ⟨sqClass_ne_zero_mem_touched (hsc.symm ▸ hc), hsc⟩
-  unfold cnt
-  rw [hfilt, card_eq_sum_ones, sum_filter]
-  have hdisj : Disjoint ((touched n).image child1) ((touched n).image child2) := by
-    rw [Finset.disjoint_left]
-    intro s h1 h2
-    obtain ⟨P, _, rfl⟩ := mem_image.mp h1
-    obtain ⟨Q, _, hQ⟩ := mem_image.mp h2
-    exact child1_ne_child2 P Q hQ.symm
-  rw [sum_union hdisj, sum_image (fun _ _ _ _ h => child1_inj h),
-    sum_image (fun _ _ _ _ h => child2_inj h), ← sum_add_distrib]
-
-private lemma cnt_S_succ (n : ℕ) : cnt 1 (n + 1) = 2 * cnt 1 n + cnt 2 n := by
-  rw [cnt_succ_eq_sum 1 n (by decide)]
-  have hterm : ∀ P ∈ touched n,
-      (if sqClass (n + 1) (child1 P) = 1 then 1 else 0) +
-      (if sqClass (n + 1) (child2 P) = 1 then 1 else 0) =
-      (if sqClass n P = 1 then 2 else 0) + (if sqClass n P = 2 then 1 else 0) := by
-    intro P _
-    have h48 := sqClass_ne_4_8 n P
-    unfold sqClass at h48 ⊢
-    rw [isEvenSq_child1, isEvenSq_child2, sqBits_child1, sqBits_child2]
-    rcases hbits : sqBits n P with ⟨b0, t0, l0, r0⟩
-    rw [hbits] at h48
-    generalize isEvenSq P = ev at h48 ⊢
-    cases ev <;> cases b0 <;> cases t0 <;> cases l0 <;> cases r0 <;>
-      simp [classifyBits] at h48 ⊢
-  rw [sum_congr rfl hterm, sum_add_distrib]
-  simp only [cnt, card_eq_sum_ones, sum_filter, mul_sum, mul_ite, mul_one, mul_zero]
-
-private lemma cnt_A_succ (n : ℕ) : cnt 2 (n + 1) = cnt 3 n := by
-  rw [cnt_succ_eq_sum 2 n (by decide)]
-  have hterm : ∀ P ∈ touched n,
-      (if sqClass (n + 1) (child1 P) = 2 then 1 else 0) +
-      (if sqClass (n + 1) (child2 P) = 2 then 1 else 0) =
-      (if sqClass n P = 3 then 1 else 0) := by
-    intro P _
-    have h48 := sqClass_ne_4_8 n P
-    unfold sqClass at h48 ⊢
-    rw [isEvenSq_child1, isEvenSq_child2, sqBits_child1, sqBits_child2]
-    rcases hbits : sqBits n P with ⟨b0, t0, l0, r0⟩
-    rw [hbits] at h48
-    generalize isEvenSq P = ev at h48 ⊢
-    cases ev <;> cases b0 <;> cases t0 <;> cases l0 <;> cases r0 <;>
-      simp [classifyBits] at h48 ⊢
-  rw [sum_congr rfl hterm]
-  simp only [cnt, card_eq_sum_ones, sum_filter]
-
-private lemma cnt_B_succ (n : ℕ) : cnt 3 (n + 1) = cnt 3 n + cnt 5 n := by
-  rw [cnt_succ_eq_sum 3 n (by decide)]
-  have hterm : ∀ P ∈ touched n,
-      (if sqClass (n + 1) (child1 P) = 3 then 1 else 0) +
-      (if sqClass (n + 1) (child2 P) = 3 then 1 else 0) =
-      (if sqClass n P = 3 then 1 else 0) + (if sqClass n P = 5 then 1 else 0) := by
-    intro P _
-    have h48 := sqClass_ne_4_8 n P
-    unfold sqClass at h48 ⊢
-    rw [isEvenSq_child1, isEvenSq_child2, sqBits_child1, sqBits_child2]
-    rcases hbits : sqBits n P with ⟨b0, t0, l0, r0⟩
-    rw [hbits] at h48
-    generalize isEvenSq P = ev at h48 ⊢
-    cases ev <;> cases b0 <;> cases t0 <;> cases l0 <;> cases r0 <;>
-      simp [classifyBits] at h48 ⊢
-  rw [sum_congr rfl hterm, sum_add_distrib]
-  simp only [cnt, card_eq_sum_ones, sum_filter]
-
-private lemma cnt_LB_succ (n : ℕ) : cnt 5 (n + 1) = cnt 2 n + cnt 6 n := by
-  rw [cnt_succ_eq_sum 5 n (by decide)]
-  have hterm : ∀ P ∈ touched n,
-      (if sqClass (n + 1) (child1 P) = 5 then 1 else 0) +
-      (if sqClass (n + 1) (child2 P) = 5 then 1 else 0) =
-      (if sqClass n P = 2 then 1 else 0) + (if sqClass n P = 6 then 1 else 0) := by
-    intro P _
-    have h48 := sqClass_ne_4_8 n P
-    unfold sqClass at h48 ⊢
-    rw [isEvenSq_child1, isEvenSq_child2, sqBits_child1, sqBits_child2]
-    rcases hbits : sqBits n P with ⟨b0, t0, l0, r0⟩
-    rw [hbits] at h48
-    generalize isEvenSq P = ev at h48 ⊢
-    cases ev <;> cases b0 <;> cases t0 <;> cases l0 <;> cases r0 <;>
-      simp [classifyBits] at h48 ⊢
-  rw [sum_congr rfl hterm, sum_add_distrib]
-  simp only [cnt, card_eq_sum_ones, sum_filter]
-
-/-- Each edge in `dragonEdges n` is aligned with exactly one of its two adjacent squares. -/
-private def alignedSide (e : GridEdge) : (ℤ × ℤ) × Bool :=
-  match e with
-  | .horiz x y => if (x + y) % 2 = 0 then ((x, y), false) else ((x, y - 1), true)
-  | .vert x y => if (x + y) % 2 ≠ 0 then ((x, y), false) else ((x - 1, y), true)
-
-private def alignedEdge (q : (ℤ × ℤ) × Bool) : GridEdge :=
-  if (q.1.1 + q.1.2) % 2 = 0 then
-    if q.2 then .horiz q.1.1 (q.1.2 + 1) else .horiz q.1.1 q.1.2
-  else
-    if q.2 then .vert (q.1.1 + 1) q.1.2 else .vert q.1.1 q.1.2
-
-private lemma alignedEdge_alignedSide (e : GridEdge) : alignedEdge (alignedSide e) = e := by
-  cases e with
-  | horiz x y =>
-    simp only [alignedSide]
-    split_ifs <;> (simp [alignedEdge]; try split_ifs) <;> omega
-  | vert x y =>
-    simp only [alignedSide]
-    split_ifs <;> (simp [alignedEdge]; try split_ifs) <;> omega
-
-private lemma alignedSide_alignedEdge (q : (ℤ × ℤ) × Bool) : alignedSide (alignedEdge q) = q := by
-  rcases q with ⟨⟨x, y⟩, b⟩
-  cases b <;> (simp [alignedEdge]; split_ifs <;> (simp [alignedSide]; try split_ifs)) <;> omega
-
-private lemma aligned_count (n : ℕ) :
-    2 * cnt 1 n + cnt 2 n + 2 * cnt 3 n + cnt 5 n + cnt 6 n = 2 ^ n := by
-  have hbi : (dragonEdges n).card =
-      (((touched n) ×ˢ (univ : Finset Bool)).filter (fun q => alignedEdge q ∈ dragonEdges n)).card := by
-    refine card_nbij' alignedSide alignedEdge ?_ ?_
-      (fun e _ => alignedEdge_alignedSide e) (fun q _ => alignedSide_alignedEdge q)
-    · intro e he
-      refine mem_filter.mpr ⟨mem_product.mpr ⟨?_, mem_univ _⟩, by rw [alignedEdge_alignedSide]; exact he⟩
-      cases e with
-      | horiz x y =>
-        simp only [alignedSide]; split_ifs
-        · exact mem_union_left _ (mem_image.mpr ⟨.horiz x y, he, rfl⟩)
-        · exact mem_union_right _ (mem_image.mpr ⟨.horiz x y, he, rfl⟩)
-      | vert x y =>
-        simp only [alignedSide]; split_ifs
-        · exact mem_union_left _ (mem_image.mpr ⟨.vert x y, he, rfl⟩)
-        · exact mem_union_right _ (mem_image.mpr ⟨.vert x y, he, rfl⟩)
-    · intro q hq
-      exact (mem_filter.mp hq).2
-  rw [dragonEdges_card] at hbi
-  rw [hbi, card_eq_sum_ones, sum_filter, sum_product]
-  have hterm : ∀ P ∈ touched n,
-      (∑ b : Bool, if alignedEdge (P, b) ∈ dragonEdges n then 1 else 0) =
-      (if sqClass n P = 1 then 2 else 0) + (if sqClass n P = 2 then 1 else 0) +
-      (if sqClass n P = 3 then 2 else 0) + (if sqClass n P = 5 then 1 else 0) +
-      (if sqClass n P = 6 then 1 else 0) := by
-    intro P _
-    have h48 := sqClass_ne_4_8 n P
-    rw [Fintype.sum_bool]
-    unfold alignedEdge sqClass sqBits at h48 ⊢
-    by_cases hp : (P.1 + P.2) % 2 = 0
-    · have h0 : GridEdge.horiz P.1 P.2 = sqEdge P 0 := rfl
-      have h1 : GridEdge.horiz P.1 (P.2 + 1) = sqEdge P 1 := rfl
-      simp only [hp, ↓reduceIte, h0, h1, isEvenSq, decide_true] at h48 ⊢
-      by_cases b0 : sqEdge P 0 ∈ dragonEdges n <;>
-      by_cases t0 : sqEdge P 1 ∈ dragonEdges n <;>
-      by_cases l0 : sqEdge P 2 ∈ dragonEdges n <;>
-      by_cases r0 : sqEdge P 3 ∈ dragonEdges n <;>
-        simp [b0, t0, l0, r0, classifyBits] at h48 ⊢
-    · have h2 : GridEdge.vert P.1 P.2 = sqEdge P 2 := rfl
-      have h3 : GridEdge.vert (P.1 + 1) P.2 = sqEdge P 3 := rfl
-      simp only [hp, ↓reduceIte, h2, h3, isEvenSq, decide_false] at h48 ⊢
-      by_cases b0 : sqEdge P 0 ∈ dragonEdges n <;>
-      by_cases t0 : sqEdge P 1 ∈ dragonEdges n <;>
-      by_cases l0 : sqEdge P 2 ∈ dragonEdges n <;>
-      by_cases r0 : sqEdge P 3 ∈ dragonEdges n <;>
-        simp [b0, t0, l0, r0, classifyBits] at h48 ⊢
-  rw [sum_congr rfl hterm]
-  simp only [sum_add_distrib, cnt, card_eq_sum_ones, sum_filter, mul_sum, mul_ite, mul_one, mul_zero]
-
-private lemma cnt_1_eq_squares_card (n : ℕ) :
-    cnt 1 n = (((dragonEdges n).image side1).filter fun s =>
-      ∀ i : Fin 4, (![.horiz s.1 s.2, .horiz s.1 (s.2 + 1),
-        .vert s.1 s.2, .vert (s.1 + 1) s.2] i) ∈ dragonEdges n).card := by
-  unfold cnt
-  congr 1
-  ext s
-  simp only [mem_filter]
-  constructor
-  · rintro ⟨_, h1⟩
-    have hall : ∀ i : Fin 4, sqEdge s i ∈ dragonEdges n := by
-      unfold sqClass sqBits at h1
-      generalize isEvenSq s = ev at h1
-      by_cases b0 : sqEdge s 0 ∈ dragonEdges n <;>
-      by_cases t0 : sqEdge s 1 ∈ dragonEdges n <;>
-      by_cases l0 : sqEdge s 2 ∈ dragonEdges n <;>
-      by_cases r0 : sqEdge s 3 ∈ dragonEdges n <;>
-      cases ev <;>
-        simp [b0, t0, l0, r0, classifyBits] at h1
-      all_goals (intro i; fin_cases i <;> assumption)
-    refine ⟨mem_image.mpr ⟨.horiz s.1 s.2, hall 0, rfl⟩, fun i => ?_⟩
-    fin_cases i
-    · exact hall 0
-    · exact hall 1
-    · exact hall 2
-    · exact hall 3
-  · rintro ⟨_, hall⟩
-    have h0 : sqEdge s 0 ∈ dragonEdges n := hall 0
-    have h1 : sqEdge s 1 ∈ dragonEdges n := hall 1
-    have h2 : sqEdge s 2 ∈ dragonEdges n := hall 2
-    have h3 : sqEdge s 3 ∈ dragonEdges n := hall 3
-    exact ⟨mem_touched_of_edge h0, by simp [sqClass, sqBits, h0, h1, h2, h3, classifyBits]⟩
-
-private lemma cnt_1_base : cnt 1 0 = 0 ∧ cnt 1 2 = 0 ∧ cnt 1 3 = 0 := by
-  have h0 : cnt 1 0 = 0 := by decide
-  have h2 : cnt 1 2 = 0 := by decide
-  have h3 : cnt 1 3 = 0 := by decide
-  exact ⟨h0, h2, h3⟩
-
-private lemma cnt_1_step4 (n : ℕ) :
-    (cnt 1 (n + 4) : ℤ) - 2 * cnt 1 (n + 3) + cnt 1 (n + 2) - 2 * cnt 1 (n + 1) + 2 * cnt 1 n =
-      (2 : ℤ) ^ n := by
-  have hs0 : (cnt 1 (n + 1) : ℤ) = 2 * cnt 1 n + cnt 2 n := by exact_mod_cast cnt_S_succ n
-  have hs1 : (cnt 1 (n + 2) : ℤ) = 2 * cnt 1 (n + 1) + cnt 2 (n + 1) := by exact_mod_cast cnt_S_succ (n + 1)
-  have hs2 : (cnt 1 (n + 3) : ℤ) = 2 * cnt 1 (n + 2) + cnt 2 (n + 2) := by exact_mod_cast cnt_S_succ (n + 2)
-  have hs3 : (cnt 1 (n + 4) : ℤ) = 2 * cnt 1 (n + 3) + cnt 2 (n + 3) := by exact_mod_cast cnt_S_succ (n + 3)
-  have ha0 : (cnt 2 (n + 1) : ℤ) = cnt 3 n := by exact_mod_cast cnt_A_succ n
-  have ha1 : (cnt 2 (n + 2) : ℤ) = cnt 3 (n + 1) := by exact_mod_cast cnt_A_succ (n + 1)
-  have ha2 : (cnt 2 (n + 3) : ℤ) = cnt 3 (n + 2) := by exact_mod_cast cnt_A_succ (n + 2)
-  have hb0 : (cnt 3 (n + 1) : ℤ) = cnt 3 n + cnt 5 n := by exact_mod_cast cnt_B_succ n
-  have hb1 : (cnt 3 (n + 2) : ℤ) = cnt 3 (n + 1) + cnt 5 (n + 1) := by exact_mod_cast cnt_B_succ (n + 1)
-  have hlb : (cnt 5 (n + 1) : ℤ) = cnt 2 n + cnt 6 n := by exact_mod_cast cnt_LB_succ n
-  have hal : 2 * (cnt 1 n : ℤ) + cnt 2 n + 2 * cnt 3 n + cnt 5 n + cnt 6 n = (2 : ℤ) ^ n := by
-    exact_mod_cast aligned_count n
-  linarith
-
-private lemma cnt_1_rec (n : ℕ) :
-    (cnt 1 (n + 3) : ℤ) = cnt 1 (n + 2) + 2 * cnt 1 n + (2 : ℤ) ^ n - 1 := by
+theorem defect_diff (n : ℕ) : defect (n + 1) - defect n = 2 ^ n := by
   induction n with
-  | zero =>
-    obtain ⟨h0, h2, h3⟩ := cnt_1_base
-    simp [h0, h2, h3]
+  | zero => simp [defect_zero, defect_one]
   | succ n ih =>
-    have h4 := cnt_1_step4 n
-    have hp : (2 : ℤ) ^ (n + 1) = 2 * (2 : ℤ) ^ n := by rw [pow_succ, mul_comm]
+    have hs := defect_step n
+    change defect (n + 2) - defect (n + 1) = (2 : ℤ) ^ (n + 1)
+    rw [pow_succ]
     linarith
 
-end DragonH3Proof
+theorem defect_eq (n : ℕ) : defect n = 2 ^ n - 1 := by
+  induction n with
+  | zero => simp [defect_zero]
+  | succ n ih =>
+    have hd := defect_diff n
+    change defect (n + 1) = (2 : ℤ) ^ (n + 1) - 1
+    rw [pow_succ]
+    linarith
 
+end DragonSquareCount
+
+open DragonSquareCount in
 theorem OMA.solution : OMA.R_oeis_a227036_R1.H3 := by
   intro n
-  have h := DragonH3Proof.cnt_1_rec n
-  have e0 := DragonH3Proof.cnt_1_eq_squares_card n
-  have e2 := DragonH3Proof.cnt_1_eq_squares_card (n + 2)
-  have e3 := DragonH3Proof.cnt_1_eq_squares_card (n + 3)
-  show ((((OMA.S_oeis_a227036.dragonEdges (n + 3)).image OMA.S_oeis_a227036.side1).filter fun s =>
-      ∀ i : Fin 4, (![OMA.S_oeis_a227036.GridEdge.horiz s.1 s.2,
-        OMA.S_oeis_a227036.GridEdge.horiz s.1 (s.2 + 1),
-        OMA.S_oeis_a227036.GridEdge.vert s.1 s.2,
-        OMA.S_oeis_a227036.GridEdge.vert (s.1 + 1) s.2] i) ∈
-        OMA.S_oeis_a227036.dragonEdges (n + 3)).card : ℤ) =
-    ((((OMA.S_oeis_a227036.dragonEdges (n + 2)).image OMA.S_oeis_a227036.side1).filter fun s =>
-      ∀ i : Fin 4, (![OMA.S_oeis_a227036.GridEdge.horiz s.1 s.2,
-        OMA.S_oeis_a227036.GridEdge.horiz s.1 (s.2 + 1),
-        OMA.S_oeis_a227036.GridEdge.vert s.1 s.2,
-        OMA.S_oeis_a227036.GridEdge.vert (s.1 + 1) s.2] i) ∈
-        OMA.S_oeis_a227036.dragonEdges (n + 2)).card : ℤ) +
-    2 * ((((OMA.S_oeis_a227036.dragonEdges n).image OMA.S_oeis_a227036.side1).filter fun s =>
-      ∀ i : Fin 4, (![OMA.S_oeis_a227036.GridEdge.horiz s.1 s.2,
-        OMA.S_oeis_a227036.GridEdge.horiz s.1 (s.2 + 1),
-        OMA.S_oeis_a227036.GridEdge.vert s.1 s.2,
-        OMA.S_oeis_a227036.GridEdge.vert (s.1 + 1) s.2] i) ∈
-        OMA.S_oeis_a227036.dragonEdges n).card : ℤ) + (2 : ℤ) ^ n - 1
-  rw [← e3, ← e2, ← e0]
-  exact h
+  change ((squareSet (n + 3)).card : ℤ) =
+    (squareSet (n + 2)).card + 2 * (squareSet n).card + 2 ^ n - 1
+  have h := defect_eq n
+  simp only [defect, read_counts] at h
+  linarith

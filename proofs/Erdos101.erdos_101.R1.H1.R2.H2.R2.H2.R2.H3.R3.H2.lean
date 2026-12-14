@@ -1,18 +1,15 @@
-import OMAReductions.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R2_H3_R3
-import Mathlib.Algebra.MvPolynomial.PDeriv
+-- Step Erdos101.erdos_101.R1.H1.R1.H1.R3.H2.R3.H3.R3.H2
+-- Credit: @filandra (clone of merged proof of Erdos101.erdos_101.R1.H2.R1.H1.R2.H1.R2.H3.R3.H2)
 
-open MvPolynomial in
+import OMAReductions.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R2_H3_R3
+
+open MvPolynomial
+
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R2_H3_R3.H2 := by
   intro F
-  classical
-  unfold totalDegree at ⊢
-  apply Finset.sup_le
-  intro m hm
-  have hcoeff := mem_support_iff.mp hm
-  rw [coeff_pderiv] at hcoeff
-  have hmem : m + Finsupp.single 1 1 ∈ F.support :=
-    mem_support_iff.mpr fun hz => hcoeff (by simp [hz])
-  have hdegree := le_totalDegree hmem
-  change (m.sum fun _ e => e) ≤ F.totalDegree
-  rw [Finsupp.sum_add_index' (by simp) (by simp), Finsupp.sum_single_index (by simp)] at hdegree
-  omega
+  conv_lhs => rw [F.as_sum, map_sum]
+  refine totalDegree_finsetSum_le fun m hm => ?_
+  rw [pderiv_monomial]
+  refine (totalDegree_monomial_le _ _).trans (le_trans ?_ (le_totalDegree hm))
+  rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Finsupp.sum_fintype _ _ (fun _ => rfl)]
+  exact Finset.sum_le_sum fun j _ => by simp [Finsupp.tsub_apply]

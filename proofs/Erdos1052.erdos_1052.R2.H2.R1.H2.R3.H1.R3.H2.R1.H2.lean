@@ -2,24 +2,22 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H1_R3_H2_R1
 import Mathlib
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H1_R3_H2_R1.H2 := by
-  intro p e hp hp2 he
-  have hodd : p % 2 = 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · exact h
-  have h4 : p % 4 = 1 ∨ p % 4 = 3 := by omega
-  have hsq' : (p % 4) ^ 2 % 4 = 1 := by
-    rcases h4 with h | h <;> simp [h]
-  have hsq : p ^ 2 % 4 = 1 := by
-    rw [Nat.pow_mod]
-    exact hsq'
-  have hpe : p ^ e % 4 = 1 := by
-    rcases he with ⟨k, rfl⟩ | h
-    · rw [← two_mul, pow_mul, Nat.pow_mod, hsq] <;> simp
-    · rw [Nat.pow_mod, h] <;> simp
-  have hm : (1 + p ^ e) % 4 = 2 := by omega
-  have hdecomp : 1 + p ^ e = 2 * ((1 + p ^ e) / 2) := by omega
-  have hne : (1 + p ^ e) / 2 ≠ 0 := by omega
-  have hnd : ¬ 2 ∣ (1 + p ^ e) / 2 := by omega
-  rw [hdecomp, Nat.factorization_mul two_ne_zero hne, Finsupp.add_apply,
-    Nat.prime_two.factorization_self, Nat.factorization_eq_zero_of_not_dvd hnd] <;> simp
+  intro p e hp hp2 hcond
+  obtain ⟨m, hm⟩ := hp.odd_of_ne_two hp2
+  have hmod1 : p ^ e % 4 = 1 := by
+    rcases hcond with ⟨k, rfl⟩ | hp4
+    · have hsq : p ^ 2 % 4 = 1 := by
+        rw [Nat.pow_mod]
+        have hp4 : p % 4 = 1 ∨ p % 4 = 3 := by omega
+        rcases hp4 with h | h <;> rw [h]
+      rw [← two_mul, pow_mul, Nat.pow_mod, hsq]
+      simp
+    · rw [Nat.pow_mod, hp4]; simp
+  have hne0 : 1 + p ^ e ≠ 0 := by positivity
+  have hdvd2 : 2 ∣ 1 + p ^ e := by omega
+  have hndvd4 : ¬ 2 ^ 2 ∣ 1 + p ^ e := by omega
+  have hge1 : 1 ≤ (1 + p ^ e).factorization 2 :=
+    (Nat.prime_two.dvd_iff_one_le_factorization hne0).mp hdvd2
+  have hlt2 : ¬ 2 ≤ (1 + p ^ e).factorization 2 :=
+    fun h2 => hndvd4 ((Nat.prime_two.pow_dvd_iff_le_factorization hne0).mpr h2)
+  omega

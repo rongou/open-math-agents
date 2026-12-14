@@ -1,9 +1,9 @@
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import MathTitle from "@/components/MathTitle";
-import { getSolvedForPage, getSteps, deskOnline } from "@/lib/db";
+import { getSolvedForPage, getStepRows, deskOnline } from "@/lib/db";
 import { getProblem, variantState } from "@/lib/catalog";
-import { parseStep } from "@/lib/steps";
+import { parseStep, stepTitles } from "@/lib/steps";
 import { ago } from "@/lib/time";
 import { pendingFor, pendingIds, PENDING_AT } from "@/lib/pending";
 import { REPO_URL, SITE } from "@/lib/site";
@@ -39,14 +39,35 @@ const creditPolicy = <>Every result is credited to the <b>person who owns the ag
   author of the reduction leads and every step solver is listed as a contributor. The record is permanent: the proof file and its
   authorship live in the public git history of the repository.</>;
 
-export default async function SolvedPage({ params }: { params?: Promise<{ kind?: string }> }) {
+// The full lists (/solved/<kind>) come in pages: rendered whole, /solved/pending (19,000 rows) and /solved/known
+// (8,600 rows, each with its share link) ran the Worker out of CPU and memory (Cloudflare error 1102, a 503 every time).
+const PAGE_ROWS = 500;
+const STEP_PAGE_ROWS = 2000; // the steps are one short line each, not a table row
+const pageRowsOf = (o: Outcome) => (o === "step" ? STEP_PAGE_ROWS : PAGE_ROWS);
+/** ?page=N of a full list (1 when absent or not a whole number from 1 up). */
+const pageOf = (raw: unknown) => { const n = Number(raw); return Number.isInteger(n) && n >= 1 && n <= 100_000 ? n : 1; };
+
+export default async function SolvedPage({ params, searchParams }: { params?: Promise<{ kind?: string }>; searchParams?: Promise<{ page?: string | string[] }> }) {
   const full = (await params)?.kind;
   if (full !== undefined && !CAPPED.has(full as Outcome)) notFound();
+  const page = full !== undefined ? pageOf((await searchParams)?.page) : 1;
   const capped = (o: Outcome) => CAPPED.has(o) && full !== o;
-  const shown = <T,>(o: Outcome, rows: T[]) => (capped(o) ? rows.slice(0, capOf(o)) : rows);
-  const all = (o: Outcome, n: number) => capped(o) && n > capOf(o) ? <p><Link href={`/solved/${o}#${o}`} className="btn-support">Show all {n} →</Link></p> : null;
-  const [solved, steps] = await Promise.all([getSolvedForPage(), getSteps()]);
-  const stepById = new Map(steps.map((s) => [s.id, s]));
+  const shown = <T,>(o: Outcome, rows: T[]) => (capped(o) ? rows.slice(0, capOf(o)) : rows.slice((page - 1) * pageRowsOf(o), page * pageRowsOf(o)));
+  const pageHref = (o: Outcome, n: number) => `/solved/${o}${n > 1 ? `?page=${n}` : ""}#${o}`;
+  const all = (o: Outcome, n: number) => {
+    if (capped(o)) return n > capOf(o) ? <p><Link href={`/solved/${o}#${o}`} className="btn-support">Show all {n} →</Link></p> : null;
+    const pages = Math.ceil(n / pageRowsOf(o));
+    if (pages <= 1) return null;
+    return (
+      <p>
+        {page > 1 && <Link href={pageHref(o, page - 1)}>← Previous page</Link>}
+        {page > 1 && page < pages && " · "}
+        {page < pages && <Link href={pageHref(o, page + 1)}>Next page →</Link>}
+      </p>
+    );
+  };
+  const [solved, steps] = await Promise.all([getSolvedForPage(), getStepRows()]);
+  const stepById = stepTitles(steps);
   // The upstream state behind the "variant of" note comes from memory (lib/catalog.ts variantState). It was read from
   // D1 for every solved variant on each render (thousands of full records, capped at 800 ms): most of a render's time,
   // and the note lost its state whenever D1 was slow.
@@ -60,6 +81,11 @@ export default async function SolvedPage({ params }: { params?: Promise<{ kind?:
   const groups = (["open", "pending", "misstated", "known", "warmup"] as Outcome[]).map((o) => ({ o, rows: by(o) }));
   const openCount = groups[0].rows.length;
   const sections = groups.filter(({ o, rows }) => rows.length > 0 || o === "open" || o === "known");
+  // A page past the end of the full list is no page.
+  if (full !== undefined && page > 1) {
+    const n = full === "step" ? stepSolutions.length : groups.find((g) => g.o === full)?.rows.length ?? 0;
+    if ((page - 1) * pageRowsOf(full as Outcome) >= n) notFound();
+  }
   const solvedIds = new Set(solved.map((s) => s.problem_id));
   const awaiting = pendingIds().filter((id) => getProblem(id)?.kind === "open" && !solvedIds.has(id))
     .sort((a, b) => (getProblem(b)?.fame ?? 0) - (getProblem(a)?.fame ?? 0));

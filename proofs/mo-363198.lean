@@ -1,596 +1,782 @@
 import OMAStatements.S_mo_363198
-import Mathlib
+/- References:
+Max Alekseyev, pair-counting lower bound, MathOverflow (2020), https://mathoverflow.net/questions/363026
+Lawrence G. Chouinard II, Partitions of the 4-subsets of a 13-set into disjoint projective planes (1983), https://doi.org/10.1016/0012-365X(83)90045-6
+Emre Kolotoğlu and Spyros S. Magliveras, On large sets of projective planes of orders 3 and 4 (2013), https://www.sciencedirect.com/science/article/pii/S0012365X1300263X
+Peter Keevash, The existence of designs II, Theorem 1.2 (2018), https://arxiv.org/abs/1802.05900
+-/
 
-namespace OMA.Aux363198
-
+namespace QuadColoringProof
 open Finset OMA.S_mo_363198.QuadColoring
 
-def cls {n m : ℕ} (c : Block n → Fin m) (j : Fin m) : Finset (Block n) :=
-  univ.filter (fun A => c A = j)
+def Packing {n : ℕ} (s : Finset (Block n)) : Prop :=
+  ∀ A ∈ s, ∀ B ∈ s, 2 ≤ (A.val ∩ B.val).card → A = B
 
-theorem mem_cls {n m : ℕ} {c : Block n → Fin m} {j : Fin m} {A : Block n} :
-    A ∈ cls c j ↔ c A = j := by
-  simp [cls]
+def through {n : ℕ} (s : Finset (Block n)) (t : Finset (Fin n)) : Finset (Block n) :=
+  s.filter (fun A => t ⊆ A.val)
 
-theorem two_le_inter {n : ℕ} {A B : Finset (Fin n)} {x y : Fin n} (hxy : x ≠ y)
-    (hxA : x ∈ A) (hyA : y ∈ A) (hxB : x ∈ B) (hyB : y ∈ B) : 2 ≤ (A ∩ B).card := by
-  have : ({x, y} : Finset (Fin n)) ⊆ A ∩ B := by
-    intro z hz
-    simp only [mem_insert, mem_singleton] at hz
-    rcases hz with rfl | rfl <;> simp_all
-  calc 2 = ({x, y} : Finset (Fin n)).card := (card_pair hxy).symm
-    _ ≤ _ := card_le_card this
+def fiber {n m : ℕ} (s : Finset (Block n)) (c : Block n → Fin m) (j : Fin m) :
+    Finset (Block n) :=
+  s.filter (fun A => c A = j)
 
-theorem deg_le {n m : ℕ} {c : Block n → Fin m} (hc : Good c) (j : Fin m) (x : Fin n) :
-    3 * ((cls c j).filter (fun A => x ∈ A.val)).card ≤ n - 1 := by
-  set F := (cls c j).filter (fun A => x ∈ A.val) with hF
-  have hdisj : (F : Set (Block n)).PairwiseDisjoint (fun A => A.val.erase x) := by
-    intro A hA B hB hAB
-    rw [Function.onFun, Finset.disjoint_left]
-    intro y hyA hyB
-    apply hAB
-    have hA' := mem_filter.1 (mem_coe.1 hA)
-    have hB' := mem_filter.1 (mem_coe.1 hB)
-    rw [mem_cls] at hA' hB'
-    have hyx : y ≠ x := (mem_erase.1 hyA).1
-    exact hc A B (hA'.1.trans hB'.1.symm)
-      (two_le_inter (Ne.symm hyx) hA'.2 (mem_erase.1 hyA).2 hB'.2 (mem_erase.1 hyB).2)
-  have hcard : (F.biUnion (fun A => A.val.erase x)).card = 3 * F.card := by
-    rw [card_biUnion hdisj]
-    rw [Finset.sum_congr rfl (g := fun _ => 3)]
-    · simp [mul_comm]
-    · intro A hA
-      have hA' := mem_filter.1 hA
-      rw [card_erase_of_mem hA'.2, A.prop]
-  have hsub : F.biUnion (fun A => A.val.erase x) ⊆ univ.erase x := by
-    intro y hy
-    obtain ⟨A, -, hyA⟩ := mem_biUnion.1 hy
-    exact mem_erase.2 ⟨(mem_erase.1 hyA).1, mem_univ _⟩
-  calc 3 * F.card = _ := hcard.symm
-    _ ≤ (univ.erase x).card := card_le_card hsub
-    _ = n - 1 := by rw [card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin]
+theorem fiber_packing {n m : ℕ} {c : Block n → Fin m} (h : Good c)
+    (s : Finset (Block n)) (j : Fin m) : Packing (fiber s c j) := by
+  intro A hA B hB hab
+  exact h A B ((mem_filter.mp hA).2.trans (mem_filter.mp hB).2.symm) hab
 
-theorem sum_deg {n : ℕ} (S : Finset (Block n)) :
-    ∑ x : Fin n, (S.filter (fun A => x ∈ A.val)).card = 4 * S.card := by
-  have h1 : ∀ x : Fin n, (S.filter (fun A => x ∈ A.val)).card
-      = ∑ A ∈ S, if x ∈ A.val then 1 else 0 := by
-    intro x; rw [card_filter]
-  simp_rw [h1]
-  rw [Finset.sum_comm]
-  have h2 : ∀ A : Block n, (∑ x : Fin n, if x ∈ A.val then 1 else 0) = 4 := by
-    intro A
-    rw [Finset.sum_boole]
-    simp [A.prop]
-  simp_rw [h2]
-  simp [mul_comm]
+theorem pair_le_inter {n : ℕ} {x y : Fin n} (hne : x ≠ y)
+    {A B : Finset (Fin n)} (hxA : x ∈ A) (hyA : y ∈ A) (hxB : x ∈ B) (hyB : y ∈ B) :
+    2 ≤ (A ∩ B).card := by
+  have h : {x,y} ⊆ A ∩ B := by simp [insert_subset_iff, hxA, hyA, hxB, hyB]
+  simpa [card_pair hne] using card_le_card h
 
-theorem cls_card_le {n m : ℕ} {c : Block n → Fin m} (hc : Good c) (j : Fin m) :
-    4 * (cls c j).card ≤ n * ((n - 1) / 3) := by
-  rw [← sum_deg]
-  calc ∑ x : Fin n, ((cls c j).filter (fun A => x ∈ A.val)).card
-      ≤ ∑ _x : Fin n, (n - 1) / 3 := by
-        apply sum_le_sum
-        intro x _
-        rw [Nat.le_div_iff_mul_le (by norm_num), mul_comm]
-        exact deg_le hc j x
-    _ = n * ((n - 1) / 3) := by simp
-
-theorem sum_cls {n m : ℕ} (c : Block n → Fin m) : ∑ j : Fin m, (cls c j).card = n.choose 4 := by
-  have h : Fintype.card (Block n) = n.choose 4 := by
-    simp [Block, Fintype.card_finset_len]
-  rw [← h, ← Finset.card_univ]
-  rw [Finset.card_eq_sum_card_fiberwise (f := c) (t := univ) (by simp)]
-  rfl
-
-theorem conj2 {n m : ℕ} (c : Block n → Fin m) (hc : Good c) :
-    n.choose 4 ≤ m * (n * ((n - 1) / 3) / 4) := by
-  rw [← sum_cls c]
-  calc ∑ j, (cls c j).card ≤ ∑ _j : Fin m, (n * ((n - 1) / 3) / 4) := by
-        apply sum_le_sum
-        intro j _
-        rw [Nat.le_div_iff_mul_le (by norm_num), mul_comm]
-        exact cls_card_le hc j
-    _ = _ := by simp
-
-theorem pair_count {n m : ℕ} {c : Block n → Fin m} (hc : Good c) (j : Fin m) :
-    6 * (cls c j).card ≤ n.choose 2 ∧
-      (6 * (cls c j).card = n.choose 2 → ∀ T : Pair n, ∃ A ∈ cls c j, T.val ⊆ A.val) := by
-  have hdisj : ((cls c j : Finset (Block n)) : Set (Block n)).PairwiseDisjoint
-      (fun A => A.val.powersetCard 2) := by
-    intro A hA B hB hAB
-    rw [Function.onFun, Finset.disjoint_left]
-    intro T hTA hTB
-    apply hAB
-    rw [mem_coe, mem_cls] at hA hB
-    rw [mem_powersetCard] at hTA hTB
-    apply hc A B (hA.trans hB.symm)
-    calc 2 = T.card := hTA.2.symm
-      _ ≤ _ := card_le_card (subset_inter hTA.1 hTB.1)
-  have hcard : ((cls c j).biUnion (fun A => A.val.powersetCard 2)).card = 6 * (cls c j).card := by
-    rw [card_biUnion hdisj, Finset.sum_congr rfl (g := fun _ => 6)]
-    · simp [mul_comm]
-    · intro A _
-      rw [card_powersetCard, A.prop]
-      rfl
-  have hsub : (cls c j).biUnion (fun A => A.val.powersetCard 2)
-      ⊆ (univ : Finset (Fin n)).powersetCard 2 := by
-    intro T hT
-    obtain ⟨A, -, hTA⟩ := mem_biUnion.1 hT
-    rw [mem_powersetCard] at hTA ⊢
-    exact ⟨subset_univ _, hTA.2⟩
-  have huniv : ((univ : Finset (Fin n)).powersetCard 2).card = n.choose 2 := by
-    rw [card_powersetCard, card_univ, Fintype.card_fin]
-  refine ⟨?_, ?_⟩
-  · rw [← hcard, ← huniv]
-    exact card_le_card hsub
-  · intro heq T
-    have hEq := eq_of_subset_of_card_le hsub (by rw [hcard, huniv, heq])
-    have hT : T.val ∈ (univ : Finset (Fin n)).powersetCard 2 :=
-      mem_powersetCard.2 ⟨subset_univ _, T.prop⟩
-    rw [← hEq] at hT
-    obtain ⟨A, hA, hTA⟩ := mem_biUnion.1 hT
-    exact ⟨A, hA, (mem_powersetCard.1 hTA).1⟩
-
-theorem choose_id (n : ℕ) : 6 * n.choose 4 = n.choose 2 * (n - 2).choose 2 := by
-  have := Nat.choose_mul (n := n) (k := 4) (s := 2) (by norm_num)
-  rw [show (4 : ℕ).choose 2 = 6 by rfl, show (4 : ℕ) - 2 = 2 by rfl] at this
-  linarith
-
-theorem choose4_formula (n : ℕ) : 24 * n.choose 4 = n * (n - 1) * (n - 2) * (n - 3) := by
-  have h := Nat.descFactorial_eq_factorial_mul_choose n 4
-  rw [show (4 : ℕ).factorial = 24 by rfl] at h
-  rw [← h]
-  simp [Nat.descFactorial_succ]
-  ring
-
-theorem choose2_formula (n : ℕ) : 2 * n.choose 2 = n * (n - 1) := by
-  have h := Nat.descFactorial_eq_factorial_mul_choose n 2
-  rw [show (2 : ℕ).factorial = 2 by rfl] at h
-  rw [← h]
-  simp [Nat.descFactorial_succ]
-  ring
-
-theorem pair_bound {n m : ℕ} {c : Block n → Fin m} (hc : Good c) : (n - 2).choose 2 ≤ m := by
-  have h : n.choose 2 * (n - 2).choose 2 ≤ n.choose 2 * m := by
-    rw [← choose_id, ← sum_cls c, Finset.mul_sum]
-    calc ∑ j, 6 * (cls c j).card ≤ ∑ _j : Fin m, n.choose 2 :=
-          sum_le_sum (fun j _ => (pair_count hc j).1)
-      _ = _ := by simp [mul_comm]
-  rcases Nat.eq_zero_or_pos (n.choose 2) with h0 | h0
-  · have hn : n < 2 := by
-      by_contra hn
-      have := Nat.choose_pos (show 2 ≤ n by omega)
-      omega
-    have : n - 2 = 0 := by omega
-    simp [this]
-  · exact Nat.le_of_mul_le_mul_left h h0
-
-theorem conj3 {n m : ℕ} (hn : 4 ≤ n) (c : Block n → Fin m) (hc : Good c) :
-    (n % 3 = 0 → (n - 1) * (n - 2) ≤ 2 * m) ∧ (n % 3 = 2 → (n - 1) * (n - 3) ≤ 2 * m) := by
-  have h := conj2 c hc
-  have h24 := choose4_formula n
-  have hdiv : 4 * (n * ((n - 1) / 3) / 4) ≤ n * ((n - 1) / 3) := Nat.mul_div_le _ _
-  have key : 24 * n.choose 4 ≤ 6 * m * (n * ((n - 1) / 3)) := by
-    calc 24 * n.choose 4 ≤ 24 * (m * (n * ((n - 1) / 3) / 4)) := Nat.mul_le_mul_left _ h
-      _ = 6 * m * (4 * (n * ((n - 1) / 3) / 4)) := by ring
-      _ ≤ 6 * m * (n * ((n - 1) / 3)) := Nat.mul_le_mul_left _ hdiv
-  rw [h24] at key
-  constructor
-  · intro h3
-    obtain ⟨k, rfl⟩ : ∃ k, n = 3 * k + 6 := ⟨(n - 6) / 3, by omega⟩
-    have e1 : (3 * k + 6 - 1) / 3 = k + 1 := by omega
-    have e2 : 3 * k + 6 - 1 = 3 * k + 5 := by omega
-    have e3 : 3 * k + 6 - 2 = 3 * k + 4 := by omega
-    have e4 : 3 * k + 6 - 3 = 3 * k + 3 := by omega
-    rw [e1, e2, e3, e4] at key
-    rw [e2, e3]
-    have hpos : 0 < (3 * k + 6) * (3 * k + 3) := by positivity
-    apply Nat.le_of_mul_le_mul_left _ hpos
-    nlinarith [key]
-  · intro h3
-    obtain ⟨k, rfl⟩ : ∃ k, n = 3 * k + 5 := ⟨(n - 5) / 3, by omega⟩
-    have e1 : (3 * k + 5 - 1) / 3 = k + 1 := by omega
-    have e2 : 3 * k + 5 - 1 = 3 * k + 4 := by omega
-    have e3 : 3 * k + 5 - 2 = 3 * k + 3 := by omega
-    have e4 : 3 * k + 5 - 3 = 3 * k + 2 := by omega
-    rw [e1, e2, e3, e4] at key
-    rw [e2, e4]
-    have hpos : 0 < (3 * k + 5) * (3 * k + 3) := by positivity
-    apply Nat.le_of_mul_le_mul_left _ hpos
-    nlinarith [key]
-
-theorem large_good {n m : ℕ} {c : Block n → Fin m} (h : Large c) : Good c := by
-  intro A B hAB h2
-  obtain ⟨T, hT, hTc⟩ := Finset.exists_subset_card_eq h2
-  obtain ⟨X, -, hX⟩ := h (c A) ⟨T, hTc⟩
-  have hA := hX A ⟨rfl, hT.trans inter_subset_left⟩
-  have hB := hX B ⟨hAB.symm, hT.trans inter_subset_right⟩
-  rw [hA, hB]
-
-theorem mod12_aux (n : ℕ) (h1 : (n * (n - 1)) % 12 = 0) (h3 : n % 3 = 1) :
-    n % 12 = 1 ∨ n % 12 = 4 := by
-  have hn : 1 ≤ n := by omega
-  rw [Nat.mul_mod] at h1
-  have h2 : (n - 1) % 12 = (n % 12 + 11) % 12 := by omega
-  rw [h2] at h1
-  have h4 : n % 12 < 12 := Nat.mod_lt _ (by norm_num)
-  have h5 : n % 12 % 3 = 1 := by omega
-  generalize n % 12 = r at *
-  interval_cases r <;> simp_all
-
-theorem conj4 {n : ℕ} (hn : 4 ≤ n) (c : Block n → Fin ((n - 2).choose 2)) :
-    (Good c ↔ Large c) ∧ (Good c → n % 12 = 1 ∨ n % 12 = 4) := by
-  have hfull : Good c → ∀ j, 6 * (cls c j).card = n.choose 2 := by
-    intro hc
-    have hsum : ∑ j, 6 * (cls c j).card = ∑ _j : Fin ((n - 2).choose 2), n.choose 2 := by
-      rw [← Finset.mul_sum, sum_cls, choose_id]
-      simp [mul_comm]
-    intro j
-    exact (Finset.sum_eq_sum_iff_of_le (fun j _ => (pair_count hc j).1)).1 hsum j (mem_univ _)
-  refine ⟨⟨fun hc => ?_, large_good⟩, fun hc => ?_⟩
-  · intro j T
-    obtain ⟨A, hA, hTA⟩ := (pair_count hc j).2 (hfull hc j) T
-    refine ⟨A, ⟨mem_cls.1 hA, hTA⟩, ?_⟩
-    rintro B ⟨hB, hTB⟩
-    apply hc B A (hB.trans (mem_cls.1 hA).symm)
-    calc 2 = T.val.card := T.prop.symm
-      _ ≤ _ := card_le_card (subset_inter hTB hTA)
-  · have hpos : 0 < (n - 2).choose 2 := Nat.choose_pos (by omega)
-    have h6 := hfull hc ⟨0, hpos⟩
-    have h4 := cls_card_le hc ⟨0, hpos⟩
-    have h2 := choose2_formula n
-    generalize (cls c ⟨0, hpos⟩).card = s at h6 h4
-    have hmod3 : (n - 1) % 3 = 0 := by
-      have hle : n * (n - 1) ≤ n * (3 * ((n - 1) / 3)) := by nlinarith
-      have := Nat.le_of_mul_le_mul_left hle (by omega)
-      omega
-    apply mod12_aux n _ (by omega)
-    generalize n * (n - 1) = P at *
-    omega
-
-
-theorem inter_le_one {n m : ℕ} {c : Block n → Fin m} (hc : Good c) {j : Fin m} {A B : Block n}
-    (hA : A ∈ cls c j) (hB : B ∈ cls c j) (hAB : A ≠ B) : (A.val ∩ B.val).card ≤ 1 := by
-  by_contra h
-  exact hAB (hc A B ((mem_cls.1 hA).trans (mem_cls.1 hB).symm) (by omega))
-
-theorem sq_sum {n : ℕ} (S : Finset (Block n)) :
-    ∑ x : Fin n, (S.filter (fun A => x ∈ A.val)).card * (S.filter (fun A => x ∈ A.val)).card
-      = ∑ A ∈ S, ∑ B ∈ S, (A.val ∩ B.val).card := by
-  have h1 : ∀ x : Fin n, (S.filter (fun A => x ∈ A.val)).card
-      = ∑ A ∈ S, if x ∈ A.val then 1 else 0 := by
-    intro x; rw [card_filter]
-  simp_rw [h1, Finset.sum_mul_sum]
-  rw [Finset.sum_comm]
-  apply sum_congr rfl
-  intro A _
-  rw [Finset.sum_comm]
-  apply sum_congr rfl
-  intro B _
-  have : ∀ x : Fin n, ((if x ∈ A.val then 1 else 0) * (if x ∈ B.val then 1 else 0) : ℕ)
-      = if x ∈ A.val ∩ B.val then 1 else 0 := by
-    intro x
-    by_cases hA : x ∈ A.val <;> by_cases hB : x ∈ B.val <;> simp [hA, hB]
-  simp_rw [this]
-  rw [Finset.sum_boole]
-  simp only [Nat.cast_id]
-  congr 1
-  ext x
-  simp
-
-theorem second_moment {n m : ℕ} {c : Block n → Fin m} (hc : Good c) (j : Fin m)
-    (S : Finset (Block n)) (hS : S ⊆ cls c j) :
-    20 * S.card ≤ S.card * S.card + 3 * S.card + 6 * n := by
-  have hrow : ∀ A ∈ S, ∑ B ∈ S, (A.val ∩ B.val).card ≤ S.card + 3 := by
-    intro A hA
-    rw [← Finset.add_sum_erase S _ hA]
-    have h1 : ∑ B ∈ S.erase A, (A.val ∩ B.val).card ≤ ∑ _B ∈ S.erase A, 1 := by
-      apply sum_le_sum
-      intro B hB
-      exact inter_le_one hc (hS hA) (hS (mem_of_mem_erase hB)) (Ne.symm (ne_of_mem_erase hB))
-    have h2 : (S.erase A).card = S.card - 1 := card_erase_of_mem hA
-    have h3 : 1 ≤ S.card := card_pos.2 ⟨A, hA⟩
-    simp only [inter_self, A.prop, sum_const, smul_eq_mul, mul_one] at h1 ⊢
-    omega
-  have htot : ∑ A ∈ S, ∑ B ∈ S, (A.val ∩ B.val).card ≤ S.card * (S.card + 3) := by
-    calc ∑ A ∈ S, ∑ B ∈ S, (A.val ∩ B.val).card ≤ ∑ _A ∈ S, (S.card + 3) := sum_le_sum hrow
-      _ = _ := by simp
-  rw [← sq_sum] at htot
-  have hlin : ∀ k : ℕ, 5 * k ≤ k * k + 6 := by
-    intro k
-    rcases Nat.lt_or_ge k 3 with hk | hk
-    · interval_cases k <;> norm_num
-    · obtain ⟨t, rfl⟩ : ∃ t, k = t + 3 := ⟨k - 3, by omega⟩
-      nlinarith
-  have hsum := sum_deg S
-  have h5 : 5 * ∑ x : Fin n, (S.filter (fun A => x ∈ A.val)).card
-      ≤ ∑ x : Fin n, ((S.filter (fun A => x ∈ A.val)).card
-          * (S.filter (fun A => x ∈ A.val)).card + 6) := by
-    rw [Finset.mul_sum]
-    exact sum_le_sum (fun x _ => hlin _)
-  rw [Finset.sum_add_distrib] at h5
-  simp only [sum_const, card_univ, Fintype.card_fin, smul_eq_mul] at h5
-  rw [hsum] at h5
-  nlinarith
-
-theorem cls_le_of {n m : ℕ} {c : Block n → Fin m} (hc : Good c) (k : ℕ)
-    (hk : 20 * (k + 1) > (k + 1) * (k + 1) + 3 * (k + 1) + 6 * n) (j : Fin m) :
-    (cls c j).card ≤ k := by
-  by_contra h
-  obtain ⟨S, hS, hcard⟩ := Finset.exists_subset_card_eq (show k + 1 ≤ (cls c j).card by omega)
-  have := second_moment hc j S hS
-  rw [hcard] at this
-  omega
-
-theorem lower_of_cls {n m k : ℕ} {c : Block n → Fin m} (h : ∀ j, (cls c j).card ≤ k) :
-    n.choose 4 ≤ m * k := by
-  rw [← sum_cls c]
-  calc ∑ j, (cls c j).card ≤ ∑ _j : Fin m, k := sum_le_sum (fun j _ => h j)
-    _ = m * k := by simp
-
-def restr {n N m : ℕ} (h : n ≤ N) (c : Block N → Fin m) : Block n → Fin m :=
-  fun A => c ⟨A.val.map (Fin.castLEEmb h), by rw [card_map]; exact A.prop⟩
-
-theorem restr_good {n N m : ℕ} (h : n ≤ N) {c : Block N → Fin m} (hc : Good c) :
-    Good (restr h c) := by
-  intro A B hAB h2
-  have := hc _ _ hAB (by rw [← map_inter, card_map]; exact h2)
-  apply Subtype.ext
-  exact map_injective _ (congrArg Subtype.val this)
-
-theorem feas_mono {n N m : ℕ} (h : n ≤ N) : Feasible N m → Feasible n m :=
-  fun ⟨c, hc⟩ => ⟨restr h c, restr_good h hc⟩
-
-theorem large_feas {n : ℕ} (h : LargeAt n) : Feasible n ((n - 2).choose 2) :=
-  let ⟨c, hc⟩ := h
-  ⟨c, large_good hc⟩
-
-theorem min_of_large {n : ℕ} (h : LargeAt n) : Minimum n ((n - 2).choose 2) :=
-  ⟨large_feas h, fun _ ⟨_, hc⟩ => pair_bound hc⟩
-
-theorem min_of_large_succ {n : ℕ} (hn : 4 ≤ n) (h3 : n % 3 = 0) (h : LargeAt (n + 1)) :
-    Minimum n ((n - 1).choose 2) := by
-  refine ⟨?_, ?_⟩
-  · have := feas_mono (Nat.le_succ n) (large_feas h)
-    rwa [show n + 1 - 2 = n - 1 by omega] at this
-  · rintro r ⟨c, hc⟩
-    have h1 := (conj3 hn c hc).1 h3
-    have h2 := choose2_formula (n - 1)
-    rw [show n - 1 - 1 = n - 2 by omega] at h2
-    generalize (n - 1) * (n - 2) = P at *
-    omega
-
-theorem conj5 {N₀ : ℕ} (hL : ∀ N, N₀ ≤ N → (N % 12 = 1 ∨ N % 12 = 4) → LargeAt N)
-    (n : ℕ) (hn : 4 ≤ n) (hN : N₀ ≤ n) :
-    (∃ m, Minimum n m ∧ (n - 2).choose 2 ≤ m ∧ m ≤ (n + 6).choose 2) ∧
-    ((n % 12 = 1 ∨ n % 12 = 4) → Minimum n ((n - 2).choose 2)) ∧
-    ((n % 12 = 0 ∨ n % 12 = 3) → Minimum n ((n - 1).choose 2)) := by
+theorem card_through {n : ℕ} (t : Finset (Fin n)) (ht : t.card ≤ 4) :
+    (through univ t).card = (n - t.card).choose (4 - t.card) := by
   classical
-  refine ⟨?_, fun h => min_of_large (hL n hN h), fun h => ?_⟩
-  · have hex : ∃ N, n ≤ N ∧ N ≤ n + 8 ∧ (N % 12 = 1 ∨ N % 12 = 4) := by
-      rcases Nat.lt_or_ge (n % 12) 2 with h | h
-      · exact ⟨n + (1 - n % 12), by omega, by omega, by omega⟩
-      rcases Nat.lt_or_ge (n % 12) 5 with h' | h'
-      · exact ⟨n + (4 - n % 12), by omega, by omega, by omega⟩
-      · exact ⟨n + (13 - n % 12), by omega, by omega, by omega⟩
-    obtain ⟨N, hnN, hN8, hNmod⟩ := hex
-    have hfe : Feasible n ((N - 2).choose 2) := feas_mono hnN (large_feas (hL N (le_trans hN hnN) hNmod))
-    have hP : ∃ r, Feasible n r := ⟨_, hfe⟩
-    refine ⟨Nat.find hP, ⟨Nat.find_spec hP, fun r hr => Nat.find_min' hP hr⟩, ?_, ?_⟩
-    · obtain ⟨c, hc⟩ := Nat.find_spec hP
-      exact pair_bound hc
-    · calc Nat.find hP ≤ (N - 2).choose 2 := Nat.find_min' hP hfe
-        _ ≤ (n + 6).choose 2 := Nat.choose_le_choose 2 (by omega)
-  · exact min_of_large_succ hn (by omega) (hL (n + 1) (by omega) (by omega))
+  let u : Finset (Fin n) := univ \ t
+  have ht' : t ⊆ (univ : Finset (Fin n)) := subset_univ _
+  have hu : u.card = n - t.card := by simpa [u] using card_sdiff_of_subset ht'
+  rw [← hu, ← card_powersetCard (4 - t.card) u]
+  have hdisj : ∀ v ∈ u.powersetCard (4 - t.card), Disjoint t v :=
+    fun v hv => sdiff_disjoint.symm.mono_right (mem_powersetCard.mp hv).1
+  have hvcard : ∀ v ∈ u.powersetCard (4 - t.card), (t ∪ v).card = 4 := by
+    intro v hv
+    rw [card_union_of_disjoint (hdisj v hv), (mem_powersetCard.mp hv).2]
+    omega
+  refine card_bij' (fun A _ => A.val \ t) (fun v hv => ⟨t ∪ v, hvcard v hv⟩) ?_ ?_ ?_ ?_
+  · intro A hA
+    have hsub : t ⊆ A.val := (mem_filter.mp hA).2
+    exact mem_powersetCard.mpr ⟨sdiff_subset_sdiff (subset_univ _) (Subset.refl _),
+      by rw [card_sdiff_of_subset hsub, A.property]⟩
+  · intro v hv
+    simp [through, subset_union_left]
+  · intro A hA
+    apply Subtype.ext
+    have hsub : t ⊆ A.val := (mem_filter.mp hA).2
+    simpa [union_comm] using sdiff_union_of_subset hsub
+  · intro v hv
+    exact union_sdiff_cancel_left (hdisj v hv)
 
-theorem conj6 (h : LargeAt 16) : Minimum 15 91 ∧ Minimum 16 91 :=
-  ⟨min_of_large_succ (n := 15) (by norm_num) (by norm_num) h, min_of_large (n := 16) h⟩
+theorem blocks_card (n : ℕ) : (univ : Finset (Block n)).card = n.choose 4 := by
+  simpa only [through, empty_subset, filter_true, card_empty, Nat.sub_zero] using
+    card_through (∅ : Finset (Fin n)) (Nat.zero_le 4)
 
+theorem sum_fibers {n m : ℕ} (s : Finset (Block n)) (c : Block n → Fin m) :
+    ∑ j : Fin m, (fiber s c j).card = s.card := by
+  simpa [fiber] using sum_card_fiberwise_eq_card_filter s (univ : Finset (Fin m)) c
 
+theorem color_count {n m : ℕ} {s : Finset (Block n)} {c : Block n → Fin m} {q : ℕ}
+    (h : ∀ j, (fiber s c j).card ≤ q) : s.card ≤ m * q := by
+  rw [← sum_fibers s c]
+  simpa using sum_le_sum (s := (univ : Finset (Fin m))) (fun j _ => h j)
 
-def code {n : ℕ} (S : Finset (Fin n)) : ℕ := ∑ i ∈ S, 2 ^ (i : ℕ)
+def atPoint {n : ℕ} (s : Finset (Block n)) (x : Fin n) : Finset (Block n) :=
+  s.filter (fun A => x ∈ A.val)
 
-theorem testBit_code {n : ℕ} (S : Finset (Fin n)) (x : Fin n) :
-    (code S).testBit x = true ↔ x ∈ S := by
-  have h : code S = ∑ i ∈ S.map Fin.valEmbedding, 2 ^ i := by
-    simp [code, Finset.sum_map]
-  rw [h, ← Nat.mem_bitIndices, ← List.mem_toFinset, Finset.toFinset_bitIndices_sum_two_pow]
-  simp [Fin.val_inj]
+theorem sum_degrees {n : ℕ} (s : Finset (Block n)) :
+    ∑ x : Fin n, (atPoint s x).card = s.card * 4 := by
+  unfold atPoint
+  simp only [card_filter]
+  rw [sum_comm]
+  apply sum_const_nat
+  intro A hA
+  rw [← card_filter]
+  have he : (univ.filter (fun x : Fin n => x ∈ A.val)) = A.val := by ext; simp
+  rw [he, A.property]
 
-theorem code_inj {n : ℕ} {S T : Finset (Fin n)} (h : code S = code T) : S = T := by
-  ext x
-  rw [← testBit_code, h, testBit_code]
+theorem links_disjoint {n : ℕ} {s : Finset (Block n)} (h : Packing s) (x : Fin n) :
+    (↑(atPoint s x) : Set (Block n)).PairwiseDisjoint (fun A => A.val.erase x) := by
+  intro A hA B hB hne
+  change A ∈ atPoint s x at hA
+  change B ∈ atPoint s x at hB
+  obtain ⟨hAs,hAx⟩ := mem_filter.mp hA
+  obtain ⟨hBs,hBx⟩ := mem_filter.mp hB
+  change Disjoint (A.val.erase x) (B.val.erase x)
+  rw [disjoint_left]
+  intro y hyA hyB
+  obtain ⟨hyx, hyA⟩ := mem_erase.mp hyA
+  obtain ⟨_, hyB⟩ := mem_erase.mp hyB
+  exact hne (h A hAs B hBs (pair_le_inter hyx hyA hAx hyB hBx))
 
-theorem code4 {n : ℕ} {a b c d : Fin n} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c)
-    (hbd : b ≠ d) (hcd : c ≠ d) :
-    code ({a, b, c, d} : Finset (Fin n)) = 2 ^ (a : ℕ) + 2 ^ (b : ℕ) + 2 ^ (c : ℕ) + 2 ^ (d : ℕ) := by
-  unfold code
-  rw [sum_insert (by simp [hab, hac, had]), sum_insert (by simp [hbc, hbd]),
-    sum_insert (by simp [hcd]), sum_singleton]
-  ring
+theorem link_count {n : ℕ} {s : Finset (Block n)} (h : Packing s) (x : Fin n) :
+    ((atPoint s x).biUnion (fun A => A.val.erase x)).card = (atPoint s x).card * 3 := by
+  rw [card_biUnion (links_disjoint h x)]
+  apply sum_const_nat
+  intro A hA
+  rw [card_erase_of_mem (mem_filter.mp hA).2, A.property]
 
-theorem sort4 {n : ℕ} (A : Finset (Fin n)) (h : A.card = 4) :
-    ∃ a b c d : Fin n, a < b ∧ b < c ∧ c < d ∧ A = {a, b, c, d} := by
-  set f := A.orderEmbOfFin h
-  refine ⟨f 0, f 1, f 2, f 3, f.strictMono (by decide), f.strictMono (by decide),
-    f.strictMono (by decide), ?_⟩
-  ext x
+theorem point_bound {n : ℕ} {s : Finset (Block n)} (h : Packing s) (x : Fin n) :
+    (atPoint s x).card ≤ (n-1)/3 := by
+  have hs : (atPoint s x).biUnion (fun A => A.val.erase x) ⊆ univ.erase x := by
+    intro y hy
+    obtain ⟨A,hA,hy⟩ := mem_biUnion.mp hy
+    simp [(mem_erase.mp hy).1]
+  have hc := card_le_card hs
+  rw [link_count h, card_erase_of_mem (mem_univ x), card_univ, Fintype.card_fin] at hc
+  exact (Nat.le_div_iff_mul_le (by decide)).2 hc
+
+theorem packing_bound {n : ℕ} {s : Finset (Block n)} (h : Packing s) :
+    s.card ≤ n*((n-1)/3)/4 := by
+  apply (Nat.le_div_iff_mul_le (by decide)).2
+  rw [← sum_degrees]
+  simpa using sum_le_sum (s := (univ : Finset (Fin n))) (fun x _ => point_bound h x)
+
+theorem global_bound {n m : ℕ} (c : Block n → Fin m) (h : Good c) :
+    n.choose 4 ≤ m*(n*((n-1)/3)/4) := by
+  rw [← blocks_card]
+  exact color_count (fun j => packing_bound (fiber_packing h univ j))
+
+theorem vertex_bound {n m : ℕ} (hn : 4 ≤ n) {c : Block n → Fin m} (h : Good c) :
+    (n-1).choose 3 ≤ m*((n-1)/3) := by
+  let x : Fin n := ⟨0, by omega⟩
+  have hc := card_through {x} (by simp)
+  rw [card_singleton] at hc
+  rw [← hc]
+  refine color_count (c := c) (fun j => ?_)
+  have he : fiber (through univ {x}) c j = atPoint (fiber univ c j) x := by
+    ext A
+    simp [fiber, through, atPoint, and_comm]
+  rw [he]
+  exact point_bound (fiber_packing h univ j) x
+
+theorem twice_choose (a : ℕ) : 2 * a.choose 2 = a * (a-1) := by
+  simpa [Nat.mul_comm, Nat.choose_one_right] using
+    (Nat.choose_mul (n := a) (k := 2) (s := 1) (by decide))
+
+theorem six_choose (a : ℕ) : 6 * a.choose 3 = a * (a-1) * (a-2) := by
+  have h : a.choose 3 * 3 = a * (a-1).choose 2 := by
+    simpa [Nat.choose_one_right] using
+      (Nat.choose_mul (n := a) (k := 3) (s := 1) (by decide))
+  calc
+    6 * a.choose 3 = 2 * (a.choose 3 * 3) := by ring
+    _ = a * (2 * (a-1).choose 2) := by rw [h]; ring
+    _ = a * (a-1) * (a-2) := by rw [twice_choose, Nat.sub_sub, ← Nat.mul_assoc]
+
+theorem residue_bounds {n m : ℕ} (hn : 4 ≤ n) (c : Block n → Fin m) (h : Good c) :
+    (n % 3 = 0 → (n-1)*(n-2) ≤ 2*m) ∧ (n % 3 = 2 → (n-1)*(n-3) ≤ 2*m) := by
+  let q := (n-1)/3
+  have hq : 0 < 3*q := by dsimp [q]; omega
+  have hb := Nat.mul_le_mul_left 6 (vertex_bound hn h)
+  rw [six_choose] at hb
+  change (n-1) * (n-1-1) * (n-1-2) ≤ 6 * (m * q) at hb
+  simp only [Nat.sub_sub] at hb
   constructor
-  · intro hx
-    have : x ∈ Set.range f := by rw [Finset.range_orderEmbOfFin]; exact hx
-    obtain ⟨i, rfl⟩ := this
-    fin_cases i <;> simp
-  · intro hx
-    simp only [mem_insert, mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl | rfl <;> exact A.orderEmbOfFin_mem h _
+  · intro hr
+    have he : n-3 = 3*q := by dsimp [q]; omega
+    apply Nat.le_of_mul_le_mul_right _ hq
+    rw [he] at hb
+    convert hb using 1; ring
+  · intro hr
+    have he : n-2 = 3*q := by dsimp [q]; omega
+    apply Nat.le_of_mul_le_mul_right _ hq
+    rw [he] at hb
+    convert hb using 1 <;> ring
 
-theorem good_of_cert {n m : ℕ} (c : Block n → Fin m) (sig : Fin m → Fin n → Fin n)
-    (hinj : ∀ j, Function.Injective (sig j)) (base : List ℕ)
-    (hbase : ∀ m1 ∈ base, ∀ m2 ∈ base, ∀ u v : Fin n, u ≠ v → m1.testBit u = true →
-      m1.testBit v = true → m2.testBit u = true → m2.testBit v = true → m1 = m2)
-    (hkey : ∀ A : Block n, code (A.val.image (sig (c A))) ∈ base) : Good c := by
-  intro A B hc h2
-  obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.1 h2
-  have hA := hkey A
-  have hB := hkey B
-  rw [hc] at hA
-  have hx' := mem_inter.1 hx
-  have hy' := mem_inter.1 hy
-  have e : code (A.val.image (sig (c B))) = code (B.val.image (sig (c B))) :=
-    hbase _ hA _ hB (sig (c B) x) (sig (c B) y) ((hinj _).ne hxy)
-      ((testBit_code _ _).2 (mem_image_of_mem _ hx'.1))
-      ((testBit_code _ _).2 (mem_image_of_mem _ hy'.1))
-      ((testBit_code _ _).2 (mem_image_of_mem _ hx'.2))
-      ((testBit_code _ _).2 (mem_image_of_mem _ hy'.2))
-  exact Subtype.ext (Finset.image_injective (hinj _) (code_inj e))
+-- Counting quadruples through a pair gives the universal lower bound.
+theorem pair_inj {n m : ℕ} {c : Block n → Fin m} (h : Good c)
+    (T : Pair n) : Set.InjOn c (↑(through univ T.val) : Set (Block n)) := by
+  intro A hA B hB hab
+  change A ∈ through univ T.val at hA
+  change B ∈ through univ T.val at hB
+  apply h A B hab
+  rw [← T.property]
+  exact card_le_card (subset_inter (mem_filter.mp hA).2 (mem_filter.mp hB).2)
 
-def tab (T w i : ℕ) : ℕ := (T >>> (w * i)) % 2 ^ w
+theorem pair_lower {n m : ℕ} (hn : 4 ≤ n) {c : Block n → Fin m} (h : Good c) :
+    (n-2).choose 2 ≤ m := by
+  let x : Fin n := ⟨0, by omega⟩
+  let y : Fin n := ⟨1, by omega⟩
+  let T : Pair n := ⟨{x,y}, card_pair (by intro e; exact Nat.zero_ne_one (congrArg Fin.val e))⟩
+  have hcard := card_through T.val (by rw [T.property]; decide)
+  rw [T.property] at hcard
+  rw [← hcard, ← Fintype.card_fin m, ← card_univ]
+  exact card_le_card_of_injOn c (fun _ _ => mem_univ _) (pair_inj h T)
 
-def allBelow : ℕ → (ℕ → Bool) → Bool
-  | 0, _ => true
-  | k + 1, f => f k && allBelow k f
+theorem good_iff_large {n : ℕ} (c : Block n → Fin ((n-2).choose 2)) :
+    Good c ↔ Large c := by
+  constructor
+  · intro h j T
+    have hj : (through univ T.val).image c = univ := by
+      apply eq_of_subset_of_card_le (subset_univ _)
+      rw [card_image_of_injOn (pair_inj h T),
+        card_through T.val (by rw [T.property]; decide), T.property,
+        card_univ, Fintype.card_fin]
+    obtain ⟨A, hA, hAj⟩ := mem_image.mp (hj ▸ mem_univ j)
+    refine ⟨A, ⟨hAj, (mem_filter.mp hA).2⟩, ?_⟩
+    intro B hB
+    exact pair_inj h T (mem_filter.mpr ⟨mem_univ _, hB.2⟩) hA (hB.1.trans hAj.symm)
+  · intro h A B hc hab
+    obtain ⟨T, hT, hTc⟩ := exists_subset_card_eq hab
+    obtain ⟨C, _, hC⟩ := h (c A) ⟨T,hTc⟩
+    exact (hC A ⟨rfl, hT.trans inter_subset_left⟩).trans
+      (hC B ⟨hc.symm, hT.trans inter_subset_right⟩).symm
 
-theorem allBelow_spec : ∀ (k : ℕ) (f : ℕ → Bool), allBelow k f = true → ∀ i < k, f i = true
-  | 0, _, _, i, hi => absurd hi (Nat.not_lt_zero _)
-  | k + 1, f, h, i, hi => by
-    simp only [allBelow, Bool.and_eq_true] at h
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
-    · exact allBelow_spec k f h.2 i hi
-    · exact h.1
+theorem large_mod {n : ℕ} (hn : 4 ≤ n)
+    {c : Block n → Fin ((n-2).choose 2)} (hl : Large c) :
+    n%12 = 1 ∨ n%12 = 4 := by
+  let j : Fin ((n-2).choose 2) := ⟨0, Nat.choose_pos (by omega)⟩
+  let s := fiber univ c j
+  have hpack : Packing s := fiber_packing ((good_iff_large c).2 hl) univ j
+  have hlink (x : Fin n) :
+      ((atPoint s x).biUnion (fun A => A.val.erase x)) = univ.erase x := by
+    ext y
+    constructor
+    · intro hy
+      obtain ⟨A, hA, hy⟩ := mem_biUnion.mp hy
+      simp [(mem_erase.mp hy).1]
+    · intro hy
+      have hne := (mem_erase.mp hy).1
+      obtain ⟨A, ⟨hAj, hA⟩, _⟩ := hl j ⟨{y,x}, card_pair hne⟩
+      have hAy : y ∈ A.val := hA (by simp)
+      have hAx : x ∈ A.val := hA (by simp)
+      exact mem_biUnion.mpr ⟨A, mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _,hAj⟩, hAx⟩,
+        mem_erase.mpr ⟨hne,hAy⟩⟩
+  have hdegree (x : Fin n) : (atPoint s x).card * 3 = n-1 := by
+    rw [← link_count hpack x, hlink x, card_erase_of_mem (mem_univ x), card_univ, Fintype.card_fin]
+  let x : Fin n := ⟨0, by omega⟩
+  have hm3 := hdegree x
+  have hcongr : n%3 = 1 := by omega
+  have hsum := sum_degrees s
+  have he : ∀ y : Fin n, (atPoint s y).card = (n-1)/3 := fun y => by
+    have hd := hdegree y
+    omega
+  have hsd : ∑ y : Fin n, (atPoint s y).card = n * ((n-1)/3) := by
+    simpa only [card_univ, Fintype.card_fin] using
+      sum_const_nat (s := (univ : Finset (Fin n))) (fun y _ => he y)
+  rw [hsd] at hsum
+  have hmul : (n * ((n-1)/3)) % 4 = 0 := by rw [hsum]; omega
+  rw [Nat.mul_mod] at hmul
+  have hr : n%12 < 12 := Nat.mod_lt _ (by decide)
+  have hcases : n%12 = 1 ∨ n%12 = 4 ∨ n%12 = 7 ∨ n%12 = 10 := by omega
+  rcases hcases with h | h | h | h
+  · exact Or.inl h
+  · exact Or.inr h
+  · have h₁ : n%4 = 3 := by omega
+    have h₂ : (n-1)/3%4 = 2 := by omega
+    simp [h₁,h₂] at hmul
+  · have h₁ : n%4 = 2 := by omega
+    have h₂ : (n-1)/3%4 = 3 := by omega
+    simp [h₁,h₂] at hmul
 
-def memL : List ℕ → ℕ → Bool
-  | [], _ => false
-  | a :: l, v => Nat.beq a v || memL l v
+theorem restrict {n N m : ℕ} (hn : n ≤ N) (h : Feasible N m) : Feasible n m := by
+  obtain ⟨c,hc⟩ := h
+  let e := Fin.castLEEmb hn
+  let f : Block n → Block N := fun A => ⟨A.val.map e, by rw [card_map, A.property]⟩
+  refine ⟨c ∘ f, ?_⟩
+  intro A B he hi
+  have hI : 2 ≤ ((f A).val ∩ (f B).val).card := by
+    change 2 ≤ (A.val.map e ∩ B.val.map e).card
+    rw [← map_inter, card_map]
+    exact hi
+  exact Subtype.ext (map_injective _ (congrArg Subtype.val (hc (f A) (f B) he hI)))
 
-theorem memL_spec : ∀ (l : List ℕ) (v : ℕ), memL l v = true → v ∈ l
-  | [], _, h => by simp [memL] at h
-  | a :: l, v, h => by
-    simp only [memL, Bool.or_eq_true] at h
+theorem feasible_of_large {n : ℕ} (h : LargeAt n) : Feasible n ((n-2).choose 2) :=
+  let ⟨c,hc⟩ := h
+  ⟨c,(good_iff_large c).2 hc⟩
+
+theorem minimum_from_large {n : ℕ} (hn : 4 ≤ n) (h : LargeAt n) :
+    Minimum n ((n-2).choose 2) := by
+  refine ⟨feasible_of_large h, ?_⟩
+  rintro m ⟨c,hc⟩
+  exact pair_lower hn hc
+
+theorem minimum_before_large {n : ℕ} (hn : 4 ≤ n) (h3 : n%3 = 0)
+    (h : LargeAt (n+1)) : Minimum n ((n-1).choose 2) := by
+  have hf := restrict (Nat.le_succ n) (feasible_of_large h)
+  have he : n+1-2 = n-1 := by omega
+  rw [he] at hf
+  refine ⟨hf, ?_⟩
+  rintro m ⟨c,hc⟩
+  have hb := (residue_bounds hn c hc).1 h3
+  rw [← show (n-1)-1 = n-2 by omega, ← twice_choose] at hb
+  omega
+
+theorem eventual_bounds {N₀ : ℕ}
+    (hex : ∀ N, N₀ ≤ N → (N%12=1 ∨ N%12=4) → LargeAt N)
+    (n : ℕ) (hn : 4 ≤ n) (hN : N₀ ≤ n) :
+    (∃ m, Minimum n m ∧ (n-2).choose 2 ≤ m ∧ m ≤ (n+6).choose 2) ∧
+      ((n%12=1 ∨ n%12=4) → Minimum n ((n-2).choose 2)) ∧
+      ((n%12=0 ∨ n%12=3) → Minimum n ((n-1).choose 2)) := by
+  classical
+  let r := n%12
+  let d := if r ≤ 1 then 1-r else if r ≤ 4 then 4-r else 13-r
+  have hr : r < 12 := Nat.mod_lt _ (by decide)
+  have hd : d ≤ 8 ∧ ((n+d)%12 = 1 ∨ (n+d)%12 = 4) := by
+    dsimp [d]; split
+    · dsimp [r] at *; omega
+    · split <;> (dsimp [r] at *; omega)
+  have hlarge := hex (n+d) (by omega) hd.2
+  have hupper := restrict (show n ≤ n+d by omega) (feasible_of_large hlarge)
+  have hnonempty : ∃ m, Feasible n m := ⟨_,hupper⟩
+  refine ⟨?_, ?_, ?_⟩
+  · let m := Nat.find hnonempty
+    have hm : Feasible n m := Nat.find_spec hnonempty
+    refine ⟨m, ⟨hm, fun p hp => Nat.find_min' hnonempty hp⟩, ?_, ?_⟩
+    · obtain ⟨c,hc⟩ := hm
+      exact pair_lower hn hc
+    · exact (Nat.find_min' hnonempty hupper).trans (Nat.choose_le_choose 2 (by omega))
+  · intro h
+    exact minimum_from_large hn (hex n hN h)
+  · intro h
+    apply minimum_before_large hn (by omega)
+    apply hex (n+1) (by omega)
+    omega
+
+-- Count intersecting pairs of blocks to sharpen the small packing bounds.
+theorem counted_intersections {n : ℕ} {s : Finset (Block n)} (h : Packing s) :
+    (∑ x : Fin n, (atPoint s x).card.choose 2) ≤ s.card.choose 2 := by
+  let links (x : Fin n) := (atPoint s x).powersetCard 2
+  have hd : (↑(univ : Finset (Fin n)) : Set (Fin n)).PairwiseDisjoint links := by
+    intro x _ y _ hxy
+    change Disjoint (links x) (links y)
+    rw [disjoint_left]
+    intro T hx hy
+    obtain ⟨hx,ht⟩ := mem_powersetCard.mp hx
+    have hy := (mem_powersetCard.mp hy).1
+    obtain ⟨A,B,hAB,rfl⟩ := card_eq_two.mp ht
+    have hAx := mem_filter.mp (hx (by simp : A ∈ ({A,B} : Finset (Block n))))
+    have hAy := mem_filter.mp (hy (by simp : A ∈ ({A,B} : Finset (Block n))))
+    have hBx := mem_filter.mp (hx (by simp : B ∈ ({A,B} : Finset (Block n))))
+    have hBy := mem_filter.mp (hy (by simp : B ∈ ({A,B} : Finset (Block n))))
+    exact hAB (h A hAx.1 B hBx.1 (pair_le_inter hxy hAx.2 hAy.2 hBx.2 hBy.2))
+  have hs : (univ.biUnion links) ⊆ s.powersetCard 2 := by
+    intro T hT
+    obtain ⟨x,_,hx⟩ := mem_biUnion.mp hT
+    obtain ⟨hx,ht⟩ := mem_powersetCard.mp hx
+    exact mem_powersetCard.mpr ⟨fun A hA => (mem_filter.mp (hx hA)).1, ht⟩
+  have hc := card_le_card hs
+  rw [card_biUnion hd, card_powersetCard] at hc
+  simpa [links, card_powersetCard] using hc
+
+theorem degree_arithmetic (d : ℕ) : 2*d ≤ d.choose 2+3 := by
+  rcases d with _ | _ | d
+  · decide
+  · decide
+  · induction d with
+    | zero => decide
+    | succ d ih =>
+      change 2*d.succ.succ.succ ≤ d.succ.succ.succ.choose 2+3
+      rw [Nat.choose_succ_succ, Nat.choose_one_right]
+      change 2 * (d+1+1+1) ≤ (d+1+1) + (d+1+1).choose 2 + 3
+      omega
+
+theorem packing_small {n : ℕ} {s : Finset (Block n)} (h : Packing s) :
+    8*s.card ≤ s.card.choose 2 + 3*n := by
+  have hb := sum_le_sum (s := (univ : Finset (Fin n))) (fun x _ =>
+    degree_arithmetic (atPoint s x).card)
+  rw [← mul_sum, sum_degrees, sum_add_distrib] at hb
+  have hs : ∑ _ : Fin n, (3 : ℕ) = n * 3 := by
+    simpa only [card_univ, Fintype.card_fin] using
+      (sum_const_nat (s := (univ : Finset (Fin n))) (fun _ _ => rfl : ∀ x ∈ univ, (3 : ℕ) = 3))
+  rw [hs] at hb
+  have hh := counted_intersections h
+  omega
+
+theorem packing10 {s : Finset (Block 10)} (h : Packing s) : s.card ≤ 5 := by
+  have hb := packing_small h
+  have hc := packing_bound h
+  change s.card ≤ 7 at hc
+  generalize s.card = k at *
+  interval_cases k <;> norm_num [Nat.choose] at *
+
+theorem packing11 {s : Finset (Block 11)} (h : Packing s) : s.card ≤ 6 := by
+  have hb := packing_small h
+  have hc := packing_bound h
+  change s.card ≤ 8 at hc
+  generalize s.card = k at *
+  interval_cases k <;> norm_num [Nat.choose] at *
+
+theorem lower10 {m : ℕ} (h : Feasible 10 m) : 42 ≤ m := by
+  obtain ⟨c,hc⟩ := h
+  have hb := color_count (s := (univ : Finset (Block 10))) (c := c)
+    (fun j => packing10 (fiber_packing hc univ j))
+  rw [blocks_card] at hb
+  change 210 ≤ m * 5 at hb
+  omega
+
+theorem lower11 {m : ℕ} (h : Feasible 11 m) : 55 ≤ m := by
+  obtain ⟨c,hc⟩ := h
+  have hb := color_count (s := (univ : Finset (Block 11))) (c := c)
+    (fun j => packing11 (fiber_packing hc univ j))
+  rw [blocks_card] at hb
+  change 330 ≤ m * 6 at hb
+  omega
+
+theorem lower12 {m : ℕ} (h : Feasible 12 m) : 55 ≤ m := by
+  obtain ⟨c,hc⟩ := h
+  have hb := global_bound c hc
+  change 495 ≤ m * 9 at hb
+  omega
+
+theorem lower13 {m : ℕ} (h : Feasible 13 m) : 55 ≤ m := by
+  obtain ⟨c,hc⟩ := h
+  exact pair_lower (by decide) hc
+
+-- Encode each block by its point mask. Each row is a color class.
+def decode (n mask : ℕ) : Finset (Fin n) :=
+  univ.filter (fun i => mask.testBit i.val = true)
+
+theorem mask_of_finset {n : ℕ} (s : Finset (Fin n)) :
+    ∃ a < 2^n, decode n a = s := by
+  induction s using Finset.induction_on with
+  | empty => exact ⟨0, Nat.two_pow_pos _, by ext i; simp [decode]⟩
+  | @insert i s hi ih =>
+    obtain ⟨a, ha, rfl⟩ := ih
+    refine ⟨2^i.val ||| a, Nat.or_lt_two_pow (Nat.pow_lt_pow_right (by decide) i.isLt) ha, ?_⟩
+    ext j
+    simp only [decode, mem_filter, mem_univ, true_and, Nat.testBit_or, Nat.testBit_two_pow,
+      Bool.or_eq_true, decide_eq_true_eq, mem_insert, ← Fin.val_inj, eq_comm (a := i.val)]
+
+def rowCheck (n : ℕ) : List ℕ → Bool
+  | [] => true
+  | a :: rest => rest.all (fun b => decide ((decode n a ∩ decode n b).card ≤ 1)) &&
+      rowCheck n rest
+
+theorem row_check_sound {n : ℕ} {row : List ℕ} (h : rowCheck n row = true)
+    {a b : ℕ} (ha : a ∈ row) (hb : b ∈ row) (hab : a ≠ b) :
+    (decode n a ∩ decode n b).card ≤ 1 := by
+  induction row with
+  | nil => simp at ha
+  | cons x xs ih =>
+    obtain ⟨hall, hrest⟩ := Bool.and_eq_true_iff.mp h
+    have hx := List.all_eq_true.mp hall
+    rcases List.mem_cons.mp ha with he | ha'
+    · subst a
+      exact of_decide_eq_true (hx b (List.mem_cons.mp hb |>.resolve_left (Ne.symm hab)))
+    · rcases List.mem_cons.mp hb with he | hb'
+      · subst b
+        rw [inter_comm]
+        exact of_decide_eq_true (hx a ha')
+      · exact ih hrest ha' hb'
+
+def bucket (k : ℕ) : List ℕ → ℕ
+  | [] => 0
+  | a :: rest => (if a / 256 = k then 2^(a%256) else 0) ||| bucket k rest
+
+theorem mem_of_bucket_bit {k : ℕ} {as : List ℕ} {r : ℕ}
+    (h : (bucket k as).testBit r = true) : 256*k+r ∈ as := by
+  induction as with
+  | nil => simp [bucket] at h
+  | cons a rest ih =>
+    simp only [bucket, Nat.testBit_or, Bool.or_eq_true] at h
     rcases h with h | h
-    · rw [Nat.eq_of_beq_eq_true h]; exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (memL_spec l v h)
+    · split at h
+      · rename_i hk
+        have he : a % 256 = r := by simpa [Nat.testBit_two_pow] using h
+        exact List.mem_cons.mpr (Or.inl (by omega))
+      · simp at h
+    · exact List.mem_cons.mpr (Or.inr (ih h))
 
-def jOf (m COL msk : ℕ) : ℕ := tab COL 6 msk % m
+def coverCheck (n : ℕ) (rows : List (List ℕ)) (k : ℕ) : Bool :=
+  let bits := bucket k rows.flatten
+  (List.range 256).all (fun r =>
+    if (decode n (256*k+r)).card = 4 then bits.testBit r else true)
 
-def sOf (n PERM j x : ℕ) : ℕ := tab PERM 4 (n * j + x) % n
-
-def blockOK (n m COL PERM : ℕ) (BASE : List ℕ) (a b c d : ℕ) : Bool :=
-  memL BASE (2 ^ sOf n PERM (jOf m COL (2 ^ a + 2 ^ b + 2 ^ c + 2 ^ d)) a
-    + 2 ^ sOf n PERM (jOf m COL (2 ^ a + 2 ^ b + 2 ^ c + 2 ^ d)) b
-    + 2 ^ sOf n PERM (jOf m COL (2 ^ a + 2 ^ b + 2 ^ c + 2 ^ d)) c
-    + 2 ^ sOf n PERM (jOf m COL (2 ^ a + 2 ^ b + 2 ^ c + 2 ^ d)) d)
-
-def checkAll (n m COL PERM : ℕ) (BASE : List ℕ) : Bool :=
-  allBelow n fun d => allBelow d fun c => allBelow c fun b => allBelow b fun a =>
-    blockOK n m COL PERM BASE a b c d
-
-def injAll (n m PERM : ℕ) : Bool :=
-  allBelow m fun j => allBelow n fun x => allBelow n fun y =>
-    Nat.beq x y || !(Nat.beq (sOf n PERM j x) (sOf n PERM j y))
-
-def baseAll (n : ℕ) (BASE : List ℕ) : Bool :=
-  BASE.all fun m1 => BASE.all fun m2 => Nat.beq m1 m2 || allBelow n fun u => allBelow n fun v =>
-    Nat.beq u v || !(m1.testBit u && m1.testBit v && m2.testBit u && m2.testBit v)
-
-def colOf (n m COL : ℕ) (hm : 0 < m) : Block n → Fin m :=
-  fun A => ⟨jOf m COL (code A.val), Nat.mod_lt _ hm⟩
-
-def sigOf (n m PERM : ℕ) (hn : 0 < n) : Fin m → Fin n → Fin n :=
-  fun j x => ⟨sOf n PERM j x, Nat.mod_lt _ hn⟩
-
-theorem good_colOf (n m COL PERM : ℕ) (BASE : List ℕ) (hm : 0 < m) (hn : 0 < n)
-    (h1 : checkAll n m COL PERM BASE = true) (h2 : injAll n m PERM = true)
-    (h3 : baseAll n BASE = true) : Good (colOf n m COL hm) := by
-  have hinj : ∀ j, Function.Injective (sigOf n m PERM hn j) := by
-    intro j x y hxy
-    have := allBelow_spec _ _ (allBelow_spec _ _ (allBelow_spec _ _ h2 j j.isLt) x x.isLt) y y.isLt
-    have e : sOf n PERM j x = sOf n PERM j y := congrArg Fin.val hxy
-    rw [e, Nat.beq_refl] at this
-    simp only [Bool.not_true, Bool.or_false] at this
-    exact Fin.ext (Nat.eq_of_beq_eq_true this)
-  refine good_of_cert _ (sigOf n m PERM hn) hinj BASE ?_ ?_
-  · intro m1 hm1 m2 hm2 u v huv hu1 hv1 hu2 hv2
-    rw [baseAll, List.all_eq_true] at h3
-    have h3' := List.all_eq_true.1 (h3 m1 hm1) m2 hm2
-    simp only [Bool.or_eq_true] at h3'
-    rcases h3' with h | h
-    · exact Nat.eq_of_beq_eq_true h
-    · have := allBelow_spec _ _ (allBelow_spec _ _ h u u.isLt) v v.isLt
-      have hne : Nat.beq u v = false := by
-        cases hb : Nat.beq u v
-        · rfl
-        · exact absurd (Fin.ext (Nat.eq_of_beq_eq_true hb)) huv
-      rw [hne, hu1, hv1, hu2, hv2] at this
-      simp at this
-  · intro A
-    obtain ⟨a, b, c, d, hab, hbc, hcd, hA⟩ := sort4 A.val A.prop
-    have hok := allBelow_spec _ _ (allBelow_spec _ _ (allBelow_spec _ _
-      (allBelow_spec _ _ h1 d d.isLt) c hcd) b hbc) a hab
-    have hcode : code A.val = 2 ^ (a : ℕ) + 2 ^ (b : ℕ) + 2 ^ (c : ℕ) + 2 ^ (d : ℕ) := by
-      rw [hA]
-      exact code4 (ne_of_lt hab) (ne_of_lt (hab.trans hbc)) (ne_of_lt ((hab.trans hbc).trans hcd))
-        (ne_of_lt hbc) (ne_of_lt (hbc.trans hcd)) (ne_of_lt hcd)
-    set σ := sigOf n m PERM hn (colOf n m COL hm A)
-    have hσ : Function.Injective σ := hinj _
-    have himg : A.val.image σ = {σ a, σ b, σ c, σ d} := by
-      rw [hA]; simp [Finset.image_insert]
-    rw [himg, code4 (hσ.ne (ne_of_lt hab)) (hσ.ne (ne_of_lt (hab.trans hbc)))
-      (hσ.ne (ne_of_lt ((hab.trans hbc).trans hcd))) (hσ.ne (ne_of_lt hbc))
-      (hσ.ne (ne_of_lt (hbc.trans hcd))) (hσ.ne (ne_of_lt hcd))]
-    apply memL_spec
-    have hj : (colOf n m COL hm A : ℕ) = jOf m COL (2 ^ (a : ℕ) + 2 ^ (b : ℕ) + 2 ^ (c : ℕ) + 2 ^ (d : ℕ)) := by
-      simp only [colOf]; rw [hcode]
-    simp only [σ, sigOf, hj]
-    exact hok
-
-def COL13 : ℕ := 0x2300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001200000000000000000000000000000000000000000000003600000000000000000000001600000000001000000300d90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001f00000000000000000000000000000000000000000000000600000000000000000000002e00000000000200000802fcc000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000001c00000000000000000000003400000000002800002902054000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002600000000000000000000000000000000000000000000002100000000000000000000000900000000001a0000050004c000000000000000000000000000000000000000000000002b00000000000000000000000b00000000002700000a02da8000000000000000000000003100000000002200000f0195c000000000001e00000701d44000002c00c10001b38094000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001e00000000000000000000000000000000000000000000000000000000000000000000002b00000000001700002800a64000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d00000000000000000000000000000000000000000000001a00000000000000000000002c00000000002500001101fc4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f00000000000000000000000000000000000000000000000e00000000000000000000002200000000002a00001801c80000000000000000000000000000000000000000000000002900000000000000000000000c00000000001b00003502e1c0000000000000000000000004000000000005000015027bc0000000000026000006013080000001021240033c00d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000000000002600000000000000000000000f00000000000700000c004d8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002500000000000000000000000000000000000000000000001b00000000000000000000001500000000003200001200304000000000000000000000000000000000000000000000000900000000000000000000001c00000000003100003402440000000000000000000000002000000000001400002a02cd4000000000000e00002701aa4000001301174002284058000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001900000000000000000000000000000000000000000000000200000000000000000000002400000000001600002301e9c000000000000000000000000000000000000000000000001300000000000000000000002100000000003300001700e88000000000000000000000000300000000002e00002d01028000000000001200002f02a6c000002b03018000900050000000000000000000000000000000000000000000000000001100000000000000000000003600000000002f000004006b0000000000000000000000003300000000003400001d00730000000000000a000010017a0000001f0292c0031b80ac000000000000000000000000003000000000000d000016028c800000000000000000140088c00000200150c00026806000000000000000180000250017c000002402320000b780480000000019035b400323401400000367003c000098000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001300000000000000000000000000000000000000000000001100000000000000000000003500000000001500001c00f30000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002f00000000000000000000000000000000000000000000001e00000000000000000000000500000000002d000002007b8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003400000000000000000000000000000000000000000000000100000000000000000000001b0000000000330000270287c000000000000000000000000000000000000000000000002500000000000000000000002000000000000800001900400000000000000000000000002a00000000000a000026009b0000000000003000002100e60000001d006a4002b2c068000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002c00000000000000000000000000000000000000000000001d00000000000000000000000000000000002a00001602724000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700000000000000000000000000000000000000000000002900000000000000000000001900000000002b00002401078000000000000000000000000000000000000000000000000e00000000000000000000000d0000000000210000360176c000000000000000000000002800000000000b00001a034b40000000000003000004014980000025005480001800c8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c00000000000000000000000000000000000000000000000400000000000000000000002500000000000e00000600b0c000000000000000000000000000000000000000000000002400000000000000000000001a0000000000140000310113c000000000000000000000000800000000001b0000300338c000000000001f000013036ac000000d02664001240084000000000000000000000000000000000000000000000000001800000000000000000000000200000000002300001502274000000000000000000000001200000000002000003201634000000000000f00002d02c70000001102ed8002abc020000000000000000000000000001000000000003500002e00314000000000003200003302918000000901c58001ea00c0000000000000002f00000c0159c00000000131c001f500080000000017024040023880280000018d00c40000d4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000001200000000000000000000001000000000003400001401b38000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001600000000000000000000000000000000000000000000002e00000000000000000000001d00000000000400002c00218000000000000000000000000000000000000000000000003300000000000000000000000100000000001a0000320269c000000000000000000000002400000000001f0000070180c000000000003600000902520000002f020340029140a8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000900000000000000000000000000000000000000000000002b00000000000000000000002900000000000000003601598000000000000000000000000000000000000000000000000600000000000000000000002800000000001800002a02370000000000000000000000000d00000000000c00002003558000000000002700000a019cc000000f0034c002410004000000000000000000000000000000000000000000000000000b00000000000000000000000300000000002400000d00528000000000000000000000002300000000001900001303040000000000000700001a02fc8000001e012d4000c94044000000000000000000000000001700000000000200002201484000000000001100001f03154000000e02cac0010b40d8000000000000001c00003402d3c0000031032a000086c074000000002e00b5000004807800000168c08800005c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000002f00000000000000000000001100000000001c00003301368000000000000000000000000000000000000000000000001500000000000000000000002d00000000002900000302b08000000000000000000000003200000000000100001903194000000000002300001e0065c000003500890002e7c0a0000000000000000000000000000000000000000000000000000800000000000000000000002a00000000002800000003550000000000000000000000000500000000002700001703688000000000000c00000b01fd0000002600960000e3c08c000000000000000000000000000a00000000000f00002300c100000000000022000018012bc0000006019b8001d4402c00000000000000160000020214c000001001ec0000dac070000000001b033b00030c401c000002d28000000054000000000000000000000000000000000000000000000000000000001f00000000000000000000002e00000000001000001b03248000000000000000000000001400000000002c00002800fa80000000000031000001018c0000002201d1400341c0b40000000000000000000000000007000000000036000027000d00000000000004000026016d4000000b00a78002520034000000000000000900000e0222c0000021017440005600a4000000001500280001c74030000001ac80bc0000b0000000000000000000000000000000001e00000000002d00001c01ac4000000000001300002b0273800000300015c0021a40cc000000000000000600003502600000000302554000a24090000000000800d8400205801000000140806c000064000000000000000000001d00002c01b64000001202a98002f04080000000000503494000f9002400000073007c00004c000000000000002902b680011d80b80000004cc0380000180000000000028a804000000c00000000009c0000000000000000000000
-
-def PERM13 : ℕ := 0x36c19a847b52049c5b867a2310923a7b5468c109321cba485760685217ba493c0cb842931765a083276a94b5c10341627a9b85c04c2687a93b510985c6a42317b06c259ba8743103a256987bc4107439ba56c821036a1c5789b420a3428695b71c0ca312896b574063218c4597ba0a623187954cb06ba829537c410352b7a941c860b58169a3427c05c6729ba31480584c17ba9326062891c7ba4350843765ac9b210653ac7498b21096852bc7a31402371ca94865b0293ab68547c109231ca5748b60a47218b95c360b67c293a81540815c7a9463b20456879a3b1c20c7168ba493520743615cba9280783c6ba4921505738b9ca462106c4b87a5932109658bca74321093547a6cb8120523168ac497b0a931267b854c0a7421b89365c0c6172938a54b087c45a9b3261032456ca971b8025896ac437b1095ba167c4382052916b8c7a340758bc96a342106c4528b79a3104356b8a97c210b43a968c752108549c67ba3210
-
-def BASE13 : List ℕ := [523, 1046, 2092, 4184, 177, 354, 708, 1416, 2832, 5664, 3137, 6274, 4357]
-
-def COL10 : ℕ := 0x2300000000000000000000000000000000000000000000002900000000000000000000002800000000002700002602590000000000000000000000000000000000000000000000001c00000000000000000000001500000000000900000c01774000000000000000000000002200000000001b00000800b58000000000002100001a00728000002001934001f60078000000000000000000000000000000000000000000000000001e0000000000000000000000160000000000060000020187c000000000000000000000001d0000000000150000050015c000000000001c00001b00400000002201a0c002164080000000000000000000000000002400000000000e00000d0009400000000000050000100123c000000a0141c001104098000000000000002300001400c18000000400f4400094c04000000000290132c00033802000000284800800009c000000000000000000000000000000000000000000000000000000002000000000000000000000000e00000000000400000001084000000000000000000000001f0000000000140000030063c000000000001e00001300214000001d01204001c44088000000000000000000000000000100000000002800000701308000000000001100001901ba4000000b0162000245000c000000000000000000002700d48000001001868000a5408c000000000602630000f5c024000000594038000010000000000000000000000000000000000a0000000000190000120082c000000000000d00002502768000000f0294c00152403000000000000000090000180111c000000c02498000ea006c000000000801740000b8c050000000758028000034000000000000000000000300002602110000001701d9c001a88014000000001f022600020780a000000236c070000018000000000000000202580001670064000001e8407c0000a40000000000001900540000740000000000000000000000000000000000
-
-def PERM10 : ℕ := 0x718342956089352671404783291560683527194041756932806458932170936825741075432981607546392180486932175048653927106593827140659483721098736524107943582160715634289047693285106493721580416753928065394821709678532410914375826019563742805189324670156739248058394217601563428970538976241054397862107532846910176543298054398627107532869140367482591018536429706783459210945326871076832195401635972840348657291016438952704957863210
-
-def BASE10 : List ℕ := [15, 113, 402, 676, 840]
-
-theorem good13 : Good (colOf 13 55 COL13 (by norm_num)) :=
-  good_colOf 13 55 COL13 PERM13 BASE13 (by norm_num) (by norm_num) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
-
-theorem good10 : Good (colOf 10 42 COL10 (by norm_num)) :=
-  good_colOf 10 42 COL10 PERM10 BASE10 (by norm_num) (by norm_num) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
-
-theorem min13 : Minimum 13 55 := by
-  refine ⟨⟨_, good13⟩, fun r ⟨c, hc⟩ => ?_⟩
-  have h1 := pair_bound hc
-  have h2 : (13 - 2).choose 2 = 55 := by decide
+theorem feasible_of_rows {n m : ℕ} (rows : List (List ℕ))
+    (hlen : rows.length = m)
+    (hrows : ∀ i (hi : i < rows.length), rowCheck n rows[i] = true)
+    (hc : ∀ k < 2^n/256, coverCheck n rows k = true)
+    (hn : 256 ∣ 2^n) : Feasible n m := by
+  classical
+  have covers (A : Block n) : ∃ i, ∃ hi : i < rows.length, ∃ a ∈ rows[i], decode n a = A.val := by
+    obtain ⟨a, ha, hA⟩ := mask_of_finset A.val
+    let k := a/256
+    let r := a%256
+    have hkr : 256*k+r = a := by dsimp [k,r]; omega
+    have hk : k < 2^n/256 := by
+      obtain ⟨q,hq⟩ := hn
+      rw [hq] at ha ⊢
+      dsimp [k]
+      omega
+    have hr : r < 256 := Nat.mod_lt _ (by decide)
+    have test := List.all_eq_true.mp (hc k hk) r (List.mem_range.mpr hr)
+    change (if (decode n (256*k+r)).card = 4 then (bucket k rows.flatten).testBit r
+      else true) = true at test
+    rw [hkr, hA, if_pos A.property] at test
+    have hm : a ∈ rows.flatten := hkr ▸ mem_of_bucket_bit test
+    obtain ⟨row, hrow, hm⟩ := List.mem_flatten.mp hm
+    obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.mp hrow
+    exact ⟨i,hi,a,hm,hA⟩
+  choose i hi a ha hA using covers
+  let c : Block n → Fin m := fun A => ⟨i A, hlen ▸ hi A⟩
+  refine ⟨c, ?_⟩
+  intro A B hcolor hinter
+  have hiAB : i A = i B := congrArg Fin.val hcolor
+  have hb : a B ∈ rows[i A]'(hi A) := by simpa only [hiAB] using ha B
+  by_contra hne
+  have hab : a A ≠ a B := by
+    intro he
+    apply hne
+    exact Subtype.ext ((hA A).symm.trans (he ▸ hA B))
+  have bound := row_check_sound (hrows (i A) (hi A)) (ha A) hb hab
+  rw [hA A, hA B] at bound
   omega
+def rows10 : List (List ℕ) := [
+  [113, 897, 150, 298, 588],
+  [99, 898, 172, 340, 537],
+  [71, 900, 216, 297, 562],
+  [15, 904, 177, 338, 612],
+  [30, 912, 226, 293, 585],
+  [60, 928, 197, 330, 531],
+  [120, 960, 139, 277, 550],
+  [785, 225, 294, 650, 92],
+  [802, 195, 332, 660, 57],
+  [836, 135, 281, 680, 114],
+  [777, 142, 306, 720, 101],
+  [786, 156, 356, 673, 75],
+  [804, 184, 329, 706, 23],
+  [840, 240, 275, 645, 46],
+  [201, 801, 390, 58, 596],
+  [147, 834, 396, 116, 553],
+  [166, 773, 408, 105, 594],
+  [204, 778, 432, 83, 549],
+  [153, 788, 480, 39, 586],
+  [178, 808, 449, 78, 533],
+  [228, 848, 387, 29, 554],
+  [169, 833, 102, 658, 284],
+  [210, 771, 77, 676, 312],
+  [165, 774, 27, 712, 368],
+  [202, 780, 54, 657, 353],
+  [149, 792, 108, 674, 323],
+  [170, 816, 89, 708, 263],
+  [212, 864, 51, 649, 270],
+  [393, 609, 646, 90, 308],
+  [402, 579, 652, 53, 360],
+  [420, 519, 664, 106, 337],
+  [456, 526, 688, 85, 291],
+  [401, 540, 736, 43, 326],
+  [418, 568, 705, 86, 269],
+  [452, 624, 643, 45, 282],
+  [389, 593, 154, 354, 556],
+  [394, 547, 180, 325, 600],
+  [404, 582, 232, 267, 561],
+  [424, 525, 209, 278, 610],
+  [464, 538, 163, 300, 581],
+  [417, 564, 198, 344, 523],
+  [450, 616, 141, 305, 534]]
 
-theorem min12 : Minimum 12 55 := by
-  refine ⟨feas_mono (by norm_num) ⟨_, good13⟩, fun r ⟨c, hc⟩ => ?_⟩
-  have h1 := (conj3 (by norm_num) c hc).1 (by norm_num)
-  norm_num at h1
-  omega
+set_option maxRecDepth 4096 in
+theorem feasible10 : Feasible 10 42 := by
+  refine feasible_of_rows rows10 rfl ?_ ?_ (by decide)
+  · intro i hi
+    have hi' : i < 42 := hi
+    interval_cases i <;> rfl
+  · intro k hk
+    have hk' : k < 4 := hk
+    interval_cases k <;> rfl
 
-theorem min11 : Minimum 11 55 := by
-  refine ⟨feas_mono (by norm_num) ⟨_, good13⟩, fun r ⟨c, hc⟩ => ?_⟩
-  have h1 := lower_of_cls (fun j => cls_le_of hc 6 (by norm_num) j)
-  have h2 : (11 : ℕ).choose 4 = 330 := by decide
-  omega
+def rows13 : List (List ℕ) := [
+  [101, 202, 404, 808, 1616, 3232, 6464, 4737, 1283, 2566, 5132, 2073, 4146],
+  [141, 282, 564, 1128, 2256, 4512, 833, 1666, 3332, 6664, 5137, 2083, 4166],
+  [177, 354, 708, 1416, 2832, 5664, 3137, 6274, 4357, 523, 1046, 2092, 4184],
+  [275, 1158, 60, 5384, 2464, 4304, 3600, 1121, 4642, 6149, 2122, 836, 649],
+  [550, 2316, 120, 2577, 4928, 417, 7200, 2242, 1093, 4107, 4244, 1672, 1298],
+  [1100, 4632, 240, 5154, 1665, 834, 6209, 4484, 2186, 23, 297, 3344, 2596],
+  [2200, 1073, 480, 2117, 3330, 1668, 4227, 777, 4372, 46, 594, 6688, 5192],
+  [4400, 2146, 960, 4234, 6660, 3336, 263, 1554, 553, 92, 1188, 5185, 2193],
+  [609, 4292, 1920, 277, 5129, 6672, 526, 3108, 1106, 184, 2376, 2179, 4386],
+  [1218, 393, 3840, 554, 2067, 5153, 1052, 6216, 2212, 368, 4752, 4358, 581],
+  [2436, 786, 7680, 1108, 4134, 2115, 2104, 4241, 4424, 736, 1313, 525, 1162],
+  [4872, 1572, 7169, 2216, 77, 4230, 4208, 291, 657, 1472, 2626, 1050, 2324],
+  [1553, 3144, 6147, 4432, 154, 269, 225, 582, 1314, 2944, 5252, 2100, 4648],
+  [3106, 6288, 4103, 673, 308, 538, 450, 1164, 2628, 5888, 2313, 4200, 1105],
+  [6212, 4385, 15, 1346, 616, 1076, 900, 2328, 5256, 3585, 4626, 209, 2210],
+  [4233, 579, 30, 2692, 1232, 2152, 1800, 4656, 2321, 7170, 1061, 418, 4420],
+  [547, 2310, 652, 4392, 2224, 6720, 1808, 449, 5250, 4117, 90, 1124, 3081],
+  [1094, 4620, 1304, 593, 4448, 5249, 3616, 898, 2309, 43, 180, 2248, 6162],
+  [2188, 1049, 2608, 1186, 705, 2307, 7232, 1796, 4618, 86, 360, 4496, 4133],
+  [4376, 2098, 5216, 2372, 1410, 4614, 6273, 3592, 1045, 172, 720, 801, 75],
+  [561, 4196, 2241, 4744, 2820, 1037, 4355, 7184, 2090, 344, 1440, 1602, 150],
+  [1122, 201, 4482, 1297, 5640, 2074, 519, 6177, 4180, 688, 2880, 3204, 300],
+  [2244, 402, 773, 2594, 3089, 4148, 1038, 4163, 169, 1376, 5760, 6408, 600],
+  [4488, 804, 1546, 5188, 6178, 105, 2076, 135, 338, 2752, 3329, 4625, 1200],
+  [785, 1608, 3092, 2185, 4165, 210, 4152, 270, 676, 5504, 6658, 1059, 2400],
+  [1570, 3216, 6184, 4370, 139, 420, 113, 540, 1352, 2817, 5125, 2118, 4800],
+  [3140, 6432, 4177, 549, 278, 840, 226, 1080, 2704, 5634, 2059, 4236, 1409],
+  [6280, 4673, 163, 1098, 556, 1680, 452, 2160, 5408, 3077, 4118, 281, 2818],
+  [4369, 1155, 326, 2196, 1112, 3360, 904, 4320, 2625, 6154, 45, 562, 5636],
+  [531, 102, 2572, 216, 6192, 928, 5696, 2369, 3202, 4229, 4362, 1300, 1065],
+  [1062, 204, 5144, 432, 4193, 1856, 3201, 4738, 6404, 267, 533, 2600, 2130],
+  [2124, 408, 2097, 864, 195, 3712, 6402, 1285, 4617, 534, 1066, 5200, 4260],
+  [4248, 816, 4194, 1728, 390, 7424, 4613, 2570, 1043, 1068, 2132, 2209, 329],
+  [305, 1632, 197, 3456, 780, 6657, 1035, 5140, 2086, 2136, 4264, 4418, 658],
+  [610, 3264, 394, 6912, 1560, 5123, 2070, 2089, 4172, 4272, 337, 645, 1316],
+  [1220, 6528, 788, 5633, 3120, 2055, 4140, 4178, 153, 353, 674, 1290, 2632],
+  [2440, 4865, 1576, 3075, 6240, 4110, 89, 165, 306, 706, 1348, 2580, 5264],
+  [4880, 1539, 3152, 6150, 4289, 29, 178, 330, 612, 1412, 2696, 5160, 2337],
+  [1569, 3078, 6304, 4109, 387, 58, 356, 660, 1224, 2824, 5392, 2129, 4674],
+  [3138, 6156, 4417, 27, 774, 116, 712, 1320, 2448, 5648, 2593, 4258, 1157],
+  [6276, 4121, 643, 54, 1548, 232, 1424, 2640, 4896, 3105, 5186, 325, 2314],
+  [4361, 51, 1286, 108, 3096, 464, 2848, 5280, 1601, 6210, 2181, 650, 4628],
+  [4115, 1542, 4364, 2584, 1328, 7296, 4704, 897, 2370, 2085, 170, 212, 1097],
+  [39, 3084, 537, 5168, 2656, 6401, 1217, 1794, 4740, 4170, 340, 424, 2194],
+  [78, 6168, 1074, 2145, 5312, 4611, 2434, 3588, 1289, 149, 680, 848, 4388],
+  [156, 4145, 2148, 4290, 2433, 1031, 4868, 7176, 2578, 298, 1360, 1696, 585],
+  [312, 99, 4296, 389, 4866, 2062, 1545, 6161, 5156, 596, 2720, 3392, 1170],
+  [624, 198, 401, 778, 1541, 4124, 3090, 4131, 2121, 1192, 5440, 6784, 2340],
+  [1248, 396, 802, 1556, 3082, 57, 6180, 71, 4242, 2384, 2689, 5377, 4680],
+  [2496, 792, 1604, 3112, 6164, 114, 4169, 142, 293, 4768, 5378, 2563, 1169],
+  [4992, 1584, 3208, 6224, 4137, 228, 147, 284, 586, 1345, 2565, 5126, 2338],
+  [1793, 3168, 6416, 4257, 83, 456, 294, 568, 1172, 2690, 5130, 2061, 4676],
+  [3586, 6336, 4641, 323, 166, 912, 588, 1136, 2344, 5380, 2069, 4122, 1161],
+  [7172, 4481, 1091, 646, 332, 1824, 1176, 2272, 4688, 2569, 4138, 53, 2322],
+  [6153, 771, 2182, 1292, 664, 3648, 2352, 4544, 1185, 5138, 85, 106, 4644]]
 
-theorem min10 : Minimum 10 42 := by
-  refine ⟨⟨_, good10⟩, fun r ⟨c, hc⟩ => ?_⟩
-  have h1 := lower_of_cls (fun j => cls_le_of hc 5 (by norm_num) j)
-  have h2 : (10 : ℕ).choose 4 = 210 := by decide
-  omega
+set_option maxRecDepth 4096 in
+theorem covered13_0 : coverCheck 13 rows13 0 = true := by rfl
 
-end OMA.Aux363198
+set_option maxRecDepth 4096 in
+theorem covered13_1 : coverCheck 13 rows13 1 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_2 : coverCheck 13 rows13 2 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_3 : coverCheck 13 rows13 3 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_4 : coverCheck 13 rows13 4 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_5 : coverCheck 13 rows13 5 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_6 : coverCheck 13 rows13 6 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_7 : coverCheck 13 rows13 7 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_8 : coverCheck 13 rows13 8 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_9 : coverCheck 13 rows13 9 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_10 : coverCheck 13 rows13 10 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_11 : coverCheck 13 rows13 11 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_12 : coverCheck 13 rows13 12 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_13 : coverCheck 13 rows13 13 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_14 : coverCheck 13 rows13 14 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_15 : coverCheck 13 rows13 15 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_16 : coverCheck 13 rows13 16 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_17 : coverCheck 13 rows13 17 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_18 : coverCheck 13 rows13 18 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_19 : coverCheck 13 rows13 19 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_20 : coverCheck 13 rows13 20 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_21 : coverCheck 13 rows13 21 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_22 : coverCheck 13 rows13 22 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_23 : coverCheck 13 rows13 23 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_24 : coverCheck 13 rows13 24 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_25 : coverCheck 13 rows13 25 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_26 : coverCheck 13 rows13 26 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_27 : coverCheck 13 rows13 27 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_28 : coverCheck 13 rows13 28 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_29 : coverCheck 13 rows13 29 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_30 : coverCheck 13 rows13 30 = true := by rfl
+
+set_option maxRecDepth 4096 in
+theorem covered13_31 : coverCheck 13 rows13 31 = true := by rfl
+
+theorem feasible13 : Feasible 13 55 := by
+  refine feasible_of_rows rows13 rfl ?_ ?_ (by decide)
+  · intro i hi
+    have hi' : i < 55 := hi
+    interval_cases i <;> rfl
+  · intro k hk
+    have hk' : k < 32 := hk
+    interval_cases k
+    · exact covered13_0
+    · exact covered13_1
+    · exact covered13_2
+    · exact covered13_3
+    · exact covered13_4
+    · exact covered13_5
+    · exact covered13_6
+    · exact covered13_7
+    · exact covered13_8
+    · exact covered13_9
+    · exact covered13_10
+    · exact covered13_11
+    · exact covered13_12
+    · exact covered13_13
+    · exact covered13_14
+    · exact covered13_15
+    · exact covered13_16
+    · exact covered13_17
+    · exact covered13_18
+    · exact covered13_19
+    · exact covered13_20
+    · exact covered13_21
+    · exact covered13_22
+    · exact covered13_23
+    · exact covered13_24
+    · exact covered13_25
+    · exact covered13_26
+    · exact covered13_27
+    · exact covered13_28
+    · exact covered13_29
+    · exact covered13_30
+    · exact covered13_31
+
+end QuadColoringProof
+
+open OMA.S_mo_363198.QuadColoring QuadColoringProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_363198.main := by
-  refine ⟨⟨OMA.Aux363198.min10, OMA.Aux363198.min11, OMA.Aux363198.min12, OMA.Aux363198.min13⟩,
-    fun c hc => OMA.Aux363198.conj2 c hc, fun hn c hc => OMA.Aux363198.conj3 hn c hc,
-    fun hn c => OMA.Aux363198.conj4 hn c, fun hL n hn hN => OMA.Aux363198.conj5 hL n hn hN,
-    OMA.Aux363198.conj6⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact ⟨⟨feasible10, fun _ => lower10⟩,
+      ⟨restrict (by decide) feasible13, fun _ => lower11⟩,
+      ⟨restrict (by decide) feasible13, fun _ => lower12⟩,
+      ⟨feasible13, fun _ => lower13⟩⟩
+  · intro n m c hc
+    exact global_bound c hc
+  · intro n m hn c hc
+    exact residue_bounds hn c hc
+  · intro n hn c
+    exact ⟨good_iff_large c, fun h => large_mod hn ((good_iff_large c).1 h)⟩
+  · intro N₀ h n hn hN
+    exact eventual_bounds h n hn hN
+  · intro h
+    exact ⟨minimum_before_large (n := 15) (by decide) (by decide) h,
+      minimum_from_large (n := 16) (by decide) h⟩

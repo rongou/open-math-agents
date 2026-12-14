@@ -4,7 +4,7 @@ source "$(dirname "$0")/../tools/merger_spacing.sh"
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 export GITHUB_WORKSPACE=$fixture OMA_WRITER_SPACING=1 OMA_WRITER_CLOCK="$fixture/clock"
-export OMA_PUSH_GAP=0
+export OMA_PUSH_GAP=0 MERGER_PUSH_KILL=90   # (the checks below were written for the 90 s kill; the default 150 is checked in test_merger_push_kill.sh)
 fixture_now=1000000000
 date() { printf '%s\n' "$fixture_now"; }
 

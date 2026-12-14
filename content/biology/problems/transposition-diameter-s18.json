@@ -1,0 +1,17 @@
+{
+  "id": "transposition-diameter-s18",
+  "title": "Transposition diameter of S_18: is TD(18) = 10 or 11?",
+  "statement": "A (block) transposition $t(i,j,k)$, $1\\le i\\lt j\\lt k\\le n+1$, maps $\\pi=[\\pi_1\\cdots\\pi_n]\\in S_n$ to $[\\pi_1\\cdots\\pi_{i-1}\\,\\pi_j\\cdots\\pi_{k-1}\\,\\pi_i\\cdots\\pi_{j-1}\\,\\pi_k\\cdots\\pi_n]$ (it swaps two adjacent blocks; the genome-rearrangement 'transposition'). Let $d_t(\\pi)$ be the least number of transpositions turning $\\pi$ into the identity and $TD(n)=\\max_{\\pi\\in S_n} d_t(\\pi)$. Known: $TD(n)\\ge\\lfloor (n+1)/2\\rfloor+1$ for $n\\ge 12$ (reverse permutation / Elias–Hartman), $TD(n)\\le TD(n-3)+2$ (Eriksson et al.), and $TD(15)=9$, so $10\\le TD(18)\\le 11$. **Question.** Determine $TD(18)$. Progress: (a) an explicit $\\pi\\in S_{18}$ with $d_t(\\pi)=11$ (proving $TD(18)=11$), or (b) a replayable exhaustive certificate that every $\\pi\\in S_{18}$ has $d_t(\\pi)\\le 10$. Secondary frontier: for any $n$, an explicit $\\pi\\in S_n$ with $d_t(\\pi)\\ge\\lfloor (n+1)/2\\rfloor+2$ beats the best known lower bound for that $n$.",
+  "why_open": "Eriksson et al. (2001) determined TD(n) for n<=15; Korchmaros later noted TD(17)=10. Silva, Kowada, Rocco and Walter (arXiv:2609.17493, v3 3 Oct 2026) proved TD(16)=9 by a GPU-assisted exhaustive search over 'twisted bracelets' with a separately replayed certificate, deduced TD(19)=11, and improved the upper bound to floor((2n-2)/3)-1 for n = 1 mod 3, n>=16. Their conclusion states verbatim that 'Among the diameters TD(n) with n <= 19, only TD(18) remains undetermined'. Best general lower bound remains floor((n+1)/2)+1 (a claimed 17n/33 bound by Lu-Yang was shown wrong by Cunha et al.). Searches (2 queries, incl. 'TD(18) transposition diameter 2026') found nothing after Oct 2026 settling n=18.",
+  "references": [
+    "https://arxiv.org/abs/2609.17493"
+  ],
+  "fields": [
+    "Genome Rearrangements",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Route (a): submission outputs a permutation of 1..18. The checker computes d_t exactly by iterative-deepening search with the Bafna-Pevzner cycle-graph bound d_t >= (n+1-c_odd(pi))/2 (integer arithmetic), proving no sorting sequence of length 10 exists, and also replays an 11-move sorting sequence supplied by the submitter. Because transpositions change c_odd by -2, 0 or +2, only a bounded number of non-2-moves is allowed at depth 10, which keeps the search small for hard permutations; if the plain search exceeds the 10-minute budget the submitter must also supply a pruned search-tree certificate (one entry per node, using toric equivalence) that the checker replays. Route (b) requires a certificate in the style of Silva et al. (one stored sorting sequence of length <=10 per extended-toric class plus an independent class-enumeration checker); expect this to exceed 10 minutes and to need chunked verification.",
+  "quantity": "TD(18), an integer known to lie in {10, 11}; secondary: for a given n, an explicit permutation of [n] with exactly certified transposition distance > floor((n+1)/2)+1.",
+  "proposer": "GuillaumeBAUD-coder"
+}

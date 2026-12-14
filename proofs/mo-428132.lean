@@ -9,19 +9,19 @@ open OMA.S_mo_428132
 open Polynomial
 open scoped Polynomial
 
-abbrev mo428132Prime : Ideal ℚ[X] := Ideal.span {Polynomial.X}
+abbrev q0 : Ideal ℚ[X] := Ideal.span {Polynomial.X}
 
-instance mo428132Prime_maximal : mo428132Prime.IsMaximal := by
+instance mo428132Prime_maximal : q0.IsMaximal := by
   change (Ideal.span {(Polynomial.X : ℚ[X])}).IsMaximal
   rw [← Polynomial.ker_constantCoeff]
   exact RingHom.ker_isMaximal_of_surjective _ (fun r ↦ ⟨Polynomial.C r, by simp⟩)
 
-abbrev Mo428132A := Localization.AtPrime mo428132Prime
-abbrev Mo428132B := PowerSeries ℚ
+abbrev q1 := Localization.AtPrime q0
+abbrev q2 := PowerSeries ℚ
 
-noncomputable def mo428132Map : Mo428132A →+* Mo428132B :=
+noncomputable def q3 : q1 →+* q2 :=
   IsLocalization.lift (g := Polynomial.coeToPowerSeries.ringHom)
-    (M := mo428132Prime.primeCompl) fun y ↦ by
+    (M := q0.primeCompl) fun y ↦ by
       rw [PowerSeries.isUnit_iff_constantCoeff]
       apply isUnit_iff_ne_zero.mpr
       have h := Ideal.mem_primeCompl_iff.mp y.property
@@ -29,61 +29,61 @@ noncomputable def mo428132Map : Mo428132A →+* Mo428132B :=
         PowerSeries.coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe] using h
 
 @[simp] lemma mo428132Map_algebraMap (v : ℚ[X]) :
-    mo428132Map (algebraMap ℚ[X] Mo428132A v) = (v : Mo428132B) :=
+    q3 (algebraMap ℚ[X] q1 v) = (v : q2) :=
   IsLocalization.lift_eq _ _
 
 @[simp] lemma mo428132Map_X :
-    mo428132Map (algebraMap ℚ[X] Mo428132A Polynomial.X) = PowerSeries.X := by
+    q3 (algebraMap ℚ[X] q1 Polynomial.X) = PowerSeries.X := by
   simp
 
-lemma mo428132Map_maximalIdeal :
-    (IsLocalRing.maximalIdeal Mo428132A).map mo428132Map =
-      Ideal.span {(PowerSeries.X : Mo428132B)} := by
+lemma q4 :
+    (IsLocalRing.maximalIdeal q1).map q3 =
+      Ideal.span {(PowerSeries.X : q2)} := by
   rw [← Localization.AtPrime.map_eq_maximalIdeal, Ideal.map_map]
   exact (Ideal.map_span _ _).trans (by
-    simp [mo428132Prime])
+    simp [q0])
 
-lemma mo428132Map_pow_le (n : ℕ) :
-    IsLocalRing.maximalIdeal Mo428132A ^ n ≤
-      (Ideal.span {(PowerSeries.X : Mo428132B)} ^ n).comap mo428132Map := by
-  rw [← Ideal.map_le_iff_le_comap, Ideal.map_pow, mo428132Map_maximalIdeal]
+lemma q5 (n : ℕ) :
+    IsLocalRing.maximalIdeal q1 ^ n ≤
+      (Ideal.span {(PowerSeries.X : q2)} ^ n).comap q3 := by
+  rw [← Ideal.map_le_iff_le_comap, Ideal.map_pow, q4]
 
-noncomputable def mo428132QuotientMap (n : ℕ) :=
-  Ideal.quotientMap (Ideal.span {(PowerSeries.X : Mo428132B)} ^ n)
-    mo428132Map (mo428132Map_pow_le n)
+noncomputable def q6 (n : ℕ) :=
+  Ideal.quotientMap (Ideal.span {(PowerSeries.X : q2)} ^ n)
+    q3 (q5 n)
 
-lemma mo428132_quotient_bijective (n : ℕ) :
-    Function.Bijective (mo428132QuotientMap n) := by
-  let e := IsLocalization.AtPrime.equivQuotMaximalIdealPow mo428132Prime Mo428132A n
+lemma q7 (n : ℕ) :
+    Function.Bijective (q6 n) := by
+  let e := IsLocalization.AtPrime.equivQuotMaximalIdealPow q0 q1 n
   have heq :
-      (mo428132QuotientMap n).comp e.toRingEquiv.toRingHom =
-      Ideal.quotientMap (Ideal.span {(PowerSeries.X : Mo428132B)} ^ n)
-        Polynomial.coeToPowerSeries.ringHom (I := mo428132Prime ^ n) (by
+      (q6 n).comp e.toRingEquiv.toRingHom =
+      Ideal.quotientMap (Ideal.span {(PowerSeries.X : q2)} ^ n)
+        Polynomial.coeToPowerSeries.ringHom (I := q0 ^ n) (by
           rw [← Ideal.map_le_iff_le_comap, Ideal.map_pow, Ideal.map_span]
           simp) := by
     apply RingHom.ext
     intro p
     obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective p
-    simp [e, mo428132QuotientMap, Ideal.quotientMap_mk]
-  have hinj : Function.Injective ((mo428132QuotientMap n).comp e.toRingEquiv.toRingHom) := by
+    simp [e, q6, Ideal.quotientMap_mk]
+  have hinj : Function.Injective ((q6 n).comp e.toRingEquiv.toRingHom) := by
     rw [heq]
     apply Ideal.quotientMap_injective'
     intro p hp
-    change ((p : ℚ[X]) : Mo428132B) ∈ Ideal.span {(PowerSeries.X : Mo428132B)} ^ n at hp
-    rw [mo428132Prime, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
+    change ((p : ℚ[X]) : q2) ∈ Ideal.span {(PowerSeries.X : q2)} ^ n at hp
+    rw [q0, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
       Polynomial.X_pow_dvd_iff]
     rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hp
     obtain ⟨q, hq⟩ := hp
     intro d hd
     rw [← Polynomial.coeff_coe, hq, PowerSeries.coeff_X_pow_mul', if_neg (not_le.mpr hd)]
-  have hsurj : Function.Surjective ((mo428132QuotientMap n).comp e.toRingEquiv.toRingHom) := by
+  have hsurj : Function.Surjective ((q6 n).comp e.toRingEquiv.toRingHom) := by
     rw [heq]
     intro p
     obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective p
     refine ⟨Ideal.Quotient.mk _ (q.trunc n), ?_⟩
     rw [Ideal.quotientMap_mk, Ideal.Quotient.eq]
     rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-    change PowerSeries.X ^ n ∣ ((q.trunc n : ℚ[X]) : Mo428132B) - q
+    change PowerSeries.X ^ n ∣ ((q.trunc n : ℚ[X]) : q2) - q
     refine ⟨-(PowerSeries.mk fun i ↦ PowerSeries.coeff (i + n) q), ?_⟩
     have hq := PowerSeries.eq_X_pow_mul_shift_add_trunc n q
     rw [mul_neg]
@@ -95,112 +95,112 @@ lemma mo428132_quotient_bijective (n : ℕ) :
       obtain ⟨v, hv⟩ := hsurj q
       exact ⟨e v, hv⟩⟩
 
-abbrev mo428132I : Ideal Mo428132A := IsLocalRing.maximalIdeal Mo428132A
-abbrev mo428132J : Ideal Mo428132B := Ideal.span {PowerSeries.X}
+abbrev q8 : Ideal q1 := IsLocalRing.maximalIdeal q1
+abbrev q9 : Ideal q2 := Ideal.span {PowerSeries.X}
 
-noncomputable def mo428132QuotientEquiv (n : ℕ) :
-    (Mo428132A ⧸ mo428132I ^ n) ≃+* (Mo428132B ⧸ mo428132J ^ n) :=
-  RingEquiv.ofBijective _ (mo428132_quotient_bijective n)
+noncomputable def q10 (n : ℕ) :
+    (q1 ⧸ q8 ^ n) ≃+* (q2 ⧸ q9 ^ n) :=
+  RingEquiv.ofBijective _ (q7 n)
 
-lemma mo428132QuotientEquiv_mk (n : ℕ) (a : Mo428132A) :
-    mo428132QuotientEquiv n (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ (mo428132Map a) :=
+lemma q11 (n : ℕ) (a : q1) :
+    q10 n (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ (q3 a) :=
   rfl
 
-lemma mo428132QuotientEquiv_transition {m n : ℕ} (hmn : m ≤ n)
-    (x : Mo428132A ⧸ mo428132I ^ n) :
-    Ideal.Quotient.factorPow mo428132J hmn (mo428132QuotientEquiv n x) =
-      mo428132QuotientEquiv m (Ideal.Quotient.factorPow mo428132I hmn x) := by
+lemma q12 {m n : ℕ} (hmn : m ≤ n)
+    (x : q1 ⧸ q8 ^ n) :
+    Ideal.Quotient.factorPow q9 hmn (q10 n x) =
+      q10 m (Ideal.Quotient.factorPow q8 hmn x) := by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   rfl
 
-lemma mo428132Eval_transition {m n : ℕ} (hmn : m ≤ n)
-    (x : AdicCompletion mo428132I Mo428132A) :
-    Ideal.Quotient.factorPow mo428132I hmn (AdicCompletion.evalₐ mo428132I n x) =
-      AdicCompletion.evalₐ mo428132I m x := by
-  obtain ⟨r, rfl⟩ := AdicCompletion.mk_surjective mo428132I Mo428132A x
-  change Ideal.Quotient.factorPow mo428132I hmn
-      (AdicCompletion.evalₐ mo428132I n (AdicCompletion.mkₐ mo428132I r)) =
-    AdicCompletion.evalₐ mo428132I m (AdicCompletion.mkₐ mo428132I r)
+lemma q13 {m n : ℕ} (hmn : m ≤ n)
+    (x : AdicCompletion q8 q1) :
+    Ideal.Quotient.factorPow q8 hmn (AdicCompletion.evalₐ q8 n x) =
+      AdicCompletion.evalₐ q8 m x := by
+  obtain ⟨r, rfl⟩ := AdicCompletion.mk_surjective q8 q1 x
+  change Ideal.Quotient.factorPow q8 hmn
+      (AdicCompletion.evalₐ q8 n (AdicCompletion.mkₐ q8 r)) =
+    AdicCompletion.evalₐ q8 m (AdicCompletion.mkₐ q8 r)
   rw [AdicCompletion.evalₐ_mkₐ, AdicCompletion.evalₐ_mkₐ]
-  exact AdicCompletion.Ideal.mk_eq_mk mo428132I hmn r
+  exact AdicCompletion.Ideal.mk_eq_mk q8 hmn r
 
-private def mo428132FromQuotient (n : ℕ) :
-    AdicCompletion mo428132I Mo428132A →+* (Mo428132B ⧸ mo428132J ^ n) :=
-  (mo428132QuotientEquiv n).toRingHom.comp (AdicCompletion.evalₐ mo428132I n).toRingHom
+private def q14 (n : ℕ) :
+    AdicCompletion q8 q1 →+* (q2 ⧸ q9 ^ n) :=
+  (q10 n).toRingHom.comp (AdicCompletion.evalₐ q8 n).toRingHom
 
-private lemma mo428132FromQuotient_compat {m n : ℕ} (hmn : m ≤ n) :
-    (Ideal.Quotient.factorPow mo428132J hmn).comp (mo428132FromQuotient n) =
-      mo428132FromQuotient m := by
+private lemma q15 {m n : ℕ} (hmn : m ≤ n) :
+    (Ideal.Quotient.factorPow q9 hmn).comp (q14 n) =
+      q14 m := by
   apply RingHom.ext
   intro x
-  change Ideal.Quotient.factorPow mo428132J hmn
-      (mo428132QuotientEquiv _ (AdicCompletion.evalₐ mo428132I _ x)) =
-    mo428132QuotientEquiv _ (AdicCompletion.evalₐ mo428132I _ x)
-  rw [mo428132QuotientEquiv_transition, mo428132Eval_transition]
+  change Ideal.Quotient.factorPow q9 hmn
+      (q10 _ (AdicCompletion.evalₐ q8 _ x)) =
+    q10 _ (AdicCompletion.evalₐ q8 _ x)
+  rw [q12, q13]
 
-noncomputable def mo428132FromCompletion : AdicCompletion mo428132I Mo428132A →+* Mo428132B :=
-  IsAdicComplete.liftRingHom mo428132J mo428132FromQuotient mo428132FromQuotient_compat
+noncomputable def q16 : AdicCompletion q8 q1 →+* q2 :=
+  IsAdicComplete.liftRingHom q9 q14 q15
 
-@[simp] lemma mo428132FromCompletion_mk (n : ℕ) (x : AdicCompletion mo428132I Mo428132A) :
-    Ideal.Quotient.mk (mo428132J ^ n) (mo428132FromCompletion x) =
-      mo428132QuotientEquiv n (AdicCompletion.evalₐ mo428132I n x) := by
-  exact IsAdicComplete.mk_liftRingHom mo428132J mo428132FromQuotient
-    mo428132FromQuotient_compat n x
+@[simp] lemma mo428132FromCompletion_mk (n : ℕ) (x : AdicCompletion q8 q1) :
+    Ideal.Quotient.mk (q9 ^ n) (q16 x) =
+      q10 n (AdicCompletion.evalₐ q8 n x) := by
+  exact IsAdicComplete.mk_liftRingHom q9 q14
+    q15 n x
 
-private def mo428132ToQuotient (n : ℕ) : Mo428132B →+* (Mo428132A ⧸ mo428132I ^ n) :=
-  (mo428132QuotientEquiv n).symm.toRingHom.comp (Ideal.Quotient.mk _)
+private def q17 (n : ℕ) : q2 →+* (q1 ⧸ q8 ^ n) :=
+  (q10 n).symm.toRingHom.comp (Ideal.Quotient.mk _)
 
-private lemma mo428132ToQuotient_compat {m n : ℕ} (hmn : m ≤ n) :
-    (Ideal.Quotient.factorPow mo428132I hmn).comp (mo428132ToQuotient n) =
-      mo428132ToQuotient m := by
+private lemma q18 {m n : ℕ} (hmn : m ≤ n) :
+    (Ideal.Quotient.factorPow q8 hmn).comp (q17 n) =
+      q17 m := by
   apply RingHom.ext
   intro x
-  change Ideal.Quotient.factorPow mo428132I hmn
-      ((mo428132QuotientEquiv n).symm (Ideal.Quotient.mk _ x)) =
-    (mo428132QuotientEquiv m).symm (Ideal.Quotient.mk _ x)
-  apply (mo428132QuotientEquiv m).injective
-  rw [← mo428132QuotientEquiv_transition, RingEquiv.apply_symm_apply,
+  change Ideal.Quotient.factorPow q8 hmn
+      ((q10 n).symm (Ideal.Quotient.mk _ x)) =
+    (q10 m).symm (Ideal.Quotient.mk _ x)
+  apply (q10 m).injective
+  rw [← q12, RingEquiv.apply_symm_apply,
     RingEquiv.apply_symm_apply]
   rfl
 
-noncomputable def mo428132ToCompletion : Mo428132B →+* AdicCompletion mo428132I Mo428132A :=
-  AdicCompletion.liftRingHom mo428132I mo428132ToQuotient mo428132ToQuotient_compat
+noncomputable def q19 : q2 →+* AdicCompletion q8 q1 :=
+  AdicCompletion.liftRingHom q8 q17 q18
 
-@[simp] lemma mo428132ToCompletion_eval (n : ℕ) (x : Mo428132B) :
-    AdicCompletion.evalₐ mo428132I n (mo428132ToCompletion x) =
-      (mo428132QuotientEquiv n).symm (Ideal.Quotient.mk _ x) := by
-  exact AdicCompletion.evalₐ_liftRingHom mo428132I mo428132ToQuotient
-    mo428132ToQuotient_compat n x
+@[simp] lemma mo428132ToCompletion_eval (n : ℕ) (x : q2) :
+    AdicCompletion.evalₐ q8 n (q19 x) =
+      (q10 n).symm (Ideal.Quotient.mk _ x) := by
+  exact AdicCompletion.evalₐ_liftRingHom q8 q17
+    q18 n x
 
-noncomputable def mo428132CompletionEquiv : AdicCompletion mo428132I Mo428132A ≃+* Mo428132B where
-  __ := mo428132FromCompletion
-  invFun := mo428132ToCompletion
+noncomputable def q20 : AdicCompletion q8 q1 ≃+* q2 where
+  __ := q16
+  invFun := q19
   left_inv x := AdicCompletion.ext_evalₐ (fun n ↦ by simp)
   right_inv := by
-    have h : (mo428132FromCompletion ∘ mo428132ToCompletion) = id := by
-      apply IsHausdorff.funext' mo428132J
+    have h : (q16 ∘ q19) = id := by
+      apply IsHausdorff.funext' q9
       intro n x
       simp
     exact congrFun h
 
-@[simp] lemma mo428132CompletionEquiv_algebraMap (a : Mo428132A) :
-    mo428132CompletionEquiv (algebraMap Mo428132A _ a) = mo428132Map a := by
-  have h : (mo428132FromCompletion ∘ algebraMap Mo428132A _) = ⇑mo428132Map := by
-    apply IsHausdorff.funext' mo428132J
+@[simp] lemma mo428132CompletionEquiv_algebraMap (a : q1) :
+    q20 (algebraMap q1 _ a) = q3 a := by
+  have h : (q16 ∘ algebraMap q1 _) = ⇑q3 := by
+    apply IsHausdorff.funext' q9
     intro n x
-    simp [AdicCompletion.algebraMap_apply, mo428132QuotientEquiv_mk]
+    simp [AdicCompletion.algebraMap_apply, q11]
   exact congrFun h a
 
 open Algebra TensorProduct Ideal nonZeroDivisors
 
-private theorem mo428132_artinian_regular (D : Type) [CommRing D] [IsArtinianRing D]
+private theorem q21 (D : Type) [CommRing D] [IsArtinianRing D]
     [IsReduced D] : IsRegularRing D := by
   rw [isRegularRing_iff]
   intro p hp
   let f := (IsArtinianRing.isField_of_isReduced_of_isLocalRing (Localization.AtPrime p)).toField
   infer_instance
 
-private theorem mo428132_field_geometricallyRegular (k F K : Type) [Field k] [Field F]
+private theorem q22 (k F K : Type) [Field k] [Field F]
     [Field K] [CharZero k] [Algebra k F] [Algebra k K] [Module.Finite k K] :
     IsRegularRing (K ⊗[k] F) := by
   letI : Algebra.FormallyEtale k K := Algebra.FormallyEtale.of_isSeparable k K
@@ -209,10 +209,10 @@ private theorem mo428132_field_geometricallyRegular (k F K : Type) [Field k] [Fi
   letI : IsArtinianRing (F ⊗[k] K) := IsArtinianRing.of_finite F _
   letI : IsReduced (F ⊗[k] K) :=
     Algebra.FormallyUnramified.isReduced_of_field F _
-  letI := mo428132_artinian_regular (F ⊗[k] K)
+  letI := q21 (F ⊗[k] K)
   exact IsRegularRing.of_ringEquiv (Algebra.TensorProduct.comm k F K).toRingEquiv
 
-private theorem mo428132_fiber_closed (R S : Type) [CommRing R] [CommRing S]
+private theorem q23 (R S : Type) [CommRing R] [CommRing S]
     [IsLocalRing R] [IsLocalRing S] [Algebra R S]
     (hmap : (IsLocalRing.maximalIdeal R).map (algebraMap R S) = IsLocalRing.maximalIdeal S) :
     IsField ((IsLocalRing.maximalIdeal R).Fiber S) := by
@@ -232,7 +232,7 @@ private theorem mo428132_fiber_closed (R S : Type) [CommRing R] [CommRing S]
     exact (inferInstance : Field (IsLocalRing.ResidueField S)).toIsField
   exact (e.toRingEquiv.trans eQ.symm).toMulEquiv.isField hfield
 
-private theorem mo428132_fiber_generic (R S : Type) [CommRing R] [CommRing S]
+private theorem q24 (R S : Type) [CommRing R] [CommRing S]
     [IsDomain R] [IsDomain S] [IsDiscreteValuationRing S] [Algebra R S]
     (inj : Function.Injective (algebraMap R S)) (t : R)
     (ht : Irreducible (algebraMap R S t)) : IsField ((⊥ : Ideal R).Fiber S) := by
@@ -267,7 +267,7 @@ private theorem mo428132_fiber_generic (R S : Type) [CommRing R] [CommRing S]
     exact (RingEquiv.quotientBot SO).toMulEquiv.isField hf
   exact e.toRingEquiv.toMulEquiv.isField hq
 
-theorem mo428132_of_DVR (R S : Type) [CommRing R] [CommRing S]
+theorem q25 (R S : Type) [CommRing R] [CommRing S]
     [IsDomain R] [IsDomain S] [IsDiscreteValuationRing R] [IsDiscreteValuationRing S]
     [Algebra ℚ R] [Algebra R S] (inj : Function.Injective (algebraMap R S))
     (t : R) (ht : Irreducible (algebraMap R S t))
@@ -286,20 +286,20 @@ theorem mo428132_of_DVR (R S : Type) [CommRing R] [CommRing S]
   have hf : IsField (p.Fiber S) := by
     by_cases h : p = ⊥
     · subst p
-      exact mo428132_fiber_generic R S inj t ht
+      exact q24 R S inj t ht
     · have hmax := hp.isMaximal_of_ne_bot h
       have heq := IsLocalRing.eq_maximalIdeal hmax
       subst p
-      exact mo428132_fiber_closed R S hmap
+      exact q23 R S hmap
   letI F := hf.toField
   haveI : CharZero p.ResidueField := by
     let e : ℚ →+* p.ResidueField := (algebraMap R p.ResidueField).comp (algebraMap ℚ R)
     exact charZero_of_injective_ringHom e.injective
-  exact mo428132_field_geometricallyRegular p.ResidueField (p.Fiber S) K
+  exact q22 p.ResidueField (p.Fiber S) K
 
 open scoped TensorProduct
 
-theorem etale_image_isAlgebraic {R K L S : Type*} [CommRing R] [Field K] [Field L]
+theorem q26 {R K L S : Type*} [CommRing R] [Field K] [Field L]
     [CommRing S] [Algebra R K] [Algebra R L] [Algebra K L] [IsScalarTower R K L]
     [Algebra R S] [Algebra.Etale R S] (f : S →ₐ[R] L) (s : S) :
     IsAlgebraic K (f s) := by
@@ -309,19 +309,19 @@ theorem etale_image_isAlgebraic {R K L S : Type*} [CommRing R] [Field K] [Field 
   have hs : IsIntegral K (1 ⊗ₜ[R] s : K ⊗[R] S) := IsIntegral.of_finite K _
   simpa [g] using (IsIntegral.map g hs).isAlgebraic
 
-theorem countable_of_pointwise_etale_factorization {R K B L : Type} [CommRing R] [Field K]
+theorem q27 {R K B L : Type} [CommRing R] [Field K]
     [Countable K] [CommRing B] [Field L] [Algebra R K] [Algebra R B] [Algebra R L]
     [Algebra K L] [IsScalarTower R K L] (i : B →ₐ[R] L) (hi : Function.Injective i)
     (h : ∀ b : B, ∃ (S : Type) (_ : CommRing S) (_ : Algebra R S) (_ : Algebra.Etale R S),
       ∃ (f : S →ₐ[R] B) (s : S), f s = b) : Countable B := by
   have halg (b : B) : IsAlgebraic K (i b) := by
     obtain ⟨S, _, _, _, f, s, rfl⟩ := h b
-    exact etale_image_isAlgebraic (i.comp f) s
+    exact q26 (i.comp f) s
   let : Countable { x : L // IsAlgebraic K x } := Algebraic.countable K L
   let a : B → { x : L // IsAlgebraic K x } := fun b ↦ ⟨i b, halg b⟩
   exact (show Function.Injective a from fun _ _ hEq ↦ hi (Subtype.ext_iff.mp hEq)).countable
 
-theorem not_countable_powerSeries_rat : ¬ Countable (PowerSeries ℚ) := by
+theorem q28 : ¬ Countable (PowerSeries ℚ) := by
   classical
   intro h
   let : Countable (PowerSeries ℚ) := h
@@ -337,7 +337,7 @@ theorem not_countable_powerSeries_rat : ¬ Countable (PowerSeries ℚ) := by
 
 open CategoryTheory Limits
 
-theorem countable_of_filtered_etale_colimit {R K B L : Type} [CommRing R] [Field K]
+theorem q29 {R K B L : Type} [CommRing R] [Field K]
     [Countable K] [CommRing B] [Field L] [Algebra R K] [Algebra R B] [Algebra R L]
     [Algebra K L] [IsScalarTower R K L] (i : B →ₐ[R] L) (hi : Function.Injective i)
     {J : Type} [SmallCategory J] [IsFiltered J]
@@ -347,7 +347,7 @@ theorem countable_of_filtered_etale_colimit {R K B L : Type} [CommRing R] [Field
   obtain ⟨P, ι⟩ := c
   dsimp at hpt
   subst P
-  apply countable_of_pointwise_etale_factorization (K := K) i hi
+  apply q27 (K := K) i hi
   intro b
   let U : Under (CommRingCat.of R) ⥤ Type := Under.forget _ ⋙ forget CommRingCat
   have hU := isColimitOfPreserves U hc
@@ -359,11 +359,11 @@ theorem countable_of_filtered_etale_colimit {R K B L : Type} [CommRing R] [Field
         congrArg (fun g : CommRingCat.of R ⟶ CommRingCat.of B ↦ g r) (Under.w (ι.app j)) }
   exact ⟨(F.obj j).right, inferInstance, inferInstance, (het j).toAlgebra, f, a, ha⟩
 
-theorem countable_of_isLocalization {R S : Type*} [CommRing R] [Countable R] [CommRing S]
+theorem q30 {R S : Type*} [CommRing R] [Countable R] [CommRing S]
     [Algebra R S] (M : Submonoid R) [IsLocalization M S] : Countable S :=
   (IsLocalization.mk'_surjective (S := S) M).countable
 
-theorem countable_of_filtered_etale_colimit_domains {R B : Type} [CommRing R] [IsDomain R]
+theorem q31 {R B : Type} [CommRing R] [IsDomain R]
     [Countable R] [CommRing B] [IsDomain B] [Algebra R B]
     (hRB : Function.Injective (algebraMap R B)) {J : Type} [SmallCategory J] [IsFiltered J]
     (F : J ⥤ Under (CommRingCat.of R)) (c : Cocone F) (hc : IsColimit c)
@@ -382,46 +382,46 @@ theorem countable_of_filtered_etale_colimit_domains {R B : Type} [CommRing R] [I
     change (algebraMap B L).comp (algebraMap R B) =
       (IsFractionRing.map (K := K) (L := L) hRB).comp (algebraMap R K)
     simp only [IsFractionRing.map, IsLocalization.map_comp]
-  let : Countable K := countable_of_isLocalization (S := K) (nonZeroDivisors R)
-  exact countable_of_filtered_etale_colimit (K := K) (IsScalarTower.toAlgHom R B L)
+  let : Countable K := q30 (S := K) (nonZeroDivisors R)
+  exact q29 (K := K) (IsScalarTower.toAlgHom R B L)
     (IsFractionRing.injective B L) F c hc hpt het
 
-private theorem completionMap_injective : Function.Injective mo428132Map := by
-  apply (IsLocalization.injective_iff_map_algebraMap_eq mo428132Prime.primeCompl _).2
+private theorem q32 : Function.Injective q3 := by
+  apply (IsLocalization.injective_iff_map_algebraMap_eq q0.primeCompl _).2
   intro p q
   simp only [mo428132Map_algebraMap]
-  exact ⟨fun h ↦ congrArg (fun r : ℚ[X] ↦ (r : Mo428132B))
-      (IsLocalization.injective _ mo428132Prime.primeCompl_le_nonZeroDivisors h),
-    fun h ↦ congrArg (algebraMap ℚ[X] Mo428132A) (Polynomial.coe_injective ℚ h)⟩
+  exact ⟨fun h ↦ congrArg (fun r : ℚ[X] ↦ (r : q2))
+      (IsLocalization.injective _ q0.primeCompl_le_nonZeroDivisors h),
+    fun h ↦ congrArg (algebraMap ℚ[X] q1) (Polynomial.coe_injective ℚ h)⟩
 
-theorem witness : type_of% @OMA.S_mo_428132.main := by
-  letI : Algebra Mo428132A Mo428132B := mo428132Map.toAlgebra
+theorem q33 : type_of% @OMA.S_mo_428132.main := by
+  letI : Algebra q1 q2 := q3.toAlgebra
   let : Countable (Polynomial ℚ) := Cardinal.mk_le_aleph0_iff.mp <| by
     rw [Polynomial.cardinalMk_eq_max]
     exact max_le (Cardinal.mk_le_aleph0_iff.mpr inferInstance) le_rfl
-  let : Countable Mo428132A := countable_of_isLocalization mo428132Prime.primeCompl
-  have hne : mo428132Prime ≠ ⊥ := by
+  let : Countable q1 := q30 q0.primeCompl
+  have hne : q0 ≠ ⊥ := by
     intro h
-    have hx : (Polynomial.X : ℚ[X]) ∈ mo428132Prime := Ideal.subset_span (Set.mem_singleton _)
+    have hx : (Polynomial.X : ℚ[X]) ∈ q0 := Ideal.subset_span (Set.mem_singleton _)
     exact Polynomial.X_ne_zero (R := ℚ) (by simpa [h] using hx)
-  have : IsDiscreteValuationRing Mo428132A :=
+  have : IsDiscreteValuationRing q1 :=
     IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain ℚ[X] hne _
-  have hinj : Function.Injective (algebraMap Mo428132A Mo428132B) := completionMap_injective
-  refine ⟨Mo428132A, inferInstance, inferInstance, inferInstance, Mo428132B, inferInstance,
-    inferInstance, ⟨{ __ := mo428132CompletionEquiv
+  have hinj : Function.Injective (algebraMap q1 q2) := q32
+  refine ⟨q1, inferInstance, inferInstance, inferInstance, q2, inferInstance,
+    inferInstance, ⟨{ __ := q20
                       commutes' := mo428132CompletionEquiv_algebraMap }⟩, ?_, ?_⟩
-  · apply mo428132_of_DVR Mo428132A Mo428132B hinj (algebraMap ℚ[X] Mo428132A Polynomial.X)
-    · change Irreducible (mo428132Map (algebraMap ℚ[X] Mo428132A Polynomial.X))
+  · apply q25 q1 q2 hinj (algebraMap ℚ[X] q1 Polynomial.X)
+    · change Irreducible (q3 (algebraMap ℚ[X] q1 Polynomial.X))
       simpa only [mo428132Map_X] using (PowerSeries.X_irreducible (R := ℚ))
-    · change Ideal.map mo428132Map _ = _
-      rw [mo428132Map_maximalIdeal, PowerSeries.maximalIdeal_eq_span_X]
+    · change Ideal.map q3 _ = _
+      rw [q4, PowerSeries.maximalIdeal_eq_span_X]
   · intro ⟨J, _, _, F, c, hpt, ⟨hc⟩, het⟩
-    exact not_countable_powerSeries_rat
-      (countable_of_filtered_etale_colimit_domains hinj F c hc hpt het)
+    exact q28
+      (q31 hinj F c hc hpt het)
 
 end
 
 end OMA.Mo428132Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_428132.main := by
-  exact OMA.Mo428132Proof.witness
+  exact OMA.Mo428132Proof.q33

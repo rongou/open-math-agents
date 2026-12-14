@@ -1,105 +1,88 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R4_H2_R1_H2_R2
-import Mathlib
-
--- Step Erdos396.erdos_396.R2.H2.R4.H2.R1.H2.R2.H2: hypothesis H2 of reduction Erdos396.erdos_396.R2.H2.R4.H2.R1.H2.R2
--- Proof: endpoints t whose block avoids s are exactly the t with a + w < M t <= b for a unique pair (a, b)
--- of consecutive marks; each such pair contributes b / M - (a + w) / M endpoints.
-
-namespace OMA.Step_Erdos396_H2
 
 open Finset
 
-theorem gapKey (M T w : ℕ) (s : Finset ℕ) (hw : w < M) (hs : s ⊆ Icc 1 (M * T))
-    (marks : Finset ℕ) (hmk : marks = insert 0 (insert (M * T) s)) :
-    ((Icc 1 T).filter fun t => ∀ u ∈ Ico (M * t - w) (M * t), u ∉ s).card =
-      ∑ ab ∈ (marks ×ˢ marks).filter (fun ab =>
-        ab.1 < ab.2 ∧ ∀ c ∈ marks, ab.1 < c → ab.2 ≤ c), (ab.2 / M - (ab.1 + w) / M) := by
-  classical
-  have hM : 0 < M := by omega
-  have hmem : ∀ c, c ∈ marks ↔ c = 0 ∨ c = M * T ∨ c ∈ s := by
-    intro c; rw [hmk]; simp
-  have hle : ∀ c ∈ marks, c ≤ M * T := by
-    intro c hc
-    rcases (hmem c).1 hc with h | h | h
-    · omega
-    · omega
-    · exact (mem_Icc.1 (hs h)).2
-  set gaps := (marks ×ˢ marks).filter (fun ab =>
-        ab.1 < ab.2 ∧ ∀ c ∈ marks, ab.1 < c → ab.2 ≤ c) with hgaps
-  have hgmem : ∀ ab : ℕ × ℕ, ab ∈ gaps ↔ (ab.1 ∈ marks ∧ ab.2 ∈ marks) ∧
-      ab.1 < ab.2 ∧ ∀ c ∈ marks, ab.1 < c → ab.2 ≤ c := by
-    intro ab; rw [hgaps, mem_filter, mem_product]
-  have hIoc : ∀ (a b t : ℕ), t ∈ Ioc ((a + w) / M) (b / M) ↔ a + w < M * t ∧ M * t ≤ b := by
-    intro a b t
-    rw [mem_Ioc, Nat.div_lt_iff_lt_mul hM, Nat.le_div_iff_mul_le hM, mul_comm t M]
-  have hset : ((Icc 1 T).filter fun t => ∀ u ∈ Ico (M * t - w) (M * t), u ∉ s) =
-      gaps.biUnion (fun ab => Ioc ((ab.1 + w) / M) (ab.2 / M)) := by
-    ext t
-    rw [mem_filter, mem_Icc, mem_biUnion]
-    constructor
-    · rintro ⟨⟨ht1, htT⟩, hgood⟩
-      have hMt : M ≤ M * t := Nat.le_mul_of_pos_right M ht1
-      have hMtT : M * t ≤ M * T := Nat.mul_le_mul_left M htT
-      have h0 : 0 ∈ marks.filter (· < M * t - w) := by
-        rw [mem_filter, hmem]; exact ⟨Or.inl rfl, by omega⟩
-      have hT : M * T ∈ marks.filter (M * t ≤ ·) := by
-        rw [mem_filter, hmem]; exact ⟨Or.inr (Or.inl rfl), hMtT⟩
-      set a := (marks.filter (· < M * t - w)).max' ⟨0, h0⟩ with ha_def
-      set b := (marks.filter (M * t ≤ ·)).min' ⟨_, hT⟩ with hb_def
-      have ha : a ∈ marks.filter (· < M * t - w) := max'_mem _ _
-      have hb : b ∈ marks.filter (M * t ≤ ·) := min'_mem _ _
-      rw [mem_filter] at ha hb
-      refine ⟨(a, b), (hgmem _).2 ⟨⟨ha.1, hb.1⟩, by simp only; omega, ?_⟩, (hIoc a b t).2 ⟨by omega, hb.2⟩⟩
-      intro c hc hac
-      simp only at hac ⊢
-      by_cases hcb : M * t ≤ c
-      · exact min'_le _ _ (mem_filter.2 ⟨hc, hcb⟩)
-      · exfalso
-        by_cases hcl : c < M * t - w
-        · have := le_max' (marks.filter (· < M * t - w)) c (mem_filter.2 ⟨hc, hcl⟩)
-          rw [← ha_def] at this; omega
-        · rcases (hmem c).1 hc with h | h | h
-          · omega
-          · omega
-          · exact hgood c (mem_Ico.2 ⟨by omega, by omega⟩) h
-    · rintro ⟨⟨a, b⟩, hab, ht⟩
-      rw [hgmem] at hab
-      rw [hIoc] at ht
-      obtain ⟨⟨ham, hbm⟩, hlt, hcons⟩ := hab
-      simp only at hlt hcons ht
-      have hbT := hle b hbm
-      refine ⟨⟨?_, ?_⟩, ?_⟩
-      · rcases Nat.eq_zero_or_pos t with h | h
-        · subst h; omega
-        · exact h
-      · by_contra h
-        have : M * (T + 1) ≤ M * t := Nat.mul_le_mul_left M (by omega)
-        rw [mul_add] at this; omega
-      · intro u hu hus
-        rw [mem_Ico] at hu
-        have := hcons u ((hmem u).2 (Or.inr (Or.inr hus))) (by omega)
-        omega
-  rw [hset, card_biUnion]
-  · refine sum_congr rfl fun ab _ => ?_
-    rw [Nat.card_Ioc]
-  · intro x hx y hy hxy
-    show Disjoint (Ioc ((x.1 + w) / M) (x.2 / M)) (Ioc ((y.1 + w) / M) (y.2 / M))
-    rw [Finset.disjoint_left]
-    intro t htx hty
-    rw [mem_coe] at hx hy
-    rw [hIoc] at htx hty
-    obtain ⟨⟨hxa, hxb⟩, hxlt, hxc⟩ := (hgmem x).1 hx
-    obtain ⟨⟨hya, hyb⟩, hylt, hyc⟩ := (hgmem y).1 hy
-    rcases lt_trichotomy x.1 y.1 with h | h | h
-    · have := hxc y.1 hya h; omega
-    · apply hxy
-      have h1 := hxc y.2 hyb (by omega)
-      have h2 := hyc x.2 hxb (by omega)
-      exact Prod.ext h (by omega)
-    · have := hyc x.1 hxa h; omega
-
-end OMA.Step_Erdos396_H2
-
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R4_H2_R1_H2_R2.H2 := by
+  classical
   intro M T w s hw hs
-  exact OMA.Step_Erdos396_H2.gapKey M T w s hw hs _ rfl
+  dsimp only
+  let m := insert 0 (insert (M * T) s)
+  let g := (m ×ˢ m).filter fun ab =>
+    ab.1 < ab.2 ∧ ∀ c ∈ m, ab.1 < c → ab.2 ≤ c
+  let F := fun ab : ℕ × ℕ => Ioc ((ab.1 + w) / M) (ab.2 / M)
+  have hM : 0 < M := by omega
+  have fiber (a b t : ℕ) : t ∈ F (a,b) ↔ a + w < M*t ∧ M*t ≤ b := by
+    simp only [F, mem_Ioc, Nat.div_lt_iff_lt_mul hM, Nat.le_div_iff_mul_le hM,
+      Nat.mul_comm t M]
+  have gap (a b : ℕ) : (a,b) ∈ g ↔
+      (a ∈ m ∧ b ∈ m) ∧ a < b ∧ ∀ c ∈ m, a < c → b ≤ c := by
+    simp [g]
+  have bound (b : ℕ) (hb : b ∈ m) : b ≤ M*T := by
+    rcases mem_insert.mp hb with rfl | hb
+    · omega
+    rcases mem_insert.mp hb with rfl | hb
+    · rfl
+    exact (mem_Icc.mp (hs hb)).2
+  have partition : ((Icc 1 T).filter fun t =>
+      ∀ u ∈ Ico (M*t-w) (M*t), u ∉ s) = g.biUnion F := by
+    ext t
+    rw [mem_filter, mem_biUnion]
+    constructor
+    · rintro ⟨ht, clean⟩
+      obtain ⟨ht₀, htT⟩ := mem_Icc.mp ht
+      have hlow : M ≤ M*t := by simpa using Nat.mul_le_mul_left M ht₀
+      have htop := Nat.mul_le_mul_left M htT
+      let L := m.filter fun c => c < M*t
+      let R := m.filter fun c => M*t ≤ c
+      have hL : L.Nonempty := ⟨0, mem_filter.mpr ⟨by simp [m], by omega⟩⟩
+      have hR : R.Nonempty := ⟨M*T, mem_filter.mpr ⟨by simp [m], htop⟩⟩
+      let a := L.max' hL
+      let b := R.min' hR
+      obtain ⟨ham, halt⟩ := mem_filter.mp (show a ∈ L from max'_mem _ _)
+      obtain ⟨hbm, hble⟩ := mem_filter.mp (show b ∈ R from min'_mem _ _)
+      refine ⟨(a,b), (gap a b).2 ⟨⟨ham,hbm⟩, by omega, ?_⟩,
+        (fiber a b t).2 ⟨?_, hble⟩⟩
+      · intro c hc hac
+        by_cases h : c < M*t
+        · have hh : c ≤ a := le_max' L c (mem_filter.mpr ⟨hc,h⟩)
+          omega
+        exact min'_le R c (mem_filter.mpr ⟨hc, by omega⟩)
+      · by_contra! h
+        have has : a ∈ s := by
+          rcases mem_insert.mp ham with ha | ha
+          · omega
+          rcases mem_insert.mp ha with ha | ha
+          · omega
+          exact ha
+        exact clean a (mem_Ico.mpr ⟨by omega, halt⟩) has
+    · rintro ⟨⟨a,b⟩, hg, hf⟩
+      obtain ⟨⟨_,hb⟩, _, hn⟩ := (gap a b).1 hg
+      obtain ⟨ha, htb⟩ := (fiber a b t).1 hf
+      refine ⟨mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
+      · by_contra! h
+        have : t = 0 := by omega
+        simp [this] at ha
+      · exact (Nat.le_of_mul_le_mul_left (htb.trans (bound b hb)) hM)
+      · intro u hu hus
+        obtain ⟨hu₁, hu₂⟩ := mem_Ico.mp hu
+        have := hn u (by simp [m, hus]) (by omega)
+        omega
+  rw [partition, card_biUnion]
+  · apply sum_congr rfl
+    intro ab _
+    simp [F]
+  · rintro ⟨a,b⟩ hg ⟨c,d⟩ hk hne
+    apply disjoint_left.mpr
+    intro t ht ht'
+    obtain ⟨ha,hb⟩ := (fiber a b t).1 ht
+    obtain ⟨hc,hd⟩ := (fiber c d t).1 ht'
+    obtain ⟨⟨ham,hbm⟩, hab, hn⟩ := (gap a b).1 hg
+    obtain ⟨⟨hcm,hdm⟩, hcd, hn'⟩ := (gap c d).1 hk
+    rcases lt_trichotomy a c with h | rfl | h
+    · have := hn c hcm h
+      omega
+    · have := hn d hdm hcd
+      have := hn' b hbm hab
+      exact hne (by congr 1 <;> omega)
+    · have := hn' a ham h
+      omega

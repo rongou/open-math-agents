@@ -770,202 +770,43 @@ private theorem allTree_point (d a z : ℕ) (lo : a ≤ z) (hi : z < a+2^d)
 
 
 set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block0 : allTree 10 0 = true := by decide
+set_option maxHeartbeats 200000000 in
+private theorem blk0 (k : ℕ) (hk : k < 8) : allTree 10 ((0 * 8 + k) * 1024) = true := by
+  interval_cases k <;> decide
 set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block1 : allTree 10 1024 = true := by decide
+set_option maxHeartbeats 200000000 in
+private theorem blk1 (k : ℕ) (hk : k < 8) : allTree 10 ((1 * 8 + k) * 1024) = true := by
+  interval_cases k <;> decide
 set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block2 : allTree 10 2048 = true := by decide
+set_option maxHeartbeats 200000000 in
+private theorem blk2 (k : ℕ) (hk : k < 8) : allTree 10 ((2 * 8 + k) * 1024) = true := by
+  interval_cases k <;> decide
 set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block3 : allTree 10 3072 = true := by decide
+set_option maxHeartbeats 200000000 in
+private theorem blk3 (k : ℕ) (hk : k < 8) : allTree 10 ((3 * 8 + k) * 1024) = true := by
+  interval_cases k <;> decide
 set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block4 : allTree 10 4096 = true := by decide
+set_option maxHeartbeats 200000000 in
+private theorem blk4 (k : ℕ) (hk : k < 8) : allTree 10 ((4 * 8 + k) * 1024) = true := by
+  interval_cases k <;> decide
 set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block5 : allTree 10 5120 = true := by decide
+set_option maxHeartbeats 200000000 in
+private theorem blk5 (k : ℕ) (hk : k < 8) : allTree 10 ((5 * 8 + k) * 1024) = true := by
+  interval_cases k <;> decide
 set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block6 : allTree 10 6144 = true := by decide
+set_option maxHeartbeats 200000000 in
+private theorem blk6 (k : ℕ) (hk : k < 8) : allTree 10 ((6 * 8 + k) * 1024) = true := by
+  interval_cases k <;> decide
 set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block7 : allTree 10 7168 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block8 : allTree 10 8192 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block9 : allTree 10 9216 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block10 : allTree 10 10240 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block11 : allTree 10 11264 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block12 : allTree 10 12288 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block13 : allTree 10 13312 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block14 : allTree 10 14336 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block15 : allTree 10 15360 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block16 : allTree 10 16384 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block17 : allTree 10 17408 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block18 : allTree 10 18432 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block19 : allTree 10 19456 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block20 : allTree 10 20480 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block21 : allTree 10 21504 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block22 : allTree 10 22528 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block23 : allTree 10 23552 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block24 : allTree 10 24576 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block25 : allTree 10 25600 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block26 : allTree 10 26624 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block27 : allTree 10 27648 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block28 : allTree 10 28672 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block29 : allTree 10 29696 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block30 : allTree 10 30720 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block31 : allTree 10 31744 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block32 : allTree 10 32768 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block33 : allTree 10 33792 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block34 : allTree 10 34816 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block35 : allTree 10 35840 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block36 : allTree 10 36864 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block37 : allTree 10 37888 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block38 : allTree 10 38912 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block39 : allTree 10 39936 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block40 : allTree 10 40960 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block41 : allTree 10 41984 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block42 : allTree 10 43008 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block43 : allTree 10 44032 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block44 : allTree 10 45056 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block45 : allTree 10 46080 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block46 : allTree 10 47104 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block47 : allTree 10 48128 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block48 : allTree 10 49152 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block49 : allTree 10 50176 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block50 : allTree 10 51200 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block51 : allTree 10 52224 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block52 : allTree 10 53248 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block53 : allTree 10 54272 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block54 : allTree 10 55296 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block55 : allTree 10 56320 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block56 : allTree 10 57344 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block57 : allTree 10 58368 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block58 : allTree 10 59392 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block59 : allTree 10 60416 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block60 : allTree 10 61440 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block61 : allTree 10 62464 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
-private theorem block62 : allTree 10 63488 = true := by decide
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 16000000 in
+set_option maxHeartbeats 200000000 in
+private theorem blk7 (k : ℕ) (hk : k < 8) : allTree 10 ((7 * 8 + k) * 1024) = true := by
+  interval_cases k <;> decide
 private theorem block63 : allTree 10 64512 = true := by decide
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 16000000 in
 private theorem verify : allTree 16 0 = true :=
-  Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block0,block1⟩,Bool.and_eq_true_iff.mpr ⟨block2,block3⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block4,block5⟩,Bool.and_eq_true_iff.mpr ⟨block6,block7⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block8,block9⟩,Bool.and_eq_true_iff.mpr ⟨block10,block11⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block12,block13⟩,Bool.and_eq_true_iff.mpr ⟨block14,block15⟩⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block16,block17⟩,Bool.and_eq_true_iff.mpr ⟨block18,block19⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block20,block21⟩,Bool.and_eq_true_iff.mpr ⟨block22,block23⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block24,block25⟩,Bool.and_eq_true_iff.mpr ⟨block26,block27⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block28,block29⟩,Bool.and_eq_true_iff.mpr ⟨block30,block31⟩⟩⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block32,block33⟩,Bool.and_eq_true_iff.mpr ⟨block34,block35⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block36,block37⟩,Bool.and_eq_true_iff.mpr ⟨block38,block39⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block40,block41⟩,Bool.and_eq_true_iff.mpr ⟨block42,block43⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block44,block45⟩,Bool.and_eq_true_iff.mpr ⟨block46,block47⟩⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block48,block49⟩,Bool.and_eq_true_iff.mpr ⟨block50,block51⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block52,block53⟩,Bool.and_eq_true_iff.mpr ⟨block54,block55⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block56,block57⟩,Bool.and_eq_true_iff.mpr ⟨block58,block59⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨block60,block61⟩,Bool.and_eq_true_iff.mpr ⟨block62,block63⟩⟩⟩⟩⟩⟩
+  Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk0 0 (by norm_num),blk0 1 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk0 2 (by norm_num),blk0 3 (by norm_num)⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk0 4 (by norm_num),blk0 5 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk0 6 (by norm_num),blk0 7 (by norm_num)⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk1 0 (by norm_num),blk1 1 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk1 2 (by norm_num),blk1 3 (by norm_num)⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk1 4 (by norm_num),blk1 5 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk1 6 (by norm_num),blk1 7 (by norm_num)⟩⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk2 0 (by norm_num),blk2 1 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk2 2 (by norm_num),blk2 3 (by norm_num)⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk2 4 (by norm_num),blk2 5 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk2 6 (by norm_num),blk2 7 (by norm_num)⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk3 0 (by norm_num),blk3 1 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk3 2 (by norm_num),blk3 3 (by norm_num)⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk3 4 (by norm_num),blk3 5 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk3 6 (by norm_num),blk3 7 (by norm_num)⟩⟩⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk4 0 (by norm_num),blk4 1 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk4 2 (by norm_num),blk4 3 (by norm_num)⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk4 4 (by norm_num),blk4 5 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk4 6 (by norm_num),blk4 7 (by norm_num)⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk5 0 (by norm_num),blk5 1 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk5 2 (by norm_num),blk5 3 (by norm_num)⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk5 4 (by norm_num),blk5 5 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk5 6 (by norm_num),blk5 7 (by norm_num)⟩⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk6 0 (by norm_num),blk6 1 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk6 2 (by norm_num),blk6 3 (by norm_num)⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk6 4 (by norm_num),blk6 5 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk6 6 (by norm_num),blk6 7 (by norm_num)⟩⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk7 0 (by norm_num),blk7 1 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk7 2 (by norm_num),blk7 3 (by norm_num)⟩⟩,Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨blk7 4 (by norm_num),blk7 5 (by norm_num)⟩,Bool.and_eq_true_iff.mpr ⟨blk7 6 (by norm_num),blk7 7 (by norm_num)⟩⟩⟩⟩⟩⟩
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 16000000 in

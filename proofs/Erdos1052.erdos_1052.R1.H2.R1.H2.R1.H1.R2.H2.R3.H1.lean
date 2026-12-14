@@ -1,38 +1,22 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R2_H2_R3
 
--- Step Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R2.H2.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R2.H2.R3
--- Credit: @dogaozden
+-- Shorter proof. Credit: @mhismail3, porting the merged proof of the identical statement
+-- Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2.
 
-namespace ODStep_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R2_H2_R3_H1
+open Finset
 
-open EuclideanGeometry 
-open scoped BigOperators Classical
 
-private lemma od_m3 (p e : ℕ) (h : p % 3 = 2 ∧ Odd e) : 3 ∣ 1 + p ^ e := by
-  obtain ⟨h2, s, rfl⟩ := h
-  have h4 : 4 ^ s % 3 = 1 := by (rw [Nat.pow_mod]) <;> norm_num
-  have hm : p ^ (2 * s + 1) % 3 = 2 := by
-    rw [Nat.pow_mod, h2, pow_succ, pow_mul]
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R2_H2_R3.H1 := by
+  intro P e
+  classical
+  have hd (p : ℕ) (h : p%3=2 ∧ Odd (e p)) : 3 ∣ 1+p^e p := by
+    obtain ⟨hp,k,hk⟩ := h
+    rw [Nat.dvd_iff_mod_eq_zero,Nat.add_mod,Nat.pow_mod p,hp,hk,pow_succ,Nat.mul_mod,pow_mul,Nat.pow_mod (a:=2^2)]
     norm_num
-    omega
-  exact Nat.dvd_of_mod_eq_zero (by omega)
-
-private lemma od_card_fact (P : Finset ℕ) (f : ℕ → ℕ) (Q : ℕ → Prop) [DecidablePred Q] (q : ℕ)
-    (hq : q.Prime) (hf : ∀ p ∈ P, f p ≠ 0) (hQ : ∀ p ∈ P, Q p → q ∣ f p) :
-    (P.filter Q).card ≤ (∏ p ∈ P, f p).factorization q := by
-  rw [Nat.factorization_prod hf, Finsupp.finset_sum_apply, Finset.card_filter]
+  rw [Nat.factorization_prod (fun p hp => by positivity), Finsupp.finsetSum_apply]
+  rw [Finset.card_eq_sum_ones, Finset.sum_filter]
   apply Finset.sum_le_sum
   intro p hp
   split_ifs with h
-  · exact hq.factorization_pos_of_dvd (hf p hp) (hQ p hp h)
+  · exact (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp (hd p h)
   · exact Nat.zero_le _
-
-theorem leaf : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R2_H2_R3.H1 := by
-  unfold OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R2_H2_R3.H1
-  intro P e
-  exact od_card_fact P (fun p => 1 + p ^ e p) _ 3 Nat.prime_three (fun p _ => by positivity)
-    (fun p _ h => od_m3 p (e p) h)
-
-end ODStep_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R2_H2_R3_H1
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R2_H2_R3.H1 := ODStep_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R2_H2_R3_H1.leaf

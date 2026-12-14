@@ -1,330 +1,230 @@
 import OMAStatements.S_arxiv_2610_39284
 import Mathlib
-
-namespace OMA.P_arxiv_2610_39284
-
+open scoped BigOperators
 open OMA.S_arxiv_2610_39284
-
-def IsZ (x : ℚ) : Prop := ∃ n : ℤ, x = n
-
-lemma isZ_zero : IsZ 0 := ⟨0, by simp⟩
-
-lemma isZ_add {a b : ℚ} (ha : IsZ a) (hb : IsZ b) : IsZ (a + b) := by
-  obtain ⟨x, rfl⟩ := ha
-  obtain ⟨y, rfl⟩ := hb
-  exact ⟨x + y, by push_cast; ring⟩
-
-lemma isZ_neg {a : ℚ} (ha : IsZ a) : IsZ (-a) := by
-  obtain ⟨x, rfl⟩ := ha
-  exact ⟨-x, by push_cast; ring⟩
-
-lemma isZ_sub {a b : ℚ} (ha : IsZ a) (hb : IsZ b) : IsZ (a - b) := by
-  rw [sub_eq_add_neg]
-  exact isZ_add ha (isZ_neg hb)
-
-lemma isZ_of_eq {a b : ℚ} (h : a = b) (ha : IsZ a) : IsZ b := h ▸ ha
-
-variable {s : ℕ} (m : Fin s → ℕ)
-
-lemma mem_root_iff (v : RootIdx m → ℚ) : v ∈ rootLattice m ↔ ∀ p, IsZ (v p) := by
-  constructor
-  · intro hv
-    refine AddSubgroup.closure_induction (p := fun v _ => ∀ p, IsZ (v p)) ?_ ?_ ?_ ?_ hv
-    · rintro x ⟨q, rfl⟩ p
-      by_cases h : p = q
-      · subst h
-        exact ⟨1, by simp [simpleRoot]⟩
-      · exact ⟨0, by simp [simpleRoot, h]⟩
-    · intro p
-      exact ⟨0, by simp⟩
-    · intro a b _ _ ha hb p
-      exact isZ_add (ha p) (hb p)
-    · intro a _ ha p
-      exact isZ_neg (ha p)
-  · intro hv
-    rw [← Finset.univ_sum_single v]
-    refine AddSubgroup.sum_mem _ (fun p _ => ?_)
-    obtain ⟨n, hn⟩ := hv p
-    have : Pi.single p (v p) = n • simpleRoot m p := by
-      rw [hn]
-      funext q
-      by_cases h : q = p
-      · subst h
-        simp [simpleRoot]
-      · simp [simpleRoot, h]
-    rw [this]
-    exact AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Set.mem_range_self p)) n
-
-lemma form_root (y : RootIdx m → ℚ) (q : RootIdx m) :
-    form m y (simpleRoot m q) = ∑ p, y p * gram m p q := by
-  simp [form, simpleRoot, Matrix.toLinearMap₂'_apply', dotProduct]
-
-lemma mem_dual_iff (y : RootIdx m → ℚ) :
-    y ∈ dualLattice m ↔ ∀ q, IsZ (form m y (simpleRoot m q)) := by
-  constructor
-  · intro hy q
-    exact (hy : ∀ r ∈ rootLattice m, ∃ n : ℤ, form m y r = n) _
-      (AddSubgroup.subset_closure ⟨q, rfl⟩)
-  · intro h
-    show ∀ r ∈ rootLattice m, ∃ n : ℤ, form m y r = n
-    intro r hr
-    refine AddSubgroup.closure_induction (p := fun r _ => ∃ n : ℤ, form m y r = n)
-      ?_ ?_ ?_ ?_ hr
-    · rintro x ⟨q, rfl⟩
-      exact h q
-    · exact ⟨0, by simp⟩
-    · rintro a b _ _ ⟨x, hx⟩ ⟨z, hz⟩
-      exact ⟨x + z, by rw [map_add, hx, hz]; push_cast; ring⟩
-    · rintro a _ ⟨x, hx⟩
-      exact ⟨-x, by rw [map_neg, hx]; push_cast; ring⟩
-
-def Y (y : RootIdx m → ℚ) (j : Fin s) (k : ℕ) : ℚ :=
-  if h : k < 2 * m j - 1 then y ⟨j, ⟨k, h⟩⟩ else 0
-
-lemma Y_fin (y : RootIdx m → ℚ) (j : Fin s) (i : Fin (2 * m j - 1)) :
-    Y m y j i.val = y ⟨j, i⟩ := by
-  simp [Y, i.isLt]
-
-lemma Y_out (y : RootIdx m → ℚ) (j : Fin s) (k : ℕ) (hk : ¬ k < 2 * m j - 1) :
-    Y m y j k = 0 := by
-  simp [Y, hk]
-
-lemma form_col (y : RootIdx m → ℚ) (j : Fin s) (i : Fin (2 * m j - 1)) :
-    form m y (simpleRoot m ⟨j, i⟩) = -2 * Y m y j i + Y m y j (i + 1) +
-      (if (i : ℕ) = 0 then 0 else Y m y j (i - 1)) := by
-  rw [form_root, Fintype.sum_sigma, Finset.sum_eq_single j]
-  · have key : ∀ i' : Fin (2 * m j - 1), y ⟨j, i'⟩ * gram m ⟨j, i'⟩ ⟨j, i⟩ =
-        (if (i' : ℕ) = i then -2 * Y m y j i' else 0)
-          + (if (i' : ℕ) = i + 1 then Y m y j i' else 0)
-          + (if (i' : ℕ) + 1 = i then Y m y j i' else 0) := by
-      intro i'
-      rw [← Y_fin m y j i']
-      have e : ((⟨j, i'⟩ : RootIdx m) = ⟨j, i⟩) ↔ ((i' : ℕ) = i) := by
-        simp [Fin.ext_iff]
-      simp only [gram, e, true_and]
-      split_ifs <;> first | (exfalso; omega) | ring
-    rw [Finset.sum_congr rfl (fun i' _ => key i')]
-    rw [← Finset.sum_range (fun k => (if k = (i : ℕ) then -2 * Y m y j k else 0)
-      + (if k = (i : ℕ) + 1 then Y m y j k else 0) + (if k + 1 = (i : ℕ) then Y m y j k else 0))]
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq']
-    have h1 : (i : ℕ) ∈ Finset.range (2 * m j - 1) := Finset.mem_range.2 i.isLt
-    rw [if_pos h1]
-    have h2 : (if (i : ℕ) + 1 ∈ Finset.range (2 * m j - 1) then Y m y j (i + 1) else 0)
-        = Y m y j (i + 1) := by
-      split_ifs with h
-      · rfl
-      · rw [Y_out]
-        simpa using h
-    rw [h2]
-    congr 1
-    obtain ⟨i, hi⟩ := i
-    cases i with
-    | zero => simp
-    | succ t =>
-      simp [Finset.sum_ite_eq', show t < 2 * m j - 1 by omega]
-  · intro j' _ hj'
-    apply Finset.sum_eq_zero
-    intro i' _
-    simp [gram, hj']
-  · intro h
-    exact absurd (Finset.mem_univ _) h
-
-def hv (c : Fin s → ℤ) : RootIdx m → ℚ :=
-  fun p => if p.2.val % 2 = 0 then (c p.1 : ℚ) / 2 else 0
-
-lemma Y_hv (c : Fin s → ℤ) (j : Fin s) (k : ℕ) :
-    Y m (hv m c) j k = if k < 2 * m j - 1 ∧ k % 2 = 0 then (c j : ℚ) / 2 else 0 := by
-  by_cases hk : k < 2 * m j - 1
-  · simp [Y, hv, hk]
-  · simp [Y, hk]
-
-lemma hv_mem_dual (c : Fin s → ℤ) : hv m c ∈ dualLattice m := by
-  rw [mem_dual_iff]
-  rintro ⟨j, ⟨i, hi⟩⟩
-  rw [form_col]
-  simp only [Y_hv]
-  split_ifs <;> (try (exfalso; omega)) <;>
-    first
-    | (refine ⟨-c j, ?_⟩; push_cast; linarith)
-    | (refine ⟨c j, ?_⟩; push_cast; linarith)
-    | (refine ⟨0, ?_⟩; push_cast; linarith)
-
-lemma hv_apply (c : Fin s → ℤ) (j : Fin s) (i : Fin (2 * m j - 1)) :
-    hv m c ⟨j, i⟩ = if i.val % 2 = 0 then (c j : ℚ) / 2 else 0 := rfl
-
-lemma rel (y : RootIdx m → ℚ) (hy : y ∈ dualLattice m) (j : Fin s) (i : ℕ)
-    (hi : i < 2 * m j - 1) :
-    IsZ (-2 * Y m y j i + Y m y j (i + 1) + (if i = 0 then 0 else Y m y j (i - 1))) := by
-  have h := (mem_dual_iff m y).1 hy ⟨j, ⟨i, hi⟩⟩
-  rwa [form_col] at h
-
-lemma half_Y (y : RootIdx m → ℚ) (h2 : ∀ p, IsZ (2 * y p)) (j : Fin s) (k : ℕ) :
-    IsZ (2 * Y m y j k) := by
-  by_cases hk : k < 2 * m j - 1
-  · have := h2 ⟨j, ⟨k, hk⟩⟩
-    simpa [Y, hk] using this
-  · rw [Y_out m y j k hk, mul_zero]
-    exact isZ_zero
-
-lemma odd_Y (y : RootIdx m → ℚ) (hy : y ∈ dualLattice m) (h2 : ∀ p, IsZ (2 * y p))
-    (j : Fin s) : ∀ t : ℕ, IsZ (Y m y j (2 * t + 1)) := by
-  intro t
-  induction t with
-  | zero =>
-    by_cases h0 : 0 < 2 * m j - 1
-    · have h := rel m y hy j 0 h0
-      rw [if_pos rfl, add_zero] at h
-      show IsZ (Y m y j (0 + 1))
-      exact isZ_of_eq (by ring) (isZ_add h (half_Y m y h2 j 0))
-    · rw [Y_out m y j _ (by omega)]
-      exact isZ_zero
-  | succ t ih =>
-    by_cases h0 : 2 * t + 2 < 2 * m j - 1
-    · have h := rel m y hy j (2 * t + 2) h0
-      rw [if_neg (show 2 * t + 2 ≠ 0 by omega), show 2 * t + 2 - 1 = 2 * t + 1 by omega] at h
-      rw [show 2 * (t + 1) + 1 = 2 * t + 2 + 1 by ring]
-      exact isZ_of_eq (by ring) (isZ_add (isZ_sub h ih) (half_Y m y h2 j (2 * t + 2)))
-    · rw [Y_out m y j _ (by omega)]
-      exact isZ_zero
-
-lemma even_Y (y : RootIdx m → ℚ) (hy : y ∈ dualLattice m) (h2 : ∀ p, IsZ (2 * y p))
-    (j : Fin s) : ∀ t : ℕ, 2 * t < 2 * m j - 1 → IsZ (Y m y j (2 * t) - Y m y j 0) := by
-  intro t
-  induction t with
-  | zero =>
-    intro _
-    rw [Nat.mul_zero, sub_self]
-    exact isZ_zero
-  | succ t ih =>
-    intro ht
-    have h := rel m y hy j (2 * t + 1) (by omega)
-    rw [if_neg (show 2 * t + 1 ≠ 0 by omega), show 2 * t + 1 - 1 = 2 * t by omega,
-      show 2 * t + 1 + 1 = 2 * (t + 1) by ring] at h
-    exact isZ_of_eq (by ring) (isZ_sub (isZ_add (isZ_sub h (ih (by omega)))
-      (half_Y m y h2 j (2 * t + 1))) (half_Y m y h2 j 0))
-
-lemma half_aux (a : ℚ) (h2 : IsZ (2 * a)) (h : ¬ IsZ a) : IsZ (a - 1 / 2) := by
-  obtain ⟨n, hn⟩ := h2
-  rcases Int.even_or_odd' n with ⟨k, rfl | rfl⟩
-  · exact absurd ⟨k, by push_cast at hn; linarith⟩ h
-  · exact ⟨k, by push_cast at hn; linarith⟩
-
-def cv (ε : Fin s → ZMod 2) : Fin s → ℤ := fun j => ((ε j).val : ℤ)
-
-def F (ε : Fin s → ZMod 2) : Discr m :=
-  QuotientAddGroup.mk (⟨hv m (cv ε), hv_mem_dual m _⟩ : dualLattice m)
-
-lemma mk_eq_iff (a b : dualLattice m) :
-    (QuotientAddGroup.mk a : Discr m) = QuotientAddGroup.mk b ↔
-      ∀ p, IsZ ((b : RootIdx m → ℚ) p - (a : RootIdx m → ℚ) p) := by
-  rw [QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf, mem_root_iff]
-  constructor
-  · intro h p
-    simpa [neg_add_eq_sub] using h p
-  · intro h p
-    simpa [neg_add_eq_sub] using h p
-
-lemma zmod2_add (a b : ZMod 2) :
-    (((a + b).val : ℤ)) = a.val + b.val - 2 * (((a.val + b.val) / 2 : ℕ) : ℤ) := by
-  rw [ZMod.val_add]
-  have := Nat.mod_add_div (a.val + b.val) 2
-  omega
-
-lemma F_add (ε δ : Fin s → ZMod 2) : F m (ε + δ) = F m ε + F m δ := by
-  unfold F
-  rw [← QuotientAddGroup.mk_add, mk_eq_iff]
-  intro p
-  simp only [AddSubgroup.coe_add, Pi.add_apply, hv, cv]
-  split_ifs
-  · rw [zmod2_add]
-    exact ⟨(((ε p.1).val + (δ p.1).val) / 2 : ℕ), by push_cast; ring⟩
-  · exact ⟨0, by simp⟩
-
-def fhom : (Fin s → ZMod 2) →+ Discr m := AddMonoidHom.mk' (F m) (F_add m)
-
-lemma zmod2_half (a : ZMod 2) (h : IsZ ((((a.val : ℤ)) : ℚ) / 2)) : a = 0 := by
-  have hlt := ZMod.val_lt a
-  have : a.val = 0 ∨ a.val = 1 := by omega
-  rcases this with h1 | h1
-  · exact (ZMod.val_eq_zero a).1 h1
-  · exfalso
-    obtain ⟨n, hn⟩ := h
-    rw [h1] at hn
-    push_cast at hn
-    have h3 : ((1 : ℤ) : ℚ) = ((2 * n : ℤ) : ℚ) := by push_cast; linarith
-    have h4 : (1 : ℤ) = 2 * n := by exact_mod_cast h3
-    omega
-
-theorem solution_main : type_of% @OMA.S_arxiv_2610_39284.main := by
-  intro s m hm
+namespace ChainProof
+variable {s : ℕ} {m : Fin s → ℕ}
+private def intCoord (x : ℚ) : Prop := ∃ n : ℤ, x = n
+private lemma rootChar (x : RootIdx m → ℚ) : x ∈ rootLattice m ↔ ∀ p, intCoord (x p) := by
   classical
-  have v1 : (1 : ZMod 2).val = 1 := rfl
-  refine ⟨fhom m, ?_, ?_, ?_⟩
-  · rw [injective_iff_map_eq_zero]
-    intro ε hε
-    have hε' : (QuotientAddGroup.mk (⟨hv m (cv ε), hv_mem_dual m _⟩ : dualLattice m) :
-        Discr m) = 0 := hε
-    rw [QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_addSubgroupOf, mem_root_iff] at hε'
-    funext j
-    have hj : 0 < 2 * m j - 1 := by have := hm j; omega
-    have h := hε' ⟨j, ⟨0, hj⟩⟩
-    dsimp only at h
-    rw [hv_apply, if_pos (by simp)] at h
-    exact zmod2_half (ε j) h
-  · ext z
-    simp only [Set.mem_range, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨ε, rfl⟩
-      rw [← map_nsmul]
-      have : (2 • ε) = 0 := by
-        funext j
-        rw [Pi.smul_apply, Pi.zero_apply, nsmul_eq_mul]
-        rw [show ((2 : ℕ) : ZMod 2) = 0 from rfl, zero_mul]
-      rw [this, map_zero]
-    · intro hz
-      obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective z
-      rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff,
-        AddSubgroup.mem_addSubgroupOf, mem_root_iff] at hz
-      have h2 : ∀ p, IsZ (2 * (y : RootIdx m → ℚ) p) := by
-        intro p
-        have := hz p
-        simpa [nsmul_eq_mul] using this
-      have hy := y.2
-      refine ⟨fun j => if IsZ (Y m y j 0) then 0 else 1, ?_⟩
-      show F m _ = _
-      unfold F
-      rw [mk_eq_iff]
-      rintro ⟨j, ⟨i, hi⟩⟩
-      rw [← Y_fin m (y : RootIdx m → ℚ) j ⟨i, hi⟩]
-      dsimp only
-      rw [hv_apply]
-      simp only [cv, Fin.val_mk]
-      rcases Nat.even_or_odd' i with ⟨t, rfl | rfl⟩
-      · rw [if_pos (by omega)]
-        by_cases hz0 : IsZ (Y m y j 0)
-        · rw [if_pos hz0, ZMod.val_zero]
-          exact isZ_of_eq (by push_cast; ring) (isZ_add (even_Y m y hy h2 j t hi) hz0)
-        · rw [if_neg hz0, v1]
-          exact isZ_of_eq (by push_cast; ring)
-            (isZ_add (even_Y m y hy h2 j t hi) (half_aux _ (half_Y m y h2 j 0) hz0))
-      · rw [if_neg (by omega)]
-        exact isZ_of_eq (by ring) (odd_Y m y hy h2 j t)
-  · intro j
-    have E : hv m (cv (Pi.single j 1)) = halfOdd m j := by
-      funext ⟨j', i⟩
-      by_cases h : j' = j
-      · subst h
-        simp [hv, cv, halfOdd, v1]
-      · simp [hv, cv, halfOdd, h]
-    refine ⟨E ▸ hv_mem_dual m _, ?_⟩
-    show F m _ = _
-    unfold F
-    rw [mk_eq_iff]
+  constructor
+  · intro hx p
+    induction hx using AddSubgroup.closure_induction with
+    | mem y hy =>
+      obtain ⟨q,rfl⟩ := hy
+      by_cases h : p = q
+      · subst p; exact ⟨1, by simp [simpleRoot]⟩
+      · exact ⟨0, by simp [simpleRoot,h]⟩
+    | zero => exact ⟨0, by simp⟩
+    | add y z _ _ hy hz =>
+      obtain ⟨a,ha⟩ := hy
+      obtain ⟨b,hb⟩ := hz
+      exact ⟨a+b, by rw [Pi.add_apply,ha,hb]; push_cast; ring⟩
+    | neg y _ hy =>
+      obtain ⟨a,ha⟩ := hy
+      exact ⟨-a, by rw [Pi.neg_apply,ha]; push_cast; ring⟩
+  · intro h
+    choose n hn using h
+    have e : x = ∑ p, n p • simpleRoot m p := by
+      ext q
+      simp [simpleRoot, Finset.sum_apply, Pi.single_apply, hn]
+    rw [e]
+    exact AddSubgroup.sum_mem _ fun p _ => AddSubgroup.zsmul_mem _
+      (show simpleRoot m p ∈ rootLattice m from AddSubgroup.subset_closure ⟨p,rfl⟩) _
+private def pad (x : RootIdx m → ℚ) (j : Fin s) (n : ℕ) : ℚ :=
+  if h : 0 < n ∧ n ≤ 2*m j-1 then x ⟨j,⟨n-1,by omega⟩⟩ else 0
+private lemma pick (x : RootIdx m → ℚ) (j : Fin s) (n : ℕ) :
+    (∑ p : RootIdx m, if p.1 = j ∧ p.2.val+1 = n then x p else 0) = pad x j n := by
+  classical
+  unfold pad
+  split_ifs with h
+  · let q : RootIdx m := ⟨j,⟨n-1,by omega⟩⟩
+    rw [Finset.sum_eq_single q]
+    · simp [q, Nat.sub_add_cancel (by omega : 1 ≤ n)]
+    · rintro ⟨k,i⟩ _ hn
+      split_ifs with hh
+      · obtain ⟨hk, hi⟩ := hh
+        exfalso
+        apply hn
+        change k = j at hk
+        subst j
+        change i.val + 1 = n at hi
+        congr 1
+        apply Fin.ext
+        dsimp [q]
+        omega
+      · rfl
+    · simp
+  · apply Finset.sum_eq_zero
+    rintro ⟨k,i⟩ _
+    split_ifs with hh
+    · obtain ⟨rfl,rfl⟩ := hh; have := i.isLt; omega
+    · rfl
+private lemma pairVal (x : RootIdx m → ℚ) (j : Fin s) (i : Fin (2*m j-1)) :
+    form m x (simpleRoot m ⟨j,i⟩) = pad x j i.val + pad x j (i.val+2) - 2*x ⟨j,i⟩ := by
+  classical
+  rw [form, Matrix.toLinearMap₂'_apply]
+  simp only [simpleRoot, Pi.single_apply, smul_eq_mul, ite_mul, one_mul, zero_mul, mul_ite, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, if_true]
+  rw [← pick, ← pick]
+  have hd : 2*x ⟨j,i⟩ = ∑ p : RootIdx m, if p = ⟨j,i⟩ then 2*x p else 0 := by simp
+  rw [hd, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  rintro ⟨k,l⟩ _
+  by_cases h : k = j
+  · subst k
+    simp only [gram, Sigma.mk.inj_iff, heq_eq_eq, true_and, Fin.ext_iff]
+    split_ifs <;> first | omega | ring
+  · have hn : (Sigma.mk k l : RootIdx m) ≠ ⟨j,i⟩ := fun e => h (congrArg Sigma.fst e)
+    simp [gram, hn,h]
+private lemma dualChar (x : RootIdx m → ℚ) : x ∈ dualLattice m ↔
+    ∀ j i, intCoord (pad x j i.val + pad x j (i.val+2) - 2*x ⟨j,i⟩) := by
+  constructor
+  · intro h j i
+    rw [← pairVal]
+    exact h _ (AddSubgroup.subset_closure ⟨_,rfl⟩)
+  · intro h r hr
+    induction hr using AddSubgroup.closure_induction with
+    | mem y hy => obtain ⟨⟨j,i⟩,rfl⟩ := hy; rw [pairVal]; exact h j i
+    | zero => exact ⟨0, by simp [form]⟩
+    | add a b _ _ ha hb =>
+      obtain ⟨u,hu⟩ := ha
+      obtain ⟨v,hv⟩ := hb
+      exact ⟨u+v, by rw [map_add, hu, hv]; push_cast; ring⟩
+    | neg a _ ha =>
+      obtain ⟨u,hu⟩ := ha
+      exact ⟨-u, by rw [map_neg, hu]; push_cast; ring⟩
+private def valH (a : ZMod 2) : ℚ := (a.val : ℚ)/2
+private def rep (m : Fin s → ℕ) (a : Fin s → ZMod 2) (p : RootIdx m) : ℚ :=
+  if p.2.val % 2 = 0 then valH (a p.1) else 0
+private lemma padRep (a : Fin s → ZMod 2) (j : Fin s) (n : ℕ) (hn : n ≤ 2*m j) :
+    pad (rep m a) j n = if n%2 = 1 then valH (a j) else 0 := by
+  unfold pad rep
+  split_ifs <;> (try dsimp at *) <;> first | rfl | omega
+private lemma repDual (a : Fin s → ZMod 2) : rep m a ∈ dualLattice m := by
+  apply (dualChar _).mpr
+  intro j i
+  have hi := i.isLt
+  rw [padRep _ _ _ (by omega), padRep _ _ _ (by omega)]
+  simp only [rep]
+  by_cases he : i.val % 2 = 0
+  · simp only [he, if_true, if_neg (by omega : ¬ (i.val+2)%2=1), zero_ne_one, if_false, zero_add]
+    exact ⟨-(a j).val, by unfold valH; push_cast; ring⟩
+  · simp only [if_neg he, if_pos (by omega : i.val%2=1), if_pos (by omega : (i.val+2)%2=1)]
+    exact ⟨(a j).val, by unfold valH; push_cast; ring⟩
+private abbrev cl (x : dualLattice m) : Discr m := QuotientAddGroup.mk x
+private lemma clEq (x y : dualLattice m) : cl x = cl y ↔ ∀ p, intCoord (x.val p - y.val p) := by
+  rw [cl, cl, QuotientAddGroup.eq_iff_sub_mem]
+  exact rootChar _
+private def elem (m : Fin s → ℕ) (a : Fin s → ZMod 2) : dualLattice m := ⟨rep m a,repDual a⟩
+private lemma vzero : valH 0 = 0 := by change (0:ℚ)/2 = 0; norm_num
+private lemma vone : valH 1 = 1/2 := by rfl
+private lemma bitAdd (a b : ZMod 2) : intCoord (valH (a+b) - (valH a + valH b)) := by
+  have splitBit : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
+  rcases splitBit a with rfl|rfl <;> rcases splitBit b with rfl|rfl <;>
+    simp only [zero_add, add_zero, show (1:ZMod 2)+1=0 by decide, vzero,vone]
+  · exact ⟨0, by norm_num⟩
+  · exact ⟨0, by norm_num⟩
+  · exact ⟨0, by norm_num⟩
+  · exact ⟨-1, by norm_num⟩
+private def phi (m : Fin s → ℕ) : (Fin s → ZMod 2) →+ Discr m where
+  toFun a := cl (elem m a)
+  map_zero' := by
+    change cl (elem m 0) = cl 0
+    apply (clEq _ _).mpr
     intro p
-    simp only [E, sub_self]
-    exact isZ_zero
-
-end OMA.P_arxiv_2610_39284
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2610_39284.main :=
-  OMA.P_arxiv_2610_39284.solution_main
+    exact ⟨0, by change rep m 0 p - 0 = _; simp [rep,vzero]⟩
+  map_add' a b := by
+    change cl (elem m (a+b)) = cl (elem m a + elem m b)
+    apply (clEq _ _).mpr
+    intro p
+    change intCoord (rep m (a+b) p - (rep m a p + rep m b p))
+    by_cases h : p.2.val%2=0
+    · simpa only [rep,if_pos h,Pi.add_apply] using bitAdd (a p.1) (b p.1)
+    · exact ⟨0,by simp [rep,h]⟩
+private def firstIdx (hm : ∀ j, 1 ≤ m j) (j : Fin s) : RootIdx m := ⟨j,⟨0, by have := hm j; omega⟩⟩
+private lemma bitInj (a b : ZMod 2) (h : intCoord (valH a - valH b)) : a = b := by
+  obtain ⟨n, hn⟩ := h
+  have e : (a.val : ℤ) - b.val = 2*n := by
+    exact_mod_cast (show (a.val : ℚ) - b.val = 2*(n : ℚ) by unfold valH at hn; linarith)
+  have ha := a.val_lt
+  have hb := b.val_lt
+  apply ZMod.val_injective
+  omega
+private lemma phiInj (hm : ∀ j, 1 ≤ m j) : Function.Injective (phi m) := by
+  intro a b h
+  funext j
+  apply bitInj
+  exact (clEq _ _).mp h (firstIdx hm j)
+private lemma matchBit (x : ℚ) (h : intCoord (2*x)) : ∃ a : ZMod 2, intCoord (x-valH a) := by
+  obtain ⟨n,hn⟩ := h
+  by_cases e : n%2=0
+  · refine ⟨0,n/2,?_⟩
+    have hh : n = 2*(n/2) := by omega
+    have he : (n:ℚ) = 2*((n/2 : ℤ):ℚ) := by exact_mod_cast hh
+    rw [vzero]; linarith
+  · refine ⟨1,n/2,?_⟩
+    have hh : n = 2*(n/2)+1 := by omega
+    have he : (n:ℚ) = 2*((n/2 : ℤ):ℚ)+1 := by exact_mod_cast hh
+    rw [vone]; linarith
+private lemma padSucc (x : RootIdx m → ℚ) (j : Fin s) (i : Fin (2*m j-1)) : pad x j (i.val+1) = x ⟨j,i⟩ := by
+  have := i.isLt
+  simp [pad,show i.val+1 ≤ 2*m j-1 by omega]
+private lemma propagate (y : dualLattice m) (hm : ∀ j, 1 ≤ m j) (hf : ∀ j, intCoord (y.val (firstIdx hm j))) : ∀ p, intCoord (y.val p) := by
+  rintro ⟨j,i⟩
+  have recu : ∀ n, n ≤ 2*m j-1 → intCoord (pad y.val j n) := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro hn
+      match n with
+      | 0 => exact ⟨0, by simp [pad]⟩
+      | 1 => simpa [pad, hn, firstIdx] using hf j
+      | k+2 =>
+        let l : Fin (2*m j-1) := ⟨k, by omega⟩
+        obtain ⟨a,ha⟩ := (dualChar _).mp y.property j l
+        obtain ⟨b,hb⟩ := ih k (by omega) (by omega)
+        obtain ⟨c,hc⟩ := ih (k+1) (by omega) (by omega)
+        change pad y.val j k + pad y.val j (k+2) - 2*y.val ⟨j,l⟩ = _ at ha
+        rw [← padSucc y.val j l] at ha
+        change pad y.val j k + pad y.val j (k+2) - 2*pad y.val j (k+1) = _ at ha
+        exact ⟨a-b+2*c, by push_cast; linarith⟩
+  rw [← padSucc y.val j i]
+  exact recu _ i.isLt
+private lemma exhaustion (hm : ∀ j, 1 ≤ m j) (x : dualLattice m) (hx : 2 • cl x = 0) : cl x ∈ Set.range (phi m) := by
+  have hx' : cl (x+x) = cl 0 := by
+    let q := QuotientAddGroup.mk' ((rootLattice m).addSubgroupOf (dualLattice m))
+    change q (x+x) = q 0
+    rw [map_add,map_zero]
+    rw [two_nsmul] at hx
+    exact hx
+  have hi (p) : intCoord (2*x.val p) := by
+    have h := (clEq _ _).mp hx' p
+    change intCoord ((x.val p+x.val p)-0) at h
+    simpa only [sub_zero,two_mul] using h
+  choose a ha using fun j => matchBit _ (hi (firstIdx hm j))
+  refine ⟨a, Eq.symm ((clEq x (elem m a)).mpr ?_)⟩
+  apply propagate (x-elem m a) hm
+  exact ha
+end ChainProof
+open ChainProof
+theorem OMA.solution : type_of% @OMA.S_arxiv_2610_39284.main := by
+  classical
+  intro s m hm
+  refine ⟨phi m,phiInj hm,?_,?_⟩
+  · ext z
+    constructor
+    · rintro ⟨a,rfl⟩
+      change 2 • phi m a = 0
+      rw [← map_nsmul]
+      have h : 2 • a = 0 := by ext j; change 2 • a j = 0; simp [nsmul_eq_mul,show (2:ZMod 2)=0 by decide]
+      rw [h,map_zero]
+    · induction z using QuotientAddGroup.induction_on with
+      | H x => exact exhaustion hm x
+  · intro j
+    have e : rep m (Pi.single j 1) = halfOdd m j := by
+      funext p
+      by_cases h : p.1=j <;> by_cases he : p.2.val%2=0 <;> simp [rep,halfOdd,h,he,vzero,vone]
+    refine ⟨e ▸ repDual (m:=m) (Pi.single j 1),?_⟩
+    apply congrArg QuotientAddGroup.mk
+    exact Subtype.ext e

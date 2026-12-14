@@ -12,15 +12,12 @@ private lemma upper {n m d : ℕ} (hn : 0 < n) (hm : 2 ≤ m)
   have total : (∑ v, outdegree adj v) = ∑ v, (ins v).card := by
     simp only [outdegree, ins, card_filter]
     rw [sum_comm]
-  have hsum : (∑ _ : Fin n, d) ≤ ∑ v, (ins v).card := by
-    rw [← total]
-    exact sum_le_sum fun v _ => hdeg v
-  obtain ⟨v, -, hv⟩ := exists_le_of_sum_le ⟨⟨0, hn⟩, mem_univ _⟩ hsum
+  obtain ⟨v, -, hv⟩ := exists_le_of_sum_le ⟨⟨0, hn⟩, mem_univ _⟩
+    (total ▸ sum_le_sum fun v _ => hdeg v : (∑ _ : Fin n, d) ≤ ∑ v, (ins v).card)
   have two (u : Fin n) : Walk adj u v 2 := by
-    let outs := univ.filter (adj u)
-    have hcard : d ≤ outs.card := hdeg u
+    have := hdeg u; unfold outdegree at this
     obtain ⟨w, hw⟩ := inter_nonempty_of_card_lt_card_add_card
-      (subset_univ outs) (subset_univ (ins v)) (by simp only [card_univ, Fintype.card_fin]; omega)
+      (subset_univ (univ.filter (adj u))) (subset_univ (ins v)) (by simp; omega)
     exact .step (mem_filter.mp (mem_inter.mp hw).1).2
       (.step (mem_filter.mp (mem_inter.mp hw).2).2 (.nil v))
   have paths (k : ℕ) (u : Fin n) : Walk adj u v (2+k) := by
@@ -34,7 +31,7 @@ private lemma upper {n m d : ℕ} (hn : 0 < n) (hm : 2 ≤ m)
 private lemma bipartite_feasible (n m : ℕ) (hm : Odd m) : FeasibleOutdegree n m (n / 2) := by
   classical
   obtain ⟨s, _, hs⟩ := exists_subset_card_eq
-    (s := (univ : Finset (Fin n))) (n := n/2) (by simp only [card_univ, Fintype.card_fin]; omega)
+    (s := (univ : Finset (Fin n))) (n := n/2) (by simp; omega)
   let adj (u v : Fin n) := ¬ (u ∈ s ↔ v ∈ s)
   refine ⟨adj, by simp [adj], ?_, ?_⟩
   · have parity {u v : Fin n} {k : ℕ} (p : Walk adj u v k) :
@@ -47,8 +44,8 @@ private lemma bipartite_feasible (n m : ℕ) (hm : Odd m) : FeasibleOutdegree n 
           simp_all <;> omega
     intro v p
     have := parity p
-    simp only [iff_self, if_true] at this
     obtain ⟨j, hj⟩ := hm
+    simp at this
     omega
   · intro v
     have he : outdegree adj v = (if v ∈ s then sᶜ else s).card := by

@@ -1,80 +1,62 @@
 import OMAStatements.S_arxiv_2610_28446
-import Mathlib
+/- References:
+Hao Yu, Geometric chains of orbifolds with corners and singular homology, Lemma 4.1.1, 2026, https://arxiv.org/abs/2610.28446
+-/
+
+open OMA.S_arxiv_2610_28446
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2610_28446.main := by
   classical
-  intro ι reverse T hinv hfix hT
-  set N := OMA.S_arxiv_2610_28446.orientationRelations reverse with hN
-  have hmem : ∀ i, Finsupp.single i (1 : ℚ) + Finsupp.single (reverse i) 1 ∈ N := fun i =>
-    Submodule.subset_span ⟨i, rfl⟩
-  have hfix0 : ∀ i, reverse i = i → N.mkQ (Finsupp.single i 1) = 0 := by
-    intro i hi
-    have h := hmem i
-    rw [hi] at h
-    have h2 : Finsupp.single i (1 : ℚ) = (1 / 2 : ℚ) • (Finsupp.single i 1 + Finsupp.single i 1) := by
-      rw [← two_smul ℚ (Finsupp.single i (1 : ℚ)), smul_smul]
-      norm_num
-    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, h2]
-    exact N.smul_mem _ h
-  have hpair : ∀ i, N.mkQ (Finsupp.single i 1) = -N.mkQ (Finsupp.single (reverse i) 1) := by
-    intro i
-    rw [eq_neg_iff_add_eq_zero, ← map_add, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact hmem i
-  let g : ι → (T →₀ ℚ) := fun i =>
-    if h : i ∈ T then Finsupp.single ⟨i, h⟩ 1
-    else if h' : reverse i ∈ T then -Finsupp.single ⟨reverse i, h'⟩ 1 else 0
-  let φ : (ι →₀ ℚ) →ₗ[ℚ] (T →₀ ℚ) := Finsupp.linearCombination ℚ g
-  have hφi : ∀ i, φ (Finsupp.single i 1) = g i := by
-    intro i
-    simp [φ]
-  have hker : N ≤ LinearMap.ker φ := by
-    rw [hN, OMA.S_arxiv_2610_28446.orientationRelations, Submodule.span_le]
+  intro ι r T invol fixed choice
+  let R := orientationRelations r
+  let gen (i : ι) := R.mkQ (Finsupp.single i 1)
+  have rel (i : ι) : gen i + gen (r i) = 0 := by
+    change R.mkQ _ + R.mkQ _ = 0
+    rw [← map_add]
+    apply (Submodule.Quotient.mk_eq_zero R).2
+    exact Submodule.subset_span ⟨i, rfl⟩
+  have vanishes (i : ι) (h : r i = i) : gen i = 0 := by
+    have hz := rel i
+    rw [h] at hz
+    have hz' : (2 : ℚ) • gen i = 0 := by simpa [two_smul] using hz
+    simpa [smul_smul] using congrArg (fun x => (2 : ℚ)⁻¹ • x) hz'
+  let pos (i : ι) : T →₀ ℚ := if h : i ∈ T then Finsupp.single ⟨i,h⟩ 1 else 0
+  let coord (i : ι) := pos i - pos (r i)
+  let f := Finsupp.linearCombination ℚ coord
+  have ker : R ≤ f.ker := by
+    apply Submodule.span_le.mpr
     rintro _ ⟨i, rfl⟩
-    simp only [SetLike.mem_coe, LinearMap.mem_ker, map_add, hφi, g]
-    have hri : reverse (reverse i) = i := hinv i
-    by_cases hi : i ∈ T
-    · have hne : reverse i ≠ i := fun h => hfix i h hi
-      have hr : reverse i ∉ T := (hT i hne).1 hi
-      simp only [hi, hr, hri, dif_pos, dif_neg, not_false_eq_true]
-      simp
-    · by_cases hr : reverse i ∈ T
-      · simp only [hi, hr, hri, dif_pos, dif_neg, not_false_eq_true]
-        simp
-      · have hfx : reverse i = i := by
-          by_contra hne
-          exact hi ((hT i hne).2 hr)
-        simp only [hi, hr, hri, dif_neg, not_false_eq_true]
-        simp
-  let φbar : ((ι →₀ ℚ) ⧸ N) →ₗ[ℚ] (T →₀ ℚ) := N.liftQ φ hker
-  let ψ : (T →₀ ℚ) →ₗ[ℚ] ((ι →₀ ℚ) ⧸ N) :=
-    Finsupp.linearCombination ℚ (fun t : T => N.mkQ (Finsupp.single t.val 1))
-  have h1 : φbar.comp ψ = LinearMap.id := by
-    apply Finsupp.lhom_ext'
+    change f (_ + _) = 0
+    simp [f, Finsupp.linearCombination_single, coord, invol i]
+  let F := R.liftQ f ker
+  let G := Finsupp.linearCombination ℚ (fun t : T => gen t.val)
+  have fg (i : ι) : F (gen i) = coord i := by
+    change f (Finsupp.single i 1) = _
+    simp [f, Finsupp.linearCombination_single]
+  have representative (t : T) : coord t.val = Finsupp.single t 1 := by
+    have ne : r t.val ≠ t.val := fun h => fixed _ h t.property
+    have hr := (choice _ ne).mp t.property
+    simp [coord, pos, t.property, hr]
+  have back (t : T) : G (Finsupp.single t 1) = gen t.val := by
+    simp [G, Finsupp.linearCombination_single]
+  refine ⟨LinearEquiv.ofLinearMap F G ?_ ?_, ?_, vanishes⟩
+  · apply Finsupp.basisSingleOne.ext
     intro t
-    apply LinearMap.ext_ring
-    simp [φbar, ψ, hφi, g, t.2]
-  have h2 : ψ.comp φbar = LinearMap.id := by
-    apply Submodule.linearMap_qext
-    apply Finsupp.lhom_ext'
+    change F (G (Finsupp.single t 1)) = Finsupp.single t 1
+    rw [back, fg, representative]
+  · apply R.linearMap_qext
+    apply Finsupp.basisSingleOne.ext
     intro i
-    apply LinearMap.ext_ring
-    simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, Submodule.mkQ_apply,
-      LinearMap.id_apply]
-    rw [show φbar (Submodule.Quotient.mk (Finsupp.single i 1)) = φ (Finsupp.single i 1) from
-      rfl, hφi]
-    simp only [g]
+    change G (F (gen i)) = gen i
+    rw [fg]
     by_cases hi : i ∈ T
-    · simp [hi, ψ]
-    · by_cases hr : reverse i ∈ T
-      · simp only [hi, hr, dif_pos, dif_neg, not_false_eq_true, map_neg]
-        simp only [ψ, Finsupp.linearCombination_single, one_smul]
-        rw [show (Submodule.Quotient.mk (Finsupp.single i 1) : (ι →₀ ℚ) ⧸ N) =
-          N.mkQ (Finsupp.single i 1) from rfl, hpair i]
-      · have hfx : reverse i = i := by
-          by_contra hne
-          exact hi ((hT i hne).2 hr)
-        simp only [hi, hr, dif_neg, not_false_eq_true, map_zero]
-        exact (hfix0 i hfx).symm
-  refine ⟨LinearEquiv.ofLinear φbar ψ h1 h2, fun t => ?_, hfix0⟩
-  show φbar (N.mkQ (Finsupp.single t.val 1)) = _
-  simp [φbar, hφi, g, t.2]
+    · rw [representative ⟨i,hi⟩, back]
+    · by_cases he : r i = i
+      · simp [coord, he, vanishes i he]
+      · have hr : r i ∈ T := by by_contra hn; exact hi ((choice i he).mpr hn)
+        have hc : coord i = -Finsupp.single (⟨r i, hr⟩ : T) 1 := by
+          simp [coord, pos, hi, hr]
+        rw [hc, map_neg, back]
+        exact (eq_neg_of_add_eq_zero_left (rel i)).symm
+  · intro t
+    exact (fg t.val).trans (representative t)

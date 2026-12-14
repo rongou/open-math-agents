@@ -1,135 +1,128 @@
 import OMAStatements.S_mo_503550
 import Mathlib
 
-open Set Filter
 open OMA.S_mo_503550
 
-private def envelope (a : Equiv.Perm ℕ) (x : ℕ) : ℕ :=
-  (Finset.range (a x + 1)).sup a.symm
+namespace OMAaux
 
-private theorem pat_bound (a : Equiv.Perm ℕ) (U : Set ℕ) (hU : U.Infinite) (n : ℕ) :
-    Nat.nth (· ∈ U) (pattern a U n) ≤ envelope a (Nat.nth (· ∈ U) n) := by
-  classical
-  let x := Nat.nth (· ∈ U) n
-  let S := (a '' U) ∩ Iio (a x)
-  have hx : x ∈ U := Nat.nth_mem n (fun hf => (hU hf).elim)
-  have hfin : S.Finite := (Set.finite_lt_nat (a x)).subset inter_subset_right
-  by_contra! h
-  let T := U ∩ Iio (Nat.nth (· ∈ U) (pattern a U n))
-  have hsub : insert (a x) S ⊆ a '' T := by
-    intro y hy
-    have hyU : y ∈ a '' U := by
-      rcases mem_insert_iff.mp hy with rfl | hy
-      · exact mem_image_of_mem a hx
-      · exact hy.1
-    have hya : y ≤ a x := by
-      rcases mem_insert_iff.mp hy with rfl | hy
-      · exact le_rfl
-      · exact le_of_lt hy.2
-    obtain ⟨z, hz, rfl⟩ := hyU
-    refine ⟨z, ⟨hz, ?_⟩, rfl⟩
-    have hh := Finset.le_sup (f := a.symm) (s := Finset.range (a x + 1)) (Finset.mem_range.mpr (Nat.lt_succ_of_le hya))
-    exact lt_of_le_of_lt (by simpa [envelope] using hh) h
-  have hT : T.Finite := (Set.finite_lt_nat _).subset inter_subset_right
-  have hc := Set.ncard_le_ncard hsub (hT.image a)
-  rw [Set.ncard_image_of_injective _ a.injective, Set.ncard_insert_of_notMem (by simp [S]) hfin] at hc
-  have ht : T.ncard = pattern a U n := by
-    let m := Nat.nth (· ∈ U) (pattern a U n)
-    have heq : T = ↑((Finset.range m).filter (· ∈ U)) := by ext; simp [T, m, and_comm]
-    rw [heq, Set.ncard_coe_finset, ← Nat.count_eq_card_filter_range]
-    exact Nat.count_nth (fun hf => (hU hf).elim)
-  change pattern a U n + 1 ≤ T.ncard at hc
+noncomputable def F (α : Equiv.Perm ℕ) (n : ℕ) : ℕ :=
+  (Finset.range ((Finset.range (n + 1)).sup α.symm + 1)).sup α
+
+lemma F_mono (α : Equiv.Perm ℕ) : Monotone (F α) := fun _ _ hab =>
+  Finset.sup_mono (Finset.range_mono (Nat.succ_le_succ
+    (Finset.sup_mono (Finset.range_mono (Nat.succ_le_succ hab)))))
+
+lemma pat_lt {α : Equiv.Perm ℕ} {U : Set ℕ} {i j : ℕ} (h : pattern α U i < pattern α U j) :
+    α (Nat.nth (· ∈ U) i) < α (Nat.nth (· ∈ U) j) := by
+  by_contra hc
+  rw [not_lt] at hc
+  have : pattern α U j ≤ pattern α U i :=
+    Set.ncard_le_ncard (fun x hx => ⟨hx.1, lt_of_lt_of_le hx.2 hc⟩)
+      ((Set.finite_Iio _).subset Set.inter_subset_right)
   omega
 
-private theorem swaps (v : ℕ → ℕ) (hv : StrictMono v) :
-    ∃ b : Equiv.Perm ℕ, ∀ i, b (2 * v i) = 2 * v (i+1) + 1 := by
-  classical
-  let l : ℕ → ℕ := fun i => 2 * v i
-  let r : ℕ → ℕ := fun i => 2 * v (i+1) + 1
-  have hl : Function.Injective l := fun i j h => hv.injective (by dsimp [l] at h; omega)
-  have hr : Function.Injective r := by
-    intro i j h
-    have hh : v (i+1) = v (j+1) := by dsimp [r] at h; omega
-    have := hv.injective hh
+lemma pat_le (α : Equiv.Perm ℕ) (U : Set ℕ) (n : ℕ) :
+    pattern α U n ≤ α (Nat.nth (· ∈ U) n) := by
+  have h1 : (Set.Iio (α (Nat.nth (· ∈ U) n))).ncard = α (Nat.nth (· ∈ U) n) := by
+    rw [← Finset.coe_range, Set.ncard_coe_finset, Finset.card_range]
+  exact (Set.ncard_le_ncard Set.inter_subset_right (Set.finite_Iio _)).trans h1.le
+
+def G (g : ℕ → ℕ) : ℕ → ℕ
+  | 0 => g 0 + 1
+  | k + 1 => G g k + g (k + 1) + 1
+
+lemma G_lt (g : ℕ → ℕ) (k : ℕ) : G g k < G g (k + 1) := by
+  show G g k < G g k + g (k + 1) + 1
+  omega
+
+lemma g_lt_G (g : ℕ → ℕ) (k : ℕ) : g k < G g k := by
+  cases k with
+  | zero => show g 0 < g 0 + 1; omega
+  | succ k => show g (k + 1) < G g k + g (k + 1) + 1; omega
+
+lemma G_inj (g : ℕ → ℕ) : Function.Injective (G g) :=
+  (strictMono_nat_of_lt_succ (G_lt g)).injective
+
+noncomputable def bfun (g : ℕ → ℕ) (n : ℕ) : ℕ :=
+  @dite ℕ (∃ k, n = 2 * G g k) (Classical.propDecidable _)
+    (fun h => 2 * G g (h.choose + 1) + 1)
+    (fun _ => @dite ℕ (∃ k, n = 2 * G g (k + 1) + 1) (Classical.propDecidable _)
+      (fun h' => 2 * G g h'.choose) (fun _ => n))
+
+lemma bfun_x (g : ℕ → ℕ) (k : ℕ) : bfun g (2 * G g k) = 2 * G g (k + 1) + 1 := by
+  have h : ∃ j, 2 * G g k = 2 * G g j := ⟨k, rfl⟩
+  have hc : h.choose = k := G_inj g (by have := h.choose_spec; omega)
+  simp only [bfun, dif_pos h, hc]
+
+lemma bfun_y (g : ℕ → ℕ) (k : ℕ) : bfun g (2 * G g (k + 1) + 1) = 2 * G g k := by
+  have h0 : ¬ ∃ j, 2 * G g (k + 1) + 1 = 2 * G g j := by rintro ⟨j, hj⟩; omega
+  have h : ∃ j, 2 * G g (k + 1) + 1 = 2 * G g (j + 1) + 1 := ⟨k, rfl⟩
+  have hc : h.choose = k := by
+    have := G_inj g (show G g (h.choose + 1) = G g (k + 1) by have := h.choose_spec; omega)
     omega
-  have hd (i j : ℕ) : l i ≠ r j := by dsimp [l, r]; omega
-  let f : ℕ → ℕ := fun x => if h : ∃ i, l i = x then r (Classical.choose h)
-    else if h : ∃ i, r i = x then l (Classical.choose h) else x
-  have fl (i : ℕ) : f (l i) = r i := by
-    have h : ∃ j, l j = l i := ⟨i, rfl⟩
-    rw [show f (l i) = _ from dif_pos h, hl (Classical.choose_spec h)]
-  have fr (i : ℕ) : f (r i) = l i := by
-    have h : ∃ j, r j = r i := ⟨i, rfl⟩
-    have hn : ¬ ∃ j, l j = r i := fun ⟨j, hj⟩ => hd j i hj
-    simp only [f, dif_neg hn, dif_pos h, hr (Classical.choose_spec h)]
-  have hf : Function.Involutive f := by
-    intro x
-    by_cases h : ∃ i, l i = x
-    · obtain ⟨i, rfl⟩ := h
-      rw [fl, fr]
-    by_cases h' : ∃ i, r i = x
-    · obtain ⟨i, rfl⟩ := h'
-      rw [fr, fl]
-    have he : f x = x := by simp [f, h, h']
-    rw [he, he]
-  exact ⟨⟨f, f, hf, hf⟩, fl⟩
+  simp only [bfun, dif_neg h0, dif_pos h, hc]
+
+lemma bfun_inv (g : ℕ → ℕ) : Function.Involutive (bfun g) := by
+  intro n
+  by_cases h : ∃ k, n = 2 * G g k
+  · obtain ⟨k, rfl⟩ := h
+    rw [bfun_x, bfun_y]
+  · by_cases h' : ∃ k, n = 2 * G g (k + 1) + 1
+    · obtain ⟨k, rfl⟩ := h'
+      rw [bfun_y, bfun_x]
+    · have e : bfun g n = n := by simp only [bfun, dif_neg h, dif_neg h']
+      rw [e, e]
+
+end OMAaux
+
+open OMAaux
 
 theorem OMA.solution : type_of% @OMA.S_mo_503550.main := by
-  classical
-  unfold frakO
+  unfold frakB frakO
   apply le_csInf
-  · refine ⟨Cardinal.mk (Set.univ : Set (Equiv.Perm ℕ)), Set.univ, rfl, ?_⟩
-    intro b
-    refine ⟨b, mem_univ _, univ, Set.infinite_univ, ?_⟩
-    intro n
-    simp [pattern, Nat.nth_true, Set.image_univ_of_surjective b.surjective, Set.ncard_Iio_nat]
-  rintro κ ⟨A, rfl, hA⟩
-  let F := envelope '' A
-  have hCard : Cardinal.mk F ≤ Cardinal.mk A := Cardinal.mk_image_le
-  refine le_trans (csInf_le (OrderBot.bddBelow _) ⟨F, rfl, ?_⟩) hCard
-  rintro ⟨g, hg⟩
-  let G : ℕ → ℕ := fun x => x + 1 + (Finset.range (x+1)).sup g
-  have hgG (x : ℕ) : g x ≤ G x := by
-    have hh : g x ≤ (Finset.range (x+1)).sup g := Finset.le_sup (Finset.mem_range.mpr (Nat.lt_succ_self x))
-    dsimp [G]
+  · refine ⟨_, Set.univ, rfl, fun b => ⟨b, trivial, Set.univ, Set.infinite_univ, fun n => ?_⟩⟩
+    unfold pattern
+    rw [Set.image_univ, Equiv.range_eq_univ, Set.univ_inter,
+      Nat.nth_of_forall (fun _ _ => Set.mem_univ _), ← Finset.coe_range, Set.ncard_coe_finset,
+      Finset.card_range]
+  · rintro κ ⟨A, rfl, hA⟩
+    refine le_trans (csInf_le' ?_) (Cardinal.mk_image_le
+      (f := fun (α : Equiv.Perm ℕ) (k : ℕ) => (F α)^[k] k) (s := A))
+    refine ⟨_, rfl, ?_⟩
+    rintro ⟨g, hg⟩
+    obtain ⟨α, hαA, U, hU, hb⟩ := hA (bfun_inv g).toPerm
+    obtain ⟨K, hK⟩ := Filter.eventually_atTop.mp (hg _ ⟨α, hαA, rfl⟩)
+    have hφ : StrictMono (Nat.nth (· ∈ U)) := Nat.nth_strictMono hU
+    have hbx : ∀ k, pattern α U (2 * G g k) = 2 * G g (k + 1) + 1 := fun k =>
+      (hb _).symm.trans (bfun_x g k)
+    have hby : ∀ k, pattern α U (2 * G g (k + 1) + 1) = 2 * G g k := fun k =>
+      (hb _).symm.trans (bfun_y g k)
+    have hstep : ∀ k, α (Nat.nth (· ∈ U) (2 * G g (k + 1))) ≤
+        F α (α (Nat.nth (· ∈ U) (2 * G g k))) := by
+      intro k
+      have h1 : α (Nat.nth (· ∈ U) (2 * G g (k + 1) + 1)) < α (Nat.nth (· ∈ U) (2 * G g k)) :=
+        pat_lt (by rw [hbx, hby]; have := G_lt g k; omega)
+      have h2 := Finset.le_sup (f := α.symm) (Finset.mem_range.mpr (Nat.lt_add_one_of_lt h1))
+      rw [Equiv.symm_apply_apply] at h2
+      have h3 := hφ (show 2 * G g (k + 1) < 2 * G g (k + 1) + 1 by omega)
+      exact Finset.le_sup (f := α) (Finset.mem_range.mpr (by omega))
+    have hV : ∀ k, α (Nat.nth (· ∈ U) (2 * G g k)) ≤
+        (F α)^[k] (α (Nat.nth (· ∈ U) (2 * G g 0))) := by
+      intro k
+      induction k with
+      | zero => exact le_rfl
+      | succ k ih =>
+        rw [Function.iterate_succ_apply']
+        exact (hstep k).trans (F_mono α ih)
+    have hy : ∀ k, 2 * G g (k + 1) + 1 ≤ α (Nat.nth (· ∈ U) (2 * G g k)) := fun k =>
+      (hbx k) ▸ pat_le α U _
+    set V0 := α (Nat.nth (· ∈ U) (2 * G g 0)) with hV0
+    have e1 := hK (max K V0) (le_max_left _ _)
+    have e2 := hV (max K V0)
+    have e3 : (F α)^[max K V0] V0 ≤ (F α)^[max K V0] (max K V0) :=
+      (F_mono α).iterate _ (le_max_right _ _)
+    have e4 := hy (max K V0)
+    have e5 := g_lt_G g (max K V0)
+    have e6 := G_lt g (max K V0)
+    simp only at e1
     omega
-  have hGx (x : ℕ) : x < G x := by dsimp [G]; omega
-  have hG : Monotone G := by
-    intro x y h
-    have hh : (Finset.range (x+1)).sup g ≤ (Finset.range (y+1)).sup g :=
-      Finset.sup_mono (Finset.range_mono (by omega))
-    dsimp [G]
-    omega
-  let v : ℕ → ℕ := fun i => G^[i] i
-  have hv : StrictMono v := strictMono_nat_of_lt_succ (fun i => by
-    change G^[i] i < G^[i+1] (i+1)
-    rw [Function.iterate_succ_apply']
-    exact lt_of_le_of_lt ((hG.iterate i) (Nat.le_succ i)) (hGx _))
-  obtain ⟨b, hb⟩ := swaps v hv
-  obtain ⟨a, ha, U, hU, hpat⟩ := hA b
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hg (envelope a) ⟨a, ha, rfl⟩)
-  let K := max N ((Finset.range N).sup (envelope a))
-  have hglob (x : ℕ) : envelope a x ≤ G (max x K) := by
-    by_cases hx : N ≤ x
-    · exact (hN x hx).trans ((hgG x).trans (hG (le_max_left _ _)))
-    · have hs := Finset.le_sup (f := envelope a) (Finset.mem_range.mpr (by omega : x < N))
-      exact hs.trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hGx _).le))
-  let e := Nat.nth (· ∈ U)
-  have he : StrictMono e := Nat.nth_strictMono hU
-  let M := max (e (2 * v 0)) K + 1
-  have aux (i : ℕ) : max (e (2 * v i)) K ≤ G^[i] M := by
-    induction i with
-    | zero => exact Nat.le_succ _
-    | succ i ih =>
-      rw [Function.iterate_succ_apply']
-      have hs := pat_bound a U hU (2 * v i)
-      rw [← hpat, hb] at hs
-      change e (2 * v (i+1) + 1) ≤ envelope a (e (2 * v i)) at hs
-      apply max_le
-      · exact (he.monotone (Nat.le_succ _)).trans (hs.trans ((hglob _).trans (hG ih)))
-      · exact (le_max_right _ _).trans (ih.trans (hGx _).le)
-  have hh := (le_max_left (e (2 * v M)) K).trans (aux M)
-  have hlow : 2 * v M ≤ e (2 * v M) := he.id_le _
-  have hpos : 0 < v M := lt_of_lt_of_le (Nat.succ_pos _) (hv.id_le M)
-  change e (2 * v M) ≤ v M at hh
-  omega

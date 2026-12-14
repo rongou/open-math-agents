@@ -1,0 +1,20 @@
+{
+  "id": "and-net-attractive-cycle-local-negative-cycle",
+  "title": "Must an and-net with an attractive cycle have a local negative cycle?",
+  "statement": "Definitions as in the companion problem on the smallest and-net with no local negative cycle and no fixed point: an and-net $f:\\mathbb F_2^n\\to\\mathbb F_2^n$ has components $f_i(x)=\\prod_{j\\in P_i}x_j\\prod_{j\\in N_i}(1+x_j)$ with $P_i\\cap N_i=\\emptyset$; the local interaction graph $G(f)(x)$ has an arc $j\\to i$ when $f_i(x+e_j)\\neq f_i(x)$, positive if $f_i$ changes in the same direction as $x_j$ and negative otherwise; a local negative cycle is a cycle of negative sign contained in a single $G(f)(x)$. The asynchronous state graph $\\Gamma(f)$ has vertex set $\\mathbb F_2^n$ and an arc $x\\to x+e_i$ whenever $f_i(x)\\neq x_i$. An *attractive cycle* is a cycle $\\theta$ in $\\Gamma(f)$ such that every $x\\in\\theta$ has exactly one unstable coordinate, i.e. $d(x,f(x))=1$. The cycle is then a deterministic trap. Ruet (arXiv 1512.01573) showed that general Boolean networks without a local negative cycle may have antipodal attractive cycles. For and-nets, an attractive cycle of the special *antipodal* form forces a local negative cycle (an earlier result of Ruet, cited in 1512.01573). Ruet leaves open: 'do and-nets with an attractive cycle (a non necessarily antipodal one) have a local negative cycle?'\n\n**Question.** Certified disproof: an explicit and-net together with an attractive cycle (a list of states), such that no local graph $G(f)(x)$, $x\\in\\mathbb F_2^n$, contains a negative cycle. Lean proof: every and-net with an attractive cycle has a local negative cycle. Partial progress: a certified exhaustive verification that the implication holds for all and-nets of dimension $n\\le n_0$, beyond what the Tonello et al. $n\\le5$ results imply for general maps.",
+  "why_open": "Ruet states the question as open in both Section 3.4 and the conclusion of 'Negative local feedbacks in Boolean networks' (arXiv 1512.01573). Tonello–Farcot–Chaouiya (2018) settle the general-map version for $n\\le5$ only: there, cyclic attractors force a local negative circuit. Two 2023–2026 searches for and-net / conjunctive-network results on attractive cycles and local negative cycles found nothing newer than Ruet.",
+  "references": [
+    "https://ar5iv.arxiv.org/html/1512.01573",
+    "https://arxiv.org/html/1803.02095"
+  ],
+  "fields": [
+    "Gene Regulatory Networks",
+    "Dynamical Systems",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "For a counterexample, the checker verifies the cycle: consecutive states differ in one coordinate i with f_i(x) ≠ x_i, and every state on it has Hamming distance exactly 1 to f(x). It then checks all 2^n local graphs for negative cycles with a signed two-colouring per strongly connected component, which is fast for n ≤ 20. Exhaustive partial results need an enumeration modulo signed-digraph isomorphism, or a SAT encoding with a re-checked LRAT proof.",
+  "quantity": "Yes/no; partial: n_0 = the largest dimension certified for all and-nets.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Decide whether every simple on/off gene network (an and-net) that can get trapped in a repeating cycle must contain a local negative feedback loop, or build one that does not."
+}

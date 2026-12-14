@@ -43,10 +43,8 @@ theorem p : OMA.R_ABC_abc_variants_quality_R1.H1 := by
       have h1 : a = 1 := by rw [Nat.Coprime] at cac; omega
       subst h1; exact Nat.coprime_one_left 1
     · exact hp (by simp) (by simp) h
-  have cabc : Nat.Coprime (a * b) c := Nat.Coprime.mul cac cbc
-  have hab0 : a * b ≠ 0 := by positivity
   have hR : ABC.radical (a * b * c) = ABC.radical (a * b) * ABC.radical c :=
-    rad_mul hab0 (by omega) cabc
+    rad_mul (by positivity) (by omega) (Nat.Coprime.mul cac cbc)
   have r2 := t (show 2 ≤ c by omega)
   have rp := r (a * b)
   refine ⟨?_, ?_⟩
@@ -54,10 +52,7 @@ theorem p : OMA.R_ABC_abc_variants_quality_R1.H1 := by
   · rintro (hc | hsq)
     · rw [hR, rad_sq hc]; nlinarith
     · rw [hR, rad_sq hsq]
-      have h1 : a + b ≤ 2 * (a * b) := by nlinarith
-      have h2 : 2 * (a * b) ≤ a * b * ABC.radical c := by
-        rw [mul_comm 2]; exact Nat.mul_le_mul_left _ r2
-      omega
+      nlinarith [Nat.mul_le_mul_left (a * b) r2, mul_pos ha hb]
 
 end Q
 

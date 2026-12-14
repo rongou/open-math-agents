@@ -1,79 +1,44 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H1_R2_H1_R1_H2_R2
--- adapted from proofs/Erdos1052.erdos_1052.R2.H2.R1.H3.R3.H1.R3.H1.R2.H3.lean by @AhmAbd
 import Mathlib
 
+-- Step Erdos1052.erdos_1052.R2.H2.R3.H1.R2.H1.R3.H2.R2.H2.R2.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R2.H2.R3.H1.R2.H1.R3.H2.R2.H2.R2
+-- Credit: @muhuuh
+-- Each odd prime q of c contributes an even factor 1 + q^e to the first product, and each p ∈ S (an odd
+-- prime) an even factor 1 + p to the second. So 2^(ω(c) + |S|) divides the left side of the balance,
+-- which is 2^(a+1) times the odd number c · ∏ p.
+
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H1_R2_H1_R1_H2_R2.H3 := by
-  show ∀ (c a : ℕ) (S : Finset ℕ), Odd c → 5 ≤ a → (∀ p ∈ S, p.Prime ∧ ¬ p ∣ 2 ^ a * c) →
-    (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) * (∏ p ∈ S, (1 + p)) =
-      (2 * (2 ^ a * c)) * (∏ p ∈ S, p) →
-    c.primeFactors.card + S.card ≤ a + 1
-  intro c a S hc ha hS heq
-  have hc0 : c ≠ 0 := by rintro rfl; simp at hc
-  have h2S : ∀ p ∈ S, p ≠ 2 := by
-    intro p hp h
-    have := (hS p hp).2
-    apply this
-    subst h
-    exact dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) _
-  have hu : (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]; intro p _; omega
-  have hw : (∏ p ∈ S, (1 + p)) ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]; intro p _; omega
-  have hP : (∏ p ∈ S, p) ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]; intro p hp; exact (hS p hp).1.ne_zero
-  have hPodd : ¬ 2 ∣ (∏ p ∈ S, p) := by
-    intro h
-    obtain ⟨p, hp, hd⟩ := (Prime.dvd_finsetProd_iff Nat.prime_two.prime _).1 h
-    exact h2S p hp ((Nat.prime_dvd_prime_iff_eq Nat.prime_two (hS p hp).1).1 hd).symm
-  have hcodd : ¬ 2 ∣ c := by rwa [← even_iff_two_dvd, ← Nat.not_odd_iff_even, not_not]
-  have hrhs : (2 * (2 ^ a * c) * ∏ p ∈ S, p).factorization 2 = a + 1 := by
-    have h1 : (2 ^ a * c) ≠ 0 := by positivity
-    rw [Nat.factorization_mul (by positivity) hP, Nat.factorization_mul (by norm_num) h1,
-      Nat.factorization_mul (by positivity) hc0]
-    simp [Nat.factorization_eq_zero_of_not_dvd hcodd, Nat.factorization_eq_zero_of_not_dvd hPodd,
-      Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_self Nat.prime_two]
-    omega
-  have hlhs := congrArg (fun x => x.factorization 2) heq
-  rw [Nat.factorization_mul hu hw, hrhs] at hlhs
-  simp only [Finsupp.add_apply] at hlhs
-  have hsum : (∏ p ∈ S, (1 + p)).factorization 2 = ∑ p ∈ S, (1 + p).factorization 2 := by
-    rw [Nat.factorization_prod (fun p _ => by omega)]
-    simp [Finsupp.finset_sum_apply]
-  have hb0 : 2 ^ a * c ≠ 0 := by positivity
+  intro c a S hc ha hS hbal
+  have hodd : ∀ s ∈ S, Odd s := by
+    intro s hs
+    refine (hS s hs).1.odd_of_ne_two ?_
+    rintro rfl
+    exact (hS 2 hs).2 (dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c)
+  have hc0 : c ≠ 0 := hc.pos.ne'
   have hsub : c.primeFactors ⊆ (2 ^ a * c).primeFactors :=
-    Nat.primeFactors_mono (dvd_mul_left c (2 ^ a)) hb0
-  have hu_sum : (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)).factorization 2
-      = ∑ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p).factorization 2 := by
-    rw [Nat.factorization_prod (fun p _ => by omega)]
-    simp [Finsupp.finsetSum_apply]
-  have hu_ge : c.primeFactors.card ≤
-      (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)).factorization 2 := by
-    rw [hu_sum]
-    calc c.primeFactors.card = ∑ p ∈ c.primeFactors, 1 := by simp
-      _ ≤ ∑ p ∈ c.primeFactors, (1 + p ^ (2 ^ a * c).factorization p).factorization 2 := by
-        apply Finset.sum_le_sum
-        intro p hp
-        have hpp := Nat.prime_of_mem_primeFactors hp
-        have hpc := Nat.dvd_of_mem_primeFactors hp
-        have hp2 : ¬ 2 ∣ p := by
-          intro h2
-          exact hcodd (h2.trans hpc)
-        have hpodd : p % 2 = 1 := by omega
-        have hodd : Odd (p ^ (2 ^ a * c).factorization p) := (Nat.odd_iff.2 hpodd).pow
-        obtain ⟨k, hk⟩ := hodd
-        have : 2 ^ 1 ∣ 1 + p ^ (2 ^ a * c).factorization p := by omega
-        exact (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two (by omega)).1 this
-      _ ≤ _ := Finset.sum_le_sum_of_subset hsub
-  have hw_ge : S.card ≤ (∏ p ∈ S, (1 + p)).factorization 2 := by
-    rw [hsum]
-    calc S.card = ∑ p ∈ S, 1 := by simp
-      _ ≤ _ := by
-        apply Finset.sum_le_sum
-        intro p hp
-        have hodd : p % 2 = 1 := by
-          rcases (hS p hp).1.eq_two_or_odd with h | h
-          · exact absurd h (h2S p hp)
-          · exact h
-        have : 2 ^ 1 ∣ 1 + p := by omega
-        exact (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two (by omega)).1 this
-  omega
+    Nat.primeFactors_mono (dvd_mul_left c (2 ^ a)) (by positivity)
+  have hU : 2 ^ c.primeFactors.card ∣
+      ∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p) := by
+    refine dvd_trans ?_ (Finset.prod_dvd_prod_of_subset _ _ _ hsub)
+    rw [← Finset.prod_const]
+    apply Finset.prod_dvd_prod_of_dvd
+    intro q hq
+    have hqo : Odd q := Odd.of_dvd_nat hc (Nat.dvd_of_mem_primeFactors hq)
+    obtain ⟨k, hk⟩ := (hqo.pow : Odd (q ^ (2 ^ a * c).factorization q))
+    exact ⟨k + 1, by omega⟩
+  have hS2 : 2 ^ S.card ∣ ∏ p ∈ S, (1 + p) := by
+    rw [← Finset.prod_const]
+    apply Finset.prod_dvd_prod_of_dvd
+    intro s hs
+    obtain ⟨k, hk⟩ := hodd s hs
+    exact ⟨k + 1, by omega⟩
+  have hPodd : Odd (∏ s ∈ S, s) :=
+    Finset.prod_induction _ Odd (fun _ _ hx hy => hx.mul hy) odd_one hodd
+  have hdiv : 2 ^ (c.primeFactors.card + S.card) ∣ 2 ^ (a + 1) * (c * ∏ s ∈ S, s) := by
+    have h := mul_dvd_mul hU hS2
+    rw [hbal, ← pow_add] at h
+    have e : 2 * (2 ^ a * c) * ∏ s ∈ S, s = 2 ^ (a + 1) * (c * ∏ s ∈ S, s) := by ring
+    rwa [e] at h
+  have hcop : Nat.Coprime (2 ^ (c.primeFactors.card + S.card)) (c * ∏ s ∈ S, s) :=
+    Nat.Coprime.pow_left _ (Nat.coprime_two_left.mpr (hc.mul hPodd))
+  exact (Nat.pow_dvd_pow_iff_le_right (by norm_num)).mp (hcop.dvd_of_dvd_mul_right hdiv)

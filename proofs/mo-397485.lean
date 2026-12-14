@@ -31,8 +31,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_397485.main := by
     rw [vacuum, phase, g, norm_sub_rev, norm_sub_sq (𝕜 := ℂ)]
     simp only [d, Complex.ofReal_exp, ← Complex.exp_add]
     congr 1
-    apply Complex.ext <;> simp [Complex.add_re, Complex.add_im, Complex.div_ofNat_re,
-      Complex.div_ofNat_im, Complex.mul_re, Complex.mul_im] <;> ring
+    apply Complex.ext <;> simp <;> ring
   have hsum : HasSum
       (fun m : ℕ => ∑ i, ∑ j, conj (b i) * ((G i j)^m / m.factorial) * b j)
       (∑ i, ∑ j, conj (b i) * Complex.exp (G i j) * b j) := by

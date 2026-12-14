@@ -1,146 +1,112 @@
 import OMAStatements.S_mo_390737
 import Mathlib
 
-namespace OMA.P_mo_390737
-
+namespace W207A
 open OMA.S_mo_390737
 
-/-- `G` acting on the first factor of `G × ℝ` by left multiplication. -/
-abbrev act (G : Type) [Group G] : MulAction G (G × ℝ) where
-  smul g p := (g * p.1, p.2)
-  one_smul p := by
-    change ((1 : G) * p.1, p.2) = p
-    rw [one_mul]
-  mul_smul g h p := by
-    change (g * h * p.1, p.2) = (g * (h * p.1), p.2)
-    rw [mul_assoc]
-
-lemma Icc_not_open : ¬ IsOpen (Set.Icc (0 : ℝ) 1) := by
-  intro h
-  rcases isClopen_iff.mp ⟨isClosed_Icc, h⟩ with h' | h'
-  · have h0 : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-    rw [h'] at h0
-    exact h0
-  · have h2 : (2 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := by rw [h']; trivial
-    exact absurd h2.2 (by norm_num)
-
-lemma realize (G : Type) [Group G] (M : Set G) (h1 : (1 : G) ∈ M)
-    (hmul : ∀ a ∈ M, ∀ b ∈ M, a * b ∈ M) :
+theorem realize (G : Type) [Group G] (M : Set G) (h1 : (1 : G) ∈ M)
+    (hm : ∀ a ∈ M, ∀ b ∈ M, a * b ∈ M) :
     ∃ (T : Type) (_ : TopologicalSpace T) (_ : MulAction G T),
       Admissible G T ∧ ∃ S : Set T, mapsInto (G := G) S = M := by
-  let tG : TopologicalSpace G := ⊥
-  have : DiscreteTopology G := ⟨rfl⟩
-  let A : MulAction G (G × ℝ) := act G
-  refine ⟨G × ℝ, inferInstance, A, ⟨fun g => ?_, ?_⟩, {p | p.1 ∈ M}, ?_⟩
-  · change Continuous (fun p : G × ℝ => (g * p.1, p.2))
-    exact ((continuous_of_discreteTopology (f := fun x : G => g * x)).comp
-      continuous_fst).prodMk continuous_snd
-  · refine ⟨Set.univ ×ˢ Set.Ioo (0 : ℝ) 1, isOpen_univ.prod isOpen_Ioo, ?_⟩
-    rw [closure_prod_eq, closure_univ, closure_Ioo (by norm_num : (0 : ℝ) ≠ 1)]
-    intro h
-    rcases isOpen_prod_iff'.mp h with ⟨_, h⟩ | h | h
-    · exact Icc_not_open h
-    · exact (Set.univ_nonempty : (Set.univ : Set G).Nonempty).ne_empty h
-    · exact (Set.nonempty_Icc.mpr (zero_le_one : (0 : ℝ) ≤ 1)).ne_empty h
+  let top : TopologicalSpace (G × ℝ) := TopologicalSpace.induced Prod.snd inferInstance
+  let act : MulAction G (G × ℝ) :=
+    { smul := fun g p => (g * p.1, p.2)
+      one_smul := fun p => Prod.ext (one_mul _) rfl
+      mul_smul := fun a b p => Prod.ext (mul_assoc _ _ _) rfl }
+  refine ⟨G × ℝ, top, act, ⟨?_, ?_⟩, {p | p.1 ∈ M}, ?_⟩
+  · intro g
+    apply continuous_induced_rng.2
+    exact continuous_induced_dom
+  · refine ⟨Prod.snd ⁻¹' Set.Ioi 0, isOpen_induced isOpen_Ioi, ?_⟩
+    intro ho
+    obtain ⟨V, hV, hVe⟩ := isOpen_induced_iff.1 ho
+    have himg : (Prod.snd '' (Prod.snd ⁻¹' Set.Ioi (0:ℝ) : Set (G × ℝ))) = Set.Ioi 0 := by
+      ext r; constructor
+      · rintro ⟨p, hp, rfl⟩; exact hp
+      · intro hr; exact ⟨(1, r), hr, rfl⟩
+    have key : ∀ r : ℝ, ((1 : G), r) ∈ closure (Prod.snd ⁻¹' Set.Ioi (0:ℝ) : Set (G × ℝ)) ↔ 0 ≤ r := by
+      intro r
+      rw [closure_induced, himg, closure_Ioi]
+      rfl
+    have h0 : (0:ℝ) ∈ V := by
+      have : ((1 : G), (0:ℝ)) ∈ Prod.snd ⁻¹' V := by rw [hVe]; exact (key 0).2 le_rfl
+      exact this
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hV 0 h0
+    have hm' : -(ε/2) ∈ V := hball (by
+      rw [Metric.mem_ball, Real.dist_eq]; rw [abs_lt]; constructor <;> linarith)
+    have : ((1 : G), -(ε/2)) ∈ Prod.snd ⁻¹' V := hm'
+    rw [hVe, key] at this
+    linarith
   · ext g
     constructor
     · intro hg
-      have h' := hg ((1 : G), (0 : ℝ)) h1
-      change g * 1 ∈ M at h'
-      rwa [mul_one] at h'
+      have := hg ((1 : G), (0:ℝ)) h1
+      change g * 1 ∈ M at this
+      simpa using this
     · intro hg p hp
-      exact hmul g hg p.1 hp
+      exact hm g hg p.1 hp
 
-lemma forward (G : Type) [Group G] (M : Set G) :
-    (∃ (T : Type) (_ : TopologicalSpace T) (_ : MulAction G T),
-        Admissible G T ∧ ∃ S : Set T, mapsInto (G := G) S = M) →
-      ((1 : G) ∈ M ∧ ∀ a ∈ M, ∀ b ∈ M, a * b ∈ M) := by
-  rintro ⟨T, _, _, -, S, rfl⟩
-  refine ⟨fun x hx => by rwa [one_smul], fun a ha b hb x hx => ?_⟩
-  rw [mul_smul]
-  exact ha _ (hb x hx)
-
-/-- The submonoid `{(a, b) | b > 0} ∪ {(0, 0)}` of `ℤ²`. -/
-def Mz : Set (Multiplicative (ℤ × ℤ)) :=
-  {g | 0 < (Multiplicative.toAdd g).2 ∨ g = 1}
-
-lemma Mz_one : (1 : Multiplicative (ℤ × ℤ)) ∈ Mz := Or.inr rfl
-
-lemma snd_mul (x y : Multiplicative (ℤ × ℤ)) :
-    (Multiplicative.toAdd (x * y)).2 =
-      (Multiplicative.toAdd x).2 + (Multiplicative.toAdd y).2 := rfl
-
-lemma snd_one : (Multiplicative.toAdd (1 : Multiplicative (ℤ × ℤ))).2 = 0 := rfl
-
-lemma Mz_mul : ∀ a ∈ Mz, ∀ b ∈ Mz, a * b ∈ Mz := by
-  intro a ha b hb
-  simp only [Mz, Set.mem_ofPred_eq] at ha hb ⊢
-  rcases ha with ha | rfl
-  · rcases hb with hb | rfl
-    · left
-      rw [snd_mul]
-      omega
-    · left
-      rwa [mul_one]
-  · rw [one_mul]
-    exact hb
-
-lemma Mz_not_fg : ¬ ∃ F : Finset (Multiplicative (ℤ × ℤ)),
-    (Submonoid.closure (F : Set (Multiplicative (ℤ × ℤ))) :
-      Set (Multiplicative (ℤ × ℤ))) = Mz := by
+theorem notfg : ¬ ∃ F : Finset (Multiplicative (ℤ × ℤ)),
+    (Submonoid.closure (F : Set (Multiplicative (ℤ × ℤ))) : Set (Multiplicative (ℤ × ℤ))) =
+      {x | x = 1 ∨ 1 ≤ (Multiplicative.toAdd x).2} := by
   rintro ⟨F, hF⟩
-  have key : ∀ x ∈ Submonoid.closure (F : Set (Multiplicative (ℤ × ℤ))),
-      0 ≤ (Multiplicative.toAdd x).2 ∧ ((Multiplicative.toAdd x).2 = 0 → x = 1) ∧
-        ((Multiplicative.toAdd x).2 = 1 → x ∈ F) := by
+  set C : ℤ := F.sum (fun x => |(Multiplicative.toAdd x).1|) with hC
+  have hC0 : 0 ≤ C := Finset.sum_nonneg (fun x _ => abs_nonneg _)
+  let K : Submonoid (Multiplicative (ℤ × ℤ)) :=
+    { carrier := {x | 0 ≤ (Multiplicative.toAdd x).2 ∧
+        |(Multiplicative.toAdd x).1| ≤ C * (Multiplicative.toAdd x).2}
+      mul_mem' := by
+        intro a b ha hb
+        simp only [Set.mem_ofPred_eq, toAdd_mul, Prod.fst_add, Prod.snd_add] at *
+        refine ⟨by linarith [ha.1, hb.1], ?_⟩
+        calc |(Multiplicative.toAdd a).1 + (Multiplicative.toAdd b).1|
+            ≤ |(Multiplicative.toAdd a).1| + |(Multiplicative.toAdd b).1| := abs_add_le _ _
+          _ ≤ C * (Multiplicative.toAdd a).2 + C * (Multiplicative.toAdd b).2 := by
+              linarith [ha.2, hb.2]
+          _ = _ := by ring
+      one_mem' := by simp }
+  have hsub : (F : Set (Multiplicative (ℤ × ℤ))) ⊆ K := by
     intro x hx
-    induction hx using Submonoid.closure_induction with
-    | mem x hx =>
-      have hxM : x ∈ Mz := by
-        rw [← hF]
-        exact Submonoid.subset_closure hx
-      simp only [Mz, Set.mem_ofPred_eq] at hxM
-      rcases hxM with h | rfl
-      · exact ⟨h.le, fun h0 => by omega, fun _ => hx⟩
-      · refine ⟨le_of_eq snd_one.symm, fun _ => rfl, fun h => ?_⟩
-        rw [snd_one] at h
-        omega
-    | one =>
-      refine ⟨le_of_eq snd_one.symm, fun _ => rfl, fun h => ?_⟩
-      rw [snd_one] at h
-      omega
-    | mul x y _ _ ihx ihy =>
-      obtain ⟨hx0, hx1, hx2⟩ := ihx
-      obtain ⟨hy0, hy1, hy2⟩ := ihy
-      rw [snd_mul]
-      refine ⟨by omega, fun h => ?_, fun h => ?_⟩
-      · rw [hx1 (by omega), hy1 (by omega), one_mul]
-      · rcases (show (Multiplicative.toAdd x).2 = 0 ∨ (Multiplicative.toAdd y).2 = 0 by
-          omega) with h' | h'
-        · rw [hx1 h', one_mul]
-          exact hy2 (by omega)
-        · rw [hy1 h', mul_one]
-          exact hx2 (by omega)
-  obtain ⟨k, hk⟩ := Infinite.exists_notMem_finset
-    (F.image fun x => (Multiplicative.toAdd x).1)
-  have hmem : Multiplicative.ofAdd ((k, 1) : ℤ × ℤ) ∈
-      Submonoid.closure (F : Set (Multiplicative (ℤ × ℤ))) := by
-    rw [← SetLike.mem_coe, hF]
-    left
-    change (0 : ℤ) < 1
-    norm_num
-  have hF' := (key _ hmem).2.2 rfl
-  exact hk (Finset.mem_image.mpr ⟨_, hF', rfl⟩)
+    have hxM : x ∈ {x : Multiplicative (ℤ × ℤ) | x = 1 ∨ 1 ≤ (Multiplicative.toAdd x).2} := by
+      rw [← hF]; exact Submonoid.subset_closure hx
+    have hle : |(Multiplicative.toAdd x).1| ≤ C :=
+      Finset.single_le_sum (f := fun x => |(Multiplicative.toAdd x).1|)
+        (fun x _ => abs_nonneg _) hx
+    rcases hxM with h | h
+    · subst h; exact K.one_mem
+    · show 0 ≤ (Multiplicative.toAdd x).2 ∧ |(Multiplicative.toAdd x).1| ≤ C * (Multiplicative.toAdd x).2
+      refine ⟨by linarith, ?_⟩
+      nlinarith
+  have hcl := Submonoid.closure_le.2 hsub
+  have hmem : Multiplicative.ofAdd ((C + 1, 1) : ℤ × ℤ) ∈
+      (Submonoid.closure (F : Set (Multiplicative (ℤ × ℤ))) : Set (Multiplicative (ℤ × ℤ))) := by
+    rw [hF]; right; simp
+  have := hcl hmem
+  have h2 : |C + 1| ≤ C * 1 := this.2
+  rw [abs_of_nonneg (by linarith)] at h2
+  linarith
 
-lemma fgZ2 : Group.FG (Multiplicative (ℤ × ℤ)) := by
-  have : AddGroup.FG (ℤ × ℤ) := Module.Finite.iff_addGroup_fg.mp inferInstance
-  infer_instance
+end W207A
 
-end OMA.P_mo_390737
-
-open OMA.P_mo_390737 in
 theorem OMA.solution : type_of% @OMA.S_mo_390737.main := by
-  refine ⟨fun G _ _ M => ⟨forward G M, fun h => realize G M h.1 h.2⟩, fgZ2, ?_⟩
-  obtain ⟨T, τ, A, hadm, S, hS⟩ := realize (Multiplicative (ℤ × ℤ)) Mz Mz_one Mz_mul
-  refine ⟨T, τ, A, hadm, S, ?_⟩
-  rw [hS]
-  exact Mz_not_fg
+  refine ⟨?_, ?_, ?_⟩
+  · intro G _ _ M
+    constructor
+    · rintro ⟨T, _, _, _, S, rfl⟩
+      refine ⟨fun x hx => by simpa using hx, ?_⟩
+      intro a ha b hb x hx
+      rw [mul_smul]
+      exact ha _ (hb x hx)
+    · rintro ⟨h1, hm⟩
+      exact W207A.realize G M h1 hm
+  · exact inferInstance
+  · obtain ⟨T, t, a, hA, S, hS⟩ := W207A.realize (Multiplicative (ℤ × ℤ))
+      {x | x = 1 ∨ 1 ≤ (Multiplicative.toAdd x).2} (Or.inl rfl) (by
+        rintro a (rfl | ha) b (rfl | hb)
+        · left; simp
+        · right; simpa using hb
+        · right; simpa using ha
+        · right; simp only [toAdd_mul, Prod.snd_add]; linarith)
+    refine ⟨T, t, a, hA, S, ?_⟩
+    rw [hS]
+    exact W207A.notfg

@@ -1,9 +1,9 @@
 import OMAStatements.S_oeis_a269436
-import Mathlib
+
+open OMA.S_oeis_a269436 PowerSeries
 
 namespace A269436Aux
 
-open OMA.S_oeis_a269436 in
 lemma good_iff {n : ℕ} (w : Word n) :
     (repeats w).Pairwise (· ≥ ·) ↔ ¬ (w.1 = w.2.1 ∧ w.2.2.1 = w.2.2.2 ∧ w.1 < w.2.2.1) := by
   obtain ⟨a, b, c, d⟩ := w
@@ -64,7 +64,6 @@ lemma bad_card (m : ℕ) :
   · rintro ⟨a, c⟩ _
     rfl
 
-open OMA.S_oeis_a269436 in
 lemma count_eq (n : ℕ) : 2 * count n + (n + 1) * n = 2 * (n + 1) ^ 4 := by
   have hsplit : ((Finset.univ : Finset (Word n)).filter
         (fun w => w.1 = w.2.1 ∧ w.2.2.1 = w.2.2.2 ∧ w.1 < w.2.2.1)).card +
@@ -93,7 +92,6 @@ lemma count_eq (n : ℕ) : 2 * count n + (n + 1) * n = 2 * (n + 1) ^ 4 := by
     rw [Nat.add_sub_cancel]
   linarith
 
-open OMA.S_oeis_a269436 in
 lemma closed (n : ℕ) : terms (n + 1) = ((n : ℚ) + 2) ^ 4 - ((n : ℚ) + 2) * (n + 1) / 2 := by
   have h := count_eq (n + 1)
   have hq : (2 : ℚ) * (count (n + 1) : ℚ) + ((n : ℚ) + 1 + 1) * ((n : ℚ) + 1) =
@@ -102,7 +100,6 @@ lemma closed (n : ℕ) : terms (n + 1) = ((n : ℚ) + 2) ^ 4 - ((n : ℚ) + 2) *
   show (count (n + 1) : ℚ) = ((n : ℚ) + 2) ^ 4 - ((n : ℚ) + 2) * (n + 1) / 2
   linarith
 
-open OMA.S_oeis_a269436 in
 lemma rec_gen (n : ℕ) : terms (n + 6) = 5 * terms (n + 5) - 10 * terms (n + 4) +
     10 * terms (n + 3) - 5 * terms (n + 2) + terms (n + 1) := by
   have e6 : terms (n + 6) = _ := closed (n + 5)
@@ -114,40 +111,33 @@ lemma rec_gen (n : ℕ) : terms (n + 6) = 5 * terms (n + 5) - 10 * terms (n + 4)
   push_cast
   ring
 
-open OMA.S_oeis_a269436 in
 lemma tv0 : terms 0 = 0 := rfl
 
-open OMA.S_oeis_a269436 in
 lemma tv1 : terms 1 = 15 := by
   have h := closed 0
   norm_num at h
   exact h
 
-open OMA.S_oeis_a269436 in
 lemma tv2 : terms 2 = 78 := by
   have h := closed 1
   norm_num at h
   exact h
 
-open OMA.S_oeis_a269436 in
 lemma tv3 : terms 3 = 250 := by
   have h := closed 2
   norm_num at h
   exact h
 
-open OMA.S_oeis_a269436 in
 lemma tv4 : terms 4 = 615 := by
   have h := closed 3
   norm_num at h
   exact h
 
-open OMA.S_oeis_a269436 in
 lemma tv5 : terms 5 = 1281 := by
   have h := closed 4
   norm_num at h
   exact h
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (C c * X ^ k * mk f) = if k ≤ n then c * f (n - k) else 0 := by
   rw [mul_comm (C c * X ^ k) (mk f), ← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul,
@@ -155,8 +145,8 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
   split_ifs <;> simp [coeff_mk]
 
 end A269436Aux
+open A269436Aux
 
-open OMA.S_oeis_a269436 A269436Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269436.main := by
   refine ⟨closed, rec_gen, ?_⟩
   have hD : ((1 - X) ^ 5 : PowerSeries ℚ) = C (1 : ℚ) * X ^ 0 + C (-5 : ℚ) * X ^ 1 +
@@ -170,7 +160,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269436.main := by
     ring
   rw [hD, hN]
   ext n
-  simp only [add_mul, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+  simp only [add_mul, map_add, coeff_term, coeff_C_mul_X_pow]
   rcases Nat.lt_or_ge n 6 with hs | hs
   · interval_cases n <;> norm_num [tv0, tv1, tv2, tv3, tv4, tv5]
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 6 ≤ n)

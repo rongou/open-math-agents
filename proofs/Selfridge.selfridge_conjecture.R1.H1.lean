@@ -6,8 +6,6 @@ import Mathlib
 
 /-! Step Selfridge.selfridge_conjecture.R1.H1. -/
 
-namespace P8Selfridge
-
 /-- Trial division: `noDivFrom p d fuel = true` means that no `e ≥ d` with `e * e ≤ p`
 divides `p` (`false` when the fuel runs out). -/
 def noDivFrom (p : ℕ) : ℕ → ℕ → Bool
@@ -47,16 +45,16 @@ lemma isPrimeB_spec (p : ℕ) (h : isPrimeB p = true) : p.Prime := by
 /-- The odd base-2 Fermat pseudoprimes up to `10000` that are `≡ ±2 (mod 5)`. -/
 def exc (p : ℕ) : Bool := p == 1387 || p == 2047 || p == 3277 || p == 4033 || p == 7957
 
-def cond (p : ℕ) : Bool :=
+def cnd (p : ℕ) : Bool :=
   decide (10000 < p) || !(p % 2 == 1 && (p % 5 == 2 || p % 5 == 3) && 2 ^ (p - 1) % p == 1) ||
     isPrimeB p || exc p
 
-/-- `chk k lo` checks `cond` on `[lo, lo + 2 ^ k)` (binary splitting). -/
+/-- `chk k lo` checks `cnd` on `[lo, lo + 2 ^ k)` (binary splitting). -/
 def chk : ℕ → ℕ → Bool
-  | 0, lo => cond lo
+  | 0, lo => cnd lo
   | k + 1, lo => chk k lo && chk k (lo + 2 ^ k)
 
-lemma chk_spec : ∀ k lo, chk k lo = true → ∀ p, lo ≤ p → p < lo + 2 ^ k → cond p = true := by
+lemma chk_spec : ∀ k lo, chk k lo = true → ∀ p, lo ≤ p → p < lo + 2 ^ k → cnd p = true := by
   intro k
   induction k with
   | zero =>
@@ -71,19 +69,17 @@ lemma chk_spec : ∀ k lo, chk k lo = true → ∀ p, lo ≤ p → p < lo + 2 ^ 
     · exact ih lo h.1 p h1 hp
     · exact ih (lo + 2 ^ k) h.2 p (by omega) (by rw [pow_succ] at h2; omega)
 
-theorem chk_ok : chk 14 0 = true := by decide +kernel
-
-lemma cond_imp (p : ℕ) (hc : cond p = true) (hp : p ≤ 10000) (h1 : p % 2 = 1)
+lemma cond_imp (p : ℕ) (hc : cnd p = true) (hp : p ≤ 10000) (h1 : p % 2 = 1)
     (h5 : p % 5 = 2 ∨ p % 5 = 3) (h2 : 2 ^ (p - 1) % p = 1) :
     isPrimeB p = true ∨ exc p = true := by
-  unfold cond at hc
+  unfold cnd at hc
   have e1 : decide (10000 < p) = false := by simp; omega
   have e2 : (p % 2 == 1 && (p % 5 == 2 || p % 5 == 3) && 2 ^ (p - 1) % p == 1) = true := by
     rcases h5 with h | h <;> simp [h1, h2, h]
   rw [e1, e2] at hc
   simpa using hc
 
-theorem selfridge_h1 : ∀ p : ℕ, p ≤ 10000 → Selfridge.IsSelfridge p → p.Prime := by
+theorem OMA.solution : OMA.R_Selfridge_selfridge_conjecture_R1.H1 := by
   intro p hp hS
   obtain ⟨hodd, hmod5, hpow, hfib⟩ := hS
   have h1 : p % 2 = 1 := Nat.odd_iff.mp hodd
@@ -95,15 +91,10 @@ theorem selfridge_h1 : ∀ p : ℕ, p ≤ 10000 → Selfridge.IsSelfridge p → 
     unfold Nat.ModEq at hpow
     rw [hpow]
     exact Nat.mod_eq_of_lt (by omega)
-  have hc := chk_spec 14 0 chk_ok p (Nat.zero_le p) (by norm_num; omega)
+  have hc := chk_spec 14 0 (by decide +kernel) p (Nat.zero_le p) (by norm_num; omega)
   rcases cond_imp p hc hp h1 h5 h2 with hpr | hex
   · exact isPrimeB_spec p hpr
   · exfalso
     unfold Nat.ModEq at hfib
     simp only [exc, Bool.or_eq_true, beq_iff_eq] at hex
     rcases hex with (((rfl | rfl) | rfl) | rfl) | rfl <;> norm_num at hfib
-
-end P8Selfridge
-
-theorem OMA.solution : OMA.R_Selfridge_selfridge_conjecture_R1.H1 :=
-  P8Selfridge.selfridge_h1

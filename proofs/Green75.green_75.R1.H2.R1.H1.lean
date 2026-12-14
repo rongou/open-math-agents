@@ -1,141 +1,132 @@
 import OMAReductions.R_Green75_green_75_R1_H2_R1
+import Mathlib
 
-/-! Choose the median slope from a lexicographically minimal pivot. -/
+-- Step Green75.green_75.R1.H2.R1.H1: hypothesis H1 of reduction Green75.green_75.R1.H2.R1
+-- Credit: @ashikul
+-- Uses the weighted angular median argument proposed by @Jarshen in desk note #921017.
+
 open Finset Green75
 
-private theorem medianKey {A B : Type} [LinearOrder B] (s : Finset A)
-    (key : A → B) (hs : s.Nonempty) : ∃ q ∈ s,
-    (s.filter (fun x => key x < key q)).card ≤ s.card / 2 ∧
-    (s.filter (fun x => key q < key x)).card ≤ s.card / 2 := by
+namespace Green75Bounded
+
+/-- A median of a finite multiset of values, represented by a function on a finite set.
+Repeated values are allowed. -/
+private theorem median {α β : Type*} [LinearOrder β]
+    (s : Finset α) (hs : s.Nonempty) (f : α → β) :
+    ∃ q ∈ s, 2 * #(s.filter fun x => f x < f q) ≤ #s ∧
+      2 * #(s.filter fun x => f q < f x) ≤ #s := by
   classical
-  let k := (s.card + 1) / 2
-  let rises (x : A) := k ≤ (s.filter (fun y => key y ≤ key x)).card
-  obtain ⟨v,hv,hmax⟩ := s.exists_max_image key hs
-  have hfull : s.filter (fun y => key y ≤ key v) = s :=
-    Finset.filter_true_of_mem hmax
-  have hvr : rises v := by
-    change k ≤ (s.filter (fun y => key y ≤ key v)).card
-    rw [hfull]
-    have := Finset.card_pos.mpr hs
-    dsimp [k]
+  let upper := s.filter fun r => #s < 2 * #(s.filter fun x => f x ≤ f r)
+  have hupper : upper.Nonempty := by
+    obtain ⟨a, ha, hmax⟩ := s.exists_max_image f hs
+    refine ⟨a, mem_filter.mpr ⟨ha, ?_⟩⟩
+    rw [filter_eq_self.mpr hmax]
+    have := card_pos.mpr hs
     omega
-  obtain ⟨q,hq,hmin⟩ := (s.filter rises).exists_min_image key
-    ⟨v,Finset.mem_filter.mpr ⟨hv,hvr⟩⟩
-  obtain ⟨hqs,hqr⟩ := Finset.mem_filter.mp hq
-  refine ⟨q,hqs,?_,?_⟩
-  · let t := s.filter (fun x => key x < key q)
-    change t.card ≤ s.card / 2
-    by_contra hn
-    have htk : k ≤ t.card := by dsimp [k]; omega
-    have htn : t.Nonempty := Finset.card_pos.mp (by dsimp [k] at htk; omega)
-    obtain ⟨r,hr,hrmax⟩ := t.exists_max_image key htn
-    obtain ⟨hrs,hrlt⟩ := Finset.mem_filter.mp hr
-    have hsub : t ⊆ s.filter (fun y => key y ≤ key r) := by
-      intro y hy
-      exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hy).1,hrmax y hy⟩
-    have hrr : rises r := le_trans htk (Finset.card_le_card hsub)
-    exact (not_lt_of_ge (hmin r (Finset.mem_filter.mpr ⟨hrs,hrr⟩))) hrlt
-  · have h := Finset.card_filter_add_card_filter_not (s := s) (fun x => key x ≤ key q)
-    simp only [not_le] at h
-    change k ≤ (s.filter (fun y => key y ≤ key q)).card at hqr
-    dsimp [k] at hqr
+  obtain ⟨q, hq, hmin⟩ := upper.exists_min_image f hupper
+  have hq' := mem_filter.mp hq
+  refine ⟨q, hq'.1, ?_, ?_⟩
+  · by_contra! hlarge
+    let lower := s.filter fun x => f x < f q
+    have hlower : lower.Nonempty := card_pos.mp (by change 0 < #(s.filter fun x => f x < f q); omega)
+    obtain ⟨r, hr, hmax⟩ := lower.exists_max_image f hlower
+    have hr' := mem_filter.mp hr
+    have hsub : lower ⊆ s.filter (fun x => f x ≤ f r) := by
+      intro x hx
+      exact mem_filter.mpr ⟨(mem_filter.mp hx).1, hmax x hx⟩
+    have hcard := card_le_card hsub
+    change #(s.filter fun x => f x < f q) ≤ _ at hcard
+    have hrUpper : r ∈ upper := mem_filter.mpr ⟨hr'.1, by omega⟩
+    exact (not_lt_of_ge (hmin r hrUpper)) hr'.2
+  · have hpartition := card_filter_add_card_filter_not (s := s) (fun x => f x ≤ f q)
+    simp only [not_le] at hpartition
+    have hweak := hq'.2
     omega
 
-private noncomputable def codexMedianSlope75 (p x : ℝ × ℝ) : WithTop ℝ :=
-  if x.1 = p.1 then ⊤ else ↑((x.2 - p.2) / (x.1 - p.1))
+/-- Choose a linear coordinate that separates all points of the finite configuration. -/
+private theorem separating_shear (X : Finset (ℝ × ℝ)) :
+    ∃ t : ℝ, ∀ a ∈ X, ∀ b ∈ X,
+      a.1 + t * a.2 = b.1 + t * b.2 → a = b := by
+  classical
+  let forbidden := (X ×ˢ X).image (fun z => (z.2.1 - z.1.1) / (z.1.2 - z.2.2))
+  obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset forbidden
+  refine ⟨t, ?_⟩
+  intro a ha b hb he
+  by_cases h : a.2 = b.2
+  · rw [h] at he
+    exact Prod.ext (by linarith) h
+  · exfalso
+    apply ht
+    apply mem_image.mpr
+    refine ⟨(a, b), mem_product.mpr ⟨ha, hb⟩, ?_⟩
+    change (b.1 - a.1) / (a.2 - b.2) = t
+    apply (div_eq_iff (sub_ne_zero.mpr h)).mpr
+    linear_combination -he
 
-private theorem crossSlope {p q x : ℝ × ℝ}
-    (hq : p.1 ≤ q.1) (hx : p.1 ≤ x.1)
-    (hQ : q.1 = p.1 → p.2 < q.2) (hX : x.1 = p.1 → p.2 < x.2) :
-    (cross p q x < 0 ↔ codexMedianSlope75 p x < codexMedianSlope75 p q) := by
-  by_cases eqQ : q.1 = p.1 <;> by_cases eqX : x.1 = p.1
-  · simp [cross,codexMedianSlope75,eqQ,eqX]
-  · have h := mul_pos (sub_pos.mpr (hQ eqQ)) (sub_pos.mpr (lt_of_le_of_ne hx (Ne.symm eqX)))
-    simp [cross,codexMedianSlope75,eqQ,eqX,h]
-  · have h := mul_pos (sub_pos.mpr (lt_of_le_of_ne hq (Ne.symm eqQ))) (sub_pos.mpr (hX eqX))
-    simp [cross,codexMedianSlope75,eqQ,eqX,not_lt_of_ge h.le]
-  · have dQ := sub_pos.mpr (lt_of_le_of_ne hq (Ne.symm eqQ))
-    have dX := sub_pos.mpr (lt_of_le_of_ne hx (Ne.symm eqX))
-    simp only [cross,codexMedianSlope75,eqQ,eqX,if_false,WithTop.coe_lt_coe]
-    rw [div_lt_div_iff₀ dX dQ]
+/-- At the median direction, neither open side contains more than half of X minus its pivot.
+This yields a simultaneous bound by the number of points on this very line minus one. -/
+private theorem line_bound (X : Finset (ℝ × ℝ)) (hX : 2 ≤ #X) :
+    ∃ p ∈ X, ∃ q ∈ X, p ≠ q ∧
+      imbalance X p q ≤ (#{x ∈ X | cross p q x = 0} : ℤ) - 1 := by
+  classical
+  obtain ⟨t, ht⟩ := separating_shear X
+  let u : ℝ × ℝ → ℝ := fun x => x.1 + t * x.2
+  obtain ⟨p, hp, hmin⟩ := X.exists_min_image u (card_pos.mp (by omega))
+  let Y := X.erase p
+  have hcard : #Y = #X - 1 := card_erase_of_mem hp
+  have hpos (x : ℝ × ℝ) (hx : x ∈ Y) : 0 < u x - u p := by
+    have hx' := mem_erase.mp hx
+    apply sub_pos.mpr
+    apply lt_of_le_of_ne (hmin x hx'.2)
+    intro h
+    exact hx'.1 (ht p hp x hx'.2 h).symm
+  let slope : ℝ × ℝ → ℝ := fun x => (x.2 - p.2) / (u x - u p)
+  have hslope {a b : ℝ × ℝ} (ha : a ∈ Y) (hb : b ∈ Y) :
+      slope a < slope b ↔ 0 < cross p a b := by
+    dsimp only [slope]
+    rw [div_lt_div_iff₀ (hpos a ha) (hpos b hb)]
+    dsimp only [u, cross]
     constructor <;> intro h <;> nlinarith only [h]
+  obtain ⟨q, hq, hlow, hhigh⟩ := median Y (card_pos.mp (by omega)) slope
+  have hq' := mem_erase.mp hq
+  refine ⟨p, hp, q, hq'.2, hq'.1.symm, ?_⟩
+  have hleft : leftCount X p q ≤ #(Y.filter fun x => slope q < slope x) := by
+    apply card_le_card
+    intro x hx
+    obtain ⟨hxX, hs⟩ := mem_filter.mp hx
+    have hxY : x ∈ Y := mem_erase.mpr ⟨by rintro rfl; simpa [cross] using hs, hxX⟩
+    exact mem_filter.mpr ⟨hxY, (hslope hq hxY).mpr hs⟩
+  have hright : rightCount X p q ≤ #(Y.filter fun x => slope x < slope q) := by
+    apply card_le_card
+    intro x hx
+    obtain ⟨hxX, hs⟩ := mem_filter.mp hx
+    have hxY : x ∈ Y := mem_erase.mpr ⟨by rintro rfl; simpa [cross] using hs, hxX⟩
+    refine mem_filter.mpr ⟨hxY, (hslope hxY hq).mpr ?_⟩
+    unfold cross at hs ⊢
+    nlinarith only [hs]
+  have hsplit : leftCount X p q + rightCount X p q + #{x ∈ X | cross p q x = 0} = #X := by
+    unfold leftCount rightCount
+    have hfirst := card_filter_add_card_filter_not (s := X) (fun x => 0 < cross p q x)
+    simp only [not_lt] at hfirst
+    have hsecond := card_filter_add_card_filter_not (s := X.filter fun x => cross p q x ≤ 0)
+      (fun x => cross p q x < 0)
+    simp only [not_lt, filter_filter] at hsecond
+    have h1 (x) : cross p q x ≤ 0 ∧ cross p q x < 0 ↔ cross p q x < 0 :=
+      ⟨And.right, fun h => ⟨h.le, h⟩⟩
+    have h2 (x) : cross p q x ≤ 0 ∧ 0 ≤ cross p q x ↔ cross p q x = 0 :=
+      ⟨fun h => le_antisymm h.1 h.2, fun h => ⟨h.le, h.ge⟩⟩
+    simp only [h1, h2] at hsecond
+    omega
+  unfold imbalance
+  rw [abs_le]
+  constructor <;> omega
 
-private theorem partCount {A : Type} (s : Finset A) (f : A → ℝ) :
-    (s.filter (fun x => f x < 0)).card + (s.filter (fun x => 0 < f x)).card +
-      (s.filter (fun x => f x = 0)).card = s.card := by
-  classical
-  have h₁ := Finset.card_filter_add_card_filter_not (s := s) (fun x => f x < 0)
-  have h₂ := Finset.card_filter_add_card_filter_not
-    (s := s.filter (fun x => ¬ f x < 0)) (fun x => f x = 0)
-  have heq : (s.filter (fun x => ¬ f x < 0)).filter (fun x => f x = 0) =
-      s.filter (fun x => f x = 0) := by
-    ext x
-    simp only [Finset.mem_filter]
-    constructor
-    · exact fun ⟨⟨hs,_⟩,he⟩ => ⟨hs,he⟩
-    · rintro ⟨hs,he⟩
-      exact ⟨⟨hs,by simp [he]⟩,he⟩
-  have hgt : (s.filter (fun x => ¬ f x < 0)).filter (fun x => ¬ f x = 0) =
-      s.filter (fun x => 0 < f x) := by
-    ext x
-    simp only [Finset.mem_filter]
-    constructor
-    · exact fun ⟨⟨hs,hle⟩,hne⟩ => ⟨hs,lt_of_le_of_ne (le_of_not_gt hle) (Ne.symm hne)⟩
-    · exact fun ⟨hs,hp⟩ => ⟨⟨hs,not_lt_of_ge hp.le⟩,ne_of_gt hp⟩
-  rw [heq,hgt] at h₂
-  omega
+end Green75Bounded
 
 theorem OMA.solution : OMA.R_Green75_green_75_R1_H2_R1.H1 := by
   classical
-  intro X hx hcol
-  obtain ⟨p₀,hp₀,hmin₀⟩ := X.exists_min_image Prod.fst (Finset.card_pos.mp (by omega))
-  obtain ⟨p,hp',hmin⟩ := (X.filter (fun x => x.1 = p₀.1)).exists_min_image Prod.snd
-    ⟨p₀, Finset.mem_filter.mpr ⟨hp₀,rfl⟩⟩
-  have ⟨hp,he⟩ := Finset.mem_filter.mp hp'
-  let s := X.erase p
-  have hsize : s.card = X.card - 1 := Finset.card_erase_of_mem hp
-  have hfirst (x : ℝ × ℝ) (hx' : x ∈ s) : p.1 ≤ x.1 :=
-    he.trans_le (hmin₀ x (Finset.mem_erase.mp hx').2)
-  have hsecond (x : ℝ × ℝ) (hx' : x ∈ s) (h : x.1 = p.1) : p.2 < x.2 := by
-    have hle := hmin x (Finset.mem_filter.mpr ⟨(Finset.mem_erase.mp hx').2,h.trans he⟩)
-    exact lt_of_le_of_ne hle fun hy => (Finset.mem_erase.mp hx').1 (Prod.ext h hy.symm)
-  obtain ⟨q,hq,hlo,hhi⟩ := medianKey s (codexMedianSlope75 p) (Finset.card_pos.mp (by omega))
-  have hqs := Finset.mem_erase.mp hq
-  refine ⟨p,hp,q,hqs.2,hqs.1.symm,?_⟩
-  have hlo' : X.filter (fun x => cross p q x < 0) = s.filter (fun x => codexMedianSlope75 p x < codexMedianSlope75 p q) := by
-    ext x
-    simp only [Finset.mem_filter]
-    constructor
-    · rintro ⟨hx',hlt⟩
-      have hn : x ≠ p := by
-        intro e
-        subst x
-        simpa [cross] using hlt
-      have hs : x ∈ s := Finset.mem_erase.mpr ⟨hn,hx'⟩
-      exact ⟨hs,(crossSlope (hfirst q hq) (hfirst x hs) (hsecond q hq) (hsecond x hs)).mp hlt⟩
-    · rintro ⟨hs,hlt⟩
-      exact ⟨(Finset.mem_erase.mp hs).2,
-        (crossSlope (hfirst q hq) (hfirst x hs) (hsecond q hq) (hsecond x hs)).mpr hlt⟩
-  have hhi' : X.filter (fun x => 0 < cross p q x) = s.filter (fun x => codexMedianSlope75 p q < codexMedianSlope75 p x) := by
-    have flip (x : ℝ × ℝ) : cross p x q = -cross p q x := by unfold cross; ring
-    ext x
-    simp only [Finset.mem_filter]
-    constructor
-    · rintro ⟨hx',hgt⟩
-      have hn : x ≠ p := by
-        intro e
-        subst x
-        simpa [cross] using hgt
-      have hs : x ∈ s := Finset.mem_erase.mpr ⟨hn,hx'⟩
-      exact ⟨hs,(crossSlope (hfirst x hs) (hfirst q hq) (hsecond x hs) (hsecond q hq)).mp
-        (by rw [flip]; exact neg_neg_of_pos hgt)⟩
-    · rintro ⟨hs,hgt⟩
-      have hg := (crossSlope (hfirst x hs) (hfirst q hq) (hsecond x hs) (hsecond q hq)).mpr hgt
-      rw [flip,neg_lt_zero] at hg
-      exact ⟨(Finset.mem_erase.mp hs).2,hg⟩
-  have hz := hcol p hp q hqs.2 hqs.1.symm
-  have hpart := partCount X (cross p q)
-  rw [hlo',hhi'] at hpart
-  unfold imbalance leftCount rightCount
-  rw [hlo',hhi',abs_le]
+  intro X hX hcol
+  obtain ⟨p, hp, q, hq, hpq, h⟩ := Green75Bounded.line_bound X hX
+  refine ⟨p, hp, q, hq, hpq, ?_⟩
+  have := hcol p hp q hq hpq
   omega

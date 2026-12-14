@@ -18,13 +18,13 @@ section
 -- (http://www.apache.org/licenses/LICENSE-2.0).
 -- Changes: file-level options attached to each declaration, #check and #print commands removed,
 -- comments removed, and the final bridge to OMA.S_erdos_612.main added (our own).
--- The family is a 71-layer periodic K_7-free graph of order 21296p+960, minimum degree 800 and
+-- The family is a 71-layer periodic K_7-free q28 of order 21296p+960, minimum degree 800 and
 -- diameter at least 71p+1, so the diameter exceeds (8/3) n/800 + C for every constant C.
 
 
 namespace Erdos612K7
 
-def halfSpecs : Array (List ℕ) := #[
+def q0 : Array (List ℕ) := #[
   [160, 160, 160],
   [1],
   [152, 152, 16],
@@ -63,121 +63,121 @@ def halfSpecs : Array (List ℕ) := #[
   [192, 192, 192, 160]
 ]
 
-def halfSpec (i : Fin 36) : List ℕ :=
-  halfSpecs[i.1]'(by simpa [halfSpecs] using i.2)
+def q1 (i : Fin 36) : List ℕ :=
+  q0[i.1]'(by simpa [q0] using i.2)
 
-def halfIndex (i : Fin 71) : Fin 36 :=
+def q2 (i : Fin 71) : Fin 36 :=
   if h : i.1 ≤ 35 then
     ⟨i.1, by omega⟩
   else
     ⟨70 - i.1, by omega⟩
 
-def blockSpec (i : Fin 71) : List ℕ := halfSpec (halfIndex i)
+def q3 (i : Fin 71) : List ℕ := q1 (q2 i)
 
-def cyclicPrev (i : Fin 71) : Fin 71 :=
+def q4 (i : Fin 71) : Fin 71 :=
   if h : i.1 = 0 then ⟨70, by omega⟩ else ⟨i.1 - 1, by omega⟩
 
-def cyclicNext (i : Fin 71) : Fin 71 :=
+def q5 (i : Fin 71) : Fin 71 :=
   if h : i.1 = 70 then ⟨0, by omega⟩ else ⟨i.1 + 1, by omega⟩
 
-def partCount (i : Fin 71) : ℕ := (blockSpec i).length
-abbrev Coord := Fin 5 × Fin 192
+def q6 (i : Fin 71) : ℕ := (q3 i).length
+abbrev q7 := Fin 5 × Fin 192
 
-def sizeAt (i : Fin 71) (a : Fin 5) : ℕ := (blockSpec i).getD a.1 0
+def q8 (i : Fin 71) (a : Fin 5) : ℕ := (q3 i).getD a.1 0
 
-def ValidCoord (i : Fin 71) (c : Coord) : Prop := c.2.1 < sizeAt i c.1
+def q9 (i : Fin 71) (c : q7) : Prop := c.2.1 < q8 i c.1
 
-instance (i : Fin 71) : DecidablePred (ValidCoord i) := fun _ => by
-  unfold ValidCoord
+instance (i : Fin 71) : DecidablePred (q9 i) := fun _ => by
+  unfold q9
   infer_instance
 
-abbrev LayerVertex (i : Fin 71) := {c : Coord // ValidCoord i c}
+abbrev q10 (i : Fin 71) := {c : q7 // q9 i c}
 
-abbrev A0Vertex := LayerVertex ⟨0, by omega⟩
-abbrev BlockVertex := Σ i : Fin 71, LayerVertex i
+abbrev q11 := q10 ⟨0, by omega⟩
+abbrev q12 := Σ i : Fin 71, q10 i
 
-abbrev Vertex (p : ℕ) := A0Vertex ⊕ ((Fin p × BlockVertex) ⊕ A0Vertex)
+abbrev q13 (p : ℕ) := q11 ⊕ ((Fin p × q12) ⊕ q11)
 
-theorem a0_card : Fintype.card A0Vertex = 480 := by decide
-theorem block_card : Fintype.card BlockVertex = 21296 := by decide
+theorem q14 : Fintype.card q11 = 480 := by decide
+theorem q15 : Fintype.card q12 = 21296 := by decide
 
-theorem vertex_card (p : ℕ) : Fintype.card (Vertex p) = 21296 * p + 960 := by
+theorem q16 (p : ℕ) : Fintype.card (q13 p) = 21296 * p + 960 := by
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-  rw [a0_card, block_card]
+  rw [q14, q15]
   omega
 
-theorem adjacent_part_count_le_six_or_seven :
+theorem q17 :
     ∀ i : Fin 71,
-      partCount i + partCount (cyclicNext i) ≤ 7 := by
+      q6 i + q6 (q5 i) ≤ 7 := by
   decide
 
-theorem partCount_le_five : ∀ i : Fin 71, partCount i ≤ 5 := by decide
+theorem q18 : ∀ i : Fin 71, q6 i ≤ 5 := by decide
 
-theorem first_part_nonempty : ∀ i : Fin 71, 0 < sizeAt i ⟨0, by omega⟩ := by
+theorem q19 : ∀ i : Fin 71, 0 < q8 i ⟨0, by omega⟩ := by
   decide
 
-theorem validCoord_part_lt_count :
-    ∀ i : Fin 71, ∀ c : Coord, ValidCoord i c → c.1.1 < partCount i := by
+theorem q20 :
+    ∀ i : Fin 71, ∀ c : q7, q9 i c → c.1.1 < q6 i := by
   decide
 
 end Erdos612K7
 
 namespace Erdos612K7
 
-def layerPos {p : ℕ} : Vertex p → ℕ
+def q21 {p : ℕ} : q13 p → ℕ
   | Sum.inl _ => 0
   | Sum.inr (Sum.inl (b, ⟨i, _⟩)) => 71 * b.1 + i.1 + 1
   | Sum.inr (Sum.inr _) => 71 * p + 1
 
-def vertexPartCount {p : ℕ} : Vertex p → ℕ
-  | Sum.inl _ => partCount ⟨0, by omega⟩
-  | Sum.inr (Sum.inl (_, ⟨i, _⟩)) => partCount i
-  | Sum.inr (Sum.inr _) => partCount ⟨0, by omega⟩
+def q22 {p : ℕ} : q13 p → ℕ
+  | Sum.inl _ => q6 ⟨0, by omega⟩
+  | Sum.inr (Sum.inl (_, ⟨i, _⟩)) => q6 i
+  | Sum.inr (Sum.inr _) => q6 ⟨0, by omega⟩
 
-def vertexPart {p : ℕ} : Vertex p → ℕ
+def q23 {p : ℕ} : q13 p → ℕ
   | Sum.inl v => v.1.1.1
   | Sum.inr (Sum.inl (_, ⟨_, v⟩)) => v.1.1.1
   | Sum.inr (Sum.inr v) => v.1.1.1
 
-theorem vertexPartCount_le_five {p : ℕ} (v : Vertex p) : vertexPartCount v ≤ 5 := by
+theorem q24 {p : ℕ} (v : q13 p) : q22 v ≤ 5 := by
   rcases v with v | ⟨⟨b, i, v⟩ | v⟩
-  · exact partCount_le_five ⟨0, by omega⟩
-  · exact partCount_le_five i
-  · exact partCount_le_five ⟨0, by omega⟩
+  · exact q18 ⟨0, by omega⟩
+  · exact q18 i
+  · exact q18 ⟨0, by omega⟩
 
-def crossAllowedV {p : ℕ} (v w : Vertex p) : Prop :=
-  ¬(vertexPartCount v + vertexPartCount w = 7 ∧
-    vertexPart v + 1 = vertexPartCount v ∧
-    vertexPart w + 1 = vertexPartCount w)
+def q25 {p : ℕ} (v w : q13 p) : Prop :=
+  ¬(q22 v + q22 w = 7 ∧
+    q23 v + 1 = q22 v ∧
+    q23 w + 1 = q22 w)
 
-instance {p : ℕ} (v w : Vertex p) : Decidable (crossAllowedV v w) := by
-  unfold crossAllowedV
+instance {p : ℕ} (v w : q13 p) : Decidable (q25 v w) := by
+  unfold q25
   infer_instance
 
-def adjRel {p : ℕ} (v w : Vertex p) : Prop :=
-  (layerPos v = layerPos w ∧ vertexPart v ≠ vertexPart w) ∨
-  (Nat.dist (layerPos v) (layerPos w) = 1 ∧ crossAllowedV v w)
+def q26 {p : ℕ} (v w : q13 p) : Prop :=
+  (q21 v = q21 w ∧ q23 v ≠ q23 w) ∨
+  (Nat.dist (q21 v) (q21 w) = 1 ∧ q25 v w)
 
-instance {p : ℕ} : DecidableRel (@adjRel p) := fun _ _ => by
-  unfold adjRel
+instance {p : ℕ} : DecidableRel (@q26 p) := fun _ _ => by
+  unfold q26
   infer_instance
 
-theorem crossAllowedV_comm {p : ℕ} (v w : Vertex p) :
-    crossAllowedV v w ↔ crossAllowedV w v := by
-  unfold crossAllowedV
+theorem q27 {p : ℕ} (v w : q13 p) :
+    q25 v w ↔ q25 w v := by
+  unfold q25
   constructor <;> rintro h ⟨hs, hv, hw⟩
   · exact h ⟨by omega, hw, hv⟩
   · exact h ⟨by omega, hw, hv⟩
 
-def graph (p : ℕ) : SimpleGraph (Vertex p) where
-  Adj := adjRel
+def q28 (p : ℕ) : SimpleGraph (q13 p) where
+  Adj := q26
   symm := by
     constructor
     intro v w h
     rcases h with h | h
     · exact Or.inl ⟨h.1.symm, Ne.symm h.2⟩
     · exact Or.inr ⟨by simpa [Nat.dist_comm] using h.1,
-        (crossAllowedV_comm v w).mp h.2⟩
+        (q27 v w).mp h.2⟩
   loopless := by
     constructor
     intro v h
@@ -185,69 +185,69 @@ def graph (p : ℕ) : SimpleGraph (Vertex p) where
     · exact h.2 rfl
     · simpa using h.1
 
-instance {p : ℕ} : DecidableRel (graph p).Adj := fun v w => by
-  change Decidable (adjRel v w)
+instance {p : ℕ} : DecidableRel (q28 p).Adj := fun v w => by
+  change Decidable (q26 v w)
   infer_instance
 
-@[simp] theorem graph_adj {p : ℕ} {v w : Vertex p} :
-    (graph p).Adj v w ↔ adjRel v w := Iff.rfl
+@[simp] theorem graph_adj {p : ℕ} {v w : q13 p} :
+    (q28 p).Adj v w ↔ q26 v w := Iff.rfl
 
-private def firstCoord (i : Fin 71) : LayerVertex i :=
-  ⟨(⟨0, by omega⟩, ⟨0, by omega⟩), first_part_nonempty i⟩
+private def q29 (i : Fin 71) : q10 i :=
+  ⟨(⟨0, by omega⟩, ⟨0, by omega⟩), q19 i⟩
 
-def leftHub (p : ℕ) : Vertex p := Sum.inl (firstCoord ⟨0, by omega⟩)
+def q30 (p : ℕ) : q13 p := Sum.inl (q29 ⟨0, by omega⟩)
 
-def coreHub {p : ℕ} (b : Fin p) (i : Fin 71) : Vertex p :=
-  Sum.inr (Sum.inl (b, ⟨i, firstCoord i⟩))
+def q31 {p : ℕ} (b : Fin p) (i : Fin 71) : q13 p :=
+  Sum.inr (Sum.inl (b, ⟨i, q29 i⟩))
 
-def rightHub (p : ℕ) : Vertex p := Sum.inr (Sum.inr (firstCoord ⟨0, by omega⟩))
+def q32 (p : ℕ) : q13 p := Sum.inr (Sum.inr (q29 ⟨0, by omega⟩))
 
-@[simp] theorem layerPos_leftHub (p : ℕ) : layerPos (leftHub p) = 0 := rfl
+@[simp] theorem layerPos_leftHub (p : ℕ) : q21 (q30 p) = 0 := rfl
 @[simp] theorem layerPos_coreHub {p : ℕ} (b : Fin p) (i : Fin 71) :
-    layerPos (coreHub b i) = 71 * b.1 + i.1 + 1 := rfl
-@[simp] theorem layerPos_rightHub (p : ℕ) : layerPos (rightHub p) = 71 * p + 1 := rfl
+    q21 (q31 b i) = 71 * b.1 + i.1 + 1 := rfl
+@[simp] theorem layerPos_rightHub (p : ℕ) : q21 (q32 p) = 71 * p + 1 := rfl
 
-@[simp] theorem vertexPart_leftHub (p : ℕ) : vertexPart (leftHub p) = 0 := rfl
+@[simp] theorem vertexPart_leftHub (p : ℕ) : q23 (q30 p) = 0 := rfl
 @[simp] theorem vertexPart_coreHub {p : ℕ} (b : Fin p) (i : Fin 71) :
-    vertexPart (coreHub b i) = 0 := rfl
-@[simp] theorem vertexPart_rightHub (p : ℕ) : vertexPart (rightHub p) = 0 := rfl
+    q23 (q31 b i) = 0 := rfl
+@[simp] theorem vertexPart_rightHub (p : ℕ) : q23 (q32 p) = 0 := rfl
 
-theorem adj_of_dist_one_right_first {p : ℕ} {v w : Vertex p}
-    (hd : Nat.dist (layerPos v) (layerPos w) = 1)
-    (hw : vertexPart w = 0) : (graph p).Adj v w := by
+theorem q33 {p : ℕ} {v w : q13 p}
+    (hd : Nat.dist (q21 v) (q21 w) = 1)
+    (hw : q23 w = 0) : (q28 p).Adj v w := by
   rw [graph_adj]
   exact Or.inr ⟨hd, by
     intro h
     rcases h with ⟨hs, _, hlast⟩
-    have hv := vertexPartCount_le_five v
+    have hv := q24 v
     omega⟩
 
-theorem adj_of_dist_one_left_first {p : ℕ} {v w : Vertex p}
-    (hd : Nat.dist (layerPos v) (layerPos w) = 1)
-    (hv : vertexPart v = 0) : (graph p).Adj v w := by
-  exact (adj_of_dist_one_right_first
+theorem q34 {p : ℕ} {v w : q13 p}
+    (hd : Nat.dist (q21 v) (q21 w) = 1)
+    (hv : q23 v = 0) : (q28 p).Adj v w := by
+  exact (q33
     (by simpa [Nat.dist_comm] using hd) hv
     ).symm
 
-def corePrevHub {p : ℕ} (b : Fin p) (i : Fin 71) : Vertex p :=
+def q35 {p : ℕ} (b : Fin p) (i : Fin 71) : q13 p :=
   if hi : i.1 = 0 then
     if hb : b.1 = 0 then
-      leftHub p
+      q30 p
     else
-      coreHub ⟨b.1 - 1, by omega⟩ ⟨70, by omega⟩
+      q31 ⟨b.1 - 1, by omega⟩ ⟨70, by omega⟩
   else
-    coreHub b ⟨i.1 - 1, by omega⟩
+    q31 b ⟨i.1 - 1, by omega⟩
 
 @[simp] theorem vertexPart_corePrevHub {p : ℕ} (b : Fin p) (i : Fin 71) :
-    vertexPart (corePrevHub b i) = 0 := by
-  unfold corePrevHub
+    q23 (q35 b i) = 0 := by
+  unfold q35
   split
   · split <;> rfl
   · rfl
 
-theorem core_prev_dist {p : ℕ} (b : Fin p) (i : Fin 71) :
-    Nat.dist (layerPos (coreHub b i)) (layerPos (corePrevHub b i)) = 1 := by
-  unfold corePrevHub
+theorem q36 {p : ℕ} (b : Fin p) (i : Fin 71) :
+    Nat.dist (q21 (q31 b i)) (q21 (q35 b i)) = 1 := by
+  unfold q35
   split
   · split <;>
       simp only [layerPos_coreHub, layerPos_leftHub, Nat.dist] <;>
@@ -255,59 +255,59 @@ theorem core_prev_dist {p : ℕ} (b : Fin p) (i : Fin 71) :
   · simp only [layerPos_coreHub, Nat.dist]
     omega
 
-theorem core_vertex_reachable_hub {p : ℕ} (b : Fin p) (i : Fin 71)
-    (v : LayerVertex i) :
-    (graph p).Reachable
-      (Sum.inr (Sum.inl (b, ⟨i, v⟩))) (coreHub b i) := by
-  let x : Vertex p := Sum.inr (Sum.inl (b, ⟨i, v⟩))
-  have hxpos : layerPos x = layerPos (coreHub b i) := rfl
-  have h₁ : (graph p).Adj x (corePrevHub b i) :=
-    adj_of_dist_one_right_first (by simpa [hxpos] using core_prev_dist b i)
+theorem q37 {p : ℕ} (b : Fin p) (i : Fin 71)
+    (v : q10 i) :
+    (q28 p).Reachable
+      (Sum.inr (Sum.inl (b, ⟨i, v⟩))) (q31 b i) := by
+  let x : q13 p := Sum.inr (Sum.inl (b, ⟨i, v⟩))
+  have hxpos : q21 x = q21 (q31 b i) := rfl
+  have h₁ : (q28 p).Adj x (q35 b i) :=
+    q33 (by simpa [hxpos] using q36 b i)
       (vertexPart_corePrevHub b i)
-  have h₂ : (graph p).Adj (corePrevHub b i) (coreHub b i) :=
-    adj_of_dist_one_right_first
-      (by simpa [Nat.dist_comm] using core_prev_dist b i)
+  have h₂ : (q28 p).Adj (q35 b i) (q31 b i) :=
+    q33
+      (by simpa [Nat.dist_comm] using q36 b i)
       (vertexPart_coreHub b i)
   exact h₁.reachable.trans h₂.reachable
 
-def firstBlock {p : ℕ} (hp : 0 < p) : Fin p := ⟨0, hp⟩
-def lastBlock {p : ℕ} (hp : 0 < p) : Fin p := ⟨p - 1, by omega⟩
+def q38 {p : ℕ} (hp : 0 < p) : Fin p := ⟨0, hp⟩
+def q39 {p : ℕ} (hp : 0 < p) : Fin p := ⟨p - 1, by omega⟩
 
-theorem left_core_start_adj {p : ℕ} (hp : 0 < p) :
-    (graph p).Adj (leftHub p) (coreHub (firstBlock hp) ⟨0, by omega⟩) := by
-  apply adj_of_dist_one_left_first
-  · simp [Nat.dist, firstBlock]
+theorem q40 {p : ℕ} (hp : 0 < p) :
+    (q28 p).Adj (q30 p) (q31 (q38 hp) ⟨0, by omega⟩) := by
+  apply q34
+  · simp [Nat.dist, q38]
   · rfl
 
-theorem core_adj_of_layer_succ {p : ℕ} (b : Fin p) (i j : Fin 71)
+theorem q41 {p : ℕ} (b : Fin p) (i j : Fin 71)
     (hij : i.1 + 1 = j.1) :
-    (graph p).Adj (coreHub b i) (coreHub b j) := by
-  apply adj_of_dist_one_left_first
+    (q28 p).Adj (q31 b i) (q31 b j) := by
+  apply q34
   · simp only [layerPos_coreHub]
     simp [Nat.dist]
     omega
   · rfl
 
-theorem core_adj_of_block_succ {p : ℕ} (b c : Fin p) (hbc : b.1 + 1 = c.1) :
-    (graph p).Adj (coreHub b ⟨70, by omega⟩) (coreHub c ⟨0, by omega⟩) := by
-  apply adj_of_dist_one_left_first
+theorem q42 {p : ℕ} (b c : Fin p) (hbc : b.1 + 1 = c.1) :
+    (q28 p).Adj (q31 b ⟨70, by omega⟩) (q31 c ⟨0, by omega⟩) := by
+  apply q34
   · simp only [layerPos_coreHub]
     simp [Nat.dist]
     omega
   · rfl
 
-theorem last_core_right_adj {p : ℕ} (hp : 0 < p) :
-    (graph p).Adj (coreHub (lastBlock hp) ⟨70, by omega⟩) (rightHub p) := by
-  apply adj_of_dist_one_left_first
+theorem q43 {p : ℕ} (hp : 0 < p) :
+    (q28 p).Adj (q31 (q39 hp) ⟨70, by omega⟩) (q32 p) := by
+  apply q34
   · simp only [layerPos_coreHub, layerPos_rightHub]
-    simp [Nat.dist, lastBlock]
+    simp [Nat.dist, q39]
     omega
   · rfl
 
-private theorem core_reachable_from_start {p : ℕ} (b : Fin p)
-    (hstart : (graph p).Reachable (leftHub p) (coreHub b ⟨0, by omega⟩))
+private theorem q44 {p : ℕ} (b : Fin p)
+    (hstart : (q28 p).Reachable (q30 p) (q31 b ⟨0, by omega⟩))
     (i : Fin 71) :
-    (graph p).Reachable (leftHub p) (coreHub b i) := by
+    (q28 p).Reachable (q30 p) (q31 b i) := by
   induction i using Fin.strong_induction_on with
   | h i ih =>
       by_cases hi : i.1 = 0
@@ -318,369 +318,369 @@ private theorem core_reachable_from_start {p : ℕ} (b : Fin p)
           change i.1 - 1 < i.1
           omega
         have hji : j.1 + 1 = i.1 := by simp [j]; omega
-        exact (ih j hjlt).trans (core_adj_of_layer_succ b j i hji).reachable
+        exact (ih j hjlt).trans (q41 b j i hji).reachable
 
-theorem left_reachable_core {p : ℕ} (hp : 0 < p) (b : Fin p) (i : Fin 71) :
-    (graph p).Reachable (leftHub p) (coreHub b i) := by
+theorem q45 {p : ℕ} (hp : 0 < p) (b : Fin p) (i : Fin 71) :
+    (q28 p).Reachable (q30 p) (q31 b i) := by
   revert i
   induction b using Fin.strong_induction_on with
   | h b ih =>
       intro i
       by_cases hb : b.1 = 0
-      · have hbeq : b = firstBlock hp := Fin.ext hb
+      · have hbeq : b = q38 hp := Fin.ext hb
         subst b
-        exact core_reachable_from_start (firstBlock hp)
-          (left_core_start_adj hp).reachable i
+        exact q44 (q38 hp)
+          (q40 hp).reachable i
       · let c : Fin p := ⟨b.1 - 1, by omega⟩
         have hclt : c < b := by
           change b.1 - 1 < b.1
           omega
         have hcb : c.1 + 1 = b.1 := by simp [c]; omega
         have hend := ih c hclt ⟨70, by omega⟩
-        have hstart : (graph p).Reachable (leftHub p) (coreHub b ⟨0, by omega⟩) :=
-          hend.trans (core_adj_of_block_succ c b hcb).reachable
-        exact core_reachable_from_start b hstart i
+        have hstart : (q28 p).Reachable (q30 p) (q31 b ⟨0, by omega⟩) :=
+          hend.trans (q42 c b hcb).reachable
+        exact q44 b hstart i
 
-theorem left_vertex_reachable_hub {p : ℕ} (hp : 0 < p) (v : A0Vertex) :
-    (graph p).Reachable (Sum.inl v) (leftHub p) := by
-  let bridge := coreHub (firstBlock hp) ⟨0, by omega⟩
-  have h₁ : (graph p).Adj (Sum.inl v) bridge := by
-    apply adj_of_dist_one_right_first
+theorem q46 {p : ℕ} (hp : 0 < p) (v : q11) :
+    (q28 p).Reachable (Sum.inl v) (q30 p) := by
+  let bridge := q31 (q38 hp) ⟨0, by omega⟩
+  have h₁ : (q28 p).Adj (Sum.inl v) bridge := by
+    apply q33
     · change Nat.dist 0 1 = 1
       decide
     · rfl
-  have h₂ : (graph p).Adj bridge (leftHub p) := by
-    apply adj_of_dist_one_right_first
-    · simp [bridge, Nat.dist, firstBlock]
+  have h₂ : (q28 p).Adj bridge (q30 p) := by
+    apply q33
+    · simp [bridge, Nat.dist, q38]
     · rfl
   exact h₁.reachable.trans h₂.reachable
 
-theorem right_vertex_reachable_hub {p : ℕ} (hp : 0 < p) (v : A0Vertex) :
-    (graph p).Reachable (Sum.inr (Sum.inr v)) (rightHub p) := by
-  let bridge := coreHub (lastBlock hp) ⟨70, by omega⟩
-  have h₁ : (graph p).Adj (Sum.inr (Sum.inr v)) bridge := by
-    apply adj_of_dist_one_right_first
+theorem q47 {p : ℕ} (hp : 0 < p) (v : q11) :
+    (q28 p).Reachable (Sum.inr (Sum.inr v)) (q32 p) := by
+  let bridge := q31 (q39 hp) ⟨70, by omega⟩
+  have h₁ : (q28 p).Adj (Sum.inr (Sum.inr v)) bridge := by
+    apply q33
     · change Nat.dist (71 * p + 1) (71 * (p - 1) + 71) = 1
       simp [Nat.dist]
       omega
     · rfl
-  have h₂ : (graph p).Adj bridge (rightHub p) := last_core_right_adj hp
+  have h₂ : (q28 p).Adj bridge (q32 p) := q43 hp
   exact h₁.reachable.trans h₂.reachable
 
-theorem graph_connected {p : ℕ} (hp : 0 < p) : (graph p).Connected := by
+theorem q48 {p : ℕ} (hp : 0 < p) : (q28 p).Connected := by
   rw [SimpleGraph.connected_iff_exists_forall_reachable]
-  refine ⟨leftHub p, ?_⟩
+  refine ⟨q30 p, ?_⟩
   intro v
   rcases v with v | ⟨⟨b, i, v⟩ | v⟩
-  · exact (left_vertex_reachable_hub hp v).symm
-  · exact (left_reachable_core hp b i).trans (core_vertex_reachable_hub b i v).symm
-  · have hend := (left_reachable_core hp (lastBlock hp) ⟨70, by omega⟩).trans
-        (last_core_right_adj hp).reachable
-    exact hend.trans (right_vertex_reachable_hub hp v).symm
+  · exact (q46 hp v).symm
+  · exact (q45 hp b i).trans (q37 b i v).symm
+  · have hend := (q45 hp (q39 hp) ⟨70, by omega⟩).trans
+        (q43 hp).reachable
+    exact hend.trans (q47 hp v).symm
 
-theorem adj_layer_dist_le_one {p : ℕ} {v w : Vertex p} (h : (graph p).Adj v w) :
-    Nat.dist (layerPos v) (layerPos w) ≤ 1 := by
+theorem q49 {p : ℕ} {v w : q13 p} (h : (q28 p).Adj v w) :
+    Nat.dist (q21 v) (q21 w) ≤ 1 := by
   rcases h with h | h
   · simp [h.1]
   · omega
 
-theorem walk_layer_dist_le_length {p : ℕ} {u v : Vertex p}
-    (W : (graph p).Walk u v) : Nat.dist (layerPos u) (layerPos v) ≤ W.length := by
+theorem q50 {p : ℕ} {u v : q13 p}
+    (W : (q28 p).Walk u v) : Nat.dist (q21 u) (q21 v) ≤ W.length := by
   induction W with
   | nil => simp
   | @cons u v w huv W ih =>
       calc
-        Nat.dist (layerPos u) (layerPos w)
-            ≤ Nat.dist (layerPos u) (layerPos v) + Nat.dist (layerPos v) (layerPos w) :=
+        Nat.dist (q21 u) (q21 w)
+            ≤ Nat.dist (q21 u) (q21 v) + Nat.dist (q21 v) (q21 w) :=
               Nat.dist.triangle_inequality _ _ _
-        _ ≤ 1 + W.length := Nat.add_le_add (adj_layer_dist_le_one huv) ih
+        _ ≤ 1 + W.length := Nat.add_le_add (q49 huv) ih
         _ = (SimpleGraph.Walk.cons huv W).length := by simp; omega
 
-abbrev LocalCandidate (i : Fin 71) :=
-  LayerVertex (cyclicPrev i) ⊕ (LayerVertex i ⊕ LayerVertex (cyclicNext i))
+abbrev q51 (i : Fin 71) :=
+  q10 (q4 i) ⊕ (q10 i ⊕ q10 (q5 i))
 
-def localCrossAllowed (i j : Fin 71) (a b : Fin 5) : Prop :=
-  ¬(partCount i + partCount j = 7 ∧
-    a.1 + 1 = partCount i ∧ b.1 + 1 = partCount j)
+def q52 (i j : Fin 71) (a b : Fin 5) : Prop :=
+  ¬(q6 i + q6 j = 7 ∧
+    a.1 + 1 = q6 i ∧ b.1 + 1 = q6 j)
 
-instance (i j : Fin 71) (a b : Fin 5) : Decidable (localCrossAllowed i j a b) := by
-  unfold localCrossAllowed
+instance (i j : Fin 71) (a b : Fin 5) : Decidable (q52 i j a b) := by
+  unfold q52
   infer_instance
 
-def IsLocalNeighbor (i : Fin 71) (a : Fin 5) : LocalCandidate i → Prop
-  | Sum.inl x => localCrossAllowed i (cyclicPrev i) a x.1.1
+def q53 (i : Fin 71) (a : Fin 5) : q51 i → Prop
+  | Sum.inl x => q52 i (q4 i) a x.1.1
   | Sum.inr (Sum.inl x) => x.1.1 ≠ a
-  | Sum.inr (Sum.inr x) => localCrossAllowed i (cyclicNext i) a x.1.1
+  | Sum.inr (Sum.inr x) => q52 i (q5 i) a x.1.1
 
-instance (i : Fin 71) (a : Fin 5) : DecidablePred (IsLocalNeighbor i a) := fun x => by
-  rcases x with x | (x | x) <;> simp only [IsLocalNeighbor] <;> infer_instance
+instance (i : Fin 71) (a : Fin 5) : DecidablePred (q53 i a) := fun x => by
+  rcases x with x | (x | x) <;> simp only [q53] <;> infer_instance
 
-abbrev LocalNeighbor (i : Fin 71) (a : Fin 5) :=
-  {x : LocalCandidate i // IsLocalNeighbor i a x}
+abbrev q54 (i : Fin 71) (a : Fin 5) :=
+  {x : q51 i // q53 i a x}
 
-theorem localNeighbor_card_ge_800 :
+theorem q55 :
     ∀ i : Fin 71, ∀ a : Fin 5,
-      0 < sizeAt i a → 800 ≤ Fintype.card (LocalNeighbor i a) := by
+      0 < q8 i a → 800 ≤ Fintype.card (q54 i a) := by
   decide
 
-def vertexCoord {p : ℕ} : Vertex p → Coord
+def q56 {p : ℕ} : q13 p → q7
   | Sum.inl v => v.1
   | Sum.inr (Sum.inl (_, ⟨_, v⟩)) => v.1
   | Sum.inr (Sum.inr v) => v.1
 
-def embedPrev {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex (cyclicPrev i)) : Vertex p :=
+def q57 {p : ℕ} (b : Fin p) (i : Fin 71)
+    (x : q10 (q4 i)) : q13 p :=
   if hi : i.1 = 0 then
     if hb : b.1 = 0 then
       Sum.inl ⟨x.1, by
-        simpa [cyclicPrev, hi, ValidCoord, sizeAt, blockSpec, halfIndex,
-          halfSpec, halfSpecs] using x.2⟩
+        simpa [q4, hi, q9, q8, q3, q2,
+          q1, q0] using x.2⟩
     else
       Sum.inr (Sum.inl (⟨b.1 - 1, by omega⟩,
         ⟨⟨70, by omega⟩, ⟨x.1, by
-          simpa [cyclicPrev, hi] using x.2⟩⟩))
+          simpa [q4, hi] using x.2⟩⟩))
   else
     Sum.inr (Sum.inl (b,
       ⟨⟨i.1 - 1, by omega⟩, ⟨x.1, by
-        simpa [cyclicPrev, hi] using x.2⟩⟩))
+        simpa [q4, hi] using x.2⟩⟩))
 
-def embedSame {p : ℕ} (b : Fin p) (i : Fin 71) (x : LayerVertex i) : Vertex p :=
+def q58 {p : ℕ} (b : Fin p) (i : Fin 71) (x : q10 i) : q13 p :=
   Sum.inr (Sum.inl (b, ⟨i, x⟩))
 
-def embedNext {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex (cyclicNext i)) : Vertex p :=
+def q59 {p : ℕ} (b : Fin p) (i : Fin 71)
+    (x : q10 (q5 i)) : q13 p :=
   if hi : i.1 = 70 then
     if hb : b.1 + 1 = p then
       Sum.inr (Sum.inr ⟨x.1, by
-        simpa [cyclicNext, hi, ValidCoord, sizeAt, blockSpec, halfIndex,
-          halfSpec, halfSpecs] using x.2⟩)
+        simpa [q5, hi, q9, q8, q3, q2,
+          q1, q0] using x.2⟩)
     else
       Sum.inr (Sum.inl (⟨b.1 + 1, by omega⟩,
         ⟨⟨0, by omega⟩, ⟨x.1, by
-          simpa [cyclicNext, hi] using x.2⟩⟩))
+          simpa [q5, hi] using x.2⟩⟩))
   else
     Sum.inr (Sum.inl (b,
       ⟨⟨i.1 + 1, by omega⟩, ⟨x.1, by
-        simpa [cyclicNext, hi] using x.2⟩⟩))
+        simpa [q5, hi] using x.2⟩⟩))
 
 @[simp] theorem vertexCoord_embedPrev {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex (cyclicPrev i)) : vertexCoord (embedPrev b i x) = x.1 := by
-  unfold embedPrev
+    (x : q10 (q4 i)) : q56 (q57 b i x) = x.1 := by
+  unfold q57
   split
   · split <;> rfl
   · rfl
 
 @[simp] theorem vertexCoord_embedSame {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex i) : vertexCoord (embedSame b i x) = x.1 := rfl
+    (x : q10 i) : q56 (q58 b i x) = x.1 := rfl
 
 @[simp] theorem vertexCoord_embedNext {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex (cyclicNext i)) : vertexCoord (embedNext b i x) = x.1 := by
-  unfold embedNext
+    (x : q10 (q5 i)) : q56 (q59 b i x) = x.1 := by
+  unfold q59
   split
   · split <;> rfl
   · rfl
 
-theorem layerPos_embedPrev {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex (cyclicPrev i)) :
-    layerPos (embedPrev b i x) + 1 = 71 * b.1 + i.1 + 1 := by
-  unfold embedPrev
+theorem q60 {p : ℕ} (b : Fin p) (i : Fin 71)
+    (x : q10 (q4 i)) :
+    q21 (q57 b i x) + 1 = 71 * b.1 + i.1 + 1 := by
+  unfold q57
   split
-  · split <;> simp [layerPos] <;> omega
-  · simp [layerPos]
+  · split <;> simp [q21] <;> omega
+  · simp [q21]
     omega
 
-theorem layerPos_embedSame {p : ℕ} (b : Fin p) (i : Fin 71) (x : LayerVertex i) :
-    layerPos (embedSame b i x) = 71 * b.1 + i.1 + 1 := rfl
+theorem q61 {p : ℕ} (b : Fin p) (i : Fin 71) (x : q10 i) :
+    q21 (q58 b i x) = 71 * b.1 + i.1 + 1 := rfl
 
-theorem layerPos_embedNext {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex (cyclicNext i)) :
-    layerPos (embedNext b i x) = 71 * b.1 + i.1 + 2 := by
-  unfold embedNext
+theorem q62 {p : ℕ} (b : Fin p) (i : Fin 71)
+    (x : q10 (q5 i)) :
+    q21 (q59 b i x) = 71 * b.1 + i.1 + 2 := by
+  unfold q59
   split
-  · split <;> simp [layerPos] <;> omega
-  · simp [layerPos]
+  · split <;> simp [q21] <;> omega
+  · simp [q21]
     omega
 
 @[simp] theorem vertexPart_embedPrev {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex (cyclicPrev i)) : vertexPart (embedPrev b i x) = x.1.1.1 := by
-  unfold embedPrev
+    (x : q10 (q4 i)) : q23 (q57 b i x) = x.1.1.1 := by
+  unfold q57
   split
   · split <;> rfl
   · rfl
 
 @[simp] theorem vertexPart_embedSame {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex i) : vertexPart (embedSame b i x) = x.1.1.1 := rfl
+    (x : q10 i) : q23 (q58 b i x) = x.1.1.1 := rfl
 
 @[simp] theorem vertexPart_embedNext {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex (cyclicNext i)) : vertexPart (embedNext b i x) = x.1.1.1 := by
-  unfold embedNext
+    (x : q10 (q5 i)) : q23 (q59 b i x) = x.1.1.1 := by
+  unfold q59
   split
   · split <;> rfl
   · rfl
 
 @[simp] theorem vertexPartCount_embedPrev {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex (cyclicPrev i)) :
-    vertexPartCount (embedPrev b i x) = partCount (cyclicPrev i) := by
-  unfold embedPrev
+    (x : q10 (q4 i)) :
+    q22 (q57 b i x) = q6 (q4 i) := by
+  unfold q57
   split
   · rename_i hi
     split
-    · simp [vertexPartCount, cyclicPrev, hi, partCount, blockSpec, halfIndex,
-        halfSpec, halfSpecs]
-    · simp [vertexPartCount, cyclicPrev, hi]
+    · simp [q22, q4, hi, q6, q3, q2,
+        q1, q0]
+    · simp [q22, q4, hi]
   · rename_i hi
-    simp [vertexPartCount, cyclicPrev, hi]
+    simp [q22, q4, hi]
 
 @[simp] theorem vertexPartCount_embedSame {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex i) : vertexPartCount (embedSame b i x) = partCount i := rfl
+    (x : q10 i) : q22 (q58 b i x) = q6 i := rfl
 
 @[simp] theorem vertexPartCount_embedNext {p : ℕ} (b : Fin p) (i : Fin 71)
-    (x : LayerVertex (cyclicNext i)) :
-    vertexPartCount (embedNext b i x) = partCount (cyclicNext i) := by
-  unfold embedNext
+    (x : q10 (q5 i)) :
+    q22 (q59 b i x) = q6 (q5 i) := by
+  unfold q59
   split
   · rename_i hi
     split
-    · simp [vertexPartCount, cyclicNext, hi, partCount, blockSpec, halfIndex,
-        halfSpec, halfSpecs]
-    · simp [vertexPartCount, cyclicNext, hi]
+    · simp [q22, q5, hi, q6, q3, q2,
+        q1, q0]
+    · simp [q22, q5, hi]
   · rename_i hi
-    simp [vertexPartCount, cyclicNext, hi]
+    simp [q22, q5, hi]
 
-def embedLocal {p : ℕ} (b : Fin p) (i : Fin 71) : LocalCandidate i → Vertex p
-  | Sum.inl x => embedPrev b i x
-  | Sum.inr (Sum.inl x) => embedSame b i x
-  | Sum.inr (Sum.inr x) => embedNext b i x
+def q63 {p : ℕ} (b : Fin p) (i : Fin 71) : q51 i → q13 p
+  | Sum.inl x => q57 b i x
+  | Sum.inr (Sum.inl x) => q58 b i x
+  | Sum.inr (Sum.inr x) => q59 b i x
 
-theorem embedLocal_injective {p : ℕ} (b : Fin p) (i : Fin 71) :
-    Function.Injective (embedLocal b i) := by
+theorem q64 {p : ℕ} (b : Fin p) (i : Fin 71) :
+    Function.Injective (q63 b i) := by
   intro x y hxy
   rcases x with x | (x | x) <;> rcases y with y | (y | y)
   · have hval : x.1 = y.1 := by
-      simpa only [embedLocal, vertexCoord_embedPrev] using congrArg vertexCoord hxy
+      simpa only [q63, vertexCoord_embedPrev] using congrArg q56 hxy
     exact congrArg Sum.inl (Subtype.ext hval)
-  · change embedPrev b i x = embedSame b i y at hxy
-    have hp := congrArg layerPos hxy
-    have hx := layerPos_embedPrev b i x
-    have hy := layerPos_embedSame b i y
+  · change q57 b i x = q58 b i y at hxy
+    have hp := congrArg q21 hxy
+    have hx := q60 b i x
+    have hy := q61 b i y
     omega
-  · change embedPrev b i x = embedNext b i y at hxy
-    have hp := congrArg layerPos hxy
-    have hx := layerPos_embedPrev b i x
-    have hy := layerPos_embedNext b i y
+  · change q57 b i x = q59 b i y at hxy
+    have hp := congrArg q21 hxy
+    have hx := q60 b i x
+    have hy := q62 b i y
     omega
-  · change embedSame b i x = embedPrev b i y at hxy
-    have hp := congrArg layerPos hxy
-    have hx := layerPos_embedSame b i x
-    have hy := layerPos_embedPrev b i y
+  · change q58 b i x = q57 b i y at hxy
+    have hp := congrArg q21 hxy
+    have hx := q61 b i x
+    have hy := q60 b i y
     omega
   · have hval : x.1 = y.1 := by
-      simpa only [embedLocal, vertexCoord_embedSame] using congrArg vertexCoord hxy
+      simpa only [q63, vertexCoord_embedSame] using congrArg q56 hxy
     exact congrArg Sum.inr (congrArg Sum.inl (Subtype.ext hval))
-  · change embedSame b i x = embedNext b i y at hxy
-    have hp := congrArg layerPos hxy
-    have hx := layerPos_embedSame b i x
-    have hy := layerPos_embedNext b i y
+  · change q58 b i x = q59 b i y at hxy
+    have hp := congrArg q21 hxy
+    have hx := q61 b i x
+    have hy := q62 b i y
     omega
-  · change embedNext b i x = embedPrev b i y at hxy
-    have hp := congrArg layerPos hxy
-    have hx := layerPos_embedNext b i x
-    have hy := layerPos_embedPrev b i y
+  · change q59 b i x = q57 b i y at hxy
+    have hp := congrArg q21 hxy
+    have hx := q62 b i x
+    have hy := q60 b i y
     omega
-  · change embedNext b i x = embedSame b i y at hxy
-    have hp := congrArg layerPos hxy
-    have hx := layerPos_embedNext b i x
-    have hy := layerPos_embedSame b i y
+  · change q59 b i x = q58 b i y at hxy
+    have hp := congrArg q21 hxy
+    have hx := q62 b i x
+    have hy := q61 b i y
     omega
   · have hval : x.1 = y.1 := by
-      simpa only [embedLocal, vertexCoord_embedNext] using congrArg vertexCoord hxy
+      simpa only [q63, vertexCoord_embedNext] using congrArg q56 hxy
     exact congrArg Sum.inr (congrArg Sum.inr (Subtype.ext hval))
 
-theorem embedLocal_is_adjacent {p : ℕ} (b : Fin p) (i : Fin 71)
-    (center : LayerVertex i) (x : LocalNeighbor i center.1.1) :
-    (graph p).Adj (embedSame b i center) (embedLocal b i x.1) := by
+theorem q65 {p : ℕ} (b : Fin p) (i : Fin 71)
+    (center : q10 i) (x : q54 i center.1.1) :
+    (q28 p).Adj (q58 b i center) (q63 b i x.1) := by
   rcases x with ⟨x | (x | x), hx⟩
-  · change (graph p).Adj (embedSame b i center) (embedPrev b i x)
+  · change (q28 p).Adj (q58 b i center) (q57 b i x)
     rw [graph_adj]
     right
     refine ⟨?_, ?_⟩
-    · have hp := layerPos_embedPrev b i x
-      rw [layerPos_embedSame]
+    · have hp := q60 b i x
+      rw [q61]
       simp [Nat.dist]
       omega
-    · change localCrossAllowed i (cyclicPrev i) center.1.1 x.1.1 at hx
-      change crossAllowedV (embedSame b i center) (embedPrev b i x)
-      simpa [crossAllowedV, localCrossAllowed] using hx
-  · change (graph p).Adj (embedSame b i center) (embedSame b i x)
+    · change q52 i (q4 i) center.1.1 x.1.1 at hx
+      change q25 (q58 b i center) (q57 b i x)
+      simpa [q25, q52] using hx
+  · change (q28 p).Adj (q58 b i center) (q58 b i x)
     rw [graph_adj]
     left
     change x.1.1 ≠ center.1.1 at hx
     refine ⟨rfl, ?_⟩
     intro hnat
     exact hx (Fin.ext hnat.symm)
-  · change (graph p).Adj (embedSame b i center) (embedNext b i x)
+  · change (q28 p).Adj (q58 b i center) (q59 b i x)
     rw [graph_adj]
     right
     refine ⟨?_, ?_⟩
-    · have hp := layerPos_embedNext b i x
-      rw [layerPos_embedSame]
+    · have hp := q62 b i x
+      rw [q61]
       simp [Nat.dist]
       omega
-    · change localCrossAllowed i (cyclicNext i) center.1.1 x.1.1 at hx
-      change crossAllowedV (embedSame b i center) (embedNext b i x)
-      simpa [crossAllowedV, localCrossAllowed] using hx
+    · change q52 i (q5 i) center.1.1 x.1.1 at hx
+      change q25 (q58 b i center) (q59 b i x)
+      simpa [q25, q52] using hx
 
-def localNeighborEmbedding {p : ℕ} (b : Fin p) (i : Fin 71) (center : LayerVertex i) :
-    LocalNeighbor i center.1.1 ↪ (graph p).neighborSet (embedSame b i center) where
-  toFun x := ⟨embedLocal b i x.1, embedLocal_is_adjacent b i center x⟩
+def q66 {p : ℕ} (b : Fin p) (i : Fin 71) (center : q10 i) :
+    q54 i center.1.1 ↪ (q28 p).neighborSet (q58 b i center) where
+  toFun x := ⟨q63 b i x.1, q65 b i center x⟩
   inj' h := by
     intro y hxy
     apply Subtype.ext
-    exact embedLocal_injective b i (congrArg Subtype.val hxy)
+    exact q64 b i (congrArg Subtype.val hxy)
 
-theorem core_degree_ge_800 {p : ℕ} (b : Fin p) (i : Fin 71) (v : LayerVertex i) :
-    800 ≤ (graph p).degree (embedSame b i v) := by
+theorem q67 {p : ℕ} (b : Fin p) (i : Fin 71) (v : q10 i) :
+    800 ≤ (q28 p).degree (q58 b i v) := by
   have hv := v.2
-  unfold ValidCoord at hv
-  have hvpos : 0 < sizeAt i v.1.1 := by omega
-  have hcard := localNeighbor_card_ge_800 i v.1.1 hvpos
+  unfold q9 at hv
+  have hvpos : 0 < q8 i v.1.1 := by omega
+  have hcard := q55 i v.1.1 hvpos
   have hle := Fintype.card_le_of_injective
-    (localNeighborEmbedding b i v) (localNeighborEmbedding b i v).injective
+    (q66 b i v) (q66 b i v).injective
   simpa only [SimpleGraph.card_neighborSet_eq_degree] using hcard.trans hle
 
-abbrev OuterCandidate := A0Vertex ⊕ A0Vertex
+abbrev q68 := q11 ⊕ q11
 
-def IsOuterNeighbor (a : Fin 5) : OuterCandidate → Prop
+def q69 (a : Fin 5) : q68 → Prop
   | Sum.inl x => x.1.1 ≠ a
   | Sum.inr _ => True
 
-instance (a : Fin 5) : DecidablePred (IsOuterNeighbor a) := fun x => by
-  rcases x with x | x <;> simp only [IsOuterNeighbor] <;> infer_instance
+instance (a : Fin 5) : DecidablePred (q69 a) := fun x => by
+  rcases x with x | x <;> simp only [q69] <;> infer_instance
 
-abbrev OuterNeighbor (a : Fin 5) := {x : OuterCandidate // IsOuterNeighbor a x}
+abbrev q70 (a : Fin 5) := {x : q68 // q69 a x}
 
-theorem outerNeighbor_card_eq_800 :
-    ∀ a : Fin 5, 0 < sizeAt ⟨0, by omega⟩ a →
-      Fintype.card (OuterNeighbor a) = 800 := by
+theorem q71 :
+    ∀ a : Fin 5, 0 < q8 ⟨0, by omega⟩ a →
+      Fintype.card (q70 a) = 800 := by
   decide
 
-def leftOuterMap {p : ℕ} (hp : 0 < p) : OuterCandidate → Vertex p
+def q72 {p : ℕ} (hp : 0 < p) : q68 → q13 p
   | Sum.inl x => Sum.inl x
-  | Sum.inr x => embedSame (firstBlock hp) ⟨0, by omega⟩ x
+  | Sum.inr x => q58 (q38 hp) ⟨0, by omega⟩ x
 
-theorem leftOuterMap_injective {p : ℕ} (hp : 0 < p) :
-    Function.Injective (leftOuterMap hp) := by
+theorem q73 {p : ℕ} (hp : 0 < p) :
+    Function.Injective (q72 hp) := by
   intro x y h
   rcases x with x | x <;> rcases y with y | y
   · exact congrArg Sum.inl (Sum.inl.inj h)
   · contradiction
   · contradiction
-  · have hc := congrArg vertexCoord h
-    exact congrArg Sum.inr (Subtype.ext (by simpa [leftOuterMap] using hc))
+  · have hc := congrArg q56 h
+    exact congrArg Sum.inr (Subtype.ext (by simpa [q72] using hc))
 
-theorem leftOuterMap_is_adjacent {p : ℕ} (hp : 0 < p) (center : A0Vertex)
-    (x : OuterNeighbor center.1.1) :
-    (graph p).Adj (Sum.inl center) (leftOuterMap hp x.1) := by
+theorem q74 {p : ℕ} (hp : 0 < p) (center : q11)
+    (x : q70 center.1.1) :
+    (q28 p).Adj (Sum.inl center) (q72 hp x.1) := by
   rcases x with ⟨x | x, hx⟩
   · rw [graph_adj]
     left
@@ -692,48 +692,48 @@ theorem leftOuterMap_is_adjacent {p : ℕ} (hp : 0 < p) (center : A0Vertex)
     refine ⟨?_, ?_⟩
     · change Nat.dist 0 1 = 1
       decide
-    · change crossAllowedV (Sum.inl center)
-        (embedSame (firstBlock hp) ⟨0, by omega⟩ x)
+    · change q25 (Sum.inl center)
+        (q58 (q38 hp) ⟨0, by omega⟩ x)
       intro h
       rcases h with ⟨hs, _, _⟩
-      norm_num [vertexPartCount, embedSame, partCount, blockSpec, halfIndex,
-        halfSpec, halfSpecs] at hs
+      norm_num [q22, q58, q6, q3, q2,
+        q1, q0] at hs
 
-def leftOuterEmbedding {p : ℕ} (hp : 0 < p) (center : A0Vertex) :
-    OuterNeighbor center.1.1 ↪ (graph p).neighborSet (Sum.inl center) where
-  toFun x := ⟨leftOuterMap hp x.1, leftOuterMap_is_adjacent hp center x⟩
+def q75 {p : ℕ} (hp : 0 < p) (center : q11) :
+    q70 center.1.1 ↪ (q28 p).neighborSet (Sum.inl center) where
+  toFun x := ⟨q72 hp x.1, q74 hp center x⟩
   inj' x := by
     intro y hxy
     apply Subtype.ext
-    exact leftOuterMap_injective hp (congrArg Subtype.val hxy)
+    exact q73 hp (congrArg Subtype.val hxy)
 
-def a0ToLast (x : A0Vertex) : LayerVertex ⟨70, by omega⟩ :=
+def q76 (x : q11) : q10 ⟨70, by omega⟩ :=
   ⟨x.1, by
-    simpa [ValidCoord, sizeAt, blockSpec, halfIndex, halfSpec, halfSpecs] using x.2⟩
+    simpa [q9, q8, q3, q2, q1, q0] using x.2⟩
 
-def rightOuterMap {p : ℕ} (hp : 0 < p) : OuterCandidate → Vertex p
+def q77 {p : ℕ} (hp : 0 < p) : q68 → q13 p
   | Sum.inl x => Sum.inr (Sum.inr x)
-  | Sum.inr x => embedSame (lastBlock hp) ⟨70, by omega⟩ (a0ToLast x)
+  | Sum.inr x => q58 (q39 hp) ⟨70, by omega⟩ (q76 x)
 
-theorem rightOuterMap_injective {p : ℕ} (hp : 0 < p) :
-    Function.Injective (rightOuterMap hp) := by
+theorem q78 {p : ℕ} (hp : 0 < p) :
+    Function.Injective (q77 hp) := by
   intro x y h
   rcases x with x | x <;> rcases y with y | y
   · exact congrArg Sum.inl (Sum.inr.inj (Sum.inr.inj h))
   · change Sum.inr (Sum.inr x) =
-      embedSame (lastBlock hp) ⟨70, by omega⟩ (a0ToLast y) at h
-    simp [embedSame] at h
-  · change embedSame (lastBlock hp) ⟨70, by omega⟩ (a0ToLast x) =
+      q58 (q39 hp) ⟨70, by omega⟩ (q76 y) at h
+    simp [q58] at h
+  · change q58 (q39 hp) ⟨70, by omega⟩ (q76 x) =
       Sum.inr (Sum.inr y) at h
-    simp [embedSame] at h
-  · have hc := congrArg vertexCoord h
+    simp [q58] at h
+  · have hc := congrArg q56 h
     apply congrArg Sum.inr
     apply Subtype.ext
-    simpa [rightOuterMap, a0ToLast] using hc
+    simpa [q77, q76] using hc
 
-theorem rightOuterMap_is_adjacent {p : ℕ} (hp : 0 < p) (center : A0Vertex)
-    (x : OuterNeighbor center.1.1) :
-    (graph p).Adj (Sum.inr (Sum.inr center)) (rightOuterMap hp x.1) := by
+theorem q79 {p : ℕ} (hp : 0 < p) (center : q11)
+    (x : q70 center.1.1) :
+    (q28 p).Adj (Sum.inr (Sum.inr center)) (q77 hp x.1) := by
   rcases x with ⟨x | x, hx⟩
   · rw [graph_adj]
     left
@@ -746,59 +746,59 @@ theorem rightOuterMap_is_adjacent {p : ℕ} (hp : 0 < p) (center : A0Vertex)
     · change Nat.dist (71 * p + 1) (71 * (p - 1) + 71) = 1
       simp [Nat.dist]
       omega
-    · change crossAllowedV (Sum.inr (Sum.inr center))
-        (embedSame (lastBlock hp) ⟨70, by omega⟩ (a0ToLast x))
+    · change q25 (Sum.inr (Sum.inr center))
+        (q58 (q39 hp) ⟨70, by omega⟩ (q76 x))
       intro h
       rcases h with ⟨hs, _, _⟩
-      norm_num [vertexPartCount, embedSame, partCount, blockSpec, halfIndex,
-        halfSpec, halfSpecs, a0ToLast] at hs
+      norm_num [q22, q58, q6, q3, q2,
+        q1, q0, q76] at hs
 
-def rightOuterEmbedding {p : ℕ} (hp : 0 < p) (center : A0Vertex) :
-    OuterNeighbor center.1.1 ↪ (graph p).neighborSet (Sum.inr (Sum.inr center)) where
-  toFun x := ⟨rightOuterMap hp x.1, rightOuterMap_is_adjacent hp center x⟩
+def q80 {p : ℕ} (hp : 0 < p) (center : q11) :
+    q70 center.1.1 ↪ (q28 p).neighborSet (Sum.inr (Sum.inr center)) where
+  toFun x := ⟨q77 hp x.1, q79 hp center x⟩
   inj' x := by
     intro y hxy
     apply Subtype.ext
-    exact rightOuterMap_injective hp (congrArg Subtype.val hxy)
+    exact q78 hp (congrArg Subtype.val hxy)
 
-theorem left_degree_ge_800 {p : ℕ} (hp : 0 < p) (v : A0Vertex) :
-    800 ≤ (graph p).degree (Sum.inl v) := by
+theorem q81 {p : ℕ} (hp : 0 < p) (v : q11) :
+    800 ≤ (q28 p).degree (Sum.inl v) := by
   have hv := v.2
-  unfold ValidCoord at hv
-  have hvpos : 0 < sizeAt ⟨0, by omega⟩ v.1.1 := by omega
-  have hcard := outerNeighbor_card_eq_800 v.1.1 hvpos
+  unfold q9 at hv
+  have hvpos : 0 < q8 ⟨0, by omega⟩ v.1.1 := by omega
+  have hcard := q71 v.1.1 hvpos
   have hle := Fintype.card_le_of_injective
-    (leftOuterEmbedding hp v) (leftOuterEmbedding hp v).injective
+    (q75 hp v) (q75 hp v).injective
   rw [hcard] at hle
   simpa only [SimpleGraph.card_neighborSet_eq_degree] using hle
 
-theorem right_degree_ge_800 {p : ℕ} (hp : 0 < p) (v : A0Vertex) :
-    800 ≤ (graph p).degree (Sum.inr (Sum.inr v)) := by
+theorem q82 {p : ℕ} (hp : 0 < p) (v : q11) :
+    800 ≤ (q28 p).degree (Sum.inr (Sum.inr v)) := by
   have hv := v.2
-  unfold ValidCoord at hv
-  have hvpos : 0 < sizeAt ⟨0, by omega⟩ v.1.1 := by omega
-  have hcard := outerNeighbor_card_eq_800 v.1.1 hvpos
+  unfold q9 at hv
+  have hvpos : 0 < q8 ⟨0, by omega⟩ v.1.1 := by omega
+  have hcard := q71 v.1.1 hvpos
   have hle := Fintype.card_le_of_injective
-    (rightOuterEmbedding hp v) (rightOuterEmbedding hp v).injective
+    (q80 hp v) (q80 hp v).injective
   rw [hcard] at hle
   simpa only [SimpleGraph.card_neighborSet_eq_degree] using hle
 
-theorem all_degrees_ge_800 {p : ℕ} (hp : 0 < p) (v : Vertex p) :
-    800 ≤ (graph p).degree v := by
+theorem q83 {p : ℕ} (hp : 0 < p) (v : q13 p) :
+    800 ≤ (q28 p).degree v := by
   rcases v with v | ⟨⟨b, i, v⟩ | v⟩
-  · exact left_degree_ge_800 hp v
-  · exact core_degree_ge_800 b i v
-  · exact right_degree_ge_800 hp v
+  · exact q81 hp v
+  · exact q67 b i v
+  · exact q82 hp v
 
-theorem leftHub_neighbor_cases {p : ℕ} (hp : 0 < p)
-    (w : (graph p).neighborSet (leftHub p)) :
-    ∃ x : OuterNeighbor ⟨0, by omega⟩,
-      (leftOuterEmbedding hp (firstCoord ⟨0, by omega⟩)) x = w := by
+theorem q84 {p : ℕ} (hp : 0 < p)
+    (w : (q28 p).neighborSet (q30 p)) :
+    ∃ x : q70 ⟨0, by omega⟩,
+      (q75 hp (q29 ⟨0, by omega⟩)) x = w := by
   rcases w with ⟨w, hw⟩
-  change adjRel (leftHub p) w at hw
+  change q26 (q30 p) w at hw
   rcases w with x | (⟨b, ⟨i, x⟩⟩ | x)
   · rcases hw with hw | hw
-    · let z : OuterNeighbor ⟨0, by omega⟩ := ⟨Sum.inl x, by
+    · let z : q70 ⟨0, by omega⟩ := ⟨Sum.inl x, by
         change x.1.1 ≠ ⟨0, by omega⟩
         intro hx
         apply hw.2
@@ -807,200 +807,200 @@ theorem leftHub_neighbor_cases {p : ℕ} (hp : 0 < p)
       refine ⟨z, ?_⟩
       apply Subtype.ext
       rfl
-    · simp [leftHub, layerPos, Nat.dist] at hw
+    · simp [q30, q21, Nat.dist] at hw
   · rcases hw with hw | hw
-    · simp [leftHub, layerPos] at hw
+    · simp [q30, q21] at hw
     · have hpos : 71 * b.1 + i.1 + 1 = 1 := by
-        simpa [leftHub, layerPos, Nat.dist] using hw.1
+        simpa [q30, q21, Nat.dist] using hw.1
       have hbval : b.1 = 0 := by omega
       have hival : i.1 = 0 := by omega
-      have hb : b = firstBlock hp := Fin.ext hbval
+      have hb : b = q38 hp := Fin.ext hbval
       have hi : i = (0 : Fin 71) := Fin.ext hival
       subst b
       subst i
-      let z : OuterNeighbor ⟨0, by omega⟩ := ⟨Sum.inr x, by trivial⟩
+      let z : q70 ⟨0, by omega⟩ := ⟨Sum.inr x, by trivial⟩
       refine ⟨z, ?_⟩
       apply Subtype.ext
       rfl
   · rcases hw with hw | hw
-    · simp [leftHub, layerPos] at hw
+    · simp [q30, q21] at hw
     · have hpos : 71 * p + 1 = 1 := by
-        simpa [leftHub, layerPos, Nat.dist] using hw.1
+        simpa [q30, q21, Nat.dist] using hw.1
       omega
 
-theorem leftHub_degree_le_800 {p : ℕ} (hp : 0 < p) :
-    (graph p).degree (leftHub p) ≤ 800 := by
+theorem q85 {p : ℕ} (hp : 0 < p) :
+    (q28 p).degree (q30 p) ≤ 800 := by
   have hsurj : Function.Surjective
-      (leftOuterEmbedding hp (firstCoord (0 : Fin 71))) :=
-    leftHub_neighbor_cases hp
+      (q75 hp (q29 (0 : Fin 71))) :=
+    q84 hp
   have hle := Fintype.card_le_of_surjective
-    (leftOuterEmbedding hp (firstCoord (0 : Fin 71))) hsurj
+    (q75 hp (q29 (0 : Fin 71))) hsurj
   have hcard : Fintype.card
-      (OuterNeighbor (firstCoord (0 : Fin 71)).1.1) = 800 := by
-    apply outerNeighbor_card_eq_800
-    exact first_part_nonempty (0 : Fin 71)
+      (q70 (q29 (0 : Fin 71)).1.1) = 800 := by
+    apply q71
+    exact q19 (0 : Fin 71)
   rw [hcard] at hle
-  change (graph p).degree (Sum.inl (firstCoord (0 : Fin 71))) ≤ 800
+  change (q28 p).degree (Sum.inl (q29 (0 : Fin 71))) ≤ 800
   simpa only [SimpleGraph.card_neighborSet_eq_degree] using hle
 
-theorem minDegree_eq_800 {p : ℕ} (hp : 0 < p) : (graph p).minDegree = 800 := by
-  letI : Nonempty (Vertex p) := ⟨leftHub p⟩
+theorem q86 {p : ℕ} (hp : 0 < p) : (q28 p).minDegree = 800 := by
+  letI : Nonempty (q13 p) := ⟨q30 p⟩
   apply Nat.le_antisymm
-  · exact (graph p).minDegree_le_degree (leftHub p) |>.trans (leftHub_degree_le_800 hp)
-  · exact (graph p).le_minDegree_of_forall_le_degree 800 (all_degrees_ge_800 hp)
+  · exact (q28 p).minDegree_le_degree (q30 p) |>.trans (q85 hp)
+  · exact (q28 p).le_minDegree_of_forall_le_degree 800 (q83 hp)
 
-theorem vertexPart_lt_count {p : ℕ} (v : Vertex p) :
-    vertexPart v < vertexPartCount v := by
+theorem q87 {p : ℕ} (v : q13 p) :
+    q23 v < q22 v := by
   rcases v with v | (⟨b, ⟨i, v⟩⟩ | v)
-  · simpa [vertexPart, vertexPartCount] using
-      validCoord_part_lt_count (0 : Fin 71) v.1 v.2
-  · simpa [vertexPart, vertexPartCount] using validCoord_part_lt_count i v.1 v.2
-  · simpa [vertexPart, vertexPartCount] using
-      validCoord_part_lt_count (0 : Fin 71) v.1 v.2
+  · simpa [q23, q22] using
+      q20 (0 : Fin 71) v.1 v.2
+  · simpa [q23, q22] using q20 i v.1 v.2
+  · simpa [q23, q22] using
+      q20 (0 : Fin 71) v.1 v.2
 
-theorem partCount_eq_of_layerPos_eq {p : ℕ} {v w : Vertex p}
-    (h : layerPos v = layerPos w) : vertexPartCount v = vertexPartCount w := by
+theorem q88 {p : ℕ} {v w : q13 p}
+    (h : q21 v = q21 w) : q22 v = q22 w := by
   rcases v with v | v
   · rcases w with w | w
     · rfl
     · rcases w with ⟨c, ⟨j, w⟩⟩ | w
-      · simp [layerPos] at h
-      · simp [layerPos] at h
+      · simp [q21] at h
+      · simp [q21] at h
   · rcases v with ⟨b, ⟨i, v⟩⟩ | v
     · rcases w with w | w
-      · simp [layerPos] at h
+      · simp [q21] at h
       · rcases w with ⟨c, ⟨j, w⟩⟩ | w
         · have hi : i.1 = j.1 := by
-            simp only [layerPos] at h
+            simp only [q21] at h
             omega
-          exact congrArg partCount (Fin.ext hi)
-        · simp [layerPos] at h
+          exact congrArg q6 (Fin.ext hi)
+        · simp [q21] at h
           omega
     · rcases w with w | w
-      · simp [layerPos] at h
+      · simp [q21] at h
       · rcases w with ⟨c, ⟨j, w⟩⟩ | w
-        · simp [layerPos] at h
+        · simp [q21] at h
           omega
         · rfl
 
-theorem successive_layers_partCount_le_seven {p : ℕ} {v w : Vertex p}
-    (h : layerPos v + 1 = layerPos w) :
-    vertexPartCount v + vertexPartCount w ≤ 7 := by
+theorem q89 {p : ℕ} {v w : q13 p}
+    (h : q21 v + 1 = q21 w) :
+    q22 v + q22 w ≤ 7 := by
   rcases v with v | v
   · rcases w with w | w
-    · simp [layerPos] at h
+    · simp [q21] at h
     · rcases w with ⟨c, ⟨j, w⟩⟩ | w
-      · have hc : c.1 = 0 := by simp [layerPos] at h; omega
-        have hj : j.1 = 0 := by simp [layerPos] at h; omega
+      · have hc : c.1 = 0 := by simp [q21] at h; omega
+        have hj : j.1 = 0 := by simp [q21] at h; omega
         have hjeq : j = (0 : Fin 71) := Fin.ext hj
-        change partCount (0 : Fin 71) + partCount j ≤ 7
+        change q6 (0 : Fin 71) + q6 j ≤ 7
         rw [hjeq]
-        norm_num [vertexPartCount, partCount, blockSpec, halfIndex, halfSpec, halfSpecs]
-      · simp [layerPos] at h
+        norm_num [q22, q6, q3, q2, q1, q0]
+      · simp [q21] at h
         have hp : p = 0 := by omega
         subst p
-        norm_num [vertexPartCount, partCount, blockSpec, halfIndex, halfSpec, halfSpecs]
+        norm_num [q22, q6, q3, q2, q1, q0]
   · rcases v with ⟨b, ⟨i, v⟩⟩ | v
     · rcases w with w | w
-      · simp [layerPos] at h
+      · simp [q21] at h
       · rcases w with ⟨c, ⟨j, w⟩⟩ | w
-        · have hjeq : j = cyclicNext i := by
+        · have hjeq : j = q5 i := by
             apply Fin.ext
-            simp only [layerPos] at h
+            simp only [q21] at h
             by_cases hi : i.1 = 70
-            · simp [cyclicNext, hi]
+            · simp [q5, hi]
               omega
-            · simp [cyclicNext, hi]
+            · simp [q5, hi]
               omega
-          have hcount := adjacent_part_count_le_six_or_seven i
-          simpa [vertexPartCount, hjeq] using hcount
-        · have hi : i.1 = 70 := by simp only [layerPos] at h; omega
+          have hcount := q17 i
+          simpa [q22, hjeq] using hcount
+        · have hi : i.1 = 70 := by simp only [q21] at h; omega
           have hieq : i = (70 : Fin 71) := Fin.ext hi
           subst i
-          norm_num [vertexPartCount, partCount, blockSpec, halfIndex, halfSpec, halfSpecs]
+          norm_num [q22, q6, q3, q2, q1, q0]
     · rcases w with w | w
-      · simp [layerPos] at h
-      · rcases w with ⟨c, ⟨j, w⟩⟩ | w <;> simp [layerPos] at h <;> omega
+      · simp [q21] at h
+      · rcases w with ⟨c, ⟨j, w⟩⟩ | w <;> simp [q21] at h <;> omega
 
-def partKey {p : ℕ} (v : Vertex p) : ℕ × ℕ := (layerPos v, vertexPart v)
+def q90 {p : ℕ} (v : q13 p) : ℕ × ℕ := (q21 v, q23 v)
 
-theorem partKey_injOn_clique {p : ℕ} {s : Finset (Vertex p)}
-    (hc : (graph p).IsClique s) : Set.InjOn partKey (↑s : Set (Vertex p)) := by
+theorem q91 {p : ℕ} {s : Finset (q13 p)}
+    (hc : (q28 p).IsClique s) : Set.InjOn q90 (↑s : Set (q13 p)) := by
   intro v hv w hw hkey
   by_contra hvw
   have hadj := hc hv hw hvw
-  have hpos : layerPos v = layerPos w := congrArg Prod.fst hkey
-  have hpart : vertexPart v = vertexPart w := congrArg Prod.snd hkey
+  have hpos : q21 v = q21 w := congrArg Prod.fst hkey
+  have hpart : q23 v = q23 w := congrArg Prod.snd hkey
   rcases hadj with hadj | hadj
   · exact hadj.2 hpart
   · rw [hpos, Nat.dist_self] at hadj
     omega
 
-theorem clique_position_window {p : ℕ} {s : Finset (Vertex p)}
-    (hc : (graph p).IsClique s) (hs : s.Nonempty) :
-    ∃ (u : Vertex p) (hu : u ∈ s),
-      ∀ v ∈ s, layerPos u ≤ layerPos v ∧ layerPos v ≤ layerPos u + 1 := by
-  let positions : Finset ℕ := s.image layerPos
-  have hpne : positions.Nonempty := hs.image layerPos
+theorem q92 {p : ℕ} {s : Finset (q13 p)}
+    (hc : (q28 p).IsClique s) (hs : s.Nonempty) :
+    ∃ (u : q13 p) (hu : u ∈ s),
+      ∀ v ∈ s, q21 u ≤ q21 v ∧ q21 v ≤ q21 u + 1 := by
+  let positions : Finset ℕ := s.image q21
+  have hpne : positions.Nonempty := hs.image q21
   let m : ℕ := positions.min' hpne
   have hmmem : m ∈ positions := Finset.min'_mem positions hpne
   obtain ⟨u, hu, hum⟩ := Finset.mem_image.mp hmmem
   refine ⟨u, hu, ?_⟩
   intro v hv
-  have hmin : m ≤ layerPos v :=
-    Finset.min'_le positions (layerPos v) (Finset.mem_image_of_mem layerPos hv)
-  have hdist : Nat.dist m (layerPos v) ≤ 1 := by
+  have hmin : m ≤ q21 v :=
+    Finset.min'_le positions (q21 v) (Finset.mem_image_of_mem q21 hv)
+  have hdist : Nat.dist m (q21 v) ≤ 1 := by
     by_cases huv : u = v
     · subst v
       simp [hum]
     · have hadj := hc hu hv huv
-      simpa [hum] using adj_layer_dist_le_one hadj
+      simpa [hum] using q49 hadj
   constructor
   · simpa [hum] using hmin
   · rw [Nat.dist_eq_sub_of_le hmin] at hdist
     omega
 
-theorem not_adj_of_successive_last_parts {p : ℕ} {v w : Vertex p}
-    (hpos : layerPos v + 1 = layerPos w)
-    (hsum : vertexPartCount v + vertexPartCount w = 7)
-    (hvlast : vertexPart v + 1 = vertexPartCount v)
-    (hwlast : vertexPart w + 1 = vertexPartCount w) :
-    ¬(graph p).Adj v w := by
+theorem q93 {p : ℕ} {v w : q13 p}
+    (hpos : q21 v + 1 = q21 w)
+    (hsum : q22 v + q22 w = 7)
+    (hvlast : q23 v + 1 = q22 v)
+    (hwlast : q23 w + 1 = q22 w) :
+    ¬(q28 p).Adj v w := by
   intro hadj
   rcases hadj with hadj | hadj
   · omega
   · exact hadj.2 ⟨hsum, hvlast, hwlast⟩
 
-theorem clique_card_le_six {p : ℕ} {s : Finset (Vertex p)}
-    (hc : (graph p).IsClique s) : s.card ≤ 6 := by
+theorem q94 {p : ℕ} {s : Finset (q13 p)}
+    (hc : (q28 p).IsClique s) : s.card ≤ 6 := by
   by_cases hsempty : s = ∅
   · simp [hsempty]
   have hsne : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr hsempty
-  obtain ⟨u, hu, hwindow⟩ := clique_position_window hc hsne
+  obtain ⟨u, hu, hwindow⟩ := q92 hc hsne
   have hpos (x : {v // v ∈ s}) :
-      layerPos x.1 = layerPos u ∨ layerPos x.1 = layerPos u + 1 := by
+      q21 x.1 = q21 u ∨ q21 x.1 = q21 u + 1 := by
     have hx := hwindow x.1 x.2
     omega
-  by_cases hupp : ∃ w ∈ s, layerPos w = layerPos u + 1
+  by_cases hupp : ∃ w ∈ s, q21 w = q21 u + 1
   · obtain ⟨w, hw, hwpos⟩ := hupp
-    have hsumle : vertexPartCount u + vertexPartCount w ≤ 7 := by
-      apply successive_layers_partCount_le_seven
+    have hsumle : q22 u + q22 w ≤ 7 := by
+      apply q89
       omega
-    by_cases hsum6 : vertexPartCount u + vertexPartCount w ≤ 6
+    by_cases hsum6 : q22 u + q22 w ≤ 6
     · let rawColor : {v // v ∈ s} → ℕ := fun x =>
-        if layerPos x.1 = layerPos u then vertexPart x.1
-        else vertexPartCount u + vertexPart x.1
+        if q21 x.1 = q21 u then q23 x.1
+        else q22 u + q23 x.1
       have hraw_lt (x : {v // v ∈ s}) : rawColor x < 6 := by
-        have hxpart := vertexPart_lt_count x.1
+        have hxpart := q87 x.1
         have hxpos := hpos x
-        by_cases hxlow : layerPos x.1 = layerPos u
-        · have huq := vertexPartCount_le_five u
-          have hxu := partCount_eq_of_layerPos_eq hxlow
+        by_cases hxlow : q21 x.1 = q21 u
+        · have huq := q24 u
+          have hxu := q88 hxlow
           simp [rawColor, hxlow]
           rw [hxu] at hxpart
           omega
-        · have hxupper : layerPos x.1 = layerPos w := by omega
-          have hxq := partCount_eq_of_layerPos_eq hxupper
+        · have hxupper : q21 x.1 = q21 w := by omega
+          have hxq := q88 hxupper
           simp [rawColor, hxlow]
           rw [hxq] at hxpart
           omega
@@ -1010,59 +1010,59 @@ theorem clique_card_le_six {p : ℕ} {s : Finset (Vertex p)}
         have hraw : rawColor x = rawColor y := congrArg Fin.val hxy
         have hxpos := hpos x
         have hypos := hpos y
-        by_cases hxlow : layerPos x.1 = layerPos u <;>
-          by_cases hylow : layerPos y.1 = layerPos u
+        by_cases hxlow : q21 x.1 = q21 u <;>
+          by_cases hylow : q21 y.1 = q21 u
         · apply Subtype.ext
-          apply partKey_injOn_clique hc x.2 y.2
+          apply q91 hc x.2 y.2
           apply Prod.ext
           · exact hxlow.trans hylow.symm
-          · simpa [partKey, rawColor, hxlow, hylow] using hraw
-        · have hypart := vertexPart_lt_count y.1
-          have hyupper : layerPos y.1 = layerPos w := by omega
-          have hyq := partCount_eq_of_layerPos_eq hyupper
+          · simpa [q90, rawColor, hxlow, hylow] using hraw
+        · have hypart := q87 y.1
+          have hyupper : q21 y.1 = q21 w := by omega
+          have hyq := q88 hyupper
           simp [rawColor, hxlow, hylow] at hraw
-          have hxpart := vertexPart_lt_count x.1
-          have hxu := partCount_eq_of_layerPos_eq hxlow
+          have hxpart := q87 x.1
+          have hxu := q88 hxlow
           omega
-        · have hxpart := vertexPart_lt_count x.1
-          have hxupper : layerPos x.1 = layerPos w := by omega
-          have hxq := partCount_eq_of_layerPos_eq hxupper
+        · have hxpart := q87 x.1
+          have hxupper : q21 x.1 = q21 w := by omega
+          have hxq := q88 hxupper
           simp [rawColor, hxlow, hylow] at hraw
-          have hypart := vertexPart_lt_count y.1
-          have hyu := partCount_eq_of_layerPos_eq hylow
+          have hypart := q87 y.1
+          have hyu := q88 hylow
           omega
-        · have hxupper : layerPos x.1 = layerPos w := by omega
-          have hyupper : layerPos y.1 = layerPos w := by omega
+        · have hxupper : q21 x.1 = q21 w := by omega
+          have hyupper : q21 y.1 = q21 w := by omega
           apply Subtype.ext
-          apply partKey_injOn_clique hc x.2 y.2
+          apply q91 hc x.2 y.2
           apply Prod.ext
           · exact hxupper.trans hyupper.symm
           · simp [rawColor, hxlow, hylow] at hraw
-            change vertexPart x.1 = vertexPart y.1
+            change q23 x.1 = q23 y.1
             omega
       have hcard := Fintype.card_le_of_injective color hcolorinj
       simpa using hcard
-    · have hsum7 : vertexPartCount u + vertexPartCount w = 7 := by omega
-      have huPos : 0 < vertexPartCount u := by
-        have := vertexPart_lt_count u
+    · have hsum7 : q22 u + q22 w = 7 := by omega
+      have huPos : 0 < q22 u := by
+        have := q87 u
         omega
       let rawColor : {v // v ∈ s} → ℕ := fun x =>
-        if layerPos x.1 = layerPos u then vertexPart x.1
-        else if vertexPart x.1 + 1 = vertexPartCount x.1 then
-          vertexPartCount u - 1
-        else vertexPartCount u + vertexPart x.1
+        if q21 x.1 = q21 u then q23 x.1
+        else if q23 x.1 + 1 = q22 x.1 then
+          q22 u - 1
+        else q22 u + q23 x.1
       have hraw_lt (x : {v // v ∈ s}) : rawColor x < 6 := by
-        have hxpart := vertexPart_lt_count x.1
+        have hxpart := q87 x.1
         have hxpos := hpos x
-        by_cases hxlow : layerPos x.1 = layerPos u
-        · have huq := vertexPartCount_le_five u
-          have hxu := partCount_eq_of_layerPos_eq hxlow
+        by_cases hxlow : q21 x.1 = q21 u
+        · have huq := q24 u
+          have hxu := q88 hxlow
           simp [rawColor, hxlow]
           rw [hxu] at hxpart
           omega
-        · have hxupper : layerPos x.1 = layerPos w := by omega
-          have hxq := partCount_eq_of_layerPos_eq hxupper
-          by_cases hxlast : vertexPart x.1 + 1 = vertexPartCount x.1
+        · have hxupper : q21 x.1 = q21 w := by omega
+          have hxq := q88 hxupper
+          by_cases hxlast : q23 x.1 + 1 = q22 x.1
           · simp [rawColor, hxlow, hxlast]
             omega
           · simp [rawColor, hxlow, hxlast]
@@ -1074,96 +1074,96 @@ theorem clique_card_le_six {p : ℕ} {s : Finset (Vertex p)}
         have hraw : rawColor x = rawColor y := congrArg Fin.val hxy
         have hxpos := hpos x
         have hypos := hpos y
-        have hxpart := vertexPart_lt_count x.1
-        have hypart := vertexPart_lt_count y.1
-        by_cases hxlow : layerPos x.1 = layerPos u <;>
-          by_cases hylow : layerPos y.1 = layerPos u
+        have hxpart := q87 x.1
+        have hypart := q87 y.1
+        by_cases hxlow : q21 x.1 = q21 u <;>
+          by_cases hylow : q21 y.1 = q21 u
         · apply Subtype.ext
-          apply partKey_injOn_clique hc x.2 y.2
+          apply q91 hc x.2 y.2
           apply Prod.ext
           · exact hxlow.trans hylow.symm
-          · simpa [partKey, rawColor, hxlow, hylow] using hraw
-        · have hyupper : layerPos y.1 = layerPos w := by omega
-          have hyq := partCount_eq_of_layerPos_eq hyupper
-          have hxu := partCount_eq_of_layerPos_eq hxlow
-          by_cases hylast : vertexPart y.1 + 1 = vertexPartCount y.1
-          · have hxlast : vertexPart x.1 + 1 = vertexPartCount x.1 := by
+          · simpa [q90, rawColor, hxlow, hylow] using hraw
+        · have hyupper : q21 y.1 = q21 w := by omega
+          have hyq := q88 hyupper
+          have hxu := q88 hxlow
+          by_cases hylast : q23 y.1 + 1 = q22 y.1
+          · have hxlast : q23 x.1 + 1 = q22 x.1 := by
               simp [rawColor, hxlow, hylow, hylast] at hraw
               omega
             have hne : x.1 ≠ y.1 := by
               intro h
-              have := congrArg layerPos h
+              have := congrArg q21 h
               omega
             have hadj := hc x.2 y.2 hne
             exact False.elim
-              ((not_adj_of_successive_last_parts (p := p) (v := x.1) (w := y.1)
+              ((q93 (p := p) (v := x.1) (w := y.1)
                 (by omega) (by omega) hxlast hylast) hadj)
           · simp [rawColor, hxlow, hylow, hylast] at hraw
             omega
-        · have hxupper : layerPos x.1 = layerPos w := by omega
-          have hxq := partCount_eq_of_layerPos_eq hxupper
-          have hyu := partCount_eq_of_layerPos_eq hylow
-          by_cases hxlast : vertexPart x.1 + 1 = vertexPartCount x.1
-          · have hylast : vertexPart y.1 + 1 = vertexPartCount y.1 := by
+        · have hxupper : q21 x.1 = q21 w := by omega
+          have hxq := q88 hxupper
+          have hyu := q88 hylow
+          by_cases hxlast : q23 x.1 + 1 = q22 x.1
+          · have hylast : q23 y.1 + 1 = q22 y.1 := by
               simp [rawColor, hxlow, hylow, hxlast] at hraw
               omega
             have hne : y.1 ≠ x.1 := by
               intro h
-              have := congrArg layerPos h
+              have := congrArg q21 h
               omega
             have hadj := hc y.2 x.2 hne
             exact False.elim
-              ((not_adj_of_successive_last_parts (p := p) (v := y.1) (w := x.1)
+              ((q93 (p := p) (v := y.1) (w := x.1)
                 (by omega) (by omega) hylast hxlast) hadj)
           · simp [rawColor, hxlow, hylow, hxlast] at hraw
             omega
-        · have hxupper : layerPos x.1 = layerPos w := by omega
-          have hyupper : layerPos y.1 = layerPos w := by omega
-          have hxq := partCount_eq_of_layerPos_eq hxupper
-          have hyq := partCount_eq_of_layerPos_eq hyupper
-          by_cases hxlast : vertexPart x.1 + 1 = vertexPartCount x.1 <;>
-            by_cases hylast : vertexPart y.1 + 1 = vertexPartCount y.1
+        · have hxupper : q21 x.1 = q21 w := by omega
+          have hyupper : q21 y.1 = q21 w := by omega
+          have hxq := q88 hxupper
+          have hyq := q88 hyupper
+          by_cases hxlast : q23 x.1 + 1 = q22 x.1 <;>
+            by_cases hylast : q23 y.1 + 1 = q22 y.1
           · apply Subtype.ext
-            apply partKey_injOn_clique hc x.2 y.2
+            apply q91 hc x.2 y.2
             apply Prod.ext
             · exact hxupper.trans hyupper.symm
-            · change vertexPart x.1 = vertexPart y.1
+            · change q23 x.1 = q23 y.1
               omega
           · simp [rawColor, hxlow, hylow, hxlast, hylast] at hraw
             omega
           · simp [rawColor, hxlow, hylow, hxlast, hylast] at hraw
             omega
           · apply Subtype.ext
-            apply partKey_injOn_clique hc x.2 y.2
+            apply q91 hc x.2 y.2
             apply Prod.ext
             · exact hxupper.trans hyupper.symm
             · simp [rawColor, hxlow, hylow, hxlast, hylast] at hraw
-              change vertexPart x.1 = vertexPart y.1
+              change q23 x.1 = q23 y.1
               omega
       have hcard := Fintype.card_le_of_injective color hcolorinj
       simpa using hcard
   · let color : {v // v ∈ s} → Fin 6 := fun x =>
-      ⟨vertexPart x.1, by
-        have hx := vertexPart_lt_count x.1
-        have hq := vertexPartCount_le_five x.1
+      ⟨q23 x.1, by
+        have hx := q87 x.1
+        have hq := q24 x.1
         omega⟩
-    have hsame (x : {v // v ∈ s}) : layerPos x.1 = layerPos u := by
+    have hsame (x : {v // v ∈ s}) : q21 x.1 = q21 u := by
       rcases hpos x with hx | hx
       · exact hx
       · exact False.elim (hupp ⟨x.1, x.2, hx⟩)
     have hcolorinj : Function.Injective color := by
       intro x y hxy
       apply Subtype.ext
-      apply partKey_injOn_clique hc x.2 y.2
+      apply q91 hc x.2 y.2
       apply Prod.ext
       · exact (hsame x).trans (hsame y).symm
       · exact congrArg Fin.val hxy
     have hcard := Fintype.card_le_of_injective color hcolorinj
     simpa using hcard
 
-theorem graph_cliqueFree_seven (p : ℕ) : (graph p).CliqueFree 7 := by
+theorem q95 (p : ℕ) : (q28 p).CliqueFree 7 := by
   intro s hs
-  have hle := clique_card_le_six hs.1
+  have hle := q94 hs.1
   have heq := hs.card_eq
   omega
 
@@ -1179,66 +1179,66 @@ end Erdos612
 
 namespace Erdos612K7
 
-noncomputable def vertexEquivFin (p : ℕ) :
-    Vertex p ≃ Fin (Fintype.card (Vertex p)) := Fintype.equivFin _
+noncomputable def q96 (p : ℕ) :
+    q13 p ≃ Fin (Fintype.card (q13 p)) := Fintype.equivFin _
 
-noncomputable def graphFin (p : ℕ) :
-    SimpleGraph (Fin (Fintype.card (Vertex p))) :=
-  (graph p).map (vertexEquivFin p).toEmbedding
+noncomputable def q97 (p : ℕ) :
+    SimpleGraph (Fin (Fintype.card (q13 p))) :=
+  (q28 p).map (q96 p).toEmbedding
 
-noncomputable def graphIsoFin (p : ℕ) : graph p ≃g graphFin p :=
-  SimpleGraph.Iso.map (vertexEquivFin p) (graph p)
+noncomputable def q98 (p : ℕ) : q28 p ≃g q97 p :=
+  SimpleGraph.Iso.map (q96 p) (q28 p)
 
 noncomputable instance graphFin_decidableAdj (p : ℕ) :
-    DecidableRel (graphFin p).Adj := Classical.decRel _
+    DecidableRel (q97 p).Adj := Classical.decRel _
 
-theorem graphFin_connected {p : ℕ} (hp : 0 < p) : (graphFin p).Connected :=
-  (graphIsoFin p).connected_iff.mp (graph_connected hp)
+theorem q99 {p : ℕ} (hp : 0 < p) : (q97 p).Connected :=
+  (q98 p).connected_iff.mp (q48 hp)
 
-theorem graphFin_cliqueFree_seven (p : ℕ) : (graphFin p).CliqueFree 7 := by
-  letI : Nonempty (Vertex p) := ⟨leftHub p⟩
-  rw [graphFin, SimpleGraph.cliqueFree_map_iff]
-  exact graph_cliqueFree_seven p
+theorem q100 (p : ℕ) : (q97 p).CliqueFree 7 := by
+  letI : Nonempty (q13 p) := ⟨q30 p⟩
+  rw [q97, SimpleGraph.cliqueFree_map_iff]
+  exact q95 p
 
-theorem graphFin_minDegree_eq_800 {p : ℕ} (hp : 0 < p) :
-    (graphFin p).minDegree = 800 := by
-  rw [← (graphIsoFin p).minDegree_eq]
-  exact minDegree_eq_800 hp
+theorem q101 {p : ℕ} (hp : 0 < p) :
+    (q97 p).minDegree = 800 := by
+  rw [← (q98 p).minDegree_eq]
+  exact q86 hp
 
-theorem graphFin_endpoint_dist_lower_bound {p : ℕ} (hp : 0 < p) :
+theorem q102 {p : ℕ} (hp : 0 < p) :
     71 * p + 1 ≤
-      (graphFin p).dist
-        (vertexEquivFin p (leftHub p)) (vertexEquivFin p (rightHub p)) := by
-  obtain ⟨W, hW⟩ := (graphFin_connected hp).exists_walk_length_eq_dist
-    (vertexEquivFin p (leftHub p)) (vertexEquivFin p (rightHub p))
-  let W' := W.map (graphIsoFin p).symm.toHom
+      (q97 p).dist
+        (q96 p (q30 p)) (q96 p (q32 p)) := by
+  obtain ⟨W, hW⟩ := (q99 hp).exists_walk_length_eq_dist
+    (q96 p (q30 p)) (q96 p (q32 p))
+  let W' := W.map (q98 p).symm.toHom
   have hleft :
-      (graphIsoFin p).symm.toHom (vertexEquivFin p (leftHub p)) = leftHub p := by
-    change (vertexEquivFin p).symm (vertexEquivFin p (leftHub p)) = leftHub p
-    exact (vertexEquivFin p).symm_apply_apply (leftHub p)
+      (q98 p).symm.toHom (q96 p (q30 p)) = q30 p := by
+    change (q96 p).symm (q96 p (q30 p)) = q30 p
+    exact (q96 p).symm_apply_apply (q30 p)
   have hright :
-      (graphIsoFin p).symm.toHom (vertexEquivFin p (rightHub p)) = rightHub p := by
-    change (vertexEquivFin p).symm (vertexEquivFin p (rightHub p)) = rightHub p
-    exact (vertexEquivFin p).symm_apply_apply (rightHub p)
+      (q98 p).symm.toHom (q96 p (q32 p)) = q32 p := by
+    change (q96 p).symm (q96 p (q32 p)) = q32 p
+    exact (q96 p).symm_apply_apply (q32 p)
   have hW' :
-      Nat.dist (layerPos (leftHub p)) (layerPos (rightHub p)) ≤ W'.length :=
+      Nat.dist (q21 (q30 p)) (q21 (q32 p)) ≤ W'.length :=
     by
-      simpa only [hleft, hright] using walk_layer_dist_le_length W'
+      simpa only [hleft, hright] using q50 W'
   calc
-    71 * p + 1 = Nat.dist (layerPos (leftHub p)) (layerPos (rightHub p)) := by
+    71 * p + 1 = Nat.dist (q21 (q30 p)) (q21 (q32 p)) := by
       simp [Nat.dist]
     _ ≤ W'.length := hW'
     _ = W.length := by simp [W']
-    _ = (graphFin p).dist
-          (vertexEquivFin p (leftHub p)) (vertexEquivFin p (rightHub p)) := hW
+    _ = (q97 p).dist
+          (q96 p (q30 p)) (q96 p (q32 p)) := hW
 
-theorem graphFin_diameter_lower_bound {p : ℕ} (hp : 0 < p) :
-    71 * p + 1 ≤ (graphFin p).diam := by
-  have hc := graphFin_connected hp
-  letI : Nonempty (Fin (Fintype.card (Vertex p))) := hc.nonempty
-  have htop : (graphFin p).ediam ≠ ⊤ :=
+theorem q103 {p : ℕ} (hp : 0 < p) :
+    71 * p + 1 ≤ (q97 p).diam := by
+  have hc := q99 hp
+  letI : Nonempty (Fin (Fintype.card (q13 p))) := hc.nonempty
+  have htop : (q97 p).ediam ≠ ⊤ :=
     (SimpleGraph.connected_iff_ediam_ne_top).mp hc
-  exact (graphFin_endpoint_dist_lower_bound hp).trans (SimpleGraph.dist_le_diam htop)
+  exact (q102 hp).trans (SimpleGraph.dist_le_diam htop)
 
 end Erdos612K7
 
@@ -1252,16 +1252,16 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_erdos_612.main) := by
   obtain ⟨N, hCN⟩ := exists_nat_ge C
   let p := 75 * (N + 3)
   have hp : 0 < p := by simp [p]
-  have hconn := Erdos612K7.graphFin_connected hp
-  have hfree := Erdos612K7.graphFin_cliqueFree_seven p
-  have hmin := Erdos612K7.graphFin_minDegree_eq_800 hp
-  have hupper := hC (Fintype.card (Erdos612K7.Vertex p)) (Erdos612K7.graphFin p) hconn hfree hmin
-  have hcardR : (Fintype.card (Erdos612K7.Vertex p) : ℝ) = (21296 * p + 960 : ℕ) := by
-    exact_mod_cast Erdos612K7.vertex_card p
+  have hconn := Erdos612K7.q99 hp
+  have hfree := Erdos612K7.q100 p
+  have hmin := Erdos612K7.q101 hp
+  have hupper := hC (Fintype.card (Erdos612K7.q13 p)) (Erdos612K7.q97 p) hconn hfree hmin
+  have hcardR : (Fintype.card (Erdos612K7.q13 p) : ℝ) = (21296 * p + 960 : ℕ) := by
+    exact_mod_cast Erdos612K7.q16 p
   rw [hcardR] at hupper
   push_cast at hupper
-  have hdiam := Erdos612K7.graphFin_diameter_lower_bound hp
-  have hdiamR : (71 * p + 1 : ℝ) ≤ ((Erdos612K7.graphFin p).diam : ℝ) := by
+  have hdiam := Erdos612K7.q103 hp
+  have hdiamR : (71 * p + 1 : ℝ) ≤ ((Erdos612K7.q97 p).diam : ℝ) := by
     exact_mod_cast hdiam
   have hgap : (N : ℝ) <
       (71 * p + 1 : ℝ) - (8 / 3 : ℝ) * ((21296 * p + 960 : ℝ) / 800) := by

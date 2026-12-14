@@ -1,9 +1,6 @@
 import OMAStatements.S_mo_386288
-import Mathlib
 
 open scoped BigOperators
-
-namespace OMA.MO386288
 
 private theorem norm_product_sub_one {ι : Type} (s : Finset ι) (u : ι → ℂ)
     (e : ℝ) (he : 0 ≤ e) (h : ∀ i, ‖u i - 1‖ ≤ e) :
@@ -25,13 +22,7 @@ private theorem norm_product_sub_one {ι : Type} (s : Finset ι) (u : ι → ℂ
         add_le_add (mul_le_mul hu ih (norm_nonneg _) (by linarith)) (h i)
       _ = _ := by ring
 
-private theorem main : ∀ (n : ℕ) (c d : ℝ) (a b : Fin n → ℂ) (δ γ : EuclideanSpace ℂ (Fin n)),
-    0 < d → d < c → (∀ j, c ≤ ‖a j‖) → (∀ j, c ≤ ‖b j‖) →
-    ‖δ‖ ≤ d → ‖γ‖ ≤ d →
-    (∏ j, (b j + γ j)) ≠ 0 ∧
-    ‖(∏ j, (a j + δ j)) / (∏ j, (b j + γ j)) -
-      (∏ j, a j) / (∏ j, b j)‖ ≤
-    ‖(∏ j, a j) / (∏ j, b j)‖ * ((1 + (‖δ‖ + ‖γ‖) / (c - d)) ^ n - 1) := by
+theorem OMA.solution : type_of% @OMA.S_mo_386288.main := by
   intro n c d a b δ γ hd hdc ha hb hδ hγ
   have hc : 0 < c := hd.trans hdc
   have ha0 (j : Fin n) : a j ≠ 0 := norm_pos_iff.mp (hc.trans_le (ha j))
@@ -94,7 +85,3 @@ private theorem main : ∀ (n : ℕ) (c d : ℝ) (a b : Fin n → ℂ) (δ γ : 
   simp only [← Finset.prod_div_distrib]
   rw [← hprod, ← mul_sub_one, norm_mul]
   exact mul_le_mul_of_nonneg_left h (norm_nonneg _)
-
-end OMA.MO386288
-
-theorem OMA.solution : type_of% @OMA.S_mo_386288.main := OMA.MO386288.main

@@ -4,48 +4,48 @@ open OMA.S_arxiv_2409_11131
 
 namespace PayneWitness
 
-private instance : Fact (Nat.Prime 7) := ⟨by decide⟩
+ instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
-private abbrev F := ZMod 7
-private abbrev P := F × F × F
-private abbrev D := Option (Option F)
+ abbrev F := ZMod 7
+ abbrev P := F × F × F
+ abbrev D := Option (Option F)
 
-private def shift (p q : P) : P :=
+ def shift (p q : P) : P :=
   (p.1 + q.1, p.2.1 + q.2.1, p.2.2 + q.2.2 + p.1*q.2.1 - p.2.1*q.1)
 
-private def neg (p : P) : P := (-p.1, -p.2.1, -p.2.2)
+ def neg (p : P) : P := (-p.1, -p.2.1, -p.2.2)
 
-private def ray : D → F → P
+ def ray : D → F → P
   | none, t => (0, 0, t)
   | some none, t => (0, t, 0)
   | some (some m), t => (t, m*t, 0)
 
-private def line (p : P) (d : D) : Set P := Set.range fun t => shift p (ray d t)
-private def blocks : Set (Set P) := {l | ∃ p d, l = line p d}
+ def line (p : P) (d : D) : Set P := Set.range fun t => shift p (ray d t)
+ def blocks : Set (Set P) := {l | ∃ p d, l = line p d}
 
-private lemma assoc (p q r : P) : shift (shift p q) r = shift p (shift q r) := by
+ lemma assoc (p q r : P) : shift (shift p q) r = shift p (shift q r) := by
   ext <;> simp [shift] <;> ring
 
-private lemma cancel (p q : P) : shift (neg p) (shift p q) = q := by
+ lemma cancel (p q : P) : shift (neg p) (shift p q) = q := by
   ext <;> simp [neg, shift] <;> ring
 
-private lemma uncancel (p q : P) : shift p (shift (neg p) q) = q := by
+ lemma uncancel (p q : P) : shift p (shift (neg p) q) = q := by
   ext <;> simp [neg, shift] <;> ring
 
-private lemma shift_inj (p : P) : Function.Injective (shift p) := by
+ lemma shift_inj (p : P) : Function.Injective (shift p) := by
   intro a b e
   simpa only [cancel] using congrArg (shift (neg p)) e
 
-private lemma ray_add (d : D) (s t : F) : shift (ray d s) (ray d t) = ray d (s+t) := by
+ lemma ray_add (d : D) (s t : F) : shift (ray d s) (ray d t) = ray d (s+t) := by
   rcases d with _ | (_ | m) <;> ext <;> simp [shift, ray] <;> ring
 
-private lemma on_zero (p : P) (d : D) : shift p (ray d 0) = p := by
+ lemma on_zero (p : P) (d : D) : shift p (ray d 0) = p := by
   rcases d with _ | (_ | m) <;> ext <;> simp [shift, ray]
 
-private lemma ray_inj (d : D) : Function.Injective (ray d) := by
+ lemma ray_inj (d : D) : Function.Injective (ray d) := by
   rcases d with _ | (_ | m) <;> intro s t h <;> simp_all [ray]
 
-private lemma rebase (p : P) (d : D) (t : F) : line (shift p (ray d t)) d = line p d := by
+ lemma rebase (p : P) (d : D) (t : F) : line (shift p (ray d t)) d = line p d := by
   ext x
   change (∃ s, shift (shift p (ray d t)) (ray d s) = x) ↔ ∃ s, shift p (ray d s) = x
   constructor
@@ -54,18 +54,18 @@ private lemma rebase (p : P) (d : D) (t : F) : line (shift p (ray d t)) d = line
   · rintro ⟨s,rfl⟩
     exact ⟨s-t, by rw [assoc, ray_add]; simp⟩
 
-private lemma thin (d e : D) (s t : F) (h : ray d s = ray e t) (hn : s ≠ 0) : d = e := by
+ lemma thin (d e : D) (s t : F) (h : ray d s = ray e t) (hn : s ≠ 0) : d = e := by
   have hh : ∀ (i j : D) (x y : F), ray i x = ray j y → x ≠ 0 → i = j := by
     decide +kernel
   exact hh d e s t h hn
 
-private def near (a b : P) : Prop :=
+ def near (a b : P) : Prop :=
   (a.1 = b.1 ∧ a.2.1 = b.2.1) ∨
     b.2.2 - a.2.2 = a.1 * b.2.1 - a.2.1 * b.1
 
-private instance (a b : P) : Decidable (near a b) := by unfold near; infer_instance
+ instance (a b : P) : Decidable (near a b) := by unfold near; infer_instance
 
-private lemma near_shift (p a b : P) : near (shift p a) (shift p b) ↔ near a b := by
+ lemma near_shift (p a b : P) : near (shift p a) (shift p b) ↔ near a b := by
   unfold near shift
   simp only [add_right_inj]
   constructor <;> rintro (h | h)
@@ -76,7 +76,7 @@ private lemma near_shift (p a b : P) : near (shift p a) (shift p b) ↔ near a b
   · right
     linear_combination h
 
-private lemma at_origin (x : P) : near (0,0,0) x ↔ ∃ d t, ray d t = x := by
+ lemma at_origin (x : P) : near (0,0,0) x ↔ ∃ d t, ray d t = x := by
   rcases x with ⟨x,y,z⟩
   change ((0 = x ∧ 0 = y) ∨ z - 0 = 0*y-0*x) ↔ _
   simp only [sub_zero, zero_mul, sub_self]
@@ -89,10 +89,10 @@ private lemma at_origin (x : P) : near (0,0,0) x ↔ ∃ d t, ray d t = x := by
       · exact ⟨some (some (y/x)), x, by simp [ray, hx]⟩
   · rintro ⟨(_ | (_ | m)),t,h⟩ <;> simp_all [ray] <;> grind
 
-private lemma shift_zero (p : P) : shift p (0,0,0) = p := by
+ lemma shift_zero (p : P) : shift p (0,0,0) = p := by
   ext <;> simp [shift]
 
-private lemma col_iff (p q : P) : Col blocks p q ↔ near p q := by
+ lemma col_iff (p q : P) : Col blocks p q ↔ near p q := by
   constructor
   · rintro (rfl | ⟨l,⟨a,d,rfl⟩,⟨s,hs⟩,hq⟩)
     · exact Or.inl ⟨rfl,rfl⟩
@@ -106,14 +106,12 @@ private lemma col_iff (p q : P) : Col blocks p q ↔ near p q := by
     exact Or.inr ⟨line p d, ⟨p,d,rfl⟩, ⟨0,on_zero p d⟩,
       ⟨t,(congrArg (shift p) ht).trans (uncancel p q)⟩⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-private lemma one_at_origin : ∀ (d : D) (r : P),
+lemma one_at_origin : ∀ (d : D) (r : P),
     (∀ t, ray d t ≠ r) → ∃! t : F, near r (ray d t) := by
   unfold ExistsUnique
   decide +kernel
 
-private lemma polar_witness : Polar blocks := by
+ lemma polar_witness : Polar blocks := by
   refine ⟨?_,?_,?_,?_⟩
   · rintro l ⟨p,d,rfl⟩
     let f := fun t => shift p (ray d t)
@@ -139,7 +137,7 @@ private lemma polar_witness : Polar blocks := by
     rw [col_iff]
     have h := near_shift a (0,0,0) (1,0,1)
     rw [shift_zero] at h
-    exact fun hc => (by decide : ¬ near (0,0,0) (1,0,1)) (h.mp hc)
+    exact fun hc => absurd (h.mp hc) (by decide)
   · rintro x l ⟨p,d,rfl⟩ hx
     left
     let r := shift (neg p) x
@@ -158,17 +156,16 @@ end PayneWitness
 open PayneWitness in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2409_11131.main) := by
   intro hall
-  obtain ⟨K,fieldK,finiteK,d,sing,_,pts,charts⟩ := hall P blocks polar_witness
+  obtain ⟨K,_,_,_,_,_,_,charts⟩ := hall P blocks polar_witness
   let p : P := (0,0,0)
   let s : Set P := line p none
-  obtain ⟨u,v,_,_,chart,_,hc⟩ := (charts s).1 ⟨p,none,rfl⟩
-  have h7 : Nat.card s = 7 := by
-    let f := fun t => shift p (ray none t)
-    have hi : Function.Injective f := (shift_inj p).comp (ray_inj none)
-    exact (Nat.card_congr (Equiv.ofInjective f hi)).symm.trans (by simp [F, Nat.card_eq_fintype_card])
+  obtain ⟨_,_,_,_,chart,_,hc⟩ := (charts s).1 ⟨p,none,rfl⟩
+  have h7 : Nat.card s = 7 := (Nat.card_congr (Equiv.ofInjective
+    (fun t : F => shift p (ray none t)) ((shift_inj p).comp (ray_inj none)))).symm.trans
+    (by simp [F, Nat.card_eq_fintype_card])
   rw [hc, ← Nat.card_congr (Equiv.ofInjective chart chart.injective)] at h7
   simp only [Nat.card_eq_fintype_card,Fintype.card_option] at h7
   have hs : Fintype.card K = 6 := by omega
   have hpp := FiniteField.isPrimePow_card K
   rw [hs] at hpp
-  exact (by decide : ¬ IsPrimePow 6) hpp
+  exact absurd hpp (by decide)

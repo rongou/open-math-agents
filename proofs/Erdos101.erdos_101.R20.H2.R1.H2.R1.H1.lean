@@ -1,32 +1,32 @@
 import OMAReductions.R_Erdos101_erdos_101_R20_H2_R1_H2_R1
-import Mathlib
-namespace OMAProof98438H1
-open EuclideanGeometry
+
 open scoped Classical
-theorem main : OMA.R_Erdos101_erdos_101_R20_H2_R1_H2_R1.H1 := by
-  intro α n S w hα hn hS hw hsum
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hsplit := Finset.sum_filter_add_sum_filter_not S
-    (fun x => (α / 2) * (n : ℝ) ≤ (w x : ℝ)) (fun x => (w x : ℝ))
-  have h1 : ∑ x ∈ S.filter (fun x => (α / 2) * (n : ℝ) ≤ (w x : ℝ)), (w x : ℝ) ≤
-      ((S.filter (fun x => (α / 2) * (n : ℝ) ≤ (w x : ℝ))).card : ℝ) * n := by
-    calc _ ≤ ∑ _x ∈ S.filter (fun x => (α / 2) * (n : ℝ) ≤ (w x : ℝ)), (n : ℝ) :=
-          Finset.sum_le_sum (fun x hx => by exact_mod_cast hw x (Finset.mem_filter.mp hx).1)
-      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
-  have h2 : ∑ x ∈ S.filter (fun x => ¬ (α / 2) * (n : ℝ) ≤ (w x : ℝ)), (w x : ℝ) ≤
-      ((S.filter (fun x => ¬ (α / 2) * (n : ℝ) ≤ (w x : ℝ))).card : ℝ) * ((α / 2) * n) := by
-    calc _ ≤ ∑ _x ∈ S.filter (fun x => ¬ (α / 2) * (n : ℝ) ≤ (w x : ℝ)), ((α / 2) * (n : ℝ)) :=
-          Finset.sum_le_sum (fun x hx => le_of_lt (not_le.mp (Finset.mem_filter.mp hx).2))
-      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
-  have h3 : ((S.filter (fun x => ¬ (α / 2) * (n : ℝ) ≤ (w x : ℝ))).card : ℝ) ≤ S.card := by
-    exact_mod_cast Finset.card_filter_le _ _
-  have h4 : ((S.filter (fun x => ¬ (α / 2) * (n : ℝ) ≤ (w x : ℝ))).card : ℝ) * ((α / 2) * n) ≤
-      (n : ℝ) ^ 2 * ((α / 2) * n) := mul_le_mul_of_nonneg_right (h3.trans hS) (by positivity)
-  have h5 : (α / 2) * (n : ℝ) ^ 2 * n ≤
-      ((S.filter (fun x => (α / 2) * (n : ℝ) ≤ (w x : ℝ))).card : ℝ) * n := by
+
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R20_H2_R1_H2_R1.H1 := by
+  intro c M I w hc hM hIcard hw hsum
+  set H := I.filter (fun i => (c / 2) * (M : ℝ) ≤ (w i : ℝ))
+  set L := I.filter (fun i => ¬ ((c / 2) * (M : ℝ) ≤ (w i : ℝ)))
+  have hsplit : ∑ i ∈ I, (w i : ℝ) = ∑ i ∈ H, (w i : ℝ) + ∑ i ∈ L, (w i : ℝ) := by
+    simpa [H, L] using (Finset.sum_filter_add_sum_filter_not I (fun i => (c / 2) * (M : ℝ) ≤ (w i : ℝ))
+      (fun i => (w i : ℝ))).symm
+  have hH_le : ∑ i ∈ H, (w i : ℝ) ≤ (H.card : ℝ) * (M : ℝ) := by
+    calc ∑ i ∈ H, (w i : ℝ)
+        ≤ ∑ _i ∈ H, (M : ℝ) := Finset.sum_le_sum (fun i hi => by exact_mod_cast hw i (Finset.mem_filter.mp hi).1)
+      _ = (H.card : ℝ) * (M : ℝ) := by simp
+  have hL_le : ∑ i ∈ L, (w i : ℝ) ≤ (L.card : ℝ) * ((c / 2) * (M : ℝ)) := by
+    calc ∑ i ∈ L, (w i : ℝ)
+        ≤ ∑ _i ∈ L, ((c / 2) * (M : ℝ)) := Finset.sum_le_sum (fun i hi => by
+          have := (Finset.mem_filter.mp hi).2; linarith)
+      _ = (L.card : ℝ) * ((c / 2) * (M : ℝ)) := by simp
+  have hLcard : (L.card : ℝ) ≤ (M : ℝ) ^ 2 := by
+    have : (L.card : ℝ) ≤ (I.card : ℝ) := by exact_mod_cast Finset.card_le_card (Finset.filter_subset _ _)
     linarith
-  exact le_of_mul_le_mul_right h5 hn'
-
-end OMAProof98438H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R20_H2_R1_H2_R1.H1 := OMAProof98438H1.main
+  have hMpos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM
+  have hL_bound : ∑ i ∈ L, (w i : ℝ) ≤ (c / 2) * (M : ℝ) ^ 3 := by
+    calc ∑ i ∈ L, (w i : ℝ)
+        ≤ (L.card : ℝ) * ((c / 2) * (M : ℝ)) := hL_le
+      _ ≤ (M : ℝ) ^ 2 * ((c / 2) * (M : ℝ)) := mul_le_mul_of_nonneg_right hLcard (by positivity)
+      _ = (c / 2) * (M : ℝ) ^ 3 := by ring
+  have hkey : (c / 2) * (M : ℝ) ^ 2 * (M : ℝ) ≤ (H.card : ℝ) * (M : ℝ) := by
+    linarith
+  exact le_of_mul_le_mul_right hkey hMpos

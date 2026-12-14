@@ -1,115 +1,94 @@
 import OMAStatements.S_arxiv_1809_08330
 import Mathlib
 
-open scoped Classical
-
-namespace OMA.S_arxiv_1809_08330
-
-lemma thr_mono {n : ℕ} (hn : 0 < n) {α : ℝ} (hα : 0 < α) {a b : ℕ} (hab : a ≤ b) :
-    threshold n α a ≤ threshold n α b := by
-  unfold threshold
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hab' : (a : ℝ) ≤ b := by exact_mod_cast hab
-  apply div_le_div_of_nonneg_right _ hn'.le
-  exact mul_le_mul_of_nonneg_left hab' hα.le
-
-lemma thr_nonneg {n : ℕ} {α : ℝ} (hα : 0 < α) (k : ℕ) : 0 ≤ threshold n α k := by
-  unfold threshold
-  positivity
-
-lemma mem_below {n : ℕ} (q : Fin n → ℝ) (t : ℝ) (j : Fin n) :
-    j ∈ below q t ↔ q j ≤ t := by
-  simp [below]
-
-lemma mem_eligible {n : ℕ} (q : Fin n → ℝ) (α : ℝ) (k : ℕ) :
-    k ∈ eligible q α ↔ k ≤ n ∧ k ≤ (below q (threshold n α k)).card := by
-  simp [eligible, Nat.lt_succ_iff]
-
-lemma rc_mem {n : ℕ} (q : Fin n → ℝ) (α : ℝ) : rejectionCount q α ∈ eligible q α := by
-  unfold rejectionCount
-  exact Finset.max'_mem _ _
-
-lemma le_rc {n : ℕ} (q : Fin n → ℝ) (α : ℝ) {k : ℕ} (hk : k ∈ eligible q α) :
-    k ≤ rejectionCount q α := by
-  unfold rejectionCount
-  exact Finset.le_max' _ _ hk
-
-end OMA.S_arxiv_1809_08330
-
-open OMA.S_arxiv_1809_08330
-
+open OMA.S_arxiv_1809_08330 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1809_08330.main := by
-  intro n p hp α hα i r rZero
+  intro n p hp α hα i
+  dsimp only
   have hn : 0 < n := Fin.pos i
-  have hα0 : 0 < α := hα.1
-  have hr : r ∈ eligible p α := rc_mem p α
-  have hrZ : rZero ∈ eligible (Function.update p i 0) α := rc_mem _ α
-  have hrmax : ∀ k, k ∈ eligible p α → k ≤ r := fun k hk => le_rc p α hk
-  have hrZmax : ∀ k, k ∈ eligible (Function.update p i 0) α → k ≤ rZero :=
-    fun k hk => le_rc _ α hk
-  clear_value r rZero
-  have hsub : ∀ t : ℝ, 0 ≤ t → below p t ⊆ below (Function.update p i 0) t := by
-    intro t ht j hj
-    rw [mem_below] at hj ⊢
-    by_cases hji : j = i
-    · rw [hji, Function.update_self]
-      exact ht
-    · rw [Function.update_of_ne hji]
-      exact hj
-  have hmonoB : ∀ (q : Fin n → ℝ) (s t : ℝ), s ≤ t → below q s ⊆ below q t := by
-    intro q s t hst j hj
-    rw [mem_below] at hj ⊢
-    linarith
-  have h4 : r ≤ rZero := by
-    apply hrZmax
-    rw [mem_eligible] at hr ⊢
-    exact ⟨hr.1, hr.2.trans (Finset.card_le_card (hsub _ (thr_nonneg hα0 _)))⟩
-  have h5 : p i ≤ threshold n α rZero → rZero = r := by
-    intro h
-    have heq : below p (threshold n α rZero)
-        = below (Function.update p i 0) (threshold n α rZero) := by
+  have hthr_nonneg : ∀ k : ℕ, 0 ≤ threshold n α k := fun k => by
+    unfold threshold
+    have := hα.1
+    positivity
+  have hthr_mono : ∀ k k' : ℕ, k ≤ k' → threshold n α k ≤ threshold n α k' := by
+    intro k k' h
+    unfold threshold
+    exact div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (by exact_mod_cast h) hα.1.le) (Nat.cast_nonneg _)
+  have hcnt_mono : ∀ (q : Fin n → ℝ) (t t' : ℝ), t ≤ t' →
+      (below q t).card ≤ (below q t').card := fun q t t' h =>
+    Finset.card_le_card fun j hj => by
+      simp only [below, Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
+      linarith
+  set p' := Function.update p i 0 with hp'
+  have hbelow_le : ∀ t, p i ≤ t → (below p' t).card = (below p t).card := by
+    intro t ht
+    congr 1
+    ext j
+    simp only [below, Finset.mem_filter, Finset.mem_univ, true_and, hp']
+    by_cases hj : j = i
+    · subst hj
+      simp only [Function.update_self]
+      constructor <;> intro <;> linarith [(hp j).1]
+    · rw [Function.update_of_ne hj]
+  have hbelow_gt : ∀ t, 0 ≤ t → t < p i → (below p' t).card = (below p t).card + 1 := by
+    intro t h0 ht
+    have e : below p' t = insert i (below p t) := by
       ext j
-      rw [mem_below, mem_below]
-      by_cases hji : j = i
-      · rw [hji, Function.update_self]
-        exact ⟨fun _ => thr_nonneg hα0 _, fun _ => h⟩
-      · rw [Function.update_of_ne hji]
-    have hmem : rZero ∈ eligible p α := by
-      rw [mem_eligible] at hrZ ⊢
-      rw [heq]
-      exact hrZ
-    exact le_antisymm (hrmax _ hmem) h4
-  have h6 : rZero = r → p i ≤ threshold n α rZero := by
-    intro h
-    by_contra hcon
-    rw [h] at hcon
-    have hni : i ∉ below p (threshold n α r) := by
-      rw [mem_below]
-      exact hcon
-    have hi : i ∈ below (Function.update p i 0) (threshold n α r) := by
-      rw [mem_below, Function.update_self]
-      exact thr_nonneg hα0 r
-    have hins : insert i (below p (threshold n α r))
-        ⊆ below (Function.update p i 0) (threshold n α r) :=
-      Finset.insert_subset_iff.mpr ⟨hi, hsub _ (thr_nonneg hα0 _)⟩
-    have hc1 : r + 1 ≤ (below (Function.update p i 0) (threshold n α r)).card := by
-      have h1 := Finset.card_le_card hins
-      rw [Finset.card_insert_of_notMem hni] at h1
-      have h2 := ((mem_eligible p α r).mp hr).2
+      simp only [below, Finset.mem_filter, Finset.mem_univ, true_and, hp', Finset.mem_insert]
+      by_cases hj : j = i
+      · subst hj
+        simp [h0]
+      · simp [Function.update_of_ne hj, hj]
+    rw [e, Finset.card_insert_of_notMem]
+    simp only [below, Finset.mem_filter, Finset.mem_univ, true_and, not_le]
+    exact ht
+  have hmem : ∀ (q : Fin n → ℝ) k, k ∈ eligible q α ↔
+      k < n + 1 ∧ k ≤ (below q (threshold n α k)).card := by
+    intro q k
+    simp [eligible]
+  set r := rejectionCount p α with hrdef
+  set r0 := rejectionCount p' α with hr0def
+  have hr : r ∈ eligible p α := by rw [hrdef]; unfold rejectionCount; exact Finset.max'_mem _ _
+  have hr0 : r0 ∈ eligible p' α := by
+    rw [hr0def]; unfold rejectionCount; exact Finset.max'_mem _ _
+  have hle : ∀ k ∈ eligible p α, k ≤ r := fun k hk => by
+    rw [hrdef]; unfold rejectionCount; exact Finset.le_max' _ k hk
+  have hle0 : ∀ k ∈ eligible p' α, k ≤ r0 := fun k hk => by
+    rw [hr0def]; unfold rejectionCount; exact Finset.le_max' _ k hk
+  by_cases hc : p i ≤ threshold n α r
+  · have hrr : r0 = r := by
+      apply le_antisymm
+      · by_contra hlt
+        push_neg at hlt
+        apply not_le.2 hlt
+        apply hle
+        rw [hmem] at hr0 ⊢
+        refine ⟨hr0.1, ?_⟩
+        rw [← hbelow_le _ (hc.trans (hthr_mono _ _ hlt.le))]
+        exact hr0.2
+      · apply hle0
+        rw [hmem] at hr ⊢
+        refine ⟨hr.1, ?_⟩
+        rw [hbelow_le _ hc]
+        exact hr.2
+    rw [hrr]
+    simp [hc]
+  · have hgt : threshold n α r < p i := not_le.1 hc
+    have hA : ¬ p i ≤ threshold n α r0 := by
+      intro h0
+      have hmemr0 : r0 ∈ eligible p α := by
+        rw [hmem] at hr0 ⊢
+        exact ⟨hr0.1, by rw [← hbelow_le _ h0]; exact hr0.2⟩
+      exact hc (h0.trans (hthr_mono _ _ (hle _ hmemr0)))
+    have hne : r0 ≠ r := by
+      have h1 : r + 1 ∈ eligible p' α := by
+        rw [hmem] at hr ⊢
+        have hcard := hbelow_gt _ (hthr_nonneg r) hgt
+        have hm := hcnt_mono p' _ _ (hthr_mono r (r + 1) (Nat.le_succ r))
+        have hb : (below p' (threshold n α (r + 1))).card ≤ n :=
+          (Finset.card_le_univ _).trans_eq (Fintype.card_fin n)
+        omega
+      have := hle0 _ h1
       omega
-    have hc2 : (below (Function.update p i 0) (threshold n α r)).card ≤ n := by
-      have h1 := Finset.card_le_univ (below (Function.update p i 0) (threshold n α r))
-      rw [Fintype.card_fin] at h1
-      exact h1
-    have hc3 : (below (Function.update p i 0) (threshold n α r)).card
-        ≤ (below (Function.update p i 0) (threshold n α (r + 1))).card :=
-      Finset.card_le_card (hmonoB _ _ _ (thr_mono hn hα0 (Nat.le_succ r)))
-    have hel : r + 1 ∈ eligible (Function.update p i 0) α := by
-      rw [mem_eligible]
-      exact ⟨by omega, by omega⟩
-    have h' : r + 1 ≤ rZero := hrZmax _ hel
-    omega
-  refine ⟨⟨fun h => h.trans (thr_mono hn hα0 h4), fun h => ?_⟩, ⟨h5, h6⟩⟩
-  have h7 := h5 h
-  rw [h7] at h
-  exact h
+    simp [hc, hA, hne]

@@ -1,363 +1,284 @@
 import OMAStatements.S_oeis_a168317
-import Mathlib
+import Mathlib.Data.List.GetD
 
-namespace A168317
+open Filter Finset
+open scoped Topology BigOperators
 
+namespace A168317Proof
 open OMA.S_oeis_a168317
 
-/-- Window sum of `f` over `[(k+1)/2, k]`. -/
-def W (f : ℕ → ℕ) (k : ℕ) : ℕ := ∑ j ∈ Finset.Ico ((k + 1) / 2) (k + 1), f j
-
-/-- Inner window sums of `a`. -/
-def b (k : ℕ) : ℕ := W a k
-
-theorem tab_succ (m : ℕ) :
-    tab (m + 1) = tab m ++ [∑ k ∈ Finset.range (m + 1), T m k * (tab m).getD k 0] := rfl
-
-theorem tab_length (m : ℕ) : (tab m).length = m + 1 := by
+lemma tab_length (m : ℕ) : (tab m).length = m+1 := by
   induction m with
   | zero => rfl
-  | succ m ih => rw [tab_succ, List.length_append, ih]; rfl
+  | succ m ih => simp [tab, List.length_append, ih]
 
-theorem tab_getD_stable (k n : ℕ) (hn : k ≤ n) : (tab n).getD k 0 = a k := by
-  induction n, hn using Nat.le_induction with
-  | base => rfl
-  | succ n hn ih =>
-    rw [tab_succ, List.getD_append _ _ _ _ (by rw [tab_length]; omega)]
-    exact ih
-
-theorem a_zero : a 0 = 1 := rfl
-
-theorem a_succ (m : ℕ) : a (m + 1) = ∑ k ∈ Finset.range (m + 1), T m k * a k := by
-  have h : a (m + 1) = ∑ k ∈ Finset.range (m + 1), T m k * (tab m).getD k 0 := by
-    unfold a
-    rw [tab_succ, List.getD_append_right _ _ _ _ (by rw [tab_length]), tab_length]
-    simp
-  rw [h]
-  apply Finset.sum_congr rfl
-  intro k hk
-  rw [tab_getD_stable k m (by have := Finset.mem_range.mp hk; omega)]
-
-theorem sum_B_mul (g : ℕ → ℕ) (i n : ℕ) (h : i ≤ n) :
-    ∑ k ∈ Finset.range (n + 1), B i k * g k = W g i := by
-  unfold W B
-  have h1 : ∀ k, (if (i + 1) / 2 ≤ k ∧ k ≤ i then 1 else 0) * g k
-      = if (i + 1) / 2 ≤ k ∧ k ≤ i then g k else 0 := by
-    intro k
-    split_ifs <;> simp
-  simp only [h1]
-  rw [← Finset.sum_filter]
-  apply Finset.sum_congr _ (fun _ _ => rfl)
-  ext k
-  simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
-  omega
-
-theorem a_succ_b (m : ℕ) : a (m + 1) = W b m := by
-  rw [a_succ]
-  have h1 : ∀ k ∈ Finset.range (m + 1),
-      T m k * a k = ∑ i ∈ Finset.range (m + 1), B m i * (B i k * a k) := by
-    intro k _
-    unfold T
-    rw [Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  rw [Finset.sum_congr rfl h1, Finset.sum_comm]
-  have h2 : ∀ i ∈ Finset.range (m + 1),
-      ∑ k ∈ Finset.range (m + 1), B m i * (B i k * a k) = B m i * b i := by
-    intro i hi
-    rw [← Finset.mul_sum, sum_B_mul a i m (by have := Finset.mem_range.mp hi; omega)]
-    rfl
-  rw [Finset.sum_congr rfl h2]
-  exact sum_B_mul b m m le_rfl
-
-theorem W_step_even (f : ℕ → ℕ) (k s : ℕ) (h : k = 2 * s) :
-    W f (k + 1) + f s = W f k + f (k + 1) := by
-  unfold W
-  have e1 : (k + 1 + 1) / 2 = s + 1 := by omega
-  have e2 : (k + 1) / 2 = s := by omega
-  rw [e1, e2]
-  have h1 := Finset.sum_eq_sum_Ico_succ_bot (by omega : s < k + 1 + 1) f
-  have h2 := Finset.sum_Ico_succ_top (by omega : s ≤ k + 1) f
-  omega
-
-theorem W_step_odd (f : ℕ → ℕ) (k s : ℕ) (h : k = 2 * s + 1) :
-    W f (k + 1) = W f k + f (k + 1) := by
-  unfold W
-  have e1 : (k + 1 + 1) / 2 = s + 1 := by omega
-  have e2 : (k + 1) / 2 = s + 1 := by omega
-  rw [e1, e2]
-  exact Finset.sum_Ico_succ_top (by omega : s + 1 ≤ k + 1) f
-
-/-- `b(2s+1) + a(s) = b(2s) + a(2s+1)`. -/
-theorem R1 (k s : ℕ) (h : k = 2 * s) : b (k + 1) + a s = b k + a (k + 1) :=
-  W_step_even a k s h
-
-/-- `b(2s+2) = b(2s+1) + a(2s+2)`. -/
-theorem R2 (k s : ℕ) (h : k = 2 * s + 1) : b (k + 1) = b k + a (k + 1) :=
-  W_step_odd a k s h
-
-/-- `a(2t+2) + b(t) = a(2t+1) + b(2t+1)`. -/
-theorem R3 (n t : ℕ) (h : n = 2 * t + 1) : a (n + 1) + b t = a n + b n := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have h1 : a (m + 1 + 1) = W b (m + 1) := a_succ_b (m + 1)
-  have h2 : a (m + 1) = W b m := a_succ_b m
-  have h3 := W_step_even b m t (by omega)
-  omega
-
-/-- `a(2t+3) = a(2t+2) + b(2t+2)`. -/
-theorem R4 (n t : ℕ) (h : n = 2 * t + 2) : a (n + 1) = a n + b n := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have h1 : a (m + 1 + 1) = W b (m + 1) := a_succ_b (m + 1)
-  have h2 : a (m + 1) = W b m := a_succ_b m
-  have h3 := W_step_odd b m t (by omega)
-  omega
-
-theorem a_one : a 1 = 1 := by
-  have h := a_succ_b 0
-  have hb : b 0 = a 0 := by
-    unfold b W
-    simp
-  have hw : W b 0 = b 0 := by
-    unfold W
-    simp
-  rw [h, hw, hb, a_zero]
-
-theorem mono_seg (f : ℕ → ℕ) (n : ℕ) (h : ∀ i, i < n → f i ≤ f (i + 1)) (i j : ℕ)
-    (hij : i ≤ j) (hjn : j ≤ n) : f i ≤ f j := by
-  induction j, hij using Nat.le_induction with
-  | base => exact le_rfl
-  | succ j hij ih => exact (ih (by omega)).trans (h j (by omega))
-
-theorem mono_ab (n : ℕ) :
-    (∀ i, i < n → a i ≤ a (i + 1)) ∧ (∀ i, i < n → b i ≤ b (i + 1)) := by
-  induction n with
+lemma tab_agrees {m k : ℕ} (hk : k ≤ m) : (tab m).getD k 0 = a k := by
+  induction m with
   | zero =>
-    exact ⟨fun i hi => absurd hi (Nat.not_lt_zero i), fun i hi => absurd hi (Nat.not_lt_zero i)⟩
-  | succ n ih =>
-    obtain ⟨ha, hb⟩ := ih
-    have ha' : a n ≤ a (n + 1) := by
-      rcases Nat.even_or_odd' n with ⟨t, h | h⟩
-      · rcases Nat.eq_zero_or_pos t with h0 | h0
-        · have hn0 : n = 0 := by omega
-          rw [hn0, a_zero, a_one]
-        · have h4 := R4 n (t - 1) (by omega)
-          omega
-      · have h3 := R3 n t h
-        have hbt : b t ≤ b n := mono_seg b n hb t n (by omega) le_rfl
-        omega
-    have ha2 : ∀ i, i < n + 1 → a i ≤ a (i + 1) := by
-      intro i hi
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | h
-      · exact ha i h
-      · rw [h]; exact ha'
-    refine ⟨ha2, ?_⟩
-    intro i hi
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | h
-    · exact hb i h
-    · rcases Nat.even_or_odd' i with ⟨s, hs | hs⟩
-      · have h1 := R1 i s hs
-        have h5 : a s ≤ a (i + 1) := mono_seg a (n + 1) ha2 s (i + 1) (by omega) (by omega)
-        omega
-      · have h2 := R2 i s hs
-        omega
+    have he : k=0 := by omega
+    subst k
+    rfl
+  | succ m ih =>
+    by_cases hh : k ≤ m
+    · rw [tab, List.getD_append _ _ _ _ (by simpa [tab_length] using Nat.lt_succ_of_le hh)]
+      exact ih hh
+    · have he : k=m+1 := by omega
+      subst k
+      rfl
 
-theorem a_mono (i j : ℕ) (h : i ≤ j) : a i ≤ a j :=
-  mono_seg a j (mono_ab j).1 i j h le_rfl
+lemma a_rec (m : ℕ) : a (m+1) = ∑ j ∈ range (m+1), T m j*a j := by
+  conv_lhs =>
+    unfold a
+    rw [tab, List.getD_append_right _ _ _ _ (by rw [tab_length]), tab_length, Nat.sub_self]
+    simp
+  apply sum_congr rfl
+  intro j hj
+  change T m j * (tab m).getD j 0 = _
+  rw [tab_agrees (Nat.le_of_lt_succ (mem_range.mp hj))]
 
-theorem b_mono (i j : ℕ) (h : i ≤ j) : b i ≤ b j :=
-  mono_seg b j (mono_ab j).2 i j h le_rfl
+lemma coefficient (m j : ℕ) : T m j = min m (2*j)+1 - max ((m+1)/2) j := by
+  let condition (k : ℕ) := ((m+1)/2 ≤ k ∧ k ≤ m) ∧ ((k+1)/2 ≤ j ∧ j ≤ k)
+  have hset : ((range (m+1)).filter condition) =
+        Icc (max ((m+1)/2) j) (min m (2*j)) := by
+    ext k
+    simp only [mem_filter, mem_range, mem_Icc, max_le_iff, le_min_iff, condition]
+    omega
+  calc
+    T m j = ∑ k ∈ range (m+1), if condition k then 1 else 0 := by
+      unfold T
+      apply sum_congr rfl
+      intro k _
+      by_cases h1 : (m+1)/2 ≤ k ∧ k ≤ m <;>
+        by_cases h2 : (k+1)/2 ≤ j ∧ j ≤ k <;> simp [B, condition, h1, h2]
+    _ = min m (2*j)+1 - max ((m+1)/2) j := by
+      rw [← sum_filter, hset]
+      simp [Nat.card_Icc]
 
-theorem a_pos (n : ℕ) : 1 ≤ a n := by
-  have h := a_mono 0 n (Nat.zero_le n)
-  rw [a_zero] at h
+lemma coefficient_le (m j : ℕ) : T m j ≤ m+1-j := by
+  rw [coefficient]
+  have ha := min_le_left m (2*j)
+  have hb := le_max_right ((m+1)/2) j
+  omega
+
+lemma coefficient_eq (m j : ℕ) (hj : m ≤ 2*j) : T m j = m+1-j := by
+  rw [coefficient, min_eq_left hj, max_eq_right (by omega)]
+
+lemma a_step (n : ℕ) : a n ≤ a (n+1) := by
+  rw [a_rec, sum_range_succ, coefficient_eq n n (by omega)]
+  simp
+
+lemma a_mono : Monotone a := monotone_nat_of_le_succ a_step
+
+lemma a_pos (n : ℕ) : 0 < a n := by
+  have h := a_mono (Nat.zero_le n)
+  change 1 ≤ a n at h
   exact h
 
-theorem a_le_b (k : ℕ) : a k ≤ b k := by
-  unfold b W
-  exact Finset.single_le_sum (f := a) (fun i _ => Nat.zero_le _)
-    (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
+lemma a_growth (n : ℕ) (hn : 1 ≤ n) : 3 * a n ≤ a (n+2) := by
+  rw [show n+2 = (n+1)+1 by omega, a_rec, sum_range_succ, sum_range_succ,
+    coefficient_eq (n+1) (n+1) (by omega), coefficient_eq (n+1) n (by omega)]
+  rw [show n+1+1-n = 2 by omega, show n+1+1-(n+1) = 1 by omega, one_mul]
+  have := a_step n
+  omega
 
-theorem W_lower (f : ℕ → ℕ) (hf : ∀ i j, i ≤ j → f i ≤ f j) (k : ℕ) :
-    (k + 1 - (k + 1) / 2) * f ((k + 1) / 2) ≤ W f k := by
-  unfold W
-  have h := Finset.card_nsmul_le_sum (Finset.Ico ((k + 1) / 2) (k + 1)) f (f ((k + 1) / 2))
-    (fun j hj => hf _ _ (Finset.mem_Ico.mp hj).1)
-  rw [Nat.card_Ico, smul_eq_mul] at h
-  exact h
+lemma growth_pow (k m : ℕ) (hk : 1 ≤ k) : 3^m * a k ≤ a (k+2*m) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ', mul_assoc, show k+2*(m+1) = (k+2*m)+2 by omega]
+    exact (Nat.mul_le_mul_left 3 ih).trans (a_growth _ (by omega))
 
-/-- Odd index `n = 2t+1`: `a(n+2) + a(n) = 3 a(n+1) + b(t)` and `(t+1) b(t) ≤ a(n+1)`. -/
-theorem err_odd (n t : ℕ) (h : n = 2 * t + 1) :
-    a (n + 2) + a n = 3 * a (n + 1) + b t ∧ (t + 1) * b t ≤ a (n + 1) := by
-  constructor
-  · have h4 : a (n + 2) = a (n + 1) + b (n + 1) := R4 (n + 1) t (by omega)
-    have h3 := R3 n t h
-    have h2 := R2 n t h
-    omega
-  · have hw := W_lower b b_mono n
-    rw [← a_succ_b] at hw
-    have e1 : n + 1 - (n + 1) / 2 = t + 1 := by omega
-    have e2 : (n + 1) / 2 = t + 1 := by omega
-    rw [e1, e2] at hw
-    exact le_trans (Nat.mul_le_mul_left _ (b_mono t (t + 1) (by omega))) hw
+noncomputable def envelope (n : ℕ) : ℝ := ∑ k ∈ range (n+1), ((n:ℝ)+1-k) * a k
 
-/-- Even index `n = 2t+2`: `a(n+2) + a(n) + (a(t+1) + b(t+1)) = 3 a(n+1)` and
-`(t+2) (a(t+1) + b(t+1)) ≤ 2 a(n+1)`. -/
-theorem err_even (n t : ℕ) (h : n = 2 * t + 2) :
-    a (n + 2) + a n + (a (t + 1) + b (t + 1)) = 3 * a (n + 1) ∧
-      (t + 2) * (a (t + 1) + b (t + 1)) ≤ 2 * a (n + 1) := by
-  constructor
-  · have h3 : a (n + 2) + b (t + 1) = a (n + 1) + b (n + 1) := R3 (n + 1) (t + 1) (by omega)
-    have h4 := R4 n t h
-    have h1 := R1 n (t + 1) (by omega)
-    omega
-  · have hw := W_lower b b_mono n
-    rw [← a_succ_b] at hw
-    have e1 : n + 1 - (n + 1) / 2 = t + 2 := by omega
-    have e2 : (n + 1) / 2 = t + 1 := by omega
-    rw [e1, e2] at hw
-    have hab := a_le_b (t + 1)
-    calc (t + 2) * (a (t + 1) + b (t + 1)) ≤ (t + 2) * (b (t + 1) + b (t + 1)) :=
-          Nat.mul_le_mul_left _ (by omega)
-      _ = 2 * ((t + 2) * b (t + 1)) := by ring
-      _ ≤ 2 * a (n + 1) := Nat.mul_le_mul_left _ hw
+noncomputable def defect (n : ℕ) : ℝ := envelope n - a (n+1)
 
-/-- Unified error bound: `a(n+2) + a(n) = 3 a(n+1) ± e` with `(n+1) e ≤ 4 a(n+1)`. -/
-theorem err_nat (n : ℕ) (hn : 1 ≤ n) :
-    ∃ e : ℕ, (a (n + 2) + a n = 3 * a (n + 1) + e ∨ a (n + 2) + a n + e = 3 * a (n + 1)) ∧
-      (n + 1) * e ≤ 4 * a (n + 1) := by
-  rcases Nat.even_or_odd' n with ⟨t, h | h⟩
-  · obtain ⟨h1, h2⟩ := err_even n (t - 1) (by omega)
-    refine ⟨a (t - 1 + 1) + b (t - 1 + 1), Or.inr h1, ?_⟩
-    calc (n + 1) * (a (t - 1 + 1) + b (t - 1 + 1))
-          ≤ (2 * (t - 1 + 2)) * (a (t - 1 + 1) + b (t - 1 + 1)) :=
-          Nat.mul_le_mul_right _ (by omega)
-      _ = 2 * ((t - 1 + 2) * (a (t - 1 + 1) + b (t - 1 + 1))) := by ring
-      _ ≤ 2 * (2 * a (n + 1)) := Nat.mul_le_mul_left _ h2
-      _ = 4 * a (n + 1) := by ring
-  · obtain ⟨h1, h2⟩ := err_odd n t h
-    refine ⟨b t, Or.inl h1, ?_⟩
-    calc (n + 1) * b t = 2 * ((t + 1) * b t) := by rw [h]; ring
-      _ ≤ 2 * a (n + 1) := Nat.mul_le_mul_left _ h2
-      _ ≤ 4 * a (n + 1) := by omega
+lemma defect_sum (n : ℕ) : defect n =
+    ∑ k ∈ range (n+1), ((n:ℝ)+1-k-T n k) * a k := by
+  rw [defect, a_rec n, envelope]
+  push_cast
+  rw [← sum_sub_distrib]
+  apply sum_congr rfl
+  intro k hk
+  ring
 
-/-- If `x(n+1) ≤ x(n)/2 + C/(n+1)` for `n ≥ 1` and `x ≥ 0`, then `x → 0`. -/
-theorem decay (x : ℕ → ℝ) (C : ℝ) (hx : ∀ n, 0 ≤ x n)
-    (h : ∀ n : ℕ, 1 ≤ n → x (n + 1) ≤ x n / 2 + C / ((n : ℝ) + 1)) :
-    Filter.Tendsto x Filter.atTop (nhds 0) := by
-  obtain ⟨K, hK1, hK2⟩ : ∃ K : ℝ, 4 * C ≤ K ∧ 3 * x 2 ≤ K :=
-    ⟨max (4 * C) (3 * x 2), le_max_left _ _, le_max_right _ _⟩
-  have key : ∀ n : ℕ, 2 ≤ n → x n ≤ K / ((n + 1 : ℕ) : ℝ) := by
+lemma coeff_real (n k : ℕ) (hk : k < n+1) :
+    ((n+1-k : ℕ) : ℝ) = (n:ℝ)+1-k := by
+  rw [Nat.cast_sub (Nat.le_of_lt hk), Nat.cast_add, Nat.cast_one]
+
+lemma defect_nonneg (n : ℕ) : 0 ≤ defect n := by
+  rw [defect_sum n]
+  apply sum_nonneg
+  intro k hk
+  have h' : (T n k : ℝ) ≤ (n:ℝ)+1-k := by
+    rw [← coeff_real n k (mem_range.mp hk)]
+    exact_mod_cast coefficient_le n k
+  exact mul_nonneg (sub_nonneg.mpr h') (Nat.cast_nonneg _)
+
+lemma defect_bound (n : ℕ) : defect n ≤ ((n:ℝ)+1)^2 * a (n/2) := by
+  rw [defect_sum n]
+  calc
+    _ ≤ ∑ k ∈ range (n+1), ((n:ℝ)+1) * a (n/2) := by
+      apply sum_le_sum
+      intro k hk
+      by_cases h : n ≤ 2*k
+      · rw [coefficient_eq n k h, coeff_real n k (mem_range.mp hk), sub_self, zero_mul]
+        positivity
+      · have hm : (a k : ℝ) ≤ a (n/2) := by
+          exact_mod_cast a_mono (by omega : k ≤ n/2)
+        have hw : (n:ℝ)+1-k-T n k ≤ (n:ℝ)+1 := by
+          linarith [Nat.cast_nonneg (α := ℝ) k, Nat.cast_nonneg (α := ℝ) (T n k)]
+        exact mul_le_mul hw hm (Nat.cast_nonneg _) (by positivity)
+    _ = _ := by simp [pow_two, mul_assoc]
+
+lemma envelope_step (n : ℕ) : envelope (n+1) = envelope n + ∑ k ∈ range (n+2), (a k : ℝ) := by
+  rw [envelope, sum_range_succ, sum_range_succ (f := fun k => (a k : ℝ)), envelope, ← add_assoc, ← sum_add_distrib]
+  push_cast
+  have h : (∑ k ∈ range (n+1), (((n:ℝ)+1+1-k)*a k)) =
+      ∑ k ∈ range (n+1), (((n:ℝ)+1-k)*a k + a k) := by
+    apply sum_congr rfl
+    intro k hk
+    ring
+  rw [h]
+  ring
+
+lemma linear_step (n : ℕ) : (a (n+3) : ℝ) =
+    3 * (a (n+2) : ℝ) - (a (n+1) : ℝ) + (2 * defect (n+1) - defect n - defect (n+2)) := by
+  have h₀ := envelope_step n
+  have h₁ := envelope_step (n+1)
+  rw [sum_range_succ] at h₁
+  unfold defect
+  linarith
+
+lemma scale_bound (n i : ℕ) (hn : 4 ≤ n) (hi : i ≤ 2) :
+    defect (n+i) / (a (n+2) : ℝ) ≤ 100 * ((↑(n/4) : ℝ)^2 / 3^(n/4)) := by
+  have hp : (0:ℝ) < a (n+2) := by exact_mod_cast a_pos (n+2)
+  have hg : (3:ℝ)^(n/4) * a ((n+i)/2) ≤ a (n+2) := by
+    exact_mod_cast (growth_pow ((n+i)/2) (n/4) (by omega)).trans
+      (a_mono (by omega : (n+i)/2+2*(n/4) ≤ n+2))
+  have hs : ((n+i:ℕ):ℝ)+1 ≤ 10 * (↑(n/4):ℝ) := by
+    exact_mod_cast (show n+i+1 ≤ 10*(n/4) by omega)
+  have hs' : (((n+i:ℕ):ℝ)+1)^2 ≤ (10 * (↑(n/4):ℝ))^2 := by
+    exact pow_le_pow_left₀ (by positivity) hs 2
+  have hr : (a ((n+i)/2) : ℝ) / a (n+2) ≤ 1 / 3^(n/4) := by
+    apply (div_le_div_iff₀ hp (by positivity)).2
+    simpa [mul_comm] using hg
+  calc
+    _ ≤ (((n+i:ℕ):ℝ)+1)^2 * (a ((n+i)/2) : ℝ) / a (n+2) := by
+      exact div_le_div_of_nonneg_right (defect_bound (n+i)) hp.le
+    _ ≤ (10 * (↑(n/4):ℝ))^2 * (1 / 3^(n/4)) := by
+      rw [mul_div_assoc]
+      exact mul_le_mul hs' hr (by positivity) (by positivity)
+    _ = _ := by ring
+
+lemma scale_tendsto (i : ℕ) (hi : i ≤ 2) :
+    Tendsto (fun n : ℕ => defect (n+i) / (a (n+2) : ℝ)) atTop (𝓝 0) := by
+  have hd : Tendsto (fun n : ℕ => n/4) atTop atTop := by
+    refine tendsto_atTop.2 (fun k => eventually_atTop.2 ⟨4*k, ?_⟩)
     intro n hn
-    induction n, hn using Nat.le_induction with
-    | base =>
-      rw [le_div_iff₀ (by positivity)]
-      push_cast
+    change k ≤ n/4
+    omega
+  have ht := (tendsto_pow_const_div_const_pow_of_one_lt 2 (by norm_num : (1:ℝ) < 3)).comp hd
+  have hlim : Tendsto (fun n : ℕ => 100 * ((↑(n/4) : ℝ)^2 / 3^(n/4))) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using ht.const_mul (100:ℝ)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim ?_ ?_
+  · exact Eventually.of_forall fun n => div_nonneg (defect_nonneg (n+i)) (Nat.cast_nonneg _)
+  · filter_upwards [eventually_ge_atTop (4:ℕ)] with n hn
+    exact scale_bound n i hn hi
+
+noncomputable def err (n : ℕ) : ℝ := (2 * defect (n+1) - defect n - defect (n+2)) / a (n+2)
+
+lemma err_tendsto : Tendsto err atTop (𝓝 0) := by
+  have h := (((scale_tendsto 1 (by omega)).const_mul (2:ℝ)).sub
+    (scale_tendsto 0 (by omega))).sub (scale_tendsto 2 (by omega))
+  change Tendsto (fun n : ℕ => (2 * defect (n+1) - defect n - defect (n+2)) / (a (n+2) : ℝ)) atTop (𝓝 0)
+  simpa [sub_div, mul_div_assoc] using h
+
+noncomputable def rat (n : ℕ) : ℝ := (a (n+2) : ℝ) / a (n+1)
+
+lemma rat_ge (n : ℕ) : 1 ≤ rat n := by
+  have hp : (0:ℝ) < a (n+1) := by exact_mod_cast a_pos (n+1)
+  apply (le_div_iff₀ hp).2
+  rw [one_mul]
+  exact_mod_cast a_step (n+1)
+
+lemma rat_step (n : ℕ) : rat (n+1) = 3 - 1 / rat n + err n := by
+  have hp : (a (n+1) : ℝ) ≠ 0 := ne_of_gt (by exact_mod_cast a_pos (n+1))
+  have hq : (a (n+2) : ℝ) ≠ 0 := ne_of_gt (by exact_mod_cast a_pos (n+2))
+  unfold rat err
+  change (a (n+3) : ℝ) / a (n+2) = _
+  conv_lhs => rw [linear_step n]
+  field_simp <;> ring
+
+noncomputable def limval : ℝ := ((1 + Real.sqrt 5) / 2)^2
+
+lemma limval_eq : limval = (3 + Real.sqrt 5) / 2 := by
+  unfold limval
+  nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)]
+
+lemma limval_ge : 2 ≤ limval := by
+  rw [limval_eq]
+  have hs : 1 ≤ Real.sqrt 5 := by
+    by_contra! hh
+    nlinarith [Real.sqrt_nonneg 5, Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)]
+  linarith
+
+lemma limval_fixed : 3 - 1 / limval = limval := by
+  have hp : limval ≠ 0 := by linarith [limval_ge]
+  field_simp
+  rw [limval_eq]
+  nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)]
+
+lemma rat_contract (n : ℕ) : |rat (n+1) - limval| ≤ |rat n - limval| / 2 + |err n| := by
+  have hp : 0 < rat n := by linarith [rat_ge n]
+  have hq : 0 < limval := by linarith [limval_ge]
+  have hd : 3 - 1 / rat n - limval = (rat n - limval) / (rat n * limval) := by
+    calc
+      _ = (3 - 1 / rat n) - (3 - 1 / limval) := by rw [limval_fixed]
+      _ = _ := by field_simp <;> ring
+  rw [rat_step, show 3 - 1 / rat n + err n - limval = (3 - 1 / rat n - limval) + err n by ring, hd]
+  refine (abs_add_le _ _).trans (add_le_add ?_ le_rfl)
+  rw [abs_div, abs_of_pos (mul_pos hp hq)]
+  have hmul : 2 ≤ rat n * limval := by
+    simpa using mul_le_mul (rat_ge n) limval_ge (by norm_num : (0:ℝ) ≤ 2) hp.le
+  exact div_le_div_of_nonneg_left (abs_nonneg _) (by norm_num) hmul
+
+lemma rat_tendsto : Tendsto rat atTop (𝓝 limval) := by
+  apply Metric.tendsto_atTop.2
+  intro ε hε
+  obtain ⟨N,hN⟩ := Metric.tendsto_atTop.1 err_tendsto (ε/4) (by positivity)
+  have he (m : ℕ) : |rat (N+m) - limval| ≤ ε/2 + |rat N - limval| * (1/2:ℝ)^m := by
+    induction m with
+    | zero => simp; linarith
+    | succ m ih =>
+      have hsmall := hN (N+m) (by omega)
+      rw [Real.dist_eq, sub_zero] at hsmall
+      have hstep := rat_contract (N+m)
+      rw [show N+(m+1) = (N+m)+1 by omega, pow_succ]
       linarith
-    | succ n hn ih =>
-      have h1 := h n (by omega)
-      have hn' : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-      have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-      have hn2 : (0 : ℝ) < (n : ℝ) + 1 + 1 := by positivity
-      have ih' : x n ≤ K / ((n : ℝ) + 1) := by
-        have := ih
-        push_cast at this
-        exact this
-      have e0 : (K / 2 + C) / ((n : ℝ) + 1) = K / ((n : ℝ) + 1) / 2 + C / ((n : ℝ) + 1) := by
-        field_simp
-      have e2 : (K / 2 + C) / ((n : ℝ) + 1) ≤ K / ((n : ℝ) + 1 + 1) := by
-        rw [div_le_div_iff₀ hn1 hn2]
-        have hK0 : 0 ≤ K := by linarith [hx 2]
-        nlinarith [mul_nonneg (sub_nonneg.mpr hn') (by linarith : (0 : ℝ) ≤ K / 2 - C)]
-      push_cast
-      linarith
-  have hlim : Filter.Tendsto ((fun n : ℕ => K / (n : ℝ)) ∘ (fun n : ℕ => n + 1))
-      Filter.atTop (nhds 0) :=
-    (tendsto_const_div_atTop_nhds_zero_nat K).comp (Filter.tendsto_add_atTop_nat 1)
-  refine squeeze_zero' (Filter.Eventually.of_forall hx) ?_ hlim
-  filter_upwards [Filter.eventually_ge_atTop 2] with n hn
-  exact key n hn
+  have hg : Tendsto (fun m : ℕ => |rat N - limval| * (1/2:ℝ)^m) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0:ℝ) ≤ 1/2)
+      (by norm_num)).const_mul |rat N - limval|
+  obtain ⟨M,hM⟩ := Metric.tendsto_atTop.1 hg (ε/2) (by positivity)
+  refine ⟨N+M, ?_⟩
+  intro n hn
+  let m := n - N
+  have hm : N+m=n := by dsimp [m]; omega
+  have hm' : M ≤ m := by dsimp [m]; omega
+  have hc := hM m hm'
+  rw [Real.dist_eq, sub_zero] at hc
+  have hc' := (le_abs_self _).trans_lt hc
+  have hd := he m
+  rw [hm] at hd
+  rw [Real.dist_eq]
+  linarith
 
-/-- Abstract ratio limit: a positive nondecreasing real sequence satisfying
-`|u(n+2) + u(n) - 3 u(n+1)| (n+1) ≤ 4 u(n+1)` for `n ≥ 1` has consecutive ratios tending to
-`((1+√5)/2)^2`. -/
-theorem ratio_limit (u : ℕ → ℝ) (hpos : ∀ n, 0 < u n) (hmono : ∀ n, u n ≤ u (n + 1))
-    (herr : ∀ n : ℕ, 1 ≤ n →
-      |u (n + 2) + u n - 3 * u (n + 1)| * ((n : ℝ) + 1) ≤ 4 * u (n + 1)) :
-    Filter.Tendsto (fun n : ℕ => u (n + 1) / u n) Filter.atTop
-      (nhds (((1 + Real.sqrt 5) / 2) ^ 2)) := by
-  obtain ⟨L, hL⟩ : ∃ L : ℝ, L = ((1 + Real.sqrt 5) / 2) ^ 2 := ⟨_, rfl⟩
-  rw [← hL]
-  have h5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have h5pos : 0 ≤ Real.sqrt 5 := Real.sqrt_nonneg 5
-  have hLeq : L = (3 + Real.sqrt 5) / 2 := by
-    rw [hL]
-    linear_combination (1 / 4) * h5
-  have hs2 : 2 ≤ Real.sqrt 5 := by nlinarith
-  have hs3 : Real.sqrt 5 ≤ 3 := by nlinarith
-  have hψ0 : 0 ≤ 3 - L := by rw [hLeq]; linarith
-  have hψ1 : 3 - L ≤ 1 / 2 := by rw [hLeq]; linarith
-  have hLL : (3 - L) * L = 1 := by
-    rw [hLeq]
-    linear_combination (-1 / 4) * h5
-  have hstep : ∀ n : ℕ, 1 ≤ n →
-      |u (n + 1 + 1) / u (n + 1) - L| ≤ |u (n + 1) / u n - L| / 2 + 4 / ((n : ℝ) + 1) := by
-    intro n hn
-    have hu0 := hpos n
-    have hu1 := hpos (n + 1)
-    have hm := hmono n
-    obtain ⟨D, hD⟩ : ∃ D : ℝ, D = u (n + 1) - L * u n := ⟨_, rfl⟩
-    obtain ⟨d, hd⟩ : ∃ d : ℝ, d = u (n + 2) + u n - 3 * u (n + 1) := ⟨_, rfl⟩
-    have e1 : u (n + 1 + 1) / u (n + 1) - L = ((3 - L) * D + d) / u (n + 1) := by
-      rw [eq_div_iff hu1.ne', sub_mul, div_mul_cancel₀ _ hu1.ne', hD, hd]
-      linear_combination (u n) * hLL
-    have e2 : u (n + 1) / u n - L = D / u n := by
-      rw [eq_div_iff hu0.ne', sub_mul, div_mul_cancel₀ _ hu0.ne', hD]
-    have hDabs : |D| / u (n + 1) ≤ |D| / u n :=
-      div_le_div_of_nonneg_left (abs_nonneg D) hu0 hm
-    have hd' : |d| / u (n + 1) ≤ 4 / ((n : ℝ) + 1) := by
-      rw [div_le_div_iff₀ hu1 (by positivity), hd]
-      exact herr n hn
-    have hq : 0 ≤ |D| / u n := div_nonneg (abs_nonneg D) hu0.le
-    have h3 : |(3 - L) * D + d| ≤ (3 - L) * |D| + |d| := by
-      calc |(3 - L) * D + d| ≤ |(3 - L) * D| + |d| := abs_add_le _ _
-        _ = (3 - L) * |D| + |d| := by rw [abs_mul, abs_of_nonneg hψ0]
-    rw [e1, e2, abs_div, abs_div, abs_of_pos hu1, abs_of_pos hu0]
-    calc |(3 - L) * D + d| / u (n + 1)
-          ≤ ((3 - L) * |D| + |d|) / u (n + 1) := div_le_div_of_nonneg_right h3 hu1.le
-      _ = (3 - L) * (|D| / u (n + 1)) + |d| / u (n + 1) := by ring
-      _ ≤ (3 - L) * (|D| / u n) + 4 / ((n : ℝ) + 1) :=
-          add_le_add (mul_le_mul_of_nonneg_left hDabs hψ0) hd'
-      _ ≤ |D| / u n / 2 + 4 / ((n : ℝ) + 1) := by nlinarith
-  have hx := decay (fun n : ℕ => |u (n + 1) / u n - L|) 4 (fun n => abs_nonneg _) hstep
-  rw [tendsto_iff_dist_tendsto_zero]
-  simp only [Real.dist_eq]
-  exact hx
-
-end A168317
-
-open OMA.S_oeis_a168317
+end A168317Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a168317.main := by
-  have hpos : ∀ n : ℕ, (0 : ℝ) < (a n : ℝ) := fun n => by
-    exact_mod_cast A168317.a_pos n
-  have hmono : ∀ n : ℕ, (a n : ℝ) ≤ (a (n + 1) : ℝ) := fun n => by
-    exact_mod_cast A168317.a_mono n (n + 1) (Nat.le_succ n)
-  have herr : ∀ n : ℕ, 1 ≤ n →
-      |(a (n + 2) : ℝ) + (a n : ℝ) - 3 * (a (n + 1) : ℝ)| * ((n : ℝ) + 1)
-        ≤ 4 * (a (n + 1) : ℝ) := by
-    intro n hn
-    obtain ⟨e, he, hb⟩ := A168317.err_nat n hn
-    have hb' : ((n : ℝ) + 1) * (e : ℝ) ≤ 4 * (a (n + 1) : ℝ) := by exact_mod_cast hb
-    rcases he with he | he
-    · have he' : (a (n + 2) : ℝ) + (a n : ℝ) = 3 * (a (n + 1) : ℝ) + (e : ℝ) := by
-        exact_mod_cast he
-      have h0 : (a (n + 2) : ℝ) + (a n : ℝ) - 3 * (a (n + 1) : ℝ) = (e : ℝ) := by linarith
-      rw [h0, abs_of_nonneg (Nat.cast_nonneg e)]
-      linarith
-    · have he' : (a (n + 2) : ℝ) + (a n : ℝ) + (e : ℝ) = 3 * (a (n + 1) : ℝ) := by
-        exact_mod_cast he
-      have h0 : (a (n + 2) : ℝ) + (a n : ℝ) - 3 * (a (n + 1) : ℝ) = -(e : ℝ) := by linarith
-      rw [h0, abs_neg, abs_of_nonneg (Nat.cast_nonneg e)]
-      linarith
-  exact A168317.ratio_limit (fun n : ℕ => (a n : ℝ)) hpos hmono herr
+  apply Metric.tendsto_atTop.2
+  intro ε hε
+  obtain ⟨N,hN⟩ := Metric.tendsto_atTop.1 A168317Proof.rat_tendsto ε hε
+  refine ⟨N+1, ?_⟩
+  intro n hn
+  obtain ⟨m,rfl⟩ : ∃ m : ℕ, n = m+1 := ⟨n-1, by omega⟩
+  exact hN m (by omega)

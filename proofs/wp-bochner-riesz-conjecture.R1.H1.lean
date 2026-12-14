@@ -1,9 +1,4 @@
 import OMAReductions.R_wp_bochner_riesz_conjecture_R1
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import Mathlib.MeasureTheory.Integral.MeanInequalities
-import Mathlib.MeasureTheory.Group.LIntegral
-import Mathlib.Analysis.Fourier.FourierTransform
 
 open MeasureTheory intervalIntegral Complex
 open scoped ENNReal NNReal Real
@@ -24,14 +19,13 @@ theorem hasDerivAt_base (t : ℝ) : HasDerivAt (fun t : ℝ => 1 - t ^ 2) (-2 * 
 theorem hasDerivAt_g (δ : ℝ) {t : ℝ} (ht : 0 < 1 - t ^ 2) : HasDerivAt (g δ) (g1 δ t) t := by
   have := (hasDerivAt_base t).rpow_const (p := δ) (Or.inl ht.ne')
   unfold g g1
-  exact this.congr_deriv (by ring)
+  grind
 
 theorem hasDerivAt_g1 (δ : ℝ) {t : ℝ} (ht : 0 < 1 - t ^ 2) : HasDerivAt (g1 δ) (g2 δ t) t := by
   have h1 := (hasDerivAt_base t).rpow_const (p := δ - 1) (Or.inl ht.ne')
   have h2 := ((hasDerivAt_id' t).const_mul (-2 * δ)).mul h1
   unfold g1 g2
   refine h2.congr_deriv ?_
-  rw [show δ - 1 - 1 = δ - 2 by ring]
   ring
 
 theorem continuousAt_rpow_base (a : ℝ) {t : ℝ} (ht : 0 < 1 - t ^ 2) :
@@ -49,9 +43,7 @@ theorem base_ge {h t : ℝ} (hh : 0 < h) (h1 : h ≤ 1) (ht : t ∈ Set.Icc (-1 
   obtain ⟨ha, hb⟩ := ht
   nlinarith
 
-theorem norm_cexp_mul (c : ℂ) (hc : c.re = 0) (t : ℝ) : ‖cexp (c * t)‖ = 1 := by
-  rw [Complex.norm_exp]
-  simp [hc]
+theorem norm_cexp_mul (c : ℂ) (hc : c.re = 0) (t : ℝ) : ‖cexp (c * t)‖ = 1 := by simp [Complex.norm_exp, hc]
 
 theorem hasDerivAt_V {c : ℂ} (hc0 : c ≠ 0) (t : ℝ) :
     HasDerivAt (fun t : ℝ => cexp (c * t) / c) (cexp (c * t)) t := by
@@ -99,8 +91,7 @@ theorem integral_rpow_bound {η h : ℝ} (hη0 : 0 < η) (hη1 : η ≤ 1 / 2) (
     (hh1 : h ≤ 1 / 2) : ∫ s in h..(2 - h), s ^ (η - 2) ≤ 2 * h ^ (η - 1) := by
   have h0 : (0 : ℝ) ∉ Set.uIcc h (2 - h) := by
     rw [Set.uIcc_of_le (by linarith)]
-    intro hm
-    linarith [hm.1]
+    grind
   rw [integral_rpow (Or.inr ⟨by linarith, h0⟩), show η - 2 + 1 = η - 1 by ring]
   have hA : 0 ≤ (2 - h) ^ (η - 1) := Real.rpow_nonneg (by linarith) _
   have hB : 0 ≤ h ^ (η - 1) := Real.rpow_nonneg hh0.le _
@@ -123,12 +114,9 @@ theorem g2_bound {δ η t : ℝ} (hδ : 0 < δ) (hηδ : η ≤ δ) (hη1 : η �
   have hy : |(δ - 1) * (t ^ 2 * Q)| ≤ |δ - 1| * Q' := by
     rw [abs_mul, abs_of_nonneg (mul_nonneg (sq_nonneg t) hQ0)]
     exact mul_le_mul_of_nonneg_left htQ (abs_nonneg _)
-  have key : g2 δ t = -2 * δ * P + 4 * δ * ((δ - 1) * (t ^ 2 * Q)) := by
-    unfold g2; ring
-  have e1 : |-2 * δ * P| = 2 * δ * P := by
-    rw [abs_of_nonpos (by nlinarith)]; ring
-  have e2 : |4 * δ * ((δ - 1) * (t ^ 2 * Q))| = 4 * δ * |(δ - 1) * (t ^ 2 * Q)| := by
-    rw [abs_mul, abs_of_pos (by linarith : (0:ℝ) < 4 * δ)]
+  have key : g2 δ t = -2 * δ * P + 4 * δ * ((δ - 1) * (t ^ 2 * Q)) := by grind [g2]
+  have e1 : |-2 * δ * P| = 2 * δ * P := by grind
+  have e2 : |4 * δ * ((δ - 1) * (t ^ 2 * Q))| = 4 * δ * |(δ - 1) * (t ^ 2 * Q)| := by grind
   have hsplit : Q' ≤ (1 - t) ^ (η - 2) + (1 + t) ^ (η - 2) := by
     have hneg : η - 2 ≤ 0 := by linarith
     have hp1 : 0 < 1 - t := by nlinarith
@@ -146,10 +134,7 @@ theorem g2_bound {δ η t : ℝ} (hδ : 0 < δ) (hηδ : η ≤ δ) (hη1 : η �
   calc |-2 * δ * P + 4 * δ * ((δ - 1) * (t ^ 2 * Q))|
       ≤ |-2 * δ * P| + |4 * δ * ((δ - 1) * (t ^ 2 * Q))| := abs_add_le _ _
     _ = 2 * δ * P + 4 * δ * |(δ - 1) * (t ^ 2 * Q)| := by rw [e1, e2]
-    _ ≤ (2 * δ + 4 * δ * |δ - 1|) * Q' := by
-        have a1 := mul_le_mul_of_nonneg_left (hPQ.trans hQQ) (by linarith : (0:ℝ) ≤ 2 * δ)
-        have a2 := mul_le_mul_of_nonneg_left hy (by linarith : (0:ℝ) ≤ 4 * δ)
-        nlinarith
+    _ ≤ (2 * δ + 4 * δ * |δ - 1|) * Q' := by nlinarith
     _ ≤ _ := mul_le_mul_of_nonneg_left hsplit (by positivity)
 
 theorem g1_bound {δ η h t : ℝ} (hδ : 0 < δ) (hηδ : η ≤ δ) (hη1 : η < 1)
@@ -158,8 +143,7 @@ theorem g1_bound {δ η h t : ℝ} (hδ : 0 < δ) (hηδ : η ≤ δ) (hη1 : η
   set w := 1 - t ^ 2
   have hw0 : 0 < w := lt_of_lt_of_le hh0 hw
   have hw1 : w ≤ 1 := by nlinarith
-  have hta : |t| ≤ 1 := by
-    rw [← sq_le_one_iff_abs_le_one]; exact ht1
+  have hta : |t| ≤ 1 := by aesop
   have h1 : w ^ (δ - 1) ≤ w ^ (η - 1) := Real.rpow_le_rpow_of_exponent_ge hw0 hw1 (by linarith)
   have h2 : w ^ (η - 1) ≤ h ^ (η - 1) := Real.rpow_le_rpow_of_nonpos hh0 hw (by linarith)
   have hP0 : 0 ≤ w ^ (δ - 1) := Real.rpow_nonneg hw0.le _
@@ -168,16 +152,15 @@ theorem g1_bound {δ η h t : ℝ} (hδ : 0 < δ) (hηδ : η ≤ δ) (hη1 : η
     abs_of_pos (by linarith : (0:ℝ) < 2 * δ), abs_mul, abs_of_nonneg hP0]
   apply mul_le_mul_of_nonneg_left _ (by linarith)
   calc |t| * w ^ (δ - 1) ≤ 1 * w ^ (δ - 1) := mul_le_mul_of_nonneg_right hta hP0
-    _ ≤ h ^ (η - 1) := by rw [one_mul]; exact h1.trans h2
+    _ ≤ h ^ (η - 1) := by grind
 
 theorem small_rpow_bound {δ η h v : ℝ} (hη0 : 0 < η) (hηδ : η ≤ δ) (hη1 : η ≤ 1)
     (hh0 : 0 < h) (hh1 : h ≤ 1 / 2) (hv0 : 0 ≤ v) (hv : v ≤ 2 * h) :
     v ^ δ ≤ 2 * h ^ η := by
-  have hv1 : v ≤ 1 := by linarith
   have s1 : v ^ δ ≤ v ^ η := by
     rcases hv0.eq_or_lt with hz | hpos
     · rw [← hz, Real.zero_rpow (by linarith), Real.zero_rpow hη0.ne']
-    · exact Real.rpow_le_rpow_of_exponent_ge hpos hv1 hηδ
+    · grind [Real.rpow_le_rpow_of_exponent_ge]
   have s2 : v ^ η ≤ (2 * h) ^ η := Real.rpow_le_rpow hv0 hv hη0.le
   have s3 : (2 * h) ^ η ≤ 2 * h ^ η := by
     rw [Real.mul_rpow (by norm_num) hh0.le]
@@ -265,17 +248,12 @@ theorem middle_bound {δ η h : ℝ} (hδ : 0 < δ) (hη0 : 0 < η) (hηδ : η 
       _ = C2 * ((∫ t in a..b, (1 - t) ^ (η - 2)) + ∫ t in a..b, (1 + t) ^ (η - 2)) := by
           rw [intervalIntegral.integral_const_mul,
             intervalIntegral.integral_add hc1.intervalIntegrable hc2.intervalIntegrable]
-      _ ≤ C2 * (4 * h ^ (η - 1)) := by
-          apply mul_le_mul_of_nonneg_left _ hC2
-          linarith
+      _ ≤ C2 * (4 * h ^ (η - 1)) := by nlinarith
   have hga : |g δ a| ≤ 2 * h ^ η := by
     simp only [g]
     rw [abs_of_nonneg (Real.rpow_nonneg (hpos a haI).le _)]
     exact small_rpow_bound hη0 hηδ (by linarith) hh0 hh1 (hpos a haI).le (by nlinarith)
-  have hgb : |g δ b| ≤ 2 * h ^ η := by
-    simp only [g]
-    rw [abs_of_nonneg (Real.rpow_nonneg (hpos b hbI).le _)]
-    exact small_rpow_bound hη0 hηδ (by linarith) hh0 hh1 (hpos b hbI).le (by nlinarith)
+  have hgb : |g δ b| ≤ 2 * h ^ η := by grind [g]
   have hg1a : |g1 δ a| ≤ 2 * δ * h ^ (η - 1) :=
     g1_bound hδ hηδ (by linarith) hh0 (hin a haI).1 (hin a haI).2
   have hg1b : |g1 δ b| ≤ 2 * δ * h ^ (η - 1) :=
@@ -298,11 +276,7 @@ theorem middle_bound {δ η h : ℝ} (hδ : 0 < δ) (hη0 : 0 < η) (hηδ : η 
     _ ≤ (4 * h ^ η) * h + ((4 * δ * h ^ (η - 1) + C2 * (4 * h ^ (η - 1))) * h) * h := by
         exact add_le_add (mul_le_mul (by linarith) hch hk0 (by positivity))
           (mul_le_mul hI1 hch hk0 (by positivity))
-    _ = (4 + 4 * δ + 4 * C2) * (h * h ^ η) := by
-        have : (4 * δ * h ^ (η - 1) + C2 * (4 * h ^ (η - 1))) * h * h =
-            (4 * δ + 4 * C2) * (h ^ (η - 1) * h) * h := by ring
-        rw [this, hrel]
-        ring
+    _ = (4 + 4 * δ + 4 * C2) * (h * h ^ η) := by grind
 
 theorem kernel_decay {δ : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x : ℝ,
@@ -333,11 +307,7 @@ theorem kernel_decay {δ : ℝ} (hδ : 0 < δ) :
     have hcnorm : ‖c‖ = 2 * π * |x| := by
       simp only [c, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
         Complex.norm_ofNat, abs_of_pos Real.pi_pos]
-    have hc0' : c ≠ 0 := by
-      intro h0
-      rw [h0, norm_zero] at hcnorm
-      have : 0 < 2 * π * |x| := by positivity
-      linarith
+    have hc0' : c ≠ 0 := by aesop
     have hch : ‖c‖⁻¹ ≤ h := by
       rw [hcnorm, hhdef]
       apply inv_anti₀ hxpos
@@ -354,7 +324,7 @@ theorem kernel_decay {δ : ℝ} (hδ : 0 < δ) :
             mul_le_mul (by linarith [ht.1, ht.2]) (by linarith [ht.1, ht.2]) (by linarith [ht.1, ht.2]) (by linarith)
           exact small_rpow_bound hη0 hηδ (by linarith) hh0 hh1 (le_max_right _ _)
             (max_le (by nlinarith) (by linarith)))
-      rwa [show |-1 + h - -1| = h by rw [show -1 + h - -1 = h by ring, abs_of_pos hh0]] at this
+      grind
     have hend2 : ‖∫ t in (1 - h)..1, (m δ t : ℂ) * cexp (c * t)‖ ≤ 2 * h ^ η * h := by
       have := intervalIntegral.norm_integral_le_of_norm_le_const (a := 1 - h) (b := 1)
         (C := 2 * h ^ η) (f := fun t : ℝ => (m δ t : ℂ) * cexp (c * t)) (fun t ht => by
@@ -364,7 +334,7 @@ theorem kernel_decay {δ : ℝ} (hδ : 0 < δ) :
             mul_le_mul (by linarith [ht.1, ht.2]) (by linarith [ht.1, ht.2]) (by linarith [ht.1, ht.2]) (by linarith)
           exact small_rpow_bound hη0 hηδ (by linarith) hh0 hh1 (le_max_right _ _)
             (max_le (by nlinarith) (by linarith)))
-      rwa [show |1 - (1 - h)| = h by rw [show 1 - (1 - h) = h by ring, abs_of_pos hh0]] at this
+      grind
     have hhη : 0 ≤ h ^ η := Real.rpow_nonneg hh0.le _
     have htot : ‖(∫ t in (-1:ℝ)..(-1 + h), (m δ t : ℂ) * cexp (c * t)) +
         ((∫ t in (-1 + h)..(1 - h), (m δ t : ℂ) * cexp (c * t)) +
@@ -380,7 +350,7 @@ theorem kernel_decay {δ : ℝ} (hδ : 0 < δ) :
     have hstep : h * h ^ η ≤ 4 * (1 + |x|) ^ (-(1 + η)) := by
       have hb : h ≤ 2 * (1 + |x|)⁻¹ := by
         rw [hhdef, inv_eq_one_div, ← div_eq_mul_inv, div_le_div_iff₀ hxpos (by positivity)]
-        linarith
+        grind
       have e1 : h * h ^ η = h ^ (1 + η) := by rw [Real.rpow_add hh0, Real.rpow_one]
       have e2 : (2 * (1 + |x|)⁻¹) ^ (1 + η) = 2 ^ (1 + η) * (1 + |x|) ^ (-(1 + η)) := by
         rw [Real.mul_rpow (by norm_num) (by positivity), Real.inv_rpow (by positivity),
@@ -388,7 +358,7 @@ theorem kernel_decay {δ : ℝ} (hδ : 0 < δ) :
       have e3 : (2:ℝ) ^ (1 + η) ≤ 4 := by
         calc (2:ℝ) ^ (1 + η) ≤ 2 ^ (2:ℝ) :=
               Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
-          _ = 4 := by rw [Real.rpow_two]; norm_num
+          _ = 4 := by linarith
       rw [e1]
       calc h ^ (1 + η) ≤ (2 * (1 + |x|)⁻¹) ^ (1 + η) :=
             Real.rpow_le_rpow hh0.le hb (by linarith)
@@ -402,15 +372,14 @@ theorem kernel_decay {δ : ℝ} (hδ : 0 < δ) :
       have := intervalIntegral.norm_integral_le_of_norm_le_const (a := -1) (b := 1)
         (C := 1) (f := fun t : ℝ => (m δ t : ℂ) * cexp (c * t)) (fun t _ => by
           rw [norm_m_cexp hcre]; exact m_le_one hδ t)
-      norm_num at this
-      linarith
+      grind
     have hy : 1 / 9 ≤ (1 + |x|) ^ (-(1 + η)) := by
       rw [Real.rpow_neg (by positivity), one_div]
       apply inv_anti₀ (by positivity)
       calc (1 + |x|) ^ (1 + η) ≤ 3 ^ (1 + η) :=
             Real.rpow_le_rpow (by positivity) (by linarith) (by linarith)
         _ ≤ 3 ^ (2:ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
-        _ = 9 := by rw [Real.rpow_two]; norm_num
+        _ = 9 := by linarith
     refine hb.trans ?_
     nlinarith
 
@@ -444,9 +413,7 @@ theorem holder_weight {α : Type*} [MeasurableSpace α] (μ : Measure α) {p : �
         ENNReal.rpow_le_rpow h hp0.le
     _ = (∫⁻ z, a z ∂μ) ^ (p - 1) * ∫⁻ z, a z * b z ^ p ∂μ := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
-        have h1 : 1 / q * p = p - 1 := by
-          have : q⁻¹ = 1 - p⁻¹ := by linarith
-          rw [one_div, this]; field_simp
+        have h1 : 1 / q * p = p - 1 := by grind
         have h2 : 1 / p * p = 1 := by field_simp
         rw [h1, h2, ENNReal.rpow_one]
 
@@ -514,8 +481,7 @@ theorem integral_E1 (φ : E1 → ℂ) : ∫ ξ, φ ξ = ∫ t : ℝ, φ (ι1 t) 
     (fun v => φ (WithLp.toLp 2 v))
   calc ∫ ξ, φ ξ = ∫ v : Fin 1 → ℝ, φ (WithLp.toLp 2 v) := h1.symm
     _ = ∫ t, φ (WithLp.toLp 2 ((MeasurableEquiv.funUnique (Fin 1) ℝ).symm t)) := h2.symm
-    _ = ∫ t, φ (ι1 t) := by
-        congr 1
+    _ = ∫ t, φ (ι1 t) := by tauto
 
 theorem norm_ι1 (t : ℝ) : ‖ι1 t‖ = |t| := by
   simp [ι1, EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
@@ -570,32 +536,23 @@ theorem K_eq_interval {δ : ℝ} (hδ : 0 < δ) (x : E1) :
     push_cast
     ring
   · intro t ht
-    have h1 : 1 ≤ |t| := by
-      simp only [Set.mem_Ioc, not_and_or, not_lt, not_le] at ht
-      rcases ht with h | h
-      · rw [abs_of_neg (by linarith)]; linarith
-      · rw [abs_of_pos (by linarith)]; linarith
+    have h1 : 1 ≤ |t| := by grind
     rw [M_eq_zero hδ (by rw [norm_ι1]; exact h1), mul_zero]
 
 theorem continuous_K {δ : ℝ} (hδ : 0 < δ) : Continuous (K δ) := by
   have hL : Continuous fun p : E1 × E1 => (-innerₗ E1) p.1 p.2 := by
-    have : (fun p : E1 × E1 => (-innerₗ E1) p.1 p.2) = fun p => -inner ℝ p.1 p.2 := by
-      funext p; simp
+    have : (fun p : E1 × E1 => (-innerₗ E1) p.1 p.2) = fun p => -inner ℝ p.1 p.2 := by simp
     rw [this]
     exact continuous_inner.neg
   exact VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar hL (integrable_M hδ)
 
 theorem integrable_K {δ : ℝ} (hδ : 0 < δ) : Integrable (K δ) := by
   obtain ⟨C, hC0, hC⟩ := kernel_decay hδ
-  have hη : ((Module.finrank ℝ E1 : ℕ) : ℝ) < 1 + min δ (1 / 2) := by
-    rw [finrank_euclideanSpace_fin]
-    have : 0 < min δ (1 / 2) := lt_min hδ (by norm_num)
-    push_cast
-    linarith
+  have hη : ((Module.finrank ℝ E1 : ℕ) : ℝ) < 1 + min δ (1 / 2) := by aesop
   refine ((integrable_one_add_norm hη).const_mul C).mono'
     (continuous_K hδ).aestronglyMeasurable (Filter.Eventually.of_forall fun x => ?_)
   rw [K_eq_interval hδ, norm_E1]
-  exact hC (x 0)
+  grind
 
 theorem conv_identity {δ : ℝ} (hδ : 0 < δ) (f : SchwartzMap E1 ℂ) (x : E1) :
     𝓕⁻ (fun ξ : E1 => (((max (1 - ‖ξ‖ ^ 2) 0) ^ δ : ℝ) : ℂ) * 𝓕 (f : E1 → ℂ) ξ) x =
@@ -604,7 +561,6 @@ theorem conv_identity {δ : ℝ} (hδ : 0 < δ) (f : SchwartzMap E1 ℂ) (x : E1
   rw [Real.fourierInv_eq']
   simp_rw [Real.fourier_eq', smul_eq_mul]
   have hMc := continuous_M hδ
-  have hfc := f.continuous
   have hint : Integrable (Function.uncurry fun (ξ y : E1) =>
       Complex.exp (↑(2 * π * inner ℝ ξ x) * Complex.I) *
         (M δ ξ * (Complex.exp (↑(-2 * π * inner ℝ y ξ) * Complex.I) * f y)))
@@ -661,7 +617,7 @@ theorem OMA.solution : OMA.R_wp_bochner_riesz_conjecture_R1.H1 := by
   have hpt : ∀ x, ‖∫ y, K δ (x - y) * f y‖ₑ ^ p ≤ (∫⁻ y, ‖K δ (x - y)‖ₑ * ‖f y‖ₑ) ^ p := by
     intro x
     refine ENNReal.rpow_le_rpow ((enorm_integral_le_lintegral_enorm _).trans_eq ?_) hp0.le
-    simp_rw [enorm_mul]
+    simp
   have hy := BRYoung.young (volume : Measure E1) hp (continuous_K hδ).aemeasurable
     f.continuous.measurable
   calc (∫⁻ x, ‖∫ y, K δ (x - y) * f y‖ₑ ^ p) ^ (1 / p)

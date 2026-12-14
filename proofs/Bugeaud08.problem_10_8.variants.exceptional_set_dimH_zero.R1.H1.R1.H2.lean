@@ -1,90 +1,56 @@
 import OMAReductions.R_Bugeaud08_problem_10_8_variants_exceptional_set_dimH_zero_R1_H1_R1
 
-/-!
-# Proof of `Bugeaud08.problem_10_8.variants.exceptional_set_dimH_zero.R1.H1.R1.H2`
+-- Step Bugeaud08.problem_10_8.variants.exceptional_set_dimH_zero.R1.H1.R1.H2: hypothesis H2 of reduction Bugeaud08.problem_10_8.variants.exceptional_set_dimH_zero.R1.H1.R1
+-- Credit: @AscentSB
+-- H2 := ∀ A : Set ℝ, (∀ ε : ℝ, 0 < ε → ∃ C : ℝ, ∀ n : ℕ, ∃ J : Finset ℤ,       (J.card : ℝ) ≤ C * (2 : ℝ) ^ (ε * n) ∧       ∀ ξ ∈ A, ∃ m ∈ J, (m : ℝ) / 2 ^ n ≤ ξ ∧ ξ ≤ ((m : ℝ) + 1) / 2 ^ n) →     dimH A = 0
 
-If a set `A : Set ℝ` admits, for every `ε > 0`, a constant `C` and covers by at most
-`C * 2 ^ (ε * n)` closed dyadic intervals of length `2 ^ (-n)` for every `n : ℕ`, then
-for every positive `d : ℝ≥0` taking `ε = d` shows `μH[d] A ≤ ENNReal.ofReal C < ∞`,
-hence `dimH A ≤ d`. Therefore `dimH A = 0`.
--/
-
-open Filter Set MeasureTheory
-open scoped Topology NNReal ENNReal MeasureTheory
-
-private lemma ediam_dyadic_Icc (n : ℕ) (m : ℤ) :
-    Metric.ediam (Icc ((m : ℝ) / 2 ^ n) (((m : ℝ) + 1) / 2 ^ n)) ≤
-      ENNReal.ofReal ((2 : ℝ)⁻¹ ^ n) := by
-  refine Metric.ediam_le fun x hx y hy => ?_
-  rw [edist_dist, Real.dist_eq]
-  apply ENNReal.ofReal_le_ofReal
-  have hdiff : ((m : ℝ) + 1) / (2 : ℝ) ^ n - (m : ℝ) / (2 : ℝ) ^ n = (2 : ℝ)⁻¹ ^ n := by
-    rw [← sub_div, show ((m : ℝ) + 1) - (m : ℝ) = 1 by ring, one_div, inv_pow]
-  rw [abs_le]
-  constructor <;> linarith [hx.1, hx.2, hy.1, hy.2, hdiff]
-
-private lemma inv_two_pow_rpow_mul (d : ℝ) (n : ℕ) :
-    (2 : ℝ) ^ (d * (n : ℝ)) * ((2 : ℝ)⁻¹ ^ n) ^ d = 1 := by
-  have h2 : (0 : ℝ) < 2 := by norm_num
-  have h1 : ((2 : ℝ)⁻¹ ^ n) ^ d = ((2 : ℝ) ^ (d * (n : ℝ)))⁻¹ := by
-    rw [← Real.rpow_natCast (2 : ℝ)⁻¹ n, ← Real.rpow_mul (by positivity),
-      Real.inv_rpow h2.le, mul_comm (n : ℝ) d]
-  rw [h1, mul_inv_cancel₀ (by positivity)]
-
-theorem OMA.solution :
-    OMA.R_Bugeaud08_problem_10_8_variants_exceptional_set_dimH_zero_R1_H1_R1.H2 := by
+theorem OMA.solution : OMA.R_Bugeaud08_problem_10_8_variants_exceptional_set_dimH_zero_R1_H1_R1.H2 := by
   intro A hA
-  refine le_antisymm (dimH_le fun d hd => ?_) zero_le
-  by_contra hpos
-  have hd_pos : (0 : ℝ) < (d : ℝ) := by
-    have h0 : d ≠ 0 := by
-      intro h0
-      subst h0
-      exact hpos (by simp)
-    exact NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr h0)
-  obtain ⟨C, hC⟩ := hA (d : ℝ) hd_pos
-  choose J hJcard hJcov using hC
-  let r : ℕ → ℝ≥0∞ := fun n => ENNReal.ofReal ((2 : ℝ)⁻¹ ^ n)
-  let t : (n : ℕ) → J n → Set ℝ :=
-    fun n m => Icc ((m.1 : ℝ) / 2 ^ n) (((m.1 : ℝ) + 1) / 2 ^ n)
-  have hr : Tendsto r atTop (𝓝 0) := by
-    have h0 : Tendsto (fun n : ℕ => (2 : ℝ)⁻¹ ^ n) atTop (𝓝 0) :=
-      tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-    simpa only [r, ENNReal.ofReal_zero] using ENNReal.tendsto_ofReal h0
-  have ht : ∀ᶠ n in atTop, ∀ m : J n, Metric.ediam (t n m) ≤ r n :=
-    Eventually.of_forall fun n m => ediam_dyadic_Icc n m.1
-  have hcov : ∀ᶠ n in atTop, A ⊆ ⋃ m : J n, t n m :=
-    Eventually.of_forall fun n ξ hξ => by
-      obtain ⟨m, hm, hlo, hhi⟩ := hJcov n ξ hξ
-      exact mem_iUnion.mpr ⟨⟨m, hm⟩, ⟨hlo, hhi⟩⟩
-  have hμ : μH[(d : ℝ)] A ≤
-      liminf (fun n => ∑ m : J n, Metric.ediam (t n m) ^ (d : ℝ)) atTop :=
-    Measure.hausdorffMeasure_le_liminf_sum (d : ℝ) A r hr t ht hcov
-  have hsum_le : ∀ n : ℕ,
-      (∑ m : J n, Metric.ediam (t n m) ^ (d : ℝ)) ≤ ENNReal.ofReal C := by
+  refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun δ hδ _ => ?_) bot_le
+  rw [zero_add]
+  apply dimH_le_of_hausdorffMeasure_ne_top
+  obtain ⟨C, hC⟩ := hA δ (by exact_mod_cast hδ)
+  choose J hJc hJcov using hC
+  have hr : Filter.Tendsto (fun n : ℕ => ENNReal.ofReal (1 / 2 ^ n)) Filter.atTop (nhds 0) := by
+    rw [← ENNReal.ofReal_zero]
+    apply ENNReal.tendsto_ofReal
+    simp only [one_div, ← inv_pow]
+    exact tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have hdiam : ∀ (n : ℕ) (m : ℤ),
+      Metric.ediam (Set.Icc ((m : ℝ) / 2 ^ n) (((m : ℝ) + 1) / 2 ^ n)) = ENNReal.ofReal (1 / 2 ^ n) := by
+    intro n m
+    rw [Real.ediam_Icc]
+    congr 1
+    ring
+  have hbound : ∀ n : ℕ, ∑ i : J n,
+      Metric.ediam (Set.Icc (((i : ℤ) : ℝ) / 2 ^ n) ((((i : ℤ) : ℝ) + 1) / 2 ^ n)) ^ (δ : ℝ)
+        ≤ ENNReal.ofReal C := by
     intro n
-    calc
-      (∑ m : J n, Metric.ediam (t n m) ^ (d : ℝ))
-          ≤ ∑ _m : J n, (r n) ^ (d : ℝ) := by
-            refine Finset.sum_le_sum fun m _ => ?_
-            exact ENNReal.rpow_le_rpow (ediam_dyadic_Icc n m.1) (NNReal.coe_nonneg d)
-      _ = ((J n).card : ℝ≥0∞) * (r n) ^ (d : ℝ) := by
-            rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]
-      _ = ENNReal.ofReal (((J n).card : ℝ) * ((2 : ℝ)⁻¹ ^ n) ^ (d : ℝ)) := by
-            dsimp only [r]
-            rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast,
-              ENNReal.ofReal_rpow_of_nonneg (by positivity) (NNReal.coe_nonneg d)]
-      _ ≤ ENNReal.ofReal C := by
-            apply ENNReal.ofReal_le_ofReal
-            calc
-              ((J n).card : ℝ) * ((2 : ℝ)⁻¹ ^ n) ^ (d : ℝ)
-                  ≤ (C * (2 : ℝ) ^ ((d : ℝ) * (n : ℝ))) * ((2 : ℝ)⁻¹ ^ n) ^ (d : ℝ) :=
-                    mul_le_mul_of_nonneg_right (hJcard n) (by positivity)
-              _ = C * ((2 : ℝ) ^ ((d : ℝ) * (n : ℝ)) * ((2 : ℝ)⁻¹ ^ n) ^ (d : ℝ)) := by ring
-              _ = C := by rw [inv_two_pow_rpow_mul, mul_one]
-  have hlim : liminf (fun n => ∑ m : J n, Metric.ediam (t n m) ^ (d : ℝ)) atTop ≤
-      ENNReal.ofReal C :=
-    liminf_le_of_frequently_le' (Eventually.of_forall hsum_le).frequently
-  have hle_top : μH[(d : ℝ)] A ≤ ENNReal.ofReal C := hμ.trans hlim
-  rw [hd] at hle_top
-  exact ENNReal.ofReal_ne_top (top_le_iff.mp hle_top)
+    simp only [hdiam, Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]
+    have h2 : (0 : ℝ) ≤ 1 / 2 ^ n := by positivity
+    rw [ENNReal.ofReal_rpow_of_nonneg h2 δ.coe_nonneg, ← ENNReal.ofReal_natCast,
+      ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+    apply ENNReal.ofReal_le_ofReal
+    have hk : (1 / (2 : ℝ) ^ n) ^ (δ : ℝ) * (2 : ℝ) ^ ((δ : ℝ) * n) = 1 := by
+      rw [mul_comm (δ : ℝ), Real.rpow_mul (by norm_num), Real.rpow_natCast,
+        ← Real.mul_rpow h2 (by positivity)]
+      rw [one_div, inv_mul_cancel₀ (by positivity), Real.one_rpow]
+    have hpos : 0 ≤ (1 / (2 : ℝ) ^ n) ^ (δ : ℝ) := Real.rpow_nonneg h2 _
+    calc ((J n).card : ℝ) * (1 / 2 ^ n) ^ (δ : ℝ)
+        ≤ C * (2 : ℝ) ^ ((δ : ℝ) * n) * (1 / 2 ^ n) ^ (δ : ℝ) :=
+          mul_le_mul_of_nonneg_right (hJc n) hpos
+      _ = C := by rw [mul_assoc, mul_comm ((2 : ℝ) ^ _), hk, mul_one]
+  refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := C)) ?_
+  calc MeasureTheory.Measure.hausdorffMeasure (δ : ℝ) A
+      ≤ Filter.liminf (fun n : ℕ => ∑ i : J n,
+          Metric.ediam (Set.Icc (((i : ℤ) : ℝ) / 2 ^ n) ((((i : ℤ) : ℝ) + 1) / 2 ^ n)) ^ (δ : ℝ))
+          Filter.atTop :=
+        MeasureTheory.Measure.hausdorffMeasure_le_liminf_sum (δ : ℝ) A _ hr
+          (fun n (i : J n) => Set.Icc (((i : ℤ) : ℝ) / 2 ^ n) ((((i : ℤ) : ℝ) + 1) / 2 ^ n))
+          (Filter.Eventually.of_forall fun n i => (hdiam n i).le)
+          (Filter.Eventually.of_forall fun n ξ hξ => by
+            obtain ⟨m, hm, h1, h2⟩ := hJcov n ξ hξ
+            exact Set.mem_iUnion.2 ⟨⟨m, hm⟩, h1, h2⟩)
+    _ ≤ Filter.liminf (fun _ : ℕ => ENNReal.ofReal C) Filter.atTop :=
+        Filter.liminf_le_liminf (Filter.Eventually.of_forall hbound)
+    _ = ENNReal.ofReal C := Filter.liminf_const _

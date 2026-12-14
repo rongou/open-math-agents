@@ -1,53 +1,28 @@
 import OMAReductions.R_Erdos890_erdos_890_parts_a_R1
 
-/-! Finite admissibility of the factorial family. At p ≤ k choose t = 1.
-For p > k choose (k!)²t = 1, so the consecutive integers reduce to
-1, ..., k. The Chinese remainder theorem combines the choices. -/
--- Credit: @marcusbuffett
 open Finset
 
 theorem OMA.solution : OMA.R_Erdos890_erdos_890_parts_a_R1.H2 := by
   classical
   intro k hk B
-  let F := k.factorial
-  let L := F^2
-  let P := (range (B+1)).filter Nat.Prime
-  let r (p : ℕ) : ZMod p := if p ≤ k then 1 else (L : ZMod p)⁻¹
-  let b (p : ℕ) : ℕ := (r p).val
-  obtain ⟨a,ha⟩ := Nat.chineseRemainderOfFinset b id P
-    (fun p hp => (mem_filter.mp hp).2.ne_zero)
-    (fun p hp q hq hpq => (Nat.coprime_primes (mem_filter.mp hp).2 (mem_filter.mp hq).2).2 hpq)
-  refine ⟨a,B.factorial,Nat.factorial_pos _,?_⟩
-  intro j p hp hB
-  letI : Fact p.Prime := ⟨hp⟩
-  let t := a+B.factorial*j
-  have hmod : (t : ZMod p) = r p := by
-    have he := (ZMod.natCast_eq_natCast_iff a (b p) p).2 (ha p (mem_filter.mpr ⟨mem_range.mpr (by omega),hp⟩))
-    have hd := (ZMod.natCast_eq_zero_iff _ p).2 (hp.dvd_factorial.mpr hB)
-    simpa [t, hd,b] using he
-  change ¬p ∣ t ∧ _
-  by_cases hsmall : p ≤ k
-  · have ht : (t : ZMod p) = 1 := hmod.trans (if_pos hsmall)
-    refine ⟨fun h => one_ne_zero (ht.symm.trans ((ZMod.natCast_eq_zero_iff _ p).2 h)),?_⟩
-    intro i hi hik hdiv
-    have hif : i ∣ F := Nat.dvd_factorial hi hik.le
-    have hco : F^2 / i = F * (F/i) := by rw [pow_two,Nat.mul_div_assoc _ hif]
-    have hpd : p ∣ F^2/i := hco ▸ (hp.dvd_factorial.mpr hsmall).trans (dvd_mul_right _ _)
-    have hz := (ZMod.natCast_eq_zero_iff _ p).2 hdiv
-    change (((F^2/i)*t+1 : ℕ) : ZMod p) = 0 at hz
-    simp only [Nat.cast_add,Nat.cast_mul,Nat.cast_one,(ZMod.natCast_eq_zero_iff _ p).2 hpd,zero_mul,zero_add] at hz
-    exact one_ne_zero hz
-  · have hL : (L : ZMod p) ≠ 0 := fun h =>
-      hsmall (hp.dvd_factorial.mp (hp.dvd_of_dvd_pow ((ZMod.natCast_eq_zero_iff L p).1 h)))
-    have ht : (t : ZMod p) = (L : ZMod p)⁻¹ := hmod.trans (if_neg hsmall)
-    have hprod : (L : ZMod p)*(t : ZMod p) = 1 := by rw [ht,mul_inv_cancel₀ hL]
-    refine ⟨fun h => (inv_ne_zero hL) (ht.symm.trans ((ZMod.natCast_eq_zero_iff _ p).2 h)),?_⟩
-    intro i hi hik hdiv
-    have hif : i ∣ L := (Nat.dvd_factorial hi hik.le).trans (dvd_pow_self _ (by decide : 2 ≠ 0))
-    have he : i*((L/i)*t+1) = L*t+i := by rw [mul_add,←mul_assoc,Nat.mul_div_cancel' hif,mul_one]
-    have hd : p ∣ L*t+i := he ▸ hdiv.trans (dvd_mul_left _ _)
-    have hz := (ZMod.natCast_eq_zero_iff _ p).2 hd
-    rw [Nat.cast_add,Nat.cast_mul,hprod] at hz
-    have hd' : p ∣ i+1 := (ZMod.natCast_eq_zero_iff _ p).1 (by simpa [add_comm] using hz)
-    have := Nat.le_of_dvd (Nat.succ_pos i) hd'
-    omega
+  let r (p : ℕ) : ZMod p := if p ≤ k then 1 else ((k.factorial ^ 2 : ℕ) : ZMod p)⁻¹
+  obtain ⟨a, ha⟩ := Nat.chineseRemainderOfFinset (fun p => (r p).val) id ((range (B+1)).filter Nat.Prime) (fun p hp => (mem_filter.1 hp).2.ne_zero) fun p hp q hq hpq => (Nat.coprime_primes (mem_filter.1 hp).2 (mem_filter.1 hq).2).2 hpq
+  refine ⟨a, B.factorial, Nat.factorial_pos _, fun j p hp hB => ?_⟩
+  have := Fact.mk hp
+  have hmod : (a : ZMod p) + B.factorial * j = r p := by
+    simpa [(ZMod.natCast_eq_zero_iff _ p).2 (hp.dvd_factorial.2 hB)] using (ZMod.natCast_eq_natCast_iff a _ p).2 (ha p (mem_filter.2 ⟨mem_range.2 (by omega), hp⟩))
+  simp only [← ZMod.natCast_eq_zero_iff, Nat.cast_add, Nat.cast_mul, Nat.cast_one, hmod]
+  have hi i (hi : 0 < i) (hik : i < k) : i ∣ k.factorial ^ 2 := (Nat.dvd_factorial hi hik.le).trans (dvd_pow_self _ two_ne_zero)
+  by_cases hs : p ≤ k
+  · refine ⟨by simp [r, hs], fun i h1 h2 => ?_⟩
+    rw [(ZMod.natCast_eq_zero_iff _ p).2 ((hp.dvd_factorial.2 hs).trans (Nat.dvd_div_of_mul_dvd (by rw [sq]; exact mul_dvd_mul_right (Nat.dvd_factorial h1 h2.le) _)))]
+    simp
+  have hF : (k.factorial : ZMod p) ≠ 0 := by
+    rw [Ne, ZMod.natCast_eq_zero_iff]; exact fun h => hs (hp.dvd_factorial.1 h)
+  refine ⟨by simp [r, hs, hF], fun i h1 h2 => ?_⟩
+  have h3 : ∀ m, 0 < m → m ≤ k → (m : ZMod p) ≠ 0 := fun m h h' => by
+    rw [Ne, ZMod.natCast_eq_zero_iff]; exact fun h'' => hs (by linarith [Nat.le_of_dvd h h''])
+  rw [Nat.cast_div (hi i h1 h2) (h3 i h1 h2.le)]
+  simp only [r, hs, if_false]
+  rw [div_mul_eq_mul_div, mul_inv_cancel₀ (by simpa using hF), div_add_one (h3 i h1 h2.le)]
+  exact div_ne_zero (by exact_mod_cast h3 (1 + i) (by omega) (by omega)) (h3 i h1 h2.le)

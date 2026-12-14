@@ -5,23 +5,23 @@ import Mathlib.Tactic
 # Proof of reduction step oeis-a123487.R1.H1
 
 Certifies `∀ p : ℕ, p.Prime → p ≤ 53 → ∃ q : ℕ, q.Prime ∧ ((q ^ p - 1) / (q - 1)).Prime`
-using a verified recursive Pocklington primality checker (`checkCert`) evaluated on all
+using a verified recursive Pocklington primality checker (`q7`) evaluated on all
 16 primes `p ≤ 53` via `decide +kernel`.
 -/
 
 namespace OMA.Proof.oeis_a123487_R1_H1
 
-private def modPow (b e m : ℕ) : ℕ :=
+private def q0 (b e m : ℕ) : ℕ :=
   if e = 0 then 1 % m
   else
-    let half := modPow b (e / 2) m
+    let half := q0 b (e / 2) m
     let sq := (half * half) % m
     if e % 2 = 0 then sq else (sq * (b % m)) % m
 
-private lemma modPow_eq (b e m : ℕ) : modPow b e m = b ^ e % m := by
+private lemma q1 (b e m : ℕ) : q0 b e m = b ^ e % m := by
   induction e using Nat.strong_induction_on with
   | h e ih =>
-    rw [modPow]
+    rw [q0]
     split_ifs with he0 hmod
     · subst he0; simp
     · have hlt : e / 2 < e := Nat.div_lt_self (Nat.pos_of_ne_zero he0) (by decide)
@@ -35,12 +35,12 @@ private lemma modPow_eq (b e m : ℕ) : modPow b e m = b ^ e % m := by
       conv_rhs => rw [he, pow_add, pow_add, pow_one]
       simp [Nat.mul_mod]
 
-private def isPrimeSmall (n : ℕ) : Bool :=
+private def q2 (n : ℕ) : Bool :=
   decide (2 ≤ n) && decide (n ≤ 1000000) &&
     (List.range 1001).all (fun d => decide (d < 2) || decide (n < d * d) || n % d != 0)
 
-private lemma isPrimeSmall_sound {n : ℕ} (h : isPrimeSmall n = true) : Nat.Prime n := by
-  simp only [isPrimeSmall, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+private lemma q3 {n : ℕ} (h : q2 n = true) : Nat.Prime n := by
+  simp only [q2, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
     List.mem_range, Bool.or_eq_true, bne_iff_ne, ne_eq] at h
   rcases h with ⟨⟨hn2, hnM⟩, hall⟩
   by_contra hnp
@@ -65,46 +65,46 @@ private def PockCert.val : PockCert → ℕ
 mutual
   private def PockCert.weight : PockCert → ℕ
     | .small _ => 1
-    | .node _ _ facs => 1 + weightList facs
+    | .node _ _ facs => 1 + q4 facs
 
-  private def weightList : List (PockCert × ℕ) → ℕ
+  private def q4 : List (PockCert × ℕ) → ℕ
     | [] => 0
-    | (c, _) :: rest => c.weight + weightList rest
+    | (c, _) :: rest => c.weight + q4 rest
 end
 
-private lemma weight_le_weightList {c : PockCert} {e : ℕ} {l : List (PockCert × ℕ)}
-    (hmem : (c, e) ∈ l) : c.weight ≤ weightList l := by
+private lemma q5 {c : PockCert} {e : ℕ} {l : List (PockCert × ℕ)}
+    (hmem : (c, e) ∈ l) : c.weight ≤ q4 l := by
   induction l with
   | nil => cases hmem
   | cons x xs ih =>
     rcases x with ⟨c', e'⟩
     rcases List.mem_cons.mp hmem with h | h
-    · cases h; simp [weightList]
-    · have := ih h; simp [weightList]; omega
+    · cases h; simp [q4]
+    · have := ih h; simp [q4]; omega
 
-private def prodPow : List (PockCert × ℕ) → ℕ
+private def q6 : List (PockCert × ℕ) → ℕ
   | [] => 1
-  | (c, e) :: rest => c.val ^ e * prodPow rest
+  | (c, e) :: rest => c.val ^ e * q6 rest
 
 mutual
-  private def checkCert : PockCert → Bool
-    | .small p => isPrimeSmall p
+  private def q7 : PockCert → Bool
+    | .small p => q2 p
     | .node n a facs =>
-      let F := prodPow facs
+      let F := q6 facs
       decide (2 ≤ n) && decide (1 < a) && decide (a < n) &&
-        (modPow a (n - 1) n == 1) &&
+        (q0 a (n - 1) n == 1) &&
         decide (n < F * F) && ((n - 1) % F == 0) &&
-        checkFacs 0 n a facs
+        q8 0 n a facs
 
-  private def checkFacs (prev n a : ℕ) : List (PockCert × ℕ) → Bool
+  private def q8 (prev n a : ℕ) : List (PockCert × ℕ) → Bool
     | [] => true
     | (c, e) :: rest =>
-      decide (prev < c.val) && decide (0 < e) && checkCert c &&
-        (Nat.gcd (modPow a ((n - 1) / c.val) n - 1) n == 1) &&
-        checkFacs c.val n a rest
+      decide (prev < c.val) && decide (0 < e) && q7 c &&
+        (Nat.gcd (q0 a ((n - 1) / c.val) n - 1) n == 1) &&
+        q8 c.val n a rest
 end
 
-private lemma dvd_of_prime_pow_dvd_mul_not_dvd {q e ord k : ℕ} (hq : q.Prime)
+private lemma q9 {q e ord k : ℕ} (hq : q.Prime)
     (hdvd : q ^ e ∣ ord * k) (hndvd : ¬ q ^ e ∣ ord) : q ∣ k := by
   induction e generalizing ord with
   | zero => simp at hndvd
@@ -124,14 +124,14 @@ private lemma dvd_of_prime_pow_dvd_mul_not_dvd {q e ord k : ℕ} (hq : q.Prime)
       have hq_pow : q ∣ q ^ (e + 1) := dvd_pow_self q (Nat.succ_ne_zero e)
       exact hcop.dvd_of_dvd_mul_left (dvd_trans hq_pow hdvd)
 
-private lemma zmod_eq_mod {n p : ℕ} (hpn : p ∣ n) (x : ℕ) :
+private lemma q10 {n p : ℕ} (hpn : p ∣ n) (x : ℕ) :
     (x : ZMod p) = ((x % n : ℕ) : ZMod p) := by
   conv_lhs => rw [← Nat.div_add_mod x n]
   push_cast
   have hn0 : (n : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff n p).mpr hpn
   simp [hn0]
 
-private lemma prime_pow_dvd_sub_one_of_fac {n a p q e : ℕ}
+private lemma q11 {n a p q e : ℕ}
     (hp : p.Prime) (hpn : p ∣ n) (hn2 : 2 ≤ n) (hpa : a ^ (n - 1) % n = 1)
     (hq : q.Prime) (he : 0 < e) (hqe : q ^ e ∣ n - 1)
     (hgcd : Nat.gcd (a ^ ((n - 1) / q) % n - 1) n = 1) :
@@ -140,7 +140,7 @@ private lemma prime_pow_dvd_sub_one_of_fac {n a p q e : ℕ}
   have hapow : (a : ZMod p) ^ (n - 1) = 1 := by
     calc (a : ZMod p) ^ (n - 1)
         = ((a ^ (n - 1) : ℕ) : ZMod p) := by push_cast; rfl
-      _ = ((a ^ (n - 1) % n : ℕ) : ZMod p) := zmod_eq_mod hpn _
+      _ = ((a ^ (n - 1) % n : ℕ) : ZMod p) := q10 hpn _
       _ = 1 := by rw [hpa]; simp
   have ha0 : (a : ZMod p) ≠ 0 := by
     intro h0
@@ -155,7 +155,7 @@ private lemma prime_pow_dvd_sub_one_of_fac {n a p q e : ℕ}
   have hqe_ord : q ^ e ∣ orderOf u := by
     by_contra hndvd
     rcases hord_dvd with ⟨k, hk⟩
-    have hqk : q ∣ k := dvd_of_prime_pow_dvd_mul_not_dvd hq (hk ▸ hqe) hndvd
+    have hqk : q ∣ k := q9 hq (hk ▸ hqe) hndvd
     rcases hqk with ⟨k', rfl⟩
     have hq_dvd_nm1 : q ∣ n - 1 := dvd_trans (dvd_pow_self q (by omega)) hqe
     have hdiv : (n - 1) / q = orderOf u * k' := by
@@ -168,7 +168,7 @@ private lemma prime_pow_dvd_sub_one_of_fac {n a p q e : ℕ}
       simpa [u] using congrArg Units.val hu_div
     set x := a ^ ((n - 1) / q) % n
     have hx_zmod : (x : ZMod p) = 1 := by
-      rw [← zmod_eq_mod hpn, Nat.cast_pow, ha_div]
+      rw [← q10 hpn, Nat.cast_pow, ha_div]
     have hx_ne0 : x ≠ 0 := by
       intro hx0
       rw [hx0, Nat.cast_zero] at hx_zmod
@@ -184,41 +184,41 @@ private lemma prime_pow_dvd_sub_one_of_fac {n a p q e : ℕ}
       orderOf_dvd_card (x := u)
   exact dvd_trans hqe_ord hord_p1
 
-private lemma checkFacs_lt {prev n a : ℕ} {l : List (PockCert × ℕ)}
-    (h : checkFacs prev n a l = true) : ∀ y ∈ l, prev < y.1.val := by
+private lemma q12 {prev n a : ℕ} {l : List (PockCert × ℕ)}
+    (h : q8 prev n a l = true) : ∀ y ∈ l, prev < y.1.val := by
   induction l generalizing prev with
   | nil => simp
   | cons x xs ih =>
     rcases x with ⟨c, e⟩
-    simp only [checkFacs, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+    simp only [q8, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
     rcases h with ⟨⟨⟨⟨hprev, _⟩, _⟩, _⟩, hrest⟩
     intro y hy
     rcases List.mem_cons.mp hy with rfl | hy'
     · exact hprev
     · exact Nat.lt_trans hprev (ih hrest y hy')
 
-private lemma checkFacs_primes {prev n a : ℕ} {l : List (PockCert × ℕ)}
-    (IH : ∀ y ∈ l, checkCert y.1 = true → y.1.val.Prime)
-    (h : checkFacs prev n a l = true) : ∀ y ∈ l, y.1.val.Prime := by
+private lemma q13 {prev n a : ℕ} {l : List (PockCert × ℕ)}
+    (IH : ∀ y ∈ l, q7 y.1 = true → y.1.val.Prime)
+    (h : q8 prev n a l = true) : ∀ y ∈ l, y.1.val.Prime := by
   induction l generalizing prev with
   | nil => simp
   | cons x xs ih =>
     rcases x with ⟨c, e⟩
-    simp only [checkFacs, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+    simp only [q8, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
     rcases h with ⟨⟨⟨⟨_, _⟩, hchk⟩, _⟩, hrest⟩
     intro y hy
     rcases List.mem_cons.mp hy with rfl | hy'
     · exact IH (c, e) List.mem_cons_self hchk
     · exact ih (fun z hz => IH z (List.mem_cons_of_mem _ hz)) hrest y hy'
 
-private lemma coprime_prodPow_of_lt {q : ℕ} (hq : q.Prime) {l : List (PockCert × ℕ)}
+private lemma q14 {q : ℕ} (hq : q.Prime) {l : List (PockCert × ℕ)}
     (hpr : ∀ y ∈ l, y.1.val.Prime)
-    (hlt : ∀ y ∈ l, q < y.1.val) : Nat.Coprime q (prodPow l) := by
+    (hlt : ∀ y ∈ l, q < y.1.val) : Nat.Coprime q (q6 l) := by
   induction l with
-  | nil => simp [prodPow]
+  | nil => simp [q6]
   | cons x xs ih =>
     rcases x with ⟨c, e⟩
-    dsimp [prodPow]
+    dsimp [q6]
     have hc_pr : c.val.Prime := hpr (c, e) List.mem_cons_self
     have hqc : Nat.Coprime q c.val := by
       refine hq.coprime_iff_not_dvd.mpr fun hd => ?_
@@ -230,42 +230,42 @@ private lemma coprime_prodPow_of_lt {q : ℕ} (hq : q.Prime) {l : List (PockCert
       (ih (fun y hy => hpr y (List.mem_cons_of_mem _ hy))
         (fun y hy => hlt y (List.mem_cons_of_mem _ hy)))
 
-private lemma prodPow_dvd_of_checkFacs {n a p prev : ℕ}
+private lemma q15 {n a p prev : ℕ}
     (hp : p.Prime) (hpn : p ∣ n) (hn2 : 2 ≤ n) (hpa : a ^ (n - 1) % n = 1) :
     ∀ l : List (PockCert × ℕ),
-      (∀ y ∈ l, checkCert y.1 = true → y.1.val.Prime) →
-      checkFacs prev n a l = true →
-      prodPow l ∣ n - 1 →
-      prodPow l ∣ p - 1 := by
+      (∀ y ∈ l, q7 y.1 = true → y.1.val.Prime) →
+      q8 prev n a l = true →
+      q6 l ∣ n - 1 →
+      q6 l ∣ p - 1 := by
   intro l
   induction l generalizing prev with
   | nil =>
     intro _ _ _
-    simp [prodPow]
+    simp [q6]
   | cons x xs ih =>
     intro IH hcf hdvd
     rcases x with ⟨c, e⟩
     have hcf' := hcf
-    simp only [checkFacs, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcf'
+    simp only [q8, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcf'
     rcases hcf' with ⟨⟨⟨⟨_, he⟩, hchk⟩, hgcd⟩, hrest⟩
     have hc_pr : c.val.Prime := IH (c, e) List.mem_cons_self hchk
-    have hdvd_split : c.val ^ e ∣ n - 1 ∧ prodPow xs ∣ n - 1 := by
-      dsimp [prodPow] at hdvd
+    have hdvd_split : c.val ^ e ∣ n - 1 ∧ q6 xs ∣ n - 1 := by
+      dsimp [q6] at hdvd
       exact ⟨dvd_trans (dvd_mul_right _ _) hdvd, dvd_trans (dvd_mul_left _ _) hdvd⟩
-    rw [modPow_eq] at hgcd
+    rw [q1] at hgcd
     have hce_p1 : c.val ^ e ∣ p - 1 :=
-      prime_pow_dvd_sub_one_of_fac hp hpn hn2 hpa hc_pr he hdvd_split.1 hgcd
-    have hxs_p1 : prodPow xs ∣ p - 1 :=
+      q11 hp hpn hn2 hpa hc_pr he hdvd_split.1 hgcd
+    have hxs_p1 : q6 xs ∣ p - 1 :=
       ih (fun y hy => IH y (List.mem_cons_of_mem _ hy)) hrest hdvd_split.2
-    have hcop : Nat.Coprime (c.val ^ e) (prodPow xs) :=
-      (coprime_prodPow_of_lt hc_pr
-        (checkFacs_primes (fun y hy => IH y (List.mem_cons_of_mem _ hy)) hrest)
-        (checkFacs_lt hrest)).pow_left e
-    dsimp [prodPow]
+    have hcop : Nat.Coprime (c.val ^ e) (q6 xs) :=
+      (q14 hc_pr
+        (q13 (fun y hy => IH y (List.mem_cons_of_mem _ hy)) hrest)
+        (q12 hrest)).pow_left e
+    dsimp [q6]
     exact hcop.mul_dvd_of_dvd_of_dvd hce_p1 hxs_p1
 
-private lemma checkCert_sound_aux :
-    ∀ m (c : PockCert), c.weight ≤ m → checkCert c = true → c.val.Prime := by
+private lemma q16 :
+    ∀ m (c : PockCert), c.weight ≤ m → q7 c = true → c.val.Prime := by
   intro m
   induction m using Nat.strong_induction_on with
   | h m ih =>
@@ -274,12 +274,12 @@ private lemma checkCert_sound_aux :
     | small p =>
       rw [PockCert.weight] at hw
       dsimp [PockCert.val]
-      exact isPrimeSmall_sound hchk
+      exact q3 hchk
     | node n a facs =>
-      simp only [checkCert, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hchk
+      simp only [q7, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hchk
       rcases hchk with ⟨⟨⟨⟨⟨⟨hn2, ha1⟩, han⟩, hpa⟩, hFF⟩, hFdvd⟩, hcf⟩
-      rw [modPow_eq] at hpa
-      have hFdvd' : prodPow facs ∣ n - 1 := Nat.dvd_of_mod_eq_zero hFdvd
+      rw [q1] at hpa
+      have hFdvd' : q6 facs ∣ n - 1 := Nat.dvd_of_mod_eq_zero hFdvd
       by_contra hnp
       dsimp [PockCert.val] at hnp
       let p := n.minFac
@@ -287,24 +287,24 @@ private lemma checkCert_sound_aux :
       have hpn : p ∣ n := Nat.minFac_dvd n
       have hp_sq : p * p ≤ n := by
         simpa [Nat.pow_two] using Nat.minFac_sq_le_self (by omega) hnp
-      have IH_facs : ∀ y ∈ facs, checkCert y.1 = true → y.1.val.Prime := by
+      have IH_facs : ∀ y ∈ facs, q7 y.1 = true → y.1.val.Prime := by
         intro y hy hy_chk
         have hlt : y.1.weight < (PockCert.node n a facs).weight := by
-          have := weight_le_weightList hy
+          have := q5 hy
           rw [PockCert.weight]
           omega
         exact ih y.1.weight (Nat.lt_of_lt_of_le hlt hw) y.1 le_rfl hy_chk
-      have hFp1 : prodPow facs ∣ p - 1 :=
-        prodPow_dvd_of_checkFacs hp hpn hn2 hpa facs IH_facs hcf hFdvd'
+      have hFp1 : q6 facs ∣ p - 1 :=
+        q15 hp hpn hn2 hpa facs IH_facs hcf hFdvd'
       have hp2 : 2 ≤ p := hp.two_le
-      have hF_le : prodPow facs ≤ p - 1 := Nat.le_of_dvd (by omega) hFp1
-      have hFp : prodPow facs < p := by omega
+      have hF_le : q6 facs ≤ p - 1 := Nat.le_of_dvd (by omega) hFp1
+      have hFp : q6 facs < p := by omega
       nlinarith
 
-private lemma checkCert_sound {c : PockCert} (h : checkCert c = true) : c.val.Prime :=
-  checkCert_sound_aux c.weight c le_rfl h
+private lemma q17 {c : PockCert} (h : q7 c = true) : c.val.Prime :=
+  q16 c.weight c le_rfl h
 
-private def witnesses : List (ℕ × ℕ × PockCert) :=
+private def q18 : List (ℕ × ℕ × PockCert) :=
 [
   (2, 2, (.small 3)),
   (3, 2, (.small 7)),
@@ -324,26 +324,26 @@ private def witnesses : List (ℕ × ℕ × PockCert) :=
   (53, 307, (.node 2150861638474746717256814575971127873852220918080306308066957202841960887902013065901173841231460262440029802115429045163170739001 3 [((.small 2), 3), ((.small 7), 1), ((.small 11), 1), ((.small 53), 1), ((.small 131), 1), ((.small 307), 1), ((.small 4967), 1), ((.small 237901), 1), ((.node 174275219 6 [((.small 2), 1), ((.small 13), 1), ((.node 6702893 2 [((.small 2), 2), ((.small 7), 1), ((.small 239389), 1)]), 1)]), 1), ((.node 4008782810908082357879 7 [((.small 2), 1), ((.small 7), 1), ((.small 13), 2), ((.small 19), 1), ((.node 89175219355520807 5 [((.small 2), 1), ((.small 971), 1), ((.node 2755661 2 [((.small 2), 2), ((.small 5), 1), ((.small 211), 1)]), 1)]), 1)]), 1), ((.node 20390887542170848365521 31 [((.small 2), 4), ((.small 5), 1), ((.small 11), 1), ((.small 13), 1), ((.small 199), 1), ((.node 8956885626634417 5 [((.small 2), 4), ((.small 3), 1), ((.small 1949), 1), ((.small 206203), 1)]), 1)]), 1)]))
 ]
 
-private def primesLe53 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]
+private def q19 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]
 
-private lemma primesLe53_ok :
+private lemma q20 :
     (List.range 54).all (fun k =>
-      decide (k ∈ primesLe53) || decide (k < 2) ||
+      decide (k ∈ q19) || decide (k < 2) ||
         ([2, 3, 5, 7].any (fun d => decide (d < k) && (k % d == 0)))) = true := by
   decide +kernel
 
-private lemma witnesses_ok :
-    (primesLe53.all (fun p => witnesses.any (fun e => e.1 == p))) &&
-    (witnesses.all (fun e =>
-      isPrimeSmall e.2.1 &&
+private lemma q21 :
+    (q19.all (fun p => q18.any (fun e => e.1 == p))) &&
+    (q18.all (fun e =>
+      q2 e.2.1 &&
         decide (e.2.2.val = (e.2.1 ^ e.1 - 1) / (e.2.1 - 1)) &&
-        checkCert e.2.2)) = true := by
+        q7 e.2.2)) = true := by
   decide +kernel
 
-private lemma h_main : ∀ p : ℕ, p.Prime → p ≤ 53 → ∃ q : ℕ, q.Prime ∧ ((q ^ p - 1) / (q - 1)).Prime := by
+private lemma q22 : ∀ p : ℕ, p.Prime → p ≤ 53 → ∃ q : ℕ, q.Prime ∧ ((q ^ p - 1) / (q - 1)).Prime := by
   intro p hp hp53
-  have hp_mem : p ∈ primesLe53 := by
-    have h1 := primesLe53_ok
+  have hp_mem : p ∈ q19 := by
+    have h1 := q20
     simp only [List.all_eq_true, List.mem_range, Bool.or_eq_true, decide_eq_true_eq,
       List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at h1
     rcases h1 p (by omega) with (hmem | hlt) | ⟨d, _, hd_lt, hd_dvd⟩
@@ -353,17 +353,17 @@ private lemma h_main : ∀ p : ℕ, p.Prime → p ≤ 53 → ∃ q : ℕ, q.Prim
       rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero hd_dvd) with rfl | rfl
       · simp_all
       · omega
-  have h2 := witnesses_ok
+  have h2 := q21
   simp only [Bool.and_eq_true, List.all_eq_true, List.any_eq_true, beq_iff_eq,
     decide_eq_true_eq] at h2
   rcases h2.1 p hp_mem with ⟨⟨p', q, c⟩, hmem, hp_eq⟩
   dsimp at hp_eq
   subst hp_eq
   rcases h2.2 ⟨p', q, c⟩ hmem with ⟨⟨hq, hval⟩, hchk⟩
-  refine ⟨q, isPrimeSmall_sound hq, ?_⟩
+  refine ⟨q, q3 hq, ?_⟩
   rw [← hval]
-  exact checkCert_sound hchk
+  exact q17 hchk
 
 end OMA.Proof.oeis_a123487_R1_H1
 
-theorem OMA.solution : OMA.R_oeis_a123487_R1.H1 := OMA.Proof.oeis_a123487_R1_H1.h_main
+theorem OMA.solution : OMA.R_oeis_a123487_R1.H1 := OMA.Proof.oeis_a123487_R1_H1.q22

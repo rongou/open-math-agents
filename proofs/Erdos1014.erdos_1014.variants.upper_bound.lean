@@ -21,6 +21,19 @@ theorem IndepSetFree.comap {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph
 
 end SimpleGraph
 
+lemma nbhd_cf {α : Type*} {G : _root_.SimpleGraph α} {k : ℕ} (h : G.CliqueFree (k + 1)) (v : α) :
+    (G.induce (G.neighborSet v)).CliqueFree k := by
+  classical
+  exact (_root_.SimpleGraph.cliqueFree_induce_iff (G := G) ..).2
+    fun t ht hc => h _ (hc.insert fun b hb => ht hb)
+
+lemma nbhd_if {α : Type*} {G : _root_.SimpleGraph α} {l : ℕ} (h : G.IndepSetFree (l + 1)) (v : α) :
+    (G.induce (Gᶜ.neighborSet v)).IndepSetFree l := by
+  rw [← _root_.SimpleGraph.cliqueFree_compl]
+  convert nbhd_cf (G := Gᶜ) (by simpa using h) v using 1
+  ext a b
+  simp [Subtype.ext_iff]
+
 /--
 The Ramsey property on `n` vertices: every finite simple graph on `n` vertices contains
 either a `k`-clique or an independent set of size `l`.
@@ -29,424 +42,15 @@ def RamseyProperty (k l n : ℕ) : Prop :=
   ∀ G : SimpleGraph (Fin n), ¬ (G.CliqueFree k ∧ G.IndepSetFree l)
 
 lemma ramseyProperty_of_card {k l n : ℕ} {α : Type*} [Fintype α]
-    (hcard : Fintype.card α = n) (hprop : RamseyProperty k l n) :
-    ∀ G : SimpleGraph α, ¬ (G.CliqueFree k ∧ G.IndepSetFree l) := by
-  intro G hbad
-  let H : SimpleGraph (Fin n) := G.overFin hcard
-  let e : G ≃g H := SimpleGraph.overFinIso (G := G) hcard
-  have hcf : H.CliqueFree k := SimpleGraph.CliqueFree.comap e.symm.toEmbedding.isContained hbad.1
-  have hcfCompl : Hᶜ.CliqueFree l := by
-    have hGCompl : Gᶜ.CliqueFree l := by
-      simpa [SimpleGraph.cliqueFree_compl] using hbad.2
-    exact SimpleGraph.CliqueFree.comap
-      (((SimpleGraph.Embedding.complEquiv (G := H) (H := G)).toFun e.symm.toEmbedding).isContained) hGCompl
-  have hif : H.IndepSetFree l := by
-    simpa [SimpleGraph.cliqueFree_compl] using hcfCompl
-  exact hprop H ⟨hcf, hif⟩
+    (h : n ≤ Fintype.card α) (hp : RamseyProperty k l n) (G : SimpleGraph α) :
+    ¬ (G.CliqueFree k ∧ G.IndepSetFree l) := fun hb =>
+  let e := SimpleGraph.Embedding.comap
+    ((Fin.castLEEmb h).trans (Fintype.equivFin α).symm.toEmbedding) G
+  hp _ ⟨hb.1.comap e.isContained, SimpleGraph.IndepSetFree.comap e hb.2⟩
 
-lemma ramseyProperty_mono {k l n m : ℕ} (hnm : n ≤ m) :
-    RamseyProperty k l n → RamseyProperty k l m := by
-  intro h G hbad
-  let f : Fin n ↪ Fin m := Fin.castLEEmb hnm
-  have hcf : (G.comap f).CliqueFree k :=
-    SimpleGraph.CliqueFree.comap (SimpleGraph.Embedding.comap f G).isContained hbad.1
-  have hif : (G.comap f).IndepSetFree l :=
-    SimpleGraph.IndepSetFree.comap (SimpleGraph.Embedding.comap f G) hbad.2
-  exact h (G.comap f) ⟨hcf, hif⟩
-
-/--
-Finite Ramsey's theorem, packaged as the existence of a size satisfying `RamseyProperty`.
-
-This is the only remaining foundational gap in the definition layer.
--/
-theorem ramseyProperty_exists (k l : ℕ) : ∃ n, RamseyProperty k l n := by
-  revert l
-  induction k with
-  | zero =>
-      intro l
-      refine ⟨0, ?_⟩
-      intro G hbad
-      simpa using hbad.1
-  | succ k ih =>
-      intro l
-      induction l with
-      | zero =>
-          refine ⟨0, ?_⟩
-          intro G hbad
-          exact hbad.2 ∅ (by simp [SimpleGraph.isNIndepSet_iff])
-      | succ l ihl =>
-          rcases ih (l + 1) with ⟨m, hm⟩
-          rcases ihl with ⟨n, hn⟩
-          refine ⟨m + n + 1, ?_⟩
-          intro G hbad
-          classical
-          let v : Fin (m + n + 1) := 0
-          by_cases hdeg : m ≤ G.degree v
-          · let H : SimpleGraph (G.neighborSet v) := G.induce (G.neighborSet v)
-            have hprop : RamseyProperty k (l + 1) (G.degree v) := ramseyProperty_mono hdeg hm
-            have hcf : H.CliqueFree k := by
-              intro t ht
-              let t' : Finset (Fin (m + n + 1)) :=
-                Finset.map ⟨Subtype.val, Subtype.val_injective⟩ t
-              have htInd :
-                  (((⊤ : SimpleGraph.Subgraph G).induce (G.neighborSet v)).coe).IsNClique k t := by
-                simpa [H, SimpleGraph.induce_eq_coe_induce_top, SimpleGraph.Subgraph.induce] using ht
-              have ht' : G.IsNClique k t' := by
-                simpa [H, t'] using
-                  (SimpleGraph.IsNClique.of_induce
-                    (S := (⊤ : SimpleGraph.Subgraph G)) (F := G.neighborSet v) (cc := htInd))
-              have hvt : ∀ b ∈ t', G.Adj v b := by
-                intro b hb
-                rcases Finset.mem_map.mp hb with ⟨x, hx, rfl⟩
-                exact x.property
-              exact hbad.1 _ (ht'.insert hvt)
-            have hif : H.IndepSetFree (l + 1) := by
-              exact SimpleGraph.IndepSetFree.comap
-                (SimpleGraph.Embedding.induce (G := G) (s := G.neighborSet v)) hbad.2
-            exact ramseyProperty_of_card (G.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
-          · let H : SimpleGraph (Gᶜ.neighborSet v) := G.induce (Gᶜ.neighborSet v)
-            have hcompdeg : n ≤ Gᶜ.degree v := by
-              rw [G.degree_compl (v := v), Fintype.card_fin]
-              omega
-            have hprop : RamseyProperty (k + 1) l (Gᶜ.degree v) :=
-              ramseyProperty_mono hcompdeg hn
-            have hcf : H.CliqueFree (k + 1) := by
-              exact SimpleGraph.CliqueFree.comap (SimpleGraph.Embedding.induce (G := G) (s := Gᶜ.neighborSet v)).isContained hbad.1
-            have hif : H.IndepSetFree l := by
-              intro t ht
-              let t' : Finset (Fin (m + n + 1)) :=
-                Finset.map ⟨Subtype.val, Subtype.val_injective⟩ t
-              have htInd :
-                  (((⊤ : SimpleGraph.Subgraph G).induce
-                    (Gᶜ.neighborSet v)).coe).IsNIndepSet l t := by
-                simpa [H, SimpleGraph.induce_eq_coe_induce_top, SimpleGraph.Subgraph.induce] using ht
-              have ht' : G.IsNIndepSet l t' := by
-                simpa [H, t'] using
-                  (SimpleGraph.isNIndepSet_induce
-                    (G := G) (F := Gᶜ.neighborSet v) (s := t) (n := l)).1 htInd
-              have ht'compl : Gᶜ.IsNClique l t' := by
-                simpa using ht'
-              have hvt : ∀ b ∈ t', Gᶜ.Adj v b := by
-                intro b hb
-                rcases Finset.mem_map.mp hb with ⟨x, hx, rfl⟩
-                exact x.property
-              have ht'' : G.IsNIndepSet (l + 1) (insert v t') := by
-                simpa using ht'compl.insert hvt
-              exact hbad.2 _ ht''
-            exact ramseyProperty_of_card (Gᶜ.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
-
-/-- The off-diagonal Ramsey number `R(k, l)`. -/
-def ramseyNumber (k l : ℕ) : ℕ :=
-  by
-    classical
-    exact Nat.find (ramseyProperty_exists k l)
-
-lemma ramseyNumber_spec (k l : ℕ) : RamseyProperty k l (ramseyNumber k l) :=
-  by
-    classical
-    exact Nat.find_spec (ramseyProperty_exists k l)
-
-lemma not_isEmpty_iff_nonempty' (α : Type*) : ¬ IsEmpty α ↔ Nonempty α := by
-  constructor
-  · intro h
-    by_contra hn
-    apply h
-    refine ⟨fun a => ?_⟩
-    exact hn ⟨a⟩
-  · rintro ⟨a⟩ hE
-    exact hE.false a
-
-lemma not_cliqueFree_iff_contained {α : Type*} (G : SimpleGraph α) (k : ℕ) :
-    ¬ G.CliqueFree k ↔ (SimpleGraph.completeGraph (Fin k)).IsContained G := by
-  rw [SimpleGraph.cliqueFree_iff, SimpleGraph.IsContained]
-  exact not_isEmpty_iff_nonempty' _
-
-lemma not_indepSetFree_iff_contained_compl {α : Type*} (G : SimpleGraph α) (l : ℕ) :
-    ¬ G.IndepSetFree l ↔ (SimpleGraph.completeGraph (Fin l)).IsContained Gᶜ := by
-  rw [← SimpleGraph.cliqueFree_compl G]
-  exact not_cliqueFree_iff_contained Gᶜ l
-
-lemma ramseyProperty_iff_containment (k l n : ℕ) :
-    RamseyProperty k l n ↔
-      ∀ C : SimpleGraph (Fin n),
-        (SimpleGraph.completeGraph (Fin k)).IsContained C ∨
-          (SimpleGraph.completeGraph (Fin l)).IsContained Cᶜ := by
-  classical
-  constructor
-  · intro h G
-    by_cases hc : G.CliqueFree k
-    · right
-      exact (not_indepSetFree_iff_contained_compl G l).mp (fun hi => h G ⟨hc, hi⟩)
-    · left
-      exact (not_cliqueFree_iff_contained G k).mp hc
-  · intro h G hbad
-    rcases h G with hc | hi
-    · exact (not_cliqueFree_iff_contained G k).mpr hc hbad.1
-    · exact (not_indepSetFree_iff_contained_compl G l).mpr hi hbad.2
-
-lemma ramseyNumber_eq_classicalRamsey (k l : ℕ) :
-    ramseyNumber k l = SimpleGraph.classicalRamsey k l := by
-  classical
-  let S : Set ℕ := {n | RamseyProperty k l n}
-  let T : Set ℕ := {n | ∀ C : SimpleGraph (Fin n),
-    (SimpleGraph.completeGraph (Fin k)).IsContained C ∨
-      (SimpleGraph.completeGraph (Fin l)).IsContained Cᶜ}
-  have hST : S = T := by
-    ext n
-    exact ramseyProperty_iff_containment k l n
-  have hSne : S.Nonempty := ⟨ramseyNumber k l, ramseyNumber_spec k l⟩
-  have hTne : T.Nonempty := by simpa [hST] using hSne
-  have hle₁ : SimpleGraph.classicalRamsey k l ≤ ramseyNumber k l := by
-    unfold SimpleGraph.classicalRamsey SimpleGraph.graphRamsey
-    apply Nat.sInf_le
-    have : ramseyNumber k l ∈ S := ramseyNumber_spec k l
-    simpa [T, hST] using this
-  have hmemT : SimpleGraph.classicalRamsey k l ∈ T := by
-    unfold SimpleGraph.classicalRamsey SimpleGraph.graphRamsey
-    exact Nat.sInf_mem hTne
-  have hmemS : SimpleGraph.classicalRamsey k l ∈ S := by
-    simpa [hST] using hmemT
-  have hle₂ : ramseyNumber k l ≤ SimpleGraph.classicalRamsey k l := by
-    unfold ramseyNumber
-    exact Nat.find_min' (ramseyProperty_exists k l) hmemS
-  exact le_antisymm hle₂ hle₁
-
-namespace SimpleGraph
-
-def Iso.compl {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β}
-    (e : G ≃g H) : Gᶜ ≃g Hᶜ where
-  toEquiv := e.toEquiv
-  map_rel_iff' := by
-    intro v w
-    by_cases hvw : v = w
-    · subst hvw
-      simp
-    · simpa [_root_.SimpleGraph.compl_adj, hvw, e.injective.ne_iff] using
-        not_congr (e.map_adj_iff (v := v) (w := w))
-
-theorem Iso.cliqueFree_iff {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β} {n : ℕ}
-    (e : G ≃g H) : G.CliqueFree n ↔ H.CliqueFree n := by
-  constructor
-  · intro h
-    exact _root_.SimpleGraph.CliqueFree.comap e.symm.toEmbedding.isContained h
-  · intro h
-    exact _root_.SimpleGraph.CliqueFree.comap e.toEmbedding.isContained h
-
-theorem Iso.indepSetFree_iff {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β} {n : ℕ}
-    (e : G ≃g H) : G.IndepSetFree n ↔ H.IndepSetFree n := by
-  simpa [_root_.SimpleGraph.indepSetFree_compl] using
-    (Iso.cliqueFree_iff (n := n) (e := Iso.compl e))
-
-end SimpleGraph
-
-lemma ramseyProperty_one_left (l : ℕ) : RamseyProperty 1 l 1 := by
-  intro G hbad
-  simpa [SimpleGraph.cliqueFree_one] using hbad.1
-
-lemma ramseyProperty_mono_vertices {k l n m : ℕ} (hnm : n ≤ m) :
-    RamseyProperty k l n → RamseyProperty k l m := by
-  intro h G hbad
-  let f : Fin n ↪ Fin m := Fin.castLEEmb hnm
-  have hcf : (G.comap f).CliqueFree k :=
-    SimpleGraph.CliqueFree.comap (SimpleGraph.Embedding.comap f G).isContained hbad.1
-  have hif : (G.comap f).IndepSetFree l :=
-    SimpleGraph.IndepSetFree.comap (SimpleGraph.Embedding.comap f G) hbad.2
-  exact h (G.comap f) ⟨hcf, hif⟩
-
-lemma ramseyNumber_le_of_property {k l n : ℕ} (hn : RamseyProperty k l n) :
-    ramseyNumber k l ≤ n := by
-  classical
-  exact Nat.find_min' (ramseyProperty_exists k l) hn
-
-lemma ramseyProperty_of_ramseyNumber_le {k l n : ℕ} (hn : ramseyNumber k l ≤ n) :
-    RamseyProperty k l n :=
-  ramseyProperty_mono_vertices hn (ramseyNumber_spec k l)
-
-lemma ramseyProperty_zero_right (k : ℕ) : RamseyProperty k 0 0 := by
-  intro G hbad
-  have hnil : G.IsNIndepSet 0 (∅ : Finset (Fin 0)) := by
-    simp [SimpleGraph.isNIndepSet_iff]
-  exact hbad.2 _ hnil
-
-lemma ramseyNumber_zero_right (k : ℕ) : ramseyNumber k 0 = 0 := by
-  exact le_antisymm (ramseyNumber_le_of_property (ramseyProperty_zero_right k)) (Nat.zero_le _)
-
-lemma ramseyNumber_pos {u m : ℕ} (hu : 1 ≤ u) (hm : 1 ≤ m) : 0 < ramseyNumber u m := by
-  by_contra hpos
-  have hz : ramseyNumber u m = 0 := Nat.eq_zero_of_not_pos hpos
-  have hprop : RamseyProperty u m 0 := by
-    simpa [hz] using ramseyNumber_spec u m
-  let G : SimpleGraph (Fin 0) := ⊥
-  have hcf : G.CliqueFree u := by
-    have hcard : Fintype.card (Fin 0) < u := by
-      rw [Fintype.card_fin]
-      omega
-    exact SimpleGraph.cliqueFree_of_card_lt (G := G) hcard
-  have hif : G.IndepSetFree m := by
-    rw [← SimpleGraph.cliqueFree_compl]
-    have hcard : Fintype.card (Fin 0) < m := by
-      rw [Fintype.card_fin]
-      omega
-    exact SimpleGraph.cliqueFree_of_card_lt (G := Gᶜ) hcard
-  exact hprop G ⟨hcf, hif⟩
-
-lemma ramseyProperty_one_right (k : ℕ) : RamseyProperty k 1 1 := by
-  intro G hbad
-  have hs : G.IsNIndepSet 1 (Finset.univ : Finset (Fin 1)) := by
-    refine ⟨?_, by simp⟩
-    simp [SimpleGraph.isIndepSet_iff]
-  exact hbad.2 _ hs
-
-lemma not_ramseyProperty_one_zero {k : ℕ} (hk : 2 ≤ k) : ¬ RamseyProperty k 1 0 := by
-  intro h
-  let G : SimpleGraph (Fin 0) := ⊥
-  have hcf : G.CliqueFree k := SimpleGraph.cliqueFree_bot hk
-  have hif : G.IndepSetFree 1 := by
-    intro t ht
-    have ht0 : t = ∅ := by
-      ext x
-      exact Fin.elim0 x
-    have hcard0 : t.card = 0 := by simp [ht0]
-    simpa [hcard0] using ht.card_eq
-  exact h G ⟨hcf, hif⟩
-
-def addIsolated {α : Type*} (G : SimpleGraph α) : SimpleGraph (Option α) :=
-  G.map Function.Embedding.some
-
-lemma cliqueFree_addIsolated {α : Type*} (G : SimpleGraph α) {k : ℕ} (hk : 2 ≤ k)
-    (hG : G.CliqueFree k) : (addIsolated G).CliqueFree k := by
-  classical
-  by_cases hα : Nonempty α
-  · letI := hα
-    simpa [addIsolated] using
-      (SimpleGraph.cliqueFree_map_iff (G := G) (f := Function.Embedding.some) (n := k)).2 hG
-  · haveI : IsEmpty α := not_nonempty_iff.mp hα
-    letI : Fintype α := Fintype.ofIsEmpty
-    have hcard : Fintype.card (Option α) < k := by
-      rw [Fintype.card_option]
-      simp
-      omega
-    exact SimpleGraph.cliqueFree_of_card_lt (G := addIsolated G) hcard
-
-lemma indepSetFree_addIsolated_succ {α : Type*} (G : SimpleGraph α) {l : ℕ}
-    (hG : G.IndepSetFree l) : (addIsolated G).IndepSetFree (l + 1) := by
-  classical
-  intro s hs
-  have hsErase : G.IsIndepSet (s.eraseNone : Set α) := by
-    intro a ha b hb hab habG
-    exact hs.isIndepSet
-      (by simpa using (Finset.mem_eraseNone.mp ha))
-      (by simpa using (Finset.mem_eraseNone.mp hb))
-      (by simpa using hab)
-      ((SimpleGraph.map_adj Function.Embedding.some G (some a) (some b)).2
-        ⟨a, b, habG, rfl, rfl⟩)
-  have hcard_ge : l ≤ s.eraseNone.card := by
-    by_cases hnone : none ∈ s
-    · rw [Finset.card_eraseNone_of_mem hnone, hs.card_eq]
-      omega
-    · rw [Finset.card_eraseNone_of_not_mem hnone, hs.card_eq]
-      omega
-  obtain ⟨t, htsub, htcard⟩ := exists_subset_card_eq (s := s.eraseNone) hcard_ge
-  have htsub' : (↑t : Set α) ⊆ ↑(s.eraseNone : Finset α) := by
-    intro x hx
-    exact htsub hx
-  have htInd : G.IsIndepSet (t : Set α) := hsErase.mono htsub'
-  exact hG t ⟨htInd, htcard⟩
-
-lemma ramseyNumber_lt_succ_right (k : ℕ) (hk : 2 ≤ k) :
-    ∀ l : ℕ, ramseyNumber k l < ramseyNumber k (l + 1)
-  | 0 => by
-      have hr0 : ramseyNumber k 0 = 0 := ramseyNumber_zero_right k
-      have hr1_le : ramseyNumber k 1 ≤ 1 := ramseyNumber_le_of_property (ramseyProperty_one_right k)
-      have hr1_ne : ramseyNumber k 1 ≠ 0 := by
-        intro h0
-        have hprop : RamseyProperty k 1 0 := by simpa [h0] using ramseyNumber_spec k 1
-        exact not_ramseyProperty_one_zero hk hprop
-      have hr1_pos : 0 < ramseyNumber k 1 := Nat.pos_of_ne_zero hr1_ne
-      simpa [hr0] using hr1_pos
-  | l + 1 => by
-      have ih := ramseyNumber_lt_succ_right k hk l
-      have hpos : 0 < ramseyNumber k (l + 1) := lt_of_le_of_lt (Nat.zero_le _) ih
-      have hcounter :
-          ∃ G : SimpleGraph (Fin (ramseyNumber k (l + 1) - 1)),
-            G.CliqueFree k ∧ G.IndepSetFree (l + 1) := by
-        have hnot : ¬ RamseyProperty k (l + 1) (ramseyNumber k (l + 1) - 1) :=
-          by
-            classical
-            exact Nat.find_min (ramseyProperty_exists k (l + 1)) (Nat.pred_lt (Nat.ne_of_gt hpos))
-        unfold RamseyProperty at hnot
-        push Not at hnot
-        exact hnot
-      rcases hcounter with ⟨G, hcf, hif⟩
-      have hnot :
-          ¬ RamseyProperty k (l + 2) (ramseyNumber k (l + 1)) := by
-        intro hprop
-        let H₀ : SimpleGraph (Option (Fin (ramseyNumber k (l + 1) - 1))) := addIsolated G
-        have hcardH :
-            Fintype.card (Option (Fin (ramseyNumber k (l + 1) - 1))) =
-              ramseyNumber k (l + 1) := by
-          rw [Fintype.card_option, Fintype.card_fin]
-          omega
-        let H : SimpleGraph (Fin (ramseyNumber k (l + 1))) := H₀.overFin hcardH
-        have hcfH₀ : H₀.CliqueFree k := cliqueFree_addIsolated G hk hcf
-        have hifH₀ : H₀.IndepSetFree (l + 2) := indepSetFree_addIsolated_succ G hif
-        have hIso : H₀ ≃g H := SimpleGraph.overFinIso (G := H₀) hcardH
-        have hcfH : H.CliqueFree k :=
-          (SimpleGraph.Iso.cliqueFree_iff (n := k) (e := hIso)).1 hcfH₀
-        have hifH : H.IndepSetFree (l + 2) :=
-          (SimpleGraph.Iso.indepSetFree_iff (n := l + 2) (e := hIso)).1 hifH₀
-        exact hprop H ⟨hcfH, hifH⟩
-      by_contra hle
-      exact hnot (ramseyProperty_of_ramseyNumber_le (k := k) (l := l + 2) (not_lt.mp hle))
-
-/-- Off-diagonal Ramsey numbers are strictly increasing in the second argument for `k ≥ 2`. -/
-theorem ramseyNumber_strictMono_right (k : ℕ) (hk : 2 ≤ k) : StrictMono (ramseyNumber k) :=
-  strictMono_nat_of_lt_succ (ramseyNumber_lt_succ_right k hk)
-
-/-- The successive gap `Δ_l = R(k, l + 1) - R(k, l)`. -/
-def ramseyGap (k l : ℕ) : ℕ :=
-  ramseyNumber k (l + 1) - ramseyNumber k l
-
-/-- The critical size `n_l = R(k, l + 1) - 1`. -/
-def ramseyCriticalSize (k l : ℕ) : ℕ :=
-  ramseyNumber k (l + 1) - 1
-
-lemma ramseyGap_ge_one (k l : ℕ) (hk : 2 ≤ k) : 1 ≤ ramseyGap k l := by
-  dsimp [ramseyGap]
-  have hlt : ramseyNumber k l < ramseyNumber k (l + 1) := ramseyNumber_lt_succ_right k hk l
-  omega
-
-lemma ramseyNumber_ge_index (k l : ℕ) (hk : 2 ≤ k) : l ≤ ramseyNumber k l := by
-  induction l with
-  | zero =>
-      exact Nat.zero_le _
-  | succ l ih =>
-      exact Nat.succ_le_of_lt (lt_of_le_of_lt ih (ramseyNumber_lt_succ_right k hk l))
-
-lemma ramseyCriticalSize_ge (k l : ℕ) (hk : 2 ≤ k) : l ≤ ramseyCriticalSize k l := by
-  have hle : l + 1 ≤ ramseyNumber k (l + 1) := ramseyNumber_ge_index k (l + 1) hk
-  dsimp [ramseyCriticalSize]
-  omega
-
-lemma eventually_gap_sub_one_div_critical_nonneg (k : ℕ) (hk : 2 ≤ k) :
-    ∀ᶠ l : ℕ in atTop, 0 ≤ (((ramseyGap k l : ℝ) - 1) / ramseyCriticalSize k l) := by
-  filter_upwards [eventually_gt_atTop 0] with l hl
-  have hgap : 1 ≤ ramseyGap k l := ramseyGap_ge_one k l hk
-  have hge : l ≤ ramseyCriticalSize k l := ramseyCriticalSize_ge k l hk
-  have hcrit : 0 < ramseyCriticalSize k l := lt_of_lt_of_le hl hge
-  refine div_nonneg ?_ (by exact_mod_cast hcrit.le)
-  exact sub_nonneg.mpr (by exact_mod_cast hgap)
-
-lemma ramseySucc_ratio_eq_one_add_gap_div (k l : ℕ) (hk : 2 ≤ k)
-    (hr : (ramseyNumber k l : ℝ) ≠ 0) :
-    (ramseyNumber k (l + 1) : ℝ) / ramseyNumber k l =
-      1 + (ramseyGap k l : ℝ) / ramseyNumber k l := by
-  have hle : ramseyNumber k l ≤ ramseyNumber k (l + 1) := by
-    exact (ramseyNumber_strictMono_right k hk).monotone (Nat.le_succ l)
-  have hcast : (ramseyNumber k (l + 1) : ℝ) = (ramseyNumber k l : ℝ) + ramseyGap k l := by
-    exact_mod_cast (Nat.add_sub_of_le hle).symm
-  rw [hcast]
-  field_simp [hr]
+lemma ramseyProperty_mono {k l n m : ℕ} (hnm : n ≤ m) (h : RamseyProperty k l n) :
+    RamseyProperty k l m :=
+  ramseyProperty_of_card (by simpa using hnm) h
 
 lemma ramseyProperty_succ_succ_of_sum {k l m n : ℕ}
     (hm : RamseyProperty k (l + 1) m)
@@ -457,177 +61,117 @@ lemma ramseyProperty_succ_succ_of_sum {k l m n : ℕ}
   classical
   let v : Fin (m + n) := ⟨0, hpos⟩
   by_cases hdeg : m ≤ G.degree v
-  · let H : SimpleGraph (G.neighborSet v) := G.induce (G.neighborSet v)
-    have hprop : RamseyProperty k (l + 1) (G.degree v) := ramseyProperty_mono hdeg hm
-    have hcf : H.CliqueFree k := by
-      intro t ht
-      let t' : Finset (Fin (m + n)) := Finset.map ⟨Subtype.val, Subtype.val_injective⟩ t
-      have htInd :
-          (((⊤ : SimpleGraph.Subgraph G).induce (G.neighborSet v)).coe).IsNClique k t := by
-        simpa [H, SimpleGraph.induce_eq_coe_induce_top, SimpleGraph.Subgraph.induce] using ht
-      have ht' : G.IsNClique k t' := by
-        simpa [H, t'] using
-          (SimpleGraph.IsNClique.of_induce
-            (S := (⊤ : SimpleGraph.Subgraph G)) (F := G.neighborSet v) (cc := htInd))
-      have hvt : ∀ b ∈ t', G.Adj v b := by
-        intro b hb
-        rcases Finset.mem_map.mp hb with ⟨x, hx, rfl⟩
-        exact x.property
-      exact hbad.1 _ (ht'.insert hvt)
-    have hif : H.IndepSetFree (l + 1) := by
-      exact SimpleGraph.IndepSetFree.comap
-        (SimpleGraph.Embedding.induce (G := G) (s := G.neighborSet v)) hbad.2
-    exact ramseyProperty_of_card (G.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
-  · let H : SimpleGraph (Gᶜ.neighborSet v) := G.induce (Gᶜ.neighborSet v)
-    have hcompdeg : n ≤ Gᶜ.degree v := by
-      rw [G.degree_compl (v := v), Fintype.card_fin]
-      omega
-    have hprop : RamseyProperty (k + 1) l (Gᶜ.degree v) := ramseyProperty_mono hcompdeg hn
-    have hcf : H.CliqueFree (k + 1) := by
-      exact SimpleGraph.CliqueFree.comap (SimpleGraph.Embedding.induce (G := G) (s := Gᶜ.neighborSet v)).isContained hbad.1
-    have hif : H.IndepSetFree l := by
-      intro t ht
-      let t' : Finset (Fin (m + n)) := Finset.map ⟨Subtype.val, Subtype.val_injective⟩ t
-      have htInd :
-          (((⊤ : SimpleGraph.Subgraph G).induce
-            (Gᶜ.neighborSet v)).coe).IsNIndepSet l t := by
-        simpa [H, SimpleGraph.induce_eq_coe_induce_top, SimpleGraph.Subgraph.induce] using ht
-      have ht' : G.IsNIndepSet l t' := by
-        simpa [H, t'] using
-          (SimpleGraph.isNIndepSet_induce
-            (G := G) (F := Gᶜ.neighborSet v) (s := t) (n := l)).1 htInd
-      have ht'compl : Gᶜ.IsNClique l t' := by
-        simpa using ht'
-      have hvt : ∀ b ∈ t', Gᶜ.Adj v b := by
-        intro b hb
-        rcases Finset.mem_map.mp hb with ⟨x, hx, rfl⟩
-        exact x.property
-      have ht'' : G.IsNIndepSet (l + 1) (insert v t') := by
-        simpa using ht'compl.insert hvt
-      exact hbad.2 _ ht''
-    exact ramseyProperty_of_card (Gᶜ.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
+  · exact ramseyProperty_of_card (hdeg.trans (G.card_neighborSet_eq_degree v).ge) hm _
+      ⟨nbhd_cf hbad.1 v, SimpleGraph.IndepSetFree.comap (SimpleGraph.Embedding.induce _) hbad.2⟩
+  · exact ramseyProperty_of_card
+      (by rw [Gᶜ.card_neighborSet_eq_degree, G.degree_compl, Fintype.card_fin]; omega) hn _
+      ⟨hbad.1.comap (SimpleGraph.Embedding.induce _).isContained, nbhd_if hbad.2 v⟩
+
+theorem ramseyProperty_exists (k l : ℕ) : ∃ n, RamseyProperty k l n := by
+  induction k generalizing l with
+  | zero => exact ⟨0, fun G hbad => by simpa using hbad.1⟩
+  | succ k ih =>
+    induction l with
+    | zero => exact ⟨0, fun G hbad => hbad.2 ∅ (by simp [SimpleGraph.isNIndepSet_iff])⟩
+    | succ l ihl =>
+      obtain ⟨m, hm⟩ := ih (l + 1)
+      obtain ⟨n, hn⟩ := ihl
+      exact ⟨m + (n + 1), ramseyProperty_succ_succ_of_sum hm (ramseyProperty_mono n.le_succ hn)
+        (by omega)⟩
+
+/-- The off-diagonal Ramsey number `R(k, l)`. -/
+def ramseyNumber (k l : ℕ) : ℕ := by
+  classical exact Nat.find (ramseyProperty_exists k l)
+
+lemma ramseyNumber_spec (k l : ℕ) : RamseyProperty k l (ramseyNumber k l) := by
+  classical exact Nat.find_spec (ramseyProperty_exists k l)
+
+lemma ramseyNumber_le_of_property {k l n : ℕ} (hn : RamseyProperty k l n) :
+    ramseyNumber k l ≤ n := by
+  classical exact Nat.find_min' (ramseyProperty_exists k l) hn
+
+lemma ramseyProperty_of_ramseyNumber_le {k l n : ℕ} (hn : ramseyNumber k l ≤ n) :
+    RamseyProperty k l n :=
+  ramseyProperty_mono hn (ramseyNumber_spec k l)
+
+lemma ramseyNumber_eq_classicalRamsey (k l : ℕ) :
+    ramseyNumber k l = SimpleGraph.classicalRamsey k l := by
+  have h (n : ℕ) : RamseyProperty k l n ↔ ∀ C : SimpleGraph (Fin n),
+      (SimpleGraph.completeGraph (Fin k)).IsContained C ∨
+        (SimpleGraph.completeGraph (Fin l)).IsContained Cᶜ := by
+    simp only [RamseyProperty, ← SimpleGraph.cliqueFree_compl, SimpleGraph.cliqueFree_iff,
+      SimpleGraph.IsContained, not_and_or, not_isEmpty_iff]
+  rw [SimpleGraph.classicalRamsey, SimpleGraph.graphRamsey]
+  simp_rw [← h]
+  exact le_antisymm (ramseyNumber_le_of_property (Nat.sInf_mem (s := {n | RamseyProperty k l n}) ⟨_, ramseyNumber_spec k l⟩))
+    (Nat.sInf_le (ramseyNumber_spec k l))
+
+lemma ramseyNumber_zero_right (k : ℕ) : ramseyNumber k 0 = 0 :=
+  Nat.le_zero.1 (ramseyNumber_le_of_property fun _ hbad =>
+    hbad.2 ∅ (by simp [SimpleGraph.isNIndepSet_iff]))
+
+lemma ramseyNumber_pos {u m : ℕ} (hu : 1 ≤ u) (hm : 1 ≤ m) : 0 < ramseyNumber u m := by
+  by_contra h
+  have := ramseyNumber_spec u m
+  rw [Nat.eq_zero_of_not_pos h] at this
+  exact this ⊥ ⟨fun t ht => by have := ht.card_eq; simp [Subsingleton.elim t ∅] at this; omega,
+    fun t ht => by have := ht.card_eq; simp [Subsingleton.elim t ∅] at this; omega⟩
+
+lemma ramseyNumber_mono (k l : ℕ) : ramseyNumber k l ≤ ramseyNumber k (l + 1) :=
+  ramseyNumber_le_of_property fun G h => ramseyNumber_spec k (l + 1) G
+    ⟨h.1, by simpa using ((SimpleGraph.cliqueFree_compl _).2 h.2).mono l.le_succ⟩
+
+/-- The successive gap minus one, `Δ_l - 1 = R(k, l + 1) - R(k, l) - 1`. -/
+def ramseyGap (k l : ℕ) : ℕ :=
+  ramseyNumber k (l + 1) - ramseyNumber k l - 1
+
+/-- The critical size `n_l = R(k, l + 1) - 1`. -/
+def ramseyCriticalSize (k l : ℕ) : ℕ :=
+  ramseyNumber k (l + 1) - 1
+
+lemma ramseyNumber_ge_index (k l : ℕ) (hk : 2 ≤ k) : l ≤ ramseyNumber k l := by
+  by_contra h
+  exact ramseyProperty_of_ramseyNumber_le (k := k) (l := l) (n := l - 1) (by omega) ⊥
+    ⟨SimpleGraph.cliqueFree_bot hk, by
+      rw [← SimpleGraph.cliqueFree_compl]; exact SimpleGraph.cliqueFree_of_card_lt (by simp; omega)⟩
+
+lemma ramseyCriticalSize_ge (k l : ℕ) (hk : 2 ≤ k) : l ≤ ramseyCriticalSize k l := by
+  have := ramseyNumber_ge_index k (l + 1) hk
+  dsimp [ramseyCriticalSize]
+  omega
 
 lemma ramseyNumber_recurrence (u m : ℕ) (hu : 1 ≤ u) :
-    ramseyNumber (u + 1) (m + 1) ≤ ramseyNumber u (m + 1) + ramseyNumber (u + 1) m := by
-  apply ramseyNumber_le_of_property
-  have hpos : 0 < ramseyNumber u (m + 1) + ramseyNumber (u + 1) m := by
-    exact Nat.add_pos_left (ramseyNumber_pos hu (by omega)) _
-  exact ramseyProperty_succ_succ_of_sum
-    (ramseyNumber_spec u (m + 1))
-    (ramseyNumber_spec (u + 1) m)
-    hpos
+    ramseyNumber (u + 1) (m + 1) ≤ ramseyNumber u (m + 1) + ramseyNumber (u + 1) m :=
+  ramseyNumber_le_of_property (ramseyProperty_succ_succ_of_sum
+    (ramseyNumber_spec u (m + 1)) (ramseyNumber_spec (u + 1) m)
+    (Nat.add_pos_left (ramseyNumber_pos hu (by omega)) _))
 
-lemma ramseyNumber_le_choose (u : ℕ) :
-    ∀ m, ramseyNumber (u + 1) m ≤ Nat.choose (u + m - 1) u := by
+lemma ramseyNumber_le_pow (u : ℕ) : ∀ m, ramseyNumber (u + 1) m ≤ m ^ u := by
   induction u with
   | zero =>
-      intro m
-      cases m with
-      | zero =>
-          simp [ramseyNumber_zero_right]
-      | succ m =>
-          have hle : ramseyNumber 1 (m + 1) ≤ 1 := by
-            exact ramseyNumber_le_of_property (ramseyProperty_one_left (m + 1))
-          simpa using hle
+    rintro (_ | m)
+    · simp [ramseyNumber_zero_right]
+    · simpa using ramseyNumber_le_of_property (k := 1) (l := m + 1) (n := 1)
+        fun G hbad => by simpa using hbad.1
   | succ u ihu =>
-      intro m
-      induction m with
-      | zero =>
-          rw [ramseyNumber_zero_right]
-          simp
-      | succ m ihm =>
-          have hrec : ramseyNumber (u + 2) (m + 1) ≤
-              ramseyNumber (u + 1) (m + 1) + ramseyNumber (u + 2) m := by
-            exact ramseyNumber_recurrence (u + 1) m (by omega)
-          have hleft : ramseyNumber (u + 1) (m + 1) ≤ Nat.choose (u + m) u := by
-            simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using ihu (m + 1)
-          have hright : ramseyNumber (u + 2) m ≤ Nat.choose (u + m) (u + 1) := by
-            simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using ihm
-          calc
-            ramseyNumber (u + 2) (m + 1)
-                ≤ ramseyNumber (u + 1) (m + 1) + ramseyNumber (u + 2) m := hrec
-            _ ≤ Nat.choose (u + m) u + Nat.choose (u + m) (u + 1) := by
-              exact Nat.add_le_add hleft hright
-            _ = Nat.choose (u + m + 1) (u + 1) := by
-              rw [Nat.choose_succ_succ' (u + m) u]
-            _ = Nat.choose (u + 1 + (m + 1) - 1) (u + 1) := by
-              simp [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
+    intro m
+    induction m with
+    | zero => simp [ramseyNumber_zero_right]
+    | succ m ihm =>
+      calc _ ≤ _ := ramseyNumber_recurrence (u + 1) m (by omega)
+        _ ≤ (m + 1) ^ u + m ^ (u + 1) := add_le_add (ihu _) ihm
+        _ ≤ _ := by
+          rw [pow_succ, pow_succ]
+          nlinarith [Nat.mul_le_mul_right m (Nat.pow_le_pow_left (by omega : m ≤ m + 1) u)]
 
-/--
-Step 1. Elementary Ramsey estimates.
-
-We shall use the following two estimates.
-
-First, for every fixed integer u >= 1, there is a constant C_u such that
-
-    R(u,m) <= C_u m^{u-1}                                      (1)
-
-for all m >= 1.
-
-We prove this estimate.
-
-Proof of (1).
-The standard recurrence is
-
-    R(a,b) <= R(a-1,b) + R(a,b-1)                               (3)
-
-for a,b >= 2, with boundary values
-
-    R(1,b) = R(a,1) = 1.
-
-Indeed, take any graph H on R(a-1,b) + R(a,b-1) vertices and choose a vertex v.
-If the neighborhood N(v) has size at least R(a-1,b), then H[N(v)] contains
-either a K_{a-1}, which together with v gives a K_a, or an independent b-set.
-If the non-neighborhood of v has size at least R(a,b-1), then it contains
-either a K_a, or an independent (b-1)-set, which together with v gives an
-independent b-set. This proves (3).
-
-Induction using Pascal's identity gives
-
-    R(a,b) <= binom(a+b-2, a-1).
-
-Therefore, for fixed u,
-
-    R(u,m) <= binom(u+m-2, u-1) <= C_u m^{u-1},
-
-which proves (1).
--/
+/-- Step 1 (1): for every fixed `u ≥ 1`, `R(u,m) ≤ C_u m^{u-1}`. -/
 lemma ramseyGap_step1_upper_bound :
     ∀ u : ℕ, 1 ≤ u → ∃ C : ℝ, 0 ≤ C ∧
       ∀ m : ℕ, (ramseyNumber u m : ℝ) ≤ C * (m : ℝ) ^ (u - 1) := by
   intro u hu
-  refine ⟨(u : ℝ) ^ (u - 1), by positivity, ?_⟩
-  intro m
-  cases m with
-  | zero =>
-      rw [ramseyNumber_zero_right]
-      have hnonneg : 0 ≤ (u : ℝ) ^ (u - 1) * (0 : ℝ) ^ (u - 1) := by
-        positivity
-      simpa using hnonneg
-  | succ m =>
-      have hu0 : 0 < u := by omega
-      have hu1 : 1 + (u - 1) = u := by omega
-      have hchoose :
-          ramseyNumber u (m + 1) ≤ Nat.choose (u + (m + 1) - 2) (u - 1) := by
-        have hchoose0 := ramseyNumber_le_choose (u - 1) (m + 1)
-        have harg1 : u - 1 + 1 = u := by omega
-        have harg2 : u - 1 + (m + 1) - 1 = u + (m + 1) - 2 := by omega
-        simpa [harg1, harg2] using hchoose0
-      have hpow :
-          Nat.choose (u + (m + 1) - 2) (u - 1) ≤ (u + (m + 1) - 2) ^ (u - 1) := by
-        exact Nat.choose_le_pow _ _
-      have hmul : u + (m + 1) - 2 ≤ u * (m + 1) := by
-        have hm_le : m ≤ u * m := Nat.le_mul_of_pos_left m hu0
-        calc
-          u + (m + 1) - 2 = u + m - 1 := by omega
-          _ ≤ u + m := Nat.sub_le _ _
-          _ ≤ u + u * m := Nat.add_le_add_left hm_le u
-          _ = u * (m + 1) := by simp [Nat.mul_succ, Nat.add_comm]
-      have hnat : ramseyNumber u (m + 1) ≤ (u * (m + 1)) ^ (u - 1) := by
-        exact hchoose.trans (hpow.trans (Nat.pow_le_pow_left hmul _))
-      have hreal : (ramseyNumber u (m + 1) : ℝ) ≤ (((u * (m + 1)) ^ (u - 1) : ℕ) : ℝ) := by
-        exact_mod_cast hnat
-      simpa [Nat.cast_mul, Nat.cast_pow, mul_pow] using hreal
+  refine ⟨1, zero_le_one, fun m => ?_⟩
+  obtain ⟨u, rfl⟩ : ∃ v, u = v + 1 := ⟨u - 1, by omega⟩
+  simpa using (Nat.cast_le (α := ℝ)).2 (ramseyNumber_le_pow u m)
 
 set_option maxHeartbeats 1000000 in
 lemma setBernoulli_superset_finset {ι : Type*} [Finite ι]
@@ -856,15 +400,8 @@ lemma exists_large_cliqueFree_graph_of_bounded_cliques
   have hH₀if : H₀.IndepSetFree m := by
     exact SimpleGraph.IndepSetFree.comap
       (SimpleGraph.Embedding.induce (G := G) (s := (↑U : Set α))) hif
-  let n := U.card
-  have hcardH₀ : Fintype.card {x // x ∈ (↑U : Set α)} = n := by
-    simp [n]
-  let H : SimpleGraph (Fin n) := H₀.overFin hcardH₀
-  have hIso : H₀ ≃g H := SimpleGraph.overFinIso (G := H₀) hcardH₀
-  have hHcf : H.CliqueFree u := (SimpleGraph.Iso.cliqueFree_iff (n := u) (e := hIso)).1 hUcf
-  have hHif : H.IndepSetFree m :=
-    (SimpleGraph.Iso.indepSetFree_iff (n := m) (e := hIso)).1 hH₀if
-  exact ⟨n, hUcard, H, hHcf, hHif⟩
+  let e := SimpleGraph.Embedding.comap (Fintype.equivFin {x // x ∈ (↑U : Set α)}).symm.toEmbedding H₀
+  exact ⟨_, by simpa using hUcard, _, hUcf.comap e.isContained, SimpleGraph.IndepSetFree.comap e hH₀if⟩
 
 lemma cliqueFinset_eq_filter_powersetCard {α : Type*} [Fintype α] [DecidableEq α]
     (G : SimpleGraph α) [DecidableRel G.Adj] (u : ℕ) :
@@ -1264,30 +801,13 @@ lemma ramseyGap_step1_hy_lower {d M : ℝ}
     simpa [div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using htmp'
   exact (le_div_iff₀ hlog_pos).2 htmp''
 
+lemma ramseyGap_step1_nat_floor_half_eq (N : ℕ) :
+    Nat.floor ((N : ℝ) / 2) = N / 2 := by
+  exact_mod_cast Nat.floor_div_eq_div (K := ℝ) N 2
+
 lemma ramseyGap_step1_half_sub_one_lt_halfNat (N : ℕ) :
     (N : ℝ) / 2 - 1 < (N / 2 : ℕ) := by
-  by_cases hmod : N % 2 = 0
-  · have hdecomp_nat : 2 * (N / 2) = N := by
-      simpa [hmod, add_comm, add_left_comm, add_assoc] using (Nat.mod_add_div N 2)
-    have hdecomp : (2 : ℝ) * (N / 2 : ℕ) = N := by
-      exact_mod_cast hdecomp_nat
-    have hhalf_eq : (N : ℝ) / 2 = (N / 2 : ℕ) := by
-      simpa [mul_assoc, mul_left_comm, mul_comm] using
-        congrArg (fun t : ℝ => t / 2) hdecomp.symm
-    rw [hhalf_eq]
-    linarith
-  · have hmod1 : N % 2 = 1 := by
-      have hlt : N % 2 < 2 := Nat.mod_lt N (by norm_num)
-      omega
-    have hdecomp_nat : 1 + 2 * (N / 2) = N := by
-      simpa [hmod1, add_comm, add_left_comm, add_assoc] using (Nat.mod_add_div N 2)
-    have hdecomp : (1 : ℝ) + 2 * (N / 2 : ℕ) = N := by
-      exact_mod_cast hdecomp_nat
-    have hhalf_eq : (N : ℝ) / 2 = (1 : ℝ) / 2 + (N / 2 : ℕ) := by
-      simpa [add_div, mul_assoc, mul_left_comm, mul_comm] using
-        congrArg (fun t : ℝ => t / 2) hdecomp.symm
-    rw [hhalf_eq]
-    linarith
+  simpa [ramseyGap_step1_nat_floor_half_eq] using Nat.sub_one_lt_floor ((N : ℝ) / 2)
 
 lemma ramseyGap_step1_hN_half_lower {d x : ℝ} {N : ℕ}
     (hdx_ge_two : 2 ≤ d * x) (hN_gt : 4 * d * x - 1 < N) :
@@ -1533,37 +1053,6 @@ lemma ramseyGap_step1_hUnionLt {Ω : Type*} [MeasurableSpace Ω] (μ : Measure �
               (((1 / 4 : ℝ≥0∞) + 1 / 4).toReal) < (1 : ℝ≥0∞).toReal := by
             norm_num [ENNReal.toReal_add]
           exact (ENNReal.toReal_lt_toReal (by simp) (by simp)).1 htr
-
-lemma ramseyGap_step1_nat_floor_half_eq (N : ℕ) :
-    Nat.floor ((N : ℝ) / 2) = N / 2 := by
-  by_cases hmod : N % 2 = 0
-  · have hdecomp_nat : 2 * (N / 2) = N := by
-      simpa [hmod, add_comm, add_left_comm, add_assoc] using (Nat.mod_add_div N 2)
-    have hdecomp : (2 : ℝ) * (N / 2 : ℕ) = N := by
-      exact_mod_cast hdecomp_nat
-    have hhalf_eq : (N : ℝ) / 2 = (N / 2 : ℕ) := by
-      simpa [mul_assoc, mul_left_comm, mul_comm] using
-        congrArg (fun t : ℝ => t / 2) hdecomp.symm
-    exact (Nat.floor_eq_iff (a := (N : ℝ) / 2) (n := N / 2) (by positivity)).2
-      ⟨by simp [hhalf_eq], by simp [hhalf_eq]⟩
-  · have hmod1 : N % 2 = 1 := by
-      have hlt : N % 2 < 2 := Nat.mod_lt N (by norm_num)
-      omega
-    have hdecomp_nat : 1 + 2 * (N / 2) = N := by
-      simpa [hmod1, add_comm, add_left_comm, add_assoc] using (Nat.mod_add_div N 2)
-    have hdecomp : (1 : ℝ) + 2 * (N / 2 : ℕ) = N := by
-      exact_mod_cast hdecomp_nat
-    have hhalf_eq : (N : ℝ) / 2 = (1 : ℝ) / 2 + (N / 2 : ℕ) := by
-      simpa [add_div, mul_assoc, mul_left_comm, mul_comm] using
-        congrArg (fun t : ℝ => t / 2) hdecomp.symm
-    have hlow : (N / 2 : ℕ) ≤ (N : ℝ) / 2 := by
-      rw [hhalf_eq]
-      nlinarith
-    have hhigh : (N : ℝ) / 2 < (N / 2 : ℕ) + 1 := by
-      rw [hhalf_eq]
-      nlinarith
-    exact (Nat.floor_eq_iff (a := (N : ℝ) / 2) (n := N / 2) (by positivity)).2
-      ⟨hlow, hhigh⟩
 
 lemma ramseyGap_step1_hcliques_nat {u N : ℕ} {ω : Set (Sym2 (Fin N))}
     (hcliques_real : (step1CliqueCount u N ω : ℝ) ≤ (N : ℝ) / 2) :
@@ -1847,59 +1336,13 @@ lemma ramseyGap_step1_lower_bound_of_eventually_good_graph {u : ℕ} {c : ℝ}
     exact_mod_cast Nat.le_of_lt hramsey_lt
   exact hsize.trans hramsey_le_real
 
-/--
-Step 1. Elementary Ramsey estimates.
-
-For every fixed integer `u >= 3`, there is a constant `c_u > 0` such that, for
-all sufficiently large `m`,
-
-    R(u,m) >= c_u (m / log m)^{u/2}.                            (2)
-
-The proof uses the random-graph construction summarized in
-`ramseyGap_step1_good_graph_exists` and then converts those graphs into a lower
-bound for `R(u,m)`.
--/
-lemma ramseyGap_step1_lower_bound_from_random_graph :
-    ∀ u : ℕ, 3 ≤ u → ∃ c : ℝ, 0 < c ∧
-      ∀ᶠ m : ℕ in atTop,
-        c * ((m : ℝ) / Real.log (m : ℝ)) ^ ((u : ℝ) / 2) ≤ (ramseyNumber u m : ℝ) := by
-  intro u hu
-  rcases ramseyGap_step1_good_graph_exists u hu with ⟨c, hc, hgood⟩
-  refine ⟨c, hc, ?_⟩
-  exact ramseyGap_step1_lower_bound_of_eventually_good_graph hgood
-
 lemma ramseyGap_step1_lower_bound :
     ∀ u : ℕ, 3 ≤ u → ∃ c : ℝ, 0 < c ∧
       ∀ᶠ m : ℕ in atTop,
         c * ((m : ℝ) / Real.log (m : ℝ)) ^ ((u : ℝ) / 2) ≤ (ramseyNumber u m : ℝ) := by
   intro u hu
-  simpa using ramseyGap_step1_lower_bound_from_random_graph u hu
-
-/--
-Step 2. A large jump forces large minimum degree.
-
-Recall that
-
-    r_ell = R(k,ell),
-    Delta_ell = r_{ell+1} - r_ell,
-    n_ell = r_{ell+1} - 1.
-
-We first note that
-
-    Delta_ell >= 1.
-
-For ell >= 2, by the definition of r_ell, there is a K_k-free graph F on
-r_ell - 1 vertices with alpha(F) <= ell - 1. Add one isolated vertex to F.
-The resulting graph is still K_k-free, has r_ell vertices, and has independence
-number at most ell. Hence
-
-    R(k,ell+1) > r_ell,
-
-so Delta_ell >= 1. For ell = 1 this is also true, since R(k,1)=1 and
-R(k,2)=k.
--/
-lemma ramseyGap_step2_gap_ge_one (k l : ℕ) (hk : 2 ≤ k) : 1 ≤ ramseyGap k l := by
-  exact ramseyGap_ge_one k l hk
+  rcases ramseyGap_step1_good_graph_exists u hu with ⟨c, hc, hgood⟩
+  exact ⟨c, hc, ramseyGap_step1_lower_bound_of_eventually_good_graph hgood⟩
 
 /--
 Step 2. A large jump forces large minimum degree.
@@ -1954,41 +1397,16 @@ lemma ramseyGap_step2_minDegree_bound (k l : ℕ) (hk : 3 ≤ k) :
       Fintype.card α = ramseyCriticalSize k l →
       G.CliqueFree k →
       G.IndepSetFree (l + 1) →
-      ∀ v : α, ramseyGap k l - 1 ≤ G.degree v := by
+      ∀ v : α, ramseyGap k l ≤ G.degree v := by
   intro α _ G _ hcard hcf hif v
   classical
-  letI : Fintype (Gᶜ.neighborSet v) := Fintype.ofFinite (Gᶜ.neighborSet v)
-  let H : SimpleGraph (Gᶜ.neighborSet v) := G.induce (Gᶜ.neighborSet v)
-  have hHcf : H.CliqueFree k := by
-    exact SimpleGraph.CliqueFree.comap (SimpleGraph.Embedding.induce (G := G) (s := Gᶜ.neighborSet v)).isContained hcf
-  have hHif : H.IndepSetFree l := by
-    intro t ht
-    let t' : Finset α := Finset.map ⟨Subtype.val, Subtype.val_injective⟩ t
-    have htInd :
-        (((⊤ : SimpleGraph.Subgraph G).induce (Gᶜ.neighborSet v)).coe).IsNIndepSet l t := by
-      simpa [H, SimpleGraph.induce_eq_coe_induce_top, SimpleGraph.Subgraph.induce] using ht
-    have ht' : G.IsNIndepSet l t' := by
-      simpa [H, t'] using
-        (SimpleGraph.isNIndepSet_induce
-          (G := G) (F := Gᶜ.neighborSet v) (s := t) (n := l)).1 htInd
-    have ht'compl : Gᶜ.IsNClique l t' := by
-      simpa using ht'
-    have hvt : ∀ b ∈ t', Gᶜ.Adj v b := by
-      intro b hb
-      rcases Finset.mem_map.mp hb with ⟨x, hx, rfl⟩
-      exact x.property
-    have ht'' : G.IsNIndepSet (l + 1) (insert v t') := by
-      simpa using ht'compl.insert hvt
-    exact hif _ ht''
-  have hcomp_lt : Gᶜ.degree v < ramseyNumber k l := by
-    by_contra hnot
-    have hprop : RamseyProperty k l (Gᶜ.degree v) :=
-      ramseyProperty_of_ramseyNumber_le (not_lt.mp hnot)
-    exact ramseyProperty_of_card (Gᶜ.card_neighborSet_eq_degree v) hprop H ⟨hHcf, hHif⟩
-  have hmono : ramseyNumber k l ≤ ramseyNumber k (l + 1) := by
-    exact Nat.le_of_lt (ramseyNumber_lt_succ_right k (by omega) l)
-  rw [G.degree_compl (v := v)] at hcomp_lt
-  rw [hcard, ramseyCriticalSize] at hcomp_lt
+  have := ramseyNumber_mono k l
+  have : Gᶜ.degree v < ramseyNumber k l := by
+    by_contra h
+    exact ramseyProperty_of_card ((not_lt.1 h).trans (Gᶜ.card_neighborSet_eq_degree v).ge)
+      (ramseyNumber_spec k l) _
+      ⟨hcf.comap (SimpleGraph.Embedding.induce _).isContained, nbhd_if hif v⟩
+  rw [G.degree_compl, hcard, ramseyCriticalSize] at this
   rw [ramseyGap]
   omega
 
@@ -2042,7 +1460,7 @@ lemma step3_exists_clique_of_card_ge_ramsey
     simpa using hUcard
   have hHbad :
       ¬ (H.CliqueFree s ∧ H.IndepSetFree (l + 1)) := by
-    exact ramseyProperty_of_card hUcard' (ramseyNumber_spec s (l + 1)) H
+    exact ramseyProperty_of_card hUcard'.ge (ramseyNumber_spec s (l + 1)) H
   have hHncf : ¬ H.CliqueFree s := by
     intro hcf
     exact hHbad ⟨hcf, hHif⟩
@@ -2477,37 +1895,20 @@ This is the key inequality.
 lemma ramseyGap_step4_key_inequality (s t q : ℕ)
     (hs : 1 ≤ s) (ht : 1 ≤ t) (hk : 3 ≤ s + t) (hq : 0 < q) :
     ∀ l : ℕ,
-      ((((ramseyGap (s + t) l : ℝ) - 1) / ramseyCriticalSize (s + t) l) ^ q) ≤
+      (((ramseyGap (s + t) l : ℝ) / ramseyCriticalSize (s + t) l) ^ q) ≤
         (((ramseyNumber s (l + 1) : ℝ) - 1) / ramseyCriticalSize (s + t) l) +
           (Nat.choose (ramseyCriticalSize (s + t) l) s : ℝ) *
             (((ramseyNumber t (l + 1) : ℝ) - 1) ^ q /
               (ramseyCriticalSize (s + t) l : ℝ) ^ (q + 1)) := by
   intro l
   classical
-  by_cases hl : l = 0
-  · subst hl
-    have hk' : 2 ≤ s + t := by omega
-    have hr1 : ramseyNumber (s + t) 1 = 1 := by
-      apply le_antisymm
-      · exact ramseyNumber_le_of_property (ramseyProperty_one_right (s + t))
-      · have hpos : 0 < ramseyNumber (s + t) 1 := ramseyNumber_pos (by omega) (by omega)
-        omega
-    have hgap0 : ramseyGap (s + t) 0 = 1 := by
-      simp [ramseyGap, ramseyNumber_zero_right, hr1]
-    have hcrit0 : ramseyCriticalSize (s + t) 0 = 0 := by
-      simp [ramseyCriticalSize, hr1]
-    rw [hgap0, hcrit0]
-    simp [hq.ne']
-  · have hlpos : 0 < l := Nat.pos_of_ne_zero hl
-    let k := s + t
+  rcases Nat.eq_zero_or_pos (ramseyCriticalSize (s + t) l) with h0 | hn_natpos
+  · simp [h0, hq.ne']
+  · let k := s + t
     let n := ramseyCriticalSize k l
     have hk' : 2 ≤ k := by
       dsimp [k]
       omega
-    have hn_natpos : 0 < n := by
-      have hge : l ≤ n := by
-        simpa [k, n] using ramseyCriticalSize_ge k l hk'
-      exact lt_of_lt_of_le hlpos hge
     have hnot : ¬ RamseyProperty k (l + 1) n := by
       have hposR : 0 < ramseyNumber k (l + 1) := ramseyNumber_pos (by omega) (by omega)
       simpa [k, n, ramseyCriticalSize, ramseyNumber] using
@@ -2515,24 +1916,23 @@ lemma ramseyGap_step4_key_inequality (s t q : ℕ)
     unfold RamseyProperty at hnot
     push Not at hnot
     obtain ⟨G, hcf, hif⟩ := hnot
-    have hdeg : ∀ v : Fin n, ramseyGap k l - 1 ≤ G.degree v := by
+    have hdeg : ∀ v : Fin n, ramseyGap k l ≤ G.degree v := by
       simpa [k, n] using
         (ramseyGap_step2_minDegree_bound k l hk G (by simp [n]) hcf hif)
-    have hgap_ge : 1 ≤ ramseyGap k l := ramseyGap_step2_gap_ge_one k l hk'
     have hstep3 :
-        (((ramseyGap k l : ℝ) - 1) ^ q) / (n : ℝ) ^ (q - 1) ≤
+        ((ramseyGap k l : ℝ) ^ q) / (n : ℝ) ^ (q - 1) ≤
         ((ramseyNumber s (l + 1) : ℝ) - 1) +
           (Nat.choose n s : ℝ) *
             ((((ramseyNumber t (l + 1) : ℝ) - 1) / (n : ℝ)) ^ q) := by
-      simpa [k, n, Nat.cast_sub hgap_ge] using
-        (ramseyGap_step3_drc_inequality G s t l q (ramseyGap k l - 1)
+      simpa [k, n] using
+        (ramseyGap_step3_drc_inequality G s t l q (ramseyGap k l)
           (by simpa using hn_natpos) hs ht hq hcf hif hdeg)
     have hn_nonneg : 0 ≤ (n : ℝ) := by
       exact_mod_cast hn_natpos.le
     have hn_ne : (n : ℝ) ≠ 0 := by
       exact_mod_cast (Nat.ne_of_gt hn_natpos)
     have hdiv :
-        ((((ramseyGap k l : ℝ) - 1) ^ q) / (n : ℝ) ^ (q - 1)) / (n : ℝ) ≤
+        (((ramseyGap k l : ℝ) ^ q) / (n : ℝ) ^ (q - 1)) / (n : ℝ) ≤
           (((ramseyNumber s (l + 1) : ℝ) - 1) +
             (Nat.choose n s : ℝ) *
               ((((ramseyNumber t (l + 1) : ℝ) - 1) / (n : ℝ)) ^ q)) / (n : ℝ) :=
@@ -2540,8 +1940,8 @@ lemma ramseyGap_step4_key_inequality (s t q : ℕ)
     have hqpred : q = (q - 1) + 1 := by omega
     have hqpred' : (q - 1) + 1 = q := by omega
     have hleft :
-        ((((ramseyGap k l : ℝ) - 1) ^ q) / (n : ℝ) ^ (q - 1)) / (n : ℝ) =
-          ((((ramseyGap k l : ℝ) - 1) / (n : ℝ)) ^ q) := by
+        (((ramseyGap k l : ℝ) ^ q) / (n : ℝ) ^ (q - 1)) / (n : ℝ) =
+          (((ramseyGap k l : ℝ) / (n : ℝ)) ^ q) := by
       have hpow : (n : ℝ) ^ (q - 1) * (n : ℝ) = (n : ℝ) ^ q := by
         calc
           (n : ℝ) ^ (q - 1) * (n : ℝ) = (n : ℝ) ^ ((q - 1) + 1) := by rw [pow_succ]
@@ -3057,7 +2457,7 @@ lemma gap_critical_eventual_bound (k : ℕ) (hk : 3 ≤ k) :
     ∃ q : ℕ, 0 < q ∧ ∃ B : ℝ, 0 ≤ B ∧ ∃ η : ℝ,
       0 < η ∧ (1 : ℝ) / (8 * (k : ℝ) ^ 2) ≤ η ∧
       ∀ᶠ l : ℕ in atTop,
-        (((ramseyGap k l : ℝ) - 1) / ramseyCriticalSize k l) ≤
+        ((ramseyGap k l : ℝ) / ramseyCriticalSize k l) ≤
           B * (((l + 1 : ℕ) : ℝ) ^ (-η)) := by
   classical
   obtain ⟨s, t, q₀, a, b, hs, ht, ha, hb, hst, hqpos₀, hineq₀⟩ :=
@@ -3127,7 +2527,7 @@ lemma gap_critical_eventual_bound (k : ℕ) (hk : 3 ≤ k) :
   let B0 : ℝ := A + K
   have hB0 : 0 ≤ B0 := by dsimp [B0]; positivity
   have hpow_bound : ∀ᶠ l : ℕ in atTop,
-      ((((ramseyGap k l : ℝ) - 1) / ramseyCriticalSize k l) ^ q) ≤
+      (((ramseyGap k l : ℝ) / ramseyCriticalSize k l) ^ q) ≤
         B0 * ((Real.log (((l + 1 : ℕ) : ℝ)) ^ β) /
           (((l + 1 : ℕ) : ℝ) ^ ε)) := by
     filter_upwards [hfirst, hsecond, eventually_gt_atTop 1] with l hf hs2 hl
@@ -3151,14 +2551,14 @@ lemma gap_critical_eventual_bound (k : ℕ) (hk : 3 ≤ k) :
     have hs2'' := log_div_compare hK hL1 hlog1 hγ_leβ hε_leδ (y := γ) (z := δ)
     have hkey := ramseyGap_step4_key_inequality s t q hs1 ht1 (by omega) hqpos l
     have hkey' :
-        ((((ramseyGap k l : ℝ) - 1) / ramseyCriticalSize k l) ^ q) ≤
+        (((ramseyGap k l : ℝ) / ramseyCriticalSize k l) ^ q) ≤
           (((ramseyNumber s (l + 1) : ℝ) - 1) / ramseyCriticalSize k l) +
             (Nat.choose (ramseyCriticalSize k l) s : ℝ) *
               (((ramseyNumber t (l + 1) : ℝ) - 1) ^ q /
                 (ramseyCriticalSize k l : ℝ) ^ (q + 1)) := by
       simpa [hst] using hkey
     calc
-      ((((ramseyGap k l : ℝ) - 1) / ramseyCriticalSize k l) ^ q)
+      (((ramseyGap k l : ℝ) / ramseyCriticalSize k l) ^ q)
           ≤ (((ramseyNumber s (l + 1) : ℝ) - 1) / ramseyCriticalSize k l) +
               (Nat.choose (ramseyCriticalSize k l) s : ℝ) *
                 (((ramseyNumber t (l + 1) : ℝ) - 1) ^ q /
@@ -3184,7 +2584,7 @@ lemma gap_critical_eventual_bound (k : ℕ) (hk : 3 ≤ k) :
         (((l + 1 : ℕ) : ℝ) ^ (ε / 2)) < 1 :=
     hlogmodel.eventually (eventually_lt_nhds zero_lt_one)
   have hxpow : ∀ᶠ l : ℕ in atTop,
-      ((((ramseyGap k l : ℝ) - 1) / ramseyCriticalSize k l) ^ q) ≤
+      (((ramseyGap k l : ℝ) / ramseyCriticalSize k l) ^ q) ≤
         B0 * ((((l + 1 : ℕ) : ℝ) ^ (-(ε / 2)))) := by
     filter_upwards [hpow_bound, hlogsmall, eventually_gt_atTop 0] with l hp hsmall hl
     let L : ℝ := ((l + 1 : ℕ) : ℝ)
@@ -3208,7 +2608,7 @@ lemma gap_critical_eventual_bound (k : ℕ) (hk : 3 ≤ k) :
           mul_le_mul_of_nonneg_right hsmall' (Real.rpow_nonneg hLpos.le _)
         _ = L ^ (-(ε / 2)) := one_mul _
     calc
-      ((((ramseyGap k l : ℝ) - 1) / ramseyCriticalSize k l) ^ q)
+      (((ramseyGap k l : ℝ) / ramseyCriticalSize k l) ^ q)
           ≤ B0 * (Real.log L ^ β / L ^ ε) := by simpa [L] using hp
       _ ≤ B0 * (L ^ (-(ε / 2))) := mul_le_mul_of_nonneg_left hfrac hB0
   let η : ℝ := (ε / 2) / (q : ℝ)
@@ -3229,8 +2629,8 @@ lemma gap_critical_eventual_bound (k : ℕ) (hk : 3 ≤ k) :
     have h1 : (1 : ℝ) ≤ B ^ (q - 1) := one_le_pow₀ hOne_le_B
     nlinarith [mul_le_mul_of_nonneg_left h1 (le_trans zero_le_one hOne_le_B)]
   have hBge : B0 ≤ B ^ q := hB0_le.trans hB_le_pow
-  filter_upwards [hxpow, eventually_gap_sub_one_div_critical_nonneg k (by omega),
-    eventually_gt_atTop 1] with l hp hxnonneg hl
+  filter_upwards [hxpow, eventually_gt_atTop 1] with l hp hl
+  have hxnonneg : 0 ≤ (ramseyGap k l : ℝ) / ramseyCriticalSize k l := by positivity
   let L : ℝ := ((l + 1 : ℕ) : ℝ)
   have hLpos : 0 < L := by dsimp [L]; positivity
   have hL1 : 1 ≤ L := by dsimp [L]; exact_mod_cast (show 1 ≤ l + 1 by omega)
@@ -3247,150 +2647,61 @@ lemma gap_critical_eventual_bound (k : ℕ) (hk : 3 ≤ k) :
   have hBmul : B0 * L ^ (-(ε / 2)) ≤ B ^ q * L ^ (-(ε / 2)) :=
     mul_le_mul_of_nonneg_right hBge (Real.rpow_nonneg hLpos.le _)
   have hpowle :
-      ((((ramseyGap k l : ℝ) - 1) / ramseyCriticalSize k l) ^ q) ≤
+      (((ramseyGap k l : ℝ) / ramseyCriticalSize k l) ^ q) ≤
         (B * L ^ (-η)) ^ q := by
     calc
-      ((((ramseyGap k l : ℝ) - 1) / ramseyCriticalSize k l) ^ q)
+      (((ramseyGap k l : ℝ) / ramseyCriticalSize k l) ^ q)
           ≤ B0 * L ^ (-(ε / 2)) := by simpa [L] using hp
       _ ≤ B ^ q * L ^ (-(ε / 2)) := hBmul
       _ = (B * L ^ (-η)) ^ q := hpoweq.symm
-  have hxle : (((ramseyGap k l : ℝ) - 1) / ramseyCriticalSize k l) ≤ B * L ^ (-η) :=
+  have hxle : ((ramseyGap k l : ℝ) / ramseyCriticalSize k l) ≤ B * L ^ (-η) :=
     (pow_le_pow_iff_left₀ hxnonneg hynonneg (Nat.ne_of_gt hqpos)).mp hpowle
   simpa [L] using hxle
 
 end Erdos1014Upper
 
 theorem OMA.solution : type_of% @Erdos1014.erdos_1014.variants.upper_bound := by
-  refine ⟨(1 : ℝ) / 8, by norm_num, ?_⟩
-  intro k hk
-  obtain ⟨q, hqpos, B, hB, η, hηpos, hηlower, hxbound⟩ :=
-    Erdos1014Upper.gap_critical_eventual_bound k hk
-  refine ⟨2 * B + 3, ?_⟩
-  have hrpow : Tendsto (fun l : ℕ => (l : ℝ) ^ (-η)) atTop (𝓝 0) :=
-    (tendsto_rpow_neg_atTop hηpos).comp tendsto_natCast_atTop_atTop
-  have hBscaled : Tendsto (fun l : ℕ => B * (l : ℝ) ^ (-η)) atTop (𝓝 0) := by
-    simpa using
-      ((tendsto_const_nhds : Tendsto (fun _ : ℕ => B) atTop (𝓝 B)).mul hrpow)
-  have hsmall : ∀ᶠ l : ℕ in atTop, B * (l : ℝ) ^ (-η) < (1 : ℝ) / 4 :=
-    hBscaled.eventually (eventually_lt_nhds (by norm_num))
-  filter_upwards [hxbound, hsmall, eventually_gt_atTop 1] with l hxb hs hl
-  rw [← Erdos1014Upper.ramseyNumber_eq_classicalRamsey k (l + 1),
-    ← Erdos1014Upper.ramseyNumber_eq_classicalRamsey k l]
-  let n : ℕ := Erdos1014Upper.ramseyCriticalSize k l
-  let Δ : ℕ := Erdos1014Upper.ramseyGap k l
-  let r : ℕ := Erdos1014Upper.ramseyNumber k l
-  let x : ℝ := ((Δ : ℝ) - 1) / (n : ℝ)
-  let P : ℝ := (l : ℝ) ^ (-((1 : ℝ) / 8) / (k : ℝ) ^ 2)
-  have hll : (0 : ℝ) < l := by exact_mod_cast (show 0 < l by omega)
-  have hl1 : (1 : ℝ) ≤ l := by exact_mod_cast (show 1 ≤ l by omega)
-  have hn_ge : l ≤ n := by
-    dsimp [n]
-    exact Erdos1014Upper.ramseyCriticalSize_ge k l (by omega)
-  have hnpos : (0 : ℝ) < n := lt_of_lt_of_le hll (by exact_mod_cast hn_ge)
-  have hn_ne : (n : ℝ) ≠ 0 := ne_of_gt hnpos
-  have hxdef : x * (n : ℝ) = (Δ : ℝ) - 1 := by
-    dsimp [x]
-    field_simp [hn_ne]
-  have hdelta_eq : (Δ : ℝ) = x * (n : ℝ) + 1 := by nlinarith [hxdef]
-  have hRsucc : (Erdos1014Upper.ramseyNumber k (l + 1) : ℝ) = (n : ℝ) + 1 := by
-    have hpos : 1 ≤ Erdos1014Upper.ramseyNumber k (l + 1) := by
-      have hidx : l + 1 ≤ Erdos1014Upper.ramseyNumber k (l + 1) :=
-        Erdos1014Upper.ramseyNumber_ge_index k (l + 1) (by omega)
-      omega
-    dsimp [n, Erdos1014Upper.ramseyCriticalSize]
-    exact_mod_cast (Nat.sub_add_cancel hpos).symm
-  have hsum : (Δ : ℝ) + (r : ℝ) = (Erdos1014Upper.ramseyNumber k (l + 1) : ℝ) := by
-    have hle : r ≤ Erdos1014Upper.ramseyNumber k (l + 1) :=
-      (Erdos1014Upper.ramseyNumber_strictMono_right k (by omega)).monotone (Nat.le_succ l)
-    dsimp [Δ, r, Erdos1014Upper.ramseyGap]
-    exact_mod_cast (by simpa [Nat.add_comm] using (Nat.add_sub_of_le hle))
-  have hr_eq : (r : ℝ) = (n : ℝ) * (1 - x) := by
-    nlinarith [hdelta_eq, hRsucc, hsum]
-  have hrpos : (0 : ℝ) < r := by
-    have hpos : 0 < r := Erdos1014Upper.ramseyNumber_pos (u := k) (m := l) (by omega) (by omega)
-    exact_mod_cast hpos
-  have hLle_l : (((l + 1 : ℕ) : ℝ) ^ (-η)) ≤ (l : ℝ) ^ (-η) := by
-    have hleL : (l : ℝ) ≤ ((l + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ l
-    rw [Real.rpow_neg (by positivity : 0 ≤ ((l + 1 : ℕ) : ℝ)), Real.rpow_neg hll.le]
-    exact (inv_le_inv₀
-      (Real.rpow_pos_of_pos (by positivity : 0 < ((l + 1 : ℕ) : ℝ)) η)
-      (Real.rpow_pos_of_pos hll η)).2
-      (Real.rpow_le_rpow hll.le hleL (le_of_lt hηpos))
-  have hcexp : ((1 : ℝ) / 8) / (k : ℝ) ^ 2 = 1 / (8 * (k : ℝ) ^ 2) := by
-    field_simp
-  have hηlower' : ((1 : ℝ) / 8) / (k : ℝ) ^ 2 ≤ η := by
-    rw [hcexp]
-    exact hηlower
-  have hck_le_one : ((1 : ℝ) / 8) / (k : ℝ) ^ 2 ≤ 1 := by
-    have hk3 : (3 : ℝ) ≤ k := by exact_mod_cast hk
-    have hk_ne : (k : ℝ) ≠ 0 := by positivity
-    rw [hcexp]
-    field_simp [hk_ne]
-    nlinarith
-  have hpow_le : (l : ℝ) ^ (-η) ≤ P := by
-    dsimp [P]
-    apply Real.rpow_le_rpow_of_exponent_le hl1
-    have hexp : -((1 : ℝ) / 8) / (k : ℝ) ^ 2 = -(((1 : ℝ) / 8) / (k : ℝ) ^ 2) := by ring
-    rw [hexp]
-    linarith
-  have hx_le_Bl : x ≤ B * (l : ℝ) ^ (-η) := by
-    calc
-      x ≤ B * (((l + 1 : ℕ) : ℝ) ^ (-η)) := by
-        dsimp [x, n, Δ]
-        exact hxb
-      _ ≤ B * (l : ℝ) ^ (-η) := mul_le_mul_of_nonneg_left hLle_l hB
-  have hxsmall : x ≤ (1 : ℝ) / 4 := le_of_lt (lt_of_le_of_lt hx_le_Bl hs)
-  have hx_le_BP : x ≤ B * P := (hx_le_Bl.trans (mul_le_mul_of_nonneg_left hpow_le hB))
-  have hinv_le : (1 : ℝ) / (n : ℝ) ≤ P := by
-    have h1divn : (1 : ℝ) / (n : ℝ) ≤ 1 / (l : ℝ) :=
-      one_div_le_one_div_of_le hll (by exact_mod_cast hn_ge)
-    have hone : (1 : ℝ) / (l : ℝ) = (l : ℝ) ^ (-(1 : ℝ)) := by
-      rw [Real.rpow_neg hll.le, Real.rpow_one, inv_eq_one_div]
-    rw [hone] at h1divn
-    dsimp [P]
-    have hexp : -((1 : ℝ) / 8) / (k : ℝ) ^ 2 = -(((1 : ℝ) / 8) / (k : ℝ) ^ 2) := by ring
-    rw [hexp]
-    exact h1divn.trans (Real.rpow_le_rpow_of_exponent_le hl1 (by linarith))
-  have hrn_ge : (1 : ℝ) / 2 ≤ (r : ℝ) / (n : ℝ) := by
-    apply (le_div_iff₀ hnpos).2
-    rw [hr_eq]
-    have hhalf : (1 : ℝ) / 2 ≤ 1 - x := by nlinarith [hxsmall]
-    have := mul_le_mul_of_nonneg_left hhalf hnpos.le
-    nlinarith
-  have hdelta_div_n : (Δ : ℝ) / (n : ℝ) ≤ x + (1 : ℝ) / (n : ℝ) := by
-    apply (div_le_iff₀ hnpos).2
-    have hn_inverse : (n : ℝ) * ((1 : ℝ) / (n : ℝ)) = 1 := by field_simp [hn_ne]
-    nlinarith [hdelta_eq, hn_inverse]
-  have hdelta_nonneg : 0 ≤ (Δ : ℝ) / (n : ℝ) :=
-    div_nonneg (by exact_mod_cast Nat.zero_le Δ) hnpos.le
-  have hdelta_over_r : (Δ : ℝ) / (r : ℝ) ≤ 2 * (x + (1 : ℝ) / (n : ℝ)) := by
-    have hdiv_eq : (Δ : ℝ) / (r : ℝ) = ((Δ : ℝ) / (n : ℝ)) / ((r : ℝ) / (n : ℝ)) := by
-      field_simp [hn_ne, ne_of_gt hrpos]
-    rw [hdiv_eq]
-    calc
-      ((Δ : ℝ) / (n : ℝ)) / ((r : ℝ) / (n : ℝ))
-          ≤ ((Δ : ℝ) / (n : ℝ)) / ((1 : ℝ) / 2) :=
-        div_le_div_of_nonneg_left hdelta_nonneg (by norm_num) hrn_ge
-      _ = 2 * ((Δ : ℝ) / (n : ℝ)) := by ring
-      _ ≤ 2 * (x + (1 : ℝ) / (n : ℝ)) :=
-        mul_le_mul_of_nonneg_left hdelta_div_n (by norm_num)
-  have hxinv_le : x + (1 : ℝ) / (n : ℝ) ≤ (B + 1) * P := by
-    nlinarith [hx_le_BP, hinv_le]
-  have hgap_le : (Δ : ℝ) / (r : ℝ) ≤ (2 * B + 3) * P := by
-    calc
-      (Δ : ℝ) / (r : ℝ) ≤ 2 * (x + (1 : ℝ) / (n : ℝ)) := hdelta_over_r
-      _ ≤ 2 * ((B + 1) * P) := mul_le_mul_of_nonneg_left hxinv_le (by norm_num)
-      _ = (2 * B + 2) * P := by ring
-      _ ≤ (2 * B + 3) * P := by
-        apply mul_le_mul_of_nonneg_right
-        · nlinarith
-        · exact Real.rpow_nonneg hll.le _
-  have hratio : (Erdos1014Upper.ramseyNumber k (l + 1) : ℝ) / (r : ℝ) =
-      1 + (Δ : ℝ) / (r : ℝ) := by
-    simpa [Δ, r, Erdos1014Upper.ramseyGap] using
-      (Erdos1014Upper.ramseySucc_ratio_eq_one_add_gap_div k l (by omega) (ne_of_gt hrpos))
-  have hratio_le : (Erdos1014Upper.ramseyNumber k (l + 1) : ℝ) / (r : ℝ) ≤
-      1 + (2 * B + 3) * P := by
-    rw [hratio]
-    linarith
-  exact (div_le_iff₀ hrpos).mp (by simpa [P] using hratio_le)
+  refine ⟨1 / 8, by norm_num, fun k hk => ?_⟩
+  obtain ⟨q, -, B, hB, η, hη, hηl, hx⟩ := Erdos1014Upper.gap_critical_eventual_bound k hk
+  refine ⟨2 * B + 1, ?_⟩
+  have hk3 : (3 : ℝ) ≤ k := by exact_mod_cast hk
+  have hc : 0 < 1 / 8 / (k : ℝ) ^ 2 := by positivity
+  have ht : Tendsto (fun l : ℕ => B * (l : ℝ) ^ (-(1 / 8) / (k : ℝ) ^ 2)) atTop (𝓝 0) := by
+    simpa [neg_div] using
+      ((tendsto_rpow_neg_atTop hc).comp tendsto_natCast_atTop_atTop).const_mul B
+  filter_upwards [hx, ht.eventually (eventually_lt_nhds (by norm_num : (0 : ℝ) < 1 / 2)),
+    eventually_gt_atTop 0] with l hxl hs hl
+  rw [← Erdos1014Upper.ramseyNumber_eq_classicalRamsey,
+    ← Erdos1014Upper.ramseyNumber_eq_classicalRamsey]
+  set P := (l : ℝ) ^ (-(1 / 8) / (k : ℝ) ^ 2)
+  have h1 := Erdos1014Upper.ramseyNumber_mono k l
+  have h2 := Erdos1014Upper.ramseyNumber_ge_index k l (by omega)
+  have h3 := Erdos1014Upper.ramseyNumber_ge_index k (l + 1) (by omega)
+  have hn : ((Erdos1014Upper.ramseyCriticalSize k l : ℕ) : ℝ) + 1 =
+      Erdos1014Upper.ramseyNumber k (l + 1) := by
+    exact_mod_cast (by unfold Erdos1014Upper.ramseyCriticalSize; omega)
+  have hg : (Erdos1014Upper.ramseyNumber k (l + 1) : ℝ) ≤
+      Erdos1014Upper.ramseyNumber k l + Erdos1014Upper.ramseyGap k l + 1 := by
+    exact_mod_cast (by unfold Erdos1014Upper.ramseyGap; omega)
+  have hl1 : (1 : ℝ) ≤ l := by exact_mod_cast hl
+  have hR : (l : ℝ) ≤ Erdos1014Upper.ramseyNumber k l := by exact_mod_cast h2
+  have hnpos : (0 : ℝ) < Erdos1014Upper.ramseyCriticalSize k l := by
+    have := Erdos1014Upper.ramseyCriticalSize_ge k l (by omega)
+    exact_mod_cast (show 0 < Erdos1014Upper.ramseyCriticalSize k l by omega)
+  have hP : ((l + 1 : ℕ) : ℝ) ^ (-η) ≤ P := by
+    push_cast
+    exact (Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by linarith)).trans
+      (Real.rpow_le_rpow_of_exponent_le hl1 (by rw [neg_div, div_div]; linarith))
+  have hP1 : (l : ℝ) ^ (-1 : ℝ) ≤ P := Real.rpow_le_rpow_of_exponent_le hl1 (by
+    rw [neg_div, neg_le_neg_iff, div_le_one (by positivity)]; nlinarith)
+  rw [Real.rpow_neg_one] at hP1
+  have hPR : 1 ≤ P * Erdos1014Upper.ramseyNumber k l :=
+    (inv_mul_cancel₀ (by positivity : (l : ℝ) ≠ 0)).symm.le.trans
+      (mul_le_mul hP1 hR (by positivity) (by positivity))
+  have hgn := (div_le_iff₀ hnpos).1 hxl
+  have := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hP hB) hnpos.le
+  have hBP : 0 ≤ B * P := by positivity
+  nlinarith [mul_nonneg hBP (by linarith : (0 : ℝ) ≤ Erdos1014Upper.ramseyNumber k l +
+      Erdos1014Upper.ramseyGap k l - Erdos1014Upper.ramseyCriticalSize k l),
+    mul_nonneg (Nat.cast_nonneg (Erdos1014Upper.ramseyGap k l) : (0 : ℝ) ≤ _)
+      (by linarith : (0 : ℝ) ≤ 1 - 2 * (B * P))]

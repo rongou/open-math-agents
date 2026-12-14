@@ -1,302 +1,288 @@
 import OMAStatements.S_mo_428694
 
--- Adapted from the Apache-2.0 open batch PR #187088 by xor2k.
-
-/-!
-The counterexample is the closure of the graph of a Boolean marking on a
-rectangular group. Multiplication ignores the marks on the two inputs and
-returns the marked or unmarked graph point over the rectangular group product.
-The graph is a proper dense minimal ideal.
-
-A polynomial of degree `d ≥ 2` has constant projection to the coordinates of
-modulus `d`. Its marked locus is therefore a finite union of clopen sets.
--/
-
-open Filter Set Topology
+open Set Filter Topology
 open OMA.S_mo_428694
 
-namespace PolytopologicalCounterexample
+namespace OMA.Counter428694
 
-private abbrev Index := OnePoint ℕ
-private abbrev GroupCoord := (k : ℕ) → ℕ → ZMod (k + 2)
-private abbrev Rect := Index × GroupCoord × Index
+abbrev R := OnePoint ℕ
+abbrev G := (d : ℕ) → ℕ → ZMod (d + 2)
+abbrev Ambient := R × R × G × Bool
+abbrev row (n : ℕ) : R := (n : OnePoint ℕ)
 
-private def firstOne (k n : ℕ) : Set (ℕ → ZMod (k + 2)) :=
-  (fun v => v n) ⁻¹' {1} ∩ ⋂ m ∈ Finset.range n, (fun v => v m) ⁻¹' {0}
+def pulse (n : ℕ) : G := fun _ j => if j = n then 1 else 0
 
-private lemma mem_firstOne {k n : ℕ} {v : ℕ → ZMod (k + 2)} :
-    v ∈ firstOne k n ↔ v n = 1 ∧ ∀ m < n, v m = 0 := by
-  simp [firstOne]
+def stripe (n : ℕ) (g : G) : Prop :=
+  ∀ d ≤ n, ∀ j ≤ n, g d j = pulse n d j
 
-private lemma firstOne_clopen (k n : ℕ) : IsClopen (firstOne k n) :=
-  ((isClopen_discrete _).preimage (continuous_apply n)).inter
-    (isClopen_biInter_finset fun m _ => (isClopen_discrete _).preimage (continuous_apply m))
+def hit (n : ℕ) (r s : R) (g : G) : Prop :=
+  r = row n ∧ s = row n ∧ stripe n g
 
-private lemma firstOne_unique (k : ℕ) (v : ℕ → ZMod (k + 2)) :
-    ({n | v ∈ firstOne k n} : Set ℕ).Subsingleton := by
-  let : Fact (1 < k + 2) := ⟨by omega⟩
-  intro n hn m hm
-  obtain ⟨hn₁, hn₀⟩ := mem_firstOne.mp hn
-  obtain ⟨hm₁, hm₀⟩ := mem_firstOne.mp hm
-  rcases lt_trichotomy n m with h | h | h
-  · exact (one_ne_zero (hn₁.symm.trans (hm₀ n h))).elim
-  · exact h
-  · exact (one_ne_zero (hm₁.symm.trans (hn₀ m h))).elim
+noncomputable def flag (r s : R) (g : G) : Bool := by
+  classical
+  exact if ∃ n, hit n r s g then true else false
 
-/-- At diagonal index `n`, mark group coordinates that start with `n` zeros
-followed by a `1` in every factor with modulus at most `n + 2`. -/
-private def marks (n : ℕ) : Set Rect :=
-  {(n : Index)} ×ˢ ((⋂ k ∈ Finset.range (n + 1), (fun g : GroupCoord => g k) ⁻¹' firstOne k n)
-    ×ˢ {(n : Index)})
+noncomputable def graph (r s : R) (g : G) : Ambient := (r, s, g, flag r s g)
+def carrier : Set Ambient := {p | ∃ r s g, graph r s g = p}
 
-private lemma mem_marks {b : Rect} {n : ℕ} :
-    b ∈ marks n ↔ b.1 = (n : Index) ∧ (∀ k ≤ n, b.2.1 k ∈ firstOne k n) ∧
-      b.2.2 = (n : Index) := by
-  simp [marks]
+abbrev S := ↥(closure carrier)
 
-private lemma index_clopen (n : ℕ) : IsClopen ({(n : Index)} : Set Index) := by
-  refine ⟨isClosed_singleton, ?_⟩
-  simpa only [image_singleton] using
+instance : CompactSpace S := isCompact_iff_compactSpace.mp isClosed_closure.isCompact
+
+noncomputable def pack (r s : R) (g : G) : S :=
+  ⟨graph r s g, subset_closure ⟨r,s,g,rfl⟩⟩
+
+instance : Nonempty S := ⟨pack OnePoint.infty OnePoint.infty 0⟩
+
+abbrev L (x : S) : R := x.val.1
+abbrev Y (x : S) : R := x.val.2.1
+abbrev M (x : S) : G := x.val.2.2.1
+
+noncomputable instance : Semigroup S where
+  mul x y := pack (L x) (Y y) (M x + M y)
+  mul_assoc x y z := by
+    change pack (L x) (Y z) ((M x + M y) + M z) = pack (L x) (Y z) (M x + (M y + M z))
+    rw [add_assoc]
+
+@[simp] lemma mulL (x y : S) : L (x * y) = L x := rfl
+@[simp] lemma mulY (x y : S) : Y (x * y) = Y y := rfl
+@[simp] lemma mulM (x y : S) : M (x * y) = M x + M y := rfl
+
+lemma contL : Continuous L := continuous_subtype_val.fst
+lemma contY : Continuous Y := continuous_subtype_val.snd.fst
+lemma contM : Continuous M := continuous_subtype_val.snd.snd.fst
+
+lemma open_row (n : ℕ) : IsOpen ({row n} : Set R) := by
+  simpa only [Set.image_singleton] using
     (OnePoint.isOpen_image_coe.mpr (isOpen_discrete ({n} : Set ℕ)))
 
-private lemma marks_clopen (n : ℕ) : IsClopen (marks n) :=
-  (index_clopen n).prod ((isClopen_biInter_finset fun k _ =>
-    (firstOne_clopen k n).preimage (continuous_apply k)).prod (index_clopen n))
+lemma clopen_stripe (n : ℕ) : IsClopen {g : G | stripe n g} := by
+  have aux : {g : G | stripe n g} = ⋂ (d : Fin (n+1)) (j : Fin (n+1)),
+      (fun g : G => g d j) ⁻¹' {pulse n d j} := by
+    ext g
+    simp only [mem_ofPred_eq, mem_iInter, mem_preimage, mem_singleton_iff, stripe]
+    exact ⟨fun h d j => h d (Nat.le_of_lt_succ d.isLt) j (Nat.le_of_lt_succ j.isLt),
+      fun h d hd j hj => h ⟨d, Nat.lt_succ_of_le hd⟩ ⟨j, Nat.lt_succ_of_le hj⟩⟩
+  rw [aux]
+  constructor
+  · exact isClosed_iInter fun d => isClosed_iInter fun j =>
+      isClosed_singleton.preimage ((continuous_apply j.val).comp (continuous_apply d.val))
+  · exact isOpen_iInter_of_finite fun d => isOpen_iInter_of_finite fun j =>
+      (isOpen_discrete _).preimage ((continuous_apply j.val).comp (continuous_apply d.val))
 
-private noncomputable def tagged (b : Rect) : Rect × Bool :=
-  (b, (⋃ n, marks n).boolIndicator b)
-
-private abbrev Carrier := ↥(closure (range tagged))
-
-private lemma continuous_base : Continuous (fun x : Carrier => x.val.1) :=
-  continuous_fst.comp continuous_subtype_val
-
-private noncomputable def graph (b : Rect) : Carrier :=
-  ⟨tagged b, subset_closure (mem_range_self b)⟩
-
-private abbrev base (x : Carrier) : Rect := x.val.1
-
-@[simp] private lemma base_graph (b : Rect) : base (graph b) = b := rfl
-
-private noncomputable instance : Semigroup Carrier where
-  mul x y := graph ((base x).1, (base x).2.1 + (base y).2.1, (base y).2.2)
-  mul_assoc x y z :=
-    congrArg (fun g => graph ((base x).1, g, (base z).2.2))
-      (add_assoc (base x).2.1 (base y).2.1 (base z).2.1)
-
-@[simp] private lemma base_mul (x y : Carrier) :
-    base (x * y) = ((base x).1, (base x).2.1 + (base y).2.1, (base y).2.2) := rfl
-
-private lemma mul_mem_graph (x y : Carrier) : x * y ∈ range graph :=
-  mem_range_self _
-
-private instance : CompactSpace Carrier := isCompact_iff_compactSpace.mp isClosed_closure.isCompact
-
-private instance : Nonempty Carrier := ⟨graph (OnePoint.infty, 0, OnePoint.infty)⟩
-
-private lemma continuous_graph_of_finite_marks {Y : Type*} [TopologicalSpace Y]
-    {f : Y → Rect} (hf : Continuous f) {s : Set ℕ} (hs : s.Finite)
-    (h : ∀ x n, f x ∈ marks n → n ∈ s) : Continuous (fun x => graph (f x)) := by
-  refine (hf.prodMk ?_).subtype_mk _
-  change Continuous (f ⁻¹' (⋃ n, marks n)).boolIndicator
-  rw [continuous_boolIndicator_iff_isClopen]
-  have he : f ⁻¹' (⋃ n, marks n) = ⋃ n ∈ s, f ⁻¹' marks n := by
-    ext x
-    simp only [mem_preimage, mem_iUnion]
-    exact ⟨fun ⟨n, hn⟩ => ⟨n, h x n hn, hn⟩, fun ⟨n, _, hn⟩ => ⟨n, hn⟩⟩
-  rw [he]
-  exact hs.isClopen_biUnion (fun n _ => (marks_clopen n).preimage hf)
-
-private lemma finite_index_fiber (i : Index) : ({n : ℕ | i = (n : Index)} : Set ℕ).Finite :=
-  Set.Subsingleton.finite (fun _ hn _ hm => OnePoint.coe_injective (hn.symm.trans hm))
-
-/-- The factor of modulus `k + 2` kills the variable part of the group
-coordinate of every word with `k + 2` occurrences of the variable. -/
-private lemma nsmul_add_coord (k : ℕ) (g c : GroupCoord) :
-    ((k + 2) • g + c) k = c k := by
-  funext m
-  change (k + 2) • g k m + c k m = c k m
-  rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul, zero_add]
-
-private lemma finite_marks_of_nsmul {Y : Type*} {f : Y → Rect} (k : ℕ)
-    (g : Y → GroupCoord) (c : GroupCoord)
-    (hf : ∀ x, (f x).2.1 = (k + 2) • g x + c) :
-    ∃ s : Set ℕ, s.Finite ∧ ∀ x n, f x ∈ marks n → n ∈ s := by
-  refine ⟨Iio k ∪ {n | c k ∈ firstOne k n},
-    (finite_Iio k).union (firstOne_unique k (c k)).finite, ?_⟩
-  intro x n hn
-  by_cases h : n < k
-  · exact Or.inl h
-  · apply Or.inr
-    have hc := (mem_marks.mp hn).2.1 k (Nat.le_of_not_gt h)
-    rwa [hf x, nsmul_add_coord] at hc
-
-private def leftIndex (a : Option Carrier) (x : Carrier) : Index :=
-  a.elim (base x).1 (fun y => (base y).1)
-
-private def rightIndex (a : Option Carrier) (x : Carrier) : Index :=
-  a.elim (base x).2.2 (fun y => (base y).2.2)
-
-private def weight (a : Option Carrier) : GroupCoord :=
-  a.elim 0 (fun y => (base y).2.1)
-
-private def lastCoeff (a : Option Carrier) : List (Option Carrier) → Option Carrier
-  | [] => a
-  | b :: bs => lastCoeff b bs
-
-private def constCoord (a b : Option Carrier) (bs : List (Option Carrier)) : GroupCoord :=
-  weight a + ((b :: bs).map weight).sum
-
-private def polyBase (a b : Option Carrier) (bs : List (Option Carrier))
-    (x : Carrier) : Rect :=
-  (leftIndex a x, (bs.length + 1) • (base x).2.1 + constCoord a b bs,
-    rightIndex (lastCoeff b bs) x)
-
-private lemma base_mulOpts (a b : Option Carrier) (x : Carrier) :
-    base (mulOptRight (mulOptLeft a x) b) =
-      (leftIndex a x, (base x).2.1 + (weight a + weight b), rightIndex b x) := by
-  cases a <;> cases b <;>
-    simp [mulOptLeft, mulOptRight, leftIndex, rightIndex, weight, add_comm, add_left_comm]
-
-private lemma base_polyMap (a b : Option Carrier) (bs : List (Option Carrier)) (x : Carrier) :
-    base (polyMap a b bs x) = polyBase a b bs x := by
-  induction bs generalizing a b with
-  | nil => simpa [polyMap, polyBase, lastCoeff, constCoord] using base_mulOpts a b x
-  | cons c cs ih =>
-    rw [polyMap, ih]
-    simp only [polyBase, constCoord, lastCoeff, leftIndex, weight, Option.elim_some,
-      base_mulOpts, List.length_cons, List.map_cons, List.sum_cons]
-    congr 2
-    simp only [succ_nsmul]
-    abel
-
-private lemma continuous_polyBase (a b : Option Carrier) (bs : List (Option Carrier)) :
-    Continuous (polyBase a b bs) := by
-  have ha : Continuous (leftIndex a) := by
-    cases a
-    · exact continuous_base.fst
-    · exact continuous_const
-  have hb : Continuous (rightIndex (lastCoeff b bs)) := by
-    cases lastCoeff b bs
-    · exact continuous_base.snd.snd
-    · exact continuous_const
-  exact ha.prodMk (((continuous_base.snd.fst.nsmul _).add continuous_const).prodMk hb)
-
-private lemma polyMap_mem_graph (a b : Option Carrier) (bs : List (Option Carrier))
-    (x : Carrier) (h : ¬ (a = none ∧ b = none ∧ bs = [])) :
-    polyMap a b bs x ∈ range graph := by
-  induction bs generalizing a b with
-  | nil =>
-    cases a with
-    | none =>
-      cases b with
-      | none => exact (h ⟨rfl, rfl, rfl⟩).elim
-      | some b => exact mul_mem_graph x b
-    | some a =>
-      cases b with
-      | none => exact mul_mem_graph a x
-      | some b => exact mul_mem_graph (a * x) b
-  | cons c cs ih => exact ih _ _ (by simp)
-
-private lemma isPolytopological : IsPolytopologicalSemigroup Carrier := by
-  intro a b bs
-  by_cases h : a = none ∧ b = none ∧ bs = []
-  · rcases h with ⟨rfl, rfl, rfl⟩
-    exact continuous_id
-  rw [show polyMap a b bs = fun x => graph (polyBase a b bs x) by
+lemma cont_pack {r s : S → R} {g : S → G}
+    (hr : Continuous r) (hs : Continuous s) (hg : Continuous g)
+    {b : ℕ} (hb : ∀ x n, hit n (r x) (s x) (g x) → n ≤ b) :
+    Continuous fun x => pack (r x) (s x) (g x) := by
+  classical
+  let U : Set S := ⋃ n : Fin (b+1), {x | hit n (r x) (s x) (g x)}
+  have hU₀ (n : ℕ) : IsClopen {x | hit n (r x) (s x) (g x)} := by
+    have hn : IsClopen ({row n} : Set R) := ⟨isClosed_singleton, open_row n⟩
+    exact (hn.preimage hr).inter ((hn.preimage hs).inter ((clopen_stripe n).preimage hg))
+  have hU : IsClopen U := ⟨isClosed_iUnion_of_finite fun n => (hU₀ n).1,
+    isOpen_iUnion fun n => (hU₀ n).2⟩
+  have hflag : (fun x => flag (r x) (s x) (g x)) = U.boolIndicator := by
     funext x
-    rw [← base_polyMap]
-    obtain ⟨v, hv⟩ := polyMap_mem_graph a b bs x h
-    rw [← hv, base_graph]]
-  cases bs with
+    have hx : (∃ n, hit n (r x) (s x) (g x)) ↔ x ∈ U := by
+      simp only [U, mem_iUnion, mem_ofPred_eq]
+      exact ⟨fun ⟨n,h⟩ => ⟨⟨n,Nat.lt_succ_of_le (hb x n h)⟩,h⟩,
+        fun ⟨n,h⟩ => ⟨n,h⟩⟩
+    simp [flag, Set.boolIndicator, hx]
+  have hf : Continuous (fun x => flag (r x) (s x) (g x)) := by
+    rw [hflag]
+    exact (continuous_boolIndicator_iff_isClopen U).mpr hU
+  exact (hr.prodMk (hs.prodMk (hg.prodMk hf))).subtype_mk _
+
+lemma left_bound (r : R) : ∃ b : ℕ, ∀ n, r = row n → n ≤ b := by
+  by_cases h : ∃ n, r = row n
+  · obtain ⟨n, rfl⟩ := h
+    exact ⟨n, fun k hk => (OnePoint.coe_injective hk).ge⟩
+  · exact ⟨0, fun n hn => (h ⟨n, hn⟩).elim⟩
+
+lemma cont_mul_left (a : S) : Continuous fun x : S => a * x := by
+  obtain ⟨b,hb⟩ := left_bound (L a)
+  exact cont_pack continuous_const contY (continuous_const.add contM) (b := b)
+    fun _ n hn => hb n hn.1
+
+lemma cont_mul_right (a : S) : Continuous fun x : S => x * a := by
+  obtain ⟨b,hb⟩ := left_bound (Y a)
+  exact cont_pack contL continuous_const (contM.add continuous_const) (b := b)
+    fun _ n hn => hb n hn.2.1
+
+lemma affine_bound (k : ℕ) (c : G) :
+    ∃ b : ℕ, ∀ n (g : G), stripe n ((k+2) • g + c) → n ≤ b := by
+  have coord (g : G) (j : ℕ) : ((k+2) • g + c) k j = c k j := by
+    change (k+2) • (g k j) + c k j = c k j
+    rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul, zero_add]
+  by_cases h : ∃ n, k ≤ n ∧ ∃ g : G, stripe n ((k+2) • g + c)
+  · obtain ⟨n, hkn, g, hg⟩ := h
+    refine ⟨n, fun t f hf => le_of_not_gt fun hnt => ?_⟩
+    have hn := hg k hkn n le_rfl
+    have ht := hf k (hkn.trans hnt.le) n hnt.le
+    rw [coord] at hn ht
+    simp only [pulse] at hn
+    simp only [pulse, if_neg (ne_of_lt hnt)] at ht
+    have he : (1 : ZMod (k+2)) = 0 := hn.symm.trans ht
+    have hv := congrArg ZMod.val he
+    simp [ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (show 1 < k+2 by omega)] at hv
+  · exact ⟨k, fun n g hg => le_of_not_gt fun hkn => h ⟨n,hkn.le,g,hg⟩⟩
+
+def coeff (a : Option S) : G := a.elim 0 M
+
+lemma startM (a : Option S) (x : S) : M (mulOptLeft a x) = coeff a + M x := by
+  cases a <;> simp [mulOptLeft, coeff]
+
+lemma finishM (a : Option S) (x : S) : M (mulOptRight x a) = M x + coeff a := by
+  cases a <;> simp [mulOptRight, coeff]
+
+lemma wordM (a b : Option S) (as : List (Option S)) (x : S) :
+    M (polyMap a b as x) = (as.length+1) • M x + (coeff a + coeff b + (as.map coeff).sum) := by
+  induction as generalizing a b with
   | nil =>
-    cases a with
-    | none =>
-      cases b with
-      | none => exact (h ⟨rfl, rfl, rfl⟩).elim
-      | some b =>
-        apply continuous_graph_of_finite_marks (continuous_polyBase _ _ _)
-          (finite_index_fiber (base b).2.2)
-        intro x n hn
-        exact (mem_marks.mp hn).2.2
-    | some a =>
-      apply continuous_graph_of_finite_marks (continuous_polyBase _ _ _)
-        (finite_index_fiber (base a).1)
-      intro x n hn
-      exact (mem_marks.mp hn).1
-  | cons c cs =>
-    obtain ⟨s, hs, hm⟩ := finite_marks_of_nsmul (f := polyBase a b (c :: cs))
-      cs.length (fun x => (base x).2.1) (constCoord a b (c :: cs)) (fun _ => rfl)
-    exact continuous_graph_of_finite_marks (continuous_polyBase _ _ _) hs hm
+    simp only [polyMap, finishM, startM, List.length_nil, zero_add, one_nsmul,
+      List.map_nil, List.sum_nil, add_zero]
+    ac_rfl
+  | cons t ts ih =>
+    rw [polyMap, ih]
+    change (ts.length+1) • M x +
+      (M (mulOptRight (mulOptLeft a x) b) + coeff t + (ts.map coeff).sum) =
+      (ts.length+1+1) • M x + (coeff a + coeff b + (coeff t + (ts.map coeff).sum))
+    simp only [finishM, startM, add_nsmul, one_nsmul]
+    ac_rfl
 
-private def spike (n : ℕ) : GroupCoord :=
-  fun _ m => if m = n then 1 else 0
+lemma finishL (x : S) (a : Option S) : L (mulOptRight x a) = L x := by
+  cases a <;> rfl
 
-private def diagonal (n : ℕ) : Rect := ((n : Index), spike n, (n : Index))
+lemma wordL (a b : Option S) (as : List (Option S)) (x : S) :
+    L (polyMap a b as x) = L (mulOptLeft a x) := by
+  induction as generalizing a b with
+  | nil => exact finishL _ _
+  | cons t ts ih =>
+    rw [polyMap, ih]
+    exact finishL _ _
 
-private lemma tagged_diagonal (n : ℕ) : tagged (diagonal n) = (diagonal n, true) := by
-  refine Prod.ext rfl ((mem_iff_boolIndicator _ _).mp ?_)
-  refine mem_iUnion.mpr ⟨n, mem_marks.mpr ⟨rfl, ?_, rfl⟩⟩
-  intro k _
-  refine mem_firstOne.mpr ⟨by simp [diagonal, spike], ?_⟩
-  intro m hm
-  simp [diagonal, spike, hm.ne]
+def lastOpt (b : Option S) : List (Option S) → Option S
+  | [] => b
+  | t :: ts => lastOpt t ts
 
-private lemma tagged_not_closed : ¬ IsClosed (range tagged) := by
+lemma wordY (a b : Option S) (as : List (Option S)) (x : S) :
+    Y (polyMap a b as x) = Y (mulOptRight x (lastOpt b as)) := by
+  induction as generalizing a b with
+  | nil => cases a <;> cases b <;> rfl
+  | cons t ts ih => rw [polyMap, ih, lastOpt]
+
+lemma reconstruct (p x : S) (b : Option S) (as : List (Option S)) :
+    polyMap (some p) b as x =
+      pack (L (polyMap (some p) b as x)) (Y (polyMap (some p) b as x))
+        (M (polyMap (some p) b as x)) := by
+  induction as generalizing p b with
+  | nil => cases b <;> rfl
+  | cons t ts ih => rw [polyMap]; exact ih _ _
+
+lemma poly : IsPolytopologicalSemigroup S := by
+  intro a b as
+  cases as with
+  | nil =>
+    have ha : Continuous (mulOptLeft a) := by
+      cases a
+      · exact continuous_id
+      · exact cont_mul_left _
+    have hb : Continuous (fun x : S => mulOptRight x b) := by
+      cases b
+      · exact continuous_id
+      · exact cont_mul_right _
+    exact hb.comp ha
+  | cons t ts =>
+    have hl : Continuous (fun x => L (polyMap a b (t :: ts) x)) := by
+      simp only [wordL]
+      cases a
+      · exact contL
+      · exact continuous_const
+    have hy : Continuous (fun x => Y (polyMap a b (t :: ts) x)) := by
+      simp only [wordY]
+      cases lastOpt b (t :: ts)
+      · exact contY
+      · exact continuous_const
+    let c : G := coeff a + coeff b + ((t :: ts).map coeff).sum
+    have hc (x : S) : M (polyMap a b (t :: ts) x) = (ts.length+2) • M x + c :=
+      wordM a b (t :: ts) x
+    have hm : Continuous (fun x => M (polyMap a b (t :: ts) x)) := by
+      simp only [hc]
+      exact (contM.fun_nsmul (ts.length+2)).add continuous_const
+    obtain ⟨bound,hbound⟩ := affine_bound ts.length c
+    have hp := cont_pack hl hy hm (b := bound) (fun x n h => by
+      apply hbound n (M x)
+      rw [← hc x]
+      exact h.2.2)
+    convert hp using 1
+    funext x
+    rw [polyMap]
+    exact reconstruct _ _ _ _
+
+def K : Set S := {x | ∃ r s g, pack r s g = x}
+
+lemma least_K : IsMinimalIdeal K := by
+  constructor
+  · refine ⟨⟨pack (row 0) (row 0) 0, row 0, row 0, 0, rfl⟩, fun x _ y => ?_⟩
+    exact ⟨⟨L x,Y y,M x + M y,rfl⟩,⟨L y,Y x,M y + M x,rfl⟩⟩
+  · intro J hJ x hx
+    obtain ⟨r,s,g,rfl⟩ := hx
+    obtain ⟨y,hy⟩ := hJ.1
+    let p := pack r (row 0) (g - M y)
+    let q := pack (row 0) s 0
+    have hmem := (hJ.2 (p*y) (hJ.2 y hy p).2 q).1
+    have he : (p*y)*q = pack r s g := by
+      change pack r s (g - M y + M y + 0) = pack r s g
+      simp
+    exact he ▸ hmem
+
+lemma image_K : (Subtype.val : S → Ambient) '' K = carrier := by
+  ext p
+  constructor
+  · rintro ⟨x, ⟨r,s,g,rfl⟩, rfl⟩
+    exact ⟨r,s,g,rfl⟩
+  · rintro ⟨r,s,g,rfl⟩
+    exact ⟨pack r s g, ⟨r,s,g,rfl⟩, rfl⟩
+
+lemma row_lim : Tendsto row atTop (𝓝 OnePoint.infty) := by
+  have h := (OnePoint.tendsto_coe_infty (X := ℕ))
+  rwa [Filter.coclosedCompact_eq_cocompact, Filter.cocompact_eq_cofinite, Nat.cofinite_eq_atTop] at h
+
+lemma pulse_lim : Tendsto pulse atTop (𝓝 (0 : G)) := by
+  apply tendsto_pi_nhds.mpr
+  intro d
+  apply tendsto_pi_nhds.mpr
+  intro j
+  have h : ∀ᶠ n : ℕ in atTop, (0 : ZMod (d+2)) = pulse n d j := by
+    filter_upwards [eventually_gt_atTop j] with n hn
+    simp [pulse, ne_of_lt hn]
+  exact tendsto_const_nhds.congr' h
+
+lemma not_closed_carrier : ¬ IsClosed carrier := by
   intro h
-  let bInf : Rect := (OnePoint.infty, 0, OnePoint.infty)
-  have hi : Tendsto (fun n : ℕ => (n : Index)) cofinite (𝓝 OnePoint.infty) := by
-    simpa only [coclosedCompact_eq_cocompact, cocompact_eq_cofinite] using
-      (OnePoint.tendsto_coe_infty (X := ℕ))
-  have hg : Tendsto spike cofinite (𝓝 (0 : GroupCoord)) := by
-    apply tendsto_pi_nhds.mpr
-    intro k
-    apply tendsto_pi_nhds.mpr
-    intro m
-    refine tendsto_const_nhds.congr' ?_
-    have hne : ∀ᶠ n : ℕ in cofinite, m ≠ n := by
-      simp [eventually_cofinite]
-    filter_upwards [hne] with n hn
-    simp [spike, hn]
-  have hd : Tendsto diagonal cofinite (𝓝 bInf) := hi.prodMk_nhds (hg.prodMk_nhds hi)
-  have ht : Tendsto (tagged ∘ diagonal) cofinite (𝓝 (bInf, true)) :=
-    (hd.prodMk_nhds tendsto_const_nhds).congr' (Eventually.of_forall fun n =>
-      (tagged_diagonal n).symm)
-  have hl : (bInf, true) ∈ closure (range tagged) :=
-    mem_closure_of_tendsto ht (Eventually.of_forall fun n => mem_range_self (diagonal n))
-  rw [h.closure_eq] at hl
-  obtain ⟨b, hb⟩ := hl
-  have he : b = bInf := congrArg Prod.fst hb
-  have hbit : (⋃ n, marks n).boolIndicator bInf = true := by
-    exact he ▸ congrArg Prod.snd hb
-  obtain ⟨n, hn⟩ := mem_iUnion.mp ((mem_iff_boolIndicator _ _).mpr hbit)
-  exact OnePoint.infty_ne_coe n (mem_marks.mp hn).1
+  let f : ℕ → Ambient := fun n => (row n, row n, pulse n, true)
+  have hf (n : ℕ) : f n ∈ carrier := by
+    refine ⟨row n, row n, pulse n, ?_⟩
+    have hn : ∃ k, hit k (row n) (row n) (pulse n) := ⟨n,rfl,rfl,fun _ _ _ _ => rfl⟩
+    simp [graph, f, flag, hn]
+  have hl : Tendsto f atTop (𝓝 ((OnePoint.infty, OnePoint.infty, 0, true) : Ambient)) :=
+    row_lim.prodMk_nhds (row_lim.prodMk_nhds (pulse_lim.prodMk_nhds tendsto_const_nhds))
+  obtain ⟨r,s,g,he⟩ := h.mem_of_tendsto hl (Eventually.of_forall hf)
+  have hr : r = OnePoint.infty := congrArg Prod.fst he
+  subst r
+  have hnot : ¬ ∃ n, hit n OnePoint.infty s g := fun ⟨n, hn⟩ => OnePoint.infty_ne_coe n hn.1
+  have hb : flag OnePoint.infty s g = true := congrArg (fun p : Ambient => p.2.2.2) he
+  simp [flag, hnot] at hb
 
-private lemma graph_not_closed : ¬ IsClosed (range graph) := by
+lemma not_closed_K : ¬ IsClosed K := by
   intro h
-  apply tagged_not_closed
-  change IsClosed (range ((Subtype.val : Carrier → Rect × Bool) ∘ graph))
-  rw [range_comp]
-  exact (h.isCompact.image continuous_subtype_val).isClosed
+  have hc := (h.isCompact.image (continuous_subtype_val (p := (· ∈ closure carrier)))).isClosed
+  exact not_closed_carrier (image_K ▸ hc)
 
-private lemma graph_minimal : IsMinimalIdeal (range graph) := by
-  refine ⟨⟨⟨_, mem_range_self (OnePoint.infty, 0, OnePoint.infty)⟩, ?_⟩, ?_⟩
-  · intro x _ y
-    exact ⟨mul_mem_graph _ _, mul_mem_graph _ _⟩
-  · rintro I hI _ ⟨⟨i, g, j⟩, rfl⟩
-    obtain ⟨x, hx⟩ := hI.1
-    let l := graph (i, g - (base x).2.1, OnePoint.infty)
-    let r := graph (OnePoint.infty, 0, j)
-    have hprod : l * x * r = graph (i, g, j) := by
-      change graph ((base (l * x)).1, (base (l * x)).2.1 + (base r).2.1,
-        (base r).2.2) = graph (i, g, j)
-      simp [l, r]
-    rw [← hprod]
-    exact (hI.2 (l * x) (hI.2 x hx l).2 r).1
+end OMA.Counter428694
 
-end PolytopologicalCounterexample
+open OMA.Counter428694
 
-open PolytopologicalCounterexample in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_428694.main) := by
   intro h
-  exact graph_not_closed (h Carrier isPolytopological (range graph) graph_minimal)
+  exact not_closed_K (h S poly K least_K)

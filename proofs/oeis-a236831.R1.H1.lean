@@ -1,680 +1,299 @@
 import OMAReductions.R_oeis_a236831_R1
+import Mathlib
 
--- SPDX-License-Identifier: Apache-2.0
--- Explicit certificates for all integers from 14 through 3000.
+namespace OMA.R_oeis_a236831_R1_H1Aux
+open OMA.S_oeis_a236831
 
-namespace OMA.A236831Finite
+def pb (n : ℕ) : Bool :=
+  decide (2 ≤ n) && (List.range 95).all (fun d => decide (d < 2) || decide (n ≤ d) || (n % d != 0))
 
-
-def trialPrime (n : ℕ) : Bool :=
-  decide (2 ≤ n ∧ ∀ d : Fin (Nat.sqrt n + 1), 2 ≤ d.val → ¬ d.val ∣ n)
-
-lemma trialPrime_iff (n : ℕ) : trialPrime n = true ↔ Nat.Prime n := by
-  simp only [trialPrime, decide_eq_true_eq]
-  rw [Nat.prime_def_le_sqrt]
+lemma pb_iff (n : ℕ) (hn : n < 9025) : pb n = true ↔ n.Prime := by
+  unfold pb
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range, Bool.or_eq_true,
+    bne_iff_ne, ne_eq]
   constructor
-  · rintro ⟨hn, hd⟩
-    exact ⟨hn, fun d hd2 hds => hd ⟨d, by omega⟩ hd2⟩
-  · rintro ⟨hn, hd⟩
-    exact ⟨hn, fun d hd2 => hd d.val hd2 (by omega)⟩
-
-def factorial94 : ℕ := 108736615665674308027365285256786601004186803580182872307497374434045199869417927630229109214583415458560865651202385340530688000000000000000000000
-
-lemma factorial94_eq : factorial94 = Nat.factorial 94 := by decide +kernel
-
-lemma gcdPrime_iff (n : ℕ) (hn : 94 < n) (hmax : n ≤ 9000) :
-    (n.gcd factorial94 == 1) = true ↔ n.Prime := by
-  simp only [beq_iff_eq, factorial94_eq]
-  change n.Coprime (Nat.factorial 94) ↔ n.Prime
-  rw [Nat.coprime_factorial_iff (show n ≠ 1 by omega)]
-  constructor
-  · intro hfac
-    by_contra hnp
-    have hs := Nat.minFac_sq_le_self (show 0 < n by omega) hnp
-    have hm : n.minFac ≤ Nat.sqrt n := Nat.le_sqrt'.mpr hs
-    have hb0 : Nat.sqrt 9000 ≤ 94 :=
-      Nat.le_of_lt_succ ((Nat.sqrt_lt').mpr (show 9000 < 95 ^ 2 by decide))
-    have hb : Nat.sqrt n ≤ 94 := (Nat.sqrt_le_sqrt hmax).trans hb0
-    omega
+  · rintro ⟨h2, h⟩
+    rw [Nat.prime_def_le_sqrt]
+    refine ⟨h2, fun m hm hms hd => ?_⟩
+    have h1 : Nat.sqrt n < 95 := by rw [Nat.sqrt_lt']; omega
+    have h3 : Nat.sqrt n < n := Nat.sqrt_lt_self (by omega)
+    rcases h m (by omega) with (h4 | h4) | h4
+    · omega
+    · omega
+    · exact h4 (Nat.mod_eq_zero_of_dvd hd)
   · intro hp
-    simpa only [hp.minFac_eq] using hn
-
-def isPrime (n : ℕ) : Bool :=
-  if 94 < n ∧ n ≤ 9000 then n.gcd factorial94 == 1 else trialPrime n
-
-lemma isPrime_iff (n : ℕ) : isPrime n = true ↔ Nat.Prime n := by
-  unfold isPrime
-  split
-  · rename_i hn
-    exact gcdPrime_iff n hn.1 hn.2
-  · exact trialPrime_iff n
-
-
-def packedAt (data i : ℕ) : ℕ := data / 8192 ^ i % 8192
-
-lemma packedAt_zero (data : ℕ) : packedAt data 0 = data % 8192 := by
-  simp [packedAt]
-
-lemma packedAt_succ (data i : ℕ) :
-    packedAt data (i + 1) = packedAt (data / 8192) i := by
-  simp only [packedAt, Nat.div_div_eq_div_mul, pow_succ, Nat.mul_comm]
-
-def tableCheck : ℕ → ℕ → ℕ → Bool
-  | 0, _, data => decide (data = 0)
-  | count + 1, start, data =>
-      if isPrime start then
-        decide (data % 8192 = start) && tableCheck count (start + 1) (data / 8192)
-      else tableCheck count (start + 1) data
-
-lemma tableCheck_sound (count : ℕ) :
-    ∀ start data : ℕ, tableCheck count start data = true →
-      ∀ i : ℕ, packedAt data i ≠ 0 →
-        Nat.nth Nat.Prime (Nat.count Nat.Prime start + i) = packedAt data i := by
-  induction count with
-  | zero =>
-      intro start data hc i hi
-      have hd : data = 0 := by simpa only [tableCheck, decide_eq_true_eq] using hc
-      simp [hd, packedAt] at hi
-  | succ count ih =>
-      intro start data hc i hi
-      by_cases hp : isPrime start = true
-      · have hp' : Nat.Prime start := (isPrime_iff start).mp hp
-        have hc' : data % 8192 = start ∧ tableCheck count (start + 1) (data / 8192) = true := by
-          simpa only [tableCheck, hp, Bool.true_eq, if_true, Bool.and_eq_true,
-            decide_eq_true_eq] using hc
-        cases i with
-        | zero =>
-            simpa only [Nat.add_zero, packedAt_zero, hc'.1] using Nat.nth_count hp'
-        | succ i =>
-            rw [packedAt_succ] at hi ⊢
-            have hr := ih (start + 1) (data / 8192) hc'.2 i hi
-            simpa only [Nat.count_succ, if_pos hp', Nat.add_assoc, Nat.add_comm 1 i] using hr
-      · have hp' : ¬Nat.Prime start := fun h => hp ((isPrime_iff start).mpr h)
-        have hc' : tableCheck count (start + 1) data = true := by
-          simpa only [tableCheck, hp, Bool.false_eq_true, if_false] using hc
-        have hr := ih (start + 1) data hc' i hi
-        simpa only [Nat.count_succ, if_neg hp', Nat.add_zero] using hr
-
-lemma tableCheck_nth {count data : ℕ} (h : tableCheck count 0 data = true)
-    (i : ℕ) (hi : packedAt data i ≠ 0) :
-    Nat.nth Nat.Prime i = packedAt data i := by
-  simpa only [Nat.count_zero, Nat.zero_add] using tableCheck_sound count 0 data h i hi
-
-
-def tableChunk : ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, _, data, tail => decide (data = tail)
-  | count + 1, start, data, tail =>
-      if isPrime start then
-        decide (data % 8192 = start) && tableChunk count (start + 1) (data / 8192) tail
-      else tableChunk count (start + 1) data tail
-
-lemma tableChunk_sound (a : ℕ) :
-    ∀ b start data tail : ℕ,
-      tableChunk a start data tail = true →
-      tableCheck b (start + a) tail = true →
-      tableCheck (a + b) start data = true := by
-  induction a with
-  | zero =>
-      intro b start data tail hc ht
-      have he : data = tail := by simpa only [tableChunk, decide_eq_true_eq] using hc
-      simpa only [Nat.zero_add, Nat.add_zero, he] using ht
-  | succ a ih =>
-      intro b start data tail hc ht
-      have ht' : tableCheck b (start + 1 + a) tail = true := by
-        simpa only [Nat.add_assoc, Nat.add_comm 1 a] using ht
-      by_cases hp : isPrime start = true
-      · have hc' : data % 8192 = start ∧ tableChunk a (start + 1) (data / 8192) tail = true := by
-          simpa only [tableChunk, hp, Bool.true_eq, if_true, Bool.and_eq_true,
-            decide_eq_true_eq] using hc
-        have hi := ih b (start + 1) (data / 8192) tail hc'.2 ht'
-        rw [Nat.succ_add]
-        simpa only [tableCheck, hp, Bool.true_eq, if_true, Bool.and_eq_true,
-          decide_eq_true_eq, hc'.1, true_and] using hi
-      · have hc' : tableChunk a (start + 1) data tail = true := by
-          simpa only [tableChunk, hp, Bool.false_eq_true, if_false] using hc
-        have hi := ih b (start + 1) data tail hc' ht'
-        rw [Nat.succ_add]
-        simpa only [tableCheck, hp, Bool.false_eq_true, if_false] using hi
-
-
-def primeData : ℕ := 934903384698725685934268983576824533420371255718752071975879341256340192026640028713798313858164021779233421978160349281637138637526351845735996565421134790642979372499526094413026753098853947036798797063589800544307177363577989452014770232083722497649461466658698905622499668881930465664338891744286657191730858451576199181660279753654884836923065225903058941808526338814398567743038597441777005971118464473741664221366780689546077979084577512033707305920565701473775266122891635352216089478520504097312553428241415716991298421102122784601213770703486488234113379514185138155700689407993052232470582372575744461122898801571468479933877802904679636699151968592166319264790146701304743497203758227332471503421929091231531920756970898060942152857313351620575562870831130661238656414797512544373322883691450370498554422376340846417476027190240932386825968075182278103030017818189850372802556401298409129398896550620803485945854656419563824604732760472542621887447835407509916672422361722965944837688347634979932991193352733191411423087746580646497085320144916435786040194895235273918315113667188071216860683696654494633783545800370488789310175553054697376195173655081865377865209519677142498260296565339621937493914568631791659854895606124699616113752705159788572235079070567111248432973360345808855529996082278440456510600590782129421373977310733575310052766199521174819649422044946818544014151986247383045196398492539771638837970711762253842415004135751220386662048912320705510263807863600575890763544007656039993603754656928095720018295220233891935891109613046458601569557354611181528293130476504301068403996310843322542778302204628683340532187953350679780742799385534630447912393277541165915408454863746217508866084336693504481067888565954589395793917059593205218885457993890089723007385922196318296086129027482343178989651847504399718355218084327245823131269127688504034712893029827367571783820966180470573708274376206263120091924972016637488630724045021128311803081217957769487282270264765800698569436700569376277823550614851752471368209954025196784744277352795815108017289059656467754565582542867671198781436612131812164950860460202208448195685536432236351229380435449604112545748012317861541985422862015167086691036417503347245397068856638905498755855158904521836319516030925609955299983754448452004580898858736255445910957979305916008733835817257459842582707950994467783515239091683413138471466994525135418484915803059958193050378871352485156209752792277011859079486461246412214036920679026002141828415408776747810629588771586802018256790301806329181625519271504806188599990223078430655756492881807885079467324823014596999145115102034802755756271134284400311870024617674812681840315076396331088653117020311677653039636774121066242819279139677678827069381239509680980393169994787563667995913907690336676092105720603378584981767375519124339345344329869336154033891006681359907069669991644804939006926544693225144761999379423234
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_0 : tableChunk 200 0 primeData (primeData / 8192 ^ 46) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_200 : tableChunk 200 200 (primeData / 8192 ^ 46) (primeData / 8192 ^ 78) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_400 : tableChunk 200 400 (primeData / 8192 ^ 78) (primeData / 8192 ^ 109) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_600 : tableChunk 200 600 (primeData / 8192 ^ 109) (primeData / 8192 ^ 139) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_800 : tableChunk 200 800 (primeData / 8192 ^ 139) (primeData / 8192 ^ 168) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_1000 : tableChunk 200 1000 (primeData / 8192 ^ 168) (primeData / 8192 ^ 196) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_1200 : tableChunk 200 1200 (primeData / 8192 ^ 196) (primeData / 8192 ^ 222) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_1400 : tableChunk 200 1400 (primeData / 8192 ^ 222) (primeData / 8192 ^ 251) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_1600 : tableChunk 200 1600 (primeData / 8192 ^ 251) (primeData / 8192 ^ 278) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_1800 : tableChunk 200 1800 (primeData / 8192 ^ 278) (primeData / 8192 ^ 303) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_2000 : tableChunk 200 2000 (primeData / 8192 ^ 303) (primeData / 8192 ^ 327) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_2200 : tableChunk 200 2200 (primeData / 8192 ^ 327) (primeData / 8192 ^ 357) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_2400 : tableChunk 200 2400 (primeData / 8192 ^ 357) (primeData / 8192 ^ 378) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_2600 : tableChunk 200 2600 (primeData / 8192 ^ 378) (primeData / 8192 ^ 407) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_2800 : tableChunk 200 2800 (primeData / 8192 ^ 407) (primeData / 8192 ^ 430) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_3000 : tableChunk 200 3000 (primeData / 8192 ^ 430) (primeData / 8192 ^ 452) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_3200 : tableChunk 200 3200 (primeData / 8192 ^ 452) (primeData / 8192 ^ 478) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_3400 : tableChunk 200 3400 (primeData / 8192 ^ 478) (primeData / 8192 ^ 503) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_3600 : tableChunk 200 3600 (primeData / 8192 ^ 503) (primeData / 8192 ^ 528) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_3800 : tableChunk 200 3800 (primeData / 8192 ^ 528) (primeData / 8192 ^ 550) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_4000 : tableChunk 200 4000 (primeData / 8192 ^ 550) (primeData / 8192 ^ 574) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_4200 : tableChunk 200 4200 (primeData / 8192 ^ 574) (primeData / 8192 ^ 599) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_4400 : tableChunk 200 4400 (primeData / 8192 ^ 599) (primeData / 8192 ^ 622) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_4600 : tableChunk 200 4600 (primeData / 8192 ^ 622) (primeData / 8192 ^ 646) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_4800 : tableChunk 200 4800 (primeData / 8192 ^ 646) (primeData / 8192 ^ 669) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_5000 : tableChunk 200 5000 (primeData / 8192 ^ 669) (primeData / 8192 ^ 692) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_5200 : tableChunk 200 5200 (primeData / 8192 ^ 692) (primeData / 8192 ^ 712) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_5400 : tableChunk 200 5400 (primeData / 8192 ^ 712) (primeData / 8192 ^ 738) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
-lemma primeData_block_5600 : tableChunk 90 5600 (primeData / 8192 ^ 738) 0 = true := by
-  decide +kernel
-
-lemma primeData_checked : tableCheck 5690 0 primeData = true := by
-  apply tableChunk_sound 200 5490 0 primeData (primeData / 8192 ^ 46) primeData_block_0
-  apply tableChunk_sound 200 5290 200 (primeData / 8192 ^ 46) (primeData / 8192 ^ 78) primeData_block_200
-  apply tableChunk_sound 200 5090 400 (primeData / 8192 ^ 78) (primeData / 8192 ^ 109) primeData_block_400
-  apply tableChunk_sound 200 4890 600 (primeData / 8192 ^ 109) (primeData / 8192 ^ 139) primeData_block_600
-  apply tableChunk_sound 200 4690 800 (primeData / 8192 ^ 139) (primeData / 8192 ^ 168) primeData_block_800
-  apply tableChunk_sound 200 4490 1000 (primeData / 8192 ^ 168) (primeData / 8192 ^ 196) primeData_block_1000
-  apply tableChunk_sound 200 4290 1200 (primeData / 8192 ^ 196) (primeData / 8192 ^ 222) primeData_block_1200
-  apply tableChunk_sound 200 4090 1400 (primeData / 8192 ^ 222) (primeData / 8192 ^ 251) primeData_block_1400
-  apply tableChunk_sound 200 3890 1600 (primeData / 8192 ^ 251) (primeData / 8192 ^ 278) primeData_block_1600
-  apply tableChunk_sound 200 3690 1800 (primeData / 8192 ^ 278) (primeData / 8192 ^ 303) primeData_block_1800
-  apply tableChunk_sound 200 3490 2000 (primeData / 8192 ^ 303) (primeData / 8192 ^ 327) primeData_block_2000
-  apply tableChunk_sound 200 3290 2200 (primeData / 8192 ^ 327) (primeData / 8192 ^ 357) primeData_block_2200
-  apply tableChunk_sound 200 3090 2400 (primeData / 8192 ^ 357) (primeData / 8192 ^ 378) primeData_block_2400
-  apply tableChunk_sound 200 2890 2600 (primeData / 8192 ^ 378) (primeData / 8192 ^ 407) primeData_block_2600
-  apply tableChunk_sound 200 2690 2800 (primeData / 8192 ^ 407) (primeData / 8192 ^ 430) primeData_block_2800
-  apply tableChunk_sound 200 2490 3000 (primeData / 8192 ^ 430) (primeData / 8192 ^ 452) primeData_block_3000
-  apply tableChunk_sound 200 2290 3200 (primeData / 8192 ^ 452) (primeData / 8192 ^ 478) primeData_block_3200
-  apply tableChunk_sound 200 2090 3400 (primeData / 8192 ^ 478) (primeData / 8192 ^ 503) primeData_block_3400
-  apply tableChunk_sound 200 1890 3600 (primeData / 8192 ^ 503) (primeData / 8192 ^ 528) primeData_block_3600
-  apply tableChunk_sound 200 1690 3800 (primeData / 8192 ^ 528) (primeData / 8192 ^ 550) primeData_block_3800
-  apply tableChunk_sound 200 1490 4000 (primeData / 8192 ^ 550) (primeData / 8192 ^ 574) primeData_block_4000
-  apply tableChunk_sound 200 1290 4200 (primeData / 8192 ^ 574) (primeData / 8192 ^ 599) primeData_block_4200
-  apply tableChunk_sound 200 1090 4400 (primeData / 8192 ^ 599) (primeData / 8192 ^ 622) primeData_block_4400
-  apply tableChunk_sound 200 890 4600 (primeData / 8192 ^ 622) (primeData / 8192 ^ 646) primeData_block_4600
-  apply tableChunk_sound 200 690 4800 (primeData / 8192 ^ 646) (primeData / 8192 ^ 669) primeData_block_4800
-  apply tableChunk_sound 200 490 5000 (primeData / 8192 ^ 669) (primeData / 8192 ^ 692) primeData_block_5000
-  apply tableChunk_sound 200 290 5200 (primeData / 8192 ^ 692) (primeData / 8192 ^ 712) primeData_block_5200
-  apply tableChunk_sound 200 90 5400 (primeData / 8192 ^ 712) (primeData / 8192 ^ 738) primeData_block_5400
-  apply tableChunk_sound 90 0 5600 (primeData / 8192 ^ 738) 0 primeData_block_5600
-  decide
-
-end OMA.A236831Finite
-
-namespace OMA.A236831Finite
-
-def allBlock (f : ℕ → Bool) : ℕ → ℕ → Bool
-  | 0, a => f a
-  | d + 1, a => allBlock f d a && allBlock f d (a + 2 ^ d)
-
-lemma allBlock_sound (f : ℕ → Bool) (d : ℕ) :
-    ∀ a : ℕ, allBlock f d a = true →
-      ∀ n : ℕ, a ≤ n → n < a + 2 ^ d → f n = true := by
-  induction d with
-  | zero =>
-      intro a h n hna hnb
-      have hn : n = a := by
-        simp only [pow_zero] at hnb
-        omega
-      simpa only [hn, allBlock] using h
-  | succ d ih =>
-      intro a h n hna hnb
-      have hs : allBlock f d a = true ∧ allBlock f d (a + 2 ^ d) = true := by
-        simpa only [allBlock, Bool.and_eq_true] using h
-      by_cases hn : n < a + 2 ^ d
-      · exact ih a hs.1 n hna hn
-      · apply ih (a + 2 ^ d) hs.2 n (by omega)
-        simp only [pow_succ] at hnb
-        omega
-
-def witnessAt (data n : ℕ) : ℕ := data / 1024 ^ (n - 14) % 1024
-
-def rowCheck (test : ℕ → Bool) (primeAt : ℕ → ℕ) (data n : ℕ) : Bool :=
-  let q := witnessAt data n
-  let p := n - q
-  decide (0 < q ∧ q ≤ n ∧ primeAt q ≠ 0) &&
-    (test p && (test (p + 2) && test (p + primeAt q + 1)))
-
-lemma rowCheck_sound (test : ℕ → Bool) (primeAt : ℕ → ℕ) (data n : ℕ)
-    (htest : ∀ m, test m = true → Nat.Prime m)
-    (hprime : ∀ q, primeAt q ≠ 0 → Nat.nth Nat.Prime (q - 1) = primeAt q)
-    (h : rowCheck test primeAt data n = true) :
-    ∃ p q : ℕ, 0 < q ∧ p + q = n ∧ p.Prime ∧ (p + 2).Prime ∧
-      (p + Nat.nth Nat.Prime (q - 1) + 1).Prime := by
-  simp only [rowCheck, Bool.and_eq_true, decide_eq_true_eq] at h
-  rcases h with ⟨⟨hq, hqn, hr⟩, hp, hp2, hpr⟩
-  refine ⟨n - witnessAt data n, witnessAt data n, hq,
-    Nat.sub_add_cancel hqn, htest _ hp, htest _ hp2, ?_⟩
-  rw [hprime _ hr]
-  exact htest _ hpr
-
-end OMA.A236831Finite
-
-namespace OMA.A236831Finite
-
-def witnessData : ℕ :=
-  1133933526294611610912561419060559893435616258269379820642956493952069518706756969579282334768083183090946212670061649203686291105398032397752149208217706222211012878670747143620021862075160299036485535803811372474347200614212277686896417765834759356543955462874343684572318469337663258443549349904019432568542125293177487191527121922806464460434186350999768566488061424252092779791491154584006894343289787061970628696737025732685520647812723759936619582083255424810839006915409325811718454939979264387601129617201280582347448009267583964075550321618575204572939034299877114801037328172343512805748274938579478543704172772966244356939477462529621211886939896407885976113448469422808754113790207569518498948761548711083167795774804208529386758472776188971413386669604506779201873615623512927156051765121917501716636449462321979161642594689684862804170310309022392920798991676653979345956906266047560349976058166405691666296683000623604846621236550778542027981771065072531717822554838455645586579592043638075250799173633740168035992913460926061823615185798324654739598641740556885663114104118165002089772930681294782808743821893082079469043364849938955941224543045344289942978495298451515288978315523193615844440784279061951353109636918747649271854723979424769875146966009096742486765795896113557206382964084321883657298507267464942257327984707951507040037648653800301393090459429969507822236804250349392417226474104424319900725707628106485607186220713154530927998066400745493185566663416472170214944646331168542603460507632157716076452080033230670843809224027294109065505261246286852760724867510521170815683400491320509642944043001004036684845708102817756191691730296848357572844245096001675510748314710604309453837980909616405363444532951223883258341451539824946278337189273204198038635106005236885975190768693593459822825991128589319526263670563506842328423241141009982549941766365442214446751984397494065124934918344027929140056280360493750549612764705263720049466740794595853863041424586562082718889703707050469295137714216603220132085384219615750847271862174397776503313320396602134799317390430381072878503612265039385229927264521374749234550883606646328962232866671264347520791591868784165884545665342342635829119906509597224593718592591935379390754541000097584020477295722759448292281530807048535889075958786409015480536886405646704789727846675111595371249612611137469222995512645669223200264492230791671101352111424392601278240951689839779742544177095999829785171628138890527670652794258484553990683189759531944418126149847144196050584085318314719591750521456167912992821258318355163594656613170269520681810148094678262085768332974102111005117216567352544324933179659655406646116126491534518165761361746118328544342450427566551120382282612757394649486981694079462285988670574852348525910648340671411689984653892218137268605706321709241558390010328446268819893231573275710013763425867162490048193990994460088000631275449955031748153989692878697371065838777199470067972122897512175212517249857591789870758384090246189032886898551866129613659300265357376425751321983451250240188176259782646891461621058522777516092626431960889164586931637033911279436088293657234164471752790744331906440607114118848816469160758726818717078683640907866728013347755151551710283404102117366231353563727882952128539120274545868814156254519343856427095796463227597359507578721260504271906292310821158982769502898555853631502668579194159357824693965579616093135535674529440988210047380301141461593746117624647027662123370813363651084902888659191656406328980455885756987793804594616858063779392226353897612518468939055556094437562503389485800985190937862106047508176939212132188425922459172525730894675718141728535714034185343827918834977207818620590635557018298139215814264455850109439947494402094188452745046758131804519959675632464121216388978827680692338360793420280746271214156476199085035766556703816427805934736879039396191635784195343232726669029677180875677868869315625691190656301756242104664762575011618297853056292000800234118874912780249070047881928269344367055415711073425832115623494427896015392346814942906795589206727127118374558423016631756779316402546962856384910260853151723927982717939471656985813181868383565677724444301159281108878089994939204642692726957999374052148783279609806157771527900907438407080580298173648109383759568812161782975242933893121725637823248450174029696544403416593301713838452233040942172144906140146407713733726909771485250844547503809958690847965599165453480660919553325884534275028443596986007475785035912016924479913635147591523022049984070128615527085196175537141526421854013742458494523491491659743613051745316370103225028078196961220459468175318689202320197380887175163129860898351714504346616486924290096845118791741508404356651835826107261475137911036530693215543170518791214425063811328070523060634371247567929481735610994829954053808292734294791454428431101643171300375183363612052063942720301819338858368287256636685708922967864111737876539938290972476970585699005121681796639418370235063177176311541858718629071443542455903161157462133405999356847025986226165590378158323216450087260958912777346421074112292951113528808760364758620278851711474257521438659669870309913758324609432247086151201911708635768188994513983820052626788727764387254823522839959858137127187761859991761437389914919945183004041740172991889072285522190529435491976543392227931485924453739465081801029855375629327217384850655411468443866797041328844612169888905485202246068923131355722022707640654628166607303633731865184389702377665908401545512777501562788831762644585952570207643439058190749091672682925280962676200480881590678794387635219276938935753632742775343424706408071165395930497345357608699585423090269303083321614052199277985610423753414176182200608114196517542895839505625171760652541282273184560276003902227253528647617650406720288394480460228895214870589129484472784298515549807101205888744348230152353000297377346348652898439178965954911348328517366454296445897694053119190029133708699246834080898499399096409893813246714388682274404550394895233503620217564680157486037071480128156657242475016042088276172305774539805490288474865330849285054366789226785509925025323557826263446652926655716977675354442153186945297092035213379614825704539970322152541656724916438902557059879111787550539579194552153593531319738971208013443101102079923069452799754380731365555876368004721072882778891228635936042002985216042206379275376327375651021750323776346294002868932610388390230512205199347799665822648765370850257816507196465850095293072093135874476441093585960311118471516475577124503017087321266889639704320832249341024816614518765771834992292671861353065860221740440577559270653694974319745217191565895170873979232314048917301032026356751702344355838436798390564352639384854558997821142230714466936854591388248193640272089747160398394465292627134478668425045294987821513540780879736614940982013892778712710926280904388999637986214395626736539681180753345018904894017860343162919479999397201261530793667495299946508483001946368526921591700700502064610935566552449246980416218501177346614066122911949545325426048626618019614082001652579685143535680387769996667266622097477232025664030843342294591519071700770352977071149345470163495285213701365278453353145586393724035625121811227505135985538510415212921387446773256460711703918392657310552635444600270401972620917525461178320674506516748416497970722972261173698405850882659008879501724800406963376355452337265255825621618159015481818903186888798389970095454890373042337138659825006956484459428961366843416009601873697179413454103316671765825911193041426060482967513175160277839906888867499986513039987601576721978089556592452483590531788912659873794785111711445505506285700812764653443666913546459789333533339144107783753500408949357710249037670969578737808200947687823567305414872434680887847548084226260735439452528011491721415527464687436114674434824096767580552161110701956550517453267255220083825582207799073691997538349554688970195293840392834900628369655732174946686488670723955014614875638649236694974782082393355250829704479129593805200075100528214769819946655828255709435150003501290491246101412669903053468129596382895256049081779468773321968438249987030837508741196395670041189807387390346807237822537593796206283699967744560929037998476338996877462617296018664680671862168871665924868031839147986004935526026683415933746677847076091189778636724827665736694510529870671784541014236897099826515644800778579933392748236935304410942935564616259875941728821910479784205082319935084511909132520787766324416135940616171317020087445714339459508591786600421474374289521937954573808073447667773665267305772551506898374222811022584485700016560005989260121794963337603044547038850498559614429586420905535874818918204383332811254728664482446084862979110975723609022322802747662544048246916191965051895190916901517481367032742325388704008850021168590660912262852557169151742914056908531875794778013731837502022472651791972438019
-
-def primeAt (q : Nat) : Nat := packedAt primeData (q - 1)
-
-def checkedRow (n : Nat) : Bool :=
-  if 13 < n ∧ n ≤ 3000 then rowCheck isPrime primeAt witnessData n else true
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_00 : allBlock checkedRow 6 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_01 : allBlock checkedRow 6 64 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_02 : allBlock checkedRow 6 128 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_03 : allBlock checkedRow 6 192 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_04 : allBlock checkedRow 6 256 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_05 : allBlock checkedRow 6 320 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_06 : allBlock checkedRow 6 384 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_07 : allBlock checkedRow 6 448 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_08 : allBlock checkedRow 6 512 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_09 : allBlock checkedRow 6 576 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_10 : allBlock checkedRow 6 640 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_11 : allBlock checkedRow 6 704 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_12 : allBlock checkedRow 6 768 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_13 : allBlock checkedRow 6 832 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_14 : allBlock checkedRow 6 896 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_15 : allBlock checkedRow 6 960 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_16 : allBlock checkedRow 6 1024 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_17 : allBlock checkedRow 6 1088 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_18 : allBlock checkedRow 6 1152 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_19 : allBlock checkedRow 6 1216 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_20 : allBlock checkedRow 6 1280 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_21 : allBlock checkedRow 6 1344 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_22 : allBlock checkedRow 6 1408 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_23 : allBlock checkedRow 6 1472 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_24 : allBlock checkedRow 6 1536 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_25 : allBlock checkedRow 6 1600 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_26 : allBlock checkedRow 6 1664 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_27 : allBlock checkedRow 6 1728 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_28 : allBlock checkedRow 6 1792 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_29 : allBlock checkedRow 6 1856 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_30 : allBlock checkedRow 6 1920 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_31 : allBlock checkedRow 6 1984 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_32 : allBlock checkedRow 6 2048 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_33 : allBlock checkedRow 6 2112 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_34 : allBlock checkedRow 6 2176 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_35 : allBlock checkedRow 6 2240 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_36 : allBlock checkedRow 6 2304 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_37 : allBlock checkedRow 6 2368 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_38 : allBlock checkedRow 6 2432 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_39 : allBlock checkedRow 6 2496 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_40 : allBlock checkedRow 6 2560 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_41 : allBlock checkedRow 6 2624 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_42 : allBlock checkedRow 6 2688 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_43 : allBlock checkedRow 6 2752 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_44 : allBlock checkedRow 6 2816 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_45 : allBlock checkedRow 6 2880 = true := by
-  decide +kernel
-
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-theorem rows_46 : allBlock checkedRow 6 2944 = true := by
-  decide +kernel
-
-lemma rows_checked (k : ℕ) (hk : k < 47) :
-    allBlock checkedRow 6 (64 * k) = true := by
-  interval_cases k
-  · exact rows_00
-  · exact rows_01
-  · exact rows_02
-  · exact rows_03
-  · exact rows_04
-  · exact rows_05
-  · exact rows_06
-  · exact rows_07
-  · exact rows_08
-  · exact rows_09
-  · exact rows_10
-  · exact rows_11
-  · exact rows_12
-  · exact rows_13
-  · exact rows_14
-  · exact rows_15
-  · exact rows_16
-  · exact rows_17
-  · exact rows_18
-  · exact rows_19
-  · exact rows_20
-  · exact rows_21
-  · exact rows_22
-  · exact rows_23
-  · exact rows_24
-  · exact rows_25
-  · exact rows_26
-  · exact rows_27
-  · exact rows_28
-  · exact rows_29
-  · exact rows_30
-  · exact rows_31
-  · exact rows_32
-  · exact rows_33
-  · exact rows_34
-  · exact rows_35
-  · exact rows_36
-  · exact rows_37
-  · exact rows_38
-  · exact rows_39
-  · exact rows_40
-  · exact rows_41
-  · exact rows_42
-  · exact rows_43
-  · exact rows_44
-  · exact rows_45
-  · exact rows_46
-
-end OMA.A236831Finite
-
-open OMA.A236831Finite
+    refine ⟨hp.two_le, fun d hd => ?_⟩
+    by_cases h2 : d < 2
+    · exact Or.inl (Or.inl h2)
+    by_cases h3 : n ≤ d
+    · exact Or.inl (Or.inr h3)
+    refine Or.inr fun hmod => ?_
+    have := (Nat.dvd_prime hp).1 (Nat.dvd_of_mod_eq_zero hmod)
+    omega
 
+def L : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877, 1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113, 2129, 2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239, 2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357, 2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741, 2749, 2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879, 2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083, 3089, 3109, 3119, 3121, 3137, 3163, 3167, 3169, 3181, 3187, 3191, 3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259, 3271, 3299, 3301, 3307, 3313, 3319, 3323, 3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391, 3407, 3413, 3433, 3449, 3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517, 3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571, 3581, 3583, 3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643, 3659, 3671, 3673, 3677, 3691, 3697, 3701, 3709, 3719, 3727, 3733, 3739, 3761, 3767, 3769, 3779, 3793, 3797, 3803, 3821, 3823, 3833, 3847, 3851, 3853, 3863, 3877, 3881, 3889, 3907, 3911, 3917, 3919, 3923, 3929, 3931, 3943, 3947, 3967, 3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027, 4049, 4051, 4057, 4073, 4079, 4091, 4093, 4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159, 4177, 4201, 4211, 4217, 4219, 4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283, 4289, 4297, 4327, 4337, 4339, 4349, 4357, 4363, 4373, 4391, 4397, 4409, 4421, 4423, 4441, 4447, 4451, 4457, 4463, 4481, 4483, 4493, 4507, 4513, 4517, 4519, 4523, 4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603, 4621, 4637, 4639, 4643, 4649, 4651, 4657, 4663, 4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733, 4751, 4759, 4783, 4787, 4789, 4793, 4799, 4801, 4813, 4817, 4831, 4861, 4871, 4877, 4889, 4903, 4909, 4919, 4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987, 4993, 4999, 5003, 5009, 5011, 5021, 5023, 5039, 5051, 5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119, 5147, 5153, 5167, 5171, 5179, 5189, 5197, 5209, 5227, 5231, 5233, 5237, 5261, 5273, 5279, 5281, 5297, 5303, 5309, 5323, 5333, 5347, 5351, 5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437, 5441, 5443, 5449, 5471, 5477, 5479, 5483, 5501, 5503, 5507, 5519, 5521, 5527, 5531, 5557, 5563, 5569, 5573, 5581, 5591, 5623, 5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693]
+
+def Qs : List ℕ := [3, 4, 5, 12, 7, 8, 3, 10, 5, 6, 13, 8, 9, 10, 17, 18, 13, 14, 27, 4, 5, 6, 7, 20, 9, 10, 11, 12, 13, 14, 3, 16, 5, 30, 7, 8, 21, 10, 11, 12, 13, 26, 15, 28, 17, 18, 19, 20, 33, 4, 5, 6, 25, 8, 9, 10, 29, 12, 13, 14, 15, 4, 5, 36, 7, 20, 51, 10, 11, 12, 13, 56, 27, 28, 17, 30, 19, 32, 33, 22, 53, 36, 79, 26, 39, 28, 29, 42, 31, 86, 3, 4, 5, 36, 37, 68, 3, 10, 41, 12, 43, 8, 9, 10, 11, 18, 13, 14, 63, 22, 17, 24, 25, 20, 21, 70, 23, 24, 31, 32, 27, 34, 35, 66, 79, 32, 39, 70, 5, 6, 43, 8, 87, 10, 47, 90, 13, 14, 81, 4, 17, 6, 7, 50, 9, 10, 11, 24, 13, 14, 15, 58, 95, 18, 67, 32, 21, 22, 23, 24, 67, 26, 105, 28, 41, 30, 31, 32, 75, 46, 5, 6, 7, 8, 39, 118, 11, 42, 85, 14, 3, 4, 17, 18, 61, 8, 51, 52, 11, 6, 13, 26, 15, 10, 11, 30, 13, 14, 33, 16, 17, 24, 37, 20, 21, 22, 23, 72, 85, 44, 87, 34, 29, 30, 37, 50, 3, 34, 5, 6, 43, 56, 9, 10, 59, 42, 13, 14, 63, 16, 5, 48, 7, 110, 9, 10, 11, 12, 13, 14, 27, 16, 29, 60, 19, 20, 21, 34, 125, 36, 25, 128, 75, 28, 29, 30, 31, 44, 75, 4, 5, 6, 37, 50, 9, 52, 41, 12, 13, 14, 15, 46, 5, 18, 19, 62, 111, 10, 11, 24, 25, 56, 27, 70, 29, 30, 19, 20, 63, 34, 35, 36, 25, 26, 69, 28, 41, 72, 31, 44, 3, 34, 35, 36, 37, 8, 39, 52, 41, 12, 13, 86, 15, 58, 59, 18, 19, 20, 63, 52, 53, 24, 25, 68, 69, 28, 29, 60, 31, 32, 33, 64, 35, 36, 67, 68, 3, 70, 5, 72, 43, 8, 45, 88, 11, 90, 13, 50, 81, 16, 95, 18, 55, 20, 21, 88, 23, 60, 133, 26, 63, 94, 29, 30, 67, 32, 69, 34, 101, 36, 145, 116, 75, 40, 77, 78, 109, 44, 123, 46, 83, 48, 85, 50, 87, 52, 89, 54, 133, 176, 57, 58, 95, 126, 61, 62, 129, 64, 65, 144, 133, 104, 105, 136, 71, 138, 109, 140, 75, 142, 5, 6, 247, 8, 9, 10, 161, 12, 13, 14, 15, 4, 5, 90, 7, 20, 129, 10, 11, 24, 97, 26, 15, 208, 17, 168, 19, 20, 33, 172, 35, 24, 37, 146, 39, 40, 29, 42, 271, 32, 3, 34, 47, 48, 7, 122, 39, 10, 53, 12, 13, 56, 15, 46, 17, 18, 49, 50, 63, 22, 53, 54, 67, 26, 57, 28, 29, 180, 73, 32, 33, 34, 77, 36, 37, 68, 81, 262, 41, 42, 43, 86, 45, 46, 47, 78, 91, 50, 93, 52, 83, 318, 55, 98, 87, 58, 59, 60, 103, 92, 63, 64, 287, 108, 97, 8, 69, 70, 185, 72, 13, 116, 15, 106, 107, 78, 79, 20, 81, 22, 113, 114, 25, 200, 87, 88, 29, 120, 91, 32, 33, 34, 125, 36, 97, 98, 141, 322, 41, 102, 145, 104, 45, 106, 47, 150, 109, 50, 111, 4, 155, 54, 7, 116, 9, 10, 11, 12, 121, 14, 15, 154, 125, 18, 67, 20, 21, 160, 23, 24, 133, 356, 27, 28, 77, 30, 139, 32, 81, 4, 35, 6, 7, 8, 87, 40, 11, 42, 13, 14, 15, 16, 17, 18, 49, 308, 21, 52, 23, 6, 55, 26, 9, 10, 29, 168, 13, 14, 63, 34, 17, 36, 37, 68, 21, 40, 23, 72, 73, 26, 3, 76, 5, 48, 7, 8, 129, 34, 11, 36, 13, 56, 87, 136, 17, 60, 19, 44, 63, 64, 47, 6, 7, 26, 9, 52, 11, 210, 13, 32, 57, 76, 17, 78, 19, 62, 21, 22, 23, 42, 25, 26, 45, 70, 29, 30, 31, 74, 33, 52, 35, 36, 79, 38, 39, 82, 41, 84, 103, 44, 45, 46, 107, 48, 49, 92, 141, 70, 95, 54, 73, 146, 57, 148, 59, 60, 103, 62, 63, 64, 125, 66, 67, 68, 87, 70, 71, 72, 91, 74, 75, 166, 77, 120, 79, 80, 219, 124, 83, 84, 127, 86, 87, 88, 107, 90, 181, 152, 111, 94, 113, 96, 337, 98, 141, 100, 191, 102, 103, 104, 105, 106, 305, 150, 109, 128, 171, 172, 113, 114, 115, 116, 117, 118, 179, 120, 121, 140, 141, 166, 167, 126, 145, 146, 171, 148, 131, 372, 175, 152, 177, 136, 137, 138, 229, 158, 141, 142, 143, 144, 145, 146, 165, 238, 209, 150, 193, 212, 153, 172, 5, 6, 7, 8, 159, 10, 161, 162, 163, 14, 3, 4, 209, 168, 7, 20, 21, 262, 5, 12, 13, 26, 237, 10, 11, 18, 31, 32, 33, 16, 17, 24, 25, 188, 39, 22, 23, 42, 193, 26, 195, 46, 29, 30, 199, 50, 3, 34, 35, 54, 43, 8, 9, 10, 47, 42, 43, 44, 63, 16, 47, 18, 217, 20, 51, 22, 23, 24, 223, 56, 3, 76, 29, 30, 67, 230, 81, 10, 233, 12, 85, 38, 15, 40, 17, 42, 43, 20, 93, 94, 47, 24, 79, 26, 51, 52, 29, 54, 31, 32, 33, 34, 35, 36, 37, 62, 39, 94, 41, 42, 265, 116, 117, 106, 47, 72, 49, 74, 75, 124, 53, 126, 79, 110, 57, 58, 83, 60, 85, 86, 87, 64, 89, 90, 67, 140, 69, 70, 383, 96, 73, 134, 99, 100, 131, 78, 79, 80, 81, 82, 137, 108, 85, 110, 159, 112, 353, 312, 115, 92, 165, 94, 95, 156, 157, 122, 159, 100, 101, 102, 127, 104, 105, 106, 131, 132, 109, 110, 111, 136, 113, 336, 175, 116, 141, 382, 341, 174, 121, 146, 123, 178, 197, 126, 199, 128, 129, 190, 131, 396, 157, 158, 207, 190, 209, 138, 193, 212, 141, 202, 5, 6, 169, 8, 171, 10, 11, 210, 13, 14, 225, 4, 155, 216, 7, 8, 21, 10, 11, 12, 25, 236, 27, 226, 17, 18, 193, 20, 171, 232, 5, 6, 25, 8, 39, 40, 419, 12, 13, 14, 15, 4, 17, 240, 19, 50, 21, 10, 11, 42, 13, 26, 15, 46, 59, 18, 19, 32, 33, 202, 425, 24, 55, 26, 39, 40, 29, 42, 211, 32, 3, 34, 5, 36, 7, 50, 39, 52, 11, 12, 55, 278, 45, 58, 17, 18, 49, 20, 81, 22, 53, 24, 55, 26, 87, 70, 29, 72, 91, 32, 33, 34, 77, 78, 37, 68, 39, 82, 83, 84, 43, 86, 45, 46, 47, 78, 49, 50, 81, 82, 83, 96, 97, 98, 57, 130, 89, 60, 103, 104, 63, 94, 5, 66, 67, 8, 69, 10, 101, 72, 13, 134, 75, 118, 77, 18, 79, 20, 81, 22, 83, 156, 25, 146, 129, 28, 89, 120, 31, 32, 33, 34, 35, 36, 97, 98, 39, 142, 131, 144, 145, 146, 105, 106, 179, 150, 343, 50, 111, 172, 113, 144, 55, 116, 159, 58, 59, 60, 121, 332, 63, 154, 125, 156, 67, 68, 69, 160, 131, 72, 163, 176, 75, 136, 167, 78, 79, 140, 81, 4, 83, 204, 217, 8, 87, 10, 89, 180, 91, 152, 15, 16, 17, 18, 19, 20, 21, 100, 101, 24, 25, 104, 105, 208, 167, 168, 211, 32, 33, 172, 233, 36, 115, 176, 177, 178, 41, 120, 181, 44, 45, 46, 215, 48, 127, 50, 3, 190, 5, 6, 55, 8, 9, 10, 197, 60, 13, 14, 243, 4, 5, 6, 7, 68, 207, 10, 11, 12, 73, 212, 3, 76, 77, 78, 7, 8, 159, 280, 23, 36, 85, 254, 165, 40, 17, 42, 91, 20, 33, 4, 35, 96, 25, 38, 51, 28, 101, 42, 13, 32, 15, 16, 35, 18, 37, 62, 51, 22, 41, 24, 43, 56, 27, 28, 29, 30, 31, 32, 63, 34, 53, 36, 55, 38, 39, 40, 41, 60, 43, 74, 63, 64, 47, 48, 139, 50, 51, 52, 83, 54, 73, 56, 99, 88, 59, 60, 289, 62, 63, 82, 83, 66, 85, 68, 69, 70, 341, 102, 343, 74, 75, 106, 77, 246, 79, 98, 249, 82, 113, 84, 85, 104, 105, 88, 107, 90, 91, 320, 135, 94, 185, 96, 115, 140, 129, 100, 101, 102, 331, 104, 123, 196, 107, 108, 127, 140, 3, 112, 5, 342, 115, 8, 9, 286, 11, 120, 139, 14, 123, 16, 17, 18, 127, 20, 171, 130, 23, 132, 151, 362, 27, 4, 167, 156, 157, 8, 141, 10, 11, 12, 13, 164, 15, 40, 17, 42, 43, 20, 153, 22, 173, 186, 25, 26, 327, 28, 53, 162, 31, 32, 3, 4, 5, 60, 7, 62, 3, 10, 5, 204, 13, 344, 9, 70, 47, 18, 19, 14, 201, 76, 53, 18, 25, 20, 57, 22, 23, 60, 31, 32, 33, 34, 29, 30, 67, 32, 201, 34, 35, 42, 205, 98, 75, 226, 41, 42, 49, 80, 81, 52, 47, 54, 109, 110, 51, 58, 59, 222, 223, 92, 63, 58, 95, 120, 121, 98, 261, 70, 65, 126, 127, 278, 75, 106, 77, 72, 133, 74, 75, 76, 77, 246, 79, 140, 81, 118, 143, 120, 91, 86, 123, 94, 89, 90, 127, 98, 129, 94, 95, 102, 97, 158, 99, 100, 107, 138, 109, 110, 111, 142, 113, 108, 109, 110, 171, 118, 149, 120, 121, 116, 117, 154, 119, 306, 157, 122, 3, 160, 5, 6, 295, 8, 135, 10, 299, 138, 133, 194, 141, 4, 17, 18, 7, 140, 177, 142, 143, 12, 181, 14, 15, 184, 149, 30, 319, 158, 21, 22, 323, 24, 553, 26, 27, 220, 41, 30, 31, 44, 333, 34, 203, 48, 37, 38, 39, 52, 209, 42, 43, 56, 57, 58, 47, 60, 49, 62, 219, 190, 53, 54, 55, 194, 57, 10, 11, 60, 13, 62, 75, 16, 65, 204, 67, 80, 21, 22, 71, 72, 73, 74, 75, 76, 29, 78, 247, 80, 81, 94, 5, 84, 427, 38, 9, 220, 41, 90, 91, 14, 105, 46, 47, 18, 97, 98, 51, 22, 629, 24, 115, 56, 27, 406, 5, 30, 61, 8, 249, 64, 11, 12, 67, 38, 249, 40, 41, 18, 19, 122, 123, 22, 125, 24, 79, 26, 51, 82, 29, 54, 133, 86, 135, 34, 35, 36, 37, 278, 39, 142, 41, 144, 43, 146, 147, 148, 47, 282, 49, 50, 105, 76, 77, 54, 55, 110, 159, 58, 59, 60, 85, 86, 63, 298, 179, 66, 67, 122, 69, 124, 185, 6, 73, 188, 9, 100, 77, 132, 181, 14, 81, 82, 17, 186, 85, 140, 21, 22, 23, 24, 193, 26, 117, 94, 95, 30, 199, 98, 153, 124, 101, 126, 205, 38, 105, 160, 107, 132, 43, 602, 135, 46, 47, 48, 169, 50, 171, 52, 53, 54, 121, 356, 123, 178, 149, 60, 229, 62, 369, 64, 371, 156, 133, 188, 189, 70, 71, 252, 379, 74, 243, 142, 167, 144, 145, 170, 81, 148, 173, 84, 205, 254, 3, 4, 209, 90, 7, 92, 159, 10, 5, 264, 13, 98, 9, 10, 17, 18, 103, 104, 171, 16, 173, 108, 277, 20, 21, 28, 449, 180, 31, 26, 297, 34, 29, 120, 37, 212, 39, 34, 35, 36, 43, 194, 45, 130, 47, 132, 43, 224, 135, 52, 47, 204, 55, 206, 51, 58, 209, 54, 145, 56, 63, 238, 149, 240, 7, 8, 153, 70, 245, 156, 13, 278, 15, 160, 281, 18, 19, 20, 525, 22, 77, 234, 25, 80, 9, 10, 83, 12, 91, 14, 15, 16, 35, 18, 19, 92, 39, 22, 41, 24, 253, 98, 27, 46, 47, 30, 103, 32, 33, 34, 35, 198, 109, 38, 381, 58, 41, 42, 43, 44, 63, 64, 47, 210, 121, 50, 3, 70, 305, 6, 55, 8, 75, 10, 11, 132, 13, 62, 81, 136, 227, 66, 67, 20, 69, 88, 23, 24, 91, 26, 147, 76, 77, 30, 79, 32, 243, 34, 5, 84, 85, 38, 87, 160, 89, 42, 13, 320, 93, 16, 17, 18, 97, 20, 99, 52, 23, 120, 121, 26, 27, 58, 29, 30, 61, 110, 111, 64, 65, 36, 133, 116, 117, 70, 41, 72, 139, 44, 75, 76, 47, 48, 79, 290, 81, 52, 53, 132, 85, 86, 3, 4, 89, 60, 7, 92, 213, 10, 5, 144, 373, 146, 9, 70, 17, 18, 13, 14, 153, 16, 77, 108, 25, 80, 21, 628, 83, 114, 85, 32, 87, 34, 497, 120, 7, 8, 171, 10, 11, 36, 13, 38, 99, 46, 41, 42, 19, 44, 255, 4, 5, 6, 55, 26, 9, 142, 11, 54, 31, 32, 57, 34, 5, 66, 37, 8, 21, 64, 23, 12, 157, 158, 45, 28, 29, 18, 49, 20, 33, 22, 77, 36, 25, 26, 39, 58, 29, 42, 31, 32, 177, 34, 47, 36, 49, 152, 39, 94, 53, 54, 43, 56, 45, 46, 239, 60, 193, 50, 63, 52, 53, 54, 55, 68, 57, 118, 251, 60, 91, 74, 117, 178, 119, 66, 67, 80, 81, 82, 101, 126, 127, 218, 75, 106, 77, 78, 79, 80, 93, 94, 113, 96, 349, 116, 87, 100, 101, 102, 91, 92, 123, 94, 125, 210, 109, 98, 3, 100, 101, 6, 163, 104, 105, 10, 11, 120, 109, 14, 111, 226, 17, 144, 175, 20, 21, 118, 149, 120, 121, 26, 27, 154, 29, 30, 127, 128, 3, 34, 143, 6, 163, 8, 135, 10, 41, 168, 13, 14, 141, 46, 155, 144, 145, 20, 21, 22, 23, 24, 151, 152, 27, 184, 29, 30, 61, 32, 159, 64, 35, 174, 163, 218, 165, 40, 41, 360, 43, 182, 75, 46, 527, 204, 175, 80, 9, 10, 11, 12, 13, 56, 15, 58, 89, 18, 19, 20, 21, 22, 23, 24, 193, 26, 195, 28, 71, 30, 31, 32, 33, 4, 5, 204, 7, 38, 39, 82, 11, 12, 13, 14, 225, 16, 17, 90, 217, 20, 51, 52, 23, 126, 25, 26, 57, 28, 257, 60, 31, 104, 33, 64, 137, 108, 247, 38, 69, 70, 71, 42, 43, 74, 75, 4, 5, 78, 7, 80, 81, 10, 83, 54, 13, 86, 57, 88, 17, 60, 91, 62, 63, 94, 137, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 34, 35, 108, 37, 80, 39, 424, 113, 186, 157, 188, 45, 88, 47, 90, 49, 92, 303, 52, 125, 54, 127, 98, 129, 202, 59, 60, 103, 104, 63, 64, 107, 66, 67, 68, 69, 70, 113, 72, 73, 188, 147, 148, 149, 120, 121, 80, 81, 82, 155, 126, 127, 200, 129, 160, 89, 132, 205, 92, 207, 136, 167, 168, 139, 98, 171, 172, 143, 102, 145, 176, 105, 178, 107, 150, 151, 152, 255, 184, 113, 114, 157, 116, 369, 190, 191, 120, 163, 194, 267, 166, 167, 126, 199, 200, 129, 172, 131, 174, 373, 176, 177, 208, 377, 138, 211, 140, 183, 142, 257, 144, 187, 146, 189, 190, 221, 222, 151, 224, 195, 196, 197, 270, 157, 230, 159, 160, 161, 276, 235, 206, 165, 208, 167, 210, 169, 284, 213, 4, 173, 318, 247, 218, 177, 10, 251, 222, 13, 14, 225, 226, 17, 186, 19, 20, 189, 190, 23, 234, 25, 308, 267, 28, 29, 30, 31, 272, 33, 34, 35, 204, 37, 38, 249, 250, 41, 42, 43, 452, 285, 46, 215, 258, 7, 362, 261, 10, 53, 54, 13, 296, 57, 298, 299, 228, 19, 20, 63, 22, 233, 234, 25, 26, 69, 28, 71, 72, 31, 284, 33, 34, 35, 288, 37, 290, 81, 82, 293, 294, 253, 296, 45, 46, 47, 300, 49, 302, 93, 94, 53, 54, 265, 338, 57, 340, 341, 312, 313, 104, 105, 64, 107, 66, 391, 518, 3, 112, 113, 6, 115, 8, 75, 10, 11, 120, 13, 80, 81, 16, 83, 18, 127, 20, 21, 88, 23, 342, 133, 134, 93, 94, 29, 378, 139, 32, 3, 34, 5, 312, 313, 8, 9, 106, 11, 150, 13, 14, 153, 16, 113, 18, 157, 50, 327, 22, 401, 24, 121, 26, 27, 4, 29, 30, 7, 8, 129, 10, 35, 12, 13, 38, 387, 40, 71, 348, 43, 422, 75, 22, 5, 24, 397, 8, 9, 28, 83, 12, 151, 32, 15, 34, 17, 18, 19, 20, 21, 64, 65, 24, 43, 374, 27, 28, 71, 30, 31, 32, 75, 172, 35, 54, 37, 110, 39, 40, 41, 84, 505, 116, 45, 64, 749, 48, 49, 68, 51, 52, 53, 96, 73, 98, 57, 58, 197, 60, 103, 62, 63, 4, 5, 6, 67, 68, 141, 10, 71, 72, 115, 14, 15, 16, 77, 18, 7, 20, 153, 100, 11, 24, 13, 128, 225, 28, 17, 30, 31, 92, 33, 94, 35, 114, 115, 26, 39, 28, 41, 42, 121, 104, 33, 106, 47, 36, 109, 50, 39, 112, 113, 54, 115, 116, 45, 46, 59, 120, 121, 62, 123, 52, 263, 144, 67, 128, 69, 130, 59, 60, 175, 74, 63, 136, 209, 66, 79, 140, 81, 532, 83, 144, 73, 218, 75, 286, 77, 90, 79, 290, 81, 154, 155, 294, 97, 158, 87, 88, 161, 102, 163, 104, 105, 346, 95, 168, 109, 98, 243, 100, 113, 102, 175, 104, 105, 250, 107, 120, 199, 122, 123, 202, 185, 126, 115, 188, 129, 118, 131, 120, 121, 134, 195, 136, 197, 198, 127, 218, 129, 622, 131, 144, 205, 134, 147, 136, 209, 210, 211, 152, 141, 142, 155, 156, 145, 158, 159, 148, 221, 222, 223, 164, 165, 226, 155, 246, 229, 170, 159, 274, 173, 174, 163, 236, 165, 178, 167, 240, 181, 182, 171, 172, 173, 246, 187, 176, 177, 10, 11, 324, 13, 254, 297, 16, 395, 186, 19, 20, 189, 22, 203, 264, 25, 338, 195, 208, 29, 30, 199]
+
+def bodyL (i : ℕ) : Bool :=
+  decide (L.getD i 0 < L.getD (i + 1) 0) && decide (L.getD (i + 1) 0 < 6000) && pb (L.getD (i + 1) 0) &&
+  (List.range (L.getD (i + 1) 0 - L.getD i 0 - 1)).all fun k => !pb (L.getD i 0 + 1 + k)
+
+def bodyQ (i : ℕ) : Bool :=
+  decide (0 < Qs.getD i 0) && decide (Qs.getD i 0 < 751) && decide (Qs.getD i 0 < i + 14) &&
+  pb (i + 14 - Qs.getD i 0) && pb (i + 14 - Qs.getD i 0 + 2) &&
+    pb (i + 14 - Qs.getD i 0 + L.getD (Qs.getD i 0 - 1) 0 + 1)
+
+lemma chunk (f : ℕ → Bool) (a l i : ℕ) (h : (List.range' a l).all f = true) (h1 : a ≤ i) (h2 : i < a + l) :
+    f i = true := by
+  simp only [List.all_eq_true, List.mem_range'] at h
+  obtain e := h (a + (i - a)) ⟨i - a, by omega, by omega⟩
+  rwa [show a + (i - a) = i by omega] at e
+
+lemma L0 : (List.range' 0 50).all bodyL = true := by decide +kernel
+
+lemma L50 : (List.range' 50 50).all bodyL = true := by decide +kernel
+
+lemma L100 : (List.range' 100 50).all bodyL = true := by decide +kernel
+
+lemma L150 : (List.range' 150 50).all bodyL = true := by decide +kernel
+
+lemma L200 : (List.range' 200 50).all bodyL = true := by decide +kernel
+
+lemma L250 : (List.range' 250 50).all bodyL = true := by decide +kernel
+
+lemma L300 : (List.range' 300 50).all bodyL = true := by decide +kernel
+
+lemma L350 : (List.range' 350 50).all bodyL = true := by decide +kernel
+
+lemma L400 : (List.range' 400 50).all bodyL = true := by decide +kernel
+
+lemma L450 : (List.range' 450 50).all bodyL = true := by decide +kernel
+
+lemma L500 : (List.range' 500 50).all bodyL = true := by decide +kernel
+
+lemma L550 : (List.range' 550 50).all bodyL = true := by decide +kernel
+
+lemma L600 : (List.range' 600 50).all bodyL = true := by decide +kernel
+
+lemma L650 : (List.range' 650 50).all bodyL = true := by decide +kernel
+
+lemma L700 : (List.range' 700 49).all bodyL = true := by decide +kernel
+
+lemma L_ok' (i : ℕ) (hi : i < 749) : bodyL i = true := by
+  by_cases c0 : i < 50
+  · exact chunk _ 0 50 i L0 (by omega) (by omega)
+  by_cases c50 : i < 100
+  · exact chunk _ 50 50 i L50 (by omega) (by omega)
+  by_cases c100 : i < 150
+  · exact chunk _ 100 50 i L100 (by omega) (by omega)
+  by_cases c150 : i < 200
+  · exact chunk _ 150 50 i L150 (by omega) (by omega)
+  by_cases c200 : i < 250
+  · exact chunk _ 200 50 i L200 (by omega) (by omega)
+  by_cases c250 : i < 300
+  · exact chunk _ 250 50 i L250 (by omega) (by omega)
+  by_cases c300 : i < 350
+  · exact chunk _ 300 50 i L300 (by omega) (by omega)
+  by_cases c350 : i < 400
+  · exact chunk _ 350 50 i L350 (by omega) (by omega)
+  by_cases c400 : i < 450
+  · exact chunk _ 400 50 i L400 (by omega) (by omega)
+  by_cases c450 : i < 500
+  · exact chunk _ 450 50 i L450 (by omega) (by omega)
+  by_cases c500 : i < 550
+  · exact chunk _ 500 50 i L500 (by omega) (by omega)
+  by_cases c550 : i < 600
+  · exact chunk _ 550 50 i L550 (by omega) (by omega)
+  by_cases c600 : i < 650
+  · exact chunk _ 600 50 i L600 (by omega) (by omega)
+  by_cases c650 : i < 700
+  · exact chunk _ 650 50 i L650 (by omega) (by omega)
+  exact chunk _ 700 49 i L700 (by omega) (by omega)
+
+lemma Q0 : (List.range' 0 100).all bodyQ = true := by decide +kernel
+
+lemma Q100 : (List.range' 100 100).all bodyQ = true := by decide +kernel
+
+lemma Q200 : (List.range' 200 100).all bodyQ = true := by decide +kernel
+
+lemma Q300 : (List.range' 300 100).all bodyQ = true := by decide +kernel
+
+lemma Q400 : (List.range' 400 100).all bodyQ = true := by decide +kernel
+
+lemma Q500 : (List.range' 500 100).all bodyQ = true := by decide +kernel
+
+lemma Q600 : (List.range' 600 100).all bodyQ = true := by decide +kernel
+
+lemma Q700 : (List.range' 700 100).all bodyQ = true := by decide +kernel
+
+lemma Q800 : (List.range' 800 100).all bodyQ = true := by decide +kernel
+
+lemma Q900 : (List.range' 900 100).all bodyQ = true := by decide +kernel
+
+lemma Q1000 : (List.range' 1000 100).all bodyQ = true := by decide +kernel
+
+lemma Q1100 : (List.range' 1100 100).all bodyQ = true := by decide +kernel
+
+lemma Q1200 : (List.range' 1200 100).all bodyQ = true := by decide +kernel
+
+lemma Q1300 : (List.range' 1300 100).all bodyQ = true := by decide +kernel
+
+lemma Q1400 : (List.range' 1400 100).all bodyQ = true := by decide +kernel
+
+lemma Q1500 : (List.range' 1500 100).all bodyQ = true := by decide +kernel
+
+lemma Q1600 : (List.range' 1600 100).all bodyQ = true := by decide +kernel
+
+lemma Q1700 : (List.range' 1700 100).all bodyQ = true := by decide +kernel
+
+lemma Q1800 : (List.range' 1800 100).all bodyQ = true := by decide +kernel
+
+lemma Q1900 : (List.range' 1900 100).all bodyQ = true := by decide +kernel
+
+lemma Q2000 : (List.range' 2000 100).all bodyQ = true := by decide +kernel
+
+lemma Q2100 : (List.range' 2100 100).all bodyQ = true := by decide +kernel
+
+lemma Q2200 : (List.range' 2200 100).all bodyQ = true := by decide +kernel
+
+lemma Q2300 : (List.range' 2300 100).all bodyQ = true := by decide +kernel
+
+lemma Q2400 : (List.range' 2400 100).all bodyQ = true := by decide +kernel
+
+lemma Q2500 : (List.range' 2500 100).all bodyQ = true := by decide +kernel
+
+lemma Q2600 : (List.range' 2600 100).all bodyQ = true := by decide +kernel
+
+lemma Q2700 : (List.range' 2700 100).all bodyQ = true := by decide +kernel
+
+lemma Q2800 : (List.range' 2800 100).all bodyQ = true := by decide +kernel
+
+lemma Q2900 : (List.range' 2900 87).all bodyQ = true := by decide +kernel
+
+lemma Q_ok' (i : ℕ) (hi : i < 2987) : bodyQ i = true := by
+  by_cases c0 : i < 100
+  · exact chunk _ 0 100 i Q0 (by omega) (by omega)
+  by_cases c100 : i < 200
+  · exact chunk _ 100 100 i Q100 (by omega) (by omega)
+  by_cases c200 : i < 300
+  · exact chunk _ 200 100 i Q200 (by omega) (by omega)
+  by_cases c300 : i < 400
+  · exact chunk _ 300 100 i Q300 (by omega) (by omega)
+  by_cases c400 : i < 500
+  · exact chunk _ 400 100 i Q400 (by omega) (by omega)
+  by_cases c500 : i < 600
+  · exact chunk _ 500 100 i Q500 (by omega) (by omega)
+  by_cases c600 : i < 700
+  · exact chunk _ 600 100 i Q600 (by omega) (by omega)
+  by_cases c700 : i < 800
+  · exact chunk _ 700 100 i Q700 (by omega) (by omega)
+  by_cases c800 : i < 900
+  · exact chunk _ 800 100 i Q800 (by omega) (by omega)
+  by_cases c900 : i < 1000
+  · exact chunk _ 900 100 i Q900 (by omega) (by omega)
+  by_cases c1000 : i < 1100
+  · exact chunk _ 1000 100 i Q1000 (by omega) (by omega)
+  by_cases c1100 : i < 1200
+  · exact chunk _ 1100 100 i Q1100 (by omega) (by omega)
+  by_cases c1200 : i < 1300
+  · exact chunk _ 1200 100 i Q1200 (by omega) (by omega)
+  by_cases c1300 : i < 1400
+  · exact chunk _ 1300 100 i Q1300 (by omega) (by omega)
+  by_cases c1400 : i < 1500
+  · exact chunk _ 1400 100 i Q1400 (by omega) (by omega)
+  by_cases c1500 : i < 1600
+  · exact chunk _ 1500 100 i Q1500 (by omega) (by omega)
+  by_cases c1600 : i < 1700
+  · exact chunk _ 1600 100 i Q1600 (by omega) (by omega)
+  by_cases c1700 : i < 1800
+  · exact chunk _ 1700 100 i Q1700 (by omega) (by omega)
+  by_cases c1800 : i < 1900
+  · exact chunk _ 1800 100 i Q1800 (by omega) (by omega)
+  by_cases c1900 : i < 2000
+  · exact chunk _ 1900 100 i Q1900 (by omega) (by omega)
+  by_cases c2000 : i < 2100
+  · exact chunk _ 2000 100 i Q2000 (by omega) (by omega)
+  by_cases c2100 : i < 2200
+  · exact chunk _ 2100 100 i Q2100 (by omega) (by omega)
+  by_cases c2200 : i < 2300
+  · exact chunk _ 2200 100 i Q2200 (by omega) (by omega)
+  by_cases c2300 : i < 2400
+  · exact chunk _ 2300 100 i Q2300 (by omega) (by omega)
+  by_cases c2400 : i < 2500
+  · exact chunk _ 2400 100 i Q2400 (by omega) (by omega)
+  by_cases c2500 : i < 2600
+  · exact chunk _ 2500 100 i Q2500 (by omega) (by omega)
+  by_cases c2600 : i < 2700
+  · exact chunk _ 2600 100 i Q2600 (by omega) (by omega)
+  by_cases c2700 : i < 2800
+  · exact chunk _ 2700 100 i Q2700 (by omega) (by omega)
+  by_cases c2800 : i < 2900
+  · exact chunk _ 2800 100 i Q2800 (by omega) (by omega)
+  exact chunk _ 2900 87 i Q2900 (by omega) (by omega)
+
+lemma L_step : ∀ i < 749, L.getD i 0 < L.getD (i + 1) 0 ∧ L.getD (i + 1) 0 < 6000 ∧ (L.getD (i + 1) 0).Prime ∧
+    ∀ k < L.getD (i + 1) 0 - L.getD i 0 - 1, ¬ (L.getD i 0 + 1 + k).Prime := by
+  intro i hi
+  have h := L_ok' i hi
+  unfold bodyL at h
+  simp only [List.all_eq_true, List.mem_range, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+  refine ⟨h1, h2, (pb_iff _ (by omega)).1 h3, fun k hk hp => ?_⟩
+  have := h4 k hk
+  rw [(pb_iff _ (by omega)).2 hp] at this
+  simp at this
+
+lemma L_lt : ∀ i < 750, L.getD i 0 < 6000 := by
+  intro i hi
+  rcases Nat.eq_zero_or_pos i with rfl | h
+  · decide +kernel
+  · have := (L_step (i - 1) (by omega)).2.1
+    rwa [show i - 1 + 1 = i by omega] at this
+
+lemma L_zero : (L.getD 0 0).Prime := by
+  rw [← pb_iff _ (by have := L_lt 0 (by omega); omega)]; decide +kernel
+
+lemma L_ok : ∀ i < 750, (L.getD i 0).Prime ∧ Nat.count Nat.Prime (L.getD i 0) = i := by
+  intro i
+  induction i with
+  | zero => intro _; exact ⟨L_zero, by decide +kernel⟩
+  | succ i ih =>
+    intro hi
+    obtain ⟨hp, hc⟩ := ih (by omega)
+    obtain ⟨hlt, -, hp2, hgap⟩ := L_step i (by omega)
+    refine ⟨hp2, ?_⟩
+    have e : L.getD (i + 1) 0 = (L.getD i 0 + 1) + (L.getD (i + 1) 0 - L.getD i 0 - 1) := by omega
+    have h0 : Nat.count (fun k => Nat.Prime (L.getD i 0 + 1 + k)) (L.getD (i + 1) 0 - L.getD i 0 - 1) = 0 :=
+      Nat.count_iff_forall_not.mpr hgap
+    rw [e, Nat.count_add, Nat.count_succ, hc, if_pos hp, h0]
+
+lemma prime_eq (q : ℕ) (h1 : 0 < q) (h2 : q ≤ 750) : prime q = L.getD (q - 1) 0 := by
+  obtain ⟨hp, hc⟩ := L_ok (q - 1) (by omega)
+  unfold prime
+  have := Nat.nth_count hp
+  rw [hc] at this
+  exact this
+
+lemma Q_ok : ∀ i < 2987, ∃ q < 751, 0 < q ∧ q < i + 14 ∧ (i + 14 - q).Prime ∧ (i + 14 - q + 2).Prime ∧
+    (i + 14 - q + L.getD (q - 1) 0 + 1).Prime := by
+  intro i hi
+  have h := Q_ok' i hi
+  unfold bodyQ at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨h1, hq⟩, h2⟩, h3⟩, h4⟩, h5⟩ := h
+  generalize Qs.getD i 0 = q at *
+  have a := L_lt (q - 1) (by omega)
+  exact ⟨q, hq, h1, h2, (pb_iff _ (by omega)).1 h3, (pb_iff _ (by omega)).1 h4, (pb_iff _ (by omega)).1 h5⟩
+
+end OMA.R_oeis_a236831_R1_H1Aux
+
+open OMA.R_oeis_a236831_R1_H1Aux OMA.S_oeis_a236831 in
 theorem OMA.solution : OMA.R_oeis_a236831_R1.H1 := by
-  intro n hn hb
-  have hk : n / 64 < 47 := by omega
-  have h : checkedRow n = true :=
-    allBlock_sound _ 6 (64 * (n / 64)) (rows_checked _ hk) n (by omega) (by omega)
-  have hrow : rowCheck isPrime primeAt witnessData n = true := by
-    simpa only [checkedRow, if_pos (show 13 < n ∧ n ≤ 3000 from ⟨hn, hb⟩)] using h
-  have hresult := rowCheck_sound isPrime primeAt witnessData n
-    (fun m hm => (isPrime_iff m).mp hm)
-    (fun q hq => tableCheck_nth primeData_checked (q - 1) hq) hrow
-  simpa only [OMA.S_oeis_a236831.prime] using hresult
+  intro n hn hn2
+  obtain ⟨q, hq, h1, h3, h4, h5, h6⟩ := Q_ok (n - 14) (by omega)
+  have e : n - 14 + 14 = n := by omega
+  simp only [e] at h4 h5 h6
+  refine ⟨n - q, q, h1, by omega, h4, h5, ?_⟩
+  rw [prime_eq _ h1 (by omega)]
+  exact h6

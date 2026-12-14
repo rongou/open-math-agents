@@ -5,11 +5,11 @@ import OMAReductions.R_Erdos396_erdos_396_R3_H2_R1_H2_R2_H3_R1_H2_R1
 
 open Finset
 
+-- Credit (first proof): @PieLord757
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R1_H2_R2_H3_R1_H2_R1.H1 := by
   intro p k n hp hkn hdvd
   have := Fact.mk hp
   have hp1 : 1 < p := hp.one_lt
-  -- each `n - i` has the same `p`-adic valuation as `i + 1`
   have hval : ∀ i ∈ range (k + 1), padicValNat p (n - i) = padicValNat p (i + 1) := by
     intro i hi
     rw [Finset.mem_range] at hi
@@ -19,22 +19,15 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R1_H2_R2_H3_R1_H2_R1.H1 :=
     have hjn : ¬ p ^ (v + 1) ∣ i + 1 := pow_succ_padicValNat_not_dvd (by omega)
     have hvk : v + 1 ≤ k + 1 := by
       by_contra hc
-      have h1 : p ^ (k + 1) ∣ p ^ v := pow_dvd_pow p (by omega)
-      have h2 : p ^ (k + 1) ≤ i + 1 := Nat.le_of_dvd (by omega) (h1.trans hj)
-      have h3 : k + 1 < p ^ (k + 1) := Nat.lt_pow_self hp1
+      have := Nat.le_of_dvd (by omega) ((pow_dvd_pow p (by omega : k + 1 ≤ v)).trans hj)
+      have : k + 1 < p ^ (k + 1) := Nat.lt_pow_self hp1
       omega
-    have hsum : n - i + (i + 1) = n + 1 := by omega
-    have hA : p ^ v ∣ n - i := by
-      have : p ^ v ∣ n - i + (i + 1) := by
-        rw [hsum]; exact (pow_dvd_pow p (by omega)).trans hdvd
-      exact (Nat.dvd_add_left hj).mp this
-    have hB : ¬ p ^ (v + 1) ∣ n - i := by
-      intro h
-      have : p ^ (v + 1) ∣ n - i + (i + 1) := by
-        rw [hsum]; exact (pow_dvd_pow p hvk).trans hdvd
-      exact hjn ((Nat.dvd_add_right h).mp this)
-    have h1 : v ≤ padicValNat p (n - i) := (padicValNat_dvd_iff_le hm0).mp hA
-    have h2 : ¬ v + 1 ≤ padicValNat p (n - i) := fun h => hB ((padicValNat_dvd_iff_le hm0).mpr h)
+    have e w (hw : w ≤ k + 1) : p ^ w ∣ n - i ↔ p ^ w ∣ i + 1 := by
+      have h := (pow_dvd_pow p hw).trans hdvd
+      rw [show n + 1 = n - i + (i + 1) by omega] at h
+      exact ⟨fun d => (Nat.dvd_add_right d).1 h, fun d => (Nat.dvd_add_left d).1 h⟩
+    have := (padicValNat_dvd_iff_le hm0).1 ((e v (by omega)).2 hj)
+    have : ¬ v + 1 ≤ padicValNat p (n - i) := fun h => hjn ((e _ hvk).1 ((padicValNat_dvd_iff_le hm0).2 h))
     omega
   rw [Finset.sum_congr rfl hval]
   have hfact : ∀ m : ℕ, ∑ i ∈ range m, padicValNat p (i + 1) = padicValNat p m.factorial := by

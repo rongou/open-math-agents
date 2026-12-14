@@ -20,15 +20,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_155817.main := by
     · intro X a
       exact (h X a (vertex 1 X)).symm.trans (e₁ X a)
   · rintro ⟨u,v,h₀,h₁⟩
-    refine ⟨{ app := fun X => ↾fun x => H X x.1 x.2, naturality := ?_ },
+    refine ⟨⟨fun X => ↾fun x => H X x.1 x.2, ?_⟩,
       (fun X a t => rfl), h₀, h₁⟩
     rintro ⟨p,q⟩ ⟨p',q'⟩ ⟨f,g⟩
-    apply ConcreteCategory.hom_ext
-    rintro ⟨a,t⟩
+    ext ⟨a,t⟩
     let l : (p,q) ⟶ (p',q) := (f,𝟙 q)
     let r : (p',q) ⟶ (p',q') := (𝟙 p',g)
     have eqn : (f,g) = l ≫ r := by simp [l,r]
     change H _ (A.map (f,g) a) (t ≫ (f,g)) = B.map (f,g) (H _ a t)
     rw [eqn, Functor.map_comp_apply, Functor.map_comp_apply, ← Category.assoc]
     exact (v _ _ _ g (A.map l a) (t ≫ l)).trans
-      (congrArg (fun x => B.map r x) (u _ _ _ f a t))
+      (congrArg (B.map r) (u _ _ _ f a t))

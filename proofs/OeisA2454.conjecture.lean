@@ -52,7 +52,7 @@ open Complex Equiv Finset Matrix
 namespace A001818C1
 
 
-lemma zeta_ne_zero {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N) : ζ ≠ 0 := by
+lemma zz1z {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N) : ζ ≠ 0 := by
   intro h
   have := hζ.pow_eq_one
   rw [h, zero_pow (NeZero.ne N)] at this
@@ -60,7 +60,7 @@ lemma zeta_ne_zero {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N) 
 
 lemma zpow_int_val_sub {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N)
     (i j : Fin N) : ζ ^ (i.val - j.val : ℤ) = ζ ^ (i - j).val := by
-  have hz := zeta_ne_zero hζ
+  have hz := zz1z hζ
   have hN : ζ ^ (N : ℤ) = 1 := by rw [zpow_natCast, hζ.pow_eq_one]
   have hite := Fin.intCast_val_sub_eq_sub_add_ite (n := N) i j
   rw [← zpow_natCast, hite, zpow_add₀ hz]
@@ -120,13 +120,13 @@ lemma univ_perm_fin_two :
 
 /- Arithmetic-geometric sums for roots of unity. -/
 
-lemma geom_sum_eq_zero_of_pow_eq_one {x : ℂ} {m : ℕ} (_hm : 1 < m) (hx1 : x ≠ 1)
+lemma zz1o {x : ℂ} {m : ℕ} (_hm : 1 < m) (hx1 : x ≠ 1)
     (hxm : x ^ m = 1) : ∑ k ∈ range m, x ^ k = 0 := by
   rw [geom_sum_eq hx1, hxm, sub_self, zero_div]
 
 lemma sum_nat_mul_geom {x : ℂ} {m : ℕ} (hm : 1 < m) (hx1 : x ≠ 1) (hxm : x ^ m = 1) :
     ∑ k ∈ range m, (k : ℂ) * x ^ k = m / (x - 1) := by
-  have S := geom_sum_eq_zero_of_pow_eq_one hm hx1 hxm
+  have S := zz1o hm hx1 hxm
   set T := ∑ k ∈ range m, (k : ℂ) * x ^ k
   have hxT : x * T = ∑ k ∈ range m, (k : ℂ) * x ^ (k + 1) := by
     simp only [T, mul_sum, pow_succ]
@@ -328,7 +328,7 @@ lemma sum_Icc_pow {x : ℂ} {N : ℕ} (hN : 1 < N) (hxN : x ^ N = 1) :
     simp [sum_const]
     rw [Nat.cast_sub (le_of_lt hN), Nat.cast_one]
   · have h0sum : ∑ k ∈ range N, x ^ k = 0 :=
-      geom_sum_eq_zero_of_pow_eq_one hN hx hxN
+      zz1o hN hx hxN
     have hadd : 1 + ∑ k ∈ Icc 1 (N - 1), x ^ k = 0 := by rw [← hsum, h0sum]
     rw [add_comm] at hadd
     exact eq_neg_of_add_eq_zero_left hadd
@@ -355,7 +355,7 @@ lemma sum_Icc_cast {N : ℕ} (hN : 1 < N) :
 lemma zpow_neg_mul_eq_pow_sub {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N)
     (r : Fin N) (k : ℕ) :
     ζ ^ ((-(r.val : ℤ)) * k) = (ζ ^ (N - r.val)) ^ k := by
-  have hz := zeta_ne_zero hζ
+  have hz := zz1z hζ
   have hr : r.val ≤ N := le_of_lt r.isLt
   have hexp : ((-(r.val : ℤ)) * k) = (N - (r.val : ℤ)) * k - (N : ℤ) * k := by ring
   have hcast : (N : ℤ) - r.val = ((N - r.val : ℕ) : ℤ) := (Nat.cast_sub hr).symm
@@ -380,7 +380,7 @@ noncomputable def calogero (N : ℕ) (ζ : ℂ) : Matrix (Fin N) (Fin N) ℂ :=
 lemma calogero_apply_eq {N : ℕ} (ζ : ℂ) (i : Fin N) : calogero N ζ i i = 0 := by
   simp [calogero]
 
-lemma calogero_apply_ne {N : ℕ} {ζ : ℂ} {i j : Fin N} (hij : i ≠ j) :
+lemma zz2x {N : ℕ} {ζ : ℂ} {i j : Fin N} (hij : i ≠ j) :
     calogero N ζ i j = 2 / (1 - ζ ^ (i.val - j.val : ℤ)) := by
   simp [calogero, hij]
 
@@ -541,13 +541,13 @@ lemma det_fourierMatrix_ne_zero {N : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N
 
 lemma zeta_pow_div {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N)
     (i j : Fin N) : ζ ^ (i - j).val = ζ ^ i.val / ζ ^ j.val := by
-  rw [← zpow_int_val_sub hζ, zpow_sub₀ (zeta_ne_zero hζ), zpow_natCast, zpow_natCast]
+  rw [← zpow_int_val_sub hζ, zpow_sub₀ (zz1z hζ), zpow_natCast, zpow_natCast]
 
 lemma pow_mul_val_sub {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N)
     (r i k : Fin N) :
     ζ ^ (r.val * (i - k).val) =
       ζ ^ (r.val * i.val) * ζ ^ ((-(r.val : ℤ)) * k.val) := by
-  have hz := zeta_ne_zero hζ
+  have hz := zz1z hζ
   have hrk : ζ ^ ((-(r.val : ℤ)) * k.val) = ((ζ ^ k.val) ^ r.val)⁻¹ := by
     refine (inv_eq_of_mul_eq_one_right ?_).symm
     rw [← pow_mul, ← zpow_natCast, ← zpow_add₀ hz]
@@ -624,7 +624,7 @@ lemma calogero_mulVec {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ 
     · subst hk0
       simp [calogero_apply_eq, sub_zero]
     · have hik := fin_ne_sub (i := i) hk0
-      rw [calogero_apply_ne hik, pow_mul_val_sub hζ r i k]
+      rw [zz2x hik, pow_mul_val_sub hζ r i k]
       have hzpow : ζ ^ (i.val - (i - k).val : ℤ) = ζ ^ k.val := by
         rw [zpow_int_val_sub hζ, sub_sub_cancel]
       rw [hzpow, div_eq_mul_inv, if_neg hk0]
@@ -734,7 +734,7 @@ lemma cycleEdgeWeight_mul_disjoint {α : Type*} [Fintype α] [DecidableEq α]
       exact Equiv.Perm.notMem_support.mp (h.symm.mem_imp this)
     simp [hσa]
 
-lemma getElem_rotate_zero {α : Type*} (L : List α) {k : ℕ} (_hk : k < L.length) :
+lemma zz1w {α : Type*} (L : List α) {k : ℕ} (_hk : k < L.length) :
     (L.rotate k)[0]'(by simp [List.length_rotate]; omega) = L[k] := by
   simp [List.getElem_rotate, Nat.mod_eq_of_lt _hk]
 
@@ -901,7 +901,7 @@ lemma sum_cycleEdgeWeight_cons_rotate {α : Type*} [Fintype α] [DecidableEq α]
       extra (k + 1) =
         (z (k + 1) - z k) / ((x p - z k) * (z (k + 1) - x p)) := by
     intro k
-    have h0 := getElem_rotate_zero L (k + 1).isLt
+    have h0 := zz1w L (k + 1).isLt
     have hlast := getElem_rotate_last L h2 (k + 1).isLt
     have hidxk : ((k + 1).val + (L.length - 1)) % L.length = k.val := hidx k
     have hne1 : z (k + 1) - x p ≠ 0 := sub_ne_zero.2 (hw (k + 1)).symm
@@ -1006,7 +1006,7 @@ lemma zeta_pow_sub {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N)
     (i j : Fin N) :
     ζ ^ j.val - ζ ^ i.val =
       - (ζ ^ i.val) * (1 - ζ ^ (j.val - i.val : ℤ)) := by
-  have hz := zeta_ne_zero hζ
+  have hz := zz1z hζ
   have hi : ζ ^ i.val ≠ 0 := pow_ne_zero _ hz
   have hdiv : ζ ^ j.val / ζ ^ i.val = ζ ^ (j.val - i.val : ℤ) := by
     rw [← zpow_natCast, ← zpow_natCast, ← zpow_sub₀ hz]
@@ -1015,7 +1015,7 @@ lemma zeta_pow_sub {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N)
   rw [hsplit, hdiv]
   ring
 
-lemma card_subtype_ne {α : Type*} [Fintype α] [DecidableEq α] (p : α) :
+lemma zz2m {α : Type*} [Fintype α] [DecidableEq α] (p : α) :
     Fintype.card {q : α // q ≠ p} = Fintype.card α - 1 := by
   rw [Fintype.card_subtype, Finset.filter_ne', card_erase_of_mem (mem_univ p), card_univ]
 
@@ -1066,30 +1066,30 @@ lemma listingPerm_eq_formPerm {α : Type*} [Fintype α] [DecidableEq α] {p : α
     listingPerm e = List.formPerm (p :: List.ofFn fun i => (e i).1) :=
   rfl
 
-lemma listingPerm_isCycle {α : Type*} [Fintype α] [DecidableEq α] {p : α}
+lemma zz1v {α : Type*} [Fintype α] [DecidableEq α] {p : α}
     (e : Fin (Fintype.card {q : α // q ≠ p}) ≃ {q : α // q ≠ p})
     (hcard : 2 ≤ Fintype.card {q : α // q ≠ p}) :
     (listingPerm e).IsCycle := by
   delta listingPerm
   exact listing_isCycle e hcard
 
-lemma listingPerm_support_univ {α : Type*} [Fintype α] [DecidableEq α] {p : α}
+lemma zz1j {α : Type*} [Fintype α] [DecidableEq α] {p : α}
     (e : Fin (Fintype.card {q : α // q ≠ p}) ≃ {q : α // q ≠ p})
     (hcard : 2 ≤ Fintype.card {q : α // q ≠ p}) :
     (listingPerm e).support = (univ : Finset α) := by
   delta listingPerm
   exact listing_support_univ e hcard
 
-lemma derangement_support_univ {α : Type*} [Fintype α] [DecidableEq α] {σ : Perm α}
+lemma zz0m {α : Type*} [Fintype α] [DecidableEq α] {σ : Perm α}
     (h : ∀ i, σ i ≠ i) : σ.support = univ := by
   ext i
   simp [Equiv.Perm.mem_support, h]
 
-lemma isCycle_univ_ne {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1q {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} (hsup : σ.support = univ) (p : α) : σ p ≠ p :=
   Equiv.Perm.mem_support.mp (by rw [hsup]; exact mem_univ p)
 
-lemma orderOf_isCycle_univ {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2y {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} (hσ : σ.IsCycle) (hsup : σ.support = univ) :
     orderOf σ = Fintype.card α := by
   rw [hσ.orderOf, hsup, card_univ]
@@ -1098,7 +1098,7 @@ lemma card_subtype_ne_lt_card {α : Type*} [Fintype α] [DecidableEq α]
     (p : α) (i : Fin (Fintype.card {q : α // q ≠ p})) :
     i.val + 1 < Fintype.card α := by
   have hle : i.val + 1 ≤ Fintype.card {q : α // q ≠ p} := Nat.succ_le_of_lt i.isLt
-  have hcard := card_subtype_ne p
+  have hcard := zz2m p
   have hpos : 0 < Fintype.card α := Fintype.card_pos_iff.2 ⟨p⟩
   omega
 
@@ -1106,12 +1106,12 @@ lemma isCycle_pow_succ_ne {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} (hσ : σ.IsCycle) (hsup : σ.support = univ) (p : α)
     (i : Fin (Fintype.card {q : α // q ≠ p})) :
     (σ ^ (i.val + 1)) p ≠ p := by
-  have hp := isCycle_univ_ne hsup p
+  have hp := zz1q hsup p
   intro h
   have h1 : σ ^ (i.val + 1) = 1 := (hσ.pow_eq_one_iff' hp).2 h
   have hdvd : orderOf σ ∣ i.val + 1 := orderOf_dvd_iff_pow_eq_one.2 h1
   have hlt : i.val + 1 < orderOf σ := by
-    rw [orderOf_isCycle_univ hσ hsup]
+    rw [zz2y hσ hsup]
     exact card_subtype_ne_lt_card p i
   exact Nat.not_dvd_of_pos_of_lt (Nat.succ_pos _) hlt hdvd
 
@@ -1126,13 +1126,13 @@ lemma ncycleToListingFun_injective {α : Type*} [Fintype α] [DecidableEq α] {p
   intro i j hij
   have hij' : (σ ^ (i.val + 1)) p = (σ ^ (j.val + 1)) p :=
     congrArg Subtype.val hij
-  have hp := isCycle_univ_ne hsup p
+  have hp := zz1q hsup p
   have heq : σ ^ (i.val + 1) = σ ^ (j.val + 1) :=
     (hσ.pow_eq_pow_iff).2 ⟨p, hp, hij'⟩
   have hmod := pow_inj_mod.mp heq
   have hlt : ∀ k : Fin (Fintype.card {q : α // q ≠ p}),
       k.val + 1 < orderOf σ := fun k => by
-    rw [orderOf_isCycle_univ hσ hsup]
+    rw [zz2y hσ hsup]
     exact card_subtype_ne_lt_card p k
   rw [Nat.mod_eq_of_lt (hlt i), Nat.mod_eq_of_lt (hlt j)] at hmod
   exact Fin.ext (Nat.succ_injective hmod)
@@ -1141,8 +1141,8 @@ lemma ncycleToListingFun_surjective {α : Type*} [Fintype α] [DecidableEq α] {
     {σ : Perm α} (hσ : σ.IsCycle) (hsup : σ.support = univ) :
     Function.Surjective (ncycleToListingFun (p := p) hσ hsup) := by
   intro q
-  have hp := isCycle_univ_ne hsup p
-  have hq := isCycle_univ_ne hsup q.1
+  have hp := zz1q hsup p
+  have hq := zz1q hsup q.1
   have hsc : Equiv.Perm.SameCycle σ p q.1 :=
     ((Equiv.Perm.isCycle_iff_sameCycle hp).1 hσ).mpr hq
   obtain ⟨k, hklt, hk⟩ := Equiv.Perm.SameCycle.exists_pow_eq' hsc
@@ -1151,9 +1151,9 @@ lemma ncycleToListingFun_surjective {α : Type*} [Fintype α] [DecidableEq α] {
     rw [h0, pow_zero, Perm.one_apply] at hk
     exact q.2 hk.symm
   have hkpos : 1 ≤ k := Nat.pos_of_ne_zero hk0
-  have hord := orderOf_isCycle_univ hσ hsup
+  have hord := zz2y hσ hsup
   have hi : k - 1 < Fintype.card {q : α // q ≠ p} := by
-    rw [card_subtype_ne, ← hord]
+    rw [zz2m, ← hord]
     omega
   refine ⟨⟨k - 1, hi⟩, ?_⟩
   apply Subtype.ext
@@ -1177,12 +1177,12 @@ lemma toList_eq_cons_ofFn {α : Type*} [Fintype α] [DecidableEq α]
     Equiv.Perm.toList σ p =
       p :: List.ofFn fun i : Fin (Fintype.card {q : α // q ≠ p}) =>
         (σ ^ (i.val + 1)) p := by
-  have hp := isCycle_univ_ne hsup p
+  have hp := zz1q hsup p
   have hlen : (Equiv.Perm.toList σ p).length = Fintype.card α := by
     rw [Equiv.Perm.length_toList, hσ.cycleOf_eq hp, hsup, card_univ]
   refine List.ext_getElem ?_ ?_
   · have hpos : 0 < Fintype.card α := Fintype.card_pos_iff.2 ⟨p⟩
-    rw [hlen, List.length_cons, List.length_ofFn, card_subtype_ne]
+    rw [hlen, List.length_cons, List.length_ofFn, zz2m]
     omega
   · intro n hn _hn'
     rw [Equiv.Perm.getElem_toList]
@@ -1195,7 +1195,7 @@ lemma toList_eq_cons_ofFn {α : Type*} [Fintype α] [DecidableEq α]
 lemma ncycleToListing_listingPerm {α : Type*} [Fintype α] [DecidableEq α] {p : α}
     (e : Fin (Fintype.card {q : α // q ≠ p}) ≃ {q : α // q ≠ p})
     (hcard : 2 ≤ Fintype.card {q : α // q ≠ p}) :
-    ncycleToListing (listingPerm_isCycle e hcard) (listingPerm_support_univ e hcard) = e := by
+    ncycleToListing (zz1v e hcard) (zz1j e hcard) = e := by
   ext i
   rw [ncycleToListing_apply]
   have hnodup := listing_nodup (p := p) e
@@ -1206,10 +1206,10 @@ lemma ncycleToListing_listingPerm {α : Type*} [Fintype α] [DecidableEq α] {p 
   simp only [List.length_cons, List.length_ofFn, Nat.mod_eq_of_lt hlt',
     List.getElem_cons_succ, List.getElem_ofFn]
 
-lemma listingPerm_ncycleToListing {α : Type*} [Fintype α] [DecidableEq α] {p : α}
+lemma zz2c {α : Type*} [Fintype α] [DecidableEq α] {p : α}
     {σ : Perm α} (hσ : σ.IsCycle) (hsup : σ.support = univ) :
     listingPerm (ncycleToListing (p := p) hσ hsup) = σ := by
-  have hp := isCycle_univ_ne hsup p
+  have hp := zz1q hsup p
   have hlist :
       (p :: List.ofFn fun i : Fin (Fintype.card {q : α // q ≠ p}) =>
           (ncycleToListing (p := p) hσ hsup i).1) =
@@ -1223,10 +1223,10 @@ noncomputable def listingEquiv {α : Type*} [Fintype α] [DecidableEq α] (p : �
     (hcard : 2 ≤ Fintype.card {q : α // q ≠ p}) :
     (Fin (Fintype.card {q : α // q ≠ p}) ≃ {q : α // q ≠ p}) ≃
       {σ : Perm α // σ.IsCycle ∧ σ.support = univ} where
-  toFun e := ⟨listingPerm e, listingPerm_isCycle e hcard, listingPerm_support_univ e hcard⟩
+  toFun e := ⟨listingPerm e, zz1v e hcard, zz1j e hcard⟩
   invFun σ := ncycleToListing σ.2.1 σ.2.2
   left_inv e := ncycleToListing_listingPerm e hcard
-  right_inv σ := Subtype.ext (listingPerm_ncycleToListing σ.2.1 σ.2.2)
+  right_inv σ := Subtype.ext (zz2c σ.2.1 σ.2.2)
 
 lemma cycleEdgeWeight_ofSubtype {α : Type*} [Fintype α] [DecidableEq α]
     {p : α → Prop} [DecidablePred p] (x : α → ℂ) (u : Perm (Subtype p)) :
@@ -1237,23 +1237,23 @@ lemma cycleEdgeWeight_ofSubtype {α : Type*} [Fintype α] [DecidableEq α]
   refine prod_congr rfl fun q _ => ?_
   simp [Equiv.Perm.ofSubtype_apply_coe]
 
-lemma ofSubtype_isCycle {α : Type*} [DecidableEq α] {p : α → Prop} [DecidablePred p]
+lemma zz2v {α : Type*} [DecidableEq α] {p : α → Prop} [DecidablePred p]
     {u : Perm (Subtype p)} (hu : u.IsCycle) :
     (Equiv.Perm.ofSubtype u).IsCycle :=
   hu.extendDomain (Equiv.refl _)
 
-lemma support_ofSubtype_subset {α : Type*} [Fintype α] [DecidableEq α] {s : Finset α}
+lemma zz05 {α : Type*} [Fintype α] [DecidableEq α] {s : Finset α}
     (u : Perm {a // a ∈ s}) :
     (Equiv.Perm.ofSubtype u).support ⊆ s := by
   intro x hx
   obtain ⟨hx', _⟩ := (Equiv.Perm.mem_support_ofSubtype x u).mp hx
   exact hx'
 
-lemma ofSubtype_disjoint_of_support_subset_compl {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz04 {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} (u : Perm {a // a ∈ s}) {τ : Perm α} (hτ : τ.support ⊆ sᶜ) :
     Equiv.Perm.Disjoint (Equiv.Perm.ofSubtype u) τ := by
   rw [Equiv.Perm.disjoint_iff_disjoint_support]
-  exact Finset.disjoint_of_subset_left (support_ofSubtype_subset u)
+  exact Finset.disjoint_of_subset_left (zz05 u)
     (Finset.disjoint_of_subset_right hτ disjoint_compl_right)
 
 lemma sum_cycleEdgeWeight_replace_cycle {α : Type*} [Fintype α] [DecidableEq α]
@@ -1268,7 +1268,7 @@ lemma sum_cycleEdgeWeight_replace_cycle {α : Type*} [Fintype α] [DecidableEq �
         cycleEdgeWeight (fun q : {a // a ∈ s} => x q.1) (listingPerm (p := p) e) *
           cycleEdgeWeight x τ := fun e => by
     rw [cycleEdgeWeight_mul_disjoint x
-        (ofSubtype_disjoint_of_support_subset_compl (listingPerm (p := p) e) hτ)]
+        (zz04 (listingPerm (p := p) e) hτ)]
     refine congr_arg (· * cycleEdgeWeight x τ) ?_
     convert cycleEdgeWeight_ofSubtype x (listingPerm (p := p) e)
   simp_rw [hterm]
@@ -1295,7 +1295,7 @@ lemma sign_of_cycleType_replicate_two {n : ℕ} {σ : Perm (Fin (2 * n))}
   exact (coe_units_neg_one_pow (n * 2 + n)).trans (by
     rw [pow_add, mul_comm n 2, pow_mul, neg_one_sq, one_pow, one_mul])
 
-lemma cycleType_eq_replicate_two {n : ℕ} {σ : Perm (Fin (2 * n))}
+lemma zz2q {n : ℕ} {σ : Perm (Fin (2 * n))}
     (hsup : σ.support = univ) (h2 : ∀ m ∈ σ.cycleType, m = 2) :
     σ.cycleType = Multiset.replicate n 2 := by
   have hr : σ.cycleType = Multiset.replicate (Multiset.card σ.cycleType) 2 :=
@@ -1307,13 +1307,13 @@ lemma cycleType_eq_replicate_two {n : ℕ} {σ : Perm (Fin (2 * n))}
   have hn : Multiset.card σ.cycleType = n := by omega
   rw [hr, hn]
 
-lemma derangement_long_cycle_or_replicate_two {n : ℕ} {σ : Perm (Fin (2 * n))}
+lemma zz29 {n : ℕ} {σ : Perm (Fin (2 * n))}
     (hsup : σ.support = univ) :
     (∃ c ∈ σ.cycleFactorsFinset, 3 ≤ c.support.card) ∨
       σ.cycleType = Multiset.replicate n 2 := by
   by_cases hlong : ∃ c ∈ σ.cycleFactorsFinset, 3 ≤ c.support.card
   · exact Or.inl hlong
-  · refine Or.inr (cycleType_eq_replicate_two hsup ?_)
+  · refine Or.inr (zz2q hsup ?_)
     intro m hm
     have hm2 : 2 ≤ m := Equiv.Perm.two_le_of_mem_cycleType hm
     have hm3 : ¬ 3 ≤ m := by
@@ -1323,7 +1323,7 @@ lemma derangement_long_cycle_or_replicate_two {n : ℕ} {σ : Perm (Fin (2 * n))
       exact hlong ⟨c, Finset.mem_def.mpr hc, h3⟩
     omega
 
-lemma mem_of_support_subset {α : Type*} [Fintype α] [DecidableEq α] {s : Finset α}
+lemma zz02 {α : Type*} [Fintype α] [DecidableEq α] {s : Finset α}
     {f : Perm α} (h : f.support ⊆ s) (x : α) : x ∈ s ↔ f x ∈ s := by
   constructor
   · intro hx
@@ -1335,20 +1335,20 @@ lemma mem_of_support_subset {α : Type*} [Fintype α] [DecidableEq α] {s : Fins
     · exact h hsup
     · rwa [← Equiv.Perm.notMem_support.mp hsup]
 
-lemma ofSubtype_subtypePerm_of_support_subset {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz01 {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} {f : Perm α} (hsub : f.support ⊆ s) :
     Equiv.Perm.ofSubtype
-      (f.subtypePerm fun x => (mem_of_support_subset (s := s) hsub x).symm) = f := by
+      (f.subtypePerm fun x => (zz02 (s := s) hsub x).symm) = f := by
   ext x
   by_cases hx : x ∈ s
   · rw [Equiv.Perm.ofSubtype_apply_of_mem _ hx, Equiv.Perm.subtypePerm_apply]
   · rw [Equiv.Perm.ofSubtype_apply_of_not_mem _ hx]
     exact (Equiv.Perm.notMem_support.mp fun h => hx (hsub h)).symm
 
-lemma two_le_card_subtype_ne_of_card_three {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0k {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} (p : {a // a ∈ s}) (hs : 3 ≤ s.card) :
     2 ≤ Fintype.card {q : {a // a ∈ s} // q ≠ p} := by
-  rw [card_subtype_ne, Fintype.card_coe]
+  rw [zz2m, Fintype.card_coe]
   omega
 
 lemma listingPerm_apply_ne {α : Type*} [Fintype α] [DecidableEq α] {s : Finset α}
@@ -1356,13 +1356,13 @@ lemma listingPerm_apply_ne {α : Type*} [Fintype α] [DecidableEq α] {s : Finse
     (e : Fin (Fintype.card {q : {a // a ∈ s} // q ≠ p}) ≃ {q : {a // a ∈ s} // q ≠ p})
     (hcard : 2 ≤ Fintype.card {q : {a // a ∈ s} // q ≠ p})
     (q : {a // a ∈ s}) : listingPerm (p := p) e q ≠ q := by
-  have hsup := listingPerm_support_univ (p := p) e hcard
+  have hsup := zz1j (p := p) e hcard
   have hmem : q ∈ (listingPerm (p := p) e).support := by
     rw [hsup]
     exact mem_univ q
   exact Equiv.Perm.mem_support.mp hmem
 
-lemma support_ofSubtype_listing {α : Type*} [Fintype α] [DecidableEq α] {s : Finset α}
+lemma zz0d {α : Type*} [Fintype α] [DecidableEq α] {s : Finset α}
     (p : {a // a ∈ s})
     (e : Fin (Fintype.card {q : {a // a ∈ s} // q ≠ p}) ≃ {q : {a // a ∈ s} // q ≠ p})
     (hcard : 2 ≤ Fintype.card {q : {a // a ∈ s} // q ≠ p}) :
@@ -1387,9 +1387,9 @@ lemma support_mul_listing_τ {α : Type*} [Fintype α] [DecidableEq α] {s : Fin
     (hcard : 2 ≤ Fintype.card {q : {a // a ∈ s} // q ≠ p})
     {τ : Perm α} (hτ : τ.support = sᶜ) :
     (Equiv.Perm.ofSubtype (listingPerm (p := p) e) * τ).support = univ := by
-  have hd := ofSubtype_disjoint_of_support_subset_compl (listingPerm (p := p) e)
+  have hd := zz04 (listingPerm (p := p) e)
     (show τ.support ⊆ sᶜ from hτ.symm ▸ Subset.rfl)
-  rw [Equiv.Perm.Disjoint.support_mul hd, support_ofSubtype_listing p e hcard, hτ, union_compl]
+  rw [Equiv.Perm.Disjoint.support_mul hd, zz0d p e hcard, hτ, union_compl]
 
 /-- Points that lie on a cycle of length at least 3. -/
 noncomputable def longPoints {α : Type*} [Fintype α] [DecidableEq α] (σ : Perm α) :
@@ -1419,13 +1419,13 @@ lemma longPoints_nonempty_iff {α : Type*} [Fintype α] [DecidableEq α] {σ : P
     refine ⟨a, mem_longPoints.mpr ?_⟩
     rwa [← Equiv.Perm.cycle_is_cycleOf ha hc]
 
-lemma inv_apply_eq_self_of_apply_eq_self {α : Type*} {c : Perm α} {x : α}
+lemma zz16 {α : Type*} {c : Perm α} {x : α}
     (h : c x = x) : c⁻¹ x = x := by
   refine c.injective ?_
   have hleft : c (c⁻¹ x) = x := by simp
   rw [hleft, h]
 
-lemma remainder_apply_eq_self_of_mem {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0h {α : Type*} [Fintype α] [DecidableEq α]
     {σ c : Perm α} (hc : c ∈ σ.cycleFactorsFinset) {x : α} (hx : x ∈ c.support) :
     (σ * c⁻¹) x = x := by
   have hagree := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc).2
@@ -1445,13 +1445,13 @@ lemma remainder_support_eq_compl {α : Type*} [Fintype α] [DecidableEq α]
   · intro hxrem
     by_cases hx : x ∈ c.support
     · have : x ∉ (σ * c⁻¹).support :=
-        Equiv.Perm.notMem_support.mpr (remainder_apply_eq_self_of_mem hc hx)
+        Equiv.Perm.notMem_support.mpr (zz0h hc hx)
       exact (this hxrem).elim
     · exact mem_compl.mpr hx
   · intro hxcompl
     have hx : x ∉ c.support := mem_compl.mp hxcompl
     have hcx : c x = x := Equiv.Perm.notMem_support.mp hx
-    have hinv : c⁻¹ x = x := inv_apply_eq_self_of_apply_eq_self hcx
+    have hinv : c⁻¹ x = x := zz16 hcx
     refine Equiv.Perm.mem_support.mpr ?_
     change σ (c⁻¹ x) ≠ x
     rw [hinv]
@@ -1461,14 +1461,14 @@ lemma ofSubtype_mul_remainder {α : Type*} [Fintype α] [DecidableEq α]
     {σ c : Perm α} (hc : c ∈ σ.cycleFactorsFinset) :
     Equiv.Perm.ofSubtype
         (c.subtypePerm fun x =>
-          (mem_of_support_subset (s := c.support) (Subset.rfl) x).symm) *
+          (zz02 (s := c.support) (Subset.rfl) x).symm) *
       (σ * c⁻¹) = σ := by
-  rw [ofSubtype_subtypePerm_of_support_subset (s := c.support) Subset.rfl]
+  rw [zz01 (s := c.support) Subset.rfl]
   have hd := Equiv.Perm.disjoint_mul_inv_of_mem_cycleFactorsFinset hc
   rw [← hd.commute.eq]
   simp
 
-lemma not_mem_support_of_mem_of_subset_compl {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0g {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} {τ : Perm α} (hτ : τ.support ⊆ sᶜ) {x : α} (hx : x ∈ s) :
     τ x = x :=
   Equiv.Perm.notMem_support.mp fun h => (mem_compl.mp (hτ h)) hx
@@ -1480,12 +1480,12 @@ lemma cycleOf_mul_listing {α : Type*} [Fintype α] [DecidableEq α] {s : Finset
     {τ : Perm α} (hτ : τ.support ⊆ sᶜ) {x : α} (hx : x ∈ s) :
     (Equiv.Perm.ofSubtype (listingPerm (p := p) e) * τ).cycleOf x =
       Equiv.Perm.ofSubtype (listingPerm (p := p) e) := by
-  have hd := ofSubtype_disjoint_of_support_subset_compl (listingPerm (p := p) e) hτ
-  have hτx : τ x = x := not_mem_support_of_mem_of_subset_compl hτ hx
-  have hcycle := ofSubtype_isCycle (listingPerm_isCycle (p := p) e hcard)
+  have hd := zz04 (listingPerm (p := p) e) hτ
+  have hτx : τ x = x := zz0g hτ hx
+  have hcycle := zz2v (zz1v (p := p) e hcard)
   have hne : Equiv.Perm.ofSubtype (listingPerm (p := p) e) x ≠ x :=
     Equiv.Perm.mem_support.mp (by
-      rw [support_ofSubtype_listing p e hcard]
+      rw [zz0d p e hcard]
       exact hx)
   rw [Equiv.Perm.cycleOf_mul_of_apply_right_eq_self hd.commute x hτx]
   exact Equiv.Perm.IsCycle.cycleOf_eq hcycle hne
@@ -1501,14 +1501,14 @@ lemma longPoints_mul_listing {α : Type*} [Fintype α] [DecidableEq α] {s : Fin
   by_cases hx : x ∈ s
   · have hcy := cycleOf_mul_listing p e hcard hτ hx
     have hsup : (Equiv.Perm.ofSubtype (listingPerm (p := p) e)).support = s :=
-      support_ofSubtype_listing p e hcard
+      zz0d p e hcard
     simp only [mem_longPoints, mem_union, hx, true_or, iff_true]
     rw [hcy, hsup]
     exact hs
-  · have hd := ofSubtype_disjoint_of_support_subset_compl (listingPerm (p := p) e) hτ
+  · have hd := zz04 (listingPerm (p := p) e) hτ
     have hfx : Equiv.Perm.ofSubtype (listingPerm (p := p) e) x = x :=
       Equiv.Perm.notMem_support.mp (by
-        rw [support_ofSubtype_listing p e hcard]
+        rw [zz0d p e hcard]
         exact hx)
     have hcy : (Equiv.Perm.ofSubtype (listingPerm (p := p) e) * τ).cycleOf x =
         τ.cycleOf x := by
@@ -1595,16 +1595,16 @@ lemma longKey_of_listing {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder
   apply Prod.ext
   · change (σ.cycleOf ((longPoints σ).min' hne)).support = s
     rw [hcy]
-    exact support_ofSubtype_listing p e hcard
+    exact zz0d p e hcard
   · change σ * (σ.cycleOf ((longPoints σ).min' hne))⁻¹ = τ
     rw [hcy]
     exact mul_right_inv_eq_of_disjoint
-      (ofSubtype_disjoint_of_support_subset_compl (listingPerm (p := p) e) hτ)
+      (zz04 (listingPerm (p := p) e) hτ)
 
-lemma isCycle_subtypePerm_of_support {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0w {α : Type*} [Fintype α] [DecidableEq α]
     {c : Perm α} (hc : c.IsCycle) (h2 : 2 ≤ c.support.card) :
     (c.subtypePerm fun x =>
-      (mem_of_support_subset (s := c.support) Subset.rfl x).symm).IsCycle := by
+      (zz02 (s := c.support) Subset.rfl x).symm).IsCycle := by
   have hon : c.IsCycleOn (c.support : Set α) := by
     convert hc.isCycleOn
     ext x
@@ -1617,7 +1617,7 @@ lemma isCycle_subtypePerm_of_support {α : Type*} [Fintype α] [DecidableEq α]
 lemma support_subtypePerm_univ {α : Type*} [Fintype α] [DecidableEq α]
     {c : Perm α} :
     (c.subtypePerm fun x =>
-      (mem_of_support_subset (s := c.support) Subset.rfl x).symm).support = univ := by
+      (zz02 (s := c.support) Subset.rfl x).symm).support = univ := by
   ext q
   constructor
   · intro _hq
@@ -1626,7 +1626,7 @@ lemma support_subtypePerm_univ {α : Type*} [Fintype α] [DecidableEq α]
     rw [Equiv.Perm.support_subtypePerm]
     exact mem_filter.mpr ⟨mem_univ q, Equiv.Perm.mem_support.mp q.2⟩
 
-lemma support_cycleOf_subset_longPoints {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz19 {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} {a : α} (h : 3 ≤ (σ.cycleOf a).support.card) :
     (σ.cycleOf a).support ⊆ longPoints σ := by
   intro x hx
@@ -1669,24 +1669,24 @@ lemma eq_listing_of_longKey {α : Type*} [Fintype α] [DecidableEq α] [LinearOr
   have hcmem : c ∈ σ.cycleFactorsFinset :=
     (Equiv.Perm.cycleOf_mem_cycleFactorsFinset_iff).2 hpσ'
   have hsn : c.support.Nonempty := ⟨pα, hpαs⟩
-  refine ⟨hsn, h3, ⟨pα, hpαs⟩, ?_, two_le_card_subtype_ne_of_card_three ⟨pα, hpαs⟩ h3, ?_, ?_⟩
+  refine ⟨hsn, h3, ⟨pα, hpαs⟩, ?_, zz0k ⟨pα, hpαs⟩ h3, ?_, ?_⟩
   · apply le_antisymm
     · exact (isLeast_min' (longPoints σ) hne).2
-        (support_cycleOf_subset_longPoints h3 (min'_mem c.support hsn))
+        (zz19 h3 (min'_mem c.support hsn))
     · exact (isLeast_min' c.support hsn).2 hpαs
   · have hcyc : c.IsCycle :=
       Equiv.Perm.isCycle_cycleOf _ (Equiv.Perm.mem_support.mp hpσ')
-    exact ncycleToListing (isCycle_subtypePerm_of_support hcyc (by omega))
+    exact ncycleToListing (zz0w hcyc (by omega))
       (support_subtypePerm_univ (c := c))
   · have hcyc : c.IsCycle :=
       Equiv.Perm.isCycle_cycleOf _ (Equiv.Perm.mem_support.mp hpσ')
-    have hu := isCycle_subtypePerm_of_support hcyc (by omega)
+    have hu := zz0w hcyc (by omega)
     have hsupu := support_subtypePerm_univ (c := c)
     have heq :
         listingPerm (p := ⟨pα, hpαs⟩) (ncycleToListing hu hsupu) =
           c.subtypePerm fun x =>
-            (mem_of_support_subset (s := c.support) Subset.rfl x).symm :=
-      listingPerm_ncycleToListing hu hsupu
+            (zz02 (s := c.support) Subset.rfl x).symm :=
+      zz2c hu hsupu
     rw [heq]
     exact ofSubtype_mul_remainder hcmem
 
@@ -1702,7 +1702,7 @@ lemma cycleOf_min_ne_self {α : Type*} [Fintype α] [DecidableEq α] [LinearOrde
     rw [h1, Equiv.Perm.support_one, card_empty]
   omega
 
-lemma cycleOf_min_mem_cycleFactorsFinset {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz17 {α : Type*} [Fintype α] [DecidableEq α]
     [LinearOrder α] {σ : Perm α} (hne : (longPoints σ).Nonempty) :
     σ.cycleOf ((longPoints σ).min' hne) ∈ σ.cycleFactorsFinset :=
   (Equiv.Perm.cycleOf_mem_cycleFactorsFinset_iff).2
@@ -1716,7 +1716,7 @@ lemma longKey_eq {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
   dsimp [longKey]
   rw [dif_pos hne]
 
-lemma three_le_card_fst_longKey {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
+lemma zz36 {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
     {σ : Perm α} {s : Finset α} {τ : Perm α}
     (hkey : longKey σ = (s, τ)) (hne : (longPoints σ).Nonempty) :
     3 ≤ s.card := by
@@ -1732,13 +1732,13 @@ lemma remainder_support_of_longKey {α : Type*} [Fintype α] [DecidableEq α]
       congrArg Prod.snd (hkey.symm.trans (longKey_eq hne)),
     show s = (σ.cycleOf ((longPoints σ).min' hne)).support from
       congrArg Prod.fst (hkey.symm.trans (longKey_eq hne))]
-  exact remainder_support_eq_compl (cycleOf_min_mem_cycleFactorsFinset hne) hsup
+  exact remainder_support_eq_compl (zz17 hne) hsup
 
-lemma eq_mul_remainder_of_mem_cycleFactorsFinset {α : Type*} [Fintype α]
+lemma zz03 {α : Type*} [Fintype α]
     [DecidableEq α] {σ c : Perm α} (hc : c ∈ σ.cycleFactorsFinset) :
     σ = c * (σ * c⁻¹) := by
   have h := ofSubtype_mul_remainder hc
-  rw [ofSubtype_subtypePerm_of_support_subset (s := c.support) Subset.rfl] at h
+  rw [zz01 (s := c.support) Subset.rfl] at h
   exact h.symm
 
 lemma longPoints_mul_inv_cycle_subset {α : Type*} [Fintype α] [DecidableEq α]
@@ -1747,9 +1747,9 @@ lemma longPoints_mul_inv_cycle_subset {α : Type*} [Fintype α] [DecidableEq α]
   intro a ha
   rw [mem_longPoints] at ha ⊢
   have hd := Equiv.Perm.disjoint_mul_inv_of_mem_cycleFactorsFinset hc
-  have hσeq := eq_mul_remainder_of_mem_cycleFactorsFinset hc
+  have hσeq := zz03 hc
   by_cases hx : a ∈ c.support
-  · have hfix : (σ * c⁻¹) a = a := remainder_apply_eq_self_of_mem hc hx
+  · have hfix : (σ * c⁻¹) a = a := zz0h hc hx
     have h1 : (σ * c⁻¹).cycleOf a = 1 :=
       (Equiv.Perm.cycleOf_eq_one_iff (σ * c⁻¹)).mpr hfix
     have h0 : ((σ * c⁻¹).cycleOf a).support.card = 0 := by
@@ -1779,7 +1779,7 @@ lemma min'_fst_eq_min'_longPoints {α : Type*} [Fintype α] [DecidableEq α]
     exact (isLeast_min' s hsn).2 hpαs
   · have hsub : s ⊆ longPoints σ := by
       rw [hs]
-      exact support_cycleOf_subset_longPoints (mem_longPoints.mp (min'_mem _ hne))
+      exact zz19 (mem_longPoints.mp (min'_mem _ hne))
     exact (isLeast_min' (longPoints σ) hne).2 (hsub (min'_mem s hsn))
 
 lemma dist_of_longKey {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
@@ -1791,7 +1791,7 @@ lemma dist_of_longKey {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α
   intro a ha
   have hsub : longPoints τ ⊆ longPoints σ := by
     rw [hτ]
-    exact longPoints_mul_inv_cycle_subset (cycleOf_min_mem_cycleFactorsFinset hne)
+    exact longPoints_mul_inv_cycle_subset (zz17 hne)
   have hle : (longPoints σ).min' hne ≤ a :=
     (isLeast_min' (longPoints σ) hne).2 (hsub ha)
   rw [min'_fst_eq_min'_longPoints hsn hkey hne]
@@ -1842,7 +1842,7 @@ lemma listing_mem_long_fiber {α : Type*} [Fintype α] [DecidableEq α]
   · rw [longPoints_mul_listing p e hcard hs hsub]
     exact hsn.mono subset_union_left
 
-lemma mem_range_listing_of_longKey {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz23 {α : Type*} [Fintype α] [DecidableEq α]
     [LinearOrder α] {s : Finset α} (hsn : s.Nonempty)
     (p : {a // a ∈ s}) (hp : p.1 = s.min' hsn)
     {τ σ : Perm α} (hkey : longKey σ = (s, τ))
@@ -1889,17 +1889,17 @@ lemma sign_eq_of_mem_longKey {α : Type*} [Fintype α] [DecidableEq α]
     (hkey : longKey σ = (s, τ)) (hne : (longPoints σ).Nonempty)
     (hsup : σ.support = univ) :
     (Perm.sign σ : ℂ) = -(-1 : ℂ) ^ s.card * (Perm.sign τ : ℂ) := by
-  have hs3 := three_le_card_fst_longKey hkey hne
+  have hs3 := zz36 hkey hne
   have hsn : s.Nonempty := Finset.card_pos.mp (by omega)
   let p : {a // a ∈ s} := ⟨s.min' hsn, min'_mem s hsn⟩
   have hp : p.1 = s.min' hsn := rfl
   have hcard : 2 ≤ Fintype.card {q : {a // a ∈ s} // q ≠ p} :=
-    two_le_card_subtype_ne_of_card_three (p := p) hs3
-  obtain ⟨e, heq⟩ := mem_range_listing_of_longKey hsn p hp hkey hne hsup
-  have hcyc := ofSubtype_isCycle (listingPerm_isCycle (p := p) e hcard)
-  rw [← heq, coe_sign_mul, coe_sign_isCycle hcyc, support_ofSubtype_listing p e hcard]
+    zz0k (p := p) hs3
+  obtain ⟨e, heq⟩ := zz23 hsn p hp hkey hne hsup
+  have hcyc := zz2v (zz1v (p := p) e hcard)
+  rw [← heq, coe_sign_mul, coe_sign_isCycle hcyc, zz0d p e hcard]
 
-lemma not_mem_longPoints_of_cycleType_eq_two {n : ℕ} {σ : Perm (Fin (2 * n))}
+lemma zz0x {n : ℕ} {σ : Perm (Fin (2 * n))}
     (h : σ.cycleType = Multiset.replicate n 2) {a : Fin (2 * n)} :
     a ∉ longPoints σ := by
   intro ha
@@ -1937,7 +1937,7 @@ lemma cayleyWeight_one {α : Type*} [Fintype α] [DecidableEq α] (x : α → �
     cayleyWeight x (1 : Perm α) = 1 := by
   simp [cayleyWeight]
 
-lemma cayleyWeight_mul_disjoint {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0u {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {σ τ : Perm α} (h : Equiv.Perm.Disjoint σ τ) :
     cayleyWeight x (σ * τ) = cayleyWeight x σ * cayleyWeight x τ := by
   simp only [cayleyWeight]
@@ -1981,7 +1981,7 @@ lemma cayley_add_eq {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N)
     (i j : Fin N) :
     ζ ^ i.val + ζ ^ j.val =
       ζ ^ i.val * (1 + ζ ^ (j.val - i.val : ℤ)) := by
-  have hz := zeta_ne_zero hζ
+  have hz := zz1z hζ
   have hi : ζ ^ i.val ≠ 0 := pow_ne_zero _ hz
   have hdiv : ζ ^ j.val / ζ ^ i.val = ζ ^ (j.val - i.val : ℤ) := by
     rw [← zpow_natCast, ← zpow_natCast, ← zpow_sub₀ hz]
@@ -2000,7 +2000,7 @@ lemma cayley_eq_sunFactor {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot
     {i j : Fin N} (hij : i ≠ j) :
     (ζ ^ i.val + ζ ^ j.val) / (ζ ^ i.val - ζ ^ j.val) =
       (1 + ζ ^ (j.val - i.val : ℤ)) / (1 - ζ ^ (j.val - i.val : ℤ)) := by
-  have hi : ζ ^ i.val ≠ 0 := pow_ne_zero _ (zeta_ne_zero hζ)
+  have hi : ζ ^ i.val ≠ 0 := pow_ne_zero _ (zz1z hζ)
   have hden := denom_ne_zero hζ hij.symm
   rw [cayley_add_eq hζ i j, cayley_sub_eq hζ i j]
   field_simp [hi, hden]
@@ -2015,7 +2015,7 @@ lemma mem_oddLongPoints {α : Type*} [Fintype α] [DecidableEq α] {σ : Perm α
     a ∈ oddLongPoints σ ↔ Odd ((σ.cycleOf a).support.card) := by
   simp [oddLongPoints]
 
-lemma odd_card_cycleOf_ne_self {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1i {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} {a : α} (h : Odd ((σ.cycleOf a).support.card)) : σ a ≠ a := by
   intro hfix
   have h1 : σ.cycleOf a = 1 := (Equiv.Perm.cycleOf_eq_one_iff σ).mpr hfix
@@ -2023,13 +2023,13 @@ lemma odd_card_cycleOf_ne_self {α : Type*} [Fintype α] [DecidableEq α]
     rw [h1, Equiv.Perm.support_one, card_empty]
   exact Nat.not_odd_zero (h0 ▸ h)
 
-lemma oddLongPoints_nonempty_iff {α : Type*} [Fintype α] [DecidableEq α] {σ : Perm α} :
+lemma zz0c {α : Type*} [Fintype α] [DecidableEq α] {σ : Perm α} :
     (oddLongPoints σ).Nonempty ↔ ∃ c ∈ σ.cycleFactorsFinset, Odd c.support.card := by
   constructor
   · intro ⟨a, ha⟩
     rw [mem_oddLongPoints] at ha
     exact ⟨σ.cycleOf a, (Equiv.Perm.cycleOf_mem_cycleFactorsFinset_iff).2
-      (Equiv.Perm.mem_support.mpr (odd_card_cycleOf_ne_self ha)), ha⟩
+      (Equiv.Perm.mem_support.mpr (zz1i ha)), ha⟩
   · intro ⟨c, hc, hodd⟩
     obtain ⟨a, ha⟩ := Equiv.Perm.IsCycle.nonempty_support
       (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc).1
@@ -2039,9 +2039,9 @@ lemma oddLongPoints_nonempty_iff {α : Type*} [Fintype α] [DecidableEq α] {σ 
 lemma odd_cycleOf_min_ne_self {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
     {σ : Perm α} (hne : (oddLongPoints σ).Nonempty) :
     σ ((oddLongPoints σ).min' hne) ≠ (oddLongPoints σ).min' hne :=
-  odd_card_cycleOf_ne_self (mem_oddLongPoints.mp (min'_mem _ hne))
+  zz1i (mem_oddLongPoints.mp (min'_mem _ hne))
 
-lemma odd_cycleOf_min_mem_cycleFactorsFinset {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz08 {α : Type*} [Fintype α] [DecidableEq α]
     [LinearOrder α] {σ : Perm α} (hne : (oddLongPoints σ).Nonempty) :
     σ.cycleOf ((oddLongPoints σ).min' hne) ∈ σ.cycleFactorsFinset :=
   (Equiv.Perm.cycleOf_mem_cycleFactorsFinset_iff).2
@@ -2057,23 +2057,23 @@ lemma cayleyWeight_reverse_odd_cycle {α : Type*} [Fintype α] [DecidableEq α]
     (hodd : Odd c.support.card) :
     cayleyWeight x (c⁻¹ * (σ * c⁻¹)) = - cayleyWeight x σ := by
   have hd := Equiv.Perm.disjoint_mul_inv_of_mem_cycleFactorsFinset hc
-  have hσeq := eq_mul_remainder_of_mem_cycleFactorsFinset hc
+  have hσeq := zz03 hc
   have hdis : Equiv.Perm.Disjoint c⁻¹ (σ * c⁻¹) := hd.symm.inv_left
   calc
     cayleyWeight x (c⁻¹ * (σ * c⁻¹))
         = cayleyWeight x c⁻¹ * cayleyWeight x (σ * c⁻¹) :=
-      cayleyWeight_mul_disjoint x hdis
+      zz0u x hdis
     _ = (-1 : ℂ) ^ c.support.card * cayleyWeight x c * cayleyWeight x (σ * c⁻¹) := by
       rw [cayleyWeight_inv]
     _ = - (cayleyWeight x c * cayleyWeight x (σ * c⁻¹)) := by
       rw [Odd.neg_one_pow hodd]
       ring
     _ = - cayleyWeight x (c * (σ * c⁻¹)) := by
-      rw [cayleyWeight_mul_disjoint x hd.symm]
+      rw [zz0u x hd.symm]
     _ = - cayleyWeight x σ := by
       rw [← hσeq]
 
-lemma cycleOf_reverse_odd_of_mem {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2r {α : Type*} [Fintype α] [DecidableEq α]
     {σ c : Perm α} (hc : c ∈ σ.cycleFactorsFinset) {a : α} (ha : a ∈ c.support) :
     (c⁻¹ * (σ * c⁻¹)).cycleOf a = c⁻¹ := by
   have hd := Equiv.Perm.disjoint_mul_inv_of_mem_cycleFactorsFinset hc
@@ -2089,11 +2089,11 @@ lemma cycleOf_reverse_odd_of_not_mem {α : Type*} [Fintype α] [DecidableEq α]
     {σ c : Perm α} (hc : c ∈ σ.cycleFactorsFinset) {a : α} (ha : a ∉ c.support) :
     (c⁻¹ * (σ * c⁻¹)).cycleOf a = σ.cycleOf a := by
   have hd := Equiv.Perm.disjoint_mul_inv_of_mem_cycleFactorsFinset hc
-  have hσeq := eq_mul_remainder_of_mem_cycleFactorsFinset hc
+  have hσeq := zz03 hc
   have hcx : c a = a := Equiv.Perm.notMem_support.mp ha
   have hc1 : c.cycleOf a = 1 := (Equiv.Perm.cycleOf_eq_one_iff c).mpr hcx
   have hinv1 : c⁻¹.cycleOf a = 1 :=
-    (Equiv.Perm.cycleOf_eq_one_iff c⁻¹).mpr (inv_apply_eq_self_of_apply_eq_self hcx)
+    (Equiv.Perm.cycleOf_eq_one_iff c⁻¹).mpr (zz16 hcx)
   have hdis : Equiv.Perm.Disjoint c⁻¹ (σ * c⁻¹) := hd.symm.inv_left
   have hcyσ : σ.cycleOf a = (σ * c⁻¹).cycleOf a := by
     have hleft : σ.cycleOf a = (c * (σ * c⁻¹)).cycleOf a :=
@@ -2109,7 +2109,7 @@ lemma oddLongPoints_reverse_odd_cycle {α : Type*} [Fintype α] [DecidableEq α]
   ext a
   simp only [mem_oddLongPoints]
   by_cases ha : a ∈ c.support
-  · rw [cycleOf_reverse_odd_of_mem hc ha, Equiv.Perm.support_inv,
+  · rw [zz2r hc ha, Equiv.Perm.support_inv,
       Equiv.Perm.cycle_is_cycleOf ha hc]
   · rw [cycleOf_reverse_odd_of_not_mem hc ha]
 
@@ -2122,43 +2122,43 @@ noncomputable def reverseOddCycle {α : Type*} [Fintype α] [DecidableEq α] [Li
   else
     σ
 
-lemma reverseOddCycle_of_nonempty {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
+lemma zz0f {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
     {σ : Perm α} (h : (oddLongPoints σ).Nonempty) :
     reverseOddCycle σ =
       (σ.cycleOf ((oddLongPoints σ).min' h))⁻¹ *
         (σ * (σ.cycleOf ((oddLongPoints σ).min' h))⁻¹) :=
   dif_pos h
 
-lemma reverseOddCycle_of_empty {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
+lemma zz0y {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
     {σ : Perm α} (h : ¬ (oddLongPoints σ).Nonempty) :
     reverseOddCycle σ = σ :=
   dif_neg h
 
-lemma cayleyWeight_reverseOddCycle {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
+lemma zz24 {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
     (x : α → ℂ) (σ : Perm α) :
     cayleyWeight x (reverseOddCycle σ) =
       if (oddLongPoints σ).Nonempty then - cayleyWeight x σ
       else cayleyWeight x σ := by
   by_cases h : (oddLongPoints σ).Nonempty
-  · rw [if_pos h, reverseOddCycle_of_nonempty h]
+  · rw [if_pos h, zz0f h]
     exact cayleyWeight_reverse_odd_cycle x
-      (odd_cycleOf_min_mem_cycleFactorsFinset h) (odd_cycleOf_min_odd h)
-  · rw [if_neg h, reverseOddCycle_of_empty h]
+      (zz08 h) (odd_cycleOf_min_odd h)
+  · rw [if_neg h, zz0y h]
 
-lemma oddLongPoints_reverseOddCycle {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
+lemma zz0z {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
     (σ : Perm α) :
     oddLongPoints (reverseOddCycle σ) = oddLongPoints σ := by
   by_cases h : (oddLongPoints σ).Nonempty
-  · rw [reverseOddCycle_of_nonempty h]
-    exact oddLongPoints_reverse_odd_cycle (odd_cycleOf_min_mem_cycleFactorsFinset h)
-  · rw [reverseOddCycle_of_empty h]
+  · rw [zz0f h]
+    exact oddLongPoints_reverse_odd_cycle (zz08 h)
+  · rw [zz0y h]
 
 lemma reverseOddCycle_cycleOf_min {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
     {σ : Perm α} (h : (oddLongPoints σ).Nonempty) :
     (reverseOddCycle σ).cycleOf ((oddLongPoints σ).min' h) =
       (σ.cycleOf ((oddLongPoints σ).min' h))⁻¹ := by
-  rw [reverseOddCycle_of_nonempty h]
-  exact cycleOf_reverse_odd_of_mem (odd_cycleOf_min_mem_cycleFactorsFinset h)
+  rw [zz0f h]
+  exact zz2r (zz08 h)
     (Equiv.Perm.mem_support.mpr (by
       rw [Equiv.Perm.cycleOf_apply_self]
       exact odd_cycleOf_min_ne_self h))
@@ -2168,7 +2168,7 @@ lemma reverse_odd_cycle_mul_inv {α : Type*} [Fintype α] [DecidableEq α]
     c * ((c⁻¹ * (σ * c⁻¹)) * c) = σ := by
   have hd := Equiv.Perm.disjoint_mul_inv_of_mem_cycleFactorsFinset hc
   have hdis : Equiv.Perm.Disjoint c⁻¹ (σ * c⁻¹) := hd.symm.inv_left
-  have hσeq := eq_mul_remainder_of_mem_cycleFactorsFinset hc
+  have hσeq := zz03 hc
   have hmul : (c⁻¹ * (σ * c⁻¹)) * c = σ * c⁻¹ := by
     rw [hdis.commute.eq]
     simp
@@ -2179,20 +2179,20 @@ lemma reverseOddCycle_involutive {α : Type*} [Fintype α] [DecidableEq α] [Lin
   intro σ
   by_cases h : (oddLongPoints σ).Nonempty
   · have hne' : (oddLongPoints (reverseOddCycle σ)).Nonempty := by
-      rwa [oddLongPoints_reverseOddCycle]
+      rwa [zz0z]
     have hmin : (oddLongPoints (reverseOddCycle σ)).min' hne' =
         (oddLongPoints σ).min' h := by
       apply le_antisymm
       · exact (isLeast_min' _ hne').2 (by
-          rw [oddLongPoints_reverseOddCycle]
+          rw [zz0z]
           exact min'_mem _ h)
       · exact (isLeast_min' _ h).2 (by
-          rw [← oddLongPoints_reverseOddCycle]
+          rw [← zz0z]
           exact min'_mem _ hne')
-    rw [reverseOddCycle_of_nonempty hne', hmin, reverseOddCycle_cycleOf_min h, inv_inv,
-      reverseOddCycle_of_nonempty h]
-    exact reverse_odd_cycle_mul_inv (odd_cycleOf_min_mem_cycleFactorsFinset h)
-  · rw [reverseOddCycle_of_empty h, reverseOddCycle_of_empty h]
+    rw [zz0f hne', hmin, reverseOddCycle_cycleOf_min h, inv_inv,
+      zz0f h]
+    exact reverse_odd_cycle_mul_inv (zz08 h)
+  · rw [zz0y h, zz0y h]
 
 lemma sum_cayleyWeight_eq_sum_no_odd {α : Type*} [Fintype α] [DecidableEq α]
     [LinearOrder α] (x : α → ℂ) :
@@ -2211,9 +2211,9 @@ lemma sum_cayleyWeight_eq_sum_no_odd {α : Type*} [Fintype α] [DecidableEq α]
         if (oddLongPoints σ).Nonempty then 0 else 2 * cayleyWeight x σ := by
     intro σ
     by_cases h : (oddLongPoints σ).Nonempty
-    · rw [if_pos h, cayleyWeight_reverseOddCycle, if_pos h]
+    · rw [if_pos h, zz24, if_pos h]
       ring
-    · rw [if_neg h, cayleyWeight_reverseOddCycle, if_neg h]
+    · rw [if_neg h, zz24, if_neg h]
       ring
   have hite : ∀ σ : Perm α,
       (if (oddLongPoints σ).Nonempty then (0 : ℂ) else 2 * cayleyWeight x σ) =
@@ -2264,7 +2264,7 @@ lemma cayleyWeight_swap {α : Type*} [Fintype α] [DecidableEq α]
   rw [Equiv.Perm.support_swap h, prod_insert (by simp [h]), prod_singleton]
   simp [swap_apply_left, swap_apply_right]
 
-lemma cayleyWeight_swap_sq {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz31 {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {a b : α} (h : a ≠ b) :
     cayleyWeight x (Equiv.swap a b) = - ((x a + x b) / (x a - x b)) ^ 2 := by
   rw [cayleyWeight_swap x h, cayleyFactor_swap (x a) (x b)]
@@ -2275,7 +2275,7 @@ lemma one_add_cayleyWeight_swap {α : Type*} [Fintype α] [DecidableEq α]
     1 + cayleyWeight x (Equiv.swap a b) =
       -4 * x a * x b / (x a - x b) ^ 2 := by
   have hden : x a - x b ≠ 0 := sub_ne_zero.2 hx
-  rw [cayleyWeight_swap_sq x hab]
+  rw [zz31 x hab]
   field_simp [hden]
   ring
 
@@ -2380,7 +2380,7 @@ lemma ofSubtype_zpow {α : Type*} [DecidableEq α] {p : α → Prop} [DecidableP
     Equiv.Perm.ofSubtype u ^ n = Equiv.Perm.ofSubtype (u ^ n) :=
   (MonoidHom.map_zpow Equiv.Perm.ofSubtype u n).symm
 
-lemma sameCycle_ofSubtype_coe {α : Type*} [DecidableEq α] {s : Finset α}
+lemma zz1s {α : Type*} [DecidableEq α] {s : Finset α}
     (u : Perm {a // a ∈ s}) {x y : {a // a ∈ s}} :
     Equiv.Perm.SameCycle (Equiv.Perm.ofSubtype u) x.1 y.1 ↔
       Equiv.Perm.SameCycle u x y := by
@@ -2401,7 +2401,7 @@ lemma sameCycle_ofSubtype_mem {α : Type*} [DecidableEq α] {s : Finset α}
   rw [ofSubtype_zpow, Equiv.Perm.ofSubtype_apply_of_mem _ hx] at hxy
   exact hxy ▸ ((u ^ n) ⟨x, hx⟩).2
 
-lemma support_cycleOf_ofSubtype {α : Type*} [Fintype α] [DecidableEq α] {s : Finset α}
+lemma zz38 {α : Type*} [Fintype α] [DecidableEq α] {s : Finset α}
     (u : Perm {a // a ∈ s}) {x : α} (hx : x ∈ s) :
     ((Equiv.Perm.ofSubtype u).cycleOf x).support =
       (u.cycleOf ⟨x, hx⟩).support.map (Function.Embedding.subtype (fun a => a ∈ s)) := by
@@ -2412,7 +2412,7 @@ lemma support_cycleOf_ofSubtype {α : Type*} [Fintype α] [DecidableEq α] {s : 
     have hy : y ∈ s := sameCycle_ofSubtype_mem u hx hsame
     refine ⟨⟨y, hy⟩, ?_, rfl⟩
     constructor
-    · exact (sameCycle_ofSubtype_coe u).1 hsame
+    · exact (zz1s u).1 hsame
     · have hne : Equiv.Perm.ofSubtype u x ≠ x := Equiv.Perm.mem_support.mp hsup
       exact Equiv.Perm.mem_support.mpr fun h =>
         hne (by
@@ -2421,31 +2421,31 @@ lemma support_cycleOf_ofSubtype {α : Type*} [Fintype α] [DecidableEq α] {s : 
   · intro ⟨z, hmem, hz⟩
     subst hz
     constructor
-    · exact (sameCycle_ofSubtype_coe u).2 hmem.1
+    · exact (zz1s u).2 hmem.1
     · have hne : u ⟨x, hx⟩ ≠ ⟨x, hx⟩ := Equiv.Perm.mem_support.mp hmem.2
       exact Equiv.Perm.mem_support.mpr fun h =>
         hne (Subtype.ext (by
           rw [← Equiv.Perm.ofSubtype_apply_of_mem u hx]
           exact h))
 
-lemma oddLongPoints_ofSubtype_nonempty_iff {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0b {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} (u : Perm {a // a ∈ s}) :
     (oddLongPoints (Equiv.Perm.ofSubtype u)).Nonempty ↔
       (oddLongPoints u).Nonempty := by
   constructor
   · intro ⟨x, hx⟩
     rw [mem_oddLongPoints] at hx
-    have hmove : Equiv.Perm.ofSubtype u x ≠ x := odd_card_cycleOf_ne_self hx
+    have hmove : Equiv.Perm.ofSubtype u x ≠ x := zz1i hx
     have hxs : x ∈ s := by
       by_contra hns
       exact hmove (Equiv.Perm.ofSubtype_apply_of_not_mem u hns)
     refine ⟨⟨x, hxs⟩, mem_oddLongPoints.mpr ?_⟩
-    rw [support_cycleOf_ofSubtype u hxs, card_map] at hx
+    rw [zz38 u hxs, card_map] at hx
     exact hx
   · intro ⟨⟨x, hxs⟩, hx⟩
     rw [mem_oddLongPoints] at hx
     refine ⟨x, mem_oddLongPoints.mpr ?_⟩
-    rwa [support_cycleOf_ofSubtype u hxs, card_map]
+    rwa [zz38 u hxs, card_map]
 
 lemma cayleySum_ofSubtype {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
     {s : Finset α} (x : α → ℂ) (u : Perm {a // a ∈ s}) :
@@ -2455,10 +2455,10 @@ lemma cayleySum_ofSubtype {α : Type*} [Fintype α] [DecidableEq α] [LinearOrde
       else cayleyWeight (fun a : {a // a ∈ s} => x a.1) u := by
   by_cases h : (oddLongPoints (Equiv.Perm.ofSubtype u)).Nonempty
   · have h' : (oddLongPoints u).Nonempty :=
-      (oddLongPoints_ofSubtype_nonempty_iff u).1 h
+      (zz0b u).1 h
     simp [h, h']
   · have h' : ¬ (oddLongPoints u).Nonempty := fun hne =>
-      h ((oddLongPoints_ofSubtype_nonempty_iff u).2 hne)
+      h ((zz0b u).2 hne)
     rw [if_neg h, if_neg h']
     convert cayleyWeight_ofSubtype (p := fun a => a ∈ s) x u
 
@@ -2467,22 +2467,22 @@ noncomputable def cayleySumOn {α : Type*} [Fintype α] [DecidableEq α] [Linear
     (s : Finset α) (x : α → ℂ) : ℂ :=
   cayleySum (fun a : {a // a ∈ s} => x a.1)
 
-lemma ofSubtype_fixes_pair {α : Type*} [Fintype α] [DecidableEq α] {p q : α}
+lemma zz2z {α : Type*} [Fintype α] [DecidableEq α] {p q : α}
     (u : Perm {a // a ∈ ({p, q} : Finset α)ᶜ}) :
     Equiv.Perm.ofSubtype u p = p ∧ Equiv.Perm.ofSubtype u q = q := by
   constructor
   · exact Equiv.Perm.ofSubtype_apply_of_not_mem u (by simp)
   · exact Equiv.Perm.ofSubtype_apply_of_not_mem u (by simp)
 
-lemma disjoint_swap_ofSubtype_pair {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0e {α : Type*} [Fintype α] [DecidableEq α]
     {p q : α} (hpq : p ≠ q) (u : Perm {a // a ∈ ({p, q} : Finset α)ᶜ}) :
     Equiv.Perm.Disjoint (Equiv.swap p q) (Equiv.Perm.ofSubtype u) :=
-  disjoint_swap_of_fixed hpq (ofSubtype_fixes_pair u).1 (ofSubtype_fixes_pair u).2
+  disjoint_swap_of_fixed hpq (zz2z u).1 (zz2z u).2
 
 lemma cycleOf_swap_mul_ofSubtype {α : Type*} [Fintype α] [DecidableEq α]
     {p q : α} (hpq : p ≠ q) (u : Perm {a // a ∈ ({p, q} : Finset α)ᶜ}) :
     (Equiv.swap p q * Equiv.Perm.ofSubtype u).cycleOf p = Equiv.swap p q :=
-  cycleOf_mul_swap_of_mem hpq (disjoint_swap_ofSubtype_pair hpq u) (Or.inl rfl)
+  cycleOf_mul_swap_of_mem hpq (zz0e hpq u) (Or.inl rfl)
 
 lemma cayleySum_term_swap_ofSubtype {α : Type*} [Fintype α] [DecidableEq α]
     [LinearOrder α] {p q : α} (hpq : p ≠ q) (x : α → ℂ)
@@ -2492,8 +2492,8 @@ lemma cayleySum_term_swap_ofSubtype {α : Type*} [Fintype α] [DecidableEq α]
       cayleyWeight x (Equiv.swap p q) *
         (if (oddLongPoints u).Nonempty then 0
           else cayleyWeight (fun a : {a // a ∈ ({p, q} : Finset α)ᶜ} => x a.1) u) := by
-  have hdis := disjoint_swap_ofSubtype_pair hpq u
-  rw [oddLongPoints_mul_swap hpq hdis, cayleyWeight_mul_disjoint x hdis]
+  have hdis := zz0e hpq u
+  rw [oddLongPoints_mul_swap hpq hdis, zz0u x hdis]
   have hfac :
       (if (oddLongPoints (Equiv.Perm.ofSubtype u)).Nonempty then (0 : ℂ)
         else cayleyWeight x (Equiv.swap p q) *
@@ -2515,7 +2515,7 @@ lemma sum_cayleySum_term_swap_ofSubtype {α : Type*} [Fintype α] [DecidableEq �
   rw [← mul_sum]
   rfl
 
-lemma ne_of_cycleOf_support_card_two {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1n {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} {p : α} (h : (σ.cycleOf p).support.card = 2) : σ p ≠ p := by
   intro hfix
   have h1 : σ.cycleOf p = 1 := (Equiv.Perm.cycleOf_eq_one_iff σ).mpr hfix
@@ -2523,10 +2523,10 @@ lemma ne_of_cycleOf_support_card_two {α : Type*} [Fintype α] [DecidableEq α]
     rw [h1, Equiv.Perm.support_one, card_empty]
   omega
 
-lemma cycleOf_eq_swap_of_card_two {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz14 {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} {p : α} (h : (σ.cycleOf p).support.card = 2) :
     σ.cycleOf p = Equiv.swap p (σ p) := by
-  have hp := ne_of_cycleOf_support_card_two h
+  have hp := zz1n h
   have hf : Equiv.Perm.IsSwap (σ.cycleOf p) :=
     (Equiv.Perm.card_support_eq_two).mp h
   obtain ⟨a, b, hab, heq⟩ := hf
@@ -2550,7 +2550,7 @@ lemma cycleOf_eq_swap_of_card_two {α : Type*} [Fintype α] [DecidableEq α]
       exact happ
     rw [heq, ha, Equiv.swap_comm]
 
-lemma swap_mem_cycleFactors_of_cycleOf {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1d {α : Type*} [Fintype α] [DecidableEq α]
     {p q : α} (hpq : p ≠ q) {σ : Perm α} (h : σ.cycleOf p = Equiv.swap p q) :
     Equiv.swap p q ∈ σ.cycleFactorsFinset := by
   have hp : p ∈ σ.support := by
@@ -2562,33 +2562,33 @@ lemma swap_mem_cycleFactors_of_cycleOf {α : Type*} [Fintype α] [DecidableEq α
     (Equiv.Perm.cycleOf_mem_cycleFactorsFinset_iff).2 hp
   rwa [h] at hmem
 
-lemma remainder_support_subset_cycle_compl {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz33 {α : Type*} [Fintype α] [DecidableEq α]
     {σ c : Perm α} (hc : c ∈ σ.cycleFactorsFinset) :
     (σ * c⁻¹).support ⊆ c.supportᶜ := by
   intro x hx
   rw [mem_compl]
   intro hxmem
-  exact (Equiv.Perm.notMem_support.mpr (remainder_apply_eq_self_of_mem hc hxmem)) hx
+  exact (Equiv.Perm.notMem_support.mpr (zz0h hc hxmem)) hx
 
 lemma eq_swap_mul_remainder {α : Type*} [Fintype α] [DecidableEq α]
     {p q : α} (hpq : p ≠ q) {σ : Perm α} (h : σ.cycleOf p = Equiv.swap p q) :
     σ = Equiv.swap p q * (σ * Equiv.swap p q) := by
-  have hσeq := eq_mul_remainder_of_mem_cycleFactorsFinset
-    (swap_mem_cycleFactors_of_cycleOf hpq h)
+  have hσeq := zz03
+    (zz1d hpq h)
   rwa [Equiv.swap_inv] at hσeq
 
 lemma exists_eq_swap_mul_ofSubtype {α : Type*} [Fintype α] [DecidableEq α]
     {p q : α} (hpq : p ≠ q) {σ : Perm α} (h : σ.cycleOf p = Equiv.swap p q) :
     ∃ u : Perm {a // a ∈ ({p, q} : Finset α)ᶜ},
       σ = Equiv.swap p q * Equiv.Perm.ofSubtype u := by
-  have hc := swap_mem_cycleFactors_of_cycleOf hpq h
+  have hc := zz1d hpq h
   have hsub : (σ * Equiv.swap p q).support ⊆ ({p, q} : Finset α)ᶜ := by
     have hrem : (σ * (Equiv.swap p q)⁻¹).support ⊆ (Equiv.swap p q).supportᶜ :=
-      remainder_support_subset_cycle_compl hc
+      zz33 hc
     rwa [Equiv.swap_inv, Equiv.Perm.support_swap hpq] at hrem
   refine ⟨(σ * Equiv.swap p q).subtypePerm fun x =>
-      (mem_of_support_subset hsub x).symm, ?_⟩
-  have hrec := ofSubtype_subtypePerm_of_support_subset hsub
+      (zz02 hsub x).symm, ?_⟩
+  have hrec := zz01 hsub
   rw [hrec]
   exact eq_swap_mul_remainder hpq h
 
@@ -2648,8 +2648,8 @@ lemma cayleySum_sigma2 {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder �
           else 0 := by
     intro σ
     by_cases hcard : (σ.cycleOf p).support.card = 2
-    · have hp := ne_of_cycleOf_support_card_two hcard
-      have hcy := cycleOf_eq_swap_of_card_two hcard
+    · have hp := zz1n hcard
+      have hcy := zz14 hcard
       rw [if_pos hcard]
       have hsum :
           (∑ q : α, if q = p then (0 : ℂ) else
@@ -2719,8 +2719,8 @@ noncomputable def equiv_remainder_of_fixed {α : Type*} [Fintype α] [DecidableE
       fun σ => by
         have hsub : σ.1.support ⊆ ({p} : Finset α)ᶜ :=
           support_subset_compl_of_fixed σ.2
-        refine ⟨σ.1.subtypePerm fun x => (mem_of_support_subset hsub x).symm, ?_⟩
-        exact Subtype.ext (ofSubtype_subtypePerm_of_support_subset hsub)⟩
+        refine ⟨σ.1.subtypePerm fun x => (zz02 hsub x).symm, ?_⟩
+        exact Subtype.ext (zz01 hsub)⟩
 
 lemma sum_fiber_fixed {α : Type*} [Fintype α] [DecidableEq α]
     (p : α) (f : Perm α → ℂ) :
@@ -2835,7 +2835,7 @@ lemma sub_div_inv_sub (t y z : ℂ) (hty : t ≠ y) (htz : t ≠ z) :
 noncomputable def cayleyPathWeight {α : Type*} (x : α → ℂ) (L : List α) : ℂ :=
   (List.zipWith (fun a b => (x a + x b) / (x a - x b)) L L.tail).prod
 
-lemma cayleyPathWeight_eq_prod_range {α : Type*} (x : α → ℂ) (L : List α) :
+lemma zz0j {α : Type*} (x : α → ℂ) (L : List α) :
     cayleyPathWeight x L =
       ∏ i ∈ range (L.length - 1),
         if h : i + 1 < L.length then
@@ -2885,7 +2885,7 @@ lemma cayleyPathWeight_eq_prod_range {α : Type*} (x : α → ℂ) (L : List α)
       rw [htail, h0]
       ring
 
-lemma cayleyWeight_formPerm_eq_path_mul_wrap {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2l {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {L : List α} (hl : L.Nodup) (h2 : 2 ≤ L.length) :
     cayleyWeight x L.formPerm =
       cayleyPathWeight x L *
@@ -2916,7 +2916,7 @@ lemma cayleyWeight_formPerm_eq_path_mul_wrap {α : Type*} [Fintype α] [Decidabl
   rw [hlen] at hprod
   rw [hprod]
   have hpath : cayleyPathWeight x L = ∏ i ∈ range (L.length - 1), f i := by
-    rw [cayleyPathWeight_eq_prod_range]
+    rw [zz0j]
     refine prod_congr rfl fun i hi => ?_
     have hi' : i < L.length - 1 := mem_range.mp hi
     have hilt : i + 1 < L.length := by omega
@@ -2978,7 +2978,7 @@ lemma cayleyWeight_formPerm_cons_eq_path {α : Type*} [Fintype α] [DecidableEq 
     rw [hlen] at hprod
     rw [hprod]
     have hpath : (∏ k ∈ range (L.length - 1), f (k + 1)) = cayleyPathWeight x L := by
-      rw [cayleyPathWeight_eq_prod_range]
+      rw [zz0j]
       refine prod_congr rfl fun k hk => ?_
       have hk' : k < L.length - 1 := mem_range.mp hk
       have hk1 : k + 1 < L.length + 1 := by omega
@@ -3006,7 +3006,7 @@ lemma cayleyWeight_formPerm_cons_eq_path {α : Type*} [Fintype α] [DecidableEq 
   rw [hmid, h0]
   ring
 
-lemma path_mul_add_eq_weight_mul_sub {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1m {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {L : List α} (hl : L.Nodup) (h2 : 2 ≤ L.length)
     (hx : x (L[L.length - 1]'(by omega)) ≠ x (L[0]'(by omega))) :
     cayleyPathWeight x L *
@@ -3016,7 +3016,7 @@ lemma path_mul_add_eq_weight_mul_sub {α : Type*} [Fintype α] [DecidableEq α]
   have hden :
       x (L[L.length - 1]'(by omega)) - x (L[0]'(by omega)) ≠ 0 :=
     sub_ne_zero.2 hx
-  rw [cayleyWeight_formPerm_eq_path_mul_wrap x hl h2]
+  rw [zz2l x hl h2]
   field_simp [hden]
 
 lemma cayleyWeight_cons_rotate_eq {α : Type*} [Fintype α] [DecidableEq α]
@@ -3031,7 +3031,7 @@ lemma cayleyWeight_cons_rotate_eq {α : Type*} [Fintype α] [DecidableEq α]
   have hp' : p ∉ L.rotate k := by simpa [List.mem_rotate] using hp
   have h1' : 1 ≤ (L.rotate k).length := by simp [List.length_rotate]; omega
   rw [cayleyWeight_formPerm_cons_eq_path (x := x) hrot hp' h1']
-  simp [List.length_rotate, getElem_rotate_zero L hk]
+  simp [List.length_rotate, zz1w L hk]
 
 lemma rotate_last_ne_head {α : Type*} {L : List α} {k : ℕ}
     (hL : L.Nodup) (h2 : 2 ≤ L.length) (_hk : k < L.length) :
@@ -3040,8 +3040,8 @@ lemma rotate_last_ne_head {α : Type*} {L : List α} {k : ℕ}
   have hrot : (L.rotate k).Nodup := (List.nodup_rotate).2 hL
   exact (List.Nodup.getElem_inj_iff hrot).not.mpr (by omega)
 
-/-- `path_mul_add_eq_weight_mul_sub` with the last index written as an equal length `n`. -/
-lemma path_mul_add_eq_weight_mul_sub_of_length {α : Type*} [Fintype α] [DecidableEq α]
+/-- `zz1m` with the last index written as an equal length `n`. -/
+lemma zz25 {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {M : List α} {n : ℕ} (hl : M.Nodup) (h2 : 2 ≤ M.length)
     (hn : M.length = n)
     (hx : x (M[n - 1]'(by omega)) ≠ x (M[0]'(by omega))) :
@@ -3049,9 +3049,9 @@ lemma path_mul_add_eq_weight_mul_sub_of_length {α : Type*} [Fintype α] [Decida
       cayleyWeight x M.formPerm *
         (x (M[n - 1]'(by omega)) - x (M[0]'(by omega))) := by
   subst n
-  exact path_mul_add_eq_weight_mul_sub x hl h2 hx
+  exact zz1m x hl h2 hx
 
-lemma cayleyWeight_cons_rotate_eq_neg_path {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz34 {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {p : α} {L : List α} {k : ℕ}
     (hL : L.Nodup) (hp : p ∉ L) (h2 : 2 ≤ L.length) (hk : k < L.length)
     (hx : Function.Injective x) :
@@ -3069,11 +3069,11 @@ lemma cayleyWeight_cons_rotate_eq_neg_path {α : Type*} [Fintype α] [DecidableE
   have hzx : x ((L.rotate k)[0]'(by simp [List.length_rotate]; omega)) ≠ x p :=
     hx.ne (ne_of_mem_of_not_mem (List.getElem_mem _) hp')
   have hA :=
-    path_mul_add_eq_weight_mul_sub_of_length (x := x) hrot h2'
+    zz25 (x := x) hrot h2'
       (List.length_rotate L k) (hx.ne hyz)
   have hX : cayleyWeight x (L.rotate k).formPerm = cayleyWeight x L.formPerm := by
     rw [List.formPerm_rotate L hL k]
-  rw [cayleyWeight_cons_rotate_eq (x := x) hL hp h2 hk, ← getElem_rotate_zero L hk]
+  rw [cayleyWeight_cons_rotate_eq (x := x) hL hp h2 hk, ← zz1w L hk]
   have hfac := cayley_insert_eq_neg_one_sub (x p)
     (x ((L.rotate k)[L.length - 1]'(by simp [List.length_rotate]; omega)))
     (x ((L.rotate k)[0]'(by simp [List.length_rotate]; omega)))
@@ -3098,7 +3098,7 @@ lemma cayleyWeight_cons_rotate_eq_neg_path {α : Type*} [Fintype α] [DecidableE
     _ = 2 * t * X * ((y - z) / ((t - y) * (t - z))) := by simp [div_eq_mul_inv]
     _ = 2 * t * X * ((t - y)⁻¹ - (t - z)⁻¹) := by rw [hsub]
 
-lemma sum_cayleyWeight_cons_rotate {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz22 {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {p : α} {L : List α}
     (hL : L.Nodup) (hp : p ∉ L) (h2 : 2 ≤ L.length)
     (hx : Function.Injective x) :
@@ -3113,8 +3113,8 @@ lemma sum_cayleyWeight_cons_rotate {α : Type*} [Fintype α] [DecidableEq α]
         - cayleyPathWeight x (L.rotate k.val) -
           2 * x p * cayleyWeight x L.formPerm * d k := by
     intro k
-    have h := cayleyWeight_cons_rotate_eq_neg_path (x := x) hL hp h2 k.isLt hx
-    have h0 := getElem_rotate_zero L k.isLt
+    have h := zz34 (x := x) hL hp h2 k.isLt hx
+    have h0 := zz1w L k.isLt
     have hlast := getElem_rotate_last L h2 k.isLt
     have hidx : (k + a).val = (k.val + (L.length - 1)) % L.length := by
       simp [a, Fin.val_add]
@@ -3139,7 +3139,7 @@ lemma sum_cayleyWeight_cons_rotate {α : Type*} [Fintype α] [DecidableEq α]
 lemma cayleyPathWeight_eq_of_eqOn {α : Type*} (x x' : α → ℂ) {L : List α}
     (h : ∀ a ∈ L, x a = x' a) :
     cayleyPathWeight x L = cayleyPathWeight x' L := by
-  rw [cayleyPathWeight_eq_prod_range, cayleyPathWeight_eq_prod_range]
+  rw [zz0j, zz0j]
   refine prod_congr rfl fun i _ => ?_
   split_ifs with hlt
   · have hmem0 : L[i]'(Nat.lt_of_succ_lt hlt) ∈ L := List.getElem_mem _
@@ -3147,7 +3147,7 @@ lemma cayleyPathWeight_eq_of_eqOn {α : Type*} (x x' : α → ℂ) {L : List α}
     simp [h _ hmem0, h _ hmem1]
   · rfl
 
-lemma cayleyPathWeight_rotate_eq_of_eqOn_compl {α : Type*} [DecidableEq α]
+lemma zz26 {α : Type*} [DecidableEq α]
     (x x' : α → ℂ) {p : α} {L : List α} {k : ℕ}
     (hp : p ∉ L) (h : ∀ q, q ≠ p → x q = x' q) :
     cayleyPathWeight x (L.rotate k) = cayleyPathWeight x' (L.rotate k) :=
@@ -3156,7 +3156,7 @@ lemma cayleyPathWeight_rotate_eq_of_eqOn_compl {α : Type*} [DecidableEq α]
 
 /-- She–Sun–Xia Lemma 2.3, rotate-class form: the Hamiltonian listing sum
 through `p` does not change if `x` is altered only at `p`. -/
-lemma sum_cayleyWeight_listings_eq_of_eqOn_compl {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1t {α : Type*} [Fintype α] [DecidableEq α]
     (x x' : α → ℂ) (p : α)
     (hx : Function.Injective x) (hx' : Function.Injective x')
     (h : ∀ q, q ≠ p → x q = x' q)
@@ -3212,8 +3212,8 @@ lemma sum_cayleyWeight_listings_eq_of_eqOn_compl {α : Type*} [Fintype α] [Deci
       exact (e i).2 hi
     have h2 : 2 ≤ L.length := by
       simpa [L, List.length_ofFn] using hcard
-    have hxsum := sum_cayleyWeight_cons_rotate (x := x) hL hpL h2 hx
-    have hx'sum := sum_cayleyWeight_cons_rotate (x := x') hL hpL h2 hx'
+    have hxsum := zz22 (x := x) hL hpL h2 hx
+    have hx'sum := zz22 (x := x') hL hpL h2 hx'
     have hlen : L.length = m := List.length_ofFn
     have hre_x :
         (∑ k : Fin m,
@@ -3237,7 +3237,7 @@ lemma sum_cayleyWeight_listings_eq_of_eqOn_compl {α : Type*} [Fintype α] [Deci
         (∑ k : Fin L.length, cayleyPathWeight x (L.rotate k.val)) =
           ∑ k : Fin L.length, cayleyPathWeight x' (L.rotate k.val) :=
       sum_congr rfl fun k _ =>
-        cayleyPathWeight_rotate_eq_of_eqOn_compl x x' hpL h
+        zz26 x x' hpL h
     rw [hre_x, hre_x', hxsum, hx'sum, hpath]
   have hreindex :
       ∀ (W : (Fin m ≃ {q : α // q ≠ p}) → ℂ) (k : Fin m),
@@ -3274,7 +3274,7 @@ lemma sum_cayleyWeight_listings_eq_of_eqOn_compl {α : Type*} [Fintype α] [Deci
   exact mul_left_cancel₀ hm0 hdouble
 
 open scoped Classical in
-lemma sum_cayleyWeight_hamiltonian_eq_listings {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0r {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) (p : α) (hcard : 2 ≤ Fintype.card {q : α // q ≠ p}) :
     ∑ σ : {σ : Perm α // σ.IsCycle ∧ σ.support = univ}, cayleyWeight x σ.1 =
       ∑ e : Fin (Fintype.card {q : α // q ≠ p}) ≃ {q : α // q ≠ p},
@@ -3284,17 +3284,17 @@ lemma sum_cayleyWeight_hamiltonian_eq_listings {α : Type*} [Fintype α] [Decida
   rfl
 
 open scoped Classical in
-lemma sum_cayleyWeight_hamiltonian_eq_of_eqOn_compl {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1g {α : Type*} [Fintype α] [DecidableEq α]
     (x x' : α → ℂ) (p : α)
     (hx : Function.Injective x) (hx' : Function.Injective x')
     (h : ∀ q, q ≠ p → x q = x' q)
     (hcard : 2 ≤ Fintype.card {q : α // q ≠ p}) :
     ∑ σ : {σ : Perm α // σ.IsCycle ∧ σ.support = univ}, cayleyWeight x σ.1 =
       ∑ σ : {σ : Perm α // σ.IsCycle ∧ σ.support = univ}, cayleyWeight x' σ.1 := by
-  rw [sum_cayleyWeight_hamiltonian_eq_listings x p hcard,
-    sum_cayleyWeight_hamiltonian_eq_listings x' p hcard]
+  rw [zz0r x p hcard,
+    zz0r x' p hcard]
   simpa [listingPerm] using
-    sum_cayleyWeight_listings_eq_of_eqOn_compl x x' p hx hx' h hcard
+    zz1t x x' p hx hx' h hcard
 
 lemma exists_natCast_notMem (s : Finset ℂ) : ∃ n : ℕ, (n : ℂ) ∉ s := by
   let t : Finset ℕ :=
@@ -3348,7 +3348,7 @@ lemma injective_update {α : Type*} [DecidableEq α] (x : α → ℂ) (p : α) (
       exact hx this
 
 open scoped Classical in
-lemma sum_cayleyWeight_hamiltonian_eq_update {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2i {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) (p : α) (z : ℂ)
     (hx : Function.Injective x) (hz : ∀ q, q ≠ p → z ≠ x q)
     (hα : 3 ≤ Fintype.card α) :
@@ -3356,9 +3356,9 @@ lemma sum_cayleyWeight_hamiltonian_eq_update {α : Type*} [Fintype α] [Decidabl
       ∑ σ : {σ : Perm α // σ.IsCycle ∧ σ.support = univ},
         cayleyWeight (Function.update x p z) σ.1 := by
   have hcard : 2 ≤ Fintype.card {q : α // q ≠ p} := by
-    rw [card_subtype_ne]
+    rw [zz2m]
     omega
-  exact sum_cayleyWeight_hamiltonian_eq_of_eqOn_compl x (Function.update x p z) p hx
+  exact zz1g x (Function.update x p z) p hx
     (injective_update x p z hx hz)
     (fun q hq => (Function.update_of_ne hq z x).symm) hcard
 
@@ -3400,7 +3400,7 @@ lemma injective_updateOn {α : Type*} [DecidableEq α] (x u : α → ℂ) {L : L
       exact hx hab'
 
 open scoped Classical in
-lemma sum_cayleyWeight_hamiltonian_eq_updateOn {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0q {α : Type*} [Fintype α] [DecidableEq α]
     (x u : α → ℂ) {L : List α}
     (hx : Function.Injective x) (hu : Function.Injective u)
     (hdis : ∀ a q, u a ≠ x q) (hα : 3 ≤ Fintype.card α) (hnd : L.Nodup) :
@@ -3413,7 +3413,7 @@ lemma sum_cayleyWeight_hamiltonian_eq_updateOn {α : Type*} [Fintype α] [Decida
     have hL : L.Nodup := (List.nodup_cons.mp hnd).2
     have ha : a ∉ L := (List.nodup_cons.mp hnd).1
     rw [ih hL, updateOn]
-    refine sum_cayleyWeight_hamiltonian_eq_update (updateOn x u L) a (u a)
+    refine zz2i (updateOn x u L) a (u a)
       (injective_updateOn x u hx hu hdis hL) ?_ hα
     intro q hq
     have hcur : updateOn x u L q = if q ∈ L then u q else x q :=
@@ -3423,13 +3423,13 @@ lemma sum_cayleyWeight_hamiltonian_eq_updateOn {α : Type*} [Fintype α] [Decida
     · exact hu.ne (ne_of_mem_of_not_mem hqL ha).symm
     · exact hdis a q
 
-lemma updateOn_eq_of_forall_mem {α : Type*} [DecidableEq α] (x u : α → ℂ)
+lemma zz35 {α : Type*} [DecidableEq α] (x u : α → ℂ)
     {L : List α} (hnd : L.Nodup) (hL : ∀ a, a ∈ L) : updateOn x u L = u := by
   ext a
   simp [updateOn_apply x u hnd, hL a]
 
 open scoped Classical in
-lemma sum_cayleyWeight_hamiltonian_eq_of_injective {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1k {α : Type*} [Fintype α] [DecidableEq α]
     (x x' : α → ℂ) (hx : Function.Injective x) (hx' : Function.Injective x')
     (hα : 3 ≤ Fintype.card α) :
     ∑ σ : {σ : Perm α // σ.IsCycle ∧ σ.support = univ}, cayleyWeight x σ.1 =
@@ -3444,10 +3444,10 @@ lemma sum_cayleyWeight_hamiltonian_eq_of_injective {α : Type*} [Fintype α] [De
   let L := (univ : Finset α).toList
   have hnd : L.Nodup := Finset.nodup_toList _
   have hmem : ∀ a, a ∈ L := fun a => Finset.mem_toList.2 (mem_univ a)
-  have hxu := sum_cayleyWeight_hamiltonian_eq_updateOn x u hx hu hdisx hα hnd
-  have hx'u := sum_cayleyWeight_hamiltonian_eq_updateOn x' u hx' hu hdisx' hα hnd
-  rw [hxu, hx'u, updateOn_eq_of_forall_mem (L := L) x u hnd hmem,
-    updateOn_eq_of_forall_mem (L := L) x' u hnd hmem]
+  have hxu := zz0q x u hx hu hdisx hα hnd
+  have hx'u := zz0q x' u hx' hu hdisx' hα hnd
+  rw [hxu, hx'u, zz35 (L := L) x u hnd hmem,
+    zz35 (L := L) x' u hnd hmem]
 
 lemma permCongr_mul {α β : Type*} (e : α ≃ β) (σ τ : Perm α) :
     e.permCongr (σ * τ) = e.permCongr σ * e.permCongr τ := by
@@ -3478,7 +3478,7 @@ lemma permCongr_zpow {α β : Type*} (e : α ≃ β) (σ : Perm α) (n : ℤ) :
   | negSucc n =>
     rw [zpow_negSucc, zpow_negSucc, permCongr_pow, permCongr_inv]
 
-lemma support_permCongr {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+lemma zz0v {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
     (e : α ≃ β) (σ : Perm α) :
     (e.permCongr σ).support = σ.support.map e.toEmbedding := by
   ext b
@@ -3493,15 +3493,15 @@ lemma support_permCongr {α β : Type*} [Fintype α] [Fintype β] [DecidableEq �
     have : σ a = a := e.injective (by simpa using hf)
     exact ha this
 
-lemma cayleyWeight_permCongr {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+lemma zz21 {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
     (e : α ≃ β) (y : β → ℂ) (σ : Perm α) :
     cayleyWeight (y ∘ e) σ = cayleyWeight y (e.permCongr σ) := by
   simp only [cayleyWeight]
-  rw [support_permCongr, prod_map]
+  rw [zz0v, prod_map]
   refine prod_congr rfl fun a _ => ?_
   simp [Function.comp, Equiv.permCongr_apply]
 
-lemma isCycle_permCongr {α β : Type*} (e : α ≃ β) {σ : Perm α} (hσ : σ.IsCycle) :
+lemma zz2w {α β : Type*} (e : α ≃ β) {σ : Perm α} (hσ : σ.IsCycle) :
     (e.permCongr σ).IsCycle := by
   obtain ⟨x, hx, hsame⟩ := hσ
   refine ⟨e x, ?_, ?_⟩
@@ -3517,16 +3517,16 @@ lemma isCycle_permCongr {α β : Type*} (e : α ≃ β) {σ : Perm α} (hσ : σ
     refine ⟨n, ?_⟩
     rw [permCongr_zpow, Equiv.permCongr_apply, e.symm_apply_apply, hn, e.apply_symm_apply]
 
-lemma support_univ_permCongr {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+lemma zz20 {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
     (e : α ≃ β) {σ : Perm α} (h : σ.support = univ) :
     (e.permCongr σ).support = univ := by
   ext b
-  simp only [support_permCongr, h, mem_map, mem_univ, true_and, Equiv.toEmbedding_apply,
+  simp only [zz0v, h, mem_map, mem_univ, true_and, Equiv.toEmbedding_apply,
     iff_true]
   exact ⟨e.symm b, e.apply_symm_apply b⟩
 
 open scoped Classical in
-lemma sum_cayleyWeight_hamiltonian_permCongr {α β : Type*}
+lemma zz2h {α β : Type*}
     [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
     (e : α ≃ β) (y : β → ℂ) :
     ∑ σ : {σ : Perm α // σ.IsCycle ∧ σ.support = univ}, cayleyWeight (y ∘ e) σ.1 =
@@ -3534,10 +3534,10 @@ lemma sum_cayleyWeight_hamiltonian_permCongr {α β : Type*}
   let φ : {σ : Perm α // σ.IsCycle ∧ σ.support = univ} ≃
       {τ : Perm β // τ.IsCycle ∧ τ.support = univ} :=
     { toFun := fun σ =>
-        ⟨e.permCongr σ.1, isCycle_permCongr e σ.2.1, support_univ_permCongr e σ.2.2⟩
+        ⟨e.permCongr σ.1, zz2w e σ.2.1, zz20 e σ.2.2⟩
       invFun := fun τ =>
-        ⟨e.symm.permCongr τ.1, isCycle_permCongr e.symm τ.2.1,
-          support_univ_permCongr e.symm τ.2.2⟩
+        ⟨e.symm.permCongr τ.1, zz2w e.symm τ.2.1,
+          zz20 e.symm τ.2.2⟩
       left_inv := fun σ => by
         ext1
         change e.symm.permCongr (e.permCongr σ.1) = σ.1
@@ -3550,10 +3550,10 @@ lemma sum_cayleyWeight_hamiltonian_permCongr {α β : Type*}
         simp [Equiv.permCongr_apply] }
   rw [← Equiv.sum_comp φ (fun τ => cayleyWeight y τ.1)]
   refine Fintype.sum_congr _ _ fun σ => ?_
-  exact cayleyWeight_permCongr e y σ.1
+  exact zz21 e y σ.1
 
 open scoped Classical in
-lemma sum_cayleyWeight_hamiltonian_eq_of_card_eq {α β : Type*}
+lemma zz1u {α β : Type*}
     [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
     (x : α → ℂ) (y : β → ℂ) (hx : Function.Injective x) (hy : Function.Injective y)
     (hα : 3 ≤ Fintype.card α) (hcard : Fintype.card α = Fintype.card β) :
@@ -3562,8 +3562,8 @@ lemma sum_cayleyWeight_hamiltonian_eq_of_card_eq {α β : Type*}
   let e : α ≃ β :=
     (Fintype.equivFin α).trans ((finCongr hcard).trans (Fintype.equivFin β).symm)
   have hy' : Function.Injective (y ∘ e) := hy.comp e.injective
-  have hxeq := sum_cayleyWeight_hamiltonian_eq_of_injective x (y ∘ e) hx hy' hα
-  rw [hxeq, sum_cayleyWeight_hamiltonian_permCongr e y]
+  have hxeq := zz1k x (y ∘ e) hx hy' hα
+  rw [hxeq, zz2h e y]
 
 /-- Sum of Cayley weights of Hamiltonian cycles. Independent of the injective
 assignment when the type has cardinality at least 3. -/
@@ -3598,15 +3598,15 @@ lemma support_ofSubtype_eq {α : Type*} [Fintype α] [DecidableEq α] {s : Finse
       exact mem_univ _
     exact Equiv.Perm.mem_support.mp hmem (Subtype.ext hf)
 
-lemma cayleyWeight_ofSubtype_finset {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1y {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} (x : α → ℂ) (u : Perm {a // a ∈ s}) :
     cayleyWeight x (Equiv.Perm.ofSubtype u) =
       cayleyWeight (fun a : {a // a ∈ s} => x a.1) u := by
   unfold cayleyWeight
-  refine prod_bij (fun y hy => ⟨y, support_ofSubtype_subset u hy⟩) ?_ ?_ ?_ ?_
+  refine prod_bij (fun y hy => ⟨y, zz05 u hy⟩) ?_ ?_ ?_ ?_
   · intro y hy
     have hne : Equiv.Perm.ofSubtype u y ≠ y := Equiv.Perm.mem_support.mp hy
-    have hy' : y ∈ s := support_ofSubtype_subset u hy
+    have hy' : y ∈ s := zz05 u hy
     rw [Equiv.Perm.ofSubtype_apply_of_mem u hy'] at hne
     exact Equiv.Perm.mem_support.mpr fun hf => hne (congrArg Subtype.val hf)
   · intro y1 _ y2 _ h
@@ -3618,22 +3618,22 @@ lemma cayleyWeight_ofSubtype_finset {α : Type*} [Fintype α] [DecidableEq α]
     rw [Equiv.Perm.ofSubtype_apply_coe]
     exact fun hx => hne (Subtype.ext hx)
   · intro y hy
-    have hy' : y ∈ s := support_ofSubtype_subset u hy
+    have hy' : y ∈ s := zz05 u hy
     simp [Equiv.Perm.ofSubtype_apply_of_mem u hy']
 
 lemma isCycle_subtypePerm_of_support_eq {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} {σ : Perm α} (hσ : σ.IsCycle) (hs : σ.support = s)
     (h2 : 2 ≤ s.card) :
     (σ.subtypePerm fun x =>
-      (mem_of_support_subset (s := s)
+      (zz02 (s := s)
         (show σ.support ⊆ s from hs.symm ▸ Subset.rfl) x).symm).IsCycle := by
   subst hs
-  exact isCycle_subtypePerm_of_support hσ h2
+  exact zz0w hσ h2
 
 lemma support_subtypePerm_eq_univ {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} {σ : Perm α} (hs : σ.support = s) :
     (σ.subtypePerm fun x =>
-      (mem_of_support_subset (s := s)
+      (zz02 (s := s)
         (show σ.support ⊆ s from hs.symm ▸ Subset.rfl) x).symm).support = univ := by
   rw [Equiv.Perm.support_subtypePerm]
   ext q
@@ -3645,10 +3645,10 @@ noncomputable def cycleSupportEquiv {α : Type*} [Fintype α] [DecidableEq α]
     {u : Perm {a // a ∈ s} // u.IsCycle ∧ u.support = univ} ≃
       {σ : Perm α // σ.IsCycle ∧ σ.support = s} where
   toFun u :=
-    ⟨Equiv.Perm.ofSubtype u.1, ofSubtype_isCycle u.2.1, support_ofSubtype_eq u.2.2⟩
+    ⟨Equiv.Perm.ofSubtype u.1, zz2v u.2.1, support_ofSubtype_eq u.2.2⟩
   invFun σ :=
     ⟨σ.1.subtypePerm fun x =>
-      (mem_of_support_subset (s := s)
+      (zz02 (s := s)
         (show σ.1.support ⊆ s from σ.2.2.symm ▸ Subset.rfl) x).symm,
       isCycle_subtypePerm_of_support_eq σ.2.1 σ.2.2 hs,
       support_subtypePerm_eq_univ σ.2.2⟩
@@ -3658,7 +3658,7 @@ noncomputable def cycleSupportEquiv {α : Type*} [Fintype α] [DecidableEq α]
     rw [Equiv.Perm.subtypePerm_apply]
     exact Equiv.Perm.ofSubtype_apply_coe u.1 q
   right_inv σ :=
-    Subtype.ext (ofSubtype_subtypePerm_of_support_subset
+    Subtype.ext (zz01
       (show σ.1.support ⊆ s from σ.2.2.symm ▸ Subset.rfl))
 
 open scoped Classical in
@@ -3684,10 +3684,10 @@ lemma sum_cayleyWeight_cycles_support {α : Type*} [Fintype α] [DecidableEq α]
     hamiltonianCayleySum,
     ← Equiv.sum_comp (cycleSupportEquiv s hs) (fun σ => cayleyWeight x σ.1)]
   refine Fintype.sum_congr _ _ fun u => ?_
-  exact cayleyWeight_ofSubtype_finset x u.1
+  exact zz1y x u.1
 
 open scoped Classical in
-lemma hamiltonianCayleySum_eq_cayleyHamConst {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2j {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) (hx : Function.Injective x) {k : ℕ}
     (hα : 3 ≤ Fintype.card α) (hcard : Fintype.card α = 2 * k) :
     hamiltonianCayleySum x = cayleyHamConst k := by
@@ -3696,11 +3696,11 @@ lemma hamiltonianCayleySum_eq_cayleyHamConst {α : Type*} [Fintype α] [Decidabl
   have h3 : 3 ≤ Fintype.card (Fin (2 * k)) := by
     simpa [Fintype.card_fin, hcard] using hα
   simpa [hamiltonianCayleySum, cayleyHamConst] using
-    sum_cayleyWeight_hamiltonian_eq_of_card_eq x
+    zz1u x
       (fun i : Fin (2 * k) => (i.val : ℂ)) hx hy hα (by simp [hcard])
 
 open scoped Classical in
-lemma hamiltonianCayleySum_subtype_eq_cayleyHamConst {α : Type*}
+lemma zz1f {α : Type*}
     [Fintype α] [DecidableEq α] (s : Finset α) (x : α → ℂ)
     (hx : Function.Injective x) {k : ℕ}
     (hs : 3 ≤ s.card) (hcard : s.card = 2 * k) :
@@ -3711,7 +3711,7 @@ lemma hamiltonianCayleySum_subtype_eq_cayleyHamConst {α : Type*}
     simpa [Fintype.card_coe] using hs
   have hcard' : Fintype.card {a // a ∈ s} = 2 * k := by
     simpa [Fintype.card_coe] using hcard
-  exact hamiltonianCayleySum_eq_cayleyHamConst _ hx' hα hcard'
+  exact zz2j _ hx' hα hcard'
 
 lemma card_powersetCard_mem {α : Type*} [Fintype α] [DecidableEq α]
     (p : α) (n : ℕ) (hn : 1 ≤ n) :
@@ -3730,7 +3730,7 @@ lemma sum_ite_eq_support {α : Type*} [Fintype α] [DecidableEq α]
 open scoped Classical in
 /-- Paper (3.5) for `k ≥ 2`: the sum of Cayley weights of `2k`-cycles through `p`
 equals `\binom{N-1}{2k-1} s_k`. -/
-lemma sum_cayleyWeight_even_cycles_through {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz32 {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) (hx : Function.Injective x) (p : α) {k : ℕ}
     (hk : 2 ≤ k) :
     (∑ σ : Perm α,
@@ -3796,7 +3796,7 @@ lemma sum_cayleyWeight_even_cycles_through {α : Type*} [Fintype α] [DecidableE
     by_cases hps : p ∈ s ∧ s.card = 2 * k
     · have hs3 : 3 ≤ s.card := by omega
       rw [if_pos hps, if_pos hps,
-        hamiltonianCayleySum_subtype_eq_cayleyHamConst s x hx hs3 hps.2]
+        zz1f s x hx hs3 hps.2]
     · simp [hps]
   rw [hconst]
   have hfinal :
@@ -3831,20 +3831,20 @@ lemma cayleyHamConst_one : cayleyHamConst 1 = -1 := by
     ext i
     simp
     fin_cases i <;> simp
-  rw [if_neg h1, if_pos hsw, cayleyWeight_swap_sq _ Fin.zero_ne_one]
+  rw [if_neg h1, if_pos hsw, zz31 _ Fin.zero_ne_one]
   norm_num
 
-lemma oddLongPoints_isCycle {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1b {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} (hσ : σ.IsCycle) :
     (oddLongPoints σ).Nonempty ↔ Odd σ.support.card := by
   constructor
   · intro hne
-    obtain ⟨c, hc, hodd⟩ := (oddLongPoints_nonempty_iff (σ := σ)).mp hne
+    obtain ⟨c, hc, hodd⟩ := (zz0c (σ := σ)).mp hne
     have hcσ : c = σ := by
       simpa [hσ.cycleFactorsFinset_eq_singleton] using hc
     rwa [hcσ] at hodd
   · intro hodd
-    refine (oddLongPoints_nonempty_iff (σ := σ)).mpr ⟨σ, ?_, hodd⟩
+    refine (zz0c (σ := σ)).mpr ⟨σ, ?_, hodd⟩
     simp [hσ.cycleFactorsFinset_eq_singleton]
 
 lemma cayleySum_term_isCycle {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
@@ -3852,14 +3852,14 @@ lemma cayleySum_term_isCycle {α : Type*} [Fintype α] [DecidableEq α] [LinearO
     (if (oddLongPoints σ).Nonempty then (0 : ℂ) else cayleyWeight x σ) =
       if Odd σ.support.card then 0 else cayleyWeight x σ := by
   by_cases h : Odd σ.support.card
-  · have hne : (oddLongPoints σ).Nonempty := (oddLongPoints_isCycle hσ).mpr h
+  · have hne : (oddLongPoints σ).Nonempty := (zz1b hσ).mpr h
     simp [hne, h]
   · have hne : ¬ (oddLongPoints σ).Nonempty :=
-      fun h' => h ((oddLongPoints_isCycle hσ).mp h')
+      fun h' => h ((zz1b hσ).mp h')
     simp [hne, h]
 
 open scoped Classical in
-lemma sum_cayleyWeight_long_even_cycles_through {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0p {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) (hx : Function.Injective x) (p : α) :
     (∑ σ : Perm α,
         if σ.IsCycle ∧ p ∈ σ.support ∧ 4 ≤ σ.support.card ∧ Even σ.support.card then
@@ -3941,7 +3941,7 @@ lemma sum_cayleyWeight_long_even_cycles_through {α : Type*} [Fintype α] [Decid
   rw [hleft]
   refine sum_congr rfl fun k hk => ?_
   have hk2 : 2 ≤ k := (mem_Icc.mp hk).1
-  exact sum_cayleyWeight_even_cycles_through x hx p hk2
+  exact zz32 x hx p hk2
 
 /-- Sign matrix of size `m`, She–Sun–Xia (3.1) without the even-size constraint. -/
 noncomputable def signMatrixOf (m : ℕ) : Matrix (Fin m) (Fin m) ℂ :=
@@ -4199,7 +4199,7 @@ lemma permanent_signMatrix {n : ℕ} (hn : 1 ≤ n) :
 lemma cayleyWeight_swap_of_zero {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {p q : α} (hpq : p ≠ q) (hxp : x p = 0) (hxq : x q ≠ 0) :
     cayleyWeight x (Equiv.swap p q) = -1 := by
-  rw [cayleyWeight_swap_sq x hpq, hxp]
+  rw [zz31 x hpq, hxp]
   have hden : (0 : ℂ) - x q ≠ 0 := sub_ne_zero.2 (Ne.symm hxq)
   field_simp [hden]
   ring
@@ -4219,7 +4219,7 @@ lemma sameCycle_permCongr {α β : Type*} (e : α ≃ β) {σ : Perm α} {a x : 
     refine ⟨i, ?_⟩
     simp [permCongr_zpow, permCongr_apply, hi]
 
-lemma support_cycleOf_permCongr {α β : Type*}
+lemma zz37 {α β : Type*}
     [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
     (e : α ≃ β) (σ : Perm α) (a : α) :
     ((e.permCongr σ).cycleOf (e a)).support =
@@ -4233,7 +4233,7 @@ lemma support_cycleOf_permCongr {α β : Type*}
     rw [Equiv.Perm.mem_support_cycleOf_iff] at hb ⊢
     refine ⟨(sameCycle_permCongr (e := e) (σ := σ) (a := a) (x := x)).1 hb.1, ?_⟩
     have hsup : e a ∈ (e.permCongr σ).support := hb.2
-    rw [support_permCongr, mem_map] at hsup
+    rw [zz0v, mem_map] at hsup
     obtain ⟨a', ha', hea⟩ := hsup
     exact (e.injective hea).symm ▸ ha'
   · intro hb
@@ -4241,10 +4241,10 @@ lemma support_cycleOf_permCongr {α β : Type*}
     obtain ⟨x, hx, rfl⟩ := hb
     rw [Equiv.Perm.mem_support_cycleOf_iff] at hx ⊢
     refine ⟨(sameCycle_permCongr (e := e) (σ := σ) (a := a) (x := x)).2 hx.1, ?_⟩
-    rw [support_permCongr, mem_map]
+    rw [zz0v, mem_map]
     exact ⟨a, hx.2, rfl⟩
 
-lemma oddLongPoints_permCongr_nonempty_iff {α β : Type*}
+lemma zz11 {α β : Type*}
     [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
     (e : α ≃ β) (σ : Perm α) :
     (oddLongPoints (e.permCongr σ)).Nonempty ↔ (oddLongPoints σ).Nonempty := by
@@ -4252,13 +4252,13 @@ lemma oddLongPoints_permCongr_nonempty_iff {α β : Type*}
   · intro ⟨b, hb⟩
     obtain ⟨a, rfl⟩ := e.surjective b
     have hb' : Odd ((σ.cycleOf a).support.card) := by
-      rw [mem_oddLongPoints, support_cycleOf_permCongr, card_map] at hb
+      rw [mem_oddLongPoints, zz37, card_map] at hb
       exact hb
     exact ⟨a, mem_oddLongPoints.mpr hb'⟩
   · intro ⟨a, ha⟩
     refine ⟨e a, mem_oddLongPoints.mpr ?_⟩
     have hb : Odd ((σ.cycleOf a).support.card) := mem_oddLongPoints.mp ha
-    rw [support_cycleOf_permCongr, card_map]
+    rw [zz37, card_map]
     exact hb
 
 lemma cayleySum_permCongr {α β : Type*} [Fintype α] [Fintype β]
@@ -4269,13 +4269,13 @@ lemma cayleySum_permCongr {α β : Type*} [Fintype α] [Fintype β]
   refine Fintype.sum_equiv e.permCongr
     (fun σ => if (oddLongPoints σ).Nonempty then (0 : ℂ) else cayleyWeight (y ∘ e) σ)
     (fun ρ => if (oddLongPoints ρ).Nonempty then 0 else cayleyWeight y ρ) fun σ => ?_
-  rw [cayleyWeight_permCongr]
+  rw [zz21]
   by_cases h : (oddLongPoints σ).Nonempty
   · have h' : (oddLongPoints (e.permCongr σ)).Nonempty :=
-      (oddLongPoints_permCongr_nonempty_iff e σ).2 h
+      (zz11 e σ).2 h
     simp [h, h']
   · have h' : ¬ (oddLongPoints (e.permCongr σ)).Nonempty := fun hne =>
-      h ((oddLongPoints_permCongr_nonempty_iff e σ).1 hne)
+      h ((zz11 e σ).1 hne)
     simp [h, h']
 
 lemma eq_swap_of_isCycle_card_two {α : Type*} [Fintype α] [DecidableEq α]
@@ -4285,7 +4285,7 @@ lemma eq_swap_of_isCycle_card_two {α : Type*} [Fintype α] [DecidableEq α]
   have hcy : σ.cycleOf p = σ :=
     Equiv.Perm.IsCycle.cycleOf_eq hσ (Equiv.Perm.mem_support.mp hp)
   have hcard : (σ.cycleOf p).support.card = 2 := by rw [hcy, h2]
-  have hswap := cycleOf_eq_swap_of_card_two hcard
+  have hswap := zz14 hcard
   rwa [hcy] at hswap
 
 lemma isCycle_swap_mem_card_two {α : Type*} [Fintype α] [DecidableEq α]
@@ -4298,7 +4298,7 @@ lemma isCycle_swap_mem_card_two {α : Type*} [Fintype α] [DecidableEq α]
       card_singleton]
 
 open scoped Classical in
-lemma sum_cayleyWeight_transpositions_through {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz28 {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) (p : α) :
     (∑ σ : Perm α,
         if σ.IsCycle ∧ p ∈ σ.support ∧ σ.support.card = 2 then
@@ -4350,14 +4350,14 @@ lemma sum_cayleyWeight_transpositions_through {α : Type*} [Fintype α] [Decidab
     simp
 
 open scoped Classical in
-lemma sum_cayleyWeight_transpositions_through_of_zero {α : Type*}
+lemma zz1a {α : Type*}
     [Fintype α] [DecidableEq α] (x : α → ℂ) (p : α)
     (hx : Function.Injective x) (hxp : x p = 0) :
     (∑ σ : Perm α,
         if σ.IsCycle ∧ p ∈ σ.support ∧ σ.support.card = 2 then
           cayleyWeight x σ else 0) =
       -((Fintype.card α - 1 : ℕ) : ℂ) := by
-  rw [sum_cayleyWeight_transpositions_through]
+  rw [zz28]
   have hterm : ∀ q : α,
       (if q = p then (0 : ℂ) else cayleyWeight x (Equiv.swap p q)) =
         if q = p then 0 else -1 := by
@@ -4437,13 +4437,13 @@ lemma evenCycleSumThrough_split {α : Type*} [Fintype α] [DecidableEq α]
     simp
 
 open scoped Classical in
-lemma evenCycleSumThrough_eq_binom {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz10 {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) (hx : Function.Injective x) (p : α) (hxp : x p = 0) :
     evenCycleSumThrough p x =
       ∑ k ∈ Icc (1 : ℕ) (Fintype.card α / 2),
         ((Fintype.card α - 1).choose (2 * k - 1) : ℂ) * cayleyHamConst k := by
-  rw [evenCycleSumThrough_split, sum_cayleyWeight_transpositions_through_of_zero x p hx hxp,
-    sum_cayleyWeight_long_even_cycles_through x hx p]
+  rw [evenCycleSumThrough_split, zz1a x p hx hxp,
+    zz0p x hx p]
   by_cases hI : 1 ≤ Fintype.card α / 2
   · have hsplit : Icc (1 : ℕ) (Fintype.card α / 2) =
         insert 1 (Icc (2 : ℕ) (Fintype.card α / 2)) := by
@@ -4467,7 +4467,7 @@ lemma evenCycleSumThrough_eq_binom {α : Type*} [Fintype α] [DecidableEq α]
       omega
     simp [hIcc1, hIcc2, hcard]
 
-lemma remainder_fixes_cycle_base {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2o {α : Type*} [Fintype α] [DecidableEq α]
     (σ : Perm α) (p : α) :
     (σ * (σ.cycleOf p)⁻¹) p = p := by
   by_cases hp : σ p = p
@@ -4479,9 +4479,9 @@ lemma remainder_fixes_cycle_base {α : Type*} [Fintype α] [DecidableEq α]
       Equiv.Perm.mem_support.mpr (by
         rw [Equiv.Perm.cycleOf_apply_self]
         exact hp)
-    exact remainder_apply_eq_self_of_mem hc hmem
+    exact zz0h hc hmem
 
-lemma disjoint_cycleOf_remainder {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2p {α : Type*} [Fintype α] [DecidableEq α]
     (σ : Perm α) (p : α) :
     Equiv.Perm.Disjoint (σ.cycleOf p) (σ * (σ.cycleOf p)⁻¹) := by
   by_cases hp : σ p = p
@@ -4498,14 +4498,14 @@ lemma eq_cycleOf_mul_remainder {α : Type*} [Fintype α] [DecidableEq α]
   by_cases hp : σ p = p
   · have h1 : σ.cycleOf p = 1 := (Equiv.Perm.cycleOf_eq_one_iff σ).mpr hp
     simp [h1]
-  · exact eq_mul_remainder_of_mem_cycleFactorsFinset
+  · exact zz03
       ((Equiv.Perm.cycleOf_mem_cycleFactorsFinset_iff).2 (Equiv.Perm.mem_support.mpr hp))
 
 lemma oddLongPoints_mul_disjoint {α : Type*} [Fintype α] [DecidableEq α]
     {σ τ : Perm α} (h : Equiv.Perm.Disjoint σ τ) :
     (oddLongPoints (σ * τ)).Nonempty ↔
       (oddLongPoints σ).Nonempty ∨ (oddLongPoints τ).Nonempty := by
-  rw [oddLongPoints_nonempty_iff, oddLongPoints_nonempty_iff, oddLongPoints_nonempty_iff,
+  rw [zz0c, zz0c, zz0c,
     h.cycleFactorsFinset_mul_eq_union]
   constructor
   · rintro ⟨c, hc, hodd⟩
@@ -4517,7 +4517,7 @@ lemma oddLongPoints_mul_disjoint {α : Type*} [Fintype α] [DecidableEq α]
     · exact ⟨c, mem_union.mpr (Or.inl hc), hodd⟩
     · exact ⟨c, mem_union.mpr (Or.inr hc), hodd⟩
 
-lemma remainderThrough_eq_one_iff {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz13 {α : Type*} [Fintype α] [DecidableEq α]
     (σ : Perm α) (p : α) :
     σ * (σ.cycleOf p)⁻¹ = 1 ↔ σ = σ.cycleOf p := by
   constructor
@@ -4531,7 +4531,7 @@ lemma remainderThrough_eq_one_iff {α : Type*} [Fintype α] [DecidableEq α]
     rw [h']
     exact mul_inv_cancel σ
 
-lemma eq_cycleOf_of_isCycle_mem {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0l {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} {p : α} (hσ : σ.IsCycle) (hp : p ∈ σ.support) :
     σ = σ.cycleOf p :=
   (Equiv.Perm.IsCycle.cycleOf_eq hσ (Equiv.Perm.mem_support.mp hp)).symm
@@ -4544,7 +4544,7 @@ lemma cayleySum_term_remainder_one {α : Type*} [Fintype α] [DecidableEq α]
       if σ = 1 then 1
       else if σ.IsCycle ∧ p ∈ σ.support ∧ Even σ.support.card then
         cayleyWeight x σ else 0 := by
-  have hσ : σ = σ.cycleOf p := (remainderThrough_eq_one_iff σ p).1 h1
+  have hσ : σ = σ.cycleOf p := (zz13 σ p).1 h1
   by_cases hσ1 : σ = 1
   · subst hσ1
     simp [oddLongPoints_one, cayleyWeight_one]
@@ -4592,8 +4592,8 @@ lemma cayleySum_remainder_one {α : Type*} [Fintype α] [DecidableEq α]
         exact h1 (by simp [Equiv.Perm.cycleOf_one])
       have hn : ¬ (σ.IsCycle ∧ p ∈ σ.support ∧ Even σ.support.card) := by
         intro hcy
-        exact h1 ((remainderThrough_eq_one_iff σ p).2
-          (eq_cycleOf_of_isCycle_mem hcy.1 hcy.2.1))
+        exact h1 ((zz13 σ p).2
+          (zz0l hcy.1 hcy.2.1))
       rw [if_neg hσ1, if_neg hn, zero_add]
   rw [Fintype.sum_congr _ _ hterm, sum_add_distrib]
   refine congr_arg₂ (· + ·) ?_ rfl
@@ -4601,7 +4601,7 @@ lemma cayleySum_remainder_one {α : Type*} [Fintype α] [DecidableEq α]
   simp
 
 open scoped Classical in
-lemma cayleySum_eq_one_add_even_cycles_add_complementary {α : Type*}
+lemma zz07 {α : Type*}
     [Fintype α] [DecidableEq α] [LinearOrder α] (p : α) (x : α → ℂ) :
     cayleySum x =
       1 + evenCycleSumThrough p x +
@@ -4656,15 +4656,15 @@ lemma remainderThrough_eq_one_of_card_two {α : Type*} [Fintype α] [DecidableEq
     have hsup : (σ.cycleOf p).support = univ :=
       eq_univ_of_card _ (by omega)
     refine Equiv.ext fun a =>
-      (disjoint_cycleOf_remainder σ p a).resolve_left ?_
+      (zz2p σ p a).resolve_left ?_
     exact Equiv.Perm.mem_support.mp (by rw [hsup]; exact mem_univ a)
 
 open scoped Classical in
-lemma cayleySum_eq_one_add_even_cycles_of_card_two {α : Type*}
+lemma zz1l {α : Type*}
     [Fintype α] [DecidableEq α] [LinearOrder α] (p : α) (x : α → ℂ)
     (hcard : Fintype.card α = 2) :
     cayleySum x = 1 + evenCycleSumThrough p x := by
-  rw [cayleySum_eq_one_add_even_cycles_add_complementary p x]
+  rw [zz07 p x]
   have h0 :
       (∑ σ : Perm α,
           if σ * (σ.cycleOf p)⁻¹ = 1 then (0 : ℂ)
@@ -4673,7 +4673,7 @@ lemma cayleySum_eq_one_add_even_cycles_of_card_two {α : Type*}
     simp [remainderThrough_eq_one_of_card_two hcard σ p]
   rw [h0, add_zero]
 
-lemma cycleOf_mul_of_fixes {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz30 {α : Type*} [Fintype α] [DecidableEq α]
     {c τ : Perm α} (hd : Equiv.Perm.Disjoint c τ) {p : α} (hp : τ p = p) :
     (c * τ).cycleOf p = c.cycleOf p :=
   Equiv.Perm.cycleOf_mul_of_apply_right_eq_self hd.commute p hp
@@ -4682,9 +4682,9 @@ lemma remainder_mul_of_cycleOf_eq {α : Type*} [Fintype α] [DecidableEq α]
     {c τ : Perm α} (hd : Equiv.Perm.Disjoint c τ) {p : α} (hp : τ p = p)
     (hc : c.cycleOf p = c) :
     (c * τ) * ((c * τ).cycleOf p)⁻¹ = τ := by
-  rw [cycleOf_mul_of_fixes hd hp, hc, hd.commute.eq, mul_assoc, mul_inv_cancel, mul_one]
+  rw [zz30 hd hp, hc, hd.commute.eq, mul_assoc, mul_inv_cancel, mul_one]
 
-lemma disjoint_ofSubtype_support_compl {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz09 {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} (u : Perm {a // a ∈ s}) {τ : Perm α}
     (hτ : τ.support ⊆ sᶜ) :
     Equiv.Perm.Disjoint (Equiv.Perm.ofSubtype u) τ := by
@@ -4697,36 +4697,36 @@ lemma disjoint_ofSubtype_support_compl {α : Type*} [Fintype α] [DecidableEq α
   · left
     exact Equiv.Perm.ofSubtype_apply_of_not_mem u hx
 
-lemma cayleyWeight_ofSubtype_mul_of_support_compl {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1p {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} (x : α → ℂ) (u : Perm {a // a ∈ s}) {τ : Perm α}
     (hτ : τ.support ⊆ sᶜ) :
     cayleyWeight x (Equiv.Perm.ofSubtype u * τ) =
       cayleyWeight (fun a : {a // a ∈ s} => x a.1) u * cayleyWeight x τ := by
-  rw [cayleyWeight_mul_disjoint x (disjoint_ofSubtype_support_compl u hτ),
-    cayleyWeight_ofSubtype_finset]
+  rw [zz0u x (zz09 u hτ),
+    zz1y]
 
-lemma mem_support_compl_of_fixes {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz00 {α : Type*} [Fintype α] [DecidableEq α]
     {τ : Perm α} {p : α} (hp : τ p = p) : p ∈ τ.supportᶜ :=
   mem_compl.mpr (Equiv.Perm.notMem_support.mpr hp)
 
-lemma support_cycleOf_subset_remainder_compl {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2g {α : Type*} [Fintype α] [DecidableEq α]
     (σ : Perm α) (p : α) :
     (σ.cycleOf p).support ⊆ (σ * (σ.cycleOf p)⁻¹).supportᶜ := by
   intro x hx
   exact mem_compl.mpr
-    (Finset.disjoint_left.1 (disjoint_cycleOf_remainder σ p).disjoint_support hx)
+    (Finset.disjoint_left.1 (zz2p σ p).disjoint_support hx)
 
 lemma cycleOf_cycleOf {α : Type*} [Fintype α] [DecidableEq α] (σ : Perm α) (p : α) :
     (σ.cycleOf p).cycleOf p = σ.cycleOf p := by
   by_cases hp : σ p = p
   · have h1 : σ.cycleOf p = 1 := (Equiv.Perm.cycleOf_eq_one_iff σ).mpr hp
     simp [h1, Equiv.Perm.cycleOf_one]
-  · exact (eq_cycleOf_of_isCycle_mem (Equiv.Perm.isCycle_cycleOf σ hp)
+  · exact (zz0l (Equiv.Perm.isCycle_cycleOf σ hp)
       (Equiv.Perm.mem_support.mpr (by
         rw [Equiv.Perm.cycleOf_apply_self]
         exact hp))).symm
 
-lemma cycleOf_eq_self_iff {α : Type*} [Fintype α] [DecidableEq α] (σ : Perm α) (p : α) :
+lemma zz1x {α : Type*} [Fintype α] [DecidableEq α] (σ : Perm α) (p : α) :
     σ.cycleOf p = σ ↔ σ = 1 ∨ (σ.IsCycle ∧ p ∈ σ.support) := by
   constructor
   · intro h
@@ -4738,25 +4738,25 @@ lemma cycleOf_eq_self_iff {α : Type*} [Fintype α] [DecidableEq α] (σ : Perm 
       exact Equiv.Perm.isCycle_cycleOf σ hp
   · rintro (h1 | ⟨hcy, hmem⟩)
     · simp [h1, Equiv.Perm.cycleOf_one]
-    · exact (eq_cycleOf_of_isCycle_mem hcy hmem).symm
+    · exact (zz0l hcy hmem).symm
 
-lemma cycleOf_ofSubtype_eq_of_cycleOf_eq {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0n {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} (u : Perm {a // a ∈ s}) {p : α} (hp : p ∈ s)
     (h : u.cycleOf ⟨p, hp⟩ = u) :
     (Equiv.Perm.ofSubtype u).cycleOf p = Equiv.Perm.ofSubtype u := by
-  rcases (cycleOf_eq_self_iff u ⟨p, hp⟩).mp h with h1 | ⟨hcy, hmem⟩
+  rcases (zz1x u ⟨p, hp⟩).mp h with h1 | ⟨hcy, hmem⟩
   · rw [h1, map_one, Equiv.Perm.cycleOf_one]
-  · refine (eq_cycleOf_of_isCycle_mem (ofSubtype_isCycle hcy) ?_).symm
+  · refine (zz0l (zz2v hcy) ?_).symm
     have hne : u ⟨p, hp⟩ ≠ ⟨p, hp⟩ := Equiv.Perm.mem_support.mp hmem
     refine Equiv.Perm.mem_support.mpr ?_
     rw [Equiv.Perm.ofSubtype_apply_of_mem u hp]
     exact fun hf => hne (Subtype.ext hf)
 
-lemma cycleOf_eq_self_of_ofSubtype_cycleOf_eq {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2b {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} (u : Perm {a // a ∈ s}) {p : α} (hp : p ∈ s)
     (h : (Equiv.Perm.ofSubtype u).cycleOf p = Equiv.Perm.ofSubtype u) :
     u.cycleOf ⟨p, hp⟩ = u := by
-  rcases (cycleOf_eq_self_iff (Equiv.Perm.ofSubtype u) p).mp h with h1 | ⟨hcy, hmem⟩
+  rcases (zz1x (Equiv.Perm.ofSubtype u) p).mp h with h1 | ⟨hcy, hmem⟩
   · have hu : u = 1 :=
       Equiv.Perm.ofSubtype_injective (h1.trans (map_one Equiv.Perm.ofSubtype).symm)
     simp [hu, Equiv.Perm.cycleOf_one]
@@ -4773,10 +4773,10 @@ lemma cycleOf_eq_self_of_ofSubtype_cycleOf_eq {α : Type*} [Fintype α] [Decidab
       · intro hf
         exact ha (by
           rw [Equiv.Perm.ofSubtype_apply_of_mem u has, hf])
-      · exact (sameCycle_ofSubtype_coe u).mp (hall (by
+      · exact (zz1s u).mp (hall (by
           rw [Equiv.Perm.ofSubtype_apply_coe]
           exact fun hf => hy (Subtype.ext hf)))
-    exact (eq_cycleOf_of_isCycle_mem hcyu
+    exact (zz0l hcyu
       (Equiv.Perm.mem_support.mpr hne)).symm
 
 lemma remainder_ofSubtype_mul {α : Type*} [Fintype α] [DecidableEq α]
@@ -4784,20 +4784,20 @@ lemma remainder_ofSubtype_mul {α : Type*} [Fintype α] [DecidableEq α]
     (hp : p ∈ s) (hτ : τ.support ⊆ sᶜ)
     (hc : u.cycleOf ⟨p, hp⟩ = u) :
     (Equiv.Perm.ofSubtype u * τ) * ((Equiv.Perm.ofSubtype u * τ).cycleOf p)⁻¹ = τ :=
-  remainder_mul_of_cycleOf_eq (disjoint_ofSubtype_support_compl u hτ)
-    (not_mem_support_of_mem_of_subset_compl hτ hp)
-    (cycleOf_ofSubtype_eq_of_cycleOf_eq u hp hc)
+  remainder_mul_of_cycleOf_eq (zz09 u hτ)
+    (zz0g hτ hp)
+    (zz0n u hp hc)
 
 lemma cycleOf_subtypePerm_eq_self {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} {c : Perm α} (hsub : c.support ⊆ s) {p : α} (hp : p ∈ s)
     (hc : c.cycleOf p = c) :
-    (c.subtypePerm fun x => (mem_of_support_subset (s := s) hsub x).symm).cycleOf ⟨p, hp⟩ =
-      c.subtypePerm fun x => (mem_of_support_subset (s := s) hsub x).symm := by
-  refine cycleOf_eq_self_of_ofSubtype_cycleOf_eq
-      (c.subtypePerm fun x => (mem_of_support_subset (s := s) hsub x).symm) hp ?_
-  rw [ofSubtype_subtypePerm_of_support_subset hsub, hc]
+    (c.subtypePerm fun x => (zz02 (s := s) hsub x).symm).cycleOf ⟨p, hp⟩ =
+      c.subtypePerm fun x => (zz02 (s := s) hsub x).symm := by
+  refine zz2b
+      (c.subtypePerm fun x => (zz02 (s := s) hsub x).symm) hp ?_
+  rw [zz01 hsub, hc]
 
-lemma cayleyWeight_ofSubtype_mul_oddLong {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz18 {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} (x : α → ℂ) (u : Perm {a // a ∈ s}) {τ : Perm α}
     (hτ : τ.support ⊆ sᶜ) :
     (if (oddLongPoints (Equiv.Perm.ofSubtype u * τ)).Nonempty then (0 : ℂ)
@@ -4805,20 +4805,20 @@ lemma cayleyWeight_ofSubtype_mul_oddLong {α : Type*} [Fintype α] [DecidableEq 
       (if (oddLongPoints τ).Nonempty then 0 else cayleyWeight x τ) *
         (if (oddLongPoints u).Nonempty then 0
           else cayleyWeight (fun a : {a // a ∈ s} => x a.1) u) := by
-  have hd := disjoint_ofSubtype_support_compl u hτ
+  have hd := zz09 u hτ
   have hodd := oddLongPoints_mul_disjoint hd
-  have hwt := cayleyWeight_ofSubtype_mul_of_support_compl x u hτ
+  have hwt := zz1p x u hτ
   by_cases hτo : (oddLongPoints τ).Nonempty
   · have hne : (oddLongPoints (Equiv.Perm.ofSubtype u * τ)).Nonempty :=
       hodd.mpr (Or.inr hτo)
     simp [hne, hτo]
   · by_cases huo : (oddLongPoints u).Nonempty
     · have hne : (oddLongPoints (Equiv.Perm.ofSubtype u * τ)).Nonempty :=
-        hodd.mpr (Or.inl ((oddLongPoints_ofSubtype_nonempty_iff u).2 huo))
+        hodd.mpr (Or.inl ((zz0b u).2 huo))
       simp [hne, hτo, huo]
     · have hne : ¬ (oddLongPoints (Equiv.Perm.ofSubtype u * τ)).Nonempty := fun h =>
         (hodd.mp h).elim
-          (fun h' => huo ((oddLongPoints_ofSubtype_nonempty_iff u).1 h'))
+          (fun h' => huo ((zz0b u).1 h'))
           (fun h' => hτo h')
       rw [if_neg hne, if_neg hτo, if_neg huo, hwt, mul_comm]
 
@@ -4839,31 +4839,31 @@ lemma sum_ite_cycleOf_eq_self {α : Type*} [Fintype α] [DecidableEq α]
         else 0 := by
     intro σ
     have hiff : σ.cycleOf p = σ ↔ σ * (σ.cycleOf p)⁻¹ = 1 := by
-      rw [remainderThrough_eq_one_iff, eq_comm]
+      rw [zz13, eq_comm]
     simp [hiff]
   rw [Fintype.sum_congr _ _ hterm, cayleySum_remainder_one p x]
 
-lemma remainderFibre_support_cycleOf {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0i {α : Type*} [Fintype α] [DecidableEq α]
     {σ τ : Perm α} {p : α} (h : σ * (σ.cycleOf p)⁻¹ = τ) :
     (σ.cycleOf p).support ⊆ τ.supportᶜ := by
   have : (σ.cycleOf p).support ⊆ (σ * (σ.cycleOf p)⁻¹).supportᶜ :=
-    support_cycleOf_subset_remainder_compl σ p
+    zz2g σ p
   rwa [h] at this
 
 noncomputable def remainderFibreEquiv {α : Type*} [Fintype α] [DecidableEq α]
     (p : α) (τ : Perm α) (hp : τ p = p) :
     {u : Perm {a // a ∈ τ.supportᶜ} //
-        u.cycleOf ⟨p, mem_support_compl_of_fixes hp⟩ = u} ≃
+        u.cycleOf ⟨p, zz00 hp⟩ = u} ≃
       {σ : Perm α // σ * (σ.cycleOf p)⁻¹ = τ} where
   toFun u :=
     ⟨Equiv.Perm.ofSubtype u.1 * τ,
-      remainder_ofSubtype_mul u.1 (mem_support_compl_of_fixes hp)
+      remainder_ofSubtype_mul u.1 (zz00 hp)
         (by rw [compl_compl]) u.2⟩
   invFun σ :=
     ⟨(σ.1.cycleOf p).subtypePerm fun x =>
-        (mem_of_support_subset (remainderFibre_support_cycleOf σ.2) x).symm,
-      cycleOf_subtypePerm_eq_self (remainderFibre_support_cycleOf σ.2)
-        (mem_support_compl_of_fixes hp) (cycleOf_cycleOf σ.1 p)⟩
+        (zz02 (zz0i σ.2) x).symm,
+      cycleOf_subtypePerm_eq_self (zz0i σ.2)
+        (zz00 hp) (cycleOf_cycleOf σ.1 p)⟩
   left_inv := fun u => by
     apply Subtype.ext
     apply Equiv.ext
@@ -4872,18 +4872,18 @@ noncomputable def remainderFibreEquiv {α : Type*} [Fintype α] [DecidableEq α]
     change ((Equiv.Perm.ofSubtype u.1 * τ).cycleOf p) q.1 = (u.1 q).1
     have hcy : (Equiv.Perm.ofSubtype u.1 * τ).cycleOf p =
         Equiv.Perm.ofSubtype u.1 := by
-      rw [cycleOf_mul_of_fixes
-          (disjoint_ofSubtype_support_compl u.1 (by rw [compl_compl])) hp,
-        cycleOf_ofSubtype_eq_of_cycleOf_eq u.1 (mem_support_compl_of_fixes hp) u.2]
+      rw [zz30
+          (zz09 u.1 (by rw [compl_compl])) hp,
+        zz0n u.1 (zz00 hp) u.2]
     rw [hcy]
     exact Equiv.Perm.ofSubtype_apply_coe u.1 q
   right_inv := fun σ => by
     apply Subtype.ext
     change Equiv.Perm.ofSubtype
         ((σ.1.cycleOf p).subtypePerm fun x =>
-          (mem_of_support_subset (remainderFibre_support_cycleOf σ.2) x).symm) * τ =
+          (zz02 (zz0i σ.2) x).symm) * τ =
       σ.1
-    rw [ofSubtype_subtypePerm_of_support_subset (remainderFibre_support_cycleOf σ.2)]
+    rw [zz01 (zz0i σ.2)]
     have hσ : σ.1 = σ.1.cycleOf p * (σ.1 * (σ.1.cycleOf p)⁻¹) :=
       eq_cycleOf_mul_remainder σ.1 p
     have hc : σ.1.cycleOf p * τ =
@@ -4900,9 +4900,9 @@ lemma cayleySum_fibre_remainder {α : Type*} [Fintype α] [DecidableEq α]
         else 0) =
       (if (oddLongPoints τ).Nonempty then 0 else cayleyWeight x τ) *
         (1 + evenCycleSumThrough
-          (⟨p, mem_support_compl_of_fixes hp⟩ : {a // a ∈ τ.supportᶜ})
+          (⟨p, zz00 hp⟩ : {a // a ∈ τ.supportᶜ})
           (fun a => x a.1)) := by
-  have hp' : p ∈ τ.supportᶜ := mem_support_compl_of_fixes hp
+  have hp' : p ∈ τ.supportᶜ := zz00 hp
   have hτs : τ.support ⊆ (τ.supportᶜ)ᶜ := by
     rw [compl_compl]
   let g : Perm α → ℂ := fun σ =>
@@ -4953,7 +4953,7 @@ lemma cayleySum_fibre_remainder {α : Type*} [Fintype α] [DecidableEq α]
         (if (oddLongPoints τ).Nonempty then 0 else cayleyWeight x τ) *
           (if (oddLongPoints u).Nonempty then 0
             else cayleyWeight (fun a : {a // a ∈ τ.supportᶜ} => x a.1) u)
-      exact cayleyWeight_ofSubtype_mul_oddLong x u hτs
+      exact zz18 x u hτs
     · simp [hc]
   rw [hL, hU, Fintype.sum_congr _ _ hterm, ← mul_sum, sum_ite_cycleOf_eq_self]
 
@@ -4965,11 +4965,11 @@ lemma cayleySum_fibre_remainder_of_moves {α : Type*} [Fintype α] [DecidableEq 
         else 0) = 0 := by
   refine Fintype.sum_eq_zero _ fun σ => ?_
   have hne : σ * (σ.cycleOf p)⁻¹ ≠ τ := fun h =>
-    hp (h ▸ remainder_fixes_cycle_base σ p)
+    hp (h ▸ zz2o σ p)
   simp [hne]
 
 open scoped Classical in
-lemma cayleySum_complementary_eq_sum_fibres {α : Type*}
+lemma zz2u {α : Type*}
     [Fintype α] [DecidableEq α] [LinearOrder α] (p : α) (x : α → ℂ) :
     (∑ σ : Perm α,
         if σ * (σ.cycleOf p)⁻¹ = 1 then 0
@@ -5022,10 +5022,10 @@ lemma cayleySum_complementary_eq_inner {α : Type*}
           if τ = 1 then 0
           else (if (oddLongPoints τ).Nonempty then 0 else cayleyWeight x τ) *
             (1 + evenCycleSumThrough
-              (⟨p, mem_support_compl_of_fixes h⟩ : {a // a ∈ τ.supportᶜ})
+              (⟨p, zz00 h⟩ : {a // a ∈ τ.supportᶜ})
               (fun a => x a.1))
         else 0 := by
-  rw [cayleySum_complementary_eq_sum_fibres]
+  rw [zz2u]
   refine Fintype.sum_congr _ _ fun τ => ?_
   by_cases hpτ : τ p = p
   · rw [dif_pos hpτ]
@@ -5046,7 +5046,7 @@ lemma cayleyMatrix_apply_eq {α : Type*} [DecidableEq α] (x : α → ℂ) (i : 
     cayleyMatrix x i i = 1 := by
   simp [cayleyMatrix]
 
-lemma cayleyMatrix_apply_ne {α : Type*} [DecidableEq α] (x : α → ℂ) {i j : α}
+lemma zz0o {α : Type*} [DecidableEq α] (x : α → ℂ) {i j : α}
     (hij : i ≠ j) :
     cayleyMatrix x i j = (x j + x i) / (x j - x i) := by
   simp [cayleyMatrix, hij]
@@ -5063,14 +5063,14 @@ lemma prod_cayleyMatrix_eq_cayleyWeight {α : Type*} [Fintype α] [DecidableEq �
   rw [hfix, mul_one]
   refine prod_congr rfl fun i hi => ?_
   have hne : σ i ≠ i := Equiv.Perm.mem_support.mp hi
-  rw [cayleyMatrix_apply_ne x hne]
+  rw [zz0o x hne]
 
 lemma permanent_cayleyMatrix {α : Type*} [Fintype α] [DecidableEq α] (x : α → ℂ) :
     (cayleyMatrix x).permanent = ∑ σ : Perm α, cayleyWeight x σ := by
   unfold Matrix.permanent
   refine Fintype.sum_congr _ _ fun σ => prod_cayleyMatrix_eq_cayleyWeight x σ
 
-lemma permanent_cayleyMatrix_eq_cayleySum {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz12 {α : Type*} [Fintype α] [DecidableEq α]
     [LinearOrder α] (x : α → ℂ) :
     (cayleyMatrix x).permanent = cayleySum x := by
   rw [permanent_cayleyMatrix, cayleySum]
@@ -5081,34 +5081,34 @@ Paper sequential limits use `0 < ε < 1`. -/
 noncomputable def cayleyPowZero (n : ℕ) (ε : ℂ) : Fin n → ℂ :=
   fun i => if i.val = 0 then 0 else ε ^ (n - i.val)
 
-lemma cayleyPowZero_zero {n : ℕ} [NeZero n] (ε : ℂ) :
+lemma zz27 {n : ℕ} [NeZero n] (ε : ℂ) :
     cayleyPowZero n ε 0 = 0 := by
   simp [cayleyPowZero]
 
-lemma cayleyPowZero_of_ne_zero {n : ℕ} {ε : ℂ} {i : Fin n} (hi : i.val ≠ 0) :
+lemma zz0a {n : ℕ} {ε : ℂ} {i : Fin n} (hi : i.val ≠ 0) :
     cayleyPowZero n ε i = ε ^ (n - i.val) := by
   simp [cayleyPowZero, hi]
 
-lemma cayleyPowZero_ne_zero {n : ℕ} {ε : ℂ} {i : Fin n}
+lemma zz1c {n : ℕ} {ε : ℂ} {i : Fin n}
     (hi : i.val ≠ 0) (hε : ε ≠ 0) :
     cayleyPowZero n ε i ≠ 0 := by
-  rw [cayleyPowZero_of_ne_zero hi]
+  rw [zz0a hi]
   exact pow_ne_zero _ hε
 
 lemma cayleyMatrix_powZero_col_zero {n : ℕ} [NeZero n] {ε : ℂ} {i : Fin n}
     (hi : i ≠ 0) (hε : ε ≠ 0) :
     cayleyMatrix (cayleyPowZero n ε) i 0 = -1 := by
-  rw [cayleyMatrix_apply_ne _ hi, cayleyPowZero_zero, zero_add, zero_sub, div_neg]
+  rw [zz0o _ hi, zz27, zero_add, zero_sub, div_neg]
   have hx : cayleyPowZero n ε i ≠ 0 :=
-    cayleyPowZero_ne_zero (Fin.val_ne_of_ne hi) hε
+    zz1c (Fin.val_ne_of_ne hi) hε
   rw [div_self hx]
 
 lemma cayleyMatrix_powZero_row_zero {n : ℕ} [NeZero n] {ε : ℂ} {j : Fin n}
     (hj : j ≠ 0) (hε : ε ≠ 0) :
     cayleyMatrix (cayleyPowZero n ε) 0 j = 1 := by
-  rw [cayleyMatrix_apply_ne _ hj.symm, cayleyPowZero_zero, add_zero, sub_zero]
+  rw [zz0o _ hj.symm, zz27, add_zero, sub_zero]
   have hx : cayleyPowZero n ε j ≠ 0 :=
-    cayleyPowZero_ne_zero (Fin.val_ne_of_ne hj) hε
+    zz1c (Fin.val_ne_of_ne hj) hε
   rw [div_self hx]
 
 lemma injective_pow_of_lt_one {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) :
@@ -5130,14 +5130,14 @@ lemma injective_cayleyPowZero {n : ℕ} {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 
     have hzj : cayleyPowZero n (ε : ℂ) j = 0 := by rw [← hij, hzi]
     have hj : j.val = 0 := by
       by_contra hj
-      exact cayleyPowZero_ne_zero hj hεC hzj
+      exact zz1c hj hεC hzj
     exact Fin.eq_of_val_eq (hi.trans hj.symm)
   · by_cases hj : j.val = 0
     · have hzj : cayleyPowZero n (ε : ℂ) j = 0 := by simp [cayleyPowZero, hj]
       have hzi : cayleyPowZero n (ε : ℂ) i = 0 := by rw [hij, hzj]
-      exact (cayleyPowZero_ne_zero hi hεC hzi).elim
+      exact (zz1c hi hεC hzi).elim
     · have hpow : ((ε : ℂ) ^ (n - i.val)) = (ε : ℂ) ^ (n - j.val) := by
-        rwa [cayleyPowZero_of_ne_zero hi, cayleyPowZero_of_ne_zero hj] at hij
+        rwa [zz0a hi, zz0a hj] at hij
       have hre : ε ^ (n - i.val) = ε ^ (n - j.val) := by
         apply Complex.ofReal_injective
         rw [Complex.ofReal_pow, Complex.ofReal_pow, hpow]
@@ -5153,8 +5153,8 @@ lemma cayleyMatrix_powZero_of_val_lt {n : ℕ} {ε : ℂ} {i j : Fin n}
     cayleyMatrix (cayleyPowZero n ε) i j =
       (1 + ε ^ (j.val - i.val)) / (1 - ε ^ (j.val - i.val)) := by
   have hne : i ≠ j := Fin.ne_of_val_ne (ne_of_lt hij)
-  rw [cayleyMatrix_apply_ne _ hne, cayleyPowZero_of_ne_zero hi,
-    cayleyPowZero_of_ne_zero hj]
+  rw [zz0o _ hne, zz0a hi,
+    zz0a hj]
   have hsub : n - i.val = (n - j.val) + (j.val - i.val) := by
     have : i.val ≤ n := Nat.le_of_lt i.isLt
     have : j.val ≤ n := Nat.le_of_lt j.isLt
@@ -5168,8 +5168,8 @@ lemma cayleyMatrix_powZero_of_val_gt {n : ℕ} {ε : ℂ} {i j : Fin n}
     cayleyMatrix (cayleyPowZero n ε) i j =
       (ε ^ (i.val - j.val) + 1) / (ε ^ (i.val - j.val) - 1) := by
   have hne : i ≠ j := Fin.ne_of_val_ne (ne_of_gt hji)
-  rw [cayleyMatrix_apply_ne _ hne, cayleyPowZero_of_ne_zero hi,
-    cayleyPowZero_of_ne_zero hj]
+  rw [zz0o _ hne, zz0a hi,
+    zz0a hj]
   have hsub : n - j.val = (n - i.val) + (i.val - j.val) := by
     have : i.val ≤ n := Nat.le_of_lt i.isLt
     have : j.val ≤ n := Nat.le_of_lt j.isLt
@@ -5178,7 +5178,7 @@ lemma cayleyMatrix_powZero_of_val_gt {n : ℕ} {ε : ℂ} {i j : Fin n}
   have hden : ε ^ (n - i.val) ≠ 0 := pow_ne_zero _ hε
   field_simp [hden]
 
-lemma tendsto_coe_pow_nhdsWithin_zero {k : ℕ} (hk : 1 ≤ k) :
+lemma zz1h {k : ℕ} (hk : 1 ≤ k) :
     Filter.Tendsto (fun ε : ℝ => (ε : ℂ) ^ k)
       (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) := by
   have hcont : Continuous fun ε : ℝ => (ε : ℂ) ^ k :=
@@ -5198,7 +5198,7 @@ lemma tendsto_one_add_div_one_sub_pow {k : ℕ} (hk : 1 ≤ k) :
   have hpow :
       Filter.Tendsto (fun ε : ℝ => (ε : ℂ) ^ k)
         (nhdsWithin 0 (Set.Ioo 0 1)) (nhds 0) :=
-    (tendsto_coe_pow_nhdsWithin_zero hk).mono_left
+    (zz1h hk).mono_left
       (nhdsWithin_mono _ Set.Ioo_subset_Ioi_self)
   have hnum : Filter.Tendsto (fun ε : ℝ => (1 : ℂ) + (ε : ℂ) ^ k)
       (nhdsWithin 0 (Set.Ioo 0 1)) (nhds (1 + 0)) :=
@@ -5219,7 +5219,7 @@ lemma tendsto_pow_add_one_div_pow_sub_one {k : ℕ} (hk : 1 ≤ k) :
   have hpow :
       Filter.Tendsto (fun ε : ℝ => (ε : ℂ) ^ k)
         (nhdsWithin 0 (Set.Ioo 0 1)) (nhds 0) :=
-    (tendsto_coe_pow_nhdsWithin_zero hk).mono_left
+    (zz1h hk).mono_left
       (nhdsWithin_mono _ Set.Ioo_subset_Ioi_self)
   have hnum : Filter.Tendsto (fun ε : ℝ => (ε : ℂ) ^ k + 1)
       (nhdsWithin 0 (Set.Ioo 0 1)) (nhds (0 + 1)) :=
@@ -5233,7 +5233,7 @@ lemma tendsto_pow_add_one_div_pow_sub_one {k : ℕ} (hk : 1 ≤ k) :
   rw [heq] at hdiv
   exact hdiv
 
-lemma ofReal_mem_Ioo_ne_zero {ε : ℝ} (hε : ε ∈ Set.Ioo (0 : ℝ) 1) :
+lemma zz15 {ε : ℝ} (hε : ε ∈ Set.Ioo (0 : ℝ) 1) :
     (ε : ℂ) ≠ 0 :=
   Complex.ofReal_ne_zero.mpr hε.1.ne'
 
@@ -5268,7 +5268,7 @@ lemma tendsto_cayleyMatrix_powZero {n : ℕ} [NeZero n] (i j : Fin n) :
       rw [hsign]
       refine tendsto_nhdsWithin_congr ?_ hf
       intro ε hε
-      exact (cayleyMatrix_powZero_col_zero hi (ofReal_mem_Ioo_ne_zero hε)).symm
+      exact (cayleyMatrix_powZero_col_zero hi (zz15 hε)).symm
     · by_cases hi0 : i.val = 0
       · have hi : i = 0 := Fin.eq_of_val_eq (by rw [hi0, Fin.val_zero])
         have hj : j ≠ 0 := fun hj => hij (hi.trans hj.symm)
@@ -5283,7 +5283,7 @@ lemma tendsto_cayleyMatrix_powZero {n : ℕ} [NeZero n] (i j : Fin n) :
         rw [hsign]
         refine tendsto_nhdsWithin_congr ?_ hf
         intro ε hε
-        exact (cayleyMatrix_powZero_row_zero hj (ofReal_mem_Ioo_ne_zero hε)).symm
+        exact (cayleyMatrix_powZero_row_zero hj (zz15 hε)).symm
       · rcases lt_trichotomy i.val j.val with hlt | hval | hgt
         · have hk : 1 ≤ j.val - i.val := Nat.succ_le_iff.mpr (Nat.sub_pos_of_lt hlt)
           have hsign : signMatrixOf n j i = 1 := by
@@ -5292,7 +5292,7 @@ lemma tendsto_cayleyMatrix_powZero {n : ℕ} [NeZero n] (i j : Fin n) :
           refine tendsto_nhdsWithin_congr ?_ (tendsto_one_add_div_one_sub_pow hk)
           intro ε hε
           exact (cayleyMatrix_powZero_of_val_lt hi0 hj0 hlt
-            (ofReal_mem_Ioo_ne_zero hε)).symm
+            (zz15 hε)).symm
         · exact (hij (Fin.eq_of_val_eq hval)).elim
         · have hk : 1 ≤ i.val - j.val := Nat.succ_le_iff.mpr (Nat.sub_pos_of_lt hgt)
           have hsign : signMatrixOf n j i = -1 := by
@@ -5301,7 +5301,7 @@ lemma tendsto_cayleyMatrix_powZero {n : ℕ} [NeZero n] (i j : Fin n) :
           refine tendsto_nhdsWithin_congr ?_ (tendsto_pow_add_one_div_pow_sub_one hk)
           intro ε hε
           exact (cayleyMatrix_powZero_of_val_gt hi0 hj0 hgt
-            (ofReal_mem_Ioo_ne_zero hε)).symm
+            (zz15 hε)).symm
 
 lemma tendsto_permanent {α : Type*} [Fintype α] [DecidableEq α]
     {ι : Type*} {f : ι → Matrix α α ℂ} {M : Matrix α α ℂ} {l : Filter ι}
@@ -5311,7 +5311,7 @@ lemma tendsto_permanent {α : Type*} [Fintype α] [DecidableEq α]
   exact tendsto_finsetSum _ fun σ _ =>
     tendsto_finsetProd _ fun k _ => h (σ k) k
 
-lemma tendsto_permanent_cayleyMatrix_powZero {n : ℕ} [NeZero n] :
+lemma zz2d {n : ℕ} [NeZero n] :
     Filter.Tendsto (fun ε : ℝ => (cayleyMatrix (cayleyPowZero n (ε : ℂ))).permanent)
       (nhdsWithin 0 (Set.Ioo 0 1)) (nhds (signMatrixOf n)ᵀ.permanent) :=
   tendsto_permanent fun i j => tendsto_cayleyMatrix_powZero i j
@@ -5335,13 +5335,13 @@ lemma tendsto_cayleySum_powZero {n : ℕ} (hn2 : 2 ≤ n) (he : Even n) :
     Filter.Tendsto (fun ε : ℝ => cayleySum (cayleyPowZero n (ε : ℂ)))
       (nhdsWithin 0 (Set.Ioo 0 1)) (nhds 0) := by
   have : NeZero n := ⟨by omega⟩
-  have hper := tendsto_permanent_cayleyMatrix_powZero (n := n)
+  have hper := zz2d (n := n)
   have h0 : (signMatrixOf n)ᵀ.permanent = 0 := by
     rw [permanent_transpose]
     exact permanent_signMatrixOf_even hn2 he
   rw [h0] at hper
   exact hper.congr fun ε =>
-    permanent_cayleyMatrix_eq_cayleySum (cayleyPowZero n (ε : ℂ))
+    zz12 (cayleyPowZero n (ε : ℂ))
 
 lemma isCycle_permCongr_iff {α β : Type*} (e : α ≃ β) {σ : Perm α} :
     (e.permCongr σ).IsCycle ↔ σ.IsCycle := by
@@ -5350,9 +5350,9 @@ lemma isCycle_permCongr_iff {α β : Type*} (e : α ≃ β) {σ : Perm α} :
     have hσ : e.symm.permCongr (e.permCongr σ) = σ := by
       ext x
       simp
-    have := isCycle_permCongr e.symm h
+    have := zz2w e.symm h
     rwa [hσ] at this
-  · exact isCycle_permCongr e
+  · exact zz2w e
 
 open scoped Classical in
 lemma evenCycleSumThrough_permCongr {α β : Type*} [Fintype α] [Fintype β]
@@ -5367,12 +5367,12 @@ lemma evenCycleSumThrough_permCongr {α β : Type*} [Fintype α] [Fintype β]
     (fun ρ =>
       if ρ.IsCycle ∧ e p ∈ ρ.support ∧ Even ρ.support.card then
         cayleyWeight y ρ else 0) fun σ => ?_
-  rw [cayleyWeight_permCongr]
+  rw [zz21]
   have hcy : (e.permCongr σ).IsCycle ↔ σ.IsCycle := isCycle_permCongr_iff e
   have hmem : e p ∈ (e.permCongr σ).support ↔ p ∈ σ.support := by
-    simp [support_permCongr]
+    simp [zz0v]
   have hcard : Even (e.permCongr σ).support.card ↔ Even σ.support.card := by
-    simp [support_permCongr]
+    simp [zz0v]
   refine if_congr ?_ rfl rfl
   exact ⟨fun h => ⟨hcy.mpr h.1, hmem.mpr h.2.1, hcard.mpr h.2.2⟩,
     fun h => ⟨hcy.mp h.1, hmem.mp h.2.1, hcard.mp h.2.2⟩⟩
@@ -5387,7 +5387,7 @@ lemma even_sum_of_even_mem {m : Multiset ℕ} (h : ∀ n ∈ m, Even n) : Even m
     obtain ⟨b, hb⟩ := ih fun k hk => h k (Multiset.mem_cons_of_mem hk)
     exact ⟨a + b, by omega⟩
 
-lemma even_card_support_of_oddLongPoints_empty {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz0s {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} (h : ¬ (oddLongPoints σ).Nonempty) :
     Even σ.support.card := by
   rw [← Equiv.Perm.sum_cycleType]
@@ -5397,7 +5397,7 @@ lemma even_card_support_of_oddLongPoints_empty {α : Type*} [Fintype α] [Decida
     obtain ⟨c, hc, rfl⟩ := hm
     exact ⟨c, Finset.mem_def.mp hc, rfl⟩
   have : ¬ Odd c.support.card := fun hodd =>
-    h ((oddLongPoints_nonempty_iff (σ := σ)).mpr ⟨c, hc, hodd⟩)
+    h ((zz0c (σ := σ)).mpr ⟨c, hc, hodd⟩)
   exact Nat.not_odd_iff_even.mp this
 
 noncomputable def equivFinZero {α : Type*} [Fintype α] [NeZero (Fintype.card α)] (p : α) :
@@ -5409,7 +5409,7 @@ lemma equivFinZero_apply {α : Type*} [Fintype α] [NeZero (Fintype.card α)] (p
   change Equiv.swap (Fintype.equivFin α p) 0 (Fintype.equivFin α p) = 0
   simp
 
-lemma evenCycleSumThrough_comp_equivFinZero {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2t {α : Type*} [Fintype α] [DecidableEq α]
     [NeZero (Fintype.card α)] (x : α → ℂ) (p : α) :
     evenCycleSumThrough p x =
       evenCycleSumThrough (0 : Fin (Fintype.card α)) (x ∘ (equivFinZero p).symm) := by
@@ -5427,7 +5427,7 @@ lemma equivFinZero_symm_zero {α : Type*} [Fintype α] [NeZero (Fintype.card α)
 def finZero {n : ℕ} (hn2 : 2 ≤ n) : Fin n :=
   ⟨0, Nat.zero_lt_of_lt (Nat.succ_le_iff.mp hn2)⟩
 
-lemma finZero_eq_zero {n : ℕ} [NeZero n] (hn2 : 2 ≤ n) : finZero hn2 = 0 :=
+lemma zz1r {n : ℕ} [NeZero n] (hn2 : 2 ≤ n) : finZero hn2 = 0 :=
   Fin.eq_of_val_eq (by simp [finZero])
 
 open scoped Classical in
@@ -5441,11 +5441,11 @@ lemma cayleySum_eq_zero_fin :
   | _ n ih =>
     intro hn2 heven x hx hx0
     have : NeZero n := ⟨by omega⟩
-    rw [finZero_eq_zero hn2] at hx0 ⊢
+    rw [zz1r hn2] at hx0 ⊢
     by_cases h2 : n = 2
     · subst h2
       have hcard : Fintype.card (Fin 2) = 2 := Fintype.card_fin 2
-      have hsum := cayleySum_eq_one_add_even_cycles_of_card_two (0 : Fin 2) x hcard
+      have hsum := zz1l (0 : Fin 2) x hcard
       have hx1 : x 1 ≠ 0 := fun h1 =>
         Fin.zero_ne_one (hx (hx0.trans h1.symm))
       exact ⟨hsum, cayleySum_fin_two_of_zero hx0 hx1⟩
@@ -5465,7 +5465,7 @@ lemma cayleySum_eq_zero_fin :
             · simp [hodd]
             · rw [if_neg hodd]
               let p0 : {a // a ∈ τ.supportᶜ} :=
-                ⟨0, mem_support_compl_of_fixes hpτ⟩
+                ⟨0, zz00 hpτ⟩
               suffices hinter :
                   1 + evenCycleSumThrough p0 (fun a => y a.1) = 0 by
                 rw [hinter, mul_zero]
@@ -5473,7 +5473,7 @@ lemma cayleySum_eq_zero_fin :
               let k := Fintype.card β
               have hkcoe : k = τ.supportᶜ.card := Fintype.card_coe _
               have hsup_even : Even τ.support.card :=
-                even_card_support_of_oddLongPoints_empty hodd
+                zz0s hodd
               have hk_even : Even k := by
                 rw [hkcoe, card_compl, Fintype.card_fin]
                 obtain ⟨a, ha⟩ := heven
@@ -5482,7 +5482,7 @@ lemma cayleySum_eq_zero_fin :
                 omega
               have hk_ge : 2 ≤ k := by
                 have hpos : 1 ≤ τ.supportᶜ.card :=
-                  Finset.card_pos.mpr ⟨0, mem_support_compl_of_fixes hpτ⟩
+                  Finset.card_pos.mpr ⟨0, zz00 hpτ⟩
                 have hk1 : k ≠ 1 := by
                   intro hk1
                   have : Odd k := ⟨0, by simp [hk1]⟩
@@ -5499,7 +5499,7 @@ lemma cayleySum_eq_zero_fin :
                   simpa [Fintype.card_fin] using card_le_univ τ.support
                 omega
               have : NeZero k := ⟨by omega⟩
-              have htr := evenCycleSumThrough_comp_equivFinZero
+              have htr := zz2t
                 (fun a : β => y a.1) p0
               rw [htr]
               let z : Fin k → ℂ :=
@@ -5509,7 +5509,7 @@ lemma cayleySum_eq_zero_fin :
                 rw [equivFinZero_symm_zero]
                 exact hy0
               have hz0 : z (finZero hk_ge) = 0 := by
-                rwa [finZero_eq_zero hk_ge]
+                rwa [zz1r hk_ge]
               have hzinj : Function.Injective z := by
                 intro i j hij
                 have hval : ((equivFinZero p0).symm i).1 =
@@ -5517,19 +5517,19 @@ lemma cayleySum_eq_zero_fin :
                 exact (equivFinZero p0).symm.injective (Subtype.ext hval)
               have hih := ih k hk_lt hk_ge hk_even z hzinj hz0
               have : 1 + evenCycleSumThrough (0 : Fin k) z = 0 := by
-                rw [finZero_eq_zero hk_ge] at hih
+                rw [zz1r hk_ge] at hih
                 rw [← hih.1]
                 exact hih.2
               simpa [z] using this
         · rw [dif_neg hpτ]
       have h1e : cayleySum x = 1 + evenCycleSumThrough (0 : Fin n) x := by
-        rw [cayleySum_eq_one_add_even_cycles_add_complementary (0 : Fin n) x, hcomp x hx hx0,
+        rw [zz07 (0 : Fin n) x, hcomp x hx hx0,
           add_zero]
       refine ⟨h1e, ?_⟩
       have hbin : evenCycleSumThrough (0 : Fin n) x =
           ∑ t ∈ Icc (1 : ℕ) (n / 2),
             ((n - 1).choose (2 * t - 1) : ℂ) * cayleyHamConst t := by
-        have h := evenCycleSumThrough_eq_binom x hx (0 : Fin n) hx0
+        have h := zz10 x hx (0 : Fin n) hx0
         simpa [Fintype.card_fin] using h
       have hC : cayleySum x =
           1 + ∑ t ∈ Icc (1 : ℕ) (n / 2),
@@ -5541,13 +5541,13 @@ lemma cayleySum_eq_zero_fin :
               ((n - 1).choose (2 * t - 1) : ℂ) * cayleyHamConst t := by
         intro ε hε
         have hyinj := injective_cayleyPowZero (n := n) hε.1 hε.2
-        have hy0 : cayleyPowZero n (ε : ℂ) 0 = 0 := cayleyPowZero_zero _
+        have hy0 : cayleyPowZero n (ε : ℂ) 0 = 0 := zz27 _
         have h1e' : cayleySum (cayleyPowZero n (ε : ℂ)) =
             1 + evenCycleSumThrough (0 : Fin n) (cayleyPowZero n (ε : ℂ)) := by
-          rw [cayleySum_eq_one_add_even_cycles_add_complementary (0 : Fin n)
+          rw [zz07 (0 : Fin n)
               (cayleyPowZero n (ε : ℂ)),
             hcomp _ hyinj hy0, add_zero]
-        have hbin' := evenCycleSumThrough_eq_binom
+        have hbin' := zz10
           (cayleyPowZero n (ε : ℂ)) hyinj (0 : Fin n) hy0
         rw [h1e']
         apply congrArg (fun t : ℂ => 1 + t)
@@ -5574,15 +5574,15 @@ lemma identity_three_nine {n : ℕ} (hn2 : 2 ≤ n) (he : Even n) :
   have hx := injective_cayleyPowZero (n := n)
     (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1)
   have hx0 : cayleyPowZero n ((1 / 2 : ℝ) : ℂ) (finZero hn2) = 0 := by
-    rw [finZero_eq_zero hn2, cayleyPowZero_zero]
+    rw [zz1r hn2, zz27]
   have h := cayleySum_eq_zero_fin n hn2 he _ hx hx0
   have hbin : evenCycleSumThrough (finZero hn2) (cayleyPowZero n ((1 / 2 : ℝ) : ℂ)) =
       ∑ k ∈ Icc (1 : ℕ) (n / 2),
         ((n - 1).choose (2 * k - 1) : ℂ) * cayleyHamConst k := by
-    rw [finZero_eq_zero hn2]
-    have hb := evenCycleSumThrough_eq_binom
+    rw [zz1r hn2]
+    have hb := zz10
       (cayleyPowZero n ((1 / 2 : ℝ) : ℂ)) hx (0 : Fin n)
-      (by rw [← finZero_eq_zero hn2]; exact hx0)
+      (by rw [← zz1r hn2]; exact hx0)
     simpa [Fintype.card_fin] using hb
   have : cayleySum (cayleyPowZero n ((1 / 2 : ℝ) : ℂ)) =
       1 + ∑ k ∈ Icc (1 : ℕ) (n / 2),
@@ -5621,7 +5621,7 @@ lemma identity_three_nine_tail {n : ℕ} (hn2 : 2 ≤ n) (he : Even n) :
   exact sub_eq_zero.mp hfull
 
 open scoped Classical in
-lemma sum_cayleyWeight_long_even_cycles_through_eq_card_sub_two
+lemma zz0t
     {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) (hx : Function.Injective x) (p : α)
     (heven : Even (Fintype.card α)) (h2 : 2 ≤ Fintype.card α) :
@@ -5629,7 +5629,7 @@ lemma sum_cayleyWeight_long_even_cycles_through_eq_card_sub_two
         if σ.IsCycle ∧ p ∈ σ.support ∧ 4 ≤ σ.support.card ∧ Even σ.support.card then
           cayleyWeight x σ else 0) =
       (Fintype.card α - 2 : ℕ) := by
-  rw [sum_cayleyWeight_long_even_cycles_through x hx p]
+  rw [zz0p x hx p]
   simpa using identity_three_nine_tail (n := Fintype.card α) h2 heven
 
 open scoped Classical in
@@ -5645,7 +5645,7 @@ lemma sum_long_even_subtype {α : Type*} [Fintype α] [DecidableEq α]
   have hcard : Fintype.card {a // a ∈ s} = s.card := Fintype.card_coe s
   have he' : Even (Fintype.card {a // a ∈ s}) := by rwa [hcard]
   have h2' : 2 ≤ Fintype.card {a // a ∈ s} := by rwa [hcard]
-  have h := sum_cayleyWeight_long_even_cycles_through_eq_card_sub_two
+  have h := zz0t
     (fun a : {a // a ∈ s} => x a.1) hx' ⟨p, hp⟩ he' h2'
   simpa [hcard] using h
 
@@ -5654,9 +5654,9 @@ lemma card_support_ofSubtype {α : Type*} [Fintype α] [DecidableEq α] {s : Fin
     (Equiv.Perm.ofSubtype u).support.card = u.support.card :=
   Finset.card_eq_of_equiv
     { toFun := fun x =>
-        ⟨⟨x.1, support_ofSubtype_subset u x.2⟩, by
+        ⟨⟨x.1, zz05 u x.2⟩, by
           have hne : Equiv.Perm.ofSubtype u x.1 ≠ x.1 := Equiv.Perm.mem_support.mp x.2
-          have hx' : x.1 ∈ s := support_ofSubtype_subset u x.2
+          have hx' : x.1 ∈ s := zz05 u x.2
           rw [Equiv.Perm.ofSubtype_apply_of_mem u hx'] at hne
           exact Equiv.Perm.mem_support.mpr fun hf => hne (congrArg Subtype.val hf)⟩
       invFun := fun q =>
@@ -5672,9 +5672,9 @@ lemma cycleOf_ofSubtype_mul_eq {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} (u : Perm {a // a ∈ s}) {τ : Perm α} {p : α}
     (hp : p ∈ s) (hτ : τ.support ⊆ sᶜ) (hc : u.cycleOf ⟨p, hp⟩ = u) :
     (Equiv.Perm.ofSubtype u * τ).cycleOf p = Equiv.Perm.ofSubtype u := by
-  have hd := disjoint_ofSubtype_support_compl u hτ
-  have hfix : τ p = p := not_mem_support_of_mem_of_subset_compl hτ hp
-  rw [cycleOf_mul_of_fixes hd hfix, cycleOf_ofSubtype_eq_of_cycleOf_eq u hp hc]
+  have hd := zz09 u hτ
+  have hfix : τ p = p := zz0g hτ hp
+  rw [zz30 hd hfix, zz0n u hp hc]
 
 lemma support_subset_compl_of_fixed_pair {α : Type*} [Fintype α] [DecidableEq α]
     {p q : α} {σ : Perm α} (hp : σ p = p) (hq : σ q = q) :
@@ -5693,13 +5693,13 @@ noncomputable def equiv_remainder_of_fixed_pair {α : Type*} [Fintype α] [Decid
     {p q : α} (_hpq : p ≠ q) :
     Perm {a // a ∈ ({p, q} : Finset α)ᶜ} ≃ {σ : Perm α // σ p = p ∧ σ q = q} :=
   Equiv.ofBijective
-    (fun u => ⟨Equiv.Perm.ofSubtype u, ofSubtype_fixes_pair u⟩)
+    (fun u => ⟨Equiv.Perm.ofSubtype u, zz2z u⟩)
     ⟨fun u v h => Equiv.Perm.ofSubtype_injective (congrArg Subtype.val h),
       fun σ => by
         have hsub : σ.1.support ⊆ ({p, q} : Finset α)ᶜ :=
           support_subset_compl_of_fixed_pair σ.2.1 σ.2.2
-        refine ⟨σ.1.subtypePerm fun x => (mem_of_support_subset hsub x).symm, ?_⟩
-        exact Subtype.ext (ofSubtype_subtypePerm_of_support_subset hsub)⟩
+        refine ⟨σ.1.subtypePerm fun x => (zz02 hsub x).symm, ?_⟩
+        exact Subtype.ext (zz01 hsub)⟩
 
 lemma sum_fiber_fixed_pair {α : Type*} [Fintype α] [DecidableEq α]
     {p q : α} (hpq : p ≠ q) (f : Perm α → ℂ) :
@@ -5749,7 +5749,7 @@ lemma sum_boole_fixed_erase {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} {p : α} (hp : σ p = p) :
     (∑ q : α, if q ≠ p ∧ σ q = q then (1 : ℂ) else 0) =
       (σ.supportᶜ.card : ℂ) - 1 := by
-  have hp' : p ∈ σ.supportᶜ := mem_support_compl_of_fixes hp
+  have hp' : p ∈ σ.supportᶜ := zz00 hp
   have hpos : 1 ≤ σ.supportᶜ.card := Finset.card_pos.mpr ⟨p, hp'⟩
   have hsum :
       (∑ q : α, if q ≠ p ∧ σ q = q then (1 : ℂ) else 0) =
@@ -5839,20 +5839,20 @@ lemma cayleySum_sigma3_inner_term {α : Type*} [Fintype α] [DecidableEq α]
     have hcard : ((Equiv.Perm.ofSubtype u * τ).cycleOf p).support.card =
         u.support.card := by
       rw [hcy, card_support_ofSubtype]
-    have hmul := cayleyWeight_ofSubtype_mul_oddLong x u hτ
+    have hmul := zz18 x u hτ
     by_cases h4 : 4 ≤ u.support.card
     · have h4' : 4 ≤ ((Equiv.Perm.ofSubtype u * τ).cycleOf p).support.card := by
         rwa [hcard]
       rw [if_pos hc, if_pos h4', hmul]
       by_cases hcyu : u.IsCycle ∧ ⟨p, hp⟩ ∈ u.support ∧ Even u.support.card
       · have hodd_u : ¬ (oddLongPoints u).Nonempty := fun hne =>
-          Nat.not_even_iff_odd.mpr ((oddLongPoints_isCycle hcyu.1).mp hne) hcyu.2.2
+          Nat.not_even_iff_odd.mpr ((zz1b hcyu.1).mp hne) hcyu.2.2
         have hR : u.IsCycle ∧ ⟨p, hp⟩ ∈ u.support ∧ 4 ≤ u.support.card ∧
             Even u.support.card := ⟨hcyu.1, hcyu.2.1, h4, hcyu.2.2⟩
         rw [if_neg hodd_u, if_pos hR]
       · have hR : ¬ (u.IsCycle ∧ ⟨p, hp⟩ ∈ u.support ∧ 4 ≤ u.support.card ∧
             Even u.support.card) := fun h => hcyu ⟨h.1, h.2.1, h.2.2.2⟩
-        have hcases := (cycleOf_eq_self_iff u ⟨p, hp⟩).mp hc
+        have hcases := (zz1x u ⟨p, hp⟩).mp hc
         rcases hcases with h1 | hcy'
         · have : ¬ 4 ≤ u.support.card := by
             subst h1
@@ -5862,7 +5862,7 @@ lemma cayleySum_sigma3_inner_term {α : Type*} [Fintype α] [DecidableEq α]
             hcyu ⟨hcy'.1, hcy'.2, he⟩
           have hodd : Odd u.support.card := Nat.not_even_iff_odd.mp hneE
           have hne : (oddLongPoints u).Nonempty :=
-            (oddLongPoints_isCycle hcy'.1).mpr hodd
+            (zz1b hcy'.1).mpr hodd
           rw [if_pos hne, if_neg hR]
     · have h4' : ¬ 4 ≤ ((Equiv.Perm.ofSubtype u * τ).cycleOf p).support.card := by
         rwa [hcard]
@@ -5871,7 +5871,7 @@ lemma cayleySum_sigma3_inner_term {α : Type*} [Fintype α] [DecidableEq α]
       rw [if_pos hc, if_neg h4', if_neg hR, mul_zero]
   · have hR : ¬ (u.IsCycle ∧ ⟨p, hp⟩ ∈ u.support ∧ 4 ≤ u.support.card ∧
         Even u.support.card) := fun h =>
-      hc ((cycleOf_eq_self_iff u ⟨p, hp⟩).mpr (Or.inr ⟨h.1, h.2.1⟩))
+      hc ((zz1x u ⟨p, hp⟩).mpr (Or.inr ⟨h.1, h.2.1⟩))
     rw [if_neg hc, if_neg hR, mul_zero]
 
 open scoped Classical in
@@ -5885,10 +5885,10 @@ lemma cayleySum_sigma3_fibre {α : Type*} [Fintype α] [DecidableEq α] [LinearO
         else 0) =
       (if (oddLongPoints τ).Nonempty then 0 else cayleyWeight x τ) *
         (∑ u : Perm {a // a ∈ τ.supportᶜ},
-          if u.IsCycle ∧ ⟨p, mem_support_compl_of_fixes hp⟩ ∈ u.support ∧
+          if u.IsCycle ∧ ⟨p, zz00 hp⟩ ∈ u.support ∧
               4 ≤ u.support.card ∧ Even u.support.card then
             cayleyWeight (fun a => x a.1) u else 0) := by
-  have hp' : p ∈ τ.supportᶜ := mem_support_compl_of_fixes hp
+  have hp' : p ∈ τ.supportᶜ := zz00 hp
   have hτs : τ.support ⊆ (τ.supportᶜ)ᶜ := by
     rw [compl_compl]
   let g3 : Perm α → ℂ := fun σ =>
@@ -5942,16 +5942,16 @@ lemma cayleySum_sigma3_fibre_of_moves {α : Type*} [Fintype α] [DecidableEq α]
         else 0) = 0 := by
   refine Fintype.sum_eq_zero _ fun σ => ?_
   have hne : σ * (σ.cycleOf p)⁻¹ ≠ τ := fun h =>
-    hp (h ▸ remainder_fixes_cycle_base σ p)
+    hp (h ▸ zz2o σ p)
   simp [hne]
 
-lemma even_card_compl_of_oddLongPoints_empty {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2k {α : Type*} [Fintype α] [DecidableEq α]
     {τ : Perm α} (heven : Even (Fintype.card α))
     (h : ¬ (oddLongPoints τ).Nonempty) :
     Even τ.supportᶜ.card := by
   rw [card_compl]
   obtain ⟨a, ha⟩ := heven
-  obtain ⟨b, hb⟩ := even_card_support_of_oddLongPoints_empty h
+  obtain ⟨b, hb⟩ := zz0s h
   refine ⟨a - b, ?_⟩
   have hle : τ.support.card ≤ Fintype.card α := card_le_univ _
   omega
@@ -6002,16 +6002,16 @@ lemma cayleySum_sigma3 {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder �
     · simp [hodd]
     · rw [if_neg hodd]
       have hm_even : Even τ.supportᶜ.card :=
-        even_card_compl_of_oddLongPoints_empty heven hodd
+        zz2k heven hodd
       have hm_ge : 2 ≤ τ.supportᶜ.card := by
         have hpos : 1 ≤ τ.supportᶜ.card :=
-          Finset.card_pos.mpr ⟨p, mem_support_compl_of_fixes hpτ⟩
+          Finset.card_pos.mpr ⟨p, zz00 hpτ⟩
         have hne1 : τ.supportᶜ.card ≠ 1 := by
           intro hk1
           have : Odd τ.supportᶜ.card := ⟨0, by simp [hk1]⟩
           exact Nat.not_odd_iff_even.mpr hm_even this
         omega
-      have hinter := sum_long_even_subtype x hx (mem_support_compl_of_fixes hpτ)
+      have hinter := sum_long_even_subtype x hx (zz00 hpτ)
         hm_even hm_ge
       have hcast : ((τ.supportᶜ.card - 2 : ℕ) : ℂ) =
           (τ.supportᶜ.card : ℂ) - 2 :=
@@ -6071,7 +6071,7 @@ lemma matchingWeight_one {α : Type*} [Fintype α] [DecidableEq α] (x : α → 
   refine prod_eq_one fun a _ => ?_
   simp
 
-lemma matchingWeight_eq_prod_support {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz06 {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) (σ : Perm α) :
     matchingWeight x σ = ∏ i ∈ σ.support, (x i - x (σ i))⁻¹ := by
   unfold matchingWeight
@@ -6093,7 +6093,7 @@ lemma matchingWeight_swap {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {a b : α} (h : a ≠ b) :
     matchingWeight x (Equiv.swap a b) =
       (x a - x b)⁻¹ * (x b - x a)⁻¹ := by
-  rw [matchingWeight_eq_prod_support, Equiv.Perm.support_swap h,
+  rw [zz06, Equiv.Perm.support_swap h,
     prod_insert (by simp [h]), prod_singleton]
   simp [swap_apply_left, swap_apply_right]
 
@@ -6106,7 +6106,7 @@ lemma matchingWeight_swap_inv_sq {α : Type*} [Fintype α] [DecidableEq α]
   rw [hba]
   field_simp [hden]
 
-lemma one_add_cayleyWeight_eq_matching {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz1e {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {a b : α} (hab : a ≠ b) (hx : x a ≠ x b) :
     1 + cayleyWeight x (Equiv.swap a b) =
       (4 : ℂ) * x a * x b * matchingWeight x (Equiv.swap a b) := by
@@ -6117,8 +6117,8 @@ lemma one_add_cayleyWeight_eq_matching {α : Type*} [Fintype α] [DecidableEq α
 lemma matchingWeight_mul_disjoint {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {σ τ : Perm α} (h : Equiv.Perm.Disjoint σ τ) :
     matchingWeight x (σ * τ) = matchingWeight x σ * matchingWeight x τ := by
-  rw [matchingWeight_eq_prod_support, matchingWeight_eq_prod_support,
-    matchingWeight_eq_prod_support, h.support_mul, prod_union h.disjoint_support]
+  rw [zz06, zz06,
+    zz06, h.support_mul, prod_union h.disjoint_support]
   refine congr_arg₂ (· * ·) ?_ ?_
   · refine prod_congr rfl fun i hi => ?_
     have hτi : τ i = i := Equiv.Perm.notMem_support.mp (h.mem_imp hi)
@@ -6133,11 +6133,11 @@ lemma matchingWeight_ofSubtype {α : Type*} [Fintype α] [DecidableEq α]
     {s : Finset α} (x : α → ℂ) (u : Perm {a // a ∈ s}) :
     matchingWeight x (Equiv.Perm.ofSubtype u) =
       matchingWeight (fun a : {a // a ∈ s} => x a.1) u := by
-  rw [matchingWeight_eq_prod_support, matchingWeight_eq_prod_support]
-  refine prod_bij (fun y hy => ⟨y, support_ofSubtype_subset u hy⟩) ?_ ?_ ?_ ?_
+  rw [zz06, zz06]
+  refine prod_bij (fun y hy => ⟨y, zz05 u hy⟩) ?_ ?_ ?_ ?_
   · intro y hy
     have hne : Equiv.Perm.ofSubtype u y ≠ y := Equiv.Perm.mem_support.mp hy
-    have hy' : y ∈ s := support_ofSubtype_subset u hy
+    have hy' : y ∈ s := zz05 u hy
     rw [Equiv.Perm.ofSubtype_apply_of_mem u hy'] at hne
     exact Equiv.Perm.mem_support.mpr fun hf => hne (congrArg Subtype.val hf)
   · intro y1 _ y2 _ h
@@ -6149,7 +6149,7 @@ lemma matchingWeight_ofSubtype {α : Type*} [Fintype α] [DecidableEq α]
     rw [Equiv.Perm.ofSubtype_apply_coe]
     exact fun hx => hne (Subtype.ext hx)
   · intro y hy
-    have hy' : y ∈ s := support_ofSubtype_subset u hy
+    have hy' : y ∈ s := zz05 u hy
     simp [Equiv.Perm.ofSubtype_apply_of_mem u hy']
 
 lemma cayleySum_of_isEmpty {α : Type*} [Fintype α] [DecidableEq α] [LinearOrder α]
@@ -6195,7 +6195,7 @@ lemma matchingSum_fin_two (x : Fin 2 → ℂ) :
 lemma cayleySum_eq_matching_fin_two {x : Fin 2 → ℂ} (hx : x 0 ≠ x 1) :
     cayleySum x = (4 : ℂ) * (∏ i, x i) * matchingSum x := by
   rw [cayleySum_fin_two, matchingSum_fin_two,
-    one_add_cayleyWeight_eq_matching x Fin.zero_ne_one hx, Fin.prod_univ_two]
+    zz1e x Fin.zero_ne_one hx, Fin.prod_univ_two]
   ring
 
 lemma matchingWeight_permCongr {α β : Type*} [Fintype α] [Fintype β]
@@ -6219,12 +6219,12 @@ lemma support_eq_univ_permCongr_iff {α β : Type*} [Fintype α] [Fintype β]
   constructor
   · intro h
     have hmap : σ.support.map e.toEmbedding = univ := by
-      rw [← support_permCongr, h]
+      rw [← zz0v, h]
     refine eq_univ_of_card _ ?_
     have hc := card_map (s := σ.support) e.toEmbedding
     rw [hmap, card_univ] at hc
     simpa [Fintype.card_congr e] using hc.symm
-  · exact support_univ_permCongr e
+  · exact zz20 e
 
 lemma matchingSum_permCongr {α β : Type*} [Fintype α] [Fintype β]
     [DecidableEq α] [DecidableEq β]
@@ -6321,7 +6321,7 @@ lemma support_cycleOf_eq_pair {α : Type*} [Fintype α] [DecidableEq α]
   ext x
   simp [Equiv.Perm.mem_support_cycleOf_iff' hp, sameCycle_of_mul_self hσ]
 
-lemma cycleOf_support_card_eq_two_of_mul_self {α : Type*} [Fintype α]
+lemma zz2a {α : Type*} [Fintype α]
     [DecidableEq α] {σ : Perm α} (hσ : σ * σ = 1) {p : α} (hp : σ p ≠ p) :
     (σ.cycleOf p).support.card = 2 := by
   rw [support_cycleOf_eq_pair hσ hp, card_pair hp.symm]
@@ -6329,7 +6329,7 @@ lemma cycleOf_support_card_eq_two_of_mul_self {α : Type*} [Fintype α]
 lemma cycleOf_eq_swap_of_mul_self {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} (hσ : σ * σ = 1) {p : α} (hp : σ p ≠ p) :
     σ.cycleOf p = Equiv.swap p (σ p) :=
-  cycleOf_eq_swap_of_card_two (cycleOf_support_card_eq_two_of_mul_self hσ hp)
+  zz14 (zz2a hσ hp)
 
 lemma ofSubtype_mul_self {α : Type*} [DecidableEq α] {s : Finset α}
     (u : Perm {a // a ∈ s}) :
@@ -6348,7 +6348,7 @@ lemma swap_mul_ofSubtype_mul_self {α : Type*} [Fintype α] [DecidableEq α]
     (Equiv.swap p q * Equiv.Perm.ofSubtype u) *
         (Equiv.swap p q * Equiv.Perm.ofSubtype u) =
       Equiv.Perm.ofSubtype (u * u) := by
-  have hdisj := disjoint_swap_ofSubtype_pair hpq u
+  have hdisj := zz0e hpq u
   have hss : Equiv.swap p q * Equiv.swap p q = 1 := by
     ext x
     simp
@@ -6365,7 +6365,7 @@ lemma swap_mul_ofSubtype_mul_self {α : Type*} [Fintype α] [DecidableEq α]
     _ = Equiv.Perm.ofSubtype (u * u) := by
         rw [hss, ofSubtype_mul_self, one_mul]
 
-lemma swap_mul_ofSubtype_mul_self_eq_one_iff {α : Type*} [Fintype α]
+lemma zz2e {α : Type*} [Fintype α]
     [DecidableEq α] {p q : α} (hpq : p ≠ q)
     (u : Perm {a // a ∈ ({p, q} : Finset α)ᶜ}) :
     (Equiv.swap p q * Equiv.Perm.ofSubtype u) *
@@ -6387,14 +6387,14 @@ lemma support_ofSubtype_eq_iff {α : Type*} [Fintype α] [DecidableEq α]
     exact Equiv.Perm.mem_support.mpr fun hf => hne (congrArg Subtype.val hf)
   · exact support_ofSubtype_eq
 
-lemma support_swap_mul_ofSubtype {α : Type*} [Fintype α] [DecidableEq α]
+lemma zz2n {α : Type*} [Fintype α] [DecidableEq α]
     {p q : α} (hpq : p ≠ q) (u : Perm {a // a ∈ ({p, q} : Finset α)ᶜ}) :
     (Equiv.swap p q * Equiv.Perm.ofSubtype u).support =
       ({p, q} : Finset α) ∪ (Equiv.Perm.ofSubtype u).support :=
-  (disjoint_swap_ofSubtype_pair hpq u).support_mul.trans
+  (zz0e hpq u).support_mul.trans
     (by rw [Equiv.Perm.support_swap hpq])
 
-lemma support_swap_mul_ofSubtype_eq_univ_iff {α : Type*} [Fintype α]
+lemma zz2f {α : Type*} [Fintype α]
     [DecidableEq α] {p q : α} (hpq : p ≠ q)
     (u : Perm {a // a ∈ ({p, q} : Finset α)ᶜ}) :
     (Equiv.swap p q * Equiv.Perm.ofSubtype u).support = univ ↔
@@ -6403,9 +6403,9 @@ lemma support_swap_mul_ofSubtype_eq_univ_iff {α : Type*} [Fintype α]
   · intro h
     refine (support_ofSubtype_eq_iff u).1 ?_
     have hunion : ({p, q} : Finset α) ∪ (Equiv.Perm.ofSubtype u).support = univ := by
-      rw [← support_swap_mul_ofSubtype hpq u, h]
+      rw [← zz2n hpq u, h]
     have hsub : (Equiv.Perm.ofSubtype u).support ⊆ ({p, q} : Finset α)ᶜ :=
-      support_ofSubtype_subset u
+      zz05 u
     refine Subset.antisymm hsub ?_
     intro x hx
     have hxuniv : x ∈ ({p, q} : Finset α) ∪ (Equiv.Perm.ofSubtype u).support := by
@@ -6413,7 +6413,7 @@ lemma support_swap_mul_ofSubtype_eq_univ_iff {α : Type*} [Fintype α]
       exact mem_univ x
     exact (mem_union.mp hxuniv).resolve_left (mem_compl.mp hx)
   · intro h
-    rw [support_swap_mul_ofSubtype hpq u, (support_ofSubtype_eq_iff u).2 h,
+    rw [zz2n hpq u, (support_ofSubtype_eq_iff u).2 h,
       union_compl]
 
 lemma matchingWeight_swap_mul_ofSubtype {α : Type*} [Fintype α]
@@ -6422,7 +6422,7 @@ lemma matchingWeight_swap_mul_ofSubtype {α : Type*} [Fintype α]
     matchingWeight x (Equiv.swap p q * Equiv.Perm.ofSubtype u) =
       matchingWeight x (Equiv.swap p q) *
         matchingWeight (fun a : {a // a ∈ ({p, q} : Finset α)ᶜ} => x a.1) u := by
-  rw [matchingWeight_mul_disjoint x (disjoint_swap_ofSubtype_pair hpq u),
+  rw [matchingWeight_mul_disjoint x (zz0e hpq u),
     matchingWeight_ofSubtype]
 
 lemma matching_swap_mul_ofSubtype_iff {α : Type*} [Fintype α] [DecidableEq α]
@@ -6432,8 +6432,8 @@ lemma matching_swap_mul_ofSubtype_iff {α : Type*} [Fintype α] [DecidableEq α]
         (Equiv.swap p q * Equiv.Perm.ofSubtype u) *
           (Equiv.swap p q * Equiv.Perm.ofSubtype u) = 1 ↔
       u.support = univ ∧ u * u = 1 := by
-  rw [support_swap_mul_ofSubtype_eq_univ_iff hpq u,
-    swap_mul_ofSubtype_mul_self_eq_one_iff hpq u]
+  rw [zz2f hpq u,
+    zz2e hpq u]
 
 open scoped Classical in
 lemma matchingSum_eq_recurrence {α : Type*} [Fintype α] [DecidableEq α]
@@ -6503,7 +6503,7 @@ lemma cycleType_replicate_two_of_mul_self {n : ℕ} {σ : Perm (Fin (2 * n))}
     σ.cycleType = Multiset.replicate n 2 := by
   have hpow : σ ^ 2 = 1 := by rw [pow_two, hsq]
   have hrep := Equiv.Perm.cycleType_of_pow_prime_eq_one (p := 2) hpow
-  exact cycleType_eq_replicate_two hsup fun m hm =>
+  exact zz2q hsup fun m hm =>
     (Multiset.mem_replicate.mp (hrep ▸ hm)).2
 
 lemma mul_self_of_cycleType_replicate {α : Type*} [Fintype α] [DecidableEq α]
@@ -6527,7 +6527,7 @@ lemma fpfinv_iff_cycleType {n : ℕ} {σ : Perm (Fin (2 * n))} :
 lemma matchingWeight_eq_prod {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → ℂ) {σ : Perm α} (h : σ.support = univ) :
     matchingWeight x σ = ∏ a, (x a - x (σ a))⁻¹ := by
-  rw [matchingWeight_eq_prod_support, h]
+  rw [zz06, h]
 
 lemma cayleySumOn_permCongr {α : Type*} [Fintype α] [DecidableEq α]
     [LinearOrder α] (s : Finset α) (x : α → ℂ)
@@ -6608,7 +6608,7 @@ lemma cayleySum_eq_matching_fin :
           · have hpq : (0 : Fin n) ≠ q := Ne.symm hq
             have hxq : x 0 ≠ x q := fun h => hq (hx h).symm
             rw [if_neg hq, if_neg hq,
-              one_add_cayleyWeight_eq_matching x hpq hxq]
+              zz1e x hpq hxq]
             set s := ({0, q} : Finset (Fin n))ᶜ
             have hk : Fintype.card {a // a ∈ s} = n - 2 := by
               dsimp [s]
@@ -6729,7 +6729,7 @@ lemma long_fiber_edge {N : ℕ} (x : Fin N → ℂ) (hx : Function.Injective x)
       · let p : {a // a ∈ s} := ⟨s.min' hsn, min'_mem s hsn⟩
         have hp : p.1 = s.min' hsn := rfl
         have hcard : 2 ≤ Fintype.card {q : {a // a ∈ s} // q ≠ p} :=
-          two_le_card_subtype_ne_of_card_three (p := p) hs3
+          zz0k (p := p) hs3
         let φ : (Fin (Fintype.card {q : {a // a ∈ s} // q ≠ p}) ≃
             {q : {a // a ∈ s} // q ≠ p}) → Perm (Fin N) := fun e =>
           Equiv.Perm.ofSubtype (listingPerm (p := p) e) * τ
@@ -6747,8 +6747,8 @@ lemma long_fiber_edge {N : ℕ} (x : Fin N → ℂ) (hx : Function.Injective x)
             ?_ ?_).symm
         · intro σ hσ
           split_ifs with hfiber
-          · exact (hσ (Set.mem_range.mpr (mem_range_listing_of_longKey hsn p hp
-              hfiber.1 hfiber.2.2 (derangement_support_univ hfiber.2.1)))).elim
+          · exact (hσ (Set.mem_range.mpr (zz23 hsn p hp
+              hfiber.1 hfiber.2.2 (zz0m hfiber.2.1)))).elim
           · rfl
         · intro e
           have hdist' : ∀ a ∈ longPoints τ, p.1 ≤ a := by
@@ -6774,7 +6774,7 @@ lemma long_fiber_edge {N : ℕ} (x : Fin N → ℂ) (hx : Function.Injective x)
         intro σ
         split_ifs with hfiber
         · exact (hτ (remainder_support_of_longKey hfiber.1 hfiber.2.2
-            (derangement_support_univ hfiber.2.1))).elim
+            (zz0m hfiber.2.1))).elim
         · rfl
       exact (Fintype.sum_congr _ _ h0).trans (by simp)
   · have h0 : ∀ σ : Perm (Fin N),
@@ -6783,7 +6783,7 @@ lemma long_fiber_edge {N : ℕ} (x : Fin N → ℂ) (hx : Function.Injective x)
         else 0) = 0 := by
       intro σ
       split_ifs with hfiber
-      · exact (hs3 (three_le_card_fst_longKey hfiber.1 hfiber.2.2)).elim
+      · exact (hs3 (zz36 hfiber.1 hfiber.2.2)).elim
       · rfl
     exact (Fintype.sum_congr _ _ h0).trans (by simp)
 
@@ -6804,7 +6804,7 @@ lemma long_fiber_signed_edge {N : ℕ}
           else 0) := by
     intro σ
     split_ifs with h
-    · rw [sign_eq_of_mem_longKey h.1 h.2.2 (derangement_support_univ h.2.1)]
+    · rw [sign_eq_of_mem_longKey h.1 h.2.2 (zz0m h.2.1)]
     · rw [mul_zero]
   simp_rw [hterm, ← mul_sum, long_fiber_edge x hx s τ, mul_zero]
 
@@ -6828,7 +6828,7 @@ lemma long_cycle_signed_edge_sum {N : ℕ}
       Fintype.sum_congr _ _ fun τ => long_fiber_signed_edge x hx s τ) (by simp)
 
 
-lemma signed_derangement_edge_eq_involution {n : ℕ} (hn : 1 ≤ n)
+lemma zz2s {n : ℕ} (hn : 1 ≤ n)
     (x : Fin (2 * n) → ℂ) (hx : Function.Injective x) :
     (∑ σ : Perm (Fin (2 * n)),
       if (∀ i, σ i ≠ i) then
@@ -6854,19 +6854,19 @@ lemma signed_derangement_edge_eq_involution {n : ℕ} (hn : 1 ≤ n)
     intro σ
     by_cases hder : ∀ i, σ i ≠ i
     · have hcases :=
-        derangement_long_cycle_or_replicate_two (derangement_support_univ hder)
+        zz29 (zz0m hder)
       rcases hcases with hL | hinv
       · have hne : (longPoints σ).Nonempty := longPoints_nonempty_iff.2 hL
         have hninv : ¬ σ.cycleType = Multiset.replicate n 2 := by
           intro hct
           obtain ⟨a, ha⟩ := hne
-          exact not_mem_longPoints_of_cycleType_eq_two hct ha
+          exact zz0x hct ha
         rw [if_pos hder, if_pos ⟨hder, hne⟩,
           if_neg (mt And.right hninv), add_zero]
       · have hnlong : ¬ (longPoints σ).Nonempty := by
           intro hne
           obtain ⟨a, ha⟩ := hne
-          exact not_mem_longPoints_of_cycleType_eq_two hinv ha
+          exact zz0x hinv ha
         rw [if_pos hder, if_neg (mt And.right hnlong), if_pos ⟨hder, hinv⟩,
           zero_add]
     · rw [if_neg hder, if_neg (mt And.left hder), if_neg (mt And.left hder),
@@ -6883,7 +6883,7 @@ noncomputable def differenceMatrix {N : ℕ} (x : Fin N → ℂ) :
 lemma differenceMatrix_derangement {N : ℕ} (x : Fin N → ℂ)
     (σ : Perm (Fin N)) (hσ : ∀ i, σ i ≠ i) :
     (∏ i, differenceMatrix x (σ i) i) = cycleEdgeWeight x σ := by
-  rw [cycleEdgeWeight, derangement_support_univ hσ]
+  rw [cycleEdgeWeight, zz0m hσ]
   apply prod_congr rfl
   intro i _
   simp [differenceMatrix, hσ i]
@@ -6913,7 +6913,7 @@ theorem determinant_differenceMatrix {n : ℕ} (hn : 1 ≤ n)
     · rw [differenceMatrix_derangement x σ h]
     · rfl
   simp_rw [ht]
-  rw [signed_derangement_edge_eq_involution hn x hx]
+  rw [zz2s hn x hx]
   unfold matchingSum
   rw [mul_sum]
   apply sum_congr rfl
@@ -6931,7 +6931,7 @@ theorem permanent_cayley_eq_difference_det {n : ℕ} (hn : 1 ≤ n)
     (x : Fin (2 * n) → ℂ) (hx : Function.Injective x) :
     (cayleyMatrix x).permanent =
       (-1 : ℂ) ^ n * 4 ^ n * (∏ i, x i) * (differenceMatrix x).det := by
-  rw [permanent_cayleyMatrix_eq_cayleySum,
+  rw [zz12,
     cayleySum_eq_matching x hx (by simp),
     determinant_differenceMatrix hn x hx]
   have hcard : Fintype.card (Fin (2 * n)) / 2 = n := by simp
@@ -7083,7 +7083,7 @@ lemma calogero_shift {N : ℕ} [NeZero N] {ζ : ℂ}
   change calogero N ζ (i + a) (j + a) = calogero N ζ i j
   by_cases hij : i = j
   · simp [hij, calogero]
-  · rw [calogero_apply_ne (by simpa using hij), calogero_apply_ne hij,
+  · rw [zz2x (by simpa using hij), zz2x hij,
       zpow_int_val_sub hζ, zpow_int_val_sub hζ, add_sub_add_right_eq_sub]
 
 lemma calogero_adjugate_diag {N : ℕ} [NeZero N] {ζ : ℂ}
@@ -7133,7 +7133,7 @@ lemma rootMatrix_eq_cayley {n : ℕ} {ζ : ℂ}
   ext i j
   by_cases hij : i = j
   · simp [rootMatrix, cayleyMatrix, hij]
-  · rw [cayleyMatrix_apply_ne _ hij]
+  · rw [zz0o _ hij]
     change (if i = j then 1 else _) = _
     rw [if_neg hij]
     have hne : j.castSucc ≠ i.castSucc := by simpa using Ne.symm hij
@@ -7145,13 +7145,13 @@ lemma calogero_minor_eq_difference {n : ℕ} {ζ : ℂ}
       Matrix.of (fun i j : Fin (2 * n) =>
         (-2 * ζ ^ j.val) * differenceMatrix (fun k => ζ ^ k.val) i j) := by
   have : NeZero (2 * n + 1) := ⟨by omega⟩
-  have hz := zeta_ne_zero hζ
+  have hz := zz1z hζ
   ext i j
   by_cases hij : i = j
   · simp [hij, calogero, differenceMatrix]
   · have hij' : i.castSucc ≠ j.castSucc := by simpa using hij
     change calogero (2 * n + 1) ζ i.castSucc j.castSucc = _
-    rw [calogero_apply_ne hij']
+    rw [zz2x hij']
     simp only [Fin.val_castSucc, Matrix.of_apply, differenceMatrix, if_neg hij]
     have hj : ζ ^ j.val ≠ 0 := pow_ne_zero _ hz
     rw [zpow_sub₀ hz, zpow_natCast, zpow_natCast]

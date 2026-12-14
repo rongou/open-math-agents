@@ -3,43 +3,45 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic
 
+open PowerSeries
+
 namespace OeisA396807Proof
 
 open OMA.S_oeis_a396807
 
 private noncomputable def psComp10 (F G : PowerSeries (ZMod 10)) : PowerSeries (ZMod 10) :=
-  PowerSeries.mk fun n =>
-    ∑ k ∈ Finset.range (n + 1), PowerSeries.coeff k F * PowerSeries.coeff n (G ^ k)
+  mk fun n =>
+    ∑ k ∈ Finset.range (n + 1), coeff k F * coeff n (G ^ k)
 
 private noncomputable def M (a : ZMod 10) : PowerSeries (ZMod 10) :=
-  PowerSeries.mk fun n => if n = 0 then 0 else a ^ (n - 1)
+  mk fun n => if n = 0 then 0 else a ^ (n - 1)
 
 private lemma coeff_X_mul_ps {R : Type*} [CommRing R] (f : PowerSeries R) (n : ℕ) :
-    PowerSeries.coeff n (PowerSeries.X * f) = if n = 0 then 0 else PowerSeries.coeff (n - 1) f := by
-  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => PowerSeries.coeff i (PowerSeries.X : PowerSeries R) * PowerSeries.coeff j f)]
+    coeff n (X * f) = if n = 0 then 0 else coeff (n - 1) f := by
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => coeff i (X : PowerSeries R) * coeff j f)]
   cases n with
-  | zero => simp [PowerSeries.coeff_X]
+  | zero => simp [coeff_X]
   | succ n =>
     simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
     rw [Finset.sum_eq_single 1]
-    · simp [PowerSeries.coeff_X]
-    · intro i _ hne; simp [PowerSeries.coeff_X, hne]
+    · simp [coeff_X]
+    · intro i _ hne; simp [coeff_X, hne]
     · intro h; exact absurd (Finset.mem_range.mpr (by omega)) h
 
 private lemma one_sub_mul_M (a : ZMod 10) :
-    (1 - PowerSeries.C a * PowerSeries.X) * M a = PowerSeries.X := by
+    (1 - C a * X) * M a = X := by
   ext n
-  rw [sub_mul, one_mul, map_sub, mul_assoc, PowerSeries.coeff_C_mul, coeff_X_mul_ps]
+  rw [sub_mul, one_mul, map_sub, mul_assoc, coeff_C_mul, coeff_X_mul_ps]
   cases n with
   | zero =>
-    simp [M, PowerSeries.coeff_X]
+    simp [M, coeff_X]
   | succ n =>
-    rw [PowerSeries.coeff_X]
+    rw [coeff_X]
     cases n with
     | zero => simp [M]
     | succ n =>
-      simp only [M, PowerSeries.coeff_mk, Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel,
+      simp only [M, coeff_mk, Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel,
         show n + 1 + 1 ≠ 1 by omega]
       rw [pow_succ']
       ring
@@ -55,7 +57,7 @@ private lemma hockey_stick (k m : ℕ) :
 
 private lemma coeff_M_pow (b : ZMod 10) :
     ∀ k n : ℕ, 1 ≤ k →
-      PowerSeries.coeff n (M b ^ k) =
+      coeff n (M b ^ k) =
         if k ≤ n then (Nat.choose (n - 1) (k - 1) : ZMod 10) * b ^ (n - k) else 0 := by
   intro k
   induction k with
@@ -66,24 +68,24 @@ private lemma coeff_M_pow (b : ZMod 10) :
     | zero =>
       rw [pow_one]
       simp only [M, Nat.sub_self, Nat.choose_zero_right, Nat.cast_one, one_mul,
-        PowerSeries.coeff_mk]
+        coeff_mk]
       by_cases hn : n = 0
       · subst hn; simp
       · have h1 : 1 ≤ n := by omega
         simp [hn, h1]
     | succ k =>
-      rw [pow_succ, PowerSeries.coeff_mul,
+      rw [pow_succ, coeff_mul,
         Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-          (fun i j => PowerSeries.coeff i (M b ^ (k + 1)) * PowerSeries.coeff j (M b))]
+          (fun i j => coeff i (M b ^ (k + 1)) * coeff j (M b))]
       have hterm : ∀ i ∈ Finset.range (n + 1),
-          PowerSeries.coeff i (M b ^ (k + 1)) * PowerSeries.coeff (n - i) (M b) =
+          coeff i (M b ^ (k + 1)) * coeff (n - i) (M b) =
           if k + 1 ≤ i ∧ i < n then
             (Nat.choose (i - 1) k : ZMod 10) * b ^ (n - (k + 2))
           else 0 := by
         intro i hi
         rw [Finset.mem_range] at hi
         rw [ih i (by omega)]
-        simp only [M, PowerSeries.coeff_mk, Nat.add_sub_cancel]
+        simp only [M, coeff_mk, Nat.add_sub_cancel]
         by_cases hcond : k + 1 ≤ i ∧ i < n
         · rcases hcond with ⟨h1, h2⟩
           have hne : n - i ≠ 0 := by omega
@@ -131,121 +133,121 @@ private lemma coeff_M_pow (b : ZMod 10) :
 
 private lemma psComp10_M (a b : ZMod 10) : psComp10 (M a) (M b) = M (a + b) := by
   ext n
-  simp only [psComp10, PowerSeries.coeff_mk]
+  simp only [psComp10, coeff_mk]
   cases n with
   | zero => simp [M]
   | succ n =>
-    have hM_rhs : PowerSeries.coeff (n + 1) (M (a + b)) = (a + b) ^ n := by simp [M]
-    have hM0 : PowerSeries.coeff 0 (M a) = 0 := by simp [M]
+    have hM_rhs : coeff (n + 1) (M (a + b)) = (a + b) ^ n := by simp [M]
+    have hM0 : coeff 0 (M a) = 0 := by simp [M]
     rw [hM_rhs, Finset.sum_range_succ', hM0, zero_mul, add_zero]
     have hterm : ∀ k ∈ Finset.range (n + 1),
-        PowerSeries.coeff (k + 1) (M a) * PowerSeries.coeff (n + 1) (M b ^ (k + 1)) =
+        coeff (k + 1) (M a) * coeff (n + 1) (M b ^ (k + 1)) =
         a ^ k * b ^ (n - k) * (Nat.choose n k : ZMod 10) := by
       intro k hk
       rw [Finset.mem_range] at hk
-      have hMa : PowerSeries.coeff (k + 1) (M a) = a ^ k := by simp [M]
+      have hMa : coeff (k + 1) (M a) = a ^ k := by simp [M]
       rw [hMa, coeff_M_pow b (k + 1) (n + 1) (by omega)]
       simp only [Nat.add_sub_cancel, show k + 1 ≤ n + 1 by omega, ↓reduceIte,
         show n + 1 - (k + 1) = n - k by omega]
       ring
     rw [Finset.sum_congr rfl hterm, ← add_pow]
 
-private lemma X_add_M5_mul_M6 : PowerSeries.X + M 5 * M 6 = M 1 := by
-  have h11 : (1 - PowerSeries.C (5 : ZMod 10) * PowerSeries.X) *
-      (1 - PowerSeries.C (6 : ZMod 10) * PowerSeries.X) = 1 - PowerSeries.X := by
-    have h11' : PowerSeries.C (5 : ZMod 10) + PowerSeries.C (6 : ZMod 10) = 1 := by
+private lemma X_add_M5_mul_M6 : X + M 5 * M 6 = M 1 := by
+  have h11 : (1 - C (5 : ZMod 10) * X) *
+      (1 - C (6 : ZMod 10) * X) = 1 - X := by
+    have h11' : C (5 : ZMod 10) + C (6 : ZMod 10) = 1 := by
       rw [← map_add, show (5 : ZMod 10) + 6 = 1 by decide, map_one]
-    have h30' : PowerSeries.C (5 : ZMod 10) * PowerSeries.C (6 : ZMod 10) = 0 := by
+    have h30' : C (5 : ZMod 10) * C (6 : ZMod 10) = 0 := by
       rw [← map_mul, show (5 : ZMod 10) * 6 = 0 by decide, map_zero]
-    calc (1 - PowerSeries.C (5 : ZMod 10) * PowerSeries.X) *
-            (1 - PowerSeries.C (6 : ZMod 10) * PowerSeries.X)
-        = 1 - (PowerSeries.C (5 : ZMod 10) + PowerSeries.C (6 : ZMod 10)) * PowerSeries.X +
-            (PowerSeries.C (5 : ZMod 10) * PowerSeries.C (6 : ZMod 10)) * PowerSeries.X ^ 2 := by
+    calc (1 - C (5 : ZMod 10) * X) *
+            (1 - C (6 : ZMod 10) * X)
+        = 1 - (C (5 : ZMod 10) + C (6 : ZMod 10)) * X +
+            (C (5 : ZMod 10) * C (6 : ZMod 10)) * X ^ 2 := by
             ring
-      _ = 1 - PowerSeries.X := by rw [h11', h30']; ring
-  have hmul : (1 - PowerSeries.X) * (PowerSeries.X + M 5 * M 6) =
-      (1 - PowerSeries.X) * M 1 := by
-    have hR : (1 - PowerSeries.X) * M 1 = PowerSeries.X := by
+      _ = 1 - X := by rw [h11', h30']; ring
+  have hmul : (1 - X) * (X + M 5 * M 6) =
+      (1 - X) * M 1 := by
+    have hR : (1 - X) * M 1 = X := by
       simpa using one_sub_mul_M 1
     rw [hR, mul_add]
-    have hM56 : (1 - PowerSeries.X) * (M 5 * M 6) = PowerSeries.X * PowerSeries.X := by
-      calc (1 - PowerSeries.X) * (M 5 * M 6)
-          = ((1 - PowerSeries.C (5 : ZMod 10) * PowerSeries.X) * M 5) *
-              ((1 - PowerSeries.C (6 : ZMod 10) * PowerSeries.X) * M 6) := by
+    have hM56 : (1 - X) * (M 5 * M 6) = X * X := by
+      calc (1 - X) * (M 5 * M 6)
+          = ((1 - C (5 : ZMod 10) * X) * M 5) *
+              ((1 - C (6 : ZMod 10) * X) * M 6) := by
               rw [← h11]; ring
-        _ = PowerSeries.X * PowerSeries.X := by rw [one_sub_mul_M 5, one_sub_mul_M 6]
+        _ = X * X := by rw [one_sub_mul_M 5, one_sub_mul_M 6]
     rw [hM56]
     ring
-  have hinv : (PowerSeries.mk fun _ => (1 : ZMod 10)) * (1 - PowerSeries.X) = 1 := by
+  have hinv : (mk fun _ => (1 : ZMod 10)) * (1 - X) = 1 := by
     ext n
-    rw [mul_sub, mul_one, map_sub, mul_comm _ PowerSeries.X, coeff_X_mul_ps]
+    rw [mul_sub, mul_one, map_sub, mul_comm _ X, coeff_X_mul_ps]
     cases n with
     | zero => simp
     | succ n => simp
-  calc PowerSeries.X + M 5 * M 6
-      = 1 * (PowerSeries.X + M 5 * M 6) := (one_mul _).symm
-    _ = ((PowerSeries.mk fun _ => (1 : ZMod 10)) * (1 - PowerSeries.X)) * (PowerSeries.X + M 5 * M 6) := by
+  calc X + M 5 * M 6
+      = 1 * (X + M 5 * M 6) := (one_mul _).symm
+    _ = ((mk fun _ => (1 : ZMod 10)) * (1 - X)) * (X + M 5 * M 6) := by
         rw [hinv]
-    _ = (PowerSeries.mk fun _ => (1 : ZMod 10)) * ((1 - PowerSeries.X) * (PowerSeries.X + M 5 * M 6)) := by
+    _ = (mk fun _ => (1 : ZMod 10)) * ((1 - X) * (X + M 5 * M 6)) := by
         rw [mul_assoc]
-    _ = (PowerSeries.mk fun _ => (1 : ZMod 10)) * ((1 - PowerSeries.X) * M 1) := by rw [hmul]
-    _ = ((PowerSeries.mk fun _ => (1 : ZMod 10)) * (1 - PowerSeries.X)) * M 1 := by rw [mul_assoc]
+    _ = (mk fun _ => (1 : ZMod 10)) * ((1 - X) * M 1) := by rw [hmul]
+    _ = ((mk fun _ => (1 : ZMod 10)) * (1 - X)) * M 1 := by rw [mul_assoc]
     _ = 1 * M 1 := by rw [hinv]
     _ = M 1 := one_mul _
 
-private lemma coeff_zero_psIter {A : PowerSeries ℤ} (hA0 : PowerSeries.coeff 0 A = 0) :
-    ∀ k : ℕ, PowerSeries.coeff 0 (psIter A k) = 0 := by
+private lemma coeff_zero_psIter {A : PowerSeries ℤ} (hA0 : coeff 0 A = 0) :
+    ∀ k : ℕ, coeff 0 (psIter A k) = 0 := by
   intro k
   induction k with
-  | zero => simp [psIter, PowerSeries.coeff_X]
+  | zero => simp [psIter, coeff_X]
   | succ k _ =>
     simp [psIter, psComp, hA0]
 
 private lemma map_psComp (F G : PowerSeries ℤ) :
-    PowerSeries.map (Int.castRingHom (ZMod 10)) (psComp F G) =
-    psComp10 (PowerSeries.map (Int.castRingHom (ZMod 10)) F)
-             (PowerSeries.map (Int.castRingHom (ZMod 10)) G) := by
+    map (Int.castRingHom (ZMod 10)) (psComp F G) =
+    psComp10 (map (Int.castRingHom (ZMod 10)) F)
+             (map (Int.castRingHom (ZMod 10)) G) := by
   ext n
-  simp only [PowerSeries.coeff_map, psComp, psComp10, PowerSeries.coeff_mk, map_sum, map_mul,
+  simp only [coeff_map, psComp, psComp10, coeff_mk, map_sum, map_mul,
     ← map_pow]
 
 private lemma coeff_pow_congr {F G : PowerSeries (ZMod 10)} {m : ℕ}
-    (hagree : ∀ j ≤ m, PowerSeries.coeff j F = PowerSeries.coeff j G) :
-    ∀ k : ℕ, ∀ j ≤ m, PowerSeries.coeff j (F ^ k) = PowerSeries.coeff j (G ^ k) := by
+    (hagree : ∀ j ≤ m, coeff j F = coeff j G) :
+    ∀ k : ℕ, ∀ j ≤ m, coeff j (F ^ k) = coeff j (G ^ k) := by
   intro k
   induction k with
   | zero => intro j _; rfl
   | succ k ih =>
     intro j hj
-    rw [pow_succ, pow_succ, PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+    rw [pow_succ, pow_succ, coeff_mul, coeff_mul]
     apply Finset.sum_congr rfl
     intro x hx
     have hx' : x.1 + x.2 = j := by simpa using hx
     rw [ih x.1 (by omega), hagree x.2 (by omega)]
 
 private lemma coeff_psComp10_congr {F1 F2 G1 G2 : PowerSeries (ZMod 10)} {m : ℕ}
-    (hF : ∀ j ≤ m, PowerSeries.coeff j F1 = PowerSeries.coeff j F2)
-    (hG : ∀ j ≤ m, PowerSeries.coeff j G1 = PowerSeries.coeff j G2) :
-    ∀ j ≤ m, PowerSeries.coeff j (psComp10 F1 G1) = PowerSeries.coeff j (psComp10 F2 G2) := by
+    (hF : ∀ j ≤ m, coeff j F1 = coeff j F2)
+    (hG : ∀ j ≤ m, coeff j G1 = coeff j G2) :
+    ∀ j ≤ m, coeff j (psComp10 F1 G1) = coeff j (psComp10 F2 G2) := by
   intro j hj
-  simp only [psComp10, PowerSeries.coeff_mk]
+  simp only [psComp10, coeff_mk]
   apply Finset.sum_congr rfl
   intro k hk
   rw [Finset.mem_range] at hk
   rw [hF k (by omega), coeff_pow_congr hG k j hj]
 
 private lemma map_A_eq_M1 {A : PowerSeries ℤ} (hA : IsA396807 A) :
-    PowerSeries.map (Int.castRingHom (ZMod 10)) A = M 1 := by
-  let phi : PowerSeries ℤ →+* PowerSeries (ZMod 10) := PowerSeries.map (Int.castRingHom (ZMod 10))
+    map (Int.castRingHom (ZMod 10)) A = M 1 := by
+  let phi : PowerSeries ℤ →+* PowerSeries (ZMod 10) := map (Int.castRingHom (ZMod 10))
   have hIter_agree : ∀ m : ℕ,
-      (∀ j < m, PowerSeries.coeff j (phi A) = PowerSeries.coeff j (M 1)) →
-      ∀ k : ℕ, ∀ j < m, PowerSeries.coeff j (phi (psIter A k)) = PowerSeries.coeff j (M (k : ZMod 10)) := by
+      (∀ j < m, coeff j (phi A) = coeff j (M 1)) →
+      ∀ k : ℕ, ∀ j < m, coeff j (phi (psIter A k)) = coeff j (M (k : ZMod 10)) := by
     intro m hlt k
     induction k with
     | zero =>
       intro j _
-      simp only [psIter, phi, PowerSeries.map_X, PowerSeries.coeff_X, Nat.cast_zero, M,
-        PowerSeries.coeff_mk]
+      simp only [psIter, phi, map_X, coeff_X, Nat.cast_zero, M,
+        coeff_mk]
       cases j with
       | zero => simp
       | succ j =>
@@ -272,24 +274,24 @@ private lemma map_A_eq_M1 {A : PowerSeries ℤ} (hA : IsA396807 A) :
     | zero =>
       simp [hA.1, M]
     | succ n =>
-      have hphi_eq : phi A = PowerSeries.X + phi (psIter A 5) * phi (psIter A 6) := by
+      have hphi_eq : phi A = X + phi (psIter A 5) * phi (psIter A 6) := by
         have h := congrArg phi hA.2
         simpa [phi] using h
-      rw [hphi_eq, map_add, PowerSeries.coeff_mul]
-      rw [← X_add_M5_mul_M6, map_add, PowerSeries.coeff_mul]
+      rw [hphi_eq, map_add, coeff_mul]
+      rw [← X_add_M5_mul_M6, map_add, coeff_mul]
       congr 1
       apply Finset.sum_congr rfl
       intro x hx
       have hx' : x.1 + x.2 = n + 1 := by simpa using hx
       by_cases hx1 : x.1 = 0
-      · have h0L : PowerSeries.coeff 0 (phi (psIter A 5)) = 0 := by
+      · have h0L : coeff 0 (phi (psIter A 5)) = 0 := by
           simp [phi, coeff_zero_psIter hA.1 5]
-        have h0R : PowerSeries.coeff 0 (M 5) = 0 := by simp [M]
+        have h0R : coeff 0 (M 5) = 0 := by simp [M]
         rw [hx1, h0L, h0R, zero_mul, zero_mul]
       · by_cases hx2 : x.2 = 0
-        · have h0L : PowerSeries.coeff 0 (phi (psIter A 6)) = 0 := by
+        · have h0L : coeff 0 (phi (psIter A 6)) = 0 := by
             simp [phi, coeff_zero_psIter hA.1 6]
-          have h0R : PowerSeries.coeff 0 (M 6) = 0 := by simp [M]
+          have h0R : coeff 0 (M 6) = 0 := by simp [M]
           rw [hx2, h0L, h0R, mul_zero, mul_zero]
         · have h5 := hIter_agree (n + 1) ih 5 x.1 (by omega)
           have h6 := hIter_agree (n + 1) ih 6 x.2 (by omega)
@@ -297,12 +299,12 @@ private lemma map_A_eq_M1 {A : PowerSeries ℤ} (hA : IsA396807 A) :
           rfl
 
 private lemma map_psIter_eq_Mk {A : PowerSeries ℤ} (hA : IsA396807 A) (k : ℕ) :
-    PowerSeries.map (Int.castRingHom (ZMod 10)) (psIter A k) = M (k : ZMod 10) := by
+    map (Int.castRingHom (ZMod 10)) (psIter A k) = M (k : ZMod 10) := by
   induction k with
   | zero =>
     ext n
-    simp only [psIter, PowerSeries.map_X, PowerSeries.coeff_X, Nat.cast_zero, M,
-      PowerSeries.coeff_mk]
+    simp only [psIter, map_X, coeff_X, Nat.cast_zero, M,
+      coeff_mk]
     cases n with
     | zero => simp
     | succ n =>
@@ -319,16 +321,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a396807.main := by
   intro A hA
   constructor
   · intro n hn
-    change PowerSeries.coeff n A ≡ 1 [ZMOD ((10 : ℕ) : ℤ)]
+    change coeff n A ≡ 1 [ZMOD ((10 : ℕ) : ℤ)]
     rw [← ZMod.intCast_eq_intCast_iff]
-    have h := congrArg (PowerSeries.coeff n) (OeisA396807Proof.map_A_eq_M1 hA)
-    simp only [PowerSeries.coeff_map, Int.coe_castRingHom, OeisA396807Proof.M,
-      PowerSeries.coeff_mk, show n ≠ 0 by omega, ↓reduceIte, one_pow] at h
+    have h := congrArg (coeff n) (OeisA396807Proof.map_A_eq_M1 hA)
+    simp only [coeff_map, Int.coe_castRingHom, OeisA396807Proof.M,
+      coeff_mk, show n ≠ 0 by omega, ↓reduceIte, one_pow] at h
     exact h
   · intro k n hn
-    change PowerSeries.coeff n (OMA.S_oeis_a396807.psIter A k) ≡ (k : ℤ) ^ (n - 1) [ZMOD ((10 : ℕ) : ℤ)]
+    change coeff n (OMA.S_oeis_a396807.psIter A k) ≡ (k : ℤ) ^ (n - 1) [ZMOD ((10 : ℕ) : ℤ)]
     rw [← ZMod.intCast_eq_intCast_iff]
-    have h := congrArg (PowerSeries.coeff n) (OeisA396807Proof.map_psIter_eq_Mk hA k)
-    simp only [PowerSeries.coeff_map, Int.coe_castRingHom, OeisA396807Proof.M,
-      PowerSeries.coeff_mk, show n ≠ 0 by omega, ↓reduceIte] at h
+    have h := congrArg (coeff n) (OeisA396807Proof.map_psIter_eq_Mk hA k)
+    simp only [coeff_map, Int.coe_castRingHom, OeisA396807Proof.M,
+      coeff_mk, show n ≠ 0 by omega, ↓reduceIte] at h
     simpa using h

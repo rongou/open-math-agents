@@ -20,13 +20,13 @@ namespace OMA.P_oeis_a342839_R1_H3
 
 open scoped Nat.Prime
 
-def oddPrimes317 : List ℕ := [
+def q0 : List ℕ := [
   3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
   101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227,
   229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317
 ]
 
-def primes30 : List (ℕ × ℕ) := [
+def q1 : List (ℕ × ℕ) := [
   (7, 4), (11, 7), (13, 10), (17, 4), (19, 7), (23, 10), (29, 1), (31, 30), (37, 21), (41, 26), (43, 33), (47, 11), (53, 23), (59, 2), (61, 59), (67, 38),
   (71, 45), (73, 56), (79, 29), (83, 36), (89, 3), (97, 55), (101, 64), (103, 79), (107, 25), (109, 40), (113, 49), (127, 72), (131, 83), (137, 32), (139, 51), (149, 5),
   (151, 146), (157, 89), (163, 125), (167, 39), (173, 75), (179, 6), (181, 175), (191, 121), (193, 148), (197, 46), (199, 73), (211, 204), (223, 171), (227, 53), (229, 84), (233, 101),
@@ -67,69 +67,69 @@ def primes30 : List (ℕ × ℕ) := [
   (4363, 3345), (4373, 1895), (4391, 2781), (4397, 1026), (4409, 147), (4421, 2800), (4423, 3391), (4441, 4293), (4447, 2520), (4451, 2819), (4457, 1040), (4463, 1934), (4481, 2838), (4483, 3437)
 ]
 
-def hasSmallDiv (bound n : ℕ) : Bool :=
+def q2 (bound n : ℕ) : Bool :=
   (List.range' 2 (bound - 1)).any (fun d => Nat.blt d n && Nat.beq (n % d) 0)
 
-def isStrictInc : List ℕ → Bool
+def q3 : List ℕ → Bool
   | [] => true
   | [_] => true
-  | a :: b :: xs => Nat.blt a b && isStrictInc (b :: xs)
+  | a :: b :: xs => Nat.blt a b && q3 (b :: xs)
 
-def checkComplete (bound : ℕ) : List ℕ → List ℕ → Bool
+def q4 (bound : ℕ) : List ℕ → List ℕ → Bool
   | [], _ => true
-  | q :: qs, [] => hasSmallDiv bound q && checkComplete bound qs []
+  | q :: qs, [] => q2 bound q && q4 bound qs []
   | q :: qs, p :: pt =>
     match Nat.beq q p with
-    | true => checkComplete bound qs pt
-    | false => hasSmallDiv bound q && checkComplete bound qs (p :: pt)
+    | true => q4 bound qs pt
+    | false => q2 bound q && q4 bound qs (p :: pt)
 
-private lemma checkComplete_sound (bound : ℕ) : ∀ (qs ps : List ℕ),
-    checkComplete bound qs ps = true → ∀ q ∈ qs, hasSmallDiv bound q = true ∨ q ∈ ps
+private lemma q5 (bound : ℕ) : ∀ (qs ps : List ℕ),
+    q4 bound qs ps = true → ∀ q ∈ qs, q2 bound q = true ∨ q ∈ ps
   | [], _, _, _, hq => by simp at hq
   | q :: qs, [], hok, x, hx => by
-    simp only [checkComplete, Bool.and_eq_true] at hok
+    simp only [q4, Bool.and_eq_true] at hok
     rcases List.mem_cons.mp hx with rfl | hxs
     · exact Or.inl hok.1
-    · exact checkComplete_sound bound qs [] hok.2 x hxs
+    · exact q5 bound qs [] hok.2 x hxs
   | q :: qs, p :: pt, hok, x, hx => by
-    simp only [checkComplete] at hok
+    simp only [q4] at hok
     cases heq : Nat.beq q p
     · rw [heq] at hok
       simp only [Bool.and_eq_true] at hok
       rcases List.mem_cons.mp hx with rfl | hxs
       · exact Or.inl hok.1
-      · exact checkComplete_sound bound qs (p :: pt) hok.2 x hxs
+      · exact q5 bound qs (p :: pt) hok.2 x hxs
     · rw [heq] at hok
       have hqp : q = p := Nat.beq_eq.mp heq
       rcases List.mem_cons.mp hx with rfl | hxs
       · exact Or.inr (hqp ▸ List.mem_cons_self)
-      · rcases checkComplete_sound bound qs pt hok x hxs with h | h
+      · rcases q5 bound qs pt hok x hxs with h | h
         · exact Or.inl h
         · exact Or.inr (List.mem_cons_of_mem p h)
 
-private lemma pairwise_lt_of_isStrictInc : ∀ l : List ℕ, isStrictInc l = true → l.Pairwise (· < ·)
+private lemma q6 : ∀ l : List ℕ, q3 l = true → l.Pairwise (· < ·)
   | [], _ => List.Pairwise.nil
   | [_], _ => List.pairwise_singleton _ _
   | a :: b :: xs, h => by
-    simp only [isStrictInc, Bool.and_eq_true, Nat.blt_eq] at h
-    have hpw := pairwise_lt_of_isStrictInc (b :: xs) h.2
+    simp only [q3, Bool.and_eq_true, Nat.blt_eq] at h
+    have hpw := q6 (b :: xs) h.2
     refine List.pairwise_cons.mpr ⟨?_, hpw⟩
     intro x hx
     rcases List.mem_cons.mp hx with rfl | hxs
     · exact h.1
     · exact h.1.trans ((List.pairwise_cons.mp hpw).1 x hxs)
 
-private lemma not_hasSmallDiv_of_prime {bound p : ℕ} (hp : p.Prime) : hasSmallDiv bound p = false := by
+private lemma q7 {bound p : ℕ} (hp : p.Prime) : q2 bound p = false := by
   by_contra h
-  have ht : hasSmallDiv bound p = true := by cases hc : hasSmallDiv bound p <;> simp_all
-  simp only [hasSmallDiv, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at ht
+  have ht : q2 bound p = true := by cases hc : q2 bound p <;> simp_all
+  simp only [q2, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at ht
   obtain ⟨d, hd, hlt, hmod⟩ := ht
   rw [List.mem_range'_1] at hd
   have hdvd : d ∣ p := Nat.dvd_of_mod_eq_zero hmod
   rcases hp.eq_one_or_self_of_dvd d hdvd with h1 | hself <;> omega
 
-private lemma prime_of_not_hasSmallDiv {bound p : ℕ} (hb : 2 ≤ bound) (h3 : 3 ≤ p)
-    (hle : p < (bound + 1) ^ 2) (hnd : hasSmallDiv bound p = false) : p.Prime := by
+private lemma q8 {bound p : ℕ} (hb : 2 ≤ bound) (h3 : 3 ≤ p)
+    (hle : p < (bound + 1) ^ 2) (hnd : q2 bound p = false) : p.Prime := by
   by_contra hnp
   have hmf_prime : p.minFac.Prime := Nat.minFac_prime (by omega)
   have hmf_dvd : p.minFac ∣ p := Nat.minFac_dvd p
@@ -137,13 +137,13 @@ private lemma prime_of_not_hasSmallDiv {bound p : ℕ} (hb : 2 ≤ bound) (h3 : 
   have hmf_sq : p.minFac ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) hnp
   have hmf_le : p.minFac ≤ bound := by nlinarith
   have hmf_ge : 2 ≤ p.minFac := hmf_prime.two_le
-  have htrue : hasSmallDiv bound p = true := by
-    simp only [hasSmallDiv, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq]
+  have htrue : q2 bound p = true := by
+    simp only [q2, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq]
     exact ⟨p.minFac, List.mem_range'_1.mpr ⟨by omega, by omega⟩, hmf_lt, Nat.mod_eq_zero_of_dvd hmf_dvd⟩
   rw [hnd] at htrue
   exact Bool.false_ne_true htrue
 
-private lemma coprime_prod_right (a : ℕ) (s : Finset ℕ) (h : ∀ p ∈ s, Nat.Coprime a p) :
+private lemma q9 (a : ℕ) (s : Finset ℕ) (h : ∀ p ∈ s, Nat.Coprime a p) :
     Nat.Coprime a (∏ p ∈ s, p) := by
   classical
   induction s using Finset.induction_on with
@@ -152,7 +152,7 @@ private lemma coprime_prod_right (a : ℕ) (s : Finset ℕ) (h : ∀ p ∈ s, Na
     rw [Finset.prod_insert hb]
     exact (h b (Finset.mem_insert_self b t)).mul_right (ih (fun p hp => h p (Finset.mem_insert_of_mem hp)))
 
-private lemma prod_primes_dvd_nat (n : ℕ) (S : Finset ℕ)
+private lemma q10 (n : ℕ) (S : Finset ℕ)
     (hp : ∀ p ∈ S, p.Prime) (hd : ∀ p ∈ S, p ∣ n) : (∏ p ∈ S, p) ∣ n := by
   classical
   induction S using Finset.induction_on with
@@ -164,72 +164,72 @@ private lemma prod_primes_dvd_nat (n : ℕ) (S : Finset ℕ)
     have hs_d : (∏ p ∈ s, p) ∣ n := ih (fun p h => hp p (Finset.mem_insert_of_mem h))
       (fun p h => hd p (Finset.mem_insert_of_mem h))
     have hcop : Nat.Coprime a (∏ p ∈ s, p) := by
-      apply coprime_prod_right
+      apply q9
       intro p hps
       have hpp : p.Prime := hp p (Finset.mem_insert_of_mem hps)
       have hne : a ≠ p := fun heq => ha (heq ▸ hps)
       exact (Nat.coprime_primes ha_p hpp).mpr hne
     exact hcop.mul_dvd_of_dvd_of_dvd ha_d hs_d
 
--- Prime list certificates for oddPrimes317 and primes30
-private theorem oddPrimes317_ok :
-    oddPrimes317.all (fun p => Nat.ble 3 p && Nat.ble p 317 && Nat.beq (p % 2) 1 && !hasSmallDiv 18 p) = true := by
+-- Prime list certificates for q0 and q1
+private theorem q11 :
+    q0.all (fun p => Nat.ble 3 p && Nat.ble p 317 && Nat.beq (p % 2) 1 && !q2 18 p) = true := by
   decide +kernel
 
-private theorem oddPrimes317_strict : isStrictInc oddPrimes317 = true := by decide +kernel
+private theorem q12 : q3 q0 = true := by decide +kernel
 
-private theorem oddPrimes317_complete :
-    checkComplete 18 ((List.range' 1 164).map (fun m => 2 * m + 1)) oddPrimes317 = true := by
+private theorem q13 :
+    q4 18 ((List.range' 1 164).map (fun m => 2 * m + 1)) q0 = true := by
   decide +kernel
 
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem primes30_ok :
-    primes30.all (fun pi => Nat.ble 7 pi.1 && Nat.ble pi.1 4483 && Nat.beq ((30 * pi.2) % pi.1) 1 && !hasSmallDiv 67 pi.1) = true := by
+private theorem q14 :
+    q1.all (fun pi => Nat.ble 7 pi.1 && Nat.ble pi.1 4483 && Nat.beq ((30 * pi.2) % pi.1) 1 && !q2 67 pi.1) = true := by
   decide +kernel
 
-private theorem primes30_strict : isStrictInc (primes30.map Prod.fst) = true := by decide +kernel
+private theorem q15 : q3 (q1.map Prod.fst) = true := by decide +kernel
 
-def cand30 : List ℕ :=
+def q16 : List ℕ :=
   ((List.range' 0 150).flatMap (fun m =>
     ([1, 7, 11, 13, 17, 19, 23, 29] : List ℕ).map (fun r => 30 * m + r))).filter
     (fun q => Nat.ble 7 q && Nat.ble q 4492)
 
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem primes30_complete :
-    checkComplete 67 cand30 (primes30.map Prod.fst) = true := by
+private theorem q17 :
+    q4 67 q16 (q1.map Prod.fst) = true := by
   decide +kernel
 
-private lemma oddPrimes317_nodup : oddPrimes317.Nodup :=
-  (pairwise_lt_of_isStrictInc oddPrimes317 oddPrimes317_strict).imp (fun h => ne_of_lt h)
+private lemma q18 : q0.Nodup :=
+  (q6 q0 q12).imp (fun h => ne_of_lt h)
 
-private lemma oddPrimes317_spec {p : ℕ} (hp : p ∈ oddPrimes317) :
+private lemma q19 {p : ℕ} (hp : p ∈ q0) :
     p.Prime ∧ 3 ≤ p ∧ p ≤ 317 ∧ p % 2 = 1 := by
-  have h := List.all_eq_true.mp oddPrimes317_ok p hp
+  have h := List.all_eq_true.mp q11 p hp
   simp only [Bool.and_eq_true, Nat.ble_eq, Nat.beq_eq, Bool.not_eq_true'] at h
-  exact ⟨prime_of_not_hasSmallDiv (by norm_num) h.1.1.1 (by omega) h.2, h.1.1.1, h.1.1.2, h.1.2⟩
+  exact ⟨q8 (by norm_num) h.1.1.1 (by omega) h.2, h.1.1.1, h.1.1.2, h.1.2⟩
 
-private lemma mem_oddPrimes317_of_prime {q : ℕ} (hq : q.Prime) (h3 : 3 ≤ q) (h330 : q ≤ 330) :
-    q ∈ oddPrimes317 := by
+private lemma q20 {q : ℕ} (hq : q.Prime) (h3 : 3 ≤ q) (h330 : q ≤ 330) :
+    q ∈ q0 := by
   have hodd : q % 2 = 1 := by rcases hq.eq_two_or_odd with rfl | h <;> omega
   have hmem : q ∈ (List.range' 1 164).map (fun m => 2 * m + 1) := by
     rw [List.mem_map]
     exact ⟨q / 2, List.mem_range'_1.mpr ⟨by omega, by omega⟩, by omega⟩
-  rcases checkComplete_sound 18 _ _ oddPrimes317_complete q hmem with hd | hp
-  · exact absurd (not_hasSmallDiv_of_prime hq) (by rw [hd]; decide)
+  rcases q5 18 _ _ q13 q hmem with hd | hp
+  · exact absurd (q7 hq) (by rw [hd]; decide)
   · exact hp
 
-def numDivs317 (n : ℕ) : ℕ :=
-  (oddPrimes317.filter (fun p => decide (p ∣ n))).length
+def q21 (n : ℕ) : ℕ :=
+  (q0.filter (fun p => decide (p ∣ n))).length
 
-private lemma prime_iff_numDivs317_zero {n : ℕ} (hlo : 318 ≤ n) (hhi : n < 331 ^ 2) (hodd : n % 2 = 1) :
-    n.Prime ↔ numDivs317 n = 0 := by
-  unfold numDivs317
+private lemma q22 {n : ℕ} (hlo : 318 ≤ n) (hhi : n < 331 ^ 2) (hodd : n % 2 = 1) :
+    n.Prime ↔ q21 n = 0 := by
+  unfold q21
   rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
   constructor
   · intro hn p hp
-    have ⟨_, h3, h317, _⟩ := oddPrimes317_spec hp
+    have ⟨_, h3, h317, _⟩ := q19 hp
     simp only [decide_eq_true_eq]
     intro hdvd
     rcases hn.eq_one_or_self_of_dvd p hdvd with h1 | hself <;> omega
@@ -243,20 +243,20 @@ private lemma prime_iff_numDivs317_zero {n : ℕ} (hlo : 318 ≤ n) (hhi : n < 3
       rcases hq.eq_two_or_odd with h2 | h
       · rw [h2] at hqdvd; omega
       · have := hq.two_le; omega
-    have hmem := mem_oddPrimes317_of_prime hq hq3 hqle
+    have hmem := q20 hq hq3 hqle
     have hbad := hnone n.minFac hmem
     simp [hqdvd] at hbad
 
-private lemma numDivs317_lt_16 {n : ℕ} (hpos : 0 < n) (hhi : n < 331 ^ 2) : numDivs317 n < 16 := by
-  unfold numDivs317
-  set L := oddPrimes317.filter (fun p => decide (p ∣ n))
-  have hnd : L.Nodup := oddPrimes317_nodup.filter _
+private lemma q23 {n : ℕ} (hpos : 0 < n) (hhi : n < 331 ^ 2) : q21 n < 16 := by
+  unfold q21
+  set L := q0.filter (fun p => decide (p ∣ n))
+  have hnd : L.Nodup := q18.filter _
   set S : Finset ℕ := L.toFinset
   have hcard : S.card = L.length := List.toFinset_card_of_nodup hnd
   have hdvd : (∏ p ∈ S, p) ∣ n := by
-    apply prod_primes_dvd_nat
+    apply q10
     · intro p hp; have hm := List.mem_toFinset.mp hp; rw [List.mem_filter] at hm
-      exact (oddPrimes317_spec hm.1).1
+      exact (q19 hm.1).1
     · intro p hp; have hm := List.mem_toFinset.mp hp; rw [List.mem_filter, decide_eq_true_eq] at hm
       exact hm.2
   have hle : ∏ p ∈ S, p ≤ n := Nat.le_of_dvd hpos hdvd
@@ -264,29 +264,29 @@ private lemma numDivs317_lt_16 {n : ℕ} (hpos : 0 < n) (hhi : n < 331 ^ 2) : nu
     rw [← Finset.prod_const]
     apply Finset.prod_le_prod'
     intro p hp; have hm := List.mem_toFinset.mp hp; rw [List.mem_filter] at hm
-    exact (oddPrimes317_spec hm.1).2.1
+    exact (q19 hm.1).2.1
   have hlt : 3 ^ S.card < 3 ^ 16 := by
     have : 331 ^ 2 < 3 ^ 16 := by norm_num
     omega
   rw [← hcard]
   exact (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 3)).mp hlt
 
-private lemma primes30_nodup : (primes30.map Prod.fst).Nodup :=
-  (pairwise_lt_of_isStrictInc _ primes30_strict).imp (fun h => ne_of_lt h)
+private lemma q24 : (q1.map Prod.fst).Nodup :=
+  (q6 _ q15).imp (fun h => ne_of_lt h)
 
-private lemma primes30_spec {pi : ℕ × ℕ} (hpi : pi ∈ primes30) :
+private lemma q25 {pi : ℕ × ℕ} (hpi : pi ∈ q1) :
     pi.1.Prime ∧ 7 ≤ pi.1 ∧ pi.1 ≤ 4483 ∧ (30 * pi.2) % pi.1 = 1 := by
-  have h := List.all_eq_true.mp primes30_ok pi hpi
+  have h := List.all_eq_true.mp q14 pi hpi
   simp only [Bool.and_eq_true, Nat.ble_eq, Nat.beq_eq, Bool.not_eq_true'] at h
-  exact ⟨prime_of_not_hasSmallDiv (by norm_num) (by omega) (by omega) h.2, h.1.1.1, h.1.1.2, h.1.2⟩
+  exact ⟨q8 (by norm_num) (by omega) (by omega) h.2, h.1.1.1, h.1.1.2, h.1.2⟩
 
-private lemma primes30_fst_spec {p : ℕ} (hp : p ∈ primes30.map Prod.fst) :
+private lemma q26 {p : ℕ} (hp : p ∈ q1.map Prod.fst) :
     p.Prime ∧ 7 ≤ p ∧ p ≤ 4483 := by
   obtain ⟨pi, hpi, rfl⟩ := List.mem_map.mp hp
-  have ⟨h1, h2, h3, _⟩ := primes30_spec hpi
+  have ⟨h1, h2, h3, _⟩ := q25 hpi
   exact ⟨h1, h2, h3⟩
 
-private lemma prime_mod30_mem {q : ℕ} (hq : q.Prime) (h7 : 7 ≤ q) :
+private lemma q27 {q : ℕ} (hq : q.Prime) (h7 : 7 ≤ q) :
     q % 30 ∈ ([1, 7, 11, 13, 17, 19, 23, 29] : List ℕ) := by
   have hnd2 : ¬ 2 ∣ q := fun h => by rcases hq.eq_one_or_self_of_dvd 2 h with h1 | h2 <;> omega
   have hnd3 : ¬ 3 ∣ q := fun h => by rcases hq.eq_one_or_self_of_dvd 3 h with h1 | h2 <;> omega
@@ -302,30 +302,30 @@ private lemma prime_mod30_mem {q : ℕ} (hq : q.Prime) (h7 : 7 ≤ q) :
       m.1 = 1 ∨ m.1 = 7 ∨ m.1 = 11 ∨ m.1 = 13 ∨ m.1 = 17 ∨ m.1 = 19 ∨ m.1 = 23 ∨ m.1 = 29 := by decide
   exact hfin ⟨r, hr⟩ h2 h3 h5
 
-private lemma mem_primes30_of_prime {q : ℕ} (hq : q.Prime) (h7 : 7 ≤ q) (h4492 : q ≤ 4492) :
-    q ∈ primes30.map Prod.fst := by
-  have hmem : q ∈ cand30 := by
-    unfold cand30
+private lemma q28 {q : ℕ} (hq : q.Prime) (h7 : 7 ≤ q) (h4492 : q ≤ 4492) :
+    q ∈ q1.map Prod.fst := by
+  have hmem : q ∈ q16 := by
+    unfold q16
     rw [List.mem_filter, List.mem_flatMap]
     refine ⟨⟨q / 30, List.mem_range'_1.mpr ⟨Nat.zero_le _, by omega⟩, ?_⟩, ?_⟩
     · rw [List.mem_map]
-      exact ⟨q % 30, prime_mod30_mem hq h7, by omega⟩
+      exact ⟨q % 30, q27 hq h7, by omega⟩
     · simp only [Bool.and_eq_true, Nat.ble_eq]; exact ⟨h7, h4492⟩
-  rcases checkComplete_sound 67 _ _ primes30_complete q hmem with hd | hp
-  · exact absurd (not_hasSmallDiv_of_prime hq) (by rw [hd]; decide)
+  rcases q5 67 _ _ q17 q hmem with hd | hp
+  · exact absurd (q7 hq) (by rw [hd]; decide)
   · exact hp
 
-def numDivs30 (n : ℕ) : ℕ :=
-  ((primes30.map Prod.fst).filter (fun p => decide (p ∣ n))).length
+def q29 (n : ℕ) : ℕ :=
+  ((q1.map Prod.fst).filter (fun p => decide (p ∣ n))).length
 
-private lemma prime_iff_numDivs30_zero {n : ℕ} (hlo : 4484 ≤ n) (hhi : n < 4493 ^ 2)
+private lemma q30 {n : ℕ} (hlo : 4484 ≤ n) (hhi : n < 4493 ^ 2)
     (hr : n % 30 ∈ ([1, 7, 11, 13, 17, 19, 23, 29] : List ℕ)) :
-    n.Prime ↔ numDivs30 n = 0 := by
-  unfold numDivs30
+    n.Prime ↔ q29 n = 0 := by
+  unfold q29
   rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
   constructor
   · intro hn p hp
-    have ⟨_, h7, h4483⟩ := primes30_fst_spec hp
+    have ⟨_, h7, h4483⟩ := q26 hp
     simp only [decide_eq_true_eq]
     intro hdvd
     rcases hn.eq_one_or_self_of_dvd p hdvd with h1 | hself <;> omega
@@ -349,20 +349,20 @@ private lemma prime_iff_numDivs30_zero {n : ℕ} (hlo : 4484 ≤ n) (hhi : n < 4
       · exact absurd (h ▸ hq) (by decide)
       · exact hnd5 (h ▸ hqdvd)
       · exact absurd (h ▸ hq) (by decide)
-    have hmem := mem_primes30_of_prime hq hq7 hqle
+    have hmem := q28 hq hq7 hqle
     have hbad := hnone n.minFac hmem
     simp [hqdvd] at hbad
 
-private lemma numDivs30_lt_16 {n : ℕ} (hpos : 0 < n) (hhi : n < 4493 ^ 2) : numDivs30 n < 16 := by
-  unfold numDivs30
-  set L := (primes30.map Prod.fst).filter (fun p => decide (p ∣ n))
-  have hnd : L.Nodup := primes30_nodup.filter _
+private lemma q31 {n : ℕ} (hpos : 0 < n) (hhi : n < 4493 ^ 2) : q29 n < 16 := by
+  unfold q29
+  set L := (q1.map Prod.fst).filter (fun p => decide (p ∣ n))
+  have hnd : L.Nodup := q24.filter _
   set S : Finset ℕ := L.toFinset
   have hcard : S.card = L.length := List.toFinset_card_of_nodup hnd
   have hdvd : (∏ p ∈ S, p) ∣ n := by
-    apply prod_primes_dvd_nat
+    apply q10
     · intro p hp; have hm := List.mem_toFinset.mp hp; rw [List.mem_filter] at hm
-      exact (primes30_fst_spec hm.1).1
+      exact (q26 hm.1).1
     · intro p hp; have hm := List.mem_toFinset.mp hp; rw [List.mem_filter, decide_eq_true_eq] at hm
       exact hm.2
   have hle : ∏ p ∈ S, p ≤ n := Nat.le_of_dvd hpos hdvd
@@ -370,7 +370,7 @@ private lemma numDivs30_lt_16 {n : ℕ} (hpos : 0 < n) (hhi : n < 4493 ^ 2) : nu
     rw [← Finset.prod_const]
     apply Finset.prod_le_prod'
     intro p hp; have hm := List.mem_toFinset.mp hp; rw [List.mem_filter] at hm
-    exact (primes30_fst_spec hm.1).2.1
+    exact (q26 hm.1).2.1
   have hlt : 7 ^ S.card < 7 ^ 16 := by
     have : 4493 ^ 2 < 7 ^ 16 := by norm_num
     omega
@@ -378,7 +378,7 @@ private lemma numDivs30_lt_16 {n : ℕ} (hpos : 0 < n) (hhi : n < 4493 ^ 2) : nu
   exact (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 7)).mp hlt
 
 -- Base-16 geometric series and encoding
-private lemma geom_mul_16 (p m : ℕ) (hp : 0 < p) :
+private lemma q32 (p m : ℕ) (hp : 0 < p) :
     (∑ j ∈ Finset.range m, 16 ^ (j * p)) * (16 ^ p - 1) = 16 ^ (m * p) - 1 := by
   induction m with
   | zero => simp
@@ -394,14 +394,14 @@ private lemma geom_mul_16 (p m : ℕ) (hp : 0 < p) :
     rw [Nat.mul_sub_left_distrib, mul_one, h3]
     omega
 
-private lemma geom_div_16 (p m : ℕ) (hp : 0 < p) :
+private lemma q33 (p m : ℕ) (hp : 0 < p) :
     (16 ^ (m * p) - 1) / (16 ^ p - 1) = ∑ j ∈ Finset.range m, 16 ^ (j * p) := by
   have hpos : 0 < 16 ^ p - 1 := by
     have : 16 ^ 1 ≤ 16 ^ p := Nat.pow_le_pow_right (by norm_num) hp
     omega
-  rw [← geom_mul_16 p m hp, Nat.mul_div_cancel _ hpos]
+  rw [← q32 p m hp, Nat.mul_div_cancel _ hpos]
 
-private lemma geom_sum_of_mod (B p r : ℕ) (hp : 0 < p) (hr_lt : r < p) :
+private lemma q34 (B p r : ℕ) (hp : 0 < p) (hr_lt : r < p) :
     (match Nat.ble B r with
       | true => 0
       | false => 16 ^ r * ((16 ^ (((B - 1 - r) / p + 1) * p) - 1) / (16 ^ p - 1))) =
@@ -412,7 +412,7 @@ private lemma geom_sum_of_mod (B p r : ℕ) (hp : 0 < p) (hr_lt : r < p) :
       have hnot : ¬ B ≤ r := by rw [← Nat.ble_eq, hle]; decide
       omega
     set m := (B - 1 - r) / p + 1
-    rw [geom_div_16 p m hp, Finset.mul_sum]
+    rw [q33 p m hp, Finset.mul_sum]
     symm
     refine Finset.sum_nbij' (fun i => i / p) (fun j => r + j * p) ?_ ?_ ?_ ?_ ?_
     · intro i hi
@@ -451,15 +451,15 @@ private lemma geom_sum_of_mod (B p r : ℕ) (hp : 0 < p) (hr_lt : r < p) :
     rw [Nat.mod_eq_of_lt (by omega : i < p)] at hi
     omega
 
-private lemma foldl_add_eq_sum {α : Type*} (g : α → ℕ) :
+private lemma q35 {α : Type*} (g : α → ℕ) :
     ∀ (l : List α) (init : ℕ), l.foldl (fun acc x => acc + g x) init = init + (l.map g).sum
   | [], init => by simp
   | x :: xs, init => by
     simp only [List.foldl_cons, List.map_cons, List.sum_cons]
-    rw [foldl_add_eq_sum g xs (init + g x)]
+    rw [q35 g xs (init + g x)]
     omega
 
-private lemma list_sum_finset_sum {α : Type*} (B : ℕ) (L : List α) (f : α → ℕ → ℕ) :
+private lemma q36 {α : Type*} (B : ℕ) (L : List α) (f : α → ℕ → ℕ) :
     (L.map (fun p => ∑ i ∈ Finset.range B, f p i)).sum =
       ∑ i ∈ Finset.range B, (L.map (fun p => f p i)).sum := by
   induction L with
@@ -467,7 +467,7 @@ private lemma list_sum_finset_sum {α : Type*} (B : ℕ) (L : List α) (f : α �
   | cons p ps ih =>
     simp only [List.map_cons, List.sum_cons, ih, Finset.sum_add_distrib]
 
-private lemma filter_length_eq_sum (L : List ℕ) (n : ℕ) :
+private lemma q37 (L : List ℕ) (n : ℕ) :
     (L.filter (fun p => decide (p ∣ n))).length =
       (L.map (fun p => if p ∣ n then 1 else 0)).sum := by
   induction L with
@@ -477,49 +477,49 @@ private lemma filter_length_eq_sum (L : List ℕ) (n : ℕ) :
     · simp [h, ih]; omega
     · simp [h, ih]
 
-def encode16 (f : ℕ → ℕ) (n : ℕ) : ℕ :=
+def q38 (f : ℕ → ℕ) (n : ℕ) : ℕ :=
   ∑ i ∈ Finset.range n, f i * 16 ^ i
 
-private lemma encode16_lt (f : ℕ → ℕ) : ∀ n, (∀ i < n, f i < 16) → encode16 f n < 16 ^ n
-  | 0, _ => by simp [encode16]
+private lemma q39 (f : ℕ → ℕ) : ∀ n, (∀ i < n, f i < 16) → q38 f n < 16 ^ n
+  | 0, _ => by simp [q38]
   | n + 1, hf => by
-    unfold encode16
+    unfold q38
     rw [Finset.sum_range_succ]
-    have ih := encode16_lt f n (fun i hi => hf i (by omega))
+    have ih := q39 f n (fun i hi => hf i (by omega))
     have hlast : f n ≤ 15 := Nat.lt_succ_iff.mp (hf n (by omega))
     have hmul : f n * 16 ^ n ≤ 15 * 16 ^ n := Nat.mul_le_mul_right _ hlast
     rw [pow_succ']
-    unfold encode16 at ih
+    unfold q38 at ih
     omega
 
-private lemma encode16_add (f : ℕ → ℕ) (a b : ℕ) :
-    encode16 f (a + b) = encode16 f a + 16 ^ a * encode16 (fun i => f (a + i)) b := by
-  unfold encode16
+private lemma q40 (f : ℕ → ℕ) (a b : ℕ) :
+    q38 f (a + b) = q38 f a + 16 ^ a * q38 (fun i => f (a + i)) b := by
+  unfold q38
   rw [Finset.sum_range_add, Finset.mul_sum]
   congr 1
   apply Finset.sum_congr rfl
   intro i _
   rw [pow_add]; ring
 
-private lemma encode16_mod (f : ℕ → ℕ) (a b : ℕ) (hf : ∀ i < a, f i < 16) :
-    encode16 f (a + b) % 16 ^ a = encode16 f a := by
-  rw [encode16_add, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (encode16_lt f a hf)]
+private lemma q41 (f : ℕ → ℕ) (a b : ℕ) (hf : ∀ i < a, f i < 16) :
+    q38 f (a + b) % 16 ^ a = q38 f a := by
+  rw [q40, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (q39 f a hf)]
 
-private lemma encode16_div (f : ℕ → ℕ) (a b : ℕ) (hf : ∀ i < a, f i < 16) :
-    encode16 f (a + b) / 16 ^ a = encode16 (fun i => f (a + i)) b := by
-  rw [encode16_add, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt (encode16_lt f a hf), zero_add]
+private lemma q42 (f : ℕ → ℕ) (a b : ℕ) (hf : ∀ i < a, f i < 16) :
+    q38 f (a + b) / 16 ^ a = q38 (fun i => f (a + i)) b := by
+  rw [q40, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt (q39 f a hf), zero_add]
 
-private lemma encode16_digit (f : ℕ → ℕ) (n k : ℕ) (hk : k < n) (hf : ∀ i < n, f i < 16) :
-    (encode16 f n / 16 ^ k) % 16 = f k := by
+private lemma q43 (f : ℕ → ℕ) (n k : ℕ) (hk : k < n) (hf : ∀ i < n, f i < 16) :
+    (q38 f n / 16 ^ k) % 16 = f k := by
   have hn1 : n = k + (n - k) := by omega
-  rw [hn1, encode16_div f k (n - k) (fun i hi => hf i (by omega))]
+  rw [hn1, q42 f k (n - k) (fun i hi => hf i (by omega))]
   have hn2 : n - k = 1 + (n - k - 1) := by omega
   rw [hn2]
-  have hm := encode16_mod (fun i => f (k + i)) 1 (n - k - 1) (fun i hi => hf (k + i) (by omega))
-  simpa [encode16] using hm
+  have hm := q41 (fun i => f (k + i)) 1 (n - k - 1) (fun i hi => hf (k + i) (by omega))
+  simpa [q38] using hm
 
 -- Odd sieve for Part 1 (n <= 100536)
-def primeMaskOdd (s B p : ℕ) : ℕ :=
+def q44 (s B p : ℕ) : ℕ :=
   let first := (p - (2 * s + 1) % p) % p
   let r := match Nat.beq (first % 2) 0 with | true => first / 2 | false => (first + p) / 2
   match Nat.ble B r with
@@ -528,10 +528,10 @@ def primeMaskOdd (s B p : ℕ) : ℕ :=
     let m := (B - 1 - r) / p + 1
     16 ^ r * ((16 ^ (m * p) - 1) / (16 ^ p - 1))
 
-def sieveOdd317 (s B : ℕ) : ℕ :=
-  oddPrimes317.foldl (fun acc p => acc + primeMaskOdd s B p) 0
+def q45 (s B : ℕ) : ℕ :=
+  q0.foldl (fun acc p => acc + q44 s B p) 0
 
-private lemma odd_half_helper (first p : ℕ) (hfirst_lt : first < p) (hodd : p % 2 = 1) :
+private lemma q46 (first p : ℕ) (hfirst_lt : first < p) (hodd : p % 2 = 1) :
     let r := match Nat.beq (first % 2) 0 with | true => first / 2 | false => (first + p) / 2
     r < p ∧ (2 * r = first ∨ 2 * r = first + p) := by
   dsimp only
@@ -549,11 +549,11 @@ private lemma odd_half_helper (first p : ℕ) (hfirst_lt : first < p) (hodd : p 
     have hmul : 2 * q = first := Nat.mul_div_cancel' heven
     exact ⟨by omega, Or.inl hmul⟩
 
-private lemma primeMaskOdd_eq_sum (s B p : ℕ) (hp : 0 < p) (hodd : p % 2 = 1) :
-    primeMaskOdd s B p = ∑ i ∈ Finset.range B, (if p ∣ (2 * (s + i) + 1) then 1 else 0) * 16 ^ i := by
-  unfold primeMaskOdd
+private lemma q47 (s B p : ℕ) (hp : 0 < p) (hodd : p % 2 = 1) :
+    q44 s B p = ∑ i ∈ Finset.range B, (if p ∣ (2 * (s + i) + 1) then 1 else 0) * 16 ^ i := by
+  unfold q44
   have hfirst_lt : (p - (2 * s + 1) % p) % p < p := Nat.mod_lt _ hp
-  have ⟨hr_lt, h2r⟩ := odd_half_helper ((p - (2 * s + 1) % p) % p) p hfirst_lt hodd
+  have ⟨hr_lt, h2r⟩ := q46 ((p - (2 * s + 1) % p) % p) p hfirst_lt hodd
   set first := (p - (2 * s + 1) % p) % p
   set r := match Nat.beq (first % 2) 0 with | true => first / 2 | false => (first + p) / 2
   have h2r_mod : (2 * r + (2 * s + 1)) % p = 0 := by
@@ -597,30 +597,30 @@ private lemma primeMaskOdd_eq_sum (s B p : ℕ) (hp : 0 < p) (hodd : p % 2 = 1) 
     · simp [h, (hdiv_iff i).mp h]
     · simp [h, mt (hdiv_iff i).mpr h]
   rw [hrhs]
-  exact geom_sum_of_mod B p r hp hr_lt
+  exact q34 B p r hp hr_lt
 
-private lemma sieveOdd317_eq (s B : ℕ) :
-    sieveOdd317 s B = encode16 (fun i => numDivs317 (2 * (s + i) + 1)) B := by
-  unfold sieveOdd317 encode16 numDivs317
-  rw [foldl_add_eq_sum, zero_add]
-  have hmap : oddPrimes317.map (primeMaskOdd s B) =
-      oddPrimes317.map (fun p => ∑ i ∈ Finset.range B, (if p ∣ (2 * (s + i) + 1) then 1 else 0) * 16 ^ i) := by
+private lemma q48 (s B : ℕ) :
+    q45 s B = q38 (fun i => q21 (2 * (s + i) + 1)) B := by
+  unfold q45 q38 q21
+  rw [q35, zero_add]
+  have hmap : q0.map (q44 s B) =
+      q0.map (fun p => ∑ i ∈ Finset.range B, (if p ∣ (2 * (s + i) + 1) then 1 else 0) * 16 ^ i) := by
     apply List.map_congr_left
     intro p hp
-    have ⟨_, h3, _, hodd⟩ := oddPrimes317_spec hp
-    exact primeMaskOdd_eq_sum s B p (by omega) hodd
-  rw [hmap, list_sum_finset_sum]
+    have ⟨_, h3, _, hodd⟩ := q19 hp
+    exact q47 s B p (by omega) hodd
+  rw [hmap, q36]
   apply Finset.sum_congr rfl
   intro i _
   dsimp only
-  rw [filter_length_eq_sum]
+  rw [q37]
   clear hmap
-  induction oddPrimes317 with
+  induction q0 with
   | nil => simp
   | cons p ps ih => simp only [List.map_cons, List.sum_cons, add_mul, ih]
 
 -- Wheel-30 sieve for Parts 2-5 (7680 < n <= 20160000)
-def primeMask30 (s B r p inv : ℕ) : ℕ :=
+def q49 (s B r p inv : ℕ) : ℕ :=
   let first := (p - (30 * s + r) % p) % p
   let r0 := (first * inv) % p
   match Nat.ble B r0 with
@@ -629,12 +629,12 @@ def primeMask30 (s B r p inv : ℕ) : ℕ :=
     let m := (B - 1 - r0) / p + 1
     16 ^ r0 * ((16 ^ (m * p) - 1) / (16 ^ p - 1))
 
-def sieve30 (s B r : ℕ) : ℕ :=
-  primes30.foldl (fun acc pi => acc + primeMask30 s B r pi.1 pi.2) 0
+def q50 (s B r : ℕ) : ℕ :=
+  q1.foldl (fun acc pi => acc + q49 s B r pi.1 pi.2) 0
 
-private lemma primeMask30_eq_sum (s B r p inv : ℕ) (hp : 2 ≤ p) (hinv : (30 * inv) % p = 1) :
-    primeMask30 s B r p inv = ∑ i ∈ Finset.range B, (if p ∣ (30 * (s + i) + r) then 1 else 0) * 16 ^ i := by
-  unfold primeMask30
+private lemma q51 (s B r p inv : ℕ) (hp : 2 ≤ p) (hinv : (30 * inv) % p = 1) :
+    q49 s B r p inv = ∑ i ∈ Finset.range B, (if p ∣ (30 * (s + i) + r) then 1 else 0) * 16 ^ i := by
+  unfold q49
   have hp0 : 0 < p := by omega
   set first := (p - (30 * s + r) % p) % p
   set r0 := (first * inv) % p
@@ -696,153 +696,153 @@ private lemma primeMask30_eq_sum (s B r p inv : ℕ) (hp : 2 ≤ p) (hinv : (30 
     · simp [h, (hdiv_iff i).mp h]
     · simp [h, mt (hdiv_iff i).mpr h]
   rw [hrhs]
-  exact geom_sum_of_mod B p r0 hp0 hr0_lt
+  exact q34 B p r0 hp0 hr0_lt
 
-private lemma sieve30_eq (s B r : ℕ) :
-    sieve30 s B r = encode16 (fun i => numDivs30 (30 * (s + i) + r)) B := by
-  unfold sieve30 encode16 numDivs30
-  rw [foldl_add_eq_sum, zero_add]
-  have hmap : primes30.map (fun pi => primeMask30 s B r pi.1 pi.2) =
-      primes30.map (fun pi => ∑ i ∈ Finset.range B, (if pi.1 ∣ (30 * (s + i) + r) then 1 else 0) * 16 ^ i) := by
+private lemma q52 (s B r : ℕ) :
+    q50 s B r = q38 (fun i => q29 (30 * (s + i) + r)) B := by
+  unfold q50 q38 q29
+  rw [q35, zero_add]
+  have hmap : q1.map (fun pi => q49 s B r pi.1 pi.2) =
+      q1.map (fun pi => ∑ i ∈ Finset.range B, (if pi.1 ∣ (30 * (s + i) + r) then 1 else 0) * 16 ^ i) := by
     apply List.map_congr_left
     intro pi hpi
-    have ⟨_, h7, _, hinv⟩ := primes30_spec hpi
-    exact primeMask30_eq_sum s B r pi.1 pi.2 (by omega) hinv
-  rw [hmap, list_sum_finset_sum]
+    have ⟨_, h7, _, hinv⟩ := q25 hpi
+    exact q51 s B r pi.1 pi.2 (by omega) hinv
+  rw [hmap, q36]
   apply Finset.sum_congr rfl
   intro i _
   dsimp only
-  rw [filter_length_eq_sum, List.map_map]
+  rw [q37, List.map_map]
   clear hmap
-  induction primes30 with
+  induction q1 with
   | nil => simp
   | cons pi ps ih => simp only [List.map_cons, List.sum_cons, Function.comp_apply, add_mul, ih]
 
 -- Fast unrolled digit counters & extractors
-def z1 : ℕ → ℕ
+def q53 : ℕ → ℕ
   | 0 => 1
   | _ + 1 => 0
 
-private lemma z1_eq (d : ℕ) : z1 d = if d = 0 then 1 else 0 := by
+private lemma q54 (d : ℕ) : q53 d = if d = 0 then 1 else 0 := by
   cases d <;> rfl
 
-def countZero2 (x : ℕ) : ℕ :=
-  z1 (x % 16) + z1 ((x / 16) % 16)
+def q55 (x : ℕ) : ℕ :=
+  q53 (x % 16) + q53 ((x / 16) % 16)
 
-def countZero8 (x : ℕ) : ℕ :=
-  z1 (x % 16) +
-  z1 ((x / 16) % 16) +
-  z1 ((x / 256) % 16) +
-  z1 ((x / 4096) % 16) +
-  z1 ((x / 65536) % 16) +
-  z1 ((x / 1048576) % 16) +
-  z1 ((x / 16777216) % 16) +
-  z1 ((x / 268435456) % 16)
+def q56 (x : ℕ) : ℕ :=
+  q53 (x % 16) +
+  q53 ((x / 16) % 16) +
+  q53 ((x / 256) % 16) +
+  q53 ((x / 4096) % 16) +
+  q53 ((x / 65536) % 16) +
+  q53 ((x / 1048576) % 16) +
+  q53 ((x / 16777216) % 16) +
+  q53 ((x / 268435456) % 16)
 
-def countZeroPow16 : ℕ → ℕ → ℕ
-  | 0, x => countZero8 x
+def q57 : ℕ → ℕ → ℕ
+  | 0, x => q56 x
   | d + 1, x =>
     let base := 16 ^ (8 * 2 ^ d)
-    countZeroPow16 d (x % base) + countZeroPow16 d (x / base)
+    q57 d (x % base) + q57 d (x / base)
 
-def blockCountsAux : ℕ → ℕ → ℕ → List ℕ → List ℕ
-  | 0, leafD, x, acc => countZeroPow16 leafD x :: acc
+def q58 : ℕ → ℕ → ℕ → List ℕ → List ℕ
+  | 0, leafD, x, acc => q57 leafD x :: acc
   | d + 1, leafD, x, acc =>
     let base := 16 ^ (8 * 2 ^ (d + leafD))
-    blockCountsAux d leafD (x % base) (blockCountsAux d leafD (x / base) acc)
+    q58 d leafD (x % base) (q58 d leafD (x / base) acc)
 
-def blockCounts60Aux : ℕ → ℕ → List ℕ → List ℕ
-  | 0, x, acc => countZero2 x :: acc
+def q59 : ℕ → ℕ → List ℕ → List ℕ
+  | 0, x, acc => q55 x :: acc
   | d + 1, x, acc =>
     let base := 16 ^ (2 * 2 ^ d)
-    blockCounts60Aux d (x % base) (blockCounts60Aux d (x / base) acc)
+    q59 d (x % base) (q59 d (x / base) acc)
 
-def flags8 (x : ℕ) (acc : List ℕ) : List ℕ :=
-  z1 (x % 16) ::
-  z1 ((x / 16) % 16) ::
-  z1 ((x / 256) % 16) ::
-  z1 ((x / 4096) % 16) ::
-  z1 ((x / 65536) % 16) ::
-  z1 ((x / 1048576) % 16) ::
-  z1 ((x / 16777216) % 16) ::
-  z1 ((x / 268435456) % 16) :: acc
+def q60 (x : ℕ) (acc : List ℕ) : List ℕ :=
+  q53 (x % 16) ::
+  q53 ((x / 16) % 16) ::
+  q53 ((x / 256) % 16) ::
+  q53 ((x / 4096) % 16) ::
+  q53 ((x / 65536) % 16) ::
+  q53 ((x / 1048576) % 16) ::
+  q53 ((x / 16777216) % 16) ::
+  q53 ((x / 268435456) % 16) :: acc
 
-def flagsPow16 : ℕ → ℕ → List ℕ → List ℕ
-  | 0, x, acc => flags8 x acc
+def q61 : ℕ → ℕ → List ℕ → List ℕ
+  | 0, x, acc => q60 x acc
   | d + 1, x, acc =>
     let base := 16 ^ (8 * 2 ^ d)
-    flagsPow16 d (x % base) (flagsPow16 d (x / base) acc)
+    q61 d (x % base) (q61 d (x / base) acc)
 
-private lemma countZero2_eq (f : ℕ → ℕ) (hf : ∀ i < 2, f i < 16) :
-    countZero2 (encode16 f 2) = ((Finset.range 2).filter (fun i => f i = 0)).card := by
-  unfold countZero2
-  have d0 : encode16 f 2 % 16 = f 0 := by simpa using encode16_digit f 2 0 (by omega) hf
-  have d1 : (encode16 f 2 / 16) % 16 = f 1 := by simpa using encode16_digit f 2 1 (by omega) hf
-  rw [d0, d1, z1_eq, z1_eq, Finset.card_filter, Finset.sum_range_succ, Finset.sum_range_one]
+private lemma q62 (f : ℕ → ℕ) (hf : ∀ i < 2, f i < 16) :
+    q55 (q38 f 2) = ((Finset.range 2).filter (fun i => f i = 0)).card := by
+  unfold q55
+  have d0 : q38 f 2 % 16 = f 0 := by simpa using q43 f 2 0 (by omega) hf
+  have d1 : (q38 f 2 / 16) % 16 = f 1 := by simpa using q43 f 2 1 (by omega) hf
+  rw [d0, d1, q54, q54, Finset.card_filter, Finset.sum_range_succ, Finset.sum_range_one]
 
-private lemma countZero8_eq (f : ℕ → ℕ) (hf : ∀ i < 8, f i < 16) :
-    countZero8 (encode16 f 8) = ((Finset.range 8).filter (fun i => f i = 0)).card := by
-  unfold countZero8
-  have d0 : encode16 f 8 % 16 = f 0 := by simpa using encode16_digit f 8 0 (by omega) hf
-  have d1 : (encode16 f 8 / 16) % 16 = f 1 := by simpa using encode16_digit f 8 1 (by omega) hf
-  have d2 : (encode16 f 8 / 256) % 16 = f 2 := by simpa using encode16_digit f 8 2 (by omega) hf
-  have d3 : (encode16 f 8 / 4096) % 16 = f 3 := by simpa using encode16_digit f 8 3 (by omega) hf
-  have d4 : (encode16 f 8 / 65536) % 16 = f 4 := by simpa using encode16_digit f 8 4 (by omega) hf
-  have d5 : (encode16 f 8 / 1048576) % 16 = f 5 := by simpa using encode16_digit f 8 5 (by omega) hf
-  have d6 : (encode16 f 8 / 16777216) % 16 = f 6 := by simpa using encode16_digit f 8 6 (by omega) hf
-  have d7 : (encode16 f 8 / 268435456) % 16 = f 7 := by simpa using encode16_digit f 8 7 (by omega) hf
+private lemma q63 (f : ℕ → ℕ) (hf : ∀ i < 8, f i < 16) :
+    q56 (q38 f 8) = ((Finset.range 8).filter (fun i => f i = 0)).card := by
+  unfold q56
+  have d0 : q38 f 8 % 16 = f 0 := by simpa using q43 f 8 0 (by omega) hf
+  have d1 : (q38 f 8 / 16) % 16 = f 1 := by simpa using q43 f 8 1 (by omega) hf
+  have d2 : (q38 f 8 / 256) % 16 = f 2 := by simpa using q43 f 8 2 (by omega) hf
+  have d3 : (q38 f 8 / 4096) % 16 = f 3 := by simpa using q43 f 8 3 (by omega) hf
+  have d4 : (q38 f 8 / 65536) % 16 = f 4 := by simpa using q43 f 8 4 (by omega) hf
+  have d5 : (q38 f 8 / 1048576) % 16 = f 5 := by simpa using q43 f 8 5 (by omega) hf
+  have d6 : (q38 f 8 / 16777216) % 16 = f 6 := by simpa using q43 f 8 6 (by omega) hf
+  have d7 : (q38 f 8 / 268435456) % 16 = f 7 := by simpa using q43 f 8 7 (by omega) hf
   rw [d0, d1, d2, d3, d4, d5, d6, d7]
-  simp only [z1_eq, Finset.card_filter, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  simp only [q54, Finset.card_filter, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
 
-private lemma flags8_eq (f : ℕ → ℕ) (acc : List ℕ) (hf : ∀ i < 8, f i < 16) :
-    flags8 (encode16 f 8) acc = (List.range 8).map (fun i => if f i = 0 then 1 else 0) ++ acc := by
-  unfold flags8
-  have d0 : encode16 f 8 % 16 = f 0 := by simpa using encode16_digit f 8 0 (by omega) hf
-  have d1 : (encode16 f 8 / 16) % 16 = f 1 := by simpa using encode16_digit f 8 1 (by omega) hf
-  have d2 : (encode16 f 8 / 256) % 16 = f 2 := by simpa using encode16_digit f 8 2 (by omega) hf
-  have d3 : (encode16 f 8 / 4096) % 16 = f 3 := by simpa using encode16_digit f 8 3 (by omega) hf
-  have d4 : (encode16 f 8 / 65536) % 16 = f 4 := by simpa using encode16_digit f 8 4 (by omega) hf
-  have d5 : (encode16 f 8 / 1048576) % 16 = f 5 := by simpa using encode16_digit f 8 5 (by omega) hf
-  have d6 : (encode16 f 8 / 16777216) % 16 = f 6 := by simpa using encode16_digit f 8 6 (by omega) hf
-  have d7 : (encode16 f 8 / 268435456) % 16 = f 7 := by simpa using encode16_digit f 8 7 (by omega) hf
+private lemma q64 (f : ℕ → ℕ) (acc : List ℕ) (hf : ∀ i < 8, f i < 16) :
+    q60 (q38 f 8) acc = (List.range 8).map (fun i => if f i = 0 then 1 else 0) ++ acc := by
+  unfold q60
+  have d0 : q38 f 8 % 16 = f 0 := by simpa using q43 f 8 0 (by omega) hf
+  have d1 : (q38 f 8 / 16) % 16 = f 1 := by simpa using q43 f 8 1 (by omega) hf
+  have d2 : (q38 f 8 / 256) % 16 = f 2 := by simpa using q43 f 8 2 (by omega) hf
+  have d3 : (q38 f 8 / 4096) % 16 = f 3 := by simpa using q43 f 8 3 (by omega) hf
+  have d4 : (q38 f 8 / 65536) % 16 = f 4 := by simpa using q43 f 8 4 (by omega) hf
+  have d5 : (q38 f 8 / 1048576) % 16 = f 5 := by simpa using q43 f 8 5 (by omega) hf
+  have d6 : (q38 f 8 / 16777216) % 16 = f 6 := by simpa using q43 f 8 6 (by omega) hf
+  have d7 : (q38 f 8 / 268435456) % 16 = f 7 := by simpa using q43 f 8 7 (by omega) hf
   rw [d0, d1, d2, d3, d4, d5, d6, d7]
   have hr8 : List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] := by decide
   rw [hr8]
-  simp only [z1_eq, List.map_cons, List.map_nil, List.cons_append, List.nil_append]
+  simp only [q54, List.map_cons, List.map_nil, List.cons_append, List.nil_append]
 
-private lemma countZeroPow16_eq : ∀ (d : ℕ) (f : ℕ → ℕ), (∀ i < 8 * 2 ^ d, f i < 16) →
-    countZeroPow16 d (encode16 f (8 * 2 ^ d)) = ((Finset.range (8 * 2 ^ d)).filter (fun i => f i = 0)).card
-  | 0, f, hf => by simpa [countZeroPow16] using countZero8_eq f hf
+private lemma q65 : ∀ (d : ℕ) (f : ℕ → ℕ), (∀ i < 8 * 2 ^ d, f i < 16) →
+    q57 d (q38 f (8 * 2 ^ d)) = ((Finset.range (8 * 2 ^ d)).filter (fun i => f i = 0)).card
+  | 0, f, hf => by simpa [q57] using q63 f hf
   | d + 1, f, hf => by
-    simp only [countZeroPow16]
+    simp only [q57]
     set m := 8 * 2 ^ d
     have hm2 : 8 * 2 ^ (d + 1) = m + m := by dsimp [m]; ring
-    rw [hm2, encode16_mod f m m (fun i hi => hf i (by omega)),
-      encode16_div f m m (fun i hi => hf i (by omega)),
-      countZeroPow16_eq d f (fun i hi => hf i (by omega)),
-      countZeroPow16_eq d (fun i => f (m + i)) (fun i hi => hf (m + i) (by omega))]
+    rw [hm2, q41 f m m (fun i hi => hf i (by omega)),
+      q42 f m m (fun i hi => hf i (by omega)),
+      q65 d f (fun i hi => hf i (by omega)),
+      q65 d (fun i => f (m + i)) (fun i hi => hf (m + i) (by omega))]
     simp only [Finset.card_filter, Finset.sum_range_add]
     dsimp [m]
 
-private lemma blockCountsAux_eq : ∀ (sd ld : ℕ) (f : ℕ → ℕ) (acc : List ℕ),
+private lemma q66 : ∀ (sd ld : ℕ) (f : ℕ → ℕ) (acc : List ℕ),
     (∀ i < 8 * 2 ^ (sd + ld), f i < 16) →
-    blockCountsAux sd ld (encode16 f (8 * 2 ^ (sd + ld))) acc =
+    q58 sd ld (q38 f (8 * 2 ^ (sd + ld))) acc =
       (List.range (2 ^ sd)).map (fun j =>
         ((Finset.range (8 * 2 ^ ld)).filter (fun i => f (j * (8 * 2 ^ ld) + i) = 0)).card) ++ acc
   | 0, ld, f, acc, hf => by
-    simp only [blockCountsAux, pow_zero, List.range_one, List.map_cons, List.map_nil,
+    simp only [q58, pow_zero, List.range_one, List.map_cons, List.map_nil,
       List.singleton_append, zero_mul, zero_add]
     congr 1
-    exact countZeroPow16_eq ld f (by simpa using hf)
+    exact q65 ld f (by simpa using hf)
   | sd + 1, ld, f, acc, hf => by
-    simp only [blockCountsAux]
+    simp only [q58]
     set m := 8 * 2 ^ (sd + ld)
     have hm2 : 8 * 2 ^ (sd + 1 + ld) = m + m := by
       dsimp [m]; rw [show sd + 1 + ld = (sd + ld) + 1 by omega, pow_succ]; ring
-    rw [hm2, encode16_mod f m m (fun i hi => hf i (by omega)),
-      encode16_div f m m (fun i hi => hf i (by omega)),
-      blockCountsAux_eq sd ld (fun i => f (m + i)) acc (fun i hi => hf (m + i) (by omega)),
-      blockCountsAux_eq sd ld f _ (fun i hi => hf i (by omega))]
+    rw [hm2, q41 f m m (fun i hi => hf i (by omega)),
+      q42 f m m (fun i hi => hf i (by omega)),
+      q66 sd ld (fun i => f (m + i)) acc (fun i hi => hf (m + i) (by omega)),
+      q66 sd ld f _ (fun i hi => hf i (by omega))]
     rw [← List.append_assoc]
     congr 1
     rw [pow_succ, mul_two, List.range_add, List.map_append]
@@ -857,24 +857,24 @@ private lemma blockCountsAux_eq : ∀ (sd ld : ℕ) (f : ℕ → ℕ) (acc : Lis
       dsimp [m]; rw [pow_add]; ring
     rw [hidx]
 
-private lemma blockCounts60Aux_eq : ∀ (d : ℕ) (f : ℕ → ℕ) (acc : List ℕ),
+private lemma q67 : ∀ (d : ℕ) (f : ℕ → ℕ) (acc : List ℕ),
     (∀ i < 2 * 2 ^ d, f i < 16) →
-    blockCounts60Aux d (encode16 f (2 * 2 ^ d)) acc =
+    q59 d (q38 f (2 * 2 ^ d)) acc =
       (List.range (2 ^ d)).map (fun j =>
         ((Finset.range 2).filter (fun i => f (j * 2 + i) = 0)).card) ++ acc
   | 0, f, acc, hf => by
-    simp only [blockCounts60Aux, pow_zero, List.range_one, List.map_cons, List.map_nil,
+    simp only [q59, pow_zero, List.range_one, List.map_cons, List.map_nil,
       List.singleton_append, zero_mul, zero_add]
     congr 1
-    exact countZero2_eq f (by simpa using hf)
+    exact q62 f (by simpa using hf)
   | d + 1, f, acc, hf => by
-    simp only [blockCounts60Aux]
+    simp only [q59]
     set m := 2 * 2 ^ d
     have hm2 : 2 * 2 ^ (d + 1) = m + m := by dsimp [m]; ring
-    rw [hm2, encode16_mod f m m (fun i hi => hf i (by omega)),
-      encode16_div f m m (fun i hi => hf i (by omega)),
-      blockCounts60Aux_eq d (fun i => f (m + i)) acc (fun i hi => hf (m + i) (by omega)),
-      blockCounts60Aux_eq d f _ (fun i hi => hf i (by omega))]
+    rw [hm2, q41 f m m (fun i hi => hf i (by omega)),
+      q42 f m m (fun i hi => hf i (by omega)),
+      q67 d (fun i => f (m + i)) acc (fun i hi => hf (m + i) (by omega)),
+      q67 d f _ (fun i hi => hf i (by omega))]
     rw [← List.append_assoc]
     congr 1
     rw [pow_succ, mul_two, List.range_add, List.map_append]
@@ -888,24 +888,24 @@ private lemma blockCounts60Aux_eq : ∀ (d : ℕ) (f : ℕ → ℕ) (acc : List 
     have hidx : m + (j * 2 + i) = (2 ^ d + j) * 2 + i := by dsimp [m]; ring
     rw [hidx]
 
-private lemma flagsPow16_eq : ∀ (d : ℕ) (f : ℕ → ℕ) (acc : List ℕ),
+private lemma q68 : ∀ (d : ℕ) (f : ℕ → ℕ) (acc : List ℕ),
     (∀ i < 8 * 2 ^ d, f i < 16) →
-    flagsPow16 d (encode16 f (8 * 2 ^ d)) acc =
+    q61 d (q38 f (8 * 2 ^ d)) acc =
       (List.range (8 * 2 ^ d)).map (fun i => if f i = 0 then 1 else 0) ++ acc
-  | 0, f, acc, hf => by simpa [flagsPow16] using flags8_eq f acc hf
+  | 0, f, acc, hf => by simpa [q61] using q64 f acc hf
   | d + 1, f, acc, hf => by
-    simp only [flagsPow16]
+    simp only [q61]
     set m := 8 * 2 ^ d
     have hm2 : 8 * 2 ^ (d + 1) = m + m := by dsimp [m]; ring
-    rw [hm2, encode16_mod f m m (fun i hi => hf i (by omega)),
-      encode16_div f m m (fun i hi => hf i (by omega)),
-      flagsPow16_eq d (fun i => f (m + i)) acc (fun i hi => hf (m + i) (by omega)),
-      flagsPow16_eq d f _ (fun i hi => hf i (by omega))]
+    rw [hm2, q41 f m m (fun i hi => hf i (by omega)),
+      q42 f m m (fun i hi => hf i (by omega)),
+      q68 d (fun i => f (m + i)) acc (fun i hi => hf (m + i) (by omega)),
+      q68 d f _ (fun i hi => hf i (by omega))]
     rw [← List.append_assoc, List.range_add, List.map_append, List.map_map]
     rfl
 
 -- Prime counting bridge lemmas
-private lemma pi_odd_eq_succ {n : ℕ} (h2 : 2 ≤ n) : π n = π (2 * ((n + 1) / 2)) := by
+private lemma q69 {n : ℕ} (h2 : 2 ≤ n) : π n = π (2 * ((n + 1) / 2)) := by
   by_cases he : n % 2 = 0
   · congr 1; omega
   · have heq : 2 * ((n + 1) / 2) = n + 1 := by omega
@@ -913,7 +913,7 @@ private lemma pi_odd_eq_succ {n : ℕ} (h2 : 2 ≤ n) : π n = π (2 * ((n + 1) 
     have hnp : ¬ (n + 1).Prime := by intro hp; rcases hp.eq_two_or_odd with h | h <;> omega
     simp only [Nat.primeCounting, Nat.primeCounting', Nat.count_succ, hnp, if_false, add_zero]
 
-private lemma pi_even_step {m : ℕ} (hm : 1 ≤ m) :
+private lemma q70 {m : ℕ} (hm : 1 ≤ m) :
     (if Nat.Prime (2 * m + 1) then 1 else 0) = π (2 * (m + 1)) - π (2 * m) := by
   have hnp : ¬ (2 * m + 2).Prime := by intro hp; rcases hp.eq_two_or_odd with h | h <;> omega
   have h1 : π (2 * (m + 1)) = π (2 * m) + (if Nat.Prime (2 * m + 1) then 1 else 0) := by
@@ -921,19 +921,19 @@ private lemma pi_even_step {m : ℕ} (hm : 1 ≤ m) :
     simp only [Nat.primeCounting, Nat.primeCounting', Nat.count_succ, hnp, if_false, add_zero]
   omega
 
-def piFrom30 (n : ℕ) : ℕ := π n - π 7680
+def q71 (n : ℕ) : ℕ := π n - π 7680
 
-private lemma piFrom30_mono {a b : ℕ} (h : a ≤ b) : piFrom30 a ≤ piFrom30 b :=
+private lemma q72 {a b : ℕ} (h : a ≤ b) : q71 a ≤ q71 b :=
   Nat.sub_le_sub_right (Nat.monotone_primeCounting h) _
 
-private lemma pi_not_lt_of_piFrom30 {a b c : ℕ} (ha : 7680 ≤ a) (hb : 7680 ≤ b) (hc : 7680 ≤ c)
-    (h : piFrom30 a + piFrom30 c ≤ 2 * piFrom30 b) : ¬ (2 * π b < π a + π c) := by
+private lemma q73 {a b c : ℕ} (ha : 7680 ≤ a) (hb : 7680 ≤ b) (hc : 7680 ≤ c)
+    (h : q71 a + q71 c ≤ 2 * q71 b) : ¬ (2 * π b < π a + π c) := by
   have ha' := Nat.monotone_primeCounting ha
   have hb' := Nat.monotone_primeCounting hb
   have hc' := Nat.monotone_primeCounting hc
-  unfold piFrom30 at h; omega
+  unfold q71 at h; omega
 
-private lemma piFrom30_diff {a b : ℕ} (ha : 256 ≤ a) (hab : a ≤ b) :
+private lemma q74 {a b : ℕ} (ha : 256 ≤ a) (hab : a ≤ b) :
     ((Finset.range (b - a)).filter (fun i => Nat.Prime (30 * (a + i) + 1))).card +
     ((Finset.range (b - a)).filter (fun i => Nat.Prime (30 * (a + i) + 7))).card +
     (((Finset.range (b - a)).filter (fun i => Nat.Prime (30 * (a + i) + 11))).card +
@@ -942,11 +942,11 @@ private lemma piFrom30_diff {a b : ℕ} (ha : 256 ≤ a) (hab : a ≤ b) :
      ((Finset.range (b - a)).filter (fun i => Nat.Prime (30 * (a + i) + 19))).card +
     (((Finset.range (b - a)).filter (fun i => Nat.Prime (30 * (a + i) + 23))).card +
      ((Finset.range (b - a)).filter (fun i => Nat.Prime (30 * (a + i) + 29))).card)) =
-      piFrom30 (30 * b) - piFrom30 (30 * a) := by
+      q71 (30 * b) - q71 (30 * a) := by
   have hle1 : π 7680 ≤ π (30 * a) := Nat.monotone_primeCounting (by omega)
   have hle2 : π (30 * a) ≤ π (30 * b) := Nat.monotone_primeCounting (by omega)
-  have hsub : piFrom30 (30 * b) - piFrom30 (30 * a) = π (30 * b) - π (30 * a) := by
-    unfold piFrom30; omega
+  have hsub : q71 (30 * b) - q71 (30 * a) = π (30 * b) - π (30 * a) := by
+    unfold q71; omega
   rw [hsub]
   have hpi : ∀ m, π m = ((Finset.range (m + 1)).filter Nat.Prime).card := fun m => by
     simp only [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range]
@@ -964,7 +964,7 @@ private lemma piFrom30_diff {a b : ℕ} (ha : 256 ≤ a) (hab : a ≤ b) :
       have hpS := hp
       simp only [S, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_range, not_and] at hpS
       have hgt : 30 * a + 1 ≤ p := by by_contra h; exact hpS.2 (by omega) hpS.1.2
-      have hrm := prime_mod30_mem hpS.1.2 (by omega)
+      have hrm := q27 hpS.1.2 (by omega)
       refine ⟨p % 30, ?_, hp, rfl⟩
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hrm
       simp only [R, Finset.mem_insert, Finset.mem_singleton]
@@ -1008,58 +1008,58 @@ private lemma piFrom30_diff {a b : ℕ} (ha : 256 ≤ a) (hab : a ≤ b) :
   omega
 
 -- List addition & wheel-30 chunks
-def addLists : List ℕ → List ℕ → List ℕ
-  | a :: as, b :: bs => (a + b) :: addLists as bs
+def q75 : List ℕ → List ℕ → List ℕ
+  | a :: as, b :: bs => (a + b) :: q75 as bs
   | _, _ => []
 
-private lemma addLists_map (n : ℕ) (f g : ℕ → ℕ) :
-    addLists ((List.range n).map f) ((List.range n).map g) = (List.range n).map (fun j => f j + g j) := by
-  have hgen : ∀ l : List ℕ, addLists (l.map f) (l.map g) = l.map (fun j => f j + g j) := by
+private lemma q76 (n : ℕ) (f g : ℕ → ℕ) :
+    q75 ((List.range n).map f) ((List.range n).map g) = (List.range n).map (fun j => f j + g j) := by
+  have hgen : ∀ l : List ℕ, q75 (l.map f) (l.map g) = l.map (fun j => f j + g j) := by
     intro l
     induction l with
     | nil => rfl
-    | cons x xs ih => simp [addLists, ih]
+    | cons x xs ih => simp [q75, ih]
   exact hgen (List.range n)
 
-def chunkWheel (sd ld s : ℕ) : List ℕ :=
+def q77 (sd ld s : ℕ) : List ℕ :=
   let B := 8 * 2 ^ (sd + ld)
-  let c1  := blockCountsAux sd ld (sieve30 s B 1) []
-  let c7  := blockCountsAux sd ld (sieve30 s B 7) []
-  let c11 := blockCountsAux sd ld (sieve30 s B 11) []
-  let c13 := blockCountsAux sd ld (sieve30 s B 13) []
-  let c17 := blockCountsAux sd ld (sieve30 s B 17) []
-  let c19 := blockCountsAux sd ld (sieve30 s B 19) []
-  let c23 := blockCountsAux sd ld (sieve30 s B 23) []
-  let c29 := blockCountsAux sd ld (sieve30 s B 29) []
-  addLists (addLists (addLists c1 c7) (addLists c11 c13))
-           (addLists (addLists c17 c19) (addLists c23 c29))
+  let c1  := q58 sd ld (q50 s B 1) []
+  let c7  := q58 sd ld (q50 s B 7) []
+  let c11 := q58 sd ld (q50 s B 11) []
+  let c13 := q58 sd ld (q50 s B 13) []
+  let c17 := q58 sd ld (q50 s B 17) []
+  let c19 := q58 sd ld (q50 s B 19) []
+  let c23 := q58 sd ld (q50 s B 23) []
+  let c29 := q58 sd ld (q50 s B 29) []
+  q75 (q75 (q75 c1 c7) (q75 c11 c13))
+           (q75 (q75 c17 c19) (q75 c23 c29))
 
-def chunk240 (s : ℕ) : List ℕ := chunkWheel 9 0 s
-def chunk960 (s : ℕ) : List ℕ := chunkWheel 9 2 s
-def chunk3840 (s : ℕ) : List ℕ := chunkWheel 7 4 s
+def q78 (s : ℕ) : List ℕ := q77 9 0 s
+def q79 (s : ℕ) : List ℕ := q77 9 2 s
+def q80 (s : ℕ) : List ℕ := q77 7 4 s
 
-def chunk60 (d s : ℕ) : List ℕ :=
+def q81 (d s : ℕ) : List ℕ :=
   let B := 2 * 2 ^ d
-  let c1  := blockCounts60Aux d (sieve30 s B 1) []
-  let c7  := blockCounts60Aux d (sieve30 s B 7) []
-  let c11 := blockCounts60Aux d (sieve30 s B 11) []
-  let c13 := blockCounts60Aux d (sieve30 s B 13) []
-  let c17 := blockCounts60Aux d (sieve30 s B 17) []
-  let c19 := blockCounts60Aux d (sieve30 s B 19) []
-  let c23 := blockCounts60Aux d (sieve30 s B 23) []
-  let c29 := blockCounts60Aux d (sieve30 s B 29) []
-  addLists (addLists (addLists c1 c7) (addLists c11 c13))
-           (addLists (addLists c17 c19) (addLists c23 c29))
+  let c1  := q59 d (q50 s B 1) []
+  let c7  := q59 d (q50 s B 7) []
+  let c11 := q59 d (q50 s B 11) []
+  let c13 := q59 d (q50 s B 13) []
+  let c17 := q59 d (q50 s B 17) []
+  let c19 := q59 d (q50 s B 19) []
+  let c23 := q59 d (q50 s B 23) []
+  let c29 := q59 d (q50 s B 29) []
+  q75 (q75 (q75 c1 c7) (q75 c11 c13))
+           (q75 (q75 c17 c19) (q75 c23 c29))
 
-private lemma resBlock_spec (sd ld s r : ℕ) (hs : 256 ≤ s)
+private lemma q82 (sd ld s r : ℕ) (hs : 256 ≤ s)
     (hhi : 30 * (s + 8 * 2 ^ (sd + ld)) < 4493 ^ 2)
     (hr : r ∈ ([1, 7, 11, 13, 17, 19, 23, 29] : List ℕ)) :
-    blockCountsAux sd ld (sieve30 s (8 * 2 ^ (sd + ld)) r) [] =
+    q58 sd ld (q50 s (8 * 2 ^ (sd + ld)) r) [] =
       (List.range (2 ^ sd)).map (fun j =>
         ((Finset.range (8 * 2 ^ ld)).filter (fun i =>
           Nat.Prime (30 * ((s + j * (8 * 2 ^ ld)) + i) + r))).card) := by
   have hr30 : r < 30 := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; omega
-  rw [sieve30_eq, blockCountsAux_eq sd ld _ [] (fun i hi => numDivs30_lt_16 (by omega) (by omega)),
+  rw [q52, q66 sd ld _ [] (fun i hi => q31 (by omega) (by omega)),
     List.append_nil]
   apply List.map_congr_left
   intro j hj
@@ -1077,41 +1077,41 @@ private lemma resBlock_spec (sd ld s r : ℕ) (hs : 256 ≤ s)
     linarith
   have hrm : (30 * (s + j * w + i) + r) % 30 ∈ ([1, 7, 11, 13, 17, 19, 23, 29] : List ℕ) := by
     rw [show (30 * (s + j * w + i) + r) % 30 = r by omega]; exact hr
-  exact (prime_iff_numDivs30_zero (by omega) (by omega) hrm).symm
+  exact (q30 (by omega) (by omega) hrm).symm
 
-private lemma chunkWheel_spec (sd ld s : ℕ) (hs : 256 ≤ s)
+private lemma q83 (sd ld s : ℕ) (hs : 256 ≤ s)
     (hhi : 30 * (s + 8 * 2 ^ (sd + ld)) < 4493 ^ 2) :
-    chunkWheel sd ld s =
+    q77 sd ld s =
       (List.range (2 ^ sd)).map (fun j =>
-        piFrom30 (30 * s + 30 * (8 * 2 ^ ld) * (j + 1)) - piFrom30 (30 * s + 30 * (8 * 2 ^ ld) * j)) := by
-  unfold chunkWheel
+        q71 (30 * s + 30 * (8 * 2 ^ ld) * (j + 1)) - q71 (30 * s + 30 * (8 * 2 ^ ld) * j)) := by
+  unfold q77
   dsimp only
-  rw [resBlock_spec sd ld s 1 hs hhi (by decide),
-    resBlock_spec sd ld s 7 hs hhi (by decide),
-    resBlock_spec sd ld s 11 hs hhi (by decide),
-    resBlock_spec sd ld s 13 hs hhi (by decide),
-    resBlock_spec sd ld s 17 hs hhi (by decide),
-    resBlock_spec sd ld s 19 hs hhi (by decide),
-    resBlock_spec sd ld s 23 hs hhi (by decide),
-    resBlock_spec sd ld s 29 hs hhi (by decide)]
-  simp only [addLists_map]
+  rw [q82 sd ld s 1 hs hhi (by decide),
+    q82 sd ld s 7 hs hhi (by decide),
+    q82 sd ld s 11 hs hhi (by decide),
+    q82 sd ld s 13 hs hhi (by decide),
+    q82 sd ld s 17 hs hhi (by decide),
+    q82 sd ld s 19 hs hhi (by decide),
+    q82 sd ld s 23 hs hhi (by decide),
+    q82 sd ld s 29 hs hhi (by decide)]
+  simp only [q76]
   apply List.map_congr_left
   intro j _
   set w := 8 * 2 ^ ld
-  have hd := piFrom30_diff (a := s + j * w) (b := s + j * w + w) (by omega) (by omega)
+  have hd := q74 (a := s + j * w) (b := s + j * w + w) (by omega) (by omega)
   simp only [Nat.add_sub_cancel_left] at hd
   rw [hd]
   rw [show 30 * (s + j * w + w) = 30 * s + 30 * w * (j + 1) by ring,
     show 30 * (s + j * w) = 30 * s + 30 * w * j by ring]
 
-private lemma resBlock60_spec (d s r : ℕ) (hs : 256 ≤ s)
+private lemma q84 (d s r : ℕ) (hs : 256 ≤ s)
     (hhi : 30 * (s + 2 * 2 ^ d) < 4493 ^ 2)
     (hr : r ∈ ([1, 7, 11, 13, 17, 19, 23, 29] : List ℕ)) :
-    blockCounts60Aux d (sieve30 s (2 * 2 ^ d) r) [] =
+    q59 d (q50 s (2 * 2 ^ d) r) [] =
       (List.range (2 ^ d)).map (fun j =>
         ((Finset.range 2).filter (fun i => Nat.Prime (30 * ((s + j * 2) + i) + r))).card) := by
   have hr30 : r < 30 := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; omega
-  rw [sieve30_eq, blockCounts60Aux_eq d _ [] (fun i hi => numDivs30_lt_16 (by omega) (by omega)),
+  rw [q52, q67 d _ [] (fun i hi => q31 (by omega) (by omega)),
     List.append_nil]
   apply List.map_congr_left
   intro j hj
@@ -1124,139 +1124,139 @@ private lemma resBlock60_spec (d s r : ℕ) (hs : 256 ≤ s)
   rw [h1]
   have hrm : (30 * (s + j * 2 + i) + r) % 30 ∈ ([1, 7, 11, 13, 17, 19, 23, 29] : List ℕ) := by
     rw [show (30 * (s + j * 2 + i) + r) % 30 = r by omega]; exact hr
-  exact (prime_iff_numDivs30_zero (by omega) (by omega) hrm).symm
+  exact (q30 (by omega) (by omega) hrm).symm
 
-private lemma chunk60_spec (d s : ℕ) (hs : 256 ≤ s) (hhi : 30 * (s + 2 * 2 ^ d) < 4493 ^ 2) :
-    chunk60 d s =
+private lemma q85 (d s : ℕ) (hs : 256 ≤ s) (hhi : 30 * (s + 2 * 2 ^ d) < 4493 ^ 2) :
+    q81 d s =
       (List.range (2 ^ d)).map (fun j =>
-        piFrom30 (30 * s + 60 * (j + 1)) - piFrom30 (30 * s + 60 * j)) := by
-  unfold chunk60
+        q71 (30 * s + 60 * (j + 1)) - q71 (30 * s + 60 * j)) := by
+  unfold q81
   dsimp only
-  rw [resBlock60_spec d s 1 hs hhi (by decide),
-    resBlock60_spec d s 7 hs hhi (by decide),
-    resBlock60_spec d s 11 hs hhi (by decide),
-    resBlock60_spec d s 13 hs hhi (by decide),
-    resBlock60_spec d s 17 hs hhi (by decide),
-    resBlock60_spec d s 19 hs hhi (by decide),
-    resBlock60_spec d s 23 hs hhi (by decide),
-    resBlock60_spec d s 29 hs hhi (by decide)]
-  simp only [addLists_map]
+  rw [q84 d s 1 hs hhi (by decide),
+    q84 d s 7 hs hhi (by decide),
+    q84 d s 11 hs hhi (by decide),
+    q84 d s 13 hs hhi (by decide),
+    q84 d s 17 hs hhi (by decide),
+    q84 d s 19 hs hhi (by decide),
+    q84 d s 23 hs hhi (by decide),
+    q84 d s 29 hs hhi (by decide)]
+  simp only [q76]
   apply List.map_congr_left
   intro j _
-  have hd := piFrom30_diff (a := s + j * 2) (b := s + j * 2 + 2) (by omega) (by omega)
+  have hd := q74 (a := s + j * 2) (b := s + j * 2 + 2) (by omega) (by omega)
   simp only [Nat.add_sub_cancel_left] at hd
   rw [hd]
   rw [show 30 * (s + j * 2 + 2) = 30 * s + 60 * (j + 1) by ring,
     show 30 * (s + j * 2) = 30 * s + 60 * j by ring]
 
--- Joining helpers & group4
-private lemma range_map_append (a b : ℕ) (g : ℕ → ℕ) :
+-- Joining helpers & q91
+private lemma q86 (a b : ℕ) (g : ℕ → ℕ) :
     (List.range a).map g ++ (List.range b).map (fun j => g (a + j)) = (List.range (a + b)).map g := by
   rw [List.range_add, List.map_append, List.map_map]; rfl
 
-private lemma chunk240_base {ys : List ℕ} (hy : chunk240 256 = ys) :
-    ys = (List.range 512).map (fun j => piFrom30 (7680 + 240 * (j + 1)) - piFrom30 (7680 + 240 * j)) := by
+private lemma q87 {ys : List ℕ} (hy : q78 256 = ys) :
+    ys = (List.range 512).map (fun j => q71 (7680 + 240 * (j + 1)) - q71 (7680 + 240 * j)) := by
   rw [← hy]
-  have hb := chunkWheel_spec 9 0 256 (le_refl 256) (by norm_num)
+  have hb := q83 9 0 256 (le_refl 256) (by norm_num)
   have h512 : (2 : ℕ) ^ 9 = 512 := by norm_num
   have h240 : 30 * (8 * 2 ^ 0) = 240 := by norm_num
   have h7680 : 30 * 256 = 7680 := by norm_num
-  change chunkWheel 9 0 256 = _
+  change q77 9 0 256 = _
   rw [hb, h512, h240, h7680]
 
-private lemma chunk240_join {m : ℕ} {xs ys : List ℕ}
-    (hx : xs = (List.range m).map (fun j => piFrom30 (7680 + 240 * (j + 1)) - piFrom30 (7680 + 240 * j)))
-    (hy : chunk240 (256 + 8 * m) = ys)
+private lemma q88 {m : ℕ} {xs ys : List ℕ}
+    (hx : xs = (List.range m).map (fun j => q71 (7680 + 240 * (j + 1)) - q71 (7680 + 240 * j)))
+    (hy : q78 (256 + 8 * m) = ys)
     (hhi : 30 * (256 + 8 * m + 4096) < 4493 ^ 2) :
-    xs ++ ys = (List.range (m + 512)).map (fun j => piFrom30 (7680 + 240 * (j + 1)) - piFrom30 (7680 + 240 * j)) := by
+    xs ++ ys = (List.range (m + 512)).map (fun j => q71 (7680 + 240 * (j + 1)) - q71 (7680 + 240 * j)) := by
   rw [hx, ← hy]
   have h4k : (8 : ℕ) * 2 ^ (9 + 0) = 4096 := by norm_num
-  have hb := chunkWheel_spec 9 0 (256 + 8 * m) (Nat.le_add_right 256 _) (by rw [h4k]; exact hhi)
-  change (List.range m).map _ ++ chunkWheel 9 0 (256 + 8 * m) = _
+  have hb := q83 9 0 (256 + 8 * m) (Nat.le_add_right 256 _) (by rw [h4k]; exact hhi)
+  change (List.range m).map _ ++ q77 9 0 (256 + 8 * m) = _
   rw [hb]
   have h512 : (2 : ℕ) ^ 9 = 512 := by norm_num
   have h240 : 30 * (8 * 2 ^ 0) = 240 := by norm_num
   rw [h512, h240]
   have hcongr : (List.range 512).map (fun j =>
-      piFrom30 (30 * (256 + 8 * m) + 240 * (j + 1)) - piFrom30 (30 * (256 + 8 * m) + 240 * j)) =
+      q71 (30 * (256 + 8 * m) + 240 * (j + 1)) - q71 (30 * (256 + 8 * m) + 240 * j)) =
       (List.range 512).map (fun j =>
-      piFrom30 (7680 + 240 * (m + j + 1)) - piFrom30 (7680 + 240 * (m + j))) := by
+      q71 (7680 + 240 * (m + j + 1)) - q71 (7680 + 240 * (m + j))) := by
     apply List.map_congr_left; intro j _
     rw [show 30 * (256 + 8 * m) + 240 * (j + 1) = 7680 + 240 * (m + j + 1) by ring,
       show 30 * (256 + 8 * m) + 240 * j = 7680 + 240 * (m + j) by ring]
   rw [hcongr]
-  exact range_map_append m 512 (fun j => piFrom30 (7680 + 240 * (j + 1)) - piFrom30 (7680 + 240 * j))
+  exact q86 m 512 (fun j => q71 (7680 + 240 * (j + 1)) - q71 (7680 + 240 * j))
 
-private lemma chunk960_join {m : ℕ} {xs ys : List ℕ}
-    (hx : xs = (List.range m).map (fun j => piFrom30 (7680 + 960 * (j + 1)) - piFrom30 (7680 + 960 * j)))
-    (hy : chunk960 (256 + 32 * m) = ys)
+private lemma q89 {m : ℕ} {xs ys : List ℕ}
+    (hx : xs = (List.range m).map (fun j => q71 (7680 + 960 * (j + 1)) - q71 (7680 + 960 * j)))
+    (hy : q79 (256 + 32 * m) = ys)
     (hhi : 30 * (256 + 32 * m + 16384) < 4493 ^ 2) :
-    xs ++ ys = (List.range (m + 512)).map (fun j => piFrom30 (7680 + 960 * (j + 1)) - piFrom30 (7680 + 960 * j)) := by
+    xs ++ ys = (List.range (m + 512)).map (fun j => q71 (7680 + 960 * (j + 1)) - q71 (7680 + 960 * j)) := by
   rw [hx, ← hy]
   have h16k : (8 : ℕ) * 2 ^ (9 + 2) = 16384 := by norm_num
-  have hb := chunkWheel_spec 9 2 (256 + 32 * m) (Nat.le_add_right 256 _) (by rw [h16k]; exact hhi)
-  change (List.range m).map _ ++ chunkWheel 9 2 (256 + 32 * m) = _
+  have hb := q83 9 2 (256 + 32 * m) (Nat.le_add_right 256 _) (by rw [h16k]; exact hhi)
+  change (List.range m).map _ ++ q77 9 2 (256 + 32 * m) = _
   rw [hb]
   have h512 : (2 : ℕ) ^ 9 = 512 := by norm_num
   have h960 : 30 * (8 * 2 ^ 2) = 960 := by norm_num
   rw [h512, h960]
   have hcongr : (List.range 512).map (fun j =>
-      piFrom30 (30 * (256 + 32 * m) + 960 * (j + 1)) - piFrom30 (30 * (256 + 32 * m) + 960 * j)) =
+      q71 (30 * (256 + 32 * m) + 960 * (j + 1)) - q71 (30 * (256 + 32 * m) + 960 * j)) =
       (List.range 512).map (fun j =>
-      piFrom30 (7680 + 960 * (m + j + 1)) - piFrom30 (7680 + 960 * (m + j))) := by
+      q71 (7680 + 960 * (m + j + 1)) - q71 (7680 + 960 * (m + j))) := by
     apply List.map_congr_left; intro j _
     rw [show 30 * (256 + 32 * m) + 960 * (j + 1) = 7680 + 960 * (m + j + 1) by ring,
       show 30 * (256 + 32 * m) + 960 * j = 7680 + 960 * (m + j) by ring]
   rw [hcongr]
-  exact range_map_append m 512 (fun j => piFrom30 (7680 + 960 * (j + 1)) - piFrom30 (7680 + 960 * j))
+  exact q86 m 512 (fun j => q71 (7680 + 960 * (j + 1)) - q71 (7680 + 960 * j))
 
-private lemma chunk3840_join {m : ℕ} {xs ys : List ℕ}
-    (hx : xs = (List.range m).map (fun j => piFrom30 (7680 + 3840 * (j + 1)) - piFrom30 (7680 + 3840 * j)))
-    (hy : chunk3840 (256 + 128 * m) = ys)
+private lemma q90 {m : ℕ} {xs ys : List ℕ}
+    (hx : xs = (List.range m).map (fun j => q71 (7680 + 3840 * (j + 1)) - q71 (7680 + 3840 * j)))
+    (hy : q80 (256 + 128 * m) = ys)
     (hhi : 30 * (256 + 128 * m + 16384) < 4493 ^ 2) :
-    xs ++ ys = (List.range (m + 128)).map (fun j => piFrom30 (7680 + 3840 * (j + 1)) - piFrom30 (7680 + 3840 * j)) := by
+    xs ++ ys = (List.range (m + 128)).map (fun j => q71 (7680 + 3840 * (j + 1)) - q71 (7680 + 3840 * j)) := by
   rw [hx, ← hy]
   have h16k : (8 : ℕ) * 2 ^ (7 + 4) = 16384 := by norm_num
-  have hb := chunkWheel_spec 7 4 (256 + 128 * m) (Nat.le_add_right 256 _) (by rw [h16k]; exact hhi)
-  change (List.range m).map _ ++ chunkWheel 7 4 (256 + 128 * m) = _
+  have hb := q83 7 4 (256 + 128 * m) (Nat.le_add_right 256 _) (by rw [h16k]; exact hhi)
+  change (List.range m).map _ ++ q77 7 4 (256 + 128 * m) = _
   rw [hb]
   have h128 : (2 : ℕ) ^ 7 = 128 := by norm_num
   have h3840 : 30 * (8 * 2 ^ 4) = 3840 := by norm_num
   rw [h128, h3840]
   have hcongr : (List.range 128).map (fun j =>
-      piFrom30 (30 * (256 + 128 * m) + 3840 * (j + 1)) - piFrom30 (30 * (256 + 128 * m) + 3840 * j)) =
+      q71 (30 * (256 + 128 * m) + 3840 * (j + 1)) - q71 (30 * (256 + 128 * m) + 3840 * j)) =
       (List.range 128).map (fun j =>
-      piFrom30 (7680 + 3840 * (m + j + 1)) - piFrom30 (7680 + 3840 * (m + j))) := by
+      q71 (7680 + 3840 * (m + j + 1)) - q71 (7680 + 3840 * (m + j))) := by
     apply List.map_congr_left; intro j _
     rw [show 30 * (256 + 128 * m) + 3840 * (j + 1) = 7680 + 3840 * (m + j + 1) by ring,
       show 30 * (256 + 128 * m) + 3840 * j = 7680 + 3840 * (m + j) by ring]
   rw [hcongr]
-  exact range_map_append m 128 (fun j => piFrom30 (7680 + 3840 * (j + 1)) - piFrom30 (7680 + 3840 * j))
+  exact q86 m 128 (fun j => q71 (7680 + 3840 * (j + 1)) - q71 (7680 + 3840 * j))
 
-def group4 : List ℕ → List ℕ
-  | a :: b :: c :: d :: rest => (a + b + c + d) :: group4 rest
+def q91 : List ℕ → List ℕ
+  | a :: b :: c :: d :: rest => (a + b + c + d) :: q91 rest
   | _ => []
 
-private lemma group4_range_map (g : ℕ → ℕ) (hg : ∀ i, g i ≤ g (i + 1)) : ∀ m : ℕ,
-    group4 ((List.range (4 * m)).map (fun j => g (j + 1) - g j)) =
+private lemma q92 (g : ℕ → ℕ) (hg : ∀ i, g i ≤ g (i + 1)) : ∀ m : ℕ,
+    q91 ((List.range (4 * m)).map (fun j => g (j + 1) - g j)) =
       (List.range m).map (fun i => g (4 * (i + 1)) - g (4 * i))
   | 0 => rfl
   | m + 1 => by
     have h4 : 4 * (m + 1) = 4 + 4 * m := by ring
-    rw [h4, ← range_map_append 4 (4 * m) (fun j => g (j + 1) - g j)]
+    rw [h4, ← q86 4 (4 * m) (fun j => g (j + 1) - g j)]
     have hr4 : List.range 4 = [0, 1, 2, 3] := by decide
     rw [hr4]
-    simp only [List.map_cons, List.map_nil, List.cons_append, List.nil_append, group4]
+    simp only [List.map_cons, List.map_nil, List.cons_append, List.nil_append, q91]
     have htele : (g 1 - g 0) + (g 2 - g 1) + (g 3 - g 2) + (g 4 - g 3) = g 4 - g 0 := by
       have h0 := hg 0; have h1 := hg 1; have h2 := hg 2; have h3 := hg 3
       norm_num at h0 h1 h2 h3; omega
     rw [htele]
-    have ih := group4_range_map (fun j => g (4 + j)) (fun j => hg (4 + j)) m
+    have ih := q92 (fun j => g (4 + j)) (fun j => hg (4 + j)) m
     have hshift : (List.range (4 * m)).map (fun j => g (4 + j + 1) - g (4 + j)) =
         (List.range (4 * m)).map (fun j => g (4 + (j + 1)) - g (4 + j)) := by
       apply List.map_congr_left; intro j _; congr 2
     rw [hshift, ih]
-    rw [show m + 1 = 1 + m by omega, ← range_map_append 1 m (fun i => g (4 * (i + 1)) - g (4 * i))]
+    rw [show m + 1 = 1 + m by omega, ← q86 1 m (fun i => g (4 * (i + 1)) - g (4 * i))]
     have hr1 : List.range 1 = [0] := rfl
     rw [hr1]
     simp only [List.map_cons, List.map_nil, List.cons_append, List.nil_append]
@@ -1266,31 +1266,31 @@ private lemma group4_range_map (g : ℕ → ℕ) (hg : ∀ i, g i ≤ g (i + 1))
     congr 2 <;> ring
 
 -- Prefix sums and 3-pointer stream checkers
-def prefixSums (acc : ℕ) : List ℕ → List ℕ
+def q93 (acc : ℕ) : List ℕ → List ℕ
   | [] => [acc]
-  | x :: xs => acc :: prefixSums (acc + x) xs
+  | x :: xs => acc :: q93 (acc + x) xs
 
-private lemma prefixSums_length (acc : ℕ) : ∀ xs : List ℕ, (prefixSums acc xs).length = xs.length + 1
+private lemma q94 (acc : ℕ) : ∀ xs : List ℕ, (q93 acc xs).length = xs.length + 1
   | [] => rfl
-  | x :: xs => by simp [prefixSums, prefixSums_length (acc + x) xs]
+  | x :: xs => by simp [q93, q94 (acc + x) xs]
 
-private lemma prefixSums_getElem (acc : ℕ) : ∀ (xs : List ℕ) (i : ℕ) (hi : i < (prefixSums acc xs).length),
-    (prefixSums acc xs)[i] = acc + (xs.take i).sum
-  | [], 0, _ => by simp [prefixSums]
-  | [], i + 1, hi => by simp [prefixSums] at hi
-  | x :: xs, 0, _ => by simp [prefixSums]
+private lemma q95 (acc : ℕ) : ∀ (xs : List ℕ) (i : ℕ) (hi : i < (q93 acc xs).length),
+    (q93 acc xs)[i] = acc + (xs.take i).sum
+  | [], 0, _ => by simp [q93]
+  | [], i + 1, hi => by simp [q93] at hi
+  | x :: xs, 0, _ => by simp [q93]
   | x :: xs, i + 1, hi => by
-    simp only [prefixSums, List.getElem_cons_succ, List.take_succ_cons, List.sum_cons]
-    rw [prefixSums_getElem (acc + x) xs i (by simpa [prefixSums] using hi)]
+    simp only [q93, List.getElem_cons_succ, List.take_succ_cons, List.sum_cons]
+    rw [q95 (acc + x) xs i (by simpa [q93] using hi)]
     omega
 
-private lemma prefixSums_telescope (g : ℕ → ℕ) (hg : ∀ i, g i ≤ g (i + 1)) (n : ℕ) :
+private lemma q96 (g : ℕ → ℕ) (hg : ∀ i, g i ≤ g (i + 1)) (n : ℕ) :
     ∀ k ≤ n, (((List.range n).map (fun j => g (j + 1) - g j)).take k).sum = g k - g 0
   | 0, _ => by simp
   | k + 1, hk => by
     rw [← List.map_take, List.take_range, Nat.min_eq_left hk, List.range_succ, List.map_append,
       List.map_singleton, List.sum_append, List.sum_singleton]
-    have ih := prefixSums_telescope g hg n k (by omega)
+    have ih := q96 g hg n k (by omega)
     rw [← List.map_take, List.take_range, Nat.min_eq_left (by omega : k ≤ n)] at ih
     rw [ih]
     have h0k : g 0 ≤ g k := by
@@ -1301,21 +1301,21 @@ private lemma prefixSums_telescope (g : ℕ → ℕ) (hg : ∀ i, g i ≤ g (i +
     have hkk : g k ≤ g (k + 1) := hg k
     omega
 
-private lemma prefixSums_piFrom30 {D M : ℕ} {xs : List ℕ}
-    (hxs : xs = (List.range M).map (fun j => piFrom30 (7680 + D * (j + 1)) - piFrom30 (7680 + D * j)))
-    {i : ℕ} (hi : i < (prefixSums 0 xs).length) :
-    (prefixSums 0 xs)[i] = piFrom30 (7680 + D * i) := by
+private lemma q97 {D M : ℕ} {xs : List ℕ}
+    (hxs : xs = (List.range M).map (fun j => q71 (7680 + D * (j + 1)) - q71 (7680 + D * j)))
+    {i : ℕ} (hi : i < (q93 0 xs).length) :
+    (q93 0 xs)[i] = q71 (7680 + D * i) := by
   have hlen : xs.length = M := by rw [hxs, List.length_map, List.length_range]
-  have hl := prefixSums_length 0 xs
+  have hl := q94 0 xs
   have him : i ≤ M := by omega
-  rw [prefixSums_getElem 0 xs i hi, zero_add, hxs]
-  have ht := prefixSums_telescope (fun j => piFrom30 (7680 + D * j))
-    (fun j => piFrom30_mono (Nat.add_le_add_left (Nat.mul_le_mul_left D (Nat.le_succ j)) 7680)) M i him
+  rw [q95 0 xs i hi, zero_add, hxs]
+  have ht := q96 (fun j => q71 (7680 + D * j))
+    (fun j => q72 (Nat.add_le_add_left (Nat.mul_le_mul_left D (Nat.le_succ j)) 7680)) M i him
   rw [ht]
-  have h0 : piFrom30 (7680 + D * 0) = 0 := by simp [piFrom30]
+  have h0 : q71 (7680 + D * 0) = 0 := by simp [q71]
   rw [h0, Nat.sub_zero]
 
-def dropStep (d : ℕ) (xs : List ℕ) : List ℕ :=
+def q98 (d : ℕ) (xs : List ℕ) : List ℕ :=
   match d with
   | 0 => xs
   | 1 => xs.tail
@@ -1323,37 +1323,37 @@ def dropStep (d : ℕ) (xs : List ℕ) : List ℕ :=
   | 3 => xs.tail.tail.tail
   | _ => xs.drop d
 
-private lemma dropStep_drop (xs : List ℕ) (a d : ℕ) :
-    dropStep d (xs.drop a) = xs.drop (a + d) := by
+private lemma q99 (xs : List ℕ) (a d : ℕ) :
+    q98 d (xs.drop a) = xs.drop (a + d) := by
   match d with
-  | 0 => simp [dropStep]
-  | 1 => simp [dropStep]
-  | 2 => simp [dropStep, Nat.add_assoc]
-  | 3 => simp [dropStep, Nat.add_assoc]
-  | d + 4 => simp [dropStep, List.drop_drop]
+  | 0 => simp [q98]
+  | 1 => simp [q98]
+  | 2 => simp [q98, Nat.add_assoc]
+  | 3 => simp [q98, Nat.add_assoc]
+  | d + 4 => simp [q98, List.drop_drop]
 
-def checkStream (j3 j4 j5 : ℕ → ℕ) : ℕ → ℕ → List ℕ → List ℕ → List ℕ → Bool
+def q100 (j3 j4 j5 : ℕ → ℕ) : ℕ → ℕ → List ℕ → List ℕ → List ℕ → Bool
   | 0, _, _, _, _ => true
   | steps + 1, t, p3, p4, p5 =>
     match p3, p4, p5 with
     | v3 :: _, v4 :: _, v5 :: _ =>
       Nat.ble (v3 + v5) (2 * v4) &&
-      checkStream j3 j4 j5 steps (t + 1)
-        (dropStep (j3 (t + 1) - j3 t) p3)
-        (dropStep (j4 (t + 1) - j4 t) p4)
-        (dropStep (j5 (t + 1) - j5 t) p5)
+      q100 j3 j4 j5 steps (t + 1)
+        (q98 (j3 (t + 1) - j3 t) p3)
+        (q98 (j4 (t + 1) - j4 t) p4)
+        (q98 (j5 (t + 1) - j5 t) p5)
     | _, _, _ => false
 
-private lemma checkStream_sound (P : List ℕ) (j3 j4 j5 : ℕ → ℕ)
+private lemma q101 (P : List ℕ) (j3 j4 j5 : ℕ → ℕ)
     (h3 : ∀ t, j3 t ≤ j3 (t + 1)) (h4 : ∀ t, j4 t ≤ j4 (t + 1)) (h5 : ∀ t, j5 t ≤ j5 (t + 1)) :
     ∀ steps t0,
-    checkStream j3 j4 j5 steps t0 (P.drop (j3 t0)) (P.drop (j4 t0)) (P.drop (j5 t0)) = true →
+    q100 j3 j4 j5 steps t0 (P.drop (j3 t0)) (P.drop (j4 t0)) (P.drop (j5 t0)) = true →
     ∀ t, t0 ≤ t → t < t0 + steps →
       ∃ (hi3 : j3 t < P.length) (hi4 : j4 t < P.length) (hi5 : j5 t < P.length),
         P[j3 t] + P[j5 t] ≤ 2 * P[j4 t]
   | 0, _, _, _, h1, h2 => by omega
   | steps + 1, t0, hok, t, ht1, ht2 => by
-    simp only [checkStream] at hok
+    simp only [q100] at hok
     cases hp3 : P.drop (j3 t0) with
     | nil => rw [hp3] at hok; simp at hok
     | cons v3 r3 =>
@@ -1385,37 +1385,37 @@ private lemma checkStream_sound (P : List ℕ) (j3 j4 j5 : ℕ → ℕ)
               have := List.getElem_drop (xs := P) (i := j5 t0) (j := 0) (h := hlen)
               simp only [Nat.add_zero, hp5, List.getElem_cons_zero] at this; exact this.symm
             exact ⟨hi3, hi4, hi5, by omega⟩
-          · have hd3 : dropStep (j3 (t0 + 1) - j3 t0) (v3 :: r3) = P.drop (j3 (t0 + 1)) := by
-              rw [← hp3, dropStep_drop, Nat.add_sub_of_le (h3 t0)]
-            have hd4 : dropStep (j4 (t0 + 1) - j4 t0) (v4 :: r4) = P.drop (j4 (t0 + 1)) := by
-              rw [← hp4, dropStep_drop, Nat.add_sub_of_le (h4 t0)]
-            have hd5 : dropStep (j5 (t0 + 1) - j5 t0) (v5 :: r5) = P.drop (j5 (t0 + 1)) := by
-              rw [← hp5, dropStep_drop, Nat.add_sub_of_le (h5 t0)]
+          · have hd3 : q98 (j3 (t0 + 1) - j3 t0) (v3 :: r3) = P.drop (j3 (t0 + 1)) := by
+              rw [← hp3, q99, Nat.add_sub_of_le (h3 t0)]
+            have hd4 : q98 (j4 (t0 + 1) - j4 t0) (v4 :: r4) = P.drop (j4 (t0 + 1)) := by
+              rw [← hp4, q99, Nat.add_sub_of_le (h4 t0)]
+            have hd5 : q98 (j5 (t0 + 1) - j5 t0) (v5 :: r5) = P.drop (j5 (t0 + 1)) := by
+              rw [← hp5, q99, Nat.add_sub_of_le (h5 t0)]
             rw [hd3, hd4, hd5] at hok
-            exact checkStream_sound P j3 j4 j5 h3 h4 h5 steps (t0 + 1) hok.2 t (by omega) (by omega)
+            exact q101 P j3 j4 j5 h3 h4 h5 steps (t0 + 1) hok.2 t (by omega) (by omega)
 
-def countStream (j3 j4 j5 : ℕ → ℕ) : ℕ → ℕ → ℕ → List ℕ → List ℕ → List ℕ → ℕ
+def q102 (j3 j4 j5 : ℕ → ℕ) : ℕ → ℕ → ℕ → List ℕ → List ℕ → List ℕ → ℕ
   | 0, _, acc, _, _, _ => acc
   | steps + 1, k, acc, p3, p4, p5 =>
     match p3, p4, p5 with
     | v3 :: _, v4 :: _, v5 :: _ =>
       let inc := match Nat.blt (2 * v4) (v3 + v5) with | true => 1 | false => 0
-      countStream j3 j4 j5 steps (k + 1) (acc + inc)
-        (dropStep (j3 (k + 1) - j3 k) p3)
-        (dropStep (j4 (k + 1) - j4 k) p4)
-        (dropStep (j5 (k + 1) - j5 k) p5)
+      q102 j3 j4 j5 steps (k + 1) (acc + inc)
+        (q98 (j3 (k + 1) - j3 k) p3)
+        (q98 (j4 (k + 1) - j4 k) p4)
+        (q98 (j5 (k + 1) - j5 k) p5)
     | _, _, _ => 0
 
-private lemma countStream_eq (P : List ℕ) (j3 j4 j5 : ℕ → ℕ)
+private lemma q103 (P : List ℕ) (j3 j4 j5 : ℕ → ℕ)
     (h3 : ∀ k, j3 k ≤ j3 (k + 1)) (h4 : ∀ k, j4 k ≤ j4 (k + 1)) (h5 : ∀ k, j5 k ≤ j5 (k + 1)) :
     ∀ steps k0 acc,
     (∀ k, k0 ≤ k → k < k0 + steps → j3 k < P.length ∧ j4 k < P.length ∧ j5 k < P.length) →
-    countStream j3 j4 j5 steps k0 acc (P.drop (j3 k0)) (P.drop (j4 k0)) (P.drop (j5 k0)) =
+    q102 j3 j4 j5 steps k0 acc (P.drop (j3 k0)) (P.drop (j4 k0)) (P.drop (j5 k0)) =
       acc + ((Finset.Ico k0 (k0 + steps)).filter (fun k =>
         2 * P.getD (j4 k) 0 < P.getD (j3 k) 0 + P.getD (j5 k) 0)).card
-  | 0, k0, acc, _ => by simp [countStream]
+  | 0, k0, acc, _ => by simp [q102]
   | steps + 1, k0, acc, hbd => by
-    simp only [countStream]
+    simp only [q102]
     have h0 := hbd k0 (le_refl k0) (by omega)
     cases hp3 : P.drop (j3 k0) with
     | nil =>
@@ -1448,14 +1448,14 @@ private lemma countStream_eq (P : List ℕ) (j3 j4 j5 : ℕ → ℕ)
             have hlen : 0 < (P.drop (j5 k0)).length := by rw [hp5]; simp
             have := List.getElem_drop (xs := P) (i := j5 k0) (j := 0) (h := hlen)
             simp only [Nat.add_zero, hp5, List.getElem_cons_zero] at this; exact this.symm
-          have hd3 : dropStep (j3 (k0 + 1) - j3 k0) (v3 :: r3) = P.drop (j3 (k0 + 1)) := by
-            rw [← hp3, dropStep_drop, Nat.add_sub_of_le (h3 k0)]
-          have hd4 : dropStep (j4 (k0 + 1) - j4 k0) (v4 :: r4) = P.drop (j4 (k0 + 1)) := by
-            rw [← hp4, dropStep_drop, Nat.add_sub_of_le (h4 k0)]
-          have hd5 : dropStep (j5 (k0 + 1) - j5 k0) (v5 :: r5) = P.drop (j5 (k0 + 1)) := by
-            rw [← hp5, dropStep_drop, Nat.add_sub_of_le (h5 k0)]
+          have hd3 : q98 (j3 (k0 + 1) - j3 k0) (v3 :: r3) = P.drop (j3 (k0 + 1)) := by
+            rw [← hp3, q99, Nat.add_sub_of_le (h3 k0)]
+          have hd4 : q98 (j4 (k0 + 1) - j4 k0) (v4 :: r4) = P.drop (j4 (k0 + 1)) := by
+            rw [← hp4, q99, Nat.add_sub_of_le (h4 k0)]
+          have hd5 : q98 (j5 (k0 + 1) - j5 k0) (v5 :: r5) = P.drop (j5 (k0 + 1)) := by
+            rw [← hp5, q99, Nat.add_sub_of_le (h5 k0)]
           rw [hd3, hd4, hd5]
-          have ih := countStream_eq P j3 j4 j5 h3 h4 h5 steps (k0 + 1)
+          have ih := q103 P j3 j4 j5 h3 h4 h5 steps (k0 + 1)
             (acc + match Nat.blt (2 * v4) (v3 + v5) with | true => 1 | false => 0)
             (fun k hk1 hk2 => hbd k (by omega) (by omega))
           rw [ih]
@@ -1479,51 +1479,51 @@ private lemma countStream_eq (P : List ℕ) (j3 j4 j5 : ℕ → ℕ)
           · omega
 
 -- Part 1a: exact count & witness for k < 11896 (n <= 66048)
-def j3_p1a (k : ℕ) : ℕ := (3 * k + 1) / 2
-def j4_p1a (k : ℕ) : ℕ := 2 * k
-def j5_p1a (k : ℕ) : ℕ := (5 * k + 1) / 2
+def q104 (k : ℕ) : ℕ := (3 * k + 1) / 2
+def q105 (k : ℕ) : ℕ := 2 * k
+def q106 (k : ℕ) : ℕ := (5 * k + 1) / 2
 
-def smallOddFlags : List ℕ :=
-  (List.range' 1 255).map (fun m => match hasSmallDiv 22 (2 * m + 1) with | true => 0 | false => 1)
+def q107 : List ℕ :=
+  (List.range' 1 255).map (fun m => match q2 22 (2 * m + 1) with | true => 0 | false => 1)
 
-def p1aFlags : List ℕ :=
-  1 :: (smallOddFlags ++
-    flagsPow16 11 (sieveOdd317 256 16384)
-      (flagsPow16 11 (sieveOdd317 16640 16384) []))
+def q108 : List ℕ :=
+  1 :: (q107 ++
+    q61 11 (q45 256 16384)
+      (q61 11 (q45 16640 16384) []))
 
-def p1aPrefix : List ℕ := prefixSums 0 p1aFlags
+def q109 : List ℕ := q93 0 q108
 
-def checkPart1aOn (P : List ℕ) : Bool :=
-  Nat.beq (countStream j3_p1a j4_p1a j5_p1a 11894 1 0
-    (P.drop (j3_p1a 1)) (P.drop (j4_p1a 1)) (P.drop (j5_p1a 1))) 875 &&
-  Nat.beq (countStream j3_p1a j4_p1a j5_p1a 1 11895 0
-    (P.drop (j3_p1a 11895)) (P.drop (j4_p1a 11895)) (P.drop (j5_p1a 11895))) 1
+def q110 (P : List ℕ) : Bool :=
+  Nat.beq (q102 q104 q105 q106 11894 1 0
+    (P.drop (q104 1)) (P.drop (q105 1)) (P.drop (q106 1))) 875 &&
+  Nat.beq (q102 q104 q105 q106 1 11895 0
+    (P.drop (q104 11895)) (P.drop (q105 11895)) (P.drop (q106 11895))) 1
 
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem part1a_ok : checkPart1aOn p1aPrefix = true := by decide +kernel
+private theorem q111 : q110 q109 = true := by decide +kernel
 
-private lemma oddSeg_eq (s len : ℕ) (hs : 256 ≤ s) (hhi : 2 * (s + len) < 331 ^ 2) :
-    (List.range len).map (fun i => if numDivs317 (2 * (s + i) + 1) = 0 then 1 else 0) =
+private lemma q112 (s len : ℕ) (hs : 256 ≤ s) (hhi : 2 * (s + len) < 331 ^ 2) :
+    (List.range len).map (fun i => if q21 (2 * (s + i) + 1) = 0 then 1 else 0) =
       (List.range len).map (fun j => π (2 * (s + j + 1)) - π (2 * (s + j))) := by
   apply List.map_congr_left
   intro j hj
   rw [List.mem_range] at hj
-  rw [← pi_even_step (m := s + j) (by omega)]
-  have hp := prime_iff_numDivs317_zero (n := 2 * (s + j) + 1) (by omega) (by omega) (by omega)
-  by_cases h : numDivs317 (2 * (s + j) + 1) = 0
+  rw [← q70 (m := s + j) (by omega)]
+  have hp := q22 (n := 2 * (s + j) + 1) (by omega) (by omega) (by omega)
+  by_cases h : q21 (2 * (s + j) + 1) = 0
   · simp [h, hp.mpr h]
   · simp [h, mt hp.mp h]
 
-private lemma p1aFlags_eq :
-    p1aFlags = (List.range 33024).map (fun m => π (2 * (m + 1)) - π (2 * m)) := by
-  unfold p1aFlags smallOddFlags
+private lemma q113 :
+    q108 = (List.range 33024).map (fun m => π (2 * (m + 1)) - π (2 * m)) := by
+  unfold q108 q107
   have h11 : (16384 : ℕ) = 8 * 2 ^ 11 := by norm_num
-  rw [sieveOdd317_eq 16640 16384, sieveOdd317_eq 256 16384, h11,
-    flagsPow16_eq 11 _ [] (fun i hi => numDivs317_lt_16 (by omega) (by omega)), List.append_nil,
-    flagsPow16_eq 11 _ _ (fun i hi => numDivs317_lt_16 (by omega) (by omega))]
+  rw [q48 16640 16384, q48 256 16384, h11,
+    q68 11 _ [] (fun i hi => q23 (by omega) (by omega)), List.append_nil,
+    q68 11 _ _ (fun i hi => q23 (by omega) (by omega))]
   rw [← h11]
-  have hsmall : (List.range' 1 255).map (fun m => match hasSmallDiv 22 (2 * m + 1) with | true => 0 | false => 1) =
+  have hsmall : (List.range' 1 255).map (fun m => match q2 22 (2 * m + 1) with | true => 0 | false => 1) =
       (List.range 255).map (fun j => π (2 * (1 + j + 1)) - π (2 * (1 + j))) := by
     have hrange : List.range' 1 255 = (List.range 255).map (fun j => 1 + j) :=
       List.ext_getElem (by simp) (fun i h1 h2 => by simp)
@@ -1532,89 +1532,89 @@ private lemma p1aFlags_eq :
     intro j hj
     rw [List.mem_range] at hj
     dsimp only [Function.comp_apply]
-    rw [← pi_even_step (m := 1 + j) (by omega)]
-    cases hc : hasSmallDiv 22 (2 * (1 + j) + 1)
-    · have hp : (2 * (1 + j) + 1).Prime := prime_of_not_hasSmallDiv (by norm_num) (by omega) (by omega) hc
+    rw [← q70 (m := 1 + j) (by omega)]
+    cases hc : q2 22 (2 * (1 + j) + 1)
+    · have hp : (2 * (1 + j) + 1).Prime := q8 (by norm_num) (by omega) (by omega) hc
       simp [hp]
     · have hnp : ¬ (2 * (1 + j) + 1).Prime := fun hp =>
-        Bool.false_ne_true ((not_hasSmallDiv_of_prime (bound := 22) hp).symm.trans hc)
+        Bool.false_ne_true ((q7 (bound := 22) hp).symm.trans hc)
       simp [hnp]
-  rw [hsmall, oddSeg_eq 256 16384 (by omega) (by norm_num),
-    oddSeg_eq 16640 16384 (by omega) (by norm_num)]
+  rw [hsmall, q112 256 16384 (by omega) (by norm_num),
+    q112 16640 16384 (by omega) (by norm_num)]
   have hc1 : 1 :: (List.range 255).map (fun j => π (2 * (1 + j + 1)) - π (2 * (1 + j))) =
       (List.range 256).map (fun m => π (2 * (m + 1)) - π (2 * m)) := by
-    rw [show (256 : ℕ) = 1 + 255 by norm_num, ← range_map_append 1 255]
+    rw [show (256 : ℕ) = 1 + 255 by norm_num, ← q86 1 255]
     simp only [List.range_one, List.map_cons, List.map_nil, List.singleton_append]
     congr 1
   rw [← List.cons_append, hc1, ← List.append_assoc]
-  have ha1 := range_map_append 256 16384 (fun m => π (2 * (m + 1)) - π (2 * m))
-  have ha2 := range_map_append 16640 16384 (fun m => π (2 * (m + 1)) - π (2 * m))
+  have ha1 := q86 256 16384 (fun m => π (2 * (m + 1)) - π (2 * m))
+  have ha2 := q86 16640 16384 (fun m => π (2 * (m + 1)) - π (2 * m))
   rw [show (256 + 16384 : ℕ) = 16640 by norm_num] at ha1
   rw [show (16640 + 16384 : ℕ) = 33024 by norm_num] at ha2
   rw [ha1, ha2]
 
-private lemma p1aPrefix_length : p1aPrefix.length = 33025 := by
-  unfold p1aPrefix
-  rw [prefixSums_length, p1aFlags_eq, List.length_map, List.length_range]
+private lemma q114 : q109.length = 33025 := by
+  unfold q109
+  rw [q94, q113, List.length_map, List.length_range]
 
-private lemma p1aPrefix_getElem {i : ℕ} (hi : i < p1aPrefix.length) :
-    p1aPrefix[i] = π (2 * i) := by
-  have him : i ≤ 33024 := by have := p1aPrefix_length; omega
-  unfold p1aPrefix
-  rw [prefixSums_getElem 0 p1aFlags i hi, zero_add, p1aFlags_eq]
-  have ht := prefixSums_telescope (fun m => π (2 * m))
+private lemma q115 {i : ℕ} (hi : i < q109.length) :
+    q109[i] = π (2 * i) := by
+  have him : i ≤ 33024 := by have := q114; omega
+  unfold q109
+  rw [q95 0 q108 i hi, zero_add, q113]
+  have ht := q96 (fun m => π (2 * m))
     (fun m => Nat.monotone_primeCounting (by omega)) 33024 i him
   rw [ht]
   have h0 : π (2 * 0) = 0 := by decide
   rw [h0, Nat.sub_zero]
 
-private lemma checkPart1aOn_sound (P : List ℕ) (hlen : P.length = 33025)
-    (hok : checkPart1aOn P = true) :
+private lemma q116 (P : List ℕ) (hlen : P.length = 33025)
+    (hok : q110 P = true) :
     ((Finset.Ico 1 11895).filter (fun k =>
-      2 * P.getD (j4_p1a k) 0 < P.getD (j3_p1a k) 0 + P.getD (j5_p1a k) 0)).card = 875 ∧
+      2 * P.getD (q105 k) 0 < P.getD (q104 k) 0 + P.getD (q106 k) 0)).card = 875 ∧
     ((Finset.Ico 11895 11896).filter (fun k =>
-      2 * P.getD (j4_p1a k) 0 < P.getD (j3_p1a k) 0 + P.getD (j5_p1a k) 0)).card = 1 := by
-  dsimp only [checkPart1aOn] at hok
+      2 * P.getD (q105 k) 0 < P.getD (q104 k) 0 + P.getD (q106 k) 0)).card = 1 := by
+  dsimp only [q110] at hok
   rw [Bool.and_eq_true, Nat.beq_eq, Nat.beq_eq] at hok
-  have h1 := countStream_eq P j3_p1a j4_p1a j5_p1a
-    (fun k => by unfold j3_p1a; omega) (fun k => by unfold j4_p1a; omega) (fun k => by unfold j5_p1a; omega)
-    11894 1 0 (fun k hk1 hk2 => by unfold j3_p1a j4_p1a j5_p1a; omega)
-  have h2 := countStream_eq P j3_p1a j4_p1a j5_p1a
-    (fun k => by unfold j3_p1a; omega) (fun k => by unfold j4_p1a; omega) (fun k => by unfold j5_p1a; omega)
-    1 11895 0 (fun k hk1 hk2 => by unfold j3_p1a j4_p1a j5_p1a; omega)
-  have h1' : countStream j3_p1a j4_p1a j5_p1a 11894 1 0
-      (P.drop (j3_p1a 1)) (P.drop (j4_p1a 1)) (P.drop (j5_p1a 1)) =
+  have h1 := q103 P q104 q105 q106
+    (fun k => by unfold q104; omega) (fun k => by unfold q105; omega) (fun k => by unfold q106; omega)
+    11894 1 0 (fun k hk1 hk2 => by unfold q104 q105 q106; omega)
+  have h2 := q103 P q104 q105 q106
+    (fun k => by unfold q104; omega) (fun k => by unfold q105; omega) (fun k => by unfold q106; omega)
+    1 11895 0 (fun k hk1 hk2 => by unfold q104 q105 q106; omega)
+  have h1' : q102 q104 q105 q106 11894 1 0
+      (P.drop (q104 1)) (P.drop (q105 1)) (P.drop (q106 1)) =
       ((Finset.Ico 1 11895).filter (fun k =>
-        2 * P.getD (j4_p1a k) 0 < P.getD (j3_p1a k) 0 + P.getD (j5_p1a k) 0)).card := by
+        2 * P.getD (q105 k) 0 < P.getD (q104 k) 0 + P.getD (q106 k) 0)).card := by
     rw [show (11895 : ℕ) = 1 + 11894 by norm_num]; exact h1.trans (Nat.zero_add _)
-  have h2' : countStream j3_p1a j4_p1a j5_p1a 1 11895 0
-      (P.drop (j3_p1a 11895)) (P.drop (j4_p1a 11895)) (P.drop (j5_p1a 11895)) =
+  have h2' : q102 q104 q105 q106 1 11895 0
+      (P.drop (q104 11895)) (P.drop (q105 11895)) (P.drop (q106 11895)) =
       ((Finset.Ico 11895 11896).filter (fun k =>
-        2 * P.getD (j4_p1a k) 0 < P.getD (j3_p1a k) 0 + P.getD (j5_p1a k) 0)).card := by
+        2 * P.getD (q105 k) 0 < P.getD (q104 k) 0 + P.getD (q106 k) 0)).card := by
     rw [show (11896 : ℕ) = 11895 + 1 by norm_num]; exact h2.trans (Nat.zero_add _)
   exact ⟨h1'.symm.trans hok.1, h2'.symm.trans hok.2⟩
 
-private lemma part1a_result :
+private lemma q117 :
     Nat.count (fun k : ℕ => 2 * π (4 * k) < π (3 * k) + π (5 * k)) 11896 = 876 ∧
     (2 * π (4 * 11895) < π (3 * 11895) + π (5 * 11895)) := by
-  have ⟨hc1, hc2⟩ := checkPart1aOn_sound p1aPrefix p1aPrefix_length part1a_ok
-  have hlen := p1aPrefix_length
+  have ⟨hc1, hc2⟩ := q116 q109 q114 q111
+  have hlen := q114
   have hcongr : ∀ a b, 1 ≤ a → b ≤ 11896 →
       (Finset.Ico a b).filter (fun k => 2 * π (4 * k) < π (3 * k) + π (5 * k)) =
       (Finset.Ico a b).filter (fun k =>
-        2 * p1aPrefix.getD (j4_p1a k) 0 < p1aPrefix.getD (j3_p1a k) 0 + p1aPrefix.getD (j5_p1a k) 0) := by
+        2 * q109.getD (q105 k) 0 < q109.getD (q104 k) 0 + q109.getD (q106 k) 0) := by
     intro a b ha hb
     apply Finset.filter_congr
     intro k hk
     rw [Finset.mem_Ico] at hk
-    have hk3 : j3_p1a k < p1aPrefix.length := by unfold j3_p1a; omega
-    have hk4 : j4_p1a k < p1aPrefix.length := by unfold j4_p1a; omega
-    have hk5 : j5_p1a k < p1aPrefix.length := by unfold j5_p1a; omega
+    have hk3 : q104 k < q109.length := by unfold q104; omega
+    have hk4 : q105 k < q109.length := by unfold q105; omega
+    have hk5 : q106 k < q109.length := by unfold q106; omega
     rw [List.getD_eq_getElem _ _ hk3, List.getD_eq_getElem _ _ hk4, List.getD_eq_getElem _ _ hk5,
-      p1aPrefix_getElem hk3, p1aPrefix_getElem hk4, p1aPrefix_getElem hk5]
-    have h3e : π (2 * j3_p1a k) = π (3 * k) := (pi_odd_eq_succ (n := 3 * k) (by omega)).symm
-    have h4e : π (2 * j4_p1a k) = π (4 * k) := by rw [show 2 * j4_p1a k = 4 * k by unfold j4_p1a; omega]
-    have h5e : π (2 * j5_p1a k) = π (5 * k) := (pi_odd_eq_succ (n := 5 * k) (by omega)).symm
+      q115 hk3, q115 hk4, q115 hk5]
+    have h3e : π (2 * q104 k) = π (3 * k) := (q69 (n := 3 * k) (by omega)).symm
+    have h4e : π (2 * q105 k) = π (4 * k) := by rw [show 2 * q105 k = 4 * k by unfold q105; omega]
+    have h5e : π (2 * q106 k) = π (5 * k) := (q69 (n := 5 * k) (by omega)).symm
     rw [h3e, h4e, h5e]
   have hwit_card : ((Finset.Ico 11895 11896).filter (fun k => 2 * π (4 * k) < π (3 * k) + π (5 * k))).card = 1 := by
     rw [hcongr 11895 11896 (by omega) (by omega)]; exact hc2
@@ -1651,32 +1651,32 @@ private lemma part1a_result :
   rw [hsplit, Finset.card_union_of_disjoint hdisj, hcongr 1 11895 (by omega) (by omega), hc1, hwit_card]
 
 -- Part 1b: exact verification for 11896 ≤ k < 20000 (origin 35000 = 2 * 17500, up to 100536)
-def j3_p1b (t : ℕ) : ℕ := 344 + (3 * t + 1) / 2
-def j4_p1b (t : ℕ) : ℕ := 6292 + 2 * t
-def j5_p1b (t : ℕ) : ℕ := 12240 + (5 * t + 1) / 2
+def q118 (t : ℕ) : ℕ := 344 + (3 * t + 1) / 2
+def q119 (t : ℕ) : ℕ := 6292 + 2 * t
+def q120 (t : ℕ) : ℕ := 12240 + (5 * t + 1) / 2
 
-def p1bFlags : List ℕ :=
-  flagsPow16 11 (sieveOdd317 17500 16384)
-    (flagsPow16 11 (sieveOdd317 33884 16384) [])
+def q121 : List ℕ :=
+  q61 11 (q45 17500 16384)
+    (q61 11 (q45 33884 16384) [])
 
-def p1bPrefix : List ℕ := prefixSums 0 p1bFlags
+def q122 : List ℕ := q93 0 q121
 
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem part1b_ok :
-    checkStream j3_p1b j4_p1b j5_p1b 8104 0
-      (p1bPrefix.drop (j3_p1b 0)) (p1bPrefix.drop (j4_p1b 0)) (p1bPrefix.drop (j5_p1b 0)) = true := by
+private theorem q123 :
+    q100 q118 q119 q120 8104 0
+      (q122.drop (q118 0)) (q122.drop (q119 0)) (q122.drop (q120 0)) = true := by
   decide +kernel
 
-private lemma p1bFlags_eq :
-    p1bFlags = (List.range 32768).map (fun j => π (35000 + 2 * (j + 1)) - π (35000 + 2 * j)) := by
-  unfold p1bFlags
+private lemma q124 :
+    q121 = (List.range 32768).map (fun j => π (35000 + 2 * (j + 1)) - π (35000 + 2 * j)) := by
+  unfold q121
   have h11 : (16384 : ℕ) = 8 * 2 ^ 11 := by norm_num
-  rw [sieveOdd317_eq 33884 16384, sieveOdd317_eq 17500 16384, h11,
-    flagsPow16_eq 11 _ [] (fun i hi => numDivs317_lt_16 (by omega) (by omega)), List.append_nil,
-    flagsPow16_eq 11 _ _ (fun i hi => numDivs317_lt_16 (by omega) (by omega))]
-  rw [← h11, oddSeg_eq 17500 16384 (by omega) (by norm_num),
-    oddSeg_eq 33884 16384 (by omega) (by norm_num)]
+  rw [q48 33884 16384, q48 17500 16384, h11,
+    q68 11 _ [] (fun i hi => q23 (by omega) (by omega)), List.append_nil,
+    q68 11 _ _ (fun i hi => q23 (by omega) (by omega))]
+  rw [← h11, q112 17500 16384 (by omega) (by norm_num),
+    q112 33884 16384 (by omega) (by norm_num)]
   have h1 : (List.range 16384).map (fun j => π (2 * (17500 + j + 1)) - π (2 * (17500 + j))) =
       (List.range 16384).map (fun j => π (35000 + 2 * (j + 1)) - π (35000 + 2 * j)) := by
     apply List.map_congr_left; intro j _
@@ -1687,99 +1687,99 @@ private lemma p1bFlags_eq :
     rw [show 2 * (33884 + j + 1) = 35000 + 2 * (16384 + j + 1) by ring,
       show 2 * (33884 + j) = 35000 + 2 * (16384 + j) by ring]
   rw [h1, h2]
-  have ha := range_map_append 16384 16384 (fun j => π (35000 + 2 * (j + 1)) - π (35000 + 2 * j))
+  have ha := q86 16384 16384 (fun j => π (35000 + 2 * (j + 1)) - π (35000 + 2 * j))
   rw [show (16384 + 16384 : ℕ) = 32768 by norm_num] at ha
   exact ha
 
-private lemma p1bPrefix_getElem {i : ℕ} (hi : i < p1bPrefix.length) :
-    p1bPrefix[i] = π (35000 + 2 * i) - π 35000 := by
-  have hlen : p1bFlags.length = 32768 := by rw [p1bFlags_eq, List.length_map, List.length_range]
-  have hl := prefixSums_length 0 p1bFlags
-  have him : i ≤ 32768 := by unfold p1bPrefix at hi; omega
-  unfold p1bPrefix
-  rw [prefixSums_getElem 0 p1bFlags i hi, zero_add, p1bFlags_eq]
-  have ht := prefixSums_telescope (fun j => π (35000 + 2 * j))
+private lemma q125 {i : ℕ} (hi : i < q122.length) :
+    q122[i] = π (35000 + 2 * i) - π 35000 := by
+  have hlen : q121.length = 32768 := by rw [q124, List.length_map, List.length_range]
+  have hl := q94 0 q121
+  have him : i ≤ 32768 := by unfold q122 at hi; omega
+  unfold q122
+  rw [q95 0 q121 i hi, zero_add, q124]
+  have ht := q96 (fun j => π (35000 + 2 * j))
     (fun j => Nat.monotone_primeCounting (by omega)) 32768 i him
   simpa using ht
 
-private lemma part1b_result :
+private lemma q126 :
     ∀ k : ℕ, 11896 ≤ k → k < 20000 → ¬ (2 * π (4 * k) < π (3 * k) + π (5 * k)) := by
-  have hst := checkStream_sound p1bPrefix j3_p1b j4_p1b j5_p1b
-    (fun t => by unfold j3_p1b; omega)
-    (fun t => by unfold j4_p1b; omega)
-    (fun t => by unfold j5_p1b; omega) 8104 0 part1b_ok
+  have hst := q101 q122 q118 q119 q120
+    (fun t => by unfold q118; omega)
+    (fun t => by unfold q119; omega)
+    (fun t => by unfold q120; omega) 8104 0 q123
   intro k hk1 hk2
   set t := k - 11896
   have ht0 : 0 ≤ t := Nat.zero_le _
   have ht1 : t < 8104 := by omega
-  have h3e : π (35000 + 2 * j3_p1b t) = π (3 * k) := by
-    have := pi_odd_eq_succ (n := 3 * k) (by omega)
-    rw [show 2 * ((3 * k + 1) / 2) = 35000 + 2 * j3_p1b t by unfold j3_p1b; omega] at this
+  have h3e : π (35000 + 2 * q118 t) = π (3 * k) := by
+    have := q69 (n := 3 * k) (by omega)
+    rw [show 2 * ((3 * k + 1) / 2) = 35000 + 2 * q118 t by unfold q118; omega] at this
     exact this.symm
-  have h4e : π (35000 + 2 * j4_p1b t) = π (4 * k) := by
-    rw [show 35000 + 2 * j4_p1b t = 4 * k by unfold j4_p1b; omega]
-  have h5e : π (35000 + 2 * j5_p1b t) = π (5 * k) := by
-    have := pi_odd_eq_succ (n := 5 * k) (by omega)
-    rw [show 2 * ((5 * k + 1) / 2) = 35000 + 2 * j5_p1b t by unfold j5_p1b; omega] at this
+  have h4e : π (35000 + 2 * q119 t) = π (4 * k) := by
+    rw [show 35000 + 2 * q119 t = 4 * k by unfold q119; omega]
+  have h5e : π (35000 + 2 * q120 t) = π (5 * k) := by
+    have := q69 (n := 5 * k) (by omega)
+    rw [show 2 * ((5 * k + 1) / 2) = 35000 + 2 * q120 t by unfold q120; omega] at this
     exact this.symm
   have hm3 : π 35000 ≤ π (3 * k) := Nat.monotone_primeCounting (by omega)
   have hm4 : π 35000 ≤ π (4 * k) := Nat.monotone_primeCounting (by omega)
   have hm5 : π 35000 ≤ π (5 * k) := Nat.monotone_primeCounting (by omega)
   obtain ⟨hi3, hi4, hi5, hineq⟩ := hst t ht0 ht1
-  have hp3 := p1bPrefix_getElem hi3
-  have hp4 := p1bPrefix_getElem hi4
-  have hp5 := p1bPrefix_getElem hi5
+  have hp3 := q125 hi3
+  have hp4 := q125 hi4
+  have hp5 := q125 hi5
   rw [hp3, hp4, hp5, h3e, h4e, h5e] at hineq
   clear hi3 hi4 hi5 hp3 hp4 hp5 h3e h4e h5e hst
   omega
 
 -- Part 2: coarse verification for 20000 ≤ k < 60000 (D = 60, step = 10)
-def j3_p2 (t : ℕ) : ℕ := 873 + t / 2
-def j4_p2 (t : ℕ) : ℕ := 1205 + (1 + 2 * t) / 3
-def j5_p2 (t : ℕ) : ℕ := 1540 + (2 + 5 * t) / 6
+def q127 (t : ℕ) : ℕ := 873 + t / 2
+def q128 (t : ℕ) : ℕ := 1205 + (1 + 2 * t) / 3
+def q129 (t : ℕ) : ℕ := 1540 + (2 + 5 * t) / 6
 
-def p2Counts : List ℕ := chunk60 12 256 ++ chunk60 10 8448
-def p2Prefix : List ℕ := prefixSums 0 p2Counts
+def q130 : List ℕ := q81 12 256 ++ q81 10 8448
+def q131 : List ℕ := q93 0 q130
 
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem part2_ok :
-    checkStream j3_p2 j4_p2 j5_p2 4000 0
-      (p2Prefix.drop (j3_p2 0)) (p2Prefix.drop (j4_p2 0)) (p2Prefix.drop (j5_p2 0)) = true := by
+private theorem q132 :
+    q100 q127 q128 q129 4000 0
+      (q131.drop (q127 0)) (q131.drop (q128 0)) (q131.drop (q129 0)) = true := by
   decide +kernel
 
-private lemma p2Counts_eq :
-    p2Counts = (List.range 5120).map (fun j => piFrom30 (7680 + 60 * (j + 1)) - piFrom30 (7680 + 60 * j)) := by
-  unfold p2Counts
-  have h1 := chunk60_spec 12 256 (by norm_num) (by norm_num)
-  have h2 := chunk60_spec 10 8448 (by norm_num) (by norm_num)
+private lemma q133 :
+    q130 = (List.range 5120).map (fun j => q71 (7680 + 60 * (j + 1)) - q71 (7680 + 60 * j)) := by
+  unfold q130
+  have h1 := q85 12 256 (by norm_num) (by norm_num)
+  have h2 := q85 10 8448 (by norm_num) (by norm_num)
   rw [h1, h2]
   have hd12 : (2 : ℕ) ^ 12 = 4096 := by norm_num
   have hd10 : (2 : ℕ) ^ 10 = 1024 := by norm_num
   have hs1 : 30 * 256 = 7680 := by norm_num
   rw [hd12, hd10, hs1]
   have hcongr : (List.range 1024).map (fun j =>
-      piFrom30 (30 * 8448 + 60 * (j + 1)) - piFrom30 (30 * 8448 + 60 * j)) =
+      q71 (30 * 8448 + 60 * (j + 1)) - q71 (30 * 8448 + 60 * j)) =
       (List.range 1024).map (fun j =>
-      piFrom30 (7680 + 60 * (4096 + j + 1)) - piFrom30 (7680 + 60 * (4096 + j))) := by
+      q71 (7680 + 60 * (4096 + j + 1)) - q71 (7680 + 60 * (4096 + j))) := by
     apply List.map_congr_left; intro j _
     rw [show 30 * 8448 + 60 * (j + 1) = 7680 + 60 * (4096 + j + 1) by ring,
       show 30 * 8448 + 60 * j = 7680 + 60 * (4096 + j) by ring]
   rw [hcongr]
-  have ha := range_map_append 4096 1024 (fun j => piFrom30 (7680 + 60 * (j + 1)) - piFrom30 (7680 + 60 * j))
+  have ha := q86 4096 1024 (fun j => q71 (7680 + 60 * (j + 1)) - q71 (7680 + 60 * j))
   rw [show (4096 + 1024 : ℕ) = 5120 by norm_num] at ha
   exact ha
 
-private lemma p2Prefix_getElem {i : ℕ} (hi : i < p2Prefix.length) :
-    p2Prefix[i] = piFrom30 (7680 + 60 * i) :=
-  prefixSums_piFrom30 p2Counts_eq hi
+private lemma q134 {i : ℕ} (hi : i < q131.length) :
+    q131[i] = q71 (7680 + 60 * i) :=
+  q97 q133 hi
 
-private lemma part2_result :
+private lemma q135 :
     ∀ k : ℕ, 20000 ≤ k → k < 60000 → ¬ (2 * π (4 * k) < π (3 * k) + π (5 * k)) := by
-  have hst := checkStream_sound p2Prefix j3_p2 j4_p2 j5_p2
-    (fun t => by unfold j3_p2; omega)
-    (fun t => by unfold j4_p2; omega)
-    (fun t => by unfold j5_p2; omega) 4000 0 part2_ok
+  have hst := q101 q131 q127 q128 q129
+    (fun t => by unfold q127; omega)
+    (fun t => by unfold q128; omega)
+    (fun t => by unfold q129; omega) 4000 0 q132
   intro k hk1 hk2
   set t := (k - 20000) / 10
   have ht0 : 0 ≤ t := Nat.zero_le _
@@ -1787,19 +1787,19 @@ private lemma part2_result :
   have h3k : 7680 ≤ 3 * k := by omega
   have h4k : 7680 ≤ 4 * k := by omega
   have h5k : 7680 ≤ 5 * k := by omega
-  have hle3 : piFrom30 (3 * k) ≤ piFrom30 (7680 + 60 * j3_p2 t) := piFrom30_mono (by unfold j3_p2; omega)
-  have hle4 : piFrom30 (7680 + 60 * j4_p2 t) ≤ piFrom30 (4 * k) := piFrom30_mono (by unfold j4_p2; omega)
-  have hle5 : piFrom30 (5 * k) ≤ piFrom30 (7680 + 60 * j5_p2 t) := piFrom30_mono (by unfold j5_p2; omega)
+  have hle3 : q71 (3 * k) ≤ q71 (7680 + 60 * q127 t) := q72 (by unfold q127; omega)
+  have hle4 : q71 (7680 + 60 * q128 t) ≤ q71 (4 * k) := q72 (by unfold q128; omega)
+  have hle5 : q71 (5 * k) ≤ q71 (7680 + 60 * q129 t) := q72 (by unfold q129; omega)
   obtain ⟨hi3, hi4, hi5, hineq⟩ := hst t ht0 ht1
-  have hp3 := p2Prefix_getElem hi3
-  have hp4 := p2Prefix_getElem hi4
-  have hp5 := p2Prefix_getElem hi5
+  have hp3 := q134 hi3
+  have hp4 := q134 hi4
+  have hp5 := q134 hi5
   rw [hp3, hp4, hp5] at hineq
-  have hmain : piFrom30 (3 * k) + piFrom30 (5 * k) ≤ 2 * piFrom30 (4 * k) :=
+  have hmain : q71 (3 * k) + q71 (5 * k) ≤ 2 * q71 (4 * k) :=
     (Nat.add_le_add hle3 hle5).trans (hineq.trans (Nat.mul_le_mul_left 2 hle4))
-  exact pi_not_lt_of_piFrom30 h3k h4k h5k hmain
+  exact q73 h3k h4k h5k hmain
 
-private def c240_00 : List ℕ := [
+private def q136 : List ℕ := [
   27, 23, 28, 24, 31, 24, 28, 26, 30, 23, 28, 24, 26, 22, 27, 25, 20, 29, 24, 27, 29, 25, 27, 22, 23, 30, 22, 19, 29, 28, 22, 29,
   24, 29, 24, 22, 23, 23, 26, 21, 30, 22, 26, 26, 26, 21, 19, 20, 27, 23, 26, 28, 25, 21, 22, 25, 24, 28, 24, 26, 25, 21, 26, 24,
   24, 19, 28, 26, 29, 19, 20, 21, 24, 23, 25, 22, 23, 26, 20, 28, 26, 17, 21, 28, 22, 23, 22, 29, 23, 22, 23, 22, 19, 24, 21, 24,
@@ -1819,9 +1819,9 @@ private def c240_00 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_00_ok : chunk240 256 = c240_00 := by decide +kernel
+private theorem q137 : q78 256 = q136 := by decide +kernel
 
-private def c240_01 : List ℕ := [
+private def q138 : List ℕ := [
   19, 17, 18, 23, 19, 20, 17, 21, 25, 20, 21, 22, 18, 18, 19, 25, 16, 18, 20, 21, 23, 22, 19, 20, 30, 19, 21, 20, 22, 17, 20, 20,
   22, 21, 20, 15, 23, 18, 21, 18, 21, 25, 23, 17, 23, 16, 27, 21, 19, 18, 20, 17, 17, 21, 20, 19, 15, 22, 19, 19, 19, 18, 24, 20,
   22, 22, 18, 19, 20, 23, 19, 23, 15, 18, 21, 20, 22, 24, 23, 20, 20, 24, 18, 18, 20, 21, 22, 25, 23, 18, 19, 22, 22, 20, 17, 22,
@@ -1841,9 +1841,9 @@ private def c240_01 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_01_ok : chunk240 4352 = c240_01 := by decide +kernel
+private theorem q139 : q78 4352 = q138 := by decide +kernel
 
-private def c240_02 : List ℕ := [
+private def q140 : List ℕ := [
   22, 23, 19, 17, 13, 22, 23, 21, 20, 18, 24, 18, 16, 18, 15, 18, 24, 15, 19, 19, 21, 24, 17, 19, 17, 20, 18, 17, 17, 21, 20, 20,
   15, 19, 19, 15, 20, 21, 20, 14, 23, 19, 19, 21, 20, 17, 15, 24, 20, 19, 18, 21, 24, 16, 15, 21, 19, 22, 27, 28, 19, 16, 14, 18,
   24, 21, 20, 19, 15, 21, 20, 23, 17, 19, 18, 19, 20, 15, 28, 17, 16, 23, 19, 10, 18, 18, 23, 14, 18, 23, 19, 20, 21, 20, 21, 20,
@@ -1863,9 +1863,9 @@ private def c240_02 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_02_ok : chunk240 8448 = c240_02 := by decide +kernel
+private theorem q141 : q78 8448 = q140 := by decide +kernel
 
-private def c240_03 : List ℕ := [
+private def q142 : List ℕ := [
   15, 22, 21, 16, 17, 20, 16, 19, 16, 20, 19, 22, 17, 19, 21, 16, 21, 16, 17, 19, 16, 22, 17, 18, 13, 17, 21, 19, 19, 16, 22, 21,
   19, 21, 19, 17, 21, 18, 21, 16, 21, 20, 19, 15, 18, 18, 14, 18, 14, 23, 16, 17, 19, 20, 16, 21, 23, 20, 22, 15, 20, 21, 20, 15,
   21, 21, 24, 17, 20, 22, 19, 23, 18, 21, 16, 16, 20, 20, 21, 18, 17, 13, 19, 19, 22, 12, 17, 20, 17, 18, 22, 20, 22, 15, 19, 18,
@@ -1885,9 +1885,9 @@ private def c240_03 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_03_ok : chunk240 12544 = c240_03 := by decide +kernel
+private theorem q143 : q78 12544 = q142 := by decide +kernel
 
-private def c240_04 : List ℕ := [
+private def q144 : List ℕ := [
   17, 22, 17, 17, 22, 17, 17, 22, 22, 14, 18, 17, 15, 16, 17, 15, 15, 19, 17, 22, 18, 19, 16, 19, 23, 20, 22, 17, 13, 19, 20, 18,
   20, 16, 17, 19, 16, 18, 19, 15, 20, 14, 17, 24, 18, 21, 18, 17, 15, 19, 20, 21, 17, 15, 11, 20, 19, 24, 19, 16, 19, 19, 20, 17,
   20, 15, 14, 14, 18, 20, 19, 22, 22, 18, 19, 22, 24, 15, 21, 17, 17, 21, 17, 18, 20, 17, 20, 14, 19, 19, 18, 18, 21, 20, 20, 20,
@@ -1907,9 +1907,9 @@ private def c240_04 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_04_ok : chunk240 16640 = c240_04 := by decide +kernel
+private theorem q145 : q78 16640 = q144 := by decide +kernel
 
-private def c240_05 : List ℕ := [
+private def q146 : List ℕ := [
   19, 17, 19, 16, 12, 18, 22, 19, 19, 19, 18, 17, 20, 15, 19, 14, 15, 18, 16, 18, 19, 17, 14, 19, 17, 18, 14, 18, 19, 11, 18, 19,
   22, 16, 13, 20, 16, 15, 17, 23, 21, 20, 23, 15, 16, 17, 16, 19, 18, 15, 23, 17, 21, 19, 14, 24, 16, 21, 15, 20, 15, 20, 15, 20,
   19, 20, 13, 14, 15, 12, 15, 18, 18, 18, 20, 21, 12, 18, 17, 18, 18, 13, 22, 19, 12, 14, 20, 19, 13, 18, 17, 23, 18, 20, 22, 21,
@@ -1929,9 +1929,9 @@ private def c240_05 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_05_ok : chunk240 20736 = c240_05 := by decide +kernel
+private theorem q147 : q78 20736 = q146 := by decide +kernel
 
-private def c240_06 : List ℕ := [
+private def q148 : List ℕ := [
   15, 15, 14, 16, 20, 20, 15, 19, 16, 14, 22, 16, 18, 15, 17, 20, 21, 21, 18, 12, 19, 21, 11, 17, 16, 22, 21, 18, 21, 17, 19, 17,
   18, 15, 14, 18, 23, 16, 24, 18, 16, 20, 18, 19, 16, 15, 15, 18, 18, 12, 13, 21, 15, 16, 18, 20, 18, 19, 19, 16, 21, 21, 14, 22,
   19, 15, 20, 19, 22, 19, 17, 15, 16, 15, 19, 18, 18, 21, 18, 21, 17, 16, 13, 22, 24, 17, 15, 21, 20, 23, 13, 19, 14, 17, 20, 15,
@@ -1951,9 +1951,9 @@ private def c240_06 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_06_ok : chunk240 24832 = c240_06 := by decide +kernel
+private theorem q149 : q78 24832 = q148 := by decide +kernel
 
-private def c240_07 : List ℕ := [
+private def q150 : List ℕ := [
   14, 18, 20, 18, 21, 16, 20, 16, 18, 21, 18, 16, 20, 15, 11, 17, 13, 21, 22, 19, 14, 15, 15, 17, 17, 11, 19, 17, 21, 17, 17, 23,
   21, 16, 23, 16, 16, 19, 15, 20, 13, 16, 19, 16, 17, 23, 17, 19, 13, 23, 19, 17, 19, 18, 21, 19, 18, 15, 13, 18, 17, 18, 16, 16,
   23, 15, 15, 18, 20, 16, 13, 17, 18, 18, 17, 23, 16, 22, 16, 16, 17, 15, 24, 14, 17, 22, 14, 19, 18, 20, 12, 17, 19, 12, 13, 19,
@@ -1973,9 +1973,9 @@ private def c240_07 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_07_ok : chunk240 28928 = c240_07 := by decide +kernel
+private theorem q151 : q78 28928 = q150 := by decide +kernel
 
-private def c240_08 : List ℕ := [
+private def q152 : List ℕ := [
   15, 21, 15, 19, 17, 21, 16, 16, 15, 16, 18, 15, 14, 20, 19, 16, 18, 20, 13, 18, 21, 15, 18, 16, 17, 15, 25, 21, 16, 18, 17, 17,
   17, 18, 20, 15, 15, 15, 15, 22, 17, 18, 18, 18, 20, 18, 17, 16, 20, 20, 23, 17, 19, 14, 20, 15, 14, 15, 16, 18, 20, 19, 15, 13,
   26, 21, 15, 17, 16, 18, 20, 20, 19, 19, 17, 20, 18, 22, 19, 13, 15, 12, 18, 18, 20, 18, 15, 18, 15, 21, 23, 22, 14, 14, 12, 20,
@@ -1995,9 +1995,9 @@ private def c240_08 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_08_ok : chunk240 33024 = c240_08 := by decide +kernel
+private theorem q153 : q78 33024 = q152 := by decide +kernel
 
-private def c240_09 : List ℕ := [
+private def q154 : List ℕ := [
   14, 19, 15, 15, 18, 21, 15, 19, 21, 16, 12, 18, 16, 14, 19, 15, 20, 20, 22, 14, 13, 21, 16, 13, 11, 19, 12, 18, 21, 23, 21, 17,
   17, 14, 12, 17, 17, 15, 13, 10, 21, 20, 19, 18, 16, 15, 19, 13, 20, 20, 14, 16, 12, 20, 18, 17, 17, 21, 16, 18, 14, 16, 25, 21,
   16, 16, 18, 19, 15, 15, 18, 18, 16, 21, 16, 20, 18, 12, 18, 21, 19, 18, 16, 17, 20, 18, 16, 20, 13, 21, 20, 12, 20, 19, 17, 17,
@@ -2017,9 +2017,9 @@ private def c240_09 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_09_ok : chunk240 37120 = c240_09 := by decide +kernel
+private theorem q155 : q78 37120 = q154 := by decide +kernel
 
-private def c240_10 : List ℕ := [
+private def q156 : List ℕ := [
   18, 18, 18, 19, 18, 16, 18, 16, 17, 21, 16, 17, 22, 15, 18, 19, 15, 17, 15, 15, 22, 13, 19, 19, 14, 11, 20, 15, 16, 17, 17, 24,
   16, 21, 18, 15, 11, 13, 20, 16, 19, 27, 17, 15, 15, 19, 18, 17, 22, 18, 17, 16, 22, 18, 16, 20, 17, 13, 19, 17, 17, 13, 13, 14,
   22, 17, 15, 15, 18, 14, 13, 15, 17, 22, 17, 21, 16, 23, 20, 15, 15, 15, 15, 14, 20, 24, 19, 17, 12, 16, 23, 20, 20, 18, 20, 11,
@@ -2039,9 +2039,9 @@ private def c240_10 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_10_ok : chunk240 41216 = c240_10 := by decide +kernel
+private theorem q157 : q78 41216 = q156 := by decide +kernel
 
-private def c240_11 : List ℕ := [
+private def q158 : List ℕ := [
   16, 16, 17, 23, 15, 19, 17, 16, 18, 14, 18, 14, 23, 16, 12, 19, 20, 15, 18, 15, 24, 15, 13, 19, 19, 16, 12, 13, 15, 19, 20, 19,
   16, 16, 15, 19, 18, 23, 12, 17, 19, 18, 14, 18, 17, 16, 19, 16, 20, 14, 16, 16, 15, 16, 18, 15, 16, 19, 16, 14, 16, 17, 16, 21,
   16, 19, 17, 14, 20, 16, 17, 21, 15, 15, 18, 19, 20, 22, 20, 14, 20, 20, 18, 19, 14, 20, 13, 20, 17, 17, 15, 23, 20, 14, 18, 15,
@@ -2061,9 +2061,9 @@ private def c240_11 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c240_11_ok : chunk240 45312 = c240_11 := by decide +kernel
+private theorem q159 : q78 45312 = q158 := by decide +kernel
 
-private def c960_03 : List ℕ := [
+private def q160 : List ℕ := [
   71, 68, 68, 54, 74, 67, 66, 77, 70, 66, 72, 77, 69, 60, 72, 65, 63, 62, 65, 68, 72, 68, 68, 82, 70, 73, 57, 76, 64, 75, 67, 62,
   75, 69, 56, 71, 70, 64, 66, 66, 61, 65, 64, 77, 69, 65, 59, 68, 66, 70, 61, 60, 59, 70, 62, 75, 67, 67, 72, 61, 71, 66, 68, 59,
   64, 69, 71, 64, 72, 68, 71, 63, 62, 70, 69, 67, 72, 74, 59, 76, 70, 63, 66, 51, 75, 66, 73, 64, 76, 58, 64, 64, 69, 75, 64, 72,
@@ -2083,9 +2083,9 @@ private def c960_03 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c960_03_ok : chunk960 49408 = c960_03 := by decide +kernel
+private theorem q161 : q79 49408 = q160 := by decide +kernel
 
-private def c960_04 : List ℕ := [
+private def q162 : List ℕ := [
   52, 67, 60, 68, 70, 73, 67, 62, 69, 72, 70, 63, 62, 66, 66, 70, 55, 73, 70, 67, 64, 67, 64, 78, 72, 72, 63, 66, 64, 61, 68, 64,
   73, 66, 66, 79, 65, 69, 62, 62, 65, 71, 74, 69, 66, 66, 60, 66, 69, 71, 63, 70, 64, 57, 64, 69, 70, 69, 66, 61, 63, 82, 70, 67,
   62, 66, 60, 62, 70, 65, 58, 75, 70, 60, 63, 64, 69, 59, 61, 70, 68, 55, 69, 65, 71, 54, 71, 76, 62, 73, 59, 68, 67, 71, 72, 61,
@@ -2105,9 +2105,9 @@ private def c960_04 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c960_04_ok : chunk960 65792 = c960_04 := by decide +kernel
+private theorem q163 : q79 65792 = q162 := by decide +kernel
 
-private def c960_05 : List ℕ := [
+private def q164 : List ℕ := [
   58, 62, 65, 58, 65, 64, 68, 66, 60, 65, 61, 68, 63, 68, 61, 64, 64, 65, 57, 64, 72, 68, 72, 73, 59, 64, 66, 63, 56, 63, 75, 57,
   68, 69, 63, 64, 65, 62, 77, 63, 67, 68, 62, 62, 68, 63, 58, 74, 64, 68, 66, 68, 64, 55, 58, 67, 68, 60, 64, 67, 71, 80, 73, 63,
   62, 53, 74, 77, 63, 69, 64, 52, 74, 59, 60, 59, 75, 57, 67, 63, 59, 65, 71, 66, 60, 55, 71, 72, 55, 62, 70, 70, 68, 65, 65, 56,
@@ -2127,9 +2127,9 @@ private def c960_05 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c960_05_ok : chunk960 82176 = c960_05 := by decide +kernel
+private theorem q165 : q79 82176 = q164 := by decide +kernel
 
-private def c960_06 : List ℕ := [
+private def q166 : List ℕ := [
   54, 64, 64, 71, 62, 75, 66, 61, 69, 62, 71, 65, 67, 63, 66, 56, 68, 59, 64, 66, 63, 61, 62, 67, 67, 70, 68, 68, 65, 67, 67, 62,
   57, 65, 51, 66, 71, 63, 66, 65, 64, 62, 73, 67, 65, 58, 67, 67, 73, 61, 69, 53, 68, 66, 60, 64, 70, 74, 60, 64, 60, 63, 55, 69,
   53, 62, 77, 61, 58, 64, 63, 61, 69, 70, 65, 53, 68, 60, 67, 64, 66, 58, 57, 64, 74, 61, 54, 65, 70, 66, 72, 60, 62, 59, 71, 57,
@@ -2149,9 +2149,9 @@ private def c960_06 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c960_06_ok : chunk960 98560 = c960_06 := by decide +kernel
+private theorem q167 : q79 98560 = q166 := by decide +kernel
 
-private def c960_07 : List ℕ := [
+private def q168 : List ℕ := [
   65, 75, 67, 54, 57, 58, 71, 65, 59, 64, 64, 56, 63, 63, 55, 67, 59, 58, 67, 60, 68, 66, 66, 51, 64, 68, 66, 62, 59, 52, 64, 64,
   59, 64, 62, 54, 60, 68, 55, 65, 61, 59, 63, 56, 75, 63, 71, 61, 64, 61, 63, 52, 66, 68, 54, 59, 62, 79, 63, 67, 55, 63, 62, 63,
   64, 66, 67, 72, 60, 65, 59, 57, 60, 62, 68, 66, 58, 60, 56, 65, 57, 55, 63, 67, 53, 65, 75, 66, 63, 61, 74, 58, 59, 63, 53, 67,
@@ -2171,9 +2171,9 @@ private def c960_07 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c960_07_ok : chunk960 114944 = c960_07 := by decide +kernel
+private theorem q169 : q79 114944 = q168 := by decide +kernel
 
-private def c960_08 : List ℕ := [
+private def q170 : List ℕ := [
   77, 56, 60, 71, 68, 56, 66, 64, 66, 74, 64, 62, 60, 53, 57, 68, 62, 63, 62, 59, 64, 60, 58, 64, 56, 65, 59, 55, 67, 61, 63, 68,
   62, 63, 66, 66, 67, 59, 69, 72, 60, 58, 60, 72, 53, 59, 54, 60, 65, 62, 63, 57, 58, 61, 73, 64, 58, 62, 65, 48, 63, 60, 69, 69,
   66, 63, 56, 59, 53, 77, 68, 65, 58, 71, 61, 63, 54, 66, 71, 62, 63, 63, 60, 58, 64, 67, 74, 61, 58, 68, 64, 58, 62, 66, 66, 64,
@@ -2193,9 +2193,9 @@ private def c960_08 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c960_08_ok : chunk960 131328 = c960_08 := by decide +kernel
+private theorem q171 : q79 131328 = q170 := by decide +kernel
 
-private def c960_09 : List ℕ := [
+private def q172 : List ℕ := [
   63, 60, 61, 60, 63, 63, 73, 66, 64, 68, 69, 63, 68, 60, 65, 63, 56, 65, 67, 63, 65, 62, 59, 71, 60, 56, 65, 66, 65, 61, 68, 63,
   66, 54, 63, 63, 62, 67, 65, 63, 58, 60, 63, 60, 65, 65, 60, 69, 65, 63, 59, 62, 60, 65, 64, 74, 67, 70, 60, 67, 63, 59, 62, 67,
   53, 66, 60, 67, 58, 60, 60, 66, 63, 63, 60, 68, 68, 63, 61, 63, 55, 59, 58, 62, 59, 59, 65, 58, 69, 55, 64, 63, 68, 53, 68, 53,
@@ -2215,9 +2215,9 @@ private def c960_09 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c960_09_ok : chunk960 147712 = c960_09 := by decide +kernel
+private theorem q173 : q79 147712 = q172 := by decide +kernel
 
-private def c960_10 : List ℕ := [
+private def q174 : List ℕ := [
   64, 64, 60, 60, 66, 60, 61, 64, 57, 71, 60, 59, 64, 64, 58, 63, 63, 60, 61, 68, 53, 65, 74, 61, 71, 56, 54, 69, 63, 57, 65, 61,
   66, 64, 63, 70, 60, 47, 61, 67, 70, 69, 57, 68, 76, 53, 71, 63, 61, 50, 61, 67, 57, 57, 69, 66, 73, 66, 59, 66, 52, 66, 52, 67,
   70, 69, 61, 68, 59, 67, 67, 69, 61, 62, 53, 60, 60, 56, 57, 69, 59, 72, 52, 59, 66, 58, 57, 68, 68, 51, 64, 64, 60, 60, 56, 59,
@@ -2237,9 +2237,9 @@ private def c960_10 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c960_10_ok : chunk960 164096 = c960_10 := by decide +kernel
+private theorem q175 : q79 164096 = q174 := by decide +kernel
 
-private def c960_11 : List ℕ := [
+private def q176 : List ℕ := [
   59, 66, 59, 58, 56, 66, 62, 62, 66, 65, 61, 63, 64, 55, 69, 60, 66, 58, 65, 57, 65, 52, 62, 69, 68, 56, 67, 60, 59, 54, 55, 75,
   57, 57, 70, 65, 58, 73, 66, 51, 63, 62, 61, 61, 63, 74, 51, 68, 66, 62, 66, 59, 62, 62, 56, 64, 59, 58, 56, 64, 66, 63, 58, 61,
   59, 62, 58, 52, 71, 65, 66, 56, 65, 59, 64, 57, 61, 64, 56, 54, 68, 57, 66, 67, 65, 56, 61, 66, 63, 63, 64, 62, 64, 56, 63, 71,
@@ -2259,9 +2259,9 @@ private def c960_11 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c960_11_ok : chunk960 180480 = c960_11 := by decide +kernel
+private theorem q177 : q79 180480 = q176 := by decide +kernel
 
-private def c960_12 : List ℕ := [
+private def q178 : List ℕ := [
   56, 68, 64, 56, 66, 65, 62, 74, 65, 59, 63, 65, 71, 53, 68, 60, 61, 67, 60, 61, 67, 61, 61, 56, 64, 63, 53, 76, 61, 61, 64, 56,
   64, 65, 61, 58, 66, 63, 61, 63, 56, 59, 59, 65, 60, 57, 65, 58, 65, 54, 68, 64, 56, 60, 58, 64, 55, 75, 59, 56, 63, 62, 65, 61,
   59, 57, 61, 56, 60, 53, 67, 61, 56, 55, 67, 71, 59, 59, 60, 48, 69, 60, 66, 64, 70, 68, 51, 64, 64, 68, 45, 65, 60, 58, 51, 60,
@@ -2281,9 +2281,9 @@ private def c960_12 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c960_12_ok : chunk960 196864 = c960_12 := by decide +kernel
+private theorem q179 : q79 196864 = q178 := by decide +kernel
 
-private def c3840_13 : List ℕ := [
+private def q180 : List ℕ := [
   244, 258, 240, 239, 244, 248, 246, 251, 234, 236, 237, 244, 245, 251, 252, 237, 254, 249, 231, 237, 254, 233, 253, 238, 248, 243, 257, 253, 235, 251, 236, 246,
   243, 237, 267, 224, 254, 244, 251, 236, 246, 239, 267, 235, 240, 251, 249, 242, 268, 243, 231, 242, 249, 247, 250, 247, 258, 250, 230, 240, 245, 230, 241, 256,
   245, 233, 238, 240, 244, 245, 247, 239, 243, 241, 229, 243, 254, 247, 247, 243, 256, 252, 259, 229, 260, 246, 237, 249, 241, 230, 257, 247, 250, 254, 248, 240,
@@ -2291,9 +2291,9 @@ private def c3840_13 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_13_ok : chunk3840 213248 = c3840_13 := by decide +kernel
+private theorem q181 : q80 213248 = q180 := by decide +kernel
 
-private def c3840_14 : List ℕ := [
+private def q182 : List ℕ := [
   258, 245, 227, 234, 250, 251, 229, 262, 242, 230, 248, 249, 260, 234, 234, 260, 271, 228, 239, 257, 233, 244, 252, 232, 236, 245, 241, 251, 248, 242, 238, 233,
   238, 257, 249, 241, 258, 254, 250, 249, 245, 256, 236, 246, 239, 226, 228, 259, 243, 247, 241, 243, 257, 233, 250, 267, 244, 238, 251, 226, 240, 237, 222, 236,
   244, 247, 245, 246, 248, 239, 244, 242, 248, 238, 222, 253, 238, 249, 246, 229, 252, 249, 240, 242, 240, 249, 239, 248, 227, 250, 240, 247, 248, 250, 239, 239,
@@ -2301,9 +2301,9 @@ private def c3840_14 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_14_ok : chunk3840 229632 = c3840_14 := by decide +kernel
+private theorem q183 : q80 229632 = q182 := by decide +kernel
 
-private def c3840_15 : List ℕ := [
+private def q184 : List ℕ := [
   253, 215, 250, 233, 238, 247, 235, 237, 254, 237, 250, 247, 241, 242, 233, 252, 253, 253, 237, 239, 239, 229, 230, 232, 263, 250, 241, 247, 237, 217, 255, 227,
   246, 233, 246, 251, 235, 231, 238, 253, 243, 246, 246, 253, 245, 244, 247, 233, 221, 255, 227, 240, 239, 248, 243, 254, 248, 246, 252, 253, 238, 231, 224, 262,
   258, 222, 247, 236, 240, 258, 239, 242, 247, 236, 240, 253, 232, 243, 245, 244, 250, 248, 237, 248, 231, 235, 251, 245, 243, 248, 237, 231, 234, 247, 233, 236,
@@ -2311,9 +2311,9 @@ private def c3840_15 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_15_ok : chunk3840 246016 = c3840_15 := by decide +kernel
+private theorem q185 : q80 246016 = q184 := by decide +kernel
 
-private def c3840_16 : List ℕ := [
+private def q186 : List ℕ := [
   242, 249, 255, 228, 250, 242, 237, 229, 238, 256, 241, 237, 237, 240, 246, 246, 235, 243, 247, 254, 236, 224, 246, 242, 232, 242, 250, 247, 234, 258, 227, 241,
   248, 232, 240, 251, 229, 234, 240, 250, 235, 230, 237, 244, 247, 237, 236, 258, 246, 256, 240, 242, 228, 239, 224, 246, 239, 228, 229, 244, 231, 245, 244, 245,
   238, 268, 248, 227, 236, 227, 240, 225, 261, 250, 243, 252, 245, 228, 233, 239, 261, 246, 239, 230, 238, 248, 244, 249, 250, 246, 227, 237, 251, 242, 243, 241,
@@ -2321,9 +2321,9 @@ private def c3840_16 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_16_ok : chunk3840 262400 = c3840_16 := by decide +kernel
+private theorem q187 : q80 262400 = q186 := by decide +kernel
 
-private def c3840_17 : List ℕ := [
+private def q188 : List ℕ := [
   239, 242, 235, 256, 235, 252, 234, 243, 234, 255, 224, 241, 243, 242, 242, 242, 233, 231, 236, 234, 226, 240, 235, 251, 246, 241, 232, 228, 250, 241, 246, 259,
   230, 253, 238, 238, 244, 242, 249, 235, 245, 253, 250, 234, 243, 240, 249, 230, 243, 257, 234, 238, 222, 249, 259, 253, 249, 224, 241, 241, 251, 232, 243, 242,
   256, 244, 231, 243, 242, 220, 250, 252, 231, 222, 250, 254, 247, 255, 223, 245, 232, 226, 236, 253, 240, 248, 235, 244, 240, 237, 248, 253, 245, 239, 241, 252,
@@ -2331,9 +2331,9 @@ private def c3840_17 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_17_ok : chunk3840 278784 = c3840_17 := by decide +kernel
+private theorem q189 : q80 278784 = q188 := by decide +kernel
 
-private def c3840_18 : List ℕ := [
+private def q190 : List ℕ := [
   214, 247, 221, 233, 263, 240, 233, 231, 251, 236, 241, 242, 221, 246, 245, 248, 246, 242, 250, 233, 245, 246, 233, 245, 235, 250, 220, 228, 249, 227, 241, 241,
   233, 254, 249, 242, 254, 234, 212, 237, 227, 236, 242, 246, 223, 241, 238, 236, 241, 255, 227, 226, 236, 243, 235, 250, 237, 240, 230, 256, 250, 234, 242, 238,
   257, 227, 229, 223, 247, 231, 239, 232, 244, 249, 253, 250, 227, 238, 228, 240, 239, 245, 236, 246, 247, 234, 248, 241, 245, 241, 220, 248, 237, 247, 240, 256,
@@ -2341,9 +2341,9 @@ private def c3840_18 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_18_ok : chunk3840 295168 = c3840_18 := by decide +kernel
+private theorem q191 : q80 295168 = q190 := by decide +kernel
 
-private def c3840_19 : List ℕ := [
+private def q192 : List ℕ := [
   247, 237, 243, 230, 259, 234, 235, 229, 234, 242, 244, 238, 233, 239, 233, 246, 230, 245, 235, 236, 235, 233, 230, 232, 249, 230, 261, 227, 224, 239, 239, 245,
   236, 247, 231, 226, 254, 234, 241, 229, 249, 246, 249, 235, 227, 246, 235, 224, 258, 226, 251, 233, 237, 233, 252, 232, 227, 238, 253, 243, 243, 263, 248, 243,
   226, 248, 230, 232, 227, 246, 244, 236, 252, 235, 228, 244, 228, 247, 258, 227, 243, 239, 236, 258, 232, 227, 254, 234, 239, 234, 234, 226, 235, 247, 240, 229,
@@ -2351,9 +2351,9 @@ private def c3840_19 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_19_ok : chunk3840 311552 = c3840_19 := by decide +kernel
+private theorem q193 : q80 311552 = q192 := by decide +kernel
 
-private def c3840_20 : List ℕ := [
+private def q194 : List ℕ := [
   232, 219, 253, 218, 237, 250, 234, 234, 242, 231, 237, 233, 232, 250, 247, 230, 242, 232, 227, 227, 253, 229, 231, 242, 251, 233, 244, 235, 225, 241, 238, 230,
   232, 246, 232, 240, 238, 220, 232, 232, 239, 240, 234, 236, 238, 243, 231, 251, 247, 231, 234, 243, 244, 251, 234, 244, 237, 238, 255, 227, 229, 239, 243, 256,
   232, 227, 243, 232, 242, 228, 247, 237, 234, 233, 258, 230, 223, 247, 246, 252, 229, 252, 226, 237, 231, 233, 228, 253, 228, 231, 242, 230, 216, 239, 242, 236,
@@ -2361,9 +2361,9 @@ private def c3840_20 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_20_ok : chunk3840 327936 = c3840_20 := by decide +kernel
+private theorem q195 : q80 327936 = q194 := by decide +kernel
 
-private def c3840_21 : List ℕ := [
+private def q196 : List ℕ := [
   250, 233, 250, 226, 222, 245, 234, 241, 235, 240, 255, 225, 225, 238, 251, 239, 244, 246, 252, 219, 234, 246, 244, 241, 231, 245, 240, 239, 238, 227, 245, 231,
   248, 234, 234, 253, 244, 237, 238, 233, 237, 255, 226, 250, 235, 236, 250, 234, 235, 223, 244, 221, 238, 240, 236, 233, 257, 235, 246, 228, 252, 243, 235, 228,
   227, 234, 248, 231, 245, 225, 243, 235, 231, 239, 233, 233, 244, 243, 238, 237, 237, 236, 253, 240, 230, 234, 242, 229, 257, 247, 243, 239, 241, 241, 242, 236,
@@ -2371,9 +2371,9 @@ private def c3840_21 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_21_ok : chunk3840 344320 = c3840_21 := by decide +kernel
+private theorem q197 : q80 344320 = q196 := by decide +kernel
 
-private def c3840_22 : List ℕ := [
+private def q198 : List ℕ := [
   232, 244, 223, 252, 248, 248, 235, 243, 230, 237, 243, 241, 238, 220, 235, 225, 227, 251, 237, 240, 243, 254, 220, 235, 234, 239, 241, 254, 223, 236, 249, 238,
   248, 237, 235, 229, 253, 230, 236, 217, 244, 240, 244, 224, 240, 237, 239, 242, 221, 231, 228, 229, 240, 241, 236, 232, 239, 236, 248, 231, 249, 246, 238, 241,
   229, 237, 248, 244, 224, 236, 253, 241, 240, 227, 246, 247, 238, 231, 209, 226, 233, 237, 232, 240, 234, 245, 234, 242, 244, 244, 231, 246, 253, 228, 252, 220,
@@ -2381,9 +2381,9 @@ private def c3840_22 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_22_ok : chunk3840 360704 = c3840_22 := by decide +kernel
+private theorem q199 : q80 360704 = q198 := by decide +kernel
 
-private def c3840_23 : List ℕ := [
+private def q200 : List ℕ := [
   231, 239, 233, 259, 223, 232, 233, 225, 235, 245, 244, 237, 229, 234, 225, 246, 227, 232, 235, 230, 239, 252, 229, 235, 233, 233, 230, 251, 236, 241, 221, 225,
   240, 238, 239, 220, 249, 252, 246, 238, 232, 260, 229, 235, 216, 237, 226, 252, 236, 239, 221, 235, 229, 231, 242, 254, 233, 239, 244, 266, 223, 238, 243, 224,
   232, 247, 230, 238, 222, 247, 251, 232, 230, 237, 223, 244, 250, 255, 246, 247, 246, 240, 222, 224, 225, 219, 234, 244, 259, 239, 234, 230, 233, 238, 218, 219,
@@ -2391,9 +2391,9 @@ private def c3840_23 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_23_ok : chunk3840 377088 = c3840_23 := by decide +kernel
+private theorem q201 : q80 377088 = q200 := by decide +kernel
 
-private def c3840_24 : List ℕ := [
+private def q202 : List ℕ := [
   241, 227, 241, 229, 234, 234, 233, 230, 236, 217, 228, 248, 225, 240, 247, 251, 230, 219, 243, 259, 224, 238, 230, 228, 245, 233, 244, 228, 234, 243, 228, 251,
   249, 222, 235, 226, 250, 241, 251, 232, 248, 227, 235, 214, 253, 221, 250, 231, 238, 237, 224, 227, 234, 238, 240, 241, 227, 226, 241, 228, 229, 243, 230, 241,
   228, 250, 252, 237, 223, 230, 241, 231, 228, 233, 231, 220, 231, 239, 243, 239, 244, 240, 240, 223, 224, 238, 239, 249, 247, 241, 217, 237, 232, 227, 239, 231,
@@ -2401,9 +2401,9 @@ private def c3840_24 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_24_ok : chunk3840 393472 = c3840_24 := by decide +kernel
+private theorem q203 : q80 393472 = q202 := by decide +kernel
 
-private def c3840_25 : List ℕ := [
+private def q204 : List ℕ := [
   238, 234, 243, 251, 248, 231, 241, 229, 222, 234, 232, 219, 238, 235, 231, 247, 238, 261, 261, 228, 223, 244, 239, 222, 236, 235, 239, 235, 237, 246, 238, 237,
   247, 226, 235, 225, 236, 227, 245, 229, 241, 228, 247, 240, 216, 229, 236, 252, 239, 219, 243, 226, 220, 216, 224, 241, 239, 253, 244, 240, 229, 237, 209, 228,
   251, 227, 239, 244, 218, 224, 231, 244, 227, 233, 243, 235, 237, 236, 232, 239, 245, 243, 224, 248, 229, 231, 238, 248, 224, 241, 225, 242, 226, 232, 228, 239,
@@ -2411,9 +2411,9 @@ private def c3840_25 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_25_ok : chunk3840 409856 = c3840_25 := by decide +kernel
+private theorem q205 : q80 409856 = q204 := by decide +kernel
 
-private def c3840_26 : List ℕ := [
+private def q206 : List ℕ := [
   227, 237, 237, 238, 243, 208, 244, 237, 227, 242, 243, 244, 227, 239, 224, 245, 238, 238, 224, 246, 244, 243, 218, 229, 226, 220, 244, 240, 225, 219, 230, 231,
   236, 226, 233, 231, 235, 234, 229, 232, 228, 242, 231, 242, 227, 223, 244, 239, 233, 223, 215, 236, 236, 232, 246, 246, 239, 238, 231, 231, 251, 224, 225, 225,
   227, 246, 221, 242, 240, 236, 208, 222, 225, 233, 248, 236, 219, 240, 226, 211, 248, 226, 238, 245, 225, 224, 235, 238, 241, 233, 234, 243, 240, 221, 239, 223,
@@ -2421,9 +2421,9 @@ private def c3840_26 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_26_ok : chunk3840 426240 = c3840_26 := by decide +kernel
+private theorem q207 : q80 426240 = q206 := by decide +kernel
 
-private def c3840_27 : List ℕ := [
+private def q208 : List ℕ := [
   236, 239, 233, 202, 249, 238, 242, 242, 235, 244, 238, 211, 228, 232, 250, 226, 237, 235, 230, 229, 242, 246, 242, 222, 244, 236, 230, 229, 234, 231, 244, 239,
   223, 226, 222, 239, 230, 232, 235, 232, 244, 238, 227, 215, 245, 224, 229, 229, 222, 241, 234, 246, 226, 238, 222, 244, 225, 239, 226, 227, 232, 229, 246, 226,
   235, 228, 233, 243, 216, 221, 255, 227, 235, 232, 228, 236, 229, 245, 229, 235, 260, 225, 229, 227, 244, 250, 240, 233, 228, 228, 225, 242, 241, 227, 244, 226,
@@ -2431,9 +2431,9 @@ private def c3840_27 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_27_ok : chunk3840 442624 = c3840_27 := by decide +kernel
+private theorem q209 : q80 442624 = q208 := by decide +kernel
 
-private def c3840_28 : List ℕ := [
+private def q210 : List ℕ := [
   217, 230, 249, 245, 257, 230, 236, 221, 229, 236, 242, 220, 246, 229, 232, 235, 225, 221, 256, 243, 240, 233, 232, 243, 213, 247, 227, 235, 241, 237, 240, 229,
   240, 246, 239, 226, 247, 226, 249, 233, 231, 221, 236, 217, 246, 221, 242, 209, 233, 236, 230, 230, 223, 225, 233, 236, 226, 224, 233, 237, 219, 231, 247, 224,
   237, 236, 237, 238, 234, 227, 234, 226, 224, 236, 214, 254, 219, 232, 248, 225, 247, 246, 221, 239, 232, 231, 225, 242, 263, 226, 234, 226, 228, 237, 238, 231,
@@ -2441,9 +2441,9 @@ private def c3840_28 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_28_ok : chunk3840 459008 = c3840_28 := by decide +kernel
+private theorem q211 : q80 459008 = q210 := by decide +kernel
 
-private def c3840_29 : List ℕ := [
+private def q212 : List ℕ := [
   234, 232, 224, 243, 246, 238, 233, 236, 228, 229, 225, 232, 240, 235, 250, 216, 224, 237, 242, 234, 238, 226, 233, 271, 249, 224, 231, 227, 229, 238, 229, 256,
   236, 244, 234, 237, 218, 232, 238, 222, 243, 228, 230, 227, 229, 226, 240, 241, 227, 230, 229, 235, 228, 224, 237, 235, 258, 230, 221, 228, 232, 218, 242, 223,
   243, 223, 221, 234, 246, 228, 230, 234, 239, 229, 227, 238, 235, 238, 225, 233, 238, 239, 242, 237, 225, 246, 220, 248, 234, 216, 229, 226, 237, 213, 223, 244,
@@ -2451,9 +2451,9 @@ private def c3840_29 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_29_ok : chunk3840 475392 = c3840_29 := by decide +kernel
+private theorem q213 : q80 475392 = q212 := by decide +kernel
 
-private def c3840_30 : List ℕ := [
+private def q214 : List ℕ := [
   236, 235, 227, 241, 242, 256, 223, 230, 233, 245, 213, 235, 231, 249, 220, 231, 233, 229, 239, 227, 236, 229, 250, 248, 223, 210, 239, 230, 240, 218, 246, 219,
   231, 219, 235, 233, 244, 224, 231, 216, 231, 228, 229, 237, 219, 239, 233, 226, 247, 237, 245, 236, 239, 206, 216, 227, 232, 231, 231, 224, 226, 239, 253, 219,
   230, 232, 231, 225, 232, 237, 241, 238, 228, 228, 245, 228, 230, 239, 234, 236, 219, 229, 234, 226, 237, 216, 243, 235, 228, 240, 234, 230, 217, 242, 225, 236,
@@ -2461,9 +2461,9 @@ private def c3840_30 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_30_ok : chunk3840 491776 = c3840_30 := by decide +kernel
+private theorem q215 : q80 491776 = q214 := by decide +kernel
 
-private def c3840_31 : List ℕ := [
+private def q216 : List ℕ := [
   236, 224, 239, 232, 240, 239, 224, 237, 238, 238, 222, 232, 239, 223, 238, 229, 227, 232, 240, 240, 226, 224, 227, 241, 221, 234, 239, 236, 236, 237, 237, 227,
   198, 237, 233, 213, 228, 243, 217, 227, 219, 228, 230, 233, 234, 246, 219, 226, 236, 224, 229, 235, 214, 230, 246, 226, 242, 231, 226, 248, 223, 228, 228, 238,
   224, 242, 237, 242, 237, 234, 235, 248, 230, 232, 230, 244, 225, 224, 236, 240, 241, 236, 242, 228, 232, 225, 234, 230, 224, 258, 233, 232, 220, 236, 231, 236,
@@ -2471,9 +2471,9 @@ private def c3840_31 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_31_ok : chunk3840 508160 = c3840_31 := by decide +kernel
+private theorem q217 : q80 508160 = q216 := by decide +kernel
 
-private def c3840_32 : List ℕ := [
+private def q218 : List ℕ := [
   259, 224, 227, 231, 228, 225, 245, 235, 219, 227, 221, 233, 242, 224, 227, 222, 228, 232, 234, 233, 219, 230, 244, 236, 232, 237, 233, 228, 239, 248, 254, 230,
   234, 233, 240, 225, 240, 238, 223, 240, 221, 224, 232, 229, 233, 222, 227, 237, 251, 232, 225, 243, 228, 224, 212, 233, 233, 236, 232, 238, 237, 220, 234, 226,
   238, 232, 230, 228, 236, 223, 226, 228, 238, 233, 229, 236, 244, 226, 222, 219, 236, 229, 217, 223, 218, 252, 245, 235, 248, 217, 223, 235, 227, 220, 246, 229,
@@ -2481,9 +2481,9 @@ private def c3840_32 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_32_ok : chunk3840 524544 = c3840_32 := by decide +kernel
+private theorem q219 : q80 524544 = q218 := by decide +kernel
 
-private def c3840_33 : List ℕ := [
+private def q220 : List ℕ := [
   231, 225, 256, 229, 225, 218, 242, 223, 241, 238, 248, 221, 231, 217, 224, 242, 229, 245, 224, 234, 243, 227, 223, 224, 220, 220, 233, 224, 213, 235, 226, 241,
   230, 222, 223, 244, 221, 244, 217, 244, 221, 228, 245, 223, 227, 230, 237, 233, 232, 223, 256, 241, 218, 245, 227, 227, 236, 215, 234, 219, 228, 233, 230, 235,
   249, 224, 235, 230, 250, 228, 241, 218, 236, 234, 222, 227, 230, 225, 229, 237, 218, 234, 229, 210, 228, 224, 242, 231, 229, 219, 214, 250, 228, 241, 246, 237,
@@ -2491,9 +2491,9 @@ private def c3840_33 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_33_ok : chunk3840 540928 = c3840_33 := by decide +kernel
+private theorem q221 : q80 540928 = q220 := by decide +kernel
 
-private def c3840_34 : List ℕ := [
+private def q222 : List ℕ := [
   240, 217, 248, 233, 236, 240, 225, 227, 240, 233, 229, 238, 215, 239, 235, 232, 230, 228, 257, 232, 232, 216, 229, 234, 243, 244, 224, 230, 215, 230, 245, 224,
   239, 214, 222, 224, 237, 233, 229, 231, 238, 216, 231, 222, 231, 240, 229, 237, 236, 223, 225, 242, 224, 222, 240, 230, 223, 236, 245, 231, 251, 252, 243, 217,
   219, 241, 233, 241, 237, 223, 219, 248, 222, 229, 240, 242, 240, 224, 228, 234, 241, 227, 230, 223, 228, 229, 209, 230, 245, 235, 235, 243, 226, 233, 228, 215,
@@ -2501,9 +2501,9 @@ private def c3840_34 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_34_ok : chunk3840 557312 = c3840_34 := by decide +kernel
+private theorem q223 : q80 557312 = q222 := by decide +kernel
 
-private def c3840_35 : List ℕ := [
+private def q224 : List ℕ := [
   217, 244, 231, 227, 243, 233, 235, 240, 228, 217, 220, 237, 234, 230, 215, 239, 222, 237, 239, 226, 230, 248, 230, 246, 235, 227, 224, 243, 253, 242, 236, 237,
   225, 233, 236, 205, 229, 232, 236, 222, 214, 233, 228, 241, 227, 239, 219, 229, 238, 249, 237, 244, 241, 227, 221, 229, 220, 239, 229, 232, 230, 242, 216, 227,
   224, 228, 234, 240, 236, 249, 230, 235, 231, 226, 237, 262, 235, 224, 222, 216, 234, 219, 233, 235, 225, 234, 240, 240, 232, 232, 215, 228, 237, 240, 228, 238,
@@ -2511,9 +2511,9 @@ private def c3840_35 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_35_ok : chunk3840 573696 = c3840_35 := by decide +kernel
+private theorem q225 : q80 573696 = q224 := by decide +kernel
 
-private def c3840_36 : List ℕ := [
+private def q226 : List ℕ := [
   238, 228, 224, 215, 241, 210, 244, 238, 226, 222, 232, 209, 218, 233, 233, 222, 223, 229, 236, 236, 238, 235, 253, 239, 230, 218, 227, 246, 213, 232, 222, 231,
   215, 232, 229, 220, 236, 225, 220, 223, 232, 248, 244, 224, 232, 232, 226, 226, 219, 242, 219, 241, 221, 227, 227, 220, 234, 229, 240, 226, 235, 242, 230, 232,
   249, 246, 231, 241, 234, 234, 234, 236, 235, 233, 225, 226, 239, 230, 215, 223, 227, 235, 218, 233, 219, 216, 244, 229, 218, 223, 230, 233, 240, 229, 215, 214,
@@ -2521,9 +2521,9 @@ private def c3840_36 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_36_ok : chunk3840 590080 = c3840_36 := by decide +kernel
+private theorem q227 : q80 590080 = q226 := by decide +kernel
 
-private def c3840_37 : List ℕ := [
+private def q228 : List ℕ := [
   229, 222, 234, 210, 246, 231, 241, 227, 208, 252, 246, 255, 236, 219, 224, 236, 229, 236, 249, 232, 211, 239, 239, 236, 221, 241, 226, 216, 232, 251, 219, 244,
   226, 243, 237, 231, 224, 227, 226, 221, 221, 232, 206, 225, 221, 235, 222, 233, 234, 224, 230, 224, 224, 235, 243, 232, 237, 239, 231, 205, 222, 229, 226, 245,
   238, 224, 227, 223, 232, 241, 219, 216, 220, 219, 230, 237, 223, 228, 226, 220, 219, 232, 225, 231, 230, 225, 235, 232, 228, 226, 235, 223, 240, 224, 233, 218,
@@ -2531,9 +2531,9 @@ private def c3840_37 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_37_ok : chunk3840 606464 = c3840_37 := by decide +kernel
+private theorem q229 : q80 606464 = q228 := by decide +kernel
 
-private def c3840_38 : List ℕ := [
+private def q230 : List ℕ := [
   213, 231, 233, 230, 213, 232, 241, 227, 230, 209, 241, 240, 244, 235, 239, 218, 228, 235, 225, 238, 233, 222, 241, 230, 215, 235, 224, 239, 209, 222, 225, 234,
   221, 226, 225, 230, 246, 227, 226, 244, 220, 216, 242, 242, 225, 228, 230, 248, 222, 229, 217, 230, 221, 213, 233, 234, 216, 205, 243, 230, 227, 234, 228, 247,
   241, 227, 236, 231, 245, 226, 226, 215, 236, 219, 224, 220, 229, 247, 234, 229, 236, 223, 220, 220, 243, 218, 240, 208, 222, 235, 249, 217, 237, 227, 234, 230,
@@ -2541,9 +2541,9 @@ private def c3840_38 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_38_ok : chunk3840 622848 = c3840_38 := by decide +kernel
+private theorem q231 : q80 622848 = q230 := by decide +kernel
 
-private def c3840_39 : List ℕ := [
+private def q232 : List ℕ := [
   229, 234, 238, 221, 229, 243, 233, 212, 219, 230, 218, 229, 237, 227, 221, 221, 226, 241, 227, 237, 237, 228, 230, 218, 235, 218, 237, 222, 229, 227, 228, 212,
   255, 237, 226, 233, 217, 246, 234, 231, 232, 214, 226, 224, 224, 250, 226, 233, 231, 231, 222, 219, 229, 245, 244, 240, 222, 216, 221, 228, 260, 229, 223, 238,
   220, 229, 226, 240, 241, 241, 221, 218, 246, 230, 214, 220, 224, 234, 235, 229, 212, 213, 219, 233, 247, 216, 232, 230, 230, 217, 234, 224, 221, 225, 233, 218,
@@ -2551,9 +2551,9 @@ private def c3840_39 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_39_ok : chunk3840 639232 = c3840_39 := by decide +kernel
+private theorem q233 : q80 639232 = q232 := by decide +kernel
 
-private def c3840_40 : List ℕ := [
+private def q234 : List ℕ := [
   230, 220, 230, 228, 223, 232, 241, 232, 234, 231, 239, 233, 219, 221, 219, 221, 229, 230, 236, 231, 242, 228, 232, 226, 235, 230, 229, 231, 223, 221, 241, 232,
   236, 231, 242, 235, 228, 218, 219, 233, 241, 224, 217, 232, 209, 246, 232, 235, 233, 224, 230, 221, 213, 239, 237, 221, 253, 224, 217, 209, 220, 234, 233, 229,
   235, 245, 235, 224, 224, 234, 225, 232, 229, 233, 226, 250, 224, 221, 213, 227, 232, 223, 243, 233, 222, 238, 223, 229, 226, 227, 238, 228, 221, 248, 230, 240,
@@ -2561,121 +2561,121 @@ private def c3840_40 : List ℕ := [
 ]
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem c3840_40_ok : chunk3840 655616 = c3840_40 := by decide +kernel
+private theorem q235 : q80 655616 = q234 := by decide +kernel
 
-private def g240_0 : List ℕ := c240_00 ++ c240_01 ++ c240_02 ++ c240_03
-private def g240_1 : List ℕ := c240_04 ++ c240_05 ++ c240_06 ++ c240_07
-private def g240_2 : List ℕ := c240_08 ++ c240_09 ++ c240_10 ++ c240_11
-private def all240 : List ℕ := g240_0 ++ g240_1 ++ g240_2
+private def q236 : List ℕ := q136 ++ q138 ++ q140 ++ q142
+private def q237 : List ℕ := q144 ++ q146 ++ q148 ++ q150
+private def q238 : List ℕ := q152 ++ q154 ++ q156 ++ q158
+private def q239 : List ℕ := q236 ++ q237 ++ q238
 
-private def g960_0 : List ℕ := c960_03 ++ c960_04 ++ c960_05 ++ c960_06 ++ c960_07
-private def g960_1 : List ℕ := c960_08 ++ c960_09 ++ c960_10 ++ c960_11 ++ c960_12
-private def all960 : List ℕ := group4 all240 ++ g960_0 ++ g960_1
+private def q240 : List ℕ := q160 ++ q162 ++ q164 ++ q166 ++ q168
+private def q241 : List ℕ := q170 ++ q172 ++ q174 ++ q176 ++ q178
+private def q242 : List ℕ := q91 q239 ++ q240 ++ q241
 
-private def g3840_0 : List ℕ := c3840_13 ++ c3840_14 ++ c3840_15 ++ c3840_16 ++ c3840_17 ++ c3840_18 ++ c3840_19
-private def g3840_1 : List ℕ := c3840_20 ++ c3840_21 ++ c3840_22 ++ c3840_23 ++ c3840_24 ++ c3840_25 ++ c3840_26
-private def g3840_2 : List ℕ := c3840_27 ++ c3840_28 ++ c3840_29 ++ c3840_30 ++ c3840_31 ++ c3840_32 ++ c3840_33
-private def g3840_3 : List ℕ := c3840_34 ++ c3840_35 ++ c3840_36 ++ c3840_37 ++ c3840_38 ++ c3840_39 ++ c3840_40
-private def all3840 : List ℕ := group4 all960 ++ g3840_0 ++ g3840_1 ++ g3840_2 ++ g3840_3
+private def q243 : List ℕ := q180 ++ q182 ++ q184 ++ q186 ++ q188 ++ q190 ++ q192
+private def q244 : List ℕ := q194 ++ q196 ++ q198 ++ q200 ++ q202 ++ q204 ++ q206
+private def q245 : List ℕ := q208 ++ q210 ++ q212 ++ q214 ++ q216 ++ q218 ++ q220
+private def q246 : List ℕ := q222 ++ q224 ++ q226 ++ q228 ++ q230 ++ q232 ++ q234
+private def q247 : List ℕ := q91 q242 ++ q243 ++ q244 ++ q245 ++ q246
 
-private lemma all240_eq :
-    all240 = (List.range 6144).map (fun j => piFrom30 (7680 + 240 * (j + 1)) - piFrom30 (7680 + 240 * j)) := by
-  have h0 := chunk240_base c240_00_ok
-  have h1 := chunk240_join h0 c240_01_ok (by norm_num)
-  have h2 := chunk240_join h1 c240_02_ok (by norm_num)
-  have h3 := chunk240_join h2 c240_03_ok (by norm_num)
-  have h4 := chunk240_join h3 c240_04_ok (by norm_num)
-  have h5 := chunk240_join h4 c240_05_ok (by norm_num)
-  have h6 := chunk240_join h5 c240_06_ok (by norm_num)
-  have h7 := chunk240_join h6 c240_07_ok (by norm_num)
-  have h8 := chunk240_join h7 c240_08_ok (by norm_num)
-  have h9 := chunk240_join h8 c240_09_ok (by norm_num)
-  have h10 := chunk240_join h9 c240_10_ok (by norm_num)
-  have h11 := chunk240_join h10 c240_11_ok (by norm_num)
-  simpa only [all240, g240_0, g240_1, g240_2, List.append_assoc] using h11
+private lemma q248 :
+    q239 = (List.range 6144).map (fun j => q71 (7680 + 240 * (j + 1)) - q71 (7680 + 240 * j)) := by
+  have h0 := q87 q137
+  have h1 := q88 h0 q139 (by norm_num)
+  have h2 := q88 h1 q141 (by norm_num)
+  have h3 := q88 h2 q143 (by norm_num)
+  have h4 := q88 h3 q145 (by norm_num)
+  have h5 := q88 h4 q147 (by norm_num)
+  have h6 := q88 h5 q149 (by norm_num)
+  have h7 := q88 h6 q151 (by norm_num)
+  have h8 := q88 h7 q153 (by norm_num)
+  have h9 := q88 h8 q155 (by norm_num)
+  have h10 := q88 h9 q157 (by norm_num)
+  have h11 := q88 h10 q159 (by norm_num)
+  simpa only [q239, q236, q237, q238, List.append_assoc] using h11
 
-private lemma all960_eq :
-    all960 = (List.range 6656).map (fun j => piFrom30 (7680 + 960 * (j + 1)) - piFrom30 (7680 + 960 * j)) := by
-  have h2 : group4 all240 = (List.range 1536).map (fun j => piFrom30 (7680 + 960 * (j + 1)) - piFrom30 (7680 + 960 * j)) := by
-    rw [all240_eq, show (6144 : ℕ) = 4 * 1536 by norm_num,
-      group4_range_map (fun j => piFrom30 (7680 + 240 * j)) (fun j => piFrom30_mono (by omega)) 1536]
+private lemma q249 :
+    q242 = (List.range 6656).map (fun j => q71 (7680 + 960 * (j + 1)) - q71 (7680 + 960 * j)) := by
+  have h2 : q91 q239 = (List.range 1536).map (fun j => q71 (7680 + 960 * (j + 1)) - q71 (7680 + 960 * j)) := by
+    rw [q248, show (6144 : ℕ) = 4 * 1536 by norm_num,
+      q92 (fun j => q71 (7680 + 240 * j)) (fun j => q72 (by omega)) 1536]
     apply List.map_congr_left; intro j _
     rw [show 7680 + 240 * (4 * (j + 1)) = 7680 + 960 * (j + 1) by ring,
       show 7680 + 240 * (4 * j) = 7680 + 960 * j by ring]
-  have h3 := chunk960_join h2 c960_03_ok (by norm_num)
-  have h4 := chunk960_join h3 c960_04_ok (by norm_num)
-  have h5 := chunk960_join h4 c960_05_ok (by norm_num)
-  have h6 := chunk960_join h5 c960_06_ok (by norm_num)
-  have h7 := chunk960_join h6 c960_07_ok (by norm_num)
-  have h8 := chunk960_join h7 c960_08_ok (by norm_num)
-  have h9 := chunk960_join h8 c960_09_ok (by norm_num)
-  have h10 := chunk960_join h9 c960_10_ok (by norm_num)
-  have h11 := chunk960_join h10 c960_11_ok (by norm_num)
-  have h12 := chunk960_join h11 c960_12_ok (by norm_num)
-  simpa only [all960, g960_0, g960_1, List.append_assoc] using h12
+  have h3 := q89 h2 q161 (by norm_num)
+  have h4 := q89 h3 q163 (by norm_num)
+  have h5 := q89 h4 q165 (by norm_num)
+  have h6 := q89 h5 q167 (by norm_num)
+  have h7 := q89 h6 q169 (by norm_num)
+  have h8 := q89 h7 q171 (by norm_num)
+  have h9 := q89 h8 q173 (by norm_num)
+  have h10 := q89 h9 q175 (by norm_num)
+  have h11 := q89 h10 q177 (by norm_num)
+  have h12 := q89 h11 q179 (by norm_num)
+  simpa only [q242, q240, q241, List.append_assoc] using h12
 
-private lemma all3840_eq :
-    all3840 = (List.range 5248).map (fun j => piFrom30 (7680 + 3840 * (j + 1)) - piFrom30 (7680 + 3840 * j)) := by
-  have h12 : group4 all960 = (List.range 1664).map (fun j => piFrom30 (7680 + 3840 * (j + 1)) - piFrom30 (7680 + 3840 * j)) := by
-    rw [all960_eq, show (6656 : ℕ) = 4 * 1664 by norm_num,
-      group4_range_map (fun j => piFrom30 (7680 + 960 * j)) (fun j => piFrom30_mono (by omega)) 1664]
+private lemma q250 :
+    q247 = (List.range 5248).map (fun j => q71 (7680 + 3840 * (j + 1)) - q71 (7680 + 3840 * j)) := by
+  have h12 : q91 q242 = (List.range 1664).map (fun j => q71 (7680 + 3840 * (j + 1)) - q71 (7680 + 3840 * j)) := by
+    rw [q249, show (6656 : ℕ) = 4 * 1664 by norm_num,
+      q92 (fun j => q71 (7680 + 960 * j)) (fun j => q72 (by omega)) 1664]
     apply List.map_congr_left; intro j _
     rw [show 7680 + 960 * (4 * (j + 1)) = 7680 + 3840 * (j + 1) by ring,
       show 7680 + 960 * (4 * j) = 7680 + 3840 * j by ring]
-  have h13 := chunk3840_join h12 c3840_13_ok (by norm_num)
-  have h14 := chunk3840_join h13 c3840_14_ok (by norm_num)
-  have h15 := chunk3840_join h14 c3840_15_ok (by norm_num)
-  have h16 := chunk3840_join h15 c3840_16_ok (by norm_num)
-  have h17 := chunk3840_join h16 c3840_17_ok (by norm_num)
-  have h18 := chunk3840_join h17 c3840_18_ok (by norm_num)
-  have h19 := chunk3840_join h18 c3840_19_ok (by norm_num)
-  have h20 := chunk3840_join h19 c3840_20_ok (by norm_num)
-  have h21 := chunk3840_join h20 c3840_21_ok (by norm_num)
-  have h22 := chunk3840_join h21 c3840_22_ok (by norm_num)
-  have h23 := chunk3840_join h22 c3840_23_ok (by norm_num)
-  have h24 := chunk3840_join h23 c3840_24_ok (by norm_num)
-  have h25 := chunk3840_join h24 c3840_25_ok (by norm_num)
-  have h26 := chunk3840_join h25 c3840_26_ok (by norm_num)
-  have h27 := chunk3840_join h26 c3840_27_ok (by norm_num)
-  have h28 := chunk3840_join h27 c3840_28_ok (by norm_num)
-  have h29 := chunk3840_join h28 c3840_29_ok (by norm_num)
-  have h30 := chunk3840_join h29 c3840_30_ok (by norm_num)
-  have h31 := chunk3840_join h30 c3840_31_ok (by norm_num)
-  have h32 := chunk3840_join h31 c3840_32_ok (by norm_num)
-  have h33 := chunk3840_join h32 c3840_33_ok (by norm_num)
-  have h34 := chunk3840_join h33 c3840_34_ok (by norm_num)
-  have h35 := chunk3840_join h34 c3840_35_ok (by norm_num)
-  have h36 := chunk3840_join h35 c3840_36_ok (by norm_num)
-  have h37 := chunk3840_join h36 c3840_37_ok (by norm_num)
-  have h38 := chunk3840_join h37 c3840_38_ok (by norm_num)
-  have h39 := chunk3840_join h38 c3840_39_ok (by norm_num)
-  have h40 := chunk3840_join h39 c3840_40_ok (by norm_num)
-  simpa only [all3840, g3840_0, g3840_1, g3840_2, g3840_3, List.append_assoc] using h40
+  have h13 := q90 h12 q181 (by norm_num)
+  have h14 := q90 h13 q183 (by norm_num)
+  have h15 := q90 h14 q185 (by norm_num)
+  have h16 := q90 h15 q187 (by norm_num)
+  have h17 := q90 h16 q189 (by norm_num)
+  have h18 := q90 h17 q191 (by norm_num)
+  have h19 := q90 h18 q193 (by norm_num)
+  have h20 := q90 h19 q195 (by norm_num)
+  have h21 := q90 h20 q197 (by norm_num)
+  have h22 := q90 h21 q199 (by norm_num)
+  have h23 := q90 h22 q201 (by norm_num)
+  have h24 := q90 h23 q203 (by norm_num)
+  have h25 := q90 h24 q205 (by norm_num)
+  have h26 := q90 h25 q207 (by norm_num)
+  have h27 := q90 h26 q209 (by norm_num)
+  have h28 := q90 h27 q211 (by norm_num)
+  have h29 := q90 h28 q213 (by norm_num)
+  have h30 := q90 h29 q215 (by norm_num)
+  have h31 := q90 h30 q217 (by norm_num)
+  have h32 := q90 h31 q219 (by norm_num)
+  have h33 := q90 h32 q221 (by norm_num)
+  have h34 := q90 h33 q223 (by norm_num)
+  have h35 := q90 h34 q225 (by norm_num)
+  have h36 := q90 h35 q227 (by norm_num)
+  have h37 := q90 h36 q229 (by norm_num)
+  have h38 := q90 h37 q231 (by norm_num)
+  have h39 := q90 h38 q233 (by norm_num)
+  have h40 := q90 h39 q235 (by norm_num)
+  simpa only [q247, q243, q244, q245, q246, List.append_assoc] using h40
 
 -- Part 3: coarse verification for 60000 ≤ k < 294000 (D = 240, step = 30)
-def j3_p3 (t : ℕ) : ℕ := 719 + (2 + 3 * t) / 8
-def j4_p3 (t : ℕ) : ℕ := 968 + t / 2
-def j5_p3 (t : ℕ) : ℕ := 1219 + (4 + 5 * t) / 8
+def q251 (t : ℕ) : ℕ := 719 + (2 + 3 * t) / 8
+def q252 (t : ℕ) : ℕ := 968 + t / 2
+def q253 (t : ℕ) : ℕ := 1219 + (4 + 5 * t) / 8
 
-private def p3Prefix : List ℕ := prefixSums 0 all240
+private def q254 : List ℕ := q93 0 q239
 
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem part3_ok :
-    checkStream j3_p3 j4_p3 j5_p3 7800 0
-      (p3Prefix.drop (j3_p3 0)) (p3Prefix.drop (j4_p3 0)) (p3Prefix.drop (j5_p3 0)) = true := by
+private theorem q255 :
+    q100 q251 q252 q253 7800 0
+      (q254.drop (q251 0)) (q254.drop (q252 0)) (q254.drop (q253 0)) = true := by
   decide +kernel
 
-private lemma p3Prefix_getElem {i : ℕ} (hi : i < p3Prefix.length) :
-    p3Prefix[i] = piFrom30 (7680 + 240 * i) :=
-  prefixSums_piFrom30 all240_eq hi
+private lemma q256 {i : ℕ} (hi : i < q254.length) :
+    q254[i] = q71 (7680 + 240 * i) :=
+  q97 q248 hi
 
-private lemma part3_result :
+private lemma q257 :
     ∀ k : ℕ, 60000 ≤ k → k < 294000 → ¬ (2 * π (4 * k) < π (3 * k) + π (5 * k)) := by
-  have hst := checkStream_sound p3Prefix j3_p3 j4_p3 j5_p3
-    (fun t => by unfold j3_p3; omega)
-    (fun t => by unfold j4_p3; omega)
-    (fun t => by unfold j5_p3; omega) 7800 0 part3_ok
+  have hst := q101 q254 q251 q252 q253
+    (fun t => by unfold q251; omega)
+    (fun t => by unfold q252; omega)
+    (fun t => by unfold q253; omega) 7800 0 q255
   intro k hk1 hk2
   set t := (k - 60000) / 30
   have ht0 : 0 ≤ t := Nat.zero_le _
@@ -2683,42 +2683,42 @@ private lemma part3_result :
   have h3k : 7680 ≤ 3 * k := by omega
   have h4k : 7680 ≤ 4 * k := by omega
   have h5k : 7680 ≤ 5 * k := by omega
-  have hle3 : piFrom30 (3 * k) ≤ piFrom30 (7680 + 240 * j3_p3 t) := piFrom30_mono (by unfold j3_p3; omega)
-  have hle4 : piFrom30 (7680 + 240 * j4_p3 t) ≤ piFrom30 (4 * k) := piFrom30_mono (by unfold j4_p3; omega)
-  have hle5 : piFrom30 (5 * k) ≤ piFrom30 (7680 + 240 * j5_p3 t) := piFrom30_mono (by unfold j5_p3; omega)
+  have hle3 : q71 (3 * k) ≤ q71 (7680 + 240 * q251 t) := q72 (by unfold q251; omega)
+  have hle4 : q71 (7680 + 240 * q252 t) ≤ q71 (4 * k) := q72 (by unfold q252; omega)
+  have hle5 : q71 (5 * k) ≤ q71 (7680 + 240 * q253 t) := q72 (by unfold q253; omega)
   obtain ⟨hi3, hi4, hi5, hineq⟩ := hst t ht0 ht1
-  have hp3 := p3Prefix_getElem hi3
-  have hp4 := p3Prefix_getElem hi4
-  have hp5 := p3Prefix_getElem hi5
+  have hp3 := q256 hi3
+  have hp4 := q256 hi4
+  have hp5 := q256 hi5
   rw [hp3, hp4, hp5] at hineq
-  have hmain : piFrom30 (3 * k) + piFrom30 (5 * k) ≤ 2 * piFrom30 (4 * k) :=
+  have hmain : q71 (3 * k) + q71 (5 * k) ≤ 2 * q71 (4 * k) :=
     (Nat.add_le_add hle3 hle5).trans (hineq.trans (Nat.mul_le_mul_left 2 hle4))
-  exact pi_not_lt_of_piFrom30 h3k h4k h5k hmain
+  exact q73 h3k h4k h5k hmain
 
 -- Part 4: coarse verification for 294000 ≤ k < 1200000 (D = 960, step = 120)
-def j3_p4 (t : ℕ) : ℕ := 912 + (3 * t) / 8
-def j4_p4 (t : ℕ) : ℕ := 1217 + t / 2
-def j5_p4 (t : ℕ) : ℕ := 1524 + (6 + 5 * t) / 8
+def q258 (t : ℕ) : ℕ := 912 + (3 * t) / 8
+def q259 (t : ℕ) : ℕ := 1217 + t / 2
+def q260 (t : ℕ) : ℕ := 1524 + (6 + 5 * t) / 8
 
-private def p4Prefix : List ℕ := prefixSums 0 all960
+private def q261 : List ℕ := q93 0 q242
 
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem part4_ok :
-    checkStream j3_p4 j4_p4 j5_p4 7550 0
-      (p4Prefix.drop (j3_p4 0)) (p4Prefix.drop (j4_p4 0)) (p4Prefix.drop (j5_p4 0)) = true := by
+private theorem q262 :
+    q100 q258 q259 q260 7550 0
+      (q261.drop (q258 0)) (q261.drop (q259 0)) (q261.drop (q260 0)) = true := by
   decide +kernel
 
-private lemma p4Prefix_getElem {i : ℕ} (hi : i < p4Prefix.length) :
-    p4Prefix[i] = piFrom30 (7680 + 960 * i) :=
-  prefixSums_piFrom30 all960_eq hi
+private lemma q263 {i : ℕ} (hi : i < q261.length) :
+    q261[i] = q71 (7680 + 960 * i) :=
+  q97 q249 hi
 
-private lemma part4_result :
+private lemma q264 :
     ∀ k : ℕ, 294000 ≤ k → k < 1200000 → ¬ (2 * π (4 * k) < π (3 * k) + π (5 * k)) := by
-  have hst := checkStream_sound p4Prefix j3_p4 j4_p4 j5_p4
-    (fun t => by unfold j3_p4; omega)
-    (fun t => by unfold j4_p4; omega)
-    (fun t => by unfold j5_p4; omega) 7550 0 part4_ok
+  have hst := q101 q261 q258 q259 q260
+    (fun t => by unfold q258; omega)
+    (fun t => by unfold q259; omega)
+    (fun t => by unfold q260; omega) 7550 0 q262
   intro k hk1 hk2
   set t := (k - 294000) / 120
   have ht0 : 0 ≤ t := Nat.zero_le _
@@ -2726,42 +2726,42 @@ private lemma part4_result :
   have h3k : 7680 ≤ 3 * k := by omega
   have h4k : 7680 ≤ 4 * k := by omega
   have h5k : 7680 ≤ 5 * k := by omega
-  have hle3 : piFrom30 (3 * k) ≤ piFrom30 (7680 + 960 * j3_p4 t) := piFrom30_mono (by unfold j3_p4; omega)
-  have hle4 : piFrom30 (7680 + 960 * j4_p4 t) ≤ piFrom30 (4 * k) := piFrom30_mono (by unfold j4_p4; omega)
-  have hle5 : piFrom30 (5 * k) ≤ piFrom30 (7680 + 960 * j5_p4 t) := piFrom30_mono (by unfold j5_p4; omega)
+  have hle3 : q71 (3 * k) ≤ q71 (7680 + 960 * q258 t) := q72 (by unfold q258; omega)
+  have hle4 : q71 (7680 + 960 * q259 t) ≤ q71 (4 * k) := q72 (by unfold q259; omega)
+  have hle5 : q71 (5 * k) ≤ q71 (7680 + 960 * q260 t) := q72 (by unfold q260; omega)
   obtain ⟨hi3, hi4, hi5, hineq⟩ := hst t ht0 ht1
-  have hp3 := p4Prefix_getElem hi3
-  have hp4 := p4Prefix_getElem hi4
-  have hp5 := p4Prefix_getElem hi5
+  have hp3 := q263 hi3
+  have hp4 := q263 hi4
+  have hp5 := q263 hi5
   rw [hp3, hp4, hp5] at hineq
-  have hmain : piFrom30 (3 * k) + piFrom30 (5 * k) ≤ 2 * piFrom30 (4 * k) :=
+  have hmain : q71 (3 * k) + q71 (5 * k) ≤ 2 * q71 (4 * k) :=
     (Nat.add_le_add hle3 hle5).trans (hineq.trans (Nat.mul_le_mul_left 2 hle4))
-  exact pi_not_lt_of_piFrom30 h3k h4k h5k hmain
+  exact q73 h3k h4k h5k hmain
 
 -- Part 5: coarse verification for 1200000 ≤ k < 4000000 (D = 3840, step = 480)
-def j3_p5 (t : ℕ) : ℕ := 936 + (6 + 3 * t) / 8
-def j4_p5 (t : ℕ) : ℕ := 1248 + t / 2
-def j5_p5 (t : ℕ) : ℕ := 1562 + (5 * t) / 8
+def q265 (t : ℕ) : ℕ := 936 + (6 + 3 * t) / 8
+def q266 (t : ℕ) : ℕ := 1248 + t / 2
+def q267 (t : ℕ) : ℕ := 1562 + (5 * t) / 8
 
-private def p5Prefix : List ℕ := prefixSums 0 all3840
+private def q268 : List ℕ := q93 0 q247
 
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 20000000 in
-private theorem part5_ok :
-    checkStream j3_p5 j4_p5 j5_p5 5834 0
-      (p5Prefix.drop (j3_p5 0)) (p5Prefix.drop (j4_p5 0)) (p5Prefix.drop (j5_p5 0)) = true := by
+private theorem q269 :
+    q100 q265 q266 q267 5834 0
+      (q268.drop (q265 0)) (q268.drop (q266 0)) (q268.drop (q267 0)) = true := by
   decide +kernel
 
-private lemma p5Prefix_getElem {i : ℕ} (hi : i < p5Prefix.length) :
-    p5Prefix[i] = piFrom30 (7680 + 3840 * i) :=
-  prefixSums_piFrom30 all3840_eq hi
+private lemma q270 {i : ℕ} (hi : i < q268.length) :
+    q268[i] = q71 (7680 + 3840 * i) :=
+  q97 q250 hi
 
-private lemma part5_result :
+private lemma q271 :
     ∀ k : ℕ, 1200000 ≤ k → k < 4000000 → ¬ (2 * π (4 * k) < π (3 * k) + π (5 * k)) := by
-  have hst := checkStream_sound p5Prefix j3_p5 j4_p5 j5_p5
-    (fun t => by unfold j3_p5; omega)
-    (fun t => by unfold j4_p5; omega)
-    (fun t => by unfold j5_p5; omega) 5834 0 part5_ok
+  have hst := q101 q268 q265 q266 q267
+    (fun t => by unfold q265; omega)
+    (fun t => by unfold q266; omega)
+    (fun t => by unfold q267; omega) 5834 0 q269
   intro k hk1 hk2
   set t := (k - 1200000) / 480
   have ht0 : 0 ≤ t := Nat.zero_le _
@@ -2769,31 +2769,31 @@ private lemma part5_result :
   have h3k : 7680 ≤ 3 * k := by omega
   have h4k : 7680 ≤ 4 * k := by omega
   have h5k : 7680 ≤ 5 * k := by omega
-  have hle3 : piFrom30 (3 * k) ≤ piFrom30 (7680 + 3840 * j3_p5 t) := piFrom30_mono (by unfold j3_p5; omega)
-  have hle4 : piFrom30 (7680 + 3840 * j4_p5 t) ≤ piFrom30 (4 * k) := piFrom30_mono (by unfold j4_p5; omega)
-  have hle5 : piFrom30 (5 * k) ≤ piFrom30 (7680 + 3840 * j5_p5 t) := piFrom30_mono (by unfold j5_p5; omega)
+  have hle3 : q71 (3 * k) ≤ q71 (7680 + 3840 * q265 t) := q72 (by unfold q265; omega)
+  have hle4 : q71 (7680 + 3840 * q266 t) ≤ q71 (4 * k) := q72 (by unfold q266; omega)
+  have hle5 : q71 (5 * k) ≤ q71 (7680 + 3840 * q267 t) := q72 (by unfold q267; omega)
   obtain ⟨hi3, hi4, hi5, hineq⟩ := hst t ht0 ht1
-  have hp3 := p5Prefix_getElem hi3
-  have hp4 := p5Prefix_getElem hi4
-  have hp5 := p5Prefix_getElem hi5
+  have hp3 := q270 hi3
+  have hp4 := q270 hi4
+  have hp5 := q270 hi5
   rw [hp3, hp4, hp5] at hineq
-  have hmain : piFrom30 (3 * k) + piFrom30 (5 * k) ≤ 2 * piFrom30 (4 * k) :=
+  have hmain : q71 (3 * k) + q71 (5 * k) ≤ 2 * q71 (4 * k) :=
     (Nat.add_le_add hle3 hle5).trans (hineq.trans (Nat.mul_le_mul_left 2 hle4))
-  exact pi_not_lt_of_piFrom30 h3k h4k h5k hmain
+  exact q73 h3k h4k h5k hmain
 
-theorem H3_proof : OMA.R_oeis_a342839_R1.H3 := by
+theorem q272 : OMA.R_oeis_a342839_R1.H3 := by
   have hall : ∀ k : ℕ, 11895 < k → k < 4000000 → ¬ (2 * π (4 * k) < π (3 * k) + π (5 * k)) := by
     intro k hk1 hk2
     by_cases h1 : k < 20000
-    · exact part1b_result k (by omega) h1
+    · exact q126 k (by omega) h1
     · by_cases h2 : k < 60000
-      · exact part2_result k (by omega) h2
+      · exact q135 k (by omega) h2
       · by_cases h3 : k < 294000
-        · exact part3_result k (by omega) h3
+        · exact q257 k (by omega) h3
         · by_cases h4 : k < 1200000
-          · exact part4_result k (by omega) h4
-          · exact part5_result k (by omega) hk2
-  refine ⟨part1a_result.2, hall, ?_⟩
+          · exact q264 k (by omega) h4
+          · exact q271 k (by omega) hk2
+  refine ⟨q117.2, hall, ?_⟩
   have hcnt_eq : Nat.count (fun k : ℕ => 2 * π (4 * k) < π (3 * k) + π (5 * k)) 4000000 =
       Nat.count (fun k : ℕ => 2 * π (4 * k) < π (3 * k) + π (5 * k)) 11896 := by
     rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range]
@@ -2808,9 +2808,9 @@ theorem H3_proof : OMA.R_oeis_a342839_R1.H3 := by
     · rintro ⟨hk, hlt⟩
       exact ⟨by omega, hlt⟩
   rw [hcnt_eq]
-  exact part1a_result.1
+  exact q117.1
 
 end OMA.P_oeis_a342839_R1_H3
 
 theorem OMA.solution : OMA.R_oeis_a342839_R1.H3 :=
-  OMA.P_oeis_a342839_R1_H3.H3_proof
+  OMA.P_oeis_a342839_R1_H3.q272

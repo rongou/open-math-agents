@@ -1,1341 +1,817 @@
 import OMAStatements.S_mo_255215
 
--- Problem: A q-binomial identity related to q-Narayana polynomials of type B
--- Upstream: formal-conjectures statements/mo-255215.lean:0 (declaration OMA.S_mo_255215.main)
--- Credit: @catyeo18 (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+open Finset BigOperators
 
-open Finset BigOperators Filter Topology
-open OMA.S_mo_255215
+namespace OMA.S_mo_255215
 
-namespace OMA_mo_255215
-
-private lemma tri_succ (m : ℕ) : (m + 1) * m / 2 = m * (m - 1) / 2 + m := by
-  cases m with
-  | zero => simp
-  | succ m' =>
-    have h1 : (m' + 2) * (m' + 1) = (m' + 1) * m' + 2 * (m' + 1) := by ring
-    simp only [Nat.add_sub_cancel]
-    rw [h1, Nat.add_mul_div_left _ _ (by norm_num : 0 < 2)]
-
-private lemma sum_range_id (n : ℕ) : (Finset.range n).sum id = n * (n - 1) / 2 := by
-  induction n with
-  | zero => simp
-  | succ m ih =>
-    rw [Finset.sum_range_succ, ih]
-    simp only [id, Nat.add_sub_cancel]
-    exact (tri_succ m).symm
-
-private lemma sum_id_ge_tri (S : Finset ℕ) :
-    S.card * (S.card - 1) / 2 ≤ S.sum id := by
-  induction hcard : S.card generalizing S with
-  | zero => simp
-  | succ k ih =>
-    have hne : S.Nonempty := Finset.card_pos.mp (by omega)
-    let m := S.max' hne
-    have hm_mem : m ∈ S := Finset.max'_mem S hne
-    let T := S.erase m
-    have hT_card : T.card = k := by
-      rw [Finset.card_erase_of_mem hm_mem, hcard]
-      omega
-    have hT_sum : k * (k - 1) / 2 ≤ T.sum id := ih T hT_card
-    have hm_ge : k ≤ m := by
-      have hsub : T ⊆ Finset.range m := by
-        intro x hx
-        rw [Finset.mem_range]
-        have hxS : x ∈ S := Finset.mem_of_mem_erase hx
-        have hne_xm : x ≠ m := Finset.ne_of_mem_erase hx
-        exact lt_of_le_of_ne (Finset.le_max' S x hxS) hne_xm
-      calc k = T.card := hT_card.symm
-        _ ≤ (Finset.range m).card := Finset.card_le_card hsub
-        _ = m := Finset.card_range m
-    have hsum_eq : S.sum id = T.sum id + m := by
-      rw [← Finset.add_sum_erase S id hm_mem]
-      simp [T, add_comm]
-    rw [hsum_eq]
-    simpa [Nat.add_sub_cancel, tri_succ k] using add_le_add hT_sum hm_ge
-
-private lemma qbinomAt_eq_sum (n k : ℕ) (q : ℝ) :
-    qbinomAt n k q =
-      ∑ S ∈ Finset.powersetCard k (Finset.range n), q ^ (S.sum id - k * (k - 1) / 2) := by
+lemma qbinomAt_eq (n k : ℕ) (q : ℝ) :
+    qbinomAt n k q = ∑ S ∈ powersetCard k (range n), q ^ (S.sum id - k * (k - 1) / 2) := by
   unfold qbinomAt qbinom
   rw [Polynomial.eval₂_finsetSum]
-  refine Finset.sum_congr rfl fun S _ ↦ ?_
+  refine Finset.sum_congr rfl fun S _ => ?_
   simp [Polynomial.eval₂_monomial]
 
-private lemma qbinomAt_zero_right (n : ℕ) (q : ℝ) : qbinomAt n 0 q = 1 := by
-  rw [qbinomAt_eq_sum]
-  simp
-
-private lemma qbinomAt_eq_zero_of_lt {n k : ℕ} (h : n < k) (q : ℝ) : qbinomAt n k q = 0 := by
-  rw [qbinomAt_eq_sum]
-  have hemp : Finset.powersetCard k (Finset.range n) = ∅ := by
-    rw [Finset.powersetCard_eq_empty, Finset.card_range]
-    exact h
-  rw [hemp, Finset.sum_empty]
-
-private lemma qbinomAt_self (n : ℕ) (q : ℝ) : qbinomAt n n q = 1 := by
-  rw [qbinomAt_eq_sum]
-  have hpc : Finset.powersetCard n (Finset.range n) = {Finset.range n} := by
-    ext S
-    simp only [Finset.mem_powersetCard, Finset.mem_singleton]
-    constructor
-    · rintro ⟨hsub, hcard⟩
-      exact Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_range, hcard])
-    · rintro rfl
-      exact ⟨Subset.rfl, Finset.card_range n⟩
-  rw [hpc, Finset.sum_singleton, sum_range_id, Nat.sub_self, pow_zero]
-
-private lemma qbinomAt_pos {n k : ℕ} (hk : k ≤ n) {q : ℝ} (hq : 0 < q) :
-    0 < qbinomAt n k q := by
-  rw [qbinomAt_eq_sum]
-  apply Finset.sum_pos
-  · intro S _
-    exact pow_pos hq _
-  · refine ⟨Finset.range k, ?_⟩
-    rw [Finset.mem_powersetCard]
-    exact ⟨Finset.range_mono hk, Finset.card_range k⟩
-
-private lemma qbinomAt_continuous (n k : ℕ) : Continuous (fun q : ℝ ↦ qbinomAt n k q) := by
-  have h : (fun q : ℝ ↦ qbinomAt n k q) =
-      fun q ↦ ∑ S ∈ Finset.powersetCard k (Finset.range n), q ^ (S.sum id - k * (k - 1) / 2) := by
-    ext q; exact qbinomAt_eq_sum n k q
-  rw [h]
-  fun_prop
-
-private lemma qbinomAt_pascal1 (n k : ℕ) (q : ℝ) :
-    qbinomAt (n + 1) (k + 1) q =
-      qbinomAt n (k + 1) q + q ^ (n - k) * qbinomAt n k q := by
-  by_cases hkn : n < k
-  · rw [qbinomAt_eq_zero_of_lt (by omega : n + 1 < k + 1),
-        qbinomAt_eq_zero_of_lt (by omega : n < k + 1),
-        qbinomAt_eq_zero_of_lt hkn]
-    ring
-  · push Not at hkn
-    rw [qbinomAt_eq_sum, qbinomAt_eq_sum, qbinomAt_eq_sum]
-    have hsplit : Finset.powersetCard (k + 1) (Finset.range (n + 1)) =
-        Finset.powersetCard (k + 1) (Finset.range n) ∪
-          (Finset.powersetCard k (Finset.range n)).image (insert n) := by
-      rw [Finset.range_add_one, Finset.powersetCard_succ_insert (by simp)]
-    have hdisj : Disjoint (Finset.powersetCard (k + 1) (Finset.range n))
-        ((Finset.powersetCard k (Finset.range n)).image (insert n)) := by
-      rw [Finset.disjoint_left]
-      intro S hS1 hS2
-      rw [Finset.mem_powersetCard] at hS1
-      rw [Finset.mem_image] at hS2
-      obtain ⟨T, _, rfl⟩ := hS2
-      have hn : n ∈ Finset.range n := hS1.1 (Finset.mem_insert_self n T)
-      simp at hn
-    rw [hsplit, Finset.sum_union hdisj]
-    congr 1
-    rw [Finset.sum_image]
-    · rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun T hT ↦ ?_
-      rw [Finset.mem_powersetCard] at hT
-      have hnT : n ∉ T := fun h ↦ by
-        have := hT.1 h
-        simp at this
-      rw [Finset.sum_insert hnT]
-      have hge : k * (k - 1) / 2 ≤ ∑ x ∈ T, x := by
-        simpa [hT.2] using sum_id_ge_tri T
-      have htri : (k + 1) * k / 2 = k * (k - 1) / 2 + k := tri_succ k
-      have hexp : id n + T.sum id - (k + 1) * (k + 1 - 1) / 2 =
-          (n - k) + (T.sum id - k * (k - 1) / 2) := by
-        change n + (∑ x ∈ T, x) - (k + 1) * (k + 1 - 1) / 2 =
-          (n - k) + ((∑ x ∈ T, x) - k * (k - 1) / 2)
-        rw [Nat.add_sub_cancel]
-        omega
-      rw [hexp, pow_add]
-    · intro T1 hT1 T2 hT2 heq
-      rw [Finset.mem_coe, Finset.mem_powersetCard] at hT1 hT2
-      have hn1 : n ∉ T1 := fun h ↦ by have := hT1.1 h; simp at this
-      have hn2 : n ∉ T2 := fun h ↦ by have := hT2.1 h; simp at this
-      have h1 := congrArg (fun S ↦ S.erase n) heq
-      simpa [Finset.erase_insert hn1, Finset.erase_insert hn2] using h1
-
-private def qfact (n : ℕ) (q : ℝ) : ℝ :=
-  ∏ i ∈ Finset.range n, (1 - q ^ (i + 1))
-
-private lemma qfact_zero (q : ℝ) : qfact 0 q = 1 := by
-  simp [qfact]
-
-private lemma qfact_succ (n : ℕ) (q : ℝ) :
-    qfact (n + 1) q = qfact n q * (1 - q ^ (n + 1)) := by
-  simp [qfact, Finset.prod_range_succ]
-
-private lemma qfact_ne_zero (n : ℕ) {q : ℝ} (hq0 : 0 < q) (hq1 : q ≠ 1) :
-    qfact n q ≠ 0 := by
-  unfold qfact
-  rw [Finset.prod_ne_zero_iff]
-  intro i _ h
-  have hpow : q ^ (i + 1) = 1 := by linarith
-  rcases lt_or_gt_of_ne hq1 with hlt | hgt
-  · have : q ^ (i + 1) < 1 := pow_lt_one₀ (le_of_lt hq0) hlt (Nat.succ_ne_zero i)
-    linarith
-  · have : 1 < q ^ (i + 1) := one_lt_pow₀ hgt (Nat.succ_ne_zero i)
-    linarith
-
-private lemma qbinomAt_eq_qfact {n k : ℕ} (hk : k ≤ n) {q : ℝ} (hq0 : 0 < q) (hq1 : q ≠ 1) :
-    qbinomAt n k q = qfact n q / (qfact k q * qfact (n - k) q) := by
-  induction n generalizing k with
-  | zero =>
-    have hk0 : k = 0 := by omega
-    subst hk0
-    simp [qbinomAt_zero_right, qfact_zero]
-  | succ n ih =>
-    cases k with
-    | zero =>
-      simp [qbinomAt_zero_right, qfact_zero, qfact_ne_zero (n + 1) hq0 hq1]
-    | succ k =>
-      by_cases hkn : k = n
-      · subst hkn
-        simp [qbinomAt_self, qfact_zero, qfact_ne_zero (k + 1) hq0 hq1]
-      · have hk_lt : k < n := by omega
-        have hk1_le : k + 1 ≤ n := by omega
-        rw [qbinomAt_pascal1, ih hk1_le, ih (le_of_lt hk_lt)]
-        have hnk : n - k = (n - (k + 1)) + 1 := by omega
-        have hsub : n + 1 - (k + 1) = n - k := by omega
-        rw [hsub]
-        have hfk := qfact_ne_zero k hq0 hq1
-        have hfk1 := qfact_ne_zero (k + 1) hq0 hq1
-        have hfnk := qfact_ne_zero (n - k) hq0 hq1
-        have hfnk1 := qfact_ne_zero (n - (k + 1)) hq0 hq1
-        have h1 : qfact (n + 1) q = qfact n q * (1 - q ^ (n + 1)) := qfact_succ n q
-        have h2 : qfact (k + 1) q = qfact k q * (1 - q ^ (k + 1)) := qfact_succ k q
-        have h3 : qfact (n - k) q = qfact (n - (k + 1)) q * (1 - q ^ (n - k)) := by
-          conv_lhs => rw [hnk]
-          rw [qfact_succ, ← hnk]
-        have hexp : q ^ (n - k) * q ^ (k + 1) = q ^ (n + 1) := by
-          rw [← pow_add]; congr 1; omega
-        field_simp [hfk1, hfnk1, hfk, hfnk]
-        rw [h1, h2, h3]
-        linear_combination -(qfact n q * qfact k q * qfact (n - (k + 1)) q) * hexp
-
-private lemma qbinomAt_pascal2 (n k : ℕ) {q : ℝ} (hq0 : 0 < q) (hq1 : q ≠ 1) :
-    qbinomAt (n + 1) (k + 1) q =
-      q ^ (k + 1) * qbinomAt n (k + 1) q + qbinomAt n k q := by
-  by_cases hkn : n < k
-  · rw [qbinomAt_eq_zero_of_lt (by omega : n + 1 < k + 1),
-        qbinomAt_eq_zero_of_lt (by omega : n < k + 1),
-        qbinomAt_eq_zero_of_lt hkn]
-    ring
-  · by_cases heq : k = n
-    · subst heq
-      rw [qbinomAt_self, qbinomAt_self, qbinomAt_eq_zero_of_lt (by omega : k < k + 1)]
-      ring
-    · have hk1 : k + 1 ≤ n := by omega
-      have hkle : k ≤ n := by omega
-      rw [qbinomAt_eq_qfact (by omega : k + 1 ≤ n + 1) hq0 hq1,
-          qbinomAt_eq_qfact hk1 hq0 hq1,
-          qbinomAt_eq_qfact hkle hq0 hq1]
-      have hnk : n - k = (n - (k + 1)) + 1 := by omega
-      have hsub : n + 1 - (k + 1) = n - k := by omega
-      rw [hsub]
-      have hfk := qfact_ne_zero k hq0 hq1
-      have hfk1 := qfact_ne_zero (k + 1) hq0 hq1
-      have hfnk := qfact_ne_zero (n - k) hq0 hq1
-      have hfnk1 := qfact_ne_zero (n - (k + 1)) hq0 hq1
-      have h1 : qfact (n + 1) q = qfact n q * (1 - q ^ (n + 1)) := qfact_succ n q
-      have h2 : qfact (k + 1) q = qfact k q * (1 - q ^ (k + 1)) := qfact_succ k q
-      have h3 : qfact (n - k) q = qfact (n - (k + 1)) q * (1 - q ^ (n - k)) := by
-        conv_lhs => rw [hnk]
-        rw [qfact_succ, ← hnk]
-      have hexp : q ^ (k + 1) * q ^ (n - k) = q ^ (n + 1) := by
-        rw [← pow_add]; congr 1; omega
-      field_simp [hfk1, hfnk1, hfk, hfnk]
-      rw [h1, h2, h3]
-      linear_combination (qfact n q * qfact k q * qfact (n - (k + 1)) q) * hexp
-
-private lemma D_eq_sum_of_le {n k N : ℕ} (hN : n - k + 1 ≤ N) (t q : ℝ) :
-    D n k t q =
-      ∑ j ∈ Finset.range N, q ^ (j ^ 2 + k * j) * qbinomAt n j q * qbinomAt n (k + j) q * t ^ j := by
-  unfold D
-  apply Finset.sum_subset (Finset.range_mono hN)
-  intro j _ hjnot
-  rw [Finset.mem_range] at hjnot
-  have hlt : n < k + j := by omega
-  rw [qbinomAt_eq_zero_of_lt hlt]
-  ring
-
-private lemma D_eq_zero_of_lt {n k : ℕ} (h : n < k) (t q : ℝ) : D n k t q = 0 := by
-  unfold D
-  apply Finset.sum_eq_zero
-  intro j _
-  rw [qbinomAt_eq_zero_of_lt (by omega : n < k + j)]
-  ring
-
-private lemma D_succ_zero (n : ℕ) (t q : ℝ) (hq0 : 0 < q) (hq1 : q ≠ 1) :
-    D (n + 1) 0 t q =
-      (1 + q * t) * D n 0 (q ^ 2 * t) q + 2 * t * q ^ 2 * D n 1 (q ^ 2 * t) q := by
-  rw [D_eq_sum_of_le (N := n + 2) (by omega), Finset.sum_range_succ']
-  simp only [Nat.zero_pow (by norm_num : 0 < 2), mul_zero, add_zero, pow_zero, one_mul,
-    qbinomAt_zero_right, mul_one]
-  have hinner :
-      ∑ j ∈ Finset.range (n + 1),
-        q ^ ((j + 1) ^ 2 + 0 * (j + 1)) * qbinomAt (n + 1) (j + 1) q *
-          qbinomAt (n + 1) (0 + (j + 1)) q * t ^ (j + 1) =
-      (∑ j ∈ Finset.range (n + 1),
-        q ^ ((j + 1) ^ 2 + 0 * (j + 1)) * qbinomAt n (j + 1) q *
-          qbinomAt n (j + 1) q * (q ^ 2 * t) ^ (j + 1)) +
-      (2 * t * q ^ 2 * ∑ j ∈ Finset.range (n + 1),
-        q ^ (j ^ 2 + 1 * j) * qbinomAt n j q * qbinomAt n (1 + j) q * (q ^ 2 * t) ^ j) +
-      (q * t * ∑ j ∈ Finset.range (n + 1),
-        q ^ (j ^ 2 + 0 * j) * qbinomAt n j q * qbinomAt n (0 + j) q * (q ^ 2 * t) ^ j) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [zero_add, qbinomAt_pascal2 n j hq0 hq1]
-    have hp2 : (q ^ 2 * t) ^ (j + 1) = q ^ (2 * j + 2) * t ^ (j + 1) := by
-      rw [mul_pow, ← pow_mul, mul_add, mul_one]
-    have hp3 : (q ^ 2 * t) ^ j = q ^ (2 * j) * t ^ j := by
-      rw [mul_pow, ← pow_mul]
-    rw [hp2, hp3, pow_succ t j]
-    have hq_a : q ^ ((j + 1) ^ 2) * q ^ (j + 1) * q ^ (j + 1) =
-        q ^ ((j + 1) ^ 2) * q ^ (2 * j + 2) := by
-      rw [mul_assoc, ← pow_add]; congr 1; ring
-    have hq_b : q ^ ((j + 1) ^ 2) * q ^ (j + 1) = q ^ 2 * q ^ (j ^ 2 + j) * q ^ (2 * j) := by
-      rw [← pow_add, ← pow_add, ← pow_add]; congr 1; ring
-    have hq_c : q ^ ((j + 1) ^ 2) = q * q ^ (j ^ 2) * q ^ (2 * j) := by
-      rw [← pow_succ', ← pow_add]; congr 1; ring
-    simp only [zero_mul, add_zero, one_mul, zero_add, Nat.add_comm 1 j]
-    linear_combination
-      (qbinomAt n (j + 1) q ^ 2 * (t ^ j * t)) * hq_a +
-      (2 * qbinomAt n (j + 1) q * qbinomAt n j q * (t ^ j * t)) * hq_b +
-      (qbinomAt n j q ^ 2 * (t ^ j * t)) * hq_c
-  rw [hinner]
-  have hD0 : D n 0 (q ^ 2 * t) q =
-      ∑ j ∈ Finset.range (n + 1),
-        q ^ (j ^ 2 + 0 * j) * qbinomAt n j q * qbinomAt n (0 + j) q * (q ^ 2 * t) ^ j :=
-    D_eq_sum_of_le (N := n + 1) (by omega) (q ^ 2 * t) q
-  have hD0_shift :
-      (∑ j ∈ Finset.range (n + 1),
-        q ^ ((j + 1) ^ 2 + 0 * (j + 1)) * qbinomAt n (j + 1) q *
-          qbinomAt n (j + 1) q * (q ^ 2 * t) ^ (j + 1)) + 1 = D n 0 (q ^ 2 * t) q := by
-    symm
-    rw [D_eq_sum_of_le (N := n + 2) (by omega) (q ^ 2 * t) q, Finset.sum_range_succ']
-    simp only [Nat.zero_pow (by norm_num : 0 < 2), mul_zero, add_zero, zero_add, pow_zero,
-      one_mul, qbinomAt_zero_right, mul_one]
-  have hD1 : D n 1 (q ^ 2 * t) q =
-      ∑ j ∈ Finset.range (n + 1),
-        q ^ (j ^ 2 + 1 * j) * qbinomAt n j q * qbinomAt n (1 + j) q * (q ^ 2 * t) ^ j :=
-    D_eq_sum_of_le (N := n + 1) (by omega) (q ^ 2 * t) q
-  rw [← hD0, ← hD1]
-  linarith
-
-private lemma D_succ_succ (n k : ℕ) (t q : ℝ) (hq0 : 0 < q) (hq1 : q ≠ 1) :
-    D (n + 1) (k + 1) t q =
-      D n k (q ^ 2 * t) q +
-      (1 + q * t) * q ^ (k + 1) * D n (k + 1) (q ^ 2 * t) q +
-      t * q ^ (2 * k + 4) * D n (k + 2) (q ^ 2 * t) q := by
-  rw [D_eq_sum_of_le (N := n + 2) (by omega), Finset.sum_range_succ']
-  simp only [Nat.zero_pow (by norm_num : 0 < 2), mul_zero, add_zero, pow_zero, one_mul,
-    qbinomAt_zero_right, mul_one]
-  rw [qbinomAt_pascal2 n k hq0 hq1]
-  have hinner :
-      ∑ j ∈ Finset.range (n + 1),
-        q ^ ((j + 1) ^ 2 + (k + 1) * (j + 1)) * qbinomAt (n + 1) (j + 1) q *
-          qbinomAt (n + 1) (k + 1 + (j + 1)) q * t ^ (j + 1) =
-      (q ^ (k + 1) * ∑ j ∈ Finset.range (n + 1),
-        q ^ ((j + 1) ^ 2 + (k + 1) * (j + 1)) * qbinomAt n (j + 1) q *
-          qbinomAt n (k + 1 + (j + 1)) q * (q ^ 2 * t) ^ (j + 1)) +
-      (∑ j ∈ Finset.range (n + 1),
-        q ^ ((j + 1) ^ 2 + k * (j + 1)) * qbinomAt n (j + 1) q *
-          qbinomAt n (k + (j + 1)) q * (q ^ 2 * t) ^ (j + 1)) +
-      (t * q ^ (2 * k + 4) * ∑ j ∈ Finset.range (n + 1),
-        q ^ (j ^ 2 + (k + 2) * j) * qbinomAt n j q *
-          qbinomAt n (k + 2 + j) q * (q ^ 2 * t) ^ j) +
-      (q * t * q ^ (k + 1) * ∑ j ∈ Finset.range (n + 1),
-        q ^ (j ^ 2 + (k + 1) * j) * qbinomAt n j q *
-          qbinomAt n (k + 1 + j) q * (q ^ 2 * t) ^ j) := by
-    rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
-      ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hidx : k + 1 + (j + 1) = (k + j + 1) + 1 := by omega
-    rw [qbinomAt_pascal2 n j hq0 hq1, hidx, qbinomAt_pascal2 n (k + j + 1) hq0 hq1]
-    have hkj1 : k + j + 1 + 1 = k + 1 + (j + 1) := by omega
-    have hkj2 : k + j + 1 = k + (j + 1) := by omega
-    have hkj3 : k + 1 + (j + 1) = k + 2 + j := by omega
-    have hkj4 : k + (j + 1) = k + 1 + j := by omega
-    rw [hkj1, hkj2]
-    have hp2 : (q ^ 2 * t) ^ (j + 1) = q ^ (2 * j + 2) * t ^ (j + 1) := by
-      rw [mul_pow, ← pow_mul, mul_add, mul_one]
-    have hp3 : (q ^ 2 * t) ^ j = q ^ (2 * j) * t ^ j := by
-      rw [mul_pow, ← pow_mul]
-    rw [hp2, hp3, pow_succ t j]
-    have hq1_eq : q ^ ((j + 1) ^ 2 + (k + 1) * (j + 1)) * q ^ (j + 1) * q ^ (k + 1 + (j + 1)) =
-        q ^ (k + 1) * q ^ ((j + 1) ^ 2 + (k + 1) * (j + 1)) * q ^ (2 * j + 2) := by
-      rw [← pow_add, ← pow_add, ← pow_add, ← pow_add]; congr 1; ring
-    have hq2_eq : q ^ ((j + 1) ^ 2 + (k + 1) * (j + 1)) * q ^ (j + 1) =
-        q ^ ((j + 1) ^ 2 + k * (j + 1)) * q ^ (2 * j + 2) := by
-      rw [← pow_add, ← pow_add]; congr 1; ring
-    have hq3_eq : q ^ ((j + 1) ^ 2 + (k + 1) * (j + 1)) * q ^ (k + 1 + (j + 1)) =
-        q ^ (2 * k + 4) * q ^ (j ^ 2 + (k + 2) * j) * q ^ (2 * j) := by
-      rw [← pow_add, ← pow_add, ← pow_add]; congr 1; ring
-    have hq4_eq : q ^ ((j + 1) ^ 2 + (k + 1) * (j + 1)) =
-        q * q ^ (k + 1) * q ^ (j ^ 2 + (k + 1) * j) * q ^ (2 * j) := by
-      rw [← pow_succ', ← pow_add, ← pow_add]; congr 1; ring
-    rw [← hkj3, ← hkj4]
-    linear_combination
-      (qbinomAt n (j + 1) q * qbinomAt n (k + 1 + (j + 1)) q * (t ^ j * t)) * hq1_eq +
-      (qbinomAt n (j + 1) q * qbinomAt n (k + (j + 1)) q * (t ^ j * t)) * hq2_eq +
-      (qbinomAt n j q * qbinomAt n (k + 1 + (j + 1)) q * (t ^ j * t)) * hq3_eq +
-      (qbinomAt n j q * qbinomAt n (k + (j + 1)) q * (t ^ j * t)) * hq4_eq
-  rw [hinner]
-  have hD_k_shift :
-      (∑ j ∈ Finset.range (n + 1),
-        q ^ ((j + 1) ^ 2 + k * (j + 1)) * qbinomAt n (j + 1) q *
-          qbinomAt n (k + (j + 1)) q * (q ^ 2 * t) ^ (j + 1)) +
-      qbinomAt n k q = D n k (q ^ 2 * t) q := by
-    symm
-    rw [D_eq_sum_of_le (N := n + 2) (by omega) (q ^ 2 * t) q, Finset.sum_range_succ']
-    simp only [Nat.zero_pow (by norm_num : 0 < 2), mul_zero, add_zero, pow_zero,
-      one_mul, qbinomAt_zero_right, mul_one]
-  have hD_k1_shift :
-      (∑ j ∈ Finset.range (n + 1),
-        q ^ ((j + 1) ^ 2 + (k + 1) * (j + 1)) * qbinomAt n (j + 1) q *
-          qbinomAt n (k + 1 + (j + 1)) q * (q ^ 2 * t) ^ (j + 1)) +
-      qbinomAt n (k + 1) q = D n (k + 1) (q ^ 2 * t) q := by
-    symm
-    rw [D_eq_sum_of_le (N := n + 2) (by omega) (q ^ 2 * t) q, Finset.sum_range_succ']
-    simp only [Nat.zero_pow (by norm_num : 0 < 2), mul_zero, add_zero, pow_zero,
-      one_mul, qbinomAt_zero_right, mul_one]
-  have hD_k1 : D n (k + 1) (q ^ 2 * t) q =
-      ∑ j ∈ Finset.range (n + 1),
-        q ^ (j ^ 2 + (k + 1) * j) * qbinomAt n j q * qbinomAt n (k + 1 + j) q * (q ^ 2 * t) ^ j :=
-    D_eq_sum_of_le (N := n + 1) (by omega) (q ^ 2 * t) q
-  have hD_k2 : D n (k + 2) (q ^ 2 * t) q =
-      ∑ j ∈ Finset.range (n + 1),
-        q ^ (j ^ 2 + (k + 2) * j) * qbinomAt n j q * qbinomAt n (k + 2 + j) q * (q ^ 2 * t) ^ j :=
-    D_eq_sum_of_le (N := n + 1) (by omega) (q ^ 2 * t) q
-  rw [← hD_k1, ← hD_k2]
-  linear_combination hD_k_shift + q ^ (k + 1) * hD_k1_shift
-
-private noncomputable def A (n k s : ℕ) (q : ℝ) : ℝ :=
-  if _ : k < n then
-    if _ : s ≤ k then
-      (-1 : ℝ) ^ k * q ^ (k * (k - 1) / 2) * qbinomAt n k q *
-        (qbinomAt k s q * q ^ ((n + 1 - k) * s) *
-          (qbinomAt (n + s - k - 1) s q / qbinomAt (n - 1) s q))
-    else 0
-  else if _ : k = n then
-    if _ : n = 0 then
-      if s = 0 then 1 else 0
-    else
-      (-1 : ℝ) ^ n * q ^ (n * (n - 1) / 2) *
-        ((if s = 0 then (1 : ℝ) else 0) + (if s = n then q ^ n else 0))
-  else 0
-
-private lemma A_eq_qfact {n k s : ℕ} (hk : k < n) (hs : s ≤ k)
-    {q : ℝ} (hq0 : 0 < q) (hq1 : q ≠ 1) :
-    A n k s q =
-      (-1 : ℝ) ^ k * q ^ (k * (k - 1) / 2 + (n + 1 - k) * s) *
-        ((1 - q ^ n) * qfact (n + s - k - 1) q * qfact (n - 1 - s) q) /
-        (qfact (n - k) q * qfact (k - s) q * qfact s q * qfact (n - k - 1) q) := by
-  unfold A
-  rw [dif_pos hk, dif_pos hs]
-  rw [qbinomAt_eq_qfact (le_of_lt hk) hq0 hq1,
-      qbinomAt_eq_qfact hs hq0 hq1,
-      qbinomAt_eq_qfact (by omega : s ≤ n + s - k - 1) hq0 hq1,
-      qbinomAt_eq_qfact (by omega : s ≤ n - 1) hq0 hq1]
-  have hsub1 : n + s - k - 1 - s = n - k - 1 := by omega
-  rw [hsub1]
-  have hn1 : n = (n - 1) + 1 := by omega
-  have hfn : qfact n q = qfact (n - 1) q * (1 - q ^ n) := by
-    conv_lhs => rw [hn1]
-    rw [qfact_succ, ← hn1]
-  have h1 := qfact_ne_zero k hq0 hq1
-  have h2 := qfact_ne_zero (n - k) hq0 hq1
-  have h3 := qfact_ne_zero s hq0 hq1
-  have h4 := qfact_ne_zero (k - s) hq0 hq1
-  have h5 := qfact_ne_zero (n - k - 1) hq0 hq1
-  have h6 := qfact_ne_zero (n - 1) hq0 hq1
-  have h7 := qfact_ne_zero (n - 1 - s) hq0 hq1
-  rw [pow_add]
-  field_simp [h1, h2, h3, h4, h5, h6, h7]
-  rw [hfn]
-  ring
-
-private lemma A_zero_s {n k : ℕ} (hk : k ≤ n) (q : ℝ) :
-    A n k 0 q = (-1 : ℝ) ^ k * q ^ (k * (k - 1) / 2) * qbinomAt n k q := by
-  unfold A
-  by_cases hlt : k < n
-  · rw [dif_pos hlt, dif_pos (Nat.zero_le k)]
-    simp [qbinomAt_zero_right]
-  · have heq : k = n := by omega
-    subst heq
-    rw [dif_neg (lt_irrefl _), dif_pos rfl]
-    by_cases h0 : k = 0
-    · subst h0; simp [qbinomAt_zero_right]
-    · rw [dif_neg h0]
-      simp [qbinomAt_self, Ne.symm h0]
-
-private lemma A_diag_s {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ n)
-    {q : ℝ} (hq0 : 0 < q) (hq1 : q ≠ 1) :
-    A n k k q = (-1 : ℝ) ^ k * q ^ (k * (k - 1) / 2 + (n + 1 - k) * k) * qbinomAt n k q := by
-  by_cases hlt : k < n
-  · rw [A_eq_qfact hlt (le_refl k) hq0 hq1, qbinomAt_eq_qfact hkn hq0 hq1]
-    have hsub1 : n + k - k - 1 = n - 1 := by omega
-    have hsub2 : n - 1 - k = n - k - 1 := by omega
-    rw [hsub1, hsub2, Nat.sub_self, qfact_zero]
-    have hn1 : n = (n - 1) + 1 := by omega
-    have hfn : qfact n q = qfact (n - 1) q * (1 - q ^ n) := by
-      conv_lhs => rw [hn1]; rw [qfact_succ, ← hn1]
-    have h1 := qfact_ne_zero (n - k) hq0 hq1
-    have h2 := qfact_ne_zero k hq0 hq1
-    have h3 := qfact_ne_zero (n - k - 1) hq0 hq1
-    field_simp [h1, h2, h3]
-    rw [hfn]
-    ring
-  · have heq : k = n := by omega
-    subst heq
-    unfold A
-    rw [dif_neg (lt_irrefl _), dif_pos rfl, dif_neg (by omega : k ≠ 0),
-        if_neg (by omega : k ≠ 0), if_pos rfl, qbinomAt_self]
-    have h1 : k + 1 - k = 1 := by omega
-    rw [h1, one_mul, pow_add]
-    ring
-
-private lemma A_self_eq {n s : ℕ} (hn : 0 < n) (q : ℝ) :
-    A n n s q =
-      (-1 : ℝ) ^ n * q ^ (n * (n - 1) / 2) *
-        ((if s = 0 then (1 : ℝ) else 0) + (if s = n then q ^ n else 0)) := by
-  unfold A
-  rw [dif_neg (lt_irrefl _), dif_pos rfl, dif_neg (Nat.ne_of_gt hn)]
-
-private lemma A_eq_zero_of_gt {n k s : ℕ} (h : n < k ∨ k < s) (q : ℝ) :
-    A n k s q = 0 := by
-  unfold A
-  rcases h with hnk | hks
-  · rw [dif_neg (by omega), dif_neg (by omega)]
-  · by_cases hlt : k < n
-    · rw [dif_pos hlt, dif_neg (by omega)]
-    · by_cases heq : k = n
-      · subst heq
-        rw [dif_neg (lt_irrefl _), dif_pos rfl]
-        by_cases h0 : k = 0
-        · subst h0
-          rw [dif_pos rfl, if_neg (by omega)]
-        · rw [dif_neg h0, if_neg (by omega), if_neg (by omega)]
-          ring
-      · rw [dif_neg hlt, dif_neg heq]
-
-set_option maxHeartbeats 800000 in
-private lemma A_pointwise_generic (j r s : ℕ) (hj : 2 ≤ j) (hr : r ≤ j)
-    (hs1 : 1 ≤ s) (hsr : s < r) {q : ℝ} (hq0 : 0 < q) (hq1 : q ≠ 1) :
-    A (j + 1) r s q + q ^ j * A j (r - 1) s q +
-      q ^ (j + 1) * A j (r - 1) (s - 1) q + q ^ (2 * j) * A (j - 1) (r - 2) (s - 1) q =
-    q ^ (2 * s) * A j r s q := by
-  set a : ℕ := j - r with ha_def
-  set b : ℕ := r - s with hb_def
-  have hb1 : 1 ≤ b := by omega
-  have hr2 : 2 ≤ r := by omega
-  have h1 : A (j + 1) r s q =
-      (-1 : ℝ) ^ r * q ^ (r * (r - 1) / 2 + (a + 2) * s) *
-        ((1 - q ^ (j + 1)) * qfact (a + s) q * qfact (a + b) q) /
-        (qfact (a + 1) q * qfact b q * qfact s q * qfact a q) := by
-    rw [A_eq_qfact (by omega : r < j + 1) (le_of_lt hsr) hq0 hq1]
-    have e2 : j + 1 + s - r - 1 = a + s := by omega
-    have e5 : j + 1 - r - 1 = a := by omega
-    have e3 : j + 1 - 1 - s = a + b := by omega
-    have e1 : j + 1 + 1 - r = a + 2 := by omega
-    have e4 : j + 1 - r = a + 1 := by omega
-    rw [e2, e5, e3, e1, e4]
-  have h2 : A j (r - 1) s q =
-      (-1 : ℝ) ^ (r - 1) * q ^ ((r - 1) * (r - 2) / 2 + (a + 2) * s) *
-        ((1 - q ^ j) * qfact (a + s) q * qfact (a + b - 1) q) /
-        (qfact (a + 1) q * qfact (b - 1) q * qfact s q * qfact a q) := by
-    rw [A_eq_qfact (by omega : r - 1 < j) (by omega : s ≤ r - 1) hq0 hq1]
-    have e2 : j + s - (r - 1) - 1 = a + s := by omega
-    have e6 : j - (r - 1) - 1 = a := by omega
-    have e3 : j - 1 - s = a + b - 1 := by omega
-    have e1 : j + 1 - (r - 1) = a + 2 := by omega
-    have e4 : j - (r - 1) = a + 1 := by omega
-    have e5 : r - 1 - s = b - 1 := by omega
-    have e0 : r - 1 - 1 = r - 2 := by omega
-    rw [e2, e6, e3, e1, e4, e5, e0]
-  have h3 : A j (r - 1) (s - 1) q =
-      (-1 : ℝ) ^ (r - 1) * q ^ ((r - 1) * (r - 2) / 2 + (a + 2) * (s - 1)) *
-        ((1 - q ^ j) * qfact (a + s - 1) q * qfact (a + b) q) /
-        (qfact (a + 1) q * qfact b q * qfact (s - 1) q * qfact a q) := by
-    rw [A_eq_qfact (by omega : r - 1 < j) (by omega : s - 1 ≤ r - 1) hq0 hq1]
-    have e2 : j + (s - 1) - (r - 1) - 1 = a + s - 1 := by omega
-    have e6 : j - (r - 1) - 1 = a := by omega
-    have e3 : j - 1 - (s - 1) = a + b := by omega
-    have e1 : j + 1 - (r - 1) = a + 2 := by omega
-    have e4 : j - (r - 1) = a + 1 := by omega
-    have e5 : r - 1 - (s - 1) = b := by omega
-    have e0 : r - 1 - 1 = r - 2 := by omega
-    rw [e2, e6, e3, e1, e4, e5, e0]
-  have h4 : A (j - 1) (r - 2) (s - 1) q =
-      (-1 : ℝ) ^ (r - 2) * q ^ ((r - 2) * (r - 3) / 2 + (a + 2) * (s - 1)) *
-        ((1 - q ^ (j - 1)) * qfact (a + s - 1) q * qfact (a + b - 1) q) /
-        (qfact (a + 1) q * qfact (b - 1) q * qfact (s - 1) q * qfact a q) := by
-    rw [A_eq_qfact (by omega : r - 2 < j - 1) (by omega : s - 1 ≤ r - 2) hq0 hq1]
-    have e2 : j - 1 + (s - 1) - (r - 2) - 1 = a + s - 1 := by omega
-    have e6 : j - 1 - (r - 2) - 1 = a := by omega
-    have e3 : j - 1 - 1 - (s - 1) = a + b - 1 := by omega
-    have e1 : j - 1 + 1 - (r - 2) = a + 2 := by omega
-    have e4 : j - 1 - (r - 2) = a + 1 := by omega
-    have e5 : r - 2 - (s - 1) = b - 1 := by omega
-    have e0 : r - 2 - 1 = r - 3 := by omega
-    rw [e2, e6, e3, e1, e4, e5, e0]
-  have hqf_as : qfact (a + s) q = qfact (a + s - 1) q * (1 - q ^ (a + s)) := by
-    conv_lhs => rw [show a + s = (a + s - 1) + 1 from by omega]
-    rw [qfact_succ, show a + s - 1 + 1 = a + s from by omega]
-  have hqf_ab : qfact (a + b) q = qfact (a + b - 1) q * (1 - q ^ (a + b)) := by
-    conv_lhs => rw [show a + b = (a + b - 1) + 1 from by omega]
-    rw [qfact_succ, show a + b - 1 + 1 = a + b from by omega]
-  have hqf_b : qfact b q = qfact (b - 1) q * (1 - q ^ b) := by
-    conv_lhs => rw [show b = (b - 1) + 1 from by omega]
-    rw [qfact_succ, show b - 1 + 1 = b from by omega]
-  have hqf_s : qfact s q = qfact (s - 1) q * (1 - q ^ s) := by
-    conv_lhs => rw [show s = (s - 1) + 1 from by omega]
-    rw [qfact_succ, show s - 1 + 1 = s from by omega]
-  set E : ℕ := (r - 2) * (r - 3) / 2 + (a + 2) * (s - 1)
-  have htri_r1 : (r - 1) * (r - 2) / 2 = (r - 2) * (r - 3) / 2 + (r - 2) := by
-    have := tri_succ (r - 2)
-    simpa [show r - 2 + 1 = r - 1 from by omega, show r - 2 - 1 = r - 3 from by omega] using this
-  have htri_r : r * (r - 1) / 2 = (r - 2) * (r - 3) / 2 + (2 * r - 3) := by
-    have := tri_succ (r - 1)
-    rw [show r - 1 + 1 = r from by omega, show r - 1 - 1 = r - 2 from by omega, htri_r1] at this
-    omega
-  have hsgn1 : (-1 : ℝ) ^ (r - 1) = -((-1 : ℝ) ^ r) := by
-    have : (-1 : ℝ) ^ r = (-1 : ℝ) ^ (r - 1) * (-1) := by
-      conv_lhs => rw [show r = (r - 1) + 1 from by omega]
-      rw [pow_succ]
-    linarith
-  have hsgn2 : (-1 : ℝ) ^ (r - 2) = (-1 : ℝ) ^ r := by
-    have : (-1 : ℝ) ^ r = (-1 : ℝ) ^ (r - 2) * (-1) ^ 2 := by
-      rw [← pow_add, show r - 2 + 2 = r from by omega]
-    linarith
-  have hp_j : q ^ j = q ^ a * q ^ b * q ^ s := by
-    rw [← pow_add, ← pow_add]; congr 1; omega
-  have hp_j1 : q ^ (j + 1) = q * q ^ a * q ^ b * q ^ s := by
-    rw [pow_succ', hp_j]; ring
-  have hp_jm1 : q ^ (j - 1) * q = q ^ a * q ^ b * q ^ s := by
-    rw [← pow_succ, show j - 1 + 1 = j from by omega, hp_j]
-  have hp_2j : q ^ (2 * j) = (q ^ a * q ^ b * q ^ s) ^ 2 := by
-    rw [← hp_j, mul_comm, pow_mul]
-  have hp_as : q ^ (a + s) = q ^ a * q ^ s := pow_add q a s
-  have hp_ab : q ^ (a + b) = q ^ a * q ^ b := pow_add q a b
-  have hmul_s : (a + 2) * s = (a + 2) * (s - 1) + (a + 2) := by
-    conv_lhs => rw [show s = (s - 1) + 1 from by omega]
-    ring
-  have hp_1 : q ^ (r * (r - 1) / 2 + (a + 2) * s) * q =
-      q ^ E * (q ^ a * (q ^ b) ^ 2 * (q ^ s) ^ 2) := by
-    have hexp : r * (r - 1) / 2 + (a + 2) * s + 1 = E + a + 2 * b + 2 * s := by
-      rw [htri_r, hmul_s]; dsimp [E]; omega
-    rw [← pow_succ, hexp, pow_add, pow_add, pow_add, mul_comm 2 b, mul_comm 2 s, pow_mul, pow_mul]
-    ring
-  have hp_2 : q ^ j * q ^ ((r - 1) * (r - 2) / 2 + (a + 2) * s) =
-      q ^ E * ((q ^ a) ^ 2 * (q ^ b) ^ 2 * (q ^ s) ^ 2) := by
-    have hexp : j + ((r - 1) * (r - 2) / 2 + (a + 2) * s) = E + 2 * a + 2 * b + 2 * s := by
-      rw [htri_r1, hmul_s]; dsimp [E]; omega
-    rw [← pow_add, hexp, pow_add, pow_add, pow_add,
-        mul_comm 2 a, mul_comm 2 b, mul_comm 2 s, pow_mul, pow_mul, pow_mul]
-    ring
-  have hp_3 : q ^ (j + 1) * q ^ ((r - 1) * (r - 2) / 2 + (a + 2) * (s - 1)) * q =
-      q ^ E * (q ^ a * (q ^ b) ^ 2 * (q ^ s) ^ 2) := by
-    have hexp : j + 1 + ((r - 1) * (r - 2) / 2 + (a + 2) * (s - 1)) + 1 =
-        E + a + 2 * b + 2 * s := by
-      rw [htri_r1]; dsimp [E]; omega
-    rw [← pow_add, ← pow_succ, hexp, pow_add, pow_add, pow_add,
-        mul_comm 2 b, mul_comm 2 s, pow_mul, pow_mul]
-    ring
-  have hfa1 := qfact_ne_zero (a + 1) hq0 hq1
-  have hfb := qfact_ne_zero b hq0 hq1
-  have hfs := qfact_ne_zero s hq0 hq1
-  have hfa := qfact_ne_zero a hq0 hq1
-  have hfb1 := qfact_ne_zero (b - 1) hq0 hq1
-  have hfs1 := qfact_ne_zero (s - 1) hq0 hq1
-  have hqne : q ≠ 0 := ne_of_gt hq0
-  by_cases ha0 : a = 0
-  · have hrj : r = j := by omega
-    have hRHS : A j r s q = 0 := by
-      rw [hrj, A_self_eq (by omega : 0 < j)]
-      rw [if_neg (by omega : s ≠ 0), if_neg (by omega : s ≠ j)]
-      ring
-    rw [hRHS, mul_zero, h1, h2, h3, h4]
-    have hqa : q ^ a = 1 := by rw [ha0, pow_zero]
-    rw [hqf_as, hqf_ab, hqf_b, hqf_s, hsgn1, hsgn2]
-    apply mul_right_cancel₀ hqne
-    rw [zero_mul]
-    have h1mb : (1 - q ^ b) ≠ 0 := by
-      have h := qfact_ne_zero b hq0 hq1
-      rw [hqf_b] at h
-      exact right_ne_zero_of_mul h
-    have h1ms : (1 - q ^ s) ≠ 0 := by
-      have h := qfact_ne_zero s hq0 hq1
-      rw [hqf_s] at h
-      exact right_ne_zero_of_mul h
-    field_simp [hfa1, hfa, hfb1, hfs1, h1mb, h1ms]
-    set X := q ^ a
-    set Y := q ^ b
-    set Z := q ^ s
-    have h1' : q ^ (r * (r - 1) / 2 + (a + 2) * s) * q = q ^ E * (X * Y ^ 2 * Z ^ 2) := hp_1
-    have h2'' : X * Y * Z * q ^ ((r - 1) * (r - 2) / 2 + (a + 2) * s) =
-        q ^ E * (X ^ 2 * Y ^ 2 * Z ^ 2) := by rw [← hp_j]; exact hp_2
-    have h3'' : q * X * Y * Z * q ^ ((r - 1) * (r - 2) / 2 + (a + 2) * (s - 1)) * q =
-        q ^ E * (X * Y ^ 2 * Z ^ 2) := by rw [← hp_j1]; exact hp_3
-    have hpoly :
-        (X * Y ^ 2 * Z ^ 2) * (1 - q * X * Y * Z) * (1 - X * Z) * (1 - X * Y) -
-        q * (X ^ 2 * Y ^ 2 * Z ^ 2) * (1 - X * Y * Z) * (1 - X * Z) * (1 - Y) -
-        (X * Y ^ 2 * Z ^ 2) * (1 - X * Y * Z) * (1 - X * Y) * (1 - Z) +
-        (X * Y * Z) ^ 2 * (q - X * Y * Z) * (1 - Y) * (1 - Z) =
-        (X * Y ^ 2 * Z ^ 3) * (1 - X * Y * Z) * (1 - q * X) * (1 - X) := by
-      ring
-    have hpoly0 :
-        (X * Y ^ 2 * Z ^ 2) * (1 - q * X * Y * Z) * (1 - X * Z) * (1 - X * Y) -
-        q * (X ^ 2 * Y ^ 2 * Z ^ 2) * (1 - X * Y * Z) * (1 - X * Z) * (1 - Y) -
-        (X * Y ^ 2 * Z ^ 2) * (1 - X * Y * Z) * (1 - X * Y) * (1 - Z) +
-        (X * Y * Z) ^ 2 * (q - X * Y * Z) * (1 - Y) * (1 - Z) = 0 := by
-      rw [hpoly, hqa]; ring
-    have hqm1 : (1 - q ^ (j - 1)) * q = q - X * Y * Z := by linarith [hp_jm1]
-    rw [hp_j, hp_j1, hp_2j, hp_as, hp_ab]
-    linear_combination
-      (qfact (a + s - 1) q * qfact (a + b - 1) q * (-1 : ℝ) ^ r *
-        (1 - q * X * Y * Z) * (1 - X * Z) * (1 - X * Y)) * h1' -
-      (qfact (a + s - 1) q * qfact (a + b - 1) q * (-1 : ℝ) ^ r *
-        q * (1 - X * Y * Z) * (1 - X * Z) * (1 - Y)) * h2'' -
-      (qfact (a + s - 1) q * qfact (a + b - 1) q * (-1 : ℝ) ^ r *
-        (1 - X * Y * Z) * (1 - X * Y) * (1 - Z)) * h3'' +
-      (qfact (a + s - 1) q * qfact (a + b - 1) q * (-1 : ℝ) ^ r *
-        (X * Y * Z) ^ 2 * q ^ E * (1 - Y) * (1 - Z)) * hqm1 +
-      (qfact (a + s - 1) q * qfact (a + b - 1) q * (-1 : ℝ) ^ r * q ^ E) * hpoly0
-  · have ha1 : 1 ≤ a := by omega
-    have hRHS : A j r s q =
-        (-1 : ℝ) ^ r * q ^ (r * (r - 1) / 2 + (a + 1) * s) *
-          ((1 - q ^ j) * qfact (a + s - 1) q * qfact (a + b - 1) q) /
-          (qfact a q * qfact b q * qfact s q * qfact (a - 1) q) := by
-      rw [A_eq_qfact (by omega : r < j) (le_of_lt hsr) hq0 hq1]
-      have e2 : j + s - r - 1 = a + s - 1 := by omega
-      have e3 : j - 1 - s = a + b - 1 := by omega
-      have e1 : j + 1 - r = a + 1 := by omega
-      rw [e2, e3, e1]
-    have hfa_m1 := qfact_ne_zero (a - 1) hq0 hq1
-    have hqf_a1 : qfact (a + 1) q = qfact a q * (1 - q ^ (a + 1)) := qfact_succ a q
-    have hqf_a : qfact a q = qfact (a - 1) q * (1 - q ^ a) := by
-      conv_lhs => rw [show a = (a - 1) + 1 from by omega]
-      rw [qfact_succ, show a - 1 + 1 = a from by omega]
-    have hp_a1 : q ^ (a + 1) = q * q ^ a := pow_succ' q a
-    have hmul_s1 : (a + 1) * s + s = (a + 2) * (s - 1) + (a + 2) := by
-      have : (a + 1) * s + s = (a + 2) * s := by ring
-      rw [this, hmul_s]
-    have hp_R : q ^ (2 * s) * q ^ (r * (r - 1) / 2 + (a + 1) * s) * q =
-        q ^ E * (q ^ a * (q ^ b) ^ 2 * (q ^ s) ^ 3) := by
-      have hexp : 2 * s + (r * (r - 1) / 2 + (a + 1) * s) + 1 = E + a + 2 * b + 3 * s := by
-        rw [htri_r]; dsimp [E]; omega
-      rw [← pow_add, ← pow_succ, hexp, pow_add, pow_add, pow_add,
-          mul_comm 2 b, mul_comm 3 s, pow_mul, pow_mul]
-      ring
-    have h1mb : (1 - q ^ b) ≠ 0 := by
-      have h := qfact_ne_zero b hq0 hq1; rw [hqf_b] at h; exact right_ne_zero_of_mul h
-    have h1ms : (1 - q ^ s) ≠ 0 := by
-      have h := qfact_ne_zero s hq0 hq1; rw [hqf_s] at h; exact right_ne_zero_of_mul h
-    have h1ma1 : (1 - q ^ (a + 1)) ≠ 0 := by
-      have h := qfact_ne_zero (a + 1) hq0 hq1; rw [hqf_a1] at h; exact right_ne_zero_of_mul h
-    have h1ma : (1 - q ^ a) ≠ 0 := by
-      have h := qfact_ne_zero a hq0 hq1; rw [hqf_a] at h; exact right_ne_zero_of_mul h
-    rw [h1, h2, h3, h4, hRHS, hqf_as, hqf_ab, hqf_b, hqf_s, hqf_a1, hqf_a, hsgn1, hsgn2]
-    rw [← sub_eq_zero]
-    apply mul_right_cancel₀ hqne
-    rw [zero_mul]
-    field_simp [hfa_m1, hfb1, hfs1, h1mb, h1ms, h1ma1, h1ma]
-    rw [hp_a1]
-    set X := q ^ a
-    set Y := q ^ b
-    set Z := q ^ s
-    have hqm1 : (1 - q ^ (j - 1)) * q = q - X * Y * Z := by linarith [hp_jm1]
-    have hpoly :
-        (X * Y ^ 2 * Z ^ 2) * (1 - q * X * Y * Z) * (1 - X * Z) * (1 - X * Y) -
-        q * (X ^ 2 * Y ^ 2 * Z ^ 2) * (1 - X * Y * Z) * (1 - X * Z) * (1 - Y) -
-        (X * Y ^ 2 * Z ^ 2) * (1 - X * Y * Z) * (1 - X * Y) * (1 - Z) +
-        (X * Y * Z) ^ 2 * (q - X * Y * Z) * (1 - Y) * (1 - Z) -
-        (X * Y ^ 2 * Z ^ 3) * (1 - X * Y * Z) * (1 - q * X) * (1 - X) = 0 := by
-      ring
-    have h1' : q ^ (r * (r - 1) / 2 + (a + 2) * s) * q = q ^ E * (X * Y ^ 2 * Z ^ 2) := hp_1
-    have h2'' : X * Y * Z * q ^ ((r - 1) * (r - 2) / 2 + (a + 2) * s) =
-        q ^ E * (X ^ 2 * Y ^ 2 * Z ^ 2) := by rw [← hp_j]; exact hp_2
-    have h3'' : q * X * Y * Z * q ^ ((r - 1) * (r - 2) / 2 + (a + 2) * (s - 1)) * q =
-        q ^ E * (X * Y ^ 2 * Z ^ 2) := by rw [← hp_j1]; exact hp_3
-    have hR'' : Z ^ 2 * q ^ (r * (r - 1) / 2 + (a + 1) * s) * q =
-        q ^ E * (X * Y ^ 2 * Z ^ 3) := by
-      have hZ2 : Z ^ 2 = q ^ (2 * s) := by dsimp [Z]; rw [mul_comm, pow_mul]
-      rw [hZ2]; exact hp_R
-    have h2s : q ^ (2 * s) = Z ^ 2 := by dsimp [Z]; rw [mul_comm, pow_mul]
-    rw [hp_j, hp_j1, hp_2j, hp_as, hp_ab, h2s]
-    linear_combination
-      (qfact (a + s - 1) q * qfact (a + b - 1) q * (-1 : ℝ) ^ r *
-        (1 - q * X * Y * Z) * (1 - X * Z) * (1 - X * Y)) * h1' -
-      (qfact (a + s - 1) q * qfact (a + b - 1) q * (-1 : ℝ) ^ r *
-        q * (1 - X * Y * Z) * (1 - X * Z) * (1 - Y)) * h2'' -
-      (qfact (a + s - 1) q * qfact (a + b - 1) q * (-1 : ℝ) ^ r *
-        (1 - X * Y * Z) * (1 - X * Y) * (1 - Z)) * h3'' +
-      (qfact (a + s - 1) q * qfact (a + b - 1) q * (-1 : ℝ) ^ r *
-        (X * Y * Z) ^ 2 * q ^ E * (1 - Y) * (1 - Z)) * hqm1 -
-      (qfact (a + s - 1) q * qfact (a + b - 1) q * (-1 : ℝ) ^ r *
-        (1 - X * Y * Z) * (1 - q * X) * (1 - X)) * hR'' +
-      (qfact (a + s - 1) q * qfact (a + b - 1) q * (-1 : ℝ) ^ r * q ^ E) * hpoly
-
-private lemma A_pointwise (j r s : ℕ) (hj : 2 ≤ j) (hr : r ≤ j + 1)
-    {q : ℝ} (hq0 : 0 < q) (hq1 : q ≠ 1) :
-    A (j + 1) r s q +
-      (if 1 ≤ r then q ^ j * A j (r - 1) s q else 0) +
-      (if 1 ≤ r ∧ 1 ≤ s then q ^ (j + 1) * A j (r - 1) (s - 1) q else 0) +
-      (if 2 ≤ r ∧ 1 ≤ s then q ^ (2 * j) * A (j - 1) (r - 2) (s - 1) q else 0) =
-    q ^ (2 * s) * A j r s q := by
-  by_cases hsr : r < s
-  · have h1 : A (j + 1) r s q = 0 := A_eq_zero_of_gt (Or.inr hsr) q
-    have h2 : A j r s q = 0 := A_eq_zero_of_gt (Or.inr hsr) q
-    have h3 : (if 1 ≤ r then q ^ j * A j (r - 1) s q else 0) = 0 := by
-      split_ifs with h
-      · rw [A_eq_zero_of_gt (Or.inr (by omega)) q, mul_zero]
-      · rfl
-    have h4 : (if 1 ≤ r ∧ 1 ≤ s then q ^ (j + 1) * A j (r - 1) (s - 1) q else 0) = 0 := by
-      split_ifs with h
-      · rw [A_eq_zero_of_gt (Or.inr (by omega)) q, mul_zero]
-      · rfl
-    have h5 : (if 2 ≤ r ∧ 1 ≤ s then q ^ (2 * j) * A (j - 1) (r - 2) (s - 1) q else 0) = 0 := by
-      split_ifs with h
-      · rw [A_eq_zero_of_gt (Or.inr (by omega)) q, mul_zero]
-      · rfl
-    rw [h1, h2, h3, h4, h5]; ring
-  push Not at hsr
-  by_cases hr0 : r = 0
-  · subst hr0
-    have hs0 : s = 0 := by omega
-    subst hs0
-    simp [A_zero_s, qbinomAt_zero_right]
-  by_cases hs0 : s = 0
-  · subst hs0
-    rw [if_pos (by omega : 1 ≤ r), if_neg (by omega), if_neg (by omega)]
-    rw [A_zero_s (by omega : r ≤ j + 1), A_zero_s (by omega : r - 1 ≤ j)]
-    by_cases hrj1 : r = j + 1
-    · subst hrj1
-      rw [A_eq_zero_of_gt (Or.inl (by omega : j < j + 1))]
-      simp only [Nat.add_sub_cancel, qbinomAt_self, pow_zero, one_mul, mul_one, add_zero, mul_zero]
-      rw [pow_succ (-1 : ℝ) j, tri_succ j, pow_add]
-      ring
-    · rw [A_zero_s (by omega : r ≤ j)]
-      have hr_eq : r = (r - 1) + 1 := by omega
-      have htri : r * (r - 1) / 2 = (r - 1) * (r - 1 - 1) / 2 + (r - 1) := by
-        have := tri_succ (r - 1)
-        simpa [← hr_eq] using this
-      have hpas : qbinomAt (j + 1) r q = qbinomAt j r q + q ^ (j - (r - 1)) * qbinomAt j (r - 1) q := by
-        conv_lhs => rw [hr_eq]
-        rw [qbinomAt_pascal1, ← hr_eq]
-      have hpow : q ^ (r * (r - 1) / 2) * q ^ (j - (r - 1)) =
-          q ^ j * q ^ ((r - 1) * (r - 1 - 1) / 2) := by
-        rw [← pow_add, ← pow_add, htri]; congr 1; omega
-      have hsign : (-1 : ℝ) ^ r = -((-1 : ℝ) ^ (r - 1)) := by
-        conv_lhs => rw [hr_eq]; rw [pow_succ]; ring
-      simp only [pow_zero, one_mul, add_zero]
-      rw [hpas, hsign]
-      linear_combination -((-1 : ℝ) ^ (r - 1) * qbinomAt j (r - 1) q) * hpow
-  have hr1 : 1 ≤ r := by omega
-  have hs1 : 1 ≤ s := by omega
-  by_cases hrj1 : r = j + 1
-  · subst hrj1
-    rw [if_pos hr1, if_pos ⟨hr1, hs1⟩, if_pos ⟨by omega, hs1⟩]
-    simp only [Nat.add_sub_cancel, show j + 1 - 2 = j - 1 from by omega]
-    rw [A_self_eq (by omega : 0 < j + 1), A_self_eq (by omega : 0 < j),
-        A_self_eq (by omega : 0 < j), A_self_eq (by omega : 0 < j - 1),
-        A_eq_zero_of_gt (Or.inl (by omega : j < j + 1)), mul_zero]
-    simp only [Nat.add_sub_cancel]
-    have htri1 : (j + 1) * j / 2 = j * (j - 1) / 2 + j := tri_succ j
-    have htri2 : j * (j - 1) / 2 = (j - 1) * (j - 1 - 1) / 2 + (j - 1) := by
-      have := tri_succ (j - 1)
-      simpa [show j - 1 + 1 = j from by omega] using this
-    have hsgn1 : (-1 : ℝ) ^ (j + 1) = -((-1 : ℝ) ^ j) := by rw [pow_succ]; ring
-    have hsgn2 : (-1 : ℝ) ^ j = -((-1 : ℝ) ^ (j - 1)) := by
-      conv_lhs => rw [show j = (j - 1) + 1 from by omega]
-      rw [pow_succ]; ring
-    have hq_e1 : q ^ ((j + 1) * j / 2) * q ^ (j + 1) =
-        q ^ (j + 1) * q ^ (j * (j - 1) / 2) * q ^ j := by
-      rw [htri1, pow_add]; ring
-    have hq_e2 : q ^ (j + 1) * q ^ (j * (j - 1) / 2) =
-        q ^ (2 * j) * q ^ ((j - 1) * (j - 1 - 1) / 2) := by
-      rw [htri2, ← pow_add, ← pow_add]; congr 1; omega
-    have hq_e3 : q ^ j * q ^ (j * (j - 1) / 2) * q ^ j =
-        q ^ (2 * j) * q ^ ((j - 1) * (j - 1 - 1) / 2) * q ^ (j - 1) := by
-      rw [htri2, ← pow_add, ← pow_add, ← pow_add, ← pow_add]; congr 1; omega
-    by_cases hs_j1 : s = j + 1
-    · subst s
-      simp only [if_neg (by omega : j + 1 ≠ 0), ite_true, if_neg (by omega : j + 1 ≠ j),
-        Nat.add_sub_cancel, if_neg (by omega : j ≠ 0), if_neg (by omega : j ≠ j - 1),
-        zero_add, add_zero, mul_zero]
-      rw [hsgn1]
-      linear_combination -((-1 : ℝ) ^ j) * hq_e1
-    · by_cases hs_j : s = j
-      · subst s
-        simp only [if_neg (by omega : j ≠ 0), if_neg (by omega : j ≠ j + 1), ite_true,
-          if_neg (by omega : j - 1 ≠ 0), if_neg (by omega : j - 1 ≠ j),
-          zero_add, add_zero, mul_zero]
-        rw [hsgn2]
-        linear_combination -((-1 : ℝ) ^ (j - 1)) * hq_e3
-      · by_cases hs_1 : s = 1
-        · subst s
-          simp only [if_neg (by omega : 1 ≠ 0), if_neg (by omega : 1 ≠ j + 1),
-            if_neg (by omega : 1 ≠ j), Nat.sub_self, ite_true,
-            if_neg (by omega : 0 ≠ j), if_neg (by omega : 0 ≠ j - 1),
-            zero_add, add_zero, mul_zero, mul_one]
-          rw [hsgn2]
-          linear_combination -((-1 : ℝ) ^ (j - 1)) * hq_e2
-        · simp only [if_neg (by omega : s ≠ 0), if_neg hs_j1, if_neg hs_j,
-            if_neg (by omega : s - 1 ≠ 0), if_neg (by omega : s - 1 ≠ j),
-            if_neg (by omega : s - 1 ≠ j - 1)]
-          ring
-  have hr_le_j : r ≤ j := by omega
-  by_cases hsr_eq : s = r
-  · subst s
-    have hterm2 : (if 1 ≤ r then q ^ j * A j (r - 1) r q else 0) = 0 := by
-      rw [if_pos hr1, A_eq_zero_of_gt (Or.inr (by omega : r - 1 < r)), mul_zero]
-    have hterm4 : (if 2 ≤ r ∧ 1 ≤ r then q ^ (2 * j) * A (j - 1) (r - 2) (r - 1) q else 0) = 0 := by
-      split_ifs with h
-      · rw [A_eq_zero_of_gt (Or.inr (by omega : r - 2 < r - 1)), mul_zero]
-      · rfl
-    rw [hterm2, hterm4, if_pos ⟨hr1, hr1⟩, add_zero, add_zero]
-    rw [A_diag_s hr1 (by omega : r ≤ j + 1) hq0 hq1, A_diag_s hr1 hr_le_j hq0 hq1]
-    have hA_prev : A j (r - 1) (r - 1) q =
-        (-1 : ℝ) ^ (r - 1) * q ^ ((r - 1) * (r - 1 - 1) / 2 + (j + 1 - (r - 1)) * (r - 1)) *
-          qbinomAt j (r - 1) q := by
-      by_cases hr1' : r = 1
-      · subst hr1'; simp [A_zero_s, qbinomAt_zero_right]
-      · exact A_diag_s (by omega : 1 ≤ r - 1) (by omega : r - 1 ≤ j) hq0 hq1
-    rw [hA_prev]
-    have hr_eq : r = (r - 1) + 1 := by omega
-    have hpas : qbinomAt (j + 1) r q = q ^ r * qbinomAt j r q + qbinomAt j (r - 1) q := by
-      conv_lhs => rw [hr_eq]
-      rw [qbinomAt_pascal2 j (r - 1) hq0 hq1, ← hr_eq]
-    have htri : r * (r - 1) / 2 = (r - 1) * (r - 1 - 1) / 2 + (r - 1) := by
-      have := tri_succ (r - 1)
-      simpa [← hr_eq] using this
-    have hsgn : (-1 : ℝ) ^ r = -((-1 : ℝ) ^ (r - 1)) := by
-      conv_lhs => rw [hr_eq]; rw [pow_succ]; ring
-    have he1 : q ^ (j + 1) * q ^ ((r - 1) * (r - 1 - 1) / 2 + (j + 1 - (r - 1)) * (r - 1)) =
-        q ^ (r * (r - 1) / 2 + (j + 1 + 1 - r) * r) := by
-      rw [← pow_add]; congr 1
-      rw [htri, show j + 1 - (r - 1) = j + 2 - r from by omega,
-          show j + 1 + 1 - r = j + 2 - r from by omega]
-      have hm : (j + 2 - r) * r = (j + 2 - r) * (r - 1) + (j + 2 - r) := by
-        rw [← mul_add_one, ← hr_eq]
-      rw [hm]; omega
-    have he2 : q ^ (r * (r - 1) / 2 + (j + 1 + 1 - r) * r) * q ^ r =
-        q ^ (2 * r) * q ^ (r * (r - 1) / 2 + (j + 1 - r) * r) := by
-      rw [← pow_add, ← pow_add]; congr 1
-      rw [show j + 1 + 1 - r = (j + 1 - r) + 1 from by omega]
-      ring
-    rw [hpas, hsgn]
-    linear_combination
-      ((-1 : ℝ) ^ (r - 1) * qbinomAt j (r - 1) q) * he1 -
-      ((-1 : ℝ) ^ (r - 1) * qbinomAt j r q) * he2
-  · have hsr_lt : s < r := by omega
-    rw [if_pos hr1, if_pos ⟨hr1, hs1⟩, if_pos ⟨by omega, hs1⟩]
-    exact A_pointwise_generic j r s hj hr_le_j hs1 hsr_lt hq0 hq1
-
-private lemma R_eq_double_sum (n : ℕ) (x t q : ℝ) :
-    R n x t q =
-      ∑ r ∈ Finset.range (n + 1),
-        (∑ s ∈ Finset.range (n + 1), A n r s q * t ^ s) * x ^ (n - r) := by
-  unfold R
-  refine Finset.sum_congr rfl fun r hr ↦ ?_
-  rw [Finset.mem_range] at hr
-  congr 1
-  unfold c
-  by_cases hlt : r < n
-  · rw [dif_pos hlt, Finset.mul_sum]
-    have hsub :
-        ∑ s ∈ Finset.range (n + 1), A n r s q * t ^ s =
-        ∑ s ∈ Finset.range (r + 1), A n r s q * t ^ s := by
-      symm
-      apply Finset.sum_subset (Finset.range_mono (by omega : r + 1 ≤ n + 1))
-      intro s _ hsnot
-      rw [Finset.mem_range] at hsnot
-      rw [A_eq_zero_of_gt (Or.inr (by omega : r < s)), zero_mul]
-    rw [hsub]
-    refine Finset.sum_congr rfl fun s hs ↦ ?_
-    rw [Finset.mem_range] at hs
-    unfold A
-    rw [dif_pos hlt, dif_pos (by omega : s ≤ r)]
-    ring
-  · have heq : r = n := by omega
-    subst heq
-    rw [dif_neg (lt_irrefl _)]
-    by_cases h0 : r = 0
-    · subst h0
-      simp [A, qbinomAt_zero_right]
-    · rw [dif_neg h0, qbinomAt_self, mul_one]
-      have hsum :
-          ∑ s ∈ Finset.range (r + 1), A r r s q * t ^ s =
-          (-1 : ℝ) ^ r * q ^ (r * (r - 1) / 2) * (1 + q ^ r * t ^ r) := by
-        have h1 :
-            ∑ s ∈ Finset.range (r + 1), A r r s q * t ^ s =
-            (-1 : ℝ) ^ r * q ^ (r * (r - 1) / 2) *
-              ∑ s ∈ Finset.range (r + 1),
-                ((if s = 0 then (1 : ℝ) else 0) * t ^ s + (if s = r then q ^ r else 0) * t ^ s) := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun s _ ↦ ?_
-          rw [A_self_eq (Nat.pos_of_ne_zero h0)]
-          ring
-        rw [h1, Finset.sum_add_distrib]
-        congr 1
-        have hs0 : ∑ s ∈ Finset.range (r + 1), (if s = 0 then (1 : ℝ) else 0) * t ^ s = 1 := by
-          rw [Finset.sum_eq_single 0]
-          · simp
-          · intro b _ hb; simp [hb]
-          · intro h; simp at h
-        have hsr : ∑ s ∈ Finset.range (r + 1), (if s = r then q ^ r else 0) * t ^ s = q ^ r * t ^ r := by
-          rw [Finset.sum_eq_single r]
-          · simp
-          · intro b _ hb; simp [hb]
-          · intro h; simp at h
-        rw [hs0, hsr]
-      rw [hsum]
-
-private lemma R_rec_zero (x t q : ℝ) :
-    (1 + q * t) * R 0 x t q + R 1 x t q = x * R 0 x (q ^ 2 * t) q := by
-  unfold R c
-  simp [Finset.sum_range_succ, qbinomAt_zero_right, qbinomAt_self]
-  ring
-
-private lemma R_rec_one (x t q : ℝ) :
-    2 * t * q ^ 2 * R 0 x t q + (1 + q * t) * q * R 1 x t q + R 2 x t q =
-      x * R 1 x (q ^ 2 * t) q := by
-  have hqb21 : qbinomAt 2 1 q = 1 + q := by
-    rw [show (2 : ℕ) = 1 + 1 from rfl, show (1 : ℕ) = 0 + 1 from rfl,
-        qbinomAt_pascal1, qbinomAt_self, qbinomAt_zero_right]
-    ring
-  unfold R c
-  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-    lt_self_iff_false, dite_false, dite_true, Nat.zero_lt_one, Nat.one_lt_two, Nat.zero_lt_two,
-    Nat.one_ne_zero, OfNat.ofNat_ne_zero, qbinomAt_zero_right, qbinomAt_self, hqb21]
-  norm_num
-  ring
-
-private lemma R_rec_ge_two (j : ℕ) (hj : 2 ≤ j) (x t q : ℝ) (hq0 : 0 < q) (hq1 : q ≠ 1) :
-    t * q ^ (2 * j) * R (j - 1) x t q + (1 + q * t) * q ^ j * R j x t q + R (j + 1) x t q =
-      x * R j x (q ^ 2 * t) q := by
-  rw [R_eq_double_sum (j - 1), R_eq_double_sum j, R_eq_double_sum (j + 1), R_eq_double_sum j]
-  -- Pad all outer sums to range (j + 2) and inner sums to range (j + 2)
-  have hpad_s : ∀ (n r : ℕ) (t' : ℝ), n ≤ j + 1 →
-      ∑ s ∈ Finset.range (n + 1), A n r s q * t' ^ s =
-      ∑ s ∈ Finset.range (j + 2), A n r s q * t' ^ s := by
-    intro n r t' hn
-    apply Finset.sum_subset (Finset.range_mono (by omega : n + 1 ≤ j + 2))
-    intro s _ hsnot
-    rw [Finset.mem_range] at hsnot
-    by_cases hrn : r ≤ n
-    · rw [A_eq_zero_of_gt (Or.inr (by omega : r < s)), zero_mul]
-    · rw [A_eq_zero_of_gt (Or.inl (by omega : n < r)), zero_mul]
-  have hRHS :
-      x * ∑ r ∈ Finset.range (j + 1),
-        (∑ s ∈ Finset.range (j + 1), A j r s q * (q ^ 2 * t) ^ s) * x ^ (j - r) =
-      ∑ r ∈ Finset.range (j + 2),
-        (∑ s ∈ Finset.range (j + 2), q ^ (2 * s) * A j r s q * t ^ s) * x ^ (j + 1 - r) := by
-    rw [Finset.mul_sum, Finset.sum_range_succ (n := j + 1)]
-    have hlast : (∑ s ∈ Finset.range (j + 2), q ^ (2 * s) * A j (j + 1) s q * t ^ s) *
-        x ^ (j + 1 - (j + 1)) = 0 := by
-      have : ∀ s, A j (j + 1) s q = 0 := fun s ↦ A_eq_zero_of_gt (Or.inl (by omega)) q
-      simp [this]
-    rw [hlast, add_zero]
-    refine Finset.sum_congr rfl fun r hr ↦ ?_
-    rw [Finset.mem_range] at hr
-    rw [hpad_s j r (q ^ 2 * t) (by omega)]
-    have hx : x * x ^ (j - r) = x ^ (j + 1 - r) := by
-      rw [← pow_succ', show j - r + 1 = j + 1 - r from by omega]
-    calc x * ((∑ s ∈ Finset.range (j + 2), A j r s q * (q ^ 2 * t) ^ s) * x ^ (j - r))
-        = (∑ s ∈ Finset.range (j + 2), A j r s q * (q ^ 2 * t) ^ s) * (x * x ^ (j - r)) := by ring
-      _ = (∑ s ∈ Finset.range (j + 2), q ^ (2 * s) * A j r s q * t ^ s) * x ^ (j + 1 - r) := by
-          rw [hx]; congr 1
-          refine Finset.sum_congr rfl fun s _ ↦ ?_
-          rw [mul_pow, ← pow_mul]; ring
-  have hT1 :
-      t * q ^ (2 * j) * ∑ r ∈ Finset.range (j - 1 + 1),
-        (∑ s ∈ Finset.range (j - 1 + 1), A (j - 1) r s q * t ^ s) * x ^ (j - 1 - r) =
-      ∑ r ∈ Finset.range (j + 2),
-        (∑ s ∈ Finset.range (j + 2),
-          (if 2 ≤ r ∧ 1 ≤ s then q ^ (2 * j) * A (j - 1) (r - 2) (s - 1) q else 0) * t ^ s) *
-          x ^ (j + 1 - r) := by
-    rw [show j - 1 + 1 = j from by omega]
-    rw [Finset.sum_range_succ', Finset.sum_range_succ']
-    simp only [show ¬ (2 ≤ 0) from by omega, show ¬ (2 ≤ 1) from by omega,
-      false_and, ite_false, zero_mul, Finset.sum_const_zero, add_zero]
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r hr ↦ ?_
-    rw [Finset.mem_range] at hr
-    have hpowx : j + 1 - (r + 1 + 1) = j - 1 - r := by omega
-    rw [hpowx]
-    have hinner :
-        t * q ^ (2 * j) * ∑ s ∈ Finset.range j, A (j - 1) r s q * t ^ s =
-        ∑ s ∈ Finset.range (j + 2),
-          (if 2 ≤ r + 1 + 1 ∧ 1 ≤ s then q ^ (2 * j) * A (j - 1) (r + 1 + 1 - 2) (s - 1) q else 0) *
-            t ^ s := by
-      rw [Finset.sum_range_succ']
-      simp only [show ¬ (2 ≤ r + 1 + 1 ∧ 1 ≤ 0) from by omega, ite_false, zero_mul, add_zero]
-      have hpad' : ∑ s ∈ Finset.range j, A (j - 1) r s q * t ^ s =
-          ∑ s ∈ Finset.range (j + 1), A (j - 1) r s q * t ^ s := by
-        apply Finset.sum_subset (Finset.range_mono (by omega : j ≤ j + 1))
-        intro s _ hsnot
-        rw [Finset.mem_range] at hsnot
-        rw [A_eq_zero_of_gt (Or.inr (by omega : r < s)), zero_mul]
-      rw [hpad', Finset.mul_sum]
-      refine Finset.sum_congr rfl fun s _ ↦ ?_
-      rw [if_pos (by omega : 2 ≤ r + 1 + 1 ∧ 1 ≤ s + 1),
-          show r + 1 + 1 - 2 = r from by omega, Nat.add_sub_cancel, pow_succ']
-      ring
-    calc t * q ^ (2 * j) * ((∑ s ∈ Finset.range j, A (j - 1) r s q * t ^ s) * x ^ (j - 1 - r))
-        = (t * q ^ (2 * j) * ∑ s ∈ Finset.range j, A (j - 1) r s q * t ^ s) * x ^ (j - 1 - r) := by ring
-      _ = _ := by rw [hinner]
-  have hT2 :
-      (1 + q * t) * q ^ j * ∑ r ∈ Finset.range (j + 1),
-        (∑ s ∈ Finset.range (j + 1), A j r s q * t ^ s) * x ^ (j - r) =
-      ∑ r ∈ Finset.range (j + 2),
-        (∑ s ∈ Finset.range (j + 2),
-          ((if 1 ≤ r then q ^ j * A j (r - 1) s q else 0) +
-           (if 1 ≤ r ∧ 1 ≤ s then q ^ (j + 1) * A j (r - 1) (s - 1) q else 0)) * t ^ s) *
-          x ^ (j + 1 - r) := by
-    conv_rhs => rw [Finset.sum_range_succ']
-    simp only [show ¬ (1 ≤ 0) from by omega, false_and,
-      ite_false, add_zero, zero_mul, Finset.sum_const_zero]
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r hr ↦ ?_
-    rw [Finset.mem_range] at hr
-    have hpowx : j + 1 - (r + 1) = j - r := by omega
-    rw [hpowx]
-    have hinner :
-        (1 + q * t) * q ^ j * ∑ s ∈ Finset.range (j + 1), A j r s q * t ^ s =
-        ∑ s ∈ Finset.range (j + 2),
-          ((if 1 ≤ r + 1 then q ^ j * A j (r + 1 - 1) s q else 0) +
-           (if 1 ≤ r + 1 ∧ 1 ≤ s then q ^ (j + 1) * A j (r + 1 - 1) (s - 1) q else 0)) * t ^ s := by
-      have hsplit :
-          ∑ s ∈ Finset.range (j + 2),
-            ((if 1 ≤ r + 1 then q ^ j * A j (r + 1 - 1) s q else 0) +
-             (if 1 ≤ r + 1 ∧ 1 ≤ s then q ^ (j + 1) * A j (r + 1 - 1) (s - 1) q else 0)) * t ^ s =
-          (∑ s ∈ Finset.range (j + 2), q ^ j * A j r s q * t ^ s) +
-          (∑ s ∈ Finset.range (j + 2),
-            (if 1 ≤ s then q ^ (j + 1) * A j r (s - 1) q else 0) * t ^ s) := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun s _ ↦ ?_
-        simp only [show 1 ≤ r + 1 from by omega, true_and, ite_true, Nat.add_sub_cancel]
-        ring
-      rw [hsplit]
-      have hp1 : ∑ s ∈ Finset.range (j + 2), q ^ j * A j r s q * t ^ s =
-          q ^ j * ∑ s ∈ Finset.range (j + 1), A j r s q * t ^ s := by
-        rw [Finset.mul_sum, Finset.sum_range_succ]
-        have hlast : q ^ j * A j r (j + 1) q * t ^ (j + 1) = 0 := by
-          rw [A_eq_zero_of_gt (Or.inr (by omega : r < j + 1))]; ring
-        rw [hlast, add_zero]
-        refine Finset.sum_congr rfl fun s _ ↦ by ring
-      have hp2 : ∑ s ∈ Finset.range (j + 2),
-            (if 1 ≤ s then q ^ (j + 1) * A j r (s - 1) q else 0) * t ^ s =
-          q * t * q ^ j * ∑ s ∈ Finset.range (j + 1), A j r s q * t ^ s := by
-        rw [Finset.sum_range_succ']
-        simp only [show ¬ (1 ≤ 0) from by omega, ite_false, zero_mul, add_zero]
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun s _ ↦ ?_
-        rw [if_pos (by omega : 1 ≤ s + 1), Nat.add_sub_cancel, pow_succ', pow_succ']
-        ring
-      rw [hp1, hp2]
-      ring
-    calc (1 + q * t) * q ^ j * ((∑ s ∈ Finset.range (j + 1), A j r s q * t ^ s) * x ^ (j - r))
-        = ((1 + q * t) * q ^ j * ∑ s ∈ Finset.range (j + 1), A j r s q * t ^ s) * x ^ (j - r) := by ring
-      _ = _ := by rw [hinner]
-  rw [hT1, hT2, hRHS, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun r hr ↦ ?_
-  rw [Finset.mem_range] at hr
-  rw [← add_mul, ← add_mul]
-  congr 1
-  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have hp := A_pointwise j r s hj (by omega : r ≤ j + 1) hq0 hq1
-  linear_combination (t ^ s) * hp
-
-private lemma main_of_ne_one (n : ℕ) (x q : ℝ) (hq0 : 0 < q) (hq1 : q ≠ 1) :
-    ∀ t : ℝ, ∑ k ∈ Finset.range (n + 1), D n k t q * R k x t q = x ^ n := by
+lemma sum_lb : ∀ (n k : ℕ) (S : Finset ℕ), S ∈ powersetCard k (range n) →
+    k * (k - 1) ≤ 2 * S.sum id := by
+  intro n
   induction n with
   | zero =>
-    intro t
-    unfold D R c
-    simp [qbinomAt_zero_right]
+    intro k S hS
+    rw [mem_powersetCard] at hS
+    have : S = ∅ := by simpa using hS.1
+    subst this
+    have : k = 0 := by simpa using hS.2.symm
+    subst this; simp
   | succ n ih =>
-    intro t
-    rw [Finset.sum_range_succ', D_succ_zero n t q hq0 hq1]
-    have hstep :
-        ∑ k ∈ Finset.range (n + 1), D (n + 1) (k + 1) t q * R (k + 1) x t q =
-        (∑ k ∈ Finset.range (n + 1), D n k (q ^ 2 * t) q * R (k + 1) x t q) +
-        (∑ k ∈ Finset.range (n + 1),
-          (1 + q * t) * q ^ (k + 1) * D n (k + 1) (q ^ 2 * t) q * R (k + 1) x t q) +
-        (∑ k ∈ Finset.range (n + 1),
-          t * q ^ (2 * k + 4) * D n (k + 2) (q ^ 2 * t) q * R (k + 1) x t q) := by
-      rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [D_succ_succ n k t q hq0 hq1]
-      ring
-    rw [hstep]
-    -- Reindex the 2nd and 3rd sums to index j = k + 1 and j = k + 2 over Finset.range (n + 1)
-    have hS2 :
-        ∑ k ∈ Finset.range (n + 1),
-          (1 + q * t) * q ^ (k + 1) * D n (k + 1) (q ^ 2 * t) q * R (k + 1) x t q =
-        ∑ j ∈ Finset.range (n + 1),
-          (if 1 ≤ j then (1 + q * t) * q ^ j * D n j (q ^ 2 * t) q * R j x t q else 0) := by
-      conv_rhs => rw [Finset.sum_range_succ' (n := n)]
-      simp only [show ¬ (1 ≤ 0) from by omega, ite_false, add_zero]
-      conv_lhs => rw [Finset.sum_range_succ (n := n)]
-      rw [D_eq_zero_of_lt (by omega : n < n + 1), mul_zero, zero_mul, add_zero]
-      refine Finset.sum_congr rfl fun k _ ↦ by
-        rw [if_pos (by omega : 1 ≤ k + 1)]
-    have hS3 :
-        ∑ k ∈ Finset.range (n + 1),
-          t * q ^ (2 * k + 4) * D n (k + 2) (q ^ 2 * t) q * R (k + 1) x t q =
-        ∑ j ∈ Finset.range (n + 1),
-          (if 2 ≤ j then t * q ^ (2 * j) * D n j (q ^ 2 * t) q * R (j - 1) x t q else 0) := by
-      cases n with
-      | zero =>
-        rw [Finset.sum_range_one, Finset.sum_range_one, D_eq_zero_of_lt (by omega : 0 < 2)]
-        simp
-      | succ n' =>
-        conv_rhs => rw [Finset.sum_range_succ' (n := n' + 1), Finset.sum_range_succ' (n := n')]
-        simp only [show ¬ (2 ≤ 0) from by omega, show ¬ (2 ≤ 1) from by omega, ite_false, add_zero]
-        conv_lhs => rw [Finset.sum_range_succ (n := n' + 1), Finset.sum_range_succ (n := n')]
-        rw [D_eq_zero_of_lt (by omega : n' + 1 < n' + 1 + 2),
-            D_eq_zero_of_lt (by omega : n' + 1 < n' + 2)]
-        simp only [mul_zero, zero_mul, add_zero]
-        refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [if_pos (by omega : 2 ≤ k + 1 + 1)]
-        have e1 : 2 * (k + 1 + 1) = 2 * k + 4 := by omega
-        have e2 : k + 1 + 1 - 1 = k + 1 := by omega
-        have e3 : k + 1 + 1 = k + 2 := by omega
-        rw [e1, e2, e3]
-    have hS0 :
-        ((1 + q * t) * D n 0 (q ^ 2 * t) q + 2 * t * q ^ 2 * D n 1 (q ^ 2 * t) q) * R 0 x t q =
-        ∑ j ∈ Finset.range (n + 1),
-          ((if j = 0 then (1 + q * t) * D n 0 (q ^ 2 * t) q * R 0 x t q else 0) +
-           (if j = 1 then 2 * t * q ^ 2 * D n 1 (q ^ 2 * t) q * R 0 x t q else 0)) := by
-      rw [Finset.sum_add_distrib]
-      have ha : ∑ j ∈ Finset.range (n + 1),
-          (if j = 0 then (1 + q * t) * D n 0 (q ^ 2 * t) q * R 0 x t q else 0) =
-          (1 + q * t) * D n 0 (q ^ 2 * t) q * R 0 x t q := by
-        rw [Finset.sum_eq_single 0]
+    intro k S hS
+    rw [mem_powersetCard] at hS
+    by_cases hn : n ∈ S
+    · have hsub : S.erase n ⊆ range n := by
+        intro x hx
+        have hx1 := mem_of_mem_erase hx
+        have hx2 := ne_of_mem_erase hx
+        have := hS.1 hx1
+        rw [mem_range] at this ⊢; omega
+      have hcard : (S.erase n).card = k - 1 := by
+        rw [card_erase_of_mem hn, hS.2]
+      have h1 := ih (k - 1) (S.erase n) (mem_powersetCard.2 ⟨hsub, hcard⟩)
+      have h2 : k - 1 ≤ n := by
+        have := card_le_card hsub
+        simp at this; omega
+      have h3 : S.sum id = n + (S.erase n).sum id := by
+        rw [← add_sum_erase S id hn]; rfl
+      rw [h3]
+      rcases k with _ | k
+      · simp
+      · rcases k with _ | k
         · simp
-        · intro b _ hb; simp [hb]
-        · intro h; simp at h
-      have hb : ∑ j ∈ Finset.range (n + 1),
-          (if j = 1 then 2 * t * q ^ 2 * D n 1 (q ^ 2 * t) q * R 0 x t q else 0) =
-          2 * t * q ^ 2 * D n 1 (q ^ 2 * t) q * R 0 x t q := by
-        cases n with
-        | zero =>
-          simp [D_eq_zero_of_lt (by omega : 0 < 1)]
-        | succ n' =>
-          rw [Finset.sum_eq_single 1]
-          · simp
-          · intro b _ hb; simp [hb]
-          · intro h; simp at h
-      rw [ha, hb]; ring
-    rw [hS2, hS3, hS0]
-    have hcomb :
-        (∑ j ∈ Finset.range (n + 1), D n j (q ^ 2 * t) q * R (j + 1) x t q) +
-        (∑ j ∈ Finset.range (n + 1),
-          (if 1 ≤ j then (1 + q * t) * q ^ j * D n j (q ^ 2 * t) q * R j x t q else 0)) +
-        (∑ j ∈ Finset.range (n + 1),
-          (if 2 ≤ j then t * q ^ (2 * j) * D n j (q ^ 2 * t) q * R (j - 1) x t q else 0)) +
-        (∑ j ∈ Finset.range (n + 1),
-          ((if j = 0 then (1 + q * t) * D n 0 (q ^ 2 * t) q * R 0 x t q else 0) +
-           (if j = 1 then 2 * t * q ^ 2 * D n 1 (q ^ 2 * t) q * R 0 x t q else 0))) =
-        x * ∑ j ∈ Finset.range (n + 1), D n j (q ^ 2 * t) q * R j x (q ^ 2 * t) q := by
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
-          ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rcases j with _ | _ | j'
-      · simp only [show ¬ (1 ≤ 0) from by omega, show ¬ (2 ≤ 0) from by omega,
-          ite_false, ite_true, show (0 : ℕ) ≠ 1 from by omega, add_zero, zero_add]
-        have hr0 := R_rec_zero x t q
-        linear_combination (D n 0 (q ^ 2 * t) q) * hr0
-      · simp only [show 1 ≤ 1 from le_refl 1, show ¬ (2 ≤ 1) from by omega,
-          show (1 : ℕ) ≠ 0 from by omega, ite_true, ite_false, add_zero, zero_add, pow_one]
-        have hr1 := R_rec_one x t q
-        linear_combination (D n 1 (q ^ 2 * t) q) * hr1
-      · simp only [show 1 ≤ j' + 2 from by omega, show 2 ≤ j' + 2 from by omega,
-          show j' + 2 ≠ 0 from by omega, show j' + 2 ≠ 1 from by omega,
-          ite_true, ite_false, add_zero]
-        have hr2 := R_rec_ge_two (j' + 2) (by omega) x t q hq0 hq1
-        linear_combination (D n (j' + 2) (q ^ 2 * t) q) * hr2
-    rw [hcomb, ih (q ^ 2 * t), pow_succ']
+        · simp only [Nat.add_sub_cancel] at h1 h2 ⊢
+          have : (k + 1 + 1) * (k + 1) = (k + 1) * k + 2 * (k + 1) := by ring
+          rw [this]
+          omega
+    · have hsub : S ⊆ range n := by
+        intro x hx
+        have := hS.1 hx
+        rw [mem_range] at this ⊢
+        rcases Nat.lt_or_ge x n with h | h
+        · exact h
+        · have : x = n := by omega
+          subst this; exact absurd hx hn
+      exact ih k S (mem_powersetCard.2 ⟨hsub, hS.2⟩)
 
-private lemma continuousAt_sum' {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℝ) (q : ℝ)
-    (h : ∀ i ∈ s, ContinuousAt (f i) q) :
-    ContinuousAt (fun q' ↦ ∑ i ∈ s, f i q') q := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuousAt_const
-  | insert a s ha ih =>
-    have heq : (fun q' ↦ ∑ i ∈ insert a s, f i q') = fun q' ↦ f a q' + ∑ i ∈ s, f i q' := by
-      ext q'; exact Finset.sum_insert ha
-    rw [heq]
-    exact (h a (Finset.mem_insert_self a s)).add
-      (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))
+lemma pascalB (n r : ℕ) (q : ℝ) :
+    qbinomAt (n + 1) (r + 1) q = qbinomAt n (r + 1) q + q ^ (n - r) * qbinomAt n r q := by
+  rw [qbinomAt_eq, qbinomAt_eq, qbinomAt_eq, range_add_one,
+    powersetCard_succ_insert (by simp), sum_union, sum_image, mul_sum]
+  · congr 1
+    refine sum_congr rfl fun T hT => ?_
+    have hlb := sum_lb n r T hT
+    rw [mem_powersetCard] at hT
+    have hnT : n ∉ T := fun h => by simpa using hT.1 h
+    have hrn : r ≤ n := by
+      have := card_le_card hT.1
+      simp [hT.2] at this; omega
+    rw [sum_insert hnT, ← pow_add]
+    congr 1
+    simp only [id]
+    have : (r + 1) * (r + 1 - 1) = r * (r - 1) + 2 * r := by
+      rcases r with _ | r
+      · simp
+      · simp only [Nat.add_sub_cancel]; ring
+    have h2 : (r + 1) * (r + 1 - 1) / 2 = r * (r - 1) / 2 + r := by
+      rw [this]; omega
+    rw [h2]
+    have h3 : r * (r - 1) / 2 ≤ T.sum id := by omega
+    simp only [id] at h3
+    omega
+  · intro x hx y hy hxy
+    rw [mem_coe, mem_powersetCard] at hx hy
+    have hnx : n ∉ x := fun h => by simpa using hx.1 h
+    have hny : n ∉ y := fun h => by simpa using hy.1 h
+    rw [← erase_insert hnx, ← erase_insert hny]
+    exact congrArg (fun s => s.erase n) hxy
+  · rw [disjoint_left]
+    intro S hS hS'
+    rw [mem_image] at hS'
+    obtain ⟨T, _, rfl⟩ := hS'
+    rw [mem_powersetCard] at hS
+    have := hS.1 (mem_insert_self n T)
+    simp at this
 
-private lemma c_continuousAt (n k : ℕ) (t : ℝ) {q : ℝ} (hq : 0 < q) :
-    ContinuousAt (fun q' : ℝ ↦ c n k t q') q := by
-  unfold c
-  by_cases hlt : k < n
-  · simp only [dif_pos hlt]
-    apply continuousAt_sum'
-    intro j hj
-    rw [Finset.mem_range] at hj
-    have hpos : qbinomAt (n - 1) j q ≠ 0 := ne_of_gt (qbinomAt_pos (by omega : j ≤ n - 1) hq)
-    have h1 : ContinuousAt (fun q' : ℝ ↦ qbinomAt k j q') q :=
-      (qbinomAt_continuous k j).continuousAt
-    have h2 : ContinuousAt (fun q' : ℝ ↦ q' ^ ((n + 1 - k) * j)) q := by fun_prop
-    have h3 : ContinuousAt (fun q' : ℝ ↦ qbinomAt (n + j - k - 1) j q') q :=
-      (qbinomAt_continuous (n + j - k - 1) j).continuousAt
-    have h4 : ContinuousAt (fun q' : ℝ ↦ qbinomAt (n - 1) j q') q :=
-      (qbinomAt_continuous (n - 1) j).continuousAt
-    exact (((h1.mul h2).mul (h3.div h4 hpos)).mul continuousAt_const)
-  · simp only [dif_neg hlt]
-    by_cases h0 : n = 0
-    · simp only [dif_pos h0]; exact continuousAt_const
-    · simp only [dif_neg h0]; fun_prop
 
-private lemma D_continuousAt (n k : ℕ) (t : ℝ) (q : ℝ) :
-    ContinuousAt (fun q' : ℝ ↦ D n k t q') q := by
+lemma qb_zero_right (n : ℕ) (q : ℝ) : qbinomAt n 0 q = 1 := by
+  rw [qbinomAt_eq]; simp
+
+lemma qb_eq_zero (n r : ℕ) (q : ℝ) (h : n < r) : qbinomAt n r q = 0 := by
+  rw [qbinomAt_eq, powersetCard_eq_empty.2 (by simpa using h)]; simp
+
+lemma qb_self (n : ℕ) (q : ℝ) : qbinomAt n n q = 1 := by
+  induction n with
+  | zero => exact qb_zero_right 0 q
+  | succ n ih => rw [pascalB, qb_eq_zero _ _ _ (by omega), ih]; simp
+
+lemma pascalA : ∀ (n r : ℕ) (q : ℝ),
+    qbinomAt (n + 1) (r + 1) q = qbinomAt n r q + q ^ (r + 1) * qbinomAt n (r + 1) q := by
+  intro n
+  induction n with
+  | zero =>
+    intro r q
+    rcases r with _ | r
+    · rw [pascalB, qb_zero_right, qb_eq_zero 0 1 q (by omega)]; simp
+    · rw [pascalB, qb_eq_zero 0 (r+1+1) q (by omega), qb_eq_zero 0 (r+1) q (by omega)]; simp
+  | succ n ih =>
+    intro r q
+    rcases r with _ | s
+    · have hB1 := pascalB (n+1) 0 q
+      have hA := ih 0 q
+      have hB0 := pascalB n 0 q
+      simp only [qb_zero_right, Nat.sub_zero, zero_add, pow_one, mul_one] at hB1 hA hB0 ⊢
+      linear_combination hB1 + hA - q * hB0
+    · have E1 := pascalB (n+1) (s+1) q
+      have E2 := ih s q
+      have E3 := ih (s+1) q
+      have E4 := pascalB n s q
+      have E5 := pascalB n (s+1) q
+      rcases Nat.lt_or_ge s n with h | h
+      · obtain ⟨d, hd⟩ : ∃ d, n = s + 1 + d := ⟨n - (s+1), by omega⟩
+        have e1 : n + 1 - (s + 1) = d + 1 := by omega
+        have e2 : n - s = d + 1 := by omega
+        have e3 : n - (s + 1) = d := by omega
+        rw [e1] at E1; rw [e2] at E4; rw [e3] at E5
+        linear_combination E1 + q ^ d * q * E2 + E3 - E4 - q ^ (s+1) * q * E5
+      · have z1 := qb_eq_zero n (s+1) q (by omega)
+        have z2 := qb_eq_zero n (s+1+1) q (by omega)
+        have e1 : n + 1 - (s + 1) = 0 := by omega
+        rw [e1] at E1
+        rw [z1, z2] at E3
+        rw [E1, E3]; ring
+
+/-- q-integer -/
+noncomputable def qi (q : ℝ) (n : ℕ) : ℝ := ∑ i ∈ range n, q ^ i
+
+/-- q-factorial -/
+noncomputable def qf (q : ℝ) (n : ℕ) : ℝ := ∏ i ∈ range n, qi q (i + 1)
+
+lemma qi_succ (q : ℝ) (n : ℕ) : qi q (n + 1) = qi q n + q ^ n := by
+  unfold qi; rw [sum_range_succ]
+
+lemma qi_add (q : ℝ) (a b : ℕ) : qi q (a + b) = qi q a + q ^ a * qi q b := by
+  induction b with
+  | zero => simp [qi]
+  | succ b ih => rw [← add_assoc, qi_succ, ih, qi_succ, pow_add]; ring
+
+lemma qf_succ (q : ℝ) (n : ℕ) : qf q (n + 1) = qf q n * qi q (n + 1) := by
+  unfold qf; rw [prod_range_succ]
+
+lemma qi_pos {q : ℝ} (hq : 0 < q) (n : ℕ) (hn : 0 < n) : 0 < qi q n := by
+  unfold qi
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  rw [sum_range_succ']
+  have : 0 ≤ ∑ i ∈ range m, q ^ (i + 1) := sum_nonneg fun i _ => by positivity
+  simp; linarith
+
+lemma qf_pos {q : ℝ} (hq : 0 < q) (n : ℕ) : 0 < qf q n := by
+  unfold qf
+  exact prod_pos fun i _ => qi_pos hq _ (by omega)
+
+lemma qb_fact : ∀ (n r : ℕ) (q : ℝ), r ≤ n →
+    qbinomAt n r q * (qf q r * qf q (n - r)) = qf q n := by
+  intro n
+  induction n with
+  | zero => intro r q h; obtain rfl : r = 0 := by omega
+            simp [qb_zero_right, qf]
+  | succ n ih =>
+    intro r q h
+    rcases r with _ | r
+    · simp [qb_zero_right, qf]
+    · rw [pascalA]
+      rcases Nat.lt_or_ge r n with h2 | h2
+      · have i1 := ih r q (by omega)
+        have i2 := ih (r+1) q (by omega)
+        have e1 : n + 1 - (r + 1) = (n - (r + 1)) + 1 := by omega
+        have e2 : n - r = (n - (r + 1)) + 1 := by omega
+        rw [e2] at i1
+        rw [e1, qf_succ, qf_succ, qf_succ]
+        have e3 : qi q (n + 1) = qi q (r + 1) + q ^ (r + 1) * qi q (n - (r + 1) + 1) := by
+          rw [← qi_add]; congr 1; omega
+        rw [e3, qf_succ] at *
+        linear_combination (qi q (r + 1)) * i1 + q ^ (r + 1) * qi q (n - (r + 1) + 1) * i2
+      · obtain rfl : r = n := by omega
+        rw [qb_eq_zero r (r+1) q (by omega), qb_self, Nat.sub_self, qf_succ]
+        simp [qf]
+
+noncomputable def Dt (n k : ℕ) (t q : ℝ) (j : ℕ) : ℝ :=
+  q ^ (j ^ 2 + k * j) * qbinomAt n j q * qbinomAt n (k + j) q * t ^ j
+
+lemma D_long (n k : ℕ) (t q : ℝ) (N : ℕ) (hN : n + 1 ≤ N) :
+    D n k t q = ∑ j ∈ range N, Dt n k t q j := by
   unfold D
-  apply continuousAt_sum'
-  intro j _
-  have h1 : ContinuousAt (fun q' : ℝ ↦ q' ^ (j ^ 2 + k * j)) q := by fun_prop
-  have h2 : ContinuousAt (fun q' : ℝ ↦ qbinomAt n j q') q :=
-    (qbinomAt_continuous n j).continuousAt
-  have h3 : ContinuousAt (fun q' : ℝ ↦ qbinomAt n (k + j) q') q :=
-    (qbinomAt_continuous n (k + j)).continuousAt
-  exact ((h1.mul h2).mul h3).mul continuousAt_const
+  apply sum_subset
+  · intro j hj; simp only [mem_range] at hj ⊢; omega
+  · intro j _ hj
+    simp only [mem_range, not_lt] at hj
+    rw [qb_eq_zero n (k + j) q (by omega)]; ring
 
-private lemma R_continuousAt (n : ℕ) (x t : ℝ) {q : ℝ} (hq : 0 < q) :
-    ContinuousAt (fun q' : ℝ ↦ R n x t q') q := by
+lemma D_rec (n k : ℕ) (t q : ℝ) :
+    D (n+1) (k+1) t q = D n k (q^2*t) q + q^(k+1)*(1+q*t)*D n (k+1) (q^2*t) q
+      + q^(2*k+4)*t*D n (k+2) (q^2*t) q := by
+  have L := D_long (n+1) (k+1) t q (n+3) (by omega)
+  have A1 := D_long n k (q^2*t) q (n+3) (by omega)
+  have A2 := D_long n (k+1) (q^2*t) q (n+3) (by omega)
+  have A3 := D_long n (k+1) (q^2*t) q (n+2) (by omega)
+  have A4 := D_long n (k+2) (q^2*t) q (n+2) (by omega)
+  rw [sum_range_succ'] at L A1 A2
+  have key : ∀ j, Dt (n+1) (k+1) t q (j+1) = Dt n k (q^2*t) q (j+1)
+      + q^(k+1) * Dt n (k+1) (q^2*t) q (j+1) + q^(k+1)*q*t * Dt n (k+1) (q^2*t) q j
+      + q^(2*k+4)*t*Dt n (k+2) (q^2*t) q j := by
+    intro j
+    unfold Dt
+    have e1 : k + 1 + (j + 1) = (k + j + 1) + 1 := by ring
+    have e2 : k + (j + 1) = k + j + 1 := by ring
+    have e3 : k + 1 + j = k + j + 1 := by ring
+    have e4 : k + 2 + j = k + j + 1 + 1 := by ring
+    rw [e1, e2, e3, e4, pascalA n j, pascalA n (k + j + 1)]
+    ring
+  have key0 : Dt (n+1) (k+1) t q 0 = Dt n k (q^2*t) q 0 + q^(k+1) * Dt n (k+1) (q^2*t) q 0 := by
+    unfold Dt
+    simp only [add_zero, qb_zero_right]
+    rw [pascalA n k]; ring
+  have hs : ∑ j ∈ range (n+2), Dt (n+1) (k+1) t q (j+1) = ∑ j ∈ range (n+2),
+      (Dt n k (q^2*t) q (j+1) + q^(k+1) * Dt n (k+1) (q^2*t) q (j+1)
+       + q^(k+1)*q*t * Dt n (k+1) (q^2*t) q j + q^(2*k+4)*t*Dt n (k+2) (q^2*t) q j) :=
+    sum_congr rfl fun j _ => key j
+  rw [sum_add_distrib, sum_add_distrib, sum_add_distrib, ← mul_sum, ← mul_sum, ← mul_sum] at hs
+  rw [L, A1, A2, hs, key0]
+  rw [show q^(k+1)*(1+q*t)*(∑ j ∈ range (n+2), Dt n (k+1) (q^2*t) q (j+1)
+      + Dt n (k+1) (q^2*t) q 0) = q^(k+1)*(∑ j ∈ range (n+2), Dt n (k+1) (q^2*t) q (j+1)
+      + Dt n (k+1) (q^2*t) q 0) + q^(k+1)*q*t*D n (k+1) (q^2*t) q by
+    rw [A2]; ring]
+  rw [A3, A4]; ring
+
+lemma D_rec0 (n : ℕ) (t q : ℝ) :
+    D (n+1) 0 t q = (1+q*t)*D n 0 (q^2*t) q + 2*q^2*t*D n 1 (q^2*t) q := by
+  have L := D_long (n+1) 0 t q (n+3) (by omega)
+  have A1 := D_long n 0 (q^2*t) q (n+3) (by omega)
+  have A3 := D_long n 0 (q^2*t) q (n+2) (by omega)
+  have A4 := D_long n 1 (q^2*t) q (n+2) (by omega)
+  rw [sum_range_succ'] at L A1
+  have key : ∀ j, Dt (n+1) 0 t q (j+1) = Dt n 0 (q^2*t) q (j+1)
+      + q*t * Dt n 0 (q^2*t) q j + 2*q^2*t*Dt n 1 (q^2*t) q j := by
+    intro j
+    unfold Dt
+    have e2 : 1 + j = j + 1 := by ring
+    simp only [zero_add, e2]
+    rw [pascalA n j]
+    ring
+  have key0 : Dt (n+1) 0 t q 0 = Dt n 0 (q^2*t) q 0 := by
+    unfold Dt; simp [qb_zero_right]
+  have hs : ∑ j ∈ range (n+2), Dt (n+1) 0 t q (j+1) = ∑ j ∈ range (n+2),
+      (Dt n 0 (q^2*t) q (j+1) + q*t * Dt n 0 (q^2*t) q j + 2*q^2*t*Dt n 1 (q^2*t) q j) :=
+    sum_congr rfl fun j _ => key j
+  rw [sum_add_distrib, sum_add_distrib, ← mul_sum, ← mul_sum] at hs
+  rw [L, hs, key0]
+  rw [show (1+q*t)*D n 0 (q^2*t) q = D n 0 (q^2*t) q + q*t*D n 0 (q^2*t) q by ring]
+  nth_rewrite 1 [A1]
+  rw [A3, A4]; ring
+
+
+lemma qb_div {q : ℝ} (hq : 0 < q) (a b : ℕ) (h : b ≤ a) :
+    qbinomAt a b q = qf q a / (qf q b * qf q (a - b)) := by
+  rw [eq_div_iff (by have := qf_pos hq b; have := qf_pos hq (a-b); positivity)]
+  exact qb_fact a b q h
+
+lemma qb_pos {q : ℝ} (hq : 0 < q) (a b : ℕ) (h : b ≤ a) : 0 < qbinomAt a b q := by
+  rw [qb_div hq a b h]
+  have := qf_pos hq a; have := qf_pos hq b; have := qf_pos hq (a-b); positivity
+
+noncomputable def TT (q : ℝ) (i j l : ℕ) : ℝ :=
+  (-1:ℝ)^(j+l) * q^((j+l)*(j+l-1)/2 + (i+1)*j) *
+    ((if j = 0 then 0 else qbinomAt (i+j-1) (j-1) q * qbinomAt (i+l-1) l q)
+      + q^j * qbinomAt (i+l) l q * qbinomAt (i+j-1) j q)
+
+lemma core_eq {q : ℝ} (hq : 0 < q) (j l e : ℕ) :
+    qbinomAt (j+l+1+e) (j+l) q * qbinomAt (j+l) j q * qbinomAt (e+j) j q
+      = qbinomAt (j+l+e) j q *
+        ((if j = 0 then 0 else qbinomAt (e+j) (j-1) q * qbinomAt (l+e) l q)
+          + q^j * qbinomAt (l+1+e) l q * qbinomAt (e+j) j q) := by
+  have F := fun n => qf_pos hq n
+  rw [qb_div hq _ _ (by omega), qb_div hq (j+l) j (by omega), qb_div hq (e+j) j (by omega),
+    qb_div hq (j+l+e) j (by omega), qb_div hq (l+1+e) l (by omega)]
+  have e1 : j + l + 1 + e - (j + l) = e + 1 := by omega
+  have e2 : j + l - j = l := by omega
+  have e3 : e + j - j = e := by omega
+  have e4 : j + l + e - j = l + e := by omega
+  have e5 : l + 1 + e - l = e + 1 := by omega
+  rw [e1, e2, e3, e4, e5]
+  have r1 : qf q (j+l+1+e) = qf q (j+l+e) * qi q (j+l+e+1) := by
+    rw [show j+l+1+e = (j+l+e)+1 by ring, qf_succ]
+  have r2 : qf q (l+1+e) = qf q (l+e) * qi q (l+e+1) := by
+    rw [show l+1+e = (l+e)+1 by ring, qf_succ]
+  have r3 : qf q (e+1) = qf q e * qi q (e+1) := qf_succ q e
+  have r4 : qi q (j+l+e+1) = qi q j + q^j * qi q (l+e+1) := by
+    rw [← qi_add]; congr 1; ring
+  have hi1 : 0 < qi q (e+1) := qi_pos hq _ (by omega)
+  have hi2 : 0 < qi q (l+e+1) := qi_pos hq _ (by omega)
+  rcases j with _ | J
+  · have qf0 : qf q 0 = 1 := by simp [qf]
+    have qi0 : qi q 0 = 0 := by simp [qi]
+    simp only [if_true, add_zero, zero_add, pow_zero] at r1 r4 ⊢
+    simp only [r1, r3, qf0]
+    have := F e; have := F l; have := F (l+e)
+    field_simp
+  · simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel]
+    rw [qb_div hq _ _ (by omega), qb_div hq (l+e) l (by omega)]
+    have e6 : e + (J+1) - J = e + 1 := by omega
+    have e7 : l + e - l = e := by omega
+    rw [e6, e7, r1, r2, r3, r4]
+    have r5 : qf q (J+1) = qf q J * qi q (J+1) := qf_succ q J
+    have r6 : qf q (e + (J+1)) = qf q (e+J) * qi q (e+J+1) := by
+      rw [show e+(J+1) = (e+J)+1 by ring, qf_succ]
+    rw [r5]
+    have := F J; have := F e; have := F l; have := F (l+e); have := F (e+J)
+    have := F (J+1+l+e); have := F (J+1+l); have := F (e+(J+1))
+    have hJ : 0 < qi q (J+1) := qi_pos hq _ (by omega)
+    field_simp
+
+
+lemma Rterm_lt {q : ℝ} (hq : 0 < q) (t : ℝ) (n k : ℕ) (hk : k < n) :
+    (-1:ℝ)^k * q^(k*(k-1)/2) * qbinomAt n k q * c n k t q
+      = ∑ j ∈ range (k+1), TT q (n-k) j (k-j) * t^j := by
+  unfold c
+  rw [dif_pos hk, mul_sum]
+  refine sum_congr rfl fun j hj => ?_
+  rw [mem_range] at hj
+  obtain ⟨l, rfl⟩ : ∃ l, k = j + l := ⟨k - j, by omega⟩
+  obtain ⟨e, rfl⟩ : ∃ e, n = j + l + 1 + e := ⟨n - (j+l) - 1, by omega⟩
+  have h0 := core_eq hq j l e
+  have hp := qb_pos hq (j+l+e) j (by omega)
+  have a1 : j + l + 1 + e + j - (j + l) - 1 = e + j := by omega
+  have a2 : j + l + 1 + e - 1 = j + l + e := by omega
+  have a3 : j + l + 1 + e + 1 - (j + l) = e + 2 := by omega
+  have a4 : j + l + 1 + e - (j + l) = e + 1 := by omega
+  have a5 : j + l - j = l := by omega
+  have a6 : e + 1 + j - 1 = e + j := by omega
+  have a7 : e + 1 + l - 1 = l + e := by omega
+  have a8 : e + 1 + l = l + 1 + e := by omega
+  rw [a1, a2, a3, a4, a5]
+  unfold TT
+  rw [a6, a7, a8]
+  have : (e + 1 + 1) = e + 2 := rfl
+  rw [this]
+  rw [pow_add]
+  field_simp
+  linear_combination (q ^ ((j + l) * (j + l - 1) / 2) * q ^ ((e + 2) * j) * t ^ j) * h0
+
+lemma Rterm_eq {q : ℝ} (t : ℝ) (n : ℕ) :
+    (-1:ℝ)^n * q^(n*(n-1)/2) * qbinomAt n n q * c n n t q
+      = ∑ j ∈ range (n+1), TT q (n-n) j (n-j) * t^j := by
+  rw [Nat.sub_self, qb_self]
+  rcases n with _ | m
+  · simp [c, TT, qb_zero_right]
+  · unfold c
+    rw [dif_neg (by omega), dif_neg (by omega)]
+    rw [sum_range_succ, sum_range_succ']
+    rw [sum_eq_zero]
+    · unfold TT
+      simp only [Nat.sub_self, add_zero, zero_add, Nat.succ_ne_zero, if_false, if_true,
+        Nat.add_sub_cancel, qb_self]
+      rw [qb_eq_zero m (m+1) q (by omega)]
+      simp only [Nat.sub_zero, Nat.add_sub_cancel, mul_zero, add_zero, pow_zero]
+      ring
+    · intro j hj
+      rw [mem_range] at hj
+      unfold TT
+      rw [if_neg (by omega)]
+      have b1 : 0 + (j+1) - 1 = j := by omega
+      have b2 : 0 + (m + 1 - (j + 1)) - 1 = m - j - 1 := by omega
+      have b3 : 0 + (m + 1 - (j + 1)) = m - j := by omega
+      rw [b1, b2, b3, qb_eq_zero (m-j-1) (m+1-(j+1)) q (by omega),
+        qb_eq_zero j (j+1) q (by omega)]
+      ring
+
+
+noncomputable def Bx (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) : ℝ :=
+  ∑ i ∈ range a, ∑ j ∈ range b, ∑ l ∈ range c, if i + j + l = n then G i j l else 0
+
+lemma sum_trunc (f : ℕ → ℝ) (a n : ℕ) (h : n < a) (hf : ∀ i, n < i → f i = 0) :
+    ∑ i ∈ range a, f i = ∑ i ∈ range (n+1), f i := by
+  symm
+  apply sum_subset
+  · intro i hi; simp only [mem_range] at hi ⊢; omega
+  · intro i _ hi; simp only [mem_range, not_lt] at hi; exact hf i (by omega)
+
+lemma Bx_ext (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) (ha : n < a) (hb : n < b) (hc : n < c) :
+    Bx a b c n G = Bx (n+1) (n+1) (n+1) n G := by
+  unfold Bx
+  rw [sum_trunc _ a n ha]
+  · refine sum_congr rfl fun i _ => ?_
+    rw [sum_trunc _ b n hb]
+    · refine sum_congr rfl fun j _ => ?_
+      rw [sum_trunc _ c n hc]
+      intro l hl; rw [if_neg (by omega)]
+    · intro j hj; exact sum_eq_zero fun l _ => if_neg (by omega)
+  · intro i hi; exact sum_eq_zero fun j _ => sum_eq_zero fun l _ => if_neg (by omega)
+
+lemma Bx_ext2 (a b c a' b' c' n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) (ha : n < a) (hb : n < b)
+    (hc : n < c) (ha' : n < a') (hb' : n < b') (hc' : n < c') :
+    Bx a b c n G = Bx a' b' c' n G := by
+  rw [Bx_ext a b c n G ha hb hc, Bx_ext a' b' c' n G ha' hb' hc']
+
+lemma Bx_shI (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) :
+    Bx (a+1) b c (n+1) (fun i j l => if i = 0 then 0 else G (i-1) j l) = Bx a b c n G := by
+  unfold Bx
+  rw [sum_range_succ']
+  simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, if_true, ite_self, sum_const_zero,
+    add_zero]
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
+  have : i + 1 + j + l = n + 1 ↔ i + j + l = n := by omega
+  simp only [this]
+
+lemma Bx_shJ (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) :
+    Bx a (b+1) c (n+1) (fun i j l => if j = 0 then 0 else G i (j-1) l) = Bx a b c n G := by
+  unfold Bx
+  refine sum_congr rfl fun i _ => ?_
+  rw [sum_range_succ']
+  simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, if_true, ite_self, sum_const_zero,
+    add_zero]
+  refine sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
+  have : i + (j + 1) + l = n + 1 ↔ i + j + l = n := by omega
+  simp only [this]
+
+lemma Bx_shL (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) :
+    Bx a b (c+1) (n+1) (fun i j l => if l = 0 then 0 else G i j (l-1)) = Bx a b c n G := by
+  unfold Bx
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+  rw [sum_range_succ']
+  simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, if_true, ite_self, add_zero]
+  refine sum_congr rfl fun l _ => ?_
+  have : i + j + (l + 1) = n + 1 ↔ i + j + l = n := by omega
+  simp only [this]
+
+lemma Bx_mul (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) (r : ℝ) :
+    r * Bx a b c n G = Bx a b c n (fun i j l => r * G i j l) := by
+  unfold Bx
+  simp only [mul_sum, mul_ite, mul_zero]
+
+lemma Bx_add (a b c n : ℕ) (G H : ℕ → ℕ → ℕ → ℝ) :
+    Bx a b c n G + Bx a b c n H = Bx a b c n (fun i j l => G i j l + H i j l) := by
+  unfold Bx
+  simp only [← sum_add_distrib]
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
+  split_ifs <;> simp
+
+lemma Bx_congr (a b c n : ℕ) (G H : ℕ → ℕ → ℕ → ℝ)
+    (h : ∀ i j l, i + j + l = n → G i j l = H i j l) :
+    Bx a b c n G = Bx a b c n H := by
+  unfold Bx
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
+  split_ifs with h1
+  · exact h i j l h1
+  · rfl
+
+lemma Bx_tri (n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) :
+    ∑ k ∈ range (n+1), ∑ j ∈ range (k+1), G (n-k) j (k-j) = Bx (n+1) (n+1) (n+1) n G := by
+  unfold Bx
+  have h1 : ∀ i j, ∑ l ∈ range (n+1), (if i + j + l = n then G i j l else 0)
+      = if i + j ≤ n then G i j (n - i - j) else 0 := by
+    intro i j
+    split_ifs with h
+    · rw [sum_eq_single (n - i - j)]
+      · rw [if_pos (by omega)]
+      · intro l _ hl; rw [if_neg (by omega)]
+      · intro hl; simp at hl; omega
+    · exact sum_eq_zero fun l _ => if_neg (by omega)
+  simp only [h1]
+  rw [← sum_range_reflect]
+  refine sum_congr rfl fun k hk => ?_
+  rw [mem_range] at hk
+  have e : n + 1 - 1 - k = n - k := by omega
+  rw [e, sum_trunc (fun j => if k + j ≤ n then G k j (n - k - j) else 0) (n+1) (n-k) (by omega)
+    (fun j hj => if_neg (by omega))]
+  refine sum_congr rfl fun j hj => ?_
+  rw [mem_range] at hj
+  rw [if_pos (by omega)]
+  have e2 : n - (n - k) = k := by omega
+  rw [e2]
+
+
+noncomputable def PP (q : ℝ) (i j l : ℕ) : ℝ :=
+  (if j = 0 then 0 else qbinomAt (i+j-1) (j-1) q * qbinomAt (i+l-1) l q)
+      + q^j * qbinomAt (i+l) l q * qbinomAt (i+j-1) j q
+
+lemma TT_def (q : ℝ) (i j l : ℕ) :
+    TT q i j l = (-1:ℝ)^(j+l) * q^((j+l)*(j+l-1)/2 + (i+1)*j) * PP q i j l := rfl
+
+lemma PP_JL (q : ℝ) (p J L : ℕ) :
+    q^(J+1) * PP q p (J+1) (L+1) = PP q (p+1) (J+1) (L+1) - q^(p+1) * PP q (p+1) (J+1) L
+      - PP q (p+1) J (L+1) + q^(p+1) * PP q (p+1) J L := by
+  unfold PP
+  have n1 : p + 1 + J - 1 = p + J := by omega
+  have n2 : p + 1 + (L + 1) - 1 = p + L + 1 := by omega
+  have n3 : p + 1 + (L + 1) = p + L + 2 := by omega
+  have n4 : p + 1 + L - 1 = p + L := by omega
+  have n5 : p + 1 + L = p + L + 1 := by omega
+  have n6 : p + (J + 1) - 1 = p + J := by omega
+  have n7 : p + (L + 1) - 1 = p + L := by omega
+  have n8 : p + (L + 1) = p + L + 1 := by omega
+  have n9 : p + 1 + (J + 1) - 1 = p + J + 1 := by omega
+  simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, n1, n3, n5, n6, n8, n9]
+  have F1 : qbinomAt (p+J+1) J q - (if J = 0 then 0 else qbinomAt (p+J) (J-1) q)
+      = q^J * qbinomAt (p+J) J q := by
+    rcases J with _ | K
+    · simp [qb_zero_right]
+    · simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel]
+      rw [show p + (K+1) + 1 = (p + K + 1) + 1 by ring, show p + (K+1) = p + K + 1 by ring,
+        pascalA]; ring
+  have F2 := pascalB (p+L) L q
+  have F3 := pascalB (p+L+1) L q
+  rw [show p + L + 1 + 1 = p + L + 2 by ring] at F3
+  have m1 : p + L + 2 - 1 = p + L + 1 := by omega
+  have i1 : ∀ Y : ℝ, (if J = 0 then 0 else qbinomAt (p+J) (J-1) q * Y)
+      = (if J = 0 then 0 else qbinomAt (p+J) (J-1) q) * Y := by
+    intro Y; split_ifs <;> simp
+  simp only [m1, i1]
+  have F4 := pascalA (p+J) J q
+  rw [show p + L - L = p by omega] at F2
+  rw [show p + L + 1 - L = p + 1 by omega] at F3
+  linear_combination
+    (-(qbinomAt (p+L+1) (L+1) q - q^(p+1) * qbinomAt (p+L) L q)) * F1
+    - (q^(J+1) * qbinomAt (p+J+1) (J+1) q - q^J * qbinomAt (p+J) J q) * F3
+    + (- q^(J+1) * qbinomAt (p+L+1) (L+1) q) * F4
+    + (- q^(J+1) * qbinomAt (p+J) J q) * F2
+
+
+lemma PP_0L (q : ℝ) (p L : ℕ) :
+    PP q p 0 (L+1) = PP q (p+1) 0 (L+1) - q^(p+1) * PP q (p+1) 0 L := by
+  unfold PP
+  simp only [if_true, zero_add, pow_zero, one_mul, qb_zero_right, mul_one]
+  have F3 := pascalB (p+L+1) L q
+  rw [show p + L + 1 - L = p + 1 by omega] at F3
+  rw [show p + (L+1) = p + L + 1 by ring, show p + 1 + (L+1) = p + L + 1 + 1 by ring,
+    show p + 1 + L = p + L + 1 by ring, F3]
+  ring
+
+lemma PP_J0 (q : ℝ) (p J : ℕ) :
+    q^(J+1) * PP q p (J+1) 0 = PP q (p+1) (J+1) 0 - PP q (p+1) J 0 := by
+  unfold PP
+  have n1 : p + 1 + J - 1 = p + J := by omega
+  have n6 : p + (J + 1) - 1 = p + J := by omega
+  have n9 : p + 1 + (J + 1) - 1 = p + J + 1 := by omega
+  simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, n1, n6, n9, add_zero,
+    qb_zero_right, mul_one]
+  have F1 : qbinomAt (p+J+1) J q - (if J = 0 then 0 else qbinomAt (p+J) (J-1) q)
+      = q^J * qbinomAt (p+J) J q := by
+    rcases J with _ | K
+    · simp [qb_zero_right]
+    · simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel]
+      rw [show p + (K+1) + 1 = (p + K + 1) + 1 by ring, show p + (K+1) = p + K + 1 by ring,
+        pascalA]; ring
+  have F4 := pascalA (p+J) J q
+  linear_combination (-1:ℝ) * F1 - q^(J+1) * F4
+
+lemma PP_00 (q : ℝ) (p : ℕ) : PP q p 0 0 = PP q (p+1) 0 0 := by
+  unfold PP; simp [qb_zero_right]
+
+lemma PP_zero (q : ℝ) (j l : ℕ) :
+    PP q 0 j l = if j = 0 then 1 else if l = 0 then 1 else 0 := by
+  unfold PP
+  rcases j with _ | J <;> rcases l with _ | L
+  · simp [qb_zero_right]
+  · simp [qb_self]
+  · simp only [Nat.succ_ne_zero, if_false, if_true, zero_add, Nat.add_sub_cancel, qb_self,
+      qb_zero_right]
+    rw [qb_eq_zero J (J+1) q (by omega)]; ring
+  · simp only [Nat.succ_ne_zero, if_false, zero_add, Nat.add_sub_cancel, qb_self]
+    rw [qb_eq_zero J (J+1) q (by omega), qb_eq_zero L (L+1) q (by omega)]; ring
+
+lemma tri_succ (n : ℕ) : (n+1)*(n+1-1)/2 = n*(n-1)/2 + n := by
+  rcases n with _ | k
+  · simp
+  · simp only [Nat.add_sub_cancel]
+    have : (k + 1 + 1) * (k + 1) = (k + 1) * k + (k+1) * 2 := by ring
+    rw [this, Nat.add_mul_div_right _ _ (by norm_num)]
+
+
+lemma tri_of (a b : ℕ) (h : a = b + 1) : a * (a - 1) / 2 = b * (b - 1) / 2 + b := by
+  subst h; exact tri_succ b
+
+lemma TT_s (q : ℝ) (i j l T : ℕ) (hT : (j+l)*(j+l-1)/2 = T) :
+    TT q i j l = (-1:ℝ)^(j+l) * q^(T + (i+1)*j) * PP q i j l := by
+  rw [TT_def, hT]
+
+lemma key (q : ℝ) (i j l m : ℕ) (hm : i + j + l = m + 1) (h2 : ¬(i = 0 ∧ j = 1 ∧ l = 1)) :
+    (if i = 0 then 0 else q^(2*j) * TT q (i-1) j l) = TT q i j l
+      + (if l = 0 then 0 else q^m * TT q i j (l-1))
+      + (if j = 0 then 0 else q^(m+1) * TT q i (j-1) l)
+      + (if j = 0 then 0 else if l = 0 then 0 else q^(2*m) * TT q i (j-1) (l-1)) := by
+  rcases i with _ | p <;> rcases j with _ | J <;> rcases l with _ | L
+  · omega
+  · -- (0,0,L+1)
+    rw [show m = L by omega]
+    simp only [Nat.succ_ne_zero, if_false, if_true, Nat.add_sub_cancel]
+    rw [TT_s q 0 0 (L+1) (L*(L-1)/2 + L) (by rw [zero_add]; exact tri_succ L),
+      TT_s q 0 0 L (L*(L-1)/2) (by rw [zero_add]), PP_zero, PP_zero]
+    simp only [if_true]
+    ring
+  · -- (0,J+1,0)
+    rw [show m = J by omega]
+    simp only [Nat.succ_ne_zero, if_false, if_true, Nat.add_sub_cancel]
+    rw [TT_s q 0 (J+1) 0 (J*(J-1)/2 + J) (by rw [add_zero]; exact tri_succ J),
+      TT_s q 0 J 0 (J*(J-1)/2) (by rw [add_zero]), PP_zero, PP_zero]
+    simp only [Nat.succ_ne_zero, if_false, if_true, ite_self]
+    try ring
+  · -- (0,J+1,L+1)
+    rw [show m = J + L + 1 by omega]
+    simp only [Nat.succ_ne_zero, if_false, if_true, Nat.add_sub_cancel]
+    rw [TT_s q 0 (J+1) (L+1) ((J+L)*(J+L-1)/2 + (J+L) + (J+L+1))
+        (by rw [tri_of _ (J+L+1) (by ring), tri_succ]),
+      TT_s q 0 (J+1) L ((J+L)*(J+L-1)/2 + (J+L)) (by rw [tri_of _ (J+L) (by ring)]),
+      TT_s q 0 J (L+1) ((J+L)*(J+L-1)/2 + (J+L)) (by rw [tri_of _ (J+L) (by ring)]),
+      TT_s q 0 J L ((J+L)*(J+L-1)/2) rfl, PP_zero, PP_zero, PP_zero, PP_zero]
+    rcases J with _ | J' <;> rcases L with _ | L'
+    · simp at h2
+    · simp only [Nat.succ_ne_zero, if_false, if_true]; try ring
+    · simp only [Nat.succ_ne_zero, if_false, if_true]; try ring
+    · simp only [Nat.succ_ne_zero, if_false, if_true]; try ring
+  · -- (p+1,0,0)
+    rw [show m = p by omega]
+    simp only [Nat.succ_ne_zero, if_false, if_true, Nat.add_sub_cancel]
+    rw [TT_s q p 0 0 0 rfl, TT_s q (p+1) 0 0 0 rfl, PP_00]
+    ring
+  · -- (p+1,0,L+1)
+    rw [show m = p + L + 1 by omega]
+    simp only [Nat.succ_ne_zero, if_false, if_true, Nat.add_sub_cancel]
+    rw [TT_s q p 0 (L+1) (L*(L-1)/2 + L) (by rw [zero_add]; exact tri_succ L),
+      TT_s q (p+1) 0 (L+1) (L*(L-1)/2 + L) (by rw [zero_add]; exact tri_succ L),
+      TT_s q (p+1) 0 L (L*(L-1)/2) (by rw [zero_add])]
+    linear_combination ((-1:ℝ)^(L+1) * q^(L*(L-1)/2 + L)) * PP_0L q p L
+  · -- (p+1,J+1,0)
+    rw [show m = p + J + 1 by omega]
+    simp only [Nat.succ_ne_zero, if_false, if_true, Nat.add_sub_cancel]
+    rw [TT_s q p (J+1) 0 (J*(J-1)/2 + J) (by rw [add_zero]; exact tri_succ J),
+      TT_s q (p+1) (J+1) 0 (J*(J-1)/2 + J) (by rw [add_zero]; exact tri_succ J),
+      TT_s q (p+1) J 0 (J*(J-1)/2) (by rw [add_zero])]
+    linear_combination ((-1:ℝ)^(J+1) * q^(J*(J-1)/2 + J + (p+2)*(J+1))) * PP_J0 q p J
+  · -- (p+1,J+1,L+1)
+    rw [show m = p + J + L + 2 by omega]
+    simp only [Nat.succ_ne_zero, if_false, if_true, Nat.add_sub_cancel]
+    rw [TT_s q p (J+1) (L+1) ((J+L)*(J+L-1)/2 + (J+L) + (J+L+1))
+        (by rw [tri_of _ (J+L+1) (by ring), tri_succ]),
+      TT_s q (p+1) (J+1) (L+1) ((J+L)*(J+L-1)/2 + (J+L) + (J+L+1))
+        (by rw [tri_of _ (J+L+1) (by ring), tri_succ]),
+      TT_s q (p+1) (J+1) L ((J+L)*(J+L-1)/2 + (J+L)) (by rw [tri_of _ (J+L) (by ring)]),
+      TT_s q (p+1) J (L+1) ((J+L)*(J+L-1)/2 + (J+L)) (by rw [tri_of _ (J+L) (by ring)]),
+      TT_s q (p+1) J L ((J+L)*(J+L-1)/2) rfl]
+    linear_combination ((-1:ℝ)^(J+L) * q^((J+L)*(J+L-1)/2 + (J+L) + (J+L+1) + (p+2)*(J+1)))
+      * PP_JL q p J L
+
+
+lemma R_box {q : ℝ} (hq : 0 < q) (m : ℕ) (x t : ℝ) :
+    R m x t q = Bx (m+1) (m+1) (m+1) m (fun i j l => TT q i j l * x^i * t^j) := by
+  rw [← Bx_tri]
   unfold R
-  apply continuousAt_sum'
-  intro k _
-  have h1 : ContinuousAt (fun q' : ℝ ↦ (-1 : ℝ) ^ k * q' ^ (k * (k - 1) / 2)) q := by fun_prop
-  have h2 : ContinuousAt (fun q' : ℝ ↦ qbinomAt n k q') q :=
-    (qbinomAt_continuous n k).continuousAt
-  have h3 : ContinuousAt (fun q' : ℝ ↦ c n k t q') q := c_continuousAt n k t hq
-  exact ((h1.mul h2).mul h3).mul continuousAt_const
+  refine sum_congr rfl fun k hk => ?_
+  rw [mem_range] at hk
+  rw [show ∀ a b c d e : ℝ, a * b * c * d * e = (a * b * c * d) * e from fun _ _ _ _ _ => by ring]
+  rcases Nat.lt_or_ge k m with h | h
+  · rw [Rterm_lt hq t m k h, sum_mul]
+    refine sum_congr rfl fun j _ => by ring
+  · obtain rfl : k = m := by omega
+    rw [Rterm_eq t k, sum_mul]
+    refine sum_congr rfl fun j _ => by ring
 
-end OMA_mo_255215
+lemma rec_gen {q : ℝ} (hq : 0 < q) (m : ℕ) (hm : 2 ≤ m) (x t : ℝ) :
+    x * R m x (q^2*t) q = R (m+1) x t q + q^m * R m x t q + q^(m+1) * t * R m x t q
+      + q^(2*m) * t * R (m-1) x t q := by
+  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+  simp only [Nat.add_sub_cancel]
+  rw [R_box hq, R_box hq, R_box hq, R_box hq]
+  have h1 : x * Bx (k+1+1) (k+1+1) (k+1+1) (k+1) (fun i j l => TT q i j l * x^i * (q^2*t)^j)
+      = Bx (k+1+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) (fun i j l => if i = 0 then 0 else
+          x * (TT q (i-1) j l * x^(i-1) * (q^2*t)^j)) := by
+    rw [Bx_mul, Bx_ext2 (k+1+1) (k+1+1) (k+1+1) (k+1+1) (k+1+1+1) (k+1+1+1) _ _
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), ← Bx_shI]
+  have h2 : q^(k+1) * Bx (k+1+1) (k+1+1) (k+1+1) (k+1) (fun i j l => TT q i j l * x^i * t^j)
+      = Bx (k+1+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) (fun i j l => if l = 0 then 0 else
+          q^(k+1) * (TT q i j (l-1) * x^i * t^j)) := by
+    rw [Bx_mul, Bx_ext2 (k+1+1) (k+1+1) (k+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) _ _
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), ← Bx_shL]
+  have h3 : q^(k+1+1) * t * Bx (k+1+1) (k+1+1) (k+1+1) (k+1) (fun i j l => TT q i j l * x^i * t^j)
+      = Bx (k+1+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) (fun i j l => if j = 0 then 0 else
+          q^(k+1+1) * t * (TT q i (j-1) l * x^i * t^(j-1))) := by
+    rw [Bx_mul, Bx_ext2 (k+1+1) (k+1+1) (k+1+1) (k+1+1+1) (k+1+1) (k+1+1+1) _ _
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), ← Bx_shJ]
+  have h4 : q^(2*(k+1)) * t * Bx (k+1) (k+1) (k+1) k (fun i j l => TT q i j l * x^i * t^j)
+      = Bx (k+1+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) (fun i j l => if l = 0 then 0 else
+          if j = 0 then 0 else
+          q^(2*(k+1)) * t * (TT q i (j-1) (l-1) * x^i * t^(j-1))) := by
+    rw [Bx_mul, Bx_ext2 (k+1) (k+1) (k+1) (k+1+1) (k+1) (k+1+1) _ _
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), ← Bx_shJ,
+      Bx_ext2 (k+1+1) (k+1+1) (k+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) _ _
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), ← Bx_shL]
+  rw [h1, h2, h3, h4]
+  rw [Bx_add, Bx_add, Bx_add]
+  apply Bx_congr
+  intro i j l hijl
+  have K := key q i j l (k+1) hijl (by omega)
+  have K' := congrArg (· * (x^i * t^j)) K
+  rcases i with _ | i <;> rcases j with _ | j <;> rcases l with _ | l <;>
+    simp only [Nat.succ_ne_zero, if_false, if_true, Nat.add_sub_cancel] at K' ⊢ <;>
+    linear_combination K'
+
+
+lemma R0 (x t q : ℝ) : R 0 x t q = 1 := by
+  simp [R, c, qb_zero_right]
+
+lemma R1 (x t q : ℝ) : R 1 x t q = x - (1 + q*t) := by
+  simp [R, c, sum_range_succ, qb_zero_right, qb_self]
+  ring
+
+lemma qb21 (q : ℝ) : qbinomAt 2 1 q = 1 + q := by
+  rw [show (2:ℕ) = 1 + 1 from rfl, pascalB, qb_self, qb_zero_right]; simp
+
+lemma R2 (x t q : ℝ) : R 2 x t q = x^2 - (1+q)*(1+q^2*t)*x + q*(1+q^2*t^2) := by
+  simp [R, c, sum_range_succ, qb_zero_right, qb_self, qb21]
+  ring
+
+
+noncomputable def EE (x t q : ℝ) (k : ℕ) : ℝ :=
+  if k = 0 then 0 else if k = 1 then 2*q^2*t*R 0 x t q else q^(2*k)*t*R (k-1) x t q
+
+lemma recE {q : ℝ} (hq : 0 < q) (x t : ℝ) (k : ℕ) :
+    x * R k x (q^2*t) q = R (k+1) x t q + q^k*(1+q*t)*R k x t q + EE x t q k := by
+  unfold EE
+  rcases k with _ | k
+  · simp only [if_true, R0, zero_add, R1]; ring
+  · rcases k with _ | k
+    · simp only [Nat.succ_ne_zero, if_false, if_true, zero_add, R0, R1,
+        show (1:ℕ) + 1 = 2 from rfl, R2]; ring
+    · simp only [Nat.succ_ne_zero, if_false, show k + 1 + 1 ≠ 1 by omega]
+      rw [rec_gen hq (k+1+1) (by omega)]; ring
+
+lemma D_zero (n k : ℕ) (t q : ℝ) (h : n < k) : D n k t q = 0 := by
+  unfold D
+  rw [show n - k = 0 by omega, sum_range_one, qb_eq_zero n (k + 0) q (by omega)]; ring
+
+lemma main_step {q : ℝ} (hq : 0 < q) (x t : ℝ) (n : ℕ) :
+    ∑ k ∈ range (n+2), D (n+1) k t q * R k x t q
+      = x * ∑ k ∈ range (n+1), D n k (q^2*t) q * R k x (q^2*t) q := by
+  set t' := q^2*t with ht'
+  have hL : ∑ k ∈ range (n+2), D (n+1) k t q * R k x t q
+      = ∑ k ∈ range (n+1), D n k t' q * R (k+1) x t q
+        + ∑ k ∈ range (n+1), q^(k+1)*(1+q*t)*D n (k+1) t' q * R (k+1) x t q
+        + ∑ k ∈ range (n+1), q^(2*k+4)*t*D n (k+2) t' q * R (k+1) x t q
+        + ((1+q*t)*D n 0 t' q + 2*q^2*t*D n 1 t' q) * R 0 x t q := by
+    rw [sum_range_succ', D_rec0, ← sum_add_distrib, ← sum_add_distrib]
+    congr 1
+    refine sum_congr rfl fun k _ => ?_
+    rw [D_rec]; ring
+  have hR : x * ∑ k ∈ range (n+1), D n k t' q * R k x t' q
+      = ∑ k ∈ range (n+1), D n k t' q * R (k+1) x t q
+        + ∑ k ∈ range (n+1), D n k t' q * (q^k*(1+q*t)*R k x t q)
+        + ∑ k ∈ range (n+1), D n k t' q * EE x t q k := by
+    rw [mul_sum, ← sum_add_distrib, ← sum_add_distrib]
+    refine sum_congr rfl fun k _ => ?_
+    rw [show x * (D n k t' q * R k x t' q) = D n k t' q * (x * R k x t' q) by ring, ht',
+      recE hq]
+    ring
+  have hB : ∑ k ∈ range (n+1), D n k t' q * (q^k*(1+q*t)*R k x t q)
+      = ∑ k ∈ range (n+1), q^(k+1)*(1+q*t)*D n (k+1) t' q * R (k+1) x t q
+        + (1+q*t)*D n 0 t' q * R 0 x t q := by
+    rw [sum_range_succ', sum_range_succ (fun k => q^(k+1)*(1+q*t)*D n (k+1) t' q * R (k+1) x t q),
+      D_zero n (n+1) t' q (by omega)]
+    simp only [mul_zero, zero_mul, add_zero, pow_zero]
+    congr 1
+    · refine sum_congr rfl fun k _ => by ring
+    · ring
+  have hC : ∑ k ∈ range (n+1), D n k t' q * EE x t q k
+      = ∑ k ∈ range (n+1), q^(2*k+4)*t*D n (k+2) t' q * R (k+1) x t q
+        + 2*q^2*t*D n 1 t' q * R 0 x t q := by
+    have ext : ∑ k ∈ range (n+1), D n k t' q * EE x t q k
+        = ∑ k ∈ range (n+1+1+1), D n k t' q * EE x t q k := by
+      rw [sum_range_succ _ (n+1+1), sum_range_succ _ (n+1), D_zero n (n+1) t' q (by omega),
+        D_zero n (n+1+1) t' q (by omega)]
+      ring
+    rw [ext, sum_range_succ', sum_range_succ']
+    unfold EE
+    simp only [Nat.succ_ne_zero, if_false, if_true, show ∀ k : ℕ, k + 1 + 1 ≠ 1 from
+      fun k => by omega, Nat.add_sub_cancel, mul_zero, add_zero]
+    have : (0:ℕ) + 1 = 1 := rfl
+    simp only [this]
+    congr 1
+    · refine sum_congr rfl fun k _ => ?_
+      rw [show 2 * (k+1+1) = 2*k+4 by ring]; ring
+    · ring
+  rw [hL, hR, hB, hC]
+  ring
+
+end OMA.S_mo_255215
 
 theorem OMA.solution : type_of% @OMA.S_mo_255215.main := by
-  intro n x t q hq0
-  by_cases hq1 : q = 1
-  · subst hq1
-    let f : ℝ → ℝ := fun q' ↦ ∑ k ∈ Finset.range (n + 1), D n k t q' * R k x t q'
-    have hf_cont : ContinuousAt f 1 := by
-      apply OMA_mo_255215.continuousAt_sum'
-      intro k _
-      exact (OMA_mo_255215.D_continuousAt n k t 1).mul
-        (OMA_mo_255215.R_continuousAt k x t zero_lt_one)
-    have h1 : Tendsto f (𝓝[≠] (1 : ℝ)) (𝓝 (f 1)) :=
-      hf_cont.tendsto.mono_left nhdsWithin_le_nhds
-    have h2 : Tendsto f (𝓝[≠] (1 : ℝ)) (𝓝 (x ^ n)) := by
-      refine tendsto_const_nhds.congr' ?_
-      have hpos_mem : Set.Ioi (0 : ℝ) ∈ 𝓝 (1 : ℝ) := Ioi_mem_nhds zero_lt_one
-      filter_upwards [nhdsWithin_le_nhds hpos_mem, self_mem_nhdsWithin] with q' hq'pos hq'ne
-      exact (OMA_mo_255215.main_of_ne_one n x q' hq'pos hq'ne t).symm
-    exact tendsto_nhds_unique h1 h2
-  · exact OMA_mo_255215.main_of_ne_one n x q hq0 hq1 t
+  intro n x t q hq
+  induction n generalizing t with
+  | zero =>
+    simp [OMA.S_mo_255215.D, OMA.S_mo_255215.R0, OMA.S_mo_255215.qb_zero_right]
+  | succ n ih =>
+    rw [OMA.S_mo_255215.main_step hq, ih, pow_succ]
+    ring

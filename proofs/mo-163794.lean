@@ -5,7 +5,6 @@ import Mathlib
 -- μ_t expands bilinearly into the four cross energies ∫∫(x-y)² dU_a dU_b = (a-b)² + 1/6, giving
 -- E(t) = 1/6 + 2t - 2t², so E''(t) = -4 < 0 (in general E'' = -4 |mean μ₀ - mean μ₁|²).
 
-namespace MO163794
 open MeasureTheory Set OMA.S_mo_163794
 
 noncomputable def U (a : ℝ) : Measure ℝ := volume.restrict (Icc a (a + 1))
@@ -72,11 +71,7 @@ lemma deriv_g (t : ℝ) : deriv (fun s : ℝ => 2 - 4 * s) t = -4 := by
   rw [h.deriv]
   norm_num
 
-theorem sol : ∃ μ₀ μ₁ : Measure ℝ,
-    IsProbabilityMeasure μ₀ ∧ IsProbabilityMeasure μ₁ ∧
-    μ₀ ≪ volume ∧ μ₁ ≪ volume ∧
-    Integrable (fun x => x ^ 2) μ₀ ∧ Integrable (fun x => x ^ 2) μ₁ ∧
-    ∀ t ∈ Set.Ioo (0 : ℝ) 1, deriv (deriv (fun s => energy (mix μ₀ μ₁ s))) t < 0 := by
+theorem OMA.solution : type_of% @OMA.S_mo_163794.main := by
   refine ⟨U 0, U 1, inferInstance, inferInstance, Measure.restrict_le_self.absolutelyContinuous,
     Measure.restrict_le_self.absolutelyContinuous, ?_, ?_, ?_⟩
   · exact (continuous_pow 2).continuousOn.integrableOn_compact isCompact_Icc
@@ -89,6 +84,3 @@ theorem sol : ∃ μ₀ μ₁ : Measure ℝ,
   rw [hev.deriv.deriv_eq, deriv_f, deriv_g]
   norm_num
 
-end MO163794
-
-theorem OMA.solution : type_of% @OMA.S_mo_163794.main := MO163794.sol

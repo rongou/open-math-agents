@@ -5,8 +5,36 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a172066.main := by
   intro S c G h1 _ h2 h3 n hn
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have z (k : ℕ) [k.AtLeastTwo] : d⁄dX ℚ (OfNat.ofNat k) = 0 := Derivation.map_natCast _ k
-  have hD : (-2097152*X^18 + 7340032*X^19 + 4194304*X^20)*G = 524288*X^9 - 5242880*X^10 + 17301504*X^11 - 18874368*X^12 - 1572864*X^13 + 6291456*X^14 + (-524288*X^9 + 4194304*X^10 - 9961472*X^11 + 5242880*X^12 + 3670016*X^13 - 1048576*X^14)*S := by
-    linear_combination (-262144*X^18 + 1048576*X^19 - 786432*X^18*S)*h3 + (-1024*X^9 + 4096*X^10 + (-2048*X^10 + 8192*X^11)*c + (-4096*X^11 + 16384*X^12)*c^2 + (-8192*X^12 + 32768*X^13)*c^3 + (-16384*X^13 + 65536*X^14)*c^4 + (-32768*X^14 + 131072*X^15)*c^5 + (-65536*X^15 + 262144*X^16)*c^6 + (-131072*X^16 + 524288*X^17)*c^7 + (-262144*X^17 + 1048576*X^18)*c^8 + (5120*X^9 - 32768*X^10)*S + (8192*X^10 - 57344*X^11)*S*c + (12288*X^11 - 98304*X^12)*S*c^2 + (16384*X^12 - 163840*X^13)*S*c^3 + (16384*X^13 - 262144*X^14)*S*c^4 - 393216*X^15*S*c^5 + (-65536*X^15 - 524288*X^16)*S*c^6 + (-262144*X^16 - 524288*X^17)*S*c^7 - 786432*X^17*S*c^8 + (-4096*X^9 + 114688*X^10)*S^2 + 172032*X^11*S^2*c + (12288*X^11 + 245760*X^12)*S^2*c^2 + (40960*X^12 + 327680*X^13)*S^2*c^3 + (98304*X^13 + 393216*X^14)*S^2*c^4 + (196608*X^14 + 393216*X^15)*S^2*c^5 + (327680*X^15 + 262144*X^16)*S^2*c^6 + 393216*X^16*S^2*c^7 + (-28672*X^9 - 229376*X^10)*S^3 + (-57344*X^10 - 286720*X^11)*S^3*c + (-102400*X^11 - 327680*X^12)*S^3*c^2 + (-163840*X^12 - 327680*X^13)*S^3*c^3 + (-229376*X^13 - 262144*X^14)*S^3*c^4 + (-262144*X^14 - 131072*X^15)*S^3*c^5 - 196608*X^15*S^3*c^6 + (100352*X^9 + 286720*X^10)*S^4 + (143360*X^10 + 286720*X^11)*S^4*c + (184320*X^11 + 245760*X^12)*S^4*c^2 + (204800*X^12 + 163840*X^13)*S^4*c^3 + (180224*X^13 + 65536*X^14)*S^4*c^4 + 98304*X^14*S^4*c^5 + (-157696*X^9 - 229376*X^10)*S^5 + (-172032*X^10 - 172032*X^11)*S^5*c + (-159744*X^11 - 98304*X^12)*S^5*c^2 + (-114688*X^12 - 32768*X^13)*S^5*c^3 - 49152*X^13*S^5*c^4 + (143360*X^9 + 114688*X^10)*S^6 + (114688*X^10 + 57344*X^11)*S^6*c + (69632*X^11 + 16384*X^12)*S^6*c^2 + 24576*X^12*S^6*c^3 + (-77824*X^9 - 32768*X^10)*S^7 + (-40960*X^10 - 8192*X^11)*S^7*c - 12288*X^11*S^7*c^2 + (23552*X^9 + 4096*X^10)*S^8 + 6144*X^10*S^8*c - 3072*X^9*S^9)*h2 + (525312*X^9 - 3145728*X^10 + 4718592*X^11 - 1572864*X^13 + 2359296*X^18*G + (-530432*X^9 + 2109440*X^10 - 1523712*X^11 - 851968*X^12 + 262144*X^13)*S + (534528*X^9 - 1155072*X^10 + 98304*X^11 + 393216*X^12)*S^2 + (-505856*X^9 + 430080*X^10 + 196608*X^11 - 65536*X^12)*S^3 + (405504*X^9 - 49152*X^10 - 98304*X^11)*S^4 + (-247808*X^9 - 45056*X^10 + 16384*X^11)*S^5 + (104448*X^9 + 24576*X^10)*S^6 + (-26624*X^9 - 4096*X^10)*S^7 + 3072*X^9*S^8)*h1
+  let D : ℚ⟦X⟧ := 1 - 4 * X
+  let evenPart := 1 + 36 * D + 126 * D ^ 2 + 84 * D ^ 3 + 9 * D ^ 4
+  let oddPart := -(9 + 84 * D + 126 * D ^ 2 + 36 * D ^ 3 + D ^ 4)
+  have square : S ^ 2 = D := h1
+  -- Group the even and odd powers of S using S² = D.
+  have expanded : (1 - S) ^ 9 = evenPart + oddPart * S := by
+    calc
+      (1 - S) ^ 9 =
+          1 + 36 * S ^ 2 + 126 * (S ^ 2) ^ 2 + 84 * (S ^ 2) ^ 3 + 9 * (S ^ 2) ^ 4
+          + (-(9 + 84 * S ^ 2 + 126 * (S ^ 2) ^ 2 + 36 * (S ^ 2) ^ 3 + (S ^ 2) ^ 4)) * S := by ring
+      _ = _ := by rw [square]
+  have numerator : 256 * X ^ 9 * G * (3 * S - D) = evenPart + oddPart * S := by
+    have hfactor : G * (3 * S - D) = 2 * c ^ 9 := by
+      dsimp [D]
+      linear_combination h3
+    have hpow : (2 * X * c) ^ 9 = (1 - S) ^ 9 := congrArg (fun f => f ^ 9) h2
+    linear_combination (256 * X ^ 9) * hfactor + hpow + expanded
+  have hD :
+      (-2097152 * X ^ 18 + 7340032 * X ^ 19 + 4194304 * X ^ 20) * G =
+        524288 * X ^ 9 - 5242880 * X ^ 10 + 17301504 * X ^ 11 - 18874368 * X ^ 12
+          - 1572864 * X ^ 13 + 6291456 * X ^ 14
+          + (-524288 * X ^ 9 + 4194304 * X ^ 10 - 9961472 * X ^ 11
+            + 5242880 * X ^ 12 + 3670016 * X ^ 13 - 1048576 * X ^ 14) * S := by
+    -- Multiply by the conjugate 3*S + D to eliminate the square root on the left.
+    dsimp [D, evenPart, oddPart] at numerator square
+    linear_combination (-1024 * X ^ 9) *
+      ((3 * S + 1 - 4 * X) * numerator
+        - (2304 * X ^ 9 * G + 3 * (9 + 84 * (1 - 4 * X)
+          + 126 * (1 - 4 * X) ^ 2 + 36 * (1 - 4 * X) ^ 3
+          + (1 - 4 * X) ^ 4)) * square)
   have e1 := congrArg (d⁄dX ℚ) h1
   have e2 := congrArg (d⁄dX ℚ) hD
   simp [Derivation.leibniz, Derivation.leibniz_pow, z] at e1 e2
@@ -19,5 +47,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a172066.main := by
     mul_left_cancel₀ (show (1 - 16*X + 102*X^2 - 324*X^3 + 507*X^4 - 264*X^5 - 198*X^6 + 216*X^7 + 9*X^8 - 28*X^9 + 4*X^10 : ℚ⟦X⟧) ≠ 0 from fun h => by simpa [← map_ofNat (C : ℚ →+* _)] using congrArg constantCoeff h) (by linear_combination (-2*X + 14*X^2 - 30*X^3 + 20*X^4 - 2*X^5)*h + (6*X - 40*X^2 + 76*X^3 - 30*X^4 - 14*X^5 + 2*X^6)*d1 + (X^2 - 8*X^3 + 19*X^4 - 10*X^5 - 7*X^6 + 2*X^7)*d2)
   have h := congrArg (coeff (m+2)) h
   rcases m with _|_|_|m <;>
-  simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_X, coeff_derivative, ← map_ofNat (C : ℚ →+* _)] at h ⊢ <;>
+  simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_derivative, ← map_ofNat (C : ℚ →+* _)] at h ⊢ <;>
   linarith

@@ -1,10 +1,10 @@
 import OMAStatements.S_mo_464215
-import Mathlib.Logic.Equiv.Defs
+import Mathlib
 
 /-!
 # Proof of MathOverflow 464215: Classification-free McKay correspondence
 
-Completely constructive (zero `Classical.choice`) proof using only `Mathlib.Logic.Equiv.Defs`:
+Proof outline (the `Fin`-indexed sums of the statement are bridged to Mathlib's `Finset` sums):
 1. Pure-integer clearing-of-denominators identity for the extended Tits quadratic form:
    `2 D² · twoTits M.adj x = ∑_{i,j} adj(i,j) d_i d_j (y_i - y_j)²` where `D = ∏ d_k`,
    `y_i = (D / d_i) x_i`. This immediately gives positive semidefiniteness, 1-dimensional
@@ -23,354 +23,106 @@ namespace MO464215Proof
 
 open OMA.S_mo_464215
 
-/-! ## Section 1: Finite sums and products on `Fin n` -/
+open Finset
+
+lemma sN {n : Nat} (f : Fin n → Nat) : finSumNat n f = ∑ i, f i := by
+  induction n with | zero => rfl | succ n ih => rw [finSumNat, ih, Fin.sum_univ_castSucc]; rfl
+
+lemma sI {n : Nat} (f : Fin n → Int) : finSumInt n f = ∑ i, f i := by
+  induction n with | zero => rfl | succ n ih => rw [finSumInt, ih, Fin.sum_univ_castSucc]; rfl
 
 lemma finSumNat_congr {n : Nat} {f g : Fin n → Nat} (h : ∀ i, f i = g i) :
-    finSumNat n f = finSumNat n g := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [finSumNat]
-    rw [ih (fun i => h i.castSucc), h ⟨n, Nat.lt_succ_self n⟩]
+    finSumNat n f = finSumNat n g := congrArg _ (funext h)
 
-lemma finSumNat_zero (n : Nat) : finSumNat n (fun _ => 0) = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [finSumNat, ih, Nat.add_zero]
+lemma finSumNat_zero (n : Nat) : finSumNat n (fun _ => 0) = 0 := by simp [sN]
 
 lemma finSumNat_add {n : Nat} (f g : Fin n → Nat) :
-    finSumNat n (fun i => f i + g i) = finSumNat n f + finSumNat n g := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [finSumNat, ih]
-    omega
+    finSumNat n (fun i => f i + g i) = finSumNat n f + finSumNat n g := by simp [sN, sum_add_distrib]
 
 lemma finSumNat_mul_left {n : Nat} (c : Nat) (f : Fin n → Nat) :
-    finSumNat n (fun i => c * f i) = c * finSumNat n f := by
-  induction n with
-  | zero => simp [finSumNat]
-  | succ n ih =>
-    simp only [finSumNat, ih, Nat.mul_add]
+    finSumNat n (fun i => c * f i) = c * finSumNat n f := by simp [sN, mul_sum]
 
 lemma finSumNat_succ_zero {n : Nat} (f : Fin (n + 1) → Nat) :
     finSumNat (n + 1) f = f ⟨0, Nat.zero_lt_succ n⟩ + finSumNat n (fun i => f i.succ) := by
-  induction n with
-  | zero =>
-    simp only [finSumNat, Nat.zero_add, Nat.add_zero]
-  | succ n ih =>
-    calc finSumNat (n + 2) f
-        = finSumNat (n + 1) (fun i => f i.castSucc) + f ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ := rfl
-      _ = (f ⟨0, Nat.zero_lt_succ (n + 1)⟩ + finSumNat n (fun i => f i.succ.castSucc)) +
-          f ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ := by
-            rw [ih (fun i => f i.castSucc)]; rfl
-      _ = f ⟨0, Nat.zero_lt_succ (n + 1)⟩ +
-          (finSumNat n (fun i => f i.castSucc.succ) + f (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)).succ) := by
-            have h2 : finSumNat n (fun i => f i.succ.castSucc) =
-                      finSumNat n (fun i => f i.castSucc.succ) :=
-              finSumNat_congr (fun i => rfl)
-            have hlast : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)).succ = ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ := rfl
-            rw [h2, hlast]; omega
-      _ = f ⟨0, Nat.zero_lt_succ (n + 1)⟩ + finSumNat (n + 1) (fun i => f i.succ) := rfl
+  simp [sN, Fin.sum_univ_succ]
 
 lemma finSumNat_ge_elem {n : Nat} (f : Fin n → Nat) (k : Fin n) :
-    f k ≤ finSumNat n f := by
-  induction n with
-  | zero => exact Fin.elim0 k
-  | succ n ih =>
-    simp only [finSumNat]
-    by_cases hk : k.val < n
-    · have h1 := ih (fun i => f i.castSucc) ⟨k.val, hk⟩
-      have heq : (⟨k.val, hk⟩ : Fin n).castSucc = k := Fin.ext rfl
-      rw [heq] at h1
-      omega
-    · have hk_eq : k.val = n := by have := k.isLt; omega
-      have heq : k = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext hk_eq
-      rw [heq]
-      omega
-
-lemma fin_mk_ne {n : Nat} {a b : Fin (n + 1)} (hab : a ≠ b) (ha : a.val < n) (hb : b.val < n) :
-    (⟨a.val, ha⟩ : Fin n) ≠ ⟨b.val, hb⟩ := fun h =>
-  hab (Fin.ext (congrArg (fun x : Fin n => x.val) h))
+    f k ≤ finSumNat n f := sN f ▸ single_le_sum (by simp) (mem_univ k)
 
 lemma finSumNat_ge_two {n : Nat} (f : Fin n → Nat) {a b : Fin n} (hab : a ≠ b) :
-    f a + f b ≤ finSumNat n f := by
-  induction n with
-  | zero => exact Fin.elim0 a
-  | succ n ih =>
-    simp only [finSumNat]
-    by_cases ha : a.val < n
-    · by_cases hb : b.val < n
-      · have h1 := ih (fun i => f i.castSucc) (fin_mk_ne hab ha hb)
-        have ea : (⟨a.val, ha⟩ : Fin n).castSucc = a := Fin.ext rfl
-        have eb : (⟨b.val, hb⟩ : Fin n).castSucc = b := Fin.ext rfl
-        rw [ea, eb] at h1
-        omega
-      · have eb : b = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp; have := b.isLt; omega)
-        have h1 := finSumNat_ge_elem (fun i => f i.castSucc) ⟨a.val, ha⟩
-        have ea : (⟨a.val, ha⟩ : Fin n).castSucc = a := Fin.ext rfl
-        rw [ea] at h1
-        rw [eb]
-        omega
-    · have ea : a = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp; have := a.isLt; omega)
-      have hb : b.val < n := by
-        have hbn : b.val ≠ n := fun h => hab (by rw [ea]; exact Fin.ext h.symm)
-        have := b.isLt; omega
-      have h1 := finSumNat_ge_elem (fun i => f i.castSucc) ⟨b.val, hb⟩
-      have eb : (⟨b.val, hb⟩ : Fin n).castSucc = b := Fin.ext rfl
-      rw [eb] at h1
-      rw [ea]
-      omega
+    f a + f b ≤ finSumNat n f := by rw [sN, ← sum_pair hab]; exact sum_le_sum_of_subset (subset_univ _)
 
 lemma finSumNat_ge_three {n : Nat} (f : Fin n → Nat) {a b c : Fin n}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     f a + f b + f c ≤ finSumNat n f := by
-  induction n with
-  | zero => exact Fin.elim0 a
-  | succ n ih =>
-    simp only [finSumNat]
-    by_cases ha : a.val < n
-    · by_cases hb : b.val < n
-      · by_cases hc : c.val < n
-        · have h1 := ih (fun i => f i.castSucc)
-            (fin_mk_ne hab ha hb) (fin_mk_ne hac ha hc) (fin_mk_ne hbc hb hc)
-          have ea : (⟨a.val, ha⟩ : Fin n).castSucc = a := Fin.ext rfl
-          have eb : (⟨b.val, hb⟩ : Fin n).castSucc = b := Fin.ext rfl
-          have ec : (⟨c.val, hc⟩ : Fin n).castSucc = c := Fin.ext rfl
-          rw [ea, eb, ec] at h1
-          omega
-        · have ec : c = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp; have := c.isLt; omega)
-          have h1 := finSumNat_ge_two (fun i => f i.castSucc) (fin_mk_ne hab ha hb)
-          have ea : (⟨a.val, ha⟩ : Fin n).castSucc = a := Fin.ext rfl
-          have eb : (⟨b.val, hb⟩ : Fin n).castSucc = b := Fin.ext rfl
-          rw [ea, eb] at h1
-          rw [ec]; omega
-      · have eb : b = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp; have := b.isLt; omega)
-        have hc : c.val < n := by
-          have hcn : c.val ≠ n := fun h => hbc (by rw [eb]; exact Fin.ext h.symm)
-          have := c.isLt; omega
-        have h1 := finSumNat_ge_two (fun i => f i.castSucc) (fin_mk_ne hac ha hc)
-        have ea : (⟨a.val, ha⟩ : Fin n).castSucc = a := Fin.ext rfl
-        have ec : (⟨c.val, hc⟩ : Fin n).castSucc = c := Fin.ext rfl
-        rw [ea, ec] at h1
-        rw [eb]; omega
-    · have ea : a = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp; have := a.isLt; omega)
-      have hb : b.val < n := by
-        have hbn : b.val ≠ n := fun h => hab (by rw [ea]; exact Fin.ext h.symm)
-        have := b.isLt; omega
-      have hc : c.val < n := by
-        have hcn : c.val ≠ n := fun h => hac (by rw [ea]; exact Fin.ext h.symm)
-        have := c.isLt; omega
-      have h1 := finSumNat_ge_two (fun i => f i.castSucc) (fin_mk_ne hbc hb hc)
-      have eb : (⟨b.val, hb⟩ : Fin n).castSucc = b := Fin.ext rfl
-      have ec : (⟨c.val, hc⟩ : Fin n).castSucc = c := Fin.ext rfl
-      rw [eb, ec] at h1
-      rw [ea]; omega
+  have := sum_le_sum_of_subset (f := f) (subset_univ {a, b, c})
+  rw [sum_insert (by simp [hab, hac]), sum_pair hbc] at this; rw [sN]; omega
 
 lemma finSumNat_symm_diag_even {n : Nat} (f : Fin n → Fin n → Nat)
     (hsym : ∀ i j, f i j = f j i) (hdiag : ∀ i, f i i = 0) :
     ∃ k, finSumNat n (fun i => finSumNat n (fun j => f i j)) = 2 * k := by
-  induction n with
-  | zero => exact ⟨0, rfl⟩
-  | succ n ih =>
-    simp only [finSumNat]
-    have hsplit : finSumNat n (fun i => finSumNat n (fun j => f i.castSucc j.castSucc) +
-        f i.castSucc ⟨n, Nat.lt_succ_self n⟩) =
-        finSumNat n (fun i => finSumNat n (fun j => f i.castSucc j.castSucc)) +
-        finSumNat n (fun i => f i.castSucc ⟨n, Nat.lt_succ_self n⟩) :=
-      finSumNat_add _ _
-    rw [hsplit]
-    have ⟨k, hk⟩ := ih (fun i j => f i.castSucc j.castSucc)
-      (fun i j => hsym i.castSucc j.castSucc)
-      (fun i => hdiag i.castSucc)
-    have hdiag_n : f ⟨n, Nat.lt_succ_self n⟩ ⟨n, Nat.lt_succ_self n⟩ = 0 := hdiag _
-    have hsym_n : finSumNat n (fun j => f ⟨n, Nat.lt_succ_self n⟩ j.castSucc) =
-                  finSumNat n (fun i => f i.castSucc ⟨n, Nat.lt_succ_self n⟩) :=
-      finSumNat_congr (fun i => hsym _ _)
-    rw [hk, hdiag_n, hsym_n]
-    exact ⟨k + finSumNat n (fun i => f i.castSucc ⟨n, Nat.lt_succ_self n⟩), by omega⟩
+  refine ⟨∑ i, ∑ j, if i < j then f i j else 0, ?_⟩
+  simp only [sN, two_mul]; nth_rw 2 [sum_comm]; rw [← sum_add_distrib]
+  refine sum_congr rfl fun i _ => ?_; rw [← sum_add_distrib]
+  refine sum_congr rfl fun j _ => ?_
+  rcases lt_trichotomy i j with h | rfl | h
+  · simp [h, lt_asymm h]
+  · simp [hdiag]
+  · simp [h, lt_asymm h, hsym j i]
 
 lemma finSumNat_cast_int {n : Nat} (f : Fin n → Nat) :
-    (finSumNat n f : Int) = finSumInt n (fun i => (f i : Int)) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [finSumNat, finSumInt, Int.natCast_add, ih]
+    (finSumNat n f : Int) = finSumInt n (fun i => (f i : Int)) := by simp [sN, sI]
 
 lemma finSumInt_congr {n : Nat} {f g : Fin n → Int} (h : ∀ i, f i = g i) :
-    finSumInt n f = finSumInt n g := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [finSumInt]
-    rw [ih (fun i => h i.castSucc), h ⟨n, Nat.lt_succ_self n⟩]
+    finSumInt n f = finSumInt n g := congrArg _ (funext h)
 
-lemma finSumInt_zero (n : Nat) : finSumInt n (fun _ => 0) = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [finSumInt, ih, Int.add_zero]
+lemma finSumInt_zero (n : Nat) : finSumInt n (fun _ => 0) = 0 := by simp [sI]
 
 lemma finSumInt_add {n : Nat} (f g : Fin n → Int) :
-    finSumInt n (fun i => f i + g i) = finSumInt n f + finSumInt n g := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [finSumInt, ih]
-    omega
+    finSumInt n (fun i => f i + g i) = finSumInt n f + finSumInt n g := by simp [sI, sum_add_distrib]
 
 lemma finSumInt_sub {n : Nat} (f g : Fin n → Int) :
-    finSumInt n (fun i => f i - g i) = finSumInt n f - finSumInt n g := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [finSumInt, ih]
-    omega
+    finSumInt n (fun i => f i - g i) = finSumInt n f - finSumInt n g := by simp [sI]
 
 lemma finSumInt_mul_left {n : Nat} (c : Int) (f : Fin n → Int) :
-    finSumInt n (fun i => c * f i) = c * finSumInt n f := by
-  induction n with
-  | zero => simp [finSumInt]
-  | succ n ih =>
-    simp only [finSumInt, ih, Int.mul_add]
+    finSumInt n (fun i => c * f i) = c * finSumInt n f := by simp [sI, mul_sum]
 
 lemma finSumInt_mul_right {n : Nat} (f : Fin n → Int) (c : Int) :
-    finSumInt n (fun i => f i * c) = finSumInt n f * c := by
-  induction n with
-  | zero => simp [finSumInt]
-  | succ n ih =>
-    simp only [finSumInt, ih, Int.add_mul]
+    finSumInt n (fun i => f i * c) = finSumInt n f * c := by simp [sI, sum_mul]
 
 lemma finSumInt_comm {m n : Nat} (f : Fin m → Fin n → Int) :
     finSumInt m (fun i => finSumInt n (fun j => f i j)) =
-    finSumInt n (fun j => finSumInt m (fun i => f i j)) := by
-  induction m with
-  | zero =>
-    simp only [finSumInt]
-    exact (finSumInt_zero n).symm
-  | succ m ih =>
-    simp only [finSumInt]
-    rw [ih (fun i j => f i.castSucc j)]
-    exact (finSumInt_add (fun j => finSumInt m (fun i => f i.castSucc j))
-                         (fun j => f ⟨m, Nat.lt_succ_self m⟩ j)).symm
+    finSumInt n (fun j => finSumInt m (fun i => f i j)) := by simp only [sI]; exact sum_comm
 
 lemma finSumInt_nonneg {n : Nat} {f : Fin n → Int} (h : ∀ i, 0 ≤ f i) :
-    0 ≤ finSumInt n f := by
-  induction n with
-  | zero => exact Int.le_refl 0
-  | succ n ih =>
-    simp only [finSumInt]
-    have h1 := ih (fun i => h i.castSucc)
-    have h2 := h ⟨n, Nat.lt_succ_self n⟩
-    omega
+    0 ≤ finSumInt n f := sI f ▸ sum_nonneg fun i _ => h i
 
 lemma finSumInt_le_finSumInt {n : Nat} {f g : Fin n → Int} (h : ∀ i, f i ≤ g i) :
-    finSumInt n f ≤ finSumInt n g := by
-  induction n with
-  | zero => exact Int.le_refl 0
-  | succ n ih =>
-    simp only [finSumInt]
-    have h1 := ih (fun i => h i.castSucc)
-    have h2 := h ⟨n, Nat.lt_succ_self n⟩
-    omega
+    finSumInt n f ≤ finSumInt n g := by simp only [sI]; exact sum_le_sum fun i _ => h i
 
 lemma finSumInt_eq_zero_of_nonneg {n : Nat} {f : Fin n → Int}
     (hnn : ∀ i, 0 ≤ f i) (h0 : finSumInt n f = 0) : ∀ i, f i = 0 := by
-  induction n with
-  | zero => intro i; exact Fin.elim0 i
-  | succ n ih =>
-    simp only [finSumInt] at h0
-    have h1 := finSumInt_nonneg (fun i => hnn i.castSucc)
-    have h2 := hnn ⟨n, Nat.lt_succ_self n⟩
-    have hsum0 : finSumInt n (fun i => f i.castSucc) = 0 := by omega
-    have hlast0 : f ⟨n, Nat.lt_succ_self n⟩ = 0 := by omega
-    intro i
-    by_cases hi : i.val < n
-    · have := ih (fun j => hnn j.castSucc) hsum0 ⟨i.val, hi⟩
-      have heq : (⟨i.val, hi⟩ : Fin n).castSucc = i := Fin.ext rfl
-      rw [heq] at this
-      exact this
-    · have heq : i = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp; have := i.isLt; omega)
-      rw [heq]
-      exact hlast0
+  exact fun i => (sum_eq_zero_iff_of_nonneg fun i _ => hnn i).1 (sI f ▸ h0) i (mem_univ i)
 
 lemma finSumInt_succ_zero {n : Nat} (f : Fin (n + 1) → Int) :
     finSumInt (n + 1) f = f ⟨0, Nat.zero_lt_succ n⟩ + finSumInt n (fun i => f i.succ) := by
-  induction n with
-  | zero =>
-    simp only [finSumInt, Int.zero_add, Int.add_zero]
-  | succ n ih =>
-    calc finSumInt (n + 2) f
-        = finSumInt (n + 1) (fun i => f i.castSucc) + f ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ := rfl
-      _ = (f ⟨0, Nat.zero_lt_succ (n + 1)⟩ + finSumInt n (fun i => f i.succ.castSucc)) +
-          f ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ := by
-            rw [ih (fun i => f i.castSucc)]; rfl
-      _ = f ⟨0, Nat.zero_lt_succ (n + 1)⟩ +
-          (finSumInt n (fun i => f i.castSucc.succ) + f (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)).succ) := by
-            have h2 : finSumInt n (fun i => f i.succ.castSucc) =
-                      finSumInt n (fun i => f i.castSucc.succ) :=
-              finSumInt_congr (fun i => rfl)
-            have hlast : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)).succ = ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ := rfl
-            rw [h2, hlast]; omega
-      _ = f ⟨0, Nat.zero_lt_succ (n + 1)⟩ + finSumInt (n + 1) (fun i => f i.succ) := rfl
+  simp [sI, Fin.sum_univ_succ]
 
 lemma finSumInt_ite_eq {n : Nat} (k : Fin n) (v : Int) :
-    finSumInt n (fun i => if i = k then v else 0) = v := by
-  induction n with
-  | zero => exact Fin.elim0 k
-  | succ n ih =>
-    simp only [finSumInt]
-    by_cases hk : k.val < n
-    · have hne : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) ≠ k := fun h => by
-        have := congrArg Fin.val h; simp at this; omega
-      rw [if_neg hne, Int.add_zero]
-      have hcongr : finSumInt n (fun i => if i.castSucc = k then v else 0) =
-                    finSumInt n (fun i => if i = ⟨k.val, hk⟩ then v else 0) :=
-        finSumInt_congr (fun i => by
-          by_cases h : i = ⟨k.val, hk⟩
-          · subst h
-            have heq : (⟨k.val, hk⟩ : Fin n).castSucc = k := Fin.ext rfl
-            rw [if_pos heq, if_pos rfl]
-          · have hne' : i.castSucc ≠ k := fun h' =>
-              h (Fin.ext (congrArg (fun z : Fin (n + 1) => z.val) h'))
-            rw [if_neg hne', if_neg h])
-      rw [hcongr]
-      exact ih ⟨k.val, hk⟩
-    · have hk_eq : k = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp; have := k.isLt; omega)
-      rw [if_pos hk_eq.symm]
-      have hzero : finSumInt n (fun i => if i.castSucc = k then v else 0) = 0 := by
-        rw [finSumInt_congr (fun i => by
-          have : i.castSucc ≠ k := fun h => by
-            rw [hk_eq] at h; have := congrArg Fin.val h; simp at this; omega
-          rw [if_neg this])]
-        exact finSumInt_zero n
-      rw [hzero, Int.zero_add]
+    finSumInt n (fun i => if i = k then v else 0) = v := by simp [sI]
 
 def finProdNat : (n : Nat) → (Fin n → Nat) → Nat
   | 0, _ => 1
   | n + 1, f => finProdNat n (fun i => f i.castSucc) * f ⟨n, Nat.lt_succ_self n⟩
 
+lemma pN {n : Nat} (f : Fin n → Nat) : finProdNat n f = ∏ i, f i := by
+  induction n with | zero => rfl | succ n ih => rw [finProdNat, ih, Fin.prod_univ_castSucc]; rfl
+
 lemma finProdNat_pos {n : Nat} {f : Fin n → Nat} (h : ∀ i, 0 < f i) :
-    0 < finProdNat n f := by
-  induction n with
-  | zero => exact Nat.zero_lt_one
-  | succ n ih =>
-    simp only [finProdNat]
-    exact Nat.mul_pos (ih (fun i => h i.castSucc)) (h ⟨n, Nat.lt_succ_self n⟩)
+    0 < finProdNat n f := pN f ▸ prod_pos fun i _ => h i
 
 lemma finProdNat_dvd {n : Nat} (f : Fin n → Nat) (k : Fin n) :
-    f k ∣ finProdNat n f := by
-  induction n with
-  | zero => exact Fin.elim0 k
-  | succ n ih =>
-    simp only [finProdNat]
-    by_cases hk : k.val < n
-    · have h1 := ih (fun i => f i.castSucc) ⟨k.val, hk⟩
-      have heq : (⟨k.val, hk⟩ : Fin n).castSucc = k := Fin.ext rfl
-      rw [heq] at h1
-      exact Nat.dvd_trans h1 (Nat.dvd_mul_right _ _)
-    · have heq : k = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp; have := k.isLt; omega)
-      rw [heq]
-      exact Nat.dvd_mul_left _ _
+    f k ∣ finProdNat n f := pN f ▸ dvd_prod_of_mem f (mem_univ k)
 
 /-! ## Section 2: Core Integer Tits Quadratic Form Identity -/
 

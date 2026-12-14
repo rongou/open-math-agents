@@ -1,157 +1,99 @@
 import OMAStatements.S_mo_433512
 import Mathlib
 
-open Filter Topology
+theorem OMA.S_mo_433512.zeta_lim :
+    Filter.Tendsto (fun s : ℝ => (riemannZeta (s : ℂ)).re) Filter.atTop (nhds 1) := by
+  have h1 := LSeries.tendsto_atTop (f := 1)
+    (by rw [LSeries.abscissaOfAbsConv_one]; exact EReal.coe_lt_top 1)
+  have h2 : Filter.Tendsto (fun s : ℝ => riemannZeta (s : ℂ)) Filter.atTop (nhds 1) := by
+    refine (h1.congr' ?_).trans (by simp)
+    filter_upwards [Filter.eventually_gt_atTop 1] with x hx
+    exact LSeries_one_eq_riemannZeta (by simpa using hx)
+  have h3 := (Complex.continuous_re.tendsto 1).comp h2
+  rw [Complex.one_re] at h3
+  exact h3
 
-namespace MO433512Aux
+theorem OMA.S_mo_433512.term_eq (i q : ℕ) (hi : 0 < i) (s : ℝ) :
+    1 / (i : ℝ) ^ s * (1 - (q : ℝ) ^ (s / 2)) ^ 2 =
+      (1 / (i : ℝ)) ^ s - 2 * ((q : ℝ) ^ ((1 : ℝ) / 2) / i) ^ s + ((q : ℝ) / i) ^ s := by
+  have hi' : (0 : ℝ) < i := by exact_mod_cast hi
+  have hq : (0 : ℝ) ≤ q := Nat.cast_nonneg q
+  have ha : (0 : ℝ) < (i : ℝ) ^ s := Real.rpow_pos_of_pos hi' s
+  rw [Real.div_rpow zero_le_one hi'.le, Real.one_rpow,
+    Real.div_rpow (Real.rpow_nonneg hq _) hi'.le, Real.div_rpow hq hi'.le,
+    ← Real.rpow_mul hq]
+  have hb : ((q : ℝ) ^ (s / 2)) ^ 2 = (q : ℝ) ^ s := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hq]; norm_num
+  rw [show (1 : ℝ) / 2 * s = s / 2 by ring, ← hb]
+  field_simp
+  ring
 
-theorem inv_pow_lim (b : ℝ) (hb : 1 < b) : Tendsto (fun s : ℝ => 1 / b ^ s) atTop (𝓝 0) := by
-  have := (tendsto_rpow_atTop_of_base_gt_one _ hb).inv_tendsto_atTop
-  simp only [one_div]
-  exact this
-
-theorem term_lim (n : ℕ) :
-    Tendsto (fun s : ℝ => 1 / ((n:ℝ) + 1) ^ s) atTop (𝓝 (if n = 0 then 1 else 0)) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  · rw [if_neg (by omega)]
-    have hb : 1 < (n:ℝ) + 1 := by
-      have : (1:ℝ) ≤ n := by exact_mod_cast hn
-      linarith
-    exact inv_pow_lim _ hb
-
-theorem summable_bound : Summable (fun n : ℕ => 1 / ((n:ℝ) + 1) ^ (2:ℝ)) := by
-  have := (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_rpow.mpr one_lt_two)
-  simpa using this
-
-theorem tsum_lim : Tendsto (fun s : ℝ => ∑' n : ℕ, 1 / ((n:ℝ) + 1) ^ s) atTop (𝓝 1) := by
-  have h := tendsto_tsum_of_dominated_convergence (𝓕 := atTop)
-    (f := fun (s : ℝ) (n : ℕ) => 1 / ((n:ℝ) + 1) ^ s)
-    (g := fun n : ℕ => if n = 0 then (1:ℝ) else 0)
-    summable_bound term_lim ?_
-  · rw [tsum_ite_eq] at h
-    exact h
-  · filter_upwards [eventually_ge_atTop (2:ℝ)] with s hs n
-    have hn : (0:ℝ) ≤ n := Nat.cast_nonneg n
-    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    apply one_div_le_one_div_of_le (by positivity)
-    exact Real.rpow_le_rpow_of_exponent_le (by linarith) hs
-
-theorem zeta_re (s : ℝ) (hs : 1 < s) :
-    (riemannZeta (s:ℂ)).re = ∑' n : ℕ, 1 / ((n:ℝ) + 1) ^ s := by
-  rw [zeta_eq_tsum_one_div_nat_add_one_cpow (by simpa using hs)]
-  have : ∀ n : ℕ, 1 / ((n:ℂ) + 1) ^ (s:ℂ) = ((1 / ((n:ℝ) + 1) ^ s : ℝ) : ℂ) := by
-    intro n
-    rw [Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_cpow (by positivity)]
-    push_cast
-    rfl
-  simp_rw [this]
-  rw [← Complex.ofReal_tsum, Complex.ofReal_re]
-
-theorem zeta_lim : Tendsto (fun s : ℝ => (riemannZeta (s:ℂ)).re) atTop (𝓝 1) := by
-  refine tsum_lim.congr' ?_
-  filter_upwards [eventually_gt_atTop (1:ℝ)] with s hs
-  exact (zeta_re s hs).symm
-
-theorem q_lim (i q : ℕ) (hq : 1 ≤ q) (hqi : q ≤ i) (hi : 2 ≤ i) :
-    Tendsto (fun s : ℝ => (1 - (q:ℝ) ^ (s / 2)) ^ 2 / (i:ℝ) ^ s) atTop
-      (𝓝 (if q = i then 1 else 0)) := by
-  have hq0 : (0:ℝ) < q := by exact_mod_cast hq
-  have hi0 : (0:ℝ) < i := by exact_mod_cast (lt_of_lt_of_le hq hqi)
-  have hi1 : (1:ℝ) < i := by exact_mod_cast hi
-  have key : ∀ s : ℝ, (1 - (q:ℝ) ^ (s / 2)) ^ 2 / (i:ℝ) ^ s =
-      (1 / (i:ℝ) ^ (s / 2) - ((q:ℝ) / i) ^ (s / 2)) ^ 2 := by
-    intro s
-    have h1 : (i:ℝ) ^ s = ((i:ℝ) ^ (s / 2)) ^ 2 := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hi0.le]
-      norm_num
-    have h2 : ((q:ℝ) / i) ^ (s / 2) = (q:ℝ) ^ (s / 2) / (i:ℝ) ^ (s / 2) :=
-      Real.div_rpow hq0.le hi0.le _
-    have h3 : (i:ℝ) ^ (s / 2) ≠ 0 := (Real.rpow_pos_of_pos hi0 _).ne'
-    rw [h1, h2]
-    field_simp
-  simp_rw [key]
-  have hhalf : Tendsto (fun s : ℝ => s / 2) atTop atTop :=
-    tendsto_id.atTop_div_const (by norm_num)
-  have hA : Tendsto (fun s : ℝ => 1 / (i:ℝ) ^ (s / 2)) atTop (𝓝 0) :=
-    (inv_pow_lim _ hi1).comp hhalf
-  by_cases hqe : q = i
-  · subst hqe
-    rw [if_pos rfl]
-    have hB : Tendsto (fun s : ℝ => ((q:ℝ) / q) ^ (s / 2)) atTop (𝓝 1) := by
-      rw [div_self hq0.ne']
-      simp
-    have := (hA.sub hB).pow 2
-    simp only [one_div] at this ⊢
-    norm_num at this
-    exact this
-  · rw [if_neg hqe]
-    have hlt : (q:ℝ) / i < 1 := by
-      rw [div_lt_one hi0]
-      exact_mod_cast lt_of_le_of_ne hqi hqe
-    have hB : Tendsto (fun s : ℝ => ((q:ℝ) / i) ^ (s / 2)) atTop (𝓝 0) :=
-      (tendsto_rpow_atTop_of_base_lt_one _ (by linarith [div_pos hq0 hi0]) hlt).comp hhalf
-    have := (hA.sub hB).pow 2
-    simp only [one_div] at this ⊢
-    norm_num at this
-    exact this
-
-theorem e_lim (i : ℕ) (hi : 2 ≤ i) :
-    Tendsto (fun s : ℝ => 1 / (i:ℝ) ^ s * OMA.S_mo_433512.e s i) atTop
-      (𝓝 (if i.Prime then 1 else 0)) := by
-  have heq : ∀ s : ℝ, 1 / (i:ℝ) ^ s * OMA.S_mo_433512.e s i =
-      ∑ q ∈ i.primeFactors, (1 - (q:ℝ) ^ (s / 2)) ^ 2 / (i:ℝ) ^ s := by
-    intro s
-    unfold OMA.S_mo_433512.e
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun q _ => ?_
-    ring
-  simp_rw [heq]
-  have hlim := tendsto_finsetSum i.primeFactors (fun q hq => q_lim i q
-    (Nat.prime_of_mem_primeFactors hq).one_lt.le (Nat.le_of_mem_primeFactors hq) hi)
-  rw [Finset.sum_ite_eq'] at hlim
-  have hmem : i ∈ i.primeFactors ↔ i.Prime := by
-    rw [Nat.mem_primeFactors]
-    constructor
-    · exact fun h => h.1
-    · exact fun h => ⟨h, dvd_refl i, by omega⟩
-  by_cases hp : i.Prime
-  · rw [if_pos (hmem.2 hp)] at hlim
-    rw [if_pos hp]
-    exact hlim
-  · rw [if_neg (fun h => hp (hmem.1 h))] at hlim
-    rw [if_neg hp]
-    exact hlim
-
-theorem term (n i : ℕ) (hi : 2 ≤ i) :
-    Tendsto (fun s : ℝ => 1 / (i:ℝ) ^ s *
-      ((Nat.primeCounting (n / i) : ℝ) + OMA.S_mo_433512.e s i)) atTop
-      (𝓝 (if i.Prime then 1 else 0)) := by
-  have hi1 : (1:ℝ) < i := by exact_mod_cast hi
-  simp_rw [mul_add]
-  have h1 := (inv_pow_lim _ hi1).mul_const (Nat.primeCounting (n / i) : ℝ)
-  rw [zero_mul] at h1
-  have := h1.add (e_lim i hi)
-  rw [zero_add] at this
-  exact this
-
-theorem sum_primes (n : ℕ) :
-    ∑ i ∈ Finset.Icc 2 n, (if i.Prime then (1:ℝ) else 0) = (Nat.primeCounting n : ℝ) := by
-  rw [Finset.sum_boole, ← Nat.primesLE_card_eq_primeCounting, Nat.primesLE_eq_filter_Icc_two]
-  try simp
-
-end MO433512Aux
+theorem OMA.S_mo_433512.term_lim (n i : ℕ) (hi : 2 ≤ i) :
+    Filter.Tendsto
+      (fun s : ℝ => 1 / (i : ℝ) ^ s * ((Nat.primeCounting (n / i) : ℝ) + OMA.S_mo_433512.e s i))
+      Filter.atTop (nhds (if i.Prime then 1 else 0)) := by
+  have hi' : (2 : ℝ) ≤ i := by exact_mod_cast hi
+  have hpos : (0 : ℝ) < i := by linarith
+  have L0 : ∀ b : ℝ, 0 ≤ b → b < 1 → Filter.Tendsto (fun s : ℝ => b ^ s) Filter.atTop (nhds 0) :=
+    fun b hb0 hb1 => tendsto_rpow_atTop_of_base_lt_one b (by linarith) hb1
+  have hinv : Filter.Tendsto (fun s : ℝ => (1 / (i : ℝ)) ^ s) Filter.atTop (nhds 0) :=
+    L0 _ (by positivity) (by rw [div_lt_one hpos]; linarith)
+  have hq : ∀ q ∈ i.primeFactors, Filter.Tendsto
+      (fun s : ℝ => 1 / (i : ℝ) ^ s * (1 - (q : ℝ) ^ (s / 2)) ^ 2) Filter.atTop
+      (nhds (0 - 2 * 0 + if q = i then 1 else 0)) := by
+    intro q hqm
+    have hqp : q.Prime := Nat.prime_of_mem_primeFactors hqm
+    have hqi : q ≤ i := Nat.le_of_dvd (by omega) (Nat.dvd_of_mem_primeFactors hqm)
+    have hq1 : (1 : ℝ) < q := by exact_mod_cast hqp.one_lt
+    have hqi' : (q : ℝ) ≤ i := by exact_mod_cast hqi
+    simp_rw [OMA.S_mo_433512.term_eq i q (by omega)]
+    refine (hinv.sub (Filter.Tendsto.const_mul 2 (L0 _ (by positivity) ?_))).add ?_
+    · rw [div_lt_one hpos]
+      calc (q : ℝ) ^ ((1 : ℝ) / 2) < (q : ℝ) ^ (1 : ℝ) :=
+            Real.rpow_lt_rpow_of_exponent_lt hq1 (by norm_num)
+        _ ≤ i := by rw [Real.rpow_one]; exact hqi'
+    · split_ifs with h
+      · subst h
+        refine tendsto_const_nhds.congr' (Filter.Eventually.of_forall fun s => ?_)
+        simp [div_self hpos.ne']
+      · have : q < i := lt_of_le_of_ne hqi h
+        have : (q : ℝ) < i := by exact_mod_cast this
+        exact L0 _ (by positivity) (by rw [div_lt_one hpos]; exact this)
+  have hsum := tendsto_finsetSum _ hq
+  have hpc : Filter.Tendsto (fun s : ℝ => (Nat.primeCounting (n / i) : ℝ) * (1 / (i : ℝ)) ^ s)
+      Filter.atTop (nhds ((Nat.primeCounting (n / i) : ℝ) * 0)) := hinv.const_mul _
+  have key := hpc.add hsum
+  have lim : (Nat.primeCounting (n / i) : ℝ) * 0 +
+      ∑ q ∈ i.primeFactors, (0 - 2 * 0 + if q = i then (1 : ℝ) else 0) =
+        if i.Prime then 1 else 0 := by
+    simp only [mul_zero, zero_add, sub_zero, Finset.sum_ite_eq', Nat.mem_primeFactors]
+    by_cases hp : i.Prime
+    · simp [hp, hp.ne_zero]
+    · simp [hp]
+  rw [lim] at key
+  refine key.congr' (Filter.Eventually.of_forall fun s => ?_)
+  simp only [OMA.S_mo_433512.e, mul_add, Finset.mul_sum]
+  rw [Real.div_rpow zero_le_one hpos.le, Real.one_rpow]
+  ring
 
 theorem OMA.solution : type_of% @OMA.S_mo_433512.main := by
   intro n _
-  have hS := tendsto_finsetSum (Finset.Icc 2 n)
-    (fun i hi => MO433512Aux.term n i (Finset.mem_Icc.1 hi).1)
-  rw [MO433512Aux.sum_primes] at hS
-  have hD : Tendsto (fun s : ℝ => 1 / (2 * (riemannZeta (s:ℂ)).re - 1)) atTop (𝓝 1) := by
-    have h1 := (MO433512Aux.zeta_lim.const_mul 2).sub_const 1
-    have h2 := tendsto_const_nhds (x := (1:ℝ)) |>.div h1 (by norm_num)
-    norm_num at h2
-    exact h2
-  have := hD.mul hS
-  rw [one_mul] at this
-  exact this
+  have hs := tendsto_finsetSum (Finset.Icc 2 n)
+    (fun i hi => OMA.S_mo_433512.term_lim n i (Finset.mem_Icc.mp hi).1)
+  have hz := ((OMA.S_mo_433512.zeta_lim.const_mul 2).sub_const 1).inv₀ (by norm_num)
+  have := hz.mul hs
+  have hval : ((2 : ℝ) * 1 - 1)⁻¹ * ∑ i ∈ Finset.Icc 2 n, (if i.Prime then (1 : ℝ) else 0) =
+      (Nat.primeCounting n : ℝ) := by
+    have hc : Finset.filter Nat.Prime (Finset.Icc 2 n) =
+        Finset.filter Nat.Prime (Finset.range (n + 1)) := by
+      ext x
+      simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_range]
+      constructor
+      · intro h; exact ⟨by omega, h.2⟩
+      · intro h; exact ⟨⟨h.2.two_le, by omega⟩, h.2⟩
+    rw [Finset.sum_boole, hc, ← Nat.count_eq_card_filter_range]
+    simp [Nat.primeCounting, Nat.primeCounting']
+    norm_num
+  rw [hval] at this
+  refine this.congr' (Filter.Eventually.of_forall fun s => ?_)
+  simp only [one_div]

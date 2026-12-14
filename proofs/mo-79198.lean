@@ -1,72 +1,72 @@
 import OMAStatements.S_mo_79198
-import Mathlib
 
-open SimpleGraph OMA.S_mo_79198
+open SimpleGraph
+open scoped BigOperators
+
+namespace OMA.S_mo_79198
+
+lemma girth_sub_one_le_tree_dist {V : Type*} {G T : SimpleGraph V} (hTG : T ≤ G)
+    (hT : T.Connected) {u v : V} (he : G.Adj u v) (hne : ¬ T.Adj u v) :
+    G.girth - 1 ≤ T.dist u v := by
+  obtain ⟨p, hp, hlength⟩ := hT.exists_path_of_dist v u
+  have hedge : s(u, v) ∉ (p.mapLe hTG).edges := by
+    rw [Walk.edges_mapLe_eq_edges]
+    intro hmem
+    apply hne
+    simpa only [mem_edgeSet] using p.edges_subset_edgeSet hmem
+  have hcycle := Path.cons_isCycle ⟨p.mapLe hTG, hp.mapLe hTG⟩ he hedge
+  have hbound := girth_le_length hcycle
+  rw [Walk.length_cons, Walk.length_mapLe, hlength, SimpleGraph.dist_comm] at hbound
+  omega
+
+end OMA.S_mo_79198
+
+open OMA.S_mo_79198
 
 theorem OMA.solution : type_of% @OMA.S_mo_79198.main := by
-  intro V _ G hG
   classical
+  intro V _ G hG
+  let _ := Fintype.ofFinite G.edgeSet
   unfold minStretch
-  apply le_csInf
-  · obtain ⟨T, hTG, hT⟩ := hG.exists_isTree_le
-    exact ⟨_, T, hTG, hT, rfl⟩
-  · rintro s ⟨T, hTG, hT, rfl⟩
-    letI : Fintype G.edgeSet := Fintype.ofFinite G.edgeSet
-    letI : Fintype T.edgeSet := Fintype.ofFinite T.edgeSet
-    have hTcard := hT.card_edgeFinset
-    have hd1 : ∀ e ∈ G.edgeFinset, e ∈ T.edgeSet → edgeDistance T e = 1 := by
-      intro e _ he
-      induction e using Sym2.ind with
-      | h u v =>
-        simp only [edgeDistance, Sym2.lift_mk]
-        exact dist_eq_one_iff_adj.mpr he
-    have hdg : ∀ e ∈ G.edgeFinset, e ∉ T.edgeSet → G.girth - 1 ≤ edgeDistance T e := by
-      intro e heE he
-      induction e using Sym2.ind with
-      | h u v =>
-        have hGuv : G.Adj u v := by simpa using heE
-        have hTuv : ¬ T.Adj u v := he
-        obtain ⟨p, hp, hpl⟩ := (hT.connected.preconnected v u).exists_path_of_dist
-        have hcyc : (Walk.cons hGuv (p.mapLe hTG)).IsCycle := by
-          rw [Walk.cons_isCycle_iff]
-          refine ⟨hp.mapLe hTG, ?_⟩
-          rw [Walk.edges_mapLe_eq_edges]
-          intro hmem
-          exact hTuv (p.adj_of_mem_edges hmem)
-        have := G.girth_le_length hcyc
-        simp only [Walk.length_cons, Walk.length_mapLe, hpl] at this
-        simp only [edgeDistance, Sym2.lift_mk]
-        rw [SimpleGraph.dist_comm]
-        omega
-    rw [← Finset.sum_filter_add_sum_filter_not G.edgeFinset (· ∈ T.edgeSet)]
-    have hA : G.edgeFinset.filter (· ∈ T.edgeSet) = T.edgeFinset := by
-      ext e
-      simp only [Finset.mem_filter, mem_edgeFinset]
-      constructor
-      · exact fun h => h.2
-      · exact fun h => ⟨edgeSet_mono hTG h, h⟩
-    have hsumA : ∑ e ∈ G.edgeFinset.filter (· ∈ T.edgeSet), edgeDistance T e =
-        (G.edgeFinset.filter (· ∈ T.edgeSet)).card := by
-      rw [Finset.card_eq_sum_ones]
-      apply Finset.sum_congr rfl
-      intro e he
-      exact hd1 e (Finset.mem_filter.mp he).1 (Finset.mem_filter.mp he).2
-    have hsumB : (G.edgeFinset.filter (· ∉ T.edgeSet)).card * (G.girth - 1) ≤
-        ∑ e ∈ G.edgeFinset.filter (· ∉ T.edgeSet), edgeDistance T e := by
-      rw [← smul_eq_mul]
-      apply Finset.card_nsmul_le_sum
-      intro e he
-      exact hdg e (Finset.mem_filter.mp he).1 (Finset.mem_filter.mp he).2
-    have hcards := Finset.card_filter_add_card_filter_not
-      (s := G.edgeFinset) (fun e => e ∈ T.edgeSet)
-    have hNat : Nat.card G.edgeSet = G.edgeFinset.card := by
-      rw [Nat.card_eq_fintype_card, edgeFinset_card]
-    have hAc : (G.edgeFinset.filter (· ∈ T.edgeSet)).card = T.edgeFinset.card := by rw [hA]
-    rw [hAc] at hsumA hcards
-    rw [hsumA, hNat]
-    have : G.edgeFinset.card - (Fintype.card V - 1) =
-        (G.edgeFinset.filter (· ∉ T.edgeSet)).card := by omega
-    rw [this]
-    have h2 : Fintype.card V - 1 = T.edgeFinset.card := by omega
-    rw [h2, mul_comm]
+  obtain ⟨T₀, hT₀G, hT₀⟩ := hG.exists_isTree_le
+  refine (le_csInf_iff'' ?_).2 ?_
+  · exact ⟨_, T₀, hT₀G, hT₀, rfl⟩
+  rintro _ ⟨T, hTG, hT, rfl⟩
+  let _ := Fintype.ofFinite T.edgeSet
+  have hsubset : T.edgeFinset ⊆ G.edgeFinset := edgeFinset_mono hTG
+  have htreeCard : T.edgeFinset.card = Fintype.card V - 1 := by
+    have h := hT.card_edgeFinset
     omega
+  have hgraphCard : G.edgeFinset.card = Nat.card G.edgeSet := by
+    rw [edgeFinset_card, Nat.card_eq_fintype_card]
+  have htreeSum : ∑ e ∈ T.edgeFinset, edgeDistance T e = T.edgeFinset.card := by
+    calc
+      ∑ e ∈ T.edgeFinset, edgeDistance T e = ∑ _e ∈ T.edgeFinset, (1 : ℕ) := by
+        apply Finset.sum_congr rfl
+        intro e
+        induction e using Sym2.inductionOn with
+        | _ u v =>
+          intro he
+          change T.dist u v = 1
+          rw [dist_eq_one_iff_adj]
+          simpa only [mem_edgeFinset, mem_edgeSet] using he
+      _ = T.edgeFinset.card := by simp
+  have hextraSum : (G.girth - 1) * (G.edgeFinset \ T.edgeFinset).card ≤
+      ∑ e ∈ G.edgeFinset \ T.edgeFinset, edgeDistance T e := by
+    calc
+      _ = ∑ _e ∈ G.edgeFinset \ T.edgeFinset, (G.girth - 1) := by
+        rw [Finset.sum_const, Nat.nsmul_eq_mul, Nat.mul_comm]
+      _ ≤ _ := by
+        apply Finset.sum_le_sum
+        intro e
+        induction e using Sym2.inductionOn with
+        | _ u v =>
+          intro he
+          obtain ⟨hin, hout⟩ := Finset.mem_sdiff.mp he
+          apply girth_sub_one_le_tree_dist hTG hT.connected
+          · simpa only [mem_edgeFinset, mem_edgeSet] using hin
+          · simpa only [mem_edgeFinset, mem_edgeSet] using hout
+  rw [← Finset.sum_sdiff hsubset, htreeSum]
+  rw [Finset.card_sdiff_of_subset hsubset, hgraphCard, htreeCard] at hextraSum
+  rw [htreeCard, add_comm]
+  exact Nat.add_le_add_right hextraSum _

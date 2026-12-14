@@ -1,109 +1,68 @@
 import OMAStatements.S_mo_294682
-import Mathlib
 
-open Bundle Topology Filter Set
+open Bundle Topology
 
-namespace OMA.E12c
-
-theorem norm_cont {B F : Type} [TopologicalSpace B]
-    [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (E : B → Type) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
-    [∀ b, InnerProductSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
-    [IsContinuousRiemannianBundle F E] :
-    Continuous (fun z : TotalSpace F E => ‖z.2‖) := by
-  have h : Continuous (fun z : TotalSpace F E => (inner ℝ z.2 z.2 : ℝ)) :=
-    Continuous.inner_bundle (F := F) (b := TotalSpace.proj) (v := fun z => z.2)
-      (w := fun z => z.2) continuous_id continuous_id
-  have : (fun z : TotalSpace F E => ‖z.2‖) = fun z => Real.sqrt (inner ℝ z.2 z.2) := by
-    funext z; rw [norm_eq_sqrt_real_inner]
-  rw [this]
-  exact h.sqrt
-
-theorem compact_disk {B F : Type} [TopologicalSpace B] [CompactSpace B] [T2Space B]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    (E : B → Type) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
-    [∀ b, InnerProductSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
-    [IsContinuousRiemannianBundle F E] (r : ℝ) (hr : 0 ≤ r) :
-    IsCompact {z : TotalSpace F E | ‖z.2‖ ≤ r} := by
-  have hN := norm_cont (F := F) E
-  have loc : ∀ x : B, ∃ K : Set B, (K ∈ 𝓝 x ∧ IsCompact K) ∧ ∃ C : ℝ, 0 < C ∧
-      ∀ y ∈ K, y ∈ (trivializationAt F E x).baseSet ∧
-        ‖(trivializationAt F E x).continuousLinearMapAt ℝ y‖ < C := by
-    intro x
-    obtain ⟨C, hC, hev⟩ := eventually_norm_trivializationAt_lt F E x
-    have hb : ∀ᶠ y in 𝓝 x, y ∈ (trivializationAt F E x).baseSet :=
-      (trivializationAt F E x).open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)
-    have hev2 : ∀ᶠ y in 𝓝 x, y ∈ (trivializationAt F E x).baseSet ∧
-        ‖(trivializationAt F E x).continuousLinearMapAt ℝ y‖ < C := hb.and hev
-    obtain ⟨K, hK, hKs⟩ := (compact_basis_nhds x).mem_iff.mp hev2
-    exact ⟨K, hK, C, hC, fun y hy => hKs hy⟩
-  choose K hK C hC hKC using loc
-  obtain ⟨t, -, ht⟩ := isCompact_univ.elim_nhds_subcover K (fun x _ => (hK x).1)
-  let W : B → Set (B × F) := fun x =>
-    (K x ×ˢ Metric.closedBall (0 : F) (C x * r)) ∩
-      (trivializationAt F E x).toOpenPartialHomeomorph.symm ⁻¹' {z | ‖z.2‖ ≤ r}
-  have hW : ∀ x, IsCompact ((trivializationAt F E x).toOpenPartialHomeomorph.symm '' W x) := by
-    intro x
-    have hsub : K x ×ˢ Metric.closedBall (0 : F) (C x * r) ⊆
-        (trivializationAt F E x).toOpenPartialHomeomorph.target := by
-      intro p hp
-      rw [(trivializationAt F E x).mem_target]
-      exact ((hKC x) p.1 hp.1).1
-    have hcont := (trivializationAt F E x).toOpenPartialHomeomorph.continuousOn_symm.mono hsub
-    have hcl : IsClosed (W x) :=
-      hcont.preimage_isClosed_of_isClosed ((hK x).2.isClosed.prod Metric.isClosed_closedBall)
-        (isClosed_le hN continuous_const)
-    have hcpt : IsCompact (W x) :=
-      ((hK x).2.prod (isCompact_closedBall _ _)).of_isClosed_subset hcl inter_subset_left
-    exact hcpt.image_of_continuousOn (hcont.mono inter_subset_left)
-  have hU : IsCompact (⋃ x ∈ t, (trivializationAt F E x).toOpenPartialHomeomorph.symm '' W x) :=
-    t.isCompact_biUnion (fun x _ => hW x)
-  refine hU.of_isClosed_subset (isClosed_le hN continuous_const) ?_
-  intro z hz
-  simp only [mem_setOf_eq] at hz
-  have hz' : z.proj ∈ ⋃ x ∈ t, K x := ht (mem_univ _)
-  simp only [mem_iUnion] at hz' ⊢
-  obtain ⟨x, hxt, hzK⟩ := hz'
-  refine ⟨x, hxt, ?_⟩
-  set e := trivializationAt F E x with he
-  obtain ⟨hzb, hzC⟩ := hKC x z.proj hzK
-  have hsrc : z ∈ e.source := e.mem_source.mpr hzb
-  refine ⟨e z, ⟨⟨?_, ?_⟩, ?_⟩, e.symm_apply_apply hsrc⟩
-  · rw [e.coe_fst hsrc]; exact hzK
-  · rw [Metric.mem_closedBall, dist_zero_right]
-    have h2 : (e z).2 = e.continuousLinearMapAt ℝ z.proj z.2 := by
-      rw [Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) e hzb]
-    rw [h2]
-    calc ‖e.continuousLinearMapAt ℝ z.proj z.2‖
-        ≤ ‖e.continuousLinearMapAt ℝ z.proj‖ * ‖z.2‖ := ContinuousLinearMap.le_opNorm _ _
-      _ ≤ C x * r := mul_le_mul hzC.le hz (norm_nonneg _) (hC x).le
-  · have hss := e.symm_apply_apply hsrc
-    simp only [mem_preimage, mem_setOf_eq]
-    rw [hss]
-    exact hz
-
-end OMA.E12c
-
-open OMA.E12c in
 theorem OMA.solution : type_of% @OMA.S_mo_294682.main := by
   intro B F _ _ _ _ _ _ E _ _ _ _ _ _ S hS
-  have hN := norm_cont (F := F) E
-  have hP : IsProperMap (fun z : TotalSpace F E => ‖z.2‖ ^ 2) := by
+  let f : TotalSpace F E → ℝ := fun z => ‖z.2‖ ^ 2
+  have hf_cont : Continuous f := by
+    have heq : f = fun z : TotalSpace F E => @inner ℝ (E z.1) _ z.2 z.2 := by
+      ext z; exact (real_inner_self_eq_norm_sq z.2).symm
+    rw [heq]
+    exact Continuous.inner_bundle (F := F) (E := E) continuous_id continuous_id
+  have hsub_compact (R : ℝ) : IsCompact {z : TotalSpace F E | f z ≤ R} := by
+    let M : ℝ := Real.sqrt (max R 0)
+    have hM_nonneg : 0 ≤ M := Real.sqrt_nonneg _
+    have hlocal (x : B) : ∃ K : Set B, K ∈ 𝓝 x ∧ ∃ T : Set (TotalSpace F E),
+        IsCompact T ∧ ∀ z : TotalSpace F E, z.1 ∈ K → f z ≤ R → z ∈ T := by
+      obtain ⟨C, hC_pos, hC⟩ := eventually_norm_trivializationAt_lt F E x
+      let e := trivializationAt F E x
+      have hU : {y : B | y ∈ e.baseSet ∧ ‖e.continuousLinearMapAt ℝ y‖ < C} ∈ 𝓝 x :=
+        Filter.inter_mem (e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)) hC
+      obtain ⟨K, hK_nhds, hK_sub, hK_comp⟩ := LocallyCompactSpace.local_compact_nhds x _ hU
+      let T : Set (TotalSpace F E) :=
+        e.toPartialHomeomorph.symm '' (K ×ˢ Metric.closedBall (0 : F) (C * M))
+      refine ⟨K, hK_nhds, T, ?_, ?_⟩
+      · have hprod : IsCompact (K ×ˢ Metric.closedBall (0 : F) (C * M)) :=
+          hK_comp.prod (isCompact_closedBall 0 (C * M))
+        have hsub_tgt : K ×ˢ Metric.closedBall (0 : F) (C * M) ⊆ e.target := by
+          intro p hp
+          rw [e.target_eq]
+          exact ⟨(hK_sub hp.1).1, Set.mem_univ _⟩
+        exact hprod.image_of_continuousOn (e.toPartialHomeomorph.continuousOn_symm.mono hsub_tgt)
+      · intro z hzK hzf
+        have ⟨hz_base, hz_norm⟩ := hK_sub hzK
+        have hz_src : z ∈ e.source := by rw [e.source_eq]; exact hz_base
+        refine ⟨e z, ⟨?_, ?_⟩, e.toPartialHomeomorph.left_inv hz_src⟩
+        · simpa [e.coe_fst hz_src] using hzK
+        · rw [Metric.mem_closedBall, dist_zero_right]
+          have hnorm_le : ‖z.2‖ ≤ M := by
+            have h1 : ‖z.2‖ ^ 2 ≤ max R 0 := le_trans hzf (le_max_left R 0)
+            have h2 : ‖z.2‖ ^ 2 ≤ M ^ 2 := by rwa [Real.sq_sqrt (le_max_right R 0)]
+            exact le_of_sq_le_sq h2 hM_nonneg
+          have he2 : (e z).2 = e.continuousLinearMapAt ℝ z.1 z.2 := by
+            rw [Trivialization.continuousLinearMapAt_apply,
+              Trivialization.linearMapAt_def_of_mem _ hz_base]
+            rfl
+          rw [he2]
+          calc ‖e.continuousLinearMapAt ℝ z.1 z.2‖
+              ≤ ‖e.continuousLinearMapAt ℝ z.1‖ * ‖z.2‖ := ContinuousLinearMap.le_opNorm _ _
+            _ ≤ C * M := mul_le_mul hz_norm.le hnorm_le (norm_nonneg _) hC_pos.le
+    choose K hK_nhds T hT_comp hT_cov using hlocal
+    obtain ⟨s, hs⟩ := isCompact_univ.elim_nhds_subcover K (fun x _ => hK_nhds x)
+    have hU_comp : IsCompact (⋃ x ∈ s, T x) := s.isCompact_biUnion fun x _ => hT_comp x
+    refine hU_comp.of_isClosed_subset (isClosed_le hf_cont continuous_const) ?_
+    intro z hz
+    have hmem : z.1 ∈ ⋃ x ∈ s, K x := hs.2 (Set.mem_univ z.1)
+    rcases Set.mem_iUnion₂.mp hmem with ⟨x, hxs, hzx⟩
+    exact Set.mem_iUnion₂.mpr ⟨x, hxs, hT_cov x z hzx hz⟩
+  have hproper : IsProperMap f := by
     rw [isProperMap_iff_isCompact_preimage]
-    refine ⟨hN.pow 2, fun L hL => ?_⟩
-    obtain ⟨M, hM⟩ := hL.isBounded.subset_closedBall 0
-    have hsub : (fun z : TotalSpace F E => ‖z.2‖ ^ 2) ⁻¹' L ⊆
-        {z : TotalSpace F E | ‖z.2‖ ≤ |M| + 1} := by
-      intro z hz
-      have h1 := hM hz
-      simp only [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at h1
-      simp only [mem_setOf_eq]
-      have h0 := norm_nonneg z.2
-      have h3 : ‖z.2‖ ^ 2 ≤ |M| := by
-        have := le_abs_self (‖z.2‖ ^ 2)
-        have := le_abs_self M
-        linarith
-      nlinarith [abs_nonneg M]
-    exact (compact_disk E (|M| + 1) (by positivity)).of_isClosed_subset
-      (hL.isClosed.preimage (hN.pow 2)) hsub
-  exact hP.comp hS.isProperMap_subtypeVal
+    refine ⟨hf_cont, fun K hK => ?_⟩
+    obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : ℝ)
+    refine (hsub_compact R).of_isClosed_subset (hK.isClosed.preimage hf_cont) ?_
+    intro z hz
+    have hball : f z ∈ Metric.closedBall (0 : ℝ) R := hR hz
+    rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at hball
+    exact le_trans (le_abs_self _) hball
+  exact hproper.comp hS.isProperMap_subtypeVal

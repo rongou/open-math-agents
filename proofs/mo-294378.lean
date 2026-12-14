@@ -5,9 +5,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_294378.main := by
   intro a b
   constructor
   · constructor
-    · rintro ⟨s,t,hs,ht,rfl,rfl⟩
-      exact ⟨div_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero _ ht)) hs,
-        mul_ne_zero hs (pow_ne_zero _ ht)⟩
+    · grind
     · rintro ⟨ha,hb⟩
       obtain ⟨t,ht⟩ := IsAlgClosed.exists_pow_nat_eq (a*b/6) (n := 5) (by decide)
       have ht0 : t ≠ 0 := by
@@ -29,15 +27,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_294378.main := by
     have ha : a ≠ 0 := by
       intro ha
       have h := he m
-      simp [-mul_eq_zero,shiftCoeff,ha,show m ≠ 2*m+2 by omega,show m ≠ 2*m+3 by omega] at h
-      apply hprod; linear_combination h
+      grind [shiftCoeff]
     have hm2 : m = 2 := by
       by_contra hn
       rcases lt_or_gt_of_ne hn with h | h
       · have heq := he m
-        simp [-mul_eq_zero,shiftCoeff,show ¬2 ≤ m by omega,show m ≠ 2*m+2 by omega,
-          show m ≠ 2*m+3 by omega] at heq
-        apply hprod; linear_combination heq
+        grind [shiftCoeff]
       · have heq := he 2
         simp [shiftCoeff,show ¬m ≤ 2 by omega,show 2 ≠ 2*m+2 by omega,
           show 2 ≠ 2*m+3 by omega,ha,hc,hm.ne',eq_comm (a := (0 : ℂ))] at heq
@@ -45,11 +40,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_294378.main := by
     have h0 := he 2
     have h1 := he 3
     norm_num [shiftCoeff,Finset.sum_range_succ] at h0 h1
-    have h6 : a*c 0 = 6 := by
-      apply (mul_right_cancel₀ hc)
-      linear_combination -h0
-    have hzero : c 1 = 0 := by
-      linear_combination (norm := ring_nf) (-1/10 : ℂ)*h1 - (1/5 : ℂ)*c 1*h6
-    refine ⟨rfl,h6,hzero,?_,?_⟩
-    · rintro h; simpa [h] using h6
-    · rintro rfl; linear_combination (1/6 : ℂ)*h6
+    grind

@@ -1,24 +1,11 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R2_H2_R3
 
+-- Adapted from the accepted proof of Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2.
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R2_H2_R3.H2 := by
   intro P e
-  have key : ∀ k : ℕ, 2 ^ (2 * k + 1) % 3 = 2 := by
-    intro k
-    induction k with
-    | zero => norm_num
-    | succ n ih =>
-      have h4 : 2 ^ (2 * (n + 1) + 1) = 2 ^ (2 * n + 1) * 4 := by ring
-      omega
-  have hne : ∀ x ∈ P, 1 + x ^ e x ≠ 0 := fun x _ => by positivity
-  rw [Nat.factorization_prod hne, Finsupp.finset_sum_apply, Finset.card_filter]
-  apply Finset.sum_le_sum
-  intro x _
-  split_ifs with h
-  · obtain ⟨h3, ⟨k, hk⟩⟩ := h
-    have hmod : x ^ e x % 3 = 2 := by
-      rw [hk, Nat.pow_mod, h3, key]
-    have hdvd : 3 ^ 1 ∣ 1 + x ^ e x := by
-      rw [pow_one]
-      omega
-    exact (Nat.prime_three.pow_dvd_iff_le_factorization (by positivity)).mp hdvd
-  · exact Nat.zero_le _
+  refine (Nat.prime_three.pow_dvd_iff_le_factorization (by positivity)).1 ?_
+  rw [← Finset.prod_const]
+  refine (Finset.prod_dvd_prod_of_dvd _ _ fun p hp => ?_).trans
+    (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ P))
+  obtain ⟨-, h1, h2⟩ := Finset.mem_filter.1 hp
+  simpa [add_comm] using (by omega : 3 ∣ p + 1).trans (h2.nat_add_dvd_pow_add_pow p 1)

@@ -1,509 +1,204 @@
 import OMAStatements.S_mo_179002
-import Mathlib
 
-open Filter Topology TopologicalSpace Set Function
+open OMA.S_mo_179002
+open Set Filter Topology TopologicalSpace
+open scoped OnePoint
 
-namespace OMA.E12d
+namespace OMA.P_mo_179002
 
-universe u
+lemma compact_clopen {X : Type*} [TopologicalSpace X] [LocallyCompactSpace X]
+    (h : IsTopologicalBasis {s : Set X | IsClopen s}) {x : X} {U : Set X}
+    (hU : U ∈ 𝓝 x) : ∃ K : Set X, IsClopen K ∧ IsCompact K ∧ x ∈ K ∧ K ⊆ U := by
+  obtain ⟨C, hn, hs, hc⟩ := local_compact_nhds hU
+  obtain ⟨K, hk, hx, hkc⟩ := h.mem_nhds_iff.mp hn
+  exact ⟨K, hk, hc.of_isClosed_subset hk.1 hkc, hx, hkc.trans hs⟩
 
-section piece
-variable {X : Type u} [TopologicalSpace X]
-
-open Classical in
-noncomputable def piece (S : Set X) (x : X) : S ⊕ Unit :=
-  if h : x ∈ S then Sum.inl ⟨x, h⟩ else Sum.inr ()
-
-lemma piece_of_mem {S : Set X} {x : X} (h : x ∈ S) : piece S x = Sum.inl ⟨x, h⟩ := by
-  unfold piece; rw [dif_pos h]
-
-lemma piece_of_not_mem {S : Set X} {x : X} (h : x ∉ S) : piece S x = Sum.inr () := by
-  unfold piece; rw [dif_neg h]
-
-lemma piece_pre (S : Set X) (T : Set S) : piece S ⁻¹' (Sum.inl '' T) = Subtype.val '' T := by
-  ext x
-  by_cases h : x ∈ S
-  · rw [mem_preimage, piece_of_mem h]
-    constructor
-    · rintro ⟨t, ht, hte⟩
-      rw [Sum.inl.injEq] at hte
-      exact ⟨t, ht, by rw [hte]⟩
-    · rintro ⟨t, ht, rfl⟩
-      exact ⟨t, ht, rfl⟩
-  · rw [mem_preimage, piece_of_not_mem h]
-    constructor
-    · rintro ⟨t, -, ht⟩
-      exact absurd ht Sum.inl_ne_inr
-    · rintro ⟨t, -, rfl⟩
-      exact absurd t.2 h
-
-lemma piece_inr (S : Set X) : piece S ⁻¹' {Sum.inr ()} = Sᶜ := by
-  ext x
-  by_cases h : x ∈ S
-  · simp [piece_of_mem h, h]
-  · simp [piece_of_not_mem h, h]
-
-lemma piece_cont (S : Set X) (hS : IsClopen S) : Continuous (piece S) := by
-  rw [continuous_def]
-  intro U hU
-  have hU' : U = Sum.inl '' (Sum.inl ⁻¹' U) ∪ Sum.inr '' (Sum.inr ⁻¹' U) := by
-    ext z; rcases z with a | b
-    · simp
-    · simp only [mem_union, mem_image, mem_preimage]
-      constructor
-      · intro h; exact Or.inr ⟨b, h, by first | rfl | trivial⟩
-      · rintro (⟨a, -, ha⟩ | ⟨c, hc, hcb⟩)
-        · exact absurd ha Sum.inl_ne_inr
-        · rwa [Subsingleton.elim b c]
-  rw [hU', preimage_union, piece_pre]
-  refine IsOpen.union (hS.isOpen.isOpenMap_subtype_val _ (hU.preimage continuous_inl)) ?_
-  by_cases h : () ∈ (Sum.inr ⁻¹' U : Set Unit)
-  · have : Sum.inr '' (Sum.inr ⁻¹' U) = ({Sum.inr ()} : Set (S ⊕ Unit)) := by
-      ext z; constructor
-      · rintro ⟨⟨⟩, -, rfl⟩; rfl
-      · rintro rfl; exact ⟨(), h, rfl⟩
-    rw [this, piece_inr]; exact hS.isClosed.isOpen_compl
-  · have : Sum.inr '' (Sum.inr ⁻¹' U) = (∅ : Set (S ⊕ Unit)) := by
-      ext z; constructor
-      · rintro ⟨⟨⟩, hu, rfl⟩; exact absurd hu h
-      · intro h; exact h.elim
-    rw [this, preimage_empty]; exact isOpen_empty
-
-end piece
-
-lemma inl_clopen {α β : Type*} [TopologicalSpace α] [TopologicalSpace β] {T : Set α}
-    (hT : IsClopen T) : IsClopen (Sum.inl '' T : Set (α ⊕ β)) :=
-  ⟨IsClosedEmbedding.inl.isClosedMap _ hT.isClosed, isOpenMap_inl _ hT.isOpen⟩
-
-lemma inr_clopen {α : Type*} [TopologicalSpace α] :
-    IsClopen ({Sum.inr ()} : Set (α ⊕ Unit)) := by
-  have : ({Sum.inr ()} : Set (α ⊕ Unit)) = range Sum.inr := by
-    ext z; constructor
-    · rintro rfl; exact ⟨(), rfl⟩
-    · rintro ⟨⟨⟩, rfl⟩; rfl
-  rw [this]; exact ⟨isClosed_range_inr, isOpen_range_inr⟩
-
-lemma sum_metrizable (α β : Type*) [TopologicalSpace α] [TopologicalSpace β]
-    [MetrizableSpace α] [MetrizableSpace β] : MetrizableSpace (α ⊕ β) := by
-  letI := metrizableSpaceMetric α
-  letI := metrizableSpaceMetric β
-  letI : MetricSpace (α ⊕ β) := Metric.metricSpaceSum
-  infer_instance
-
-
-theorem glue {X : Type u} [TopologicalSpace X] [LocallyCompactSpace X] [MetrizableSpace X]
-    (hB : IsTopologicalBasis {s : Set X | IsClopen s})
-    (O : ℕ → Set X) (hOc : ∀ n, IsClopen (O n)) (hOk : ∀ n, IsCompact (O n))
-    (hOd : Pairwise (Disjoint on O)) (hOl : LocallyFinite O) :
-    ∃ (Y : Type u) (_ : TopologicalSpace Y) (e : X → Y) (p : Y),
-      IsEmbedding e ∧ (range e)ᶜ = {p} ∧ LocallyCompactSpace Y ∧ MetrizableSpace Y ∧
-      IsTopologicalBasis {s : Set Y | IsClopen s} ∧
-      ∀ U ∈ 𝓝 p, ∃ N : ℕ, ∀ m, N ≤ m → e '' O m ⊆ U := by
-  classical
-  have hW : IsClopen (⋃ n, O n) :=
-    ⟨hOl.isClosed_iUnion (fun n => (hOc n).isClosed), isOpen_iUnion (fun n => (hOc n).isOpen)⟩
-  set W := ⋃ n, O n with hWdef
-  have hWc : IsClopen Wᶜ := hW.compl
-  haveI : ∀ n, CompactSpace (O n) := fun n => isCompact_iff_compactSpace.mp (hOk n)
-  haveI : MetrizableSpace (↥Wᶜ ⊕ Unit) := sum_metrizable _ _
-  haveI : ∀ n, MetrizableSpace (↥(O n) ⊕ Unit) := fun n => sum_metrizable _ _
-  let E : X → (↥Wᶜ ⊕ Unit) × ((n : ℕ) → (↥(O n) ⊕ Unit)) :=
-    fun x => (piece Wᶜ x, fun n => piece (O n) x)
-  let p₀ : (↥Wᶜ ⊕ Unit) × ((n : ℕ) → (↥(O n) ⊕ Unit)) := (Sum.inr (), fun _ => Sum.inr ())
-  have hEc : Continuous E :=
-    (piece_cont _ hWc).prodMk (continuous_pi fun n => piece_cont _ (hOc n))
-  have hmemW : ∀ x, x ∈ W ↔ ∃ n, x ∈ O n := fun x => mem_iUnion
-  have hOW : ∀ n x, x ∈ O n → x ∈ W := fun n x hx => (hmemW x).2 ⟨n, hx⟩
-  -- ψ m x for x ∈ O n, m ≠ n
-  have hψ : ∀ n m x, x ∈ O n → m ≠ n → piece (O m) x = Sum.inr () := by
-    intro n m x hx hmn
-    exact piece_of_not_mem (fun hm => (hOd hmn).le_bot ⟨hm, hx⟩)
-  have hθW : ∀ x, x ∈ W → piece Wᶜ x = Sum.inr () := fun x hx =>
-    piece_of_not_mem (fun h => h hx)
-  have hEp : ∀ x, E x ≠ p₀ := by
-    intro x h
-    have h1 : piece Wᶜ x = Sum.inr () := congrArg Prod.fst h
-    have hxW : x ∈ W := by
-      by_contra hx
-      rw [piece_of_mem (show x ∈ Wᶜ from hx)] at h1
-      exact Sum.inl_ne_inr h1
-    obtain ⟨n, hn⟩ := (hmemW x).1 hxW
-    have h2 : piece (O n) x = Sum.inr () := congrFun (congrArg Prod.snd h) n
-    rw [piece_of_mem hn] at h2
-    exact Sum.inl_ne_inr h2
-  have hEinj : Injective E := by
-    intro x y h
-    by_cases hx : x ∈ W
-    · obtain ⟨n, hn⟩ := (hmemW x).1 hx
-      have h2 : piece (O n) x = piece (O n) y := congrFun (congrArg Prod.snd h) n
-      rw [piece_of_mem hn] at h2
-      by_cases hy : y ∈ O n
-      · rw [piece_of_mem hy, Sum.inl.injEq] at h2
-        exact congrArg Subtype.val h2
-      · rw [piece_of_not_mem hy] at h2; exact absurd h2 Sum.inl_ne_inr
-    · have h2 : piece Wᶜ x = piece Wᶜ y := congrArg Prod.fst h
-      rw [piece_of_mem (show x ∈ Wᶜ from hx)] at h2
-      by_cases hy : y ∈ Wᶜ
-      · rw [piece_of_mem hy, Sum.inl.injEq] at h2
-        exact congrArg Subtype.val h2
-      · rw [piece_of_not_mem hy] at h2; exact absurd h2 Sum.inl_ne_inr
-  -- local sets around E x
-  have hloc : ∀ x, ∀ U : Set X, IsOpen U → x ∈ U →
-      ∃ V : Set ((↥Wᶜ ⊕ Unit) × ((n : ℕ) → (↥(O n) ⊕ Unit))),
-        IsClopen V ∧ E x ∈ V ∧ E ⁻¹' V ⊆ U ∧ p₀ ∉ V := by
-    intro x U hU hxU
-    by_cases hx : x ∈ W
-    · obtain ⟨n, hn⟩ := (hmemW x).1 hx
-      obtain ⟨C, hC, hxC, hCU⟩ := hB.isOpen_iff.mp (hU.inter (hOc n).isOpen) x ⟨hxU, hn⟩
-      refine ⟨(fun z => z.2 n) ⁻¹' (Sum.inl '' (Subtype.val ⁻¹' C : Set ↥(O n))), ?_, ?_, ?_, ?_⟩
-      · exact (inl_clopen (hC.preimage continuous_subtype_val)).preimage
-          ((continuous_apply n).comp continuous_snd)
-      · change piece (O n) x ∈ (Sum.inl '' (Subtype.val ⁻¹' C : Set ↥(O n)) : Set (↥(O n) ⊕ Unit))
-        rw [piece_of_mem hn]; exact ⟨⟨x, hn⟩, hxC, rfl⟩
-      · intro y hy
-        have : y ∈ piece (O n) ⁻¹' (Sum.inl '' (Subtype.val ⁻¹' C : Set ↥(O n))) := hy
-        rw [piece_pre] at this
-        obtain ⟨t, ht, rfl⟩ := this
-        exact (hCU ht).1
-      · rintro ⟨t, -, ht⟩
-        exact Sum.inl_ne_inr ht
-    · obtain ⟨C, hC, hxC, hCU⟩ := hB.isOpen_iff.mp (hU.inter hWc.isOpen) x ⟨hxU, hx⟩
-      refine ⟨(fun z => z.1) ⁻¹' (Sum.inl '' (Subtype.val ⁻¹' C : Set ↥Wᶜ)), ?_, ?_, ?_, ?_⟩
-      · exact (inl_clopen (hC.preimage continuous_subtype_val)).preimage continuous_fst
-      · change piece Wᶜ x ∈ (Sum.inl '' (Subtype.val ⁻¹' C : Set ↥Wᶜ) : Set (↥Wᶜ ⊕ Unit))
-        rw [piece_of_mem (show x ∈ Wᶜ from hx)]; exact ⟨⟨x, hx⟩, hxC, rfl⟩
-      · intro y hy
-        have : y ∈ piece Wᶜ ⁻¹' (Sum.inl '' (Subtype.val ⁻¹' C : Set ↥Wᶜ)) := hy
-        rw [piece_pre] at this
-        obtain ⟨t, ht, rfl⟩ := this
-        exact (hCU ht).1
-      · rintro ⟨t, -, ht⟩
-        exact Sum.inl_ne_inr ht
-  have hEemb : IsEmbedding E := by
-    refine ⟨?_, hEinj⟩
-    rw [isInducing_iff_nhds]
-    intro x
-    refine le_antisymm (hEc.tendsto x).le_comap ?_
-    intro U hU
-    obtain ⟨U', hU'U, hU'o, hxU'⟩ := mem_nhds_iff.mp hU
-    obtain ⟨V, hV, hxV, hVU, -⟩ := hloc x U' hU'o hxU'
-    exact ⟨V, hV.isOpen.mem_nhds hxV, hVU.trans hU'U⟩
-  -- neighbourhoods of p₀
-  have hnp : ∀ U ∈ 𝓝 p₀, ∃ N : ℕ, ∀ z : (↥Wᶜ ⊕ Unit) × ((n : ℕ) → (↥(O n) ⊕ Unit)),
-      z.1 = Sum.inr () → (∀ m < N, z.2 m = Sum.inr ()) → z ∈ U := by
-    intro U hU
-    rw [nhds_prod_eq] at hU
-    obtain ⟨u, hu, v, hv, huv⟩ := mem_prod_iff.mp hU
-    rw [nhds_pi, Filter.mem_pi] at hv
-    obtain ⟨I, hI, t, ht, hItv⟩ := hv
-    obtain ⟨N, hN⟩ := hI.bddAbove
-    refine ⟨N + 1, fun z hz1 hz2 => huv ⟨?_, hItv ?_⟩⟩
-    · rw [hz1]; exact mem_of_mem_nhds hu
-    · intro i hi
-      have : i < N + 1 := Nat.lt_succ_of_le (hN hi)
-      rw [hz2 i this]; exact mem_of_mem_nhds (ht i)
-  let Ys : Set ((↥Wᶜ ⊕ Unit) × ((n : ℕ) → (↥(O n) ⊕ Unit))) := insert p₀ (range E)
-  let e : X → Ys := fun x => ⟨E x, Or.inr ⟨x, rfl⟩⟩
-  let p : Ys := ⟨p₀, Or.inl rfl⟩
-  have heemb : IsEmbedding e := hEemb.codRestrict Ys (fun x => Or.inr ⟨x, rfl⟩)
-  have hrem : (range e)ᶜ = {p} := by
-    ext ⟨z, hz⟩
-    simp only [mem_compl_iff, mem_range, mem_singleton_iff, not_exists]
-    constructor
-    · intro h
-      rcases hz with hz | ⟨x, rfl⟩
-      · exact Subtype.ext hz
-      · exact absurd rfl (h x)
-    · intro h x hx
-      have : E x = p₀ := congrArg Subtype.val (hx.trans h)
-      exact hEp x this
-  have hpY : ∀ y : Ys, y = p ∨ ∃ x, y = e x := by
-    rintro ⟨z, hz⟩
-    rcases hz with hz | ⟨x, rfl⟩
-    · exact Or.inl (Subtype.ext hz)
-    · exact Or.inr ⟨x, rfl⟩
-  refine ⟨Ys, inferInstance, e, p, heemb, hrem, ?_, inferInstance, ?_, ?_⟩
-  · -- locally compact
-    haveI : WeaklyLocallyCompactSpace Ys := by
-      haveI : CompactSpace ((n : ℕ) → (↥(O n) ⊕ Unit)) := inferInstance
-      let K : Set Ys := {y : Ys | y.1.1 = Sum.inr ()}
-      have hKo : IsOpen K := inr_clopen.isOpen.preimage (continuous_fst.comp continuous_subtype_val)
-      let Q : Set ((↥Wᶜ ⊕ Unit) × ((n : ℕ) → (↥(O n) ⊕ Unit))) :=
-        {z | z.1 = Sum.inr ()} ∩ ⋂ m, ⋂ n, {z | m = n ∨ z.2 m = Sum.inr () ∨ z.2 n = Sum.inr ()}
-      have hQc : IsClosed Q := by
-        refine (inr_clopen.isClosed.preimage continuous_fst).inter
-          (isClosed_iInter fun m => isClosed_iInter fun n => ?_)
-        have hcm : Continuous (fun z : (↥Wᶜ ⊕ Unit) × ((n : ℕ) → (↥(O n) ⊕ Unit)) => z.2 m) :=
-          (continuous_apply m).comp continuous_snd
-        have h1 : IsClosed {z : (↥Wᶜ ⊕ Unit) × ((n : ℕ) → (↥(O n) ⊕ Unit)) | z.2 m = Sum.inr ()} :=
-          inr_clopen.isClosed.preimage hcm
-        have hcn : Continuous (fun z : (↥Wᶜ ⊕ Unit) × ((n : ℕ) → (↥(O n) ⊕ Unit)) => z.2 n) :=
-          (continuous_apply n).comp continuous_snd
-        have h2 : IsClosed {z : (↥Wᶜ ⊕ Unit) × ((n : ℕ) → (↥(O n) ⊕ Unit)) | z.2 n = Sum.inr ()} :=
-          inr_clopen.isClosed.preimage hcn
-        exact isClosed_const.union (h1.union h2)
-      have hQk : IsCompact Q :=
-        (isCompact_singleton.prod isCompact_univ).of_isClosed_subset hQc
-          (fun z hz => ⟨hz.1, trivial⟩)
-      have hKQ : Subtype.val '' K = Q := by
-        ext z
-        constructor
-        · rintro ⟨⟨z, hz⟩, hzK, rfl⟩
-          refine ⟨hzK, ?_⟩
-          simp only [mem_iInter]
-          intro m n
-          rcases hz with rfl | ⟨x, rfl⟩
-          · exact Or.inr (Or.inl rfl)
-          · have hxW : x ∈ W := by
-              by_contra hxW
-              have : piece Wᶜ x = Sum.inr () := hzK
-              rw [piece_of_mem (show x ∈ Wᶜ from hxW)] at this
-              exact Sum.inl_ne_inr this
-            obtain ⟨k, hk⟩ := (hmemW x).1 hxW
-            by_cases hmn : m = n
-            · exact Or.inl hmn
-            · right
-              by_cases hmk : m = k
-              · subst hmk
-                exact Or.inr (hψ m n x hk (Ne.symm hmn))
-              · exact Or.inl (hψ k m x hk hmk)
-        · rintro ⟨hz1, hz2⟩
-          simp only [mem_iInter] at hz2
-          by_cases hall : ∀ n, z.2 n = Sum.inr ()
-          · refine ⟨p, rfl, ?_⟩
-            show p₀ = z
-            exact Prod.ext hz1.symm (funext fun n => (hall n).symm)
-          · push Not at hall
-            obtain ⟨n, hn⟩ := hall
-            obtain ⟨w, hw⟩ : ∃ w, z.2 n = Sum.inl w := by
-              rcases h : z.2 n with w | ⟨⟩
-              · exact ⟨w, rfl⟩
-              · exact absurd h hn
-            have hEw : E w.1 = z := by
-              refine Prod.ext ?_ (funext fun m => ?_)
-              · rw [hz1]; exact hθW w.1 (hOW n w.1 w.2)
-              · by_cases hmn : m = n
-                · subst hmn
-                  show piece (O m) w.1 = z.2 m
-                  rw [hw, piece_of_mem w.2]
-                · show piece (O m) w.1 = z.2 m
-                  rw [hψ n m w.1 w.2 hmn]
-                  rcases hz2 m n with h | h | h
-                  · exact absurd h hmn
-                  · exact h.symm
-                  · exact absurd h hn
-            refine ⟨e w.1, ?_, hEw⟩
-            show (E w.1).1 = Sum.inr ()
-            rw [hEw]; exact hz1
-      refine ⟨fun y => ?_⟩
-      by_cases hy : y.1.1 = Sum.inr ()
-      · refine ⟨K, ?_, hKo.mem_nhds hy⟩
-        rw [Subtype.isCompact_iff, hKQ]; exact hQk
-      · rcases hpY y with rfl | ⟨x, rfl⟩
-        · exact absurd rfl hy
-        · have hx : x ∈ Wᶜ := by
-            intro hxW
-            exact hy (hθW x hxW)
-          obtain ⟨Kx, hKxn, hKxs, hKxc⟩ := local_compact_nhds (hWc.isOpen.mem_nhds hx)
-          have hR : {y : Ys | y.1.1 ∈ range Sum.inl} ⊆ range e := by
-            intro y hy'
-            rcases hpY y with rfl | ⟨x', rfl⟩
-            · obtain ⟨a, ha⟩ := hy'
-              exact absurd ha Sum.inl_ne_inr
-            · exact ⟨x', rfl⟩
-          have hRo : IsOpen {y : Ys | y.1.1 ∈ range Sum.inl} :=
-            isOpen_range_inl.preimage (continuous_fst.comp continuous_subtype_val)
-          have hxR : e x ∈ {y : Ys | y.1.1 ∈ range Sum.inl} := by
-            show piece Wᶜ x ∈ range Sum.inl
-            rw [piece_of_mem hx]; exact ⟨_, rfl⟩
-          have hmap := heemb.map_nhds_of_mem x (mem_of_superset (hRo.mem_nhds hxR) hR)
-          refine ⟨e '' Kx, hKxc.image heemb.continuous, ?_⟩
-          rw [← hmap]
-          exact image_mem_map hKxn
-    infer_instance
-  · -- clopen basis
-    refine isTopologicalBasis_of_isOpen_of_nhds (fun u hu => hu.isOpen) ?_
-    intro y U hyU hU
-    rcases hpY y with rfl | ⟨x, rfl⟩
-    · obtain ⟨U', hU'o, rfl⟩ := isOpen_induced_iff.mp hU
-      obtain ⟨N, hN⟩ := hnp U' (hU'o.mem_nhds hyU)
-      refine ⟨{y : Ys | y.1.1 = Sum.inr () ∧ ∀ m ∈ Finset.range N, y.1.2 m = Sum.inr ()}, ?_, ?_, ?_⟩
-      · show IsClopen _
-        have h1 : IsClopen {y : Ys | y.1.1 = Sum.inr ()} :=
-          inr_clopen.preimage (continuous_fst.comp continuous_subtype_val)
-        have h2 : IsClopen (⋂ m ∈ Finset.range N, {y : Ys | y.1.2 m = Sum.inr ()}) :=
-          isClopen_biInter_finset (fun m _ => inr_clopen.preimage
-            ((continuous_apply m).comp (continuous_snd.comp continuous_subtype_val)))
-        convert h1.inter h2 using 1
-        ext y; simp
-      · exact ⟨rfl, fun m _ => rfl⟩
-      · rintro y ⟨hy1, hy2⟩
-        exact hN y.1 hy1 (fun m hm => hy2 m (Finset.mem_range.mpr hm))
-    · obtain ⟨V, hV, hxV, hVU, hpV⟩ := hloc x (e ⁻¹' U) (hU.preimage heemb.continuous) hyU
-      refine ⟨Subtype.val ⁻¹' V, hV.preimage continuous_subtype_val, hxV, ?_⟩
+lemma onepoint_second (X : Type*) [TopologicalSpace X] [T2Space X]
+    [LocallyCompactSpace X] [SigmaCompactSpace X] [SecondCountableTopology X] :
+    SecondCountableTopology (OnePoint X) := by
+  let c : X → OnePoint X := (↑)
+  let K := CompactExhaustion.choice X
+  let B := (fun s : Set X => c '' s) '' countableBasis X
+  let C := range (fun n : ℕ => (c '' K n)ᶜ)
+  have hcount : (B ∪ C).Countable := ((countable_countableBasis X).image (fun s : Set X => c '' s)).union (countable_range (fun n : ℕ => (c '' K n)ᶜ))
+  refine IsTopologicalBasis.secondCountableTopology ?_ hcount
+  change IsTopologicalBasis (B ∪ C)
+  apply isTopologicalBasis_of_isOpen_of_nhds
+  · rintro s (hs | hs)
+    · obtain ⟨t, ht, rfl⟩ := hs
+      exact OnePoint.isOpen_image_coe.mpr (isOpen_of_mem_countableBasis ht)
+    · obtain ⟨n, rfl⟩ := hs
+      exact OnePoint.isOpen_compl_image_coe.mpr ⟨(K.isCompact n).isClosed, K.isCompact n⟩
+  · intro x U hx hU
+    rcases eq_or_ne x ∞ with rfl | hn
+    · have hc := (OnePoint.isOpen_iff_of_mem hx).mp hU
+      obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact hc.2
+      refine ⟨(c '' K n)ᶜ, Or.inr ⟨n, rfl⟩, OnePoint.infty_notMem_image_coe, ?_⟩
       intro y hy
-      rcases hpY y with rfl | ⟨x', rfl⟩
-      · exact absurd hy hpV
-      · exact hVU hy
-  · -- neighbourhoods of p
-    intro U hU
-    rw [nhds_subtype, mem_comap] at hU
-    obtain ⟨U', hU', hU'U⟩ := hU
-    obtain ⟨N, hN⟩ := hnp U' hU'
-    refine ⟨N, fun m hm => ?_⟩
-    rintro _ ⟨x, hx, rfl⟩
-    apply hU'U
-    apply hN (E x)
-    · exact hθW x (hOW m x hx)
-    · intro k hk
-      exact hψ m k x hx (by omega)
+      by_contra hny
+      obtain ⟨z, rfl⟩ := OnePoint.ne_infty_iff_exists.mp (by aesop : y ≠ ∞)
+      exact hy ⟨z, hn hny, rfl⟩
+    · obtain ⟨z, rfl⟩ := OnePoint.ne_infty_iff_exists.mp hn
+      obtain ⟨t, ht, hz, hsub⟩ := (isBasis_countableBasis X).mem_nhds_iff.mp
+        ((hU.preimage OnePoint.continuous_coe).mem_nhds hx)
+      exact ⟨c '' t, Or.inl ⟨t, ht, rfl⟩, ⟨z, hz, rfl⟩, image_subset_iff.mpr hsub⟩
 
-
-theorem build_O {X : Type u} [TopologicalSpace X] [LocallyCompactSpace X] [MetrizableSpace X]
-    (hB : IsTopologicalBasis {s : Set X | IsClopen s}) (D : Set X)
-    (hD : ∀ x, ¬ AccPt x (𝓟 D)) (d : ℕ → X) (hdi : Injective d) (hdr : range d = D) :
-    ∃ O : ℕ → Set X, (∀ n, IsClopen (O n)) ∧ (∀ n, IsCompact (O n)) ∧ (∀ n, d n ∈ O n) ∧
-      Pairwise (Disjoint on O) ∧ LocallyFinite O := by
+lemma onepoint_sep (X : Type*) [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
+    (h : IsTopologicalBasis {s : Set X | IsClopen s}) : TotallySeparatedSpace (OnePoint X) := by
   classical
-  have hN : ∀ x, ∃ U : Set X, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U ∩ D, y = x := by
-    intro x
-    have := hD x
-    rw [accPt_iff_nhds] at this
-    push Not at this
-    obtain ⟨U, hU, hU2⟩ := this
-    obtain ⟨U', hU'U, hU'o, hxU'⟩ := mem_nhds_iff.mp hU
-    exact ⟨U', hU'o, hxU', fun y hy => hU2 y ⟨hU'U hy.1, hy.2⟩⟩
-  have hDc : IsClosed D := by
-    rw [isClosed_iff_clusterPt]
-    intro x hx
-    by_contra hxD
-    apply hD x
-    rw [accPt_principal_iff_clusterPt]
-    have : D \ {x} = D := by
-      ext y; simp only [mem_diff, mem_singleton_iff, and_iff_left_iff_imp]
-      rintro hy rfl; exact hxD hy
-    rw [this]; exact hx
-  choose N hNo hNx hND using hN
-  let u : Option ℕ → Set X := fun i => Option.elim i Dᶜ (fun n => N (d n))
-  have uo : ∀ i, IsOpen (u i) := by
-    intro i; cases i with
-    | none => exact hDc.isOpen_compl
-    | some n => exact hNo (d n)
-  have uc : ⋃ i, u i = univ := by
-    refine eq_univ_of_forall fun x => mem_iUnion.mpr ?_
-    by_cases hx : x ∈ D
-    · rw [← hdr] at hx
-      obtain ⟨n, rfl⟩ := hx
-      exact ⟨some n, hNx (d n)⟩
-    · exact ⟨none, hx⟩
-  letI := metrizableSpaceMetric X
-  obtain ⟨v, hvo, hvc, hvl, hvu⟩ := precise_refinement u uo uc
-  have hdD : ∀ n, d n ∈ D := fun n => hdr ▸ mem_range_self n
-  have hNd : ∀ m n, d n ∈ N (d m) → n = m := by
-    intro m n h
-    exact hdi (hND (d m) (d n) ⟨h, hdD n⟩)
-  have hdv : ∀ n, d n ∈ v (some n) := by
-    intro n
-    have : d n ∈ ⋃ i, v i := by rw [hvc]; exact mem_univ _
-    obtain ⟨i, hi⟩ := mem_iUnion.mp this
-    cases i with
-    | none => exact absurd (hdD n) (hvu none hi)
-    | some m =>
-      have := hNd m n (hvu (some m) hi)
-      subst this; exact hi
-  have hK : ∀ n, ∃ C : Set X, IsClopen C ∧ IsCompact C ∧ d n ∈ C ∧ C ⊆ v (some n) := by
-    intro n
-    obtain ⟨K, hKn, hKs, hKc⟩ := local_compact_nhds ((hvo _).mem_nhds (hdv n))
-    obtain ⟨C, hC, hdC, hCK⟩ := hB.isOpen_iff.mp isOpen_interior (d n)
-      (mem_interior_iff_mem_nhds.mpr hKn)
-    exact ⟨C, hC, hKc.of_isClosed_subset hC.isClosed (hCK.trans interior_subset), hdC,
-      (hCK.trans interior_subset).trans hKs⟩
-  choose C hCc hCk hdC hCv using hK
-  have hCN : ∀ n, C n ⊆ N (d n) := fun n => (hCv n).trans (hvu (some n))
-  refine ⟨fun n => C n \ ⋃ m ∈ Finset.range n, C m, ?_, ?_, ?_, ?_, ?_⟩
-  · intro n
-    exact (hCc n).diff (isClopen_biUnion_finset fun m _ => hCc m)
-  · intro n
-    exact (hCk n).of_isClosed_subset
-      ((hCc n).diff (isClopen_biUnion_finset fun m _ => hCc m)).isClosed sdiff_subset
-  · intro n
-    refine ⟨hdC n, ?_⟩
-    simp only [mem_iUnion, Finset.mem_range, not_exists]
-    intro m hm hdm
-    have := hNd m n (hCN m hdm)
-    omega
-  · intro m n hmn
-    rw [Function.onFun, Set.disjoint_left]
-    intro x hxm hxn
-    rcases lt_or_gt_of_ne hmn with h | h
-    · exact hxn.2 (mem_biUnion (Finset.mem_range.mpr h) hxm.1)
-    · exact hxm.2 (mem_biUnion (Finset.mem_range.mpr h) hxn.1)
-  · have hl : LocallyFinite (fun n => v (some n)) := hvl.comp_injective (Option.some_injective _)
-    exact hl.subset (fun n => sdiff_subset.trans (hCv n))
+  have hsep : ∀ (x : X) (y : OnePoint X), (x : OnePoint X) ≠ y →
+      ∃ C : Set (OnePoint X), IsClopen C ∧ (x : OnePoint X) ∈ C ∧ y ∉ C := by
+    intro x y hxy
+    let U := ((↑) : X → OnePoint X) ⁻¹' {y}ᶜ
+    have hU : U ∈ 𝓝 x := (isOpen_compl_singleton.preimage OnePoint.continuous_coe).mem_nhds hxy
+    obtain ⟨K, hk, hc, hx, hs⟩ := compact_clopen h hU
+    exact ⟨(↑) '' K, ⟨OnePoint.isClosed_image_coe.mpr ⟨hk.1, hc⟩,
+      OnePoint.isOpen_image_coe.mpr hk.2⟩, ⟨x, hx, rfl⟩, by
+        rintro ⟨z, hz, rfl⟩
+        exact hs hz rfl⟩
+  apply totallySeparatedSpace_iff_exists_isClopen.mpr
+  intro x y hxy
+  by_cases hx : x = ∞
+  · obtain ⟨z, rfl⟩ := OnePoint.ne_infty_iff_exists.mp (by aesop : y ≠ ∞)
+    obtain ⟨C, hc, hz, hx'⟩ := hsep z x hxy.symm
+    exact ⟨Cᶜ, hc.compl, hx', by simpa using hz⟩
+  · obtain ⟨z, rfl⟩ := OnePoint.ne_infty_iff_exists.mp hx
+    exact hsep z y hxy
 
-end OMA.E12d
+lemma sum_lc {L R : Type*} [TopologicalSpace L] [TopologicalSpace R]
+    [LocallyCompactSpace L] [LocallyCompactSpace R] : LocallyCompactSpace (L ⊕ R) := by
+  constructor
+  rintro (x | x) U hU
+  · rw [← IsOpenEmbedding.inl.map_nhds_eq] at hU
+    obtain ⟨K, hn, hs, hc⟩ := local_compact_nhds (mem_map.mp hU)
+    exact ⟨Sum.inl '' K,
+      by rw [← IsOpenEmbedding.inl.map_nhds_eq]; exact mem_map.mpr (mem_of_superset hn (fun z hz => ⟨z, hz, rfl⟩)),
+      image_subset_iff.mpr hs, hc.image continuous_inl⟩
+  · rw [← IsOpenEmbedding.inr.map_nhds_eq] at hU
+    obtain ⟨K, hn, hs, hc⟩ := local_compact_nhds (mem_map.mp hU)
+    exact ⟨Sum.inr '' K,
+      by rw [← IsOpenEmbedding.inr.map_nhds_eq]; exact mem_map.mpr (mem_of_superset hn (fun z hz => ⟨z, hz, rfl⟩)),
+      image_subset_iff.mpr hs, hc.image continuous_inr⟩
 
-open OMA.E12d in
+lemma sum_basis {L R : Type*} [TopologicalSpace L] [TopologicalSpace R]
+    (hL : IsTopologicalBasis {s : Set L | IsClopen s})
+    (hR : IsTopologicalBasis {s : Set R | IsClopen s}) :
+    IsTopologicalBasis {s : Set (L ⊕ R) | IsClopen s} := by
+  apply isTopologicalBasis_of_isOpen_of_nhds (fun _ hs => hs.2)
+  rintro (x | x) U hx hU
+  · obtain ⟨K, hk, hn, hs⟩ := hL.mem_nhds_iff.mp ((hU.preimage continuous_inl).mem_nhds hx)
+    exact ⟨Sum.inl '' K, ⟨isClosedMap_inl _ hk.1, isOpenMap_inl _ hk.2⟩,
+      ⟨x, hn, rfl⟩, image_subset_iff.mpr hs⟩
+  · obtain ⟨K, hk, hn, hs⟩ := hR.mem_nhds_iff.mp ((hU.preimage continuous_inr).mem_nhds hx)
+    exact ⟨Sum.inr '' K, ⟨isClosedMap_inr _ hk.1, isOpenMap_inr _ hk.2⟩,
+      ⟨x, hn, rfl⟩, image_subset_iff.mpr hs⟩
+
+end OMA.P_mo_179002
+
+open OMA.P_mo_179002
+
 theorem OMA.solution : type_of% @OMA.S_mo_179002.main := by
-  intro X _ _ _ hB A B hAi hAc hBi hBc hA hB'
   classical
-  set D := A ∪ B with hDdef
-  have hD : ∀ x, ¬ AccPt x (𝓟 D) := by
-    intro x hx
-    have h1 := hA x
-    have h2 := hB' x
-    rw [accPt_iff_nhds] at h1 h2 hx
-    push Not at h1 h2
-    obtain ⟨U1, hU1, hU1'⟩ := h1
-    obtain ⟨U2, hU2, hU2'⟩ := h2
-    obtain ⟨y, ⟨⟨hy1, hy2⟩, hyD⟩, hyx⟩ := hx (U1 ∩ U2) (inter_mem hU1 hU2)
-    rcases hyD with hyA | hyB
-    · exact hyx (hU1' y ⟨hy1, hyA⟩)
-    · exact hyx (hU2' y ⟨hy2, hyB⟩)
-  obtain ⟨hden⟩ := Set.countable_infinite_iff_nonempty_denumerable.mp
-    ⟨hAc.union hBc, hAi.mono subset_union_left⟩
-  let d : ℕ → X := fun n => ((Denumerable.eqv D).symm n).1
-  have hdi : Injective d := Subtype.val_injective.comp (Denumerable.eqv D).symm.injective
-  have hdr : range d = D := by
-    ext x; constructor
-    · rintro ⟨n, rfl⟩; exact ((Denumerable.eqv D).symm n).2
-    · intro hx
-      refine ⟨Denumerable.eqv D ⟨x, hx⟩, ?_⟩
-      simp [d]
-  obtain ⟨O, hOc, hOk, hdO, hOd, hOl⟩ := build_O hB D hD d hdi hdr
-  obtain ⟨Y, tY, e, p, he, hrem, hLC, hM, hBY, hp⟩ := glue hB O hOc hOk hOd hOl
-  haveI := hM
-  have hpe : p ∉ range e := by
-    have : p ∈ (range e)ᶜ := by rw [hrem]; exact mem_singleton p
-    exact this
-  have hacc : ∀ S ⊆ D, S.Infinite → AccPt p (𝓟 (e '' S)) := by
-    intro S hSD hSi
-    rw [accPt_iff_nhds]
-    intro U hU
-    obtain ⟨N, hN⟩ := hp U hU
-    obtain ⟨a, haS, haN⟩ := hSi.exists_notMem_finset ((Finset.range N).image d)
-    have haD : a ∈ D := hSD haS
-    rw [← hdr] at haD
-    obtain ⟨m, rfl⟩ := haD
-    have hm : N ≤ m := by
-      by_contra hm
-      exact haN (Finset.mem_image.mpr ⟨m, Finset.mem_range.mpr (by omega), rfl⟩)
-    refine ⟨e (d m), ⟨hN m hm ⟨d m, hdO m, rfl⟩, ⟨d m, haS, rfl⟩⟩, ?_⟩
-    intro h
-    exact hpe ⟨d m, h⟩
-  refine ⟨Y, tY, e, he, ?_, ?_, ?_, hLC, hM, hBY, ?_⟩
-  · rw [hrem]; exact countable_singleton p
-  · rw [hrem]; exact singleton_nonempty p
-  · rw [hrem]
+  intro X _ _ _ hb A B hAi hAc hBi hBc ha hbb
+  let : MetricSpace X := metrizableSpaceMetric X
+  let D := A ∪ B
+  have hd : ∀ x, ¬ AccPt x (𝓟 D) := by
+    intro x
+    simpa [D, ← sup_principal, accPt_sup] using And.intro (ha x) (hbb x)
+  have hd' : ∀ S ⊆ D, IsClosed S := fun S hs => isClosed_iff_accPt.mpr
+    fun x hx => (hd x (hx.mono (principal_mono.mpr hs))).elim
+  let V (d : D) := (D \ {d.val})ᶜ
+  obtain ⟨W, wo, wc, wf, ws⟩ := precise_refinement_set (hd' D subset_rfl) V
+    (fun d => (hd' _ sdiff_subset).isOpen_compl) (by
+      intro x hx
+      exact mem_iUnion.mpr ⟨⟨x, hx⟩, by simp [V]⟩)
+  have wmem (d : D) : d.val ∈ W d := by
+    obtain ⟨i, hi⟩ := mem_iUnion.mp (wc d.property)
+    have h : d = i := Subtype.ext (by simpa [V, d.property] using ws i hi)
+    simpa [← h] using hi
+  choose K kc kk km ks using fun d => compact_clopen hb ((wo d).mem_nhds (wmem d))
+  let U := ⋃ d, K d
+  have hu : IsClopen U := ⟨(wf.subset ks).isClosed_iUnion fun d => (kc d).1,
+    isOpen_iUnion fun d => (kc d).2⟩
+  have du : D ⊆ U := fun x hx => mem_iUnion.mpr ⟨⟨x, hx⟩, km ⟨x, hx⟩⟩
+  have : Countable D := hAc.union hBc
+  have : LocallyCompactSpace U := hu.2.locallyCompactSpace
+  have : LocallyCompactSpace (Uᶜ : Set X) := hu.compl.2.locallyCompactSpace
+  have : SigmaCompactSpace U := SigmaCompactSpace.of_countable
+    (range fun d => ((↑) : U → X) ⁻¹' K d) (countable_range _)
+    (by rintro _ ⟨d, rfl⟩; exact hu.1.isClosedEmbedding_subtypeVal.isCompact_preimage (kk d))
+    (by ext x; simpa [U] using x.property)
+  have : TotallySeparatedSpace X := totallySeparatedSpace_of_t0_of_basis_clopen hb
+  have : SecondCountableTopology (OnePoint U) := onepoint_second U
+  have : TotallySeparatedSpace (OnePoint U) := onepoint_sep U loc_compact_Haus_tot_disc_of_zero_dim
+  let Y := OnePoint U ⊕ (Uᶜ : Set X)
+  let : MetricSpace (OnePoint U) := metrizableSpaceMetric _
+  let : MetricSpace Y := Metric.metricSpaceSum
+  have : LocallyCompactSpace Y := sum_lc
+  let F : U ⊕ (Uᶜ : Set X) ≃ X := Equiv.Set.sumCompl U
+  have hF : IsEmbedding F := by
+    change IsEmbedding (Sum.elim ((↑) : U → X) ((↑) : (Uᶜ : Set X) → X))
+    apply IsEmbedding.subtypeVal.sumElim IsEmbedding.subtypeVal
+    · rw [Subtype.range_coe, Subtype.range_coe, hu.1.closure_eq]
+      exact disjoint_compl_right
+    · rw [Subtype.range_coe, Subtype.range_coe, hu.compl.1.closure_eq]
+      exact disjoint_compl_right
+  let G : U ⊕ (Uᶜ : Set X) → Y := Sum.elim (Sum.inl ∘ ((↑) : U → OnePoint U)) Sum.inr
+  have hG : IsEmbedding G := by
+    apply (IsEmbedding.inl.comp OnePoint.isOpenEmbedding_coe.1).sumElim IsEmbedding.inr
+    · exact isCompl_range_inl_range_inr.disjoint.mono_left
+        (closure_minimal (range_comp_subset_range _ _) (isClopen_range_inl).1)
+    · rw [isClopen_range_inr.1.closure_eq]
+      exact isCompl_range_inl_range_inr.disjoint.mono_left (range_comp_subset_range _ _)
+  let e := G ∘ F.symm
+  have he : IsEmbedding e := hG.comp (F.toHomeomorphOfIsInducing hF.isInducing).symm.isEmbedding
+  let p : Y := Sum.inl ∞
+  have hr : (range e)ᶜ = {p} := by
+    ext y
+    have hRange : range e = range G := by
+      change range (G ∘ F.symm) = range G
+      rw [range_comp, F.symm.surjective.range_eq, image_univ]
+    rw [hRange]
+    rcases y with z | z
+    · change (Sum.inl z ∉ range G) ↔ Sum.inl z = Sum.inl ∞
+      simp only [G, mem_range, Sum.inl.injEq]
+      constructor
+      · intro h
+        by_contra hn
+        obtain ⟨x, rfl⟩ := OnePoint.ne_infty_iff_exists.mp hn
+        exact h ⟨Sum.inl x, rfl⟩
+      · rintro rfl ⟨x, hx⟩
+        cases x <;> simp [Function.comp_def] at hx
+    · change (Sum.inr z ∉ range G) ↔ Sum.inr z = Sum.inl ∞
+      simp only [reduceCtorEq, iff_false, not_not]
+      exact ⟨Sum.inr z, rfl⟩
+  refine ⟨Y, inferInstance, e, he, hr ▸ countable_singleton p, hr ▸ singleton_nonempty p,
+    ?_, inferInstance, inferInstance, sum_basis isTopologicalBasis_isClopen loc_compact_Haus_tot_disc_of_zero_dim, ?_⟩
+  · rw [hr]
+    exact fun x hx => Set.Infinite.of_accPt hx (finite_singleton p)
+  · rw [hr]
     intro y hy
-    rw [accPt_iff_nhds] at hy
-    by_cases hyp : y = p
-    · obtain ⟨z, ⟨-, hz⟩, hzy⟩ := hy univ univ_mem
-      exact hzy (hz.trans hyp.symm)
-    · obtain ⟨z, ⟨hz1, hz2⟩, -⟩ := hy {p}ᶜ (isOpen_compl_singleton.mem_nhds hyp)
-      exact hz1 hz2
-  · rw [hrem]
-    intro y hy
-    rw [mem_singleton_iff] at hy
-    subst hy
-    exact ⟨hacc A subset_union_left hAi, hacc B subset_union_right hBi⟩
+    rw [mem_singleton_iff.mp hy]
+    have hacc (S : Set X) (hS : S.Infinite) (hSu : S ⊆ U) (hSacc : ∀ x, ¬ AccPt x (𝓟 S)) :
+        AccPt p (𝓟 (e '' S)) := by
+      have hinf : (((↑) : U → X) ⁻¹' S).Infinite := by
+        exact hS.preimage (by rw [Subtype.range_coe]; exact hSu)
+      have h : (((↑) : U → OnePoint U) '' (((↑) : U → X) ⁻¹' S)).Infinite :=
+        hinf.image OnePoint.coe_injective.injOn
+      obtain ⟨z, hz⟩ := h.exists_accPt_principal
+      have hz' : z = ∞ := by
+        by_contra hn
+        obtain ⟨x, rfl⟩ := OnePoint.ne_infty_iff_exists.mp hn
+        have h1 := OnePoint.isOpenEmbedding_coe.isOpenMap.accPt_comap hz
+        rw [comap_principal, preimage_image_eq _ OnePoint.coe_injective] at h1
+        have h2 := h1.map continuous_subtype_val.continuousAt Subtype.val_injective
+        rw [map_principal] at h2
+        exact hSacc x (h2.mono (principal_mono.mpr (image_preimage_subset _ _)))
+      rw [hz'] at hz
+      have h3 := hz.map (f := (Sum.inl : OnePoint U → Y)) continuous_inl.continuousAt Sum.inl_injective
+      rw [map_principal] at h3
+      apply h3.mono
+      apply principal_mono.mpr
+      rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+      exact ⟨x, hx, by simp [e, F, G]⟩
+    exact ⟨hacc A hAi (subset_union_left.trans du) ha, hacc B hBi (subset_union_right.trans du) hbb⟩

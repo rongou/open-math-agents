@@ -2,34 +2,34 @@ import OMAStatements.S_mo_62145
 
 namespace OMA.S_mo_62145
 
-private noncomputable def evaluate : R →+* ℂ :=
+private noncomputable def q0 : R →+* ℂ :=
   LaurentPolynomial.eval₂ (RingHom.id ℂ) 1
 
-@[simp] private theorem evaluate_tPower (n : ℤ) : evaluate (tPower n) = 1 := by
-  simp [evaluate, tPower, LaurentPolynomial.eval₂_T]
+@[simp] private theorem evaluate_tPower (n : ℤ) : q0 (tPower n) = 1 := by
+  simp [q0, tPower, LaurentPolynomial.eval₂_T]
 
-private noncomputable def moment (weight : Exponent → ℂ) : Operator →+ ℂ :=
-  Finsupp.liftAddHom fun i => (AddMonoidHom.mulLeft (weight i)).comp evaluate.toAddMonoidHom
+private noncomputable def q1 (weight : Exponent → ℂ) : Operator →+ ℂ :=
+  Finsupp.liftAddHom fun i => (AddMonoidHom.mulLeft (weight i)).comp q0.toAddMonoidHom
 
 @[simp] private theorem moment_single (weight : Exponent → ℂ) (i : Exponent) (c : R) :
-    moment weight (Finsupp.single i c) = weight i * evaluate c := by
-  simp [moment]
+    q1 weight (Finsupp.single i c) = weight i * q0 c := by
+  simp [q1]
 
-private noncomputable abbrev constantMoment := moment (fun _ => 1)
-private noncomputable abbrev mMoment := moment (fun i => (i.2 : ℂ))
+private noncomputable abbrev q2 := q1 (fun _ => 1)
+private noncomputable abbrev q3 := q1 (fun i => (i.2 : ℂ))
 
-/-- Reflection reverses the first moment in the `M` exponent. -/
-private theorem reflection_moment (p : Operator) :
-    mMoment (reflection p) = -mMoment p := by
+/-- Reflection reverses the first q1 in the `M` exponent. -/
+private theorem q4 (p : Operator) :
+    q3 (reflection p) = -q3 p := by
   induction p using Finsupp.induction_linear with
   | zero => simp
   | add p q hp hq => simp [hp, hq, add_comm]
   | single i c =>
     simp [reflection, Finsupp.smul_single, smul_eq_mul]
 
-private theorem leftMonomial_moment (c : R) (i : Exponent) (p : Operator) :
-    mMoment (leftMonomial c i p) =
-      evaluate c * (mMoment p + (i.2 : ℂ) * constantMoment p) := by
+private theorem q5 (c : R) (i : Exponent) (p : Operator) :
+    q3 (leftMonomial c i p) =
+      q0 c * (q3 p + (i.2 : ℂ) * q2 p) := by
   induction p using Finsupp.induction_linear with
   | zero => simp
   | add p q hp hq => simp [hp, hq]; ring
@@ -37,11 +37,11 @@ private theorem leftMonomial_moment (c : R) (i : Exponent) (p : Operator) :
     simp [leftMonomial, Finsupp.smul_single, smul_eq_mul, Int.cast_add]
     ring
 
-private theorem constantMoment_annihilator (f : Sequence)
-    (hf : ∀ n, evaluate (f n) = (n : ℂ)) (p : Operator) (hp : Annihilates f p) :
-    constantMoment p = 0 := by
+private theorem q6 (f : Sequence)
+    (hf : ∀ n, q0 (f n) = (n : ℂ)) (p : Operator) (hp : Annihilates f p) :
+    q2 p = 0 := by
   have calculate (q : Operator) :
-      evaluate (applyAt f 1 q) - evaluate (applyAt f 0 q) = constantMoment q := by
+      q0 (applyAt f 1 q) - q0 (applyAt f 0 q) = q2 q := by
     induction q using Finsupp.induction_linear with
     | zero => simp
     | add p q hp hq =>
@@ -51,39 +51,39 @@ private theorem constantMoment_annihilator (f : Sequence)
     | single i c => simp [applyAt, smul_eq_mul, hf, Int.cast_add]; ring
   rw [← calculate, hp 1, hp 0, map_zero, sub_self]
 
-private theorem symmetricGenerated_moment (f : Sequence)
-    (hf : ∀ n, evaluate (f n) = (n : ℂ)) (p : Operator) (hp : p ∈ symmetricGenerated f) :
-    mMoment p = 0 := by
-  have contained : symmetricGenerated f ≤ mMoment.ker := by
+private theorem q7 (f : Sequence)
+    (hf : ∀ n, q0 (f n) = (n : ℂ)) (p : Operator) (hp : p ∈ symmetricGenerated f) :
+    q3 p = 0 := by
+  have contained : symmetricGenerated f ≤ q3.ker := by
     apply (AddSubgroup.closure_le _).2
     rintro _ ⟨c, i, q, hs, ha, rfl⟩
-    change mMoment (leftMonomial c i q) = 0
-    have h := reflection_moment q
+    change q3 (leftMonomial c i q) = 0
+    have h := q4 q
     rw [hs] at h
-    have hz : mMoment q = 0 := by linear_combination h / 2
-    rw [leftMonomial_moment, hz, constantMoment_annihilator f hf q ha]
+    have hz : q3 q = 0 := by linear_combination h / 2
+    rw [q5, hz, q6 f hf q ha]
     simp
   exact contained hp
 
-/-- The nonnegative half of an odd solution of the recurrence. -/
-private noncomputable def pos : ℕ → R
+/-- The nonnegative half of an odd solution of the q13. -/
+private noncomputable def q8 : ℕ → R
   | 0 => 0
   | 1 => 1
   | 2 => 2
   | 3 => 3 + (tPower 1 - tPower (-1))
   | k + 4 =>
-      pos k + 2 * pos (k + 3) - 2 * pos (k + 1) +
-        (tPower ((k : ℤ) + 2) - tPower (-((k : ℤ) + 2))) * pos (k + 2)
+      q8 k + 2 * q8 (k + 3) - 2 * q8 (k + 1) +
+        (tPower ((k : ℤ) + 2) - tPower (-((k : ℤ) + 2))) * q8 (k + 2)
 
-private noncomputable def seq : Sequence
-  | .ofNat n => pos n
-  | .negSucc n => -pos (n + 1)
+private noncomputable def q9 : Sequence
+  | .ofNat n => q8 n
+  | .negSucc n => -q8 (n + 1)
 
-private theorem seq_odd (n : ℤ) : seq (-n) = -seq n := by
+private theorem q10 (n : ℤ) : q9 (-n) = -q9 n := by
   cases n with
   | ofNat k =>
     cases k with
-    | zero => simp [seq, pos]
+    | zero => simp [q9, q8]
     | succ k =>
       rw [show -(Int.ofNat (k + 1)) = Int.negSucc k by
         simp [Int.negSucc_eq, Nat.cast_add]]
@@ -91,89 +91,89 @@ private theorem seq_odd (n : ℤ) : seq (-n) = -seq n := by
   | negSucc k =>
     rw [show -(Int.negSucc k) = Int.ofNat (k + 1) by
       simp [Int.negSucc_eq, Nat.cast_add]]
-    simp [seq]
+    simp [q9]
 
-private theorem evaluate_pos : ∀ k : ℕ, evaluate (pos k) = (k : ℂ)
-  | 0 => by simp [pos]
-  | 1 => by simp [pos]
-  | 2 => by norm_num [pos, map_ofNat]
-  | 3 => by norm_num [pos, map_ofNat]
+private theorem q11 : ∀ k : ℕ, q0 (q8 k) = (k : ℂ)
+  | 0 => by simp [q8]
+  | 1 => by simp [q8]
+  | 2 => by norm_num [q8, map_ofNat]
+  | 3 => by norm_num [q8, map_ofNat]
   | k + 4 => by
-      rw [pos]
-      simp [evaluate_pos k, evaluate_pos (k + 3), evaluate_pos (k + 1), Nat.cast_add, map_ofNat]
+      rw [q8]
+      simp [q11 k, q11 (k + 3), q11 (k + 1), Nat.cast_add, map_ofNat]
       ring
 
-private theorem evaluate_seq (n : ℤ) : evaluate (seq n) = (n : ℂ) := by
-  cases n <;> simp [seq, evaluate_pos, Int.cast_negSucc]
+private theorem q12 (n : ℤ) : q0 (q9 n) = (n : ℂ) := by
+  cases n <;> simp [q9, q11, Int.cast_negSucc]
 
-private noncomputable def recurrence (n : ℤ) : R :=
-  seq (n + 2) - seq (n - 2) - 2 * seq (n + 1) + 2 * seq (n - 1) -
-    (tPower n - tPower (-n)) * seq n
+private noncomputable def q13 (n : ℤ) : R :=
+  q9 (n + 2) - q9 (n - 2) - 2 * q9 (n + 1) + 2 * q9 (n - 1) -
+    (tPower n - tPower (-n)) * q9 n
 
-private theorem recurrence_neg (n : ℤ) : recurrence (-n) = recurrence n := by
-  unfold recurrence
+private theorem q14 (n : ℤ) : q13 (-n) = q13 n := by
+  unfold q13
   rw [show -n + 2 = -(n - 2) by omega, show -n - 2 = -(n + 2) by omega,
     show -n + 1 = -(n - 1) by omega, show -n - 1 = -(n + 1) by omega]
-  simp only [seq_odd, neg_neg]
+  simp only [q10, neg_neg]
   ring
 
-private theorem recurrence_nat (n : ℕ) : recurrence (n : ℤ) = 0 := by
+private theorem q15 (n : ℕ) : q13 (n : ℤ) = 0 := by
   match n with
   | 0 =>
-    change seq 2 - seq (-2) - 2 * seq 1 + 2 * seq (-1) -
-      (tPower 0 - tPower 0) * seq 0 = 0
-    rw [seq_odd 2, seq_odd 1]
-    norm_num [seq, pos]
+    change q9 2 - q9 (-2) - 2 * q9 1 + 2 * q9 (-1) -
+      (tPower 0 - tPower 0) * q9 0 = 0
+    rw [q10 2, q10 1]
+    norm_num [q9, q8]
   | 1 =>
-    change seq 3 - seq (-1) - 2 * seq 2 + 2 * seq 0 -
-      (tPower 1 - tPower (-1)) * seq 1 = 0
-    rw [seq_odd 1]
-    norm_num [seq, pos]
+    change q9 3 - q9 (-1) - 2 * q9 2 + 2 * q9 0 -
+      (tPower 1 - tPower (-1)) * q9 1 = 0
+    rw [q10 1]
+    norm_num [q9, q8]
     ring
   | k + 2 =>
     have h0 : ((k + 2 : ℕ) : ℤ) - 2 = (k : ℤ) := by omega
     have h1 : ((k + 2 : ℕ) : ℤ) - 1 = ((k + 1 : ℕ) : ℤ) := by omega
     have h3 : ((k + 2 : ℕ) : ℤ) + 1 = ((k + 3 : ℕ) : ℤ) := by omega
     have h4 : ((k + 2 : ℕ) : ℤ) + 2 = ((k + 4 : ℕ) : ℤ) := by omega
-    unfold recurrence
+    unfold q13
     rw [h0, h1, h3, h4]
-    change pos (k + 4) - pos k - 2 * pos (k + 3) + 2 * pos (k + 1) -
-      (tPower ((k : ℤ) + 2) - tPower (-((k : ℤ) + 2))) * pos (k + 2) = 0
-    rw [pos]
+    change q8 (k + 4) - q8 k - 2 * q8 (k + 3) + 2 * q8 (k + 1) -
+      (tPower ((k : ℤ) + 2) - tPower (-((k : ℤ) + 2))) * q8 (k + 2) = 0
+    rw [q8]
     ring
 
-private theorem recurrence_zero (n : ℤ) : recurrence n = 0 := by
+private theorem q16 (n : ℤ) : q13 n = 0 := by
   cases n with
-  | ofNat k => exact recurrence_nat k
+  | ofNat k => exact q15 k
   | negSucc k =>
-    rw [Int.negSucc_eq, recurrence_neg]
-    exact recurrence_nat (k + 1)
+    rw [Int.negSucc_eq, q14]
+    exact q15 (k + 1)
 
-/-- The annihilator with a nonzero first moment in the `M` variable. -/
-private noncomputable def operator : Operator :=
+/-- The annihilator with a nonzero first q1 in the `M` variable. -/
+private noncomputable def q17 : Operator :=
   Finsupp.single (2, 0) 1 - Finsupp.single (-2, 0) 1 - Finsupp.single (1, 0) 2 +
     Finsupp.single (-1, 0) 2 - Finsupp.single (0, 1) 1 + Finsupp.single (0, -1) 1
 
-private theorem operator_annihilates : Annihilates seq operator := by
+private theorem q18 : Annihilates q9 q17 := by
   intro n
   have one : tPower 0 = 1 := LaurentPolynomial.T_zero
-  simp [operator, applyAt, smul_eq_mul, one, ← sub_eq_add_neg]
-  convert recurrence_zero n using 1
-  unfold recurrence
+  simp [q17, applyAt, smul_eq_mul, one, ← sub_eq_add_neg]
+  convert q16 n using 1
+  unfold q13
   ring
 
-private theorem operator_moment : mMoment operator = -2 := by
-  norm_num [operator]
+private theorem q19 : q3 q17 = -2 := by
+  norm_num [q17]
 
-theorem counterexample : ¬ (∀ f : Sequence, (∀ n, f (-n) = -f n) →
+theorem q20 : ¬ (∀ f : Sequence, (∀ n, f (-n) = -f n) →
     ∀ p : Operator, Annihilates f p → p ∈ symmetricGenerated f) := by
   intro h
-  have hm := symmetricGenerated_moment seq evaluate_seq operator
-    (h seq seq_odd operator operator_annihilates)
-  rw [operator_moment] at hm
+  have hm := q7 q9 q12 q17
+    (h q9 q10 q17 q18)
+  rw [q19] at hm
   norm_num at hm
 
 end OMA.S_mo_62145
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_62145.main) :=
-  OMA.S_mo_62145.counterexample
+  OMA.S_mo_62145.q20

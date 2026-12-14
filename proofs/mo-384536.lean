@@ -1,82 +1,63 @@
 import OMAStatements.S_mo_384536
-import Mathlib
 
-namespace OMA.W253KM
-open MeasureTheory Set OMA.S_mo_384536
+open MeasureTheory Set
 open scoped ENNReal
 
-theorem aux.{u, v} :
-    ∀ (X : Type u) (Y : Type v) [MetricSpace X] [LocallyCompactSpace X] [MetricSpace Y]
-      [MeasurableSpace X] [BorelSpace X] [MeasurableSpace Y] [BorelSpace Y]
-      (μ : Measure X) [IsProbabilityMeasure μ] (f g : X → Y),
-      Measurable f → Measurable g →
-      (let D (x : X) := edist (f x) (g x)
-       let P := sInf {δ : ℝ≥0∞ | 0 < δ ∧ ∀ K, Good μ f g δ K → ∀ x ∈ K, D x ≤ δ}
-       let M := sInf {δ : ℝ≥0∞ | 0 < δ ∧ ∃ K, Good μ f g δ K ∧ ∀ x ∈ K, D x ≤ δ}
-       let F := sInf {δ : ℝ≥0∞ | 0 < δ ∧ μ {x | δ < D x} < δ}
-       ((∀ δ > 0, ∃ K, Good μ f g δ K) → P = (⨆ x, D x) ∧ M = F) ∧
-       (∀ δ > 0, (¬ ∃ K, Good μ f g δ K) → P = 0 ∧ δ ≤ M)) := by
+theorem OMA.solution : type_of% @OMA.S_mo_384536.main := by
   intro X Y _ _ _ _ _ _ _ μ _ f g _ _
-  intro D P M F
+  simp only
   refine ⟨fun hK => ⟨?_, ?_⟩, fun δ hδ hno => ⟨?_, ?_⟩⟩
   · apply le_antisymm
     · apply ENNReal.le_of_forall_pos_le_add
       intro ε hε _
       apply sInf_le
-      refine ⟨?_, fun K _ x _ => ?_⟩
-      · exact lt_of_lt_of_le (by exact_mod_cast hε) le_add_self
-      · exact le_trans (le_iSup (fun x => D x) x) le_self_add
+      refine ⟨?_, fun K _ x _ => le_trans (le_iSup (fun x => edist (f x) (g x)) x) le_self_add⟩
+      exact lt_of_lt_of_le (by exact_mod_cast hε) le_add_self
     · apply le_sInf
-      rintro δ ⟨hδ, hS⟩
+      rintro δ ⟨hδ, hall⟩
       apply iSup_le
-      intro x0
-      obtain ⟨K, hKc, hfK, hgK, hμ⟩ := hK δ hδ
-      apply hS (K ∪ {x0}) _ x0 (Or.inr rfl)
-      refine ⟨hKc.union isCompact_singleton, ?_, ?_, ?_⟩
-      · exact hfK.union_of_isClosed (continuousOn_singleton _ _) hKc.isClosed isClosed_singleton
-      · exact hgK.union_of_isClosed (continuousOn_singleton _ _) hKc.isClosed isClosed_singleton
-      · exact lt_of_le_of_lt (measure_mono (compl_subset_compl.mpr subset_union_left)) hμ
-  · show sInf _ = sInf _
-    congr 1
+      intro x
+      obtain ⟨K, hKc, hf, hg, hm⟩ := hK δ hδ
+      have hc : IsClosed K := hKc.isClosed
+      refine hall (K ∪ {x}) ⟨hKc.union isCompact_singleton,
+        hf.union_of_isClosed (continuousOn_singleton _ _) hc isClosed_singleton,
+        hg.union_of_isClosed (continuousOn_singleton _ _) hc isClosed_singleton, ?_⟩ x (by simp)
+      exact lt_of_le_of_lt (measure_mono (compl_subset_compl.mpr subset_union_left)) hm
+  · congr 1
     ext δ
+    simp only [mem_ofPred_eq]
     constructor
-    · rintro ⟨hδ, K, ⟨hKc, hfK, hgK, hμ⟩, hD⟩
-      refine ⟨hδ, lt_of_le_of_lt (measure_mono ?_) hμ⟩
+    · rintro ⟨hδ, K, ⟨_, _, _, hm⟩, hD⟩
+      refine ⟨hδ, lt_of_le_of_lt (measure_mono ?_) hm⟩
       intro x hx hxK
       exact absurd (hD x hxK) (not_le.mpr hx)
-    · rintro ⟨hδ, ha⟩
-      obtain ⟨η, hη, hlt⟩ := ENNReal.lt_iff_exists_add_pos_lt.mp ha
-      obtain ⟨K, hKc, hfK, hgK, hμ⟩ := hK (η : ℝ≥0∞) (by exact_mod_cast hη)
-      have hDK : ContinuousOn D K := continuous_edist.comp_continuousOn (hfK.prodMk hgK)
-      have hcl : IsClosed (K ∩ D ⁻¹' Iic δ) :=
-        hDK.preimage_isClosed_of_isClosed hKc.isClosed isClosed_Iic
-      refine ⟨hδ, K ∩ D ⁻¹' Iic δ, ⟨hKc.of_isClosed_subset hcl inter_subset_left,
-        hfK.mono inter_subset_left, hgK.mono inter_subset_left, ?_⟩, fun x hx => hx.2⟩
-      have hsub : (K ∩ D ⁻¹' Iic δ)ᶜ ⊆ Kᶜ ∪ {x | δ < D x} := by
-        intro x hx
-        by_cases hxK : x ∈ K
-        · right
-          show δ < D x
-          by_contra h
-          exact hx ⟨hxK, not_lt.mp h⟩
-        · left; exact hxK
-      calc μ (K ∩ D ⁻¹' Iic δ)ᶜ ≤ μ (Kᶜ ∪ {x | δ < D x}) := measure_mono hsub
-        _ ≤ μ Kᶜ + μ {x | δ < D x} := measure_union_le _ _
-        _ ≤ (η : ℝ≥0∞) + μ {x | δ < D x} := add_le_add hμ.le le_rfl
-        _ = μ {x | δ < D x} + η := add_comm _ _
-        _ < δ := hlt
-  · apply le_antisymm _ (by simp)
+    · rintro ⟨hδ, hS⟩
+      set S := {x | δ < edist (f x) (g x)}
+      have hSne : μ S ≠ ⊤ := ne_top_of_lt hS
+      obtain ⟨K, hKc, hf, hg, hm⟩ := hK (δ - μ S) (tsub_pos_of_lt hS)
+      refine ⟨hδ, K ∩ {x | edist (f x) (g x) ≤ δ}, ⟨?_, hf.mono inter_subset_left,
+        hg.mono inter_subset_left, ?_⟩, fun x hx => hx.2⟩
+      · have : IsClosed (K ∩ (fun x => edist (f x) (g x)) ⁻¹' Iic δ) :=
+          (continuous_edist.comp_continuousOn (hf.prodMk hg)).preimage_isClosed_of_isClosed hKc.isClosed isClosed_Iic
+        exact hKc.of_isClosed_subset this inter_subset_left
+      · have hsub : (K ∩ {x | edist (f x) (g x) ≤ δ})ᶜ ⊆ Kᶜ ∪ S := by
+          intro x hx
+          simp only [compl_inter, mem_union, mem_compl_iff, mem_ofPred_eq, not_le] at hx
+          exact hx
+        calc μ (K ∩ {x | edist (f x) (g x) ≤ δ})ᶜ ≤ μ (Kᶜ ∪ S) := measure_mono hsub
+          _ ≤ μ Kᶜ + μ S := measure_union_le _ _
+          _ < (δ - μ S) + μ S := ENNReal.add_lt_add_right hSne hm
+          _ = δ := tsub_add_cancel_of_le hS.le
+  · apply le_antisymm _ (zero_le)
     apply ENNReal.le_of_forall_pos_le_add
     intro ε hε _
     rw [zero_add]
-    apply sInf_le_of_le (b := min (ε : ℝ≥0∞) δ) _ (min_le_left _ _)
-    refine ⟨lt_min (by exact_mod_cast hε) hδ, fun K hK => ?_⟩
-    exact absurd ⟨K, hK.1, hK.2.1, hK.2.2.1, lt_of_lt_of_le hK.2.2.2 (min_le_right _ _)⟩ hno
+    apply sInf_le_of_le (b := min δ ε)
+    · refine ⟨lt_min hδ (by exact_mod_cast hε), fun K ⟨h1, h2, h3, h4⟩ => ?_⟩
+      exact absurd ⟨K, h1, h2, h3, lt_of_lt_of_le h4 (min_le_left _ _)⟩ hno
+    · exact min_le_right _ _
   · apply le_sInf
-    rintro δ' ⟨_, K, hK, _⟩
-    by_contra h
-    exact hno ⟨K, hK.1, hK.2.1, hK.2.2.1, lt_trans hK.2.2.2 (not_le.mp h)⟩
-
-end OMA.W253KM
-
-theorem OMA.solution : type_of% @OMA.S_mo_384536.main := OMA.W253KM.aux
+    rintro δ' ⟨_, K, ⟨h1, h2, h3, h4⟩, _⟩
+    by_contra hlt
+    push Not at hlt
+    exact hno ⟨K, h1, h2, h3, lt_of_lt_of_le h4 hlt.le⟩

@@ -19,24 +19,15 @@ open OMA.S_oeis_a308222
 /-- The odd squares and the numbers 2t^2 with t >= 1. -/
 def Q (d : ℕ) : Prop := (∃ s : ℕ, d = (2 * s + 1) ^ 2) ∨ (∃ t : ℕ, 1 ≤ t ∧ d = 2 * t ^ 2)
 
-theorem natAbs_odd (w : ℤ) (h : w % 2 = 1) : w.natAbs % 2 = 1 := by
-  rcases Int.natAbs_eq w with h1 | h1 <;> omega
+theorem natAbs_odd (w : ℤ) (h : w % 2 = 1) : w.natAbs % 2 = 1 := by omega
 
 theorem diff_to_Q (d : ℕ) (hd : IsDiff d) : Q d := by
   obtain ⟨x, y, z, -, hy, hxyz, hg, rfl⟩ := hd
-  have hxz : x < z := by
-    by_contra hc
-    have h1 := Nat.pow_le_pow_left (show z ≤ x by omega) 2
-    have h2 : 0 < y ^ 2 := pow_pos hy 2
-    omega
+  have hxz : x < z := by nlinarith
   have hP : PythagoreanTriple (x : ℤ) (y : ℤ) (z : ℤ) := by
     unfold PythagoreanTriple
-    have h1 : ((x ^ 2 + y ^ 2 : ℕ) : ℤ) = ((z ^ 2 : ℕ) : ℤ) := by rw [hxyz]
-    push_cast at h1
-    linear_combination h1
-  have hgZ : Int.gcd (x : ℤ) (y : ℤ) = 1 := by
-    rw [Int.gcd_natCast_natCast]
-    exact hg
+    grind
+  have hgZ : Int.gcd (x : ℤ) (y : ℤ) = 1 := by tauto
   have hz0 : (0 : ℤ) < z := by omega
   have hdZ : ((z - x : ℕ) : ℤ) = (z : ℤ) - (x : ℤ) := Nat.cast_sub hxz.le
   unfold Q
@@ -44,14 +35,11 @@ theorem diff_to_Q (d : ℕ) (hd : IsDiff d) : Q d := by
   · obtain ⟨m, n, -, hx', hz', -, hpar, -⟩ := PythagoreanTriple.coprime_classification' hP.symm
       (by rw [Int.gcd_comm]; exact hgZ) hyo hz0
     left
-    have hmn : (m - n) % 2 = 1 := by
-      rcases hpar with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
+    have hmn : (m - n) % 2 = 1 := by omega
     have hw := natAbs_odd (m - n) hmn
     refine ⟨(m - n).natAbs / 2, ?_⟩
     have hsq : (((m - n).natAbs : ℕ) : ℤ) ^ 2 = (m - n) ^ 2 := Int.natAbs_pow_two (m - n)
-    have hkey : ((z - x : ℕ) : ℤ) = (((m - n).natAbs ^ 2 : ℕ) : ℤ) := by
-      rw [hdZ, Nat.cast_pow, hsq, hz', hx']
-      ring
+    have hkey : ((z - x : ℕ) : ℤ) = (((m - n).natAbs ^ 2 : ℕ) : ℤ) := by grind
     have h2 : z - x = (m - n).natAbs ^ 2 := by exact_mod_cast hkey
     rw [h2]
     congr 1
@@ -82,8 +70,7 @@ theorem Q_to_diff (d : ℕ) (h : Q d) : IsDiff d := by
       refine ⟨(s : ℤ) + 1, -1, ?_⟩
       push_cast
       ring
-    · have e : (2 * s + 1) ^ 2 = 4 * s ^ 2 + 4 * s + 1 := by ring
-      omega
+    · grind
   · refine ⟨2 * t + 1, 2 * t ^ 2 + 2 * t, 2 * t ^ 2 + 2 * t + 1, by omega, by omega, by ring, ?_,
       by omega⟩
     apply Nat.isCoprime_iff_coprime.mp
@@ -97,20 +84,8 @@ theorem perim_iff (p : ℕ) : IsPerim p ↔ ∃ d, Q d ∧ 3 ≤ d ∧ p = 2 * d
     have hbe : b % 2 = 0 := by
       by_contra hodd
       obtain ⟨c, rfl⟩ : ∃ c, b = 2 * c + 1 := ⟨b / 2, by omega⟩
-      have hle : (2 * c + 1) ^ 2 ≤ 4 * a ^ 2 := by
-        have h1 := Nat.pow_le_pow_left hba.le 2
-        have e : (2 * a) ^ 2 = 4 * a ^ 2 := by ring
-        omega
-      obtain ⟨W, hW⟩ : ∃ W, W = 4 * a ^ 2 - (2 * c + 1) ^ 2 := ⟨_, rfl⟩
-      have h1 : W + (4 * c ^ 2 + 4 * c + 1) = 4 * a ^ 2 := by
-        have e : (2 * c + 1) ^ 2 = 4 * c ^ 2 + 4 * c + 1 := by ring
-        omega
-      have h2 : 16 * K ^ 2 = 4 * ((c ^ 2 + c) * W) + W := by
-        rw [hK, ← hW]
-        ring
-      obtain ⟨P, hP⟩ : ∃ P, P = (c ^ 2 + c) * W := ⟨_, rfl⟩
-      rw [← hP] at h2
-      omega
+      have hle : (2 * c + 1) ^ 2 ≤ 4 * a ^ 2 := by nlinarith
+      grind
     obtain ⟨u, rfl⟩ : ∃ u, b = 2 * u := ⟨b / 2, by omega⟩
     have hu : 0 < u := by omega
     have hua : u < a := by omega
@@ -119,30 +94,16 @@ theorem perim_iff (p : ℕ) : IsPerim p ↔ ∃ d, Q d ∧ 3 ≤ d ∧ p = 2 * d
     have hV' : V + u ^ 2 = a ^ 2 := by omega
     have hK2 : K ^ 2 = u ^ 2 * V := by
       have e1 : (2 * u) ^ 2 = 4 * u ^ 2 := by ring
-      have e2 : 4 * a ^ 2 - (2 * u) ^ 2 = 4 * V := by
-        rw [e1]
-        omega
-      rw [e2, e1] at hK
-      have h16 : 16 * K ^ 2 = 16 * (u ^ 2 * V) := by
-        rw [hK]
-        ring
-      omega
+      have e2 : 4 * a ^ 2 - (2 * u) ^ 2 = 4 * V := by omega
+      grind
     have hdvd : u ∣ K := by
       have h1 : u ^ 2 ∣ K ^ 2 := ⟨V, hK2⟩
       exact (Nat.pow_dvd_pow_iff (by norm_num)).mp h1
     obtain ⟨h, rfl⟩ := hdvd
-    have hh2 : h ^ 2 = V := by
-      have e : (u * h) ^ 2 = u ^ 2 * h ^ 2 := by ring
-      rw [e] at hK2
-      exact Nat.eq_of_mul_eq_mul_left (pow_pos hu 2) hK2
+    have hh2 : h ^ 2 = V := by nlinarith
     have hpy : u ^ 2 + h ^ 2 = a ^ 2 := by omega
     have hlt : u ^ 2 < a ^ 2 := Nat.pow_lt_pow_left hua (by norm_num)
-    have hh : 0 < h := by
-      rcases Nat.eq_zero_or_pos h with h0 | h0
-      · rw [h0] at hpy
-        have e : u ^ 2 + 0 ^ 2 = u ^ 2 := by ring
-        omega
-      · exact h0
+    have hh : 0 < h := by grind
     have hga : Nat.Coprime a (2 * u) := hg
     have hua' : Nat.Coprime u a := (Nat.Coprime.coprime_dvd_right (dvd_mul_left u 2) hga).symm
     have huh : Nat.gcd u h = 1 := by
@@ -157,12 +118,8 @@ theorem perim_iff (p : ℕ) : IsPerim p ↔ ∃ d, Q d ∧ 3 ≤ d ∧ p = 2 * d
       exact Nat.dvd_one.mp g4
     have hP : PythagoreanTriple (u : ℤ) (h : ℤ) (a : ℤ) := by
       unfold PythagoreanTriple
-      have h1 : ((u ^ 2 + h ^ 2 : ℕ) : ℤ) = ((a ^ 2 : ℕ) : ℤ) := by rw [hpy]
-      push_cast at h1
-      linear_combination h1
-    have hgZ : Int.gcd (u : ℤ) (h : ℤ) = 1 := by
-      rw [Int.gcd_natCast_natCast]
-      exact huh
+      grind
+    have hgZ : Int.gcd (u : ℤ) (h : ℤ) = 1 := by tauto
     have ha0 : (0 : ℤ) < a := by omega
     refine ⟨a + u, ?_, by omega, by ring⟩
     unfold Q
@@ -170,14 +127,11 @@ theorem perim_iff (p : ℕ) : IsPerim p ↔ ∃ d, Q d ∧ 3 ≤ d ∧ p = 2 * d
     · obtain ⟨m, n, -, hu', ha', -, hpar, -⟩ := PythagoreanTriple.coprime_classification' hP.symm
         (by rw [Int.gcd_comm]; exact hgZ) hho ha0
       left
-      have hmn : (m + n) % 2 = 1 := by
-        rcases hpar with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
+      have hmn : (m + n) % 2 = 1 := by omega
       have hw := natAbs_odd (m + n) hmn
       refine ⟨(m + n).natAbs / 2, ?_⟩
       have hsq : (((m + n).natAbs : ℕ) : ℤ) ^ 2 = (m + n) ^ 2 := Int.natAbs_pow_two (m + n)
-      have hkey : ((a + u : ℕ) : ℤ) = (((m + n).natAbs ^ 2 : ℕ) : ℤ) := by
-        rw [Nat.cast_add, Nat.cast_pow, hsq, ha', hu']
-        ring
+      have hkey : ((a + u : ℕ) : ℤ) = (((m + n).natAbs ^ 2 : ℕ) : ℤ) := by grind
       have h2 : a + u = (m + n).natAbs ^ 2 := by exact_mod_cast hkey
       rw [h2]
       congr 1
@@ -185,15 +139,12 @@ theorem perim_iff (p : ℕ) : IsPerim p ↔ ∃ d, Q d ∧ 3 ≤ d ∧ p = 2 * d
     · obtain ⟨m, n, hu', -, ha', -, -, -⟩ := PythagoreanTriple.coprime_classification' hP hgZ huo ha0
       right
       have hsq : ((m.natAbs : ℕ) : ℤ) ^ 2 = m ^ 2 := Int.natAbs_pow_two m
-      have hkey : ((a + u : ℕ) : ℤ) = 2 * ((m.natAbs ^ 2 : ℕ) : ℤ) := by
-        rw [Nat.cast_add, Nat.cast_pow, hsq, ha', hu']
-        ring
+      have hkey : ((a + u : ℕ) : ℤ) = 2 * ((m.natAbs ^ 2 : ℕ) : ℤ) := by grind
       have h2 : a + u = 2 * m.natAbs ^ 2 := by exact_mod_cast hkey
       refine ⟨m.natAbs, ?_, h2⟩
       have hpos : 0 < m.natAbs ^ 2 := by omega
       rcases Nat.eq_zero_or_pos m.natAbs with h0 | h0
-      · rw [h0] at hpos
-        norm_num at hpos
+      · grind
       · exact h0
   · rintro ⟨d, hQ, h3, rfl⟩
     unfold IsPerim
@@ -242,10 +193,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a308222.main := by
   have hD0 : ¬ IsDiff 0 := by
     intro hd
     rcases N12A308222.diff_to_Q 0 hd with ⟨s, hs⟩ | ⟨t, ht, hts⟩
-    · have : 0 < (2 * s + 1) ^ 2 := by positivity
-      omega
-    · have : 0 < t ^ 2 := pow_pos (by omega) 2
-      omega
+    · grind
+    · aesop
   have hD1 : IsDiff 1 := N12A308222.Q_to_diff 1 (Or.inl ⟨0, by norm_num⟩)
   have hD2 : IsDiff 2 := N12A308222.Q_to_diff 2 (Or.inr ⟨1, le_refl 1, by norm_num⟩)
   have hP_lt : ∀ x, x < 6 → ¬ IsPerim x := by
@@ -299,12 +248,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a308222.main := by
       have e2 := Nat.count_succ IsDiff y
       rw [if_neg (hP_odd y)] at e1
       by_cases hd : IsDiff y
-      · rw [if_pos ((hP_even y hy).mpr hd)] at e1
-        rw [if_pos hd] at e2
-        omega
-      · rw [if_neg (fun hp => hd ((hP_even y hy).mp hp))] at e1
-        rw [if_neg hd] at e2
-        omega
+      · grind
+      · grind
   unfold a a096033
   rw [show n + 2 - 1 = n + 1 by omega]
   obtain ⟨y, hy⟩ : ∃ y, y = Nat.nth IsDiff (n + 1) := ⟨_, rfl⟩
@@ -320,8 +265,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a308222.main := by
     have hmono := Nat.count_monotone IsDiff (show y ≤ 2 by omega)
     omega
   have hPy : IsPerim (2 * y) := (hP_even y hy3).mpr hDy
-  have hcP : Nat.count IsPerim (2 * y) = n - 1 := by
-    have := claim y hy3
-    omega
+  have hcP : Nat.count IsPerim (2 * y) = n - 1 := by grind
   rw [← hcP]
   exact Nat.nth_count hPy

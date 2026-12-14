@@ -1,377 +1,288 @@
 import OMAStatements.S_mo_322058
-import Mathlib
 
-open OMA.S_mo_322058 Set Filter Topology
+open Set Topology Filter unitInterval
 
-namespace MO322058L
+namespace OMA.Mo322058
 
-lemma isOpen_pt {s : Set Pt} : IsOpen s ↔ ∀ p ∈ s, ∀ q : Pt, q.level < p.level → q ∈ s := Iff.rfl
+open OMA.S_mo_322058
 
-def Dn (p : Pt) : Set Pt := {q | q = p ∨ q.level < p.level}
+def R (x y : Pt) : Prop := x = y ∨ y.level < x.level
 
-lemma isOpen_Dn (p : Pt) : IsOpen (Dn p) := by
-  rw [isOpen_pt]
-  intro a ha b hb
-  rcases ha with rfl | h
-  · exact Or.inr hb
-  · exact Or.inr (lt_trans hb h)
+lemma rr (x : Pt) : R x x := Or.inl rfl
 
-lemma mono_of_cont (f : Pt → Pt) (hf : Continuous f) (x y : Pt) (h : y.level < x.level) :
-    f y = f x ∨ (f y).level < (f x).level := by
-  have ho : IsOpen (f ⁻¹' Dn (f x)) := (isOpen_Dn (f x)).preimage hf
-  exact (isOpen_pt.mp ho) x (Or.inl rfl) y h
+lemma rt {x y z : Pt} (h : R x y) (k : R y z) : R x z := by
+  rcases h with rfl | h
+  · exact k
+  rcases k with rfl | k
+  · exact Or.inr h
+  · exact Or.inr (k.trans h)
 
-lemma lemA (f : Pt → Pt) (h1 : ∀ x, f x = x ∨ (f x).level < x.level)
-    (h2 : ∀ x y : Pt, y.level < x.level → f y = f x ∨ (f y).level < (f x).level) :
-    ∀ x, f x = x := by
-  have s0 : ∀ i : Fin 2, f ⟨0, i⟩ = ⟨0, i⟩ := by
-    intro i
-    rcases h1 ⟨0, i⟩ with h | h
-    · exact h
-    · exact absurd h (by simp)
-  have d1 : ∀ (i : Fin 2) (v : Pt), (v = ⟨1, i⟩ ∨ v.level < (⟨1, i⟩ : Pt).level) →
-      ((⟨0, 0⟩ : Pt) = v ∨ (⟨0, 0⟩ : Pt).level < v.level) →
-      ((⟨0, 1⟩ : Pt) = v ∨ (⟨0, 1⟩ : Pt).level < v.level) → v = ⟨1, i⟩ := by decide
-  have s1 : ∀ i : Fin 2, f ⟨1, i⟩ = ⟨1, i⟩ := by
-    intro i
-    have a0 := h2 ⟨1, i⟩ ⟨0, 0⟩ (by fin_cases i <;> decide)
-    have a1 := h2 ⟨1, i⟩ ⟨0, 1⟩ (by fin_cases i <;> decide)
-    rw [s0] at a0 a1
-    exact d1 i _ (h1 _) a0 a1
-  have d2 : ∀ (i : Fin 2) (v : Pt), (v = ⟨2, i⟩ ∨ v.level < (⟨2, i⟩ : Pt).level) →
-      ((⟨1, 0⟩ : Pt) = v ∨ (⟨1, 0⟩ : Pt).level < v.level) →
-      ((⟨1, 1⟩ : Pt) = v ∨ (⟨1, 1⟩ : Pt).level < v.level) → v = ⟨2, i⟩ := by decide
-  have s2 : ∀ i : Fin 2, f ⟨2, i⟩ = ⟨2, i⟩ := by
-    intro i
-    have a0 := h2 ⟨2, i⟩ ⟨1, 0⟩ (by fin_cases i <;> decide)
-    have a1 := h2 ⟨2, i⟩ ⟨1, 1⟩ (by fin_cases i <;> decide)
-    rw [s1] at a0 a1
-    exact d2 i _ (h1 _) a0 a1
-  rintro ⟨l, i⟩
-  fin_cases l
-  · exact s0 i
-  · exact s1 i
-  · exact s2 i
+lemma up_open (x : Pt) : IsOpen {y | R x y} := by
+  intro y hy z hz
+  exact rt hy (Or.inr hz)
 
-lemma lemB (f : Pt → Pt) (h1 : ∀ x, x = f x ∨ x.level < (f x).level)
-    (h2 : ∀ x y : Pt, y.level < x.level → f y = f x ∨ (f y).level < (f x).level) :
-    ∀ x, f x = x := by
-  have s2 : ∀ i : Fin 2, f ⟨2, i⟩ = ⟨2, i⟩ := by
-    intro i
-    rcases h1 ⟨2, i⟩ with h | h
-    · exact h.symm
-    · exact absurd h (not_lt.mpr ((by decide : ∀ y : Fin 3, y ≤ 2) _))
-  have d1 : ∀ (i : Fin 2) (v : Pt), (⟨1, i⟩ = v ∨ (⟨1, i⟩ : Pt).level < v.level) →
-      (v = ⟨2, 0⟩ ∨ v.level < (⟨2, 0⟩ : Pt).level) →
-      (v = ⟨2, 1⟩ ∨ v.level < (⟨2, 1⟩ : Pt).level) → v = ⟨1, i⟩ := by decide
-  have s1 : ∀ i : Fin 2, f ⟨1, i⟩ = ⟨1, i⟩ := by
-    intro i
-    have a0 := h2 ⟨2, 0⟩ ⟨1, i⟩ (by fin_cases i <;> decide)
-    have a1 := h2 ⟨2, 1⟩ ⟨1, i⟩ (by fin_cases i <;> decide)
-    rw [s2] at a0 a1
-    exact d1 i _ (h1 _) a0 a1
-  have d2 : ∀ (i : Fin 2) (v : Pt), (⟨0, i⟩ = v ∨ (⟨0, i⟩ : Pt).level < v.level) →
-      (v = ⟨1, 0⟩ ∨ v.level < (⟨1, 0⟩ : Pt).level) →
-      (v = ⟨1, 1⟩ ∨ v.level < (⟨1, 1⟩ : Pt).level) → v = ⟨0, i⟩ := by decide
-  have s0 : ∀ i : Fin 2, f ⟨0, i⟩ = ⟨0, i⟩ := by
-    intro i
-    have a0 := h2 ⟨1, 0⟩ ⟨0, i⟩ (by fin_cases i <;> decide)
-    have a1 := h2 ⟨1, 1⟩ ⟨0, i⟩ (by fin_cases i <;> decide)
-    rw [s1] at a0 a1
-    exact d2 i _ (h1 _) a0 a1
-  rintro ⟨l, i⟩
-  fin_cases l
-  · exact s0 i
-  · exact s1 i
-  · exact s2 i
+lemma spec_pt {x y : Pt} : x ⤳ y ↔ R y x := by
+  rw [specializes_iff_forall_open]
+  refine ⟨fun h => h _ (up_open y) (rr y), ?_⟩
+  intro h s hs hy
+  rcases h with rfl | h
+  · exact hy
+  · exact hs y hy x h
 
-lemma not_contr : ¬ ContractibleSpace Pt := by
-  intro hc
-  obtain ⟨c, ⟨H⟩⟩ := (contractible_iff_id_nullhomotopic Pt).mp hc
-  have hcont : ∀ t : unitInterval, Continuous (fun x : Pt => H (t, x)) := fun t =>
-    H.continuous.comp (Continuous.prodMk continuous_const continuous_id)
-  have hmono : ∀ t : unitInterval, ∀ x y : Pt, y.level < x.level →
-      H (t, y) = H (t, x) ∨ (H (t, y)).level < (H (t, x)).level :=
-    fun t x y h => mono_of_cont (fun x => H (t, x)) (hcont t) x y h
-  have hev : ∀ t0 : unitInterval, ∀ᶠ t in 𝓝 t0, ∀ x : Pt,
-      H (t, x) = H (t0, x) ∨ (H (t, x)).level < (H (t0, x)).level := by
-    intro t0
-    rw [Filter.eventually_all]
-    intro x
-    have hc : Continuous (fun t : unitInterval => H (t, x)) :=
-      H.continuous.comp (Continuous.prodMk continuous_id continuous_const)
-    have : (fun t : unitInterval => H (t, x)) ⁻¹' Dn (H (t0, x)) ∈ 𝓝 t0 :=
-      ((isOpen_Dn _).preimage hc).mem_nhds (Or.inl rfl)
-    exact this
-  let Z : Set unitInterval := {t | ∀ x, H (t, x) = x}
-  have hZo : IsOpen Z := by
-    rw [isOpen_iff_mem_nhds]
-    intro t0 ht0
-    filter_upwards [hev t0] with t ht
-    refine lemA (fun x => H (t, x)) ?_ (hmono t)
-    intro x
-    have := ht x
-    rwa [ht0 x] at this
-  have hZc : IsClosed Z := by
-    rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
-    intro t0 ht0
-    filter_upwards [hev t0] with t ht htZ
-    apply ht0
-    have hf := lemB (fun x => H (t0, x)) ?_ (hmono t0)
-    · exact hf
-    · intro x
-      have := ht x
-      have hx : H (t, x) = x := htZ x
-      rw [hx] at this
-      exact this
-  have hclo : IsClopen Z := ⟨hZc, hZo⟩
-  have h0 : (0 : unitInterval) ∈ Z := fun x => H.apply_zero x
-  have huniv : Z = univ := hclo.eq_univ ⟨0, h0⟩
-  have h1 : (1 : unitInterval) ∈ Z := by rw [huniv]; trivial
-  have e0 := h1 ⟨0, 0⟩
-  have e1 := h1 ⟨0, 1⟩
-  rw [H.apply_one] at e0 e1
-  simp at e0 e1
-  rw [e0] at e1
-  exact absurd e1 (by decide)
-
-
-lemma isOpen_prop {V : Set Prop} (h : IsOpen V) : V = ∅ ∨ V = {True} ∨ V = univ := by
-  by_cases hF : False ∈ V
-  · right; right
-    have : V ∈ 𝓝 False := h.mem_nhds hF
-    rw [nhds_false] at this
-    exact Filter.mem_top.mp this
-  · have hsub : V ⊆ {True} := by
-      intro p hp
-      by_contra hne
-      have hp' : p = False := by
-        by_cases hq : p
-        · exact absurd (eq_true hq) hne
-        · exact eq_false hq
-      rw [hp'] at hp
-      exact hF hp
-    by_cases hT : True ∈ V
-    · right; left
-      exact Subset.antisymm hsub (by simpa using hT)
-    · left
-      apply eq_empty_of_forall_notMem
-      intro p hp
-      have := hsub hp
-      rw [mem_singleton_iff] at this
-      rw [this] at hp
-      exact hT hp
-
-lemma contr_of_generic {X : Type*} [TopologicalSpace X] (m : X)
-    (h : ∀ U : Set X, IsOpen U → U.Nonempty → m ∈ U) : ContractibleSpace X := by
+lemma bottom_contractible {A : Type} [TopologicalSpace A] (c : A) (hc : ∀ x : A, x ⤳ c) :
+    ContractibleSpace A := by
+  classical
   rw [contractible_iff_id_nullhomotopic]
-  refine ⟨m, ⟨{ toFun := fun p : unitInterval × X => if p.1 = 0 then p.2 else m,
-                continuous_toFun := ?_, map_zero_left := ?_, map_one_left := ?_ }⟩⟩
-  · rw [continuous_def]
-    intro U hU
-    by_cases hne : U.Nonempty
-    · have hm := h U hU hne
-      have : (fun p : unitInterval × X => if p.1 = 0 then p.2 else m) ⁻¹' U
-          = {p | p.1 ≠ 0} ∪ {p | p.2 ∈ U} := by
-        ext p
-        by_cases hp : p.1 = 0
-        · simp [hp]
-        · simp [hp, hm]
-      rw [this]
-      exact ((isClosed_singleton (x := (0 : unitInterval))).isOpen_compl.preimage continuous_fst).union
-        (hU.preimage continuous_snd)
-    · rw [not_nonempty_iff_eq_empty] at hne
-      subst hne
-      simp
-  · intro x; simp
-  · intro x; simp
+  let s : Set (I × A) := {z | z.1 = 1}
+  have hs : IsClosed s := isClosed_singleton.preimage continuous_fst
+  refine ⟨c, ⟨{ toFun := s.piecewise (fun _ => c) Prod.snd,
+                 continuous_toFun := hs.continuous_piecewise_of_specializes
+                   continuous_const continuous_snd (fun z => hc z.2),
+                 map_zero_left := fun x => ?_,
+                 map_one_left := fun x => ?_ }⟩⟩
+  · simp [s, Set.piecewise]
+  · simp [s, Set.piecewise]
 
-lemma contr_of_top {X : Type*} [TopologicalSpace X] (m : X)
-    (h : ∀ U : Set X, IsOpen U → m ∈ U → U = univ) : ContractibleSpace X := by
+lemma top_contractible {A : Type} [TopologicalSpace A] (c : A) (hc : ∀ x : A, c ⤳ x) :
+    ContractibleSpace A := by
+  classical
   rw [contractible_iff_id_nullhomotopic]
-  refine ⟨m, ⟨{ toFun := fun p : unitInterval × X => if p.1 = 1 then m else p.2,
-                continuous_toFun := ?_, map_zero_left := ?_, map_one_left := ?_ }⟩⟩
-  · rw [continuous_def]
-    intro U hU
-    by_cases hm : m ∈ U
-    · have := h U hU hm
-      subst this
-      simp
-    · have : (fun p : unitInterval × X => if p.1 = 1 then m else p.2) ⁻¹' U
-          = {p | p.1 ≠ 1} ∩ {p | p.2 ∈ U} := by
-        ext p
-        by_cases hp : p.1 = 1
-        · simp [hp, hm]
-        · simp [hp]
-      rw [this]
-      exact ((isClosed_singleton (x := (1 : unitInterval))).isOpen_compl.preimage continuous_fst).inter
-        (hU.preimage continuous_snd)
-  · intro x; simp
-  · intro x; simp
+  let s : Set (I × A) := {z | z.1 = 0}
+  have hs : IsClosed s := isClosed_singleton.preimage continuous_fst
+  refine ⟨c, ⟨{ toFun := s.piecewise Prod.snd (fun _ => c),
+                 continuous_toFun := hs.continuous_piecewise_of_specializes
+                   continuous_snd continuous_const (fun z => hc z.2),
+                 map_zero_left := fun x => ?_,
+                 map_one_left := fun x => ?_ }⟩⟩
+  · simp [s, Set.piecewise]
+  · simp [s, Set.piecewise]
 
-lemma phi_key1 : ∀ p q : Pt, phi p → q.level < p.level → phi q := by
-  unfold phi; decide
+lemma spec_false (p : Prop) : p ⤳ False := by
+  rw [specializes_iff_nhds, nhds_false]
+  exact le_top
 
-lemma phi_key2 : ∀ x : Pt, ¬ phi x → (⟨0, 0⟩ : Pt).level < x.level := by
-  unfold phi; decide
+lemma prop_contractible : ContractibleSpace Prop := bottom_contractible False spec_false
 
-lemma phi_key3 : ∀ x : Pt, ¬ phi x → (⟨1, 1⟩ : Pt) = x ∨ (⟨1, 1⟩ : Pt).level < x.level := by
-  unfold phi; decide
+lemma prop_strong : StronglyLocallyContractibleSpace Prop := by
+  constructor
+  intro p
+  rw [Filter.hasBasis_iff]
+  intro U
+  refine ⟨?_, fun ⟨V, hV, hVU⟩ => Filter.mem_of_superset hV.1 hVU⟩
+  intro hU
+  by_cases hp : p
+  · have h : p = True := eq_true hp
+    subst p
+    have hm : True ∈ U := mem_of_mem_nhds hU
+    have hsub : ({True} : Set Prop) ⊆ U := singleton_subset_iff.mpr hm
+    refine ⟨{True}, ⟨isOpen_singleton_true.mem_nhds (mem_singleton _), ?_⟩, hsub⟩
+    have : Nonempty ({True} : Set Prop) := ⟨⟨True, mem_singleton _⟩⟩
+    have : Subsingleton ({True} : Set Prop) := ⟨fun x y => Subtype.ext
+      ((mem_singleton_iff.mp x.property).trans (mem_singleton_iff.mp y.property).symm)⟩
+    infer_instance
+  · have h : p = False := eq_false hp
+    subst p
+    have hfull : U = univ := by simpa only [nhds_false, Filter.mem_top] using hU
+    subst U
+    have hc : ContractibleSpace (univ : Set Prop) :=
+      bottom_contractible ⟨False, mem_univ _⟩ (fun x => (subtype_specializes_iff _ _).mpr (spec_false x.val))
+    exact ⟨univ, ⟨hU, hc⟩, Subset.rfl⟩
 
-lemma phi_key4 : ∀ x : Pt, phi x → x = ⟨1, 0⟩ ∨ x.level < (⟨1, 0⟩ : Pt).level := by
-  unfold phi; decide
+lemma prop_open {s : Set Prop} (h : False ∈ s → True ∈ s) : IsOpen s := by
+  rw [isOpen_iff_mem_nhds]
+  intro p hp
+  by_cases h' : p
+  · have he : p = True := eq_true h'
+    subst p
+    simpa [nhds_true] using hp
+  · have he : p = False := eq_false h'
+    subst p
+    rw [nhds_false, Filter.mem_top]
+    apply eq_univ_of_forall
+    intro q
+    by_cases hq : q
+    · rw [eq_true hq]; exact h hp
+    · rwa [eq_false hq]
 
-lemma phi_key5 : ∀ x : Pt, phi x → x.level < 2 := by
-  unfold phi; decide
+def a : Pt := ⟨2, 0⟩
+def b : Pt := ⟨2, 1⟩
+def c : Pt := ⟨1, 1⟩
+def d : Pt := ⟨1, 0⟩
+def e : Pt := ⟨0, 0⟩
 
 lemma phi_cont : Continuous phi := by
-  rw [continuous_def]
-  intro V hV
-  rcases isOpen_prop hV with rfl | rfl | rfl
-  · simp
-  · have : phi ⁻¹' {True} = {p | phi p} := by ext p; simp
-    rw [this, isOpen_pt]
-    intro p hp q hq
-    exact phi_key1 p q hp hq
-  · simp
+  apply continuous_Prop.mpr
+  change ∀ p, phi p → ∀ q : Pt, q.level < p.level → phi q
+  intro p hp q hq
+  apply Or.inl
+  rcases hp with hp | rfl
+  · rw [hp] at hq
+    exact (Fin.not_lt_zero _ hq).elim
+  · change q.level < (1 : Fin 3) at hq
+    omega
 
-lemma phi_openMap : IsOpenMap phi := by
-  intro U hU
-  rw [isOpen_pt] at hU
-  by_cases hF : False ∈ phi '' U
-  · obtain ⟨x, hx, hxF⟩ := hF
-    have hn : ¬ phi x := by intro h; rw [hxF] at h; exact h
-    have h0 : (⟨0, 0⟩ : Pt) ∈ U := hU x hx ⟨0, 0⟩ (phi_key2 x hn)
-    have : phi '' U = univ := by
-      apply eq_univ_of_forall
-      intro p
-      by_cases hp : p
-      · refine ⟨⟨0, 0⟩, h0, ?_⟩
-        rw [eq_true hp]; simp [phi]
-      · exact ⟨x, hx, by rw [eq_false hp]; exact hxF⟩
-    rw [this]; exact isOpen_univ
-  · by_cases hT : True ∈ phi '' U
-    · have : phi '' U = {True} := by
-        apply Subset.antisymm
-        · intro p ⟨x, hx, hxp⟩
-          by_cases hp : p
-          · rw [eq_true hp]; rfl
-          · exact absurd ⟨x, hx, by rw [hxp, eq_false hp]⟩ hF
-        · simpa using hT
-      rw [this]; exact isOpen_singleton_true
-    · have : phi '' U = ∅ := by
-        apply eq_empty_of_forall_notMem
-        rintro p ⟨x, hx, hxp⟩
-        by_cases hp : p
-        · exact hT ⟨x, hx, by rw [hxp, eq_true hp]⟩
-        · exact hF ⟨x, hx, by rw [hxp, eq_false hp]⟩
-      rw [this]; exact isOpen_empty
+lemma phi_open : IsOpenMap phi := by
+  intro s hs
+  apply prop_open
+  rintro ⟨p, hp, he⟩
+  refine ⟨e, ?_, eq_true (Or.inl rfl)⟩
+  apply hs p hp e
+  change (0 : Fin 3) < p.level
+  have hn : p.level ≠ 0 := fun hl => of_eq_false he (Or.inl hl)
+  exact lt_of_le_of_ne (Fin.zero_le _) hn.symm
 
-lemma phi_closedMap : IsClosedMap phi := by
-  intro C hC
-  have hC' := hC.isOpen_compl
-  rw [isOpen_pt] at hC'
-  by_cases hT : True ∈ phi '' C
-  · obtain ⟨x, hx, hxT⟩ := hT
-    have hxp : phi x := by rw [hxT]; trivial
-    have h2 : (⟨2, 0⟩ : Pt) ∈ C := by
-      by_contra hn
-      exact hC' _ hn x (by have := phi_key5 x hxp; exact this) hx
-    have : phi '' C = univ := by
-      apply eq_univ_of_forall
-      intro p
-      by_cases hp : p
-      · exact ⟨x, hx, by rw [hxT, eq_true hp]⟩
-      · exact ⟨⟨2, 0⟩, h2, by rw [eq_false hp]; simp [phi]⟩
-    rw [this]; exact isClosed_univ
-  · by_cases hF : False ∈ phi '' C
-    · have : phi '' C = {False} := by
-        apply Subset.antisymm
-        · rintro p ⟨x, hx, hxp⟩
-          by_cases hp : p
-          · exact absurd ⟨x, hx, by rw [hxp, eq_true hp]⟩ hT
-          · rw [eq_false hp]; rfl
-        · simpa using hF
-      rw [this]
-      have : ({False} : Set Prop) = ({True} : Set Prop)ᶜ := by
-        ext p; simp
-      rw [this]
-      exact isOpen_singleton_true.isClosed_compl
-    · have : phi '' C = ∅ := by
-        apply eq_empty_of_forall_notMem
-        rintro p ⟨x, hx, hxp⟩
-        by_cases hp : p
-        · exact hT ⟨x, hx, by rw [hxp, eq_true hp]⟩
-        · exact hF ⟨x, hx, by rw [hxp, eq_false hp]⟩
-      rw [this]; exact isClosed_empty
+lemma phi_closed : IsClosedMap phi := by
+  intro s hs
+  constructor
+  apply prop_open
+  intro hf ht
+  obtain ⟨x, hx, he⟩ := ht
+  apply hf
+  refine ⟨a, ?_, eq_false (show ¬ phi a by unfold phi a; decide)⟩
+  by_contra ha
+  have hop : ∀ p ∈ sᶜ, ∀ q : Pt, q.level < p.level → q ∈ sᶜ := hs.isOpen_compl
+  apply (hop a ha x ?_) hx
+  change x.level < (2 : Fin 3)
+  rcases of_eq_true he with h | rfl
+  · rw [h]; decide
+  · decide
 
-lemma phi_proper : IsProperMap phi := by
-  rw [isProperMap_iff_isClosedMap_and_compact_fibers]
-  exact ⟨phi_cont, phi_closedMap, fun y => (Set.toFinite _).isCompact⟩
+lemma phi_proper : IsProperMap phi :=
+  isProperMap_iff_isClosedMap_and_compact_fibers.mpr
+    ⟨phi_cont, phi_closed, fun _ => (Set.toFinite _).isCompact⟩
 
-lemma prop_contr : ContractibleSpace Prop := by
-  apply contr_of_generic True
-  intro U hU ⟨u, hu⟩
-  rcases isOpen_prop hU with rfl | rfl | rfl
-  · exact absurd hu (by simp)
-  · rfl
-  · trivial
+lemma true_center (x : Pt) : phi x → R d x := by
+  rcases x with ⟨l, i⟩
+  fin_cases l <;> fin_cases i <;> unfold phi R <;> decide
 
-lemma fiber_contr (y : Prop) : ContractibleSpace (phi ⁻¹' {y}) := by
-  by_cases hy : y
-  · rw [eq_true hy]
-    have hm : (⟨1, 0⟩ : Pt) ∈ phi ⁻¹' {True} := by simp [phi]
-    apply contr_of_top ⟨⟨1, 0⟩, hm⟩
-    intro V hV hmV
-    obtain ⟨U, hU, rfl⟩ := isOpen_induced_iff.mp hV
-    apply eq_univ_of_forall
+lemma false_center (x : Pt) : ¬ phi x → R x c := by
+  rcases x with ⟨l, i⟩
+  fin_cases l <;> fin_cases i <;> unfold phi R <;> decide
+
+lemma phi_fibers (p : Prop) : ContractibleSpace (phi ⁻¹' {p}) := by
+  by_cases hp : p
+  · have he : p = True := eq_true hp
+    subst p
+    apply bottom_contractible (⟨d, eq_true (Or.inr rfl)⟩ : phi ⁻¹' {True})
     intro x
-    have hx : phi x.1 := by
-      have := x.2; simpa using this
-    rcases phi_key4 x.1 hx with h | h
-    · show x.1 ∈ U
-      rw [h]; exact hmV
-    · exact (isOpen_pt.mp hU) ⟨1, 0⟩ hmV x.1 h
-  · rw [eq_false hy]
-    have hm : (⟨1, 1⟩ : Pt) ∈ phi ⁻¹' {False} := by simp [phi]
-    apply contr_of_generic ⟨⟨1, 1⟩, hm⟩
-    intro V hV ⟨x, hx⟩
-    obtain ⟨U, hU, rfl⟩ := isOpen_induced_iff.mp hV
-    have hxn : ¬ phi x.1 := by
-      have := x.2
-      intro h
-      have : phi x.1 = False := this
-      rw [this] at h; exact h
-    rcases phi_key3 x.1 hxn with h | h
-    · show (⟨1, 1⟩ : Pt) ∈ U
-      rw [h]; exact hx
-    · exact (isOpen_pt.mp hU) x.1 hx ⟨1, 1⟩ h
+    apply (subtype_specializes_iff _ _).mpr
+    apply spec_pt.mpr
+    exact true_center x.val (of_eq_true x.property)
+  · have he : p = False := eq_false hp
+    subst p
+    apply top_contractible (⟨c, eq_false (show ¬ phi c by unfold phi c; decide)⟩ : phi ⁻¹' {False})
+    intro x
+    apply (subtype_specializes_iff _ _).mpr
+    apply spec_pt.mpr
+    exact false_center x.val (of_eq_false x.property)
 
-lemma prop_slc : StronglyLocallyContractibleSpace Prop := by
-  classical
-  refine StronglyLocallyContractibleSpace.of_bases
-    (p := fun _ (_ : Unit) => True) (s := fun x _ => if x then ({True} : Set Prop) else univ) ?_ ?_
-  · intro x
-    by_cases hx : x
-    · rw [eq_true hx, nhds_true]
-      rw [if_pos trivial]
-      exact Filter.hasBasis_pure True
-    · rw [eq_false hx, nhds_false]
-      rw [if_neg not_false]
-      exact Filter.hasBasis_top
-  · intro x _ _
-    by_cases hx : x
-    · rw [eq_true hx, if_pos trivial]
-      haveI : Subsingleton ↥({True} : Set Prop) := ⟨fun a b => Subtype.ext (by rw [a.2, b.2] <;> simp)⟩
-      haveI : Nonempty ↥({True} : Set Prop) := ⟨⟨True, rfl⟩⟩
-      infer_instance
-    · rw [eq_false hx, if_neg not_false]
-      exact (Homeomorph.Set.univ Prop).contractibleSpace_iff.mpr prop_contr
+lemma fixed_of_level_le {x y : Pt} (h : R x y) (hr : x.level ≤ y.level) : y = x := by
+  rcases h with h | h
+  · exact h.symm
+  · exact (not_lt_of_ge hr h).elim
 
-end MO322058L
+lemma level_lt_of_pair {x y z : Pt} (hr : y.level = z.level) (hn : y ≠ z)
+    (hy : R x y) (hz : R x z) : y.level < x.level := by
+  rcases hy with rfl | h
+  · rcases hz with h | h
+    · exact (hn h).elim
+    · simpa only [hr] using h
+  · exact h
 
+def Preserves (g : Pt → Pt) : Prop := ∀ ⦃x y⦄, R x y → R (g x) (g y)
+
+lemma preserves_of_cont {g : Pt → Pt} (hg : Continuous g) : Preserves g := by
+  intro x y h
+  apply spec_pt.mp
+  exact (spec_pt.mpr h).map hg
+
+lemma fixes_up {g : Pt → Pt} (hg : Preserves g) (hu : ∀ x, R x (g x)) : ∀ x, g x = x := by
+  have bot (x : Pt) (hx : x.level = 0) : g x = x :=
+    fixed_of_level_le (hu x) (by rw [hx]; exact Fin.zero_le _)
+  have step (x : Pt) (k : Fin 3) (hk : k < x.level)
+      (hle : (x.level : Nat) ≤ (k : Nat) + 1)
+      (hfix : ∀ y : Pt, y.level = k → g y = y) : g x = x := by
+    let y : Pt := ⟨k, 0⟩
+    let z : Pt := ⟨k, 1⟩
+    have hy : R (g x) y := hfix y rfl ▸ hg (Or.inr hk : R x y)
+    have hz : R (g x) z := hfix z rfl ▸ hg (Or.inr hk : R x z)
+    have hn : y ≠ z := fun h => (by decide : (0 : Fin 2) ≠ 1) (congrArg Pt.idx h)
+    have hlt := level_lt_of_pair (y := y) (z := z) rfl hn hy hz
+    change k < (g x).level at hlt
+    exact fixed_of_level_le (hu x) (by omega)
+  have mid (x : Pt) (hx : x.level = 1) : g x = x :=
+    step x 0 (by rw [hx]; decide) (by rw [hx]; decide) bot
+  have top (x : Pt) (hx : x.level = 2) : g x = x :=
+    step x 1 (by rw [hx]; decide) (by rw [hx]; decide) mid
+  intro x
+  have hh : x.level = 0 ∨ x.level = 1 ∨ x.level = 2 := by omega
+  rcases hh with h | h | h
+  · exact bot x h
+  · exact mid x h
+  · exact top x h
+
+def flip (x : Pt) : Pt := ⟨x.level.rev, x.idx⟩
+
+@[simp] lemma flip_flip (x : Pt) : flip (flip x) = x := by cases x; simp [flip]
+
+lemma flip_R {x y : Pt} (h : R x y) : R (flip y) (flip x) := by
+  rcases h with rfl | h
+  · exact rr _
+  · exact Or.inr (Fin.rev_lt_rev.mpr h)
+
+lemma fixes_down {g : Pt → Pt} (hg : Preserves g) (hd : ∀ x, R (g x) x) : ∀ x, g x = x := by
+  let f := fun x => flip (g (flip x))
+  have hf : Preserves f := fun _ _ h => flip_R (hg (flip_R h))
+  have hu (x : Pt) : R x (f x) := by simpa [f] using flip_R (hd (flip x))
+  intro x
+  simpa [f] using congrArg flip (fixes_up hf hu (flip x))
+
+lemma pt_not_contractible : ¬ ContractibleSpace Pt := by
+  intro h
+  obtain ⟨p, ⟨H⟩⟩ := id_nullhomotopic Pt
+  have hc (t : I) : Preserves (fun x => H (t, x)) :=
+    preserves_of_cont (H.continuous.comp (continuous_const.prodMk continuous_id))
+  let U (t : I) : Set I := ⋂ x : Pt, {s | R (H (t, x)) (H (s, x))}
+  have hu (t : I) : IsOpen (U t) :=
+    isOpen_iInter_of_finite (fun x => (up_open (H (t, x))).preimage
+      (H.continuous.comp (continuous_id.prodMk continuous_const)))
+  have hmem {t s : I} : s ∈ U t ↔ ∀ x, R (H (t, x)) (H (s, x)) := mem_iInter
+  let S : Set I := {t | ∀ x, H (t, x) = x}
+  have ho : IsOpen S := by
+    rw [isOpen_iff_mem_nhds]
+    intro t ht
+    apply Filter.mem_of_superset ((hu t).mem_nhds (hmem.mpr (fun x => rr _)))
+    intro s hs
+    apply fixes_up (hc s)
+    intro x
+    have h' := hmem.mp hs x
+    rw [ht x] at h'
+    exact h'
+  have hcl : IsClosed S := by
+    constructor
+    rw [isOpen_iff_mem_nhds]
+    intro t ht
+    apply Filter.mem_of_superset ((hu t).mem_nhds (hmem.mpr (fun x => rr _)))
+    intro s hs hsid
+    apply ht
+    apply fixes_down (hc t)
+    intro x
+    have h' := hmem.mp hs x
+    rw [hsid x] at h'
+    exact h'
+  have hzero : 0 ∈ S := fun x => by simp
+  have hone : (1 : I) ∈ S := by
+    rw [IsClopen.eq_univ ⟨hcl, ho⟩ ⟨0, hzero⟩]
+    trivial
+  have ha : p = a := by simpa using hone a
+  have hb : p = b := by simpa using hone b
+  exact (show a ≠ b by decide) (ha.symm.trans hb)
+
+end OMA.Mo322058
+
+open OMA.Mo322058 in
 theorem OMA.solution : type_of% @OMA.S_mo_322058.main := by
-  haveI := MO322058L.prop_slc
-  exact ⟨MO322058L.phi_cont, MO322058L.phi_openMap, MO322058L.phi_proper, MO322058L.prop_contr,
-    StronglyLocallyContractibleSpace.locallyContractible,
-    MO322058L.prop_slc, MO322058L.fiber_contr, MO322058L.not_contr⟩
+  let h := prop_strong
+  exact ⟨phi_cont, phi_open, phi_proper, prop_contractible,
+    @StronglyLocallyContractibleSpace.locallyContractible Prop _ h, h, phi_fibers,
+    pt_not_contractible⟩

@@ -1,514 +1,328 @@
 import OMAStatements.S_mo_109906
 
--- Adapted from the Apache-2.0 open batch PR #192098 by xor2k.
-
-noncomputable section
-
-open Finset Polynomial Real Set
-
-namespace OMA.P_mo_109906
-
-open OMA.S_mo_109906
-
-private abbrev y (n : ℕ) (x : ℝ) := (L n).eval x
-private abbrev v (n : ℕ) (x : ℝ) := (L n).derivative.eval x
-private abbrev N (n : ℕ) : ℝ := (n : ℝ) + 1
-
-private theorem coeff_L (n k : ℕ) :
-    (L n).coeff k = (-1 : ℝ) ^ k * (n + 1).choose (k + 1) / k.factorial := by
+open Set Finset Polynomial OMA.S_mo_109906
+namespace OMA.Lag
+noncomputable abbrev N (n : ℕ) : ℝ := (n:ℝ)+1
+noncomputable abbrev y (n : ℕ) := (L n).eval
+noncomputable abbrev z (n : ℕ) := (L n).derivative.eval
+noncomputable abbrev zz (n : ℕ) := (L n).derivative.derivative.eval
+lemma N_ge {n : ℕ} (hn : 1 ≤ n) : 2 ≤ N n := by exact_mod_cast Nat.succ_le_succ hn
+noncomputable def A (n k : ℕ) : ℝ := (-1 : ℝ)^k * ((n+1).choose (k+1) : ℝ) / (k.factorial : ℝ)
+@[simp] lemma A_zero (n : ℕ) : A n 0 = N n := by simp [A]
+lemma A_rec (n k : ℕ) : ((k:ℝ)+1)*((k:ℝ)+2)*A n (k+1) = ((k:ℝ)-n)*A n k := by
+  by_cases h : k ≤ n
+  · have hc : ((n+1).choose (k+1+1) : ℝ) * (k+1+1 : ℕ) = ((n+1).choose (k+1) : ℝ) * (n+1-(k+1) : ℕ) := by
+      exact_mod_cast Nat.choose_succ_right_eq (n+1) (k+1)
+    push_cast at hc
+    rw [Nat.cast_sub (by omega : k ≤ n)] at hc
+    unfold A
+    rw [Nat.factorial_succ, pow_succ]
+    push_cast
+    field_simp [show (k.factorial : ℝ) ≠ 0 by positivity, show (k:ℝ)+1 ≠ 0 by positivity]
+    linear_combination -hc
+  · have h1 : (n+1).choose (k+1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
+    have h2 : (n+1).choose (k+1+1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
+    simp [A,h1,h2]
+lemma coeff_L (n k : ℕ) : (L n).coeff k = A n k := by
   classical
-  rw [L, finsetSum_coeff]
-  by_cases hk : k ∈ range (n + 1)
-  · rw [sum_eq_single_of_mem k hk]
-    · exact coeff_monomial_same _ _
-    · intro j _ hj
-      exact coeff_monomial_of_ne _ hj.symm
-  · rw [Nat.choose_eq_zero_of_lt (by simpa using hk : n + 1 < k + 1)]
-    simp only [Nat.cast_zero, mul_zero, zero_div]
-    exact sum_eq_zero fun j hj => coeff_monomial_of_ne _ (ne_of_mem_of_not_mem hj hk).symm
-
-private theorem coeff_rec (n k : ℕ) :
-    ((k : ℝ) + 1) * ((k : ℝ) + 2) * (L n).coeff (k + 1) +
-      ((n : ℝ) - k) * (L n).coeff k = 0 := by
+  unfold L
+  rw [finsetSum_coeff]
+  simp only [coeff_monomial]
+  change (∑ i ∈ range (n+1), if i = k then A n i else 0) = A n k
+  rw [Finset.sum_ite_eq']
+  split_ifs with h
+  · rfl
+  · have hz : (n+1).choose (k+1) = 0 := Nat.choose_eq_zero_of_lt (by rw [Finset.mem_range] at h; omega)
+    simp [A,hz]
+lemma ode (n : ℕ) (x : ℝ) : x*zz n x+(2-x)*z n x+(n:ℝ)*y n x=0 := by
+  let p := L n
+  have h : p.derivative.derivative * X + (C 2 - X)*p.derivative + C (n:ℝ)*p = 0 := by
+    ext k
+    cases k with
+    | zero =>
+      simp [sub_mul, mul_comm X, coeff_derivative, p, coeff_L]
+      have h0 := A_rec n 0
+      norm_num at h0
+      linear_combination h0
+    | succ k =>
+      simp [sub_mul, mul_comm X, coeff_derivative, p, coeff_L]
+      have h1 := A_rec n (k+1)
+      push_cast at h1 ⊢
+      linear_combination h1
+  simpa [p, mul_comm x] using congrArg (eval x) h
+lemma A_step (n k : ℕ) : ((k:ℝ)+1)*|A n (k+1)| ≤ (N n/2)*|A n k| := by
   by_cases hk : k ≤ n
-  · have h := Nat.choose_succ_right_eq (n + 1) (k + 1)
-    rw [Nat.add_sub_add_right] at h
-    have hh : ((n + 1).choose (k + 2) : ℝ) * ((k : ℝ) + 2) =
-        ((n + 1).choose (k + 1) : ℝ) * ((n : ℝ) - k) := by
-      exact_mod_cast h
-    rw [coeff_L, coeff_L, pow_succ, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
-    have hf : (k.factorial : ℝ) ≠ 0 := by positivity
-    have hk' : (k : ℝ) + 1 ≠ 0 := by positivity
-    field_simp
-    linear_combination -((-1 : ℝ) ^ k) * hh
-  · have h₁ : (n + 1).choose (k + 1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-    have h₂ : (n + 1).choose (k + 2) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-    simp [coeff_L, h₁, h₂]
-
-/-- The coefficient recurrence gives the Laguerre differential equation. -/
-private theorem odePoly (n : ℕ) :
-    X * ((L n).derivative.derivative - (L n).derivative) +
-      C 2 * (L n).derivative + C (n : ℝ) * L n = 0 := by
-  ext k
-  cases k with
-  | zero =>
-    simp only [coeff_add, coeff_X_mul_zero, zero_add, coeff_C_mul, coeff_derivative,
-      coeff_zero]
-    simpa using coeff_rec n 0
-  | succ k =>
-    simp only [coeff_add, coeff_X_mul, coeff_sub, coeff_C_mul, coeff_derivative,
-      Nat.cast_succ, coeff_zero]
-    have h := coeff_rec n (k + 1)
-    push_cast at h ⊢
-    linear_combination h
-
-private theorem ode (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    (L n).derivative.derivative.eval x = (1 - 2 / x) * v n x - (n : ℝ) / x * y n x := by
-  have h := congrArg (Polynomial.eval x) (odePoly n)
-  simp only [eval_add, eval_mul, eval_sub, eval_X, eval_C, eval_zero] at h
-  field_simp
-  linear_combination h
-
-private theorem deriv_y (n : ℕ) (x : ℝ) : HasDerivAt (y n) (v n x) x :=
-  (L n).hasDerivAt x
-
-private theorem deriv_v (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (v n) ((1 - 2 / x) * v n x - (n : ℝ) / x * y n x) x := by
-  rw [← ode n hx]
-  exact (L n).derivative.hasDerivAt x
-
-private theorem deriv_inv {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (fun t : ℝ => t⁻¹) (-(x⁻¹) ^ 2) x := by
-  simpa [id, Pi.inv_def, inv_pow, div_eq_mul_inv] using (hasDerivAt_id x).inv hx.ne'
-
-private theorem monotone_energy {D : Set ℝ} (hD : Convex ℝ D)
-    {f f' : ℝ → ℝ} (hf : ∀ x ∈ D, HasDerivAt f (f' x) x)
-    (h : ∀ x ∈ D, 0 ≤ f' x) : MonotoneOn f D :=
-  monotoneOn_of_hasDerivWithinAt_nonneg hD
-    (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
-    (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt)
-    (fun x hx => h x (interior_subset hx))
-
-/- At a zero of y, both flank energies equal the squared slope. -/
-private def leftEnergy (n : ℕ) (x : ℝ) : ℝ :=
-  (v n x) ^ 2 + (n : ℝ) * x⁻¹ * (y n x) ^ 2
-
-private theorem deriv_leftEnergy (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (leftEnergy n)
-      (2 * (1 - 2 * x⁻¹) * (v n x) ^ 2 - (n : ℝ) * (x⁻¹) ^ 2 * (y n x) ^ 2) x := by
-  have hd := ((deriv_v n hx).pow 2).add
-    (((deriv_inv hx).const_mul (n : ℝ)).mul ((deriv_y n x).pow 2))
-  convert hd using 1 <;> first | rfl | (simp only [Pi.pow_apply, div_eq_mul_inv]; ring)
-
-private theorem leftEnergy_anti (n : ℕ) : AntitoneOn (leftEnergy n) (Ioc 0 2) := by
-  apply antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ioc 0 2)
-  · intro x hx
-    exact (deriv_leftEnergy n hx.1).continuousAt.continuousWithinAt
-  · intro x hx
-    exact (deriv_leftEnergy n (interior_subset hx).1).hasDerivWithinAt
-  · intro x hx
-    have h : x ∈ Ioc (0 : ℝ) 2 := interior_subset hx
-    have hb : 1 - 2 * x⁻¹ ≤ 0 := by
-      rw [← div_eq_mul_inv, sub_nonpos, le_div_iff₀ h.1]
-      simpa using h.2
-    exact sub_nonpos.mpr (le_trans
-      (mul_nonpos_of_nonpos_of_nonneg (by linarith) (sq_nonneg _)) (by positivity))
-
-private def rightEnergy (n : ℕ) (x : ℝ) : ℝ :=
-  (v n x) ^ 2 - 2 * x⁻¹ * y n x * v n x + (N n * x⁻¹ - 3 * (x⁻¹) ^ 2) * (y n x) ^ 2
-
-private theorem deriv_rightEnergy (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (rightEnergy n)
-      ((2 - 6 * x⁻¹) * (v n x) ^ 2 + (((n : ℝ) - 1) * (x⁻¹) ^ 2 + 6 * (x⁻¹) ^ 3) * (y n x) ^ 2) x := by
-  have hi := deriv_inv hx
-  have hy := deriv_y n x
-  have hv := deriv_v n hx
-  have hd := ((hv.pow 2).sub (((hi.const_mul 2).mul hy).mul hv)).add
-    (((hi.const_mul (N n)).sub ((hi.pow 2).const_mul 3)).mul (hy.pow 2))
-  convert hd using 1 <;> try rfl
-  simp only [Pi.pow_apply, Pi.mul_apply, Pi.sub_apply, div_eq_mul_inv]
-  ring
-
-private theorem rightEnergy_mono (n : ℕ) (hn : 1 ≤ n) :
-    MonotoneOn (rightEnergy n) (Ici 3) := by
-  apply monotone_energy (convex_Ici 3)
-  · intro x hx
-    exact deriv_rightEnergy n (lt_of_lt_of_le (by norm_num) hx)
-  · intro x hx
-    have h : 3 ≤ x := hx
-    have hx' : 0 < x := by linarith
-    have ha : 0 ≤ 2 - 6 * x⁻¹ := by
-      rw [← div_eq_mul_inv, sub_nonneg, div_le_iff₀ hx']
-      linarith
-    have hb : 0 ≤ (n : ℝ) - 1 := sub_nonneg.mpr (by exact_mod_cast hn)
+  · have hk' : (k:ℝ) ≤ n := by exact_mod_cast hk
+    have h := congrArg abs (A_rec n k)
+    simp only [abs_mul, abs_of_pos (show 0 < (k:ℝ)+1 by positivity), abs_of_pos (show 0 < (k:ℝ)+2 by positivity), abs_of_nonpos (sub_nonpos.mpr hk')] at h
+    have h1 := mul_nonneg (Nat.cast_nonneg (α := ℝ) k) (abs_nonneg (A n (k+1)))
+    have h2 := mul_nonneg (show 0 ≤ (k:ℝ)*((k:ℝ)+1) by positivity) (abs_nonneg (A n (k+1)))
+    have h3 := mul_nonneg (show 0 ≤ (k:ℝ)+1 by positivity) (abs_nonneg (A n k))
+    nlinarith
+  · have hz : (n+1).choose (k+1+1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
+    simp [A, hz]
     positivity
-
-private theorem abs_le_of_sq_le {a b : ℝ} (h : a ^ 2 ≤ b ^ 2) : |a| ≤ |b| := by
-  nlinarith [sq_abs a, sq_abs b, abs_nonneg a, abs_nonneg b]
-
-private def term (n : ℕ) (x : ℝ) (k : ℕ) : ℝ :=
-  (-x) ^ k * ((n + 1).choose (k + 1) : ℝ) / k.factorial
-
-private theorem eval_L (n : ℕ) (x : ℝ) :
-    y n x = ∑ k ∈ range (n + 1), term n x k := by
-  simp only [y, L, eval_finsetSum, eval_monomial]
-  apply sum_congr rfl
-  intro k _
-  rw [term, neg_eq_neg_one_mul, mul_pow]
-  ring
-
-private theorem y_nonpos_arg (n : ℕ) {x : ℝ} (hx : x ≤ 0) : 0 < y n x := by
+lemma A_bd (n k : ℕ) : |A n k| ≤ N n*(N n/2)^k := by
+  induction k with
+  | zero => simp [abs_of_nonneg (show 0 ≤ N n by positivity)]
+  | succ k ih =>
+    rw [pow_succ]
+    have h := A_step n k
+    have h' := mul_le_mul_of_nonneg_left ih (show 0 ≤ N n/2 by positivity)
+    have h'' := mul_nonneg (Nat.cast_nonneg (α := ℝ) k) (abs_nonneg (A n (k+1)))
+    nlinarith
+lemma eval_L (n : ℕ) (x : ℝ) : y n x = ∑ i ∈ range (n+1), A n i*x^i := by
+  unfold y L
+  simp [A, Polynomial.eval_finsetSum]
+lemma nonpos_not_root (n : ℕ) {x : ℝ} (hx : x ≤ 0) : 0 < y n x := by
   rw [eval_L, sum_range_succ']
-  have ht : 0 ≤ ∑ k ∈ range n, term n x (k + 1) := by
+  simp only [pow_zero, A_zero, mul_one]
+  have hh : 0 ≤ ∑ i ∈ range n, A n (i+1)*x^(i+1) := by
     apply sum_nonneg
-    intro k _
-    unfold term
-    have := neg_nonneg.mpr hx
-    positivity
-  have h0 : term n x 0 = N n := by simp [term]
-  rw [h0]
-  positivity
-
-private def start (n : ℕ) : ℝ := 1 / (4 * N n)
-
-/- Up to the starting point, the nonconstant terms are bounded by a geometric series. -/
-private theorem y_near_zero (n : ℕ) {x : ℝ} (hx : 0 ≤ x) (hxs : x ≤ start n) :
-    N n / 2 ≤ y n x := by
-  have hN : 0 < N n := by positivity
-  have hq : x * N n ≤ 1 / 4 := by
-    unfold start at hxs
-    have := (le_div_iff₀ (show 0 < 4 * N n by positivity)).mp hxs
-    linarith
-  have ht (k : ℕ) : |term n x k| ≤ N n * (1 / 4 : ℝ) ^ k := by
-    have hc : ((n + 1).choose (k + 1) : ℝ) ≤ (N n) ^ (k + 1) := by
-      exact_mod_cast Nat.choose_le_pow (n + 1) (k + 1)
-    have hf : (1 : ℝ) ≤ k.factorial := by exact_mod_cast Nat.factorial_pos k
-    simp only [term, abs_div, abs_mul, abs_pow, abs_neg, abs_of_nonneg hx, Nat.abs_cast]
+    intro i hi
+    unfold A
     calc
-      x ^ k * ((n + 1).choose (k + 1) : ℝ) / k.factorial
-          ≤ x ^ k * ((n + 1).choose (k + 1) : ℝ) :=
-        div_le_self (by positivity) hf
-      _ ≤ x ^ k * (N n) ^ (k + 1) := mul_le_mul_of_nonneg_left hc (by positivity)
-      _ = N n * (x * N n) ^ k := by rw [pow_succ, mul_pow]; ring
-      _ ≤ N n * (1 / 4 : ℝ) ^ k :=
-        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hq _) hN.le
-  have hs : |∑ k ∈ range n, term n x (k + 1)| ≤ N n / 3 := by
-    calc
-      _ ≤ ∑ k ∈ range n, |term n x (k + 1)| := abs_sum_le_sum_abs _ _
-      _ ≤ ∑ k ∈ range n, N n * (1 / 4 : ℝ) ^ (k + 1) := sum_le_sum fun k _ => ht (k + 1)
-      _ = (N n / 4) * ∑ k ∈ range n, (1 / 4 : ℝ) ^ k := by
-        rw [mul_sum]
-        apply sum_congr rfl
-        intro k _
-        rw [pow_succ]
-        ring
-      _ ≤ N n / 3 := by
-        rw [geom_sum_eq (by norm_num : (1 / 4 : ℝ) ≠ 1)]
-        have hp : 0 ≤ (1 / 4 : ℝ) ^ n := by positivity
-        have hprod := mul_nonneg hN.le hp
-        norm_num
-        nlinarith only [hprod]
-  rw [eval_L, sum_range_succ']
-  have h0 : term n x 0 = N n := by simp [term]
-  rw [h0]
-  linarith [(abs_le.mp hs).1]
-
-private theorem root_gt_start (n : ℕ) {x : ℝ} (hx : y n x = 0) : start n < x := by
-  have hx' : 0 < x := lt_of_not_ge fun h => (y_nonpos_arg n h).ne' hx
-  by_contra! h
-  have := y_near_zero n hx'.le h
-  rw [hx] at this
-  have : 0 < N n / 2 := by positivity
+      _ = (-x)^(i+1) * ((n+1).choose (i+1+1) : ℝ) / ((i+1).factorial : ℝ) := by rw [← neg_one_mul x, mul_pow]; ring
+      _ ≥ 0 := by have := neg_nonneg.mpr hx; positivity
+  have : 0 < N n := by positivity
   linarith
-
-/- The weight and shifted derivative cancel the square terms in the energy derivative,
-   leaving a mixed term with coefficient R. -/
-private def d (x : ℝ) : ℝ := (3 / 4) * x⁻¹ - 1 / 2
-private def w (n : ℕ) (x : ℝ) : ℝ := v n x + d x * y n x
-private def R (x : ℝ) : ℝ := 1 / 4 + (3 / 16) * (x⁻¹) ^ 2
-private def weight (x : ℝ) : ℝ := exp (-x) * x * sqrt x
-private def midEnergy (n : ℕ) (x : ℝ) : ℝ :=
-  weight x * ((y n x) ^ 2 + (x / N n) * (w n x) ^ 2)
-
-private theorem deriv_w (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (w n) ((1 / 2 - (5 / 4) * x⁻¹) * w n x + (R x - N n * x⁻¹) * y n x) x := by
-  have hd := ((deriv_inv hx).const_mul (3 / 4 : ℝ)).sub_const (1 / 2)
-  have hw := (deriv_v n hx).add (hd.mul (deriv_y n x))
-  convert hw using 1 <;> first | rfl | (simp only [w, d, R, div_eq_mul_inv]; ring)
-
-private theorem deriv_weight {x : ℝ} (hx : 0 < x) :
-    HasDerivAt weight (2 * d x * weight x) x := by
-  have hd := (((hasDerivAt_id x).neg.exp).mul (hasDerivAt_id x)).mul
-    (hasDerivAt_sqrt hx.ne')
-  have hs : sqrt x ≠ 0 := (sqrt_pos.2 hx).ne'
-  convert hd using 1 <;> try rfl
-  simp only [d, weight, id, Pi.mul_apply, Pi.neg_apply]
-  field_simp
-  linear_combination 4 * (sq_sqrt hx.le)
-
-private theorem deriv_midEnergy (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (midEnergy n)
-      (weight x * (2 * (x / N n) * R x * y n x * w n x)) x := by
-  have hd := (deriv_weight hx).mul
-    (((deriv_y n x).pow 2).add
-      (((hasDerivAt_id x).div_const (N n)).mul ((deriv_w n hx).pow 2)))
-  have hN : N n ≠ 0 := by positivity
-  convert hd using 1 <;> try rfl
-  simp only [Pi.add_apply, Pi.mul_apply, Pi.pow_apply, id]
-  rw [show v n x = w n x - d x * y n x by unfold w; ring]
-  unfold d
-  field_simp
-  ring
-
-private def g (n : ℕ) (x : ℝ) : ℝ :=
-  x / 2 - (3 / (8 * sqrt (N n))) * (sqrt x)⁻¹
-
-private theorem deriv_g (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (g n) (1 / 2 + 3 / (16 * sqrt (N n) * (sqrt x) ^ 3)) x := by
-  have hs : 0 < sqrt x := sqrt_pos.2 hx
-  have hN : sqrt (N n) ≠ 0 := by positivity
-  have hd := ((hasDerivAt_id x).div_const 2).sub
-    (((hasDerivAt_sqrt hx.ne').inv hs.ne').const_mul (3 / (8 * sqrt (N n))))
-  convert hd using 1 <;> try rfl
-  field_simp
-  ring
-
-private theorem midEnergy_nonneg (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    0 ≤ midEnergy n x := by
-  unfold midEnergy weight
-  positivity
-
-private theorem weight_nonneg {x : ℝ} (hx : 0 < x) : 0 ≤ weight x := by
-  unfold weight
-  positivity
-
-/- The derivative of g bounds the possible loss from the mixed term in the energy. -/
-private theorem weightedEnergy_mono (n : ℕ) (hn : 1 ≤ n) :
-    MonotoneOn (fun x => exp (g n x) * midEnergy n x) (Ioc 0 3) := by
-  apply monotone_energy (convex_Ioc 0 3)
-    (fun x hx => ((deriv_g n hx.1).exp).mul (deriv_midEnergy n hx.1))
-  intro x hx
-  have hx' : 0 < x := hx.1
-  have hN : 2 ≤ N n := by
-    have := (show (1 : ℝ) ≤ n by exact_mod_cast hn)
-    dsimp [N]
-    linarith
-  have hs : 0 < sqrt x := sqrt_pos.2 hx'
-  have hS : 0 < sqrt (N n) := by positivity
-  let m := sqrt x / sqrt (N n)
-  have hm : 0 ≤ m := by dsimp [m]; positivity
-  have hm2 : m ^ 2 = x / N n := by
-    dsimp [m]
-    rw [div_pow, sq_sqrt hx'.le, sq_sqrt (by positivity)]
-  have hm' : m ≤ 2 := by
-    dsimp [m]
-    apply (div_le_iff₀ hS).2
-    have h₁ := sqrt_le_sqrt (show x ≤ 4 from hx.2.trans (by norm_num))
-    have h₂ := sqrt_le_sqrt (show 1 ≤ N n by linarith)
-    rw [show sqrt 4 = 2 by norm_num] at h₁
-    rw [sqrt_one] at h₂
-    linarith
-  have heq : m * R x = m / 4 + 3 / (16 * sqrt (N n) * (sqrt x) ^ 3) := by
-    have h₁ := sq_sqrt hx'.le
-    have h₂ : (sqrt x) ^ 4 = x ^ 2 := by rw [show (4 : ℕ) = 2 * 2 by decide, pow_mul, h₁]
-    unfold R m
-    field_simp
-    linear_combination 12 * h₂
-  have hg : m * R x ≤ 1 / 2 + 3 / (16 * sqrt (N n) * (sqrt x) ^ 3) := by
-    rw [heq]
-    linarith
-  have hR : 0 ≤ R x := by unfold R; positivity
-  have hw0 := weight_nonneg hx'
-  have hcross : 0 ≤ weight x * (2 * (x / N n) * R x * y n x * w n x) +
-      (m * R x) * midEnergy n x := by
-    unfold midEnergy
-    rw [← hm2]
-    calc
-      _ = weight x * (m * R x) * (y n x + m * w n x) ^ 2 := by ring
-      _ ≥ 0 := by positivity
-  have hmid := midEnergy_nonneg n hx'
-  have h := add_nonneg hcross (mul_nonneg (sub_nonneg.mpr hg) hmid)
-  have hfinal := mul_nonneg (exp_pos (g n x)).le h
-  linear_combination hfinal
-
-private theorem start_pos (n : ℕ) : 0 < start n := by unfold start; positivity
-
-private theorem start_le_one (n : ℕ) : start n ≤ 1 := by
-  unfold start
+noncomputable def s (n : ℕ) := 1/(2*N n)
+lemma spos (n : ℕ) : 0 < s n := by unfold s; positivity
+lemma sN (n : ℕ) : N n*s n = 1/2 := by unfold s; field_simp
+lemma sle {n : ℕ} (hn : 1 ≤ n) : s n ≤ 1/4 := by
+  unfold s
   apply (div_le_iff₀ (by positivity)).2
-  have hn : (0 : ℝ) ≤ n := by positivity
-  change 1 ≤ 1 * (4 * ((n : ℝ) + 1))
+  linarith [N_ge hn]
+lemma quarter (m : ℕ) : (∑ i ∈ range m, (1/4:ℝ)^i) ≤ 4/3 := by
+  induction m with
+  | zero => norm_num
+  | succ m ih =>
+    rw [sum_range_succ']
+    simp only [pow_succ, pow_zero, ← sum_mul]
+    linarith
+lemma small_eval (n : ℕ) {x : ℝ} (hx : 0 ≤ x) (hxx : x ≤ s n) : N n/2 ≤ y n x := by
+  have hN : 0 < N n := by positivity
+  have hNx : N n/2*x ≤ 1/4 := by
+    have h := mul_le_mul_of_nonneg_left hxx hN.le
+    linarith only [h, sN n]
+  have he (k : ℕ) : |A n k*x^k| ≤ N n*(1/4:ℝ)^k := by
+    rw [abs_mul, abs_of_nonneg (pow_nonneg hx _)]
+    calc
+      _ ≤ (N n*(N n/2)^k)*x^k := mul_le_mul_of_nonneg_right (A_bd n k) (pow_nonneg hx _)
+      _ = N n*(N n/2*x)^k := by rw [mul_pow]; ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hNx _) hN.le
+  rw [eval_L, sum_range_succ']
+  simp only [pow_zero, A_zero, mul_one]
+  have hu := mul_le_mul_of_nonneg_left (quarter n) hN.le
+  have hab : |∑ i ∈ range n, A n (i+1)*x^(i+1)| ≤ N n/3 := by
+    calc
+      _ ≤ _ := abs_sum_le_sum_abs _ _
+      _ ≤ ∑ i ∈ range n, N n*(1/4:ℝ)^(i+1) := sum_le_sum fun i _ => he (i+1)
+      _ ≤ _ := by
+        simp only [pow_succ, ← mul_assoc, ← sum_mul, ← mul_sum]
+        linarith only [hu]
+  linarith only [(abs_le.mp hab).1,hN]
+lemma dy (n : ℕ) (x : ℝ) : HasDerivAt (y n) (z n x) x := (L n).hasDerivAt x
+lemma dz (n : ℕ) (x : ℝ) : HasDerivAt (z n) (zz n x) x := (L n).derivative.hasDerivAt x
+lemma root_range {n : ℕ} {r : ℝ} (hr : y n r = 0) : s n ≤ r := by
+  have hp : 0 < r := by
+    by_contra! hp
+    exact (nonpos_not_root n hp).ne' hr
+  by_contra! h
+  have hh := small_eval n hp.le h.le
+  rw [hr] at hh
+  have : 0 < N n := by positivity
   linarith
+lemma inc_of (f D : ℝ → ℝ) {a b : ℝ}
+    (hd : ∀ x ∈ Icc a b, HasDerivAt f (D x) x)
+    (hn : ∀ x ∈ Icc a b, 0 ≤ D x) : MonotoneOn f (Icc a b) := by
+  apply monotoneOn_of_deriv_nonneg (convex_Icc a b)
+  · exact fun x hx => (hd x hx).continuousAt.continuousWithinAt
+  · exact fun x hx => (hd x (interior_subset hx)).differentiableAt.differentiableWithinAt
+  · intro x hx
+    have h := interior_subset hx
+    rw [(hd x h).deriv]
+    exact hn x h
+lemma dec_of (f D : ℝ → ℝ) {a b : ℝ}
+    (hd : ∀ x ∈ Icc a b, HasDerivAt f (D x) x)
+    (hn : ∀ x ∈ Icc a b, D x ≤ 0) : AntitoneOn f (Icc a b) := by
+  apply antitoneOn_of_deriv_nonpos (convex_Icc a b)
+  · exact fun x hx => (hd x hx).continuousAt.continuousWithinAt
+  · exact fun x hx => (hd x (interior_subset hx)).differentiableAt.differentiableWithinAt
+  · intro x hx
+    have h := interior_subset hx
+    rw [(hd x h).deriv]
+    exact hn x h
 
-private theorem sqrt_start (n : ℕ) : sqrt (start n) = 1 / (2 * sqrt (N n)) := by
-  unfold start
-  rw [sqrt_div (by norm_num), sqrt_one, sqrt_mul (by norm_num : (0 : ℝ) ≤ 4)]
-  norm_num
-
-private theorem midEnergy_start (n : ℕ) :
-    exp (-1) * sqrt (N n) / 32 ≤ midEnergy n (start n) := by
-  have hstart := start_pos n
-  have hy := y_near_zero n hstart.le le_rfl
-  have hy2 : (N n / 2) ^ 2 ≤ (y n (start n)) ^ 2 := by
-    exact pow_le_pow_left₀ (by positivity) hy _
-  have hs : sqrt (N n) ≠ 0 := by positivity
-  have hN : N n ≠ 0 := by positivity
-  calc
-    _ ≤ exp (-(start n)) * sqrt (N n) / 32 := by
-      have h := exp_le_exp.mpr (neg_le_neg (start_le_one n))
-      gcongr
-    _ = weight (start n) * (N n / 2) ^ 2 := by
-      rw [weight, sqrt_start, start]
-      field_simp
-      linear_combination 32 * (sq_sqrt (show 0 ≤ N n by positivity))
-    _ ≤ weight (start n) * ((y n (start n)) ^ 2 + (start n / N n) * (w n (start n)) ^ 2) := by
-      have hw := weight_nonneg hstart
-      apply mul_le_mul_of_nonneg_left _ hw
-      exact hy2.trans (le_add_of_nonneg_right (by positivity))
-    _ = _ := rfl
-
-private theorem midEnergy_bound (n : ℕ) (hn : 1 ≤ n) {x : ℝ}
-    (hx : start n ≤ x) (hx3 : x ≤ 3) :
-    exp (-4) * sqrt (N n) / 32 ≤ midEnergy n x := by
-  have hstart := start_pos n
-  have hx0 := hstart.trans_le hx
-  have hmono := weightedEnergy_mono n hn ⟨hstart, hx.trans hx3⟩ ⟨hx0, hx3⟩ hx
-  have hs : sqrt (N n) ≠ 0 := by positivity
-  have hg0 : g n (start n) = start n / 2 - 3 / 4 := by
-    rw [g, sqrt_start]
-    field_simp
+noncomputable def B (n : ℕ) (x : ℝ) := x*z n x+(3/4-x/2)*y n x
+noncomputable def V (n : ℕ) (x : ℝ) := N n*x-x^2/4-3/16
+noncomputable def E (n : ℕ) (x : ℝ) := Real.sqrt x*(B n x^2+V n x*y n x^2)
+noncomputable def T (x : ℝ) := -(x/4)+3/(16*x)
+lemma dE (n : ℕ) (x : ℝ) (hx : 0 < x) : HasDerivAt (E n) (E n x + Real.sqrt x*T x*y n x^2) x := by
+  have ho := ode n x
+  have hi := hasDerivAt_id x
+  have hs := Real.hasDerivAt_sqrt hx.ne'
+  have hsq := Real.sq_sqrt hx.le
+  have hs' : HasDerivAt Real.sqrt (Real.sqrt x/(2*x)) x := by
+    convert hs using 1 <;> try rfl
+    field_simp [hx.ne', (Real.sqrt_pos.2 hx).ne']
+    nlinarith
+  have hb : HasDerivAt (B n) ((x/2-1/4)*z n x-(N n-1/2)*y n x) x := by
+    convert (hi.mul (dz n x)).add (((hasDerivAt_const x (3/4:ℝ)).sub (hi.div_const 2)).mul (dy n x)) using 1 <;> try rfl
+    simp only [id_eq, Pi.sub_apply]
+    linear_combination -ho
+  have hv : HasDerivAt (V n) (N n-x/2) x := by
+    convert (((hasDerivAt_const x (N n)).mul hi).sub ((hi.pow 2).div_const 4)).sub (hasDerivAt_const x (3/16:ℝ)) using 1 <;> try rfl
+    simp only [id_eq]
     ring
-  have hgx : g n x ≤ 3 / 2 := by
-    unfold g
-    have h : 0 ≤ 3 / (8 * sqrt (N n)) * (sqrt x)⁻¹ := by positivity
-    linarith
-  have hg : -3 ≤ g n (start n) - g n x := by
-    rw [hg0]
-    linarith
-  have hbase := midEnergy_start n
-  calc
-    _ = exp (-3) * (exp (-1) * sqrt (N n) / 32) := by
-      rw [show (-4 : ℝ) = -3 + -1 by norm_num, exp_add]
-      ring
-    _ ≤ exp (-3) * midEnergy n (start n) :=
-      mul_le_mul_of_nonneg_left hbase (exp_pos _).le
-    _ ≤ exp (g n (start n) - g n x) * midEnergy n (start n) :=
-      mul_le_mul_of_nonneg_right (exp_le_exp.mpr hg) (midEnergy_nonneg n hstart)
-    _ = (exp (g n (start n)) * midEnergy n (start n)) / exp (g n x) := by
-      rw [exp_sub]
-      ring
-    _ ≤ midEnergy n x := (div_le_iff₀ (exp_pos _)).2 (by simpa [mul_comm] using hmono)
+  convert hs'.mul ((hb.pow 2).add (hv.mul ((dy n x).pow 2))) using 1 <;> try rfl
+  simp only [Pi.add_apply, Pi.mul_apply, Pi.pow_apply, E, T, B, V]
+  field_simp [hx.ne']
+  ring
+lemma energy_inc {n : ℕ} (hn : 1 ≤ n) : MonotoneOn (E n) (Icc (s n) 3) := by
+  apply inc_of (E n) (fun x => E n x + Real.sqrt x * T x * y n x^2)
+  · exact fun x hx => dE n x ((spos n).trans_le hx.1)
+  · intro x hx
+    have hp := (spos n).trans_le hx.1
+    have h1 : 1/2 ≤ N n*x := sN n ▸ mul_le_mul_of_nonneg_left hx.1 (by positivity)
+    have h2 : x ≤ 3 := hx.2
+    have hv : 0 ≤ V n x + T x := by
+      have ha := mul_nonneg hp.le (sub_nonneg.mpr h2)
+      have hb := mul_nonneg hp.le (sub_nonneg.mpr (N_ge hn))
+      have hc : 0 ≤ 3/(16*x) := by positivity
+      unfold V T
+      linarith only [h1, ha, hb, hc]
+    calc
+      _ ≤ Real.sqrt x*(B n x^2+(V n x+T x)*y n x^2) := by positivity
+      _ = _ := by unfold E; ring
 
-private def scale (x : ℝ) : ℝ := exp (-x) * x ^ 2 * sqrt x
-
-private theorem scale_le {x : ℝ} (hx : 0 < x) (hx3 : x ≤ 3) :
-    scale x ≤ 27 := by
-  have h₁ : exp (-x) ≤ 1 := exp_le_one_iff.mpr (by linarith)
-  have h₂ : x ^ 2 ≤ 9 := by nlinarith
-  have h₃ : sqrt x ≤ 3 := by
-    have h := sqrt_le_sqrt (show x ≤ 9 by linarith)
-    rwa [show sqrt 9 = 3 by norm_num] at h
-  unfold scale
-  calc
-    _ ≤ (1 : ℝ) * 9 * 3 := by gcongr
-    _ = _ := by norm_num
-
-private theorem midEnergy_root (n : ℕ) {x : ℝ}
-    (hx : 0 < x) (hx3 : x ≤ 3) (hr : y n x = 0) :
-    midEnergy n x ≤ (216 / N n) * (v n x) ^ 2 := by
-  have h := scale_le hx hx3
-  calc
-    _ = (scale x / N n) * (v n x) ^ 2 := by
-      simp only [midEnergy, weight, scale, w, hr, mul_zero, add_zero]
-      ring
-    _ ≤ _ := by
-      gcongr
-      linarith
-
-/- At the transition point, the weighted energy is controlled by the right flank energy. -/
-private theorem midEnergy_at_three (n : ℕ) (hn : 1 ≤ n) :
-    midEnergy n 3 ≤ (216 / N n) * rightEnergy n 3 := by
-  have hn' : 1 ≤ (n : ℝ) := by exact_mod_cast hn
-  have hN : 0 < N n := by positivity
-  have hr : rightEnergy n 3 =
-      (v n 3) ^ 2 - (2 / 3) * y n 3 * v n 3 + ((n : ℝ) / 3) * (y n 3) ^ 2 := by
-    unfold rightEnergy
-    ring
-  have hw : w n 3 = v n 3 - (1 / 4) * y n 3 := by norm_num [w, d]; ring
-  have hb : (N n / 3) * (y n 3) ^ 2 + (w n 3) ^ 2 ≤ 8 * rightEnergy n 3 := by
-    rw [hr, hw]
-    dsimp [N]
-    have hsq := sq_nonneg (v n 3 - y n 3 / 2)
-    have hprod := mul_nonneg (sub_nonneg.mpr hn') (sq_nonneg (y n 3))
-    nlinarith only [hsq, hprod, sq_nonneg (v n 3), sq_nonneg (y n 3)]
-  have he : 0 ≤ (N n / 3) * (y n 3) ^ 2 + (w n 3) ^ 2 := by positivity
-  have hscale : 0 ≤ scale 3 / N n := by unfold scale; positivity
-  calc
-    _ = (scale 3 / N n) * ((N n / 3) * (y n 3) ^ 2 + (w n 3) ^ 2) := by
-      unfold midEnergy weight scale
-      field_simp
-    _ ≤ (27 / N n) * ((N n / 3) * (y n 3) ^ 2 + (w n 3) ^ 2) := by
-      gcongr
-      exact scale_le (by norm_num) le_rfl
-    _ ≤ (27 / N n) * (8 * rightEnergy n 3) := by gcongr
-    _ = _ := by ring
-
-private theorem K_le : K ≤ exp (-4) / (32 * 216) := by
-  have he : exp (-3) * exp (-1) = exp (-4) := by
-    rw [← exp_add]
-    congr 1
-    norm_num
-  have h₁ : exp (-1) ≤ 1 := exp_le_one_iff.mpr (by norm_num)
-  calc
-    K = exp (-4) * exp (-1) / (4 * (9 * 4096)) := by
-      unfold K
-      rw [← he]
-      ring
-    _ ≤ exp (-4) * 1 / (4 * (9 * 4096)) := by gcongr
-    _ ≤ _ := by
-      have := exp_pos (-4)
-      linarith
-
-private theorem uniform (n : ℕ) (hn : 1 ≤ n) {x : ℝ} (hr : y n x = 0) :
-    K * N n * sqrt (N n) ≤ (v n x) ^ 2 := by
-  have hN : 0 < N n := by positivity
-  have hx := root_gt_start n hr
-  have hx0 := (start_pos n).trans hx
-  have h : exp (-4) * sqrt (N n) / 32 ≤ (216 / N n) * (v n x) ^ 2 := by
-    by_cases hx3 : x ≤ 3
-    · exact (midEnergy_bound n hn hx.le hx3).trans (midEnergy_root n hx0 hx3 hr)
-    · have h₃ : (3 : ℝ) ≤ x := le_of_not_ge hx3
-      have hR := rightEnergy_mono n hn (le_refl (3 : ℝ)) h₃ h₃
-      have hRx : rightEnergy n x = (v n x) ^ 2 := by simp [rightEnergy, hr]
-      rw [hRx] at hR
-      calc
-        _ ≤ midEnergy n 3 := midEnergy_bound n hn
-          ((start_le_one n).trans (by norm_num)) le_rfl
-        _ ≤ (216 / N n) * rightEnergy n 3 := midEnergy_at_three n hn
-        _ ≤ _ := mul_le_mul_of_nonneg_left hR (by positivity)
-  have heq : (216 / N n) * (v n x) ^ 2 = (216 * (v n x) ^ 2) / N n := by ring
-  rw [heq] at h
-  have h' := (le_div_iff₀ hN).mp h
-  calc
-    _ ≤ (exp (-4) / (32 * 216)) * N n * sqrt (N n) := by
-      gcongr
-      exact K_le
-    _ ≤ _ := by linarith only [h']
-
-end OMA.P_mo_109906
-
-open OMA.S_mo_109906 OMA.P_mo_109906 in
-theorem OMA.solution : type_of% @OMA.S_mo_109906.main := by
-  refine ⟨?_, fun n hn => ⟨fun r hr => uniform n hn hr, ?_, ?_⟩⟩
-  · unfold K
+noncomputable def H (n : ℕ) (x : ℝ) := z n x^2-2/x*y n x*z n x+(N n/x-3/x^2)*y n x^2
+noncomputable def J (n : ℕ) (x : ℝ) := z n x^2+(n:ℝ)/x*y n x^2
+lemma dquot (x : ℝ) (hx : 0 < x) (c : ℝ) : HasDerivAt (fun t : ℝ => c / t) (-c/x^2) x := by
+  convert (hasDerivAt_const x c).div (hasDerivAt_id x) hx.ne' using 1 <;> try rfl
+  simp [id, neg_div]
+lemma zz_eq (n : ℕ) (x : ℝ) (hx : 0 < x) : zz n x = ((x-2)*z n x-(n:ℝ)*y n x)/x := by
+  apply (eq_div_iff hx.ne').2
+  linear_combination ode n x
+lemma dH (n : ℕ) (x : ℝ) (hx : 0 < x) : HasDerivAt (H n) ((2-6/x)*z n x^2 + ((N n-2)/x^2+6/x^3)*y n x^2) x := by
+  have hi := hasDerivAt_id x
+  have h3 : HasDerivAt (fun t : ℝ => 3/t^2) (-6/x^3) x := by
+    convert (hasDerivAt_const x (3:ℝ)).div (hi.pow 2) (pow_ne_zero 2 hx.ne') using 1 <;> try rfl
+    simp only [id_eq, Pi.pow_apply]
+    field_simp [hx.ne'] <;> ring
+  convert (((dz n x).pow 2).sub (((dquot x hx 2).mul (dy n x)).mul (dz n x))).add ((((dquot x hx (N n))).sub h3).mul ((dy n x).pow 2)) using 1 <;> try rfl
+  rw [zz_eq n x hx]
+  simp only [Pi.sub_apply, Pi.mul_apply, Pi.pow_apply]
+  field_simp [hx.ne']
+  ring
+lemma dJ (n : ℕ) (x : ℝ) (hx : 0 < x) : HasDerivAt (J n) ((2-4/x)*z n x^2 - (n:ℝ)/x^2*y n x^2) x := by
+  convert ((dz n x).pow 2).add ((dquot x hx (n:ℝ)).mul ((dy n x).pow 2)) using 1 <;> try rfl
+  rw [zz_eq n x hx]
+  simp only [Pi.pow_apply]
+  field_simp [hx.ne']
+  ring
+lemma H_inc {n : ℕ} (hn : 1 ≤ n) {r : ℝ} : MonotoneOn (H n) (Icc 3 r) := by
+  apply inc_of (H n) (fun x => (2-6/x)*z n x^2 + ((N n-2)/x^2+6/x^3)*y n x^2)
+  · exact fun x hx => dH n x (lt_of_lt_of_le (by norm_num) hx.1)
+  · intro x hx
+    have hp : 0 < x := by linarith [hx.1]
+    have h1 : 0 ≤ 2-6/x := sub_nonneg.mpr ((div_le_iff₀ hp).2 (by linarith [hx.1]))
+    have h2 : 0 ≤ N n-2 := sub_nonneg.mpr (N_ge hn)
     positivity
-  · intro a c ha hac hc hra hrc
-    have h := leftEnergy_anti n ⟨ha, hac.trans hc⟩ ⟨ha.trans_le hac, hc⟩ hac
-    have hs : (v n c) ^ 2 ≤ (v n a) ^ 2 := by
-      simpa [leftEnergy, hra, hrc] using h
-    exact abs_le_of_sq_le hs
-  · intro a c ha hac hra hrc
-    have h := rightEnergy_mono n hn ha (ha.trans hac) hac
-    have hs : (v n a) ^ 2 ≤ (v n c) ^ 2 := by
-      simpa [rightEnergy, hra, hrc] using h
-    exact abs_le_of_sq_le hs
+lemma J_dec (n : ℕ) {a : ℝ} (ha : 0 < a) : AntitoneOn (J n) (Icc a 2) := by
+  apply dec_of (J n) (fun x => (2-4/x)*z n x^2 - (n:ℝ)/x^2*y n x^2)
+  · exact fun x hx => dJ n x (ha.trans_le hx.1)
+  · intro x hx
+    have hp := ha.trans_le hx.1
+    have h : (2:ℝ) ≤ 4/x := (le_div_iff₀ hp).2 (by linarith [hx.2])
+    exact sub_nonpos_of_le ((mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr h) (sq_nonneg _)).trans (by positivity))
+lemma E_H {n : ℕ} (hn : 1 ≤ n) : E n 3 ≤ 36*H n 3 := by
+  have hs : Real.sqrt 3 ≤ 2 := by norm_num [Real.sqrt_le_iff]
+  let Y := y n 3
+  let Z := z n 3
+  change Real.sqrt 3*(B n 3^2+V n 3*Y^2) ≤ _
+  have hV : 0 ≤ V n 3 := by unfold V; nlinarith [N_ge hn]
+  have hJ : 0 ≤ B n 3^2+V n 3*Y^2 := by positivity
+  refine (mul_le_mul_of_nonneg_right hs hJ).trans ?_
+  have hh := mul_nonneg (sub_nonneg.mpr (N_ge hn)) (sq_nonneg Y)
+  have hsq := sq_nonneg (3*(Z-Y/3)-Y/4)
+  change 2*(B n 3^2+V n 3*Y^2) ≤ 36*(Z^2-2/3*Y*Z+(N n/3-3/3^2)*Y^2)
+  have hB : B n 3 = 3*Z-3/4*Y := by unfold B; change 3*Z+(3/4-3/2)*Y = _; ring
+  rw [hB]
+  unfold V
+  nlinarith only [hh, hsq, sq_nonneg Y]
+lemma seed {n : ℕ} (hn : 1 ≤ n) : N n*Real.sqrt (N n)/32 ≤ E n (s n) := by
+  have hp := spos n
+  have hs := sle hn
+  have hN : 0 < N n := by positivity
+  have hy := small_eval n hp.le le_rfl
+  have hV : 1/4 ≤ V n (s n) := by unfold V; nlinarith [sN n, mul_nonneg hp.le (sub_nonneg.mpr hs)]
+  have hsq : Real.sqrt (s n)*Real.sqrt (N n) = Real.sqrt (1/2) := by
+    rw [← Real.sqrt_mul hp.le, mul_comm, sN n]
+  have hsq1 : 1/2 ≤ Real.sqrt (1/2) := by
+    nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 1/2), Real.sqrt_nonneg (1/2)]
+  have heq : (Real.sqrt (s n)*Real.sqrt (N n))*(N n*Real.sqrt (N n)) = Real.sqrt (s n)*N n^2 := by
+    calc
+      _ = Real.sqrt (s n)*N n*(Real.sqrt (N n))^2 := by ring
+      _ = _ := by rw [Real.sq_sqrt hN.le]; ring
+  have hLo := mul_le_mul_of_nonneg_right hsq1 (show 0 ≤ N n*Real.sqrt (N n) by positivity)
+  rw [← hsq, heq] at hLo
+  have hyL : (N n/2)^2 ≤ y n (s n)^2 := pow_le_pow_left₀ (by positivity) hy 2
+  have hj : N n^2/16 ≤ B n (s n)^2+V n (s n)*y n (s n)^2 := by
+    nlinarith only [mul_le_mul hV hyL (sq_nonneg _) (by linarith : 0 ≤ V n (s n)), sq_nonneg (B n (s n))]
+  have h := mul_le_mul_of_nonneg_left hj (Real.sqrt_nonneg (s n))
+  unfold E
+  linarith only [h, hLo]
+lemma Eroot (n : ℕ) (r : ℝ) (hr : y n r = 0) : E n r = Real.sqrt r*r^2*z n r^2 := by
+  simp [E, B, hr, mul_pow, mul_assoc]
+lemma lower {n : ℕ} (hn : 1 ≤ n) (r : ℝ) (hr : y n r = 0) : N n*Real.sqrt (N n)/1152 ≤ z n r^2 := by
+  have hrs := root_range hr
+  have hp := (spos n).trans_le hrs
+  have hseed := seed hn
+  have hs3 : s n ≤ 3 := (sle hn).trans (by norm_num)
+  have he := energy_inc hn
+  by_cases h : r ≤ 3
+  · have h1 := he ⟨le_rfl, hs3⟩ ⟨hrs, h⟩ hrs
+    have hs2 : Real.sqrt r ≤ 2 := (Real.sqrt_le_sqrt h).trans (by norm_num [Real.sqrt_le_iff])
+    have hh9 : r^2 ≤ 9 := by nlinarith [mul_nonneg hp.le (sub_nonneg.mpr h)]
+    have h2 : Real.sqrt r*r^2 ≤ 18 := by
+      have hh := mul_le_mul hs2 hh9 (sq_nonneg r) (by norm_num : (0:ℝ) ≤ 2)
+      norm_num at hh
+      exact hh
+    have h3 := mul_le_mul_of_nonneg_right h2 (sq_nonneg (z n r))
+    rw [Eroot n r hr] at h1
+    nlinarith only [hseed, h1, h3, sq_nonneg (z n r)]
+  · have h3 := le_of_not_ge h
+    have h1 := he ⟨le_rfl, hs3⟩ ⟨hs3, le_rfl⟩ hs3
+    have h2 := H_inc hn (r := r) ⟨le_rfl,h3⟩ ⟨h3, le_rfl⟩ h3
+    have h2' : H n 3 ≤ z n r^2 := h2.trans_eq (by simp [H, hr])
+    linarith only [hseed, h1, E_H hn, h2']
+end OMA.Lag
+
+open OMA.Lag
+
+theorem OMA.solution : type_of% @OMA.S_mo_109906.main := by
+  have hk : 0 < K := by unfold K; positivity
+  have hk' : K ≤ 1/1152 := by
+    have h3 : Real.exp (-3) ≤ 1 := Real.exp_le_one_iff.mpr (by norm_num)
+    have h1 : Real.exp (-1) ≤ 1 := Real.exp_le_one_iff.mpr (by norm_num)
+    have hsq : (Real.exp (-1)/2)^2 ≤ (1/2:ℝ)^2 := pow_le_pow_left₀ (by positivity) (by linarith) 2
+    have hh := mul_le_mul h3 hsq (sq_nonneg _) (zero_le_one (α := ℝ))
+    unfold K
+    apply (div_le_iff₀ (by norm_num)).2
+    norm_num at hh ⊢
+    linarith
+  refine ⟨hk, fun n hn => ⟨?_, ?_, ?_⟩⟩
+  · intro r hr
+    have h := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hk' (show 0 ≤ N n by positivity)) (Real.sqrt_nonneg (N n))
+    exact (by linarith only [h, lower hn r hr] : K * N n * Real.sqrt (N n) ≤ z n r^2)
+  · intro a c ha hac hc hya hyc
+    have h := J_dec n ha ⟨le_rfl, hac.trans hc⟩ ⟨hac, hc⟩ hac
+    have hh : z n c^2 ≤ z n a^2 := by simpa [J, hya, hyc] using h
+    apply (sq_le_sq₀ (abs_nonneg _) (abs_nonneg _)).mp
+    simpa only [sq_abs] using hh
+  · intro a c ha hac hya hyc
+    have h := H_inc hn (r := c) ⟨ha, hac⟩ ⟨ha.trans hac, le_rfl⟩ hac
+    have hh : z n a^2 ≤ z n c^2 := by simpa [H, hya, hyc] using h
+    apply (sq_le_sq₀ (abs_nonneg _) (abs_nonneg _)).mp
+    simpa only [sq_abs] using hh

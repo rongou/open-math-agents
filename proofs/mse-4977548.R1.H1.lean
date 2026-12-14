@@ -32,34 +32,37 @@ theorem primeB_spec (n : ℕ) (h : primeB n = true) : n.Prime := by
 
 end OMA.Mse4977548Aux
 
+open OMA.Mse4977548Aux
+
 set_option maxRecDepth 100000 in
 theorem OMA.Mse4977548Aux.keyPos : ∀ m < 301, 0 < m →
-    (List.range 20).any (fun r => OMA.Mse4977548Aux.primeB r && (List.range 320).any (fun s =>
-      OMA.Mse4977548Aux.primeB s && m < r * s &&
-      OMA.Mse4977548Aux.primeB (r * s - m))) = true := by
+    (List.range 20).any (fun r => primeB r && (List.range 320).any (fun s =>
+      primeB s && m < r * s &&
+      primeB (r * s - m))) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
 theorem OMA.Mse4977548Aux.keyNeg : ∀ m < 301, 0 < m →
-    (List.range 20).any (fun r => OMA.Mse4977548Aux.primeB r && (List.range 320).any (fun s =>
-      OMA.Mse4977548Aux.primeB s && OMA.Mse4977548Aux.primeB (r * s + m))) = true := by
+    (List.range 20).any (fun r => primeB r && (List.range 320).any (fun s =>
+      primeB s && primeB (r * s + m))) = true := by
   decide +kernel
 
 theorem OMA.solution : OMA.R_mse_4977548_R1.H1 := by
   intro n hn hN
   have hm : 0 < n.natAbs := Int.natAbs_pos.mpr hn
   rcases Int.natAbs_eq n with h | h
-  · have hk := OMA.Mse4977548Aux.keyPos n.natAbs (by omega) hm
+  · have hk := keyPos n.natAbs (by omega) hm
     simp only [List.any_eq_true, List.mem_range, Bool.and_eq_true, decide_eq_true_eq] at hk
     obtain ⟨r, -, hr, s, -, ⟨hs, hlt⟩, hp⟩ := hk
-    refine ⟨r, s, r * s - n.natAbs, OMA.Mse4977548Aux.primeB_spec _ hr,
-      OMA.Mse4977548Aux.primeB_spec _ hs, OMA.Mse4977548Aux.primeB_spec _ hp, ?_⟩
+    refine ⟨r, s, r * s - n.natAbs, primeB_spec _ hr,
+      primeB_spec _ hs, primeB_spec _ hp, ?_⟩
     generalize r * s = t at hlt ⊢
     omega
-  · have hk := OMA.Mse4977548Aux.keyNeg n.natAbs (by omega) hm
+  · have hk := keyNeg n.natAbs (by omega) hm
     simp only [List.any_eq_true, List.mem_range, Bool.and_eq_true, decide_eq_true_eq] at hk
     obtain ⟨r, -, hr, s, -, hs, hp⟩ := hk
-    refine ⟨r, s, r * s + n.natAbs, OMA.Mse4977548Aux.primeB_spec _ hr,
-      OMA.Mse4977548Aux.primeB_spec _ hs, OMA.Mse4977548Aux.primeB_spec _ hp, ?_⟩
+    refine ⟨r, s, r * s + n.natAbs, primeB_spec _ hr,
+      primeB_spec _ hs, primeB_spec _ hp, ?_⟩
     generalize r * s = t
     omega
+

@@ -79,7 +79,6 @@ namespace BarkerOrderPort
 
 universe uR
 
-
 namespace CirculantHadamard
 
 open scoped BigOperators
@@ -553,7 +552,6 @@ namespace BarkerOrderPort
 
 universe uIota
 
-
 namespace CirculantHadamard
 
 open scoped BigOperators
@@ -631,7 +629,6 @@ end
 section
 namespace BarkerOrderPort
 
-
 namespace CirculantHadamard
 
 /-- Extract the two-adic part from a specified positive square root. -/
@@ -669,7 +666,6 @@ section
 namespace BarkerOrderPort
 
 universe uR uS
-
 
 noncomputable section
 
@@ -774,7 +770,6 @@ end
 section
 namespace BarkerOrderPort
 
-
 namespace CirculantHadamard
 
 /-- The fiber of reduction modulo `m` consists of its two canonical lifts. -/
@@ -829,7 +824,6 @@ section
 namespace BarkerOrderPort
 
 universe uA uB uR
-
 
 namespace CirculantHadamard
 
@@ -911,7 +905,6 @@ section
 namespace BarkerOrderPort
 
 universe uα
-
 
 noncomputable section
 
@@ -1004,7 +997,6 @@ namespace BarkerOrderPort
 
 universe uA
 
-
 namespace CirculantHadamard
 
 /-- Divisibility by a rational prime power in its actual integer localization
@@ -1040,7 +1032,6 @@ section
 namespace BarkerOrderPort
 
 universe uR
-
 
 noncomputable section
 
@@ -1128,7 +1119,6 @@ end
 section
 namespace BarkerOrderPort
 
-
 noncomputable section
 
 namespace CirculantHadamard.IntegerTwoLocal
@@ -1207,7 +1197,6 @@ section
 namespace BarkerOrderPort
 
 universe uR uS uT uA
-
 
 noncomputable section
 
@@ -1311,7 +1300,6 @@ section
 namespace BarkerOrderPort
 
 universe uR uA
-
 
 noncomputable section
 
@@ -1476,7 +1464,6 @@ namespace BarkerOrderPort
 
 universe uR uA
 
-
 noncomputable section
 
 namespace CirculantHadamard.RamifiedConjugation
@@ -1545,7 +1532,6 @@ theorem root_pow_order : AdjoinRoot.root (cyclotomic n A) ^ n = 1 := by
   simpa only [map_sub, map_pow, map_one, AdjoinRoot.mk_X, sub_eq_zero] using h
 
 variable [domain : IsDomain (CyclotomicRing A n)] [charZero : CharZero (CyclotomicRing A n)]
-
 
 /-- The quotient root is a primitive root of the exact specified order. -/
 theorem root_isPrimitiveRoot (hn : 0 < n) :
@@ -1637,7 +1623,6 @@ section
 namespace BarkerOrderPort
 
 universe uA
-
 
 noncomputable section
 
@@ -1739,7 +1724,6 @@ namespace BarkerOrderPort
 
 universe uR uS
 
-
 noncomputable section
 
 namespace CirculantHadamard.CyclotomicRemainder
@@ -1817,7 +1801,6 @@ section
 namespace BarkerOrderPort
 
 universe uR
-
 
 noncomputable section
 
@@ -1927,7 +1910,6 @@ section
 namespace BarkerOrderPort
 
 universe uA uB
-
 
 noncomputable section
 
@@ -2039,7 +2021,6 @@ namespace BarkerOrderPort
 
 universe uR uS
 
-
 noncomputable section
 
 namespace CirculantHadamard.RamifiedUnit
@@ -2121,7 +2102,6 @@ section
 namespace BarkerOrderPort
 
 universe uA
-
 
 noncomputable section
 
@@ -2323,7 +2303,6 @@ namespace BarkerOrderPort
 
 universe uA
 
-
 noncomputable section
 
 namespace CirculantHadamard
@@ -2427,7 +2406,6 @@ end
 -- OAI.LinearAlgebra.CirculantHadamard.OrderHalving
 section
 namespace BarkerOrderPort
-
 
 namespace CirculantHadamard
 
@@ -2588,7 +2566,6 @@ namespace BarkerOrderPort
 
 universe uIota
 
-
 namespace CirculantHadamard
 
 open scoped BigOperators
@@ -2668,7 +2645,6 @@ end
 section
 namespace BarkerOrderPort
 
-
 noncomputable section
 
 namespace CirculantHadamard
@@ -2722,7 +2698,6 @@ end
 section
 namespace BarkerOrderPort
 
-
 namespace CirculantHadamard
 
 /-- Every nontrivial actual real circulant sign Hadamard matrix has order
@@ -2757,23 +2732,9 @@ section
 namespace OAI
 
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 universe u
-
-def IsSign {R : Type u} [One R] [Neg R] (x : R) : Prop :=
-  x = 1 ∨ x = -1
-
-abbrev RealMatrix (n : ℕ) := Matrix (Fin n) (Fin n) ℝ
-
-def IsCirculant {n : ℕ} (H : RealMatrix n) : Prop :=
-  ∃ h : Fin n → ℝ, ∀ i j, H i j = h (j - i)
-
-def IsSignHadamard {n : ℕ} (H : RealMatrix n) : Prop :=
-  (∀ i j, IsSign (H i j)) ∧
-    H * H.transpose = (n : ℝ) • (1 : RealMatrix n)
-
-def ExistsRealCirculantHadamard (n : ℕ) : Prop :=
-  ∃ H : RealMatrix n, IsCirculant H ∧ IsSignHadamard H
 
 end CirculantHadamard
 
@@ -2787,19 +2748,7 @@ namespace OAI
 universe uR
 
 namespace CirculantHadamard
-
-def rowCirculant {n : ℕ} {R : Type uR} (h : Fin n → R) :
-    Matrix (Fin n) (Fin n) R := fun i j => h (j - i)
-
-@[simp] theorem rowCirculant_apply {n : ℕ} {R : Type uR}
-    (h : Fin n → R) (i j : Fin n) : rowCirculant h i j = h (j - i) := rfl
-
-theorem rowCirculant_isCirculant {n : ℕ} (h : Fin n → ℝ) :
-    IsCirculant (rowCirculant h) := ⟨h, fun _ _ => rfl⟩
-
-@[simp] theorem rowCirculant_zero_row {n : ℕ} [NeZero n]
-    {R : Type uR} (h : Fin n → R) (j : Fin n) : rowCirculant h 0 j = h j := by
-  simp [rowCirculant]
+open BarkerOrderPort.CirculantHadamard
 
 end CirculantHadamard
 
@@ -2812,65 +2761,12 @@ namespace OAI
 
 universe uR
 
-
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 
 variable {n : ℕ}
-
-/-- An integer sign row with the full Hadamard Gram equation. -/
-def IsIntegerSignRow (h : Fin n → ℤ) : Prop :=
-  (∀ j, IsSign (h j)) ∧
-    rowCirculant h * (rowCirculant h).transpose =
-      (n : ℤ) • (1 : Matrix (Fin n) (Fin n) ℤ)
-
-/-- The Gram entry at `(i,a)` is the cyclic autocorrelation at `a-i`. -/
-theorem rowCirculant_gram_apply [NeZero n] {R : Type uR} [CommRing R]
-    (h : Fin n → R) (i a : Fin n) :
-    (rowCirculant h * (rowCirculant h).transpose) i a =
-      ∑ j, h j * h (j - (a - i)) := by
-  classical
-  let e : Fin n ≃ Fin n :=
-    { toFun := fun j => j - i
-      invFun := fun j => j + i
-      left_inv := fun j => sub_add_cancel j i
-      right_inv := fun j => add_sub_cancel_right j i }
-  simp only [Matrix.mul_apply, Matrix.transpose_apply, rowCirculant_apply]
-  apply Fintype.sum_equiv e
-  intro j
-  change h (j - i) * h (j - a) = h (j - i) * h ((j - i) - (a - i))
-  simp only [sub_sub_sub_cancel_right]
-
-/-- The full Gram equation is exactly the cyclic autocorrelation system. -/
-theorem gram_eq_iff_autocorrelation [NeZero n] {R : Type uR} [CommRing R]
-    (h : Fin n → R) :
-    rowCirculant h * (rowCirculant h).transpose =
-        (n : R) • (1 : Matrix (Fin n) (Fin n) R) ↔
-      ∀ a : Fin n, ∑ j, h j * h (j - a) = if a = 0 then (n : R) else 0 := by
-  classical
-  constructor
-  · intro hGram a
-    have ha := congrArg (fun M : Matrix (Fin n) (Fin n) R => M 0 a) hGram
-    rw [rowCirculant_gram_apply] at ha
-    simpa [Matrix.smul_apply, Matrix.one_apply, eq_comm] using ha
-  · intro hCorr
-    ext i a
-    rw [rowCirculant_gram_apply, hCorr]
-    by_cases hia : i = a
-    · subst a
-      simp
-    · have hai : a - i ≠ 0 := sub_ne_zero.mpr (Ne.symm hia)
-      simp [hia, hai, Matrix.smul_apply]
-
-/-- Casting the integer Gram matrix agrees entry by entry with taking the
-Gram matrix after casting the row. -/
-theorem intCast_gram_apply (h : Fin n → ℤ) (i j : Fin n) :
-    ((rowCirculant h * (rowCirculant h).transpose) i j : ℝ) =
-      (rowCirculant (fun a => (h a : ℝ)) *
-        (rowCirculant (fun a => (h a : ℝ))).transpose) i j := by
-  simp [Matrix.mul_apply, Matrix.transpose_apply, rowCirculant, Int.cast_sum,
-    Int.cast_mul]
 
 private theorem intCast_scaled_identity_apply (i j : Fin n) :
     (((n : ℤ) • (1 : Matrix (Fin n) (Fin n) ℤ)) i j : ℝ) =
@@ -2933,14 +2829,6 @@ theorem ExistsRealCirculantHadamard.exists_integerSignRow [NeZero n]
   refine ⟨z, hzsign, (gram_intCast_iff z).mp ?_⟩
   simpa only [hzH] using hGram
 
-/-- Equivalence between the public real matrix problem and integer sign rows. -/
-theorem integerSignRow_iff_real [NeZero n] :
-    (∃ h : Fin n → ℤ, IsIntegerSignRow h) ↔ ExistsRealCirculantHadamard n := by
-  constructor
-  · rintro ⟨h, hh⟩
-    exact hh.exists_real
-  · exact ExistsRealCirculantHadamard.exists_integerSignRow
-
 end CirculantHadamard
 
 end OAI
@@ -2955,200 +2843,15 @@ universe uR uG
 /-! The finite cyclic group ring, with coefficient conjugation and index reversal. -/
 
 namespace CirculantHadamard.CyclicRing
+open BarkerOrderPort.CirculantHadamard BarkerOrderPort.CirculantHadamard.CyclicRing
 
 open scoped BigOperators
-
-abbrev Elem (R : Type uR) [Semiring R] (n : ℕ) := AddMonoidAlgebra R (ZMod n)
-
-noncomputable def groupStar {R : Type uR} {G : Type uG} [Semiring R] [StarRing R]
-    [AddGroup G] [Fintype G] (f : AddMonoidAlgebra R G) : AddMonoidAlgebra R G :=
-  AddMonoidAlgebra.ofCoeff (Finsupp.equivFunOnFinite.symm fun a => star (f.coeff (-a)))
-
-@[simp] theorem groupStar_apply {R : Type uR} {G : Type uG} [Semiring R] [StarRing R]
-    [AddGroup G] [Fintype G] (f : AddMonoidAlgebra R G) (a : G) :
-    (groupStar f).coeff a = star (f.coeff (-a)) := rfl
-
-@[simp] theorem groupStar_groupStar {R : Type uR} {G : Type uG} [Semiring R] [StarRing R]
-    [AddGroup G] [Fintype G] (f : AddMonoidAlgebra R G) :
-    groupStar (groupStar f) = f := by
-  ext a
-  simp
-
-@[simp] theorem groupStar_single {R : Type uR} {G : Type uG} [Semiring R] [StarRing R]
-    [AddGroup G] [Fintype G] (a : G) (r : R) :
-    groupStar (AddMonoidAlgebra.single a r) = AddMonoidAlgebra.single (-a) (star r) := by
-  classical
-  ext b
-  change star (Finsupp.single a r (-b)) = Finsupp.single (-a) (star r) b
-  by_cases hb : b = -a
-  · subst b
-    simp
-  · have hab : a ≠ -b := by
-      intro h
-      apply hb
-      simpa using (congrArg (fun x : G => -x) h).symm
-    simp [hab, Ne.symm hb]
-
-noncomputable def ofCoeffs {R : Type uR} [Semiring R] {n : ℕ} [NeZero n]
-    (c : ZMod n → R) : Elem R n :=
-  AddMonoidAlgebra.ofCoeff (Finsupp.equivFunOnFinite.symm c)
-
-@[simp] theorem ofCoeffs_apply {R : Type uR} [Semiring R] {n : ℕ} [NeZero n]
-    (c : ZMod n → R) (a : ZMod n) : (ofCoeffs c).coeff a = c a := rfl
-
-@[simp] theorem ofCoeffs_coeffs {R : Type uR} [Semiring R] {n : ℕ} [NeZero n]
-    (f : Elem R n) : ofCoeffs (fun a => f.coeff a) = f := by
-  exact AddMonoidAlgebra.coeff_injective (Finsupp.ext fun _ => rfl)
-
-noncomputable def scalar {R : Type uR} [Semiring R] (n : ℕ) (r : R) : Elem R n :=
-  AddMonoidAlgebra.single 0 r
-
-@[simp] theorem scalar_apply {R : Type uR} [Semiring R] {n : ℕ}
-    (r : R) (a : ZMod n) : (scalar n r).coeff a = if a = 0 then r else 0 := by
-  classical
-  simp [scalar, AddMonoidAlgebra.coeff_single, Finsupp.single_apply, eq_comm]
-
-@[simp] theorem scalar_natCast {R : Type uR} [Semiring R] (n m : ℕ) :
-    scalar n (m : R) = (m : Elem R n) := rfl
-
-noncomputable def ringStar {R : Type uR} [Semiring R] [StarRing R]
-    {n : ℕ} [NeZero n] (f : Elem R n) : Elem R n :=
-  ofCoeffs fun a => star (f.coeff (-a))
-
-@[simp] theorem ringStar_apply {R : Type uR} [Semiring R] [StarRing R]
-    {n : ℕ} [NeZero n] (f : Elem R n) (a : ZMod n) :
-    (ringStar f).coeff a = star (f.coeff (-a)) := rfl
-
-@[simp] theorem ringStar_single {R : Type uR} [Semiring R] [StarRing R]
-    {n : ℕ} [NeZero n] (a : ZMod n) (r : R) :
-    ringStar (AddMonoidAlgebra.single a r) = AddMonoidAlgebra.single (-a) (star r) :=
-  groupStar_single a r
 
 section Convolution
 
 variable {R : Type uR} {G : Type uG} [Semiring R] [AddCommGroup G] [Fintype G]
 
-theorem group_mul_apply (f g : AddMonoidAlgebra R G) (a : G) :
-    (f * g).coeff a = ∑ j, f.coeff j * g.coeff (a - j) := by
-  classical
-  calc
-    (f * g).coeff a = f.coeff.sum (fun j r => r * g.coeff (-j + a)) :=
-      AddMonoidAlgebra.coeff_mul_apply_left f g a
-    _ = ∑ j, f.coeff j * g.coeff (-j + a) := Finsupp.sum_fintype _ _ (fun _ => zero_mul _)
-    _ = _ := by simp only [sub_eq_add_neg, add_comm]
-
-theorem group_mul_apply_right (f g : AddMonoidAlgebra R G) (a : G) :
-    (f * g).coeff a = ∑ j, f.coeff (a - j) * g.coeff j := by
-  classical
-  calc
-    (f * g).coeff a = g.coeff.sum (fun j r => f.coeff (a - j) * r) := by
-      simpa only [sub_eq_add_neg] using AddMonoidAlgebra.coeff_mul_apply_right f g a
-    _ = _ := Finsupp.sum_fintype _ _ (fun _ => mul_zero _)
-
-@[simp] theorem groupStar_zero [StarRing R] :
-    groupStar (0 : AddMonoidAlgebra R G) = 0 := by
-  ext a
-  simp
-
-@[simp] theorem groupStar_add [StarRing R] (f g : AddMonoidAlgebra R G) :
-    groupStar (f + g) = groupStar f + groupStar g := by
-  ext a
-  change star (f.coeff (-a) + g.coeff (-a)) = star (f.coeff (-a)) + star (g.coeff (-a))
-  exact star_add _ _
-
-@[simp] theorem groupStar_one [StarRing R] :
-    groupStar (1 : AddMonoidAlgebra R G) = 1 := by
-  classical
-  ext a
-  simp [AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-
-theorem groupStar_mul [StarRing R] (f g : AddMonoidAlgebra R G) :
-    groupStar (f * g) = groupStar g * groupStar f := by
-  ext a
-  rw [groupStar_apply, group_mul_apply_right, star_sum, group_mul_apply]
-  apply Fintype.sum_equiv (Equiv.neg G)
-  intro j
-  simp only [star_mul, groupStar_apply, Equiv.neg_apply, neg_neg]
-  congr 2
-  congr 1
-  abel
-
 end Convolution
-
-theorem mul_apply {R : Type uR} [Semiring R] {n : ℕ} [NeZero n]
-    (f g : Elem R n) (a : ZMod n) : (f * g).coeff a = ∑ j, f.coeff j * g.coeff (a - j) :=
-  group_mul_apply f g a
-
-@[simp] theorem ringStar_ringStar {R : Type uR} [Semiring R] [StarRing R]
-    {n : ℕ} [NeZero n] (f : Elem R n) : ringStar (ringStar f) = f :=
-  groupStar_groupStar f
-
-@[simp] theorem ringStar_zero {R : Type uR} [Semiring R] [StarRing R]
-    {n : ℕ} [NeZero n] : ringStar (0 : Elem R n) = 0 := groupStar_zero
-
-@[simp] theorem ringStar_add {R : Type uR} [Semiring R] [StarRing R]
-    {n : ℕ} [NeZero n] (f g : Elem R n) : ringStar (f + g) = ringStar f + ringStar g :=
-  groupStar_add f g
-
-@[simp] theorem ringStar_one {R : Type uR} [Semiring R] [StarRing R]
-    {n : ℕ} [NeZero n] : ringStar (1 : Elem R n) = 1 := groupStar_one
-
-@[simp] theorem ringStar_scalar {R : Type uR} [Semiring R] [StarRing R]
-    {n : ℕ} [NeZero n] (r : R) : ringStar (scalar n r) = scalar n (star r) := by
-  classical
-  ext a
-  by_cases ha : a = 0 <;> simp [scalar_apply, ha]
-
-theorem mul_ringStar_apply {R : Type uR} [Semiring R] [StarRing R]
-    {n : ℕ} [NeZero n] (f : Elem R n) (a : ZMod n) :
-    (f * ringStar f).coeff a = ∑ j, f.coeff j * star (f.coeff (j - a)) := by
-  simp only [mul_apply, ringStar_apply, neg_sub]
-
-noncomputable def groupStarRingHom {R : Type uR} {G : Type uG} [CommSemiring R] [StarRing R]
-    [AddCommGroup G] [Fintype G] : AddMonoidAlgebra R G →+* AddMonoidAlgebra R G where
-  toFun := groupStar
-  map_zero' := groupStar_zero
-  map_one' := groupStar_one
-  map_add' := groupStar_add
-  map_mul' f g := by rw [groupStar_mul, mul_comm]
-
-noncomputable def ringStarRingHom {R : Type uR} [CommSemiring R] [StarRing R]
-    (n : ℕ) [NeZero n] : Elem R n →+* Elem R n := groupStarRingHom
-
-@[simp] theorem ringStarRingHom_apply {R : Type uR} [CommSemiring R] [StarRing R]
-    {n : ℕ} [NeZero n] (f : Elem R n) : ringStarRingHom n f = ringStar f := rfl
-
-noncomputable def augmentation {R : Type uR} [Semiring R] (n : ℕ) : Elem R n →+* R :=
-  AddMonoidAlgebra.liftNCRingHom (RingHom.id R) 1 (fun _ _ => Commute.one_right _)
-
-theorem augmentation_apply {R : Type uR} [Semiring R] {n : ℕ} [NeZero n]
-    (f : Elem R n) : augmentation n f = ∑ a, f.coeff a := by
-  change f.coeff.sum (fun _ r => r * 1) = _
-  rw [Finsupp.sum_fintype _ _ (fun _ => zero_mul _)]
-  simp
-
-@[simp] theorem augmentation_scalar {R : Type uR} [Semiring R] (n : ℕ) (r : R) :
-    augmentation n (scalar n r) = r := by
-  change AddMonoidAlgebra.liftNC (RingHom.id R).toAddMonoidHom
-    (1 : Multiplicative (ZMod n) →* R) (AddMonoidAlgebra.single 0 r) = r
-  simp
-
-theorem augmentation_ringStar {R : Type uR} [Semiring R] [StarRing R]
-    {n : ℕ} [NeZero n] (f : Elem R n) :
-    augmentation n (ringStar f) = star (augmentation n f) := by
-  simp only [augmentation_apply, ringStar_apply, star_sum]
-  exact Fintype.sum_equiv (Equiv.neg (ZMod n)) _ _ (fun _ => rfl)
-
-theorem augmentation_norm_star {R : Type uR} [Semiring R] [StarRing R]
-    {n : ℕ} [NeZero n] (f : Elem R n) (r : R)
-    (h : f * ringStar f = scalar n r) :
-    augmentation n f * star (augmentation n f) = r := by
-  have he := congrArg (augmentation n) h
-  simpa only [map_mul, augmentation_ringStar, augmentation_scalar] using he
-
-theorem augmentation_norm {n : ℕ} [NeZero n] (f : Elem ℤ n) (r : ℤ)
-    (h : f * ringStar f = scalar n r) : (augmentation n f) ^ 2 = r := by
-  simpa only [star_trivial, pow_two] using augmentation_norm_star f r h
 
 end CirculantHadamard.CyclicRing
 
@@ -3162,114 +2865,13 @@ namespace OAI
 noncomputable section
 
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
-
-/-- Every literal integer coefficient is a sign. -/
-def CyclicSignRow {n : ℕ} (f : CyclicRing.Elem ℤ n) : Prop :=
-  ∀ a, IsSign (f.coeff a)
 
 section PositiveOrder
 
 variable {n : ℕ} [NeZero n]
-
-/-- The cyclic group-ring element whose coefficients are the given first row. -/
-def cyclicRow (h : Fin n → ℤ) : CyclicRing.Elem ℤ n :=
-  CyclicRing.ofCoeffs (fun a => h ((ZMod.finEquiv n).symm a))
-
-/-- Recover the integer first row without changing the cyclic orientation. -/
-def integerRow (f : CyclicRing.Elem ℤ n) : Fin n → ℤ :=
-  fun j => f.coeff (ZMod.finEquiv n j)
-
-@[simp] theorem cyclicRow_apply (h : Fin n → ℤ) (a : ZMod n) :
-    (cyclicRow h).coeff a = h ((ZMod.finEquiv n).symm a) := by
-  simp [cyclicRow]
-
-@[simp] theorem integerRow_apply (f : CyclicRing.Elem ℤ n) (j : Fin n) :
-    integerRow f j = f.coeff (ZMod.finEquiv n j) := rfl
-
-@[simp] theorem cyclicRow_integerRow (f : CyclicRing.Elem ℤ n) :
-    cyclicRow (integerRow f) = f := by
-  apply AddMonoidAlgebra.coeff_injective
-  apply Finsupp.ext
-  intro a
-  simp [integerRow]
-
-@[simp] theorem integerRow_cyclicRow (h : Fin n → ℤ) :
-    integerRow (cyclicRow h) = h := by
-  funext j
-  simp [integerRow]
-
-theorem cyclicSignRow_cyclicRow_iff (h : Fin n → ℤ) :
-    CyclicSignRow (cyclicRow h) ↔ ∀ j, IsSign (h j) := by
-  constructor
-  · intro hf j
-    simpa using hf (ZMod.finEquiv n j)
-  · intro hh a
-    simpa using hh ((ZMod.finEquiv n).symm a)
-
-/-- The norm coefficient uses the same `j - a` orientation as the row Gram. -/
-theorem cyclicRow_norm_apply (h : Fin n → ℤ) (a : Fin n) :
-    (cyclicRow h * CyclicRing.ringStar (cyclicRow h)).coeff (ZMod.finEquiv n a) =
-      ∑ j : Fin n, h j * h (j - a) := by
-  rw [CyclicRing.mul_ringStar_apply]
-  simpa only [cyclicRow_apply, map_sub, RingEquiv.toEquiv_eq_coe,
-    RingEquiv.coe_toEquiv, RingEquiv.symm_apply_apply, star_trivial] using
-    ((ZMod.finEquiv n).toEquiv.sum_comp
-      (fun j : ZMod n =>
-        (cyclicRow h).coeff j * star ((cyclicRow h).coeff (j - ZMod.finEquiv n a)))).symm
-
-theorem cyclicRow_norm_iff_autocorrelation (h : Fin n → ℤ) :
-    cyclicRow h * CyclicRing.ringStar (cyclicRow h) =
-        CyclicRing.scalar n (n : ℤ) ↔
-      ∀ a : Fin n, (∑ j : Fin n, h j * h (j - a)) =
-        if a = 0 then (n : ℤ) else 0 := by
-  constructor
-  · intro hn a
-    have ha := congrArg
-      (fun f : CyclicRing.Elem ℤ n => f.coeff (ZMod.finEquiv n a)) hn
-    simpa only [cyclicRow_norm_apply, CyclicRing.scalar_apply,
-      RingEquiv.map_eq_zero_iff] using ha
-  · intro hh
-    apply AddMonoidAlgebra.coeff_injective
-    apply Finsupp.ext
-    intro x
-    obtain ⟨a, rfl⟩ := (ZMod.finEquiv n).surjective x
-    simpa only [cyclicRow_norm_apply, CyclicRing.scalar_apply,
-      RingEquiv.map_eq_zero_iff] using hh a
-
-theorem cyclicRow_norm_iff_gram (h : Fin n → ℤ) :
-    cyclicRow h * CyclicRing.ringStar (cyclicRow h) =
-        CyclicRing.scalar n (n : ℤ) ↔
-      rowCirculant h * (rowCirculant h).transpose =
-        (n : ℤ) • (1 : Matrix (Fin n) (Fin n) ℤ) :=
-  (cyclicRow_norm_iff_autocorrelation h).trans (gram_eq_iff_autocorrelation h).symm
-
-theorem integerSignRow_iff_cyclicSignNorm (h : Fin n → ℤ) :
-    IsIntegerSignRow h ↔
-      CyclicSignRow (cyclicRow h) ∧
-        cyclicRow h * CyclicRing.ringStar (cyclicRow h) =
-          CyclicRing.scalar n (n : ℤ) := by
-  exact and_congr (cyclicSignRow_cyclicRow_iff h).symm (cyclicRow_norm_iff_gram h).symm
-
-/-- The literal sign norm equation is equivalent to the public real-matrix
-existence predicate.  Neither direction assumes a mathematical bridge. -/
-theorem exists_cyclicSignRow_iff_real :
-    (∃ f : CyclicRing.Elem ℤ n,
-      CyclicSignRow f ∧ f * CyclicRing.ringStar f = CyclicRing.scalar n (n : ℤ)) ↔
-      ExistsRealCirculantHadamard n := by
-  rw [← integerSignRow_iff_real]
-  constructor
-  · rintro ⟨f, hf, hn⟩
-    refine ⟨integerRow f, (integerSignRow_iff_cyclicSignNorm _).2 ?_⟩
-    simpa only [cyclicRow_integerRow] using And.intro hf hn
-  · rintro ⟨h, hh⟩
-    exact ⟨cyclicRow h, (integerSignRow_iff_cyclicSignNorm h).1 hh⟩
-
-/-- The identity coefficient is the sum of the actual coefficient squares. -/
-theorem cyclicNorm_identity_coeff (f : CyclicRing.Elem ℤ n) :
-    (f * CyclicRing.ringStar f).coeff 0 = ∑ a : ZMod n, f.coeff a ^ 2 := by
-  simp [CyclicRing.mul_ringStar_apply, pow_two]
 
 end PositiveOrder
 
@@ -3286,156 +2888,29 @@ namespace OAI
 
 universe uR uA
 
-
 noncomputable section
 
 namespace CirculantHadamard.CyclicPolynomial
+open BarkerOrderPort.CirculantHadamard BarkerOrderPort.CirculantHadamard.CyclicPolynomial
 
 open Polynomial
 
 variable (R : Type uR) [CommRing R] (n : ℕ)
 
-/-- The defining polynomial of the cyclic group algebra. -/
-def relation : R[X] := X ^ n - 1
-
-/-- The basis element at the distinguished generator of the cyclic group. -/
-def generator : AddMonoidAlgebra R (ZMod n) := AddMonoidAlgebra.single 1 1
-
-theorem generator_pow : generator R n ^ n = 1 := by
-  simp [generator, AddMonoidAlgebra.single_pow, nsmul_eq_mul,
-    AddMonoidAlgebra.one_def]
-
-theorem root_pow : AdjoinRoot.root (relation R n) ^ n = 1 := by
-  have h : AdjoinRoot.mk (relation R n) (X ^ n - 1) = 0 :=
-    AdjoinRoot.mk_self (f := relation R n)
-  rw [map_sub, map_pow, AdjoinRoot.mk_X, map_one] at h
-  exact sub_eq_zero.mp h
-
 variable {R}
 
-/-- A genuine cyclic character associated to an element whose `n`th power is one. -/
-def powerCharacter {A : Type uA} [Monoid A] [NeZero n]
-    (x : A) (hx : x ^ n = 1) : Multiplicative (ZMod n) →* A where
-  toFun a := x ^ a.toAdd.val
-  map_one' := by
-    change x ^ (0 : ZMod n).val = 1
-    simp
-  map_mul' a b := by
-    change x ^ (a.toAdd + b.toAdd).val =
-      x ^ a.toAdd.val * x ^ b.toAdd.val
-    rw [ZMod.val_add, ← pow_eq_pow_mod _ hx, pow_add]
 
-@[simp]
-theorem powerCharacter_apply {A : Type uA} [Monoid A] [NeZero n]
-    (x : A) (hx : x ^ n = 1) (i : ZMod n) :
-    powerCharacter n x hx (Multiplicative.ofAdd i) = x ^ i.val := rfl
-
-@[simp]
-theorem powerCharacter_generator {A : Type uA} [Monoid A] [NeZero n]
-    (x : A) (hx : x ^ n = 1) :
-    powerCharacter n x hx (Multiplicative.ofAdd 1) = x := by
-  change x ^ (1 : ZMod n).val = x
-  rw [ZMod.val_one_eq_one_mod, ← pow_eq_pow_mod _ hx, pow_one]
 
 variable (R)
 
-/-- Send the cyclic basis element at `i` to the `i.val`th power of the root. -/
-def toPolynomial [NeZero n] :
-    AddMonoidAlgebra R (ZMod n) →ₐ[R] AdjoinRoot (relation R n) :=
-  AddMonoidAlgebra.lift R (AdjoinRoot (relation R n)) (ZMod n)
-    (powerCharacter n (AdjoinRoot.root (relation R n)) (root_pow R n))
 
-@[simp]
-theorem toPolynomial_single [NeZero n] (i : ZMod n) (r : R) :
-    toPolynomial R n (AddMonoidAlgebra.single i r) =
-      algebraMap R (AdjoinRoot (relation R n)) r *
-        AdjoinRoot.root (relation R n) ^ i.val := by
-  simp [toPolynomial, Algebra.smul_def]
 
-@[simp]
-theorem toPolynomial_generator [NeZero n] :
-    toPolynomial R n (generator R n) = AdjoinRoot.root (relation R n) := by
-  simp only [generator, toPolynomial, AddMonoidAlgebra.lift_single,
-    powerCharacter_generator, one_smul]
 
-theorem generator_isRoot : aeval (generator R n) (relation R n) = 0 := by
-  simp [relation, generator_pow]
 
-/-- Evaluate the polynomial quotient at the actual cyclic group-ring generator. -/
-def fromPolynomial :
-    AdjoinRoot (relation R n) →ₐ[R] AddMonoidAlgebra R (ZMod n) :=
-  AdjoinRoot.liftAlgHom (relation R n)
-    (Algebra.ofId R (AddMonoidAlgebra R (ZMod n)))
-    (generator R n) (generator_isRoot R n)
 
-@[simp]
-theorem fromPolynomial_root :
-    fromPolynomial R n (AdjoinRoot.root (relation R n)) = generator R n := by
-  exact AdjoinRoot.liftAlgHom_root (relation R n)
-    (Algebra.ofId R (AddMonoidAlgebra R (ZMod n)))
-    (generator R n) (generator_isRoot R n)
 
-@[simp]
-theorem fromPolynomial_mk (p : R[X]) :
-    fromPolynomial R n (AdjoinRoot.mk (relation R n) p) =
-      aeval (generator R n) p := by
-  exact AdjoinRoot.liftAlgHom_mk (relation R n)
-    (Algebra.ofId R (AddMonoidAlgebra R (ZMod n)))
-    (generator R n) (generator_isRoot R n) p
 
-theorem generator_pow_val [NeZero n] (i : ZMod n) :
-    generator R n ^ i.val = AddMonoidAlgebra.single i 1 := by
-  simp [generator, AddMonoidAlgebra.single_pow, nsmul_eq_mul]
 
-theorem toPolynomial_comp_fromPolynomial [NeZero n] :
-    (toPolynomial R n).comp (fromPolynomial R n) =
-      AlgHom.id R (AdjoinRoot (relation R n)) := by
-  apply AdjoinRoot.algHom_ext
-  simp
-
-theorem fromPolynomial_comp_toPolynomial [NeZero n] :
-    (fromPolynomial R n).comp (toPolynomial R n) =
-      AlgHom.id R (AddMonoidAlgebra R (ZMod n)) := by
-  apply AddMonoidAlgebra.algHom_ext
-  · intro i
-    simp [generator_pow_val]
-  · exact Subsingleton.elim _ _
-
-/-- The actual cyclic group algebra is the polynomial quotient by `X ^ n - 1`. -/
-def cyclicEquiv [NeZero n] :
-    AddMonoidAlgebra R (ZMod n) ≃ₐ[R] AdjoinRoot (relation R n) :=
-  AlgEquiv.ofAlgHom (toPolynomial R n) (fromPolynomial R n)
-    (toPolynomial_comp_fromPolynomial R n) (fromPolynomial_comp_toPolynomial R n)
-
-@[simp]
-theorem cyclicEquiv_single [NeZero n] (i : ZMod n) (r : R) :
-    cyclicEquiv R n (AddMonoidAlgebra.single i r) =
-      algebraMap R (AdjoinRoot (relation R n)) r *
-        AdjoinRoot.root (relation R n) ^ i.val :=
-  toPolynomial_single R n i r
-
-@[simp]
-theorem cyclicEquiv_generator [NeZero n] :
-    cyclicEquiv R n (generator R n) = AdjoinRoot.root (relation R n) :=
-  toPolynomial_generator R n
-
-@[simp]
-theorem cyclicEquiv_symm_root [NeZero n] :
-    (cyclicEquiv R n).symm (AdjoinRoot.root (relation R n)) = generator R n :=
-  fromPolynomial_root R n
-
-@[simp]
-theorem cyclicEquiv_symm_mk [NeZero n] (p : R[X]) :
-    (cyclicEquiv R n).symm (AdjoinRoot.mk (relation R n) p) =
-      aeval (generator R n) p :=
-  fromPolynomial_mk R n p
-
-@[simp]
-theorem cyclicEquiv_aeval [NeZero n] (p : R[X]) :
-    cyclicEquiv R n (aeval (generator R n) p) =
-      AdjoinRoot.mk (relation R n) p := by
-  rw [← Polynomial.aeval_algHom_apply, cyclicEquiv_generator,
-    AdjoinRoot.aeval_eq]
 
 end CirculantHadamard.CyclicPolynomial
 
@@ -3450,12 +2925,13 @@ namespace OAI
 
 universe uR uS
 
-
 noncomputable section
 
 namespace CirculantHadamard.BinaryBlocks
+open BarkerOrderPort.CirculantHadamard
 
 open CyclicRing
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 open scoped BigOperators
 
 abbrev ProductElem (R : Type uR) [Semiring R] (m : ℕ) :=
@@ -3709,7 +3185,9 @@ namespace OAI
 universe uG uR
 
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 namespace BinaryCoefficients
+open BarkerOrderPort.CirculantHadamard
 
 def halfSum (x y : ℤ) : ℤ := (x + y) / 2
 
@@ -3882,10 +3360,10 @@ end
 section
 namespace OAI
 
-
 noncomputable section
 
 namespace CirculantHadamard.CyclotomicRings
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 
@@ -4252,12 +3730,13 @@ namespace OAI
 
 universe uR uA
 
-
 noncomputable section
 
 namespace CirculantHadamard.BinaryNorms
+open BarkerOrderPort.CirculantHadamard
 
 open CyclicRing
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 
 section CoefficientCancellation
 
@@ -4487,96 +3966,15 @@ namespace OAI
 
 universe uR uS uT uA
 
-
 noncomputable section
 
 namespace CirculantHadamard.CyclicRing
+open BarkerOrderPort.CirculantHadamard BarkerOrderPort.CirculantHadamard.CyclicRing
 
 open scoped BigOperators
 
 variable {R : Type uR} {S : Type uS} {T : Type uT} [Semiring R] [CommSemiring S] [CommSemiring T]
 variable {n : ℕ}
-
-/-- Evaluation at a multiplicative character of the additive cyclic group. -/
-def evaluate (φ : R →+* S) (χ : Multiplicative (ZMod n) →* S) : Elem R n →+* S :=
-  AddMonoidAlgebra.liftNCRingHom φ χ (fun _ _ => Commute.all _ _)
-
-@[simp] theorem evaluate_single (φ : R →+* S)
-    (χ : Multiplicative (ZMod n) →* S) (a : ZMod n) (r : R) :
-    evaluate φ χ (AddMonoidAlgebra.single a r) = φ r * χ (Multiplicative.ofAdd a) :=
-  AddMonoidAlgebra.liftNC_single _ _ _ _
-
-@[simp] theorem evaluate_scalar (φ : R →+* S)
-    (χ : Multiplicative (ZMod n) →* S) (r : R) :
-    evaluate φ χ (scalar n r) = φ r := by
-  simp only [scalar, evaluate_single]
-  change φ r * χ 1 = φ r
-  simp
-
-/-- The full finite sum, rather than a sum over an unspecified support. -/
-theorem evaluate_apply [NeZero n] (φ : R →+* S)
-    (χ : Multiplicative (ZMod n) →* S) (f : Elem R n) :
-    evaluate φ χ f = ∑ a : ZMod n, φ (f.coeff a) * χ (Multiplicative.ofAdd a) := by
-  change f.coeff.sum (fun a r => φ r * χ (Multiplicative.ofAdd a)) = _
-  exact Finsupp.sum_fintype f.coeff _ (fun _ => by simp)
-
-@[simp] theorem evaluate_ofCoeffs [NeZero n] (φ : R →+* S)
-    (χ : Multiplicative (ZMod n) →* S) (c : ZMod n → R) :
-    evaluate φ χ (ofCoeffs c) = ∑ a : ZMod n, φ (c a) * χ (Multiplicative.ofAdd a) :=
-  evaluate_apply φ χ (ofCoeffs c)
-
-/-- The trivial character recovers augmentation followed by the coefficient map. -/
-theorem evaluate_trivial_eq_augmentation [NeZero n] (φ : R →+* S)
-    (f : Elem R n) :
-    evaluate φ (1 : Multiplicative (ZMod n) →* S) f = φ (augmentation n f) := by
-  simp [evaluate_apply, augmentation_apply, map_sum]
-
-/-- A target endomorphism intertwines evaluation and the full group-ring star
-when it intertwines the coefficient involution and character inversion. -/
-theorem evaluate_ringStar_intertwining [StarRing R] [NeZero n]
-    (φ : R →+* S) (χ : Multiplicative (ZMod n) →* S) (τ : S →+* S)
-    (hφ : ∀ r, φ (star r) = τ (φ r))
-    (hχ : ∀ a : ZMod n,
-      χ (Multiplicative.ofAdd (-a)) = τ (χ (Multiplicative.ofAdd a)))
-    (f : Elem R n) :
-    evaluate φ χ (ringStar f) = τ (evaluate φ χ f) := by
-  rw [evaluate_apply, evaluate_apply, map_sum]
-  refine Fintype.sum_equiv (Equiv.neg (ZMod n)) _ _ ?_
-  intro a
-  simp only [ringStar_apply, Equiv.neg_apply, map_mul, hφ]
-  rw [← hχ]
-  simp only [neg_neg]
-
-/-- Character evaluation carries the full group-ring involution to target star. -/
-theorem evaluate_ringStar [StarRing R] [StarRing S] [NeZero n]
-    (φ : R →+* S) (χ : Multiplicative (ZMod n) →* S)
-    (hφ : ∀ r, φ (star r) = star (φ r))
-    (hχ : ∀ a : ZMod n,
-      χ (Multiplicative.ofAdd (-a)) = star (χ (Multiplicative.ofAdd a)))
-    (f : Elem R n) :
-    evaluate φ χ (ringStar f) = star (evaluate φ χ f) :=
-  evaluate_ringStar_intertwining φ χ (starRingEnd S) hφ hχ f
-
-/-- The group-ring norm product becomes the usual star norm product. -/
-theorem evaluate_mul_ringStar [StarRing R] [StarRing S] [NeZero n]
-    (φ : R →+* S) (χ : Multiplicative (ZMod n) →* S)
-    (hφ : ∀ r, φ (star r) = star (φ r))
-    (hχ : ∀ a : ZMod n,
-      χ (Multiplicative.ofAdd (-a)) = star (χ (Multiplicative.ofAdd a)))
-    (f : Elem R n) :
-    evaluate φ χ (f * ringStar f) = evaluate φ χ f * star (evaluate φ χ f) := by
-  rw [map_mul, evaluate_ringStar φ χ hφ hχ]
-
-/-- A proved scalar group-ring norm equation transfers to every compatible
-character; the norm equation is not built into the evaluation definition. -/
-theorem evaluate_norm_eq [StarRing R] [StarRing S] [NeZero n]
-    (φ : R →+* S) (χ : Multiplicative (ZMod n) →* S)
-    (hφ : ∀ r, φ (star r) = star (φ r))
-    (hχ : ∀ a : ZMod n,
-      χ (Multiplicative.ofAdd (-a)) = star (χ (Multiplicative.ofAdd a)))
-    (f : Elem R n) (r : R) (hf : f * ringStar f = scalar n r) :
-    evaluate φ χ f * star (evaluate φ χ f) = φ r := by
-  rw [← evaluate_mul_ringStar φ χ hφ hχ, hf, evaluate_scalar]
 
 end CirculantHadamard.CyclicRing
 
@@ -4589,10 +3987,10 @@ end
 section
 namespace OAI
 
-
 noncomputable section
 
 namespace CirculantHadamard.PrimeComponents
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 
@@ -4725,13 +4123,14 @@ namespace OAI
 
 universe uR uS uT uA
 
-
 noncomputable section
 
 namespace CirculantHadamard.PrimeCharacterEvaluations
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 open CyclicRing
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 
 section WeightedProjection
 
@@ -5134,13 +4533,14 @@ namespace OAI
 
 universe uR
 
-
 noncomputable section
 
 namespace CirculantHadamard.BinaryEvaluation
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 open CyclicRing BinaryCoefficients CyclotomicRings PrimeComponents
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 open PrimeCharacterEvaluations
 
 /- Select the canonical multiplication action directly. This avoids searching
@@ -5372,8 +4772,8 @@ namespace OAI
 
 universe uA uB
 
-
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 section LocalizationMap
 
@@ -5439,8 +4839,8 @@ namespace OAI
 
 universe uB uO uk uF
 
-
 namespace CirculantHadamard.BinaryLocalization
+open BarkerOrderPort.CirculantHadamard
 
 /-- A finite characteristic-zero integer algebra has a maximal ideal over two. -/
 theorem exists_maximal_two_mem (B : Type uB) [CommRing B] [CharZero B]
@@ -5503,10 +4903,10 @@ end
 section
 namespace OAI
 
-
 noncomputable section
 
 namespace CirculantHadamard.BinaryLocalRing
+open BarkerOrderPort.CirculantHadamard
 
 open CyclotomicRings
 
@@ -5616,8 +5016,8 @@ namespace OAI
 
 universe uI uG uH
 
-
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 
@@ -5821,10 +5221,10 @@ namespace OAI
 
 universe uG uI
 
-
 noncomputable section
 
 namespace CirculantHadamard.BinaryProductTransport
+open BarkerOrderPort.CirculantHadamard
 
 open CyclotomicRings BinaryLocalRing
 
@@ -5922,8 +5322,8 @@ namespace OAI
 
 universe uG uR uA uI uT uK uk uB
 
-
 namespace CirculantHadamard.BinaryCharacterSum
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 
@@ -6079,8 +5479,8 @@ namespace OAI
 
 universe uO uK uIota
 
-
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 
@@ -6219,8 +5619,8 @@ namespace OAI
 
 universe uR uK
 
-
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 
@@ -6287,6 +5687,7 @@ namespace OAI
 universe uO uk uIota
 
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 
@@ -6469,9 +5870,11 @@ namespace OAI
 noncomputable section
 
 namespace CirculantHadamard.BinaryLocalFamily
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 open CyclotomicRings PrimeComponents PrimeCharacterEvaluations CyclicRing
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 open BinaryLocalRing BinaryProductTransport
 
 variable (u : ℕ) [NeZero (u ^ 2)] (hu : 0 < u) (hodd : Odd u)
@@ -6575,8 +5978,8 @@ namespace OAI
 
 universe uR uIota
 
-
 namespace CirculantHadamard.AlternatingNorm
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 
@@ -6623,8 +6026,8 @@ namespace OAI
 
 universe uI uK uR
 
-
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 
@@ -6686,8 +6089,8 @@ namespace OAI
 
 universe uR uK
 
-
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 section FractionField
 
@@ -6740,8 +6143,8 @@ namespace OAI
 
 universe uS uk
 
-
 namespace CirculantHadamard.LocalComparison
+open BarkerOrderPort.CirculantHadamard
 
 variable {S : Type uS} {k : Type uk} [CommRing S] [CommRing k]
 
@@ -6756,6 +6159,7 @@ theorem residue_inv_eq_one (residue : S →+* k) {u : Sˣ}
   simpa only [hu, one_mul] using h
 
 namespace ResidueOneAssociated
+open BarkerOrderPort.CirculantHadamard
 
 variable {residue : S →+* k} {x y z c x' y' : S}
 
@@ -6857,10 +6261,10 @@ namespace OAI
 
 universe uR
 
-
 noncomputable section
 
 namespace CirculantHadamard.LocalDVR
+open BarkerOrderPort.CirculantHadamard BarkerOrderPort.CirculantHadamard.LocalDVR
 
 open IsLocalRing IsDiscreteValuationRing
 
@@ -6868,30 +6272,11 @@ section PrincipalMaximalIdeal
 
 variable {R : Type uR} [CommRing R] [IsDomain R] [IsNoetherianRing R] [IsLocalRing R]
 
-/-- A nonzero generator of the maximal ideal of a Noetherian local domain
-proves that the ring is a DVR. -/
-theorem isDiscreteValuationRing_of_maximalIdeal_eq_span {π : R}
-    (hπ : π ≠ 0) (hspan : IsLocalRing.maximalIdeal R = Ideal.span {π}) :
-    IsDiscreteValuationRing R := by
-  have hmax : IsLocalRing.maximalIdeal R ≠ ⊥ := by
-    intro hzero
-    apply hπ
-    exact Ideal.span_singleton_eq_bot.mp (hspan.symm.trans hzero)
-  have hfield : ¬ IsField R := isField_iff_maximalIdeal_eq.not.mpr hmax
-  have hprincipal : (IsLocalRing.maximalIdeal R).IsPrincipal := ⟨⟨π, hspan⟩⟩
-  exact ((IsDiscreteValuationRing.TFAE R hfield).out 4 0).mp hprincipal
-
 end PrincipalMaximalIdeal
 
 section Valuation
 
 variable {R : Type uR} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-
-/-- Normalize the additive valuation using the concrete uniformizer relation. -/
-theorem addVal_eq_of_unit_mul_uniformizer_pow {π p : R} {u : Rˣ} {D : ℕ}
-    (hspan : IsLocalRing.maximalIdeal R = Ideal.span {π}) (hp : p = (u : R) * π ^ D) :
-    addVal R p = (D : ℕ∞) :=
-  addVal_def p u ((irreducible_iff_uniformizer π).mpr hspan) D hp
 
 private theorem finite_add_eq {a b : ℕ∞} {N : ℕ} (h : a + b = (N : ℕ∞)) :
     ∃ m n : ℕ, a = (m : ℕ∞) ∧ b = (n : ℕ∞) ∧ m + n = N := by
@@ -6946,10 +6331,10 @@ namespace OAI
 
 universe uK uR uA
 
-
 noncomputable section
 
 namespace CirculantHadamard.CyclotomicLocalBase
+open BarkerOrderPort.CirculantHadamard
 
 open IsLocalRing
 
@@ -7141,10 +6526,10 @@ namespace OAI
 
 universe uR uS
 
-
 noncomputable section
 
 namespace CirculantHadamard.CyclotomicAwayLocal
+open BarkerOrderPort.CirculantHadamard
 
 open CyclotomicRings IsLocalRing
 
@@ -7241,96 +6626,21 @@ namespace OAI
 
 universe uR uS
 
-
 noncomputable section
 
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open CyclicRing
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 
 variable (R : Type uR) [Semiring R] {m n l : ℕ}
 
-/-- The quotient of cyclic group rings induced by reduction of indices. -/
-def cyclicProjection (h : m ∣ n) : Elem R n →+* Elem R m :=
-  AddMonoidAlgebra.mapDomainRingHom R (ZMod.castHom h (ZMod m)).toAddMonoidHom
-
 variable {R}
-
-@[simp] theorem cyclicProjection_single (h : m ∣ n) (a : ZMod n) (r : R) :
-    cyclicProjection R h (AddMonoidAlgebra.single a r) =
-      AddMonoidAlgebra.single (ZMod.castHom h (ZMod m) a) r :=
-  AddMonoidAlgebra.mapDomain_single
-
-@[simp] theorem cyclicProjection_single_zero (h : m ∣ n) (r : R) :
-    cyclicProjection R h (AddMonoidAlgebra.single 0 r) = AddMonoidAlgebra.single 0 r := by
-  simp
-
-@[simp] theorem cyclicProjection_scalar (h : m ∣ n) (r : R) :
-    cyclicProjection R h (scalar n r) = scalar m r := by
-  exact cyclicProjection_single_zero h r
-
-@[simp] theorem cyclicProjection_generator (h : m ∣ n) :
-    cyclicProjection R h (AddMonoidAlgebra.single 1 1) = AddMonoidAlgebra.single 1 1 := by
-  simp only [cyclicProjection_single, map_one]
-
-@[simp] theorem cyclicProjection_single_natCast (h : m ∣ n) (a : ℕ) (r : R) :
-    cyclicProjection R h (AddMonoidAlgebra.single (a : ZMod n) r) =
-      AddMonoidAlgebra.single (a : ZMod m) r := by
-  simp
-
-@[simp] theorem cyclicProjection_self (F : Elem R n) :
-    cyclicProjection R (dvd_refl n) F = F := by
-  apply AddMonoidAlgebra.coeff_injective
-  change Finsupp.mapDomain (ZMod.castHom (dvd_refl n) (ZMod n)) F.coeff = F.coeff
-  simp [ZMod.castHom_self]
-
-/-- Any additive coefficient evaluation factors through the quotient exactly
-when its index function is pulled back along reduction. -/
-theorem sum_cyclicProjection {S : Type uS} [AddCommMonoid S]
-    (h : m ∣ n) (F : Elem R n) (v : ZMod m → R →+ S) :
-    (cyclicProjection R h F).coeff.sum (fun a r => v a r) =
-      F.coeff.sum (fun a r => v (ZMod.castHom h (ZMod m) a) r) :=
-  Finsupp.sum_mapDomain_index_addMonoidHom v
-
-/-- Evaluation at the trivial character is unchanged by the cyclic quotient. -/
-@[simp] theorem augmentation_cyclicProjection (h : m ∣ n) (F : Elem R n) :
-    augmentation m (cyclicProjection R h F) = augmentation n F := by
-  change (cyclicProjection R h F).coeff.sum (fun _ r => r * 1) =
-    F.coeff.sum (fun _ r => r * 1)
-  simp only [mul_one]
-  exact sum_cyclicProjection h F (fun _ => AddMonoidHom.id R)
 
 section Star
 
 variable [StarRing R] [NeZero m] [NeZero n]
-
-/-- Quotienting the indices commutes with conjugation and index reversal. -/
-@[simp] theorem cyclicProjection_ringStar (h : m ∣ n) (F : Elem R n) :
-    cyclicProjection R h (ringStar F) = ringStar (cyclicProjection R h F) := by
-  refine AddMonoidAlgebra.induction_linear F ?_ ?_ ?_
-  · simp
-  · intro F G hF hG
-    change cyclicProjection R h (ringStar ((F : Elem R n) + G)) =
-      ringStar (cyclicProjection R h ((F : Elem R n) + G))
-    calc
-      _ = cyclicProjection R h (ringStar F + ringStar G) :=
-        congrArg (cyclicProjection R h) (ringStar_add F G)
-      _ = cyclicProjection R h (ringStar F) + cyclicProjection R h (ringStar G) :=
-        (cyclicProjection R h).map_add _ _
-      _ = ringStar (cyclicProjection R h F) + ringStar (cyclicProjection R h G) :=
-        congrArg₂ (· + ·) hF hG
-      _ = ringStar (cyclicProjection R h F + cyclicProjection R h G) :=
-        (ringStar_add _ _).symm
-      _ = _ := congrArg ringStar ((cyclicProjection R h).map_add F G).symm
-  · intro a r
-    simp only [ringStar_single, cyclicProjection_single, map_neg]
-
-/-- A scalar convolution norm descends to the quotient cyclic group. -/
-theorem cyclicProjection_norm (h : m ∣ n) {F : Elem R n} {r : R}
-    (hnorm : F * ringStar F = scalar n r) :
-    cyclicProjection R h F * ringStar (cyclicProjection R h F) = scalar m r := by
-  have hq := congrArg (cyclicProjection R h) hnorm
-  simpa only [map_mul, cyclicProjection_ringStar, cyclicProjection_scalar] using hq
 
 end Star
 
@@ -7347,10 +6657,10 @@ namespace OAI
 
 universe uR uG uH
 
-
 noncomputable section
 
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 section DivisionExists
 
@@ -7435,8 +6745,10 @@ universe uA uS
 noncomputable section
 
 namespace CirculantHadamard.LocalComparison
+open BarkerOrderPort.CirculantHadamard
 
 open CyclicRing
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 
 variable {A : Type uA} {S : Type uS} [CommRing A] [IsDomain A]
   [CommRing S] [domainS : IsDomain S] [IsLocalRing S]
@@ -7598,8 +6910,10 @@ universe uR
 noncomputable section
 
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open CyclicRing
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 
 variable (R : Type uR) [CommRing R] {m n : ℕ}
 
@@ -7634,10 +6948,10 @@ namespace OAI
 
 universe uA uS uT
 
-
 noncomputable section
 
 namespace CirculantHadamard.CyclicRing
+open BarkerOrderPort.CirculantHadamard BarkerOrderPort.CirculantHadamard.CyclicRing
 
 open Polynomial
 open scoped BigOperators
@@ -7721,71 +7035,14 @@ namespace OAI
 
 universe uR uS
 
-
 noncomputable section
 
 namespace CirculantHadamard.CyclotomicRemainder
+open BarkerOrderPort.CirculantHadamard BarkerOrderPort.CirculantHadamard.CyclotomicRemainder
 
 open Polynomial
 
 variable {R : Type uR} {S : Type uS} [CommRing R] [Ring S] [Algebra R S] {f : R[X]}
-
-/-- Scalar divisibility in a monic root extension gives a constant-polynomial
-factor of the canonical remainder. -/
-theorem C_dvd_modByMonic_of_dvd_map (h : IsAdjoinRootMonic S f)
-    (a : R) (F : R[X]) (hdiv : algebraMap R S a ∣ h.map F) :
-    C a ∣ F %ₘ f := by
-  obtain ⟨x, hx⟩ := hdiv
-  refine ⟨h.modByMonicHom x, ?_⟩
-  calc
-    F %ₘ f = h.modByMonicHom (h.map F) := (h.modByMonicHom_map F).symm
-    _ = h.modByMonicHom (a • x) := by rw [hx, Algebra.smul_def]
-    _ = a • h.modByMonicHom x := h.modByMonicHom.map_smul a x
-    _ = C a * h.modByMonicHom x := Polynomial.smul_eq_C_mul a
-
-/-- A constant factor of the canonical remainder gives scalar divisibility
-after passing to the monic root extension. -/
-theorem dvd_map_of_C_dvd_modByMonic (h : IsAdjoinRootMonic S f)
-    (a : R) (F : R[X]) (hdiv : C a ∣ F %ₘ f) :
-    algebraMap R S a ∣ h.map F := by
-  obtain ⟨G, hG⟩ := hdiv
-  refine ⟨h.map G, ?_⟩
-  calc
-    h.map F = h.map (F %ₘ f) := (h.map_modByMonic F).symm
-    _ = h.map (C a * G) := congrArg h.map hG
-    _ = algebraMap R S a * h.map G := by rw [map_mul, ← h.algebraMap_apply]
-
-/-- Exact divisibility equivalence for a monic root extension. -/
-theorem map_dvd_iff_C_dvd_modByMonic (h : IsAdjoinRootMonic S f)
-    (a : R) (F : R[X]) :
-    algebraMap R S a ∣ h.map F ↔ C a ∣ F %ₘ f :=
-  ⟨C_dvd_modByMonic_of_dvd_map h a F, dvd_map_of_C_dvd_modByMonic h a F⟩
-
-/-- The actual quotient by a monic polynomial satisfies the constant-factor
-criterion, using its concrete `IsAdjoinRootMonic` constructor. -/
-theorem adjoinRoot_dvd_iff_C_dvd_modByMonic (f : R[X]) (hf : f.Monic)
-    (a : R) (F : R[X]) :
-    algebraMap R (AdjoinRoot f) a ∣ AdjoinRoot.mk f F ↔ C a ∣ F %ₘ f := by
-  simpa only [AdjoinRoot.isAdjoinRootMonic_toAdjoinRoot,
-    AdjoinRoot.isAdjoinRoot_map_eq_mkₐ, AdjoinRoot.coe_mkₐ] using
-    map_dvd_iff_C_dvd_modByMonic (AdjoinRoot.isAdjoinRootMonic f hf) a F
-
-/-- The concrete monic quotient has scalar divisibility exactly when all
-coefficients of the monic remainder have that scalar factor. -/
-theorem adjoinRoot_dvd_iff_dvd_coeff_modByMonic (f : R[X]) (hf : f.Monic)
-    (a : R) (F : R[X]) :
-    algebraMap R (AdjoinRoot f) a ∣ AdjoinRoot.mk f F ↔
-      ∀ i, a ∣ (F %ₘ f).coeff i :=
-  (adjoinRoot_dvd_iff_C_dvd_modByMonic f hf a F).trans
-    (C_dvd_iff_dvd_coeff a (F %ₘ f))
-
-/-- Scalar divisibility in a monic quotient implies coefficientwise
-divisibility of the remainder. -/
-theorem adjoinRoot_dvd_coeff_modByMonic (f : R[X]) (hf : f.Monic)
-    (a : R) (F : R[X])
-    (hdiv : algebraMap R (AdjoinRoot f) a ∣ AdjoinRoot.mk f F) (i : ℕ) :
-    a ∣ (F %ₘ f).coeff i :=
-  (adjoinRoot_dvd_iff_dvd_coeff_modByMonic f hf a F).mp hdiv i
 
 end CirculantHadamard.CyclotomicRemainder
 
@@ -7800,10 +7057,10 @@ namespace OAI
 
 universe uR uS
 
-
 noncomputable section
 
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open Polynomial
 
@@ -7920,12 +7177,13 @@ namespace OAI
 
 universe uA
 
-
 noncomputable section
 
 namespace CirculantHadamard.LocalComparison
+open BarkerOrderPort.CirculantHadamard
 
 open CyclicRing Polynomial IsDiscreteValuationRing
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 
 variable {A : Type uA} [CommRing A]
 
@@ -7985,8 +7243,10 @@ universe uR uS
 noncomputable section
 
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open CyclicRing
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 
 variable {R : Type uR} {S : Type uS} [CommRing R] [CommRing S] [Algebra R S]
 variable {m n : ℕ} [NeZero m] [NeZero n]
@@ -8020,85 +7280,17 @@ namespace OAI
 
 universe uA uB
 
-
 noncomputable section
 
 namespace CirculantHadamard.RamifiedEisenstein
+open BarkerOrderPort.CirculantHadamard BarkerOrderPort.CirculantHadamard.RamifiedEisenstein
 
 open Polynomial
-
-/-- The prime-power cyclotomic polynomial translated to put the root at `ξ - 1`. -/
-def shifted (A : Type uA) [CommRing A] (p k : ℕ) : A[X] :=
-  (cyclotomic (p ^ (k + 1)) A).comp (X + 1)
-
-theorem shifted_monic (A : Type uA) [CommRing A] (p k : ℕ) :
-    (shifted A p k).Monic := by
-  simpa only [shifted, C_1] using
-    (cyclotomic.monic (p ^ (k + 1)) A).comp_X_add_C (1 : A)
-
-theorem shifted_natDegree (A : Type uA) [CommRing A] [IsDomain A]
-    {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    (shifted A p k).natDegree = (p - 1) * p ^ k := by
-  rw [shifted, natDegree_comp, show (X + 1 : A[X]) = X + C 1 by simp,
-    natDegree_X_add_C, mul_one, natDegree_cyclotomic,
-    Nat.totient_prime_pow_succ hp, Nat.mul_comm]
-
-theorem cyclotomic_natDegree (A : Type uA) [CommRing A] [Nontrivial A]
-    {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    (cyclotomic (p ^ (k + 1)) A).natDegree = (p - 1) * p ^ k := by
-  rw [natDegree_cyclotomic, Nat.totient_prime_pow_succ hp, Nat.mul_comm]
-
-theorem shifted_coeff_zero (A : Type uA) [CommRing A]
-    {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    (shifted A p k).coeff 0 = (p : A) := by
-  rw [shifted, coeff_zero_eq_eval_zero, eval_comp,
-    cyclotomic_prime_pow_eq_geom_sum hp, eval_add, eval_X, eval_one, zero_add,
-    eval_finsetSum]
-  simp only [eval_pow, eval_X, one_pow, Finset.sum_const, Finset.card_range,
-    Nat.smul_one_eq_cast]
-
-theorem shifted_isWeaklyEisensteinAt (A : Type uA) [CommRing A]
-    {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    (shifted A p k).IsWeaklyEisensteinAt (Ideal.span {(p : A)}) := by
-  let : Fact p.Prime := ⟨hp⟩
-  have h := (cyclotomic_prime_pow_comp_X_add_one_isEisensteinAt p k).isWeaklyEisensteinAt.map
-    (Int.castRingHom A)
-  simpa [shifted, Ideal.submodule_span_eq, Ideal.map_span, Polynomial.map_comp] using h
 
 section Local
 
 variable (A : Type uA) [CommRing A] [IsDomain A] [CharZero A] [IsLocalRing A]
   {p : ℕ}
-
-theorem shifted_isEisensteinAt (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)}) :
-    (shifted A p k).IsEisensteinAt (IsLocalRing.maximalIdeal A) := by
-  have hp0 : (p : A) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
-  have hpu : ¬ IsUnit (p : A) :=
-    (IsDiscreteValuationRing.irreducible_of_span_eq_maximalIdeal (p : A) hp0 hmax).not_isUnit
-  apply (shifted_monic A p k).isEisensteinAt_of_mem_of_notMem
-    (Ideal.IsPrime.ne_top inferInstance)
-  · intro i hi
-    rw [hmax]
-    exact (shifted_isWeaklyEisensteinAt A hp k).mem hi
-  · rw [shifted_coeff_zero A hp k, hmax, Ideal.span_singleton_pow,
-      Ideal.mem_span_singleton]
-    intro h
-    have h21 : (2 : ℕ) ≤ 1 := (pow_dvd_pow_iff hp0 hpu).mp (by simpa using h)
-    exact (by decide : ¬ (2 : ℕ) ≤ 1) h21
-
-theorem shifted_irreducible (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)}) : Irreducible (shifted A p k) := by
-  apply (shifted_isEisensteinAt A hp k hmax).irreducible inferInstance
-    (shifted_monic A p k).isPrimitive
-  rw [shifted_natDegree A hp k]
-  exact Nat.mul_pos (Nat.sub_pos_of_lt hp.one_lt) (pow_pos hp.pos k)
-
-theorem cyclotomic_irreducible (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)}) : Irreducible (cyclotomic (p ^ (k + 1)) A) := by
-  apply (MulEquiv.irreducible_iff (Polynomial.algEquivAevalXAddC (1 : A))).mp
-  change Irreducible ((cyclotomic (p ^ (k + 1)) A).comp (X + C (1 : A)))
-  simpa only [shifted, C_1] using shifted_irreducible A hp k hmax
 
 end Local
 
@@ -8106,15 +7298,6 @@ section DVR
 
 variable (A : Type uA) [CommRing A] [IsDomain A] [CharZero A]
   [IsDiscreteValuationRing A] {p : ℕ}
-
-theorem cyclotomic_prime (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)}) : Prime (cyclotomic (p ^ (k + 1)) A) :=
-  irreducible_iff_prime.mp (cyclotomic_irreducible A hp k hmax)
-
-theorem cyclotomic_adjoinRoot_isDomain (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)}) :
-    IsDomain (AdjoinRoot (cyclotomic (p ^ (k + 1)) A)) :=
-  AdjoinRoot.isDomain_of_prime (cyclotomic_prime A hp k hmax)
 
 end DVR
 
@@ -8131,75 +7314,16 @@ namespace OAI
 
 universe uR uS
 
-
 noncomputable section
 
 namespace CirculantHadamard.RamifiedUnit
+open BarkerOrderPort.CirculantHadamard BarkerOrderPort.CirculantHadamard.RamifiedUnit
 
 open Polynomial
 
 variable {R : Type uR} {S : Type uS} [CommRing R] [IsDomain R]
 
-/-- The polynomial form of the unit factor in an Eisenstein relation. -/
-theorem exists_polynomial_unit_factor (f : R[X]) (a : R) (ha : a ≠ 0)
-    (hf : f.Monic) (hdeg : 0 < f.natDegree) (hzero : f.coeff 0 = a)
-    (hcoeff : ∀ i < f.natDegree, a ∣ f.coeff i) :
-    ∃ q : R[X], f = X ^ f.natDegree + C a * (1 + X * q) := by
-  have hdvd : C a ∣ f.eraseLead := by
-    apply (C_dvd_iff_dvd_coeff _ _).2
-    intro i
-    by_cases hi : i = f.natDegree
-    · simp [eraseLead_coeff, hi]
-    · rw [eraseLead_coeff_of_ne _ hi]
-      by_cases hilt : i < f.natDegree
-      · exact hcoeff i hilt
-      · rw [coeff_eq_zero_of_natDegree_lt
-          (lt_of_le_of_ne (Nat.le_of_not_gt hilt) (Ne.symm hi))]
-        exact dvd_zero a
-  obtain ⟨q, hq⟩ := hdvd
-  have hqzero : q.coeff 0 = 1 := by
-    apply mul_left_cancel₀ ha
-    have hh := congrArg (fun g : R[X] => g.coeff 0) hq
-    simpa [eraseLead_coeff_of_ne _ (Nat.ne_of_lt hdeg), hzero] using hh.symm
-  have hqrepr : 1 + X * q.divX = q := by
-    simpa [hqzero, add_comm] using X_mul_divX_add q
-  refine ⟨q.divX, ?_⟩
-  calc
-    f = f.eraseLead + X ^ f.natDegree := by
-      simpa [hf] using (eraseLead_add_C_mul_X_pow f).symm
-    _ = X ^ f.natDegree + C a * (1 + X * q.divX) := by
-      rw [hq, hqrepr]
-      exact add_comm _ _
-
 variable [CommRing S] [Algebra R S] [IsLocalRing S]
-
-/-- A root in the maximal ideal turns the normalized polynomial factor into
-a unit, and therefore expresses the constant coefficient as a unit times
-the ramified power. -/
-theorem exists_unit_mul_root_pow (f : R[X]) (a : R) (ha : a ≠ 0)
-    (hf : f.Monic) (hdeg : 0 < f.natDegree) (hzero : f.coeff 0 = a)
-    (hcoeff : ∀ i < f.natDegree, a ∣ f.coeff i)
-    (z : S) (hz : z ∈ IsLocalRing.maximalIdeal S) (hroot : aeval z f = 0) :
-    ∃ u : Sˣ, algebraMap R S a = (u : S) * z ^ f.natDegree := by
-  obtain ⟨q, hq⟩ := exists_polynomial_unit_factor f a ha hf hdeg hzero hcoeff
-  have hrel : z ^ f.natDegree + algebraMap R S a * (1 + z * aeval z q) = 0 := by
-    rw [hq] at hroot
-    simpa only [map_add, map_mul, map_pow, aeval_X, map_one, aeval_C] using hroot
-  have hn : -(z * aeval z q) ∈ IsLocalRing.maximalIdeal S :=
-    (IsLocalRing.maximalIdeal S).neg_mem
-      ((IsLocalRing.maximalIdeal S).mul_mem_right _ hz)
-  have hu : IsUnit (1 + z * aeval z q) := by
-    simpa only [sub_neg_eq_add] using
-      IsLocalRing.isUnit_one_sub_self_of_mem_nonunits (-(z * aeval z q)) hn
-  obtain ⟨v, hv⟩ := hu
-  have hpow : z ^ f.natDegree = -(algebraMap R S a * (v : S)) := by
-    rw [← hv] at hrel
-    exact eq_neg_of_add_eq_zero_left hrel
-  refine ⟨-v⁻¹, ?_⟩
-  rw [Units.val_neg, hpow, neg_mul_neg]
-  calc
-    algebraMap R S a = algebraMap R S a * ((v : S) * ↑v⁻¹) := by simp
-    _ = ↑v⁻¹ * (algebraMap R S a * (v : S)) := by ac_rfl
 
 end CirculantHadamard.RamifiedUnit
 
@@ -8214,191 +7338,17 @@ namespace OAI
 
 universe uA
 
-
 noncomputable section
 
 namespace CirculantHadamard.RamifiedLocal
+open BarkerOrderPort.CirculantHadamard BarkerOrderPort.CirculantHadamard.RamifiedLocal
 
 open Polynomial
-
-/-- The genuine monic cyclotomic quotient, with no additional ring-data premise. -/
-abbrev Extension (A : Type uA) [CommRing A] (p k : ℕ) :=
-  AdjoinRoot (cyclotomic (p ^ (k + 1)) A)
-
-/-- The actual ramified parameter in the cyclotomic quotient. -/
-def uniformizer (A : Type uA) [CommRing A] (p k : ℕ) : Extension A p k :=
-  AdjoinRoot.root (cyclotomic (p ^ (k + 1)) A) - 1
-
-instance extensionFinite (A : Type uA) [CommRing A] (p k : ℕ) :
-    Module.Finite A (Extension A p k) :=
-  (cyclotomic.monic (p ^ (k + 1)) A).finite_adjoinRoot
-
-theorem uniformizer_aeval_shifted (A : Type uA) [CommRing A] (p k : ℕ) :
-    aeval (uniformizer A p k) (RamifiedEisenstein.shifted A p k) = 0 := by
-  simp only [RamifiedEisenstein.shifted, aeval_comp, map_add, aeval_X, map_one,
-    uniformizer, sub_add_cancel, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
-
-/-- Every element is a scalar modulo the actual root-minus-one parameter. -/
-theorem exists_scalar_add_uniformizer_mul (A : Type uA) [CommRing A] (p k : ℕ)
-    (x : Extension A p k) :
-    ∃ a : A, ∃ b : Extension A p k,
-      x = algebraMap A (Extension A p k) a + uniformizer A p k * b := by
-  obtain ⟨q, rfl⟩ := AdjoinRoot.mk_surjective x
-  have hroot : (q.map (algebraMap A (Extension A p k))).eval
-      (AdjoinRoot.root (cyclotomic (p ^ (k + 1)) A)) =
-      AdjoinRoot.mk (cyclotomic (p ^ (k + 1)) A) q := by
-    rw [eval_map, ← aeval_def, AdjoinRoot.aeval_eq]
-  have hone : (q.map (algebraMap A (Extension A p k))).eval 1 =
-      algebraMap A (Extension A p k) (q.eval 1) := by
-    rw [eval_map, eval₂_at_one]
-  have hdiv := sub_dvd_eval_sub
-    (AdjoinRoot.root (cyclotomic (p ^ (k + 1)) A)) (1 : Extension A p k)
-    (q.map (algebraMap A (Extension A p k)))
-  rw [hroot, hone] at hdiv
-  obtain ⟨b, hb⟩ := hdiv
-  refine ⟨q.eval 1, b, ?_⟩
-  change _ = _ + (AdjoinRoot.root _ - 1) * b
-  rw [← hb]
-  simp
-
-theorem prime_mem_span_uniformizer (A : Type uA) [CommRing A]
-    {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    (p : Extension A p k) ∈ Ideal.span {uniformizer A p k} := by
-  let : Fact p.Prime := ⟨hp⟩
-  have hdiv := sub_dvd_eval_sub
-    (AdjoinRoot.root (cyclotomic (p ^ (k + 1)) A)) (1 : Extension A p k)
-    ((cyclotomic (p ^ (k + 1)) A).map (algebraMap A (Extension A p k)))
-  have hdiv' : uniformizer A p k ∣ -(p : Extension A p k) := by
-    simpa only [uniformizer, eval_map, AdjoinRoot.algebraMap_eq,
-      AdjoinRoot.eval₂_root, eval₂_one_cyclotomic_prime_pow, zero_sub] using hdiv
-  exact (Ideal.neg_mem_iff (Ideal.span {uniformizer A p k})).mp
-    (Ideal.mem_span_singleton.mpr hdiv')
 
 section LocalBase
 
 variable (A : Type uA) [CommRing A] [IsDomain A] [CharZero A]
   [IsDiscreteValuationRing A] {p : ℕ}
-
-theorem isDomain (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)}) : IsDomain (Extension A p k) :=
-  RamifiedEisenstein.cyclotomic_adjoinRoot_isDomain A hp k hmax
-
-/-- Every maximal ideal of the genuine quotient is the same principal ideal. -/
-theorem maximal_eq_span_uniformizer (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)}) (M : Ideal (Extension A p k)) [M.IsMaximal] :
-    M = Ideal.span {uniformizer A p k} := by
-  have hcomap : M.comap (algebraMap A (Extension A p k)) = Ideal.span {(p : A)} :=
-    (IsLocalRing.eq_maximalIdeal
-      (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal (R := A) M)).trans hmax
-  have hmap : (Ideal.span {(p : A)}).map (algebraMap A (Extension A p k)) ≤ M := by
-    apply Ideal.map_le_iff_le_comap.mpr
-    rw [hcomap]
-  have hpow := Polynomial.IsWeaklyEisensteinAt.pow_natDegree_le_of_aeval_zero_of_monic_mem_map
-      (RamifiedEisenstein.shifted_isWeaklyEisensteinAt A hp k)
-      (uniformizer_aeval_shifted A p k) (RamifiedEisenstein.shifted_monic A p k)
-      _ (le_refl _)
-  have hpi : uniformizer A p k ∈ M :=
-    (inferInstance : M.IsPrime).mem_of_pow_mem _ (hmap hpow)
-  apply le_antisymm
-  · intro x hx
-    obtain ⟨a, b, hxform⟩ := exists_scalar_add_uniformizer_mul A p k x
-    have haM : algebraMap A (Extension A p k) a ∈ M := by
-      have hh := M.sub_mem hx (Ideal.mul_mem_right b M hpi)
-      simpa [hxform] using hh
-    have ha : a ∈ Ideal.span {(p : A)} := by
-      rw [← hcomap]
-      exact haM
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp ha
-    have hap : algebraMap A (Extension A p k) a ∈
-        Ideal.span {uniformizer A p k} := by
-      rw [hc, map_mul, map_natCast]
-      exact Ideal.mul_mem_right _ _ (prime_mem_span_uniformizer A hp k)
-    rw [hxform]
-    exact (Ideal.span {uniformizer A p k}).add_mem hap
-      (Ideal.mul_mem_right b _ (Ideal.subset_span (Set.mem_singleton _)))
-  · exact (Ideal.span_singleton_le_iff_mem M).mpr hpi
-
-theorem isLocalRing (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)}) : IsLocalRing (Extension A p k) := by
-  let : IsDomain (Extension A p k) := isDomain A hp k hmax
-  obtain ⟨M, hM⟩ := Ideal.exists_maximal (Extension A p k)
-  let : M.IsMaximal := hM
-  apply IsLocalRing.of_unique_max_ideal
-  refine ⟨M, hM, ?_⟩
-  intro N hN
-  let : N.IsMaximal := hN
-  exact (maximal_eq_span_uniformizer A hp k hmax N).trans
-    (maximal_eq_span_uniformizer A hp k hmax M).symm
-
-theorem maximalIdeal_eq_span (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)})
-    [IsLocalRing (Extension A p k)] :
-    IsLocalRing.maximalIdeal (Extension A p k) = Ideal.span {uniformizer A p k} :=
-  maximal_eq_span_uniformizer A hp k hmax _
-
-theorem exists_unit_mul_uniformizer_pow (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)})
-    [IsLocalRing (Extension A p k)] :
-    ∃ u : (Extension A p k)ˣ,
-      (p : Extension A p k) = (u : Extension A p k) *
-        uniformizer A p k ^ ((p - 1) * p ^ k) := by
-  have hd : 0 < (RamifiedEisenstein.shifted A p k).natDegree := by
-    rw [RamifiedEisenstein.shifted_natDegree A hp k]
-    exact Nat.mul_pos (Nat.sub_pos_of_lt hp.one_lt) (pow_pos hp.pos k)
-  have hcoeff : ∀ i < (RamifiedEisenstein.shifted A p k).natDegree,
-      (p : A) ∣ (RamifiedEisenstein.shifted A p k).coeff i := by
-    intro i hi
-    exact Ideal.mem_span_singleton.mp
-      ((RamifiedEisenstein.shifted_isWeaklyEisensteinAt A hp k).mem hi)
-  have hpi : uniformizer A p k ∈ IsLocalRing.maximalIdeal (Extension A p k) := by
-    rw [maximalIdeal_eq_span A hp k hmax]
-    exact Ideal.subset_span (Set.mem_singleton _)
-  obtain ⟨u, hu⟩ := RamifiedUnit.exists_unit_mul_root_pow
-    (RamifiedEisenstein.shifted A p k) (p : A) (Nat.cast_ne_zero.mpr hp.ne_zero)
-    (RamifiedEisenstein.shifted_monic A p k) hd
-    (RamifiedEisenstein.shifted_coeff_zero A hp k) hcoeff
-    (uniformizer A p k) hpi (uniformizer_aeval_shifted A p k)
-  exact ⟨u, by simpa only [map_natCast, RamifiedEisenstein.shifted_natDegree A hp k] using hu⟩
-
-theorem algebraMap_injective (hp : p.Prime) (k : ℕ) [IsLocalRing (Extension A p k)] : Function.Injective (algebraMap A (Extension A p k)) := by
-  apply AdjoinRoot.of.injective_of_degree_ne_zero
-  apply Polynomial.degree_ne_of_natDegree_ne
-  rw [RamifiedEisenstein.cyclotomic_natDegree A hp k]
-  exact Nat.ne_of_gt (Nat.mul_pos (Nat.sub_pos_of_lt hp.one_lt) (pow_pos hp.pos k))
-
-theorem charZero (hp : p.Prime) (k : ℕ) [IsLocalRing (Extension A p k)] : CharZero (Extension A p k) where
-  cast_injective m n h :=
-    Nat.cast_injective (algebraMap_injective A hp k (by simpa only [map_natCast] using h))
-
-theorem uniformizer_ne_zero (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)})
-    [IsLocalRing (Extension A p k)] : uniformizer A p k ≠ 0 := by
-  intro hzero
-  have hpS : (p : Extension A p k) ≠ 0 := by
-    intro hpzero
-    have : algebraMap A (Extension A p k) (p : A) =
-        algebraMap A (Extension A p k) 0 := by simpa using hpzero
-    exact (Nat.cast_ne_zero.mpr hp.ne_zero : (p : A) ≠ 0)
-      (algebraMap_injective A hp k this)
-  obtain ⟨u, hu⟩ := exists_unit_mul_uniformizer_pow A hp k hmax
-  have hd : (p - 1) * p ^ k ≠ 0 :=
-    Nat.ne_of_gt (Nat.mul_pos (Nat.sub_pos_of_lt hp.one_lt) (pow_pos hp.pos k))
-  exact hpS (by simpa only [hzero, zero_pow hd, mul_zero] using hu)
-
-theorem isDiscreteValuationRing (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)})
-    [IsLocalRing (Extension A p k)] [IsDomain (Extension A p k)] : IsDiscreteValuationRing (Extension A p k) :=
-  LocalDVR.isDiscreteValuationRing_of_maximalIdeal_eq_span
-    (uniformizer_ne_zero A hp k hmax) (maximalIdeal_eq_span A hp k hmax)
-
-theorem addVal_prime (hp : p.Prime) (k : ℕ)
-    (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)})
-    [IsDomain (Extension A p k)] [IsDiscreteValuationRing (Extension A p k)] :
-    IsDiscreteValuationRing.addVal (Extension A p k) (p : Extension A p k) =
-      (((p - 1) * p ^ k : ℕ) : ℕ∞) := by
-  obtain ⟨u, hu⟩ := exists_unit_mul_uniformizer_pow A hp k hmax
-  exact LocalDVR.addVal_eq_of_unit_mul_uniformizer_pow
-    (maximalIdeal_eq_span A hp k hmax) hu
 
 end LocalBase
 
@@ -8415,12 +7365,13 @@ namespace OAI
 
 universe uA
 
-
 noncomputable section
 
 namespace CirculantHadamard.LocalComparison
+open BarkerOrderPort.CirculantHadamard
 
 open CyclicRing Polynomial
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 
 variable (A : Type uA) [CommRing A]
 
@@ -8551,10 +7502,10 @@ namespace OAI
 
 universe uR uS uT
 
-
 noncomputable section
 
 namespace CirculantHadamard.CyclicRing
+open BarkerOrderPort.CirculantHadamard BarkerOrderPort.CirculantHadamard.CyclicRing
 
 open PrimeCharacterEvaluations
 
@@ -8617,10 +7568,10 @@ namespace OAI
 
 universe uR uK uAZero uS uL uI uk
 
-
 noncomputable section
 
 namespace CirculantHadamard.AlternatingLocalization
+open BarkerOrderPort.CirculantHadamard
 
 open scoped BigOperators
 
@@ -8899,6 +7850,7 @@ end MaximalCover
 section ConcreteComparison
 
 open CyclicRing
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 
 /-- Bezout makes the complementary integer factor a unit in the actual
 localization at any prime containing `p`. -/
@@ -9015,6 +7967,7 @@ end ConcreteComparison
 section ActualAlternatingProduct
 
 open CyclotomicRings PrimeComponents PrimeCharacterEvaluations CyclicRing
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 
 /-- Name the canonical algebra structures directly to avoid searching through
 iterated-localization algebra instances for the concrete coefficient ring. -/
@@ -9166,10 +8119,10 @@ namespace OAI
 
 universe uR
 
-
 noncomputable section
 
 namespace CirculantHadamard.CyclotomicAdjoin
+open BarkerOrderPort.CirculantHadamard
 
 /-- The actual integer algebra generated by `s`. -/
 abbrev Ring (s : Set ℂ) : Type := Algebra.adjoin ℤ s
@@ -9257,8 +8210,8 @@ namespace OAI
 
 universe uK
 
-
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 /-- An algebraic integer in a number field with all embedding norms equal to
 one is a root of unity, with a positive exponent. -/
@@ -9294,8 +8247,8 @@ end
 section
 namespace OAI
 
-
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 theorem B_root_of_unity (u : ℕ) (z : CyclotomicRings.B u)
     (hz : ∀ σ : CyclotomicRings.B u →+* ℂ, ‖σ z‖ = 1) :
@@ -9321,10 +8274,10 @@ end
 section
 namespace OAI
 
-
 noncomputable section
 
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open CyclotomicRings PrimeComponents PrimeCharacterEvaluations
 open AlternatingLocalization
@@ -9430,8 +8383,10 @@ namespace OAI
 noncomputable section
 
 namespace CirculantHadamard
+open BarkerOrderPort.CirculantHadamard
 
 open CyclicRing BinaryEvaluation
+open BarkerOrderPort.CirculantHadamard.CyclicRing
 
 /-- The binary contradiction starts with the original integer sign row and
 its full cyclic norm equation. -/

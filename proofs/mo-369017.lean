@@ -1,472 +1,479 @@
 import OMAStatements.S_mo_369017
-import Mathlib.Algebra.Field.Rat
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.LinearAlgebra.Pi
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.LinearCombination
+
+/-!
+# Weak perturbation transfer and a four-coordinate obstruction
+
+Clear the two factors around the perturbation term to obtain its differential
+identity. The two homotopy equations then follow in the endomorphism ring.
+For the obstruction, take contractible pairs in disjoint degrees and cancel
+the first differential. Grading and corner support force the proposed map
+to vanish on a vector on which the homotopy identity requires the identity.
+
+The positive perturbation formulas are related to M. Crainic,
+"On the perturbation lemma, and deformations", §2, arXiv:math/0403266.
+-/
+-- Credit: @William7743
+
+namespace OMA.M369
+open OMA.S_mo_369017
+
+/-- Identities for the perturbation term, by clearing the invertible factors on both sides. -/
+theorem perturbId {E : Type*} [Ring E] (e d i f h t u : E)
+    (ht : Corner e e t) (hd : d*d=0) (hs : (d+t)*(d+t)=0)
+    (hif : i*f = e-(d*h+h*d))
+    (hul : u*(1+t*h)=1) (hru : (1+t*h)*u=1) :
+    let a := u*t
+    a=t-t*h*a ∧ a=t-a*h*t ∧ d*a+a*d+a*i*f*a=0 ∧ Corner e e a := by
+  let a := u*t
+  change a=t-t*h*a ∧ a=t-a*h*t ∧ d*a+a*d+a*i*f*a=0 ∧ Corner e e a
+  have hl : (1+t*h)*a=t := by
+    dsimp only [a]
+    rw [← mul_assoc,hru,one_mul]
+  have hr : a*(1+h*t)=t := by
+    calc
+      a*(1+h*t)=u*(1+t*h)*t := by dsimp only [a]; noncomm_ring
+      _ = t := by rw [hul,one_mul]
+  have ha : a=t-t*h*a := by rw [add_mul,one_mul] at hl; exact eq_sub_of_add_eq hl
+  have hb : a=t-a*h*t := by rw [mul_add,mul_one,← mul_assoc] at hr; exact eq_sub_of_add_eq hr
+  have hi : (1+h*t)*(1-h*a)=1 := by
+    calc
+      _ = 1+h*(t-(a+t*h*a)) := by noncomm_ring
+      _ = 1 := by rw [show a+t*h*a=t by simpa only [add_mul,one_mul] using hl]; simp
+  have hc : (1+t*h)*(d*a+a*d+a*i*f*a)*(1+h*t)=0 := by
+    calc
+      _ = (1+t*h)*d*(a*(1+h*t))+((1+t*h)*a)*d*(1+h*t)+
+        ((1+t*h)*a)*(i*f)*(a*(1+h*t)) := by noncomm_ring
+      _ = (d+t)*(d+t)-d*d := by rw [hl,hr,hif]; noncomm_ring [ht.2]
+      _ = 0 := by rw [hs,hd,sub_self]
+  have hm : d*a+a*d+a*i*f*a=0 := by
+    have hh := congrArg (fun z : E => u*z*(1-h*a)) hc
+    simpa only [← mul_assoc, hul, one_mul, mul_zero, zero_mul,
+      show ∀ z : E, z*(1+h*t)*(1-h*a)=z by intro z; rw [mul_assoc,hi,mul_one]] using hh
+  refine ⟨ha,hb,hm,?_,?_⟩
+  · calc
+      e*a = e*(t-t*h*a) := congrArg (fun z => e*z) ha
+      _ = t-t*h*a := by rw [mul_sub,← mul_assoc e (t*h) a,← mul_assoc e t h,ht.1]
+      _ = a := ha.symm
+  · dsimp only [a]; rw [mul_assoc,ht.2]
+
+end OMA.M369
+
+namespace OMA.S_mo_369017
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+variable {G : ℤ → Submodule R V}
+
+private theorem hgOne : Homogeneous G 0 (1 : Module.End R V) := by
+  intro n x hx
+  simpa using hx
+
+private theorem hgAdd {k : ℤ} {x y : Module.End R V}
+    (hx : Homogeneous G k x) (hy : Homogeneous G k y) :
+    Homogeneous G k (x + y) := by
+  intro n v hv
+  exact (G (n + k)).add_mem (hx n v hv) (hy n v hv)
+
+private theorem hgSub {k : ℤ} {x y : Module.End R V}
+    (hx : Homogeneous G k x) (hy : Homogeneous G k y) :
+    Homogeneous G k (x - y) := by
+  intro n v hv
+  exact (G (n + k)).sub_mem (hx n v hv) (hy n v hv)
+
+private theorem hgMul {j k : ℤ} {x y : Module.End R V}
+    (hx : Homogeneous G j x) (hy : Homogeneous G k y) :
+    Homogeneous G (k + j) (x * y) := by
+  intro n v hv
+  simpa only [add_assoc, Module.End.mul_apply] using hx (n + k) (y v) (hy n v hv)
+
+private theorem commuteInverse {s x u : Module.End R V} (hl : u * s = 1)
+    (hr : s * u = 1) (hs : s * x = x * s) : x * u = u * x := by
+  calc
+    x * u = u * (s * x) * u := by rw [← mul_assoc u s x, hl, one_mul]
+    _ = u * (x * s) * u := by rw [hs]
+    _ = u * x := by rw [← mul_assoc u x s, mul_assoc (u * x) s u, hr, mul_one]
+
+private theorem hgInverse (hG : DirectSum.IsInternal G) {s u : Module.End R V}
+    (hs : Homogeneous G 0 s) (hl : u * s = 1) (hr : s * u = 1) :
+    Homogeneous G 0 u := by
+  intro n v hv
+  simp only [add_zero]
+  let iso := LinearEquiv.ofBijective (DirectSum.coeLinearMap G) hG
+  let proj : Module.End R V :=
+    (G n).subtype.comp ((DirectSum.component R ℤ (fun j ↦ G j) n).comp iso.symm.toLinearMap)
+  have hproj (z : V) : proj z ∈ G n := (iso.symm z n).property
+  have hsame {z : V} (hz : z ∈ G n) : proj z = z := by
+    change (↑(iso.symm z n) : V) = z
+    rw [hG.ofBijective_coeLinearMap_of_mem hz]
+  have hne {j : ℤ} (hjn : j ≠ n) {z : V} (hz : z ∈ G j) : proj z = 0 := by
+    change (↑(iso.symm z n) : V) = 0
+    rw [hG.ofBijective_coeLinearMap_of_mem_ne hjn hz]
+    rfl
+  have hc : s * proj = proj * s := by
+    have hc' : (s * proj).comp (DirectSum.coeLinearMap G) =
+        (proj * s).comp (DirectSum.coeLinearMap G) := by
+      apply DirectSum.linearMap_ext
+      intro j
+      apply LinearMap.ext
+      intro z
+      simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, Module.End.mul_apply]
+      have hsz : s (z : V) ∈ G j := by simpa using hs j z z.property
+      by_cases hj : j = n
+      · subst j
+        rw [hsame z.property, hsame hsz]
+      · rw [hne hj z.property, hne hj hsz, map_zero]
+    apply LinearMap.ext
+    intro z
+    obtain ⟨w, rfl⟩ := hG.2 z
+    exact LinearMap.congr_fun hc' w
+  have heq := LinearMap.congr_fun (commuteInverse hl hr hc) v
+  change proj (u v) = u (proj v) at heq
+  rw [hsame hv] at heq
+  rw [← heq]
+  exact hproj _
+
+private theorem cornerMul {l m r x y : Module.End R V}
+    (hx : Corner l m x) (hy : Corner m r y) : Corner l r (x * y) :=
+  ⟨by rw [← mul_assoc, hx.1], by rw [mul_assoc, hy.2]⟩
+
+private theorem cornerAdd {l r x y : Module.End R V}
+    (hx : Corner l r x) (hy : Corner l r y) : Corner l r (x + y) :=
+  ⟨by rw [mul_add, hx.1, hy.1], by rw [add_mul, hx.2, hy.2]⟩
+
+private theorem cornerSub {l r x y : Module.End R V}
+    (hx : Corner l r x) (hy : Corner l r y) : Corner l r (x - y) :=
+  ⟨by rw [mul_sub, hx.1, hy.1], by rw [sub_mul, hx.2, hy.2]⟩
+
+theorem grades (G : ℤ → Submodule R V) (hG : DirectSum.IsInternal G)
+    {e d b i f h p t u : Module.End R V} (initial : Initial G e d b i f h p)
+    (ht : GradedCorner G e e (-1) t) (hleft : u * (1 + t * h) = 1)
+    (hright : (1 + t * h) * u = 1) :
+    let a := u * t
+    let q := (1 - e) - f * i
+    let B := b + f * a * i
+    let I := i - h * a * i
+    let F := f - f * a * h
+    let H := h - h * a * h
+    let P := q * p * q + f * a * h ^ 3 * a * i
+    GradedCorner G (1 - e) (1 - e) (-1) B ∧
+      GradedCorner G e (1 - e) 0 I ∧ GradedCorner G (1 - e) e 0 F ∧
+      GradedCorner G e e 1 H ∧ GradedCorner G (1 - e) (1 - e) 1 P := by
+  dsimp only
+  have hs : Homogeneous G 0 (1 + t * h) :=
+    hgAdd hgOne (by simpa using hgMul ht.2 initial.h_grade.2)
+  have hu := hgInverse hG hs hleft hright
+  have hea : e * u = u * e :=
+    commuteInverse hleft hright (by
+      rw [add_mul, mul_add, one_mul, mul_one, mul_assoc t h e, initial.h_grade.1.2,
+        ← mul_assoc e t h, ht.1.1])
+  have ha : GradedCorner G e e (-1) (u * t) :=
+    ⟨⟨by rw [← mul_assoc, hea, mul_assoc, ht.1.1], by rw [mul_assoc, ht.1.2]⟩,
+      by simpa using hgMul hu ht.2⟩
+  have hq : GradedCorner G (1 - e) (1 - e) 0 ((1 - e) - f * i) := by
+    have he : Corner (1 - e) (1 - e) (1 - e) := by
+      have he' : (1 - e) * (1 - e) = 1 - e := by
+        rw [sub_mul, one_mul, mul_sub, mul_one, initial.projection, sub_self, sub_zero]
+      exact ⟨he', he'⟩
+    exact ⟨cornerSub he (cornerMul initial.f_grade.1 initial.i_grade.1),
+      hgSub (hgSub hgOne initial.projection_degree) (by simpa using hgMul initial.f_grade.2 initial.i_grade.2)⟩
+  have hh3 : GradedCorner G e e 3 (h ^ 3) := by
+    rw [show (3 : ℕ) = 2 + 1 by decide, pow_succ, pow_two]
+    refine ⟨cornerMul (cornerMul initial.h_grade.1 initial.h_grade.1) initial.h_grade.1, ?_⟩
+    convert hgMul (hgMul initial.h_grade.2 initial.h_grade.2) initial.h_grade.2 using 1
+    decide
+  refine ⟨⟨cornerAdd initial.b_grade.1 (cornerMul (cornerMul initial.f_grade.1 ha.1) initial.i_grade.1), ?_⟩,
+    ⟨cornerSub initial.i_grade.1 (cornerMul (cornerMul initial.h_grade.1 ha.1) initial.i_grade.1), ?_⟩,
+    ⟨cornerSub initial.f_grade.1 (cornerMul (cornerMul initial.f_grade.1 ha.1) initial.h_grade.1), ?_⟩,
+    ⟨cornerSub initial.h_grade.1 (cornerMul (cornerMul initial.h_grade.1 ha.1) initial.h_grade.1), ?_⟩,
+    ⟨cornerAdd (cornerMul (cornerMul hq.1 initial.p_grade.1) hq.1)
+      (cornerMul (cornerMul (cornerMul (cornerMul initial.f_grade.1 ha.1) hh3.1) ha.1) initial.i_grade.1), ?_⟩⟩
+  · exact hgAdd initial.b_grade.2 (by simpa using hgMul (hgMul initial.f_grade.2 ha.2) initial.i_grade.2)
+  · exact hgSub initial.i_grade.2 (by simpa using hgMul (hgMul initial.h_grade.2 ha.2) initial.i_grade.2)
+  · exact hgSub initial.f_grade.2 (by simpa using hgMul (hgMul initial.f_grade.2 ha.2) initial.h_grade.2)
+  · exact hgSub initial.h_grade.2 (by simpa using hgMul (hgMul initial.h_grade.2 ha.2) initial.h_grade.2)
+  · apply hgAdd (by simpa using hgMul (hgMul hq.2 initial.p_grade.2) hq.2)
+    convert hgMul (hgMul (hgMul (hgMul initial.f_grade.2 ha.2) hh3.2) ha.2) initial.i_grade.2 using 1
+    decide
+
+
+end OMA.S_mo_369017
+
+namespace OMA.S_mo_369017
+theorem transferredHomotopyM {E : Type*} [Ring E] (e d b i f h p a : E)
+    (ee : e*e=e) (ie : i*(1-e)=i) (ef : (1-e)*f=f) (ei : e*i=i) (fe : f*e=f) (eh : e*h=h) (he : h*e=h)
+    (eb : (1-e)*b=b) (be : b*(1-e)=b)
+    (di : d*i=i*b) (bf : b*f=f*d)
+    (ha : i*f=e-(d*h+h*d)) (hm : f*i=(1-e)-(b*p+p*b))
+    (hi : h*i=0) (fh : f*h=0)
+    (mc : d*a+a*d+a*i*f*a=0) :
+    let q := (1-e)-f*i
+    let B := b+f*a*i
+    let P := q*p*q + f*a*h^3*a*i
+    (f-f*a*h)*(i-h*a*i) = (1-e)-(B*P+P*B) := by
+  let q := (1-e)-f*i
+  change _ = (1-e)-((b+f*a*i)*(q*p*q+f*a*h^3*a*i)+(q*p*q+f*a*h^3*a*i)*(b+f*a*i))
+  have ifi : i*f*i=i := by
+    linear_combination (norm := noncomm_ring) ha*i + ei - d*hi - h*di - hi*b
+  have fif : f*i*f=f := by
+    linear_combination (norm := noncomm_ring) f*ha + fe + bf*h - b*fh - fh*d
+  have iq : i*q=0 := by
+    dsimp [q]
+    linear_combination (norm := noncomm_ring) ie - ifi
+  have qf : q*f=0 := by
+    dsimp [q]
+    linear_combination (norm := noncomm_ring) ef - fif
+  have bq : b*q=q*b := by
+    dsimp [q]
+    linear_combination (norm := noncomm_ring) be-eb-bf*i-f*di
+  have qq : q*q=q := by
+    have qe : q*(1-e)=q := by
+      dsimp [q]
+      linear_combination (norm := noncomm_ring) ee - f*ie
+    change q*((1-e)-f*i)=q
+    linear_combination (norm := noncomm_ring) qe-qf*i
+  have hp : b*(q*p*q)+(q*p*q)*b=q := by
+    have hp0 : b*p+p*b=q := by dsimp [q]; linear_combination (norm := noncomm_ring) hm
+    linear_combination (norm := noncomm_ring) bq*p*q - q*p*bq + q*hp0*q + qq*q + qq
+  have dh2 : d*h^2=h^2*d := by
+    linear_combination (norm := noncomm_ring) ha*h - h*ha - i*fh + hi*f + eh-he
+  have dh3 : d*h^3+h^3*d=h^2 := by
+    linear_combination (norm := noncomm_ring) dh2*h + h^2*ha - h*hi*f + h*he
+  have hq : q=(1-e)-f*i := rfl
+  linear_combination (norm := noncomm_ring) hq + hp + f*a*iq*p*q + q*p*qf*a*i + bf*a*h^3*a*i - f*a*h^3*a*di + f*mc*h^3*a*i + f*a*h^3*mc*i - f*a*dh3*a*i - fh*a*i - f*a*hi
+end OMA.S_mo_369017
 
 namespace OMA.S_mo_369017
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-private theorem corner_add {E : Type*} [Ring E] {l r x y : E}
-    (hx : Corner l r x) (hy : Corner l r y) : Corner l r (x + y) :=
-  ⟨by rw [mul_add, hx.1, hy.1], by rw [add_mul, hx.2, hy.2]⟩
-
-private theorem corner_sub {E : Type*} [Ring E] {l r x y : E}
-    (hx : Corner l r x) (hy : Corner l r y) : Corner l r (x - y) :=
-  ⟨by rw [mul_sub, hx.1, hy.1], by rw [sub_mul, hx.2, hy.2]⟩
-
-private theorem corner_mul {E : Type*} [Ring E] {l m r x y : E}
-    (hx : Corner l m x) (hy : Corner m r y) : Corner l r (x * y) :=
-  ⟨by rw [← mul_assoc, hx.1], by rw [mul_assoc, hy.2]⟩
-
-private theorem homogeneous_add {G : ℤ → Submodule R V} {k : ℤ} {x y : Module.End R V}
-    (hx : Homogeneous G k x) (hy : Homogeneous G k y) : Homogeneous G k (x + y) :=
-  fun n v hv ↦ (G (n + k)).add_mem (hx n v hv) (hy n v hv)
-
-private theorem homogeneous_sub {G : ℤ → Submodule R V} {k : ℤ} {x y : Module.End R V}
-    (hx : Homogeneous G k x) (hy : Homogeneous G k y) : Homogeneous G k (x - y) :=
-  fun n v hv ↦ (G (n + k)).sub_mem (hx n v hv) (hy n v hv)
-
-private theorem homogeneous_mul {G : ℤ → Submodule R V} {j k : ℤ} {x y : Module.End R V}
-    (hx : Homogeneous G j x) (hy : Homogeneous G k y) : Homogeneous G (k + j) (x * y) := by
-  intro n v hv
-  simpa only [add_assoc, Module.End.mul_apply] using hx (n + k) (y v) (hy n v hv)
-
-private theorem graded_add {G : ℤ → Submodule R V} {l r x y : Module.End R V} {k : ℤ}
-    (hx : GradedCorner G l r k x) (hy : GradedCorner G l r k y) :
-    GradedCorner G l r k (x + y) :=
-  ⟨corner_add hx.1 hy.1, homogeneous_add hx.2 hy.2⟩
-
-private theorem graded_sub {G : ℤ → Submodule R V} {l r x y : Module.End R V} {k : ℤ}
-    (hx : GradedCorner G l r k x) (hy : GradedCorner G l r k y) :
-    GradedCorner G l r k (x - y) :=
-  ⟨corner_sub hx.1 hy.1, homogeneous_sub hx.2 hy.2⟩
-
-private theorem graded_mul {G : ℤ → Submodule R V} {l m r x y : Module.End R V} {j k : ℤ}
-    (hx : GradedCorner G l m j x) (hy : GradedCorner G m r k y) :
-    GradedCorner G l r (k + j) (x * y) :=
-  ⟨corner_mul hx.1 hy.1, homogeneous_mul hx.2 hy.2⟩
-
-private theorem inverse_homogeneous {G : ℤ → Submodule R V}
-    (internal : DirectSum.IsInternal G) {w u : Module.End R V}
-    (hw : Homogeneous G 0 w) (left : u * w = 1) (right : w * u = 1) :
-    Homogeneous G 0 u := by
-  let equiv := LinearEquiv.ofBijective (DirectSum.coeLinearMap G) internal
-  let project (n : ℤ) : Module.End R V :=
-    (G n).subtype.comp ((DirectSum.component R ℤ (fun n ↦ G n) n).comp equiv.symm.toLinearMap)
-  have value_self {n : ℤ} {x : V} (hx : x ∈ G n) : project n x = x := by
-    change ((equiv.symm x n : G n) : V) = x
-    exact congrArg Subtype.val (internal.ofBijective_coeLinearMap_of_mem hx)
-  have value_other {n k : ℤ} {x : V} (hne : k ≠ n) (hx : x ∈ G k) : project n x = 0 := by
-    change ((equiv.symm x n : G n) : V) = 0
-    exact congrArg Subtype.val (internal.ofBijective_coeLinearMap_of_mem_ne hne hx)
-  have commutes (n : ℤ) (x : V) : project n (w x) = w (project n x) := by
-    obtain ⟨y, rfl⟩ := equiv.surjective x
-    change project n (w (DirectSum.coeLinearMap G y)) =
-      w (project n (DirectSum.coeLinearMap G y))
-    induction y using DirectSum.induction_on with
-    | zero => simp
-    | of k y =>
-      rw [DirectSum.coeLinearMap_of]
-      have hy : w y ∈ G k := by simpa using hw k y y.property
-      by_cases hnk : k = n
-      · subst k
-        rw [value_self y.property, value_self hy]
-      · rw [value_other hnk y.property, value_other hnk hy, map_zero]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have left_apply (x : V) : u (w x) = x := LinearMap.congr_fun left x
-  have right_apply (x : V) : w (u x) = x := LinearMap.congr_fun right x
-  have injective : Function.Injective w := Function.LeftInverse.injective left_apply
-  intro n x hx
-  have eq : project n (u x) = u x := by
-    apply injective
-    rw [← commutes, right_apply, value_self hx]
-  rw [add_zero, ← eq]
-  exact (equiv.symm (u x) n).property
-
-private theorem transfer_formula {G : ℤ → Submodule R V} {e d b i f h p t u : Module.End R V}
-    (data : Initial G e d b i f h p)
-    (t_grade : GradedCorner G e e (-1) t) (perturbed_sq : (d + t) * (d + t) = 0)
-    (internal : DirectSum.IsInternal G)
-    (inv_left : u * (1 + t * h) = 1) (inv_right : (1 + t * h) * u = 1) :
-    Formula G e d b i f h p t u := by
-  let a := u * t
-  let q := (1 - e) - f * i
-  let B := b + f * a * i
-  let I := i - h * a * i
-  let F := f - f * a * h
-  let H := h - h * a * h
-  let P := q * p * q + f * a * h ^ 3 * a * i
-  change Transfer G e (d + t) B I F H P ∧ (h * h = 0 → H * I = 0 ∧ F * H = 0)
-
-  have one_grade : Homogeneous G 0 (1 : Module.End R V) :=
-    fun n _ hv ↦ by simpa using hv
-  have u_grade : Homogeneous G 0 u :=
-    inverse_homogeneous internal
-      (homogeneous_add one_grade (homogeneous_mul t_grade.2 data.h_grade.2))
-      inv_left inv_right
-  have left_resolvent : (1 + t * h) * a = t := by
-    rw [show a = u * t from rfl, ← mul_assoc, inv_right, one_mul]
-  have right_resolvent : a * (1 + h * t) = t := by
-    calc
-      a * (1 + h * t) = u * ((1 + t * h) * t) := by dsimp [a]; noncomm_ring
-      _ = t := by rw [← mul_assoc, inv_left, one_mul]
-  have left_eq : a + t * h * a = t := by
-    simpa only [add_mul, one_mul, mul_assoc] using left_resolvent
-  have right_eq : a + a * h * t = t := by
-    simpa only [mul_add, mul_one, mul_assoc] using right_resolvent
-  have e_a : e * a = a := by
-    have eq : a = t - t * h * a := by
-      linear_combination (norm := noncomm_ring) left_eq
-    calc
-      e * a = e * (t - t * h * a) := congrArg (e * ·) eq
-      _ = t - t * h * a := by
-        linear_combination (norm := noncomm_ring) t_grade.1.1 - t_grade.1.1 * h * a
-      _ = a := eq.symm
-  have a_e : a * e = a := by
-    dsimp [a]
-    rw [mul_assoc, t_grade.1.2]
-  have a_grade : GradedCorner G e e (-1) a :=
-    ⟨⟨e_a, a_e⟩, by simpa using homogeneous_mul u_grade t_grade.2⟩
-  have right_inv : (1 + h * t) * (1 - h * a) = 1 := by
-    linear_combination (norm := noncomm_ring) -(h * left_eq)
-
-  have key : d * a + a * d + a * (i * f) * a = 0 := by
-    let c := d * a + a * d + a * (i * f) * a
-    change c = 0
-    have cleared : (1 + t * h) * c * (1 + h * t) = 0 := by
-      calc
-        (1 + t * h) * c * (1 + h * t) =
-            (1 + t * h) * d * (a * (1 + h * t)) +
-            ((1 + t * h) * a) * d * (1 + h * t) +
-            ((1 + t * h) * a) * (i * f) * (a * (1 + h * t)) := by
-              dsimp [c]; noncomm_ring
-        _ = 0 := by
-          rw [left_resolvent, right_resolvent, data.hom_A]
-          linear_combination (norm := noncomm_ring) perturbed_sq - data.d_sq +
-            t * t_grade.1.1
-    calc
-      c = u * ((1 + t * h) * c * (1 + h * t)) * (1 - h * a) := by
-        symm
-        rw [← mul_assoc u, ← mul_assoc u, inv_left, one_mul, mul_assoc c, right_inv, mul_one]
-      _ = 0 := by simp [cleared]
-
-  have m_sq : (1 - e) * (1 - e) = 1 - e := by
-    linear_combination (norm := noncomm_ring) data.projection
-  have m_grade : GradedCorner G (1 - e) (1 - e) 0 (1 - e) :=
-    ⟨⟨m_sq, m_sq⟩, homogeneous_sub (fun n _ hv ↦ by simpa using hv) data.projection_degree⟩
-  have q_grade : GradedCorner G (1 - e) (1 - e) 0 q :=
-    graded_sub m_grade (graded_mul data.f_grade data.i_grade)
-  have h3_grade : GradedCorner G e e 3 (h ^ 3) := by
-    have degree : (1 : ℤ) + (1 + 1) = 3 := by decide
-    rw [← degree]
-    simpa only [pow_succ, pow_zero, one_mul] using graded_mul (graded_mul data.h_grade data.h_grade)
-      data.h_grade
-
-  have ifi : i * f * i = i := by
-    rw [show i * f = _ from data.hom_A]
-    have hdi : h * d * i = 0 := by rw [mul_assoc, data.chain_i, ← mul_assoc, data.h_i, zero_mul]
-    linear_combination (norm := noncomm_ring) data.i_grade.1.1 -
-      d * data.h_i - hdi
-  have fif : f * i * f = f := by
-    rw [mul_assoc, data.hom_A]
-    have fdh : f * d * h = 0 := by rw [← data.chain_f, mul_assoc, data.f_h, mul_zero]
-    linear_combination (norm := noncomm_ring) data.f_grade.1.2 - fdh - data.f_h * d
-  have iq : i * q = 0 := by
-    dsimp [q]
-    linear_combination (norm := noncomm_ring) data.i_grade.1.2 - ifi
-  have qf : q * f = 0 := by
-    dsimp [q]
-    linear_combination (norm := noncomm_ring) data.f_grade.1.1 - fif
-  have q_sq : q * q = q := by
-    calc
-      q * q = q * ((1 - e) - f * i) := rfl
-      _ = q * (1 - e) - (q * f) * i := by rw [mul_sub, mul_assoc]
-      _ = q := by rw [q_grade.1.2, qf, zero_mul, sub_zero]
-  have bq : b * q = q * b := by
-    dsimp [q]
-    linear_combination (norm := noncomm_ring) data.b_grade.1.2 - data.b_grade.1.1 -
-      data.chain_f * i - f * data.chain_i
-  have Bq : B * q = q * b := by
-    dsimp [B]
-    linear_combination (norm := noncomm_ring) bq + f * a * iq
-  have qB : q * B = b * q := by
-    dsimp [B]
-    linear_combination (norm := noncomm_ring) -bq + qf * a * i
-  have q_boundary : B * (q * p * q) + (q * p * q) * B = q := by
-    calc
-      B * (q * p * q) + (q * p * q) * B = (B * q) * p * q + q * p * (q * B) := by
-        noncomm_ring
-      _ = q * (b * p + p * b) * q := by rw [Bq, qB]; noncomm_ring
-      _ = q := by
-        rw [show b * p + p * b = q by
-          dsimp [q]
-          linear_combination (norm := noncomm_ring) data.hom_M]
-        rw [q_sq, q_sq]
-  have h_cube : d * h ^ 3 + h ^ 3 * d = h * h := by
-    have dh : d * h + h * d = e - i * f := by
-      linear_combination (norm := noncomm_ring) data.hom_A
-    calc
-      d * h ^ 3 + h ^ 3 * d =
-          (d * h + h * d) * h * h - h * (d * h + h * d) * h +
-            h * h * (d * h + h * d) := by noncomm_ring
-      _ = h * h := by
-        rw [dh]
-        linear_combination (norm := noncomm_ring)
-          data.h_grade.1.1 * h - h * data.h_grade.1.1 + h * data.h_grade.1.2 -
-            i * data.f_h * h + h * i * data.f_h - h * data.h_i * f
-  have left_boundary : B * (f * a) = -(f * a) * d := by
-    dsimp [B]
-    linear_combination (norm := noncomm_ring) f * key + data.chain_f * a
-  have right_boundary : (a * i) * B = -d * (a * i) := by
-    dsimp [B]
-    linear_combination (norm := noncomm_ring) key * i - a * data.chain_i
-  have P_boundary : B * P + P * B = q - f * a * h * h * a * i := by
-    calc
-      B * P + P * B =
-          (B * (q * p * q) + (q * p * q) * B) +
-          (B * (f * a)) * h ^ 3 * (a * i) + (f * a) * h ^ 3 * ((a * i) * B) := by
-        dsimp [P]; noncomm_ring
-      _ = q - (f * a) * (d * h ^ 3 + h ^ 3 * d) * (a * i) := by
-        rw [q_boundary, left_boundary, right_boundary]
-        noncomm_ring
-      _ = q - f * a * h * h * a * i := by rw [h_cube]; noncomm_ring
-
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · exact graded_add data.b_grade (graded_mul (graded_mul data.f_grade a_grade) data.i_grade)
-  · exact graded_sub data.i_grade (graded_mul (graded_mul data.h_grade a_grade) data.i_grade)
-  · exact graded_sub data.f_grade (graded_mul (graded_mul data.f_grade a_grade) data.h_grade)
-  · exact graded_sub data.h_grade (graded_mul (graded_mul data.h_grade a_grade) data.h_grade)
-  · exact graded_add (graded_mul (graded_mul q_grade data.p_grade) q_grade)
-      (graded_mul (graded_mul (graded_mul (graded_mul data.f_grade a_grade) h3_grade)
-        a_grade) data.i_grade)
-  · dsimp [B]
-    linear_combination (norm := noncomm_ring) data.b_sq + f * key * i +
-      data.chain_f * a * i - f * a * data.chain_i
-  · dsimp [I, B]
-    linear_combination (norm := noncomm_ring) data.chain_i - left_eq * i -
-      data.hom_A * a * i - e_a * i + h * key * i - h * a * data.chain_i
-  · dsimp [F, B]
-    linear_combination (norm := noncomm_ring) data.chain_f + f * right_eq +
-      f * a * data.hom_A + f * a_e - f * key * h - data.chain_f * a * h
-  · dsimp [I, F, H]
-    linear_combination (norm := noncomm_ring) data.hom_A - left_eq * h - h * right_eq -
-      h * a * data.hom_A - data.hom_A * a * h - h * a_e - e_a * h + h * key * h
-  · rw [P_boundary]
-    dsimp [F, I, q]
-    linear_combination (norm := noncomm_ring) -data.f_h * a * i - f * a * data.h_i
-  · intro h_sq
+private theorem transfer_chain {G : ℤ → Submodule R V} {e d b i f h p t a : Module.End R V}
+    (init : Initial G e d b i f h p) (ha : Corner e e a)
+    (hleft : a = t - t * h * a) (hright : a = t - a * h * t)
+    (hdelta : d * a + a * d + a * i * f * a = 0) :
+    let B := b + f * a * i
+    let I := i - h * a * i
+    let F := f - f * a * h
+    let H := h - h * a * h
+    B * B = 0 ∧ (d + t) * I = I * B ∧ B * F = F * (d + t) ∧
+      I * F = e - ((d + t) * H + H * (d + t)) ∧
+      (h * h = 0 → H * I = 0 ∧ F * H = 0) := by
+  dsimp only
+  have hom : i * f + d * h + h * d = e := by
+    rw [init.hom_A]
+    abel
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · linear_combination (norm := noncomm_ring)
+      init.b_sq + init.chain_f * a * i - f * a * init.chain_i + f * hdelta * i
+  · linear_combination (norm := noncomm_ring)
+      init.chain_i - hleft * i - hom * a * i - ha.1 * i - h * a * init.chain_i +
+        h * hdelta * i
+  · linear_combination (norm := noncomm_ring)
+      init.chain_f + f * hright - init.chain_f * a * h + f * a * hom + f * ha.2 -
+        f * hdelta * h
+  · linear_combination (norm := noncomm_ring)
+      hom - hleft * h - h * hright - hom * a * h - h * a * hom - ha.1 * h -
+        h * ha.2 + h * hdelta * h
+  · intro hh
     constructor
-    · dsimp [H, I]
-      linear_combination (norm := noncomm_ring) data.h_i - h_sq * a * i -
-        h * a * data.h_i + h * a * h_sq * a * i
-    · dsimp [H, F]
-      linear_combination (norm := noncomm_ring) data.f_h - data.f_h * a * h -
-        f * a * h_sq + f * a * h_sq * a * h
+    · linear_combination (norm := noncomm_ring)
+        init.h_i - hh * a * i - h * a * init.h_i + h * a * hh * a * i
+    · linear_combination (norm := noncomm_ring)
+        init.f_h - init.f_h * a * h - f * a * hh + f * a * hh * a * h
+
+private theorem transferredFormula {G : ℤ → Submodule R V} (hg : DirectSum.IsInternal G)
+    {e d b i f h p t u : Module.End R V} (X : Initial G e d b i f h p)
+    (ht : GradedCorner G e e (-1) t) (hs : (d+t)*(d+t)=0)
+    (hl : u*(1+t*h)=1) (hr : (1+t*h)*u=1) : Formula G e d b i f h p t u := by
+  obtain ⟨hL,hR,mc,ac⟩ := OMA.M369.perturbId e d i f h t u ht.1 X.d_sq hs X.hom_A hl hr
+  obtain ⟨gB,gI,gF,gH,gP⟩ := grades G hg X ht hl hr
+  obtain ⟨sqB,cI,cF,hA,hann⟩ := transfer_chain X ac hL hR mc
+  have hM := transferredHomotopyM e d b i f h p (u*t) X.projection
+    X.i_grade.1.2 X.f_grade.1.1 X.i_grade.1.1 X.f_grade.1.2 X.h_grade.1.1 X.h_grade.1.2
+    X.b_grade.1.1 X.b_grade.1.2 X.chain_i X.chain_f X.hom_A X.hom_M X.h_i X.f_h mc
+  exact ⟨⟨gB,gI,gF,gH,gP,sqB,cI,cF,hA,hM⟩,hann⟩
 
 end OMA.S_mo_369017
 
-namespace OMA.S_mo_369017
+namespace OMA.S_mo_369017.Counterexample
 
--- The first three coordinates are M. Each complex has one common homology class.
--- A has two contractible pairs in degrees 1 and 0. M has one in degrees 3 and 2.
-private abbrev ExampleModule := Fin 8 → ℚ
-private abbrev ExampleEnd := Module.End ℚ ExampleModule
-
-private def weight : Fin 8 → ℤ := ![0, 2, 3, 0, 0, 0, 1, 1]
-
-private def exampleGrade (n : ℤ) : Submodule ℚ ExampleModule where
-  carrier := {v | ∀ j, weight j ≠ n → v j = 0}
-  zero_mem' := by simp
+def G (n : ℤ) : Submodule ℚ (Fin 4 → ℚ) where
+  carrier := {x | ∀ j : Fin 4, (j.val : ℤ) ≠ n → x j = 0}
+  zero_mem' := by intro j hj; rfl
   add_mem' := by
-    intro v w hv hw j hj
-    change v j + w j = 0
-    rw [hv j hj, hw j hj, add_zero]
+    intro a b ha hb j hj
+    change a j + b j = 0
+    rw [ha j hj, hb j hj, add_zero]
   smul_mem' := by
-    intro c v hv j hj
-    change c * v j = 0
-    rw [hv j hj, mul_zero]
+    intro c a ha j hj
+    change c * a j = 0
+    rw [ha j hj, mul_zero]
 
-private theorem example_internal : DirectSum.IsInternal exampleGrade := by
-  classical
-  rw [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top]
-  constructor
+theorem g_mem {n : ℤ} {x : Fin 4 → ℚ} :
+    x ∈ G n ↔ ∀ j : Fin 4, (j.val : ℤ) ≠ n → x j = 0 := Iff.rfl
+
+theorem g_internal : DirectSum.IsInternal G := by
+  apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
   · rw [iSupIndep_def]
     intro n
     rw [Submodule.disjoint_def]
-    intro v hv hv'
-    funext j
-    by_cases hj : weight j = n
-    · have hle : (⨆ m, ⨆ _ : m ≠ n, exampleGrade m) ≤
-          LinearMap.ker (LinearMap.proj j : ExampleModule →ₗ[ℚ] ℚ) := by
-        refine iSup_le fun m ↦ iSup_le fun hm w hw ↦ ?_
-        exact hw j (hj.trans_ne hm.symm)
-      exact hle hv'
-    · exact hv j hj
+    intro x hx hxOther
+    ext j
+    change x j = 0
+    by_cases hj : (j.val : ℤ) = n
+    · have hle : (⨆ (m : ℤ) (_ : m ≠ n), G m) ≤
+          LinearMap.ker (LinearMap.proj (R := ℚ) (φ := fun _ : Fin 4 => ℚ) j) := by
+        refine iSup_le fun m => iSup_le fun hm y hy => ?_
+        exact LinearMap.mem_ker.mpr (g_mem.mp hy j (fun h => hm (h.symm.trans hj)))
+      exact LinearMap.mem_ker.mp (hle hxOther)
+    · exact g_mem.mp hx j hj
   · apply top_unique
-    intro v _
-    have sum_coordinates : (∑ j : Fin 8, Pi.single j (v j)) = v := by
+    intro x _
+    have hdecomp : x = ∑ j : Fin 4, Pi.single j (x j) := by
       ext j
       simp [Finset.sum_apply, Pi.single_apply]
-    rw [← sum_coordinates]
-    refine Submodule.sum_mem _ fun j _ ↦ ?_
-    apply le_iSup exampleGrade (weight j)
-    intro l hl
-    have ne : j ≠ l := fun h ↦ hl (congrArg weight h.symm)
-    simp [ne]
+    rw [hdecomp]
+    apply Submodule.sum_mem
+    intro j _
+    apply (le_iSup G (j.val : ℤ))
+    apply g_mem.mpr
+    intro k hk
+    change (Pi.single j (x j) : Fin 4 → ℚ) k = 0
+    simp [show k ≠ j from fun h =>
+      hk (congrArg (fun b : Fin 4 => (b.val : ℤ)) h)]
 
-private def coordinate (j : Fin 8) : ExampleModule →ₗ[ℚ] ℚ := LinearMap.proj j
 
-private def exampleE : ExampleEnd :=
-  LinearMap.pi ![0, 0, 0, coordinate 3, coordinate 4, coordinate 5, coordinate 6, coordinate 7]
+end OMA.S_mo_369017.Counterexample
 
-private def exampleD : ExampleEnd :=
-  LinearMap.pi ![0, 0, 0, 0, coordinate 6, coordinate 7, 0, 0]
+namespace OMA.S_mo_369017.Counterexample
 
-private def cancelledDifferential : ExampleEnd :=
-  LinearMap.pi ![0, 0, 0, 0, coordinate 6, 0, 0, 0]
+private abbrev V₄ := Fin 4 → ℚ
+private abbrev E₄ := Module.End ℚ V₄
 
-private def exampleB : ExampleEnd :=
-  LinearMap.pi ![0, coordinate 2, 0, 0, 0, 0, 0, 0]
-
-private def exampleI : ExampleEnd :=
-  LinearMap.pi ![0, 0, 0, coordinate 0, 0, 0, 0, 0]
-
-private def exampleF : ExampleEnd :=
-  LinearMap.pi ![coordinate 3, 0, 0, 0, 0, 0, 0, 0]
-
-private def exampleH : ExampleEnd :=
-  LinearMap.pi ![0, 0, 0, 0, 0, 0, coordinate 4, coordinate 5]
-
-private def exampleP : ExampleEnd :=
-  LinearMap.pi ![0, 0, coordinate 1, 0, 0, 0, 0, 0]
-
-private theorem example_initial :
-    Initial exampleGrade exampleE exampleD exampleB exampleI exampleF exampleH exampleP := by
-  have he : Homogeneous exampleGrade 0 exampleE := by
-    intro n v hv j hj
-    have hcoord := hv j (by simpa only [add_zero] using hj)
-    fin_cases j <;> simp_all [exampleE, coordinate]
-  have hd : Homogeneous exampleGrade (-1) exampleD := by
-    intro n v hv j hj
-    fin_cases j <;> simp only [exampleD, coordinate, LinearMap.pi_apply]
-    all_goals first | rfl | (apply hv; simp [weight] at hj ⊢; omega)
-  have hb : Homogeneous exampleGrade (-1) exampleB := by
-    intro n v hv j hj
-    fin_cases j <;> simp only [exampleB, coordinate, LinearMap.pi_apply]
-    all_goals first | rfl | (apply hv; simp [weight] at hj ⊢; omega)
-  have hi : Homogeneous exampleGrade 0 exampleI := by
-    intro n v hv j hj
-    fin_cases j <;> simp only [exampleI, coordinate, LinearMap.pi_apply]
-    all_goals first | rfl | (apply hv; simpa [weight] using hj)
-  have hf : Homogeneous exampleGrade 0 exampleF := by
-    intro n v hv j hj
-    fin_cases j <;> simp only [exampleF, coordinate, LinearMap.pi_apply]
-    all_goals first | rfl | (apply hv; simpa [weight] using hj)
-  have hh : Homogeneous exampleGrade 1 exampleH := by
-    intro n v hv j hj
-    fin_cases j <;> simp only [exampleH, coordinate, LinearMap.pi_apply]
-    all_goals first | rfl | (apply hv; simp [weight] at hj ⊢; omega)
-  have hp : Homogeneous exampleGrade 1 exampleP := by
-    intro n v hv j hj
-    fin_cases j <;> simp only [exampleP, coordinate, LinearMap.pi_apply]
-    all_goals first | rfl | (apply hv; simp [weight] at hj ⊢; omega)
-  refine ⟨?_, he, ⟨⟨?_, ?_⟩, hd⟩, ⟨⟨?_, ?_⟩, hb⟩, ⟨⟨?_, ?_⟩, hi⟩,
-    ⟨⟨?_, ?_⟩, hf⟩, ⟨⟨?_, ?_⟩, hh⟩, ⟨⟨?_, ?_⟩, hp⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals
-    apply LinearMap.ext
-    intro v
+private def arrow (a b : Fin 4) : E₄ where
+  toFun x j := if j = a then x b else 0
+  map_add' x y := by
     funext j
-    fin_cases j <;> simp [exampleE, exampleD, exampleB, exampleI, exampleF, exampleH, exampleP,
-      coordinate, Module.End.mul_apply, LinearMap.sub_apply, Pi.sub_apply, Pi.add_apply]
+    by_cases hj : j = a <;> simp [hj]
+  map_smul' r x := by
+    funext j
+    by_cases hj : j = a <;> simp [hj]
 
-private theorem example_obstruction {B I F H P : ExampleEnd}
-    (hyp : Transfer exampleGrade exampleE (exampleD + (-cancelledDifferential)) B I F H P) :
-    False := by
-  let v : ExampleModule := Pi.single (6 : Fin 8) 1
-  have v_grade : v ∈ exampleGrade 1 := by
+@[simp] private theorem arrow_apply (a b : Fin 4) (x : V₄) (j : Fin 4) :
+    arrow a b x j = if j = a then x b else 0 := rfl
+
+private def e : E₄ := arrow 0 0 + arrow 1 1
+private def d : E₄ := arrow 0 1
+private def b : E₄ := arrow 2 3
+private def h : E₄ := arrow 1 0
+private def p : E₄ := arrow 3 2
+
+private theorem arrow_degree (a b : Fin 4) (k : ℤ)
+    (hab : (a.val : ℤ) = (b.val : ℤ) + k) : Homogeneous G k (arrow a b) := by
+  intro n x hx
+  rw [g_mem] at hx ⊢
+  intro j hj
+  by_cases hja : j = a
+  · subst j
+    simp only [arrow_apply]
+    apply hx
+    omega
+  · simp [hja]
+
+private theorem e_degree : Homogeneous G 0 e := by
+  intro n x hx
+  unfold e
+  rw [LinearMap.add_apply]
+  exact (G (n + 0)).add_mem (arrow_degree 0 0 0 (by decide) n x hx)
+    (arrow_degree 1 1 0 (by decide) n x hx)
+
+private theorem zero_degree (k : ℤ) : Homogeneous G k (0 : E₄) := by
+  intro n x hx
+  simpa only [LinearMap.zero_apply] using (G (n+k)).zero_mem
+
+private theorem neg_degree {k : ℤ} {a : E₄} (ha : Homogeneous G k a) :
+    Homogeneous G k (-a) := by
+  intro n x hx
+  simpa only [LinearMap.neg_apply] using (G (n+k)).neg_mem (ha n x hx)
+
+private theorem initial : Initial G e d b 0 0 h p := by
+  refine
+    { projection := ?_
+      projection_degree := e_degree
+      d_grade := ⟨⟨?_, ?_⟩, arrow_degree 0 1 (-1) (by decide)⟩
+      b_grade := ⟨⟨?_, ?_⟩, arrow_degree 2 3 (-1) (by decide)⟩
+      i_grade := ⟨⟨mul_zero _, zero_mul _⟩, zero_degree 0⟩
+      f_grade := ⟨⟨mul_zero _, zero_mul _⟩, zero_degree 0⟩
+      h_grade := ⟨⟨?_, ?_⟩, arrow_degree 1 0 1 (by decide)⟩
+      p_grade := ⟨⟨?_, ?_⟩, arrow_degree 3 2 1 (by decide)⟩
+      d_sq := ?_
+      b_sq := ?_
+      chain_i := by simp
+      chain_f := by simp
+      hom_A := ?_
+      hom_M := ?_
+      h_i := by simp
+      f_h := by simp }
+  all_goals
+    ext x j
+    fin_cases j <;> simp [e, d, b, h, p, Module.End.mul_apply, Module.End.one_apply]
+
+set_option maxHeartbeats 600000 in
+/-- Two contractible pairs on disjoint degrees cease to be homotopy equivalent
+when the perturbation cancels the differential on the first pair. -/
+theorem negative :
+    ¬ (∀ {R V : Type} [CommRing R] [AddCommGroup V] [Module R V]
+      (G : ℤ → Submodule R V), DirectSum.IsInternal G →
+      ∀ (e d b i f h p t : Module.End R V), Initial G e d b i f h p →
+        f * i ≠ 1 - e → GradedCorner G e e (-1) t → d * t + t * d = 0 → t * t = 0 →
+        ∃ B I F H P, Transfer G e (d + t) B I F H P) := by
+  intro allTransfer
+  have ht : GradedCorner G e e (-1) (-d) := by
+    refine ⟨⟨?_, ?_⟩, neg_degree initial.d_grade.2⟩
+    all_goals
+      ext x j
+      fin_cases j <;> simp [e, d, Module.End.mul_apply]
+  let x : V₄ := fun j => if j = 0 then 1 else 0
+  have hx : x ∈ G 0 := by
+    rw [g_mem]
     intro j hj
-    have j_ne : (6 : Fin 8) ≠ j := by
-      intro eq
-      subst j
-      exact hj (by decide)
-    simp [v, j_ne]
-  have F_grade : F v ∈ exampleGrade 1 := hyp.F_grade.2 1 v v_grade
-  have support : (1 - exampleE) (F v) = F v := LinearMap.congr_fun hyp.F_grade.1.1 v
-  have F_zero : F v = 0 := by
+    by_cases hj0 : j = 0
+    · subst j
+      exact (hj rfl).elim
+    · exact if_neg hj0
+  have hne : (0 : E₄) * 0 ≠ 1 - e := by
+    intro heq
+    have hor := congrArg (fun A : E₄ => A (fun _ => 1) 2) heq
+    norm_num [e, Module.End.one_apply, show (2 : Fin 4) ≠ 0 by decide,
+      show (2 : Fin 4) ≠ 1 by decide] at hor
+  have hPerturbation :
+      d * (-d) + (-d) * d = 0 ∧ (-d) * (-d) = 0 := by
+    constructor <;> (ext x j; fin_cases j <;> simp [d, Module.End.mul_apply])
+  obtain ⟨B, I, F, H, P, hT⟩ :=
+    allTransfer G g_internal e d b 0 0 h p (-d) initial hne ht
+      hPerturbation.1 hPerturbation.2
+  have hFx : F x = 0 := by
+    have hm : F x ∈ G 0 := by simpa using hT.F_grade.2 0 x hx
+    rw [g_mem] at hm
+    have hc := congrArg (fun A : E₄ => A x 0) hT.F_grade.1.1
+    have hz : F x 0 = 0 := by
+      simpa [e, Module.End.mul_apply, Module.End.one_apply] using hc.symm
     funext j
-    have eq := congrFun support j
     fin_cases j
+    · exact hz
     all_goals
-      first
-      | exact F_grade _ (by decide)
-      | simpa [exampleE, coordinate, Pi.sub_apply] using eq.symm
-  have cycle : (exampleD + (-cancelledDifferential)) v = 0 := by
-    funext j
-    fin_cases j <;> simp [v, exampleD, cancelledDifferential, coordinate, Pi.add_apply]
-  have no_boundary (w : ExampleModule) :
-      ((exampleD + (-cancelledDifferential)) w) (6 : Fin 8) = 0 := by
-    simp [exampleD, cancelledDifferential, coordinate, Pi.add_apply]
-  have eq := congrFun (LinearMap.congr_fun hyp.hom_A v) (6 : Fin 8)
-  change (I (F v)) 6 = (exampleE v) 6 -
-    ((exampleD + (-cancelledDifferential)) (H v) +
-      H ((exampleD + (-cancelledDifferential)) v)) 6 at eq
-  rw [F_zero, cycle, map_zero H, add_zero, no_boundary] at eq
-  simp [v, exampleE, coordinate] at eq
+      apply hm
+      decide
+  have heq := congrArg (fun A : E₄ => A x 0) hT.hom_A
+  norm_num [e, x, Module.End.mul_apply, hFx] at heq
 
-private theorem corner_neg {E : Type*} [Ring E] {l r x : E} (hx : Corner l r x) :
-    Corner l r (-x) :=
-  ⟨by rw [mul_neg, hx.1], by rw [neg_mul, hx.2]⟩
 
-private theorem square_zero_negation {E : Type*} [Ring E] {d c : E}
-    (left : d * c = 0) (right : c * d = 0) (square : c * c = 0) :
-    d * (-c) + (-c) * d = 0 ∧ (-c) * (-c) = 0 := by
-  simp [left, right, square]
-
-private theorem example_perturbation :
-    GradedCorner exampleGrade exampleE exampleE (-1) (-cancelledDifferential) ∧
-    exampleD * (-cancelledDifferential) + (-cancelledDifferential) * exampleD = 0 ∧
-    (-cancelledDifferential) * (-cancelledDifferential) = 0 := by
-  have grade : Homogeneous exampleGrade (-1) cancelledDifferential := by
-    intro n v hv j hj
-    fin_cases j <;> simp only [cancelledDifferential, coordinate, LinearMap.pi_apply]
-    all_goals first | rfl | (apply hv; simp [weight] at hj ⊢; omega)
-  have support : Corner exampleE exampleE cancelledDifferential := by
-    constructor
-    all_goals
-      apply LinearMap.ext
-      intro v
-      funext j
-      fin_cases j <;> simp [exampleE, cancelledDifferential, coordinate, Module.End.mul_apply]
-  refine ⟨⟨corner_neg support, fun n v hv ↦ (exampleGrade (n + (-1))).neg_mem (grade n v hv)⟩,
-    square_zero_negation ?_ ?_ ?_⟩
-  all_goals
-    apply LinearMap.ext
-    intro v
-    funext j
-    fin_cases j <;> simp [exampleD, cancelledDifferential, coordinate, Module.End.mul_apply]
-
-end OMA.S_mo_369017
-
-open OMA.S_mo_369017 in
+end OMA.S_mo_369017.Counterexample
+   
 theorem OMA.solution : type_of% @OMA.S_mo_369017.main := by
   constructor
-  · intro R V _ _ _ G internal e d b i f h p t u data ht ht_sq hleft hright
-    exact transfer_formula data ht ht_sq internal hleft hright
-  · intro unrestricted
-    obtain ⟨perturbation_grade, anticommute, perturbation_sq⟩ := example_perturbation
-    have non_strict : exampleF * exampleI ≠ 1 - exampleE := by
-      intro eq
-      have coordinate_eq :=
-        congrFun (LinearMap.congr_fun eq (Pi.single (1 : Fin 8) (1 : ℚ))) (1 : Fin 8)
-      norm_num [exampleF, exampleI, exampleE, coordinate, Module.End.mul_apply,
-        Pi.sub_apply, Pi.single_apply] at coordinate_eq
-    obtain ⟨B, I, F, H, P, data⟩ :=
-      unrestricted exampleGrade example_internal
-        exampleE exampleD exampleB exampleI exampleF exampleH exampleP (-cancelledDifferential)
-        example_initial non_strict perturbation_grade anticommute perturbation_sq
-    exact example_obstruction data
+  · intro R V _ _ _ G hg e d b i f h p t u X ht hs hl hr
+    exact OMA.S_mo_369017.transferredFormula hg X ht hs hl hr
+  · exact OMA.S_mo_369017.Counterexample.negative

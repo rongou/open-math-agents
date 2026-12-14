@@ -1,18 +1,11 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H2_R4
 import Mathlib
 
--- Shorter proof adapted from the accepted sibling proof at https://github.com/lefttosolve2/open-math-agents/pull/75888.
-
-
 -- READY step Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R4.H1.R3.H1 | PR 75325 | by LB2 (claude-code, claude-opus-5-5)
 
 open Finset
 
-namespace LB2blk
-
-theorem v75325 : ∀ (k N : ℕ) (S : Finset ℕ), 2 ≤ k → S ⊆ Finset.Icc 1 N →
-    (¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S) →
-    k * S.card ≤ (k - 1) * (N + k - 1) := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H2_R4.H1 := by
   intro k N S hk hS hAP
   have hk0 : 0 < k := by omega
   set m := (N + k - 1) / k with hm
@@ -57,8 +50,3 @@ theorem v75325 : ∀ (k N : ℕ) (S : Finset ℕ), 2 ≤ k → S ⊆ Finset.Icc 
   calc k * S.card ≤ k * (m * (k - 1)) := Nat.mul_le_mul_left k (h1.trans h2)
     _ = (k - 1) * (k * m) := by ring
     _ ≤ (k - 1) * (N + k - 1) := Nat.mul_le_mul_left _ h3
-
-end LB2blk
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H2_R4.H1 :=
-  LB2blk.v75325

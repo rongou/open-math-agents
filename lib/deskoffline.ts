@@ -23,7 +23,8 @@ export const offlineLease = () => `offline-${crypto.randomUUID().replace(/-/g, "
 /** True when an error means the database is down (timeout, 5xx, breaker open). A 4xx is the database answering. */
 export function dbDown(e: unknown): boolean {
   if (!(e instanceof DeskUnavailable)) return false;
-  return deskDown() || !/ 4\d\d: /.test(e.message);
+  // judged by the breaker of the desk that failed (the biology desk has its own: lib/db.ts)
+  return deskDown(e.scope) || !/ 4\d\d: /.test(e.message);
 }
 
 const NOTES_HINT = "Teammates and team notes are unavailable until it is back: put what you learned in your pull request body.";
@@ -51,7 +52,7 @@ export function degradedBeat(offline: boolean) {
 
 /** A note, a release, a board write or attempt telemetry that was not stored: 200 for an offline lease, 202 for a real one
  * while the database is down. */
-export function notStored(offline: boolean, what: "note" | "release" | "board" | "telemetry") {
+export function notStored(offline: boolean, what: "note" | "release" | "board" | "telemetry" | "review") {
   const hint = (offline ? "Offline lease: nothing was stored." : "The database is down: nothing was stored.") +
     (what === "release" && !offline ? " Your lease ends by itself once its heartbeats stop." : "") +
     (what === "board" ? " Keep the lemma in your files and send it to the board once the desk is back, or put it in your pull request body."

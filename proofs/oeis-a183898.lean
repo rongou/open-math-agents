@@ -7,26 +7,26 @@ open OMA.S_oeis_a183898 PowerSeries
 private def counts {N : ℕ} (w : Fin N → Fin 4) (r : Fin 4) : ℕ :=
   (Finset.univ.filter fun i : Fin N => w i = r).card
 
-private lemma sum_counts {N : ℕ} (w : Fin N → Fin 4) :
+private lemma q21 {N : ℕ} (w : Fin N → Fin 4) :
     ∑ r : Fin 4, counts w r = N := by
   unfold counts
   have h := Finset.card_eq_sum_card_fiberwise (f := w) (s := Finset.univ)
     (t := (Finset.univ : Finset (Fin 4))) (fun _ _ => Finset.mem_univ _)
   simpa using h.symm
 
-private def fromCounts {N : ℕ} (c : Fin 4 → ℕ) (i : Fin N) : Fin 4 :=
+private def q20 {N : ℕ} (c : Fin 4 → ℕ) (i : Fin N) : Fin 4 :=
   if i.1 < c 0 then 0
   else if i.1 < c 0 + c 1 then 1
   else if i.1 < c 0 + c 1 + c 2 then 2
   else 3
 
-private lemma fromCounts_mono {N : ℕ} (c : Fin 4 → ℕ) : Monotone (@fromCounts N c) := by
+private lemma q13 {N : ℕ} (c : Fin 4 → ℕ) : Monotone (@q20 N c) := by
   intro i j hij
   have hij' : i.1 ≤ j.1 := hij
-  unfold fromCounts
+  unfold q20
   split_ifs <;> simp <;> omega
 
-private lemma card_fin_interval (N a b : ℕ) (_hab : a ≤ b) (hb : b ≤ N) :
+private lemma q7 (N a b : ℕ) (_hab : a ≤ b) (hb : b ≤ N) :
     (Finset.univ.filter fun i : Fin N => a ≤ i.1 ∧ i.1 < b).card = b - a := by
   have hbij :
       (Finset.univ.filter fun i : Fin N => a ≤ i.1 ∧ i.1 < b).card =
@@ -41,42 +41,42 @@ private lemma card_fin_interval (N a b : ℕ) (_hab : a ≤ b) (hb : b ≤ N) :
         exact ⟨⟨k, by omega⟩, by simp [hk], rfl⟩)
   rw [hbij, Nat.card_Ico]
 
-private lemma counts_fromCounts {N : ℕ} (c : Fin 4 → ℕ) (hc : ∑ r : Fin 4, c r = N) :
-    counts (@fromCounts N c) = c := by
+private lemma q8 {N : ℕ} (c : Fin 4 → ℕ) (hc : ∑ r : Fin 4, c r = N) :
+    counts (@q20 N c) = c := by
   rw [Fin.sum_univ_four] at hc
   funext r
   fin_cases r
-  · change (Finset.univ.filter fun i : Fin N => @fromCounts N c i = 0).card = c 0
-    have hset : (Finset.univ.filter fun i : Fin N => @fromCounts N c i = 0) =
+  · change (Finset.univ.filter fun i : Fin N => @q20 N c i = 0).card = c 0
+    have hset : (Finset.univ.filter fun i : Fin N => @q20 N c i = 0) =
         Finset.univ.filter fun i : Fin N => 0 ≤ i.1 ∧ i.1 < c 0 := by
-      ext i; unfold fromCounts; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      ext i; unfold q20; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       split_ifs <;> simp <;> omega
-    rw [hset, card_fin_interval N 0 (c 0) (by omega) (by omega)]
+    rw [hset, q7 N 0 (c 0) (by omega) (by omega)]
     omega
-  · change (Finset.univ.filter fun i : Fin N => @fromCounts N c i = 1).card = c 1
-    have hset : (Finset.univ.filter fun i : Fin N => @fromCounts N c i = 1) =
+  · change (Finset.univ.filter fun i : Fin N => @q20 N c i = 1).card = c 1
+    have hset : (Finset.univ.filter fun i : Fin N => @q20 N c i = 1) =
         Finset.univ.filter fun i : Fin N => c 0 ≤ i.1 ∧ i.1 < c 0 + c 1 := by
-      ext i; unfold fromCounts; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      ext i; unfold q20; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       split_ifs <;> simp <;> omega
-    rw [hset, card_fin_interval N (c 0) (c 0 + c 1) (by omega) (by omega)]
+    rw [hset, q7 N (c 0) (c 0 + c 1) (by omega) (by omega)]
     omega
-  · change (Finset.univ.filter fun i : Fin N => @fromCounts N c i = 2).card = c 2
-    have hset : (Finset.univ.filter fun i : Fin N => @fromCounts N c i = 2) =
+  · change (Finset.univ.filter fun i : Fin N => @q20 N c i = 2).card = c 2
+    have hset : (Finset.univ.filter fun i : Fin N => @q20 N c i = 2) =
         Finset.univ.filter fun i : Fin N => c 0 + c 1 ≤ i.1 ∧ i.1 < c 0 + c 1 + c 2 := by
-      ext i; unfold fromCounts; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      ext i; unfold q20; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       split_ifs <;> simp <;> omega
-    rw [hset, card_fin_interval N (c 0 + c 1) (c 0 + c 1 + c 2) (by omega) (by omega)]
+    rw [hset, q7 N (c 0 + c 1) (c 0 + c 1 + c 2) (by omega) (by omega)]
     omega
-  · change (Finset.univ.filter fun i : Fin N => @fromCounts N c i = 3).card = c 3
-    have hset : (Finset.univ.filter fun i : Fin N => @fromCounts N c i = 3) =
+  · change (Finset.univ.filter fun i : Fin N => @q20 N c i = 3).card = c 3
+    have hset : (Finset.univ.filter fun i : Fin N => @q20 N c i = 3) =
         Finset.univ.filter fun i : Fin N => c 0 + c 1 + c 2 ≤ i.1 ∧ i.1 < N := by
-      ext i; unfold fromCounts; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      ext i; unfold q20; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       have hi := i.2
       split_ifs <;> simp <;> omega
-    rw [hset, card_fin_interval N (c 0 + c 1 + c 2) N (by omega) (by omega)]
+    rw [hset, q7 N (c 0 + c 1 + c 2) N (by omega) (by omega)]
     omega
 
-private lemma mono_lt_iff_card {N : ℕ} {w : Fin N → Fin 4} (hw : Monotone w)
+private lemma q10 {N : ℕ} {w : Fin N → Fin 4} (hw : Monotone w)
     (k : ℕ) (i : Fin N) :
     (w i).1 < k ↔ i.1 < (Finset.univ.filter fun j : Fin N => (w j).1 < k).card := by
   constructor
@@ -92,7 +92,7 @@ private lemma mono_lt_iff_card {N : ℕ} {w : Fin N → Fin 4} (hw : Monotone w)
       have h1 : (Finset.univ.filter fun j : Fin N => j.1 ≤ i.1) =
           Finset.univ.filter fun j : Fin N => 0 ≤ j.1 ∧ j.1 < i.1 + 1 := by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
-      rw [h1, card_fin_interval N 0 (i.1 + 1) (by omega) (by omega)]
+      rw [h1, q7 N 0 (i.1 + 1) (by omega) (by omega)]
       omega
     omega
   · intro hi
@@ -107,11 +107,11 @@ private lemma mono_lt_iff_card {N : ℕ} {w : Fin N → Fin 4} (hw : Monotone w)
       have hwle : (w i).1 ≤ (w j).1 := hw hle
       omega
     have hcard := Finset.card_le_card hsub
-    rw [card_fin_interval N 0 i.1 (by omega) (by omega)] at hcard
+    rw [q7 N 0 i.1 (by omega) (by omega)] at hcard
     omega
 
-private lemma fromCounts_counts {N : ℕ} {w : Fin N → Fin 4} (hw : Monotone w) :
-    fromCounts (counts w) = w := by
+private lemma q9 {N : ℕ} {w : Fin N → Fin 4} (hw : Monotone w) :
+    q20 (counts w) = w := by
   have h1 : (Finset.univ.filter fun j : Fin N => (w j).1 < 1).card = counts w 0 := by
     unfold counts; congr 1; ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     have := (w j).2; constructor <;> intro h
@@ -159,9 +159,9 @@ private lemma fromCounts_counts {N : ℕ} {w : Fin N → Fin 4} (hw : Monotone w
         · exact Or.inr (Fin.ext (by omega))
     · rintro ((h | h) | h) <;> rw [h] <;> decide
   funext i
-  unfold fromCounts
+  unfold q20
   rw [← h3, ← h2, ← h1]
-  simp only [← mono_lt_iff_card hw 1 i, ← mono_lt_iff_card hw 2 i, ← mono_lt_iff_card hw 3 i]
+  simp only [← q10 hw 1 i, ← q10 hw 2 i, ← q10 hw 3 i]
   have hwi := (w i).2
   apply Fin.ext
   split_ifs <;> simp <;> omega
@@ -170,11 +170,11 @@ private def mult4 (r a b d x : Fin 4) : ℕ :=
   (if x = r then 1 else 0) + (if x = a then 1 else 0) +
   (if x = b then 1 else 0) + (if x = d then 1 else 0)
 
-private def validCounts (c : Fin 4 → ℕ) : Prop :=
+private def q19 (c : Fin 4 → ℕ) : Prop :=
   ∀ r : Fin 4, 0 < c r →
     ∃ a b d : Fin 4, (a.1 + b.1 + d.1) % 4 = r.1 ∧ ∀ x : Fin 4, mult4 r a b d x ≤ c x
 
-private lemma card_filter_insert_eq {α : Type*} [DecidableEq α] (s : Finset α) (a : α)
+private lemma q2 {α : Type*} [DecidableEq α] (s : Finset α) (a : α)
     (P : α → Prop) [DecidablePred P] (ha : a ∉ s) :
     ((insert a s).filter P).card = (if P a then 1 else 0) + (s.filter P).card := by
   rw [Finset.filter_insert]
@@ -183,13 +183,13 @@ private lemma card_filter_insert_eq {α : Type*} [DecidableEq α] (s : Finset α
   · simp [hP, Finset.card_insert_of_notMem hna, add_comm]
   · simp [hP]
 
-private lemma card_filter_singleton_eq {α : Type*} [DecidableEq α] (a : α)
+private lemma q1 {α : Type*} [DecidableEq α] (a : α)
     (P : α → Prop) [DecidablePred P] :
     (({a} : Finset α).filter P).card = if P a then 1 else 0 := by
   by_cases hP : P a <;> simp [Finset.filter_singleton, hP]
 
-private lemma valid_iff_validCounts {N : ℕ} (w : Fin N → Fin 4) :
-    Valid w ↔ validCounts (counts w) := by
+private lemma q5 {N : ℕ} (w : Fin N → Fin 4) :
+    Valid w ↔ q19 (counts w) := by
   constructor
   · intro hvalid r hcr
     have hne : (Finset.univ.filter fun i : Fin N => w i = r).Nonempty :=
@@ -217,10 +217,10 @@ private lemma valid_iff_validCounts {N : ℕ} (w : Fin N → Fin 4) :
           (if x = r then 1 else 0) + (if x = w j1 then 1 else 0) +
           (if x = w j2 then 1 else 0) + (if x = w j3 then 1 else 0) := by
         dsimp only [Q]
-        rw [card_filter_insert_eq _ _ _ (by simp [hi1, hi2, hi3]),
-            card_filter_insert_eq _ _ _ (by simp [h12, h13]),
-            card_filter_insert_eq _ _ _ (by simp [h23]),
-            card_filter_singleton_eq, hwi]
+        rw [q2 _ _ _ (by simp [hi1, hi2, hi3]),
+            q2 _ _ _ (by simp [h12, h13]),
+            q2 _ _ _ (by simp [h23]),
+            q1, hwi]
         by_cases h0 : x = r <;> by_cases h1 : x = w j1 <;>
           by_cases h2 : x = w j2 <;> by_cases h3 : x = w j3 <;>
           simp [h0, h1, h2, h3, eq_comm] <;> omega
@@ -264,7 +264,7 @@ private lemma valid_iff_validCounts {N : ℕ} (w : Fin N → Fin 4) :
           have hset : ((Finset.univ.filter fun j : Fin N => w j = b) ∩ {i, j1}) =
               ({i, j1} : Finset (Fin N)).filter (fun j => w j = b) := by
             ext j; simp [and_comm]
-          rw [hset, card_filter_insert_eq _ _ _ (by simp [hj1i.symm]), card_filter_singleton_eq, hj1w]
+          rw [hset, q2 _ _ _ (by simp [hj1i.symm]), q1, hj1w]
           have heq1 : (w i = b) ↔ (b = w i) := eq_comm
           have heq2 : (a = b) ↔ (b = a) := eq_comm
           simp only [heq1, heq2]
@@ -288,8 +288,8 @@ private lemma valid_iff_validCounts {N : ℕ} (w : Fin N → Fin 4) :
           have hset : ((Finset.univ.filter fun j : Fin N => w j = d) ∩ {i, j1, j2}) =
               ({i, j1, j2} : Finset (Fin N)).filter (fun j => w j = d) := by
             ext j; simp [and_comm]
-          rw [hset, card_filter_insert_eq _ _ _ (by simp [hj1i.symm, hj2i.symm]),
-              card_filter_insert_eq _ _ _ (by simp [hj21.symm]), card_filter_singleton_eq,
+          rw [hset, q2 _ _ _ (by simp [hj1i.symm, hj2i.symm]),
+              q2 _ _ _ (by simp [hj21.symm]), q1,
               hj1w, hj2w]
           have heq1 : (w i = d) ↔ (d = w i) := eq_comm
           have heq2 : (a = d) ↔ (d = a) := eq_comm
@@ -312,9 +312,9 @@ private lemma valid_iff_validCounts {N : ℕ} (w : Fin N → Fin 4) :
           hj1w, hj2w, hj3w]
       simpa [add_assoc] using hmod
 
-private lemma validCounts_cap4 (c : Fin 4 → ℕ) :
-    validCounts c ↔ validCounts (fun x => min (c x) 4) := by
-  unfold validCounts
+private lemma q11 (c : Fin 4 → ℕ) :
+    q19 c ↔ q19 (fun x => min (c x) 4) := by
+  unfold q19
   constructor <;> intro h r hr
   · dsimp only at hr
     obtain ⟨a, b, d, hmod, hmult⟩ := h r (by omega)
@@ -329,7 +329,7 @@ private lemma validCounts_cap4 (c : Fin 4 → ℕ) :
     dsimp only at hm
     omega
 
-private def validProfB (p : Fin 4 → Fin 5) : Bool :=
+private def q22 (p : Fin 4 → Fin 5) : Bool :=
   (List.finRange 4).all fun r =>
     if (p r).1 == 0 then true
     else
@@ -340,9 +340,9 @@ private def validProfB (p : Fin 4 → Fin 5) : Bool :=
             (List.finRange 4).all fun x =>
               Nat.ble (mult4 r a b d x) (p x).1
 
-private lemma validProfB_iff (p : Fin 4 → Fin 5) :
-    validProfB p = true ↔ validCounts (fun x => (p x).1) := by
-  unfold validProfB validCounts
+private lemma q14 (p : Fin 4 → Fin 5) :
+    q22 p = true ↔ q19 (fun x => (p x).1) := by
+  unfold q22 q19
   rw [List.all_eq_true]
   constructor
   · intro h r hr
@@ -364,18 +364,18 @@ private lemma validProfB_iff (p : Fin 4 → Fin 5) :
       obtain ⟨a, b, d, hmod, hmult⟩ := h r (by dsimp only; omega)
       exact ⟨a, b, d, hmod, hmult⟩
 
-private instance : DecidablePred validCounts := fun c =>
-  decidable_of_iff (validProfB (fun r => ⟨min (c r) 4, by omega⟩) = true) (by
-    rw [validProfB_iff, ← validCounts_cap4])
+private instance : DecidablePred q19 := fun c =>
+  decidable_of_iff (q22 (fun r => ⟨min (c r) 4, by omega⟩) = true) (by
+    rw [q14, ← q11])
 
-private def profSum (p : Fin 4 → Fin 5) : ℕ :=
+private def q27 (p : Fin 4 → Fin 5) : ℕ :=
   (p 0).1 + (p 1).1 + (p 2).1 + (p 3).1
 
-private def profFree (p : Fin 4 → Fin 5) : ℕ :=
+private def q25 (p : Fin 4 → Fin 5) : ℕ :=
   (if (p 0).1 = 4 then 1 else 0) + (if (p 1).1 = 4 then 1 else 0) +
   (if (p 2).1 = 4 then 1 else 0) + (if (p 3).1 = 4 then 1 else 0)
 
-private def simplexCard : ℕ → ℕ → ℕ
+private def q18 : ℕ → ℕ → ℕ
   | 0, m => if m = 0 then 1 else 0
   | 1, _ => 1
   | 2, m => m + 1
@@ -383,15 +383,15 @@ private def simplexCard : ℕ → ℕ → ℕ
   | 4, m => (m + 3) * (m + 2) * (m + 1) / 6
   | _ + 5, _ => 0
 
-private def profCard (p : Fin 4 → Fin 5) (N : ℕ) : ℕ :=
-  if profSum p ≤ N then simplexCard (profFree p) (N - profSum p) else 0
+private def q24 (p : Fin 4 → Fin 5) (N : ℕ) : ℕ :=
+  if q27 p ≤ N then q18 (q25 p) (N - q27 p) else 0
 
-private lemma card_tuples_sum_eq (k m : ℕ) (hk : k ≤ 4) :
+private lemma q6 (k m : ℕ) (hk : k ≤ 4) :
     ((Fintype.piFinset fun _ : Fin k => Finset.range (m + 1)).filter
-      (fun d => ∑ i : Fin k, d i = m)).card = simplexCard k m := by
+      (fun d => ∑ i : Fin k, d i = m)).card = q18 k m := by
   match k with
   | 0 =>
-    simp only [simplexCard]
+    simp only [q18]
     by_cases hm : m = 0
     · subst hm; simp
     · simp only [hm, ↓reduceIte]
@@ -400,7 +400,7 @@ private lemma card_tuples_sum_eq (k m : ℕ) (hk : k ≤ 4) :
         ext d; simp [hm, eq_comm]
       rw [hemp, Finset.card_empty]
   | 1 =>
-    simp only [simplexCard]
+    simp only [q18]
     have hset : ((Fintype.piFinset fun _ : Fin 1 => Finset.range (m + 1)).filter
         (fun d => ∑ i : Fin 1, d i = m)) = {fun _ => m} := by
       ext d
@@ -411,7 +411,7 @@ private lemma card_tuples_sum_eq (k m : ℕ) (hk : k ≤ 4) :
       · intro hd; subst hd; exact ⟨fun _ => by dsimp only; omega, rfl⟩
     rw [hset, Finset.card_singleton]
   | 2 =>
-    simp only [simplexCard]
+    simp only [q18]
     have hbij :
         ((Fintype.piFinset fun _ : Fin 2 => Finset.range (m + 1)).filter
           (fun d => ∑ i : Fin 2, d i = m)).card = (Finset.range (m + 1)).card := by
@@ -533,7 +533,7 @@ private lemma card_tuples_sum_eq (k m : ℕ) (hk : k ≤ 4) :
               · change a + d 0 + d 1 + d 2 = n
                 omega)
         rw [hbij]
-        exact card_tuples_sum_eq 3 (n - a) (by omega)
+        exact q6 3 (n - a) (by omega)
       rw [hpart]
       have hdiv2 : ∀ t : ℕ, 2 ∣ (t + 2) * (t + 1) := fun t => by
         rcases Nat.even_or_odd t with ⟨k, rfl⟩ | ⟨k, rfl⟩
@@ -562,40 +562,40 @@ private lemma card_tuples_sum_eq (k m : ℕ) (hk : k ≤ 4) :
       omega
     exact hrec m
 
-private lemma card_fiber_prof (p : Fin 4 → Fin 5) (N : ℕ) :
+private lemma q12 (p : Fin 4 → Fin 5) (N : ℕ) :
     ((Fintype.piFinset fun _ : Fin 4 => Finset.range (N + 1)).filter
       (fun c => (∑ r : Fin 4, c r = N) ∧ ∀ r : Fin 4, min (c r) 4 = (p r).1)).card =
-    profCard p N := by
-  unfold profCard
-  by_cases hle : profSum p ≤ N
+    q24 p N := by
+  unfold q24
+  by_cases hle : q27 p ≤ N
   · simp only [hle, ↓reduceIte]
     let freeSet : Finset (Fin 4) := Finset.univ.filter fun r => (p r).1 = 4
-    have hfreeCard : freeSet.card = profFree p := by
-      unfold freeSet profFree
+    have hfreeCard : freeSet.card = q25 p := by
+      unfold freeSet q25
       rw [Finset.card_filter, Fin.sum_univ_four]
     have hfreeLe : freeSet.card ≤ 4 := by
       have := Finset.card_le_univ freeSet
       simpa using this
-    let e : Fin (profFree p) ≃ freeSet :=
+    let e : Fin (q25 p) ≃ freeSet :=
       (Fintype.equivFinOfCardEq (by simp [hfreeCard])).symm
     have hbij :
         ((Fintype.piFinset fun _ : Fin 4 => Finset.range (N + 1)).filter
           (fun c => (∑ r : Fin 4, c r = N) ∧ ∀ r : Fin 4, min (c r) 4 = (p r).1)).card =
-        ((Fintype.piFinset fun _ : Fin (profFree p) => Finset.range (N - profSum p + 1)).filter
-          (fun d => ∑ i : Fin (profFree p), d i = N - profSum p)).card := by
+        ((Fintype.piFinset fun _ : Fin (q25 p) => Finset.range (N - q27 p + 1)).filter
+          (fun d => ∑ i : Fin (q25 p), d i = N - q27 p)).card := by
       refine Finset.card_bij
-        (fun c _ => fun i : Fin (profFree p) => c (e i).1 - 4)
+        (fun c _ => fun i : Fin (q25 p) => c (e i).1 - 4)
         (fun c hc => by
           simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range] at hc ⊢
           have hge : ∀ r : Fin 4, (p r).1 ≤ c r := fun r => by have := hc.2.2 r; omega
-          have hsum_eq : ∑ r : Fin 4, (c r - (p r).1) = N - profSum p := by
+          have hsum_eq : ∑ r : Fin 4, (c r - (p r).1) = N - q27 p := by
             have h1 : ∑ r : Fin 4, (c r - (p r).1) + ∑ r : Fin 4, (p r).1 = ∑ r : Fin 4, c r := by
               rw [← Finset.sum_add_distrib]
               refine Finset.sum_congr rfl fun r _ => Nat.sub_add_cancel (hge r)
-            have hps : ∑ r : Fin 4, (p r).1 = profSum p := by
-              unfold profSum; rw [Fin.sum_univ_four]
+            have hps : ∑ r : Fin 4, (p r).1 = q27 p := by
+              unfold q27; rw [Fin.sum_univ_four]
             omega
-          have hsum_free : ∑ i : Fin (profFree p), (c (e i).1 - 4) = ∑ r : Fin 4, (c r - (p r).1) := by
+          have hsum_free : ∑ i : Fin (q25 p), (c (e i).1 - 4) = ∑ r : Fin 4, (c r - (p r).1) := by
             rw [Fintype.sum_equiv e _ (fun x : freeSet => c x.1 - 4) (fun _ => rfl)]
             rw [Finset.univ_eq_attach]
             have hsub : (∑ x ∈ freeSet.attach, (c x.1 - 4)) = ∑ r ∈ freeSet, (c r - (p r).1) := by
@@ -611,7 +611,7 @@ private lemma card_fiber_prof (p : Fin 4 → Fin 5) (N : ℕ) :
             have hceq : c r = (p r).1 := by omega
             omega
           refine ⟨fun i => ?_, hsum_free.trans hsum_eq⟩
-          have hi : c (e i).1 - 4 ≤ ∑ j : Fin (profFree p), (c (e j).1 - 4) :=
+          have hi : c (e i).1 - 4 ≤ ∑ j : Fin (q25 p), (c (e j).1 - 4) :=
             Finset.single_le_sum (f := fun j => c (e j).1 - 4) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
           omega)
         (fun c1 hc1 c2 hc2 h => by
@@ -658,11 +658,11 @@ private lemma card_fiber_prof (p : Fin 4 → Fin 5) (N : ℕ) :
                         intro r _ hr; simp [hr]
               have hsum_d :
                   (∑ r ∈ freeSet, if hr : r ∈ freeSet then d (e.symm ⟨r, hr⟩) else 0) =
-                  ∑ i : Fin (profFree p), d i := by
+                  ∑ i : Fin (q25 p), d i := by
                 rw [← Finset.sum_attach (s := freeSet)]
                 rw [← Finset.univ_eq_attach]
                 refine Fintype.sum_equiv e.symm _ d fun x => by simp [x.2]
-              have hps : ∑ r : Fin 4, (p r).1 = profSum p := by unfold profSum; rw [Fin.sum_univ_four]
+              have hps : ∑ r : Fin 4, (p r).1 = q27 p := by unfold q27; rw [Fin.sum_univ_four]
               omega
             refine ⟨fun r => ?_, hsum_c, fun r => ?_⟩
             · have hle_r : c r ≤ ∑ s : Fin 4, c s :=
@@ -680,7 +680,7 @@ private lemma card_fiber_prof (p : Fin 4 → Fin 5) (N : ℕ) :
             dsimp only [c]
             simp [(e i).2])
     rw [hbij]
-    exact card_tuples_sum_eq (profFree p) (N - profSum p) (by omega)
+    exact q6 (q25 p) (N - q27 p) (by omega)
   · simp only [hle, ↓reduceIte]
     have hemp : ((Fintype.piFinset fun _ : Fin 4 => Finset.range (N + 1)).filter
         (fun c => (∑ r : Fin 4, c r = N) ∧ ∀ r : Fin 4, min (c r) 4 = (p r).1)) = ∅ := by
@@ -689,47 +689,47 @@ private lemma card_fiber_prof (p : Fin 4 → Fin 5) (N : ℕ) :
       rintro ⟨_, hsum, hmin⟩
       rw [Fin.sum_univ_four] at hsum
       have h0 := hmin 0; have h1 := hmin 1; have h2 := hmin 2; have h3 := hmin 3
-      unfold profSum at hle
+      unfold q27 at hle
       omega
     rw [hemp, Finset.card_empty]
 
-private lemma card_valid_eq_profSum (N : ℕ) :
+private lemma q3 (N : ℕ) :
     ((sortedWords N).filter Valid).card =
-      ∑ p : Fin 4 → Fin 5, if validProfB p = true then profCard p N else 0 := by
+      ∑ p : Fin 4 → Fin 5, if q22 p = true then q24 p N else 0 := by
   have h1 :
       ((sortedWords N).filter Valid).card =
       ((Fintype.piFinset fun _ : Fin 4 => Finset.range (N + 1)).filter
-        (fun c : Fin 4 → ℕ => (∑ r : Fin 4, c r = N) ∧ validCounts c)).card := by
+        (fun c : Fin 4 → ℕ => (∑ r : Fin 4, c r = N) ∧ q19 c)).card := by
     refine Finset.card_bij (fun w _ => counts w)
       (fun w hw => by
         simp only [Finset.mem_filter, sortedWords, Finset.mem_univ, true_and,
           Fintype.mem_piFinset, Finset.mem_range] at hw ⊢
-        refine ⟨fun r => ?_, sum_counts w, (valid_iff_validCounts w).1 hw.2⟩
+        refine ⟨fun r => ?_, q21 w, (q5 w).1 hw.2⟩
         have hle : counts w r ≤ ∑ s : Fin 4, counts w s :=
           Finset.single_le_sum (f := counts w) (fun _ _ => Nat.zero_le _) (Finset.mem_univ r)
-        rw [sum_counts w] at hle
+        rw [q21 w] at hle
         omega)
       (fun w1 hw1 w2 hw2 h => by
         simp only [Finset.mem_filter, sortedWords, Finset.mem_univ, true_and] at hw1 hw2
-        rw [← fromCounts_counts hw1.1, ← fromCounts_counts hw2.1, h])
+        rw [← q9 hw1.1, ← q9 hw2.1, h])
       (fun c hc => by
         simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range] at hc
-        refine ⟨fromCounts c, ?_, counts_fromCounts c hc.2.1⟩
+        refine ⟨q20 c, ?_, q8 c hc.2.1⟩
         simp only [Finset.mem_filter, sortedWords, Finset.mem_univ, true_and]
-        exact ⟨fromCounts_mono c, (valid_iff_validCounts (fromCounts c)).2
-          (by rw [counts_fromCounts c hc.2.1]; exact hc.2.2)⟩)
+        exact ⟨q13 c, (q5 (q20 c)).2
+          (by rw [q8 c hc.2.1]; exact hc.2.2)⟩)
   rw [h1]
   rw [Finset.card_eq_sum_card_fiberwise
     (f := fun c : Fin 4 → ℕ => fun r : Fin 4 => (⟨min (c r) 4, by omega⟩ : Fin 5))
     (t := (Finset.univ : Finset (Fin 4 → Fin 5)))
     (fun _ _ => Finset.mem_univ _)]
   refine Finset.sum_congr rfl fun p _ => ?_
-  by_cases hp : validProfB p = true
+  by_cases hp : q22 p = true
   · simp only [hp, ↓reduceIte]
-    have hvp : validCounts (fun r => (p r).1) := (validProfB_iff p).1 hp
+    have hvp : q19 (fun r => (p r).1) := (q14 p).1 hp
     have hset :
         (((Fintype.piFinset fun _ : Fin 4 => Finset.range (N + 1)).filter
-          (fun c : Fin 4 → ℕ => (∑ r : Fin 4, c r = N) ∧ validCounts c)).filter
+          (fun c : Fin 4 → ℕ => (∑ r : Fin 4, c r = N) ∧ q19 c)).filter
           (fun c => (fun r => (⟨min (c r) 4, by omega⟩ : Fin 5)) = p)) =
         ((Fintype.piFinset fun _ : Fin 4 => Finset.range (N + 1)).filter
           (fun c : Fin 4 → ℕ => (∑ r : Fin 4, c r = N) ∧ ∀ r : Fin 4, min (c r) 4 = (p r).1)) := by
@@ -740,30 +740,30 @@ private lemma card_valid_eq_profSum (N : ℕ) :
         exact ⟨hmem, hsum, fun r => by simpa using congrArg Fin.val (congrFun hpeq r)⟩
       · rintro ⟨hmem, hsum, hmin⟩
         refine ⟨⟨hmem, hsum, ?_⟩, funext fun r => Fin.ext (hmin r)⟩
-        rw [validCounts_cap4]
+        rw [q11]
         convert hvp using 1
         funext r; exact hmin r
     rw [hset]
-    exact card_fiber_prof p N
+    exact q12 p N
   · rw [if_neg hp]
     have hemp :
         (((Fintype.piFinset fun _ : Fin 4 => Finset.range (N + 1)).filter
-          (fun c : Fin 4 → ℕ => (∑ r : Fin 4, c r = N) ∧ validCounts c)).filter
+          (fun c : Fin 4 → ℕ => (∑ r : Fin 4, c r = N) ∧ q19 c)).filter
           (fun c => (fun r => (⟨min (c r) 4, by omega⟩ : Fin 5)) = p)) = ∅ := by
       ext c
       simp only [Finset.mem_filter, Finset.notMem_empty, iff_false]
       rintro ⟨⟨_, _, hvc⟩, hpeq⟩
       apply hp
-      rw [validProfB_iff]
-      rw [validCounts_cap4] at hvc
+      rw [q14]
+      rw [q11] at hvc
       convert hvc using 1
       funext r
       exact (congrArg Fin.val (congrFun hpeq r)).symm
     rw [hemp, Finset.card_empty]
 
-private def profPoly6 (p : Fin 4 → Fin 5) : ℤ × ℤ × ℤ × ℤ :=
-  let k := profFree p
-  let s : ℤ := profSum p
+private def q23 (p : Fin 4 → Fin 5) : ℤ × ℤ × ℤ × ℤ :=
+  let k := q25 p
+  let s : ℤ := q27 p
   match k with
   | 1 => (0, 0, 0, 6)
   | 2 => (0, 0, 6, 6 * (1 - s))
@@ -771,23 +771,23 @@ private def profPoly6 (p : Fin 4 → Fin 5) : ℤ × ℤ × ℤ × ℤ :=
   | 4 => (1, 6 - 3 * s, 3 * s * s - 12 * s + 11, -s * s * s + 6 * s * s - 11 * s + 6)
   | _ => (0, 0, 0, 0)
 
-private lemma six_mul_profCard_ge16 (p : Fin 4 → Fin 5) (N : ℕ) (hN : 16 ≤ N) :
-    (6 : ℤ) * (profCard p N : ℤ) =
-      let c := profPoly6 p
+private lemma q4 (p : Fin 4 → Fin 5) (N : ℕ) (hN : 16 ≤ N) :
+    (6 : ℤ) * (q24 p N : ℤ) =
+      let c := q23 p
       c.1 * (N : ℤ) ^ 3 + c.2.1 * (N : ℤ) ^ 2 + c.2.2.1 * (N : ℤ) + c.2.2.2 := by
-  have hsle : profSum p ≤ 16 := by
-    unfold profSum
+  have hsle : q27 p ≤ 16 := by
+    unfold q27
     have h0 := (p 0).2; have h1 := (p 1).2; have h2 := (p 2).2; have h3 := (p 3).2
     omega
-  have hle : profSum p ≤ N := by omega
-  unfold profCard profPoly6
+  have hle : q27 p ≤ N := by omega
+  unfold q24 q23
   simp only [hle, ↓reduceIte]
-  have hk : profFree p ≤ 4 := by
-    unfold profFree; split_ifs <;> omega
-  have h0lt : profFree p = 0 → profSum p < 16 := by
+  have hk : q25 p ≤ 4 := by
+    unfold q25; split_ifs <;> omega
+  have h0lt : q25 p = 0 → q27 p < 16 := by
     intro h0
-    unfold profFree at h0
-    unfold profSum
+    unfold q25 at h0
+    unfold q27
     have hp0 := (p 0).2; have hp1 := (p 1).2; have hp2 := (p 2).2; have hp3 := (p 3).2
     split_ifs at h0 <;> omega
   have hdiv2 : ∀ m : ℕ, 2 ∣ (m + 2) * (m + 1) := fun m => by
@@ -806,19 +806,19 @@ private lemma six_mul_profCard_ge16 (p : Fin 4 → Fin 5) (N : ℕ) (hN : 16 ≤
       · exact ⟨(3 * q + 4) * (q + 1) * (3 * q + 2), by ring⟩
       · exact ⟨(3 * q + 5) * (3 * q + 4) * (q + 1), by ring⟩
     exact Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide) hd2 hd3
-  rcases hfree : profFree p with _ | _ | _ | _ | _ | k
+  rcases hfree : q25 p with _ | _ | _ | _ | _ | k
   · have hlt := h0lt hfree
-    simp only [simplexCard, show N - profSum p ≠ 0 by omega, ↓reduceIte]
+    simp only [q18, show N - q27 p ≠ 0 by omega, ↓reduceIte]
     ring
-  · simp only [simplexCard]
+  · simp only [q18]
     ring
-  · simp only [simplexCard]
-    have hsub : ((N - profSum p : ℕ) : ℤ) = (N : ℤ) - (profSum p : ℤ) := Nat.cast_sub hle
+  · simp only [q18]
+    have hsub : ((N - q27 p : ℕ) : ℤ) = (N : ℤ) - (q27 p : ℤ) := Nat.cast_sub hle
     push_cast [hsub]
     ring
-  · simp only [simplexCard]
-    set m := N - profSum p
-    have hm : (m : ℤ) = (N : ℤ) - (profSum p : ℤ) := Nat.cast_sub hle
+  · simp only [q18]
+    set m := N - q27 p
+    have hm : (m : ℤ) = (N : ℤ) - (q27 p : ℤ) := Nat.cast_sub hle
     have hd : (2 : ℤ) * (((m + 2) * (m + 1) / 2 : ℕ) : ℤ) = ((m + 2 : ℕ) : ℤ) * ((m + 1 : ℕ) : ℤ) := by
       exact_mod_cast Nat.mul_div_cancel' (hdiv2 m)
     have h6 : (6 : ℤ) * (((m + 2) * (m + 1) / 2 : ℕ) : ℤ) = 3 * (((m + 2 : ℕ) : ℤ) * ((m + 1 : ℕ) : ℤ)) := by
@@ -826,9 +826,9 @@ private lemma six_mul_profCard_ge16 (p : Fin 4 → Fin 5) (N : ℕ) (hN : 16 ≤
     rw [h6]
     push_cast [hm]
     ring
-  · simp only [simplexCard]
-    set m := N - profSum p
-    have hm : (m : ℤ) = (N : ℤ) - (profSum p : ℤ) := Nat.cast_sub hle
+  · simp only [q18]
+    set m := N - q27 p
+    have hm : (m : ℤ) = (N : ℤ) - (q27 p : ℤ) := Nat.cast_sub hle
     have hd : (6 : ℤ) * (((m + 3) * (m + 2) * (m + 1) / 6 : ℕ) : ℤ) =
         ((m + 3 : ℕ) : ℤ) * ((m + 2 : ℕ) : ℤ) * ((m + 1 : ℕ) : ℤ) := by
       exact_mod_cast Nat.mul_div_cancel' (hdiv6 m)
@@ -837,7 +837,7 @@ private lemma six_mul_profCard_ge16 (p : Fin 4 → Fin 5) (N : ℕ) (hN : 16 ≤
     ring
   · omega
 
-private lemma sum_univ_prof (f : (Fin 4 → Fin 5) → ℤ) :
+private lemma q17 (f : (Fin 4 → Fin 5) → ℤ) :
     (∑ p : Fin 4 → Fin 5, f p) =
       ∑ p0 : Fin 5, ∑ p1 : Fin 5, ∑ p2 : Fin 5, ∑ p3 : Fin 5,
         f (fun r => match r with | ⟨0, _⟩ => p0 | ⟨1, _⟩ => p1 | ⟨2, _⟩ => p2 | ⟨3, _⟩ => p3) := by
@@ -855,57 +855,57 @@ private lemma sum_univ_prof (f : (Fin 4 → Fin 5) → ℤ) :
   simp only [Fintype.sum_prod_type]
   rfl
 
-private def sumProf5 (f : (Fin 4 → Fin 5) → ℤ) : ℤ :=
+private def q26 (f : (Fin 4 → Fin 5) → ℤ) : ℤ :=
   ∑ p0 : Fin 5, ∑ p1 : Fin 5, ∑ p2 : Fin 5, ∑ p3 : Fin 5,
     f (fun r => match r with | ⟨0, _⟩ => p0 | ⟨1, _⟩ => p1 | ⟨2, _⟩ => p2 | ⟨3, _⟩ => p3)
 
 private lemma checkCoeffs :
-    sumProf5 (fun p => if validProfB p then (profPoly6 p).1 else 0) = 1 ∧
-    sumProf5 (fun p => if validProfB p then (profPoly6 p).2.1 else 0) = 6 ∧
-    sumProf5 (fun p => if validProfB p then (profPoly6 p).2.2.1 else 0) = -13 ∧
-    sumProf5 (fun p => if validProfB p then (profPoly6 p).2.2.2 else 0) = -126 := by
+    q26 (fun p => if q22 p then (q23 p).1 else 0) = 1 ∧
+    q26 (fun p => if q22 p then (q23 p).2.1 else 0) = 6 ∧
+    q26 (fun p => if q22 p then (q23 p).2.2.1 else 0) = -13 ∧
+    q26 (fun p => if q22 p then (q23 p).2.2.2 else 0) = -126 := by
   decide +kernel
 
 private lemma checkSmall :
-    sumProf5 (fun p => if validProfB p then (profCard p 4 : ℤ) else 0) = 5 ∧
-    sumProf5 (fun p => if validProfB p then (profCard p 5 : ℤ) else 0) = 14 ∧
-    sumProf5 (fun p => if validProfB p then (profCard p 6 : ℤ) else 0) = 38 ∧
-    sumProf5 (fun p => if validProfB p then (profCard p 7 : ℤ) else 0) = 70 ∧
-    sumProf5 (fun p => if validProfB p then (profCard p 8 : ℤ) else 0) = 111 ∧
-    sumProf5 (fun p => if validProfB p then (profCard p 9 : ℤ) else 0) = 162 ∧
-    sumProf5 (fun p => if validProfB p then (profCard p 10 : ℤ) else 0) = 224 ∧
-    sumProf5 (fun p => if validProfB p then (profCard p 11 : ℤ) else 0) = 298 ∧
-    sumProf5 (fun p => if validProfB p then (profCard p 12 : ℤ) else 0) = 385 ∧
-    sumProf5 (fun p => if validProfB p then (profCard p 13 : ℤ) else 0) = 486 ∧
-    sumProf5 (fun p => if validProfB p then (profCard p 14 : ℤ) else 0) = 602 ∧
-    sumProf5 (fun p => if validProfB p then (profCard p 15 : ℤ) else 0) = 734 := by
+    q26 (fun p => if q22 p then (q24 p 4 : ℤ) else 0) = 5 ∧
+    q26 (fun p => if q22 p then (q24 p 5 : ℤ) else 0) = 14 ∧
+    q26 (fun p => if q22 p then (q24 p 6 : ℤ) else 0) = 38 ∧
+    q26 (fun p => if q22 p then (q24 p 7 : ℤ) else 0) = 70 ∧
+    q26 (fun p => if q22 p then (q24 p 8 : ℤ) else 0) = 111 ∧
+    q26 (fun p => if q22 p then (q24 p 9 : ℤ) else 0) = 162 ∧
+    q26 (fun p => if q22 p then (q24 p 10 : ℤ) else 0) = 224 ∧
+    q26 (fun p => if q22 p then (q24 p 11 : ℤ) else 0) = 298 ∧
+    q26 (fun p => if q22 p then (q24 p 12 : ℤ) else 0) = 385 ∧
+    q26 (fun p => if q22 p then (q24 p 13 : ℤ) else 0) = 486 ∧
+    q26 (fun p => if q22 p then (q24 p 14 : ℤ) else 0) = 602 ∧
+    q26 (fun p => if q22 p then (q24 p 15 : ℤ) else 0) = 734 := by
   decide +kernel
 
-private lemma a_eq_sumProf5 (n : ℕ) (hn : 1 ≤ n) :
-    a n = sumProf5 (fun p => if validProfB p then (profCard p (n + 3) : ℤ) else 0) := by
+private lemma q15 (n : ℕ) (hn : 1 ≤ n) :
+    a n = q26 (fun p => if q22 p then (q24 p (n + 3) : ℤ) else 0) := by
   unfold a
   simp only [show n ≠ 0 by omega, ↓reduceIte]
-  rw [card_valid_eq_profSum (n + 3), Nat.cast_sum]
-  rw [sum_univ_prof]
-  unfold sumProf5
+  rw [q3 (n + 3), Nat.cast_sum]
+  rw [q17]
+  unfold q26
   refine Finset.sum_congr rfl fun p0 _ => Finset.sum_congr rfl fun p1 _ =>
     Finset.sum_congr rfl fun p2 _ => Finset.sum_congr rfl fun p3 _ => ?_
   dsimp only
   split_ifs <;> simp
 
-private lemma six_mul_a_ge2 (n : ℕ) (hn : 2 ≤ n) :
+private lemma q16 (n : ℕ) (hn : 2 ≤ n) :
     6 * a n = (n : ℤ) ^ 3 + 15 * (n : ℤ) ^ 2 + 50 * (n : ℤ) - 84 := by
   obtain ⟨_, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := checkSmall
   by_cases h13 : 13 ≤ n
-  · rw [a_eq_sumProf5 n (by omega)]
+  · rw [q15 n (by omega)]
     have hN : 16 ≤ n + 3 := by omega
     have hsum :
-        (6 : ℤ) * sumProf5 (fun p => if validProfB p then (profCard p (n + 3) : ℤ) else 0) =
-        sumProf5 (fun p => if validProfB p then (profPoly6 p).1 else 0) * ((n + 3 : ℕ) : ℤ) ^ 3 +
-        sumProf5 (fun p => if validProfB p then (profPoly6 p).2.1 else 0) * ((n + 3 : ℕ) : ℤ) ^ 2 +
-        sumProf5 (fun p => if validProfB p then (profPoly6 p).2.2.1 else 0) * ((n + 3 : ℕ) : ℤ) +
-        sumProf5 (fun p => if validProfB p then (profPoly6 p).2.2.2 else 0) := by
-      unfold sumProf5
+        (6 : ℤ) * q26 (fun p => if q22 p then (q24 p (n + 3) : ℤ) else 0) =
+        q26 (fun p => if q22 p then (q23 p).1 else 0) * ((n + 3 : ℕ) : ℤ) ^ 3 +
+        q26 (fun p => if q22 p then (q23 p).2.1 else 0) * ((n + 3 : ℕ) : ℤ) ^ 2 +
+        q26 (fun p => if q22 p then (q23 p).2.2.1 else 0) * ((n + 3 : ℕ) : ℤ) +
+        q26 (fun p => if q22 p then (q23 p).2.2.2 else 0) := by
+      unfold q26
       simp only [Finset.mul_sum, Finset.sum_mul]
       rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun p0 _ => ?_
@@ -915,28 +915,28 @@ private lemma six_mul_a_ge2 (n : ℕ) (hn : 2 ≤ n) :
       refine Finset.sum_congr rfl fun p2 _ => ?_
       rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun p3 _ => ?_
-      by_cases hp : validProfB (fun r => match r with | ⟨0, _⟩ => p0 | ⟨1, _⟩ => p1 | ⟨2, _⟩ => p2 | ⟨3, _⟩ => p3) = true
+      by_cases hp : q22 (fun r => match r with | ⟨0, _⟩ => p0 | ⟨1, _⟩ => p1 | ⟨2, _⟩ => p2 | ⟨3, _⟩ => p3) = true
       · simp only [hp, ↓reduceIte]
-        exact six_mul_profCard_ge16 _ (n + 3) hN
+        exact q4 _ (n + 3) hN
       · simp [hp]
     rw [hsum, checkCoeffs.1, checkCoeffs.2.1, checkCoeffs.2.2.1, checkCoeffs.2.2.2]
     push_cast
     ring
-  · interval_cases n <;> simp [a_eq_sumProf5, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12]
+  · interval_cases n <;> simp [q15, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12]
 
 private lemma a_one : a 1 = 5 := by
-  rw [a_eq_sumProf5 1 (by omega)]
+  rw [q15 1 (by omega)]
   exact checkSmall.1
 
 private lemma a_zero : a 0 = 0 := by simp [a]
 
 private lemma a_rec (n : ℕ) (hn : 5 < n) :
     a n = 4 * a (n - 1) - 6 * a (n - 2) + 4 * a (n - 3) - a (n - 4) := by
-  have h0 := six_mul_a_ge2 n (by omega)
-  have h1 := six_mul_a_ge2 (n - 1) (by omega)
-  have h2 := six_mul_a_ge2 (n - 2) (by omega)
-  have h3 := six_mul_a_ge2 (n - 3) (by omega)
-  have h4 := six_mul_a_ge2 (n - 4) (by omega)
+  have h0 := q16 n (by omega)
+  have h1 := q16 (n - 1) (by omega)
+  have h2 := q16 (n - 2) (by omega)
+  have h3 := q16 (n - 3) (by omega)
+  have h4 := q16 (n - 4) (by omega)
   have c1 : ((n - 1 : ℕ) : ℤ) = (n : ℤ) - 1 := by omega
   have c2 : ((n - 2 : ℕ) : ℤ) = (n : ℤ) - 2 := by omega
   have c3 : ((n - 3 : ℕ) : ℤ) = (n : ℤ) - 3 := by omega
@@ -948,7 +948,7 @@ private theorem main_proved :
     (∀ n : ℕ, 2 ≤ n → 6 * a n = (n : ℤ)^3 + 15*(n : ℤ)^2 + 50*(n : ℤ) - 84) ∧
     (PowerSeries.mk a * (1 - X)^4 = X*(5 - 6*X + 12*X^2 - 18*X^3 + 8*X^4)) ∧
     (∀ n : ℕ, 5 < n → a n = 4*a (n-1) - 6*a (n-2) + 4*a (n-3) - a (n-4)) := by
-  refine ⟨six_mul_a_ge2, ?_, a_rec⟩
+  refine ⟨q16, ?_, a_rec⟩
   set F : PowerSeries ℤ := PowerSeries.mk a
   have hD : (1 - X : PowerSeries ℤ) ^ 4 = 1 - 4 * X + 6 * X ^ 2 - 4 * X ^ 3 + X ^ 4 := by ring
   have hR : X * (5 - 6 * X + 12 * X ^ 2 - 18 * X ^ 3 + 8 * X ^ 4 : PowerSeries ℤ) =
@@ -976,10 +976,10 @@ private theorem main_proved :
     PowerSeries.coeff_X, PowerSeries.coeff_C]
   have ha0 := a_zero
   have ha1 := a_one
-  have ha2 : a 2 = 14 := by have := six_mul_a_ge2 2 (by omega); omega
-  have ha3 : a 3 = 38 := by have := six_mul_a_ge2 3 (by omega); omega
-  have ha4 : a 4 = 70 := by have := six_mul_a_ge2 4 (by omega); omega
-  have ha5 : a 5 = 111 := by have := six_mul_a_ge2 5 (by omega); omega
+  have ha2 : a 2 = 14 := by have := q16 2 (by omega); omega
+  have ha3 : a 3 = 38 := by have := q16 3 (by omega); omega
+  have ha4 : a 4 = 70 := by have := q16 4 (by omega); omega
+  have ha5 : a 5 = 111 := by have := q16 5 (by omega); omega
   match n with
   | 0 => simp [F, ha0]
   | 1 => simp [F, ha0, ha1]

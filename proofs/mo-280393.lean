@@ -10,20 +10,21 @@ namespace OMA.P280393
 
 open MeasureTheory ProbabilityTheory Finset
 open scoped ENNReal BigOperators
+open Real Fintype
 
-lemma cosh_le_exp_sq_half (x : ℝ) : Real.cosh x ≤ Real.exp (x ^ 2 / 2) := by
-  have hnonneg : ∀ y : ℝ, 0 ≤ y → Real.cosh y ≤ Real.exp (y ^ 2 / 2) := by
+lemma d12 (x : ℝ) : cosh x ≤ exp (x ^ 2 / 2) := by
+  have hnonneg : ∀ y : ℝ, 0 ≤ y → cosh y ≤ exp (y ^ 2 / 2) := by
     intro y hy
-    have hsinh : ∀ t : ℝ, 0 ≤ t → Real.sinh t ≤ t * Real.cosh t := by
+    have hsinh : ∀ t : ℝ, 0 ≤ t → sinh t ≤ t * cosh t := by
       intro t ht
-      let g : ℝ → ℝ := fun z => z * Real.cosh z - Real.sinh z
+      let g : ℝ → ℝ := fun z => z * cosh z - sinh z
       have hg_mono : MonotoneOn g (Set.Ici 0) := by
         refine monotoneOn_of_deriv_nonneg (convex_Ici 0) ?_ ?_ ?_
         · exact ((continuous_id.mul Real.continuous_cosh).sub Real.continuous_sinh).continuousOn
         · exact ((differentiable_id.mul Real.differentiable_cosh).sub
             Real.differentiable_sinh).differentiableOn
         · intro z hz
-          have hd : HasDerivAt g (z * Real.sinh z) z := by
+          have hd : HasDerivAt g (z * sinh z) z := by
             have h1 := (hasDerivAt_id' z).mul (Real.hasDerivAt_cosh z)
             exact (h1.sub (Real.hasDerivAt_sinh z)).congr_deriv (by ring)
           rw [hd.deriv]
@@ -31,7 +32,7 @@ lemma cosh_le_exp_sq_half (x : ℝ) : Real.cosh x ≤ Real.exp (x ^ 2 / 2) := by
       have hg0 : g 0 ≤ g t := hg_mono (by simp : (0 : ℝ) ∈ Set.Ici 0) ht ht
       have hg0_eq : g 0 = 0 := by simp [g]
       linarith [hg0, hg0_eq]
-    let h : ℝ → ℝ := fun z => Real.exp (-z ^ 2 / 2) * Real.cosh z
+    let h : ℝ → ℝ := fun z => exp (-z ^ 2 / 2) * cosh z
     have hh_anti : AntitoneOn h (Set.Ici 0) := by
       refine antitoneOn_of_deriv_nonpos (convex_Ici 0) ?_ ?_ ?_
       · exact (((Real.continuous_exp.comp (by fun_prop)).mul Real.continuous_cosh)).continuousOn
@@ -40,36 +41,36 @@ lemma cosh_le_exp_sq_half (x : ℝ) : Real.cosh x ≤ Real.exp (x ^ 2 / 2) := by
       · intro z hz
         have hlin : HasDerivAt (fun t : ℝ => -t ^ 2 / 2) (-z) z :=
           (((hasDerivAt_pow 2 z).neg).div_const 2).congr_deriv (by ring)
-        have hd : HasDerivAt h (Real.exp (-z ^ 2 / 2) * (Real.sinh z - z * Real.cosh z)) z :=
+        have hd : HasDerivAt h (exp (-z ^ 2 / 2) * (sinh z - z * cosh z)) z :=
           (hlin.exp.mul (Real.hasDerivAt_cosh z)).congr_deriv (by ring)
         rw [hd.deriv]
         have hz0 : 0 ≤ z := le_of_lt (by simpa using hz)
-        exact mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (sub_nonpos.2 (hsinh z hz0))
+        exact mul_nonpos_of_nonneg_of_nonpos (exp_pos _).le (sub_nonpos.2 (hsinh z hz0))
     have hle1 : h y ≤ h 0 := hh_anti (by simp : (0 : ℝ) ∈ Set.Ici 0) hy hy
     have h0 : h 0 = 1 := by simp [h]
     rw [h0] at hle1
-    have hexp_pos : 0 < Real.exp (y ^ 2 / 2) := Real.exp_pos _
+    have hexp_pos : 0 < exp (y ^ 2 / 2) := exp_pos _
     calc
-      Real.cosh y = Real.exp (y ^ 2 / 2) * (Real.exp (-y ^ 2 / 2) * Real.cosh y) := by
+      cosh y = exp (y ^ 2 / 2) * (exp (-y ^ 2 / 2) * cosh y) := by
         rw [← mul_assoc, ← Real.exp_add, show y ^ 2 / 2 + -y ^ 2 / 2 = 0 by ring,
           Real.exp_zero, one_mul]
-      _ ≤ Real.exp (y ^ 2 / 2) * 1 := mul_le_mul_of_nonneg_left hle1 hexp_pos.le
-      _ = Real.exp (y ^ 2 / 2) := mul_one _
+      _ ≤ exp (y ^ 2 / 2) * 1 := mul_le_mul_of_nonneg_left hle1 hexp_pos.le
+      _ = exp (y ^ 2 / 2) := mul_one _
   rcases le_total 0 x with hx | hx
   · exact hnonneg x hx
   · simpa [Real.cosh_neg, neg_sq] using hnonneg (-x) (neg_nonneg.2 hx)
 
 def sgn (b : Bool) : ℝ := if b then 1 else -1
 
-def sgnVec {n : ℕ} (σ : Fin n → Bool) (i : Fin n) : ℝ := sgn (σ i)
+def d14 {n : ℕ} (σ : Fin n → Bool) (i : Fin n) : ℝ := sgn (σ i)
 
 lemma sgn_sq (b : Bool) : sgn b ^ 2 = 1 := by
   cases b <;> norm_num [sgn]
 
-lemma sgn_mul_sgn_self (b : Bool) : sgn b * sgn b = 1 := by
+lemma d15 (b : Bool) : sgn b * sgn b = 1 := by
   cases b <;> norm_num [sgn]
 
-lemma rademacher_prod_integral_eq_sum {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
+lemma d7 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
     [IsProbabilityMeasure P] (n : ℕ) (ε : Fin n → Ω → ℝ)
     (hmeas : ∀ i, Measurable (ε i)) (hindep : iIndepFun ε P)
     (hval : ∀ i ω, ε i ω = 1 ∨ ε i ω = -1)
@@ -77,7 +78,7 @@ lemma rademacher_prod_integral_eq_sum {Ω : Type} [MeasurableSpace Ω] (P : Meas
     (G : (Fin n → ℝ) → (Fin n → ℝ) → ℝ) :
     ∫ q : Ω × Ω, G (fun i => ε i q.1) (fun j => ε j q.2) ∂(P.prod P) =
       ((2 : ℝ) ^ (2 * n))⁻¹ *
-        ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool, G (sgnVec σ) (sgnVec τ) := by
+        ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool, G (d14 σ) (d14 τ) := by
   let A : (Fin n → Bool) → Set Ω := fun σ => ⋂ i : Fin n, {ω | ε i ω = sgn (σ i)}
   have hA_meas : ∀ σ, MeasurableSet (A σ) := fun σ =>
     MeasurableSet.iInter fun i => hmeas i (measurableSet_singleton _)
@@ -126,45 +127,45 @@ lemma rademacher_prod_integral_eq_sum {Ω : Type} [MeasurableSpace Ω] (P : Meas
     rw [Measure.prod_prod, hA_prob k.1, hA_prob k.2, ← pow_add, two_mul]
   have hfun : (fun q : Ω × Ω => G (fun i => ε i q.1) (fun j => ε j q.2)) =
       fun q => ∑ k : (Fin n → Bool) × (Fin n → Bool),
-        (B k).indicator (fun _ => G (sgnVec k.1) (sgnVec k.2)) q := by
+        (B k).indicator (fun _ => G (d14 k.1) (d14 k.2)) q := by
     ext q
     obtain ⟨σ, hσ⟩ := hA_cover q.1
     obtain ⟨τ, hτ⟩ := hA_cover q.2
     have hq : q ∈ B (σ, τ) := ⟨hσ, hτ⟩
     have hsum : ∑ k : (Fin n → Bool) × (Fin n → Bool),
-        (B k).indicator (fun _ => G (sgnVec k.1) (sgnVec k.2)) q = G (sgnVec σ) (sgnVec τ) := by
+        (B k).indicator (fun _ => G (d14 k.1) (d14 k.2)) q = G (d14 σ) (d14 τ) := by
       rw [Finset.sum_eq_single (σ, τ)]
       · simp [Set.indicator_of_mem hq]
       · intro k _ hk
         have hnot : q ∉ B k := fun hk' => Set.disjoint_left.1 (hB_disj hk.symm) hq hk'
         simp [Set.indicator_of_notMem hnot]
-      · intro hmem; exact absurd (Finset.mem_univ _) hmem
+      · intro hmem; exact absurd (mem_univ _) hmem
     rw [hsum]
-    have h1 : (fun i => ε i q.1) = sgnVec σ := by
+    have h1 : (fun i => ε i q.1) = d14 σ := by
       ext i; exact Set.mem_iInter.1 hσ i
-    have h2 : (fun j => ε j q.2) = sgnVec τ := by
+    have h2 : (fun j => ε j q.2) = d14 τ := by
       ext j; exact Set.mem_iInter.1 hτ j
     rw [h1, h2]
-  have hint_k : ∀ k ∈ (Finset.univ : Finset ((Fin n → Bool) × (Fin n → Bool))),
-      Integrable ((B k).indicator (fun _ => G (sgnVec k.1) (sgnVec k.2))) (P.prod P) := by
+  have o : ∀ k ∈ (univ : Finset ((Fin n → Bool) × (Fin n → Bool))),
+      Integrable ((B k).indicator (fun _ => G (d14 k.1) (d14 k.2))) (P.prod P) := by
     intro k _
     rw [integrable_indicator_iff (hB_meas k)]
     exact integrableOn_const (hs := measure_ne_top _ _)
-  rw [hfun, integral_finsetSum _ hint_k]
+  rw [hfun, integral_finsetSum _ o]
   simp_rw [integral_indicator (hB_meas _), setIntegral_const, smul_eq_mul,
     Measure.real_def, hB_prob]
   have htoReal : ((1 / 2 : ℝ≥0∞) ^ (2 * n)).toReal = ((2 : ℝ) ^ (2 * n))⁻¹ := by
     rw [ENNReal.toReal_pow, show (1 / 2 : ℝ≥0∞) = (2 : ℝ≥0∞)⁻¹ from one_div 2,
       ENNReal.toReal_inv, ENNReal.toReal_ofNat, inv_pow]
-  simp_rw [htoReal, ← Finset.mul_sum]
-  rw [Fintype.sum_prod_type]
+  simp_rw [htoReal, ← mul_sum]
+  rw [sum_prod_type]
 
-lemma sum_sgn_mul_sgn (n : ℕ) (i j : Fin n) :
+lemma d16 (n : ℕ) (i j : Fin n) :
     ∑ σ : Fin n → Bool, sgn (σ i) * sgn (σ j) = if i = j then (2 : ℝ) ^ n else 0 := by
   split_ifs with hij
   · subst hij
-    simp_rw [sgn_mul_sgn_self]
-    simp [Fintype.card_bool]
+    simp_rw [d15]
+    simp [card_bool]
   · let e : (Fin n → Bool) ≃ (Fin n → Bool) :=
       { toFun := fun σ => Function.update σ i (!(σ i))
         invFun := fun σ => Function.update σ i (!(σ i))
@@ -174,7 +175,7 @@ lemma sum_sgn_mul_sgn (n : ℕ) (i j : Fin n) :
         -(∑ σ : Fin n → Bool, sgn (σ i) * sgn (σ j)) := by
       conv_lhs => rw [← Fintype.sum_equiv e _ (fun σ => sgn (σ i) * sgn (σ j)) (fun _ => rfl)]
       rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun σ _ => ?_
+      refine sum_congr rfl fun σ _ => ?_
       have h1 : sgn ((e σ) i) = -sgn (σ i) := by
         cases hsi : σ i <;> simp [e, hsi, sgn]
       have h2 : sgn ((e σ) j) = sgn (σ j) := by
@@ -183,40 +184,40 @@ lemma sum_sgn_mul_sgn (n : ℕ) (i j : Fin n) :
       ring
     linarith
 
-lemma sum_sgn_sq (n : ℕ) (a : Fin n → ℝ) :
+lemma d8 (n : ℕ) (a : Fin n → ℝ) :
     ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, (∑ i : Fin n, sgn (σ i) * a i) ^ 2 =
       ∑ i : Fin n, a i ^ 2 := by
   have hexp : ∀ σ : Fin n → Bool,
       (∑ i : Fin n, sgn (σ i) * a i) ^ 2 =
         ∑ i : Fin n, ∑ j : Fin n, (a i * a j) * (sgn (σ i) * sgn (σ j)) := fun σ => by
     rw [sq, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
   simp_rw [hexp]
   have hswap : (∑ σ : Fin n → Bool, ∑ i : Fin n, ∑ j : Fin n, (a i * a j) * (sgn (σ i) * sgn (σ j))) =
       ∑ i : Fin n, ∑ j : Fin n, (a i * a j) * ∑ σ : Fin n → Bool, sgn (σ i) * sgn (σ j) := by
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← Finset.mul_sum]
+    rw [sum_comm]
+    refine sum_congr rfl fun i _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun j _ => ?_
+    rw [← mul_sum]
   rw [hswap]
-  simp only [sum_sgn_mul_sgn, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
+  simp only [d16, mul_ite, mul_zero, Finset.sum_ite_eq, mem_univ, ↓reduceIte,
     ← Finset.sum_mul, ← sq]
   have h2n : ((2 : ℝ) ^ n) ≠ 0 := by positivity
   field_simp [h2n]
 
-lemma rademacher_mgf_bound (n : ℕ) (a : Fin n → ℝ) (t : ℝ) :
-    ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, Real.exp (t * ∑ i : Fin n, sgn (σ i) * a i) ≤
-      Real.exp (t ^ 2 * (∑ i : Fin n, a i ^ 2) / 2) := by
-  have hprod : ∑ σ : Fin n → Bool, Real.exp (t * ∑ i : Fin n, sgn (σ i) * a i) =
-      ∏ i : Fin n, (Real.exp (t * a i) + Real.exp (-(t * a i))) := by
+lemma d17 (n : ℕ) (a : Fin n → ℝ) (t : ℝ) :
+    ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, exp (t * ∑ i : Fin n, sgn (σ i) * a i) ≤
+      exp (t ^ 2 * (∑ i : Fin n, a i ^ 2) / 2) := by
+  have hprod : ∑ σ : Fin n → Bool, exp (t * ∑ i : Fin n, sgn (σ i) * a i) =
+      ∏ i : Fin n, (exp (t * a i) + exp (-(t * a i))) := by
     have h1 : ∀ σ : Fin n → Bool,
-        Real.exp (t * ∑ i : Fin n, sgn (σ i) * a i) = ∏ i : Fin n, Real.exp (t * (sgn (σ i) * a i)) := by
+        exp (t * ∑ i : Fin n, sgn (σ i) * a i) = ∏ i : Fin n, exp (t * (sgn (σ i) * a i)) := by
       intro σ
-      rw [Finset.mul_sum, Real.exp_sum]
+      rw [mul_sum, Real.exp_sum]
     simp_rw [h1]
-    have h2 : (∏ i : Fin n, (Real.exp (t * a i) + Real.exp (-(t * a i)))) =
-        ∏ i : Fin n, ∑ b : Bool, Real.exp (t * (sgn b * a i)) := by
+    have h2 : (∏ i : Fin n, (exp (t * a i) + exp (-(t * a i)))) =
+        ∏ i : Fin n, ∑ b : Bool, exp (t * (sgn b * a i)) := by
       refine Finset.prod_congr rfl fun i _ => ?_
       rw [Fintype.sum_bool]
       simp [sgn]
@@ -225,49 +226,49 @@ lemma rademacher_mgf_bound (n : ℕ) (a : Fin n → ℝ) (t : ℝ) :
   have hpow : ((2 : ℝ) ^ n)⁻¹ = ∏ _i : Fin n, (1 / 2 : ℝ) := by
     simp [Finset.prod_const]
   rw [hpow, ← Finset.prod_mul_distrib]
-  have hterm : ∀ i ∈ (Finset.univ : Finset (Fin n)),
-      (1 / 2 : ℝ) * (Real.exp (t * a i) + Real.exp (-(t * a i))) ≤
-        Real.exp (t ^ 2 * a i ^ 2 / 2) := fun i _ => by
-    have hcosh : (1 / 2 : ℝ) * (Real.exp (t * a i) + Real.exp (-(t * a i))) = Real.cosh (t * a i) := by
+  have hterm : ∀ i ∈ (univ : Finset (Fin n)),
+      (1 / 2 : ℝ) * (exp (t * a i) + exp (-(t * a i))) ≤
+        exp (t ^ 2 * a i ^ 2 / 2) := fun i _ => by
+    have hcosh : (1 / 2 : ℝ) * (exp (t * a i) + exp (-(t * a i))) = cosh (t * a i) := by
       rw [Real.cosh_eq]; ring
     rw [hcosh]
-    simpa [mul_pow] using cosh_le_exp_sq_half (t * a i)
+    simpa [mul_pow] using d12 (t * a i)
   calc
-    ∏ i : Fin n, (1 / 2 : ℝ) * (Real.exp (t * a i) + Real.exp (-(t * a i)))
-      ≤ ∏ i : Fin n, Real.exp (t ^ 2 * a i ^ 2 / 2) :=
+    ∏ i : Fin n, (1 / 2 : ℝ) * (exp (t * a i) + exp (-(t * a i)))
+      ≤ ∏ i : Fin n, exp (t ^ 2 * a i ^ 2 / 2) :=
           Finset.prod_le_prod (fun i _ => by positivity) hterm
-    _ = Real.exp (∑ i : Fin n, (t ^ 2 * a i ^ 2 / 2)) := (Real.exp_sum _ _).symm
-    _ = Real.exp (t ^ 2 * (∑ i : Fin n, a i ^ 2) / 2) := by
+    _ = exp (∑ i : Fin n, (t ^ 2 * a i ^ 2 / 2)) := (Real.exp_sum _ _).symm
+    _ = exp (t ^ 2 * (∑ i : Fin n, a i ^ 2) / 2) := by
           congr 1
-          rw [← Finset.sum_div, ← Finset.mul_sum]
+          rw [← Finset.sum_div, ← mul_sum]
 
-lemma rademacher_fourth_moment (n : ℕ) (a : Fin n → ℝ) :
+lemma d1 (n : ℕ) (a : Fin n → ℝ) :
     ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, (∑ i : Fin n, sgn (σ i) * a i) ^ 4 ≤
-      48 * Real.exp (1 / 2) * (∑ i : Fin n, a i ^ 2) ^ 2 := by
+      48 * exp (1 / 2) * (∑ i : Fin n, a i ^ 2) ^ 2 := by
   set S2 : ℝ := ∑ i : Fin n, a i ^ 2
   by_cases hS2 : S2 = 0
   · have ha0 : ∀ i : Fin n, a i = 0 := by
       intro i
-      have hle : a i ^ 2 ≤ S2 := Finset.single_le_sum (fun j _ => sq_nonneg (a j)) (Finset.mem_univ i)
+      have hle : a i ^ 2 ≤ S2 := single_le_sum (fun j _ => sq_nonneg (a j)) (mem_univ i)
       rw [hS2] at hle
       nlinarith [sq_nonneg (a i)]
     simp [ha0, hS2]
   have hS2_pos : 0 < S2 := lt_of_le_of_ne (Finset.sum_nonneg fun i _ => sq_nonneg (a i)) (Ne.symm hS2)
-  let t : ℝ := (Real.sqrt S2)⁻¹
+  let t : ℝ := (sqrt S2)⁻¹
   have ht_pos : 0 < t := inv_pos.2 (Real.sqrt_pos.2 hS2_pos)
   have ht2 : t ^ 2 * S2 = 1 := by
-    simp only [t, inv_pow, Real.sq_sqrt hS2_pos.le]
+    simp only [t, inv_pow, sq_sqrt hS2_pos.le]
     field_simp [hS2_pos.ne']
-  have hmgf_pos := rademacher_mgf_bound n a t
-  have hmgf_neg := rademacher_mgf_bound n a (-t)
+  have hmgf_pos := d17 n a t
+  have hmgf_neg := d17 n a (-t)
   rw [neg_sq, ht2] at hmgf_neg
   rw [ht2] at hmgf_pos
-  have hpt : ∀ u : ℝ, u ^ 4 ≤ 24 * (Real.exp u + Real.exp (-u)) := fun u => by
+  have hpt : ∀ u : ℝ, u ^ 4 ≤ 24 * (exp u + exp (-u)) := fun u => by
     have hsum := Real.sum_le_exp_of_nonneg (abs_nonneg u) 5
     simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
       pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, pow_one, Nat.factorial_one,
       Nat.factorial_two, Nat.cast_ofNat] at hsum
-    have h4 : |u| ^ 4 / 24 ≤ Real.exp |u| := by
+    have h4 : |u| ^ 4 / 24 ≤ exp |u| := by
       have h0 : 0 ≤ (1 : ℝ) + |u| + |u| ^ 2 / 2 + |u| ^ 3 / ↑(Nat.factorial 3) := by positivity
       have hfac4 : (Nat.factorial 4 : ℝ) = 24 := by norm_num [Nat.factorial]
       rw [hfac4] at hsum
@@ -276,29 +277,29 @@ lemma rademacher_fourth_moment (n : ℕ) (a : Fin n → ℝ) :
       rcases le_total 0 u with h | h
       · rw [abs_of_nonneg h]
       · rw [abs_of_nonpos h]; ring
-    have hexp : Real.exp |u| ≤ Real.exp u + Real.exp (-u) := by
+    have hexp : exp |u| ≤ exp u + exp (-u) := by
       rcases le_total 0 u with hu | hu
-      · rw [abs_of_nonneg hu]; linarith [Real.exp_pos (-u)]
-      · rw [abs_of_nonpos hu]; linarith [Real.exp_pos u]
+      · rw [abs_of_nonneg hu]; linarith [exp_pos (-u)]
+      · rw [abs_of_nonpos hu]; linarith [exp_pos u]
     linarith
   have hsum4 : ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, (t * ∑ i : Fin n, sgn (σ i) * a i) ^ 4 ≤
-      48 * Real.exp (1 / 2) := by
+      48 * exp (1 / 2) := by
     calc
       ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, (t * ∑ i : Fin n, sgn (σ i) * a i) ^ 4
         ≤ ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool,
-            24 * (Real.exp (t * ∑ i : Fin n, sgn (σ i) * a i) +
-              Real.exp (-t * ∑ i : Fin n, sgn (σ i) * a i)) := by
+            24 * (exp (t * ∑ i : Fin n, sgn (σ i) * a i) +
+              exp (-t * ∑ i : Fin n, sgn (σ i) * a i)) := by
             gcongr with σ _
             simpa [neg_mul] using hpt (t * ∑ i : Fin n, sgn (σ i) * a i)
-      _ = 24 * (((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, Real.exp (t * ∑ i : Fin n, sgn (σ i) * a i) +
-            ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, Real.exp (-t * ∑ i : Fin n, sgn (σ i) * a i)) := by
-            rw [← Finset.mul_sum, Finset.sum_add_distrib]; ring
-      _ ≤ 24 * (Real.exp (1 / 2) + Real.exp (1 / 2)) := by
+      _ = 24 * (((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, exp (t * ∑ i : Fin n, sgn (σ i) * a i) +
+            ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, exp (-t * ∑ i : Fin n, sgn (σ i) * a i)) := by
+            rw [← mul_sum, Finset.sum_add_distrib]; ring
+      _ ≤ 24 * (exp (1 / 2) + exp (1 / 2)) := by
             gcongr
-      _ = 48 * Real.exp (1 / 2) := by ring
+      _ = 48 * exp (1 / 2) := by ring
   have hscale : (t ^ 4) * (((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, (∑ i : Fin n, sgn (σ i) * a i) ^ 4) =
       ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, (t * ∑ i : Fin n, sgn (σ i) * a i) ^ 4 := by
-    simp_rw [mul_pow, ← Finset.mul_sum]; ring
+    simp_rw [mul_pow, ← mul_sum]; ring
   rw [← hscale] at hsum4
   have ht4 : t ^ 4 = (S2 ^ 2)⁻¹ := by
     rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul]
@@ -309,108 +310,108 @@ lemma rademacher_fourth_moment (n : ℕ) (a : Fin n → ℝ) :
     ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, (∑ i : Fin n, sgn (σ i) * a i) ^ 4
       = S2 ^ 2 * ((S2 ^ 2)⁻¹ * (((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, (∑ i : Fin n, sgn (σ i) * a i) ^ 4)) := by
           field_simp [hS2_pos.ne']
-    _ ≤ S2 ^ 2 * (48 * Real.exp (1 / 2)) := mul_le_mul_of_nonneg_left hsum4 (sq_nonneg S2)
-    _ = 48 * Real.exp (1 / 2) * S2 ^ 2 := by ring
+    _ ≤ S2 ^ 2 * (48 * exp (1 / 2)) := mul_le_mul_of_nonneg_left hsum4 (sq_nonneg S2)
+    _ = 48 * exp (1 / 2) * S2 ^ 2 := by ring
 
-lemma rademacher_p_moment_upper (n : ℕ) (a : Fin n → ℝ) {p : ℝ} (hp : 2 ≤ p) :
+lemma d19 (n : ℕ) (a : Fin n → ℝ) {p : ℝ} (hp : 2 ≤ p) :
     ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, |∑ i : Fin n, sgn (σ i) * a i| ^ p ≤
-      (2 * ((Nat.ceil p).factorial : ℝ) * Real.exp (1 / 2) + 1) * (∑ i : Fin n, a i ^ 2) ^ (p / 2) := by
+      (2 * ((Nat.ceil p).factorial : ℝ) * exp (1 / 2) + 1) * (∑ i : Fin n, a i ^ 2) ^ (p / 2) := by
   set S2 : ℝ := ∑ i : Fin n, a i ^ 2
   have hp0 : 0 < p := by linarith
   by_cases hS2 : S2 = 0
   · have ha0 : ∀ i : Fin n, a i = 0 := fun i => by
-      have hle : a i ^ 2 ≤ S2 := Finset.single_le_sum (fun j _ => sq_nonneg (a j)) (Finset.mem_univ i)
+      have hle : a i ^ 2 ≤ S2 := single_le_sum (fun j _ => sq_nonneg (a j)) (mem_univ i)
       rw [hS2] at hle
       nlinarith [sq_nonneg (a i)]
-    simp [ha0, hS2, Real.zero_rpow hp0.ne', Real.zero_rpow (by positivity : p / 2 ≠ 0)]
+    simp [ha0, hS2, zero_rpow hp0.ne', zero_rpow (by positivity : p / 2 ≠ 0)]
   have hS2_pos : 0 < S2 := lt_of_le_of_ne (Finset.sum_nonneg fun i _ => sq_nonneg (a i)) (Ne.symm hS2)
-  let t : ℝ := (Real.sqrt S2)⁻¹
+  let t : ℝ := (sqrt S2)⁻¹
   have ht_pos : 0 < t := inv_pos.2 (Real.sqrt_pos.2 hS2_pos)
   have ht2 : t ^ 2 * S2 = 1 := by
-    simp only [t, inv_pow, Real.sq_sqrt hS2_pos.le]
+    simp only [t, inv_pow, sq_sqrt hS2_pos.le]
     field_simp [hS2_pos.ne']
-  have hmgf_pos := rademacher_mgf_bound n a t
-  have hmgf_neg := rademacher_mgf_bound n a (-t)
+  have hmgf_pos := d17 n a t
+  have hmgf_neg := d17 n a (-t)
   rw [neg_sq, ht2] at hmgf_neg
   rw [ht2] at hmgf_pos
   set m : ℕ := Nat.ceil p
   have hpm : p ≤ (m : ℝ) := Nat.le_ceil p
-  have hpt : ∀ u : ℝ, |u| ^ p ≤ (m.factorial : ℝ) * (Real.exp u + Real.exp (-u)) + 1 := fun u => by
+  have hpt : ∀ u : ℝ, |u| ^ p ≤ (m.factorial : ℝ) * (exp u + exp (-u)) + 1 := fun u => by
     have hpow : |u| ^ p ≤ |u| ^ m + 1 := by
       rcases le_or_gt |u| 1 with hu | hu
       · have h1 : |u| ^ p ≤ 1 := Real.rpow_le_one (abs_nonneg u) hu hp0.le
         linarith [pow_nonneg (abs_nonneg u) m]
-      · have h1 : |u| ^ p ≤ |u| ^ (m : ℝ) := Real.rpow_le_rpow_of_exponent_le hu.le hpm
-        rw [Real.rpow_natCast] at h1
+      · have h1 : |u| ^ p ≤ |u| ^ (m : ℝ) := rpow_le_rpow_of_exponent_le hu.le hpm
+        rw [rpow_natCast] at h1
         linarith
     have hsum := Real.sum_le_exp_of_nonneg (abs_nonneg u) (m + 1)
-    have hsingle : |u| ^ m / (m.factorial : ℝ) ≤ Real.exp |u| := by
+    have hsingle : |u| ^ m / (m.factorial : ℝ) ≤ exp |u| := by
       have hmem : m ∈ Finset.range (m + 1) := Finset.mem_range.2 (Nat.lt_succ_self m)
       have hle : |u| ^ m / (m.factorial : ℝ) ≤
           ∑ j ∈ Finset.range (m + 1), |u| ^ j / (j.factorial : ℝ) :=
-        Finset.single_le_sum (fun j _ => div_nonneg (pow_nonneg (abs_nonneg u) j)
+        single_le_sum (fun j _ => div_nonneg (pow_nonneg (abs_nonneg u) j)
           (Nat.cast_nonneg _)) hmem
       exact hle.trans hsum
-    have hfac : |u| ^ m ≤ (m.factorial : ℝ) * Real.exp |u| := by
+    have hfac : |u| ^ m ≤ (m.factorial : ℝ) * exp |u| := by
       have hmpos : (0 : ℝ) < m.factorial := by positivity
       rwa [div_le_iff₀ hmpos, mul_comm] at hsingle
-    have hexp : Real.exp |u| ≤ Real.exp u + Real.exp (-u) := by
+    have hexp : exp |u| ≤ exp u + exp (-u) := by
       rcases le_total 0 u with hu | hu
-      · rw [abs_of_nonneg hu]; linarith [Real.exp_pos (-u)]
-      · rw [abs_of_nonpos hu]; linarith [Real.exp_pos u]
+      · rw [abs_of_nonneg hu]; linarith [exp_pos (-u)]
+      · rw [abs_of_nonpos hu]; linarith [exp_pos u]
     have hfacpos : (0 : ℝ) ≤ (m.factorial : ℝ) := by positivity
     nlinarith
   have hsum_p : ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, |t * ∑ i : Fin n, sgn (σ i) * a i| ^ p ≤
-      2 * (m.factorial : ℝ) * Real.exp (1 / 2) + 1 := by
+      2 * (m.factorial : ℝ) * exp (1 / 2) + 1 := by
     calc
       ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, |t * ∑ i : Fin n, sgn (σ i) * a i| ^ p
         ≤ ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool,
-            ((m.factorial : ℝ) * (Real.exp (t * ∑ i : Fin n, sgn (σ i) * a i) +
-              Real.exp (-t * ∑ i : Fin n, sgn (σ i) * a i)) + 1) := by
+            ((m.factorial : ℝ) * (exp (t * ∑ i : Fin n, sgn (σ i) * a i) +
+              exp (-t * ∑ i : Fin n, sgn (σ i) * a i)) + 1) := by
             gcongr with σ _
             simpa [neg_mul] using hpt (t * ∑ i : Fin n, sgn (σ i) * a i)
       _ = (m.factorial : ℝ) * (((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool,
-              Real.exp (t * ∑ i : Fin n, sgn (σ i) * a i) +
+              exp (t * ∑ i : Fin n, sgn (σ i) * a i) +
             ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool,
-              Real.exp (-t * ∑ i : Fin n, sgn (σ i) * a i)) +
+              exp (-t * ∑ i : Fin n, sgn (σ i) * a i)) +
             ((2 : ℝ) ^ n)⁻¹ * ∑ _σ : Fin n → Bool, (1 : ℝ) := by
-            simp_rw [mul_add, Finset.sum_add_distrib, ← Finset.mul_sum]; ring
-      _ ≤ (m.factorial : ℝ) * (Real.exp (1 / 2) + Real.exp (1 / 2)) + 1 := by
+            simp_rw [mul_add, Finset.sum_add_distrib, ← mul_sum]; ring
+      _ ≤ (m.factorial : ℝ) * (exp (1 / 2) + exp (1 / 2)) + 1 := by
             have hcard : ((2 : ℝ) ^ n)⁻¹ * ∑ _σ : Fin n → Bool, (1 : ℝ) = 1 := by
-              simp [Fintype.card_bool]
+              simp [card_bool]
             rw [hcard]
             gcongr
-      _ = 2 * (m.factorial : ℝ) * Real.exp (1 / 2) + 1 := by ring
+      _ = 2 * (m.factorial : ℝ) * exp (1 / 2) + 1 := by ring
   have hscale : t ^ p * (((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, |∑ i : Fin n, sgn (σ i) * a i| ^ p) =
       ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, |t * ∑ i : Fin n, sgn (σ i) * a i| ^ p := by
-    simp_rw [abs_mul, abs_of_pos ht_pos, Real.mul_rpow ht_pos.le (abs_nonneg _), ← Finset.mul_sum]
+    simp_rw [abs_mul, abs_of_pos ht_pos, mul_rpow ht_pos.le (abs_nonneg _), ← mul_sum]
     ring
   rw [← hscale] at hsum_p
   have htp_inv : (t ^ p)⁻¹ = S2 ^ (p / 2) := by
     rw [show t ^ p = (S2 ^ (p / 2))⁻¹ from by
-      rw [show t = (S2 ^ (1 / 2 : ℝ))⁻¹ from by simp [t, Real.sqrt_eq_rpow],
-        Real.inv_rpow (Real.rpow_nonneg hS2_pos.le _), ← Real.rpow_mul hS2_pos.le]
+      rw [show t = (S2 ^ (1 / 2 : ℝ))⁻¹ from by simp [t, sqrt_eq_rpow],
+        Real.inv_rpow (rpow_nonneg hS2_pos.le _), ← rpow_mul hS2_pos.le]
       congr 2; ring, inv_inv]
   calc
     ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, |∑ i : Fin n, sgn (σ i) * a i| ^ p
       = (t ^ p)⁻¹ * (t ^ p * (((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, |∑ i : Fin n, sgn (σ i) * a i| ^ p)) := by
-          have htp0 : t ^ p ≠ 0 := (Real.rpow_pos_of_pos ht_pos _).ne'
+          have htp0 : t ^ p ≠ 0 := (rpow_pos_of_pos ht_pos _).ne'
           field_simp [htp0]
-    _ ≤ (t ^ p)⁻¹ * (2 * (m.factorial : ℝ) * Real.exp (1 / 2) + 1) :=
+    _ ≤ (t ^ p)⁻¹ * (2 * (m.factorial : ℝ) * exp (1 / 2) + 1) :=
           mul_le_mul_of_nonneg_left hsum_p (by positivity)
-    _ = (2 * (m.factorial : ℝ) * Real.exp (1 / 2) + 1) * S2 ^ (p / 2) := by
+    _ = (2 * (m.factorial : ℝ) * exp (1 / 2) + 1) * S2 ^ (p / 2) := by
           rw [htp_inv, mul_comm]
 
-lemma holder_lower_of_fourth {ι : Type*} [Fintype ι] (w : ℝ) (hw : 0 ≤ w)
+lemma d20 {ι : Type*} [Fintype ι] (w : ℝ) (hw : 0 ≤ w)
     (U : ι → ℝ) (hU : ∀ i, 0 ≤ U i) {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2)
     {K S2 : ℝ} (hK : 0 < K) (hS2 : 0 ≤ S2)
     (h2 : w * ∑ i : ι, U i ^ 2 = S2)
     (h4 : w * ∑ i : ι, U i ^ 4 ≤ K * S2 ^ 2) :
     K ^ (-(2 - p) / 2) * S2 ^ (p / 2) ≤ w * ∑ i : ι, U i ^ p := by
   by_cases hS : S2 = 0
-  · rw [hS, Real.zero_rpow (by linarith)]
+  · rw [hS, zero_rpow (by linarith)]
     simp only [mul_zero]
-    exact mul_nonneg hw (Finset.sum_nonneg fun i _ => Real.rpow_nonneg (hU i) _)
+    exact mul_nonneg hw (Finset.sum_nonneg fun i _ => rpow_nonneg (hU i) _)
   have hS_pos : 0 < S2 := lt_of_le_of_ne hS2 (Ne.symm hS)
   let θ : ℝ := 2 / (4 - p)
   have h4p : 0 < 4 - p := by linarith
@@ -428,75 +429,75 @@ lemma holder_lower_of_fourth {ι : Type*} [Fintype ι] (w : ℝ) (hw : 0 ≤ w)
       ((w ^ θ * U i ^ (p * θ))) * ((w ^ (1 - θ) * U i ^ (4 * (1 - θ)))) := fun i => by
     have hU2 : U i ^ 2 = U i ^ (p * θ) * U i ^ (4 * (1 - θ)) := by
       rcases eq_or_lt_of_le (hU i) with h0 | hpos
-      · rw [← h0, zero_pow (by norm_num), Real.zero_rpow (by positivity), zero_mul]
-      · rw [← Real.rpow_add hpos, ← Real.rpow_natCast]
+      · rw [← h0, zero_pow (by norm_num), zero_rpow (by positivity), zero_mul]
+      · rw [← rpow_add hpos, ← rpow_natCast]
         congr 1
         simp only [θ, Nat.cast_ofNat]
         field_simp [h4p.ne']
         ring
     have hw1 : w = w ^ θ * w ^ (1 - θ) := by
       rcases eq_or_lt_of_le hw with h0 | hpos
-      · rw [← h0, Real.zero_rpow hθ_pos.ne', zero_mul]
-      · rw [← Real.rpow_add hpos]
+      · rw [← h0, zero_rpow hθ_pos.ne', zero_mul]
+      · rw [← rpow_add hpos]
         simp
     calc
       w * U i ^ 2 = (w ^ θ * w ^ (1 - θ)) * (U i ^ (p * θ) * U i ^ (4 * (1 - θ))) := by
           rw [← hw1, ← hU2]
       _ = (w ^ θ * U i ^ (p * θ)) * (w ^ (1 - θ) * U i ^ (4 * (1 - θ))) := by ring
-  have hholder := Real.inner_le_Lp_mul_Lq Finset.univ
+  have hholder := Real.inner_le_Lp_mul_Lq univ
     (fun i : ι => w ^ θ * U i ^ (p * θ))
     (fun i : ι => w ^ (1 - θ) * U i ^ (4 * (1 - θ))) hconj
   have hlhs : ∑ i : ι, (w ^ θ * U i ^ (p * θ)) * (w ^ (1 - θ) * U i ^ (4 * (1 - θ))) = S2 := by
-    simp_rw [← hsplit, ← Finset.mul_sum, h2]
+    simp_rw [← hsplit, ← mul_sum, h2]
   have hr1 : ∑ i : ι, |w ^ θ * U i ^ (p * θ)| ^ q1 = w * ∑ i : ι, U i ^ p := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun i _ => ?_
     have hnn : 0 ≤ w ^ θ * U i ^ (p * θ) :=
-      mul_nonneg (Real.rpow_nonneg hw _) (Real.rpow_nonneg (hU i) _)
-    rw [abs_of_nonneg hnn, Real.mul_rpow (Real.rpow_nonneg hw _) (Real.rpow_nonneg (hU i) _),
-      ← Real.rpow_mul hw, ← Real.rpow_mul (hU i)]
-    simp only [q1, mul_inv_cancel₀ hθ_pos.ne', Real.rpow_one, mul_assoc, mul_one]
+      mul_nonneg (rpow_nonneg hw _) (rpow_nonneg (hU i) _)
+    rw [abs_of_nonneg hnn, mul_rpow (rpow_nonneg hw _) (rpow_nonneg (hU i) _),
+      ← rpow_mul hw, ← rpow_mul (hU i)]
+    simp only [q1, mul_inv_cancel₀ hθ_pos.ne', rpow_one, mul_assoc, mul_one]
   have hr2 : ∑ i : ι, |w ^ (1 - θ) * U i ^ (4 * (1 - θ))| ^ q2 = w * ∑ i : ι, U i ^ 4 := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun i _ => ?_
     have hnn : 0 ≤ w ^ (1 - θ) * U i ^ (4 * (1 - θ)) :=
-      mul_nonneg (Real.rpow_nonneg hw _) (Real.rpow_nonneg (hU i) _)
-    rw [abs_of_nonneg hnn, Real.mul_rpow (Real.rpow_nonneg hw _) (Real.rpow_nonneg (hU i) _),
-      ← Real.rpow_mul hw, ← Real.rpow_mul (hU i)]
+      mul_nonneg (rpow_nonneg hw _) (rpow_nonneg (hU i) _)
+    rw [abs_of_nonneg hnn, mul_rpow (rpow_nonneg hw _) (rpow_nonneg (hU i) _),
+      ← rpow_mul hw, ← rpow_mul (hU i)]
     have h1θ : 1 - θ ≠ 0 := sub_ne_zero.2 hθ_lt.ne'
-    simp only [q2, mul_inv_cancel₀ h1θ, Real.rpow_one, mul_assoc, ← Real.rpow_natCast]
+    simp only [q2, mul_inv_cancel₀ h1θ, rpow_one, mul_assoc, ← rpow_natCast]
     norm_num
   rw [hlhs, hr1, hr2] at hholder
   simp only [q1, q2, one_div, inv_inv] at hholder
   have hle : S2 ≤ (w * ∑ i : ι, U i ^ p) ^ θ * (K * S2 ^ 2) ^ (1 - θ) := by
-    refine hholder.trans (mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg
-      (mul_nonneg hw (Finset.sum_nonneg fun i _ => Real.rpow_nonneg (hU i) _)) _))
-    exact Real.rpow_le_rpow (mul_nonneg hw (Finset.sum_nonneg fun i _ => pow_nonneg (hU i) 4)) h4
+    refine hholder.trans (mul_le_mul_of_nonneg_left ?_ (rpow_nonneg
+      (mul_nonneg hw (Finset.sum_nonneg fun i _ => rpow_nonneg (hU i) _)) _))
+    exact rpow_le_rpow (mul_nonneg hw (Finset.sum_nonneg fun i _ => pow_nonneg (hU i) 4)) h4
       (sub_nonneg.2 hθ_lt.le)
   have hE_pos : 0 < w * ∑ i : ι, U i ^ p := by
     by_contra hle0
     push Not at hle0
     have h0 : w * ∑ i : ι, U i ^ p = 0 := le_antisymm hle0
-      (mul_nonneg hw (Finset.sum_nonneg fun i _ => Real.rpow_nonneg (hU i) _))
-    rw [h0, Real.zero_rpow hθ_pos.ne', zero_mul] at hle
+      (mul_nonneg hw (Finset.sum_nonneg fun i _ => rpow_nonneg (hU i) _))
+    rw [h0, zero_rpow hθ_pos.ne', zero_mul] at hle
     linarith
   have hdiv : S2 * (K * S2 ^ 2) ^ (-(1 - θ)) ≤ (w * ∑ i : ι, U i ^ p) ^ θ := by
-    have hpos2 : 0 < (K * S2 ^ 2) ^ (1 - θ) := Real.rpow_pos_of_pos (by positivity) _
+    have hpos2 : 0 < (K * S2 ^ 2) ^ (1 - θ) := rpow_pos_of_pos (by positivity) _
     rw [Real.rpow_neg (by positivity)]
     exact (mul_inv_le_iff₀ hpos2).2 (by simpa [mul_comm] using hle)
-  have hrpow := Real.rpow_le_rpow (by positivity) hdiv (inv_nonneg.2 hθ_pos.le)
-  rw [← Real.rpow_mul (by positivity), mul_inv_cancel₀ hθ_pos.ne', Real.rpow_one] at hrpow
+  have hrpow := rpow_le_rpow (by positivity) hdiv (inv_nonneg.2 hθ_pos.le)
+  rw [← rpow_mul (by positivity), mul_inv_cancel₀ hθ_pos.ne', rpow_one] at hrpow
   have hlhs_simp : (S2 * (K * S2 ^ 2) ^ (-(1 - θ))) ^ θ⁻¹ = K ^ (-(2 - p) / 2) * S2 ^ (p / 2) := by
-    rw [Real.mul_rpow hS_pos.le (by positivity), Real.mul_rpow hK.le (sq_nonneg S2),
-      Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul hK.le,
-      ← Real.rpow_mul (sq_nonneg S2), ← Real.rpow_natCast S2 2, ← Real.rpow_mul hS_pos.le,
-      mul_left_comm (S2 ^ θ⁻¹), ← Real.rpow_add hS_pos]
+    rw [mul_rpow hS_pos.le (by positivity), mul_rpow hK.le (sq_nonneg S2),
+      mul_rpow (by positivity) (by positivity), ← rpow_mul hK.le,
+      ← rpow_mul (sq_nonneg S2), ← rpow_natCast S2 2, ← rpow_mul hS_pos.le,
+      mul_left_comm (S2 ^ θ⁻¹), ← rpow_add hS_pos]
     congr 1
     · congr 1; simp only [θ]; field_simp [h4p.ne']; ring
     · congr 1; simp only [θ]; field_simp [h4p.ne']; ring
   rwa [hlhs_simp] at hrpow
 
-lemma rademacher_2d_sq (n : ℕ) (b : Fin n → Fin n → ℝ) :
+lemma d2 (n : ℕ) (b : Fin n → Fin n → ℝ) :
     ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool,
         (∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * b i j) ^ 2 =
       ∑ i : Fin n, ∑ j : Fin n, b i j ^ 2 := by
@@ -507,26 +508,26 @@ lemma rademacher_2d_sq (n : ℕ) (b : Fin n → Fin n → ℝ) :
     have heq : ∀ τ : Fin n → Bool,
         (∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * b i j) =
           ∑ j : Fin n, sgn (τ j) * (∑ i : Fin n, sgn (σ i) * b i j) := fun τ => by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => by ring
+      rw [sum_comm]
+      refine sum_congr rfl fun j _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun i _ => by ring
     simp_rw [heq]
-    exact sum_sgn_sq n (fun j => ∑ i : Fin n, sgn (σ i) * b i j)
+    exact d8 n (fun j => ∑ i : Fin n, sgn (σ i) * b i j)
   have h2 : ((2 : ℝ) ^ (2 * n))⁻¹ = ((2 : ℝ) ^ n)⁻¹ * ((2 : ℝ) ^ n)⁻¹ := by
     rw [two_mul, pow_add, mul_inv]
-  rw [h2, mul_assoc, Finset.mul_sum]
+  rw [h2, mul_assoc, mul_sum]
   simp_rw [hinner]
-  conv_lhs => rw [Finset.sum_comm]
-  rw [Finset.mul_sum]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => sum_sgn_sq n (fun i => b i j)
+  conv_lhs => rw [sum_comm]
+  rw [mul_sum]
+  conv_rhs => rw [sum_comm]
+  refine sum_congr rfl fun j _ => d8 n (fun i => b i j)
 
-lemma rademacher_2d_fourth (n : ℕ) (b : Fin n → Fin n → ℝ) :
+lemma d11 (n : ℕ) (b : Fin n → Fin n → ℝ) :
     ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool,
         (∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * b i j) ^ 4 ≤
-      (48 * Real.exp (1 / 2)) ^ 2 * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) ^ 2 := by
-  let K4 : ℝ := 48 * Real.exp (1 / 2)
+      (48 * exp (1 / 2)) ^ 2 * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) ^ 2 := by
+  let K4 : ℝ := 48 * exp (1 / 2)
   have hK4_pos : 0 < K4 := by positivity
   have hinner : ∀ σ : Fin n → Bool,
       ((2 : ℝ) ^ n)⁻¹ * ∑ τ : Fin n → Bool,
@@ -535,12 +536,12 @@ lemma rademacher_2d_fourth (n : ℕ) (b : Fin n → Fin n → ℝ) :
     have heq : ∀ τ : Fin n → Bool,
         (∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * b i j) =
           ∑ j : Fin n, sgn (τ j) * (∑ i : Fin n, sgn (σ i) * b i j) := fun τ => by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => by ring
+      rw [sum_comm]
+      refine sum_congr rfl fun j _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun i _ => by ring
     simp_rw [heq]
-    exact rademacher_fourth_moment n (fun j => ∑ i : Fin n, sgn (σ i) * b i j)
+    exact d1 n (fun j => ∑ i : Fin n, sgn (σ i) * b i j)
   have h2 : ((2 : ℝ) ^ (2 * n))⁻¹ = ((2 : ℝ) ^ n)⁻¹ * ((2 : ℝ) ^ n)⁻¹ := by
     rw [two_mul, pow_add, mul_inv]
   have hle1 : ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, ((2 : ℝ) ^ n)⁻¹ *
@@ -549,8 +550,8 @@ lemma rademacher_2d_fourth (n : ℕ) (b : Fin n → Fin n → ℝ) :
         (∑ j : Fin n, (∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ 2) := by
     rw [mul_left_comm K4]
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    rw [Finset.mul_sum]
-    exact Finset.sum_le_sum fun σ _ => hinner σ
+    rw [mul_sum]
+    exact sum_le_sum fun σ _ => hinner σ
   have hcs : ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool,
         (∑ j : Fin n, (∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ 2 ≤
       K4 * (∑ j : Fin n, ∑ i : Fin n, b i j ^ 2) ^ 2 := by
@@ -565,22 +566,22 @@ lemma rademacher_2d_fourth (n : ℕ) (b : Fin n → Fin n → ℝ) :
           (∑ i : Fin n, sgn (σ i) * b i j₁) ^ 2 * (∑ i : Fin n, sgn (σ i) * b i j₂) ^ 2 =
         ∑ j₁ : Fin n, ∑ j₂ : Fin n, ∑ σ : Fin n → Bool,
           (∑ i : Fin n, sgn (σ i) * b i j₁) ^ 2 * (∑ i : Fin n, sgn (σ i) * b i j₂) ^ 2 := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j₁ _ => Finset.sum_comm
-    rw [hswap, Finset.mul_sum]
+      rw [sum_comm]
+      refine sum_congr rfl fun j₁ _ => sum_comm
+    rw [hswap, mul_sum]
     have hpair : ∀ j₁ j₂ : Fin n,
         ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool,
             (∑ i : Fin n, sgn (σ i) * b i j₁) ^ 2 * (∑ i : Fin n, sgn (σ i) * b i j₂) ^ 2 ≤
           K4 * (∑ i : Fin n, b i j₁ ^ 2) * (∑ i : Fin n, b i j₂ ^ 2) := fun j₁ j₂ => by
-      have hcs1 := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
+      have hcs1 := Finset.sum_mul_sq_le_sq_mul_sq univ
         (fun σ : Fin n → Bool => (∑ i : Fin n, sgn (σ i) * b i j₁) ^ 2)
         (fun σ : Fin n → Bool => (∑ i : Fin n, sgn (σ i) * b i j₂) ^ 2)
       have hsq1 : (∑ σ : Fin n → Bool, (∑ i : Fin n, sgn (σ i) * b i j₁) ^ 2 *
           (∑ i : Fin n, sgn (σ i) * b i j₂) ^ 2) ^ 2 ≤
           (K4 * (2 : ℝ) ^ n * (∑ i : Fin n, b i j₁ ^ 2) ^ 2) *
             (K4 * (2 : ℝ) ^ n * (∑ i : Fin n, b i j₂ ^ 2) ^ 2) := by
-        have h4a := rademacher_fourth_moment n (fun i => b i j₁)
-        have h4b := rademacher_fourth_moment n (fun i => b i j₂)
+        have h4a := d1 n (fun i => b i j₁)
+        have h4b := d1 n (fun i => b i j₂)
         have h2n : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
         have ha' : ∑ σ : Fin n → Bool, ((∑ i : Fin n, sgn (σ i) * b i j₁) ^ 2) ^ 2 ≤
             K4 * (2 : ℝ) ^ n * (∑ i : Fin n, b i j₁ ^ 2) ^ 2 := by
@@ -624,53 +625,53 @@ lemma rademacher_2d_fourth (n : ℕ) (b : Fin n → Fin n → ℝ) :
           (∑ i : Fin n, sgn (σ i) * b i j₁) ^ 2 * (∑ i : Fin n, sgn (σ i) * b i j₂) ^ 2
         = ∑ j₁ : Fin n, ∑ j₂ : Fin n, ((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool,
             (∑ i : Fin n, sgn (σ i) * b i j₁) ^ 2 * (∑ i : Fin n, sgn (σ i) * b i j₂) ^ 2 := by
-            refine Finset.sum_congr rfl fun _ _ => Finset.mul_sum _ _ _
+            refine sum_congr rfl fun _ _ => mul_sum _ _ _
       _ ≤ ∑ j₁ : Fin n, ∑ j₂ : Fin n, K4 * (∑ i : Fin n, b i j₁ ^ 2) * (∑ i : Fin n, b i j₂ ^ 2) := by
-            exact Finset.sum_le_sum fun j₁ _ => Finset.sum_le_sum fun j₂ _ => hpair j₁ j₂
+            exact sum_le_sum fun j₁ _ => sum_le_sum fun j₂ _ => hpair j₁ j₂
       _ = K4 * (∑ j : Fin n, ∑ i : Fin n, b i j ^ 2) ^ 2 := by
             rw [sq, Finset.sum_mul_sum]
-            simp_rw [mul_assoc, ← Finset.mul_sum]
+            simp_rw [mul_assoc, ← mul_sum]
   have hsum_comm : ∑ j : Fin n, ∑ i : Fin n, b i j ^ 2 = ∑ i : Fin n, ∑ j : Fin n, b i j ^ 2 :=
-    Finset.sum_comm
+    sum_comm
   rw [hsum_comm] at hcs
   calc
     ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool,
         (∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * b i j) ^ 4
       ≤ K4 * (((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool,
           (∑ j : Fin n, (∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ 2) := by
-          simpa [h2, mul_assoc, Finset.mul_sum] using hle1
+          simpa [h2, mul_assoc, mul_sum] using hle1
     _ ≤ K4 * (K4 * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) ^ 2) :=
           mul_le_mul_of_nonneg_left hcs hK4_pos.le
-    _ = (48 * Real.exp (1 / 2)) ^ 2 * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) ^ 2 := by
+    _ = (48 * exp (1 / 2)) ^ 2 * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) ^ 2 := by
           simp only [K4]; ring
 
-lemma rademacher_2d_lower {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2) (n : ℕ) (b : Fin n → Fin n → ℝ) :
-    ((48 * Real.exp (1 / 2)) ^ 2) ^ (-(2 - p) / 2) * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) ^ (p / 2) ≤
+lemma d4 {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2) (n : ℕ) (b : Fin n → Fin n → ℝ) :
+    ((48 * exp (1 / 2)) ^ 2) ^ (-(2 - p) / 2) * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) ^ (p / 2) ≤
       ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool,
         |∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * b i j| ^ p := by
   let U : (Fin n → Bool) × (Fin n → Bool) → ℝ :=
     fun k => |∑ i : Fin n, ∑ j : Fin n, sgn (k.1 i) * sgn (k.2 j) * b i j|
   have h2 : ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : (Fin n → Bool) × (Fin n → Bool), U k ^ 2 =
       ∑ i : Fin n, ∑ j : Fin n, b i j ^ 2 := by
-    rw [Fintype.sum_prod_type]
-    simpa [U, sq_abs] using rademacher_2d_sq n b
+    rw [sum_prod_type]
+    simpa [U, sq_abs] using d2 n b
   have h4 : ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : (Fin n → Bool) × (Fin n → Bool), U k ^ 4 ≤
-      (48 * Real.exp (1 / 2)) ^ 2 * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) ^ 2 := by
-    rw [Fintype.sum_prod_type]
+      (48 * exp (1 / 2)) ^ 2 * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) ^ 2 := by
+    rw [sum_prod_type]
     have hpow4 : ∀ x : ℝ, |x| ^ 4 = x ^ 4 := fun x => by
       rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, sq_abs, ← pow_mul]
-    simpa [U, hpow4] using rademacher_2d_fourth n b
-  have hres := holder_lower_of_fourth ((2 : ℝ) ^ (2 * n))⁻¹ (by positivity) U
+    simpa [U, hpow4] using d11 n b
+  have hres := d20 ((2 : ℝ) ^ (2 * n))⁻¹ (by positivity) U
     (fun _ => abs_nonneg _) hp1 hp2 (by positivity)
     (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _) h2 h4
-  rwa [Fintype.sum_prod_type] at hres
+  rwa [sum_prod_type] at hres
 
-lemma rademacher_2d_upper {p : ℝ} (hp : 2 ≤ p) (n : ℕ) (b : Fin n → Fin n → ℝ) :
+lemma d10 {p : ℝ} (hp : 2 ≤ p) (n : ℕ) (b : Fin n → Fin n → ℝ) :
     ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool,
         |∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * b i j| ^ p ≤
-      (2 * ((Nat.ceil p).factorial : ℝ) * Real.exp (1 / 2) + 1) ^ 2 *
+      (2 * ((Nat.ceil p).factorial : ℝ) * exp (1 / 2) + 1) ^ 2 *
         (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) ^ (p / 2) := by
-  let B : ℝ := 2 * ((Nat.ceil p).factorial : ℝ) * Real.exp (1 / 2) + 1
+  let B : ℝ := 2 * ((Nat.ceil p).factorial : ℝ) * exp (1 / 2) + 1
   have hB_pos : 0 < B := by positivity
   have hp0 : 0 < p := by linarith
   have hinner : ∀ σ : Fin n → Bool,
@@ -680,12 +681,12 @@ lemma rademacher_2d_upper {p : ℝ} (hp : 2 ≤ p) (n : ℕ) (b : Fin n → Fin 
     have heq : ∀ τ : Fin n → Bool,
         (∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * b i j) =
           ∑ j : Fin n, sgn (τ j) * (∑ i : Fin n, sgn (σ i) * b i j) := fun τ => by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => by ring
+      rw [sum_comm]
+      refine sum_congr rfl fun j _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun i _ => by ring
     simp_rw [heq]
-    exact rademacher_p_moment_upper n (fun j => ∑ i : Fin n, sgn (σ i) * b i j) hp
+    exact d19 n (fun j => ∑ i : Fin n, sgn (σ i) * b i j) hp
   have h2 : ((2 : ℝ) ^ (2 * n))⁻¹ = ((2 : ℝ) ^ n)⁻¹ * ((2 : ℝ) ^ n)⁻¹ := by
     rw [two_mul, pow_add, mul_inv]
   have hle1 : ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool,
@@ -694,54 +695,54 @@ lemma rademacher_2d_upper {p : ℝ} (hp : 2 ≤ p) (n : ℕ) (b : Fin n → Fin 
         (∑ j : Fin n, (∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ (p / 2)) := by
     rw [h2, mul_assoc, mul_left_comm B]
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    rw [Finset.mul_sum, Finset.mul_sum]
-    exact Finset.sum_le_sum fun σ _ => hinner σ
+    rw [mul_sum, mul_sum]
+    exact sum_le_sum fun σ _ => hinner σ
   have hr : 1 ≤ p / 2 := by linarith
   have hq_pos : 0 < p / 2 := by linarith
   let r : ℝ := p / 2
   let qr : ℝ≥0∞ := ENNReal.ofReal r
   have : Fact (1 ≤ qr) := ⟨by simpa [qr] using ENNReal.ofReal_le_ofReal hr⟩
-  have hqr_toReal : qr.toReal = r := ENNReal.toReal_ofReal hq_pos.le
+  have l : qr.toReal = r := ENNReal.toReal_ofReal hq_pos.le
   let v : Fin n → PiLp qr (fun _ : Fin n → Bool => ℝ) := fun j =>
     WithLp.toLp qr (fun σ : Fin n → Bool => (∑ i : Fin n, sgn (σ i) * b i j) ^ 2)
   have hv_norm : ∀ j : Fin n, ‖v j‖ = (∑ σ : Fin n → Bool,
       ((∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ r) ^ (1 / r) := fun j => by
-    rw [PiLp.norm_eq_sum (by rw [hqr_toReal]; exact hq_pos)]
-    simp only [hqr_toReal, v, Real.norm_eq_abs, abs_sq, one_div]
+    rw [PiLp.norm_eq_sum (by rw [l]; exact hq_pos)]
+    simp only [l, v, norm_eq_abs, abs_sq, one_div]
   have hsum_norm : ‖∑ j : Fin n, v j‖ = (∑ σ : Fin n → Bool,
       (∑ j : Fin n, (∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ r) ^ (1 / r) := by
-    rw [PiLp.norm_eq_sum (by rw [hqr_toReal]; exact hq_pos)]
-    simp only [hqr_toReal, one_div]
+    rw [PiLp.norm_eq_sum (by rw [l]; exact hq_pos)]
+    simp only [l, one_div]
     congr 1
-    refine Finset.sum_congr rfl fun σ _ => ?_
+    refine sum_congr rfl fun σ _ => ?_
     have hval : (∑ j : Fin n, v j).ofLp σ = ∑ j : Fin n, (∑ i : Fin n, sgn (σ i) * b i j) ^ 2 := by
       simp [v]
-    rw [hval, Real.norm_eq_abs, abs_of_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
+    rw [hval, norm_eq_abs, abs_of_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
   have htri : (∑ σ : Fin n → Bool,
       (∑ j : Fin n, (∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ r) ^ (1 / r) ≤
       ∑ j : Fin n, (∑ σ : Fin n → Bool,
         ((∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ r) ^ (1 / r) := by
     rw [← hsum_norm]
     simp_rw [← hv_norm]
-    exact norm_sum_le Finset.univ v
+    exact norm_sum_le univ v
   have h1d : ∀ j : Fin n,
       (((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool, ((∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ r) ^ (1 / r) ≤
         B ^ (1 / r) * (∑ i : Fin n, b i j ^ 2) := fun j => by
-    have hupp := rademacher_p_moment_upper n (fun i => b i j) hp
+    have hupp := d19 n (fun i => b i j) hp
     have heq : ∀ σ : Fin n → Bool, ((∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ r =
         |∑ i : Fin n, sgn (σ i) * b i j| ^ p := fun σ => by
-      rw [← sq_abs, ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _)]
+      rw [← sq_abs, ← rpow_natCast, ← rpow_mul (abs_nonneg _)]
       congr 1; simp [r]; ring
     simp_rw [heq]
-    have hrpow := Real.rpow_le_rpow (by positivity) hupp (by positivity : 0 ≤ 1 / r)
-    rw [Real.mul_rpow hB_pos.le (by positivity), ← Real.rpow_mul (Finset.sum_nonneg fun _ _ => sq_nonneg _)] at hrpow
+    have hrpow := rpow_le_rpow (by positivity) hupp (by positivity : 0 ≤ 1 / r)
+    rw [mul_rpow hB_pos.le (by positivity), ← rpow_mul (Finset.sum_nonneg fun _ _ => sq_nonneg _)] at hrpow
     have hexp : (p / 2) * (1 / r) = 1 := by simp [r]; field_simp [hp0.ne']
-    rwa [hexp, Real.rpow_one] at hrpow
+    rwa [hexp, rpow_one] at hrpow
   have hcomb : (((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool,
       (∑ j : Fin n, (∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ r) ^ (1 / r) ≤
       B ^ (1 / r) * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) := by
     have h2n : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
-    rw [Real.mul_rpow (by positivity) (Finset.sum_nonneg fun _ _ => Real.rpow_nonneg
+    rw [mul_rpow (by positivity) (Finset.sum_nonneg fun _ _ => rpow_nonneg
       (Finset.sum_nonneg fun _ _ => sq_nonneg _) _)]
     calc
       (((2 : ℝ) ^ n)⁻¹) ^ (1 / r) *
@@ -751,18 +752,18 @@ lemma rademacher_2d_upper {p : ℝ} (hp : 2 ≤ p) (n : ℕ) (b : Fin n → Fin 
           mul_le_mul_of_nonneg_left htri (by positivity)
       _ = ∑ j : Fin n, (((2 : ℝ) ^ n)⁻¹ * ∑ σ : Fin n → Bool,
             ((∑ i : Fin n, sgn (σ i) * b i j) ^ 2) ^ r) ^ (1 / r) := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ => ?_
-          rw [← Real.mul_rpow (by positivity) (Finset.sum_nonneg fun _ _ => Real.rpow_nonneg (sq_nonneg _) _)]
+          rw [mul_sum]
+          refine sum_congr rfl fun j _ => ?_
+          rw [← mul_rpow (by positivity) (Finset.sum_nonneg fun _ _ => rpow_nonneg (sq_nonneg _) _)]
       _ ≤ ∑ j : Fin n, B ^ (1 / r) * (∑ i : Fin n, b i j ^ 2) := by
           gcongr with j _
           exact h1d j
       _ = B ^ (1 / r) * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) := by
-          rw [← Finset.mul_sum, Finset.sum_comm]
-  have hraised := Real.rpow_le_rpow (by positivity) hcomb hq_pos.le
-  rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hq_pos.ne', Real.rpow_one,
-    Real.mul_rpow (by positivity) (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _),
-    ← Real.rpow_mul hB_pos.le, one_div_mul_cancel hq_pos.ne', Real.rpow_one] at hraised
+          rw [← mul_sum, sum_comm]
+  have hraised := rpow_le_rpow (by positivity) hcomb hq_pos.le
+  rw [← rpow_mul (by positivity), one_div_mul_cancel hq_pos.ne', rpow_one,
+    mul_rpow (by positivity) (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _),
+    ← rpow_mul hB_pos.le, one_div_mul_cancel hq_pos.ne', rpow_one] at hraised
   calc
     ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool,
         |∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * b i j| ^ p
@@ -772,108 +773,108 @@ lemma rademacher_2d_upper {p : ℝ} (hp : 2 ≤ p) (n : ℕ) (b : Fin n → Fin 
           mul_le_mul_of_nonneg_left hraised hB_pos.le
     _ = B ^ 2 * (∑ i : Fin n, ∑ j : Fin n, b i j ^ 2) ^ (p / 2) := by ring
 
-lemma eLpNorm_toReal_rpow_eq_integral {X : Type} [MeasurableSpace X] (μ : Measure X)
+lemma d13 {X : Type} [MeasurableSpace X] (μ : Measure X)
     {p : ℝ} (hp : 0 < p) {g : X → ℝ} (hg : MemLp g (ENNReal.ofReal p) μ) :
     (eLpNorm g (ENNReal.ofReal p) μ).toReal ^ p = ∫ x : X, |g x| ^ p ∂μ := by
   have hq0 : ENNReal.ofReal p ≠ 0 := ENNReal.ofReal_ne_zero_iff.2 hp
   have hqtop : ENNReal.ofReal p ≠ ⊤ := ENNReal.ofReal_ne_top
   have hint : Integrable (fun x : X => |g x| ^ p) μ := by
-    simpa [Real.norm_eq_abs, ENNReal.toReal_ofReal hp.le] using hg.integrable_norm_rpow hq0 hqtop
+    simpa [norm_eq_abs, ENNReal.toReal_ofReal hp.le] using hg.integrable_norm_rpow hq0 hqtop
   have hnn : 0 ≤ᵐ[μ] fun x : X => |g x| ^ p :=
-    Filter.Eventually.of_forall fun _ => Real.rpow_nonneg (abs_nonneg _) _
+    Filter.Eventually.of_forall fun _ => rpow_nonneg (abs_nonneg _) _
   have hlint : ∫⁻ x : X, ‖g x‖ₑ ^ p ∂μ = ENNReal.ofReal (∫ x : X, |g x| ^ p ∂μ) := by
     rw [ofReal_integral_eq_lintegral_ofReal hint hnn]
     refine lintegral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
     dsimp only
     rw [Real.enorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hp.le]
   rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hq0 hqtop, ENNReal.toReal_ofReal hp.le, hlint,
-    ENNReal.ofReal_rpow_of_nonneg (integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _)
+    ENNReal.ofReal_rpow_of_nonneg (integral_nonneg fun _ => rpow_nonneg (abs_nonneg _) _)
       (by positivity),
-    ENNReal.toReal_ofReal (Real.rpow_nonneg (integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _) _),
-    ← Real.rpow_mul (integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _),
-    one_div_mul_cancel hp.ne', Real.rpow_one]
+    ENNReal.toReal_ofReal (rpow_nonneg (integral_nonneg fun _ => rpow_nonneg (abs_nonneg _) _) _),
+    ← rpow_mul (integral_nonneg fun _ => rpow_nonneg (abs_nonneg _) _),
+    one_div_mul_cancel hp.ne', rpow_one]
 
-lemma memLp_finset_sum {X : Type} [MeasurableSpace X] (μ : Measure X) {q : ENNReal} (_hq : 1 ≤ q)
+lemma d18 {X : Type} [MeasurableSpace X] (μ : Measure X) {q : ENNReal} (_hq : 1 ≤ q)
     {ι : Type*} (s : Finset ι) (g : ι → X → ℝ) (hg : ∀ i ∈ s, MemLp (g i) q μ) :
     MemLp (fun x => ∑ i ∈ s, g i x) q μ :=
   MeasureTheory.memLp_finsetSum s hg
 
-lemma memLp_sqSum {X : Type} [MeasurableSpace X] (μ : Measure X) {p : ℝ} (hp : 1 ≤ p)
+lemma d5 {X : Type} [MeasurableSpace X] (μ : Measure X) {p : ℝ} (hp : 1 ≤ p)
     (n : ℕ) (f : Fin n → Fin n → X → ℝ) (hf : ∀ i j, MemLp (f i j) (ENNReal.ofReal p) μ) :
-    MemLp (fun x => Real.sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)) (ENNReal.ofReal p) μ := by
+    MemLp (fun x => sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)) (ENNReal.ofReal p) μ := by
   have hsum_mem : MemLp (fun x => ∑ i : Fin n, ∑ j : Fin n, |f i j x|) (ENNReal.ofReal p) μ := by
-    refine memLp_finset_sum μ (by simpa using ENNReal.ofReal_le_ofReal hp) Finset.univ
+    refine d18 μ (by simpa using ENNReal.ofReal_le_ofReal hp) univ
       (fun i x => ∑ j : Fin n, |f i j x|) fun i _ =>
-      memLp_finset_sum μ (by simpa using ENNReal.ofReal_le_ofReal hp) Finset.univ
-        (fun j x => |f i j x|) fun j _ => by simpa [Real.norm_eq_abs] using (hf i j).norm
+      d18 μ (by simpa using ENNReal.ofReal_le_ofReal hp) univ
+        (fun j x => |f i j x|) fun j _ => by simpa [norm_eq_abs] using (hf i j).norm
   have haes : AEStronglyMeasurable
-      (fun x => Real.sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)) μ := by
+      (fun x => sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)) μ := by
     have h1 : AEStronglyMeasurable (fun x => ∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2) μ := by
       have hsum_fn : (fun x => ∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2) =
           ∑ i : Fin n, ∑ j : Fin n, fun x => f i j x ^ 2 := by
         ext x; simp
       rw [hsum_fn]
-      exact Finset.aestronglyMeasurable_sum (M := ℝ) (Finset.univ : Finset (Fin n)) fun i _ =>
-        Finset.aestronglyMeasurable_sum (M := ℝ) (Finset.univ : Finset (Fin n)) fun j _ =>
+      exact aestronglyMeasurable_sum (M := ℝ) (univ : Finset (Fin n)) fun i _ =>
+        aestronglyMeasurable_sum (M := ℝ) (univ : Finset (Fin n)) fun j _ =>
           (hf i j).aestronglyMeasurable.pow 2
     exact Real.continuous_sqrt.comp_aestronglyMeasurable h1
   refine hsum_mem.mono' haes (Filter.Eventually.of_forall fun x => ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_le_left
+  rw [norm_eq_abs, abs_of_nonneg (sqrt_nonneg _), Real.sqrt_le_left
     (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _)]
   have hsq : ∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2 ≤
       (∑ i : Fin n, ∑ j : Fin n, |f i j x|) ^ 2 := by
     calc
       ∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2
         = ∑ k : Fin n × Fin n, |f k.1 k.2 x| ^ 2 := by
-            rw [Fintype.sum_prod_type]
+            rw [sum_prod_type]
             simp only [sq_abs]
       _ ≤ (∑ k : Fin n × Fin n, |f k.1 k.2 x|) ^ 2 := by
             refine Finset.sum_sq_le_sq_sum_of_nonneg (fun k _ => abs_nonneg _)
       _ = (∑ i : Fin n, ∑ j : Fin n, |f i j x|) ^ 2 := by
-            rw [Fintype.sum_prod_type]
+            rw [sum_prod_type]
   exact hsq
 
-lemma rademacher_card_mean_rpow_ge {ι : Type*} [Fintype ι] [Nonempty ι]
+lemma d6 {ι : Type*} [Fintype ι] [Nonempty ι]
     (g : ι → ℝ) (hg : ∀ i, 0 ≤ g i) {r : ℝ} (hr : 1 ≤ r) :
-    ((Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, g i) ^ r ≤ (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, g i ^ r := by
-  have h := Real.rpow_sum_le_const_mul_sum_rpow Finset.univ g hr
+    ((card ι : ℝ)⁻¹ * ∑ i : ι, g i) ^ r ≤ (card ι : ℝ)⁻¹ * ∑ i : ι, g i ^ r := by
+  have h := Real.rpow_sum_le_const_mul_sum_rpow univ g hr
   simp_rw [abs_of_nonneg (hg _)] at h
-  have hc : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
-  have hrpow : ((Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, g i) ^ r =
-      ((Fintype.card ι : ℝ) ^ r)⁻¹ * (∑ i : ι, g i) ^ r := by
-    rw [Real.mul_rpow (by positivity) (Finset.sum_nonneg fun i _ => hg i), Real.inv_rpow hc.le]
+  have hc : (0 : ℝ) < card ι := Nat.cast_pos.2 Fintype.card_pos
+  have hrpow : ((card ι : ℝ)⁻¹ * ∑ i : ι, g i) ^ r =
+      ((card ι : ℝ) ^ r)⁻¹ * (∑ i : ι, g i) ^ r := by
+    rw [mul_rpow (by positivity) (Finset.sum_nonneg fun i _ => hg i), Real.inv_rpow hc.le]
   rw [hrpow]
   calc
-    ((Fintype.card ι : ℝ) ^ r)⁻¹ * (∑ i : ι, g i) ^ r
-      ≤ ((Fintype.card ι : ℝ) ^ r)⁻¹ * ((Fintype.card ι : ℝ) ^ (r - 1) * ∑ i : ι, g i ^ r) :=
+    ((card ι : ℝ) ^ r)⁻¹ * (∑ i : ι, g i) ^ r
+      ≤ ((card ι : ℝ) ^ r)⁻¹ * ((card ι : ℝ) ^ (r - 1) * ∑ i : ι, g i ^ r) :=
           mul_le_mul_of_nonneg_left h (by positivity)
-    _ = (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, g i ^ r := by
-          have hpow : (Fintype.card ι : ℝ) ^ (r - 1) = (Fintype.card ι : ℝ) ^ r * (Fintype.card ι : ℝ)⁻¹ := by
-            rw [Real.rpow_sub hc, Real.rpow_one, div_eq_mul_inv]
+    _ = (card ι : ℝ)⁻¹ * ∑ i : ι, g i ^ r := by
+          have hpow : (card ι : ℝ) ^ (r - 1) = (card ι : ℝ) ^ r * (card ι : ℝ)⁻¹ := by
+            rw [Real.rpow_sub hc, rpow_one, div_eq_mul_inv]
           rw [hpow]
-          have hcr0 : (Fintype.card ι : ℝ) ^ r ≠ 0 := (Real.rpow_pos_of_pos hc _).ne'
+          have hcr0 : (card ι : ℝ) ^ r ≠ 0 := (rpow_pos_of_pos hc _).ne'
           field_simp [hcr0]
 
-lemma pisier_alpha_ge_two {p : ℝ} (hp : 2 ≤ p)
+lemma d9 {p : ℝ} (hp : 2 ≤ p)
     {X : Type} [MeasurableSpace X] (μ : Measure X)
     (n : ℕ) (f : Fin n → Fin n → X → ℝ) (hf : ∀ i j, MemLp (f i j) (ENNReal.ofReal p) μ) :
     let K := (Fin n → Bool) × (Fin n → Bool)
     let S : K → X → ℝ := fun k x => ∑ i : Fin n, ∑ j : Fin n, sgn (k.1 i) * sgn (k.2 j) * f i j x
-    let sqSum : X → ℝ := fun x => Real.sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)
-    let C : ℝ := (2 * ((Nat.ceil p).factorial : ℝ) * Real.exp (1 / 2) + 1) ^ 4
-    1 * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ 2 ≤
+    let d : X → ℝ := fun x => sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)
+    let C : ℝ := (2 * ((Nat.ceil p).factorial : ℝ) * exp (1 / 2) + 1) ^ 4
+    1 * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ 2 ≤
       ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2 ∧
     ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2 ≤
-      C * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ 2 := by
-  intro K S sqSum C
+      C * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ 2 := by
+  intro K S d C
   have hp0 : 0 < p := by linarith
   have hp1 : 1 ≤ p := by linarith
   have hq1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp1
   have hS_mem : ∀ k : K, MemLp (S k) (ENNReal.ofReal p) μ := fun k =>
-    memLp_finset_sum μ hq1 Finset.univ _ fun i _ =>
-      memLp_finset_sum μ hq1 Finset.univ _ fun j _ => (hf i j).const_mul _
-  have hsq_mem : MemLp sqSum (ENNReal.ofReal p) μ := memLp_sqSum μ hp1 n f hf
-  have hlow : 1 * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ 2 ≤
+    d18 μ hq1 univ _ fun i _ =>
+      d18 μ hq1 univ _ fun j _ => (hf i j).const_mul _
+  have hsq_mem : MemLp d (ENNReal.ofReal p) μ := d5 μ hp1 n f hf
+  have hlow : 1 * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ 2 ≤
       ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2 := by
     rw [one_mul]
     let q2 : ℝ≥0∞ := ENNReal.ofReal (p / 2)
@@ -884,7 +885,7 @@ lemma pisier_alpha_ge_two {p : ℝ} (hp : 2 ≤ p)
     have hS2_mem : ∀ k : K, MemLp (fun x => ((2 : ℝ) ^ (2 * n))⁻¹ * S k x ^ 2) q2 μ := fun k => by
       have hSk := hS_mem k
       have hint : Integrable (fun x => |S k x| ^ p) μ := by
-        simpa [Real.norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
+        simpa [norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
           hSk.integrable_norm_rpow (ENNReal.ofReal_ne_zero_iff.2 hp0) ENNReal.ofReal_ne_top
       have hmem2 : MemLp (fun x => S k x ^ 2) q2 μ := by
         refine ⟨(hSk.aestronglyMeasurable.pow 2), ?_⟩
@@ -893,202 +894,202 @@ lemma pisier_alpha_ge_two {p : ℝ} (hp : 2 ≤ p)
         have heq : (fun x => ‖S k x ^ 2‖ₑ ^ (p / 2)) = fun x => ENNReal.ofReal (|S k x| ^ p) := by
           ext x
           rw [Real.enorm_eq_ofReal_abs, abs_sq, ENNReal.ofReal_rpow_of_nonneg (sq_nonneg _) (by linarith),
-            ← sq_abs (S k x), ← Real.rpow_natCast |S k x| 2, ← Real.rpow_mul (abs_nonneg _)]
+            ← sq_abs (S k x), ← rpow_natCast |S k x| 2, ← rpow_mul (abs_nonneg _)]
           congr 2; ring
         rw [heq]
         have hnn : 0 ≤ᵐ[μ] fun x => |S k x| ^ p :=
-          Filter.Eventually.of_forall fun _ => Real.rpow_nonneg (abs_nonneg _) _
+          Filter.Eventually.of_forall fun _ => rpow_nonneg (abs_nonneg _) _
         rw [← ofReal_integral_eq_lintegral_ofReal hint hnn]
         exact ENNReal.ofReal_lt_top
       exact hmem2.const_mul _
-    have hsum_eq : (fun x => sqSum x ^ 2) = fun x => ∑ k : K, ((2 : ℝ) ^ (2 * n))⁻¹ * S k x ^ 2 := by
+    have hsum_eq : (fun x => d x ^ 2) = fun x => ∑ k : K, ((2 : ℝ) ^ (2 * n))⁻¹ * S k x ^ 2 := by
       ext x
-      rw [Real.sq_sqrt (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _),
-        ← Finset.mul_sum, Fintype.sum_prod_type]
-      exact (rademacher_2d_sq n (fun i j => f i j x)).symm
-    have htri := eLpNorm_sum_le (s := (Finset.univ : Finset K))
+      rw [sq_sqrt (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _),
+        ← mul_sum, sum_prod_type]
+      exact (d2 n (fun i j => f i j x)).symm
+    have htri := eLpNorm_sum_le (s := (univ : Finset K))
       (f := fun k x => ((2 : ℝ) ^ (2 * n))⁻¹ * S k x ^ 2)
       (fun k _ => (hS2_mem k).aestronglyMeasurable) hq2_ge1
-    have hsum_fn : (∑ k : K, fun x => ((2 : ℝ) ^ (2 * n))⁻¹ * S k x ^ 2) = fun x => sqSum x ^ 2 := by
+    have hsum_fn : (∑ k : K, fun x => ((2 : ℝ) ^ (2 * n))⁻¹ * S k x ^ 2) = fun x => d x ^ 2 := by
       ext x
       simpa using (congrFun hsum_eq x).symm
     rw [hsum_fn] at htri
-    have hsq_eLp : (eLpNorm (fun x => sqSum x ^ 2) q2 μ).toReal =
-        (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ 2 := by
+    have hsq_eLp : (eLpNorm (fun x => d x ^ 2) q2 μ).toReal =
+        (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ 2 := by
       have hp2_pos : 0 < p / 2 := by linarith
-      have hsq2_mem : MemLp (fun x => sqSum x ^ 2) q2 μ := by
-        rw [hsum_eq]; exact memLp_finset_sum μ hq2_ge1 Finset.univ _ fun k _ => hS2_mem k
-      have he1 := eLpNorm_toReal_rpow_eq_integral μ hp2_pos hsq2_mem
-      have he2 := eLpNorm_toReal_rpow_eq_integral μ hp0 hsq_mem
-      have hint_eq : ∫ x, |sqSum x ^ 2| ^ (p / 2) ∂μ = ∫ x, |sqSum x| ^ p ∂μ := by
+      have hsq2_mem : MemLp (fun x => d x ^ 2) q2 μ := by
+        rw [hsum_eq]; exact d18 μ hq2_ge1 univ _ fun k _ => hS2_mem k
+      have he1 := d13 μ hp2_pos hsq2_mem
+      have he2 := d13 μ hp0 hsq_mem
+      have hint_eq : ∫ x, |d x ^ 2| ^ (p / 2) ∂μ = ∫ x, |d x| ^ p ∂μ := by
         congr 1; ext x
-        rw [abs_sq, ← sq_abs, ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _)]
+        rw [abs_sq, ← sq_abs, ← rpow_natCast, ← rpow_mul (abs_nonneg _)]
         congr 1; ring
       rw [hint_eq, ← he2] at he1
       have hr := congrArg (fun t : ℝ => t ^ (2 / p)) he1
-      rw [← Real.rpow_mul ENNReal.toReal_nonneg, ← Real.rpow_mul ENNReal.toReal_nonneg,
+      rw [← rpow_mul ENNReal.toReal_nonneg, ← rpow_mul ENNReal.toReal_nonneg,
         show (p / 2) * (2 / p) = 1 from by field_simp [hp0.ne'],
         show p * (2 / p) = 2 from by field_simp [hp0.ne'],
-        Real.rpow_one, Real.rpow_two] at hr
+        rpow_one, rpow_two] at hr
       exact hr
     have hSk_eLp : ∀ k : K, (eLpNorm (fun x => ((2 : ℝ) ^ (2 * n))⁻¹ * S k x ^ 2) q2 μ).toReal =
         ((2 : ℝ) ^ (2 * n))⁻¹ * (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2 := fun k => by
       have hp2_pos : 0 < p / 2 := by linarith
-      have he1 := eLpNorm_toReal_rpow_eq_integral μ hp2_pos (hS2_mem k)
-      have he2 := eLpNorm_toReal_rpow_eq_integral μ hp0 (hS_mem k)
+      have he1 := d13 μ hp2_pos (hS2_mem k)
+      have he2 := d13 μ hp0 (hS_mem k)
       have hint_eq : ∫ x, |((2 : ℝ) ^ (2 * n))⁻¹ * S k x ^ 2| ^ (p / 2) ∂μ =
           (((2 : ℝ) ^ (2 * n))⁻¹) ^ (p / 2) * ∫ x, |S k x| ^ p ∂μ := by
         have hconst : ∀ x, |((2 : ℝ) ^ (2 * n))⁻¹ * S k x ^ 2| ^ (p / 2) =
             (((2 : ℝ) ^ (2 * n))⁻¹) ^ (p / 2) * |S k x| ^ p := fun x => by
           rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < ((2 : ℝ) ^ (2 * n))⁻¹),
-            Real.mul_rpow (by positivity) (abs_nonneg _), abs_sq, ← sq_abs (S k x),
-            ← Real.rpow_natCast |S k x| 2, ← Real.rpow_mul (abs_nonneg _)]
+            mul_rpow (by positivity) (abs_nonneg _), abs_sq, ← sq_abs (S k x),
+            ← rpow_natCast |S k x| 2, ← rpow_mul (abs_nonneg _)]
           congr 2; ring
         simp_rw [hconst, integral_const_mul]
       rw [hint_eq, ← he2] at he1
       have hr := congrArg (fun t : ℝ => t ^ (2 / p)) he1
-      rw [← Real.rpow_mul ENNReal.toReal_nonneg,
-        Real.mul_rpow (by positivity) (Real.rpow_nonneg ENNReal.toReal_nonneg _),
-        ← Real.rpow_mul (by positivity), ← Real.rpow_mul ENNReal.toReal_nonneg,
+      rw [← rpow_mul ENNReal.toReal_nonneg,
+        mul_rpow (by positivity) (rpow_nonneg ENNReal.toReal_nonneg _),
+        ← rpow_mul (by positivity), ← rpow_mul ENNReal.toReal_nonneg,
         show (p / 2) * (2 / p) = 1 from by field_simp [hp0.ne'],
         show p * (2 / p) = 2 from by field_simp [hp0.ne'],
-        Real.rpow_one, Real.rpow_one, Real.rpow_two] at hr
+        rpow_one, rpow_one, rpow_two] at hr
       exact hr
     have htoReal := ENNReal.toReal_mono
       (ENNReal.sum_lt_top.2 fun k _ => (hS2_mem k).eLpNorm_lt_top).ne htri
     rw [ENNReal.toReal_sum (fun k _ => (hS2_mem k).eLpNorm_lt_top.ne), hsq_eLp] at htoReal
-    simp_rw [hSk_eLp, ← Finset.mul_sum] at htoReal
+    simp_rw [hSk_eLp, ← mul_sum] at htoReal
     exact htoReal
   have hupp : ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2 ≤
-      C * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ 2 := by
-    let B : ℝ := 2 * ((Nat.ceil p).factorial : ℝ) * Real.exp (1 / 2) + 1
+      C * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ 2 := by
+    let B : ℝ := 2 * ((Nat.ceil p).factorial : ℝ) * exp (1 / 2) + 1
     have hB_pos : 0 < B := by positivity
-    have hcard : (Fintype.card K : ℝ) = (2 : ℝ) ^ (2 * n) := by
-      simp [K, Fintype.card_prod, Fintype.card_bool, two_mul, pow_add]
-    have hjens := rademacher_card_mean_rpow_ge (ι := K)
+    have hcard : (card K : ℝ) = (2 : ℝ) ^ (2 * n) := by
+      simp [K, Fintype.card_prod, card_bool, two_mul, pow_add]
+    have hjens := d6 (ι := K)
       (fun k => (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2)
       (fun _ => sq_nonneg _) (by linarith : 1 ≤ p / 2)
     rw [hcard] at hjens
     have hrpow_k : ∀ k : K, ((eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2) ^ (p / 2) =
         ∫ x, |S k x| ^ p ∂μ := fun k => by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul ENNReal.toReal_nonneg,
+      rw [← rpow_natCast, ← rpow_mul ENNReal.toReal_nonneg,
         show (2 : ℕ) * (p / 2) = p by norm_num; ring]
-      exact eLpNorm_toReal_rpow_eq_integral μ hp0 (hS_mem k)
+      exact d13 μ hp0 (hS_mem k)
     simp_rw [hrpow_k] at hjens
-    have hint_k : ∀ k ∈ (Finset.univ : Finset K), Integrable (fun x => |S k x| ^ p) μ := fun k _ => by
-      simpa [Real.norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
+    have o : ∀ k ∈ (univ : Finset K), Integrable (fun x => |S k x| ^ p) μ := fun k _ => by
+      simpa [norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
         (hS_mem k).integrable_norm_rpow (ENNReal.ofReal_ne_zero_iff.2 hp0) ENNReal.ofReal_ne_top
-    rw [← integral_finsetSum _ hint_k, ← integral_const_mul] at hjens
-    have hpt : ∀ x, ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, |S k x| ^ p ≤ B ^ 2 * |sqSum x| ^ p := fun x => by
-      rw [Fintype.sum_prod_type]
-      have h2d := rademacher_2d_upper hp n (fun i j => f i j x)
-      have hsq_eq : (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2) ^ (p / 2) = |sqSum x| ^ p := by
-        rw [abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_eq_rpow,
-          ← Real.rpow_mul (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)]
+    rw [← integral_finsetSum _ o, ← integral_const_mul] at hjens
+    have hpt : ∀ x, ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, |S k x| ^ p ≤ B ^ 2 * |d x| ^ p := fun x => by
+      rw [sum_prod_type]
+      have h2d := d10 hp n (fun i j => f i j x)
+      have hsq_eq : (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2) ^ (p / 2) = |d x| ^ p := by
+        rw [abs_of_nonneg (sqrt_nonneg _), sqrt_eq_rpow,
+          ← rpow_mul (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)]
         congr 1; ring
       simpa [B, hsq_eq] using h2d
-    have hint_sq : Integrable (fun x => B ^ 2 * |sqSum x| ^ p) μ := by
-      have h1 : Integrable (fun x => |sqSum x| ^ p) μ := by
-        simpa [Real.norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
+    have hint_sq : Integrable (fun x => B ^ 2 * |d x| ^ p) μ := by
+      have h1 : Integrable (fun x => |d x| ^ p) μ := by
+        simpa [norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
           hsq_mem.integrable_norm_rpow (ENNReal.ofReal_ne_zero_iff.2 hp0) ENNReal.ofReal_ne_top
       exact h1.const_mul _
     have hint_lhs : Integrable (fun x => ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, |S k x| ^ p) μ :=
-      (integrable_finsetSum _ hint_k).const_mul _
+      (integrable_finsetSum _ o).const_mul _
     have hint_le : ∫ x, ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, |S k x| ^ p ∂μ ≤
-        B ^ 2 * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ p := by
-      rw [eLpNorm_toReal_rpow_eq_integral μ hp0 hsq_mem, ← integral_const_mul]
+        B ^ 2 * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ p := by
+      rw [d13 μ hp0 hsq_mem, ← integral_const_mul]
       exact integral_mono hint_lhs hint_sq hpt
     have hcomb := hjens.trans hint_le
-    have hfinal := Real.rpow_le_rpow (by positivity) hcomb (by positivity : 0 ≤ 2 / p)
-    rw [← Real.rpow_mul (by positivity), show (p / 2) * (2 / p) = 1 from by field_simp [hp0.ne'],
-      Real.rpow_one, Real.mul_rpow (sq_nonneg B) (Real.rpow_nonneg ENNReal.toReal_nonneg _),
-      ← Real.rpow_mul ENNReal.toReal_nonneg, show p * (2 / p) = 2 from by field_simp [hp0.ne'],
-      Real.rpow_two] at hfinal
+    have hfinal := rpow_le_rpow (by positivity) hcomb (by positivity : 0 ≤ 2 / p)
+    rw [← rpow_mul (by positivity), show (p / 2) * (2 / p) = 1 from by field_simp [hp0.ne'],
+      rpow_one, mul_rpow (sq_nonneg B) (rpow_nonneg ENNReal.toReal_nonneg _),
+      ← rpow_mul ENNReal.toReal_nonneg, show p * (2 / p) = 2 from by field_simp [hp0.ne'],
+      rpow_two] at hfinal
     have hB4 : (B ^ 2) ^ (2 / p) ≤ B ^ 4 := by
-      have hB1 : 1 ≤ B := by linarith [show 0 ≤ 2 * ((Nat.ceil p).factorial : ℝ) * Real.exp (1 / 2) by positivity]
+      have hB1 : 1 ≤ B := by linarith [show 0 ≤ 2 * ((Nat.ceil p).factorial : ℝ) * exp (1 / 2) by positivity]
       have hexp : 2 * (2 / p) ≤ (4 : ℝ) := by
         have : 2 / p ≤ 1 := (div_le_one hp0).2 hp
         linarith
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hB_pos.le]
-      have h4 : B ^ 4 = B ^ (4 : ℝ) := (Real.rpow_natCast B 4).symm
+      rw [← rpow_natCast, ← rpow_mul hB_pos.le]
+      have h4 : B ^ 4 = B ^ (4 : ℝ) := (rpow_natCast B 4).symm
       rw [h4]
-      exact Real.rpow_le_rpow_of_exponent_le hB1 hexp
+      exact rpow_le_rpow_of_exponent_le hB1 hexp
     refine hfinal.trans (mul_le_mul_of_nonneg_right hB4 (sq_nonneg _))
   exact ⟨hlow, hupp⟩
 
-lemma pisier_alpha_le_two {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2)
+lemma d3 {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2)
     {X : Type} [MeasurableSpace X] (μ : Measure X)
     (n : ℕ) (f : Fin n → Fin n → X → ℝ) (hf : ∀ i j, MemLp (f i j) (ENNReal.ofReal p) μ) :
     let K := (Fin n → Bool) × (Fin n → Bool)
     let S : K → X → ℝ := fun k x => ∑ i : Fin n, ∑ j : Fin n, sgn (k.1 i) * sgn (k.2 j) * f i j x
-    let sqSum : X → ℝ := fun x => Real.sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)
-    let c : ℝ := (48 * Real.exp (1 / 2)) ^ (-4 : ℝ)
-    c * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ 2 ≤
+    let d : X → ℝ := fun x => sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)
+    let c : ℝ := (48 * exp (1 / 2)) ^ (-4 : ℝ)
+    c * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ 2 ≤
       ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2 ∧
     ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2 ≤
-      1 * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ 2 := by
-  intro K S sqSum c
+      1 * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ 2 := by
+  intro K S d c
   have hp0 : 0 < p := by linarith
   have hq1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp1
   have hS_mem : ∀ k : K, MemLp (S k) (ENNReal.ofReal p) μ := fun k =>
-    memLp_finset_sum μ hq1 Finset.univ _ fun i _ =>
-      memLp_finset_sum μ hq1 Finset.univ _ fun j _ => (hf i j).const_mul _
-  have hsq_mem : MemLp sqSum (ENNReal.ofReal p) μ := memLp_sqSum μ hp1 n f hf
-  have hint_k : ∀ k ∈ (Finset.univ : Finset K), Integrable (fun x => |S k x| ^ p) μ := fun k _ => by
-    simpa [Real.norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
+    d18 μ hq1 univ _ fun i _ =>
+      d18 μ hq1 univ _ fun j _ => (hf i j).const_mul _
+  have hsq_mem : MemLp d (ENNReal.ofReal p) μ := d5 μ hp1 n f hf
+  have o : ∀ k ∈ (univ : Finset K), Integrable (fun x => |S k x| ^ p) μ := fun k _ => by
+    simpa [norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
       (hS_mem k).integrable_norm_rpow (ENNReal.ofReal_ne_zero_iff.2 hp0) ENNReal.ofReal_ne_top
-  have hlow : c * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ 2 ≤
+  have hlow : c * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ 2 ≤
       ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2 := by
-    let K4 : ℝ := 48 * Real.exp (1 / 2)
+    let K4 : ℝ := 48 * exp (1 / 2)
     have hK4_gt1 : 1 ≤ K4 := by
-      have : 1 ≤ Real.exp (1 / 2 : ℝ) := Real.one_le_exp (by norm_num)
+      have : 1 ≤ exp (1 / 2 : ℝ) := Real.one_le_exp (by norm_num)
       linarith
-    have hcard : (Fintype.card K : ℝ) = (2 : ℝ) ^ (2 * n) := by
-      simp [K, Fintype.card_prod, Fintype.card_bool, two_mul, pow_add]
-    have hjens := rademacher_card_mean_rpow_ge (ι := K)
+    have hcard : (card K : ℝ) = (2 : ℝ) ^ (2 * n) := by
+      simp [K, Fintype.card_prod, card_bool, two_mul, pow_add]
+    have hjens := d6 (ι := K)
       (fun k => (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ p)
-      (fun _ => Real.rpow_nonneg ENNReal.toReal_nonneg _) ((one_le_div hp0).2 hp2.le)
+      (fun _ => rpow_nonneg ENNReal.toReal_nonneg _) ((one_le_div hp0).2 hp2.le)
     rw [hcard] at hjens
     have hrpow_k : ∀ k : K, ((eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ p) ^ (2 / p) =
         (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2 := fun k => by
-      rw [← Real.rpow_mul ENNReal.toReal_nonneg, show p * (2 / p) = 2 from by field_simp [hp0.ne'],
-        Real.rpow_two]
+      rw [← rpow_mul ENNReal.toReal_nonneg, show p * (2 / p) = 2 from by field_simp [hp0.ne'],
+        rpow_two]
     simp_rw [hrpow_k] at hjens
     have he_k : ∀ k : K, (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ p = ∫ x, |S k x| ^ p ∂μ :=
-      fun k => eLpNorm_toReal_rpow_eq_integral μ hp0 (hS_mem k)
+      fun k => d13 μ hp0 (hS_mem k)
     simp_rw [he_k] at hjens
-    rw [← integral_finsetSum _ hint_k, ← integral_const_mul] at hjens
-    have hpt : ∀ x, (K4 ^ 2) ^ (-(2 - p) / 2) * |sqSum x| ^ p ≤
+    rw [← integral_finsetSum _ o, ← integral_const_mul] at hjens
+    have hpt : ∀ x, (K4 ^ 2) ^ (-(2 - p) / 2) * |d x| ^ p ≤
         ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, |S k x| ^ p := fun x => by
-      rw [Fintype.sum_prod_type]
-      have h2d := rademacher_2d_lower hp1 hp2 n (fun i j => f i j x)
-      have hsq_eq : (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2) ^ (p / 2) = |sqSum x| ^ p := by
-        rw [abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_eq_rpow,
-          ← Real.rpow_mul (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)]
+      rw [sum_prod_type]
+      have h2d := d4 hp1 hp2 n (fun i j => f i j x)
+      have hsq_eq : (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2) ^ (p / 2) = |d x| ^ p := by
+        rw [abs_of_nonneg (sqrt_nonneg _), sqrt_eq_rpow,
+          ← rpow_mul (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)]
         congr 1; ring
       simpa [K4, hsq_eq] using h2d
-    have hint_sq : Integrable (fun x => (K4 ^ 2) ^ (-(2 - p) / 2) * |sqSum x| ^ p) μ := by
-      have h1 : Integrable (fun x => |sqSum x| ^ p) μ := by
-        simpa [Real.norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
+    have hint_sq : Integrable (fun x => (K4 ^ 2) ^ (-(2 - p) / 2) * |d x| ^ p) μ := by
+      have h1 : Integrable (fun x => |d x| ^ p) μ := by
+        simpa [norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
           hsq_mem.integrable_norm_rpow (ENNReal.ofReal_ne_zero_iff.2 hp0) ENNReal.ofReal_ne_top
       exact h1.const_mul _
     have hint_rhs : Integrable (fun x => ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, |S k x| ^ p) μ :=
-      (integrable_finsetSum _ hint_k).const_mul _
-    have hint_le : (K4 ^ 2) ^ (-(2 - p) / 2) * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ p ≤
+      (integrable_finsetSum _ o).const_mul _
+    have hint_le : (K4 ^ 2) ^ (-(2 - p) / 2) * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ p ≤
         ∫ x, ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, |S k x| ^ p ∂μ := by
-      rw [eLpNorm_toReal_rpow_eq_integral μ hp0 hsq_mem, ← integral_const_mul]
+      rw [d13 μ hp0 hsq_mem, ← integral_const_mul]
       exact integral_mono hint_sq hint_rhs hpt
-    have hrpow := Real.rpow_le_rpow (by positivity) hint_le (by positivity : 0 ≤ 2 / p)
+    have hrpow := rpow_le_rpow (by positivity) hint_le (by positivity : 0 ≤ 2 / p)
     have hcomb := hrpow.trans hjens
-    rw [Real.mul_rpow (by positivity) (Real.rpow_nonneg ENNReal.toReal_nonneg _),
-      ← Real.rpow_mul ENNReal.toReal_nonneg, show p * (2 / p) = 2 from by field_simp [hp0.ne'],
-      Real.rpow_two] at hcomb
+    rw [mul_rpow (by positivity) (rpow_nonneg ENNReal.toReal_nonneg _),
+      ← rpow_mul ENNReal.toReal_nonneg, show p * (2 / p) = 2 from by field_simp [hp0.ne'],
+      rpow_two] at hcomb
     have hc_le : c ≤ ((K4 ^ 2) ^ (-(2 - p) / 2)) ^ (2 / p) := by
-      rw [← Real.rpow_mul (by positivity)]
+      rw [← rpow_mul (by positivity)]
       have hK4_sq : (K4 ^ 2) ^ (-(2 - p) / 2 * (2 / p)) = K4 ^ (2 * (-(2 - p) / 2 * (2 / p))) := by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]; norm_num
+        rw [← rpow_natCast, ← rpow_mul (by positivity)]; norm_num
       rw [hK4_sq]
-      refine Real.rpow_le_rpow_of_exponent_le hK4_gt1 ?_
+      refine rpow_le_rpow_of_exponent_le hK4_gt1 ?_
       have hexp : 2 * (-(2 - p) / 2 * (2 / p)) = -(2 * (2 - p) / p) := by ring
       rw [hexp]
       have hle2 : 2 * (2 - p) / p ≤ 4 := by
@@ -1097,7 +1098,7 @@ lemma pisier_alpha_le_two {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2)
       linarith
     exact (mul_le_mul_of_nonneg_right hc_le (sq_nonneg _)).trans hcomb
   have hupp : ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2 ≤
-      1 * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ 2 := by
+      1 * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ 2 := by
     rw [one_mul]
     let r : ℝ := 2 / p
     have hr_ge1 : 1 ≤ r := (one_le_div hp0).2 hp2.le
@@ -1105,21 +1106,21 @@ lemma pisier_alpha_le_two {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2)
     let qr : ℝ≥0∞ := ENNReal.ofReal r
     have : Fact (1 ≤ qr) := ⟨by simpa [qr] using ENNReal.ofReal_le_ofReal hr_ge1⟩
     let Ψ : X → PiLp qr (fun _ : K => ℝ) := fun x => WithLp.toLp qr (fun k : K => |S k x| ^ p)
-    have hΨ_norm : ∀ x, ‖Ψ x‖ = ((2 : ℝ) ^ (2 * n)) ^ (p / 2) * |sqSum x| ^ p := fun x => by
+    have hΨ_norm : ∀ x, ‖Ψ x‖ = ((2 : ℝ) ^ (2 * n)) ^ (p / 2) * |d x| ^ p := fun x => by
       rw [PiLp.norm_eq_sum (by simpa [qr, ENNReal.toReal_ofReal hr_pos.le] using hr_pos)]
-      simp only [qr, ENNReal.toReal_ofReal hr_pos.le, Ψ, Real.norm_eq_abs,
-        abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _), one_div]
+      simp only [qr, ENNReal.toReal_ofReal hr_pos.le, Ψ, norm_eq_abs,
+        abs_of_nonneg (rpow_nonneg (abs_nonneg _) _), one_div]
       have hpow_k : ∀ k : K, (|S k x| ^ p) ^ r = S k x ^ 2 := fun k => by
-        rw [← Real.rpow_mul (abs_nonneg _), show p * r = 2 from by simp [r]; field_simp [hp0.ne'],
-          Real.rpow_two, sq_abs]
+        rw [← rpow_mul (abs_nonneg _), show p * r = 2 from by simp [r]; field_simp [hp0.ne'],
+          rpow_two, sq_abs]
       simp_rw [hpow_k]
-      rw [Fintype.sum_prod_type]
+      rw [sum_prod_type]
       dsimp only [S]
-      have h2d := rademacher_2d_sq n (fun i j => f i j x)
+      have h2d := d2 n (fun i j => f i j x)
       have h2n : (0 : ℝ) < (2 : ℝ) ^ (2 * n) := by positivity
       have hsum : ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool,
             (∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * f i j x) ^ 2 =
-          (2 : ℝ) ^ (2 * n) * |sqSum x| ^ 2 := by
+          (2 : ℝ) ^ (2 * n) * |d x| ^ 2 := by
         calc
           ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool,
               (∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * f i j x) ^ 2
@@ -1127,12 +1128,12 @@ lemma pisier_alpha_le_two {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2)
                 (∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * f i j x) ^ 2) := by
                 field_simp [h2n.ne']
           _ = (2 : ℝ) ^ (2 * n) * ∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2 := by rw [h2d]
-          _ = (2 : ℝ) ^ (2 * n) * |sqSum x| ^ 2 := by
-                rw [abs_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt
+          _ = (2 : ℝ) ^ (2 * n) * |d x| ^ 2 := by
+                rw [abs_of_nonneg (sqrt_nonneg _), sq_sqrt
                   (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)]
-      rw [hsum, Real.mul_rpow h2n.le (sq_nonneg _), show r⁻¹ = p / 2 from by simp [r]]
+      rw [hsum, mul_rpow h2n.le (sq_nonneg _), show r⁻¹ = p / 2 from by simp [r]]
       congr 1
-      rw [← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _)]
+      rw [← rpow_natCast, ← rpow_mul (abs_nonneg _)]
       congr 1; ring
     have hΨ_meas : AEStronglyMeasurable Ψ μ := by
       have hsum_eq : Ψ = ∑ k : K, fun x => (|S k x| ^ p) •
@@ -1140,17 +1141,17 @@ lemma pisier_alpha_le_two {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2)
         ext x k
         simp [Ψ, Pi.single_apply]
       rw [hsum_eq]
-      exact Finset.aestronglyMeasurable_sum Finset.univ fun k _ =>
-        (hint_k k (Finset.mem_univ k)).aestronglyMeasurable.smul_const _
+      exact aestronglyMeasurable_sum univ fun k _ =>
+        (o k (mem_univ k)).aestronglyMeasurable.smul_const _
     have hΨ_int : Integrable Ψ μ := by
       refine ⟨hΨ_meas, ?_⟩
-      have hsq_int : Integrable (fun x => ((2 : ℝ) ^ (2 * n)) ^ (p / 2) * |sqSum x| ^ p) μ := by
-        have h1 : Integrable (fun x => |sqSum x| ^ p) μ := by
-          simpa [Real.norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
+      have hsq_int : Integrable (fun x => ((2 : ℝ) ^ (2 * n)) ^ (p / 2) * |d x| ^ p) μ := by
+        have h1 : Integrable (fun x => |d x| ^ p) μ := by
+          simpa [norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
             hsq_mem.integrable_norm_rpow (ENNReal.ofReal_ne_zero_iff.2 hp0) ENNReal.ofReal_ne_top
         exact h1.const_mul _
       rw [HasFiniteIntegral]
-      have heq : (fun x => ‖Ψ x‖ₑ) = fun x => ‖((2 : ℝ) ^ (2 * n)) ^ (p / 2) * |sqSum x| ^ p‖ₑ := by
+      have heq : (fun x => ‖Ψ x‖ₑ) = fun x => ‖((2 : ℝ) ^ (2 * n)) ^ (p / 2) * |d x| ^ p‖ₑ := by
         ext x
         rw [← ofReal_norm (Ψ x), ← ofReal_norm, hΨ_norm x, Real.norm_of_nonneg (by positivity)]
       rw [heq]
@@ -1164,47 +1165,48 @@ lemma pisier_alpha_le_two {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2)
       rw [PiLp.norm_eq_sum (by simpa [qr, ENNReal.toReal_ofReal hr_pos.le] using hr_pos)]
       simp only [qr, ENNReal.toReal_ofReal hr_pos.le, one_div]
       congr 1
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [hproj k, Real.norm_eq_abs, ← eLpNorm_toReal_rpow_eq_integral μ hp0 (hS_mem k),
-        abs_of_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg _)]
+      refine sum_congr rfl fun k _ => ?_
+      rw [hproj k, norm_eq_abs, ← d13 μ hp0 (hS_mem k),
+        abs_of_nonneg (rpow_nonneg ENNReal.toReal_nonneg _)]
     have hrhs_int : ∫ x, ‖Ψ x‖ ∂μ =
-        ((2 : ℝ) ^ (2 * n)) ^ (p / 2) * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ p := by
+        ((2 : ℝ) ^ (2 * n)) ^ (p / 2) * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ p := by
       simp_rw [hΨ_norm]
-      rw [integral_const_mul, eLpNorm_toReal_rpow_eq_integral μ hp0 hsq_mem]
+      rw [integral_const_mul, d13 μ hp0 hsq_mem]
     rw [hlhs_norm, hrhs_int] at hmink
-    have hrpow := Real.rpow_le_rpow (by positivity) hmink hr_pos.le
-    rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hr_pos.ne', Real.rpow_one,
-      Real.mul_rpow (by positivity) (Real.rpow_nonneg ENNReal.toReal_nonneg _),
-      ← Real.rpow_mul (by positivity), ← Real.rpow_mul ENNReal.toReal_nonneg,
+    have hrpow := rpow_le_rpow (by positivity) hmink hr_pos.le
+    rw [← rpow_mul (by positivity), one_div_mul_cancel hr_pos.ne', rpow_one,
+      mul_rpow (by positivity) (rpow_nonneg ENNReal.toReal_nonneg _),
+      ← rpow_mul (by positivity), ← rpow_mul ENNReal.toReal_nonneg,
       show (p / 2) * r = 1 from by simp [r]; field_simp [hp0.ne'],
       show p * r = 2 from by simp [r]; field_simp [hp0.ne'],
-      Real.rpow_one, Real.rpow_two] at hrpow
+      rpow_one, rpow_two] at hrpow
     have heach_k : ∀ k : K, ((eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ p) ^ r =
         (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2 := fun k => by
-      rw [← Real.rpow_mul ENNReal.toReal_nonneg,
-        show p * r = 2 from by simp [r]; field_simp [hp0.ne'], Real.rpow_two]
+      rw [← rpow_mul ENNReal.toReal_nonneg,
+        show p * r = 2 from by simp [r]; field_simp [hp0.ne'], rpow_two]
     simp_rw [heach_k] at hrpow
     have h2n : (0 : ℝ) < (2 : ℝ) ^ (2 * n) := by positivity
     calc
       ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ k : K, (eLpNorm (S k) (ENNReal.ofReal p) μ).toReal ^ 2
-        ≤ ((2 : ℝ) ^ (2 * n))⁻¹ * ((2 : ℝ) ^ (2 * n) * (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ 2) :=
+        ≤ ((2 : ℝ) ^ (2 * n))⁻¹ * ((2 : ℝ) ^ (2 * n) * (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ 2) :=
             mul_le_mul_of_nonneg_left hrpow (by positivity)
-      _ = (eLpNorm sqSum (ENNReal.ofReal p) μ).toReal ^ 2 := by field_simp [h2n.ne']
+      _ = (eLpNorm d (ENNReal.ofReal p) μ).toReal ^ 2 := by field_simp [h2n.ne']
   exact ⟨hlow, hupp⟩
 
 end OMA.P280393
 
 open OMA.P280393 MeasureTheory ProbabilityTheory
 open scoped ENNReal
+open Real Fintype
 
 theorem OMA.solution : type_of% @OMA.S_mo_280393.main := by
   intro p hp
   by_cases hp2 : 2 ≤ p
-  · refine ⟨1, (2 * ((Nat.ceil p).factorial : ℝ) * Real.exp (1 / 2) + 1) ^ 4, by norm_num, by positivity, ?_⟩
+  · refine ⟨1, (2 * ((Nat.ceil p).factorial : ℝ) * exp (1 / 2) + 1) ^ 4, by norm_num, by positivity, ?_⟩
     intro X Ω _ _ μ P _ n ε hmeas hindep hval hprob f hf
     let S : Ω × Ω → X → ℝ := fun q x =>
       ∑ i : Fin n, ∑ j : Fin n, ε i q.1 * ε j q.2 * f i j x
-    let sqSum : X → ℝ := fun x => Real.sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)
+    let d : X → ℝ := fun x => sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)
     have hred : ∫ q : Ω × Ω, (eLpNorm (S q) (ENNReal.ofReal p) μ).toReal ^ 2 ∂(P.prod P) =
         ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool,
           (eLpNorm (fun x => ∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * f i j x)
@@ -1212,16 +1214,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_280393.main := by
       let G : (Fin n → ℝ) → (Fin n → ℝ) → ℝ := fun u v =>
         (eLpNorm (fun x => ∑ i : Fin n, ∑ j : Fin n, u i * v j * f i j x)
           (ENNReal.ofReal p) μ).toReal ^ 2
-      exact rademacher_prod_integral_eq_sum P n ε hmeas hindep hval hprob G
+      exact d7 P n ε hmeas hindep hval hprob G
     dsimp only at hred ⊢
     rw [hred]
-    simpa [Fintype.sum_prod_type] using pisier_alpha_ge_two hp2 μ n f hf
+    simpa [sum_prod_type] using d9 hp2 μ n f hf
   · push Not at hp2
-    refine ⟨(48 * Real.exp (1 / 2)) ^ (-4 : ℝ), 1, by positivity, by norm_num, ?_⟩
+    refine ⟨(48 * exp (1 / 2)) ^ (-4 : ℝ), 1, by positivity, by norm_num, ?_⟩
     intro X Ω _ _ μ P _ n ε hmeas hindep hval hprob f hf
     let S : Ω × Ω → X → ℝ := fun q x =>
       ∑ i : Fin n, ∑ j : Fin n, ε i q.1 * ε j q.2 * f i j x
-    let sqSum : X → ℝ := fun x => Real.sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)
+    let d : X → ℝ := fun x => sqrt (∑ i : Fin n, ∑ j : Fin n, f i j x ^ 2)
     have hred : ∫ q : Ω × Ω, (eLpNorm (S q) (ENNReal.ofReal p) μ).toReal ^ 2 ∂(P.prod P) =
         ((2 : ℝ) ^ (2 * n))⁻¹ * ∑ σ : Fin n → Bool, ∑ τ : Fin n → Bool,
           (eLpNorm (fun x => ∑ i : Fin n, ∑ j : Fin n, sgn (σ i) * sgn (τ j) * f i j x)
@@ -1229,7 +1231,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_280393.main := by
       let G : (Fin n → ℝ) → (Fin n → ℝ) → ℝ := fun u v =>
         (eLpNorm (fun x => ∑ i : Fin n, ∑ j : Fin n, u i * v j * f i j x)
           (ENNReal.ofReal p) μ).toReal ^ 2
-      exact rademacher_prod_integral_eq_sum P n ε hmeas hindep hval hprob G
+      exact d7 P n ε hmeas hindep hval hprob G
     dsimp only at hred ⊢
     rw [hred]
-    simpa [Fintype.sum_prod_type] using pisier_alpha_le_two hp hp2 μ n f hf
+    simpa [sum_prod_type] using d3 hp hp2 μ n f hf

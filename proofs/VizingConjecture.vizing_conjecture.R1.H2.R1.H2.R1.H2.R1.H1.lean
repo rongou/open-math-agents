@@ -19,8 +19,6 @@ colour.
 
 open Finset
 
-namespace OMA
-
 theorem vz3_schedule {β σ : Type} [Fintype β] [DecidableEq β] [Inhabited σ] (A : Finset β)
     (St : β → Set σ) (w : β → β) (R : β → β → σ → σ → Prop)
     (hA1 : ∀ y, y ∉ A → ∃ s, s ∈ St y)
@@ -127,21 +125,7 @@ theorem vz3_schedule {β σ : Type} [Fintype β] [DecidableEq β] [Inhabited σ]
   exact ⟨f, fun y => hf y (mem_univ _), fun y hy => (hcert y (mem_univ _) hy).imp
     fun y' h => h.2⟩
 
-
-theorem vz3_lemB_aux : ∀ {β : Type} [Fintype β] [DecidableEq β] (H : SimpleGraph β) (m : β → ℕ)
-    (L : β → Finset (Finset (Fin 3))) (U : β → Finset (Fin 3)) (k : β → Fin 3) (w : β → β),
-    (∀ y, ∀ s ∈ L y, s.card ≤ m y) →
-    (∀ y i, i ∉ U y → ∃ y', (y' = y ∨ H.Adj y y') ∧ ∀ s ∈ L y', i ∈ s) →
-    (∀ y, k y = 0 → ∃ s ∈ L y, U y ⊆ s) →
-    (∀ y, k y = 1 → H.Adj y (w y) ∧ k (w y) ≠ 2 ∧ (∀ s' ∈ L (w y), ∃ s ∈ L y, U y ⊆ s ∪ s') ∧
-      (k (w y) = 1 → ∃ s ∈ L y, ∃ s' ∈ L (w y), U y ∪ U (w y) ⊆ s ∪ s')) →
-    (∀ y, k y = 2 → ∀ C : β → Finset (Fin 3), (∀ y', k y' ≠ 2 → C y' ∈ L y') →
-      ∃ s : Finset (Fin 3), s.card ≤ m y ∧
-        (∀ i, i ∈ s ∨ ∃ y', H.Adj y y' ∧ k y' ≠ 2 ∧ i ∈ C y') ∧
-        (s ∈ L y ∨ ∀ y', H.Adj y y' → ∀ i,
-          i ∈ s ∨ i ∈ C y' ∨ ∃ y'', H.Adj y' y'' ∧ k y'' ≠ 2 ∧ i ∈ C y'')) →
-    ∃ C : β → Finset (Fin 3), (∀ y, (C y).card ≤ m y) ∧
-      ∀ y i, i ∈ C y ∨ ∃ y', H.Adj y y' ∧ i ∈ C y' := by
+theorem OMA.solution : OMA.R_VizingConjecture_vizing_conjecture_R1_H2_R1_H2_R1_H2_R1.H1 := by
   intro β _ _ H m L U k w hi hii hiii hiv hv
   have k3 : ∀ y, k y = 0 ∨ k y = 1 ∨ k y = 2 := fun y => by
     rcases k y with ⟨_ | _ | _ | n, hn⟩
@@ -232,8 +216,3 @@ theorem vz3_lemB_aux : ∀ {β : Type} [Fintype β] [DecidableEq β] (H : Simple
     rcases hy' with rfl | hadj
     · exact .inl hi'
     · exact .inr ⟨y', hadj, hi'⟩
-
-end OMA
-
-theorem OMA.solution : OMA.R_VizingConjecture_vizing_conjecture_R1_H2_R1_H2_R1_H2_R1.H1 :=
-  OMA.vz3_lemB_aux

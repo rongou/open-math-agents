@@ -1,29 +1,9 @@
 import OMAStatements.S_mo_335936
-import Mathlib
-open CategoryTheory CategoryTheory.Limits
-open OMA.S_mo_335936
+open CategoryTheory Limits
 
-theorem OMA.solution : type_of% @OMA.S_mo_335936.main := by
-  intro C inst ab G hG
-  constructor
-  · intro h Q q he hQ
-    exact h Q hQ
-  · intro h X hX
-    have hf : ∃ f : G ⟶ X, f ≠ 0 := by
-      by_contra hn
-      push Not at hn
-      apply hX
-      apply (IsZero.iff_id_eq_zero X).2
-      apply hG.def (𝟙 X) 0
-      intro f
-      simp [hn f]
-    obtain ⟨f, hf⟩ := hf
-    have hi : ¬ IsZero (image f) := by
-      intro hz
-      apply hf
-      rw [← image.fac f]
-      have he : factorThruImage f = 0 := hz.eq_of_tgt _ _
-      simp [he]
-    obtain ⟨Y, S, i, p, hm, he, hs⟩ := h (image f) (factorThruImage f) inferInstance hi
-    let _ := hm
-    exact ⟨Y, S, i ≫ image.ι f, p, inferInstance, he, hs⟩
+-- A nonzero map f from the separator G gives the epi G -> image f with nonzero target;
+-- a simple subquotient of image f is one of X via the mono image.ι f.
+theorem OMA.solution : type_of% @OMA.S_mo_335936.main := fun G hG => ⟨fun h Q _ _ => h Q, fun h X hX =>
+  let ⟨f, hf⟩ := not_forall.1 (hX ∘ (IsZero.iff_id_eq_zero X).2 ∘ hG.def _ _)
+  let ⟨Y, S, i, p, _, h⟩ := h _ (factorThruImage f) inferInstance fun hz => hf (by simp [eq_zero_of_image_eq_zero (hz.eq_of_src _ _)])
+  ⟨Y, S, _, p, mono_comp i (image.ι f), h⟩⟩

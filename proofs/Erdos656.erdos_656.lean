@@ -311,7 +311,7 @@ theorem integral_norm_sq_diagMeasure (u : unitary (H →L[ℂ] H))
   rw [hleft, hright] at h
   exact_mod_cast h
 
-theorem spectrum_unitary_norm (u : unitary (H →L[ℂ] H))
+theorem zz0m (u : unitary (H →L[ℂ] H))
     (z : spectrum ℂ (u : H →L[ℂ] H)) : ‖(z : ℂ)‖ = 1 := by
   have hz := spectrum.subset_circle_of_unitary u.property z.property
   simpa only [Metric.mem_sphere, dist_zero_right] using hz
@@ -322,7 +322,7 @@ theorem spectralCesaro_self_succ (u : unitary (H →L[ℂ] H))
   rw [spectralCesaro_apply]
   have hz0 : (z : ℂ) ≠ 0 := by
     intro hz
-    have := spectrum_unitary_norm u z
+    have := zz0m u z
     rw [hz, norm_zero] at this
     norm_num at this
   rw [inv_mul_cancel₀ hz0]
@@ -331,7 +331,7 @@ theorem spectralCesaro_self_succ (u : unitary (H →L[ℂ] H))
   have hn : (((n + 1 : ℕ) : ℂ)) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
   rw [inv_mul_cancel₀ hn]
 
-theorem diagMeasure_singleton_eq_zero_of_orthogonal_eigenvectors
+theorem zz1j
     (u : unitary (H →L[ℂ] H)) (xi : H)
     (hxi : ∀ (lambda : ℂ) (v : H), (u : H →L[ℂ] H) v = lambda • v →
       inner ℂ v xi = 0)
@@ -339,7 +339,7 @@ theorem diagMeasure_singleton_eq_zero_of_orthogonal_eigenvectors
     TauCeti.BorelCalculus.diagMeasure (Unitary.coe_isStarNormal u) xi {z} = 0 := by
   let mu : Measure (spectrum ℂ (u : H →L[ℂ] H)) :=
     TauCeti.BorelCalculus.diagMeasure (Unitary.coe_isStarNormal u) xi
-  have havg := tendsto_scaledUnitary_average_zero u (spectrum_unitary_norm u z) xi
+  have havg := tendsto_scaledUnitary_average_zero u (zz0m u z) xi
     (fun v hv ↦ hxi (z : ℂ) v hv)
   have havg' := havg.comp (tendsto_add_atTop_nat 1)
   have hnorm : Tendsto
@@ -457,8 +457,8 @@ theorem wienerKernel_tendsto_integral_zero
       Tendsto (fun n ↦ wienerKernel u n p) atTop (nhds 0) := by
     filter_upwards [hae_ne] with p hp
     have hqnorm : ‖(starRingEnd ℂ) (p.1 : ℂ) * (p.2 : ℂ)‖ = 1 := by
-      rw [norm_mul, RCLike.norm_conj, spectrum_unitary_norm u p.1,
-        spectrum_unitary_norm u p.2, one_mul]
+      rw [norm_mul, RCLike.norm_conj, zz0m u p.1,
+        zz0m u p.2, one_mul]
     have hq : (starRingEnd ℂ) (p.1 : ℂ) * (p.2 : ℂ) ≠ 1 := by
       intro heq
       apply hp
@@ -469,7 +469,7 @@ theorem wienerKernel_tendsto_integral_zero
         _ = ((p.1 : ℂ) * (starRingEnd ℂ) (p.1 : ℂ)) * (p.2 : ℂ) := by
           rw [mul_assoc]
         _ = (p.2 : ℂ) := by
-          rw [RCLike.mul_conj, spectrum_unitary_norm u p.1]
+          rw [RCLike.mul_conj, zz0m u p.1]
           norm_num
     exact tendsto_geometricCesaro_zero hqnorm hq
   have hmeas : ∀ n, AEStronglyMeasurable (wienerKernel u n) (mu.prod mu) := by
@@ -481,8 +481,8 @@ theorem wienerKernel_tendsto_integral_zero
     intro n
     filter_upwards [] with p
     apply norm_geometricCesaro_le_one
-    rw [norm_mul, RCLike.norm_conj, spectrum_unitary_norm u p.1,
-      spectrum_unitary_norm u p.2, one_mul]
+    rw [norm_mul, RCLike.norm_conj, zz0m u p.1,
+      zz0m u p.2, one_mul]
   have hone : Integrable (fun _ : spectrum ℂ (u : H →L[ℂ] H) ×
       spectrum ℂ (u : H →L[ℂ] H) ↦ (1 : ℝ)) (mu.prod mu) :=
     integrable_const 1
@@ -579,7 +579,7 @@ theorem integral_monomial_diagMeasure (u : unitary (H →L[ℂ] H))
   simpa only [idSpectrum, ContinuousMap.pow_apply, ContinuousMap.restrict_apply,
     ContinuousMap.id_apply, map_pow, cfcHom_id] using h
 
-theorem unitary_correlation_mean_square_tendsto_zero
+theorem zz0z
     (u : unitary (H →L[ℂ] H)) (xi : H)
     (hxi : ∀ (lambda : ℂ) (v : H), (u : H →L[ℂ] H) v = lambda • v →
       inner ℂ v xi = 0) :
@@ -589,12 +589,12 @@ theorem unitary_correlation_mean_square_tendsto_zero
   let mu : Measure (spectrum ℂ (u : H →L[ℂ] H)) :=
     TauCeti.BorelCalculus.diagMeasure (Unitary.coe_isStarNormal u) xi
   have hsingle : ∀ z, mu {z} = 0 :=
-    diagMeasure_singleton_eq_zero_of_orthogonal_eigenvectors u xi hxi
+    zz1j u xi hxi
   have h := wiener_mean_square_tendsto_zero u mu hsingle
   simpa only [mu, integral_monomial_diagMeasure] using h
 
 omit [CompleteSpace H] in
-theorem pow_continuousLinearMap_apply (A : H →L[ℂ] H) (k : ℕ) (v : H) :
+theorem zz0u (A : H →L[ℂ] H) (k : ℕ) (v : H) :
     (A ^ k) v = (A : H → H)^[k] v := by
   induction k generalizing v with
   | zero => simp
@@ -602,7 +602,7 @@ theorem pow_continuousLinearMap_apply (A : H →L[ℂ] H) (k : ℕ) (v : H) :
       rw [pow_succ, mul_apply_eq_comp, ih]
       rfl
 
-theorem tendsto_birkhoffAverage_zero_of_correlationMean_zero
+theorem zz1z
     (A : H →L[ℂ] H) (hA : ‖A‖ ≤ 1) (v : H)
     (hcorr : Tendsto (fun n ↦ (((n + 1 : ℕ) : ℝ))⁻¹ *
       ∑ k ∈ Finset.range (n + 1), ‖⟪v, (A ^ k) v⟫_ℂ‖) atTop (nhds 0)) :
@@ -636,7 +636,7 @@ theorem tendsto_birkhoffAverage_zero_of_correlationMean_zero
         _ = ∑ k ∈ Finset.range (n + 1), ‖⟪v, (A ^ k) v⟫_ℂ‖ := by
           apply Finset.sum_congr rfl
           intro k hk
-          rw [pow_continuousLinearMap_apply]
+          rw [zz0u]
           rfl
     · exact hcorr
   have hip : ⟪v, p⟫_ℂ = 0 := tendsto_nhds_unique hinnerlim hinnerzero
@@ -695,7 +695,7 @@ theorem tendsto_mean_of_tendsto_mean_sq_zero (a : ℕ → ℝ)
   rw [heq, Real.sqrt_zero] at hsqrt
   simpa only [b] using hsqrt
 
-theorem tendsto_birkhoffAverage_zero_of_correlation_dominated
+theorem zz0h
     {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
     (A : K →L[ℂ] K) (hA : ‖A‖ ≤ 1) (w : K)
     (a : ℕ → ℝ) (ha : ∀ k, 0 ≤ a k)
@@ -727,7 +727,7 @@ theorem tendsto_birkhoffAverage_zero_of_correlation_dominated
           rw [← Finset.mul_sum]
           ring
     · exact hCmean
-  exact tendsto_birkhoffAverage_zero_of_correlationMean_zero A hA w hmean
+  exact zz1z A hA w hmean
 
 end Spectral
 end E656P
@@ -1091,7 +1091,7 @@ theorem isClosed_carriedProbabilities (A : Set ℕ) :
   rw [hpre]
   exact hScompact.isClosed.preimage ProbabilityMeasure.toFiniteMeasure_continuous
 
-theorem empiricalMeasure_mem_carriedProbabilities (A : Set ℕ) (N : ℕ) :
+theorem zz3i (A : Set ℕ) (N : ℕ) :
     empiricalMeasure A N ∈ carriedProbabilities A := by
   rw [carriedProbabilities]
   change empiricalMeasure A N (orbitClosure A)ᶜ = 0
@@ -1117,7 +1117,7 @@ theorem empiricalMeasure_mem_carriedProbabilities (A : Set ℕ) (N : ℕ) :
 /-- The orbit-carried condition survives weak limits of empirical orbit
 measures.  The proof is the open-set half of Portmanteau applied to the
 complement of the closed orbit closure. -/
-theorem empirical_limit_mem_carriedProbabilities (A : Set ℕ)
+theorem zz3u (A : Set ℕ)
     (μ : ProbabilityMeasure SymbolicSpace) (N : ℕ → ℕ)
     (hlim : Tendsto (fun k => empiricalMeasure A (N k - 1)) atTop (𝓝 μ)) :
     μ ∈ carriedProbabilities A := by
@@ -1126,7 +1126,7 @@ theorem empirical_limit_mem_carriedProbabilities (A : Set ℕ)
   have hzero : (fun k => (empiricalMeasure A (N k - 1) :
       Measure SymbolicSpace) (orbitClosure A)ᶜ) = fun _ => 0 := by
     funext k
-    have hm := empiricalMeasure_mem_carriedProbabilities A (N k - 1)
+    have hm := zz3i A (N k - 1)
     change empiricalMeasure A (N k - 1) (orbitClosure A)ᶜ = 0 at hm
     rw [← ENNReal.coe_eq_zero,
       ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure] at hm
@@ -1140,7 +1140,7 @@ theorem empirical_limit_mem_carriedProbabilities (A : Set ℕ)
 
 /-- A measure carried by the forward orbit closure has topological support
 contained in that closure. -/
-theorem support_subset_orbitClosure_of_mem_carried {A : Set ℕ}
+theorem zz38 {A : Set ℕ}
     {ν : ProbabilityMeasure SymbolicSpace}
     (hν : ν ∈ carriedProbabilities A) :
     (ν : Measure SymbolicSpace).support ⊆ orbitClosure A := by
@@ -1179,7 +1179,7 @@ def invariantProbabilities (A : Set ℕ) :
   {ν | ν.map continuous_symbolicShift.measurable.aemeasurable = ν} ∩
     carriedProbabilities A
 
-theorem isClosed_invariantProbabilities (A : Set ℕ) :
+theorem zz2v (A : Set ℕ) :
     IsClosed (invariantProbabilities A) := by
   exact (isClosed_eq
     (ProbabilityMeasure.continuous_map continuous_symbolicShift)
@@ -1187,7 +1187,7 @@ theorem isClosed_invariantProbabilities (A : Set ℕ) :
 
 theorem isCompact_invariantProbabilities (A : Set ℕ) :
     IsCompact (invariantProbabilities A) :=
-  (isClosed_invariantProbabilities A).isCompact
+  (zz2v A).isCompact
 
 /-- The mass of the origin cylinder, expressed as an integral so that its
 continuity in the weak topology is immediate. -/
@@ -1222,10 +1222,10 @@ def maximizingInvariantProbabilities (A : Set ℕ) :
   {ν | ν ∈ invariantProbabilities A ∧
     ∀ ρ ∈ invariantProbabilities A, originMassReal ρ ≤ originMassReal ν}
 
-theorem isClosed_maximizingInvariantProbabilities (A : Set ℕ) :
+theorem zz3h (A : Set ℕ) :
     IsClosed (maximizingInvariantProbabilities A) := by
   rw [maximizingInvariantProbabilities]
-  apply (isClosed_invariantProbabilities A).inter
+  apply (zz2v A).inter
   have hclosed : IsClosed (⋂ ρ ∈ invariantProbabilities A,
       originMassReal ⁻¹' Set.Ici (originMassReal ρ)) :=
     isClosed_biInter fun ρ hρ =>
@@ -1244,11 +1244,11 @@ theorem isClosed_maximizingInvariantProbabilities (A : Set ℕ) :
   rw [heq]
   exact hclosed
 
-theorem isCompact_maximizingInvariantProbabilities (A : Set ℕ) :
+theorem zz39 (A : Set ℕ) :
     IsCompact (maximizingInvariantProbabilities A) :=
-  (isClosed_maximizingInvariantProbabilities A).isCompact
+  (zz3h A).isCompact
 
-theorem nonempty_maximizingInvariantProbabilities
+theorem zz3g
     (A : Set ℕ)
     (ν₀ : ProbabilityMeasure SymbolicSpace)
     (hν₀ : ν₀ ∈ invariantProbabilities A) :
@@ -1258,7 +1258,7 @@ theorem nonempty_maximizingInvariantProbabilities
 
 /-- Krein--Milman supplies an extreme point of the maximizing face after
 embedding probabilities by their bounded-continuous moments. -/
-theorem exists_extreme_maximizingInvariantProbability
+theorem zz2t
     (A : Set ℕ)
     (ν₀ : ProbabilityMeasure SymbolicSpace)
     (hν₀ : ν₀ ∈ invariantProbabilities A) :
@@ -1267,15 +1267,15 @@ theorem exists_extreme_maximizingInvariantProbability
         (probabilityMoments '' maximizingInvariantProbabilities A) := by
   let S := probabilityMoments '' maximizingInvariantProbabilities A
   have hScompact : IsCompact S :=
-    (isCompact_maximizingInvariantProbabilities A).image
+    (zz39 A).image
       continuous_probabilityMoments
   have hSne : S.Nonempty :=
-    (nonempty_maximizingInvariantProbabilities A ν₀ hν₀).image _
+    (zz3g A ν₀ hν₀).image _
   obtain ⟨φ, hφ⟩ := hScompact.extremePoints_nonempty hSne
   obtain ⟨ν, hν, rfl⟩ := hφ.1
   exact ⟨ν, hν, hφ⟩
 
-theorem measurePreserving_of_mem_invariantProbabilities
+theorem zz0r
     (A : Set ℕ)
     (ν : ProbabilityMeasure SymbolicSpace)
     (hν : ν ∈ invariantProbabilities A) :
@@ -1283,7 +1283,7 @@ theorem measurePreserving_of_mem_invariantProbabilities
   refine ⟨continuous_symbolicShift.measurable, ?_⟩
   exact congrArg ProbabilityMeasure.toMeasure hν.1
 
-theorem conditional_mem_invariantProbabilities
+theorem zz1l
     (A : Set ℕ)
     (ν : ProbabilityMeasure SymbolicSpace)
     (hν : ν ∈ invariantProbabilities A) {s : Set SymbolicSpace}
@@ -1296,7 +1296,7 @@ theorem conditional_mem_invariantProbabilities
   let νs : ProbabilityMeasure SymbolicSpace :=
     ⟨ProbabilityTheory.cond (ν : Measure SymbolicSpace) s,
       ProbabilityTheory.cond_isProbabilityMeasure hs⟩
-  have hT := measurePreserving_of_mem_invariantProbabilities A ν hν
+  have hT := zz0r A ν hν
   have hres : MeasurePreserving symbolicShift
       ((ν : Measure SymbolicSpace).restrict s)
       ((ν : Measure SymbolicSpace).restrict s) := by
@@ -1335,7 +1335,7 @@ noncomputable def conditionedProbability
       ProbabilityTheory.cond (ν : Measure SymbolicSpace) s := rfl
 
 /-- The law of total probability, transferred to the real moment embedding. -/
-theorem probabilityMoments_conditioned_add_compl
+theorem zz3n
     (ν : ProbabilityMeasure SymbolicSpace) {s : Set SymbolicSpace}
     (hsm : MeasurableSet s) (hs : (ν : Measure SymbolicSpace) s ≠ 0)
     (hsc : (ν : Measure SymbolicSpace) sᶜ ≠ 0) :
@@ -1382,14 +1382,14 @@ theorem probabilityMoments_conditioned_add_compl
 set had both it and its complement of positive mass, conditioning on the two
 pieces would give a nontrivial real open-segment decomposition inside that
 face, contradicting extremality. -/
-theorem ergodic_of_extreme_maximizingInvariantProbability
+theorem zz2g
     (A : Set ℕ)
     (ν : ProbabilityMeasure SymbolicSpace)
     (hν : ν ∈ maximizingInvariantProbabilities A)
     (hext : probabilityMoments ν ∈ Set.extremePoints ℝ
       (probabilityMoments '' maximizingInvariantProbabilities A)) :
     Ergodic symbolicShift (ν : Measure SymbolicSpace) := by
-  have hT := measurePreserving_of_mem_invariantProbabilities A ν hν.1
+  have hT := zz0r A ν hν.1
   refine ⟨hT, ⟨?_⟩⟩
   intro s hsm hpre
   by_contra H
@@ -1403,10 +1403,10 @@ theorem ergodic_of_extreme_maximizingInvariantProbability
     conditionedProbability ν sᶜ hsc
   have hνsInv : νs ∈ invariantProbabilities A := by
     simpa only [νs, conditionedProbability] using
-      conditional_mem_invariantProbabilities A ν hν.1 hsm hpre hs
+      zz1l A ν hν.1 hsm hpre hs
   have hνcInv : νc ∈ invariantProbabilities A := by
     simpa only [νc, conditionedProbability] using
-      conditional_mem_invariantProbabilities A ν hν.1 hsm.compl
+      zz1l A ν hν.1 hsm.compl
         (by rw [preimage_compl, hpre]) hsc
   let a : ℝ := ((ν : Measure SymbolicSpace) s).toReal
   let b : ℝ := ((ν : Measure SymbolicSpace) sᶜ).toReal
@@ -1428,7 +1428,7 @@ theorem ergodic_of_extreme_maximizingInvariantProbability
       a • probabilityMoments νs + b • probabilityMoments νc =
         probabilityMoments ν := by
     simpa only [a, b, νs, νc] using
-      probabilityMoments_conditioned_add_compl ν hsm hs hsc
+      zz3n ν hsm hs hsc
   have horigin := congrFun hdecomp
     (BoundedContinuousFunction.indicator originCylinder
       isClopen_originCylinder)
@@ -1522,11 +1522,11 @@ theorem exists_carried_ergodic_probability {A : Set ℕ}
     constructor
     · apply ProbabilityMeasure.toMeasure_injective
       exact hmp.map_eq
-    · exact empirical_limit_mem_carriedProbabilities A μ N hlim
+    · exact zz3u A μ N hlim
   obtain ⟨ν, hνmax, hνext⟩ :=
-    exists_extreme_maximizingInvariantProbability A μ hμinv
+    zz2t A μ hμinv
   have hνerg :=
-    ergodic_of_extreme_maximizingInvariantProbability A ν hνmax hνext
+    zz2g A ν hνmax hνext
   refine ⟨ν, hνerg, hνmax.1.2, ?_⟩
   have hμreal : 0 < originMassReal μ := by
     rw [originMassReal_eq, ProbabilityMeasure.measureReal_eq_coe_coeFn]
@@ -1708,7 +1708,7 @@ theorem coe_birkhoffAverage_koopmanL2_ae
 
 /-- For a bounded continuous observable, the `L²` average is represented
 almost everywhere by its genuine pointwise orbit average. -/
-theorem coe_birkhoffAverage_toLp_ae
+theorem zz15
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X] [BorelSpace X]
     (T : X → X) (μ : Measure X) (hT : MeasurePreserving T μ μ)
     [IsFiniteMeasure μ]
@@ -1740,7 +1740,7 @@ theorem coe_birkhoffAverage_toLp_ae
 
 /-- Prefix orbit averages are contractions in the uniform norm on
 observables. -/
-theorem abs_birkhoffAverage_sub_le_norm
+theorem zz08
     {X : Type*} [TopologicalSpace X]
     (T : X → X) (f g : BoundedContinuousFunction X ℝ) (n : ℕ) (x : X) :
     |birkhoffAverage ℝ T f n x - birkhoffAverage ℝ T g n x| ≤ ‖f - g‖ := by
@@ -1769,7 +1769,7 @@ theorem abs_birkhoffAverage_sub_le_norm
 
 /-- Integration against a probability measure is a contraction for the
 uniform norm. -/
-theorem abs_integral_sub_le_norm
+theorem zz0k
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X] [BorelSpace X]
     (μ : Measure X) [IsProbabilityMeasure μ]
     (f g : BoundedContinuousFunction X ℝ) :
@@ -1867,7 +1867,7 @@ noncomputable def diagonalSubseq {X E : Type*} [MeasurableSpace X]
 
 /-- Countably many convergences in measure have one common subsequence on
 which they all converge almost everywhere. -/
-theorem exists_diagonal_tendsto_ae {X E : Type*} [MeasurableSpace X]
+theorem zz2i {X E : Type*} [MeasurableSpace X]
     [PseudoEMetricSpace E] {μ : Measure X} (f : ℕ → ℕ → X → E) (g : ℕ → X → E)
     (h : ∀ j, TendstoInMeasure μ (f j) atTop (g j)) :
     ∃ ns : ℕ → ℕ, Tendsto ns atTop atTop ∧
@@ -1894,7 +1894,7 @@ theorem exists_diagonal_tendsto_ae {X E : Type*} [MeasurableSpace X]
     rfl
 
 /-- A dense test family has one common pointwise generic subsequence. -/
-theorem exists_dense_pointwise_generic_subsequence
+theorem zz16
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [CompactSpace X] [T2Space X] [SecondCountableTopology X]
     (T : X → X) (μ : Measure X) [IsProbabilityMeasure μ]
@@ -1922,7 +1922,7 @@ theorem exists_dense_pointwise_generic_subsequence
         (indicatorConstLp 2 MeasurableSet.univ
           (measure_ne_top μ Set.univ) (∫ y, G j y ∂μ) : X → ℝ) :=
       TendstoInMeasure.congr_left
-        (fun n ↦ coe_birkhoffAverage_toLp_ae T μ hT.1 (G j) n) hm
+        (fun n ↦ zz15 T μ hT.1 (G j) n) hm
     have hc :
         ((indicatorConstLp 2 MeasurableSet.univ
           (measure_ne_top μ Set.univ) (∫ y, G j y ∂μ) :
@@ -1932,7 +1932,7 @@ theorem exists_dense_pointwise_generic_subsequence
           MeasurableSet.univ (measure_ne_top μ Set.univ)
           (∫ y, G j y ∂μ))
     exact TendstoInMeasure.congr_right hc hm'
-  obtain ⟨ns, hns, hpoint⟩ := exists_diagonal_tendsto_ae F c hmeasure
+  obtain ⟨ns, hns, hpoint⟩ := zz2i F c hmeasure
   obtain ⟨x, hx, hxsupport⟩ := (hpoint.and Measure.support_mem_ae).exists
   exact ⟨G, hG, x, hxsupport, ns, hns, fun j ↦ hx j⟩
 
@@ -1948,7 +1948,7 @@ theorem exists_pointwise_generic_subsequence
         Tendsto (fun n ↦ birkhoffAverage ℝ T f (ns n) x) atTop
           (nhds (∫ y, f y ∂μ)) := by
   obtain ⟨G, hG, x, hxsupport, ns, hns, hGconv⟩ :=
-    exists_dense_pointwise_generic_subsequence T μ hT
+    zz16 T μ hT
   refine ⟨x, hxsupport, ns, hns, ?_⟩
   intro f
   apply Metric.tendsto_atTop.2
@@ -1959,10 +1959,10 @@ theorem exists_pointwise_generic_subsequence
   have havg : dist (birkhoffAverage ℝ T f (ns n) x)
         (birkhoffAverage ℝ T (G j) (ns n) x) ≤ ‖f - G j‖ := by
     simpa only [Real.dist_eq] using
-      abs_birkhoffAverage_sub_le_norm T f (G j) (ns n) x
+      zz08 T f (G j) (ns n) x
   have hint : dist (∫ y, G j y ∂μ) (∫ y, f y ∂μ) ≤ ‖f - G j‖ := by
     rw [Real.dist_eq, abs_sub_comm]
-    exact abs_integral_sub_le_norm μ f (G j)
+    exact zz0k μ f (G j)
   have hnorm : ‖f - G j‖ < ε / 3 := by
     simpa only [dist_eq_norm] using hj
   calc
@@ -1988,7 +1988,7 @@ def IsGenericAlongOrbitIntervals {X : Type*} [MeasurableSpace X]
         (fun k ↦ birkhoffAverage ℝ T f (length k) (T^[start k] a))
         atTop (nhds (∫ x, f x ∂μ))
 
-theorem continuous_birkhoffAverage_of_continuous {X : Type*}
+theorem zz05 {X : Type*}
     [TopologicalSpace X] (T : X → X) (hT : Continuous T)
     (f : X → ℝ) (hf : Continuous f) (n : ℕ) :
     Continuous (fun x => birkhoffAverage ℝ T f n x) := by
@@ -1999,7 +1999,7 @@ theorem continuous_birkhoffAverage_of_continuous {X : Type*}
 coding point, then that coding point is generic for the measure along a
 sequence of long intervals.  This is the pointed correspondence principle
 needed by the KMRR dynamical theorem. -/
-theorem exists_genericAlongOrbitIntervals_of_carried
+theorem zz30
     (A : Set ℕ) (ν : ProbabilityMeasure SymbolicSpace)
     (hνerg : Ergodic symbolicShift (ν : Measure SymbolicSpace))
     (hνcarried : ν ∈ carriedProbabilities A) :
@@ -2007,10 +2007,10 @@ theorem exists_genericAlongOrbitIntervals_of_carried
       IsGenericAlongOrbitIntervals symbolicShift (symbolicPoint A)
         (ν : Measure SymbolicSpace) start length := by
   obtain ⟨G, hG, y, hysupport, ns, hns, hGconv⟩ :=
-    exists_dense_pointwise_generic_subsequence symbolicShift
+    zz16 symbolicShift
       (ν : Measure SymbolicSpace) hνerg
   have hyclosure : y ∈ orbitClosure A :=
-    support_subset_orbitClosure_of_mem_carried hνcarried hysupport
+    zz38 hνcarried hysupport
   let W : ℕ → Set SymbolicSpace := fun k =>
     ⋂ j ∈ Finset.range (k + 1),
       {x | dist
@@ -2022,7 +2022,7 @@ theorem exists_genericAlongOrbitIntervals_of_carried
     apply isOpen_biInter_finset
     intro j hj
     apply isOpen_lt
-    · exact (continuous_birkhoffAverage_of_continuous symbolicShift
+    · exact (zz05 symbolicShift
         continuous_symbolicShift (G j) (G j).continuous (ns k)).dist
           continuous_const
     · fun_prop
@@ -2088,12 +2088,12 @@ theorem exists_genericAlongOrbitIntervals_of_carried
         (birkhoffAverage ℝ symbolicShift (G j) (ns k)
           (symbolicShift^[start k] (symbolicPoint A))) ≤ ‖f - G j‖ := by
     simpa only [Real.dist_eq] using
-      abs_birkhoffAverage_sub_le_norm symbolicShift f (G j) (ns k)
+      zz08 symbolicShift f (G j) (ns k)
         (symbolicShift^[start k] (symbolicPoint A))
   have hint : dist (∫ x, G j x ∂(ν : Measure SymbolicSpace))
         (∫ x, f x ∂(ν : Measure SymbolicSpace)) ≤ ‖f - G j‖ := by
     rw [Real.dist_eq, abs_sub_comm]
-    exact abs_integral_sub_le_norm (ν : Measure SymbolicSpace) f (G j)
+    exact zz0k (ν : Measure SymbolicSpace) f (G j)
   have hnorm : ‖f - G j‖ < ε / 3 := by
     simpa only [dist_eq_norm] using hj
   calc
@@ -2131,7 +2131,7 @@ theorem exists_pointed_ergodic_intervalGeneric {A : Set ℕ}
   obtain ⟨ν, hνerg, hνcarried, hνorigin⟩ :=
     exists_carried_ergodic_probability hA
   obtain ⟨start, length, hgeneric⟩ :=
-    exists_genericAlongOrbitIntervals_of_carried A ν hνerg hνcarried
+    zz30 A ν hνerg hνcarried
   exact ⟨ν, start, length, hνerg, hνorigin, hgeneric⟩
 
 /-- A three-term Erdős progression: one sequence of times sends
@@ -2188,7 +2188,7 @@ averages furnished by the correspondence principle. -/
 def orbitIntervalBlocks (start length : ℕ → ℕ) (k : ℕ) : Finset ℕ :=
   (Finset.range (length k)).image fun r => start k + r
 
-theorem card_orbitIntervalBlocks (start length : ℕ → ℕ) (k : ℕ) :
+theorem zz2x (start length : ℕ → ℕ) (k : ℕ) :
     (orbitIntervalBlocks start length k).card = length k := by
   rw [orbitIntervalBlocks, Finset.card_image_iff.mpr]
   · exact Finset.card_range _
@@ -2209,7 +2209,7 @@ theorem sum_orbitIntervalBlocks {X E : Type*} [AddCommMonoid E]
 
 /-- Pointed genericity along shifted intervals is precisely weak genericity
 of the original orbit along the corresponding finite blocks. -/
-theorem weaklyGenericAlong_orbitIntervalBlocks
+theorem zz1k
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     (T : X → X) (a : X) (μ : Measure X)
     (start length : ℕ → ℕ)
@@ -2219,7 +2219,7 @@ theorem weaklyGenericAlong_orbitIntervalBlocks
   intro f
   have h := hgeneric.2 f
   simpa only [birkhoffAverage, birkhoffSum,
-    card_orbitIntervalBlocks, sum_orbitIntervalBlocks,
+    zz2x, sum_orbitIntervalBlocks,
     smul_eq_mul] using h
 
 /-- The union of all forward return targets of a set. -/
@@ -2259,7 +2259,7 @@ blocks: it is enough that their cardinalities tend to infinity.  A bounded
 number of early orbit terms then has asymptotically zero weight, so positive
 mass in every neighborhood of a support point forces arbitrarily late
 visits. -/
-theorem supportGeneric_of_weaklyGenericAlong_card_tendsto
+theorem zz0o
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [CompactSpace X] [NormalSpace X] [T1Space X] [BorelSpace X]
     (u : ℕ → X) (μ : Measure X) [IsFiniteMeasure μ]
@@ -2348,17 +2348,17 @@ theorem supportGeneric_of_weaklyGenericAlong_card_tendsto
 
 /-- In particular, a point generic along growing shifted intervals has every
 point of the limiting measure's support as a forward orbit cluster point. -/
-theorem supportGeneric_of_genericAlongOrbitIntervals
+theorem zz10
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [CompactSpace X] [NormalSpace X] [T1Space X] [BorelSpace X]
     (T : X → X) (a : X) (μ : Measure X) [IsFiniteMeasure μ]
     (start length : ℕ → ℕ)
     (hgeneric : IsGenericAlongOrbitIntervals T a μ start length) :
     IsSupportGeneric (fun n => T^[n] a) μ := by
-  apply supportGeneric_of_weaklyGenericAlong_card_tendsto
+  apply zz0o
     (fun n => T^[n] a) μ (orbitIntervalBlocks start length)
-    (weaklyGenericAlong_orbitIntervalBlocks T a μ start length hgeneric)
-  simpa only [card_orbitIntervalBlocks] using hgeneric.1
+    (zz1k T a μ start length hgeneric)
+  simpa only [zz2x] using hgeneric.1
 
 /-- The cylinder which tests the coordinate `t`.  It is written as a
 preimage so that it works uniformly with the return-time notation. -/
@@ -2457,7 +2457,7 @@ theorem erdosProgression_extract {X : Type*} [TopologicalSpace X]
 
 /-- The pointed KMRR progression in the symbolic system already implies the
 complete combinatorial conclusion with a natural shift. -/
-theorem exists_natShift_configuration_of_pointedProgression {A : Set ℕ}
+theorem zz25 {A : Set ℕ}
     (h : HasPointedKMRRProgression A) :
     ∃ B : Set ℕ, B.Infinite ∧ B ⊆ A ∧ ∃ t : ℕ,
       ∀ b₁ ∈ B, ∀ b₂ ∈ B, b₁ ≠ b₂ → b₁ + b₂ + t ∈ A := by
@@ -2479,7 +2479,7 @@ theorem conclusion_of_pointedProgression {A : Set ℕ}
     (h : HasPointedKMRRProgression A) :
     ∃ B : Set ℕ, B.Infinite ∧ B ⊆ A ∧ HasTranslatedRestrictedPairSums A B := by
   obtain ⟨B, hBinf, hBA, t, hpairs⟩ :=
-    exists_natShift_configuration_of_pointedProgression h
+    zz25 h
   refine ⟨B, hBinf, hBA, (t : ℤ), ?_⟩
   intro b₁ hb₁ b₂ hb₂ hne
   refine ⟨b₁ + b₂ + t, hpairs b₁ hb₁ b₂ hb₂ hne, ?_⟩
@@ -2502,7 +2502,7 @@ def diagonalTransform {X : Type*} (T : X → X) : X × X → X × X :=
 @[simp] theorem diagonalTransform_apply {X : Type*} (T : X → X) (p : X × X) :
     diagonalTransform T p = (T p.1, T p.2) := rfl
 
-@[simp] theorem diagonalTransform_iterate_apply {X : Type*} (T : X → X)
+@[simp] theorem zz0f {X : Type*} (T : X → X)
     (n : ℕ) (p : X × X) :
     (diagonalTransform T)^[n] p = (T^[n] p.1, T^[n] p.2) := by
   induction n with
@@ -2512,7 +2512,7 @@ def diagonalTransform {X : Type*} (T : X → X) : X × X → X × X :=
       change (T (T^[n] p.1), T (T^[n] p.2)) = _
       simp only [Function.iterate_succ_apply']
 
-theorem continuous_diagonalTransform {X : Type*} [TopologicalSpace X]
+theorem zz1w {X : Type*} [TopologicalSpace X]
     {T : X → X} (hT : Continuous T) : Continuous (diagonalTransform T) := by
   unfold diagonalTransform
   exact hT.comp continuous_fst |>.prodMk (hT.comp continuous_snd)
@@ -2549,7 +2549,7 @@ theorem componentMoment_diagonal_iterate
       rw [hinv]
       exact ih
 
-theorem tendstoInMeasure_comp_measurePreserving_const
+theorem zz2n
     {X E : Type*} [MeasurableSpace X] [PseudoEMetricSpace E]
     {mu : Measure X} {f : ℕ → X → E} {c : E}
     (h : TendstoInMeasure mu f atTop (fun _ ↦ c))
@@ -2625,8 +2625,8 @@ theorem exists_uniform_pair_transfer_start
     intro j hj
     have havgContinuous : Continuous (fun p : X × X ↦
         birkhoffAverage ℝ (diagonalTransform T) (G j) L p) :=
-      continuous_birkhoffAverage_of_continuous
-        (diagonalTransform T) (continuous_diagonalTransform hT)
+      zz05
+        (diagonalTransform T) (zz1w hT)
         (G j) (G j).continuous L
     have havgUniform : TendstoUniformly
         (fun y x ↦ birkhoffAverage ℝ (diagonalTransform T) (G j)
@@ -2742,8 +2742,8 @@ theorem exists_weaklyGeneric_pair_orbit_blocks
     · intro m
       have havg : Continuous (fun p : X × X ↦
           birkhoffAverage ℝ (diagonalTransform T) (G j) (baseLength m) p) :=
-        continuous_birkhoffAverage_of_continuous
-          (diagonalTransform T) (continuous_diagonalTransform hT)
+        zz05
+          (diagonalTransform T) (zz1w hT)
           (G j) (G j).continuous (baseLength m)
       have havgSlice : Continuous (fun x : X ↦
           birkhoffAverage ℝ (diagonalTransform T) (G j) (baseLength m) (b, x)) :=
@@ -2764,7 +2764,7 @@ theorem exists_weaklyGeneric_pair_orbit_blocks
     baseError j m (T^[start₀ m] x)
   have hshiftedError (j : ℕ) : TendstoInMeasure mu (shiftedError j) atTop
       (fun _ ↦ 0) := by
-    exact tendstoInMeasure_comp_measurePreserving_const (hbaseError j)
+    exact zz2n (hbaseError j)
       (fun m ↦ T^[start₀ m]) (fun m ↦ hTmu.iterate (start₀ m))
   let actual : ℕ → ℕ → X → ℝ := fun j m x ↦
     birkhoffAverage ℝ (diagonalTransform T) (G j) (baseLength m)
@@ -2789,7 +2789,7 @@ theorem exists_weaklyGeneric_pair_orbit_blocks
             target j x := by
         rw [show (T^[start₀ m] a, T^[start₀ m] x) =
             (diagonalTransform T)^[start₀ m] (a, x) by
-              simp only [diagonalTransform_iterate_apply]]
+              simp only [zz0f]]
         exact componentMoment_diagonal_iterate T component hinv (G j)
           (start₀ m) (a, x)
       have htri := dist_triangle4
@@ -2824,7 +2824,7 @@ theorem exists_weaklyGeneric_pair_orbit_blocks
               (T^[start₀ m] a, T^[start₀ m] x))]
           linarith [hclose.1, hclose.2]
   obtain ⟨sub, hsubTop, hsubAE⟩ :=
-    exists_diagonal_tendsto_ae actual target hactual
+    zz2i actual target hactual
   let start : ℕ → ℕ := fun n ↦ start₀ (sub n)
   let length : ℕ → ℕ := fun n ↦ baseLength (sub n)
   refine ⟨start, length, ?_, ?_⟩
@@ -2847,12 +2847,12 @@ theorem exists_weaklyGeneric_pair_orbit_blocks
             (birkhoffAverage ℝ (diagonalTransform T) (G j) (length n)
               ((diagonalTransform T)^[start n] (a, x))) ≤ ‖f - G j‖ := by
         simpa only [Real.dist_eq] using
-          abs_birkhoffAverage_sub_le_norm (diagonalTransform T) f (G j)
+          zz08 (diagonalTransform T) f (G j)
             (length n) ((diagonalTransform T)^[start n] (a, x))
       have hint : dist (componentMoment component (G j) (a, x))
             (componentMoment component f (a, x)) ≤ ‖f - G j‖ := by
         rw [Real.dist_eq, abs_sub_comm]
-        exact abs_integral_sub_le_norm (component (a, x) : Measure (X × X)) f (G j)
+        exact zz0k (component (a, x) : Measure (X × X)) f (G j)
       have hnorm : ‖f - G j‖ < eps / 3 := by
         simpa only [dist_eq_norm] using hj
       have hmiddle : dist
@@ -2860,7 +2860,7 @@ theorem exists_weaklyGeneric_pair_orbit_blocks
               ((diagonalTransform T)^[start n] (a, x)))
             (componentMoment component (G j) (a, x)) < eps / 3 := by
         simpa only [actual, target, start, length,
-          diagonalTransform_iterate_apply] using hN n hn
+          zz0f] using hN n hn
       calc
         dist
             (birkhoffAverage ℝ (diagonalTransform T) f (length n)
@@ -2891,10 +2891,10 @@ theorem exists_weaklyGeneric_pair_orbit_blocks
           ((diagonalTransform T)^[start k] (a, x)))
         atTop (nhds (componentMoment component f (a, x)))
       exact hall f
-    have hweak := weaklyGenericAlong_orbitIntervalBlocks
+    have hweak := zz1k
       (diagonalTransform T) (a, x) (component (a, x) : Measure (X × X))
       start length hgenericIntervals
-    simpa only [diagonalTransform_iterate_apply] using hweak
+    simpa only [zz0f] using hweak
 
 theorem exists_supportGeneric_pair_orbit_blocks
     {X : Type*} [MeasurableSpace X] [PseudoMetricSpace X]
@@ -2923,11 +2923,11 @@ theorem exists_supportGeneric_pair_orbit_blocks
       baseLength hbaseLength component hcomponent hinv htypical
   refine ⟨start, length, hlength, ?_⟩
   filter_upwards [hweak] with x hx
-  apply supportGeneric_of_weaklyGenericAlong_card_tendsto
+  apply zz0o
     (fun n ↦ (T^[n] a, T^[n] x))
     (component (a, x) : Measure (X × X))
     (orbitIntervalBlocks start length) hx
-  simpa only [card_orbitIntervalBlocks] using hlength
+  simpa only [zz2x] using hlength
 
 /-! ### The abstract continuous Kronecker-decomposition package
 
@@ -3039,7 +3039,7 @@ instance instIsMarkovKernelRelativeProductKernel
   unfold relativeProductKernel
   infer_instance
 
-@[simp] theorem relativeProductKernel_apply
+@[simp] theorem zz14
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [Add Z] [MeasurableAdd Z]
     (eta : Kernel Z X) [IsMarkovKernel eta] (r s z : Z) :
@@ -3066,7 +3066,7 @@ noncomputable def relativeProductProbability
 
 /-! ### Base changes and the three-term progression kernel -/
 
-theorem bind_map_eq_bind_comap
+theorem zz3k
     {Z W X : Type*} [MeasurableSpace Z] [MeasurableSpace W]
     [MeasurableSpace X]
     (m : Measure Z) (f : Z → W) (hf : Measurable f)
@@ -3168,7 +3168,7 @@ theorem bind_translateKernel_eq
     (eta : Kernel Z X) (r : Z) :
     Measure.bind m (translateKernel eta r) = Measure.bind m eta := by
   unfold translateKernel
-  rw [← bind_map_eq_bind_comap m (fun z : Z ↦ z + r)
+  rw [← zz3k m (fun z : Z ↦ z + r)
     (measurable_id.add_const r) eta]
   rw [map_add_right_eq_self]
 
@@ -3179,11 +3179,11 @@ theorem bind_doubleTranslateKernel_ac
     (hdouble : Measure.map (fun z : Z ↦ a + z + z) m ≪ m) :
     Measure.bind m (doubleTranslateKernel eta a) ≪ Measure.bind m eta := by
   unfold doubleTranslateKernel
-  rw [← bind_map_eq_bind_comap m (fun z : Z ↦ a + z + z)
+  rw [← zz3k m (fun z : Z ↦ a + z + z)
     ((measurable_const.add measurable_id).add measurable_id) eta]
   exact hdouble.comp_right eta
 
-theorem relativeProductKernel_eq_difference_comap
+theorem zz3f
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [AddCommGroup Z] [MeasurableAdd₂ Z]
     (eta : Kernel Z X) [IsMarkovKernel eta] (r s : Z) :
@@ -3191,12 +3191,12 @@ theorem relativeProductKernel_eq_difference_comap
       (relativeProductKernel eta 0 (s - r)).comap
         (fun z : Z ↦ z + r) (measurable_id.add_const r) := by
   ext z
-  rw [Kernel.comap_apply, relativeProductKernel_apply,
-    relativeProductKernel_apply]
+  rw [Kernel.comap_apply, zz14,
+    zz14]
   congr 1
   abel_nf
 
-theorem relativeProductProbability_eq_difference
+theorem zz1b
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [AddCommGroup Z] [MeasurableAdd₂ Z]
     (m : Measure Z) [IsProbabilityMeasure m]
@@ -3207,12 +3207,12 @@ theorem relativeProductProbability_eq_difference
   apply ProbabilityMeasure.toMeasure_injective
   change Measure.bind m (relativeProductKernel eta r s) =
     Measure.bind m (relativeProductKernel eta 0 (s - r))
-  rw [relativeProductKernel_eq_difference_comap]
-  rw [← bind_map_eq_bind_comap m (fun z : Z ↦ z + r)
+  rw [zz3f]
+  rw [← zz3k m (fun z : Z ↦ z + r)
     (measurable_id.add_const r) (relativeProductKernel eta 0 (s - r))]
   rw [map_add_right_eq_self]
 
-theorem fst_progressionProbability_eq_base
+theorem zz2d
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [AddCommSemigroup Z] [MeasurableAdd₂ Z]
     (m : Measure Z) [IsProbabilityMeasure m]
@@ -3222,7 +3222,7 @@ theorem fst_progressionProbability_eq_base
       Measure.bind m eta := by
   rw [fst_progressionProbability, bind_translateKernel_eq]
 
-theorem snd_progressionProbability_ac_base
+theorem zz2b
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [AddCommSemigroup Z] [MeasurableAdd₂ Z]
     (m : Measure Z) [IsProbabilityMeasure m]
@@ -3287,7 +3287,7 @@ noncomputable def factorComponent
     (pi : X → Z) (p : X × X) : ProbabilityMeasure (X × X) :=
   relativeProductProbability m eta (pi p.1) (pi p.2)
 
-theorem factorComponent_eq_of_difference_eq
+theorem zz26
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [AddCommGroup Z] [MeasurableAdd₂ Z]
     (m : Measure Z) [IsProbabilityMeasure m]
@@ -3300,12 +3300,12 @@ theorem factorComponent_eq_of_difference_eq
   calc
     relativeProductProbability m eta (pi p.1) (pi p.2) =
         relativeProductProbability m eta 0 (pi p.2 - pi p.1) :=
-      relativeProductProbability_eq_difference m eta _ _
+      zz1b m eta _ _
     _ = relativeProductProbability m eta 0 (pi q.2 - pi q.1) := by rw [h]
     _ = relativeProductProbability m eta (pi q.1) (pi q.2) :=
-      (relativeProductProbability_eq_difference m eta _ _).symm
+      (zz1b m eta _ _).symm
 
-theorem factorComponent_chain_of_factor_relation
+theorem zz3s
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [AddCommGroup Z] [MeasurableAdd₂ Z]
     (m : Measure Z) [IsProbabilityMeasure m]
@@ -3314,10 +3314,10 @@ theorem factorComponent_chain_of_factor_relation
     (pi : X → Z) (a : X) {p : X × X}
     (h : pi p.2 - pi p.1 = pi p.1 - pi a) :
     factorComponent m eta pi (a, p.1) = factorComponent m eta pi p := by
-  apply factorComponent_eq_of_difference_eq m eta pi
+  apply zz26 m eta pi
   simpa using h.symm
 
-theorem factorComponent_chain_ae_progressionProbability
+theorem zz2m
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [AddCommGroup Z] [MeasurableAdd₂ Z] [MeasurableNeg Z]
     [MeasurableEq Z]
@@ -3331,7 +3331,7 @@ theorem factorComponent_chain_ae_progressionProbability
       factorComponent m eta pi (a, p.1) = factorComponent m eta pi p := by
   filter_upwards [progressionProbability_factor_relation m eta pi hpi (pi a)
     hfiber hdouble] with p hp
-  exact factorComponent_chain_of_factor_relation m eta pi a hp
+  exact zz3s m eta pi a hp
 
 def HasConditionalSupportOverlap
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
@@ -3372,7 +3372,7 @@ theorem mem_support_factorComponent_of_overlap
       (relativeProductKernel eta (pi p.1) (pi p.2)) (U ×ˢ V)
     rw [Measure.bind_apply (hU.prod hV)
       (relativeProductKernel eta (pi p.1) (pi p.2)).aemeasurable]
-    simp_rw [relativeProductKernel_apply, Measure.prod_prod]
+    simp_rw [zz14, Measure.prod_prod]
     rw [lintegral_pos_iff_support hfun]
     simpa only [Function.support, ne_eq, mul_eq_zero, not_or] using
       hoverlap U V hUopen hpU hVopen hpV
@@ -3428,9 +3428,9 @@ noncomputable def ContinuousKroneckerKMRRData.toContinuousKMRRDecomposition
   invariant_component := h.invariant_component
   generic_component := h.generic_component
   sigma := progressionProbability m eta (pi a)
-  fst_sigma := fst_progressionProbability_eq_base m eta (pi a)
-  snd_sigma_ac := snd_progressionProbability_ac_base m eta (pi a) h.double_ac
-  component_chain := factorComponent_chain_ae_progressionProbability m eta pi
+  fst_sigma := zz2d m eta (pi a)
+  snd_sigma_ac := zz2b m eta (pi a) h.double_ac
+  component_chain := zz2m m eta pi
     h.measurable_pi a h.fiber h.double_ac
   self_mem_support := h.support_overlap.mono fun _ hp ↦
     mem_support_factorComponent_of_overlap m eta pi hp
@@ -3466,7 +3466,7 @@ immediate from measurability of subtraction. -/
 def leftAddTranslate {Z : Type*} [Sub Z] (c : Z) (Q : Set Z) : Set Z :=
   {w | w - c ∈ Q}
 
-theorem measurableSet_leftAddTranslate
+theorem zz33
     {Z : Type*} [MeasurableSpace Z] [Sub Z] [MeasurableSub₂ Z]
     (c : Z) {Q : Set Z} (hQ : MeasurableSet Q) :
     MeasurableSet (leftAddTranslate c Q) := by
@@ -3486,7 +3486,7 @@ def HasConditionalSupportDensityAlong
         (3 / 4 : ℝ) * m.real (Q j) <
           m.real ({z | eta z U ≠ 0} ∩ leftAddTranslate (pi x) (Q j))
 
-theorem conditionalSupportOverlap_at_of_densityAlong
+theorem zz31
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [OpensMeasurableSpace X]
     [AddCommGroup Z] [MeasurableAdd₂ Z] [MeasurableNeg Z]
@@ -3515,11 +3515,11 @@ theorem conditionalSupportOverlap_at_of_densityAlong
     ({z | eta z V ≠ 0} ∩ leftAddTranslate (pi x₂) (Q j))
   have hQmeas : MeasurableSet (Q j) := (hdensity.1 j).1
   have hbase : MeasurableSet base := by
-    exact measurableSet_leftAddTranslate (pi x₁) hQmeas
+    exact zz33 (pi x₁) hQmeas
   have hAmeas : MeasurableSet A := hgoodU.inter hbase
   have htargetB : MeasurableSet
       ({z : Z | eta z V ≠ 0} ∩ leftAddTranslate (pi x₂) (Q j)) :=
-    hgoodV.inter (measurableSet_leftAddTranslate (pi x₂) hQmeas)
+    hgoodV.inter (zz33 (pi x₂) hQmeas)
   have hBmeas : MeasurableSet B := by
     exact htargetB.preimage (measurable_id.add measurable_const)
   have hBbase : B ⊆ base := by
@@ -3570,7 +3570,7 @@ theorem conditionalSupportOverlap_at_of_densityAlong
 
 /-- Marginal absolute continuity transports the conull differentiating set
 to both coordinates of a progression measure. -/
-theorem ae_conditionalSupportOverlap_of_densityAlong
+theorem zz32
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [OpensMeasurableSpace X]
     [AddCommGroup Z] [MeasurableAdd₂ Z] [MeasurableNeg Z]
@@ -3596,7 +3596,7 @@ theorem ae_conditionalSupportOverlap_of_densityAlong
   have hsndL : ∀ᵐ p ∂sigma, p.2 ∈ L :=
     ae_of_ae_map measurable_snd.aemeasurable hsndLmap
   filter_upwards [hfstL, hsndL] with p hp₁ hp₂
-  exact conditionalSupportOverlap_at_of_densityAlong
+  exact zz31
     m eta pi L Q hdensity hp₁ hp₂
 
 end E656P
@@ -3651,7 +3651,7 @@ noncomputable def doublePushforward
     (m : Measure Z) : Measure Z :=
   Measure.map (fun z : Z ↦ z + z) m
 
-theorem map_add_left_doublePushforward
+theorem zz1g
     {Z : Type*} [MeasurableSpace Z]
     [AddCommGroup Z] [MeasurableAdd₂ Z]
     (m : Measure Z) [Measure.IsAddLeftInvariant m] (w : Z) :
@@ -3719,11 +3719,11 @@ theorem map_add_left_parityAverage_alpha
     ⟨alpha, rfl⟩
   have hinv : Measure.map (fun z : Z ↦ (alpha + alpha) + z)
       (doublePushforward m) = doublePushforward m :=
-    map_add_left_doublePushforward m alpha
+    zz1g m alpha
   rw [hinv]
   ac_rfl
 
-theorem map_add_left_parityAverage_of_mem_doubleRange
+theorem zz0x
     {Z : Type*} [MeasurableSpace Z]
     [AddCommGroup Z] [MeasurableAdd₂ Z]
     (m : Measure Z) [Measure.IsAddLeftInvariant m] (alpha d : Z)
@@ -3740,11 +3740,11 @@ theorem map_add_left_parityAverage_of_mem_doubleRange
   rw [Measure.map_add (doublePushforward m)
     (Measure.map (fun z : Z ↦ alpha + z) (doublePushforward m))
     (f := fun z : Z ↦ (w + w) + z) (measurable_const.add measurable_id)]
-  rw [map_add_left_doublePushforward]
+  rw [zz1g]
   rw [map_add_left_comp]
   have hcomm : (w + w) + alpha = alpha + (w + w) := add_comm _ _
   rw [hcomm, ← map_add_left_comp]
-  rw [map_add_left_doublePushforward]
+  rw [zz1g]
 
 theorem map_add_left_parityAverage
     {Z : Type*} [MeasurableSpace Z] [TopologicalSpace Z]
@@ -3763,7 +3763,7 @@ theorem map_add_left_parityAverage
     rw [hcover]
     trivial
   rcases hz with hz | ⟨d, hd, rfl⟩
-  · exact map_add_left_parityAverage_of_mem_doubleRange m alpha z hz
+  · exact zz0x m alpha z hz
   · rw [show (fun w : Z ↦ (alpha + d) + w) =
         (fun w : Z ↦ alpha + w) ∘ (fun w : Z ↦ d + w) by
       funext w; dsimp; abel]
@@ -3771,7 +3771,7 @@ theorem map_add_left_parityAverage
       (μ := parityAverageMeasure m alpha)
       (g := fun w : Z ↦ alpha + w) (f := fun w : Z ↦ d + w)
       (measurable_const.add measurable_id) (measurable_const.add measurable_id)]
-    rw [map_add_left_parityAverage_of_mem_doubleRange m alpha d hd]
+    rw [zz0x m alpha d hd]
     exact map_add_left_parityAverage_alpha m alpha
 
 theorem parityAverageMeasure_univ
@@ -3833,7 +3833,7 @@ theorem doublePushforward_absolutelyContinuous
       (c := (2 : ℝ≥0∞)⁻¹) (by simp)
   simpa only [heq] using hac
 
-theorem map_add_left_doublePushforward_absolutelyContinuous
+theorem zz24
     {Z : Type*} [MeasurableSpace Z] [TopologicalSpace Z]
     [OpensMeasurableSpace Z] [BorelSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z] [MeasurableAdd₂ Z]
@@ -3846,7 +3846,7 @@ theorem map_add_left_doublePushforward_absolutelyContinuous
     (doublePushforward_absolutelyContinuous m alpha hrot)
   simpa only [MeasurableEquiv.coe_addLeft, map_add_left_eq_self] using h
 
-theorem map_add_left_double_absolutelyContinuous
+theorem zz3p
     {Z : Type*} [MeasurableSpace Z] [TopologicalSpace Z]
     [OpensMeasurableSpace Z] [BorelSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z] [MeasurableAdd₂ Z]
@@ -3859,7 +3859,7 @@ theorem map_add_left_double_absolutelyContinuous
   rw [← Measure.map_map
     (μ := m) (g := fun z : Z ↦ a + z) (f := fun z : Z ↦ z + z)
     (measurable_const.add measurable_id) (measurable_id.add measurable_id)]
-  exact map_add_left_doublePushforward_absolutelyContinuous m alpha a hrot
+  exact zz24 m alpha a hrot
 
 end E656P
 namespace E656P
@@ -3873,16 +3873,16 @@ noncomputable def conditionalSupportBasis
     ℕ → Set X :=
   (TopologicalSpace.exists_seq_basis X).choose
 
-theorem conditionalSupportBasis_isBasis
+theorem zz2w
     (X : Type*) [TopologicalSpace X] [SecondCountableTopology X] :
     TopologicalSpace.IsTopologicalBasis
       (Set.range (conditionalSupportBasis X)) :=
   (TopologicalSpace.exists_seq_basis X).choose_spec
 
-theorem isOpen_conditionalSupportBasis
+theorem zz0c
     (X : Type*) [TopologicalSpace X] [SecondCountableTopology X] (i : ℕ) :
     IsOpen (conditionalSupportBasis X i) := by
-  exact (conditionalSupportBasis_isBasis X).isOpen
+  exact (zz2w X).isOpen
     (Set.mem_range_self i)
 
 /-! ## Countability of the Koopman point spectrum
@@ -3913,7 +3913,7 @@ def IsKoopmanEigenvalue
   ∃ v : Lp ℂ (2 : ℝ≥0∞) mu,
     v ≠ 0 ∧ koopmanL2Complex T mu hT v = lambda • v
 
-theorem norm_eq_one_of_isKoopmanEigenvalue
+theorem zz0a
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) (hT : MeasurePreserving T mu mu)
     {lambda : ℂ} (hlambda : IsKoopmanEigenvalue T mu hT lambda) :
@@ -3934,9 +3934,9 @@ theorem inner_eq_zero_of_koopman_eigenvectors
     (hne : lambda ≠ gamma) :
     inner ℂ v w = 0 := by
   have hlambda : ‖lambda‖ = 1 :=
-    norm_eq_one_of_isKoopmanEigenvalue T mu hT ⟨v, hv0, hv⟩
+    zz0a T mu hT ⟨v, hv0, hv⟩
   have hgamma : ‖gamma‖ = 1 :=
-    norm_eq_one_of_isKoopmanEigenvalue T mu hT ⟨w, hw0, hw⟩
+    zz0a T mu hT ⟨w, hw0, hw⟩
   have hinner :=
     (Lp.compMeasurePreservingₗᵢ (p := (2 : ℝ≥0∞)) ℂ T hT).inner_map_map v w
   change inner ℂ (koopmanL2Complex T mu hT v)
@@ -3992,7 +3992,7 @@ noncomputable def normalizedKoopmanEigenvector
   ((‖koopmanEigenvector T mu hT lambda‖⁻¹ : ℝ) : ℂ) •
     koopmanEigenvector T mu hT lambda
 
-theorem norm_normalizedKoopmanEigenvector
+theorem zz02
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) (hT : MeasurePreserving T mu mu)
     (lambda : {z : ℂ // IsKoopmanEigenvalue T mu hT z}) :
@@ -4002,7 +4002,7 @@ theorem norm_normalizedKoopmanEigenvector
   exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr
     (koopmanEigenvector_ne_zero T mu hT lambda))
 
-theorem normalizedKoopmanEigenvector_eigen
+theorem zz03
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) (hT : MeasurePreserving T mu mu)
     (lambda : {z : ℂ // IsKoopmanEigenvalue T mu hT z}) :
@@ -4013,7 +4013,7 @@ theorem normalizedKoopmanEigenvector_eigen
   rw [koopmanEigenvector_eigen]
   exact smul_comm _ _ _
 
-theorem one_le_dist_normalizedKoopmanEigenvector
+theorem zz3o
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) (hT : MeasurePreserving T mu mu)
     {lambda gamma : {z : ℂ // IsKoopmanEigenvalue T mu hT z}}
@@ -4025,15 +4025,15 @@ theorem one_le_dist_normalizedKoopmanEigenvector
       (normalizedKoopmanEigenvector T mu hT lambda)
       (normalizedKoopmanEigenvector T mu hT gamma) = 0 :=
     inner_eq_zero_of_koopman_eigenvectors T mu hT
-      (by rw [← norm_ne_zero_iff, norm_normalizedKoopmanEigenvector]; norm_num)
-      (by rw [← norm_ne_zero_iff, norm_normalizedKoopmanEigenvector]; norm_num)
-      (normalizedKoopmanEigenvector_eigen T mu hT lambda)
-      (normalizedKoopmanEigenvector_eigen T mu hT gamma) hval
+      (by rw [← norm_ne_zero_iff, zz02]; norm_num)
+      (by rw [← norm_ne_zero_iff, zz02]; norm_num)
+      (zz03 T mu hT lambda)
+      (zz03 T mu hT gamma) hval
   have hsquare : ‖normalizedKoopmanEigenvector T mu hT lambda -
         normalizedKoopmanEigenvector T mu hT gamma‖ ^ 2 = 2 := by
     rw [norm_sub_sq (𝕜 := ℂ), hinner, map_zero,
-      norm_normalizedKoopmanEigenvector,
-      norm_normalizedKoopmanEigenvector]
+      zz02,
+      zz02]
     norm_num
   rw [dist_eq_norm]
   nlinarith [norm_nonneg (normalizedKoopmanEigenvector T mu hT lambda -
@@ -4041,7 +4041,7 @@ theorem one_le_dist_normalizedKoopmanEigenvector
 
 /-- The point spectrum of a Koopman operator on a standard compact metric
 probability space is countable. -/
-theorem countable_koopmanEigenvalues
+theorem zz01
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -4058,7 +4058,7 @@ theorem countable_koopmanEigenvalues
     normalizedKoopmanEigenvector T mu hT
   have hf : IsClosedEmbedding f :=
     Metric.isClosedEmbedding_of_pairwise_le_dist (show (0 : ℝ) < 1 by norm_num)
-      (fun _ _ hne => one_le_dist_normalizedKoopmanEigenvector T mu hT hne)
+      (fun _ _ hne => zz3o T mu hT hne)
   have : TopologicalSpace.SeparableSpace Lambda := hf.isEmbedding.separableSpace
   have hcount : Countable Lambda :=
     TopologicalSpace.separableSpace_iff_countable.mp inferInstance
@@ -4102,7 +4102,7 @@ theorem exists_measurable_complexToCircle :
 noncomputable def complexToCircle : ℂ → Circle :=
   exists_measurable_complexToCircle.choose
 
-theorem coe_complexToCircle_of_ne_zero {z : ℂ} (hz : z ≠ 0) :
+theorem zz1h {z : ℂ} (hz : z ≠ 0) :
     (complexToCircle z : ℂ) = z / (‖z‖ : ℂ) := by
   have h := exists_measurable_complexToCircle.choose_spec.2 ⟨z, hz⟩
   exact congrArg ((↑) : Circle → ℂ) h
@@ -4125,7 +4125,7 @@ theorem eigenvector_norm_ae_const'
     exact hcomp.symm.trans (heq.trans hsmul)
   have hnormInv : (fun x => ‖v (T x)‖) =ᵐ[mu] (fun x => ‖v x‖) := by
     filter_upwards [heigen] with x hx
-    rw [hx, norm_mul, norm_eq_one_of_isKoopmanEigenvalue T mu hT
+    rw [hx, norm_mul, zz0a T mu hT
       ⟨v, hv0, hv⟩]
     simp
   obtain ⟨c, hc⟩ := herg.ae_eq_const_of_ae_eq_comp_ae
@@ -4147,9 +4147,9 @@ theorem complexToCircle_mul_of_norm_left_eq_one
   apply Circle.ext
   change (complexToCircle (lambda * z) : ℂ) =
     lambda * (complexToCircle z : ℂ)
-  rw [coe_complexToCircle_of_ne_zero (mul_ne_zero
+  rw [zz1h (mul_ne_zero
       (norm_ne_zero_iff.mp (by rw [hlambda]; norm_num)) hz),
-    coe_complexToCircle_of_ne_zero hz]
+    zz1h hz]
   rw [norm_mul, hlambda, one_mul]
   rw [mul_div_assoc]
 
@@ -4160,7 +4160,7 @@ noncomputable def koopmanEigenfunctionRepresentative
   let v := normalizedKoopmanEigenvector T mu hT lambda
   ((Lp.memLp v).1).mk v
 
-theorem measurable_koopmanEigenfunctionRepresentative
+theorem zz2q
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) (hT : MeasurePreserving T mu mu)
     (lambda : {z : ℂ // IsKoopmanEigenvalue T mu hT z}) :
@@ -4180,9 +4180,9 @@ theorem measurable_koopmanEigenfunctionCircle
     (lambda : {z : ℂ // IsKoopmanEigenvalue T mu hT z}) :
     Measurable (koopmanEigenfunctionCircle T mu hT lambda) := by
   exact measurable_complexToCircle.comp
-    (measurable_koopmanEigenfunctionRepresentative T mu hT lambda)
+    (zz2q T mu hT lambda)
 
-theorem koopmanEigenfunctionRepresentative_ae_eq
+theorem zz0j
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) (hT : MeasurePreserving T mu mu)
     (lambda : {z : ℂ // IsKoopmanEigenvalue T mu hT z}) :
@@ -4191,7 +4191,7 @@ theorem koopmanEigenfunctionRepresentative_ae_eq
   exact ((Lp.memLp
     (normalizedKoopmanEigenvector T mu hT lambda)).1).ae_eq_mk.symm
 
-theorem koopmanEigenfunctionRepresentative_ne_zero_ae
+theorem zz0y
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) [IsProbabilityMeasure mu]
     (hT : MeasurePreserving T mu mu) (herg : Ergodic T mu)
@@ -4199,11 +4199,11 @@ theorem koopmanEigenfunctionRepresentative_ne_zero_ae
     ∀ᵐ x ∂mu, koopmanEigenfunctionRepresentative T mu hT lambda x ≠ 0 := by
   let v := normalizedKoopmanEigenvector T mu hT lambda
   have hv0 : v ≠ 0 := by
-    rw [← norm_ne_zero_iff, norm_normalizedKoopmanEigenvector]
+    rw [← norm_ne_zero_iff, zz02]
     norm_num
   obtain ⟨c, hc0, hc⟩ := eigenvector_norm_ae_const' T mu hT herg hv0
-    (normalizedKoopmanEigenvector_eigen T mu hT lambda)
-  have hrep := koopmanEigenfunctionRepresentative_ae_eq T mu hT lambda
+    (zz03 T mu hT lambda)
+  have hrep := zz0j T mu hT lambda
   filter_upwards [hc, hrep] with x hcx hrx
   intro hzero
   have hvx0 : v x = 0 := by
@@ -4211,7 +4211,7 @@ theorem koopmanEigenfunctionRepresentative_ne_zero_ae
   rw [hvx0, norm_zero] at hcx
   exact hc0 hcx.symm
 
-theorem koopmanEigenfunctionRepresentative_eigen_ae
+theorem zz36
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) (hT : MeasurePreserving T mu mu)
     (lambda : {z : ℂ // IsKoopmanEigenvalue T mu hT z}) :
@@ -4219,14 +4219,14 @@ theorem koopmanEigenfunctionRepresentative_eigen_ae
       (fun x => (lambda : ℂ) *
         koopmanEigenfunctionRepresentative T mu hT lambda x) := by
   let v := normalizedKoopmanEigenvector T mu hT lambda
-  have hvLp := normalizedKoopmanEigenvector_eigen T mu hT lambda
+  have hvLp := zz03 T mu hT lambda
   have hv : (fun x => v (T x)) =ᵐ[mu]
       (fun x => (lambda : ℂ) * v x) := by
     have hcoe := Lp.ext_iff.mp hvLp
     filter_upwards [Lp.coeFn_compMeasurePreserving v hT,
       Lp.coeFn_smul (lambda : ℂ) v, hcoe] with x hcomp hsmul heq
     exact hcomp.symm.trans (heq.trans hsmul)
-  have hrep := koopmanEigenfunctionRepresentative_ae_eq T mu hT lambda
+  have hrep := zz0j T mu hT lambda
   have hrepT := hT.quasiMeasurePreserving.ae_eq_comp hrep
   filter_upwards [hv, hrep, hrepT] with x hx hrx hrTx
   exact hrTx.trans (hx.trans (congrArg ((lambda : ℂ) * ·) hrx.symm))
@@ -4238,7 +4238,7 @@ noncomputable def koopmanEigenvalueCircle
   ⟨lambda, by
     change (lambda : ℂ) ∈ Metric.sphere (0 : ℂ) 1
     simpa [mem_sphere_zero_iff_norm] using
-      norm_eq_one_of_isKoopmanEigenvalue T mu hT lambda.property⟩
+      zz0a T mu hT lambda.property⟩
 
 @[simp] theorem coe_koopmanEigenvalueCircle
     {X : Type*} [MeasurableSpace X] (T : X → X)
@@ -4254,13 +4254,13 @@ theorem koopmanEigenfunctionCircle_eigen_ae
     (fun x => koopmanEigenfunctionCircle T mu hT lambda (T x)) =ᵐ[mu]
       (fun x => koopmanEigenvalueCircle T mu hT lambda *
         koopmanEigenfunctionCircle T mu hT lambda x) := by
-  filter_upwards [koopmanEigenfunctionRepresentative_eigen_ae T mu hT lambda,
-    koopmanEigenfunctionRepresentative_ne_zero_ae T mu hT herg lambda]
+  filter_upwards [zz36 T mu hT lambda,
+    zz0y T mu hT herg lambda]
     with x hx hne
   unfold koopmanEigenfunctionCircle
   rw [hx]
   exact complexToCircle_mul_of_norm_left_eq_one
-    (norm_eq_one_of_isKoopmanEigenvalue T mu hT lambda.property) hne
+    (zz0a T mu hT lambda.property) hne
 
 abbrev KoopmanEigenvalueType
     {X : Type*} [MeasurableSpace X] (T : X → X)
@@ -4279,7 +4279,7 @@ noncomputable def kroneckerAmbientMap
   fun x lambda => Additive.ofMul
     (koopmanEigenfunctionCircle T mu hT lambda x)
 
-theorem measurable_kroneckerAmbientMap
+theorem zz0p
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) (hT : MeasurePreserving T mu mu) :
     Measurable (kroneckerAmbientMap T mu hT) := by
@@ -4292,7 +4292,7 @@ noncomputable def kroneckerAmbientRotation
     KroneckerAmbient T mu hT :=
   fun lambda => Additive.ofMul (koopmanEigenvalueCircle T mu hT lambda)
 
-theorem kroneckerAmbientMap_eigen_ae
+theorem zz3l
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -4302,14 +4302,14 @@ theorem kroneckerAmbientMap_eigen_ae
       (fun x => kroneckerAmbientRotation T mu hT +
         kroneckerAmbientMap T mu hT x) := by
   let : Countable (KoopmanEigenvalueType T mu hT) :=
-    (countable_koopmanEigenvalues T mu hT).to_subtype
+    (zz01 T mu hT).to_subtype
   filter_upwards [ae_all_iff.2 fun lambda =>
     koopmanEigenfunctionCircle_eigen_ae T mu hT herg lambda]
     with x hx
   funext lambda
   exact hx lambda
 
-theorem ergodic_map_of_ae_semiconj
+theorem zz17
     {X Z : Type*} [MeasurableSpace X] [MeasurableSpace Z]
     (T : X → X) (mu : Measure X) (hT : Ergodic T mu)
     (pi : X → Z) (hpi : Measurable pi) (R : Z → Z) (hR : Measurable R)
@@ -4347,7 +4347,7 @@ instance instIsProbabilityMeasureKroneckerAmbientMeasure
     IsProbabilityMeasure (kroneckerAmbientMeasure T mu hT) := by
   unfold kroneckerAmbientMeasure
   exact Measure.isProbabilityMeasure_map
-    (measurable_kroneckerAmbientMap T mu hT).aemeasurable
+    (zz0p T mu hT).aemeasurable
 
 theorem ergodic_kroneckerAmbientRotation
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
@@ -4362,13 +4362,13 @@ theorem ergodic_kroneckerAmbientRotation
   let pi := kroneckerAmbientMap T mu hT.toMeasurePreserving
   let R := fun z : KroneckerAmbient T mu hT.toMeasurePreserving ↦
     kroneckerAmbientRotation T mu hT.toMeasurePreserving + z
-  apply ergodic_map_of_ae_semiconj T mu hT pi
-    (measurable_kroneckerAmbientMap T mu hT.toMeasurePreserving) R
+  apply zz17 T mu hT pi
+    (zz0p T mu hT.toMeasurePreserving) R
   · exact measurable_const.add measurable_id
   · simpa [Function.comp_def, pi, R] using
-      kroneckerAmbientMap_eigen_ae T mu hT.toMeasurePreserving hT
+      zz3l T mu hT.toMeasurePreserving hT
 
-theorem mem_support_map_homeomorph_iff
+theorem zz1f
     {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] [BorelSpace X]
     (e : X ≃ₜ X) (mu : Measure X) (x : X) :
@@ -4391,7 +4391,7 @@ theorem mem_support_map_homeomorph_iff
     rw [Measure.map_apply e.measurable hU.measurableSet]
     exact hx (e ⁻¹' U) hpreMem hpreOpen
 
-theorem mem_topologicalClosure_zmultiples_sub_of_mem_support
+theorem zz20
     {Z : Type*} [TopologicalSpace Z] [MeasurableSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z] [OpensMeasurableSpace Z]
     [BorelSpace Z] [MeasurableAdd₂ Z] [MeasurableNeg Z]
@@ -4402,16 +4402,16 @@ theorem mem_topologicalClosure_zmultiples_sub_of_mem_support
   let e : Z ≃ₜ Z := Homeomorph.addLeft (-x)
   let nu : Measure Z := Measure.map e mu
   have hzero : (0 : Z) ∈ nu.support := by
-    rw [mem_support_map_homeomorph_iff e mu]
+    rw [zz1f e mu]
     change -(-x) + 0 ∈ mu.support
     simpa using hx
   have hd : y - x ∈ nu.support := by
-    rw [mem_support_map_homeomorph_iff e mu]
+    rw [zz1f e mu]
     change -(-x) + (y - x) ∈ mu.support
     convert hy using 1
     abel
   have hnuRot : Ergodic (fun z : Z ↦ alpha + z) nu := by
-    apply ergodic_map_of_ae_semiconj (fun z : Z ↦ alpha + z) mu hrot e
+    apply zz17 (fun z : Z ↦ alpha + z) mu hrot e
       e.measurable (fun z : Z ↦ alpha + z)
       (measurable_const.add measurable_id)
     exact Filter.Eventually.of_forall fun z ↦ by
@@ -4490,7 +4490,7 @@ theorem mem_topologicalClosure_zmultiples_sub_of_mem_support
       exact htargetPos.ne' (measure_mono_null
         (show (y - x) +ᵥ V ⊆ sᶜ from hdisj.subset_compl_left) hsc0)
 
-theorem add_mem_support_iff_sub_mem_support
+theorem zz27
     {Z : Type*} [TopologicalSpace Z] [MeasurableSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z] [OpensMeasurableSpace Z]
     [BorelSpace Z]
@@ -4502,7 +4502,7 @@ theorem add_mem_support_iff_sub_mem_support
     simpa only [e, Homeomorph.coe_addLeft] using hpres.map_eq
   calc
     y ∈ mu.support ↔ y ∈ (Measure.map e mu).support := by rw [heq]
-    _ ↔ e.symm y ∈ mu.support := mem_support_map_homeomorph_iff e mu y
+    _ ↔ e.symm y ∈ mu.support := zz1f e mu y
     _ ↔ -alpha + y ∈ mu.support := by rfl
 
 theorem zsmul_add_mem_support
@@ -4517,7 +4517,7 @@ theorem zsmul_add_mem_support
   | zero => simpa using hx
   | @succ n ih =>
       have hfwd : alpha + ((n : ℤ) • alpha + x) ∈ mu.support := by
-        rw [add_mem_support_iff_sub_mem_support mu alpha]
+        rw [zz27 mu alpha]
         · convert ih using 1
           abel
         · exact hpres
@@ -4528,12 +4528,12 @@ theorem zsmul_add_mem_support
       have ih' : -((n : ℤ) • alpha) + x ∈ mu.support := by
         simpa using ih
       have hbwd : -alpha + (-((n : ℤ) • alpha) + x) ∈ mu.support :=
-        (add_mem_support_iff_sub_mem_support mu alpha
+        (zz27 mu alpha
           (-((n : ℤ) • alpha) + x) hpres).mp ih'
       convert hbwd using 1
       module
 
-theorem support_eq_vadd_topologicalClosure_zmultiples
+theorem zz2o
     {Z : Type*} [TopologicalSpace Z] [MeasurableSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z] [OpensMeasurableSpace Z]
     [BorelSpace Z] [MeasurableAdd₂ Z] [MeasurableNeg Z]
@@ -4545,7 +4545,7 @@ theorem support_eq_vadd_topologicalClosure_zmultiples
   constructor
   · intro hy
     exact ⟨y - z0,
-      mem_topologicalClosure_zmultiples_sub_of_mem_support mu alpha hrot hz0 hy,
+      zz20 mu alpha hrot hz0 hy,
       by simp [vadd_eq_add]⟩
   · rintro ⟨h, hh, rfl⟩
     rw [AddSubgroup.topologicalClosure_coe] at hh
@@ -4714,7 +4714,7 @@ noncomputable def kroneckerAmbientBasepoint
     (hT : Ergodic T mu) :
     KroneckerAmbient T mu hT.toMeasurePreserving := by
   letI : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   exact Classical.choose (Measure.nonempty_support
     (μ := kroneckerAmbientMeasure T mu hT.toMeasurePreserving) (by
     rw [← Measure.measure_univ_ne_zero]
@@ -4729,7 +4729,7 @@ theorem kroneckerAmbientBasepoint_mem_support
     kroneckerAmbientBasepoint T mu hT ∈
       (kroneckerAmbientMeasure T mu hT.toMeasurePreserving).support := by
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   exact Classical.choose_spec (Measure.nonempty_support
     (μ := kroneckerAmbientMeasure T mu hT.toMeasurePreserving) (by
     rw [← Measure.measure_univ_ne_zero]
@@ -4751,7 +4751,7 @@ noncomputable def kroneckerFactorMap
         kroneckerAmbientBasepoint T mu hT, hx⟩
     else 0
 
-theorem measurable_kroneckerFactorMap
+theorem zz0g
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -4759,13 +4759,13 @@ theorem measurable_kroneckerFactorMap
     (hT : Ergodic T mu) : Measurable (kroneckerFactorMap T mu hT) := by
   classical
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   let Z := KroneckerAmbient T mu hT.toMeasurePreserving
   let H := KroneckerSubgroup T mu hT.toMeasurePreserving
   let f : X → Z := fun x ↦ kroneckerAmbientMap T mu hT.toMeasurePreserving x -
     kroneckerAmbientBasepoint T mu hT
   have hf : Measurable f :=
-    (measurable_kroneckerAmbientMap T mu hT.toMeasurePreserving).sub measurable_const
+    (zz0p T mu hT.toMeasurePreserving).sub measurable_const
   have hH : MeasurableSet (H : Set Z) :=
     (AddSubgroup.isClosed_topologicalClosure _).measurableSet
   let s : Set X := {x | f x ∈ H}
@@ -4796,7 +4796,7 @@ theorem kroneckerFactorMap_coe_ae
       (fun x ↦ kroneckerAmbientMap T mu hT.toMeasurePreserving x -
         kroneckerAmbientBasepoint T mu hT) := by
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   let Z := KroneckerAmbient T mu hT.toMeasurePreserving
   let alpha := kroneckerAmbientRotation T mu hT.toMeasurePreserving
   let z0 := kroneckerAmbientBasepoint T mu hT
@@ -4805,12 +4805,12 @@ theorem kroneckerFactorMap_coe_ae
   have hpre : ∀ᵐ x ∂mu,
       kroneckerAmbientMap T mu hT.toMeasurePreserving x ∈ nu.support :=
     ae_of_ae_map
-      (measurable_kroneckerAmbientMap T mu hT.toMeasurePreserving).aemeasurable
+      (zz0p T mu hT.toMeasurePreserving).aemeasurable
       hsupport
   have hsuppEq : nu.support = z0 +ᵥ
       ((KroneckerSubgroup T mu hT.toMeasurePreserving :
         AddSubgroup Z) : Set Z) := by
-    exact support_eq_vadd_topologicalClosure_zmultiples nu alpha z0
+    exact zz2o nu alpha z0
       (ergodic_kroneckerAmbientRotation T mu hT)
       (kroneckerAmbientBasepoint_mem_support T mu hT)
   filter_upwards [hpre] with x hx
@@ -4837,7 +4837,7 @@ noncomputable def kroneckerSubgroupRotation
     (AddSubgroup.zmultiples _).le_topologicalClosure
       (AddSubgroup.mem_zmultiples _)⟩
 
-theorem denseRange_zsmul_kroneckerSubgroupRotation
+theorem zz3b
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -4863,7 +4863,7 @@ theorem denseRange_zsmul_kroneckerSubgroupRotation
   rw [himage]
   exact z.2
 
-theorem kroneckerFactorMap_semiconj_ae
+theorem zz34
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -4873,10 +4873,10 @@ theorem kroneckerFactorMap_semiconj_ae
       (fun x ↦ kroneckerSubgroupRotation T mu hT +
         kroneckerFactorMap T mu hT x) := by
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   have hcoe := kroneckerFactorMap_coe_ae T mu hT
   have hcoeT := hT.quasiMeasurePreserving.ae_eq_comp hcoe
-  filter_upwards [kroneckerAmbientMap_eigen_ae T mu hT.toMeasurePreserving hT,
+  filter_upwards [zz3l T mu hT.toMeasurePreserving hT,
     hcoe, hcoeT] with x heigen hx hTx
   change ((kroneckerFactorMap T mu hT (T x) :
       KroneckerSubgroup T mu hT.toMeasurePreserving) :
@@ -4910,9 +4910,9 @@ instance instIsProbabilityMeasureKroneckerFactorMeasure
     (T : X → X) (mu : Measure X) [IsProbabilityMeasure mu]
     (hT : Ergodic T mu) : IsProbabilityMeasure (kroneckerFactorMeasure T mu hT) := by
   unfold kroneckerFactorMeasure
-  exact Measure.isProbabilityMeasure_map (measurable_kroneckerFactorMap T mu hT).aemeasurable
+  exact Measure.isProbabilityMeasure_map (zz0g T mu hT).aemeasurable
 
-theorem ergodic_kroneckerSubgroupRotation
+theorem zz12
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -4921,19 +4921,19 @@ theorem ergodic_kroneckerSubgroupRotation
     Ergodic (fun z ↦ kroneckerSubgroupRotation T mu hT + z)
       (kroneckerFactorMeasure T mu hT) := by
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   let H := KroneckerSubgroup T mu hT.toMeasurePreserving
   let : BorelSpace H := inferInstance
   let : SecondCountableTopology H :=
     Topology.IsInducing.subtypeVal.secondCountableTopology
   let : MeasurableAdd₂ H := ContinuousAdd.measurableMul₂
-  apply ergodic_map_of_ae_semiconj T mu hT
-    (kroneckerFactorMap T mu hT) (measurable_kroneckerFactorMap T mu hT)
+  apply zz17 T mu hT
+    (kroneckerFactorMap T mu hT) (zz0g T mu hT)
     (fun z ↦ kroneckerSubgroupRotation T mu hT + z)
     (measurable_const.add measurable_id)
-  simpa [Function.comp_def] using kroneckerFactorMap_semiconj_ae T mu hT
+  simpa [Function.comp_def] using zz34 T mu hT
 
-theorem isAddHaarMeasure_kroneckerFactorMeasure
+theorem zz1c
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -4941,7 +4941,7 @@ theorem isAddHaarMeasure_kroneckerFactorMeasure
     (hT : Ergodic T mu) :
     Measure.IsAddHaarMeasure (kroneckerFactorMeasure T mu hT) := by
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   let H := KroneckerSubgroup T mu hT.toMeasurePreserving
   let : SecondCountableTopology H :=
     Topology.IsInducing.subtypeVal.secondCountableTopology
@@ -4953,8 +4953,8 @@ theorem isAddHaarMeasure_kroneckerFactorMeasure
   let : MeasurableNeg H := inferInstance
   exact isAddHaarMeasure_of_dense_rotation
     (kroneckerFactorMeasure T mu hT) (kroneckerSubgroupRotation T mu hT)
-    (ergodic_kroneckerSubgroupRotation T mu hT).toMeasurePreserving
-    (denseRange_zsmul_kroneckerSubgroupRotation T mu hT)
+    (zz12 T mu hT).toMeasurePreserving
+    (zz3b T mu hT)
 
 noncomputable def kroneckerFiberKernel
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
@@ -4990,15 +4990,15 @@ noncomputable def kroneckerGraphMap
     (hT : Ergodic T mu) : X → KroneckerGraphSpace T mu hT :=
   fun x ↦ (x, kroneckerFactorMap T mu hT x)
 
-theorem measurable_kroneckerGraphMap
+theorem zz0e
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
     (T : X → X) (mu : Measure X) [IsProbabilityMeasure mu]
     (hT : Ergodic T mu) : Measurable (kroneckerGraphMap T mu hT) := by
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
-  exact measurable_id.prodMk (measurable_kroneckerFactorMap T mu hT)
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
+  exact measurable_id.prodMk (zz0g T mu hT)
 
 noncomputable def kroneckerGraphMeasure
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
@@ -5016,7 +5016,7 @@ instance instIsProbabilityMeasureKroneckerGraphMeasure
     (hT : Ergodic T mu) : IsProbabilityMeasure (kroneckerGraphMeasure T mu hT) := by
   unfold kroneckerGraphMeasure
   exact Measure.isProbabilityMeasure_map
-    (measurable_kroneckerGraphMap T mu hT).aemeasurable
+    (zz0e T mu hT).aemeasurable
 
 noncomputable def kroneckerGraphTransform
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
@@ -5035,7 +5035,7 @@ theorem measurable_kroneckerGraphTransform
     (hT : Ergodic T mu) :
     Measurable (kroneckerGraphTransform T mu hT) := by
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   let H := KroneckerSubgroup T mu hT.toMeasurePreserving
   let : SecondCountableTopology H :=
     Topology.IsInducing.subtypeVal.secondCountableTopology
@@ -5046,7 +5046,7 @@ theorem measurable_kroneckerGraphTransform
   exact (hT.measurable.comp measurable_fst).prodMk
     (measurable_const.add measurable_snd)
 
-theorem continuous_kroneckerGraphTransform
+theorem zz2f
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -5055,7 +5055,7 @@ theorem continuous_kroneckerGraphTransform
     Continuous (kroneckerGraphTransform T mu hT) := by
   exact (hTc.comp continuous_fst).prodMk (continuous_const.add continuous_snd)
 
-theorem kroneckerGraphMap_semiconj_ae
+theorem zz3d
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -5063,10 +5063,10 @@ theorem kroneckerGraphMap_semiconj_ae
     (hT : Ergodic T mu) :
     kroneckerGraphMap T mu hT ∘ T =ᵐ[mu]
       kroneckerGraphTransform T mu hT ∘ kroneckerGraphMap T mu hT := by
-  filter_upwards [kroneckerFactorMap_semiconj_ae T mu hT] with x hx
+  filter_upwards [zz34 T mu hT] with x hx
   exact Prod.ext rfl hx
 
-theorem ergodic_kroneckerGraphTransform
+theorem zz1a
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -5074,13 +5074,13 @@ theorem ergodic_kroneckerGraphTransform
     (hT : Ergodic T mu) :
     Ergodic (kroneckerGraphTransform T mu hT)
       (kroneckerGraphMeasure T mu hT) := by
-  exact ergodic_map_of_ae_semiconj T mu hT
-    (kroneckerGraphMap T mu hT) (measurable_kroneckerGraphMap T mu hT)
+  exact zz17 T mu hT
+    (kroneckerGraphMap T mu hT) (zz0e T mu hT)
     (kroneckerGraphTransform T mu hT)
     (measurable_kroneckerGraphTransform T mu hT)
-    (kroneckerGraphMap_semiconj_ae T mu hT)
+    (zz3d T mu hT)
 
-theorem map_fst_kroneckerGraphMeasure
+theorem zz0v
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -5088,7 +5088,7 @@ theorem map_fst_kroneckerGraphMeasure
     (hT : Ergodic T mu) :
     Measure.map Prod.fst (kroneckerGraphMeasure T mu hT) = mu := by
   rw [kroneckerGraphMeasure,
-    Measure.map_map measurable_fst (measurable_kroneckerGraphMap T mu hT)]
+    Measure.map_map measurable_fst (zz0e T mu hT)]
   change Measure.map id mu = mu
   exact Measure.map_id
 
@@ -5101,12 +5101,12 @@ theorem map_snd_kroneckerGraphMeasure
     Measure.map Prod.snd (kroneckerGraphMeasure T mu hT) =
       kroneckerFactorMeasure T mu hT := by
   rw [kroneckerGraphMeasure, kroneckerFactorMeasure,
-    Measure.map_map measurable_snd (measurable_kroneckerGraphMap T mu hT)]
+    Measure.map_map measurable_snd (zz0e T mu hT)]
   rfl
 
 /-- A product system with a compact group rotation has the expected
 iterate formula. -/
-@[simp] theorem kroneckerGraphTransform_iterate_apply
+@[simp] theorem zz1p
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -5127,7 +5127,7 @@ iterate formula. -/
 
 /-- A support point of the graph measure projects to a support point of
 the original measure. -/
-theorem fst_mem_support_of_mem_support_kroneckerGraphMeasure
+theorem zz21
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -5146,7 +5146,7 @@ theorem fst_mem_support_of_mem_support_kroneckerGraphMeasure
       kroneckerGraphMeasure T mu hT (Prod.fst ⁻¹' V) :=
     Measure.map_apply measurable_fst hVopen.measurableSet
   have hVpos : 0 < mu V := by
-    rw [← map_fst_kroneckerGraphMeasure T mu hT, hmap]
+    rw [← zz0v T mu hT, hmap]
     exact hpos
   exact hVpos.trans_le (measure_mono hVU)
 
@@ -5166,7 +5166,7 @@ theorem exists_phase_graph_orbit_cluster
       MapClusterPt q atTop
         (fun n : ℕ ↦ (kroneckerGraphTransform T mu hT)^[n] (a, z)) := by
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   let H := KroneckerSubgroup T mu hT.toMeasurePreserving
   let : SecondCountableTopology H :=
     Topology.IsInducing.subtypeVal.secondCountableTopology
@@ -5174,7 +5174,7 @@ theorem exists_phase_graph_orbit_cluster
     isCompact_iff_compactSpace.mp
       (AddSubgroup.isClosed_topologicalClosure _).isCompact
   have hqfst : q.1 ∈ mu.support :=
-    fst_mem_support_of_mem_support_kroneckerGraphMeasure T mu hT hq
+    zz21 T mu hT hq
   obtain ⟨n, hnmono, hnlim⟩ := (ha q.1 hqfst).tendsto_subseq
   let alpha : H := kroneckerSubgroupRotation T mu hT
   obtain ⟨z, sub, hsubmono, hsub⟩ :=
@@ -5205,14 +5205,14 @@ theorem exists_phase_graph_orbit_cluster
     change Tendsto
       (fun k ↦ (kroneckerGraphTransform T mu hT)^[n (sub k)] (a, z))
       atTop (nhds q)
-    simpa only [Function.comp_apply, kroneckerGraphTransform_iterate_apply,
+    simpa only [Function.comp_apply, zz1p,
       alpha] using hprod
   exact hlim.mapClusterPt.of_comp (hnmono.comp hsubmono).tendsto_atTop
 
 /-- Genericity can be transferred from an orbit-cluster point to the
 original point by choosing, for each long prefix, an orbit start which
 shadows that cluster point for the finitely many tests used so far. -/
-theorem exists_genericAlongOrbitIntervals_of_orbit_cluster
+theorem zz29
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [TopologicalSpace.PseudoMetrizableSpace X]
     [CompactSpace X] [BorelSpace X] [SecondCountableTopology X]
@@ -5246,7 +5246,7 @@ theorem exists_genericAlongOrbitIntervals_of_orbit_cluster
       apply isOpen_biInter_finset
       intro j hj
       apply isOpen_lt
-      · exact (continuous_birkhoffAverage_of_continuous S hS
+      · exact (zz05 S hS
           (G j) (G j).continuous (length k)).dist continuous_const
       · fun_prop
     · simp only [W, Set.mem_iInter, Set.mem_ofPred_eq]
@@ -5285,13 +5285,13 @@ theorem exists_genericAlongOrbitIntervals_of_orbit_cluster
       (birkhoffAverage ℝ S (G j) (length k) (S^[start k] p)) ≤
         ‖f - G j‖ := by
     simpa only [Real.dist_eq] using
-      abs_birkhoffAverage_sub_le_norm S f (G j) (length k) (S^[start k] p)
+      zz08 S f (G j) (length k) (S^[start k] p)
   have havg₂ : dist
       (birkhoffAverage ℝ S (G j) (length k) q)
       (birkhoffAverage ℝ S f (length k) q) ≤ ‖f - G j‖ := by
     rw [dist_comm]
     simpa only [Real.dist_eq] using
-      abs_birkhoffAverage_sub_le_norm S f (G j) (length k) q
+      zz08 S f (G j) (length k) q
   have hnorm : ‖f - G j‖ < eps / 4 := by
     simpa only [dist_eq_norm] using hj
   have herrk : (1 : ℝ) / (k + 1) < eps / 4 := by
@@ -5338,7 +5338,7 @@ theorem exists_genericAlongOrbitIntervals_of_orbit_cluster
 /-- The graph extension admits a phase whose pointed orbit is generic along
 growing intervals.  This is the topological graph-extension step in the
 continuous KMRR reduction. -/
-theorem exists_pointed_kroneckerGraph_intervalGeneric
+theorem zz2s
     {X : Type*} [MeasurableSpace X] [PseudoMetricSpace X]
     [CompactSpace X] [T2Space X] [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -5350,7 +5350,7 @@ theorem exists_pointed_kroneckerGraph_intervalGeneric
         IsGenericAlongOrbitIntervals (kroneckerGraphTransform T mu hT)
           (a, z) (kroneckerGraphMeasure T mu hT) start length := by
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   let H := KroneckerSubgroup T mu hT.toMeasurePreserving
   let : SecondCountableTopology H :=
     Topology.IsInducing.subtypeVal.secondCountableTopology
@@ -5370,14 +5370,14 @@ theorem exists_pointed_kroneckerGraph_intervalGeneric
       (X := KroneckerGraphSpace T mu hT)
       (kroneckerGraphTransform T mu hT)
       (kroneckerGraphMeasure T mu hT)
-      (ergodic_kroneckerGraphTransform T mu hT)
+      (zz1a T mu hT)
   obtain ⟨q, hqsupport, length, hlength, hqgeneric⟩ := hex
   obtain ⟨z, hcluster⟩ :=
     exists_phase_graph_orbit_cluster T mu hT a ha hqsupport
   obtain ⟨start, hgeneric⟩ :=
-    exists_genericAlongOrbitIntervals_of_orbit_cluster
+    zz29
       (kroneckerGraphTransform T mu hT)
-      (continuous_kroneckerGraphTransform T mu hT hTc)
+      (zz2f T mu hT hTc)
       (a, z) q (kroneckerGraphMeasure T mu hT)
       hcluster length hlength hqgeneric
   exact ⟨z, start, length, hgeneric⟩
@@ -5437,7 +5437,7 @@ theorem koopman_eigen_ae
     Lp.coeFn_smul lambda v, hcoe] with x hcomp hsmul heq
   exact hcomp.symm.trans (heq.trans hsmul)
 
-theorem eq_smul_of_same_koopman_eigenvalue
+theorem zz2e
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) [IsProbabilityMeasure mu]
     (hT : Ergodic T mu) {lambda : ℂ}
@@ -5447,7 +5447,7 @@ theorem eq_smul_of_same_koopman_eigenvalue
     (hw : koopmanL2Complex T mu hT.1 w = lambda • w) :
     ∃ c : ℂ, v = c • w := by
   have hlambda : ‖lambda‖ = 1 :=
-    norm_eq_one_of_isKoopmanEigenvalue T mu hT.1 ⟨w, hw0, hw⟩
+    zz0a T mu hT.1 ⟨w, hw0, hw⟩
   have hve := koopman_eigen_ae T mu hT.1 hv
   have hwe := koopman_eigen_ae T mu hT.1 hw
   let q : X → ℂ := fun x => v x * star (w x)
@@ -5486,7 +5486,7 @@ theorem eq_smul_of_same_koopman_eigenvalue
         show d * ((r : ℂ) ^ 2) = c by
           exact div_mul_cancel₀ c hr2]
 
-theorem inner_eq_zero_of_orthogonal_chosen_eigenvectors
+theorem zz2l
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) [IsProbabilityMeasure mu]
     (hT : Ergodic T mu) (r : Lp ℂ (2 : ℝ≥0∞) mu)
@@ -5498,10 +5498,10 @@ theorem inner_eq_zero_of_orthogonal_chosen_eigenvectors
   by_cases hw0 : w = 0
   · simp [hw0]
   · let lam : KoopmanEigenvalueType T mu hT.1 := ⟨lambda, w, hw0, hw⟩
-    obtain ⟨c, hc⟩ := eq_smul_of_same_koopman_eigenvalue T mu hT
+    obtain ⟨c, hc⟩ := zz2e T mu hT
       hw (by
-        rw [← norm_ne_zero_iff, norm_normalizedKoopmanEigenvector]
-        norm_num) (normalizedKoopmanEigenvector_eigen T mu hT.1 lam)
+        rw [← norm_ne_zero_iff, zz02]
+        norm_num) (zz03 T mu hT.1 lam)
     rw [hc, inner_smul_left, hr lam, mul_zero]
 
 theorem normalizedKoopmanEigenvector_factor_ae
@@ -5515,12 +5515,12 @@ theorem normalizedKoopmanEigenvector_factor_ae
       (normalizedKoopmanEigenvector T mu hT.1 lambda : X → ℂ) =ᵐ[mu]
         fun x => phi (kroneckerFactorMap T mu hT x) := by
   let : Countable (KoopmanEigenvalueType T mu hT.1) :=
-    (countable_koopmanEigenvalues T mu hT.1).to_subtype
+    (zz01 T mu hT.1).to_subtype
   let Z := KroneckerAmbient T mu hT.1
   let H := KroneckerSubgroup T mu hT.1
   obtain ⟨r, hr0, hr⟩ := eigenvector_norm_ae_const' T mu hT.1 hT
-    (by rw [← norm_ne_zero_iff, norm_normalizedKoopmanEigenvector]; norm_num)
-    (normalizedKoopmanEigenvector_eigen T mu hT.1 lambda)
+    (by rw [← norm_ne_zero_iff, zz02]; norm_num)
+    (zz03 T mu hT.1 lambda)
   let base : Additive Circle := kroneckerAmbientBasepoint T mu hT lambda
   let phi : H → ℂ := fun z =>
     (r : ℂ) * ((Additive.toMul (z.1 lambda) : Circle) : ℂ) *
@@ -5537,8 +5537,8 @@ theorem normalizedKoopmanEigenvector_factor_ae
     exact (continuous_const.mul hcoecont).mul continuous_const
   refine ⟨phi, hphi, ?_⟩
   have hpi := kroneckerFactorMap_coe_ae T mu hT
-  have hrep := koopmanEigenfunctionRepresentative_ae_eq T mu hT.1 lambda
-  have hne := koopmanEigenfunctionRepresentative_ne_zero_ae T mu hT.1 hT lambda
+  have hrep := zz0j T mu hT.1 lambda
+  have hne := zz0y T mu hT.1 hT lambda
   filter_upwards [hpi, hrep, hne, hr] with x hpix hrepx hnex hnormx
   have hcoord' :
       ((kroneckerFactorMap T mu hT x : H) : Z) lambda =
@@ -5561,7 +5561,7 @@ theorem normalizedKoopmanEigenvector_factor_ae
       koopmanEigenfunctionRepresentative T mu hT.1 lambda x =
         (r : ℂ) * (koopmanEigenfunctionCircle T mu hT.1 lambda x : ℂ) := by
     unfold koopmanEigenfunctionCircle
-    rw [coe_complexToCircle_of_ne_zero hnex]
+    rw [zz1h hnex]
     rw [hrepx, hnormx]
     field_simp [Complex.ofReal_ne_zero.mpr hr0]
   exact hrepx.symm.trans (hrepCircle.trans (calc
@@ -5612,7 +5612,7 @@ theorem lpTensor_coe_ae
     (memLp_two_iff_integrable_sq_norm hfm).mpr hfint
   exact hfmem.coeFn_toLp
 
-theorem coe_koopmanL2Complex_pow_ae
+theorem zz28
     {X : Type*} [MeasurableSpace X] (T : X → X)
     (mu : Measure X) (hT : MeasurePreserving T mu mu)
     (v : Lp ℂ (2 : ℝ≥0∞) mu) (k : ℕ) :
@@ -5620,7 +5620,7 @@ theorem coe_koopmanL2Complex_pow_ae
       fun x => v (T^[k] x) := by
   have hfun : (koopmanL2Complex T mu hT : Lp ℂ 2 mu → Lp ℂ 2 mu) =
       Lp.compMeasurePreserving T hT := rfl
-  rw [Spectral.pow_continuousLinearMap_apply]
+  rw [Spectral.zz0u]
   change (((((koopmanL2Complex T mu hT : Lp ℂ 2 mu → Lp ℂ 2 mu)^[k]) v :
     Lp ℂ 2 mu) : X → ℂ)) =ᵐ[mu] _
   rw [hfun, Lp.compMeasurePreserving_iterate hT k]
@@ -5638,10 +5638,10 @@ theorem inner_lpTensor_koopman_pow
         inner ℂ s (((koopmanL2Complex e mu he) ^ k) s) := by
   rw [L2.inner_def, L2.inner_def, L2.inner_def]
   have hw := lpTensor_coe_ae mu r s
-  have hwk := coe_koopmanL2Complex_pow_ae (Prod.map e e) (mu.prod mu)
+  have hwk := zz28 (Prod.map e e) (mu.prod mu)
     (he.prod he) (lpTensor mu r s) k
-  have hrk := coe_koopmanL2Complex_pow_ae e mu he r k
-  have hsk := coe_koopmanL2Complex_pow_ae e mu he s k
+  have hrk := zz28 e mu he r k
+  have hsk := zz28 e mu he s k
   have hint : (fun p : X × X => inner ℂ
       (lpTensor mu r s p)
       ((((koopmanL2Complex (Prod.map e e) (mu.prod mu) (he.prod he)) ^ k)
@@ -5655,7 +5655,7 @@ theorem inner_lpTensor_koopman_pow
       (r ((diagonalTransform e)^[k] p).1 * s ((diagonalTransform e)^[k] p).2) =
         (r (e^[k] p.1) * conj (r p.1)) *
           (s (e^[k] p.2) * conj (s p.2))
-    rw [diagonalTransform_iterate_apply]
+    rw [zz0f]
     simp only [RCLike.inner_apply, map_mul]
     ring
   rw [integral_congr_ae hint]
@@ -5689,11 +5689,11 @@ theorem tendsto_lpTensor_average_zero
       (koopmanL2Complex (Prod.map e e) (mu.prod mu) (he.prod he)) id (n + 1)
       (lpTensor mu r s)) atTop (nhds 0) := by
   let u := koopmanUnitary e mu he
-  have hrsq := Spectral.unitary_correlation_mean_square_tendsto_zero u r (by
+  have hrsq := Spectral.zz0z u r (by
     intro lambda w hw
     apply hr w lambda
     simpa [u] using hw)
-  apply Spectral.tendsto_birkhoffAverage_zero_of_correlation_dominated
+  apply Spectral.zz0h
     (koopmanL2Complex (Prod.map e e) (mu.prod mu) (he.prod he))
     (by
       apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
@@ -5714,7 +5714,7 @@ theorem tendsto_lpTensor_average_zero
     _ = ‖s‖ ^ 2 := by
       rw [show (((koopmanL2Complex e mu he) ^ k) s) =
         Lp.compMeasurePreserving e^[k] (he.iterate k) s by
-          rw [Spectral.pow_continuousLinearMap_apply]
+          rw [Spectral.zz0u]
           change ((Lp.compMeasurePreserving e he)^[k]) s = _
           rw [Lp.compMeasurePreserving_iterate],
         Lp.norm_compMeasurePreserving]
@@ -5734,7 +5734,7 @@ noncomputable def kernelExpectation
     (f : BoundedContinuousFunction X ℝ) (z : Z) : ℝ :=
   ∫ x, f x ∂eta z
 
-theorem stronglyMeasurable_kernelExpectation
+theorem zz1x
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [BorelSpace X]
     (eta : Kernel Z X) [IsMarkovKernel eta]
@@ -5759,11 +5759,11 @@ noncomputable def kernelExpectationLp
     (m : Measure Z) [IsFiniteMeasure m]
     (eta : Kernel Z X) [IsMarkovKernel eta]
     (f : BoundedContinuousFunction X ℝ) : Lp ℝ (2 : ℝ≥0∞) m :=
-  (MemLp.of_bound (stronglyMeasurable_kernelExpectation eta f).aestronglyMeasurable
+  (MemLp.of_bound (zz1x eta f).aestronglyMeasurable
     ‖f‖ (Eventually.of_forall (norm_kernelExpectation_le eta f))).toLp
       (kernelExpectation eta f)
 
-theorem kernelExpectationLp_coe_ae
+theorem zz2h
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [BorelSpace X]
     (m : Measure Z) [IsFiniteMeasure m]
@@ -5815,7 +5815,7 @@ noncomputable def separatedBCF
     (f g : BoundedContinuousFunction X ℝ) (p : X × X) :
     separatedBCF f g p = f p.1 * g p.2 := rfl
 
-theorem integral_relativeProductProbability_separated
+theorem zz2r
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [BorelSpace X] [SecondCountableTopology X]
     [Add Z] [MeasurableAdd Z]
@@ -5838,10 +5838,10 @@ theorem integral_relativeProductProbability_separated
   simp only [Kernel.const_apply]
   congr 1
   funext z
-  rw [relativeProductKernel_apply, MeasureTheory.integral_prod_mul]
+  rw [zz14, MeasureTheory.integral_prod_mul]
   rfl
 
-theorem componentMoment_factorComponent_separated_eq_inner
+theorem zz0l
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [BorelSpace X] [SecondCountableTopology X]
     [AddCommGroup Z] [MeasurableAdd₂ Z] [MeasurableNeg Z]
@@ -5855,17 +5855,17 @@ theorem componentMoment_factorComponent_separated_eq_inner
         ((DomAddAct.mk (pi p.2)) +ᵥ kernelExpectationLp m eta g) := by
   rw [componentMoment, factorComponent]
   simp only [separatedBCF_apply]
-  rw [integral_relativeProductProbability_separated]
+  rw [zz2r]
   rw [inner_domAddAct_eq_integral]
   apply integral_congr_ae
   have hf := (quasiMeasurePreserving_add_right m (pi p.1)).ae
-    (kernelExpectationLp_coe_ae m eta f)
+    (zz2h m eta f)
   have hg := (quasiMeasurePreserving_add_right m (pi p.2)).ae
-    (kernelExpectationLp_coe_ae m eta g)
+    (zz2h m eta g)
   filter_upwards [hf, hg] with z hfz hgz
   simpa only [add_comm] using congrArg₂ (· * ·) hfz.symm hgz.symm
 
-theorem continuous_componentMoment_factorComponent_separated
+theorem zz22
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace Z] [BorelSpace Z] [R1Space Z]
     [AddCommGroup Z] [MeasurableAdd₂ Z] [MeasurableNeg Z]
@@ -5885,7 +5885,7 @@ theorem continuous_componentMoment_factorComponent_separated
       ((hpi.comp continuous_fst).prodMk (hpi.comp continuous_snd))
   apply hcorr.congr
   intro p
-  exact (componentMoment_factorComponent_separated_eq_inner
+  exact (zz0l
     m eta pi f g p).symm
 
 noncomputable def separatedContinuousMap
@@ -5894,7 +5894,7 @@ noncomputable def separatedContinuousMap
   f.comp ⟨Prod.fst, continuous_fst⟩ *
     g.comp ⟨Prod.snd, continuous_snd⟩
 
-@[simp] theorem separatedContinuousMap_apply
+@[simp] theorem zz1u
     {X : Type*} [TopologicalSpace X]
     (f g : C(X, ℝ)) (p : X × X) :
     separatedContinuousMap f g p = f p.1 * g p.2 := rfl
@@ -5918,7 +5918,7 @@ noncomputable def separatedContinuousSubalgebra
         apply Submodule.subset_span
         refine ⟨(fg.1 * uv.1, fg.2 * uv.2), ?_⟩
         ext p
-        simp only [separatedContinuousMap_apply, ContinuousMap.mul_apply]
+        simp only [zz1u, ContinuousMap.mul_apply]
         ring
       · simp
       · intro x y hx hy ihx ihy
@@ -5960,7 +5960,7 @@ noncomputable def separatedContinuousSubalgebra
         have h := M.smul_mem r h1
         simpa only [Algebra.smul_def, mul_one] using h }
 
-theorem separatedContinuousSubalgebra_separatesPoints
+theorem zz0w
     (X : Type*) [PseudoMetricSpace X] [T2Space X] :
     (separatedContinuousSubalgebra X).SeparatesPoints := by
   let : MetricSpace X := MetricSpace.ofT0PseudoMetricSpace X
@@ -5976,7 +5976,7 @@ theorem separatedContinuousSubalgebra_separatesPoints
         Submodule.span ℝ (Set.range (fun fg : C(X, ℝ) × C(X, ℝ) =>
           separatedContinuousMap fg.1 fg.2))
       exact Submodule.subset_span ⟨(f, g), rfl⟩
-    · simp only [separatedContinuousMap_apply, f, g, ContinuousMap.one_apply,
+    · simp only [zz1u, f, g, ContinuousMap.one_apply,
         one_mul, ContinuousMap.coe_mk, dist_self]
       exact (dist_ne_zero.mpr (Ne.symm hsnd)).symm
   · let f : C(X, ℝ) := ⟨fun x => dist x p.1, continuous_id.dist continuous_const⟩
@@ -5986,11 +5986,11 @@ theorem separatedContinuousSubalgebra_separatesPoints
         Submodule.span ℝ (Set.range (fun fg : C(X, ℝ) × C(X, ℝ) =>
           separatedContinuousMap fg.1 fg.2))
       exact Submodule.subset_span ⟨(f, g), rfl⟩
-    · simp only [separatedContinuousMap_apply, f, g, ContinuousMap.one_apply,
+    · simp only [zz1u, f, g, ContinuousMap.one_apply,
         mul_one, ContinuousMap.coe_mk, dist_self]
       exact (dist_ne_zero.mpr (Ne.symm hfst)).symm
 
-theorem continuous_integral_factorComponent_of_mem_separatedContinuousSubalgebra
+theorem zz0n
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace Z] [BorelSpace Z] [R1Space Z]
     [AddCommGroup Z] [MeasurableAdd₂ Z] [MeasurableNeg Z]
@@ -6017,7 +6017,7 @@ theorem continuous_integral_factorComponent_of_mem_separatedContinuousSubalgebra
     rcases hF with ⟨fg, rfl⟩
     let f := BoundedContinuousFunction.mkOfCompact fg.1
     let g := BoundedContinuousFunction.mkOfCompact fg.2
-    have h := continuous_componentMoment_factorComponent_separated
+    have h := zz22
       m eta pi hpi f g
     apply h.congr
     intro p
@@ -6064,11 +6064,11 @@ theorem continuous_factorComponent
   obtain ⟨G, hGapprox⟩ :=
     ContinuousMap.exists_mem_subalgebra_near_continuousMap_of_separatesPoints
       (separatedContinuousSubalgebra X)
-      (separatedContinuousSubalgebra_separatesPoints X) F (eps / 3) (by positivity)
+      (zz0w X) F (eps / 3) (by positivity)
   have hGc : Continuous (fun p : X × X =>
       ∫ q, (G : C(X × X, ℝ)) q
         ∂(factorComponent m eta pi p : Measure (X × X))) :=
-    continuous_integral_factorComponent_of_mem_separatedContinuousSubalgebra
+    zz0n
       m eta pi hpi G G.property
   obtain ⟨delta, hdelta, hGnear⟩ :=
     (Metric.continuous_iff.mp hGc p (eps / 3) (by positivity))
@@ -6093,7 +6093,7 @@ theorem continuous_factorComponent
       (∫ q, F q ∂(factorComponent m eta pi x : Measure (X × X)))
       (∫ q, (G : C(X × X, ℝ)) q
         ∂(factorComponent m eta pi x : Measure (X × X))) < eps / 3 := by
-    exact (abs_integral_sub_le_norm
+    exact (zz0k
       (factorComponent m eta pi x : Measure (X × X))
       (BoundedContinuousFunction.mkOfCompact F)
       (BoundedContinuousFunction.mkOfCompact (G : C(X × X, ℝ)))).trans_lt hFGnorm
@@ -6101,7 +6101,7 @@ theorem continuous_factorComponent
       (∫ q, (G : C(X × X, ℝ)) q
         ∂(factorComponent m eta pi p : Measure (X × X)))
       (∫ q, F q ∂(factorComponent m eta pi p : Measure (X × X))) < eps / 3 := by
-    exact (abs_integral_sub_le_norm
+    exact (zz0k
       (factorComponent m eta pi p : Measure (X × X))
       (BoundedContinuousFunction.mkOfCompact (G : C(X × X, ℝ)))
       (BoundedContinuousFunction.mkOfCompact F)).trans_lt hGFnorm
@@ -6224,7 +6224,7 @@ theorem addRotation_iterate_apply
       rw [Function.iterate_succ_apply', ih, succ_nsmul]
       abel
 
-@[simp] theorem fiberTransform_iterate_apply
+@[simp] theorem zz3m
     {Z : Type*} (R : Z → Z) (n : ℕ) (p : Z × Z) :
     (fun q : Z × Z => (q.1, R q.2))^[n] p = (p.1, R^[n] p.2) := by
   induction n with
@@ -6254,7 +6254,7 @@ theorem tendstoInMeasure_haarFiberAverage
         (measure_ne_top m Set.univ) (haarFiberMean m u v d) :
           Lp ℝ 2 m) : Z → ℝ) := by
     apply TendstoInMeasure.congr_left
-      (fun n => coe_birkhoffAverage_toLp_ae R m hrot.1 h n)
+      (fun n => zz15 R m hrot.1 h n)
     simpa only [h, R, haarFiberMean] using hm
   have hc :
       ((indicatorConstLp 2 MeasurableSet.univ
@@ -6298,7 +6298,7 @@ theorem continuous_haarCoordAverage
     {Z : Type*} [PseudoMetricSpace Z] [Add Z] [ContinuousAdd Z]
     (a : Z) (u v : BoundedContinuousFunction Z ℝ) (n : ℕ) :
     Continuous (haarCoordAverage a u v n) := by
-  exact continuous_birkhoffAverage_of_continuous (haarCoordTransform a)
+  exact zz05 (haarCoordTransform a)
     (continuous_fst.prodMk
       ((continuous_const.add continuous_id).comp continuous_snd))
     (haarCoordObservable u v) (haarCoordObservable u v).continuous n
@@ -6312,7 +6312,7 @@ theorem haarCoordAverage_mk
   congr 1
   apply Finset.sum_congr rfl
   intro i hi
-  rw [fiberTransform_iterate_apply]
+  rw [zz3m]
   simp [haarFiberObservable, haarCoordObservable]
 
 theorem tendstoInMeasure_haarCoord
@@ -6357,8 +6357,8 @@ theorem haarCoordAverage_shear
   apply Finset.sum_congr rfl
   intro i hi
   simp only [haarCoordObservable_apply,
-    separatedBCF_apply, diagonalTransform_iterate_apply,
-    fiberTransform_iterate_apply, haarDifferenceShear]
+    separatedBCF_apply, zz0f,
+    zz3m, haarDifferenceShear]
   congr 2
   rw [addRotation_iterate_apply, addRotation_iterate_apply]
   abel
@@ -6382,7 +6382,7 @@ theorem tendstoInMeasure_haarCoord_shear
 /-- In a compact ergodic group rotation, diagonal averages of a separated
 continuous observable converge in measure to the Haar correlation indexed by
 the difference of the two coordinates. -/
-theorem tendstoInMeasure_haarDiagonal_separated
+theorem zz3x
     {Z : Type*} [MeasurableSpace Z] [PseudoMetricSpace Z] [T2Space Z]
     [BorelSpace Z] [CompactSpace Z]
     [AddCommGroup Z] [ContinuousAdd Z] [MeasurableAdd₂ Z]
@@ -6416,7 +6416,7 @@ theorem abs_haarDiagonalAverage_le
     {Z : Type*} [TopologicalSpace Z] [Add Z] [ContinuousAdd Z]
     (a : Z) (u v : BoundedContinuousFunction Z ℝ) (n : ℕ) (p : Z × Z) :
     |haarDiagonalAverage a u v n p| ≤ ‖u‖ * ‖v‖ := by
-  have h := abs_birkhoffAverage_sub_le_norm
+  have h := zz08
     (diagonalTransform (fun z : Z => a + z)) (separatedBCF u v)
       (0 : BoundedContinuousFunction (Z × Z) ℝ) n p
   have hzero : birkhoffAverage ℝ (diagonalTransform (fun z : Z => a + z))
@@ -6457,7 +6457,7 @@ theorem abs_haarDiagonalLimit_le
       exact BoundedContinuousFunction.norm_compContinuous_le v
         ⟨fun q => q + (p.2 - p.1), continuous_id.add continuous_const⟩
 
-theorem haarDiagonalAverageMemLp
+theorem zz0b
     {Z : Type*} [MeasurableSpace Z] [PseudoMetricSpace Z] [BorelSpace Z]
     [SecondCountableTopology Z]
     [AddCommGroup Z] [ContinuousAdd Z]
@@ -6465,15 +6465,15 @@ theorem haarDiagonalAverageMemLp
     (a : Z) (u v : BoundedContinuousFunction Z ℝ) (n : ℕ) :
     MemLp (haarDiagonalAverage a u v n) 2 (m.prod m) :=
   MemLp.of_bound
-    ((continuous_birkhoffAverage_of_continuous
+    ((zz05
       (diagonalTransform (fun z : Z => a + z))
-      (continuous_diagonalTransform (continuous_const.add continuous_id))
+      (zz1w (continuous_const.add continuous_id))
       (separatedBCF u v) (separatedBCF u v).continuous n).aestronglyMeasurable)
     (‖u‖ * ‖v‖) (Eventually.of_forall fun p => by
       simpa only [haarDiagonalAverage, Real.norm_eq_abs] using
         abs_haarDiagonalAverage_le a u v n p)
 
-theorem haarDiagonalLimitMemLp
+theorem zz18
     {Z : Type*} [MeasurableSpace Z] [PseudoMetricSpace Z] [T2Space Z]
     [BorelSpace Z] [SecondCountableTopology Z] [CompactSpace Z]
     [AddCommGroup Z] [ContinuousAdd Z] [ContinuousSub Z]
@@ -6496,7 +6496,7 @@ theorem unifIntegrable_haarDiagonalAverage
   refine unifIntegrable_of (μ := m.prod m)
     (f := haarDiagonalAverage a u v) (p := (2 : ℝ≥0∞))
     (by norm_num) (by norm_num)
-    (fun n => (haarDiagonalAverageMemLp m a u v n).aestronglyMeasurable) ?_
+    (fun n => (zz0b m a u v n).aestronglyMeasurable) ?_
   intro eps heps
   let C : NNReal := ⟨‖u‖ * ‖v‖ + 1, by positivity⟩
   refine ⟨C, fun n => ?_⟩
@@ -6524,23 +6524,23 @@ theorem tendsto_haarDiagonalAverage_toLp
     (a : Z) (hrot : Ergodic (fun z => a + z) m)
     (u v : BoundedContinuousFunction Z ℝ) :
     Tendsto
-      (fun n => (haarDiagonalAverageMemLp m a u v n).toLp
+      (fun n => (zz0b m a u v n).toLp
         (haarDiagonalAverage a u v n)) atTop
-      (nhds ((haarDiagonalLimitMemLp m u v).toLp
+      (nhds ((zz18 m u v).toLp
         (haarDiagonalLimit m u v))) := by
   apply (Lp.tendsto_Lp_iff_tendsto_eLpNorm
-    (fun n => (haarDiagonalAverageMemLp m a u v n).toLp
+    (fun n => (zz0b m a u v n).toLp
       (haarDiagonalAverage a u v n))
-    (haarDiagonalLimit m u v) (haarDiagonalLimitMemLp m u v)).2
+    (haarDiagonalLimit m u v) (zz18 m u v)).2
   have hvitali := tendsto_Lp_finite_of_tendstoInMeasure (p := (2 : ℝ≥0∞))
     (by norm_num) (by norm_num)
-    (fun n => (haarDiagonalAverageMemLp m a u v n).aestronglyMeasurable)
-    (haarDiagonalLimitMemLp m u v)
+    (fun n => (zz0b m a u v n).aestronglyMeasurable)
+    (zz18 m u v)
     (unifIntegrable_haarDiagonalAverage m a u v)
-    (tendstoInMeasure_haarDiagonal_separated m a hrot u v)
+    (zz3x m a hrot u v)
   have heq :
       (fun n => eLpNorm
-        ((fun p => ((haarDiagonalAverageMemLp m a u v n).toLp
+        ((fun p => ((zz0b m a u v n).toLp
           (haarDiagonalAverage a u v n)) p) - haarDiagonalLimit m u v)
           2 (m.prod m)) =
       (fun n => eLpNorm
@@ -6548,7 +6548,7 @@ theorem tendsto_haarDiagonalAverage_toLp
           2 (m.prod m)) := by
     funext n
     apply eLpNorm_congr_ae
-    exact (haarDiagonalAverageMemLp m a u v n).coeFn_toLp.sub
+    exact (zz0b m a u v n).coeFn_toLp.sub
       EventuallyEq.rfl
   rw [heq]
   exact hvitali
@@ -6571,7 +6571,7 @@ noncomputable def lpTensorReal
     ring
   exact ((memLp_two_iff_integrable_sq_norm hfm).mpr hfint).toLp f
 
-theorem lpTensorReal_coe_ae
+theorem zz04
     {X : Type*} [MeasurableSpace X] (mu : Measure X) [IsFiniteMeasure mu]
     (r s : Lp ℝ (2 : ℝ≥0∞) mu) :
     (lpTensorReal mu r s : X × X → ℝ) =ᵐ[mu.prod mu]
@@ -6601,7 +6601,7 @@ theorem inner_lpTensorReal_self
         (fun x => r x * r x) p.1 * (fun y => s y * s y) p.2 ∂mu.prod mu) =
       (∫ x, r x * r x ∂mu) * ∫ y, s y * s y ∂mu
     exact integral_prod_mul (fun x => r x * r x) (fun y => s y * s y)
-  · filter_upwards [lpTensorReal_coe_ae mu r s] with p hp
+  · filter_upwards [zz04 mu r s] with p hp
     rw [hp]
     simp only [RCLike.inner_apply, conj_trivial]
     ring
@@ -6624,8 +6624,8 @@ theorem lpTensorReal_add_left
   have hfst : MeasurePreserving Prod.fst (mu.prod mu) mu :=
     ⟨measurable_fst, by simp⟩
   have hr := hfst.quasiMeasurePreserving.ae (Lp.coeFn_add r₁ r₂)
-  filter_upwards [lpTensorReal_coe_ae mu (r₁ + r₂) s,
-    lpTensorReal_coe_ae mu r₁ s, lpTensorReal_coe_ae mu r₂ s,
+  filter_upwards [zz04 mu (r₁ + r₂) s,
+    zz04 mu r₁ s, zz04 mu r₂ s,
     hr,
     Lp.coeFn_add (lpTensorReal mu r₁ s) (lpTensorReal mu r₂ s)] with p h h₁ h₂ hr hadd
   rw [h, hadd]
@@ -6644,8 +6644,8 @@ theorem lpTensorReal_add_right
   have hsnd : MeasurePreserving Prod.snd (mu.prod mu) mu :=
     ⟨measurable_snd, by simp⟩
   have hs := hsnd.quasiMeasurePreserving.ae (Lp.coeFn_add s₁ s₂)
-  filter_upwards [lpTensorReal_coe_ae mu r (s₁ + s₂),
-    lpTensorReal_coe_ae mu r s₁, lpTensorReal_coe_ae mu r s₂,
+  filter_upwards [zz04 mu r (s₁ + s₂),
+    zz04 mu r s₁, zz04 mu r s₂,
     hs,
     Lp.coeFn_add (lpTensorReal mu r s₁) (lpTensorReal mu r s₂)] with p h h₁ h₂ hs hadd
   rw [h, hadd]
@@ -6664,8 +6664,8 @@ theorem lpTensorReal_sub_left
   have hfst : MeasurePreserving Prod.fst (mu.prod mu) mu :=
     measurePreserving_fst
   have hr := hfst.quasiMeasurePreserving.ae (Lp.coeFn_sub r₁ r₂)
-  filter_upwards [lpTensorReal_coe_ae mu (r₁ - r₂) s,
-    lpTensorReal_coe_ae mu r₁ s, lpTensorReal_coe_ae mu r₂ s,
+  filter_upwards [zz04 mu (r₁ - r₂) s,
+    zz04 mu r₁ s, zz04 mu r₂ s,
     hr,
     Lp.coeFn_sub (lpTensorReal mu r₁ s) (lpTensorReal mu r₂ s)] with p h h₁ h₂ hr hsub
   rw [h, hsub]
@@ -6684,8 +6684,8 @@ theorem lpTensorReal_sub_right
   have hsnd : MeasurePreserving Prod.snd (mu.prod mu) mu :=
     measurePreserving_snd
   have hs := hsnd.quasiMeasurePreserving.ae (Lp.coeFn_sub s₁ s₂)
-  filter_upwards [lpTensorReal_coe_ae mu r (s₁ - s₂),
-    lpTensorReal_coe_ae mu r s₁, lpTensorReal_coe_ae mu r s₂,
+  filter_upwards [zz04 mu r (s₁ - s₂),
+    zz04 mu r s₁, zz04 mu r s₂,
     hs,
     Lp.coeFn_sub (lpTensorReal mu r s₁) (lpTensorReal mu r s₂)] with p h h₁ h₂ hs hsub
   rw [h, hsub]
@@ -6773,7 +6773,7 @@ noncomputable def haarCorrelationLp
     (u v : Lp ℝ (2 : ℝ≥0∞) m) : Lp ℝ (2 : ℝ≥0∞) (m.prod m) :=
   BoundedContinuousFunction.toLp 2 (m.prod m) ℝ (haarCorrelationBCF m u v)
 
-theorem haarCorrelationLp_coe_ae
+theorem zz0d
     {Z : Type*} [MeasurableSpace Z] [PseudoMetricSpace Z] [T2Space Z]
     [BorelSpace Z] [SecondCountableTopology Z] [CompactSpace Z] [R1Space Z]
     [AddCommGroup Z] [ContinuousAdd Z] [ContinuousVAdd Z Z]
@@ -6821,8 +6821,8 @@ theorem haarCorrelationLp_sub_left
     haarCorrelationLp m (u₁ - u₂) v =
       haarCorrelationLp m u₁ v - haarCorrelationLp m u₂ v := by
   apply Lp.ext
-  filter_upwards [haarCorrelationLp_coe_ae m (u₁ - u₂) v,
-    haarCorrelationLp_coe_ae m u₁ v, haarCorrelationLp_coe_ae m u₂ v,
+  filter_upwards [zz0d m (u₁ - u₂) v,
+    zz0d m u₁ v, zz0d m u₂ v,
     Lp.coeFn_sub (haarCorrelationLp m u₁ v) (haarCorrelationLp m u₂ v)] with p h h₁ h₂ hs
   calc
     haarCorrelationLp m (u₁ - u₂) v p =
@@ -6848,8 +6848,8 @@ theorem haarCorrelationLp_sub_right
     haarCorrelationLp m u (v₁ - v₂) =
       haarCorrelationLp m u v₁ - haarCorrelationLp m u v₂ := by
   apply Lp.ext
-  filter_upwards [haarCorrelationLp_coe_ae m u (v₁ - v₂),
-    haarCorrelationLp_coe_ae m u v₁, haarCorrelationLp_coe_ae m u v₂,
+  filter_upwards [zz0d m u (v₁ - v₂),
+    zz0d m u v₁, zz0d m u v₂,
     Lp.coeFn_sub (haarCorrelationLp m u v₁) (haarCorrelationLp m u v₂)] with p h h₁ h₂ hs
   calc
     haarCorrelationLp m u (v₁ - v₂) p =
@@ -6969,12 +6969,12 @@ theorem haarCorrelationLp_toLp_eq_limit
     haarCorrelationLp m
         (BoundedContinuousFunction.toLp 2 m ℝ u)
         (BoundedContinuousFunction.toLp 2 m ℝ v) =
-      (haarDiagonalLimitMemLp m u v).toLp (haarDiagonalLimit m u v) := by
+      (zz18 m u v).toLp (haarDiagonalLimit m u v) := by
   apply Lp.ext
-  filter_upwards [haarCorrelationLp_coe_ae m
+  filter_upwards [zz0d m
       (BoundedContinuousFunction.toLp 2 m ℝ u)
       (BoundedContinuousFunction.toLp 2 m ℝ v),
-    (haarDiagonalLimitMemLp m u v).coeFn_toLp] with p hcorr hlim
+    (zz18 m u v).coeFn_toLp] with p hcorr hlim
   rw [hcorr, hlim]
   exact inner_toLp_eq_haarDiagonalLimit m u v p
 
@@ -6992,7 +6992,7 @@ theorem lpTensorReal_toLp_separated
     (u.coeFn_toLp 2 m ℝ)
   have hv := (measurePreserving_snd (μ := m) (ν := m)).quasiMeasurePreserving.ae
     (v.coeFn_toLp 2 m ℝ)
-  filter_upwards [lpTensorReal_coe_ae m
+  filter_upwards [zz04 m
       (BoundedContinuousFunction.toLp 2 m ℝ u)
       (BoundedContinuousFunction.toLp 2 m ℝ v),
     (separatedBCF u v).coeFn_toLp 2 (m.prod m) ℝ,
@@ -7000,7 +7000,7 @@ theorem lpTensorReal_toLp_separated
   rw [ht, hs, hu, hv]
   rfl
 
-theorem measurePreserving_haarDiagonalRotation
+theorem zz06
     {Z : Type*} [MeasurableSpace Z] [AddCommGroup Z] [MeasurableAdd₂ Z]
     (m : Measure Z) [IsProbabilityMeasure m] [Measure.IsAddLeftInvariant m]
     (a : Z) :
@@ -7014,7 +7014,7 @@ noncomputable def haarDiagonalProjection
     (a : Z) :
     Lp ℝ (2 : ℝ≥0∞) (m.prod m) →L[ℝ] Lp ℝ (2 : ℝ≥0∞) (m.prod m) :=
   ((koopmanL2 (diagonalTransform (fun z : Z => a + z)) (m.prod m)
-      (measurePreserving_haarDiagonalRotation m a)).eqLocus
+      (zz06 m a)).eqLocus
     (1 : Lp ℝ (2 : ℝ≥0∞) (m.prod m) →L[ℝ]
       Lp ℝ (2 : ℝ≥0∞) (m.prod m))).starProjection
 
@@ -7038,7 +7038,7 @@ theorem haarDiagonalProjection_toLp
         (BoundedContinuousFunction.toLp 2 m ℝ v) := by
   let D : Z × Z → Z × Z := diagonalTransform (fun z : Z => a + z)
   let hD : MeasurePreserving D (m.prod m) (m.prod m) :=
-    measurePreserving_haarDiagonalRotation m a
+    zz06 m a
   let w : Lp ℝ (2 : ℝ≥0∞) (m.prod m) :=
     lpTensorReal m
       (BoundedContinuousFunction.toLp 2 m ℝ u)
@@ -7051,27 +7051,27 @@ theorem haarDiagonalProjection_toLp
     simpa only [D, hD, haarDiagonalProjection, Submodule.starProjection_apply] using hmean
   have havg (n : ℕ) :
       birkhoffAverage ℝ (koopmanL2 D (m.prod m) hD) id n w =
-        (haarDiagonalAverageMemLp m a u v n).toLp
+        (zz0b m a u v n).toLp
           (haarDiagonalAverage a u v n) := by
     have hw : w = BoundedContinuousFunction.toLp 2 (m.prod m) ℝ
         (separatedBCF u v) := lpTensorReal_toLp_separated m u v
     rw [hw]
     apply Lp.ext
-    filter_upwards [coe_birkhoffAverage_toLp_ae D (m.prod m) hD
+    filter_upwards [zz15 D (m.prod m) hD
         (separatedBCF u v) n,
-      (haarDiagonalAverageMemLp m a u v n).coeFn_toLp] with p h₁ h₂
+      (zz0b m a u v n).coeFn_toLp] with p h₁ h₂
     rw [h₁, h₂]
     rfl
   have hseq :
       (fun n => birkhoffAverage ℝ (koopmanL2 D (m.prod m) hD) id n w) =
-        fun n => (haarDiagonalAverageMemLp m a u v n).toLp
+        fun n => (zz0b m a u v n).toLp
           (haarDiagonalAverage a u v n) := funext havg
   rw [hseq] at hmean'
   have hexp := tendsto_haarDiagonalAverage_toLp m a hrot u v
   have huniq := tendsto_nhds_unique hmean' hexp
   exact huniq.trans (haarCorrelationLp_toLp_eq_limit m u v).symm
 
-theorem haarDiagonalProjection_eq_haarCorrelationLp
+theorem zz37
     {Z : Type*} [MeasurableSpace Z] [PseudoMetricSpace Z] [T2Space Z]
     [BorelSpace Z] [SecondCountableTopology Z] [CompactSpace Z] [R1Space Z]
     [AddCommGroup Z] [ContinuousAdd Z] [ContinuousSub Z] [ContinuousVAdd Z Z]
@@ -7132,12 +7132,12 @@ theorem tendsto_haarDiagonal_lpTensorReal
     Tendsto
       (fun n => birkhoffAverage ℝ
         (koopmanL2 (diagonalTransform (fun z : Z => a + z)) (m.prod m)
-          (measurePreserving_haarDiagonalRotation m a)) id n
+          (zz06 m a)) id n
         (lpTensorReal m u v))
       atTop (nhds (haarCorrelationLp m u v)) := by
   let D : Z × Z → Z × Z := diagonalTransform (fun z : Z => a + z)
   let hD : MeasurePreserving D (m.prod m) (m.prod m) :=
-    measurePreserving_haarDiagonalRotation m a
+    zz06 m a
   let U := koopmanL2 D (m.prod m) hD
   let S : Submodule ℝ (Lp ℝ (2 : ℝ≥0∞) (m.prod m)) :=
     U.eqLocus (1 : Lp ℝ (2 : ℝ≥0∞) (m.prod m) →L[ℝ]
@@ -7149,11 +7149,11 @@ theorem tendsto_haarDiagonal_lpTensorReal
       Lp ℝ (2 : ℝ≥0∞) (m.prod m)) = haarCorrelationLp m u v := by
     rw [S.coe_orthogonalProjectionOnto_apply]
     simpa only [S, U, D, hD, w, haarDiagonalProjection] using
-      (haarDiagonalProjection_eq_haarCorrelationLp m a hrot u v)
+      (zz37 m a hrot u v)
   rw [hproj] at hmean
   simpa only [U, D, hD, w] using hmean
 
-theorem kernelResidualRealMemLp
+theorem zz23
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [BorelSpace X]
     (m : Measure Z) [IsProbabilityMeasure m]
@@ -7164,7 +7164,7 @@ theorem kernelResidualRealMemLp
       (Measure.bind m eta) := by
   exact MemLp.of_bound
     (f.continuous.stronglyMeasurable.sub
-      ((stronglyMeasurable_kernelExpectation eta f).comp_measurable hpi)).aestronglyMeasurable
+      ((zz1x eta f).comp_measurable hpi)).aestronglyMeasurable
     (2 * ‖f‖) (Eventually.of_forall fun x => by
       calc
         ‖f x - kernelExpectation eta f (pi x)‖ ≤
@@ -7181,10 +7181,10 @@ noncomputable def kernelResidualComplexLp
     (pi : X → Z) (hpi : Measurable pi)
     (f : BoundedContinuousFunction X ℝ) :
     Lp ℂ (2 : ℝ≥0∞) (Measure.bind m eta) :=
-  (kernelResidualRealMemLp m eta pi hpi f).ofReal.toLp
+  (zz23 m eta pi hpi f).ofReal.toLp
     (fun x => ((f x - kernelExpectation eta f (pi x) : ℝ) : ℂ))
 
-theorem kernelResidualComplexLp_coe_ae
+theorem zz35
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [BorelSpace X]
     (m : Measure Z) [IsProbabilityMeasure m]
@@ -7193,7 +7193,7 @@ theorem kernelResidualComplexLp_coe_ae
     (f : BoundedContinuousFunction X ℝ) :
     (kernelResidualComplexLp m eta pi hpi f : X → ℂ) =ᵐ[Measure.bind m eta]
       fun x => ((f x - kernelExpectation eta f (pi x) : ℝ) : ℂ) := by
-  exact (kernelResidualRealMemLp m eta pi hpi f).ofReal.coeFn_toLp
+  exact (zz23 m eta pi hpi f).ofReal.coeFn_toLp
 
 theorem inner_kernelResidualComplexLp_eq_zero
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
@@ -7210,7 +7210,7 @@ theorem inner_kernelResidualComplexLp_eq_zero
   let r := kernelResidualComplexLp m eta pi hpi f
   let F : X → ℂ := fun x =>
     ((f x - kernelExpectation eta f (pi x) : ℝ) : ℂ) * conj (w x)
-  have hres := kernelResidualComplexLp_coe_ae m eta pi hpi f
+  have hres := zz35 m eta pi hpi f
   have hinnerF : (fun x => inner ℂ (w x) (r x)) =ᵐ[Measure.bind m eta] F := by
     filter_upwards [hres] with x hx
     rw [hx]
@@ -7253,7 +7253,7 @@ theorem inner_kernelResidualComplexLp_eq_zero
 /-- A fiberwise conditional-expectation residual is orthogonal to the whole
 Kronecker eigenspace as soon as the chosen normalized eigenvectors factor
 through the disintegration coordinate. -/
-theorem kernelResidualComplexLp_orthogonal_eigenvectors
+theorem zz0t
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [BorelSpace X]
     (m : Measure Z) [IsProbabilityMeasure m]
@@ -7271,7 +7271,7 @@ theorem kernelResidualComplexLp_orthogonal_eigenvectors
     ∀ w : Lp ℂ (2 : ℝ≥0∞) (Measure.bind m eta), ∀ lambda : ℂ,
       koopmanL2Complex e (Measure.bind m eta) he w = lambda • w →
         inner ℂ w (kernelResidualComplexLp m eta pi hpi f) = 0 := by
-  apply inner_eq_zero_of_orthogonal_chosen_eigenvectors
+  apply zz2l
     e (Measure.bind m eta) herg (kernelResidualComplexLp m eta pi hpi f)
   intro lambda
   obtain ⟨phi, hphi⟩ := heigen lambda
@@ -7300,7 +7300,7 @@ instance instIsMarkovKernelGraphFiberKernel
   rw [graphFiberKernel, Kernel.prod_apply, Kernel.id_apply,
     Measure.prod_dirac]
 
-theorem bind_graphFiberKernel_eq_map_swap_compProd
+theorem zz3c
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     (m : Measure Z) [SFinite m]
     (eta : Kernel Z X) [IsSFiniteKernel eta] :
@@ -7339,7 +7339,7 @@ theorem measurePreserving_kroneckerGraphMap
     (hT : Ergodic T mu) :
     MeasurePreserving (kroneckerGraphMap T mu hT) mu
       (kroneckerGraphMeasure T mu hT) := by
-  exact ⟨measurable_kroneckerGraphMap T mu hT, rfl⟩
+  exact ⟨zz0e T mu hT, rfl⟩
 
 theorem kroneckerGraphMap_fst_ae
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
@@ -7350,7 +7350,7 @@ theorem kroneckerGraphMap_fst_ae
     ∀ᵐ q ∂kroneckerGraphMeasure T mu hT,
       kroneckerGraphMap T mu hT q.1 = q := by
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   let H := KroneckerSubgroup T mu hT.toMeasurePreserving
   let : SecondCountableTopology H :=
     Topology.IsInducing.subtypeVal.secondCountableTopology
@@ -7359,23 +7359,23 @@ theorem kroneckerGraphMap_fst_ae
   let pi := kroneckerFactorMap T mu hT
   have hset : MeasurableSet {q : X × H | pi q.1 = q.2} :=
     measurableSet_eq_fun
-      ((measurable_kroneckerFactorMap T mu hT).comp measurable_fst)
+      ((zz0g T mu hT).comp measurable_fst)
       measurable_snd
   have hcoord : ∀ᵐ q ∂kroneckerGraphMeasure T mu hT, pi q.1 = q.2 := by
     rw [kroneckerGraphMeasure,
-      ae_map_iff (measurable_kroneckerGraphMap T mu hT).aemeasurable hset]
+      ae_map_iff (zz0e T mu hT).aemeasurable hset]
     exact Filter.Eventually.of_forall fun _ => rfl
   filter_upwards [hcoord] with q hq
   exact Prod.ext rfl hq
 
-theorem measurePreserving_fst_kroneckerGraphMeasure
+theorem zz11
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
     (T : X → X) (mu : Measure X) [IsProbabilityMeasure mu]
     (hT : Ergodic T mu) :
     MeasurePreserving Prod.fst (kroneckerGraphMeasure T mu hT) mu := by
-  exact ⟨measurable_fst, map_fst_kroneckerGraphMeasure T mu hT⟩
+  exact ⟨measurable_fst, zz0v T mu hT⟩
 
 noncomputable def productRotationMeasurableEquiv
     {X Z : Type*} [MeasurableSpace X] [MeasurableSpace Z]
@@ -7397,7 +7397,7 @@ noncomputable def kroneckerGraphMeasurableEquiv
     (he : Ergodic e mu) :
     KroneckerGraphSpace e mu he ≃ᵐ KroneckerGraphSpace e mu he := by
   letI : Countable (KoopmanEigenvalueType e mu he.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues e mu he.toMeasurePreserving).to_subtype
+    (zz01 e mu he.toMeasurePreserving).to_subtype
   let H := KroneckerSubgroup e mu he.toMeasurePreserving
   letI : SecondCountableTopology H :=
     Topology.IsInducing.subtypeVal.secondCountableTopology
@@ -7417,7 +7417,7 @@ noncomputable def kroneckerGraphMeasurableEquiv
       (e q.1, kroneckerSubgroupRotation e mu he + q.2) := by
   rfl
 
-theorem measurePreserving_kroneckerGraphMeasurableEquiv
+theorem zz09
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -7433,9 +7433,9 @@ theorem measurePreserving_kroneckerGraphMeasurableEquiv
     funext q
     rfl
   rw [hfun]
-  exact (ergodic_kroneckerGraphTransform e mu he).toMeasurePreserving
+  exact (zz1a e mu he).toMeasurePreserving
 
-theorem ergodic_kroneckerGraphMeasurableEquiv
+theorem zz1r
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -7450,12 +7450,12 @@ theorem ergodic_kroneckerGraphMeasurableEquiv
     funext q
     rfl
   rw [hfun]
-  exact ergodic_kroneckerGraphTransform e mu he
+  exact zz1a e mu he
 
 /-- Every eigenfunction on the Kronecker graph is measurable with respect
 to the compact coordinate.  This is the characteristic-factor bridge used
 for the continuous-spectrum cancellation. -/
-theorem kroneckerGraph_eigenvector_factor_ae
+theorem zz1y
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X]
@@ -7465,7 +7465,7 @@ theorem kroneckerGraph_eigenvector_factor_ae
     (lambda : ℂ) (hw0 : w ≠ 0)
     (hw : koopmanL2Complex (kroneckerGraphMeasurableEquiv e mu he)
       (kroneckerGraphMeasure e mu he)
-      (measurePreserving_kroneckerGraphMeasurableEquiv e mu he) w =
+      (zz09 e mu he) w =
         lambda • w) :
     ∃ phi : KroneckerSubgroup e mu he.toMeasurePreserving → ℂ,
       Measurable phi ∧
@@ -7475,7 +7475,7 @@ theorem kroneckerGraph_eigenvector_factor_ae
   let nu := kroneckerGraphMeasure e mu he
   let G := kroneckerGraphMap e mu he
   let hG := measurePreserving_kroneckerGraphMap e mu he
-  let hE := measurePreserving_kroneckerGraphMeasurableEquiv e mu he
+  let hE := zz09 e mu he
   let v : Lp ℂ (2 : ℝ≥0∞) mu := Lp.compMeasurePreserving G hG w
   have hv0 : v ≠ 0 := by
     rw [← norm_ne_zero_iff, show ‖v‖ = ‖w‖ by
@@ -7492,7 +7492,7 @@ theorem kroneckerGraph_eigenvector_factor_ae
     have hweG : ∀ᵐ x ∂mu, w (E (G x)) = lambda * w (G x) :=
       hG.quasiMeasurePreserving.ae hwe
     have hsemi : ∀ᵐ x ∂mu, G (e x) = E (G x) := by
-      filter_upwards [kroneckerGraphMap_semiconj_ae e mu he] with x hx
+      filter_upwards [zz3d e mu he] with x hx
       change G (e x) = kroneckerGraphTransform e mu he (G x) at hx
       exact hx
     filter_upwards [Lp.coeFn_compMeasurePreserving v he.toMeasurePreserving,
@@ -7509,12 +7509,12 @@ theorem kroneckerGraph_eigenvector_factor_ae
     ⟨lambda, v, hv0, hv⟩
   obtain ⟨phiBase, hphiBase, hfactor⟩ :=
     normalizedKoopmanEigenvector_factor_ae e mu he lambdaBase
-  obtain ⟨c, hvc⟩ := eq_smul_of_same_koopman_eigenvalue e mu he hv
+  obtain ⟨c, hvc⟩ := zz2e e mu he hv
     (by
       rw [← norm_ne_zero_iff,
-        norm_normalizedKoopmanEigenvector]
+        zz02]
       norm_num)
-    (normalizedKoopmanEigenvector_eigen e mu he.toMeasurePreserving lambdaBase)
+    (zz03 e mu he.toMeasurePreserving lambdaBase)
   let phi : KroneckerSubgroup e mu he.toMeasurePreserving → ℂ :=
     fun z => c * phiBase z
   have hphi : Measurable phi := measurable_const.mul hphiBase
@@ -7532,12 +7532,12 @@ theorem kroneckerGraph_eigenvector_factor_ae
     rw [hfactorx]
   have hvGraph : ∀ᵐ q ∂nu,
       v q.1 = c * phiBase (kroneckerFactorMap e mu he q.1) :=
-    (measurePreserving_fst_kroneckerGraphMeasure e mu he).quasiMeasurePreserving.ae
+    (zz11 e mu he).quasiMeasurePreserving.ae
       hvcAe
   have hvcoe : (v : X → ℂ) =ᵐ[mu] fun x => w (G x) :=
     Lp.coeFn_compMeasurePreserving w hG
   have hvcoeGraph : ∀ᵐ q ∂nu, v q.1 = w (G q.1) :=
-    (measurePreserving_fst_kroneckerGraphMeasure e mu he).quasiMeasurePreserving.ae
+    (zz11 e mu he).quasiMeasurePreserving.ae
       hvcoe
   have hInv := kroneckerGraphMap_fst_ae e mu he
   filter_upwards [hvGraph, hvcoeGraph, hInv] with q hvq hcoeq hq
@@ -7559,7 +7559,7 @@ noncomputable def realPartLp
     Lp ℂ (2 : ℝ≥0∞) mu →L[ℝ] Lp ℝ (2 : ℝ≥0∞) mu :=
   Complex.reCLM.compLpL 2 mu
 
-theorem complexifyLp_coe_ae
+theorem zz2a
     {X : Type*} [MeasurableSpace X] (mu : Measure X)
     (f : Lp ℝ (2 : ℝ≥0∞) mu) :
     (complexifyLp mu f : X → ℂ) =ᵐ[mu] fun x => (f x : ℂ) := by
@@ -7605,7 +7605,7 @@ theorem realPartLp_koopman
     _ = realPartLp mu f (e x) := hrex.symm
     _ = (koopmanL2 e mu he (realPartLp mu f) : X → ℝ) x := hr'.symm
 
-theorem realPartLp_birkhoffAverage_koopman
+theorem zz2c
     {X : Type*} [MeasurableSpace X] (e : X → X)
     (mu : Measure X) (he : MeasurePreserving e mu mu)
     (f : Lp ℂ (2 : ℝ≥0∞) mu) (n : ℕ) :
@@ -7636,12 +7636,12 @@ theorem lpTensor_complexifyLp
       complexifyLp (mu.prod mu) (lpTensorReal mu r s) := by
   apply Lp.ext
   have hr := (measurePreserving_fst (μ := mu) (ν := mu)).quasiMeasurePreserving.ae
-    (complexifyLp_coe_ae mu r)
+    (zz2a mu r)
   have hs := (measurePreserving_snd (μ := mu) (ν := mu)).quasiMeasurePreserving.ae
-    (complexifyLp_coe_ae mu s)
+    (zz2a mu s)
   filter_upwards [lpTensor_coe_ae mu (complexifyLp mu r) (complexifyLp mu s),
-    complexifyLp_coe_ae (mu.prod mu) (lpTensorReal mu r s),
-    lpTensorReal_coe_ae mu r s, hr, hs] with p ht hc htr hrp hsp
+    zz2a (mu.prod mu) (lpTensorReal mu r s),
+    zz04 mu r s, hr, hs] with p ht hc htr hrp hsp
   rw [ht, hc, htr, hrp, hsp]
   norm_cast
 
@@ -7651,7 +7651,7 @@ theorem realPartLp_complexifyLp
     realPartLp mu (complexifyLp mu f) = f := by
   apply Lp.ext
   filter_upwards [realPartLp_coe_ae mu (complexifyLp mu f),
-    complexifyLp_coe_ae mu f] with x hr hc
+    zz2a mu f] with x hr hc
   rw [hr, hc]
   simp
 
@@ -7663,7 +7663,7 @@ noncomputable def kernelResidualRealLp
     (pi : X → Z) (hpi : Measurable pi)
     (f : BoundedContinuousFunction X ℝ) :
     Lp ℝ (2 : ℝ≥0∞) (Measure.bind m eta) :=
-  (kernelResidualRealMemLp m eta pi hpi f).toLp
+  (zz23 m eta pi hpi f).toLp
     (fun x => f x - kernelExpectation eta f (pi x))
 
 theorem kernelResidualRealLp_coe_ae
@@ -7675,9 +7675,9 @@ theorem kernelResidualRealLp_coe_ae
     (f : BoundedContinuousFunction X ℝ) :
     (kernelResidualRealLp m eta pi hpi f : X → ℝ) =ᵐ[Measure.bind m eta]
       fun x => f x - kernelExpectation eta f (pi x) := by
-  exact (kernelResidualRealMemLp m eta pi hpi f).coeFn_toLp
+  exact (zz23 m eta pi hpi f).coeFn_toLp
 
-theorem kernelResidualComplexLp_eq_complexify
+theorem zz1q
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [BorelSpace X]
     (m : Measure Z) [IsProbabilityMeasure m]
@@ -7688,13 +7688,13 @@ theorem kernelResidualComplexLp_eq_complexify
       complexifyLp (Measure.bind m eta)
         (kernelResidualRealLp m eta pi hpi f) := by
   apply Lp.ext
-  filter_upwards [kernelResidualComplexLp_coe_ae m eta pi hpi f,
-    complexifyLp_coe_ae (Measure.bind m eta)
+  filter_upwards [zz35 m eta pi hpi f,
+    zz2a (Measure.bind m eta)
       (kernelResidualRealLp m eta pi hpi f),
     kernelResidualRealLp_coe_ae m eta pi hpi f] with x hc hcr hr
   rw [hc, hcr, hr]
 
-theorem tendsto_kernelResidual_lpTensorReal_average_zero
+theorem zz2j
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [BorelSpace X]
     (m : Measure Z) [IsProbabilityMeasure m]
@@ -7723,11 +7723,11 @@ theorem tendsto_kernelResidual_lpTensorReal_average_zero
   let sC := complexifyLp nu s
   have horth : ∀ w : Lp ℂ (2 : ℝ≥0∞) nu, ∀ lambda : ℂ,
       koopmanL2Complex e nu he w = lambda • w → inner ℂ w rC = 0 := by
-    exact kernelResidualComplexLp_orthogonal_eigenvectors
+    exact zz0t
       m eta pi hpi hfiber e he herg heigen f
   have hc := tendsto_lpTensor_average_zero e nu he rC sC horth
   have hrC : rC = complexifyLp nu rR := by
-    exact kernelResidualComplexLp_eq_complexify m eta pi hpi f
+    exact zz1q m eta pi hpi f
   have htensor : lpTensor nu rC sC =
       complexifyLp (nu.prod nu) (lpTensorReal nu rR s) := by
     rw [hrC]
@@ -7746,7 +7746,7 @@ theorem tendsto_kernelResidual_lpTensorReal_average_zero
         (lpTensorReal nu rR s) := by
     funext n
     rw [Function.comp_apply,
-      realPartLp_birkhoffAverage_koopman,
+      zz2c,
       realPartLp_complexifyLp]
   rw [hseq, realPartLp_zero] at hmapped
   simpa only [nu, rR] using hmapped
@@ -7783,7 +7783,7 @@ instance instIsMarkovKernelKroneckerGraphFiberKernel
   unfold kroneckerGraphFiberKernel
   infer_instance
 
-theorem bind_kroneckerGraphFiberKernel
+theorem zz07
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -7793,14 +7793,14 @@ theorem bind_kroneckerGraphFiberKernel
       (kroneckerGraphFiberKernel T mu hT) =
         kroneckerGraphMeasure T mu hT := by
   rw [kroneckerGraphFiberKernel,
-    bind_graphFiberKernel_eq_map_swap_compProd,
+    zz3c,
     compProd_kroneckerFiberKernel, kroneckerGraphMeasure,
     Measure.map_map]
   · congr 1
   · exact measurable_swap
-  · exact (measurable_kroneckerFactorMap T mu hT).prodMk measurable_id
+  · exact (zz0g T mu hT).prodMk measurable_id
 
-theorem kroneckerGraphFiberKernel_fiber
+theorem zz19
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -7809,7 +7809,7 @@ theorem kroneckerGraphFiberKernel_fiber
     ∀ᵐ z ∂kroneckerFactorMeasure T mu hT,
       ∀ᵐ q ∂kroneckerGraphFiberKernel T mu hT z, q.2 = z := by
   let : Countable (KoopmanEigenvalueType T mu hT.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues T mu hT.toMeasurePreserving).to_subtype
+    (zz01 T mu hT.toMeasurePreserving).to_subtype
   let H := KroneckerSubgroup T mu hT.toMeasurePreserving
   let : SecondCountableTopology H :=
     Topology.IsInducing.subtypeVal.secondCountableTopology
@@ -7827,7 +7827,7 @@ noncomputable abbrev kroneckerGraphBindMeasure
   Measure.bind (kroneckerFactorMeasure T mu hT)
     (kroneckerGraphFiberKernel T mu hT)
 
-theorem measurePreserving_kroneckerGraphBind
+theorem zz00
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -7836,10 +7836,10 @@ theorem measurePreserving_kroneckerGraphBind
     MeasurePreserving (kroneckerGraphMeasurableEquiv e mu he)
       (kroneckerGraphBindMeasure e mu he)
       (kroneckerGraphBindMeasure e mu he) := by
-  rw [kroneckerGraphBindMeasure, bind_kroneckerGraphFiberKernel]
-  exact measurePreserving_kroneckerGraphMeasurableEquiv e mu he
+  rw [kroneckerGraphBindMeasure, zz07]
+  exact zz09 e mu he
 
-theorem tendsto_kroneckerGraphResidual_lpTensorReal_average_zero
+theorem zz1i
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -7854,8 +7854,8 @@ theorem tendsto_kroneckerGraphResidual_lpTensorReal_average_zero
           (kroneckerGraphMeasurableEquiv e mu he))
         ((kroneckerGraphBindMeasure e mu he).prod
           (kroneckerGraphBindMeasure e mu he))
-        ((measurePreserving_kroneckerGraphBind e mu he).prod
-          (measurePreserving_kroneckerGraphBind e mu he)))
+        ((zz00 e mu he).prod
+          (zz00 e mu he)))
       id (n + 1)
       (lpTensorReal
         (kroneckerGraphBindMeasure e mu he)
@@ -7867,15 +7867,15 @@ theorem tendsto_kroneckerGraphResidual_lpTensorReal_average_zero
   let E := kroneckerGraphMeasurableEquiv e mu he
   let nu := Measure.bind m eta
   have hbind : Measure.bind m eta = kroneckerGraphMeasure e mu he := by
-    simpa only [m, eta] using bind_kroneckerGraphFiberKernel e mu he
+    simpa only [m, eta] using zz07 e mu he
   have hE : MeasurePreserving E nu nu := by
     change MeasurePreserving E (Measure.bind m eta) (Measure.bind m eta)
     rw [hbind]
-    exact measurePreserving_kroneckerGraphMeasurableEquiv e mu he
+    exact zz09 e mu he
   have hErg : Ergodic E nu := by
     change Ergodic E (Measure.bind m eta)
     rw [hbind]
-    exact ergodic_kroneckerGraphMeasurableEquiv e mu he
+    exact zz1r e mu he
   let EigenFactors := fun rho : Measure (KroneckerGraphSpace e mu he) =>
     ∀ hR : MeasurePreserving E rho rho,
       ∀ lambda : KoopmanEigenvalueType E rho hR,
@@ -7886,12 +7886,12 @@ theorem tendsto_kroneckerGraphResidual_lpTensorReal_average_zero
     intro hR lambda
     have hw0 : normalizedKoopmanEigenvector E
         (kroneckerGraphMeasure e mu he) hR lambda ≠ 0 := by
-      rw [← norm_ne_zero_iff, norm_normalizedKoopmanEigenvector]
+      rw [← norm_ne_zero_iff, zz02]
       norm_num
-    have hw := normalizedKoopmanEigenvector_eigen E
+    have hw := zz03 E
       (kroneckerGraphMeasure e mu he) hR lambda
     obtain ⟨phi, hphi, hfac⟩ :=
-      kroneckerGraph_eigenvector_factor_ae e mu he
+      zz1y e mu he
         (normalizedKoopmanEigenvector E (kroneckerGraphMeasure e mu he)
           hR lambda)
         (lambda : ℂ) hw0 hw
@@ -7905,9 +7905,9 @@ theorem tendsto_kroneckerGraphResidual_lpTensorReal_average_zero
         (normalizedKoopmanEigenvector E nu hE lambda :
           KroneckerGraphSpace e mu he → ℂ) =ᵐ[nu] fun q => phi q.2 := by
     exact heigenNu hE
-  have hzero := tendsto_kernelResidual_lpTensorReal_average_zero
+  have hzero := zz2j
     m eta Prod.snd measurable_snd
-    (kroneckerGraphFiberKernel_fiber e mu he)
+    (zz19 e mu he)
     E hE hErg heigen f s
   simpa only [m, eta, E, nu] using hzero
 
@@ -7922,11 +7922,11 @@ theorem tendsto_lpTensor_average_zero_right
       (koopmanL2Complex (Prod.map e e) (mu.prod mu) (he.prod he)) id (n + 1)
       (lpTensor mu r s)) atTop (nhds 0) := by
   let u := koopmanUnitary e mu he
-  have hssq := Spectral.unitary_correlation_mean_square_tendsto_zero u s (by
+  have hssq := Spectral.zz0z u s (by
     intro lambda w hw
     apply hs w lambda
     simpa [u] using hw)
-  apply Spectral.tendsto_birkhoffAverage_zero_of_correlation_dominated
+  apply Spectral.zz0h
     (koopmanL2Complex (Prod.map e e) (mu.prod mu) (he.prod he))
     (by
       apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
@@ -7946,13 +7946,13 @@ theorem tendsto_lpTensor_average_zero_right
     _ = ‖r‖ ^ 2 := by
       rw [show (((koopmanL2Complex e mu he) ^ k) r) =
         Lp.compMeasurePreserving e^[k] (he.iterate k) r by
-          rw [Spectral.pow_continuousLinearMap_apply]
+          rw [Spectral.zz0u]
           change ((Lp.compMeasurePreserving e he)^[k]) r = _
           rw [Lp.compMeasurePreserving_iterate],
         Lp.norm_compMeasurePreserving]
       exact (pow_two ‖r‖).symm
 
-theorem tendsto_kernelResidual_lpTensorReal_average_zero_right
+theorem zz1n
     {Z X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [TopologicalSpace X] [BorelSpace X]
     (m : Measure Z) [IsProbabilityMeasure m]
@@ -7981,11 +7981,11 @@ theorem tendsto_kernelResidual_lpTensorReal_average_zero_right
   let sC := kernelResidualComplexLp m eta pi hpi f
   have horth : ∀ w : Lp ℂ (2 : ℝ≥0∞) nu, ∀ lambda : ℂ,
       koopmanL2Complex e nu he w = lambda • w → inner ℂ w sC = 0 := by
-    exact kernelResidualComplexLp_orthogonal_eigenvectors
+    exact zz0t
       m eta pi hpi hfiber e he herg heigen f
   have hc := tendsto_lpTensor_average_zero_right e nu he rC sC horth
   have hsC : sC = complexifyLp nu sR := by
-    exact kernelResidualComplexLp_eq_complexify m eta pi hpi f
+    exact zz1q m eta pi hpi f
   have htensor : lpTensor nu rC sC =
       complexifyLp (nu.prod nu) (lpTensorReal nu r sR) := by
     rw [hsC]
@@ -8003,7 +8003,7 @@ theorem tendsto_kernelResidual_lpTensorReal_average_zero_right
         (koopmanL2 (Prod.map e e) (nu.prod nu) (he.prod he)) id (n + 1)
         (lpTensorReal nu r sR) := by
     funext n
-    rw [Function.comp_apply, realPartLp_birkhoffAverage_koopman,
+    rw [Function.comp_apply, zz2c,
       realPartLp_complexifyLp]
   rw [hseq, realPartLp_zero] at hmapped
   simpa only [nu, sR] using hmapped
@@ -8016,10 +8016,10 @@ theorem ergodic_kroneckerGraphBind
     (he : Ergodic e mu) :
     Ergodic (kroneckerGraphMeasurableEquiv e mu he)
       (kroneckerGraphBindMeasure e mu he) := by
-  rw [kroneckerGraphBindMeasure, bind_kroneckerGraphFiberKernel]
-  exact ergodic_kroneckerGraphMeasurableEquiv e mu he
+  rw [kroneckerGraphBindMeasure, zz07]
+  exact zz1r e mu he
 
-theorem kroneckerGraphBind_eigenvector_factor_ae
+theorem zz3q
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -8027,16 +8027,16 @@ theorem kroneckerGraphBind_eigenvector_factor_ae
     (he : Ergodic e mu)
     (lambda : KoopmanEigenvalueType (kroneckerGraphMeasurableEquiv e mu he)
       (kroneckerGraphBindMeasure e mu he)
-      (measurePreserving_kroneckerGraphBind e mu he)) :
+      (zz00 e mu he)) :
     ∃ phi : KroneckerSubgroup e mu he.toMeasurePreserving → ℂ,
       (normalizedKoopmanEigenvector (kroneckerGraphMeasurableEquiv e mu he)
         (kroneckerGraphBindMeasure e mu he)
-        (measurePreserving_kroneckerGraphBind e mu he) lambda :
+        (zz00 e mu he) lambda :
         KroneckerGraphSpace e mu he → ℂ) =ᵐ[kroneckerGraphBindMeasure e mu he]
           fun q => phi q.2 := by
   let E := kroneckerGraphMeasurableEquiv e mu he
   let nu := kroneckerGraphBindMeasure e mu he
-  let hE := measurePreserving_kroneckerGraphBind e mu he
+  let hE := zz00 e mu he
   let EigenFactors := fun rho : Measure (KroneckerGraphSpace e mu he) =>
     ∀ hR : MeasurePreserving E rho rho,
       ∀ lam : KoopmanEigenvalueType E rho hR,
@@ -8047,22 +8047,22 @@ theorem kroneckerGraphBind_eigenvector_factor_ae
     intro hR lam
     have hw0 : normalizedKoopmanEigenvector E
         (kroneckerGraphMeasure e mu he) hR lam ≠ 0 := by
-      rw [← norm_ne_zero_iff, norm_normalizedKoopmanEigenvector]
+      rw [← norm_ne_zero_iff, zz02]
       norm_num
-    have hw := normalizedKoopmanEigenvector_eigen E
+    have hw := zz03 E
       (kroneckerGraphMeasure e mu he) hR lam
-    obtain ⟨phi, hphi, hfac⟩ := kroneckerGraph_eigenvector_factor_ae e mu he
+    obtain ⟨phi, hphi, hfac⟩ := zz1y e mu he
       (normalizedKoopmanEigenvector E (kroneckerGraphMeasure e mu he) hR lam)
       (lam : ℂ) hw0 hw
     exact ⟨phi, hfac⟩
   have hbind : nu = kroneckerGraphMeasure e mu he := by
-    exact bind_kroneckerGraphFiberKernel e mu he
+    exact zz07 e mu he
   have hnu : EigenFactors nu := by
     rw [hbind]
     exact hgraph
   exact hnu hE lambda
 
-theorem tendsto_kroneckerGraphResidual_lpTensorReal_average_zero_right
+theorem zz13
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -8077,20 +8077,20 @@ theorem tendsto_kroneckerGraphResidual_lpTensorReal_average_zero_right
           (kroneckerGraphMeasurableEquiv e mu he))
         ((kroneckerGraphBindMeasure e mu he).prod
           (kroneckerGraphBindMeasure e mu he))
-        ((measurePreserving_kroneckerGraphBind e mu he).prod
-          (measurePreserving_kroneckerGraphBind e mu he)))
+        ((zz00 e mu he).prod
+          (zz00 e mu he)))
       id (n + 1)
       (lpTensorReal (kroneckerGraphBindMeasure e mu he) r
         (kernelResidualRealLp (kroneckerFactorMeasure e mu he)
           (kroneckerGraphFiberKernel e mu he) Prod.snd measurable_snd f)))
       atTop (nhds 0) := by
-  exact tendsto_kernelResidual_lpTensorReal_average_zero_right
+  exact zz1n
     (kroneckerFactorMeasure e mu he) (kroneckerGraphFiberKernel e mu he)
-    Prod.snd measurable_snd (kroneckerGraphFiberKernel_fiber e mu he)
+    Prod.snd measurable_snd (zz19 e mu he)
     (kroneckerGraphMeasurableEquiv e mu he)
-    (measurePreserving_kroneckerGraphBind e mu he)
+    (zz00 e mu he)
     (ergodic_kroneckerGraphBind e mu he)
-    (kroneckerGraphBind_eigenvector_factor_ae e mu he) r f
+    (zz3q e mu he) r f
 
 noncomputable def pullbackLp
     {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
@@ -8099,7 +8099,7 @@ noncomputable def pullbackLp
     Lp ℝ (2 : ℝ≥0∞) m →L[ℝ] Lp ℝ (2 : ℝ≥0∞) nu :=
   (Lp.compMeasurePreservingₗᵢ (p := (2 : ℝ≥0∞)) ℝ pi hpi).toContinuousLinearMap
 
-theorem pullbackLp_coe_ae
+theorem zz1e
     {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     (pi : X → Y) (nu : Measure X) (m : Measure Y)
     (hpi : MeasurePreserving pi nu m) (f : Lp ℝ (2 : ℝ≥0∞) m) :
@@ -8117,8 +8117,8 @@ theorem pullbackLp_koopman
     pullbackLp pi nu m hpi (koopmanL2 S m hS f) =
       koopmanL2 T nu hT (pullbackLp pi nu m hpi f) := by
   apply Lp.ext
-  have hcoe := pullbackLp_coe_ae pi nu m hpi f
-  filter_upwards [pullbackLp_coe_ae pi nu m hpi (koopmanL2 S m hS f),
+  have hcoe := zz1e pi nu m hpi f
+  filter_upwards [zz1e pi nu m hpi (koopmanL2 S m hS f),
     hpi.quasiMeasurePreserving.ae (Lp.coeFn_compMeasurePreserving f hS),
     Lp.coeFn_compMeasurePreserving (pullbackLp pi nu m hpi f) hT,
     hT.quasiMeasurePreserving.ae hcoe] with x hl hs hr hfx
@@ -8177,19 +8177,19 @@ theorem lpTensorReal_pullbackLp
         (lpTensorReal m f g) := by
   apply Lp.ext
   have hf1 := (measurePreserving_fst (μ := nu) (ν := nu)).quasiMeasurePreserving.ae
-    (pullbackLp_coe_ae pi nu m hpi f)
+    (zz1e pi nu m hpi f)
   have hg2 := (measurePreserving_snd (μ := nu) (ν := nu)).quasiMeasurePreserving.ae
-    (pullbackLp_coe_ae pi nu m hpi g)
-  filter_upwards [lpTensorReal_coe_ae nu
+    (zz1e pi nu m hpi g)
+  filter_upwards [zz04 nu
       (pullbackLp pi nu m hpi f) (pullbackLp pi nu m hpi g),
-    pullbackLp_coe_ae (Prod.map pi pi) (nu.prod nu) (m.prod m)
+    zz1e (Prod.map pi pi) (nu.prod nu) (m.prod m)
       (hpi.prod hpi) (lpTensorReal m f g),
-    (hpi.prod hpi).quasiMeasurePreserving.ae (lpTensorReal_coe_ae m f g),
+    (hpi.prod hpi).quasiMeasurePreserving.ae (zz04 m f g),
     hf1, hg2] with p ht hp hbase hf hg
   rw [ht, hp, hbase, hf, hg]
   rfl
 
-theorem tendsto_pullbackLp_haarDiagonal_lpTensorReal
+theorem zz2y
     {Z X : Type*} [MeasurableSpace Z] [PseudoMetricSpace Z] [T2Space Z]
     [BorelSpace Z] [SecondCountableTopology Z] [CompactSpace Z] [R1Space Z]
     [AddCommGroup Z] [ContinuousAdd Z] [ContinuousSub Z] [ContinuousVAdd Z Z]
@@ -8230,7 +8230,7 @@ theorem tendsto_pullbackLp_haarDiagonal_lpTensorReal
       (pullbackLp pi2 (nu.prod nu) (m.prod m) hpi2 ∘
         fun n => birkhoffAverage ℝ
           (koopmanL2 (diagonalTransform R) (m.prod m)
-            (measurePreserving_haarDiagonalRotation m a)) id n
+            (zz06 m a)) id n
           (lpTensorReal m u v)) =
       fun n => birkhoffAverage ℝ
         (koopmanL2 D (nu.prod nu) hD) id n
@@ -8240,12 +8240,12 @@ theorem tendsto_pullbackLp_haarDiagonal_lpTensorReal
     rw [Function.comp_apply,
       pullbackLp_birkhoffAverage_koopman pi2 (nu.prod nu) (m.prod m)
         hpi2 D (diagonalTransform R) hD
-        (measurePreserving_haarDiagonalRotation m a) hcomm2]
+        (zz06 m a) hcomm2]
     rw [lpTensorReal_pullbackLp pi nu m hpi]
   rw [hseq] at hmapped
   simpa only [R, D, pi2, hD, hpi2] using hmapped
 
-theorem measurePreserving_snd_kroneckerGraphBind
+theorem zz0i
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -8255,7 +8255,7 @@ theorem measurePreserving_snd_kroneckerGraphBind
       (kroneckerFactorMeasure T mu hT) := by
   constructor
   · exact measurable_snd
-  · rw [kroneckerGraphBindMeasure, bind_kroneckerGraphFiberKernel]
+  · rw [kroneckerGraphBindMeasure, zz07]
     exact map_snd_kroneckerGraphMeasure T mu hT
 
 noncomputable def kroneckerGraphKernelExpectationLiftLp
@@ -8269,11 +8269,11 @@ noncomputable def kroneckerGraphKernelExpectationLiftLp
     Lp ℝ (2 : ℝ≥0∞) (kroneckerGraphBindMeasure T mu hT) :=
   pullbackLp Prod.snd (kroneckerGraphBindMeasure T mu hT)
     (kroneckerFactorMeasure T mu hT)
-    (measurePreserving_snd_kroneckerGraphBind T mu hT)
+    (zz0i T mu hT)
     (kernelExpectationLp (kroneckerFactorMeasure T mu hT)
       (kroneckerGraphFiberKernel T mu hT) f)
 
-theorem kroneckerGraphKernelExpectationLiftLp_coe_ae
+theorem zz2z
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -8284,17 +8284,17 @@ theorem kroneckerGraphKernelExpectationLiftLp_coe_ae
     (kroneckerGraphKernelExpectationLiftLp T mu hT f :
       KroneckerGraphSpace T mu hT → ℝ) =ᵐ[kroneckerGraphBindMeasure T mu hT]
       fun q => kernelExpectation (kroneckerGraphFiberKernel T mu hT) f q.2 := by
-  let hpi := measurePreserving_snd_kroneckerGraphBind T mu hT
-  filter_upwards [pullbackLp_coe_ae Prod.snd
+  let hpi := zz0i T mu hT
+  filter_upwards [zz1e Prod.snd
       (kroneckerGraphBindMeasure T mu hT) (kroneckerFactorMeasure T mu hT)
       hpi (kernelExpectationLp (kroneckerFactorMeasure T mu hT)
         (kroneckerGraphFiberKernel T mu hT) f),
     hpi.quasiMeasurePreserving.ae
-      (kernelExpectationLp_coe_ae (kroneckerFactorMeasure T mu hT)
+      (zz2h (kroneckerFactorMeasure T mu hT)
         (kroneckerGraphFiberKernel T mu hT) f)] with q hq hbase
   rw [kroneckerGraphKernelExpectationLiftLp, hq, hbase]
 
-theorem kroneckerGraph_toLp_eq_expectation_add_residual
+theorem zz0s
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -8308,7 +8308,7 @@ theorem kroneckerGraph_toLp_eq_expectation_add_residual
           (kroneckerGraphFiberKernel T mu hT) Prod.snd measurable_snd f := by
   apply Lp.ext
   filter_upwards [f.coeFn_toLp 2 (kroneckerGraphBindMeasure T mu hT) ℝ,
-    kroneckerGraphKernelExpectationLiftLp_coe_ae T mu hT f,
+    zz2z T mu hT f,
     kernelResidualRealLp_coe_ae (kroneckerFactorMeasure T mu hT)
       (kroneckerGraphFiberKernel T mu hT) Prod.snd measurable_snd f,
     Lp.coeFn_add (kroneckerGraphKernelExpectationLiftLp T mu hT f)
@@ -8325,7 +8325,7 @@ theorem kroneckerGraph_toLp_eq_expectation_add_residual
   rw [hl, hr]
   ring
 
-theorem exists_kroneckerGraph_factorTensor_limit
+theorem zz3t
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -8344,8 +8344,8 @@ theorem exists_kroneckerGraph_factorTensor_limit
             (kroneckerGraphMeasurableEquiv e mu he))
           ((kroneckerGraphBindMeasure e mu he).prod
             (kroneckerGraphBindMeasure e mu he))
-          ((measurePreserving_kroneckerGraphBind e mu he).prod
-            (measurePreserving_kroneckerGraphBind e mu he)))
+          ((zz00 e mu he).prod
+            (zz00 e mu he)))
         id n
         (lpTensorReal (kroneckerGraphBindMeasure e mu he)
           (kroneckerGraphKernelExpectationLiftLp e mu he f)
@@ -8360,7 +8360,7 @@ theorem exists_kroneckerGraph_factorTensor_limit
             (kroneckerGraphFiberKernel e mu he) Prod.snd)
           (separatedBCF f g) p := by
   let : Countable (KoopmanEigenvalueType e mu he.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues e mu he.toMeasurePreserving).to_subtype
+    (zz01 e mu he.toMeasurePreserving).to_subtype
   let H := KroneckerSubgroup e mu he.toMeasurePreserving
   let : SecondCountableTopology H :=
     Topology.IsInducing.subtypeVal.secondCountableTopology
@@ -8376,9 +8376,9 @@ theorem exists_kroneckerGraph_factorTensor_limit
   let E := kroneckerGraphMeasurableEquiv e mu he
   let alpha := kroneckerSubgroupRotation e mu he
   let : Measure.IsAddHaarMeasure m :=
-    isAddHaarMeasure_kroneckerFactorMeasure e mu he
-  let hpi := measurePreserving_snd_kroneckerGraphBind e mu he
-  let hE := measurePreserving_kroneckerGraphBind e mu he
+    zz1c e mu he
+  let hpi := zz0i e mu he
+  let hE := zz00 e mu he
   let u := kernelExpectationLp m eta f
   let v := kernelExpectationLp m eta g
   let pi2 : (KroneckerGraphSpace e mu he) × (KroneckerGraphSpace e mu he) →
@@ -8388,21 +8388,21 @@ theorem exists_kroneckerGraph_factorTensor_limit
     pullbackLp pi2 (nu.prod nu) (m.prod m) hpi2
       (haarCorrelationLp m u v)
   refine ⟨L, ?_, ?_⟩
-  · have hfactor := tendsto_pullbackLp_haarDiagonal_lpTensorReal
-      m alpha (ergodic_kroneckerSubgroupRotation e mu he)
+  · have hfactor := zz2y
+      m alpha (zz12 e mu he)
       nu E hE Prod.snd hpi (fun q => rfl) u v
     simpa only [m, eta, nu, E, alpha, u, v, pi2, hpi2, L,
       kroneckerGraphKernelExpectationLiftLp] using hfactor
-  · have hL := pullbackLp_coe_ae pi2 (nu.prod nu) (m.prod m) hpi2
+  · have hL := zz1e pi2 (nu.prod nu) (m.prod m) hpi2
       (haarCorrelationLp m u v)
     have hcorr := hpi2.quasiMeasurePreserving.ae
-      (haarCorrelationLp_coe_ae m u v)
+      (zz0d m u v)
     filter_upwards [hL, hcorr] with p hp hcp
     rw [hp, hcp]
-    exact (componentMoment_factorComponent_separated_eq_inner
+    exact (zz0l
       m eta Prod.snd f g p).symm
 
-theorem birkhoffAverage_continuousLinearMap_add
+theorem zz1d
     {R V : Type*} [NontriviallyNormedField R]
     [NormedAddCommGroup V] [NormedSpace R V]
     (U : V →L[R] V) (n : ℕ) (x y : V) :
@@ -8425,7 +8425,7 @@ theorem birkhoffAverage_continuousLinearMap_add
           Function.iterate_succ_apply', ih, map_add]
   exact hiterate i
 
-theorem birkhoffAverage_continuousLinearMap_smul
+theorem zz3w
     {R V : Type*} [NontriviallyNormedField R]
     [NormedAddCommGroup V] [NormedSpace R V]
     (U : V →L[R] V) (n : ℕ) (r : R) (x : V) :
@@ -8467,8 +8467,8 @@ theorem exists_kroneckerGraph_separated_limit
             (kroneckerGraphMeasurableEquiv e mu he))
           ((kroneckerGraphBindMeasure e mu he).prod
             (kroneckerGraphBindMeasure e mu he))
-          ((measurePreserving_kroneckerGraphBind e mu he).prod
-            (measurePreserving_kroneckerGraphBind e mu he)))
+          ((zz00 e mu he).prod
+            (zz00 e mu he)))
         id (n + 1)
         (BoundedContinuousFunction.toLp 2
           ((kroneckerGraphBindMeasure e mu he).prod
@@ -8484,7 +8484,7 @@ theorem exists_kroneckerGraph_separated_limit
           (separatedBCF f g) p := by
   let nu := kroneckerGraphBindMeasure e mu he
   let E := kroneckerGraphMeasurableEquiv e mu he
-  let hE := measurePreserving_kroneckerGraphBind e mu he
+  let hE := zz00 e mu he
   let U := koopmanL2 (Prod.map E E) (nu.prod nu) (hE.prod hE)
   let lf := kroneckerGraphKernelExpectationLiftLp e mu he f
   let lg := kroneckerGraphKernelExpectationLiftLp e mu he g
@@ -8494,7 +8494,7 @@ theorem exists_kroneckerGraph_separated_limit
     (kroneckerGraphFiberKernel e mu he) Prod.snd measurable_snd g
   let wf := BoundedContinuousFunction.toLp 2 nu ℝ f
   let wg := BoundedContinuousFunction.toLp 2 nu ℝ g
-  obtain ⟨L, hfactor, hL⟩ := exists_kroneckerGraph_factorTensor_limit e mu he f g
+  obtain ⟨L, hfactor, hL⟩ := zz3t e mu he f g
   refine ⟨L, ?_, hL⟩
   have hfactor' : Tendsto (fun n => birkhoffAverage ℝ U id (n + 1)
       (lpTensorReal nu lf lg)) atTop (nhds L) := by
@@ -8503,19 +8503,19 @@ theorem exists_kroneckerGraph_separated_limit
   have hleft : Tendsto (fun n => birkhoffAverage ℝ U id (n + 1)
       (lpTensorReal nu rf wg)) atTop (nhds 0) := by
     simpa only [nu, E, hE, U, rf, wg] using
-      tendsto_kroneckerGraphResidual_lpTensorReal_average_zero
+      zz1i
         e mu he f (BoundedContinuousFunction.toLp 2 nu ℝ g)
   have hright : Tendsto (fun n => birkhoffAverage ℝ U id (n + 1)
       (lpTensorReal nu lf rg)) atTop (nhds 0) := by
     simpa only [nu, E, hE, U, lf, rg] using
-      tendsto_kroneckerGraphResidual_lpTensorReal_average_zero_right
+      zz13
         e mu he (kroneckerGraphKernelExpectationLiftLp e mu he f) g
   have hdf : wf = lf + rf := by
     simpa only [nu, wf, lf, rf] using
-      kroneckerGraph_toLp_eq_expectation_add_residual e mu he f
+      zz0s e mu he f
   have hdg : wg = lg + rg := by
     simpa only [nu, wg, lg, rg] using
-      kroneckerGraph_toLp_eq_expectation_add_residual e mu he g
+      zz0s e mu he g
   have hfirst : lpTensorReal nu wf wg =
       lpTensorReal nu lf wg + lpTensorReal nu rf wg := by
     rw [hdf, lpTensorReal_add_left]
@@ -8536,7 +8536,7 @@ theorem exists_kroneckerGraph_separated_limit
       (separatedBCF f g) = lpTensorReal nu wf wg := by
     exact (lpTensorReal_toLp_separated nu f g).symm
   simpa only [nu, E, hE, U, wf, wg, hsep, htensor,
-    birkhoffAverage_continuousLinearMap_add] using hsum
+    zz1d] using hsum
 
 theorem exists_kroneckerGraph_subalgebra_limit
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
@@ -8561,8 +8561,8 @@ theorem exists_kroneckerGraph_subalgebra_limit
             (kroneckerGraphMeasurableEquiv e mu he))
           ((kroneckerGraphBindMeasure e mu he).prod
             (kroneckerGraphBindMeasure e mu he))
-          ((measurePreserving_kroneckerGraphBind e mu he).prod
-            (measurePreserving_kroneckerGraphBind e mu he)))
+          ((zz00 e mu he).prod
+            (zz00 e mu he)))
         id (n + 1)
         (BoundedContinuousFunction.toLp 2
           ((kroneckerGraphBindMeasure e mu he).prod
@@ -8580,7 +8580,7 @@ theorem exists_kroneckerGraph_subalgebra_limit
   let Q := KroneckerGraphSpace e mu he
   let nu := kroneckerGraphBindMeasure e mu he
   let E := kroneckerGraphMeasurableEquiv e mu he
-  let hE := measurePreserving_kroneckerGraphBind e mu he
+  let hE := zz00 e mu he
   let U := koopmanL2 (Prod.map E E) (nu.prod nu) (hE.prod hE)
   change F ∈ Submodule.span ℝ
     (Set.range (fun fg : C(Q, ℝ) × C(Q, ℝ) =>
@@ -8615,7 +8615,7 @@ theorem exists_kroneckerGraph_subalgebra_limit
     refine ⟨LF + LG, ?_, ?_⟩
     · have hadd := hFt.add hGt
       simpa only [BoundedContinuousFunction.mkOfCompact_add, map_add,
-        birkhoffAverage_continuousLinearMap_add] using hadd
+        zz1d] using hadd
     · filter_upwards [Lp.coeFn_add LF LG, hFae, hGae] with p hadd hFp hGp
       rw [hadd]
       simp only [Pi.add_apply]
@@ -8644,7 +8644,7 @@ theorem exists_kroneckerGraph_subalgebra_limit
     refine ⟨r • L, ?_, ?_⟩
     · have hsmul := ht.const_smul r
       simpa only [hbcf, map_smul,
-        birkhoffAverage_continuousLinearMap_smul] using hsmul
+        zz3w] using hsmul
     · filter_upwards [Lp.coeFn_smul r L, hL] with p hsmul hp
       rw [hsmul]
       simp only [Pi.smul_apply]
@@ -8658,7 +8658,7 @@ theorem exists_kroneckerGraph_subalgebra_limit
             (kroneckerGraphFiberKernel e mu he) Prod.snd p : Measure (Q × Q))
       rw [integral_const_mul]
 
-theorem exists_dense_kroneckerGraph_subalgebra_seq
+theorem zz3a
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -8686,7 +8686,7 @@ theorem exists_dense_kroneckerGraph_subalgebra_seq
   let A := separatedContinuousSubalgebra Q
   have hAsep : A.SeparatesPoints := by
     simpa only [A, Q] using
-      (separatedContinuousSubalgebra_separatesPoints
+      (zz0w
         (KroneckerGraphSpace e mu he))
   let approx : ℕ → ℕ → A := fun j k => Classical.choose
     (ContinuousMap.exists_mem_subalgebra_near_continuousMap_of_separatesPoints
@@ -8764,11 +8764,11 @@ theorem exists_kroneckerGraph_generic_component
   let Q := KroneckerGraphSpace e mu he
   let nu := kroneckerGraphBindMeasure e mu he
   let E := kroneckerGraphMeasurableEquiv e mu he
-  let hE := measurePreserving_kroneckerGraphBind e mu he
+  let hE := zz00 e mu he
   let component := factorComponent (kroneckerFactorMeasure e mu he)
     (kroneckerGraphFiberKernel e mu he) Prod.snd
   obtain ⟨G, hGdense, hGmem⟩ :=
-    exists_dense_kroneckerGraph_subalgebra_seq e mu he
+    zz3a e mu he
   let actual : ℕ → ℕ → Q × Q → ℝ := fun j n p =>
     birkhoffAverage ℝ (Prod.map E E) (G j) (n + 1) p
   let target : ℕ → Q × Q → ℝ := fun j p =>
@@ -8785,11 +8785,11 @@ theorem exists_kroneckerGraph_generic_component
     have hm' : TendstoInMeasure (nu.prod nu) (actual j) atTop (L : Q × Q → ℝ) := by
       apply TendstoInMeasure.congr_left (fun n => ?_) hm
       simpa only [Q, nu, E, hE, actual] using
-        (coe_birkhoffAverage_toLp_ae
+        (zz15
           (Prod.map E E) (nu.prod nu) (hE.prod hE) (G j) (n + 1))
     exact TendstoInMeasure.congr_right (by
       simpa only [Q, nu, component, target] using hLae) hm'
-  obtain ⟨ns, hns, hpoint⟩ := exists_diagonal_tendsto_ae actual target hmeasure
+  obtain ⟨ns, hns, hpoint⟩ := zz2i actual target hmeasure
   have hsections : ∀ᵐ b ∂nu, ∀ᵐ x ∂nu, ∀ j,
       Tendsto (fun n => actual j (ns n) (b, x)) atTop (nhds (target j (b, x))) :=
     Measure.ae_ae_of_ae_prod hpoint
@@ -8813,12 +8813,12 @@ theorem exists_kroneckerGraph_generic_component
       (birkhoffAverage ℝ (Prod.map E E) (G j) (baseLength n) (b, x)) ≤
         ‖f - G j‖ := by
     simpa only [Real.dist_eq] using
-      abs_birkhoffAverage_sub_le_norm (Prod.map E E) f (G j)
+      zz08 (Prod.map E E) f (G j)
         (baseLength n) (b, x)
   have hint : dist (componentMoment component (G j) (b, x))
       (componentMoment component f (b, x)) ≤ ‖f - G j‖ := by
     rw [Real.dist_eq, abs_sub_comm]
-    exact abs_integral_sub_le_norm (component (b, x) : Measure (Q × Q)) f (G j)
+    exact zz0k (component (b, x) : Measure (Q × Q)) f (G j)
   have hnorm : ‖f - G j‖ < eps / 3 := by
     simpa only [dist_eq_norm] using hj
   have hmiddle : dist
@@ -8850,7 +8850,7 @@ noncomputable def rightTranslationContinuousMap
     (q : Z) : C(Z, Z) :=
   ⟨fun z ↦ z + q, continuous_id.add continuous_const⟩
 
-theorem continuous_rightTranslationContinuousMap
+theorem zz3v
     {Z : Type*} [TopologicalSpace Z] [Add Z] [ContinuousAdd Z] :
     Continuous (rightTranslationContinuousMap : Z → C(Z, Z)) := by
   apply ContinuousMap.continuous_of_continuous_uncurry
@@ -8858,7 +8858,7 @@ theorem continuous_rightTranslationContinuousMap
   funext p
   rfl
 
-theorem tendsto_measure_rightTranslation_symmDiff
+theorem zz3e
     {Z : Type*} [PseudoMetricSpace Z] [MeasurableSpace Z]
     [BorelSpace Z] [T2Space Z] [SecondCountableTopology Z] [CompactSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z]
@@ -8868,7 +8868,7 @@ theorem tendsto_measure_rightTranslation_symmDiff
     Tendsto (fun q : Z ↦ m (((fun z : Z ↦ z + q) ⁻¹' S) ∆ S))
       (𝓝 0) (𝓝 0) := by
   have h := MeasureTheory.tendsto_measure_symmDiff_preimage_nhds_zero
-    ((continuous_rightTranslationContinuousMap (Z := Z)).tendsto 0)
+    ((zz3v (Z := Z)).tendsto 0)
     (Eventually.of_forall fun q ↦ measurePreserving_add_right m q)
     (measurePreserving_add_right m 0) hS.nullMeasurableSet (measure_ne_top m S)
   change Tendsto (fun q : Z ↦
@@ -8876,7 +8876,7 @@ theorem tendsto_measure_rightTranslation_symmDiff
       (𝓝 0) (𝓝 0) at h
   simpa only [add_zero, preimage_id'] using h
 
-theorem exists_open_translationControl
+theorem zz0q
     {Z : Type*} [PseudoMetricSpace Z] [MeasurableSpace Z]
     [BorelSpace Z] [T2Space Z] [SecondCountableTopology Z] [CompactSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z]
@@ -8892,7 +8892,7 @@ theorem exists_open_translationControl
         (2⁻¹ : ℝ≥0∞) ^ (n + 1) := by
     rw [Finset.eventually_all]
     intro i hi
-    exact (tendsto_order.1 (tendsto_measure_rightTranslation_symmDiff m (hS i))).2
+    exact (tendsto_order.1 (zz3e m (hS i))).2
       _ (ENNReal.pow_pos (ENNReal.inv_pos.mpr (by norm_num)) _)
   obtain ⟨Q, hQsub, hQopen, hQzero⟩ := mem_nhds_iff.mp hall
   refine ⟨Q, hQopen, hQzero, ?_⟩
@@ -8903,7 +8903,7 @@ def haarFailureSet
     {Z : Type*} [Add Z] (S Q : Set Z) : Set (Z × Z) :=
   {p | p.1 ∈ S ∧ p.2 ∈ Q ∧ p.1 + p.2 ∉ S}
 
-theorem measurableSet_haarFailureSet
+theorem zz1v
     {Z : Type*} [MeasurableSpace Z] [Add Z] [MeasurableAdd₂ Z]
     {S Q : Set Z} (hS : MeasurableSet S) (hQ : MeasurableSet Q) :
     MeasurableSet (haarFailureSet S Q) := by
@@ -8943,7 +8943,7 @@ theorem measure_haarFailureSet_le
     (hcontrol : ∀ q ∈ Q,
       m (((fun z : Z ↦ z + q) ⁻¹' S) ∆ S) ≤ eps) :
     (m.prod m) (haarFailureSet S Q) ≤ eps * m Q := by
-  rw [Measure.prod_apply_symm (measurableSet_haarFailureSet hS hQ)]
+  rw [Measure.prod_apply_symm (zz1v hS hQ)]
   calc
     (∫⁻ q, m ((fun z : Z ↦ (z, q)) ⁻¹' haarFailureSet S Q) ∂m) ≤
         ∫⁻ q in Q, eps ∂m := by
@@ -8977,7 +8977,7 @@ theorem measurable_haarFailureMass
     (m : Measure Z) [SFinite m]
     {S Q : Set Z} (hS : MeasurableSet S) (hQ : MeasurableSet Q) :
     Measurable (haarFailureMass m S Q) := by
-  have hF := measurableSet_haarFailureSet hS hQ
+  have hF := zz1v hS hQ
   convert (measurable_measure_prodMk_left (ν := m) hF) using 1
   funext z
   apply congrArg m
@@ -9002,7 +9002,7 @@ theorem measurableSet_haarBadSet
   exact hS.inter (measurableSet_le (measurable_const.mul hnum)
     (measurable_const.mul measurable_const))
 
-theorem quarter_measure_le_haarFailureMass_of_mem_bad
+theorem zz2p
     {Z : Type*} [MeasurableSpace Z] [AddCommGroup Z]
     [MeasurableAdd₂ Z] [MeasurableNeg Z]
     (m : Measure Z) [IsFiniteMeasure m] [Measure.IsAddLeftInvariant m]
@@ -9065,14 +9065,14 @@ theorem measure_haarBadSet_le
   let threshold : Set Z := {z | a ≤ haarFailureMass m S Q z}
   have hbadsub : haarBadSet m S Q ⊆ threshold := by
     intro z hz
-    exact quarter_measure_le_haarFailureMass_of_mem_bad m hS hQ hz
+    exact zz2p m hS hQ hz
   have hmeasFail : Measurable (haarFailureMass m S Q) :=
     measurable_haarFailureMass m hS hQ
   have hmarkov : a * m threshold ≤ ∫⁻ z, haarFailureMass m S Q z ∂m := by
     exact mul_meas_ge_le_lintegral hmeasFail a
   have hintegral : (∫⁻ z, haarFailureMass m S Q z ∂m) =
       (m.prod m) (haarFailureSet S Q) := by
-    rw [Measure.prod_apply (measurableSet_haarFailureSet hS hQ)]
+    rw [Measure.prod_apply (zz1v hS hQ)]
     rfl
   have hmain : a * m (haarBadSet m S Q) ≤ eps * m Q := by
     calc
@@ -9106,9 +9106,9 @@ noncomputable def commonHaarNeighborhood
     (m : Measure Z) [IsProbabilityMeasure m]
     [IsLocallyFiniteMeasure m] [Measure.IsAddLeftInvariant m]
     (S : ℕ → Set Z) (hS : ∀ i, MeasurableSet (S i)) (n : ℕ) : Set Z :=
-  (exists_open_translationControl m S hS n).choose
+  (zz0q m S hS n).choose
 
-theorem isOpen_commonHaarNeighborhood
+theorem zz1m
     {Z : Type*} [PseudoMetricSpace Z] [MeasurableSpace Z]
     [BorelSpace Z] [T2Space Z] [SecondCountableTopology Z] [CompactSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z]
@@ -9116,9 +9116,9 @@ theorem isOpen_commonHaarNeighborhood
     [IsLocallyFiniteMeasure m] [Measure.IsAddLeftInvariant m]
     (S : ℕ → Set Z) (hS : ∀ i, MeasurableSet (S i)) (n : ℕ) :
     IsOpen (commonHaarNeighborhood m S hS n) :=
-  (exists_open_translationControl m S hS n).choose_spec.1
+  (zz0q m S hS n).choose_spec.1
 
-theorem zero_mem_commonHaarNeighborhood
+theorem zz2u
     {Z : Type*} [PseudoMetricSpace Z] [MeasurableSpace Z]
     [BorelSpace Z] [T2Space Z] [SecondCountableTopology Z] [CompactSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z]
@@ -9126,7 +9126,7 @@ theorem zero_mem_commonHaarNeighborhood
     [IsLocallyFiniteMeasure m] [Measure.IsAddLeftInvariant m]
     (S : ℕ → Set Z) (hS : ∀ i, MeasurableSet (S i)) (n : ℕ) :
     0 ∈ commonHaarNeighborhood m S hS n :=
-  (exists_open_translationControl m S hS n).choose_spec.2.1
+  (zz0q m S hS n).choose_spec.2.1
 
 theorem commonHaarNeighborhood_control
     {Z : Type*} [PseudoMetricSpace Z] [MeasurableSpace Z]
@@ -9139,9 +9139,9 @@ theorem commonHaarNeighborhood_control
     (hq : q ∈ commonHaarNeighborhood m S hS n) :
     m (((fun z : Z ↦ z + q) ⁻¹' S i) ∆ S i) <
       (2⁻¹ : ℝ≥0∞) ^ (n + 1) :=
-  (exists_open_translationControl m S hS n).choose_spec.2.2 i hi q hq
+  (zz0q m S hS n).choose_spec.2.2 i hi q hq
 
-theorem ae_eventually_notMem_haarBadSet_commonHaarNeighborhood
+theorem zz1o
     {Z : Type*} [PseudoMetricSpace Z] [MeasurableSpace Z]
     [BorelSpace Z] [T2Space Z] [SecondCountableTopology Z] [CompactSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z]
@@ -9156,10 +9156,10 @@ theorem ae_eventually_notMem_haarBadSet_commonHaarNeighborhood
   have hmeasure (n : ℕ) :
       m (badTail n) ≤ 4 * (2⁻¹ : ℝ≥0∞) ^ ((n + i) + 1) := by
     let Q := commonHaarNeighborhood m S hS (n + i)
-    have hQopen : IsOpen Q := isOpen_commonHaarNeighborhood m S hS (n + i)
+    have hQopen : IsOpen Q := zz1m m S hS (n + i)
     have hQmeas : MeasurableSet Q := hQopen.measurableSet
     have hQpos : 0 < m Q := hQopen.measure_pos m
-      ⟨0, zero_mem_commonHaarNeighborhood m S hS (n + i)⟩
+      ⟨0, zz2u m S hS (n + i)⟩
     apply measure_haarBadSet_le m (hS i) hQmeas hQpos
       (by finiteness)
     intro q hq
@@ -9203,7 +9203,7 @@ def conditionalSupportApproxDensitySet
         pi x ∉ haarBadSet m
           {z : Z | eta z (conditionalSupportBasis X i) ≠ 0} (Q n)}
 
-theorem measurableSet_conditionalSupportApproxDensitySet
+theorem zz2k
     {Z X : Type*} [MeasurableSpace Z] [AddCommGroup Z]
     [MeasurableAdd₂ Z] [MeasurableNeg Z]
     [TopologicalSpace X] [SecondCountableTopology X]
@@ -9215,7 +9215,7 @@ theorem measurableSet_conditionalSupportApproxDensitySet
   let B : ℕ → Set X := conditionalSupportBasis X
   let S : ℕ → Set Z := fun i ↦ {z : Z | eta z (B i) ≠ 0}
   have hB (i : ℕ) : MeasurableSet (B i) :=
-    (isOpen_conditionalSupportBasis X i).measurableSet
+    (zz0c X i).measurableSet
   have hS (i : ℕ) : MeasurableSet (S i) :=
     (eta.measurable_coe (hB i)) (measurableSet_singleton 0).compl
   let E : Set X := ⋂ i : ℕ, (B i)ᶜ ∪
@@ -9259,7 +9259,7 @@ theorem measurableSet_conditionalSupportApproxDensitySet
       exact ⟨N, fun n hn ↦ by
         simpa only [if_pos hn, Set.mem_compl_iff, Set.mem_preimage] using hN n⟩
 
-theorem ae_mem_conditionalSupportApproxDensitySet
+theorem zz3j
     {Z X : Type*} [PseudoMetricSpace Z] [MeasurableSpace Z]
     [BorelSpace Z] [T2Space Z] [SecondCountableTopology Z] [CompactSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z]
@@ -9275,12 +9275,12 @@ theorem ae_mem_conditionalSupportApproxDensitySet
         (commonHaarNeighborhood m
           (fun i ↦ {z : Z | eta z (conditionalSupportBasis X i) ≠ 0})
           (fun i ↦ (eta.measurable_coe
-            (isOpen_conditionalSupportBasis X i).measurableSet)
+            (zz0c X i).measurableSet)
               (measurableSet_singleton 0).compl)) := by
   let B : ℕ → Set X := conditionalSupportBasis X
   let S : ℕ → Set Z := fun i ↦ {z : Z | eta z (B i) ≠ 0}
   have hB (i : ℕ) : MeasurableSet (B i) :=
-    (isOpen_conditionalSupportBasis X i).measurableSet
+    (zz0c X i).measurableSet
   have hS (i : ℕ) : MeasurableSet (S i) :=
     (eta.measurable_coe (hB i)) (measurableSet_singleton 0).compl
   let Q : ℕ → Set Z := commonHaarNeighborhood m S hS
@@ -9288,7 +9288,7 @@ theorem ae_mem_conditionalSupportApproxDensitySet
       ∀ᶠ n : ℕ in atTop, z ∉ haarBadSet m (S i) (Q n) := by
     apply ae_all_iff.mpr
     intro i
-    exact ae_eventually_notMem_haarBadSet_commonHaarNeighborhood m S hS i
+    exact zz1o m S hS i
   have hcond : ∀ᵐ z ∂m, ∀ᵐ x ∂eta z,
       ∀ i, x ∈ B i → z ∈ S i ∧
         ∀ᶠ n : ℕ in atTop, z ∉ haarBadSet m (S i) (Q n) := by
@@ -9309,16 +9309,16 @@ theorem ae_mem_conditionalSupportApproxDensitySet
       exact fun hxB ↦ (hx hxB).elim
   have hpiece : MeasurableSet
       (conditionalSupportApproxDensitySet m eta pi Q) := by
-    apply measurableSet_conditionalSupportApproxDensitySet m eta pi hpi Q
+    apply zz2k m eta pi hpi Q
     intro n
-    exact (isOpen_commonHaarNeighborhood m S hS n).measurableSet
+    exact (zz1m m S hS n).measurableSet
   apply Measure.ae_comp_of_ae_ae hpiece
   filter_upwards [hcond, hfiber] with z hz hzpi
   filter_upwards [hz, hzpi] with x hx hxpi
   intro i hxi
   simpa only [Q, S, B, hxpi, Set.mem_ofPred_eq] using hx i hxi
 
-theorem hasConditionalSupportDensityAlong_approximateIdentity
+theorem zz1s
     {Z X : Type*} [PseudoMetricSpace Z] [MeasurableSpace Z]
     [BorelSpace Z] [T2Space Z] [SecondCountableTopology Z] [CompactSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z]
@@ -9332,7 +9332,7 @@ theorem hasConditionalSupportDensityAlong_approximateIdentity
       {z : Z | eta z (conditionalSupportBasis X i) ≠ 0}
     let hS : ∀ i, MeasurableSet (S i) := fun i ↦
       (eta.measurable_coe
-        (isOpen_conditionalSupportBasis X i).measurableSet)
+        (zz0c X i).measurableSet)
           (measurableSet_singleton 0).compl
     let Q : ℕ → Set Z := commonHaarNeighborhood m S hS
     HasConditionalSupportDensityAlong m eta pi
@@ -9342,20 +9342,20 @@ theorem hasConditionalSupportDensityAlong_approximateIdentity
     {z : Z | eta z (conditionalSupportBasis X i) ≠ 0}
   have hS (i : ℕ) : MeasurableSet (S i) :=
     (eta.measurable_coe
-      (isOpen_conditionalSupportBasis X i).measurableSet)
+      (zz0c X i).measurableSet)
         (measurableSet_singleton 0).compl
   let Q : ℕ → Set Z := commonHaarNeighborhood m S hS
   constructor
   · intro n
-    have hQopen : IsOpen (Q n) := isOpen_commonHaarNeighborhood m S hS n
+    have hQopen : IsOpen (Q n) := zz1m m S hS n
     refine ⟨hQopen.measurableSet, ?_⟩
     exact ENNReal.toReal_pos
       (hQopen.measure_pos m
-        ⟨0, zero_mem_commonHaarNeighborhood m S hS n⟩).ne'
+        ⟨0, zz2u m S hS n⟩).ne'
       (measure_ne_top m _)
   · intro x hx U hUopen hxU
     obtain ⟨V, hVB, hxV, hVU⟩ :=
-      (conditionalSupportBasis_isBasis X).exists_subset_of_mem_open hxU hUopen
+      (zz2w X).exists_subset_of_mem_open hxU hUopen
     rcases hVB with ⟨i, rfl⟩
     have hxdata := hx i hxV
     filter_upwards [hxdata.2] with n hn
@@ -9391,7 +9391,7 @@ theorem hasConditionalSupportDensityAlong_approximateIdentity
       exact hz (measure_mono_null hVU hzero)
     · exact measure_ne_top m _
 
-theorem conditionalSupportOverlap_of_fiberApproximateIdentity
+theorem zz1t
     {Z X : Type*} [PseudoMetricSpace Z] [MeasurableSpace Z]
     [BorelSpace Z] [T2Space Z] [SecondCountableTopology Z] [CompactSpace Z]
     [AddCommGroup Z] [IsTopologicalAddGroup Z] [MeasurableEq Z]
@@ -9410,14 +9410,14 @@ theorem conditionalSupportOverlap_of_fiberApproximateIdentity
     {z : Z | eta z (conditionalSupportBasis X i) ≠ 0}
   have hS (i : ℕ) : MeasurableSet (S i) :=
     (eta.measurable_coe
-      (isOpen_conditionalSupportBasis X i).measurableSet)
+      (zz0c X i).measurableSet)
         (measurableSet_singleton 0).compl
   let Q : ℕ → Set Z := commonHaarNeighborhood m S hS
   let L : Set X := conditionalSupportApproxDensitySet m eta pi Q
-  exact ae_conditionalSupportOverlap_of_densityAlong
+  exact zz32
     m eta pi (Measure.bind m eta) L Q sigma
-      (hasConditionalSupportDensityAlong_approximateIdentity m eta pi)
-      (ae_mem_conditionalSupportApproxDensitySet m eta pi hpi hfiber)
+      (zz1s m eta pi)
+      (zz3j m eta pi hpi hfiber)
       hfst hsnd
 
 end E656P
@@ -9431,7 +9431,7 @@ open scoped ENNReal Pointwise Topology
 /-- The relative-product component is invariant under the diagonal graph
 extension: both compact-factor coordinates are translated by the same
 rotation. -/
-theorem factorComponent_kroneckerGraph_invariant
+theorem zz3r
     {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
     [BorelSpace X] [SecondCountableTopology X]
     [MeasurableSpace.CountablyGenerated X] [StandardBorelSpace X] [Nonempty X]
@@ -9447,7 +9447,7 @@ theorem factorComponent_kroneckerGraph_invariant
         factorComponent (kroneckerFactorMeasure e mu he)
           (kroneckerGraphFiberKernel e mu he) Prod.snd p := by
   intro p
-  apply factorComponent_eq_of_difference_eq
+  apply zz26
     (kroneckerFactorMeasure e mu he)
     (kroneckerGraphFiberKernel e mu he) Prod.snd
   simp only [diagonalTransform_apply, kroneckerGraphMeasurableEquiv_apply]
@@ -9484,7 +9484,7 @@ theorem IsErdosProgression.kroneckerGraph_fst
           (kroneckerGraphTransform e mu he)^[c n] q₁)) =
         (fun n ↦ (e^[c n] a.1, e^[c n] q₁.1)) := by
     funext n
-    simp only [P, Function.comp_apply, kroneckerGraphTransform_iterate_apply]
+    simp only [P, Function.comp_apply, zz1p]
   rw [hsource] at hmapped
   exact hmapped
 
@@ -9511,13 +9511,13 @@ theorem erdos_656 {A : Set ℕ} (hA : HasPositiveUpperDensity A) :
     exact hbaseGeneric
   have haSupportGeneric : IsSupportGeneric
       (fun n ↦ e^[n] (symbolicPoint A)) (mu : Measure SymbolicSpace) :=
-    supportGeneric_of_genericAlongOrbitIntervals e (symbolicPoint A)
+    zz10 e (symbolicPoint A)
       (mu : Measure SymbolicSpace) baseStart baseLength hbaseGeneric'
   let : PseudoMetricSpace SymbolicSpace :=
     TopologicalSpace.pseudoMetrizableSpacePseudoMetric SymbolicSpace
   let : Countable (KoopmanEigenvalueType e (mu : Measure SymbolicSpace)
       he.toMeasurePreserving) :=
-    (countable_koopmanEigenvalues e (mu : Measure SymbolicSpace)
+    (zz01 e (mu : Measure SymbolicSpace)
       he.toMeasurePreserving).to_subtype
   let H := KroneckerSubgroup e (mu : Measure SymbolicSpace)
     he.toMeasurePreserving
@@ -9537,9 +9537,9 @@ theorem erdos_656 {A : Set ℕ} (hA : HasPositiveUpperDensity A) :
   let Q := KroneckerGraphSpace e (mu : Measure SymbolicSpace) he
   let E := kroneckerGraphMeasurableEquiv e (mu : Measure SymbolicSpace) he
   let : Measure.IsAddHaarMeasure m :=
-    isAddHaarMeasure_kroneckerFactorMeasure e (mu : Measure SymbolicSpace) he
+    zz1c e (mu : Measure SymbolicSpace) he
   obtain ⟨z, graphStart, graphLength, hgraphGeneric⟩ :=
-    exists_pointed_kroneckerGraph_intervalGeneric e
+    zz2s e
       (mu : Measure SymbolicSpace) he heContinuous (symbolicPoint A)
       haSupportGeneric
   let aQ : Q := (symbolicPoint A, z)
@@ -9549,7 +9549,7 @@ theorem erdos_656 {A : Set ℕ} (hA : HasPositiveUpperDensity A) :
     rfl
   have hEContinuous : Continuous (E : Q → Q) := by
     rw [hEeq]
-    exact continuous_kroneckerGraphTransform e (mu : Measure SymbolicSpace)
+    exact zz2f e (mu : Measure SymbolicSpace)
       he heContinuous
   have hgraphGeneric' : IsGenericAlongOrbitIntervals E aQ
       (kroneckerGraphMeasure e (mu : Measure SymbolicSpace) he)
@@ -9559,7 +9559,7 @@ theorem erdos_656 {A : Set ℕ} (hA : HasPositiveUpperDensity A) :
   have haQSupportGenericGraph : IsSupportGeneric
       (fun n ↦ E^[n] aQ)
       (kroneckerGraphMeasure e (mu : Measure SymbolicSpace) he) :=
-    supportGeneric_of_genericAlongOrbitIntervals E aQ
+    zz10 E aQ
       (kroneckerGraphMeasure e (mu : Measure SymbolicSpace) he)
       graphStart graphLength hgraphGeneric'
   have haQSupportGeneric : IsSupportGeneric
@@ -9567,37 +9567,37 @@ theorem erdos_656 {A : Set ℕ} (hA : HasPositiveUpperDensity A) :
     rw [show Measure.bind m eta =
         kroneckerGraphMeasure e (mu : Measure SymbolicSpace) he by
       simpa only [m, eta] using
-        bind_kroneckerGraphFiberKernel e (mu : Measure SymbolicSpace) he]
+        zz07 e (mu : Measure SymbolicSpace) he]
     exact haQSupportGenericGraph
   have hfiber : ∀ᵐ w ∂m, ∀ᵐ q ∂eta w, Prod.snd q = w := by
     simpa only [m, eta] using
-      kroneckerGraphFiberKernel_fiber e (mu : Measure SymbolicSpace) he
+      zz19 e (mu : Measure SymbolicSpace) he
   have hdouble : Measure.map (fun w : H ↦ Prod.snd aQ + w + w) m ≪ m := by
     simpa only [m, aQ, add_assoc] using
-      (map_add_left_double_absolutelyContinuous m
+      (zz3p m
         (kroneckerSubgroupRotation e (mu : Measure SymbolicSpace) he) z
-        (ergodic_kroneckerSubgroupRotation e (mu : Measure SymbolicSpace) he))
+        (zz12 e (mu : Measure SymbolicSpace) he))
   have hcontinuousComponent : Continuous (factorComponent m eta Prod.snd) :=
     continuous_factorComponent m eta Prod.snd continuous_snd
   have hinvariantComponent : ∀ p : Q × Q,
       factorComponent m eta Prod.snd (diagonalTransform E p) =
         factorComponent m eta Prod.snd p := by
     simpa only [m, eta, E, Q] using
-      (factorComponent_kroneckerGraph_invariant e
+      (zz3r e
         (mu : Measure SymbolicSpace) he)
   have hgenericComponent :=
     exists_kroneckerGraph_generic_component e (mu : Measure SymbolicSpace) he
   have hfst : Measure.map Prod.fst
       (progressionProbability m eta (Prod.snd aQ) : Measure (Q × Q)) =
       Measure.bind m eta :=
-    fst_progressionProbability_eq_base m eta (Prod.snd aQ)
+    zz2d m eta (Prod.snd aQ)
   have hsnd : Measure.map Prod.snd
       (progressionProbability m eta (Prod.snd aQ) : Measure (Q × Q)) ≪
       Measure.bind m eta :=
-    snd_progressionProbability_ac_base m eta (Prod.snd aQ) hdouble
+    zz2b m eta (Prod.snd aQ) hdouble
   have hsupportOverlap : HasConditionalSupportOverlap m eta Prod.snd
       (progressionProbability m eta (Prod.snd aQ) : Measure (Q × Q)) :=
-    conditionalSupportOverlap_of_fiberApproximateIdentity m eta Prod.snd
+    zz1t m eta Prod.snd
       measurable_snd hfiber
       (progressionProbability m eta (Prod.snd aQ) : Measure (Q × Q))
       hfst hsnd
@@ -9609,7 +9609,7 @@ theorem erdos_656 {A : Set ℕ} (hA : HasPositiveUpperDensity A) :
       (D.sigma : Measure (Q × Q))
       (fun p ↦ (D.component p : Measure (Q × Q))) := by
     exact D.isAbstractKMRRJoining E hEContinuous aQ (Measure.bind m eta)
-      (measurePreserving_kroneckerGraphBind e (mu : Measure SymbolicSpace) he)
+      (zz00 e (mu : Measure SymbolicSpace) he)
       haQSupportGeneric
   have hprogression : ∀ᵐ p ∂(D.sigma : Measure (Q × Q)),
       IsErdosProgression E aQ p.1 p.2 := by
@@ -9628,8 +9628,8 @@ theorem erdos_656 {A : Set ℕ} (hA : HasPositiveUpperDensity A) :
       rw [show Measure.bind m eta =
           kroneckerGraphMeasure e (mu : Measure SymbolicSpace) he by
         simpa only [m, eta] using
-          bind_kroneckerGraphFiberKernel e (mu : Measure SymbolicSpace) he]
-      rw [map_fst_kroneckerGraphMeasure e (mu : Measure SymbolicSpace) he]
+          zz07 e (mu : Measure SymbolicSpace) he]
+      rw [zz0v e (mu : Measure SymbolicSpace) he]
       exact hmuSaturation
     exact ae_of_ae_map measurable_fst.aemeasurable hmap
   have hsaturationMap : ∀ᵐ q ∂Measure.map Prod.snd
@@ -9651,7 +9651,7 @@ theorem erdos_656 {A : Set ℕ} (hA : HasPositiveUpperDensity A) :
       _ = Measure.map Prod.fst
           (kroneckerGraphMeasure e (mu : Measure SymbolicSpace) he)
           originCylinder := by
-        rw [map_fst_kroneckerGraphMeasure e (mu : Measure SymbolicSpace) he]
+        rw [zz0v e (mu : Measure SymbolicSpace) he]
       _ = (kroneckerGraphMeasure e (mu : Measure SymbolicSpace) he)
           (Prod.fst ⁻¹' originCylinder) := by
         rw [Measure.map_apply measurable_fst
@@ -9660,7 +9660,7 @@ theorem erdos_656 {A : Set ℕ} (hA : HasPositiveUpperDensity A) :
         rw [show Measure.bind m eta =
             kroneckerGraphMeasure e (mu : Measure SymbolicSpace) he by
           simpa only [m, eta] using
-            bind_kroneckerGraphFiberKernel e (mu : Measure SymbolicSpace) he]
+            zz07 e (mu : Measure SymbolicSpace) he]
       _ = Measure.map Prod.fst (D.sigma : Measure (Q × Q))
           (Prod.fst ⁻¹' originCylinder) := by rw [hjoin.1]
       _ = (D.sigma : Measure (Q × Q)) F := by

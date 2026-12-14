@@ -1,0 +1,19 @@
+{
+  "id": "group-testing-hu-hwang-wang-cutoff",
+  "title": "Hu–Hwang–Wang cutoff conjecture in adaptive group testing: is individual testing optimal whenever n ≤ 3d?",
+  "statement": "In adaptive combinatorial group testing (Dorfman's screening problem) a population of $n$ items contains exactly $d$ defectives (infected samples). A test is any subset; it is positive iff it contains a defective. Let $M(d,n)$ be the minimax number of tests an adaptive algorithm needs to identify the defective set. Testing items one by one gives $M(d,n)\\le n-1$. Hu, Hwang and Wang conjectured that $M(d,n)=n-1$ for all $0\\lt d\\lt n$ with $n\\le 3d$; it is known that $M(d,n)\\lt n-1$ when $n>3d$, and $M(d,n)=n-1$ is proved for $n/d\\le 21/8$ (Du–Hwang), for $n/d\\le 43/16$ when $d\\ge 193$ (Leu–Lin–Weng), and for $n/d<\\log_{3/2}3\\approx 2.709$ for $d$ large depending on the ratio (Riccio–Colbourn).\n\n**Question.** Prove (Lean) that $M(d,n)=n-1$ for all $d$ and all $n\\le c\\,d$ with an explicit constant $c>21/8$ valid for every $d\\ge 1$; or, as certified progress, settle by exhaustive minimax search the small cases with $21/8\\lt n/d\\le 3$ listed here, $(d,n)=(2,6),(3,8),(3,9),(4,11),(4,12)$ (warm-ups rather than records, see below), or find a pair with $n\\le 3d$ and $M(d,n)\\le n-2$ (an explicit decision tree, checkable exactly), which would refute the conjecture.",
+  "why_open": "Stated as open in Scheidweiler–Triesch (arXiv:2012.02630, 2020): Conjecture 1.1, with the partial results above. Searches in Dec 2026 (\"Hu Hwang Wang conjecture\", \"cutoff point adaptive group testing\", \"individual testing minimax 3d\") found no 2023–2026 resolution (the 2023 paper arXiv:2310.09320 still cites only Du–Hwang's $21/8$); the 2021 note arXiv:2101.04729 on 'unresolved group testing conjectures' settles Malinovsky–Albert's Dorfman/Sterrett conjectures, not this one. The small cases above are not covered by the asymptotic results, but they are warm-ups rather than records: $(3,8)$ has only $\\binom83=56$ hypotheses (information bound $6=n-2$), so a memoised search may settle it in minutes, and small cases may already be tabulated in Du–Hwang's book; for $d=2$, exact values of $M(2,n)$ are in the literature (Chang–Hwang–Lin), so check whether they cover $(2,6)$ before claiming novelty. Larger cases such as $(5,14)$ and $(5,15)$ ($2002$ and $3003$ hypotheses) are beyond a 10-minute exhaustive re-run and are not listed. Duplicate check: the catalogue has adaptive quantitative group testing with two defectives and nested pools, not this conjecture.",
+  "references": [
+    "https://arxiv.org/abs/2012.02630",
+    "https://arxiv.org/pdf/2012.02630",
+    "https://arxiv.org/abs/2101.04729"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Combinatorics"
+  ],
+  "verify": "lean",
+  "verify_note": "Main target: a Lean 4 statement over Finset-based adaptive strategies (decision trees whose internal nodes are subsets) proving M(d,n) = n-1 for all d and all n ≤ c·d, with an explicit c > 21/8. Certified alternative, only for the listed cases (2,6), (3,8), (3,9), (4,11) and (4,12): run.py performs a memoised minimax game search over sets of consistent d-subsets (with symmetry reduction). Proving M(d,n) = n-1 has no compact certificate (the adversary table is the whole search), so the checker re-runs the search itself; the submission states its measured runtime, which must fit the 10-minute budget. A refutation is an explicit decision tree with at most n-2 tests, checked by exhaustive evaluation on all C(n,d) inputs.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "When testing pooled samples to find exactly who is infected, prove that if at least a third of the people are infected, testing everyone one by one is already the best possible strategy."
+}

@@ -2,6 +2,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H4.R3.H2.R1.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H4.R3.H2.R1
+-- Credit: @ReSparkOS
 -- The class is empty, so A = 0 works: a is an odd multiple of 2168, so 2^2168 + 1 divides 2^a + 1.
 -- Forced simple primes of n: 24403009 (prime factor of 2^2168 + 1); 29 <- 731920514270015831393 (prime factor of 2^2168 + 1).
 -- Contradiction: 5 divides both 24403009 + 1 and 29 + 1, while every odd prime other than 3 occurs
@@ -12,21 +13,15 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
-theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
-    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
-  refine lucas_primality p a h1 fun q hq hd => ?_
-  obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
-  rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
-  exact h2 x hx
+theorem L (p a : ℕ) (l : List ℕ) (h : p - 1 = l.prod ∧ (∀ x ∈ l, x.Prime) ∧ (a : ZMod p) ^ (p - 1) = 1 ∧ ∀ x ∈ l, (a : ZMod p) ^ ((p - 1) / x) ≠ 1 := by simp; norm_num; reduce_mod_char; decide) : p.Prime :=
+  lucas_primality p a h.2.2.1 fun q hq hd => by
+    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).1 (h.1 ▸ hd)
+    exact (Nat.prime_dvd_prime_iff_eq hq (h.2.1 x hx)).1 hqx ▸ h.2.2.2 x hx
 
-theorem prime_63134083 : Nat.Prime 63134083 :=
-  lcert 5 [2, 3, 3, 11, 419, 761] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
-
-theorem prime_1894022491 : Nat.Prime 1894022491 :=
-  lcert 2 [2, 3, 5, 63134083] (by norm_num) (by reduce_mod_char) (by simp [prime_63134083] <;> norm_num) (by simp; reduce_mod_char; decide)
-
-theorem prime_731920514270015831393 : Nat.Prime 731920514270015831393 :=
-  lcert 3 [2, 2, 2, 2, 2, 17, 271, 2621263, 1894022491] (by norm_num) (by reduce_mod_char) (by simp [prime_1894022491] <;> norm_num) (by simp; reduce_mod_char; decide)
+@[simp] theorem c1 : Nat.Prime 2621263 := L _ 6 [2, 3, 7, 139, 449]
+@[simp] theorem c3 : Nat.Prime 63134083 := L _ 5 [2, 3, 3, 11, 419, 761]
+@[simp] theorem c2 : Nat.Prime 1894022491 := L _ 2 [2, 3, 5, 63134083]
+@[simp] theorem prime_731920514270015831393 : Nat.Prime 731920514270015831393 := L _ 3 [2, 2, 2, 2, 2, 17, 271, 2621263, 1894022491]
 
 /-- `a` is not an odd multiple of `2168` when a power of `3` is the only repeated odd prime power. -/
 theorem k_d2168 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)

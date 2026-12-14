@@ -17,17 +17,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_461737.main := by
     ring
   intro a b r s hr hs
   constructor
-  · intro h h'
-    unfold idx at *
-    have hab : 1 ≤ a+b := by
-      by_contra! hn
-      obtain rfl : a=0 := by omega
-      obtain rfl : b=0 := by omega
-      simp at h'
-      omega
-    rw [Nat.cast_sub hab]
-    push_cast
-    ring
+  · grind [idx]
   unfold symbolBracket
   by_cases h : r+s ≥ d
   · rw [if_pos h, if_pos (Or.inl (by omega))]

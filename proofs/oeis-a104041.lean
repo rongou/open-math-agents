@@ -6,11 +6,11 @@ open OMA.S_oeis_a104041
 
 /-! ### Part 1: Falling factorials, Stirling identities, and polynomial representation of `balaT` -/
 
-private noncomputable def fallingPoly (p : Polynomial ℤ) : ℕ → Polynomial ℤ
+private noncomputable def aa (p : Polynomial ℤ) : ℕ → Polynomial ℤ
   | 0 => 1
-  | n + 1 => fallingPoly p n * (p - Polynomial.C (n : ℤ))
+  | n + 1 => aa p n * (p - Polynomial.C (n : ℤ))
 
-private lemma stirling1_gt (n k : ℕ) (h : n < k) : stirling1 n k = 0 := by
+private lemma ab (n k : ℕ) (h : n < k) : stirling1 n k = 0 := by
   induction n generalizing k with
   | zero => cases k with | zero => omega | succ _ => rfl
   | succ n ih =>
@@ -19,7 +19,7 @@ private lemma stirling1_gt (n k : ℕ) (h : n < k) : stirling1 n k = 0 := by
     | succ k' =>
       simp only [stirling1, ih k' (by omega), ih (k' + 1) (by omega), mul_zero, sub_zero]
 
-private lemma stirling2_gt (n k : ℕ) (h : n < k) : stirling2 n k = 0 := by
+private lemma ac (n k : ℕ) (h : n < k) : stirling2 n k = 0 := by
   induction n generalizing k with
   | zero => cases k with | zero => omega | succ _ => rfl
   | succ n ih =>
@@ -28,13 +28,13 @@ private lemma stirling2_gt (n k : ℕ) (h : n < k) : stirling2 n k = 0 := by
     | succ k' =>
       simp only [stirling2, ih (k' + 1) (by omega), ih k' (by omega), mul_zero, add_zero]
 
-private lemma fallingPoly_X_eq_sum_stirling1 (n : ℕ) :
-    fallingPoly Polynomial.X n =
+private lemma ad (n : ℕ) :
+    aa Polynomial.X n =
       ∑ j ∈ Finset.range (n + 1), Polynomial.C (stirling1 n j) * Polynomial.X ^ j := by
   induction n with
-  | zero => simp [fallingPoly, stirling1]
+  | zero => simp [aa, stirling1]
   | succ n ih =>
-    simp only [fallingPoly, ih]
+    simp only [aa, ih]
     rw [Finset.sum_mul]
     conv_rhs => rw [Finset.sum_range_succ']
     have hs0 : stirling1 (n + 1) 0 = 0 := rfl
@@ -55,72 +55,72 @@ private lemma fallingPoly_X_eq_sum_stirling1 (n : ℕ) :
         conv_lhs => rw [Finset.sum_range_succ']
         conv_rhs => rw [Finset.sum_range_succ]
         have h0 : stirling1 (n' + 1) 0 = 0 := rfl
-        have ht : stirling1 (n' + 1) (n' + 1 + 1) = 0 := stirling1_gt _ _ (by omega)
+        have ht : stirling1 (n' + 1) (n' + 1 + 1) = 0 := ab _ _ (by omega)
         simp only [h0, ht, mul_zero, map_zero, zero_mul, add_zero]
     rw [hshift, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl (fun j _ => ?_)
     simp only [stirling1, map_sub]
     ring
 
-private lemma pow_eq_sum_stirling2_falling (p : Polynomial ℤ) (n : ℕ) :
-    p ^ n = ∑ i ∈ Finset.range (n + 1), Polynomial.C (stirling2 n i) * fallingPoly p i := by
+private lemma ae (p : Polynomial ℤ) (n : ℕ) :
+    p ^ n = ∑ i ∈ Finset.range (n + 1), Polynomial.C (stirling2 n i) * aa p i := by
   induction n with
-  | zero => simp [stirling2, fallingPoly]
+  | zero => simp [stirling2, aa]
   | succ n ih =>
     rw [pow_succ, ih, Finset.sum_mul]
     conv_rhs => rw [Finset.sum_range_succ']
     have hs0 : stirling2 (n + 1) 0 = 0 := rfl
     rw [hs0, map_zero, zero_mul, add_zero]
-    have h1 : (∑ i ∈ Finset.range (n + 1), Polynomial.C (stirling2 n i) * fallingPoly p i * p) =
-        (∑ i ∈ Finset.range (n + 1), Polynomial.C (stirling2 n i) * fallingPoly p (i + 1)) +
+    have h1 : (∑ i ∈ Finset.range (n + 1), Polynomial.C (stirling2 n i) * aa p i * p) =
+        (∑ i ∈ Finset.range (n + 1), Polynomial.C (stirling2 n i) * aa p (i + 1)) +
         (∑ i ∈ Finset.range (n + 1),
-          Polynomial.C (((i : ℕ) : ℤ) * stirling2 n i) * fallingPoly p i) := by
+          Polynomial.C (((i : ℕ) : ℤ) * stirling2 n i) * aa p i) := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl (fun i _ => ?_)
-      simp only [fallingPoly, map_mul]
+      simp only [aa, map_mul]
       ring
     rw [h1]
     have hshift : ∑ i ∈ Finset.range (n + 1),
-          Polynomial.C (((i : ℕ) : ℤ) * stirling2 n i) * fallingPoly p i =
+          Polynomial.C (((i : ℕ) : ℤ) * stirling2 n i) * aa p i =
         ∑ i ∈ Finset.range (n + 1),
-          Polynomial.C (((i + 1 : ℕ) : ℤ) * stirling2 n (i + 1)) * fallingPoly p (i + 1) := by
+          Polynomial.C (((i + 1 : ℕ) : ℤ) * stirling2 n (i + 1)) * aa p (i + 1) := by
       conv_lhs => rw [Finset.sum_range_succ']
       conv_rhs => rw [Finset.sum_range_succ]
-      have ht : stirling2 n (n + 1) = 0 := stirling2_gt n (n + 1) (by omega)
+      have ht : stirling2 n (n + 1) = 0 := ac n (n + 1) (by omega)
       simp only [Nat.cast_zero, zero_mul, map_zero, add_zero, ht, mul_zero]
     rw [hshift, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl (fun i _ => ?_)
     simp only [stirling2, map_add]
     ring
 
-private lemma fallingPoly_X_add_two (i : ℕ) :
-    fallingPoly Polynomial.X (i + 2) =
-      Polynomial.X * (Polynomial.X - 1) * fallingPoly (Polynomial.X - Polynomial.C 2) i := by
+private lemma af (i : ℕ) :
+    aa Polynomial.X (i + 2) =
+      Polynomial.X * (Polynomial.X - 1) * aa (Polynomial.X - Polynomial.C 2) i := by
   induction i with
   | zero =>
-    simp [fallingPoly]
+    simp [aa]
   | succ i ih =>
-    have h1 : fallingPoly Polynomial.X (i + 1 + 2) =
-        fallingPoly Polynomial.X (i + 2) * (Polynomial.X - Polynomial.C ((i + 2 : ℕ) : ℤ)) := rfl
+    have h1 : aa Polynomial.X (i + 1 + 2) =
+        aa Polynomial.X (i + 2) * (Polynomial.X - Polynomial.C ((i + 2 : ℕ) : ℤ)) := rfl
     rw [h1, ih]
-    simp only [fallingPoly]
+    simp only [aa]
     have hc : Polynomial.C ((i + 2 : ℕ) : ℤ) = Polynomial.C 2 + Polynomial.C (i : ℤ) := by
       rw [← map_add]; congr 1; push_cast; ring
     rw [hc]
     ring
 
 /-- Key polynomial generating function for rows of `balaT`:
-- `rowPoly (2n) = X^n * (X - 2)^n`
-- `rowPoly (2n + 1) = X^n * (X - 1) * (X - 2)^n`. -/
-private noncomputable def rowPoly (r : ℕ) : Polynomial ℤ :=
+- `ag (2n) = X^n * (X - 2)^n`
+- `ag (2n + 1) = X^n * (X - 1) * (X - 2)^n`. -/
+private noncomputable def ag (r : ℕ) : Polynomial ℤ :=
   if r % 2 = 0 then
     Polynomial.X ^ (r / 2) * (Polynomial.X - Polynomial.C 2) ^ (r / 2)
   else
     Polynomial.X ^ (r / 2) * (Polynomial.X - 1) * (Polynomial.X - Polynomial.C 2) ^ (r / 2)
 
-private lemma coeff_rowPoly_even (n k : ℕ) :
-    (rowPoly (2 * n)).coeff k = balaT (2 * n) k := by
-  unfold rowPoly balaT
+private lemma ah (n k : ℕ) :
+    (ag (2 * n)).coeff k = balaT (2 * n) k := by
+  unfold ag balaT
   rw [if_pos (by omega : (2 * n) % 2 = 0), if_pos (by omega : (2 * n) % 2 = 0)]
   rw [show (2 * n) / 2 = n by omega]
   have hbin : (Polynomial.X - Polynomial.C (2 : ℤ)) ^ n =
@@ -159,23 +159,23 @@ private lemma coeff_rowPoly_even (n k : ℕ) :
       rw [mul_left_comm, ← pow_add]
     rw [hpow, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
 
-private lemma coeff_rowPoly_odd (n k : ℕ) :
-    (rowPoly (2 * n + 1)).coeff k = balaT (2 * n + 1) k := by
-  unfold rowPoly balaT
+private lemma ai (n k : ℕ) :
+    (ag (2 * n + 1)).coeff k = balaT (2 * n + 1) k := by
+  unfold ag balaT
   rw [if_neg (by omega : ¬ (2 * n + 1) % 2 = 0), if_neg (by omega : ¬ (2 * n + 1) % 2 = 0)]
   rw [show (2 * n + 1) / 2 = n by omega]
   have hstirl : (Polynomial.X * (Polynomial.X - 1) * (Polynomial.X - Polynomial.C (2 : ℤ)) ^ n : Polynomial ℤ) =
-      ∑ i ∈ Finset.range (n + 1), Polynomial.C (stirling2 n i) * fallingPoly Polynomial.X (i + 2) := by
-    rw [pow_eq_sum_stirling2_falling (Polynomial.X - Polynomial.C 2) n, Finset.mul_sum]
+      ∑ i ∈ Finset.range (n + 1), Polynomial.C (stirling2 n i) * aa Polynomial.X (i + 2) := by
+    rw [ae (Polynomial.X - Polynomial.C 2) n, Finset.mul_sum]
     refine Finset.sum_congr rfl (fun i _ => ?_)
-    rw [fallingPoly_X_add_two i]; ring
+    rw [af i]; ring
   have hcoeff_main : ∀ j : ℕ,
       ((Polynomial.X * (Polynomial.X - 1) * (Polynomial.X - Polynomial.C (2 : ℤ)) ^ n : Polynomial ℤ)).coeff j =
         ∑ i ∈ Finset.range (n + 1), stirling2 n i * stirling1 (i + 2) j := by
     intro j
     rw [hstirl, Polynomial.finsetSum_coeff]
     refine Finset.sum_congr rfl (fun i _ => ?_)
-    rw [Polynomial.coeff_C_mul, fallingPoly_X_eq_sum_stirling1 (i + 2), Polynomial.finsetSum_coeff]
+    rw [Polynomial.coeff_C_mul, ad (i + 2), Polynomial.finsetSum_coeff]
     congr 1
     by_cases hj : j ≤ i + 2
     · rw [Finset.sum_eq_single j]
@@ -183,7 +183,7 @@ private lemma coeff_rowPoly_odd (n k : ℕ) :
       · intro r _ hrne
         rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hrne.symm, mul_zero]
       · intro h; exfalso; exact h (Finset.mem_range.mpr (by omega))
-    · rw [stirling1_gt (i + 2) j (by omega)]
+    · rw [ab (i + 2) j (by omega)]
       refine Finset.sum_eq_zero (fun r hr => ?_)
       have hrle : r ≤ i + 2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
       rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
@@ -207,21 +207,21 @@ private lemma coeff_rowPoly_odd (n k : ℕ) :
         rw [hs0, mul_zero]
       · refine Finset.sum_eq_zero (fun i hi => ?_)
         have hile : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-        rw [stirling1_gt (i + 2) (k + 1 - n) (by omega), mul_zero]
+        rw [ab (i + 2) (k + 1 - n) (by omega), mul_zero]
     · rw [if_neg hkn]
 
-private lemma coeff_rowPoly (r k : ℕ) : (rowPoly r).coeff k = balaT r k := by
+private lemma aj (r k : ℕ) : (ag r).coeff k = balaT r k := by
   rcases Nat.even_or_odd' r with ⟨n, rfl | rfl⟩
-  · exact coeff_rowPoly_even n k
-  · exact coeff_rowPoly_odd n k
+  · exact ah n k
+  · exact ai n k
 
-private lemma balaT_diag (r : ℕ) : balaT r r = 1 := by
+private lemma ak (r : ℕ) : balaT r r = 1 := by
   rcases Nat.even_or_odd' r with ⟨n, rfl | rfl⟩
   · unfold balaT
     rw [if_pos (by omega), show (2 * n) / 2 = n by omega, if_pos (by omega)]
     simp [show 2 * n - n = n by omega, Nat.choose_self]
-  · rw [← coeff_rowPoly_odd]
-    unfold rowPoly
+  · rw [← ai]
+    unfold ag
     rw [if_neg (by omega), show (2 * n + 1) / 2 = n by omega]
     have hmonic : (Polynomial.X ^ n * (Polynomial.X - 1) * (Polynomial.X - Polynomial.C (2 : ℤ)) ^ n).Monic := by
       refine Polynomial.Monic.mul (Polynomial.Monic.mul (Polynomial.monic_X_pow n) (Polynomial.monic_X_sub_C 1))
@@ -239,19 +239,19 @@ private lemma balaT_diag (r : ℕ) : balaT r r = 1 := by
     rw [← hdeg]
     exact hmonic.leadingCoeff
 
-private lemma balaT_of_lt (r k : ℕ) (h : r < k) : balaT r k = 0 := by
+private lemma al (r k : ℕ) (h : r < k) : balaT r k = 0 := by
   simp only [balaT]
   split_ifs <;> first | rfl | omega
 
-private lemma balaT_of_gt (r k : ℕ) (h : 2 * k + 1 < r) : balaT r k = 0 := by
+private lemma am (r k : ℕ) (h : 2 * k + 1 < r) : balaT r k = 0 := by
   simp only [balaT]
   split_ifs <;> first | rfl | omega
 
-private lemma balaT_sign (r k : ℕ) (hk : k ≤ r) : 0 ≤ (-1 : ℤ) ^ (r - k) * balaT r k := by
-  rw [← coeff_rowPoly r k]
+private lemma an (r k : ℕ) (hk : k ≤ r) : 0 ≤ (-1 : ℤ) ^ (r - k) * balaT r k := by
+  rw [← aj r k]
   rcases Nat.even_or_odd' r with ⟨n, rfl | rfl⟩
   · by_cases hkn : n ≤ k
-    · rw [coeff_rowPoly_even]
+    · rw [ah]
       unfold balaT
       rw [if_pos (by omega), show (2 * n) / 2 = n by omega, if_pos ⟨hkn, hk⟩]
       have hpow : (-1 : ℤ) ^ (2 * n - k) * (-2 : ℤ) ^ (2 * n - k) = (2 : ℤ) ^ (2 * n - k) := by
@@ -260,21 +260,21 @@ private lemma balaT_sign (r k : ℕ) (hk : k ≤ r) : 0 ≤ (-1 : ℤ) ^ (r - k)
         0 ≤ ((Nat.choose n (k - n) : ℕ) : ℤ) * (2 : ℤ) ^ (2 * n - k) := by positivity
         _ = (-1 : ℤ) ^ (2 * n - k) * (((Nat.choose n (k - n) : ℕ) : ℤ) * (-2 : ℤ) ^ (2 * n - k)) := by
               rw [← hpow]; ring
-    · rw [coeff_rowPoly_even]
+    · rw [ah]
       unfold balaT
       rw [if_pos (by omega), show (2 * n) / 2 = n by omega, if_neg (by omega), mul_zero]
   · -- For odd row r = 2n + 1: X^n * (X - 1) * (X - 2)^n = X^n * X * (X - 2)^n - X^n * (X - 2)^n
-    have hsplit : rowPoly (2 * n + 1) = Polynomial.X * rowPoly (2 * n) - rowPoly (2 * n) := by
-      unfold rowPoly
+    have hsplit : ag (2 * n + 1) = Polynomial.X * ag (2 * n) - ag (2 * n) := by
+      unfold ag
       rw [if_neg (by omega), if_pos (by omega), show (2 * n + 1) / 2 = n by omega,
         show (2 * n) / 2 = n by omega]
       ring
-    rw [hsplit, Polynomial.coeff_sub, coeff_rowPoly_even]
-    have h1 : (Polynomial.X * rowPoly (2 * n)).coeff k =
+    rw [hsplit, Polynomial.coeff_sub, ah]
+    have h1 : (Polynomial.X * ag (2 * n)).coeff k =
         if k = 0 then 0 else balaT (2 * n) (k - 1) := by
       cases k with
       | zero => simp
-      | succ k' => simp [Polynomial.coeff_X_mul, coeff_rowPoly_even]
+      | succ k' => simp [Polynomial.coeff_X_mul, ah]
     rw [h1]
     have hpos1 : 0 ≤ (-1 : ℤ) ^ (2 * n + 1 - k) * (if k = 0 then 0 else balaT (2 * n) (k - 1)) := by
       by_cases hk0 : k = 0
@@ -309,25 +309,25 @@ private lemma balaT_sign (r k : ℕ) (hk : k ≤ r) : 0 ≤ (-1 : ℤ) ^ (r - k)
 
 /-! ### Part 2: Exact matrix inverse `balaT * invFromCols balaT = I` via `PowerSeries ℤ` -/
 
-private lemma coeff_mul_eq_sum_range (f g : PowerSeries ℤ) (n : ℕ) :
+private lemma ao (f g : PowerSeries ℤ) (n : ℕ) :
     PowerSeries.coeff n (f * g) =
       ∑ i ∈ Finset.range (n + 1), PowerSeries.coeff i f * PowerSeries.coeff (n - i) g := by
   rw [PowerSeries.coeff_mul]
   exact Finset.Nat.sum_antidiagonal_eq_sum_range_succ
     (fun i j => PowerSeries.coeff i f * PowerSeries.coeff j g) n
 
-private lemma coeff_X_mul_zero (f : PowerSeries ℤ) :
+private lemma ap (f : PowerSeries ℤ) :
     PowerSeries.coeff 0 (PowerSeries.X * f) = 0 := by
-  rw [coeff_mul_eq_sum_range]; simp
+  rw [ao]; simp
 
-private lemma coeff_X_mul_succ (f : PowerSeries ℤ) (n : ℕ) :
+private lemma aq (f : PowerSeries ℤ) (n : ℕ) :
     PowerSeries.coeff (n + 1) (PowerSeries.X * f) = PowerSeries.coeff n f := by
-  rw [coeff_mul_eq_sum_range, Finset.sum_eq_single 1]
+  rw [ao, Finset.sum_eq_single 1]
   · simp
   · intro b _ hb; rw [PowerSeries.coeff_X, if_neg hb, zero_mul]
   · intro h; exfalso; exact h (Finset.mem_range.mpr (by omega))
 
-private lemma coeff_X_pow_mul (f : PowerSeries ℤ) (k n : ℕ) :
+private lemma ar (f : PowerSeries ℤ) (k n : ℕ) :
     PowerSeries.coeff n (PowerSeries.X ^ k * f) =
       if k ≤ n then PowerSeries.coeff (n - k) f else 0 := by
   induction k generalizing n with
@@ -335,37 +335,37 @@ private lemma coeff_X_pow_mul (f : PowerSeries ℤ) (k n : ℕ) :
   | succ k ih =>
     rw [pow_succ', mul_assoc]
     cases n with
-    | zero => rw [coeff_X_mul_zero, if_neg (by omega)]
+    | zero => rw [ap, if_neg (by omega)]
     | succ m =>
-      rw [coeff_X_mul_succ, ih m]
+      rw [aq, ih m]
       by_cases h : k ≤ m
       · rw [if_pos h, if_pos (by omega), show m + 1 - (k + 1) = m - k by omega]
       · rw [if_neg h, if_neg (by omega)]
 
-/-- Formal power series `inv1m2X = (1 - 2*X)⁻¹ = ∑ 2^n X^n` in `PowerSeries ℤ`. -/
-private noncomputable def inv1m2X : PowerSeries ℤ :=
+/-- Formal power series `as = (1 - 2*X)⁻¹ = ∑ 2^n X^n` in `PowerSeries ℤ`. -/
+private noncomputable def as : PowerSeries ℤ :=
   PowerSeries.mk (fun n => (2 : ℤ) ^ n)
 
-private lemma mul_inv1m2X : (1 - PowerSeries.C 2 * PowerSeries.X) * inv1m2X = 1 := by
+private lemma au : (1 - PowerSeries.C 2 * PowerSeries.X) * as = 1 := by
   ext n
   rw [sub_mul, one_mul, map_sub, mul_assoc, PowerSeries.coeff_C_mul]
   cases n with
   | zero =>
-    rw [coeff_X_mul_zero, mul_zero, sub_zero, PowerSeries.coeff_one, if_pos rfl]
-    simp [inv1m2X]
+    rw [ap, mul_zero, sub_zero, PowerSeries.coeff_one, if_pos rfl]
+    simp [as]
   | succ m =>
-    rw [coeff_X_mul_succ, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero m)]
-    simp only [inv1m2X, PowerSeries.coeff_mk, pow_succ']
+    rw [aq, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero m)]
+    simp only [as, PowerSeries.coeff_mk, pow_succ']
     ring
 
-private lemma coeff_inv1m2X_pow (j n : ℕ) :
-    PowerSeries.coeff n (inv1m2X ^ (j + 1)) = ((Nat.choose (n + j) j : ℕ) : ℤ) * (2 : ℤ) ^ n := by
+private lemma av (j n : ℕ) :
+    PowerSeries.coeff n (as ^ (j + 1)) = ((Nat.choose (n + j) j : ℕ) : ℤ) * (2 : ℤ) ^ n := by
   induction j generalizing n with
   | zero =>
-    simp [inv1m2X]
+    simp [as]
   | succ j ih =>
-    rw [pow_succ, coeff_mul_eq_sum_range]
-    simp_rw [ih, inv1m2X, PowerSeries.coeff_mk]
+    rw [pow_succ, ao]
+    simp_rw [ih, as, PowerSeries.coeff_mk]
     have hpow : ∀ i ∈ Finset.range (n + 1),
         ((Nat.choose (i + j) j : ℕ) : ℤ) * (2 : ℤ) ^ i * (2 : ℤ) ^ (n - i) =
           ((Nat.choose (i + j) j : ℕ) : ℤ) * (2 : ℤ) ^ n := by
@@ -383,60 +383,60 @@ private lemma coeff_inv1m2X_pow (j n : ℕ) :
           Nat.choose_succ_succ, show m + (j + 1) = m + 1 + j by omega, add_comm]
     exact_mod_cast hh n
 
-/-- Column generating function `colGF c` of `invFromCols balaT`:
-- `colGF (2j) = X^(2j) * (1 - X) * inv1m2X^(j + 1)`
-- `colGF (2j + 1) = X^(2j + 1) * inv1m2X^(j + 1)`. -/
-private noncomputable def colGF (c : ℕ) : PowerSeries ℤ :=
+/-- Column generating function `aw c` of `invFromCols balaT`:
+- `aw (2j) = X^(2j) * (1 - X) * as^(j + 1)`
+- `aw (2j + 1) = X^(2j + 1) * as^(j + 1)`. -/
+private noncomputable def aw (c : ℕ) : PowerSeries ℤ :=
   if c % 2 = 0 then
-    PowerSeries.X ^ c * (1 - PowerSeries.X) * inv1m2X ^ (c / 2 + 1)
+    PowerSeries.X ^ c * (1 - PowerSeries.X) * as ^ (c / 2 + 1)
   else
-    PowerSeries.X ^ c * inv1m2X ^ (c / 2 + 1)
+    PowerSeries.X ^ c * as ^ (c / 2 + 1)
 
-private lemma coeff_colGF (c m : ℕ) :
-    PowerSeries.coeff m (colGF c) = invFromCols balaT m c := by
+private lemma ax (c m : ℕ) :
+    PowerSeries.coeff m (aw c) = invFromCols balaT m c := by
   have habs : ∀ r k : ℕ, k ≤ r → |balaT r k| = (-1 : ℤ) ^ (r - k) * balaT r k := by
     intro r k hk
-    have hnn := balaT_sign r k hk
+    have hnn := an r k hk
     have hsq : ((-1 : ℤ) ^ (r - k)) * ((-1 : ℤ) ^ (r - k)) = 1 := by
       rw [← mul_pow]; norm_num
     have h1 : |(-1 : ℤ) ^ (r - k) * balaT r k| = |balaT r k| := by
       rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
     rw [← h1, abs_of_nonneg hnn]
-  unfold colGF invFromCols
+  unfold aw invFromCols
   by_cases hcm : c ≤ m
   · rw [if_pos hcm]
     rcases Nat.even_or_odd' c with ⟨j, rfl | rfl⟩
     · rw [if_pos (by omega : (2 * j) % 2 = 0), show (2 * j) / 2 = j by omega]
-      rw [mul_assoc, coeff_X_pow_mul, if_pos hcm]
+      rw [mul_assoc, ar, if_pos hcm]
       cases m with
       | zero =>
         have hj0 : j = 0 := by omega
         subst hj0
-        simp [inv1m2X]
+        simp [as]
       | succ m' =>
         rw [if_neg (Nat.succ_ne_zero m')]
-        rw [sub_mul, one_mul, map_sub, coeff_inv1m2X_pow]
+        rw [sub_mul, one_mul, map_sub, av]
         have hodd_row : 2 * (m' + 1) - 1 - 2 * j = 2 * (m' - j) + 1 := by omega
         rw [hodd_row, Nat.add_sub_cancel, habs (2 * (m' - j) + 1) m' (by omega)]
         by_cases hsub0 : m' + 1 - 2 * j = 0
-        · rw [hsub0, coeff_X_mul_zero, zero_add, Nat.choose_self, Nat.cast_one, pow_zero,
+        · rw [hsub0, ap, zero_add, Nat.choose_self, Nat.cast_one, pow_zero,
             mul_one, sub_zero, show 2 * (m' - j) + 1 = m' by omega, Nat.sub_self, pow_zero,
-            one_mul, balaT_diag]
-        · have hsplit : rowPoly (2 * (m' - j) + 1) =
-              Polynomial.X * rowPoly (2 * (m' - j)) - rowPoly (2 * (m' - j)) := by
-            unfold rowPoly
+            one_mul, ak]
+        · have hsplit : ag (2 * (m' - j) + 1) =
+              Polynomial.X * ag (2 * (m' - j)) - ag (2 * (m' - j)) := by
+            unfold ag
             rw [if_neg (by omega), if_pos (by omega), show (2 * (m' - j) + 1) / 2 = m' - j by omega,
               show (2 * (m' - j)) / 2 = m' - j by omega]
             ring
-          rw [← coeff_rowPoly_odd, hsplit, Polynomial.coeff_sub, coeff_rowPoly_even]
-          have hX : (Polynomial.X * rowPoly (2 * (m' - j))).coeff m' =
+          rw [← ai, hsplit, Polynomial.coeff_sub, ah]
+          have hX : (Polynomial.X * ag (2 * (m' - j))).coeff m' =
               if m' = 0 then 0 else balaT (2 * (m' - j)) (m' - 1) := by
             cases m' with
             | zero => simp
-            | succ m'' => simp [Polynomial.coeff_X_mul, coeff_rowPoly_even]
+            | succ m'' => simp [Polynomial.coeff_X_mul, ah]
           rw [hX]
           obtain ⟨d, hd⟩ : ∃ d, m' + 1 - 2 * j = d + 1 := ⟨m' - 2 * j, by omega⟩
-          rw [hd, coeff_X_mul_succ, coeff_inv1m2X_pow]
+          rw [hd, aq, av]
           have hev_m : balaT (2 * (m' - j)) m' =
               ((Nat.choose (m' - j) j : ℕ) : ℤ) * (-2 : ℤ) ^ (m' - 2 * j) := by
             unfold balaT
@@ -520,7 +520,7 @@ private lemma coeff_colGF (c m : ℕ) :
                       ((Nat.choose (m' - j) j : ℕ) : ℤ) * (-2 : ℤ) ^ (m' - 2 * j)) := by ring
     · -- c = 2*j + 1 (odd)
       rw [if_neg (by omega : ¬ (2 * j + 1) % 2 = 0), show (2 * j + 1) / 2 = j by omega]
-      rw [coeff_X_pow_mul, if_pos hcm, coeff_inv1m2X_pow, if_neg (by omega : m ≠ 0)]
+      rw [ar, if_pos hcm, av, if_neg (by omega : m ≠ 0)]
       have heven_row : 2 * m - 1 - (2 * j + 1) = 2 * (m - 1 - j) := by omega
       rw [heven_row, habs (2 * (m - 1 - j)) (m - 1) (by omega)]
       unfold balaT
@@ -539,20 +539,20 @@ private lemma coeff_colGF (c m : ℕ) :
               ring
   · rw [if_neg hcm]
     split_ifs
-    · rw [mul_assoc, coeff_X_pow_mul, if_neg hcm]
-    · rw [coeff_X_pow_mul, if_neg hcm]
+    · rw [mul_assoc, ar, if_neg hcm]
+    · rw [ar, if_neg hcm]
 
 /-- Reversed row polynomial in `PowerSeries ℤ`:
-`revRowPS (2n) = (1 - 2*X)^n` and `revRowPS (2n + 1) = (1 - X) * (1 - 2*X)^n`.
+`ay (2n) = (1 - 2*X)^n` and `ay (2n + 1) = (1 - X) * (1 - 2*X)^n`.
 Its coefficient `coeff i` equals `balaT r (r - i)` for `i ≤ r` (and `0` for `i > r`). -/
-private noncomputable def revRowPS (r : ℕ) : PowerSeries ℤ :=
+private noncomputable def ay (r : ℕ) : PowerSeries ℤ :=
   if r % 2 = 0 then
     (1 - PowerSeries.C 2 * PowerSeries.X) ^ (r / 2)
   else
     (1 - PowerSeries.X) * (1 - PowerSeries.C 2 * PowerSeries.X) ^ (r / 2)
 
-private lemma coeff_revRowPS (r i : ℕ) (hi : i ≤ r) :
-    PowerSeries.coeff i (revRowPS r) = balaT r (r - i) := by
+private lemma az (r i : ℕ) (hi : i ≤ r) :
+    PowerSeries.coeff i (ay r) = balaT r (r - i) := by
   have h1m2 : ∀ (n j : ℕ),
       PowerSeries.coeff j ((1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n) =
         if j ≤ n then ((Nat.choose n j : ℕ) : ℤ) * (-2 : ℤ) ^ j else 0 := by
@@ -579,7 +579,7 @@ private lemma coeff_revRowPS (r i : ℕ) (hi : i ≤ r) :
       refine Finset.sum_eq_zero (fun t ht => ?_)
       have htle : t ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp ht)
       rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow, if_neg (by omega), mul_zero]
-  unfold revRowPS
+  unfold ay
   rcases Nat.even_or_odd' r with ⟨n, rfl | rfl⟩
   · rw [if_pos (by omega), show (2 * n) / 2 = n by omega]
     unfold balaT
@@ -592,19 +592,19 @@ private lemma coeff_revRowPS (r i : ℕ) (hi : i ≤ r) :
     · rw [if_neg hin, if_neg (by omega)]
   · rw [if_neg (by omega), show (2 * n + 1) / 2 = n by omega]
     rw [sub_mul, one_mul, map_sub]
-    have hsplit : rowPoly (2 * n + 1) = Polynomial.X * rowPoly (2 * n) - rowPoly (2 * n) := by
-      unfold rowPoly
+    have hsplit : ag (2 * n + 1) = Polynomial.X * ag (2 * n) - ag (2 * n) := by
+      unfold ag
       rw [if_neg (by omega), if_pos (by omega), show (2 * n + 1) / 2 = n by omega,
         show (2 * n) / 2 = n by omega]
       ring
-    rw [← coeff_rowPoly_odd, hsplit, Polynomial.coeff_sub, coeff_rowPoly_even]
+    rw [← ai, hsplit, Polynomial.coeff_sub, ah]
     have h1 : PowerSeries.coeff i ((1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n) =
-        (Polynomial.X * rowPoly (2 * n)).coeff (2 * n + 1 - i) := by
+        (Polynomial.X * ag (2 * n)).coeff (2 * n + 1 - i) := by
       by_cases htop : i = 2 * n + 1
       · subst htop
         rw [Nat.sub_self, h1m2 n (2 * n + 1), if_neg (by omega), Polynomial.coeff_X_mul_zero]
       · have hpos : 2 * n + 1 - i = (2 * n - i) + 1 := by omega
-        rw [hpos, Polynomial.coeff_X_mul, coeff_rowPoly_even]
+        rw [hpos, Polynomial.coeff_X_mul, ah]
         unfold balaT
         rw [if_pos (by omega), show (2 * n) / 2 = n by omega, h1m2 n i]
         by_cases hin : i ≤ n
@@ -615,9 +615,9 @@ private lemma coeff_revRowPS (r i : ℕ) (hi : i ≤ r) :
         balaT (2 * n) (2 * n + 1 - i) := by
       cases i with
       | zero =>
-        rw [coeff_X_mul_zero, Nat.sub_zero, balaT_of_lt (2 * n) (2 * n + 1) (by omega)]
+        rw [ap, Nat.sub_zero, al (2 * n) (2 * n + 1) (by omega)]
       | succ i' =>
-        rw [coeff_X_mul_succ]
+        rw [aq]
         unfold balaT
         rw [if_pos (by omega), show (2 * n) / 2 = n by omega, h1m2 n i']
         by_cases hin : i' ≤ n
@@ -626,17 +626,17 @@ private lemma coeff_revRowPS (r i : ℕ) (hi : i ≤ r) :
         · rw [if_neg hin, if_neg (by omega)]
     rw [h1, h2]
 
-private lemma coeff_poly_zero_of_deg_lt (p : Polynomial ℤ) (k : ℕ) (h : p.natDegree < k) :
+private lemma a0 (p : Polynomial ℤ) (k : ℕ) (h : p.natDegree < k) :
     PowerSeries.coeff k (p : PowerSeries ℤ) = 0 := by
   rw [Polynomial.coeff_coe]
   exact Polynomial.coeff_eq_zero_of_natDegree_lt h
 
-private lemma balaT_mul_invFromCols (r c : ℕ) :
+private lemma a1 (r c : ℕ) :
     (∑ m ∈ Finset.range (r + 1), balaT r m * invFromCols balaT m c) =
       if r = c then 1 else 0 := by
   have hconv : (∑ m ∈ Finset.range (r + 1), balaT r m * invFromCols balaT m c) =
-      PowerSeries.coeff r (revRowPS r * colGF c) := by
-    rw [coeff_mul_eq_sum_range]
+      PowerSeries.coeff r (ay r * aw c) := by
+    rw [ao]
     symm
     refine Finset.sum_nbij (fun i => r - i) ?_ ?_ ?_ ?_
     · intro i hi; simp only [Finset.mem_range] at hi ⊢; omega
@@ -649,15 +649,15 @@ private lemma balaT_mul_invFromCols (r c : ℕ) :
       dsimp only; omega
     · intro i hi
       have hile : i ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-      rw [coeff_revRowPS r i hile, coeff_colGF c (r - i)]
+      rw [az r i hile, ax c (r - i)]
   rw [hconv]
-  -- Helper: (1 - 2*X)^a * inv1m2X^b reduces cleanly!
+  -- Helper: (1 - 2*X)^a * as^b reduces cleanly!
   have hcancel : ∀ a b : ℕ, b ≤ a →
-      (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ a * inv1m2X ^ b =
+      (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ a * as ^ b =
         (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ (a - b) := by
     intro a b hba
     conv_lhs => rw [show a = (a - b) + b by omega]
-    rw [pow_add, mul_assoc, ← mul_pow, mul_inv1m2X, one_pow, mul_one]
+    rw [pow_add, mul_assoc, ← mul_pow, au, one_pow, mul_one]
   -- Helper: coeff of (1 - X)^p * (1 - 2*X)^q * X^c vanishes when p + q + c < r!
   have hdeg_vanish : ∀ (p q s t : ℕ), p + q + s < t →
       PowerSeries.coeff t ((1 - PowerSeries.X : PowerSeries ℤ) ^ p *
@@ -670,7 +670,7 @@ private lemma balaT_mul_invFromCols (r c : ℕ) :
       simp only [Polynomial.coe_pow, Polynomial.coe_mul, Polynomial.coe_sub, Polynomial.coe_one,
         Polynomial.coe_X, Polynomial.coe_C]
     rw [hcoe]
-    apply coeff_poly_zero_of_deg_lt
+    apply a0
     have hd1 : ((1 - Polynomial.X : Polynomial ℤ) ^ p).natDegree ≤ p := by
       refine le_trans Polynomial.natDegree_pow_le ?_
       have : (1 - Polynomial.X : Polynomial ℤ).natDegree ≤ 1 := by
@@ -693,110 +693,110 @@ private lemma balaT_mul_invFromCols (r c : ℕ) :
     omega
   by_cases hrc : r < c
   · rw [if_neg (by omega : r ≠ c)]
-    unfold colGF
+    unfold aw
     split_ifs
-    · have h : revRowPS r * (PowerSeries.X ^ c * (1 - PowerSeries.X) * inv1m2X ^ (c / 2 + 1)) =
-          PowerSeries.X ^ c * (revRowPS r * (1 - PowerSeries.X) * inv1m2X ^ (c / 2 + 1)) := by ring
-      rw [h, coeff_X_pow_mul, if_neg (by omega)]
-    · have h : revRowPS r * (PowerSeries.X ^ c * inv1m2X ^ (c / 2 + 1)) =
-          PowerSeries.X ^ c * (revRowPS r * inv1m2X ^ (c / 2 + 1)) := by ring
-      rw [h, coeff_X_pow_mul, if_neg (by omega)]
+    · have h : ay r * (PowerSeries.X ^ c * (1 - PowerSeries.X) * as ^ (c / 2 + 1)) =
+          PowerSeries.X ^ c * (ay r * (1 - PowerSeries.X) * as ^ (c / 2 + 1)) := by ring
+      rw [h, ar, if_neg (by omega)]
+    · have h : ay r * (PowerSeries.X ^ c * as ^ (c / 2 + 1)) =
+          PowerSeries.X ^ c * (ay r * as ^ (c / 2 + 1)) := by ring
+      rw [h, ar, if_neg (by omega)]
   · rcases Nat.even_or_odd' r with ⟨n, rfl | rfl⟩
     · rcases Nat.even_or_odd' c with ⟨j, rfl | rfl⟩
-      · unfold revRowPS colGF
+      · unfold ay aw
         rw [if_pos (by omega), if_pos (by omega), show (2 * n) / 2 = n by omega,
           show (2 * j) / 2 = j by omega]
         by_cases hjn : j = n
         · rw [hjn]
           rw [if_pos rfl]
           have h1 : (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n *
-              (PowerSeries.X ^ (2 * n) * (1 - PowerSeries.X) * inv1m2X ^ (n + 1)) =
-              PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) * inv1m2X) := by
-            rw [pow_succ inv1m2X n]
+              (PowerSeries.X ^ (2 * n) * (1 - PowerSeries.X) * as ^ (n + 1)) =
+              PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) * as) := by
+            rw [pow_succ as n]
             calc
-              _ = PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) * inv1m2X) *
-                    ((1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n * inv1m2X ^ n) := by ring
-              _ = PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) * inv1m2X) * 1 := by
+              _ = PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) * as) *
+                    ((1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n * as ^ n) := by ring
+              _ = PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) * as) * 1 := by
                     rw [hcancel n n le_rfl, Nat.sub_self, pow_zero]
               _ = _ := mul_one _
-          rw [h1, coeff_X_pow_mul, if_pos le_rfl, Nat.sub_self]
-          rw [sub_mul, one_mul, map_sub, coeff_X_mul_zero, sub_zero]
-          simp [inv1m2X]
+          rw [h1, ar, if_pos le_rfl, Nat.sub_self]
+          rw [sub_mul, one_mul, map_sub, ap, sub_zero]
+          simp [as]
         · rw [if_neg (by omega : 2 * n ≠ 2 * j)]
           have hjlt : j + 1 ≤ n := by omega
           have h1 : (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n *
-              (PowerSeries.X ^ (2 * j) * (1 - PowerSeries.X) * inv1m2X ^ (j + 1)) =
+              (PowerSeries.X ^ (2 * j) * (1 - PowerSeries.X) * as ^ (j + 1)) =
               (1 - PowerSeries.X) ^ 1 * (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ (n - (j + 1)) *
                 PowerSeries.X ^ (2 * j) := by
             rw [pow_one, ← hcancel n (j + 1) hjlt]; ring
           rw [h1]
           exact hdeg_vanish 1 (n - (j + 1)) (2 * j) (2 * n) (by omega)
-      · unfold revRowPS colGF
+      · unfold ay aw
         rw [if_pos (by omega), if_neg (by omega), show (2 * n) / 2 = n by omega,
           show (2 * j + 1) / 2 = j by omega, if_neg (by omega : 2 * n ≠ 2 * j + 1)]
         have hjlt : j + 1 ≤ n := by omega
         have h1 : (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n *
-            (PowerSeries.X ^ (2 * j + 1) * inv1m2X ^ (j + 1)) =
+            (PowerSeries.X ^ (2 * j + 1) * as ^ (j + 1)) =
             (1 - PowerSeries.X) ^ 0 * (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ (n - (j + 1)) *
               PowerSeries.X ^ (2 * j + 1) := by
           rw [pow_zero, one_mul, ← hcancel n (j + 1) hjlt]; ring
         rw [h1]
         exact hdeg_vanish 0 (n - (j + 1)) (2 * j + 1) (2 * n) (by omega)
     · rcases Nat.even_or_odd' c with ⟨j, rfl | rfl⟩
-      · unfold revRowPS colGF
+      · unfold ay aw
         rw [if_neg (by omega), if_pos (by omega), show (2 * n + 1) / 2 = n by omega,
           show (2 * j) / 2 = j by omega, if_neg (by omega : 2 * n + 1 ≠ 2 * j)]
         by_cases hjn : j = n
         · rw [hjn]
           have h1 : (1 - PowerSeries.X) * (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n *
-              (PowerSeries.X ^ (2 * n) * (1 - PowerSeries.X) * inv1m2X ^ (n + 1)) =
-              PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) ^ 2 * inv1m2X) := by
-            rw [pow_succ inv1m2X n]
+              (PowerSeries.X ^ (2 * n) * (1 - PowerSeries.X) * as ^ (n + 1)) =
+              PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) ^ 2 * as) := by
+            rw [pow_succ as n]
             calc
-              _ = PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) ^ 2 * inv1m2X) *
-                    ((1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n * inv1m2X ^ n) := by ring
-              _ = PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) ^ 2 * inv1m2X) * 1 := by
+              _ = PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) ^ 2 * as) *
+                    ((1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n * as ^ n) := by ring
+              _ = PowerSeries.X ^ (2 * n) * ((1 - PowerSeries.X) ^ 2 * as) * 1 := by
                     rw [hcancel n n le_rfl, Nat.sub_self, pow_zero]
               _ = _ := mul_one _
-          rw [h1, coeff_X_pow_mul, if_pos (by omega), show 2 * n + 1 - 2 * n = 1 by omega]
-          have hsq : (1 - PowerSeries.X : PowerSeries ℤ) ^ 2 * inv1m2X =
-              inv1m2X - PowerSeries.C 2 * (PowerSeries.X * inv1m2X) + PowerSeries.X * (PowerSeries.X * inv1m2X) := by
+          rw [h1, ar, if_pos (by omega), show 2 * n + 1 - 2 * n = 1 by omega]
+          have hsq : (1 - PowerSeries.X : PowerSeries ℤ) ^ 2 * as =
+              as - PowerSeries.C 2 * (PowerSeries.X * as) + PowerSeries.X * (PowerSeries.X * as) := by
             have hc2 : PowerSeries.C (2 : ℤ) = 1 + 1 := by rw [← map_one PowerSeries.C, ← map_add]; norm_num
             rw [hc2]; ring
-          rw [hsq, map_add, map_sub, PowerSeries.coeff_C_mul, coeff_X_mul_succ, coeff_X_mul_succ,
-            coeff_X_mul_zero]
-          simp [inv1m2X]
+          rw [hsq, map_add, map_sub, PowerSeries.coeff_C_mul, aq, aq,
+            ap]
+          simp [as]
         · have hjlt : j + 1 ≤ n := by omega
           have h1 : (1 - PowerSeries.X) * (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n *
-              (PowerSeries.X ^ (2 * j) * (1 - PowerSeries.X) * inv1m2X ^ (j + 1)) =
+              (PowerSeries.X ^ (2 * j) * (1 - PowerSeries.X) * as ^ (j + 1)) =
               (1 - PowerSeries.X) ^ 2 * (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ (n - (j + 1)) *
                 PowerSeries.X ^ (2 * j) := by
             rw [← hcancel n (j + 1) hjlt]; ring
           rw [h1]
           exact hdeg_vanish 2 (n - (j + 1)) (2 * j) (2 * n + 1) (by omega)
-      · unfold revRowPS colGF
+      · unfold ay aw
         rw [if_neg (by omega), if_neg (by omega), show (2 * n + 1) / 2 = n by omega,
           show (2 * j + 1) / 2 = j by omega]
         by_cases hjn : j = n
         · rw [hjn]
           rw [if_pos rfl]
           have h1 : (1 - PowerSeries.X) * (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n *
-              (PowerSeries.X ^ (2 * n + 1) * inv1m2X ^ (n + 1)) =
-              PowerSeries.X ^ (2 * n + 1) * ((1 - PowerSeries.X) * inv1m2X) := by
-            rw [pow_succ inv1m2X n]
+              (PowerSeries.X ^ (2 * n + 1) * as ^ (n + 1)) =
+              PowerSeries.X ^ (2 * n + 1) * ((1 - PowerSeries.X) * as) := by
+            rw [pow_succ as n]
             calc
-              _ = PowerSeries.X ^ (2 * n + 1) * ((1 - PowerSeries.X) * inv1m2X) *
-                    ((1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n * inv1m2X ^ n) := by ring
-              _ = PowerSeries.X ^ (2 * n + 1) * ((1 - PowerSeries.X) * inv1m2X) * 1 := by
+              _ = PowerSeries.X ^ (2 * n + 1) * ((1 - PowerSeries.X) * as) *
+                    ((1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n * as ^ n) := by ring
+              _ = PowerSeries.X ^ (2 * n + 1) * ((1 - PowerSeries.X) * as) * 1 := by
                     rw [hcancel n n le_rfl, Nat.sub_self, pow_zero]
               _ = _ := mul_one _
-          rw [h1, coeff_X_pow_mul, if_pos le_rfl, Nat.sub_self]
-          rw [sub_mul, one_mul, map_sub, coeff_X_mul_zero, sub_zero]
-          simp [inv1m2X]
+          rw [h1, ar, if_pos le_rfl, Nat.sub_self]
+          rw [sub_mul, one_mul, map_sub, ap, sub_zero]
+          simp [as]
         · rw [if_neg (by omega : 2 * n + 1 ≠ 2 * j + 1)]
           have hjlt : j + 1 ≤ n := by omega
           have h1 : (1 - PowerSeries.X) * (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ n *
-              (PowerSeries.X ^ (2 * j + 1) * inv1m2X ^ (j + 1)) =
+              (PowerSeries.X ^ (2 * j + 1) * as ^ (j + 1)) =
               (1 - PowerSeries.X) ^ 1 * (1 - PowerSeries.C (2 : ℤ) * PowerSeries.X) ^ (n - (j + 1)) *
                 PowerSeries.X ^ (2 * j + 1) := by
             rw [pow_one, ← hcancel n (j + 1) hjlt]; ring
@@ -805,7 +805,7 @@ private lemma balaT_mul_invFromCols (r c : ℕ) :
 
 /-! ### Part 3: Subdiagonal formula and uniqueness of any matrix `T` satisfying OEIS A104041 -/
 
-private lemma balaT_subdiag (n : ℕ) : balaT (n + 1) n = -((n + 1 : ℕ) : ℤ) := by
+private lemma a2 (n : ℕ) : balaT (n + 1) n = -((n + 1 : ℕ) : ℤ) := by
   rcases Nat.even_or_odd' (n + 1) with ⟨m, hm | hm⟩
   · have hm1 : 1 ≤ m := by omega
     have hn : n = 2 * m - 1 := by omega
@@ -820,21 +820,21 @@ private lemma balaT_subdiag (n : ℕ) : balaT (n + 1) n = -((n + 1 : ℕ) : ℤ)
     push_cast
     linarith [show (2 * m : ℤ) = (n : ℤ) + 1 by exact_mod_cast hm.symm]
   · have hn : n = 2 * m := by omega
-    rw [hm, hn, ← coeff_rowPoly_odd]
-    have hsplit : rowPoly (2 * m + 1) = Polynomial.X * rowPoly (2 * m) - rowPoly (2 * m) := by
-      unfold rowPoly
+    rw [hm, hn, ← ai]
+    have hsplit : ag (2 * m + 1) = Polynomial.X * ag (2 * m) - ag (2 * m) := by
+      unfold ag
       rw [if_neg (by omega), if_pos (by omega), show (2 * m + 1) / 2 = m by omega,
         show (2 * m) / 2 = m by omega]
       ring
-    rw [hsplit, Polynomial.coeff_sub, coeff_rowPoly_even, balaT_diag (2 * m)]
+    rw [hsplit, Polynomial.coeff_sub, ah, ak (2 * m)]
     cases m with
     | zero =>
       simp
     | succ m' =>
-      have hX : (Polynomial.X * rowPoly (2 * (m' + 1))).coeff (2 * (m' + 1)) =
+      have hX : (Polynomial.X * ag (2 * (m' + 1))).coeff (2 * (m' + 1)) =
           balaT (2 * (m' + 1)) (2 * (m' + 1) - 1) := by
         conv_lhs => arg 2; rw [show 2 * (m' + 1) = (2 * (m' + 1) - 1) + 1 by omega]
-        rw [Polynomial.coeff_X_mul, coeff_rowPoly_even]
+        rw [Polynomial.coeff_X_mul, ah]
       rw [hX]
       unfold balaT
       rw [if_pos (by omega), show (2 * (m' + 1)) / 2 = m' + 1 by omega, if_pos (by omega)]
@@ -845,7 +845,7 @@ private lemma balaT_subdiag (n : ℕ) : balaT (n + 1) n = -((n + 1 : ℕ) : ℤ)
       rw [hch, pow_one]
       push_cast; ring
 
-private lemma eq_of_abs_and_sign (a b : ℤ) (s : ℕ)
+private lemma a3 (a b : ℤ) (s : ℕ)
     (habs : |a| = |b|)
     (ha : 0 ≤ (-1 : ℤ) ^ s * a)
     (hb : 0 ≤ (-1 : ℤ) ^ s * b) : a = b := by
@@ -868,7 +868,7 @@ private lemma eq_of_abs_and_sign (a b : ℤ) (s : ℕ)
     _ = 1 * b := by rw [hsq]
     _ = b := one_mul b
 
-private lemma uniqueness_of_A104041
+private lemma a4
     (T : ℕ → ℕ → ℤ)
     (hdiag : ∀ r : ℕ, T r r = 1)
     (hsub : ∀ n : ℕ, T (n + 1) n = -((n + 1 : ℕ) : ℤ))
@@ -883,13 +883,13 @@ private lemma uniqueness_of_A104041
   | h k ih =>
     intro r
     by_cases hrlt : r < k
-    · rw [hlt r k hrlt, balaT_of_lt r k hrlt]
+    · rw [hlt r k hrlt, al r k hrlt]
     · by_cases hreq : r = k
-      · subst hreq; rw [hdiag r, balaT_diag r]
+      · subst hreq; rw [hdiag r, ak r]
       · by_cases hr1 : r = k + 1
-        · subst hr1; rw [hsub k, balaT_subdiag k]
+        · subst hr1; rw [hsub k, a2 k]
         · by_cases hrgt : 2 * k + 1 < r
-          · rw [hgt r k hrgt, balaT_of_gt r k hrgt]
+          · rw [hgt r k hrgt, am r k hrgt]
           · -- Main case: k + 2 ≤ r ≤ 2 * k + 1, so c = 2 * k + 1 - r satisfies c < k!
             set c : ℕ := 2 * k + 1 - r
             have hck : c < k := by dsimp only [c]; omega
@@ -905,7 +905,7 @@ private lemma uniqueness_of_A104041
                   rw [Nat.add_sub_cancel, ih m' (by omega)]
               · rw [if_neg hcm, if_neg hcm]
             have hsum_T := hinv (k + 1) c
-            have hsum_B := balaT_mul_invFromCols (k + 1) c
+            have hsum_B := a1 (k + 1) c
             rw [if_neg (by omega : k + 1 ≠ c)] at hsum_T hsum_B
             rw [Finset.sum_range_succ, Finset.sum_range_succ] at hsum_T hsum_B
             have hpart : ∑ m ∈ Finset.range k, T (k + 1) m * invFromCols T m c =
@@ -914,15 +914,15 @@ private lemma uniqueness_of_A104041
               have hmlt : m < k := Finset.mem_range.mp hm
               rw [ih m hmlt (k + 1), hinv_eq_lt m (by omega)]
             rw [hpart, hsub k, hinv_eq_lt k le_rfl, hdiag (k + 1), one_mul] at hsum_T
-            rw [balaT_subdiag k, balaT_diag (k + 1), one_mul] at hsum_B
+            rw [a2 k, ak (k + 1), one_mul] at hsum_B
             have hinv_k1 : invFromCols T (k + 1) c = invFromCols balaT (k + 1) c := by linarith
             unfold invFromCols at hinv_k1
             rw [if_pos (by omega : c ≤ k + 1), if_pos (by omega : c ≤ k + 1),
               if_neg (Nat.succ_ne_zero k), if_neg (Nat.succ_ne_zero k)] at hinv_k1
             have hidx : 2 * (k + 1) - 1 - c = r := by dsimp only [c]; omega
             rw [hidx, Nat.add_sub_cancel] at hinv_k1
-            exact eq_of_abs_and_sign (T r k) (balaT r k) (r - k) hinv_k1
-              (hsign r k (by omega)) (balaT_sign r k (by omega))
+            exact a3 (T r k) (balaT r k) (r - k) hinv_k1
+              (hsign r k (by omega)) (an r k (by omega))
 
 theorem solution :
     (∀ r : ℕ, balaT r r = 1) ∧
@@ -940,8 +940,8 @@ theorem solution :
       (∀ r c : ℕ,
         (∑ m ∈ Finset.range (r + 1), T r m * invFromCols T m c) = if r = c then 1 else 0) →
       ∀ r k : ℕ, T r k = balaT r k) :=
-  ⟨balaT_diag, balaT_subdiag, balaT_of_lt, balaT_of_gt, balaT_mul_invFromCols,
-    fun T h1 h2 h3 h4 h5 h6 r k => uniqueness_of_A104041 T h1 h2 h3 h4 h5 h6 k r⟩
+  ⟨ak, a2, al, am, a1,
+    fun T h1 h2 h3 h4 h5 h6 r k => a4 T h1 h2 h3 h4 h5 h6 k r⟩
 
 end OMA.P_oeis_a104041
 

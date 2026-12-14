@@ -17,11 +17,7 @@ lemma baire_sub {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   refine ⟨n, fun y => ?_⟩
   have hxF : x ∈ F n := interior_subset hx
   have hcont : Continuous fun c : ℝ => x + c • y := by fun_prop
-  have hopen : IsOpen ((fun c : ℝ => x + c • y) ⁻¹' interior (F n : Set E)) :=
-    isOpen_interior.preimage hcont
-  have h0 : (0 : ℝ) ∈ (fun c : ℝ => x + c • y) ⁻¹' interior (F n : Set E) := by
-    simpa using hx
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hopen 0 h0
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 (isOpen_interior.preimage hcont) 0 (by simpa using hx)
   have hmem : (ε / 2) ∈ Metric.ball (0 : ℝ) ε := by
     rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos (by positivity)]
     linarith
@@ -36,12 +32,8 @@ lemma baire_sub {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 def FF (n : ℕ) : Submodule ℝ finSeq where
   carrier := {x | ∀ i, n ≤ i → (x : ℕ → ℝ) i = 0}
   zero_mem' := fun _ _ => rfl
-  add_mem' := by
-    intro x y hx hy i hi
-    simp [hx i hi, hy i hi]
-  smul_mem' := by
-    intro c x hx i hi
-    simp [hx i hi]
+  add_mem' := fun hx hy i hi => by simp [hx i hi, hy i hi]
+  smul_mem' := fun c _ hx i hi => by simp [hx i hi]
 
 lemma FF_closed (n : ℕ) : @IsClosed finSeq coordTopology (FF n : Set finSeq) := by
   have h : (FF n : Set finSeq) = ⋂ i, ⋂ (_ : n ≤ i), {x : finSeq | (x : ℕ → ℝ) i = 0} := by
@@ -52,11 +44,8 @@ lemma FF_closed (n : ℕ) : @IsClosed finSeq coordTopology (FF n : Set finSeq) :
   exact isClosed_iInter fun i => isClosed_iInter fun _ =>
     isClosed_eq ((continuous_apply i).comp continuous_subtype_val) continuous_const
 
-lemma FF_union : ⋃ n, (FF n : Set finSeq) = univ := by
-  ext x
-  simp only [mem_iUnion, mem_univ, iff_true]
-  obtain ⟨n, hn⟩ := x.2
-  exact ⟨n, hn⟩
+lemma FF_union : ⋃ n, (FF n : Set finSeq) = univ :=
+  eq_univ_of_forall fun x => mem_iUnion.2 x.2
 
 /-- The unit sequence at index `n`, as an element of `finSeq`. -/
 def ee (n : ℕ) : finSeq :=

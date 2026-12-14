@@ -20,17 +20,30 @@ theorem rep_single (d n : ℕ) : Rep [d] n ↔ d ≠ 0 ∧ d = n := Iff.rfl
 theorem rep_cons (d e : ℕ) (ds : List ℕ) (n : ℕ) :
     Rep (d :: e :: ds) n ↔ ∃ b m : ℕ, 2 ≤ b ∧ d < b ∧ Rep (e :: ds) m ∧ n = d + b * m := Iff.rfl
 
-/-- Every represented number is at least 1. -/
-theorem rep_pos : ∀ (l : List ℕ) (n : ℕ), Rep l n → 1 ≤ n
-  | [], n, h => absurd h (rep_nil n)
+/-- The represented value bounds the length and each digit. -/
+private theorem rep_bound : ∀ (l : List ℕ) (n : ℕ), Rep l n →
+    l.length ≤ n ∧ ∀ d ∈ l, d ≤ n
+  | [], n, h => (rep_nil n h).elim
   | [d], n, h => by
-      rw [rep_single] at h
-      omega
+      obtain ⟨hd, rfl⟩ := (rep_single d n).1 h
+      simp [Nat.one_le_iff_ne_zero, hd]
   | d :: e :: ds, n, h => by
-      rw [rep_cons] at h
-      obtain ⟨b, m, hb, _, hr, hn⟩ := h
-      have hm := rep_pos (e :: ds) m hr
-      have hbm := Nat.mul_le_mul hb hm
+      obtain ⟨b, m, hb, _, hr, rfl⟩ := (rep_cons d e ds n).1 h
+      obtain ⟨hlen, hd⟩ := rep_bound (e :: ds) m hr
+      have hmul := Nat.mul_le_mul_right m hb
+      simp only [List.length_cons] at hlen ⊢
+      refine ⟨by omega, ?_⟩
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · omega
+      · exact (hd x hx).trans (by omega)
+
+theorem rep_pos (l : List ℕ) (n : ℕ) (h : Rep l n) : 1 ≤ n := by
+  cases l with
+  | nil => exact (rep_nil n h).elim
+  | cons d ds =>
+      have := (rep_bound (d :: ds) n h).1
+      simp only [List.length_cons] at this
       omega
 
 /-- The only string representing 1 is the one-digit string 1. -/
@@ -41,47 +54,19 @@ theorem rep_one (l : List ℕ) (h : Rep l 1) : l = [1] := by
       rw [rep_single] at h
       rw [h.2]
   | d :: e :: ds, h =>
-      rw [rep_cons] at h
-      obtain ⟨b, m, hb, _, hr, hn⟩ := h
-      have hm := rep_pos (e :: ds) m hr
-      have hbm := Nat.mul_le_mul hb hm
+      have := (rep_bound (d :: e :: ds) 1 h).1
+      simp only [List.length_cons] at this
       exfalso
       omega
 
-/-- Finiteness, by strong induction: a string for `n` is `[n]` or a digit `d ≤ n` in front of a
-string for some `m < n`. -/
-theorem finite_below : ∀ k n : ℕ, n < k → {l : List ℕ | Rep l n}.Finite := by
-  intro k
-  induction k with
-  | zero => intro n hn; exact absurd hn (Nat.not_lt_zero n)
-  | succ k ih =>
-    intro n hn
-    have z : {l : List ℕ | Rep l n} ⊆
-        {[n]} ∪ ⋃ m ∈ {i : ℕ | i < n}, ⋃ d ∈ {i : ℕ | i ≤ n},
-          (List.cons d) '' {l : List ℕ | Rep l m} := by
-      intro l hl
-      change Rep l n at hl
-      simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_iUnion, Set.mem_image, exists_prop]
-      match l, hl with
-      | [], h => exact absurd h (rep_nil n)
-      | [d], h =>
-          rw [rep_single] at h
-          exact Or.inl (by rw [h.2])
-      | d :: e :: ds, h =>
-          rw [rep_cons] at h
-          obtain ⟨b, m, hb, _, hr, hn'⟩ := h
-          have hm := rep_pos (e :: ds) m hr
-          have hbm2 : 2 * m ≤ b * m := Nat.mul_le_mul hb (le_refl m)
-          exact Or.inr ⟨m, (show m < n by omega), d, (show d ≤ n by omega), e :: ds, hr, rfl⟩
-    refine Set.Finite.subset ?_ z
-    refine (Set.finite_singleton _).union ?_
-    refine (Set.finite_lt_nat n).biUnion fun m hm => ?_
-    refine (Set.finite_le_nat n).biUnion fun d _ => ?_
-    change m < n at hm
-    exact (ih m (by omega)).image _
-
-theorem finite_rep (n : ℕ) : {l : List ℕ | Rep l n}.Finite :=
-  finite_below (n + 1) n (Nat.lt_succ_self n)
+theorem finite_rep (n : ℕ) : {l : List ℕ | Rep l n}.Finite := by
+  refine ((List.finite_length_le (Fin (n + 1)) n).image (List.map Fin.val)).subset ?_
+  intro l hl
+  obtain ⟨hlen, hd⟩ := rep_bound l n hl
+  let bounded : List (Fin (n + 1)) :=
+    l.attach.map fun d => ⟨d.val, Nat.lt_succ_of_le (hd d.val d.prop)⟩
+  exact ⟨bounded, by simpa [bounded] using hlen, by
+    simp [bounded, List.map_map, Function.comp_def, List.attach_map_subtype_val]⟩
 
 /-- Add one to the least significant digit (the head of the list). -/
 def inc : List ℕ → List ℕ

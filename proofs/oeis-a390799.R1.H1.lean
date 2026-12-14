@@ -1,18 +1,14 @@
 import OMAReductions.R_oeis_a390799_R1
+import Mathlib
 
 /-!
-Step oeis-a390799.R1.H1: the finite range `n ≤ 40`.
+The registered finite range of OEIS A390799: every positive n at most 40
+has a representation counted by the existing definition of a.
 
-The sequence value is computable directly and the range is finite, so the kernel evaluates every
-`a n` for `1 ≤ n ≤ 40` in one `decide +kernel`; the lower bound `0 < n` supplies the
-rest of the range.
+The interval split produces exactly the forty closed cases n = 1, ..., 40.
+Each case is evaluated by the Lean kernel; the open range above 40 is not used.
 -/
 
-open OMA.S_oeis_a390799
-
 theorem OMA.solution : OMA.R_oeis_a390799_R1.H1 := by
-  intro n h1 h2
-  have h : ∀ n ∈ Finset.Icc 1 40, 0 < a n := by decide +kernel
-  exact h n (Finset.mem_Icc.mpr ⟨by omega, h1⟩)
-
--- ci: re-request check-proof (the empty re-attempt commits do not match the proofs/** path filter)
+  intro n hn hpos
+  interval_cases n <;> decide +kernel

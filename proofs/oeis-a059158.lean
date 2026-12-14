@@ -33,7 +33,7 @@ lemma key (m : ℕ) : 14 * ∑ k ∈ Finset.range (2 ^ m - 1), (16 : ℤ) ^ padi
         16 * 16 ^ padicValNat 2 (j + 1) by
           rw [show 2 * j + 2 = 2 * (j + 1) by ring, padicValNat.mul (by norm_num) (by omega)]
           simp; ring), ← Finset.mul_sum]
-    simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+    simp
     push_cast [Nat.cast_sub h1]
     linear_combination 16 * ih
 
@@ -54,7 +54,7 @@ open OMA.S_oeis_a059158 OMA.A059158 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a059158.main := by
   refine ⟨closedQ, fun n hn => ?_, ?_⟩
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-    simp only [show k + 2 - 1 = k + 1 by omega, show k + 2 - 2 = k by omega]
+    simp
     have hq : (a (k + 2) : ℚ) = 18 * a (k + 1) - 32 * a k := by
       rw [closedQ, closedQ, closedQ]; ring
     exact_mod_cast hq

@@ -42,12 +42,12 @@ end Foundations
 noncomputable section DensityReduction
 open Finset SimpleGraph
 open scoped Classical
-lemma edgeFinset_card_eq_natCard {V : Type*} (G : SimpleGraph V)
+lemma zz08 {V : Type*} (G : SimpleGraph V)
     [Fintype G.edgeSet] :
     G.edgeFinset.card = Nat.card G.edgeSet := by
   simpa only [Nat.card_eq_fintype_card] using
     (SimpleGraph.edgeFinset_card (G := G))
-lemma degree_eq_natCard_neighborSet {V : Type*}
+lemma zz0o {V : Type*}
     (G : SimpleGraph V) (v : V) [Fintype (G.neighborSet v)] :
     G.degree v = Nat.card (G.neighborSet v) := by
   simpa only [Nat.card_eq_fintype_card] using
@@ -164,11 +164,11 @@ lemma maximum_booleanCut_degree
         (SimpleGraph.card_edgeFinset_deleteIncidenceSet
           (booleanCut G flipped) v).symm
       _ = Nat.card ((booleanCut G flipped).deleteIncidenceSet v).edgeSet :=
-        edgeFinset_card_eq_natCard _
+        zz08 _
       _ = Nat.card ((booleanCut G color).deleteIncidenceSet v).edgeSet :=
         hdeleted
       _ = ((booleanCut G color).deleteIncidenceSet v).edgeFinset.card :=
-        (edgeFinset_card_eq_natCard _).symm
+        (zz08 _).symm
       _ = (booleanCut G color).edgeFinset.card -
           (booleanCut G color).degree v :=
         SimpleGraph.card_edgeFinset_deleteIncidenceSet
@@ -204,7 +204,7 @@ theorem exists_bipartite_half_edges
         rw [← Finset.mul_sum,
           SimpleGraph.sum_degrees_eq_twice_card_edges]
   have hhalf := Nat.le_of_mul_le_mul_left hsum (by omega)
-  simpa only [edgeFinset_card_eq_natCard] using hhalf
+  simpa only [zz08] using hhalf
 lemma natCard_support_le_card
     {V : Type*} [Fintype V] (G : SimpleGraph V) :
     Nat.card G.support ≤ Fintype.card V := by
@@ -292,13 +292,13 @@ lemma maximum_sharp_pruning_subgraph_degree
   have hdeleted :
       Nat.card D.edgeSet =
         Nat.card H.edgeSet - Nat.card (H.neighborSet v) := by
-    simpa only [D, edgeFinset_card_eq_natCard,
-      degree_eq_natCard_neighborSet] using
+    simpa only [D, zz08,
+      zz0o] using
       (SimpleGraph.card_edgeFinset_deleteIncidenceSet H v)
   have hdegreeEdges :
       Nat.card (H.neighborSet v) ≤ Nat.card H.edgeSet := by
-    simpa only [edgeFinset_card_eq_natCard,
-      degree_eq_natCard_neighborSet] using
+    simpa only [zz08,
+      zz0o] using
       (SimpleGraph.degree_le_card_edgeFinset H v)
   have hedgeAdd :
       Nat.card D.edgeSet + Nat.card (H.neighborSet v) =
@@ -315,7 +315,7 @@ lemma maximum_sharp_pruning_subgraph_degree
       2 * Fintype.card V * Nat.card H.edgeSet +
         originalEdges * (Fintype.card V - Nat.card H.support)
     at hscore
-  simp only [degree_eq_natCard_neighborSet]
+  simp only [zz0o]
   omega
 lemma maximum_sharp_pruning_subgraph_edge_positive
     {V : Type*} [Fintype V] [DecidableEq V]
@@ -328,10 +328,10 @@ lemma maximum_sharp_pruning_subgraph_edge_positive
     0 < Nat.card H.edgeSet := by
   classical
   have hpositiveNat : 0 < Nat.card original.edgeSet := by
-    simpa only [edgeFinset_card_eq_natCard] using hpositive
+    simpa only [zz08] using hpositive
   have hhalfNat :
       Nat.card original.edgeSet ≤ 2 * Nat.card base.edgeSet := by
-    simpa only [edgeFinset_card_eq_natCard] using hhalf
+    simpa only [zz08] using hhalf
   have hbasePositive : 0 < Nat.card base.edgeSet := by
     omega
   have hbaseScore := hmax base (le_refl base)
@@ -339,7 +339,7 @@ lemma maximum_sharp_pruning_subgraph_edge_positive
   have hHzero : Nat.card H.edgeSet = 0 := by
     omega
   have hHedge : H.edgeFinset.card = 0 := by
-    simpa only [edgeFinset_card_eq_natCard] using hHzero
+    simpa only [zz08] using hHzero
   have hHbot : H = ⊥ := by
     apply SimpleGraph.edgeFinset_eq_empty.mp
     exact Finset.card_eq_zero.mp hHedge
@@ -395,8 +395,8 @@ theorem exists_bipartite_min_degree_supported_subgraph
     maximum_sharp_pruning_subgraph_edge_positive
       G cut H hpositive hcutEdges hscore, ?_⟩
   intro v hv
-  simpa only [edgeFinset_card_eq_natCard,
-    degree_eq_natCard_neighborSet] using
+  simpa only [zz08,
+    zz0o] using
     (maximum_sharp_pruning_subgraph_degree
       cut H (Nat.card G.edgeSet) hH hpotential hv)
 theorem exists_bipartite_min_degree_subgraph
@@ -458,11 +458,11 @@ theorem exists_bipartite_min_degree_subgraph
           change Nat.card ((H.induce H.support).neighborSet
             (supportEquiv v)) =
               Nat.card (H.neighborSet (supportEquiv v : Fin n))
-          simpa only [degree_eq_natCard_neighborSet] using
+          simpa only [zz0o] using
             (SimpleGraph.degree_induce_support (G := H)
               (supportEquiv v))
-    simpa only [edgeFinset_card_eq_natCard,
-      degree_eq_natCard_neighborSet, Fintype.card_fin, hBdegree]
+    simpa only [zz08,
+      zz0o, Fintype.card_fin, hBdegree]
       using hdegree
   have hNn : N ≤ n := by
     simpa using Fintype.card_le_of_injective f f.injective
@@ -657,37 +657,37 @@ theorem standardSymplecticForm_self
     standardSymplecticForm K u u = 0 := by
   unfold standardSymplecticForm
   ring
-lemma standardSymplecticForm_swap
+lemma zz0z
     (u v : SymplecticVector K) :
     standardSymplecticForm K u v =
       -standardSymplecticForm K v u := by
   unfold standardSymplecticForm
   ring
-lemma standardSymplecticForm_add_left
+lemma zz0f
     (u v w : SymplecticVector K) :
     standardSymplecticForm K (u + v) w =
       standardSymplecticForm K u w + standardSymplecticForm K v w := by
   simp only [standardSymplecticForm, Pi.add_apply]
   ring
-lemma standardSymplecticForm_add_right
+lemma zz0i
     (u v w : SymplecticVector K) :
     standardSymplecticForm K u (v + w) =
       standardSymplecticForm K u v + standardSymplecticForm K u w := by
   simp only [standardSymplecticForm, Pi.add_apply]
   ring
-lemma standardSymplecticForm_smul_left
+lemma zz1t
     (a : K) (u v : SymplecticVector K) :
     standardSymplecticForm K (a • u) v =
       a * standardSymplecticForm K u v := by
   simp only [standardSymplecticForm, Pi.smul_apply, smul_eq_mul]
   ring
-lemma standardSymplecticForm_smul_right
+lemma zz1o
     (a : K) (u v : SymplecticVector K) :
     standardSymplecticForm K u (a • v) =
       a * standardSymplecticForm K u v := by
   simp only [standardSymplecticForm, Pi.smul_apply, smul_eq_mul]
   ring
-theorem standardSymplecticForm_nondegenerate_left
+theorem zz1w
     (u : SymplecticVector K)
     (h : ∀ v : SymplecticVector K,
       standardSymplecticForm K u v = 0) : u = 0 := by
@@ -701,23 +701,23 @@ theorem standardSymplecticForm_nondegenerate_right
     (u : SymplecticVector K)
     (h : ∀ v : SymplecticVector K,
       standardSymplecticForm K v u = 0) : u = 0 := by
-  apply standardSymplecticForm_nondegenerate_left K u
+  apply zz1w K u
   intro v
-  rw [standardSymplecticForm_swap, h v, neg_zero]
+  rw [zz0z, h v, neg_zero]
 def standardSymplecticBilin :
     LinearMap.BilinForm K (SymplecticVector K) :=
   LinearMap.mk₂ K (standardSymplecticForm K)
-    (standardSymplecticForm_add_left K)
+    (zz0f K)
     (fun a u v => by
-      simpa [smul_eq_mul] using standardSymplecticForm_smul_left K a u v)
-    (standardSymplecticForm_add_right K)
+      simpa [smul_eq_mul] using zz1t K a u v)
+    (zz0i K)
     (fun a u v => by
-      simpa [smul_eq_mul] using standardSymplecticForm_smul_right K a u v)
-theorem standardSymplecticBilin_nondegenerate :
+      simpa [smul_eq_mul] using zz1o K a u v)
+theorem zz0g :
     (standardSymplecticBilin K).Nondegenerate := by
   constructor
   · intro u hu
-    exact standardSymplecticForm_nondegenerate_left K u hu
+    exact zz1w K u hu
   · intro u hu
     exact standardSymplecticForm_nondegenerate_right K u hu
 theorem standardSymplecticBilin_isAlt :
@@ -747,7 +747,7 @@ lemma symplecticPoint_le_orthogonal (p : SymplecticPoint K) :
     obtain ⟨a, ha⟩ := exists_smul_eq_of_finrank_eq_one
       p.2 hxsub (⟨y, hy⟩ : p.1)
     have hav : a • x = y := congrArg Subtype.val ha
-    rw [← hav, standardSymplecticForm_smul_left,
+    rw [← hav, zz1t,
       standardSymplecticForm_self, mul_zero]
 lemma symplecticPointOrthogonal_finrank
     (p : SymplecticPoint K) :
@@ -755,7 +755,7 @@ lemma symplecticPointOrthogonal_finrank
   change Module.finrank K
     ((standardSymplecticBilin K).orthogonal p.1) = 3
   rw [LinearMap.BilinForm.finrank_orthogonal
-    (standardSymplecticBilin_nondegenerate K), p.2]
+    (zz0g K), p.2]
   simp [SymplecticVector]
 abbrev SymplecticPointRadical (p : SymplecticPoint K) :
     Submodule K (SymplecticPointOrthogonal K p) :=
@@ -819,9 +819,9 @@ lemma symplectic_two_plane_isotropic
     have horth : standardSymplecticForm K a u = 0 :=
       hSorth hu a ha
     have hreverse : standardSymplecticForm K u a = 0 := by
-      rw [standardSymplecticForm_swap, horth, neg_zero]
-    rw [standardSymplecticForm_add_right,
-      standardSymplecticForm_smul_right,
+      rw [zz0z, horth, neg_zero]
+    rw [zz0i,
+      zz1o,
       standardSymplecticForm_self,
       hreverse, mul_zero, add_zero]
 abbrev SymplecticLinesOnPoint (p : SymplecticPoint K) :=
@@ -836,7 +836,7 @@ lemma symplecticLineInPointOrthogonal_finrank
     Module.finrank K (SymplecticLineInPointOrthogonal K p L) = 2 := by
   exact (Submodule.comapSubtypeEquivOfLe
     (symplecticLine_le_pointOrthogonal K hpL)).finrank_eq.trans L.2.1
-lemma symplecticPointRadical_le_lineInPointOrthogonal
+lemma zz16
     {p : SymplecticPoint K} {L : SymplecticLine K}
     (hpL : p.1 ≤ L.1) :
     SymplecticPointRadical K p ≤
@@ -856,7 +856,7 @@ noncomputable def symplecticLinesOnPointEquivSubmodule
        have h := quotient_map_finrank K
          (SymplecticPointRadical K p)
          (SymplecticLineInPointOrthogonal K p L.1)
-         (symplecticPointRadical_le_lineInPointOrthogonal K L.2)
+         (zz16 K L.2)
        rw [symplecticPointRadical_finrank K p,
          symplecticLineInPointOrthogonal_finrank K L.2] at h
        omega⟩
@@ -903,7 +903,7 @@ noncomputable def symplecticLinesOnPointEquivSubmodule
           (SymplecticLineInPointOrthogonal K p L.1))) = L.1.1
     rw [Submodule.comap_map_mkQ,
       sup_eq_right.mpr
-        (symplecticPointRadical_le_lineInPointOrthogonal K L.2)]
+        (zz16 K L.2)]
     change Submodule.map (SymplecticPointOrthogonal K p).subtype
       (Submodule.comap (SymplecticPointOrthogonal K p).subtype
         L.1.1) = L.1.1
@@ -977,7 +977,7 @@ lemma symplecticPointsOnLine_card [Finite K]
     Nat.card (SymplecticPointsOnLine K L) = Nat.card K + 1 := by
   rw [Nat.card_congr (symplecticPointsOnLineEquiv K L)]
   exact Projectivization.card_of_finrank_two K L.1 L.2.1
-lemma symplecticPoint_sup_finrank
+lemma zz0b
     {p q : SymplecticPoint K} (hpq : p ≠ q) :
     Module.finrank K
       (p.1 ⊔ q.1 : Submodule K (SymplecticVector K)) = 2 := by
@@ -988,7 +988,7 @@ lemma symplecticPoint_sup_finrank
   have hrank := Submodule.finrank_sup_add_finrank_inf_eq p.1 q.1
   rw [hd.eq_bot, finrank_bot, p.2, q.2] at hrank
   omega
-lemma symplecticLine_eq_of_points
+lemma zz1p
     {p q : SymplecticPoint K} (hpq : p ≠ q)
     {L M : SymplecticLine K}
     (hpL : p.1 ≤ L.1) (hqL : q.1 ≤ L.1)
@@ -997,10 +997,10 @@ lemma symplecticLine_eq_of_points
   have hsupM : p.1 ⊔ q.1 ≤ M.1 := sup_le hpM hqM
   have hL : p.1 ⊔ q.1 = L.1 :=
     Submodule.eq_of_le_of_finrank_eq hsupL
-      ((symplecticPoint_sup_finrank K hpq).trans L.2.1.symm)
+      ((zz0b K hpq).trans L.2.1.symm)
   have hM : p.1 ⊔ q.1 = M.1 :=
     Submodule.eq_of_le_of_finrank_eq hsupM
-      ((symplecticPoint_sup_finrank K hpq).trans M.2.1.symm)
+      ((zz0b K hpq).trans M.2.1.symm)
   exact Subtype.ext (hL.symm.trans hM)
 lemma symplectic_isotropic_finrank_le_two
     (S : Submodule K (SymplecticVector K))
@@ -1014,7 +1014,7 @@ lemma symplectic_isotropic_finrank_le_two
     exact hS y hy x hx
   have hrank := Submodule.finrank_mono hle
   rw [LinearMap.BilinForm.finrank_orthogonal
-    (standardSymplecticBilin_nondegenerate K)] at hrank
+    (zz0g K)] at hrank
   have hambient : Module.finrank K (SymplecticVector K) = 4 := by
     simp [SymplecticVector]
   rw [hambient] at hrank
@@ -1044,17 +1044,17 @@ lemma symplectic_triangle_points_collinear
     have hcd := Lpr.2.2 c (hrLpr hc) d (hpLpr hd)
     have hce := Lqr.2.2 c (hrLqr hc) e (hqLqr he)
     have hcf := Lpr.2.2 c (hrLpr hc) f (hrLpr hf)
-    simp [standardSymplecticForm_add_left,
-      standardSymplecticForm_add_right,
+    simp [zz0f,
+      zz0i,
       had, hae, haf, hbd, hbe, hbf, hcd, hce, hcf]
   have hbound : Module.finrank K T ≤ 2 :=
     symplectic_isotropic_finrank_le_two K T hiso
   have hspan : p.1 ⊔ q.1 = T :=
     Submodule.eq_of_le_of_finrank_le le_sup_left
-      (by simpa [symplecticPoint_sup_finrank K hpq] using hbound)
+      (by simpa [zz0b K hpq] using hbound)
   exact (show r.1 ≤ T from le_sup_right).trans
     (hspan.symm ▸ sup_le hpLpq hqLpq)
-lemma symplectic_triangle_lines_eq
+lemma zz1f
     {p q r : SymplecticPoint K}
     (hpq : p ≠ q) (hqr : q ≠ r)
     {Lpq Lpr Lqr : SymplecticLine K}
@@ -1064,7 +1064,7 @@ lemma symplectic_triangle_lines_eq
     Lpq = Lqr := by
   have hrLpq : r.1 ≤ Lpq.1 := symplectic_triangle_points_collinear K hpq
     hpLpq hqLpq hpLpr hrLpr hqLqr hrLqr
-  exact symplecticLine_eq_of_points K hqr hqLpq hrLpq hqLqr hrLqr
+  exact zz1p K hqr hqLpq hrLpq hqLqr hrLqr
 abbrev QuadrangleVertex :=
   SymplecticPoint K ⊕ SymplecticLine K
 def quadrangleIncidence :
@@ -1073,25 +1073,25 @@ def quadrangleIncidence :
   | _, _ => False
 def symplecticQuadrangle : SimpleGraph (QuadrangleVertex K) :=
   SimpleGraph.fromRel (quadrangleIncidence K)
-theorem symplecticQuadrangle_incidence_adj
+theorem zz05
     (p : SymplecticPoint K) (L : SymplecticLine K) :
     (symplecticQuadrangle K).Adj (.inl p) (.inr L) ↔ p.1 ≤ L.1 := by
   simp [symplecticQuadrangle, SimpleGraph.fromRel_adj, quadrangleIncidence]
-theorem symplecticQuadrangle_adjacent_to_point
+theorem zz01
     {p : SymplecticPoint K} {v : QuadrangleVertex K}
     (h : (symplecticQuadrangle K).Adj (.inl p) v) :
     ∃ L : SymplecticLine K, v = .inr L ∧ p.1 ≤ L.1 := by
   rcases v with q | L
   · simp [symplecticQuadrangle, SimpleGraph.fromRel_adj,
       quadrangleIncidence] at h
-  · exact ⟨L, rfl, (symplecticQuadrangle_incidence_adj K p L).mp h⟩
-theorem symplecticQuadrangle_adjacent_to_line
+  · exact ⟨L, rfl, (zz05 K p L).mp h⟩
+theorem zz03
     {L : SymplecticLine K} {v : QuadrangleVertex K}
     (h : (symplecticQuadrangle K).Adj (.inr L) v) :
     ∃ p : SymplecticPoint K, v = .inl p ∧ p.1 ≤ L.1 := by
   rcases v with p | M
   · exact ⟨p, rfl,
-      (symplecticQuadrangle_incidence_adj K p L).mp h.symm⟩
+      (zz05 K p L).mp h.symm⟩
   · simp [symplecticQuadrangle, SimpleGraph.fromRel_adj,
       quadrangleIncidence] at h
 theorem symplecticQuadrangle_common_neighbor_unique
@@ -1108,7 +1108,7 @@ theorem symplecticQuadrangle_common_neighbor_unique
     simp [symplecticQuadrangle, SimpleGraph.fromRel_adj,
       quadrangleIncidence] at huw hvw huz hvz
   · apply congrArg Sum.inr
-    apply symplecticLine_eq_of_points K
+    apply zz1p K
       (fun hpq => huv (congrArg Sum.inl hpq))
     · exact huw
     · exact hvw
@@ -1116,7 +1116,7 @@ theorem symplecticQuadrangle_common_neighbor_unique
     · exact hvz
   · apply congrArg Sum.inl
     by_contra hrs
-    have hlines : L = M := symplecticLine_eq_of_points K hrs
+    have hlines : L = M := zz1p K hrs
       huw huz hvw hvz
     exact huv (congrArg Sum.inr hlines)
 theorem symplecticQuadrangle_four_cycle_free :
@@ -1160,22 +1160,22 @@ theorem symplecticQuadrangle_six_cycle_free :
   | inl p =>
       rw [h0] at h01 h50
       obtain ⟨L, h1, hpL⟩ :=
-        symplecticQuadrangle_adjacent_to_point K h01
+        zz01 K h01
       rw [h1] at h12
       obtain ⟨q, h2, hqL⟩ :=
-        symplecticQuadrangle_adjacent_to_line K h12
+        zz03 K h12
       rw [h2] at h23
       obtain ⟨M, h3, hqM⟩ :=
-        symplecticQuadrangle_adjacent_to_point K h23
+        zz01 K h23
       rw [h3] at h34
       obtain ⟨r, h4, hrM⟩ :=
-        symplecticQuadrangle_adjacent_to_line K h34
+        zz03 K h34
       rw [h4] at h45
       obtain ⟨N, h5, hrN⟩ :=
-        symplecticQuadrangle_adjacent_to_point K h45
+        zz01 K h45
       rw [h5] at h50
       have hpN : p.1 ≤ N.1 :=
-        (symplecticQuadrangle_incidence_adj K p N).mp h50.symm
+        (zz05 K p N).mp h50.symm
       have hpq : p ≠ q := by
         intro heq
         apply (by decide : (0 : Fin 6) ≠ 2)
@@ -1188,7 +1188,7 @@ theorem symplecticQuadrangle_six_cycle_free :
         apply copy.injective
         change copy 2 = copy 4
         rw [h2, h4, heq]
-      have hLM : L = M := symplectic_triangle_lines_eq K hpq hqr
+      have hLM : L = M := zz1f K hpq hqr
         hpL hqL hpN hrN hqM hrM
       apply (by decide : (1 : Fin 6) ≠ 3)
       apply copy.injective
@@ -1197,22 +1197,22 @@ theorem symplecticQuadrangle_six_cycle_free :
   | inr L =>
       rw [h0] at h01 h50
       obtain ⟨p, h1, hpL⟩ :=
-        symplecticQuadrangle_adjacent_to_line K h01
+        zz03 K h01
       rw [h1] at h12
       obtain ⟨M, h2, hpM⟩ :=
-        symplecticQuadrangle_adjacent_to_point K h12
+        zz01 K h12
       rw [h2] at h23
       obtain ⟨q, h3, hqM⟩ :=
-        symplecticQuadrangle_adjacent_to_line K h23
+        zz03 K h23
       rw [h3] at h34
       obtain ⟨N, h4, hqN⟩ :=
-        symplecticQuadrangle_adjacent_to_point K h34
+        zz01 K h34
       rw [h4] at h45
       obtain ⟨r, h5, hrN⟩ :=
-        symplecticQuadrangle_adjacent_to_line K h45
+        zz03 K h45
       rw [h5] at h50
       have hrL : r.1 ≤ L.1 :=
-        (symplecticQuadrangle_incidence_adj K r L).mp h50
+        (zz05 K r L).mp h50
       have hpq : p ≠ q := by
         intro heq
         apply (by decide : (1 : Fin 6) ≠ 3)
@@ -1225,7 +1225,7 @@ theorem symplecticQuadrangle_six_cycle_free :
         apply copy.injective
         change copy 3 = copy 5
         rw [h3, h5, heq]
-      have hMN : M = N := symplectic_triangle_lines_eq K hpq hqr
+      have hMN : M = N := zz1f K hpq hqr
         hpM hqM hpL hrL hqN hrN
       apply (by decide : (2 : Fin 6) ≠ 4)
       apply copy.injective
@@ -1330,7 +1330,7 @@ def symplecticIncidenceToEdge :
     SymplecticIncidence K → (symplecticQuadrangle K).edgeSet :=
   fun i =>
     ⟨s(Sum.inl i.1.1, Sum.inr i.1.2),
-      (symplecticQuadrangle_incidence_adj K i.1.1 i.1.2).mpr i.2⟩
+      (zz05 K i.1.1 i.1.2).mpr i.2⟩
 lemma symplecticIncidenceToEdge_injective :
     Function.Injective (symplecticIncidenceToEdge K) := by
   intro i j h
@@ -1356,11 +1356,11 @@ lemma symplecticIncidenceToEdge_surjective :
   · simp [symplecticQuadrangle, SimpleGraph.fromRel_adj,
       quadrangleIncidence] at hadj
   · refine ⟨⟨(p, M),
-        (symplecticQuadrangle_incidence_adj K p M).mp hadj⟩, ?_⟩
+        (zz05 K p M).mp hadj⟩, ?_⟩
     apply Subtype.ext
     exact huv
   · refine ⟨⟨(q, L),
-        (symplecticQuadrangle_incidence_adj K q L).mp hadj.symm⟩, ?_⟩
+        (zz05 K q L).mp hadj.symm⟩, ?_⟩
     apply Subtype.ext
     exact Sym2.eq_swap.trans huv
   · simp [symplecticQuadrangle, SimpleGraph.fromRel_adj,
@@ -1639,7 +1639,7 @@ lemma symplecticPointRelated_symm
     SymplecticPointRelated K q p := by
   obtain ⟨hpq, L, hpL, hqL⟩ := h
   exact ⟨Ne.symm hpq, L, hqL, hpL⟩
-lemma symplecticPointRelated_iff_orthogonal
+lemma zz02
     (p q : SymplecticPoint K) :
     SymplecticPointRelated K p q ↔
       p ≠ q ∧ p.1 ≤ SymplecticPointOrthogonal K q := by
@@ -1653,7 +1653,7 @@ lemma symplecticPointRelated_iff_orthogonal
   · rintro ⟨hpq, hporth⟩
     let U : Submodule K (SymplecticVector K) := p.1 ⊔ q.1
     have hdim : Module.finrank K U = 2 :=
-      symplecticPoint_sup_finrank K hpq
+      zz0b K hpq
     have hqU : q.1 ≤ U := le_sup_right
     have hUorth : U ≤ SymplecticPointOrthogonal K q :=
       sup_le hporth (symplecticPoint_le_orthogonal K q)
@@ -1667,17 +1667,17 @@ lemma symplecticPointRelated_of_quadrangle_common_neighbor
     (hqv : (symplecticQuadrangle K).Adj (.inl q) v) :
     SymplecticPointRelated K p q := by
   obtain ⟨L, hv, hpL⟩ :=
-    symplecticQuadrangle_adjacent_to_point K hpv
+    zz01 K hpv
   rw [hv] at hqv
   exact ⟨hpq, L, hpL,
-    (symplecticQuadrangle_incidence_adj K q L).mp hqv⟩
-lemma subdivisionGraph_base_pair_adj
+    (zz05 K q L).mp hqv⟩
+lemma zz0k
     (k : ℕ) (base : Fin 3) (center : Fin k) :
     (SubdivisionGraph k).Adj
       (.inl (.inl base)) (.inr (base, center)) := by
   simp [SubdivisionGraph, SimpleGraph.fromRel_adj,
     subdivisionRelation]
-lemma subdivisionGraph_center_pair_adj
+lemma zz0h
     (k : ℕ) (base : Fin 3) (center : Fin k) :
     (SubdivisionGraph k).Adj
       (.inl (.inr center)) (.inr (base, center)) := by
@@ -1695,21 +1695,21 @@ lemma subdivisionPoint_pair_incidence
       copy (.inr (base, center)) = .inr L ∧
         p.1 ≤ L.1 ∧ c.1 ≤ L.1 := by
   have hbaseadj := copy.toHom.map_rel
-    (subdivisionGraph_base_pair_adj k base center)
+    (zz0k k base center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inl base)))
     (copy (.inr (base, center))) at hbaseadj
   rw [hbase] at hbaseadj
   obtain ⟨L, hpair, hpL⟩ :=
-    symplecticQuadrangle_adjacent_to_point K hbaseadj
+    zz01 K hbaseadj
   have hcenteradj := copy.toHom.map_rel
-    (subdivisionGraph_center_pair_adj k base center)
+    (zz0h k base center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (base, center))) at hcenteradj
   rw [hcenter, hpair] at hcenteradj
   exact ⟨L, hpair, hpL,
-    (symplecticQuadrangle_incidence_adj K c L).mp hcenteradj⟩
+    (zz05 K c L).mp hcenteradj⟩
 lemma subdivisionPoint_center_of_point_base
     {k : ℕ}
     (copy : SimpleGraph.Copy (SubdivisionGraph k)
@@ -1720,23 +1720,23 @@ lemma subdivisionPoint_center_of_point_base
     ∃ c : SymplecticPoint K,
       copy (.inl (.inr center)) = .inl c := by
   have hbaseadj := copy.toHom.map_rel
-    (subdivisionGraph_base_pair_adj k base center)
+    (zz0k k base center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inl base)))
     (copy (.inr (base, center))) at hbaseadj
   rw [hbase] at hbaseadj
   obtain ⟨L, hpair, _⟩ :=
-    symplecticQuadrangle_adjacent_to_point K hbaseadj
+    zz01 K hbaseadj
   have hcenteradj := copy.toHom.map_rel
-    (subdivisionGraph_center_pair_adj k base center)
+    (zz0h k base center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (base, center))) at hcenteradj
   rw [hpair] at hcenteradj
   obtain ⟨c, hc, _⟩ :=
-    symplecticQuadrangle_adjacent_to_line K hcenteradj.symm
+    zz03 K hcenteradj.symm
   exact ⟨c, hc⟩
-lemma subdivisionPoint_base_of_point_base
+lemma zz1c
     {k : ℕ}
     (copy : SimpleGraph.Copy (SubdivisionGraph k)
       (symplecticQuadrangle K))
@@ -1748,23 +1748,23 @@ lemma subdivisionPoint_base_of_point_base
   obtain ⟨c, hc⟩ := subdivisionPoint_center_of_point_base K
     copy (center := center) hbase
   have hcenteradj := copy.toHom.map_rel
-    (subdivisionGraph_center_pair_adj k otherBase center)
+    (zz0h k otherBase center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (otherBase, center))) at hcenteradj
   rw [hc] at hcenteradj
   obtain ⟨L, hpair, _⟩ :=
-    symplecticQuadrangle_adjacent_to_point K hcenteradj
+    zz01 K hcenteradj
   have hotheradj := copy.toHom.map_rel
-    (subdivisionGraph_base_pair_adj k otherBase center)
+    (zz0k k otherBase center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inl otherBase)))
     (copy (.inr (otherBase, center))) at hotheradj
   rw [hpair] at hotheradj
   obtain ⟨q, hq, _⟩ :=
-    symplecticQuadrangle_adjacent_to_line K hotheradj.symm
+    zz03 K hotheradj.symm
   exact ⟨q, hq⟩
-lemma subdivisionPoint_base_center_related
+lemma zz19
     {k : ℕ}
     (copy : SimpleGraph.Copy (SubdivisionGraph k)
       (symplecticQuadrangle K))
@@ -1804,14 +1804,14 @@ lemma subdivisionPoint_bases_unrelated
     subdivisionPoint_pair_incidence K copy (hbase j)
       (hcenter center)
   have hic : SymplecticPointRelated K (p i) (c center) :=
-    subdivisionPoint_base_center_related K copy (hbase i)
+    zz19 K copy (hbase i)
       (hcenter center)
   have hjc : SymplecticPointRelated K (p j) (c center) :=
-    subdivisionPoint_base_center_related K copy (hbase j)
+    zz19 K copy (hbase j)
       (hcenter center)
   rintro ⟨_, Lij, hpiLij, hpjLij⟩
   have hlines : Li = Lj :=
-    symplectic_triangle_lines_eq K hic.1
+    zz1f K hic.1
       (symplecticPointRelated_symm K hjc).1
       hpiLi hcLi hpiLij hpjLij hcLj hpjLj
   have hpair :
@@ -1827,8 +1827,8 @@ lemma symplecticPointSpan_orthogonal_finrank
       ((standardSymplecticBilin K).orthogonal
         (y.1 ⊔ z.1)) = 2 := by
   rw [LinearMap.BilinForm.finrank_orthogonal
-    (standardSymplecticBilin_nondegenerate K),
-    symplecticPoint_sup_finrank K hyz]
+    (zz0g K),
+    zz0b K hyz]
   simp [SymplecticVector]
 lemma symplecticPoint_centers_span_orthogonal
     {y z c d : SymplecticPoint K}
@@ -1854,7 +1854,7 @@ lemma symplecticPoint_centers_span_orthogonal
         have h := hcz hw b hb
         change standardSymplecticForm K b w = 0 at h
         exact h
-      rw [standardSymplecticForm_add_left, haorth, hborth, add_zero]
+      rw [zz0f, haorth, hborth, add_zero]
     · intro w hw
       change ∀ u ∈ y.1 ⊔ z.1,
         standardSymplecticForm K u w = 0
@@ -1868,8 +1868,8 @@ lemma symplecticPoint_centers_span_orthogonal
         have h := hdz hw b hb
         change standardSymplecticForm K b w = 0 at h
         exact h
-      rw [standardSymplecticForm_add_left, haorth, hborth, add_zero]
-  · rw [symplecticPoint_sup_finrank K hcd,
+      rw [zz0f, haorth, hborth, add_zero]
+  · rw [zz0b K hcd,
       symplecticPointSpan_orthogonal_finrank K hyz]
 lemma symplecticPoint_mem_span_of_two_centers
     {x y z c d : SymplecticPoint K}
@@ -1890,19 +1890,19 @@ lemma symplecticPoint_mem_span_of_two_centers
       standardSymplecticForm K u w = 0
     intro u hu
     obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hu
-    rw [standardSymplecticForm_add_left]
+    rw [zz0f]
     have haorth : standardSymplecticForm K a w = 0 := by
       have h := hcx ha w hw
       change standardSymplecticForm K w a = 0 at h
-      rw [standardSymplecticForm_swap, h, neg_zero]
+      rw [zz0z, h, neg_zero]
     have hborth : standardSymplecticForm K b w = 0 := by
       have h := hdx hb w hw
       change standardSymplecticForm K w b = 0 at h
-      rw [standardSymplecticForm_swap, h, neg_zero]
+      rw [zz0z, h, neg_zero]
     rw [haorth, hborth, add_zero]
   rw [hcenters,
     LinearMap.BilinForm.orthogonal_orthogonal
-      (standardSymplecticBilin_nondegenerate K)
+      (zz0g K)
       (standardSymplecticBilin_isAlt K).isRefl] at hxorth
   exact hxorth
 theorem symplecticPoint_point_class_avoidance
@@ -1926,26 +1926,26 @@ theorem symplecticPoint_point_class_avoidance
     ¬ SymplecticPointRelated K x x' := by
   have hxspan : x.1 ≤ y.1 ⊔ z.1 :=
     symplecticPoint_mem_span_of_two_centers K hyz hcd
-      ((symplecticPointRelated_iff_orthogonal K c x).mp hcx).2
-      ((symplecticPointRelated_iff_orthogonal K c y).mp hcy).2
-      ((symplecticPointRelated_iff_orthogonal K c z).mp hcz).2
-      ((symplecticPointRelated_iff_orthogonal K d x).mp hdx).2
-      ((symplecticPointRelated_iff_orthogonal K d y).mp hdy).2
-      ((symplecticPointRelated_iff_orthogonal K d z).mp hdz).2
+      ((zz02 K c x).mp hcx).2
+      ((zz02 K c y).mp hcy).2
+      ((zz02 K c z).mp hcz).2
+      ((zz02 K d x).mp hdx).2
+      ((zz02 K d y).mp hdy).2
+      ((zz02 K d z).mp hdz).2
   have hx'span : x'.1 ≤ y.1 ⊔ z.1 :=
     symplecticPoint_mem_span_of_two_centers K hyz hc'd'
-      ((symplecticPointRelated_iff_orthogonal K c' x').mp hc'x').2
-      ((symplecticPointRelated_iff_orthogonal K c' y).mp hc'y).2
-      ((symplecticPointRelated_iff_orthogonal K c' z).mp hc'z).2
-      ((symplecticPointRelated_iff_orthogonal K d' x').mp hd'x').2
-      ((symplecticPointRelated_iff_orthogonal K d' y).mp hd'y).2
-      ((symplecticPointRelated_iff_orthogonal K d' z).mp hd'z).2
+      ((zz02 K c' x').mp hc'x').2
+      ((zz02 K c' y).mp hc'y).2
+      ((zz02 K c' z).mp hc'z).2
+      ((zz02 K d' x').mp hd'x').2
+      ((zz02 K d' y).mp hd'y).2
+      ((zz02 K d' z).mp hd'z).2
   intro hrelated
   obtain ⟨_, L, hxL, hx'L⟩ := hrelated
   have hspan : x.1 ⊔ x'.1 = y.1 ⊔ z.1 := by
     apply Submodule.eq_of_le_of_finrank_eq (sup_le hxspan hx'span)
-    rw [symplecticPoint_sup_finrank K hxx',
-      symplecticPoint_sup_finrank K hyz]
+    rw [zz0b K hxx',
+      zz0b K hyz]
   have hyzL : y.1 ⊔ z.1 ≤ L.1 := by
     rw [← hspan]
     exact sup_le hxL hx'L
@@ -2067,7 +2067,7 @@ theorem symplecticQuadrangle_no_point_jTemplate
       SymplecticPointRelated K
         (c copy center) (p (jBase copy base)) :=
     symplecticPointRelated_symm K
-      (subdivisionPoint_base_center_related K
+      (zz19 K
         (θ copy) (hθbase copy base) (hθcenter copy center))
   have hcd : c 0 0 ≠ c 0 1 := by
     intro h
@@ -2167,14 +2167,14 @@ theorem symplecticQuadrangle_no_point_jTemplate_of_first_base
     simpa [jThetaVertex, jBase] using hp₀
   have hy : ∃ p : SymplecticPoint K,
       hom (.inl (.inl (2 : Fin 4))) = .inl p := by
-    have h := subdivisionPoint_base_of_point_base K (θ 0)
+    have h := zz1c K (θ 0)
       (otherBase := (1 : Fin 3)) 0 hx
     change ∃ p : SymplecticPoint K,
       hom (jThetaVertex 0 (.inl (.inl (1 : Fin 3)))) = .inl p at h
     simpa [jThetaVertex, jBase] using h
   have hz : ∃ p : SymplecticPoint K,
       hom (.inl (.inl (3 : Fin 4))) = .inl p := by
-    have h := subdivisionPoint_base_of_point_base K (θ 0)
+    have h := zz1c K (θ 0)
       (otherBase := (2 : Fin 3)) 0 hx
     change ∃ p : SymplecticPoint K,
       hom (jThetaVertex 0 (.inl (.inl (2 : Fin 3)))) = .inl p at h
@@ -2185,7 +2185,7 @@ theorem symplecticQuadrangle_no_point_jTemplate_of_first_base
     simpa [jThetaVertex, jBase] using hpy
   have hx' : ∃ p : SymplecticPoint K,
       hom (.inl (.inl (1 : Fin 4))) = .inl p := by
-    have h := subdivisionPoint_base_of_point_base K (θ 1)
+    have h := zz1c K (θ 1)
       (otherBase := (0 : Fin 3)) 0 hy'
     change ∃ p : SymplecticPoint K,
       hom (jThetaVertex 1 (.inl (.inl (0 : Fin 3)))) = .inl p at h
@@ -2245,7 +2245,7 @@ theorem symplecticQuadrangle_kTemplate_has_line_gamma
   | inl p =>
       rw [hzero] at hadj
       obtain ⟨L, hL, _⟩ :=
-        symplecticQuadrangle_adjacent_to_point K hadj
+        zz01 K hadj
       refine ⟨1, L, ?_⟩
       change hom (kGammaVertex 1 kSpecifiedCenter) = .inr L
       simpa [kGammaVertex] using hL
@@ -2258,7 +2258,7 @@ end CharacteristicAvoidance
 noncomputable section SubdivisionLineExtraction
 open SimpleGraph
 variable (K : Type*) [Field K]
-lemma subdivisionLine_pair_incidence
+lemma zz07
     {k : ℕ}
     (copy : SimpleGraph.Copy (SubdivisionGraph k)
       (symplecticQuadrangle K))
@@ -2270,22 +2270,22 @@ lemma subdivisionLine_pair_incidence
       copy (.inr (base, center)) = .inl p ∧
         p.1 ≤ L.1 ∧ p.1 ≤ C.1 := by
   have hbaseadj := copy.toHom.map_rel
-    (subdivisionGraph_base_pair_adj k base center)
+    (zz0k k base center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inl base)))
     (copy (.inr (base, center))) at hbaseadj
   rw [hbase] at hbaseadj
   obtain ⟨p, hpair, hpL⟩ :=
-    symplecticQuadrangle_adjacent_to_line K hbaseadj
+    zz03 K hbaseadj
   have hcenteradj := copy.toHom.map_rel
-    (subdivisionGraph_center_pair_adj k base center)
+    (zz0h k base center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (base, center))) at hcenteradj
   rw [hcenter, hpair] at hcenteradj
   exact ⟨p, hpair, hpL,
-    (symplecticQuadrangle_incidence_adj K p C).mp hcenteradj.symm⟩
-lemma subdivisionLine_center_of_line_base
+    (zz05 K p C).mp hcenteradj.symm⟩
+lemma zz0t
     {k : ℕ}
     (copy : SimpleGraph.Copy (SubdivisionGraph k)
       (symplecticQuadrangle K))
@@ -2295,21 +2295,21 @@ lemma subdivisionLine_center_of_line_base
     ∃ C : SymplecticLine K,
       copy (.inl (.inr center)) = .inr C := by
   have hbaseadj := copy.toHom.map_rel
-    (subdivisionGraph_base_pair_adj k base center)
+    (zz0k k base center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inl base)))
     (copy (.inr (base, center))) at hbaseadj
   rw [hbase] at hbaseadj
   obtain ⟨p, hpair, _⟩ :=
-    symplecticQuadrangle_adjacent_to_line K hbaseadj
+    zz03 K hbaseadj
   have hcenteradj := copy.toHom.map_rel
-    (subdivisionGraph_center_pair_adj k base center)
+    (zz0h k base center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (base, center))) at hcenteradj
   rw [hpair] at hcenteradj
   obtain ⟨C, hC, _⟩ :=
-    symplecticQuadrangle_adjacent_to_point K hcenteradj.symm
+    zz01 K hcenteradj.symm
   exact ⟨C, hC⟩
 lemma subdivisionLine_base_of_line_center
     {k : ℕ}
@@ -2321,23 +2321,23 @@ lemma subdivisionLine_base_of_line_center
     ∃ L : SymplecticLine K,
       copy (.inl (.inl base)) = .inr L := by
   have hcenteradj := copy.toHom.map_rel
-    (subdivisionGraph_center_pair_adj k base center)
+    (zz0h k base center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (base, center))) at hcenteradj
   rw [hcenter] at hcenteradj
   obtain ⟨p, hpair, _⟩ :=
-    symplecticQuadrangle_adjacent_to_line K hcenteradj
+    zz03 K hcenteradj
   have hbaseadj := copy.toHom.map_rel
-    (subdivisionGraph_base_pair_adj k base center)
+    (zz0k k base center)
   change (symplecticQuadrangle K).Adj
     (copy (.inl (.inl base)))
     (copy (.inr (base, center))) at hbaseadj
   rw [hpair] at hbaseadj
   obtain ⟨L, hL, _⟩ :=
-    symplecticQuadrangle_adjacent_to_point K hbaseadj.symm
+    zz01 K hbaseadj.symm
   exact ⟨L, hL⟩
-lemma subdivisionLine_base_of_line_base
+lemma zz1n
     {k : ℕ}
     (copy : SimpleGraph.Copy (SubdivisionGraph k)
       (symplecticQuadrangle K))
@@ -2346,11 +2346,11 @@ lemma subdivisionLine_base_of_line_base
     (hbase : copy (.inl (.inl base)) = .inr L) :
     ∃ M : SymplecticLine K,
       copy (.inl (.inl otherBase)) = .inr M := by
-  obtain ⟨C, hC⟩ := subdivisionLine_center_of_line_base K
+  obtain ⟨C, hC⟩ := zz0t K
     copy (center := center) hbase
   exact subdivisionLine_base_of_line_center K
     copy (base := otherBase) hC
-lemma subdivisionLine_centers_injective
+lemma zz1m
     {k : ℕ}
     (copy : SimpleGraph.Copy (SubdivisionGraph k)
       (symplecticQuadrangle K))
@@ -2364,7 +2364,7 @@ lemma subdivisionLine_centers_injective
   apply copy.injective
   change copy (.inl (.inr i)) = copy (.inl (.inr j))
   rw [hcenter i, hcenter j, hij]
-lemma subdivisionLine_bases_disjoint
+lemma zz0d
     {k : ℕ}
     (copy : SimpleGraph.Copy (SubdivisionGraph k)
       (symplecticQuadrangle K))
@@ -2386,9 +2386,9 @@ lemma subdivisionLine_bases_disjoint
   have hpLj : p.1 ≤ (L j).1 :=
     (Submodule.span_le).mpr (by simpa using hxj)
   obtain ⟨pi, hpairi, hpiLi, hpiC⟩ :=
-    subdivisionLine_pair_incidence K copy (hbase i) (hcenter center)
+    zz07 K copy (hbase i) (hcenter center)
   obtain ⟨pj, hpairj, hpjLj, hpjC⟩ :=
-    subdivisionLine_pair_incidence K copy (hbase j) (hcenter center)
+    zz07 K copy (hbase j) (hcenter center)
   have hpipj : pi ≠ pj := by
     intro heq
     apply hij
@@ -2415,11 +2415,11 @@ lemma subdivisionLine_bases_disjoint
     have hpjLi : pj.1 ≤ (L i).1 := by
       simpa only [heq] using hpLi
     have hline : C center = L i :=
-      symplecticLine_eq_of_points K hpipj
+      zz1p K hpipj
         hpiC hpjC hpiLi hpjLi
     exact hcenterNeBase i hline
   have hline : C center = L j :=
-    symplectic_triangle_lines_eq K hpipj hpjp
+    zz1f K hpipj hpjp
       hpiC hpjC hpiLi hpLi hpjLj hpLj
   exact hcenterNeBase j hline
 end SubdivisionLineExtraction
@@ -2706,7 +2706,7 @@ theorem quadrangle_manuscript_scaled_density_of_gap
           ring
         _ = _ := by rw [hcancel]; ring
     _ ≤ (quadrangleEdgeCount q : ℝ) := quadrangle_rpow_density q
-theorem quadrangle_uniform_lower_of_prime_power_avoidance
+theorem zz0n
     {U : Type*} (forbidden : SimpleGraph U)
     (hneighbors : ∀ u : U, ∃ v : U, forbidden.Adj u v)
     (t : ℕ) [Fact t.Prime]
@@ -2750,7 +2750,7 @@ theorem four_cycle_uniform_manuscript_lower
       (n : ℝ) ^ ((4 : ℝ) / 3) ≤
         (SimpleGraph.extremalNumber n
           (SimpleGraph.cycleGraph 4) : ℝ) := by
-  exact quadrangle_uniform_lower_of_prime_power_avoidance
+  exact zz0n
     (SimpleGraph.cycleGraph 4)
     (by simpa using cycleGraph_no_isolated 2)
     3 (by norm_num) (by norm_num)
@@ -2762,7 +2762,7 @@ theorem six_cycle_uniform_manuscript_lower
       (n : ℝ) ^ ((4 : ℝ) / 3) ≤
         (SimpleGraph.extremalNumber n
           (SimpleGraph.cycleGraph 6) : ℝ) := by
-  exact quadrangle_uniform_lower_of_prime_power_avoidance
+  exact zz0n
     (SimpleGraph.cycleGraph 6)
     (by simpa using cycleGraph_no_isolated 4)
     3 (by norm_num) (by norm_num)
@@ -2770,7 +2770,7 @@ theorem six_cycle_uniform_manuscript_lower
 end Padding
 noncomputable section LocalGeometry
 open SimpleGraph
-theorem common_neighbor_unique_of_four_cycle_free
+theorem zz06
     {V : Type*} {G : SimpleGraph V}
     (hfree : (SimpleGraph.cycleGraph 4).Free G)
     {u v x y : V} (huv : u ≠ v)
@@ -2797,13 +2797,13 @@ theorem common_neighbor_unique_of_four_cycle_free
 def CommonNeighborRelated {V : Type*} (G : SimpleGraph V)
     (u v : V) : Prop :=
   u ≠ v ∧ ∃ w : V, G.Adj u w ∧ G.Adj v w
-lemma commonNeighborRelated_symm
+lemma zz0a
     {V : Type*} {G : SimpleGraph V} {u v : V}
     (h : CommonNeighborRelated G u v) :
     CommonNeighborRelated G v u := by
   obtain ⟨hne, w, huw, hvw⟩ := h
   exact ⟨hne.symm, w, hvw, huw⟩
-lemma bipartite_coloring_eq_of_common_neighbor
+lemma zz04
     {V : Type*} {G : SimpleGraph V}
     (color : G.Coloring (Fin 2)) {u v w : V}
     (huw : G.Adj u w) (hvw : G.Adj v w) :
@@ -2812,7 +2812,7 @@ lemma bipartite_coloring_eq_of_common_neighbor
   have hv := color.valid hvw
   apply Fin.ext
   omega
-theorem common_neighbors_triangle_eq_of_cycle_free
+theorem zz0j
     {V : Type*} {G : SimpleGraph V}
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
@@ -2826,25 +2826,25 @@ theorem common_neighbors_triangle_eq_of_cycle_free
   by_cases hab : a = b
   · subst b
     refine ⟨rfl, ?_⟩
-    exact common_neighbor_unique_of_four_cycle_free hfour huw
+    exact zz06 hfour huw
       hua hwb huc hwc
   by_cases hbc : b = c
   · subst c
     have hac : a = b :=
-      common_neighbor_unique_of_four_cycle_free hfour huv
+      zz06 hfour huv
         hua hva huc hvb
     exact (hab hac).elim
   by_cases hac : a = c
   · subst c
     have hab' : a = b :=
-      common_neighbor_unique_of_four_cycle_free hfour hvw
+      zz06 hfour hvw
         hva hwc hvb hwb
     exact (hab hab').elim
   obtain ⟨color⟩ := hbip
   have hcolor_uv : color u = color v :=
-    bipartite_coloring_eq_of_common_neighbor color hua hva
+    zz04 color hua hva
   have hcolor_vw : color v = color w :=
-    bipartite_coloring_eq_of_common_neighbor color hvb hwb
+    zz04 color hvb hwb
   have hub : u ≠ b := by
     intro h
     subst b
@@ -2887,7 +2887,7 @@ theorem common_neighbors_triangle_eq_of_cycle_free
         hvb.ne, hvb.symm.ne, hwb.ne, hwb.symm.ne,
         hwc.ne, hwc.symm.ne, huc.ne, huc.symm.ne,
         hub, hub.symm, hvc, hvc.symm, hwa, hwa.symm] at hij ⊢
-theorem common_second_neighbors_pairwise_unrelated
+theorem zz1s
     {V : Type*} {G : SimpleGraph V}
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
@@ -2905,11 +2905,11 @@ theorem common_second_neighbors_pairwise_unrelated
   obtain ⟨hyu_ne, c, hyc, huc⟩ := hyu
   obtain ⟨hyv_ne, e, hye, hve⟩ := hyv
   have habc : a = c ∧ c = b :=
-    common_neighbors_triangle_eq_of_cycle_free hbip hfour hsix
+    zz0j hbip hfour hsix
       hxu_ne (Ne.symm hyu_ne) hxy
       hxa hua huc hyc hyb hxb
   have hdeb : d = e ∧ e = b :=
-    common_neighbors_triangle_eq_of_cycle_free hbip hfour hsix
+    zz0j hbip hfour hsix
       hxv_ne (Ne.symm hyv_ne) hxy
       hxd hvd hve hye hyb hxb
   apply hunrelated
@@ -2943,7 +2943,7 @@ abbrev NonbacktrackingFourPath (G : SimpleGraph V) (u : V) :=
     Σ w : NonbacktrackingNeighbor G u (a : V),
       Σ b : NonbacktrackingNeighbor G (a : V) (w : V),
         NonbacktrackingNeighbor G (w : V) (b : V)
-lemma fintype_card_sigma_lower
+lemma zz1e
     {α : Type*} [Fintype α]
     {β : α → Type*} [∀ a, Fintype (β a)]
     {baseLower fiberLower : ℕ}
@@ -2975,7 +2975,7 @@ lemma card_nonbacktrackingFourPath_lower
         Fintype.card
           (Σ b : NonbacktrackingNeighbor G (a : V) (w : V),
             NonbacktrackingNeighbor G (w : V) (b : V)) := by
-    apply fintype_card_sigma_lower
+    apply zz1e
     · exact hstep w.property.1.symm
     · intro b
       exact hstep b.property.1.symm
@@ -2985,12 +2985,12 @@ lemma card_nonbacktrackingFourPath_lower
           (Σ w : NonbacktrackingNeighbor G u (a : V),
             Σ b : NonbacktrackingNeighbor G (a : V) (w : V),
               NonbacktrackingNeighbor G (w : V) (b : V)) := by
-    apply fintype_card_sigma_lower
+    apply zz1e
     · exact hstep a.property.symm
     · exact hthird a
   have hfirst : d ≤ Fintype.card (G.neighborSet u) := by
     simpa [G.card_neighborSet_eq_degree] using hdegree u
-  have hcount := fintype_card_sigma_lower
+  have hcount := zz1e
     (β := fun a : G.neighborSet u =>
       Σ w : NonbacktrackingNeighbor G u (a : V),
         Σ b : NonbacktrackingNeighbor G (a : V) (w : V),
@@ -3013,7 +3013,7 @@ lemma nonbacktrackingFourPath_endpoint_ne
   have hub : G.Adj u (b : V) := by
     simpa only [huv] using v.property.1.symm
   have hab : (a : V) = (b : V) :=
-    common_neighbor_unique_of_four_cycle_free hfour
+    zz06 hfour
       w.property.2.symm a.property w.property.1.symm
       hub b.property.1
   exact b.property.2 hab.symm
@@ -3032,7 +3032,7 @@ lemma nonbacktrackingFourPath_endpoint_unrelated
   have huv : u ≠ (v : V) :=
     nonbacktrackingFourPath_endpoint_ne G hfour
       ⟨a, w, b, v⟩
-  have hab := common_neighbors_triangle_eq_of_cycle_free
+  have hab := zz0j
     hbip hfour hsix w.property.2.symm
     v.property.2.symm huv
     a.property w.property.1.symm
@@ -3083,7 +3083,7 @@ lemma nonbacktrackingFourPathPair_injective
     rw [hw]
     exact w'.property.1.symm
   have haa' : (a : V) = (a' : V) :=
-    common_neighbor_unique_of_four_cycle_free hfour
+    zz06 hfour
       w.property.2.symm
       a.property w.property.1.symm
       a'.property hwa'
@@ -3095,7 +3095,7 @@ lemma nonbacktrackingFourPathPair_injective
     rw [hv]
     exact v'.property.1.symm
   have hbb' : (b : V) = (b' : V) :=
-    common_neighbor_unique_of_four_cycle_free hfour
+    zz06 hfour
       v.property.2.symm
       b.property.1 v.property.1.symm
       b'.property.1 hvb'
@@ -3265,13 +3265,13 @@ lemma card_nonbacktrackingThreePath_lower
         Fintype.card
           (Σ w : NonbacktrackingNeighbor G u (a : V),
             NonbacktrackingNeighbor G (a : V) (w : V)) := by
-    apply fintype_card_sigma_lower
+    apply zz1e
     · exact hstep a.property.symm
     · intro w
       exact hstep w.property.1.symm
   have hroot : G.degree u ≤ Fintype.card (G.neighborSet u) := by
     exact (G.card_neighborSet_eq_degree u).symm.le
-  have hcount := fintype_card_sigma_lower
+  have hcount := zz1e
     (β := fun a : G.neighborSet u =>
       Σ w : NonbacktrackingNeighbor G u (a : V),
         NonbacktrackingNeighbor G (a : V) (w : V))
@@ -3297,7 +3297,7 @@ lemma nonbacktrackingThreePathEndpoint_injective
           (congrArg (fun x : V => G.Adj x (a' : V)) heq.symm)
           w'.property.1.symm
       have heqa : (a : V) = (a' : V) :=
-        common_neighbor_unique_of_four_cycle_free hfour
+        zz06 hfour
           w.property.2.symm
           a.property w.property.1.symm
           a'.property hwa'
@@ -3305,7 +3305,7 @@ lemma nonbacktrackingThreePathEndpoint_injective
     have hwb : G.Adj (w' : V) (b : V) :=
       Eq.mp (congrArg (G.Adj (w' : V)) hb.symm)
         b'.property.1
-    have htriangle := common_neighbors_triangle_eq_of_cycle_free
+    have htriangle := zz0j
       hbip hfour hsix
       w.property.2.symm hww w'.property.2.symm
       a.property w.property.1.symm
@@ -3318,7 +3318,7 @@ lemma nonbacktrackingThreePathEndpoint_injective
     Eq.mp (congrArg (fun x : V => G.Adj x (w' : V)) hb.symm)
       b'.property.1.symm
   have hww : (w : V) = (w' : V) :=
-    common_neighbor_unique_of_four_cycle_free hfour
+    zz06 hfour
       b.property.2.symm
       w.property.1 b.property.1.symm
       w'.property.1 hwb'
@@ -3398,10 +3398,10 @@ lemma subdivisionPairVertex_ne_base
     pair i j ≠ base other := by
   obtain ⟨color⟩ := hbip
   have hfirst : color (base i) = color (center j) :=
-    bipartite_coloring_eq_of_common_neighbor color
+    zz04 color
       (hpair_base i j) (hpair_center i j)
   have hother : color (base other) = color (center j) :=
-    bipartite_coloring_eq_of_common_neighbor color
+    zz04 color
       (hpair_base other j) (hpair_center other j)
   intro heq
   apply color.valid (hpair_base i j)
@@ -3417,7 +3417,7 @@ lemma subdivisionPairVertex_ne_center
     pair i j ≠ center other := by
   obtain ⟨color⟩ := hbip
   have hother : color (base i) = color (center other) :=
-    bipartite_coloring_eq_of_common_neighbor color
+    zz04 color
       (hpair_base i other) (hpair_center i other)
   intro heq
   apply color.valid (hpair_base i j)
@@ -3554,13 +3554,13 @@ noncomputable def subdivisionCopyOfGirthEightCenters
       ∀ ⦃i j : Fin k⦄, i ≠ j →
         ¬ CommonNeighborRelated G (center i) (center j) := by
     intro i j hij
-    exact common_second_neighbors_pairwise_unrelated
+    exact zz1s
       hbip hfour hsix hbase01
       (hbase_unrelated (by decide : (0 : Fin 3) ≠ 1))
-      (commonNeighborRelated_symm (hrelated 0 i))
-      (commonNeighborRelated_symm (hrelated 1 i))
-      (commonNeighborRelated_symm (hrelated 0 j))
-      (commonNeighborRelated_symm (hrelated 1 j))
+      (zz0a (hrelated 0 i))
+      (zz0a (hrelated 1 i))
+      (zz0a (hrelated 0 j))
+      (zz0a (hrelated 1 j))
   exact subdivisionCopyOfRelatedCenters hbip base center
     hbase hcenter hbase_unrelated hcenter_unrelated hrelated
 end SubdivisionCopies
@@ -3577,20 +3577,20 @@ lemma fiberRepresentative_spec
 noncomputable def kernelNormalForm
     {α β : Type*} (g : α → β) (x : α) : α :=
   fiberRepresentative g ⟨g x, ⟨x, rfl⟩⟩
-lemma kernelNormalForm_spec
+lemma zz10
     {α β : Type*} (g : α → β) (x : α) :
     g (kernelNormalForm g x) = g x :=
   fiberRepresentative_spec g ⟨g x, ⟨x, rfl⟩⟩
-lemma kernelNormalForm_eq_iff
+lemma zz0v
     {α β : Type*} (g : α → β) (x y : α) :
     kernelNormalForm g x = kernelNormalForm g y ↔ g x = g y := by
   constructor
   · intro h
     calc
       g x = g (kernelNormalForm g x) :=
-        (kernelNormalForm_spec g x).symm
+        (zz10 g x).symm
       _ = g (kernelNormalForm g y) := congrArg g h
-      _ = g y := kernelNormalForm_spec g y
+      _ = g y := zz10 g y
   · intro h
     unfold kernelNormalForm
     congr 1
@@ -3599,8 +3599,8 @@ lemma kernelNormalForm_idempotent
     {α β : Type*} (g : α → β) (x : α) :
     kernelNormalForm g (kernelNormalForm g x) =
       kernelNormalForm g x := by
-  apply (kernelNormalForm_eq_iff g _ _).mpr
-  exact kernelNormalForm_spec g x
+  apply (zz0v g _ _).mpr
+  exact zz10 g x
 lemma kernelNormalForm_fixed
     {α β : Type*} (g : α → β)
     (u : Set.range (kernelNormalForm g)) :
@@ -3623,12 +3623,12 @@ noncomputable def kernelQuotientCopy
         calc
           hom u.1 = hom (kernelNormalForm hom x) :=
             congrArg hom hx.symm
-          _ = hom x := kernelNormalForm_spec hom x
+          _ = hom x := zz10 hom x
       have hv : hom v.1 = hom y := by
         calc
           hom v.1 = hom (kernelNormalForm hom y) :=
             congrArg hom hy.symm
-          _ = hom y := kernelNormalForm_spec hom y
+          _ = hom y := zz10 hom y
       change target.Adj (hom u.1) (hom v.1)
       rw [hu, hv]
       exact hom.map_rel hxy
@@ -3637,18 +3637,18 @@ noncomputable def kernelQuotientCopy
         calc
           hom v.1 = hom (kernelNormalForm hom x) :=
             congrArg hom hx.symm
-          _ = hom x := kernelNormalForm_spec hom x
+          _ = hom x := zz10 hom x
       have hu : hom u.1 = hom y := by
         calc
           hom u.1 = hom (kernelNormalForm hom y) :=
             congrArg hom hy.symm
-          _ = hom y := kernelNormalForm_spec hom y
+          _ = hom y := zz10 hom y
       change target.Adj (hom u.1) (hom v.1)
       rw [hu, hv]
       exact (hom.map_rel hxy).symm
   · intro u v huv
     apply Subtype.ext
-    have h := (kernelNormalForm_eq_iff hom u.1 v.1).mpr huv
+    have h := (zz0v hom u.1 v.1).mpr huv
     rwa [kernelNormalForm_fixed hom u,
       kernelNormalForm_fixed hom v] at h
 noncomputable def encodeFiniteGraphCopy
@@ -3668,13 +3668,13 @@ lemma kernelNormalForm_jAdmissible
     JAdmissible (kernelNormalForm g) := by
   refine ⟨?_, ?_, ?_⟩
   · intro u v huv
-    exact hcolor u v ((kernelNormalForm_eq_iff g u v).mp huv)
+    exact hcolor u v ((zz0v g u v).mp huv)
   · intro u v huv
     apply hbase
-    exact (kernelNormalForm_eq_iff g _ _).mp huv
+    exact (zz0v g _ _).mp huv
   · intro copy u hu v hv huv
     exact hcopies copy hu hv
-      ((kernelNormalForm_eq_iff g _ _).mp huv)
+      ((zz0v g _ _).mp huv)
 lemma kernelNormalForm_kAdmissible
     {V : Type*} (g : KVertex → V)
     (hcolor : ∀ u v, g u = g v → kColor u = kColor v)
@@ -3683,10 +3683,10 @@ lemma kernelNormalForm_kAdmissible
     KAdmissible (kernelNormalForm g) := by
   refine ⟨?_, ?_⟩
   · intro u v huv
-    exact hcolor u v ((kernelNormalForm_eq_iff g u v).mp huv)
+    exact hcolor u v ((zz0v g u v).mp huv)
   · intro copy u hu v hv huv
     exact hcopies copy hu hv
-      ((kernelNormalForm_eq_iff g _ _).mp huv)
+      ((zz0v g _ _).mp huv)
 theorem proposedFamilyFree_no_jTemplate
     {n : ℕ} {host : SimpleGraph (Fin n)}
     (hfree : FamilyFree proposedFamily host)
@@ -3759,7 +3759,7 @@ lemma square_surjective_char_two [Finite K] :
   intro a
   obtain ⟨r, hr⟩ := (isSquare_of_charTwo' a).exists_sq
   exact ⟨r, hr.symm⟩
-lemma symmetricQuadratic_char_two_diagonal_zero_of_two_independent_roots
+lemma zz1d
     [Finite K] {a b c x y x' y' : K}
     (hind : x * y' - x' * y ≠ 0)
     (hfirst : symmetricQuadratic a b c x y = 0)
@@ -4012,12 +4012,12 @@ lemma common_second_neighbor_pairwise_unrelated
     (hunrelated : ¬ CommonNeighborRelated G u v)
     (x y : CommonSecondNeighbor G u v) :
     ¬ CommonNeighborRelated G (x : V) (y : V) := by
-  exact common_second_neighbors_pairwise_unrelated
+  exact zz1s
     hbip hfour hsix huv hunrelated
-    (commonNeighborRelated_symm x.property.1)
-    (commonNeighborRelated_symm x.property.2)
-    (commonNeighborRelated_symm y.property.1)
-    (commonNeighborRelated_symm y.property.2)
+    (zz0a x.property.1)
+    (zz0a x.property.2)
+    (zz0a y.property.1)
+    (zz0a y.property.2)
 lemma four_path_heavy_common_second_neighbor_mass_lower
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hbip : G.IsBipartite)
@@ -4305,7 +4305,7 @@ lemma thetaCopy_base_center_color_eq
     (base : Fin 3) (center : Fin 2) :
     color (copy (.inl (.inl base))) =
       color (copy (.inl (.inr center))) := by
-  exact bipartite_coloring_eq_of_common_neighbor color
+  exact zz04 color
     (copy.toHom.map_rel (theta_base_pair_adj base center))
     (copy.toHom.map_rel (theta_center_pair_adj base center))
 omit [Fintype V] [DecidableEq V] in
@@ -4323,7 +4323,7 @@ lemma thetaCopy_base_color_eq
     _ = color (copy (.inl (.inl second))) :=
       (thetaCopy_base_center_color_eq color copy second 0).symm
 omit [Fintype V] [DecidableEq V] in
-lemma gluedThetaBase_color_eq
+lemma zz1q
     {G : SimpleGraph V}
     (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
     (hfirst :
@@ -4356,11 +4356,11 @@ lemma gluedJBase_color_eq
       color (copies 0 (.inl (.inl (0 : Fin 3)))) := by
   fin_cases base
   · rfl
-  · exact gluedThetaBase_color_eq copies hfirst color 1 0
-  · exact gluedThetaBase_color_eq copies hfirst color 0 1
-  · exact gluedThetaBase_color_eq copies hfirst color 0 2
+  · exact zz1q copies hfirst color 1 0
+  · exact zz1q copies hfirst color 0 1
+  · exact zz1q copies hfirst color 0 2
 omit [Fintype V] [DecidableEq V] in
-lemma gluedJVertex_color_false_iff
+lemma zz1h
     {G : SimpleGraph V}
     (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
     (joining : V)
@@ -4385,7 +4385,7 @@ lemma gluedJVertex_color_false_iff
         (thetaCopy_base_center_color_eq
           color (copies copy) 0 center).symm
       _ = color (copies 0 (.inl (.inl (0 : Fin 3)))) :=
-        gluedThetaBase_color_eq copies hfirst color copy 0
+        zz1q copies hfirst color copy 0
   · rcases pair with ⟨copy, base, center⟩
     simp only [jColor, Bool.true_eq_false, false_iff, gluedJVertex]
     intro heq
@@ -4393,7 +4393,7 @@ lemma gluedJVertex_color_false_iff
       (theta_base_pair_adj base center)
     have hvalid := color.valid hedge
     apply hvalid
-    exact (gluedThetaBase_color_eq
+    exact (zz1q
       copies hfirst color copy base).trans heq.symm
   · simp only [jColor, Bool.true_eq_false, false_iff, gluedJVertex]
     intro heq
@@ -4430,19 +4430,19 @@ lemma gluedJHom_color_respecting
   · rfl
   · exfalso
     have hbase :=
-      (gluedJVertex_color_false_iff copies joining
+      (zz1h copies joining
         hfirst hjoinFirst color left).mp hleft
     have hfalse :=
-      (gluedJVertex_color_false_iff copies joining
+      (zz1h copies joining
         hfirst hjoinFirst color right).mpr
         (hcolor.symm.trans hbase)
     simp [hright] at hfalse
   · exfalso
     have hbase :=
-      (gluedJVertex_color_false_iff copies joining
+      (zz1h copies joining
         hfirst hjoinFirst color right).mp hright
     have hfalse :=
-      (gluedJVertex_color_false_iff copies joining
+      (zz1h copies joining
         hfirst hjoinFirst color left).mpr
         (hcolor.trans hbase)
     simp [hleft] at hfalse
@@ -4524,7 +4524,7 @@ noncomputable def tripleCommonCenters
   exact Finset.univ.filter fun center =>
     ∀ i : Fin 3, CommonNeighborRelated G (base i) center
 omit [DecidableEq V] in
-lemma mem_tripleCommonCenters
+lemma zz12
     (G : SimpleGraph V) (base : Fin 3 → V) (center : V) :
     center ∈ tripleCommonCenters G base ↔
       ∀ i : Fin 3, CommonNeighborRelated G (base i) center := by
@@ -4571,8 +4571,8 @@ lemma mem_thetaBaseExtensions_of_two_common_centers
       CommonNeighborRelated G (base i) (center j) := by
     intro i j
     fin_cases j
-    · exact (mem_tripleCommonCenters G base first).mp hfirst i
-    · exact (mem_tripleCommonCenters G base second).mp hsecond i
+    · exact (zz12 G base first).mp hfirst i
+    · exact (zz12 G base second).mp hsecond i
   exact mem_thetaBaseExtensions_of_girthEightCenters
     hbip hfour hsix base center hbase hcenter hbase_unrelated hrelated
 end ActualCommonCenterTriples
@@ -4764,9 +4764,9 @@ lemma gammaGood_of_three_common_centers
       CommonNeighborRelated G (base i) (center j) := by
     intro i j
     fin_cases j
-    · exact (mem_tripleCommonCenters G base u).mp hu i
-    · exact (mem_tripleCommonCenters G base first).mp hfirstmem i
-    · exact (mem_tripleCommonCenters G base second).mp hsecondmem i
+    · exact (zz12 G base u).mp hu i
+    · exact (zz12 G base first).mp hfirstmem i
+    · exact (zz12 G base second).mp hsecondmem i
   let witness := subdivisionCopyOfGirthEightCenters
     hbip hfour hsix base center hbase hcenter hbase_unrelated hrelated
   refine ⟨witness, ?_⟩
@@ -4782,7 +4782,7 @@ lemma gamma_center_pair_adj (base : Fin 3) (center : Fin 3) :
   simp [SubdivisionGraph, SimpleGraph.fromRel_adj,
     subdivisionRelation]
 omit [Fintype V] [DecidableEq V] in
-lemma gammaCopy_vertex_color_false_iff
+lemma zz1u
     {G : SimpleGraph V}
     (color : G.Coloring (Fin 2))
     (witness : SimpleGraph.Copy gammaGraph G)
@@ -4791,19 +4791,19 @@ lemma gammaCopy_vertex_color_false_iff
       color (witness vertex) = color (witness kSpecifiedCenter) := by
   rcases vertex with (base | center) | pair
   · simp only [subdivisionColor, true_iff]
-    exact bipartite_coloring_eq_of_common_neighbor color
+    exact zz04 color
       (witness.toHom.map_rel (gamma_base_pair_adj base 0))
       (witness.toHom.map_rel (gamma_center_pair_adj base 0))
   · simp only [subdivisionColor, true_iff]
     calc
       color (witness (.inl (.inr center))) =
           color (witness (.inl (.inl (0 : Fin 3)))) :=
-        (bipartite_coloring_eq_of_common_neighbor color
+        (zz04 color
           (witness.toHom.map_rel (gamma_base_pair_adj 0 center))
           (witness.toHom.map_rel
             (gamma_center_pair_adj 0 center))).symm
       _ = color (witness kSpecifiedCenter) :=
-        bipartite_coloring_eq_of_common_neighbor color
+        zz04 color
           (witness.toHom.map_rel (gamma_base_pair_adj 0 0))
           (witness.toHom.map_rel (gamma_center_pair_adj 0 0))
   · rcases pair with ⟨base, center⟩
@@ -4812,7 +4812,7 @@ lemma gammaCopy_vertex_color_false_iff
     have hbase :
         color (witness (.inl (.inl base))) =
           color (witness kSpecifiedCenter) :=
-      bipartite_coloring_eq_of_common_neighbor color
+      zz04 color
         (witness.toHom.map_rel (gamma_base_pair_adj base 0))
         (witness.toHom.map_rel (gamma_center_pair_adj base 0))
     exact (color.valid
@@ -4898,7 +4898,7 @@ lemma gluedKHom_injOn_marked_copy
   subst rightVertex
   rfl
 omit [Fintype V] [DecidableEq V] in
-lemma gluedKVertex_color_false_iff
+lemma zz1g
     {G : SimpleGraph V}
     (copies : Fin 2 → SimpleGraph.Copy gammaGraph G)
     (hjoining :
@@ -4912,7 +4912,7 @@ lemma gluedKVertex_color_false_iff
   rcases vertex with ⟨index, vertex⟩
   fin_cases index
   · simpa [kColor, gluedKVertex] using
-      (gammaCopy_vertex_color_false_iff color (copies 0) vertex)
+      (zz1u color (copies 0) vertex)
   · have hvalid :
         color (copies 0 kSpecifiedCenter) ≠
           color (copies 1 kSpecifiedCenter) :=
@@ -4928,7 +4928,7 @@ lemma gluedKVertex_color_false_iff
       have hsame :
           color (copies 1 vertex) =
             color (copies 1 kSpecifiedCenter) :=
-        (gammaCopy_vertex_color_false_iff
+        (zz1u
           color (copies 1) vertex).mp hcolor
       exact hvalid (heq.symm.trans hsame)
     · simp only [Bool.not_true, true_iff]
@@ -4937,7 +4937,7 @@ lemma gluedKVertex_color_false_iff
             color (copies 1 kSpecifiedCenter) := by
         intro heq
         have hfalse :=
-          (gammaCopy_vertex_color_false_iff
+          (zz1u
             color (copies 1) vertex).mpr heq
         simp [hcolor] at hfalse
       apply Fin.ext
@@ -4964,19 +4964,19 @@ lemma gluedKHom_color_respecting
   · rfl
   · exfalso
     have hbase :=
-      (gluedKVertex_color_false_iff
+      (zz1g
         copies hjoining color left).mp hleft
     have hfalse :=
-      (gluedKVertex_color_false_iff
+      (zz1g
         copies hjoining color right).mpr
         (hhostColor.symm.trans hbase)
     simp [hright] at hfalse
   · exfalso
     have hbase :=
-      (gluedKVertex_color_false_iff
+      (zz1g
         copies hjoining color right).mp hright
     have hfalse :=
-      (gluedKVertex_color_false_iff
+      (zz1g
         copies hjoining color left).mpr
         (hhostColor.trans hbase)
     simp [hleft] at hfalse
@@ -5146,18 +5146,18 @@ noncomputable def independentThetaTripleBase
     Fin 3 → V :=
   fun index =>
     ((Finset.equivFinOfCardEq triple.property.1).symm index : triple.val)
-lemma independentThetaTripleBase_injective
+lemma zz1a
     (G : SimpleGraph V) (triple : IndependentThetaTriple G) :
     Function.Injective (independentThetaTripleBase G triple) := by
   intro first second heq
   apply (Finset.equivFinOfCardEq triple.property.1).symm.injective
   exact Subtype.ext heq
-lemma independentThetaTripleBase_mem
+lemma zz0s
     (G : SimpleGraph V) (triple : IndependentThetaTriple G)
     (index : Fin 3) :
     independentThetaTripleBase G triple index ∈ triple.val :=
   ((Finset.equivFinOfCardEq triple.property.1).symm index).property
-lemma independentThetaTripleBase_surjective
+lemma zz13
     (G : SimpleGraph V) (triple : IndependentThetaTriple G)
     {vertex : V} (hvertex : vertex ∈ triple.val) :
     ∃ index : Fin 3,
@@ -5168,19 +5168,19 @@ lemma independentThetaTripleBase_surjective
     (Finset.equivFinOfCardEq triple.property.1 member) : triple.val) : V) =
       vertex
   simp [member]
-lemma commonCenterFinset_eq_tripleCommonCenters
+lemma zz0w
     (G : SimpleGraph V) (triple : IndependentThetaTriple G) :
     commonCenterFinset G triple.val =
       tripleCommonCenters G (independentThetaTripleBase G triple) := by
   classical
   ext center
-  rw [mem_commonCenterFinset, mem_tripleCommonCenters]
+  rw [mem_commonCenterFinset, zz12]
   constructor
   · intro hcenter index
-    exact hcenter _ (independentThetaTripleBase_mem G triple index)
+    exact hcenter _ (zz0s G triple index)
   · intro hcenter vertex hvertex
     obtain ⟨index, rfl⟩ :=
-      independentThetaTripleBase_surjective G triple hvertex
+      zz13 G triple hvertex
     exact hcenter index
 lemma independentThetaTripleBase_unrelated
     (G : SimpleGraph V) (triple : IndependentThetaTriple G)
@@ -5189,11 +5189,11 @@ lemma independentThetaTripleBase_unrelated
       (independentThetaTripleBase G triple first)
       (independentThetaTripleBase G triple second) := by
   apply triple.property.2.1
-    (independentThetaTripleBase_mem G triple first)
-    (independentThetaTripleBase_mem G triple second)
+    (zz0s G triple first)
+    (zz0s G triple second)
   exact fun heq =>
-    hne (independentThetaTripleBase_injective G triple heq)
-lemma gammaGood_of_independentThetaTriple_fiber
+    hne (zz1a G triple heq)
+lemma zz1x
     (G : SimpleGraph V)
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
@@ -5204,11 +5204,11 @@ lemma gammaGood_of_independentThetaTriple_fiber
     GammaGood G vertex := by
   apply gammaGood_of_three_common_centers
     hbip hfour hsix (independentThetaTripleBase G triple)
-    (independentThetaTripleBase_injective G triple)
+    (zz1a G triple)
     (independentThetaTripleBase_unrelated G triple)
-  · rw [← commonCenterFinset_eq_tripleCommonCenters]
+  · rw [← zz0w]
     exact hvertex
-  · rw [← commonCenterFinset_eq_tripleCommonCenters]
+  · rw [← zz0w]
     exact hcard
 noncomputable def independentThetaTripleOrderedWitness
     (G : SimpleGraph V)
@@ -5221,9 +5221,9 @@ noncomputable def independentThetaTripleOrderedWitness
     ⟨independentThetaTripleBase G triple 0, ?_⟩⟩
   apply mem_thetaBaseExtensions_of_two_common_centers
     hbip hfour hsix (independentThetaTripleBase G triple)
-    (independentThetaTripleBase_injective G triple)
+    (zz1a G triple)
     (independentThetaTripleBase_unrelated G triple)
-  rw [← commonCenterFinset_eq_tripleCommonCenters]
+  rw [← zz0w]
   exact triple.property.2.2
 lemma independentThetaTripleOrderedWitness_injective
     (G : SimpleGraph V)
@@ -5244,13 +5244,13 @@ lemma independentThetaTripleOrderedWitness_injective
   ext vertex
   constructor
   · intro hvertex
-    obtain ⟨index, rfl⟩ := independentThetaTripleBase_surjective G left hvertex
+    obtain ⟨index, rfl⟩ := zz13 G left hvertex
     rw [hbase]
-    exact independentThetaTripleBase_mem G right index
+    exact zz0s G right index
   · intro hvertex
-    obtain ⟨index, rfl⟩ := independentThetaTripleBase_surjective G right hvertex
+    obtain ⟨index, rfl⟩ := zz13 G right hvertex
     rw [← hbase]
-    exact independentThetaTripleBase_mem G left index
+    exact zz0s G left index
 lemma orderedThetaWitness_card
     {n : ℕ} (host : SimpleGraph (Fin n)) :
     Fintype.card (OrderedThetaWitness host) =
@@ -5284,7 +5284,7 @@ theorem gamma_bad_triple_fiber_mass_le_two_orderedTheta
         (GammaGood host) ≤
       2 * orderedThetaTripleCount host := by
   exact (finite_bad_fiber_mass_le_two _ _ (fun triple vertex hvertex hcard =>
-    gammaGood_of_independentThetaTriple_fiber
+    zz1x
       host hbip hfour hsix triple vertex hvertex hcard)).trans
     (Nat.mul_le_mul_left 2
       (independentThetaTriple_card_le_orderedThetaTripleCount
@@ -5301,7 +5301,7 @@ noncomputable def commonSecondNeighborFinset
   exact Finset.univ.filter fun x =>
     CommonNeighborRelated G u x ∧ CommonNeighborRelated G v x
 omit [DecidableEq V] in
-lemma mem_commonSecondNeighborFinset
+lemma zz0l
     (G : SimpleGraph V) (u v x : V) :
     x ∈ commonSecondNeighborFinset G u v ↔
       CommonNeighborRelated G u x ∧ CommonNeighborRelated G v x := by
@@ -5350,9 +5350,9 @@ noncomputable def fourPathTripleToIndependentThetaTriple
   refine ⟨base.val, ?_, ?_, ?_⟩
   · exact (Finset.mem_powersetCard.mp base.property).2
   · intro x hx y hy hne
-    have hx' := (mem_commonSecondNeighborFinset
+    have hx' := (zz0l
       G u (endpoint : V) x).mp (hsubset hx)
-    have hy' := (mem_commonSecondNeighborFinset
+    have hy' := (zz0l
       G u (endpoint : V) y).mp (hsubset hy)
     exact common_second_neighbor_pairwise_unrelated
       G hbip hfour hsix endpoint.property.1 endpoint.property.2
@@ -5361,20 +5361,20 @@ noncomputable def fourPathTripleToIndependentThetaTriple
   · have hu : u ∈ commonCenterFinset G base.val := by
       apply (mem_commonCenterFinset G base.val u).mpr
       intro x hx
-      exact commonNeighborRelated_symm
-        ((mem_commonSecondNeighborFinset
+      exact zz0a
+        ((zz0l
           G u (endpoint : V) x).mp (hsubset hx)).1
     have hv : (endpoint : V) ∈ commonCenterFinset G base.val := by
       apply (mem_commonCenterFinset G base.val (endpoint : V)).mpr
       intro x hx
-      exact commonNeighborRelated_symm
-        ((mem_commonSecondNeighborFinset
+      exact zz0a
+        ((zz0l
           G u (endpoint : V) x).mp (hsubset hx)).2
     have hcard : 1 < (commonCenterFinset G base.val).card :=
       Finset.one_lt_card.mpr
         ⟨u, hu, (endpoint : V), hv, endpoint.property.1⟩
     omega
-lemma fourPathTripleToIndependentThetaTriple_center_mem
+lemma zz11
     (G : SimpleGraph V)
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
@@ -5391,10 +5391,10 @@ lemma fourPathTripleToIndependentThetaTriple_center_mem
   apply (mem_commonCenterFinset G base.val u).mpr
   intro x hx
   have hsubset := (Finset.mem_powersetCard.mp base.property).1
-  exact commonNeighborRelated_symm
-    ((mem_commonSecondNeighborFinset
+  exact zz0a
+    ((zz0l
       G u (endpoint : V) x).mp (hsubset hx)).1
-lemma fourPathTripleToIndependentThetaTriple_endpoint_mem
+lemma zz0x
     (G : SimpleGraph V)
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
@@ -5411,8 +5411,8 @@ lemma fourPathTripleToIndependentThetaTriple_endpoint_mem
   apply (mem_commonCenterFinset G base.val (endpoint : V)).mpr
   intro x hx
   have hsubset := (Finset.mem_powersetCard.mp base.property).1
-  exact commonNeighborRelated_symm
-    ((mem_commonSecondNeighborFinset
+  exact zz0a
+    ((zz0l
       G u (endpoint : V) x).mp (hsubset hx)).2
 lemma badIndependentThetaTriple_other_center_unique
     (G : SimpleGraph V)
@@ -5444,7 +5444,7 @@ lemma badIndependentThetaTriple_other_center_unique
         simp [huv, huw, hvw]
       _ ≤ (commonCenterFinset G triple.val).card :=
         Finset.card_le_card hsubset
-  exact hbad (gammaGood_of_independentThetaTriple_fiber
+  exact hbad (zz1x
     G hbip hfour hsix triple u hu hcard)
 noncomputable def badFourPathTripleToBadIndependentTriple
     (G : SimpleGraph V)
@@ -5456,7 +5456,7 @@ noncomputable def badFourPathTripleToBadIndependentTriple
   refine ⟨fourPathTripleToIndependentThetaTriple
     G hbip hfour hsix center endpoint base, ?_⟩
   refine ⟨center, ?_, center.property⟩
-  exact fourPathTripleToIndependentThetaTriple_center_mem
+  exact zz11
     G hbip hfour hsix center endpoint base
 lemma badFourPathTripleToBadIndependentTriple_injective
     (G : SimpleGraph V)
@@ -5480,15 +5480,15 @@ lemma badFourPathTripleToBadIndependentTriple_injective
   let triple := fourPathTripleToIndependentThetaTriple
     G hbip hfour hsix (u : V) v base
   have hu : (u : V) ∈ commonCenterFinset G triple.val :=
-    fourPathTripleToIndependentThetaTriple_center_mem
+    zz11
       G hbip hfour hsix (u : V) v base
   have hv : (v : V) ∈ commonCenterFinset G triple.val :=
-    fourPathTripleToIndependentThetaTriple_endpoint_mem
+    zz0x
       G hbip hfour hsix (u : V) v base
   have hv' : (v' : V) ∈ commonCenterFinset G triple.val := by
     change (v' : V) ∈ commonCenterFinset G base.val
     rw [hbase]
-    exact fourPathTripleToIndependentThetaTriple_endpoint_mem
+    exact zz0x
       G hbip hfour hsix (u : V) v' base'
   have hendpoint : (v : V) = (v' : V) :=
     badIndependentThetaTriple_other_center_unique
@@ -6070,7 +6070,7 @@ lemma symmetricGraphLine_coordinateCenter_intersection_iff
       simp [symmetricGraphLinearMap, symmetricGraphVector]
     · refine ⟨![s, t], ?_⟩
       simpa [coordinateCenterLinearMap] using hvector.symm
-lemma symmetricGraphLine_coordinateCenter_common_point_iff
+lemma zz09
     {a b c x y : K} (hxy : x ≠ 0 ∨ y ≠ 0) :
     (∃ p : SymplecticPoint K,
       p.1 ≤ (symmetricGraphLine K a b c).1 ∧
@@ -6093,7 +6093,7 @@ lemma symmetricGraphLine_coordinateCenter_common_point_iff
     refine ⟨p, ?_, ?_⟩
     · exact (Submodule.span_le).mpr (by simpa using hwgraph)
     · exact (Submodule.span_le).mpr (by simpa using hwcenter)
-lemma projectiveDirection_nonzero_left
+lemma zz0q
     {x y x' y' : K}
     (hdet : x * y' - x' * y ≠ 0) :
     x ≠ 0 ∨ y ≠ 0 := by
@@ -6102,7 +6102,7 @@ lemma projectiveDirection_nonzero_left
   obtain ⟨hx, hy⟩ := h
   apply hdet
   simp [hx, hy]
-lemma projectiveDirection_nonzero_right
+lemma zz0e
     {x y x' y' : K}
     (hdet : x * y' - x' * y ≠ 0) :
     x' ≠ 0 ∨ y' ≠ 0 := by
@@ -6122,26 +6122,26 @@ lemma symmetricGraphLine_odd_no_three_actual_centers
       p.1 ≤ (symmetricGraphLine K a b c).1 ∧
         p.1 ≤
           (coordinateCenterLine K x₀ y₀
-            (projectiveDirection_nonzero_left K h01)).1)
+            (zz0q K h01)).1)
     (hcenter₁ : ∃ p : SymplecticPoint K,
       p.1 ≤ (symmetricGraphLine K a b c).1 ∧
         p.1 ≤
           (coordinateCenterLine K x₁ y₁
-            (projectiveDirection_nonzero_right K h01)).1)
+            (zz0e K h01)).1)
     (hcenter₂ : ∃ p : SymplecticPoint K,
       p.1 ≤ (symmetricGraphLine K a b c).1 ∧
         p.1 ≤
           (coordinateCenterLine K x₂ y₂
-            (projectiveDirection_nonzero_right K h02)).1) :
+            (zz0e K h02)).1) :
     False := by
   apply symmetricQuadratic_no_three_roots_of_det_ne_zero
     htwo hdet h01 h02 h12
-  · exact (symmetricGraphLine_coordinateCenter_common_point_iff K
-      (projectiveDirection_nonzero_left K h01)).mp hcenter₀
-  · exact (symmetricGraphLine_coordinateCenter_common_point_iff K
-      (projectiveDirection_nonzero_right K h01)).mp hcenter₁
-  · exact (symmetricGraphLine_coordinateCenter_common_point_iff K
-      (projectiveDirection_nonzero_right K h02)).mp hcenter₂
+  · exact (zz09 K
+      (zz0q K h01)).mp hcenter₀
+  · exact (zz09 K
+      (zz0e K h01)).mp hcenter₁
+  · exact (zz09 K
+      (zz0e K h02)).mp hcenter₂
 lemma symmetricGraphLines_disjoint_of_difference_det
     {a b c a' b' c' : K}
     (hdet : symmetricDet (a - a') (b - b') (c - c') ≠ 0) :
@@ -6198,19 +6198,19 @@ lemma symmetricGraphLine_char_two_diagonal_zero_of_actual_centers
       p.1 ≤ (symmetricGraphLine K a b c).1 ∧
         p.1 ≤
           (coordinateCenterLine K x y
-            (projectiveDirection_nonzero_left K hind)).1)
+            (zz0q K hind)).1)
     (hsecond : ∃ p : SymplecticPoint K,
       p.1 ≤ (symmetricGraphLine K a b c).1 ∧
         p.1 ≤
           (coordinateCenterLine K x' y'
-            (projectiveDirection_nonzero_right K hind)).1) :
+            (zz0e K hind)).1) :
     a = 0 ∧ c = 0 := by
-  apply symmetricQuadratic_char_two_diagonal_zero_of_two_independent_roots
+  apply zz1d
     hind
-  · exact (symmetricGraphLine_coordinateCenter_common_point_iff K
-      (projectiveDirection_nonzero_left K hind)).mp hfirst
-  · exact (symmetricGraphLine_coordinateCenter_common_point_iff K
-      (projectiveDirection_nonzero_right K hind)).mp hsecond
+  · exact (zz09 K
+      (zz0q K hind)).mp hfirst
+  · exact (zz09 K
+      (zz0e K hind)).mp hsecond
 end CharacteristicTwo
 end LineCoordinates
 noncomputable section ArbitraryLineNormalization
@@ -6244,7 +6244,7 @@ def symplecticAutomorphismLine
     change standardSymplecticForm K (e u') (e v') = 0
     exact (symplecticAutomorphism_form K e u' v').trans
       (L.2.2 u' hu' v' hv')
-lemma symplecticAutomorphism_incidence_iff
+lemma zz00
     (e : SymplecticAutomorphism K)
     (p : SymplecticPoint K) (L : SymplecticLine K) :
     (symplecticAutomorphismPoint K e p).1 ≤
@@ -6290,7 +6290,7 @@ def symplecticAutomorphismLineEquiv
       rw [e.toLinearEquiv.finrank_map_eq,
         symplecticAutomorphism_isotropic_iff K e S])
 @[simp]
-lemma symplecticAutomorphismLineEquiv_apply
+lemma zz0r
     (e : SymplecticAutomorphism K)
     (L : SymplecticLine K) :
     symplecticAutomorphismLineEquiv K e L =
@@ -6310,11 +6310,11 @@ lemma symplecticLine_orthogonal_eq
       Module.finrank K
         ((standardSymplecticBilin K).orthogonal L.1) = 2 := by
     rw [LinearMap.BilinForm.finrank_orthogonal
-      (standardSymplecticBilin_nondegenerate K), L.2.1]
+      (zz0g K), L.2.1]
     simp [SymplecticVector]
   exact (Submodule.eq_of_le_of_finrank_eq hle
     (L.2.1.trans hdim.symm)).symm
-lemma symplecticLine_isCompl_of_disjoint
+lemma zz1i
     {L M : SymplecticLine K}
     (hLM : Disjoint L.1 M.1) : IsCompl L.1 M.1 := by
   apply (Submodule.isCompl_iff_disjoint L.1 M.1 ?_).mpr hLM
@@ -6328,21 +6328,21 @@ def symplecticLinePairing
           (x : SymplecticVector K) (y : SymplecticVector K)
       map_add' := by
         intro x x'
-        simpa using standardSymplecticForm_add_left K
+        simpa using zz0f K
           (x : SymplecticVector K)
           (x' : SymplecticVector K)
           (y : SymplecticVector K)
       map_smul' := by
         intro c x
         simpa [smul_eq_mul] using
-          standardSymplecticForm_smul_left K c
+          zz1t K c
             (x : SymplecticVector K)
             (y : SymplecticVector K) }
   map_add' := by
     intro y y'
     apply LinearMap.ext
     intro x
-    simpa using standardSymplecticForm_add_right K
+    simpa using zz0i K
       (x : SymplecticVector K)
       (y : SymplecticVector K)
       (y' : SymplecticVector K)
@@ -6351,7 +6351,7 @@ def symplecticLinePairing
     apply LinearMap.ext
     intro x
     simpa [smul_eq_mul] using
-      standardSymplecticForm_smul_right K c
+      zz1o K c
         (x : SymplecticVector K)
         (y : SymplecticVector K)
 lemma symplecticLinePairing_injective
@@ -6450,11 +6450,11 @@ def symplecticLineCoordinateEquiv
     (hLM : Disjoint L.1 M.1) :
     SymplecticVector K ≃ₗ[K] SymplecticVector K :=
   ((L.1.prodEquivOfIsCompl M.1
-      (symplecticLine_isCompl_of_disjoint K hLM)).symm.trans
+      (zz1i K hLM)).symm.trans
       ((symplecticLineBasis K L).equivFun.prodCongr
         (symplecticLineDualCoordinates K L M hLM))).trans
       (symplecticCoordinateInterleave K)
-lemma symplecticLinePairing_coordinate_expansion
+lemma zz1r
     (L M : SymplecticLine K)
     (hLM : Disjoint L.1 M.1)
     (x : L.1) (y : M.1) :
@@ -6491,7 +6491,7 @@ lemma symplecticLinePairing_coordinate_expansion
           symplecticLineDualCoordinates K L M hLM y 1 := by
       simp [Fin.sum_univ_two, b,
         symplecticLineDualCoordinates_apply]
-lemma symplecticLineCoordinateEquiv_apply_add
+lemma zz0y
     (L M : SymplecticLine K)
     (hLM : Disjoint L.1 M.1)
     (x : L.1) (y : M.1) :
@@ -6501,7 +6501,7 @@ lemma symplecticLineCoordinateEquiv_apply_add
         symplecticLineDualCoordinates K L M hLM y 0,
         (symplecticLineBasis K L).equivFun x 1,
         symplecticLineDualCoordinates K L M hLM y 1] := by
-  let hcompl := symplecticLine_isCompl_of_disjoint K hLM
+  let hcompl := zz1i K hLM
   have hsplit :
       (L.1.prodEquivOfIsCompl M.1 hcompl).symm
         ((x : SymplecticVector K) +
@@ -6525,7 +6525,7 @@ lemma symplecticLineCoordinateEquiv_form
         (symplecticLineCoordinateEquiv K L M hLM u)
         (symplecticLineCoordinateEquiv K L M hLM v) =
       standardSymplecticForm K u v := by
-  let hcompl := symplecticLine_isCompl_of_disjoint K hLM
+  let hcompl := zz1i K hLM
   obtain ⟨⟨x, y⟩, hu⟩ :=
     (L.1.prodEquivOfIsCompl M.1 hcompl).surjective u
   obtain ⟨⟨x', y'⟩, hv⟩ :=
@@ -6554,14 +6554,14 @@ lemma symplecticLineCoordinateEquiv_form
           symplecticLineDualCoordinates K L M hLM y' 1 -
         symplecticLineDualCoordinates K L M hLM y 1 *
           (symplecticLineBasis K L).equivFun x' 1) := by
-        simp [symplecticLineCoordinateEquiv_apply_add,
+        simp [zz0y,
           standardSymplecticForm]
     _ = standardSymplecticForm K
           (x : SymplecticVector K) (y' : SymplecticVector K) -
         standardSymplecticForm K
           (x' : SymplecticVector K) (y : SymplecticVector K) := by
-        rw [symplecticLinePairing_coordinate_expansion K L M hLM x y',
-          symplecticLinePairing_coordinate_expansion K L M hLM x' y]
+        rw [zz1r K L M hLM x y',
+          zz1r K L M hLM x' y]
         ring
     _ = standardSymplecticForm K
         ((x : SymplecticVector K) + (y : SymplecticVector K))
@@ -6576,11 +6576,11 @@ lemma symplecticLineCoordinateEquiv_form
               (y : SymplecticVector K)
               (y' : SymplecticVector K) = 0 :=
           M.2.2 y y.2 y' y'.2
-        rw [standardSymplecticForm_add_left,
-          standardSymplecticForm_add_right,
-          standardSymplecticForm_add_right,
+        rw [zz0f,
+          zz0i,
+          zz0i,
           hxx, hyy,
-          standardSymplecticForm_swap K
+          zz0z K
             (y : SymplecticVector K)
             (x' : SymplecticVector K)]
         ring
@@ -6610,7 +6610,7 @@ lemma symplecticLineNormalizer_apply_left
         (x : SymplecticVector K) =
       ![(symplecticLineBasis K L).equivFun x 0, 0,
         (symplecticLineBasis K L).equivFun x 1, 0]
-  have h := symplecticLineCoordinateEquiv_apply_add K L M hLM
+  have h := zz0y K L M hLM
     x (0 : M.1)
   simpa [standardSymplecticForm] using h
 lemma symplecticLineNormalizer_apply_right
@@ -6626,7 +6626,7 @@ lemma symplecticLineNormalizer_apply_right
         (y : SymplecticVector K) =
       ![0, symplecticLineDualCoordinates K L M hLM y 0,
         0, symplecticLineDualCoordinates K L M hLM y 1]
-  have h := symplecticLineCoordinateEquiv_apply_add K L M hLM
+  have h := zz0y K L M hLM
     (0 : L.1) y
   simpa using h
 def symplecticVerticalLinearMap :
@@ -6656,7 +6656,7 @@ def symplecticVerticalLine : SymplecticLine K :=
       obtain ⟨v', rfl⟩ := hv
       simp [symplecticVerticalLinearMap,
         standardSymplecticForm]⟩
-lemma symplecticLineNormalizer_map_left
+lemma zz0p
     (L M : SymplecticLine K)
     (hLM : Disjoint L.1 M.1) :
     symplecticAutomorphismLine K
@@ -6680,7 +6680,7 @@ lemma symplecticLineNormalizer_map_left
       ⟨(x : SymplecticVector K), x.2, ?_⟩
     simpa [x, symmetricGraphLinearMap, symmetricGraphVector] using
       symplecticLineNormalizer_apply_left K L M hLM x
-lemma symplecticLineNormalizer_map_right
+lemma zz0m
     (L M : SymplecticLine K)
     (hLM : Disjoint L.1 M.1) :
     symplecticAutomorphismLine K
@@ -6797,7 +6797,7 @@ def symplecticLineGraphMap
   (symplecticVerticalProjection K).comp
     (L.1.subtype.comp
       (symplecticLineHorizontalProjectionEquiv K L hvertical).symm.toLinearMap)
-lemma symplecticLineGraphMap_horizontal
+lemma zz1l
     (L : SymplecticLine K)
     (hvertical : Disjoint L.1 (symplecticVerticalLine K).1)
     (x : L.1) :
@@ -6853,14 +6853,14 @@ lemma symplecticLineGraphMap_symmetric
       (u : SymplecticVector K) 3 =
         symplecticLineGraphMap K L hvertical ![1, 0] 1 := by
     have h := congrFun
-      (symplecticLineGraphMap_horizontal K L hvertical u) 1
+      (zz1l K L hvertical u) 1
     rw [hu] at h
     simpa [symplecticVerticalProjection] using h.symm
   have hv1 :
       (v : SymplecticVector K) 1 =
         symplecticLineGraphMap K L hvertical ![0, 1] 0 := by
     have h := congrFun
-      (symplecticLineGraphMap_horizontal K L hvertical v) 0
+      (zz1l K L hvertical v) 0
     rw [hv] at h
     simpa [symplecticVerticalProjection] using h.symm
   have hpair := L.2.2
@@ -6873,7 +6873,7 @@ lemma symplecticLineGraphMap_symmetric
     simpa [standardSymplecticForm, hu0, hu2, hv0, hv2,
       hu3, hv1] using hpair
   exact (sub_eq_zero.mp hzero).symm
-lemma symplecticLineGraphMap_coordinate_expansion
+lemma zz1k
     (L : SymplecticLine K)
     (hvertical : Disjoint L.1 (symplecticVerticalLine K).1)
     (z : Fin 2 → K) (i : Fin 2) :
@@ -6918,7 +6918,7 @@ lemma symplecticLineGraphMap_graphVector
         symplecticVerticalProjection K
           (u : SymplecticVector K) := by
     rw [← hu]
-    exact symplecticLineGraphMap_horizontal K L hvertical u
+    exact zz1l K L hvertical u
   change
     symmetricGraphVector K
         (symplecticLineGraphMap K L hvertical ![1, 0] 0)
@@ -6938,7 +6938,7 @@ lemma symplecticLineGraphMap_graphVector
       symplecticLineGraphMap K L hvertical ![1, 0] 0 * z 0 +
         symplecticLineGraphMap K L hvertical ![0, 1] 0 * z 1 =
         (u : SymplecticVector K) 1
-    exact (symplecticLineGraphMap_coordinate_expansion
+    exact (zz1k
       K L hvertical z 0).symm.trans hg0
   · simpa [symmetricGraphVector, symplecticHorizontalProjection]
       using (congrFun hu 1).symm
@@ -6951,7 +6951,7 @@ lemma symplecticLineGraphMap_graphVector
         symplecticLineGraphMap K L hvertical ![0, 1] 1 * z 1 =
         (u : SymplecticVector K) 3
     rw [← symplecticLineGraphMap_symmetric K L hvertical]
-    exact (symplecticLineGraphMap_coordinate_expansion
+    exact (zz1k
       K L hvertical z 1).symm.trans hg1
 lemma symplecticLine_eq_symmetricGraphLine_of_disjoint_vertical
     (L : SymplecticLine K)
@@ -7043,7 +7043,7 @@ lemma symmetricGraphLine_det_ne_zero_of_disjoint_horizontal
   have hyzero : y = 0 := by
     simpa [w, symmetricGraphVector] using congrFun hwzero 2
   exact hnonzero.elim (fun h => h hxzero) (fun h => h hyzero)
-lemma symplecticLine_eq_invertible_symmetricGraphLine
+lemma zz17
     (L : SymplecticLine K)
     (hvertical : Disjoint L.1 (symplecticVerticalLine K).1)
     (hhorizontal :
@@ -7123,7 +7123,7 @@ lemma symplecticVertical_mem_coordinateCenter_of_orthogonal
         smul_eq_mul, hv0, hv2] <;>
       field_simp [hx]
     linear_combination -heq
-lemma symplecticLine_eq_coordinateCenterLine_of_common_points
+lemma zz0u
     (C : SymplecticLine K)
     (p q : SymplecticPoint K)
     (hpH : p.1 ≤ (symmetricGraphLine K 0 0 0).1)
@@ -7213,15 +7213,15 @@ lemma symplecticLine_eq_coordinateCenterLine_of_common_points
   have hspanC : p.1 ⊔ q.1 = C.1 :=
     Submodule.eq_of_le_of_finrank_eq
       (sup_le hpC hqC)
-      ((symplecticPoint_sup_finrank K hpq).trans C.2.1.symm)
+      ((zz0b K hpq).trans C.2.1.symm)
   have hspanCenter :
       p.1 ⊔ q.1 = (coordinateCenterLine K x y hxy).1 :=
     Submodule.eq_of_le_of_finrank_eq
       (sup_le hpcenter hqcenter)
-      ((symplecticPoint_sup_finrank K hpq).trans
+      ((zz0b K hpq).trans
         (coordinateCenterLine K x y hxy).2.1.symm)
   exact hspanC.symm.trans hspanCenter
-lemma coordinateCenterLine_direction_det_ne_zero_of_ne
+lemma zz14
     {x y x' y' : K}
     (hxy : x ≠ 0 ∨ y ≠ 0)
     (hxy' : x' ≠ 0 ∨ y' ≠ 0)
@@ -7290,7 +7290,7 @@ lemma coordinateCenterLine_direction_det_ne_zero_of_ne
     obtain ⟨u, rfl⟩ := hw
     refine ⟨t • u, ?_⟩
     rw [map_smul, ← hmap]
-lemma symplecticAutomorphism_disjoint_iff
+lemma zz0c
     (e : SymplecticAutomorphism K)
     (L M : SymplecticLine K) :
     Disjoint (symplecticAutomorphismLine K e L).1
@@ -7328,20 +7328,20 @@ lemma symplecticCanonical_line_no_three_common_centers
     False := by
   classical
   obtain ⟨a, b, c, hXgraph, hdet⟩ :=
-    symplecticLine_eq_invertible_symmetricGraphLine
+    zz17
       K X hXV hXH
   choose pH hpHH hpHC using hH
   choose pV hpVV hpVC using hV
   have hclass (i : Fin 3) :
       ∃ (x y : K) (hxy : x ≠ 0 ∨ y ≠ 0),
         centers i = coordinateCenterLine K x y hxy :=
-    symplecticLine_eq_coordinateCenterLine_of_common_points
+    zz0u
       K (centers i) (pH i) (pV i)
       (hpHH i) (hpHC i) (hpVV i) (hpVC i)
   choose x y hxy hrepr using hclass
   have hdir {i j : Fin 3} (hij : i ≠ j) :
       x i * y j - x j * y i ≠ 0 := by
-    apply coordinateCenterLine_direction_det_ne_zero_of_ne
+    apply zz14
       K (hxy i) (hxy j)
     intro heq
     apply hij
@@ -7396,45 +7396,45 @@ theorem symplecticLine_no_three_common_centers
   have hleft :
       symplecticAutomorphismLine K e Y =
         symmetricGraphLine K 0 0 0 := by
-    exact symplecticLineNormalizer_map_left K Y Z hYZ
+    exact zz0p K Y Z hYZ
   have hright :
       symplecticAutomorphismLine K e Z =
         symplecticVerticalLine K := by
-    exact symplecticLineNormalizer_map_right K Y Z hYZ
+    exact zz0m K Y Z hYZ
   apply symplecticCanonical_line_no_three_common_centers K htwo
     (symplecticAutomorphismLine K e X)
     (centers := fun i =>
       symplecticAutomorphismLine K e (centers i))
   · rw [← hleft]
-    exact (symplecticAutomorphism_disjoint_iff K e X Y).mpr hXY
+    exact (zz0c K e X Y).mpr hXY
   · rw [← hright]
-    exact (symplecticAutomorphism_disjoint_iff K e X Z).mpr hXZ
+    exact (zz0c K e X Z).mpr hXZ
   · intro i j hij
     apply hcenters
     apply (symplecticAutomorphismLineEquiv K e).injective
-    simpa only [symplecticAutomorphismLineEquiv_apply] using hij
+    simpa only [zz0r] using hij
   · intro i
     obtain ⟨p, hpY, hpC⟩ := hY i
     refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
     · rw [← hleft]
-      exact (symplecticAutomorphism_incidence_iff K e p Y).mpr hpY
+      exact (zz00 K e p Y).mpr hpY
     · exact
-        (symplecticAutomorphism_incidence_iff K e p
+        (zz00 K e p
           (centers i)).mpr hpC
   · intro i
     obtain ⟨p, hpZ, hpC⟩ := hZ i
     refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
     · rw [← hright]
-      exact (symplecticAutomorphism_incidence_iff K e p Z).mpr hpZ
+      exact (zz00 K e p Z).mpr hpZ
     · exact
-        (symplecticAutomorphism_incidence_iff K e p
+        (zz00 K e p
           (centers i)).mpr hpC
   · intro i
     obtain ⟨p, hpX, hpC⟩ := hX i
     refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
-    · exact (symplecticAutomorphism_incidence_iff K e p X).mpr hpX
+    · exact (zz00 K e p X).mpr hpX
     · exact
-        (symplecticAutomorphism_incidence_iff K e p
+        (zz00 K e p
           (centers i)).mpr hpC
 theorem symplecticQuadrangle_no_line_gamma_of_odd
     (htwo : (2 : K) ≠ 0)
@@ -7456,29 +7456,29 @@ theorem symplecticQuadrangle_no_line_gamma_of_odd
   have hcenter_exists (i : Fin 3) :
       ∃ L : SymplecticLine K,
         copy (.inl (.inr i)) = .inr L :=
-    subdivisionLine_center_of_line_base K copy
+    zz0t K copy
       (base := (0 : Fin 3)) (center := i) (hbase 0)
   choose centers hcenter using hcenter_exists
   apply symplecticLine_no_three_common_centers K htwo
     (bases 1) (bases 2) (bases 0)
     (centers := centers)
-  · exact subdivisionLine_bases_disjoint K copy bases centers
+  · exact zz0d K copy bases centers
       hbase hcenter (by decide : (1 : Fin 3) ≠ 2) 0
-  · exact subdivisionLine_bases_disjoint K copy bases centers
+  · exact zz0d K copy bases centers
       hbase hcenter (by decide : (0 : Fin 3) ≠ 1) 0
-  · exact subdivisionLine_bases_disjoint K copy bases centers
+  · exact zz0d K copy bases centers
       hbase hcenter (by decide : (0 : Fin 3) ≠ 2) 0
-  · exact subdivisionLine_centers_injective K copy centers hcenter
+  · exact zz1m K copy centers hcenter
   · intro i
-    obtain ⟨p, _, hpB, hpC⟩ := subdivisionLine_pair_incidence
+    obtain ⟨p, _, hpB, hpC⟩ := zz07
       K copy (hbase 1) (hcenter i)
     exact ⟨p, hpB, hpC⟩
   · intro i
-    obtain ⟨p, _, hpB, hpC⟩ := subdivisionLine_pair_incidence
+    obtain ⟨p, _, hpB, hpC⟩ := zz07
       K copy (hbase 2) (hcenter i)
     exact ⟨p, hpB, hpC⟩
   · intro i
-    obtain ⟨p, _, hpB, hpC⟩ := subdivisionLine_pair_incidence
+    obtain ⟨p, _, hpB, hpC⟩ := zz07
       K copy (hbase 0) (hcenter i)
     exact ⟨p, hpB, hpC⟩
 theorem symplecticQuadrangle_no_kQuotient_of_odd
@@ -7503,7 +7503,7 @@ theorem symplecticQuadrangle_no_kQuotient_of_odd
       K hom hcopies
   exact symplecticQuadrangle_no_line_gamma_of_odd K htwo
     (kGammaHomCopy hom hcopies i) L hL
-theorem symplecticQuadrangle_encodeFiniteGraph_free_iff
+theorem zz15
     {V : Type*} [Fintype V]
     (G : SimpleGraph V) :
     (encodeFiniteGraph G).graph.Free
@@ -7516,7 +7516,7 @@ theorem symplecticQuadrangle_no_encoded_kQuotient_of_odd
     {f : KVertex → KVertex} (hf : KAdmissible f) :
     (encodeFiniteGraph (quotientGraph kTemplate f)).graph.Free
       (symplecticQuadrangle K) :=
-  (symplecticQuadrangle_encodeFiniteGraph_free_iff K
+  (zz15 K
     (quotientGraph kTemplate f)).mpr
     (symplecticQuadrangle_no_kQuotient_of_odd K htwo hf)
 end ArbitraryLineNormalization
@@ -7551,7 +7551,7 @@ lemma jQuotient_free_of_template_avoidance
       at heq
     apply hf.2.2 index hfirst hsecond
     exact congrArg Subtype.val (copy.injective heq)
-theorem symplecticQuadrangle_no_encoded_jQuotient_of_template_avoidance
+theorem zz1j
     (K : Type*) [Field K]
     (havoid : ∀ hom : jTemplate →g symplecticQuadrangle K,
       Function.Injective
@@ -7562,7 +7562,7 @@ theorem symplecticQuadrangle_no_encoded_jQuotient_of_template_avoidance
     (encodeFiniteGraph (quotientGraph jTemplate f)).graph.Free
       (symplecticQuadrangle K) := by
   exact
-    (symplecticQuadrangle_encodeFiniteGraph_free_iff K
+    (zz15 K
       (quotientGraph jTemplate f)).mpr
       (jQuotient_free_of_template_avoidance
         (symplecticQuadrangle K) havoid hf)
@@ -7600,7 +7600,7 @@ def CharTwoLinePairAvoidance : Prop :=
         ∃ p : SymplecticPoint K,
           p.1 ≤ X'.1 ∧ p.1 ≤ (C' i).1) →
       Disjoint X.1 X'.1
-theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
+theorem zz1v
     (havoid : CharTwoLinePairAvoidance K)
     (hom : jTemplate →g symplecticQuadrangle K)
     (hbase_inj : Function.Injective
@@ -7620,7 +7620,7 @@ theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
         .inr X
     simpa [jThetaVertex, jBase] using hX
   obtain ⟨Y, hθ0Y⟩ :=
-    subdivisionLine_base_of_line_base K (θ 0)
+    zz1n K (θ 0)
       (otherBase := (1 : Fin 3)) (0 : Fin 2) hθ0X
   have hY :
       hom (.inl (.inl (2 : Fin 4))) = .inr Y := by
@@ -7629,7 +7629,7 @@ theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
         .inr Y at hθ0Y
     simpa [jThetaVertex, jBase] using hθ0Y
   obtain ⟨Z, hθ0Z⟩ :=
-    subdivisionLine_base_of_line_base K (θ 0)
+    zz1n K (θ 0)
       (otherBase := (2 : Fin 3)) (0 : Fin 2) hθ0X
   have hZ :
       hom (.inl (.inl (3 : Fin 4))) = .inr Z := by
@@ -7644,7 +7644,7 @@ theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
         .inr Y
     simpa [jThetaVertex, jBase] using hY
   obtain ⟨X', hθ1X'⟩ :=
-    subdivisionLine_base_of_line_base K (θ 1)
+    zz1n K (θ 1)
       (otherBase := (0 : Fin 3)) (0 : Fin 2) hθ1Y
   have hX' :
       hom (.inl (.inl (1 : Fin 4))) = .inr X' := by
@@ -7677,13 +7677,13 @@ theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
   have hC_exists (i : Fin 2) :
       ∃ L : SymplecticLine K,
         θ 0 (.inl (.inr i)) = .inr L :=
-    subdivisionLine_center_of_line_base K (θ 0)
+    zz0t K (θ 0)
       (base := (0 : Fin 3)) (center := i) (hB 0)
   choose C hC using hC_exists
   have hC'_exists (i : Fin 2) :
       ∃ L : SymplecticLine K,
         θ 1 (.inl (.inr i)) = .inr L :=
-    subdivisionLine_center_of_line_base K (θ 1)
+    zz0t K (θ 1)
       (base := (0 : Fin 3)) (center := i) (hB' 0)
   choose C' hC' using hC'_exists
   have hXX' : X ≠ X' := by
@@ -7697,52 +7697,52 @@ theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
     exact (by decide : (0 : Fin 4) ≠ 1) hbaseeq
   have hYZ : Disjoint Y.1 Z.1 := by
     simpa [B] using
-      subdivisionLine_bases_disjoint K (θ 0) B C hB hC
+      zz0d K (θ 0) B C hB hC
         (by decide : (1 : Fin 3) ≠ 2) (0 : Fin 2)
   have hXY : Disjoint X.1 Y.1 := by
     simpa [B] using
-      subdivisionLine_bases_disjoint K (θ 0) B C hB hC
+      zz0d K (θ 0) B C hB hC
         (by decide : (0 : Fin 3) ≠ 1) (0 : Fin 2)
   have hXZ : Disjoint X.1 Z.1 := by
     simpa [B] using
-      subdivisionLine_bases_disjoint K (θ 0) B C hB hC
+      zz0d K (θ 0) B C hB hC
         (by decide : (0 : Fin 3) ≠ 2) (0 : Fin 2)
   have hX'Y : Disjoint X'.1 Y.1 := by
     simpa [B'] using
-      subdivisionLine_bases_disjoint K (θ 1) B' C' hB' hC'
+      zz0d K (θ 1) B' C' hB' hC'
         (by decide : (0 : Fin 3) ≠ 1) (0 : Fin 2)
   have hX'Z : Disjoint X'.1 Z.1 := by
     simpa [B'] using
-      subdivisionLine_bases_disjoint K (θ 1) B' C' hB' hC'
+      zz0d K (θ 1) B' C' hB' hC'
         (by decide : (0 : Fin 3) ≠ 2) (0 : Fin 2)
   have hdisjoint : Disjoint X.1 X'.1 := by
     apply havoid Y Z X X'
       hYZ hXY hXZ hX'Y hX'Z hXX' C C'
-      (subdivisionLine_centers_injective K (θ 0) C hC)
-      (subdivisionLine_centers_injective K (θ 1) C' hC')
+      (zz1m K (θ 0) C hC)
+      (zz1m K (θ 1) C' hC')
     · intro i
       obtain ⟨p, _, hpB, hpC⟩ :=
-        subdivisionLine_pair_incidence K (θ 0) (hB 1) (hC i)
+        zz07 K (θ 0) (hB 1) (hC i)
       exact ⟨p, hpB, hpC⟩
     · intro i
       obtain ⟨p, _, hpB, hpC⟩ :=
-        subdivisionLine_pair_incidence K (θ 0) (hB 2) (hC i)
+        zz07 K (θ 0) (hB 2) (hC i)
       exact ⟨p, hpB, hpC⟩
     · intro i
       obtain ⟨p, _, hpB, hpC⟩ :=
-        subdivisionLine_pair_incidence K (θ 0) (hB 0) (hC i)
+        zz07 K (θ 0) (hB 0) (hC i)
       exact ⟨p, hpB, hpC⟩
     · intro i
       obtain ⟨p, _, hpB, hpC⟩ :=
-        subdivisionLine_pair_incidence K (θ 1) (hB' 1) (hC' i)
+        zz07 K (θ 1) (hB' 1) (hC' i)
       exact ⟨p, hpB, hpC⟩
     · intro i
       obtain ⟨p, _, hpB, hpC⟩ :=
-        subdivisionLine_pair_incidence K (θ 1) (hB' 2) (hC' i)
+        zz07 K (θ 1) (hB' 2) (hC' i)
       exact ⟨p, hpB, hpC⟩
     · intro i
       obtain ⟨p, _, hpB, hpC⟩ :=
-        subdivisionLine_pair_incidence K (θ 1) (hB' 0) (hC' i)
+        zz07 K (θ 1) (hB' 0) (hC' i)
       exact ⟨p, hpB, hpC⟩
   have hjoinX : jTemplate.Adj
       (.inl (.inl (0 : Fin 4))) (.inr (.inr ())) := by
@@ -7756,14 +7756,14 @@ theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
     (hom (.inr (.inr ()))) at hadjX
   rw [hX] at hadjX
   obtain ⟨p, hpjoin, hpX⟩ :=
-    symplecticQuadrangle_adjacent_to_line K hadjX
+    zz03 K hadjX
   have hadjX' := hom.map_rel hjoinX'
   change (symplecticQuadrangle K).Adj
     (hom (.inl (.inl (1 : Fin 4))))
     (hom (.inr (.inr ()))) at hadjX'
   rw [hX', hpjoin] at hadjX'
   have hpX' : p.1 ≤ X'.1 :=
-    (symplecticQuadrangle_incidence_adj K p X').mp
+    (zz05 K p X').mp
       hadjX'.symm
   have hpzero :
       p.1 = (⊥ : Submodule K (SymplecticVector K)) :=
@@ -7776,7 +7776,7 @@ end JTemplateLineAvoidanceReduction
 noncomputable section CharacteristicTwoLineAvoidance
 open SimpleGraph
 variable (K : Type*) [Field K] [CharP K 2] [Finite K]
-lemma symplecticLine_char_two_canonical_zero_diagonal
+lemma zz18
     (X : SymplecticLine K)
     (hXH : Disjoint X.1 (symmetricGraphLine K 0 0 0).1)
     (hXV : Disjoint X.1 (symplecticVerticalLine K).1)
@@ -7796,18 +7796,18 @@ lemma symplecticLine_char_two_canonical_zero_diagonal
     ∃ b : K, X = symmetricGraphLine K 0 b 0 := by
   classical
   obtain ⟨a, b, c, hXgraph, _⟩ :=
-    symplecticLine_eq_invertible_symmetricGraphLine K X hXV hXH
+    zz17 K X hXV hXH
   choose pH hpHH hpHC using hH
   choose pV hpVV hpVC using hV
   have hclass (i : Fin 2) :
       ∃ (x y : K) (hxy : x ≠ 0 ∨ y ≠ 0),
         centers i = coordinateCenterLine K x y hxy :=
-    symplecticLine_eq_coordinateCenterLine_of_common_points
+    zz0u
       K (centers i) (pH i) (pV i)
       (hpHH i) (hpHC i) (hpVV i) (hpVC i)
   choose x y hxy hrepr using hclass
   have hind : x 0 * y 1 - x 1 * y 0 ≠ 0 := by
-    apply coordinateCenterLine_direction_det_ne_zero_of_ne
+    apply zz14
       K (hxy 0) (hxy 1)
     intro heq
     have hindex : (0 : Fin 2) = 1 := by
@@ -7819,7 +7819,7 @@ lemma symplecticLine_char_two_canonical_zero_diagonal
         p.1 ≤ (symmetricGraphLine K a b c).1 ∧
           p.1 ≤
             (coordinateCenterLine K (x 0) (y 0)
-              (projectiveDirection_nonzero_left K hind)).1 := by
+              (zz0q K hind)).1 := by
     obtain ⟨p, hpX, hpC⟩ := hX 0
     refine ⟨p, ?_, ?_⟩
     · rw [← hXgraph]
@@ -7831,7 +7831,7 @@ lemma symplecticLine_char_two_canonical_zero_diagonal
         p.1 ≤ (symmetricGraphLine K a b c).1 ∧
           p.1 ≤
             (coordinateCenterLine K (x 1) (y 1)
-              (projectiveDirection_nonzero_right K hind)).1 := by
+              (zz0e K hind)).1 := by
     obtain ⟨p, hpX, hpC⟩ := hX 1
     refine ⟨p, ?_, ?_⟩
     · rw [← hXgraph]
@@ -7854,8 +7854,8 @@ lemma symplecticAutomorphism_commonPoint
         p.1 ≤ (symplecticAutomorphismLine K e M).1 := by
   obtain ⟨p, hpL, hpM⟩ := hpoint
   exact ⟨symplecticAutomorphismPoint K e p,
-    (symplecticAutomorphism_incidence_iff K e p L).mpr hpL,
-    (symplecticAutomorphism_incidence_iff K e p M).mpr hpM⟩
+    (zz00 K e p L).mpr hpL,
+    (zz00 K e p M).mpr hpM⟩
 lemma symplecticLine_char_two_disjoint_of_two_common_center_pairs
     (Y Z X X' : SymplecticLine K)
     (hYZ : Disjoint Y.1 Z.1)
@@ -7898,42 +7898,42 @@ lemma symplecticLine_char_two_disjoint_of_two_common_center_pairs
   have hXH : Disjoint Xn.1 (symmetricGraphLine K 0 0 0).1 := by
     change Disjoint (symplecticAutomorphismLine K e X).1
       (symmetricGraphLine K 0 0 0).1
-    rw [← symplecticLineNormalizer_map_left K Y Z hYZ]
-    exact (symplecticAutomorphism_disjoint_iff K e X Y).mpr hXY
+    rw [← zz0p K Y Z hYZ]
+    exact (zz0c K e X Y).mpr hXY
   have hXV : Disjoint Xn.1 (symplecticVerticalLine K).1 := by
     change Disjoint (symplecticAutomorphismLine K e X).1
       (symplecticVerticalLine K).1
-    rw [← symplecticLineNormalizer_map_right K Y Z hYZ]
-    exact (symplecticAutomorphism_disjoint_iff K e X Z).mpr hXZ
+    rw [← zz0m K Y Z hYZ]
+    exact (zz0c K e X Z).mpr hXZ
   have hX'H : Disjoint X'n.1 (symmetricGraphLine K 0 0 0).1 := by
     change Disjoint (symplecticAutomorphismLine K e X').1
       (symmetricGraphLine K 0 0 0).1
-    rw [← symplecticLineNormalizer_map_left K Y Z hYZ]
-    exact (symplecticAutomorphism_disjoint_iff K e X' Y).mpr hX'Y
+    rw [← zz0p K Y Z hYZ]
+    exact (zz0c K e X' Y).mpr hX'Y
   have hX'V : Disjoint X'n.1 (symplecticVerticalLine K).1 := by
     change Disjoint (symplecticAutomorphismLine K e X').1
       (symplecticVerticalLine K).1
-    rw [← symplecticLineNormalizer_map_right K Y Z hYZ]
-    exact (symplecticAutomorphism_disjoint_iff K e X' Z).mpr hX'Z
+    rw [← zz0m K Y Z hYZ]
+    exact (zz0c K e X' Z).mpr hX'Z
   have hCn : Function.Injective Cn := by
     intro i j hij
     apply hCinj
     apply (symplecticAutomorphismLineEquiv K e).injective
-    simpa only [symplecticAutomorphismLineEquiv_apply] using hij
+    simpa only [zz0r] using hij
   have hC'n : Function.Injective C'n := by
     intro i j hij
     apply hC'inj
     apply (symplecticAutomorphismLineEquiv K e).injective
-    simpa only [symplecticAutomorphismLineEquiv_apply] using hij
+    simpa only [zz0r] using hij
   have hCnH (i : Fin 2) :
       ∃ p : SymplecticPoint K,
         p.1 ≤ (symmetricGraphLine K 0 0 0).1 ∧
           p.1 ≤ (Cn i).1 := by
     obtain ⟨p, hpY, hpC⟩ := hCY i
     refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
-    · rw [← symplecticLineNormalizer_map_left K Y Z hYZ]
-      exact (symplecticAutomorphism_incidence_iff K e p Y).mpr hpY
-    · exact (symplecticAutomorphism_incidence_iff
+    · rw [← zz0p K Y Z hYZ]
+      exact (zz00 K e p Y).mpr hpY
+    · exact (zz00
         K e p (C i)).mpr hpC
   have hCnV (i : Fin 2) :
       ∃ p : SymplecticPoint K,
@@ -7941,9 +7941,9 @@ lemma symplecticLine_char_two_disjoint_of_two_common_center_pairs
           p.1 ≤ (Cn i).1 := by
     obtain ⟨p, hpZ, hpC⟩ := hCZ i
     refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
-    · rw [← symplecticLineNormalizer_map_right K Y Z hYZ]
-      exact (symplecticAutomorphism_incidence_iff K e p Z).mpr hpZ
-    · exact (symplecticAutomorphism_incidence_iff
+    · rw [← zz0m K Y Z hYZ]
+      exact (zz00 K e p Z).mpr hpZ
+    · exact (zz00
         K e p (C i)).mpr hpC
   have hCnX (i : Fin 2) :
       ∃ p : SymplecticPoint K,
@@ -7955,9 +7955,9 @@ lemma symplecticLine_char_two_disjoint_of_two_common_center_pairs
           p.1 ≤ (C'n i).1 := by
     obtain ⟨p, hpY, hpC⟩ := hC'Y i
     refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
-    · rw [← symplecticLineNormalizer_map_left K Y Z hYZ]
-      exact (symplecticAutomorphism_incidence_iff K e p Y).mpr hpY
-    · exact (symplecticAutomorphism_incidence_iff
+    · rw [← zz0p K Y Z hYZ]
+      exact (zz00 K e p Y).mpr hpY
+    · exact (zz00
         K e p (C' i)).mpr hpC
   have hC'nV (i : Fin 2) :
       ∃ p : SymplecticPoint K,
@@ -7965,26 +7965,26 @@ lemma symplecticLine_char_two_disjoint_of_two_common_center_pairs
           p.1 ≤ (C'n i).1 := by
     obtain ⟨p, hpZ, hpC⟩ := hC'Z i
     refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
-    · rw [← symplecticLineNormalizer_map_right K Y Z hYZ]
-      exact (symplecticAutomorphism_incidence_iff K e p Z).mpr hpZ
-    · exact (symplecticAutomorphism_incidence_iff
+    · rw [← zz0m K Y Z hYZ]
+      exact (zz00 K e p Z).mpr hpZ
+    · exact (zz00
         K e p (C' i)).mpr hpC
   have hC'nX (i : Fin 2) :
       ∃ p : SymplecticPoint K,
         p.1 ≤ X'n.1 ∧ p.1 ≤ (C'n i).1 := by
     exact symplecticAutomorphism_commonPoint K e X' (C' i) (hC'X i)
-  obtain ⟨b, hb⟩ := symplecticLine_char_two_canonical_zero_diagonal
+  obtain ⟨b, hb⟩ := zz18
     K Xn hXH hXV Cn hCn hCnH hCnV hCnX
-  obtain ⟨b', hb'⟩ := symplecticLine_char_two_canonical_zero_diagonal
+  obtain ⟨b', hb'⟩ := zz18
     K X'n hX'H hX'V C'n hC'n hC'nH hC'nV hC'nX
   have hbb : b ≠ b' := by
     intro heq
     apply hXX'
     apply (symplecticAutomorphismLineEquiv K e).injective
-    simp only [symplecticAutomorphismLineEquiv_apply]
+    simp only [zz0r]
     change Xn = X'n
     rw [hb, hb', heq]
-  apply (symplecticAutomorphism_disjoint_iff K e X X').mp
+  apply (zz0c K e X X').mp
   change Disjoint Xn.1 X'n.1
   rw [hb, hb']
   exact symmetricGraphLine_zero_diagonal_disjoint K hbb
@@ -7998,13 +7998,13 @@ theorem symplecticQuadrangle_no_jTemplate_of_char_two
     (hcopies : ∀ copy : Fin 2,
       Set.InjOn hom {vertex | InJCopy copy vertex}) :
     False :=
-  symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
+  zz1v
     K (symplecticLine_char_two_pair_avoidance K) hom hbase hcopies
 theorem symplecticQuadrangle_no_encoded_jQuotient_of_char_two
     {f : JVertex → JVertex} (hf : JAdmissible f) :
     (encodeFiniteGraph (quotientGraph jTemplate f)).graph.Free
       (symplecticQuadrangle K) :=
-  symplecticQuadrangle_no_encoded_jQuotient_of_template_avoidance K
+  zz1j K
     (symplecticQuadrangle_no_jTemplate_of_char_two K) hf
 end CharacteristicTwoLineAvoidance
 noncomputable section UpperBoundReduction
@@ -8023,7 +8023,7 @@ theorem familyExtremal_real_le_of_forall_free
     apply Finset.sup_le
     intro host hhost
     apply Nat.le_floor
-    simpa only [edgeFinset_card_eq_natCard] using
+    simpa only [zz08] using
       hfree host (Finset.mem_filter.mp hhost).2
   have hcast : (familyExtremal family n : ℝ) ≤ (⌊bound⌋₊ : ℝ) := by
     exact_mod_cast hnat
@@ -8127,8 +8127,8 @@ lemma familyLittleO_of_sixteenth_power_host_bound
     apply le_of_pow_le_pow_left₀
       (by norm_num : (16 : ℕ) ≠ 0)
       (mul_nonneg hε.le (extremalScale_nonneg n))
-    simpa only [edgeFinset_card_eq_natCard] using htarget
-  simpa only [edgeFinset_card_eq_natCard] using hresult
+    simpa only [zz08] using htarget
+  simpa only [zz08] using hresult
 noncomputable def compactnessDegreePowerConstant : ℝ :=
   (48 : ℝ) ^ (4 : ℕ) + 1769472 + 1
 theorem proposedFamilyFree_minDegree_ambient_sixteenth_power_le
@@ -8261,7 +8261,7 @@ theorem six_cycle_eventual_manuscript_lower :
     with n hn
   simpa [manuscriptLowerConstant, extremalScale] using
     six_cycle_uniform_manuscript_lower hn
-theorem member_eventual_lower_of_prime_power_avoidance
+theorem zz1b
     {forbidden : FiniteGraph}
     (hmember : forbidden ∈ proposedFamily)
     (t : ℕ) [Fact t.Prime]
@@ -8275,7 +8275,7 @@ theorem member_eventual_lower_of_prime_power_avoidance
   filter_upwards [eventually_ge_atTop (quadrangleVertexCount t)]
     with n hn
   simpa [manuscriptLowerConstant, extremalScale] using
-    quadrangle_uniform_lower_of_prime_power_avoidance
+    zz0n
       forbidden.graph
       (proposedFamily_member_no_isolated hmember)
       t ht htgap hfree hn
@@ -8295,10 +8295,10 @@ theorem uniformMemberLower_of_characteristic_avoidance
         (SimpleGraph.extremalNumber n graph.graph : ℝ))
     (by simpa [finiteCycle] using four_cycle_eventual_manuscript_lower)
     (by simpa [finiteCycle] using six_cycle_eventual_manuscript_lower)
-    (fun f hf => member_eventual_lower_of_prime_power_avoidance
+    (fun f hf => zz1b
       (jQuotient_mem_proposedFamily hf)
       2 (by norm_num) (by norm_num) (hj f hf))
-    (fun f hf => member_eventual_lower_of_prime_power_avoidance
+    (fun f hf => zz1b
       (kQuotient_mem_proposedFamily hf)
       3 (by norm_num) (by norm_num) (hk f hf))
 end CycleBounds

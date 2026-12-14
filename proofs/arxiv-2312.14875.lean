@@ -1,67 +1,57 @@
 import OMAStatements.S_arxiv_2312_14875
+import Mathlib
+
+namespace OMA.P2312
 
 open Filter Topology
-open scoped Matrix.Norms.Operator
+open scoped Matrix.Norms.Operator NNReal ENNReal
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2312_14875.main := by
-  intro n G
-  constructor
-  · intro hG
-    have hnorm : Tendsto (fun k : ℕ => ‖G ^ k‖) atTop (𝓝 0) :=
-      (tendsto_zero_iff_norm_tendsto_zero.mp hG)
-    have hev : ∀ᶠ k : ℕ in atTop, ‖G ^ k‖ < (‖(1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)‖ + 1)⁻¹ :=
-      hnorm.eventually (gt_mem_nhds (inv_pos.mpr (by positivity)))
-    rw [eventually_atTop] at hev
-    obtain ⟨N, hN⟩ := hev
-    have hlt := hN (N + 1) (Nat.le_succ N)
-    have h1 := spectrum.spectralRadius_le_pow_nnnorm_pow_one_div ℂ G N
-    have hprod : (‖G ^ (N + 1)‖₊ : NNReal) * ‖(1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)‖₊ < 1 := by
-      rw [← NNReal.coe_lt_coe, NNReal.coe_mul, coe_nnnorm, coe_nnnorm, NNReal.coe_one]
-      have hpos : 0 ≤ ‖(1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)‖ := norm_nonneg _
-      by_cases h0 : ‖(1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)‖ = 0
-      · simp [h0]
-      · calc ‖G ^ (N + 1)‖ * ‖(1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)‖
-            < (‖(1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)‖ + 1)⁻¹ *
-              ‖(1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)‖ :=
-                mul_lt_mul_of_pos_right hlt (lt_of_le_of_ne hpos (Ne.symm h0))
-          _ ≤ 1 := by
-                rw [inv_mul_le_iff₀ (by positivity), mul_one]
-                linarith
-    refine h1.trans_lt ?_
-    rw [← ENNReal.coe_mul_rpow]
-    have hlt_e : ((‖G ^ (N + 1)‖₊ * ‖(1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)‖₊ : NNReal) : ENNReal) < 1 :=
-      ENNReal.coe_lt_one_iff.mpr hprod
-    have hexp : (0 : ℝ) < 1 / ((N : ℝ) + 1) := by positivity
-    calc ((‖G ^ (N + 1)‖₊ * ‖(1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)‖₊ : NNReal) : ENNReal) ^
-          (1 / ((N : ℝ) + 1))
-        < (1 : ENNReal) ^ (1 / ((N : ℝ) + 1)) :=
-          ENNReal.rpow_lt_rpow hlt_e hexp
-      _ = 1 := ENNReal.one_rpow _
-  · intro hsr
-    have hgelf := spectrum.pow_norm_pow_one_div_tendsto_nhds_spectralRadius G
-    have hne_top : spectralRadius ℂ G ≠ ⊤ := ne_top_of_lt hsr
-    have htoReal : (spectralRadius ℂ G).toReal < 1 := by
-      simpa using ENNReal.toReal_strict_mono ENNReal.one_ne_top hsr
-    let r : ℝ := ((spectralRadius ℂ G).toReal + 1) / 2
-    have hr0 : 0 ≤ (spectralRadius ℂ G).toReal := ENNReal.toReal_nonneg
-    have hr_lt_one : r < 1 := by dsimp [r]; linarith
-    have hr_pos : 0 < r := by dsimp [r]; linarith
-    have hsr_lt_r : spectralRadius ℂ G < ENNReal.ofReal r := by
-      rw [← ENNReal.ofReal_toReal hne_top]
-      exact (ENNReal.ofReal_lt_ofReal_iff hr_pos).mpr (by dsimp [r]; linarith)
-    have hev : ∀ᶠ k : ℕ in atTop, ENNReal.ofReal (‖G ^ k‖ ^ (1 / (k : ℝ))) < ENNReal.ofReal r :=
-      hgelf.eventually (gt_mem_nhds hsr_lt_r)
-    have hbound : ∀ᶠ k : ℕ in atTop, ‖G ^ k‖ ≤ r ^ k := by
-      filter_upwards [hev, eventually_ge_atTop 1] with k hk hk1
-      have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr hk1
-      have h1 : ‖G ^ k‖ ^ (1 / (k : ℝ)) < r :=
-        (ENNReal.ofReal_lt_ofReal_iff hr_pos).mp hk
-      have h2 := Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) h1.le hk_pos.le
-      rw [← Real.rpow_mul (norm_nonneg _), one_div_mul_cancel hk_pos.ne', Real.rpow_one,
-        Real.rpow_natCast] at h2
-      exact h2
-    have hr_tendsto : Tendsto (fun k : ℕ => r ^ k) atTop (𝓝 0) :=
-      tendsto_pow_atTop_nhds_zero_of_lt_one hr_pos.le hr_lt_one
-    exact tendsto_zero_iff_norm_tendsto_zero.mpr
-      (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hr_tendsto
-        (Eventually.of_forall fun k => norm_nonneg _) hbound)
+theorem fwd (n : ℕ) (G : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
+    (h : Tendsto (fun k : ℕ => G ^ k) atTop (𝓝 0)) : spectralRadius ℂ G < 1 := by
+  have : CompleteSpace (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) := FiniteDimensional.complete ℂ _
+  have h1 : Tendsto (fun k : ℕ => ‖G ^ k‖₊) atTop (𝓝 0) := by
+    simpa using h.nnnorm
+  have h2 : ∀ᶠ k in atTop, ‖G ^ k‖₊ < 1 / 2 :=
+    h1.eventually (gt_mem_nhds (by norm_num))
+  obtain ⟨m, hm⟩ := (h2.and (eventually_ge_atTop 1)).exists
+  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+  have hle := spectrum.spectralRadius_le_pow_nnnorm_pow_one_div ℂ G k
+  rw [nnnorm_one, ENNReal.coe_one, ENNReal.one_rpow, mul_one] at hle
+  refine lt_of_le_of_lt hle (ENNReal.rpow_lt_one ?_ (by positivity))
+  have : (‖G ^ (k + 1)‖₊ : ℝ≥0∞) < ((1 / 2 : ℝ≥0) : ℝ≥0∞) := ENNReal.coe_lt_coe.2 hm.1
+  refine this.trans ?_
+  rw [ENNReal.coe_lt_one_iff]
+  norm_num
+
+theorem bwd (n : ℕ) (G : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
+    (h : spectralRadius ℂ G < 1) : Tendsto (fun k : ℕ => G ^ k) atTop (𝓝 0) := by
+  have : CompleteSpace (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) := FiniteDimensional.complete ℂ _
+  obtain ⟨r, hr1, hr2⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 h
+  have hg := spectrum.pow_nnnorm_pow_one_div_tendsto_nhds_spectralRadius G
+  have hev : ∀ᶠ k : ℕ in atTop, (‖G ^ k‖₊ : ℝ≥0∞) ^ (1 / k : ℝ) < r :=
+    hg.eventually (gt_mem_nhds hr1)
+  have hr1' : (r : ℝ) < 1 := by exact_mod_cast (ENNReal.coe_lt_one_iff.1 hr2)
+  apply squeeze_zero_norm' (a := fun k : ℕ => (r : ℝ) ^ k)
+  · filter_upwards [hev, eventually_ge_atTop 1] with k hk hk1
+    have hkpos : (k : ℝ) ≠ 0 := by positivity
+    have hpow : ((‖G ^ k‖₊ : ℝ≥0∞) ^ (1 / k : ℝ)) ^ k = (‖G ^ k‖₊ : ℝ≥0∞) := by
+      rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, one_div, inv_mul_cancel₀ hkpos,
+        ENNReal.rpow_one]
+    have h3 : (‖G ^ k‖₊ : ℝ≥0∞) < (r : ℝ≥0∞) ^ k := by
+      rw [← hpow]
+      exact ENNReal.pow_lt_pow_left (by omega) hk
+    have h4 : ‖G ^ k‖₊ < r ^ k := by
+      rw [← ENNReal.coe_pow] at h3
+      exact ENNReal.coe_lt_coe.1 h3
+    have h5 : ‖G ^ k‖ < (r : ℝ) ^ k := by
+      have := NNReal.coe_lt_coe.2 h4
+      simpa using this
+    exact h5.le
+  · exact tendsto_pow_atTop_nhds_zero_of_lt_one (NNReal.coe_nonneg r) hr1'
+
+end OMA.P2312
+
+open Filter Topology in
+open scoped Matrix.Norms.Operator in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2312_14875.main :=
+  fun n G => ⟨OMA.P2312.fwd n G, OMA.P2312.bwd n G⟩

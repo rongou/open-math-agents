@@ -1,79 +1,57 @@
 import OMAReductions.R_Erdos722_erdos_722_R1
 
+/-! Deterministic assembly of a block design from two complementary decompositions. -/
+-- First proof: @Genbox (OMA #35115).
+-- Credit: @vincentkoc (shorter proof).
 open Finset
 
 theorem OMA.solution : OMA.R_Erdos722_erdos_722_R1.H2 := by
   classical
-  intro n k r hrk
+  intro n k r _
   dsimp only
-  rintro ⟨φ, hφ⟩ ⟨a, R, c, u, _, _, haR, ⟨ψ, hψ⟩, absorb, ⟨hu, huc, huCard⟩, hc, hR⟩
+  rintro ⟨φ, hφ⟩ ⟨a, R, c, u, _, _, _, ⟨ψ, hψ⟩, absorb, ⟨hu, huc, hcu⟩, hc, hR⟩
   let U (t : ℕ) := (univ : Finset (Fin n)).powersetCard t
   let L := (U r \ a) \ c
-  have huU : u ⊆ U k := fun B hB => mem_powersetCard.mpr ⟨subset_univ B, hu B hB⟩
-  have count (A : Finset (Fin n)) (hA : A ∈ U r) :
-      (∑ B ∈ U k, (if A ⊆ B then (if B ∈ u then (1 : ℤ) else 0) else 0)) =
-        if A ∈ c then 1 else 0 := by
-    have hAsize := (mem_powersetCard.mp hA).2
-    have hf :
-        (U k).filter (fun B => A ⊆ B ∧ B ∈ u) =
-          u.filter (fun B => A ∈ B.powersetCard r) := by
+  -- A decomposition has incidence one on its host and zero off it.
+  have fiber {d w : Finset (Finset (Fin n))}
+      (inside : ∀ B ∈ w, B.powersetCard r ⊆ d)
+      (once : ∀ A ∈ d, (w.filter fun B => A ∈ B.powersetCard r).card = 1) (A) :
+      (w.filter fun B => A ∈ B.powersetCard r).card = if A ∈ d then 1 else 0 := by
+    split_ifs with h
+    · exact once A h
+    · exact card_eq_zero.mpr (filter_eq_empty_iff.mpr fun B hB hA => h (inside B hB hA))
+  have sub (p : Prop) [Decidable p] (x y : ℤ) :
+      (if p then x - y else 0) = (if p then x else 0) - (if p then y else 0) := by
+    split <;> simp_all
+  obtain ⟨b, hb, hba, hcb⟩ := absorb L hR (by
+    refine ⟨fun B => φ B - ψ B - (if B ∈ u then 1 else 0), fun A hA => ?_⟩
+    have size := (mem_powersetCard.mp hA).2
+    have both : (U k).filter (fun B => A ⊆ B ∧ B ∈ u) = u.filter (fun B => A ∈ B.powersetCard r) := by
       ext B
-      simp only [mem_filter, mem_powersetCard, hAsize, and_true]
-      exact ⟨fun h => ⟨h.2.2, h.2.1⟩, fun h => ⟨huU h.1, h.2, h.1⟩⟩
+      simp only [U, mem_filter, mem_powersetCard, subset_univ, true_and, size, and_true]
+      grind
+    simp_rw [sub, sum_sub_distrib, hφ A hA, hψ A hA]
     simp_rw [← ite_and]
-    rw [sum_boole, hf]
-    by_cases hAc : A ∈ c
-    · rw [if_pos hAc, huCard A hAc]
-      rfl
-    · have hempty : u.filter (fun B => A ∈ B.powersetCard r) = ∅ :=
-        filter_eq_empty_iff.mpr (fun B hB hAB => hAc (huc B hB hAB))
-      rw [if_neg hAc, hempty]
-      rfl
-  have hL :
-      ∃ χ : Finset (Fin n) → ℤ, ∀ A ∈ U r,
-        (∑ B ∈ U k, if A ⊆ B then χ B else 0) = if A ∈ L then 1 else 0 := by
-    refine ⟨fun B => φ B - ψ B - (if B ∈ u then 1 else 0), ?_⟩
-    intro A hA
-    calc
-      _ = (∑ B ∈ U k, if A ⊆ B then φ B else 0) -
-            (∑ B ∈ U k, if A ⊆ B then ψ B else 0) -
-              (∑ B ∈ U k, if A ⊆ B then (if B ∈ u then (1 : ℤ) else 0) else 0) := by
-        rw [← sum_sub_distrib, ← sum_sub_distrib]
-        apply sum_congr rfl
-        intro B _
-        by_cases hAB : A ⊆ B <;> simp [hAB]
-      _ = _ := by
-        rw [hφ A hA, hψ A hA, count A hA]
-        by_cases haa : A ∈ a <;> by_cases hAc : A ∈ c
-        · exact False.elim ((mem_sdiff.mp (hc hAc)).2 haa)
-        all_goals simp [L, U, (mem_powersetCard.mp hA).2, haa, hAc]
-  obtain ⟨b, hb, hba, hbCard⟩ := absorb L hR hL
-  refine ⟨u ∪ b, ?_, ?_⟩
-  · intro B hB
-    rcases mem_union.mp hB with hB | hB
-    · exact hu B hB
-    · exact hb B hB
-  · intro A hAsize
-    have hA : A ∈ U r := mem_powersetCard.mpr ⟨subset_univ A, hAsize⟩
-    have hsep : A ∈ c → A ∉ a ∪ L := by
-      intro hAc hAB
-      rcases mem_union.mp hAB with hAa | hAL
-      · exact (mem_sdiff.mp (hc hAc)).2 hAa
-      · exact (mem_sdiff.mp hAL).2 hAc
-    have hone : ((u ∪ b).filter fun B => A ∈ B.powersetCard r).card = 1 := by
-      rw [filter_union]
-      by_cases hAc : A ∈ c
-      · have hempty : b.filter (fun B => A ∈ B.powersetCard r) = ∅ :=
-          filter_eq_empty_iff.mpr (fun B hB hAB => hsep hAc (hba B hB hAB))
-        rw [hempty, union_empty]
-        exact huCard A hAc
-      · have hAB : A ∈ a ∪ L := by
-          by_cases haa : A ∈ a
-          · exact mem_union_left _ haa
-          · exact mem_union_right _ (mem_sdiff.mpr ⟨mem_sdiff.mpr ⟨hA, haa⟩, hAc⟩)
-        have hempty : u.filter (fun B => A ∈ B.powersetCard r) = ∅ :=
-          filter_eq_empty_iff.mpr (fun B hB hAB => hAc (huc B hB hAB))
-        rw [hempty, empty_union]
-        exact hbCard A hAB
-    simpa only [mem_filter, mem_powersetCard, hAsize, and_true] using
-      card_eq_one_iff_existsUnique.mp hone
+    rw [sum_boole]
+    rw [both, fiber huc hcu]
+    have dis : A ∈ c → A ∉ a := fun h => (mem_sdiff.mp (hc h)).2
+    by_cases h : A ∈ c <;> by_cases g : A ∈ a <;> simp_all [L, U])
+  refine ⟨u ∪ b, fun B h => (mem_union.mp h).elim (hu B) (hb B), fun A size => ?_⟩
+  have hA : A ∈ U r := mem_powersetCard.mpr ⟨subset_univ A, size⟩
+  have dis : A ∈ c → A ∉ a := fun h => (mem_sdiff.mp (hc h)).2
+  have complement : A ∈ a ∪ L ↔ A ∉ c := by
+    simp only [mem_union, L, mem_sdiff, hA, true_and]
+    tauto
+  have h1 := fiber huc hcu A
+  have h2 := fiber hba hcb A
+  have one : ((u ∪ b).filter fun B => A ∈ B.powersetCard r).card = 1 := by
+    rw [filter_union]
+    simp only [complement] at h2
+    by_cases h : A ∈ c
+    · rw [if_neg (not_not_intro h)] at h2
+      rw [card_eq_zero.mp h2, union_empty]
+      simpa only [if_pos h] using h1
+    · rw [if_neg h] at h1
+      rw [card_eq_zero.mp h1, empty_union]
+      simpa only [if_pos h] using h2
+  simpa only [mem_filter, mem_powersetCard, size, and_true] using card_eq_one_iff_existsUnique.mp one

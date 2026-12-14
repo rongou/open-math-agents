@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos5_erdos_5_variants_banks_freiberg_maynard_R1_H1_R1_H2_R1
+
+theorem OMA.solution : OMA.R_Erdos5_erdos_5_variants_banks_freiberg_maynard_R1_H1_R1_H2_R1.H2 :=
+  OMA.R_Erdos5_erdos_5_variants_banks_freiberg_maynard_R1_H1_R1_H2_R1.finite_completion

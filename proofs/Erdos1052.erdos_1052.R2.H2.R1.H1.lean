@@ -24,8 +24,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1.H1 := by
     rw [Nat.factorization_mul h2m (by norm_num), h9,
       Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_pow Nat.prime_three]
   rw [hpf, Finset.prod_pair (by norm_num), hf] at hE
-  simp only [Finsupp.add_apply, Finsupp.single_apply, show (2 : ℕ) ≠ 3 by decide,
-    show (3 : ℕ) ≠ 2 by decide, if_true, if_false, add_zero, zero_add] at hE
+  simp at hE
   -- hE : (1 + 2 ^ a) * (1 + 3 ^ 2) * ∏ (1 + p) = 2 * (2 ^ a * 9) * ∏ p
   have hb2 : 2 ∣ 2 ^ a * 9 := dvd_mul_of_dvd_left (dvd_pow_self 2 ha0) 9
   have hb3 : 3 ∣ 2 ^ a * 9 := dvd_mul_of_dvd_right (by norm_num) _

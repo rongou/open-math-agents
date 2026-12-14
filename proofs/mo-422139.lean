@@ -29,8 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_422139.main := by
     ext i j
     change f (grid a dx i, grid b dy j) = _
     rw [hf, Matrix.mul_apply]
-    simp only [Matrix.mul_diagonal, Matrix.transpose_apply, vandermonde, Matrix.of_apply,
-      u, v, mul_pow]
+    simp
     apply Finset.sum_congr rfl
     intro k _
     ring

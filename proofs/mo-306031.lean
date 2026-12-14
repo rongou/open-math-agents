@@ -21,20 +21,16 @@ singleton bag of true, whose image is the one-element list by the unit law, cont
 multiplication law. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_306031.main) := by
   rintro ⟨θ, hnat, hunit, hmul⟩
-  have h1 : θ Bool ({true, false} : Multiset Bool) = [] := by
+  let m : Multiset Bool := {true, false}
+  have h1 : θ Bool m = [] := by
     apply OMA.P_mo_306031.swap_fixed
-    have := hnat Bool Bool not ({true, false} : Multiset Bool)
-    rw [← this]
+    rw [← hnat Bool Bool not m]
     congr 1
-    simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
-      Bool.not_true, Bool.not_false]
+    simp [m]
     exact Multiset.cons_swap _ _ _
   let f : Bool → Multiset Bool := fun b => if b then {true} else 0
-  have h2 : θ (Multiset Bool) (({true, false} : Multiset Bool).map f) = [] := by
+  have h2 : θ (Multiset Bool) (m.map f) = [] := by
     rw [hnat, h1]; rfl
-  have h3 := hmul Bool (({true, false} : Multiset Bool).map f)
+  have h3 := hmul Bool (m.map f)
   rw [h2] at h3
-  have h4 : (({true, false} : Multiset Bool).map f).join = {true} := by
-    simp [f]
-  rw [h4, hunit] at h3
-  simp at h3
+  simp [m, f, hunit] at h3

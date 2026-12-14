@@ -15,7 +15,6 @@ end OMA.Aux_Erdos654_erdos_654_parts_ii_R1_H1
 
 open Filter Finset EuclideanGeometry OMA.Aux_Erdos654_erdos_654_parts_ii_R1_H1 in
 theorem OMA.solution : OMA.R_Erdos654_erdos_654_parts_ii_R1.H1 := by
-  classical
   rintro ⟨d, N, hd, h⟩
   have hdpos : (0 : ℝ) < d := by exact_mod_cast hd
   refine ⟨1 / d, by positivity, ?_⟩
@@ -39,24 +38,24 @@ theorem OMA.solution : OMA.R_Erdos654_erdos_654_parts_ii_R1.H1 := by
     fin_cases k
     · exact h0
     · exact h1
-  have hcirc : ∀ cx cy r2 : ℝ, (Finset.univ.filter fun i : Fin A.card =>
+  have hcirc : ∀ cx cy r2 : ℝ, (univ.filter fun i : Fin A.card =>
       (p i 0 - cx) ^ 2 + (p i 1 - cy) ^ 2 = r2).card ≤ 3 := by
     intro cx cy r2
     by_contra hcon
-    have hcon' : 4 ≤ (Finset.univ.filter fun i : Fin A.card =>
-        (p i 0 - cx) ^ 2 + (p i 1 - cy) ^ 2 = r2).card := not_le.mp hcon
-    obtain ⟨T, hT, hT4⟩ := Finset.exists_subset_card_eq hcon'
+    have hcon' : 4 ≤ (univ.filter fun i : Fin A.card =>
+        (p i 0 - cx) ^ 2 + (p i 1 - cy) ^ 2 = r2).card := not_le.1 hcon
+    obtain ⟨T, hT, hT4⟩ := exists_subset_card_eq hcon'
     apply hconc (↑(T.image p))
     · intro q hq
-      simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe] at hq
+      simp only [coe_image, Set.mem_image, mem_coe] at hq
       obtain ⟨j, _, rfl⟩ := hq
-      exact Finset.mem_coe.mpr (hpmem j)
-    · rw [Set.ncard_coe_finset, Finset.card_image_of_injective _ hpinj, hT4]
+      exact mem_coe.2 (hpmem j)
+    · rw [Set.ncard_coe_finset, card_image_of_injective _ hpinj, hT4]
     · refine ⟨!₂[cx, cy], Real.sqrt r2, ?_⟩
       intro q hq
-      simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe] at hq
+      simp only [coe_image, Set.mem_image, mem_coe] at hq
       obtain ⟨j, hj, rfl⟩ := hq
-      have hj2 := (Finset.mem_filter.mp (hT hj)).2
+      have hj2 := (mem_filter.1 (hT hj)).2
       rw [← Real.sqrt_sq (dist_nonneg (x := p j) (y := !₂[cx, cy])), dist_sq_coord]
       simpa using congrArg Real.sqrt hj2
   obtain ⟨i, hi⟩ := h A.card hn (fun i => p i 0) (fun i => p i 1) hdis
@@ -65,9 +64,9 @@ theorem OMA.solution : OMA.R_Erdos654_erdos_654_parts_ii_R1.H1 := by
   have h1 : (d + 3) * A.card < 3 * d * distinctDistancesFrom A (p i) := by
     refine lt_of_lt_of_le hi (Nat.mul_le_mul_left (3 * d) ?_)
     unfold distinctDistancesFrom
-    refine le_trans (Finset.card_le_card ?_) (Finset.card_image_le (f := fun t : ℝ => t ^ 2))
+    refine le_trans (card_le_card ?_) (card_image_le (f := fun t : ℝ => t ^ 2))
     intro t ht
-    simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true] at ht ⊢
+    simp only [mem_image, mem_erase, mem_univ, and_true] at ht ⊢
     obtain ⟨j, hj, rfl⟩ := ht
     refine ⟨dist (p j) (p i), ⟨p j, ⟨fun hh => hj (hpinj hh), hpmem j⟩, rfl⟩, ?_⟩
     rw [dist_sq_coord]

@@ -1,5 +1,9 @@
 import OMAStatements.S_arxiv_2404_06445
 
+-- The 16-vertex graph is the smallest member of the published counterexample family.
+-- Source: https://itsdavis.com/solved-conjectures/results/mallik-diwan-kothari-degree-count/
+-- Original Left to Solve formalization and matching certificates: Genbox (PR 6168).
+
 open SimpleGraph OMA.S_arxiv_2404_06445
 
 private def sd (a : Fin 16) : Bool := a.1 < 8
@@ -62,14 +66,14 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2404_06445.main) := by
      ⟨by rintro v w ⟨p, hp, e⟩; exact ⟨p, hp, e.symm⟩⟩⟩
   have lsm (K : SimpleGraph (Fin 16)) (L) (h : ∀ p ∈ L, K.Adj p.1 p.2) (hd : D L) : (ls K L h).IsMatching := by
     rintro v ⟨p, hp, rfl | rfl⟩
-    · refine ⟨p.2, ⟨p, hp, Or.inl ⟨rfl, rfl⟩⟩, ?_⟩
-      rintro w ⟨q, hq, ⟨h1, rfl⟩ | ⟨rfl, h2⟩⟩
-      · cases hd p hp q hq (Or.inl h1.symm); rfl
-      · cases hd p hp q hq (Or.inr (Or.inl h2.symm)); exact absurd h2 (K.ne_of_adj (h p hp)).symm
-    · refine ⟨p.1, ⟨p, hp, Or.inr ⟨rfl, rfl⟩⟩, ?_⟩
-      rintro w ⟨q, hq, ⟨h1, rfl⟩ | ⟨rfl, h2⟩⟩
-      · cases hd p hp q hq (Or.inr (Or.inr (Or.inl h1.symm))); exact absurd h1 (K.ne_of_adj (h p hp))
-      · cases hd p hp q hq (Or.inr (Or.inr (Or.inr h2.symm))); rfl
+    all_goals
+      first
+      | refine ⟨p.2, ⟨p, hp, Or.inl ⟨rfl, rfl⟩⟩, ?_⟩
+      | refine ⟨p.1, ⟨p, hp, Or.inr ⟨rfl, rfl⟩⟩, ?_⟩
+      rintro w ⟨q, hq, he⟩
+      have disjoint := hd p hp q hq
+      have distinct := K.ne_of_adj (h p hp)
+      grind
   have lsc (K : SimpleGraph (Fin 16)) (L) (h : ∀ p ∈ L, K.Adj p.1 p.2) (hd : D L) (hn : L.Nodup) :
       (ls K L h).edgeSet.ncard = L.length := by
     have he : (ls K L h).edgeSet = ↑(L.map fun p => s(p.1, p.2)).toFinset := by
@@ -165,15 +169,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2404_06445.main) := by
   have h1 := H 3 (by norm_num) (Fin 16) G hbip hmin
   have hed : G.edgeSet.ncard = 36 := by
     rw [← coe_edgeFinset, Set.ncard_coe_finset]
-    have h := G.sum_degrees_eq_twice_card_edges
-    have h72 : ∑ v, G.degree v = 72 := by
-      simp only [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]; decide +kernel
-    omega
+    decide +kernel
   have hd4 : {v : Fin 16 | (G.neighborSet v).ncard = 3 + 1}.ncard = 10 := by
-    have e : {v : Fin 16 | (G.neighborSet v).ncard = 3 + 1} =
-        ↑(Finset.univ.filter fun v : Fin 16 => (Finset.univ.filter fun w => ab v w = true).card = 4) := by
-      ext v; simp only [Set.mem_setOf_eq, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
-      have : G.neighborSet v = ↑(Finset.univ.filter fun w => ab v w = true) := by ext w; simp [G]
-      rw [this, Set.ncard_coe_finset]
-    rw [e, Set.ncard_coe_finset]; decide +kernel
+    have neighbors (v : Fin 16) : G.neighborSet v =
+        ↑(Finset.univ.filter fun w => ab v w = true) := by ext w; simp [G]
+    simp_rw [neighbors, Set.ncard_coe_finset]
+    rw [← Finset.coe_filter_univ, Set.ncard_coe_finset]
+    decide +kernel
   rw [hed, hd4] at h1; norm_num at h1

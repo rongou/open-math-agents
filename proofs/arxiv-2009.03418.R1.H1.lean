@@ -17,35 +17,35 @@ noncomputable section
 namespace Paper170
 
 /-- The two contiguous residue blocks used by the explicit drawing. -/
-def residueColor (n r : ℕ) : Bool := decide (r % n < n / 2)
+def q0 (n r : ℕ) : Bool := decide (r % n < n / 2)
 
 /-- Increasing four-tuples whose alternating edges occupy the same page. -/
-def crossingTuples (n : ℕ) : Finset (Fin 4 → Fin n) := by
+def q1 (n : ℕ) : Finset (Fin 4 → Fin n) := by
   classical
   exact Finset.univ.filter (fun v => StrictMono v ∧
-    residueColor n ((v 0).val + (v 2).val) =
-      residueColor n ((v 1).val + (v 3).val))
+    q0 n ((v 0).val + (v 2).val) =
+      q0 n ((v 1).val + (v 3).val))
 
 /-- Residues with the same color after a cyclic shift by k. -/
-def sameColorResidues (n k : ℕ) : Finset ℕ :=
-  (Finset.range n).filter (fun r => residueColor n r = residueColor n (r + k))
+def q2 (n k : ℕ) : Finset ℕ :=
+  (Finset.range n).filter (fun r => q0 n r = q0 n (r + k))
 
 /-- Cyclic starting points and the first two positive gaps in the source count. -/
-def sameColorGapTuples (n k : ℕ) : Finset (ℕ × ℕ × ℕ) :=
+def q3 (n k : ℕ) : Finset (ℕ × ℕ × ℕ) :=
   ((Finset.range n) ×ˢ ((Finset.Icc 1 (k - 1)) ×ˢ (Finset.Icc 1 (n - k - 1)))).filter
-    (fun v => residueColor n (2 * v.1 + v.2.1 + v.2.2) =
-      residueColor n (2 * v.1 + v.2.1 + v.2.2 + k))
+    (fun v => q0 n (2 * v.1 + v.2.1 + v.2.2) =
+      q0 n (2 * v.1 + v.2.1 + v.2.2 + k))
 
 /-- Starting labels producing a prescribed diagonal-sum residue. -/
-def residueFiber (n b r : ℕ) : Finset ℕ :=
+def q4 (n b r : ℕ) : Finset ℕ :=
   (Finset.range n).filter (fun a => (2 * a + b) % n = r)
 
 /-- One parity class of the same-color residues. -/
-def sameColorResiduesParity (n k p : ℕ) : Finset ℕ :=
-  (sameColorResidues n k).filter (fun r => r % 2 = p)
+def q5 (n k p : ℕ) : Finset ℕ :=
+  (q2 n k).filter (fun r => r % 2 = p)
 
 /-- One parity class of the first-gap choices after a fixed offset. -/
-def firstGapParity (k b p : ℕ) : Finset ℕ :=
+def q6 (k b p : ℕ) : Finset ℕ :=
   (Finset.Icc 1 (k - 1)).filter (fun g => (g + b) % 2 = p)
 
 end Paper170
@@ -59,7 +59,7 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-theorem crossing_sum_partial {n m : ℕ} (hn : 3 ≤ n) (hm : 2 * m ≤ n) :
+theorem q7 {n m : ℕ} (hn : 3 ≤ n) (hm : 2 * m ≤ n) :
     2 * ∑ k ∈ Finset.Icc 1 m, (k - 1) * (n - k - 1) * (n - 2 * k) =
       m * (m - 1) * (n - m - 1) * (n - m - 2) := by
   induction m with
@@ -75,10 +75,10 @@ theorem crossing_sum_partial {n m : ℕ} (hn : 3 ≤ n) (hm : 2 * m ≤ n) :
       Nat.cast_one, Nat.cast_ofNat]
     ring
 
-theorem crossing_sum_telescope {n : ℕ} (hn : 3 ≤ n) :
+theorem q8 {n : ℕ} (hn : 3 ≤ n) :
     (2 * ∑ k ∈ Finset.Icc 1 (n / 2), (k - 1) * (n - k - 1) * (n - 2 * k)) =
       (n / 2) * (n / 2 - 1) * (n - n / 2 - 1) * (n - n / 2 - 2) :=
-  crossing_sum_partial hn (by omega)
+  q7 hn (by omega)
 
 end Paper170
 
@@ -91,7 +91,7 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-theorem cyclic_count_pairing {n : ℕ} (hn : 3 ≤ n) :
+theorem q9 {n : ℕ} (hn : 3 ≤ n) :
     (∑ k ∈ Finset.Icc 2 (n - 2),
       (k - 1) * (n - k - 1) * (n - 2 * min k (n - k))) =
       2 * ∑ k ∈ Finset.Icc 1 (n / 2), (k - 1) * (n - k - 1) * (n - 2 * k) := by
@@ -169,13 +169,13 @@ section
 noncomputable section
 namespace Paper170
 
-theorem sameColorResidues_eq_intervals {n k : ℕ} (hn : 3 ≤ n)
+theorem q10 {n k : ℕ} (hn : 3 ≤ n)
     (hk : k ≤ n / 2) :
-    sameColorResidues n k =
+    q2 n k =
       Finset.Ico 0 (n / 2 - k) ∪ Finset.Ico (n / 2) (n - k) := by
   ext r
-  simp only [sameColorResidues, Finset.mem_filter, Finset.mem_range,
-    residueColor, decide_eq_decide, Finset.mem_union, Finset.mem_Ico]
+  simp only [q2, Finset.mem_filter, Finset.mem_range,
+    q0, decide_eq_decide, Finset.mem_union, Finset.mem_Ico]
   by_cases hr : r < n
   · rw [Nat.mod_eq_of_lt hr]
     by_cases hrs : r + k < n
@@ -186,13 +186,13 @@ theorem sameColorResidues_eq_intervals {n k : ℕ} (hn : 3 ≤ n)
       omega
   · omega
 
-theorem sameColorResidues_eq_intervals_large {n k : ℕ} (hn : 3 ≤ n)
+theorem q11 {n k : ℕ} (hn : 3 ≤ n)
     (hk : n / 2 < k) (hkn : k < n) :
-    sameColorResidues n k =
+    q2 n k =
       Finset.Ico (n - k) (n / 2) ∪ Finset.Ico (n + n / 2 - k) n := by
   ext r
-  simp only [sameColorResidues, Finset.mem_filter, Finset.mem_range,
-    residueColor, decide_eq_decide, Finset.mem_union, Finset.mem_Ico]
+  simp only [q2, Finset.mem_filter, Finset.mem_range,
+    q0, decide_eq_decide, Finset.mem_union, Finset.mem_Ico]
   by_cases hr : r < n
   · rw [Nat.mod_eq_of_lt hr]
     by_cases hrs : r + k < n
@@ -203,11 +203,11 @@ theorem sameColorResidues_eq_intervals_large {n k : ℕ} (hn : 3 ≤ n)
       omega
   · omega
 
-theorem sameColorResidues_card {n k : ℕ} (hn : 3 ≤ n) (hk : 2 ≤ k)
+theorem q12 {n k : ℕ} (hn : 3 ≤ n) (hk : 2 ≤ k)
     (hkn : k ≤ n - 2) :
-    (sameColorResidues n k).card = n - 2 * min k (n - k) := by
+    (q2 n k).card = n - 2 * min k (n - k) := by
   by_cases hh : k ≤ n / 2
-  · rw [sameColorResidues_eq_intervals hn hh]
+  · rw [q10 hn hh]
     have hd : Disjoint (Finset.Ico 0 (n / 2 - k)) (Finset.Ico (n / 2) (n - k)) := by
       apply Finset.disjoint_left.mpr
       simp only [Finset.mem_Ico]
@@ -215,7 +215,7 @@ theorem sameColorResidues_card {n k : ℕ} (hn : 3 ≤ n) (hk : 2 ≤ k)
     rw [Finset.card_union_of_disjoint hd, Nat.card_Ico, Nat.card_Ico,
       min_eq_left (by omega : k ≤ n - k)]
     omega
-  · rw [sameColorResidues_eq_intervals_large hn (by omega) (by omega)]
+  · rw [q11 hn (by omega) (by omega)]
     have hd : Disjoint (Finset.Ico (n - k) (n / 2)) (Finset.Ico (n + n / 2 - k) n) := by
       apply Finset.disjoint_left.mpr
       simp only [Finset.mem_Ico]
@@ -224,13 +224,13 @@ theorem sameColorResidues_card {n k : ℕ} (hn : 3 ≤ n) (hk : 2 ≤ k)
       min_eq_right (by omega : n - k ≤ k)]
     omega
 
-@[simp] theorem residueColor_mod (n r : ℕ) : residueColor n (r % n) = residueColor n r := by
-  simp [residueColor]
+@[simp] theorem residueColor_mod (n r : ℕ) : q0 n (r % n) = q0 n r := by
+  simp [q0]
 
-theorem residueColor_add_half {m : ℕ} (hm : 0 < m) (r : ℕ) :
-    residueColor (2 * m) (r + m) = !residueColor (2 * m) r := by
+theorem q13 {m : ℕ} (hm : 0 < m) (r : ℕ) :
+    q0 (2 * m) (r + m) = !q0 (2 * m) r := by
   have hr := Nat.mod_lt r (by omega : 0 < 2 * m)
-  simp only [residueColor, Nat.mul_div_right m (by decide : 0 < 2)]
+  simp only [q0, Nat.mul_div_right m (by decide : 0 < 2)]
   rw [Nat.add_mod, Nat.mod_eq_of_lt (by omega : m < 2 * m)]
   by_cases hh : r % (2 * m) < m
   · rw [Nat.mod_eq_of_lt (by omega : r % (2 * m) + m < 2 * m)]
@@ -239,15 +239,15 @@ theorem residueColor_add_half {m : ℕ} (hm : 0 < m) (r : ℕ) :
       Nat.mod_eq_of_lt (by omega : r % (2 * m) + m - 2 * m < 2 * m)]
     simp [hh, show r % (2 * m) + m - 2 * m < m by omega]
 
-theorem sameColorResidues_half_shift {m k r : ℕ} (hm : 0 < m)
+theorem q14 {m k r : ℕ} (hm : 0 < m)
     (hr : r < 2 * m) :
-    r ∈ sameColorResidues (2 * m) k ↔
-      (r + m) % (2 * m) ∈ sameColorResidues (2 * m) k := by
-  simp only [sameColorResidues, Finset.mem_filter, Finset.mem_range, hr,
+    r ∈ q2 (2 * m) k ↔
+      (r + m) % (2 * m) ∈ q2 (2 * m) k := by
+  simp only [q2, Finset.mem_filter, Finset.mem_range, hr,
     Nat.mod_lt _ (by omega : 0 < 2 * m), true_and, residueColor_mod]
-  rw [show residueColor (2 * m) ((r + m) % (2 * m) + k) =
-      residueColor (2 * m) (r + k + m) by simp [residueColor, Nat.add_mod, Nat.add_right_comm]]
-  rw [residueColor_add_half hm, residueColor_add_half hm]
+  rw [show q0 (2 * m) ((r + m) % (2 * m) + k) =
+      q0 (2 * m) (r + k + m) by simp [q0, Nat.add_mod, Nat.add_right_comm]]
+  rw [q13 hm, q13 hm]
   simp
 
 end Paper170
@@ -260,8 +260,8 @@ section
 noncomputable section
 namespace Paper170
 
-theorem residueFiber_card_odd {n b r : ℕ} (hn : Odd n) (hr : r < n) :
-    (residueFiber n b r).card = 1 := by
+theorem q15 {n b r : ℕ} (hn : Odd n) (hr : r < n) :
+    (q4 n b r).card = 1 := by
   let f : Fin n → Fin n := fun a => ⟨(2 * a.val + b) % n, Nat.mod_lt _ (by omega)⟩
   have hi : Function.Injective f := by
     intro a c h
@@ -270,9 +270,9 @@ theorem residueFiber_card_odd {n b r : ℕ} (hn : Odd n) (hr : r < n) :
     apply Fin.ext
     simpa only [Nat.ModEq, Nat.mod_eq_of_lt a.isLt, Nat.mod_eq_of_lt c.isLt] using he
   obtain ⟨a, ha⟩ := (Finite.surjective_of_injective hi) ⟨r, hr⟩
-  have hset : residueFiber n b r = {a.val} := by
+  have hset : q4 n b r = {a.val} := by
     ext c
-    simp only [residueFiber, Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+    simp only [q4, Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
     constructor
     · rintro ⟨hc, hcr⟩
       have he : f ⟨c, hc⟩ = f a := by
@@ -283,21 +283,21 @@ theorem residueFiber_card_odd {n b r : ℕ} (hn : Odd n) (hr : r < n) :
       exact ⟨a.isLt, congrArg Fin.val ha⟩
   rw [hset, Finset.card_singleton]
 
-theorem add_mod_inj {n a c b : ℕ} (ha : a < n) (hc : c < n)
+theorem q16 {n a c b : ℕ} (ha : a < n) (hc : c < n)
     (h : (a + b) % n = (c + b) % n) : a = c := by
   have he := Nat.ModEq.add_right_cancel' b h
   simpa only [Nat.ModEq, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hc] using he
 
-theorem add_mod_surj {n r : ℕ} (hr : r < n) (b : ℕ) :
+theorem q17 {n r : ℕ} (hr : r < n) (b : ℕ) :
     ∃ a < n, (a + b) % n = r := by
   let f : Fin n → Fin n := fun a => ⟨(a.val + b) % n, Nat.mod_lt _ (by omega)⟩
   have hi : Function.Injective f := by
     intro a c h
-    exact Fin.ext (add_mod_inj a.isLt c.isLt (congrArg Fin.val h))
+    exact Fin.ext (q16 a.isLt c.isLt (congrArg Fin.val h))
   obtain ⟨a, ha⟩ := (Finite.surjective_of_injective hi) ⟨r, hr⟩
   exact ⟨a.val, a.isLt, congrArg Fin.val ha⟩
 
-theorem doubled_residue {m a b r : ℕ} :
+theorem q18 {m a b r : ℕ} :
     (2 * a + b) % (2 * m) = r ↔
       (a + b / 2) % m = r / 2 ∧ b % 2 = r % 2 := by
   have hh : (2 * a + b) % (2 * m) = b % 2 + 2 * ((a + b / 2) % m) := by
@@ -308,18 +308,18 @@ theorem doubled_residue {m a b r : ℕ} :
   rw [hh]
   omega
 
-theorem residueFiber_card_even {m b r : ℕ} (hm : 0 < m) (hr : r < 2 * m) :
-    (residueFiber (2 * m) b r).card = if r % 2 = b % 2 then 2 else 0 := by
+theorem q19 {m b r : ℕ} (hm : 0 < m) (hr : r < 2 * m) :
+    (q4 (2 * m) b r).card = if r % 2 = b % 2 then 2 else 0 := by
   by_cases hp : r % 2 = b % 2
   · rw [if_pos hp]
-    obtain ⟨a, ha, har⟩ := add_mod_surj (show r / 2 < m by omega) (b / 2)
-    have hset : residueFiber (2 * m) b r = {a, a + m} := by
+    obtain ⟨a, ha, har⟩ := q17 (show r / 2 < m by omega) (b / 2)
+    have hset : q4 (2 * m) b r = {a, a + m} := by
       ext c
-      simp only [residueFiber, Finset.mem_filter, Finset.mem_range,
-        Finset.mem_insert, Finset.mem_singleton, doubled_residue]
+      simp only [q4, Finset.mem_filter, Finset.mem_range,
+        Finset.mem_insert, Finset.mem_singleton, q18]
       constructor
       · rintro ⟨hc, hcr, _⟩
-        have he : c % m = a := add_mod_inj (Nat.mod_lt _ hm) ha
+        have he : c % m = a := q16 (Nat.mod_lt _ hm) ha
           (by simpa only [Nat.add_mod, Nat.mod_mod] using hcr.trans har.symm)
         by_cases hcm : c < m
         · left
@@ -337,7 +337,7 @@ theorem residueFiber_card_even {m b r : ℕ} (hm : 0 < m) (hr : r < 2 * m) :
     apply Finset.card_eq_zero.mpr
     apply Finset.eq_empty_iff_forall_notMem.mpr
     intro a
-    simp only [residueFiber, Finset.mem_filter, Finset.mem_range, doubled_residue]
+    simp only [q4, Finset.mem_filter, Finset.mem_range, q18]
     rintro ⟨_, _, he⟩
     exact hp he.symm
 
@@ -351,7 +351,7 @@ section
 noncomputable section
 namespace Paper170
 
-theorem parity_balance_of_involution (s : Finset ℕ) (f : ℕ → ℕ) (c : ℕ)
+theorem q20 (s : Finset ℕ) (f : ℕ → ℕ) (c : ℕ)
     (hmap : ∀ r ∈ s, f r ∈ s) (hinv : ∀ r ∈ s, f (f r) = r)
     (hpar : ∀ r ∈ s, (f r + c) % 2 ≠ (r + c) % 2) :
     (s.filter (fun r => (r + c) % 2 = 0)).card =
@@ -368,12 +368,12 @@ theorem parity_balance_of_involution (s : Finset ℕ) (f : ℕ → ℕ) (c : ℕ
   · intro r hr
     exact hinv r (Finset.mem_filter.mp hr).1
 
-theorem interval_parity_balance {a b : ℕ} (heven : Even (b - a)) (c : ℕ) :
+theorem q21 {a b : ℕ} (heven : Even (b - a)) (c : ℕ) :
     ((Finset.Ico a b).filter (fun r => (r + c) % 2 = 0)).card =
       ((Finset.Ico a b).filter (fun r => (r + c) % 2 = 1)).card := by
   obtain ⟨t, ht⟩ := heven
   let f : ℕ → ℕ := fun r => if (r - a) % 2 = 0 then r + 1 else r - 1
-  apply parity_balance_of_involution (Finset.Ico a b) f c
+  apply q20 (Finset.Ico a b) f c
   · intro r hr
     simp only [Finset.mem_Ico] at hr ⊢
     dsimp [f]
@@ -387,8 +387,8 @@ theorem interval_parity_balance {a b : ℕ} (heven : Even (b - a)) (c : ℕ) :
     dsimp [f]
     split_ifs <;> omega
 
-theorem firstGapParity_balance {k : ℕ} (hk : Odd k) (b : ℕ) :
-    (firstGapParity k b 0).card = (firstGapParity k b 1).card := by
+theorem q22 {k : ℕ} (hk : Odd k) (b : ℕ) :
+    (q6 k b 0).card = (q6 k b 1).card := by
   have heven : Even (k - 1) := by
     rw [Nat.even_iff]
     obtain ⟨t, ht⟩ := hk
@@ -398,9 +398,9 @@ theorem firstGapParity_balance {k : ℕ} (hk : Odd k) (b : ℕ) :
     simp only [Finset.mem_Icc, Finset.mem_Ico]
     obtain ⟨t, ht⟩ := hk
     omega
-  simpa only [firstGapParity, heq] using interval_parity_balance heven b
+  simpa only [q6, heq] using q21 heven b
 
-theorem parity_balance_union (s t : Finset ℕ) (hd : Disjoint s t)
+theorem q23 (s t : Finset ℕ) (hd : Disjoint s t)
     (hs : (s.filter (fun r => r % 2 = 0)).card = (s.filter (fun r => r % 2 = 1)).card)
     (ht : (t.filter (fun r => r % 2 = 0)).card = (t.filter (fun r => r % 2 = 1)).card) :
     ((s ∪ t).filter (fun r => r % 2 = 0)).card =
@@ -410,10 +410,10 @@ theorem parity_balance_union (s t : Finset ℕ) (hd : Disjoint s t)
   simp only [Finset.filter_union, Finset.card_union_of_disjoint (hdis 0),
     Finset.card_union_of_disjoint (hdis 1), hs, ht]
 
-theorem sameColorResidues_parity_balance {m k : ℕ} (hm : 0 < m)
+theorem q24 {m k : ℕ} (hm : 0 < m)
     (hk : 2 ≤ k) (hkn : k ≤ 2 * m - 2) (hparity : Odd m ∨ Even k) :
-    (sameColorResiduesParity (2 * m) k 0).card =
-      (sameColorResiduesParity (2 * m) k 1).card := by
+    (q5 (2 * m) k 0).card =
+      (q5 (2 * m) k 1).card := by
   by_cases hmo : Odd m
   · obtain ⟨t, ht⟩ := hmo
     let f : ℕ → ℕ := fun r => if r < m then r + m else r - m
@@ -423,11 +423,11 @@ theorem sameColorResidues_parity_balance {m k : ℕ} (hm : 0 < m)
       · rw [Nat.mod_eq_of_lt (by omega)]
       · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
         omega
-    apply parity_balance_of_involution (sameColorResidues (2 * m) k) f 0
+    apply q20 (q2 (2 * m) k) f 0
     · intro r hr
       have hrl : r < 2 * m := (Finset.mem_filter.mp hr).1 |> Finset.mem_range.mp
       rw [hform r hrl]
-      exact (sameColorResidues_half_shift hm hrl).mp hr
+      exact (q14 hm hrl).mp hr
     · intro r hr
       have hrl : r < 2 * m := (Finset.mem_filter.mp hr).1 |> Finset.mem_range.mp
       dsimp [f]
@@ -442,31 +442,31 @@ theorem sameColorResidues_parity_balance {m k : ℕ} (hm : 0 < m)
     have even_diff (a b : ℕ) (ha : Even a) (hb : Even b) : Even (a - b) := by
       rw [Nat.even_iff] at *
       omega
-    unfold sameColorResiduesParity
+    unfold q5
     by_cases hhalf : k ≤ m
-    · rw [sameColorResidues_eq_intervals hm₂ (by simpa using hhalf)]
+    · rw [q10 hm₂ (by simpa using hhalf)]
       simp only [Nat.mul_div_right m (by decide : 0 < 2)]
-      apply parity_balance_union
+      apply q23
       · apply Finset.disjoint_left.mpr
         simp only [Finset.mem_Ico]
         omega
-      · simpa using interval_parity_balance (a := 0) (b := m - k)
+      · simpa using q21 (a := 0) (b := m - k)
           (by simpa using even_diff m k hme hke) 0
       · have he : Even (2 * m - k - m) := by
           apply even_diff _ _ (even_diff _ _ (by simp) hke) hme
-        simpa using interval_parity_balance he 0
-    · rw [sameColorResidues_eq_intervals_large hm₂ (by simpa using Nat.lt_of_not_ge hhalf) (by omega)]
+        simpa using q21 he 0
+    · rw [q11 hm₂ (by simpa using Nat.lt_of_not_ge hhalf) (by omega)]
       simp only [Nat.mul_div_right m (by decide : 0 < 2)]
-      apply parity_balance_union
+      apply q23
       · apply Finset.disjoint_left.mpr
         simp only [Finset.mem_Ico]
         omega
       · have he : Even (m - (2 * m - k)) := even_diff _ _ hme (even_diff _ _ (by simp) hke)
-        simpa using interval_parity_balance he 0
+        simpa using q21 he 0
       · have he : Even (2 * m - (2 * m + m - k)) :=
           even_diff _ _ (by simp) (even_diff _ _
             (by simpa only [two_mul, add_assoc] using hme.add hme |>.add hme) hke)
-        simpa using interval_parity_balance he 0
+        simpa using q21 he 0
 
 end Paper170
 
@@ -485,13 +485,13 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-def naturalCrossingTuples (n : ℕ) : Finset (Fin 4 → ℕ) :=
-  (crossingTuples n).image (fun v i => (v i).val)
+def q25 (n : ℕ) : Finset (Fin 4 → ℕ) :=
+  (q1 n).image (fun v i => (v i).val)
 
-theorem mem_naturalCrossingTuples {n : ℕ} {v : Fin 4 → ℕ} :
-    v ∈ naturalCrossingTuples n ↔
+theorem q26 {n : ℕ} {v : Fin 4 → ℕ} :
+    v ∈ q25 n ↔
       v 0 < v 1 ∧ v 1 < v 2 ∧ v 2 < v 3 ∧ v 3 < n ∧
-        residueColor n (v 0 + v 2) = residueColor n (v 1 + v 3) := by
+        q0 n (v 0 + v 2) = q0 n (v 1 + v 3) := by
   constructor
   · intro hv
     obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hv
@@ -507,26 +507,26 @@ theorem mem_naturalCrossingTuples {n : ℕ} {v : Fin 4 → ℕ} :
     intro i
     fin_cases i <;> simp only [w, Fin.mk_lt_mk] <;> assumption
 
-theorem naturalCrossingTuples_card (n : ℕ) :
-    (naturalCrossingTuples n).card = (crossingTuples n).card := by
+theorem q27 (n : ℕ) :
+    (q25 n).card = (q1 n).card := by
   apply Finset.card_image_of_injective
   intro v w h
   funext i
   exact Fin.ext (congrFun h i)
 
-abbrev CyclicRecord := Σ _ : ℕ, ℕ × ℕ × ℕ
+abbrev q28 := Σ _ : ℕ, ℕ × ℕ × ℕ
 
-def cyclicRecords (n : ℕ) : Finset CyclicRecord :=
-  (Finset.Icc 2 (n - 2)).sigma (fun k => sameColorGapTuples n k)
+def q29 (n : ℕ) : Finset q28 :=
+  (Finset.Icc 2 (n - 2)).sigma (fun k => q3 n k)
 
-theorem mem_cyclicRecords {n k a g h : ℕ} :
-    (⟨k, a, g, h⟩ : CyclicRecord) ∈ cyclicRecords n ↔
+theorem q30 {n k a g h : ℕ} :
+    (⟨k, a, g, h⟩ : q28) ∈ q29 n ↔
       2 ≤ k ∧ k ≤ n - 2 ∧ a < n ∧ 1 ≤ g ∧ g ≤ k - 1 ∧
         1 ≤ h ∧ h ≤ n - k - 1 ∧
-          residueColor n (2 * a + g + h) = residueColor n (2 * a + g + h + k) := by
-  simp [cyclicRecords, sameColorGapTuples, and_assoc]
+          q0 n (2 * a + g + h) = q0 n (2 * a + g + h + k) := by
+  simp [q29, q3, and_assoc]
 
-def cyclicToOrdered (n : ℕ) (p : CyclicRecord) : Fin 4 × (Fin 4 → ℕ) :=
+def q31 (n : ℕ) (p : q28) : Fin 4 × (Fin 4 → ℕ) :=
   let k := p.1
   let a := p.2.1
   let b := a + p.2.2.1
@@ -537,7 +537,7 @@ def cyclicToOrdered (n : ℕ) (p : CyclicRecord) : Fin 4 × (Fin 4 → ℕ) :=
   else if b < n then (2, ![c - n, d - n, a, b])
   else (3, ![b - n, c - n, d - n, a])
 
-def orderedToCyclic (n : ℕ) (q : Fin 4 × (Fin 4 → ℕ)) : CyclicRecord :=
+def q32 (n : ℕ) (q : Fin 4 × (Fin 4 → ℕ)) : q28 :=
   let v := q.2
   match q.1.val with
   | 0 => ⟨(v 1 - v 0) + (v 3 - v 2), v 0, v 1 - v 0, v 2 - v 1⟩
@@ -545,59 +545,59 @@ def orderedToCyclic (n : ℕ) (q : Fin 4 × (Fin 4 → ℕ)) : CyclicRecord :=
   | 2 => ⟨(v 3 - v 2) + (v 1 - v 0), v 2, v 3 - v 2, v 0 + n - v 3⟩
   | _ => ⟨(v 0 + n - v 3) + (v 2 - v 1), v 3, v 0 + n - v 3, v 1 - v 0⟩
 
-theorem residueColor_shift_eq {n x y : ℕ} (t : ℕ) (h : x + t * n = y) :
-    residueColor n x = residueColor n y := by
+theorem q33 {n x y : ℕ} (t : ℕ) (h : x + t * n = y) :
+    q0 n x = q0 n y := by
   rw [← h]
-  simp [residueColor, Nat.add_mod]
+  simp [q0, Nat.add_mod]
 
-theorem cyclicToOrdered_spec {n k a g h : ℕ} (hk : 2 ≤ k) (_hkn : k ≤ n - 2)
+theorem q34 {n k a g h : ℕ} (hk : 2 ≤ k) (_hkn : k ≤ n - 2)
     (ha : a < n) (hg : 1 ≤ g) (hgk : g ≤ k - 1)
     (hh : 1 ≤ h) (hhn : h ≤ n - k - 1) :
-    let v := (cyclicToOrdered n ⟨k, a, g, h⟩).2
+    let v := (q31 n ⟨k, a, g, h⟩).2
     v 0 < v 1 ∧ v 1 < v 2 ∧ v 2 < v 3 ∧ v 3 < n ∧
-      (residueColor n (v 0 + v 2) = residueColor n (v 1 + v 3) ↔
-        residueColor n (2 * a + g + h) = residueColor n (2 * a + g + h + k)) := by
+      (q0 n (v 0 + v 2) = q0 n (v 1 + v 3) ↔
+        q0 n (2 * a + g + h) = q0 n (2 * a + g + h + k)) := by
   by_cases hd : a + k + h < n
-  · simp only [cyclicToOrdered, hd, ↓reduceIte, Matrix.cons_val_zero, Matrix.cons_val_one,
+  · simp only [q31, hd, ↓reduceIte, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
     refine ⟨by omega, by omega, by omega, by trivial, ?_⟩
     rw [show a + (a + g + h) = 2 * a + g + h by omega,
       show a + g + (a + k + h) = 2 * a + g + h + k by omega]
   · by_cases hc : a + g + h < n
-    · simp only [cyclicToOrdered, hd, hc, ↓reduceIte, Matrix.cons_val_zero,
+    · simp only [q31, hd, hc, ↓reduceIte, Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
       refine ⟨by omega, by omega, by omega, by trivial, ?_⟩
-      rw [residueColor_shift_eq 1 (show (a + k + h - n + (a + g)) + 1 * n =
+      rw [q33 1 (show (a + k + h - n + (a + g)) + 1 * n =
         2 * a + g + h + k by omega)]
       have he : a + (a + g + h) = 2 * a + g + h := by omega
       rw [he, eq_comm]
     · by_cases hb : a + g < n
-      · simp only [cyclicToOrdered, hd, hc, hb, ↓reduceIte, Matrix.cons_val_zero,
+      · simp only [q31, hd, hc, hb, ↓reduceIte, Matrix.cons_val_zero,
           Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
         refine ⟨by omega, by omega, by omega, by trivial, ?_⟩
-        rw [residueColor_shift_eq 1 (show (a + g + h - n + a) + 1 * n =
+        rw [q33 1 (show (a + g + h - n + a) + 1 * n =
           2 * a + g + h by omega),
-          residueColor_shift_eq 1 (show (a + k + h - n + (a + g)) + 1 * n =
+          q33 1 (show (a + k + h - n + (a + g)) + 1 * n =
           2 * a + g + h + k by omega)]
-      · simp only [cyclicToOrdered, hd, hc, hb, ↓reduceIte, Matrix.cons_val_zero,
+      · simp only [q31, hd, hc, hb, ↓reduceIte, Matrix.cons_val_zero,
           Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
         refine ⟨by omega, by omega, by omega, ha, ?_⟩
-        rw [residueColor_shift_eq 2 (show (a + g - n + (a + k + h - n)) + 2 * n =
+        rw [q33 2 (show (a + g - n + (a + k + h - n)) + 2 * n =
           2 * a + g + h + k by omega),
-          residueColor_shift_eq 1 (show (a + g + h - n + a) + 1 * n =
+          q33 1 (show (a + g + h - n + a) + 1 * n =
           2 * a + g + h by omega), eq_comm]
 
-theorem orderedToCyclic_bounds {n : ℕ} (j : Fin 4) (v : Fin 4 → ℕ)
+theorem q35 {n : ℕ} (j : Fin 4) (v : Fin 4 → ℕ)
     (h₀ : v 0 < v 1) (h₁ : v 1 < v 2) (h₂ : v 2 < v 3) (h₃ : v 3 < n) :
-    let p := orderedToCyclic n (j, v)
+    let p := q32 n (j, v)
     2 ≤ p.1 ∧ p.1 ≤ n - 2 ∧ p.2.1 < n ∧ 1 ≤ p.2.2.1 ∧
       p.2.2.1 ≤ p.1 - 1 ∧ 1 ≤ p.2.2.2 ∧ p.2.2.2 ≤ n - p.1 - 1 := by
-  fin_cases j <;> simp [orderedToCyclic] <;> omega
+  fin_cases j <;> simp [q32] <;> omega
 
-theorem orderedToCyclic_inverse {n : ℕ} (j : Fin 4) (v : Fin 4 → ℕ)
+theorem q36 {n : ℕ} (j : Fin 4) (v : Fin 4 → ℕ)
     (h₀ : v 0 < v 1) (h₁ : v 1 < v 2) (h₂ : v 2 < v 3) (h₃ : v 3 < n) :
-    cyclicToOrdered n (orderedToCyclic n (j, v)) = (j, v) := by
-  fin_cases j <;> simp (disch := omega) [orderedToCyclic, cyclicToOrdered]
+    q31 n (q32 n (j, v)) = (j, v) := by
+  fin_cases j <;> simp (disch := omega) [q32, q31]
   all_goals split_ifs <;> try omega
   all_goals
     apply Prod.ext
@@ -605,52 +605,52 @@ theorem orderedToCyclic_inverse {n : ℕ} (j : Fin 4) (v : Fin 4 → ℕ)
     · funext i
       fin_cases i <;> simp <;> omega
 
-theorem cyclicToOrdered_inverse {n k a g h : ℕ} (hk : 2 ≤ k) (_hkn : k ≤ n - 2)
+theorem q37 {n k a g h : ℕ} (hk : 2 ≤ k) (_hkn : k ≤ n - 2)
     (ha : a < n) (hg : 1 ≤ g) (hgk : g ≤ k - 1)
     (hh : 1 ≤ h) (hhn : h ≤ n - k - 1) :
-    orderedToCyclic n (cyclicToOrdered n ⟨k, a, g, h⟩) = ⟨k, a, g, h⟩ := by
-  unfold cyclicToOrdered
+    q32 n (q31 n ⟨k, a, g, h⟩) = ⟨k, a, g, h⟩ := by
+  unfold q31
   dsimp only
-  split_ifs <;> simp [orderedToCyclic] <;> omega
+  split_ifs <;> simp [q32] <;> omega
 
-theorem cyclicToOrdered_mem {n : ℕ} {p : CyclicRecord} (hp : p ∈ cyclicRecords n) :
-    cyclicToOrdered n p ∈ (Finset.univ : Finset (Fin 4)) ×ˢ naturalCrossingTuples n := by
+theorem q38 {n : ℕ} {p : q28} (hp : p ∈ q29 n) :
+    q31 n p ∈ (Finset.univ : Finset (Fin 4)) ×ˢ q25 n := by
   rcases p with ⟨k, a, g, h⟩
-  obtain ⟨hk, hkn, ha, hg, hgk, hh, hhn, hc⟩ := mem_cyclicRecords.mp hp
-  obtain ⟨h₀, h₁, h₂, h₃, he⟩ := cyclicToOrdered_spec hk hkn ha hg hgk hh hhn
+  obtain ⟨hk, hkn, ha, hg, hgk, hh, hhn, hc⟩ := q30.mp hp
+  obtain ⟨h₀, h₁, h₂, h₃, he⟩ := q34 hk hkn ha hg hgk hh hhn
   exact Finset.mem_product.mpr ⟨Finset.mem_univ _,
-    mem_naturalCrossingTuples.mpr ⟨h₀, h₁, h₂, h₃, he.mpr hc⟩⟩
+    q26.mpr ⟨h₀, h₁, h₂, h₃, he.mpr hc⟩⟩
 
-theorem orderedToCyclic_mem {n : ℕ} {q : Fin 4 × (Fin 4 → ℕ)}
-    (hq : q ∈ (Finset.univ : Finset (Fin 4)) ×ˢ naturalCrossingTuples n) :
-    orderedToCyclic n q ∈ cyclicRecords n := by
+theorem q39 {n : ℕ} {q : Fin 4 × (Fin 4 → ℕ)}
+    (hq : q ∈ (Finset.univ : Finset (Fin 4)) ×ˢ q25 n) :
+    q32 n q ∈ q29 n := by
   rcases q with ⟨j, v⟩
-  obtain ⟨h₀, h₁, h₂, h₃, hc⟩ := mem_naturalCrossingTuples.mp (Finset.mem_product.mp hq).2
-  obtain ⟨hk, hkn, ha, hg, hgk, hh, hhn⟩ := orderedToCyclic_bounds j v h₀ h₁ h₂ h₃
-  apply mem_cyclicRecords.mpr
+  obtain ⟨h₀, h₁, h₂, h₃, hc⟩ := q26.mp (Finset.mem_product.mp hq).2
+  obtain ⟨hk, hkn, ha, hg, hgk, hh, hhn⟩ := q35 j v h₀ h₁ h₂ h₃
+  apply q30.mpr
   refine ⟨hk, hkn, ha, hg, hgk, hh, hhn, ?_⟩
-  have he := (cyclicToOrdered_spec hk hkn ha hg hgk hh hhn).2.2.2.2
-  rw [show (⟨(orderedToCyclic n (j, v)).1, (orderedToCyclic n (j, v)).2.1,
-      (orderedToCyclic n (j, v)).2.2.1, (orderedToCyclic n (j, v)).2.2.2⟩ : CyclicRecord) =
-      orderedToCyclic n (j, v) from rfl, orderedToCyclic_inverse j v h₀ h₁ h₂ h₃] at he
+  have he := (q34 hk hkn ha hg hgk hh hhn).2.2.2.2
+  rw [show (⟨(q32 n (j, v)).1, (q32 n (j, v)).2.1,
+      (q32 n (j, v)).2.2.1, (q32 n (j, v)).2.2.2⟩ : q28) =
+      q32 n (j, v) from rfl, q36 j v h₀ h₁ h₂ h₃] at he
   exact he.mp hc
 
-theorem crossingTuples_cyclic_count {n : ℕ} (_hn : 3 ≤ n) :
-    4 * (crossingTuples n).card =
-      ∑ k ∈ Finset.Icc 2 (n - 2), (sameColorGapTuples n k).card := by
-  have hcard : (cyclicRecords n).card =
-      ((Finset.univ : Finset (Fin 4)) ×ˢ naturalCrossingTuples n).card := by
-    apply Finset.card_nbij' (cyclicToOrdered n) (orderedToCyclic n)
-    · exact fun _ hp => cyclicToOrdered_mem hp
-    · exact fun _ hq => orderedToCyclic_mem hq
+theorem q40 {n : ℕ} (_hn : 3 ≤ n) :
+    4 * (q1 n).card =
+      ∑ k ∈ Finset.Icc 2 (n - 2), (q3 n k).card := by
+  have hcard : (q29 n).card =
+      ((Finset.univ : Finset (Fin 4)) ×ˢ q25 n).card := by
+    apply Finset.card_nbij' (q31 n) (q32 n)
+    · exact fun _ hp => q38 hp
+    · exact fun _ hq => q39 hq
     · rintro ⟨k, a, g, h⟩ hp
-      obtain ⟨hk, hkn, ha, hg, hgk, hh, hhn, _⟩ := mem_cyclicRecords.mp hp
-      exact cyclicToOrdered_inverse hk hkn ha hg hgk hh hhn
+      obtain ⟨hk, hkn, ha, hg, hgk, hh, hhn, _⟩ := q30.mp hp
+      exact q37 hk hkn ha hg hgk hh hhn
     · rintro ⟨j, v⟩ hq
-      obtain ⟨h₀, h₁, h₂, h₃, _⟩ := mem_naturalCrossingTuples.mp (Finset.mem_product.mp hq).2
-      exact orderedToCyclic_inverse j v h₀ h₁ h₂ h₃
-  simpa only [cyclicRecords, Finset.card_sigma, Finset.card_product,
-    Finset.card_univ, Fintype.card_fin, naturalCrossingTuples_card] using hcard.symm
+      obtain ⟨h₀, h₁, h₂, h₃, _⟩ := q26.mp (Finset.mem_product.mp hq).2
+      exact q36 j v h₀ h₁ h₂ h₃
+  simpa only [q29, Finset.card_sigma, Finset.card_product,
+    Finset.card_univ, Fintype.card_fin, q27] using hcard.symm
 
 end Paper170
 
@@ -663,44 +663,44 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-def startingLabels (n k b : ℕ) : Finset ℕ :=
+def q41 (n k b : ℕ) : Finset ℕ :=
   (Finset.range n).filter (fun a =>
-    residueColor n (2 * a + b) = residueColor n (2 * a + b + k))
+    q0 n (2 * a + b) = q0 n (2 * a + b + k))
 
-theorem startingLabels_card_eq_sum {n : ℕ} (hn : 0 < n) (k b : ℕ) :
-    (startingLabels n k b).card =
-      ∑ r ∈ sameColorResidues n k, (residueFiber n b r).card := by
-  unfold residueFiber
+theorem q42 {n : ℕ} (hn : 0 < n) (k b : ℕ) :
+    (q41 n k b).card =
+      ∑ r ∈ q2 n k, (q4 n b r).card := by
+  unfold q4
   rw [Finset.sum_card_fiberwise_eq_card_filter]
   congr 1
   ext a
-  simp [startingLabels, sameColorResidues, residueColor,
+  simp [q41, q2, q0,
     Nat.mod_lt _ hn, Nat.add_mod]
 
-theorem startingLabels_card_odd {n : ℕ} (hn : Odd n) (k b : ℕ) :
-    (startingLabels n k b).card = (sameColorResidues n k).card := by
+theorem q43 {n : ℕ} (hn : Odd n) (k b : ℕ) :
+    (q41 n k b).card = (q2 n k).card := by
   have hpos : 0 < n := by obtain ⟨t, ht⟩ := hn; omega
-  rw [startingLabels_card_eq_sum hpos]
+  rw [q42 hpos]
   calc
-    (∑ r ∈ sameColorResidues n k, (residueFiber n b r).card) =
-        ∑ _r ∈ sameColorResidues n k, 1 := by
+    (∑ r ∈ q2 n k, (q4 n b r).card) =
+        ∑ _r ∈ q2 n k, 1 := by
       apply Finset.sum_congr rfl
       intro r hr
-      exact residueFiber_card_odd hn (Finset.mem_range.mp (Finset.mem_filter.mp hr).1)
+      exact q15 hn (Finset.mem_range.mp (Finset.mem_filter.mp hr).1)
     _ = _ := by simp
 
-theorem startingLabels_card_even {m : ℕ} (hm : 0 < m) (k b : ℕ) :
-    (startingLabels (2 * m) k b).card = 2 * (sameColorResiduesParity (2 * m) k (b % 2)).card := by
-  rw [startingLabels_card_eq_sum (by omega)]
+theorem q44 {m : ℕ} (hm : 0 < m) (k b : ℕ) :
+    (q41 (2 * m) k b).card = 2 * (q5 (2 * m) k (b % 2)).card := by
+  rw [q42 (by omega)]
   calc
-    (∑ r ∈ sameColorResidues (2 * m) k, (residueFiber (2 * m) b r).card) =
-        ∑ r ∈ sameColorResidues (2 * m) k, if r % 2 = b % 2 then 2 else 0 := by
+    (∑ r ∈ q2 (2 * m) k, (q4 (2 * m) b r).card) =
+        ∑ r ∈ q2 (2 * m) k, if r % 2 = b % 2 then 2 else 0 := by
       apply Finset.sum_congr rfl
       intro r hr
-      exact residueFiber_card_even hm (Finset.mem_range.mp (Finset.mem_filter.mp hr).1)
-    _ = _ := by rw [← Finset.sum_filter]; simp [sameColorResiduesParity, mul_comm]
+      exact q19 hm (Finset.mem_range.mp (Finset.mem_filter.mp hr).1)
+    _ = _ := by rw [← Finset.sum_filter]; simp [q5, mul_comm]
 
-theorem parity_partition (s : Finset ℕ) (b : ℕ) :
+theorem q45 (s : Finset ℕ) (b : ℕ) :
     (s.filter (fun r => (r + b) % 2 = 0)).card +
       (s.filter (fun r => (r + b) % 2 = 1)).card = s.card := by
   have he : s.filter (fun r => ¬(r + b) % 2 = 0) = s.filter (fun r => (r + b) % 2 = 1) := by
@@ -709,19 +709,19 @@ theorem parity_partition (s : Finset ℕ) (b : ℕ) :
   rw [← he]
   exact Finset.card_filter_add_card_filter_not (s := s) _
 
-theorem startingLabels_card_even_balanced {m k : ℕ} (hm : 0 < m)
+theorem q46 {m k : ℕ} (hm : 0 < m)
     (hk : 2 ≤ k) (hkn : k ≤ 2 * m - 2) (hparity : Odd m ∨ Even k) (b : ℕ) :
-    (startingLabels (2 * m) k b).card = (sameColorResidues (2 * m) k).card := by
-  rw [startingLabels_card_even hm]
-  have hbal := sameColorResidues_parity_balance hm hk hkn hparity
-  have htotal := parity_partition (sameColorResidues (2 * m) k) 0
+    (q41 (2 * m) k b).card = (q2 (2 * m) k).card := by
+  rw [q44 hm]
+  have hbal := q24 hm hk hkn hparity
+  have htotal := q45 (q2 (2 * m) k) 0
   simp only [Nat.add_zero] at htotal
-  change (sameColorResiduesParity (2 * m) k 0).card +
-    (sameColorResiduesParity (2 * m) k 1).card = _ at htotal
+  change (q5 (2 * m) k 0).card +
+    (q5 (2 * m) k 1).card = _ at htotal
   have hb : b % 2 = 0 ∨ b % 2 = 1 := Nat.mod_two_eq_zero_or_one b
   rcases hb with hb | hb <;> rw [hb] <;> omega
 
-theorem sum_parity_weights (s : Finset ℕ) (b x y : ℕ)
+theorem q47 (s : Finset ℕ) (b x y : ℕ)
     (hbal : (s.filter (fun r => (r + b) % 2 = 0)).card =
       (s.filter (fun r => (r + b) % 2 = 1)).card) :
     (∑ r ∈ s, 2 * (if (r + b) % 2 = 0 then x else y)) = s.card * (x + y) := by
@@ -730,41 +730,41 @@ theorem sum_parity_weights (s : Finset ℕ) (b x y : ℕ)
     rcases Nat.mod_two_eq_zero_or_one (r + b) with h | h <;> simp [h]
   rw [← Finset.mul_sum, Finset.sum_ite]
   simp only [Finset.sum_const, smul_eq_mul, he]
-  rw [← parity_partition s b, hbal]
+  rw [← q45 s b, hbal]
   ring
 
-theorem startingLabels_sum_odd_gap {m k : ℕ} (hm : 0 < m) (hk : Odd k) (b : ℕ) :
-    (∑ g ∈ Finset.Icc 1 (k - 1), (startingLabels (2 * m) k (g + b)).card) =
-      (k - 1) * (sameColorResidues (2 * m) k).card := by
-  simp_rw [startingLabels_card_even hm]
-  have hfun (g : ℕ) : (sameColorResiduesParity (2 * m) k ((g + b) % 2)).card =
-      if (g + b) % 2 = 0 then (sameColorResiduesParity (2 * m) k 0).card
-      else (sameColorResiduesParity (2 * m) k 1).card := by
+theorem q48 {m k : ℕ} (hm : 0 < m) (hk : Odd k) (b : ℕ) :
+    (∑ g ∈ Finset.Icc 1 (k - 1), (q41 (2 * m) k (g + b)).card) =
+      (k - 1) * (q2 (2 * m) k).card := by
+  simp_rw [q44 hm]
+  have hfun (g : ℕ) : (q5 (2 * m) k ((g + b) % 2)).card =
+      if (g + b) % 2 = 0 then (q5 (2 * m) k 0).card
+      else (q5 (2 * m) k 1).card := by
     rcases Nat.mod_two_eq_zero_or_one (g + b) with h | h <;> simp [h]
   simp_rw [hfun]
-  rw [sum_parity_weights _ _ _ _ (firstGapParity_balance hk b)]
-  have htotal := parity_partition (sameColorResidues (2 * m) k) 0
+  rw [q47 _ _ _ _ (q22 hk b)]
+  have htotal := q45 (q2 (2 * m) k) 0
   simp only [Nat.add_zero] at htotal
-  change (sameColorResiduesParity (2 * m) k 0).card +
-    (sameColorResiduesParity (2 * m) k 1).card = _ at htotal
+  change (q5 (2 * m) k 0).card +
+    (q5 (2 * m) k 1).card = _ at htotal
   rw [htotal, Nat.card_Icc]
   congr 1
 
-theorem sameColorGapTuples_card_eq_sum (n k : ℕ) :
-    (sameColorGapTuples n k).card =
+theorem q49 (n k : ℕ) :
+    (q3 n k).card =
       ∑ g₂ ∈ Finset.Icc 1 (n - k - 1), ∑ g₁ ∈ Finset.Icc 1 (k - 1),
-        (startingLabels n k (g₁ + g₂)).card := by
-  simp only [sameColorGapTuples, startingLabels, Finset.card_eq_sum_ones,
+        (q41 n k (g₁ + g₂)).card := by
+  simp only [q3, q41, Finset.card_eq_sum_ones,
     Finset.sum_filter, Finset.sum_product, Nat.add_assoc]
   rw [Finset.sum_comm]
   conv_lhs => arg 2; ext g₁; rw [Finset.sum_comm]
   rw [Finset.sum_comm]
 
-theorem sameColorGapTuples_card {n k : ℕ} (hn : 3 ≤ n) (hk : 2 ≤ k)
+theorem q50 {n k : ℕ} (hn : 3 ≤ n) (hk : 2 ≤ k)
     (hkn : k ≤ n - 2) :
-    (sameColorGapTuples n k).card = (k - 1) * (n - k - 1) *
-      (sameColorResidues n k).card := by
-  rw [sameColorGapTuples_card_eq_sum]
+    (q3 n k).card = (k - 1) * (n - k - 1) *
+      (q2 n k).card := by
+  rw [q49]
   rcases Nat.even_or_odd n with he | ho
   · obtain ⟨m, hm⟩ := he
     have heq : n = 2 * m := by omega
@@ -772,19 +772,19 @@ theorem sameColorGapTuples_card {n k : ℕ} (hn : 3 ≤ n) (hk : 2 ≤ k)
     subst n
     have hmp : 0 < m := by omega
     by_cases hpar : Odd m ∨ Even k
-    · simp_rw [startingLabels_card_even_balanced hmp hk hkn hpar]
+    · simp_rw [q46 hmp hk hkn hpar]
       simp only [Finset.sum_const, smul_eq_mul, Nat.card_Icc]
       have h₁ : k - 1 + 1 - 1 = k - 1 := by omega
       have h₂ : 2 * m - k - 1 + 1 - 1 = 2 * m - k - 1 := by omega
       rw [h₁, h₂]
       ring
     · have hko : Odd k := Nat.not_even_iff_odd.mp (fun h => hpar (Or.inr h))
-      simp_rw [startingLabels_sum_odd_gap hmp hko]
+      simp_rw [q48 hmp hko]
       simp only [Finset.sum_const, smul_eq_mul, Nat.card_Icc]
       have h₂ : 2 * m - k - 1 + 1 - 1 = 2 * m - k - 1 := by omega
       rw [h₂]
       ring
-  · simp_rw [startingLabels_card_odd ho]
+  · simp_rw [q43 ho]
     simp only [Finset.sum_const, smul_eq_mul, Nat.card_Icc]
     have h₁ : k - 1 + 1 - 1 = k - 1 := by omega
     have h₂ : n - k - 1 + 1 - 1 = n - k - 1 := by omega
@@ -802,27 +802,27 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-theorem crossingTuples_card {n : ℕ} (hn : 3 ≤ n) :
-    (crossingTuples n).card = hill n := by
-  have hcount : 4 * (crossingTuples n).card =
+theorem q51 {n : ℕ} (hn : 3 ≤ n) :
+    (q1 n).card = hill n := by
+  have hcount : 4 * (q1 n).card =
       (n / 2) * (n / 2 - 1) * (n - n / 2 - 1) * (n - n / 2 - 2) := by
-    rw [crossingTuples_cyclic_count hn]
+    rw [q40 hn]
     calc
-      (∑ k ∈ Finset.Icc 2 (n - 2), (sameColorGapTuples n k).card) =
+      (∑ k ∈ Finset.Icc 2 (n - 2), (q3 n k).card) =
           ∑ k ∈ Finset.Icc 2 (n - 2),
             (k - 1) * (n - k - 1) * (n - 2 * min k (n - k)) := by
         apply Finset.sum_congr rfl
         intro k hk
         have hk₁ := (Finset.mem_Icc.mp hk).1
         have hk₂ := (Finset.mem_Icc.mp hk).2
-        rw [sameColorGapTuples_card hn hk₁ hk₂, sameColorResidues_card hn hk₁ hk₂]
-      _ = _ := by rw [cyclic_count_pairing hn, crossing_sum_telescope hn]
+        rw [q50 hn hk₁ hk₂, q12 hn hk₁ hk₂]
+      _ = _ := by rw [q9 hn, q8 hn]
   have h₁ : n - n / 2 - 1 = (n - 1) / 2 := by omega
   have h₂ : n / 2 - 1 = (n - 2) / 2 := by omega
   have h₃ : n - n / 2 - 2 = (n - 3) / 2 := by omega
   rw [h₁, h₂, h₃] at hcount
   have hp : n / 2 * ((n - 1) / 2) * ((n - 2) / 2) * ((n - 3) / 2) =
-      4 * (crossingTuples n).card := by rw [hcount]; ring
+      4 * (q1 n).card := by rw [hcount]; ring
   rw [hill, hp]
   omega
 
@@ -867,11 +867,11 @@ open scoped BigOperators Classical
 
 namespace Paper170
 
-def squaredLength (x : Plane) : ℝ := x.1 ^ 2 + x.2 ^ 2
+def q54 (x : Plane) : ℝ := x.1 ^ 2 + x.2 ^ 2
 
-def det2 (x y : Plane) : ℝ := x.1 * y.2 - x.2 * y.1
+def q55 (x y : Plane) : ℝ := x.1 * y.2 - x.2 * y.1
 
-def segmentPoint (a b : Plane) (t : ℝ) : Plane := (1 - t) • a + t • b
+def q56 (a b : Plane) (t : ℝ) : Plane := (1 - t) • a + t • b
 
 variable {V E : Type} (G : OMA.S_arxiv_2009_03418.Graph V E)
 
@@ -886,12 +886,12 @@ structure PolygonalParametrization {a b : Plane} (γ : Path a b) where
   last : knot (Fin.last pieces) = 1
   affine : ∀ i : Fin pieces, ∀ t : unitInterval,
     knot i.castSucc ≤ t → t ≤ knot i.succ →
-    γ t = segmentPoint (γ (knot i.castSucc)) (γ (knot i.succ))
+    γ t = q56 (γ (knot i.castSucc)) (γ (knot i.succ))
       (((t : ℝ) - knot i.castSucc) / ((knot i.succ : ℝ) - knot i.castSucc))
 
 variable [Fintype V] [Fintype E]
 
-def inversion (z : Plane) : Plane := (z.1 / squaredLength z, z.2 / squaredLength z)
+def q57 (z : Plane) : Plane := (z.1 / q54 z, z.2 / q54 z)
 
 end Paper170
 
@@ -909,7 +909,7 @@ namespace Paper170Geometry
 
 open scoped BigOperators Classical
 
-theorem crossing_incident_iff (D : OMA.S_arxiv_2009_03418.AdmissibleDrawing graph) (x : Plane)
+theorem q58 (D : OMA.S_arxiv_2009_03418.AdmissibleDrawing graph) (x : Plane)
     (e f : Edge) (hef : e ≠ f)
     (he : x ∈ OMA.S_arxiv_2009_03418.edgeInterior D.toContinuousDrawing e)
     (hf : x ∈ OMA.S_arxiv_2009_03418.edgeInterior D.toContinuousDrawing f) (g : Edge) :
@@ -944,39 +944,39 @@ namespace Zarankiewicz
 
 open scoped Classical
 
-def det2 (u v : Plane) : ℝ := u.1*v.2-u.2*v.1
+def q55 (u v : Plane) : ℝ := u.1*v.2-u.2*v.1
 
-def segmentPoint (a b : Plane) (t : ℝ) : Plane := (1-t) • a+t • b
+def q56 (a b : Plane) (t : ℝ) : Plane := (1-t) • a+t • b
 
-def openSegmentTrace (a b : Plane) : Set Plane := segmentPoint a b '' Set.Ioo 0 1
+def q59 (a b : Plane) : Set Plane := q56 a b '' Set.Ioo 0 1
 
-def SegmentsCrossProperly (a b c d : Plane) : Prop :=
-  det2 (b-a) (d-c) ≠ 0 ∧
+def q60 (a b c d : Plane) : Prop :=
+  q55 (b-a) (d-c) ≠ 0 ∧
     ∃ t ∈ Set.Ioo (0 : ℝ) 1, ∃ u ∈ Set.Ioo (0 : ℝ) 1,
-      segmentPoint a b t = segmentPoint c d u
+      q56 a b t = q56 c d u
 
-def segmentCrossingSign (a b c d : Plane) : ℝ :=
-  if SegmentsCrossProperly a b c d then
-    (if 0 < det2 (b-a) (d-c) then 1 else -1) else 0
+def q61 (a b c d : Plane) : ℝ :=
+  if q60 a b c d then
+    (if 0 < q55 (b-a) (d-c) then 1 else -1) else 0
 
-@[simp] theorem segmentPoint_zero (a b : Plane) : segmentPoint a b 0 = a := by
-  simp [segmentPoint]
+@[simp] theorem segmentPoint_zero (a b : Plane) : q56 a b 0 = a := by
+  simp [q56]
 
-@[simp] theorem segmentPoint_one (a b : Plane) : segmentPoint a b 1 = b := by
-  simp [segmentPoint]
+@[simp] theorem segmentPoint_one (a b : Plane) : q56 a b 1 = b := by
+  simp [q56]
 
-theorem segmentPoint_reverse (a b : Plane) (t : ℝ) :
-    segmentPoint b a (1-t) = segmentPoint a b t := by
-  simp [segmentPoint, add_comm]
+theorem q62 (a b : Plane) (t : ℝ) :
+    q56 b a (1-t) = q56 a b t := by
+  simp [q56, add_comm]
 
-theorem det2_swap (u v : Plane) : det2 v u = -det2 u v := by
-  simp only [det2]
+theorem q63 (u v : Plane) : q55 v u = -q55 u v := by
+  simp only [q55]
   ring
 
-theorem segment_intersection_parameters_unique (a b c d : Plane)
-    (hn : det2 (b-a) (d-c) ≠ 0) (t u t' u' : ℝ)
-    (h : segmentPoint a b t = segmentPoint c d u)
-    (h' : segmentPoint a b t' = segmentPoint c d u') : t = t' ∧ u = u' := by
+theorem q64 (a b c d : Plane)
+    (hn : q55 (b-a) (d-c) ≠ 0) (t u t' u' : ℝ)
+    (h : q56 a b t = q56 c d u)
+    (h' : q56 a b t' = q56 c d u') : t = t' ∧ u = u' := by
   have h₁ := congrArg Prod.fst h
   have h₂ := congrArg Prod.snd h
   have h₁' := congrArg Prod.fst h'
@@ -985,11 +985,11 @@ theorem segment_intersection_parameters_unique (a b c d : Plane)
   change (1-t)*a.2+t*b.2 = (1-u)*c.2+u*d.2 at h₂
   change (1-t')*a.1+t'*b.1 = (1-u')*c.1+u'*d.1 at h₁'
   change (1-t')*a.2+t'*b.2 = (1-u')*c.2+u'*d.2 at h₂'
-  have ht : (t-t') * det2 (b-a) (d-c) = 0 := by
-    dsimp [det2]
+  have ht : (t-t') * q55 (b-a) (d-c) = 0 := by
+    dsimp [q55]
     linear_combination (d.2-c.2)*h₁ - (d.1-c.1)*h₂ - (d.2-c.2)*h₁' + (d.1-c.1)*h₂'
-  have hu : (u-u') * det2 (b-a) (d-c) = 0 := by
-    dsimp [det2]
+  have hu : (u-u') * q55 (b-a) (d-c) = 0 := by
+    dsimp [q55]
     linear_combination (b.2-a.2)*h₁ - (b.1-a.1)*h₂ - (b.2-a.2)*h₁' + (b.1-a.1)*h₂'
   exact ⟨sub_eq_zero.mp ((mul_eq_zero.mp ht).resolve_right hn),
     sub_eq_zero.mp ((mul_eq_zero.mp hu).resolve_right hn)⟩
@@ -1009,22 +1009,22 @@ namespace Zarankiewicz
 
 open scoped Classical
 
-theorem segmentsCrossProperly_swap (a b c d : Plane) :
-    SegmentsCrossProperly c d a b ↔ SegmentsCrossProperly a b c d := by
+theorem q65 (a b c d : Plane) :
+    q60 c d a b ↔ q60 a b c d := by
   constructor
   · rintro ⟨hn,t,ht,u,hu,he⟩
     refine ⟨?_,u,hu,t,ht,he.symm⟩
-    rw [det2_swap] at hn
+    rw [q63] at hn
     exact neg_ne_zero.mp hn
   · rintro ⟨hn,t,ht,u,hu,he⟩
     refine ⟨?_,u,hu,t,ht,he.symm⟩
-    rw [det2_swap]
+    rw [q63]
     exact neg_ne_zero.mpr hn
 
-theorem openSegment_intersection_subsingleton (a b c d : Plane)
-    (hn : det2 (b-a) (d-c) ≠ 0) : (openSegmentTrace a b ∩ openSegmentTrace c d).Subsingleton := by
+theorem q66 (a b c d : Plane)
+    (hn : q55 (b-a) (d-c) ≠ 0) : (q59 a b ∩ q59 c d).Subsingleton := by
   rintro x ⟨⟨t,ht,htx⟩,⟨u,hu,hux⟩⟩ y ⟨⟨t',ht',hty⟩,⟨u',hu',huy⟩⟩
-  have hh := segment_intersection_parameters_unique a b c d hn t u t' u'
+  have hh := q64 a b c d hn t u t' u'
     (htx.trans hux.symm) (hty.trans huy.symm)
   rw [← htx, ← hty, hh.1]
 
@@ -1041,41 +1041,41 @@ noncomputable section
 
 namespace Zarankiewicz
 
-def firstIntersectionParameter (a b c d : Plane) : ℝ :=
-  det2 (d-c) (a-c) / det2 (b-a) (d-c)
+def q67 (a b c d : Plane) : ℝ :=
+  q55 (d-c) (a-c) / q55 (b-a) (d-c)
 
-def secondIntersectionParameter (a b c d : Plane) : ℝ :=
-  -det2 (b-a) (c-a) / det2 (b-a) (d-c)
+def q68 (a b c d : Plane) : ℝ :=
+  -q55 (b-a) (c-a) / q55 (b-a) (d-c)
 
-theorem intersection_parameters_eq (a b c d : Plane) (hn : det2 (b-a) (d-c) ≠ 0) :
-    segmentPoint a b (firstIntersectionParameter a b c d) =
-      segmentPoint c d (secondIntersectionParameter a b c d) := by
+theorem q69 (a b c d : Plane) (hn : q55 (b-a) (d-c) ≠ 0) :
+    q56 a b (q67 a b c d) =
+      q56 c d (q68 a b c d) := by
   apply Prod.ext
-  · change (1-firstIntersectionParameter a b c d)*a.1+firstIntersectionParameter a b c d*b.1 =
-      (1-secondIntersectionParameter a b c d)*c.1+secondIntersectionParameter a b c d*d.1
-    unfold firstIntersectionParameter secondIntersectionParameter
+  · change (1-q67 a b c d)*a.1+q67 a b c d*b.1 =
+      (1-q68 a b c d)*c.1+q68 a b c d*d.1
+    unfold q67 q68
     field_simp
-    dsimp [det2]
+    dsimp [q55]
     ring
-  · change (1-firstIntersectionParameter a b c d)*a.2+firstIntersectionParameter a b c d*b.2 =
-      (1-secondIntersectionParameter a b c d)*c.2+secondIntersectionParameter a b c d*d.2
-    unfold firstIntersectionParameter secondIntersectionParameter
+  · change (1-q67 a b c d)*a.2+q67 a b c d*b.2 =
+      (1-q68 a b c d)*c.2+q68 a b c d*d.2
+    unfold q67 q68
     field_simp
-    dsimp [det2]
+    dsimp [q55]
     ring
 
-theorem segmentsCrossProperly_iff_parameters (a b c d : Plane) (hn : det2 (b-a) (d-c) ≠ 0) :
-    SegmentsCrossProperly a b c d ↔
-      firstIntersectionParameter a b c d ∈ Set.Ioo (0 : ℝ) 1 ∧
-      secondIntersectionParameter a b c d ∈ Set.Ioo (0 : ℝ) 1 := by
+theorem q70 (a b c d : Plane) (hn : q55 (b-a) (d-c) ≠ 0) :
+    q60 a b c d ↔
+      q67 a b c d ∈ Set.Ioo (0 : ℝ) 1 ∧
+      q68 a b c d ∈ Set.Ioo (0 : ℝ) 1 := by
   constructor
   · rintro ⟨_,t,ht,u,hu,he⟩
-    have hh := segment_intersection_parameters_unique a b c d hn t u
-      (firstIntersectionParameter a b c d) (secondIntersectionParameter a b c d)
-      he (intersection_parameters_eq a b c d hn)
+    have hh := q64 a b c d hn t u
+      (q67 a b c d) (q68 a b c d)
+      he (q69 a b c d hn)
     exact ⟨hh.1 ▸ ht,hh.2 ▸ hu⟩
   · rintro ⟨ht,hu⟩
-    exact ⟨hn,_,ht,_,hu,intersection_parameters_eq a b c d hn⟩
+    exact ⟨hn,_,ht,_,hu,q69 a b c d hn⟩
 
 end Zarankiewicz
 
@@ -1090,49 +1090,49 @@ noncomputable section
 
 namespace Zarankiewicz
 
-def orient2 (a b c : Plane) : ℝ := det2 (b-a) (c-a)
+def q71 (a b c : Plane) : ℝ := q55 (b-a) (c-a)
 
-theorem orient2_self_segment (a b : Plane) (t : ℝ) : orient2 a b (segmentPoint a b t) = 0 := by
-  dsimp [orient2, det2, segmentPoint]
+theorem q72 (a b : Plane) (t : ℝ) : q71 a b (q56 a b t) = 0 := by
+  dsimp [q71, q55, q56]
   ring
 
-theorem orient2_segment (a b c d : Plane) (u : ℝ) :
-    orient2 a b (segmentPoint c d u) = (1-u)*orient2 a b c+u*orient2 a b d := by
-  dsimp [orient2,det2,segmentPoint]
+theorem q73 (a b c d : Plane) (u : ℝ) :
+    q71 a b (q56 c d u) = (1-u)*q71 a b c+u*q71 a b d := by
+  dsimp [q71,q55,q56]
   ring
 
-theorem orient2_difference (a b c d : Plane) :
-    orient2 a b d-orient2 a b c = det2 (b-a) (d-c) := by
-  dsimp [orient2,det2]
+theorem q74 (a b c d : Plane) :
+    q71 a b d-q71 a b c = q55 (b-a) (d-c) := by
+  dsimp [q71,q55]
   ring
 
-theorem orient2_other_difference (a b c d : Plane) :
-    orient2 c d a-orient2 c d b = det2 (b-a) (d-c) := by
-  dsimp [orient2,det2]
+theorem q75 (a b c d : Plane) :
+    q71 c d a-q71 c d b = q55 (b-a) (d-c) := by
+  dsimp [q71,q55]
   ring
 
-theorem segmentCrossingSign_of_positive_sides (a b c d : Plane)
-    (hc : orient2 a b c < 0) (hd : 0 < orient2 a b d)
-    (ha : 0 < orient2 c d a) (hb : orient2 c d b < 0) :
-    segmentCrossingSign a b c d = 1 := by
-  have hdiff := orient2_difference a b c d
-  have hother := orient2_other_difference a b c d
-  have hdet : 0 < det2 (b-a) (d-c) := by linarith
-  have hcros : SegmentsCrossProperly a b c d := by
-    apply (segmentsCrossProperly_iff_parameters a b c d (ne_of_gt hdet)).mpr
+theorem q76 (a b c d : Plane)
+    (hc : q71 a b c < 0) (hd : 0 < q71 a b d)
+    (ha : 0 < q71 c d a) (hb : q71 c d b < 0) :
+    q61 a b c d = 1 := by
+  have hdiff := q74 a b c d
+  have hother := q75 a b c d
+  have hdet : 0 < q55 (b-a) (d-c) := by linarith
+  have hcros : q60 a b c d := by
+    apply (q70 a b c d (ne_of_gt hdet)).mpr
     constructor
-    · change 0 < orient2 c d a / det2 (b-a) (d-c) ∧ orient2 c d a / det2 (b-a) (d-c) < 1
+    · change 0 < q71 c d a / q55 (b-a) (d-c) ∧ q71 c d a / q55 (b-a) (d-c) < 1
       exact ⟨div_pos ha hdet, (div_lt_one hdet).mpr (by linarith)⟩
-    · change 0 < -orient2 a b c / det2 (b-a) (d-c) ∧ -orient2 a b c / det2 (b-a) (d-c) < 1
+    · change 0 < -q71 a b c / q55 (b-a) (d-c) ∧ -q71 a b c / q55 (b-a) (d-c) < 1
       exact ⟨div_pos (neg_pos.mpr hc) hdet, (div_lt_one hdet).mpr (by linarith)⟩
-  simp [segmentCrossingSign,hcros,hdet]
+  simp [q61,hcros,hdet]
 
-theorem not_segmentsCrossProperly_of_same_side (a b c d : Plane)
-    (hside : (0 < orient2 a b c ∧ 0 < orient2 a b d) ∨
-      (orient2 a b c < 0 ∧ orient2 a b d < 0)) : ¬ SegmentsCrossProperly a b c d := by
+theorem q77 (a b c d : Plane)
+    (hside : (0 < q71 a b c ∧ 0 < q71 a b d) ∨
+      (q71 a b c < 0 ∧ q71 a b d < 0)) : ¬ q60 a b c d := by
   rintro ⟨_,t,ht,u,hu,he⟩
-  have hzero := congrArg (orient2 a b) he
-  rw [orient2_self_segment,orient2_segment] at hzero
+  have hzero := congrArg (q71 a b) he
+  rw [q72,q73] at hzero
   have hpos : 0 < 1-u := by linarith [hu.2]
   rcases hside with ⟨hc,hd⟩ | ⟨hc,hd⟩
   · have := add_pos (mul_pos hpos hc) (mul_pos hu.1 hd)
@@ -1155,10 +1155,10 @@ namespace Zarankiewicz
 
 open scoped Topology Classical
 
-def SegmentPairTransverse (a b c d : Plane) : Prop :=
+def q78 (a b c d : Plane) : Prop :=
   ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ u ∈ Set.Icc (0 : ℝ) 1,
-    segmentPoint a b t = segmentPoint c d u →
-      det2 (b-a) (d-c) ≠ 0 ∧ t ∈ Set.Ioo (0 : ℝ) 1 ∧ u ∈ Set.Ioo (0 : ℝ) 1
+    q56 a b t = q56 c d u →
+      q55 (b-a) (d-c) ≠ 0 ∧ t ∈ Set.Ioo (0 : ℝ) 1 ∧ u ∈ Set.Ioo (0 : ℝ) 1
 
 end Zarankiewicz
 
@@ -1171,7 +1171,7 @@ namespace OAI
 
 namespace Zarankiewicz
 
-def intervalSegment (a b t : unitInterval) : unitInterval :=
+def q79 (a b t : unitInterval) : unitInterval :=
   ⟨(1-t.val)*a.val+t.val*b.val,by
     constructor
     · exact add_nonneg (mul_nonneg (sub_nonneg.mpr t.property.2) a.property.1)
@@ -1238,17 +1238,17 @@ noncomputable section
 
 namespace Zarankiewicz
 
-def rotateQuarter (v : Plane) : Plane := (-v.2,v.1)
+def q80 (v : Plane) : Plane := (-v.2,v.1)
 
-def squaredLength (v : Plane) : ℝ := v.1^2+v.2^2
+def q54 (v : Plane) : ℝ := v.1^2+v.2^2
 
-theorem squaredLength_pos (v : Plane) (hv : v ≠ 0) : 0 < squaredLength v := by
+theorem q81 (v : Plane) (hv : v ≠ 0) : 0 < q54 v := by
   have hx := sq_nonneg v.1
   have hy := sq_nonneg v.2
-  have hnon : 0 ≤ squaredLength v := by dsimp [squaredLength]; linarith
+  have hnon : 0 ≤ q54 v := by dsimp [q54]; linarith
   rcases eq_or_lt_of_le hnon with hzero | hpos
-  · have h₁ : v.1=0 := by dsimp [squaredLength] at hzero; nlinarith
-    have h₂ : v.2=0 := by dsimp [squaredLength] at hzero; nlinarith
+  · have h₁ : v.1=0 := by dsimp [q54] at hzero; nlinarith
+    have h₂ : v.2=0 := by dsimp [q54] at hzero; nlinarith
     exact False.elim (hv (Prod.ext h₁ h₂))
   · exact hpos
 
@@ -1267,20 +1267,20 @@ namespace Zarankiewicz
 
 open scoped Topology
 
-def dot2 (u v : Plane) : ℝ := u.1*v.1+u.2*v.2
+def q82 (u v : Plane) : ℝ := u.1*v.1+u.2*v.2
 
-theorem planar_vector_decomposition (u v : Plane) :
-    squaredLength u • v = dot2 u v • u+det2 u v • rotateQuarter u := by
-  apply Prod.ext <;> dsimp [squaredLength,dot2,det2,rotateQuarter] <;> ring
+theorem q83 (u v : Plane) :
+    q54 u • v = q82 u v • u+q55 u v • q80 u := by
+  apply Prod.ext <;> dsimp [q54,q82,q55,q80] <;> ring
 
-theorem vector_parallel_of_det_zero (u v : Plane) (hu : u ≠ 0) (h : det2 u v=0) :
-    v = (dot2 u v/squaredLength u) • u := by
-  have hs := ne_of_gt (squaredLength_pos u hu)
-  have hh := planar_vector_decomposition u v
+theorem q84 (u v : Plane) (hu : u ≠ 0) (h : q55 u v=0) :
+    v = (q82 u v/q54 u) • u := by
+  have hs := ne_of_gt (q81 u hu)
+  have hh := q83 u v
   rw [h,zero_smul,add_zero] at hh
   calc
-    v = (squaredLength u)⁻¹ • (squaredLength u • v) := by rw [smul_smul,inv_mul_cancel₀ hs,one_smul]
-    _ = (squaredLength u)⁻¹ • (dot2 u v • u) := by rw [hh]
+    v = (q54 u)⁻¹ • (q54 u • v) := by rw [smul_smul,inv_mul_cancel₀ hs,one_smul]
+    _ = (q54 u)⁻¹ • (q82 u v • u) := by rw [hh]
     _ = _ := by rw [smul_smul,div_eq_mul_inv,mul_comm]
 
 end Zarankiewicz
@@ -1303,8 +1303,8 @@ structure PolygonalParametrization {a b : Plane} (γ : Path a b) where
   first : knot 0=0
   last : knot (Fin.last pieces)=1
   affine : ∀ i : Fin pieces, ∀ t : unitInterval,
-    γ (intervalSegment (knot i.castSucc) (knot i.succ) t) =
-      segmentPoint (γ (knot i.castSucc)) (γ (knot i.succ)) t.val
+    γ (q79 (knot i.castSucc) (knot i.succ) t) =
+      q56 (γ (knot i.castSucc)) (γ (knot i.succ)) t.val
 
 end Zarankiewicz
 
@@ -1334,10 +1334,10 @@ open scoped BigOperators Classical
 
 namespace Paper170
 
-theorem segmentPoint_eq (a b : Plane) (t : ℝ) :
-    segmentPoint a b t = Zarankiewicz.segmentPoint a b t := rfl
+theorem q85 (a b : Plane) (t : ℝ) :
+    q56 a b t = Zarankiewicz.q56 a b t := rfl
 
-theorem squaredLength_pos {x : Plane} (hx : x ≠ 0) : 0 < squaredLength x := by
+theorem q81 {x : Plane} (hx : x ≠ 0) : 0 < q54 x := by
   have h0 : 0 ≤ x.1^2 := sq_nonneg x.1
   have h1 : 0 ≤ x.2^2 := sq_nonneg x.2
   change 0 < x.1^2 + x.2^2
@@ -1346,22 +1346,22 @@ theorem squaredLength_pos {x : Plane} (hx : x ≠ 0) : 0 < squaredLength x := by
   have hb : x.2 = 0 := by nlinarith
   exact hx (Prod.ext ha hb)
 
-theorem inversion_involutive : Function.Involutive inversion := by
+theorem q86 : Function.Involutive q57 := by
   intro x
   by_cases hx : x = 0
   · subst x
-    simp [inversion, squaredLength]
-  · have hq : squaredLength x ≠ 0 := ne_of_gt (squaredLength_pos hx)
-    have hlen : squaredLength (inversion x) = (squaredLength x)⁻¹ := by
-      change (x.1 / squaredLength x)^2 + (x.2 / squaredLength x)^2 = _
+    simp [q57, q54]
+  · have hq : q54 x ≠ 0 := ne_of_gt (q81 hx)
+    have hlen : q54 (q57 x) = (q54 x)⁻¹ := by
+      change (x.1 / q54 x)^2 + (x.2 / q54 x)^2 = _
       rw [div_pow, div_pow, ← add_div]
-      change squaredLength x / squaredLength x ^ 2 = (squaredLength x)⁻¹
+      change q54 x / q54 x ^ 2 = (q54 x)⁻¹
       field_simp [hq]
-    rw [inversion, hlen]
-    apply Prod.ext <;> simp [inversion, hq]
+    rw [q57, hlen]
+    apply Prod.ext <;> simp [q57, hq]
 
-theorem inversion_fixes_circle (x : Plane) (hx : squaredLength x = 1) : inversion x = x := by
-  simp [inversion, hx]
+theorem q87 (x : Plane) (hx : q54 x = 1) : q57 x = x := by
+  simp [q57, hx]
 
 end Paper170
 
@@ -1378,55 +1378,55 @@ noncomputable section
 
 namespace Zarankiewicz
 
-def circlePoint (t : ℝ) : Plane := ((1-t^2)/(1+t^2), 2*t/(1+t^2))
+def q88 (t : ℝ) : Plane := ((1-t^2)/(1+t^2), 2*t/(1+t^2))
 
-theorem circle_denominator_pos (t : ℝ) : 0 < 1+t^2 := by nlinarith [sq_nonneg t]
+theorem q89 (t : ℝ) : 0 < 1+t^2 := by nlinarith [sq_nonneg t]
 
-theorem circlePoint_on_unit_circle (t : ℝ) : (circlePoint t).1^2+(circlePoint t).2^2 = 1 := by
-  have h := ne_of_gt (circle_denominator_pos t)
-  dsimp [circlePoint]
+theorem q90 (t : ℝ) : (q88 t).1^2+(q88 t).2^2 = 1 := by
+  have h := ne_of_gt (q89 t)
+  dsimp [q88]
   field_simp
   ring
 
-theorem circlePoint_parameter (t : ℝ) : (circlePoint t).2/(1+(circlePoint t).1) = t := by
-  have h := ne_of_gt (circle_denominator_pos t)
-  have hden : 1+(circlePoint t).1 = 2/(1+t^2) := by
-    dsimp [circlePoint]
+theorem q91 (t : ℝ) : (q88 t).2/(1+(q88 t).1) = t := by
+  have h := ne_of_gt (q89 t)
+  have hden : 1+(q88 t).1 = 2/(1+t^2) := by
+    dsimp [q88]
     field_simp
     ring
   rw [hden]
-  dsimp [circlePoint]
+  dsimp [q88]
   field_simp
 
-theorem circlePoint_injective : Function.Injective circlePoint := by
+theorem q92 : Function.Injective q88 := by
   intro a b hab
   have hh := congrArg (fun z : Plane => z.2/(1+z.1)) hab
-  simpa only [circlePoint_parameter] using hh
+  simpa only [q91] using hh
 
-theorem circle_orient_formula (a b c : ℝ) :
-    orient2 (circlePoint a) (circlePoint b) (circlePoint c) =
+theorem q93 (a b c : ℝ) :
+    q71 (q88 a) (q88 b) (q88 c) =
       4*(b-a)*(c-a)*(c-b)/((1+a^2)*(1+b^2)*(1+c^2)) := by
-  have ha := ne_of_gt (circle_denominator_pos a)
-  have hb := ne_of_gt (circle_denominator_pos b)
-  have hc := ne_of_gt (circle_denominator_pos c)
-  dsimp [orient2,det2,circlePoint]
+  have ha := ne_of_gt (q89 a)
+  have hb := ne_of_gt (q89 b)
+  have hc := ne_of_gt (q89 c)
+  dsimp [q71,q55,q88]
   field_simp
   ring
 
-theorem circle_orient_pos (a b c : ℝ) (hab : a<b) (hbc : b<c) :
-    0 < orient2 (circlePoint a) (circlePoint b) (circlePoint c) := by
-  rw [circle_orient_formula]
+theorem q94 (a b c : ℝ) (hab : a<b) (hbc : b<c) :
+    0 < q71 (q88 a) (q88 b) (q88 c) := by
+  rw [q93]
   exact div_pos
     (mul_pos (mul_pos (mul_pos (by norm_num) (sub_pos.mpr hab))
       (sub_pos.mpr (hab.trans hbc))) (sub_pos.mpr hbc))
-    (mul_pos (mul_pos (circle_denominator_pos a) (circle_denominator_pos b)) (circle_denominator_pos c))
+    (mul_pos (mul_pos (q89 a) (q89 b)) (q89 c))
 
-theorem orient2_cycle (a b c : Plane) : orient2 b c a = orient2 a b c := by
-  dsimp [orient2,det2]
+theorem q95 (a b c : Plane) : q71 b c a = q71 a b c := by
+  dsimp [q71,q55]
   ring
 
-theorem orient2_swap_ends (a b c : Plane) : orient2 a c b = -orient2 a b c := by
-  exact det2_swap (b-a) (c-a)
+theorem q96 (a b c : Plane) : q71 a c b = -q71 a b c := by
+  exact q63 (b-a) (c-a)
 
 end Zarankiewicz
 
@@ -1441,7 +1441,7 @@ noncomputable section
 
 namespace Zarankiewicz
 
-theorem chart_image_mem_iff (e : OpenPartialHomeomorph Plane Plane) (A L : Set Plane)
+theorem q97 (e : OpenPartialHomeomorph Plane Plane) (A L : Set Plane)
     (h : e '' (e.source ∩ A)=e.target ∩ L) (x : Plane) (hx : x ∈ e.source) :
     x ∈ A ↔ e x ∈ L := by
   constructor
@@ -1468,61 +1468,61 @@ noncomputable section
 
 namespace Zarankiewicz
 
-def crossingCoordinates (o u v x : Plane) : Plane :=
-  (det2 (x-o) v/det2 u v,det2 u (x-o)/det2 u v)
+def q98 (o u v x : Plane) : Plane :=
+  (q55 (x-o) v/q55 u v,q55 u (x-o)/q55 u v)
 
-def crossingCoordinateInverse (o u v s : Plane) : Plane := o+s.1 • u+s.2 • v
+def q99 (o u v s : Plane) : Plane := o+s.1 • u+s.2 • v
 
-theorem crossingCoordinates_left_inverse (o u v : Plane) (h : det2 u v ≠ 0) (x : Plane) :
-    crossingCoordinateInverse o u v (crossingCoordinates o u v x)=x := by
+theorem q100 (o u v : Plane) (h : q55 u v ≠ 0) (x : Plane) :
+    q99 o u v (q98 o u v x)=x := by
   have hc := mul_inv_cancel₀ h
   apply Prod.ext
-  · dsimp [crossingCoordinateInverse,crossingCoordinates,det2] at *
+  · dsimp [q99,q98,q55] at *
     simp only [div_eq_mul_inv]
     linear_combination (x.1-o.1)*hc
-  · dsimp [crossingCoordinateInverse,crossingCoordinates,det2] at *
+  · dsimp [q99,q98,q55] at *
     simp only [div_eq_mul_inv]
     linear_combination (x.2-o.2)*hc
 
-theorem crossingCoordinates_right_inverse (o u v : Plane) (h : det2 u v ≠ 0) (s : Plane) :
-    crossingCoordinates o u v (crossingCoordinateInverse o u v s)=s := by
+theorem q101 (o u v : Plane) (h : q55 u v ≠ 0) (s : Plane) :
+    q98 o u v (q99 o u v s)=s := by
   have hc := mul_inv_cancel₀ h
   apply Prod.ext
-  · dsimp [crossingCoordinateInverse,crossingCoordinates,det2] at *
+  · dsimp [q99,q98,q55] at *
     simp only [div_eq_mul_inv]
     linear_combination s.1*hc
-  · dsimp [crossingCoordinateInverse,crossingCoordinates,det2] at *
+  · dsimp [q99,q98,q55] at *
     simp only [div_eq_mul_inv]
     linear_combination s.2*hc
 
-theorem crossingCoordinates_continuous (o u v : Plane) : Continuous (crossingCoordinates o u v) := by
-  unfold crossingCoordinates det2
+theorem q102 (o u v : Plane) : Continuous (q98 o u v) := by
+  unfold q98 q55
   fun_prop
 
-theorem crossingCoordinateInverse_continuous (o u v : Plane) : Continuous (crossingCoordinateInverse o u v) := by
-  unfold crossingCoordinateInverse
+theorem q103 (o u v : Plane) : Continuous (q99 o u v) := by
+  unfold q99
   fun_prop
 
-def crossingCoordinateChart (o u v : Plane) (h : det2 u v ≠ 0)
+def q104 (o u v : Plane) (h : q55 u v ≠ 0)
     (U : Set Plane) (hU : IsOpen U) : OpenPartialHomeomorph Plane Plane where
-  toFun := crossingCoordinates o u v
-  invFun := crossingCoordinateInverse o u v
-  source := crossingCoordinates o u v ⁻¹' U
+  toFun := q98 o u v
+  invFun := q99 o u v
+  source := q98 o u v ⁻¹' U
   target := U
   map_source' := fun {_} hx => hx
   map_target' := fun {s} hs => by
-    change crossingCoordinates o u v (crossingCoordinateInverse o u v s) ∈ U
-    rw [crossingCoordinates_right_inverse o u v h]
+    change q98 o u v (q99 o u v s) ∈ U
+    rw [q101 o u v h]
     exact hs
-  left_inv' := fun {x} _ => crossingCoordinates_left_inverse o u v h x
-  right_inv' := fun {s} _ => crossingCoordinates_right_inverse o u v h s
-  continuousOn_toFun := (crossingCoordinates_continuous o u v).continuousOn
-  continuousOn_invFun := (crossingCoordinateInverse_continuous o u v).continuousOn
-  open_source := hU.preimage (crossingCoordinates_continuous o u v)
+  left_inv' := fun {x} _ => q100 o u v h x
+  right_inv' := fun {s} _ => q101 o u v h s
+  continuousOn_toFun := (q102 o u v).continuousOn
+  continuousOn_invFun := (q103 o u v).continuousOn
+  open_source := hU.preimage (q102 o u v)
   open_target := hU
 
-@[simp] theorem crossingCoordinates_origin (o u v : Plane) : crossingCoordinates o u v o=(0,0) := by
-  simp [crossingCoordinates, det2]
+@[simp] theorem crossingCoordinates_origin (o u v : Plane) : q98 o u v o=(0,0) := by
+  simp [q98, q55]
 
 end Zarankiewicz
 
@@ -1535,29 +1535,29 @@ namespace OAI
 
 namespace Zarankiewicz
 
-theorem inverseCoordinates_first_segment (a b c d o : Plane) (t s : ℝ)
-    (ho : o=segmentPoint a b t) :
-    crossingCoordinateInverse o (b-a) (d-c) (s-t,0)=segmentPoint a b s := by
+theorem q105 (a b c d o : Plane) (t s : ℝ)
+    (ho : o=q56 a b t) :
+    q99 o (b-a) (d-c) (s-t,0)=q56 a b s := by
   rw [ho]
-  apply Prod.ext <;> dsimp [crossingCoordinateInverse,segmentPoint] <;> ring
+  apply Prod.ext <;> dsimp [q99,q56] <;> ring
 
-theorem inverseCoordinates_second_segment (a b c d o : Plane) (t s : ℝ)
-    (ho : o=segmentPoint c d t) :
-    crossingCoordinateInverse o (b-a) (d-c) (0,s-t)=segmentPoint c d s := by
+theorem q106 (a b c d o : Plane) (t s : ℝ)
+    (ho : o=q56 c d t) :
+    q99 o (b-a) (d-c) (0,s-t)=q56 c d s := by
   rw [ho]
-  apply Prod.ext <;> dsimp [crossingCoordinateInverse,segmentPoint] <;> ring
+  apply Prod.ext <;> dsimp [q99,q56] <;> ring
 
-theorem crossingCoordinates_first_segment (a b c d o : Plane) (t s : ℝ)
-    (hd : det2 (b-a) (d-c) ≠ 0) (ho : o=segmentPoint a b t) :
-    crossingCoordinates o (b-a) (d-c) (segmentPoint a b s)=(s-t,0) := by
-  rw [← inverseCoordinates_first_segment a b c d o t s ho]
-  exact crossingCoordinates_right_inverse o (b-a) (d-c) hd _
+theorem q107 (a b c d o : Plane) (t s : ℝ)
+    (hd : q55 (b-a) (d-c) ≠ 0) (ho : o=q56 a b t) :
+    q98 o (b-a) (d-c) (q56 a b s)=(s-t,0) := by
+  rw [← q105 a b c d o t s ho]
+  exact q101 o (b-a) (d-c) hd _
 
-theorem crossingCoordinates_second_segment (a b c d o : Plane) (t s : ℝ)
-    (hd : det2 (b-a) (d-c) ≠ 0) (ho : o=segmentPoint c d t) :
-    crossingCoordinates o (b-a) (d-c) (segmentPoint c d s)=(0,s-t) := by
-  rw [← inverseCoordinates_second_segment a b c d o t s ho]
-  exact crossingCoordinates_right_inverse o (b-a) (d-c) hd _
+theorem q108 (a b c d o : Plane) (t s : ℝ)
+    (hd : q55 (b-a) (d-c) ≠ 0) (ho : o=q56 c d t) :
+    q98 o (b-a) (d-c) (q56 c d s)=(0,s-t) := by
+  rw [← q106 a b c d o t s ho]
+  exact q101 o (b-a) (d-c) hd _
 
 end Zarankiewicz
 
@@ -1570,18 +1570,18 @@ noncomputable section
 
 namespace Zarankiewicz
 
-theorem properCrossing_openSegments (a b c d x : Plane) (hd : det2 (b-a) (d-c) ≠ 0)
-    (hx : x ∈ openSegmentTrace a b) (hy : x ∈ openSegmentTrace c d) :
-    ProperCrossing (openSegmentTrace a b) (openSegmentTrace c d) x := by
+theorem q109 (a b c d x : Plane) (hd : q55 (b-a) (d-c) ≠ 0)
+    (hx : x ∈ q59 a b) (hy : x ∈ q59 c d) :
+    ProperCrossing (q59 a b) (q59 c d) x := by
   obtain ⟨t,ht,hxt⟩ := hx
   obtain ⟨u,hu,hxu⟩ := hy
   let U : Set Plane := Set.Ioo (-t) (1-t) ×ˢ Set.Ioo (-u) (1-u)
   have hU : IsOpen U := isOpen_Ioo.prod isOpen_Ioo
-  let chart := crossingCoordinateChart x (b-a) (d-c) hd U hU
+  let chart := q104 x (b-a) (d-c) hd U hU
   have hzero : (0,0) ∈ U := ⟨⟨by linarith [ht.1],by linarith [ht.2]⟩,
     ⟨by linarith [hu.1],by linarith [hu.2]⟩⟩
   have hsource : x ∈ chart.source := by
-    change crossingCoordinates x (b-a) (d-c) x ∈ U
+    change q98 x (b-a) (d-c) x ∈ U
     rw [crossingCoordinates_origin]
     exact hzero
   refine ⟨chart,hsource,crossingCoordinates_origin x (b-a) (d-c),?_,?_⟩
@@ -1590,19 +1590,19 @@ theorem properCrossing_openSegments (a b c d x : Plane) (hd : det2 (b-a) (d-c) �
       refine ⟨chart.map_source hz.1,?_⟩
       obtain ⟨s,hs,he⟩ := hz.2
       rw [← he]
-      change (crossingCoordinates x (b-a) (d-c) (segmentPoint a b s)).2=0
-      rw [crossingCoordinates_first_segment a b c d x t s hd hxt.symm]
+      change (q98 x (b-a) (d-c) (q56 a b s)).2=0
+      rw [q107 a b c d x t s hd hxt.symm]
     · rintro y ⟨hy,hy0⟩
       have hs : t+y.1 ∈ Set.Ioo (0 : ℝ) 1 := ⟨by linarith [hy.1.1],by linarith [hy.1.2]⟩
-      have he : chart (segmentPoint a b (t+y.1))=y := by
-        change crossingCoordinates x (b-a) (d-c) (segmentPoint a b (t+y.1))=y
-        rw [crossingCoordinates_first_segment a b c d x t (t+y.1) hd hxt.symm]
+      have he : chart (q56 a b (t+y.1))=y := by
+        change q98 x (b-a) (d-c) (q56 a b (t+y.1))=y
+        rw [q107 a b c d x t (t+y.1) hd hxt.symm]
         apply Prod.ext
         · dsimp
           ring
         · exact hy0.symm
-      refine ⟨segmentPoint a b (t+y.1),⟨?_,⟨t+y.1,hs,rfl⟩⟩,he⟩
-      change chart (segmentPoint a b (t+y.1)) ∈ U
+      refine ⟨q56 a b (t+y.1),⟨?_,⟨t+y.1,hs,rfl⟩⟩,he⟩
+      change chart (q56 a b (t+y.1)) ∈ U
       rw [he]
       exact hy
   · apply Set.Subset.antisymm
@@ -1610,19 +1610,19 @@ theorem properCrossing_openSegments (a b c d x : Plane) (hd : det2 (b-a) (d-c) �
       refine ⟨chart.map_source hz.1,?_⟩
       obtain ⟨s,hs,he⟩ := hz.2
       rw [← he]
-      change (crossingCoordinates x (b-a) (d-c) (segmentPoint c d s)).1=0
-      rw [crossingCoordinates_second_segment a b c d x u s hd hxu.symm]
+      change (q98 x (b-a) (d-c) (q56 c d s)).1=0
+      rw [q108 a b c d x u s hd hxu.symm]
     · rintro y ⟨hy,hy0⟩
       have hs : u+y.2 ∈ Set.Ioo (0 : ℝ) 1 := ⟨by linarith [hy.2.1],by linarith [hy.2.2]⟩
-      have he : chart (segmentPoint c d (u+y.2))=y := by
-        change crossingCoordinates x (b-a) (d-c) (segmentPoint c d (u+y.2))=y
-        rw [crossingCoordinates_second_segment a b c d x u (u+y.2) hd hxu.symm]
+      have he : chart (q56 c d (u+y.2))=y := by
+        change q98 x (b-a) (d-c) (q56 c d (u+y.2))=y
+        rw [q108 a b c d x u (u+y.2) hd hxu.symm]
         apply Prod.ext
         · exact hy0.symm
         · dsimp
           ring
-      refine ⟨segmentPoint c d (u+y.2),⟨?_,⟨u+y.2,hs,rfl⟩⟩,he⟩
-      change chart (segmentPoint c d (u+y.2)) ∈ U
+      refine ⟨q56 c d (u+y.2),⟨?_,⟨u+y.2,hs,rfl⟩⟩,he⟩
+      change chart (q56 c d (u+y.2)) ∈ U
       rw [he]
       exact hy
 
@@ -1639,9 +1639,9 @@ noncomputable section
 
 namespace Zarankiewicz
 
-theorem squaredLength_add_smul (u v : Plane) (t : ℝ) :
-    squaredLength (u+t • v)=squaredLength u+2*t*dot2 u v+t^2*squaredLength v := by
-  dsimp [squaredLength,dot2]
+theorem q110 (u v : Plane) (t : ℝ) :
+    q54 (u+t • v)=q54 u+2*t*q82 u v+t^2*q54 v := by
+  dsimp [q54,q82]
   ring
 
 end Zarankiewicz
@@ -1657,39 +1657,39 @@ noncomputable section
 
 namespace Zarankiewicz
 
-theorem segmentPairTransverse_of_noncollinear_endpoints (a b c d : Plane)
-    (ha : orient2 c d a ≠ 0) (hb : orient2 c d b ≠ 0)
-    (hc : orient2 a b c ≠ 0) (hd : orient2 a b d ≠ 0) :
-    SegmentPairTransverse a b c d := by
+theorem q111 (a b c d : Plane)
+    (ha : q71 c d a ≠ 0) (hb : q71 c d b ≠ 0)
+    (hc : q71 a b c ≠ 0) (hd : q71 a b d ≠ 0) :
+    q78 a b c d := by
   intro t ht u hu he
-  have hdet : det2 (b-a) (d-c) ≠ 0 := by
+  have hdet : q55 (b-a) (d-c) ≠ 0 := by
     intro hz
-    have hdiff := orient2_difference a b c d
-    have heq : orient2 a b c=orient2 a b d := by linarith
-    have hh := congrArg (orient2 a b) he
-    rw [orient2_self_segment,orient2_segment,← heq] at hh
+    have hdiff := q74 a b c d
+    have heq : q71 a b c=q71 a b d := by linarith
+    have hh := congrArg (q71 a b) he
+    rw [q72,q73,← heq] at hh
     apply hc
     nlinarith
   have ht0 : t ≠ 0 := by
     intro h
     subst t
     rw [segmentPoint_zero] at he
-    exact ha (by rw [he,orient2_self_segment])
+    exact ha (by rw [he,q72])
   have ht1 : t ≠ 1 := by
     intro h
     subst t
     rw [segmentPoint_one] at he
-    exact hb (by rw [he,orient2_self_segment])
+    exact hb (by rw [he,q72])
   have hu0 : u ≠ 0 := by
     intro h
     subst u
     rw [segmentPoint_zero] at he
-    exact hc (by rw [← he,orient2_self_segment])
+    exact hc (by rw [← he,q72])
   have hu1 : u ≠ 1 := by
     intro h
     subst u
     rw [segmentPoint_one] at he
-    exact hd (by rw [← he,orient2_self_segment])
+    exact hd (by rw [← he,q72])
   exact ⟨hdet,⟨lt_of_le_of_ne ht.1 ht0.symm,lt_of_le_of_ne ht.2 ht1⟩,
     ⟨lt_of_le_of_ne hu.1 hu0.symm,lt_of_le_of_ne hu.2 hu1⟩⟩
 
@@ -1706,20 +1706,20 @@ noncomputable section
 
 namespace Zarankiewicz
 
-theorem round_circle_line_two_points (z a b c : Plane) (r : ℝ)
-    (ha : squaredLength (a-z)=r^2) (hb : squaredLength (b-z)=r^2)
-    (hc : squaredLength (c-z)=r^2) (hab : a ≠ b)
-    (hd : det2 (b-a) (c-a)=0) : c=a ∨ c=b := by
-  have hlen := squaredLength_pos (b-a) (sub_ne_zero.mpr (Ne.symm hab))
-  let t := dot2 (b-a) (c-a)/squaredLength (b-a)
-  have hp : c-a=t • (b-a) := vector_parallel_of_det_zero (b-a) (c-a)
+theorem q112 (z a b c : Plane) (r : ℝ)
+    (ha : q54 (a-z)=r^2) (hb : q54 (b-z)=r^2)
+    (hc : q54 (c-z)=r^2) (hab : a ≠ b)
+    (hd : q55 (b-a) (c-a)=0) : c=a ∨ c=b := by
+  have hlen := q81 (b-a) (sub_ne_zero.mpr (Ne.symm hab))
+  let t := q82 (b-a) (c-a)/q54 (b-a)
+  have hp : c-a=t • (b-a) := q84 (b-a) (c-a)
     (sub_ne_zero.mpr (Ne.symm hab)) hd
   have hba : (a-z)+(b-a)=b-z := by abel
   have hca : c-z=(a-z)+t • (b-a) := by rw [← hp]; abel
-  have h₁ := squaredLength_add_smul (a-z) (b-a) 1
+  have h₁ := q110 (a-z) (b-a) 1
   simp only [one_smul,hba,ha,hb,one_pow,one_mul] at h₁
-  rw [hca,squaredLength_add_smul,ha] at hc
-  have hh : t*(t-1)*squaredLength (b-a)=0 := by linear_combination hc+t*h₁
+  rw [hca,q110,ha] at hc
+  have hh : t*(t-1)*q54 (b-a)=0 := by linear_combination hc+t*h₁
   have ht := (mul_eq_zero.mp hh).resolve_right (ne_of_gt hlen)
   rcases mul_eq_zero.mp ht with ht | ht
   · left
@@ -1730,35 +1730,35 @@ theorem round_circle_line_two_points (z a b c : Plane) (r : ℝ)
     rw [ht1,one_smul] at hp
     exact sub_left_injective hp
 
-theorem round_circle_orient_ne_zero (z a b c : Plane) (r : ℝ)
-    (ha : squaredLength (a-z)=r^2) (hb : squaredLength (b-z)=r^2)
-    (hc : squaredLength (c-z)=r^2) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
-    orient2 a b c ≠ 0 := by
+theorem q113 (z a b c : Plane) (r : ℝ)
+    (ha : q54 (a-z)=r^2) (hb : q54 (b-z)=r^2)
+    (hc : q54 (c-z)=r^2) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    q71 a b c ≠ 0 := by
   intro hd
-  exact (round_circle_line_two_points z a b c r ha hb hc hab hd).elim
+  exact (q112 z a b c r ha hb hc hab hd).elim
     (fun h => hac h.symm) (fun h => hbc h.symm)
 
-theorem round_circle_chords_transverse (z a b c d : Plane) (r : ℝ)
-    (ha : squaredLength (a-z)=r^2) (hb : squaredLength (b-z)=r^2)
-    (hc : squaredLength (c-z)=r^2) (hd : squaredLength (d-z)=r^2)
+theorem q114 (z a b c d : Plane) (r : ℝ)
+    (ha : q54 (a-z)=r^2) (hb : q54 (b-z)=r^2)
+    (hc : q54 (c-z)=r^2) (hd : q54 (d-z)=r^2)
     (hab : a ≠ b) (hcd : c ≠ d) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d) :
-    SegmentPairTransverse a b c d := by
-  exact segmentPairTransverse_of_noncollinear_endpoints a b c d
-    (round_circle_orient_ne_zero z c d a r hc hd ha hcd hac.symm had.symm)
-    (round_circle_orient_ne_zero z c d b r hc hd hb hcd hbc.symm hbd.symm)
-    (round_circle_orient_ne_zero z a b c r ha hb hc hab hac hbc)
-    (round_circle_orient_ne_zero z a b d r ha hb hd hab had hbd)
+    q78 a b c d := by
+  exact q111 a b c d
+    (q113 z c d a r hc hd ha hcd hac.symm had.symm)
+    (q113 z c d b r hc hd hb hcd hbc.symm hbd.symm)
+    (q113 z a b c r ha hb hc hab hac hbc)
+    (q113 z a b d r ha hb hd hab had hbd)
 
-theorem round_chord_in_open_disk (z a b : Plane) (r : ℝ)
-    (ha : squaredLength (a-z)=r^2) (hb : squaredLength (b-z)=r^2)
+theorem q115 (z a b : Plane) (r : ℝ)
+    (ha : q54 (a-z)=r^2) (hb : q54 (b-z)=r^2)
     (hab : a ≠ b) (t : ℝ) (ht : t ∈ Set.Ioo (0 : ℝ) 1) :
-    squaredLength (segmentPoint a b t-z) < r^2 := by
-  have he : squaredLength (segmentPoint a b t-z)=
-      (1-t)*squaredLength (a-z)+t*squaredLength (b-z)-t*(1-t)*squaredLength (b-a) := by
-    dsimp [squaredLength,segmentPoint]
+    q54 (q56 a b t-z) < r^2 := by
+  have he : q54 (q56 a b t-z)=
+      (1-t)*q54 (a-z)+t*q54 (b-z)-t*(1-t)*q54 (b-a) := by
+    dsimp [q54,q56]
     ring
   have hp := mul_pos (mul_pos ht.1 (sub_pos.mpr ht.2))
-    (squaredLength_pos (b-a) (sub_ne_zero.mpr hab.symm))
+    (q81 (b-a) (sub_ne_zero.mpr hab.symm))
   rw [he,ha,hb]
   linarith
 
@@ -1781,36 +1781,36 @@ open scoped Classical
 
 namespace Paper170
 
-def chordInterior {n : ℕ} (p : Fin n → Plane) (e : CompleteEdge n) : Set Plane :=
-  (segmentPoint (p e.val.1) (p e.val.2)) '' Ioo (0 : ℝ) 1
+def q116 {n : ℕ} (p : Fin n → Plane) (e : CompleteEdge n) : Set Plane :=
+  (q56 (p e.val.1) (p e.val.2)) '' Ioo (0 : ℝ) 1
 
 structure CircleConfiguration (n : ℕ) where
   point : Fin n → Plane
   injective : Function.Injective point
-  on_circle : ∀ i, squaredLength (point i) = 1
+  on_circle : ∀ i, q54 (point i) = 1
   cyclic_order : ∀ i j k, i < j → j < k →
-    0 < det2 (point j - point i) (point k - point i)
+    0 < q55 (point j - point i) (point k - point i)
   no_antipodal : ∀ i j, i ≠ j → point i + point j ≠ 0
   no_triple_chords : ∀ e f g : CompleteEdge n, e ≠ f → e ≠ g → f ≠ g →
-    chordInterior point e ∩ chordInterior point f ∩ chordInterior point g = ∅
+    q116 point e ∩ q116 point f ∩ q116 point g = ∅
 
-def twoPageRoute {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n)
+def q117 {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n)
     (t : unitInterval) : Plane :=
-  let x := segmentPoint (C.point e.val.1) (C.point e.val.2) t.val
-  if residueColor n (e.val.1.val + e.val.2.val) then x else inversion x
+  let x := q56 (C.point e.val.1) (C.point e.val.2) t.val
+  if q0 n (e.val.1.val + e.val.2.val) then x else q57 x
 
 structure TwoPageDrawing {n : ℕ} (C : CircleConfiguration n)
     (D : AdmissibleDrawing (completeGraph n)) : Prop where
   vertex_eq : D.vertex = C.point
-  edge_eq : ∀ e t, D.edge e t = twoPageRoute C e t
+  edge_eq : ∀ e t, D.edge e t = q117 C e t
 
-def lineIntersectionPoint (a b c d : Plane) : Plane :=
-  a + (det2 (c - a) (d - c) / det2 (b - a) (d - c)) • (b - a)
+def q118 (a b c d : Plane) : Plane :=
+  a + (q55 (c - a) (d - c) / q55 (b - a) (d - c)) • (b - a)
 
-def crossingTuplePoint {n : ℕ} (C : CircleConfiguration n) (v : Fin 4 → Fin n) : Plane :=
-  let x := lineIntersectionPoint (C.point (v 0)) (C.point (v 2))
+def q119 {n : ℕ} (C : CircleConfiguration n) (v : Fin 4 → Fin n) : Plane :=
+  let x := q118 (C.point (v 0)) (C.point (v 2))
     (C.point (v 1)) (C.point (v 3))
-  if residueColor n ((v 0).val + (v 2).val) then x else inversion x
+  if q0 n ((v 0).val + (v 2).val) then x else q57 x
 
 end Paper170
 
@@ -1826,9 +1826,9 @@ open Set
 
 namespace Paper170
 
-theorem chordInterior_eq_unitIntervalImage {n : ℕ} (p : Fin n → Plane) (e : CompleteEdge n) :
-    chordInterior p e =
-      (fun t : unitInterval => segmentPoint (p e.val.1) (p e.val.2) t.val) ''
+theorem q120 {n : ℕ} (p : Fin n → Plane) (e : CompleteEdge n) :
+    q116 p e =
+      (fun t : unitInterval => q56 (p e.val.1) (p e.val.2) t.val) ''
         Ioo (0 : unitInterval) 1 := by
   ext x
   constructor
@@ -1837,23 +1837,23 @@ theorem chordInterior_eq_unitIntervalImage {n : ℕ} (p : Fin n → Plane) (e : 
   · rintro ⟨t, ht, rfl⟩
     exact ⟨t.val, ht, rfl⟩
 
-theorem twoPageRoute_image {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n) :
-    twoPageRoute C e '' Ioo (0 : unitInterval) 1 =
-      if residueColor n (e.val.1.val + e.val.2.val) then chordInterior C.point e
-      else inversion '' chordInterior C.point e := by
-  change (fun t => twoPageRoute C e t) '' _ = _
-  cases hc : residueColor n (e.val.1.val + e.val.2.val) <;>
-    simp [twoPageRoute, hc, chordInterior_eq_unitIntervalImage, Set.image_image]
+theorem q121 {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n) :
+    q117 C e '' Ioo (0 : unitInterval) 1 =
+      if q0 n (e.val.1.val + e.val.2.val) then q116 C.point e
+      else q57 '' q116 C.point e := by
+  change (fun t => q117 C e t) '' _ = _
+  cases hc : q0 n (e.val.1.val + e.val.2.val) <;>
+    simp [q117, hc, q120, Set.image_image]
 
-theorem twoPage_edgeInterior {n : ℕ} (C : CircleConfiguration n)
+theorem q122 {n : ℕ} (C : CircleConfiguration n)
     (D : AdmissibleDrawing (completeGraph n)) (hD : TwoPageDrawing C D)
     (e : CompleteEdge n) :
     edgeInterior D.toContinuousDrawing e =
-      if residueColor n (e.val.1.val + e.val.2.val) then chordInterior C.point e
-      else inversion '' chordInterior C.point e := by
+      if q0 n (e.val.1.val + e.val.2.val) then q116 C.point e
+      else q57 '' q116 C.point e := by
   change (D.edge e : unitInterval → Plane) '' _ = _
-  rw [show (D.edge e : unitInterval → Plane) = twoPageRoute C e from funext (hD.edge_eq e)]
-  exact twoPageRoute_image C e
+  rw [show (D.edge e : unitInterval → Plane) = q117 C e from funext (hD.edge_eq e)]
+  exact q121 C e
 
 end Paper170
 
@@ -1871,43 +1871,43 @@ open scoped Classical
 
 namespace Paper170
 
-theorem circle_points_noncollinear {n : ℕ} (p : Fin n → Plane)
-    (hp : Function.Injective p) (hc : ∀ i, squaredLength (p i) = 1)
+theorem q123 {n : ℕ} (p : Fin n → Plane)
+    (hp : Function.Injective p) (hc : ∀ i, q54 (p i) = 1)
     {i j k : Fin n} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
-    Zarankiewicz.orient2 (p i) (p j) (p k) ≠ 0 := by
-  apply Zarankiewicz.round_circle_orient_ne_zero 0 (p i) (p j) (p k) 1
-  · simpa only [sub_zero, one_pow, squaredLength, Zarankiewicz.squaredLength] using hc i
-  · simpa only [sub_zero, one_pow, squaredLength, Zarankiewicz.squaredLength] using hc j
-  · simpa only [sub_zero, one_pow, squaredLength, Zarankiewicz.squaredLength] using hc k
+    Zarankiewicz.q71 (p i) (p j) (p k) ≠ 0 := by
+  apply Zarankiewicz.q113 0 (p i) (p j) (p k) 1
+  · simpa only [sub_zero, one_pow, q54, Zarankiewicz.q54] using hc i
+  · simpa only [sub_zero, one_pow, q54, Zarankiewicz.q54] using hc j
+  · simpa only [sub_zero, one_pow, q54, Zarankiewicz.q54] using hc k
   · exact hp.ne hij
   · exact hp.ne hik
   · exact hp.ne hjk
 
-theorem open_chord_reverse {a b x : Plane} (hx : x ∈ Zarankiewicz.openSegmentTrace a b) :
-    x ∈ Zarankiewicz.openSegmentTrace b a := by
+theorem q124 {a b x : Plane} (hx : x ∈ Zarankiewicz.q59 a b) :
+    x ∈ Zarankiewicz.q59 b a := by
   obtain ⟨t, ht, rfl⟩ := hx
   exact ⟨1 - t, ⟨by linarith [ht.2], by linarith [ht.1]⟩,
-    Zarankiewicz.segmentPoint_reverse a b t⟩
+    Zarankiewicz.q62 a b t⟩
 
-theorem open_chords_common_start {a b c x : Plane}
-    (hn : Zarankiewicz.orient2 a b c ≠ 0)
-    (hx : x ∈ Zarankiewicz.openSegmentTrace a b)
-    (hy : x ∈ Zarankiewicz.openSegmentTrace a c) : False := by
+theorem q125 {a b c x : Plane}
+    (hn : Zarankiewicz.q71 a b c ≠ 0)
+    (hx : x ∈ Zarankiewicz.q59 a b)
+    (hy : x ∈ Zarankiewicz.q59 a c) : False := by
   obtain ⟨t, ht, he⟩ := hx
   obtain ⟨u, hu, hf⟩ := hy
-  have hz := congrArg (Zarankiewicz.orient2 a b) (he.trans hf.symm)
-  rw [Zarankiewicz.orient2_self_segment, Zarankiewicz.orient2_segment] at hz
-  have ha : Zarankiewicz.orient2 a b a = 0 := by simp [Zarankiewicz.orient2, Zarankiewicz.det2]
+  have hz := congrArg (Zarankiewicz.q71 a b) (he.trans hf.symm)
+  rw [Zarankiewicz.q72, Zarankiewicz.q73] at hz
+  have ha : Zarankiewicz.q71 a b a = 0 := by simp [Zarankiewicz.q71, Zarankiewicz.q55]
   rw [ha, mul_zero, zero_add] at hz
   exact hn ((mul_eq_zero.mp hz.symm).resolve_left (ne_of_gt hu.1))
 
-theorem circle_chord_endpoints_distinct {n : ℕ} (p : Fin n → Plane)
-    (hp : Function.Injective p) (hc : ∀ i, squaredLength (p i) = 1)
+theorem q126 {n : ℕ} (p : Fin n → Plane)
+    (hp : Function.Injective p) (hc : ∀ i, q54 (p i) = 1)
     (e f : CompleteEdge n) (hef : e ≠ f) (x : Plane)
-    (he : x ∈ chordInterior p e) (hf : x ∈ chordInterior p f) :
+    (he : x ∈ q116 p e) (hf : x ∈ q116 p f) :
     e.val.1 ≠ f.val.1 ∧ e.val.1 ≠ f.val.2 ∧ e.val.2 ≠ f.val.1 ∧ e.val.2 ≠ f.val.2 := by
-  have he' : x ∈ Zarankiewicz.openSegmentTrace (p e.val.1) (p e.val.2) := he
-  have hf' : x ∈ Zarankiewicz.openSegmentTrace (p f.val.1) (p f.val.2) := hf
+  have he' : x ∈ Zarankiewicz.q59 (p e.val.1) (p e.val.2) := he
+  have hf' : x ∈ Zarankiewicz.q59 (p f.val.1) (p f.val.2) := hf
   have hei : e.val.1 < e.val.2 := e.property
   have hfi : f.val.1 < f.val.2 := f.property
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -1915,32 +1915,32 @@ theorem circle_chord_endpoints_distinct {n : ℕ} (p : Fin n → Plane)
     have hother : e.val.2 ≠ f.val.2 := by
       intro hh
       exact hef (Subtype.ext (Prod.ext h hh))
-    have hn := circle_points_noncollinear p hp hc (ne_of_lt hei)
+    have hn := q123 p hp hc (ne_of_lt hei)
       (show e.val.1 ≠ f.val.2 by rw [h]; exact ne_of_lt hfi) hother
     rw [← h] at hf'
-    exact open_chords_common_start hn he' hf'
+    exact q125 hn he' hf'
   · intro h
-    have hn := circle_points_noncollinear p hp hc (ne_of_lt hei)
+    have hn := q123 p hp hc (ne_of_lt hei)
       (show e.val.1 ≠ f.val.1 by rw [h]; exact ne_of_gt hfi) (by omega)
-    have hf'' := open_chord_reverse hf'
+    have hf'' := q124 hf'
     rw [← h] at hf''
-    exact open_chords_common_start hn he' hf''
+    exact q125 hn he' hf''
   · intro h
-    have hn := circle_points_noncollinear p hp hc (ne_of_gt hei)
+    have hn := q123 p hp hc (ne_of_gt hei)
       (show e.val.2 ≠ f.val.2 by rw [h]; exact ne_of_lt hfi) (by omega)
-    have he'' := open_chord_reverse he'
+    have he'' := q124 he'
     rw [← h] at hf'
-    exact open_chords_common_start hn he'' hf'
+    exact q125 hn he'' hf'
   · intro h
     have hother : e.val.1 ≠ f.val.1 := by
       intro hh
       exact hef (Subtype.ext (Prod.ext hh h))
-    have hn := circle_points_noncollinear p hp hc (ne_of_gt hei)
+    have hn := q123 p hp hc (ne_of_gt hei)
       (show e.val.2 ≠ f.val.1 by rw [h]; exact ne_of_gt hfi) hother
-    have he'' := open_chord_reverse he'
-    have hf'' := open_chord_reverse hf'
+    have he'' := q124 he'
+    have hf'' := q124 hf'
     rw [← h] at hf''
-    exact open_chords_common_start hn he'' hf''
+    exact q125 hn he'' hf''
 
 end Paper170
 
@@ -1960,93 +1960,93 @@ namespace Paper170
 
 theorem CircleConfiguration.orient_inside {n : ℕ} (C : CircleConfiguration n)
     {i j k : Fin n} (hik : i < k) (hkj : k < j) :
-    Zarankiewicz.orient2 (C.point i) (C.point j) (C.point k) < 0 := by
-  rw [Zarankiewicz.orient2_swap_ends]
+    Zarankiewicz.q71 (C.point i) (C.point j) (C.point k) < 0 := by
+  rw [Zarankiewicz.q96]
   exact neg_neg_of_pos (C.cyclic_order i k j hik hkj)
 
 theorem CircleConfiguration.orient_outside {n : ℕ} (C : CircleConfiguration n)
     {i j k : Fin n} (hij : i < j) (hk : k < i ∨ j < k) :
-    0 < Zarankiewicz.orient2 (C.point i) (C.point j) (C.point k) := by
+    0 < Zarankiewicz.q71 (C.point i) (C.point j) (C.point k) := by
   rcases hk with hk | hk
-  · rw [Zarankiewicz.orient2_cycle (C.point k) (C.point i) (C.point j)]
+  · rw [Zarankiewicz.q95 (C.point k) (C.point i) (C.point j)]
     exact C.cyclic_order k i j hk hij
   · exact C.cyclic_order i j k hij hk
 
 theorem CircleConfiguration.alternating_cross {n : ℕ} (C : CircleConfiguration n)
     {i k j l : Fin n} (hik : i < k) (hkj : k < j) (hjl : j < l) :
-    Zarankiewicz.SegmentsCrossProperly (C.point i) (C.point j) (C.point k) (C.point l) := by
-  have hsign := Zarankiewicz.segmentCrossingSign_of_positive_sides
+    Zarankiewicz.q60 (C.point i) (C.point j) (C.point k) (C.point l) := by
+  have hsign := Zarankiewicz.q76
     (C.point i) (C.point j) (C.point k) (C.point l)
     (C.orient_inside hik hkj) (C.orient_outside (hik.trans hkj) (Or.inr hjl))
     (C.orient_outside (hkj.trans hjl) (Or.inl hik)) (C.orient_inside hkj hjl)
   by_contra h
-  simp [Zarankiewicz.segmentCrossingSign, h] at hsign
+  simp [Zarankiewicz.q61, h] at hsign
 
-theorem lineIntersectionPoint_eq_parameter (a b c d : Plane) :
-    lineIntersectionPoint a b c d =
-      Zarankiewicz.segmentPoint a b (Zarankiewicz.firstIntersectionParameter a b c d) := by
-  have hnum : det2 (c - a) (d - c) = Zarankiewicz.det2 (d - c) (a - c) := by
-    dsimp [det2, Zarankiewicz.det2]
+theorem q127 (a b c d : Plane) :
+    q118 a b c d =
+      Zarankiewicz.q56 a b (Zarankiewicz.q67 a b c d) := by
+  have hnum : q55 (c - a) (d - c) = Zarankiewicz.q55 (d - c) (a - c) := by
+    dsimp [q55, Zarankiewicz.q55]
     ring
-  unfold lineIntersectionPoint
+  unfold q118
   rw [hnum]
-  change a + Zarankiewicz.firstIntersectionParameter a b c d • (b - a) = _
-  ext <;> simp [Zarankiewicz.segmentPoint] <;> ring
+  change a + Zarankiewicz.q67 a b c d • (b - a) = _
+  ext <;> simp [Zarankiewicz.q56] <;> ring
 
-theorem open_chords_intersection_singleton (a b c d : Plane)
-    (h : Zarankiewicz.SegmentsCrossProperly a b c d) :
-    Zarankiewicz.openSegmentTrace a b ∩ Zarankiewicz.openSegmentTrace c d =
-      {lineIntersectionPoint a b c d} := by
-  have ht := (Zarankiewicz.segmentsCrossProperly_iff_parameters a b c d h.1).mp h
-  have hp : lineIntersectionPoint a b c d ∈
-      Zarankiewicz.openSegmentTrace a b ∩ Zarankiewicz.openSegmentTrace c d := by
-    rw [lineIntersectionPoint_eq_parameter]
-    exact ⟨⟨_, ht.1, rfl⟩, ⟨_, ht.2, (Zarankiewicz.intersection_parameters_eq a b c d h.1).symm⟩⟩
+theorem q128 (a b c d : Plane)
+    (h : Zarankiewicz.q60 a b c d) :
+    Zarankiewicz.q59 a b ∩ Zarankiewicz.q59 c d =
+      {q118 a b c d} := by
+  have ht := (Zarankiewicz.q70 a b c d h.1).mp h
+  have hp : q118 a b c d ∈
+      Zarankiewicz.q59 a b ∩ Zarankiewicz.q59 c d := by
+    rw [q127]
+    exact ⟨⟨_, ht.1, rfl⟩, ⟨_, ht.2, (Zarankiewicz.q69 a b c d h.1).symm⟩⟩
   ext x
   constructor
   · intro hx
-    exact (Zarankiewicz.openSegment_intersection_subsingleton a b c d h.1 hx hp)
+    exact (Zarankiewicz.q66 a b c d h.1 hx hp)
   · rintro rfl
     exact hp
 
-theorem circle_chord_intersection {n : ℕ} (C : CircleConfiguration n)
+theorem q129 {n : ℕ} (C : CircleConfiguration n)
     (e f : CompleteEdge n) (hef : e ≠ f) :
-    chordInterior C.point e ∩ chordInterior C.point f =
+    q116 C.point e ∩ q116 C.point f =
       if (e.val.1 < f.val.1 ∧ f.val.1 < e.val.2 ∧ e.val.2 < f.val.2) ∨
          (f.val.1 < e.val.1 ∧ e.val.1 < f.val.2 ∧ f.val.2 < e.val.2) then
-        {lineIntersectionPoint (C.point e.val.1) (C.point e.val.2)
+        {q118 (C.point e.val.1) (C.point e.val.2)
           (C.point f.val.1) (C.point f.val.2)}
       else ∅ := by
   by_cases halt : (e.val.1 < f.val.1 ∧ f.val.1 < e.val.2 ∧ e.val.2 < f.val.2) ∨
       (f.val.1 < e.val.1 ∧ e.val.1 < f.val.2 ∧ f.val.2 < e.val.2)
   · rw [if_pos halt]
-    apply open_chords_intersection_singleton
+    apply q128
     rcases halt with ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩
     · exact C.alternating_cross h₁ h₂ h₃
-    · exact (Zarankiewicz.segmentsCrossProperly_swap _ _ _ _).mp
+    · exact (Zarankiewicz.q65 _ _ _ _).mp
         (C.alternating_cross h₁ h₂ h₃)
   · rw [if_neg halt]
     apply Set.eq_empty_iff_forall_notMem.mpr
     intro x hx
-    obtain ⟨h02, h03, h12, h13⟩ := circle_chord_endpoints_distinct C.point C.injective
+    obtain ⟨h02, h03, h12, h13⟩ := q126 C.point C.injective
       C.on_circle e f hef x hx.1 hx.2
     have hei := e.property
     have hfi := f.property
-    have htrans := Zarankiewicz.round_circle_chords_transverse 0
+    have htrans := Zarankiewicz.q114 0
       (C.point e.val.1) (C.point e.val.2) (C.point f.val.1) (C.point f.val.2) 1
-      (by simpa only [sub_zero, one_pow, squaredLength, Zarankiewicz.squaredLength] using C.on_circle e.val.1)
-      (by simpa only [sub_zero, one_pow, squaredLength, Zarankiewicz.squaredLength] using C.on_circle e.val.2)
-      (by simpa only [sub_zero, one_pow, squaredLength, Zarankiewicz.squaredLength] using C.on_circle f.val.1)
-      (by simpa only [sub_zero, one_pow, squaredLength, Zarankiewicz.squaredLength] using C.on_circle f.val.2)
+      (by simpa only [sub_zero, one_pow, q54, Zarankiewicz.q54] using C.on_circle e.val.1)
+      (by simpa only [sub_zero, one_pow, q54, Zarankiewicz.q54] using C.on_circle e.val.2)
+      (by simpa only [sub_zero, one_pow, q54, Zarankiewicz.q54] using C.on_circle f.val.1)
+      (by simpa only [sub_zero, one_pow, q54, Zarankiewicz.q54] using C.on_circle f.val.2)
       (C.injective.ne (ne_of_lt hei)) (C.injective.ne (ne_of_lt hfi))
       (C.injective.ne h02) (C.injective.ne h03) (C.injective.ne h12) (C.injective.ne h13)
     obtain ⟨t, ht, he⟩ := hx.1
     obtain ⟨u, hu, hf⟩ := hx.2
     have heq := he.trans hf.symm
-    have hcross : Zarankiewicz.SegmentsCrossProperly (C.point e.val.1) (C.point e.val.2)
+    have hcross : Zarankiewicz.q60 (C.point e.val.1) (C.point e.val.2)
         (C.point f.val.1) (C.point f.val.2) :=
       ⟨(htrans t ⟨ht.1.le, ht.2.le⟩ u ⟨hu.1.le, hu.2.le⟩ heq).1, t, ht, u, hu, heq⟩
-    apply Zarankiewicz.not_segmentsCrossProperly_of_same_side _ _ _ _ _ hcross
+    apply Zarankiewicz.q77 _ _ _ _ _ hcross
     by_cases hinside : e.val.1 < f.val.1 ∧ f.val.1 < e.val.2
     · exact Or.inr ⟨C.orient_inside hinside.1 hinside.2,
         C.orient_inside (by omega) (by omega)⟩
@@ -2068,120 +2068,120 @@ open scoped Classical
 
 namespace Paper170
 
-@[simp] theorem inversion_zero : inversion 0 = 0 := by
-  simp [inversion, squaredLength]
+@[simp] theorem inversion_zero : q57 0 = 0 := by
+  simp [q57, q54]
 
-theorem inversion_ne_zero {x : Plane} (hx : x ≠ 0) : inversion x ≠ 0 := by
+theorem q130 {x : Plane} (hx : x ≠ 0) : q57 x ≠ 0 := by
   intro h
-  exact hx ((inversion_involutive x).symm.trans ((congrArg inversion h).trans inversion_zero))
+  exact hx ((q86 x).symm.trans ((congrArg q57 h).trans inversion_zero))
 
-theorem continuous_squaredLength : Continuous squaredLength := by
-  unfold squaredLength
+theorem q131 : Continuous q54 := by
+  unfold q54
   fun_prop
 
-theorem continuousAt_inversion {x : Plane} (hx : x ≠ 0) : ContinuousAt inversion x := by
-  have hq := ne_of_gt (squaredLength_pos hx)
-  exact (continuous_fst.continuousAt.div continuous_squaredLength.continuousAt hq).prodMk
-    (continuous_snd.continuousAt.div continuous_squaredLength.continuousAt hq)
+theorem q132 {x : Plane} (hx : x ≠ 0) : ContinuousAt q57 x := by
+  have hq := ne_of_gt (q81 hx)
+  exact (continuous_fst.continuousAt.div q131.continuousAt hq).prodMk
+    (continuous_snd.continuousAt.div q131.continuousAt hq)
 
-def inversionChart : OpenPartialHomeomorph Plane Plane where
-  toFun := inversion
-  invFun := inversion
+def q133 : OpenPartialHomeomorph Plane Plane where
+  toFun := q57
+  invFun := q57
   source := {x | x ≠ 0}
   target := {x | x ≠ 0}
-  map_source' := fun _ hx => inversion_ne_zero hx
-  map_target' := fun _ hx => inversion_ne_zero hx
-  left_inv' := fun x _ => inversion_involutive x
-  right_inv' := fun x _ => inversion_involutive x
-  continuousOn_toFun := fun _ hx => (continuousAt_inversion hx).continuousWithinAt
-  continuousOn_invFun := fun _ hx => (continuousAt_inversion hx).continuousWithinAt
+  map_source' := fun _ hx => q130 hx
+  map_target' := fun _ hx => q130 hx
+  left_inv' := fun x _ => q86 x
+  right_inv' := fun x _ => q86 x
+  continuousOn_toFun := fun _ hx => (q132 hx).continuousWithinAt
+  continuousOn_invFun := fun _ hx => (q132 hx).continuousWithinAt
   open_source := isClosed_singleton.isOpen_compl
   open_target := isClosed_singleton.isOpen_compl
 
-theorem inversion_chart_image (c : OpenPartialHomeomorph Plane Plane) (A L : Set Plane)
+theorem q134 (c : OpenPartialHomeomorph Plane Plane) (A L : Set Plane)
     (h : c '' (c.source ∩ A) = c.target ∩ L) :
-    (inversionChart.trans c) '' ((inversionChart.trans c).source ∩ inversion '' A) =
-      (inversionChart.trans c).target ∩ L := by
-  let e := inversionChart.trans c
+    (q133.trans c) '' ((q133.trans c).source ∩ q57 '' A) =
+      (q133.trans c).target ∩ L := by
+  let e := q133.trans c
   apply Set.Subset.antisymm
   · rintro y ⟨z, hz, rfl⟩
-    have hs : z ≠ 0 ∧ inversion z ∈ c.source := hz.1
+    have hs : z ≠ 0 ∧ q57 z ∈ c.source := hz.1
     obtain ⟨a, ha, rfl⟩ := hz.2
-    have hi : inversion (inversion a) ∈ A := (inversion_involutive a).symm ▸ ha
+    have hi : q57 (q57 a) ∈ A := (q86 a).symm ▸ ha
     exact ⟨e.map_source hz.1,
-      (Zarankiewicz.chart_image_mem_iff c A L h _ hs.2).mp hi⟩
+      (Zarankiewicz.q97 c A L h _ hs.2).mp hi⟩
   · rintro y ⟨hy, hL⟩
     have hz := e.map_target hy
-    have hs : e.symm y ≠ 0 ∧ inversion (e.symm y) ∈ c.source := hz
-    have he : c (inversion (e.symm y)) = y := e.right_inv hy
-    have ha : inversion (e.symm y) ∈ A :=
-      (Zarankiewicz.chart_image_mem_iff c A L h _ hs.2).mpr (he.symm ▸ hL)
-    exact ⟨e.symm y, ⟨hz, ⟨inversion (e.symm y), ha, inversion_involutive _⟩⟩,
+    have hs : e.symm y ≠ 0 ∧ q57 (e.symm y) ∈ c.source := hz
+    have he : c (q57 (e.symm y)) = y := e.right_inv hy
+    have ha : q57 (e.symm y) ∈ A :=
+      (Zarankiewicz.q97 c A L h _ hs.2).mpr (he.symm ▸ hL)
+    exact ⟨e.symm y, ⟨hz, ⟨q57 (e.symm y), ha, q86 _⟩⟩,
       e.right_inv hy⟩
 
 theorem ProperCrossing.inverted {A B : Set Plane} {x : Plane}
     (h : ProperCrossing A B x) (hx : x ≠ 0) :
-    ProperCrossing (inversion '' A) (inversion '' B) (inversion x) := by
+    ProperCrossing (q57 '' A) (q57 '' B) (q57 x) := by
   obtain ⟨c, hs, he, hA, hB⟩ := h.chart_exists
-  refine ⟨inversionChart.trans c, ⟨inversion_ne_zero hx, ?_⟩, ?_,
-    inversion_chart_image c A _ hA, inversion_chart_image c B _ hB⟩
-  · change inversion (inversion x) ∈ c.source
-    rwa [inversion_involutive]
-  · change c (inversion (inversion x)) = (0, 0)
-    rwa [inversion_involutive]
+  refine ⟨q133.trans c, ⟨q130 hx, ?_⟩, ?_,
+    q134 c A _ hA, q134 c B _ hB⟩
+  · change q57 (q57 x) ∈ c.source
+    rwa [q86]
+  · change c (q57 (q57 x)) = (0, 0)
+    rwa [q86]
 
-theorem squaredLength_inversion {x : Plane} (hx : x ≠ 0) :
-    squaredLength (inversion x) = (squaredLength x)⁻¹ := by
-  have hq := ne_of_gt (squaredLength_pos hx)
-  change (x.1 / squaredLength x)^2 + (x.2 / squaredLength x)^2 = _
+theorem q135 {x : Plane} (hx : x ≠ 0) :
+    q54 (q57 x) = (q54 x)⁻¹ := by
+  have hq := ne_of_gt (q81 hx)
+  change (x.1 / q54 x)^2 + (x.2 / q54 x)^2 = _
   rw [div_pow, div_pow, ← add_div]
-  change squaredLength x / squaredLength x ^ 2 = _
+  change q54 x / q54 x ^ 2 = _
   field_simp
 
-theorem chord_ne_zero {a b : Plane} (ha : squaredLength a = 1)
-    (hb : squaredLength b = 1) (hab : a + b ≠ 0) (t : ℝ) :
-    segmentPoint a b t ≠ 0 := by
+theorem q136 {a b : Plane} (ha : q54 a = 1)
+    (hb : q54 b = 1) (hab : a + b ≠ 0) (t : ℝ) :
+    q56 a b t ≠ 0 := by
   intro h
   have h0 := congrArg Prod.fst h
   have h1 := congrArg Prod.snd h
   change (1-t)*a.1+t*b.1=0 at h0
   change (1-t)*a.2+t*b.2=0 at h1
   have ht : t = 1/2 := by
-    have he : (1-t)^2 * squaredLength a = t^2 * squaredLength b := by
-      unfold squaredLength
+    have he : (1-t)^2 * q54 a = t^2 * q54 b := by
+      unfold q54
       linear_combination ((1-t)*a.1-t*b.1)*h0 + ((1-t)*a.2-t*b.2)*h1
     rw [ha, hb] at he
     nlinarith
   apply hab
   ext <;> dsimp <;> rw [ht] at h0 h1 <;> linarith
 
-theorem CircleConfiguration.chord_ne_zero {n : ℕ} (C : CircleConfiguration n)
+theorem CircleConfiguration.q136 {n : ℕ} (C : CircleConfiguration n)
     (e : CompleteEdge n) (t : ℝ) :
-    segmentPoint (C.point e.val.1) (C.point e.val.2) t ≠ 0 :=
-  Paper170.chord_ne_zero (C.on_circle _) (C.on_circle _)
+    q56 (C.point e.val.1) (C.point e.val.2) t ≠ 0 :=
+  Paper170.q136 (C.on_circle _) (C.on_circle _)
     (C.no_antipodal _ _ (ne_of_lt e.property)) t
 
 theorem CircleConfiguration.chord_inside {n : ℕ} (C : CircleConfiguration n)
-    (e : CompleteEdge n) {x : Plane} (hx : x ∈ chordInterior C.point e) :
-    squaredLength x < 1 := by
+    (e : CompleteEdge n) {x : Plane} (hx : x ∈ q116 C.point e) :
+    q54 x < 1 := by
   obtain ⟨t, ht, rfl⟩ := hx
-  simpa only [squaredLength, Zarankiewicz.squaredLength, sub_zero, one_pow, segmentPoint_eq] using
-    Zarankiewicz.round_chord_in_open_disk 0 (C.point e.val.1) (C.point e.val.2) 1
-      (by simpa only [squaredLength, Zarankiewicz.squaredLength, sub_zero, one_pow] using C.on_circle e.val.1)
-      (by simpa only [squaredLength, Zarankiewicz.squaredLength, sub_zero, one_pow] using C.on_circle e.val.2)
+  simpa only [q54, Zarankiewicz.q54, sub_zero, one_pow, q85] using
+    Zarankiewicz.q115 0 (C.point e.val.1) (C.point e.val.2) 1
+      (by simpa only [q54, Zarankiewicz.q54, sub_zero, one_pow] using C.on_circle e.val.1)
+      (by simpa only [q54, Zarankiewicz.q54, sub_zero, one_pow] using C.on_circle e.val.2)
       (C.injective.ne (ne_of_lt e.property)) t ht
 
 theorem CircleConfiguration.chord_mem_ne_zero {n : ℕ} (C : CircleConfiguration n)
-    (e : CompleteEdge n) {x : Plane} (hx : x ∈ chordInterior C.point e) : x ≠ 0 := by
+    (e : CompleteEdge n) {x : Plane} (hx : x ∈ q116 C.point e) : x ≠ 0 := by
   obtain ⟨t, _, rfl⟩ := hx
-  exact C.chord_ne_zero e t
+  exact C.q136 e t
 
 theorem CircleConfiguration.inverted_chord_outside {n : ℕ} (C : CircleConfiguration n)
-    (e : CompleteEdge n) {x : Plane} (hx : x ∈ inversion '' chordInterior C.point e) :
-    1 < squaredLength x := by
+    (e : CompleteEdge n) {x : Plane} (hx : x ∈ q57 '' q116 C.point e) :
+    1 < q54 x := by
   obtain ⟨y, hy, rfl⟩ := hx
-  rw [squaredLength_inversion (C.chord_mem_ne_zero e hy)]
-  exact (one_lt_inv₀ (squaredLength_pos (C.chord_mem_ne_zero e hy))).mpr (C.chord_inside e hy)
+  rw [q135 (C.chord_mem_ne_zero e hy)]
+  exact (one_lt_inv₀ (q81 (C.chord_mem_ne_zero e hy))).mpr (C.chord_inside e hy)
 
 end Paper170
 
@@ -2199,63 +2199,63 @@ open scoped Classical
 
 namespace Paper170
 
-theorem segmentPoint_injective {a b : Plane} (hab : a ≠ b) :
-    Function.Injective (segmentPoint a b) := by
+theorem q137 {a b : Plane} (hab : a ≠ b) :
+    Function.Injective (q56 a b) := by
   intro s t h
   apply AffineMap.lineMap_injective ℝ hab
-  simpa only [AffineMap.lineMap_apply_module, segmentPoint] using h
+  simpa only [AffineMap.lineMap_apply_module, q56] using h
 
-theorem continuous_segmentPoint (a b : Plane) : Continuous (segmentPoint a b) := by
-  unfold segmentPoint
+theorem q138 (a b : Plane) : Continuous (q56 a b) := by
+  unfold q56
   fun_prop
 
-theorem continuous_twoPageRoute {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n) :
-    Continuous (twoPageRoute C e) := by
-  have hseg : Continuous (fun t : unitInterval => segmentPoint (C.point e.val.1) (C.point e.val.2) t.val) :=
-    (continuous_segmentPoint _ _).comp continuous_subtype_val
-  change Continuous (fun t => twoPageRoute C e t)
-  cases hc : residueColor n (e.val.1.val + e.val.2.val)
+theorem q139 {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n) :
+    Continuous (q117 C e) := by
+  have hseg : Continuous (fun t : unitInterval => q56 (C.point e.val.1) (C.point e.val.2) t.val) :=
+    (q138 _ _).comp continuous_subtype_val
+  change Continuous (fun t => q117 C e t)
+  cases hc : q0 n (e.val.1.val + e.val.2.val)
   ·
-    simp only [twoPageRoute, hc, Bool.false_eq_true, ↓reduceIte]
+    simp only [q117, hc, Bool.false_eq_true, ↓reduceIte]
     exact continuous_iff_continuousAt.mpr (fun t =>
-      (continuousAt_inversion (C.chord_ne_zero e t.val)).comp
-        (f := fun u : unitInterval => segmentPoint (C.point e.val.1) (C.point e.val.2) u.val)
+      (q132 (C.q136 e t.val)).comp
+        (f := fun u : unitInterval => q56 (C.point e.val.1) (C.point e.val.2) u.val)
         hseg.continuousAt)
-  · simpa only [twoPageRoute, hc, ↓reduceIte] using hseg
+  · simpa only [q117, hc, ↓reduceIte] using hseg
 
-def twoPagePath {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n) :
+def q140 {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n) :
     Path (C.point e.val.1) (C.point e.val.2) where
-  toFun := twoPageRoute C e
-  continuous_toFun := continuous_twoPageRoute C e
+  toFun := q117 C e
+  continuous_toFun := q139 C e
   source' := by
-    simp [twoPageRoute, segmentPoint, inversion_fixes_circle _ (C.on_circle _)]
+    simp [q117, q56, q87 _ (C.on_circle _)]
   target' := by
-    simp [twoPageRoute, segmentPoint, inversion_fixes_circle _ (C.on_circle _)]
+    simp [q117, q56, q87 _ (C.on_circle _)]
 
-theorem twoPageRoute_injective {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n) :
-    Function.Injective (twoPageRoute C e) := by
-  have hseg := (segmentPoint_injective (C.injective.ne (ne_of_lt e.property))).comp
+theorem q141 {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n) :
+    Function.Injective (q117 C e) := by
+  have hseg := (q137 (C.injective.ne (ne_of_lt e.property))).comp
     (show Function.Injective (fun t : unitInterval => t.val) from Subtype.val_injective)
-  cases hc : residueColor n (e.val.1.val + e.val.2.val)
+  cases hc : q0 n (e.val.1.val + e.val.2.val)
   · intro s t h
     apply hseg
-    change segmentPoint (C.point e.val.1) (C.point e.val.2) s.val =
-      segmentPoint (C.point e.val.1) (C.point e.val.2) t.val
-    exact inversion_involutive.injective (by simpa only [twoPageRoute, hc, Bool.false_eq_true, ↓reduceIte] using h)
+    change q56 (C.point e.val.1) (C.point e.val.2) s.val =
+      q56 (C.point e.val.1) (C.point e.val.2) t.val
+    exact q86.injective (by simpa only [q117, hc, Bool.false_eq_true, ↓reduceIte] using h)
   · intro s t h
     apply hseg
-    change segmentPoint (C.point e.val.1) (C.point e.val.2) s.val =
-      segmentPoint (C.point e.val.1) (C.point e.val.2) t.val
-    simpa only [twoPageRoute, hc, ↓reduceIte] using h
+    change q56 (C.point e.val.1) (C.point e.val.2) s.val =
+      q56 (C.point e.val.1) (C.point e.val.2) t.val
+    simpa only [q117, hc, ↓reduceIte] using h
 
-theorem twoPageRoute_avoids_vertices {n : ℕ} (C : CircleConfiguration n)
+theorem q142 {n : ℕ} (C : CircleConfiguration n)
     (e : CompleteEdge n) (t : unitInterval) (ht : t ∈ Ioo (0 : unitInterval) 1) (v : Fin n) :
-    twoPageRoute C e t ≠ C.point v := by
-  have hmem : twoPageRoute C e t ∈ twoPageRoute C e '' Ioo (0 : unitInterval) 1 := ⟨t, ht, rfl⟩
-  rw [twoPageRoute_image] at hmem
+    q117 C e t ≠ C.point v := by
+  have hmem : q117 C e t ∈ q117 C e '' Ioo (0 : unitInterval) 1 := ⟨t, ht, rfl⟩
+  rw [q121] at hmem
   intro he
   rw [he] at hmem
-  cases hc : residueColor n (e.val.1.val + e.val.2.val)
+  cases hc : q0 n (e.val.1.val + e.val.2.val)
   · simp only [hc, Bool.false_eq_true, ↓reduceIte] at hmem
     have h := C.inverted_chord_outside e hmem
     rw [C.on_circle] at h
@@ -2265,19 +2265,19 @@ theorem twoPageRoute_avoids_vertices {n : ℕ} (C : CircleConfiguration n)
     rw [C.on_circle] at h
     exact (lt_irrefl _ h)
 
-def twoPageContinuous {n : ℕ} (C : CircleConfiguration n) :
+def q143 {n : ℕ} (C : CircleConfiguration n) :
     ContinuousDrawing (completeGraph n) where
   vertex := C.point
   vertex_injective := C.injective
-  edge := twoPagePath C
-  edge_injective := twoPageRoute_injective C
-  interior_avoids_vertices := twoPageRoute_avoids_vertices C
+  edge := q140 C
+  edge_injective := q141 C
+  interior_avoids_vertices := q142 C
 
-theorem twoPageContinuous_edgeInterior {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n) :
-    edgeInterior (twoPageContinuous C) e =
-      if residueColor n (e.val.1.val + e.val.2.val) then chordInterior C.point e
-      else inversion '' chordInterior C.point e :=
-  twoPageRoute_image C e
+theorem q144 {n : ℕ} (C : CircleConfiguration n) (e : CompleteEdge n) :
+    edgeInterior (q143 C) e =
+      if q0 n (e.val.1.val + e.val.2.val) then q116 C.point e
+      else q57 '' q116 C.point e :=
+  q121 C e
 
 end Paper170
 
@@ -2297,53 +2297,53 @@ namespace Paper170
 
 theorem CircleConfiguration.chord_proper {n : ℕ} (C : CircleConfiguration n)
     (e f : CompleteEdge n) (hef : e ≠ f) {x : Plane}
-    (hx : x ∈ chordInterior C.point e) (hy : x ∈ chordInterior C.point f) :
-    ProperCrossing (chordInterior C.point e) (chordInterior C.point f) x := by
-  have hp : x ∈ chordInterior C.point e ∩ chordInterior C.point f := ⟨hx, hy⟩
-  rw [circle_chord_intersection C e f hef] at hp
+    (hx : x ∈ q116 C.point e) (hy : x ∈ q116 C.point f) :
+    ProperCrossing (q116 C.point e) (q116 C.point f) x := by
+  have hp : x ∈ q116 C.point e ∩ q116 C.point f := ⟨hx, hy⟩
+  rw [q129 C e f hef] at hp
   split_ifs at hp with halt
-  · have hcross : Zarankiewicz.SegmentsCrossProperly (C.point e.val.1) (C.point e.val.2)
+  · have hcross : Zarankiewicz.q60 (C.point e.val.1) (C.point e.val.2)
         (C.point f.val.1) (C.point f.val.2) := by
       rcases halt with ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩
       · exact C.alternating_cross h₁ h₂ h₃
-      · exact (Zarankiewicz.segmentsCrossProperly_swap _ _ _ _).mp (C.alternating_cross h₁ h₂ h₃)
-    exact ⟨Zarankiewicz.properCrossing_openSegments _ _ _ _ x hcross.1 hx hy⟩
+      · exact (Zarankiewicz.q65 _ _ _ _).mp (C.alternating_cross h₁ h₂ h₃)
+    exact ⟨Zarankiewicz.q109 _ _ _ _ x hcross.1 hx hy⟩
   · exact hp.elim
 
 theorem CircleConfiguration.chord_inter_finite {n : ℕ} (C : CircleConfiguration n)
     (e f : CompleteEdge n) (hef : e ≠ f) :
-    (chordInterior C.point e ∩ chordInterior C.point f).Finite := by
-  rw [circle_chord_intersection C e f hef]
+    (q116 C.point e ∩ q116 C.point f).Finite := by
+  rw [q129 C e f hef]
   split_ifs <;> simp
 
 theorem CircleConfiguration.chord_inverted_disjoint {n : ℕ} (C : CircleConfiguration n)
     (e f : CompleteEdge n) :
-    Disjoint (chordInterior C.point e) (inversion '' chordInterior C.point f) := by
+    Disjoint (q116 C.point e) (q57 '' q116 C.point f) := by
   apply Set.disjoint_left.mpr
   intro x hx hy
   exact lt_asymm (C.chord_inside e hx) (C.inverted_chord_outside f hy)
 
-theorem twoPageContinuous_same_color {n : ℕ} (C : CircleConfiguration n)
+theorem q145 {n : ℕ} (C : CircleConfiguration n)
     (e f : CompleteEdge n) {x : Plane}
-    (hx : x ∈ edgeInterior (twoPageContinuous C) e)
-    (hy : x ∈ edgeInterior (twoPageContinuous C) f) :
-    residueColor n (e.val.1.val + e.val.2.val) =
-      residueColor n (f.val.1.val + f.val.2.val) := by
-  rw [twoPageContinuous_edgeInterior] at hx hy
-  cases he : residueColor n (e.val.1.val + e.val.2.val) <;>
-    cases hf : residueColor n (f.val.1.val + f.val.2.val) <;>
+    (hx : x ∈ edgeInterior (q143 C) e)
+    (hy : x ∈ edgeInterior (q143 C) f) :
+    q0 n (e.val.1.val + e.val.2.val) =
+      q0 n (f.val.1.val + f.val.2.val) := by
+  rw [q144] at hx hy
+  cases he : q0 n (e.val.1.val + e.val.2.val) <;>
+    cases hf : q0 n (f.val.1.val + f.val.2.val) <;>
     simp only [he, hf, Bool.false_eq_true, ↓reduceIte] at hx hy ⊢
   · exact (lt_asymm (C.inverted_chord_outside e hx) (C.chord_inside f hy)).elim
   · exact (lt_asymm (C.chord_inside e hx) (C.inverted_chord_outside f hy)).elim
 
-theorem twoPageContinuous_inter_finite {n : ℕ} (C : CircleConfiguration n)
+theorem q146 {n : ℕ} (C : CircleConfiguration n)
     (e f : CompleteEdge n) (hef : e ≠ f) :
-    (edgeInterior (twoPageContinuous C) e ∩ edgeInterior (twoPageContinuous C) f).Finite := by
-  rw [twoPageContinuous_edgeInterior, twoPageContinuous_edgeInterior]
-  cases he : residueColor n (e.val.1.val + e.val.2.val) <;>
-    cases hf : residueColor n (f.val.1.val + f.val.2.val) <;>
+    (edgeInterior (q143 C) e ∩ edgeInterior (q143 C) f).Finite := by
+  rw [q144, q144]
+  cases he : q0 n (e.val.1.val + e.val.2.val) <;>
+    cases hf : q0 n (f.val.1.val + f.val.2.val) <;>
     simp only [Bool.false_eq_true, ↓reduceIte]
-  · rw [← Set.image_inter inversion_involutive.injective]
+  · rw [← Set.image_inter q86.injective]
     exact (C.chord_inter_finite e f hef).image _
   · rw [(C.chord_inverted_disjoint f e).symm.inter_eq]
     exact Set.finite_empty
@@ -2351,12 +2351,12 @@ theorem twoPageContinuous_inter_finite {n : ℕ} (C : CircleConfiguration n)
     exact Set.finite_empty
   · exact C.chord_inter_finite e f hef
 
-theorem twoPageContinuous_crossings_finite {n : ℕ} (C : CircleConfiguration n) :
-    (crossingPoints (twoPageContinuous C)).Finite := by
-  have heq : crossingPoints (twoPageContinuous C) =
+theorem q147 {n : ℕ} (C : CircleConfiguration n) :
+    (crossingPoints (q143 C)).Finite := by
+  have heq : crossingPoints (q143 C) =
       ⋃ e : CompleteEdge n, ⋃ f : CompleteEdge n,
-        if e = f then ∅ else edgeInterior (twoPageContinuous C) e ∩
-          edgeInterior (twoPageContinuous C) f := by
+        if e = f then ∅ else edgeInterior (q143 C) e ∩
+          edgeInterior (q143 C) f := by
     ext x
     simp only [crossingPoints, mem_ofPred_eq, mem_iUnion]
     constructor
@@ -2373,57 +2373,57 @@ theorem twoPageContinuous_crossings_finite {n : ℕ} (C : CircleConfiguration n)
   intro f
   split_ifs with hef
   · exact Set.finite_empty
-  · exact twoPageContinuous_inter_finite C e f hef
+  · exact q146 C e f hef
 
-theorem twoPageContinuous_proper {n : ℕ} (C : CircleConfiguration n)
+theorem q148 {n : ℕ} (C : CircleConfiguration n)
     (e f : CompleteEdge n) (hef : e ≠ f) (x : Plane)
-    (hx : x ∈ edgeInterior (twoPageContinuous C) e)
-    (hy : x ∈ edgeInterior (twoPageContinuous C) f) :
-    ProperCrossing (edgeInterior (twoPageContinuous C) e)
-      (edgeInterior (twoPageContinuous C) f) x := by
-  have hc := twoPageContinuous_same_color C e f hx hy
-  simp only [twoPageContinuous_edgeInterior] at hx hy ⊢
+    (hx : x ∈ edgeInterior (q143 C) e)
+    (hy : x ∈ edgeInterior (q143 C) f) :
+    ProperCrossing (edgeInterior (q143 C) e)
+      (edgeInterior (q143 C) f) x := by
+  have hc := q145 C e f hx hy
+  simp only [q144] at hx hy ⊢
   rw [hc] at hx ⊢
-  cases hf : residueColor n (f.val.1.val + f.val.2.val) <;>
+  cases hf : q0 n (f.val.1.val + f.val.2.val) <;>
     simp only [hf, Bool.false_eq_true, ↓reduceIte] at hx hy ⊢
   · obtain ⟨a, ha, rfl⟩ := hx
     obtain ⟨b, hb, he⟩ := hy
-    have hba : b = a := inversion_involutive.injective he
+    have hba : b = a := q86.injective he
     subst b
     exact ProperCrossing.inverted (C.chord_proper e f hef ha hb) (C.chord_mem_ne_zero e ha)
   · exact C.chord_proper e f hef hx hy
 
-theorem twoPageContinuous_no_triples {n : ℕ} (C : CircleConfiguration n)
+theorem q149 {n : ℕ} (C : CircleConfiguration n)
     (e f g : CompleteEdge n) (hef : e ≠ f) (heg : e ≠ g) (hfg : f ≠ g) :
-    edgeInterior (twoPageContinuous C) e ∩ edgeInterior (twoPageContinuous C) f ∩
-      edgeInterior (twoPageContinuous C) g = ∅ := by
+    edgeInterior (q143 C) e ∩ edgeInterior (q143 C) f ∩
+      edgeInterior (q143 C) g = ∅ := by
   apply Set.eq_empty_iff_forall_notMem.mpr
   intro x hx
-  have hcf := twoPageContinuous_same_color C e f hx.1.1 hx.1.2
-  have hcg := twoPageContinuous_same_color C e g hx.1.1 hx.2
-  simp only [twoPageContinuous_edgeInterior, ← hcf, ← hcg] at hx
-  cases he : residueColor n (e.val.1.val + e.val.2.val) <;>
+  have hcf := q145 C e f hx.1.1 hx.1.2
+  have hcg := q145 C e g hx.1.1 hx.2
+  simp only [q144, ← hcf, ← hcg] at hx
+  cases he : q0 n (e.val.1.val + e.val.2.val) <;>
     simp only [he, Bool.false_eq_true, ↓reduceIte] at hx
-  · have hm : x ∈ inversion ''
-        (chordInterior C.point e ∩ chordInterior C.point f ∩ chordInterior C.point g) := by
-      rw [Set.image_inter inversion_involutive.injective,
-        Set.image_inter inversion_involutive.injective]
+  · have hm : x ∈ q57 ''
+        (q116 C.point e ∩ q116 C.point f ∩ q116 C.point g) := by
+      rw [Set.image_inter q86.injective,
+        Set.image_inter q86.injective]
       exact hx
     rw [C.no_triple_chords e f g hef heg hfg, Set.image_empty] at hm
     exact hm.elim
   · rw [C.no_triple_chords e f g hef heg hfg] at hx
     exact hx.elim
 
-def twoPageAdmissible {n : ℕ} (C : CircleConfiguration n) :
+def q150 {n : ℕ} (C : CircleConfiguration n) :
     AdmissibleDrawing (completeGraph n) where
-  toContinuousDrawing := twoPageContinuous C
-  crossings_finite := twoPageContinuous_crossings_finite C
-  crossings_proper := twoPageContinuous_proper C
-  no_triples := twoPageContinuous_no_triples C
+  toContinuousDrawing := q143 C
+  crossings_finite := q147 C
+  crossings_proper := q148 C
+  no_triples := q149 C
 
-theorem two_page_drawing_exists {n : ℕ} (C : CircleConfiguration n) :
+theorem q151 {n : ℕ} (C : CircleConfiguration n) :
     ∃ D : AdmissibleDrawing (completeGraph n), TwoPageDrawing C D :=
-  ⟨twoPageAdmissible C, rfl, fun _ _ => rfl⟩
+  ⟨q150 C, rfl, fun _ _ => rfl⟩
 
 end Paper170
 
@@ -2451,7 +2451,7 @@ namespace Zarankiewicz
 
 open scoped BigOperators
 
-theorem exists_box_avoiding_polynomials {σ κ : Type*} [Fintype κ]
+theorem q152 {σ κ : Type*} [Fintype κ]
     (P : κ → MvPolynomial σ ℝ) (hP : ∀ k, P k ≠ 0)
     (lo hi : σ → ℝ) (hinterval : ∀ i, lo i < hi i) :
     ∃ x : σ → ℝ, (∀ i, x i ∈ Set.Ioo (lo i) (hi i)) ∧ ∀ k, MvPolynomial.eval x (P k) ≠ 0 := by
@@ -2490,67 +2490,67 @@ open scoped Classical
 
 namespace Paper170
 
-def circleConcurrency {R : Type*} [CommRing R] (a b c d e f : R) : R :=
+def q153 {R : Type*} [CommRing R] (a b c d e f : R) : R :=
   (c + d) * e * f - c * d * (e + f) - (a + b) * (e * f - c * d) +
     a * b * (e + f - c - d)
 
-def circleLine (a b : ℝ) (z : Plane) : ℝ :=
+def q154 (a b : ℝ) (z : Plane) : ℝ :=
   (1 - a * b) * z.1 + (a + b) * z.2 - (1 + a * b)
 
-theorem circleLine_param (a b : ℝ) : circleLine a b (Zarankiewicz.circlePoint a) = 0 := by
-  have ha := ne_of_gt (Zarankiewicz.circle_denominator_pos a)
-  unfold circleLine Zarankiewicz.circlePoint
+theorem q155 (a b : ℝ) : q154 a b (Zarankiewicz.q88 a) = 0 := by
+  have ha := ne_of_gt (Zarankiewicz.q89 a)
+  unfold q154 Zarankiewicz.q88
   field_simp
   ring
 
-theorem circleLine_chord (a b t : ℝ) :
-    circleLine a b (segmentPoint (Zarankiewicz.circlePoint a) (Zarankiewicz.circlePoint b) t) = 0 := by
-  have ha := circleLine_param a b
-  have hb := circleLine_param b a
-  unfold circleLine at *
-  change (1 - a * b) * ((1 - t) * (Zarankiewicz.circlePoint a).1 + t * (Zarankiewicz.circlePoint b).1) +
-    (a + b) * ((1 - t) * (Zarankiewicz.circlePoint a).2 + t * (Zarankiewicz.circlePoint b).2) -
+theorem q156 (a b t : ℝ) :
+    q154 a b (q56 (Zarankiewicz.q88 a) (Zarankiewicz.q88 b) t) = 0 := by
+  have ha := q155 a b
+  have hb := q155 b a
+  unfold q154 at *
+  change (1 - a * b) * ((1 - t) * (Zarankiewicz.q88 a).1 + t * (Zarankiewicz.q88 b).1) +
+    (a + b) * ((1 - t) * (Zarankiewicz.q88 a).2 + t * (Zarankiewicz.q88 b).2) -
       (1 + a * b) = 0
   linear_combination (1 - t) * ha + t * hb
 
-theorem circleConcurrency_of_lines (a b c d e f : ℝ) (z : Plane)
-    (h₁ : circleLine a b z = 0) (h₂ : circleLine c d z = 0) (h₃ : circleLine e f z = 0) :
-    circleConcurrency a b c d e f = 0 := by
-  have he : 2 * circleConcurrency a b c d e f = 0 := by
-    unfold circleConcurrency circleLine at *
+theorem q157 (a b c d e f : ℝ) (z : Plane)
+    (h₁ : q154 a b z = 0) (h₂ : q154 c d z = 0) (h₃ : q154 e f z = 0) :
+    q153 a b c d e f = 0 := by
+  have he : 2 * q153 a b c d e f = 0 := by
+    unfold q153 q154 at *
     linear_combination
       -((1 - c * d) * (e + f) - (1 - e * f) * (c + d)) * h₁ -
       ((1 - e * f) * (a + b) - (1 - a * b) * (e + f)) * h₂ -
       ((1 - a * b) * (c + d) - (1 - c * d) * (a + b)) * h₃
   linarith
 
-def circleConcurrencyPolynomial {n : ℕ} (v : Fin 6 → Fin n) : MvPolynomial (Fin n) ℝ :=
-  circleConcurrency (MvPolynomial.X (v 0)) (MvPolynomial.X (v 1))
+def q158 {n : ℕ} (v : Fin 6 → Fin n) : MvPolynomial (Fin n) ℝ :=
+  q153 (MvPolynomial.X (v 0)) (MvPolynomial.X (v 1))
     (MvPolynomial.X (v 2)) (MvPolynomial.X (v 3))
     (MvPolynomial.X (v 4)) (MvPolynomial.X (v 5))
 
-theorem circleConcurrencyPolynomial_eval {n : ℕ} (v : Fin 6 → Fin n) (t : Fin n → ℝ) :
-    MvPolynomial.eval t (circleConcurrencyPolynomial v) =
-      circleConcurrency (t (v 0)) (t (v 1)) (t (v 2)) (t (v 3)) (t (v 4)) (t (v 5)) := by
-  simp [circleConcurrencyPolynomial, circleConcurrency]
+theorem q159 {n : ℕ} (v : Fin 6 → Fin n) (t : Fin n → ℝ) :
+    MvPolynomial.eval t (q158 v) =
+      q153 (t (v 0)) (t (v 1)) (t (v 2)) (t (v 3)) (t (v 4)) (t (v 5)) := by
+  simp [q158, q153]
 
-theorem circleConcurrencyPolynomial_ne_zero {n : ℕ} (v : Fin 6 → Fin n)
-    (hv : Function.Injective v) : circleConcurrencyPolynomial v ≠ 0 := by
+theorem q160 {n : ℕ} (v : Fin 6 → Fin n)
+    (hv : Function.Injective v) : q158 v ≠ 0 := by
   let t : Fin n → ℝ := fun i => if i = v 2 ∨ i = v 4 ∨ i = v 5 then 1 else 0
-  have he : MvPolynomial.eval t (circleConcurrencyPolynomial v) = 1 := by
-    rw [circleConcurrencyPolynomial_eval]
+  have he : MvPolynomial.eval t (q158 v) = 1 := by
+    rw [q159]
     simp only [t, hv.eq_iff]
-    norm_num [circleConcurrency, Fin.ext_iff]
+    norm_num [q153, Fin.ext_iff]
   intro hz
   rw [hz, map_zero] at he
   exact zero_ne_one he
 
-theorem circle_configuration_exists (n : ℕ) : Nonempty (CircleConfiguration n) := by
+theorem q161 (n : ℕ) : Nonempty (CircleConfiguration n) := by
   let I := {v : Fin 6 → Fin n // Function.Injective v}
   let : Fintype I := Fintype.ofFinite I
-  obtain ⟨t, ht, havoid⟩ := Zarankiewicz.exists_box_avoiding_polynomials
-    (fun v : I => circleConcurrencyPolynomial v.val)
-    (fun v => circleConcurrencyPolynomial_ne_zero v.val v.property)
+  obtain ⟨t, ht, havoid⟩ := Zarankiewicz.q152
+    (fun v : I => q158 v.val)
+    (fun v => q160 v.val v.property)
     (fun i : Fin n => 2 * (i.val : ℝ) + 1) (fun i : Fin n => 2 * (i.val : ℝ) + 2)
     (by intro i; linarith)
   have htmono : StrictMono t := by
@@ -2560,9 +2560,9 @@ theorem circle_configuration_exists (n : ℕ) : Nonempty (CircleConfiguration n)
   have htpos (i : Fin n) : 0 < t i := by
     have hnonneg : (0 : ℝ) ≤ i.val := Nat.cast_nonneg _
     linarith [(ht i).1]
-  let p := Zarankiewicz.circlePoint ∘ t
-  have hp : Function.Injective p := Zarankiewicz.circlePoint_injective.comp htmono.injective
-  have hcircle (i : Fin n) : squaredLength (p i) = 1 := Zarankiewicz.circlePoint_on_unit_circle (t i)
+  let p := Zarankiewicz.q88 ∘ t
+  have hp : Function.Injective p := Zarankiewicz.q92.comp htmono.injective
+  have hcircle (i : Fin n) : q54 (p i) = 1 := Zarankiewicz.q90 (t i)
   refine ⟨{
     point := p
     injective := hp
@@ -2571,19 +2571,19 @@ theorem circle_configuration_exists (n : ℕ) : Nonempty (CircleConfiguration n)
     no_antipodal := ?_
     no_triple_chords := ?_ }⟩
   · intro i j k hij hjk
-    exact Zarankiewicz.circle_orient_pos (t i) (t j) (t k) (htmono hij) (htmono hjk)
+    exact Zarankiewicz.q94 (t i) (t j) (t k) (htmono hij) (htmono hjk)
   · intro i j _ he
-    have hi : 0 < (p i).2 := div_pos (by linarith [htpos i]) (Zarankiewicz.circle_denominator_pos _)
-    have hj : 0 < (p j).2 := div_pos (by linarith [htpos j]) (Zarankiewicz.circle_denominator_pos _)
+    have hi : 0 < (p i).2 := div_pos (by linarith [htpos i]) (Zarankiewicz.q89 _)
+    have hj : 0 < (p j).2 := div_pos (by linarith [htpos j]) (Zarankiewicz.q89 _)
     have hz := congrArg Prod.snd he
     change (p i).2 + (p j).2 = 0 at hz
     linarith
   · intro e f g hef heg hfg
     apply Set.eq_empty_iff_forall_notMem.mpr
     intro z hz
-    have hEF := circle_chord_endpoints_distinct p hp hcircle e f hef z hz.1.1 hz.1.2
-    have hEG := circle_chord_endpoints_distinct p hp hcircle e g heg z hz.1.1 hz.2
-    have hFG := circle_chord_endpoints_distinct p hp hcircle f g hfg z hz.1.2 hz.2
+    have hEF := q126 p hp hcircle e f hef z hz.1.1 hz.1.2
+    have hEG := q126 p hp hcircle e g heg z hz.1.1 hz.2
+    have hFG := q126 p hp hcircle f g hfg z hz.1.2 hz.2
     let v : Fin 6 → Fin n := ![e.val.1, e.val.2, f.val.1, f.val.2, g.val.1, g.val.2]
     have hv : Function.Injective v := by
       intro i j heq
@@ -2592,13 +2592,13 @@ theorem circle_configuration_exists (n : ℕ) : Nonempty (CircleConfiguration n)
       have hg' := g.property
       fin_cases i <;> fin_cases j <;> norm_num [v, Fin.ext_iff] at heq ⊢ <;> omega
     have hne := havoid (⟨v, hv⟩ : I)
-    rw [circleConcurrencyPolynomial_eval] at hne
-    have hline (a : CompleteEdge n) (ha : z ∈ chordInterior p a) :
-        circleLine (t a.val.1) (t a.val.2) z = 0 := by
+    rw [q159] at hne
+    have hline (a : CompleteEdge n) (ha : z ∈ q116 p a) :
+        q154 (t a.val.1) (t a.val.2) z = 0 := by
       obtain ⟨u, _, rfl⟩ := ha
-      exact circleLine_chord _ _ u
+      exact q156 _ _ u
     apply hne
-    exact circleConcurrency_of_lines _ _ _ _ _ _ z
+    exact q157 _ _ _ _ _ _ z
       (hline e hz.1.1) (hline f hz.1.2) (hline g hz.2)
 
 end Paper170
@@ -2622,23 +2622,23 @@ open scoped Classical
 
 namespace Paper170
 
-lemma twoPage_meeting_chords {n : ℕ} (C : CircleConfiguration n)
+lemma q162 {n : ℕ} (C : CircleConfiguration n)
     (D : AdmissibleDrawing (completeGraph n)) (hD : TwoPageDrawing C D)
     (e f : CompleteEdge n) (x : Plane)
     (he : x ∈ edgeInterior D.toContinuousDrawing e)
     (hf : x ∈ edgeInterior D.toContinuousDrawing f) :
-    residueColor n (e.val.1.val + e.val.2.val) = residueColor n (f.val.1.val + f.val.2.val) ∧
-      ∃ y, y ∈ chordInterior C.point e ∩ chordInterior C.point f ∧
-        x = if residueColor n (e.val.1.val + e.val.2.val) then y else inversion y := by
-  rw [twoPage_edgeInterior C D hD e] at he
-  rw [twoPage_edgeInterior C D hD f] at hf
-  cases hec : residueColor n (e.val.1.val + e.val.2.val) <;>
-    cases hfc : residueColor n (f.val.1.val + f.val.2.val)
+    q0 n (e.val.1.val + e.val.2.val) = q0 n (f.val.1.val + f.val.2.val) ∧
+      ∃ y, y ∈ q116 C.point e ∩ q116 C.point f ∧
+        x = if q0 n (e.val.1.val + e.val.2.val) then y else q57 y := by
+  rw [q122 C D hD e] at he
+  rw [q122 C D hD f] at hf
+  cases hec : q0 n (e.val.1.val + e.val.2.val) <;>
+    cases hfc : q0 n (f.val.1.val + f.val.2.val)
   · simp only [hec, Bool.false_eq_true, ↓reduceIte] at he
     simp only [hfc, Bool.false_eq_true, ↓reduceIte] at hf
     obtain ⟨y, hy, rfl⟩ := he
     obtain ⟨z, hz, hzy⟩ := hf
-    have hzy' : z = y := inversion_involutive.injective hzy
+    have hzy' : z = y := q86.injective hzy
     subst z
     exact ⟨rfl, y, ⟨hy, hz⟩, rfl⟩
   · simp only [hec, Bool.false_eq_true, ↓reduceIte] at he
@@ -2655,51 +2655,51 @@ lemma twoPage_meeting_chords {n : ℕ} (C : CircleConfiguration n)
     simp only [hfc, ↓reduceIte] at hf
     exact ⟨rfl, x, ⟨he, hf⟩, rfl⟩
 
-lemma chord_meeting_alternates {n : ℕ} (C : CircleConfiguration n)
+lemma q163 {n : ℕ} (C : CircleConfiguration n)
     (e f : CompleteEdge n) (hef : e ≠ f) (y : Plane)
-    (hy : y ∈ chordInterior C.point e ∩ chordInterior C.point f) :
+    (hy : y ∈ q116 C.point e ∩ q116 C.point f) :
     ((e.val.1 < f.val.1 ∧ f.val.1 < e.val.2 ∧ e.val.2 < f.val.2) ∨
       (f.val.1 < e.val.1 ∧ e.val.1 < f.val.2 ∧ f.val.2 < e.val.2)) ∧
-      y = lineIntersectionPoint (C.point e.val.1) (C.point e.val.2)
+      y = q118 (C.point e.val.1) (C.point e.val.2)
         (C.point f.val.1) (C.point f.val.2) := by
-  rw [circle_chord_intersection C e f hef] at hy
+  rw [q129 C e f hef] at hy
   split_ifs at hy with h
   · exact ⟨h, hy⟩
   · exact hy.elim
 
-lemma twoPage_meeting_alternates {n : ℕ} (C : CircleConfiguration n)
+lemma q164 {n : ℕ} (C : CircleConfiguration n)
     (D : AdmissibleDrawing (completeGraph n)) (hD : TwoPageDrawing C D)
     (e f : CompleteEdge n) (hef : e ≠ f) (x : Plane)
     (he : x ∈ edgeInterior D.toContinuousDrawing e)
     (hf : x ∈ edgeInterior D.toContinuousDrawing f) :
-    residueColor n (e.val.1.val + e.val.2.val) = residueColor n (f.val.1.val + f.val.2.val) ∧
+    q0 n (e.val.1.val + e.val.2.val) = q0 n (f.val.1.val + f.val.2.val) ∧
     ((e.val.1 < f.val.1 ∧ f.val.1 < e.val.2 ∧ e.val.2 < f.val.2) ∨
       (f.val.1 < e.val.1 ∧ e.val.1 < f.val.2 ∧ f.val.2 < e.val.2)) ∧
-    x = if residueColor n (e.val.1.val + e.val.2.val) then
-      lineIntersectionPoint (C.point e.val.1) (C.point e.val.2) (C.point f.val.1) (C.point f.val.2)
-      else inversion (lineIntersectionPoint (C.point e.val.1) (C.point e.val.2)
+    x = if q0 n (e.val.1.val + e.val.2.val) then
+      q118 (C.point e.val.1) (C.point e.val.2) (C.point f.val.1) (C.point f.val.2)
+      else q57 (q118 (C.point e.val.1) (C.point e.val.2)
         (C.point f.val.1) (C.point f.val.2)) := by
-  obtain ⟨hc, y, hy, hx⟩ := twoPage_meeting_chords C D hD e f x he hf
-  obtain ⟨ho, rfl⟩ := chord_meeting_alternates C e f hef y hy
+  obtain ⟨hc, y, hy, hx⟩ := q162 C D hD e f x he hf
+  obtain ⟨ho, rfl⟩ := q163 C e f hef y hy
   exact ⟨hc, ho, hx⟩
 
-lemma pagePoint_mem_edge {n : ℕ} (C : CircleConfiguration n)
+lemma q165 {n : ℕ} (C : CircleConfiguration n)
     (D : AdmissibleDrawing (completeGraph n)) (hD : TwoPageDrawing C D)
-    (e : CompleteEdge n) (y : Plane) (hy : y ∈ chordInterior C.point e) :
-    (if residueColor n (e.val.1.val + e.val.2.val) then y else inversion y) ∈
+    (e : CompleteEdge n) (y : Plane) (hy : y ∈ q116 C.point e) :
+    (if q0 n (e.val.1.val + e.val.2.val) then y else q57 y) ∈
       edgeInterior D.toContinuousDrawing e := by
-  rw [twoPage_edgeInterior C D hD]
-  cases h : residueColor n (e.val.1.val + e.val.2.val)
+  rw [q122 C D hD]
+  cases h : q0 n (e.val.1.val + e.val.2.val)
   · exact ⟨y, hy, rfl⟩
   · exact hy
 
-lemma ordered_chord_meeting {n : ℕ} (C : CircleConfiguration n)
+lemma q166 {n : ℕ} (C : CircleConfiguration n)
     (e f : CompleteEdge n)
     (ho : e.val.1 < f.val.1 ∧ f.val.1 < e.val.2 ∧ e.val.2 < f.val.2) :
-    lineIntersectionPoint (C.point e.val.1) (C.point e.val.2)
-      (C.point f.val.1) (C.point f.val.2) ∈ chordInterior C.point e ∩ chordInterior C.point f := by
+    q118 (C.point e.val.1) (C.point e.val.2)
+      (C.point f.val.1) (C.point f.val.2) ∈ q116 C.point e ∩ q116 C.point f := by
   have hef : e ≠ f := by intro h; subst f; exact (lt_irrefl _ ho.1)
-  rw [circle_chord_intersection C e f hef, if_pos (Or.inl ho)]
+  rw [q129 C e f hef, if_pos (Or.inl ho)]
   exact Set.mem_singleton _
 
 end Paper170
@@ -2718,43 +2718,43 @@ open scoped Classical
 
 namespace Paper170
 
-def tupleFirstEdge {n : ℕ} (v : Fin 4 → Fin n) (hv : StrictMono v) : CompleteEdge n :=
+def q167 {n : ℕ} (v : Fin 4 → Fin n) (hv : StrictMono v) : CompleteEdge n :=
   ⟨(v 0, v 2), hv (by decide)⟩
 
-def tupleSecondEdge {n : ℕ} (v : Fin 4 → Fin n) (hv : StrictMono v) : CompleteEdge n :=
+def q168 {n : ℕ} (v : Fin 4 → Fin n) (hv : StrictMono v) : CompleteEdge n :=
   ⟨(v 1, v 3), hv (by decide)⟩
 
-lemma tuple_edges_ne {n : ℕ} (v : Fin 4 → Fin n) (hv : StrictMono v) :
-    tupleFirstEdge v hv ≠ tupleSecondEdge v hv := by
+lemma q169 {n : ℕ} (v : Fin 4 → Fin n) (hv : StrictMono v) :
+    q167 v hv ≠ q168 v hv := by
   intro h
   exact (ne_of_lt (hv (by decide : (0 : Fin 4) < 1)))
     (congrArg (fun e => e.val.1) h)
 
-lemma tuple_point_membership {n : ℕ} (C : CircleConfiguration n)
+lemma q170 {n : ℕ} (C : CircleConfiguration n)
     (D : AdmissibleDrawing (completeGraph n)) (hD : TwoPageDrawing C D)
-    (v : Fin 4 → Fin n) (hv : v ∈ crossingTuples n) :
+    (v : Fin 4 → Fin n) (hv : v ∈ q1 n) :
     let hm := (Finset.mem_filter.mp hv).2.1
-    crossingTuplePoint C v ∈ edgeInterior D.toContinuousDrawing (tupleFirstEdge v hm) ∧
-      crossingTuplePoint C v ∈ edgeInterior D.toContinuousDrawing (tupleSecondEdge v hm) := by
+    q119 C v ∈ edgeInterior D.toContinuousDrawing (q167 v hm) ∧
+      q119 C v ∈ edgeInterior D.toContinuousDrawing (q168 v hm) := by
   let hm := (Finset.mem_filter.mp hv).2.1
   have hc := (Finset.mem_filter.mp hv).2.2
-  have hy := ordered_chord_meeting C (tupleFirstEdge v hm) (tupleSecondEdge v hm)
+  have hy := q166 C (q167 v hm) (q168 v hm)
     ⟨hm (by decide : (0 : Fin 4) < 1), hm (by decide : (1 : Fin 4) < 2),
       hm (by decide : (2 : Fin 4) < 3)⟩
   constructor
-  · exact pagePoint_mem_edge C D hD (tupleFirstEdge v hm) _ hy.1
-  · have h := pagePoint_mem_edge C D hD (tupleSecondEdge v hm) _ hy.2
-    change (if residueColor n ((v 1).val + (v 3).val) then _ else _) ∈ _ at h
+  · exact q165 C D hD (q167 v hm) _ hy.1
+  · have h := q165 C D hD (q168 v hm) _ hy.2
+    change (if q0 n ((v 1).val + (v 3).val) then _ else _) ∈ _ at h
     rw [← hc] at h
     exact h
 
-lemma ordered_pair_tuple {n : ℕ} (C : CircleConfiguration n) (e f : CompleteEdge n)
+lemma q171 {n : ℕ} (C : CircleConfiguration n) (e f : CompleteEdge n)
     (ho : e.val.1 < f.val.1 ∧ f.val.1 < e.val.2 ∧ e.val.2 < f.val.2)
-    (hc : residueColor n (e.val.1.val + e.val.2.val) = residueColor n (f.val.1.val + f.val.2.val)) :
-    ∃ v ∈ crossingTuples n, crossingTuplePoint C v =
-      if residueColor n (e.val.1.val + e.val.2.val) then
-        lineIntersectionPoint (C.point e.val.1) (C.point e.val.2) (C.point f.val.1) (C.point f.val.2)
-      else inversion (lineIntersectionPoint (C.point e.val.1) (C.point e.val.2)
+    (hc : q0 n (e.val.1.val + e.val.2.val) = q0 n (f.val.1.val + f.val.2.val)) :
+    ∃ v ∈ q1 n, q119 C v =
+      if q0 n (e.val.1.val + e.val.2.val) then
+        q118 (C.point e.val.1) (C.point e.val.2) (C.point f.val.1) (C.point f.val.2)
+      else q57 (q118 (C.point e.val.1) (C.point e.val.2)
         (C.point f.val.1) (C.point f.val.2)) := by
   let v : Fin 4 → Fin n := ![e.val.1, f.val.1, e.val.2, f.val.2]
   refine ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩, rfl⟩
@@ -2766,34 +2766,34 @@ lemma ordered_pair_tuple {n : ℕ} (C : CircleConfiguration n) (e f : CompleteEd
     · exact ho.2.2
   · exact hc
 
-lemma crossingTuplePoint_surjOn {n : ℕ} (C : CircleConfiguration n)
+lemma q172 {n : ℕ} (C : CircleConfiguration n)
     (D : AdmissibleDrawing (completeGraph n)) (hD : TwoPageDrawing C D) :
-    SurjOn (crossingTuplePoint C) (crossingTuples n : Set (Fin 4 → Fin n))
+    SurjOn (q119 C) (q1 n : Set (Fin 4 → Fin n))
       (crossingPoints D.toContinuousDrawing) := by
   rintro x ⟨e, f, hef, he, hf⟩
-  obtain ⟨hc, ho, hx⟩ := twoPage_meeting_alternates C D hD e f hef x he hf
+  obtain ⟨hc, ho, hx⟩ := q164 C D hD e f hef x he hf
   rcases ho with ho | ho
-  · obtain ⟨v, hv, hp⟩ := ordered_pair_tuple C e f ho hc
+  · obtain ⟨v, hv, hp⟩ := q171 C e f ho hc
     exact ⟨v, hv, hp.trans hx.symm⟩
-  · obtain ⟨_, _, hx'⟩ := twoPage_meeting_alternates C D hD f e hef.symm x hf he
-    obtain ⟨v, hv, hp⟩ := ordered_pair_tuple C f e ho hc.symm
+  · obtain ⟨_, _, hx'⟩ := q164 C D hD f e hef.symm x hf he
+    obtain ⟨v, hv, hp⟩ := q171 C f e ho hc.symm
     exact ⟨v, hv, hp.trans hx'.symm⟩
 
-lemma crossingTuplePoint_injOn {n : ℕ} (C : CircleConfiguration n)
+lemma q173 {n : ℕ} (C : CircleConfiguration n)
     (D : AdmissibleDrawing (completeGraph n)) (hD : TwoPageDrawing C D) :
-    InjOn (crossingTuplePoint C) (crossingTuples n : Set (Fin 4 → Fin n)) := by
+    InjOn (q119 C) (q1 n : Set (Fin 4 → Fin n)) := by
   intro v hv w hw hpoint
   let hv' := (Finset.mem_filter.mp hv).2.1
   let hw' := (Finset.mem_filter.mp hw).2.1
-  have hpv := tuple_point_membership C D hD v hv
-  have hpw := tuple_point_membership C D hD w hw
+  have hpv := q170 C D hD v hv
+  have hpw := q170 C D hD w hw
   rw [← hpoint] at hpw
-  have hinc := Paper170Geometry.crossing_incident_iff D (crossingTuplePoint C v)
-    (tupleFirstEdge v hv') (tupleSecondEdge v hv') (tuple_edges_ne v hv') hpv.1 hpv.2
-  have he := (hinc (tupleFirstEdge w hw')).mp hpw.1
-  have hf := (hinc (tupleSecondEdge w hw')).mp hpw.2
+  have hinc := Paper170Geometry.q58 D (q119 C v)
+    (q167 v hv') (q168 v hv') (q169 v hv') hpv.1 hpv.2
+  have he := (hinc (q167 w hw')).mp hpw.1
+  have hf := (hinc (q168 w hw')).mp hpw.2
   rcases he with he | he <;> rcases hf with hf | hf
-  · exact (tuple_edges_ne w hw' (he.trans hf.symm)).elim
+  · exact (q169 w hw' (he.trans hf.symm)).elim
   · have h0 := congrArg (fun e => e.val.1) he
     have h2 := congrArg (fun e => e.val.2) he
     have h1 := congrArg (fun e => e.val.1) hf
@@ -2809,16 +2809,16 @@ lemma crossingTuplePoint_injOn {n : ℕ} (C : CircleConfiguration n)
     have hlt := hw' (by decide : (0 : Fin 4) < 1)
     rw [h0, h1] at hlt
     exact (lt_asymm (hv' (by decide : (0 : Fin 4) < 1)) hlt).elim
-  · exact (tuple_edges_ne w hw' (he.trans hf.symm)).elim
+  · exact (q169 w hw' (he.trans hf.symm)).elim
 
-theorem two_page_crossing_bijection {n : ℕ} (C : CircleConfiguration n)
+theorem q174 {n : ℕ} (C : CircleConfiguration n)
     (D : AdmissibleDrawing (completeGraph n)) (hD : TwoPageDrawing C D) :
-    BijOn (crossingTuplePoint C) (crossingTuples n : Set (Fin 4 → Fin n))
+    BijOn (q119 C) (q1 n : Set (Fin 4 → Fin n))
       (crossingPoints D.toContinuousDrawing) := by
-  refine ⟨?_, crossingTuplePoint_injOn C D hD, crossingTuplePoint_surjOn C D hD⟩
+  refine ⟨?_, q173 C D hD, q172 C D hD⟩
   intro v hv
-  have hp := tuple_point_membership C D hD v hv
-  exact ⟨_, _, tuple_edges_ne _ _, hp.1, hp.2⟩
+  have hp := q170 C D hD v hv
+  exact ⟨_, _, q169 _ _, hp.1, hp.2⟩
 
 end Paper170
 
@@ -2832,10 +2832,10 @@ noncomputable section
 
 namespace Paper170
 
-theorem two_page_crossing_count {n : ℕ} (C : CircleConfiguration n)
+theorem q175 {n : ℕ} (C : CircleConfiguration n)
     (D : AdmissibleDrawing (completeGraph n)) (hD : TwoPageDrawing C D) :
-    crossingCount D = (crossingTuples n).card := by
-  have h := (two_page_crossing_bijection C D hD).ncard_eq
+    crossingCount D = (q1 n).card := by
+  have h := (q174 C D hD).ncard_eq
   simpa [crossingCount, Set.ncard_eq_toFinset_card _ D.crossings_finite] using h.symm
 
 end Paper170
@@ -2850,11 +2850,11 @@ noncomputable section
 
 namespace Paper170
 
-theorem complete_graph_upper_drawing (n : ℕ) :
-    ∃ D : AdmissibleDrawing (completeGraph n), crossingCount D = (crossingTuples n).card := by
-  obtain ⟨C⟩ := circle_configuration_exists n
-  obtain ⟨D, hD⟩ := two_page_drawing_exists C
-  exact ⟨D, two_page_crossing_count C D hD⟩
+theorem q176 (n : ℕ) :
+    ∃ D : AdmissibleDrawing (completeGraph n), crossingCount D = (q1 n).card := by
+  obtain ⟨C⟩ := q161 n
+  obtain ⟨D, hD⟩ := q151 C
+  exact ⟨D, q175 C D hD⟩
 
 end Paper170
 
@@ -2867,5 +2867,5 @@ end OAI
 open OAI.Paper170
 theorem OMA.solution : OMA.R_arxiv_2009_03418_R1.H1 := by
   intro n hn
-  obtain ⟨D, hD⟩ := complete_graph_upper_drawing n
-  exact ⟨D, hD.trans (crossingTuples_card hn)⟩
+  obtain ⟨D, hD⟩ := q176 n
+  exact ⟨D, hD.trans (q51 hn)⟩

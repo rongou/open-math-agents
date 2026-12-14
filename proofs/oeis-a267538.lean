@@ -1,28 +1,18 @@
 import OMAStatements.S_oeis_a267538
 
-/-!
-# A267538: the middle column of Rule 143, written in base 10
-
-Rule 143 turns a cell ON unless its left neighbour is ON while the cell or its right neighbour is
-OFF. From row 2 on, exactly two cells are OFF, at `2 - t` and `3 - t`, so the middle cell is ON
-from row 4 on and `a (n + 4) = 10 * a (n + 3) + 1`.
--/
-
 namespace OMA.S_oeis_a267538
 
-open PowerSeries
-
-lemma rule_iff (l c r : Bool) : rule l c r = true ↔ (l = true → c = true ∧ r = true) := by
+lemma U (l c r : Bool) : rule l c r = true ↔ (l = true → c = true ∧ r = true) := by
   cases l <;> cases c <;> cases r <;> decide
 
-lemma state_iff (t : ℕ) : ∀ i : ℤ, state (t + 2) i = true ↔ i ≠ -t ∧ i ≠ 1 - t := by
-  induction t with
-  | zero => intro i; simp only [state, rule_iff, decide_eq_true_eq]; omega
-  | succ t ih => intro i; rw [state, rule_iff]; simp only [ih]; omega
+lemma T (t : ℕ) (i : ℤ) : state (t + 2) i = true ↔ i ≠ -t ∧ i ≠ 1 - t := by
+  induction t generalizing i with
+  | zero => simp only [state, U, decide_eq_true_eq]; omega
+  | succ t ih => rw [state, U]; simp only [ih]; omega
 
-lemma a_step (n : ℕ) : a (n + 4) = 10 * a (n + 3) + 1 := by
+lemma S (n : ℕ) : a (n + 4) = 10 * a (n + 3) + 1 := by
   unfold a
-  rw [Finset.sum_range_succ, Finset.mul_sum, if_pos ((state_iff (n + 2) 0).2 (by omega)),
+  rw [Finset.sum_range_succ, Finset.mul_sum, if_pos ((T (n + 2) 0).2 (by omega)),
     Nat.sub_self]
   congr 1
   refine Finset.sum_congr rfl fun t ht => ?_
@@ -33,16 +23,10 @@ end OMA.S_oeis_a267538
 
 open OMA.S_oeis_a267538 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267538.main := by
-  have H : ∀ n, 9 * a (n + 3) + 1 = 9901 * 10 ^ n := fun n => by
-    induction n with
-    | zero => decide
-    | succ n ih => rw [a_step, pow_succ]; omega
-  have R : ∀ n, (a (n + 5) : ℤ) = 11 * a (n + 4) - 10 * a (n + 3) := fun n => by
-    have h1 : a (n + 5) = 10 * a (n + 4) + 1 := a_step (n + 1)
-    have h2 := a_step n
+  have R (n) : (a (n + 5) : ℤ) = 11 * a (n + 4) - 10 * a (n + 3) := by
+    have : a (n + 5) = 10 * a (n + 4) + 1 := S (n + 1)
+    have := S n
     omega
-  have Q : ∀ n, (a (n + 5) : ℚ) = 11 * a (n + 4) - 10 * a (n + 3) := fun n => by
-    exact_mod_cast R n
   refine ⟨fun n hn => ?_, ?_, fun n => ?_⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
     exact R m
@@ -53,13 +37,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267538.main := by
       ext n
       simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_one, coeff_mk]
       rcases n with _ | _ | _ | _ | _ | n <;> try decide +kernel
-      simp [Q n]
+      simp [show (a (n + 5) : ℚ) = 11 * a (n + 4) - 10 * a (n + 3) by exact_mod_cast R n]
     rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp), mul_one]
-  · rcases n with _ | _ | _ | n
-    · decide
-    · decide
-    · decide
-    · have := H n
-      show a (n + 3) = 9901 * 10 ^ (n + 3) / 9000
-      rw [pow_succ, pow_succ, pow_succ]
-      omega
+  · rcases n with _ | _ | _ | n <;> try decide
+    have H : 9 * a (n + 3) + 1 = 9901 * 10 ^ n := by
+      induction n with
+      | zero => decide
+      | succ n ih => rw [S, pow_succ]; omega
+    show a (n + 3) = 9901 * 10 ^ (n + 3) / 9000
+    rw [pow_succ, pow_succ, pow_succ]
+    omega

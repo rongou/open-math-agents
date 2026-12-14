@@ -10,9 +10,7 @@ theorem places_append (b : Bool) (P r : List Bool) (s : ℕ) :
   | nil => simp [places]
   | cons c cs ih =>
     simp only [places, List.cons_append, List.length_cons]
-    split_ifs
-    · rw [ih]; simp [Nat.add_assoc, Nat.add_comm 1]
-    · rw [ih]; simp [Nat.add_assoc, Nat.add_comm 1]
+    split_ifs <;> rw [ih] <;> simp [Nat.add_assoc, Nat.add_comm 1]
 
 def P : List Bool := [true]
 def T : ℕ := 1
@@ -31,15 +29,15 @@ theorem stable (t : ℕ) (ht : T ≤ t) : ∃ r, word t = P ++ r := by
 
 end OMA.S_oeis_a283794
 
-open Filter Topology in
+open Filter Topology OMA.S_oeis_a283794 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a283794.main) := by
   rintro ⟨a, h1, h2, h3⟩
   have hn := h1 1 (by norm_num)
   have hs : ∀ᶠ t : ℕ in atTop,
-      (OMA.S_oeis_a283794.places true 1 (OMA.S_oeis_a283794.word t))[1 - 1]? = some 1 := by
-    filter_upwards [eventually_ge_atTop OMA.S_oeis_a283794.T] with t ht
-    obtain ⟨r, hr⟩ := OMA.S_oeis_a283794.stable t ht
-    rw [hr, OMA.S_oeis_a283794.places_append, List.getElem?_append_left (by decide)]
+      (places true 1 (word t))[1 - 1]? = some 1 := by
+    filter_upwards [eventually_ge_atTop T] with t ht
+    obtain ⟨r, hr⟩ := stable t ht
+    rw [hr, places_append, List.getElem?_append_left (by decide)]
     decide +kernel
   obtain ⟨t, h, h'⟩ := (hn.and hs).exists
   rw [h] at h'
@@ -47,3 +45,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a283794.main) := by
   have := h3 1 (by norm_num)
   rw [hap] at this
   norm_num at this
+

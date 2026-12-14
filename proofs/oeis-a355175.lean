@@ -6,12 +6,11 @@ open OMA.S_oeis_a355175
 lemma A355175.s (n : ℕ) : ∑ j : Fin n, (j : ℚ) = n * (n - 1) / 2 ∧
     ∑ j : Fin n, (j : ℚ) ^ 2 = n * (n - 1) * (2 * n - 1) / 6 ∧
     ∑ j : Fin n, (j : ℚ) ^ 3 = n ^ 2 * (n - 1) ^ 2 / 4 ∧
-    ∑ j : Fin n, (j : ℚ) ^ 4 = n * (n - 1) * (2 * n - 1) * (3 * n ^ 2 - 3 * n - 1) / 30 := by
+    ∑ j : Fin n, (j : ℚ) ^ 4 = (6 * n ^ 5 - 15 * n ^ 4 + 10 * n ^ 3 - n) / 30 := by
   induction n with
   | zero => simp
   | succ n ih =>
-    simp only [Fin.sum_univ_castSucc, Fin.val_castSucc, Fin.val_last, ih]
-    push_cast
+    simp [Fin.sum_univ_castSucc, ih]
     refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a355175.main := by
@@ -25,7 +24,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a355175.main := by
   unfold a
   rw [this, Matrix.det_one_add_mul_comm, Matrix.mul_assoc, Matrix.det_fin_three]
   simp [P, Matrix.mul_apply, Fin.sum_univ_three, Matrix.vecMul, dotProduct, ← pow_add]
-  obtain ⟨h1, h2, h3, h4⟩ := A355175.s n
   ring_nf
-  simp only [h1, h2, h3, h4]
+  simp only [A355175.s n]
   ring

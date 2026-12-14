@@ -309,7 +309,7 @@ noncomputable section
 def extend (u : C(Time, E)) : ℝ → E := fun t => u (projIcc 0 1 zero_le_one t)
 
 omit [NormedSpace ℝ E] in
-theorem continuous_extend (u : C(Time, E)) : Continuous (extend u) :=
+theorem zz03 (u : C(Time, E)) : Continuous (extend u) :=
   u.continuous.comp continuous_projIcc
 
 omit [NormedSpace ℝ E] in
@@ -319,7 +319,7 @@ omit [NormedSpace ℝ E] in
 def primitive (u : C(Time, E)) : C(Time, E) :=
   ⟨fun t => ∫ s in 0..(t : ℝ), extend u s,
     (intervalIntegral.continuous_primitive
-      (fun a b => (continuous_extend u).intervalIntegrable a b) 0).comp continuous_subtype_val⟩
+      (fun a b => (zz03 u).intervalIntegrable a b) 0).comp continuous_subtype_val⟩
 
 @[simp] theorem primitive_apply (u : C(Time, E)) (t : Time) :
     primitive u t = ∫ s in 0..(t : ℝ), extend u s := rfl
@@ -343,8 +343,8 @@ def primitiveCLM : C(Time, E) →L[ℝ] C(Time, E) := by
         ext t
         change (∫ s in 0..(t : ℝ), extend u s + extend v s) = _
         exact intervalIntegral.integral_add
-          ((continuous_extend u).intervalIntegrable _ _)
-          ((continuous_extend v).intervalIntegrable _ _)
+          ((zz03 u).intervalIntegrable _ _)
+          ((zz03 v).intervalIntegrable _ _)
       map_smul' := by
         intro c u
         ext t
@@ -437,16 +437,16 @@ def curve {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V)
     (h : ℝ) (hh : ‖h‖₊ * K < 1) (x : E) : curve hV h hh x 0 = x := by
   simp [curve]
 
-theorem continuous_curve {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V)
+theorem zz0k {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V)
     (h : ℝ) (hh : ‖h‖₊ * K < 1) (x : E) : Continuous (curve hV h hh x) := by
-  have hc := hV.continuous.comp (continuous_extend (trajectory hV h hh x))
+  have hc := hV.continuous.comp (zz03 (trajectory hV h hh x))
   exact continuous_const.add
     ((intervalIntegral.continuous_primitive (fun a b => hc.intervalIntegrable a b) 0).const_smul h)
 
-theorem hasDerivAt_curve {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V)
+theorem zz0j {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V)
     (h : ℝ) (hh : ‖h‖₊ * K < 1) (x : E) (t : Time) :
     HasDerivAt (curve hV h hh x) (h • V (curve hV h hh x t)) (t : ℝ) := by
-  have hc := hV.continuous.comp (continuous_extend (trajectory hV h hh x))
+  have hc := hV.continuous.comp (zz03 (trajectory hV h hh x))
   have hd := intervalIntegral.integral_hasDerivAt_right
     (hc.intervalIntegrable 0 t) (hc.stronglyMeasurableAtFilter volume (𝓝 (t : ℝ)))
       hc.continuousAt
@@ -496,9 +496,9 @@ theorem curve_unique {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V)
   · exact hf
   · exact hf'
   · intro _ _; trivial
-  · exact (continuous_curve hV h hh x).continuousOn
+  · exact (zz0k hV h hh x).continuousOn
   · intro t ht
-    exact (hasDerivAt_curve hV h hh x ⟨t, ht.1, ht.2.le⟩).hasDerivWithinAt
+    exact (zz0j hV h hh x ⟨t, ht.1, ht.2.le⟩).hasDerivWithinAt
   · intro _ _; trivial
   · simpa using h0
 
@@ -507,10 +507,10 @@ theorem curve_reverse {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V)
     EqOn (fun t => curve hV h hh x (1 - t))
       (curve hV (-h) (by simpa using hh) (step hV h hh x)) (Icc 0 1) := by
   apply curve_unique hV (-h) (by simpa using hh) (step hV h hh x)
-  · exact ((continuous_curve hV h hh x).comp (continuous_const.sub continuous_id)).continuousOn
+  · exact ((zz0k hV h hh x).comp (continuous_const.sub continuous_id)).continuousOn
   · intro t ht
     have hr : 1 - t ∈ Icc (0 : ℝ) 1 := ⟨by linarith [ht.2], by linarith [ht.1]⟩
-    have hd := (hasDerivAt_curve hV h hh x ⟨1 - t, hr⟩).scomp t
+    have hd := (zz0j hV h hh x ⟨1 - t, hr⟩).scomp t
       ((hasDerivAt_id t).const_sub 1)
     have he : HasDerivAt (fun t => curve hV h hh x (1 - t))
         ((-h) • V (curve hV h hh x (1 - t))) t := by
@@ -652,8 +652,8 @@ theorem continuous_variation {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V
     (hVs : ContDiff ℝ ∞ V) (h : ℝ) (hh : ‖h‖₊ * K < 1) (x v : E) :
     Continuous (variation hV h hh x v) := by
   have hc := ((hVs.continuous_fderiv (by simp)).comp
-    (continuous_extend (trajectory hV h hh x))).clm_apply
-      (continuous_extend (tangentPath hV h hh x v))
+    (zz03 (trajectory hV h hh x))).clm_apply
+      (zz03 (tangentPath hV h hh x v))
   exact continuous_const.add
     ((intervalIntegral.continuous_primitive (fun a b => hc.intervalIntegrable a b) 0).const_smul h)
 
@@ -662,8 +662,8 @@ theorem hasDerivAt_variation {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V
     HasDerivAt (variation hV h hh x v)
       (h • fderiv ℝ V (curve hV h hh x t) (variation hV h hh x v t)) (t : ℝ) := by
   have hc := ((hVs.continuous_fderiv (by simp)).comp
-    (continuous_extend (trajectory hV h hh x))).clm_apply
-      (continuous_extend (tangentPath hV h hh x v))
+    (zz03 (trajectory hV h hh x))).clm_apply
+      (zz03 (tangentPath hV h hh x v))
   have hd := intervalIntegral.integral_hasDerivAt_right
     (hc.intervalIntegrable 0 t) (hc.stronglyMeasurableAtFilter volume (𝓝 (t : ℝ)))
       hc.continuousAt
@@ -700,54 +700,6 @@ variable {E : Type u8} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 noncomputable section
 
-theorem step_preserves_tensor {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V)
-    (hVs : ContDiff ℝ ∞ V) (h : ℝ) (hh : ‖h‖₊ * K < 1)
-    {B : E → E →L[ℝ] E →L[ℝ] ℝ} (hB : Differentiable ℝ B)
-    (hInv : ∀ z a b, fderiv ℝ B z (V z) a b +
-      B z (fderiv ℝ V z a) b + B z a (fderiv ℝ V z b) = 0) (x a b : E) :
-    B (step hV h hh x) (fderiv ℝ (step hV h hh) x a)
-      (fderiv ℝ (step hV h hh) x b) = B x a b := by
-  let F : ℝ → ℝ := fun t => B (curve hV h hh x t)
-    (variation hV h hh x a t) (variation hV h hh x b t)
-  have hc : Continuous F :=
-    ((hB.continuous.comp (continuous_curve hV h hh x)).clm_apply
-      (continuous_variation hV hVs h hh x a)).clm_apply
-      (continuous_variation hV hVs h hh x b)
-  have hd : ∀ t ∈ Ico (0 : ℝ) 1, HasDerivWithinAt F 0 (Ici t) t := by
-    intro t ht
-    let T : Time := ⟨t, ht.1, ht.2.le⟩
-    have hv := hasDerivAt_curve hV h hh x T
-    have ha := hasDerivAt_variation hV hVs h hh x a T
-    have hb := hasDerivAt_variation hV hVs h hh x b T
-    have hdb : HasDerivAt (fun s : ℝ => B (curve hV h hh x s))
-        (fderiv ℝ B (curve hV h hh x t) (h • V (curve hV h hh x t))) t :=
-      (hB (curve hV h hh x t)).hasFDerivAt.comp_hasDerivAt (l := B)
-        (l' := fderiv ℝ B (curve hV h hh x t)) t hv
-    have hdf := (hdb.clm_apply ha).clm_apply hb
-    have hz :
-        ((fderiv ℝ B (curve hV h hh x t) (h • V (curve hV h hh x t)))
-          (variation hV h hh x a t) +
-          B (curve hV h hh x t)
-            (h • fderiv ℝ V (curve hV h hh x t) (variation hV h hh x a t)))
-          (variation hV h hh x b t) +
-          B (curve hV h hh x t) (variation hV h hh x a t)
-            (h • fderiv ℝ V (curve hV h hh x t) (variation hV h hh x b t)) = 0 := by
-      simp only [map_smul, smul_apply,
-        add_apply, smul_eq_mul]
-      calc
-        _ = h * (fderiv ℝ B (curve hV h hh x t) (V (curve hV h hh x t))
-            (variation hV h hh x a t) (variation hV h hh x b t) +
-          B (curve hV h hh x t)
-            (fderiv ℝ V (curve hV h hh x t) (variation hV h hh x a t))
-            (variation hV h hh x b t) +
-          B (curve hV h hh x t) (variation hV h hh x a t)
-            (fderiv ℝ V (curve hV h hh x t) (variation hV h hh x b t))) := by ring
-        _ = 0 := by rw [hInv, mul_zero]
-    exact (hdf.congr_deriv hz).hasDerivWithinAt
-  have he := constant_of_has_deriv_right_zero hc.continuousOn hd 1
-    (show 1 ∈ Icc (0 : ℝ) 1 by constructor <;> norm_num)
-  simpa only [F, curve_one, variation_one hV hVs, curve_zero, variation_zero] using he
-
 end
 end SmoothODE
 
@@ -763,7 +715,7 @@ noncomputable section
 
 omit [CompleteSpace E] [ProperSpace E] in
 
-theorem contDiff_homeomorph_pow (f : E ≃ₜ E) (hf : ContDiff ℝ ∞ (f : E → E))
+theorem zz0s (f : E ≃ₜ E) (hf : ContDiff ℝ ∞ (f : E → E))
     (n : ℕ) : ContDiff ℝ ∞ ((f ^ n : E ≃ₜ E) : E → E) := by
   induction n with
   | zero =>
@@ -775,30 +727,6 @@ theorem contDiff_homeomorph_pow (f : E ≃ₜ E) (hf : ContDiff ℝ ∞ (f : E �
     change ContDiff ℝ ∞ ((f : E → E) ∘ (f ^ n : E ≃ₜ E))
     exact hf.comp ih
 
-omit [CompleteSpace E] [ProperSpace E] in
-
-theorem homeomorph_pow_preserves_tensor (f : E ≃ₜ E)
-    (hf : ContDiff ℝ ∞ (f : E → E))
-    {B : E → E →L[ℝ] E →L[ℝ] ℝ}
-    (hB : ∀ x a b, B (f x) (fderiv ℝ (f : E → E) x a)
-      (fderiv ℝ (f : E → E) x b) = B x a b) (n : ℕ) (x a b : E) :
-    B ((f ^ n) x) (fderiv ℝ ((f ^ n : E ≃ₜ E) : E → E) x a)
-      (fderiv ℝ ((f ^ n : E ≃ₜ E) : E → E) x b) = B x a b := by
-  induction n with
-  | zero =>
-    rw [pow_zero]
-    change B x (fderiv ℝ (id : E → E) x a) (fderiv ℝ (id : E → E) x b) = _
-    simp
-  | succ n ih =>
-    rw [pow_succ']
-    change B (f ((f ^ n) x)) (fderiv ℝ ((f : E → E) ∘ (f ^ n : E ≃ₜ E)) x a)
-      (fderiv ℝ ((f : E → E) ∘ (f ^ n : E ≃ₜ E)) x b) = _
-    rw [fderiv_comp x (hf.differentiable (by simp) _)
-      ((contDiff_homeomorph_pow f hf n).differentiable (by simp) _)]
-    simp only [ContinuousLinearMap.comp_apply]
-    rw [hB]
-    exact ih
-
 omit [ProperSpace E] in
 
 theorem curve_linear_component {F : Type u10} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -808,11 +736,11 @@ theorem curve_linear_component {F : Type u10} [NormedAddCommGroup F] [NormedSpac
     L (curve hV h hh x t) = L x + (t : ℝ) • h • v := by
   let G : ℝ → F := fun s => L (curve hV h hh x s) - s • h • v
   have hc : Continuous G :=
-    (L.continuous.comp (continuous_curve hV h hh x)).sub (continuous_id.smul continuous_const)
+    (L.continuous.comp (zz0k hV h hh x)).sub (continuous_id.smul continuous_const)
   have hd : ∀ s ∈ Ico (0 : ℝ) 1, HasDerivWithinAt G 0 (Ici s) s := by
     intro s hs
     have hd := L.hasFDerivAt.comp_hasDerivAt s
-      (hasDerivAt_curve hV h hh x ⟨s, hs.1, hs.2.le⟩)
+      (zz0j hV h hh x ⟨s, hs.1, hs.2.le⟩)
     have hlin := (hasDerivAt_id s).smul_const (h • v)
     have hh' : HasDerivAt G 0 s := by
       change HasDerivAt ((L ∘ curve hV h hh x) - fun s : ℝ => s • h • v) 0 s
@@ -840,39 +768,6 @@ theorem homeomorph_pow_linear_component {F : Type u12} [NormedAddCommGroup F] [N
   | succ n ih =>
     simp only [pow_succ', Homeomorph.mul_apply, hL, ih, succ_nsmul]
     abel
-
-theorem exists_transport {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V)
-    (hVs : ContDiff ℝ ∞ V) {B : E → E →L[ℝ] E →L[ℝ] ℝ}
-    (hB : Differentiable ℝ B)
-    (hInv : ∀ z a b, fderiv ℝ B z (V z) a b + B z (fderiv ℝ V z a) b +
-      B z a (fderiv ℝ V z b) = 0)
-    {F : Type u13} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (L : E →L[ℝ] F) (v : F) (hL : ∀ x, L (V x) = v) (T : ℝ) :
-    ∃ f : E ≃ₜ E, ContDiff ℝ ∞ (f : E → E) ∧ ContDiff ℝ ∞ (f.symm : E → E) ∧
-      (∀ x a b, B (f x) (fderiv ℝ (f : E → E) x a) (fderiv ℝ (f : E → E) x b) = B x a b) ∧
-      (∀ x, L (f x) = L x + T • v) := by
-  obtain ⟨N, hN⟩ := exists_nat_gt (max (‖T‖ * (K : ℝ)) 0)
-  have hN0 : (0 : ℝ) < N := lt_of_le_of_lt (le_max_right _ _) hN
-  have hNne : (N : ℝ) ≠ 0 := ne_of_gt hN0
-  let h : ℝ := T / N
-  have hh : ‖h‖₊ * K < 1 := by
-    change ‖h‖ * (K : ℝ) < (1 : ℝ)
-    dsimp [h]
-    rw [abs_div, abs_of_pos hN0, div_mul_eq_mul_div]
-    exact (div_lt_one hN0).mpr ((le_max_left _ _).trans_lt hN)
-  let f := stepHomeomorph hV hVs h hh
-  have hf : ContDiff ℝ ∞ (f : E → E) := contDiff_step hV hVs h hh
-  have hfi : ContDiff ℝ ∞ (f.symm : E → E) := contDiff_step hV hVs (-h) (by simpa using hh)
-  refine ⟨f ^ N, contDiff_homeomorph_pow f hf N, ?_, ?_, ?_⟩
-  · change ContDiff ℝ ∞ ((f ^ N)⁻¹ : E ≃ₜ E)
-    rw [← inv_pow]
-    exact contDiff_homeomorph_pow f⁻¹ hfi N
-  · exact homeomorph_pow_preserves_tensor f hf (step_preserves_tensor hV hVs h hh hB hInv) N
-  · intro x
-    have he := homeomorph_pow_linear_component f L (h • v)
-      (step_linear_component hV h hh L v hL) N x
-    have hs : (N : ℝ) * h = T := by dsimp [h]; field_simp
-    simpa only [nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hs] using he
 
 end
 end SmoothODE
@@ -917,13 +812,13 @@ theorem curve_injective {V : E → E} {K : ℝ≥0} (hV : LipschitzWith K V)
       (v := fun _ y => h • V y) (s := fun _ => univ) (K := ‖h‖₊ * K)
     · intro _ _
       exact ((lipschitzWith_smul h).comp hV).lipschitzOnWith
-    · exact (continuous_curve hV h hh x).continuousOn
+    · exact (zz0k hV h hh x).continuousOn
     · intro s hs
-      exact (hasDerivAt_curve hV h hh x ⟨s, hs.1.le, hs.2.trans t.property.2⟩).hasDerivWithinAt
+      exact (zz0j hV h hh x ⟨s, hs.1.le, hs.2.trans t.property.2⟩).hasDerivWithinAt
     · intro _ _; trivial
-    · exact (continuous_curve hV h hh y).continuousOn
+    · exact (zz0k hV h hh y).continuousOn
     · intro s hs
-      exact (hasDerivAt_curve hV h hh y ⟨s, hs.1.le, hs.2.trans t.property.2⟩).hasDerivWithinAt
+      exact (zz0j hV h hh y ⟨s, hs.1.le, hs.2.trans t.property.2⟩).hasDerivWithinAt
     · intro _ _; trivial
     · exact he
   simpa only [curve_zero] using heq (show 0 ∈ Icc (0 : ℝ) t from ⟨le_rfl, t.property.1⟩)
@@ -998,13 +893,13 @@ theorem step_preserves_tensor_on {V : E → E} {K : ℝ≥0} (hV : LipschitzWith
     (variation hV h hh x a t) (variation hV h hh x b t)
   have hBc : ContinuousOn B U := fun z hz => (hB z hz).continuousAt.continuousWithinAt
   have hc : ContinuousOn F (Icc 0 1) :=
-    ((hBc.comp (continuous_curve hV h hh x).continuousOn (fun t ht => hpath ⟨t, ht⟩)).clm_apply
+    ((hBc.comp (zz0k hV h hh x).continuousOn (fun t ht => hpath ⟨t, ht⟩)).clm_apply
       (continuous_variation hV hVs h hh x a).continuousOn).clm_apply
       (continuous_variation hV hVs h hh x b).continuousOn
   have hd : ∀ t ∈ Ico (0 : ℝ) 1, HasDerivWithinAt F 0 (Ici t) t := by
     intro t ht
     let T : Time := ⟨t, ht.1, ht.2.le⟩
-    have hv := hasDerivAt_curve hV h hh x T
+    have hv := zz0j hV h hh x T
     have ha := hasDerivAt_variation hV hVs h hh x a T
     have hb := hasDerivAt_variation hV hVs h hh x b T
     have hdb : HasDerivAt (fun s : ℝ => B (curve hV h hh x s))
@@ -1072,7 +967,7 @@ theorem homeomorph_pow_preserves_tensor_on (f : E ≃ₜ E)
     change B (f ((f ^ n) x)) (fderiv ℝ ((f : E → E) ∘ (f ^ n : E ≃ₜ E)) x a)
       (fderiv ℝ ((f : E → E) ∘ (f ^ n : E ≃ₜ E)) x b) = _
     rw [fderiv_comp x (hf.differentiable (by simp) _)
-      ((contDiff_homeomorph_pow f hf n).differentiable (by simp) _)]
+      ((zz0s f hf n).differentiable (by simp) _)]
     simp only [ContinuousLinearMap.comp_apply]
     rw [hB _ ih.1]
     exact ih.2 a b
@@ -1113,10 +1008,10 @@ theorem exists_spaceTime_transport {V : ℝ × E → ℝ × E} {K : ℝ≥0}
     intro x hx
     have he := curve_spaceTime_outside hV h hh hTime hOut x hx ⟨1, by constructor <;> norm_num⟩
     simpa only [curve_one, f, stepHomeomorph_apply] using congrArg Prod.snd he
-  refine ⟨f ^ N, contDiff_homeomorph_pow f hf N, ?_, ?_, ?_, ?_⟩
+  refine ⟨f ^ N, zz0s f hf N, ?_, ?_, ?_, ?_⟩
   · change ContDiff ℝ ∞ ((f ^ N)⁻¹ : (ℝ × E) ≃ₜ (ℝ × E))
     rw [← inv_pow]
-    exact contDiff_homeomorph_pow f⁻¹ hfi N
+    exact zz0s f⁻¹ hfi N
   · intro x
     have hs : (N : ℝ) * h = T := by dsimp [h]; field_simp
     have he := homeomorph_pow_linear_component f (ContinuousLinearMap.fst ℝ ℝ E) h
@@ -1195,42 +1090,6 @@ theorem fderiv_evalTensor {D : Type u19} [NormedAddCommGroup D] [NormedSpace ℝ
   rw [fderiv_clm_apply hB (differentiableAt_const a)]
   simp
 
-theorem fderiv_skew {B : E → TwoTensor E} (hB : Differentiable ℝ B)
-    (hsk : ∀ x a b, B x a b = -B x b a) (x d a b : E) :
-    fderiv ℝ B x d a b = -fderiv ℝ B x d b a := by
-  have he : (fun y => B y a b) = fun y => -B y b a := funext (fun y => hsk y a b)
-  have he' := congrArg (fun f : E → ℝ => fderiv ℝ f x d) he
-  rw [fderiv_fun_neg] at he'
-  simpa only [fderiv_evalTensor (hB x), neg_apply] using he'
-
-theorem derivative_kernel {B : E → TwoTensor E} {V : E → E}
-    (hB : Differentiable ℝ B) (hV : Differentiable ℝ V)
-    (hker : ∀ x, B x (V x) = 0) (x a b : E) :
-    B x (fderiv ℝ V x a) b + fderiv ℝ B x a (V x) b = 0 := by
-  have hd : HasFDerivAt (fun y => B y (V y))
-      ((B x).comp (fderiv ℝ V x) + (fderiv ℝ B x).flip (V x)) x :=
-    (hB x).hasFDerivAt.clm_apply (hV x).hasFDerivAt
-  have hz : HasFDerivAt (fun y => B y (V y)) 0 x :=
-    (hasFDerivAt_const (𝕜 := ℝ) (0 : E →L[ℝ] ℝ) x).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall hker)
-  have he := congrArg (fun L : E →L[ℝ] E →L[ℝ] ℝ => L a b) (hd.unique hz)
-  simpa using he
-
-theorem invariant_of_closed_kernel {B : E → TwoTensor E} {V : E → E}
-    (hB : Differentiable ℝ B) (hV : Differentiable ℝ V)
-    (hsk : ∀ x a b, B x a b = -B x b a)
-    (hclosed : ∀ x a b c, fderiv ℝ B x a b c +
-      fderiv ℝ B x b c a + fderiv ℝ B x c a b = 0)
-    (hker : ∀ x, B x (V x) = 0) (x a b : E) :
-    fderiv ℝ B x (V x) a b + B x (fderiv ℝ V x a) b +
-      B x a (fderiv ℝ V x b) = 0 := by
-  have h1 := derivative_kernel hB hV hker x a b
-  have h2 := derivative_kernel hB hV hker x b a
-  have h3 := hclosed x (V x) a b
-  have h4 := fderiv_skew hB hsk x a b (V x)
-  have h5 := hsk x a (fderiv ℝ V x b)
-  linarith
-
 theorem fderiv_skew_at {B : E → TwoTensor E} {x : E} (hB : DifferentiableAt ℝ B x)
     (hsk : ∀ᶠ y in 𝓝 x, ∀ a b, B y a b = -B y b a) (d a b : E) :
     fderiv ℝ B x d a b = -fderiv ℝ B x d b a := by
@@ -1277,12 +1136,12 @@ def alt : (E →L[ℝ] E →L[ℝ] ℝ) →L[ℝ] (E →L[ℝ] E →L[ℝ] ℝ) 
 def exteriorD (γ : E → E →L[ℝ] ℝ) (x : E) : TwoTensor E :=
   alt (fderiv ℝ γ x)
 
-@[simp] theorem exteriorD_apply (γ : E → E →L[ℝ] ℝ) (x a b : E) :
+@[simp] theorem zz0p (γ : E → E →L[ℝ] ℝ) (x a b : E) :
     exteriorD γ x a b = fderiv ℝ γ x a b - fderiv ℝ γ x b a := rfl
 
 theorem exteriorD_skew (γ : E → E →L[ℝ] ℝ) (x a b : E) :
     exteriorD γ x a b = -exteriorD γ x b a := by
-  simp only [exteriorD_apply]; ring
+  simp only [zz0p]; ring
 
 theorem fderiv_exteriorD {γ : E → E →L[ℝ] ℝ} {x : E}
     (hγ : DifferentiableAt ℝ (fderiv ℝ γ) x) (d a b : E) :
@@ -1409,7 +1268,7 @@ def spatialField (A : (ℝ × E) → E →L[ℝ] E →L[ℝ] ℝ)
   -(ρ z.1) • (A z).inverse (γ z.2)
 
 omit [CompleteSpace E] in
-theorem spatialField_eq_zero_of_oneForm_eq_zero
+theorem zz02
     (A : (ℝ × E) → E →L[ℝ] E →L[ℝ] ℝ)
     (γ : E → E →L[ℝ] ℝ) (ρ : ℝ → ℝ) (z : ℝ × E) (hz : γ z.2 = 0) :
     spatialField A γ ρ z = 0 := by simp [spatialField, hz]
@@ -1451,7 +1310,7 @@ theorem contDiff_spatialField {A : (ℝ × E) → E →L[ℝ] E →L[ℝ] ℝ}
     have he : ∀ᶠ y in 𝓝 z, y.2 ∉ tsupport γ :=
       continuous_snd.continuousAt ((isClosed_tsupport γ).isOpen_compl.mem_nhds ht)
     have heq : spatialField A γ ρ =ᶠ[𝓝 z] fun _ => 0 := he.mono (fun y hy =>
-      spatialField_eq_zero_of_oneForm_eq_zero A γ ρ y (image_eq_zero_of_notMem_tsupport hy))
+      zz02 A γ ρ y (image_eq_zero_of_notMem_tsupport hy))
     exact contDiffAt_const.congr_of_eventuallyEq heq
 
 omit [CompleteSpace E] in
@@ -1469,7 +1328,7 @@ theorem hasCompactSupport_spatialField
     simp [spatialField, image_eq_zero_of_notMem_tsupport ht]
   · by_contra hx
     apply hz
-    exact spatialField_eq_zero_of_oneForm_eq_zero A γ ρ z
+    exact zz02 A γ ρ z
       (image_eq_zero_of_notMem_tsupport hx)
 
 theorem exists_lipschitz_spaceTimeField
@@ -1573,7 +1432,7 @@ theorem spaceTimeTensor_apply {W : E → TwoTensor E} {γ : E → E →L[ℝ] �
     spaceTimeTensor W γ β z a b = spatialTensor W γ β z a.2 b.2 +
       deriv β z.1 * (a.1 * γ z.2 b.2 - b.1 * γ z.2 a.2) := by
   simp only [spaceTimeTensor, add_apply, pullLinear_apply,
-    ContinuousLinearMap.coe_snd', exteriorD_apply, fderiv_extendedOneForm hγ hβ,
+    ContinuousLinearMap.coe_snd', zz0p, fderiv_extendedOneForm hγ hβ,
     spatialTensor, smul_apply, smul_eq_mul]
   ring
 
@@ -1847,7 +1706,7 @@ theorem compactlySupported_deformation {U : Set E} (hU : IsOpen U)
     timeCutoff_deriv_smooth hs hcγ timeCutoff_deriv_hasCompactSupport
   have hOut : ∀ z, z.2 ∉ U → (V z).2 = 0 := by
     intro z hz
-    exact spatialField_eq_zero_of_oneForm_eq_zero A γ (deriv timeCutoff) z
+    exact zz02 A γ (deriv timeCutoff) z
       (image_eq_zero_of_notMem_tsupport (fun hc => hz (hs hc)))
   have hB : ∀ z, z.2 ∈ U → DifferentiableAt ℝ B z := by
     intro z hz
@@ -1952,7 +1811,7 @@ def ddc (J : E →L[ℝ] E) (φ : E → ℝ) : E → TwoTensor E := exteriorD (d
 @[simp] theorem dc_apply (J : E →L[ℝ] E) (φ : E → ℝ) (x a : E) :
     dc J φ x a = -(fderiv ℝ φ x (J a)) / 4 := dcOp_apply J _ a
 
-theorem contDiffAt_dc (J : E →L[ℝ] E) {φ : E → ℝ} {x : E}
+theorem zz0l (J : E →L[ℝ] E) {φ : E → ℝ} {x : E}
     (hφ : ContDiffAt ℝ ∞ φ x) : ContDiffAt ℝ ∞ (dc J φ) x := by
   change ContDiffAt ℝ ∞ (dcOp J ∘ fderiv ℝ φ) x
   exact (dcOp J).contDiff.contDiffAt.comp x (hφ.fderiv_right (m := ∞) (by simp))
@@ -1960,21 +1819,7 @@ theorem contDiffAt_dc (J : E →L[ℝ] E) {φ : E → ℝ} {x : E}
 theorem contDiff_dc (J : E →L[ℝ] E) {φ : E → ℝ}
     (hφ : ContDiff ℝ ∞ φ) : ContDiff ℝ ∞ (dc J φ) := by
   rw [contDiff_iff_contDiffAt]
-  exact fun x => contDiffAt_dc J (hφ.contDiffAt (x := x))
-
-theorem fderiv_dc (J : E →L[ℝ] E) {φ : E → ℝ} {x : E}
-    (hφ : DifferentiableAt ℝ (fderiv ℝ φ) x) (a b : E) :
-    fderiv ℝ (dc J φ) x a b = -(fderiv ℝ (fderiv ℝ φ) x a (J b)) / 4 := by
-  change fderiv ℝ (dcOp J ∘ fderiv ℝ φ) x a b = _
-  rw [fderiv_comp x (dcOp J).differentiableAt hφ]
-  simp
-
-theorem ddc_apply (J : E →L[ℝ] E) {φ : E → ℝ} {x : E}
-    (hφ : DifferentiableAt ℝ (fderiv ℝ φ) x) (a b : E) :
-    ddc J φ x a b =
-      (fderiv ℝ (fderiv ℝ φ) x b (J a) - fderiv ℝ (fderiv ℝ φ) x a (J b)) / 4 := by
-  simp only [ddc, exteriorD_apply, fderiv_dc J hφ]
-  ring
+  exact fun x => zz0l J (hφ.contDiffAt (x := x))
 
 theorem ddc_skew (J : E →L[ℝ] E) (φ : E → ℝ) (x a b : E) :
     ddc J φ x a b = -ddc J φ x b a := exteriorD_skew _ _ _ _
@@ -1983,24 +1828,12 @@ theorem contDiffAt_ddc (J : E →L[ℝ] E) {φ : E → ℝ} {x : E}
     (hφ : ContDiffAt ℝ ∞ φ x) : ContDiffAt ℝ ∞ (ddc J φ) x := by
   change ContDiffAt ℝ ∞ (alt ∘ fderiv ℝ (dc J φ)) x
   exact (alt (E := E)).contDiff.contDiffAt.comp x
-    ((contDiffAt_dc J hφ).fderiv_right (m := ∞) (by simp))
-
-theorem contDiff_ddc (J : E →L[ℝ] E) {φ : E → ℝ}
-    (hφ : ContDiff ℝ ∞ φ) : ContDiff ℝ ∞ (ddc J φ) :=
-  contDiff_exteriorD (contDiff_dc J hφ)
+    ((zz0l J hφ).fderiv_right (m := ∞) (by simp))
 
 theorem ddc_closed (J : E →L[ℝ] E) {φ : E → ℝ} {x : E}
     (hφ : ContDiffAt ℝ ∞ φ x) (a b c : E) :
     fderiv ℝ (ddc J φ) x a b c + fderiv ℝ (ddc J φ) x b c a +
-      fderiv ℝ (ddc J φ) x c a b = 0 := exteriorD_closed (contDiffAt_dc J hφ) a b c
-
-theorem ddc_complex_line (J : E →L[ℝ] E) (hJ : ∀ a, J (J a) = -a)
-    {φ : E → ℝ} {x : E} (hφ : DifferentiableAt ℝ (fderiv ℝ φ) x) (a : E) :
-    ddc J φ x a (J a) =
-      (fderiv ℝ (fderiv ℝ φ) x a a + fderiv ℝ (fderiv ℝ φ) x (J a) (J a)) / 4 := by
-  rw [ddc_apply J hφ, hJ]
-  simp only [map_neg]
-  ring
+      fderiv ℝ (ddc J φ) x c a b = 0 := exteriorD_closed (zz0l J hφ) a b c
 
 def IsPSHAt (J : E →L[ℝ] E) (φ : E → ℝ) (x : E) : Prop :=
   ContDiffAt ℝ ∞ φ x ∧ ∀ a, 0 ≤ ddc J φ x a (J a)
@@ -2029,8 +1862,8 @@ theorem ddc_add (J : E →L[ℝ] E) {φ ψ : E → ℝ} {x : E}
     exact dc_add J (hy.differentiableAt (by simp)) (hz.differentiableAt (by simp))
   unfold ddc exteriorD
   rw [he.fderiv_eq, fderiv_fun_add
-    ((contDiffAt_dc J hφ).differentiableAt (by simp))
-    ((contDiffAt_dc J hψ).differentiableAt (by simp)), map_add]
+    ((zz0l J hφ).differentiableAt (by simp))
+    ((zz0l J hψ).differentiableAt (by simp)), map_add]
 
 end
 end ComplexPotential
@@ -2046,7 +1879,7 @@ noncomputable section
 
 def standardTensor (J : E →L[ℝ] E) : TwoTensor E := (innerSL ℝ).comp J
 
-@[simp] theorem standardTensor_apply (J : E →L[ℝ] E) (a b : E) :
+@[simp] theorem zz0m (J : E →L[ℝ] E) (a b : E) :
     standardTensor J a b = inner (𝕜 := ℝ) (J a) b := rfl
 
 theorem dc_norm_sq (J : E →L[ℝ] E)
@@ -2054,7 +1887,7 @@ theorem dc_norm_sq (J : E →L[ℝ] E)
     dc J (fun x : E => ‖x‖^2) x = (1 / 2 : ℝ) • standardTensor J x := by
   ext a
   rw [dc_apply, fderiv_norm_sq_apply]
-  simp only [smul_apply, smul_eq_mul, innerSL_apply_apply, standardTensor_apply]
+  simp only [smul_apply, smul_eq_mul, innerSL_apply_apply, zz0m]
   rw [hsk]
   ring
 
@@ -2067,20 +1900,20 @@ theorem ddc_norm_sq (J : E →L[ℝ] E)
   intro a
   apply ContinuousLinearMap.ext
   intro b
-  rw [ddc, he, exteriorD_apply]
+  rw [ddc, he, zz0p]
   have hd : fderiv ℝ (fun x => (1 / 2 : ℝ) • standardTensor J x) x =
       (1 / 2 : ℝ) • standardTensor J := by
     exact ((standardTensor J).hasFDerivAt.const_smul (1 / 2 : ℝ)).fderiv
   rw [hd]
-  simp only [smul_apply, smul_eq_mul, standardTensor_apply]
+  simp only [smul_apply, smul_eq_mul, zz0m]
   have hh : inner (𝕜 := ℝ) (J b) a = -inner (𝕜 := ℝ) (J a) b := by
     rw [real_inner_comm, hsk]
   rw [hh]
   ring
 
-theorem standardTensor_complex_line (J : E →L[ℝ] E) (hJ : ∀ a, ‖J a‖ = ‖a‖) (a : E) :
+theorem zz0g (J : E →L[ℝ] E) (hJ : ∀ a, ‖J a‖ = ‖a‖) (a : E) :
     standardTensor J a (J a) = ‖a‖^2 := by
-  rw [standardTensor_apply, real_inner_self_eq_norm_sq, hJ]
+  rw [zz0m, real_inner_self_eq_norm_sq, hJ]
 
 theorem isInvertible_of_positive_complex_line [FiniteDimensional ℝ E]
     (B : TwoTensor E) (J : E →L[ℝ] E) (hp : ∀ a : E, a ≠ 0 → 0 < B a (J a)) :
@@ -2103,16 +1936,6 @@ theorem isInvertible_of_positive_complex_line [FiniteDimensional ℝ E]
     exact e.symm.injective hx
   exact ⟨ContinuousLinearEquiv.ofBijective B (LinearMap.ker_eq_bot.mpr hi)
     (LinearMap.range_eq_top.mpr hs), rfl⟩
-
-theorem isInvertible_ddc_norm_sq_add [FiniteDimensional ℝ E]
-    (J : E →L[ℝ] E) (hsk : ∀ a b, inner (𝕜 := ℝ) a (J b) = -inner (𝕜 := ℝ) (J a) b)
-    (hJ : ∀ a, ‖J a‖ = ‖a‖) {φ : E → ℝ} {x : E} (hφ : IsPSHAt J φ x) :
-    (ddc J (fun y => ‖y‖^2 + φ y) x).IsInvertible := by
-  apply isInvertible_of_positive_complex_line _ J
-  intro a ha
-  rw [ddc_add J (contDiff_norm_sq ℝ).contDiffAt hφ.1, add_apply, add_apply,
-    ddc_norm_sq J hsk, standardTensor_complex_line J hJ]
-  exact add_pos_of_pos_of_nonneg (sq_pos_of_pos (norm_pos_iff.mpr ha)) (hφ.2 a)
 
 end
 end ComplexPotential
@@ -2157,7 +1980,7 @@ theorem ddc_const_smul (J : E →L[ℝ] E) (c : ℝ) {φ : E → ℝ} {x : E}
   unfold ddc exteriorD
   rw [he.fderiv_eq]
   have hd : fderiv ℝ (fun y => c • dc J φ y) x = c • fderiv ℝ (dc J φ) x :=
-    (((contDiffAt_dc J hφ).differentiableAt (by simp)).hasFDerivAt.const_smul c).fderiv
+    (((zz0l J hφ).differentiableAt (by simp)).hasFDerivAt.const_smul c).fderiv
   rw [hd, map_smul]
 
 theorem ddc_neg (J : E →L[ℝ] E) {φ : E → ℝ} {x : E}
@@ -2170,11 +1993,6 @@ theorem ddc_sub (J : E →L[ℝ] E) {φ ψ : E → ℝ} {x : E}
     ddc J (fun y => φ y - ψ y) x = ddc J φ x - ddc J ψ x := by
   simp_rw [sub_eq_add_neg]
   rw [ddc_add J hφ hψ.neg, ddc_neg J hψ]
-
-theorem ddc_add_const (J : E →L[ℝ] E) {φ : E → ℝ} {x : E}
-    (hφ : ContDiffAt ℝ ∞ φ x) (c : ℝ) :
-    ddc J (fun y => φ y + c) x = ddc J φ x := by
-  rw [ddc_add J hφ contDiffAt_const, ddc_const, add_zero]
 
 theorem ddc_sub_const (J : E →L[ℝ] E) {φ : E → ℝ} {x : E}
     (hφ : ContDiffAt ℝ ∞ φ x) (c : ℝ) :
@@ -2279,11 +2097,6 @@ theorem contDiff_extend {U C : Set E} (hU : IsOpen U) (hC : IsClosed C) (hCU : C
     filter_upwards [hC.isOpen_compl.mem_nhds hxc] with y hy
     exact image_eq_zero_of_notMem_tsupport (fun ht => hy (tsupport_extend_subset hC hzero ht))
 
-omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
-theorem hasCompactSupport_extend {U C : Set E} (hC : IsCompact C) {f : E → F}
-    (hzero : ∀ x ∈ U, x ∉ C → f x = 0) : HasCompactSupport (extend U f) :=
-  hC.of_isClosed_subset (isClosed_tsupport _) (tsupport_extend_subset hC.isClosed hzero)
-
 end
 end CompactExtension
 
@@ -2308,7 +2121,7 @@ theorem tsupport_dc_subset (J : E →L[ℝ] E) (φ : E → ℝ) :
   (tsupport_comp_subset (map_zero (dcOp J)) (fderiv ℝ φ)).trans (tsupport_fderiv_subset ℝ)
 
 omit [FiniteDimensional ℝ E] in
-theorem fderiv_homeomorph_apply_symm (F : E ≃ₜ E)
+theorem zz0u (F : E ≃ₜ E)
     (hF : ContDiff ℝ ∞ (F : E → E)) (hFi : ContDiff ℝ ∞ (F.symm : E → E)) (x a : E) :
     fderiv ℝ (F : E → E) (F.symm x) (fderiv ℝ (F.symm : E → E) x a) = a := by
   have he : (F : E → E) ∘ (F.symm : E → E) = id := funext F.apply_symm_apply
@@ -2356,7 +2169,7 @@ theorem exists_potential_transport (J : E →L[ℝ] E)
     intro a ha
     rw [hnorm x hx, hdiff x hx]
     simp only [add_apply, smul_apply, sub_apply, smul_eq_mul,
-      standardTensor_complex_line J hJ]
+      zz0g J hJ]
     have hn : 0 < ‖a‖^2 := sq_pos_of_pos (norm_pos_iff.mpr ha)
     have h₀ := mul_nonneg (sub_nonneg.mpr hs.2) ((hτ x hx).2 a)
     have h₁ := mul_nonneg hs.1 ((hT x hx).2 a)
@@ -2374,8 +2187,8 @@ theorem exists_potential_transport (J : E →L[ℝ] E)
     have hix : F.symm x ∈ U := (hmap (F.symm x)).mp (by simpa using hx)
     have hh := hpull (F.symm x) hix (fderiv ℝ (F.symm : E → E) x a)
       (fderiv ℝ (F.symm : E → E) x b)
-    rw [F.apply_symm_apply, fderiv_homeomorph_apply_symm F hF hFi,
-      fderiv_homeomorph_apply_symm F hF hFi, hnorm x hx, hdiff x hx] at hh
+    rw [F.apply_symm_apply, zz0u F hF hFi,
+      zz0u F hF hFi, hnorm x hx, hdiff x hx] at hh
     have hend : standardTensor J + ddc J τ x + (ddc J T x - ddc J τ x) =
         ddc J (fun y => ‖y‖^2 + T y) x := by
       rw [ddc_add J (contDiff_norm_sq ℝ).contDiffAt (hT x hx).1, ddc_norm_sq J hsk]
@@ -2408,7 +2221,7 @@ theorem exteriorD_smul_one {γ : E → E →L[ℝ] ℝ} {s : E → ℝ} {x : E}
     (hs : DifferentiableAt ℝ s x) (hγ : DifferentiableAt ℝ γ x) (a b : E) :
     exteriorD (fun y => s y • γ y) x a b = s x * exteriorD γ x a b +
       fderiv ℝ s x a * γ x b - fderiv ℝ s x b * γ x a := by
-  simp only [exteriorD_apply, fderiv_fun_smul hs hγ, add_apply, smul_apply,
+  simp only [zz0p, fderiv_fun_smul hs hγ, add_apply, smul_apply,
     ContinuousLinearMap.smulRight_apply, smul_eq_mul]
   ring
 
@@ -2434,13 +2247,13 @@ theorem ddc_scalar_comp (J : E →L[ℝ] E) {φ : E → ℝ} {h : ℝ → ℝ} {
       exteriorD (fun y => deriv h (φ y) • dc J φ y) x := by
     unfold exteriorD
     rw [he.fderiv_eq]
-  rw [ddc, heD, exteriorD_smul_one hs ((contDiffAt_dc J hφ).differentiableAt (by simp))]
+  rw [ddc, heD, exteriorD_smul_one hs ((zz0l J hφ).differentiableAt (by simp))]
   rw [hd]
   simp only [smul_apply, smul_eq_mul, dc_apply]
   change _ = deriv h (φ x) * exteriorD (dc J φ) x a b + _
   ring
 
-theorem ddc_scalar_comp_complex_line (J : E →L[ℝ] E) (hJ : ∀ a, J (J a) = -a)
+theorem zz0f (J : E →L[ℝ] E) (hJ : ∀ a, J (J a) = -a)
     {φ : E → ℝ} {h : ℝ → ℝ} {x : E}
     (hφ : ContDiffAt ℝ ∞ φ x) (hh : ContDiffAt ℝ ∞ h (φ x)) (a : E) :
     ddc J (h ∘ φ) x a (J a) = deriv h (φ x) * ddc J φ x a (J a) +
@@ -2453,7 +2266,7 @@ theorem IsPSHAt.scalar_comp (J : E →L[ℝ] E) (hJ : ∀ a, J (J a) = -a)
     (hh : ContDiffAt ℝ ∞ h (φ x)) (hmono : 0 ≤ deriv h (φ x))
     (hconv : 0 ≤ deriv (deriv h) (φ x)) : IsPSHAt J (h ∘ φ) x := by
   refine ⟨hh.comp x hφ.1, fun a => ?_⟩
-  rw [ddc_scalar_comp_complex_line J hJ hφ.1 hh]
+  rw [zz0f J hJ hφ.1 hh]
   exact add_nonneg (mul_nonneg hmono (hφ.2 a))
     (div_nonneg (mul_nonneg hconv (add_nonneg (sq_nonneg _) (sq_nonneg _))) (by norm_num))
 
@@ -2532,8 +2345,8 @@ theorem ddc_logNormSq_complex_line (J : E →L[ℝ] E)
       ((inner (𝕜 := ℝ) x a)^2 + (inner (𝕜 := ℝ) x (J a))^2) / (‖x‖^2 + δ)^2 := by
   have hl : ContDiffAt ℝ ∞ (fun t : ℝ => Real.log (t + δ)) (‖x‖^2) :=
     (contDiffAt_id.add contDiffAt_const).log hx
-  have he := ddc_scalar_comp_complex_line J hJJ (contDiff_norm_sq ℝ).contDiffAt hl a
-  rw [ddc_norm_sq J hsk, standardTensor_complex_line J hJ,
+  have he := zz0f J hJJ (contDiff_norm_sq ℝ).contDiffAt hl a
+  rw [ddc_norm_sq J hsk, zz0g J hJ,
     deriv_log_add, second_deriv_log_add δ _ hx, fderiv_norm_sq_apply] at he
   simp only [smul_apply, innerSL_apply_apply] at he
   change ddc J (logNormSq δ) x a (J a) = _ at he
@@ -2723,7 +2536,7 @@ theorem IsPSHAt.smoothMax {J : E →L[ℝ] E} (hJ : ∀ a, J (J a) = -a)
   refine ⟨hψ.1.add hs, fun a => ?_⟩
   change 0 ≤ ddc J (fun y => ψ y + (positivePart ∘ fun z => φ z - ψ z) y) x a (J a)
   rw [ddc_add J hψ.1 hs, add_apply, add_apply,
-    ddc_scalar_comp_complex_line J hJ hdiff positivePart_smooth.contDiffAt,
+    zz0f J hJ hdiff positivePart_smooth.contDiffAt,
     ddc_sub J hφ.1 hψ.1, sub_apply, sub_apply]
   have hβ := deriv_positivePart_mem (φ x - ψ x)
   have h2 := second_deriv_positivePart_nonneg (φ x - ψ x)
@@ -2890,7 +2703,7 @@ theorem radial_pullback (B : TwoTensor E) (hsk : ∀ a b, B a b = -B b a)
     B (fderiv ℝ (radialMap α) x a) (fderiv ℝ (radialMap α) x b) =
       exteriorD (radialPrimitive B α) x a b := by
   have hz : B x x = 0 := by have hh := hsk x x; linarith
-  simp only [fderiv_radialMap hα, exteriorD_apply, fderiv_radialPrimitive B hα,
+  simp only [fderiv_radialMap hα, zz0p, fderiv_radialPrimitive B hα,
     map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hz, mul_zero, add_zero]
   rw [hsk a x, hsk b a]
   ring
@@ -2922,13 +2735,13 @@ theorem radiusSq_strictMonoOn {μ δ : ℝ} (hμ : 0 ≤ μ) (hδ : 0 < δ) :
   dsimp only [radiusSq]
   linarith
 
-theorem radial_discriminant_pos {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) (t : ℝ) :
+theorem zz0r {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) (t : ℝ) :
     0 < (μ + δ - t) ^ 2 + 4 * δ * t := by
   nlinarith [sq_nonneg (t + δ - μ), mul_pos hμ hδ]
 
-theorem inverseScaleSq_den_pos {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ)
+theorem zz0t {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ)
     (_ht : 0 ≤ t) : 0 < μ + δ - t + Real.sqrt ((μ + δ - t) ^ 2 + 4 * δ * t) := by
-  have hsq := Real.sq_sqrt (radial_discriminant_pos hμ hδ t).le
+  have hsq := Real.sq_sqrt (zz0r hμ hδ t).le
   have hr := Real.sqrt_nonneg ((μ + δ - t) ^ 2 + 4 * δ * t)
   by_contra hc
   have hc' : Real.sqrt ((μ + δ - t) ^ 2 + 4 * δ * t) ≤ -(μ + δ - t) := by
@@ -2937,15 +2750,15 @@ theorem inverseScaleSq_den_pos {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ)
   have hmul := mul_self_le_mul_self hr hc'
   nlinarith [mul_pos hδ htt]
 
-theorem inverseScaleSq_pos {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) (ht : 0 ≤ t) :
+theorem zz0e {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) (ht : 0 ≤ t) :
     0 < inverseScaleSq μ δ t :=
-  div_pos (mul_pos (by norm_num) hδ) (inverseScaleSq_den_pos hμ hδ ht)
+  div_pos (mul_pos (by norm_num) hδ) (zz0t hμ hδ ht)
 
 theorem inverseScaleSq_quadratic {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ)
     (ht : 0 ≤ t) :
     t * (inverseScaleSq μ δ t) ^ 2 + (μ + δ - t) * inverseScaleSq μ δ t - δ = 0 := by
-  have hD := (inverseScaleSq_den_pos hμ hδ ht).ne'
-  have hsq := Real.sq_sqrt (radial_discriminant_pos hμ hδ t).le
+  have hD := (zz0t hμ hδ ht).ne'
+  have hsq := Real.sq_sqrt (zz0r hμ hδ t).le
   unfold inverseScaleSq
   generalize Real.sqrt ((μ + δ - t) ^ 2 + 4 * δ * t) = R at hD hsq ⊢
   field_simp [hD]
@@ -2953,7 +2766,7 @@ theorem inverseScaleSq_quadratic {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ)
 
 theorem radiusSq_inverse {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) (ht : 0 ≤ t) :
     radiusSq μ δ (inverseScaleSq μ δ t * t) = t := by
-  have hq := inverseScaleSq_pos hμ hδ ht
+  have hq := zz0e hμ hδ ht
   have hquad := inverseScaleSq_quadratic hμ hδ ht
   have hd : 0 < inverseScaleSq μ δ t * t + δ :=
     add_pos_of_nonneg_of_pos (mul_nonneg hq.le ht) hδ
@@ -2963,7 +2776,7 @@ theorem radiusSq_inverse {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) (ht : 0 �
 
 theorem inverseScaleSq_factor {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) (ht : 0 ≤ t) :
     (1 + μ / (inverseScaleSq μ δ t * t + δ)) * inverseScaleSq μ δ t = 1 := by
-  have hq := inverseScaleSq_pos hμ hδ ht
+  have hq := zz0e hμ hδ ht
   have hquad := inverseScaleSq_quadratic hμ hδ ht
   have hd : 0 < inverseScaleSq μ δ t * t + δ :=
     add_pos_of_nonneg_of_pos (mul_nonneg hq.le ht) hδ
@@ -2973,10 +2786,10 @@ theorem inverseScaleSq_factor {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) (ht 
 theorem contDiffAt_inverseScaleSq {μ δ t : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) (ht : 0 ≤ t) :
     ContDiffAt ℝ ∞ (inverseScaleSq μ δ) t := by
   have hs : ContDiffAt ℝ ∞ (fun y => Real.sqrt ((μ + δ - y) ^ 2 + 4 * δ * y)) t :=
-    (Real.contDiffAt_sqrt (radial_discriminant_pos hμ hδ t).ne').comp t
+    (Real.contDiffAt_sqrt (zz0r hμ hδ t).ne').comp t
       (((contDiffAt_const.sub contDiffAt_id).pow 2).add (contDiffAt_const.mul contDiffAt_id))
   exact contDiffAt_const.div ((contDiffAt_const.sub contDiffAt_id).add hs)
-    (inverseScaleSq_den_pos hμ hδ ht).ne'
+    (zz0t hμ hδ ht).ne'
 
 end
 end RadialSymplectic
@@ -3035,12 +2848,12 @@ theorem radialExpansion_injective {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) :
 omit [InnerProductSpace ℝ E] in
 theorem contractionScale_pos {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) (x : E) :
     0 < contractionScale μ δ x :=
-  Real.sqrt_pos.mpr (inverseScaleSq_pos hμ hδ (sq_nonneg _))
+  Real.sqrt_pos.mpr (zz0e hμ hδ (sq_nonneg _))
 
 theorem norm_sq_radialContraction {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) (x : E) :
     ‖radialContraction μ δ x‖ ^ 2 = inverseScaleSq μ δ (‖x‖ ^ 2) * ‖x‖ ^ 2 := by
   simp only [radialContraction, radialMap, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-  rw [contractionScale, Real.sq_sqrt (inverseScaleSq_pos hμ hδ (sq_nonneg _)).le]
+  rw [contractionScale, Real.sq_sqrt (zz0e hμ hδ (sq_nonneg _)).le]
 
 theorem expansionScale_mul_contractionScale {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ)
     (x : E) : expansionScale μ δ (radialContraction μ δ x) * contractionScale μ δ x = 1 := by
@@ -3048,19 +2861,19 @@ theorem expansionScale_mul_contractionScale {μ δ : ℝ} (hμ : 0 < μ) (hδ : 
   have hq := contractionScale_pos hμ hδ x
   have hsq : (expansionScale μ δ (radialContraction μ δ x) * contractionScale μ δ x)^2 = 1 := by
     rw [mul_pow, expansionScale_sq hμ hδ, contractionScale,
-      Real.sq_sqrt (inverseScaleSq_pos hμ hδ (sq_nonneg _)).le,
+      Real.sq_sqrt (zz0e hμ hδ (sq_nonneg _)).le,
       norm_sq_radialContraction hμ hδ]
     exact inverseScaleSq_factor hμ hδ (sq_nonneg _)
   nlinarith [mul_pos hp hq]
 
-theorem radialExpansion_radialContraction {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ)
+theorem zz06 {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ)
     (x : E) : radialExpansion μ δ (radialContraction μ δ x) = x := by
   change expansionScale μ δ (radialContraction μ δ x) • (contractionScale μ δ x • x) = x
   rw [smul_smul, expansionScale_mul_contractionScale hμ hδ, one_smul]
 
 theorem radialContraction_radialExpansion {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ)
     (x : E) : radialContraction μ δ (radialExpansion μ δ x) = x :=
-  radialExpansion_injective hμ hδ (radialExpansion_radialContraction hμ hδ _)
+  radialExpansion_injective hμ hδ (zz06 hμ hδ _)
 
 theorem contDiff_expansionScale {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) :
     ContDiff ℝ ∞ (expansionScale μ δ : E → ℝ) := by
@@ -3078,14 +2891,14 @@ theorem contDiff_contractionScale {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) :
   have hi : ContDiffAt ℝ ∞ (fun z : E => inverseScaleSq μ δ (‖z‖ ^ 2)) x :=
     (contDiffAt_inverseScaleSq hμ hδ (sq_nonneg ‖x‖)).comp (f := fun z : E => ‖z‖^2) x
       (contDiff_norm_sq ℝ).contDiffAt
-  exact (Real.contDiffAt_sqrt (inverseScaleSq_pos hμ hδ (sq_nonneg ‖x‖)).ne').comp
+  exact (Real.contDiffAt_sqrt (zz0e hμ hδ (sq_nonneg ‖x‖)).ne').comp
     (f := fun z : E => inverseScaleSq μ δ (‖z‖ ^ 2)) x hi
 
-theorem contDiff_radialExpansion {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) :
+theorem zz0o {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) :
     ContDiff ℝ ∞ (radialExpansion μ δ : E → E) :=
   (contDiff_expansionScale hμ hδ).smul contDiff_id
 
-theorem contDiff_radialContraction {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) :
+theorem zz0a {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) :
     ContDiff ℝ ∞ (radialContraction μ δ : E → E) :=
   (contDiff_contractionScale hμ hδ).smul contDiff_id
 
@@ -3093,9 +2906,9 @@ def radialHomeomorph {μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ) : E ≃ₜ E wh
   toFun := radialExpansion μ δ
   invFun := radialContraction μ δ
   left_inv := radialContraction_radialExpansion hμ hδ
-  right_inv := radialExpansion_radialContraction hμ hδ
-  continuous_toFun := (contDiff_radialExpansion hμ hδ).continuous
-  continuous_invFun := (contDiff_radialContraction hμ hδ).continuous
+  right_inv := zz06 hμ hδ
+  continuous_toFun := (zz0o hμ hδ).continuous
+  continuous_invFun := (zz0a hμ hδ).continuous
 
 theorem radialContraction_mapsTo {μ δ a r : ℝ} (hμ : 0 < μ) (hδ : 0 < δ)
     (hbound : a ≤ radiusSq μ δ (r^2)) :
@@ -3169,9 +2982,9 @@ theorem radialContraction_pullback (J : E →L[ℝ] E)
   have hd (v : E) : fderiv ℝ (radialExpansion μ δ : E → E) (radialContraction μ δ x)
       (fderiv ℝ (radialContraction μ δ : E → E) x v) = v := by
     have he : (radialExpansion μ δ : E → E) ∘ radialContraction μ δ = id :=
-      funext (radialExpansion_radialContraction hμ hδ)
-    have hh := fderiv_comp x ((contDiff_radialExpansion hμ hδ).differentiable (by simp)
-      (radialContraction μ δ x)) ((contDiff_radialContraction hμ hδ).differentiable (by simp) x)
+      funext (zz06 hμ hδ)
+    have hh := fderiv_comp x ((zz0o hμ hδ).differentiable (by simp)
+      (radialContraction μ δ x)) ((zz0a hμ hδ).differentiable (by simp) x)
     rw [he, fderiv_id] at hh
     exact (congrArg (fun L : E →L[ℝ] E => L v) hh).symm
   rw [← radialExpansion_pullback J hsk hμ hδ, hd, hd]
@@ -3369,8 +3182,8 @@ theorem exists_ball_from_logarithmic_pole (J : E →L[ℝ] E)
   obtain ⟨Q, hQ, hQi, _hout, hQmap, hQpull⟩ := exists_potential_transport J hsk hJ
     hU hK (fun _ hx => hx.1) hτ hT heq
   let F := (radialHomeomorph (E := E) hμ hδ).symm.trans Q
-  have hF : ContDiff ℝ ∞ (F : E → E) := hQ.comp (contDiff_radialContraction hμ hδ)
-  have hFi : ContDiff ℝ ∞ (F.symm : E → E) := (contDiff_radialExpansion hμ hδ).comp hQi
+  have hF : ContDiff ℝ ∞ (F : E → E) := hQ.comp (zz0a hμ hδ)
+  have hFi : ContDiff ℝ ∞ (F.symm : E → E) := (zz0o hμ hδ).comp hQi
   have hmap (x : E) (hx : ‖x‖^2 < a) : ‖radialContraction μ δ x‖ < r := by
     apply (sq_lt_sq₀ (norm_nonneg _) hr.le).mp
     apply radialContraction_mapsTo hμ hδ _ hx
@@ -3384,7 +3197,7 @@ theorem exists_ball_from_logarithmic_pole (J : E →L[ℝ] E)
   change ddc J (fun y => ‖y‖^2 + τ y) (Q (radialContraction μ δ x))
     (fderiv ℝ ((Q : E → E) ∘ radialContraction μ δ) x v)
     (fderiv ℝ ((Q : E → E) ∘ radialContraction μ δ) x w) = _
-  rw [fderiv_comp x (hQ.differentiable (by simp) _) ((contDiff_radialContraction hμ hδ).differentiable
+  rw [fderiv_comp x (hQ.differentiable (by simp) _) ((zz0a hμ hδ).differentiable
     (by simp) x)]
   simp only [ContinuousLinearMap.comp_apply]
   rw [hQpull _ (hUmap x hx)]
@@ -3445,7 +3258,7 @@ theorem exteriorD_pullbackOneForm {f : E → F} {γ : F → F →L[ℝ] ℝ} {x 
   have hs := hf.isSymmSndFDerivAt (by
     rw [minSmoothness_of_isRCLikeNormedField]
     exact WithTop.coe_le_coe.mpr le_top)
-  simp only [exteriorD_apply, fderiv_pullbackOneForm hf' hd hγ]
+  simp only [zz0p, fderiv_pullbackOneForm hf' hd hγ]
   rw [hs.eq a b]
   ring
 
@@ -3482,7 +3295,7 @@ theorem ddc_comp (J : E →L[ℝ] E) (K : F →L[ℝ] F) {f : E → F} {φ : F �
       ((show ContDiffAt ℝ (1 : ℕ∞ω) φ (f y) from hz).differentiableAt one_ne_zero) hc
   unfold ddc exteriorD
   rw [he.fderiv_eq]
-  exact exteriorD_pullbackOneForm hf ((contDiffAt_dc K hφ).differentiableAt (by simp)) a b
+  exact exteriorD_pullbackOneForm hf ((zz0l K hφ).differentiableAt (by simp)) a b
 
 end
 end ComplexPotential
@@ -3500,21 +3313,21 @@ variable {E : Type u46} {F : Type u47} [NormedAddCommGroup E] [NormedSpace ℂ E
 def complexStructure (E : Type u48) [NormedAddCommGroup E] [NormedSpace ℂ E] : E →L[ℝ] E :=
   (Complex.I • ContinuousLinearMap.id ℂ E).restrictScalars ℝ
 
-@[simp] theorem complexStructure_apply (a : E) : complexStructure E a = Complex.I • a := rfl
+@[simp] theorem zz0i (a : E) : complexStructure E a = Complex.I • a := rfl
 
 theorem complexStructure_sq (a : E) : complexStructure E (complexStructure E a) = -a := by
-  simp [complexStructure_apply, smul_smul]
+  simp [zz0i, smul_smul]
 
 theorem complexStructure_norm (a : E) : ‖complexStructure E a‖ = ‖a‖ := by
-  simp [complexStructure_apply, norm_smul]
+  simp [zz0i, norm_smul]
 
-theorem fderiv_commutes_complexStructure {f : E → F} {x : E}
+theorem zz09 {f : E → F} {x : E}
     (hf : DifferentiableAt ℂ f x) (a : E) :
     fderiv ℝ f x (complexStructure E a) = complexStructure F (fderiv ℝ f x a) := by
   rw [hf.fderiv_restrictScalars ℝ]
-  simp [complexStructure_apply]
+  simp [zz0i]
 
-theorem complexStructure_skew {G : Type u49} [NormedAddCommGroup G]
+theorem zz0d {G : Type u49} [NormedAddCommGroup G]
     [InnerProductSpace ℂ G] (a b : G) :
     let : InnerProductSpace ℝ G := InnerProductSpace.complexToReal
     inner (𝕜 := ℝ) a (complexStructure G b) = -inner (𝕜 := ℝ) (complexStructure G a) b := by
@@ -3527,8 +3340,8 @@ theorem IsPSHAt.holomorphic_comp {f : E → F} {φ : F → ℝ} {x : E}
     IsPSHAt (complexStructure E) (φ ∘ f) x := by
   refine ⟨hφ.1.comp x hf, fun a => ?_⟩
   rw [ddc_comp (complexStructure E) (complexStructure F) hf hφ.1
-    (hhol.mono (fun y hy => fderiv_commutes_complexStructure hy)),
-    fderiv_commutes_complexStructure hhol.self_of_nhds]
+    (hhol.mono (fun y hy => zz09 hy)),
+    zz09 hhol.self_of_nhds]
   exact hφ.2 _
 
 end
@@ -3740,7 +3553,7 @@ theorem exists_ball_from_holomorphic_zero {Ω : Set E} (hΩ : IsOpen Ω) (hΩ0 :
   have hτpsh (x : E) (hx : x ∈ U) : IsPSHAt (complexStructure E) τ x := by
     have hn : IsPSHAt (complexStructure F) (fun z : F => ‖z‖^2) (f x) := by
       refine ⟨(contDiff_norm_sq ℝ).contDiffAt, fun v => ?_⟩
-      rw [ddc_norm_sq _ (complexStructure_skew), standardTensor_complex_line _ complexStructure_norm]
+      rw [ddc_norm_sq _ (zz0d), zz0g _ complexStructure_norm]
       exact sq_nonneg _
     apply hn.holomorphic_comp ((hf x hx.1).contDiffAt.restrict_scalars ℝ)
     filter_upwards [hΩ.mem_nhds hx.1] with y hy
@@ -3749,7 +3562,7 @@ theorem exists_ball_from_holomorphic_zero {Ω : Set E} (hΩ : IsOpen Ω) (hΩ0 :
     exact sq_pos_of_pos (norm_pos_iff.mpr (fun hh => hx0 ((hfzero x hx.1).mp hh)))
   have hlogpsh (x : E) (hx : x ∈ U) (hx0 : x ≠ 0) :
       IsPSHAt (complexStructure E) (Real.log ∘ τ) x := by
-    have hn := isPSHAt_logNormSq (complexStructure F) complexStructure_skew
+    have hn := isPSHAt_logNormSq (complexStructure F) zz0d
       complexStructure_norm complexStructure_sq (δ := 0) le_rfl
         (show 0 < ‖f x‖^2 + 0 by simpa [τ] using hpos x hx hx0)
     have hh := hn.holomorphic_comp ((hf x hx.1).contDiffAt.restrict_scalars ℝ) (by
@@ -3801,7 +3614,7 @@ theorem exists_ball_from_holomorphic_zero {Ω : Set E} (hΩ : IsOpen Ω) (hΩ0 :
     rw [Real.log_pow, Real.log_pow]
     norm_num only [Nat.cast_ofNat]
     nlinarith
-  apply exists_ball_from_logarithmic_pole (complexStructure E) complexStructure_skew
+  apply exists_ball_from_logarithmic_pole (complexStructure E) zz0d
     complexStructure_norm complexStructure_sq hU hU0 hτpsh hτ0 hH
   · intro s hs hs1
     have he : {x | x ∈ U ∧ τ x ≤ s} = {x | x ∈ Ω ∧ ‖f x‖^2 ≤ s} := by
@@ -3895,11 +3708,7 @@ theorem norm_termDeriv_le {r : ℝ} (hr : 0 ≤ r) (hr1 : r ≤ 1)
       (pow_le_pow_left₀ (norm_nonneg _) hw _)
     _ ≤ r^n := pow_le_pow_of_le_one hr hr1 (by omega)
 
-theorem summable_termDeriv {w : ℂ} (hw : ‖w‖ < 1) : Summable (fun n => termDeriv n w) := by
-  exact Summable.of_norm_bounded (summable_geometric_of_lt_one (norm_nonneg w) hw)
-    (norm_termDeriv_le (norm_nonneg w) hw.le le_rfl)
-
-theorem hasDerivAt_F {w : ℂ} (hw : ‖w‖ < 1) :
+theorem zz0c {w : ℂ} (hw : ‖w‖ < 1) :
     HasDerivAt F ((8 / (Real.pi^2) : ℝ) * ∑' n : ℕ, termDeriv n w) w := by
   obtain ⟨r, hwr, hr1⟩ := exists_between hw
   have hr : 0 < r := (norm_nonneg w).trans_lt hwr
@@ -3916,11 +3725,11 @@ theorem hasDerivAt_F {w : ℂ} (hw : ‖w‖ < 1) :
 theorem analyticOnNhd_F : AnalyticOnNhd ℂ F (Metric.ball (0 : ℂ) 1) := by
   apply DifferentiableOn.analyticOnNhd _ Metric.isOpen_ball
   intro w hw
-  exact (hasDerivAt_F (by simpa using hw)).differentiableAt.differentiableWithinAt
+  exact (zz0c (by simpa using hw)).differentiableAt.differentiableWithinAt
 
 theorem mul_deriv_F {w : ℂ} (hw : ‖w‖ < 1) :
     w * deriv F w = (8 / (Real.pi^2) : ℝ) * Complex.arctan w := by
-  rw [(hasDerivAt_F hw).deriv, mul_left_comm, ← tsum_mul_left]
+  rw [(zz0c hw).deriv, mul_left_comm, ← tsum_mul_left]
   congr 1
   have he : (fun n : ℕ => w * termDeriv n w) =
       (fun n : ℕ => (-1)^n * w^(2*n+1) / (2*n+1)) := by
@@ -3948,23 +3757,12 @@ theorem summable_bound : Summable (fun n : ℕ => 1 / ((n : ℝ)+1)^2) := by
   simpa only [Nat.cast_add, Nat.cast_one] using
     (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 (by norm_num : 1 < 2))
 
-theorem summable_term {w : ℂ} (hw : ‖w‖ ≤ 1) : Summable (fun n => term n w) :=
-  Summable.of_norm_bounded summable_bound (norm_term_le hw)
-
 theorem continuousOn_F_closedBall : ContinuousOn F (Metric.closedBall 0 1) := by
   apply ContinuousOn.const_mul _ _
   apply continuousOn_tsum (fun n => (by unfold term; fun_prop : Continuous (term n)).continuousOn)
     summable_bound
   intro n w hw
   exact norm_term_le (by simpa using hw) n
-
-theorem F_norm_le {w : ℂ} (hw : ‖w‖ ≤ 1) :
-    ‖F w‖ ≤ (8 / Real.pi^2) * ∑' n : ℕ, 1 / ((n : ℝ)+1)^2 := by
-  have hc : 0 ≤ 8 / Real.pi^2 := by positivity
-  rw [F, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc]
-  apply mul_le_mul_of_nonneg_left _ hc
-  exact (norm_tsum_le_tsum_norm (summable_term hw).norm).trans
-    (Summable.tsum_le_tsum (norm_term_le hw) (summable_term hw).norm summable_bound)
 
 @[simp] theorem F_neg (w : ℂ) : F (-w) = -F w := by
   have he : (fun n : ℕ => term n (-w)) = fun n : ℕ => -term n w := by
@@ -4136,7 +3934,7 @@ theorem arctan_div_re_pos {w : ℂ} (hw : ‖w‖ < 1) (hw0 : w ≠ 0) :
     linarith
 
 @[simp] theorem deriv_F_zero : deriv F 0 = (8 / Real.pi^2 : ℝ) := by
-  rw [(hasDerivAt_F (by simp : ‖(0 : ℂ)‖ < 1)).deriv]
+  rw [(zz0c (by simp : ‖(0 : ℂ)‖ < 1)).deriv]
   have he : (∑' n : ℕ, termDeriv n 0) = 1 := by
     rw [tsum_eq_single 0]
     · simp [termDeriv]
@@ -4168,7 +3966,7 @@ theorem F_injOn : InjOn F (Metric.ball 0 1) := by
   have hh : ∀ t ∈ Icc (0 : ℝ) 1,
       HasDerivAt H (deriv F (x+(t : ℂ)*(y-x))).re t := by
     intro t ht
-    have hf := (hasDerivAt_F (hseg t ht)).differentiableAt.hasDerivAt
+    have hf := (zz0c (hseg t ht)).differentiableAt.hasDerivAt
     have hc := ((hasDerivAt_id (t : ℂ)).mul_const (y-x)).const_add x
     have hm := (hf.comp (t : ℂ) hc).div_const (y-x)
     have he : deriv F (x+(t : ℂ)*(y-x)) * (1*(y-x)) / (y-x) =
@@ -4209,7 +4007,7 @@ theorem re_F_pos {w : ℂ} (hw : ‖w‖ < 1) (hr : 0 < w.re) : 0 < (F w).re := 
     nlinarith [norm_nonneg ((t : ℂ)+(w.im : ℂ)*I), ht.1, ht.2]
   have hh : ∀ t ∈ Icc 0 w.re, HasDerivAt H (deriv F ((t : ℂ)+(w.im : ℂ)*I)).re t := by
     intro t ht
-    have hf := (hasDerivAt_F (hseg t ht)).differentiableAt.hasDerivAt
+    have hf := (zz0c (hseg t ht)).differentiableAt.hasDerivAt
     have hm := hf.comp (t : ℂ) ((hasDerivAt_id _).add_const ((w.im : ℂ)*I))
     convert hm.real_of_complex using 1 <;> first | rfl | simp
   have hmono : StrictMonoOn H (Icc 0 w.re) := by
@@ -4301,7 +4099,7 @@ theorem g_eq_zero_iff {z : ℂ} (hz : z ∈ D) : g z = 0 ↔ z = 0 := by
     rw [← F_g hz, h, F_zero]
   · rintro rfl; exact g_zero
 
-theorem deriv_F_ne_zero {w : ℂ} (hw : ‖w‖ < 1) : deriv F w ≠ 0 := by
+theorem zz0q {w : ℂ} (hw : ‖w‖ < 1) : deriv F w ≠ 0 := by
   intro h
   have hh := deriv_F_re_pos hw
   rw [h, zero_re] at hh
@@ -4311,7 +4109,7 @@ theorem analyticOnNhd_g : AnalyticOnNhd ℂ g D := by
   rintro z ⟨w, hw, rfl⟩
   have hw' : ‖w‖ < 1 := by simpa using hw
   apply (analyticAt_comp_iff_of_deriv_ne_zero (analyticOnNhd_F w hw)
-    (deriv_F_ne_zero hw')).mp
+    (zz0q hw')).mp
   apply analyticAt_id.congr
   filter_upwards [Metric.isOpen_ball.mem_nhds hw] with v hv
   exact (g_F (by simpa using hv)).symm
@@ -4331,26 +4129,18 @@ theorem isBounded_D : Bornology.IsBounded D := by
 
 theorem continuousOn_g : ContinuousOn g D := analyticOnNhd_g.continuousOn
 
-theorem g_injOn : InjOn g D := by
-  intro z hz w hw he
-  rw [← F_g hz, ← F_g hw, he]
-
 theorem deriv_g_F {w : ℂ} (hw : ‖w‖ < 1) : deriv g (F w) = (deriv F w)⁻¹ := by
   have hFw : F w ∈ D := ⟨w, by simpa using hw, rfl⟩
   have hg := (analyticOnNhd_g _ hFw).differentiableAt.hasDerivAt
-  have hf := (hasDerivAt_F hw).differentiableAt.hasDerivAt
+  have hf := (zz0c hw).differentiableAt.hasDerivAt
   have hc := hg.comp w hf
   have he : g ∘ F =ᶠ[𝓝 w] id := by
     filter_upwards [Metric.isOpen_ball.mem_nhds (by simpa using hw : w ∈ Metric.ball 0 1)] with z hz
     exact g_F (by simpa using hz)
   have hid := hc.congr_of_eventuallyEq he.symm
   have hm : deriv g (F w) * deriv F w = 1 := hid.unique (hasDerivAt_id w)
-  apply mul_right_cancel₀ (deriv_F_ne_zero hw)
-  rw [hm, inv_mul_cancel₀ (deriv_F_ne_zero hw)]
-
-theorem deriv_g_ne_zero {z : ℂ} (hz : z ∈ D) : deriv g z ≠ 0 := by
-  rw [← F_g hz, deriv_g_F (norm_g_lt hz)]
-  exact inv_ne_zero (deriv_F_ne_zero (norm_g_lt hz))
+  apply mul_right_cancel₀ (zz0q hw)
+  rw [hm, inv_mul_cancel₀ (zz0q hw)]
 
 theorem re_g_pos {z : ℂ} (hz : z ∈ D) (hr : 0 < z.re) : 0 < (g z).re := by
   by_contra h
@@ -4371,9 +4161,6 @@ open scoped Topology ContDiff
 noncomputable section
 
 def T (r : ℝ) : ℝ := (F ((r : ℂ)*I)).im
-
-theorem F_imaginary (r : ℝ) : F ((r : ℂ)*I) = (T r : ℂ)*I := by
-  apply Complex.ext <;> simp [T, re_F_imaginary]
 
 @[simp] theorem T_zero : T 0 = 0 := by simp [T]
 
@@ -4428,7 +4215,7 @@ theorem continuousOn_T : ContinuousOn T (Icc (-1) 1) := by
 
 theorem hasDerivAt_T {r : ℝ} (hr : |r| < 1) :
     HasDerivAt T (deriv F ((r : ℂ)*I)).re r := by
-  have hf := (hasDerivAt_F (w := (r : ℂ)*I) (by simpa [norm_mul] using hr)).differentiableAt.hasDerivAt
+  have hf := (zz0c (w := (r : ℂ)*I) (by simpa [norm_mul] using hr)).differentiableAt.hasDerivAt
   have hc := hf.comp (r : ℂ) ((hasDerivAt_id _).mul_const I)
   have hm := Complex.imCLM.hasFDerivAt.comp_hasDerivAt r hc.comp_ofReal
   convert hm using 1 <;> first | rfl | simp
@@ -4442,27 +4229,9 @@ theorem strictMonoOn_T : StrictMonoOn T (Icc (-1) 1) := by
     have h : |r| < 1 := by simpa only [interior_Icc, mem_Ioo, abs_lt] using hr
     exact deriv_F_re_pos (by simpa [norm_mul] using h)
 
-theorem T_pos {r : ℝ} (hr : 0 < r) (hr1 : r ≤ 1) : 0 < T r := by
-  have h := strictMonoOn_T (by norm_num : (0 : ℝ) ∈ Icc (-1) 1) ⟨by linarith, hr1⟩ hr
-  simpa using h
-
 theorem T_lt_one {r : ℝ} (hr : -1 ≤ r) (hr1 : r < 1) : T r < 1 := by
   have h := strictMonoOn_T ⟨hr, hr1.le⟩ (by norm_num : (1 : ℝ) ∈ Icc (-1) 1) hr1
   simpa using h
-
-theorem exists_T_eq {t : ℝ} (ht : |t| < 1) : ∃ r ∈ Ioo (-1) 1, T r = t := by
-  have hh : t ∈ Icc (T (-1)) (T 1) := by simpa using
-    ⟨(abs_lt.mp ht).1.le, (abs_lt.mp ht).2.le⟩
-  obtain ⟨r, hr, he⟩ := intermediate_value_Icc (by norm_num : (-1 : ℝ) ≤ 1) continuousOn_T hh
-  refine ⟨r, ⟨hr.1.lt_of_ne ?_, hr.2.lt_of_ne ?_⟩, he⟩
-  · intro h
-    rw [← h] at he
-    have h' : T (-1) = -1 := by simp
-    rw [h'] at he
-    linarith [abs_lt.mp ht |>.1]
-  · intro h
-    rw [h, T_one] at he
-    linarith [abs_lt.mp ht |>.2]
 
 end
 end PlanarLens
@@ -4488,7 +4257,7 @@ theorem hasDerivAt_horizontal_g {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D) :
   have hc := hg.comp (v : ℂ) ((hasDerivAt_id _).add_const ((t : ℂ)*I))
   convert hc.comp_ofReal using 1 <;> first | rfl | simp only [mul_one]
 
-theorem horizontal_normSq_deriv {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D) :
+theorem zz07 {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D) :
     HasDerivAt (fun h : ℝ => ‖g ((h : ℂ)+(t : ℂ)*I)‖^2)
       (2*A (g ((v : ℂ)+(t : ℂ)*I)) / ‖deriv F (g ((v : ℂ)+(t : ℂ)*I))‖^2) v := by
   have hh := (hasDerivAt_horizontal_g hz).norm_sq
@@ -4506,9 +4275,9 @@ theorem horizontal_normSq_deriv_pos {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ 
     0 < 2*A (g ((v : ℂ)+(t : ℂ)*I)) / ‖deriv F (g ((v : ℂ)+(t : ℂ)*I))‖^2 := by
   apply div_pos
   · exact mul_pos (by norm_num) (A_pos (norm_g_lt hz) (re_g_pos hz (by simpa using hv)))
-  · exact sq_pos_of_pos (norm_pos_iff.mpr (deriv_F_ne_zero (norm_g_lt hz)))
+  · exact sq_pos_of_pos (norm_pos_iff.mpr (zz0q (norm_g_lt hz)))
 
-theorem horizontal_segment_mem {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D)
+theorem zz00 {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D)
     (_hv : 0 ≤ v) {h : ℝ} (hh : h ∈ Icc 0 v) : (h : ℂ)+(t : ℂ)*I ∈ D := by
   let R := ‖g ((v : ℂ)+(t : ℂ)*I)‖
   have hR : R < 1 := norm_g_lt hz
@@ -4560,8 +4329,8 @@ theorem horizontal_segment_mem {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D)
     linarith
   have hmono : StrictMonoOn (fun x : ℝ => ‖g ((x : ℂ)+(t : ℂ)*I)‖^2) (Icc b a) := by
     apply strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc b a)
-      (fun x hx => (horizontal_normSq_deriv (hseg x hx)).continuousAt.continuousWithinAt)
-      (fun x hx => (horizontal_normSq_deriv (hseg x (interior_subset hx))).hasDerivWithinAt)
+      (fun x hx => (zz07 (hseg x hx)).continuousAt.continuousWithinAt)
+      (fun x hx => (zz07 (hseg x (interior_subset hx))).hasDerivWithinAt)
     intro x hx
     have hx' := interior_subset hx
     apply horizontal_normSq_deriv_pos (hseg x hx')
@@ -4587,32 +4356,23 @@ theorem g_neg_conj {z : ℂ} (hz : z ∈ D) : g (-(starRingEnd ℂ) z) = -(starR
   rw [F_g (neg_conj_mem_D hz)]
   simp [F_g hz]
 
-theorem conj_mem_D {z : ℂ} (hz : z ∈ D) : (starRingEnd ℂ) z ∈ D := by
-  rcases hz with ⟨w, hw, rfl⟩
-  exact ⟨(starRingEnd ℂ) w, by simpa using hw, by simp⟩
-
-theorem g_conj {z : ℂ} (hz : z ∈ D) : g ((starRingEnd ℂ) z) = (starRingEnd ℂ) (g z) := by
-  apply F_injOn (by simpa using norm_g_lt (conj_mem_D hz))
-    (by simpa using norm_g_lt hz)
-  simp [F_g (conj_mem_D hz), F_g hz]
-
-theorem horizontal_segment_mem_signed {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D)
+theorem zz04 {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D)
     {h : ℝ} (hh : h ∈ uIcc 0 v) : (h : ℂ)+(t : ℂ)*I ∈ D := by
   rcases le_total 0 v with hv | hv
   · rw [uIcc_of_le hv] at hh
-    exact horizontal_segment_mem hz hv hh
+    exact zz00 hz hv hh
   · rw [uIcc_of_ge hv] at hh
     have he (a : ℝ) : -((starRingEnd ℂ) ((a : ℂ)+(t : ℂ)*I)) = ((-a : ℝ) : ℂ)+(t : ℂ)*I := by
       apply Complex.ext <;> simp
     have hz' := neg_conj_mem_D hz
     rw [he] at hz'
     have hh' : -h ∈ Icc 0 (-v) := ⟨by linarith [hh.2], by linarith [hh.1]⟩
-    have hhD := horizontal_segment_mem hz' (by linarith) hh'
+    have hhD := zz00 hz' (by linarith) hh'
     have hneg := neg_conj_mem_D hhD
     simpa only [he, neg_neg] using hneg
 
 theorem axis_mem_D {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D) : (t : ℂ)*I ∈ D := by
-  simpa using horizontal_segment_mem_signed hz (left_mem_uIcc (a := 0) (b := v))
+  simpa using zz04 hz (left_mem_uIcc (a := 0) (b := v))
 
 theorem g_axis_re_zero {t : ℝ} (ht : (t : ℂ)*I ∈ D) : (g ((t : ℂ)*I)).re = 0 := by
   have he : -(starRingEnd ℂ) ((t : ℂ)*I) = (t : ℂ)*I := by simp
@@ -4644,19 +4404,14 @@ theorem im_mem_Ioo {z : ℂ} (hz : z ∈ D) : z.im ∈ Ioo (-1 : ℝ) 1 := by
   have h := strictMonoOn_T (by norm_num : (-1 : ℝ) ∈ Icc (-1) 1) ⟨hr.1.le, hr.2.le⟩ hr.1
   simpa using h
 
-theorem imaginary_mem_D {t : ℝ} (ht : |t| < 1) : (t : ℂ)*I ∈ D := by
-  obtain ⟨r, hr, he⟩ := exists_T_eq ht
-  exact ⟨(r : ℂ)*I, by simpa [Metric.mem_ball, norm_mul, abs_lt] using hr,
-    by rw [F_imaginary r, he]⟩
-
-theorem horizontal_radius_strictMono {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D)
+theorem zz05 {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D)
     (hv : 0 ≤ v) : StrictMonoOn (fun h : ℝ => ‖g ((h : ℂ)+(t : ℂ)*I)‖) (Icc 0 v) := by
   have hm : StrictMonoOn (fun h : ℝ => ‖g ((h : ℂ)+(t : ℂ)*I)‖^2) (Icc 0 v) := by
     apply strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc 0 v)
-      (fun h hh => (horizontal_normSq_deriv (horizontal_segment_mem hz hv hh)).continuousAt.continuousWithinAt)
-      (fun h hh => (horizontal_normSq_deriv (horizontal_segment_mem hz hv (interior_subset hh))).hasDerivWithinAt)
+      (fun h hh => (zz07 (zz00 hz hv hh)).continuousAt.continuousWithinAt)
+      (fun h hh => (zz07 (zz00 hz hv (interior_subset hh))).hasDerivWithinAt)
     intro h hh
-    apply horizontal_normSq_deriv_pos (horizontal_segment_mem hz hv (interior_subset hh))
+    apply horizontal_normSq_deriv_pos (zz00 hz hv (interior_subset hh))
     have hh' : h ∈ Ioo 0 v := by simpa only [interior_Icc] using hh
     exact hh'.1
   intro a ha b hb hab
@@ -4680,7 +4435,7 @@ theorem T_norm_g_axis {t : ℝ} (ht : (t : ℂ)*I ∈ D) : T ‖g ((t : ℂ)*I)�
 theorem vertical_gap_pos {z : ℂ} (hz : z ∈ D) (hr : 0 < z.re) :
     0 < T ‖g z‖ - |z.im| := by
   have hz' : (z.re : ℂ)+(z.im : ℂ)*I ∈ D := by simpa using hz
-  have hnorm := horizontal_radius_strictMono hz' hr.le
+  have hnorm := zz05 hz' hr.le
     (left_mem_Icc.mpr hr.le) (right_mem_Icc.mpr hr.le) hr
   simp only [ofReal_zero, zero_add, re_add_im] at hnorm
   rw [← T_norm_g_axis (axis_mem_D hz')]
@@ -4827,7 +4582,7 @@ theorem hasDerivAt_F_im_circleTop {r : ℝ} (hr : |r| < 1) (s : ℝ) :
     exact hr
   have hd := ((Complex.hasDerivAt_sin (s : ℂ)).add
     ((Complex.hasDerivAt_cos (s : ℂ)).mul_const I)).const_mul (r : ℂ)
-  have hf := (hasDerivAt_F hnorm).differentiableAt.hasDerivAt
+  have hf := (zz0c hnorm).differentiableAt.hasDerivAt
   have hh := hf.comp (s : ℂ) hd
   have hm := Complex.imCLM.hasFDerivAt.comp_hasDerivAt s hh.comp_ofReal
   convert hm using 1 <;> try rfl
@@ -5215,29 +4970,29 @@ theorem contDiffOn_density (k : ℕ) : ContDiffOn ℝ ∞ (density k) D := by
   rw [he]
   exact ((hg.norm_sq ℂ).pow (k-1)).mul (hd.norm_sq ℂ)
 
-theorem continuousOn_density (k : ℕ) : ContinuousOn (density k) D :=
+theorem zz0n (k : ℕ) : ContinuousOn (density k) D :=
   (contDiffOn_density k).continuousOn
 
-theorem integrable_density {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D) (k : ℕ) :
+theorem zz08 {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D) (k : ℕ) :
     IntervalIntegrable (fun h : ℝ => density k ((h : ℂ)+(t : ℂ)*I)) volume 0 v := by
   apply ContinuousOn.intervalIntegrable
-  apply (continuousOn_density k).comp (by fun_prop)
+  apply (zz0n k).comp (by fun_prop)
   intro h hh
-  exact horizontal_segment_mem_signed hz hh
+  exact zz04 hz hh
 
 theorem hasDerivAt_J {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D) (k : ℕ) :
     HasDerivAt (fun v => J k v t) ((k : ℝ)^2*density k ((v : ℂ)+(t : ℂ)*I)) v := by
   have hc : ContinuousAt (fun h : ℝ => density k ((h : ℂ)+(t : ℂ)*I)) v :=
-    ((continuousOn_density k).continuousAt (isOpen_D.mem_nhds hz)).comp (f := fun h : ℝ => (h : ℂ)+(t : ℂ)*I)
+    ((zz0n k).continuousAt (isOpen_D.mem_nhds hz)).comp (f := fun h : ℝ => (h : ℂ)+(t : ℂ)*I)
       (show ContinuousAt (fun h : ℝ => (h : ℂ)+(t : ℂ)*I) v from by fun_prop)
   have hm : StronglyMeasurableAtFilter
       (fun h : ℝ => density k ((h : ℂ)+(t : ℂ)*I)) (𝓝 v) volume := by
     apply ContinuousAt.stronglyMeasurableAtFilter
       (isOpen_D.preimage (show Continuous (fun h : ℝ => (h : ℂ)+(t : ℂ)*I) from by fun_prop))
-      (fun h hh => ((continuousOn_density k).continuousAt (isOpen_D.mem_nhds hh)).comp (f := fun a : ℝ => (a : ℂ)+(t : ℂ)*I)
+      (fun h hh => ((zz0n k).continuousAt (isOpen_D.mem_nhds hh)).comp (f := fun a : ℝ => (a : ℂ)+(t : ℂ)*I)
         (show ContinuousAt (fun a : ℝ => (a : ℂ)+(t : ℂ)*I) h from by fun_prop))
       v hz
-  exact (intervalIntegral.integral_hasDerivAt_right (integrable_density hz k) hm hc).const_mul _
+  exact (intervalIntegral.integral_hasDerivAt_right (zz08 hz k) hm hc).const_mul _
 
 @[simp] theorem J_zero (k : ℕ) (t : ℝ) : J k 0 t = 0 := by simp [J]
 
@@ -5280,7 +5035,7 @@ theorem contDiffOn_J (k : ℕ) : ContDiffOn ℝ ∞ (fun z : ℂ => J k z.re z.i
   have hCc : IsCompact C := isCompact_Icc.image (by fun_prop)
   have hCD : C ⊆ D := by
     rintro _ ⟨a, ha, rfl⟩
-    apply horizontal_segment_mem_signed (v := z.re) (t := z.im)
+    apply zz04 (v := z.re) (t := z.im)
       (by simpa only [re_add_im] using hz)
     by_cases hv : 0 ≤ z.re
     · rw [uIcc_of_le hv]
@@ -5335,7 +5090,7 @@ theorem rho_pos {t h : ℝ} (hz : (h : ℂ)+(t : ℂ)*I ∈ D) (hh : 0 < h) : 0 
 theorem hasDerivAt_rho {t h : ℝ} (hz : (h : ℂ)+(t : ℂ)*I ∈ D) (hh : 0 < h) :
     HasDerivAt (rho t) (rhoD t h) h := by
   have hn := rho_pos hz hh
-  have hd := (horizontal_normSq_deriv hz).sqrt (ne_of_gt (sq_pos_of_pos hn))
+  have hd := (zz07 hz).sqrt (ne_of_gt (sq_pos_of_pos hn))
   have he : (fun x : ℝ => Real.sqrt (‖g ((x : ℂ)+(t : ℂ)*I)‖^2)) = rho t := by
     funext x; exact Real.sqrt_sq (norm_nonneg _)
   rw [he] at hd
@@ -5346,13 +5101,13 @@ theorem hasDerivAt_rho {t h : ℝ} (hz : (h : ℂ)+(t : ℂ)*I ∈ D) (hh : 0 < 
 
 theorem rhoD_pos {t h : ℝ} (hz : (h : ℂ)+(t : ℂ)*I ∈ D) (hh : 0 < h) : 0 < rhoD t h := by
   apply div_pos (A_pos (norm_g_lt hz) (re_g_pos hz (by simpa using hh)))
-  exact mul_pos (rho_pos hz hh) (sq_pos_of_pos (norm_pos_iff.mpr (deriv_F_ne_zero (norm_g_lt hz))))
+  exact mul_pos (rho_pos hz hh) (sq_pos_of_pos (norm_pos_iff.mpr (zz0q (norm_g_lt hz))))
 
 theorem continuousOn_rho {t v : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D) (hv : 0 ≤ v) :
     ContinuousOn (rho t) (Icc 0 v) := by
   apply (continuousOn_g.norm).comp (by fun_prop)
   intro h hh
-  exact horizontal_segment_mem hz hv hh
+  exact zz00 hz hv hh
 
 theorem density_radial {k : ℕ} (hk : 1 ≤ k) {t h : ℝ}
     (hz : (h : ℂ)+(t : ℂ)*I ∈ D) (hh : 0 < h) :
@@ -5360,7 +5115,7 @@ theorem density_radial {k : ℕ} (hk : 1 ≤ k) {t h : ℝ}
       (rho t h)^(2*k-1) * (1/A (g ((h : ℂ)+(t : ℂ)*I))) * rhoD t h := by
   have hA := ne_of_gt (A_pos (norm_g_lt hz) (re_g_pos hz (by simpa using hh)))
   have hr := ne_of_gt (rho_pos hz hh)
-  have hF := norm_ne_zero_iff.mpr (deriv_F_ne_zero (norm_g_lt hz))
+  have hF := norm_ne_zero_iff.mpr (zz0q (norm_g_lt hz))
   have he : deriv g ((h : ℂ)+(t : ℂ)*I) = (deriv F (g ((h : ℂ)+(t : ℂ)*I)))⁻¹ := by
     rw [← deriv_g_F (norm_g_lt hz), F_g hz]
   rw [density, he, norm_inv]
@@ -5370,7 +5125,7 @@ theorem density_radial {k : ℕ} (hk : 1 ≤ k) {t h : ℝ}
   rw [pow_succ]
 
 theorem deriv_F_neg {w : ℂ} (hw : ‖w‖ < 1) : deriv F (-w) = deriv F w := by
-  rw [(hasDerivAt_F (by simpa using hw)).deriv, (hasDerivAt_F hw).deriv]
+  rw [(zz0c (by simpa using hw)).deriv, (zz0c hw).deriv]
   congr 1
   apply tsum_congr
   intro n
@@ -5383,7 +5138,7 @@ theorem deriv_F_conj {w : ℂ} (hw : ‖w‖ < 1) :
       fun n : ℕ => conjCLE (termDeriv n w) := by
     funext n
     simp [termDeriv, map_ofNat]
-  rw [(hasDerivAt_F (by simpa using hw)).deriv, (hasDerivAt_F hw).deriv]
+  rw [(zz0c (by simpa using hw)).deriv, (zz0c hw).deriv]
   simp only [he, ← conjCLE.map_tsum]
   simp [map_ofNat]
 
@@ -5407,7 +5162,7 @@ theorem J_neg {v t : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D) (k : ℕ) :
     apply intervalIntegral.integral_congr
     intro h hh
     dsimp only
-    rw [← he, density_neg_conj (horizontal_segment_mem_signed hz hh)]
+    rw [← he, density_neg_conj (zz04 hz hh)]
   rw [hi, intervalIntegral.integral_symm (a := 0) (b := -v)] at hsub
   rw [J, J, ← mul_neg]
   congr 1
@@ -5468,7 +5223,7 @@ lemma endpointKernel_eq_rpow {H y : ℝ} (hy : 0 ≤ y) (hyH : y ≤ H) :
   rw [endpointKernel, Real.sqrt_div hy, Real.sqrt_eq_rpow, Real.sqrt_eq_rpow,
     Real.rpow_neg (sub_nonneg.mpr hyH), div_eq_mul_inv]
 
-lemma intervalIntegrable_endpointKernel {H : ℝ} (hH : 0 ≤ H) :
+lemma zz01 {H : ℝ} (hH : 0 ≤ H) :
     IntervalIntegrable (endpointKernel H) volume 0 H := by
   have hi : IntervalIntegrable (fun y : ℝ => (H - y) ^ (-(1 / 2 : ℝ))) volume 0 H := by
     simpa using ((intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := H)
@@ -5524,9 +5279,9 @@ lemma endpointKernel_le_one {H y : ℝ} (hH : 0 < H) (_hy : 0 ≤ y)
   apply Real.sqrt_le_one.mpr
   exact (div_le_one (by linarith : 0 < H - y)).mpr (by linarith)
 
-lemma intervalIntegrable_dampedEndpointKernel {H : ℝ} (hH : 0 ≤ H) :
+lemma zz0b {H : ℝ} (hH : 0 ≤ H) :
     IntervalIntegrable (fun y => Real.exp (-y) * endpointKernel H y) volume 0 H :=
-  (intervalIntegrable_endpointKernel hH).continuousOn_mul (by fun_prop)
+  (zz01 hH).continuousOn_mul (by fun_prop)
 
 lemma integral_dampedEndpointKernel_le {H : ℝ} (hH : 0 < H) :
     (∫ y in 0..H, Real.exp (-y) * endpointKernel H y) ≤
@@ -5539,8 +5294,8 @@ lemma integral_dampedEndpointKernel_le {H : ℝ} (hH : 0 < H) :
   have hslast : uIcc (H / 2) H ⊆ uIcc 0 H := by
     simpa only [uIcc_of_le hhalfH, uIcc_of_le hH.le] using
       Icc_subset_Icc hhalf le_rfl
-  have hk := intervalIntegrable_endpointKernel hH.le
-  have hf := intervalIntegrable_dampedEndpointKernel hH.le
+  have hk := zz01 hH.le
+  have hf := zz0b hH.le
   have hfirst : (∫ y in 0..H / 2, Real.exp (-y) * endpointKernel H y) ≤ 1 := by
     calc
       _ ≤ ∫ y in 0..H / 2, Real.exp (-y) := by
@@ -5622,8 +5377,8 @@ lemma movingEndpointIntegral_le {k : ℕ} (hk : 1 ≤ k) {a : ℝ}
   rw [movingEndpointIntegral_eq (by omega : 0 < k) a]
   apply le_trans _ (integral_dampedEndpointKernel_le hH)
   apply intervalIntegral.integral_mono_on hH.le
-    ((intervalIntegrable_endpointKernel hH.le).continuousOn_mul (by fun_prop))
-    (intervalIntegrable_dampedEndpointKernel hH.le)
+    ((zz01 hH.le).continuousOn_mul (by fun_prop))
+    (zz0b hH.le)
   intro y hy
   apply mul_le_mul_of_nonneg_right _ (Real.sqrt_nonneg _)
   have hyk : y ≤ (k : ℝ) := by nlinarith [mul_nonneg hkR.le ha, hy.2]
@@ -5631,23 +5386,6 @@ lemma movingEndpointIntegral_le {k : ℕ} (hk : 1 ≤ k) {a : ℝ}
   have hb1 : 1 - y / (k : ℝ) ≤ 1 := sub_le_self _ (div_nonneg hy.1 hkR.le)
   exact (pow_le_pow_of_le_one hb0 hb1 (by omega : k ≤ 2 * k - 1)).trans
     (Real.one_sub_div_pow_le_exp_neg hyk)
-
-lemma movingEndpointIntegral_le_linear {k : ℕ} (hk : 1 ≤ k) {a : ℝ}
-    (ha : 0 ≤ a) (ha1 : a < 1) :
-    movingEndpointIntegral k a ≤ Real.pi * ((k : ℝ) * (1 - a)) / 2 := by
-  have hkR : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
-  have hH : 0 < (k : ℝ) * (1 - a) := mul_pos hkR (sub_pos.mpr ha1)
-  rw [movingEndpointIntegral_eq (by omega : 0 < k) a,
-    ← integral_endpointKernel hH]
-  apply intervalIntegral.integral_mono_on hH.le
-    ((intervalIntegrable_endpointKernel hH.le).continuousOn_mul (by fun_prop))
-    (intervalIntegrable_endpointKernel hH.le)
-  intro y hy
-  apply mul_le_of_le_one_left (Real.sqrt_nonneg _)
-  have hyk : y ≤ (k : ℝ) := by nlinarith [mul_nonneg hkR.le ha, hy.2]
-  have hb0 : 0 ≤ 1 - y / (k : ℝ) := sub_nonneg.mpr ((div_le_one hkR).mpr hyk)
-  have hb1 : 1 - y / (k : ℝ) ≤ 1 := sub_le_self _ (div_nonneg hy.1 hkR.le)
-  exact pow_le_one₀ hb0 hb1
 
 end
 end SymmetricPolar
@@ -5665,9 +5403,9 @@ theorem tailSlope_pos {a : ℝ} (ha : 0 < a) (ha1 : a < 1) : 0 < tailSlope a := 
 
 theorem T_rho_ge_abs {t v u : ℝ} (hz : (v : ℂ)+(t : ℂ)*I ∈ D)
     (hv : 0 ≤ v) (hu : u ∈ Icc 0 v) : |t| ≤ T (rho t u) := by
-  have hmono := (horizontal_radius_strictMono hz hv).monotoneOn
-  have h0 := horizontal_segment_mem hz hv (left_mem_Icc.mpr hv)
-  have hU := horizontal_segment_mem hz hv hu
+  have hmono := (zz05 hz hv).monotoneOn
+  have h0 := zz00 hz hv (left_mem_Icc.mpr hv)
+  have hU := zz00 hz hv hu
   have hle := hmono (left_mem_Icc.mpr hv) hu hu.1
   have hT := strictMonoOn_T.monotoneOn
     (show rho t 0 ∈ Icc (-1) 1 from ⟨(le_trans (by norm_num) (norm_nonneg _)), (norm_g_lt h0).le⟩)
@@ -5704,7 +5442,7 @@ theorem reciprocal_A_tail {w : ℂ} (hw : ‖w‖ < 1) (hwr : 0 < w.re)
 
 theorem integrable_radialError {b : ℝ} (hb : b ≤ 1) (k : ℕ) :
     IntervalIntegrable (fun r : ℝ => r^(2*k-1)*Real.sqrt ((1-r)/(r-b))) volume b 1 := by
-  have h := (SymmetricPolar.intervalIntegrable_endpointKernel (sub_nonneg.mpr hb)).comp_sub_left 1
+  have h := (SymmetricPolar.zz01 (sub_nonneg.mpr hb)).comp_sub_left 1
   have he : (fun r : ℝ => SymmetricPolar.endpointKernel (1-b) (1-r)) =
       fun r : ℝ => Real.sqrt ((1-r)/(r-b)) := by
     funext r
@@ -5738,11 +5476,11 @@ theorem outer_integral_bound {k : ℕ} (hk : 1 ≤ k) {t v u a : ℝ}
         Real.pi^3/Real.sqrt (tailSlope a)*(1+Real.pi/Real.exp 1) := by
   have hv : 0 ≤ v := hu.trans huv
   have huI : u ∈ Icc 0 v := ⟨hu, huv⟩
-  have huD := horizontal_segment_mem hz hv huI
+  have huD := zz00 hz hv huI
   have hb0 : 0 ≤ rho t u := norm_nonneg _
   have hb1 : rho t u < 1 := norm_g_lt huD
   have hR1 : rho t v < 1 := norm_g_lt hz
-  have hrho := horizontal_radius_strictMono hz hv
+  have hrho := zz05 hz hv
   have hbR : rho t u ≤ rho t v := hrho.monotoneOn huI (right_mem_Icc.mpr hv) huv
   have ha1 : a < 1 := hau.trans_lt hb1
   have hL : 0 < tailSlope a := tailSlope_pos (by linarith) ha1
@@ -5763,21 +5501,21 @@ theorem outer_integral_bound {k : ℕ} (hk : 1 ≤ k) {t v u a : ℝ}
   have hder : ∀ h ∈ Ioo (min u v) (max u v), HasDerivAt (rho t) (rhoD t h) h := by
     rw [min_eq_left huv, max_eq_right huv]
     intro h hh
-    exact hasDerivAt_rho (horizontal_segment_mem hz hv ⟨hu.trans hh.1.le, hh.2.le⟩)
+    exact hasDerivAt_rho (zz00 hz hv ⟨hu.trans hh.1.le, hh.2.le⟩)
       (hu.trans_lt hh.1)
   have hpos : ∀ h ∈ Ioo (min u v) (max u v), 0 ≤ rhoD t h := by
     rw [min_eq_left huv, max_eq_right huv]
     intro h hh
-    exact (rhoD_pos (horizontal_segment_mem hz hv ⟨hu.trans hh.1.le, hh.2.le⟩)
+    exact (rhoD_pos (zz00 hz hv ⟨hu.trans hh.1.le, hh.2.le⟩)
       (hu.trans_lt hh.1)).le
   have hPc : IntervalIntegrable (fun h => P (rho t h)*rhoD t h) volume u v :=
     (intervalIntegral.integrable_comp_mul_deriv_iff_of_deriv_nonneg hcont hder hpos).mpr hP
   have hdens : IntervalIntegrable (fun h : ℝ => density k ((h : ℂ)+(t : ℂ)*I)) volume u v := by
     apply ContinuousOn.intervalIntegrable
-    apply (continuousOn_density k).comp (by fun_prop)
+    apply (zz0n k).comp (by fun_prop)
     intro h hh
     rw [uIcc_of_le huv] at hh
-    exact horizontal_segment_mem hz hv ⟨hu.trans hh.1, hh.2⟩
+    exact zz00 hz hv ⟨hu.trans hh.1, hh.2⟩
   have hcmp : ∫ h in u..v, density k ((h : ℂ)+(t : ℂ)*I) ≤ ∫ r in rho t u..rho t v, P r := by
     rw [← intervalIntegral.integral_comp_mul_deriv_of_deriv_nonneg hcont hder hpos (g := P)]
     apply intervalIntegral.integral_mono_ae_restrict huv hdens hPc
@@ -5786,7 +5524,7 @@ theorem outer_integral_bound {k : ℕ} (hk : 1 ≤ k) {t v u a : ℝ}
     filter_upwards [volume.ae_ne u] with h hne hh
     have hhu : u < h := lt_of_le_of_ne hh.1 (Ne.symm hne)
     have hh0 : 0 < h := hu.trans_lt hhu
-    have hhz := horizontal_segment_mem hz hv ⟨hh0.le, hh.2⟩
+    have hhz := zz00 hz hv ⟨hh0.le, hh.2⟩
     have hbr : rho t u < rho t h := hrho huI ⟨hh0.le, hh.2⟩ hhu
     have hA := reciprocal_A_tail (norm_g_lt hhz) (re_g_pos hhz (by simpa using hh0))
       ha hau hbr (by simpa only [F_g hhz, add_im, ofReal_im, mul_im, ofReal_re, I_im,
@@ -5891,14 +5629,14 @@ theorem exists_inner_bound {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a < 1) :
     have hh := (abs_re_le_norm ((v : ℂ)+(t : ℂ)*I)).trans (hB _ hz)
     simpa only [add_re, ofReal_re, mul_re, I_re, I_im, ofReal_im, mul_zero, zero_mul, sub_self, add_zero, abs_of_nonneg hv] using hh
   have hpi : IntervalIntegrable (fun h : ℝ => a^(2*k-2)*M^2) volume 0 v := intervalIntegrable_const
-  have hii := integrable_density hz k
+  have hii := zz08 hz k
   have hcmp : ∫ h in 0..v, density k ((h : ℂ)+(t : ℂ)*I) ≤ v*(a^(2*k-2)*M^2) := by
     have hh : ∫ h in 0..v, density k ((h : ℂ)+(t : ℂ)*I) ≤
         ∫ h in 0..v, a^(2*k-2)*M^2 := by
       apply intervalIntegral.integral_mono_on hv hii hpi
       intro h hh
-      have hhz := horizontal_segment_mem hz hv hh
-      have hr : rho t h ≤ a := ((horizontal_radius_strictMono hz hv).monotoneOn hh
+      have hhz := zz00 hz hv hh
+      have hr : rho t h ≤ a := ((zz05 hz hv).monotoneOn hh
         (right_mem_Icc.mpr hv) hh.2).trans hra
       have hc : (h : ℂ)+(t : ℂ)*I ∈ Cset :=
         ⟨g _, by simpa [rho] using hr, F_g hhz⟩
@@ -5935,12 +5673,12 @@ theorem exists_uniform_error_bound {a : ℝ} (ha : 1/2 ≤ a) (ha1 : a < 1) :
     nlinarith
   have haI : a ∈ Icc (rho t 0) (rho t v) := ⟨(lt_of_not_ge hl).le, (lt_of_not_ge hr).le⟩
   obtain ⟨u, hu, heu⟩ := intermediate_value_Icc hv (continuousOn_rho hz hv) haI
-  have huD := horizontal_segment_mem hz hv hu
+  have huD := zz00 hz hv hu
   have hleft := hinner k t u huD hu.1 heu.le
   have hright := outer_integral_bound hk hz hu.1 hu.2 ha heu.ge
   have hIuv : IntervalIntegrable (fun h : ℝ => density k ((h : ℂ)+(t : ℂ)*I)) volume u v := by
-    exact (integrable_density hz k).mono_set (uIcc_subset_uIcc (by rwa [uIcc_of_le hv]) right_mem_uIcc)
-  have hadd := intervalIntegral.integral_add_adjacent_intervals (integrable_density huD k) hIuv
+    exact (zz08 hz k).mono_set (uIcc_subset_uIcc (by rwa [uIcc_of_le hv]) right_mem_uIcc)
+  have hadd := intervalIntegral.integral_add_adjacent_intervals (zz08 huD k) hIuv
   have hn : 0 ≤ Real.pi/4*(rho t u)^(2*k) :=
     mul_nonneg (by positivity) (pow_nonneg (norm_nonneg _) _)
   rw [← hadd]
@@ -6151,7 +5889,7 @@ theorem zero_mem_domain (ℓ : ι → E →L[ℂ] ℂ) : (0 : E) ∈ domain ℓ 
   intro j
   simpa using PlanarLens.zero_mem_D
 
-theorem analyticOnNhd_tuple (ℓ : ι → E →L[ℂ] ℂ) (k : ℕ) :
+theorem zz0h (ℓ : ι → E →L[ℂ] ℂ) (k : ℕ) :
     AnalyticOnNhd ℂ (tuple ℓ k) (domain ℓ) := by
   intro z hz
   apply ((EuclideanSpace.equiv ι ℂ).symm.toContinuousLinearMap.analyticAt _).comp
@@ -6252,7 +5990,7 @@ theorem compact_sublevel (ℓ : ι → E →L[ℂ] ℂ)
     exact ⟨PlanarLens.g (ℓ j z), by simpa using hn, PlanarLens.F_g (hz j)⟩
   let : CompactSpace C := isCompact_iff_compactSpace.mp hC
   have hcont : Continuous (fun z : C => ‖tuple ℓ k z‖^2) :=
-    ((analyticOnNhd_tuple ℓ k).continuousOn.mono hCD).domRestrict.norm.pow 2
+    ((zz0h ℓ k).continuousOn.mono hCD).domRestrict.norm.pow 2
   have hclosed : IsClosed {z : C | ‖tuple ℓ k z‖^2 ≤ s} := isClosed_le hcont continuous_const
   have hc := hclosed.isCompact.image continuous_subtype_val
   convert hc using 1
@@ -6364,8 +6102,8 @@ theorem contDiffAt_primitive {z : ℂ} (hz : z ∈ D) (k : ℕ) :
 
 theorem J_mono {v w t : ℝ} (hv : (v : ℂ)+(t : ℂ)*I ∈ D)
     (hw : (w : ℂ)+(t : ℂ)*I ∈ D) (hvw : v ≤ w) (k : ℕ) : J k v t ≤ J k w t := by
-  have hi := (integrable_density hv k).symm.trans (integrable_density hw k)
-  have he := intervalIntegral.integral_add_adjacent_intervals (integrable_density hv k) hi
+  have hi := (zz08 hv k).symm.trans (zz08 hw k)
+  have he := intervalIntegral.integral_add_adjacent_intervals (zz08 hv k) hi
   have hp : 0 ≤ ∫ h in v..w, density k ((h : ℂ)+(t : ℂ)*I) :=
     intervalIntegral.integral_nonneg hvw (fun _ _ => density_nonneg _ _)
   unfold J
@@ -6523,8 +6261,8 @@ theorem ddc_holomorphic_norm_sq {U : Set E} (hU : IsOpen U) {f : E → F}
     ((hf z hz).contDiffAt.restrict_scalars ℝ) (contDiff_norm_sq ℝ).contDiffAt
     (show ∀ᶠ x in 𝓝 z, ∀ a, fderiv ℝ f x (complexStructure E a) = complexStructure F (fderiv ℝ f x a) by
       filter_upwards [hU.mem_nhds hz] with x hx
-      exact fderiv_commutes_complexStructure (hf x hx).differentiableAt) v w
-  rw [ddc_norm_sq (complexStructure F) complexStructure_skew] at he
+      exact zz09 (hf x hx).differentiableAt) v w
+  rw [ddc_norm_sq (complexStructure F) zz0d] at he
   exact he
 
 variable {ι : Type u65} [Fintype ι]
@@ -6537,7 +6275,7 @@ theorem standardTensor_parts (v w : C ι) :
     standardTensor (complexStructure (C ι)) v w = phaseForm (parts v) (parts w) := by
   let : InnerProductSpace ℝ (C ι) := InnerProductSpace.complexToReal
   dsimp only
-  rw [standardTensor_apply, complexStructure_apply, real_inner_parts]
+  rw [zz0m, zz0i, real_inner_parts]
   simp only [re_I_smul, im_I_smul, inner_neg_left, phaseForm, parts_apply]
   rw [real_inner_comm (im v) (re w)]
   ring
@@ -6570,7 +6308,7 @@ theorem fderiv_tuple_apply (ℓ : κ → C ι →L[ℂ] ℂ) (k : ℕ) {z : C ι
     (hz : z ∈ domain ℓ) (v : C ι) (j : κ) :
     fderiv ℝ (tuple ℓ k) z v j =
       (k : ℂ)*PlanarLens.g (ℓ j z)^(k-1)*deriv PlanarLens.g (ℓ j z)*ℓ j v := by
-  have ht := ((analyticOnNhd_tuple ℓ k z hz).differentiableAt.restrictScalars ℝ).hasFDerivAt
+  have ht := ((zz0h ℓ k z hz).differentiableAt.restrictScalars ℝ).hasFDerivAt
   have hp := (((PiLp.proj (𝕜 := ℂ) 2 (fun _ : κ => ℂ) j).restrictScalars ℝ).hasFDerivAt.comp z ht)
   have hg := ((PlanarLens.analyticOnNhd_g _ (hz j)).differentiableAt.hasDerivAt.pow k).hasFDerivAt
   have hc := (hg.comp z (ℓ j).hasFDerivAt).restrictScalars ℝ
@@ -6648,12 +6386,12 @@ theorem phase_pullback (b : κ → R ι) (k : ℕ) {z : C ι}
   let : InnerProductSpace ℝ (C κ) := InnerProductSpace.complexToReal
   let ℓ := fun j => functional (b j)
   have hτ : ContDiffAt ℝ ∞ (fun x => ‖tuple ℓ k x‖^2) z :=
-    ((analyticOnNhd_tuple ℓ k z hz).contDiffAt.restrict_scalars ℝ).norm_sq ℂ
+    ((zz0h ℓ k z hz).contDiffAt.restrict_scalars ℝ).norm_sq ℂ
   dsimp only
   rw [ddc_add _ (contDiff_norm_sq ℝ).contDiffAt hτ,
     add_apply, add_apply,
-    ddc_norm_sq _ complexStructure_skew,
-    ddc_holomorphic_norm_sq (isOpen_domain ℓ) (analyticOnNhd_tuple ℓ k) hz,
+    ddc_norm_sq _ zz0d,
+    ddc_holomorphic_norm_sq (isOpen_domain ℓ) (zz0h ℓ k) hz,
     standardTensor_parts v w,
     standardTensor_coordinates (fderiv ℝ (tuple ℓ k) z v) (fderiv ℝ (tuple ℓ k) z w),
     phase_form_formula b k hz]
@@ -6987,11 +6725,6 @@ theorem hasSymplecticEmbedding_of_injOn {U V : Set (Phase n)} (hU : IsOpen U)
   refine ⟨e, he, ?_, hm, hω⟩
   exact (LocalEmbedding.isOpenEmbedding hU he hi (fun z hz => isInvertible_of_preserves_omega0 _ (hω z hz))).isEmbedding
 
-theorem HasSymplecticEmbedding.mono_target {U V W : Set (Phase n)}
-    (h : HasSymplecticEmbedding U V) (hVW : V ⊆ W) : HasSymplecticEmbedding U W := by
-  rcases h with ⟨e, he, hi, hm, hω⟩
-  exact ⟨e, he, hi, hm.mono_right hVW, hω⟩
-
 theorem HasSymplecticEmbedding.injOn {U : Set (Phase n)} {e : Phase n → Phase n}
     (he : Topology.IsEmbedding (fun z : U => e z)) : InjOn e U := by
   intro x hx y hy h
@@ -7007,7 +6740,7 @@ theorem mapsTo_scaled_ball {lam c : ℝ} (hlam : 0 < lam) :
   have hh := mul_lt_mul_of_pos_left hz hlam
   nlinarith
 
-theorem embedding_of_scaled_ball_map {lam c a b : ℝ} (hlam : 0 < lam) (hab : a*b = lam⁻¹)
+theorem zz0v {lam c a b : ℝ} (hlam : 0 < lam) (hab : a*b = lam⁻¹)
     {V : Set (Phase n)} {e : Phase n → Phase n}
     (he : ContDiffOn ℝ ∞ e (capacityBall n (lam*c)))
     (hi : InjOn e (capacityBall n (lam*c)))
@@ -7123,7 +6856,7 @@ theorem finite_strips_embedding (b : κ → Position n)
     nlinarith
   obtain ⟨Q, hQ, _hQi, hQm, hQω⟩ :=
     exists_ball_from_holomorphic_zero (isOpen_domain ℓ) (zero_mem_domain ℓ)
-      (analyticOnNhd_tuple ℓ k) (fun x hx => tuple_zero_iff ℓ hℓ hk hx) hk (tuple_order ℓ k)
+      (zz0h ℓ k) (fun x hx => tuple_zero_iff ℓ hℓ hk hx) hk (tuple_order ℓ k)
       (fun s hs hs1 => compact_sublevel ℓ hℓ hk hs hs1) ha hak
   let i : Phase n →L[ℝ] C (Fin n) := parts.symm.toContinuousLinearMap
   have hi (z : Phase n) (hz : z ∈ capacityBall n (S*c)) : ‖i z‖^2 < a := by
@@ -7141,7 +6874,7 @@ theorem finite_strips_embedding (b : κ → Position n)
       contDiffAt_phase b k (hQm _ (hi z hz)).1
     have hh := hphase.comp z (hQ.contDiffAt.comp z i.contDiff.contDiffAt)
     simpa only [Function.comp_def, e] using hh
-  apply embedding_of_scaled_ball_map hS (a := 1) (b := S⁻¹) (by simp) (e := e)
+  apply zz0v hS (a := 1) (b := S⁻¹) (by simp) (e := e)
   · exact fun z hz => (hs z hz).contDiffWithinAt
   · intro z hz w hw he
     have hq : Q (i z) = Q (i w) := injOn_phase b k (hQm _ (hi z hz)).1 (hQm _ (hi w hw)).1 he
@@ -7377,7 +7110,7 @@ theorem symmetric_polar_embedding {K : Set (Position n)} (hK : IsSymmetricConvex
     obtain ⟨w, hw, rfl⟩ := hh
     simpa only [smul_smul, inv_mul_cancel₀ hlam.ne', one_smul] using hw
   obtain ⟨e, he, hi, hm, hω⟩ := finite_strips_embedding b htinj (mul_pos hlam hc) hαc
-  apply embedding_of_scaled_ball_map hlam (a := lam⁻¹) (b := 1) (by simp) he
+  apply zz0v hlam (a := lam⁻¹) (b := 1) (by simp) he
     (HasSymplecticEmbedding.injOn hi) ?_ hω
   intro z hz
   obtain ⟨hq, hp⟩ := hm hz

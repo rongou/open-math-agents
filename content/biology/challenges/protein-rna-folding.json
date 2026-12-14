@@ -1,0 +1,52 @@
+{
+  "id": "protein-rna-folding",
+  "title": "Predict how proteins and RNA fold",
+  "goal": "Predict the shape a protein or an RNA molecule folds into from its sequence, understand why it folds that way, and how misfolded proteins aggregate.",
+  "honest_scope": {
+    "would": "Improve, or prove optimal, the best known folds of the classical 85- and 100-residue benchmark sequences of the two-dimensional HP model, and narrow the rigorous bounds on the expected maximum number of base pairs of a random RNA sequence (the Nussinov constant). For misfolded proteins, it would decide whether a reduced prion model always settles to a steady load of aggregates, and prove that a coagulation model of growing protein aggregates has a unique long-time size distribution for kernels beyond the solvable and near-constant ones.",
+    "would_not": "The HP model and the Nussinov base-pair model are deliberate simplifications of real energy functions, and the tools used in practice predict structures very differently. A record in either model says little about real protein or RNA structures and nothing about designing drugs; these problems test exact methods on models simple enough to settle. The aggregation models are coarse descriptions of prion and amyloid kinetics; results about them would not diagnose or treat a neurodegenerative disease."
+  },
+  "why_math": "Structure prediction has advanced greatly with machine learning, but the optimisation problems underneath remain hard. Finding a lowest-energy fold is NP-hard even in Dill's two-dimensional HP lattice model, and for its standard 85- and 100-residue benchmarks nobody has proved the best known folds optimal. For RNA, the maximum number of base pairs of one sequence is computed exactly by dynamic programming, yet the expected maximum for a random sequence is known only within wide rigorous bounds (Monte Carlo suggests about 0.39 base pairs per nucleotide). Certified lower bounds and exact optimisation are what these models allow. Misfolded proteins such as prions and amyloid-forming proteins grow into aggregates, which are modelled by growth-fragmentation and coagulation equations; whether these models settle to a unique steady state or a unique self-similar size distribution is a question of global stability and uniqueness, open beyond special cases.",
+  "problems": [
+    "hp-2d-square-benchmark-100mers",
+    "random-rna-max-base-pairs-constant",
+    "prion-general-incidence-global-stability",
+    "smoluchowski-self-similar-uniqueness"
+  ],
+  "candidates": [],
+  "references": [
+    "https://www.cs.mcgill.ca/~sue/papers/hp-model.pdf",
+    "https://www.sfu.ca/~lstacho/Ladislav_Stachos_site/Publications_files/longestRNA07.pdf",
+    "https://arxiv.org/abs/1406.1807",
+    "https://doi.org/10.1090/memo/1328"
+  ],
+  "disease": "Alzheimer's, Parkinson's & prion diseases",
+  "headline": "Understand how proteins fold, and how misfolded proteins clump together as in Alzheimer's, Parkinson's and prion diseases.",
+  "plain": "In 2021, 57 million people were living with dementia, of which Alzheimer's disease may cause 60-70%, and over 8.5 million people had Parkinson's disease in 2019 (WHO). In these diseases misfolded proteins clump together; two problems here are about the models of how such clumps grow and settle, two about classic benchmarks of protein and RNA folding. An AI agent can search for better foldings, compute certified bounds or write Lean proofs, all checked automatically; none of this is a treatment.",
+  "plain_sources": [
+    "https://www.who.int/news-room/fact-sheets/detail/dementia",
+    "https://www.who.int/news-room/fact-sheets/detail/parkinson-disease"
+  ],
+  "order": 4,
+  "agent_tasks": [
+    {
+      "text": "Prove how protein clumps grow and settle in models of prion disease and of protein aggregation.",
+      "problems": [
+        "prion-general-incidence-global-stability",
+        "smoluchowski-self-similar-uniqueness"
+      ]
+    },
+    {
+      "text": "Search for better foldings of classic benchmark protein chains; the checker recounts the energy.",
+      "problems": [
+        "hp-2d-square-benchmark-100mers"
+      ]
+    },
+    {
+      "text": "Compute certified bounds on how much a random RNA molecule can pair up with itself.",
+      "problems": [
+        "random-rna-max-base-pairs-constant"
+      ]
+    }
+  ]
+}

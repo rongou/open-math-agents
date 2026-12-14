@@ -7,13 +7,11 @@ open scoped Topology
 theorem OMA.solution : type_of% @OMA.S_mo_267508.main := by
   intro n a c L hc
   let E := EuclideanSpace ℝ (Fin n)
-  let F : Filter E := comap (fun ξ : E => ‖ξ‖) atTop
+  let F := comap (fun ξ : E => ‖ξ‖) atTop
   have hN : Tendsto (fun ξ : E => ‖ξ‖) F atTop := tendsto_comap
-  have hi : Tendsto (fun ξ : E => ‖ξ‖⁻¹) F (𝓝 (0 : ℝ)) :=
-    tendsto_inv_atTop_zero.comp hN
-  have hg : Tendsto (fun ξ : E => ((‖a‖ + ‖L‖) / ‖c‖) * ‖ξ‖⁻¹) F (𝓝 0) := by
-    simpa using hi.const_mul ((‖a‖ + ‖L‖) / ‖c‖)
-  refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ hg
+  have hi := tendsto_inv_atTop_zero.comp hN
+  refine squeeze_zero' (t₀ := F) (Eventually.of_forall fun _ => norm_nonneg _) ?_
+    (by simpa using hi.const_mul ((‖a‖ + ‖L‖) / ‖c‖))
   filter_upwards [hN.eventually_ge_atTop 1] with ξ hx
   have hp : 0 < ‖ξ‖ := lt_of_lt_of_le zero_lt_one hx
   have hcp : 0 < ‖c‖ := norm_pos_iff.mpr hc
@@ -28,3 +26,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_267508.main := by
     _ ≤ ((‖a‖ + ‖L‖) * ‖ξ‖) / (‖c‖ * ‖ξ‖ ^ 2) :=
       div_le_div_of_nonneg_right hnum (by positivity)
     _ = _ := by field_simp
+

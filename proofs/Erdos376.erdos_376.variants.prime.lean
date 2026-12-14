@@ -1,6 +1,7 @@
 import FormalConjectures.ErdosProblems.«376»
 
-/-! Shorter proof of `Erdos376.erdos_376.variants.prime`. -/
+/-! Shorter proof of `Erdos376.erdos_376.variants.prime`. When both primes are 3,
+use the existing construction for the pair (3, 5) and keep the base-3 conclusion. -/
 
 open Nat Finset
 
@@ -27,12 +28,12 @@ lemma st {p h X Y u V : ℕ} (hp : p = 2 * h + 1) (hX : 0 < X) (h1 : 2 * u ≤ 2
   subst hp
   by_cases hc : h ≤ (2 * V + Y - 2 * u) / (2 * X)
   · have := (le_div_iff_mul_le (by omega)).1 hc
-    have : h * (2 * X) = 2 * (h * X) := by ring
+    rw [mul_left_comm] at this
     exact ⟨h, by omega, by omega, by nlinarith⟩
   · set q := (2 * V + Y - 2 * u) / (2 * X)
     have h3 : q * (2 * X) ≤ 2 * V + Y - 2 * u := div_mul_le_self _ _
     have h4 : 2 * V + Y - 2 * u < q * (2 * X) + 2 * X := lt_div_mul_add (by omega)
-    have h5 : q * (2 * X) = 2 * (q * X) := by ring
+    rw [mul_left_comm] at h3 h4
     exact ⟨q, by omega, by omega, by omega⟩
 
 lemma ds {p q : ℕ} (hp : Odd p) (hq : Odd q) :
@@ -84,53 +85,54 @@ lemma ds {p q : ℕ} (hp : Odd p) (hq : Odd q) :
 
 lemma co {p q : ℕ} (hp : Odd p) (hq : Odd q) (hp3 : 3 ≤ p) (hq5 : 5 ≤ q) (N : ℕ) :
     ∃ n, N ≤ n ∧ G p n ∧ G q n := by
-  classical
   have hyN : N < q ^ N := Nat.lt_pow_self (by omega)
   have hex : ∃ i, q ^ N ≤ p ^ i := ⟨q ^ N, (Nat.lt_pow_self (by omega)).le⟩
   have hi := Nat.find_spec hex
-  have hmin : ∀ i', i' < Nat.find hex → ¬ q ^ N ≤ p ^ i' := fun _ => Nat.find_min hex
+  have hmin := @Nat.find_min _ _ hex
   generalize Nat.find hex = i at hi hmin
   have h4 : p ^ i ≤ p * q ^ N := by
     cases i with
     | zero => rw [pow_zero]; exact mul_pos (by omega) (Nat.pow_pos (by omega))
-    | succ i' => have := hmin i' (lt_succ_self i'); rw [pow_succ' p i']; exact mul_le_mul_left p (by omega)
+    | succ i' => have := hmin (m := i') (lt_succ_self i'); rw [pow_succ' p i']; exact mul_le_mul_left p (by omega)
   have h3 : q ^ N ≤ q * p ^ i := hi.trans (Nat.le_mul_of_pos_left _ (by omega))
   obtain ⟨a, b, ha, hb, hb1, e1, e2⟩ : ∃ a b : ℕ, 2 * a < p ∧ 2 * b < q ∧ 0 < b ∧
       2 * (a * p ^ i) ≤ 2 * (b * q ^ N) + q ^ N ∧ 2 * (b * q ^ N) ≤ 2 * (a * p ^ i) + p ^ i := by
     by_cases hA : 2 * q ^ N ≤ p ^ i
-    · exact ⟨0, 1, by omega, by omega, by omega, by omega, by omega⟩
+    · refine ⟨0, 1, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
     · by_cases hB : 2 * p ^ i ≤ 3 * q ^ N
-      · exact ⟨1, 1, by omega, by omega, by omega, by omega, by omega⟩
-      · exact ⟨1, 2, by omega, by omega, by omega, by omega, by omega⟩
+      · refine ⟨1, 1, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+      · refine ⟨1, 2, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
   obtain ⟨n, hn1, hn2, -, hn4⟩ := ds hp hq (i + N) i N a b rfl (Gs ha) (Gs hb) e1 e2 h3 h4
   exact ⟨n, hyN.le.trans ((Nat.le_mul_of_pos_left _ hb1).trans hn4), hn1, hn2⟩
 
 theorem OMA.solution : type_of% @Erdos376.erdos_376.variants.prime := by
   intro p q h₁ h₂ h₃ h₄
-  have hp3 : 3 ≤ p := by obtain ⟨k, hk⟩ := h₂; have := h₁.two_le; omega
-  have hq3 : 3 ≤ q := by obtain ⟨k, hk⟩ := h₄; have := h₃.two_le; omega
+  have three {r : ℕ} (hr : r.Prime) (ho : Odd r) : 3 ≤ r := by
+    obtain ⟨k, hk⟩ := ho
+    have := hr.two_le
+    omega
   have hndvd {r n : ℕ} (hr : r.Prime) (h : G r n) : n.centralBinom.Coprime r := by
     have key := Nat.Prime.emultiplicity_choose' (p := r) (n := n) (k := n)
       (b := log r (n + n) + 1) hr (lt_succ_self _)
     have he : filter (fun i => r ^ i ≤ n % r ^ i + n % r ^ i)
         (Ico 1 (log r (n + n) + 1)) = ∅ :=
       filter_eq_empty_iff.2 fun i _ hi => by have := h i; omega
-    rw [he, card_empty] at key
     refine ((Nat.Prime.coprime_iff_not_dvd hr).2 ?_).symm
     rw [centralBinom_eq_two_mul_choose, two_mul, ← emultiplicity_eq_zero]
-    exact key.trans cast_zero
+    simpa [he] using key
   refine Set.infinite_of_not_bddAbove fun ⟨B, hB⟩ => ?_
-  have hsub : ∃ n, B + 1 ≤ n ∧ G p n ∧ G q n := by
+  obtain ⟨n, hn, h1, h2⟩ : ∃ n, B + 1 ≤ n ∧ G p n ∧ G q n := by
     by_cases hq5 : 5 ≤ q
-    · exact co h₂ h₄ hp3 hq5 (B + 1)
+    · exact co h₂ h₄ (three h₁ h₂) hq5 (B + 1)
     · by_cases hp5 : 5 ≤ p
-      · obtain ⟨n, hn, h1, h2⟩ := co h₄ h₂ hq3 hp5 (B + 1); exact ⟨n, hn, h2, h1⟩
-      · obtain ⟨rfl⟩ : p = q := by obtain ⟨k, hk⟩ := h₂; obtain ⟨l, hl⟩ := h₄; omega
-        have : B + 1 < p ^ (B + 1) := Nat.lt_pow_self (by omega)
-        have h3 : p ^ (B + 1) ≤ p * p ^ (B + 1) := Nat.le_mul_of_pos_left _ (by omega)
-        obtain ⟨n, hn1, hn2, hn3, _⟩ := ds h₂ h₂ (B + 1 + (B + 1)) (B + 1) (B + 1) 1 1 rfl
-          (Gs (by omega)) (Gs (by omega)) (by omega) (by omega) h3 h3
-        exact ⟨n, by omega, hn1, hn2⟩
-  obtain ⟨n, hn, h1, h2⟩ := hsub
+      · obtain ⟨n, hn, h1, h2⟩ := co h₄ h₂ (three h₃ h₄) hp5 (B + 1); exact ⟨n, hn, h2, h1⟩
+      · have : p = q := by
+          have := h₁.two_le
+          have := h₃.two_le
+          obtain ⟨a, ha⟩ := h₂
+          obtain ⟨b, hb⟩ := h₄
+          omega
+        obtain ⟨n, hn, h, -⟩ := co h₂ (q := 5) (by decide) (three h₁ h₂) (by decide) (B + 1)
+        exact ⟨n, hn, h, this ▸ h⟩
   have := hB ((hndvd h₁ h1).mul_right (hndvd h₃ h2))
   omega

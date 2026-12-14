@@ -1,13 +1,19 @@
 import OMAReductions.R_oeis_a075409_R1
 
-/-- Explicit symmetric prime pairs about each factorial from `2!` through `8!`. -/
+-- Step oeis-a075409.R1.H1: hypothesis H1 of reduction oeis-a075409.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 2 ≤ n → n ≤ 8 → ∃ m : ℕ, m < n.factorial ∧ Nat.Prime (n.factorial - m) ∧ Nat.Prime (n.factorial + m)
+
 theorem OMA.solution : OMA.R_oeis_a075409_R1.H1 := by
-  intro n hn₂ hn₈
+  -- Method: case split on n in 2..8; for each n an explicit witness m (found by search) is given,
+  -- and both primality claims are decided by norm_num after unfolding the factorial.
+  intro n h2 h8
   interval_cases n
-  · refine ⟨0, ?_, ?_, ?_⟩ <;> norm_num [Nat.factorial]
-  · refine ⟨1, ?_, ?_, ?_⟩ <;> norm_num [Nat.factorial]
-  · refine ⟨5, ?_, ?_, ?_⟩ <;> norm_num [Nat.factorial]
-  · refine ⟨7, ?_, ?_, ?_⟩ <;> norm_num [Nat.factorial]
-  · refine ⟨19, ?_, ?_, ?_⟩ <;> norm_num [Nat.factorial]
-  · refine ⟨19, ?_, ?_, ?_⟩ <;> norm_num [Nat.factorial]
-  · refine ⟨31, ?_, ?_, ?_⟩ <;> norm_num [Nat.factorial]
+  · exact ⟨0, by norm_num [Nat.factorial]⟩
+  · exact ⟨1, by norm_num [Nat.factorial]⟩
+  · exact ⟨5, by norm_num [Nat.factorial]⟩
+  · exact ⟨7, by norm_num [Nat.factorial]⟩
+  · exact ⟨19, by norm_num [Nat.factorial]⟩
+  · exact ⟨19, by norm_num [Nat.factorial]⟩
+  · exact ⟨31, by norm_num [Nat.factorial]⟩
+

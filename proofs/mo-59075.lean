@@ -2,8 +2,8 @@ import OMAStatements.S_mo_59075
 
 theorem OMA.solution : type_of% @OMA.S_mo_59075.main := by
   dsimp only
-  refine ⟨isClosed_singleton, fun hz => ?_⟩
-  let ctblDepSpace : MeasurableSpace (ℝ → Set.Icc (0 : ℝ) 1) :=
+  refine ⟨isClosed_singleton, fun h => ?_⟩
+  let a : MeasurableSpace (ℝ → Set.Icc (0 : ℝ) 1) :=
     { MeasurableSet' := fun s =>
         ∃ C : Set ℝ, C.Countable ∧ ∀ x y : ℝ → Set.Icc (0 : ℝ) 1,
           (∀ r ∈ C, x r = y r) → (x ∈ s ↔ y ∈ s)
@@ -15,29 +15,29 @@ theorem OMA.solution : type_of% @OMA.S_mo_59075.main := by
         refine ⟨⋃ n, C n, Set.countable_iUnion hC, fun x y hxy => ?_⟩
         simp only [Set.mem_iUnion]
         exact exists_congr fun n => hfC n x y fun r hr => hxy r (Set.mem_iUnion_of_mem n hr) }
-  have hle : (MeasurableSpace.pi : MeasurableSpace (ℝ → Set.Icc (0 : ℝ) 1)) ≤ ctblDepSpace := by
+  have b : (MeasurableSpace.pi : MeasurableSpace (ℝ → Set.Icc (0 : ℝ) 1)) ≤ a := by
     refine iSup_le fun r s hs => ?_
     rcases hs with ⟨t, _, rfl⟩
     exact ⟨{r}, Set.countable_singleton r, fun x y hxy => by
       simp only [Set.mem_preimage]
       rw [hxy r (Set.mem_singleton r)]⟩
-  obtain ⟨C, hC, hdep⟩ := hle _ hz
-  have hr_ex : ∃ r : ℝ, r ∉ C := by
+  obtain ⟨C, c, d⟩ := b _ h
+  have e : ∃ r : ℝ, r ∉ C := by
     by_contra h
     push Not at h
-    have huniv : C = Set.univ := Set.eq_univ_iff_forall.mpr h
-    rw [huniv] at hC
-    exact not_countable (Set.countable_univ_iff.mp hC)
-  obtain ⟨r, hr⟩ := hr_ex
+    have f : C = Set.univ := Set.eq_univ_iff_forall.mpr h
+    rw [f] at c
+    exact not_countable (Set.countable_univ_iff.mp c)
+  obtain ⟨r, hr⟩ := e
   let z : ℝ → Set.Icc (0 : ℝ) 1 := fun _ => ⟨0, by norm_num⟩
   let y : ℝ → Set.Icc (0 : ℝ) 1 := Function.update z r ⟨1, by norm_num⟩
-  have hzy : ∀ c ∈ C, y c = z c := fun c hc => by
+  have g : ∀ c ∈ C, y c = z c := fun c hc => by
     simp only [y]
     exact Function.update_of_ne (ne_of_mem_of_not_mem hc hr) _ z
-  have hy_mem : y ∈ ({z} : Set (ℝ → Set.Icc (0 : ℝ) 1)) :=
-    (hdep y z hzy).mpr (Set.mem_singleton z)
-  have hy_eq : y r = z r := congrFun (Set.mem_singleton_iff.mp hy_mem) r
-  have h10 : (1 : ℝ) = 0 := by
-    have h := congrArg Subtype.val hy_eq
+  have k : y ∈ ({z} : Set (ℝ → Set.Icc (0 : ℝ) 1)) :=
+    (d y z g).mpr (Set.mem_singleton z)
+  have l : y r = z r := congrFun (Set.mem_singleton_iff.mp k) r
+  have m : 1 = 0 := by
+    have h := congrArg Subtype.val l
     simp [y, z] at h
-  exact one_ne_zero h10
+  exact one_ne_zero m

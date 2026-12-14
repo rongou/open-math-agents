@@ -109,7 +109,7 @@ theorem rel (G : ℚ⟦X⟧)
       (-6) * coeff (m + 1 + 1 + 1 + 1 + 1 + 1) G + 26 * coeff (m + 1 + 1 + 1 + 1 + 1) G +
       (-37) * coeff (m + 1 + 1 + 1 + 1) G + 21 * coeff (m + 1 + 1 + 1) G = 0 := by
   have h := congrArg (coeff (m + 1 + 1 + 1 + 1 + 1 + 1)) (keyC G hP)
-  simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
+  simp only [map_add, coeff_mul_C, coeff_succ_mul_X, coeff_derivative,
     map_zero] at h
   push_cast at h
   linear_combination h
@@ -125,8 +125,8 @@ theorem relE0 (G : ℚ⟦X⟧)
       26 * coeff (0 + 1 + 1 + 1) G + (-37) * coeff (0 + 1 + 1) G +
       21 * coeff (0 + 1) G = 0 := by
   have h := congrArg (coeff (0 + 1 + 1 + 1 + 1)) (keyC G hP)
-  simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
-    map_zero, PowerSeries.coeff_zero_mul_X] at h
+  simp only [map_add, coeff_mul_C, coeff_succ_mul_X, coeff_derivative,
+    map_zero, coeff_zero_mul_X] at h
   push_cast at h
   linear_combination h
 
@@ -142,8 +142,8 @@ theorem relE1 (G : ℚ⟦X⟧)
       26 * coeff (0 + 1 + 1 + 1 + 1) G + (-37) * coeff (0 + 1 + 1 + 1) G +
       21 * coeff (0 + 1 + 1) G = 0 := by
   have h := congrArg (coeff (0 + 1 + 1 + 1 + 1 + 1)) (keyC G hP)
-  simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
-    map_zero, PowerSeries.coeff_zero_mul_X] at h
+  simp only [map_add, coeff_mul_C, coeff_succ_mul_X, coeff_derivative,
+    map_zero, coeff_zero_mul_X] at h
   push_cast at h
   linear_combination h
 
@@ -167,39 +167,39 @@ theorem gen : ∀ T W G : ℚ⟦X⟧, T ^ 2 = 1 - 2 * X - 3 * X ^ 2 →
   have e3 : m + 1 + 1 + 1 + 1 - 3 = m + 1 := rfl
   have e4 : m + 1 + 1 + 1 + 1 - 4 = m := rfl
   rw [e1, e2, e3, e4]
-  have hn : ((4) * PowerSeries.X * T) * ((64) * PowerSeries.X ^ 3 * T ^ 3) = (256 * PowerSeries.X ^ 4 - 1024 * PowerSeries.X ^ 5 - 512 * PowerSeries.X ^ 6 + 3072 * PowerSeries.X ^ 7 + 2304 * PowerSeries.X ^ 8 : PowerSeries ℚ) := by
-    linear_combination ((256) * PowerSeries.X ^ 4 + (256) * PowerSeries.X ^ 4 * T ^ 2 + (-512) * PowerSeries.X ^ 5 + (-768) * PowerSeries.X ^ 6) * hT
-  have hnu0 : (256 - 1024 * PowerSeries.X - 512 * PowerSeries.X ^ 2 + 3072 * PowerSeries.X ^ 3 + 2304 * PowerSeries.X ^ 4 : PowerSeries ℚ) ≠ 0 := by
+  have hn : ((4) * X * T) * ((64) * X ^ 3 * T ^ 3) = (256 * X ^ 4 - 1024 * X ^ 5 - 512 * X ^ 6 + 3072 * X ^ 7 + 2304 * X ^ 8 : PowerSeries ℚ) := by
+    linear_combination ((256) * X ^ 4 + (256) * X ^ 4 * T ^ 2 + (-512) * X ^ 5 + (-768) * X ^ 6) * hT
+  have hnu0 : (256 - 1024 * X - 512 * X ^ 2 + 3072 * X ^ 3 + 2304 * X ^ 4 : PowerSeries ℚ) ≠ 0 := by
     intro h
-    have h' := congrArg PowerSeries.constantCoeff h
-    have kc : PowerSeries.constantCoeff (256 : PowerSeries ℚ) = 256 := A217539Aux.cnum 256
+    have h' := congrArg constantCoeff h
+    have kc : constantCoeff (256 : PowerSeries ℚ) = 256 := cnum 256
     simp [kc] at h'
-  have hnu : (256 * PowerSeries.X ^ 4 - 1024 * PowerSeries.X ^ 5 - 512 * PowerSeries.X ^ 6 + 3072 * PowerSeries.X ^ 7 + 2304 * PowerSeries.X ^ 8 : PowerSeries ℚ) ≠ 0 := by
-    have e : (256 * PowerSeries.X ^ 4 - 1024 * PowerSeries.X ^ 5 - 512 * PowerSeries.X ^ 6 + 3072 * PowerSeries.X ^ 7 + 2304 * PowerSeries.X ^ 8 : PowerSeries ℚ) = PowerSeries.X ^ 4 * (256 - 1024 * PowerSeries.X - 512 * PowerSeries.X ^ 2 + 3072 * PowerSeries.X ^ 3 + 2304 * PowerSeries.X ^ 4 : PowerSeries ℚ) := by ring
+  have hnu : (256 * X ^ 4 - 1024 * X ^ 5 - 512 * X ^ 6 + 3072 * X ^ 7 + 2304 * X ^ 8 : PowerSeries ℚ) ≠ 0 := by
+    have e : (256 * X ^ 4 - 1024 * X ^ 5 - 512 * X ^ 6 + 3072 * X ^ 7 + 2304 * X ^ 8 : PowerSeries ℚ) = X ^ 4 * (256 - 1024 * X - 512 * X ^ 2 + 3072 * X ^ 3 + 2304 * X ^ 4 : PowerSeries ℚ) := by ring
     rw [e]
-    exact mul_ne_zero (pow_ne_zero 4 PowerSeries.X_ne_zero) hnu0
-  have hN1 : ((4) * PowerSeries.X * T : PowerSeries ℚ) ≠ 0 := by
+    exact mul_ne_zero (pow_ne_zero 4 X_ne_zero) hnu0
+  have hN1 : ((4) * X * T : PowerSeries ℚ) ≠ 0 := by
     intro h
     rw [h, zero_mul] at hn
     exact hnu hn.symm
-  have hM : ((4) * PowerSeries.X * T) ^ 4 * ((PowerSeries.X ^ 6 : PowerSeries ℚ) + (-1 + 8 * PowerSeries.X - 14 * PowerSeries.X ^ 2 - 20 * PowerSeries.X ^ 3 + 37 * PowerSeries.X ^ 4 + 40 * PowerSeries.X ^ 5 + 6 * PowerSeries.X ^ 6 : PowerSeries ℚ) * G ^ 2 + (PowerSeries.X ^ 2 - 4 * PowerSeries.X ^ 3 - 2 * PowerSeries.X ^ 4 + 12 * PowerSeries.X ^ 5 + 9 * PowerSeries.X ^ 6 : PowerSeries ℚ) * G ^ 4) = 0 := by
-    linear_combination ((-16) * PowerSeries.X ^ 2 + (64) * PowerSeries.X ^ 2 * T * W + (-48) * PowerSeries.X ^ 2 * T ^ 2 + (224) * PowerSeries.X ^ 3 + (-704) * PowerSeries.X ^ 3 * T * W + (576) * PowerSeries.X ^ 3 * T ^ 2 + (-1072) * PowerSeries.X ^ 4 + (2304) * PowerSeries.X ^ 4 * T * W + (-2208) * PowerSeries.X ^ 4 * T ^ 2 + (1472) * PowerSeries.X ^ 5 + (-384) * PowerSeries.X ^ 5 * T * W + (1728) * PowerSeries.X ^ 5 * T ^ 2 + (2832) * PowerSeries.X ^ 6 + (-7872) * PowerSeries.X ^ 6 * T * W + (5584) * PowerSeries.X ^ 6 * T ^ 2 + (-6432) * PowerSeries.X ^ 7 + (1344) * PowerSeries.X ^ 7 * T * W + (-4992) * PowerSeries.X ^ 7 * T ^ 2 + (-5968) * PowerSeries.X ^ 8 + (12160) * PowerSeries.X ^ 8 * T * W + (-7552) * PowerSeries.X ^ 8 * T ^ 2 + (7808) * PowerSeries.X ^ 9 + (7936) * PowerSeries.X ^ 9 * T * W + (-1536) * PowerSeries.X ^ 9 * T ^ 2 + (11648) * PowerSeries.X ^ 10 + (1536) * PowerSeries.X ^ 10 * T * W + (256) * PowerSeries.X ^ 10 * T ^ 2 + (5120) * PowerSeries.X ^ 11 + (768) * PowerSeries.X ^ 12) * hT +
-      ((96) * PowerSeries.X ^ 2 * T ^ 2 + (-64) * PowerSeries.X ^ 2 * T ^ 3 * W + (-48) * PowerSeries.X ^ 2 * T ^ 4 + (16) * PowerSeries.X ^ 2 * T ^ 4 * W ^ 2 + (-960) * PowerSeries.X ^ 3 * T ^ 2 + (448) * PowerSeries.X ^ 3 * T ^ 3 * W + (384) * PowerSeries.X ^ 3 * T ^ 4 + (-64) * PowerSeries.X ^ 3 * T ^ 4 * W ^ 2 + (2592) * PowerSeries.X ^ 4 * T ^ 2 + (-512) * PowerSeries.X ^ 4 * T ^ 3 * W + (-672) * PowerSeries.X ^ 4 * T ^ 4 + (-32) * PowerSeries.X ^ 4 * T ^ 4 * W ^ 2 + (1536) * PowerSeries.X ^ 5 * T ^ 2 + (-1664) * PowerSeries.X ^ 5 * T ^ 3 * W + (-960) * PowerSeries.X ^ 5 * T ^ 4 + (192) * PowerSeries.X ^ 5 * T ^ 4 * W ^ 2 + (-11232) * PowerSeries.X ^ 6 * T ^ 2 + (1472) * PowerSeries.X ^ 6 * T ^ 3 * W + (1744) * PowerSeries.X ^ 6 * T ^ 4 + (144) * PowerSeries.X ^ 6 * T ^ 4 * W ^ 2 + (-3264) * PowerSeries.X ^ 7 * T ^ 2 + (3264) * PowerSeries.X ^ 7 * T ^ 3 * W + (1984) * PowerSeries.X ^ 7 * T ^ 4 + (17376) * PowerSeries.X ^ 8 * T ^ 2 + (1152) * PowerSeries.X ^ 8 * T ^ 3 * W + (384) * PowerSeries.X ^ 8 * T ^ 4 + (14976) * PowerSeries.X ^ 9 * T ^ 2 + (3456) * PowerSeries.X ^ 10 * T ^ 2) * hW +
-      ((8) * PowerSeries.X ^ 2 + (-24) * PowerSeries.X ^ 2 * T * W + (-32) * PowerSeries.X ^ 2 * T ^ 2 + (24) * PowerSeries.X ^ 2 * T ^ 2 * W ^ 2 + (32) * PowerSeries.X ^ 2 * T ^ 3 * W + (-8) * PowerSeries.X ^ 2 * T ^ 3 * W ^ 3 + (-104) * PowerSeries.X ^ 3 + (240) * PowerSeries.X ^ 3 * T * W + (352) * PowerSeries.X ^ 3 * T ^ 2 + (-168) * PowerSeries.X ^ 3 * T ^ 2 * W ^ 2 + (-256) * PowerSeries.X ^ 3 * T ^ 3 * W + (32) * PowerSeries.X ^ 3 * T ^ 3 * W ^ 3 + (16) * PowerSeries.X ^ 3 * G * T + (-32) * PowerSeries.X ^ 3 * G * T ^ 2 * W + (-64) * PowerSeries.X ^ 3 * G * T ^ 3 + (16) * PowerSeries.X ^ 3 * G * T ^ 3 * W ^ 2 + (440) * PowerSeries.X ^ 4 + (-648) * PowerSeries.X ^ 4 * T * W + (-1152) * PowerSeries.X ^ 4 * T ^ 2 + (192) * PowerSeries.X ^ 4 * T ^ 2 * W ^ 2 + (448) * PowerSeries.X ^ 4 * T ^ 3 * W + (16) * PowerSeries.X ^ 4 * T ^ 3 * W ^ 3 + (-160) * PowerSeries.X ^ 4 * G * T + (224) * PowerSeries.X ^ 4 * G * T ^ 2 * W + (512) * PowerSeries.X ^ 4 * G * T ^ 3 + (-64) * PowerSeries.X ^ 4 * G * T ^ 3 * W ^ 2 + (32) * PowerSeries.X ^ 4 * G ^ 2 * T ^ 2 + (-32) * PowerSeries.X ^ 4 * G ^ 2 * T ^ 3 * W + (-360) * PowerSeries.X ^ 5 + (-384) * PowerSeries.X ^ 5 * T * W + (192) * PowerSeries.X ^ 5 * T ^ 2 + (624) * PowerSeries.X ^ 5 * T ^ 2 * W ^ 2 + (640) * PowerSeries.X ^ 5 * T ^ 3 * W + (-96) * PowerSeries.X ^ 5 * T ^ 3 * W ^ 3 + (432) * PowerSeries.X ^ 5 * G * T + (-256) * PowerSeries.X ^ 5 * G * T ^ 2 * W + (-896) * PowerSeries.X ^ 5 * G * T ^ 3 + (-32) * PowerSeries.X ^ 5 * G * T ^ 3 * W ^ 2 + (-224) * PowerSeries.X ^ 5 * G ^ 2 * T ^ 2 + (128) * PowerSeries.X ^ 5 * G ^ 2 * T ^ 3 * W + (64) * PowerSeries.X ^ 5 * G ^ 3 * T ^ 3 + (-1752) * PowerSeries.X ^ 6 + (2808) * PowerSeries.X ^ 6 * T * W + (4000) * PowerSeries.X ^ 6 * T ^ 2 + (-552) * PowerSeries.X ^ 6 * T ^ 2 * W ^ 2 + (-1184) * PowerSeries.X ^ 6 * T ^ 3 * W + (-72) * PowerSeries.X ^ 6 * T ^ 3 * W ^ 3 + (256) * PowerSeries.X ^ 6 * G * T + (-832) * PowerSeries.X ^ 6 * G * T ^ 2 * W + (-1280) * PowerSeries.X ^ 6 * G * T ^ 3 + (192) * PowerSeries.X ^ 6 * G * T ^ 3 * W ^ 2 + (256) * PowerSeries.X ^ 6 * G ^ 2 * T ^ 2 + (64) * PowerSeries.X ^ 6 * G ^ 2 * T ^ 3 * W + (-256) * PowerSeries.X ^ 6 * G ^ 3 * T ^ 3 + (2280) * PowerSeries.X ^ 7 + (816) * PowerSeries.X ^ 7 * T * W + (-992) * PowerSeries.X ^ 7 * T ^ 2 + (-1224) * PowerSeries.X ^ 7 * T ^ 2 * W ^ 2 + (-1280) * PowerSeries.X ^ 7 * T ^ 3 * W + (-1872) * PowerSeries.X ^ 7 * G * T + (736) * PowerSeries.X ^ 7 * G * T ^ 2 * W + (2368) * PowerSeries.X ^ 7 * G * T ^ 3 + (144) * PowerSeries.X ^ 7 * G * T ^ 3 * W ^ 2 + (832) * PowerSeries.X ^ 7 * G ^ 2 * T ^ 2 + (-384) * PowerSeries.X ^ 7 * G ^ 2 * T ^ 3 * W + (-128) * PowerSeries.X ^ 7 * G ^ 3 * T ^ 3 + (4136) * PowerSeries.X ^ 8 + (-4344) * PowerSeries.X ^ 8 * T * W + (-6016) * PowerSeries.X ^ 8 * T ^ 2 + (-432) * PowerSeries.X ^ 8 * T ^ 2 * W ^ 2 + (-192) * PowerSeries.X ^ 8 * T ^ 3 * W + (-544) * PowerSeries.X ^ 8 * G * T + (1632) * PowerSeries.X ^ 8 * G * T ^ 2 * W + (2560) * PowerSeries.X ^ 8 * G * T ^ 3 + (-736) * PowerSeries.X ^ 8 * G ^ 2 * T ^ 2 + (-288) * PowerSeries.X ^ 8 * G ^ 2 * T ^ 3 * W + (768) * PowerSeries.X ^ 8 * G ^ 3 * T ^ 3 + (-2552) * PowerSeries.X ^ 9 + (-3744) * PowerSeries.X ^ 9 * T * W + (-3136) * PowerSeries.X ^ 9 * T ^ 2 + (2896) * PowerSeries.X ^ 9 * G * T + (576) * PowerSeries.X ^ 9 * G * T ^ 2 * W + (384) * PowerSeries.X ^ 9 * G * T ^ 3 + (-1632) * PowerSeries.X ^ 9 * G ^ 2 * T ^ 2 + (576) * PowerSeries.X ^ 9 * G ^ 3 * T ^ 3 + (-6352) * PowerSeries.X ^ 10 + (-864) * PowerSeries.X ^ 10 * T * W + (-384) * PowerSeries.X ^ 10 * T ^ 2 + (2496) * PowerSeries.X ^ 10 * G * T + (-576) * PowerSeries.X ^ 10 * G ^ 2 * T ^ 2 + (-3360) * PowerSeries.X ^ 11 + (576) * PowerSeries.X ^ 11 * G * T + (-576) * PowerSeries.X ^ 12) * hG
-  have hP : (PowerSeries.X ^ 6 : PowerSeries ℚ) + (-1 + 8 * PowerSeries.X - 14 * PowerSeries.X ^ 2 - 20 * PowerSeries.X ^ 3 + 37 * PowerSeries.X ^ 4 + 40 * PowerSeries.X ^ 5 + 6 * PowerSeries.X ^ 6 : PowerSeries ℚ) * G ^ 2 + (PowerSeries.X ^ 2 - 4 * PowerSeries.X ^ 3 - 2 * PowerSeries.X ^ 4 + 12 * PowerSeries.X ^ 5 + 9 * PowerSeries.X ^ 6 : PowerSeries ℚ) * G ^ 4 = 0 := (mul_eq_zero.mp hM).resolve_left (pow_ne_zero 4 hN1)
+  have hM : ((4) * X * T) ^ 4 * ((X ^ 6 : PowerSeries ℚ) + (-1 + 8 * X - 14 * X ^ 2 - 20 * X ^ 3 + 37 * X ^ 4 + 40 * X ^ 5 + 6 * X ^ 6 : PowerSeries ℚ) * G ^ 2 + (X ^ 2 - 4 * X ^ 3 - 2 * X ^ 4 + 12 * X ^ 5 + 9 * X ^ 6 : PowerSeries ℚ) * G ^ 4) = 0 := by
+    linear_combination ((-16) * X ^ 2 + (64) * X ^ 2 * T * W + (-48) * X ^ 2 * T ^ 2 + (224) * X ^ 3 + (-704) * X ^ 3 * T * W + (576) * X ^ 3 * T ^ 2 + (-1072) * X ^ 4 + (2304) * X ^ 4 * T * W + (-2208) * X ^ 4 * T ^ 2 + (1472) * X ^ 5 + (-384) * X ^ 5 * T * W + (1728) * X ^ 5 * T ^ 2 + (2832) * X ^ 6 + (-7872) * X ^ 6 * T * W + (5584) * X ^ 6 * T ^ 2 + (-6432) * X ^ 7 + (1344) * X ^ 7 * T * W + (-4992) * X ^ 7 * T ^ 2 + (-5968) * X ^ 8 + (12160) * X ^ 8 * T * W + (-7552) * X ^ 8 * T ^ 2 + (7808) * X ^ 9 + (7936) * X ^ 9 * T * W + (-1536) * X ^ 9 * T ^ 2 + (11648) * X ^ 10 + (1536) * X ^ 10 * T * W + (256) * X ^ 10 * T ^ 2 + (5120) * X ^ 11 + (768) * X ^ 12) * hT +
+      ((96) * X ^ 2 * T ^ 2 + (-64) * X ^ 2 * T ^ 3 * W + (-48) * X ^ 2 * T ^ 4 + (16) * X ^ 2 * T ^ 4 * W ^ 2 + (-960) * X ^ 3 * T ^ 2 + (448) * X ^ 3 * T ^ 3 * W + (384) * X ^ 3 * T ^ 4 + (-64) * X ^ 3 * T ^ 4 * W ^ 2 + (2592) * X ^ 4 * T ^ 2 + (-512) * X ^ 4 * T ^ 3 * W + (-672) * X ^ 4 * T ^ 4 + (-32) * X ^ 4 * T ^ 4 * W ^ 2 + (1536) * X ^ 5 * T ^ 2 + (-1664) * X ^ 5 * T ^ 3 * W + (-960) * X ^ 5 * T ^ 4 + (192) * X ^ 5 * T ^ 4 * W ^ 2 + (-11232) * X ^ 6 * T ^ 2 + (1472) * X ^ 6 * T ^ 3 * W + (1744) * X ^ 6 * T ^ 4 + (144) * X ^ 6 * T ^ 4 * W ^ 2 + (-3264) * X ^ 7 * T ^ 2 + (3264) * X ^ 7 * T ^ 3 * W + (1984) * X ^ 7 * T ^ 4 + (17376) * X ^ 8 * T ^ 2 + (1152) * X ^ 8 * T ^ 3 * W + (384) * X ^ 8 * T ^ 4 + (14976) * X ^ 9 * T ^ 2 + (3456) * X ^ 10 * T ^ 2) * hW +
+      ((8) * X ^ 2 + (-24) * X ^ 2 * T * W + (-32) * X ^ 2 * T ^ 2 + (24) * X ^ 2 * T ^ 2 * W ^ 2 + (32) * X ^ 2 * T ^ 3 * W + (-8) * X ^ 2 * T ^ 3 * W ^ 3 + (-104) * X ^ 3 + (240) * X ^ 3 * T * W + (352) * X ^ 3 * T ^ 2 + (-168) * X ^ 3 * T ^ 2 * W ^ 2 + (-256) * X ^ 3 * T ^ 3 * W + (32) * X ^ 3 * T ^ 3 * W ^ 3 + (16) * X ^ 3 * G * T + (-32) * X ^ 3 * G * T ^ 2 * W + (-64) * X ^ 3 * G * T ^ 3 + (16) * X ^ 3 * G * T ^ 3 * W ^ 2 + (440) * X ^ 4 + (-648) * X ^ 4 * T * W + (-1152) * X ^ 4 * T ^ 2 + (192) * X ^ 4 * T ^ 2 * W ^ 2 + (448) * X ^ 4 * T ^ 3 * W + (16) * X ^ 4 * T ^ 3 * W ^ 3 + (-160) * X ^ 4 * G * T + (224) * X ^ 4 * G * T ^ 2 * W + (512) * X ^ 4 * G * T ^ 3 + (-64) * X ^ 4 * G * T ^ 3 * W ^ 2 + (32) * X ^ 4 * G ^ 2 * T ^ 2 + (-32) * X ^ 4 * G ^ 2 * T ^ 3 * W + (-360) * X ^ 5 + (-384) * X ^ 5 * T * W + (192) * X ^ 5 * T ^ 2 + (624) * X ^ 5 * T ^ 2 * W ^ 2 + (640) * X ^ 5 * T ^ 3 * W + (-96) * X ^ 5 * T ^ 3 * W ^ 3 + (432) * X ^ 5 * G * T + (-256) * X ^ 5 * G * T ^ 2 * W + (-896) * X ^ 5 * G * T ^ 3 + (-32) * X ^ 5 * G * T ^ 3 * W ^ 2 + (-224) * X ^ 5 * G ^ 2 * T ^ 2 + (128) * X ^ 5 * G ^ 2 * T ^ 3 * W + (64) * X ^ 5 * G ^ 3 * T ^ 3 + (-1752) * X ^ 6 + (2808) * X ^ 6 * T * W + (4000) * X ^ 6 * T ^ 2 + (-552) * X ^ 6 * T ^ 2 * W ^ 2 + (-1184) * X ^ 6 * T ^ 3 * W + (-72) * X ^ 6 * T ^ 3 * W ^ 3 + (256) * X ^ 6 * G * T + (-832) * X ^ 6 * G * T ^ 2 * W + (-1280) * X ^ 6 * G * T ^ 3 + (192) * X ^ 6 * G * T ^ 3 * W ^ 2 + (256) * X ^ 6 * G ^ 2 * T ^ 2 + (64) * X ^ 6 * G ^ 2 * T ^ 3 * W + (-256) * X ^ 6 * G ^ 3 * T ^ 3 + (2280) * X ^ 7 + (816) * X ^ 7 * T * W + (-992) * X ^ 7 * T ^ 2 + (-1224) * X ^ 7 * T ^ 2 * W ^ 2 + (-1280) * X ^ 7 * T ^ 3 * W + (-1872) * X ^ 7 * G * T + (736) * X ^ 7 * G * T ^ 2 * W + (2368) * X ^ 7 * G * T ^ 3 + (144) * X ^ 7 * G * T ^ 3 * W ^ 2 + (832) * X ^ 7 * G ^ 2 * T ^ 2 + (-384) * X ^ 7 * G ^ 2 * T ^ 3 * W + (-128) * X ^ 7 * G ^ 3 * T ^ 3 + (4136) * X ^ 8 + (-4344) * X ^ 8 * T * W + (-6016) * X ^ 8 * T ^ 2 + (-432) * X ^ 8 * T ^ 2 * W ^ 2 + (-192) * X ^ 8 * T ^ 3 * W + (-544) * X ^ 8 * G * T + (1632) * X ^ 8 * G * T ^ 2 * W + (2560) * X ^ 8 * G * T ^ 3 + (-736) * X ^ 8 * G ^ 2 * T ^ 2 + (-288) * X ^ 8 * G ^ 2 * T ^ 3 * W + (768) * X ^ 8 * G ^ 3 * T ^ 3 + (-2552) * X ^ 9 + (-3744) * X ^ 9 * T * W + (-3136) * X ^ 9 * T ^ 2 + (2896) * X ^ 9 * G * T + (576) * X ^ 9 * G * T ^ 2 * W + (384) * X ^ 9 * G * T ^ 3 + (-1632) * X ^ 9 * G ^ 2 * T ^ 2 + (576) * X ^ 9 * G ^ 3 * T ^ 3 + (-6352) * X ^ 10 + (-864) * X ^ 10 * T * W + (-384) * X ^ 10 * T ^ 2 + (2496) * X ^ 10 * G * T + (-576) * X ^ 10 * G ^ 2 * T ^ 2 + (-3360) * X ^ 11 + (576) * X ^ 11 * G * T + (-576) * X ^ 12) * hG
+  have hP : (X ^ 6 : PowerSeries ℚ) + (-1 + 8 * X - 14 * X ^ 2 - 20 * X ^ 3 + 37 * X ^ 4 + 40 * X ^ 5 + 6 * X ^ 6 : PowerSeries ℚ) * G ^ 2 + (X ^ 2 - 4 * X ^ 3 - 2 * X ^ 4 + 12 * X ^ 5 + 9 * X ^ 6 : PowerSeries ℚ) * G ^ 4 = 0 := (mul_eq_zero.mp hM).resolve_left (pow_ne_zero 4 hN1)
   cases m with
   | zero =>
-    have r := A217539Aux.relE0 G hP
+    have r := relE0 G hP
     push_cast
     linear_combination r
   | succ m =>
     cases m with
     | zero =>
-      have r := A217539Aux.relE1 G hP
+      have r := relE1 G hP
       push_cast
       linear_combination r
     | succ m =>
-      have r := A217539Aux.rel G hP m
+      have r := rel G hP m
       push_cast
       linear_combination r
 

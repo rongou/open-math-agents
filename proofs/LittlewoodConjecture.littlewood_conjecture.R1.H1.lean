@@ -8,7 +8,7 @@ import Mathlib
 The rational case of the Littlewood conjecture: along the multiples of the denominator of `α`
 the factor `‖n α‖` vanishes, and all terms are nonnegative, so the liminf is zero.
 -/
-namespace F2LW
+
 open Filter
 
 theorem liminf_zero (u : ℕ → ℝ) (h0 : ∀ n, 0 ≤ u n)
@@ -23,8 +23,7 @@ theorem liminf_zero (u : ℕ → ℝ) (h0 : ∀ n, 0 ≤ u n)
     exact liminf_le_of_frequently_le ((hf ε hε).mono fun n h => h.le) hb
   · exact le_liminf_of_le hc (Eventually.of_forall h0)
 
-theorem rational : ∀ α β : ℝ, (∃ q : ℚ, α = q) →
-    atTop.liminf (fun (n : ℕ) ↦ n * distToNearestInt (n * α) * distToNearestInt (n * β)) = 0 := by
+theorem OMA.solution : OMA.R_LittlewoodConjecture_littlewood_conjecture_R1.H1 := by
   rintro α β ⟨q, rfl⟩
   apply liminf_zero
   · intro n
@@ -45,8 +44,3 @@ theorem rational : ∀ α β : ℝ, (∃ q : ℚ, α = q) →
         rw [hint, distToNearestInt, round_intCast, sub_self, abs_zero]
       rw [hz, mul_zero, zero_mul]
       exact hε
-
-end F2LW
-
-theorem OMA.solution : OMA.R_LittlewoodConjecture_littlewood_conjecture_R1.H1 :=
-  F2LW.rational

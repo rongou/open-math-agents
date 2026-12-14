@@ -18,50 +18,50 @@ namespace OMA.P_arxiv_2106_04083
 
 abbrev V := Fin 15
 
-def onCycle (u : V) : Prop := 5 ≤ u.val
+def q1 (u : V) : Prop := 5 ≤ u.val
 
-def cycleStep (u : V) (d : ℕ) : V :=
+def q2 (u : V) (d : ℕ) : V :=
   ⟨5 + (u.val - 5 + d) % 10, by omega⟩
 
-def candidateAdj (u v : V) : Prop :=
-  (u.val < 5 ∧ onCycle v) ∨ (v.val < 5 ∧ onCycle u) ∨
-    (onCycle u ∧ onCycle v ∧ (cycleStep u 1 = v ∨ cycleStep v 1 = u))
+def q3 (u v : V) : Prop :=
+  (u.val < 5 ∧ q1 v) ∨ (v.val < 5 ∧ q1 u) ∨
+    (q1 u ∧ q1 v ∧ (q2 u 1 = v ∨ q2 v 1 = u))
 
-instance (u : V) : Decidable (onCycle u) := by unfold onCycle; infer_instance
-instance : DecidableRel candidateAdj := fun u v => by unfold candidateAdj; infer_instance
+instance (u : V) : Decidable (q1 u) := by unfold q1; infer_instance
+instance : DecidableRel q3 := fun u v => by unfold q3; infer_instance
 
-def candidate : SimpleGraph V where
-  Adj := candidateAdj
+def q4 : SimpleGraph V where
+  Adj := q3
   symm := ⟨by
     intro u v h
-    unfold candidateAdj at *
+    unfold q3 at *
     tauto⟩
   loopless := ⟨by decide +kernel⟩
 
-instance : DecidableRel candidate.Adj := inferInstanceAs (DecidableRel candidateAdj)
+instance : DecidableRel q4.Adj := inferInstanceAs (DecidableRel q3)
 
-def hubs : List V := (List.finRange 15).take 5
-def cycleVertices : List V := (List.finRange 15).drop 5
+def q5 : List V := (List.finRange 15).take 5
+def q6 : List V := (List.finRange 15).drop 5
 
-def hubCyclePaths (u v : V) : List (List V) :=
-  [[], [cycleStep v 1], [cycleStep v 9]] ++
-    ((hubs.filter (· ≠ u)).zip ((List.range 4).map fun i => cycleStep v (2 + i))).map
+def q7 (u v : V) : List (List V) :=
+  [[], [q2 v 1], [q2 v 9]] ++
+    ((q5.filter (· ≠ u)).zip ((List.range 4).map fun i => q2 v (2 + i))).map
       (fun (w, x) => [x, w])
 
-def cyclePaths (u v : V) : List (List V) :=
+def q8 (u v : V) : List (List V) :=
   let forward := (v.val + 10 - u.val) % 10
-  let f := (List.range (forward - 1)).map fun i => cycleStep u (i + 1)
-  let b := (List.range (9 - forward)).map fun i => cycleStep u (9 - i)
-  (hubs.map fun h => [h]) ++ [f, b]
+  let f := (List.range (forward - 1)).map fun i => q2 u (i + 1)
+  let b := (List.range (9 - forward)).map fun i => q2 u (9 - i)
+  (q5.map fun h => [h]) ++ [f, b]
 
-def paths (u v : V) : List (List V) :=
-  if onCycle u then
-    if onCycle v then cyclePaths u v else (hubCyclePaths v u).map List.reverse
+def q9 (u v : V) : List (List V) :=
+  if q1 u then
+    if q1 v then q8 u v else (q7 v u).map List.reverse
   else
-    if onCycle v then hubCyclePaths u v else cycleVertices.map fun w => [w]
+    if q1 v then q7 u v else q6.map fun w => [w]
 
-def sevenPaths (u v : V) (i : Fin 7) : List V := (paths u v)[i.val]?.getD []
-def tenPaths (_u _v : V) (i : Fin 10) : List V := [cycleVertices[i.val]?.getD 0]
+def q10 (u v : V) (i : Fin 7) : List V := (q9 u v)[i.val]?.getD []
+def q11 (_u _v : V) (i : Fin 10) : List V := [q6[i.val]?.getD 0]
 
 instance {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (u v : Fin n)
     (l : List (Fin n)) : Decidable (IsPath G u v l) := by
@@ -74,13 +74,13 @@ instance {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (u v : Fin n
   infer_instance
 
 set_option maxHeartbeats 2000000 in
-private theorem candidate_seven : ∀ u v : V, u ≠ v →
-    VertexPacking candidate u v (sevenPaths u v) := by decide +kernel
+private theorem q12 : ∀ u v : V, u ≠ v →
+    VertexPacking q4 u v (q10 u v) := by decide +kernel
 
-private theorem candidate_ten : ∀ u v : V, u ≠ v → ¬ onCycle u → ¬ onCycle v →
-    VertexPacking candidate u v (tenPaths u v) := by decide +kernel
+private theorem q13 : ∀ u v : V, u ≠ v → ¬ q1 u → ¬ q1 v →
+    VertexPacking q4 u v (q11 u v) := by decide +kernel
 
-private theorem packing_degree {n k : ℕ} (G : SimpleGraph (Fin n))
+private theorem q14 {n k : ℕ} (G : SimpleGraph (Fin n))
     [DecidableRel G.Adj] (u v : Fin n) (p : Fin k → List (Fin n))
     (h : VertexPacking G u v p) : k ≤ degree G u ∧ k ≤ degree G v := by
   let neighbors (a : Fin n) := Finset.univ.filter (G.Adj a)
@@ -95,7 +95,7 @@ private theorem packing_degree {n k : ℕ} (G : SimpleGraph (Fin n))
   exact ⟨bound _ h.2.2.1 (fun i => (h.1 i).2.1),
     bound _ h.2.2.2 (fun i => G.adj_symm (h.1 i).2.2.1)⟩
 
-private theorem local_bound {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+private theorem q15 {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (u v : Fin n) : localVertex G u v ≤ degree G u ∧ localVertex G u v ≤ degree G v := by
   classical
   have hzero : ∃ p : Fin 0 → List (Fin n), VertexPacking G u v p :=
@@ -103,23 +103,23 @@ private theorem local_bound {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.
   have h := Nat.findGreatest_spec
     (P := fun k => ∃ p : Fin k → List (Fin n), VertexPacking G u v p) (Nat.zero_le n) hzero
   obtain ⟨p, hp⟩ := h
-  exact packing_degree G u v p hp
+  exact q14 G u v p hp
 
-private theorem local_lower {n k : ℕ} (G : SimpleGraph (Fin n)) (u v : Fin n)
+private theorem q16 {n k : ℕ} (G : SimpleGraph (Fin n)) (u v : Fin n)
     (p : Fin k → List (Fin n)) (hk : k ≤ n) (hp : VertexPacking G u v p) :
     k ≤ localVertex G u v := by
   classical
   exact Nat.le_findGreatest hk ⟨p, hp⟩
 
-private theorem edge_removal_degree (u v : V) (h : candidate.Adj u v) :
-    ∃ w : V, let D := candidate.deleteEdges {s(u, v)}
+private theorem q17 (u v : V) (h : q4.Adj u v) :
+    ∃ w : V, let D := q4.deleteEdges {s(u, v)}
       letI : DecidableRel D.Adj := fun a b => decidable_of_iff
-        (candidate.Adj a b ∧ s(a, b) ≠ s(u, v)) (SimpleGraph.deleteEdges_adj.trans
+        (q4.Adj a b ∧ s(a, b) ≠ s(u, v)) (SimpleGraph.deleteEdges_adj.trans
           (and_congr_right fun _ => Set.mem_singleton_iff.not)).symm
       degree D w = 6 := by
-  have aux : ∀ a b : V, candidate.Adj a b →
+  have aux : ∀ a b : V, q4.Adj a b →
       ∃ w : V, (Finset.univ.filter fun x =>
-        candidate.Adj w x ∧ s(w, x) ≠ s(a, b)).card = 6 := by decide +kernel
+        q4.Adj w x ∧ s(w, x) ≠ s(a, b)).card = 6 := by decide +kernel
   obtain ⟨w, hw⟩ := aux u v h
   refine ⟨w, ?_⟩
   intro D
@@ -128,31 +128,31 @@ private theorem edge_removal_degree (u v : V) (h : candidate.Adj u v) :
   · ext x
     simp only [D, SimpleGraph.deleteEdges_adj, Set.mem_singleton_iff, ne_eq]
 
-private theorem candidate_minimal : IsMinimallyVertexConnected candidate 7 := by
-  refine ⟨fun u v h => ⟨sevenPaths u v, candidate_seven u v h⟩, ?_, ?_⟩
+private theorem q18 : IsMinimallyVertexConnected q4 7 := by
+  refine ⟨fun u v h => ⟨q10 u v, q12 u v h⟩, ?_, ?_⟩
   · intro hc
     obtain ⟨p, hp⟩ := hc 5 0 (by decide)
-    have := (packing_degree candidate 5 0 p hp).1
-    have hdeg : degree candidate 5 = 7 := by decide +kernel
+    have := (q14 q4 5 0 p hp).1
+    have hdeg : degree q4 5 = 7 := by decide +kernel
     omega
   · intro u v huv hc
-    let D := candidate.deleteEdges {s(u, v)}
+    let D := q4.deleteEdges {s(u, v)}
     letI : DecidableRel D.Adj := fun a b => decidable_of_iff
-      (candidate.Adj a b ∧ s(a, b) ≠ s(u, v)) (SimpleGraph.deleteEdges_adj.trans
+      (q4.Adj a b ∧ s(a, b) ≠ s(u, v)) (SimpleGraph.deleteEdges_adj.trans
           (and_congr_right fun _ => Set.mem_singleton_iff.not)).symm
-    obtain ⟨w, hw⟩ := edge_removal_degree u v huv
+    obtain ⟨w, hw⟩ := q17 u v huv
     let other : V := if w = 0 then 1 else 0
     have hne : w ≠ other := by
       unfold other
       split <;> simp_all
     obtain ⟨p, hp⟩ := hc w other hne
-    have hbound := (packing_degree D w other p hp).1
+    have hbound := (q14 D w other p hp).1
     change degree D w = 6 at hw
     omega
 
-private theorem candidate_large : 1530 ≤ vertexScore candidate := by
+private theorem q19 : 1530 ≤ vertexScore q4 := by
   have hsum : (∑ u : V, ∑ v : V, if u = v then 0
-      else if onCycle u ∨ onCycle v then 7 else 10) = 1530 := by decide +kernel
+      else if q1 u ∨ q1 v then 7 else 10) = 1530 := by decide +kernel
   rw [← hsum]
   unfold vertexScore
   apply Finset.sum_le_sum
@@ -162,14 +162,14 @@ private theorem candidate_large : 1530 ≤ vertexScore candidate := by
   by_cases huv : u = v
   · simp [huv]
   simp only [if_neg huv]
-  by_cases hc : onCycle u ∨ onCycle v
+  by_cases hc : q1 u ∨ q1 v
   · rw [if_pos hc]
-    exact local_lower candidate u v _ (by decide) (candidate_seven u v huv)
+    exact q16 q4 u v _ (by decide) (q12 u v huv)
   · rw [if_neg hc]
-    exact local_lower candidate u v _ (by decide)
-      (candidate_ten u v huv (fun h => hc (Or.inl h)) (fun h => hc (Or.inr h)))
+    exact q16 q4 u v _ (by decide)
+      (q13 u v huv (fun h => hc (Or.inl h)) (fun h => hc (Or.inr h)))
 
-private theorem partition_bound (G : SimpleGraph V) [DecidableRel G.Adj]
+private theorem q20 (G : SimpleGraph V) [DecidableRel G.Adj]
     (hyp : DegreePartitioned G 7) : vertexScore G ≤ 1519 := by
   classical
   let high : Finset V := Finset.univ.filter fun u => 7 < degree G u
@@ -231,7 +231,7 @@ private theorem partition_bound (G : SimpleGraph V) [DecidableRel G.Adj]
       base u v + extra u v := by
     by_cases h : u = v
     · simp [h]
-    have hab := local_bound G u v
+    have hab := q15 G u v
     by_cases hu : u ∈ high <;> by_cases hv : v ∈ high
     · simpa [base, extra, h, hu, hv] using hab.1.trans (hdegree u)
     · have hb : degree G v ≤ 7 := by simpa [high_mem] using hv
@@ -248,7 +248,7 @@ private theorem partition_bound (G : SimpleGraph V) [DecidableRel G.Adj]
       rw [base_sum, extra_sum]
     _ ≤ 1519 := by nlinarith
 
-private theorem score_cap (G : SimpleGraph V) : vertexScore G ≤ 3375 := by
+private theorem q21 (G : SimpleGraph V) : vertexScore G ≤ 3375 := by
   classical
   calc
     vertexScore G ≤ ∑ _u : V, ∑ _v : V, 15 := by
@@ -273,14 +273,14 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2106_04083.main) := by
     ∃ G : SimpleGraph V, IsMinimallyVertexConnected G 7 ∧ vertexScore G = score
   let best := Nat.findGreatest attainable 3375
   have hbest : attainable best :=
-    Nat.findGreatest_spec (P := attainable) (score_cap candidate)
-      ⟨candidate, candidate_minimal, rfl⟩
+    Nat.findGreatest_spec (P := attainable) (q21 q4)
+      ⟨q4, q18, rfl⟩
   obtain ⟨G, hm, hs⟩ := hbest
   have maximal (H : SimpleGraph V) (h : IsMinimallyVertexConnected H 7) :
       vertexScore H ≤ vertexScore G := by
     rw [hs]
-    exact Nat.le_findGreatest (P := attainable) (score_cap H) ⟨H, h, rfl⟩
+    exact Nat.le_findGreatest (P := attainable) (q21 H) ⟨H, h, rfl⟩
   have partitioned := (conjecture 7 15 (by decide) (by decide) G).1 hm maximal
-  have hupper := partition_bound G partitioned
-  have hlower := candidate_large.trans (maximal candidate candidate_minimal)
+  have hupper := q20 G partitioned
+  have hlower := q19.trans (maximal q4 q18)
   omega

@@ -14,20 +14,10 @@ theorem OMA.solution : OMA.R_Erdos32_erdos_32_R3.H1 := by
   · intro x hx
     simp only [Finset.mem_filter, Finset.mem_Icc, Set.mem_union, Set.mem_image] at hx ⊢
     obtain ⟨⟨h1, h2⟩, hxA | ⟨a, ha, rfl⟩⟩ := hx
-    · simp only [f, if_pos hxA]; exact ⟨⟨h1, h2⟩, hxA⟩
-    · by_cases hs : Nat.succ a ∈ A
-      · simp only [f, if_pos hs]; exact ⟨⟨h1, h2⟩, hs⟩
-      · simp only [f, if_neg hs, Nat.succ_sub_one]
-        exact ⟨⟨hA a ha, by omega⟩, ha⟩
+    · simp [f, *]
+    · by_cases hs : Nat.succ a ∈ A <;> simp [f, *] <;> omega
   · intro a _
-    have hsub : ((Finset.Icc 1 N).filter (· ∈ A ∪ Nat.succ '' A)).filter (fun x => f x = a) ⊆
-        {a, a + 1} := by
-      intro x hx
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hx
-      obtain ⟨⟨⟨h1, _⟩, _⟩, hfx⟩ := hx
-      simp only [Finset.mem_insert, Finset.mem_singleton]
-      by_cases hxA : x ∈ A
-      · simp only [f, if_pos hxA] at hfx; left; exact hfx
-      · simp only [f, if_neg hxA] at hfx; right; omega
-    calc _ ≤ ({a, a + 1} : Finset ℕ).card := Finset.card_le_card hsub
-      _ ≤ 2 := Finset.card_le_two
+    refine (Finset.card_le_card (t := {a, a + 1}) fun x hx => ?_).trans Finset.card_le_two
+    simp only [Finset.mem_filter, Finset.mem_Icc] at hx
+    simp only [f] at hx
+    split_ifs at hx <;> simp <;> omega

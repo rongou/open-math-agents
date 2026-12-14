@@ -156,267 +156,146 @@ lemma F_even (x : ℝ) : F (-x) = F x := by
   · rw [F_eq x hx, F_eq (-x) (neg_ne_zero.mpr hx), inv_neg, neg_sq, mul_neg, Real.sin_neg,
       neg_sq]
 
+private theorem secondProduct {f g : ℝ → ℝ} {x : ℝ}
+    (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x) :
+    iteratedDeriv 2 (fun t => f t * g t) x =
+      f x * iteratedDeriv 2 g x + 2 * deriv f x * deriv g x +
+      iteratedDeriv 2 f x * g x := by
+  rw [iteratedDeriv_fun_mul hf hg]
+  norm_num [Finset.sum_range_succ, iteratedDeriv_one]
 
-lemma second_diff (h : ℝ → ℝ) (h1 : Differentiable ℝ h) (h2 : Differentiable ℝ (deriv h))
-    (M a d : ℝ) (hd : 0 ≤ d)
-    (hM : ∀ x ∈ Icc (a - d) (a + d), |deriv (deriv h) x| ≤ M) :
-    |h (a + d) + h (a - d) - 2 * h a| ≤ 2 * M * d ^ 2 := by
-  have hder : ∀ s ∈ Icc (0 : ℝ) d, |deriv h (a + s) - deriv h (a - s)| ≤ M * (2 * s) := by
-    intro s hs
-    have := norm_image_sub_le_of_norm_deriv_le_segment' (f := deriv h)
-      (f' := deriv (deriv h)) (a := a - s) (b := a + s) (C := M)
-      (fun x _ => (h2 x).hasDerivAt.hasDerivWithinAt)
-      (fun x hx => by
-        rw [Real.norm_eq_abs]
-        exact hM x ⟨by linarith [hx.1, hs.2], by linarith [hx.2, hs.2]⟩)
-      (a + s) ⟨by linarith [hs.1], le_rfl⟩
-    rw [Real.norm_eq_abs] at this
-    calc _ ≤ M * (a + s - (a - s)) := this
-      _ = M * (2 * s) := by ring
-  have hφ : ∀ s : ℝ, HasDerivAt (fun s => h (a + s) + h (a - s))
-      (deriv h (a + s) - deriv h (a - s)) s := by
-    intro s
-    have e1 := (h1 (a + s)).hasDerivAt.comp s ((hasDerivAt_id s).const_add a)
-    have e2 := (h1 (a - s)).hasDerivAt.comp s ((hasDerivAt_id s).const_sub a)
-    exact (e1.add e2).congr_deriv (by ring)
-  have hM0 : 0 ≤ M := le_trans (abs_nonneg _) (hM a ⟨by linarith, by linarith⟩)
-  have := norm_image_sub_le_of_norm_deriv_le_segment' (f := fun s => h (a + s) + h (a - s))
-    (f' := fun s => deriv h (a + s) - deriv h (a - s)) (a := 0) (b := d) (C := M * (2 * d))
-    (fun x _ => (hφ x).hasDerivWithinAt)
-    (fun x hx => by
-      rw [Real.norm_eq_abs]
-      calc _ ≤ M * (2 * x) := hder x (Ico_subset_Icc_self hx)
-        _ ≤ M * (2 * d) := by gcongr; exact hx.2.le)
-    d ⟨hd, le_rfl⟩
-  simp only [Real.norm_eq_abs, add_zero, sub_zero] at this
-  calc _ = |h (a + d) + h (a - d) - (h a + h a)| := by ring_nf
-    _ ≤ M * (2 * d) * d := this
-    _ = 2 * M * d ^ 2 := by ring
+set_option maxHeartbeats 1000000 in
+private theorem secondGap {h g w s : ℝ → ℝ} {a : ℝ}
+    (hh : ContDiffAt ℝ 2 h a) (hg : ContDiffAt ℝ 2 g a)
+    (hw : ContDiffAt ℝ 2 w a) (hs : ContDiffAt ℝ 2 s a)
+    (hs0 : s a = 0) (hg0 : 0 < g a)
+    (heq : (fun x => h x * h x) =ᶠ[𝓝 a] fun x => w x * (s x * s x) + g x * g x) :
+    |h a| = g a ∧
+      w a * (deriv s a)^2 = h a * iteratedDeriv 2 h a - g a * iteratedDeriv 2 g a := by
+  have hsq := heq.eq_of_nhds
+  change h a * h a = w a * (s a * s a) + g a * g a at hsq
+  rw [hs0, zero_mul, mul_zero, zero_add] at hsq
+  have hsign : h a = g a ∨ h a = -g a := by
+    have hd : (h a - g a) * (h a + g a) = 0 := by nlinarith
+    rcases mul_eq_zero.mp hd with hd | hd
+    · exact Or.inl (by linarith)
+    · exact Or.inr (by linarith)
+  have hh' := (hh.differentiableAt (by norm_num : (2 : WithTop ℕ∞) ≠ 0)).hasDerivAt
+  have hg' := (hg.differentiableAt (by norm_num : (2 : WithTop ℕ∞) ≠ 0)).hasDerivAt
+  have hw' := (hw.differentiableAt (by norm_num : (2 : WithTop ℕ∞) ≠ 0)).hasDerivAt
+  have hs' := (hs.differentiableAt (by norm_num : (2 : WithTop ℕ∞) ≠ 0)).hasDerivAt
+  have hfirst := heq.deriv_eq
+  change deriv (h * h) a = deriv (w * (s * s) + g * g) a at hfirst
+  rw [(hh'.mul hh').deriv, ((hw'.mul (hs'.mul hs')).add (hg'.mul hg')).deriv] at hfirst
+  simp only [Pi.mul_apply, hs0, mul_zero, zero_mul, add_zero, zero_add] at hfirst
+  have hmul : h a * deriv h a = g a * deriv g a := by nlinarith only [hfirst]
+  have hprime : (deriv h a)^2 = (deriv g a)^2 := by
+    rcases hsign with hp | hp
+    · rw [hp] at hmul
+      rw [mul_left_cancel₀ hg0.ne' hmul]
+    · rw [hp] at hmul
+      have hneg : g a * (-deriv h a) = g a * deriv g a := by
+        simpa only [neg_mul, mul_neg] using hmul
+      rw [← mul_left_cancel₀ hg0.ne' hneg, neg_sq]
+  have hsprod : deriv (fun x => s x * s x) a = 0 := by
+    change deriv (s * s) a = 0
+    rw [(hs'.mul hs').deriv, hs0]
+    ring
+  have hsecond := heq.iteratedDeriv_eq 2
+  rw [secondProduct hh hh, iteratedDeriv_fun_add (hw.mul (hs.mul hs)) (hg.mul hg),
+    secondProduct hw (hs.mul hs), secondProduct hs hs, secondProduct hg hg,
+    hsprod, hs0] at hsecond
+  refine ⟨?_, by nlinarith only [hprime, hsecond]⟩
+  rcases hsign with hs | hs
+  · rw [hs, abs_of_pos hg0]
+  · rw [hs, abs_neg, abs_of_pos hg0]
 
-lemma sin_lower (k : ℕ) (hk : 2 ≤ k) (δ x : ℝ) (hδ : 0 < δ) (hδ4 : δ ≤ 1 / 4)
-    (hx : |x - 1 / (k : ℝ)| = δ / (k : ℝ) ^ 2) :
-    1 / ((k : ℝ) + 1) ≤ x ∧ δ ≤ |Real.sin (Real.pi * x⁻¹)| := by
-  have hk' : (2 : ℝ) ≤ k := by exact_mod_cast hk
-  have hkp : (0 : ℝ) < k := by linarith
-  have hd : δ / (k : ℝ) ^ 2 ≤ 1 / (4 * (k : ℝ) ^ 2) := by
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
-  have hab := abs_le.mp hx.le
-  have hx1 : 1 / ((k : ℝ) + 1) ≤ x := by
-    have : 1 / ((k : ℝ) + 1) ≤ 1 / (k : ℝ) - 1 / (4 * (k : ℝ) ^ 2) := by
-      rw [div_sub_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity)
-        (by positivity)]
-      nlinarith
-    linarith [hab.1]
-  have hx2 : x ≤ 2 / (k : ℝ) := by
-    have : 1 / (k : ℝ) + 1 / (4 * (k : ℝ) ^ 2) ≤ 2 / (k : ℝ) := by
-      rw [div_add_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity)
-        (by positivity)]
-      nlinarith
-    linarith [hab.2]
-  have hxpos : 0 < x := lt_of_lt_of_le (by positivity) hx1
-  refine ⟨hx1, ?_⟩
-  set θ := Real.pi * x⁻¹ - (k : ℤ) * Real.pi with hθ
-  have hsin : |Real.sin (Real.pi * x⁻¹)| = |Real.sin θ| := by
-    rw [hθ, Real.sin_sub_int_mul_pi, abs_mul]
-    simp
-  -- size of θ
-  have hθabs : |θ| = Real.pi * δ / ((k : ℝ) * x) := by
-    have e : θ = Real.pi * ((k : ℝ) * (1 / (k : ℝ) - x)) / x := by
-      rw [hθ]; push_cast; field_simp
-    rw [e, abs_div, abs_mul, abs_mul, abs_of_pos Real.pi_pos, abs_of_pos hkp, abs_of_pos hxpos,
-      abs_sub_comm, hx]
-    field_simp
-  have hkx1 : (1 / 2 : ℝ) ≤ (k : ℝ) * x := by
-    have : (k : ℝ) * (1 / ((k : ℝ) + 1)) ≤ (k : ℝ) * x := by gcongr
-    have h2 : (1 / 2 : ℝ) ≤ (k : ℝ) * (1 / ((k : ℝ) + 1)) := by
-      rw [mul_one_div, le_div_iff₀ (by positivity)]; nlinarith
-    linarith
-  have hkx2 : (k : ℝ) * x ≤ 2 := by
-    have : (k : ℝ) * x ≤ (k : ℝ) * (2 / (k : ℝ)) := by gcongr
-    rw [mul_div_cancel₀ _ hkp.ne'] at this
-    exact this
-  have hlo : Real.pi * δ / 2 ≤ |θ| := by
-    rw [hθabs, div_le_div_iff₀ (by norm_num) (by positivity)]
-    have := mul_le_mul_of_nonneg_left hkx2 (le_of_lt (mul_pos Real.pi_pos hδ))
-    linarith
-  have hhi : |θ| ≤ Real.pi / 2 := by
-    rw [hθabs, div_le_div_iff₀ (by positivity) (by norm_num)]
-    have := Real.pi_pos
-    nlinarith
-  have habs : |Real.sin θ| = Real.sin |θ| := by
-    rcases le_or_gt 0 θ with h0 | h0
-    · rw [abs_of_nonneg h0, abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi h0
-        (by linarith [abs_of_nonneg h0 ▸ hhi, Real.pi_pos]))]
-    · have hs : 0 ≤ Real.sin (-θ) := Real.sin_nonneg_of_nonneg_of_le_pi (by linarith)
-        (by linarith [abs_of_neg h0 ▸ hhi, Real.pi_pos])
-      rw [abs_of_neg h0, Real.sin_neg]
-      rw [Real.sin_neg] at hs
-      rw [abs_of_nonpos (by linarith)]
-  rw [hsin, habs]
-  have := Real.mul_le_sin (abs_nonneg θ) hhi
-  have hpi := Real.pi_pos
-  calc δ = 2 / Real.pi * (Real.pi * δ / 2) := by field_simp
-    _ ≤ 2 / Real.pi * |θ| := by gcongr
-    _ ≤ _ := this
-
-
-lemma F_nonneg (x : ℝ) : 0 ≤ F x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · rw [F_zero]
-  · exact (F_pos x hx).le
-
-lemma sqrtF_at (k : ℕ) (hk : 1 ≤ k) :
-    Real.sqrt (F (1 / (k : ℝ))) = Real.exp (-(2 * (k : ℝ) ^ 2)) := by
-  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
-  have hk0 : (1 / (k : ℝ)) ≠ 0 := by positivity
-  rw [F_eq _ hk0]
-  have e : (1 / (k : ℝ))⁻¹ = k := by rw [one_div, inv_inv]
-  rw [e, show Real.pi * (k : ℝ) = (k : ℝ) * Real.pi by ring, Real.sin_nat_mul_pi]
-  have e2 : Real.exp (-(4 * (k : ℝ) ^ 2)) = Real.exp (-(2 * (k : ℝ) ^ 2)) ^ 2 := by
-    rw [show Real.exp (-(2 * (k : ℝ) ^ 2)) ^ 2 =
-      Real.exp (-(2 * (k : ℝ) ^ 2)) * Real.exp (-(2 * (k : ℝ) ^ 2)) from sq _, ← Real.exp_add]
-    ring_nf
-  rw [e2]
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_add]
-  exact Real.sqrt_sq (Real.exp_pos _).le
-
-lemma sqrtF_lower (k : ℕ) (hk : 2 ≤ k) (δ x : ℝ) (hδ : 0 < δ) (hδ4 : δ ≤ 1 / 4)
-    (hx : |x - 1 / (k : ℝ)| = δ / (k : ℝ) ^ 2) :
-    δ * Real.exp (-((k : ℝ) + 1) ^ 2 / 2) ≤ Real.sqrt (F x) := by
-  obtain ⟨hx1, hs⟩ := sin_lower k hk δ x hδ hδ4 hx
-  have hk' : (0 : ℝ) < k := by
-    have : (2 : ℝ) ≤ k := by exact_mod_cast hk
-    linarith
-  have hxpos : 0 < x := lt_of_lt_of_le (by positivity) hx1
-  have hinv : x⁻¹ ≤ (k : ℝ) + 1 := by
-    rw [inv_le_comm₀ hxpos (by positivity)]
-    rwa [one_div] at hx1
-  have hinv0 : 0 < x⁻¹ := inv_pos.mpr hxpos
-  rw [Real.le_sqrt' (by positivity), F_eq x hxpos.ne']
-  have he : Real.exp (-((k : ℝ) + 1) ^ 2) ≤ Real.exp (-(x⁻¹) ^ 2) := by
-    apply Real.exp_le_exp.mpr
-    have : (x⁻¹) ^ 2 ≤ ((k : ℝ) + 1) ^ 2 := by gcongr
-    linarith
-  have hs2 : δ ^ 2 ≤ Real.sin (Real.pi * x⁻¹) ^ 2 := by
-    rw [← sq_abs (Real.sin _)]
-    gcongr
-  have e : (δ * Real.exp (-((k : ℝ) + 1) ^ 2 / 2)) ^ 2 = Real.exp (-((k : ℝ) + 1) ^ 2) * δ ^ 2 := by
-    rw [mul_pow, sq (Real.exp _), ← Real.exp_add]; ring_nf
-  rw [e]
-  have := Real.exp_pos (-(4 * (x⁻¹) ^ 2))
-  have : Real.exp (-((k : ℝ) + 1) ^ 2) * δ ^ 2 ≤
-      Real.exp (-(x⁻¹) ^ 2) * Real.sin (Real.pi * x⁻¹) ^ 2 := by
-    gcongr
-  linarith
-
+set_option maxHeartbeats 1000000 in
 theorem disproof_aux : ¬ (∀ f : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) f → f 0 = 0 →
     (∀ x, x ≠ 0 → 0 < f x) → (∀ x, f (-x) = f x) →
       ∃ h : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) h ∧ ∀ x, h x ^ 2 = f x) := by
   intro hmain
   obtain ⟨h, hh, hsq⟩ := hmain F F_smooth F_zero F_pos F_even
-  have h1 : Differentiable ℝ h := hh.differentiable (by simp)
-  have h2 : Differentiable ℝ (deriv h) := by
-    simpa using (hh.iterate_deriv 1).differentiable (by simp)
-  have h3 : Continuous (deriv (deriv h)) := by
-    simpa using (hh.iterate_deriv 2).continuous
+  let g : ℝ → ℝ := fun x => expNegInvGlue (x ^ 2 / 2)
+  let w : ℝ → ℝ := fun x => Real.exp (-(x⁻¹) ^ 2)
+  let s : ℝ → ℝ := fun x => Real.sin (Real.pi * x⁻¹)
+  have hg : ContDiff ℝ (⊤ : ℕ∞) g :=
+    expNegInvGlue.contDiff.comp ((contDiff_id.pow 2).div_const 2)
+  have hg_eq (x : ℝ) (hx : x ≠ 0) : g x = Real.exp (-(2 * (x⁻¹)^2)) := by
+    have hx' : 0 < x ^ 2 / 2 := by positivity
+    unfold g
+    simp only [expNegInvGlue, not_le.mpr hx', if_false]
+    congr 1
+    field_simp
+  have hc (u : ℝ → ℝ) (hu : ContDiff ℝ (⊤ : ℕ∞) u) : Continuous (iteratedDeriv 2 u) := by
+    simpa [iteratedDeriv_succ] using (hu.iterate_deriv 2).continuous
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    (h3.continuousOn (s := Icc (0 : ℝ) 1))
-  have hM0 : 0 ≤ M := le_trans (norm_nonneg _) (hM 0 ⟨le_rfl, by norm_num⟩)
-  set g : ℝ → ℝ := fun x => Real.sqrt (F x) with hg
-  have hg_cont : Continuous g := F_smooth.continuous.sqrt
-  have hsign := isPreconnected_Ioi.eq_or_eq_neg_of_sq_eq (S := Ioi (0 : ℝ))
-    h1.continuous.continuousOn hg_cont.continuousOn
-    (fun x _ => by simp only [Pi.pow_apply, hg, hsq, Real.sq_sqrt (F_nonneg x)])
-    (fun hx => (Real.sqrt_pos.mpr (F_pos _ (ne_of_gt hx))).ne')
-  have key : ∀ a d : ℝ, 0 < d → 0 < a - d → a + d ≤ 1 →
-      |g (a + d) + g (a - d) - 2 * g a| ≤ 2 * M * d ^ 2 := by
-    intro a d hd had hadd
-    have hb := second_diff h h1 h2 M a d hd.le (fun x hx => by
-      have := hM x ⟨by linarith [hx.1], by linarith [hx.2]⟩
-      rwa [Real.norm_eq_abs] at this)
-    have ha : a ∈ Ioi (0 : ℝ) := by simp only [mem_Ioi]; linarith
-    have ha1 : a + d ∈ Ioi (0 : ℝ) := by simp only [mem_Ioi]; linarith
-    have ha2 : a - d ∈ Ioi (0 : ℝ) := had
-    rcases hsign with hs | hs
-    · rw [← hs ha, ← hs ha1, ← hs ha2]; exact hb
-    · have e1 := hs ha
-      have e2 := hs ha1
-      have e3 := hs ha2
-      simp only [Pi.neg_apply] at e1 e2 e3
-      have : g (a + d) + g (a - d) - 2 * g a = -(h (a + d) + h (a - d) - 2 * h a) := by
-        rw [e1, e2, e3]; ring
-      rw [this, abs_neg]; exact hb
-  -- the choice of k
-  set k : ℕ := ⌈M⌉₊ + 5 with hkdef
-  have hk5 : (5 : ℝ) ≤ k := by
-    have : 5 ≤ k := by omega
-    exact_mod_cast this
-  have hkM : M + 1 < k := by
-    have h1 : M ≤ (⌈M⌉₊ : ℝ) := Nat.le_ceil M
-    have : (k : ℝ) = (⌈M⌉₊ : ℝ) + 5 := by rw [hkdef]; push_cast; ring
+    ((hc h hh).continuousOn (s := Icc (0 : ℝ) 1))
+  obtain ⟨N, hN⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    ((hc g hg).continuousOn (s := Icc (0 : ℝ) 1))
+  let k : ℕ := ⌈M + N⌉₊ + 2
+  have hk1 : (1 : ℝ) ≤ k := by
+    exact_mod_cast (show 1 ≤ k by dsimp [k]; omega)
+  have hkpos : (0 : ℝ) < k := by linarith
+  have hkbig : M + N < k := by
+    have := Nat.le_ceil (M + N)
+    change M + N < ((⌈M + N⌉₊ + 2 : ℕ) : ℝ)
+    push_cast
     linarith
-  set kr : ℝ := (k : ℝ) with hkr
-  have hkr0 : 0 < kr := by linarith
-  set δ := Real.exp (-kr ^ 2) with hδ
-  have hδ0 : 0 < δ := Real.exp_pos _
-  have hδ4 : δ ≤ 1 / 4 := by
-    have h1 := Real.add_one_le_exp (kr ^ 2)
-    have h2 : δ * Real.exp (kr ^ 2) = 1 := by rw [hδ, ← Real.exp_add]; simp
-    have h3 : (4 : ℝ) ≤ kr ^ 2 + 1 := by nlinarith
-    have h4 : (4 : ℝ) ≤ Real.exp (kr ^ 2) := le_trans h3 h1
-    nlinarith
-  set d := δ / kr ^ 2 with hd
-  have hd0 : 0 < d := by positivity
-  set a := 1 / kr with ha
-  have hk2 : 2 ≤ k := by omega
-  have hxp : |(a + d) - 1 / kr| = δ / kr ^ 2 := by
-    rw [ha, add_sub_cancel_left, abs_of_pos hd0]
-  have hxm : |(a - d) - 1 / kr| = δ / kr ^ 2 := by
-    rw [ha, sub_sub_cancel_left, abs_neg, abs_of_pos hd0]
-  have lp := sqrtF_lower k hk2 δ (a + d) hδ0 hδ4 hxp
-  have lm := sqrtF_lower k hk2 δ (a - d) hδ0 hδ4 hxm
-  have ga := sqrtF_at k (by omega)
-  have hpos : 0 < a - d := lt_of_lt_of_le (by positivity) (sin_lower k hk2 δ (a - d) hδ0 hδ4 hxm).1
-  have hle1 : a + d ≤ 1 := by
-    have h1 : d ≤ 1 / kr := by
-      rw [hd, div_le_div_iff₀ (by positivity) hkr0]; nlinarith
-    have h2 : 1 / kr ≤ 1 / 5 := by
-      rw [div_le_div_iff₀ hkr0 (by norm_num)]; linarith
-    linarith
-  have hkey := key a d hd0 hpos hle1
-  have hga : g a = Real.exp (-(2 * kr ^ 2)) := ga
-  rw [hga] at hkey
-  set y := δ * Real.exp (-(kr + 1) ^ 2 / 2) with hy
-  have hgp : y ≤ g (a + d) := lp
-  have hgm : y ≤ g (a - d) := lm
-  set B := Real.exp (-(2 * kr ^ 2)) with hB
-  have hdd : d ^ 2 ≤ B := by
-    have : d ^ 2 = δ ^ 2 / kr ^ 4 := by rw [hd]; ring
-    rw [this]
-    have hδ2 : δ ^ 2 = B := by rw [hδ, hB, sq, ← Real.exp_add]; ring_nf
-    rw [hδ2, div_le_iff₀ (by positivity)]
-    have : (1 : ℝ) ≤ kr ^ 4 := by
-      have : (1 : ℝ) ≤ kr := by linarith
-      exact one_le_pow₀ this
-    have hB0 : 0 < B := Real.exp_pos _
-    nlinarith
-  have hcon : y ≤ (M + 1) * B := by
-    have := (abs_le.mp hkey).2
-    nlinarith
-  have hE0 : 0 < Real.exp (2 * kr ^ 2) := Real.exp_pos _
-  have hyE : y * Real.exp (2 * kr ^ 2) = Real.exp (kr ^ 2 - (kr + 1) ^ 2 / 2) := by
-    rw [hy, hδ, ← Real.exp_add, ← Real.exp_add]; ring_nf
-  have hBE : B * Real.exp (2 * kr ^ 2) = 1 := by
-    rw [hB, ← Real.exp_add]; simp
-  have h1 : Real.exp (kr ^ 2 - (kr + 1) ^ 2 / 2) ≤ M + 1 := by
-    rw [← hyE]
-    calc y * Real.exp (2 * kr ^ 2) ≤ (M + 1) * B * Real.exp (2 * kr ^ 2) := by gcongr
-      _ = M + 1 := by rw [mul_assoc, hBE, mul_one]
-  have h2 : kr + 1 ≤ Real.exp (kr ^ 2 - (kr + 1) ^ 2 / 2) := by
-    calc kr + 1 ≤ Real.exp kr := Real.add_one_le_exp kr
-      _ ≤ _ := by apply Real.exp_le_exp.mpr; nlinarith
-  linarith
+  let a : ℝ := (k : ℝ)⁻¹
+  have ha : 0 < a := inv_pos.mpr hkpos
+  have hmem : a ∈ Icc (0 : ℝ) 1 := ⟨ha.le, inv_le_one_of_one_le₀ hk1⟩
+  have hinv : a⁻¹ = (k : ℝ) := inv_inv _
+  have hs0 : s a = 0 := by simpa [s, hinv, mul_comm] using Real.sin_nat_mul_pi k
+  have ha_inv : ContDiffAt ℝ 2 (fun x : ℝ => x⁻¹) a := contDiffAt_id.inv ha.ne'
+  have hw : ContDiffAt ℝ 2 w a := (ha_inv.pow 2).neg.exp
+  have hs : ContDiffAt ℝ 2 s a :=
+    ((contDiffAt_const : ContDiffAt ℝ 2 (fun _ : ℝ => Real.pi) a).mul ha_inv).sin
+  have hga : 0 < g a := by rw [hg_eq a ha.ne']; exact Real.exp_pos _
+  have hgw : g a ≤ w a := by rw [hg_eq a ha.ne']; exact Real.exp_le_exp.mpr (by nlinarith [sq_nonneg a⁻¹])
+  have heq : (fun x => h x * h x) =ᶠ[𝓝 a] fun x => w x * (s x * s x) + g x * g x := by
+    filter_upwards [isOpen_ne.mem_nhds ha.ne'] with x hx
+    rw [← sq, hsq, F_eq x hx, hg_eq x hx, ← Real.exp_add]
+    congr 1 <;> simp [w, s, pow_two] <;> ring
+  have htwo : (2 : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := by
+    change ((2 : ℕ∞) : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞)
+    exact WithTop.coe_le_coe.mpr le_top
+  obtain ⟨habs, hgap⟩ := secondGap ((hh.of_le htwo).contDiffAt)
+    ((hg.of_le htwo).contDiffAt) hw hs hs0 hga heq
+  have hb : (deriv s a)^2 ≤ M + N := by
+    have hapos : 0 ≤ (deriv s a)^2 := sq_nonneg _
+    have hm := hM a hmem
+    have hn := hN a hmem
+    rw [Real.norm_eq_abs] at hm hn
+    apply le_of_mul_le_mul_left _ hga
+    calc
+      g a * (deriv s a)^2 ≤ w a * (deriv s a)^2 := mul_le_mul_of_nonneg_right hgw hapos
+      _ = h a * iteratedDeriv 2 h a - g a * iteratedDeriv 2 g a := hgap
+      _ ≤ |h a * iteratedDeriv 2 h a - g a * iteratedDeriv 2 g a| := le_abs_self _
+      _ ≤ |h a * iteratedDeriv 2 h a| + |g a * iteratedDeriv 2 g a| := abs_sub _ _
+      _ ≤ g a * (M + N) := by
+        rw [abs_mul, abs_mul, habs, abs_of_pos hga, mul_add]
+        gcongr
+  have hd : deriv s a = Real.cos (Real.pi * a⁻¹) * (Real.pi * (-(a^2)⁻¹)) := by
+    exact ((Real.hasDerivAt_sin _).comp a ((hasDerivAt_inv ha.ne').const_mul Real.pi)).deriv
+  have hc2 : Real.cos (Real.pi * a⁻¹)^2 = 1 := by
+    have hsin : Real.sin (Real.pi * a⁻¹) = 0 := hs0
+    simpa [hsin] using Real.sin_sq_add_cos_sq (Real.pi * a⁻¹)
+  have hinv2 : (a^2)⁻¹ = (k : ℝ)^2 := calc
+    (a^2)⁻¹ = a⁻¹ ^ 2 := (inv_pow a 2).symm
+    _ = _ := congrArg (fun x : ℝ => x^2) hinv
+  have hds : (deriv s a)^2 = Real.pi^2 * (k : ℝ)^4 := by
+    rw [hd, mul_pow, hc2, one_mul, mul_pow, neg_sq, hinv2]
+    ring
+  have hpi2 : 1 ≤ Real.pi^2 := by nlinarith [Real.pi_gt_three]
+  have hlower : (k : ℝ) ≤ (deriv s a)^2 := by
+    rw [hds]
+    calc
+      (k : ℝ) ≤ (k : ℝ)^4 := le_self_pow₀ hk1 (by decide)
+      _ ≤ Real.pi^2 * (k : ℝ)^4 := le_mul_of_one_le_left (by positivity) hpi2
+  exact (not_lt_of_ge (hlower.trans hb)) hkbig
 
 end OMA.P482032
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_482032.main) := OMA.P482032.disproof_aux
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_482032.main) :=
+  OMA.P482032.disproof_aux

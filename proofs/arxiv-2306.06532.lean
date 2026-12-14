@@ -1,43 +1,37 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_arxiv_2306_06532
-import Mathlib
 
-
-open scoped BigOperators
 open OMA.S_arxiv_2306_06532
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2306_06532.main := by
-  intro M N _ _ A C ωA ωC θ φ hθ hφ
-  unfold SolvesMultiplex
-  intro t li
-  change HasDerivAt (fun s => θ s li.2 + φ s li.1)
-    (multiplexField A C (ωA + ωC) (fun li => θ t li.2 + φ t li.1) li) t
-  unfold SolvesKuramoto at hθ hφ
-  have h1 := hθ t li.2
-  have h2 := hφ t li.1
-  have h := h1.add h2
-  have hderiv : kuramotoField A ωA (θ t) li.2 + kuramotoField C ωC (φ t) li.1 =
-      multiplexField A C (ωA + ωC) (fun li => θ t li.2 + φ t li.1) li := by
-    unfold kuramotoField multiplexField
-    change ωA + (∑ j : N, A li.2 j * Real.sin (θ t j - θ t li.2)) +
-        (ωC + (∑ k : M, C li.1 k * Real.sin (φ t k - φ t li.1))) =
-      (ωA + ωC) +
-        (∑ j : N, A li.2 j * Real.sin ((θ t j + φ t li.1) - (θ t li.2 + φ t li.1))) +
-        (∑ k : M, C li.1 k * Real.sin ((θ t li.2 + φ t k) - (θ t li.2 + φ t li.1)))
-    have hsumA : (∑ j : N, A li.2 j * Real.sin (θ t j - θ t li.2)) =
-        (∑ j : N, A li.2 j * Real.sin ((θ t j + φ t li.1) - (θ t li.2 + φ t li.1))) := by
-      apply Finset.sum_congr rfl
-      intro j _
-      have harg : θ t j - θ t li.2 = (θ t j + φ t li.1) - (θ t li.2 + φ t li.1) := by ring
-      rw [harg]
-    have hsumC : (∑ k : M, C li.1 k * Real.sin (φ t k - φ t li.1)) =
-        (∑ k : M, C li.1 k * Real.sin ((θ t li.2 + φ t k) - (θ t li.2 + φ t li.1))) := by
-      apply Finset.sum_congr rfl
-      intro k _
-      have harg : φ t k - φ t li.1 = (θ t li.2 + φ t k) - (θ t li.2 + φ t li.1) := by ring
-      rw [harg]
-    rw [hsumA, hsumC]
+namespace OMA.Work
+
+theorem multiplexField_add {M N : Type} [Fintype M] [Fintype N]
+    (A : Matrix N N ℝ) (C : Matrix M M ℝ) (ωA ωC : ℝ)
+    (θ : N → ℝ) (φ : M → ℝ) (l : M) (i : N) :
+    multiplexField A C (ωA + ωC)
+        (fun p : M × N => θ p.2 + φ p.1) (l, i) =
+      kuramotoField A ωA θ i + kuramotoField C ωC φ l := by
+  classical
+  have hintra (j : N) :
+      (θ j + φ l) - (θ i + φ l) = θ j - θ i := by
     ring
-  have h' : HasDerivAt (fun s => θ s li.2 + φ s li.1)
-      (kuramotoField A ωA (θ t) li.2 + kuramotoField C ωC (φ t) li.1) t := by
-    convert h using 1 <;> rfl
-  simpa [hderiv] using h'
+  have hinter (k : M) :
+      (θ i + φ k) - (θ i + φ l) = φ k - φ l := by
+    ring
+  dsimp only [multiplexField, kuramotoField]
+  simp_rw [hintra, hinter]
+  ring
+
+end OMA.Work
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2306_06532.main := by
+  classical
+  intro M N _ _ A C ωA ωC θ φ hθ hφ
+  intro t li
+  rcases li with ⟨l, i⟩
+  change HasDerivAt
+    (fun s : ℝ => θ s i + φ s l)
+    (multiplexField A C (ωA + ωC)
+      (fun p : M × N => θ t p.2 + φ t p.1) (l, i)) t
+  rw [OMA.Work.multiplexField_add A C ωA ωC (θ t) (φ t) l i]
+  exact (hθ t i).add (hφ t l)

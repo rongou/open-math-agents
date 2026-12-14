@@ -15,14 +15,10 @@ lemma eca_iff (l c r : Bool) : eca 235 l c r = true ↔
     ¬((¬l = true ∧ c = true ∧ ¬r = true) ∨ (l = true ∧ ¬c = true ∧ ¬r = true)) := by
   cases l <;> cases c <;> cases r <;> decide
 
-lemma state_iff (t : ℕ) : ∀ i : ℤ, state (t + 3) i = true := by
-  have r1 : ∀ i : ℤ, state 1 i = true ↔ ¬(i = 0 ∨ i = 1) := fun i => by
-    simp only [state, eca_iff, decide_eq_true_eq]; omega
-  have r2 : ∀ i : ℤ, state 2 i = true ↔ ¬(i = 0) := fun i => by
-    rw [state, eca_iff]; simp only [r1]; omega
-  induction t with
-  | zero => intro i; show state 3 i = true; rw [state, eca_iff, r2, r2, r2]; omega
-  | succ t ih => intro i; rw [state, ih, ih, ih]; rfl
+lemma state_iff (t : ℕ) (i : ℤ) : state (t + 3) i = true := by
+  induction t generalizing i with
+  | zero => simp only [state, eca_iff, decide_eq_true_eq]; omega
+  | succ t ih => rw [state, ih, ih, ih]; rfl
 
 lemma a_step (n : ℕ) : a (n + 4) = 100 * a (n + 3) + 11 := by
   unfold a
@@ -44,7 +40,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267885.main := by
   have P : ∀ n, 4 < n → (a n : ℤ) = 101 * a (n - 1) - 100 * a (n - 2) := fun n hn => by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
     have h1 : a (m + 5) = 100 * a (m + 4) + 11 := a_step (m + 1)
-    have h2 : a (m + 4) = 100 * a (m + 3) + 11 := a_step m
+    have h2 := a_step m
     show (a (m + 5) : ℤ) = 101 * a (m + 4) - 100 * a (m + 3)
     omega
   refine ⟨P, ?_⟩
@@ -57,3 +53,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267885.main := by
   rcases Nat.lt_or_ge n 5 with h | h
   · interval_cases n <;> decide +kernel
   · split_ifs <;> first | omega | linarith [P n (by omega)]
+

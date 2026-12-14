@@ -1,34 +1,24 @@
 import OMAStatements.S_oeis_a387205
 
 open OMA.S_oeis_a387205
+open Finset
 
 private noncomputable def invSucc (k : ℕ) : ℂ := ((k + 1 : ℕ) : ℂ)⁻¹
 
 private theorem reflectInv (m : ℕ) :
-    (∑ k ∈ Finset.range m, invSucc (m - 1 - k)) =
-      ∑ k ∈ Finset.range m, invSucc k := by
-  apply Finset.sum_bij (fun k _ => m - 1 - k)
-  · intro k hk
-    simp only [Finset.mem_range] at hk ⊢
-    omega
-  · intro k hk l hl he
-    simp only [Finset.mem_range] at hk hl
-    omega
-  · intro l hl
-    simp only [Finset.mem_range] at hl
-    refine ⟨m - 1 - l, Finset.mem_range.mpr (by omega), by omega⟩
-  · intro k hk
-    rfl
+    (∑ k ∈ range m, invSucc (m - 1 - k)) =
+      ∑ k ∈ range m, invSucc k :=
+  sum_range_reflect invSucc m
 
 private theorem middle (m : ℕ) :
-    (∑ k ∈ Finset.range m, L (k + 1) * L (m + 1 - (k + 1))) =
+    (∑ k ∈ range m, L (k + 1) * L (m + 1 - (k + 1))) =
       2 * H m / ((m + 1 : ℕ) : ℂ) := by
   have hn : (((m + 1 : ℕ) : ℂ)) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero m
   calc
-    _ = ∑ k ∈ Finset.range m, (invSucc k + invSucc (m - 1 - k)) / ((m + 1 : ℕ) : ℂ) := by
-      apply Finset.sum_congr rfl
+    _ = ∑ k ∈ range m, (invSucc k + invSucc (m - 1 - k)) / ((m + 1 : ℕ) : ℂ) := by
+      apply sum_congr rfl
       intro k hk
-      have hkm := Finset.mem_range.mp hk
+      have hkm := mem_range.mp hk
       have hsub : m + 1 - (k + 1) = m - 1 - k + 1 := by omega
       rw [hsub]
       simp only [L, Nat.add_one_ne_zero, if_false, neg_mul_neg, invSucc]
@@ -40,7 +30,7 @@ private theorem middle (m : ℕ) :
       field_simp
       linear_combination -hsum
     _ = _ := by
-      rw [← Finset.sum_div, Finset.sum_add_distrib, reflectInv]
+      rw [← sum_div, sum_add_distrib, reflectInv]
       change (H m + H m) / _ = _
       ring
 
@@ -53,9 +43,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a387205.main := by
     simp [Complex.I_sq]
   | succ m =>
     have hn : (((m + 1 : ℕ) : ℂ)) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero m
-    have hsum : (∑ k ∈ Finset.range (m + 1 + 1), L k * L (m + 1 - k)) =
+    have hsum : (∑ k ∈ range (m + 1 + 1), L k * L (m + 1 - k)) =
         2 * L 0 * L (m + 1) + 2 * H m / ((m + 1 : ℕ) : ℂ) := by
-      rw [Finset.sum_range_succ, Finset.sum_range_succ']
+      rw [sum_range_succ, sum_range_succ']
       simp only [Nat.sub_self, Nat.sub_zero]
       rw [middle]
       ring

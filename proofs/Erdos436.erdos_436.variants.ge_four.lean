@@ -3,7 +3,7 @@ import Mathlib
 
 -- Credit: @MrSeizy
 
--- Four-term obstruction and limsup argument: Marcus Buffett, reduction R1 (f7954b5a).
+-- Four-term q2 and limsup argument: Marcus Buffett, reduction R1 (f7954b5a).
 /-! Each interval of length four contains a number twice an odd integer. To
 exclude such a number choose a prime modulo which 2 is a nonpower but the
 small odd primes are powers. It suffices to use a prime divisor of the exponent.
@@ -22,7 +22,7 @@ def H2 : Prop := ∀ d : ℕ, d.Prime → Odd d → ∀ M B : ℕ, ∃ p > B, p.
   (¬ ∃ x : ZMod p, x^d = 2) ∧
   ∀ q : ℕ, q.Prime → Odd q → q ≤ M → ∃ x : ZMod p, x^d = q
 
-private lemma odd_power {d M p : ℕ}
+private lemma q1 {d M p : ℕ}
     (hq : ∀ q : ℕ, q.Prime → Odd q → q ≤ M → ∃ x : ZMod p, x^d = q)
     {a : ℕ} (ha : Odd a) (hM : a ≤ M) : ∃ x : ZMod p, x^d = a := by
   induction a using induction_on_primes with
@@ -35,7 +35,7 @@ private lemma odd_power {d M p : ℕ}
     obtain ⟨y,hy⟩ := ih ha ((Nat.le_mul_of_pos_left a hp.pos).trans hM)
     exact ⟨x*y, by rw [mul_pow,hx,hy,Nat.cast_mul]⟩
 
-private lemma obstruction {k d l M p : ℕ} (hp : p.Prime) (hd : d ∣ k)
+private lemma q2 {k d l M p : ℕ} (hp : p.Prime) (hd : d ∣ k)
     (hl : 4 ≤ l) (hpM : M+4 < p) (hnon : ¬ ∃ x : ZMod p, x^d = 2)
     (hq : ∀ q : ℕ, q.Prime → Odd q → q ≤ M+4 → ∃ x : ZMod p, x^d = q) :
     (M : ℕ∞) ≤ r k l p := by
@@ -50,7 +50,7 @@ private lemma obstruction {k d l M p : ℕ} (hp : p.Prime) (hd : d ∣ k)
   have ha : Odd a := by rw [Nat.odd_iff]; dsimp [a,i]; omega
   have eq : n+i = 2*a := by dsimp [a,i]; omega
   have ap : 0 < a := by obtain ⟨j,hj⟩ := ha; omega
-  obtain ⟨y,hy⟩ := odd_power hq ha (by omega)
+  obtain ⟨y,hy⟩ := q1 hq ha (by omega)
   obtain ⟨_,x,hx⟩ := allpow i (hi.trans_le hl)
   have anz : (a : ZMod p) ≠ 0 := by
     rw [Ne,ZMod.natCast_eq_zero_iff]
@@ -64,7 +64,7 @@ private lemma obstruction {k d l M p : ℕ} (hp : p.Prime) (hd : d ∣ k)
 theorem main : H1 → H2 → type_of% @Erdos436.erdos_436.variants.ge_four := by
   intro two odd k hk l hl
   obtain ⟨d,hd,hdk⟩ := Nat.exists_prime_and_dvd (by omega : k ≠ 1)
-  have prescribe : ∀ M B : ℕ, ∃ p > B, p.Prime ∧
+  have q77 : ∀ M B : ℕ, ∃ p > B, p.Prime ∧
       (¬ ∃ x : ZMod p, x^d = 2) ∧
       ∀ q : ℕ, q.Prime → Odd q → q ≤ M → ∃ x : ZMod p, x^d = q := by
     rcases hd.eq_two_or_odd with e | h
@@ -75,8 +75,8 @@ theorem main : H1 → H2 → type_of% @Erdos436.erdos_436.variants.ge_four := by
   have freq : ∃ᶠ p in atTop ⊓ 𝓟 {p : ℕ | p.Prime}, ((N+1 : ℕ) : ℕ∞) ≤ r k l p := by
     rw [Filter.frequently_inf_principal,Filter.frequently_atTop]
     intro B
-    obtain ⟨p,hpB,hp,hn,hq⟩ := prescribe (N+1+4) (max B (N+1+4))
-    exact ⟨p,by omega,hp,obstruction hp hdk hl (by omega) hn hq⟩
+    obtain ⟨p,hpB,hp,hn,hq⟩ := q77 (N+1+4) (max B (N+1+4))
+    exact ⟨p,by omega,hp,q2 hp hdk hl (by omega) hn hq⟩
   have h : ((N+1 : ℕ) : ℕ∞) ≤ runLimsup k l := Filter.le_limsup_of_frequently_le' freq
   rw [← hN] at h
   have : N+1 ≤ N := by exact_mod_cast h
@@ -93,7 +93,7 @@ and `p ≡ 1 (mod q)` for every odd prime `q ≤ M`, so by quadratic reciprocity
 each such `q` is a square modulo `p`.
 -/
 
-theorem OMA.geFourH1 : OMA.R_Erdos436_erdos_436_variants_ge_four_R1.H1 := by
+theorem q3 : OMA.R_Erdos436_erdos_436_variants_ge_four_R1.H1 := by
   unfold OMA.R_Erdos436_erdos_436_variants_ge_four_R1.H1
   intro M B
   have hPodd : Odd (∏ q ∈ (Finset.range (M + 1)).filter (fun q => q.Prime ∧ Odd q), q) :=
@@ -162,7 +162,7 @@ noncomputable section
 
 open Filter Topology
 
-theorem tendsto_log_one_div_sub_one_atTop :
+theorem q4 :
     Tendsto (fun s : ℝ ↦ Real.log (1 / (s - 1))) (𝓝[>] (1 : ℝ)) atTop := by
   refine Real.tendsto_log_atTop.comp ?_
   have h1 : Tendsto (fun s : ℝ ↦ s - 1) (𝓝[>] (1 : ℝ)) (𝓝[>] (0 : ℝ)) :=
@@ -173,25 +173,7 @@ theorem tendsto_log_one_div_sub_one_atTop :
         linarith)
   simpa only [one_div] using! h1.inv_tendsto_nhdsGT_zero
 
-theorem tendsto_ratio_one_of_div_atTop_pm_bounded
-    {l : Filter ℝ} {g f : ℝ → ℝ} (hg : Tendsto g l atTop)
-    (h_le : ∃ C : ℝ, ∀ᶠ s in l, f s ≤ g s + C)
-    (h_lower : ∃ C : ℝ, ∀ᶠ s in l, g s - C ≤ f s) :
-    Tendsto (fun s : ℝ ↦ f s / g s) l (𝓝 1) := by
-  obtain ⟨C₁, hle⟩ := h_le
-  obtain ⟨C₂, hlower⟩ := h_lower
-  have h0 : Tendsto (fun s ↦ (f s - g s) / g s) l (𝓝 0) :=
-    tendsto_bdd_div_atTop_nhds_zero (b := -C₂) (B := C₁)
-      (hlower.mono fun s h ↦ by linarith) (hle.mono fun s h ↦ by linarith) hg
-  refine (add_zero (1 : ℝ) ▸ h0.const_add 1).congr' ?_
-  filter_upwards [hg.eventually_gt_atTop 0] with s h
-  rw [add_div_eq_mul_add_div _ _ h.ne', one_mul, add_sub_cancel]
 
-theorem tendsto_ratio_one_of_log_pm_bounded (f : ℝ → ℝ)
-    (h_le : ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ), f s ≤ Real.log (1 / (s - 1)) + C)
-    (h_lower : ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ), Real.log (1 / (s - 1)) - C ≤ f s) :
-    Tendsto (fun s : ℝ ↦ f s / Real.log (1 / (s - 1))) (𝓝[>] 1) (𝓝 1) :=
-  tendsto_ratio_one_of_div_atTop_pm_bounded tendsto_log_one_div_sub_one_atTop h_le h_lower
 end
 noncomputable section
 
@@ -204,39 +186,32 @@ section NumberFieldEulerProduct
 
 variable (L : Type*) [Field L] [NumberField L]
 
-abbrev NonzeroIdeal : Type _ := {I : Ideal (𝓞 L) // I ≠ ⊥}
+abbrev q5 : Type _ := {I : Ideal (𝓞 L) // I ≠ ⊥}
 
-noncomputable def idealNormMultiplicity (n : ℕ) : ℕ :=
-  Nat.card {I : NonzeroIdeal L // Ideal.absNorm I.1 = n}
+noncomputable def q6 (n : ℕ) : ℕ :=
+  Nat.card {I : q5 L // Ideal.absNorm I.1 = n}
 
-lemma idealNormMultiplicity_zero : idealNormMultiplicity L 0 = 0 := by
-  unfold idealNormMultiplicity
+lemma q7 : q6 L 0 = 0 := by
+  unfold q6
   rw [Nat.card_eq_zero]
   exact Or.inl ⟨fun ⟨⟨I, hI⟩, hnorm⟩ ↦ hI (Ideal.absNorm_eq_zero_iff.mp hnorm)⟩
 
-lemma idealNormMultiplicity_one : idealNormMultiplicity L 1 = 1 := by
-  unfold idealNormMultiplicity
-  have : Unique {I : NonzeroIdeal L // Ideal.absNorm I.1 = 1} :=
-    { default := ⟨⟨⊤, by simp⟩, Ideal.absNorm_top⟩
-      uniq := fun ⟨⟨I, hI⟩, hnorm⟩ ↦
-        Subtype.ext (Subtype.ext (Ideal.absNorm_eq_one_iff.mp hnorm)) }
-  exact Nat.card_unique
 
-lemma dedekindZeta_eq_tsum_idealNormMultiplicity {s : ℂ} (hs : 1 < s.re) :
+lemma q8 {s : ℂ} (hs : 1 < s.re) :
     NumberField.dedekindZeta L s =
-      ∑' n : ℕ, (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s) := by
+      ∑' n : ℕ, (q6 L n : ℂ) * (n : ℂ) ^ (-s) := by
   unfold NumberField.dedekindZeta LSeries
   refine tsum_congr fun n ↦ ?_
   unfold LSeries.term
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · have hs0 : s ≠ 0 := by rintro rfl; norm_num at hs
-    simp [idealNormMultiplicity_zero, Complex.zero_cpow (neg_ne_zero.mpr hs0)]
+    simp [q7, Complex.zero_cpow (neg_ne_zero.mpr hs0)]
   · simp only [hn.ne', ↓reduceIte]
     rw [Complex.cpow_neg, div_eq_mul_inv]
     congr 1
-    unfold idealNormMultiplicity
+    unfold q6
     have hequiv : {I : Ideal (𝓞 L) // Ideal.absNorm I = n} ≃
-        {I : NonzeroIdeal L // Ideal.absNorm I.1 = n} := by
+        {I : q5 L // Ideal.absNorm I.1 = n} := by
       refine {
         toFun := fun ⟨I, hI⟩ ↦ ⟨⟨I, ?_⟩, hI⟩
         invFun := fun ⟨⟨I, _⟩, hI⟩ ↦ ⟨I, hI⟩
@@ -247,26 +222,26 @@ lemma dedekindZeta_eq_tsum_idealNormMultiplicity {s : ℂ} (hs : 1 < s.re) :
       lia
     exact_mod_cast Nat.card_congr hequiv
 
-lemma sum_idealNormMultiplicity_isBigO :
-    (fun n : ℕ ↦ ∑ k ∈ Finset.Icc 1 n, (idealNormMultiplicity L k : ℝ))
+lemma q9 :
+    (fun n : ℕ ↦ ∑ k ∈ Finset.Icc 1 n, (q6 L k : ℝ))
       =O[Filter.atTop] (fun n : ℕ ↦ (n : ℝ) ^ (1 : ℝ)) := by
   classical
-  have h_finite : ∀ (b : ℕ), {I : NonzeroIdeal L | Ideal.absNorm I.1 = b}.Finite := fun b ↦
-    Set.Finite.preimage (f := fun I : NonzeroIdeal L ↦ I.1) (fun _ _ _ _ ↦ Subtype.ext)
+  have h_finite : ∀ (b : ℕ), {I : q5 L | Ideal.absNorm I.1 = b}.Finite := fun b ↦
+    Set.Finite.preimage (f := fun I : q5 L ↦ I.1) (fun _ _ _ _ ↦ Subtype.ext)
       (Ideal.finite_setOf_absNorm_eq (S := 𝓞 L) b)
-  have h_sum_card : ∀ n : ℕ, ∑ k ∈ Finset.Icc 1 n, idealNormMultiplicity L k =
-      Nat.card {I : NonzeroIdeal L // Ideal.absNorm I.1 ≤ n} := fun n ↦ by
-    have key := Finset.card_preimage_eq_sum_card_image_eq (f := fun I : NonzeroIdeal L ↦
+  have h_sum_card : ∀ n : ℕ, ∑ k ∈ Finset.Icc 1 n, q6 L k =
+      Nat.card {I : q5 L // Ideal.absNorm I.1 ≤ n} := fun n ↦ by
+    have key := Finset.card_preimage_eq_sum_card_image_eq (f := fun I : q5 L ↦
       Ideal.absNorm I.1) (s := Finset.Icc 1 n) (fun b _ ↦ h_finite b)
-    rw [show ((fun I : NonzeroIdeal L ↦ Ideal.absNorm I.1) ⁻¹' ↑(Finset.Icc 1 n)) =
-        {I : NonzeroIdeal L | Ideal.absNorm I.1 ≤ n} by
+    rw [show ((fun I : q5 L ↦ Ideal.absNorm I.1) ⁻¹' ↑(Finset.Icc 1 n)) =
+        {I : q5 L | Ideal.absNorm I.1 ≤ n} by
       ext ⟨I, hI⟩
       simp only [Set.mem_preimage, Finset.coe_Icc, Set.mem_Icc, Set.mem_setOf_eq]
       exact ⟨fun h ↦ h.2, fun h ↦
         ⟨Nat.one_le_iff_ne_zero.mpr (mt Ideal.absNorm_eq_zero_iff.mp hI), h⟩⟩] at key
     exact key.symm
   have h_card_bridge : ∀ n : ℕ,
-      Nat.card {I : NonzeroIdeal L // Ideal.absNorm I.1 ≤ n} =
+      Nat.card {I : q5 L // Ideal.absNorm I.1 ≤ n} =
       Nat.card {I : (Ideal (𝓞 L))⁰ // ((Ideal.absNorm I.1 : ℕ) : ℝ) ≤ (n : ℝ)} :=
     fun n ↦ Nat.card_congr
       { toFun := fun ⟨⟨I, hI⟩, hn⟩ ↦
@@ -284,52 +259,52 @@ lemma sum_idealNormMultiplicity_isBigO :
   push_cast
   rfl
 
-lemma summable_idealNormMultiplicity_mul_cpow_neg {s : ℂ} (hs : 1 < s.re) :
-    Summable fun n : ℕ ↦ ‖(idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s)‖ := by
+lemma q10 {s : ℂ} (hs : 1 < s.re) :
+    Summable fun n : ℕ ↦ ‖(q6 L n : ℂ) * (n : ℂ) ^ (-s)‖ := by
   classical
-  have h_lss : LSeriesSummable (fun n : ℕ ↦ ((idealNormMultiplicity L n : ℝ) : ℂ)) s :=
+  have h_lss : LSeriesSummable (fun n : ℕ ↦ ((q6 L n : ℝ) : ℂ)) s :=
     LSeriesSummable_of_sum_norm_bigO_and_nonneg
-      (f := fun n ↦ (idealNormMultiplicity L n : ℝ))
-      (sum_idealNormMultiplicity_isBigO L) (fun _ ↦ Nat.cast_nonneg _) zero_le_one
+      (f := fun n ↦ (q6 L n : ℝ))
+      (q9 L) (fun _ ↦ Nat.cast_nonneg _) zero_le_one
       (by exact_mod_cast hs)
-  have h_term_eq : LSeries.term (fun n : ℕ ↦ ((idealNormMultiplicity L n : ℝ) : ℂ)) s =
-      fun n ↦ (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s) := by
+  have h_term_eq : LSeries.term (fun n : ℕ ↦ ((q6 L n : ℝ) : ℂ)) s =
+      fun n ↦ (q6 L n : ℂ) * (n : ℂ) ^ (-s) := by
     funext n
     simp only [LSeries.term]
     split_ifs with hn
     · subst hn
-      simp [idealNormMultiplicity_zero]
+      simp [q7]
     · simp [Complex.cpow_neg, div_eq_mul_inv]
   exact (h_term_eq ▸ h_lss :
-    Summable fun n ↦ (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s)).norm
+    Summable fun n ↦ (q6 L n : ℂ) * (n : ℂ) ^ (-s)).norm
 
-private noncomputable def insertPiEquiv {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
+private noncomputable def q11 {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
     (ha : a ∉ s) : ({i // i ∈ insert a s} → ℕ) ≃ ℕ × ({i // i ∈ s} → ℕ) :=
   ((Finset.subtypeInsertEquivOption ha).arrowCongr (Equiv.refl ℕ)).trans Equiv.piOptionEquivProd
 
-@[simp] private lemma insertPiEquiv_fst {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
+@[simp] private lemma q12 {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
     (ha : a ∉ s) (e : {i // i ∈ insert a s} → ℕ) :
-    (insertPiEquiv a s ha e).1 = e ⟨a, Finset.mem_insert_self a s⟩ := rfl
+    (q11 a s ha e).1 = e ⟨a, Finset.mem_insert_self a s⟩ := rfl
 
-@[simp] private lemma insertPiEquiv_snd {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
+@[simp] private lemma q13 {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
     (ha : a ∉ s) (e : {i // i ∈ insert a s} → ℕ) (i : {i // i ∈ s}) :
-    (insertPiEquiv a s ha e).2 i = e ⟨i.1, Finset.mem_insert_of_mem i.2⟩ := rfl
+    (q11 a s ha e).2 i = e ⟨i.1, Finset.mem_insert_of_mem i.2⟩ := rfl
 
-private lemma prodInsertAttach {ι : Type*} [DecidableEq ι] (g : ι → ℂ) (a : ι) (s : Finset ι)
+private lemma q14 {ι : Type*} [DecidableEq ι] (g : ι → ℂ) (a : ι) (s : Finset ι)
     (ha : a ∉ s) (e : {i // i ∈ insert a s} → ℕ) :
     ∏ i ∈ (insert a s).attach, g i.1 ^ e i =
-      g a ^ (insertPiEquiv a s ha e).1 *
-        ∏ i ∈ s.attach, g i.1 ^ (insertPiEquiv a s ha e).2 i := by
-  rw [insertPiEquiv_fst]
-  conv_rhs => rw [show (∏ i ∈ s.attach, g i.1 ^ (insertPiEquiv a s ha e).2 i)
+      g a ^ (q11 a s ha e).1 *
+        ∏ i ∈ s.attach, g i.1 ^ (q11 a s ha e).2 i := by
+  rw [q12]
+  conv_rhs => rw [show (∏ i ∈ s.attach, g i.1 ^ (q11 a s ha e).2 i)
     = ∏ i ∈ s.attach, g i.1 ^ e ⟨i.1, Finset.mem_insert_of_mem i.2⟩ from
-    Finset.prod_congr rfl fun i _ ↦ by rw [insertPiEquiv_snd]]
+    Finset.prod_congr rfl fun i _ ↦ by rw [q13]]
   rw [Finset.attach_insert, Finset.prod_insert, Finset.prod_image]
   · exact fun x _ y _ h ↦ Subtype.ext (Subtype.mk.inj h)
   · simpa only [Finset.mem_image, Finset.mem_attach, Subtype.mk.injEq, true_and,
       Subtype.exists, exists_prop, exists_eq_right] using ha
 
-private lemma finsetGeometricProd_summable_and_hasSum {ι : Type*} (g : ι → ℂ)
+private lemma q15 {ι : Type*} (g : ι → ℂ)
     (hg : ∀ i, ‖g i‖ < 1) (s : Finset ι) :
     (Summable fun e : {i // i ∈ s} → ℕ ↦ ‖∏ i ∈ s.attach, g i.1 ^ e i‖) ∧
       HasSum (fun e : {i // i ∈ s} → ℕ ↦ ∏ i ∈ s.attach, g i.1 ^ e i)
@@ -374,20 +349,20 @@ private lemma finsetGeometricProd_summable_and_hasSum {ι : Type*} (g : ι → �
     refine ⟨?_, ?_⟩
     · have heq : (fun e : {i // i ∈ insert a s} → ℕ ↦ ‖∏ i ∈ (insert a s).attach, g i.1 ^ e i‖)
           = (fun x : ℕ × ({i // i ∈ s} → ℕ) ↦
-              ‖g a ^ x.1 * ∏ i ∈ s.attach, g i.1 ^ x.2 i‖) ∘ insertPiEquiv a s ha := by
+              ‖g a ^ x.1 * ∏ i ∈ s.attach, g i.1 ^ x.2 i‖) ∘ q11 a s ha := by
         funext e
-        rw [Function.comp_apply, prodInsertAttach g a s ha e]
+        rw [Function.comp_apply, q14 g a s ha e]
       rw [heq]
-      exact (insertPiEquiv a s ha).summable_iff.mpr hHsum
+      exact (q11 a s ha).summable_iff.mpr hHsum
     · have heq : (fun e : {i // i ∈ insert a s} → ℕ ↦ ∏ i ∈ (insert a s).attach, g i.1 ^ e i)
           = (fun x : ℕ × ({i // i ∈ s} → ℕ) ↦
-              g a ^ x.1 * ∏ i ∈ s.attach, g i.1 ^ x.2 i) ∘ insertPiEquiv a s ha := by
+              g a ^ x.1 * ∏ i ∈ s.attach, g i.1 ^ x.2 i) ∘ q11 a s ha := by
         funext e
-        rw [Function.comp_apply, prodInsertAttach g a s ha e]
+        rw [Function.comp_apply, q14 g a s ha e]
       rw [heq]
-      exact (insertPiEquiv a s ha).hasSum_iff.mpr hHhas
+      exact (q11 a s ha).hasSum_iff.mpr hHhas
 
-private lemma prod_natCast_cpow {ι : Type*} (S : Finset ι) (m : ι → ℕ) (z : ℂ) :
+private lemma q16 {ι : Type*} (S : Finset ι) (m : ι → ℕ) (z : ℂ) :
     (∏ i ∈ S, (m i : ℂ) ^ z) = ((∏ i ∈ S, m i : ℕ) : ℂ) ^ z := by
   classical
   induction S using Finset.induction with
@@ -396,7 +371,7 @@ private lemma prod_natCast_cpow {ι : Type*} (S : Finset ι) (m : ι → ℕ) (z
     rw [Finset.prod_insert ha, Finset.prod_insert ha, ih, Nat.cast_mul,
       Complex.natCast_mul_natCast_cpow]
 
-lemma norm_absNorm_cpow_neg_lt_one {s : ℂ} (hs : 1 < s.re)
+lemma q17 {s : ℂ} (hs : 1 < s.re)
     (𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) :
     ‖(Ideal.absNorm 𝔭.1 : ℂ) ^ (-s)‖ < 1 := by
   have hne0 : Ideal.absNorm 𝔭.1 ≠ 0 := fun h ↦ 𝔭.2.2 (Ideal.absNorm_eq_zero_iff.mp h)
@@ -405,14 +380,14 @@ lemma norm_absNorm_cpow_neg_lt_one {s : ℂ} (hs : 1 < s.re)
   rw [Complex.norm_natCast_cpow_of_pos (by lia), Complex.neg_re]
   exact Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast h2.trans_lt' one_lt_two) (by linarith)
 
-theorem absNorm_prod_pow_of_primeIdeal
+theorem q18
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (e : S → ℕ) :
     Ideal.absNorm (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ e 𝔭) =
       ∏ 𝔭 ∈ S.attach, Ideal.absNorm 𝔭.1.1 ^ e 𝔭 := by
   rw [map_prod]
   exact Finset.prod_congr rfl fun 𝔭 _ ↦ map_pow Ideal.absNorm 𝔭.1.1 (e 𝔭)
 
-theorem prod_absNorm_cpow_eq_absNorm_prod_pow_cpow {s : ℂ}
+theorem q19 {s : ℂ}
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (e : S → ℕ) :
     (∏ 𝔭 ∈ S.attach, (Ideal.absNorm 𝔭.1.1 : ℂ) ^ (-(e 𝔭 : ℂ) * s)) =
       (Ideal.absNorm (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ e 𝔭) : ℂ) ^ (-s) := by
@@ -421,52 +396,52 @@ theorem prod_absNorm_cpow_eq_absNorm_prod_pow_cpow {s : ℂ}
         ((Ideal.absNorm 𝔭.1.1 ^ e 𝔭 : ℕ) : ℂ) ^ (-s) := fun 𝔭 _ ↦ by
     rw [Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul]
     ring_nf
-  rw [Finset.prod_congr rfl hinner, prod_natCast_cpow, absNorm_prod_pow_of_primeIdeal]
+  rw [Finset.prod_congr rfl hinner, q16, q18]
 
-private instance instFiniteAbsNormFiber (n : ℕ) :
-    Finite {I : NonzeroIdeal L // Ideal.absNorm I.1 = n} :=
-  Set.Finite.to_subtype <| Set.Finite.of_finite_image (f := fun I : NonzeroIdeal L ↦ I.1)
+private instance q20 (n : ℕ) :
+    Finite {I : q5 L // Ideal.absNorm I.1 = n} :=
+  Set.Finite.to_subtype <| Set.Finite.of_finite_image (f := fun I : q5 L ↦ I.1)
     ((Ideal.finite_setOf_absNorm_eq (S := 𝓞 L) n).subset (by rintro _ ⟨⟨I, _⟩, rfl, rfl⟩; rfl))
     (fun _ _ _ _ ↦ Subtype.ext)
 
-private lemma tsum_absNormFiber {M : Type*} [AddCommGroup M] [TopologicalSpace M] [T2Space M]
+private lemma q21 {M : Type*} [AddCommGroup M] [TopologicalSpace M] [T2Space M]
     [IsTopologicalAddGroup M] (n : ℕ) (g : ℕ → M) :
-    (∑' y : {I : NonzeroIdeal L // Ideal.absNorm I.1 = n}, g (Ideal.absNorm y.1.1))
-      = idealNormMultiplicity L n • g n :=
-  (tsum_congr fun y : {I : NonzeroIdeal L // Ideal.absNorm I.1 = n} ↦ by rw [y.2]).trans
+    (∑' y : {I : q5 L // Ideal.absNorm I.1 = n}, g (Ideal.absNorm y.1.1))
+      = q6 L n • g n :=
+  (tsum_congr fun y : {I : q5 L // Ideal.absNorm I.1 = n} ↦ by rw [y.2]).trans
     (tsum_const (g n))
 
-theorem hasSum_nonzeroIdeal_absNorm_cpow {s : ℂ} (hs : 1 < s.re) :
-    HasSum (fun I : NonzeroIdeal L ↦ (Ideal.absNorm I.1 : ℂ) ^ (-s))
+theorem q22 {s : ℂ} (hs : 1 < s.re) :
+    HasSum (fun I : q5 L ↦ (Ideal.absNorm I.1 : ℂ) ^ (-s))
       (NumberField.dedekindZeta L s) := by
   classical
-  set e := Equiv.sigmaFiberEquiv (fun I : NonzeroIdeal L ↦ Ideal.absNorm I.1)
-  have hval : ∀ n : ℕ, (∑' y : {I : NonzeroIdeal L // Ideal.absNorm I.1 = n},
-      (Ideal.absNorm (y.1).1 : ℂ) ^ (-s)) = (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s) :=
-    fun n ↦ by rw [tsum_absNormFiber L n fun k ↦ (k : ℂ) ^ (-s), nsmul_eq_mul]
-  have hnorm : ∀ n : ℕ, (∑' y : {I : NonzeroIdeal L // Ideal.absNorm I.1 = n},
-      ‖(Ideal.absNorm (y.1).1 : ℂ) ^ (-s)‖) = ‖(idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s)‖ :=
+  set e := Equiv.sigmaFiberEquiv (fun I : q5 L ↦ Ideal.absNorm I.1)
+  have hval : ∀ n : ℕ, (∑' y : {I : q5 L // Ideal.absNorm I.1 = n},
+      (Ideal.absNorm (y.1).1 : ℂ) ^ (-s)) = (q6 L n : ℂ) * (n : ℂ) ^ (-s) :=
+    fun n ↦ by rw [q21 L n fun k ↦ (k : ℂ) ^ (-s), nsmul_eq_mul]
+  have hnorm : ∀ n : ℕ, (∑' y : {I : q5 L // Ideal.absNorm I.1 = n},
+      ‖(Ideal.absNorm (y.1).1 : ℂ) ^ (-s)‖) = ‖(q6 L n : ℂ) * (n : ℂ) ^ (-s)‖ :=
     fun n ↦ by
-      rw [tsum_absNormFiber L n fun k ↦ ‖(k : ℂ) ^ (-s)‖, nsmul_eq_mul, norm_mul,
+      rw [q21 L n fun k ↦ ‖(k : ℂ) ^ (-s)‖, nsmul_eq_mul, norm_mul,
         Complex.norm_natCast]
-  have hsummable : Summable fun I : NonzeroIdeal L ↦ ‖(Ideal.absNorm I.1 : ℂ) ^ (-s)‖ := by
+  have hsummable : Summable fun I : q5 L ↦ ‖(Ideal.absNorm I.1 : ℂ) ^ (-s)‖ := by
     rw [← e.summable_iff]
     refine (summable_sigma_of_nonneg (fun _ ↦ norm_nonneg _)).mpr ⟨fun _ ↦ Summable.of_finite, ?_⟩
-    exact (summable_idealNormMultiplicity_mul_cpow_neg L hs).congr fun n ↦ (hnorm n).symm
-  have hsummable_sigma : Summable fun p : Σ n, {I : NonzeroIdeal L // Ideal.absNorm I.1 = n} ↦
+    exact (q10 L hs).congr fun n ↦ (hnorm n).symm
+  have hsummable_sigma : Summable fun p : Σ n, {I : q5 L // Ideal.absNorm I.1 = n} ↦
       (Ideal.absNorm (e p).1 : ℂ) ^ (-s) :=
-    (e.summable_iff (f := fun I : NonzeroIdeal L ↦ (Ideal.absNorm I.1 : ℂ) ^ (-s))).mpr
+    (e.summable_iff (f := fun I : q5 L ↦ (Ideal.absNorm I.1 : ℂ) ^ (-s))).mpr
       hsummable.of_norm
-  have hval_sum : (∑' I : NonzeroIdeal L, (Ideal.absNorm I.1 : ℂ) ^ (-s))
+  have hval_sum : (∑' I : q5 L, (Ideal.absNorm I.1 : ℂ) ^ (-s))
       = NumberField.dedekindZeta L s := by
-    rw [dedekindZeta_eq_tsum_idealNormMultiplicity L hs,
+    rw [q8 L hs,
       ← e.tsum_eq (fun I ↦ (Ideal.absNorm I.1 : ℂ) ^ (-s)), hsummable_sigma.tsum_sigma]
     exact tsum_congr hval
   exact hval_sum ▸ hsummable.of_norm.hasSum
 
 open UniqueFactorizationMonoid in
 
-private theorem factorization_primePow_apply
+private theorem q23
     (𝔭 𝔮 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (n : ℕ) :
     factorization (𝔭.1 ^ n) 𝔮.1 = if 𝔮 = 𝔭 then n else 0 := by
   rw [factorization_pow, Finsupp.smul_apply, smul_eq_mul, factorization_eq_count,
@@ -476,7 +451,7 @@ private theorem factorization_primePow_apply
 
 open UniqueFactorizationMonoid in
 
-private theorem factorization_prod_primePow_apply
+private theorem q24
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥})
     (e : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} → ℕ)
     (𝔮 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) :
@@ -498,14 +473,14 @@ private theorem factorization_prod_primePow_apply
 
 open UniqueFactorizationMonoid in
 
-private theorem factorization_prod_primePow_eq
+private theorem q25
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥})
     (e : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} → ℕ)
     (𝔮 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) :
     factorization (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ e 𝔭.1) 𝔮.1 = if 𝔮 ∈ S then e 𝔮 else 0 := by
   classical
-  rw [factorization_prod_primePow_apply L S e 𝔮]
-  simp_rw [factorization_primePow_apply L]
+  rw [q24 L S e 𝔮]
+  simp_rw [q23 L]
   by_cases h𝔮 : 𝔮 ∈ S
   · rw [if_pos h𝔮, Finset.sum_eq_single (⟨𝔮, h𝔮⟩ : {x // x ∈ S})]
     · rw [if_pos rfl]
@@ -518,7 +493,7 @@ private theorem factorization_prod_primePow_eq
 
 open UniqueFactorizationMonoid in
 
-private noncomputable def primeFactorsOf (𝔞 : NonzeroIdeal L) :
+private noncomputable def q26 (𝔞 : q5 L) :
     Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} :=
   (normalizedFactors 𝔞.1).toFinset.attach.map
     (⟨fun p : {x // x ∈ (normalizedFactors 𝔞.1).toFinset} ↦ (⟨p.1, by
@@ -533,28 +508,28 @@ private noncomputable def primeFactorsOf (𝔞 : NonzeroIdeal L) :
 
 open UniqueFactorizationMonoid in
 
-private theorem mem_primeFactorsOf (𝔞 : NonzeroIdeal L) (p : Ideal (𝓞 L))
+private theorem q27 (𝔞 : q5 L) (p : Ideal (𝓞 L))
     (hp : p ∈ normalizedFactors 𝔞.1) :
-    ∃ 𝔭 ∈ primeFactorsOf L 𝔞, 𝔭.1 = p := by
+    ∃ 𝔭 ∈ q26 L 𝔞, 𝔭.1 = p := by
   refine ⟨⟨p, ⟨Ideal.isPrime_of_prime (prime_of_normalized_factor p hp),
       (prime_of_normalized_factor p hp).ne_zero⟩⟩, ?_, rfl⟩
-  rw [primeFactorsOf, Finset.mem_map]
+  rw [q26, Finset.mem_map]
   exact ⟨⟨p, by rwa [Multiset.mem_toFinset]⟩, Finset.mem_attach _ _, rfl⟩
 
 open UniqueFactorizationMonoid in
-private theorem factorization_idealOfExp_eq
+private theorem q28
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (f : S →₀ ℕ) (𝔮 : S) :
     factorization (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ f 𝔭) 𝔮.1.1 = f 𝔮 := by
   classical
   have hprod : (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ (fun q ↦ if h : q ∈ S then f ⟨q, h⟩ else 0) 𝔭.1)
       = ∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ f 𝔭 :=
     Finset.prod_congr rfl fun 𝔭 _ ↦ by simp only [dif_pos 𝔭.2]
-  rw [← hprod, factorization_prod_primePow_eq L S
+  rw [← hprod, q25 L S
     (fun q ↦ if h : q ∈ S then f ⟨q, h⟩ else 0) 𝔮.1, if_pos 𝔮.2, dif_pos 𝔮.2]
 
 open UniqueFactorizationMonoid in
-private theorem prod_primePow_count_eq (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥})
-    (𝔞 : NonzeroIdeal L) (hsupp : ∀ p ∈ normalizedFactors 𝔞.1, ∃ 𝔭 ∈ S, 𝔭.1 = p) :
+private theorem q29 (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥})
+    (𝔞 : q5 L) (hsupp : ∀ p ∈ normalizedFactors 𝔞.1, ∃ 𝔭 ∈ S, 𝔭.1 = p) :
     (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ (normalizedFactors 𝔞.1).count 𝔭.1.1) = 𝔞.1 := by
   classical
   rw [show (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ (normalizedFactors 𝔞.1).count 𝔭.1.1)
@@ -581,7 +556,7 @@ private theorem prod_primePow_count_eq (S : Finset {𝔭 : Ideal (𝓞 L) // �
 
 omit [NumberField L] in
 
-private theorem weight_prod_primePow (w : Ideal (𝓞 L) → ℂ) (hw_one : w ⊤ = 1)
+private theorem q30 (w : Ideal (𝓞 L) → ℂ) (hw_one : w ⊤ = 1)
     (hw_mul : ∀ {𝔞 𝔟 : Ideal (𝓞 L)}, 𝔞 ≠ ⊥ → 𝔟 ≠ ⊥ → w (𝔞 * 𝔟) = w 𝔞 * w 𝔟)
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (e : S → ℕ) :
     w (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ e 𝔭) = ∏ 𝔭 ∈ S.attach, (w 𝔭.1.1) ^ e 𝔭 := by
@@ -602,12 +577,12 @@ private theorem weight_prod_primePow (w : Ideal (𝓞 L) → ℂ) (hw_one : w �
         wpow a.1.1 a.1.2.2, ih]
   exact key S.attach
 
-private theorem weighted_prod_eulerFactor_eq_tsum {s : ℂ} (hs : 1 < s.re)
+private theorem q31 {s : ℂ} (hs : 1 < s.re)
     (w : Ideal (𝓞 L) → ℂ) (hw_one : w ⊤ = 1)
     (hw_mul : ∀ {𝔞 𝔟 : Ideal (𝓞 L)}, 𝔞 ≠ ⊥ → 𝔟 ≠ ⊥ → w (𝔞 * 𝔟) = w 𝔞 * w 𝔟)
     (hw_norm : ∀ 𝔞, ‖w 𝔞‖ ≤ 1)
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥})
-    (idealOfExp : (S →₀ ℕ) → NonzeroIdeal L)
+    (idealOfExp : (S →₀ ℕ) → q5 L)
     (hidealOfExp : ∀ e : S →₀ ℕ,
       (idealOfExp e).1 = ∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ e 𝔭)
     (hinj : Function.Injective idealOfExp) :
@@ -618,8 +593,8 @@ private theorem weighted_prod_eulerFactor_eq_tsum {s : ℂ} (hs : 1 < s.re)
   have hg : ∀ 𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
       ‖w 𝔭.1 * (Ideal.absNorm 𝔭.1 : ℂ) ^ (-s)‖ < 1 := fun 𝔭 ↦
     ((norm_mul_le_of_le (hw_norm _) le_rfl).trans_eq (one_mul _)).trans_lt
-      (norm_absNorm_cpow_neg_lt_one L hs 𝔭)
-  have hHS := (finsetGeometricProd_summable_and_hasSum
+      (q17 L hs 𝔭)
+  have hHS := (q15
     (fun 𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
       w 𝔭.1 * (Ideal.absNorm 𝔭.1 : ℂ) ^ (-s)) hg S).2
   have hsummand : ∀ e : S →₀ ℕ,
@@ -632,8 +607,8 @@ private theorem weighted_prod_eulerFactor_eq_tsum {s : ℂ} (hs : 1 < s.re)
       Finset.prod_congr rfl fun 𝔭 _ ↦ by
         rw [← Complex.cpow_nat_mul]
         ring_nf,
-      prod_absNorm_cpow_eq_absNorm_prod_pow_cpow L S (fun 𝔭 ↦ e 𝔭),
-      ← weight_prod_primePow L w hw_one hw_mul S (fun 𝔭 ↦ e 𝔭), hidealOfExp e]
+      q19 L S (fun 𝔭 ↦ e 𝔭),
+      ← q30 L w hw_one hw_mul S (fun 𝔭 ↦ e 𝔭), hidealOfExp e]
   have hHS' : HasSum
       (fun e : S →₀ ℕ ↦ w (idealOfExp e).1 * (Ideal.absNorm (idealOfExp e).1 : ℂ) ^ (-s))
       (∏ 𝔭 ∈ S, (1 - w 𝔭.1 * (Ideal.absNorm 𝔭.1 : ℂ) ^ (-s))⁻¹) := by
@@ -643,25 +618,25 @@ private theorem weighted_prod_eulerFactor_eq_tsum {s : ℂ} (hs : 1 < s.re)
     exact (hsummand e).symm
   rw [← hHS'.tsum_eq]
   exact (tsum_range
-    (fun 𝔞 : NonzeroIdeal L ↦ w 𝔞.1 * (Ideal.absNorm 𝔞.1 : ℂ) ^ (-s)) hinj).symm
+    (fun 𝔞 : q5 L ↦ w 𝔞.1 * (Ideal.absNorm 𝔞.1 : ℂ) ^ (-s)) hinj).symm
 
 open UniqueFactorizationMonoid in
 
-theorem weighted_eulerProduct_eq_tsum {s : ℂ} (hs : 1 < s.re)
+theorem q32 {s : ℂ} (hs : 1 < s.re)
     (w : Ideal (𝓞 L) → ℂ) (hw_one : w ⊤ = 1)
     (hw_mul : ∀ {𝔞 𝔟 : Ideal (𝓞 L)}, 𝔞 ≠ ⊥ → 𝔟 ≠ ⊥ → w (𝔞 * 𝔟) = w 𝔞 * w 𝔟)
     (hw_norm : ∀ 𝔞, ‖w 𝔞‖ ≤ 1) :
     (∏' 𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
         (1 - w 𝔭.1 * (Ideal.absNorm 𝔭.1 : ℂ) ^ (-s))⁻¹)
-      = ∑' 𝔞 : NonzeroIdeal L, w 𝔞.1 * (Ideal.absNorm 𝔞.1 : ℂ) ^ (-s) := by
+      = ∑' 𝔞 : q5 L, w 𝔞.1 * (Ideal.absNorm 𝔞.1 : ℂ) ^ (-s) := by
   classical
   set P := {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}
-  set Dw : NonzeroIdeal L → ℂ := fun 𝔞 ↦ w 𝔞.1 * (Ideal.absNorm 𝔞.1 : ℂ) ^ (-s) with hDw
-  set idealOfExp : (S : Finset P) → (S →₀ ℕ) → NonzeroIdeal L :=
+  set Dw : q5 L → ℂ := fun 𝔞 ↦ w 𝔞.1 * (Ideal.absNorm 𝔞.1 : ℂ) ^ (-s) with hDw
+  set idealOfExp : (S : Finset P) → (S →₀ ℕ) → q5 L :=
     fun S e ↦ ⟨∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ e 𝔭,
       Finset.prod_ne_zero_iff.mpr (fun 𝔭 _ ↦ pow_ne_zero _ 𝔭.1.2.2)⟩ with hidealOfExp
-  have hnormD : Summable fun 𝔞 : NonzeroIdeal L ↦ ‖Dw 𝔞‖ := by
-    refine ((hasSum_nonzeroIdeal_absNorm_cpow L hs).summable.norm).of_nonneg_of_le
+  have hnormD : Summable fun 𝔞 : q5 L ↦ ‖Dw 𝔞‖ := by
+    refine ((q22 L hs).summable.norm).of_nonneg_of_le
       (fun _ ↦ norm_nonneg _) (fun 𝔞 ↦ ?_)
     rw [hDw]
     exact (norm_mul_le_of_le (hw_norm _) le_rfl).trans_eq (one_mul _)
@@ -669,34 +644,34 @@ theorem weighted_eulerProduct_eq_tsum {s : ℂ} (hs : 1 < s.re)
     intro S e e' h
     rw [hidealOfExp, Subtype.mk.injEq] at h
     ext 𝔮
-    rw [← factorization_idealOfExp_eq L S e 𝔮, ← factorization_idealOfExp_eq L S e' 𝔮, h]
-  have hmem : ∀ (S : Finset P) (𝔞 : NonzeroIdeal L),
+    rw [← q28 L S e 𝔮, ← q28 L S e' 𝔮, h]
+  have hmem : ∀ (S : Finset P) (𝔞 : q5 L),
       (∀ p ∈ normalizedFactors 𝔞.1, ∃ 𝔭 ∈ S, 𝔭.1 = p) →
       𝔞 ∈ Set.range (idealOfExp S) := by
     intro S 𝔞 hsupp
     refine ⟨Finsupp.onFinset S.attach
       (fun 𝔭 ↦ (normalizedFactors 𝔞.1).count 𝔭.1.1) (by simp), ?_⟩
     rw [hidealOfExp, Subtype.ext_iff]
-    simpa only [Finsupp.onFinset_apply] using prod_primePow_count_eq L S 𝔞 hsupp
+    simpa only [Finsupp.onFinset_apply] using q29 L S 𝔞 hsupp
   have hpartial : ∀ S : Finset P,
       (∏ 𝔭 ∈ S, (1 - w 𝔭.1 * (Ideal.absNorm 𝔭.1 : ℂ) ^ (-s))⁻¹)
         = ∑' 𝔞 : Set.range (idealOfExp S), Dw 𝔞.1 := by
     intro S
-    exact weighted_prod_eulerFactor_eq_tsum L hs w hw_one hw_mul hw_norm S (idealOfExp S)
+    exact q31 L hs w hw_one hw_mul hw_norm S (idealOfExp S)
       (fun e ↦ rfl) (hinj S)
   refine HasProd.tprod_eq ?_
   rw [HasProd, SummationFilter.unconditional, Metric.tendsto_atTop]
   intro ε hε
   obtain ⟨F, hF⟩ := ((tendsto_tsum_compl_atTop_zero (fun 𝔞 ↦ ‖Dw 𝔞‖)).eventually
     (gt_mem_nhds hε)).exists
-  refine ⟨F.biUnion (primeFactorsOf L), fun S hS ↦ ?_⟩
+  refine ⟨F.biUnion (q26 L), fun S hS ↦ ?_⟩
   have hF_sub : ∀ 𝔞 ∈ F, 𝔞 ∈ Set.range (idealOfExp S) := by
     intro 𝔞 h𝔞F
     refine hmem S 𝔞 fun p hp ↦ ?_
-    obtain ⟨𝔭, h𝔭, rfl⟩ := mem_primeFactorsOf L 𝔞 p hp
+    obtain ⟨𝔭, h𝔭, rfl⟩ := q27 L 𝔞 p hp
     exact ⟨𝔭, hS (Finset.mem_biUnion.mpr ⟨𝔞, h𝔞F, h𝔭⟩), rfl⟩
   rw [dist_eq_norm, hpartial S]
-  have hsplit : ∑' 𝔞 : NonzeroIdeal L, Dw 𝔞 =
+  have hsplit : ∑' 𝔞 : q5 L, Dw 𝔞 =
       (∑' 𝔞 : Set.range (idealOfExp S), Dw 𝔞.1) +
         ∑' 𝔞 : ↥(Set.range (idealOfExp S))ᶜ, Dw 𝔞.1 :=
     (hnormD.of_norm.tsum_subtype_add_tsum_subtype_compl _).symm
@@ -706,18 +681,18 @@ theorem weighted_eulerProduct_eq_tsum {s : ℂ} (hs : 1 < s.re)
   refine (hnormD.subtype _).tsum_le_tsum_of_inj
     (fun 𝔞 : ↥(Set.range (idealOfExp S))ᶜ ↦
       (⟨𝔞.1, fun h ↦ 𝔞.2 (hF_sub 𝔞.1 h)⟩ : {x // x ∉ F}))
-    (fun x y h ↦ Subtype.ext (congrArg (fun z : {x // x ∉ F} ↦ (z : NonzeroIdeal L)) h))
+    (fun x y h ↦ Subtype.ext (congrArg (fun z : {x // x ∉ F} ↦ (z : q5 L)) h))
     (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) (hnormD.subtype _)
 
 open UniqueFactorizationMonoid in
 
-theorem dedekindZeta_eq_tprod_primeIdeal {s : ℂ} (hs : 1 < s.re) :
+theorem q33 {s : ℂ} (hs : 1 < s.re) :
     NumberField.dedekindZeta L s =
       ∏' 𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
         (1 - (Ideal.absNorm 𝔭.1 : ℂ) ^ (-s))⁻¹ := by
-  have hw := weighted_eulerProduct_eq_tsum L hs (fun _ ↦ 1) (by simp) (by simp) (by simp)
+  have hw := q32 L hs (fun _ ↦ 1) (by simp) (by simp) (by simp)
   simp only [one_mul] at hw
-  exact (hw.trans (hasSum_nonzeroIdeal_absNorm_cpow L hs).tsum_eq).symm
+  exact (hw.trans (q22 L hs).tsum_eq).symm
 
 end NumberFieldEulerProduct
 
@@ -731,34 +706,34 @@ namespace Chebotarev
 
 variable {K : Type*} [Field K] [NumberField K] {S : Set (Ideal (𝓞 K))} {δ : ℝ}
 
-def primeIdealZetaSum (S : Set (Ideal (𝓞 K))) (s : ℝ) : ℝ :=
+def q34 (S : Set (Ideal (𝓞 K))) (s : ℝ) : ℝ :=
   ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ S ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
     (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)
 
-theorem primeIdealZetaSum_def (S : Set (Ideal (𝓞 K))) (s : ℝ) :
-    primeIdealZetaSum S s =
+theorem q35 (S : Set (Ideal (𝓞 K))) (s : ℝ) :
+    q34 S s =
       ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ S ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
         (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s) := rfl
 
-private theorem summable_nonzeroIdeal_absNorm_rpow {s : ℝ} (hs : 1 < s) :
-    Summable (fun I : NonzeroIdeal K ↦ (Ideal.absNorm I.1 : ℝ) ^ (-s)) :=
-  ((hasSum_nonzeroIdeal_absNorm_cpow K (s := (s : ℂ)) (by simpa using hs)).summable.norm).congr
+private theorem q36 {s : ℝ} (hs : 1 < s) :
+    Summable (fun I : q5 K ↦ (Ideal.absNorm I.1 : ℝ) ^ (-s)) :=
+  ((q22 K (s := (s : ℂ)) (by simpa using hs)).summable.norm).congr
     fun I ↦ (Complex.norm_natCast_cpow_of_pos
       (Nat.pos_of_ne_zero (mt Ideal.absNorm_eq_zero_iff.mp I.2)) _).trans <| by
       rw [Complex.neg_re, Complex.ofReal_re]
 
-theorem summable_prime_absNorm_rpow (S : Set (Ideal (𝓞 K))) {s : ℝ} (hs : 1 < s) :
+theorem q37 (S : Set (Ideal (𝓞 K))) {s : ℝ} (hs : 1 < s) :
     Summable (fun 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ S ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
       (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)) := by
   have hi : Function.Injective
       (fun 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ S ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
-        (⟨𝔭.1, 𝔭.2.2.2⟩ : NonzeroIdeal K)) :=
+        (⟨𝔭.1, 𝔭.2.2.2⟩ : q5 K)) :=
     fun a b hab ↦ Subtype.ext (Subtype.mk_eq_mk.mp hab)
-  exact ((summable_nonzeroIdeal_absNorm_rpow hs).comp_injective hi).congr fun _ ↦ rfl
+  exact ((q36 hs).comp_injective hi).congr fun _ ↦ rfl
 
-theorem primeIdealZetaSum_union_of_disjoint {T : Set (Ideal (𝓞 K))} (hDisj : Disjoint S T) {s : ℝ}
+theorem q38 {T : Set (Ideal (𝓞 K))} (hDisj : Disjoint S T) {s : ℝ}
     (hs : 1 < s) :
-    primeIdealZetaSum (S ∪ T) s = primeIdealZetaSum S s + primeIdealZetaSum T s := by
+    q34 (S ∪ T) s = q34 S s + q34 T s := by
   let eS : {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ S ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ≃
       ↑{x : {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ S ∪ T ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} | (x.1 : Ideal (𝓞 K)) ∈ S} :=
     { toFun := fun 𝔭 ↦ ⟨⟨𝔭.1, Or.inl 𝔭.2.1, 𝔭.2.2.1, 𝔭.2.2.2⟩, 𝔭.2.1⟩
@@ -772,44 +747,40 @@ theorem primeIdealZetaSum_union_of_disjoint {T : Set (Ideal (𝓞 K))} (hDisj : 
       invFun := fun x ↦ ⟨x.1.1, x.1.2.1.resolve_left x.2, x.1.2.2.1, x.1.2.2.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  rw [primeIdealZetaSum_def, primeIdealZetaSum_def, primeIdealZetaSum_def,
-    ← (summable_prime_absNorm_rpow (S ∪ T) hs).tsum_subtype_add_tsum_subtype_compl
+  rw [q35, q35, q35,
+    ← (q37 (S ∪ T) hs).tsum_subtype_add_tsum_subtype_compl
       {x | (x.1 : Ideal (𝓞 K)) ∈ S},
     ← eS.tsum_eq (fun x ↦ (Ideal.absNorm (x.1 : Ideal (𝓞 K)) : ℝ) ^ (-s)),
     ← eT.tsum_eq (fun x ↦ (Ideal.absNorm (x.1 : Ideal (𝓞 K)) : ℝ) ^ (-s))]
   rfl
 
-theorem primeIdealZetaSum_empty (s : ℝ) : primeIdealZetaSum (∅ : Set (Ideal (𝓞 K))) s = 0 := by
-  have : IsEmpty {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ (∅ : Set (Ideal (𝓞 K))) ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} :=
-    ⟨fun x ↦ x.2.1⟩
-  rw [primeIdealZetaSum_def, tsum_empty]
 
 variable (K)
 
-private theorem summable_prime2_absNorm_rpow {s : ℝ} (hs : 1 < s) :
+private theorem q39 {s : ℝ} (hs : 1 < s) :
     Summable (fun 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
       (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)) :=
-  ((summable_prime_absNorm_rpow (univ : Set (Ideal (𝓞 K))) hs).comp_injective
+  ((q37 (univ : Set (Ideal (𝓞 K))) hs).comp_injective
     (Equiv.subtypeEquivRight fun _ ↦ ⟨fun h ↦ ⟨mem_univ _, h⟩, fun h ↦ h.2⟩).injective).congr
     fun _ ↦ rfl
 
-private theorem two_le_absNorm_of_prime {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥) :
+private theorem q40 {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥) :
     (2 : ℝ) ≤ (Ideal.absNorm 𝔭 : ℝ) :=
   have : (2 : ℕ) ≤ Ideal.absNorm 𝔭 := Nat.two_le_iff _ |>.2
     ⟨mt Ideal.absNorm_eq_zero_iff.1 hne, mt Ideal.absNorm_eq_one_iff.1 hp.ne_top⟩
   mod_cast this
 
-private theorem absNorm_rpow_neg_lt_one {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥) {s : ℝ}
+private theorem q41 {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥) {s : ℝ}
     (hs : 1 < s) : (Ideal.absNorm 𝔭 : ℝ) ^ (-s) < 1 :=
   Real.rpow_lt_one_of_one_lt_of_neg
-    (by have := two_le_absNorm_of_prime K hp hne; linarith) (by linarith)
+    (by have := q40 K hp hne; linarith) (by linarith)
 
-private theorem primeIdealHigherTail_term_le {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥)
+private theorem q42 {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥)
     {s : ℝ} (hs : 1 < s) :
     (Ideal.absNorm 𝔭 : ℝ) ^ (-(2 : ℝ) * s) / (1 - (Ideal.absNorm 𝔭 : ℝ) ^ (-s)) ≤
       2 * (Ideal.absNorm 𝔭 : ℝ) ^ (-(2 : ℝ)) := by
   set x : ℝ := (Ideal.absNorm 𝔭 : ℝ)
-  have hx : (2 : ℝ) ≤ x := two_le_absNorm_of_prime K hp hne
+  have hx : (2 : ℝ) ≤ x := q40 K hp hne
   have hxs_half : x ^ (-s) ≤ 1 / 2 :=
     calc x ^ (-s) ≤ (2 : ℝ) ^ (-s) := Real.rpow_le_rpow_of_nonpos zero_lt_two hx (by linarith)
       _ ≤ (2 : ℝ) ^ (-(1 : ℝ)) := Real.rpow_le_rpow_of_exponent_le one_le_two (by linarith)
@@ -824,7 +795,7 @@ private theorem primeIdealHigherTail_term_le {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.
       ≤ x ^ (-(2 : ℝ)) * 2 := mul_le_mul hexp hinv_le (by positivity) (by positivity)
     _ = 2 * x ^ (-(2 : ℝ)) := by ring
 
-theorem primeIdealZetaHigherTail_bounded :
+theorem q43 :
     ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ), ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
       (Ideal.absNorm 𝔭.1 : ℝ) ^ (-(2 : ℝ) * s) / (1 - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)) ≤ C := by
   refine ⟨2 * ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
@@ -834,14 +805,14 @@ theorem primeIdealZetaHigherTail_bounded :
   have hbound : ∀ 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
       (Ideal.absNorm 𝔭.1 : ℝ) ^ (-(2 : ℝ) * s) / (1 - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)) ≤
         2 * (Ideal.absNorm 𝔭.1 : ℝ) ^ (-(2 : ℝ)) := fun 𝔭 ↦
-    primeIdealHigherTail_term_le K 𝔭.2.1 𝔭.2.2 hs
+    q42 K 𝔭.2.1 𝔭.2.2 hs
   have hnonneg : ∀ 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
       (0 : ℝ) ≤ (Ideal.absNorm 𝔭.1 : ℝ) ^ (-(2 : ℝ) * s) / (1 - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)) :=
     fun 𝔭 ↦ div_nonneg (Real.rpow_nonneg (by positivity) _)
-      (by have := absNorm_rpow_neg_lt_one K 𝔭.2.1 𝔭.2.2 hs; linarith)
+      (by have := q41 K 𝔭.2.1 𝔭.2.2 hs; linarith)
   have hsummable_rhs : Summable (fun 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
       2 * (Ideal.absNorm 𝔭.1 : ℝ) ^ (-(2 : ℝ))) :=
-    (summable_prime2_absNorm_rpow K one_lt_two).mul_left 2
+    (q39 K one_lt_two).mul_left 2
   calc ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
         (Ideal.absNorm 𝔭.1 : ℝ) ^ (-(2 : ℝ) * s) / (1 - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s))
       ≤ ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
@@ -850,20 +821,20 @@ theorem primeIdealZetaHigherTail_bounded :
     _ = 2 * ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
           (Ideal.absNorm 𝔭.1 : ℝ) ^ (-(2 : ℝ)) := tsum_mul_left
 
-private theorem primeIdealZetaSum_univ_eq_tsum_prime2 (s : ℝ) :
-    primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s =
+private theorem q44 (s : ℝ) :
+    q34 (univ : Set (Ideal (𝓞 K))) s =
       ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}, (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s) := by
-  rw [primeIdealZetaSum_def, ← (Equiv.subtypeEquivRight fun 𝔭 ↦
+  rw [q35, ← (Equiv.subtypeEquivRight fun 𝔭 ↦
     ⟨fun h ↦ ⟨mem_univ _, h⟩, fun h ↦ h.2⟩).tsum_eq
     fun 𝔭 ↦ (Ideal.absNorm (𝔭.1 : Ideal (𝓞 K)) : ℝ) ^ (-s)]
   rfl
 
-private theorem one_sub_absNorm_rpow_pos {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥)
+private theorem q45 {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥)
     {s : ℝ} (hs : 1 < s) : (0 : ℝ) < 1 - (Ideal.absNorm 𝔭 : ℝ) ^ (-s) := by
-  have := absNorm_rpow_neg_lt_one K hp hne hs
+  have := q41 K hp hne hs
   linarith
 
-private theorem neg_log_one_sub_sub_le {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
+private theorem q46 {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
     0 ≤ - Real.log (1 - x) - x ∧ - Real.log (1 - x) - x ≤ x ^ 2 / (1 - x) := by
   have hden : 0 < 1 - x := by linarith
   have habs : |x| < 1 := by rwa [abs_of_nonneg hx0]
@@ -873,23 +844,23 @@ private theorem neg_log_one_sub_sub_le {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
     div_one, abs_of_nonneg hx0, Nat.reduceAdd] at key
   linarith [(abs_le.mp key).1]
 
-private theorem summable_neg_log_one_sub_absNorm_rpow {s : ℝ} (hs : 1 < s) :
+private theorem q47 {s : ℝ} (hs : 1 < s) :
     Summable (fun 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
       - Real.log (1 - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s))) := by
   refine ((Real.summable_log_one_add_of_summable
-    (summable_prime2_absNorm_rpow K hs).neg).neg).congr fun 𝔭 ↦ ?_
+    (q39 K hs).neg).neg).congr fun 𝔭 ↦ ?_
   rw [sub_eq_add_neg]
 
-private theorem log_dedekindZeta_re_eq_tsum_neg_log_one_sub {s : ℝ} (hs : 1 < s) :
+private theorem q48 {s : ℝ} (hs : 1 < s) :
     Real.log (dedekindZeta K (s : ℂ)).re =
       ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
         (- Real.log (1 - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s))) := by
   set g : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} → ℝ :=
     fun 𝔭 ↦ (1 - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s))⁻¹ with hg
   have hgpos : ∀ 𝔭, 0 < g 𝔭 :=
-    fun 𝔭 ↦ inv_pos.mpr (one_sub_absNorm_rpow_pos K 𝔭.2.1 𝔭.2.2 hs)
+    fun 𝔭 ↦ inv_pos.mpr (q45 K 𝔭.2.1 𝔭.2.2 hs)
   have hlogsum : Summable (fun 𝔭 ↦ Real.log (g 𝔭)) := by
-    refine (summable_neg_log_one_sub_absNorm_rpow K hs).congr (fun 𝔭 ↦ ?_)
+    refine (q47 K hs).congr (fun 𝔭 ↦ ?_)
     rw [hg, Real.log_inv]
   have hCprod : HasProd (fun 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
       (1 - (Ideal.absNorm 𝔭.1 : ℂ) ^ (-(s : ℂ)))⁻¹)
@@ -900,17 +871,17 @@ private theorem log_dedekindZeta_re_eq_tsum_neg_log_one_sub {s : ℝ} (hs : 1 < 
     push_cast [Complex.ofReal_cpow (show (0 : ℝ) ≤ (Ideal.absNorm 𝔭.1 : ℝ) by positivity)]
     ring
   have hre : (dedekindZeta K (s : ℂ)).re = Real.exp (∑' 𝔭, Real.log (g 𝔭)) := by
-    rw [dedekindZeta_eq_tprod_primeIdeal K (by simpa using hs), hCprod.tprod_eq,
+    rw [q33 K (by simpa using hs), hCprod.tprod_eq,
       Complex.ofReal_re]
   rw [hre, Real.log_exp]
   exact tsum_congr fun 𝔭 ↦ by rw [hg, Real.log_inv]
 
-private theorem abs_tsum_neg_log_one_sub_sub_rpow_le :
+private theorem q49 :
     ∃ C : ℝ, ∀ᶠ (s : ℝ) in 𝓝[>] (1 : ℝ),
       |∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
         (- Real.log (1 - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s))
           - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s))| ≤ C := by
-  obtain ⟨C, hC⟩ := primeIdealZetaHigherTail_bounded K
+  obtain ⟨C, hC⟩ := q43 K
   refine ⟨C, ?_⟩
   filter_upwards [hC, self_mem_nhdsWithin] with s hs_tail hs1
   simp only [mem_Ioi] at hs1
@@ -919,12 +890,12 @@ private theorem abs_tsum_neg_log_one_sub_sub_rpow_le :
   set h : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} → ℝ :=
     fun 𝔭 ↦ (Ideal.absNorm 𝔭.1 : ℝ) ^ (-(2 : ℝ) * s) / (1 - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)) with hh
   have hxbound : ∀ 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
-      (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s) < 1 := fun 𝔭 ↦ absNorm_rpow_neg_lt_one K 𝔭.2.1 𝔭.2.2 hs1
+      (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s) < 1 := fun 𝔭 ↦ q41 K 𝔭.2.1 𝔭.2.2 hs1
   have hxnn : ∀ 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
       (0 : ℝ) ≤ (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s) := fun 𝔭 ↦ Real.rpow_nonneg (by positivity) _
-  have hfnn : ∀ 𝔭, 0 ≤ f 𝔭 := fun 𝔭 ↦ (neg_log_one_sub_sub_le (hxnn 𝔭) (hxbound 𝔭)).1
+  have hfnn : ∀ 𝔭, 0 ≤ f 𝔭 := fun 𝔭 ↦ (q46 (hxnn 𝔭) (hxbound 𝔭)).1
   have hfle : ∀ 𝔭, f 𝔭 ≤ h 𝔭 := fun 𝔭 ↦ by
-    refine (neg_log_one_sub_sub_le (hxnn 𝔭) (hxbound 𝔭)).2.trans_eq ?_
+    refine (q46 (hxnn 𝔭) (hxbound 𝔭)).2.trans_eq ?_
     rw [hh]
     congr 1
     rw [← Real.rpow_natCast ((Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)) 2, ← Real.rpow_mul (by positivity)]
@@ -933,27 +904,27 @@ private theorem abs_tsum_neg_log_one_sub_sub_rpow_le :
     have hnn : ∀ 𝔭, 0 ≤ h 𝔭 := fun 𝔭 ↦ by
       rw [hh]
       exact div_nonneg (Real.rpow_nonneg (by positivity) _)
-        (one_sub_absNorm_rpow_pos K 𝔭.2.1 𝔭.2.2 hs1).le
-    refine Summable.of_nonneg_of_le hnn (fun 𝔭 ↦ primeIdealHigherTail_term_le K 𝔭.2.1 𝔭.2.2 hs1)
-      ((summable_prime2_absNorm_rpow K one_lt_two).mul_left 2)
+        (q45 K 𝔭.2.1 𝔭.2.2 hs1).le
+    refine Summable.of_nonneg_of_le hnn (fun 𝔭 ↦ q42 K 𝔭.2.1 𝔭.2.2 hs1)
+      ((q39 K one_lt_two).mul_left 2)
   have hsummf : Summable f := Summable.of_nonneg_of_le hfnn hfle hsummh
   rw [abs_of_nonneg (tsum_nonneg hfnn)]
   calc ∑' 𝔭, f 𝔭 ≤ ∑' 𝔭, h 𝔭 := hsummf.tsum_le_tsum hfle hsummh
     _ ≤ C := hs_tail
 
-theorem logDedekindZeta_sub_primeIdealZetaSum_bounded :
+theorem q50 :
     ∃ C : ℝ, ∀ᶠ (s : ℝ) in 𝓝[>] (1 : ℝ), |Real.log (dedekindZeta K (s : ℂ)).re
-      - primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s| ≤ C := by
-  obtain ⟨C, hC⟩ := abs_tsum_neg_log_one_sub_sub_rpow_le K
+      - q34 (univ : Set (Ideal (𝓞 K))) s| ≤ C := by
+  obtain ⟨C, hC⟩ := q49 K
   refine ⟨C, ?_⟩
   filter_upwards [hC, self_mem_nhdsWithin] with s hs_bound hs1
   simp only [mem_Ioi] at hs1
-  rwa [log_dedekindZeta_re_eq_tsum_neg_log_one_sub K hs1,
-    primeIdealZetaSum_univ_eq_tsum_prime2 K s,
-    ← (summable_neg_log_one_sub_absNorm_rpow K hs1).tsum_sub
-      (summable_prime2_absNorm_rpow K hs1)]
+  rwa [q48 K hs1,
+    q44 K s,
+    ← (q47 K hs1).tsum_sub
+      (q39 K hs1)]
 
-theorem logDedekindZeta_sub_log_inv_sub_one_bounded :
+theorem q51 :
     ∃ C : ℝ, ∀ᶠ (s : ℝ) in 𝓝[>] (1 : ℝ),
       |Real.log (dedekindZeta K (s : ℂ)).re - Real.log (1 / (s - 1))| ≤ C := by
   set r := dedekindZeta_residue K
@@ -978,35 +949,26 @@ theorem logDedekindZeta_sub_log_inv_sub_one_bounded :
     ← Real.log_mul hζpos.ne' hsm1.ne', mul_comm]
   exact abs_le_max_abs_abs (Real.log_lt_log (by linarith) hlo).le (Real.log_lt_log hFpos hhi).le
 
-theorem log_minus_bounded_le_primeIdealZetaSum :
+theorem q52 :
     ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ),
       Real.log (1 / (s - 1)) - C
-        ≤ primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s := by
-  obtain ⟨C₁, h₁⟩ := logDedekindZeta_sub_primeIdealZetaSum_bounded K
-  obtain ⟨C₂, h₂⟩ := logDedekindZeta_sub_log_inv_sub_one_bounded K
+        ≤ q34 (univ : Set (Ideal (𝓞 K))) s := by
+  obtain ⟨C₁, h₁⟩ := q50 K
+  obtain ⟨C₂, h₂⟩ := q51 K
   refine ⟨C₁ + C₂, ?_⟩
   filter_upwards [h₁, h₂] with s hs₁ hs₂
   linarith [abs_le.mp hs₁, abs_le.mp hs₂]
 
-theorem primeIdealZetaSum_le_log_plus_bounded :
+theorem q53 :
     ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ),
-      primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s
+      q34 (univ : Set (Ideal (𝓞 K))) s
         ≤ Real.log (1 / (s - 1)) + C := by
-  obtain ⟨C₁, h₁⟩ := logDedekindZeta_sub_primeIdealZetaSum_bounded K
-  obtain ⟨C₂, h₂⟩ := logDedekindZeta_sub_log_inv_sub_one_bounded K
+  obtain ⟨C₁, h₁⟩ := q50 K
+  obtain ⟨C₂, h₂⟩ := q51 K
   refine ⟨C₁ + C₂, ?_⟩
   filter_upwards [h₁, h₂] with s hs₁ hs₂
   linarith [abs_le.mp hs₁, abs_le.mp hs₂]
 
-theorem primeIdealZetaSum_univ_tendsto_log :
-    Tendsto
-      (fun s : ℝ ↦ primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s
-        / Real.log (1 / (s - 1)))
-      (𝓝[>] 1) (𝓝 1) :=
-  tendsto_ratio_one_of_log_pm_bounded
-    (primeIdealZetaSum (univ : Set (Ideal (𝓞 K))))
-    (primeIdealZetaSum_le_log_plus_bounded K)
-    (log_minus_bounded_le_primeIdealZetaSum K)
 
 end Chebotarev
 end
@@ -1017,15 +979,15 @@ open scoped Topology
 namespace WeakDensity436
 noncomputable section
 
-abbrev Fibr (K : Type) [Field K] [NumberField K] (p : ℕ) :=
+abbrev q54 (K : Type) [Field K] [NumberField K] (p : ℕ) :=
   {I : Ideal (𝓞 K) // I.absNorm=p}
 
-lemma count_homs (K : Type) [Field K] [NumberField K] (p : ℕ) (hp : p.Prime) :
-    Nat.card (𝓞 K →+* ZMod p)=Nat.card (Fibr K p) := by
+lemma q55 (K : Type) [Field K] [NumberField K] (p : ℕ) (hp : p.Prime) :
+    Nat.card (𝓞 K →+* ZMod p)=Nat.card (q54 K p) := by
   classical
   letI : Fact p.Prime := ⟨hp⟩
   have sur (f : 𝓞 K →+* ZMod p) : Function.Surjective f := fun x => ⟨(x.val:ℕ),by simp⟩
-  let g (f : 𝓞 K →+* ZMod p) : Fibr K p :=
+  let g (f : 𝓞 K →+* ZMod p) : q54 K p :=
     ⟨RingHom.ker f, (Nat.card_congr (f.quotientKerEquivOfSurjective (sur f)).toEquiv).trans (by simp [Nat.card_eq_fintype_card])⟩
   apply Nat.card_congr (Equiv.ofBijective g ⟨?_,?_⟩)
   · intro f h eq
@@ -1044,18 +1006,18 @@ lemma count_homs (K : Type) [Field K] [NumberField K] (p : ℕ) (hp : p.Prime) :
     change e.symm (Ideal.Quotient.mk I x)=0 ↔ x∈I
     rw [map_eq_zero_iff _ e.symm.injective,Ideal.Quotient.eq_zero_iff_mem]
 
-abbrev Targets (K : Type) [Field K] [NumberField K] (B : ℕ) : Set (Ideal (𝓞 K)) :=
+abbrev q56 (K : Type) [Field K] [NumberField K] (B : ℕ) : Set (Ideal (𝓞 K)) :=
   {I | B < I.absNorm ∧ I.absNorm.Prime}
 
-lemma project {K : Type} [Field K] [NumberField K] (I : Ideal (𝓞 K)) (h : I.IsPrime) (nz : I ≠ ⊥) :
+lemma q57 {K : Type} [Field K] [NumberField K] (I : Ideal (𝓞 K)) (h : I.IsPrime) (nz : I ≠ ⊥) :
     (I.under ℤ).absNorm.Prime ∧ (I.under ℤ).absNorm ^ I.inertiaDeg ℤ = I.absNorm := by
   letI := h
   letI : NeZero I := ⟨nz⟩
   exact ⟨Nat.absNorm_under_prime I,Ideal.absNorm_pow_inertiaDeg (I.under ℤ) I⟩
 
-lemma fiber_bound {K : Type} [Field K] [NumberField K] (S : Set (Ideal (𝓞 K))) (q : Nat.Primes) :
+lemma q58 {K : Type} [Field K] [NumberField K] (S : Set (Ideal (𝓞 K))) (q : Nat.Primes) :
     let A := {I : Ideal (𝓞 K) // I∈S ∧ I.IsPrime ∧ I ≠ ⊥}
-    let g (I : A) : Nat.Primes := ⟨(I.val.under ℤ).absNorm,(project I.val I.2.2.1 I.2.2.2).1⟩
+    let g (I : A) : Nat.Primes := ⟨(I.val.under ℤ).absNorm,(q57 I.val I.2.2.1 I.2.2.2).1⟩
     Finite (g ⁻¹' {q} : Set A) ∧ Nat.card (g ⁻¹' {q} : Set A) ≤ Module.finrank ℚ K := by
   classical
   dsimp only
@@ -1065,7 +1027,7 @@ lemma fiber_bound {K : Type} [Field K] [NumberField K] (S : Set (Ideal (𝓞 K))
     (Nat.prime_iff_prime_int.mp q.property)).isMaximal tn
   let U := IsDedekindDomain.primesOverFinset T (𝓞 K)
   let A := {I : Ideal (𝓞 K) // I∈S ∧ I.IsPrime ∧ I ≠ ⊥}
-  let g (I : A) : Nat.Primes := ⟨(I.val.under ℤ).absNorm,(project I.val I.2.2.1 I.2.2.2).1⟩
+  let g (I : A) : Nat.Primes := ⟨(I.val.under ℤ).absNorm,(q57 I.val I.2.2.1 I.2.2.2).1⟩
   let j (x : (g ⁻¹' {q} : Set A)) : U := ⟨x.1.1, by
     apply (IsDedekindDomain.mem_primesOverFinset_iff tn _).mpr
     refine ⟨x.1.2.2.1,?_⟩
@@ -1081,7 +1043,7 @@ end WeakDensity436
 namespace Chebotarev
 open Set
 open scoped ENNReal
-theorem tsum_comp_le_card_fibre_mul {β γ : Type*} (g : β → γ) (f : γ → ℝ≥0∞) (d : ℕ)
+theorem q59 {β γ : Type*} (g : β → γ) (f : γ → ℝ≥0∞) (d : ℕ)
     (hfin : ∀ y, Finite (g ⁻¹' {y} : Set β)) (hfib : ∀ y, Nat.card (g ⁻¹' {y} : Set β) ≤ d) :
     ∑' b, f (g b) ≤ (d : ℝ≥0∞) * ∑' y, f y := by
   rw [← ENNReal.tsum_fiberwise (fun b ↦ f (g b)) g, ← ENNReal.tsum_mul_left]
@@ -1094,9 +1056,9 @@ theorem tsum_comp_le_card_fibre_mul {β γ : Type*} (g : β → γ) (f : γ → 
   exact_mod_cast hfib y
 
 /-- **Fibre-counting bound for real-valued sums.** The `ℝ`-valued companion of
-`tsum_comp_le_card_fibre_mul`: for nonnegative summable `FA, FK` with `FA b ≤ FK (g b)` and every
+`q59`: for nonnegative summable `FA, FK` with `FA b ≤ FK (g b)` and every
 fibre `g ⁻¹' {y}` finite of size `≤ d`, the sum `Σ_b FA b` is at most `d · Σ_y FK y`. -/
-theorem tsum_real_comp_le_card_fibre_mul {β γ : Type*} (g : β → γ) (FA : β → ℝ)
+theorem q60 {β γ : Type*} (g : β → γ) (FA : β → ℝ)
     (FK : γ → ℝ) (d : ℕ) (hsummA : Summable FA) (hsummK : Summable FK) (hnonnegA : ∀ b, 0 ≤ FA b)
     (hnonnegK : ∀ y, 0 ≤ FK y) (hterm : ∀ b, FA b ≤ FK (g b))
     (hfin : ∀ y, Finite (g ⁻¹' {y} : Set β)) (hfib : ∀ y, Nat.card (g ⁻¹' {y} : Set β) ≤ d) :
@@ -1106,7 +1068,7 @@ theorem tsum_real_comp_le_card_fibre_mul {β γ : Type*} (g : β → γ) (FA : �
     calc ∑' b, ENNReal.ofReal (FA b) ≤ ∑' b, ENNReal.ofReal (FK (g b)) :=
           ENNReal.tsum_le_tsum fun b ↦ ENNReal.ofReal_le_ofReal (hterm b)
       _ ≤ (d : ℝ≥0∞) * ∑' y, ENNReal.ofReal (FK y) :=
-          tsum_comp_le_card_fibre_mul g (ENNReal.ofReal <| FK ·) d hfin hfib
+          q59 g (ENNReal.ofReal <| FK ·) d hfin hfib
   rw [← ENNReal.ofReal_tsum_of_nonneg hnonnegA hsummA,
     ← ENNReal.ofReal_tsum_of_nonneg hnonnegK hsummK] at hchain
   rw [← ENNReal.toReal_ofReal (tsum_nonneg hnonnegA),
@@ -1119,12 +1081,12 @@ open scoped Topology
 namespace WeakDensity436
 noncomputable section
 
-lemma high_tail (K : Type) [Field K] [NumberField K] (B : ℕ) :
-    ∃ C : ℝ, ∀ s : ℝ, 1<s → primeIdealZetaSum (Targets K B)ᶜ s ≤ C := by
+lemma q61 (K : Type) [Field K] [NumberField K] (B : ℕ) :
+    ∃ C : ℝ, ∀ s : ℝ, 1<s → q34 (q56 K B)ᶜ s ≤ C := by
   classical
-  let S := (Targets K B)ᶜ
+  let S := (q56 K B)ᶜ
   let A := {I : Ideal (𝓞 K) // I∈S ∧ I.IsPrime ∧ I ≠ ⊥}
-  let g (I:A) : Nat.Primes := ⟨(I.val.under ℤ).absNorm,(project I.val I.2.2.1 I.2.2.2).1⟩
+  let g (I:A) : Nat.Primes := ⟨(I.val.under ℤ).absNorm,(q57 I.val I.2.2.1 I.2.2.2).1⟩
   let w (n:ℕ) : ℝ := (n:ℝ)^(-(2:ℝ))+(if n≤B then 1 else 0)
   have ws : Summable w := (Real.summable_nat_rpow.mpr (by norm_num : -(2:ℝ)< -1)).add (by
     apply summable_of_hasFiniteSupport
@@ -1133,14 +1095,14 @@ lemma high_tail (K : Type) [Field K] [NumberField K] (B : ℕ) :
     by_contra h; exact hn (if_neg h))
   have wn (n:ℕ) : 0≤w n := add_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _) (by split_ifs <;> norm_num)
   refine ⟨Module.finrank ℚ K * ∑' q:Nat.Primes, w q.val,fun s hs => ?_⟩
-  apply Chebotarev.tsum_real_comp_le_card_fibre_mul g _ _ _
-    (summable_prime_absNorm_rpow S hs) (ws.comp_injective Subtype.val_injective)
+  apply Chebotarev.q60 g _ _ _
+    (q37 S hs) (ws.comp_injective Subtype.val_injective)
     (fun _ => by positivity) (fun q => wn q.val)
-    _ (fun q => (fiber_bound S q).1) (fun q => (fiber_bound S q).2)
+    _ (fun q => (q58 S q).1) (fun q => (q58 S q).2)
   intro I
   let J := I.val
   have primes := (g I).property
-  have eq : (g I).val ^ J.inertiaDeg ℤ=J.absNorm := (project J I.2.2.1 I.2.2.2).2
+  have eq : (g I).val ^ J.inertiaDeg ℤ=J.absNorm := (q57 J I.2.2.1 I.2.2.2).2
   letI : J.IsPrime := I.2.2.1
   letI : J.LiesOver (J.under ℤ) := Ideal.over_under J
   have fpos := Ideal.inertiaDeg_pos J ℤ
@@ -1162,17 +1124,17 @@ lemma high_tail (K : Type) [Field K] [NumberField K] (B : ℕ) :
     have hh : (2:ℝ)≤J.inertiaDeg ℤ := by exact_mod_cast deg
     nlinarith [mul_le_mul hh hs.le (by norm_num) (by positivity : (0:ℝ)≤J.inertiaDeg ℤ)]
 
-lemma large_comparison (E K : Type) [Field E] [NumberField E] [Field K] [NumberField K] (B : ℕ)
-    (h : ∀ p>B, p.Prime → 2*Nat.card (Fibr E p) ≤ Nat.card (Fibr K p))
+lemma q62 (E K : Type) [Field E] [NumberField E] [Field K] [NumberField K] (B : ℕ)
+    (h : ∀ p>B, p.Prime → 2*Nat.card (q54 E p) ≤ Nat.card (q54 K p))
     (s : ℝ) (hs : 1<s) :
-    2*primeIdealZetaSum (Targets E B) s ≤ primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s := by
+    2*q34 (q56 E B) s ≤ q34 (univ : Set (Ideal (𝓞 K))) s := by
   classical
-  have emb (p : ℕ) (hp : p>B) (pr : p.Prime) : Nonempty ((Bool × Fibr E p) ↪ Fibr K p) := by
-    letI : Fintype (Fibr K p) := (Ideal.finite_setOfPred_absNorm_eq (S := 𝓞 K) p).fintype
-    letI : Fintype (Fibr E p) := (Ideal.finite_setOfPred_absNorm_eq (S := 𝓞 E) p).fintype
+  have emb (p : ℕ) (hp : p>B) (pr : p.Prime) : Nonempty ((Bool × q54 E p) ↪ q54 K p) := by
+    letI : Fintype (q54 K p) := (Ideal.finite_setOfPred_absNorm_eq (S := 𝓞 K) p).fintype
+    letI : Fintype (q54 E p) := (Ideal.finite_setOfPred_absNorm_eq (S := 𝓞 E) p).fintype
     apply Function.Embedding.nonempty_of_card_le
     simpa [Fintype.card_prod,Nat.card_eq_fintype_card] using h p hp pr
-  let A := {I : Ideal (𝓞 E) // I∈Targets E B ∧ I.IsPrime ∧ I≠⊥}
+  let A := {I : Ideal (𝓞 E) // I∈q56 E B ∧ I.IsPrime ∧ I≠⊥}
   let C := {I : Ideal (𝓞 K) // I∈(univ : Set (Ideal (𝓞 K))) ∧ I.IsPrime ∧ I≠⊥}
   let f (v : Bool × A) : Ideal (𝓞 K) := ((emb v.2.1.absNorm v.2.2.1.1 v.2.2.1.2).some (v.1,⟨v.2.1,rfl⟩)).1
   have eq (v : Bool × A) : (f v).absNorm=v.2.1.absNorm := ((emb _ v.2.2.1.1 v.2.2.1.2).some (v.1,⟨v.2.1,rfl⟩)).2
@@ -1184,7 +1146,7 @@ lemma large_comparison (E K : Type) [Field E] [NumberField E] [Field K] [NumberF
     change f (i,⟨I,hI⟩)=f (k,⟨J,hJ⟩) at ee'
     have n := (eq (i,⟨I,hI⟩)).symm.trans ((congrArg Ideal.absNorm ee').trans (eq (k,⟨J,hJ⟩)))
     have agree {p q:ℕ} (hp : B<p) (pp:p.Prime) (hq:B<q) (pq:q.Prime)
-        (a:Bool × Fibr E p) (b:Bool × Fibr E q) (e:p=q)
+        (a:Bool × q54 E p) (b:Bool × q54 E q) (e:p=q)
         (v : ((emb p hp pp).some a).1=((emb q hq pq).some b).1) :
         a.1=b.1 ∧ a.2.1=b.2.1 := by
       subst q
@@ -1194,32 +1156,32 @@ lemma large_comparison (E K : Type) [Field E] [NumberField E] [Field K] [NumberF
     obtain ⟨ik,ij⟩ := agree hI.1.1 hI.1.2 hJ.1.1 hJ.1.2 (i,⟨I,rfl⟩) (k,⟨J,rfl⟩) n ee'
     exact Prod.ext ik (Subtype.ext ij)
   let w (v:A) := (v.1.absNorm:ℝ)^(-s)
-  have summ : Summable w := summable_prime_absNorm_rpow (Targets E B) hs
+  have summ : Summable w := q37 (q56 E B) hs
   have bp : Summable (fun v:Bool × A => w v.2) :=
     (summable_prod_of_nonneg (fun v => Real.rpow_nonneg (Nat.cast_nonneg _) _)).mpr
       ⟨fun _ => summ,Summable.of_finite⟩
   have le := bp.tsum_le_tsum_of_inj j inject (fun _ _ => Real.rpow_nonneg (Nat.cast_nonneg _) _)
     (fun v => show w v.2 ≤ ((j v).1.absNorm:ℝ)^(-s) by rw [show (j v).1.absNorm=v.2.1.absNorm from eq v])
-    (summable_prime_absNorm_rpow univ hs)
+    (q37 univ hs)
   rw [bp.tsum_prod' (fun _ => summ),tsum_fintype,Fintype.sum_bool] at le
   rw [two_mul]
   exact le
 
-theorem compare (E K : Type) [Field E] [NumberField E] [Field K] [NumberField K] (B : ℕ) :
+theorem q63 (E K : Type) [Field E] [NumberField E] [Field K] [NumberField K] (B : ℕ) :
     ∃ p>B, p.Prime ∧ Nat.card (𝓞 K →+* ZMod p)<2*Nat.card (𝓞 E →+* ZMod p) := by
   classical
   by_contra! nope
-  have h (p : ℕ) (hp : p>B) (pr : p.Prime) : 2*Nat.card (Fibr E p) ≤ Nat.card (Fibr K p) := by
-    rw [←count_homs E p pr,←count_homs K p pr]
+  have h (p : ℕ) (hp : p>B) (pr : p.Prime) : 2*Nat.card (q54 E p) ≤ Nat.card (q54 K p) := by
+    rw [←q55 E p pr,←q55 K p pr]
     exact nope p hp pr
-  obtain ⟨C,tail⟩ := high_tail E B
-  obtain ⟨a,low⟩ := log_minus_bounded_le_primeIdealZetaSum E
-  obtain ⟨b,up⟩ := primeIdealZetaSum_le_log_plus_bounded K
+  obtain ⟨C,tail⟩ := q61 E B
+  obtain ⟨a,low⟩ := q52 E
+  obtain ⟨b,up⟩ := q53 K
   have pos : ∀ᶠ s in 𝓝[>] (1:ℝ), 1<s := self_mem_nhdsWithin
   obtain ⟨s,hs,left,right,big⟩ := (pos.and (low.and (up.and
-    (tendsto_log_one_div_sub_one_atTop.eventually_gt_atTop (2*a+2*C+b))))).exists
-  have double := large_comparison E K B h s hs
-  have add := primeIdealZetaSum_union_of_disjoint (S := Targets E B) (T := (Targets E B)ᶜ) disjoint_compl_right hs
+    (q4.eventually_gt_atTop (2*a+2*C+b))))).exists
+  have double := q62 E K B h s hs
+  have add := q38 (S := q56 E B) (T := (q56 E B)ᶜ) disjoint_compl_right hs
   rw [union_compl_self] at add
   linarith [tail s hs]
 
@@ -1243,13 +1205,13 @@ two in their splitting counts at every sufficiently large rational prime. -/
 def H1 : Prop := ∀ (E K : Type) [Field E] [NumberField E] [Field K] [NumberField K] (B : ℕ),
     ∃ p > B, p.Prime ∧ Nat.card (𝓞 K →+* ZMod p) < 2*Nat.card (𝓞 E →+* ZMod p)
 
-/-- Away from a finite index, an order and the maximal order in its fraction
+/-- Away from a finite index, an order and the q71 order in its fraction
 field have the same reductions to prime fields. -/
 def H2 : Prop := ∀ (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L)),
     ∃ (E : Type) (_ : Field E) (_ : NumberField E) (B : ℕ), ∀ p > B, p.Prime →
       Nonempty ((R →+* ZMod p) ≃ (𝓞 E →+* ZMod p))
 
-lemma finite_hom (K : Type) [Field K] [NumberField K] (p : ℕ) [Fact p.Prime] :
+lemma q64 (K : Type) [Field K] [NumberField K] (p : ℕ) [Fact p.Prime] :
     Finite (𝓞 K →+* ZMod p) := by
   classical
   let b := Module.Free.chooseBasis ℤ (𝓞 K)
@@ -1261,7 +1223,7 @@ lemma finite_hom (K : Type) [Field K] [NumberField K] (p : ℕ) [Fact p.Prime] :
   ext x
   exact LinearMap.congr_fun lin x
 
-lemma lift_mod (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L))
+lemma q65 (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L))
     (p : ℕ) [Fact p.Prime] (f : R →+* ZMod p) :
     ∃ (F : Type) (_ : Field F) (_ : CharP F p) (φ : 𝓞 L →+* F),
       ∀ r : R, φ r = ZMod.castHom (m := p) dvd_rfl F (f r) := by
@@ -1287,7 +1249,7 @@ lemma lift_mod (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L)
   rw [diff]
   exact (by simpa only [ZMod.castHom_apply,ZMod.cast_eq_val])
 
-lemma distinguish (L : Type) [Field L] [NumberField L] {x y : 𝓞 L} (h : x ≠ y) :
+lemma q66 (L : Type) [Field L] [NumberField L] {x y : 𝓞 L} (h : x ≠ y) :
     ∃ B : ℕ, ∀ p > B, ∀ (F : Type) [Field F] [CharP F p] (φ : 𝓞 L →+* F), φ x ≠ φ y := by
   let I : Ideal (𝓞 L) := Ideal.span {x-y}
   have nz : I.absNorm ≠ 0 := mt Ideal.absNorm_eq_zero_iff.mp (by simpa [I,sub_eq_zero] using h)
@@ -1299,7 +1261,7 @@ lemma distinguish (L : Type) [Field L] [NumberField L] {x y : 𝓞 L} (h : x ≠
   rw [map_natCast,CharP.cast_eq_zero_iff F p] at e
   exact (Nat.le_of_dvd (Nat.pos_of_ne_zero nz) e).not_gt hp
 
-lemma descend_hom {S F : Type} [CommRing S] [Field F] {p : ℕ} [Fact p.Prime] [CharP F p]
+lemma q67 {S F : Type} [CommRing S] [Field F] {p : ℕ} [Fact p.Prime] [CharP F p]
     (g : S →+* F) (hg : ∀ x, (g x)^p=g x) :
     ∃ h : S →+* ZMod p, ∀ x, ZMod.castHom (m := p) dvd_rfl F (h x)=g x := by
   let j := ZMod.castHom (m := p) dvd_rfl F
@@ -1312,7 +1274,7 @@ lemma descend_hom {S F : Type} [CommRing S] [Field F] {p : ℕ} [Fact p.Prime] [
   refine ⟨h,fun x => ?_⟩
   exact congrArg Subtype.val (e.apply_symm_apply ((g.codRestrict j.range mem) x))
 
-lemma two_lifts {A F : Type} [CommRing A] [Field F] {p : ℕ} [Fact p.Prime] [CharP F p]
+lemma q68 {A F : Type} [CommRing A] [Field F] {p : ℕ} [Fact p.Prime] [CharP F p]
     (σ : A ≃+* A) (z : A)
     (R S : Subalgebra ℤ A) (hR : ∀ x, x∈R ↔ σ x=x)
     (hS : S = Algebra.adjoin ℤ ((R : Set A) ∪ {z})) (f : R →+* ZMod p) (φ : A →+* F)
@@ -1335,7 +1297,7 @@ lemma two_lifts {A F : Type} [CommRing A] [Field F] {p : ℕ} [Fact p.Prime] [Ch
       rcases hx with h|h
       · exact res ψ hh x ((hR x).mp h)
       · simpa using (Set.mem_singleton_iff.mp h ▸ allz ψ (res ψ hh))
-    exact descend_hom (ψ.comp S.val.toRingHom) (fun x => incl x.2)
+    exact q67 (ψ.comp S.val.toRingHom) (fun x => incl x.2)
   have twice (x:R) : (φ.comp σ.toRingHom) x=j (f x) := by
     change φ (σ x)=_; rw [(hR x).mp x.2,fix x]
   obtain ⟨g,hg⟩ := get φ fix
@@ -1349,28 +1311,28 @@ theorem main : H1 → H2 → ∀ (L : Type) [Field L] [CharZero L] [NumberField 
     ∃ p > B, p.Prime ∧ ∃ (F : Type) (_ : Field F) (_ : CharP F p) (φ : 𝓞 L →+* F),
       (∀ a : 𝓞 L, σ a = a → (φ a)^p=φ a) ∧ (φ z)^p ≠ φ z := by
   classical
-  intro compare maximal L _ _ _ _ σ z hz B
+  intro q63 q71 L _ _ _ _ σ z hz B
   let R := AlgHom.equalizer σ.toRingHom.toIntAlgHom (AlgHom.id ℤ (𝓞 L))
   let S := Algebra.adjoin ℤ ((R : Set (𝓞 L)) ∪ {z})
   have hR (x : 𝓞 L) : x∈R ↔ σ x=x := Iff.rfl
   have inc : R ≤ S := fun _ h => Algebra.subset_adjoin (Set.mem_union_left _ h)
-  obtain ⟨E,_,_,b,hb⟩ := maximal L R
-  obtain ⟨K,_,_,c,hc⟩ := maximal L S
-  obtain ⟨d,hd⟩ := distinguish L hz
-  obtain ⟨p,hp1,hp,counts⟩ := compare E K (max (max b c) (max B d))
+  obtain ⟨E,_,_,b,hb⟩ := q71 L R
+  obtain ⟨K,_,_,c,hc⟩ := q71 L S
+  obtain ⟨d,hd⟩ := q66 L hz
+  obtain ⟨p,hp1,hp,counts⟩ := q63 E K (max (max b c) (max B d))
   refine ⟨p,by omega,hp,?_⟩
   letI : Fact p.Prime := ⟨hp⟩
   obtain ⟨r⟩ := hb p (by omega) hp
   obtain ⟨s⟩ := hc p (by omega) hp
   rw [←Nat.card_congr r,←Nat.card_congr s] at counts
-  letI := finite_hom K p
+  letI := q64 K p
   letI : Finite (S →+* ZMod p) := Finite.of_equiv _ s.symm
   by_contra bad
   have no (F : Type) [Field F] [CharP F p] (φ : 𝓞 L →+* F) (h : ∀ x, σ x=x → (φ x)^p=φ x) :
       (φ z)^p=φ z := by by_contra hn; exact bad ⟨F,inferInstance,inferInstance,φ,h,hn⟩
   have lifts (f : R →+* ZMod p) : ∃ g h : S →+* ZMod p, g ≠ h ∧ ∀ x:R, ∀ hx : (x:𝓞 L)∈S, g ⟨x,hx⟩=f x ∧ h ⟨x,hx⟩=f x := by
-    obtain ⟨F,_,_,φ,hφ⟩ := lift_mod L R p f
-    exact two_lifts σ z R S hR rfl f φ hφ (no F) (hd p (by omega) F φ)
+    obtain ⟨F,_,_,φ,hφ⟩ := q65 L R p f
+    exact q68 σ z R S hR rfl f φ hφ (no F) (hd p (by omega) F φ)
   choose g h ne agree using lifts
   let T (f : R →+* ZMod p) (i : Bool) := if i then g f else h f
   have recover (f : R →+* ZMod p) (i : Bool) (x:R) : T f i ⟨x,inc x.2⟩=f x := by
@@ -1395,7 +1357,7 @@ open NumberField
 open scoped nonZeroDivisors
 namespace OrderCompare
 
-lemma restrictions {A C F : Type*} [CommRing A] [CommRing C] [Field F]
+lemma q69 {A C F : Type*} [CommRing A] [CommRing C] [Field F]
     (j : A →+* C) (hj : Function.Injective j) (s : A) (clear : ∀ x:C, ∃ y:A, j y = j s*x)
     (nz : ∀ f:A →+* F, f s ≠ 0) : Nonempty ((A →+* F) ≃ (C →+* F)) := by
   classical
@@ -1429,7 +1391,7 @@ lemma restrictions {A C F : Type*} [CommRing A] [CommRing C] [Field F]
     change f (t (j a))/f s=f a
     rw [ta,map_mul,mul_div_cancel_left₀ _ (nz f)]
 
-lemma maximal_aux (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L))
+lemma q70 (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L))
     (E : Type) [Field E] [NumberField E] [Algebra R E] [IsFractionRing R E] :
     ∃ B : ℕ, ∀ p > B, p.Prime →
       Nonempty ((R →+* ZMod p) ≃ (𝓞 E →+* ZMod p)) := by
@@ -1452,16 +1414,16 @@ lemma maximal_aux (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞
     intro i _
     rw [map_zsmul,hb,mul_smul_comm]
   have sn : ((s:R):𝓞 L) ≠ 0 := fun eq => (nonZeroDivisors.coe_ne_zero s) (Subtype.ext eq)
-  obtain ⟨B,hB⟩ := FixedOrder436.distinguish L (x := ((s:R):𝓞 L)) (y := 0) sn
+  obtain ⟨B,hB⟩ := FixedOrder436.q66 L (x := ((s:R):𝓞 L)) (y := 0) sn
   refine ⟨B,fun p hP hp => ?_⟩
   letI : Fact p.Prime := ⟨hp⟩
-  apply restrictions j hj s finite_clear
+  apply q69 j hj s finite_clear
   intro f hf
-  obtain ⟨F,_,_,φ,hφ⟩ := FixedOrder436.lift_mod L R p f
+  obtain ⟨F,_,_,φ,hφ⟩ := FixedOrder436.q65 L R p f
   apply hB p hP F φ
   rw [map_zero,hφ (s:R),hf,map_zero]
 
-lemma maximal (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L)) :
+lemma q71 (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L)) :
     ∃ (E : Type) (_ : Field E) (_ : NumberField E) (B : ℕ), ∀ p > B, p.Prime →
       Nonempty ((R →+* ZMod p) ≃ (𝓞 E →+* ZMod p)) := by
   classical
@@ -1472,13 +1434,13 @@ lemma maximal (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L))
   letI : CharZero E := CharZero.of_addMonoidHom (algebraMap R E).toAddMonoidHom ((algebraMap R E).map_one) (IsFractionRing.injective R E)
   letI : FiniteDimensional ℚ E := FiniteDimensional.of_injective u.toRatAlgHom.toLinearMap u.injective
   letI : NumberField E := ⟨⟩
-  exact ⟨E,inferInstance,inferInstance,maximal_aux L R E⟩
+  exact ⟨E,inferInstance,inferInstance,q70 L R E⟩
 
 end OrderCompare
 open Polynomial Finset
 namespace OrbitResidue
 
-lemma separate {m p : ℕ} (hp : p.Prime) (large : m*m < p)
+lemma q72 {m p : ℕ} (hp : p.Prime) (large : m*m < p)
     {R F : Type} [CommRing R] [Field F] [CharP F p]
     (ψ : R →+* F) (f : Fin m → R →+* F) (point : ∀ x, ∃ i, ψ x=f i x) :
     ∃ i, ∀ x, ψ x=f i x := by
@@ -1519,7 +1481,7 @@ lemma separate {m p : ℕ} (hp : p.Prime) (large : m*m < p)
   rw [card_image_of_injective _ j.injective,card_univ,ZMod.card] at low
   omega
 
-lemma iteration {R : Type} [CommRing R] (σ : R ≃+* R) (n : ℕ) (x : R) :
+lemma q73 {R : Type} [CommRing R] (σ : R ≃+* R) (n : ℕ) (x : R) :
     (σ : R → R)^[n] x = (σ^n) x := by
   induction n with
   | zero => rfl
@@ -1527,7 +1489,7 @@ lemma iteration {R : Type} [CommRing R] (σ : R ≃+* R) (n : ℕ) (x : R) :
     rw [Function.iterate_succ_apply',pow_succ']
     exact congrArg σ ih
 
-lemma conjugate {R F : Type} [CommRing R] [Field F] (σ : R ≃+* R) (m : ℕ)
+lemma q74 {R F : Type} [CommRing R] [Field F] (σ : R ≃+* R) (m : ℕ)
     (pos : 0 < m) (period : ∀ x : R, (σ : R → R)^[m] x=x)
     (φ ψ : R →+* F) (fix : ∀ x, σ x=x → ψ x=φ x) (x : R) :
     ∃ i : Fin m, ψ x = φ ((σ : R → R)^[i.val] x) := by
@@ -1559,20 +1521,20 @@ lemma conjugate {R F : Type} [CommRing R] [Field F] (σ : R ≃+* R) (m : ℕ)
   obtain ⟨i,hi,eq⟩ := root
   exact ⟨⟨i,mem_range.mp hi⟩,sub_eq_zero.mp (by simpa [g] using eq)⟩
 
-theorem orbit {R : Type} [CommRing R] (σ : R ≃+* R) (m p : ℕ)
+theorem q75 {R : Type} [CommRing R] (σ : R ≃+* R) (m p : ℕ)
     (pos : 0 < m) (period : ∀ x, (σ : R → R)^[m] x=x)
     (large : m*m < p) (hp : p.Prime) (F : Type) [Field F] [CharP F p] (φ : R →+* F)
     (fix : ∀ a, σ a=a → (φ a)^p=φ a) : ∃ t : ℕ, ∀ a, (φ a)^p=φ ((σ : R → R)^[t] a) := by
   letI : Fact p.Prime := ⟨hp⟩
   let ψ := (frobenius F p).comp φ
   let f (i : Fin m) := φ.comp (σ^i.val).toRingHom
-  obtain ⟨i,hi⟩ := separate hp large ψ f (fun x => by
-    obtain ⟨i,eq⟩ := conjugate σ m pos period φ ψ fix x
+  obtain ⟨i,hi⟩ := q72 hp large ψ f (fun x => by
+    obtain ⟨i,eq⟩ := q74 σ m pos period φ ψ fix x
     refine ⟨i,?_⟩
-    rw [iteration] at eq
+    rw [q73] at eq
     exact eq)
   refine ⟨i,fun x => ?_⟩
-  rw [iteration]
+  rw [q73]
   exact hi x
 
 end OrbitResidue
@@ -1580,7 +1542,7 @@ open scoped BigOperators
 open scoped BigOperators
 namespace PrimeKummer436
 
-lemma prime_independence {k : ℕ} [Fact k.Prime] {I F : Type} [Fintype I] [Field F] [CharZero F] [FiniteDimensional ℚ F]
+lemma q76 {k : ℕ} [Fact k.Prime] {I F : Type} [Fintype I] [Field F] [CharZero F] [FiniteDimensional ℚ F]
     (hdeg : Module.finrank ℚ F < k) (p : I → ℕ) (hinj : Function.Injective p) (hp : ∀ i, (p i).Prime)
     (a : I → ZMod k) (x : F) (h : x^k = ∏ i, (p i : F)^(a i).val) : a = 0 := by
   classical
@@ -1614,7 +1576,7 @@ lemma prime_independence {k : ℕ} [Fact k.Prime] {I F : Type} [Fintype I] [Fiel
       exact av.not_ge (Nat.le_of_dvd (Nat.pos_of_ne_zero nz) d)
   exact ZMod.val_injective k (by simpa using eq0)
 
-lemma prescribe {k : ℕ} [Fact k.Prime] {I F E : Type} [Fintype I] [Field F] [Field E] [Algebra F E]
+lemma q77 {k : ℕ} [Fact k.Prime] {I F E : Type} [Fintype I] [Field F] [Field E] [Algebra F E]
     [FiniteDimensional F E] [IsGalois F E] (z : F) (hz : IsPrimitiveRoot z k)
     (b : I → F) (r : I → E) (hr : ∀ i, (r i)^k = algebraMap F E (b i)) (hne : ∀ i, r i ≠ 0)
     (hind : ∀ (a : I → ZMod k) (x : F), x^k = ∏ i, (b i)^(a i).val → a=0)
@@ -1685,7 +1647,7 @@ open Polynomial NumberField
 open scoped IntermediateField
 namespace PrimeKummer436
 
-lemma lift_roots (k : ℕ) (hk : k.Prime) {I : Type} [Fintype I] (p : I → ℕ) (hp : ∀ i, (p i).Prime)
+lemma q78 (k : ℕ) (hk : k.Prime) {I : Type} [Fintype I] (p : I → ℕ) (hp : ∀ i, (p i).Prime)
     (hinj : Function.Injective p) (v : I → ℕ) :
     ∃ (L : Type) (_ : Field L) (_ : CharZero L) (_ : NumberField L) (_ : IsGalois ℚ L)
       (σ : (𝓞 L) ≃+* (𝓞 L)) (u : 𝓞 L), IsPrimitiveRoot u k ∧ σ u=u ∧ (∃ m : ℕ, 0 < m ∧ ∀ x, (σ : 𝓞 L → 𝓞 L)^[m] x = x) ∧
@@ -1731,8 +1693,8 @@ lemma lift_roots (k : ℕ) (hk : k.Prime) {I : Type} [Fintype I] (p : I → ℕ)
     have h := hr i
     rw [hz,zero_pow hk.ne_zero] at h
     exact (Nat.cast_ne_zero.mpr (hp i).ne_zero) h.symm
-  obtain ⟨σ,hσ⟩ := prescribe u' hu' (fun i => (p i : F)) r (fun i => by simpa using hr i) rn
-    (prime_independence deg p hinj hp) (fun i => (v i : ZMod k))
+  obtain ⟨σ,hσ⟩ := q77 u' hu' (fun i => (p i : F)) r (fun i => by simpa using hr i) rn
+    (q76 deg p hinj hp) (fun i => (v i : ZMod k))
   let τ := RingOfIntegers.mapRingEquiv σ.toRingEquiv
   let U : 𝓞 L := ⟨u,prim.isIntegral hk.pos⟩
   refine ⟨L,inferInstance,inferInstance,inferInstance,inferInstance,τ,U,?_,?_,?_,?_⟩
@@ -1759,7 +1721,7 @@ lemma lift_roots (k : ℕ) (hk : k.Prime) {I : Type} [Fintype I] (p : I → ℕ)
 end PrimeKummer436
 
 open NumberField
-lemma iterate_radical {R : Type} [CommRing R] (σ : R ≃+* R) (u : R) (hu : σ u=u)
+lemma q79 {R : Type} [CommRing R] (σ : R ≃+* R) (u : R) (hu : σ u=u)
     (r : R) (k : ℕ) (hr : σ r=r*u^k) (t : ℕ) :
     (σ : R → R)^[t] r=r*(u^t)^k := by
   induction t with
@@ -1768,20 +1730,20 @@ lemma iterate_radical {R : Type} [CommRing R] (σ : R ≃+* R) (u : R) (hu : σ 
     rw [Function.iterate_succ_apply',ih,map_mul,map_pow,map_pow,hu,hr,pow_succ,mul_pow]
     ring
 
-lemma descend {p : ℕ} [Fact p.Prime] {F : Type} [Field F] [CharP F p]
+lemma q80 {p : ℕ} [Fact p.Prime] {F : Type} [Field F] [CharP F p]
     (y : F) (hy : y^p=y) : ∃ z : ZMod p, ZMod.castHom (m := p) dvd_rfl F z = y := by
   have h := (Subfield.mem_bot_iff_pow_eq_self F p).mpr hy
   rw [← ZMod.fieldRange_castHom_eq_bot p] at h
   exact h
 
-theorem prescribe_prime (k : ℕ) (hk : k.Prime) (v : ℕ → ℕ) (M B : ℕ) :
+theorem q81 (k : ℕ) (hk : k.Prime) (v : ℕ → ℕ) (M B : ℕ) :
     ∃ p>B, p.Prime ∧ k ∣ p-1 ∧ ∃ u:ZMod p, IsPrimitiveRoot u k ∧
       ∀ q:ℕ, q.Prime → q≤M → (q:ZMod p)^((p-1)/k)=u^(v q) := by
   classical
   obtain ⟨Q,hL,hQ⟩ := Nat.exists_infinite_primes (M+1)
   let w (q:ℕ) : ℕ := if q=Q then 1 else v q
   let T := (Finset.range (Q+1)).filter Nat.Prime
-  obtain ⟨L,_,_,_,_,σ,u,hu,hs,⟨m,hm,hit⟩,roots⟩ := PrimeKummer436.lift_roots k hk
+  obtain ⟨L,_,_,_,_,σ,u,hu,hs,⟨m,hm,hit⟩,roots⟩ := PrimeKummer436.q78 k hk
     (fun i : T => i.val) (fun i => (Finset.mem_filter.mp i.property).2) Subtype.val_injective (fun i => w i.val)
   have haveRoot (q : ℕ) (hq : q.Prime) (h : q≤Q) :
       ∃ r : 𝓞 L, r^k=q ∧ σ r=r*u^(w q) :=
@@ -1794,17 +1756,17 @@ theorem prescribe_prime (k : ℕ) (hk : k.Prime) (v : ℕ → ℕ) (M B : ℕ) :
     intro he
     have u1 : u=1 := mul_left_cancel₀ rne (rs.symm.trans (he.trans (mul_one r0).symm))
     exact hu.ne_one hk.one_lt u1
-  obtain ⟨p,hpB,hp,F,_,_,φ,fixed,moves⟩ := FixedOrder436.main WeakDensity436.compare OrderCompare.maximal L σ r0 moved (max (max B Q) (m*m))
+  obtain ⟨p,hpB,hp,F,_,_,φ,fixed,moves⟩ := FixedOrder436.main WeakDensity436.q63 OrderCompare.q71 L σ r0 moved (max (max B Q) (m*m))
   letI : Fact p.Prime := ⟨hp⟩
-  obtain ⟨t,hF⟩ := OrbitResidue.orbit σ m p hm hit (by omega) hp F φ fixed
+  obtain ⟨t,hF⟩ := OrbitResidue.q75 σ m p hm hit (by omega) hp F φ fixed
   let j := ZMod.castHom (m := p) dvd_rfl F
-  obtain ⟨z,hz⟩ := descend (φ u) (fixed u hs)
+  obtain ⟨z,hz⟩ := q80 (φ u) (fixed u hs)
   change j z=φ u at hz
   have z5 : z^k=1 := j.injective (by simpa only [map_pow,hz,map_one] using congrArg φ hu.pow_eq_one)
   have wt : z^t≠1 := by
     intro he
     apply moves
-    rw [hF,iterate_radical σ u hs r0 1 (by simpa using rs) t,pow_one,map_mul,map_pow,←hz,←map_pow,he,map_one,mul_one]
+    rw [hF,q79 σ u hs r0 1 (by simpa using rs) t,pow_one,map_mul,map_pow,←hz,←map_pow,he,map_one,mul_one]
   have zt5 : (z^t)^k=1 := by rw [←pow_mul,Nat.mul_comm,pow_mul,z5,one_pow]
   have prim : IsPrimitiveRoot (z^t) k := isPrimitiveRoot_of_mem_nthRootsFinset hk
     ((Polynomial.mem_nthRootsFinset hk.pos 1).mpr zt5) wt
@@ -1827,13 +1789,13 @@ theorem prescribe_prime (k : ℕ) (hk : k.Prime) (v : ℕ → ℕ) (M B : ℕ) :
     calc
       φ r*(φ r)^(p-1) = (φ r)^p := by rw [←pow_succ',Nat.sub_add_cancel hp.pos]
       _ = φ ((σ : 𝓞 L → 𝓞 L)^[t] r) := hF r
-      _ = _ := by rw [iterate_radical σ u hs r (w q) rσ t,map_mul,map_pow,map_pow]
+      _ = _ := by rw [q79 σ u hs r (w q) rσ t,map_mul,map_pow,map_pow]
   apply j.injective
   simp only [map_pow,map_natCast,hz,← ec,← pow_mul,Nat.mul_div_cancel' pd,ep]
   all_goals simp [w,show q≠Q by omega]
 
 
-lemma criterion (p k : ℕ) (hp : p.Prime) (hk : k ∣ p-1) (hk0 : 0<k)
+lemma q82 (p k : ℕ) (hp : p.Prime) (hk : k ∣ p-1) (hk0 : 0<k)
     (a : ZMod p) (ha : a ≠ 0) : (∃ x : ZMod p, x^k=a) ↔ a^((p-1)/k)=1 := by
   letI : Fact p.Prime := ⟨hp⟩
   constructor
@@ -1864,26 +1826,26 @@ lemma criterion (p k : ℕ) (hp : p.Prime) (hk : k ∣ p-1) (hk0 : 0<k)
     exact congrArg (fun x : (ZMod p)ˣ => (x : ZMod p)) he
 
 
-theorem OMA.geFourH2 : OMA.R_Erdos436_erdos_436_variants_ge_four_R1.H2 := by
+theorem q83 : OMA.R_Erdos436_erdos_436_variants_ge_four_R1.H2 := by
   classical
   intro k hk _ M B
   let v (q:ℕ) := if q=2 then 1 else 0
-  obtain ⟨p,hpB,hp,hkdiv,u,prim,all⟩ := prescribe_prime k hk v (max M 2) (max B (max M 2))
+  obtain ⟨p,hpB,hp,hkdiv,u,prim,all⟩ := q81 k hk v (max M 2) (max B (max M 2))
   letI : Fact p.Prime := ⟨hp⟩
   have nz {q:ℕ} (hq:q.Prime) (lt:q<p) : (q:ZMod p)≠0 := by
     intro h
     exact lt.not_ge (Nat.le_of_dvd hq.pos ((ZMod.natCast_eq_zero_iff _ _).mp h))
   refine ⟨p,by omega,hp,?_,?_⟩
   · intro root
-    have e := (criterion p k hp hkdiv hk.pos (2:ZMod p) (by exact_mod_cast nz Nat.prime_two (by omega))).mp root
+    have e := (q82 p k hp hkdiv hk.pos (2:ZMod p) (by exact_mod_cast nz Nat.prime_two (by omega))).mp root
     have f := all 2 Nat.prime_two (by omega)
     simp [v] at f
     exact prim.ne_one hk.one_lt (f.symm.trans e)
   · intro q hq oddq bound
-    apply (criterion p k hp hkdiv hk.pos (q:ZMod p) (nz hq (by omega))).mpr
+    apply (q82 p k hp hkdiv hk.pos (q:ZMod p) (nz hq (by omega))).mpr
     have f := all q hq (by omega)
     have qne : q≠2 := by rintro rfl; norm_num at oddq
     simpa [v,qne] using f
 
 theorem OMA.solution : type_of% @Erdos436.erdos_436.variants.ge_four :=
-  OMA.R_Erdos436_erdos_436_variants_ge_four_R1.main OMA.geFourH1 OMA.geFourH2
+  OMA.R_Erdos436_erdos_436_variants_ge_four_R1.main q3 q83

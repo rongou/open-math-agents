@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R12_H2_R1
 import Mathlib
+open Finset Nat Set
 
 /-!
 # Step H1: `r k N · |S| ≤ 2N · maxAPFreeCard k S` for `S ⊆ {1, …, N}` (averaging over translates)
@@ -25,16 +26,16 @@ lemma isAPOfLengthFree_iff {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
     have hinj : Function.Injective (fun i : ℕ => a + i * d) := by
       intro i j hij
       have : i * d = j * d := by simpa using hij
-      exact Nat.eq_of_mul_eq_mul_right hd this
+      exact eq_of_mul_eq_mul_right hd this
     have hAP : Set.IsAPOfLength
-        (((Finset.range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) (k : ℕ∞) := by
+        (((range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) (k : ℕ∞) := by
       refine ⟨a, d, ?_, ?_⟩
-      · show Set.encard _ = _
-        rw [Set.encard_coe_eq_coe_finsetCard, Finset.card_image_of_injective _ hinj,
-          Finset.card_range]
+      · show encard _ = _
+        rw [encard_coe_eq_coe_finsetCard, card_image_of_injective _ hinj,
+          card_range]
       · ext x
         simp [smul_eq_mul]
-    have hsub : (((Finset.range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) ⊆ S := by
+    have hsub : (((range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) ⊆ S := by
       intro x hx
       simp only [Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio] at hx
       obtain ⟨i, hi, rfl⟩ := hx
@@ -68,7 +69,7 @@ lemma isAPOfLengthFree_iff {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
 
 /-- The set of cardinalities whose supremum defines `Erdos142.r k N`. -/
 lemma mem_cards {k N x : ℕ} :
-    x ∈ {Finset.card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree k)} ↔
+    x ∈ {card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree k)} ↔
       ∃ S : Finset ℕ, S ⊆ Finset.Icc 1 N ∧ (S : Set ℕ).IsAPOfLengthFree k ∧ S.card = x := by
   constructor
   · rintro ⟨S, h1, h2, h3⟩
@@ -77,7 +78,7 @@ lemma mem_cards {k N x : ℕ} :
     exact ⟨S, h1, h2, h3⟩
 
 lemma cards_bddAbove (k N : ℕ) : BddAbove
-    {Finset.card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree k)} := by
+    {card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree k)} := by
   refine ⟨N, ?_⟩
   intro x hx
   obtain ⟨S, hS, -, rfl⟩ := mem_cards.1 hx
@@ -86,12 +87,12 @@ lemma cards_bddAbove (k N : ℕ) : BddAbove
 lemma empty_free (k : ℕ) : (∅ : Set ℕ).IsAPOfLengthFree k := by
   intro t ht hAP
   have h := hAP.card
-  rw [Set.subset_empty_iff.mp ht] at h
+  rw [subset_empty_iff.mp ht] at h
   simp at h
   simp [← h]
 
 lemma cards_nonempty (k N : ℕ) :
-    {Finset.card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree k)}.Nonempty :=
+    {card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree k)}.Nonempty :=
   ⟨0, mem_cards.2 ⟨∅, by simp, by simpa using empty_free k, by simp⟩⟩
 
 /-- Any admissible set is a lower bound witness for `r k N`. -/
@@ -102,7 +103,7 @@ lemma card_le_r {k N : ℕ} (S : Finset ℕ) (hS : S ⊆ Finset.Icc 1 N)
 /-- The supremum defining `r k N` is attained. -/
 lemma exists_card_eq_r (k N : ℕ) : ∃ S : Finset ℕ, S ⊆ Finset.Icc 1 N ∧
     (S : Set ℕ).IsAPOfLengthFree k ∧ S.card = Erdos142.r k N :=
-  mem_cards.1 (Nat.sSup_mem (cards_nonempty k N) (cards_bddAbove k N))
+  mem_cards.1 (sSup_mem (cards_nonempty k N) (cards_bddAbove k N))
 
 /-- Trivial upper bound: `r k N ≤ N`. -/
 lemma r_le (k N : ℕ) : Erdos142.r k N ≤ N := by
@@ -113,74 +114,74 @@ lemma r_le (k N : ℕ) : Erdos142.r k N ≤ N := by
 
 lemma free_of_lt_two {k : ℕ} (hk : k < 2) (S : Set ℕ) : S.IsAPOfLengthFree k := by
   interval_cases k
-  · simpa using Set.isAPOfLengthFree_zero S
-  · simpa using Set.isAPOfLengthFree_one S
+  · simpa using isAPOfLengthFree_zero S
+  · simpa using isAPOfLengthFree_one S
 
 lemma card_le_max {k : ℕ} {S C : Finset ℕ} (hC : C ⊆ S) (hfree : (C : Set ℕ).IsAPOfLengthFree k) :
-    C.card ≤ Finset.maxAPFreeCard k S := by
+    C.card ≤ maxAPFreeCard k S := by
   classical
-  unfold Finset.maxAPFreeCard
-  exact Finset.le_sup (f := Finset.card) (Finset.mem_filter.2 ⟨Finset.mem_powerset.2 hC, hfree⟩)
+  unfold maxAPFreeCard
+  exact le_sup (f := card) (mem_filter.2 ⟨mem_powerset.2 hC, hfree⟩)
 
 theorem main : ∀ k N : ℕ, ∀ S : Finset ℕ, S ⊆ Finset.Icc 1 N →
-    Erdos142.r k N * S.card ≤ 2 * N * Finset.maxAPFreeCard k S := by
+    Erdos142.r k N * S.card ≤ 2 * N * maxAPFreeCard k S := by
   intro k N S hS
-  rcases Nat.lt_or_ge k 2 with hk | hk
-  · have h1 : S.card ≤ Finset.maxAPFreeCard k S :=
+  rcases lt_or_ge k 2 with hk | hk
+  · have h1 : S.card ≤ maxAPFreeCard k S :=
       card_le_max (Finset.Subset.refl S) (free_of_lt_two hk _)
     have h2 := r_le k N
     calc Erdos142.r k N * S.card ≤ N * Finset.maxAPFreeCard k S := Nat.mul_le_mul h2 h1
-      _ ≤ 2 * N * Finset.maxAPFreeCard k S := by
-          have := Nat.zero_le (N * Finset.maxAPFreeCard k S)
+      _ ≤ 2 * N * maxAPFreeCard k S := by
+          have := zero_le (N * maxAPFreeCard k S)
           nlinarith
   · obtain ⟨B, hB, hBfree, hBcard⟩ := exists_card_eq_r k N
     rw [isAPOfLengthFree_iff hk] at hBfree
-    have hfib : ∀ t ∈ Finset.range (2 * N),
-        ((S ×ˢ B).filter (fun x => x.1 + N - x.2 = t)).card ≤ Finset.maxAPFreeCard k S := by
+    have hfib : ∀ t ∈ range (2 * N),
+        ((S ×ˢ B).filter (fun x => x.1 + N - x.2 = t)).card ≤ maxAPFreeCard k S := by
       intro t _
       have hCfree : ((S.filter (fun s => ∃ b ∈ B, s + N = b + t) : Finset ℕ) : Set ℕ).IsAPOfLengthFree k := by
         rw [isAPOfLengthFree_iff hk]
         intro a d hd hall
         have h0 := hall 0 (by omega)
-        simp only [zero_mul, add_zero, Finset.coe_filter, Set.mem_ofPred_eq] at h0
+        simp only [zero_mul, add_zero, coe_filter, mem_ofPred_eq] at h0
         obtain ⟨-, b0, hb0, e0⟩ := h0
         apply hBfree b0 d hd
         intro i hi
         have hi' := hall i hi
-        simp only [Finset.coe_filter, Set.mem_ofPred_eq] at hi'
+        simp only [coe_filter, mem_ofPred_eq] at hi'
         obtain ⟨-, bi, hbi, ei⟩ := hi'
         have e : b0 + i * d = bi := by omega
         rw [e]
-        exact Finset.mem_coe.2 hbi
-      refine le_trans ?_ (card_le_max (Finset.filter_subset _ S) hCfree)
-      refine Finset.card_le_card_of_injOn Prod.fst ?_ ?_
+        exact mem_coe.2 hbi
+      refine le_trans ?_ (card_le_max (filter_subset _ S) hCfree)
+      refine card_le_card_of_injOn Prod.fst ?_ ?_
       · intro x hx
-        obtain ⟨hmem, hxt⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hx)
-        obtain ⟨hxS, hxB⟩ := Finset.mem_product.1 hmem
-        have hb := Finset.mem_Icc.1 (hB hxB)
-        refine Finset.mem_coe.2 (Finset.mem_filter.2 ⟨hxS, x.2, hxB, ?_⟩)
+        obtain ⟨hmem, hxt⟩ := mem_filter.1 (mem_coe.1 hx)
+        obtain ⟨hxS, hxB⟩ := mem_product.1 hmem
+        have hb := mem_Icc.1 (hB hxB)
+        refine mem_coe.2 (mem_filter.2 ⟨hxS, x.2, hxB, ?_⟩)
         omega
       · intro x hx y hy hxy
-        obtain ⟨hmx, hx2⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hx)
-        obtain ⟨hmy, hy2⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hy)
-        have hbx := Finset.mem_Icc.1 (hB (Finset.mem_product.1 hmx).2)
-        have hby := Finset.mem_Icc.1 (hB (Finset.mem_product.1 hmy).2)
+        obtain ⟨hmx, hx2⟩ := mem_filter.1 (mem_coe.1 hx)
+        obtain ⟨hmy, hy2⟩ := mem_filter.1 (mem_coe.1 hy)
+        have hbx := mem_Icc.1 (hB (mem_product.1 hmx).2)
+        have hby := mem_Icc.1 (hB (mem_product.1 hmy).2)
         have h1 : x.1 = y.1 := hxy
         refine Prod.ext h1 ?_
         omega
-    have hmaps : ∀ x ∈ S ×ˢ B, x.1 + N - x.2 ∈ Finset.range (2 * N) := by
+    have hmaps : ∀ x ∈ S ×ˢ B, x.1 + N - x.2 ∈ range (2 * N) := by
       intro x hx
-      obtain ⟨hxS, hxB⟩ := Finset.mem_product.1 hx
-      have hs := Finset.mem_Icc.1 (hS hxS)
-      have hb := Finset.mem_Icc.1 (hB hxB)
+      obtain ⟨hxS, hxB⟩ := mem_product.1 hx
+      have hs := mem_Icc.1 (hS hxS)
+      have hb := mem_Icc.1 (hB hxB)
       rw [Finset.mem_range]
       omega
-    have hcount := Finset.card_eq_sum_card_fiberwise hmaps
-    rw [Finset.card_product] at hcount
-    calc Erdos142.r k N * S.card = S.card * B.card := by rw [hBcard, Nat.mul_comm]
-      _ = ∑ t ∈ Finset.range (2 * N), ((S ×ˢ B).filter (fun x => x.1 + N - x.2 = t)).card := hcount
-      _ ≤ ∑ _t ∈ Finset.range (2 * N), Finset.maxAPFreeCard k S := Finset.sum_le_sum hfib
-      _ = 2 * N * Finset.maxAPFreeCard k S := by simp
+    have hcount := card_eq_sum_card_fiberwise hmaps
+    rw [card_product] at hcount
+    calc Erdos142.r k N * S.card = S.card * B.card := by rw [hBcard, mul_comm]
+      _ = ∑ t ∈ range (2 * N), ((S ×ˢ B).filter (fun x => x.1 + N - x.2 = t)).card := hcount
+      _ ≤ ∑ _t ∈ range (2 * N), maxAPFreeCard k S := sum_le_sum hfib
+      _ = 2 * N * maxAPFreeCard k S := by simp
 
 end E142Trans
 

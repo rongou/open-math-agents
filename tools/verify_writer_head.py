@@ -10,7 +10,11 @@ def packet(line):
     return f"{len(line) + 4:04x}".encode("ascii") + line
 
 
-def advertised_refs(origin, repository, refs):
+class NoAdvertisement(ValueError):
+    """curl timed out before it received an HTTP response."""
+
+
+def advertised_refs(origin, repository, refs, *, group_retry=False):
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
         raise ValueError("invalid repository")
     url = f"https://github.com/{repository}"
@@ -22,15 +26,25 @@ def advertised_refs(origin, repository, refs):
     # An ordinary ls-remote filters all advertised pull refs on the client.
     prefixes = b"".join(packet(f"ref-prefix {ref}\n".encode("ascii")) for ref in refs)
     request = packet(b"command=ls-refs\n") + b"0001" + prefixes + b"0000"
+    # An entire publication wave falls back to a refetch if its filtered
+    # advertisement times out. Give grouped main reads a little longer.
+    # Single checks and alternate_refs keep their existing deadlines.
+    seconds = 8 if len(refs) > 1 and "refs/heads/main" in refs else 3
+    if group_retry:
+        if seconds != 8:
+            raise ValueError("not a publication group")
+        seconds = 12  # the writer's existing ls-remote fallback budget
     result = subprocess.run([
         "curl", "--disable", "--silent", "--fail", "--proto", "=https",
-        "--connect-timeout", "2", "--max-time", "3", "--max-filesize", str(1024 * len(refs)),
+        "--connect-timeout", "2", "--max-time", str(seconds), "--max-filesize", str(1024 * len(refs)),
         "-H", "Content-Type: application/x-git-upload-pack-request",
         "-H", "Accept: application/x-git-upload-pack-result",
         "-H", "Git-Protocol: version=2", "--data-binary", "@-",
         "--write-out", "\n%{http_code} %{content_type}", url + ".git/git-upload-pack",
-    ], input=request, stdout=subprocess.PIPE, timeout=4)
+    ], input=request, stdout=subprocess.PIPE, timeout=seconds + 1)
     end = b"0000\n200 application/x-git-upload-pack-result"
+    if result.returncode == 28 and result.stdout in (b"", b"\n000 "):
+        raise NoAdvertisement("no response before timeout")
     if result.returncode or not result.stdout.endswith(end):
         raise ValueError("incomplete advertisement")
     live = {}
@@ -49,12 +63,35 @@ def advertised_refs(origin, repository, refs):
     return live
 
 
-def matches(origin, repository, pr, head):
+def publication_refs(origin, repository, refs):
+    # After an unanswered public request, spend the second read on the
+    # same exact prefixes. An ordinary ls-remote can transfer every pull
+    # ref before filtering locally. Never combine two advertisements.
+    try:
+        return advertised_refs(origin, repository, refs)
+    except NoAdvertisement:
+        if len(refs) < 2 or "refs/heads/main" not in refs:
+            raise
+    try:
+        live = advertised_refs(origin, repository, refs, group_retry=True)
+        if "refs/heads/main" not in live or "0" * 40 in live.values():
+            raise ValueError("invalid second advertisement")
+        return live
+    except (OSError, ValueError, subprocess.SubprocessError):
+        # Both live reads spent. The caller must use an atomic fetch.
+        sys.exit(75)
+
+
+def matches(origin, repository, pr, head, *, classify=False):
     if not re.fullmatch(r"[1-9][0-9]*", pr) or not re.fullmatch(r"[0-9a-f]{40}", head):
         return False
     ref = f"refs/pull/{pr}/head"
     try:
         return advertised_refs(origin, repository, [ref]).get(ref) == head
+    except NoAdvertisement:
+        if classify:
+            raise
+        return False
     except ValueError:
         return False
 
@@ -110,14 +147,22 @@ if __name__ == "__main__":
         if sys.argv[1:2] == ["--alternate"]:
             for ref, head in alternate_refs(origin, os.environ["REPO"], sys.argv[2:]).items():
                 print(f"{head}\t{ref}")
-        elif sys.argv[1:2] == ["--group"]:
+        elif sys.argv[1:2] in (["--group"], ["--paced-group"]):
             refs = sys.argv[2:]
-            live = advertised_refs(origin, os.environ["REPO"], refs)
+            read = publication_refs if sys.argv[1] == "--paced-group" else advertised_refs
+            live = read(origin, os.environ["REPO"], refs)
             if "refs/heads/main" not in live:
                 sys.exit(1)
             for ref, head in live.items():
                 print(f"{head}\t{ref}")
         else:
-            sys.exit(0 if matches(origin, os.environ["REPO"], os.environ["PR"], os.environ["HEAD_SHA"]) else 1)
+            try:
+                current = matches(origin, os.environ["REPO"], os.environ["PR"], os.environ["HEAD_SHA"],
+                                  classify=sys.argv[1:] == ["--classify-head"])
+            except NoAdvertisement:
+                # A first read with no HTTP reply may get an independent
+                # check. A missing, conflicting or malformed reply cannot.
+                sys.exit(75)
+            sys.exit(0 if current else 1)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
         sys.exit(1)

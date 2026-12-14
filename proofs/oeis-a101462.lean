@@ -5,12 +5,8 @@ import OMAStatements.S_oeis_a101462
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a101462.main) := fun h => by
   obtain ⟨k, hk, hp⟩ := h 509203 (by norm_num)
   obtain ⟨P, -, h1, h2, a, b⟩ := (by decide : ∀ r < 24, ∃ P ∈ [3, 5, 7, 13, 17, 241],
-    1 < P ∧ P < 242 ∧ 2 ^ 24 ≡ 1 [MOD P] ∧ 509203 ≡ 2 ^ r [MOD P]) (k % 24) (Nat.mod_lt _ (by norm_num))
+    1 < P ∧ P < 242 ∧ 2 ^ 24 ≡ 1 [MOD P] ∧ 509203 ≡ 2 ^ r [MOD P]) (k % 24) (k.mod_lt (by norm_num))
   have e := (a.pow (k / 24)).mul_right (2 ^ (k % 24))
   rw [one_pow, one_mul, ← pow_mul, ← pow_add, Nat.div_add_mod] at e
-  have h19 : 19 ≤ k := by
-    by_contra hh
-    have := Nat.pow_le_pow_right (show 0 < 2 by norm_num) (show k ≤ 18 by omega)
-    omega
-  have := Nat.pow_le_pow_right (show 0 < 2 by norm_num) h19
-  rcases hp.eq_one_or_self_of_dvd P ((Nat.modEq_iff_dvd' hk.le).1 (b.trans e.symm)) with h | h <;> omega
+  rcases hp.eq_one_or_self_of_dvd P ((Nat.modEq_iff_dvd' hk.le).1 (b.trans e.symm)) with h | h <;>
+    rcases le_or_gt k 18 with g | g <;> have := Nat.pow_le_pow_right two_pos g <;> omega

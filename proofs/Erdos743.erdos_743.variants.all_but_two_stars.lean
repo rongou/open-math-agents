@@ -968,30 +968,10 @@ private lemma pack_case_C_assemble {n : ℕ} (hn5 : 5 ≤ n)
           · exact hcastN_ne_u v₁ hv
           · exact hcastN_ne_v u₁ hu
           · exact hcastN_ne_v v₁ hv
-        · rcases hfn_adj' _ _ hadjl with ⟨u₂, _, _, hu, _⟩ | ⟨_, hv⟩ | ⟨hv, _⟩ | ⟨hu, _⟩ | ⟨_, hu⟩
-          · exact hcastN_ne_u u₂ hu.symm
-          · exact hQuP1 (hcastN_inj hv)
-          · exact hcastN_ne_u Qu hv
-          · exact huvV hu
-          · exact hcastN_ne_u P₂ hu.symm
-        · rcases hfn_adj' _ _ hadjl with ⟨_, v₂, _, _, hv⟩ | ⟨hu, _⟩ | ⟨_, hu⟩ | ⟨_, hv⟩ | ⟨hv, _⟩
-          · exact hcastN_ne_u v₂ hv.symm
-          · exact hcastN_ne_u Qu hu
-          · exact hQuP1 (hcastN_inj hu)
-          · exact hcastN_ne_u P₂ hv.symm
-          · exact huvV hv
-        · rcases hfn_adj' _ _ hadjl with ⟨u₂, _, _, hu, _⟩ | ⟨hu, _⟩ | ⟨_, hu⟩ | ⟨_, hv⟩ | ⟨hv, _⟩
-          · exact hcastN_ne_v u₂ hu.symm
-          · exact huvV hu.symm
-          · exact hcastN_ne_v P₁ hu.symm
-          · exact hQvP2 (hcastN_inj hv)
-          · exact hcastN_ne_v Qv hv
-        · rcases hfn_adj' _ _ hadjl with ⟨_, v₂, _, _, hv⟩ | ⟨_, hv⟩ | ⟨hv, _⟩ | ⟨hu, _⟩ | ⟨_, hu⟩
-          · exact hcastN_ne_v v₂ hv.symm
-          · exact hcastN_ne_v P₁ hv.symm
-          · exact huvV hv.symm
-          · exact hcastN_ne_v Qv hu
-          · exact hQvP2 (hcastN_inj hu)
+        · grind
+        · grind
+        · grind
+        · grind
       · by_cases hk2 : (k : ℕ) = n - 2
         · rcases k with ⟨kv, hkm⟩; dsimp only at hk2; subst kv
           have hfk : f ⟨n - 2, hkm⟩ = fn2 := by
@@ -1004,33 +984,13 @@ private lemma pack_case_C_assemble {n : ℕ} (hn5 : 5 ≤ n)
           · simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_erase, Finset.mem_univ,
               and_true] at hv
             rcases hv with rfl | ⟨y, ⟨_, hyP1⟩, rfl⟩
-            · rcases hfn_adj' _ _ hadjl with ⟨u', _, _, hu', _⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩
-              · exact hcastN_ne_u u' hu'.symm
-              · exact hcastN_ne_v P₁ hv'.symm
-              · exact huvV hv'.symm
-              · exact huvV hu'
-              · exact hcastN_ne_u P₂ hu'.symm
-            · rcases hfn_adj' _ _ hadjl with ⟨u', _, _, hu', _⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩
-              · exact hcastN_ne_u u' hu'.symm
-              · exact hyP1 (hcastN_inj hv')
-              · exact hcastN_ne_u y hv'
-              · exact huvV hu'
-              · exact hcastN_ne_u P₂ hu'.symm
+            · grind
+            · grind
           · simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_erase, Finset.mem_univ,
               and_true] at hu
             rcases hu with rfl | ⟨y, ⟨_, hyP1⟩, rfl⟩
-            · rcases hfn_adj' _ _ hadjl with ⟨_, v', _, _, hv'⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩
-              · exact hcastN_ne_u v' hv'.symm
-              · exact huvV hu'.symm
-              · exact hcastN_ne_v P₁ hu'.symm
-              · exact hcastN_ne_u P₂ hv'.symm
-              · exact huvV hv'
-            · rcases hfn_adj' _ _ hadjl with ⟨_, v', _, _, hv'⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩
-              · exact hcastN_ne_u v' hv'.symm
-              · exact hcastN_ne_u y hu'
-              · exact hyP1 (hcastN_inj hu')
-              · exact hcastN_ne_u P₂ hv'.symm
-              · exact huvV hv'
+            · grind
+            · grind
         · by_cases hk3 : (k : ℕ) = n - 3
           · rcases k with ⟨kv, hkm⟩; dsimp only at hk3; subst kv
             have hfk : f ⟨n - 3, hkm⟩ = fn3 := by
@@ -1043,20 +1003,10 @@ private lemma pack_case_C_assemble {n : ℕ} (hn5 : 5 ≤ n)
             rcases hadjk with ⟨rfl, hv⟩ | ⟨rfl, hu⟩
             · simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true] at hv
               rcases hv with ⟨y, ⟨_, hyP2⟩, rfl⟩
-              rcases hfn_adj' _ _ hadjl with ⟨u', _, _, hu', _⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩
-              · exact hcastN_ne_v u' hu'.symm
-              · exact huvV hu'.symm
-              · exact hcastN_ne_v P₁ hu'.symm
-              · exact hyP2 (hcastN_inj hv')
-              · exact hcastN_ne_v y hv'
+              grind
             · simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true] at hu
               rcases hu with ⟨y, ⟨_, hyP2⟩, rfl⟩
-              rcases hfn_adj' _ _ hadjl with ⟨_, v', _, _, hv'⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩
-              · exact hcastN_ne_v v' hv'.symm
-              · exact hcastN_ne_v P₁ hv'.symm
-              · exact huvV hv'.symm
-              · exact hcastN_ne_v y hu'
-              · exact hyP2 (hcastN_inj hu')
+              grind
           · have hk_le : (k : ℕ) ≤ n - 4 := by omega
             rw [hsmall_eq k hk_le, hfl]
             apply disjoint_edgeSet_of_adj
@@ -1088,33 +1038,13 @@ private lemma pack_case_C_assemble {n : ℕ} (hn5 : 5 ≤ n)
           · simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_erase, Finset.mem_univ,
               and_true] at hv
             rcases hv with rfl | ⟨y, ⟨hyQu, _⟩, rfl⟩
-            · rcases hfn1_adj _ _ hadjl with ⟨u', _, _, hu', _⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩
-              · exact hcastN_ne_u u' hu'.symm
-              · exact hcastN_ne_v Qu hv'.symm
-              · exact huvV hv'.symm
-              · exact huvV hu'
-              · exact hcastN_ne_u Qv hu'.symm
-            · rcases hfn1_adj _ _ hadjl with ⟨u', _, _, hu', _⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩
-              · exact hcastN_ne_u u' hu'.symm
-              · exact hyQu (hcastN_inj hv')
-              · exact hcastN_ne_u y hv'
-              · exact huvV hu'
-              · exact hcastN_ne_u Qv hu'.symm
+            · grind
+            · grind
           · simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_erase, Finset.mem_univ,
               and_true] at hu
             rcases hu with rfl | ⟨y, ⟨hyQu, _⟩, rfl⟩
-            · rcases hfn1_adj _ _ hadjl with ⟨_, v', _, _, hv'⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩
-              · exact hcastN_ne_u v' hv'.symm
-              · exact huvV hu'.symm
-              · exact hcastN_ne_v Qu hu'.symm
-              · exact hcastN_ne_u Qv hv'.symm
-              · exact huvV hv'
-            · rcases hfn1_adj _ _ hadjl with ⟨_, v', _, _, hv'⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩
-              · exact hcastN_ne_u v' hv'.symm
-              · exact hcastN_ne_u y hu'
-              · exact hyQu (hcastN_inj hu')
-              · exact hcastN_ne_u Qv hv'.symm
-              · exact huvV hv'
+            · grind
+            · grind
         · by_cases hk3 : (k : ℕ) = n - 3
           · rcases k with ⟨kv, hkm⟩; dsimp only at hk3; subst kv
             have hfk : f ⟨n - 3, hkm⟩ = fn3 := by
@@ -1127,20 +1057,10 @@ private lemma pack_case_C_assemble {n : ℕ} (hn5 : 5 ≤ n)
             rcases hadjk with ⟨rfl, hv⟩ | ⟨rfl, hu⟩
             · simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true] at hv
               rcases hv with ⟨y, ⟨hyQv, _⟩, rfl⟩
-              rcases hfn1_adj _ _ hadjl with ⟨u', _, _, hu', _⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩
-              · exact hcastN_ne_v u' hu'.symm
-              · exact huvV hu'.symm
-              · exact hcastN_ne_v Qu hu'.symm
-              · exact hyQv (hcastN_inj hv')
-              · exact hcastN_ne_v y hv'
+              grind
             · simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true] at hu
               rcases hu with ⟨y, ⟨hyQv, _⟩, rfl⟩
-              rcases hfn1_adj _ _ hadjl with ⟨_, v', _, _, hv'⟩ | ⟨_, hv'⟩ | ⟨hv', _⟩ | ⟨hu', _⟩ | ⟨_, hu'⟩
-              · exact hcastN_ne_v v' hv'.symm
-              · exact hcastN_ne_v Qu hv'.symm
-              · exact huvV hv'.symm
-              · exact hcastN_ne_v y hu'
-              · exact hyQv (hcastN_inj hu')
+              grind
           · have hk_le : (k : ℕ) ≤ n - 4 := by omega
             rw [hsmall_eq k hk_le, hfl]
             apply disjoint_edgeSet_of_adj

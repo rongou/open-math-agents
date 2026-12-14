@@ -1,118 +1,115 @@
 import OMAStatements.S_oeis_a200002
 
-/-! The single-block composition gives the lower bound. For the upper bound,
-the sum of the squared block sizes never exceeds the square of their sum. -/
-open Filter Topology Finset OMA.S_oeis_a200002
+/-!
+Paul D. Hanna's sequence and Vaclav Kotesovec's limit, OEIS A200002.
+First proof PR #17726. Statement PR #13303 and independent argument in desk note #75711.
+A composition other than the single block uses only smaller central binomial coefficients.
+-/
+open OMA.S_oeis_a200002 Finset Filter Topology
 
-namespace A200002Proof
+namespace A200002
 
-private theorem coeff_nn (n : ℕ) : 0 ≤ logCoeff n := by
-  unfold logCoeff
-  positivity
+private abbrev B (n : ℕ) : ℝ := n.centralBinom
 
-private theorem coeff_le (n : ℕ) : logCoeff n ≤ (4:ℝ)^(n^2) := by
-  rcases n with _ | k
-  · norm_num [logCoeff]
-  · have h₁ : (1:ℝ) ≤ (2:ℝ)^(k+1) := one_le_pow₀ (by norm_num)
-    have h₂ : (1:ℝ) ≤ (k+1:ℕ) := by exact_mod_cast Nat.succ_pos k
-    have hc : ((k+1).centralBinom : ℝ) ≤ (4:ℝ)^(k+1) := by
-      exact_mod_cast Nat.centralBinom_le_four_pow (k+1)
-    calc
-      logCoeff (k+1) ≤ ((k+1).centralBinom : ℝ)^(k+1) :=
-        div_le_self (by positivity) (one_le_mul_of_one_le_of_one_le h₁ h₂)
-      _ ≤ ((4:ℝ)^(k+1))^(k+1) := by gcongr
-      _ = _ := by rw [← pow_mul, sq]
+private lemma posB (n : ℕ) : 0 < B n := by exact_mod_cast Nat.centralBinom_pos n
 
-private theorem prod_bound (l : List ℕ) :
-    (l.map logCoeff).prod ≤ (4:ℝ)^(l.sum^2) := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    simp only [List.map_cons, List.prod_cons, List.sum_cons]
-    calc
-      _ ≤ (4:ℝ)^(a^2) * 4^(l.sum^2) :=
-        mul_le_mul (coeff_le a) ih (List.prod_nonneg (by simpa using fun i (_ : i ∈ l) => coeff_nn i)) (by positivity)
-      _ = (4:ℝ)^(a^2+l.sum^2) := (pow_add ..).symm
-      _ ≤ _ := pow_le_pow_right₀ (by norm_num) (by nlinarith [Nat.zero_le (a*l.sum)])
+private lemma coeff (n : ℕ) : logCoeff n = (B n / 2)^n / n := by
+  simp [logCoeff, B, div_pow, div_div]
 
-private theorem summand_nn {n : ℕ} (c : Composition n) :
-    0 ≤ (c.blocks.map logCoeff).prod / (c.length.factorial : ℝ) := by
+private noncomputable def weight {n : ℕ} (c : Composition n) :=
+  (c.blocks.map logCoeff).prod / (c.length.factorial : ℝ)
+
+private lemma weight_nn {n : ℕ} (c : Composition n) : 0 ≤ weight c := by
   apply div_nonneg _ (by positivity)
-  exact List.prod_nonneg (by simpa using fun i (_ : i ∈ c.blocks) => coeff_nn i)
+  apply List.prod_nonneg
+  simpa using fun i (_ : i ∈ c.blocks) => (show 0 ≤ logCoeff i by unfold logCoeff; positivity)
 
-private theorem upper (n : ℕ) : term n ≤ (2:ℝ)^n * (4:ℝ)^(n^2) := by
+private lemma small {n m : ℕ} (c : Composition n) (h : ∀ i, c.blocksFun i ≤ m) :
+    weight c ≤ (B m / 2)^n := by
+  unfold weight
+  rw [← c.ofFn_blocksFun, List.map_ofFn, List.prod_ofFn]
+  apply (div_le_self (Finset.prod_nonneg fun i _ => by dsimp [Function.comp_def, logCoeff]; positivity)
+    (by exact_mod_cast Nat.factorial_pos c.length)).trans
+  conv_rhs => rw [← c.sum_blocksFun, ← prod_pow_eq_pow_sum]
+  apply Finset.prod_le_prod
+  · intro i _; dsimp [Function.comp_def, logCoeff]; positivity
+  · intro i _
+    rw [Function.comp_apply, coeff]
+    apply (div_le_self (by positivity [posB]) (by exact_mod_cast c.one_le_blocksFun i)).trans
+    have : B (c.blocksFun i) ≤ B m := by exact_mod_cast Nat.centralBinom_strictMono.monotone (h i)
+    gcongr
+
+/-- All compositions other than the single block together contribute at most B(m)^n / 2,
+where n = m+1. -/
+private lemma remainder {n : ℕ} (hn : n ≠ 0) :
+    0 ≤ term n - logCoeff n ∧ term n - logCoeff n ≤ B (n-1)^n / 2 := by
+  obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  classical
+  let s := Composition.single (m+1) (by omega)
+  have hs : weight s = logCoeff (m+1) := by simp [s, weight]
+  have e := sum_erase_add (s := univ) weight (mem_univ s)
+  change _ + weight s = term (m+1) at e
+  rw [hs] at e
+  rw [← e, add_sub_cancel_right]
+  refine ⟨sum_nonneg fun c _ => weight_nn c, ?_⟩
   calc
-    term n ≤ ∑ _c : Composition n, (4:ℝ)^(n^2) := by
+    _ ≤ ∑ _c ∈ univ.erase s, (B m / 2)^(m+1) := by
       apply sum_le_sum
-      intro c _
-      refine (div_le_self ?_ (by exact_mod_cast Nat.factorial_pos c.length)).trans ?_
-      · exact List.prod_nonneg (by simpa using fun i (_ : i ∈ c.blocks) => coeff_nn i)
-      · simpa using prod_bound c.blocks
-    _ = (2:ℝ)^(n-1) * (4:ℝ)^(n^2) := by simp [composition_card]
-    _ ≤ _ := mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) (Nat.sub_le n 1)) (by positivity)
+      intro c hc
+      exact small c fun i => Nat.le_of_lt_succ ((Composition.ne_single_iff _).mp (ne_of_mem_erase hc) i)
+    _ ≤ ∑ _c : Composition (m+1), (B m / 2)^(m+1) :=
+      sum_le_sum_of_subset_of_nonneg (erase_subset ..) (fun _ _ _ => by positivity [posB])
+    _ = _ := by simp [composition_card, div_pow, pow_succ]; field_simp
 
-private theorem lower {n : ℕ} (hn : 0 < n) : logCoeff n ≤ term n := by
-  have h := Finset.single_le_sum (fun (c : Composition n) (_ : c ∈ univ) => summand_nn c)
-    (mem_univ (Composition.single n hn))
-  simpa [term, Composition.single_blocks, Composition.single_length] using h
+theorem bounds {n : ℕ} (hn : 4 ≤ n) :
+    0 < term n ∧ Real.log 4 - 3 * (Real.log n / n) ≤ Real.log (term n) / (n:ℝ)^2 ∧
+    Real.log (term n) / (n:ℝ)^2 ≤ Real.log 4 := by
+  have hn' : (4:ℝ) ≤ n := by exact_mod_cast hn
+  have hp : 0 < (n:ℝ) := by linarith
+  have hb := posB n
+  have hc : 0 < logCoeff n := by rw [coeff]; positivity
+  obtain ⟨lo,hi⟩ := remainder (show n ≠ 0 by omega)
+  have ht : 0 < term n := by linarith
+  have hlow := Real.log_le_log hc (sub_nonneg.mp lo)
+  rw [coeff, Real.log_div (by positivity) hp.ne', Real.log_pow,
+      Real.log_div hb.ne' (by norm_num)] at hlow
+  have bin : (4:ℝ)^n ≤ n * B n := by exact_mod_cast (Nat.four_pow_lt_mul_centralBinom n hn).le
+  have hbin := Real.log_le_log (by positivity) bin
+  rw [Real.log_pow, Real.log_mul hp.ne' hb.ne'] at hbin
+  have lc : logCoeff n ≤ B n^n / 2 := by
+    unfold logCoeff
+    apply div_le_div_of_nonneg_left (by positivity) (by norm_num)
+    nlinarith [one_le_pow₀ (by norm_num : (1:ℝ) ≤ 2) (n := n)]
+  have hm : B (n-1)^n ≤ B n^n := by
+    apply pow_le_pow_left₀ (posB _).le
+    exact_mod_cast Nat.centralBinom_strictMono.monotone (Nat.sub_le n 1)
+  have upper : term n ≤ (4:ℝ)^(n*n) := by
+    rw [pow_mul]
+    apply le_trans (b := B n^n) (by linarith)
+    apply pow_le_pow_left₀ hb.le
+    exact_mod_cast Nat.centralBinom_le_four_pow n
+  have hu := Real.log_le_log ht upper
+  rw [Real.log_pow, Nat.cast_mul] at hu
+  refine ⟨ht, ?_, (div_le_iff₀ (sq_pos_of_pos hp)).mpr (by nlinarith)⟩
+  apply (le_div_iff₀ (sq_pos_of_pos hp)).mpr
+  field_simp
+  have h2 := Real.log_le_log (by norm_num : (0:ℝ)<2) (show (2:ℝ) ≤ n by linarith)
+  nlinarith [mul_le_mul_of_nonneg_left hbin hp.le, mul_le_mul_of_nonneg_left h2 hp.le,
+      mul_nonneg (show 0 ≤ (n:ℝ)-1 by linarith) (Real.log_natCast_nonneg n)]
 
-private theorem log_bounds {n : ℕ} (hn : 4 ≤ n) :
-    ((n:ℝ)^2 * Real.log 4 - n * Real.log n - n * Real.log 2 - Real.log n ≤ Real.log (term n)) ∧
-    (Real.log (term n) ≤ (n:ℝ)^2 * Real.log 4 + n * Real.log 2) := by
-  have hnpos : 0 < n := by omega
-  have hn' : 0 < (n:ℝ) := by exact_mod_cast hnpos
-  have hb : 0 < (n.centralBinom : ℝ) := by exact_mod_cast Nat.centralBinom_pos n
-  have hc : 0 < logCoeff n := by unfold logCoeff; positivity
-  have ht := hc.trans_le (lower hnpos)
-  have hbinom : (4:ℝ)^n ≤ (n:ℝ) * (n.centralBinom:ℝ) := by
-    exact_mod_cast (Nat.four_pow_lt_mul_centralBinom n hn).le
-  have h₁ := Real.log_le_log (by positivity) hbinom
-  rw [Real.log_pow, Real.log_mul hn'.ne' hb.ne'] at h₁
-  have h₂ := Real.log_le_log hc (lower hnpos)
-  rw [logCoeff, Real.log_div (pow_ne_zero _ hb.ne') (by positivity),
-    Real.log_mul (by positivity) hn'.ne', Real.log_pow, Real.log_pow] at h₂
-  have h₃ := Real.log_le_log ht (upper n)
-  rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow, Nat.cast_pow] at h₃
-  constructor
-  · nlinarith [mul_le_mul_of_nonneg_left h₁ hn'.le]
-  · linarith
+end A200002
 
-private theorem growth :
-    Tendsto (fun n : ℕ => (term n)^(1/(n:ℝ)^2)) atTop (𝓝 4) := by
-  have hi : Tendsto (fun n : ℕ => (n:ℝ)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
-  have hratio : Tendsto (fun n : ℕ => Real.log (n:ℝ)/(n:ℝ)) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using (Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero).comp
-      (tendsto_natCast_atTop_atTop (R := ℝ))
-  have lo := (((tendsto_const_nhds (x:=Real.log 4)).sub hratio).sub
-    ((tendsto_const_nhds (x:=Real.log 2)).mul hi)).sub (hratio.mul hi)
-  have up := (tendsto_const_nhds (x:=Real.log 4)).add ((tendsto_const_nhds (x:=Real.log 2)).mul hi)
-  have hlog : Tendsto (fun n : ℕ => Real.log (term n)/(n:ℝ)^2) atTop (𝓝 (Real.log 4)) := by
-    simp only [mul_zero, sub_zero, add_zero] at lo up
-    apply tendsto_of_tendsto_of_tendsto_of_le_of_le' lo up
-    · filter_upwards [eventually_ge_atTop (4:ℕ)] with n hn
-      have hpos : 0 < (n:ℝ) := by exact_mod_cast (show 0 < n by omega)
-      calc
-        _ = ((n:ℝ)^2 * Real.log 4 - n * Real.log n - n * Real.log 2 - Real.log n)/(n:ℝ)^2 := by
-          field_simp
-        _ ≤ _ := div_le_div_of_nonneg_right (log_bounds hn).1 (sq_nonneg _)
-    · filter_upwards [eventually_ge_atTop (4:ℕ)] with n hn
-      have hpos : 0 < (n:ℝ) := by exact_mod_cast (show 0 < n by omega)
-      calc
-        _ ≤ ((n:ℝ)^2 * Real.log 4 + n * Real.log 2)/(n:ℝ)^2 :=
-          div_le_div_of_nonneg_right (log_bounds hn).2 (sq_nonneg _)
-        _ = _ := by
-          field_simp
-
-  have hexp := Real.continuous_exp.continuousAt.tendsto.comp hlog
-  rw [Real.exp_log (by norm_num : 0 < (4:ℝ))] at hexp
-  apply hexp.congr'
-  filter_upwards [eventually_ge_atTop (1:ℕ)] with n hn
-  have hpos : 0 < (n:ℝ) := by exact_mod_cast hn
-  have hb : 0 < (n.centralBinom : ℝ) := by exact_mod_cast Nat.centralBinom_pos n
-  have hc : 0 < logCoeff n := by unfold logCoeff; positivity
-  simp [Real.rpow_def_of_pos (hc.trans_le (lower hn)), div_eq_mul_inv]
-
-end A200002Proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a200002.main := A200002Proof.growth
+theorem OMA.solution : type_of% @OMA.S_oeis_a200002.main := by
+  have h := Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  have lo : Tendsto (fun n : ℕ => Real.log 4 - 3 * (Real.log n / n)) atTop (𝓝 (Real.log 4)) := by
+    simpa [Function.comp_def] using tendsto_const_nhds (x := Real.log 4) |>.sub
+      (tendsto_const_nhds (x := (3:ℝ)) |>.mul h)
+  have lim := tendsto_of_tendsto_of_tendsto_of_le_of_le' lo tendsto_const_nhds
+    ((eventually_ge_atTop 4).mono fun _ hn => (A200002.bounds hn).2.1)
+    ((eventually_ge_atTop 4).mono fun _ hn => (A200002.bounds hn).2.2)
+  have e := Real.continuous_exp.continuousAt.tendsto.comp lim
+  rw [Real.exp_log (by norm_num : (0:ℝ) < 4)] at e
+  apply e.congr'
+  filter_upwards [eventually_ge_atTop (4:ℕ)] with n hn
+  simp [Real.rpow_def_of_pos (A200002.bounds hn).1, div_eq_mul_inv]

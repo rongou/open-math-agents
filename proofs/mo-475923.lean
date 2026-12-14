@@ -7,6 +7,7 @@ open OMA.S_mo_475923
 open OMA.S_mo_475923.MO475923Bellman
 open OMA.S_mo_475923.MO475923Brackets
 open scoped ENNReal BigOperators
+open Filter Topology
 
 /-! ### Section 1: General Bellman framework & tail-cost machinery -/
 
@@ -81,11 +82,6 @@ private noncomputable def bellmanIter (g : Model S A) (B : S → ℝ≥0∞) : �
   | 0, x => B x
   | d + 1, x => bellman g (bellmanIter g B d) x
 
-private lemma bellmanIter_mono (g : Model S A) {U V : S → ℝ≥0∞} (h : ∀ x, U x ≤ V x) :
-    ∀ (d : ℕ) (x : S), bellmanIter g U d x ≤ bellmanIter g V d x
-  | 0, x => h x
-  | d + 1, x => bellman_mono g (bellmanIter_mono g h d) x
-
 private lemma bellmanIter_zero_le_succ (g : Model S A) :
     ∀ (d : ℕ) (x : S), bellmanIter g (fun _ => 0) d x ≤ bellmanIter g (fun _ => 0) (d + 1) x
   | 0, _ => zero_le
@@ -95,31 +91,99 @@ private lemma bellmanIter_zero_monotone (g : Model S A) (x : S) :
     Monotone (fun d => bellmanIter g (fun _ => 0) d x) :=
   monotone_nat_of_le_succ (fun d => bellmanIter_zero_le_succ g d x)
 
-private lemma bellmanIter_zero_le_truncated (g : Model S A) (p : Strategy S A) :
-    ∀ (d : ℕ) (h : History A) (x : S),
-      bellmanIter g (fun _ => 0) d x ≤ truncated g p d h x
-  | 0, _, _ => le_rfl
-  | d + 1, h, x => by
-    simp only [bellmanIter, bellman, truncated]
-    split_ifs with ht
+private noncomputable def tailCost (g : Model S A) (p : Strategy S A) (Φ : S → ℝ≥0∞) :
+    ℕ → History A → S → ℝ≥0∞
+  | 0, _, x => if g.terminal x then 0 else Φ x
+  | d + 1, h, x =>
+    if g.terminal x then 0
+    else ∑ a, p.weight h x a * (2 : ℝ≥0∞)⁻¹ *
+      (tailCost g p Φ d ((a, true) :: h) (g.move x a true) +
+       tailCost g p Φ d ((a, false) :: h) (g.move x a false))
+
+private lemma tailCost_mono_inv (g : Model S A) (p : Strategy S A) (P : S → Prop)
+    (hP : ∀ x a b, P x → P (g.move x a b)) {Φ Ψ : S → ℝ≥0∞}
+    (hΦ : ∀ x, P x → g.terminal x = false → Φ x ≤ Ψ x) :
+    ∀ (d : ℕ) (h : History A) (x : S), P x → tailCost g p Φ d h x ≤ tailCost g p Ψ d h x
+  | 0, _, x, hx => by
+    simp only [tailCost]; split_ifs with ht
     · exact le_rfl
-    · calc (⨅ a : A, fair (bellmanIter g (fun _ => 0) d (g.move x a true))
-                          (bellmanIter g (fun _ => 0) d (g.move x a false)))
-          = (∑ a : A, p.weight h x a) *
-              (⨅ a : A, fair (bellmanIter g (fun _ => 0) d (g.move x a true))
-                             (bellmanIter g (fun _ => 0) d (g.move x a false))) := by
-            rw [p.normalized, one_mul]
-        _ = ∑ a : A, p.weight h x a *
-              (⨅ b : A, fair (bellmanIter g (fun _ => 0) d (g.move x b true))
-                             (bellmanIter g (fun _ => 0) d (g.move x b false))) := by
-            rw [Finset.sum_mul]
-        _ ≤ ∑ a : A, p.weight h x a *
-              fair (truncated g p d ((a, true) :: h) (g.move x a true))
-                   (truncated g p d ((a, false) :: h) (g.move x a false)) := by
-            refine Finset.sum_le_sum (fun a _ => mul_le_mul_of_nonneg_left ?_ zero_le)
-            exact le_trans (iInf_le _ a)
-              (fair_mono (bellmanIter_zero_le_truncated g p d _ _)
-                         (bellmanIter_zero_le_truncated g p d _ _))
+    · exact hΦ x hx (Bool.eq_false_iff.mpr ht)
+  | d + 1, h, x, hx => by
+    simp only [tailCost]
+    split_ifs
+    · exact le_rfl
+    · refine Finset.sum_le_sum (fun a _ => mul_le_mul_of_nonneg_left
+        (add_le_add (tailCost_mono_inv g p P hP hΦ d _ _ (hP x a true hx))
+                    (tailCost_mono_inv g p P hP hΦ d _ _ (hP x a false hx))) zero_le)
+
+private lemma tailCost_add (g : Model S A) (p : Strategy S A) (Φ Ψ : S → ℝ≥0∞) :
+    ∀ (d : ℕ) (h : History A) (x : S),
+      tailCost g p (fun y => Φ y + Ψ y) d h x = tailCost g p Φ d h x + tailCost g p Ψ d h x
+  | 0, _, x => by simp only [tailCost]; split_ifs <;> simp
+  | d + 1, h, x => by
+    simp only [tailCost]
+    split_ifs
+    · simp
+    · simp only [tailCost_add g p Φ Ψ d, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl (fun a _ => ?_); ring
+
+private lemma tailCost_const_mul (g : Model S A) (p : Strategy S A) (c : ℝ≥0∞) (Φ : S → ℝ≥0∞) :
+    ∀ (d : ℕ) (h : History A) (x : S),
+      tailCost g p (fun y => c * Φ y) d h x = c * tailCost g p Φ d h x
+  | 0, _, x => by simp only [tailCost]; split_ifs <;> simp
+  | d + 1, h, x => by
+    simp only [tailCost]
+    split_ifs
+    · simp
+    · simp only [tailCost_const_mul g p c Φ d, Finset.mul_sum]
+      refine Finset.sum_congr rfl (fun a _ => ?_); ring
+
+private lemma tailCost_sum {ι : Type*} (g : Model S A) (p : Strategy S A) (s : Finset ι)
+    (Φ : ι → S → ℝ≥0∞) (d : ℕ) (h : History A) (x : S) :
+    tailCost g p (fun y => ∑ i ∈ s, Φ i y) d h x = ∑ i ∈ s, tailCost g p (Φ i) d h x := by
+  induction s using Finset.cons_induction with
+  | empty => simpa using tailCost_const_mul g p 0 (fun _ => 0) d h x
+  | cons a s _ ih => simp only [Finset.sum_cons, tailCost_add, ih]
+
+/-- A family `V d` with `V (d+1) ≤ fair (V d) (V d)` after any action is bounded by the
+truncated cost plus the tail cost of `V 0`. -/
+private lemma le_truncated_add_tail (g : Model S A) (p : Strategy S A)
+    (P : S → Prop) (hP : ∀ x a b, P x → P (g.move x a b))
+    (V : ℕ → S → ℝ≥0∞) (hT : ∀ d x, P x → g.terminal x = true → V d x = 0)
+    (hS : ∀ d x a, P x → g.terminal x = false →
+      V (d + 1) x ≤ fair (V d (g.move x a true)) (V d (g.move x a false))) :
+    ∀ (d : ℕ) (h : History A) (x : S), P x →
+      V d x ≤ truncated g p d h x + tailCost g p (V 0) d h x
+  | 0, _, x, hx => by
+    simp only [truncated, tailCost, zero_add]
+    split_ifs with ht
+    · rw [hT 0 x hx ht]
+    · exact le_rfl
+  | d + 1, h, x, hx => by
+    simp only [truncated, tailCost]
+    split_ifs with ht
+    · simp [hT _ x hx ht]
+    · rw [← Finset.sum_add_distrib, ← one_mul (V _ x), ← p.normalized h x, Finset.sum_mul]
+      refine Finset.sum_le_sum fun a _ => ?_
+      rw [mul_assoc, ← mul_add, ← fair_add_le]
+      exact mul_le_mul_of_nonneg_left ((hS d x a hx (by simpa using ht)).trans
+        (fair_mono (le_truncated_add_tail g p P hP V hT hS d _ _ (hP x a true hx))
+          (le_truncated_add_tail g p P hP V hT hS d _ _ (hP x a false hx)))) zero_le
+
+private lemma bellmanIter_le_tail (g : Model S A) (p : Strategy S A) (B : S → ℝ≥0∞)
+    (hB : ∀ x, g.terminal x = true → B x = 0) (d : ℕ) (h : History A) (x : S) :
+    bellmanIter g B d x ≤ truncated g p d h x + tailCost g p B d h x :=
+  le_truncated_add_tail g p (fun _ => True) (fun _ _ _ _ => trivial) (bellmanIter g B)
+    (fun d x _ ht => by cases d <;> simp [bellmanIter, bellman, ht, hB])
+    (fun d x a _ ht => by simp only [bellmanIter, bellman, ht]; exact iInf_le (fun a => fair _ _) a)
+    d h x trivial
+
+private lemma bellmanIter_zero_le_truncated (g : Model S A) (p : Strategy S A) (d : ℕ)
+    (h : History A) (x : S) : bellmanIter g (fun _ => 0) d x ≤ truncated g p d h x := by
+  have := tailCost_const_mul g p 0 (fun _ => 0) d h x
+  simp only [zero_mul] at this
+  simpa [this] using bellmanIter_le_tail g p _ (fun _ _ => rfl) d h x
+
 
 private lemma numerator_eq_bellmanIter (g : Model S A) (B : S → ℕ) :
     ∀ (d : ℕ) (x : S),
@@ -270,65 +334,6 @@ private lemma exists_opt_stationary (g : Model S A) :
   · exact iSup_le (fun d => le_trans (bellmanIter_zero_le_truncated g (stationary f) d [] x)
       (le_iSup (fun n => truncated g (stationary f) n [] x) d))
 
-private noncomputable def tailCost (g : Model S A) (p : Strategy S A) (Φ : S → ℝ≥0∞) :
-    ℕ → History A → S → ℝ≥0∞
-  | 0, _, x => if g.terminal x then 0 else Φ x
-  | d + 1, h, x =>
-    if g.terminal x then 0
-    else ∑ a, p.weight h x a * (2 : ℝ≥0∞)⁻¹ *
-      (tailCost g p Φ d ((a, true) :: h) (g.move x a true) +
-       tailCost g p Φ d ((a, false) :: h) (g.move x a false))
-
-private lemma tailCost_mono (g : Model S A) (p : Strategy S A) {Φ Ψ : S → ℝ≥0∞}
-    (hΦ : ∀ x, Φ x ≤ Ψ x) :
-    ∀ (d : ℕ) (h : History A) (x : S), tailCost g p Φ d h x ≤ tailCost g p Ψ d h x
-  | 0, _, x => by simp only [tailCost]; split_ifs <;> [exact le_rfl; exact hΦ x]
-  | d + 1, h, x => by
-    simp only [tailCost]
-    split_ifs
-    · exact le_rfl
-    · refine Finset.sum_le_sum (fun a _ => ?_)
-      exact mul_le_mul_of_nonneg_left
-        (add_le_add (tailCost_mono g p hΦ d _ _) (tailCost_mono g p hΦ d _ _)) zero_le
-
-private lemma tailCost_mono_inv (g : Model S A) (p : Strategy S A) (P : S → Prop)
-    (hP : ∀ x a b, P x → P (g.move x a b)) {Φ Ψ : S → ℝ≥0∞}
-    (hΦ : ∀ x, P x → g.terminal x = false → Φ x ≤ Ψ x) :
-    ∀ (d : ℕ) (h : History A) (x : S), P x → tailCost g p Φ d h x ≤ tailCost g p Ψ d h x
-  | 0, _, x, hx => by
-    simp only [tailCost]; split_ifs with ht
-    · exact le_rfl
-    · exact hΦ x hx (Bool.eq_false_iff.mpr ht)
-  | d + 1, h, x, hx => by
-    simp only [tailCost]
-    split_ifs
-    · exact le_rfl
-    · refine Finset.sum_le_sum (fun a _ => mul_le_mul_of_nonneg_left
-        (add_le_add (tailCost_mono_inv g p P hP hΦ d _ _ (hP x a true hx))
-                    (tailCost_mono_inv g p P hP hΦ d _ _ (hP x a false hx))) zero_le)
-
-private lemma tailCost_add (g : Model S A) (p : Strategy S A) (Φ Ψ : S → ℝ≥0∞) :
-    ∀ (d : ℕ) (h : History A) (x : S),
-      tailCost g p (fun y => Φ y + Ψ y) d h x = tailCost g p Φ d h x + tailCost g p Ψ d h x
-  | 0, _, x => by simp only [tailCost]; split_ifs <;> simp
-  | d + 1, h, x => by
-    simp only [tailCost]
-    split_ifs
-    · simp
-    · simp only [tailCost_add g p Φ Ψ d, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun a _ => ?_); ring
-
-private lemma tailCost_const_mul (g : Model S A) (p : Strategy S A) (c : ℝ≥0∞) (Φ : S → ℝ≥0∞) :
-    ∀ (d : ℕ) (h : History A) (x : S),
-      tailCost g p (fun y => c * Φ y) d h x = c * tailCost g p Φ d h x
-  | 0, _, x => by simp only [tailCost]; split_ifs <;> simp
-  | d + 1, h, x => by
-    simp only [tailCost]
-    split_ifs
-    · simp
-    · simp only [tailCost_const_mul g p c Φ d, Finset.mul_sum]
-      refine Finset.sum_congr rfl (fun a _ => ?_); ring
-
 private lemma tailCost_one_antitone (g : Model S A) (p : Strategy S A) :
     ∀ (d : ℕ) (h : History A) (x : S),
       tailCost g p (fun _ => 1) (d + 1) h x ≤ tailCost g p (fun _ => 1) d h x
@@ -383,80 +388,6 @@ private lemma mul_tailOne_le_truncated (g : Model S A) (p : Strategy S A) :
       (le_trans (mul_le_mul_of_nonneg_left (tailCost_one_antitone g p d h x) zero_le)
         (mul_tailOne_le_truncated g p d h x))
       (tailCost_one_antitone g p d h x)
-
-private lemma bellmanIter_le_truncated_add_tail_of_term (g : Model S A) (p : Strategy S A)
-    (B : S → ℝ≥0∞) (hB : ∀ x, g.terminal x = true → B x = 0) :
-    ∀ (d : ℕ) (h : History A) (x : S),
-      bellmanIter g B d x ≤ truncated g p d h x + tailCost g p B d h x
-  | 0, _, x => by
-    simp only [bellmanIter, truncated, tailCost, zero_add]
-    split_ifs with ht
-    · rw [hB x ht]
-    · exact le_rfl
-  | d + 1, h, x => by
-    simp only [bellmanIter, bellman, truncated, tailCost]
-    split_ifs with ht
-    · simp
-    · calc (⨅ a : A, fair (bellmanIter g B d (g.move x a true))
-                          (bellmanIter g B d (g.move x a false)))
-          = ∑ a : A, p.weight h x a *
-              (⨅ b : A, fair (bellmanIter g B d (g.move x b true))
-                             (bellmanIter g B d (g.move x b false))) := by
-            rw [← Finset.sum_mul, p.normalized, one_mul]
-        _ ≤ ∑ a : A, p.weight h x a *
-              fair (truncated g p d ((a, true) :: h) (g.move x a true) +
-                      tailCost g p B d ((a, true) :: h) (g.move x a true))
-                   (truncated g p d ((a, false) :: h) (g.move x a false) +
-                      tailCost g p B d ((a, false) :: h) (g.move x a false)) := by
-            refine Finset.sum_le_sum (fun a _ => mul_le_mul_of_nonneg_left ?_ zero_le)
-            exact le_trans (iInf_le _ a)
-              (fair_mono (bellmanIter_le_truncated_add_tail_of_term g p B hB d _ _)
-                         (bellmanIter_le_truncated_add_tail_of_term g p B hB d _ _))
-        _ = (∑ a, p.weight h x a *
-              fair (truncated g p d ((a, true) :: h) (g.move x a true))
-                   (truncated g p d ((a, false) :: h) (g.move x a false))) +
-            (∑ a, p.weight h x a * (2 : ℝ≥0∞)⁻¹ *
-              (tailCost g p B d ((a, true) :: h) (g.move x a true) +
-               tailCost g p B d ((a, false) :: h) (g.move x a false))) := by
-            simp only [fair_add_le, mul_add, Finset.sum_add_distrib, mul_assoc]
-
-private lemma subsolution_le_truncated_add_tail_inv (g : Model S A) (p : Strategy S A)
-    (P : S → Prop) (hP : ∀ x a b, P x → P (g.move x a b))
-    (V : S → ℝ≥0∞) (hV_term : ∀ x, P x → g.terminal x = true → V x = 0)
-    (hV_sub : ∀ x a, P x → g.terminal x = false →
-      V x ≤ fair (V (g.move x a true)) (V (g.move x a false))) :
-    ∀ (d : ℕ) (h : History A) (x : S), P x →
-      V x ≤ truncated g p d h x + tailCost g p V d h x
-  | 0, _, x, hx => by
-    simp only [truncated, tailCost, zero_add]
-    split_ifs with ht
-    · rw [hV_term x hx ht]
-    · exact le_rfl
-  | d + 1, h, x, hx => by
-    simp only [truncated, tailCost]
-    split_ifs with ht
-    · rw [hV_term x hx ht]; simp
-    · calc V x = (∑ a, p.weight h x a) * V x := by rw [p.normalized, one_mul]
-        _ = ∑ a, p.weight h x a * V x := Finset.sum_mul _ _ _
-        _ ≤ ∑ a, p.weight h x a * fair (V (g.move x a true)) (V (g.move x a false)) := by
-            refine Finset.sum_le_sum (fun a _ => mul_le_mul_of_nonneg_left
-              (hV_sub x a hx (Bool.eq_false_iff.mpr ht)) zero_le)
-        _ ≤ ∑ a, p.weight h x a *
-              fair (truncated g p d ((a, true) :: h) (g.move x a true) +
-                      tailCost g p V d ((a, true) :: h) (g.move x a true))
-                   (truncated g p d ((a, false) :: h) (g.move x a false) +
-                      tailCost g p V d ((a, false) :: h) (g.move x a false)) := by
-            refine Finset.sum_le_sum (fun a _ => mul_le_mul_of_nonneg_left
-              (fair_mono (subsolution_le_truncated_add_tail_inv g p P hP V hV_term hV_sub d _ _ (hP x a true hx))
-                         (subsolution_le_truncated_add_tail_inv g p P hP V hV_term hV_sub d _ _ (hP x a false hx)))
-              zero_le)
-        _ = (∑ a, p.weight h x a *
-              fair (truncated g p d ((a, true) :: h) (g.move x a true))
-                   (truncated g p d ((a, false) :: h) (g.move x a false))) +
-            (∑ a, p.weight h x a * (2 : ℝ≥0∞)⁻¹ *
-              (tailCost g p V d ((a, true) :: h) (g.move x a true) +
-               tailCost g p V d ((a, false) :: h) (g.move x a false))) := by
-            simp only [fair_add_le, mul_add, Finset.sum_add_distrib, mul_assoc]
 
 private lemma expected_stationary_le_of_super_inv (g : Model S A) (f : S → A)
     (P : S → Prop) (hP : ∀ x a b, P x → P (g.move x a b))
@@ -550,9 +481,6 @@ private lemma tailCost_sqDist_le {n : ℕ} (K : ℕ) (p : Strategy (Position n) 
                    (truncated (firstArrival n K) p k ((a, false) :: h) ((firstArrival n K).move y a false)) := by
             simp only [mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, p.normalized, one_mul]
 
-private lemma sqDist_self_zero {n : ℕ} (i : Fin n) (y : Position n) :
-    sqDist i (y i) y = 0 := by simp [sqDist]
-
 private lemma tailCost_sqDist_split {n : ℕ} (K : ℕ) (p : Strategy (Position n) (Answers n))
     (i : Fin n) (c : ℤ) (k : ℕ) :
     ∀ (m₀ : ℕ) (h : History (Answers n)) (x : Position n) (M : ℕ),
@@ -569,264 +497,93 @@ private lemma tailCost_sqDist_split {n : ℕ} (K : ℕ) (p : Strategy (Position 
       norm_cast
       have htri : (y i - c).natAbs ≤ M + (y i - x i).natAbs := by omega
       have hsq : (y i - c).natAbs ^ 2 ≤ 2 * M ^ 2 + 2 * (y i - x i).natAbs ^ 2 := by
-        have h1 : (y i - c).natAbs ^ 2 ≤ (M + (y i - x i).natAbs) ^ 2 := Nat.pow_le_pow_left htri 2
         have h2 : ∀ a b : ℕ, (a + b) ^ 2 ≤ 2 * a ^ 2 + 2 * b ^ 2 := fun a b => by
           zify; nlinarith [sq_nonneg ((a : ℤ) - (b : ℤ))]
-        exact le_trans h1 (h2 M (y i - x i).natAbs)
+        exact (Nat.pow_le_pow_left htri 2).trans (h2 M _)
       simpa using hsq
     calc tailCost (firstArrival n K) p (sqDist i c) k h x
         ≤ tailCost (firstArrival n K) p (fun y => 2 * ((M ^ 2 : ℕ) : ℝ≥0∞) * 1 + 2 * sqDist i (x i) y) k h x :=
-          tailCost_mono _ _ hpt k h x
+          tailCost_mono_inv _ _ (fun _ => True) (fun _ _ _ _ => trivial) (fun y _ _ => hpt y) k h x trivial
       _ = 2 * ((M ^ 2 : ℕ) : ℝ≥0∞) * tailCost (firstArrival n K) p (fun _ => 1) k h x +
           2 * tailCost (firstArrival n K) p (sqDist i (x i)) k h x := by
           rw [tailCost_add, tailCost_const_mul, tailCost_const_mul]
-      _ ≤ 2 * ((M ^ 2 : ℕ) : ℝ≥0∞) * tailCost (firstArrival n K) p (fun _ => 1) k h x +
-          2 * truncated (firstArrival n K) p k h x := by
+      _ ≤ _ := by
           gcongr
-          simpa [sqDist_self_zero] using tailCost_sqDist_le K p i (x i) k h x
+          simpa [sqDist] using tailCost_sqDist_le K p i (x i) k h x
   | m₀ + 1, h, x, M, hM => by
     rw [show m₀ + 1 + k = (m₀ + k) + 1 by omega]
     simp only [tailCost, truncated]
     split_ifs with ht
     · simp
-    · have hM_step : ∀ (a : Answers n) (b : Bool),
-          (((firstArrival n K).move x a b) i - c).natAbs ≤ M + 1 := by
-        intro a b; unfold firstArrival; dsimp only; split_ifs <;> omega
-      have hih : ∀ (a : Answers n) (b : Bool),
+    · have hih : ∀ (a : Answers n) (b : Bool),
           tailCost (firstArrival n K) p (sqDist i c) (m₀ + k) ((a, b) :: h) ((firstArrival n K).move x a b) +
             2 * truncated (firstArrival n K) p m₀ ((a, b) :: h) ((firstArrival n K).move x a b) ≤
           2 * (((M + (m₀ + 1)) ^ 2 : ℕ) : ℝ≥0∞) *
               tailCost (firstArrival n K) p (fun _ => 1) (m₀ + k) ((a, b) :: h) ((firstArrival n K).move x a b) +
             2 * truncated (firstArrival n K) p (m₀ + k) ((a, b) :: h) ((firstArrival n K).move x a b) := by
         intro a b
-        have := tailCost_sqDist_split K p i c k m₀ ((a, b) :: h) ((firstArrival n K).move x a b) (M + 1) (hM_step a b)
+        have := tailCost_sqDist_split K p i c k m₀ ((a, b) :: h) ((firstArrival n K).move x a b) (M + 1)
+          (by unfold firstArrival; dsimp only; split_ifs <;> omega)
         rwa [show (M + 1) + m₀ = M + (m₀ + 1) by omega] at this
-      have hLHS :
-          (∑ a, p.weight h x a * (2 : ℝ≥0∞)⁻¹ *
-            (tailCost (firstArrival n K) p (sqDist i c) (m₀ + k) ((a, true) :: h) ((firstArrival n K).move x a true) +
-             tailCost (firstArrival n K) p (sqDist i c) (m₀ + k) ((a, false) :: h) ((firstArrival n K).move x a false))) +
-          2 * (∑ a, p.weight h x a *
-            fair (truncated (firstArrival n K) p m₀ ((a, true) :: h) ((firstArrival n K).move x a true))
-                 (truncated (firstArrival n K) p m₀ ((a, false) :: h) ((firstArrival n K).move x a false))) =
-          2 + ∑ a, p.weight h x a * (2 : ℝ≥0∞)⁻¹ *
-            ((tailCost (firstArrival n K) p (sqDist i c) (m₀ + k) ((a, true) :: h) ((firstArrival n K).move x a true) +
-              2 * truncated (firstArrival n K) p m₀ ((a, true) :: h) ((firstArrival n K).move x a true)) +
-             (tailCost (firstArrival n K) p (sqDist i c) (m₀ + k) ((a, false) :: h) ((firstArrival n K).move x a false) +
-              2 * truncated (firstArrival n K) p m₀ ((a, false) :: h) ((firstArrival n K).move x a false))) := by
-        unfold fair
-        calc _ = ∑ a, (p.weight h x a * 2 + p.weight h x a * (2 : ℝ≥0∞)⁻¹ *
-                  ((tailCost (firstArrival n K) p (sqDist i c) (m₀ + k) ((a, true) :: h) ((firstArrival n K).move x a true) +
-                    2 * truncated (firstArrival n K) p m₀ ((a, true) :: h) ((firstArrival n K).move x a true)) +
-                   (tailCost (firstArrival n K) p (sqDist i c) (m₀ + k) ((a, false) :: h) ((firstArrival n K).move x a false) +
-                    2 * truncated (firstArrival n K) p m₀ ((a, false) :: h) ((firstArrival n K).move x a false)))) := by
-              rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-              refine Finset.sum_congr rfl (fun a _ => ?_); ring
-          _ = _ := by
-              rw [Finset.sum_add_distrib, ← Finset.sum_mul, p.normalized, one_mul]
-      have hRHS :
-          2 * (((M + (m₀ + 1)) ^ 2 : ℕ) : ℝ≥0∞) *
-            (∑ a, p.weight h x a * (2 : ℝ≥0∞)⁻¹ *
-              (tailCost (firstArrival n K) p (fun _ => 1) (m₀ + k) ((a, true) :: h) ((firstArrival n K).move x a true) +
-               tailCost (firstArrival n K) p (fun _ => 1) (m₀ + k) ((a, false) :: h) ((firstArrival n K).move x a false))) +
-          2 * (∑ a, p.weight h x a *
-            fair (truncated (firstArrival n K) p (m₀ + k) ((a, true) :: h) ((firstArrival n K).move x a true))
-                 (truncated (firstArrival n K) p (m₀ + k) ((a, false) :: h) ((firstArrival n K).move x a false))) =
-          2 + ∑ a, p.weight h x a * (2 : ℝ≥0∞)⁻¹ *
-            ((2 * (((M + (m₀ + 1)) ^ 2 : ℕ) : ℝ≥0∞) *
-                tailCost (firstArrival n K) p (fun _ => 1) (m₀ + k) ((a, true) :: h) ((firstArrival n K).move x a true) +
-              2 * truncated (firstArrival n K) p (m₀ + k) ((a, true) :: h) ((firstArrival n K).move x a true)) +
-             (2 * (((M + (m₀ + 1)) ^ 2 : ℕ) : ℝ≥0∞) *
-                tailCost (firstArrival n K) p (fun _ => 1) (m₀ + k) ((a, false) :: h) ((firstArrival n K).move x a false) +
-              2 * truncated (firstArrival n K) p (m₀ + k) ((a, false) :: h) ((firstArrival n K).move x a false))) := by
-        unfold fair
-        calc _ = ∑ a, (p.weight h x a * 2 + p.weight h x a * (2 : ℝ≥0∞)⁻¹ *
-                  ((2 * (((M + (m₀ + 1)) ^ 2 : ℕ) : ℝ≥0∞) *
-                      tailCost (firstArrival n K) p (fun _ => 1) (m₀ + k) ((a, true) :: h) ((firstArrival n K).move x a true) +
-                    2 * truncated (firstArrival n K) p (m₀ + k) ((a, true) :: h) ((firstArrival n K).move x a true)) +
-                   (2 * (((M + (m₀ + 1)) ^ 2 : ℕ) : ℝ≥0∞) *
-                      tailCost (firstArrival n K) p (fun _ => 1) (m₀ + k) ((a, false) :: h) ((firstArrival n K).move x a false) +
-                    2 * truncated (firstArrival n K) p (m₀ + k) ((a, false) :: h) ((firstArrival n K).move x a false)))) := by
-              rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-              refine Finset.sum_congr rfl (fun a _ => ?_); ring
-          _ = _ := by
-              rw [Finset.sum_add_distrib, ← Finset.sum_mul, p.normalized, one_mul]
-      rw [hLHS, hRHS]
-      exact add_le_add le_rfl (Finset.sum_le_sum fun a _ =>
-        mul_le_mul_of_nonneg_left (add_le_add (hih a true) (hih a false)) zero_le)
+      simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+      refine Finset.sum_le_sum fun a _ => ?_
+      unfold fair
+      have e : ∀ C w T₁ T₂ t₁ t₂ : ℝ≥0∞, C * (w * 2⁻¹ * (T₁ + T₂)) + 2 * (w * (1 + 2⁻¹ * (t₁ + t₂))) =
+          2 * w + w * 2⁻¹ * ((C * T₁ + 2 * t₁) + (C * T₂ + 2 * t₂)) := fun _ _ _ _ _ _ => by ring
+      have e1 := e 1
+      simp only [one_mul] at e1
+      rw [e1, e]
+      exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (add_le_add (hih a true) (hih a false)) zero_le)
 
-private lemma tailCost_sqDist_eventually_lt {n : ℕ} (K : ℕ) (p : Strategy (Position n) (Answers n))
+private lemma tail_sq_tendsto {n : ℕ} (K : ℕ) (p : Strategy (Position n) (Answers n))
     (x : Position n) (hfin : expected (firstArrival n K) p x ≠ ⊤) (i : Fin n) (c : ℤ) :
-    ∀ ε : ℝ, 0 < ε → ∃ D : ℕ, ∀ d ≥ D,
-      tailCost (firstArrival n K) p (sqDist i c) d [] x < ENNReal.ofReal ε := by
+    Tendsto (fun d => tailCost (firstArrival n K) p (sqDist i c) d [] x) atTop (𝓝 0) := by
+  have hle : ∀ m, truncated (firstArrival n K) p m [] x ≤ expected (firstArrival n K) p x :=
+    le_iSup (fun m => truncated (firstArrival n K) p m [] x)
+  have h1 : Tendsto (fun d => tailCost (firstArrival n K) p (fun _ => 1) d [] x) atTop (𝓝 0) := by
+    have := ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero (Or.inr hfin)
+    rw [mul_zero] at this
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds this
+      (Eventually.of_forall fun _ => zero_le) ?_
+    filter_upwards [eventually_ge_atTop 1] with d hd
+    rw [← div_eq_mul_inv, ENNReal.le_div_iff_mul_le (Or.inl (by positivity)) (Or.inl (by simp)),
+      mul_comm]
+    exact (mul_tailOne_le_truncated _ p d [] x).trans (hle d)
+  rw [ENNReal.tendsto_atTop_zero]
   intro ε hε
-  set E := (expected (firstArrival n K) p x).toReal
-  have hE_eq : ENNReal.ofReal E = expected (firstArrival n K) p x :=
-    ENNReal.ofReal_toReal hfin
-  have hE_nn : 0 ≤ E := ENNReal.toReal_nonneg
-  have hm₀ : ∃ m₀ : ℕ, E - (truncated (firstArrival n K) p m₀ [] x).toReal < ε / 8 := by
-    by_contra hall
-    push Not at hall
-    have hle : expected (firstArrival n K) p x ≤ ENNReal.ofReal (E - ε / 8) := by
-      refine iSup_le (fun m => ?_)
-      have hm_lt : truncated (firstArrival n K) p m [] x ≠ ⊤ :=
-        ne_top_of_le_ne_top hfin (le_iSup (fun k => truncated (firstArrival n K) p k [] x) m)
-      rw [← ENNReal.ofReal_toReal hm_lt]
-      exact ENNReal.ofReal_le_ofReal (by linarith [hall m])
-    rw [← hE_eq] at hle
-    have hE_le : E ≤ max (E - ε / 8) 0 := by
-      have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top hle
-      rw [ENNReal.toReal_ofReal hE_nn, ENNReal.toReal_ofReal'] at h1
-      exact h1
-    rcases le_max_iff.mp hE_le with h1 | h2
-    · linarith
-    · have h0 : E = 0 := le_antisymm h2 hE_nn
-      have htr0 : (truncated (firstArrival n K) p 0 [] x).toReal = 0 := by simp [truncated]
-      linarith [hall 0]
-  obtain ⟨m₀, hm₀⟩ := hm₀
-  let M := (x i - c).natAbs
-  let C : ℝ := 2 * (((M + m₀) ^ 2 : ℕ) : ℝ) * (E + 1)
-  obtain ⟨k, hk⟩ := exists_nat_gt (2 * C / ε)
-  refine ⟨m₀ + k + 1, fun d hd => ?_⟩
-  have hsplit := tailCost_sqDist_split K p i c (d - m₀) m₀ [] x M le_rfl
-  rw [show m₀ + (d - m₀) = d by omega] at hsplit
-  have htr_le_fin : ∀ m, truncated (firstArrival n K) p m [] x ≠ ⊤ := fun m =>
-    ne_top_of_le_ne_top hfin (le_iSup (fun j => truncated (firstArrival n K) p j [] x) m)
-  have htail1_le : (d : ℝ≥0∞) * tailCost (firstArrival n K) p (fun _ => 1) d [] x ≤
-      expected (firstArrival n K) p x :=
-    le_trans (mul_tailOne_le_truncated _ _ d [] x)
-      (le_iSup (fun j => truncated (firstArrival n K) p j [] x) d)
-  have hd_ne0 : (d : ℝ≥0∞) ≠ 0 := by
-    have : 0 < d := by omega
-    positivity
-  have htail1_fin : tailCost (firstArrival n K) p (fun _ => 1) d [] x ≠ ⊤ := by
-    intro htop
-    rw [htop, ENNReal.mul_top hd_ne0] at htail1_le
-    exact hfin (top_le_iff.mp htail1_le)
-  have htail1_real : (tailCost (firstArrival n K) p (fun _ => 1) d [] x).toReal ≤ E / (d : ℝ) := by
-    have hd_pos : (0 : ℝ) < d := by
-      have : 0 < d := by omega
-      exact_mod_cast this
-    rw [le_div_iff₀ hd_pos, mul_comm]
-    have h1 := ENNReal.toReal_mono hfin htail1_le
-    rwa [ENNReal.toReal_mul, ENNReal.toReal_natCast] at h1
-  have hRHS_fin : 2 * (((M + m₀) ^ 2 : ℕ) : ℝ≥0∞) * tailCost (firstArrival n K) p (fun _ => 1) d [] x +
-      2 * truncated (firstArrival n K) p d [] x ≠ ⊤ :=
-    ENNReal.add_ne_top.mpr ⟨ENNReal.mul_ne_top (ENNReal.mul_ne_top (by norm_num) (ENNReal.natCast_ne_top _)) htail1_fin,
-      ENNReal.mul_ne_top (by norm_num) (htr_le_fin d)⟩
-  have hLHS_fin : tailCost (firstArrival n K) p (sqDist i c) d [] x +
-      2 * truncated (firstArrival n K) p m₀ [] x ≠ ⊤ :=
-    ne_top_of_le_ne_top hRHS_fin hsplit
-  have htail_fin : tailCost (firstArrival n K) p (sqDist i c) d [] x ≠ ⊤ :=
-    (ENNReal.add_ne_top.mp hLHS_fin).1
-  have hreal := ENNReal.toReal_mono hRHS_fin hsplit
-  rw [ENNReal.toReal_add htail_fin (ENNReal.mul_ne_top (by norm_num) (htr_le_fin m₀)),
-    ENNReal.toReal_add (ENNReal.mul_ne_top (ENNReal.mul_ne_top (by norm_num) (ENNReal.natCast_ne_top _)) htail1_fin)
-      (ENNReal.mul_ne_top (by norm_num) (htr_le_fin d)),
-    ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_mul,
-    ENNReal.toReal_ofNat, ENNReal.toReal_natCast] at hreal
-  have htr_d_le : (truncated (firstArrival n K) p d [] x).toReal ≤ E :=
-    ENNReal.toReal_mono hfin (le_iSup (fun j => truncated (firstArrival n K) p j [] x) d)
-  have hd_pos : (0 : ℝ) < d := by
-    have : 0 < d := by omega
-    exact_mod_cast this
-  have hd_gt : (k : ℝ) < (d : ℝ) := by
-    have : k < d := by omega
-    exact_mod_cast this
-  have hterm1 : 2 * (((M + m₀) ^ 2 : ℕ) : ℝ) * (tailCost (firstArrival n K) p (fun _ => 1) d [] x).toReal < ε / 2 := by
-    have h1 : 2 * (((M + m₀) ^ 2 : ℕ) : ℝ) * (tailCost (firstArrival n K) p (fun _ => 1) d [] x).toReal ≤ C / (d : ℝ) := by
-      have hnn : 0 ≤ 2 * (((M + m₀) ^ 2 : ℕ) : ℝ) := by positivity
-      calc 2 * (((M + m₀) ^ 2 : ℕ) : ℝ) * (tailCost (firstArrival n K) p (fun _ => 1) d [] x).toReal
-          ≤ 2 * (((M + m₀) ^ 2 : ℕ) : ℝ) * (E / (d : ℝ)) := mul_le_mul_of_nonneg_left htail1_real hnn
-        _ = (2 * (((M + m₀) ^ 2 : ℕ) : ℝ) * E) / (d : ℝ) := by ring
-        _ ≤ C / (d : ℝ) := by gcongr; simp only [C]; nlinarith
-    have h2 : C / (d : ℝ) < ε / 2 := by
-      rw [div_lt_iff₀ hd_pos]
-      have hC_nn : 0 ≤ C := by simp only [C]; positivity
-      have hk' : 2 * C < (k : ℝ) * ε := (div_lt_iff₀ hε).mp hk
-      nlinarith
-    linarith
-  have hlt_real : (tailCost (firstArrival n K) p (sqDist i c) d [] x).toReal < ε := by linarith
-  rw [← ENNReal.ofReal_toReal htail_fin]
-  exact ENNReal.ofReal_lt_ofReal_iff hε |>.mpr hlt_real
+  have hT : Tendsto (fun m => expected (firstArrival n K) p x - truncated (firstArrival n K) p m [] x)
+      atTop (𝓝 (expected (firstArrival n K) p x - expected (firstArrival n K) p x)) :=
+    ENNReal.Tendsto.sub tendsto_const_nhds
+      (tendsto_atTop_iSup (monotone_nat_of_le_succ fun m => truncated_mono _ p m [] x)) (Or.inl hfin)
+  rw [tsub_self] at hT
+  obtain ⟨m, hm⟩ := ENNReal.tendsto_atTop_zero.1 hT _ (ENNReal.half_pos (ENNReal.half_pos hε.ne').ne')
+  have h2 := ENNReal.Tendsto.const_mul h1 (Or.inr (ENNReal.mul_ne_top (ENNReal.ofNat_ne_top (n := 2))
+    (ENNReal.natCast_ne_top ((((x i - c).natAbs + m) ^ 2 : ℕ)))))
+  rw [mul_zero] at h2
+  obtain ⟨k, hk⟩ := ENNReal.tendsto_atTop_zero.1 h2 _ (ENNReal.half_pos hε.ne')
+  refine ⟨m + k, fun d hd => ?_⟩
+  have hs := tailCost_sqDist_split K p i c (d - m) m [] x _ le_rfl
+  rw [show m + (d - m) = d by omega] at hs
+  rw [← ENNReal.add_halves ε]
+  refine ENNReal.le_of_add_le_add_right (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
+    (ne_top_of_le_ne_top hfin (hle m))) (hs.trans ?_)
+  rw [add_assoc]
+  refine add_le_add (hk d (by omega)) ?_
+  rw [← (show (2 : ℝ≥0∞) * (ε / 2 / 2) = ε / 2 from ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top), ← mul_add]
+  gcongr
+  exact (hle d).trans (tsub_le_iff_right.1 (hm m le_rfl))
 
-private lemma tailCost_sumSq_eventually_lt {n : ℕ} (K : ℕ) (p : Strategy (Position n) (Answers n))
-    (x : Position n) (hfin : expected (firstArrival n K) p x ≠ ⊤)
-    (P : Position n → Prop) (hP : ∀ y a b, P y → P ((firstArrival n K).move y a b)) (hx : P x)
-    (Φ : Position n → ℝ≥0∞)
-    (hΦ : ∀ y, P y → (firstArrival n K).terminal y = false →
-      Φ y ≤ ∑ i : Fin n, sqDist i (K : ℤ) y) :
-    ∀ ε : ℝ, 0 < ε → ∃ D : ℕ, ∀ d ≥ D,
-      tailCost (firstArrival n K) p Φ d [] x < ENNReal.ofReal ε := by
-  intro ε hε
-  by_cases hn0 : n = 0
-  · subst hn0
-    refine ⟨0, fun d _ => ?_⟩
-    have h0 : tailCost (firstArrival 0 K) p Φ d [] x ≤ 0 := by
-      have h1 : tailCost (firstArrival 0 K) p Φ d [] x ≤
-          tailCost (firstArrival 0 K) p (fun _ => 0) d [] x :=
-        tailCost_mono_inv (firstArrival 0 K) p P hP (Ψ := fun _ => 0)
-          (fun y hy ht => le_trans (hΦ y hy ht) (by simp)) d [] x hx
-      have h2 : tailCost (firstArrival 0 K) p (fun _ => 0) d [] x = 0 := by
-        clear hfin hx h1 hΦ hP
-        generalize ([] : History (Answers 0)) = h
-        induction d generalizing h x with
-        | zero => simp [tailCost]
-        | succ d ih => simp [tailCost, ih]
-      exact h2 ▸ h1
-    rw [le_zero_iff.mp h0]
-    exact ENNReal.ofReal_pos.mpr hε
-  · have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn0)
-    have hcoord : ∀ i : Fin n, ∃ D : ℕ, ∀ d ≥ D,
-        tailCost (firstArrival n K) p (sqDist i (K : ℤ)) d [] x < ENNReal.ofReal (ε / n) :=
-      fun i => tailCost_sqDist_eventually_lt K p x hfin i (K : ℤ) (ε / n) (div_pos hε hn_pos)
-    choose D hD using hcoord
-    refine ⟨Finset.univ.sup D, fun d hd => ?_⟩
-    have hsum_tail : ∀ (S : Finset (Fin n)),
-        tailCost (firstArrival n K) p (fun y => ∑ i ∈ S, sqDist i (K : ℤ) y) d [] x =
-          ∑ i ∈ S, tailCost (firstArrival n K) p (sqDist i (K : ℤ)) d [] x := by
-      intro S
-      induction S using Finset.cons_induction with
-      | empty =>
-        simp only [Finset.sum_empty]
-        clear hΦ hx hfin hD hd
-        generalize ([] : History (Answers n)) = h
-        induction d generalizing h x with
-        | zero => simp [tailCost]
-        | succ d ih => simp [tailCost, ih]
-      | cons a s ha ih =>
-        simp only [Finset.sum_cons, tailCost_add, ih]
-    have hle1 : tailCost (firstArrival n K) p Φ d [] x ≤
-        ∑ i : Fin n, tailCost (firstArrival n K) p (sqDist i (K : ℤ)) d [] x := by
-      rw [← hsum_tail Finset.univ]
-      exact tailCost_mono_inv _ _ P hP hΦ d [] x hx
-    have hfin_i : ∀ i : Fin n, tailCost (firstArrival n K) p (sqDist i (K : ℤ)) d [] x ≠ ⊤ :=
-      fun i => ne_top_of_lt (hD i d (le_trans (Finset.le_sup (Finset.mem_univ i)) hd))
-    have hreal_i : ∀ i : Fin n, (tailCost (firstArrival n K) p (sqDist i (K : ℤ)) d [] x).toReal < ε / n := by
-      intro i
-      have hlt := hD i d (le_trans (Finset.le_sup (Finset.mem_univ i)) hd)
-      have := (ENNReal.toReal_lt_toReal (hfin_i i) ENNReal.ofReal_ne_top).mpr hlt
-      rwa [ENNReal.toReal_ofReal (div_pos hε hn_pos).le] at this
-    have hsum_fin : (∑ i : Fin n, tailCost (firstArrival n K) p (sqDist i (K : ℤ)) d [] x) ≠ ⊤ :=
-      ENNReal.sum_ne_top.mpr (fun i _ => hfin_i i)
-    have hsum_real : (∑ i : Fin n, tailCost (firstArrival n K) p (sqDist i (K : ℤ)) d [] x).toReal < ε := by
-      rw [ENNReal.toReal_sum (fun i _ => hfin_i i)]
-      calc ∑ i : Fin n, (tailCost (firstArrival n K) p (sqDist i (K : ℤ)) d [] x).toReal
-          < ∑ _i : Fin n, (ε / n) :=
-            Finset.sum_lt_sum_of_nonempty ⟨⟨0, Nat.pos_of_ne_zero hn0⟩, Finset.mem_univ _⟩ (fun i _ => hreal_i i)
-        _ = ε := by
-            simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-            field_simp [hn_pos.ne']
-    have hlt2 : (∑ i : Fin n, tailCost (firstArrival n K) p (sqDist i (K : ℤ)) d [] x) < ENNReal.ofReal ε := by
-      rw [← ENNReal.ofReal_toReal hsum_fin]
-      exact (ENNReal.ofReal_lt_ofReal_iff hε).mpr hsum_real
-    exact lt_of_le_of_lt hle1 hlt2
+private lemma tail_sum_tendsto {n : ℕ} (K : ℕ) (p : Strategy (Position n) (Answers n))
+    (x : Position n) (hfin : expected (firstArrival n K) p x ≠ ⊤) (Φ : Position n → ℝ≥0∞)
+    (hΦ : ∀ y, (firstArrival n K).terminal y = false → Φ y ≤ ∑ i : Fin n, sqDist i (K : ℤ) y) :
+    Tendsto (fun d => tailCost (firstArrival n K) p Φ d [] x) atTop (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using tendsto_finsetSum Finset.univ fun i _ => tail_sq_tendsto K p x hfin i K)
+    (fun _ => zero_le) fun d => (tailCost_mono_inv _ p (fun _ => True) (fun _ _ _ _ => trivial)
+      (fun y _ => hΦ y) d [] x trivial).trans_eq (tailCost_sum _ p _ _ d [] x)
+
 
 /-! ### Section 3: Clause 1 (`n ≥ 2, K > 0`) and `fallbackNat` supersolution -/
-
-private lemma fallbackNat_term {n : ℕ} (K : ℕ) (i j : Fin n) (x : Position n)
-    (ht : (firstArrival n K).terminal x = true) :
-    fallbackNat K i j x = 0 := by
-  simp [fallbackNat, ht]
 
 private lemma fallbackNat_eq_fair_opposite {n : ℕ} (K : ℕ) {i j : Fin n} (hij : i ≠ j)
     (x : Position n) (ht : (firstArrival n K).terminal x = false) :
@@ -932,6 +689,23 @@ private lemma optimum_eq_valStar {n : ℕ} (K : ℕ) (x : Position n) :
     exact le_trans (bellmanIter_zero_le_truncated (firstArrival n K) p d [] x)
       (le_iSup (fun m => truncated (firstArrival n K) p m [] x) d)
 
+private lemma le_optimum {n K : ℕ} (P : Position n → Prop)
+    (hP : ∀ y a b, P y → P ((firstArrival n K).move y a b)) (V : Position n → ℝ≥0∞)
+    (hT : ∀ y, P y → (firstArrival n K).terminal y = true → V y = 0)
+    (hS : ∀ y a, P y → (firstArrival n K).terminal y = false →
+      V y ≤ fair (V ((firstArrival n K).move y a true)) (V ((firstArrival n K).move y a false)))
+    (hQ : ∀ y, (firstArrival n K).terminal y = false → V y ≤ ∑ i : Fin n, sqDist i (K : ℤ) y)
+    (x : Position n) (hx : P x) : V x ≤ optimum K x := by
+  refine le_iInf fun p => ?_
+  by_cases hfin : expected (firstArrival n K) p x = ⊤
+  · simp [hfin]
+  have := (tendsto_const_nhds (x := expected (firstArrival n K) p x)).add
+    (tail_sum_tendsto K p x hfin V hQ)
+  rw [add_zero] at this
+  refine ge_of_tendsto' this
+    fun D => (le_truncated_add_tail _ p P hP (fun _ => V) (fun _ => hT) (fun _ => hS) D [] x hx).trans
+      (add_le_add (le_iSup (fun d => truncated (firstArrival n K) p d [] x) D) le_rfl)
+
 private lemma dist_le_truncated_of_all_lt {n : ℕ} (K : ℕ) (p : Strategy (Position n) (Answers n)) :
     ∀ (d : ℕ) (h : History (Answers n)) (x : Position n),
       (∀ i : Fin n, x i + (d : ℤ) ≤ (K : ℤ)) →
@@ -1001,111 +775,41 @@ private lemma clause1_proof :
       simp only [fallbackNat, hnt, Bool.false_eq_true, ↓reduceIte, sub_zero, Int.toNat_natCast]
       push_cast; rw [sq]
     exact le_trans (iInf_le _ (stationary fopp)) (hfb0 ▸ hsup)
-  · -- Certified bracket convergence
-    intro i j hij x ε hε
+  · intro i j hij x ε hε
     let g := firstArrival n K
-    let fopp : Position n → Answers n := fun _ r => decide (r = i)
-    have hopt_le_fb : ∀ y, optimum K y ≤ (fallbackNat K i j y : ℝ≥0∞) := fun y =>
-      le_trans (iInf_le _ (stationary fopp))
-        (expected_stationary_le_of_super_inv g fopp (fun _ => True) (fun _ _ _ _ => trivial)
-          (fun z => (fallbackNat K i j z : ℝ≥0∞))
+    have hfb : ∀ y, optimum K y ≤ (fallbackNat K i j y : ℝ≥0∞) := fun y =>
+      (iInf_le _ (stationary fun _ r => decide (r = i))).trans
+        (expected_stationary_le_of_super_inv g _ (fun _ => True) (fun _ _ _ _ => trivial) _
           (fun z _ ht => fallbackNat_eq_fair_opposite K hij z ht) y trivial)
-    have hopt_fin : optimum K x ≠ ⊤ :=
-      ne_top_of_le_ne_top (ENNReal.natCast_ne_top _) (hopt_le_fb x)
-    have hf_fin : expected g (stationary f) x ≠ ⊤ := by
-      rwa [hf_eq x, ← optimum_eq_valStar K x]
-    -- lo d ≤ optimum K x ≤ hi d for all d
-    have hlo_le : ∀ d, bellmanIter g (fun _ => 0) d x ≤ optimum K x := fun d => by
-      rw [optimum_eq_valStar K x]
-      exact le_iSup (fun m => bellmanIter g (fun _ => 0) m x) d
-    have hopt_le_hi : ∀ d y, optimum K y ≤ bellmanIter g (fun z => (fallbackNat K i j z : ℝ≥0∞)) d y := by
+    have hopt := optimum_eq_valStar K x
+    have hfin : optimum K x ≠ ⊤ := ne_top_of_le_ne_top (ENNReal.natCast_ne_top _) (hfb x)
+    have hhi : ∀ d y, optimum K y ≤ bellmanIter g (fun z => (fallbackNat K i j z : ℝ≥0∞)) d y := by
       intro d
       induction d with
-      | zero => intro y; exact hopt_le_fb y
+      | zero => exact hfb
       | succ d ih =>
         intro y
         rw [optimum_eq_valStar K y, valStar_bellman]
         exact bellman_mono g (fun z => by rw [← optimum_eq_valStar]; exact ih z) y
-    -- Wait: hi d ≤ truncated f d + tailCost f fallbackNat d ≤ optimum K x + tailCost f fallbackNat d
-    -- And lo d → optimum K x as d → ∞!
-    have hlo_close : ∃ D₁ : ℕ, ∀ d ≥ D₁,
-        (optimum K x).toReal - decode d (numerator g (fun _ => 0) d x) < ε / 2 := by
-      have hE_eq : ENNReal.ofReal (optimum K x).toReal = optimum K x := ENNReal.ofReal_toReal hopt_fin
-      have hE_nn : 0 ≤ (optimum K x).toReal := ENNReal.toReal_nonneg
-      have hex : ∃ D₁ : ℕ, (optimum K x).toReal - decode D₁ (numerator g (fun _ => 0) D₁ x) < ε / 2 := by
-        by_contra hall
-        push Not at hall
-        have hle : optimum K x ≤ ENNReal.ofReal ((optimum K x).toReal - ε / 2) := by
-          conv_lhs => rw [optimum_eq_valStar K x]
-          refine iSup_le (fun d => ?_)
-          have hd_fin : bellmanIter g (fun _ => 0) d x ≠ ⊤ := ne_top_of_le_ne_top hopt_fin (hlo_le d)
-          rw [← ENNReal.ofReal_toReal hd_fin]
-          apply ENNReal.ofReal_le_ofReal
-          have hd_eq : decode d (numerator g (fun _ => 0) d x) = (bellmanIter g (fun _ => 0) d x).toReal := by
-            simpa using decode_eq_toReal_bellmanIter g (fun _ => 0) d x
-          have hhall := hall d
-          change (bellmanIter g (fun _ => 0) d x).toReal ≤ (optimum K x).toReal - ε / 2
-          linarith
-        rw [← hE_eq] at hle
-        have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top hle
-        rw [ENNReal.toReal_ofReal hE_nn, ENNReal.toReal_ofReal'] at h1
-        rcases le_max_iff.mp h1 with h2 | h2
-        · linarith
-        · have h0 : (optimum K x).toReal = 0 := le_antisymm h2 hE_nn
-          have hdec0 : decode 0 (numerator g (fun _ => 0) 0 x) = 0 := by simp [decode, numerator]
-          linarith [hall 0]
-      obtain ⟨D₁, hD₁⟩ := hex
-      refine ⟨D₁, fun d hd => ?_⟩
-      have hmono : decode D₁ (numerator g (fun _ => 0) D₁ x) ≤ decode d (numerator g (fun _ => 0) d x) := by
-        have h1 : decode D₁ (numerator g (fun _ => 0) D₁ x) = (bellmanIter g (fun _ => 0) D₁ x).toReal := by
-          simpa using decode_eq_toReal_bellmanIter g (fun _ => 0) D₁ x
-        have h2 : decode d (numerator g (fun _ => 0) d x) = (bellmanIter g (fun _ => 0) d x).toReal := by
-          simpa using decode_eq_toReal_bellmanIter g (fun _ => 0) d x
-        rw [h1, h2]
-        exact ENNReal.toReal_mono (ne_top_of_le_ne_top hopt_fin (hlo_le d))
-          (bellmanIter_zero_monotone g x hd)
-      linarith
-    obtain ⟨D₁, hD₁⟩ := hlo_close
-    obtain ⟨D₂, hD₂⟩ := tailCost_sumSq_eventually_lt K (stationary f) x hf_fin
-      (fun _ => True) (fun _ _ _ _ => trivial) trivial
-      (fun y => (fallbackNat K i j y : ℝ≥0∞)) (fun y _ _ => fallbackNat_le_sumSq K i j y)
-      (ε / 2) (half_pos hε)
-    refine ⟨max D₁ D₂, ?_, ?_, ?_⟩
-    · have hlo_eq : decode (max D₁ D₂) (numerator g (fun _ => 0) (max D₁ D₂) x) =
-          (bellmanIter g (fun _ => 0) (max D₁ D₂) x).toReal := by
-        simpa using decode_eq_toReal_bellmanIter g (fun _ => 0) (max D₁ D₂) x
-      rw [hlo_eq]
-      exact ENNReal.toReal_mono hopt_fin (hlo_le (max D₁ D₂))
-    · rw [decode_eq_toReal_bellmanIter]
-      have hhi_le : bellmanIter g (fun y => (fallbackNat K i j y : ℝ≥0∞)) (max D₁ D₂) x ≤
-          expected g (stationary f) x + tailCost g (stationary f) (fun y => (fallbackNat K i j y : ℝ≥0∞)) (max D₁ D₂) [] x :=
-        le_trans (bellmanIter_le_truncated_add_tail_of_term g (stationary f)
-          (fun y => (fallbackNat K i j y : ℝ≥0∞)) (fun y ht => by simp [fallbackNat, g, ht]) (max D₁ D₂) [] x)
-          (add_le_add (le_iSup (fun m => truncated g (stationary f) m [] x) _) le_rfl)
-      have htail_lt := hD₂ (max D₁ D₂) (le_max_right D₁ D₂)
-      have hhi_fin : bellmanIter g (fun y => (fallbackNat K i j y : ℝ≥0∞)) (max D₁ D₂) x ≠ ⊤ :=
-        ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨hf_fin, ne_top_of_lt htail_lt⟩) hhi_le
-      exact ENNReal.toReal_mono hhi_fin (hopt_le_hi (max D₁ D₂) x)
-    · set d := max D₁ D₂
-      have htail_lt := hD₂ d (le_max_right D₁ D₂)
-      have htail_fin : tailCost g (stationary f) (fun y => (fallbackNat K i j y : ℝ≥0∞)) d [] x ≠ ⊤ :=
-        ne_top_of_lt htail_lt
-      have hhi_le : bellmanIter g (fun y => (fallbackNat K i j y : ℝ≥0∞)) d x ≤
-          optimum K x + tailCost g (stationary f) (fun y => (fallbackNat K i j y : ℝ≥0∞)) d [] x := by
-        rw [optimum_eq_valStar K x, ← hf_eq x]
-        exact le_trans (bellmanIter_le_truncated_add_tail_of_term g (stationary f)
-          (fun y => (fallbackNat K i j y : ℝ≥0∞)) (fun y ht => by simp [fallbackNat, g, ht]) d [] x)
-          (add_le_add (le_iSup (fun m => truncated g (stationary f) m [] x) _) le_rfl)
-      have hhi_real : decode d (numerator g (fallbackNat K i j) d x) ≤
-          (optimum K x).toReal + (tailCost g (stationary f) (fun y => (fallbackNat K i j y : ℝ≥0∞)) d [] x).toReal := by
-        rw [decode_eq_toReal_bellmanIter]
-        have h1 := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hopt_fin, htail_fin⟩) hhi_le
-        rwa [ENNReal.toReal_add hopt_fin htail_fin] at h1
-      have htail_real : (tailCost g (stationary f) (fun y => (fallbackNat K i j y : ℝ≥0∞)) d [] x).toReal < ε / 2 := by
-        have := (ENNReal.toReal_lt_toReal htail_fin ENNReal.ofReal_ne_top).mpr htail_lt
-        rwa [ENNReal.toReal_ofReal (half_pos hε).le] at this
-      have hlo_diff := hD₁ d (le_max_left D₁ D₂)
-      linarith
+    have hlo : ∀ d, bellmanIter g (fun _ => 0) d x ≤ optimum K x := fun d =>
+      hopt ▸ le_iSup (fun m => bellmanIter g (fun _ => 0) m x) d
+    have hT := ENNReal.Tendsto.sub (tendsto_const_nhds.add (tail_sum_tendsto K (stationary f) x
+      (by rwa [hf_eq, ← optimum_eq_valStar]) _ fun y _ => fallbackNat_le_sumSq K i j y))
+      (show Tendsto (fun d => bellmanIter g (fun _ => 0) d x) atTop (𝓝 (optimum K x)) by
+        rw [hopt]; exact tendsto_atTop_iSup (bellmanIter_zero_monotone g x)) (Or.inl (by simpa using hfin))
+    rw [add_zero, tsub_self] at hT
+    obtain ⟨d, hd⟩ := (hT.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hε))).exists
+    have htop : bellmanIter g (fun z => (fallbackNat K i j z : ℝ≥0∞)) d x ≠ ⊤ := by
+      rw [← numerator_eq_bellmanIter]
+      exact ENNReal.div_ne_top (ENNReal.natCast_ne_top _) (by positivity)
+    refine ⟨d, ?_, ?_, ?_⟩ <;> simp only [decode_eq_toReal_bellmanIter, Nat.cast_zero]
+    · exact ENNReal.toReal_mono hfin (hlo d)
+    · exact ENNReal.toReal_mono htop (hhi d x)
+    · rw [← ENNReal.toReal_sub_of_le ((hlo d).trans (hhi d x)) htop]
+      refine ENNReal.toReal_lt_of_lt_ofReal (lt_of_le_of_lt (tsub_le_tsub_right ?_ _) hd)
+      rw [hopt, ← hf_eq x]
+      exact (bellmanIter_le_tail g (stationary f) _ (fun y ht => by simp [fallbackNat, g, ht]) d [] x).trans
+        (add_le_add (le_iSup (fun m => truncated g (stationary f) m [] x) d) le_rfl)
 
 /-! ### Section 4: Clause 2 (`n = 2`, exact value `K^2`) -/
 
@@ -1227,28 +931,10 @@ private lemma clause2_proof :
         (fun _ _ _ _ => trivial) (fun y => (fallbackNat K 0 1 y : ℝ≥0∞))
         (fun y _ ht => fallbackNat_eq_fair_opposite K (by decide : (0 : Fin 2) ≠ 1) y ht)
         (fun _ => 0) trivial
-    have hlower : (K : ℝ≥0∞) ^ 2 ≤ optimum K (fun _ : Fin 2 => 0) := by
-      refine le_iInf (fun p => ?_)
-      by_cases hfin : expected (firstArrival 2 K) p (fun _ => 0) = ⊤
-      · rw [hfin]; exact le_top
-      · refine ENNReal.le_of_forall_pos_le_add (fun ε hε _ => ?_)
-        obtain ⟨D, hD⟩ := tailCost_sumSq_eventually_lt K p (fun _ => 0) hfin
-          (fun _ => True) (fun _ _ _ _ => trivial) trivial
-          (fun y => (fallbackNat K 0 1 y : ℝ≥0∞)) (fun y _ _ => fallbackNat_le_sumSq K 0 1 y)
-          (ε : ℝ) (by exact_mod_cast hε)
-        have hsub := subsolution_le_truncated_add_tail_inv (firstArrival 2 K) p
-          (fun _ => True) (fun _ _ _ _ => trivial)
-          (fun y => (fallbackNat K 0 1 y : ℝ≥0∞))
-          (fun y _ ht => by simp [fallbackNat, ht])
-          (fun y u _ ht => fallbackNat2_subsolution K y u ht) D [] (fun _ => 0) trivial
-        rw [hfb0] at hsub
-        have htr_le : truncated (firstArrival 2 K) p D [] (fun _ => 0) ≤
-            expected (firstArrival 2 K) p (fun _ => 0) :=
-          le_iSup (fun d => truncated (firstArrival 2 K) p d [] (fun _ => 0)) D
-        have htail_le : tailCost (firstArrival 2 K) p (fun y => (fallbackNat K 0 1 y : ℝ≥0∞)) D [] (fun _ => 0) ≤ (ε : ℝ≥0∞) := by
-          have := (hD D le_rfl).le
-          simpa using this
-        exact le_trans hsub (add_le_add htr_le htail_le)
+    have hlower : (K : ℝ≥0∞) ^ 2 ≤ optimum K (fun _ : Fin 2 => 0) :=
+      hfb0 ▸ le_optimum (fun _ => True) (fun _ _ _ _ => trivial) (fun y => (fallbackNat K 0 1 y : ℝ≥0∞))
+        (fun y _ ht => by simp [fallbackNat, ht]) (fun y u _ ht => fallbackNat2_subsolution K y u ht)
+        (fun y _ => fallbackNat_le_sumSq K 0 1 y) _ trivial
     have hopt_le_f : optimum K (fun _ : Fin 2 => 0) ≤ expected (firstArrival 2 K) (stationary f) (fun _ => 0) :=
       iInf_le _ (stationary f)
     have heq1 : optimum K (fun _ : Fin 2 => 0) = (K : ℝ≥0∞) ^ 2 :=
@@ -1785,11 +1471,6 @@ private lemma sort3_perm (a b c : ℤ) :
     sort3 a b c = (a, b, c) ∨ sort3 a b c = (a, c, b) ∨ sort3 a b c = (b, a, c) ∨
     sort3 a b c = (b, c, a) ∨ sort3 a b c = (c, a, b) ∨ sort3 a b c = (c, b, a) := by
   unfold sort3; split_ifs <;> tauto
-
-private lemma sort3_parity {a b c : ℤ} (hab : (a + b) % 2 = 0) (hbc : (b + c) % 2 = 0) :
-    ((sort3 a b c).1 + (sort3 a b c).2.1) % 2 = 0 ∧
-    ((sort3 a b c).2.1 + (sort3 a b c).2.2) % 2 = 0 := by
-  rcases sort3_perm a b c with h | h | h | h | h | h <;> rw [h] <;> dsimp only <;> omega
 
 private noncomputable def V3Real (a b c : ℤ) : ℝ :=
   let s := sort3 a b c
@@ -2423,64 +2104,21 @@ private lemma clause3_proof :
       optimum K (fun _ : Fin 3 => 0) =
         if K = 1 then 1 else ENNReal.ofReal ((9 * (K : ℝ) ^ 2 + 4) / 15) := by
   intro K hK
+  have hpar0 : SameParity3 (fun _ : Fin 3 => 0) := by simp [SameParity3]
+  have hup := expected_stationary_le_of_super_inv (firstArrival 3 K) f3 SameParity3
+    (sameParity3_move K) (V3 K) (V3_bellman_super_f3 K) (fun _ => 0) hpar0
+  have heqV : optimum K (fun _ : Fin 3 => 0) = V3 K (fun _ => 0) :=
+    le_antisymm ((iInf_le _ (stationary f3)).trans hup)
+      (le_optimum SameParity3 (sameParity3_move K) (V3 K) (fun y _ => V3_term K y) (V3_bellman_sub K)
+        (V3_le_sumSq K) _ hpar0)
   refine ⟨f3, ?_, ?_, ?_⟩
   · intro x
     refine ⟨leader3 x, ?_, ?_⟩
     · intro j; unfold leader3; split_ifs <;>
         (fin_cases j <;> dsimp only <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;> omega)
     · intro j hj; simp [f3, hj]
-  · -- expected (stationary f3) 0 = optimum K 0
-    have hpar0 : SameParity3 (fun _ : Fin 3 => 0) := by simp [SameParity3]
-    have hupper : expected (firstArrival 3 K) (stationary f3) (fun _ => 0) ≤ V3 K (fun _ => 0) :=
-      expected_stationary_le_of_super_inv (firstArrival 3 K) f3 SameParity3
-        (sameParity3_move K) (V3 K) (V3_bellman_super_f3 K) (fun _ => 0) hpar0
-    have hlower : V3 K (fun _ => 0) ≤ optimum K (fun _ : Fin 3 => 0) := by
-      refine le_iInf (fun p => ?_)
-      by_cases hfin : expected (firstArrival 3 K) p (fun _ => 0) = ⊤
-      · rw [hfin]; exact le_top
-      · refine ENNReal.le_of_forall_pos_le_add (fun ε hε _ => ?_)
-        obtain ⟨D, hD⟩ := tailCost_sumSq_eventually_lt K p (fun _ => 0) hfin
-          SameParity3 (sameParity3_move K) hpar0 (V3 K)
-          (fun y _ ht => V3_le_sumSq K y ht) (ε : ℝ) (by exact_mod_cast hε)
-        have hsub := subsolution_le_truncated_add_tail_inv (firstArrival 3 K) p
-          SameParity3 (sameParity3_move K) (V3 K)
-          (fun y _ ht => V3_term K y ht) (fun y u hy ht => V3_bellman_sub K y u hy ht)
-          D [] (fun _ => 0) hpar0
-        have htr_le : truncated (firstArrival 3 K) p D [] (fun _ => 0) ≤
-            expected (firstArrival 3 K) p (fun _ => 0) :=
-          le_iSup (fun d => truncated (firstArrival 3 K) p d [] (fun _ => 0)) D
-        have htail_le : tailCost (firstArrival 3 K) p (V3 K) D [] (fun _ => 0) ≤ (ε : ℝ≥0∞) := by
-          simpa using (hD D le_rfl).le
-        exact le_trans hsub (add_le_add htr_le htail_le)
-    have hopt_le : optimum K (fun _ : Fin 3 => 0) ≤ expected (firstArrival 3 K) (stationary f3) (fun _ => 0) :=
-      iInf_le _ (stationary f3)
-    exact le_antisymm (le_trans hupper hlower) hopt_le
-  · -- optimum K 0 = if K = 1 then 1 else ENNReal.ofReal ((9 K^2 + 4)/15)
-    have hpar0 : SameParity3 (fun _ : Fin 3 => 0) := by simp [SameParity3]
-    have hupper : optimum K (fun _ : Fin 3 => 0) ≤ V3 K (fun _ => 0) :=
-      le_trans (iInf_le _ (stationary f3))
-        (expected_stationary_le_of_super_inv (firstArrival 3 K) f3 SameParity3
-          (sameParity3_move K) (V3 K) (V3_bellman_super_f3 K) (fun _ => 0) hpar0)
-    have hlower : V3 K (fun _ => 0) ≤ optimum K (fun _ : Fin 3 => 0) := by
-      refine le_iInf (fun p => ?_)
-      by_cases hfin : expected (firstArrival 3 K) p (fun _ => 0) = ⊤
-      · rw [hfin]; exact le_top
-      · refine ENNReal.le_of_forall_pos_le_add (fun ε hε _ => ?_)
-        obtain ⟨D, hD⟩ := tailCost_sumSq_eventually_lt K p (fun _ => 0) hfin
-          SameParity3 (sameParity3_move K) hpar0 (V3 K)
-          (fun y _ ht => V3_le_sumSq K y ht) (ε : ℝ) (by exact_mod_cast hε)
-        have hsub := subsolution_le_truncated_add_tail_inv (firstArrival 3 K) p
-          SameParity3 (sameParity3_move K) (V3 K)
-          (fun y _ ht => V3_term K y ht) (fun y u hy ht => V3_bellman_sub K y u hy ht)
-          D [] (fun _ => 0) hpar0
-        have htr_le : truncated (firstArrival 3 K) p D [] (fun _ => 0) ≤
-            expected (firstArrival 3 K) p (fun _ => 0) :=
-          le_iSup (fun d => truncated (firstArrival 3 K) p d [] (fun _ => 0)) D
-        have htail_le : tailCost (firstArrival 3 K) p (V3 K) D [] (fun _ => 0) ≤ (ε : ℝ≥0∞) := by
-          simpa using (hD D le_rfl).le
-        exact le_trans hsub (add_le_add htr_le htail_le)
-    have heqV : optimum K (fun _ : Fin 3 => 0) = V3 K (fun _ => 0) := le_antisymm hupper hlower
-    rw [heqV]
+  · rw [heqV]; exact le_antisymm hup (heqV.symm.le.trans (iInf_le _ (stationary f3)))
+  · rw [heqV]
     unfold V3
     simp only [sub_zero]
     rw [V3Real_eval_sorted hK le_rfl le_rfl, show (K + K) / 2 = K by omega, Nat.sub_self, Nat.zero_div]

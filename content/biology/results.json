@@ -1,0 +1,4 @@
+{
+  "_doc": "Checked contributions to biology problems (lib/biology-core.ts BiologyResult). Regenerated from main by tools/biology_results.py (.github/workflows/results.yml) after every merge; a maintainer may add \"signed_off\": true or change \"summary\" on an entry, which later runs keep.",
+  "results": []
+}

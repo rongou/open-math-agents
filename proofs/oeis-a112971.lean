@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a112971
-import Mathlib
 
 open PowerSeries OMA.S_oeis_a112971
 
@@ -29,13 +28,13 @@ theorem Fs_eq : Fs = PowerSeries.X + Fs ^ 2 := by
       _ = PowerSeries.X + (PowerSeries.X * PowerSeries.catalanSeries) ^ 2 := by ring
   unfold Fs
   conv_lhs => rw [hc]
-  rw [map_add, map_pow, PowerSeries.map_X]
+  simp
 
 theorem Fs_const : PowerSeries.constantCoeff Fs = 0 := by
   have h1 := Fs_coeff_pow 0 1
   rw [pow_one, M_eq_zero (show 0 < 1 by norm_num), Nat.cast_zero] at h1
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-  exact h1
+  omega
 
 theorem hFs : PowerSeries.HasSubst Fs := PowerSeries.HasSubst.of_constantCoeff_zero' Fs_const
 
@@ -49,8 +48,7 @@ theorem Hs_eq1 : Hs = Fs + Hs ^ 2 := by
   exact e
 
 theorem two_eq_zero' : (2 : PowerSeries (ZMod 2)) = 0 := by
-  have h1 : (2 : PowerSeries (ZMod 2)) = PowerSeries.C (1 + 1 : ZMod 2) := by
-    rw [map_add, map_one, one_add_one_eq_two]
+  have h1 : (2 : PowerSeries (ZMod 2)) = PowerSeries.C (1 + 1 : ZMod 2) := by grind
   rw [h1, show (1 + 1 : ZMod 2) = 0 by decide, map_zero]
 
 /-- Mod 2, `H = x + H^4`: from `F = x + F^2` and `H = F + H^2`. -/
@@ -103,9 +101,7 @@ def Epar (n k : ℕ) : ZMod 2 :=
   else if k ≤ n ∧ (n - k) % 3 = 0 then (((n + (n - k) / 3).choose ((n - k) / 3) : ℕ) : ZMod 2)
   else 0
 
-theorem Epar_k0 (n : ℕ) : Epar n 0 = if n = 0 then 1 else 0 := by
-  unfold Epar
-  exact if_pos rfl
+theorem Epar_k0 (n : ℕ) : Epar n 0 = if n = 0 then 1 else 0 := by tauto
 
 theorem Epar_val (n k j : ℕ) (hk : k ≠ 0) (hj : n = k + 3 * j) :
     Epar n k = (((n + j).choose j : ℕ) : ZMod 2) := by
@@ -115,15 +111,11 @@ theorem Epar_val (n k j : ℕ) (hk : k ≠ 0) (hj : n = k + 3 * j) :
 
 theorem Epar_zero (n k : ℕ) (hk : k ≠ 0) (hc : ¬ (k ≤ n ∧ (n - k) % 3 = 0)) : Epar n k = 0 := by
   unfold Epar
-  rw [if_neg hk, if_neg hc]
+  grind
 
 theorem choose_four (i : ℕ) : (((4 * i + 4).choose (i + 1) : ℕ) : ZMod 2) = 0 := by
   have h1 := Nat.add_one_mul_choose_eq (4 * i + 3) i
-  have h2 : (4 * i + 4).choose (i + 1) = 4 * (4 * i + 3).choose i := by
-    have h4 : (4 * i + 4).choose (i + 1) * (i + 1) = 4 * (4 * i + 3).choose i * (i + 1) := by
-      rw [show 4 * i + 4 = 4 * i + 3 + 1 by ring, ← h1]
-      ring
-    exact Nat.eq_of_mul_eq_mul_right (Nat.succ_pos i) h4
+  have h2 : (4 * i + 4).choose (i + 1) = 4 * (4 * i + 3).choose i := by nlinarith
   rw [h2, Nat.cast_mul, show ((4 : ℕ) : ZMod 2) = 0 by decide, zero_mul]
 
 theorem Epar_rec (m k : ℕ) (hk : k ≤ m) :
@@ -134,11 +126,7 @@ theorem Epar_rec (m k : ℕ) (hk : k ≤ m) :
     · rw [Epar_val (m + 1) (k + 1) 0 (by omega) (by omega),
         Epar_zero (m + 1) (k + 4) (by omega) (by omega)]
       rcases Nat.eq_zero_or_pos k with hk0 | hk0
-      · subst hk0
-        have hm : m = 0 := by omega
-        subst hm
-        rw [Epar_k0, if_pos rfl]
-        simp
+      · aesop
       · rw [Epar_val m k 0 (by omega) (by omega)]
         simp
     · rw [Epar_val (m + 1) (k + 1) (i + 1) (by omega) (by omega),
@@ -218,7 +206,6 @@ theorem reindex (n : ℕ) (hn : 1 ≤ n) (φ : ℕ → ℕ) :
         φ ((n - (n - 3 * j)) / 3) else 0)
       rw [if_pos ⟨by omega, by omega, by omega⟩, show (n - (n - 3 * j)) / 3 = j by omega]
     · intro x hx y hy hxy
-      have hx' : x < (n - 1) / 3 + 1 := by simpa using hx
       have hy' : y < (n - 1) / 3 + 1 := by simpa using hy
       have hxy' : n - 3 * x = n - 3 * y := hxy
       omega
@@ -246,10 +233,7 @@ theorem log_bound (n j : ℕ) : Nat.log 2 (n + j) < n + j + 1 :=
 theorem choose_odd_of (n j : ℕ) (h : ∀ i, 1 ≤ i → ¬ (2 ^ i ≤ j % 2 ^ i + n % 2 ^ i)) :
     (n + j).choose j % 2 = 1 := by
   have hv := padicValNat_choose' (p := 2) (n := n) (k := j) (log_bound n j)
-  have h0 : padicValNat 2 ((n + j).choose j) = 0 := by
-    rw [hv, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro i hi
-    exact h i (Finset.mem_Ico.1 hi).1
+  have h0 : padicValNat 2 ((n + j).choose j) = 0 := by aesop
   have hne : (n + j).choose j ≠ 0 := (Nat.choose_pos (by omega)).ne'
   rcases Nat.mod_two_eq_zero_or_one ((n + j).choose j) with h2 | h2
   · exfalso
@@ -265,9 +249,7 @@ theorem choose_even_of (n j i : ℕ) (hi1 : 1 ≤ i) (hi : i ≤ n + j)
     exact Finset.one_le_card.2 ⟨i, Finset.mem_filter.2 ⟨Finset.mem_Ico.2 ⟨hi1, by omega⟩, h⟩⟩
   exact Nat.mod_eq_zero_of_dvd (dvd_of_one_le_padicValNat h1)
 
-theorem two_le_two_pow {i : ℕ} (hi : 1 ≤ i) : 2 ≤ 2 ^ i := by
-  calc 2 = 2 ^ 1 := (pow_one 2).symm
-    _ ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) hi
+theorem two_le_two_pow {i : ℕ} (hi : 1 ≤ i) : 2 ≤ 2 ^ i := by grind
 
 theorem P1 (r j : ℕ) (hj : j < 2 ^ r) : (2 ^ r + j).choose j % 2 = 1 := by
   apply choose_odd_of
@@ -283,21 +265,18 @@ theorem P1 (r j : ℕ) (hj : j < 2 ^ r) : (2 ^ r + j).choose j % 2 = 1 := by
 
 theorem P2 (r j : ℕ) (hj : j < 2 ^ (r + 1)) :
     (2 ^ (r + 1) + 1 + j).choose j % 2 = if j % 2 = 0 then 1 else 0 := by
-  have hQ : 2 ^ (r + 1) = 2 * 2 ^ r := by ring
   have hpos : 1 ≤ 2 ^ r := Nat.one_le_two_pow
   split_ifs with hj2
   · apply choose_odd_of
     intro i hi
-    have h2i : 2 ≤ 2 ^ i := two_le_two_pow hi
     by_cases hir : i ≤ r + 1
     · obtain ⟨t, ht⟩ := pow_dvd_pow 2 hir
-      have hn : (2 ^ (r + 1) + 1) % 2 ^ i = 1 := by
-        rw [ht, add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (show 1 < 2 ^ i by omega)]
+      have hn : (2 ^ (r + 1) + 1) % 2 ^ i = 1 := by aesop
       rw [hn]
       have h1 := Nat.mod_lt j (Nat.two_pow_pos i)
       have h2 : j % 2 ^ i % 2 = 0 := by
         rw [Nat.mod_mod_of_dvd j (dvd_pow_self 2 (show i ≠ 0 by omega))]
-        exact hj2
+        omega
       have h3 : 2 ^ i % 2 = 0 := Nat.mod_eq_zero_of_dvd (dvd_pow_self 2 (show i ≠ 0 by omega))
       omega
     · have h1 : 2 ^ (r + 2) ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) (by omega)
@@ -312,12 +291,7 @@ theorem P2 (r j : ℕ) (hj : j < 2 ^ (r + 1)) :
 
 theorem P3 (n r j : ℕ) (hn : n % 2 ^ r = 2 ^ r - 1) (hj1 : 1 ≤ j) (hj : j < 2 ^ r) :
     (n + j).choose j % 2 = 0 := by
-  have hr : 1 ≤ r := by
-    rcases Nat.eq_zero_or_pos r with h0 | h0
-    · subst h0
-      rw [pow_zero] at hj
-      omega
-    · exact h0
+  have hr : 1 ≤ r := by grind
   have hlt : r < 2 ^ r := Nat.lt_two_pow_self
   have hle : n % 2 ^ r ≤ n := Nat.mod_le n (2 ^ r)
   apply choose_even_of n j r hr (by omega)
@@ -352,7 +326,7 @@ theorem part1 (r : ℕ) : a (2 ^ r) = A005578 r := by
   have hpos : 1 ≤ 2 ^ r := Nat.one_le_two_pow
   have h3 : 2 ^ r % 3 ≠ 0 := by
     have := (A_aux r).2
-    split_ifs at this <;> omega
+    grind
   rw [a_formula (2 ^ r) hpos, (A_aux r).1]
   have hall : ∀ j ∈ Finset.range ((2 ^ r - 1) / 3 + 1), (2 ^ r + j).choose j % 2 = 1 := by
     intro j hj
@@ -362,7 +336,6 @@ theorem part1 (r : ℕ) : a (2 ^ r) = A005578 r := by
   omega
 
 theorem part2 (r : ℕ) : a (2 ^ (r + 1) + 1) = A005578 r := by
-  have hp : 2 ^ (r + 1) = 2 * 2 ^ r := by ring
   have hpos : 1 ≤ 2 ^ r := Nat.one_le_two_pow
   rw [a_formula (2 ^ (r + 1) + 1) (by omega), (A_aux r).1]
   rw [show (2 ^ (r + 1) + 1 - 1) / 3 = 2 ^ (r + 1) / 3 by omega]
@@ -385,9 +358,7 @@ theorem part3 (r : ℕ) : a (2 ^ r - 1) = 1 := by
     · intro j hj hj0
       rw [Finset.mem_range] at hj
       exact P3 (2 ^ r - 1) r j (Nat.mod_eq_of_lt (by omega)) (by omega) (by omega)
-    · intro h
-      exfalso
-      exact h (Finset.mem_range.2 (by omega))
+    · simp
 
 theorem part4 (r : ℕ) : a (3 * 2 ^ r - 1) = 1 := by
   have hpos : 1 ≤ 2 ^ r := Nat.one_le_two_pow
@@ -399,9 +370,7 @@ theorem part4 (r : ℕ) : a (3 * 2 ^ r - 1) = 1 := by
       rw [show 3 * 2 ^ r - 1 = (2 ^ r - 1) + 2 ^ r * 2 by omega, Nat.add_mul_mod_self_left,
         Nat.mod_eq_of_lt (by omega)]
     exact P3 (3 * 2 ^ r - 1) r j hmod (by omega) (by omega)
-  · intro h
-    exfalso
-    exact h (Finset.mem_range.2 (by omega))
+  · simp
 
 end OMA.A112971Proof
 

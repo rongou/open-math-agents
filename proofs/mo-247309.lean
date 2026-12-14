@@ -6,14 +6,14 @@ open OMA.S_mo_247309
 
 /-! ### Helper for constructing OrderIso from a strictly monotone surjection -/
 
-private noncomputable def orderIsoOfStrictMonoSurj {α β : Type} [LinearOrder α] [LinearOrder β]
+private noncomputable def q0 {α β : Type} [LinearOrder α] [LinearOrder β]
     (f : α → β) (hf : StrictMono f) (hsurj : Function.Surjective f) : α ≃o β where
   toEquiv := Equiv.ofBijective f ⟨hf.injective, hsurj⟩
   map_rel_iff' := by
     intro a b
     exact hf.le_iff_le
 
-private lemma sigmaLex_lt_cases {ι : Type} {α : ι → Type} [LinearOrder ι]
+private lemma q1 {ι : Type} {α : ι → Type} [LinearOrder ι]
     [∀ i, LinearOrder (α i)] {i j : ι} {a : α i} {b : α j}
     (h : toLex (⟨i, a⟩ : Σ k, α k) < toLex ⟨j, b⟩) :
     i < j ∨ ∃ hij : i = j, hij ▸ a < b := by
@@ -21,27 +21,27 @@ private lemma sigmaLex_lt_cases {ι : Type} {α : ι → Type} [LinearOrder ι]
   | left _ _ hij => exact Or.inl hij
   | right _ _ hab => exact Or.inr ⟨rfl, hab⟩
 
-private lemma sigmaLex_lt_left {ι : Type} {α : ι → Type} [LinearOrder ι]
+private lemma q2 {ι : Type} {α : ι → Type} [LinearOrder ι]
     [∀ i, LinearOrder (α i)] {i j : ι} (a : α i) (b : α j) (h : i < j) :
     toLex (⟨i, a⟩ : Σ k, α k) < toLex ⟨j, b⟩ :=
   Sigma.Lex.left a b h
 
-private lemma sigmaLex_lt_right {ι : Type} {α : ι → Type} [LinearOrder ι]
+private lemma q3 {ι : Type} {α : ι → Type} [LinearOrder ι]
     [∀ i, LinearOrder (α i)] {i : ι} {a b : α i} (h : a < b) :
     toLex (⟨i, a⟩ : Σ k, α k) < toLex ⟨i, b⟩ :=
   Sigma.Lex.right a b h
 
 /-! ### Closure properties of InS -/
 
-private lemma inS_of_iso {α β : Type} [LinearOrder α] [LinearOrder β]
+private lemma q4 {α β : Type} [LinearOrder α] [LinearOrder β]
     (e : α ≃o β) (h : InS β) : InS α := by
   rcases h with ⟨γ, inst, hgen, ⟨e'⟩⟩
   exact ⟨γ, inst, hgen, ⟨e.trans e'⟩⟩
 
-private lemma inS_unit : InS Unit :=
+private lemma q5 : InS Unit :=
   ⟨Unit, inferInstance, Generated.unit, ⟨OrderIso.refl Unit⟩⟩
 
-private lemma inS_dual {α : Type} [LinearOrder α] (h : InS α) : InS αᵒᵈ := by
+private lemma q6 {α : Type} [LinearOrder α] (h : InS α) : InS αᵒᵈ := by
   rcases h with ⟨β, inst, hgen, ⟨e⟩⟩
   let _ : LinearOrder β := inst
   refine ⟨βᵒᵈ, inferInstance, Generated.dual hgen, ⟨?_⟩⟩
@@ -55,14 +55,14 @@ private lemma inS_dual {α : Type} [LinearOrder α] (h : InS α) : InS αᵒᵈ 
           OrderDual.ofDual b ≤ OrderDual.ofDual a
         exact e.map_rel_iff }
 
-private lemma inS_sum {α β : Type} [LinearOrder α] [LinearOrder β]
+private lemma q7 {α β : Type} [LinearOrder α] [LinearOrder β]
     (hα : InS α) (hβ : InS β) : InS (α ⊕ₗ β) := by
   rcases hα with ⟨α', instα, hgenα, ⟨eα⟩⟩
   rcases hβ with ⟨β', instβ, hgenβ, ⟨eβ⟩⟩
   let _ : LinearOrder α' := instα
   let _ : LinearOrder β' := instβ
   refine ⟨α' ⊕ₗ β', inferInstance, Generated.sum hgenα hgenβ, ⟨?_⟩⟩
-  refine orderIsoOfStrictMonoSurj
+  refine q0
     (fun x => toLex (Sum.map eα eβ (ofLex x))) ?_ ?_
   · intro x y hxy
     obtain ⟨x, rfl⟩ := toLex.surjective x
@@ -86,7 +86,7 @@ private lemma inS_sum {α β : Type} [LinearOrder α] [LinearOrder β]
     | inl a' => exact ⟨toLex (Sum.inl (eα.symm a')), by simp⟩
     | inr b' => exact ⟨toLex (Sum.inr (eβ.symm b')), by simp⟩
 
-private lemma inS_omegaSum {α : ℕ → Type} [∀ n, LinearOrder (α n)]
+private lemma q8 {α : ℕ → Type} [∀ n, LinearOrder (α n)]
     (h : ∀ n, InS (α n)) : InS (Σₗ (n : ℕ), α n) := by
   let β : ℕ → Type := fun n => (h n).choose
   let inst : ∀ n, LinearOrder (β n) := fun n => (h n).choose_spec.choose
@@ -94,44 +94,44 @@ private lemma inS_omegaSum {α : ℕ → Type} [∀ n, LinearOrder (α n)]
   have hgen : ∀ n, Generated (β n) (inst n) := fun n => (h n).choose_spec.choose_spec.1
   let e : ∀ n, α n ≃o β n := fun n => Classical.choice (h n).choose_spec.choose_spec.2
   refine ⟨Σₗ (n : ℕ), β n, inferInstance, Generated.omegaSum hgen, ⟨?_⟩⟩
-  refine orderIsoOfStrictMonoSurj
+  refine q0
     (fun x => toLex ⟨(ofLex x).1, e (ofLex x).1 (ofLex x).2⟩) ?_ ?_
   · intro x y hxy
     obtain ⟨⟨i, a⟩, rfl⟩ := toLex.surjective x
     obtain ⟨⟨j, b⟩, rfl⟩ := toLex.surjective y
-    rcases sigmaLex_lt_cases hxy with hij | ⟨rfl, hab⟩
-    · exact sigmaLex_lt_left _ _ hij
-    · exact sigmaLex_lt_right ((e i).strictMono hab)
+    rcases q1 hxy with hij | ⟨rfl, hab⟩
+    · exact q2 _ _ hij
+    · exact q3 ((e i).strictMono hab)
   · intro y
     obtain ⟨⟨n, b⟩, rfl⟩ := toLex.surjective y
     exact ⟨toLex ⟨n, (e n).symm b⟩,
       congrArg (fun z => toLex (⟨n, z⟩ : Σ k, β k)) ((e n).apply_symm_apply b)⟩
 
-private lemma inS_finSum :
+private lemma q9 :
     ∀ (k : ℕ) (α : Fin (k + 1) → Type) [∀ i, LinearOrder (α i)],
       (∀ i, InS (α i)) → InS (Σₗ (i : Fin (k + 1)), α i)
   | 0, α, _, h => by
     have e : α 0 ≃o Σₗ (i : Fin 1), α i := by
-      refine orderIsoOfStrictMonoSurj (fun a => toLex ⟨0, a⟩) ?_ ?_
+      refine q0 (fun a => toLex ⟨0, a⟩) ?_ ?_
       · intro a b hab
-        exact sigmaLex_lt_right hab
+        exact q3 hab
       · intro x
         obtain ⟨⟨i, a⟩, rfl⟩ := toLex.surjective x
         have hi : i = 0 := Fin.eq_zero i
         subst hi
         exact ⟨a, rfl⟩
-    exact inS_of_iso e.symm (h 0)
+    exact q4 e.symm (h 0)
   | k + 1, α, _, h => by
     have hrest : InS (Σₗ (i : Fin (k + 1)), α i.succ) :=
-      inS_finSum k (fun i => α i.succ) (fun i => h i.succ)
+      q9 k (fun i => α i.succ) (fun i => h i.succ)
     have hsum : InS (α 0 ⊕ₗ Σₗ (i : Fin (k + 1)), α i.succ) :=
-      inS_sum (h 0) hrest
+      q7 (h 0) hrest
     let f : (α 0 ⊕ₗ Σₗ (i : Fin (k + 1)), α i.succ) → Σₗ (i : Fin (k + 2)), α i :=
       fun x => match ofLex x with
         | Sum.inl a => toLex ⟨0, a⟩
         | Sum.inr y => toLex ⟨(ofLex y).1.succ, (ofLex y).2⟩
     have e : (α 0 ⊕ₗ Σₗ (i : Fin (k + 1)), α i.succ) ≃o Σₗ (i : Fin (k + 2)), α i := by
-      refine orderIsoOfStrictMonoSurj f ?_ ?_
+      refine q0 f ?_ ?_
       · intro x y hxy
         obtain ⟨x, rfl⟩ := toLex.surjective x
         obtain ⟨y, rfl⟩ := toLex.surjective y
@@ -139,10 +139,10 @@ private lemma inS_finSum :
         | inl a =>
           cases y with
           | inl a' =>
-            exact sigmaLex_lt_right (Sum.Lex.inl_lt_inl_iff.mp hxy)
+            exact q3 (Sum.Lex.inl_lt_inl_iff.mp hxy)
           | inr z =>
             obtain ⟨⟨j, b⟩, rfl⟩ := toLex.surjective z
-            exact sigmaLex_lt_left _ _ (Fin.succ_pos j)
+            exact q2 _ _ (Fin.succ_pos j)
         | inr z =>
           cases y with
           | inl a' =>
@@ -151,9 +151,9 @@ private lemma inS_finSum :
             have hlt : z < z' := Sum.Lex.inr_lt_inr_iff.mp hxy
             obtain ⟨⟨i, a⟩, rfl⟩ := toLex.surjective z
             obtain ⟨⟨j, b⟩, rfl⟩ := toLex.surjective z'
-            rcases sigmaLex_lt_cases hlt with hij | ⟨rfl, hab⟩
-            · exact sigmaLex_lt_left _ _ (Fin.succ_lt_succ_iff.mpr hij)
-            · exact sigmaLex_lt_right hab
+            rcases q1 hlt with hij | ⟨rfl, hab⟩
+            · exact q2 _ _ (Fin.succ_lt_succ_iff.mpr hij)
+            · exact q3 hab
       · intro y
         obtain ⟨⟨i, a⟩, rfl⟩ := toLex.surjective y
         refine Fin.cases ?_ ?_ i a
@@ -161,11 +161,11 @@ private lemma inS_finSum :
           exact ⟨toLex (Sum.inl a), rfl⟩
         · intro j a
           exact ⟨toLex (Sum.inr (toLex ⟨j, a⟩)), rfl⟩
-    exact inS_of_iso e.symm hsum
+    exact q4 e.symm hsum
 
 /-! ### Closure of InS under all nonempty subtypes and order embeddings -/
 
-private lemma generated_subtype {α : Type} {inst : LinearOrder α} (h : Generated α inst) :
+private lemma q10 {α : Type} {inst : LinearOrder α} (h : Generated α inst) :
     ∀ (P : α → Prop), (∃ x, P x) →
       let _ : LinearOrder α := inst
       InS { x : α // P x } := by
@@ -178,7 +178,7 @@ private lemma generated_subtype {α : Type} {inst : LinearOrder α} (h : Generat
         left_inv := fun x => by ext
         right_inv := fun _ => rfl
         map_rel_iff' := fun {a b} => by simp }
-    exact inS_of_iso e inS_unit
+    exact q4 e q5
   | @dual α instα _ ih =>
     intro P ⟨x₀, hx₀⟩
     have hsub : InS { x : α // P (OrderDual.toDual x) } :=
@@ -189,7 +189,7 @@ private lemma generated_subtype {α : Type} {inst : LinearOrder α} (h : Generat
         left_inv := fun x => by ext; simp
         right_inv := fun _ => rfl
         map_rel_iff' := fun {_ _} => Iff.rfl }
-    exact inS_of_iso e (inS_dual hsub)
+    exact q4 e (q6 hsub)
   | @sum α β instα instβ _ _ ihα ihβ =>
     intro P ⟨x₀, hx₀⟩
     let PL : α → Prop := fun a => P (toLex (Sum.inl a))
@@ -203,7 +203,7 @@ private lemma generated_subtype {α : Type} {inst : LinearOrder α} (h : Generat
             | Sum.inl a => ⟨toLex (Sum.inl a.1), a.2⟩
             | Sum.inr b => ⟨toLex (Sum.inr b.1), b.2⟩
         have e : ({ a : α // PL a } ⊕ₗ { b : β // PR b }) ≃o { x : α ⊕ₗ β // P x } := by
-          refine orderIsoOfStrictMonoSurj f ?_ ?_
+          refine q0 f ?_ ?_
           · intro u v huv
             obtain ⟨u, rfl⟩ := toLex.surjective u
             obtain ⟨v, rfl⟩ := toLex.surjective v
@@ -230,10 +230,10 @@ private lemma generated_subtype {α : Type} {inst : LinearOrder α} (h : Generat
             cases x with
             | inl a => exact ⟨toLex (Sum.inl ⟨a, hx⟩), rfl⟩
             | inr b => exact ⟨toLex (Sum.inr ⟨b, hx⟩), rfl⟩
-        exact inS_of_iso e.symm (inS_sum h1 h2)
+        exact q4 e.symm (q7 h1 h2)
       · have h1 := ihα PL hL
         have e : { a : α // PL a } ≃o { x : α ⊕ₗ β // P x } := by
-          refine orderIsoOfStrictMonoSurj (fun a => ⟨toLex (Sum.inl a.1), a.2⟩) ?_ ?_
+          refine q0 (fun a => ⟨toLex (Sum.inl a.1), a.2⟩) ?_ ?_
           · intro a b hab
             exact Sum.Lex.inl_lt_inl_iff.mpr hab
           · intro ⟨x, hx⟩
@@ -241,11 +241,11 @@ private lemma generated_subtype {α : Type} {inst : LinearOrder α} (h : Generat
             cases x with
             | inl a => exact ⟨⟨a, hx⟩, rfl⟩
             | inr b => exact absurd ⟨b, hx⟩ hR
-        exact inS_of_iso e.symm h1
+        exact q4 e.symm h1
     · by_cases hR : ∃ b, PR b
       · have h2 := ihβ PR hR
         have e : { b : β // PR b } ≃o { x : α ⊕ₗ β // P x } := by
-          refine orderIsoOfStrictMonoSurj (fun b => ⟨toLex (Sum.inr b.1), b.2⟩) ?_ ?_
+          refine q0 (fun b => ⟨toLex (Sum.inr b.1), b.2⟩) ?_ ?_
           · intro a b hab
             exact Sum.Lex.inr_lt_inr_iff.mpr hab
           · intro ⟨x, hx⟩
@@ -253,7 +253,7 @@ private lemma generated_subtype {α : Type} {inst : LinearOrder α} (h : Generat
             cases x with
             | inl a => exact absurd ⟨a, hx⟩ hL
             | inr b => exact ⟨⟨b, hx⟩, rfl⟩
-        exact inS_of_iso e.symm h2
+        exact q4 e.symm h2
       · exfalso
         obtain ⟨x₀, rfl⟩ := toLex.surjective x₀
         cases x₀ with
@@ -278,17 +278,17 @@ private lemma generated_subtype {α : Type} {inst : LinearOrder α} (h : Generat
       have hγ : ∀ i, InS (γ i) := fun i => by
         have hiK : (eF i).1 ∈ K := hKfin.mem_toFinset.mp (eF i).2
         exact ih (eF i).1 (fun a => P (toLex ⟨(eF i).1, a⟩)) hiK
-      have hfin : InS (Σₗ (i : Fin (m + 1)), γ i) := inS_finSum m γ hγ
+      have hfin : InS (Σₗ (i : Fin (m + 1)), γ i) := q9 m γ hγ
       let f : (Σₗ (i : Fin (m + 1)), γ i) → { x : Σₗ (n : ℕ), α n // P x } :=
         fun y => ⟨toLex ⟨(eF (ofLex y).1).1, (ofLex y).2.1⟩, (ofLex y).2.2⟩
       have e : (Σₗ (i : Fin (m + 1)), γ i) ≃o { x : Σₗ (n : ℕ), α n // P x } := by
-        refine orderIsoOfStrictMonoSurj f ?_ ?_
+        refine q0 f ?_ ?_
         · intro u v huv
           obtain ⟨⟨i, a⟩, rfl⟩ := toLex.surjective u
           obtain ⟨⟨j, b⟩, rfl⟩ := toLex.surjective v
-          rcases sigmaLex_lt_cases huv with hij | ⟨rfl, hab⟩
-          · exact sigmaLex_lt_left a.1 b.1 (eF.strictMono hij)
-          · exact sigmaLex_lt_right hab
+          rcases q1 huv with hij | ⟨rfl, hab⟩
+          · exact q2 a.1 b.1 (eF.strictMono hij)
+          · exact q3 hab
         · intro ⟨x, hx⟩
           obtain ⟨⟨n, a⟩, rfl⟩ := toLex.surjective x
           have hnF : n ∈ F := hKfin.mem_toFinset.mpr ⟨a, hx⟩
@@ -297,7 +297,7 @@ private lemma generated_subtype {α : Type} {inst : LinearOrder α} (h : Generat
           rcases hex with ⟨i, hi⟩
           subst hi
           exact ⟨toLex ⟨i, ⟨a, hx⟩⟩, rfl⟩
-      exact inS_of_iso e.symm hfin
+      exact q4 e.symm hfin
     · have hKinf : K.Infinite := hKfin
       let g : ℕ → ℕ := Nat.nth (· ∈ K)
       have hg_mono : StrictMono g := Nat.nth_strictMono hKinf
@@ -306,79 +306,79 @@ private lemma generated_subtype {α : Type} {inst : LinearOrder α} (h : Generat
       let γ : ℕ → Type := fun k => { a : α (g k) // P (toLex ⟨g k, a⟩) }
       have hγ : ∀ k, InS (γ k) := fun k =>
         ih (g k) (fun a => P (toLex ⟨g k, a⟩)) (hg_mem k)
-      have hom : InS (Σₗ (k : ℕ), γ k) := inS_omegaSum hγ
+      have hom : InS (Σₗ (k : ℕ), γ k) := q8 hγ
       let f : (Σₗ (k : ℕ), γ k) → { x : Σₗ (n : ℕ), α n // P x } :=
         fun y => ⟨toLex ⟨g (ofLex y).1, (ofLex y).2.1⟩, (ofLex y).2.2⟩
       have e : (Σₗ (k : ℕ), γ k) ≃o { x : Σₗ (n : ℕ), α n // P x } := by
-        refine orderIsoOfStrictMonoSurj f ?_ ?_
+        refine q0 f ?_ ?_
         · intro u v huv
           obtain ⟨⟨i, a⟩, rfl⟩ := toLex.surjective u
           obtain ⟨⟨j, b⟩, rfl⟩ := toLex.surjective v
-          rcases sigmaLex_lt_cases huv with hij | ⟨rfl, hab⟩
-          · exact sigmaLex_lt_left a.1 b.1 (hg_mono hij)
-          · exact sigmaLex_lt_right hab
+          rcases q1 huv with hij | ⟨rfl, hab⟩
+          · exact q2 a.1 b.1 (hg_mono hij)
+          · exact q3 hab
         · intro ⟨x, hx⟩
           obtain ⟨⟨n, a⟩, rfl⟩ := toLex.surjective x
           have hnK : n ∈ K := ⟨a, hx⟩
           rw [← hg_range] at hnK
           rcases hnK with ⟨k, rfl⟩
           exact ⟨toLex ⟨k, ⟨a, hx⟩⟩, rfl⟩
-      exact inS_of_iso e.symm hom
+      exact q4 e.symm hom
 
-private lemma inS_subtype {α : Type} [LinearOrder α] (h : InS α)
+private lemma q11 {α : Type} [LinearOrder α] (h : InS α)
     (P : α → Prop) (hP : ∃ x, P x) : InS { x : α // P x } := by
   rcases h with ⟨β, inst, hgen, ⟨e⟩⟩
   let _ : LinearOrder β := inst
   obtain ⟨x₀, hx₀⟩ := hP
   have hsub : InS { y : β // P (e.symm y) } :=
-    generated_subtype hgen (fun y => P (e.symm y)) ⟨e x₀, by simpa using hx₀⟩
+    q10 hgen (fun y => P (e.symm y)) ⟨e x₀, by simpa using hx₀⟩
   have e' : { x : α // P x } ≃o { y : β // P (e.symm y) } :=
     { toFun := fun x => ⟨e x.1, by simpa using x.2⟩
       invFun := fun y => ⟨e.symm y.1, y.2⟩
       left_inv := fun x => by ext; simp
       right_inv := fun y => by ext; simp
       map_rel_iff' := fun {_ _} => e.map_rel_iff }
-  exact inS_of_iso e' hsub
+  exact q4 e' hsub
 
-private lemma inS_of_orderEmbedding {α β : Type} [LinearOrder α] [LinearOrder β]
+private lemma q12 {α β : Type} [LinearOrder α] [LinearOrder β]
     [Nonempty α] (f : α ↪o β) (hβ : InS β) : InS α := by
   obtain ⟨a₀⟩ := ‹Nonempty α›
   have hsub : InS { y : β // y ∈ Set.range f } :=
-    inS_subtype hβ (fun y => y ∈ Set.range f) ⟨f a₀, a₀, rfl⟩
+    q11 hβ (fun y => y ∈ Set.range f) ⟨f a₀, a₀, rfl⟩
   have e : α ≃o { y : β // y ∈ Set.range f } := by
-    refine orderIsoOfStrictMonoSurj (fun a => ⟨f a, a, rfl⟩) ?_ ?_
+    refine q0 (fun a => ⟨f a, a, rfl⟩) ?_ ?_
     · intro a b hab
       exact f.strictMono hab
     · rintro ⟨y, a, rfl⟩
       exact ⟨a, rfl⟩
-  exact inS_of_iso e hsub
+  exact q4 e hsub
 
-private lemma inS_subtype_congr {α : Type} [LinearOrder α] {P Q : α → Prop}
+private lemma q13 {α : Type} [LinearOrder α] {P Q : α → Prop}
     (hPQ : ∀ x, P x ↔ Q x) (h : InS { x : α // P x }) : InS { x : α // Q x } :=
-  inS_of_iso
+  q4
     { toFun := fun x => ⟨x.1, (hPQ x.1).mpr x.2⟩
       invFun := fun x => ⟨x.1, (hPQ x.1).mp x.2⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl
       map_rel_iff' := fun {_ _} => Iff.rfl } h
 
-private lemma inS_subtype_mono {α : Type} [LinearOrder α] {P Q : α → Prop}
+private lemma q14 {α : Type} [LinearOrder α] {P Q : α → Prop}
     (hPQ : ∀ x, P x → Q x) (hP : ∃ x, P x) (h : InS { x : α // Q x }) :
     InS { x : α // P x } := by
   obtain ⟨x₀, hx₀⟩ := hP
   have : Nonempty { x : α // P x } := ⟨⟨x₀, hx₀⟩⟩
   let f : { x : α // P x } → { x : α // Q x } := fun x => ⟨x.1, hPQ x.1 x.2⟩
-  exact inS_of_orderEmbedding (OrderEmbedding.ofStrictMono f fun _ _ hlt => hlt) h
+  exact q12 (OrderEmbedding.ofStrictMono f fun _ _ hlt => hlt) h
 
 /-! ### Direction 1: InS L -> Countable L /\ Nonempty L /\ IsScattered L -/
 
-private def ratSquash (q : ℚ) : ℚ := q / (1 + |q|)
+private def q15 (q : ℚ) : ℚ := q / (1 + |q|)
 
-private lemma ratSquash_bounds (q : ℚ) : -1 < ratSquash q ∧ ratSquash q < 1 := by
+private lemma q16 (q : ℚ) : -1 < q15 q ∧ q15 q < 1 := by
   have hpos : (0 : ℚ) < 1 + |q| := by
     have : (0 : ℚ) ≤ |q| := abs_nonneg q
     linarith
-  unfold ratSquash
+  unfold q15
   constructor
   · rw [lt_div_iff₀ hpos]
     have : -|q| ≤ q := neg_abs_le q
@@ -387,9 +387,9 @@ private lemma ratSquash_bounds (q : ℚ) : -1 < ratSquash q ∧ ratSquash q < 1 
     have : q ≤ |q| := le_abs_self q
     linarith
 
-private lemma ratSquash_strictMono : StrictMono ratSquash := by
+private lemma q17 : StrictMono q15 := by
   intro p q hpq
-  unfold ratSquash
+  unfold q15
   have hp : (0 : ℚ) < 1 + |p| := by have := abs_nonneg p; linarith
   have hq : (0 : ℚ) < 1 + |q| := by have := abs_nonneg q; linarith
   rw [div_lt_div_iff₀ hp hq]
@@ -405,25 +405,25 @@ private lemma ratSquash_strictMono : StrictMono ratSquash := by
       rw [abs_of_neg hp0, abs_of_neg hq0]
       linarith
 
-private def ratToOpen (a b : ℚ) (q : ℚ) : ℚ :=
-  (a + b) / 2 + (b - a) / 2 * ratSquash q
+private def q18 (a b : ℚ) (q : ℚ) : ℚ :=
+  (a + b) / 2 + (b - a) / 2 * q15 q
 
-private lemma ratToOpen_strictMono {a b : ℚ} (hab : a < b) :
-    StrictMono (ratToOpen a b) := by
+private lemma q19 {a b : ℚ} (hab : a < b) :
+    StrictMono (q18 a b) := by
   intro p q hpq
-  unfold ratToOpen
+  unfold q18
   have hba : (0 : ℚ) < (b - a) / 2 := by linarith
-  have hmul := mul_lt_mul_of_pos_left (ratSquash_strictMono hpq) hba
+  have hmul := mul_lt_mul_of_pos_left (q17 hpq) hba
   linarith
 
-private lemma ratToOpen_bounds {a b : ℚ} (hab : a < b) (q : ℚ) :
-    a < ratToOpen a b q ∧ ratToOpen a b q < b := by
-  unfold ratToOpen
-  obtain ⟨h1, h2⟩ := ratSquash_bounds q
+private lemma q20 {a b : ℚ} (hab : a < b) (q : ℚ) :
+    a < q18 a b q ∧ q18 a b q < b := by
+  unfold q18
+  obtain ⟨h1, h2⟩ := q16 q
   have hba : (0 : ℚ) < (b - a) / 2 := by linarith
   constructor <;> nlinarith
 
-private lemma sigmaLex_fst_le_of_lt {α : ℕ → Type} [∀ n, LinearOrder (α n)]
+private lemma q21 {α : ℕ → Type} [∀ n, LinearOrder (α n)]
     {x y : Σₗ (n : ℕ), α n} (h : x < y) : (ofLex x).1 ≤ (ofLex y).1 := by
   obtain ⟨⟨i, a⟩, rfl⟩ := toLex.surjective x
   obtain ⟨⟨j, b⟩, rfl⟩ := toLex.surjective y
@@ -431,7 +431,7 @@ private lemma sigmaLex_fst_le_of_lt {α : ℕ → Type} [∀ n, LinearOrder (α 
   | left _ _ hij => exact hij.le
   | right _ _ => exact le_rfl
 
-private lemma generated_props {α : Type} {inst : LinearOrder α} (h : Generated α inst) :
+private lemma q22 {α : Type} {inst : LinearOrder α} (h : Generated α inst) :
     Countable α ∧ Nonempty α ∧ @IsScattered α inst := by
   induction h with
   | unit =>
@@ -464,13 +464,13 @@ private lemma generated_props {α : Type} {inst : LinearOrder α} (h : Generated
         | inr b =>
           exact ⟨b, hy.symm⟩
       have hab : q₀ < q₀ + 1 := by linarith
-      let g : ℚ → β := fun q => (hgt (ratToOpen q₀ (q₀ + 1) q) (ratToOpen_bounds hab q).1).choose
-      have hg_eq : ∀ q, f (ratToOpen q₀ (q₀ + 1) q) = toLex (Sum.inr (g q)) := fun q =>
-        (hgt (ratToOpen q₀ (q₀ + 1) q) (ratToOpen_bounds hab q).1).choose_spec
+      let g : ℚ → β := fun q => (hgt (q18 q₀ (q₀ + 1) q) (q20 hab q).1).choose
+      have hg_eq : ∀ q, f (q18 q₀ (q₀ + 1) q) = toLex (Sum.inr (g q)) := fun q =>
+        (hgt (q18 q₀ (q₀ + 1) q) (q20 hab q).1).choose_spec
       have hg_mono : StrictMono g := by
         intro p q hpq
-        have hlt : f (ratToOpen q₀ (q₀ + 1) p) < f (ratToOpen q₀ (q₀ + 1) q) :=
-          f.strictMono (ratToOpen_strictMono hab hpq)
+        have hlt : f (q18 q₀ (q₀ + 1) p) < f (q18 q₀ (q₀ + 1) q) :=
+          f.strictMono (q19 hab hpq)
         rw [hg_eq p, hg_eq q] at hlt
         exact Sum.Lex.inr_lt_inr_iff.mp hlt
       exact hSβ.false (OrderEmbedding.ofStrictMono g hg_mono)
@@ -497,21 +497,21 @@ private lemma generated_props {α : Type} {inst : LinearOrder α} (h : Generated
         ¬ (∀ q : ℚ, a < q → q < b → (ofLex (f q)).1 = k) := by
       intro k a b hab hconst
       let g : ℚ → α k := fun q =>
-        cast (congrArg α (hconst (ratToOpen a b q) (ratToOpen_bounds hab q).1
-          (ratToOpen_bounds hab q).2)) (ofLex (f (ratToOpen a b q))).2
-      have hg_eq : ∀ q : ℚ, f (ratToOpen a b q) = toLex ⟨k, g q⟩ := by
+        cast (congrArg α (hconst (q18 a b q) (q20 hab q).1
+          (q20 hab q).2)) (ofLex (f (q18 a b q))).2
+      have hg_eq : ∀ q : ℚ, f (q18 a b q) = toLex ⟨k, g q⟩ := by
         intro q
         apply ofLex.injective
         simp only [ofLex_toLex]
-        refine Sigma.ext (hconst _ (ratToOpen_bounds hab q).1 (ratToOpen_bounds hab q).2) ?_
+        refine Sigma.ext (hconst _ (q20 hab q).1 (q20 hab q).2) ?_
         dsimp [g]
         exact (cast_heq _ _).symm
       have hg_mono : StrictMono g := by
         intro p q hpq
-        have hlt : f (ratToOpen a b p) < f (ratToOpen a b q) :=
-          f.strictMono (ratToOpen_strictMono hab hpq)
+        have hlt : f (q18 a b p) < f (q18 a b q) :=
+          f.strictMono (q19 hab hpq)
         rw [hg_eq p, hg_eq q] at hlt
-        rcases sigmaLex_lt_cases hlt with hkk | ⟨_, hgp⟩
+        rcases q1 hlt with hkk | ⟨_, hgp⟩
         · exact absurd hkk (lt_irrefl k)
         · exact hgp
       exact (hS k).false (OrderEmbedding.ofStrictMono g hg_mono)
@@ -530,30 +530,30 @@ private lemma generated_props {α : Type} {inst : LinearOrder α} (h : Generated
           have hle1 : (ofLex (f q)).1 ≤ k + 1 := hle q (lt_trans haq h1) h2
           have hge1 : k + 1 ≤ (ofLex (f q)).1 := by
             rw [← hq₀]
-            exact sigmaLex_fst_le_of_lt (f.strictMono h1)
+            exact q21 (f.strictMono h1)
           omega
         · refine ihk a b hab fun q h1 h2 => ?_
           have hle1 := hle q h1 h2
           have hne : (ofLex (f q)).1 ≠ k + 1 := fun heq => hex ⟨q, h1, h2, heq⟩
           omega
     refine hno_le (ofLex (f 1)).1 0 1 (by norm_num) fun q _ hq1 => ?_
-    exact sigmaLex_fst_le_of_lt (f.strictMono hq1)
+    exact q21 (f.strictMono hq1)
 
-private lemma inS_imp (L : Type) [LinearOrder L] (h : InS L) :
+private lemma q23 (L : Type) [LinearOrder L] (h : InS L) :
     Countable L ∧ Nonempty L ∧ IsScattered L := by
   rcases h with ⟨β, inst, hgen, ⟨e⟩⟩
   let _ : LinearOrder β := inst
-  obtain ⟨hC, ⟨b₀⟩, hS⟩ := generated_props hgen
+  obtain ⟨hC, ⟨b₀⟩, hS⟩ := q22 hgen
   refine ⟨Countable.of_equiv β e.symm.toEquiv, ⟨e.symm b₀⟩,
     ⟨fun f => hS.false (f.trans e.toOrderEmbedding)⟩⟩
 
 /-! ### Direction 2: Hausdorff condensation (Countable /\ Nonempty /\ IsScattered -> InS) -/
 
-private def EquivS (L : Type) [LinearOrder L] (x y : L) : Prop :=
+private def q24 (L : Type) [LinearOrder L] (x y : L) : Prop :=
   InS { z : L // min x y ≤ z ∧ z ≤ max x y }
 
-private lemma equivS_refl (L : Type) [LinearOrder L] (x : L) : EquivS L x x := by
-  unfold EquivS
+private lemma q25 (L : Type) [LinearOrder L] (x : L) : q24 L x x := by
+  unfold q24
   have e : { z : L // min x x ≤ z ∧ z ≤ max x x } ≃o Unit :=
     { toFun := fun _ => ()
       invFun := fun _ => ⟨x, by simp⟩
@@ -570,40 +570,40 @@ private lemma equivS_refl (L : Type) [LinearOrder L] (x : L) : EquivS L x x := b
         have ha : za = x := le_antisymm hza2 hza1
         have hb : zb = x := le_antisymm hzb2 hzb1
         simp [ha, hb] }
-  exact inS_of_iso e inS_unit
+  exact q4 e q5
 
-private lemma equivS_symm {L : Type} [LinearOrder L] {x y : L} (h : EquivS L x y) :
-    EquivS L y x :=
-  inS_subtype_congr (fun _ => by rw [min_comm, max_comm]) h
+private lemma q26 {L : Type} [LinearOrder L] {x y : L} (h : q24 L x y) :
+    q24 L y x :=
+  q13 (fun _ => by rw [min_comm, max_comm]) h
 
-private lemma equivS_convex {L : Type} [LinearOrder L] {x y z : L}
-    (hxz : EquivS L x z) (hxy : x ≤ y) (hyz : y ≤ z) : EquivS L x y := by
+private lemma q27 {L : Type} [LinearOrder L] {x y z : L}
+    (hxz : q24 L x z) (hxy : x ≤ y) (hyz : y ≤ z) : q24 L x y := by
   have hxz' : InS { w : L // x ≤ w ∧ w ≤ z } :=
-    inS_subtype_congr
+    q13
       (fun _ => by rw [min_eq_left (le_trans hxy hyz), max_eq_right (le_trans hxy hyz)]) hxz
   have hxy_sub : InS { w : L // x ≤ w ∧ w ≤ y } :=
-    inS_subtype_mono (fun _ hw => ⟨hw.1, le_trans hw.2 hyz⟩) ⟨x, le_rfl, hxy⟩ hxz'
-  exact inS_subtype_congr (fun _ => by rw [min_eq_left hxy, max_eq_right hxy]) hxy_sub
+    q14 (fun _ hw => ⟨hw.1, le_trans hw.2 hyz⟩) ⟨x, le_rfl, hxy⟩ hxz'
+  exact q13 (fun _ => by rw [min_eq_left hxy, max_eq_right hxy]) hxy_sub
 
-private lemma equivS_trans {L : Type} [LinearOrder L] {x y z : L}
-    (hxy : EquivS L x y) (hyz : EquivS L y z) : EquivS L x z := by
+private lemma q28 {L : Type} [LinearOrder L] {x y z : L}
+    (hxy : q24 L x y) (hyz : q24 L y z) : q24 L x z := by
   set a := min (min x y) (min y z)
   set b := max (max x y) (max y z)
   have hay : a ≤ y := le_trans (min_le_left _ _) (min_le_right x y)
   have hyb : y ≤ b := le_trans (le_max_right x y) (le_max_left _ _)
   have hleft : InS { w : L // a ≤ w ∧ w ≤ y } := by
     rcases min_cases (min x y) (min y z) with ⟨ha, _⟩ | ⟨ha, _⟩
-    · exact inS_subtype_mono (fun _ hw => ⟨ha ▸ hw.1, le_trans hw.2 (le_max_right x y)⟩)
+    · exact q14 (fun _ hw => ⟨ha ▸ hw.1, le_trans hw.2 (le_max_right x y)⟩)
         ⟨y, hay, le_rfl⟩ hxy
-    · exact inS_subtype_mono (fun _ hw => ⟨ha ▸ hw.1, le_trans hw.2 (le_max_left y z)⟩)
+    · exact q14 (fun _ hw => ⟨ha ▸ hw.1, le_trans hw.2 (le_max_left y z)⟩)
         ⟨y, hay, le_rfl⟩ hyz
   have hab_inS : InS { w : L // a ≤ w ∧ w ≤ b } := by
     by_cases hgt : ∃ w : L, y < w ∧ w ≤ b
     · have hright : InS { w : L // y < w ∧ w ≤ b } := by
         rcases max_cases (max x y) (max y z) with ⟨hb, _⟩ | ⟨hb, _⟩
-        · exact inS_subtype_mono (fun _ hw => ⟨le_trans (min_le_right x y) hw.1.le, hb ▸ hw.2⟩)
+        · exact q14 (fun _ hw => ⟨le_trans (min_le_right x y) hw.1.le, hb ▸ hw.2⟩)
             hgt hxy
-        · exact inS_subtype_mono (fun _ hw => ⟨le_trans (min_le_left y z) hw.1.le, hb ▸ hw.2⟩)
+        · exact q14 (fun _ hw => ⟨le_trans (min_le_left y z) hw.1.le, hb ▸ hw.2⟩)
             hgt hyz
       let f : ({ w : L // a ≤ w ∧ w ≤ y } ⊕ₗ { w : L // y < w ∧ w ≤ b }) →
           { w : L // a ≤ w ∧ w ≤ b } :=
@@ -612,7 +612,7 @@ private lemma equivS_trans {L : Type} [LinearOrder L] {x y z : L}
           | Sum.inr w => ⟨w.1, le_trans hay w.2.1.le, w.2.2⟩
       have e : ({ w : L // a ≤ w ∧ w ≤ y } ⊕ₗ { w : L // y < w ∧ w ≤ b }) ≃o
           { w : L // a ≤ w ∧ w ≤ b } := by
-        refine orderIsoOfStrictMonoSurj f ?_ ?_
+        refine q0 f ?_ ?_
         · intro u v huv
           obtain ⟨u, rfl⟩ := toLex.surjective u
           obtain ⟨v, rfl⟩ := toLex.surjective v
@@ -636,7 +636,7 @@ private lemma equivS_trans {L : Type} [LinearOrder L] {x y z : L}
           · exact ⟨toLex (Sum.inl ⟨w, h1, hwy⟩), rfl⟩
           · push Not at hwy
             exact ⟨toLex (Sum.inr ⟨w, hwy, h2⟩), rfl⟩
-      exact inS_of_iso e.symm (inS_sum hleft hright)
+      exact q4 e.symm (q7 hleft hright)
     · push Not at hgt
       have e : { w : L // a ≤ w ∧ w ≤ b } ≃o { w : L // a ≤ w ∧ w ≤ y } :=
         { toFun := fun w => ⟨w.1, w.2.1, le_of_not_gt fun hlt => not_le_of_gt (hgt w.1 hlt) w.2.2⟩
@@ -644,19 +644,19 @@ private lemma equivS_trans {L : Type} [LinearOrder L] {x y z : L}
           left_inv := fun _ => rfl
           right_inv := fun _ => rfl
           map_rel_iff' := fun {_ _} => Iff.rfl }
-      exact inS_of_iso e hleft
+      exact q4 e hleft
   have ha_xz : a ≤ min x z := le_min
     (le_trans (min_le_left _ _) (min_le_left x y))
     (le_trans (min_le_right _ _) (min_le_right y z))
   have hxz_b : max x z ≤ b := max_le
     (le_trans (le_max_left x y) (le_max_left _ _))
     (le_trans (le_max_right y z) (le_max_right _ _))
-  exact inS_subtype_mono (fun _ hw => ⟨le_trans ha_xz hw.1, le_trans hw.2 hxz_b⟩)
+  exact q14 (fun _ hw => ⟨le_trans ha_xz hw.1, le_trans hw.2 hxz_b⟩)
     ⟨x, min_le_left x z, le_max_left x z⟩ hab_inS
 
-private lemma equivS_dual_iff {L : Type} [LinearOrder L] (x y : L) :
-    EquivS Lᵒᵈ (OrderDual.toDual x) (OrderDual.toDual y) ↔ EquivS L x y := by
-  unfold EquivS
+private lemma q29 {L : Type} [LinearOrder L] (x y : L) :
+    q24 Lᵒᵈ (OrderDual.toDual x) (OrderDual.toDual y) ↔ q24 L x y := by
+  unfold q24
   have e : { z : Lᵒᵈ // min (OrderDual.toDual x) (OrderDual.toDual y) ≤ z ∧
         z ≤ max (OrderDual.toDual x) (OrderDual.toDual y) } ≃o
       ({ z : L // min x y ≤ z ∧ z ≤ max x y })ᵒᵈ :=
@@ -672,26 +672,26 @@ private lemma equivS_dual_iff {L : Type} [LinearOrder L] (x y : L) :
       map_rel_iff' := fun {_ _} => Iff.rfl }
   constructor
   · intro h
-    have hd : InS ({ z : L // min x y ≤ z ∧ z ≤ max x y })ᵒᵈᵒᵈ := inS_dual (inS_of_iso e.symm h)
-    exact inS_of_iso (OrderIso.refl _) hd
+    have hd : InS ({ z : L // min x y ≤ z ∧ z ≤ max x y })ᵒᵈᵒᵈ := q6 (q4 e.symm h)
+    exact q4 (OrderIso.refl _) hd
   · intro h
-    exact inS_of_iso e (inS_dual h)
+    exact q4 e (q6 h)
 
-private lemma inS_right_ray (L : Type) [LinearOrder L] [Countable L] (x₀ : L) :
-    InS { y : L // EquivS L x₀ y ∧ x₀ ≤ y } := by
+private lemma q30 (L : Type) [LinearOrder L] [Countable L] (x₀ : L) :
+    InS { y : L // q24 L x₀ y ∧ x₀ ≤ y } := by
   classical
-  let R := { y : L // EquivS L x₀ y ∧ x₀ ≤ y }
-  have : Nonempty R := ⟨⟨x₀, equivS_refl L x₀, le_rfl⟩⟩
+  let R := { y : L // q24 L x₀ y ∧ x₀ ≤ y }
+  have : Nonempty R := ⟨⟨x₀, q25 L x₀, le_rfl⟩⟩
   obtain ⟨enum, henum⟩ := exists_surjective_nat R
-  let u : ℕ → R := Nat.rec ⟨x₀, equivS_refl L x₀, le_rfl⟩ (fun n prev => max prev (enum n))
+  let u : ℕ → R := Nat.rec ⟨x₀, q25 L x₀, le_rfl⟩ (fun n prev => max prev (enum n))
   have hu_cofinal : ∀ y : R, ∃ n : ℕ, y ≤ u n := by
     intro y
     obtain ⟨n, rfl⟩ := henum y
     exact ⟨n + 1, le_max_right _ _⟩
   let I : ℕ → Type := fun n => { z : L // x₀ ≤ z ∧ z ≤ (u n).1 }
   have hI : ∀ n, InS (I n) := fun n =>
-    inS_subtype_congr (fun _ => by rw [min_eq_left (u n).2.2, max_eq_right (u n).2.2]) (u n).2.1
-  have hW : InS (Σₗ (n : ℕ), I n) := inS_omegaSum hI
+    q13 (fun _ => by rw [min_eq_left (u n).2.2, max_eq_right (u n).2.2]) (u n).2.1
+  have hW : InS (Σₗ (n : ℕ), I n) := q8 hI
   let idx : R → ℕ := fun y => @Nat.find _ (Classical.decPred _) (hu_cofinal y)
   have hidx_le : ∀ y : R, y ≤ u (idx y) := fun y => @Nat.find_spec _ (Classical.decPred _) (hu_cofinal y)
   have hidx_min : ∀ y : R, ∀ n : ℕ, y ≤ u n → idx y ≤ n := fun y _ hn =>
@@ -701,44 +701,44 @@ private lemma inS_right_ray (L : Type) [LinearOrder L] [Countable L] (x₀ : L) 
     intro y₁ y₂ hy
     have hle : idx y₁ ≤ idx y₂ := hidx_min y₁ (idx y₂) (le_trans hy.le (hidx_le y₂))
     rcases lt_or_eq_of_le hle with hlt | heq
-    · exact sigmaLex_lt_left _ _ hlt
+    · exact q2 _ _ hlt
     · have aux : ∀ {k₁ k₂ : ℕ} (_ : k₁ = k₂) (h1 : y₁ ≤ u k₁) (h2 : y₂ ≤ u k₂),
           toLex (⟨k₁, ⟨y₁.1, y₁.2.2, h1⟩⟩ : Σ n, I n) < toLex ⟨k₂, ⟨y₂.1, y₂.2.2, h2⟩⟩ := by
         rintro k _ rfl h1 h2
-        exact sigmaLex_lt_right hy
+        exact q3 hy
       exact aux heq (hidx_le y₁) (hidx_le y₂)
-  exact inS_of_orderEmbedding (OrderEmbedding.ofStrictMono φ hφ) hW
+  exact q12 (OrderEmbedding.ofStrictMono φ hφ) hW
 
-private lemma inS_equivClass (L : Type) [LinearOrder L] [Countable L] (x₀ : L) :
-    InS { y : L // EquivS L x₀ y } := by
+private lemma q31 (L : Type) [LinearOrder L] [Countable L] (x₀ : L) :
+    InS { y : L // q24 L x₀ y } := by
   have : Countable Lᵒᵈ := Countable.of_equiv L OrderDual.toDual
-  have hge : InS { y : L // EquivS L x₀ y ∧ x₀ ≤ y } := inS_right_ray L x₀
-  have hle_dual : InS { y : Lᵒᵈ // EquivS Lᵒᵈ (OrderDual.toDual x₀) y ∧ OrderDual.toDual x₀ ≤ y } :=
-    inS_right_ray Lᵒᵈ (OrderDual.toDual x₀)
-  have hle : InS { y : L // EquivS L x₀ y ∧ y ≤ x₀ } := by
-    have e : { y : L // EquivS L x₀ y ∧ y ≤ x₀ } ≃o
-        ({ y : Lᵒᵈ // EquivS Lᵒᵈ (OrderDual.toDual x₀) y ∧ OrderDual.toDual x₀ ≤ y })ᵒᵈ :=
+  have hge : InS { y : L // q24 L x₀ y ∧ x₀ ≤ y } := q30 L x₀
+  have hle_dual : InS { y : Lᵒᵈ // q24 Lᵒᵈ (OrderDual.toDual x₀) y ∧ OrderDual.toDual x₀ ≤ y } :=
+    q30 Lᵒᵈ (OrderDual.toDual x₀)
+  have hle : InS { y : L // q24 L x₀ y ∧ y ≤ x₀ } := by
+    have e : { y : L // q24 L x₀ y ∧ y ≤ x₀ } ≃o
+        ({ y : Lᵒᵈ // q24 Lᵒᵈ (OrderDual.toDual x₀) y ∧ OrderDual.toDual x₀ ≤ y })ᵒᵈ :=
       { toFun := fun y =>
-          OrderDual.toDual ⟨OrderDual.toDual y.1, (equivS_dual_iff x₀ y.1).mpr y.2.1, y.2.2⟩
+          OrderDual.toDual ⟨OrderDual.toDual y.1, (q29 x₀ y.1).mpr y.2.1, y.2.2⟩
         invFun := fun z =>
           ⟨OrderDual.ofDual (OrderDual.ofDual z).1,
-           (equivS_dual_iff x₀ _).mp (OrderDual.ofDual z).2.1,
+           (q29 x₀ _).mp (OrderDual.ofDual z).2.1,
            (OrderDual.ofDual z).2.2⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl
         map_rel_iff' := fun {_ _} => Iff.rfl }
-    exact inS_of_iso e (inS_dual hle_dual)
-  by_cases hlt_ne : ∃ y : L, EquivS L x₀ y ∧ y < x₀
-  · have hlt : InS { y : L // EquivS L x₀ y ∧ y < x₀ } :=
-      inS_subtype_mono (fun _ hy => ⟨hy.1, hy.2.le⟩) hlt_ne hle
-    let f : ({ y : L // EquivS L x₀ y ∧ y < x₀ } ⊕ₗ { y : L // EquivS L x₀ y ∧ x₀ ≤ y }) →
-        { y : L // EquivS L x₀ y } :=
+    exact q4 e (q6 hle_dual)
+  by_cases hlt_ne : ∃ y : L, q24 L x₀ y ∧ y < x₀
+  · have hlt : InS { y : L // q24 L x₀ y ∧ y < x₀ } :=
+      q14 (fun _ hy => ⟨hy.1, hy.2.le⟩) hlt_ne hle
+    let f : ({ y : L // q24 L x₀ y ∧ y < x₀ } ⊕ₗ { y : L // q24 L x₀ y ∧ x₀ ≤ y }) →
+        { y : L // q24 L x₀ y } :=
       fun u => match ofLex u with
         | Sum.inl y => ⟨y.1, y.2.1⟩
         | Sum.inr y => ⟨y.1, y.2.1⟩
-    have e : ({ y : L // EquivS L x₀ y ∧ y < x₀ } ⊕ₗ { y : L // EquivS L x₀ y ∧ x₀ ≤ y }) ≃o
-        { y : L // EquivS L x₀ y } := by
-      refine orderIsoOfStrictMonoSurj f ?_ ?_
+    have e : ({ y : L // q24 L x₀ y ∧ y < x₀ } ⊕ₗ { y : L // q24 L x₀ y ∧ x₀ ≤ y }) ≃o
+        { y : L // q24 L x₀ y } := by
+      refine q0 f ?_ ?_
       · intro u v huv
         obtain ⟨u, rfl⟩ := toLex.surjective u
         obtain ⟨v, rfl⟩ := toLex.surjective v
@@ -762,70 +762,70 @@ private lemma inS_equivClass (L : Type) [LinearOrder L] [Countable L] (x₀ : L)
         · exact ⟨toLex (Sum.inl ⟨y, hy, h⟩), rfl⟩
         · push Not at h
           exact ⟨toLex (Sum.inr ⟨y, hy, h⟩), rfl⟩
-    exact inS_of_iso e.symm (inS_sum hlt hge)
+    exact q4 e.symm (q7 hlt hge)
   · push Not at hlt_ne
-    have e : { y : L // EquivS L x₀ y } ≃o { y : L // EquivS L x₀ y ∧ x₀ ≤ y } :=
+    have e : { y : L // q24 L x₀ y } ≃o { y : L // q24 L x₀ y ∧ x₀ ≤ y } :=
       { toFun := fun y => ⟨y.1, y.2, hlt_ne y.1 y.2⟩
         invFun := fun y => ⟨y.1, y.2.1⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl
         map_rel_iff' := fun {_ _} => Iff.rfl }
-    exact inS_of_iso e hge
+    exact q4 e hge
 
-private def equivS_setoid (L : Type) [LinearOrder L] : Setoid L where
-  r := EquivS L
-  iseqv := ⟨equivS_refl L, fun h => equivS_symm h, fun h1 h2 => equivS_trans h1 h2⟩
+private def q32 (L : Type) [LinearOrder L] : Setoid L where
+  r := q24 L
+  iseqv := ⟨q25 L, fun h => q26 h, fun h1 h2 => q28 h1 h2⟩
 
-private lemma equivS_lt_well_defined {L : Type} [LinearOrder L]
-    {x₁ x₂ y₁ y₂ : L} (hx : EquivS L x₁ x₂) (hy : EquivS L y₁ y₂)
-    (hnot : ¬ EquivS L x₁ y₁) (hlt : x₁ < y₁) :
-    ¬ EquivS L x₂ y₂ ∧ x₂ < y₂ := by
-  have hnot2 : ¬ EquivS L x₂ y₂ := fun h => hnot (equivS_trans hx (equivS_trans h (equivS_symm hy)))
+private lemma q33 {L : Type} [LinearOrder L]
+    {x₁ x₂ y₁ y₂ : L} (hx : q24 L x₁ x₂) (hy : q24 L y₁ y₂)
+    (hnot : ¬ q24 L x₁ y₁) (hlt : x₁ < y₁) :
+    ¬ q24 L x₂ y₂ ∧ x₂ < y₂ := by
+  have hnot2 : ¬ q24 L x₂ y₂ := fun h => hnot (q28 hx (q28 h (q26 hy)))
   refine ⟨hnot2, ?_⟩
   by_contra hge
   push Not at hge
   by_cases h1 : x₂ ≤ y₁
-  · have hconv := equivS_convex (equivS_symm hy) hge h1
-    exact hnot (equivS_trans hx (equivS_trans (equivS_symm hconv) (equivS_symm hy)))
+  · have hconv := q27 (q26 hy) hge h1
+    exact hnot (q28 hx (q28 (q26 hconv) (q26 hy)))
   · push Not at h1
-    have hconv := equivS_convex hx hlt.le h1.le
+    have hconv := q27 hx hlt.le h1.le
     exact hnot hconv
 
-private structure CondQ (L : Type) [LinearOrder L] where
-  val : Quotient (equivS_setoid L)
+private structure q34 (L : Type) [LinearOrder L] where
+  val : Quotient (q32 L)
 
-private lemma not_inS_imp_not_scattered (L : Type) [LinearOrder L] [Countable L] [Nonempty L]
+private lemma q35 (L : Type) [LinearOrder L] [Countable L] [Nonempty L]
     (hnot : ¬ InS L) : ¬ IsScattered L := by
   classical
-  let mkQ : L → CondQ L := fun x => ⟨Quotient.mk (equivS_setoid L) x⟩
-  let ltQ : CondQ L → CondQ L → Prop := fun a b =>
-    Quotient.lift₂ (fun x y : L => ¬ EquivS L x y ∧ x < y)
+  let mkQ : L → q34 L := fun x => ⟨Quotient.mk (q32 L) x⟩
+  let ltQ : q34 L → q34 L → Prop := fun a b =>
+    Quotient.lift₂ (fun x y : L => ¬ q24 L x y ∧ x < y)
       (fun x₁ y₁ x₂ y₂ hx hy => propext
-        ⟨fun ⟨h1, h2⟩ => equivS_lt_well_defined hx hy h1 h2,
-         fun ⟨h1, h2⟩ => equivS_lt_well_defined (equivS_symm hx) (equivS_symm hy) h1 h2⟩)
+        ⟨fun ⟨h1, h2⟩ => q33 hx hy h1 h2,
+         fun ⟨h1, h2⟩ => q33 (q26 hx) (q26 hy) h1 h2⟩)
       a.val b.val
-  let leQ : CondQ L → CondQ L → Prop := fun a b => ltQ a b ∨ a = b
-  have hlt_irrefl : ∀ a : CondQ L, ¬ ltQ a a := by
+  let leQ : q34 L → q34 L → Prop := fun a b => ltQ a b ∨ a = b
+  have hlt_irrefl : ∀ a : q34 L, ¬ ltQ a a := by
     rintro ⟨a⟩
-    refine Quotient.inductionOn a fun x ⟨hnot', _⟩ => hnot' (equivS_refl L x)
-  have hlt_trans : ∀ a b c : CondQ L, ltQ a b → ltQ b c → ltQ a c := by
+    refine Quotient.inductionOn a fun x ⟨hnot', _⟩ => hnot' (q25 L x)
+  have hlt_trans : ∀ a b c : q34 L, ltQ a b → ltQ b c → ltQ a c := by
     rintro ⟨a⟩ ⟨b⟩ ⟨c⟩
     refine Quotient.inductionOn₃ a b c fun x y z ⟨hxy, hlt1⟩ ⟨hyz, hlt2⟩ => ?_
     refine ⟨?_, lt_trans hlt1 hlt2⟩
     intro hxz
-    exact hxy (equivS_convex hxz hlt1.le hlt2.le)
-  have hlt_asymm : ∀ a b : CondQ L, ltQ a b → ¬ ltQ b a := fun a b h1 h2 =>
+    exact hxy (q27 hxz hlt1.le hlt2.le)
+  have hlt_asymm : ∀ a b : q34 L, ltQ a b → ¬ ltQ b a := fun a b h1 h2 =>
     hlt_irrefl a (hlt_trans a b a h1 h2)
-  have htotal : ∀ a b : CondQ L, leQ a b ∨ leQ b a := by
+  have htotal : ∀ a b : q34 L, leQ a b ∨ leQ b a := by
     rintro ⟨a⟩ ⟨b⟩
     refine Quotient.inductionOn₂ a b fun x y => ?_
-    by_cases h : EquivS L x y
-    · exact Or.inl (Or.inr (congrArg CondQ.mk (Quotient.sound h)))
+    by_cases h : q24 L x y
+    · exact Or.inl (Or.inr (congrArg q34.mk (Quotient.sound h)))
     · rcases lt_trichotomy x y with hlt | rfl | hgt
       · exact Or.inl (Or.inl ⟨h, hlt⟩)
       · exact Or.inl (Or.inr rfl)
-      · exact Or.inr (Or.inl ⟨fun h' => h (equivS_symm h'), hgt⟩)
-  let instQ : LinearOrder (CondQ L) :=
+      · exact Or.inr (Or.inl ⟨fun h' => h (q26 h'), hgt⟩)
+  let instQ : LinearOrder (q34 L) :=
     { le := leQ
       lt := ltQ
       le_refl := fun _ => Or.inr rfl
@@ -853,43 +853,43 @@ private lemma not_inS_imp_not_scattered (L : Type) [LinearOrder L] [Countable L]
         · rfl
       le_total := htotal
       toDecidableLE := Classical.decRel _ }
-  let _ : LinearOrder (CondQ L) := instQ
-  have hQ_lt : ∀ x y : L, (mkQ x < mkQ y) ↔ (¬ EquivS L x y ∧ x < y) := fun _ _ => Iff.rfl
-  -- CondQ L is dense
-  have hQ_dense : DenselyOrdered (CondQ L) := by
+  let _ : LinearOrder (q34 L) := instQ
+  have hQ_lt : ∀ x y : L, (mkQ x < mkQ y) ↔ (¬ q24 L x y ∧ x < y) := fun _ _ => Iff.rfl
+  -- q34 L is dense
+  have hQ_dense : DenselyOrdered (q34 L) := by
     constructor
     rintro ⟨a⟩ ⟨b⟩ hab
     refine Quotient.inductionOn₂ a b (fun x y hxy => ?_) hab
     by_contra hno
     push Not at hno
-    have hnot_xy : ¬ EquivS L x y := ((hQ_lt x y).mp hxy).1
+    have hnot_xy : ¬ q24 L x y := ((hQ_lt x y).mp hxy).1
     have hlt_xy : x < y := ((hQ_lt x y).mp hxy).2
-    have hsplit : ∀ z : L, x ≤ z → z ≤ y → EquivS L x z ∨ EquivS L y z := by
+    have hsplit : ∀ z : L, x ≤ z → z ≤ y → q24 L x z ∨ q24 L y z := by
       intro z hxz hzy
-      by_cases h1 : EquivS L x z
+      by_cases h1 : q24 L x z
       · exact Or.inl h1
-      · by_cases h2 : EquivS L y z
+      · by_cases h2 : q24 L y z
         · exact Or.inr h2
         · exfalso
-          have hxz_lt : x < z := lt_of_le_of_ne hxz (fun h => h1 (h ▸ equivS_refl L x))
-          have hzy_lt : z < y := lt_of_le_of_ne hzy (fun h => h2 (h ▸ equivS_refl L y))
+          have hxz_lt : x < z := lt_of_le_of_ne hxz (fun h => h1 (h ▸ q25 L x))
+          have hzy_lt : z < y := lt_of_le_of_ne hzy (fun h => h2 (h ▸ q25 L y))
           have hlt1 : mkQ x < mkQ z := (hQ_lt x z).mpr ⟨h1, hxz_lt⟩
-          have hlt2 : mkQ z < mkQ y := (hQ_lt z y).mpr ⟨fun h => h2 (equivS_symm h), hzy_lt⟩
+          have hlt2 : mkQ z < mkQ y := (hQ_lt z y).mpr ⟨fun h => h2 (q26 h), hzy_lt⟩
           exact not_lt_of_ge (hno (mkQ z) hlt1) hlt2
-    let Ax := { z : L // x ≤ z ∧ z ≤ y ∧ EquivS L x z }
-    let Ay := { z : L // x ≤ z ∧ z ≤ y ∧ EquivS L y z }
+    let Ax := { z : L // x ≤ z ∧ z ≤ y ∧ q24 L x z }
+    let Ay := { z : L // x ≤ z ∧ z ≤ y ∧ q24 L y z }
     have hAx : InS Ax :=
-      inS_subtype_mono (fun _ hz => hz.2.2) ⟨x, le_rfl, hlt_xy.le, equivS_refl L x⟩
-        (inS_equivClass L x)
+      q14 (fun _ hz => hz.2.2) ⟨x, le_rfl, hlt_xy.le, q25 L x⟩
+        (q31 L x)
     have hAy : InS Ay :=
-      inS_subtype_mono (fun _ hz => hz.2.2) ⟨y, hlt_xy.le, le_rfl, equivS_refl L y⟩
-        (inS_equivClass L y)
+      q14 (fun _ hz => hz.2.2) ⟨y, hlt_xy.le, le_rfl, q25 L y⟩
+        (q31 L y)
     let g : (Ax ⊕ₗ Ay) → { z : L // x ≤ z ∧ z ≤ y } :=
       fun u => match ofLex u with
         | Sum.inl z => ⟨z.1, z.2.1, z.2.2.1⟩
         | Sum.inr z => ⟨z.1, z.2.1, z.2.2.1⟩
     have e : (Ax ⊕ₗ Ay) ≃o { z : L // x ≤ z ∧ z ≤ y } := by
-      refine orderIsoOfStrictMonoSurj g ?_ ?_
+      refine q0 g ?_ ?_
       · intro u v huv
         obtain ⟨u, rfl⟩ := toLex.surjective u
         obtain ⟨v, rfl⟩ := toLex.surjective v
@@ -900,7 +900,7 @@ private lemma not_inS_imp_not_scattered (L : Type) [LinearOrder L] [Countable L]
             have h12 : z1 < z2 := Sum.Lex.inl_lt_inl_iff.mp huv
             exact h12
           | inr z2 =>
-            exact (equivS_lt_well_defined z1.2.2.2 z2.2.2.2 hnot_xy hlt_xy).2
+            exact (q33 z1.2.2.2 z2.2.2.2 hnot_xy hlt_xy).2
         | inr z1 =>
           cases v with
           | inl z2 => exact absurd huv (not_lt_of_gt (Sum.Lex.inl_lt_inr z2 z1))
@@ -911,34 +911,34 @@ private lemma not_inS_imp_not_scattered (L : Type) [LinearOrder L] [Countable L]
         rcases hsplit z h1 h2 with hx' | hy'
         · exact ⟨toLex (Sum.inl ⟨z, h1, h2, hx'⟩), rfl⟩
         · exact ⟨toLex (Sum.inr ⟨z, h1, h2, hy'⟩), rfl⟩
-    have hxy_inS : EquivS L x y :=
-      inS_subtype_congr (fun _ => by rw [min_eq_left hlt_xy.le, max_eq_right hlt_xy.le])
-        (inS_of_iso e.symm (inS_sum hAx hAy))
+    have hxy_inS : q24 L x y :=
+      q13 (fun _ => by rw [min_eq_left hlt_xy.le, max_eq_right hlt_xy.le])
+        (q4 e.symm (q7 hAx hAy))
     exact hnot_xy hxy_inS
-  -- CondQ L has at least two elements
-  have hQ_pair : ∃ c₀ c₁ : CondQ L, c₀ < c₁ := by
+  -- q34 L has at least two elements
+  have hQ_pair : ∃ c₀ c₁ : q34 L, c₀ < c₁ := by
     obtain ⟨x₀⟩ := ‹Nonempty L›
-    have hex : ∃ y : L, ¬ EquivS L x₀ y := by
+    have hex : ∃ y : L, ¬ q24 L x₀ y := by
       by_contra hall
       push Not at hall
-      have e : L ≃o { y : L // EquivS L x₀ y } :=
+      have e : L ≃o { y : L // q24 L x₀ y } :=
         { toFun := fun y => ⟨y, hall y⟩
           invFun := fun y => y.1
           left_inv := fun _ => rfl
           right_inv := fun _ => rfl
           map_rel_iff' := fun {_ _} => Iff.rfl }
-      exact hnot (inS_of_iso e (inS_equivClass L x₀))
+      exact hnot (q4 e (q31 L x₀))
     obtain ⟨y, hy⟩ := hex
     rcases lt_trichotomy x₀ y with hlt | rfl | hgt
     · exact ⟨mkQ x₀, mkQ y, (hQ_lt x₀ y).mpr ⟨hy, hlt⟩⟩
-    · exact absurd (equivS_refl L x₀) hy
-    · exact ⟨mkQ y, mkQ x₀, (hQ_lt y x₀).mpr ⟨fun h => hy (equivS_symm h), hgt⟩⟩
+    · exact absurd (q25 L x₀) hy
+    · exact ⟨mkQ y, mkQ x₀, (hQ_lt y x₀).mpr ⟨fun h => hy (q26 h), hgt⟩⟩
   obtain ⟨c₀, c₁, hc₀₁⟩ := hQ_pair
-  let I := { c : CondQ L // c₀ < c ∧ c < c₁ }
-  have hQ_count : Countable (CondQ L) := by
-    have : Countable (Quotient (equivS_setoid L)) := Quotient.countable
-    exact Countable.of_equiv (Quotient (equivS_setoid L))
-      { toFun := CondQ.mk, invFun := CondQ.val, left_inv := fun _ => rfl, right_inv := fun _ => rfl }
+  let I := { c : q34 L // c₀ < c ∧ c < c₁ }
+  have hQ_count : Countable (q34 L) := by
+    have : Countable (Quotient (q32 L)) := Quotient.countable
+    exact Countable.of_equiv (Quotient (q32 L))
+      { toFun := q34.mk, invFun := q34.val, left_inv := fun _ => rfl, right_inv := fun _ => rfl }
   have hI_count : Countable I := inferInstance
   have hI_ne : Nonempty I := by
     obtain ⟨m, hm1, hm2⟩ := hQ_dense.dense c₀ c₁ hc₀₁
@@ -961,9 +961,9 @@ private lemma not_inS_imp_not_scattered (L : Type) [LinearOrder L] [Countable L]
     have hltQ : (eQI p).1 < (eQI q).1 := hltI
     have hmk : mkQ (eQI p).1.val.out < mkQ (eQI q).1.val.out := by
       have hp : mkQ (eQI p).1.val.out = (eQI p).1 := by
-        cases (eQI p).1 with | mk v => exact congrArg CondQ.mk (Quotient.out_eq v)
+        cases (eQI p).1 with | mk v => exact congrArg q34.mk (Quotient.out_eq v)
       have hq : mkQ (eQI q).1.val.out = (eQI q).1 := by
-        cases (eQI q).1 with | mk v => exact congrArg CondQ.mk (Quotient.out_eq v)
+        cases (eQI q).1 with | mk v => exact congrArg q34.mk (Quotient.out_eq v)
       rw [hp, hq]
       exact hltQ
     exact ((hQ_lt _ _).mp hmk).2
@@ -975,10 +975,10 @@ theorem main_proof :
       InS L ↔ (Countable L ∧ Nonempty L ∧ IsScattered L) := by
   intro L _
   constructor
-  · exact inS_imp L
+  · exact q23 L
   · rintro ⟨hC, hN, hS⟩
     by_contra hnot
-    exact not_inS_imp_not_scattered L hnot hS
+    exact q35 L hnot hS
 
 end MO247309Proof
 

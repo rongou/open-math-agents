@@ -8,13 +8,247 @@ Proof of `OMA.R_BusyBeaver_BB_4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1.H4` combi
 holeA 0 and holeA 1 branches.
 -/
 
-
 /- Split hole-3 single-hole FAR search by the free blank write bit `a`. -/
 -- Credit: @pageman
-namespace OMA.R_BusyBeaver_BB_4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1_H4_R1
+
+namespace OMA.BB4HoleS3
+
 open Turing Turing.BusyBeaver
 
-private def cert (N : Machine (Fin 2) (Fin 4)) : Prop :=
+abbrev Symbol := Fin 2
+abbrev State := Fin 4
+abbrev Machine4 := Machine Symbol State
+
+structure Move where
+  state : State
+  write : Symbol
+  left : Bool
+  deriving DecidableEq
+
+structure Table where
+  t00 : Option Move
+  t01 : Option Move
+  t10 : Option Move
+  t11 : Option Move
+  t20 : Option Move
+  t21 : Option Move
+  t30 : Option Move
+  t31 : Option Move
+
+def Table.get (tb : Table) (q : State) (a : Symbol) : Option Move :=
+  match q.val, a.val with
+  | 0, 0 => tb.t00
+  | 0, _ => tb.t01
+  | 1, 0 => tb.t10
+  | 1, _ => tb.t11
+  | 2, 0 => tb.t20
+  | 2, _ => tb.t21
+  | _, 0 => tb.t30
+  | _, _ => tb.t31
+
+def Table.set (tb : Table) (q : State) (a : Symbol) (m : Move) : Table :=
+  match q.val, a.val with
+  | 0, 0 => { tb with t00 := some m }
+  | 0, _ => { tb with t01 := some m }
+  | 1, 0 => { tb with t10 := some m }
+  | 1, _ => { tb with t11 := some m }
+  | 2, 0 => { tb with t20 := some m }
+  | 2, _ => { tb with t21 := some m }
+  | _, 0 => { tb with t30 := some m }
+  | _, _ => { tb with t31 := some m }
+
+def Move.flip (m : Move) : Move := { m with left := !m.left }
+
+def Table.flip (tb : Table) : Table :=
+  ⟨tb.t00.map Move.flip, tb.t01.map Move.flip,
+   tb.t10.map Move.flip, tb.t11.map Move.flip,
+   tb.t20.map Move.flip, tb.t21.map Move.flip,
+   tb.t30.map Move.flip, tb.t31.map Move.flip⟩
+
+theorem Table.get_set_self (tb : Table) (q : State) (a : Symbol) (m : Move) :
+    (tb.set q a m).get q a = some m := by
+  fin_cases q <;> fin_cases a <;> rfl
+
+theorem Table.get_set_ne (tb : Table) {q q' : State} {a a' : Symbol} (m : Move)
+    (h : (q', a') ≠ (q, a)) : (tb.set q a m).get q' a' = tb.get q' a' := by
+  fin_cases q <;> fin_cases a <;> fin_cases q' <;> fin_cases a' <;>
+    first | rfl | exact absurd rfl h
+
+theorem Table.get_flip (tb : Table) (q : State) (a : Symbol) :
+    tb.flip.get q a = (tb.get q a).map Move.flip := by
+  fin_cases q <;> fin_cases a <;> rfl
+
+structure Position where
+  state : State
+  ls : List Symbol
+  head : Symbol
+  rs : List Symbol
+  deriving DecidableEq
+
+def startPos : Position := ⟨0, [], 0, []⟩
+
+def push (a : Symbol) (xs : List Symbol) : List Symbol :=
+  match a.val, xs with
+  | 0, [] => []
+  | _, xs => a :: xs
+
+def symHead : List Symbol → Symbol
+  | [] => 0
+  | x :: _ => x
+
+theorem symHead_eq_headI (xs : List Symbol) : symHead xs = xs.headI := by
+  cases xs <;> rfl
+
+def Position.move (c : Position) (m : Move) : Position :=
+  if m.left then ⟨m.state, c.ls.tail, symHead c.ls, push m.write c.rs⟩
+  else ⟨m.state, push m.write c.ls, symHead c.rs, c.rs.tail⟩
+
+theorem mk_push (a : Symbol) (xs : List Symbol) :
+    ListBlank.mk (push a xs) = (ListBlank.mk xs).cons a := by
+  fin_cases a
+  · cases xs with
+    | nil => exact (ListBlank.cons_head_tail (ListBlank.mk ([] : List Symbol))).symm
+    | cons x xs => exact (ListBlank.cons_mk 0 (x :: xs)).symm
+  · exact (ListBlank.cons_mk 1 xs).symm
+
+def Position.view (c : Position) : Cfg Symbol State :=
+  ⟨some c.state, ⟨c.head, ListBlank.mk c.ls, ListBlank.mk c.rs⟩⟩
+
+theorem view_start : startPos.view = Machine.init [] := rfl
+
+def Move.command (m : Move) : Option (Option State × Stmt Symbol) :=
+  some (some m.state, Stmt.write m.write (if m.left then Dir.left else Dir.right))
+
+def Matches (M : Machine4) (tb : Table) : Prop :=
+  ∀ q a m, tb.get q a = some m → M q a = m.command
+
+theorem matches_set {M : Machine4} {tb : Table} {q : State} {a : Symbol} {m : Move}
+    (hm : Matches M tb) (h : M q a = m.command) : Matches M (tb.set q a m) := by
+  intro q' a' m' hh
+  by_cases e : (q', a') = (q, a)
+  · rcases Prod.mk.inj e with ⟨rfl, rfl⟩
+    rw [Table.get_set_self] at hh
+    exact (Option.some.inj hh) ▸ h
+  · rw [Table.get_set_ne tb m e] at hh
+    exact hm q' a' m' hh
+
+theorem step_move {M : Machine4} {tb : Table} (hm : Matches M tb) (c : Position) (m : Move)
+    (h : tb.get c.state c.head = some m) :
+    M.step c.view = some (c.move m).view := by
+  have he := hm c.state c.head m h
+  cases m with
+  | mk q a d =>
+    cases d <;> simp [Position.view, Machine.step, he, Move.command, Position.move,
+      Tape.write, Tape.move, mk_push, symHead_eq_headI]
+
+structure TapeDFA where
+  extraStates : ℕ
+  code : ℕ
+
+abbrev TapeDFA.size (D : TapeDFA) : ℕ := D.extraStates + 1
+
+def TapeDFA.next (D : TapeDFA) (a : Symbol) (l : Fin D.size) : Fin D.size :=
+  ⟨(D.code * D.size / D.size ^ (2 * l.val + a.val)) % D.size,
+    Nat.mod_lt _ (Nat.succ_pos _)⟩
+
+theorem TapeDFA.blank (D : TapeDFA) : D.next 0 0 = 0 := by
+  apply Fin.ext
+  simp [TapeDFA.next]
+
+structure Certificate where
+  mirror : Bool
+  dfa : TapeDFA
+  edges : ℕ
+  blankReach : ℕ
+
+abbrev Node (cert : Certificate) := Option (State × Fin cert.dfa.size)
+
+def nodeId (cert : Certificate) : Node cert → ℕ
+  | none => 4 * cert.dfa.size
+  | some (q, l) => q.val * cert.dfa.size + l.val
+
+def Certificate.edgeRow (cert : Certificate) (p : Node cert) (a : Symbol) : ℕ :=
+  match p with
+  | none => 2 ^ (4 * cert.dfa.size)
+  | some _ => (cert.edges / 2 ^ ((2 * nodeId cert p + a.val) * (4 * cert.dfa.size + 1))) %
+      2 ^ (4 * cert.dfa.size + 1)
+
+def Certificate.edge (cert : Certificate) (p : Node cert) (a : Symbol)
+    (q : Node cert) : Bool :=
+  (cert.edgeRow p a).testBit (nodeId cert q)
+
+theorem edge_none (cert : Certificate) (a : Symbol) (q : Node cert) :
+    cert.edge none a q = q.isNone := by
+  unfold Certificate.edge Certificate.edgeRow
+  simp only [Nat.testBit_two_pow]
+  rcases q with _ | ⟨q, l⟩
+  · simp [nodeId]
+  · have hq : q.val ≤ 3 := Nat.le_of_lt_succ q.isLt
+    have hne : 4 * cert.dfa.size ≠ q.val * cert.dfa.size + l.val := by
+      have : q.val * cert.dfa.size ≤ 3 * cert.dfa.size := Nat.mul_le_mul_right _ hq
+      omega
+    simp [nodeId, hne]
+
+def Certificate.onBlank (cert : Certificate) (p : Node cert) : Bool :=
+  cert.blankReach.testBit (nodeId cert p)
+
+def unpack (val : ℕ) : Certificate :=
+  let extra := val / 2 % 16
+  let size := extra + 1
+  let dfaBase := size ^ (2 * size - 1)
+  let payload := val / 32 / dfaBase
+  let width := 4 * size + 1
+  let initialBase := 2 ^ width
+  ⟨val % 2 == 1, ⟨extra, val / 32 % dfaBase⟩, payload / initialBase, payload % initialBase⟩
+
+def nodes (cert : Certificate) : List (Node cert) :=
+  none :: (List.finRange 4).flatMap fun q =>
+    (List.finRange cert.dfa.size).map fun l => some (q, l)
+
+theorem allFin {n : ℕ} {p : Fin n → Bool} (h : (List.finRange n).all p = true)
+    (a : Fin n) : p a = true := (List.all_eq_true.mp h) a (by simp)
+
+theorem allNodes {cert : Certificate} {p : Node cert → Bool}
+    (h : (nodes cert).all p = true) (a : Node cert) : p a = true := by
+  refine (List.all_eq_true.mp h) a ?_
+  rcases a with _ | ⟨q, l⟩ <;> simp [nodes]
+
+def checkBlank (cert : Certificate) : Bool :=
+  cert.onBlank (some (0, 0)) && !cert.onBlank none &&
+    (nodes cert).all fun p =>
+      if cert.onBlank p then
+        let row := cert.edgeRow p 0
+        (nodes cert).all fun q => !row.testBit (nodeId cert q) || cert.onBlank q
+      else true
+
+def checkAt (tb : Table) (cert : Certificate) (q : State) (a : Symbol)
+    (l : Fin cert.dfa.size) : Bool :=
+  let p : Node cert := some (q, l)
+  let pRow := cert.edgeRow p a
+  match tb.get q a with
+  | none => pRow.testBit (4 * cert.dfa.size)
+  | some m =>
+    if m.left then
+      (List.finRange cert.dfa.size).all fun l' => (List.finRange 2).all fun a' =>
+        if Nat.beq (cert.dfa.next a' l').val l.val then
+          let sRow := cert.edgeRow (some (m.state, l')) a'
+          (nodes cert).all fun s =>
+            if sRow.testBit (nodeId cert s) then
+              let swRow := cert.edgeRow s m.write
+              (nodes cert).all fun t => !swRow.testBit (nodeId cert t) || pRow.testBit (nodeId cert t)
+            else true
+        else true
+    else pRow.testBit (nodeId cert (some (m.state, cert.dfa.next m.write l)))
+
+def checkMachine (tb : Table) (cert : Certificate) : Bool :=
+  (List.finRange 4).all fun q => (List.finRange 2).all fun a =>
+    (List.finRange cert.dfa.size).all fun l => checkAt tb cert q a l
+
+def checkCertificate (tb : Table) (val : ℕ) : Bool :=
+  let C := unpack val
+  checkBlank C && checkMachine (if C.mirror then tb.flip else tb) C
+
+def CertProp (N : Machine4) : Prop :=
   ∃ (n m : ℕ) (x : Fin n) (y : Fin m) (L : Fin 2 → Fin n → Fin n)
       (R : Fin 2 → Fin m → Fin m) (S : Fin 4 → Fin 2 → Fin n → Fin m → Bool),
       L 0 x = x ∧ R 0 y = y ∧ S 0 0 x y = true ∧
@@ -24,3147 +258,1166 @@ private def cert (N : Machine (Fin 2) (Fin 4)) : Prop :=
            | .left => S r s i (R w (R t j))
            | .right => S r t (L w (L s i)) j) = true
 
-private def holeA (a : Fin 2) : Prop :=
-  ∀ (b c : Fin 2) (q : Fin 4) (u : Fin 4 → Fin 4 × Stmt (Fin 2)),
-    let v : Fin 4 → Fin 4 × Stmt (Fin 2) :=
-      ![(1, .write 1 .right), (2, .write a .right), (3, .write b .right), (q, .write c .left)]
-    let N : Machine (Fin 2) (Fin 4) := fun r s =>
-      if s = 0 then some (some (v r).1, (v r).2)
-      else if r = 3 then none
-      else some (some (u r).1, (u r).2)
-    (∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩) → cert N
+section CertSound
+open Classical in
+private def stepSubset (cert : Certificate) (a : Symbol) (B : Node cert → Bool) : Node cert → Bool :=
+  fun p => decide (p = none ∨ ∃ q : Node cert, B q = true ∧ cert.edge p a q = true)
 
-def H1 : Prop := holeA 0
-def H2 : Prop := holeA 1
+private theorem stepSubset_mono {cert : Certificate} {a : Symbol} {B₁ B₂ : Node cert → Bool}
+    (hle : ∀ p, B₁ p = true → B₂ p = true) :
+    ∀ p, stepSubset cert a B₁ p = true → stepSubset cert a B₂ p = true := by
+  intro p hp
+  simp only [stepSubset, decide_eq_true_eq] at hp ⊢
+  rcases hp with rfl | ⟨q, hq, he⟩
+  · exact Or.inl rfl
+  · exact Or.inr ⟨q, hle q hq, he⟩
 
-theorem main : H1 → H2 → OMA.R_BusyBeaver_BB_4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1.H4 := by
-  intro h0 h1 a b c q u
-  fin_cases a
-  · exact h0 b c q u
-  · exact h1 b c q u
+private theorem iter_fixpoint {α : Type} [Fintype α] [DecidableEq α]
+    (f : (α → Bool) → (α → Bool))
+    (hmono : ∀ B₁ B₂, (∀ p, B₁ p = true → B₂ p = true) → ∀ p, f B₁ p = true → f B₂ p = true) :
+    let B := f^[Fintype.card α] (fun _ => false)
+    f B = B := by
+  have hle_step : ∀ k p, (f^[k] (fun _ => false)) p = true → (f^[k + 1] (fun _ => false)) p = true := by
+    intro k
+    induction k with
+    | zero => intro p hp; simp at hp
+    | succ k ih =>
+      intro p hp
+      rw [Function.iterate_succ_apply'] at hp ⊢
+      exact hmono _ _ ih p hp
+  have hcard_le : ∀ k, (Finset.univ.filter fun p => (f^[k] (fun _ => false)) p = true).card ≤ Fintype.card α :=
+    fun k => Finset.card_filter_le _ _ |>.trans (by simp)
+  by_contra hne
+  have hstrict : ∀ k ≤ Fintype.card α,
+      k ≤ (Finset.univ.filter fun p => (f^[k] (fun _ => false)) p = true).card := by
+    intro k hk
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      have hk' : k ≤ Fintype.card α := Nat.le_of_succ_le hk
+      have ihk := ih hk'
+      have hne_k : f^[k] (fun _ => false) ≠ f^[k + 1] (fun _ => false) := by
+        intro heq
+        apply hne
+        have heq' : f (f^[k] (fun _ => false)) = f^[k] (fun _ => false) := by
+          simpa [Function.iterate_succ_apply'] using heq.symm
+        have hstay : ∀ m, f^[k + m] (fun _ => false) = f^[k] (fun _ => false) := by
+          intro m
+          induction m with
+          | zero => rfl
+          | succ m ihm =>
+            rw [← Nat.add_assoc, Function.iterate_succ_apply', ihm]
+            exact heq'
+        obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hk'
+        have h1 : f^[Fintype.card α] (fun _ => false) = f^[k] (fun _ => false) := by
+          rw [hd]; exact hstay d
+        have h2 : f^[Fintype.card α + 1] (fun _ => false) = f^[k] (fun _ => false) := by
+          rw [hd, Nat.add_assoc]; exact hstay (d + 1)
+        change f (f^[Fintype.card α] (fun _ => false)) = f^[Fintype.card α] (fun _ => false)
+        rw [← Function.iterate_succ_apply' f (Fintype.card α), h1, h2]
+      have hex : ∃ p, (f^[k] (fun _ => false)) p = false ∧ (f^[k + 1] (fun _ => false)) p = true := by
+        by_contra hall
+        push Not at hall
+        apply hne_k
+        funext p
+        cases hpk : (f^[k] (fun _ => false)) p
+        · cases hpk1 : (f^[k + 1] (fun _ => false)) p
+          · rfl
+          · exact absurd hpk1 (by simp [hall p hpk])
+        · exact (hle_step k p hpk).symm
+      obtain ⟨p, hp0, hp1⟩ := hex
+      have hsub : (Finset.univ.filter fun q => (f^[k] (fun _ => false)) q = true) ⊂
+          (Finset.univ.filter fun q => (f^[k + 1] (fun _ => false)) q = true) := by
+        rw [Finset.ssubset_iff_of_subset]
+        · exact ⟨p, by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact hp1,
+            by simp only [Finset.mem_filter, Finset.mem_univ, true_and, hp0]; exact Bool.false_ne_true⟩
+        · intro q hq
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
+          exact hle_step k q hq
+      have hlt := Finset.card_lt_card hsub
+      omega
+  have hfull := hstrict (Fintype.card α) (le_refl _)
+  have hle_full := hcard_le (Fintype.card α)
+  have heq_card : (Finset.univ.filter fun p => (f^[Fintype.card α] (fun _ => false)) p = true).card = Fintype.card α :=
+    le_antisymm hle_full hfull
+  have hall_true : ∀ p, (f^[Fintype.card α] (fun _ => false)) p = true := by
+    have hset := Finset.eq_univ_of_card _ (by simpa using heq_card)
+    intro p
+    have hp : p ∈ Finset.univ.filter fun q => (f^[Fintype.card α] (fun _ => false)) q = true := by
+      rw [hset]; exact Finset.mem_univ p
+    simpa using hp
+  apply hne
+  funext p
+  change f (f^[Fintype.card α] (fun _ => false)) p = f^[Fintype.card α] (fun _ => false) p
+  have hp' := hle_step (Fintype.card α) p (hall_true p)
+  rw [Function.iterate_succ_apply'] at hp'
+  rw [hall_true p, hp']
 
-end OMA.R_BusyBeaver_BB_4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1_H4_R1
+private theorem fixpoint_sub_onBlank {cert : Certificate} (hb : checkBlank cert = true) :
+    let B := (stepSubset cert 0)^[Fintype.card (Node cert)] (fun _ => false)
+    ∀ p, B p = true → cert.onBlank p = false := by
+  simp only [checkBlank, Bool.and_eq_true_iff, Bool.not_eq_true_eq_eq_false] at hb
+  obtain ⟨⟨_, hsink⟩, hclosure⟩ := hb
+  intro B p hp
+  have hstep : ∀ (C : Node cert → Bool), (∀ q, C q = true → cert.onBlank q = false) →
+      ∀ q, stepSubset cert 0 C q = true → cert.onBlank q = false := by
+    intro C hC q hq
+    simp only [stepSubset, decide_eq_true_eq] at hq
+    rcases hq with rfl | ⟨r, hr, he⟩
+    · exact hsink
+    · have hr0 := hC r hr
+      cases hqb : cert.onBlank q
+      · rfl
+      · have ht := allNodes hclosure q
+        simp only [hqb, if_true] at ht
+        have hn := allNodes ht r
+        have he0 : (cert.edgeRow q 0).testBit (nodeId cert r) = true := he
+        simp [he0, hr0] at hn
+  have hind : ∀ k q, ((stepSubset cert 0)^[k] (fun _ => false)) q = true → cert.onBlank q = false := by
+    intro k
+    induction k with
+    | zero => intro q hq; simp at hq
+    | succ k ih =>
+      intro q hq
+      rw [Function.iterate_succ_apply'] at hq
+      exact hstep _ ih q hq
+  exact hind _ p hp
 
-section Child1
+private theorem cert_of_unflipped {N : Machine4} {tb : Table} {cert : Certificate}
+    (hm : Matches N tb) (hb : checkBlank cert = true) (hc : checkMachine tb cert = true) :
+    CertProp N := by
+  classical
+  have hstart_blank : cert.onBlank (some (0, 0)) = true := by
+    simp only [checkBlank, Bool.and_eq_true_iff] at hb
+    exact hb.1.1
+  let B := (stepSubset cert 0)^[Fintype.card (Node cert)] (fun _ => false)
+  have hBfix : stepSubset cert 0 B = B :=
+    iter_fixpoint (stepSubset cert 0) (fun _ _ h => stepSubset_mono h)
+  have hBsub : ∀ p, B p = true → cert.onBlank p = false := fixpoint_sub_onBlank hb
+  have hB00 : B (some (0, 0)) = false := by
+    cases h : B (some (0, 0))
+    · rfl
+    · have := hBsub (some (0, 0)) h
+      rw [hstart_blank] at this
+      exact Bool.noConfusion this
+  let E := Fintype.equivFin (Node cert → Bool)
+  let n := cert.dfa.size
+  let m := Fintype.card (Node cert → Bool)
+  let x : Fin n := ⟨0, Nat.succ_pos _⟩
+  let y : Fin m := E B
+  let L : Fin 2 → Fin n → Fin n := cert.dfa.next
+  let R : Fin 2 → Fin m → Fin m := fun a j => E (stepSubset cert a (E.symm j))
+  let S : Fin 4 → Fin 2 → Fin n → Fin m → Bool :=
+    fun q a i j => decide (∀ u : Node cert, (E.symm j) u = true → cert.edge (some (q, i)) a u = false)
+  refine ⟨n, m, x, y, L, R, S, ?_, ?_, ?_, ?_⟩
+  · exact cert.dfa.blank
+  · simp [R, y, Equiv.symm_apply_apply, hBfix]
+  · simp only [S, y, Equiv.symm_apply_apply]
+    rw [decide_eq_true_eq]
+    intro u hu
+    by_contra he
+    have he1 : cert.edge (some ((0 : State), x)) 0 u = true := by
+      cases h : cert.edge (some ((0 : State), x)) 0 u
+      · exact absurd h he
+      · rfl
+    have h00 : stepSubset cert 0 B (some (0, 0)) = true := by
+      simp only [stepSubset, decide_eq_true_eq]; exact Or.inr ⟨u, hu, he1⟩
+    rw [hBfix] at h00
+    rw [hB00] at h00
+    exact Bool.noConfusion h00
+  · intro q a s t i j hS
+    simp only [S, R, Equiv.symm_apply_apply, decide_eq_true_eq] at hS
+    let l : Fin n := L s i
+    let Bj : Node cert → Bool := stepSubset cert t (E.symm j)
+    have hBnone : Bj none = true := by simp [Bj, stepSubset]
+    have hchk := allFin (allFin (allFin hc q) a) l
+    simp only [checkAt] at hchk
+    cases hget : tb.get q a with
+    | none =>
+      simp only [hget] at hchk
+      have he : cert.edge (some (q, l)) a none = true := hchk
+      have hf := hS none hBnone; rw [he] at hf; exact Bool.noConfusion hf
+    | some mv =>
+      simp only [hget] at hchk
+      refine ⟨mv.state, mv.write, if mv.left then .left else .right, ?_, ?_⟩
+      · simpa [Move.command] using hm q a mv hget
+      · cases hleft : mv.left with
+        | false =>
+          simp only [Bool.false_eq_true, ↓reduceIte, S]
+          rw [decide_eq_true_eq]
+          intro u hu
+          by_contra he_step
+          have he_step1 : cert.edge (some (mv.state, L mv.write l)) t u = true := by
+            cases h : cert.edge (some (mv.state, L mv.write l)) t u
+            · exact absurd h he_step
+            · rfl
+          have huBj : Bj (some (mv.state, L mv.write l)) = true := by
+            simp only [Bj, stepSubset, decide_eq_true_eq]
+            exact Or.inr ⟨u, hu, he_step1⟩
+          simp only [hleft, Bool.false_eq_true, ↓reduceIte] at hchk
+          have he_q : cert.edge (some (q, l)) a (some (mv.state, L mv.write l)) = true := hchk
+          have hf := hS _ huBj; rw [he_q] at hf; exact Bool.noConfusion hf
+        | true =>
+          simp only [↓reduceIte, S, R, Equiv.symm_apply_apply]
+          rw [decide_eq_true_eq]
+          intro u' hu'
+          by_contra he_u'
+          have he_u'1 : cert.edge (some (mv.state, i)) s u' = true := by
+            cases h : cert.edge (some (mv.state, i)) s u'
+            · exact absurd h he_u'
+            · rfl
+          simp only [stepSubset, decide_eq_true_eq] at hu'
+          have hex : ∃ z : Node cert, Bj z = true ∧ cert.edge u' mv.write z = true := by
+            rcases hu' with rfl | ⟨z, hz, hez⟩
+            · exact ⟨none, hBnone, by simp [edge_none]⟩
+            · exact ⟨z, by simp only [Bj, stepSubset, decide_eq_true_eq]; exact hz, hez⟩
+          obtain ⟨z, hzBj, hez⟩ := hex
+          simp only [hleft, ↓reduceIte] at hchk
+          have h1 := allFin (allFin hchk i) s
+          have hbeq : Nat.beq (cert.dfa.next s i).val l.val = true := by
+            simp [l, L]
+          simp only [hbeq, ↓reduceIte] at h1
+          have h2 := allNodes h1 u'
+          have he_u'' : (cert.edgeRow (some (mv.state, i)) s).testBit (nodeId cert u') = true := he_u'1
+          simp only [he_u'', ↓reduceIte] at h2
+          have h3 := allNodes h2 z
+          have hez' : (cert.edgeRow u' mv.write).testBit (nodeId cert z) = true := hez
+          simp only [hez', Bool.not_true, Bool.false_or] at h3
+          have hf := hS z hzBj; change cert.edge (some (q, L s i)) a z = true at h3; rw [h3] at hf; exact Bool.noConfusion hf
+
+private theorem cert_of_flipped {N : Machine4} {tb : Table} {cert : Certificate}
+    (hm : Matches N tb) (hb : checkBlank cert = true) (hc : checkMachine tb.flip cert = true) :
+    CertProp N := by
+  classical
+  have hstart_blank : cert.onBlank (some (0, 0)) = true := by
+    simp only [checkBlank, Bool.and_eq_true_iff] at hb
+    exact hb.1.1
+  let B := (stepSubset cert 0)^[Fintype.card (Node cert)] (fun _ => false)
+  have hBfix : stepSubset cert 0 B = B :=
+    iter_fixpoint (stepSubset cert 0) (fun _ _ h => stepSubset_mono h)
+  have hBsub : ∀ p, B p = true → cert.onBlank p = false := fixpoint_sub_onBlank hb
+  have hB00 : B (some (0, 0)) = false := by
+    cases h : B (some (0, 0))
+    · rfl
+    · have := hBsub (some (0, 0)) h
+      rw [hstart_blank] at this
+      exact Bool.noConfusion this
+  let E := Fintype.equivFin (Node cert → Bool)
+  let n := Fintype.card (Node cert → Bool)
+  let m := cert.dfa.size
+  let x : Fin n := E B
+  let y : Fin m := ⟨0, Nat.succ_pos _⟩
+  let L : Fin 2 → Fin n → Fin n := fun a i => E (stepSubset cert a (E.symm i))
+  let R : Fin 2 → Fin m → Fin m := cert.dfa.next
+  let S : Fin 4 → Fin 2 → Fin n → Fin m → Bool :=
+    fun q a i j => decide (∀ u : Node cert, (E.symm i) u = true → cert.edge (some (q, j)) a u = false)
+  refine ⟨n, m, x, y, L, R, S, ?_, ?_, ?_, ?_⟩
+  · simp [L, x, Equiv.symm_apply_apply, hBfix]
+  · exact cert.dfa.blank
+  · simp only [S, x, Equiv.symm_apply_apply]
+    rw [decide_eq_true_eq]
+    intro u hu
+    by_contra he
+    have he1 : cert.edge (some ((0 : State), y)) 0 u = true := by
+      cases h : cert.edge (some ((0 : State), y)) 0 u
+      · exact absurd h he
+      · rfl
+    have h00 : stepSubset cert 0 B (some (0, 0)) = true := by
+      simp only [stepSubset, decide_eq_true_eq]; exact Or.inr ⟨u, hu, he1⟩
+    rw [hBfix] at h00
+    rw [hB00] at h00
+    exact Bool.noConfusion h00
+  · intro q a s t i j hS
+    simp only [S, L, Equiv.symm_apply_apply, decide_eq_true_eq] at hS
+    let Bi : Node cert → Bool := stepSubset cert s (E.symm i)
+    let r' : Fin m := R t j
+    have hBnone : Bi none = true := by simp [Bi, stepSubset]
+    have hchk := allFin (allFin (allFin hc q) a) r'
+    simp only [checkAt, Table.get_flip] at hchk
+    cases hget : tb.get q a with
+    | none =>
+      simp only [hget, Option.map_none] at hchk
+      have he : cert.edge (some (q, r')) a none = true := hchk
+      have hf := hS none hBnone; rw [he] at hf; exact Bool.noConfusion hf
+    | some mv =>
+      simp only [hget, Option.map_some] at hchk
+      refine ⟨mv.state, mv.write, if mv.left then .left else .right, ?_, ?_⟩
+      · simpa [Move.command] using hm q a mv hget
+      · cases hleft : mv.left with
+        | true =>
+          simp only [↓reduceIte, S]
+          rw [decide_eq_true_eq]
+          intro u hu
+          by_contra he_step
+          have he_step1 : cert.edge (some (mv.state, R mv.write r')) s u = true := by
+            cases h : cert.edge (some (mv.state, R mv.write r')) s u
+            · exact absurd h he_step
+            · rfl
+          have huBi : Bi (some (mv.state, R mv.write r')) = true := by
+            simp only [Bi, stepSubset, decide_eq_true_eq]
+            exact Or.inr ⟨u, hu, he_step1⟩
+          simp only [Move.flip, hleft, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hchk
+          have he_q : cert.edge (some (q, r')) a (some (mv.state, R mv.write r')) = true := hchk
+          have hf := hS _ huBi; rw [he_q] at hf; exact Bool.noConfusion hf
+        | false =>
+          simp only [Bool.false_eq_true, ↓reduceIte, S, L, Equiv.symm_apply_apply]
+          rw [decide_eq_true_eq]
+          intro u' hu'
+          by_contra he_u'
+          have he_u'1 : cert.edge (some (mv.state, j)) t u' = true := by
+            cases h : cert.edge (some (mv.state, j)) t u'
+            · exact absurd h he_u'
+            · rfl
+          simp only [stepSubset, decide_eq_true_eq] at hu'
+          have hex : ∃ z : Node cert, Bi z = true ∧ cert.edge u' mv.write z = true := by
+            rcases hu' with rfl | ⟨z, hz, hez⟩
+            · exact ⟨none, hBnone, by simp [edge_none]⟩
+            · exact ⟨z, by simp only [Bi, stepSubset, decide_eq_true_eq]; exact hz, hez⟩
+          obtain ⟨z, hzBi, hez⟩ := hex
+          simp only [Move.flip, hleft, Bool.not_false, ↓reduceIte] at hchk
+          have h1 := allFin (allFin hchk j) t
+          have hbeq : Nat.beq (cert.dfa.next t j).val r'.val = true := by
+            simp [r', R]
+          simp only [hbeq, ↓reduceIte] at h1
+          have h2 := allNodes h1 u'
+          have he_u'' : (cert.edgeRow (some (mv.state, j)) t).testBit (nodeId cert u') = true := he_u'1
+          simp only [he_u'', ↓reduceIte] at h2
+          have h3 := allNodes h2 z
+          have hez' : (cert.edgeRow u' mv.write).testBit (nodeId cert z) = true := hez
+          simp only [hez', Bool.not_true, Bool.false_or] at h3
+          have hf := hS z hzBi; change cert.edge (some (q, R t j)) a z = true at h3; rw [h3] at hf; exact Bool.noConfusion hf
+
+theorem cert_of_checkCertificate {N : Machine4} {tb : Table} {val : ℕ}
+    (hm : Matches N tb) (h : checkCertificate tb val = true) : CertProp N := by
+  unfold checkCertificate at h
+  have ⟨hb, hcm⟩ := Bool.and_eq_true_iff.mp h
+  split at hcm
+  · exact cert_of_flipped hm hb hcm
+  · exact cert_of_unflipped hm hb hcm
+end CertSound
+
+def moves16 : List Move :=
+  [⟨0, 0, false⟩, ⟨0, 0, true⟩, ⟨0, 1, false⟩, ⟨0, 1, true⟩,
+   ⟨1, 0, false⟩, ⟨1, 0, true⟩, ⟨1, 1, false⟩, ⟨1, 1, true⟩,
+   ⟨2, 0, false⟩, ⟨2, 0, true⟩, ⟨2, 1, false⟩, ⟨2, 1, true⟩,
+   ⟨3, 0, false⟩, ⟨3, 0, true⟩, ⟨3, 1, false⟩, ⟨3, 1, true⟩]
+
+theorem mem_moves16 (m : Move) : m ∈ moves16 := by
+  obtain ⟨q, a, d⟩ := m
+  fin_cases q <;> fin_cases a <;> cases d <;> simp [moves16]
+
+inductive StepRes where
+  | halted11
+  | done
+  | missing (q : State) (a : Symbol) (rem : ℕ) (cur : Position) (step : ℕ)
+
+def stepLoop (tb : Table) : ℕ → Position → ℕ → StepRes
+  | 0, _, _ => .done
+  | rem + 1, cur, step =>
+    match tb.get cur.state cur.head with
+    | none =>
+      if Nat.beq cur.state.val 3 && Nat.beq cur.head.val 1 then .halted11
+      else .missing cur.state cur.head (rem + 1) cur step
+    | some m => stepLoop tb rem (cur.move m) (step + 1)
+
+def checkMoves (f : Move → List ℕ → Option (List ℕ)) : List Move → List ℕ → Option (List ℕ)
+  | [], certs => some certs
+  | m :: ms, certs =>
+    match f m certs with
+    | none => none
+    | some rest => checkMoves f ms rest
+
+def checkTree : ℕ → Table → ℕ → Position → ℕ → List ℕ → Option (List ℕ)
+  | 0, _, _, _, _, _ => none
+  | holesLeft + 1, tb, rem, cur, step, certs =>
+    match stepLoop tb rem cur step with
+    | .halted11 => some certs
+    | .done =>
+      match certs with
+      | [] => none
+      | v :: rest => if checkCertificate tb v then some rest else none
+    | .missing q a rem' cur' step' =>
+      if Nat.beq holesLeft 0 then none
+      else checkMoves (fun m rest => checkTree holesLeft (tb.set q a m) rem' cur' step' rest) moves16 certs
+
+theorem checkMoves_each {f : Move → List ℕ → Option (List ℕ)} {ms : List Move}
+    {a b : List ℕ} (h : checkMoves f ms a = some b) {m : Move} (hm : m ∈ ms) :
+    ∃ x y, f m x = some y := by
+  induction ms generalizing a with
+  | nil => simp at hm
+  | cons head tail ih =>
+    unfold checkMoves at h
+    cases hh : f head a with
+    | none => simp [hh] at h
+    | some mid =>
+      simp only [hh] at h
+      rcases List.mem_cons.mp hm with rfl | ht
+      · exact ⟨a, mid, hh⟩
+      · exact ih h ht
+
+theorem stepLoop_sound {N : Machine4} {tb : Table} (hm : Matches N tb)
+    (h11 : N 3 1 = none)
+    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
+    {rem : ℕ} {cur : Position} {step : ℕ}
+    (hsum : step + rem = 107)
+    (hrun : N.multiStep (Machine.init []) step = some cur.view) :
+    match stepLoop tb rem cur step with
+    | .halted11 => False
+    | .done => True
+    | .missing q a rem' cur' step' =>
+      tb.get q a = none ∧ cur'.state = q ∧ cur'.head = a ∧ ¬ (q = 3 ∧ a = 1) ∧
+      step' + rem' = 107 ∧ N.multiStep (Machine.init []) step' = some cur'.view := by
+  induction rem generalizing cur step with
+  | zero => simp [stepLoop]
+  | succ rem ih =>
+    unfold stepLoop
+    cases ht : tb.get cur.state cur.head with
+    | none =>
+      simp only []
+      by_cases h0 : (Nat.beq cur.state.val 3 && Nat.beq cur.head.val 1) = true
+      · rw [if_pos h0]
+        simp only [Bool.and_eq_true] at h0
+        have hs : cur.state = 3 := Fin.ext (Nat.beq_eq.mp h0.1)
+        have ha : cur.head = 1 := Fin.ext (Nat.beq_eq.mp h0.2)
+        have hnone : N.multiStep (Machine.init []) (step + 1) = none := by
+          rw [Machine.multiStep_succ, hrun]
+          simp [Machine.step, Position.view, hs, ha, h11]
+        have hnone107 := Machine.multiStep_eq_none_mono hnone (by omega : step + 1 ≤ 107)
+        obtain ⟨r0, T0, hr0⟩ := h107
+        rw [hnone107] at hr0
+        contradiction
+      · rw [if_neg h0]
+        have hne : ¬ (cur.state = 3 ∧ cur.head = 1) := by
+          rintro ⟨hs, ha⟩
+          apply h0
+          simp [hs, ha]
+        exact ⟨ht, rfl, rfl, hne, hsum, hrun⟩
+    | some m =>
+      simp only []
+      have hnext : N.multiStep (Machine.init []) (step + 1) = some (cur.move m).view := by
+        rw [Machine.multiStep_succ, hrun]
+        exact step_move hm cur m ht
+      exact ih (by omega) hnext
+
+theorem checkTree_sound {holesLeft : ℕ} {tb : Table}
+    {rem : ℕ} {cur : Position} {step : ℕ} {a b : List ℕ}
+    (hCheck : checkTree holesLeft tb rem cur step a = some b)
+    (N : Machine4)
+    (h11 : N 3 1 = none)
+    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
+    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
+    (hm : Matches N tb)
+    (hsum : step + rem = 107)
+    (hrun : N.multiStep (Machine.init []) step = some cur.view) :
+    CertProp N := by
+  induction holesLeft generalizing tb rem cur step a b with
+  | zero => simp [checkTree] at hCheck
+  | succ holesLeft ih =>
+    unfold checkTree at hCheck
+    have hstep := stepLoop_sound hm h11 h107 hsum hrun
+    cases hsl : stepLoop tb rem cur step with
+    | halted11 => rw [hsl] at hstep; exact hstep.elim
+    | done =>
+      simp only [hsl] at hCheck
+      cases a with
+      | nil => simp at hCheck
+      | cons v rest =>
+        simp only [] at hCheck
+        split at hCheck
+        · rename_i hcert
+          exact cert_of_checkCertificate hm hcert
+        · simp at hCheck
+    | missing q a rem' cur' step' =>
+      simp only [hsl] at hCheck hstep
+      obtain ⟨_, _, _, hne, hsum', hrun'⟩ := hstep
+      by_cases hhl : Nat.beq holesLeft 0 = true
+      · simp [hhl] at hCheck
+      · simp only [hhl, Bool.false_eq_true, ↓reduceIte] at hCheck
+        obtain ⟨q', w, d, hNqa⟩ := hAlive q a hne
+        let m : Move := ⟨q', w, match d with | .left => true | .right => false⟩
+        have hm_cmd : N q a = m.command := by
+          cases d <;> simpa [m, Move.command] using hNqa
+        obtain ⟨x, y, hxy⟩ := checkMoves_each hCheck (mem_moves16 m)
+        exact ih hxy (matches_set hm hm_cmd) hsum' hrun'
+
+def baseTable (a b c : Symbol) (q : State) : Table :=
+  ⟨some ⟨1, 1, false⟩, none,
+   some ⟨2, a, false⟩, none,
+   some ⟨3, b, false⟩, none,
+   some ⟨q, c, true⟩, none⟩
+
+def Goal (a b c : Symbol) (q : State) : Prop :=
+  ∀ (N : Machine4), N 3 1 = none →
+    (∀ r s, ¬ (r = 3 ∧ s = 1) → ∃ r' w d, N r s = some (some r', Stmt.write w d)) →
+    (∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩) →
+    Matches N (baseTable a b c q) → CertProp N
+
+theorem solve0 {a b c q} (cs : List ℕ)
+    (h : checkTree 4 (baseTable a b c q) 107 startPos 0 cs = some [] := by decide +kernel) :
+    Goal a b c q :=
+  fun N h11 hAlive h107 hm => checkTree_sound h N h11 hAlive h107 hm (Nat.zero_add 107) rfl
+
+theorem solve1 {a b c q} (cs : List (List ℕ))
+    (h : ∀ i : Fin 16,
+      (match stepLoop (baseTable a b c q) 107 startPos 0 with
+      | .missing q1 a1 rem1 cur1 step1 =>
+        (checkTree 3 ((baseTable a b c q).set q1 a1 (moves16[i.1]'i.2)) rem1 cur1 step1 (cs.getD i.1 []) == some [])
+      | _ => false) = true := by intro i; fin_cases i <;> decide +kernel) :
+    Goal a b c q := by
+  intro N h11 hAlive h107 hm
+  have hstep := stepLoop_sound hm h11 h107 (rem := 107) (cur := startPos) (step := 0) (Nat.zero_add 107) rfl
+  cases hsl : stepLoop (baseTable a b c q) 107 startPos 0 with
+  | halted11 => rw [hsl] at hstep; exact hstep.elim
+  | done => have := h 0; rw [hsl] at this; exact (Bool.false_ne_true this).elim
+  | missing q1 a1 rem1 cur1 step1 =>
+    rw [hsl] at hstep
+    obtain ⟨_, _, _, hne, hsum1, hrun1⟩ := hstep
+    obtain ⟨q', w, d, hNqa⟩ := hAlive q1 a1 hne
+    let m : Move := ⟨q', w, match d with | .left => true | .right => false⟩
+    have hm_cmd : N q1 a1 = m.command := by cases d <;> simpa [m, Move.command] using hNqa
+    obtain ⟨i, hi⟩ : ∃ i : Fin 16, moves16[i.1]'i.2 = m := by
+      have hm16 := mem_moves16 m
+      rcases List.getElem_of_mem hm16 with ⟨i, hi, him⟩
+      exact ⟨⟨i, hi⟩, him⟩
+    have hci := h i
+    rw [hsl, hi] at hci
+    exact checkTree_sound (beq_iff_eq.mp hci) N h11 hAlive h107 (matches_set hm hm_cmd) hsum1 hrun1
+
+private def k0 : ℕ := 0x20002004009e0
+private def k1 : ℕ := k0 + 0x10000
+private def k2 : ℕ := k0 + 0x20000
+private def k3 : ℕ := k0 + 0x80000
+private def k4 : ℕ := k0 + 0x2000000
+private def k5 : ℕ := k0 + 0x8000000
+private def k6 : ℕ := k5 + 0x10000
+private def k7 : ℕ := k5 + 0x40000
+private def k8 : ℕ := k5 + 0x80000
+private def k9 : ℕ := k0 + 0x800010000
+private def k10 : ℕ := k2 + 0xfffff0000
+private def k11 : ℕ := 0x20042004009e0
+private def k12 : ℕ := k11 + 0x10000
+private def k13 : ℕ := k12 + 0xfff0000
+private def k14 : ℕ := k13 + 0x10000
+private def k15 : ℕ := k13 + 0x20000
+private def k16 : ℕ := 0x20082004109e0
+private def k17 : ℕ := 0x2010a024089e0
+private def k18 : ℕ := k17 + 0x18000
+private def k19 : ℕ := k17 + 0x6078000
+private def k20 : ℕ := 0x20112024109e0
+private def k21 : ℕ := 0x20142024089e0
+private def k22 : ℕ := 0x20182024089e0
+private def k23 : ℕ := k22 + 0x8000
+private def k24 : ℕ := 0x2020a024089e0
+private def k25 : ℕ := k24 + 0x8000
+private def k26 : ℕ := k24 + 0x2008000
+private def k27 : ℕ := 0x20212024109e0
+private def k28 : ℕ := k27 + 0x2000000
+private def k29 : ℕ := k28 + 0x10000
+private def k30 : ℕ := k28 + 0x20000
+private def k31 : ℕ := k28 + 0x70000
+private def k32 : ℕ := k27 + 0x6000000
+private def k33 : ℕ := k32 + 0x70000
+private def k34 : ℕ := 0x20282044109e0
+private def k35 : ℕ := 0x2030a024189e0
+private def k36 : ℕ := k35 + 0x3ff8000
+private def k37 : ℕ := k36 + 0x8000
+private def k38 : ℕ := 0x20402004009e0
+private def k39 : ℕ := k38 + 0x8000000
+private def k40 : ℕ := k39 + 0x20000
+private def k41 : ℕ := 0x20412024109e0
+private def k42 : ℕ := k41 + 0x2000000
+private def k43 : ℕ := k41 + 0x6000000
+private def k44 : ℕ := 0x20422024209e0
+private def k45 : ℕ := k44 + 0x5ff0000
+private def k46 : ℕ := k45 + 0x10000
+private def k47 : ℕ := k45 + 0x30000
+private def k48 : ℕ := k45 + 0x70000
+private def k49 : ℕ := 0x20442084409e0
+private def k50 : ℕ := 0x20482084109e0
+private def k51 : ℕ := 0x2050a024209e0
+private def k52 : ℕ := k51 + 0x5fe8000
+private def k53 : ℕ := k52 + 0x20000
+private def k54 : ℕ := k51 + 0x8000000
+private def k55 : ℕ := 0x20522024209e0
+private def k56 : ℕ := 0x2060a024089e0
+private def k57 : ℕ := 0x20612084309e0
+private def k58 : ℕ := k57 + 0x4000000
+private def k59 : ℕ := 0x2070a084389e0
+private def k60 : ℕ := 0x20802004009e0
+private def k61 : ℕ := k60 + 0x20000
+private def k62 : ℕ := 0x20822084109e0
+private def k63 : ℕ := k62 + 0x10000
+private def k64 : ℕ := k62 + 0x8000000
+private def k65 : ℕ := 0x20842004109e0
+private def k66 : ℕ := k65 + 0x2030000
+private def k67 : ℕ := k65 + 0x8000000
+private def k68 : ℕ := k67 + 0x70000
+private def k69 : ℕ := k66 + 0xdfe0000
+private def k70 : ℕ := k69 + 0x60000
+private def k71 : ℕ := 0x20862104409e0
+private def k72 : ℕ := k71 + 0x7fe0000
+private def k73 : ℕ := 0x20882104109e0
+private def k74 : ℕ := k73 + 0x70000
+private def k75 : ℕ := 0x2090a024409e0
+private def k76 : ℕ := k75 + 0xdfe0000
+private def k77 : ℕ := 0x20942024089e0
+private def k78 : ℕ := k77 + 0x18000
+private def k79 : ℕ := 0x20a0a024089e0
+private def k80 : ℕ := k79 + 0x18000
+private def k81 : ℕ := 0x20a12024409e0
+private def k82 : ℕ := k81 + 0xdfe0000
+private def k83 : ℕ := 0x20a42024109e0
+private def k84 : ℕ := k83 + 0x2010000
+private def k85 : ℕ := 0x20c12044209e0
+private def k86 : ℕ := k85 + 0x4010000
+private def k87 : ℕ := 0x20c22024209e0
+private def k88 : ℕ := k87 + 0x20000
+private def k89 : ℕ := k87 + 0x6000000
+private def k90 : ℕ := k87 + 0xe000000
+private def k91 : ℕ := 0x20c42024209e0
+private def k92 : ℕ := k91 + 0x6000000
+private def k93 : ℕ := 0x20c62024409e0
+private def k94 : ℕ := k93 + 0x20000
+private def k95 : ℕ := k93 + 0x6020000
+private def k96 : ℕ := k95 + 0xffc0000
+private def k97 : ℕ := k96 + 0x40000
+private def k98 : ℕ := 0x20e0a084289e0
+private def k99 : ℕ := 0x100004000000200008000080402000040001059a2
+private def k100 : ℕ := k99 + 0x3c0000000000000000
+private def k101 : ℕ := k100 + 0x800020000000
+private def k102 : ℕ := k99 + 0x8040200000000001000
+private def k103 : ℕ := k99 + 0x83c0200000000001000
+private def k104 : ℕ := k103 + 0x800020000000
+private def k105 : ℕ := k99 + 0x80000007fc0200000000001000
+private def k106 : ℕ := k105 + 0x80000000000000000
+private def k107 : ℕ := k99 + 0x100000007fc0200000000001000
+private def k108 : ℕ := k107 + 0x2000080000000
+private def k109 : ℕ := k99 + 0x20000800000000000000000004000
+private def k110 : ℕ := k109 + 0x3c0000000000000000
+private def k111 : ℕ := k110 + 0x800020000000
+private def k112 : ℕ := k109 + 0x8040200000000001000
+private def k113 : ℕ := k112 + 0x380000000000000000
+private def k114 : ℕ := k113 + 0x800020000000
+private def k115 : ℕ := k109 + 0xfffc4010000000000000
+private def k116 : ℕ := k115 + 0x8000200000000001000
+private def k117 : ℕ := k116 + 0xf8003df00003fffff000
+private def k118 : ℕ := k109 + 0x207fc8200000400001000
+private def k119 : ℕ := k109 + 0x80000007fc0200000000001000
+private def k120 : ℕ := k119 + 0x80000000000000000
+private def k121 : ℕ := k109 + 0x200000007fc0200000000001000
+private def k122 : ℕ := k121 + 0x400010000000
+private def k123 : ℕ := k122 + 0xfc003f0000000
+private def k124 : ℕ := k99 + 0x1200048000003c0000000000004000
+private def k125 : ℕ := k124 + 0x8000200000000001000
+private def k126 : ℕ := k99 + 0x4000100000000000000000000000000
+private def k127 : ℕ := k126 + 0x8040200000000001000
+private def k128 : ℕ := k99 + 0xffffffffffffffc0000000000000000
+private def k129 : ℕ := k128 + 0x400010000000
+private def k130 : ℕ := k128 + 0x800020000000
+private def k131 : ℕ := k129 + 0xc00030000000
+private def k132 : ℕ := k129 + 0xfc003f0000000
+private def k133 : ℕ := k128 + 0x40000000000000000
+private def k134 : ℕ := k133 + 0x4000100000000
+private def k135 : ℕ := k128 + 0x8000201000040001000
+private def k136 : ℕ := k133 + 0xfffc4000000000000000
+private def k137 : ℕ := k136 + 0x10000000000000
+private def k138 : ℕ := k128 + 0x200008000000000000000
+private def k139 : ℕ := k138 + 0x8000000
+private def k140 : ℕ := k128 + 0x20000800000000000000000004000
+private def k141 : ℕ := k140 + 0x400010000000
+private def k142 : ℕ := k141 + 0xc00030000000
+private def k143 : ℕ := k141 + 0xfc003f0000000
+private def k144 : ℕ := k140 + 0x40000000000000000
+private def k145 : ℕ := k144 + 0x4000100000000
+private def k146 : ℕ := k144 + 0x8000200000000
+private def k147 : ℕ := k140 + 0x8000201000040001000
+private def k148 : ℕ := k147 + 0x200000000000000000
+private def k149 : ℕ := k144 + 0xfffc4000000000000000
+private def k150 : ℕ := k144 + 0xfffc4010000000000000
+private def k151 : ℕ := k147 + 0xff803fdff3fffcffff000
+private def k152 : ℕ := k147 + 0xff803fdff7fffdffff000
+private def k153 : ℕ := k103 + 0x200200008000ffc04000000000004000
+private def k154 : ℕ := k104 + 0x2000200007ffff7bffdff7fffe0003000
+private def k155 : ℕ := k154 + 0x40000000000000000
+private def k156 : ℕ := k154 + 0x400000000000000000
+private def k157 : ℕ := k154 + 0x10000000001000040000000000000000
+private def k158 : ℕ := k108 + 0x40001ff007ffffffffffdffff80004000
+private def k159 : ℕ := k158 + 0x80000000000000000
+private def k160 : ℕ := k158 + 0x80000000000000000000000000
+private def k161 : ℕ := k158 + 0x200000000000000000000000000
+private def k162 : ℕ := k112 + 0xffffffffffffff7f7fdfffffffffff000
+private def k163 : ℕ := k162 + 0x10000400000000
+private def k164 : ℕ := k162 + 0x8000200000000001000
+private def k165 : ℕ := k162 + 0x8000210000400001000
+private def k166 : ℕ := k162 + 0x80000008000200000000001000
+private def k167 : ℕ := k162 + 0x200000000000000000000000000
+private def k168 : ℕ := k162 + 0x200000000000002000080000000
+private def k169 : ℕ := k162 + 0x200000008000200000000001000
+private def k170 : ℕ := k162 + 0x8000200000000000000000000000000
+private def k171 : ℕ := k162 + 0x8000200000008000200000000001000
+private def k172 : ℕ := k162 + 0xffdffff808000200001000040004000
+private def k173 : ℕ := k162 + 0x10000000000000000000000000000000
+private def k174 : ℕ := k162 + 0x10000000000000000001000040000000
+private def k175 : ℕ := k162 + 0xffffdffffffffffffffffffdfffffff80
+private def k176 : ℕ := k162 + 0xffffe00000000000000003fe00fffff80
+private def k177 : ℕ := k162 + 0xffffe00000000000001ffffdfffffff80
+private def k178 : ℕ := k162 + 0xffffe00000000000002003fe00fffff80
+private def k179 : ℕ := k162 + 0xffffe00000000000002003fe01fffff80
+private def k180 : ℕ := k162 + 0xffffe0000000000000200ffe03fffff80
+private def k181 : ℕ := k131 + 0x1ff00200007ffffffffffeffffc0004000
+private def k182 : ℕ := k132 + 0x1ff00200007ffffffffff03ffc10004000
+private def k183 : ℕ := k133 + 0x1ff0020000800000000000000000004000
+private def k184 : ℕ := k183 + 0x3c0000000000000000
+private def k185 : ℕ := k183 + 0x3c0000800020000000
+private def k186 : ℕ := k183 + 0x7fc0200000000001000
+private def k187 : ℕ := k183 + 0x7fc0200400010001000
+private def k188 : ℕ := k183 + 0x8040200000000001000
+private def k189 : ℕ := k183 + 0x8040208000200001000
+private def k190 : ℕ := k183 + 0x81c0200000000001000
+private def k191 : ℕ := k183 + 0x81c0200800020001000
+private def k192 : ℕ := k183 + 0x83c0200000000001000
+private def k193 : ℕ := k183 + 0x83c0200800020001000
+private def k194 : ℕ := k183 + 0x207fc8200000000001000
+private def k195 : ℕ := k183 + 0x100003c0000000000000000
+private def k196 : ℕ := k183 + 0x100003c0001000040000000
+private def k197 : ℕ := k183 + 0x100083c0200000000001000
+private def k198 : ℕ := k183 + 0x100083c0201000040001000
+private def k199 : ℕ := k183 + 0x80000007fc0200000000001000
+private def k200 : ℕ := k183 + 0x80000008040200000000001000
+private def k201 : ℕ := k183 + 0x80002000040000000080000000
+private def k202 : ℕ := k183 + 0x80002008040200000000001000
+private def k203 : ℕ := k183 + 0x200008000000000000000000000000
+private def k204 : ℕ := k183 + 0x200008000007fc8200000000001000
+private def k205 : ℕ := k183 + 0x3e00200000003c000fffe01fffff80
+private def k206 : ℕ := k183 + 0x800020000008040200000000001000
+private def k207 : ℕ := k183 + 0xffe03fffffffffc00003fe00fffff80
+private def k208 : ℕ := k183 + 0xffe03fffffffffc02003fe00fffff80
+private def k209 : ℕ := k183 + 0x100004000000fffc4010000000000000
+private def k210 : ℕ := k183 + 0x400e0007fffffffc7fffffe007ffff80
+private def k211 : ℕ := 0x10000c000201200048001084002001040041059a2
+private def k212 : ℕ := k211 + 0x8000200000000001000
+private def k213 : ℕ := k211 + 0xfefffffffffffc04000000000000000
+private def k214 : ℕ := k211 + 0xaeff0015bffffffc04000000000000000
+private def k215 : ℕ := k211 + 0x20000000007fffffc03fffffe000003f80
+private def k216 : ℕ := k215 + 0x200000000000000
+private def k217 : ℕ := k215 + 0xff003fc000f0003c000000
+private def k218 : ℕ := k217 + 0x200000000000000
+private def k219 : ℕ := k215 + 0x30000c000000000200000000000000
+private def k220 : ℕ := k215 + 0xff003fc000000000000000000000000
+private def k221 : ℕ := k220 + 0x200000000000000
+private def k222 : ℕ := 0x10001400040220008800208400200204008105ba2
+private def k223 : ℕ := k222 + 0x8000200000000001000
+private def k224 : ℕ := k222 + 0xfdfffffffffffc08000000000000000
+private def k225 : ℕ := k222 + 0xacfe00157ffffffc07ffffffffffffe00
+private def k226 : ℕ := k222 + 0x1fc0020000800007c08200000000005000
+private def k227 : ℕ := k226 + 0x200008000000000000000000000000
+private def k228 : ℕ := k226 + 0x3fedfffffffef7ffbdffffdffffff380
+private def k229 : ℕ := 0x10001c0204012000d000108004200102008109f22
+private def k230 : ℕ := 0x10002400090020010800408010210004400105da2
+private def k231 : ℕ := k230 + 0x200007ffffffffff03ffc10004000
+private def k232 : ℕ := k230 + 0x1f7021fff88000080001f03ffc08005000
+private def k233 : ℕ := k232 + 0x200008000000000000000008000000
+private def k234 : ℕ := k233 + 0x1c00000000000
+private def k235 : ℕ := k233 + 0xfc003f0000000
+private def k236 : ℕ := k232 + 0x801e0007fffff7fffe00bfe037ffef80
+private def k237 : ℕ := 0x100044001002200088008084002008040201059a2
+private def k238 : ℕ := k237 + 0x8000200000000001000
+private def k239 : ℕ := k237 + 0x20000800008000200000000005000
+private def k240 : ℕ := k237 + 0xfe200187fffffc20000000000004000
+private def k241 : ℕ := k237 + 0x90fe00137fff9ffc08000000000000000
+private def k242 : ℕ := k237 + 0x1efff1fffc800007c20200000000005000
+private def k243 : ℕ := k242 + 0x100003fff9fffe8000000000000000
+private def k244 : ℕ := k243 + 0x600017fffffffe8000000
+private def k245 : ℕ := k244 + 0x18000000
+private def k246 : ℕ := k242 + 0x70001bffffffffffffbffff0000000
+private def k247 : ℕ := k246 + 0x400010000000
+private def k248 : ℕ := k246 + 0x1c00010000000
+private def k249 : ℕ := k242 + 0xff003fbfff9fffe8000000000000000
+private def k250 : ℕ := 0x10004c0200084008100011000440010400410a9a2
+private def k251 : ℕ := 0x1000540200084008100021000840000400810aba2
+private def k252 : ℕ := 0x10008400208020041001008040201002040109922
+private def k253 : ℕ := k252 + 0x20000000000000000002000000080
+private def k254 : ℕ := k252 + 0x802000000000000000f0023c0000080
+private def k255 : ℕ := k252 + 0x1ff80fffc400f0003c0000000000000000
+private def k256 : ℕ := k255 + 0x30001bff0fffc3ffff3fffd0000000
+private def k257 : ℕ := k255 + 0xf0003bff00ffc08200000000000000
+private def k258 : ℕ := k257 + 0xf00037fff3fffd0000000
+private def k259 : ℕ := k258 + 0xc00030000000
+private def k260 : ℕ := k258 + 0x400000000010000000
+private def k261 : ℕ := k257 + 0xff003f7e00000000000000
+private def k262 : ℕ := k261 + 0x200000000000000
+private def k263 : ℕ := k255 + 0xff003fbff00ffc04000000000000000
+private def k264 : ℕ := k255 + 0x400f0007bff100007ffff3fffe0000000
+private def k265 : ℕ := 0x1001040040204008100201040040080402010a9a2
+private def k266 : ℕ := k265 + 0x1bfe0fff8400e000000001800060000000
+private def k267 : ℕ := k266 + 0x1f0007bff00ffc03ffe800180000000
+private def k268 : ℕ := k267 + 0x1ef807bdffbffe10001000
+private def k269 : ℕ := k268 + 0x80001fffffffffff000
+private def k270 : ℕ := k268 + 0x800020040000ffff000
+private def k271 : ℕ := k267 + 0xff003fbfffbffe10000000
+private def k272 : ℕ := k266 + 0xff003fbff00ffc04000000000000000
+private def k273 : ℕ := 0x100404002010400410001080042100042001099a2
+private def k274 : ℕ := k273 + 0xdff00003fffff07ffc1effffe00001000
+private def k275 : ℕ := k274 + 0x80000000000000000
+private def k276 : ℕ := k273 + 0x1dff1fffc800ff083fc1f7fffe80001000
+private def k277 : ℕ := k276 + 0x600017ff7ff7c3fdf900017ffff000
+private def k278 : ℕ := k277 + 0x8040200fffe80001000
+private def k279 : ℕ := k276 + 0xfe003f7ff01ffc08000000000000000
+private def k280 : ℕ := 0x100804000000200008000080002100044001059a2
+private def k281 : ℕ := k280 + 0x3fffeffffc00000000
+private def k282 : ℕ := k281 + 0x800020000000
+private def k283 : ℕ := k280 + 0x8000200000000001000
+private def k284 : ℕ := k283 + 0xfffeffffc00000000
+private def k285 : ℕ := k284 + 0x800020000000
+private def k286 : ℕ := k283 + 0x3ffff07ffc20000000
+private def k287 : ℕ := k280 + 0x800000080001f3fffc00001000
+private def k288 : ℕ := k287 + 0x400000000000000000
+private def k289 : ℕ := k284 + 0xfffffffff00010000400000000
+private def k290 : ℕ := k280 + 0x400010000000003fff3fffd00000000
+private def k291 : ℕ := k290 + 0x8040200000000001000
+private def k292 : ℕ := k290 + 0xc000300000000000000000000000000
+private def k293 : ℕ := k292 + 0x8040200000000001000
+private def k294 : ℕ := k280 + 0x4020000800020084001f03ffc10001000
+private def k295 : ℕ := k294 + 0xe000000000000000000000
+private def k296 : ℕ := k294 + 0xe00037ffffff7c7fe0fc003f0001000
+private def k297 : ℕ := k280 + 0x8040000800040081001f3fffd00001000
+private def k298 : ℕ := k297 + 0xc0002ffffcffff40000000
+private def k299 : ℕ := k297 + 0x7ffffffffffffc3fff10000000
+private def k300 : ℕ := k297 + 0xc00037ffffff7f3fdfcffff3ffff000
+private def k301 : ℕ := k300 + 0x8040200000000001000
+private def k302 : ℕ := 0x10080c000201200048001084002001040041059a2
+private def k303 : ℕ := 0x100a04008040201008040100804010040401069a2
+private def k304 : ℕ := k303 + 0x30000c0000000
+private def k305 : ℕ := 0x1e600007980001e60003cc2046000811800102300000f300003cc0079f9800007983cc1e9cc003dd37b04
+private def k306 : ℕ := k305 + 0xef33ffcad8000000000
+private def k307 : ℕ := k305 + 0xef33e1a00f2868001d6d001e5f49c797d270eb6433fffffffc33ffcad7fff6fb800
+private def k308 : ℕ := k305 + 0x79433e1a00f286803cb0d0000000000000001de67fffffffffc33ffc340000000000
+private def k309 : ℕ := k308 + 0x3cc0000000000
+private def k310 : ℕ := k305 + 0x7980079434000000000000000000000000000000000000000000000000000000000000000
+private def k311 : ℕ := k310 + 0xef33ffcad8000000000
+private def k312 : ℕ := k305 + 0x1e60000038f3e1a00f2868001d6d001e5f49c797d270eb6433fffffffc33ffcad800062b800
+private def k313 : ℕ := k312 + 0x75b3ffffff0d000005b1fffe1a0b638682d8f0d03cc0000000000003527fff9d4800
+private def k314 : ℕ := k313 + 0xf2fffffffffffffffffc340000000000
+private def k315 : ℕ := k313 + 0xf3000000000001e600007980000f2ffffffffffffffffcad8000000000
+private def k316 : ℕ := k313 + 0x3cbe938f2fa4e16c786800000000000001e60000000000f3000000000003cc000
+private def k317 : ℕ := k316 + 0x16c80005b20000797fffffffffffffffffffffffffffffffffffffffc34000
+private def k318 : ℕ := k305 + 0x3cbffffffc33e0337ff867ffff0cffffff49bffffffff867ffffffa4dc34002d8ffff49abc0
+private def k319 : ℕ := k318 + 0xf30000000000
+private def k320 : ℕ := k318 + 0x16c800000000000000000b64000001e60000000005b1fffff95b0000b65440
+private def k321 : ℕ := k320 + 0xf300003cc000079800000000
+private def k322 : ℕ := k320 + 0x798000000000000000000000000000000000000000000000000
+private def k323 : ℕ := k322 + 0xf300003cc0000f30000000000
+private def k324 : ℕ := k318 + 0xf46c803cc0000798000000b6400000003cc00000005b2000000f30000b65440
+private def k325 : ℕ := k324 + 0xef340000000000000000000000000000
+private def k326 : ℕ := k318 + 0x3cc1fcc8007980000f3000000b64000001e60000000005b1fffff95b0000b65440
+private def k327 : ℕ := k326 + 0x7980000000000
+private def k328 : ℕ := k318 + 0x1e60f46c803cc0000798000000b64000001e60000798005d0600000f30000b65440
+private def k329 : ℕ := k318 + 0xf300016c800000000000000000b64000000000000000005b2000000f30000b65440
+private def k330 : ℕ := k329 + 0x1e600007980000f300000000000000000000000000000
+private def k331 : ℕ := k329 + 0xf300003cc000079800000000000000003cc0000000000000000000000000000
+private def k332 : ℕ := k331 + 0xef340000000000000000000000000000
+private def k333 : ℕ := k318 + 0x797ffffffffffa4e3cbf868f300003cbfd27797fc3400005b1fffffd270000dc4c40
+private def k334 : ℕ := k333 + 0x16c80005b1c3407970d00b603402da6c803cbffffffffffffc33ffffda0800
+private def k335 : ℕ := k334 + 0xf300003cc000079800000000
+private def k336 : ℕ := k333 + 0x1fcc8007f31c34fa970d00b603402da6c803cbffffffffffffc33ffffda0800
+private def k337 : ℕ := k336 + 0x7980000000000
+private def k338 : ℕ := k318 + 0xf3000016c80000003cc00000000b64000000000000000005b1fffff95b0000b65440
+private def k339 : ℕ := k338 + 0x3cc0000f300003cc00000000
+private def k340 : ℕ := k338 + 0x3cc0001e600007980001e6000007980001e600003cc000000000
+private def k341 : ℕ := k338 + 0x7980001e600003cc000000000000000001e600000000000000000000000000000
+private def k342 : ℕ := k341 + 0xf300003cc0000000000
+private def k343 : ℕ := k305 + 0xf303cbffffffd26e937fffa4dffff8680001e600007981e58680000797ffc525fc347980000000
+private def k344 : ℕ := k343 + 0xf2f0d71e8001c7a03cb867fffffffffffffe1a1e6000000000000000000000000000
+private def k345 : ℕ := k344 + 0x7978681e5e1a07978680000000
+private def k346 : ℕ := k343 + 0x3cbfffffffe937fffffffffffffffff49c000000001e5ffffffa4dffffffffffff49abc0
+private def k347 : ℕ := k346 + 0x1e600000000000000000
+private def k348 : ℕ := k343 + 0xf2fc3479800000018ae00062c73006a6e7e40bc379437ae930000071e15b1d7a86c352515d3741
+private def k349 : ℕ := k348 + 0xf2ed04797c330cffffe928df22b22ff3ed7ff886603ced8fefdb1a3cc2d91a1c0
+private def k350 : ℕ := k349 + 0x1de76f3b79a001de76f3b79a00
+private def k351 : ℕ := k349 + 0xf300003cbffff868001de76f3b79a001de76f3b79a00
+private def k352 : ℕ := k349 + 0xf300003cbffff868003c48624311a000eb8624311a00
+private def k353 : ℕ := k349 + 0x3528000000000351ab60d46ae7285ab60d67e6800779a0d67e6800798000
+private def k354 : ℕ := k349 + 0x3528000000000351ab60d46af6585ab60d8646800f11a0d58b6800f30000
+private def k355 : ℕ := k349 + 0xf335283cbffff86b51ab60d46ae7285ab60d67e6800779a0d67e6800798000
+private def k356 : ℕ := k349 + 0xf335283cbffff86b51ab60d46afdf05ab60d8646800f11a0d58b68012fc000
+private def k357 : ℕ := k349 + 0x789c2886234001d7c286800000000f286800001de76f3b79af137e76f3d5fa00
+private def k358 : ℕ := k349 + 0x78ab5886234001d8b586800000001e586800003c48624311af128b86244f7a00
+private def k359 : ℕ := k349 + 0x1e50d35a143401e50d351ab5fffcad7fff2b600071eb8f5c7a0d4b6cb8f5e6000
+private def k360 : ℕ := k349 + 0x1e50d35a143401e50d351ab5fffcad7fff2b6001de76f3b79a0d67e76f3b98000
+private def k361 : ℕ := k349 + 0x1e510c4e143401e510c4590db116432fff10db1211fabf5c7af11b6d6f3d5fa00
+private def k362 : ℕ := k349 + 0x1e51c28e143401e51c2867fffffffffffffffffff95acad65a8a1995acb4f9a00
+private def k363 : ℕ := k349 + 0x1e51c28e143401e51c28680000000000000000000000000003ca1a00000798000
+private def k364 : ℕ := k349 + 0x1e51c28e143401e51c28680000000000000000097676f3b79dca37e76f3b79a00
+private def k365 : ℕ := k349 + 0x1e51c28e143401e51c2877300003cbffff867ffff95acad65a8a1995acb4f9a00
+private def k366 : ℕ := k349 + 0x1e51c28e143401e51c2877300003cbffff8680000000000003ca1a00000798000
+private def k367 : ℕ := k349 + 0x1e51c28e143401e51c2877300003cbffff8680097676f3b79dca37e76f3b79a00
+private def k368 : ℕ := k349 + 0x1e51c2a4dc3401e51c2877300003cfcbff868001de76f3b79dca37e76f3b79a00
+private def k369 : ℕ := k349 + 0x3cb0d361ac3400f20d351ab5fffcad7fff2b600071eb8f5c7a0d4b6cb8f5e6000
+private def k370 : ℕ := k349 + 0x3cb0d361ac3400f20d351ab5fffcad7fff2b6001de76f3b79a0d67e76f3b98000
+private def k371 : ℕ := k349 + 0x3cb10c55ac3400f210c4590db116432fff10db121209ef5c7af11b6e6244f7a00
+private def k372 : ℕ := k349 + 0x3cb2b595ac3400f22b5867fffffffffffffffffff95acad65e561995acbc91a00
+private def k373 : ℕ := k349 + 0x3cb2b595ac3400f22b58680000000000000000000000000007961a00000f30000
+private def k374 : ℕ := k349 + 0x3cb2b595ac3400f22b586800000000000000000b5c86243121965648624311a00
+private def k375 : ℕ := k349 + 0x3cb2b5a4dc3403cb2b5877300003cfcbff868003c4862431219628b8624311a00
+private def k376 : ℕ := k349 + 0x3cb32f15ac3400f232f077300003cbffff867ffff95acad6603c1995acc05da00
+private def k377 : ℕ := k349 + 0x3cb32f15ac3400f232f077300003cbffff86800000000000097c1a000012fc000
+private def k378 : ℕ := k349 + 0x3cb32f15ac3400f232f077300003cbffff86800c4f8dbc6de37c6578dbc6dda00
+private def k379 : ℕ := k349 + 0x7971c2a4dc3407971c28590cbffc46fb8590cc01de76f3b79dca37e76f3b79a00
+private def k380 : ℕ := k349 + 0x798000000000000000000000000003cc00000001de76f3b79a001de76f3b79a00
+private def k381 : ℕ := k349 + 0x798000000000000000000000000003cc00000003c48624311a000eb8624311a00
+private def k382 : ℕ := k348 + 0x79800001e3ec70790a3cee51c1367af250de3f4846cf8a69e7721479cd55224321497520
+private def k383 : ℕ := k382 + 0xd4b208f86f5c311ae40ae920daee4fed1b1987596188deb862b313dbcdeb680c0
+private def k384 : ℕ := k382 + 0xf302d8ffffc39a2cf0dd592ffbbe4fcc5b997fdfbaf2ff86fb6b93ae3df3000c0
+private def k385 : ℕ := k382 + 0xf302d8ffffc39a2cf0dd592ffbc21bcc5c12ffdfbaf2ff86f98593ae3df3000c0
+private def k386 : ℕ := k382 + 0xf302d8ffffc4320cf10ae92ffbbe4fe94f1987596197ff8867e5e1dcc000000c0
+private def k387 : ℕ := k382 + 0xf302d8ffffc4320cf10ae92ffbc21c07af930ef16197ff8865ffe1dcc000000c0
+private def k388 : ℕ := k382 + 0xf302d8ffffc6180cf147a92ffbbe4fe94f1987596197ff8a4de5e2198000000c0
+private def k389 : ℕ := k382 + 0xf302d8ffffc6180cf147a92ffbc21c260f9307596197ff8a4bffe2198000000c0
+private def k390 : ℕ := k382 + 0xf302d8ffffffff0cfffe2920cf8a4fcc5b9980000000000001e5f0d00000000c0
+private def k391 : ℕ := k382 + 0xf302d8ffffffff0cfffe2920cf8e1bcc5c12fffffffffffffffff0d00000000c0
+private def k392 : ℕ := k382 + 0xf302d90797c39b1ff0dd592ffbc21bcc5c12ffdfbaf2ff86fd5193ae3df3000c0
+private def k393 : ℕ := k382 + 0x14e22d916c80005b1fffe1a3cbbba92fbe1a1e6000000000001e5f0d00000000c0
+private def k394 : ℕ := k382 + 0x14e22d916c80005b1fffe1a3cbbbaa22be1a3cbfffffffffffffff0d00000000c0
+private def k395 : ℕ := k345 + 0x2d8fc34797f0d2224b3f077a197e1a00001e4fe2b5c42bba711286605aa49a03ad267ffc22cc061
+private def k396 : ℕ := k346 + 0x2d8fc343cc0001c79e9387969381e58681e6a6d8f2075b9b21de8a2bf0b219654dbe595735cd161
+private def k397 : ℕ := k396 + 0x797fffe38688ec46bcbfe1ae40ae879bc37bcd000ef33fc3b6aac486235c81890c485be0
+private def k398 : ℕ := k396 + 0x797fffe387bc3b86f97fe1ae4c31e24311a00000075b7aa4d564ad4dc35c9850d71e8120
+private def k399 : ℕ := k396 + 0x797fffeb9752e9067fffe56b0ec97aaad51bccf876f3b75e3063b8a4833e1dbccf864340
+private def k400 : ℕ := k396 + 0x797ffff2b7b86f86f98f11ae40af79a99858cdc136f430ddb2dbeb8725aaddbcdeb6ba20
+private def k401 : ℕ := k396 + 0x797ffff2b7b86f86f99e41ae447b79a8e218ce0d26f341aa2c5beba58790e189490a8620
+private def k402 : ℕ := k396 + 0x797ffff2c5026f8a5397e21a72e286a8a51c09c79f5b41e5f9629f9930b3000f307d8620
+private def k403 : ℕ := k396 + 0x797ffff49bd27000001e50cf147a86a8e1dc09cf375b41aa2d4df8a59684218949840620
+private def k404 : ℕ := k396 + 0x797ffff49bd270000797f0d0f2e286a8e1dc09cf375b41e5fa4e07994e20000f30f33a20
+private def k405 : ℕ := k396 + 0x797ffff681d2707987980000f2e286a8e1dc09c79f5b41e5fb4107996c80000f3079ba20
+private def k406 : ℕ := k396 + 0x797ffffa4dd2716c87985b20f2e19867a4e03cc797e1a1e5fb4107996c80000f3079ba20
+private def k407 : ℕ := k396 + 0x3cb86800011179a0f86f1e7e1af2fe19b4fd4e0f6c64dc3b75d57c2906f5d241ae40d5dc85f
+private def k408 : ℕ := k396 + 0x3cb8680f2d464e40f8a44681e5fffe19b4fd4e0f6c4680077d6b962aec7c52bb1f10d5dc85f
+private def k409 : ℕ := k396 + 0x3cb8680f2d464e40f8a44681e5fffe19b4fd4e0f6c4683d375d57c2906f5d241ae40d5dc85f
+private def k410 : ℕ := k382 + 0x5b203cb0d00796eedc4678761e9e1dc4670cf108b7400e2638038d7851490e05227e5f10d803e9f
+private def k411 : ℕ := k382 + 0x5b203ccf30000686dc46787679be1dcbfe1ae4087abcfbaeaf37595dbcede76022bb5bd0da6225f
+private def k412 : ℕ := k382 + 0x5b203ccf30000686dc46787679be1dcbfe1ae4087abcfbaeaf375996b0edf59d22afbb10da6225f
+private def k413 : ℕ := k382 + 0xd4a0002d90000e1eae3d71eb8f3e1ae3d5c12ffda44bff6912ffdfc1c5cc485305c81890c482ca0
+private def k414 : ℕ := k382 + 0xd4a0002d90000e1eae3d71eb8f3e1ae3d5c12ffda44bff6912ffe1a03cbfffed05e60000001aca0
+private def k415 : ℕ := k382 + 0xd4a0002d90000e1eae3d71eb8f3e1ae3d5d05ffda817ff68997fe1a03cbfffed05e60000001aca0
+private def k416 : ℕ := k382 + 0xd4a0002d90000e1eae3d71eb8f3e1ae3d5d05ffda817ff68997fe3864bf0796d05d6d0f307b2ca0
+private def k417 : ℕ := k382 + 0xd4a0002d90000e1eae40c46b8f3e1ae40d39800aeafa71f63800b6402dccbffc432fff10cc16fe0
+private def k418 : ℕ := k382 + 0xd4a0002d90000e1eae44906b8f3e1ae447a930753e4c0687930759695f7d223905c7dbcd71e46a0
+private def k419 : ℕ := k382 + 0xd4a0002d90000e1ebda9b86f5b3e1a6e1a385fff8e17feef197ffe1a2d916c6d08a09f0cf8609e0
+private def k420 : ℕ := k382 + 0xd4a0002d90000e1ebda9b86f5b3e1a6e1a385fff8e183baf197ffe93b16c9c6d08a83749ba469e0
+private def k421 : ℕ := k382 + 0xd4a0002d90000e3cff10cbffc33ffff10ada3ccaea8f32baa3ccb4d3ad973ccdf6e3850d73e8ca0
+private def k422 : ℕ := k382 + 0xd4a0002d90000e3cff10cbffc33ffff10ada3ccaea8f32baa3ccb6402d9797f0cfffff0d799aca0
+private def k423 : ℕ := k382 + 0xd4a0002d90000e5b5f10d397c33f0cf10ada3ccaea8f32baa3ccb4d3ad973ccdf6e3850d73e8ca0
+private def k424 : ℕ := k382 + 0xd4a0002d90000e5b5f10d397c33f0cf10ada3ccaea8f32baa3ccb6402d9797f0cfffff0d799aca0
+private def k425 : ℕ := k382 + 0xd4a0006a50000686ae3d71ef5b5c7a6a55b23d353a8f4d4ea3d35996b0dec5acb1316b0deb68000
+private def k426 : ℕ := k382 + 0xd4a0006a50000e1eb208f86b96d61a6c342920ea1e4fd6cc997fdfc188d72248ce9b1894909d340
+private def k427 : ℕ := k382 + 0xd4a0006a50000e1eb208f86f5e171ae4479bda97bb77c952be60b63ff10cbffc6180cf149835340
+private def k428 : ℕ := k382 + 0xd4a0006a50000e1eb208f86f5e171ae4479bda97bb78bc52be60b63ff10d397c618fff149835340
+private def k429 : ℕ := k382 + 0xd4a0006a50000e1eb208f86f62d61ae5b4292497be50bee2197ffffff0df300005a2d0000035340
+private def k430 : ℕ := k382 + 0xd4a0006a50000e1eb208f86f62d61ae5b4292497be51b1e2197ffffff0dfa98005b200000035340
+private def k431 : ℕ := k382 + 0xd4a0006a50000e3d02d8ffffc39a2cf0dd4a2daa1aa3491f23d35996b2b595b07f1586000035340
+private def k432 : ℕ := k382 + 0xd4a0006a50000e3d02d8ffffc39a2cf0dd4a2daa1aa385df23d35996b2b5a4e172176c000035340
+private def k433 : ℕ := k396 + 0xb6403cb86807954562d8f8696c7e1a797e1959dd4df8a464dc3b75d40fa9069ab241a6a8d5982df
+private def k434 : ℕ := k396 + 0xb6403cb86807954562d8f8696c7e1a797e1959dd4df8a464dc3b75d40faaec7c5241a6a8d5982df
+private def k435 : ℕ := 0x1e6001ed98003ea6000fb4e7cd6c80f3003cc007988a1c800f300003d39879c2720f307983cc000003b65
+private def k436 : ℕ := k435 + 0x5b203cc000000000000000000000000000000000
+private def k437 : ℕ := k435 + 0x3cbffff86433ff867fffffffffffffff867ffffffffffffffffe1a0000000000000000000
+private def k438 : ℕ := k437 + 0x3cc03cc000000000000000000000000000000000
+private def k439 : ℕ := k437 + 0x716e7ff2b60003c83400797ff0d001338c0000797ffc3400f3fa97fffffffffd60
+private def k440 : ℕ := k439 + 0xf2fe1a3cda94079ea534ae800d55dd81a86b9527cae549f2b7a9407a76cc00
+private def k441 : ℕ := k440 + 0xf300003d94a007cd29a8c8666a40df3d49e53032f94c0ccf6ae197ff0d0000
+private def k442 : ℕ := k439 + 0x3cbffff0d00001e5fffffff0ee5fffe937fff867c33e19f0d7224a1be60f6cc00
+private def k443 : ℕ := k442 + 0x1e600007983cc1e60f307981e6000000000
+private def k444 : ℕ := k435 + 0x3c833ffff417387893871e7fc442286b42d680e40cde5c33ff956e07749ba4dcad83dd70b9f
+private def k445 : ℕ := k444 + 0x79f9800000000
+private def k446 : ℕ := k444 + 0x1a94d4a00035280006a4ffffffffffffffe1be60000000000000007906800000000
+private def k447 : ℕ := k446 + 0x6a50001a93ffc340000000000
+private def k448 : ℕ := k446 + 0x79800000000000000000000000000000000000000000000000
+private def k449 : ℕ := k448 + 0x6a50001a93ffc340000000000
+private def k450 : ℕ := k444 + 0xef34d4a00035280006a5001a940006a4ffe29300006a50001a94007906800000000
+private def k451 : ℕ := k450 + 0x1da9c0000000000000000000000000000
+private def k452 : ℕ := k444 + 0x79433fffffffffffffffffffcad7fff2b5ffffffffff2b5fffcad7fff95b00000000
+private def k453 : ℕ := 0x1e6003d3983cc1e6079801e67980799e601e6798f3003cfcc00f379803cc1e607987981ed98003df97304
+private def k454 : ℕ := 0x1e60079f9801e7e6003cc0222c00088b3cc0f307a730f303d008c0798f3079800f4e6f35b5cc00f30b245
+private def k455 : ℕ := k454 + 0x3cbfed04f2ffffffff8687980e4c33c7fb0bfff1c28e1bbcb386f3efadbbcee5520
+private def k456 : ℕ := k454 + 0x1e6000000005757cc16c8b646a535191b00c84e583288570e2c8f212b23c66894f2169bb20
+private def k457 : ℕ := k456 + 0x79897df0d0000000000
+private def k458 : ℕ := k454 + 0x3ada0000b6401c7a00071e4342e82859c2fffc6cf3ff95a8678a4c6a3283e923b402eb1f8bf
+private def k459 : ℕ := 0x1e600f37980001e600f30000f31e603cc1e60f3007983cc7983cc07983cc79803cc0000f379803d59f084
+private def k460 : ℕ := k459 + 0x3cbffff49c00e3d5b24823e1ae3d79fa6f52233c3b9f97c51ee54c001e5f2aee17ff686381
+private def k461 : ℕ := k460 + 0x1de76f3b79a001de76f3d5fa00
+private def k462 : ℕ := k460 + 0xf300003cbffff868001de76f3b79a001de76f3d5fa00
+private def k463 : ℕ := k462 + 0x1e60f30797ffff0d0f30798000
+private def k464 : ℕ := k460 + 0x6a53529a940006a535190cbffc432fff10cc01de76f3b79dca37e76f3d7e000
+private def k465 : ℕ := k464 + 0x1e60f307983cbf0d0f30798000
+private def k466 : ℕ := k459 + 0x3cc0000000003db2e1af6cbe1dcbfffc34b6395affffa4e3cb8e183cc1e60fa1e8000798a80
+private def k467 : ℕ := k466 + 0xb640002d900003cc000000000000000000000007980001e6000000000000000
+private def k468 : ℕ := k466 + 0x6a4ffe19ffff867fffd27000000000000001e41a00007980001e5ff86f9800000000
+private def k469 : ℕ := k468 + 0x809e800000000
+private def k470 : ℕ := 0x1e607987983cc1e6001e9cc1e60f307980798f3003ccf300f33cc01e67987980799e601e9cc003dd37b04
+private def k471 : ℕ := k470 + 0xd4637cbff0df2fff8a4c001a940006a50000d49fffc33ffff0d0003cc0000000000
+private def k472 : ℕ := k471 + 0xb640002d900003cc00000000000000000000003cc0000f30000000000000000
+private def k473 : ℕ := k472 + 0x2c9d00000000000000000000000000000
+private def k474 : ℕ := k470 + 0x77963462b70d18adf86f1e8ef3349fbccd277799c338e17ffe38600000000025f800
+private def k475 : ℕ := k474 + 0x16c80005b200007971c30b6070c2da6c803cc71e8001c79ffc70bfffda0800
+private def k476 : ℕ := k474 + 0x183480060d200081172b60b60ad82da6c803cc71e8001c79ffc70bfffda0800
+private def k477 : ℕ := 0x1e60f307980001e600000000799e607980000799e6003cc0003cc00003cc1e603cfcc01e679803d1d31a4
+private def k478 : ℕ := k477 + 0x16c61a000000007961a003cbfffd27000000779a03e693ffff8680002604c0
+private def k479 : ℕ := k477 + 0x79807961a0000000079619ffffffffd27797ffffe1a0003cbffffa4e00025f740
+private def k480 : ℕ := k479 + 0x16c7ffffe1a000000000
+private def k481 : ℕ := k479 + 0xf30000000000000000003cbffffff868000798003e2c7ffffe1a000000d80
+private def k482 : ℕ := k481 + 0x1e5ffc3b9800000798000000000000000797fffffffca0
+private def k483 : ℕ := k482 + 0x3cbfffffff8680000000000000000000000000360
+private def k484 : ℕ := k481 + 0x1e5fa4dffff8680079f9801e600003cbfffffffe19fffffffffffc34360
+private def k485 : ℕ := k484 + 0x7980000000000
+private def k486 : ℕ := k484 + 0x1e5867fffe19ffffc3400000001e600007980000000000
+private def k487 : ℕ := k484 + 0x1e5868079619ffffc3400000001e600007980000000000
+private def k488 : ℕ := k484 + 0x5b200007980000000000000000000000000000000079800003cc000
+private def k489 : ℕ := k484 + 0x5b20000799e5868079619ffffc3400000001e6000079800003cc000
+private def k490 : ℕ := k477 + 0x3d39816c80000000000798000000797fd28e60000779a03e693ffff868000260160
+private def k491 : ℕ := k477 + 0xf3079816c619fa4e00007980000b63fffd28e6003d379a03e693fe930680002606a0
+private def k492 : ℕ := k491 + 0x1e605b1ffffffe19ff49bfffffe19ffc34000000000017417fffffffac0
+private def k493 : ℕ := k492 + 0x797ff867fffe937fffa4e0000000000
+private def k494 : ℕ := k492 + 0x79800000000000000000000000000000
+private def k495 : ℕ := k492 + 0x1e600007980001e5fffffffffffffffff8680000000000
+private def k496 : ℕ := k495 + 0x7980000000000
+private def k497 : ℕ := k477 + 0x3cc0000f3109c61a1e60000811800003d397fd27000000779a03e693ffff8680002604c0
+private def k498 : ℕ := k497 + 0x1e5f868f2fe1a1e600007980000000
+private def k499 : ℕ := k498 + 0x7970d000000000000000000000
+private def k500 : ℕ := k497 + 0x797ff8a4bffe21980001e6000000000
+private def k501 : ℕ := k477 + 0x1e600007987aec61af300003d3961af33cc03c92700f300779a03e693ffff8a4c0026f7c0
+private def k502 : ℕ := k501 + 0x1a9400000000
+private def k503 : ℕ := k501 + 0x1e50d0079433ffff0d0000000000000007943400000000
+private def k504 : ℕ := k503 + 0x7980000000000000000000000000000
+private def k505 : ℕ := k477 + 0x5b20001741816c8000000003d3961be63cc03c92700f300779a03e693ffffa4e00026f7c0
+private def k506 : ℕ := k477 + 0xf300003cc03e2c61af300003d398000000797fd28e60000779a03e693ffff8a4c00260160
+private def k507 : ℕ := k506 + 0x7943401e50d0001a93ffffffffffffffe21980000000000000007943400000000
+private def k508 : ℕ := k506 + 0xef3b943401e50d0001a93fe2197ff8865ffe21980000000000000007943400000000
+private def k509 : ℕ := k477 + 0x7980000000f316c656c0000f3079619ffffffffd2922c0000d4a03cfcbffffa4e00062c160
+private def k510 : ℕ := k509 + 0x1e6000000000000000000003cc0000f2fffe1a000000000000000000000000000000
+private def k511 : ℕ := k510 + 0x3cc00000000000000000000000000000
+private def k512 : ℕ := k477 + 0xf30000000f3090461a1e6000081180000001e5fd27001e603ada03d76400016c8000260160
+private def k513 : ℕ := k512 + 0x5b1ffff0ee6000000000000000
+private def k514 : ℕ := k512 + 0x3cb86786807961a01e5867e938000000000007799fe19ffff867fffe386000000000
+private def k515 : ℕ := k512 + 0xf2f8678681e5e19fffffffe1a1e5fe1a798000000000000000000000000000000000
+private def k516 : ℕ := k477 + 0x3cc00000001e5fffe56c0000f307961a00000000001e6003cbe19fe386000025f7ffffff880
+private def k517 : ℕ := k516 + 0x3cc0001e60000000000
+private def k518 : ℕ := k516 + 0x5b216c9a93ffff0cf869e600b63fffd270000007980058fd3fe983effffe94e20
+private def k519 : ℕ := k477 + 0x3cc00000000001e61fcc61a7980000fa980000b6b97fd27000000779a03c83400071e8000260820
+private def k520 : ℕ := 0x1e60f56718003ea60f307aee661e601e6003db3003ccf3003ccf301e679e2b8079879807aafc03d433844
+private def k521 : ℕ := k520 + 0x17f7bfffa4e006684000000000
+private def k522 : ℕ := 0x1e616c87980001e603cc3cc1e60f301e61e6079ad900f379800f300003d398007b66001ed98003d7ff9c4
+private def k523 : ℕ := 0x80000000200000000800000002000000800004040000010100000020400000041000000002000010008000040010001800020000000020000000080000400100001800200e50e6426
+private def k524 : ℕ := k523 + 0xfffffffffffffffffff7ffffc8c00000002ffffffe8bffffffe100000007e3fffeffffffffbfff3ffe801ff007ffffff01ffffffc07ffbfffffffe80000023fdf800
+private def k525 : ℕ := k524 + 0x400000000ffffffff8fffffff040003fff800017ffdffffffff81c0000000000000000c0017fe00ff8000000fe0000003f80000000100000000318020800
+private def k526 : ℕ := k525 + 0x40000000000000000000000000000000003ffffffff18000000000000000
+private def k527 : ℕ := k525 + 0x80000000200000000400000000800000000000000000000000040000000000000000000000000000000003ffffffff18000000000000000
+private def k528 : ℕ := k527 + 0x80000000200000000400000001e80000000000000000000000000000000000000000000000000
+private def k529 : ℕ := k523 + 0x40000000800000000fffffff80fffd03ffffff40fffffff3c000000010000007fe0100000f7ffffdfff23fe81ffe0410003fe003fffff900ffc001403fe81fe001b9bd701
+private def k530 : ℕ := k523 + 0x800000002000000007ffffff81fffc7c00ffffff00400003bffffffdf00400fffe0200300f80000bfff023ebfffe080000bfe00000fff80fffdfff0fffe9ffe0f1afbd701
+private def k531 : ℕ := k530 + 0x7e0000000000000007dc000001f800ff8000003f0000300fe0000003fe0003000200000
+private def k532 : ℕ := k530 + 0x7fffffff3ffffffff000000001ffffff00ffffffc03ffffff00fffebfc0400000000000000000000700000000000000000000000000
+private def k533 : ℕ := k530 + 0x7f800000ff0000001fe0000001fdffffff00ffffffc03ffffff00fffebfc0400000000000000000000700000000000000000000000000
+private def k534 : ℕ := k533 + 0x7fff00001fffc00007fff00001fffc00000000000000000000000003fff000000000000000000
+private def k535 : ℕ := k530 + 0x7ff80070fff0001c1ffe000001ffe001bff0ffffe7fc3fffffff0ffffe3fc3ffffa0000000000000000300000007000000003000200000
+private def k536 : ℕ := k530 + 0xfff87ff03ff01ffc0ffe000003ffe1ffbff7ffffe80c00000000fffffe3fdfffffa00000000000000003000007ff000000003000200000
+private def k537 : ℕ := k536 + 0x7fffffff3ffffffff0000000020000000000000000000000000000000000000000000000000
+private def k538 : ℕ := k530 + 0x5fffffffffffffffff000087feffff4fffc00001000000021ffc00003ffdfffff0002010058013fffffffa0fff500003ff000011ffe580003ffe3fff200408180
+private def k539 : ℕ := k538 + 0x40000000000000000000000000000000c000003feffffffffe0000000000000004000000400000000800000000000002000
+private def k540 : ℕ := k524 + 0xfffff0004000000010000000010003affffffffc4000003b00000001e10001ffc0c220010fc00020000c000001ffff820040f1e080103c7820000f0001ffffe1f17131b01
+private def k541 : ℕ := k540 + 0x7dfffffe0000000007dffffffffffffffffffffffdffffffc0000000000000000000000000000
+private def k542 : ℕ := k541 + 0x2040002007ffffff820000000000000000000000200000040000000000000000000000000000
+private def k543 : ℕ := k540 + 0x400000000000000001001c0000000f0fcc0001c00100003bff807dffbefe017effc0082003f00007fbfeffffffff2e007fffc37ffffff20001fffffdfdfed7e00
+private def k544 : ℕ := k543 + 0xffffffffffffffffffff3fffffffdffffffffffffffffeffffffff800003fffffffffffe000000000000000
+private def k545 : ℕ := k540 + 0xffffffffdffffffff8000000013ffc30028fff03c001ffc000001ffc3f0002002f00603effbfffeffff02803fbff02de052f007f804bc021e010f0007e0440001e0004400
+private def k546 : ℕ := k545 + 0x17ffffffffc003cffd70004c001e003fffffe003c0027bff90fd8040004007f0000fd8040003fd21facffd807fb3ff7e1fef000781fbbfffdffff7c00
+private def k547 : ℕ := k545 + 0x6000000000000000008fffeffd6ffffdfffeffffffffdfffdfffffffd00000c00000000fffffdffdffffff5ffaf7fd8fffa5ff5effeeffffbffbdffdf00004000
+private def k548 : ℕ := k523 + 0x40000000800000000ffffffff8ffffc7c07ffffff02000003bffffffdf020000ffe07fff40f7ffffd022fffe83ffe2008003fe010000ff801ffbfff801fe8000039c7bd701
+private def k549 : ℕ := k523 + 0x800000002000000007fffffff9ffffc7c00ffffff00400003bffffffdf00400fffe8020308f7ffffc1ff801ec00000001003fe0003ffff8400fc4071003e7ffe3f1b1bd701
+private def k550 : ℕ := k549 + 0x7fffffff3ffffffff000000001ffffff00ff81dfbfbfffffffeff80dfc03fe07ff007fffffc100003ff01bf7fffc01fffcfffe00000
+private def k551 : ℕ := k550 + 0x7fff00001fffc00007fff00001fffc00000000000000000000000003fff000000000000000000
+private def k552 : ℕ := k549 + 0x100600000003000000ffe0000087ff000007ffc7fffd0000001a1ffbff00ffffdfc0708000000007fdfc03ffffff0fc007ffd00007bff1fbf8f1bc00001c420e028ff
+private def k553 : ℕ := k523 + 0x40000000800000001000000000800003fc04000eff080001e3c000001bf0100000fe007ff04f7ffffc0ff007e803fe0208003fe0100003f801ffc0ff001fe83fe015b8bd701
+private def k554 : ℕ := k553 + 0x7fffffff3fffdfffeffff80001fffdfffee3800000
+private def k555 : ℕ := k523 + 0x800000002000000008000000017ffffcfc007fff3f001ffff3bffffffff00200007e023ff10f7ffffc1ff023e801fe090000bfe00000fff80fffdfff23ffe9ffe0f1afbd701
+private def k556 : ℕ := 0x80000200200010000800000082000009000000900000010400000009000000022000000080400000208000000804000002010080000010200000040800000100000200201090c5c26
+private def k557 : ℕ := k556 + 0xe0000000000000000000000000000000000000000000000000000000000000000
+private def k558 : ℕ := k556 + 0x7fff80001fffe0000000000002000000000000000000000000000000000000000000000000000
+private def k559 : ℕ := k558 + 0x1ffffffffffffffffe00000000000000000000000000000000000000000000000
+private def k560 : ℕ := k556 + 0x3800000000000078000000f00000000780000001e00007fff80001fffe00007fff80001fffe000000000000000000000000000000001e0000000000000
+private def k561 : ℕ := k560 + 0x7ffffffffffff87ffffff0ffffffff87ffffffe1ffff8007ffffe00ffffff8007ffffe002000000000000000000000000000000000020000000000000
+private def k562 : ℕ := k561 + 0x7ff7fffffffc00000000800002022000000000000000000000000000000000200000000000000
+private def k563 : ℕ := 0x8000200020001900080006400200019000080004001000080002000080002000200040000040320000800c800010032000010040800004008000080d800000814a000020421087b26
+private def k564 : ℕ := k563 + 0x7fffffffeffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffffe0000000000000000
+private def k565 : ℕ := k563 + 0x100000000400000000fffffffffffffffffffff000080001ffff000000000000200000000800000001fffffffffffffffffffffffffffffffffe0000000000000000
+private def k566 : ℕ := 0x800040002000000008000000020000000080002000200008000000008000000010008000020000000080000000080000000100c4000020100000080140000100040000201110ffca6
+private def k567 : ℕ := k566 + 0x80000000100000000000000000000000000000000000000000000000000000010000000000000000100000000
+private def k568 : ℕ := k566 + 0x40000000000000000000000000000080000800000001000040000001fffff90000800000013ffffffbc0000001000000006bffffffffc0000000ffffe800
+private def k569 : ℕ := 0x800042002000008008000010020000040040002000040002000200020000200020008000020020000020080000100200000100c0000020040000020c00000200400000201210faf26
+private def k570 : ℕ := k569 + 0x2000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+private def k571 : ℕ := 0x80006000200000000800000002000000008000200020000800080001000000002000c000020000000080000000040040000100c0000020200000080000000100000000201090ffc26
+private def k572 : ℕ := k571 + 0xffffffffffffffffffffffffffffffffff9ffffffffffffffffffffffffffffffffffffffffffffffffffffffbfffffffdffffffa07fffffffffffffffffffffc000
+private def k573 : ℕ := k572 + 0x20000000000020000000000000000000000000000000000000000000000000020000002000000000000000000000002000
+private def k574 : ℕ := k573 + 0x4000000000000000000000000000000000000000000
+private def k575 : ℕ := 0x3b9aca00004a817c800012a05f20001ebbd02800012a05f200003b9ace30e23400003f5476a0007823ff280010c388d00000fd51da83b9ca6d65003b9aca0773d07770d6500ee7389c4680ee6b281deb3265000079126c2cd653b9ad1735947735940010cafc2a2e6b2f7399a88b09
+private def k576 : ℕ := k575 + 0xee2f8d36000ee2f8d3601dc5f1a6c003b8be34d8003b8be34d8737bcd4c488e2f8d35ffff890606ca10b4b08cfcec764728d800000000ee6ab0ca6c00000000000000000000218700dc77300000000000000000
+private def k577 : ℕ := 0x2b3fb00000000acfec0567f602b3fb00acfec0acfec0567f602b3fb01037e20acfec01b07ce159fd802b3fb0567f600acfec0159fd80567f62b3fb00acfec02b3fb00567f60567f60159fd800000002b3fb00000000acfec0567f6002b40067f6000567f6567f6000567f60d83e700acfec00000000acfec00000002b3fb567f60000ad553f6000015a02e7f60000159fe583e70002b5ac2b3dfd841a2a
+private def k578 : ℕ := k577 + 0x567f60000000000000159fd80000000567f6000000029e5b2800000081bf10000000288bb50000000a796ca000000159fd80000000567f6000000001037e1ffffffd4c04ffffffffd4c050000000048fb7900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+private def k579 : ℕ := k577 + 0x2b3faffffffa9963fd800000acfebfffffffaa2d9ebfffffefc828cfebfffe5c0387860282b3faffa980a0acfebffea607ea537b9d4c050b7ceabfd4c05af5c3b9fa980aae58bd80567f5fd61a4d82b3faf586960e930a0288bafada9d7faee890981f9fd800000b7ceabfa98353fafffff7e4bbfebffffdf92ea930a000206a5c0f67f600025d7ba0000159fca7c23cfebfefc81ded7eab100
+private def k580 : ℕ := k579 + 0x51176a0000000000000000000adabbec0000029e5b2800000000000000000003d7e8e40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+private def k581 : ℕ := 0x2d1e11f1ce00003865966e418000b74a28e654e00003865966e418000b74a28e654e00003865966e4180002feff310eae00003870ddf2be4dbc26b631977b3640f8e7b47847ccdbc26b84f00528d51ea2bbb300f00a0f08fc6d597d7320f8e7b47847c7923c23e3a748ed6d030e70168f638f47077f9cb48edc73f3253a1a3c29875e3e39cb48ed6d030e7001694b25ee777f9c168f0e9ca93e504f0ea24d007826de11f1ce5a3c254c8cea24d0078050785e6cd5a5a23bc8cea24d0077fc91e11f1d9fbfcc70c9924c0a23e66de1563664e296d
+private def k582 : ℕ := k581 + 0x2d12ca6d518c8b476ded6a87190002d12ca6d518c8b483350f908fe4000b3c3cf7f70c8b47831382f07190002d0782e8d51900000000000000000000016a5925e1da8c63fffffffffffffffffffa5c3dc1c640000000000000016a58c05e322c548000000000000000000000000
+private def k583 : ℕ := 0x767f9de620651200001d9fe779890643bbcc48321dde624190eef3120c8777988199d5fb6740045abe2066757ed9d00116af890643bbcc48321dde620654d3fcf10b01a028819534ff3c42c0680a20651967f9de62065120767f9de627cd0bde6223f1077989f342f798854844ef310354ffdb3669c5ce3988246076cd96bd769f386b226e620db919de62066ebfe779fe98e266206c79f9de70d644dcc40cdd7fcef3fd31c4cc42a4227798836e467798f813e5e620db919de62f3505bcc42a422779888fc41de620a051cef31f027cbcc447e20ef32dd27079888fc41de6223f1077988281473bcc7c09f2f3111f883bcc447e20ef3111f883bcc40ca2400001d9fe77988194480000767facb61421d60ca24ecff3bcff4c71331032ff7facb61421d60ca24ecff3e933e7d88c26045fe77a7518804c40cbfdfeb2d850875832893b3fcef4ea3100988197fc3c0fe35dec6843119db02bb0
 
 /-
 FAR nonhalting certificates for write-0 transition at state 1 blank, hole at (3, 1).
 Every machine in this branch either halts at the missing (1, 1) entry within
 107 steps or hits a leaf certified by a finite automaton invariant.
 -/
-
-namespace OMA.BB4HoleS3A0
-
-open Turing Turing.BusyBeaver
-
-abbrev Symbol := Fin 2
-abbrev State := Fin 4
-abbrev Machine4 := Machine Symbol State
-
-structure Move where
-  state : State
-  write : Symbol
-  left : Bool
-  deriving DecidableEq
-
-structure Table where
-  t00 : Option Move
-  t01 : Option Move
-  t10 : Option Move
-  t11 : Option Move
-  t20 : Option Move
-  t21 : Option Move
-  t30 : Option Move
-  t31 : Option Move
-
-def Table.get (tb : Table) (q : State) (a : Symbol) : Option Move :=
-  match q.val, a.val with
-  | 0, 0 => tb.t00
-  | 0, _ => tb.t01
-  | 1, 0 => tb.t10
-  | 1, _ => tb.t11
-  | 2, 0 => tb.t20
-  | 2, _ => tb.t21
-  | _, 0 => tb.t30
-  | _, _ => tb.t31
-
-def Table.set (tb : Table) (q : State) (a : Symbol) (m : Move) : Table :=
-  match q.val, a.val with
-  | 0, 0 => { tb with t00 := some m }
-  | 0, _ => { tb with t01 := some m }
-  | 1, 0 => { tb with t10 := some m }
-  | 1, _ => { tb with t11 := some m }
-  | 2, 0 => { tb with t20 := some m }
-  | 2, _ => { tb with t21 := some m }
-  | _, 0 => { tb with t30 := some m }
-  | _, _ => { tb with t31 := some m }
-
-def Move.flip (m : Move) : Move := { m with left := !m.left }
-
-def Table.flip (tb : Table) : Table :=
-  ⟨tb.t00.map Move.flip, tb.t01.map Move.flip,
-   tb.t10.map Move.flip, tb.t11.map Move.flip,
-   tb.t20.map Move.flip, tb.t21.map Move.flip,
-   tb.t30.map Move.flip, tb.t31.map Move.flip⟩
-
-theorem Table.get_set_self (tb : Table) (q : State) (a : Symbol) (m : Move) :
-    (tb.set q a m).get q a = some m := by
-  fin_cases q <;> fin_cases a <;> rfl
-
-theorem Table.get_set_ne (tb : Table) {q q' : State} {a a' : Symbol} (m : Move)
-    (h : (q', a') ≠ (q, a)) : (tb.set q a m).get q' a' = tb.get q' a' := by
-  fin_cases q <;> fin_cases a <;> fin_cases q' <;> fin_cases a' <;>
-    first | rfl | exact absurd rfl h
-
-theorem Table.get_flip (tb : Table) (q : State) (a : Symbol) :
-    tb.flip.get q a = (tb.get q a).map Move.flip := by
-  fin_cases q <;> fin_cases a <;> rfl
-
-structure Position where
-  state : State
-  ls : List Symbol
-  head : Symbol
-  rs : List Symbol
-  deriving DecidableEq
-
-def startPos : Position := ⟨0, [], 0, []⟩
-
-def push (a : Symbol) (xs : List Symbol) : List Symbol :=
-  match a.val, xs with
-  | 0, [] => []
-  | _, xs => a :: xs
-
-def symHead : List Symbol → Symbol
-  | [] => 0
-  | x :: _ => x
-
-theorem symHead_eq_headI (xs : List Symbol) : symHead xs = xs.headI := by
-  cases xs <;> rfl
-
-def Position.move (c : Position) (m : Move) : Position :=
-  if m.left then ⟨m.state, c.ls.tail, symHead c.ls, push m.write c.rs⟩
-  else ⟨m.state, push m.write c.ls, symHead c.rs, c.rs.tail⟩
-
-theorem mk_push (a : Symbol) (xs : List Symbol) :
-    ListBlank.mk (push a xs) = (ListBlank.mk xs).cons a := by
-  fin_cases a
-  · cases xs with
-    | nil => exact (ListBlank.cons_head_tail (ListBlank.mk ([] : List Symbol))).symm
-    | cons x xs => exact (ListBlank.cons_mk 0 (x :: xs)).symm
-  · exact (ListBlank.cons_mk 1 xs).symm
-
-def Position.view (c : Position) : Cfg Symbol State :=
-  ⟨some c.state, ⟨c.head, ListBlank.mk c.ls, ListBlank.mk c.rs⟩⟩
-
-theorem view_start : startPos.view = Machine.init [] := rfl
-
-def Move.command (m : Move) : Option (Option State × Stmt Symbol) :=
-  some (some m.state, Stmt.write m.write (if m.left then Dir.left else Dir.right))
-
-def Matches (M : Machine4) (tb : Table) : Prop :=
-  ∀ q a m, tb.get q a = some m → M q a = m.command
-
-theorem matches_set {M : Machine4} {tb : Table} {q : State} {a : Symbol} {m : Move}
-    (hm : Matches M tb) (h : M q a = m.command) : Matches M (tb.set q a m) := by
-  intro q' a' m' hh
-  by_cases e : (q', a') = (q, a)
-  · rcases Prod.mk.inj e with ⟨rfl, rfl⟩
-    rw [Table.get_set_self] at hh
-    exact (Option.some.inj hh) ▸ h
-  · rw [Table.get_set_ne tb m e] at hh
-    exact hm q' a' m' hh
-
-theorem step_move {M : Machine4} {tb : Table} (hm : Matches M tb) (c : Position) (m : Move)
-    (h : tb.get c.state c.head = some m) :
-    M.step c.view = some (c.move m).view := by
-  have he := hm c.state c.head m h
-  cases m with
-  | mk q a d =>
-    cases d <;> simp [Position.view, Machine.step, he, Move.command, Position.move,
-      Tape.write, Tape.move, mk_push, symHead_eq_headI]
-
-structure TapeDFA where
-  extraStates : ℕ
-  code : ℕ
-
-abbrev TapeDFA.size (D : TapeDFA) : ℕ := D.extraStates + 1
-
-def TapeDFA.next (D : TapeDFA) (a : Symbol) (l : Fin D.size) : Fin D.size :=
-  ⟨(D.code * D.size / D.size ^ (2 * l.val + a.val)) % D.size,
-    Nat.mod_lt _ (Nat.succ_pos _)⟩
-
-theorem TapeDFA.blank (D : TapeDFA) : D.next 0 0 = 0 := by
-  apply Fin.ext
-  simp [TapeDFA.next]
-
-structure Certificate where
-  mirror : Bool
-  dfa : TapeDFA
-  edges : ℕ
-  blankReach : ℕ
-
-abbrev Node (cert : Certificate) := Option (State × Fin cert.dfa.size)
-
-def nodeId (cert : Certificate) : Node cert → ℕ
-  | none => 4 * cert.dfa.size
-  | some (q, l) => q.val * cert.dfa.size + l.val
-
-def Certificate.edgeRow (cert : Certificate) (p : Node cert) (a : Symbol) : ℕ :=
-  match p with
-  | none => 2 ^ (4 * cert.dfa.size)
-  | some _ => (cert.edges / 2 ^ ((2 * nodeId cert p + a.val) * (4 * cert.dfa.size + 1))) %
-      2 ^ (4 * cert.dfa.size + 1)
-
-def Certificate.edge (cert : Certificate) (p : Node cert) (a : Symbol)
-    (q : Node cert) : Bool :=
-  (cert.edgeRow p a).testBit (nodeId cert q)
-
-theorem edge_none (cert : Certificate) (a : Symbol) (q : Node cert) :
-    cert.edge none a q = q.isNone := by
-  unfold Certificate.edge Certificate.edgeRow
-  simp only [Nat.testBit_two_pow]
-  rcases q with _ | ⟨q, l⟩
-  · simp [nodeId]
-  · have hq : q.val ≤ 3 := Nat.le_of_lt_succ q.isLt
-    have hne : 4 * cert.dfa.size ≠ q.val * cert.dfa.size + l.val := by
-      have : q.val * cert.dfa.size ≤ 3 * cert.dfa.size := Nat.mul_le_mul_right _ hq
-      omega
-    simp [nodeId, hne]
-
-def Certificate.onBlank (cert : Certificate) (p : Node cert) : Bool :=
-  cert.blankReach.testBit (nodeId cert p)
-
-def unpack (val : ℕ) : Certificate :=
-  let extra := val / 2 % 16
-  let size := extra + 1
-  let dfaBase := size ^ (2 * size - 1)
-  let payload := val / 32 / dfaBase
-  let width := 4 * size + 1
-  let initialBase := 2 ^ width
-  ⟨val % 2 == 1, ⟨extra, val / 32 % dfaBase⟩, payload / initialBase, payload % initialBase⟩
-
-def nodes (cert : Certificate) : List (Node cert) :=
-  none :: (List.finRange 4).flatMap fun q =>
-    (List.finRange cert.dfa.size).map fun l => some (q, l)
-
-theorem allFin {n : ℕ} {p : Fin n → Bool} (h : (List.finRange n).all p = true)
-    (a : Fin n) : p a = true := (List.all_eq_true.mp h) a (by simp)
-
-theorem allNodes {cert : Certificate} {p : Node cert → Bool}
-    (h : (nodes cert).all p = true) (a : Node cert) : p a = true := by
-  refine (List.all_eq_true.mp h) a ?_
-  rcases a with _ | ⟨q, l⟩ <;> simp [nodes]
-
-def checkBlank (cert : Certificate) : Bool :=
-  cert.onBlank (some (0, 0)) && !cert.onBlank none &&
-    (nodes cert).all fun p =>
-      if cert.onBlank p then
-        let row := cert.edgeRow p 0
-        (nodes cert).all fun q => !row.testBit (nodeId cert q) || cert.onBlank q
-      else true
-
-def checkAt (tb : Table) (cert : Certificate) (q : State) (a : Symbol)
-    (l : Fin cert.dfa.size) : Bool :=
-  let p : Node cert := some (q, l)
-  let pRow := cert.edgeRow p a
-  match tb.get q a with
-  | none => pRow.testBit (4 * cert.dfa.size)
-  | some m =>
-    if m.left then
-      (List.finRange cert.dfa.size).all fun l' => (List.finRange 2).all fun a' =>
-        if Nat.beq (cert.dfa.next a' l').val l.val then
-          let sRow := cert.edgeRow (some (m.state, l')) a'
-          (nodes cert).all fun s =>
-            if sRow.testBit (nodeId cert s) then
-              let swRow := cert.edgeRow s m.write
-              (nodes cert).all fun t => !swRow.testBit (nodeId cert t) || pRow.testBit (nodeId cert t)
-            else true
-        else true
-    else pRow.testBit (nodeId cert (some (m.state, cert.dfa.next m.write l)))
-
-def checkMachine (tb : Table) (cert : Certificate) : Bool :=
-  (List.finRange 4).all fun q => (List.finRange 2).all fun a =>
-    (List.finRange cert.dfa.size).all fun l => checkAt tb cert q a l
-
-def checkCertificate (tb : Table) (val : ℕ) : Bool :=
-  let C := unpack val
-  checkBlank C && checkMachine (if C.mirror then tb.flip else tb) C
-
-def CertProp (N : Machine4) : Prop :=
-  ∃ (n m : ℕ) (x : Fin n) (y : Fin m) (L : Fin 2 → Fin n → Fin n)
-      (R : Fin 2 → Fin m → Fin m) (S : Fin 4 → Fin 2 → Fin n → Fin m → Bool),
-      L 0 x = x ∧ R 0 y = y ∧ S 0 0 x y = true ∧
-      ∀ q a s t i j, S q a (L s i) (R t j) = true →
-        ∃ r w d, N q a = some (some r, Stmt.write w d) ∧
-          (match d with
-           | .left => S r s i (R w (R t j))
-           | .right => S r t (L w (L s i)) j) = true
-
-section CertSound
-open Classical in
-private def stepSubset (cert : Certificate) (a : Symbol) (B : Node cert → Bool) : Node cert → Bool :=
-  fun p => decide (p = none ∨ ∃ q : Node cert, B q = true ∧ cert.edge p a q = true)
-
-private theorem stepSubset_mono {cert : Certificate} {a : Symbol} {B₁ B₂ : Node cert → Bool}
-    (hle : ∀ p, B₁ p = true → B₂ p = true) :
-    ∀ p, stepSubset cert a B₁ p = true → stepSubset cert a B₂ p = true := by
-  intro p hp
-  simp only [stepSubset, decide_eq_true_eq] at hp ⊢
-  rcases hp with rfl | ⟨q, hq, he⟩
-  · exact Or.inl rfl
-  · exact Or.inr ⟨q, hle q hq, he⟩
-
-private theorem iter_fixpoint {α : Type} [Fintype α] [DecidableEq α]
-    (f : (α → Bool) → (α → Bool))
-    (hmono : ∀ B₁ B₂, (∀ p, B₁ p = true → B₂ p = true) → ∀ p, f B₁ p = true → f B₂ p = true) :
-    let B := f^[Fintype.card α] (fun _ => false)
-    f B = B := by
-  have hle_step : ∀ k p, (f^[k] (fun _ => false)) p = true → (f^[k + 1] (fun _ => false)) p = true := by
-    intro k
-    induction k with
-    | zero => intro p hp; simp at hp
-    | succ k ih =>
-      intro p hp
-      rw [Function.iterate_succ_apply'] at hp ⊢
-      exact hmono _ _ ih p hp
-  have hcard_le : ∀ k, (Finset.univ.filter fun p => (f^[k] (fun _ => false)) p = true).card ≤ Fintype.card α :=
-    fun k => Finset.card_filter_le _ _ |>.trans (by simp)
-  by_contra hne
-  have hstrict : ∀ k ≤ Fintype.card α,
-      k ≤ (Finset.univ.filter fun p => (f^[k] (fun _ => false)) p = true).card := by
-    intro k hk
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have hk' : k ≤ Fintype.card α := Nat.le_of_succ_le hk
-      have ihk := ih hk'
-      have hne_k : f^[k] (fun _ => false) ≠ f^[k + 1] (fun _ => false) := by
-        intro heq
-        apply hne
-        have heq' : f (f^[k] (fun _ => false)) = f^[k] (fun _ => false) := by
-          simpa [Function.iterate_succ_apply'] using heq.symm
-        have hstay : ∀ m, f^[k + m] (fun _ => false) = f^[k] (fun _ => false) := by
-          intro m
-          induction m with
-          | zero => rfl
-          | succ m ihm =>
-            rw [← Nat.add_assoc, Function.iterate_succ_apply', ihm]
-            exact heq'
-        obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hk'
-        have h1 : f^[Fintype.card α] (fun _ => false) = f^[k] (fun _ => false) := by
-          rw [hd]; exact hstay d
-        have h2 : f^[Fintype.card α + 1] (fun _ => false) = f^[k] (fun _ => false) := by
-          rw [hd, Nat.add_assoc]; exact hstay (d + 1)
-        change f (f^[Fintype.card α] (fun _ => false)) = f^[Fintype.card α] (fun _ => false)
-        rw [← Function.iterate_succ_apply' f (Fintype.card α), h1, h2]
-      have hex : ∃ p, (f^[k] (fun _ => false)) p = false ∧ (f^[k + 1] (fun _ => false)) p = true := by
-        by_contra hall
-        push Not at hall
-        apply hne_k
-        funext p
-        cases hpk : (f^[k] (fun _ => false)) p
-        · cases hpk1 : (f^[k + 1] (fun _ => false)) p
-          · rfl
-          · exact absurd hpk1 (by simp [hall p hpk])
-        · exact (hle_step k p hpk).symm
-      obtain ⟨p, hp0, hp1⟩ := hex
-      have hsub : (Finset.univ.filter fun q => (f^[k] (fun _ => false)) q = true) ⊂
-          (Finset.univ.filter fun q => (f^[k + 1] (fun _ => false)) q = true) := by
-        rw [Finset.ssubset_iff_of_subset]
-        · exact ⟨p, by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact hp1,
-            by simp only [Finset.mem_filter, Finset.mem_univ, true_and, hp0]; exact Bool.false_ne_true⟩
-        · intro q hq
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
-          exact hle_step k q hq
-      have hlt := Finset.card_lt_card hsub
-      omega
-  have hfull := hstrict (Fintype.card α) (le_refl _)
-  have hle_full := hcard_le (Fintype.card α)
-  have heq_card : (Finset.univ.filter fun p => (f^[Fintype.card α] (fun _ => false)) p = true).card = Fintype.card α :=
-    le_antisymm hle_full hfull
-  have hall_true : ∀ p, (f^[Fintype.card α] (fun _ => false)) p = true := by
-    have hset := Finset.eq_univ_of_card _ (by simpa using heq_card)
-    intro p
-    have hp : p ∈ Finset.univ.filter fun q => (f^[Fintype.card α] (fun _ => false)) q = true := by
-      rw [hset]; exact Finset.mem_univ p
-    simpa using hp
-  apply hne
-  funext p
-  change f (f^[Fintype.card α] (fun _ => false)) p = f^[Fintype.card α] (fun _ => false) p
-  have hp' := hle_step (Fintype.card α) p (hall_true p)
-  rw [Function.iterate_succ_apply'] at hp'
-  rw [hall_true p, hp']
-
-private theorem fixpoint_sub_onBlank {cert : Certificate} (hb : checkBlank cert = true) :
-    let B := (stepSubset cert 0)^[Fintype.card (Node cert)] (fun _ => false)
-    ∀ p, B p = true → cert.onBlank p = false := by
-  simp only [checkBlank, Bool.and_eq_true_iff, Bool.not_eq_true_eq_eq_false] at hb
-  obtain ⟨⟨_, hsink⟩, hclosure⟩ := hb
-  intro B p hp
-  have hstep : ∀ (C : Node cert → Bool), (∀ q, C q = true → cert.onBlank q = false) →
-      ∀ q, stepSubset cert 0 C q = true → cert.onBlank q = false := by
-    intro C hC q hq
-    simp only [stepSubset, decide_eq_true_eq] at hq
-    rcases hq with rfl | ⟨r, hr, he⟩
-    · exact hsink
-    · have hr0 := hC r hr
-      cases hqb : cert.onBlank q
-      · rfl
-      · have ht := allNodes hclosure q
-        simp only [hqb, if_true] at ht
-        have hn := allNodes ht r
-        have he0 : (cert.edgeRow q 0).testBit (nodeId cert r) = true := he
-        simp [he0, hr0] at hn
-  have hind : ∀ k q, ((stepSubset cert 0)^[k] (fun _ => false)) q = true → cert.onBlank q = false := by
-    intro k
-    induction k with
-    | zero => intro q hq; simp at hq
-    | succ k ih =>
-      intro q hq
-      rw [Function.iterate_succ_apply'] at hq
-      exact hstep _ ih q hq
-  exact hind _ p hp
-
-private theorem cert_of_unflipped {N : Machine4} {tb : Table} {cert : Certificate}
-    (hm : Matches N tb) (hb : checkBlank cert = true) (hc : checkMachine tb cert = true) :
-    CertProp N := by
-  classical
-  have hstart_blank : cert.onBlank (some (0, 0)) = true := by
-    simp only [checkBlank, Bool.and_eq_true_iff] at hb
-    exact hb.1.1
-  let B := (stepSubset cert 0)^[Fintype.card (Node cert)] (fun _ => false)
-  have hBfix : stepSubset cert 0 B = B :=
-    iter_fixpoint (stepSubset cert 0) (fun _ _ h => stepSubset_mono h)
-  have hBsub : ∀ p, B p = true → cert.onBlank p = false := fixpoint_sub_onBlank hb
-  have hB00 : B (some (0, 0)) = false := by
-    cases h : B (some (0, 0))
-    · rfl
-    · have := hBsub (some (0, 0)) h
-      rw [hstart_blank] at this
-      exact Bool.noConfusion this
-  let E := Fintype.equivFin (Node cert → Bool)
-  let n := cert.dfa.size
-  let m := Fintype.card (Node cert → Bool)
-  let x : Fin n := ⟨0, Nat.succ_pos _⟩
-  let y : Fin m := E B
-  let L : Fin 2 → Fin n → Fin n := cert.dfa.next
-  let R : Fin 2 → Fin m → Fin m := fun a j => E (stepSubset cert a (E.symm j))
-  let S : Fin 4 → Fin 2 → Fin n → Fin m → Bool :=
-    fun q a i j => decide (∀ u : Node cert, (E.symm j) u = true → cert.edge (some (q, i)) a u = false)
-  refine ⟨n, m, x, y, L, R, S, ?_, ?_, ?_, ?_⟩
-  · exact cert.dfa.blank
-  · simp [R, y, Equiv.symm_apply_apply, hBfix]
-  · simp only [S, y, Equiv.symm_apply_apply]
-    rw [decide_eq_true_eq]
-    intro u hu
-    by_contra he
-    have he1 : cert.edge (some ((0 : State), x)) 0 u = true := by
-      cases h : cert.edge (some ((0 : State), x)) 0 u
-      · exact absurd h he
-      · rfl
-    have h00 : stepSubset cert 0 B (some (0, 0)) = true := by
-      simp only [stepSubset, decide_eq_true_eq]; exact Or.inr ⟨u, hu, he1⟩
-    rw [hBfix] at h00
-    rw [hB00] at h00
-    exact Bool.noConfusion h00
-  · intro q a s t i j hS
-    simp only [S, R, Equiv.symm_apply_apply, decide_eq_true_eq] at hS
-    let l : Fin n := L s i
-    let Bj : Node cert → Bool := stepSubset cert t (E.symm j)
-    have hBnone : Bj none = true := by simp [Bj, stepSubset]
-    have hchk := allFin (allFin (allFin hc q) a) l
-    simp only [checkAt] at hchk
-    cases hget : tb.get q a with
-    | none =>
-      simp only [hget] at hchk
-      have he : cert.edge (some (q, l)) a none = true := hchk
-      have hf := hS none hBnone; rw [he] at hf; exact Bool.noConfusion hf
-    | some mv =>
-      simp only [hget] at hchk
-      refine ⟨mv.state, mv.write, if mv.left then .left else .right, ?_, ?_⟩
-      · simpa [Move.command] using hm q a mv hget
-      · cases hleft : mv.left with
-        | false =>
-          simp only [Bool.false_eq_true, ↓reduceIte, S]
-          rw [decide_eq_true_eq]
-          intro u hu
-          by_contra he_step
-          have he_step1 : cert.edge (some (mv.state, L mv.write l)) t u = true := by
-            cases h : cert.edge (some (mv.state, L mv.write l)) t u
-            · exact absurd h he_step
-            · rfl
-          have huBj : Bj (some (mv.state, L mv.write l)) = true := by
-            simp only [Bj, stepSubset, decide_eq_true_eq]
-            exact Or.inr ⟨u, hu, he_step1⟩
-          simp only [hleft, Bool.false_eq_true, ↓reduceIte] at hchk
-          have he_q : cert.edge (some (q, l)) a (some (mv.state, L mv.write l)) = true := hchk
-          have hf := hS _ huBj; rw [he_q] at hf; exact Bool.noConfusion hf
-        | true =>
-          simp only [↓reduceIte, S, R, Equiv.symm_apply_apply]
-          rw [decide_eq_true_eq]
-          intro u' hu'
-          by_contra he_u'
-          have he_u'1 : cert.edge (some (mv.state, i)) s u' = true := by
-            cases h : cert.edge (some (mv.state, i)) s u'
-            · exact absurd h he_u'
-            · rfl
-          simp only [stepSubset, decide_eq_true_eq] at hu'
-          have hex : ∃ z : Node cert, Bj z = true ∧ cert.edge u' mv.write z = true := by
-            rcases hu' with rfl | ⟨z, hz, hez⟩
-            · exact ⟨none, hBnone, by simp [edge_none]⟩
-            · exact ⟨z, by simp only [Bj, stepSubset, decide_eq_true_eq]; exact hz, hez⟩
-          obtain ⟨z, hzBj, hez⟩ := hex
-          simp only [hleft, ↓reduceIte] at hchk
-          have h1 := allFin (allFin hchk i) s
-          have hbeq : Nat.beq (cert.dfa.next s i).val l.val = true := by
-            simp [l, L]
-          simp only [hbeq, ↓reduceIte] at h1
-          have h2 := allNodes h1 u'
-          have he_u'' : (cert.edgeRow (some (mv.state, i)) s).testBit (nodeId cert u') = true := he_u'1
-          simp only [he_u'', ↓reduceIte] at h2
-          have h3 := allNodes h2 z
-          have hez' : (cert.edgeRow u' mv.write).testBit (nodeId cert z) = true := hez
-          simp only [hez', Bool.not_true, Bool.false_or] at h3
-          have hf := hS z hzBj; change cert.edge (some (q, L s i)) a z = true at h3; rw [h3] at hf; exact Bool.noConfusion hf
-
-private theorem cert_of_flipped {N : Machine4} {tb : Table} {cert : Certificate}
-    (hm : Matches N tb) (hb : checkBlank cert = true) (hc : checkMachine tb.flip cert = true) :
-    CertProp N := by
-  classical
-  have hstart_blank : cert.onBlank (some (0, 0)) = true := by
-    simp only [checkBlank, Bool.and_eq_true_iff] at hb
-    exact hb.1.1
-  let B := (stepSubset cert 0)^[Fintype.card (Node cert)] (fun _ => false)
-  have hBfix : stepSubset cert 0 B = B :=
-    iter_fixpoint (stepSubset cert 0) (fun _ _ h => stepSubset_mono h)
-  have hBsub : ∀ p, B p = true → cert.onBlank p = false := fixpoint_sub_onBlank hb
-  have hB00 : B (some (0, 0)) = false := by
-    cases h : B (some (0, 0))
-    · rfl
-    · have := hBsub (some (0, 0)) h
-      rw [hstart_blank] at this
-      exact Bool.noConfusion this
-  let E := Fintype.equivFin (Node cert → Bool)
-  let n := Fintype.card (Node cert → Bool)
-  let m := cert.dfa.size
-  let x : Fin n := E B
-  let y : Fin m := ⟨0, Nat.succ_pos _⟩
-  let L : Fin 2 → Fin n → Fin n := fun a i => E (stepSubset cert a (E.symm i))
-  let R : Fin 2 → Fin m → Fin m := cert.dfa.next
-  let S : Fin 4 → Fin 2 → Fin n → Fin m → Bool :=
-    fun q a i j => decide (∀ u : Node cert, (E.symm i) u = true → cert.edge (some (q, j)) a u = false)
-  refine ⟨n, m, x, y, L, R, S, ?_, ?_, ?_, ?_⟩
-  · simp [L, x, Equiv.symm_apply_apply, hBfix]
-  · exact cert.dfa.blank
-  · simp only [S, x, Equiv.symm_apply_apply]
-    rw [decide_eq_true_eq]
-    intro u hu
-    by_contra he
-    have he1 : cert.edge (some ((0 : State), y)) 0 u = true := by
-      cases h : cert.edge (some ((0 : State), y)) 0 u
-      · exact absurd h he
-      · rfl
-    have h00 : stepSubset cert 0 B (some (0, 0)) = true := by
-      simp only [stepSubset, decide_eq_true_eq]; exact Or.inr ⟨u, hu, he1⟩
-    rw [hBfix] at h00
-    rw [hB00] at h00
-    exact Bool.noConfusion h00
-  · intro q a s t i j hS
-    simp only [S, L, Equiv.symm_apply_apply, decide_eq_true_eq] at hS
-    let Bi : Node cert → Bool := stepSubset cert s (E.symm i)
-    let r' : Fin m := R t j
-    have hBnone : Bi none = true := by simp [Bi, stepSubset]
-    have hchk := allFin (allFin (allFin hc q) a) r'
-    simp only [checkAt, Table.get_flip] at hchk
-    cases hget : tb.get q a with
-    | none =>
-      simp only [hget, Option.map_none] at hchk
-      have he : cert.edge (some (q, r')) a none = true := hchk
-      have hf := hS none hBnone; rw [he] at hf; exact Bool.noConfusion hf
-    | some mv =>
-      simp only [hget, Option.map_some] at hchk
-      refine ⟨mv.state, mv.write, if mv.left then .left else .right, ?_, ?_⟩
-      · simpa [Move.command] using hm q a mv hget
-      · cases hleft : mv.left with
-        | true =>
-          simp only [↓reduceIte, S]
-          rw [decide_eq_true_eq]
-          intro u hu
-          by_contra he_step
-          have he_step1 : cert.edge (some (mv.state, R mv.write r')) s u = true := by
-            cases h : cert.edge (some (mv.state, R mv.write r')) s u
-            · exact absurd h he_step
-            · rfl
-          have huBi : Bi (some (mv.state, R mv.write r')) = true := by
-            simp only [Bi, stepSubset, decide_eq_true_eq]
-            exact Or.inr ⟨u, hu, he_step1⟩
-          simp only [Move.flip, hleft, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hchk
-          have he_q : cert.edge (some (q, r')) a (some (mv.state, R mv.write r')) = true := hchk
-          have hf := hS _ huBi; rw [he_q] at hf; exact Bool.noConfusion hf
-        | false =>
-          simp only [Bool.false_eq_true, ↓reduceIte, S, L, Equiv.symm_apply_apply]
-          rw [decide_eq_true_eq]
-          intro u' hu'
-          by_contra he_u'
-          have he_u'1 : cert.edge (some (mv.state, j)) t u' = true := by
-            cases h : cert.edge (some (mv.state, j)) t u'
-            · exact absurd h he_u'
-            · rfl
-          simp only [stepSubset, decide_eq_true_eq] at hu'
-          have hex : ∃ z : Node cert, Bi z = true ∧ cert.edge u' mv.write z = true := by
-            rcases hu' with rfl | ⟨z, hz, hez⟩
-            · exact ⟨none, hBnone, by simp [edge_none]⟩
-            · exact ⟨z, by simp only [Bi, stepSubset, decide_eq_true_eq]; exact hz, hez⟩
-          obtain ⟨z, hzBi, hez⟩ := hex
-          simp only [Move.flip, hleft, Bool.not_false, ↓reduceIte] at hchk
-          have h1 := allFin (allFin hchk j) t
-          have hbeq : Nat.beq (cert.dfa.next t j).val r'.val = true := by
-            simp [r', R]
-          simp only [hbeq, ↓reduceIte] at h1
-          have h2 := allNodes h1 u'
-          have he_u'' : (cert.edgeRow (some (mv.state, j)) t).testBit (nodeId cert u') = true := he_u'1
-          simp only [he_u'', ↓reduceIte] at h2
-          have h3 := allNodes h2 z
-          have hez' : (cert.edgeRow u' mv.write).testBit (nodeId cert z) = true := hez
-          simp only [hez', Bool.not_true, Bool.false_or] at h3
-          have hf := hS z hzBi; change cert.edge (some (q, R t j)) a z = true at h3; rw [h3] at hf; exact Bool.noConfusion hf
-
-theorem cert_of_checkCertificate {N : Machine4} {tb : Table} {val : ℕ}
-    (hm : Matches N tb) (h : checkCertificate tb val = true) : CertProp N := by
-  unfold checkCertificate at h
-  have ⟨hb, hcm⟩ := Bool.and_eq_true_iff.mp h
-  split at hcm
-  · exact cert_of_flipped hm hb hcm
-  · exact cert_of_unflipped hm hb hcm
-end CertSound
-
-def moves16 : List Move :=
-  [⟨0, 0, false⟩, ⟨0, 0, true⟩, ⟨0, 1, false⟩, ⟨0, 1, true⟩,
-   ⟨1, 0, false⟩, ⟨1, 0, true⟩, ⟨1, 1, false⟩, ⟨1, 1, true⟩,
-   ⟨2, 0, false⟩, ⟨2, 0, true⟩, ⟨2, 1, false⟩, ⟨2, 1, true⟩,
-   ⟨3, 0, false⟩, ⟨3, 0, true⟩, ⟨3, 1, false⟩, ⟨3, 1, true⟩]
-
-theorem mem_moves16 (m : Move) : m ∈ moves16 := by
-  obtain ⟨q, a, d⟩ := m
-  fin_cases q <;> fin_cases a <;> cases d <;> simp [moves16]
-
-inductive StepRes where
-  | halted11
-  | done
-  | missing (q : State) (a : Symbol) (rem : ℕ) (cur : Position) (step : ℕ)
-
-def stepLoop (tb : Table) : ℕ → Position → ℕ → StepRes
-  | 0, _, _ => .done
-  | rem + 1, cur, step =>
-    match tb.get cur.state cur.head with
-    | none =>
-      if Nat.beq cur.state.val 3 && Nat.beq cur.head.val 1 then .halted11
-      else .missing cur.state cur.head (rem + 1) cur step
-    | some m => stepLoop tb rem (cur.move m) (step + 1)
-
-def checkMoves (f : Move → List ℕ → Option (List ℕ)) : List Move → List ℕ → Option (List ℕ)
-  | [], certs => some certs
-  | m :: ms, certs =>
-    match f m certs with
-    | none => none
-    | some rest => checkMoves f ms rest
-
-def checkTree : ℕ → Table → ℕ → Position → ℕ → List ℕ → Option (List ℕ)
-  | 0, _, _, _, _, _ => none
-  | holesLeft + 1, tb, rem, cur, step, certs =>
-    match stepLoop tb rem cur step with
-    | .halted11 => some certs
-    | .done =>
-      match certs with
-      | [] => none
-      | v :: rest => if checkCertificate tb v then some rest else none
-    | .missing q a rem' cur' step' =>
-      if Nat.beq holesLeft 0 then none
-      else checkMoves (fun m rest => checkTree holesLeft (tb.set q a m) rem' cur' step' rest) moves16 certs
-
-theorem checkMoves_each {f : Move → List ℕ → Option (List ℕ)} {ms : List Move}
-    {a b : List ℕ} (h : checkMoves f ms a = some b) {m : Move} (hm : m ∈ ms) :
-    ∃ x y, f m x = some y := by
-  induction ms generalizing a with
-  | nil => simp at hm
-  | cons head tail ih =>
-    unfold checkMoves at h
-    cases hh : f head a with
-    | none => simp [hh] at h
-    | some mid =>
-      simp only [hh] at h
-      rcases List.mem_cons.mp hm with rfl | ht
-      · exact ⟨a, mid, hh⟩
-      · exact ih h ht
-
-theorem stepLoop_sound {N : Machine4} {tb : Table} (hm : Matches N tb)
-    (h11 : N 3 1 = none)
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    {rem : ℕ} {cur : Position} {step : ℕ}
-    (hsum : step + rem = 107)
-    (hrun : N.multiStep (Machine.init []) step = some cur.view) :
-    match stepLoop tb rem cur step with
-    | .halted11 => False
-    | .done => True
-    | .missing q a rem' cur' step' =>
-      tb.get q a = none ∧ cur'.state = q ∧ cur'.head = a ∧ ¬ (q = 3 ∧ a = 1) ∧
-      step' + rem' = 107 ∧ N.multiStep (Machine.init []) step' = some cur'.view := by
-  induction rem generalizing cur step with
-  | zero => simp [stepLoop]
-  | succ rem ih =>
-    unfold stepLoop
-    cases ht : tb.get cur.state cur.head with
-    | none =>
-      simp only []
-      by_cases h0 : (Nat.beq cur.state.val 3 && Nat.beq cur.head.val 1) = true
-      · rw [if_pos h0]
-        simp only [Bool.and_eq_true] at h0
-        have hs : cur.state = 3 := Fin.ext (Nat.beq_eq.mp h0.1)
-        have ha : cur.head = 1 := Fin.ext (Nat.beq_eq.mp h0.2)
-        have hnone : N.multiStep (Machine.init []) (step + 1) = none := by
-          rw [Machine.multiStep_succ, hrun]
-          simp [Machine.step, Position.view, hs, ha, h11]
-        have hnone107 := Machine.multiStep_eq_none_mono hnone (by omega : step + 1 ≤ 107)
-        obtain ⟨r0, T0, hr0⟩ := h107
-        rw [hnone107] at hr0
-        contradiction
-      · rw [if_neg h0]
-        have hne : ¬ (cur.state = 3 ∧ cur.head = 1) := by
-          rintro ⟨hs, ha⟩
-          apply h0
-          simp [hs, ha]
-        exact ⟨ht, rfl, rfl, hne, hsum, hrun⟩
-    | some m =>
-      simp only []
-      have hnext : N.multiStep (Machine.init []) (step + 1) = some (cur.move m).view := by
-        rw [Machine.multiStep_succ, hrun]
-        exact step_move hm cur m ht
-      exact ih (by omega) hnext
-
-theorem checkTree_sound {holesLeft : ℕ} {tb : Table}
-    {rem : ℕ} {cur : Position} {step : ℕ} {a b : List ℕ}
-    (hCheck : checkTree holesLeft tb rem cur step a = some b)
-    (N : Machine4)
-    (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N tb)
-    (hsum : step + rem = 107)
-    (hrun : N.multiStep (Machine.init []) step = some cur.view) :
-    CertProp N := by
-  induction holesLeft generalizing tb rem cur step a b with
-  | zero => simp [checkTree] at hCheck
-  | succ holesLeft ih =>
-    unfold checkTree at hCheck
-    have hstep := stepLoop_sound hm h11 h107 hsum hrun
-    cases hsl : stepLoop tb rem cur step with
-    | halted11 => rw [hsl] at hstep; exact hstep.elim
-    | done =>
-      simp only [hsl] at hCheck
-      cases a with
-      | nil => simp at hCheck
-      | cons v rest =>
-        simp only [] at hCheck
-        split at hCheck
-        · rename_i hcert
-          exact cert_of_checkCertificate hm hcert
-        · simp at hCheck
-    | missing q a rem' cur' step' =>
-      simp only [hsl] at hCheck hstep
-      obtain ⟨_, _, _, hne, hsum', hrun'⟩ := hstep
-      by_cases hhl : Nat.beq holesLeft 0 = true
-      · simp [hhl] at hCheck
-      · simp only [hhl, Bool.false_eq_true, ↓reduceIte] at hCheck
-        obtain ⟨q', w, d, hNqa⟩ := hAlive q a hne
-        let m : Move := ⟨q', w, match d with | .left => true | .right => false⟩
-        have hm_cmd : N q a = m.command := by
-          cases d <;> simpa [m, Move.command] using hNqa
-        obtain ⟨x, y, hxy⟩ := checkMoves_each hCheck (mem_moves16 m)
-        exact ih hxy (matches_set hm hm_cmd) hsum' hrun'
-
-def baseTable (b c : Symbol) (q : State) : Table :=
-  ⟨some ⟨1, 1, false⟩, none,
-   some ⟨2, 0, false⟩, none,
-   some ⟨3, b, false⟩, none,
-   some ⟨q, c, true⟩, none⟩
-
-theorem branch_one_sound {tb : Table} {q1 : State} {a1 : Symbol} {rem1 : ℕ} {cur1 : Position} {step1 : ℕ}
-    (hsl : stepLoop tb 107 startPos 0 = .missing q1 a1 rem1 cur1 step1)
-    (hbranches : ∀ m ∈ moves16, ∀ (N : Machine4),
-      N 3 1 = none →
-      (∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d)) →
-      (∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩) →
-      Matches N (tb.set q1 a1 m) →
-      step1 + rem1 = 107 →
-      N.multiStep (Machine.init []) step1 = some cur1.view →
-      CertProp N)
-    (N : Machine4)
-    (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N tb) : CertProp N := by
-  have hstep := stepLoop_sound hm h11 h107 (rem := 107) (cur := startPos) (step := 0) (Nat.zero_add 107) rfl
-  rw [hsl] at hstep
-  obtain ⟨_, _, _, hne, hsum1, hrun1⟩ := hstep
-  obtain ⟨q', w, d, hNqa⟩ := hAlive q1 a1 hne
-  let m : Move := ⟨q', w, match d with | .left => true | .right => false⟩
-  have hm_cmd : N q1 a1 = m.command := by cases d <;> simpa [m, Move.command] using hNqa
-  exact hbranches m (mem_moves16 m) N h11 hAlive h107 (matches_set hm hm_cmd) hsum1 hrun1
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_0_0 : checkTree 4 (baseTable 0 0 0) 107 startPos 0 [1464361708604457318159301458966524673248591894946] = some [] := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_0_1 : checkTree 4 (baseTable 0 0 1) 107 startPos 0 [1464361710646151519684932239746772317839201163682] = some [] := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_0_2 : checkTree 4 (baseTable 0 0 2) 107 startPos 0 [1464361707923892584317424532039775458385055472034] = some [] := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_0_3 : checkTree 4 (baseTable 0 0 3) 107 startPos 0 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_0 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨0, 0, false⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [1464361707966427880182233562712715619175492508066] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_1 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨0, 0, true⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [571205086120416, 1464361710646151519684700124882598286899257825698, 571205086120416, 1461507212538480664554998473984245975004184861090, 567906484160992, 1464361707923892584317115045923146091181152164258, 567906484160992, 265751101661063955635535821985909478645430327675445094729881412099645699266863758879738895329883747076, 265750998701117921836539516307879135904457643051284028988632218947091818805818376558815853371801484421, 265750998701117921836540402473558169632674866546570818508292618875269332083041213089387667689073294469, 1461507212517212935492801405411103366250694203810, 567425447823840, 1464361707907941787520467244493289134616034171298, 567425447823840, 567356728281568, 265750998701117921836540394745264275223936489532007697985677630807903879311342398631857394406867876997, 1461507212517212935492801405411103366250694203810, 1978643213742763555983185601367469669841904409625931272476502850533042686413701493198154244954862802292630748280050408505475396685531133526011704939983096239934218991297363751, 1464361707907941787520467244493289134616034171298, 1461507212538480583425360059377564279215179717026, 1461507212538480583425360059377564279215179717026, 1464361710646151519684700124882597442474327693730, 1465264891486072091768280729938473838737508817186, 1464361707902624860325520378262921088410179361186, 1465276041858671357396764147854667442923693431074, 1461507212517212935492801405411103366250694203810, 1465298342774260302363414723143338134375253433634, 1461507212522529867758350672554389018439066868130, 1465342944434798548337822462243078594827819964706, 1461507212517212935492801405411103366250694203810, 1464361707903954088321305294135824895470459705762, 1461507212517212935492801405411103366250694203810, 1464361707905283321387692610921646308517552871842, 1461507212522529867758350672554389018439066868130, 265750982861125933825305742747877314215053889492433482579917201005125180817793871749437396504393688581, 1461507212527846800023899939697674670627439532450, 265750982861125933825305522923829627114093486625703761521443856477039251634323391908842346127315428869, 1464361710646151519684700124882597723950378146210, 1464361707923892584317115045923146091181152164258, 265750982861125933825306182454672041096648101615824721530923611762891119907605969546911758792390618629, 265750982861125933825306182414421056402165524669991231012260177378316387634455875080735287219083406853] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_2 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨0, 1, false⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [1464361708008963176047352079576068745752065629090] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_3 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨0, 1, true⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [564607848581600, 265785442763212454079992180575510284875149606133753337401739058493965786592943609053631763648515748260, 265783407324279760119771634484596936557095423600295233356482273579500736939991194317480276703635098020, 1978643213742764946560577328376242546642246914855898313018050403091264187770752922394948260327785881236252531281959343908529848451744943455153471279018298188510710799373335334, 1978643212360697238219068824983734034857829883918859015369840215625211592283253739346547688594905860554994861212200032527173887286195062965846409156116707269177661754717125415, 1978643213742763555902738753783131464418986226926579488051334378702628786106684746131799216362412491750482589219324826415921708565024444638119823260263618236278149093532875559, 1978650759824859481673266488670356688855534539089558205731018326004145438779487933943591398568755449131725103576744980103104888731475334630251786421942485869917801215217400614, 1978643219271029707449952669899732361178503615353448464308843952463386457511548422990595064105019883154246568524903777409946579276183459546523804248452176139095212343285020966, 265783407324241994635943948062762491641593488330800143288066245084967962077383675936642166785774006692, 265783407324249547732709485347119389942458306170645932158003823322969569629958669970572842982938298788, 1978643212360697238219068824983734034857829971951121844981362403485396686422284420518557502625031111889061035708639443849342312147916793202459374126586039217209274918471613223, 1978650759824859481673266488670356688855500468524356849158023725444531286390175899756223463261430600336839169539448167961629334968738273870244318011814724229817293511699495718, 1978650759824859536591647772911904924420353619529933514602335308877237801667693411393212082402625558594347070271722854321367053386125147012318828821144008420433752685506231078, 564607848581600, 563508303366624, 563508303432160, 563508303432160, 564092452506080, 1461685619164682831373572025301680717777058421154, 564092452506080, 562958547552736, 563027267095008, 563027267095008, 562958547552736, 567494167366112, 562958547552736, 567494167366112, 1461507212538480583425360059303777302920341510562, 1461507212538480583425360059303777302920341510562, 564092452604384, 576565406730720, 564092452604384, 562958547683808, 565226357524960, 572029787048416, 565226357524960, 562958547683808, 567494167366112, 562958547683808, 567494167366112, 572029787048416, 1461507212538480583425360059303777584396391963042, 572029787048416, 1461507212538480583425360059303777584396391963042, 562992907356640, 562992907356640, 562958547552736, 565226357590496, 563233425459680, 565226357590496, 562958547552736, 562958547552736, 563233425459680, 265750982861125933825305742746200189852783782119688994346221208075367788324370646205749573043721719301, 563233425459680, 265750982861125933825305522922152502751823379252959273287747863547281859141047050852237700143989149189, 564092452604384, 576565406730720, 564092452604384, 562958547683808, 565226357524960, 572029787048416, 565226357524960, 562958547683808, 567494167366112, 562958547683808, 567494167366112, 572029787048416, 572029787048416, 265750982861125933825306182441255046198487242633878804111756479711739347580991150681200601580166147589, 265750982861125933825306182414421056402165524669989810432647523455356191929941340635277680041753439749] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_4 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨1, 0, false⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [1464361708094033767777589113302774998905211870626] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_5 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨1, 0, true⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [1464361707923892584317115046144510397778272213410] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_6 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨1, 1, false⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [1464361708264174951238063180756187505211504351650] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_7 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨1, 1, true⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [564092452506080, 1464551264959995472325285024783864470829402184098, 564092452506080, 564092452506080, 566291542903264, 1978650760055203868181810878292547842481394981037521426647705283998891453525762426510137731899959748789121860377364879837191019398342177962872401531746156107070068503930837798, 566291542903264, 564092452506080, 568490633333216, 566291542936032, 568490633333216, 1978650760055203428606827866341199860406620069960717285070031410198248248778091989749604386057347328227708403835582957119927272770017613697734374114009609705647383779509639974, 265750967021617343999857886501433901745988615839405783349710575387852956197371007260422312672192442500, 265783407324241994635945707097865515085613992648386117865297865573642573846366081696350226603802261092, 1464361708604457242099975301969248428021896993186, 564092452506080, 1978650996158199819779692912003010401002508328689057879393489943609399658212466778966624730164785621631278515354921693300047858071914656395987600334344500122519814894689852198, 564092452506080, 564092452506080, 566291542903264, 1464384008903118238452330053660692073643800289058, 566291542903264, 564092452506080, 568490633333216, 566291542936032, 568490633333216, 1464361707987778524368714450507453592692778360610, 1464361707923892503187476631242680796809914243490, 1464361708073098346981988873926087743413494504866, 1464361707903289471788111635706024078516394416546, 1464361707902624855254917977276219883845428730274, 1464361708584518822163201563875691322117691824546, 1464361707902624855254917977276219883845428730274, 1464361709266412789071485150475162760389954927010, 1461518362911079851272232027656265935834173168034, 1978643212360697238219068824983734034857831302832649680980974577456583973649236155874440906705654394370830466596687837979432903498666115963423953887704630555432534754930080551, 1461529513283679116583802795515402277607179311522, 1461507212538480583425360059303777302920341510562, 1461507212538480583425360059303777373289354123682, 1461507212538480583425360059303777443658366736802, 1461507212538480583425360059303777302920341510562, 1461507212538480583425360059303777584396391963042, 265750982861125933825305742739910973494270879471912433486823101617492558281884887213295501485428225029, 265750982861125933825305742739910973494270879471912433486823101617492562493871059322773890406513202181, 265750982861125933825305742739910973494270879471912433486823101617492560087021818117358068937881539589, 1461518362953615144918961994083324121644096575906, 1978643212360697238219068824983734034857832722439532575046206079298566622209958482088856629690784479385721092232928475392675845198623143142017909435750027889249371462325386023, 1461529513368749706412563928862870940367851641762, 1461507212538480583425360059303777302920341510562, 1461507212538480583425360059303777373289354123682, 1461507212538480583425360059303777443658366736802, 1461507212538480583425360059303777302920341510562, 1461507212538480583425360059303777584396391963042, 265750982861125933825305522915863286393310476605182712428349757089406629098855060833949983540387034117, 265750982861125933825305522915863286393310476605182712428349757089406633310841232943428372461472011269, 265750982861125933825305522915863286393310476605182712428349757089406630903991991738012550992840348677] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_8 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨2, 0, false⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [1464361708604457318159011315663012517824089315746] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_9 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨2, 0, true⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [1464361708242990299242515319482158734773457017250, 265750998701117921836539516307040573723322589464009286307112863670835762805302116086125265035871665285, 1464361708243073376309164526781272573088900340130, 579967121394144, 1978658307749708630490539362458856293955277103824779552281515434438597032477456744124331704998222164179364349975233793564504014129152409524874084239092848850614947552143867046, 579967121394144, 562958547552736, 562958547618272, 562958547618272, 562958547552736, 562958547683808, 562958547552736, 562958547683808, 265750982861125933825305303520792571476899477923267356607772416818999662174406939842798430467734597125, 265750982861125933825305303520792571476899477923267356607772416818999659767557698637382608999102934533, 1464361708583521897363411076286325262332371949986, 1464361707902624875537327580927890307792680016290, 1464361708583854205630007905482780615594145241506, 1464361707902624855254917977276219883845428730274, 1464361710626213023688890373316641397793201609122, 1464361707902624855254917977276219883845428730274, 1464361710627542256755277690102462810840294775202, 1464361707907941787520467244419505536033801394594, 265750998701117921836539955163585646274703565569167725651979510066774980086864240971244107546056735877, 1978643212360697238219068824983734034857831302930041734756573286684478007847774101721504047572366613183946542987806107744505956373091292125754541836728883320015840918117169959, 265750998701117921836539955150011420967579887035111840084753709806466538654838931339101740750835039365, 265750982861125933825305742806576666894507647538619621711877885598664229436781601392609586050582982149, 265750982861125933825305742806576666894507647538619621711877885598664245075425572465038831855852334597, 265750982861125933825305742806576666894507647538619621711877885598664245075425572465038831855852334597, 265750982861125933825305742806576666894507647538619621711877885598664229469687743362214891443333501957, 265750982861125933825305742806576666894507647538619621711877885598664239063003346875726603666172947973, 265750982861125933825305742806576666894507647538619621711877885598664230033793034269734312268916493829, 265750982861125933825305742806576666894507647538619621711877885598664234245779206379212701189985545733, 265750982861125933825305742806576666894507647538619621711877885598664231838929965173796879721369808389, 564332970674656, 1978650759824859536591647772911904924420353619529933514602335308877237801667693411393212082402625558594347070271722854321367053386125147012318828821144008420433752685506231078, 564332970674656, 563233425459680, 563233425525216, 563233425525216, 572029787048416, 563233425459680, 572029787048416, 265750982861125933825305742793166223263460122276786779201424225959929000105834799593871066690164583941, 265750982861125933825305522942287821999624844134261566261745617412754467963725083974254852796797545989, 1978643219501374545211680698385886315005604195018744582636735661504108012143727988896785246363823293423676195549699053660393038180413382585502347899121467726912200672572635430, 1978643212360697238219068824983734034857832722461109441868775732515867211889043778519612163160943517771284050700003265979506805035251702257705277437512314770537086021899270951, 1978643219501374545104418234947125975346318429262499783890770572155005532349817622185149916447962100734138660960204022963615935201434348399750285800962338369723717789095066406, 265750982861125933825305522942277995099064667726056410134741106686003570387450921752503418000858279429, 265750982861125933825305522942277995099064667726056410134741106686003582415821031016807729287227108869, 265750982861125933825305522942277995099064667726056410134741106686003582415821031016807729287227108869, 265750982861125933825305522942277995099064667726056410134741106686003570420357063722108723393608799237, 265750982861125933825305522942277995099064667726056410134741106686003580013672667235620435616448245253, 265750982861125933825305522942277995099064667726056410134741106686003570984462354629628144219191791109, 265750982861125933825305522942277995099064667726056410134741106686003575196448526739106533140276768261, 265750982861125933825305522942277995099064667726056410134741106686003572789599285533690711671637143045] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_10 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨2, 1, false⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [1464361709285022052000907585476662543049259252130] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_11 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨2, 1, true⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [1461518362932430573736139898534899631319862499746, 1464372858955871931475034223354921619748518123938, 1461529513347565134912829183252777413651014376354, 1461507212517296012559450613817021848988710623650, 1464361708072849115782041253190886671863071661474, 1464361710624966867689152264715378664486632184226, 1461596415838372501972964891560044107637925632418, 1464372858317842493498256470473803125192255363490, 1461518363570460011712917651416021503575845788066, 1461507212517296012559450613817021989726198978978, 1461518364251024745554813921155884833982227970466, 1464361710624966867689152264715374160887004813730, 265750982861125933825306182816970217346758475665343849236368118589863546228493692366434910068169469445, 265750982861125933825306182816970217346758475665343849236368118589863543821644451161019088599537806853, 1978643213742763555983185601362787047016407663205669750366770880660035202439962339008425093865467340518626591817261701292285323606638431423287340470655399583366719442944785191, 1461518362932513650802789105834013469635305822626, 1464384011370248475378943007732760647560732891554, 1461529513347648211979478390551891251966457699234, 1461507212517379089626099821116135687304153946530, 1464361708072932192848690460490000510178514984354, 1461596415838455579039614098859157945953368955298, 1461529513943142354091137626574271666072042101154, 1461596415838455579039614098859157945953368955298, 1461529514623707087933033896314134996478424283554, 1464361707902791009388216393055034677594099308962, 1464361710625049944755801472014487999202448136610, 1461518362932430573736139898534899631319862499746, 1978658307749708630490539362458856296932408518539585375971545751547863609669461241855194901026090581161034853863443296160089564091894978034209774250399524402989514837539683494, 1461529513347648211979478390551891251966457699234, 1461507212517212935492801406517908010673267300770, 1461507212517212935492801406517908151411292527010, 265750982861125933825305303520792571476899477923176439512562565749547132309385272316513761371948733445, 1461507212517212935492801406517908292149317753250, 1461507212517212935492801406517908010673267300770, 1461507212517212935492801406517908573625368205730, 265750982861125933825305303520792571476899477923176439512562565749547137085476735333511571118616702469, 265750982861125933825305303520792571476899477923176439512562565749547134678627494128095749649985039877, 1464361707903289471788111636849722211086386616738, 265750982861125933825305306526566344403230507920474919524452909458835999422518541084238751037116133701, 1464361708584518822163201564982495966540264921506, 1464361707902624855254917978456811504562840033698, 1464361709266412789071485151508180428517689817506, 1978643213742763555902738753783131464418974867428806939595507482717048034570821524014221482403833894429422915290810053457441294518781549015377785235174665233323285807726836519, 1978643212360697238219068824983734034857831302875888029790123960962625547476736494996588560276925871194970315930434797649523032479352168401815127251271458101147409316397595431, 265750982861125933825305742793159671996346788556584207777113556401020127725751112463069176666570583557, 265750982861125933825305742793159671996346788556584207777113556401020142160970462932790110965539761669, 265750982861125933825305742793159671996346788556584207777113556401020127758657254432674482059321103365, 265750982861125933825305742793159671996346788556584207777113556401020137351972857946186194282160549381, 265750982861125933825305742793159671996346788556584207777113556401020128322762545340193902884904095237, 265750982861125933825305742793159671996346788556584207777113556401020132534748717449672291805973147141, 265750982861125933825305742793159671996346788556584207777113556401020130127899476244256470337357409797, 265750998701117685802269549750917248824747092062377241203337227689624540485230015847408050823797685093, 1978643212360697238219068824983734034857832722461109441868775732515867211889043778520630681148755047516274336445520155297553947597081590709939591385813436611165505565617699623, 265750998701117685802269549750760018415784269531094476812676325646479038803334286537045763494518995813, 265750982861125933825305522942277995099064667725965493039531255616551045298520717243216558651740384773, 265750982861125933825305522942277995099064667725965493039531255616551057326890826507520869938109214213, 265750982861125933825305522942277995099064667725965493039531255616551045331426859212821864044490904581, 265750982861125933825305522942277995099064667725965493039531255616551054924742462726333576267330350597, 265750982861125933825305522942277995099064667725965493039531255616551045895532150120341284870073896453, 265750982861125933825305522942277995099064667725965493039531255616551050107518322229819673791158873605, 265750982861125933825305522942277995099064667725965493039531255616551047700669081024403852322519248389] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_12 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨3, 0, false⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [1464361710646151519684700125103962593499599100322] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_13 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨3, 0, true⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_14 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨3, 1, false⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [573404176484832, 573404176484832, 572304664889824, 572304664889824, 572888780507616, 576565272512992, 572888780507616, 572029787048416, 574022651873760, 572029787048416, 574022651873760, 1461507217982998454160530217812977786197751421346, 576290394606048, 572029787048416, 576290394606048, 572029787048416, 1461507217982998454160530217812977786197751421346, 572029787048416, 265767187173171368414397670841152599528444642605183380887845557170901382594730550724370595898703049476, 265767187173171368414397671485168364236748356702310260849026679242513340586028505865608752806701396740, 265751030381584351911314712441509517763414921667345119316077098208086772925472653949871048864292300292, 265751093741551359819169944887370327715142955789233075590807214567494973273712808889694996544762770180, 1978643212821386010860738982164749634917476594033513286639112776659119278863200494810987185891934862079790870196788694505454456823078733552084735230888955740927212340252570919, 265750967021617344003459483430399452922737396660368973332981205078247100564145625082736822400600077060, 572888780507616, 576565272512992, 572888780507616, 572029787048416, 574022651873760, 572029787048416, 574022651873760, 576290394606048, 572029787048416, 576290394606048, 572029787048416, 572029787048416, 480481077047106023417608531367588846730560739680051125337096974624586126640458648820689289517348494257461110744854502664296293496198075631307111681197209066382159870909872535521187274188508506089551913034234091081240510491110200421638447886476503446594781184124298761, 265750967021617344003459484289087139200378092414843615017054893895303940529781000619206530485678863108, 1978643212821386010860738982164749634917476594033513286639112776659118705488546497293109283187066749856206509900576193628695104574544886281867791692610890170395453325730182439, 265751473901353407266301315519279971648840947119499276812422569496732557798616403741746076996972671748, 265752994540561597054826811785921527827438361612569592374761736956198748534581959724895529562872992516] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_15 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨3, 1, true⟩) 102 ⟨1, [1, 0, 1], 1, []⟩ 5 [] = some [] := by
-  decide +kernel
-
-private theorem solve_0_1_0 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 0 1 0)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 0 1 0) (q1 := 1) (a1 := 1) (rem1 := 102) (cur1 := ⟨1, [1, 0, 1], 1, []⟩) (step1 := 5) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_0_1_0_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_0 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨0, 0, false⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361707945243228186993978698668513875979164066] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_1 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨0, 0, true⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361708604457242100265445272760583446399572386] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_2 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨0, 1, false⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361707987861601118760493930704178120393513890] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_3 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨0, 1, true⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361707966427799369507798163091273760663165346, 570895848475104, 1465075334497821350761140120403926990866816719266, 570895848475104, 1461507212517212935492801405411103366250694203810, 567494167300576, 1461507212538480583425360059377565405119381526946, 567494167300576, 1461507212517212935492801405411103366250694203810, 1465075334476553702828581466437465233477401074082, 1461507212517212935492801405411103366250694203810, 1465075334471236790845441802945850286712330148258, 1461507212538480583425360059377565405119381526946, 1461507212538480583425360059377566531023583336866, 1464361708008963095551538965083501750711412087714, 564092452506080, 1978643219271028827039652706902412209779451533432305415049193868118648447718643467752338376867376845879239387555600570970175735944824549821535249362519792586599602424237407015, 564092452506080, 562958547552736, 562958547618272, 562958547618272, 562958547552736, 562958547683808, 562958547552736, 562958547683808, 265751093741069849903969409613992753790897725532511886535946487505458936149916837116791260803580646405, 265751093741069849903969409587158763994576007568622892856836208231233191890414850444560999505045214213, 1461551814199018829399767798421969011063156399522, 1464361707923892503187476631537828701989267069346, 1461596415859557075374175537540156215589164046754, 1461507212538480583425360059303781806537148750242, 1461685619180633567322991015776530624641179343266, 1465342944434549343441624795118390385334310427042, 1978658307749707751796438865740812776271974821406447741793797016095504629986133968374804230098247492491730345309050756470576156019602580773259620275362440841139326289416551590, 1465342944434632420191361352360446890867831101858, 562958547552736, 562958547618272, 562958547618272, 562958547552736, 562958547683808, 562958547552736, 562958547683808, 265751093741069849903969409560377184334575230460312532265438326820548957923473221167636271001438082053, 265751093741069849903969409560377184334575230460312532265438326820548955516623979962220449532806419461, 1464361709285021981012473972695816059233879751074, 1464372858317842493498256470473798621592627992994, 1978643219271028827039652706902412209779451533432300126601443238301683423064310358613085625997218232059438663867601017095747834861172590190027869439881274208730563000161418023, 1464384008733060131741594962490790242239223192482, 1464361707902624855254917978456807000946032794018, 1464361707902624855254917978456807141684058020258, 265751093741069849903969409560377184334575230460221615170228475751096428058451553641351601905652093957, 1464361707902624855254917978456807282422083246498, 1464361707902624855254917978456807000946032794018, 1464361707902624855254917978456807563898133698978, 265751093741069849903969409560377184334575230460221615170228475751096432834543016658349411652320187397, 265751093741069849903969409560377184334575230460221615170228475751096430427693775452933590183688524805, 1464361710646151458837471314148951321657845242274] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_4 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨1, 0, false⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361708073098346982293524394775506609222213026] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_5 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨1, 0, true⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361710646151458837703428791761045997447305634] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_6 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨1, 1, false⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361708243571838709359585322918163586879609250] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_7 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨1, 1, true⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361707923892503187786117433093762596050327970] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_8 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨2, 0, false⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361708584518822163491707179203477542194403746] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_9 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨2, 0, true⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361707902624855255227463466632849631564814754] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_10 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨2, 1, false⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361709266412789071755950891774105452824000930] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_11 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨2, 1, true⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_12 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨3, 0, false⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1464361710630200722888284438316915361274083170722] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_13 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨3, 0, true⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1461518366654185912755568339211512460017870592418, 1461685621222327784060410865339058199762369010082, 1461529517026785178067139107070648801790876735906, 1461518366654185912755568339211512460017870592418, 1461551817431701339234040978869088074911714400674, 1462220836384833563365890411218933491877918300578, 1461596418922098400480324050305633442003738974626, 1461507212538480583425361268234208603567943604642, 1461685621222327784060410865339057355337438878114, 1461507212538480583425361268234213107167570975138, 1461864027183916029045543151085238823705537173922, 1462220836384833563365890411218934477040336787874, 1461507212538480583425361268234213107167570975138, 1462934465675704454606254176920994917315523959202, 1461507212538480583425361268234213107167570975138, 265751093741069849903969628955451174890729657689484768061452866597671800023918629345388275563213399909, 1461518366654185912755569548141943760665472686498, 1462220836384833563365891620149365777684717656482, 1461529517026785178067140316001080102438478829986, 1461507212538480583425362477164639904215679916450, 1461551817431701339234042187799519375559316494754, 1461596418922098400480325259236064742655099165090, 1461596418922098400480325259236064742651341068706, 1461507212538480583425362477164639904215545698722, 1461685621222327784060412074269488655985040972194, 265783407324241994635944827399191121606148642934800957638459412873936783063416993069695920848597580228, 1461864027183916029045544360015670124353139268002, 265783407324241994635944827399191121606148642934800957638459412873936783063416993069698058299201976772, 1462220836384833563365891620149365777687938881954, 1462934465675704454606255385851426217963126053282, 1461518366654185912755568339211512460017870592418, 1978643219271028827039652706902412209779452952346096080660328229950020829084625884280112238312006126606413559826190784231663031840217867862750963730950224956834298137404914471, 1461529517026785178067140316001080102438478829986, 1461507212538480583425360059303777302920341510562, 1461507212538480583425360059303777373289354123682, 1461507212538480583425360059303777443658366736802, 1461507212538480583425360059303777302920341510562, 1461507212538480583425360059303777584396391963042, 265751093741069849903969848779495586351946632008947666301074614889562162756054944790471840670254937093, 265751093741069849903969848779495586351946632008947666301074614889562166967527021202819731386801148933, 265751093741069849903969848779495586351946632008947666301074614889562164560971548967192766035048780805, 1461551817431701339234044605660386410102315309474, 1461596418922098400480332512818656909415735646626, 1461507212538480583425360059303781806537148750242, 1461507212538480583425379402190682616898782255522, 265783407324241994635944827399191121606148642937707463482596690906925202020431751154574505858285599172, 265783407324241994635944827399191121606148642937707463525949339572868733407577187476602920625911527876, 265783407324241994635944827399191121606148642937707463525949339572868733407577187476602920625911527876] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_14 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨3, 1, false⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [573129063696864, 576427598940640, 573129063696864, 573129063696864, 574228575357408, 574228575619552, 574228575357408, 572029552298464, 576427598678496, 572029552298464, 576427598678496, 572029552298464, 1461507217972364670758916563968317217488122206626, 572029552298464, 265783407324362844184192764436707262067272322618928033760363760662637854743290679683421168160701674244, 573129063696864, 576427598940640, 573129063696864, 573129063696864, 574228575357408, 574228575619552, 574228575357408, 572029552298464, 576427598678496, 572029552298464, 576427598678496, 572029552298464, 572029552298464, 573129063696864, 573129063696864, 572029518481888, 572029518547424, 572029518547424, 1978643241384089909978371567767693047965196092892047117747637797010427268189173526238445404126191824776227778820123843426128754818964547576202825415225089214369796163774658343, 574228609370592, 574228609370592, 572029653223904, 572029653223904, 265799627475796019048683373518995713911825477452024455085589783605196154291679658348967786622480284100] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_15 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨3, 1, true⟩) 102 ⟨2, [0, 0, 1], 1, []⟩ 5 [1461518362953615144918961994083324121644096575906, 1461685618500068828410493553980390916360972032418, 1461529513368749706412562719932439639720249547682, 1461518362953615144918961994083324121644096575906, 1461551814241554125581794129620649852175702318498, 1461596415902092371556197033017111924480314202530, 1461507212538480583425361268234208603567943604642, 1461685618500068828410493553980390071936041900450, 1461507212538480583425361268234213107167570975138, 1461507212538480583425361268234213107167570975138, 1461507212538480583425361268234213107167570975138, 265751093741069849903969628955447899257234004258296899433929587261822384517897096623799897640754259813, 1461518362953615144918963203013755422291698669986, 1461529513368749706412563928862870940367851641762, 1461507212538480583425362477164639904215679916450, 1461551814284089421763825296541060329126451240866, 1461596415944627667738228199937522401434821221282, 1461596415944627667738228199937522401431063124898, 1461507212538480583425362477164639904215545698722, 1461685618500068828410494762910821372583643994530, 265783407324241994635944827399191121606148642934800957638459412873936783063416993069695920848597580228, 265783407324241994635944827399191121606148642934800957638459412873936783063416993069698058299201976772, 1461518362953615144918961994083324121644096575906, 1978643219271028827039652706902412209779454371952978974725559731792003477645348210494527961297136211621304185462431421644905973540174895041344919278995622290651134844800219943, 1461529513368749706412563928862870940367851641762, 1461507212538480583425360059303777302920341510562, 1461507212538480583425360059303777373289354123682, 1461507212538480583425360059303777443658366736802, 1461507212538480583425360059303777302920341510562, 1461507212538480583425360059303777584396391963042, 265751093741069849903969628955447899250986229142217945242601270361476233573025118411126322725213746181, 265751093741069849903969628955447899250986229142217945242601270361476237784497194823474213441759958021, 265751093741069849903969628955447899250986229142217945242601270361476235377941722587847248090007589893, 1461551814199018829399767798421969011063156399522, 1461596415859557075374175537540156215589164046754, 1461507212538480583425360059303781806537148750242, 1461507212538480583425379402190682616898782255522, 265783407324241994635944827399191121606148642937707463482596690906925202020431751154574505858285599172, 265783407324241994635944827399191121606148642937707463525949339572868733407577187476602920625911527876, 265783407324241994635944827399191121606148642937707463525949339572868733407577187476602920625911527876] = some [] := by
-  decide +kernel
-
-private theorem solve_0_1_1 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 0 1 1)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 0 1 1) (q1 := 2) (a1 := 1) (rem1 := 102) (cur1 := ⟨2, [0, 0, 1], 1, []⟩) (step1 := 5) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_0_1_1_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_2 : checkTree 4 (baseTable 0 1 2) 107 startPos 0 [] = some [] := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_3 : checkTree 4 (baseTable 0 1 3) 107 startPos 0 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_0 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨0, 0, false⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [570105910036960] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_1 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨0, 0, true⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [576702980164064] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_2 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨0, 1, false⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [570105910036960] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_3 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨0, 1, true⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [570105406720480, 1461507213219055783030206551823384419657151715746, 570105406720480, 567906349877728, 567906417052128, 1461507213219055783030206552339893253721019160994, 567906417052128, 569590010644960, 1462934460901127842885968839928953484051945134498, 569590010644960, 567356594063840, 567425380714976, 567425380714976, 567356594063840, 576290260388320, 1461507213197788053968009483176454834608822852002, 576290260388320, 1461507213219055701900568137142915747573308365218, 265783407324362844182504955463973551434381688491544814997751632860369841583427312195766348172532855556, 1461685619159459376019800647702093893882575100322, 265750998701117921836537757714685281983604593985493160866237516476042235699445763285257753460309784901, 1461685619159542453086449855001207732198018423202, 1461507213197788053968009483176454834608822852002, 265792024279875919650814989833076326386295740617068348441429671470344812842374444226623985807006053124, 1461507213197788094532828690479795682503325424034, 1463112866852746875367413056762193266094677989794, 1461507213197788053968009483176454834608822852002, 265783407324241994636056511752742025587762136288932901612002280717362411406261730155834954936247071492, 1461507213197788053968009483176454834608822852002, 265783914204098907445346004429684184863150592815728698119841213844262360857795807297407620247590220548, 1461507213208421918499108017463026138985568180642, 578386204461536, 265750967021375644907075279929670662110849529732320726621173063550942894242923662679636518565393609476, 578386204461536, 576290260388320, 576221540977120, 576221540977120, 576152821434848, 576290260388320, 265750967021375644907075279929664110843903982941595958268894867784139247119053983407649905532074341124, 576290260388320, 1461507213197871131034658691656160293641677478306, 1461507213197954208101307898955274131957120801186, 1461507213197788053968009484357046455326234155426, 1461507213198452670501203142749957161849780738466, 1462934460891823246915474429925431479052555819426, 1461507213197788053968009484357046455326234155426, 1462934460893152479981881089524367007642494736802, 265783407324249547732710350944557528415975740869227639664132590932559437171359956633921912990532317956] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_4 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨1, 0, false⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [567906886814176] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_5 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨1, 0, true⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [1461529513326246942861795011930017324569364267491] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_6 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨1, 1, false⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [567906886814176] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_7 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨1, 1, true⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [265783407324243882910219741637067900430355570708692959242186585925149191211336193145291056725803348740, 265783407324362844182504955463963724533629319785269477978235599646050540102974630262714875243460244228, 265783407324245771184382985689740598855632717266197095622815266676375805926693985247881156529312169732, 569590010644960, 1461507213197788053968009483250241810903661058466, 569590010644960, 567356594063840, 567425380714976, 265783407324241994636057377269678808853453010789752348927844578242306544546875732545401664552134975172, 567425380714976, 567356594063840, 576290260388320, 1461507213197788053968009483176454834608822852002, 576290260388320, 265750998701117921836537757178319940477374327820394551099169841754552727591456247943089980298066285573, 265783407324249547732710350944557528415804903268397355760464036087617417322179314928145379827229340420, 265783407324249547732709473365742152567318090094580196175451448561875414976624506155199168205233009412, 265783407324241994636057377309929793547935578800981192163359425710988231983904994714800835675725968132, 265783407324249547732709478517868270233747802871595235864900425134771078606188713256198210932019770116, 265783407324241994636057377309929793547886768057886825333739838612433369169853382798864148980702589700, 265783407324362844182504089906785783474061813755259322741682462121812848518772593973211960696438469380, 576565037894112, 1461507213197788053968009483250241810903661058466, 576565037894112, 1461507213197788053968009483176454834608822852002, 576565071514080, 576565071514080, 1461507213197788053968009483176454834608822852002, 576565138557408, 1461507213197788053968009483176454834608822852002, 576565138557408, 1978643212130352852018904017765050920136864419461724790741926534646584005319498616051424761023997529619062131566744728447465426465171728882421218551664312304157195001861389095, 576290159725024, 1978658307749707971469964002707005717798711987432088834314659845754645161037077415495119913532751794733263307095534453812360397360826614026010647370036409146404449782516835366, 576290159725024, 576290260388320, 576290193344992, 576290193344992, 576290260388320, 576290260388320, 576290260388320, 265783407324249547732709581560390623562358074436973868769848883609397665558333540436095790789559530244, 265750998701117921836538196504826711816353518156512967409964036169722222339636906119481531000732918405, 265783407324241994636056937661834419345965962324427383216793149556261510803793730040173647453271307012, 265750982861126169859574169749590111374461935297371986807711930053303440997649688186694080895389961573] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_8 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨2, 0, false⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [576702979901920] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_9 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨2, 0, true⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [576187584154080, 576565541210592, 576187584154080, 265750998701117921836537757721288959160043188329772040829351748751694588456184471209062252457749936453, 1461507213197788053968009483250241810903661058466, 1978672283204312392172682839492436235413505151829294853078978532257549018085474200479832497205991568286662264991341369332178740240629211373502232708907900832610295402709637414, 1461507213197788053968009483176454834608822852002, 265750998701117921836537757721288952762321469464922948757420974899054748433593268404935175877372180517, 1461507213197788053968009483766750644967528503714, 1978643212821386010807107750444979246519135047211733565422013845751481569574969665040420172175779744346787847325785417769786183661774987193324336254084545882835626463921665831, 1461507213197788053968009483176454834608822852002, 265750998701117921836537757721288959160043188329770620075693454194473067886823895926246000466486393157, 1461507213197788053968009483176454834608822852002, 1978643212821386010807107750444979246519135047211733565422013845751481569574969664779647738517598156760570831177276143244134007243600619929386937167049768173271519846910097191, 1461507213197788053968009484357046455326234155426, 1978643212821386010807107750444979246519135047211733565422013845751481569574969665036314271292909792103048474091620664220895940753851850241861447844391898156741184197060687655, 1461507213197788094532983433575002165396393466274, 576221943826912, 1461529513305647723295212656214929827049507395043, 576221943826912, 265750998701117921836537760190016058807971673363321172025973302636721979785696359934844654601151584069, 576290663303648, 576565541210592, 576290663303648, 576428102257120, 1461529513315616952278358497989767269434469138915, 576428102257120, 1978643212130352852018904017765050920136867169950653788686607746565701118586303326976072862438787270457474568626904290274744411291619199258801852005182094551342098767638313767] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_10 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨2, 1, false⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [576702979901920] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_11 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨2, 1, true⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_12 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨3, 0, false⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [567906887010784] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_13 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨3, 0, true⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [1461529513326266414012152723434563327710879302115] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_14 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨3, 1, false⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [567906887010784] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_15 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨3, 1, true⟩) 103 ⟨0, [0, 1], 1, []⟩ 4 [1978643683645312447017799426459828952920494801497795796778369202806349869621484938819680143917374685476722176337432782841288458817539974209936006822242412159951753384660065318, 3353732545142508947553908488851270102020026734266920034948015480063201624623654300155387364910189717561461360806005328793099007248996127527471797355078899745064686173797463199246306409672644532422654221337998428682929094695160466006377682321373447782217889295741515166236384873784877226013227471050166430444365193134830737676639083450934855738726665990402215847735434035189435178, 1978643683645312447017799426459828952920494801497795796778369202806349869621484939080416770317472874273031692703330953917870499698008929406917567591823936879224863997951761446, 1978643683645312447017799426659620860140718304306218019485131846374260150752043092474725868121795441259662979981411664373930298660388949163453860893105430809583788635657624614, 3353732545142508947553908488851270102020026734266920034948015480063201624623654300155387364910189717561461360806005328793099007248996127527471797355078899745064686173797463199246306504386238449210038955317798401693278433518076277924264519062208595180592238579274707074764319938640444958606161237588295328194218394653373036488629132030616314083872713756191145771549616330993748778, 1978643683645312447017799426459828952920494801497795796778369202806349869621484938819680143917373064387472853910696852847498337186830028430150687854345859753775642600845106214, 3353732545142508947553930595299638787794850888996718394267265078346475931610402163882124609028153456509413908142061972277452563261894710774761775629382270296208751694200985445726312682394986968516006941697970264036101821460716510157148761748991222528132943255526685755731165721874801048326493041975123313014759301260254220007286533101666492343917618943137229673580061152052394794, 1978643683645312447017799426659620860140718304306218019485131846374260150752043092735402815718341796918117166613167140021938486808308128818869553386419625778906901479628233766, 1978643683645312447017799426459828952920494801497795796778369202806349869621484939080416770317473105857210167335721800275202800150489540467413220971993713781598449266206727206, 3353732544361704900013196129983081852094211568669899006373081091786749743828972815413655942425020642181149451792786643938875745076577253757649525788401744873839530096245075249636986680132838629330367449832728947808384765676248298569043125337738174941260482540196102250593050581613081594144078433922795967326589834138370224027857542762961372753271417683810640046765774183242692395, 1978643683645312447017799426634646871738190410471297957765269374869976725239876258498727787712599561723829786616471190916129850259112336417520495847738355380046041024505338918, 1978643212130352852018904017765050920136864331451038827952974000003699500859553231276750358125041645449813528089619705991107998902743157835657649348666386047161802435135683367, 1978643683645312447017799426434854964517966863300160629125468978028651157147945555776045480475229516005615883006110277026361701127924553777224547494138887824819078097567243302, 1978643212360697238299515672563389617455228606509476521844309252201179523657068269683288129542439420529772696217689834145646622921615604517945630668155201262321344675092028583, 1978643212360697238299515672563389617455228606509476521803961597856071576943694532620741069005682054211618556964603025746462091701352239388297068307518765153666196189928406183, 1978643683645312447017799426634646871738190371653920920544173638361888833053258514211085849885718588994147238545463749587701149033294836889009522129966507189067955933008387110, 1978658779495010881948298537256741888660612428790846856754736034761368632129079381907195170448094574984201724017114833097411503046244424286888196104603515941618422730955140902, 1978658779495010881948298537256741888660578402588360441496349445136819933881349169300907593998375722263291069453227444836209780313388327971679761749826773667974229391404150566, 265750982861126169859573953386707878483745990046261983824140301519549841190432266497989934899258861413, 1978658779495010881948298537256741888660589715080712619039406272196067941291203723489322920947785852036464590989373698087338173754129312860628594105172228110822236927646740262, 265750982861126169859574169776008096107321612162237197640458454826472593568686553168872419754621151077, 1978658779495010881948298537256741888660589715080712619039406291435328779654413619132173496165715065369111566411535766075797004408484284219974946857314541051457138824208953126, 265750982861126169859574169776004820473825958731049329012935171614594342353850335059782654054677227365] = some [] := by
-  decide +kernel
-
-private theorem solve_1_0_0 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 1 0 0)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 1 0 0) (q1 := 0) (a1 := 1) (rem1 := 103) (cur1 := ⟨0, [0, 1], 1, []⟩) (step1 := 4) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_1_0_0_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1 : checkTree 4 (baseTable 1 0 1) 107 startPos 0 [574503453723104, 1461596415689447448768746589210334639930076037603, 574503453723104, 574503453231584, 574503453231584, 572304396388832, 572304396454368, 572304396454368, 573988057156064, 1462934465665080979779107328416197988096700094882, 573988057156064, 571754640574944, 571823360117216, 571823360117216, 571754640574944, 571892213877216, 1461507217961741190861147971663699338653577812386, 571892213877216, 1461507217983008838793706625630160251618063325602, 573988057254368, 572167360219616, 573988057254368, 571754640706016, 576221473802720, 572029787048416, 576221473802720, 571754640706016, 571892213877216, 572029787048416, 571892213877216, 572029787048416, 1461507217983008838793706625630160533094113778082, 572029787048416, 1461507217961824267927797178962813317706509490594, 1461507217961907344994446386261927156021952813474, 1461507217961741190861147971663699338653577812386, 1461685623923661744112881922328061362873857776034, 1461507217961741231425967178967040186548080384418, 1461685623923994052379483587246241918726039443874, 1461507217961741190861147971663699338653577812386, 1461507217961741190861147971663699338653577812386, 1978665855674557394879143348849974753181909438943306421493572468288378437183053434748583651332240502924292363482002764703680869713857643288380869587242453665632277884671360038, 1461507217972375055392246505950270643030323141026, 573988057254368, 572167360219616, 573988057254368, 571754640706016, 576221473802720, 572029787048416, 576221473802720, 571754640706016, 571892213877216, 572029787048416, 571892213877216, 572029787048416, 572029787048416, 265751220461005753993829917684494971435391133190671082548246476713258932005574705490489945142966890821, 265751220461005753993829041823068070676485785745087598938548778953816245103251514289244982777762420549, 265751220461005753993829972747894443623871210758390929381838640843915396109479962005697691079537605477, 576702510533088, 572304665348576, 576702510533088, 265783407324243882911907990298147970559631235670119628938687261655727140700640365878094949614472082180, 1462934465675714803745386655399432666719699638690, 265783407324245771186071234350820668984908382227623765319315942407111471433076153369901662722142437124, 1461507217983008838793706625630164755234870565282, 576221474195936, 265783407324241994637745625970996761143131008551467653690527810062402279291809095897974322367062815492, 576221474195936, 571754641099232, 571892214270432, 1461507217961741190861147971663703842270385052066, 571892214270432, 265783407324362844184192434740886716710039687021035923633203080197447905474229329956502249864385737476, 1461507217983008838793706625630164755234870565282, 265783407324241994637745186322914489475241627285854052913293825448182945763887185941572950499189273348, 572304531130848, 576187517110752, 1461596415668350741310561062359225751496946745827, 576187517110752, 265751220461005753993829038824317256017160829254141866735554266710039513100153328857399044583949102597, 571823763229152, 572029787441632, 571823763229152, 1461507217961741190861147971663703842270385052066, 571892348488160, 572029787441632, 571892348488160, 572029787441632, 1461596415678818431742864249703605486726399677923, 572029787441632, 572304531130848, 572304665348576, 1461596415689467893476774525164921084529287906787, 572304665348576] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2 : checkTree 4 (baseTable 1 0 2) 107 startPos 0 [565192467941856, 1461864025121151791382348477326858099428379591139, 565192467941856, 265783407324243882917339402572807689643305968769445871975796724827561534756218353760814531801384170244, 578592429869536, 265783407324241994643148021686456261190333195227858701725785974821684543364869198572226627801507377924, 578592429869536, 1461507212517223320126132556323492596040124635554, 571892213811680, 265783407324241994643148021686466088090844560892969491012327444212024338443173243614453235008149861124, 571892213811680, 1461507212517223320126132556323492596040124635554, 572167360219616, 1461507212517223320126132556323492596040124635554, 572167360219616, 265783407324245771191530783459149291195767471979406279704092760132362323224059540141706588681828499204, 565191964133856, 565191964133856, 562958547552736, 562958547618272, 562958547618272, 562958547552736, 562958547683808, 562958547552736, 562958547683808, 265783407324249547739913545231832494300690383065843068395858076063424987540027670071159623945862460164, 265783407324241994643148021686466088090844560892969491012327444363431724464270670326932566545856148228, 265783407324249547739913545231832494300691527067651389573779132214724035932966325855262940164113249028, 265783407324241994643148021686466088090844560892969491012327444201930522976403391769120008721794282244, 265783407324362844191396398412328587448374664987457872674361404242315276884560959237569485815547114244, 578867576211936, 1978658307749707751796438865740812776271974821406447741793797016095578021941847786650211697276979554295542004940818744171058115515232909346902275276597062303618274774471408806, 578867576211936, 562958547552736, 562958547618272, 562958547618272, 562958547552736, 562958547683808, 562958547552736, 562958547683808, 265752994540108411252159291935325962154590140960230209600410934428966162879870414135603605464610360837, 265752994540108411252159291935325962154590140960230209600410934428966160473021172930187783995978698245, 574125596772832, 574125596772832, 571892213877216, 571892213811680, 571892213811680, 571892213877216, 571892213877216, 571892213877216, 1461596415838382886606287579991695911877361047970, 1978658307749707751796438916887541027626322955077342578415064086589876568556739620057502519806938540100252428880123439358896120960579917349364074806923371385452108518125468838, 1461596415838465963672937996216629382414232230306, 1461507212517223320126132557430297240462697732514, 1461507212517223320126132557430297381200722958754, 265752994540108411252159291935325962154590140960139292505201083359513633014848746609318936368822506501, 1461507212517223320126132557430297521938748184994, 1461507212517223320126132557430297240462697732514, 1461507212517223320126132557430297803414798637474, 265752994540108411252159291935325962154590140960139292505201083359513637790940209626316746115492466181, 265752994540108411252159291935325962154590140960139292505201083359513635384090968420900924646860803589, 565467076921824, 565467076921824, 563233693960672, 563233693960672, 563233694026208, 563233693895136, 563233694026208, 565467076921824, 565467076921824, 563233693960672, 563233693960672, 563233694026208, 563233693895136, 563233694026208, 567425850935776, 1461864025121651226389023656289477498078922539491, 567425850935776, 265783407324241994643148021686466088090844560895878838059042679393418534749373607413174854837938107140, 571892616923616, 562959084947936, 571892616923616, 563233962854880, 1461864025131639926522527348878805181746420666851, 563233962854880, 265751980780636284726475874657056309611839796676833200885980282565267410378516828953741049368388570597] = some [] := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_3 : checkTree 4 (baseTable 1 0 3) 107 startPos 0 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_0 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨0, 0, false⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [1461518373842650967241640947978049738673375713570] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_1 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨0, 0, true⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [1461696779740519264366108064517282704144594934050, 1461685629378470751024769817255180463379898734882, 265791533240010994859850449096519428268775036720933304623960112553316317258936230091097598759541357508, 265783415244245541738216665938757077672647571682497179328076114602945473009319012355479027935938291940, 265783407324362844184193204125043794662950744816165106292468212382347370970573655934000782852246156036, 265792309399607077758152348681723947464662293122959921382626954702604843832189022819949855330485631108, 1978643212360697238219068824983734034857829883918859015369840215625211592283253739346547688594905860554994861212200032527173887286195062965846409156116707269177661754717125415, 265783407324242938773040517802097861344490190736488987726375018509448182072921211554902872350615933380, 265783407324241994635944827372344029875533109841062494678725858657714247294289832091518687202720819428, 265783407324248603595614660461122819547197812125652844479419528730887225601203342572266588737051811268, 265783407324241994635944827358927034977372253838289329282459321016648089964521027000359507640019263172, 265783407324249547732710350917710640812476605026659762230051438438613782673624029970053047063431817444, 322300464588234307642837690426004949063595549388835510281272515530611924355467927806123541693793332647083941145706533320503971295070545974783635242571924250386186455668722573790363327674288008161466879881359166736279162141139460874478022297493419919143023370375560832737240753233434228960723807569750926466954097152047835365846330664611512172209401647600435421293512016217075317970424640801218387656936968360189991615823040438941521490175594014452794800499458456184552627749782451624866429955130807786110898950603970106913297953947160374214400426385751087529910903955497480441692023121254090201127961600957561237244571845741970003005750720365502544035867353307904471235810312933814811282210390016569259168840787520975240512370889555266155163694194207693200736655341668527262610791894790101212314778330658130610376194042382085270448, 265783407324302419410069015762110907167402783331386965881863572994548852427837418091174714334125224708, 2882773271902695771689261485590747524675989944279004272334056921417344718264938272224137859790976494440598841846777774125949226332243945586313878427465267692798038531089787352024618529805062280532900865967215608481382698437090476718982680024354636473410249514956731952387169513701231613815110724918756286138301193354511161841699145841726608191367557998539463657747602232542504358195931413743406662890830590544605396642720176913199340099850221247591764749541132857860776366249781727362699331579647791671499547054553420735041171431193247264097349554593672609916214824090310935751433716145811068693414515716812678030714279498354404159333853945968505397373126056494, 265783407324242938780228765771728194406386301312932315243888221525514404757201580699207889934927270340, 265783407324362844189595599840509845977193049103117615733306021987311423090143840393133747641828717316, 265783407324243882917310387476056738037534025255240470976710585285274353497093253371732568174087052996, 265783407324241994643148021659632098294522848890332507266509604434288613439348701281951051818025036004, 1461685629369166155054275406144853813957936322850, 1978643212360697238219068824983734034857829971951121844981362403485396686422284420779290150439239411898187553383340046655900073870759790136853111380575041594502694500878138151, 265787977161922864763227874245016069112521894810493895272040968623850526786077370234706974157913977604, 265783407324302419411869044949774208502503536266572933472732127105712183397845632450199651462139605764, 265796364437555536565568863030211835598041169291052817460852393361958486813124687399839569098714658948, 1978650759824859481673266488670356688855500468524356849158023725444457894434466353454887837902863328576439849011909385670192088778647839379817309985332864541790682095938992934, 265787525722157933419771689923643428757797323618623072763760787142210171701944142723377856135712269828, 265783407324302419410068246377955467031276160306990482373538344902471655302242029567931003167118979844, 265787715802058957143379578021374507366924179277294536217368570489835076695702332698987169279694323460, 265787462362190925512014943801805073896706749396539821473263163333789387425141116380113526548292694788, 265783407324302419409167847092046096295662472327199256821231913748780438756119044670428846202768323332, 265783407324302419410068246377955467031276160306990482373538344821721054558308390289024724255088046852, 265783407324362844189595160192414471775223432626563806786739745832584701910032575718506559419374056196] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_2 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨0, 1, false⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [1461518373885186263106758255910971564602413848866] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_3 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨0, 1, true⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [564607848581600, 1461507212538491049188329624896635204793615292834, 564607848581600, 563508303366624, 565707393796576, 1461507212538491049188329625413144038857482738082, 565707393796576, 564092452506080, 1461685619170010127990042839705685175807610231202, 564092452506080, 562958547552736, 565226357459424, 565226357459424, 562958547552736, 567494167366112, 562958547552736, 567494167366112, 1461507212538490968058691210216166532709771942306, 1461507212538490968058691210216166532709771942306, 568490599811552, 1461685619170010127990042839705685175807610231202, 568490599811552, 567494167366112, 569624471210464, 265783407324362844182504295991830490131280831547431001089043457332615171371105471854605670967629001476, 569624471210464, 567356728412640, 567494167366112, 1461685619169999743396325770050428114677512837410, 567494167366112, 265783407324302419409280397002784767637614183324673160015270216996987043295859312918858535295021740804, 265752994540078198865885046726481874564558149074635867910643710201184043585859768617824308556547616900, 265783407324362844182504515815878177232265639785707905562326595409978531961161104191919265078856332036, 1461507213219055701900587480029816557936015612322, 565191997721056, 480481077044047058460496032459646166403718999535435193338067811960724543778208163873725410872638755998003114358864820895611121053647057746645606216579307621279456322387848106760215224540742362281858238355938318385416724448933841464842516692685932616078327808201738761, 565191997721056, 562958547552736, 569624538319328, 563233425459680, 569624538319328, 562958547552736, 562958547552736, 563233425459680, 563233425459680, 568490599811552, 265750967021133945814517773353799160364105307796317238871185687835551836634892645479055502030898672388, 568490599811552, 567494167366112, 569624471210464, 569624471210464, 567356728412640, 567494167366112, 1461507213878352787809925095877005670197773769122, 567494167366112, 1461507212517306397192781764729411078778141055394, 1461507212517389474259430972028524917093584378274, 1461507212517223320126132557430297240462697732514, 1461507212517887936659326215823207946986244315554, 1461685619160705532019548429702163170808220916130, 1461507212517223320126132557430297240462697732514, 1461864025804187743912964301974029101153744107938] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_4 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨1, 0, false⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [564607848614368, 567906484160992, 564607848614368, 563508303432160, 565707393796576, 572304664889824, 565707393796576, 566291542903264, 567494167300576, 566291542903264, 562958547618272, 565226357459424, 1462934471130866533941188346900291995835925830050, 565226357459424, 562958547618272, 567494167300576, 562958547618272, 567494167300576, 1461507212538490968058691210216166603078784555426, 1462934471109598886008629692933831082871440316834, 1461507212538490968058691210216166603078784555426, 567906484160992, 1461507223427526790658669940660657081753097247138, 567906484160992, 572304664889824, 572304664889824] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_5 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨1, 0, true⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_6 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨1, 1, false⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [564607848614368, 567906484160992, 564607848614368, 563508303432160, 565707393796576, 572304664889824, 565707393796576, 566291542903264, 567494167300576, 566291542903264, 562958547618272, 565226357459424, 565226357459424, 562958547618272, 567494167300576, 562958547618272, 567494167300576, 1461507212538490968058691210216166673447797168546, 1461507212538490968058691210216166673447797168546, 567906484160992, 565191997721056, 571892348029408, 565191997721056, 562958547618272, 567425447823840, 563233425525216, 567425447823840, 562958547618272, 571892348029408, 562958547618272, 571892348029408, 563233425525216, 265750982861125933825305742806576666894507647538619621711877885598664245075425572465038831855852334597, 563233425525216, 265750982861125933825305522942277995099064667726056410134741106686003582415821031016807729287227108869, 567906484160992, 1461596426727408243482609803682057131892516362530, 1461685630049730888895862190948680312682775091490, 1461551825407152366013703778330978030742865485090, 1461507212517223320126132557430297381200722958754, 1461507223406580986536693748027712442276940650786, 1461507223427516324935004972569488600482949667106, 1461685630049730888895862190948680312682775091490, 1461507212517223320126132557430297381200722958754, 1461685631410860361650218445788883324691498965282, 265750982861125933825305742793159671996346788556584207777113556401020142160970462932790110965539761669, 265750982861125933825305522942277995099064667725965493039531255616551057326890826507520869938109214213, 572304664889824, 572304664889824] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_7 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨1, 1, true⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [265783407324242112660282345317988319613650770615081294074257340443995616076798043183069731886190506756, 265783407324249547739800995321083996058181165000626105536684919650156299982758881979110275890477740804, 564092452506080, 265792293559615089756086317243973067655945826283872668962928441486334827638853941355976546930559237060, 564092452506080, 564092452506080, 566291509381600, 566291509381600, 564092452506080, 568490599680480, 566291542936032, 568490599680480, 564092452506080, 1461507212517223320126132556323492596040124635554, 564092452506080, 562958547552736, 565226357459424, 265783407324241994635944827372344029875533109841062494678725858657714247294289939672930091679160150244, 565226357459424, 562958547552736, 567494167366112, 562958547552736, 567494167366112, 265750998701117921836539516306935753463176305855765991491264001425169088546373717599729358533839584837, 564126812277216, 567425447823840, 564126812277216, 563027267095008, 565226357459424, 265783407324362844184192326546238245714999702676460240753769219321563851270328108894906574807889031940, 565226357459424, 565226357459424, 567425447823840, 567425447823840, 567425447823840, 265783407324302419410068138183306996036236175964596809779140909774198812399543490887267163742167626500, 265783407324362844185993125118056987186227078636042691858382082759454694777645028594598793505023406852, 564126812277216, 567425447823840, 564126812277216, 563027267095008, 565226357459424, 1461507228851098857271709162851414784057409575202, 565226357459424, 565226357459424, 567425447823840, 567425447823840, 567425447823840, 1461507223406580986536693748027716875507823843618, 265783407324302419410068143335433113702665888741611849468589886347094476029107697988266206468954387204, 265783407324241994643148021686466088090844560895878838059042679393418534749373607413172717387333710596, 265783407324249547739800129763906054998613658970615950300131782125918608398556845689607361343455965956, 1461696769585798918887800819879526026569774569762, 1461507212517223320126132556323492596040124635554, 1461719069735835615032071573623845151390506721058, 562958547552736, 1461551814190056925061550767192253109947899878818, 1461596415850927478034904735278666336607990225314, 562958547552736, 1461685619169999743396325770050428114677512837410, 562958547552736, 1461507213878352787809925095877005670195626285474, 568593578330592, 568593578330592, 567494167366112, 569693123578336, 1461685635494248764701480006611513284156829243682, 569693123578336, 567494167366112, 567494167366112, 567494167366112, 1461685631410860361650218445788888039398969481506, 1461518362953625531770681695395114927198529690018, 1461507212538490968058691210289953509004610148770, 1461529513368760092947370980117604237218367445922, 1461507212538490968058691210216166532709771942306, 1978665855674558273573243845568018270493070294522287504016254504397958648080933046106960794928211647182654893812209658947262333723618707918697705846575676686124935165735058470, 1461507212538490968058691210216166532709771942306, 265750998701117921836539735272295754286447202224835786940833849433254135434762223362712646926347402821, 265750998701117921836539735272295754286447202224926704036043700522894310709675837693914825422375091781, 1461507212581026263923809727079519659286345062818, 1461507212538490968058691210289953509004610148770, 1461507212623561559788928243942872785862918183330, 1461507212538490968058691210216166532709771942306, 1461551814199029214033098949334353807604792204706, 1978665855674558273573243845568018270493058937667220385158589671213460398010083770460700055583519748898292696323332887104708865410774678518397578358906877303282596012660603942, 1461596415859567460007506688452541082499812465058, 1461507212538490968058691210216166532709771942306, 1461507213219055701900587480029816557934941870498, 265750998701117921836539955096343441387456415834659874828926778475875703626260973709348496327134641733, 265750998701117921836539955096343441387456415834750791924136629565515878901174588042739424242064391749] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_8 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨2, 0, false⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [1461518373821466315246093086704021232119125678370, 1463112883196259356047539652868711769857774885154, 1461529524236600876739693812553136732603025497890, 564092452604384, 576565406730720, 564092452604384, 562958547683808, 565226357524960, 572029787048416, 565226357524960, 562958547683808, 567494167366112, 562958547683808, 567494167366112, 1461507212517223320126132557430297521938748184994, 572029787048416, 572029787048416, 1461551825067119229976104935977537197394627697954, 1462934471120232709974909020507357560819426564514, 1461596426727657475950507839373999199330226968866, 1461507223427526709529031527234567217788541245858, 1461685630049730888896152333071601058496635771170, 1461507223406259061596472873268106304824055732642, 1461864035332094017699512078332111504702337759650, 573129063795168, 576427967777248, 573129063795168, 572029787048416, 574228608977376, 572029787048416, 574228608977376, 576427699341792, 572029787048416, 576427699341792, 572029787048416, 572029787048416, 1463202069216114639453289250340958473111571831202, 1461507217983008838793861368208858181923314375074, 1463202069258649935318407767204311599688144951714, 1461507212538490968058691210216166814185822394786, 1463112866362926402020777457601468456401860860322, 1461507212538490968058691210806462624544528046498, 1463112866533067585481251525054880962708153342370, 1461507212538490968058691210216166814185822394786, 1462934460911761702346464973302607182441877641634, 1462934461592326436188361243116257207667047569826, 1462220839107102903649215036107162086601944783266, 1461507217983008838793861368725367015987181820322, 1462934476548789460166788375791248533874256419106, 1461685618542614513979544413738618733641256180130, 1461685618585149809844662930601971860217829300642, 1461507212538490968058691210216166814185822394786, 1461551814199029214033098949334354018711830044066, 1461507212538490968058691210806462624544528046498, 1461596415859567460007506688452541223237837691298, 1461507212538490968058691210216166814185822394786, 1461507213219055701900587480029816839410992322978] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_9 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨2, 0, true⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [566291475827168, 265750967021133945814180123836248516640641609670518522659007761774089345632027470313438522186211209988, 566291475827168, 562992907356640, 565191997721056, 1461507212517306397192781764139115409156923759010, 565191997721056, 566291542936032, 570689623132640, 565191997721056, 570689623132640, 1461507212517306397192781764729411219515629410722, 566291475827168, 265751473900881574758128882235353615789997399804008767549559282934102847767651789708561527906503179204, 566291475827168, 562992907356640, 565191997721056, 1461507212517389474259430971438229247472367081890, 565191997721056, 566291542936032, 570689623132640, 565191997721056, 570689623132640, 1461596415838465963672945249771547175742799387042, 1461518362932440958369471048271309049555611326882, 1461507212517223320126132556323492596040124635554, 1978672341942130670649546475081896449002605241255593230946957010083531531065092373617014712715867734450891398282656800967502977207677127614245350566955050014961779879872289062, 562958547552736, 565226357590496, 1461507212517223320126132556840001430103992080802, 565226357590496, 562958547552736, 562958547552736, 1461507212517223320126132557430297240462697732514, 1461507217961741231426121922062246669441148426658, 570723882207712, 1461730226094623539201211170361442154766262115746, 570723882207712, 565226357590496, 565226357590496, 620836633680734436368365392057860095604029072735848736103068583895164997046716365623345951229902976916056624852187313495230096104437007387410782809226178865455176538789335631047979090522652929254444181352843321882205249822535013205120188950439090429141262021426140782080429476262054246133892434018311558387995884082550476243759046262422750501102358101200545247174251749235002607229852401273310656855927339288209535740328920718789059516499608128778684382980674729202267088536347405921852064721249692843934361965, 565226357590496, 565226357590496, 569624471210464, 569624538319328, 569624471210464, 1978643215585518701039197711721645447580361476843734861339016292205628364209155420799935308360598202023059685895147679076028014674250126731520659376286621557441807072310724390, 620836633680734436368365392057860095604029072735848736103068583895164997046716365623345951229902976916056624852187313495230096104437007387410782809226178865455176538789335631047979090522652929254444181352843321882205249822535013205120188950439090517847991589477596156750141578701509623428359435403629943860329663042774306800405177471473748693290953775453685977173164886208413735197507904262652508875860312212982925027805645278743641035079905028279717000126268384693418445219786556755949330006954717969935903085, 1978658307749707751796438865740812779249117592976320684341492243346386197618115472698678459782188692333676490573081145014987360975470256279891708284501771811382490665355050022, 570723882207712, 480481077938575810918990394979825615361736497958574967043041355717498465307405663477119515028243952192543027271968308427151175644808161910066264704077966908935426684781854547915824515238171414524896372171488004200905520254730130941054299787191491220595572996106782760, 570723882207712, 565226357590496, 565226357590496, 265751093741067961629778035167808798521758476144560960000580285839836902645644788827189871322266284804, 565226357590496, 565226357590496, 569624471210464, 569624538319328, 569624471210464, 1461596415498682059151892358696298821907781818786, 1978643215585518701039197721324143988353807258011288412971235063334017442358361331502383055022562903523840978347403004040445892280543392888817475372449108436878473748808206118, 1978643226642049407692750861373827766587681827311096539606668221746705377072998522998390883480239846485258218318361980612859247922596009899102301187507527529489912949486929702, 265750982861125933825305306532855560861707812428343121626970280731092492216504784129734451963440952293, 1461507223406259061596472873268106023348005280162, 564332970674656, 1461507212522540252391681823466778248228497299874, 564332970674656, 563233425459680, 565432515889632, 1461507212522540252391681823983287082292364745122, 565432515889632, 563233425459680, 480481077044047058460496429904277795385206397674184239738721957760044311357826211053943765158421622109976727197784598867962467915358608130002065950390586742946707604555072448822673843529121060275704575048329470169323448363648490793674792399029783787099668737082234761, 265750982861125933825305742746200189852783782119690414925833861998327984028885180651480773898414941701, 265750982861125933825305742746200189852783782119688994346221208075367788324370646205749573043721719301, 1978665855674557394879143348849974752809768012103955693532318678649720115593989058207047106953524630464985572026149658020142064904132785610352811933924662560491242217899293734, 265750982861125933825305742746200189852783782119698938403509785539401194614610290496475737340920550405, 1978666327419860497571812457362725006694252026601520662064510959106214417251311395056086465575833404218323596795635129271877710612671488074926223221190379609820156392434039974, 265750982861125933825305742746200189852783782119869407957028256321120970025457649350655070063700225541, 265750982861125933825305742746200189852783782119778490861818405251668444936527444839179461295676288517, 1978665855674557394879143425570067126119875944216790668851681426483106389072932420546011733268178635501819526421128796480074286844550523943310953861124028179751197584707812518, 1461507223416892926127571407554677327724750608802, 1978666358746697031734997510255206194100856704948432272454977429725159837721316784363990419110323054469331748637460888954713064733320120734906506237827160244975126948206345382, 265750982861125933825305522922152502751823379252960693867360517470242054845561585297968900998682371589, 265750982861125933825305522922152502751823379252959273287747863547281859141047050852237700143989149189, 322300464590579356914581858500626239515990306030937945507414849998038630447625122042622876300781074815800161479291664193909548529217073450355567328468382003348257159398004466300846531319020665656763628190781257593906480576918686232721433301114849142542222162273551480274456549944739699768995071277139864585996079514038850224641646591961076758281567798423593451673415560880090941861316405326003892814491664508648133975700587813864301399502821873209530926918217789326732078183721197749883315723259446034578869984645200852606001433571751370134344893535004924456537391895907088088216219398563606019372121337140588036649686188705249174933300843070493458945116110886255368621219990110556951518330316038735793471908426526389084987052448228510072688138843838474550873238261810636192039780051652700227317749793351688053903541503964149774960, 1978665855674557394879143348849974752809756655248888574674653845465221865523139782560786367608832732180623374537272886177590093168965383054640925019524564651461030739748846630, 265750982861125933825305522922152502751823379252969217345036441011315265431286695142963864441187980293, 1978643212360697238299515672563389617455276872601975388321757326585566266369243510690775327623880841684219898687975863119300611363610769263820596987038872914034631510176002855, 265750982861125933825305522922152502751823379253139686898554911793035040842134053990576948907257490949, 265750982861125933825305522922152502751823379253048769803345060723582515753203849481290089558139596293] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_10 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨2, 1, false⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [1461518373821466315246093086704021232120199420194, 1462934471109598850514412887133704143905544509858, 1461518373864001611428123044694000408423346247970, 1461507223406248758132394218219530939484037224738, 1461551825067119229976104935977537197395701439778, 575396806527456, 576565406730720, 575396806527456, 572029787048416, 578764094441952, 572029787048416, 578764094441952, 265783407324241994643148021686452985556813136428032996719329974466962396423051008070258945331023786756, 576427699341792, 572029787048416, 576427699341792, 572029787048416, 572029787048416, 1461551825237260414704224767937453902608288750882, 568593578330592, 265783407324241994639546424542815502614309573765773727680484660341218470199489983106989082644324758276, 568593578330592, 562958547683808, 565226357524960, 565226357524960, 562958547683808, 567356728412640, 562958547683808, 567356728412640, 1461685630049730888896152333071601058497709512994, 1461507223406259061596472873268106586300106185122, 1461685630730295627808631660911267879348058757410, 573129063795168, 576427967777248, 573129063795168, 572029787048416, 574228608977376, 572029787048416, 574228608977376, 576427699341792, 572029787048416, 576427699341792, 572029787048416, 572029787048416, 1462934471109598886008629693524127385813234260386] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_11 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨2, 1, true⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_12 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨3, 0, false⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_13 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨3, 0, true⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [1978643213742763555902738753784692338694144220399539075897894779059690210813166100445293245307841169370503587738311706466243536316953664440676329966688912828420015224736693543, 265750982861126169859576587921005142905609947173229027932924615033240576337154407268696627781507360805, 265750982861126169859576587921005142905609947173229027932945783318879710094167532263303607625503615013, 265783407324244945064366222574897674428007003135735057553609928133350709198774267757091841156613155172, 265783407324244827047231898728690498773208632541202124033609766337594486820501655511775706981536639332, 265783407324244827047231022867263495650754257922311471084168840025032100924185814366095030228732881252, 265783407324243882910149404597685799494107686114172711841777239873806088409817261065410231393054832228, 265783407324243882910149399445559681827677592003227247411471860276702964914518275746317941650879624804, 480481077044047058460495734376172444825748232619018177812328230302699393551292492278118464372395449933456305615320586861796606724256810119290322643294429303164804652186671087105815627461462370636071438538763875982183405206602213744146381495555330147511967745080593161, 265783407324305251820455028333580704358086887359583104594246388032027276954489887060555767490562550116, 265783407324244827047231898728703524534627478706092379938987070433941794266696906793512916563221817700, 1978665855674558273573243845568018270493058937667220385159850535411745025824366184099513072340166861691836146859998226962945294885117592254707330370254396940608093703854087206, 1978643226642050066284276303446591917069287406898711087276345203231420639315299539728550871075444842182004233914643083597903824538230944317579505970920608019106712495328091174, 1978643226642050066284276303434104922868023432427845308824417879864508605615991034357690183681215146014611824280712657485603176663782358369537672788016566472947678984813698086, 1978643211900009344325130396240532340879690722733023074645867696998700900830220514655226576793994623003378240665494043501248362934123130750045884590000374711362084650380712998, 265783407324241994635944827399178019671854821846608831020397962696114984671063308884564885204086503012, 265783407324242938773039641980921894098292897712571421184746994188597717578832359049835465609843059044, 1978643211900009344325130396240532340879690744567796916977019037915714200290963962786889072909546947196190733510414291797720798680731474149958720878158890943487507196778667046, 265783407324241994635943948103000373801995824104441421296597701927168929963030134253536325113758299748, 265750982861125933825305358101076219569602019439416287002603519149415202110702060579394175755779134469, 265750998701117921836539735272295754673809265193807213651840060254129376384874742617726920061582442053, 265750998701117921836539955096343441774818478803631301539932989296750944576079723988007665154006056517, 1978643234013070427263849257056645639402296723704030169012537896885288653215032451591172336649686834211927284950592893550409984436190633222073291212038443920589733783755578406, 480481077044047058460495734376172444825748232619018177812328230301559897273990790369348541432035555405489259061495027795104761724683127238619411218877086795379897712524849233832083298224730622188576399822308643947520844430640844545190401117762197696972595201080593161, 265750982861126169859575709054158244038066396399755167101619218684021148926010633509264917437198510117, 1978643212360697238219068824983734034857829888814343369700826644645593796531305274656637956389199655710331828475482428974545747582250650062927213651124795613331670288008100647, 265750982861126169859575712059565190794202872463209745394282349431226935984975120966664346286574924837, 1978665855674558273573243845568018270865178360599877289540960831388916859034928597409318255551433171492767764118454276273751742837725946502625456977960996714054052545096055846, 265750982861125933825305358101076219569602019439586756556121989931134977521549419423997729770860799493, 265750982861125933825305303145077400328433001919514340680284918794327023317838531512728559119657823749, 265750982861126169859575928448862081602484684857657172326927163624731373661675555100556373466707273765, 265750982861125933825305742793166223263460122276786779201424225959929000105834799593871066690164583941, 265750998701117921836539955096343441774818478803699489361340377613981076032843292402520951311796351557, 265750982861126169859575709483518465344535896700503862183434443599342876723400753997012248777157388325, 265750998701117921836539516306935753850538368824805606023678551482348821515492184696525405723121300037, 265750982861126169859575708624830772669124576004603066626371822628574139181966546069337545688647084069, 265750998701117921836539522317749557794706589509449233080046080236123940965760976843718059539310706245, 265750982861125933825305358101076219569602019439495839460912138861682452432619214914437276744379649541, 265750982861126169859575928448862081602484684857657172328281933905635934110515554893294296873297389605, 265750982861126169859575928448865357236029149031939407612014203092246863076130497326459240548243482661] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_14 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨3, 1, false⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_15 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨3, 1, true⟩) 103 ⟨0, [0, 1], 1, [1]⟩ 4 [265750998701117685802269989398858668251420377042398212843533004639124712114378035594120965925587515429, 265750998701117921836540394744438816376792140896842988209478292638558127194879556699003072995151557189, 265750998701117921836540394744438816376792140896844408789090946561833754933550081918516408986677523013, 265783407324244827047231898728703524534822340344539422516609015803953785657168576239164245479656794468, 1978665855674558273573243845568018270493058937667220385159850535411745025824366184099513072340166861691836146859998226962943798307440965410119089796985695466795966028930079782, 265783407324241994635945707124699505481722118776683382466605148223553365376572820601090834501428524644, 265783407324241994635944827399178019671854821846608831020397962696114984671063308884564885204086503012, 265783407324242938773039641980921894098292897712571421184746994188597717578832359049835436386885577060, 265783407324241994636000229927871199694878217528462646366655987823275096139272105534823391297305523812, 265783407324241994635943948103000373801995824104441421296597701927168929963030134253536325113758299748, 265783407324249547732709499126372536172372412969481420401792040018599230889447932623929215298776020580, 265750982861125933825305358074242229773280301475527293323493239875189457850906304937375058340364407813, 265750998701117921836539735272295755073666878581202944782073452912818793062637136111972033684772978245, 265750998701117921836539955096343442174676092191027032670166381955440361253842117482252778777196592709, 1978643683645312447017799426435635401655545861704588418247472163936798234015831412401536216883026450974957660038248356464378408747592188643458218989226609850666255829961563174, 265750998701117685802270648870982075753108016711535513520519930777437993334998739304020713056046282789, 265750998701117685802270648870982075753108016711535513520519930777437993334998739304020713056046282789, 265785434843186247687873971056203883641300662127698820544426672465559575634187008814054546892604520900, 1978643683645312447017799426634646871738190454834011782902367597299768312133821564872264400155967154212247156391574404123174117674746399703811650459344605389208755458385140774, 1978643213742763555983185601364347921291568495762436645896955412302328439714832440908095618625875586091133624161874042677364519942700051522014189764003898002991780770912070823, 265750998701117685802269549750760018415784269533826251365769604816255424949957271015235012943136028709, 1978658337233790074408831176870975446330086718475404712859338489283372777627855686068277621335181024257261618386707079139010057562398105501038356891425971781833761725489347622, 265750998701117921836539516306935754250395982212110420058703418653259875332963366387223160366564618821, 1978643213742763555983185601362787047016444570298592966523510546114338664685322540936995456014997670949318673841907680749338190627898560394390401850586332690965535259810069287, 1978643212360697238219068824983734034857829888792681887714246914356852812382890231966264354275898747016745223354327149209333908072232558213650648721980936236942283737031916327, 1978643213742763555983185601362787047016444570298593131787502743676488403224085734674206465755528982161734564534517873659448383430732291932640979574457452340544831866949073703, 265750998701117921836539522317749558194564202896754047115069621805173182368609756008881345666034925125, 265750982861125933825305358074242229773280301475697762877011710656909233261753663781978612355446072837, 265750982861125933825305303118243410532111283955625347001175962537943867666788721471183136419049238021, 265750998701117921836539735272295755073666878581271132603480841230048924519106935554507714372003770949, 265750982861125933825305522942287821999624844134261566261745617412754467963725083974254852796797545989, 265750998701117921836539955096343442174676092191095220491573770272670492710605685901143563772775084613, 265785434843186247687761421145465212299348951130270375900025449456774501132704803279857222136830835140, 1978643447772660895671464911537485559913237674582786955630894919155834184034020106511031253914792201604778039584636111411554621644777040819450307303416004131232994278930930726, 1978643213742763555902738753787814087244437853692537089500721563347923986570785854116378070540216620737397607413911850532417623583990826681347206113408251139920434437364332327, 265750998701117921836539516306948856784476312756624506653354884829164025698546031919819730175218922053, 265750998701117921836539516306935754250395982212201337153913267158880826802000523791244214061117977157, 265750998701117921836539515448267721773875639274137362868733241026309014592570491652868249266586628677, 265750998701117921836539522317749558194564202896844964210279472894813357643523370337963173162501242437, 265750998701117685802270650159010310342981418762681070680949091391305137252905678264376864783763896357, 265750982861125933825305358074242229773280301475606845781801859587456708172823459272418159328964922885, 265750998701117921836539735272295755073666878581362049698690692319689099794020549885709892868031459909, 265750998701117921836539955096343442174676092191186137586783621362310667985519300225779494012096590405] = some [] := by
-  decide +kernel
-
-private theorem solve_1_1_0 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 1 1 0)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 1 1 0) (q1 := 0) (a1 := 1) (rem1 := 103) (cur1 := ⟨0, [0, 1], 1, [1]⟩) (step1 := 4) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_1_1_0_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_0 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨0, 0, false⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [1461518373842650967241332670718068073534841723170, 1461685630069669384891653807598942559389336246562, 1461529524257785528418020746510126223644632850210, 1461518373842650967241332670718068073534841723170, 1461551825088054650771396898094242576640773233954, 1463023679885816726094222902645918461501945977122, 1461596426748592895478149201262475177079937734946, 564092452506080, 576565037894112, 564092452506080, 564092452506080, 565226323904992, 574297295096288, 565226323904992, 562958581107168, 567494066702816, 562958581107168, 567494066702816, 572029552298464, 1461507212538490968058692419146597833357374036386, 572029552298464, 1461507212538490968058692419146597833357374036386, 1461685630069669384891653807598940589064499271970, 1461507223427526790658361664581271470562589317538, 1461864035350703280628626236073629903699158546850, 572888545757664, 576565037763040, 572888545757664, 1462220836427379244181251520121302883132914063778, 574022417123808, 574297295030752, 574022417123808, 572029552298464, 576290159856096, 572029552298464, 576290159856096, 572029552298464, 1462220836384843947999221562131323706829767236002, 572029552298464, 1463202069194930020416656995000898363721585301922, 1462934460922395490818509359938949109434566089122, 1463202069237548393348423510232934027965999651234, 1463202069216197668349215648967359276686070815138, 1463112866341991016719390397823914763008267557282, 1461507217962405845423860845833927894325450021282, 1463112866512464508446456458752057419985924954530, 1461507212517223320126133765180141423992515893666, 1462934460891823246915456294862161547048118163874, 1461507212517223320126133765180141423992515893666, 1462934461573717213823720538574732174958747752866, 1462220839091152167699719883015148683207520606626, 1461507212538490968058692419146602336957001406882, 1461507217972375055392247714880706447277552605602, 1461507212538490968058692419146602336957001406882, 1462934476564740236680718296309454245786035460386, 1461507212559841693057900280412177088236930242978, 1461685619191277775922583359715680801182714993058, 1461507212581026264240722377136581513260148234658, 1461518363060296077164770593967420405150993389986, 1461518363230769568891836654895563062128650787234, 1461507212517223320126133765180141423992515893666, 1461685619160705532019530294638893238796267067810, 1461507212517223320126133765180141423992515893666, 1461864025804187743912926824097645053600018250146, 1461507212538490968058692419146602336957001406882, 1461507212538490968058692419146602336957001406882] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_1 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨0, 0, true⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [265783407324242112653080909623068645468459262263995656150121642139896576426620405737777782594728047364, 265783407324249547732710350944557528415783548570839248938381296888640694283903264082086227370477564676, 265783407324242230670217871572480760273791811374230934085118758166876559843986172525895108810810801092, 570895848475104, 265783407324362844184193204125043794662950744816165106292468212382347370970573655934000782852246156036, 570895848475104, 1461507212517223320126132556323492596040124635554, 567494167300576, 1461507212538490968058691210289955760813013768610, 567494167300576, 1461507212517223320126132556323492596040124635554, 265783407324362844184192544652910560260556496509539548999618016805637827683403019743932737445188285188, 1461507212517223320126132556323492596040124635554, 1461507212538490968058691210289954634908811958690, 1461507212538490968058691210289955760813013768610, 265783407324242938773039640263546547133703329360509909641755786425355008152613606406237356812816098820, 265783407324362844184193204125043794662950744818347116577504638291459782556365898687355549105904628484, 265783407324243882910135335858843465576363722242392133121732714641194875491539740711175966541475951364, 265783407324241994635944827399178019671854821849518172517974168010919998030940265987597832082472252164, 265783407324249547732709485387369760455655866132623937574828940709022461960559211753913950557519950596, 578832948038112, 1978643219271028827039652706902412209779451621464568244660716055978833541857674148924344212311612208425239193748346556943445539155914132056381674044128579180399364411205761831, 578832948038112, 1461507212517223320126132556323492596040124635554, 562958681836000, 562958682032608, 562958681836000, 562958681770464, 562958681770464, 562958682032608, 562958682032608, 569693257632224, 569693257632224, 1461864025804187743912925615240996225645479508386, 567494167300576, 567494167497184, 567494167300576, 567494167497184, 3353732645091527436725600038865693512727313181452231875736022850169686985095853483560904282352800840935979156108389765710308390809756894672201877916549404656297022886523274203108032826499281575916942231747982194449921607061972339800169961163193384677373486465399810096883417263163621820878034766086132829034448225908681341000538670066465701599409612424106011472693475586506400106, 567494167497184, 265783407324302419410068246377955467031276160309536161039414174978362092424124054535326700515155243780, 1463202075638944315086011210762066517183033285026, 1463202075638944315086011210762066534775286438306, 1461507212538490968058691210289953509004610148770, 1461507212538490968058710553103067413440418060706, 1461507212538490968058691210289955760813013768610, 1461507212538490968058710553103067483809430673826, 1461507212538490968058691210289953509004610148770, 1978643219271028827039652706902412209779452952346022042391819412512510483923962356302162645978350401004329440653510075937172281436109475826838719129577014245587471469373963047, 1461507212538490968058691210289954634908811958690, 1978658307749707751796438916887541024649191540362536754725033846437653343697702333817287663292580878064348489530245954232264070868754488920558704268072452164099925238527026342, 1461507212538490968058691210289955760813013768610, 1978658307749707751796438916887541024649191540362536754725033846437653343697702333817287663292580878064348489530245954232264070868754488920558704268072452164099925238527026342, 265783407324362844184192764476958247361541304749998463757937580792113602115396650051397723149385806596, 1461596415859567460007506688489434447501459495330, 1461596415859567460007506688489434465093712648610, 1461507212538490968058691210289953509004610148770, 1461507212538490968058710553103067413440418060706, 1461507212538490968058691210289955760813013768610, 1461507212538490968058710553103067483809430673826, 1461507212538490968058691210289953509004610148770, 1978643219271028827039652706902412209779454371952904936457050914354493132484684682516578368963480486019220066289750713350415223136066503005432674677622411579404308176769268519, 1461507212538490968058691210289954634908811958690, 1978658307749707751796438916887541024649191540362536754725033846437653343697702333817287663292580878064348489530245954232264070868754488920558704268072452164099925238527026342, 1461507212538490968058691210289955760813013768610, 1978658307749707751796438916887541024649191540362536754725033846437653343697702333817287663292580878064348489530245954232264070868754488920558704268072452164099925238527026342] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_2 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨0, 1, false⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [1461518373842650967241332670722679759553269111074, 1462934477245304970522595223240816272568979855650, 1461518373885186263106449978655601585482307246370, 1461540674672920089594708822306796094957223452450, 1461551825088054650771396898098854262659200621858, 1461551830702713704966881545244535285292234480930, 1461551825258195834231866129830541566375353163042, 1461507223427516406064644594930621591868471810338, 1461685630069669384891653807603552275082926659874, 566291475827168, 576565037894112, 566291475827168, 1461641034675028755386357907626299953855861923106, 569624370547168, 578695341738464, 569624370547168, 562958581107168, 576290159987168, 562958581107168, 576290159987168, 572029552298464, 265783407324241994635944827399191122205935057057551891447233620564717662909825269047966772014696577476, 572029552298464, 265783407324241994635944827399191122205935057057551891447233620564717662909825269047966772014696577476, 1461685630750234118733530734530301489947536824610, 265783407324249547732710570768601939883248298003474595481841435371851432523759660664354625158056719108, 1461507223491402346116243999579493823662542330146, 1461529524406991291082889738869737975496592891682, 1461518374204533210499438802970518338936241166626, 1461507212517223320126134974110568221057670486434, 1461685630049730888895844055816231079393709037858, 1461507212517223320126134974110568221057670486434, 1461685630730295627808323383655897900245132024098, 265783407324241994635944827399191122205935057057551891447233620564717662909825269047966772014696577476, 265783407324241994635944827399191122205935057057551891447233620564717662909825269047966772014696577476, 572888545757664, 576565037763040, 572888545757664, 1462220836469914540363282687041713360083662986146, 574022417123808, 574297295030752, 574022417123808, 572029552298464, 576290159856096, 572029552298464, 576290159856096, 572029552298464, 1462220836384843947999222771061755007477369330082, 572029552298464, 1462934471120232750539421159481150014555350407586] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_3 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨0, 1, true⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [1461518373842650967241332670718068073534841723170, 1461540674630384793729591514378485919862240616226, 1461507223427516406064643385995578605185262459170, 1461507223427516406064643385995578675554275072290, 1461507223427516406064643385995578675554543507746, 564092452506080, 1461685619170010127990042839705685175807610231202, 564092452506080, 562958547552736, 565226290350560, 565226290350560, 562958547552736, 567494167366112, 562958547552736, 567494167366112, 1461507212538490968058691210216166532709771942306, 1461507212538490968058691210216166532709771942306, 568490499115488, 1461685619170010127990042839705685175807610231202, 568490499115488, 562958547683808, 565226357524960, 565226357524960, 562958547683808, 567494167366112, 562958547683808, 567494167366112, 1461507212538490968058691210216166814185822394786, 1461507212538490968058691210216166814185822394786, 566291542936032, 566291542936032, 562958547552736, 565226357590496, 1461507217961741231425967178967040186548080384418, 565226357590496, 562958547552736, 562958547552736, 265751093741071738178132872471021511064997493101851605982191009402853902979100509478500697268880767653, 1461507217972375055392246505950270643030323141026, 265751220461005753993843546882538582735822377511913078346522961221224406896978481252433931402483270853, 568490499115488, 568490499115488, 562958547683808, 565226357524960, 1461507217961741231425967178967040749500181289378, 565226357524960, 562958547683808, 567494167366112, 562958547683808, 567494167366112, 265751220461005753993843107234456311067884185503205463109997870330398532568804316047504691350892198085, 265751093741071738178132656081724620256715680707404176621796880237148989971857232210851222086175947429, 265751220461003865719680825556137805394395776695895804046081831923814890152582110316470974927199026021, 265751093741071738178132872471021511064997493101851605982191340157314550131287000362272338966120069797, 265751220461005753993843546882538582735822377511913078346523126598457195086694723281673884658346427589] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_4 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨1, 0, false⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [1461551825088054650771400524885540911831374142754] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_5 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨1, 0, true⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_6 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨1, 1, false⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [1461551825258195834231869756635674959620967800098] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_7 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨1, 1, true⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [564092452506080, 1461685618521419553449333630390393181637761341730, 564092452506080, 564092452506080, 566291542903264, 265783407324362844182393285064071344997448100199366488436035438708364937915684058584164105264241521412, 566291542903264, 564092452506080, 568490633333216, 566291542936032, 568490633333216, 265783407324302419409169495987049466054298261467294283008294479877452969289598913866432007021057274628, 265792158919815370842847974982173362217030433835753474516002896805929923990249248951400926494215845476, 265783407324362844182393285064071344997448100199366488436035438708364930696017820632447449396358099716, 1461507212559841693057899071486357473607755536802, 1461685619180643951956322166688919854430609775010, 564092452506080, 265783407324362844182395044300442401445469809780828187844817082318026711676302218940095828561773146884, 564092452506080, 564092452506080, 566291542903264, 1461551814092763665892499866965510596817723628834, 566291542903264, 564092452506080, 568490633333216, 566291542936032, 568490633333216, 1461507212602366604646211959825686771216784857378, 265783407324302419409171255223420522502319971048755982417076123487114752676438784405330620846723824580, 1461507212538490968058691210216171036326579181986, 565226357918176, 565226357918176, 562958548077024, 567494167759328, 562958548077024, 567494167759328, 1461507212538490968058691210216171036326579181986, 1461507212538490968058691210216171036326579181986] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_8 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨2, 0, false⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [564092553660896, 1461685619180643951956322166688919854430609775010, 564092553660896, 1461685619180643951956322166688919854430609775010, 565226425027040, 572029653223904, 565226425027040, 562958682294752, 567494167759328, 562958682294752, 567494167759328, 572029653223904, 1461507212538490968058710553103071846688212687266, 572029653223904, 1461507212538490968058710553103071846688212687266] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_9 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨2, 0, true⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [1461596415540635815550474885798286786233348692386, 1461596415583254188482241401030322450477763041698, 265751093741069849903969409567033271647334719095886582017581578503775337491395621436236552768149024261, 569624538647008, 1461507217961741231425967178967044690164887624098, 569624538647008, 562958548077024, 562958548077024, 265751093741069849903969628961740391342959187078545081150803747004652403265579087214258216081945129957, 1461507217972375055392246505950275146647130380706, 265751093741069849903969628961737115709463533647357212523280467668802987759557554481726091064975684581] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_10 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨2, 1, false⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [564092553660896, 569761910000096, 576565138557408, 569761910000096, 265750967021375644907075279929670662110849529732320726621173063550942894242923662679636518565393609476, 567494167300576, 567494167497184, 567494167300576, 576565138557408, 576565138295264, 576565138557408, 576565138295264, 567494167497184, 265751220461005753993843108146798874402623703058518165343249149513027467068433750897160765969518224005, 567494167497184, 564092553660896, 568628038633952, 322300464588234307642837690426004949063595549388835510281272515530611924355467927806123541693793332647083941145706533320503971295070545974783635242571924250386186455668722573790363327674288008161466879881359166736279162141139460874478022297493419919143023370375560832737240753233434228960723807569750926466954097152047835365846330664611512172209401647600435421293512016217075317970424640801218387656936968360189991615823040438941521490175594014452794800499458456184552627749782451624866429955130807786110898950603970106913297953947160374214400426385751087529910903955497480441692023121254090201127961600957561237244571845741970003005750720365502544035867353307904471235810312933814811282210390016569259168840787520975240512370889555266155163694194207693200736655341668527262610791894790101212314778330658130610376194042382085270448, 568628038633952, 567494167366112, 567494167300576, 567494167300576, 567494167366112, 567494167366112, 567494167366112, 565226425027040, 572029653223904, 565226425027040, 562958682294752, 567494167759328, 562958682294752, 567494167759328, 572029653223904, 572029653223904] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_11 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨2, 1, true⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_12 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨3, 0, false⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_13 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨3, 0, true⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [265783407324242938773039641980921894098292897715475085913011613050441373470331082920075674725361396068, 265799627475796019048684252815166809114430771711472694533498106294669395020026431599152152251004565956, 265783660764111914541556245033782234717557007622065650297984523127032304682238308793560386326667409860, 265783407324241994635944827399178019671854821849518178067113197241598190492564410297371637474587260516, 265751093741069849903969464140660832427277771977904772760599977763409104655856402008696054690551764805, 265783407324241994635944827399191122205935057060458397334723547263649613253985463454871634341406128580, 265799627475796019048683373518995714511611891574775388894363991295977034138087934327236500337966922180, 265783407324241994635944827399191122205935057060458397334723547263649613253985463454871634341406128580] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_14 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨3, 1, false⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_15 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨3, 1, true⟩) 103 ⟨1, [0, 1], 1, [1]⟩ 4 [265783407324242112653080909837740563839032958308366308039525271043771768754188663545223952493757806180, 265783407324242112653080909837740563839032958308366308039525271073895545047635941183138620975979116132, 265783407324243056790162531542069030697519674538554936249249050384683109287467889728994545195792214372, 265783407324242112653080909837740563839032958308366308039525271043771778375710105441679291878090159716, 265783407324242112653080909837740563839032958308366308039525271053707878126221501231815799230095898212, 1978643241384089911265521128967260404316730080471079489724047971369851729118757856275203614456771078500544753426361140209005531619460850630671091526044730916008339907885919015, 265783407324242112653080909837740563839032958308366308039525271063801703520032642411864739159384208996, 265783407324242112653080909837740563839032958308366308039525271043614062358632253459324603993291961956, 265783439004225616607010282506307048059130132517896671658143914630309834090147611682669323476925626820, 265783692444094474358377610672533225701499294598823275797057579626706321226632465869267452024959806660, 265801940114591807683601449563796137008929125693673972996876484633761909570862293507911885380139563460, 265783439004225498589875079793265989701819292989123093131928442212676211651687470103114410869504817604, 265783439004225498589875079793265989701819292989120251972745470937403223678972062475602979681053391300, 265783407324242938773039641980921894098292897715475085913011613040347548377339378010212389861357529444, 265783407324241994635944827399178019671854821849518178067113197241598190492564410297371637474587260516, 265783407324249547732709499126372536172372412972345308900902349024309261619988079327160862065050203748, 265751093741069849903969464113826842630956054013288442319810889933563162091174482523631528996134164293, 265783407324241994635944827399191122205935057060458397334723547263649613253985463454871634341406128580, 265783407324241994635944827399191122205935057060458397334723547263649613253985463454871634341406128580] = some [] := by
-  decide +kernel
-
-private theorem solve_1_1_1 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 1 1 1)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 1 1 1) (q1 := 1) (a1 := 1) (rem1 := 103) (cur1 := ⟨1, [0, 1], 1, [1]⟩) (step1 := 4) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_1_1_1_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_0 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨0, 0, false⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [1461518373821466315246093086704020968235328379170, 1461685630048484732896414223584895454089822902562, 1461529524236600876422781162496079118345119506210, 1461518373821466315245784809444039303096794388770, 1461507223406342138662812594450593872172150725026, 1461540674651735437599160961032767324519176118050, 1461507223406331754069095524721549834747215124770, 1461551825066869998775852663611507708145532181794, 1461507223406342138662812594967102706236018170274, 1461641028387946488189357269966419793835059092770, 1461518373821466315245784809444039303096794388770, 1461685630048484732896124080281381064457692682530, 1461596426387136261155388408693348035242178419106, 1461864035329518628633115851642971470928962173346, 1461507223406342138662812595557398516594723821986, 1462934471099048098544025623441467377514980612514, 1461551825066869998776157314080195471341259889954, 1462934471099048098544180366536673860408048654754, 1461596426727408243482909617248428071780424390946, 1461518373778941403974692848426360689443896072610, 1461685630048484732896414223584893483764985927970, 1461507223406342138663122080567220002400936958370, 1461864035329518628633386652059582798399645202850, 1462934476543555584685478712295407140486522116386] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_1 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨0, 0, true⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [265783407324249547739800995321093822958741341408831261663684138305536840721900898017781742209352282884] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_2 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨0, 1, false⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [1461518373821466315563005736761078318609504180514, 1462934477224120318844268289279214831625214925090, 1461518373864001611428123044694000144538542315810, 1461518373821466315562697459501096653470970190114, 1461507223406425215729461801749707710487594047906, 1461540674651735437916073611089824674893351919394, 1461507223406331754386008174778607185121390926114, 1461551825066869999092765313668565058519707983138, 1461507223406425215729461802266216544551461493154, 1461641028387946488506269920023477144209234894114, 1461507223491402346116242790653674209016321972514, 1461529524917165610581280596176373545751588937506, 1461596426387219338222037615992461873557621741986, 1461529524151623746352642023167995038464048405410, 1461507223406425215729461802856512354910167144866, 1461551825066869999093069964137252821715435691298, 1461596432171926114534529405459497546301691697442, 1462934476543555585002236619331046110162374924578, 1461551830681529053288246334027563865228362947874, 1461685635493002603948037638587256789860315339042, 1461507228850849625121023590782896714396977895714, 1461685635493002603948037638605703533934024890658, 1461551831021811420209188424268397316548192148770, 1462934476543555585002101219048953461336102181154, 1463112877060719420595662045462193653191508269474, 1462934471099131175610558773419174101860809218466, 1461507228850849625121100962035352050681338960162, 1461551825237011182553539195868940125431588232482, 1461529524236600876739385535293154821172947361570, 265792293559615089754113176621335735692354892860205248755143275971388062812410069327887704234071112644, 1461507223491402346116243999579493823645496678690, 1461507223491402346116242790644450836979467196706, 1461551825151940590822999929534408710377784253730, 1461551825322081774283469161284542758167646346530, 1461507223491402346116242790653674209016321972514, 1461529524236600876739403669249624330886978772770, 1461596426387219338222037615992461873557219088802, 1461518373864001611427832901464274965408877943074, 1461685630048484733213326873641950834139161729314, 1461551825407152366014008427600627429164920642850, 1461685630729049467055203800568700049003771894050, 1461507223406331754386317660969020150924706879778, 1462934471099131175610829573835785446923678292386] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_3 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨0, 1, true⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [1461518373821466315245784809444039303096794388770, 265783914203985611002642813885630180276479229426058846874972573576253328568931316488046530039673729796, 1461540674609200142367868953209348478135690108706, 1461518373821466315245784809444039303096794388770, 1461551825066869998775849036820213806202725899554, 1463023679885899722031233695338350604028384155938, 1461596426727408243482601339988446406641890400546, 1461518373821466315245784809444039303096794388770, 1461685630048484732896105946324911818626451937570, 1461507223406342138662813803307238337262402967970, 1461864035329435551883341817557544645319843690914, 265783407324362844189595599840509845977144286023855915239384577037011155270768592648208364579991008004, 1461785982763848690329395302019493573243138251042, 1978643329836334248168994817601263008525397925647442521471101678196673110030546013103703581178673481115450937312680666126869110230004431957536495279005744007927180637793565479, 1461852885041979579648495631689241637610874511138, 1461507223406259061596163387151480033856707402146, 1461685630049730888895862189768088691965095352610, 265783407324241994643148021686466088090844560892969491012327444212024338443173243614453235008149861124, 1461685630049730888895862189768088691965363788066, 1461507223406259061596163387151480033856707402146, 1461507223406259061596163387151480033856707402146, 1461518373821466315879610109562765689863573379362, 265783407324241994643148021686452998352207954078695520169689025586035637853954714709908945477071745796, 1461540674609200142367868953213960164154117496610, 1461540674651901591732459375630995001150062763810, 1461551825066953076159410894180996680910772411682, 1463068281376296783911342066893622217149430930722, 1461641028217805305362709711543718090131681352994, 1461540674651901591732459375630994948373504630562, 1461685630048650887029404360927751181275765971234, 1461596426387219338222030362409874069672009177506, 1461864035329435552200255676545033296341621586338, 1461518373821466315245784809444039303096794388770, 1461540674609200142367868953218571850172544884514, 1461507223406248677002446317422435996431771801890, 1461507223406248677002446317422436066800784415010, 1461507223406248677002446317422436066801052850466, 1461507223406248677002446317422435996431771801890, 1461507223406248677002446317422436277907822254370, 1461507223406259061596163387077693057561869195682, 1461507223406248677002446317422436277908895996194, 265783407324242938780229643390794554949331658457094226281358242259678686245963385547125664264541709828, 265783407324241994643148021686466088090844560892969491012327444363431724464270670326932566545856148228, 265783407324245771191474508503779955524792951149468432088450636430399719781395440653676809676783025924, 265783407324241994643148021686466088090844560892969491012327444201930522976403391769120008721794282244, 265783407324249547739800995321093822958741341405967373164573828663915829132883341993165253063773205252, 480481192508393822119689285094570129192493518869440198421762207427789362600171262044915311705782300566668111756837058050632768340470473479540306029620204561962360169218081079422262497679032183666359029859914125276951134132638838198029491516959995286419177732106082760, 1978643329836334248168994818000846822965844931264292255342463893081737461297248817457818282279636635750923796796704871195154506459355130341084212749188503479865332450217082023, 1978643683645311582053294250377614691157507250443020721544175389892123702072568687773229888016017367626378872981235030510765792690593784252539038832095909364635992994431884071, 1461507223406259061596163387077693057561869195682, 1461507223406259061596163387077693127930881808802, 1461507223406259061596163387077693198299894421922, 1461507223406259061596163387077693057561869195682, 1461507223406259061596163387077693339037919648162, 1461507223406259061596163387077693057561869195682, 1461507223406259061596163387077693620513970100642, 1461518373778941413798714199778522719973035514274, 3353732644310675729778946154946588189504491054901057860476432922163575283150134542306498841090548892140237452654932625986318997239535337771673766043163300463631759586286869772642119478889950747363647500421851562437116834680323136093341574375422577067249523565394168706835266620319615079235084782280916297948078444476600865599127559914089402174460555826666704058992105678004082474, 1461529524151623755860021524879715549687309179810, 1461507223406259071737406874677329890260909332898, 1461864035332094017699241277915499948532430846370, 1461864035332094017699241277915500018901443459490, 1461507223406259071737406874677329890260909332898, 1461864035332094017699241277915500159639468685730, 1461507223406259071737406874677330453210862754210, 1461518373778941403974384572342354472996904671650, 1978643329836334255033792478131456537947745730345685472652246847570150799487128076283474841753918954140134708051094018794947332039299547176078201831764414391486580914375023783, 1461529524151623746352605756426424267714528844706, 1461507223406259061596163388258284678279280499106, 1461507223406259061596163388258284819017305725346, 265752994540108411252271842382692025685938813880330300908492348348139586933728460174448019999258082885, 1461507223406259061596163388258284959755330951586, 1461507223406259061596163388258284678279280499106, 1461507223406259061596163388258285241231381404066] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_4 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨1, 0, false⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [1461518373821715546445732431341385304067678443810, 1461685629368179614848201987103942422696060557730, 1461529524236850107622420507138055140195829849890, 1461518373821715546445732431341380818043124357410, 1978643683645311575188496590247004976175629165071761741899287841671843864629218848511914726306790428897033722753338435334445976133368450908031567207287113840704616231211088679, 1461540674651984668799108582934720490299494276898, 1461507223406580985269043146618891349693545093410, 1461507223406580985269043146618891420062557706530, 1461507223406580985269043146618891420062826141986, 1461507223406580985269043146618891349693813528866, 1461551825067119229975800285508849434198899989794, 1461551824896988431109048123432419191612307971490, 1461551825067119229975800285508849434199973731618, 1461551825067119229975800285508853656339656776994, 1462934476543804815885271591097545550248094505250, 1461596426727657474682552588695533000852262394146, 1461551825067119229975800285508853656339656776994, 1461685630048733964096071702178727065427570104610, 1461507223406591369862779559087266748507245025698, 1461864035329767859833063473540316908947812432290, 1462934476543804815885194219845090213980913309986] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_5 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨1, 0, true⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_6 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨1, 1, false⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [1461518373821715547713383031569614705564381649186, 1461596427408222209792084951627572565999484967202, 1462934477224369550994799118326308891095842461986, 1461551825917825148545797044487748810759841291554, 1461507223406923678129357045544390740380253985186, 1461685630048733965363722302406952033676478683426, 1461507224087145720378570673847659194157026548002, 1461685630048733965363722302406952033676747118882, 1461685630048733965363722302406952104045491296546, 1462934477224369550994799118326306920762415552802, 1462934471099629638010570074018751189534565767586, 1462934471099629638010570074018751471003100027298, 1461507224087145720378570675028249688974531008802, 1461518373864250843578500339507148217511780063522, 1461518373821715547713383031569610219539827562786, 265783407324243882917338524953741405873021953004597582095135627511979370959738368330716821008150634180, 1461518373906786139443617647444677243434691500322, 1461507223406580986536693746847120751190248298786, 1461507223406580986536693746847120821559260911906, 1461507223406580986536693746847120821559529347362, 1461507223406580986536693746847120751190785169698, 1461596426727657475950208024627036638724907637026, 1461596426387717800621932859787145044187770034594, 1461551825407401598164389349237346931275864251682, 1461551825067119231243450885737083057836359982370, 1461507228851098857271709162851414784074052573474, 1461551825237260414703920117487217105625953639714, 1461507223746863353457632210347393350386242853154, 1461685630048733965363722302406956466924273309986, 1461685630048733965363722303587548087641684613410, 1461685630729298699205599229407492658082647939362, 1461507223406580986536693748027716875524466841890, 1462934471099629638010570074535264245731673807266] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_7 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨1, 1, true⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [265783407324241994643148021686466088090844560895878838059042679393418534749373607413174854837938107140] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_8 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨2, 0, false⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [1461685630049730888896152333071605280637392558370] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_9 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨2, 0, true⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [1461507223406259061596472873268110526964812519842] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_10 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨2, 1, false⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [1461685630730295627808631660911272101487741802786] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_11 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨2, 1, true⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_12 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨3, 0, false⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_13 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨3, 0, true⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_14 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨3, 1, false⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_15 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨3, 1, true⟩) 103 ⟨2, [0, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-private theorem solve_1_1_2 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 1 1 2)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 1 1 2) (q1 := 2) (a1 := 1) (rem1 := 103) (cur1 := ⟨2, [0, 1], 1, [1]⟩) (step1 := 4) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_1_1_2_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_3 : checkTree 4 (baseTable 1 1 3) 107 startPos 0 [] = some [] := by
-  decide +kernel
-
-end OMA.BB4HoleS3A0
-
-open Turing Turing.BusyBeaver OMA.BB4HoleS3A0 in
-lemma step_H1 :
-    OMA.R_BusyBeaver_BB_4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1_H4_R1.H1 := by
-  intro b c q u v N h107
-  have h11 : N 3 1 = none := rfl
-  have hAlive : ∀ r s, ¬ (r = 3 ∧ s = 1) →
-      ∃ r' w d, N r s = some (some r', Stmt.write w d) := by
-    intro r s hne
-    fin_cases s
-    · cases hs : (v r).2 with
-      | write w d => exact ⟨(v r).1, w, d, by simp [N, hs]⟩
-    · have hr : r ≠ 3 := fun h => hne ⟨h, rfl⟩
-      cases hs : (u r).2 with
-      | write w d => exact ⟨(u r).1, w, d, by simp [N, hr, hs]⟩
-  have hm : Matches N (baseTable b c q) := by
-    intro r s m hget
-    fin_cases r <;> fin_cases s <;> simp [baseTable, Table.get] at hget <;> subst hget <;> rfl
-  fin_cases b <;> fin_cases c <;> fin_cases q
-  · exact checkTree_sound tv_0_0_0 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact checkTree_sound tv_0_0_1 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact checkTree_sound tv_0_0_2 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact checkTree_sound tv_0_0_3 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact solve_0_1_0 N h11 hAlive h107 hm
-  · exact solve_0_1_1 N h11 hAlive h107 hm
-  · exact checkTree_sound tv_0_1_2 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact checkTree_sound tv_0_1_3 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact solve_1_0_0 N h11 hAlive h107 hm
-  · exact checkTree_sound tv_1_0_1 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact checkTree_sound tv_1_0_2 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact checkTree_sound tv_1_0_3 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact solve_1_1_0 N h11 hAlive h107 hm
-  · exact solve_1_1_1 N h11 hAlive h107 hm
-  · exact solve_1_1_2 N h11 hAlive h107 hm
-  · exact checkTree_sound tv_1_1_3 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-end Child1
-
-section Child2
+private def g0000 : PLift (Goal 0 0 0 0) := ⟨solve0 [k282 + 0x21000040001000000000f8003e0000000]⟩
+private def g0001 : PLift (Goal 0 0 0 1) := ⟨solve0 [k300 + 0xc0003c000f0003c0000000]⟩
+private def g0002 : PLift (Goal 0 0 0 2) := ⟨solve0 [k293 + 0xfff837fe0c0002fffff000]⟩
+private def g0003 : PLift (Goal 0 0 0 3) := ⟨solve0 []⟩
+private def g0010 : PLift (Goal 0 0 1 0) := ⟨solve1 [[k282 + 0x300004000000ffc0400f8003e0000000], [0x207820c4089e0, k300 + 0x3000000000000, 0x207820c4089e0, k128 + 0x400000000040000000000000000, k50, k292, k50, k423 + 0xf2fffc70c003c83480da4d1115f0d80db49323d906a5b6475b6d88e5531c9bd8b5e219b54dbeff, k400 + 0x88affff0cff867fe228c2f48253730ed6d007d53981d5e8643cbf0cf8a40, k406 + 0x111686ca71e7867e1dcc03ce22c0b630cffffbf834ee7c0b17b121799f0c8a40, k99, k43, k290, k43, k39, k406 + 0x7799f867867e1dcc03cc0000b630cffffbf834ed890b17b121799f0c8a40, k99, k547 + 0x17ffffffffb043e02220000e087f040000000007e01ffc04001f7f00ffffffe01ffff7fe01fffdc03fd821f00ffdffff0400007fc03fdfffefff00400, k290, k133, k133, k300, 0x100a8c00a00120004805008040200802160105922, k280 + 0x4000000003fff3fffc00000000, 0x100a9400a00120008805008040200402160105922, k99, 0x100aa400a80420010805408140201002150105d22, k126, 0x100ac400b00420020805808140201002160105922, k99, k287 + 0xffffbffffff803fdfffffffffff000, k99, k280 + 0x200008000000003fff3fffc00000000, k126, k371 + 0xf300000000000f3003cfcc00f2ffffe1dcc00079800003cc000798445800, k116 + 0x7fe01ff7ffef803bdefffffffffb000, k361 + 0xf300000000000f3003cfcc00f2ffffe1dcc00000000003cc000000079800, k300 + 0x1000040000000, k292, k379 + 0x16c800000000016c8003cc0000f2ffffe1a01e60f307985b1f0d0f30b64000, k379 + 0x3cc0000f2ffffe1a000000000000000000000000000], [k282 + 0x500004000001ffc0800f8003e0000200], [k22, 0x1e610246c803d1b200f3f308118008118000811a047e9cc79fd4c1e7e9cc9859bcfea61e679803d1d31a4, k497 + 0x4bb34012ed66d6383ca1a0078fee7ffffc2cffe2d925f7ff8ffdfc196c0000797fffe19340, k545 + 0x195280000654a000019527c00093fd700103fffe000cffffe003cffffc03903db26530800c99500fdb265400fd607a9005807fa4076aa93f007f87fbc01e2212abfff, k532, k545 + 0x4003d0006ffffc003e001fffffdfffc003fc03cfff7fc03ffffff00fffd7fc03fffd1ffecfff8000a3ff5e000f000f7ffdbffddfff00000, k563 + 0xc0000000000000000a80008000ffffeffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffffe0000000000000000, k552 + 0x2000003ff00000000a00006fc00000efffff8006000000023f000000effc0201300000804e00002013bff00086ffffc001000000caaffff416b3fffffffffe1500, k477, k506 + 0x1a7d381d6d0001a8c67ffffff88662d72197ff8865fc196c000075b3ffe196a0, k533, k564, k565, k22, k16 - 0x10000, k16, k16, k17, k252 - 0x40000007fffffffffffffe000003f80, k17, k0, k10, k10, k0, k46, k0, k46, k128, k128, k18, k96, k18, k2, k29, k69, k29, k2, k46, k2, k46, k69, k131, k69, k131, k9, k9, k0, k30, k11, k30, k0, k0, k11, k371, k11, k361, k18, k96, k18, k2, k29, k69, k29, k2, k46, k2, k46, k69, k69, k379 + 0xf300000000000f3000000000000000000001e60f307983cbf0d0f30798000, k379], [k282 + 0x900004000003ffc1000f8003e0000400], [k292 + 0xc000c000300000000], [k282 + 0x1100004000007ffc2000f8003e0000000], [k17, 0x10088c002201200048011080042059040401059a2, k17, k17, k36, k563 + 0x40000001100000004400000010f8041bfff000fffffe00207fffe001efffc00401bfce010000000087fffde001ffffff8000000f7ffff8ff0987fffed6200000000012000, k36, k17, k54, k37, k54, k563 + 0x3ffff7fffffffdbfffffff7ffff8041bfff000fffffe00207fffe001efffc00401bfce00fffffbfffffffde001ffffff8000000f7ffff8f47ffffffed6000000000012000, k318 + 0x798000798000071e8001e600000000001e23b98002045fff065b00000009c0, k478 + 0xf30e3d00018ae00071e80000000007980001e5fffffffffffffffffffffc34000, k282 + 0x210000040000fffc4000f8003e0000000, k17, 0x80002100a0001942380006508e00019423000104000000280000001100000004100000010040000020800ca11810010804010000800008008000010ca1180081080000204211a1b26, k17, k17, k36, 0x100814000c0120008800408008200402140105f22, k36, k17, k54, k37, k54, k282 + 0x40100007ffffffc07fff7fe3e0000580, k292 - 0x40000000003fff3fffd00000000, k282 + 0x804000100003ffc1000f8003e0000400, k280 + 0x800020000000020000000000000000, k280, k282 + 0x201000040000fffc4000f8003e0000000, k280, k294 - 0x83801f03ffc0ffff000, k211 - 0x100fffe40001003e0000000000000000, k535, k222 - 0x301fffe80002003e0000000000000200, k128, k129, k130, k128, k131, k369, k369 + 0x3529a94d4a0000d4ba94d4a000, k370, k213, k536 - 0x7f8000001fe000000000000001fe00070000000fc0000001f00000001c0000000000000000000000000007f8000000000000000000, k224, k128, k129, k130, k128, k131, k359, k359 + 0x3529a94d4a0000d4ba94d4a000, k360], [k282 + 0x210000400000fffc4000f8003e0000000], [k290 + 0xfc0fff040007fffe000c000300000000, k400 + 0xf2ffff0cff86470c0f249bfbf3738670d790a4c1e409daa0433f0cf8a40, k290 + 0xfc1fff080007fffe000c000300000000, 0x20f7a1e4089e0, k567 + 0xfffffffffffffffffffffffffffffffffffffffffff7fffffffeffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffffffffffff00000000, 0x20f7a1e4089e0, k0, k1, k1, k0, k2, k0, k2, k352, k351, k282 + 0x200400010000fffc4000f8003e0000000, k289 - 0x8000200000000001000, k282 + 0x200800020000fffc4000f8003e0000000, k280, k297 - 0x30000400000080001f3fffd00001000, k280, k297 - 0x20000000000080001f3fffd00001000, k290 - 0x3fff3fffd00000000, k405 + 0x260ec7f867f0ce9380f48afe9c833867fffea2e1d6dd4e751e19e19f0c8a40, k535 + 0x23f8000008fe000000000000008fe00070000000fc0000001f00000001c0000000000000000000000000023f8000000000000000000, k405 + 0x1e5ffff867f0ce9380f3f3003c833867fffe56c3cbf0ce751e19e19f0c8a40, k376, k378, k378, k377, k376 + 0x79800000000000000000000000, k376 + 0x7890c486234001d70c4866000, k376 + 0x3cb2b595ac3400f22b58680000, k376 + 0x1e51c28e143401e51c28e18000, k21, k565, k21, k11, k12, k12, k69, k11, k69, k375, k368, k549 + 0x400018408fffffff8400018409c21003feffff27ffc7ffdd000308400ffbff107fc0104490800c20e808010451feffff004003ffc10007bff01bf82ffc02001c420de3dff, k536, k549 + 0x400018400fffffff8800018403c21103feffff47ffc7ffdd000308440ffbff107fc0104390800c20e808010445feffff004003ffc10007bff00bf86ffc04001c420de3fff, k365, k367, k367, k366, k365 + 0x79800000000000000000000000, k365 + 0x7890c486234001d70c4866000, k365 + 0x3cb2b595ac3400f22b595b0000, k365 + 0x1e51c28e143401e51c28680000], [k296], [k211, k302 + 0x1e0000000000f00000004f0003c000000, k222 - 0x100004000000000000000000000000, k112 + 0xe00037ffff837fdffffffffffb000, k282 + 0x801000040003ffffffffbffff0000400, k297 - 0x3f0007c000007d001f0000000001000, k237 - 0x100004000000000000000000000000, k302 + 0x10000000000000, k211 + 0x1e0000000000f00000000f0003c000000, k112 + 0xe00037ffff837fe007fffffffb000, k211 + 0x3e0000000001f00000001f0007c002000, k297 - 0x3f0007c000007d00200000000001000, k381, k380, k547 - 0xcffc1ffdffff01ffc0ffdffffffffe1ffc00000000800000000010000007fe000001c00027fdf00001fff8ffffffee40002000100100000, k211 + 0x100004000000000000000000000000, 0x100814008002200088040084002040040401059a2, k222, k124 + 0xe00037fffffffffffffffffffc000, k282 + 0x802000080003ffffffffbffff0000400, k237, k222 + 0x1c0000000000e00000000e00037fffe00, k237, k222 + 0x3c0000000001e00000001e00078001e00, k280 + 0x2000080000003ffff0000000000000, k297 - 0x3e00078000007d00200000000001000, k211, k568 + 0xffffffffc00000000fffffffffffffffffffff7ffff8001ffffeffffbffffffe000007007f8000001ec00000043ffffffeffffffff94000000003fffffff00001800, k222, k100, k101, k349, k101 + 0x800020000000, k100, k100 + 0x2000080000000, k349 + 0x3c48624311a000eb8624311a00, k350, k280 + 0x800020000000400000000000000000, k349 + 0x6a53529a940006a53527fffe19ffff867fffe93067c5241a0dc3067c33ddd40, k282 + 0x20100004000100000000f8003e0000000, k282 + 0xf8003e0000000, k294 - 0x80001f03ffc0ffff000, k545, k535 + 0xff8000003fe000000000000003fe000f00000003c0000000f00000003c000000000000000000000000000ff8000000000000000000, k372, k374, k373, k372 + 0x79800000000000000000000000, k372 + 0x7890c486234001d70c4866000, k372 + 0x3cb2b595ac3400f22b58680000, k372 + 0x1e51c28e143401e51c28e18000, k395 + 0x16c800000000000000b6400000000000005b4e846c800000000000000000, k537, k395, k362, k364, k363, k362 + 0x79800000000000000000000000, k362 + 0x7890c486234001d70c4866000, k362 + 0x3cb2b595ac3400f22b595b0000, k362 + 0x1e51c28e143401e51c28680000], [k300 + 0xc000f0003c0000000], [], [0x20982104089e0, 0x20982104089e0, k73, k73, k76, k93 + 0xdfe0000, k76, k69, k82, k69, k82, k172, k90, k69, k90, k69, k172, k69, k474, k476 - 0x16c80005b200007972b60b60ad82da6c803cc6a50001a93ffc70bfffda0800, k410, k433 + 0xe9fb803a7ee00716e8f2e0e9fcb83a5937fc341de6800779a03cb868025f800, k544, k333, k76, k93 + 0xdfe0000, k76, k69, k82, k69, k82, k90, k69, k90, k69, k69, k575 + 0x1a13b8600002cb4178000000000000002cb4178000000000b2ee34b52f9cce41660007dba8217fffffffffffffff1196f123ea6575bc2edcd35f88ca6c000000ed7cb4763b98684ee17e218874f312f7c945b43fffc81edb2ca6b903dc53ff6a8d44b6594d08c6dc01b00, k336 - 0x16c80005b200007970d00b603402da6c803cbffffffffffff867ffffda0800, k543, k453, k468 + 0x7783381de0ce03bc568ef3349fbccd25937fc346a50001a94007906800445800], []]⟩
+private def g0011 : PLift (Goal 0 0 1 1) := ⟨solve1 [[k282 + 0x2010000401000000000f8003e0000000], [k282 + 0x21000004001000000000f8003e0000000], [k282 + 0x4020000801000000000f8003e0000200], [k282 + 0x300000040000ffc0400f8003e0000000, 0x2073a0c4089e0, k303 + 0xffffffffffff7fbfe02fffffffff000, 0x2073a0c4089e0, k99, k45, k134, k45, k99, k303 - 0x8040200000000001000, k99, k303 - 0x40000000000080401feffffc0001000, k134, k133 + 0x8000200000000, k282 + 0x500000080001ffc0800f8003e0000200, k17, k550, k17, k0, k1, k1, k0, k2, k0, k2, k413 + 0x1e586800000001e58590ccd4645158590ccd86467cbc9219628b67cbcb0000, k413 + 0xf286800000000f28590ccd4644228590ccd67e67cb4f9dca37e67cb518000, k230, k292 - 0x3fffffffff3fff3fffd00000000, k240 - 0x200007ffffffffff07ffc20004000, k132, k254 - 0x20000800000000000000000004000, 0x100ac400b001201608058081602001040041059a2, k566, 0x100ac400b002201608058081602002040081059a2, k0, k1, k1, k0, k2, k0, k2, k416, k415, k296 - 0x380000000000000000000000000, k302, k550 - 0x80000000200000000000000001ff0100017fc03ffffff0100007fc04000600000000000000004000000007fffffffcfffe00000, 0x10081400040220008800208400200204008105ba2, k281, k282, k413, k282 + 0x800020000000, k281, k281 + 0x2000080000000, k413 + 0x3c48624311a000eb8624330000, k414, k300 - 0x2fffffffff3fff0fffc40000000], [k282 + 0x8040001001000000000f8003e0000400], [k300 - 0x2ffff3fffc3fff0fffc40000000], [k290 + 0xfc7fff200100003c000c000300000000], [k292 - 0x3fffeffffc3fff3fffd00000000], [k282 + 0x20100004001000000000f8003e0000000], [k283 + 0xfff83ffdfffffffffff000], [k295 - 0x80001f03ffc0ffff000], [], [k299 + 0xbff82ffe0fc003effff000], [k214, k252 + 0x6080000bf7ff0fffc4003001fffffc080, k225 - 0x100004000000000000000, k214, k230 + 0x98000012ffffcffff3ff03ffc0ffffc00, 0x100204000100200008001080042008041001059a2, k241 - 0x100004000000000000000, k136, k252 + 0x6080000bf7ff0fffc4000001fffffc080, k137, k265 + 0x40dfe007f7fe0f7c03e0180005fffb000, 0x100204000100200008001080042040041001059a2, k137, k274 + 0xffe017f8000f8003e08000200003000, k137, k421 + 0x79800f20d0000000000000f2ffffe1a071e43495fae41439a00777f360, k214 + 0x100004000000000000000, 0x100204000100200008002080082040040401059a2, k225, k139, k230 + 0x98000012ffffdffff7ff03ffc0ffffc00, k241 + 0xe0000000, k241, k138, k252 + 0x6080000bf7ff1fffc8000001fffffc080, k484, k265 + 0x40dfe007f7fe1f7c07e0180005fffb000, k485, 0x100204000100200008002080082040041001059a2, k274 + 0xffe017f8001f8007e08000200003000, k214, k549 + 0x7ff80070fff0001c1ffe000001ffe001bff00ff87dfbfbfffffffeff87dfc03fe1fff007fffffc0ffffdff01bf7fffc01fffe000100000, k225, k128, k129, k130, k128, k131, k423, k423 + 0x3528000d4a6a50d4a000d4a000, k424, k230 + 0x98000012ffffffffffffffffffffffc00, k241 + 0x60001800f8003e0000000, k132, k135 + 0xff803fe0f0003bffff000, k486, k487, k487], [k77, k91 + 0x40000, k77, k77, k83, k83 + 0x40000, k83, k66, k91, k66, k91, k66, k170 - 0x200007ffeffffbfefffffffffc000, k66, k514 - 0x3cc16c78685b20000796937fffa4dffffffffffa4dfffe937fff8865fffc34000, k77, k91 + 0x40000, k77, k77, k83, k83 + 0x40000, k83, k66, k91, k66, k91, k66, k66, k77, k77, k65 - 0x10000, k65, k65, k541 + 0x1f00000001c0000001f00000001f7ffc0000000013c007ffc00000000c3eff8003feffdfff3fc1f80040efffffffff201dffcf000780000001e000f0001e0000061e12fc000, k84 + 0x60000, k84 + 0x60000, k68, k68, k522], [k213, k252 - 0x1f8000040800f0003bffcffe000003f80, k224 - 0x100004000000000000000, k213, k230 + 0x20000003fffcffff3ff03ffc10000000, k237 + 0x2fe0001bfff8ffc04000000000000000, k136, k252 - 0x1f8000040800f0003bfffffe000003f80, k137, k137, k137, k421 + 0xf3000000000000000f2ffffe1a071e43495fae41439a00777f360, k213 + 0x100004000000000000000, k224, k139, k230 + 0x40000007fffdffff7ff03ffc10000200, k237 + 0x4fe0001ffff9ffc080000000e0000200, k237 + 0x4fe0001ffff9ffc08000000000000200, k138, k252 - 0x1f8000040800e00037fffffe000003f80, k484, k485, k213, k549 + 0xfff800703ff0001c0ffe000003ffe001bff00ff87dfbfbfffffffeff87dfc03fe1fff007fffffc0ffffdff01bf7fffc01fffe000100000, k224, k128, k129, k130, k128, k131, k421, k421 + 0x3528000d4a6a50d4a000d4a000, k422, k230, k240 - 0x200007ffffffffff07ffc20004000, k132, k135 + 0xff803fe0f0003bffff000, k486, k487, k487]]⟩
+private def g0012 : PLift (Goal 0 0 1 2) := ⟨solve0 []⟩
+private def g0013 : PLift (Goal 0 0 1 3) := ⟨solve0 []⟩
+private def g0100 : PLift (Goal 0 1 0 0) := ⟨solve1 [[0x20682204089e0], [0x20c82204609e0], [0x20682204089e0], [0x20682024089e0, k157 + 0x3fffff000000000000000000000, 0x20682024089e0, k50 - 0x8010000, k50 - 0x4000000, k157 + 0x3fffff0001c0000000000000000, k50 - 0x4000000, k56, k273 + 0x7000000000f0003bff0fffe40000000, k56, k38, k42, k42, k38, k89, k154, k89, k157 - 0x1000040000000000000000, k512 + 0x3c4678681e5e1a0797867e2197ffe3860000779a03cc0000f2ffffe386000000000, k252 - 0x7ee003c0008000000007fe01fffff80, k398 - 0x3bcd000000007a6d4e7a72f87730000003bd479dcc1de680f4d6d00000000, k252 - 0x7de00380008000000007fe01fffff80, k154, 0x1e613393980f31e6003cc03ea6000fa98003db3007983cc1e60f567183d5a02c7980f31e61e603d433304, k154 + 0x200000000000000000000000000, 0x100484002008400210010082402018040401099a2, k154, k490 - 0x779a001de67fffe1a0016c80005b1fffffffffffffffffffffffe1a0000000000, k154, 0x1e60f6d3980f31e6003ccf31e603cc7980f30f3007983cc1e60f567183d3980079bcc01e61e603d433304, k154 + 0x8000200000000000000000000000000, k98, k312, k98, k89, k86, k86, 0x20c02084209e0, k89, k312 - 0xf2ffffc526000000000000000000000000000000000000000000000000, k89, k154 + 0x100004000000400000000000000000, k154 + 0x200008000000400000000000000000, k156, k154 + 0x800020000000400000000000000000, k273 + 0xf003fbff0fffe40000000, k156, k273 + 0x1000040001f003fbff1fffe80000000, k507 + 0x7799ffe56bfff95b00003527fffffffffffffff95b0000000000], [k50 + 0x18000000], [k222 - 0x1019bc087701880001ff983ff81059bf], [k50 + 0x18000000], [k493 + 0x3cbff10c468797e1a1e600007981e600007980001de680079800016c7fffe1a7980000000, k512 + 0x3c46786807961a001de6800000005b20001e5e1a03cc0000f2ffffe386000000000, k494 + 0x797ff10c469e5fe1a7980000f301e6000079800016c7ffffffffffffffff868f30003cc00, k56, k155, k56, k38, k42, k490 - 0x16c7ffffffe1a0001e6000079800016c8000798005b1fffffe1a0000001440, k42, k38, k89, k154, k89, k397, k507 + 0xd49ffe56bfff95b00003527fffffffffffffff95b0000000000, k506, k490 + 0x1e60000000000000000000000000000000000001e60000000000, k506 + 0xb640002d900003cc0000000000000000000000000000000000003cc00000000, k490, k512 + 0x3bcede6800779a001de6800000005b20001e5e1a03cc0000f2ffffe386000000000, k94, k155, k94, k154, k93 + 0x2030000, k93 + 0x2030000, k154, k95, k154, k95, k529 + 0x7ef80800ffbe02001ff0000001fbe0200ff8000703f0000000fdfffe403fe0001bf00ffffffc0401feff0103fdbfc03ffffffff800000, k87, k566 + 0x4000000010000000000ff83ffffffe1000000002000800004000ffffffffe4007ffff9001fffffc0001ffffffbc0000000ffffffffed0000000000000001f7fe6780, k87, k89, k87 + 0x2010000, k87 + 0x2010000, k89, k89, k89, k506 + 0xef34003bcd000ef3400000000000000000000000000000000000ef3400000000, k397 + 0x3cb49fdb2c3400f20d01d6d0025bb3ffe0acfff0d7987981f52e19fffffffce80, k490 - 0x3cc0000f2ffffe19ffffffffffffffffffffffffffffffffffffe1a0000000000, k382 - 0xef34003bcd000ef340000000000000000001de76f3b79dbcede76f3b79a00], [0x20c82204209e0], [0x20c0a204709e0, k96 + 0x8040000, 0x20c0a204709e0, k398 + 0x3cc1e7d6cf8606800000000797fffe1a00000000000, k155, 0x80007b40200004100800000002000004008007a000000044000000004000000220000004020000008080000008100000040100f6f80020008200040001000040000000203290fd926, k154, k398 - 0x3cbffffffffffc33ffe2930000000000000000000000000000000120, k154 + 0x200000000000000000, k542, k154, k398, k154, k540, k156, k541, k154 + 0x200008000200000000000000000, k85 + 0x1c040000, k222 - 0x1f98fff85f016ffffffe17dfc80845bf, k85 + 0x1c040000, k397 + 0x6a88f41a940006a5b816d0f18fb3ffa3ed03ae11e8001c892e1b6c7ffffc340, k87 + 0x1e040000, k96 + 0x8040000, k87 + 0x1e040000, k91 + 0x1e040000, k222 - 0x1818ff085f01767ffffe12bfc79019bf, k91 + 0x1e040000, k529 + 0xffef84003ffbe8000fff000003ffbe1007ff8003f1ff0000007fdfffdd1ffe000fbf07ffffffd00007eff2003fdbfc2000000047800000], [0x20c82204209e0], [], [k50 + 0x18030000], [k222 - 0x1015fc07ff01870001d8143f079019bf], [k50 + 0x18030000], [k557, k579, k558, k561, k580, k556, k579 + 0x158a3827fffffffffffffffffffffffffffffffffffffffffffffa980a00000000000000014f2d93fffffffffffffffffffffffffffffffffffffffffffffffffffffac349b00000012ebdd0a7969f16cf5fffffffeb0d26c0000000aba4c27ffffe7ac2d0000000000000000000000000000000000000000000002ae930a0000000000000000000000000000000000002ab7000, k562, k559, k577 + 0xacfebffa980aacfebfff53014159fd7fa980a2b3faffefc81e567f5ffe4f83240df92d29ffb0567f604baf7429e5b280567f5d4c07b4a7fec288bb5154958aa796ca0159fd80005694d4985000567f5530299a70b6fe94eb3931fa53a8e09a9835554a7009f27eccfa53178cd6c05674901967f5fffd61a5db7e359fcd2d60050567e05fe720780001b0816fb7a59facb00d3dd42cc5d01, k560 + 0x3800001ff00000000000000000ffffff8007ffffe00ffffff8007ffffe002000000000000000000000000000000001000000000000000, k529, k556 - 0x800000000000007fffe001000000000800000002000000008000000020000000080000000200000000000000000000000000000000020000000000000, k539, k538, k560, k569 + 0x80000000000000000a000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000, k569 - 0x3fc0000003fc000001fc0000001fc0000000000000000000000000000000000000003fc0000003fc000003fc0000003fc00000000000000, k382 - 0x1de6800779a001de6800000000000000000000000000000000000000000000000, k569, k382 + 0x797ffff0d0000000000000000b64000000000000000000000000000000, k570, k382]]⟩
+private def g0101 : PLift (Goal 0 1 0 1) := ⟨solve0 [0x20a82024809e0, k237 - 0x7019ec087e05883fc1f0783c201057bf, 0x20a82024809e0, 0x20a82024089e0, 0x20a82024089e0, k73 - 0x10010000, k73 - 0x10000000, k73 - 0x10000000, k79, k274 + 0x7ffffc0000ff803fe0100003ffff000, k79, k60, 0x20812004109e0, 0x20812004109e0, k60, k63, k162, k63, k173, k80, k72, k80, k61, k85, k69, k85, k61, k63, k69, k63, k69, k174, k69, k166 + 0xfff83fffff7fffe007ffffffff000, k162 + 0x200008000000000000800000000000, k162, k252 + 0xdf841ffcffff3fffd0000002000000080, k167, k252 + 0xdf881ffdffff7fffe0000002000000080, k162, k162, k571 + 0x20003fffffffffffffffffffffffffffffffffbfffffffffffffffffffffffffc00000000000000000000000000000000000000000000000000, k170, k80, k72, k80, k61, k85, k69, k85, k61, k63, k69, k63, k69, k69, k437 - 0x79bcc798000003cc000003d397ffc34000000003cc3cc0000000000000000a20, k437 - 0x80a24c7961a000352800003d39800000000000003cc38f3ffffffffffc33e2420, k438, 0x20c82044809e0, k74, 0x20c82044809e0, k493 + 0x3cbff49b868797e1a1e600007981e60000797fffff8866079800016c80005b20000000000, k274 + 0xfffffc0000ff803fe100003fffff000, k494 + 0x797ff49b869e5fe1a7980000f301e60000797ffff86bcc00000000000000000000003cc00, k174 + 0xf0003c0000000, k85 + 0x60000, k479 + 0x3cc0000f300000001e60001e600007980000000000798003e2c8000779a000000a20, k85 + 0x60000, k60 + 0x80000, k62 + 0x70000, k163, k62 + 0x70000, k514 - 0x6a500003cc0000f2fffe937fffa4dffffcad7ffa4dfffe937fff8866000000000, k174 + 0xf0003c0000000, k479 + 0x3cbc340f30f300001e60001e600007980000000000798003e2c8000779a000000a20, k73 - 0x7f90000, 0x20c0a1c4809e0, k237 - 0x7ff900045fe776bbfff07824200e57bf, 0x20c0a1c4809e0, k437 - 0x810c6032fc34003bcc147a197ff8772f860a4fc4e183c2913077244bff867cd60, 0x20812184809e0, k70, 0x20812184809e0, k163, k64 + 0x70000, k70, k64 + 0x70000, k70, k237 - 0x7818ff085fe7723bfff070bc1f9003bf, k70, k73 - 0x7f90000, k74, k237 - 0x7015fc07ff8784300170743c1f9013bf, k74]⟩
+private def g0102 : PLift (Goal 0 1 0 2) := ⟨solve0 [k24 + 0x1e078000, k265 - 0x201dbf07cfd1f900003f0783c2010a7bf, k24 + 0x1e078000, k493 + 0x3cc0000f30000000000000007980001e60000797ff8866079800016c80005b20000000000, 0x20e3a0c4089e0, k491 + 0x7985b21e5fffe19ff49de5fffe2197c2c67fffe938016c9e5ffffffac0, 0x20e3a0c4089e0, k109, k62, k493, k62, k109, k72, k109, k72, k494 + 0x7980001e6000000000000001e600007980001e5ff86bcc00000000000000000000003cc00, k24, k24, k0, k1, k1, k0, k2, k0, k2, k508 + 0x3cbfffffffffffffe56bfff95afffe56bfff95b0000000000000000000000000000, k494, k508 + 0x3cbffffffffffffff0cffffc33ffff0cffffa4e0000000000000000000000000000, k492, k514 + 0xf3000000016c7fffe385fff8e17ffe3860000000005b200016c8000779a000000000, 0x20e7a1c4089e0, k567, 0x20e7a1c4089e0, k0, k1, k1, k0, k2, k0, k2, k463, k462, 0x20a2a084089e0, 0x20a2a084089e0, k63, k62, k62, k63, k63, k63, k237 - 0xe000380070000000070001bffc000, k568 + 0xfffffffffffffffffffff800000001fffffffffbffffffe000007007f8000001ec00000043ffffffeffffffffa4000000004000000000001800, k239 - 0x608000200600018001000, k110, k111, k460, k111 + 0x800020000000, k110, k110 + 0x2000080000000, k460 + 0x3c48624311a000eb86244f7a00, k461, 0x2024a104089e0, 0x2024a104089e0, k14, k14, k15, k13, k15, 0x2024a104089e0, 0x2024a104089e0, k14, k14, k15, k13, k15, k41 + 0x1e070000, k265 - 0x2017bc070f71f900003f0783c2010a7bf, k41 + 0x1e070000, k496, k62 + 0x18070000, k0 + 0x20080000, k62 + 0x18070000, k11 + 0x20080000, k265 - 0x1f9f7ff807f1f780001f0723c1f9057bf, k11 + 0x20080000, k456 + 0x1de76f3b79dbcede76f525c42fad61dbeb5e28f8f200016c80005b1fffffda080]⟩
+private def g0103 : PLift (Goal 0 1 0 3) := ⟨solve0 []⟩
+set_option maxHeartbeats 0 in
+private def g0110 : PLift (Goal 0 1 1 0) := ⟨solve1 [[k220 + 0xff003fc000000000000000], [0x10008c02000120005010008400208802044109922, k255 - 0x1f80fffc3fffffffffff9000000000000, 0x1e612fe5f800097e0f3000204600081180010231e6003d39800f4e6003ce148379f9801e61e603d473bc4, k507 + 0xf300003cbffc43306a4e21b65ffe2197e1a1e5f868797ff8865f886d941d565ff8865ffffff5e0, k514, 0x1e6135b658001116000466d9460008118001f5300079bcc01e6f3003cfce157679f9801e61e603d477884, k532, k501 + 0x7905137fffffffffffffffffc33ffffffffffff86bcba373800001a93ffffe860, k479, k494 + 0xd49ff10527fe93620a50001a940000f30000f2fff8865ff88293a3737fff886600004aac0, k479 - 0x79800000000000000000000000000798000000001e6000000000000000a20, k507 - 0xf31de68000000001de6800779a000000000779a03e2c8000779a000000a20, k583, k510 + 0x6a500000000000000000000000000000000000000000000000000000000000000, 0x400000000000000010000000080000000400000001000000010000000040000000400000002000000010000000020000000400000000800000010000000004000000000000001000000010000000040000000200000000200000008000000004000000400000000800000004000000008000000100000000100000000800000001000000200000000004000008000000000100000040000000000200000800000000020000100000000004000001000000000008000020000000000800000200000000008000000000000000100000000000000004000000800000000020001000000000000400200000000000080000020000000000800040000000000010000004000000000100240100807df606b581a2e, k501 + 0xf2867c1d380000000000001e50cc3b943401e50cff86bcba373800001a93ffffe860, k515 + 0x1e58681e5e1a07978681e5e19fe19ffff867fffe386000000000, k493 + 0x3cbfffff86bb5361dcc000079801e600007980001de680000797a4dfffffe385fffffebc0, k491 - 0xf2e19fa4e00000000000b5c68000000003d398003e2c7fe9361a000000f60, k255 - 0x1ff0fffc3fffffffffff9000000000000, k534, 0x1e611542c80799e600010231e603cc7980f30f30001e9cc007a73001e9ceff71f9f9801e61e603d7ff304, k509 + 0x5b200000000000000000000b640001e5fffde4d8001e600000000000000000000000, 0x1e615416580799e60003db31e603cc7980f30f300079bcc01e6f3003cfcf087679f9801e61e603d843884, k563, 0x1e6111e1180799e60007a731e603cc7980f30f3000f33cc03ccf300f33cefb2c79f9801e61e603d80e604, k511, 0x1e61134d980799e6001e6f31e603cc7980f30f3003cc3cc0f30f301e63cf069079f9801e61e603d83bf04, 0x1e611167980799e6003ccf31e603cc7980f30f3007983cc1e60f307983cef76079f9801e61e603d7ff304, k509, k510, k515 - 0x3cc0000f2ffffe1a797e1a1e5f868797e1a1e601e600007980001c7a000000000], [k215 + 0x2ff003fc00ff003fc000000004000000], [k22, k141 + 0x40000000003ffffbffff0000000, k22, k16 - 0x10000, k34, k141 + 0x4000000001fffffbffff0000000, k34, k17, k253, k17, k0, k28, k28, k0, k46, k0, k46, k140, k140, k53, k253, k53, k46, k57, k512 + 0x3beb586807961a01e5867e2197ffe3860000779a03cbffff867fffe386000000000, k57, k40, k46, k252, k46, k509 + 0x3cc000000000000000000007980001e5ffde4d8006a4ffffc340000000000000000, k459, k512 + 0x3c09b8680f2e1a01e5867e2197ffe3860000779a03cbffff867fffe386000000000, k157 + 0x40000000, k26, k575 + 0x2cb4177fffe5ec47a00002cb4177fffffffffcbd892f9acacce416600076472c91ac9ffffffffffff1198917fea0bab8ce17d7d15586ca9593fffffffff1195c66b27fffffe232c040bdc6edb1a090891ca53cd68b239648d64111da439efabef79a5dbf00, k26, k0, k58, k11, k58, k0, k0, k11, k11, k53, k307, k53, k46, k57, k57, k40, k46, k158 + 0x1ff807fe0000007ffff000, k46, k124, k114 + 0x200007fffff7fffdff7fffdffff000, k110, k114 + 0x80001ffffff7fffdff7fffdffff000, k252 - 0x6fdffffffffffc3ffffffdfffffff80, k110, k265 - 0x80001fe7fff9ffff000], [k23, k50, k23, k16, k34, k73, k34, k36, k45, k36, k1, k28, k279 + 0x7fffe0000fdf81f7df83fff8ffff000, k28, k1, k45, k1, k45, k141, k276 + 0x7e001f7fffff7dffdf83fff8ffff000, k141, k50, k209 + 0xfeffffbff0400010000000, k50, k73, k73], [], [k23, k50, k23, k16, k34, k73, k34, k36, k45, k36, k1, k28, k28, k1, k45, k1, k45, k140 + 0x800020000000, k140 + 0x800020000000, k50, k26, k64, k26, k1, k43, k12, k43, k1, k64, k1, k64, k12, k378, k12, k367, k50, k242 + 0xfffdfffffffff83ffdffbfdfffffef80, k260 - 0x200000000000000, k236 + 0xffcffff800000040ffff3fffe0000000, k111, k205 - 0xfc00000000000, k207 - 0x3ffffffffbffffffffff0000000, k260 - 0x200000000000000, k111, k264, k374, k364, k73, k73], [k497 + 0xf2f0cf867ffffffffffffffffffc34000001e600000000000000000000797ffffca0, k508 - 0x16c7fffffffffe2197ff8865ffe2198000000000000000779a000000000, k17, 0x1e613597f800097e1359062046000811800102326b20fcc0f30f307983d5ac8379803cde600f33d473bc4, k17, k17, k35 + 0x2000000, k35 + 0x2000000, k17, k52, k37, k52, k17, k109, k17, k0, k28, k480, k28, k0, k46, k0, k46, k401, k20, k43, k20, k10, k28, k514 - 0x7943400788d001e233fffffffffffffff8e17ffa4dfffe93800001a9400000000, k28, k28, k43, k43, k43, k510 - 0xef34003bcd000ef33fffffffffffffffffffff95afffe93800001a9400000000, k512 + 0x7970d3528000d4a0003527f0d00001e600007961a03cc0000f2ffffe1dcc00000000, k20, k43, k20, k10, k28, k205 + 0xfffffffffffffffe00000000000000000, k28, k28, k43, k43, k43, k205, k510 - 0xe3d00038f4000eb67fffffffffffffffffffff95afffe938000016c800000000, k495, k508 - 0x779a001de67ffffffffe2197ff8865ffe2198000000000000000779a000000000, 0x10008c00228820045000108004201102044109922, k109, 0x10009c00068c2004d00010800820000204c109f22, k0, k230 - 0x6bdffff80000000000fc003efffc000, k237 + 0x96200187fffffc20000000000004000, k0, k252, k0, k158 + 0x1ff807fdfffffffffff000, k55, k55, k46, 0x20622044309e0, k263 + 0xff0fffc80000f001fc00f000040000000, 0x20622044309e0, k46, k46, k46, k264 + 0x10c00060000000, k213 + 0x2001c80000000000070001c004000, k144, k224 + 0x200187fffffffffffe00018004000, k140, k572 + 0x400000000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000, k140, k403, k403 + 0xf300003cc00007980000000000001e60000000000000, k153 + 0xffffffffffff7fffdfffffffffff000, k144, k142 + 0x40000000000200007ffeffffc0000000, k140, k231, k572, k240, k140, k157, k405 - 0x779a001de680000000000000000003bcd000ef3b79bde85e67c3400, k405 - 0x779a001de670cffffc33ffff868003bcd000ef37adbde85e67c3400], [k217, 0x10048403208020241010008400201002040109922, k228 + 0xff003fc000e00038000000, k18, k96, k18, k2, k29, k69, k29, k2, k46, k2, k46, k111 + 0x800020000000, k69, k69, k236 + 0xfc003f0000000000000000, k279 - 0x1ffff0207c08207000040001000, k246 + 0xffbe000000f7f83dfe00bfe02fffef80, k209 - 0x3ffff00ffc0400effffc0000000, k261, k196, k271 - 0x80001ff3fffcffff000, k78, k91 + 0x16000000, k78, k69, k84, k69, k84, k92, k69, k92, k69, k69, 0x1004c4000300402610001080042010040401099a2, k173 + 0x8000040001000040000000, 0x1004c4000500402610002080082010040401099a2, k142, 0x100484000900402410004080102010040401099a2, k140 + 0x200001000040000000, 0x100484001100402410008080202010040401099a2, k142, k273 + 0xf0001c0000f0003bff0fffe40000000, k273 + 0x20f0001c0001f0007bff0fffe40000000, 0x1002040081004010100400810020100404010d9a2, k173 + 0x8000200001000040000000, k279 + 0xff3fdfe0000fdf83f7df8ffdfbfffef80, k252 - 0x1d7fe0000000f0003bfffffdfffffff80, k252 - 0x1b7fe0000000e00037fffffdfffffff80, k142, k231 + 0xc00030000000, k140 + 0x200001000040000000, k240 + 0x800020000000, k142, k157 + 0x1000040000000], [k35, k305 + 0x38f3e937fffa4dffff8680079749bfffd27071e4340797fffe19ffc33ffff6fb800, k35, k9, k26, k124 - 0x1fffff800000000000, k26, k37, k59, k26, k59, k124 + 0x800000000000, k35, k453 - 0x3b4be80370e1c63380718ce01d6568eb68001b8700071e80000f300003cc007697d00b23740, k35, k9, k26, k114 + 0x200007fffff7dffdffffffdffff000, k26, k37, k59, k26, k59, k239 - 0x8000200000000001000, k211 + 0x200007fffffc04000700000004000, k109, 0x80007b7fe0000000280000000200000001f6ffa000000044000000004000000220000004020000008080000008100000040100f6ff8020000220040001000040000000203299fd926, k0, k30, k109 + 0x1c0000000000000000, k30, k0, k0, k110, k167 + 0x8000200000000000000000, 0x20712024389e0, 0x1000a401200440011009008040201004050109da2, 0x20712024389e0, k30, k30, k581, k30, k30, k57, k58, k57, k548 + 0xf80000043f4000004ff0000787f8000100fe0001de0000001e1fe007f0003801fbf01001fefdd0001fc000dff87fc007f001f000fe08000182821fffffe1f7fcbff, k582, k566 + 0x100004000000000000000080000800040001000000000002000000007fffffc01ffffffffbc0000000ffffffffebffffffffbffffffff7ffff80, 0x20712024389e0, k575 + 0x1dc9ab536000ed7cbcd8ee694b29b000860d5fcd8f047c2b620581331003b62e8e2a01d58faad7803a9604cc4003aa4eb7ebfffe25068dbf9f93d6be5ab2359a0ed0758ba5aef16cb417f556efc062876bcbd2e9d4779ad2fbf29523f0418a1cc0c600e5eb2bbfb5ae9fd1f, 0x20712024389e0, k30, k30, k413 - 0x3cc0000f2f1a4a7947857ff94bd7a73ef529cbf142dafc524974833a4de385fffff7f2101, k30, k30, k57, k58, k57, k237 - 0xff9dffe78007ffffffff7fffffffc000, k548 + 0xf8000004ff8000005010000783f8000100fe0003de0000003e1fe007f0003801fbf01001fefdd0001fc000dff87fc003f001f000fe20000182823fffffe1f7dcbff, k541 + 0xf00000401c00005fff00000bfff001bd000000703c00003be0000003c1eff9fffbf3fe7feefcffc000000003ffbfffffe7fbf0fffa7f0037ffffff2037e40001e200eccfff, k349 + 0x6a8c469aa33006a8c63ed0f18fb43c63ed0f11d4eb401c893d4b6c8001e1fe0, k195, k21, k126 + 0x20000800000000000000000004000, k21, k11, 0x20242044109e0, k126 + 0x200008000001c0000000000004000, 0x20242044109e0, k11, k575 + 0x684ee17fffe5ec47a00002cb4178000001dcd296536077357296bc009a51e37438b34a594d80773497255b13ffe2329eba605ed0950fb152d2a6e536b1f9e43f9b5bcea24f7abc080c49306930f1359064206c0f0620843dfe7ada3f72786b2faef4230c80, k371 + 0x3cc0000f2ffffe1a0000000000003cc000000079800, k371, k571 + 0x400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, k371 + 0x1a940006a50001a93ffffffffffff1c2ffffffe38600, 0x8000620020000000080006200200000200c4002000200008000c40010000800020000400020001000080001000080002000100c4000020310000080000000103100000202110ffca6, k371 + 0x1e23400788d00075b40000000000088b00000001e6000, k371 + 0xef34003bcd000ef34000000000006a4fffffffe1a000, k571 + 0x6000000004000400000000000000003ffffffffffffffff80000000100000000200000400000000000000000010000000000000000300000000108000080, k195 + 0x8000200000000000000000000000000, 0x8000622220000000080006222200000002c4442000200008000c44410000000020000004020000010080000010080000020100c4440020311100080000000103111000202110ffca6, k361 + 0x3cc0000f2ffffe1a0000000000003cc000000079800, k361, k583 + 0x3b3fd6d189aed126b623300e1d3a6af64194444c031836f6b5d206511fa7222391df4cb41447e9cf7a5eb84f12f111300c60dbdad74819447fc536b0aad5eddc11fff1300c433bf35dbfffff899e03db57d99391f68935b119806306ded6ba40ca06601c3a75112c521ba797bbe0aebd54aa95ef96feb786f36369078ac0979affffc4c0310cefcb9d018863ca6ec8d6645acec422f7b8a164c25ac6d3048bc0e4123fe26ee87a357a277692b14c999e8d5e89dda4ad3faf23d1aae43c78c97d901df094ba2a5b41d13955336f96929cf1912fb678366dc7ed99cedf72c8556e9c1b04743b68ddd00ac9183a23ffc4cf0100ac9183bfe7c9e2411f8f498d2067fada3135da24d6c55300c7e7bc250df0284267a4994654aa1f4fa31abf5e346e28eef986b09dc4ab073da0a700c424f2f61c2b245218989e0ef7e980e41d5bf6cd7569923677e6bb7ca239783fa217cea76c8cec0, k571, k361 + 0x1a940006a50001a93ffffffffffff1c2ffffffe38600, k538 + 0x10fff38000fffb04000ffdf00003ffbe3ffff00c000a040103fdfe00a7fd0040003fdf2004ffffc80183fde1ffc8fefc200400021fd0b680, k361 + 0x1e23400788d00075b4000000000002d8fffffffe1a000, k361 + 0xef34003bcd000ef34000000000002d8fffffffe1a000], [k217 + 0x40000000, k276 + 0x7e00037fffff7fffdf9fffffffff000, k215 + 0x2000000400ff003fc000f0007c000000, k175 + 0x400010000400001000080000000, k236 + 0xfc003f0000000040000000, 0x20b52024209e0, k96, 0x20b52024209e0, k69, 0x20e62044209e0, k69, 0x20e62044209e0, k491 + 0x5b21e5ffffffff4a397fffe937fc2ce17ffe386016cbcbffffffac0, k92, k69, k92, k69, k69, k233 + 0xfffe001000fbf83efe00bfe06fffef80, k55, k479 + 0x7980000f300000000000000f300003cbffff8e1800079803c64e00001e6000000a20, k55, k2, k29, k29, k2, k40, k2, k40, k261 + 0x40000000, k195 + 0x2000080000000, k255 + 0x200f0007c000000000000000040000000, k78, k91 + 0x16000000, k78, k69, k84, k69, k84, k92, k69, k92, k69, k69, k276 + 0x7e001f7fffff7fffdf9fffffffff000], [], [], [k545 + 0x8000000003ffffffd900014000600000001e00000007c04cfffffc03ffffff053ffd7fc03ffff5ffafffd8fffbfff5fffefffff9ffbfffe000000200, k393, k394, k505 + 0x3cbffff868f2fe1a1e5fffcad80000000000000000000000000000000000079800000000, k505 - 0x1e326ffff86800000000000000000000000000000000000000000000000, k505 - 0x7906801e50d000000000000000000000000000000000000000000000000000000, k493 + 0x3cbff0e64f72ffe1dcc00007980001e63cc03cbfff95b0079800016c7fffe386000000360, k493 + 0x3cbff0e64ebcbfe1af300000000001e63cc03cbfff95b0079800016c7fffe386000000360, k576, k509 + 0x5b200016d730000000000000000001e63cc03cbfdde33006a500016c800000b640000f660, k505, k574, k541 + 0xf00000fffc0000000300000003f0003d000000f03c000003d0000001c1eff801fbf3fe006f03ff801fff400003c00007dffbf101f7ff00387dffff1001000001e0e96ce4ff, k541 + 0xf00000fffbffffffff00000003efffbd000000703c00001bcfffffffc1eff801fbf3fe006f03ff801fff400003c00007dffbf101f7ff00387dffff1000e00001e0e8ece4ff, k524, k481, k502, k524 + 0x1f8000000700000001f80000003e0000001f8000000000000000000000003e00000000000000000000000000000000000000000000000, k478, k358 - 0xd4a0003528000d4a0000000000000e3d0000001c7a00, k403 + 0x3ada000eb6749bfffd26ffffa4e001d6c149f5b5e60eb76b6800000, k405 - 0x3cc0000f300b640002d900005b2001e61de6f98779af30f3075b400, k552 + 0xffffffff7fffffffd03ffff005fffff87fffffffbfff7ffe7ffffffe600007ffeffc0000b00000000dff402003dff007ff000081feffffc07fdfffffe523fffffce801f800, k575, k383 + 0x3bcd000ef33ffff49c00d2407ff8a69e6800779d528ef4321498000, k530 + 0x78fff000f03ffc001e00000001e3ffbff7ffffe80c00000001003ffe3fdfffffa07ff80000fff13fff1ffe002301ffe3fff204900000, k383 + 0x6a50003563cd06b3f33ffff0cfffdec6fff8a69e686ac79d7a6cf43214d4c00, k572 + 0x1fff83ffffffe10005fff8080000000200000000000000040000000100000001c00000004000000020000006000000000000000000000004000, k358 + 0xf300003cbffff86800000000000003cc000000079800, k349 - 0xd4a5b23cc0000d4a788cffffc303479f97ffc3b79dbcee601d7479dbcee600, k390, k375, k405 - 0x3cc0000f3000000000000000000001e600007987980f30f2f868000, k383 + 0xf3025fc07cd0101f34012f285cbdec77978a69e6800779d528ef4321498000, k400 + 0x3bcd000ef33ffff49c00b366fff10e9e6800779cd90ef4321498000, k383 - 0xf2fda0f5c311ae40cbff0db6034213886875961980eb862b3230bcdeb68000, k402 - 0x3cc0000f2ff0cffffc33ffff868001e600007983bcdf30f30798000, k358, k391, k392 + 0x3c64e00f20cff0d1e5ffff86800020450d00790a465d21c20d00000], [], [k395 + 0x3cc00016c80005b20001c8563ffc46fb8590cbfc340f307980001e60f3079bcc0, k406, k406 + 0x3cc0000f300001e5fffffffffffc340000000000000, k505 + 0x79433fffffffffffffffffffffffffffffffffffe56c00000000, k573, k478 + 0xf30f300001e6000079800000000007980001e6000000000000000000000000000, k481, k501, k478 + 0x1e60f300003cc00007980000000000f300001e60000000000000000000000000000, k478, k506 + 0x38f40006a50001a93fe21983c4865ffe219800000000000000001a9400000360, k357 - 0xd4a0003528000d4a0000000000000e3d0000001c7a00, k404 - 0xb640002d900005b2000000eb68001c7a00000075b400, k405 - 0xb640002d900005b2000001de68003ad9fffffffc3400, k556 - 0x7bffffffffffffffffffffffffffffffffffffffffffff807fffff001ffffff807fffffe0200000000000000000000000000000000000000000000000, k396, k396, 0x1e610237980001e6012fc001e600007980000f301e60f301e60f307983d398007b66001e600003d4339c4, k560 + 0x78000000f00000000780000001dfffff807fffffe0fffffff807fffffe020000000000000000000000000000000001e00000000000000, k547 + 0x7ffffffff3fffe00004000e00000002000020001ffffc01bffe7f00700047e054001ffe100005ffffb80000001a000100070000000060003002ef180, k395 + 0x1c8563ffc432fff10cbfc340f307980001e60f3079bcc0, k566 + 0x200000100000000000800000001f8003ffffe001000000000880000002100000400000000400000000fffc02003fffffbc4000001000000006bffffffffc3fffffff7ffff80, k400 + 0x788d001e2330cff49835a6e0067110846800f120a33825251c30000, k547, k530 + 0x787ff000f01ffc001e00000001e1ffbff7ffffe80c00000001003ffe3fdfffffa0fff800003ff11fff0ffe002303ffe1fff104900000, k547 + 0x400000000000000004000000000000000000000000000000000000000000000000000000000000000800000000000000000000, k402, k357 + 0xf300003cbffff86800000000000003cc000000079800, k349 - 0xe3d5b23cc0000e3d788cffffc303479f97ffe21890c486601c81890c486600, k404, k368, k405, 0x1e610237980001e600f30001e600007980000f301e60f307980f30f303d398007b66001e600003d4339c4, k544 + 0xff00000fff80000003f0000003fe005fd00000eff3f40005fcfe0001c01f7f8200003fdfbff07ff7fffc03fffc0001007effbfe01f7feffc07dfffff0010000020108ff66ff, k546 + 0x1fc0000007fb7ffe01fc0000001fc7ffd82001f001f7fffc0782801f001f7fffc083dffc140038007ffe3e003fff83e007ffe428300000, k400 + 0x1e60788d011123400f249bffc066fff110846800f120a51e25251c30000, k400 + 0x788d001e233ffff49c01a666fff110846800f120a51e25251c30000, k400 - 0x1e5fd2771f6f34d4dcbff0db64003f99000eef7b980e3edf5eaddadae3d0000, k402 + 0xf300003cc000079800000000000000f3000000000000, k396 + 0x2d8ff867fffe1af2fe37b52403bccf876f3400000016c7fc340000000000000, k357, k404 + 0xf300003cc00007980000000000001e60000000000000, k405 + 0xf300003cc0000797ffffffffffffc340000000000000]]⟩
+private def g0111 : PLift (Goal 0 1 1 1) := ⟨solve1 [[k220, k263 + 0x7000000000000, k228 + 0xff003f7fffffffffffff00000000000, k220, k236 + 0xfc003effffcffff3fff3fffd0000000, 0x10044403110020401000108004200802220109922, k249 + 0xfffdfffffffef7ffbdffbfdfffffef80, k17, k94, k17, k17, k27, 0x20a52024509e0, k27, k4, k44, k4, k44, k66, k149, k66, k149, k263, k209, k272 - 0x80001fffffffffff000, k75, k93, k75, 0x1002040003004000500010800420400410010d9a2, k81, 0x20a52024409e0, k81, k66, k88, k66, k88, k66, 0x1002040001004000100010800420400410010d9a2, k66, 0x1004c4000201400050001080042100042601099a2, k273 + 0x17000000000000000000000000000000, 0x1004c4000402400090001080042100042601099a2, 0x1004c4000301400050001080042100042601099a2, 0x100484000804400110001080042100042401099a2, k162 + 0x800200000100004010000000000000, 0x100484001008400210001080042100042401099a2, k115, k273, k115, k273 + 0x201000040000000000000000000000000, 0x1002040080404010100010800421000410010d9a2, k150, k171 + 0xf8003e0ffffffffff000, k150, k279 + 0xffffdfffffffef7ffbdfbffe17fffef80, k153 + 0x100003fffff7fffe0ffffffffff000, k253 + 0xffffffffff0fffc400f000000000000, k142 + 0x2000000400010000400effffc0000000, k211 + 0x6032000c7fffffc0400ff00000004000, k211 + 0xe072001c7fffffc0400ff00000004000, k115, k252 - 0x6fe0000000f0003bff0ffdfffffff80, k115, k265 - 0x1f083fc1f07fff9ffff000, k150, k150], [k497 - 0x7980000000000000000003cbfffffff867fffffffffffffff8680000000360, k507, k489 + 0x79800016c9e5fe1a7980000f2ffffff49c00000007980000000000000000000000040200, 0x2073a0c4089e0, k514, 0x2073a0c4089e0, k109, k45, k146, k45, k109, k514 - 0x5b20000000000000000000000000000000000001c7a00071e8000000000000000, k109, k145, k146, k501 - 0x3cbffffffffffffffe1af33c46bcbfff95afffffffffffffff86bcc00000360, k514 + 0x16c80005b200000000005b200016c8000779a000000000, k493 + 0x3cbff0deb772ffe1dcc000079801e60000798000000000079800016c80005b20000000000, k482, k506 + 0x1a940006a50001a93ffffffffffffffe21980000000000000007943400000000, 0x20e720c4089e0, k549 + 0x7f800000ff0000001fe0000001fdffffff007f81dfc07ffffffffff80dfc01fe07ff007fffffc100003ff01bf813fc01fffcfffe00000, 0x20e720c4089e0, k109, k6, k7, k6, k5, k5, k7, k7, 0x206220c4089e0, 0x206220c4089e0, k265 - 0x20083c020080001ffff000, k45, k47, k45, k47, k577 + 0x15cb17affffffa98b6febfffff545b3d7fffffa9809ffffffff008fd87fffffe50301d6b6a7681bf0faada9da06fc3fed1423511769d61a4da06fc3fd56d4ed037e1faada9d959fdab962f6000000ae58bd7fffffffac349b288bba67f5fffaee890980a000567f60d83e6ffa984d93830000000acfec0000000154958a0004bb4dbf6000015a2357ba000000009f7ad8ffffff28c50e47da8740, k47, k510 + 0x1a940006a4ffffcad8006a500016c8000779a000000000, 0x1004c4013100402610008080402001040041099a2, 0x1004c4013100402610008080402002040081099a2, k144, k151, k146, k152, k144, k549 + 0x7ff80000fff000001ffe000001ffdffffff007f80dfc07ffffffffff87dfc01fe03ff80000000c00000000ffc1beffe0007fc040000000, k145, k568, k146, k568, k514 - 0x3cbffff867fffffffffe937fffa4dffffffffffa4dfffe937fff8866000000000, k240 + 0x1ffff8fffe4000000, k240 + 0x1ffff9fffe8000000, k144, k151, k146, k152, k144, k549 + 0xfff800003ff000000ffe000003ffdffffff007f80dfc07ffffffffff87dfc01fe03ff80000000c00000000ffc1beffe0007fc040000000, k145, k568, k146, k568], [k220 + 0x4000000000000000, k273 + 0x300efe03c0000000003ff7ffe03fffff80, k215 + 0x2ff003fc000000004000000004000000, k229 + 0x2ff003f4000000004000200004000000, k236 + 0xfc003effffcffff7fff3fffd0000000, k230 + 0x30800003f07ffcffff7ff03fde20003f80, k236 + 0x8fc003effffcffff7fff3fffe0000000, k207 + 0x100007fffc003f0000000, k263 + 0x4000000000000000, k35, k94, k35, 0x100064033f9f2000d000108008200c0267c109d22, k57 - 0x6000000, 0x20e52024709e0, k57 - 0x6000000, k4, k87 + 0x40000, k4, k87 + 0x40000, k66, k488, k66, k488, k255 + 0x20ff003fbff00ffc08000000040000000, k506 + 0x97a3401e50d0001a93fe1a797f869e5fe1a3cbfffffffe2198007943400000000, k210 + 0x1000000000003f8000000, k226 + 0xc01e0007fffef7fffdffffe3fffff380, k215 + 0x12030001c000000004000000404000000, k117, k257 - 0x1fffffc00000000, k117, k255 + 0x200f0007bff00ffc08000000440000000, k488, k488, k75, k93, k75, 0x1002040005004000900020800820400410010dba2, k81, 0x20a52024409e0, k81, k66, k88, k66, k88, k66, 0x1002040001004000100020800820400410010d9a2, k66, k279 - 0x80001fffffe80001000], [k220, k229 + 0xff003f4000000008000000000000000, k207 - 0x400010000000, k207, k207 + 0x10000000, k17, k253, k17, k0, k27 - 0x2000000, k27 - 0x2000000, k0, k46, k0, k46, k140, k140, k51, k253, k51, k2, k29, k29, k2, k46, k2, k46, k142, k142, k37, k37, k0, k30, k167, k30, k0, k0, k431, k170, k442, k51, k51, k2, k29, k168, k29, k2, k46, k2, k46, k439, k426 + 0x6a500038ecc3271ca9210ca19c52bc128a5379d529de8295050c52800000000, k436, k432, k443], [k236 + 0xfc003f000000000000f0003c0000000], [], [k236 + 0x8fc003f000000001000f0003c0000000], [k17, k252 - 0x1e7f0003c00000003bff9000000000000, k17, k17, k36, k513, k36, k17, k54, k37, k54, k509 + 0xe3d797fc35e5ff0d7981e600000f2fffddd5e5ffffffffc340000d4a000000000, 0x1e613495c81065720000f3111600025f800088b2691cd9a0c7273001e9d398007be91c7e80c71bd433664, k512, k153 + 0x100003fffef7fffe0ffffffffff000, k254, k17, k512 + 0xf316c80005b2000079800000000000000001e5fe19ffff867fffe386000000000, k17, k17, k36, k230 - 0x4ff0000780000000800fc021bfffc080, k36, k17, k54, k37, k54, k142 + 0x300e0008000000007ffeffe3bfffff80, k509 + 0x1d6ee5ffc3b97ff0df301e600000f2fffddd7cbffffffffc340000d4a0000408c0, k143, k31, k31, k3, k48, k3, k48, k143, k143], [k19, k254, k19, k254, k33, k68, k33, k8, k48, k8, k48, k68, k151 + 0xfc003f0000000, k68, k151 + 0xfc003f0000000], [k237 - 0xe00e00038000003dfff07ffc1fffc000, k237 - 0xbffdffff8000003dfff07ffc1fffc000, k413 + 0x3c468000000003c47730f11dcbffff868f193067ccbc1a0079067cad61a00, k58 + 0x50000, k168 + 0xe000380000000, k58 + 0x50000, k3, k3, k421 + 0x38fb980f2f0d038f4ef423d7890cc075c2441e56362fbb87779af28e13fe0, k170 + 0x10000400000000, k421 + 0x38f4000f3000038f4ef423d7890cc075c2441e56362fb209779af28e13fe0], [k19, 0x20632084089e0, k95, 0x20632084089e0, k312, k45, k47, k45, k95, k95 - 0x40000, k95, k95 - 0x40000, k47, k441 + 0x1e5fffff0cfff8a4ebab6c80794a5126d00b9fd2b11bf32eae2b6f1ebaddc0, k47, k19, 0x2052a084089e0, k583, 0x2052a084089e0, k46, k45, k45, k46, k46, k46, k33, k68, k33, k8, k48, k8, k48, k68, k68], [], [], [k504, k522 + 0x797ffff0d05b20000797fffffffffffffffffffffffffffffffffffffffc34000, k520 - 0x79800000000f2149f9801e22e4dffc33fdff6bff86bcbfffa4e3ca937ffe2197e8d17bffffffe80, k483, k413 + 0x78ab5886234001d8b594bd00d82f5e5895900dc30862524292e930862432c340, k489, k522 + 0x5b20000797fffffffffffffffffffffffffffffffffffffffc34000, k489], [], [k498, k500 + 0xf3000d33b18174180003cc000000000, k501 + 0x3cbfff95a95affff2b5fffcad81e50d0079433ffffffff86f97fe1af3000000000000000, k499, k500, k541 + 0x1f00000007c0000000700000001fc03c2000200f01c00100c20000003c1effbfffff1feffeffc7f8fffff0803ffbff2002001effffbff1ff800005f00000001ffe0e0f07400, k497 + 0xf2fff8e17ffe38600003cc000000000, k497, k519 + 0x3cc0000000000000000000000000079800000000001e5f869e600001e5f8687980000000, k520 - 0x3cc0001e600f2e94ce201e580ce002d8fe19ffff86bcc0000f33d21c500006a4e94abf3ffff0b80, 0x1e617dda580001e60001e6204600081180010232fba67379800f300003d7ee967980001e7e6003d4339c4, k519 + 0x79800000000000000001e5ffffffff868f300000000, k519, k503, k483, k506 + 0x38f40006a50001a940000003cbfffffe21980000000000000007943400000360, k413 + 0x789c2886234001d7c28d2500d6494f28d2500dc3076f524292e93076f3b94340, k489, k489]]⟩
+private def g0112 : PLift (Goal 0 1 1 2) := ⟨solve1 [[k217 - 0xf0003c000000, k255 + 0x7000000000000, k228 - 0x3ff00ffc04000100000000000, k215, k199 + 0xfff83fffff803fdfffffffffff000, k229 + 0x1ffffff8000000004000200004000000, k191 + 0xe0003fffff7dffdff7fdfdfffef80, k236 - 0x30000c000000000000c00030000000, k199 + 0xfff83fffff81ffdfffffffffff000, 0x10006402180120005000408020200c02030109d22, k215, k255 - 0xf0003c0000f00000000000, k242 - 0x8000200000000001000, k266 - 0xe0083801ffeffffffff000, k199 + 0xfff83fffff83ffdfffffffffff000, k276 - 0x1000040080082001f7fffe80001000, k236 - 0x30000bff03ffc10000c00030000000, k276 - 0x1000040000080001f7fffe80001000, k242 + 0xfffe000000f7f83dfdffbfdfffffef80, k215 - 0x1ffdffffff00ffc03ff00fdfffffff80, k255, k199 + 0xfff8400fff83ffe007ffffffff000, k266 - 0x80001fffffffffff000, k276 + 0xfffedfffbfffff7fffdfbffe17fffef80], [k508 + 0x1de6800779a001de680000000000000000000000000000], [k215 + 0x400ff003fc000000000000000, k273 + 0x2fff0dffc800ff003fbff7ffe03fffff80, k215 + 0x2000000400ff003fc000000004000000, k215 + 0x4000000000000000000000000, k203, k229 + 0x1ffffffc000000004000200004000000, k191 + 0xe0007fffff7dffdff7fdfdfffef80, k236 - 0x300008000000000000c00030000000, k203 + 0x1c0000000000000000, 0x10006402180120009000408020200c02030109d22, k210, k226 + 0x23fee0000000df8037dffffe03ffff380, k244 - 0x80001ffffffe8001000, k226 + 0x1df8077e00000077fff000, k203 + 0x3c0000000000000000, k236 - 0x300007ff03ffc10000c00030000000, k238 + 0x2ffff000007ff8f7c03dffffe200002f80, k276 + 0xfffedffffff7ff7e3fdffffe17fffef80, k230 + 0x30700ffff87ffcffff7ff03fde20003f80, k256 + 0xfffcfffe7fff3fffd0000c00230000000, k203 + 0xfffee00000000001bffffffe1ffffff80, k256 + 0xfffcfffe7fff3fffe0000c00230000000, k230 + 0x31700ffff87fffffff7ff03fde40003f80, k276 + 0xfffedffffff0ff7c3fdffffe17fffef80, 0x100484020002400090008082402090042001099a2, k276 - 0xe0083801fffffe80001000, k203 + 0xfffee00000040001bffffffe5ffffff80, k232 + 0xffee000000fbf83efdffffe017ffef80, k228, 0x1e613597f800097e0f30002046000811800102326b20fcc0f30f307983d5ac8379803cde600f33d473bc4, k210 + 0x100000000000000000000, k210 - 0x8000000000000000, k232 + 0xbfedfffffffff7fffdffffe00fffef80, k236 + 0xbfcffff800000000ffff3fffe8000000, k210, k228 + 0xf0003c000000000000000, k244 - 0x8000200000000001000, k215 + 0x20000004000f0007c000000004000000, k255 + 0x4000000000000000000000000, k236 + 0xffcffff800fc003effff4003f0000000, k255 + 0x200000004000000000000000040000000, k191 + 0xe000800fff81ffdff7fe3dfffef80, k276 - 0x80001fffffe80001000], [k215, 0x1e60f6d39800f4e60f3079897e00025f800088b0001e9cc007a73001e9ce046079f9801e61e603d433304, k229, k215, k236 - 0x30000c00030000c000c00030000000, 0x10044403110120005000108004200802220109922, k242 + 0xfffdfffffff8f7fe3dffbfdfffffef80, k215, k255 - 0xff003fc000000000000000, k199 + 0xfff840000f8003e007ffffffff000, k266 - 0x10000000ff083fc1fffffffffff000, k515, 0x1000cc02020120065000808060200102004109922, k555, 0x1000fc02040120079000408060200102008109f22, k183, k258 - 0x200000000000000, k493, k258 - 0x1fffffff0000000, k183, k183, k215 + 0x8000000004000000000000000, k491 + 0x7f32001e5fe1a78c9c01e5fe1a3c82c67fffe938016c9e5ffffffac0, k229 + 0x4000000000000000, k229 + 0x20200000000000004000200004000000, k236 - 0x200004000300008000c00030000000, 0x1004640311012000d000108008200402220109d22, 0x1000640210012000d000108008200402020109d22, k229 + 0x20200000000000003ffff00004000000, k255 + 0x200007ff00ffc08000000000000000, k243 - 0x8000200000000001000, k266 - 0xffffc00fe083f81fffffffffff000, k215, k229 + 0x8000000000000000, k175, k176, k176 + 0x10000000, k175, k176 + 0xc00030000000, k181, k176 + 0xc00070000000, k501 + 0xf28e106801e50cfffffffffffffc34000000000000000000000000079433fffffca0, k494, k494 + 0x79800000000000000000000f300003cc0000f2fff8866000000000000000000000003cc00, k492, k508, k575 + 0xf04f53dbdafffff88ca6ddcd490f715b34968f6f6ddcd6146532db5659000000000000035428fff7fff36d596b827b85d6a6c00ec902e864c81ee47562807ab4758d079543901cad5d53cc9f6e0dd69b40bc81978ce532f8d3d7447a3b4b5a6cf40b53e4b8653bfb5adf4ebf, k555 + 0x800000000000000000080000fffe0001000180000000200ffbffdc0fef000400fe4001401fdfffb00004002000000002ffff4001400000007000408180, k556 - 0xfbffffffff880000006fffffc4ffd000073ffdffff4fffffffe1ffdfc00403c7f00107f7fe00803e7fe0200f9ffffc00e2000000388000000e800020020108fc80ff, k181, k182, k181 + 0x800020000000, k181, k182 + 0xc00030000000, k181, k181 + 0x2000080000000, k215 - 0x1ffdff83ffe0fff83fffffdfffffff80, k577 + 0x159fd7fffffffa9809ffffffff5301400000000000000000000567f600000003b7791ea6028081bf0faada9d80000029e5b28a796c9d61a4d8acfebfda284625d7b9faee896159fd80567f5fda28460567f5f68a11800000002b3f5a2d9ebfaee890ada9d7fffffff3d6167fa980a000000000002b3faffffdf9036980a000a2296ebdfb000000567f60000159fcd3013fffffefc81dfe638bd00, k226 + 0x78001df8077dfffffffffff000, k201, k268, k268 + 0x400010000000, k201, k268 + 0xc00030000000, k201 + 0x2000000000000, k215 - 0x1ffdffffffffffc03fffffdfffffff80, k555 + 0x200000000800000000000000000080004fffe0001000100000000200ffbffdc07ef000401fe4001403fdfffb00004002000000002ffff400140000000700040a180, k226 - 0x7c08200000000001000, k184, k185, k460 + 0x3cc012fb8683cc3cc00007a720d1e9d010d180001e675b1271f643460003cc22a40, k185 + 0x800020000000, k184, k184 + 0x2000080000000], [k219 - 0x1f00ffc04000000, k255 - 0x1ffcdfff40000003bfff0ffdc3fffff80, k228 + 0x30000800000000400fe003f8000000, k219 - 0x200000000000000, k556 - 0xfdffffffff880000006ff7ffc4ffd000103ffbfffe5000000021ffbfffc403dffffd07ffffff803fffffe01007ffbc00e1fff000407ffe000f000000020108fca0ff, k229 + 0x20300004000000008000000000000000, k205 - 0x10000000400010000020000000, k205 - 0x1000000040000fc00010000000, k205 - 0x1000000040000fc00000000000, k205 - 0x10000000400010000010000000, k236, k233 - 0x80001ff400000001000, k236 + 0x40000000, k236 + 0xf0003c0000000, k277 + 0xfffbdfff00000001c000effe1ffffff80, k246 + 0xffbdffeffffbf7fffe0fbfe3efffef80, k236 + 0xf0003c0000000, k256 - 0xffffffffffff03ffc10000000, k205 + 0x1fff0000fffc000000023e0000080, k266 + 0x30000bff1ff7c7fe0e000380001000, k277 + 0xfffbdffefffc0001c000effe1ffffff80], [], [k219 + 0xffffffffffe0ff003fc000000, k242 + 0x3002e001bfffff803fdff8fdfe3ffef80, k273 + 0x2fff3dffe0007f0023bff7ffe03fffff80, k232 + 0x3001e0017fffff804fdffcfdfffffef80, k206 - 0x8040200000000001000, k256, k199 + 0x2003dff9ffffff803fe07ffe1ffffef80, k256 + 0x10000000, k256 + 0x400010000000, k273 + 0x2fff3dffe0007f0023bff0ffde3fffff80, k277, k277 + 0xfffe80000000, k199 + 0x2003dff9ffffff843fe03ffe1ffffef80, k215 + 0x2030001c00000000400ff003fc000000, k219 + 0xffffffffffe00000000000000, k493 + 0x3cc0000eb6bb5361dcc000079801e600000079801e04e0000797a4dfffffe385fffffebc0, k215 + 0x4030001c000000008000000004000000, k205 - 0x400010000020000000, k205 - 0x40000fc00010000000, k205 - 0x40000fc00000000000, k205 - 0x400010000000000000, k246 + 0xffbdfffffffff7fffe00bfe02fffef80, k246 - 0x80001ff3ffff0001000, k232 + 0x1801e0017fffff801fe00bfe077ffef80, k236 + 0x1000000000000f0003c0000000, k205 + 0xfffffffffffffffe000000003e0000000, k233 + 0xfffe000ffffff800fe0fbfe3efffef80, k205 + 0xffffffffffffffc200000003e0000000, k256 + 0xfc003f0000000, k256 + 0x40000fc003f0000000, k255 + 0x20030001bff0fffc8000f0003c0000000, k205 + 0x3e0000000, k277 + 0x1c000f000200000000], [k496], [k261 + 0xf0003c0000000], [k196 + 0xf0003c0000000], [k255 + 0x200f0007c00000000000f0003c0000000], [], [], [], [], []]⟩
+private def g0113 : PLift (Goal 0 1 1 3) := ⟨solve0 []⟩
 
 /-
 FAR nonhalting certificates for write-1 transition at state 1 blank, hole at (3, 1).
 Every machine in this branch either halts at the missing (1, 1) entry within
 107 steps or hits a leaf certified by a finite automaton invariant.
 -/
-
-namespace OMA.BB4HoleS3A1
-
-open Turing Turing.BusyBeaver
-
-abbrev Symbol := Fin 2
-abbrev State := Fin 4
-abbrev Machine4 := Machine Symbol State
-
-structure Move where
-  state : State
-  write : Symbol
-  left : Bool
-  deriving DecidableEq
-
-structure Table where
-  t00 : Option Move
-  t01 : Option Move
-  t10 : Option Move
-  t11 : Option Move
-  t20 : Option Move
-  t21 : Option Move
-  t30 : Option Move
-  t31 : Option Move
-
-def Table.get (tb : Table) (q : State) (a : Symbol) : Option Move :=
-  match q.val, a.val with
-  | 0, 0 => tb.t00
-  | 0, _ => tb.t01
-  | 1, 0 => tb.t10
-  | 1, _ => tb.t11
-  | 2, 0 => tb.t20
-  | 2, _ => tb.t21
-  | _, 0 => tb.t30
-  | _, _ => tb.t31
-
-def Table.set (tb : Table) (q : State) (a : Symbol) (m : Move) : Table :=
-  match q.val, a.val with
-  | 0, 0 => { tb with t00 := some m }
-  | 0, _ => { tb with t01 := some m }
-  | 1, 0 => { tb with t10 := some m }
-  | 1, _ => { tb with t11 := some m }
-  | 2, 0 => { tb with t20 := some m }
-  | 2, _ => { tb with t21 := some m }
-  | _, 0 => { tb with t30 := some m }
-  | _, _ => { tb with t31 := some m }
-
-def Move.flip (m : Move) : Move := { m with left := !m.left }
-
-def Table.flip (tb : Table) : Table :=
-  ⟨tb.t00.map Move.flip, tb.t01.map Move.flip,
-   tb.t10.map Move.flip, tb.t11.map Move.flip,
-   tb.t20.map Move.flip, tb.t21.map Move.flip,
-   tb.t30.map Move.flip, tb.t31.map Move.flip⟩
-
-theorem Table.get_set_self (tb : Table) (q : State) (a : Symbol) (m : Move) :
-    (tb.set q a m).get q a = some m := by
-  fin_cases q <;> fin_cases a <;> rfl
-
-theorem Table.get_set_ne (tb : Table) {q q' : State} {a a' : Symbol} (m : Move)
-    (h : (q', a') ≠ (q, a)) : (tb.set q a m).get q' a' = tb.get q' a' := by
-  fin_cases q <;> fin_cases a <;> fin_cases q' <;> fin_cases a' <;>
-    first | rfl | exact absurd rfl h
-
-theorem Table.get_flip (tb : Table) (q : State) (a : Symbol) :
-    tb.flip.get q a = (tb.get q a).map Move.flip := by
-  fin_cases q <;> fin_cases a <;> rfl
-
-structure Position where
-  state : State
-  ls : List Symbol
-  head : Symbol
-  rs : List Symbol
-  deriving DecidableEq
-
-def startPos : Position := ⟨0, [], 0, []⟩
-
-def push (a : Symbol) (xs : List Symbol) : List Symbol :=
-  match a.val, xs with
-  | 0, [] => []
-  | _, xs => a :: xs
-
-def symHead : List Symbol → Symbol
-  | [] => 0
-  | x :: _ => x
-
-theorem symHead_eq_headI (xs : List Symbol) : symHead xs = xs.headI := by
-  cases xs <;> rfl
-
-def Position.move (c : Position) (m : Move) : Position :=
-  if m.left then ⟨m.state, c.ls.tail, symHead c.ls, push m.write c.rs⟩
-  else ⟨m.state, push m.write c.ls, symHead c.rs, c.rs.tail⟩
-
-theorem mk_push (a : Symbol) (xs : List Symbol) :
-    ListBlank.mk (push a xs) = (ListBlank.mk xs).cons a := by
-  fin_cases a
-  · cases xs with
-    | nil => exact (ListBlank.cons_head_tail (ListBlank.mk ([] : List Symbol))).symm
-    | cons x xs => exact (ListBlank.cons_mk 0 (x :: xs)).symm
-  · exact (ListBlank.cons_mk 1 xs).symm
-
-def Position.view (c : Position) : Cfg Symbol State :=
-  ⟨some c.state, ⟨c.head, ListBlank.mk c.ls, ListBlank.mk c.rs⟩⟩
-
-theorem view_start : startPos.view = Machine.init [] := rfl
-
-def Move.command (m : Move) : Option (Option State × Stmt Symbol) :=
-  some (some m.state, Stmt.write m.write (if m.left then Dir.left else Dir.right))
-
-def Matches (M : Machine4) (tb : Table) : Prop :=
-  ∀ q a m, tb.get q a = some m → M q a = m.command
-
-theorem matches_set {M : Machine4} {tb : Table} {q : State} {a : Symbol} {m : Move}
-    (hm : Matches M tb) (h : M q a = m.command) : Matches M (tb.set q a m) := by
-  intro q' a' m' hh
-  by_cases e : (q', a') = (q, a)
-  · rcases Prod.mk.inj e with ⟨rfl, rfl⟩
-    rw [Table.get_set_self] at hh
-    exact (Option.some.inj hh) ▸ h
-  · rw [Table.get_set_ne tb m e] at hh
-    exact hm q' a' m' hh
-
-theorem step_move {M : Machine4} {tb : Table} (hm : Matches M tb) (c : Position) (m : Move)
-    (h : tb.get c.state c.head = some m) :
-    M.step c.view = some (c.move m).view := by
-  have he := hm c.state c.head m h
-  cases m with
-  | mk q a d =>
-    cases d <;> simp [Position.view, Machine.step, he, Move.command, Position.move,
-      Tape.write, Tape.move, mk_push, symHead_eq_headI]
-
-structure TapeDFA where
-  extraStates : ℕ
-  code : ℕ
-
-abbrev TapeDFA.size (D : TapeDFA) : ℕ := D.extraStates + 1
-
-def TapeDFA.next (D : TapeDFA) (a : Symbol) (l : Fin D.size) : Fin D.size :=
-  ⟨(D.code * D.size / D.size ^ (2 * l.val + a.val)) % D.size,
-    Nat.mod_lt _ (Nat.succ_pos _)⟩
-
-theorem TapeDFA.blank (D : TapeDFA) : D.next 0 0 = 0 := by
-  apply Fin.ext
-  simp [TapeDFA.next]
-
-structure Certificate where
-  mirror : Bool
-  dfa : TapeDFA
-  edges : ℕ
-  blankReach : ℕ
-
-abbrev Node (cert : Certificate) := Option (State × Fin cert.dfa.size)
-
-def nodeId (cert : Certificate) : Node cert → ℕ
-  | none => 4 * cert.dfa.size
-  | some (q, l) => q.val * cert.dfa.size + l.val
-
-def Certificate.edgeRow (cert : Certificate) (p : Node cert) (a : Symbol) : ℕ :=
-  match p with
-  | none => 2 ^ (4 * cert.dfa.size)
-  | some _ => (cert.edges / 2 ^ ((2 * nodeId cert p + a.val) * (4 * cert.dfa.size + 1))) %
-      2 ^ (4 * cert.dfa.size + 1)
-
-def Certificate.edge (cert : Certificate) (p : Node cert) (a : Symbol)
-    (q : Node cert) : Bool :=
-  (cert.edgeRow p a).testBit (nodeId cert q)
-
-theorem edge_none (cert : Certificate) (a : Symbol) (q : Node cert) :
-    cert.edge none a q = q.isNone := by
-  unfold Certificate.edge Certificate.edgeRow
-  simp only [Nat.testBit_two_pow]
-  rcases q with _ | ⟨q, l⟩
-  · simp [nodeId]
-  · have hq : q.val ≤ 3 := Nat.le_of_lt_succ q.isLt
-    have hne : 4 * cert.dfa.size ≠ q.val * cert.dfa.size + l.val := by
-      have : q.val * cert.dfa.size ≤ 3 * cert.dfa.size := Nat.mul_le_mul_right _ hq
-      omega
-    simp [nodeId, hne]
-
-def Certificate.onBlank (cert : Certificate) (p : Node cert) : Bool :=
-  cert.blankReach.testBit (nodeId cert p)
-
-def unpack (val : ℕ) : Certificate :=
-  let extra := val / 2 % 16
-  let size := extra + 1
-  let dfaBase := size ^ (2 * size - 1)
-  let payload := val / 32 / dfaBase
-  let width := 4 * size + 1
-  let initialBase := 2 ^ width
-  ⟨val % 2 == 1, ⟨extra, val / 32 % dfaBase⟩, payload / initialBase, payload % initialBase⟩
-
-def nodes (cert : Certificate) : List (Node cert) :=
-  none :: (List.finRange 4).flatMap fun q =>
-    (List.finRange cert.dfa.size).map fun l => some (q, l)
-
-theorem allFin {n : ℕ} {p : Fin n → Bool} (h : (List.finRange n).all p = true)
-    (a : Fin n) : p a = true := (List.all_eq_true.mp h) a (by simp)
-
-theorem allNodes {cert : Certificate} {p : Node cert → Bool}
-    (h : (nodes cert).all p = true) (a : Node cert) : p a = true := by
-  refine (List.all_eq_true.mp h) a ?_
-  rcases a with _ | ⟨q, l⟩ <;> simp [nodes]
-
-def checkBlank (cert : Certificate) : Bool :=
-  cert.onBlank (some (0, 0)) && !cert.onBlank none &&
-    (nodes cert).all fun p =>
-      if cert.onBlank p then
-        let row := cert.edgeRow p 0
-        (nodes cert).all fun q => !row.testBit (nodeId cert q) || cert.onBlank q
-      else true
-
-def checkAt (tb : Table) (cert : Certificate) (q : State) (a : Symbol)
-    (l : Fin cert.dfa.size) : Bool :=
-  let p : Node cert := some (q, l)
-  let pRow := cert.edgeRow p a
-  match tb.get q a with
-  | none => pRow.testBit (4 * cert.dfa.size)
-  | some m =>
-    if m.left then
-      (List.finRange cert.dfa.size).all fun l' => (List.finRange 2).all fun a' =>
-        if Nat.beq (cert.dfa.next a' l').val l.val then
-          let sRow := cert.edgeRow (some (m.state, l')) a'
-          (nodes cert).all fun s =>
-            if sRow.testBit (nodeId cert s) then
-              let swRow := cert.edgeRow s m.write
-              (nodes cert).all fun t => !swRow.testBit (nodeId cert t) || pRow.testBit (nodeId cert t)
-            else true
-        else true
-    else pRow.testBit (nodeId cert (some (m.state, cert.dfa.next m.write l)))
-
-def checkMachine (tb : Table) (cert : Certificate) : Bool :=
-  (List.finRange 4).all fun q => (List.finRange 2).all fun a =>
-    (List.finRange cert.dfa.size).all fun l => checkAt tb cert q a l
-
-def checkCertificate (tb : Table) (val : ℕ) : Bool :=
-  let C := unpack val
-  checkBlank C && checkMachine (if C.mirror then tb.flip else tb) C
-
-def CertProp (N : Machine4) : Prop :=
-  ∃ (n m : ℕ) (x : Fin n) (y : Fin m) (L : Fin 2 → Fin n → Fin n)
-      (R : Fin 2 → Fin m → Fin m) (S : Fin 4 → Fin 2 → Fin n → Fin m → Bool),
-      L 0 x = x ∧ R 0 y = y ∧ S 0 0 x y = true ∧
-      ∀ q a s t i j, S q a (L s i) (R t j) = true →
-        ∃ r w d, N q a = some (some r, Stmt.write w d) ∧
-          (match d with
-           | .left => S r s i (R w (R t j))
-           | .right => S r t (L w (L s i)) j) = true
-
-section CertSound
-open Classical in
-private def stepSubset (cert : Certificate) (a : Symbol) (B : Node cert → Bool) : Node cert → Bool :=
-  fun p => decide (p = none ∨ ∃ q : Node cert, B q = true ∧ cert.edge p a q = true)
-
-private theorem stepSubset_mono {cert : Certificate} {a : Symbol} {B₁ B₂ : Node cert → Bool}
-    (hle : ∀ p, B₁ p = true → B₂ p = true) :
-    ∀ p, stepSubset cert a B₁ p = true → stepSubset cert a B₂ p = true := by
-  intro p hp
-  simp only [stepSubset, decide_eq_true_eq] at hp ⊢
-  rcases hp with rfl | ⟨q, hq, he⟩
-  · exact Or.inl rfl
-  · exact Or.inr ⟨q, hle q hq, he⟩
-
-private theorem iter_fixpoint {α : Type} [Fintype α] [DecidableEq α]
-    (f : (α → Bool) → (α → Bool))
-    (hmono : ∀ B₁ B₂, (∀ p, B₁ p = true → B₂ p = true) → ∀ p, f B₁ p = true → f B₂ p = true) :
-    let B := f^[Fintype.card α] (fun _ => false)
-    f B = B := by
-  have hle_step : ∀ k p, (f^[k] (fun _ => false)) p = true → (f^[k + 1] (fun _ => false)) p = true := by
-    intro k
-    induction k with
-    | zero => intro p hp; simp at hp
-    | succ k ih =>
-      intro p hp
-      rw [Function.iterate_succ_apply'] at hp ⊢
-      exact hmono _ _ ih p hp
-  have hcard_le : ∀ k, (Finset.univ.filter fun p => (f^[k] (fun _ => false)) p = true).card ≤ Fintype.card α :=
-    fun k => Finset.card_filter_le _ _ |>.trans (by simp)
-  by_contra hne
-  have hstrict : ∀ k ≤ Fintype.card α,
-      k ≤ (Finset.univ.filter fun p => (f^[k] (fun _ => false)) p = true).card := by
-    intro k hk
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have hk' : k ≤ Fintype.card α := Nat.le_of_succ_le hk
-      have ihk := ih hk'
-      have hne_k : f^[k] (fun _ => false) ≠ f^[k + 1] (fun _ => false) := by
-        intro heq
-        apply hne
-        have heq' : f (f^[k] (fun _ => false)) = f^[k] (fun _ => false) := by
-          simpa [Function.iterate_succ_apply'] using heq.symm
-        have hstay : ∀ m, f^[k + m] (fun _ => false) = f^[k] (fun _ => false) := by
-          intro m
-          induction m with
-          | zero => rfl
-          | succ m ihm =>
-            rw [← Nat.add_assoc, Function.iterate_succ_apply', ihm]
-            exact heq'
-        obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hk'
-        have h1 : f^[Fintype.card α] (fun _ => false) = f^[k] (fun _ => false) := by
-          rw [hd]; exact hstay d
-        have h2 : f^[Fintype.card α + 1] (fun _ => false) = f^[k] (fun _ => false) := by
-          rw [hd, Nat.add_assoc]; exact hstay (d + 1)
-        change f (f^[Fintype.card α] (fun _ => false)) = f^[Fintype.card α] (fun _ => false)
-        rw [← Function.iterate_succ_apply' f (Fintype.card α), h1, h2]
-      have hex : ∃ p, (f^[k] (fun _ => false)) p = false ∧ (f^[k + 1] (fun _ => false)) p = true := by
-        by_contra hall
-        push Not at hall
-        apply hne_k
-        funext p
-        cases hpk : (f^[k] (fun _ => false)) p
-        · cases hpk1 : (f^[k + 1] (fun _ => false)) p
-          · rfl
-          · exact absurd hpk1 (by simp [hall p hpk])
-        · exact (hle_step k p hpk).symm
-      obtain ⟨p, hp0, hp1⟩ := hex
-      have hsub : (Finset.univ.filter fun q => (f^[k] (fun _ => false)) q = true) ⊂
-          (Finset.univ.filter fun q => (f^[k + 1] (fun _ => false)) q = true) := by
-        rw [Finset.ssubset_iff_of_subset]
-        · exact ⟨p, by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact hp1,
-            by simp only [Finset.mem_filter, Finset.mem_univ, true_and, hp0]; exact Bool.false_ne_true⟩
-        · intro q hq
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
-          exact hle_step k q hq
-      have hlt := Finset.card_lt_card hsub
-      omega
-  have hfull := hstrict (Fintype.card α) (le_refl _)
-  have hle_full := hcard_le (Fintype.card α)
-  have heq_card : (Finset.univ.filter fun p => (f^[Fintype.card α] (fun _ => false)) p = true).card = Fintype.card α :=
-    le_antisymm hle_full hfull
-  have hall_true : ∀ p, (f^[Fintype.card α] (fun _ => false)) p = true := by
-    have hset := Finset.eq_univ_of_card _ (by simpa using heq_card)
-    intro p
-    have hp : p ∈ Finset.univ.filter fun q => (f^[Fintype.card α] (fun _ => false)) q = true := by
-      rw [hset]; exact Finset.mem_univ p
-    simpa using hp
-  apply hne
-  funext p
-  change f (f^[Fintype.card α] (fun _ => false)) p = f^[Fintype.card α] (fun _ => false) p
-  have hp' := hle_step (Fintype.card α) p (hall_true p)
-  rw [Function.iterate_succ_apply'] at hp'
-  rw [hall_true p, hp']
-
-private theorem fixpoint_sub_onBlank {cert : Certificate} (hb : checkBlank cert = true) :
-    let B := (stepSubset cert 0)^[Fintype.card (Node cert)] (fun _ => false)
-    ∀ p, B p = true → cert.onBlank p = false := by
-  simp only [checkBlank, Bool.and_eq_true_iff, Bool.not_eq_true_eq_eq_false] at hb
-  obtain ⟨⟨_, hsink⟩, hclosure⟩ := hb
-  intro B p hp
-  have hstep : ∀ (C : Node cert → Bool), (∀ q, C q = true → cert.onBlank q = false) →
-      ∀ q, stepSubset cert 0 C q = true → cert.onBlank q = false := by
-    intro C hC q hq
-    simp only [stepSubset, decide_eq_true_eq] at hq
-    rcases hq with rfl | ⟨r, hr, he⟩
-    · exact hsink
-    · have hr0 := hC r hr
-      cases hqb : cert.onBlank q
-      · rfl
-      · have ht := allNodes hclosure q
-        simp only [hqb, if_true] at ht
-        have hn := allNodes ht r
-        have he0 : (cert.edgeRow q 0).testBit (nodeId cert r) = true := he
-        simp [he0, hr0] at hn
-  have hind : ∀ k q, ((stepSubset cert 0)^[k] (fun _ => false)) q = true → cert.onBlank q = false := by
-    intro k
-    induction k with
-    | zero => intro q hq; simp at hq
-    | succ k ih =>
-      intro q hq
-      rw [Function.iterate_succ_apply'] at hq
-      exact hstep _ ih q hq
-  exact hind _ p hp
-
-private theorem cert_of_unflipped {N : Machine4} {tb : Table} {cert : Certificate}
-    (hm : Matches N tb) (hb : checkBlank cert = true) (hc : checkMachine tb cert = true) :
-    CertProp N := by
-  classical
-  have hstart_blank : cert.onBlank (some (0, 0)) = true := by
-    simp only [checkBlank, Bool.and_eq_true_iff] at hb
-    exact hb.1.1
-  let B := (stepSubset cert 0)^[Fintype.card (Node cert)] (fun _ => false)
-  have hBfix : stepSubset cert 0 B = B :=
-    iter_fixpoint (stepSubset cert 0) (fun _ _ h => stepSubset_mono h)
-  have hBsub : ∀ p, B p = true → cert.onBlank p = false := fixpoint_sub_onBlank hb
-  have hB00 : B (some (0, 0)) = false := by
-    cases h : B (some (0, 0))
-    · rfl
-    · have := hBsub (some (0, 0)) h
-      rw [hstart_blank] at this
-      exact Bool.noConfusion this
-  let E := Fintype.equivFin (Node cert → Bool)
-  let n := cert.dfa.size
-  let m := Fintype.card (Node cert → Bool)
-  let x : Fin n := ⟨0, Nat.succ_pos _⟩
-  let y : Fin m := E B
-  let L : Fin 2 → Fin n → Fin n := cert.dfa.next
-  let R : Fin 2 → Fin m → Fin m := fun a j => E (stepSubset cert a (E.symm j))
-  let S : Fin 4 → Fin 2 → Fin n → Fin m → Bool :=
-    fun q a i j => decide (∀ u : Node cert, (E.symm j) u = true → cert.edge (some (q, i)) a u = false)
-  refine ⟨n, m, x, y, L, R, S, ?_, ?_, ?_, ?_⟩
-  · exact cert.dfa.blank
-  · simp [R, y, Equiv.symm_apply_apply, hBfix]
-  · simp only [S, y, Equiv.symm_apply_apply]
-    rw [decide_eq_true_eq]
-    intro u hu
-    by_contra he
-    have he1 : cert.edge (some ((0 : State), x)) 0 u = true := by
-      cases h : cert.edge (some ((0 : State), x)) 0 u
-      · exact absurd h he
-      · rfl
-    have h00 : stepSubset cert 0 B (some (0, 0)) = true := by
-      simp only [stepSubset, decide_eq_true_eq]; exact Or.inr ⟨u, hu, he1⟩
-    rw [hBfix] at h00
-    rw [hB00] at h00
-    exact Bool.noConfusion h00
-  · intro q a s t i j hS
-    simp only [S, R, Equiv.symm_apply_apply, decide_eq_true_eq] at hS
-    let l : Fin n := L s i
-    let Bj : Node cert → Bool := stepSubset cert t (E.symm j)
-    have hBnone : Bj none = true := by simp [Bj, stepSubset]
-    have hchk := allFin (allFin (allFin hc q) a) l
-    simp only [checkAt] at hchk
-    cases hget : tb.get q a with
-    | none =>
-      simp only [hget] at hchk
-      have he : cert.edge (some (q, l)) a none = true := hchk
-      have hf := hS none hBnone; rw [he] at hf; exact Bool.noConfusion hf
-    | some mv =>
-      simp only [hget] at hchk
-      refine ⟨mv.state, mv.write, if mv.left then .left else .right, ?_, ?_⟩
-      · simpa [Move.command] using hm q a mv hget
-      · cases hleft : mv.left with
-        | false =>
-          simp only [Bool.false_eq_true, ↓reduceIte, S]
-          rw [decide_eq_true_eq]
-          intro u hu
-          by_contra he_step
-          have he_step1 : cert.edge (some (mv.state, L mv.write l)) t u = true := by
-            cases h : cert.edge (some (mv.state, L mv.write l)) t u
-            · exact absurd h he_step
-            · rfl
-          have huBj : Bj (some (mv.state, L mv.write l)) = true := by
-            simp only [Bj, stepSubset, decide_eq_true_eq]
-            exact Or.inr ⟨u, hu, he_step1⟩
-          simp only [hleft, Bool.false_eq_true, ↓reduceIte] at hchk
-          have he_q : cert.edge (some (q, l)) a (some (mv.state, L mv.write l)) = true := hchk
-          have hf := hS _ huBj; rw [he_q] at hf; exact Bool.noConfusion hf
-        | true =>
-          simp only [↓reduceIte, S, R, Equiv.symm_apply_apply]
-          rw [decide_eq_true_eq]
-          intro u' hu'
-          by_contra he_u'
-          have he_u'1 : cert.edge (some (mv.state, i)) s u' = true := by
-            cases h : cert.edge (some (mv.state, i)) s u'
-            · exact absurd h he_u'
-            · rfl
-          simp only [stepSubset, decide_eq_true_eq] at hu'
-          have hex : ∃ z : Node cert, Bj z = true ∧ cert.edge u' mv.write z = true := by
-            rcases hu' with rfl | ⟨z, hz, hez⟩
-            · exact ⟨none, hBnone, by simp [edge_none]⟩
-            · exact ⟨z, by simp only [Bj, stepSubset, decide_eq_true_eq]; exact hz, hez⟩
-          obtain ⟨z, hzBj, hez⟩ := hex
-          simp only [hleft, ↓reduceIte] at hchk
-          have h1 := allFin (allFin hchk i) s
-          have hbeq : Nat.beq (cert.dfa.next s i).val l.val = true := by
-            simp [l, L]
-          simp only [hbeq, ↓reduceIte] at h1
-          have h2 := allNodes h1 u'
-          have he_u'' : (cert.edgeRow (some (mv.state, i)) s).testBit (nodeId cert u') = true := he_u'1
-          simp only [he_u'', ↓reduceIte] at h2
-          have h3 := allNodes h2 z
-          have hez' : (cert.edgeRow u' mv.write).testBit (nodeId cert z) = true := hez
-          simp only [hez', Bool.not_true, Bool.false_or] at h3
-          have hf := hS z hzBj; change cert.edge (some (q, L s i)) a z = true at h3; rw [h3] at hf; exact Bool.noConfusion hf
-
-private theorem cert_of_flipped {N : Machine4} {tb : Table} {cert : Certificate}
-    (hm : Matches N tb) (hb : checkBlank cert = true) (hc : checkMachine tb.flip cert = true) :
-    CertProp N := by
-  classical
-  have hstart_blank : cert.onBlank (some (0, 0)) = true := by
-    simp only [checkBlank, Bool.and_eq_true_iff] at hb
-    exact hb.1.1
-  let B := (stepSubset cert 0)^[Fintype.card (Node cert)] (fun _ => false)
-  have hBfix : stepSubset cert 0 B = B :=
-    iter_fixpoint (stepSubset cert 0) (fun _ _ h => stepSubset_mono h)
-  have hBsub : ∀ p, B p = true → cert.onBlank p = false := fixpoint_sub_onBlank hb
-  have hB00 : B (some (0, 0)) = false := by
-    cases h : B (some (0, 0))
-    · rfl
-    · have := hBsub (some (0, 0)) h
-      rw [hstart_blank] at this
-      exact Bool.noConfusion this
-  let E := Fintype.equivFin (Node cert → Bool)
-  let n := Fintype.card (Node cert → Bool)
-  let m := cert.dfa.size
-  let x : Fin n := E B
-  let y : Fin m := ⟨0, Nat.succ_pos _⟩
-  let L : Fin 2 → Fin n → Fin n := fun a i => E (stepSubset cert a (E.symm i))
-  let R : Fin 2 → Fin m → Fin m := cert.dfa.next
-  let S : Fin 4 → Fin 2 → Fin n → Fin m → Bool :=
-    fun q a i j => decide (∀ u : Node cert, (E.symm i) u = true → cert.edge (some (q, j)) a u = false)
-  refine ⟨n, m, x, y, L, R, S, ?_, ?_, ?_, ?_⟩
-  · simp [L, x, Equiv.symm_apply_apply, hBfix]
-  · exact cert.dfa.blank
-  · simp only [S, x, Equiv.symm_apply_apply]
-    rw [decide_eq_true_eq]
-    intro u hu
-    by_contra he
-    have he1 : cert.edge (some ((0 : State), y)) 0 u = true := by
-      cases h : cert.edge (some ((0 : State), y)) 0 u
-      · exact absurd h he
-      · rfl
-    have h00 : stepSubset cert 0 B (some (0, 0)) = true := by
-      simp only [stepSubset, decide_eq_true_eq]; exact Or.inr ⟨u, hu, he1⟩
-    rw [hBfix] at h00
-    rw [hB00] at h00
-    exact Bool.noConfusion h00
-  · intro q a s t i j hS
-    simp only [S, L, Equiv.symm_apply_apply, decide_eq_true_eq] at hS
-    let Bi : Node cert → Bool := stepSubset cert s (E.symm i)
-    let r' : Fin m := R t j
-    have hBnone : Bi none = true := by simp [Bi, stepSubset]
-    have hchk := allFin (allFin (allFin hc q) a) r'
-    simp only [checkAt, Table.get_flip] at hchk
-    cases hget : tb.get q a with
-    | none =>
-      simp only [hget, Option.map_none] at hchk
-      have he : cert.edge (some (q, r')) a none = true := hchk
-      have hf := hS none hBnone; rw [he] at hf; exact Bool.noConfusion hf
-    | some mv =>
-      simp only [hget, Option.map_some] at hchk
-      refine ⟨mv.state, mv.write, if mv.left then .left else .right, ?_, ?_⟩
-      · simpa [Move.command] using hm q a mv hget
-      · cases hleft : mv.left with
-        | true =>
-          simp only [↓reduceIte, S]
-          rw [decide_eq_true_eq]
-          intro u hu
-          by_contra he_step
-          have he_step1 : cert.edge (some (mv.state, R mv.write r')) s u = true := by
-            cases h : cert.edge (some (mv.state, R mv.write r')) s u
-            · exact absurd h he_step
-            · rfl
-          have huBi : Bi (some (mv.state, R mv.write r')) = true := by
-            simp only [Bi, stepSubset, decide_eq_true_eq]
-            exact Or.inr ⟨u, hu, he_step1⟩
-          simp only [Move.flip, hleft, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hchk
-          have he_q : cert.edge (some (q, r')) a (some (mv.state, R mv.write r')) = true := hchk
-          have hf := hS _ huBi; rw [he_q] at hf; exact Bool.noConfusion hf
-        | false =>
-          simp only [Bool.false_eq_true, ↓reduceIte, S, L, Equiv.symm_apply_apply]
-          rw [decide_eq_true_eq]
-          intro u' hu'
-          by_contra he_u'
-          have he_u'1 : cert.edge (some (mv.state, j)) t u' = true := by
-            cases h : cert.edge (some (mv.state, j)) t u'
-            · exact absurd h he_u'
-            · rfl
-          simp only [stepSubset, decide_eq_true_eq] at hu'
-          have hex : ∃ z : Node cert, Bi z = true ∧ cert.edge u' mv.write z = true := by
-            rcases hu' with rfl | ⟨z, hz, hez⟩
-            · exact ⟨none, hBnone, by simp [edge_none]⟩
-            · exact ⟨z, by simp only [Bi, stepSubset, decide_eq_true_eq]; exact hz, hez⟩
-          obtain ⟨z, hzBi, hez⟩ := hex
-          simp only [Move.flip, hleft, Bool.not_false, ↓reduceIte] at hchk
-          have h1 := allFin (allFin hchk j) t
-          have hbeq : Nat.beq (cert.dfa.next t j).val r'.val = true := by
-            simp [r', R]
-          simp only [hbeq, ↓reduceIte] at h1
-          have h2 := allNodes h1 u'
-          have he_u'' : (cert.edgeRow (some (mv.state, j)) t).testBit (nodeId cert u') = true := he_u'1
-          simp only [he_u'', ↓reduceIte] at h2
-          have h3 := allNodes h2 z
-          have hez' : (cert.edgeRow u' mv.write).testBit (nodeId cert z) = true := hez
-          simp only [hez', Bool.not_true, Bool.false_or] at h3
-          have hf := hS z hzBi; change cert.edge (some (q, R t j)) a z = true at h3; rw [h3] at hf; exact Bool.noConfusion hf
-
-theorem cert_of_checkCertificate {N : Machine4} {tb : Table} {val : ℕ}
-    (hm : Matches N tb) (h : checkCertificate tb val = true) : CertProp N := by
-  unfold checkCertificate at h
-  have ⟨hb, hcm⟩ := Bool.and_eq_true_iff.mp h
-  split at hcm
-  · exact cert_of_flipped hm hb hcm
-  · exact cert_of_unflipped hm hb hcm
-end CertSound
-
-def moves16 : List Move :=
-  [⟨0, 0, false⟩, ⟨0, 0, true⟩, ⟨0, 1, false⟩, ⟨0, 1, true⟩,
-   ⟨1, 0, false⟩, ⟨1, 0, true⟩, ⟨1, 1, false⟩, ⟨1, 1, true⟩,
-   ⟨2, 0, false⟩, ⟨2, 0, true⟩, ⟨2, 1, false⟩, ⟨2, 1, true⟩,
-   ⟨3, 0, false⟩, ⟨3, 0, true⟩, ⟨3, 1, false⟩, ⟨3, 1, true⟩]
-
-theorem mem_moves16 (m : Move) : m ∈ moves16 := by
-  obtain ⟨q, a, d⟩ := m
-  fin_cases q <;> fin_cases a <;> cases d <;> simp [moves16]
-
-inductive StepRes where
-  | halted11
-  | done
-  | missing (q : State) (a : Symbol) (rem : ℕ) (cur : Position) (step : ℕ)
-
-def stepLoop (tb : Table) : ℕ → Position → ℕ → StepRes
-  | 0, _, _ => .done
-  | rem + 1, cur, step =>
-    match tb.get cur.state cur.head with
-    | none =>
-      if Nat.beq cur.state.val 3 && Nat.beq cur.head.val 1 then .halted11
-      else .missing cur.state cur.head (rem + 1) cur step
-    | some m => stepLoop tb rem (cur.move m) (step + 1)
-
-def checkMoves (f : Move → List ℕ → Option (List ℕ)) : List Move → List ℕ → Option (List ℕ)
-  | [], certs => some certs
-  | m :: ms, certs =>
-    match f m certs with
-    | none => none
-    | some rest => checkMoves f ms rest
-
-def checkTree : ℕ → Table → ℕ → Position → ℕ → List ℕ → Option (List ℕ)
-  | 0, _, _, _, _, _ => none
-  | holesLeft + 1, tb, rem, cur, step, certs =>
-    match stepLoop tb rem cur step with
-    | .halted11 => some certs
-    | .done =>
-      match certs with
-      | [] => none
-      | v :: rest => if checkCertificate tb v then some rest else none
-    | .missing q a rem' cur' step' =>
-      if Nat.beq holesLeft 0 then none
-      else checkMoves (fun m rest => checkTree holesLeft (tb.set q a m) rem' cur' step' rest) moves16 certs
-
-theorem checkMoves_each {f : Move → List ℕ → Option (List ℕ)} {ms : List Move}
-    {a b : List ℕ} (h : checkMoves f ms a = some b) {m : Move} (hm : m ∈ ms) :
-    ∃ x y, f m x = some y := by
-  induction ms generalizing a with
-  | nil => simp at hm
-  | cons head tail ih =>
-    unfold checkMoves at h
-    cases hh : f head a with
-    | none => simp [hh] at h
-    | some mid =>
-      simp only [hh] at h
-      rcases List.mem_cons.mp hm with rfl | ht
-      · exact ⟨a, mid, hh⟩
-      · exact ih h ht
-
-theorem stepLoop_sound {N : Machine4} {tb : Table} (hm : Matches N tb)
-    (h11 : N 3 1 = none)
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    {rem : ℕ} {cur : Position} {step : ℕ}
-    (hsum : step + rem = 107)
-    (hrun : N.multiStep (Machine.init []) step = some cur.view) :
-    match stepLoop tb rem cur step with
-    | .halted11 => False
-    | .done => True
-    | .missing q a rem' cur' step' =>
-      tb.get q a = none ∧ cur'.state = q ∧ cur'.head = a ∧ ¬ (q = 3 ∧ a = 1) ∧
-      step' + rem' = 107 ∧ N.multiStep (Machine.init []) step' = some cur'.view := by
-  induction rem generalizing cur step with
-  | zero => simp [stepLoop]
-  | succ rem ih =>
-    unfold stepLoop
-    cases ht : tb.get cur.state cur.head with
-    | none =>
-      simp only []
-      by_cases h0 : (Nat.beq cur.state.val 3 && Nat.beq cur.head.val 1) = true
-      · rw [if_pos h0]
-        simp only [Bool.and_eq_true] at h0
-        have hs : cur.state = 3 := Fin.ext (Nat.beq_eq.mp h0.1)
-        have ha : cur.head = 1 := Fin.ext (Nat.beq_eq.mp h0.2)
-        have hnone : N.multiStep (Machine.init []) (step + 1) = none := by
-          rw [Machine.multiStep_succ, hrun]
-          simp [Machine.step, Position.view, hs, ha, h11]
-        have hnone107 := Machine.multiStep_eq_none_mono hnone (by omega : step + 1 ≤ 107)
-        obtain ⟨r0, T0, hr0⟩ := h107
-        rw [hnone107] at hr0
-        contradiction
-      · rw [if_neg h0]
-        have hne : ¬ (cur.state = 3 ∧ cur.head = 1) := by
-          rintro ⟨hs, ha⟩
-          apply h0
-          simp [hs, ha]
-        exact ⟨ht, rfl, rfl, hne, hsum, hrun⟩
-    | some m =>
-      simp only []
-      have hnext : N.multiStep (Machine.init []) (step + 1) = some (cur.move m).view := by
-        rw [Machine.multiStep_succ, hrun]
-        exact step_move hm cur m ht
-      exact ih (by omega) hnext
-
-theorem checkTree_sound {holesLeft : ℕ} {tb : Table}
-    {rem : ℕ} {cur : Position} {step : ℕ} {a b : List ℕ}
-    (hCheck : checkTree holesLeft tb rem cur step a = some b)
-    (N : Machine4)
-    (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N tb)
-    (hsum : step + rem = 107)
-    (hrun : N.multiStep (Machine.init []) step = some cur.view) :
-    CertProp N := by
-  induction holesLeft generalizing tb rem cur step a b with
-  | zero => simp [checkTree] at hCheck
-  | succ holesLeft ih =>
-    unfold checkTree at hCheck
-    have hstep := stepLoop_sound hm h11 h107 hsum hrun
-    cases hsl : stepLoop tb rem cur step with
-    | halted11 => rw [hsl] at hstep; exact hstep.elim
-    | done =>
-      simp only [hsl] at hCheck
-      cases a with
-      | nil => simp at hCheck
-      | cons v rest =>
-        simp only [] at hCheck
-        split at hCheck
-        · rename_i hcert
-          exact cert_of_checkCertificate hm hcert
-        · simp at hCheck
-    | missing q a rem' cur' step' =>
-      simp only [hsl] at hCheck hstep
-      obtain ⟨_, _, _, hne, hsum', hrun'⟩ := hstep
-      by_cases hhl : Nat.beq holesLeft 0 = true
-      · simp [hhl] at hCheck
-      · simp only [hhl, Bool.false_eq_true, ↓reduceIte] at hCheck
-        obtain ⟨q', w, d, hNqa⟩ := hAlive q a hne
-        let m : Move := ⟨q', w, match d with | .left => true | .right => false⟩
-        have hm_cmd : N q a = m.command := by
-          cases d <;> simpa [m, Move.command] using hNqa
-        obtain ⟨x, y, hxy⟩ := checkMoves_each hCheck (mem_moves16 m)
-        exact ih hxy (matches_set hm hm_cmd) hsum' hrun'
-
-def baseTable (b c : Symbol) (q : State) : Table :=
-  ⟨some ⟨1, 1, false⟩, none,
-   some ⟨2, 1, false⟩, none,
-   some ⟨3, b, false⟩, none,
-   some ⟨q, c, true⟩, none⟩
-
-theorem branch_one_sound {tb : Table} {q1 : State} {a1 : Symbol} {rem1 : ℕ} {cur1 : Position} {step1 : ℕ}
-    (hsl : stepLoop tb 107 startPos 0 = .missing q1 a1 rem1 cur1 step1)
-    (hbranches : ∀ m ∈ moves16, ∀ (N : Machine4),
-      N 3 1 = none →
-      (∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d)) →
-      (∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩) →
-      Matches N (tb.set q1 a1 m) →
-      step1 + rem1 = 107 →
-      N.multiStep (Machine.init []) step1 = some cur1.view →
-      CertProp N)
-    (N : Machine4)
-    (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N tb) : CertProp N := by
-  have hstep := stepLoop_sound hm h11 h107 (rem := 107) (cur := startPos) (step := 0) (Nat.zero_add 107) rfl
-  rw [hsl] at hstep
-  obtain ⟨_, _, _, hne, hsum1, hrun1⟩ := hstep
-  obtain ⟨q', w, d, hNqa⟩ := hAlive q1 a1 hne
-  let m : Move := ⟨q', w, match d with | .left => true | .right => false⟩
-  have hm_cmd : N q1 a1 = m.command := by cases d <;> simpa [m, Move.command] using hNqa
-  exact hbranches m (mem_moves16 m) N h11 hAlive h107 (matches_set hm hm_cmd) hsum1 hrun1
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_0_0 : checkTree 4 (baseTable 0 0 0) 107 startPos 0 [1464361709285022052001178423672349866257365887394] = some [] := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_0_1 : checkTree 4 (baseTable 0 0 1) 107 startPos 0 [1464361710646151519684932277525848295984438733218] = some [] := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_0_2 : checkTree 4 (baseTable 0 0 2) 107 startPos 0 [1464361707923892584317424569818851436530293041570] = some [] := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_0_3 : checkTree 4 (baseTable 0 0 3) 107 startPos 0 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_0 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨0, 0, false⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [1464361707966427880182233600491791597320730077602] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_1 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨0, 0, true⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [571205086120416, 1464361710646151519684700162735461241340407343522, 571205086120416, 1461507212538480664554998511837108929444260637090, 567906484160992, 1464361707923892584317115083776009045621227940258, 567906484160992, 265751101661063955635873471718125492671285460667866820957381504406478374854059188023404302308275469060, 1461507212517212945634006245089801532664395622818, 1978643211900008465631029899522488823202203152502649878658387275820126195456968396231013972404038296051017350284607785422209801006718170179453102479376708596979071473802961958, 1461507212517212935492801443263966320690769979810, 567425447823840, 1464361707907941787520467282346152089056109947298, 567425447823840, 567356728281568, 1461507212517212935492801443263966320690769979810, 1464361707907941787520467282346152089056109947298, 1464361710646151519684700162735460396914403469730, 1465621704770378049422337841058280378162167707938, 1464361707902624865396122817028701648837067958690, 1465644005515576580362392026833610306529105312034, 1461507212517212935492801443263966320690769979810, 1465655156058566260017471834263144955274889035042, 1461507212522529867758350710407251972879142644130, 1465744359209501567238162644799430430975490816290, 1461507212517212935492801443263966320690769979810, 1464361707903954088321305331988687849910535481762, 1461507212517212935492801443263966320690769979810, 1464361707905283321387692648774509262957628647842, 1461507212522529867758350710407251972879142644130, 1461507212527846800023899977550537625067515308450, 1464361710646151519684700162735460678390453922210, 265750982861125933825306182390928212796108543268270685881818606055480123477886040566229079935722467653, 265750998701117921836540449707145313358748052043800171904057111233247819952056034538043195757114178693, 265750998701117921836540394751134210491881864684914686599763477972100621314340564245055549726993169541, 1464361707923892584317115083776009045621227940258] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_2 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨0, 1, false⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [1464361708008963176047352117355144723897303198626] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_3 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨0, 1, true⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [564607848581600, 1978643212360697238219068824983734034857852596935827151626556170206389317735969852699412692579117444647265104672358661120507433900024519919223343038582160081670004747816024871, 564607848581600, 563508303366624, 563508303432160, 563508303432160, 564092452506080, 1461507212517212945634006244942227580074719209890, 564092452506080, 562958547552736, 563027267095008, 1461507212517212955775211046768062792048344852898, 563027267095008, 562958547552736, 567494167366112, 562958547552736, 567494167366112, 564092452604384, 576565406730720, 564092452604384, 562958547683808, 565226357524960, 572029787048416, 565226357524960, 562958547683808, 567494167366112, 562958547683808, 567494167366112, 572029787048416, 1461507212538480583425360097082853562541629532578, 572029787048416, 1461507212538480583425360097082853562541629532578, 562992907356640, 265750982861125933825305303956792501928528029845510052385816434231016183244466245416569241315074543941, 562992907356640, 562958547552736, 565226357590496, 563233425459680, 565226357590496, 562958547552736, 562958547552736, 563233425459680, 563233425459680, 564092452604384, 576565406730720, 564092452604384, 562958547683808, 565226357524960, 572029787048416, 565226357524960, 562958547683808, 567494167366112, 562958547683808, 567494167366112, 572029787048416, 572029787048416, 265750982861125933825306182390928212796108543268269265302205952132519927773371506120771472758392500549, 265750998701117685802269989328406342501800399628060820896377999221716326456750450133072572544607861605] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_4 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨1, 0, false⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [1464361708094033767777589151081850977050449440162] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_5 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨1, 0, true⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [1464361707923892584317115083923586375923509782946] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_6 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨1, 1, false⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [1464361708264174951238063218535263483356741921186] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_7 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨1, 1, true⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [564092452506080, 1464729671602148451152313618048984966273069771170, 564092452506080, 564092452506080, 566291542903264, 566291542903264, 564092452506080, 568490633333216, 566291542936032, 568490633333216, 1978643212360697238219068824988416657683303872439214342801178581703817507441667463188483076712895530029242473252780431269271353544238284979449301717408975879426005873603589927, 1978643213742763555902738753787814087244437501563487898662117985956750812971283097826552341895271384589045832072233907748807095317309097923729870060297681657405799919908763431, 570861488736736, 570861488736736, 1461507212517212945634006244942227580074719209890, 567494167300576, 1464361707902624865396122816881126570351779670434, 567494167300576, 1461507212517212945634006244942227580074719209890, 1464361707902624865396122816881127696247391545762, 1464361707902624865396122816881127696251686513058, 265750982861125933825305303950503285570015127197733514590030312156635439106942290593401971362506085381, 265750982861125933825305303950503285570015127197733514590028327629871553787267899961441962776344646661, 564092452506080, 265783407324242466704484759773601308214708517329128691845476941029785019446923425448086165841317280516, 564092452506080, 564092452506080, 566291542903264, 265750967021617343999857887145449656257923340495678729455246502646814686279962699637492166102808869636, 566291542903264, 564092452506080, 568490633333216, 566291542936032, 568490633333216, 1464361707902791009388216429662742407058780350882, 564092452506080, 564092452506080, 562958547552736, 562958547618272, 562958547618272, 562958547552736, 562958547683808, 562958547552736, 562958547683808, 265750982861125933825305303521159442431146063910884433103587319896682726972133712663517964790362625029, 265750982861125933825305303521159442431146063910884433103585996878840135956832294831794803561608238085, 1464361708073098346981988911705163721558732074402, 1464361707902624875537327618706966285937917585826, 1464361707903289471788111673485100056661631986082, 1464361707902624855254918015055295861990666299810, 1464361708584518822163201601654767300262929398178, 1464361707902624855254918015055295861990666299810, 1464361709266412789071485188254238738535192488354] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_8 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨2, 0, false⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [1464361708604457318159011353442088495969326889378] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_9 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨2, 0, true⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [1464361708242990299242515357261234712918694586786, 577458793384416, 1465075334476553692687376702612067772959531493794, 577458793384416, 571892348029408, 1464361710630200712746847559627343025393487604130, 571892348029408, 576565406730720, 1464361710630200712746847559627343025393487604130, 576565406730720, 1978643212360697238219068824983734034857829883572288524845157895757994763624027742101589397103421084505635867774377318967946898335687481444205766184870699258346878760311733031, 1464361710630200712746847559627343025393487604130, 1464361708243073376309164564560348551234137909666, 579967121394144, 579967121394144, 562958547552736, 562958547618272, 265750982861125933825305303520792571476899477923267359208931375535900475326164520366473953845654244869, 562958547618272, 562958547552736, 562958547683808, 562958547552736, 562958547683808, 265783407324725392821735140015366153751133763937864709226657980576437630180031517837354519787150407748, 1464361709264086631205307383879051265702779447714, 1464361707902624875537327618706966285937917585826, 1464361709264418939471904213075506618964552739234, 1464361707902624855254918015055295861990666299810, 1464361710626213023688890411095717375938439178658, 1464361707902624855254918015055295861990666299810, 1464361710627542256755277727881538788985532344738, 1464361707907941787520467282198581514179038964130, 564332970674656, 1978643212360697238219068824983734034857829884612026438940391661819617894782728483694124232033599822454788923041138937099407103479843568959800332830696174621407512289776122663, 564332970674656, 563233425459680, 563233425525216, 563233425525216, 572029787048416, 563233425459680, 572029787048416] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_10 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨2, 1, false⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [1464361709285022052000907623255738521194496813474] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_11 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨2, 1, true⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [1461518362932430573736139936313975609465100069282, 1464372859636436665316930530873860928300137867682, 1461529513347565134912829221031853391796251945890, 1461507212517296012559450651596097827133948193186, 1464361708072849115782041290969962650008309231010, 1464361710624966867689152302494454642631869753762, 1461596415838372501972964929339120085783163201954, 1464372858317842493498256508252879103337492933026, 1461518363570460011712917689195097481721083361698, 1461507212517296012559450651596097967871436548514, 1461518364251024745554813958934960812127465531810, 1464361710624966867689152302494450139032242383266, 1461518363230759191864417606788338970560442689954, 1978643212360697238219068824983734034857829883572275303725781321215582201988194969249403326060956481461355919559236374900170290410314423373220468658733976499303210022326647591, 1461529513603358457175988374647475312333448833442, 1461507212517212945634006246122819200792130513314, 1464361709266412789071485189287251973415132752290, 1461864025804177359279633188840715427295475558818, 1464361707902624865396122818061719316964802849186, 1978643212360697238219068824983734034857829883572275303725781321215582201988194969249403341359474007738972353101729440659184219103949115743076756468979008953697100830605982503, 1464361707902624865396122818061719316969097816482, 1461518362932513650802789143613089447780543392162, 1464384011370248475378943045511836625707044202914, 1461529513347648211979478428330967230111695268770, 1461507212517379089626099858895211665449391516066, 1464361708072932192848690498269076488323752553890, 1461596415838455579039614136638233924098606524834, 1461529513943142354091137664353347644217279674786, 1461596415838455579039614136638233924098606524834, 1461529514623707087933033934093210974623661844898, 1464361707902791009388216430834110655739336878498, 1464361710625049944755801509793563977347685706146, 1461518362932430573736139936313975609465100069282, 1461529513347648211979478428330967230111695268770, 1461507212517212935492801444296983988818504870306, 1461507212517212935492801444296984129556530096546, 1461507212517212935492801444296984270294555322786, 1461507212517212935492801444296983988818504870306, 1461507212517212935492801444296984551770605775266, 265783407324725392821735140015366153751133763937864709226657980576437630180031517837354519787150407748, 1464361707903289471788111674628798189231624186274, 1464361708584518822163201602761571944685502495138, 1464361707902624855254918016235887482708077603234, 1464361709266412789071485189287256406662927378850] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_12 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨3, 0, false⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [1464361710646151519684700162883038571644836669858] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_13 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨3, 0, true⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_14 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨3, 1, false⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [573404176484832, 3353732544361657240607343334147479876368021123065900902962536684619967624146613620902284394655876924402619437592223975271872365373566497234105791886599826198114283880040660064985947750033590292937033912706604631012775294544687707231463477532744815883888283695032234067805629069055336646636565029245698509757878662883960266538508953937160387042666692299515200539646479713370905130, 573404176484832, 572304664889824, 572304664889824, 572888780507616, 576565272512992, 572888780507616, 572029787048416, 574022651873760, 572029787048416, 574022651873760, 576290394606048, 572029787048416, 576290394606048, 572029787048416, 1461507217982998454160530255592053764342988990882, 572029787048416, 265767187173171368414397670841152599528444642605183397535262892959064152779101385022348939221602941700, 3353732544361669155458739953653663610046641905403828088427576622173506440759559791109780482401942816825455853858636049206666246690604027546602179190064566204205471043181618368476517333971301813411443923938246282921821280387409774901447287500312924400701962893204356429763408545728509187114595795789870761169379482150696861694448767691040271951019420463187834322391634703795625259, 265767187173171368414397671485168364236748356702310277496444015030676110770399340163587096129601288964, 1978643213742763555902738753787814087244437501563485915544626789967414100469730772797660050372642459121376273005051029787383483627501099177534442908015812289186203256601130791, 265751030381584351911314712441509517763414921667345135963494433996249543260253205262302500543147302404, 265751220461485375634880399474839712285739598478978925408786829928682817346664689908682483192309221124, 265750967021617344003459483430399452922737396660368989980398540866409870748516459380715165723499969284, 572888780507616, 576565272512992, 572888780507616, 572029787048416, 574022651873760, 572029787048416, 574022651873760, 576290394606048, 572029787048416, 576290394606048, 572029787048416, 572029787048416, 1978643211900009694429811114048356054822413901818494994149761929465943209454815610024168773789391901997823768404714678349182294345813195046930583108918389766335687280749598502, 265750967021617344003459484289087139200378092414843631664472229683466710714151834917184873808578755332, 265751473901353407266301315519279971648840947119499293459839905284895327982987238039724420319873061636, 265752994540561597054826811785921527827438361612569609022179072744361518718952794022873872885770894084] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_0_15 : checkTree 3 ((baseTable 0 1 0).set 1 1 ⟨3, 1, true⟩) 102 ⟨1, [1, 1, 1], 1, []⟩ 5 [] = some [] := by
-  decide +kernel
-
-private theorem solve_0_1_0 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 0 1 0)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 0 1 0) (q1 := 1) (a1 := 1) (rem1 := 102) (cur1 := ⟨1, [1, 1, 1], 1, []⟩) (step1 := 5) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_0_1_0_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_0_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_0 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨0, 0, false⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [1464361707945243228186994016477744492021216733602] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_1 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨0, 0, true⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [1464361708243571846315263224471366064687782324642, 1464361710630200712747079674270152749730942183842, 1464361708243571846315263224471366082280035477922, 570861320964576, 1461507212517212945634006245089801532664395622818, 570861320964576, 567494033017312, 569693123447264, 1464361707902624865396122817176274475526837528994, 569693123447264, 1461507212517212945634006244942227580074719209890, 620836633681299075381525494769967414407150501990144068707872254814395341738557287205687270509903743521669906673362738225063532692053449419291184092702719563279652180743480663025045489120786372752600613930777973874675199682299579106486769546837687852175512133101537927277566544626261887681437587972353951025007692137683348540370337276655852368813586413487555943972428057548633354539876405351600156733154890523159402360693228452074320241330770102928515098956439401198881790364061259975455375781685739431058099308, 265750967021194370588191762033519825930522072197260425246138658195576652741399108589470426847625689860, 1464361707902624865396122818061718191064896006562, 1464361709266412789071755988670845650350266935714, 578832780560864, 567494167497184, 578832780560864, 578832814180832, 1464361707902624865396122817176274475531132496290, 578832814180832, 567494167497184, 567494167497184, 1464361707902624865396200188133581906618960865698, 567494167497184, 1464361707902624865396200188428729811798313691554, 1464361709266412789071755988670845720719279548834, 576565037894112, 1461507212517212945634006245089801532664395622818, 576565037894112, 1461507212517212945634006244942227580074719209890, 578832814246368, 578832814246368, 1461507212517212945634006244942227580074719209890, 576565138557408, 576565138557408, 1464361710630200712747079674270151905304938310050, 1464361707902624865396432303071540662033527630242, 1464361710630200712747079674270152186780988762530, 1464361707902624865396432303071540662037822597538, 576565037763040, 567494167497184, 576565037763040, 569761843120608, 1978643219271028827039652706902412209779451533085880356837653868217969797053577971891675524154871956128075204273475903541871074773113686596276297851311812237150696992898956071, 569761843120608, 567494167497184, 567494167497184, 265751093741069849903969409996377114786203782382735641654289309789703498906572755868361163565294326085, 567494167497184] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_2 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨0, 1, false⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [1464361707987861601118760531709780156265631083426] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_3 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨0, 1, true⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [1464361707945243308999719781027364351411491989922, 1978643219271028827039652706902412209779451533432305415049193868118648447718643468013071024681585145888365905230301173776733497667667546755928986616508794963893022006643931943, 1464361707987861681614573646202342682873983691682, 564092452506080, 1461507212517212935492801443263966320690769979810, 564092452506080, 562958547552736, 565226357459424, 1464361707902624855254918015350439263553211885986, 565226357459424, 562958547552736, 567494167366112, 562958547552736, 567494167366112, 1464361707902624855254918016235882979091270363554, 566291475794400, 567494167300576, 566291475794400, 562958547618272, 565226357459424, 1464361710630200722888052361453177181831924050338, 565226357459424, 562958547618272, 567494167300576, 562958547618272, 567494167300576, 1464361710630200722888052361453177181831924050338, 1978643213973108436851016204678656184699275112470856703347163044666980888771389104900392765899633343495597787608912561828917757084450621798451604979417098328503706527302556710, 1978643241384089911265521135391818923843049136889245929348006446375083403329235975251217056879185259462092286256525504377334461599473444614491855471867921705036406628048366630, 1978643219271028827039652706902412209779451533432464068481712762627599187348636741990848965493491372652737042805125376353739540095924696841151617789881235403262407262373296935, 265751093741069849903969409561163336391884893523261916689267659846688757701103970939645956231566208485, 265751093741069849903969409561163336379389343291285864650276533082979870256430012704114155116882849285, 265751093741069849903969409561163336379389343291194936456788623531980845745464544955825811303314255365, 566291475794400, 567494167300576, 566291475794400, 562958547618272, 565226357459424, 1464361707902624855254918015350439404291237112226, 565226357459424, 562958547618272, 567494167300576, 562958547618272, 567494167300576, 1464361707902624855254918016235883119829295589794, 1464361710630200722888052361453177252200936663458, 564092452506080, 1461507212517212935492801443263966320690769979810, 564092452506080, 562958547552736, 565226357459424, 565226357459424, 562958547552736, 567494167366112, 562958547552736, 567494167366112, 265751093741069849903969409560744055288821816448009170930552525418321068491409826414140611889865453061, 568490499115488, 1465075334476553702828581504290328187917476850082, 568490499115488, 562958547683808, 565226357524960, 1464361707902624855254918015350439545029262338466, 565226357524960, 562958547683808, 567494167366112, 562958547683808, 567494167366112, 1464361707902624855254918016235883260567320816034, 1464361710630200722888052361453177392938961889698, 265751093741069849903969409567033271647334719098614072850731917397199403338802407187220102291241472325, 1464361707902624936384865915852386582901101193634] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_4 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨1, 0, false⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [1464361708073098346982293562173851484754459782562] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_5 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨1, 0, true⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [1464361708243571856456159749037224097547428063650, 578764228561376, 1465075334476553702828581504290329032343480723874, 578764228561376, 1462220839091141783066387561098973579901479709090, 572029652765152, 1465075334476553702828581504290329032345628207522, 572029652765152, 1978643211900008465631029899522488824684965504148085359958880263305128499804954719553270282511070325129547569746752445661640729071337506238238580971427761493208108497711553574, 1465075334476553702828581504290328187917476850082, 1465075334476553702828581504290329032345628207522, 1465075334476553702828581504290328469393527302562, 1465075334476553702828581504290329032345628207522, 265750967021133945814967972956497946987384436150779977340801975083641306706970028133493591589875694340, 1464361708243571856456160957967655398195030157730, 575396806429152, 575396806429152, 572029518481888, 572029518547424, 572029518547424, 1461507212517212955775211046768062792048344852898, 1464361707902624875537404990254565305243694819746, 1461507212517212955775211046768062792048344852898, 1461507212517212955775211046768063355000445757858, 578764094835168, 1464361707902624875537327619002114191117270411682, 578764094835168, 1461507212517212955775211046768067295665152092578, 572029653223904, 1461507212517212955775211046768067295665152092578, 572029653223904, 1464361707902624875537404990254569527384451606946] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_6 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨1, 1, false⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [1464361708243571838709359623101994141732117178786] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_7 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨1, 1, true⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [564092452506080, 576565037894112, 564092452506080, 564092452506080, 565226323904992, 574297295096288, 565226323904992, 562958581107168, 567494066702816, 562958581107168, 567494066702816, 572029552298464, 1461507212517212935492802652046828172348323031458, 572029552298464, 1461507212517212935492802652046828172348323031458, 569761977108960, 1978643219271028827039652706902412209779451543829816768607464406749548977699471457550005621617763185423378715640066230983659238336425875021843714202613492484214525686155197223, 569761977108960, 1461507212517212935492801443263966320690769979810, 562958681836000, 562958682032608, 562958681836000, 562958681770464, 562958681770464, 562958682032608, 562958682032608, 564092452506080, 576565037894112, 564092452506080, 564092452506080, 565226323904992, 574297295096288, 565226323904992, 562958581107168, 567494066702816, 562958581107168, 567494066702816, 1461507212517212935492803860977254969413477624226, 572029552298464, 572029552298464, 564092452506080, 564092452506080, 562958547552736, 562958547618272, 562958547618272, 562958547552736, 562958547683808, 562958547552736, 562958547683808, 565226357918176, 1978643219271028827039652706902412209779451543829975422039983301258499717329464731788520188829767600984942739193284461716124656562760778951241151694386579130720189801577462567, 565226357918176, 562958548077024, 562958682294752, 562958548077024, 562958682294752] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_8 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨2, 0, false⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [1464361708584518822163491744958279455687431977378] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_9 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨2, 0, true⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [1464361707902624855255227501245708827776802384290] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_10 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨2, 1, false⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [1464361709266412789071755988670850083598061562274] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_11 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨2, 1, true⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_12 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨3, 0, false⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [1464361710630200722888284476095991339419320740258] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_13 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨3, 0, true⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_14 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨3, 1, false⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [573129063696864, 576427598940640, 573129063696864, 573129063696864, 574228575357408, 574228575619552, 574228575357408, 572029552298464, 576427598678496, 572029552298464, 576427598678496, 572029552298464, 1461507217972364670758916601747393195633359776162, 572029552298464, 578626789607904, 3353732544361657240607343334147479876368021123065900902962536684619952074539886987373177630003262173539543914353661769305881216049182234440107281057918922777607192697264636583828992806279283149331140995737620696865048235544686520651364893691318831157994776952618730192747831590222187029810264154393052557984979842433027119166821639515635303923921843421678721683675936428493380138, 578626789607904, 1462934465665070630639973678933980839112189471138, 572029652765152, 572029652765152, 265750967021375644910564766770407311352058847464084936884700101538038159595155098720037343197815388932, 265750967021375644910564766770407311352058847464084936884700101538038159595155098720037343197815388932, 573129063696864, 576427598940640, 573129063696864, 573129063696864, 574228575357408, 574228575619552, 574228575357408, 572029552298464, 576427598678496, 572029552298464, 576427598678496, 572029552298464, 572029552298464, 573129063696864, 573129063696864, 572029518481888, 572029518547424, 572029518547424, 574228609370592, 480481077043610063518716283642188224135453159039945750625164473070738567822471282720270390737958462582538349026423348357464002261112815737403030036967589562164349675114456959394478930478997348823533004922061052138391683743140535637350135217160529778114077188119722760, 574228609370592, 572029653223904, 572029653223904] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_1_15 : checkTree 3 ((baseTable 0 1 1).set 2 1 ⟨3, 1, true⟩) 102 ⟨2, [1, 1, 1], 1, []⟩ 5 [] = some [] := by
-  decide +kernel
-
-private theorem solve_0_1_1 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 0 1 1)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 0 1 1) (q1 := 2) (a1 := 1) (rem1 := 102) (cur1 := ⟨2, [1, 1, 1], 1, []⟩) (step1 := 5) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_0_1_1_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_0_1_1_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_2 : checkTree 4 (baseTable 0 1 2) 107 startPos 0 [] = some [] := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-private theorem tv_0_1_3 : checkTree 4 (baseTable 0 1 3) 107 startPos 0 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_0 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨0, 0, false⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [570105910036960] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_1 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨0, 0, true⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [576702980164064] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_2 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨0, 1, false⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [570105910036960] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_3 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨0, 1, true⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [570105406720480, 1461507213899620516872083516602996588960763914658, 570105406720480, 567906349877728, 567906417052128, 1461507213899620516872083517045718446729793153442, 567906417052128, 569590010644960, 1461507213878352797951091249708115239591222487458, 569590010644960, 567356594063840, 567425380714976, 1461507213878352828374705655185620875512099416482, 567425380714976, 567356594063840, 576290260388320, 1461507213878352787809886447882280027617596844450, 576290260388320, 578386204461536, 3353732544361657240607424131048968563170360243000394486873513708472883269864853205696889027366732994441200121184064924640904981735052341096325715711420677129797439792397024077338053015776968251028045785561089699434570458203692008252159458100417153560794583661856703159061664046359722182641496503881805891684809687888315265136051907514052260427931649341757556829534953770971179818, 578386204461536, 576290260388320, 576221540977120, 576221540977120, 576152821434848, 576290260388320, 1978643212821386010807107750444979246519135399340784739261953044005887577617553146476215361114800845612007085651458769923584263776335632933815501334027146419976404946434880295, 576290260388320, 1461864025801612354846809898227887250078235142562, 1461864025801695431913459105527001088393678465442, 1461507213878352787809886447882280027617596844450, 265751980780847771433096568052176660966250375486503047414146525953454364769358869493720203167813869988, 1461507213878352828374705655185620875512099416482, 1463291273494899854194441650101100737833183783330, 1461507213878352787809886447882280027617596844450, 1461507213878352787809886447882280027617596844450, 1978643212130352852018904017765050920136865750343099261756770443925785577570790186278441693876367458131721473607132770192798343791371654954838657454772358689379632513430469415, 1461507213888986652340984982168851331994342173090, 578386204461536, 265750967021375644907412929661886676136713814738936270988444207195369709089668232526819965136635394820, 578386204461536, 576290260388320, 576221540977120, 576221540977120, 576152821434848, 576290260388320, 265750967021375644907412929661880124869759115933881308855612338847587025188163876020595323540996324100, 576290260388320, 1461507213878435864876535656361985486650451470754, 1461507213878352797951091250888706860308633790882, 1461507213878518941943184863661099324965894793634, 1461507213878352787809886449062871648335008147874, 1461507213879017404343080107455782354858554730914, 1462934461572387980757351394631256672061329811874, 1461507213878352787809886449062871648335008147874, 1462934461573717213823758054230192200651268729250] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_4 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨1, 0, false⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [567906886814176] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_5 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨1, 0, true⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [567906383759840, 567906484357600, 567906383759840, 576702510402016, 576702845946336, 576702510402016, 1978643212821386010807107750444979246519157780330556987816908465507729378562449576593094228997275944073106023984899349296663459743333305477734170216122103322846689090524239655, 567494167497184, 265752994540108411252496942150501387975921659161854728100136226537553996363740520342836709953614609156, 576221474064864, 1461507213878352828374705655185620875520689351074, 576221474064864, 567356594325984, 567494167497184, 1461507213878352787809886447882280027626186779042, 567494167497184, 567906484357600, 576187516979680, 576565406992864, 576187516979680, 265750998701117921836537757178739221567941854524022599582357209107210362047951962479603707221925981701, 567425448020448, 567631606450656, 567425448020448, 567356728543712, 576290529085920, 576565406992864, 576290529085920, 567631606450656, 1461529513315613058048016149059385122587137819107, 567631606450656, 567906484357600, 265750982861125933825303545465064671931264275721938176532664521415225102305868701541953250720893416005, 265750998701117921836538636045573024298931645979026090348411329167114646975006964630419522547976515909, 265750998701117921836538691108920086351090782703074600672111440907922075481604314055246149950705253221, 576702711728608, 576702711728608] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_6 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨1, 1, false⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [567906886814176] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_7 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨1, 1, true⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [569590010644960, 576565037894112, 569590010644960, 569590010644960, 567425347160544, 567700225329632, 567425347160544, 567356627618272, 576290159725024, 576565037894112, 576290159725024, 567631505787360, 567631505787360, 265753121260014102955758744964101002083613100849008033842415396886906220190957782137540806120211446532, 1461507213878352797951091249855689192180898900386, 1978643211900008467347229314655037205691528429023416149143232059302004055144940705148008715392291711843601725037522377801632132648502849642847449287173974519225700637094077478, 1461507213878352787809886448029853980207273257378, 567425447823840, 567631606450656, 567425447823840, 567356728281568, 1461507213878352787809886448029853980207273257378, 567631606450656, 567631606450656, 265750967021617344000308965266158389046395325301287489066077182012097163596773526507026911235509811972, 569590010644960, 1461507213878352797951091249708115239591222487458, 569590010644960, 567356594063840, 567425313606112, 1461507213878352828374705655185620875512099416482, 567425313606112, 567356594063840, 576290260388320, 1461507213878352787809886447882280027617596844450, 576290260388320, 265751980781089470525992601965913465611168466819256995589800726443479870660042938559680220796937218820, 265752994540561597051676238665668542175941608337240707909650810106357127010996068991122245132651559684, 569590010644960, 1461507213878352797951091249708115239591222487458, 569590010644960, 567356594063840, 567425380714976, 1461507213878352828374705655185620875512099416482, 567425380714976, 567356594063840, 576290260388320, 1461507213878352787809886447882280027617596844450, 576290260388320, 569590111308256, 576565138557408, 569590111308256, 576290260388320, 567425447823840, 567631606450656, 567425447823840, 567356728281568, 576290260388320, 576565138557408, 576290260388320, 567631606450656, 567631606450656, 1461774823841654948523342038421412036874767210786, 1461953228782489554406025248436985205171090925986, 1461507213878352787809886447882280027617596844450, 567425447823840, 567631606450656, 567425447823840, 567356728281568, 1461507213878352787809886447882280027617596844450, 567631606450656, 1978643212130352852018904017765050920136865750343178588473029891180260947385786823397669167288912969931255377361278700547842825910923716743074208519951997298742333504649575207, 567631606450656, 569590111308256, 576565138557408, 569590111308256, 576290260388320, 567425447823840, 567631606450656, 567425447823840, 567356728281568, 576290260388320, 576565138557408, 576290260388320, 567631606450656, 567631606450656, 1461596428769102445008232121949434237960586303778, 265750982861125933825303545465064671937512050884566684165057822085231592640200558870686414999548637765, 265750982861125933825303544606390088193853968854752952267550319870322010082963994903905510053946338981, 1462934478586495942210557460439589599456946854178, 265815340747613980202295993196651438242426034260047380159717317864147299405337671197770321261706295364, 265750998701117921836538691108920086351090782749624152725912814980556866431294954947345503722812750693] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_8 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨2, 0, false⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [576702979901920] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_9 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨2, 0, true⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [576187584154080, 576565541210592, 576187584154080, 265815340747613980202295127639476568089478826327114915118247387754707142424150541082391784593450809412, 576221943826912, 576496318417376, 576565406992864, 576496318417376, 1461507213878352828374705655185620875512099416482, 576565071448544, 576565406992864, 576565071448544, 1461507213878352828374705655185620875512099416482, 576427699603936, 576565406992864, 576427699603936, 576565272775136, 1461529513305647723295058271724320054664803402211, 576565272775136, 576221943826912, 576565037894112, 1461507213878352787809886448029853980207273257378, 576565037894112, 1461507213878352787809886447882280027617596844450, 576221474064864, 576221474064864, 576152687479264, 576152821696992, 1461507213878352787809886447882280027617596844450, 576152821696992, 576290663303648, 576565541210592, 576290663303648, 576428102257120, 576428102257120] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_10 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨2, 1, false⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [576702979901920] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_11 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨2, 1, true⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [265750967021617344000308086828655326919999166619372285085269071667527591869712314058642045943116167940, 265751093741551359816018542274812397768334317213838069212663507537051620940924394704529141849052642052, 265767187173171368411246274883424238234107938813012845129300627995607945182319690195833593988482562820, 265751220461485375631728996862281782338930959903586033252644767994911277980093232351757735254893741828, 265751980781089470525991724387098089762510816042063873435243753280243838163958549392409748666629401348, 265750967021617344000308087687343013197737674524091525752294901325312283412193588470099352485197216516, 265752994540561597051675361086853166327283957560047585755093836943121094477309250570238495913355213572, 265751980781089470525991724387098089762510816042063873435243753280243838163958549392409748666629401348, 265767187173171368411246274883424238234107938811740005774686388528799626455037396318084581181048978180, 265752994540561597051675361086853166327283957560388524862130778569647053295877430805503584167236172548, 1978643219271029705733753254767183976014411839046003409860458922574790714761125484934945829926027468179939050710791154123529906529949316183531656704157400829417910520515159078, 1978643219271029707020902816066647285962963079698327234836282384903651486236515896114771333139135329822043575848968545986787115439583488655899822268840919168725505160243733542, 1978650759824858987407834930496422565934243020096490431734700462326426750095272195657796879400829785633617029643587637518643732349203677445611808292732979433033447120749618214, 265750982861125933825303548041127730858195854883185428073166294164658789847221223486847479102570756773, 1978650759824858987407834930496422565934243374998211299857001515463618642417744836920452682072790059310312527707047741110855911641569671538353648968569575204513008037649081382, 1978643212130352852018904017765050920136864336282903155843883730934835113480301796981653900327414037534397044415302744948139602825017473318748064714919011775355629956428872487, 265751093741551359816018547426938515434764029990853108902112484109947284570488601805528180401131191044, 265751220461485375631729002014407900005360672680601072942093744567806941614357743109458433443095856900, 265751980781089470525991729539224207428940528819078913124692729853139501793522756493408787218707950340, 265750967021617344000308092839469130864167387301106565441743877898207942228646851108598923646744099588, 265752994540561597051675366238979283993713670337062625444542813516016758144475886924850811554422291204, 265750967021617344000308092839469130864167387301106565441743877580252451799408146447905450430622300932, 265767187173171368411246280035550355900537651588755045464135366050514849126641298975138613661399218948, 265767187173171368411246280035550355900537651588755045464135365101695290385421037447989836445035756292, 265750967021617344000308092839469130864167387301106565441743878221210345204381408224224039294867831556, 265752994540561597051675366238979283993713670337403564551579755142542716925441637906502622719314721540, 265750967021617344000308092839469130864167387302561238965101495009448348464641067719688140623162080004, 265750967021617344000308085969967640642260849375802403854466281308424269980344549494027925461111372548, 265751980781089470525991724387098089762510816042063873435243753280243838163958549392409748666629401348, 265752994540561597051675366238979283993714433004923474926255619564431677875945443361037313934615608068, 265750967021617344000308085969967640642260849375799562695240973461873014503003499046246255802451196676, 265750967021617344000308085969967640642260849375845021242845899011740014686956158665684612773015943940, 265750967021617344000308085969967640642260849375981396885660675641153365052830727704273113956702452484, 265767187173171368411246328122060787453883417068631577545951226907230624857925589061110689780112521988] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_12 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨3, 0, false⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [567906887010784] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_13 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨3, 0, true⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_14 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨3, 1, false⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [567906887010784] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_0_15 : checkTree 3 ((baseTable 1 0 0).set 0 1 ⟨3, 1, true⟩) 103 ⟨0, [1, 1], 1, []⟩ 4 [] = some [] := by
-  decide +kernel
-
-private theorem solve_1_0_0 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 1 0 0)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 1 0 0) (q1 := 0) (a1 := 1) (rem1 := 103) (cur1 := ⟨0, [1, 1], 1, []⟩) (step1 := 4) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_1_0_0_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_0_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_0 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨0, 0, false⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [574503453723104] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_1 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨0, 0, true⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [576702644259296, 572304799435232, 576702644259296, 1462934465675714879804403364132941373278365198754, 572304530672096, 572304799304160, 572304530672096, 265769214691873922372869787972826222179660552842636861873799450874812029056654220106009960225904491268, 1462934465654447160883411097385633976498500184482, 1978643683645311595782889595812614433079059924238974505852957603491200774161850685902598968053067716920074930149807657989498623557705972788328088409192744237037372975761744934, 1462934465654447150742206295559798764524874541474, 571823494334944, 265750967021375644910564327162569473711447141467166028849993378381595742427296021967494811890971015940, 571823494334944, 571754774792672, 265750967021375644910564327162562922444407023861695924765327232611342048601201344608380834988378258180, 265750967021375644910564766810658296646327829595155366882273921667513906967261069088013898186499521284, 572304799173088, 571789403294176, 572167360350688, 571789403294176, 265751220461005753993829039354393381164878241549295941686381124285542583041979609476247464516157182277, 571823763098080, 572029921397216, 571823763098080, 265750967021375644910564327162562922444309402375507191106088058414232322973098120776509599048935897860, 571892482443744, 572029921397216, 571892482443744, 572029921397216, 1461596415678813563955238526830096818090020984291, 572029921397216, 572304799173088, 265751093741071738178118584230191790533088314017139663765178206647209782073668898250188969352182671205, 265811792589582386909636948282058288203835983689492721447000187147836906036521638095140999895881824324, 265811792589582386915039350008328326158268529216590583651792092690622692449180653202483476411927705668, 265811792589582386915039398094838757711611625355135624548799387359941935731572364568574639326867175492, 265811792589582386909637002379381919116647537124500857172653752733351380435249742650669896396347488324, 572304799304160, 572304799304160] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_2 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨0, 1, false⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [574503453723104] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_3 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨0, 1, true⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [574503453231584, 574503453231584, 572304396388832, 572304396454368, 572304396454368, 573988057156064, 1461507217961741201002352811268610528772441024930, 573988057156064, 571754640574944, 571823360117216, 1461507217961741231425967216746116164693317953954, 571823360117216, 571754640574944, 571892213877216, 1461507217961741190861148009442775316798815381922, 571892213877216, 573988057254368, 572167360219616, 573988057254368, 571754640706016, 576221473802720, 572029787048416, 576221473802720, 571754640706016, 571892213877216, 572029787048416, 571892213877216, 572029787048416, 1461507217983008838793706663409236511239351347618, 572029787048416, 1461507217961824267927797216741889295851747060130, 1461507217961907344994446424041003134167190383010, 1461507217961741190861148009442775316798815381922, 1461864029885249989098014245853318809387193641378, 1461507217961741231425967216746116164693317953954, 1461864029885582297364615910771499365239375309218, 1461507217961741190861148009442775316798815381922, 1461507217961741190861148009442775316798815381922, 1978643215585518647837015791403482374244004112514479273816953802274377039054439927518277247171246180463341391425213961882747608305289980084587136011556773092136672194897525543, 1461507217972375055392246543729346621175560710562, 573988057254368, 572167360219616, 573988057254368, 571754640706016, 576221473802720, 572029787048416, 576221473802720, 571754640706016, 571892213877216, 572029787048416, 571892213877216, 572029787048416, 572029787048416, 265751093741071738178118584230191790532307342133448488497968816544087624194697303558400430527868872549, 265751093741069849903955340499487658862570146466765009346141865241596411445229905600055373409663594149, 265751220461005753993829972747894443623871210758390929035012159444996790577332689027575594079305612133] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_4 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨1, 0, false⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [576702510533088] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_5 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨1, 0, true⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [572304665348576] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_6 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨1, 1, false⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [576702510533088] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_7 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨1, 1, true⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [573988057156064, 1463023668635324350301461540141091167967261010338, 573988057156064, 573988057156064, 578386170808800, 578386170808800, 573988057156064, 573988191472096, 1978643226642049188448275514282335596360334153916591704809245597000178149845854746521492828789934933161270421961981379775748844899091799023247315448847311254320997738356634407, 573988191472096, 322300464592135056412894659938510404800785950888399028190130971378885432955078246152704173589167284572346639166154747518617506917489659868774143937510522885442755485267809298143164423747926922125831616231275361869604818461340579177502189602765309784765491692206459557812828752454206338184181482059717970822417176476013783445440466082659854753540042896385832674118065053508812098215018738731448661934149919286593671578530126148977051739168116103241698671127235433582450047586552212867876676897902201999185587322697375719764869499344098618395845887500777975314023843536427386226184032630245926011941600596109803386530650619628241533781879635123816884424646166080255932731861187654711085515587590586215931129294316114535023306283734765580965525396602782147261585109126845808325219734536304684252614571011710820044291732465358999119408, 265759077096912846295500709477192152405479098098687398663926118648466433459655928113209429817394118788, 576359046875616, 576359046875616, 1461507217961741201002352811268610528772441024930, 571892213811680, 1461507217961741201002352811268610528781030959522, 571892213811680, 1461507217961741201002352811268610528772441024930, 1461507217961741201002352811268612780572254710178, 1978643215585518647837015791403482374244002693254258261546528810725360982369058905988622327870275620152009199981440387884031682838127072874777169581425847556196579280090184487, 1461507217961741201002352811268612780580844644770, 573988057156064, 265750967021137722365995658530476960383395229608636257599008527757207700293736410697586230074350467844, 573988057156064, 573988057156064, 578386170808800, 265750967021137722365995658530476960383395229608636257599008527757207700293736340097285909104108468996, 578386170808800, 573988057156064, 573988191472096, 1461953232865877957457286809822236390470246771106, 573988191472096, 1461596420942701467487012566923316958929760594338, 573988057156064, 573988057156064, 571754640574944, 571754640640480, 571754640640480, 571754640574944, 571754640706016, 1461507217961741190861148009442775316798815381922, 571754640706016, 265751093741071738178118584230558655094299060149707263791203785561886032393394010393429704312364536805, 576221474195936, 1461507217961741231425967216746120668310125193634, 576221474195936, 571754641099232, 571892214270432, 1461507217961741190861148009442779820415622621602, 571892214270432] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_8 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨2, 0, false⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [572304531130848] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_9 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨2, 0, true⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [576187517110752, 571961201691104, 572167226264032, 571961201691104, 265751220461005753993829039360997058341316740563176249542393969662049536023722240673794159924349532485, 571892348029408, 572167226132960, 571892348029408, 265751220461005753993829039253661099156029892540990926372261687913664455957942294231847724912683915077, 572167226001888, 572167226132960, 572167226001888, 572167226132960, 1461596415668350741310561437787223784230276318691, 572167226132960, 576187517110752, 576668552956384, 576668552956384, 1461507217961741190861148009442775316798815381922, 572029786982880, 572029786982880, 1461507217961741190861148009442775316798815381922, 572029787048416, 1461507217961741190861148009442775316798815381922, 572029787048416, 1978643215585518647837015791403482374244002693601434279338934058678447895303911853192952880017803334709404727295977509869163868722502605487877725798136162078428893493564422951, 571823763229152, 572029787441632, 571823763229152, 1461507217961741190861148009442779820415622621602, 571892348488160, 572029787441632, 571892348488160, 572029787441632, 572029787441632] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_10 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨2, 1, false⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [572304531130848] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_11 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨2, 1, true⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [265751093741551359819169938272791744356940003137079051637875917487676530985911876787907536688235379460, 265767187173171368414397670881403584822713624734980988199898798459394606843410974404546403865671727876, 265751220461485375634880392860261128927536645826825595098244524022260560291110492867946955422708483844, 265750967021617344003459483685322359786343360447332508177507310953092501685413564364569777589886089988, 265751980781089470529143120385077436351116501965304855860456163229764736089400063751271850376681401092, 265750967021617344003459483685322359786343360448787181700864928225834104596164258512855070890609834756, 265752994540561597054826757084832512915889643483277203543405015506436970530988992391587200252463250180, 265751093741551359819169938272791744356940003137079051637875917487676530985912020194769463151275768580, 265767187173171368414397670881403584822713624734890071104688947379848252450016988580709158890503371524, 265767187173171368414397670881403584822713624735162822390318500618487303597421584895972225339679275780, 265752994540561597054826760304911336457420130654237376501073220370979881030823734466249966850539748100, 265752994540561597054826763739662081568373018282949088496905730586198073613315644250445060698283408132, 265750967021617344003459483470650438216920959989569604502780466785176609748883393862837751467467832068, 265767187173171368414397698144737624140914325306911780489122495471602780004406118690135474532043160324, 265767187173171368414397725622743585028537426336787310643492738810819550316488626031869737817259342596, 265751093741069849903955340928818399565761528687644606355527579134625937872468932875620271471787768485, 265751093741551359819169938916807509065243717234205931599057039559288488939607402675532416507245198084, 265750967021617344003459484329338124494647074544459388160364757357676225332681880134149956966108330756, 265751220461485375634880393504276893635840359923953895639038300016990429966398548590246056245048329988, 265750967021617344003459484329338124494647074544459388138688433024704459639109090252194657408895908612, 265751980781089470529143121029093201059420216062431735821637285301376694043095589638896730195691219716, 265752994540561597054826757728848277624193357580415448141487368962992222257424756956605848098113288964, 265752994540561597054826757728848277624193357580415448141487368962992222257424756956608110789964036868, 265767187173171368414397671525419349531017338832107868161079920531006560585634423887484182922634951428, 265750967021617344003459484329338124494647074544459388138688433024704459639109090252196794859500305156, 265767187173171368414397671525419349531017338832289702351499622690099261551117110783597105158689094404, 265750967021617344003459484329338124494647074545914061662046050297446067362970585421096966572026854148, 265751093741551359819169938272791744356940003137079051637875917487676530985911876787907536688235379460, 265751220461485375634880393504276893635840455257436501824252400773042294932832243144769369042572494596, 265750967021617344003459483470650438216908757303796012795375570010537894045370490883853713384374762244, 265750967021617344003459483470650438216908757303796012795375570010537894120575349391080275911768242948, 265751093741069849903955341358162242704630687308067211121039073362310307396766633011621550862759101637, 265750967021617344003459483470650438216908757303796012795375570010537894195780207898306855137994570500, 265750967021617344003459483470650438216908757303796012795375570010537894647009358941666213603522607876, 1978643226642049188019225660524172489173965312383957894321869079287458216771485269188217232061887179574476699187022605452410708679454459096140787714686184167140022636382219047, 265750967021617344003459490340151928438815295229103015541878474123870428421501174755582337812211661572, 265767187173171368414397725622743585028531324993900514789790290423500202015749204960152228479987055364] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_12 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨3, 0, false⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [572304665348576] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_13 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨3, 0, true⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_14 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨3, 1, false⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [572304665348576] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_1_15 : checkTree 3 ((baseTable 1 0 1).set 1 1 ⟨3, 1, true⟩) 103 ⟨1, [1, 1], 1, []⟩ 4 [] = some [] := by
-  decide +kernel
-
-private theorem solve_1_0_1 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 1 0 1)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 1 0 1) (q1 := 1) (a1 := 1) (rem1 := 103) (cur1 := ⟨1, [1, 1], 1, []⟩) (step1 := 4) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_1_0_1_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_1_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_0 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨0, 0, false⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [565192467941856] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_1 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨0, 0, true⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [576359382419936, 572167494699488, 576359382419936, 576358879103456, 1462934465654447160883411097385633976498500184482, 576358879103456, 571892079528416, 571892146702816, 265750967021375644910564327162562922444321605061280782813492955471498141280378761231664544598835034884, 571892146702816, 1462934465654447160883411097238060023908823771554, 480481077043610063492669352263751293377328736635846046558837232977958635953844081462051168754603171478008675441250226770661773227350199475576779300757226797160077427326197041474895327234637052745355518280630720817922767681373204703341633565120374698535846404119722760, 265750967021375644910564327162569473711361722666932721088578803098029782680566110133179328872915892996, 1462934465654447160883411098418651644626235074978, 571892616464864, 572166991317472, 572167360350688, 572166991317472, 572167024937440, 572167226132960, 572167024937440, 265750967021375644910564327162562922444321605061280782813492955148495738304644204116040497676013501188, 572167091915232, 572167226132960, 572167091915232, 572167226132960, 1461864025121151791382193762270734281088876696035, 572167226132960, 571892616464864, 572166991383008, 1462934465654447160883411097385633976498500184482, 572166991383008, 1462934465654447160883411097238060023908823771554, 572167025002976, 572167025002976, 1462934465654447160883411097238060023908823771554, 572167092046304, 572167092046304, 1978643270868171380926804169618385639958216487996256483569328859538473416626832534923463011540942082014060931802157120052716550268484970589411748336274209577512871542682958631, 572167494437344, 572167494568416, 572167494437344, 265751980780636284726475655235570891989100614416299901364090604277679584392484014490487208238862346085, 572167494568416, 572167494568416] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_2 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨0, 1, false⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [565192467941856] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_3 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨0, 1, true⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [265751093741551359822799672894113895135077878112691192468132577297108134480551190555754046812016835332, 265751220461485375638538265603283712249466114982179713668877273169992984052493808521733501355575166724, 565191964133856, 1461507212517223320126132594176355550480200411554, 565191964133856, 562958547552736, 567425380714976, 1461507212517223320126132594619077408249229650338, 567425380714976, 562958547552736, 571892213877216, 562958547552736, 571892213877216, 1461507212517223320126132595209373218607935302050, 565191964166624, 571892213811680, 565191964166624, 562958547618272, 567425380714976, 563233693960672, 567425380714976, 562958547618272, 571892213811680, 562958547618272, 571892213811680, 563233693960672, 563233693960672, 1461596426748675891415159993955051505176080849186, 1978643219271029707020902765044788982422881322212719132397529693962406140610645460490916279363223787855744842422815195215370451593936896793393196721103284273610276797051200550, 265751980780636284726475655235570885590597971331591581963917996635301199449097585650924872985842036197, 265752994540108411252159291935325962154590140960230212201569893145866976031627994659279128842528017925, 565191964166624, 571892213811680, 565191964166624, 562958547618272, 567425380714976, 563233693960672, 567425380714976, 562958547618272, 571892213811680, 562958547618272, 571892213811680, 1461507212517223320126132595209373359345960528290, 563233693960672, 563233693960672, 565191964133856, 1461507212517223320126132594176355550480200411554, 565191964133856, 562958547552736, 567425380714976, 567425380714976, 562958547552736, 571892213877216, 562958547552736, 571892213877216, 565191964232160, 572167360219616, 565191964232160, 562958547683808, 567425380780512, 563233694026208, 567425380780512, 562958547683808, 571892213877216, 562958547683808, 571892213877216, 1461507212517223320126132595209373500083985754530, 563233694026208, 563233694026208, 565191964166624, 1461507212517223320126132594176355550480200411554, 565191964166624, 562958547552736, 567425380780512, 563233693895136, 567425380780512, 562958547552736, 562958547552736, 1461507212517223320126132595209373218607935302050, 563233693895136, 563233693895136, 265750967021617344007061080614287921159558752196793055846437262553280635828600196711197567737228655364, 1462934476564740160621700416572302936469610207522, 265751980780621178533169708502942808043426501670188856283054950417326512458749952262398381150736265797, 265811792589582386910538308439487384962535497385409487464631744950380693468847721776567898021069797444, 265751980780621178533169708502942808043426501670279773378264801506966687733663566591403260425444307525] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_4 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨1, 0, false⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [567425850935776] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_5 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨1, 0, true⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [567700225526240, 572167158794720, 563233828506080, 572167158794720, 1461507212527857184657231128462926854856945740194, 563233559742944, 563233559939552, 563233559742944, 563233559939552, 563233828243936, 563233559677408, 563233828243936, 563233559939552, 1461864025121651226388716595038871933857665406435, 563233559939552, 1978643270868171380926804169618385639958216493195051825824861866631274767012391703101895100348951068992213003047799144374912005951847747477799019210606245406898559752048622375, 567700225526240, 567700225034720, 265751980780636284726475658241344709710416949209852277586524564953127370818463317409258567701885921125, 567700225034720, 563233425459680, 563233425525216, 563233425525216, 1461507212517223360690951801332122445785026570658, 563233694026208, 563233425459680, 563233694026208, 1978643270868171380926804169618385639958216493195051825824861866631274767012391703101899078965195159221306388083889253774105882113821697679546434481831007885997193641779149607, 1978643270868171380926804169618385639958216493195051825824861866631274767012391703101899078965195159221306388083889253774106069186031210700739360966171224520292713481704717095, 572167025068512, 563233694419424, 572167025068512, 1461507212517223360690951801332126949401833810338, 563233560201696, 563233425983968, 563233560201696, 563233694419424, 563233694419424] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_6 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨1, 1, false⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [567425850935776] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_7 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨1, 1, true⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [565191964133856, 572166991383008, 565191964133856, 565191964133856, 567425347160544, 567700225329632, 567425347160544, 562958581107168, 571892113213920, 562958581107168, 571892113213920, 563233459276256, 1461507212517223320126133802959217402137753463202, 563233459276256, 1461507212517223320126133802959217402137753463202, 576359046875616, 576359046875616, 1461507212517223320126132594176355550480200411554, 562958681836000, 562958682032608, 562958681836000, 562958681770464, 562958681770464, 562958682032608, 265751980780636284726475658241344658522395804555460565175145504704234166436616191356414610481536986469, 562958682032608, 265751980780636284726475658241344658522395804555460565175145504704234166436616155485000651276983889253, 565191964133856, 572166991383008, 565191964133856, 565191964133856, 567425347160544, 567700225329632, 567425347160544, 562958581107168, 571892113213920, 562958581107168, 571892113213920, 1461507212517223320126135011889644199202908055970, 563233459276256, 563233459276256, 565191964133856, 265751980780636284726475658241344658522395804555460565001713739171117074452266047173075451589522663269, 565191964133856, 562958547552736, 562958547618272, 562958547618272, 562958547552736, 562958547683808, 562958547552736, 562958547683808, 265752994540108411252159294941099735080921170957348276174904827140295226562646994391375286971885925381, 265752994540108411252159294941099735080921170957348276174904827140295224155797753181581966665450140677, 567425381173728, 567425381173728, 562958548077024, 562958682294752, 562958548077024, 562958682294752] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_8 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨2, 0, false⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [571892616923616] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_9 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨2, 0, true⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [562959084947936] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_10 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨2, 1, false⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [571892616923616] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_11 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨2, 1, true⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_12 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨3, 0, false⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [563233962854880] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_13 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨3, 0, true⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_14 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨3, 1, false⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [563233962854880] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_2_15 : checkTree 3 ((baseTable 1 0 2).set 2 1 ⟨3, 1, true⟩) 103 ⟨2, [1, 1], 1, []⟩ 4 [] = some [] := by
-  decide +kernel
-
-private theorem solve_1_0_2 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 1 0 2)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 1 0 2) (q1 := 2) (a1 := 1) (rem1 := 103) (cur1 := ⟨2, [1, 1], 1, []⟩) (step1 := 4) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_1_0_2_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_0_2_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxHeartbeats 0 in
-private theorem tv_1_0_3 : checkTree 4 (baseTable 1 0 3) 107 startPos 0 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_0 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨0, 0, false⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [1461518373842650967241640947978193853861451569442] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_1 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨0, 0, true⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [1978643211900009344325130447387260592234061569810792723141069077064811340884380038694121845808185314919695538719846318716820182234050510663748470842289699606233639794330461222] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_2 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨0, 1, false⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [1461518373885186263106758255911115679790489704738] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_3 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨0, 1, true⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [564607848581600, 1461507212538491049188329662749498159233691068834, 564607848581600, 563508303366624, 565707393796576, 1461507212538491049188329663192220017002720307618, 565707393796576, 564092452506080, 1461507212517223330267337395854616809864149641634, 564092452506080, 562958547552736, 565226357459424, 1461507212517223360690951801332122445785026570658, 565226357459424, 562958547552736, 567494167366112, 562958547552736, 567494167366112, 568490599811552, 3353732544361657240607424997968512433190889769820025547139940841096103655111277525005426702533114753424632485973506054563673705186967665372962149437160937587795851775263371538913966409368633124009116461935234426607999422202408131160322827264940790840766505659296719800392990083728271197997571990813146382055512622457959454696575728770485536609309715405215615654310205474559109930, 568490599811552, 567494167366112, 569624471210464, 569624471210464, 567356728412640, 567494167366112, 1461685619169999743396325770050572229865588693282, 567494167366112, 265752994540078198865885046726481874564558149074635873459782574064726969720765796476380441768830353540, 1461507213219055701900587517808892536081253181858, 565191997721056, 565191997721056, 562958547552736, 569624538319328, 563233425459680, 569624538319328, 562958547552736, 562958547552736, 563233425459680, 265750982861126169859575928448862081204969987162066179843411320814853601431300035576679350333776472101, 563233425459680, 265750998701117921836539955096343441376522809218598627603911141227225537287229267742786689752101007941, 568490599811552, 265750967021133945814517773353799160364114459810647449299156696204693643596898157011271873916126329604, 568490599811552, 567494167366112, 569624471210464, 569624471210464, 567356728412640, 567494167366112, 1461507213878352787809925133656081648343011338658, 567494167366112, 1461507212517306397192781802508487056923378624930, 1461507212517223330267337397035208430581560945058, 1461507212517389474259431009807600895238821947810, 1461507212517223320126132595209373218607935302050, 1461507212517887936659326253602283925131481885090, 1461685619160705532019548467481239148953458489762, 1461507212517223320126132595209373218607935302050, 1461864025804187743912964339753105079298981669282, 265750982861126169859575928448862081204969987162066179844766091095758161880140035369417273740366587941, 265750982861126169859575928448865356838514451336348415301908957530162440200213180011319302833002129445] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_4 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨1, 0, false⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [564607848614368, 567906484160992, 564607848614368, 563508303432160, 565707393796576, 572304664889824, 565707393796576, 566291542903264, 567494167300576, 566291542903264, 562958547618272, 565226357459424, 1461507212517223360690951801332122516154039183778, 565226357459424, 562958547618272, 567494167300576, 562958547618272, 567494167300576, 1462934471109598886008629730712907061016677886370, 567906484160992, 1461507223427526790658669978439733059898334816674, 567906484160992, 572304664889824, 572304664889824] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_5 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨1, 0, true⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [265750974941613338005477630300065905616797038484469579321684123694553741885876361654183641967388075716, 265750998701600847953793413639492216780109623921349446563386324356541859182596344895270565726966497412, 265750974941613338005490819957389412699841129577204517101653424968589034646358079139526750206259382724, 265750967021617343999872394713944112127139670817627318578067274917474997699891888831913711735846173444, 265750998701601320022347414108728982194497131084871995682969157307129389849404697932862849768474329924, 265751030381585296044808805741042836196977263975804017024604394264109060672661940070501158466439104964, 265751980781104576719086666294098154369979464421793808002022405960591979076110319200129562310952896964, 265751220461485375631292871110295548555297792565568691096389711017745926266974984839442582317326354180, 265751030381585296044808805741042836196977263975804017024604394264109060672661940070501158466439104964, 265752994540591809438301336345583677091746110527425645839656569023083879834853577159919449536892783044, 265755022059566274876730800099579703986088303526502568875778761670542833549287896142016738702720518596, 265767187173413067507307005585439285249961075452251602509433719003204697509156718330099714556757559748, 265750967021617343999858765623203703678588481311570869321118360788168300582181622088246522251631098628, 265750974941613219988396064908771049050526754196468345661818495162319224454386102946085235149772126980, 265767187173171368410852788126558890183781944334616782192469570023025386589175350378304020477107206916, 265750998701600847953841775787937323365817338797922569342480044653873383677585109273269455891929219204, 265750967021617343999914161282395393479511621431484642839284515383787776839637003576114878418179554052, 265751030381584351907769390293492355786205007377987615348861679073399947563529071670069480075695463940, 265752994540561597051281489637904365850319967466514026213083043631302290497755998744113852604306651908, 265751220461485375631335077326822550308529684189621404794154075005833221349121122287543246012949153540, 265751220461485375631335077326822550308530446857482254275866881054248141080590678723729748393142470404, 265752994540561597051281489637904365850228447323212088407546317821511922721409226401733566981108628228, 265755022059505850102648817993426440755039236447375032815970920671212011421822819796935114742102755076, 265767187173171368410852788126558890183818552391937557314684260346941533699714059315256134726386416388, 3353732544361847878231020834507066273040199985159653436299919727713741974793226070965028184488941738332954640198625311008646723179941148212667958748791408732227321344394160151145783558399126594994711247208353109119188327106530282260465916280153106769556521856716873713082496160043045712402701363601484152860390935736543795409973336363412316440389158979523274506426065030578552107, 265750967021617343999857886327012955274466208071859375816912356536131719693530990938606458912201997060, 265750967021617343999857887185700641552192322626749159452820322776290433652068670005469522635485575940, 265751030381585296044808805741042836196977263975804017024604394264109060672661940070501158466439104964, 265750967021617343999857886327012955274551626872274517768746633958602729618121311791494725493853485828, 265751220461485375631278802371453214637553828690884453197134923025922588161126535681698871793690298116, 265750967021617343999857886286761970579971437377766271273290759600482083800465960700672086388797941444, 1978643212130353731048199763876046305252582055413052191333544882170520160588348120272211821492763902562461483107139127685013561656251445760073559389275846747063621834821362726, 1978643212360697238219068824983734034857829883572433957158300215724532941618188243486839754776819169551325374403428921818115909105058076684044635260753512373698195625645587239, 1978643212130353734024733124325644172780837486487887775303897627117189629335171444166959086496204247902170989127717145468640816423256373287594105035234697419089635473088865318, 265750982861126169859575709054158243644456558221537495310758146047754748975051211180138638787818334245, 265783407324725392821734480502970469936961150161156124804160726124983058254578316668131096749022194212, 265750982861126169859575928448862081208874846679439854293680507433369890979210810727591203427854198821, 265750998701117921836539955096343441381208640625482171328093724006638817156255004963311704198763229765, 265750998701117921836539516306935753456928530646587934232817646807334433259269306170962961043838513733, 265750982861126169859575708624827496641945868280555974576274803005373834971725044842745140549498449573, 265750982861126169859575928448862081208874846679439854295035443091507239316910897398344848264826333221, 265750982861126169859575928448865356842419310853722089752178309525911517636984042044624376195265996837] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_6 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨1, 1, false⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [564607848614368, 567906484160992, 564607848614368, 563508303432160, 565707393796576, 572304664889824, 565707393796576, 566291542903264, 567494167300576, 566291542903264, 562958547618272, 565226357459424, 1461507212517223360690951801332122586523051796898, 565226357459424, 562958547618272, 567494167300576, 562958547618272, 567494167300576, 567906484160992, 565191997721056, 571892348029408, 565191997721056, 562958547618272, 567425447823840, 563233425525216, 567425447823840, 562958547618272, 571892348029408, 562958547618272, 571892348029408, 563233425525216, 563233425525216, 567906484160992, 1461596426727408243482609803682201247080592218402, 1461864025804187743912964339753104657084905990562, 1461596415838465963672945287550623153888036956578, 1461507212517223320126132595209373359345960528290, 1461507223406580986536693748027856557465016506658, 1461685630049730888895862190948824427870850947362, 1461507212517223320126132595209373359345960528290, 1461685631410860361650218445789027439879574821154, 572304664889824, 572304664889824] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_7 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨1, 1, true⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [564092452506080, 1461507212559758626132455912717969936440722762146, 564092452506080, 564092452506080, 564126812277216, 1461518362933022535865533543991063940810518079906, 564126812277216, 564058092734944, 568593578330592, 1461507212559758615991251110892134724467097119138, 568593578330592, 265751101661063955635873471758376477965554442798937250954955324535954122226165158391380857296975526660, 1461507212517223330267337396002190762453826054562, 1978643211900008465631029899522488823202203152578465065611416331830829727909975753157663373743071606521491686015443725867257158392185677274501636379037501604574601734848930854, 1461507212517223320126132594176355550480200411554, 567425447823840, 265750967021617343999857886327019506541591744477744621853412779769231723816182808790060773127159511812, 567425447823840, 567356728281568, 1461507212517223320126132594176355550480200411554, 1978643211900009344325130447387260589256908860927750366157019045599890284995288395128169532637320400556717014404424149145726311004934592642314716823779617460267593470724170790, 265750967021617343999865799992624870637460463248912988270745754463285590748053512468632625710095366916, 564092452506080, 1461507212517223330267337395854616809864149641634, 564092452506080, 562958547552736, 563027267095008, 1461507212517223360690951801332122445785026570658, 563027267095008, 562958547552736, 567494167366112, 562958547552736, 567494167366112, 265751030381585296044809683319858212045634914752997139179161367427345092886728109835672256990035331524, 265751220461485375631335949753511808490757622189799487259262071596173589689207294803229869070641219332, 564092452506080, 1461507212517223330267337395854616809864149641634, 564092452506080, 562958547552736, 565226357459424, 1461507212517223360690951801332122445785026570658, 565226357459424, 562958547552736, 567494167366112, 562958547552736, 567494167366112, 568490599680480, 265767187173171368410909063081928225854757799833353733789488722013029844268522782801316865959395556100, 568490599680480, 567494167366112, 567425447823840, 567425447823840, 567356728281568, 567494167366112, 1461507213197788053968028863842431623115693926818, 567494167366112, 566291542936032, 566291542936032, 562958547552736, 567425447823840, 1461507212517223360690951801332122445785026570658, 567425447823840, 562958547552736, 562958547552736, 265783407324725392821734480502970469936961150161156124804160726124983058254578298737895322740686924324, 265750982861126169859575928448862081221370397004696866783897552808684353275804744672404457601447372837, 265750998701117921836539955096343441387456415834660229627003620766930839291845042361590885678765552197, 568490599680480, 1461507213878352797951129935481916860314489498018, 568490599680480, 567494167366112, 567425447823840, 567425447823840, 567356728281568, 567494167366112, 1461507213878352787809925133656081648340863855010, 567494167366112, 1461518373821466315245784810624779542601908918562, 265750998701117921836539516306935753463176305855765993919012321549973250230524961274158816567789400645, 265783407324241994635943951510917180298401513314271751806334185024594361348703276932368489803245285604, 1461685630049730888895862190948829142577247721762, 265783407324241994643148021686452984956977914541359044128288559867130641464062562847265554009419888708, 265750998701117685802270071753618093900187719605941219191862537610307147941107328184022712193474640741, 265750982861126169859575928448862081221370397004696866785252653844049560876831230865260804686739023909, 265750998701117921836539955096343441387456415834751146722213637233803802455618743564242537348469076549] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_8 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨2, 0, false⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [1461518373821466315246093086704165347307201534242, 1461864035340069385674221611348610325209257388450, 1461529524151623746352912861363682607961685928866, 564092452604384, 576565406730720, 564092452604384, 562958547683808, 565226357524960, 572029787048416, 565226357524960, 562958547683808, 567494167366112, 562958547683808, 567494167366112, 1461507212517223320126132595209373500083985754530, 572029787048416, 572029787048416, 1461551824896988431109352811680182932954078555554, 1462934471120232709974909058286433538964664134050, 1461596426727657475950507839374143314518302824738, 568593578330592, 568593578330592, 562958547683808, 565226357524960, 1978643212360697238219068824983734034857829894316529022360629648765062861894075003382729500557296615660698212849883923273122807904131292095552301356682212301746079357624531751, 565226357524960, 562958547683808, 567356728412640, 562958547683808, 567356728412640, 1461685630049730888896152333071745173684711627042, 1461507223406259061596472911047182282969293302178, 1461864035332094017699512116111187482847575320994, 573129063795168, 576427967777248, 573129063795168, 572029787048416, 574228608977376, 572029787048416, 574228608977376, 576427699341792, 572029787048416, 576427699341792, 572029787048416, 572029787048416, 1463380475177702889509023974779133244135670065570, 1461507217983008838793861406061721136363390151074, 1463380475220238185374142491642486370712243186082, 1461507212538490968058691247995242792331059964322, 1463291272324514652076512182039643227425959094690, 1461507212538490968058691248585538602689765616034, 1463291272494655835536986249493055733732251576738, 1462934460911761702346465011081683160587115211170, 265750982861125933825305742739544102540024293484295358204890294125245740939477616838592312529308364293, 1462934461592326436188361280895333185812285139362, 265750982861125933825305742739544102540024293484204441109680443055793214647269694141726809378010131973, 1462220839107102903649215073886238064747182352802, 1461507217983008838793861406504442994132419389858, 1462934476548789460166788375791392649062332274978, 1461685618542614513979544451517694711786493753762, 1461685618585149809844662968381047838363066874274, 1461507212538490968058691247995242792331059964322, 1461551814199029214033098987113429996857067613602, 1461507212538490968058691248585538602689765616034, 1461596415859567460007506726231617201383075260834, 1461507213219055701900587517808892817556229892514, 265750982861125933825305522915496415439063890617565637146416949597159808146614635896510863177726160389, 265750982861125933825305522915496415439063890617474720051207098527707283057684431387224003828608265733] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_9 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨2, 0, true⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [566291475827168, 265750967021133945814517773568464530666496742662940248886507854080922021219222899457103929164610894596, 566291475827168, 562992907356640, 565191997721056, 1461507212517306397192781801918191387302161328546, 565191997721056, 566291542936032, 570689623132640, 565191997721056, 570689623132640, 1461507212517306397192781802508487197660866980258, 265755022059566274876716621663385448087262133305032859088043756427204080344156743127435565678177625796, 265767187173171368414397670881403584822713624736253827532836713088539900151207355390327631660891470596, 265783407324241994643148104120469639257280246251130636760098707173822550422352818381235603941926058052, 566291475827168, 265752994540112659873022111918986307452542489614309840265412751481786145770725390595071391814038813444, 566291475827168, 562992907356640, 565191997721056, 1461507212517389474259431009217305225617604651426, 565191997721056, 566291542936032, 570689623132640, 565191997721056, 570689623132640, 1461596415838465963672945287550623153888036956578, 265755022059566274876716621663385457683844759269047800028431079479698157867887944993408123439924717252, 265767187173171368414397671525419349531017338833380707494017835160151858142505310531565788568889817860, 265783407324241994643148021686452984957173157513736511490119556927293624107414446833038578106534934596, 265751030381584351914916309625397986000138655717580468170293981486010582110594850703102239298296192516, 1461607565913816658358099686864155114798748576162, 1461507212527857184657231128462926854856945740194, 1461975528252127709505053543079006956934571010978, 563233425459680, 1461507212517223360690951801922418256143732222370, 1461507212517223360690951801332122445785026570658, 1461507213208421918499127398129002927492439255458, 563233425459680, 1461507213888986652341023667942652952717609183650, 1461507217961741231426121959841322647586385996194, 265751220461485375638481996658728180522463332529214257615586377418443856197006335349482234471582746372, 1461507212559758615991251110892134724467097119138, 1461507212517223320126132594176355550480200411554, 1461507212602293911856369627755487851043670239650, 562958547552736, 565226357590496, 565226357590496, 562958547552736, 567356728412640, 562958547552736, 567356728412640, 1461507223406259061596472911047182001493242849698, 564332970674656, 1461507212522540252391681861319641202668573075874, 564332970674656, 563233425459680, 565432515889632, 1461507212522540252391681861762363060437602314658, 565432515889632, 563233425459680, 265755022059505850103042742681011790451870224938533693995104984565914827351783879573504872000735165188, 1461507223416892926127571445333753305869988178338] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_10 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨2, 1, false⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [1461518373821466315246093086704165347308275276066, 1462934471109598855585015325825697728037594900898, 1461518373864001611428123044694144523611422103842, 1461507223406248758132394218219675054672113080610, 1461551824896988431109352811680183214430129008034, 575396806527456, 576565406730720, 575396806527456, 572029787048416, 578764094441952, 572029787048416, 578764094441952, 1461507212517223360690951801332123008737127475618, 576427699341792, 572029787048416, 576427699341792, 572029787048416, 572029787048416, 1461596426387717800622232712313183864414914259362, 568593578330592, 568593578330592, 562958547683808, 565226357524960, 265750967021617343999857886327026057808729483569403459597318100019222246475787315515029393655148542724, 565226357524960, 562958547683808, 567356728412640, 562958547683808, 567356728412640, 1461685630049730888896152333071745173685785368866, 1461507223406259061596472911047182564445343754658, 1461685630730295627808631660911411994536134613282, 573129063795168, 576427967777248, 573129063795168, 572029787048416, 574228608977376, 572029787048416, 574228608977376, 576427699341792, 572029787048416, 576427699341792, 572029787048416, 572029787048416, 1462934471109598886008629731303203363958471829922] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_11 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨2, 1, true⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [265750967021617344007061081472975607437101826465078963871271777173227749564493480357983539663717235460, 265751030381584351918517906769035468942593407633836023354480797543651323718617446287805389953449565700, 265750982861609095976828729237243167860127392807938095262509066246677692436338413917770040498009375684, 265751030381585296044808805741042836196977263975804017024604394264109060390643720668401784859727514052, 265751220461485375631335072174696432642099971412606365104705098432937557155520476382346119851344873220, 265751030381585296044808805741042836196977263975804017024604394264109060390643720668401784859727514052, 265751030381584351907825665248861691457180862876724566945880831063404404791647353049724069215423667716, 265751030381584351908163314981077705483035995869146276527995742968102763192670697417732753441094344196, 1978643212130353730713004565629822689175150736265365357355641534799008076777640250828008456267157694092994562510171718062197603488452737548905930951328629917034461455687640102, 1978643447772660923130655603006860760960038739568945692225293640362172553650706229957456807283242884376604656292945070623188459408626003688979832714622003649247364779879457830, 265750982861126169859575712059565139362517731098491870964476934619838908142396221183102453446504348325, 265750998701600847953792541212802958597881685921171364098278327766201490250271911635176965968309502084, 265751030381585296044808805741042912969638271687923544547702978684061680730903045886797140442526796228, 265750967021617343999857893196514445496360543311392786856010364197827931715661440021976157398704028420, 265751220461485375631335077326822550308529684189621404794154075005833220822687112736958435492411950852, 265750967021617343999857893196514445496360543311392786856010363879872441286422735361282684182582229764, 265751093741551359815680897694722501408908896998612523220610947422812605139887507989548016895893142276, 265751220461485375631729002014407900005360672680780065973288139531400105591063738930568040090497926916, 265751220461485375631729002014407900005360672680780065973288138900536037279082182064112736090256262916, 265750967021617343999857893196514445496360543311392786856010364520830334691395997137601273046827760388, 265750967021617343999864920696434122233325987323427903059134853759612697131624535455633639935696927492, 265751030381585296044808805741042836196977263975804017024604394264109060390643720668401784859727514052, 265751220461485375631335077326822550308530446857482254275866881054248140554156669173144937872605267716, 265750967021617343999857886286761970579971437377766271273290759600482083800465960700672353570123491012, 265750967021617343999970436237751626616405716383559687303545763736455006802217100350717538086985890564, 265750967021617344000308085969967640642260849375981396885660675641153365052830727704273113956702452484, 265752994540561597058428408969809996064162095662804941228978620234122557569294439463672538740909374212] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_12 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨3, 0, false⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_13 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨3, 0, true⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_14 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨3, 1, false⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_0_15 : checkTree 3 ((baseTable 1 1 0).set 0 1 ⟨3, 1, true⟩) 103 ⟨0, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-private theorem solve_1_1_0 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 1 1 0)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 1 1 0) (q1 := 0) (a1 := 1) (rem1 := 103) (cur1 := ⟨0, [1, 1], 1, [1]⟩) (step1 := 4) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_1_1_0_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_0_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_0 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨0, 0, false⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [1461518373842650967241332670718212188722917579042, 1461864035350703280628626273852708133644209793442, 1461529524172725321281503238078615628654211804066, 1461518373842650967241332670718212188722917579042, 1461551824917923851904644773796888312200224091554, 1462934471120232750539419988329792580990660553122, 1461596426748592895478149201262619292268013590818, 564092452506080, 576565037894112, 564092452506080, 564092452506080, 565226323904992, 574297295096288, 565226323904992, 562958581107168, 567494066702816, 562958581107168, 567494066702816, 572029552298464, 572029552298464, 1461685630069669384891653807599084704252575127842, 1461507223427526790658361702360347448707826887074, 1461864035350703280628626273852705881844396108194, 572888545757664, 576565037763040, 572888545757664, 574022417123808, 574297295030752, 574022417123808, 572029552298464, 576290159856096, 572029552298464, 576290159856096, 572029552298464, 572029552298464, 1463380475156518265401789318526155528759944456610, 265751093741069849903969409990087898427690879739495014491428539512574301404997596058565861145064888133, 1463380475199136638333555833758191193004358805922, 265751093741069849903969409560744055288821816452282264629565223936928529221960920713428550654356690757, 1463291272303579261704522721349171928046626711970, 1463291272474052791461106789124196629925380270498, 1463291272474052753431588782277314585024284109218, 1461507212517223320126133802959217402137753463202, 1462934460891823246915456332641237525193355733410, 1461507212517223320126133802959217402137753463202, 1462934461573717213823720576353808153103985322402, 1462220839091152167699719920794224661352758176162, 1461507217972375055392247752659782425422790175138, 1462934476564740236680718296309598360974111316258, 1461507212559841693057900318191253066382167812514, 265751093741069849903969409990087898427690879738404009365165585038731235940638913180845940803209238341, 265751093741069849903969409560744055288821816451554927878723254287699818110203308051198781588472829765, 1461518363060296077164770631746496383296230959522, 1461518363230769606921354699521521085174984518050, 1461518363230769568891836692674639040273888356770, 1461507212517223320126133802959217402137753463202, 1461685619160705532019530332417969216941504641442, 1461507212517223320126133802959217402137753463202, 1461864025804187743912926861876721031745255811490] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_1 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨0, 0, true⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [265751093741551359822772414497948054134094627836748524500318090669589733398622748181432153926186269444, 1978643211900009344325130447387260592234061569810792723141069077064811340884380038433381240822193995156379270470644010262427762808077107679454376881553276854600574942890058790, 265751220461485375638482869085417438704691270526505722307781601627558100615765338021528230185634580228, 265750967021617344007061959910478669563497985146991326692854579711621366186180461998037737302861773572, 564092553202144, 567494167300576, 564092553202144, 567494167300576, 565226424568288, 572029652765152, 565226424568288, 562958681836000, 567494167300576, 562958681836000, 567494167300576, 572029652765152, 572029652765152, 265750967021617344007061959910478669563497985146991326692854579711621366186180533718979764610900654852, 564092553202144, 567494167300576, 564092553202144, 567494167300576, 565226424568288, 572029652765152, 565226424568288, 562958681836000, 567494167300576, 562958681836000, 567494167300576, 572029652765152, 572029652765152, 265751101661063955635396893230092416501977666544201180655213987767192470472184508373901288339089357572, 1461507212517223330267337396002190762453826054562, 1978643211900008465631029899528732320297565556290085110114520066835138891321241795594398631725281546055071582416862203129269257216830545286428921343182967765915052443654054950, 1461507212517223320126132594176355550480200411554, 565226424568288, 265750967021133945817669170854481957938847786538877207160705867390919676934525946451946720670461950724, 565226424568288, 562958681770464, 562958681770464, 265750967021375644910564766810658296646327829595155366882273921667513906967261069088013898186499521284, 1461518380286831286744108857199453094230516341026, 1461507212517223330267337396002193014253639739810, 265815839707354521521129159807065729490616919972539922936726979509887769168328923865005119891762599940, 1461507212517223320126132594176355550480200411554, 265750967021133945817669170854481957938847786538877207160705867390919676934525946451945651945159752452, 562958681770464, 1461685630049730888896326417430540958803579410722, 562958681770464, 265750967021375644910564766810658296646327829595155366882273921667513906967261069088013898186499521284, 265751093741069849903969409560429600870179786292657877624039501709999597855428835549241177066720765797, 265751093741071738178132652646986926496506570912310952072459199739061328329714014582080581291978272421, 265783407324241994643148021686452984956977914541631795453206450323370036470951290008287511384833603652, 1462231986778793938310000229178073027006935656866, 567494167497184, 1462243137194011576553338721195064630061277703074, 569624538384864, 480481492307716881405653747714549340034089738956234003689237449950291080909569019071116419729812165483248959730395010937826192802623451847309049485272032691502849233852584883688628629200771075971804951194237037240755359605325707009680191284558601147169903108123098760, 569624538384864, 562958682032608, 567494167497184, 562958682032608, 567494167497184, 567494167497184, 569624538384864, 265750967021133945817669170854481957938847786538877207160705867390919681747636890914445653698342517508, 569624538384864, 562958682032608, 567494167497184, 562958682032608, 567494167497184] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_2 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨0, 1, false⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [1461518373842650967241332670722823874741344966946, 1462934471120232750539421197260225992694145526178, 1461518373885186263106449978655745700670383102242, 1461507223427526790658362911290774245755935828386, 1461551824917923851904645982727319612847826185634, 1461596426408320913150929054163864979947903822242, 1461596426408320913150929054163864979939850758562, 1461507223427516406064644594930765707056547666210, 1461685630069669384891653807603696390271002515746, 566291475827168, 576565037894112, 566291475827168, 1461596415583254188482234185226806261858606033314, 569624370547168, 578695341738464, 569624370547168, 562958581107168, 576290159987168, 562958581107168, 576290159987168, 572029552298464, 572029552298464, 1461685630750234118733530734530445605135612680482, 1978643219271028827039652706902412209779451533085721703405134973709019057423584697655194029647123020120437438514849629572033320990970471989501575178349555288632287168823966503, 1461507223533937641981361307512559764779589212450, 1461529513432895342476342608536059539726443522978, 265750998701600847953841781798751127310082418300874192808619298975875359796763501670264087666981585028, 1461518374374674393959908034702349757840201128226, 1461507212517223320126135011889644199202908055970, 1461685630049730888895844055816375194581784893730, 1461507212517223320126135011889644199202908055970, 1461685631410860361650200310582791230296744302882, 572888545757664, 576565037763040, 572888545757664, 574022417123808, 574297295030752, 574022417123808, 572029552298464, 576290159856096, 572029552298464, 576290159856096, 572029552298464, 572029552298464, 1462934471120232750539421197260225992700587977122] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_3 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨0, 1, true⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [1461518373842650967241332670718212188722917579042, 1461529524172725321281504447009046929301813898146, 1461507223427516406064643385995722720373338315042, 1461507223427516406064643385995722790742350928162, 1461507223427516406064643385995722790742619363618, 564092452506080, 1461507212517223330267337395854616809864149641634, 564092452506080, 562958547552736, 565226290350560, 1461507212517223360690951801332122445785026570658, 565226290350560, 562958547552736, 567494167366112, 562958547552736, 567494167366112, 568490499115488, 1462934465665080984849729109995092382590383991202, 568490499115488, 562958547683808, 565226357524960, 565226357524960, 562958547683808, 567494167366112, 562958547683808, 567494167366112, 566291542936032, 566291542936032, 562958547552736, 565226357590496, 1461507212517223360690951801332122445785026570658, 565226357590496, 562958547552736, 562958547552736, 1461507217972375055392246543729346621175560710562, 568490499115488, 568490499115488, 562958547683808, 565226357524960, 1461507212517223360690951801332123008737127475618, 565226357524960, 562958547683808, 567494167366112, 562958547683808, 567494167366112, 265751093741069849903969409560377190733077873547749787659325430167609842761565831439892172510459897701, 265751220461005753993843107234456311067884185503205463109997870330398532568804316047504691350892198085, 265751220461003865719680825556137805394395776695895803525844755861122159071853092050235218856463317861] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_4 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨1, 0, false⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [1461551824917923851904648400588186647390825000354] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_5 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨1, 0, true⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [265750967021617344007061959910478669563497985146991326692854579994248478416170088399210785726637767428] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_6 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨1, 1, false⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [1461596426408320913150936307746457146704245336482] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_7 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨1, 1, true⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [564092452506080, 1462053582858889510256839645295693117668184881442, 564092452506080, 564092452506080, 566291542903264, 566291542903264, 564092452506080, 568490633333216, 566291542936032, 568490633333216, 265750998701117449768002221914964377800614300145497441068601268538551740679134065149803583114033414276, 1461507212559841693057899109265433451752993106338, 569761977108960, 569761977108960, 1461507212517223330267337395854616809864149641634, 567494167300576, 567494167497184, 567494167300576, 1461507212517223330267337395854616809864149641634, 1461507212517223330267337395854619061663963326882, 567494167497184, 265751093741071738178132653076317667119257847954999922775332780725952815333161711977596812590361442981, 567494167497184, 265751220461005753993843107663787051683606715528678255177543582456324906993291361377276687546813187269, 564092452506080, 265750967021133945814074608938946776965865594707510793864647386946506740330793986622902141887335070468, 564092452506080, 564092452506080, 566291542903264, 265750967021133945814074608938946776965865594707510793864647386946506740330793916022601820917093071620, 566291542903264, 564092452506080, 568490633333216, 566291542936032, 568490633333216, 1461507212602460065989665624502076298433387342242, 564092452506080, 564092452506080, 562958547552736, 562958547618272, 562958547618272, 562958547552736, 562958547683808, 562958547552736, 562958547683808, 265751093741071738178132653076317673516979614486590317766459351378036216884882632037980130331112340133, 265751093741071738178132653076317673516979614486590317766460674395878805493628613498924571518612372133, 565226357918176, 1461507212517223360690951801332126949401833810338, 565226357918176, 562958548077024, 567494167759328, 562958548077024, 567494167759328] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_8 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨2, 0, false⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [564092553660896, 1461864035350703209640210795028332848407754353058, 564092553660896, 1461685629389114959584476108369234055528893692322, 565226425027040, 572029653223904, 565226425027040, 562958682294752, 567494167759328, 562958682294752, 567494167759328, 572029653223904, 572029653223904] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_9 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨2, 0, true⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [1461596415540635815550474923577362764378586261922, 1978643219271029705733753305714120317171405055193670200084933032391912399116403362351036040508604841401616710267589771200739809398459480942846996605681291239677559747935495206, 265815340747613980203984241857734784005224808695652499836240452839839941563275664464753626220494796868, 1978643219271029707020902863741991146236160305256002681222160206639761365127109408658048673737920202916834936842652535404078915370745252894810135273642602497095445313282008102, 480481077057593903270577991264115677705841762477734585907303639110016901315349039182504342291868288163252795003890770827776834169569383898808307526963700635859897176032475942724974743652984330425316393425071860574291294976264376609154002020819097363786498048201738761, 265751093741071738178132653076317667150496724094068784823967350916293387924971391472405691396750834341, 265811285709725474105637918806275621294573924274482359170999370593789664695159593820175728529090230340, 265815340747613980202183443285912766900477373934062333450973325153193052598286681438706073742023538756, 265751093741069849903969409996377114786203782382735641654288979035242851152672820596950866632495870277, 265751093741071738178132653076317667150496724094068870835624226658562173962554048998479306905901431461, 265786955482394437483040846308615182950898031378976687098528469682911773116361984447033289934318549060, 265751220461005753993843107663787051721093366783814792792410312575018236375942031625704671880400012485, 1461596415583254188482241438809398428623000611234, 1978651003068531353252845655897003240255257933743224784846005047342022177384718309162299465738872551543239512867792429583484170889978785182953982539508755010011879108883670054, 1978643219271030525406683291589159029952064349900383004799592386853872126196896018670350177987154181801522220652665085774714813546090120715089111410900761124277560830994310182, 562958547552736, 562958547618272, 562958547618272, 562958547552736, 562958547683808, 562958547552736, 562958547683808, 265751093741071738178132653076317673548218490625659265826750799894664837825038981683872113659521890981, 265751093741071738178132653076317673548218490625659265826752122912507426433784963144816554847021922981, 569624538647008, 1461507212517223360690951801332126949401833810338, 569624538647008, 562958548077024, 562958548077024, 1461507217972375055392246543729351124792367950242] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_10 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨2, 1, false⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [564092553660896, 569761910000096, 576565138557408, 569761910000096, 265750967021375644910564327162569473711361722666932721088578803098029782680566110133179328872915892996, 567494167300576, 567494167497184, 567494167300576, 576565138557408, 576565138295264, 576565138557408, 576565138295264, 567494167497184, 567494167497184, 564092553660896, 568628038633952, 1978643211900009344325130447387260592234038856100658485425739410695814836473168072372568629663498079996219891940093173245198324078563214684869978953766705647229884448407184422, 568628038633952, 567494167366112, 567494167300576, 567494167300576, 567494167366112, 567494167366112, 265786955482394437483153396219353854292849742370813730419360952693930081859979870055694662741738600516, 567494167366112, 565226425027040, 572029653223904, 565226425027040, 562958682294752, 567494167759328, 562958682294752, 567494167759328, 572029653223904, 572029653223904] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_11 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨2, 1, true⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [265750974941613338005476751218547078782097165702520989492204964579440261825707294927886626326964938436, 265750974941613219988341548545757005119268894182248047702819567520351299905977321293616849401372965636, 265750998701601320022335103962241930419888536730509056870540222365095320780162107742594123578805896004, 265750967021617343999859645134040168583606604013957098939239722887944526997596624933644767786221927172, 265751093741553248089761480567600170012182038905129151491542436973313837728909628132368605406824310468, 265750974941613338005476751218547078782097165702520989492204964579440261825707438369768543492438304452, 265750974941613338005476751218547078782097165702565737750003563167590590279845259426873570383584110276, 265750974941613338005476751218547078782097165702611196297608488717457590463797925770150175618946115268, 265751093741551359815596481826917752791503666139696761418379261778837446023723598801434485904962190084, 265750967021617343999914168151883781167347838828019751405257837027304315825925201100893684386424388356, 265750967021617343999857886327012955274466208071859375816912357182136525645000105169855621483147262724, 265751980781089470525766650326251335410765872614558460628647593955743888674788054222486536857667676932, 265752994540561597051675414325489715547065537157257545440382830729351251742178432528730729321174629124, 265751093741071738178132653076317667250461126696124884747058484199713646746562858344369654110143904421, 265750967021617343999857886327012955274466208071859375816912357182136526848277841285480755512105728772, 265751093741071738178132653076317667250461126696124970758715359941982432784145515869348894909843471013, 265751220461005753993843107663787051771075568457330176278899337746994588434756511112049577589179090117, 265750974941613219988346824966838645046726594732198262106188879008105836152472108832982062629815286532, 1978643211900009344325130447387260589257452573201742739073888905951766066950121964718635419208066400313701209277528296488959227651878912769262446321465262447381579365004239910, 265750998701600847953792535201989154653713465236527736695088287312724905011414839509605225033981476996, 265750967021617343999864921555121808511064304564088437243222409573232813199491198607441008147200965380, 265751220461485375631285830730060577652257589943602832858149431489169547694880325824754743241443067652, 265750982861609095976828728378555481582388884900352124937147620059634122620530857291175449289479914436, 265751220461485375631285830730060577652257589943602832858149431489169547694880325824756889041463887620, 265750998701600847953792535201989154653713465236706729726282681625581782524311859422966251356788605060, 265750967021617343999864921555121808511064304564088437243222409573232813199491198607443145597805361924, 265750974941613219988341548545757005119268894182066923802206192322817549950577535159185822268836248324, 265750998701600847953792535201989154653713560570010342880302388068776769977848534064128537831505641604, 265750967021617343999857886327012955274454005386085784109507460407497809941487202190871583400054192900, 265750967021617343999857886327012955274454005386085784109507460407497810016692060698098145927447673604, 265751220461005753993843108093130894909944727077661689152675069080243568119361852239400763408685204677, 265750967021617343999857886327012955274454005386085784109507460407497810091896919205324725153674001156, 265750967021617343999857886327012955274454005386085784109507460407497810543126070248684083619202038532, 265751093741071738178132653076317673648182893227715365749841935762104281947619349779742612822991665829, 265751220461005753993843108093130894909944727077661863950557094855939722151135769021698958427906573509, 265750967021617343999914168151883781167336398810107009179227053733377845631741062448428053608896101124, 265752994540561597051675414325489715547059435814370749586680382342031903441439011457013219983902341892] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_12 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨3, 0, false⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_13 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨3, 0, true⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_14 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨3, 1, false⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_1_15 : checkTree 3 ((baseTable 1 1 1).set 1 1 ⟨3, 1, true⟩) 103 ⟨1, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-private theorem solve_1_1_1 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 1 1 1)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 1 1 1) (q1 := 1) (a1 := 1) (rem1 := 103) (cur1 := ⟨1, [1, 1], 1, [1]⟩) (step1 := 4) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_1_1_1_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_1_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_0 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨0, 0, false⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [1461518373821466315246093086704165083423404235042, 1461864035329518628633386689838661028344696449442, 1461529524151540669286263654064568523354698460066, 1461518373821466315245784809444183418284870244642, 1461507223406342138662812632303456826612226501026, 1461529524151540669285956585735018123679394474914, 1461507223406331754069095524721693949935290980642, 1461551824896739199909100539314153443704983039394, 1461507223406342138662812632746178684381255739810, 1461596426387136261155388446472424013387415988642, 1461518373821466315245784809444183418284870244642, 1461685630048484732896124080281525179645768538402, 1461596426387136261155388446472424013387415988642, 1461864035329518628633115889422047449074199734690, 1461507223406342138662812633336474494739961391522, 1462934471099048098544025661220543355660218182050, 1461551824896739199909405189782841206900710747554, 1462934471099048098544180404315749838553286224290, 1461596426727408243482909617248572186968500246818, 1461518373778941403974692886205436667589133642146, 1461685630048484732896414223585037598953061783842, 1461507223406342138663122118346295980546174527906, 1461864035329518628633386689838658776544882764194, 1462934476543555584685478712295551255674597972258] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_1 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨0, 0, true⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [1461607576760317073539398804281714387077504739746, 1461596426387717808227836499046277631872223717794, 1461618727132916338850970781071282011905859824546, 1461607576760317073539398804281714387077504739746, 1461641027878114869474114734650417261562569993634, 1463380486003600258079352785081949699229684378018, 1461596426387717808227836498935597167429966408098, 1461596426387717808227826827529040250396568758690, 1461774832349306053212978456125228759502831008162, 1463380486003600258079343113859860222933382244770, 1461953238310894298198130084758310756756512352674, 1461596426387717808227836500079295299999958608290, 1463023674080423768109039856556802740278600444322, 265815340747621533298836416920543777401891162575442522747176074427069114028492418627162159524488624196, 1461607576760317073539398804281714404669757893026, 1461596426387717808227836499046277649464476871074, 1461618727132916338850970781071282029498112977826, 1461618727132916338850970781071282029498112977826, 1461641027878114869474114734650417279154823146914, 1463380486003600258079352785081949716821937531298, 1461596426387717808227836498935597185022219561378, 1461596426387717808227826827529040267988821911970, 1461774832349306053212978456125228777095084161442, 1463380486003600258079343113859860240525635398050, 1461953238310894298198130084758310774348765505954, 1461596426387717808227836500079295317592211761570, 1463023674080423768109039856556802757870853597602, 1461607576760317073539398804281714387077504739746, 1461507223406259071737368226830178200270408821154, 1461618727132916338850970781071281994313740888994, 1461507223406259071737368226682604247680732408226, 1461864035332094017699207465642499508544809773474, 1461507223406259071737368227272900058039438059938, 1461864035332094017699212301364224781504230762914, 1461507223406259071737368226682604247680732408226, 1978643211900009344325130396240532343856822137101245186411927325393411403509187185413167865115674272577909192399138327574367413755547592898370283620332189442863930851971589158, 1461507223406259071737368227863195868398143711650, 1461864035332094017699512116111187271740537481634, 1461864035332094017699203838851205676979069168034, 1461507223406259071737368226830180452078812440994, 1461864035332094017699205047781636977626671262114, 1461507223406259071737368227272900058048027994530, 1461507223406259071737368226682604247689322342818, 1461507223406259071737387569569507309850769533346, 1461507223406259071737522969187514920223684733346, 1461507223406259071737406912456408120212403038626, 1461507223406259071737522969777810730582390385058, 1461864035332094017699512116111187342109550094754, 1461507223406259071737369435613035548328334502306, 1461507223406259071737368226830178200270408821154, 1461507223406259071737370644543466848975936596386, 1461507223406259071737368226682604247680732408226, 1978643329836334268763387797993092153471100323758076164244412208086574143186675989277104268692484599531557526773349037524775356154296343591795321211011407820065309158976219943, 1978643447772660936860250874518854832157715002499968327317517778573018763077171775324621353061976295480459115044521426959388185768558344749302373004889367547235657675789067302, 1461507223406259071737368226682604247680732408226, 265751980780621178533282257877106503731585806589108769691304134997658108613640318311675369313089292133, 1461507223406259071737406912456405868403999418786, 1461507223406259071737677712873019465266682177954, 265751980780621178533282257877106503731585806591927209352448194705124930142323646959981609831537616741, 1461507223406259071737677712873019465275272112546] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_2 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨0, 1, false⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [1461518373821466315563005736761222433797580036386, 1462934471099131175610829611614861425062473410978, 1461518373864001611428123044694144259726618171682, 1461518373821466315562697459501240768659046045986, 1461507223406425215729461839602570664927669823906, 1461507223406425215729464257315859313633331816866, 1461507223406331754386008174778751300309466781986, 1461551824896822276975749746613267282020426362274, 1461507223406425215729461840045292522696699062690, 1461596426387219338222037653771537851702859311522, 1461507223406425215729461839464220084374848186786, 1461529524151623746352622718060170206246578727842, 1461596426387219338222037653771537851702859311522, 1461529524151623746352642060947071016609285974946, 1461507223406425215729461840635588333055404714402, 1461551824896822276976054397081955045216154070434, 1461596434894185049902037113166638520948208212258, 1462934471099131175610674868076933084406818580898, 1461596426387219338222030400188950047825299810722, 1461864035329601705699731246669084851671040829858, 1461507223406425215729461840045292522705288997282, 1461685638895826273157422273239593723445151570210, 265750967021137722369597255674114443325849981526346486284876637360247784397619628790268039088429038340, 1462934479265814520369608926756094435982618695970, 1463291283022307665580794369061238075998608599458, 1462934471099131175610558811198250080006046788002, 1461507231573108560488608669742493025327855474978, 1461596426387219338222337468518500412308178643362, 1461529524151623746352604584103700696531607792546, 1978643211900008465631029899528732323274151841961669228636638391088489460632991577949137918093054284249584627063255048630853157652370787149141637951244532948222629763238224934, 1461507223533937641981361307512559764762610669858, 1461507223406425215729461839454996712338127628706, 1461551824896822276975749746613267282020292144546, 265750967021617344007061081472975607437101826462169616824556542304742140767257965271433590997920217860, 1461596426387219338222037653771537851702456658338, 1461507223406425215729461839464220084374982404514, 1461529524151623746352622718060170206245639203746, 1461596426387219338222037653771537851702456658338, 1461518373906536907292950209397340906525991934242, 1461685630048484733213326873642094949327237585186, 1461596426387219338222337468518500412308178643362, 1461685630729049467055203800568844164191847749922, 1461507223406331754386317660969164266112782735650, 1462934471099131175610829611614861425068915861922] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_3 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨0, 1, true⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [265750974941613219995542984240676679264655597841697362709122095591123377475972200165043419305779362564, 265750998701600847960988695119842953579946134776410283297176594704651604223004814700018473625198248068, 1461518373821466315245784809444183418284870244642, 1461507223406259061596163425004342988296783178146, 1461507223406259062229991142831746337750796773794, 1461507223406248677002446317422580111619847657762, 1461551824896988431109048161211494958651313008034, 1461507223406259061596163425447064846065812416930, 1461596426387717800621932897566220881595519248802, 1461507223406248677002446317422580111619847657762, 1461685630049730888895862189768233018260209047842, 1461507223406259061596163424856769035707106765218, 1461507223406259071737406912456405868406146902434, 1461507223406259061596163426037360656424518068642, 1461551824896739199909096912522859541762176757154, 1461864035332094017699241315694575926677668407714, 1461551824896822276975747328752404680725222174114, 1461507223406248677002446317422580181988860270882, 1461551824896988431109048161211494958651313008034, 1461596426387717800621932897566220811226506635682, 1461507223406248677002446317422580181988860270882, 1461685630049730888895862189768232807153171208482, 1461507223406259061596163424856769106076119378338, 1461864035332094017699241315694575926677668407714, 1978644184874696993628760277409663786314211807006501194360658863595599270734569786095870597245664015707545680688603795284500516996053572226457289164305491882338739718300721446, 1978643219271029707020902765044788982412705580072580635929839160651974077129694481441293826519282925067215892389227624288803776883944206875542521418615557782540792374250595366, 265783724124078922456587411868048564422060980397875922987217153170997464664403815448472674239231768644, 265751980780621178533282257877054087195981250756673940127924565549844137067761052290014518648984489477, 1461596426727408243482601339988590521829966256418, 1461864035332094017699241315694575997046681020834, 1461596426387219338222030400188950047817246747042, 1461507223406248677002446317422580181989128706338, 1461551824896988431109048161211495029020325621154, 1461507223406259061596163425447064986803837643170, 1461596426387717800621932897566220881595519248802, 1461507223406248677002446317422580181989128706338, 1461685630049730888895862189768232807153439643938, 1461507223406259061596163424856769176445131991458, 1461864035332094017699241315694575997046681020834, 1461507223406259061596163426037360797162543294882, 1461518373821466315245784809444183418284870244642, 1461507223406259061596163425004342988296783178146, 1461507223406259062229991142831746337750662556066, 1461507223406248677002446317422580111619847657762, 1461551824896988431109048161211494958651313008034, 1461596426387717800621932897566220881595519248802, 1461507223406248677002446317422580111619847657762, 1461685630049730888895862189768233018260209047842, 1461507223406259061596163424856769035707106765218, 1461507223406259071737406912456405868403999418786, 1461685630048484732896105946325055933814527793442, 1461685630048650887029404360927895296463841827106, 1461507223406248677002446317422580393095898110242, 1461551824896988431109048161211495169758350847394, 1461507223406259061596163425447065127541862869410, 1461596426387717800621932897566221022333544475042, 1461507223406248677002446317422580393095898110242, 1461685630049730888895862189768233018260209047842, 1461507223406259061596163424856769317183157217698, 1461864035332094017699241315694576137784706247074, 1461507223406259061596163426037360937900568521122, 1461507223406342138662813841086314315407640537506, 1461507223406259061596163425004342988296783178146, 1461596426387219338222030400188950047817246747042, 1461507223406259061596163424856769035707106765218, 1461551824896988431109048161211495451232522251682, 1461507223406259061596163425447064846065812416930, 1461596426387717800621932897566221303807984314786, 1461507223406259061596163424856769035707106765218, 1461507223406259061596163424856769035707106765218, 1461507223406259061596163426037360656424518068642, 265750967021617344007061080614287921159558752196793055846437262553280635828600196711197567737228655364, 265783724124078922456587411868048564422060980397875922987217153170997466563326462778832929424471701572, 1461685629389104574990759000935040909316983920930, 265751980780636284726588205253593112380799252163041305793625442923980508855042750484789873962554271781, 265786448602665927316851987854375706353573635854752353842388254766966558246790969002200013912502646852, 265752994540108411252271842382692025685938813880330322758227229471338229691445874867084053952089600581] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_4 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨1, 0, false⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [1461518373821715546445732431341529419255754299682, 1461864035329767859833334310702986564028184177058, 1461529524151789900485904207632364142242397465506, 1461518373821715546445732431341524933231200213282, 1978643329836334248168994817601263008525420638664415946175568185642469592970175690571133158811707156167807654980981683335103490893442364151952063550774200986998886464204978983, 1461529524151789900485904207632359673810096532386, 1461507223406580985269043146619035464881620949282, 1461507223406580985269043146619035535250633562402, 1461507223406580985269043146619035535250901997858, 1461507223406580985269043146619035464881889384738, 1461551824896988431109048161211495169758350847394, 1461551824896988431109048161211495451232522251682, 1461551824896988431109048161211495451234401299874, 1461551824896988431109048161211499391899107634594, 1462934471099297329743973283117884870615138085282, 1461596426727657474682552588695677116040338250018, 1461551824896988431109048161211499391899107634594, 1461685630048733964096071702178871180615645960482, 1461507223406591369862798939679456560719277894050, 1461864035329767859833063511319392887093049993634, 1462934476543804815885194219845234329168989165858] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_5 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨1, 0, true⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [265750974941613219995542987460755502806076308504527876635844371632172448929038151144136351845562153732, 1978643447772660909401060283544808962892058180985533286876091517782920553137189214438018750431765161638193746077377919565599086871457850569851566270596199227158128152940143654, 1978643211900009344325130447387260592234038856100657163313801791720095259625709444768627902248225273217811285820564407480161301681343434229969050322858523627626924828846351398, 1978643447772660923130655603006860763928448089592204233228732128292111783820500342936924846611455084598760365877873943486262049828039948051271622692807253680421268651711947814, 265751980780636284726588208259000007959066455491056891513897107066100985905341787867712746901734467621, 1978643211900009344325130447387260592234038856100657163313801791720095259625709444768627902248225273217369574054369811397765477306157704601012174278037218242656706360498873382, 265750998701600847960988701130656757524016066637580427857138828969408036307228040980194163007692456068, 265750974941613219995542987460755502806076308504527876635844371632172439305166414047486109953794734852, 265751980780621178533282260883247192407148727413997988457414925455445897072542815801676229418190677861, 265750998701600847960988701130656757524016066637580427857138828969723458724562750147029638743949033604, 265750967021617344007061080614287921159461130707694975140482853164682897825887889177457916737192426244, 265750967021617344007061080614287921159461130707694975140482853164682897844689103804264559456394902276, 265750967021617344007061080614287921159461130707694975140482853164682897901092747684684479264585906948, 265750967021617344007061080614287921159461130707694975140482853164682897825887889177457916737192426244, 265750967021617344007061080614287921159461130709149648663840470760426903862782714013938481548884146948, 265750967021617344007061080614287921159461130707694975140482853164682898427526757235270416956340271876, 265751980781089470532744744792048958611857373255451935882592097702287290047675980018251528908356889348, 265750967021617344007061080614287921159461130707694975140482853487685310427844335218084104616983886596, 265752994540561597058428408969809996064253615803220261261602573624834966415982420611437836874491853572, 265750967021617344007061080614287921159461130707694975140482853164682907452109778102458988968860154628] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_6 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨1, 1, false⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [1461518373821715547713383031569758820752457505058, 1461596428769351677475838805628789063504310081826, 1462934471099629638010570111871616114293036067234, 1461596426387717800621932897676901240484257638818, 1461507223406923678129357083397253694820329761186, 1461864035330100168099660340515843807107028658594, 1461507223406923678129357083397255946628733381026, 1461685631409863433047476156408168531181572233506, 1461864035330100168099660340515843877476041271714, 1462934478585499018678552972327523418267240667426, 1462934471099629638010570111871614425449618254242, 1462934471099629638010570111871614425443175803298, 1461507225448275188062324529029466186479356123426, 1461518373864250843578500339507292332699855919394, 1461518373821715547713383031569754334727903418658, 1978643211900009344325130396340428297466933932911494370251233953057185649838208807914988356201064706041264354748957199139482564686265183589199692880285875539625711443062449190, 1461518373906786139443617647444821358622767356194, 1461507223406580986536693746847264866378324154658, 1461507223406580986536693746847264936747336767778, 1461507223406580986536693746847264936747605203234, 1461507223406580986536693746847264866379129461026, 1461596426727657475950208024627180753912983492898, 1461596426387717800621932897566221303807984314786, 1461596426387717800621932897566221303809594927522, 1461551824897320739375644990407954745160880926114, 1461507223406923678129357083839980056206166239650, 1461596426387717800621932897566225244474301262242, 1461507223406923678129357083286577733994879691170, 1461685630048733965363722302407100582112349165858, 1461685631409863433047476157588764585146509728034, 1461685630729298699205599229407636773270723795234, 1461507223406580986536693748027860990712542697762, 1462934471099629638010570112314340223876911376802] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_7 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨1, 1, true⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [1461518373821466315245784809444183418284870244642, 1461864035332094017699203838851208350984905468322, 1461518373821549392312434016743297256600380676386, 1461518373821466315245784809444183418284870244642, 1461518373821715546445732431341524986007959673122, 1461518373822047854712329260537980339270001400098, 1461507223406248677002447526353011412267449751842, 1461685630049730888895844055811763508546177636642, 1461507223406259061596164633787200336354708859298, 1461864035332094017699203838851206099185091783074, 1461596426727989782949154253816767370678770899234, 1461596426387717800621932897676901240484257638818, 1461507223406259061596163425004342988296783178146, 1461507223406248677002485003270168779006965487906, 1461507223406259061596163425004345240105186797986, 1461507223406248677002465660457054944940438624546, 1461507223406248677002446317643941040504362277154, 1461507223406259061596163425004342988296783178146, 1461507223406259061596163425004345240105186797986, 1461518373821466315245784809448795104303297632546, 1978643211900009344325130447387260592234038856100657163313801791720095258505837073679757625656636211951673230436446161913455912751626888747857275034406605529053854522804167718, 1461529524151623746352605793034131997179209886626, 1461507223406259061596165842717631637002445171106, 1461529524151789900485904207632359708994602838946, 1461529524152122208752501036828815132633441807266, 1461529524152122208752501036828815132625388743586, 1461507223406248677002447526357623098285877139746, 1461685630049730888895844055816375194564605024546, 1461507223406259061596165842717631637002310953378, 1461864035332094017699205047781637399832693877154, 1461507223406259061596165842717631637019490822562, 1461518373821466315245784809444183418284870244642, 265751980780621178533282260882827860128560055869870958292566648159294822987214270225009387450250864485, 1461529524151623746352605793034131997179209886626, 1461507223406248677002446317422580111619847657762, 1461507223406248677002446317422580181988860270882, 1461507223406248677002446317422580181989128706338, 1461507223406248677002446317422580111619847657762, 1461507223406248677002446317422580393095898110242, 1461507223406259061596163424856769035707106765218, 1461507223406248677002446317422580393096971852066, 1461551824896988431109048161211499391899107634594, 1461596426387717800621932897566225244474301262242, 1461507223406248677002446317422584615236654897442, 1461507223406248677002465660309485425598288402722, 1461507223406259061596163424856773539323914004898, 1461507223406248677002465660383272401893126609186] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_8 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨2, 0, false⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [1461685630049730888896152333071749395825468414242] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_9 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨2, 0, true⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [1461507223406259061596472911047186505110050089378] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_10 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨2, 1, false⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [1461685630730295627808631660911416216675817658658] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_11 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨2, 1, true⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_12 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨3, 0, false⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_13 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨3, 0, true⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_14 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨3, 1, false⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_2_15 : checkTree 3 ((baseTable 1 1 2).set 2 1 ⟨3, 1, true⟩) 103 ⟨2, [1, 1], 1, [1]⟩ 4 [] = some [] := by
-  decide +kernel
-
-private theorem solve_1_1_2 (N : Machine4) (h11 : N 3 1 = none)
-    (hAlive : ∀ q a, ¬ (q = 3 ∧ a = 1) → ∃ q' w d, N q a = some (some q', Stmt.write w d))
-    (h107 : ∃ r T, N.multiStep (Machine.init []) 107 = some ⟨some r, T⟩)
-    (hm : Matches N (baseTable 1 1 2)) : CertProp N := by
-  refine branch_one_sound (tb := baseTable 1 1 2) (q1 := 2) (a1 := 1) (rem1 := 103) (cur1 := ⟨2, [1, 1], 1, [1]⟩) (step1 := 4) rfl ?_ N h11 hAlive h107 hm
-  intro m hmem N h11 hAlive h107 hm' hsum1 hrun1
-  simp only [moves16, List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checkTree_sound tv_1_1_2_0 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_1 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_2 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_3 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_4 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_5 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_6 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_7 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_8 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_9 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_10 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_11 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_12 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_13 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_14 N h11 hAlive h107 hm' hsum1 hrun1
-  · exact checkTree_sound tv_1_1_2_15 N h11 hAlive h107 hm' hsum1 hrun1
-
-set_option maxHeartbeats 0 in
-private theorem tv_1_1_3 : checkTree 4 (baseTable 1 1 3) 107 startPos 0 [] = some [] := by
-  decide +kernel
-
-end OMA.BB4HoleS3A1
-
-open Turing Turing.BusyBeaver OMA.BB4HoleS3A1 in
-lemma step_H2 :
-    OMA.R_BusyBeaver_BB_4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1_H4_R1.H2 := by
-  intro b c q u v N h107
+private def g1000 : PLift (Goal 1 0 0 0) := ⟨solve0 [k296 + 0xe0083801fffffffffff000]⟩
+private def g1001 : PLift (Goal 1 0 0 1) := ⟨solve0 [k300 + 0xc0083c020f0003c0001000]⟩
+private def g1002 : PLift (Goal 1 0 0 2) := ⟨solve0 [k292 + 0x100083c020c000300001000]⟩
+private def g1003 : PLift (Goal 1 0 0 3) := ⟨solve0 []⟩
+private def g1010 : PLift (Goal 1 0 1 0) := ⟨solve1 [[k282 + 0x30000400000107c0420f8003e0001000], [0x207820c4089e0, k301 + 0x3000040000000, 0x207820c4089e0, k128 + 0x400000008080200000000001000, k50, k293, k50, k423 + 0xf2fffc70c00f2c3480da4d1115f0d80db5ffaf3d06a88f5e23aa48e5531c9bd8b5e219b56486ff, k106, k523, k102, k43, k291, k43, k39, k102, k291, k301, 0x100b8c00e001200048070080c04008021e0107922, k287 + 0x80000000000000000, 0x100b9c00e001200088070080c04004021e0107922, k102, 0x100ba400e804200108074081c04020021d0107d22, k127, 0x100be400f004200208078081c04010021e0107922, k102, k287 + 0xffffc0000000080000000000000000, k102, k280 + 0x20000800000080801f3fffc00001000, k127, k116 + 0x7fe01ff7fff0007bfefffffffffc000, k301 + 0x1000040000000, k379 - 0xd4be600007980d49ffc341e5f0d00001e620094f306a53529a94f3079bcc0, k406 + 0x7983ca19f867867e386003db3000b630cffffbfeda22b2b45e5656a19f0c8a40, k406 + 0x3ca19f867867e386003cc0000b630cffffbfeda22b2b45e5656a19f0c8a40, k293], [k282 + 0x50000400000207c0820f8003e0001200], [k22, k530 + 0x7fff80001fff000007ffe00001fffdffffff00ffffffc03ffffff013ffdbfc0400000000000000000ffff00000000000000000000000000, k22, k16 - 0x10000, k16, k16, k17, k105, k17, k0, k10, k107, k10, k0, k46, k0, k46, k18, k96, k18, k2, k29, k69, k29, k2, k46, k2, k46, k69, k135, k69, k135, k9, k355 + 0x38f400000000038f3e56b49b9508efe56b485383a1e0e0e3b38638ee2bd40, k9, k0, k30, k11, k30, k0, k0, k11, k11, k18, k96, k18, k2, k29, k69, k29, k2, k46, k2, k46, k69, k69, k379 - 0xd4be600007980d4a000001e6000000000020094f306a53529a94f3079bcc0, k395 + 0x3cbd821867fffe19f2b5e2197a4a432f8590cbda81656c0f2cad83cc000000000], [k282 + 0x90000400000407c1020f8003e0001400], [k293 + 0x8000c000300000000], [k282 + 0x110000400000807c2020f8003e0001000], [k17, 0x10090c004201200048021100044069040801069a2, k17, k17, k36, k36, k17, k54, k37, k54, k530 + 0x18000000000000bfff27ff0009bffff000007ffe007bff100ffdffc40009fff404ffdbfc4000181fff400807ff1009f1ffe001f01ffe007f20410fc00, k546 + 0x2fffb007e000000000fffc007d80401effff83ffc7f80403effff83ffc803dffc02003800007e3e00001f83e00007e404300000, 0x207320c4089e0, 0x207320c4089e0, k105, k45, k287 - 0x3ffff00000000, k45, k105, k287, k287 + 0x100000000, k356, k355, k17, k489 + 0xf2fffff869cf361a73ce000eb6619ffff86802d90079bc467fffe56bfff8e17fffda0140, k17, k17, k36, k318 + 0x1e6000073ce000eb680000b64000000007980000005b23cbffa4e0000001440, k36, k17, k54, k37, k54, k280 + 0x2000080000080081f0000000001000, k17, k17, k0, k1, k1, k0, k2, k0, k2, k354, k353, k282 + 0x80400010000407c1020f8003e0001400, k289, k280 + 0x800020000008020200000000001000, k283, k282 + 0x201000040001007c4020f8003e0002000, k283, k294 - 0x37fff03ffc10000000], [k282 + 0x210000400001007c4020f8003e0002000], [k290 + 0xfc0fff04000807fe020c000300001000, 0x20d321a4089e0, k303 - 0x7ffffffff7fffcffffc0000000, 0x20d321a4089e0, k64, k297, k64, k96, k297, k96, k530 + 0x140000000500000000000000004ff80007e00c0000000100007dbfe0001f800ff8000003f0000300fe0001403fe0003000200000, k297, k290 + 0xfc1fff08000807fe020c000300001000, 0x20f7a1e4089e0, 0x20f7a1e4089e0, k0, k1, k351 + 0x1c7a00071e8001c5c9249b8a4bffe1dc09ba4e000, k1, k0, k2, k0, k2, k518, k294 - 0x1c0007000000037fff03ffc10000000, k289, k294 - 0x180006000000037fff03ffc10000000, k283, k297 - 0x300003ffffffffffff3fffd00000000, k283, k297 - 0x1fffffffffffffffff3fffd00000000, k291 - 0x7fff3fffd00000000, k21, k530 + 0x17fffffff800007ffe000000005ffffff80000000c00000001003fffbfe0000000000000000001000000000000000000000000000000, k21, k11, k12, k12, k69, k11, k69], [k296 + 0x80001fffffffffff000], [k212, k302 + 0x3e0000000001f08000205f0007c001000, k222 - 0x100003fffff7fffdfffffffffff000, k112 + 0xe000380000037ffffffffffffc000, k282 + 0x801000040004080001ffbffff0001400, k297 - 0x3f0007bffffffcffff0000000000000, k237 - 0x100003fffff7fffdfffffffffff000, k302 + 0x8000210000000001000, k211 + 0x1e0000000000f08000200f0003c002000, k112 + 0xe00038000003800007fffffffc000, k211 + 0x3e0000000001f08000201f0007c001000, k297 - 0x3f0007bffffffd00000000000000000, k211 + 0xe070007c000708000200000000001000, k530, k222 + 0xc0600078000608000200000000000e00, k105 + 0x400000000000000000, k294, k265 - 0x20000800000000000000000004000, k288, k531, k288 + 0x100000000, k211 + 0x100004000008000200000000001000, 0x100814008002200088040104004040040801069a2, k223, k124 + 0xe00038000080001ffffffffffd000, k282 + 0x802000080004080001ffbffff0001400, k238, k222 + 0x1c0000000000e08000200e00038001e00, k238, k222 + 0x3c0000000001e08000201e00078000e00, k280 + 0x2000080000084001f0000000001000, k297 - 0x3e00077ffffffd00000000000000000, k212, k223, k103, k104, k104 + 0x800020000000, k103, k103 + 0x2000080000000, k518, k280 + 0x800020000008400200000000001000, k282 + 0x20100004000100800020f8003e0002000, k286 + 0xf8003e0000000, k294 + 0xfc003f0000000], [k301 + 0x8000f0003c0000000], [], [0x20982104089e0, k578, 0x20982104089e0, k73, k73, k76, k93 + 0xdfe0000, k76, k69, k82, k69, k82, k90, k69, k90, k69, k172 + 0x8000200000000001000, k69, k474 + 0xb640002d900003cc000000000000000000016c800, k577 + 0x2b3faffa980a0acfebff53014acfebffa980a0acfebfefc81eacfebffe4f832975ee8288bb654958b5950819669c034248189d4c05b1b9b73fd4c05c248189fa980aaba4c7e800cfec00000002b4005d2616ae930a012ebd79abe00628e0c5d7ba002731b77530140a22ed402b4109f2b01559fdd67cac04b450a19fcd2ab6d9ebffeb1238e39ebffebba18a917bffd4fbbcac52ff80301, k476 - 0x16c80005b200007972b5fffcad80016c800006a50001a93ffc70bfffc34000, k546, k410 + 0xb640002d900003cc1e6000079800000000025f800, k452 + 0xd3338034cce0069d68f286803ca19fe9380000779a001de6803cb0d003cc000, k333 + 0xb640002d900003cc000000000000000000016c800, k76, k93 + 0xdfe0000, k76, k69, k82, k69, k82, k90, k69, k90, k69, k69, k524 + 0x660000004000000007fffffff74002cbf000007fff800000ffdf0000fff804007ffffc00400001c003ffe00fffffffff80cbffffff800000102000000003b7fdfb00, k336 - 0x16c80005b200007970cffffc3400016c7ffffffffffffffff867ffffc34000, k453 + 0xb640002d900003cc00000000000000000001e6000, k468 + 0x7783381de0ce03bc568ef34003bccffe93800006a50001a940079068003cc000], []]⟩
+private def g1011 : PLift (Goal 1 0 1 1) := ⟨solve1 [[k282 + 0x2010000401000800020f8003e0001000], [k290 + 0xfc7fff800100083c01fc0fff04001000, k298 + 0x3000040000000, k290 + 0xfc7fff800100083c01fc1fff08001000, 0x20732024089e0, k106, 0x20732024089e0, k44 - 0x2020000, 0x20622044109e0, k287 + 0xffffc000000000000, 0x20622044109e0, k105, k581 + 0x2d1de4d3bc0e31ffff4b87b838e7bec85d7130a0e325a3b6f6b5438c8b47844f556e0e320b47575e618e34d1e11b95d220d448424f86708a4ab7f3c273321cabb002a855d1c008abfd70540eb948397b0f573d14eca66dd574edf9a16c13c9c485892aa9831dcfb03848951bba4280179fec3b8f067cf1959e1e7bfb864000b3c3b8f60b915744f0efcac910cfce2b0f56e8b4f0976e8f15db468786b823f2d4f3a4c0e8f5043662d1691a155a1935778701041554151d1694fa910d2b0ba7c58274ab57b338090a309b5dfdd822ff, k305 + 0x7980001e233e03383c40ce07885681e600007980000eb67fffffffffc33ffcad7fff49c000, k288 - 0x4000000000000, k295, 0x20e72024509e0, k47, 0x20e72024509e0, 0x20e72044609e0, k287 + 0xffffc000100000000, 0x20e72044609e0, k47, k47, k287 + 0x3ffffffffc000100000000, k47, k287 + 0x40000ffffc000100000000, k295 + 0x400010000000, k94, k106, k94, k105, 0x20e72044709e0, 0x20e72044709e0, k105, k95, k95, k298, k287 + 0x10000400000000000000000, k298 + 0x1000040000000, k287 + 0x10000400000000100000000, k93, k47, k93, 0x20632044409e0, k549 + 0xf00000003c0000000000000003bff07ff9fdfcf80000001dff8fdfc1ffe7fff1fffffffc80007c7effbfa2ffc80000c004600000, 0x20632044409e0, k47, k47, k420, k47], [k282 + 0x4020000801000800020f8003e0001200], [k282 + 0x201004000100080001ff8fffe4001000, k551, k282 + 0x402004000100080001ff9fffe8001200, k17, k102, k17, k0, k28, k284, k28, k0, k46, k0, k46, k286 - 0x800020000000, k35 - 0x8000, k45, k35 - 0x8000, k1, k28, k299, k28, k1, k45, k1, k45, k299, k545 + 0x40000901e00002407800010ffec00013fd700024000600043fffe011cffffc00107d7fc0f00ffff0080fd7fc0201fd27fa90058003a4005e00ef0100a03bc01e2212a60ff, k541 + 0x1f00000007c00000811000010006ffffc800200001c007fffc400000140eff8003c0ffdffff03ff800200000000000fffe3fbf1fff8ff00780e1fff1005e00001e1472f74ff, k550 + 0xf00000003c0000000000000003c0007001e000fc0000001f000f0001c007800078000000f00078001e00230001e000f004800000, k418 + 0x1e5fffffff0cf86f5b3ffff0cf867f82952680f2e19ffff867bfe0, k418 + 0xf307983cbffff8687980001e60000000000000000000, k418, k35 - 0x8000, k45, k35 - 0x8000, k1, k28, k285, k28, k1, k45, k1, k45, k286, k299 + 0x400010000000, k17, k102, k17, k0, k28, k28, k0, k46, k0, k46, k417 - 0x2504f95acae6f3aa4f95cde664f9fa93d67e6835a32940, k51, k303, k51, k2, k29, k285 + 0x800020000000, k29, k2, k46, k2, k46, k286 + 0x800020000000, k299 + 0xc00030000000, k413 + 0x3c468000000003c63ed00075b43c63ed000071eb96f4892e1b6cb8f5c3d40, k280 + 0x4000100084001f1fffc80001000], [k282 + 0x8040001001000800020f8003e0001400], [k290 + 0xfc800000000107fc420c000300001000, 0x20e620c4089e0, k304 - 0x80000000, 0x20e620c4089e0, 0x100204008040201008000100804000040001069a2, k67, k304, k67, k523 + 0x7f803ffbffffffff070003ffe000011ffc000001fffe7fffefffbffffbffffffefffffffffffffe7fffffffbffffc00000ffe8000033bfbf800, k303, k304, k303 + 0x1000040000000, k304, k307 + 0xf2fffe93749ba4e0d49867e1a0b638682d90f303cfcc0000f3000016c7fffda0800, k290 + 0xfc800000000207fc820c000300001000, 0x20b52024089e0, 0x20b52024089e0, k65 - 0x10000, k65, k65, k107, k289 + 0x40000ffff0fffc40000000, k107, k108, 0x20e62044809e0, k289 + 0x100000000000000000, 0x20e62044809e0, k108 + 0xe000380000000, k68, k108 + 0xe000380000000, k68, k289 + 0x4000100000000000000000], [k290 + 0xfc7fff200100083c020c000300001000], [k17, k94, k17, k17, k27, 0x20a52024509e0, k27, k4, k44, k4, k44, k66, k99 + 0x107fc4210000000001000, k66, k99 + 0x107fc4210000000001000, 0x206320c4089e0, k549 + 0xf8000000300000000e00000003dffffff007f81dfc07ffffffffff80dfc01fe07ff007fffffc100003ff01bf813fc01fffcfffe00000, 0x206320c4089e0, k102, k6, k7, k6, k5, k5, k7, k7, k17, k94, k17, k17, k27, 0x20a52024509e0, k27, k4, k44, k4, k44, k99 + 0x207fc8200000400001000, k66, k66, k17, k17, k0, k1, k1, k0, k2, k0, k2, k31, k549 + 0xf800f00030003c000e00000003e003bff07ff9fdfcf80000001dff8fdfc1ffe807f0000001fc00007c7effbfa31fc00000c004600000, k31, k3, k8, k3, k8], [k282 + 0x20100004001000800020f8003e0002000], [k280 + 0x10008400200000000001000], [k295 + 0xfc003f0000000], [], [k299 + 0xc00030000fc003f0000000], [], [k77, k91 + 0x40000, k77, k77, k83, k83 + 0x40000, k83, k66, k91, k66, k91, k66, k170 - 0x200007ffef7ffbdefffffffffb000, k66, 0x20e420c4089e0, k577, 0x20e420c4089e0, k274 + 0x7fe017f800000080000000000004000, k67, k67, k316, k316, k77, k91 + 0x40000, k77, k77, k83, k83 + 0x40000, k83, k66, k91, k66, k91, k66, k66, k77, k77, k65 - 0x10000, k65, k65, k84 + 0x60000, k575 - 0x3b9ac988ca7ae6b271196b4d64f88ca7ae6b2788caa02774e1fb7fa329eb9ac9f119c568644f195e07ee051195d1982de3b9c9f62f6c3b9aac3a075d1e2fe7dd738df7addae1b8d719364a473cff11d24fa22c9aaa08fa9733b3e738f3fe330641022e4d3c55b0469001, k84 + 0x60000, k68, k68], []]⟩
+private def g1012 : PLift (Goal 1 0 1 2) := ⟨solve0 []⟩
+private def g1013 : PLift (Goal 1 0 1 3) := ⟨solve0 []⟩
+private def g1100 : PLift (Goal 1 1 0 0) := ⟨solve1 [[0x20682204089e0], [0x20c82204609e0], [0x20682204089e0], [0x20682024089e0, k158 + 0x10000400000000080000000000000000, 0x20682024089e0, k50 - 0x8010000, k50 - 0x4000000, k158 + 0x10000400000000200000000000000000, k50 - 0x4000000, k56, k160, k56, k38, k42, k161, k42, k38, k89, k158, k89, k98, k577 + 0x4eb9ee5ffffff7e40efffffffaa2d9ebffffff53013fffffffe523719a60280000000f3f33ccacfec040df88a796c9d61a4d8acfec081bf1025d7b9faee896159fd800acfebdf903c0acfebfa9809fac349b288bafa2d9ebffffffaa2d9ec0567f5f32917bffffffffffffff7e559c91c1ffea6022980a000a2296cb6febfffffaee896000159fcd3013ffffffaa2d9dc3ce1100, k98, k89, k86, k86, 0x20c02084209e0, k89, k540 + 0x1fc0000007effc0801fc0000001fbff01fe03bffdfffeffc01fe05003ffffffff01fe00fefdff81000f9fe00ff007fe03fffffdffbfc00, k89, k265 - 0x1f0007c001800380000000000000000, k265 - 0x1e00078001800380000000000000000, k158, k454 + 0x1c7a0000b6401b870034ae4342e82867ff867ffc340eb67867c3402d755ce8ae0002f2b6f5f, k161, 0x1005040040084002100201028040280408010a9a2, k158, k158, k529 + 0x7fef8008fffbe0021fff000001ffbe0020077ffff80f00000001e03fdc001dffffdf000fffffc004ffeff00123dbfc003e00237f700000, k158 + 0x8000200000000000000000000000000, k98, k312 + 0xb6400000000000005b20000000b640002d900003cbfffffffffffffffffff9d4800, k98, k89, k86, k86, 0x20c02084209e0, k89, k312 + 0xb63ffffff0d00003ada0000000b640002d900003cbfffffffffffffffffff9d4800, k89, k160 + 0xfff84000000400000000000000000, k160 + 0x400000000000000000, k158 + 0x200008000000400000000000000000, k158 + 0x400000000000000000, k158 + 0x800020000000400000000000000000, k273 + 0x200000000000f083fc1f0fffe40001000, k158 + 0x400000000000000000, k273 + 0x201000040001f083fc1f1fffe80001000], [k50 + 0x18000000], [k50 - 0x5fc0000, k50 + 0x30000, k50 - 0x5fc0000, 0x20c82044609e0, 0x20c82184609e0, 0x20c82044609e0, k540 + 0x801c000020170fc40000c0000000fbff0ffe1fbf1de006ffc3ffe3fff100003bff1ffe1fbf0dff87ffc37fe1fff1fffe20007dfe3ede000, k47, k460 + 0xb640111586835280000f2858c1c116343c45949f79982b7cc1e61cb6468011126ff, k85 + 0x40000, k161 + 0x200000000, k85 + 0x40000, k38 + 0x40000, k47, k158 + 0x200000000, k47, k50 + 0x30000, 0x20c0a1c4609e0, k97, 0x20c0a1c4609e0, k397 + 0x3cbffffffffffe1af30f11dcc071e0683ada79b96d9e5ffffc33cad61a00, k43 + 0x30000, k49, k43 + 0x30000, k39 + 0x40000, k90 + 0x8040000, k97, k90 + 0x8040000, k49, k222 - 0x1819bf0877e1783bffff923ff79019bf, k49, k50 + 0x30000, k348, k399 - 0x79bcc000000003cc0000f30797ffc34000000000003cc0000000000000000a20, k399, 0x20c82104609e0, 0x20c82104609e0], [k50 + 0x18000000], [k56, k94, k56, k56, k41, 0x20452024509e0, k41, k38 + 0x2000000, k87, k94, k87, k49 - 0x6000000, k49 - 0x6000000, k459 + 0xf300003cc0000000088ae1a222be1a798018aeb638e180016c83cb8e91bcc01e6f286f980798a80, k160 + 0x80000000000000000, k523 + 0x8000000020000000b8000001c0000000700000000c000000010000000000000000000000000000000000000000000000000000000000000000000000033c000000, k159, k43, k49, k43, k39, k159, k49, k49, k329 + 0x7980001e600007980000007980001e600003cc000000000000000000000000000, k56, k160, k56, k38, k41 - 0x2000000, k161, k41 - 0x2000000, k38, k89, k158, k89, k458 + 0x7943401e50d007943400000000000000000000000000000000000000000000000, k466 + 0x7943401e50d0079434000000000000000000000007980001e6000000000000000, k56, k160, k56, k38, k42, k161, k42, k38, k89, k158, k89, k56 + 0x6000000, k95, k56 + 0x6000000, k89, k43, k49, k43, k39, k89, k95, k89, k49, k49, 0x1000c4007001200050008080e0400902024109922, 0x100144004002400090008100a0400a0400810a9a2, k158, k43, k49, k43, k39, k158, k49, k529 + 0x7fef8080fffbe0201fff000001ffbe020007800ff00f00000001e03fdc001e003fbf00ffffffc040ffeff01023dbfc04060002ff600000, k49, k56 + 0x6000000, k95, k56 + 0x6000000, k89, k43, k49, k43, k39, k89, k95, k89, k49, k49, k242 + 0x6fffdfffffff8f83e400f8fdfe3ffef80, k348 + 0xf300001e60000f300003cc00079807980001e600003cc00000000, k348 - 0x1e5fe1a7970d00f2e1af20df3000222bfff86800000f2e1af6cbc340f3083a0, k273 + 0x33fffe0000000f0043c200ffde3fffff80, 0x1e61e23b980001e60f6db11be600001e60000f33c468f300000f4e6007a711a07b660007980003d433844, k399 + 0x1e5ffffffffffffffffffffffffffe1a00003cc00000000], [0x20c82204209e0], [0x20c0a204709e0, k96 + 0x8040000, 0x20c0a204709e0, 0x1e61e23b980001e60f6d3981e600001e67980f31e600f379800f4e6007a711a07b660007980003d433844, k85 + 0x1c040000, 0x20c52024609e0, k97, 0x20c52024609e0, k161, k93 + 0x2020000, k97, k93 + 0x2020000, k161, k92 + 0x40000, k97, k92 + 0x40000, k93 + 0xe020000, k222 - 0x1f98fff85f812430017e143fc79019bf, k93 + 0xe020000, k85 + 0x1c040000, k94, k159, k94, k158, k85 + 0x40000, k85 + 0x40000, 0x20c02004609e0, 0x20c02084609e0, k158, 0x20c02084609e0, k87 + 0x1e040000, k96 + 0x8040000, k87 + 0x1e040000, k91 + 0x1e040000, k91 + 0x1e040000], [0x20c82204209e0], [k329 + 0x1e600007980000f301e600007980001e6000000000000000000000000000000, k433 - 0x6a4ffcad7fff2b5fffcad800000000000001e5e19ffffffffffffff8687980000000, k471 + 0xd4a00071e80000f300003cc0000f30000000000000000, k450 - 0xb640002d900003cc001de6800779a000ef3400788d001e23400000000000000, k458, k329 + 0x3cc0000f300003cc000000000000000f300003cc0000f300000000000000000, k466, k458, k471, k466 + 0x38f4000e3d0003ada000eb68003ada000000000000000, k552 - 0x5fffffc03000000f0dffff103fffffd000007ff1ffffe1fdc0000000080400000e000000018000000020000000f8004000fdffff801f7ffffbffe0000000020000, k552 + 0x3fd7fffff0e00000f0000000efffff801e00001bfe3fffffffffffffffffffffffffffffffffffffffff0fffffff1000007fe20000040000000000000000, k563 - 0x90000000240000001840003ffe4000f00000001dfff7ffea00000003fbffe4031f000000c7e0000031fbfff003c7fffe3ff800000057fffff7f49ffffffffffa1700, k348 + 0x5b200016d63d02dac783860f295acad72b595b35282dac7936c78f46a534860, k563 - 0x90000000240000001840001ffe4000e800000019fff7ffea000000037fffe40300000000c00000002ffffff003a7fffe3ff000000057fffff7f49ffffffffffa1700, k529 + 0x6f880000fbe200001f00000001be20007f8000f0ff0000001fe023dc01fe0003bf0fffffffc400ffeff1003fdbfc40060002ff600000, k433 - 0x6a4ff1497ffc525fff8e1800000000000001e5e19ffffffffffffff8687980000000, k450 - 0x1de6800779a000ef3400779a001de6800000000000000, k458 + 0xb640002d900003cc00000000000000000000000000000000000000000000000, k332, k467, k331, k473, k472, k332 + 0xf3000000000000000000000000000000, k467 + 0x38f4000e3d0003ada000e3d00038f4000000000000000, k331 + 0xf300003cc000075b4003cc0000f300000000000000000, k329 + 0x7980001e600003cc000000000000000000000000000, k458, k467 + 0x79800000000000000000000000000000000000000000000000, k329, k329 + 0x7980001e600007980000000000000000000000000000, k330, k471 + 0x75b4001d6d00038f401c7a00071e8001d6d00003cc0000f30000000000000000], [k50 + 0x18030000], [], [k50 + 0x18030000], []]⟩
+private def g1101 : PLift (Goal 1 1 0 1) := ⟨solve1 [[0x20a82024809e0], [0x20c820c4089e0, k73 + 0x8050000, 0x20c820c4089e0, k274 + 0x10000380000000080000000000000000, k73 - 0x8000000, k73 + 0x8030000, k73 - 0x8000000, 0x1e6088b7981e61e6079800097e00025f800088b02046f30079bcc1e607980811f9801e7e60079bdd37b04, k275, k556 - 0xf7ffffffe007fffff48fffffc6ffffffffbffffffe7fffffffe000000007e3ffff01ffffffc07f3ffe801ff007ffffff01ffffffc07ffbfffffffe9ffffca7fdf800, k274 - 0x7ffffffff80000000000000000, 0x20812084109e0, k315 + 0x3527fffe19ffff8680000f300000000000000003528000000000, 0x20812084109e0, k60 + 0x8000000, k313 + 0x352800000000000000001e5ffffffffffffffffc340000000000, k317, k73 + 0x8010000, 0x2080a184509e0, k72 + 0x20000, 0x2080a184509e0, k437 - 0x80f99ffff868003bcd03cbfffffff0934001e9cbfffff0c0d03cc1e5ff8602a20, 0x20812184609e0, k68 + 0xffc0000, 0x20812184609e0, k313 - 0x797ffffffffffffffffe1a00000000000000000000000000000, k64 + 0x8030000, k68 + 0xffc0000, k64 + 0x8030000, k68 + 0xffc0000, k237 - 0x7819ef087e05783fbffe72bfdf9003bf, k68 + 0xffc0000, k73 + 0x8010000, k425 + 0x1e5ffffc340000000f2ffffe1a000000000000000000000000000, 0x1e61c7a7980f31e61116002046000204600102321390f379800f3079879f980079800008118003d433844, 0x1e61c7a7980f31e61c7a00f4e6003cde6003db33bcd0f3e3d00f381187a6f3407a011808873403d433844, 0x1e61c7a7980f31e61c7a0799e601e61e601e6f330690f3b6400f381187a0118079879808191803d433844, 0x1e61c7a7980f31e611160799e600799e603ccf330690f388b00f381187a0118079879808154c03d433844, k73 + 0x8030000, k73 + 0x8030000], [0x20a82024809e0], [0x20a82024089e0, 0x20a82024089e0, k73 - 0x10010000, k73 - 0x10000000, k73 - 0x10000000, k79, k166, k79, k60, 0x20812004109e0, k169, 0x20812004109e0, k60, k63, k164, k63, k80, k72, k80, k61, k85, k69, k85, k61, k63, k69, k63, k69, k173 + 0x8000201000040001000, k69, k166 + 0xfff84000000000000800000000000, k162 + 0x200008000008000200800000001000, k164, k265 + 0xbfe3fff8fffe3ffc10001800060000000, k169, k265 + 0xbfe7fff9fffe7ffc20001800060000000, k164, k164, k548 + 0x7ff7ff88ffefffe21ffe000001ffdffe1fff100f7fffc3fffffff11bfffffc403dff87ffffff0fffffffe20000f7fe2007fdff9f100000, k171, k80, k72, k80, k61, k85, k69, k85, k61, k63, k69, k63, k69, k69, k425, k413 - 0x7980b645b23cbc340f3000ef341e9a9b61a6f24ee2b1316a375dee2ad83cc22560, k437], [0x20c82044809e0], [k74], [0x20c82044809e0], [k79, 0x1004440100014000500211000440a80408010a9a2, k79, k79, k98 - 0x2018000, k98 - 0x2018000, k79, k79 + 0x8018000, k541 + 0xf00000003c0000000f00000000f003c00002002ffc80004c00000003bff1f800fff07e00effc1f800fff080003bff1fffffbf08000000017ffffff0800000001dfe0ebfc00, k79 + 0x8018000, k583 + 0x628e24c24041c7a04f0d9edc36f8b76a623ffc69a2f84884f0b48000070f1a27f56e05527fffe9c81264d9ed0c9ff1300e1d3a6af6419448019ebea8a57161befffff130f94277bf9e8a2b6783662c1a0f1d11f107798818ce0062214794cc62063380188764ab2dfceba00f1514c3191f29244617d33d16db079764f5c242eb21473becab99b8d25883626242074a634460f063fa590d291759cb48032e6ee450f8de4329a934fa3012a6eedae8e5a3782bfe4d96418738b303b1277188c67b1064159ae8dfe3288f1300c433ca51d2cd912f7b38677ab7bb10cedf37c3c647417b5cb2600c6caf31e157d80f7c82420eacd833fe8657d32b4420e3d0278e300000000000000000ecff3bcc40ca2314dac2a7a3ba8116fcd07ea2726c57cfca7a5ced06a0ff2178c58ec03081264636d6eb9df9a0107f0edcea4d21e989ec09172efb7c8d4a975dbd3a621865047b756cde7ba80, 0x1e603cc798003ea603cc00088b0007d4c00088b00079f980001e60079f9800003ea6000fa98003d4ac084, 0x20c320c4089e0, 0x20c320c4089e0, k166, k62, k166 + 0x200000000, k62, k166, k166 + 0x8000000000000, k548, k166 + 0x8000200000000, k79, k311, k79, k79, k98 - 0x2018000, k310, k98 - 0x2018000, k79, k79 + 0x8018000, 0x100144010002400090008100084008040a010a9a2, k79 + 0x8018000, k237 + 0xf000200007ff807c081ff8003e0005000, k79, k79, k60, k60 + 0x10000, k60 + 0x10000, k60, k61, k164, k61, k425 + 0x3527c34d4a079b529a8d5b06c1b6c1a8d5ca97cee73cf91ef6402e846c80, k85 + 0x60000, k169 + 0x10000400000000, k85 + 0x60000, k60 + 0x80000, k62 + 0x70000, k165, k62 + 0x70000], [k73 - 0x7f90000], [0x20c0a1c4809e0, 0x20832184089e0, k71 + 0x20000, 0x20832184089e0, k437 - 0x80f96432f868003c45947a1a6f2c772f860a5389479dbcdeb6f890bccf867c220, k64, k71, k64, k437 - 0x80fd3032f868003c45947a1a6f2c772c338a538941e7c34d4a74c4527c33e2420, k71 - 0x20000, k71, k71 - 0x20000, k71, k237 - 0x7ff900045fe7273c01d874271f9013bf, k71, 0x20c0a1c4809e0, 0x20c7a1c4089e0, 0x20c7a1c4089e0, k164, k69 - 0x10000, k69 - 0x10000, k164, k69, k164, k69, k548 + 0x8037ffff407dfffff00000000200e0006ffff880fc0000001efec00001bfffe1ffffffffffffffffffffffff8800003fdfd82900000, 0x20812184809e0, k70, 0x20812184809e0, k165, k64 + 0x70000, k70, k64 + 0x70000, k70, k70], [k73 - 0x7f90000], [k433, k475 + 0xf300003cc0000000003528000d4a00003cc000000000, k452 - 0x16c80005b200007980003cc0000f30000000000000000000000000000000000, k333 + 0x9048002411c3481170d00b603402da6c803cbffffffffffffc33ffffda0800, k458 + 0x6a4ffcad7fff2b5fffcad800000000000001e50cfffffffffffffff86bcc00000000, k333 + 0x9048002411c3481180000b640002da6c803cc000001e5fffffffffffda0800, k468 - 0x16c80005b20000798001e600007980000000000000000000000000000000000, k434, k475, k475 + 0x2d90000b6400000000007980001e60000b64000000000, k468 + 0x5b200016c800788cfffe19ffff867ffffffffff1497ffc525fff8e180000000, k468 + 0xd4a000352800788cfffc33fffffffffffffffff2b5fffcad7fff95b00000000, k334 + 0x798000000000000000000000000000000000000000000000000, k474 + 0x3c5d480f17520790e171c30b6070c2da6c803cbfc33ffff0cffc37cbffda0800, k474 + 0x791d481e47520790e172b60b60ad82da6c803cc07980001e5ffc3b97ffda0800, k413 - 0x797fc34797ff0d00077a1980f138230289c000000003cf52609451ffffc33e5960, k433 + 0x16c80005b200007980000000000000000000000000000000000000000000000, k336 + 0x3cc00000000000000000f300000798000000000, k452, k336, k458 + 0x6a4ffe19ffff867fffd27000000000000001e50cfffffffffffffff86bcc00000000, k468, k469, k476, k337, k476 + 0x1e6000079800000000007980001e60000b64000000000, k336 + 0xf300003cc00000000003cc0000f300001e60000000000, k433, k452 + 0xf300000000000000000000000000000000000000000000000, k334, k335, k413 - 0x797ed04797c24cffffe2188df1382302bee7fffe198a4ed8e09bcb9fffc33e4f40, k335 + 0xf300003cc00016c800000000, k334 + 0x7980001e600003cc000000000, k541 + 0xf00000001c0000000f00000000f000000000000003fffffd00800000000ff83ffceffe0feffc0181000f02003fbff021dffbf02038003ff81e004f0081e003ffe1e12ff400, k333 + 0xf46c803d1b1c3b9f970d00b603402da6c803d3980001e600003cbffffda0800, k474 + 0x791d481e475203c4e172b60b60ad82da6c803d3906801e41a003cbffffda0800], [k74], [], [k74], []]⟩
+private def g1102 : PLift (Goal 1 1 0 2) := ⟨solve1 [[k24 + 0x1e078000], [0x20c32204089e0, k72 + 0x8040000, 0x20c32204089e0, 0x20c32024089e0, k275, 0x20c32024089e0, k62 - 0x8010000, k62 - 0x4000000, k314, k62 - 0x4000000, k274, k575 - 0x3b9ac9c46544e6b271196b4d64fc46544e6b271195139acdf547682329e06dc41c46cb0cc9904663ac533be23390de8140001d562f6b4d2f843a0ec190bd67e4d800852ddb57fffff13738b264ff120dea6c2c9ab8e0c664b3b791fee17e33f3bdbf064d43c909869001, k315, k274 + 0x400000000000000000, k62 + 0x18000000, k71 - 0xdff0000, k72 + 0x20000, k71 - 0xdff0000, k71 - 0xbfe0000, k71, k71 - 0xbfe0000, k313, k71 - 0x8000000, k71, k71 - 0x8000000, k71, k265 - 0x201dbf07cfd9f8a30037ff2400f9057bf, k71, k62 + 0x18000000, k71 - 0xdfe0000, k275, k71 - 0xdfe0000, k274, k71 - 0xbfd0000, k71 - 0xbfd0000, k274, k71 - 0x7fe0000, k71 - 0x7fe0000, k553 - 0x78003c00f00078001e00000001e000ef800fff870003ffffe000fff87e003ffe207f000000ffc000001fefd00001fc00000000900000, k71 + 0xffe0000, k72 + 0x8020000, k71 + 0xffe0000, k456 - 0x6a535296c8b6471eb70e3c49d29e4274a1dea6694f213a53c84e94f2169c600, k72 + 0x8020000, k72 + 0x8020000], [k24 + 0x1e078000], [k433 + 0x7a730000000000007978681e5e1a0797868000000000000000000000000000000000, k444 + 0xf4a94000000000007970d01e23400788cfffffffffff2b5fffcad7fff95b00000000, k24, k112, k24, k0, k42, k112 + 0x180000000000000000, k42, k0, k63, k0, k63, k113, k25, k62, k25, k1, k42, k14, k42, k1, k62, k1, k62, k14, k14, k242 + 0x10ffdfffffff8f7fe3fffffe2ffffef80, k552 + 0xe0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, k456 - 0x6a53529a94d4a6a535283ca4f29e595b01e4589e773075b7cc1e243309a3f80, k462 + 0x1c7a00071e8001c5c9249b8a4bffe1dc09b868000, k25, k62, k25, k1, k42, k14, k42, k1, k62, k1, k62, k114, k14, k14, k24, k112, k24, k0, k42, k42, k0, k63, k0, k63, k24 + 0x18000, k72, k24 + 0x18000, k2, k42 + 0x10000, k15, k42 + 0x10000, k2, k63, k2, k63, k114 + 0x800020000000, k15, k15, k25, k112, k25, k0, k42 + 0x10000, k13, k42 + 0x10000, k0, k0, k113, k13, k13, k340, k279 + 0xffffdfc40000df8037ff8ffe37fffef80, k454, 0x1e61c7a7980f31e612fc84e5e61e601e601e6f301e60f301e60f30f307a04e4079879808118003d433844, k454 + 0xf300003cc0000797ffffffffffffffe1a00000000000], [k41 + 0x1e070000], [0x20452024809e0, k71 - 0x4038000, k13 + 0x8060000, k71 - 0x4038000, k116 + 0x80001ffffff0007bff0000000000000, k11 + 0x8010000, k11 + 0x8040000, k11 + 0x8010000, k11 + 0x8040000, k13 + 0x8020000, k11 + 0x8000000, k13 + 0x8020000, k11 + 0x8040000, k265 - 0x2017bc070f81d8ebfc3d8723f1f9053bf, k11 + 0x8040000, k553 - 0x80003fff3fffffffefffe400020000f80000000c0002000100007fffe000200011c900000, 0x20452024809e0, 0x20452024089e0, k456 + 0x1e60f2fc33e19ffffe19f0cf8681e5dfbae3deb6f5b7ada6a5e963a00, 0x20452024089e0, k11, k12, k12, k121, k15, k11, k15, k553, k554, k71 - 0xbfc0000, k13 + 0x80000, k71 - 0xbfc0000, k123, k11 + 0x8080000, k11 + 0x80000, k11 + 0x8080000, k13 + 0x80000, k13 + 0x80000], [k41 + 0x1e070000], [k24, k71 - 0xdfe0000, k24, k24, k41, 0x20452024509e0, k41, k4, k62 - 0x5ff0000, k4, k62 - 0x5ff0000, k11 + 0x2040000, k116, k11 + 0x2040000, k116, 0x20c320c4089e0, 0x20c320c4089e0, k112, k6, k7, k6, k5, k5, k7, k457, k7, k456, k24, k71 - 0xdfe0000, k24, k24, k41, 0x20452024509e0, k41, k4, k62 - 0x5ff0000, k4, k62 - 0x5ff0000, k118, k11 + 0x2040000, k11 + 0x2040000, k24, k456 - 0x1e60f30797e1a20451c21490a4852595a169c600, k24, k0, k1, k1, k0, k2, k0, k2, k465, k464, k42 + 0x70000, k42 + 0x70000, k3, k8, k3, k8], [k62 + 0x18070000], [k0 + 0x20080000], [k62 + 0x18070000], [], [k11 + 0x20080000], [], [k11 + 0x20080000], []]⟩
+private def g1103 : PLift (Goal 1 1 0 3) := ⟨solve0 []⟩
+private def g1110 : PLift (Goal 1 1 1 0) := ⟨solve1 [[k220 + 0xff003fc200000000000000], [k528], [k215 + 0x2ff003fc00ff003fc200000004000000], [k22, k141 + 0x4000000080801ffbffff0001000, k22, k16 - 0x10000, k34, k141 + 0x4000000082001ffbffff0001000, k34, k17, k119, k17, k0, k28, k121, k28, k0, k46, k0, k46, k53, k577 + 0x4f922ccffffff53013fffffffa98607f5ffffeff35daffffffe50dd1c260280000000f5a3b9aacfec040df88a796c9d61a4d8acfec081bf1025d7b9faee896159fd800acfebdf903c0acfebfa9809fac349b288bafa2d9ebffffffaa2d9ec0567f5f32917bffffffffffffff7e55b23199ffea6022980a000a2296cb6febfffffaee896000159fcd3013ffffffaa2d9dc3ce1100, k53, k46, k57, k57, k40, k46, k252 + 0x200000000000000, k46, k459 + 0x3cbfffe1a00003cbffffffffffffffffffff0d000, k157 + 0x8000200000040001000, k26, k26, k0, k58, k11, k58, k0, k0, k11, k384, k11, k405 - 0x7943401e50cff0d3cc000000000003ca1a00f28e145252b50d00000, k53, k307 + 0x5b20000000b640002d900003cc0000000000000000000904800, k53, k46, k57, k57, k40, k46, k158 + 0x2000080000000080000000, k46, k125, k119 + 0x400000000000000000, k114 + 0x200007ffffffffffff7fffe0000000, k113, k114 + 0x80001fffffffffffff7fffe0000000, k252 - 0x6fdfffffffff7c3fdffffdfffffdf80, k113, k265 + 0x1800060000000, k385, k392], [k23, k50, k23, k16, k34, k73, k34, k36, k45, k36, k1, k28, k122, k28, k1, k45, k1, k45, k276 + 0x7e001f7ffffffdffff83fff90000000, k50, k209 + 0xff07ffc1f0400010001000, k50, k73, k73], [k346 + 0x7978681e5e1a0797867fffffffffffffe1a00000071e8001c7a06ac1e80000000, k407 + 0x7961a01e586807970cffffffffffffffe1a3cc000d4a000352803cb0d00000000, k346 + 0x79800000000000000000000d4a0003527e1ad4a003c46800f11a06e14681032300, k318 + 0x7d4c16c8000000079800000f3b6403cc0000f30003cc05b2f2fffd270000b65440, k407 + 0xf30000797e7cb800000000000000078c9c01e5fe1af30003ad9a4eeb6806e0cd004902c0, k412, k458 + 0x1e5ffff8e1b8dd380e3d006ddf3ffffff49c000000000000038f3a4ee3cfff49c0003d9ec0, k444 + 0x3ccd4a00035280006a4fffd26ffff49bfe1af30002d90000b64003c46800000000, k412, k466 + 0x3cc00000799a7d381d6d00038f3fffd2649bf49bffff0d0003527a4ed49fff49c0004ccec0, 0x1e601e67984459e601eda7307983cc7980f30f3000f33cc03cfcc00f37983cc01e6f301ece1c03e2049c4, k470 + 0x1e600007810a6e93800000016c7ffffd2649bf49bffff0cfffc33fa4d0d000315c0004ccec0, k318 + 0x79816c9e6000079800000000b64000000f30000000005b1fffffd270000b65440, k343 + 0x1d6d00000000000000000003ada000eb67e1be60007906801e41a03cb8680000000, k470, k407 + 0x1a9400000000000000000003528000d49fe1be6000779a001de6803cb0d00000000, k328 - 0xf2ffe1dcbffff867fffc33ffff0d001e41a0071e8001c7a0003cc0000000000, k410 - 0x7799ffe937fffa4dffff868ef3349fbccd277799c33a4dfffe93800000000016c800, k466 - 0xd498a4bffe292ffc37cbffffffffffffffffffffff8e17ffe386003cc0000000000, k447, k449, k466 - 0xd498a4bffe292fffc70bffffffffffffffffffffff8e17ffe386003cc0000000000, 0x1e601e67983cc1e6001e6f31e603cc7980f30f3003ccf300f33cc01e67987980799e601e9cc003e140704, k470 + 0x16c8000000000000000000000000000000000000000000000000, k577 + 0x2b3fafffa980a0acfebff53016b3fafffa980a0acfebfefc81eacfebffe4f832c29e9812ebdd0567f5ff5306aa945b2954958a81c069f2b06a7cac1ab52158aa79823fc2658ff615a12f49850000567eb32c7f5ada9d7d773f480f6d588e09a986094fb1d08b28180f555b53b02b3fb000000002b962cac04a9abdfb0a2296c3545180b9f818353fb0159fca7eccfb081a3fda2f173da301, k322 - 0x1e5fffffffffffffffffc340000000000, k318 + 0x1fcc8007980000f3000000b64000000007980000005b23cbffd270000b65440, k412, k320 + 0x3cbffffffffffffffffe1a000000000000000003cc0000000000, k444 - 0x3cb2b5fffcad7fff95b0003cc0000f3001e2340000f2fffe56bffc3b9800000000, k318, k529 + 0x1001900003fff40001001fffff7bffffffe5fffffff4fffffffe00000008003efff3f07fffff000dc2002201fbf1ffc003fc8000070720fffec1a7ffe0203205e28ff, k530 + 0xf00000003c0000000000000003bff8001fe00c00000001000021bfe0007f800078000000f000ff001e00014001e0000000000000, k529 + 0x100f7000040000000100fdffff7c000000c60000000d0000000000000000003efffff0800000000dc201de01fbf07fc003fd000007077f7ffec1a3ffe0203205e28ff, k383, k517, k386, k405 - 0x788d001e233ff0d3cbffe292fff8a8846800f11a001e23400000000, k400, k383 - 0xf2fe1a7980000f2fffff0df2c33e56b86786800000f30007f320000f307980, k387, k392 + 0x97e0002d90000000003b53800f11a6a5000170464e2e820d00000], [k23, k50, k23, k16, k34, k73, k34, k36, k45, k36, k1, k28, k121 + 0x800020000000, k28, k1, k45, k1, k45, k50, k26, k64, k26, k1, k43, k12, k43, k1, k64, k1, k64, k12, k12, k50, k242 + 0xfffdfffffffff83fffffbfdfffffef80, k265, k239, k114, k205 + 0x1f0400000000000, k260, k114, k264 + 0x200000000000000, k73, k73], [k17, k153 + 0x80000000000000000000000000, k17, k17, k20, k211 + 0x7201fc800007c0420070001c005000, k20, 0x20102024009e0, k55, k153, k55, k423 + 0xf2fffc70c00f2c3497a24d16c7f0d88735ffaf3d06a88f5e23aa48e5531c9bd8b5e219b61ac6ff, k120, k523 + 0x1c0000000700000000c000000010000000000000000000000000000000000000000000000000000000000000000000000033c000000, k112, k43, k320 + 0xf300003cbffffffffffffffffe38600000000000000003cc0000000000, k43, k39, k112, k525 - 0xfffff80017fffe0000000380000001600000000000017ffffffffffffffffffffc00000000000017ffffffffff80000000e0000000000040000, k326 + 0x7961a01e586807970d00007980001e5fe1a3cc000000000000007980000000000, k17, k119, k17, k0, k10, k121, k10, k0, k46, k0, k46, k411 + 0x7943401e50d007943400000000000000000000000000000000000000000000000, k446 + 0x788d001e234007906800000000000000000000000000000000000000000000000, k17, k119, k17, k0, k28, k121, k28, k0, k46, k0, k46, k52, k470 + 0x1e6000000000000000000003cc0000f300005b20000000000000000000000000000, k52, k46, k43, k43, k39, k46, k154 + 0x1008040200000000001000, k46, k37, k37, k0, k43, k121, k43, k0, k0, k516, k388, k405 - 0x779a001de67ff0d3cbffe292fff8a87cd000ef34001de6800000000, k52, k160 + 0x2000080000000000000000, k52, k46, k43, k43, k39, k46, k158 + 0x2000080000000000000000, k46, k215 + 0x400210000000000000, k401 + 0x1a93ffff0d000ef33fffffffffe19ffff95ac3400, k477 + 0x79f961dcc000079f961a003cc000001e6003cbe1a001a93ffff9d48003cbf40, k260 + 0x10c00020000000, k491, k395 + 0x4821325c67fffe56b10cc00166cdffff8680077217175201e2340079800000000, k389, k405 - 0x779a001de670c0d3c833c4328671107cd000ef37cc1de6800000000], [k218, k266 + 0x7f0007bfffffffffffeffffc0000000, k226 + 0xfe003f8000e00038000000, k18, k96, k18, k2, k29, k69, k29, k2, k46, k2, k46, k114 + 0x800020000000, k69, k69, k233 + 0xfc003f0000c00030000000, k279 - 0x1ffff01ffc08007000040000000, k246 + 0xffbe000000f7f83e0000bfe02fffef80, k55, k55, k2, k29, k530 + 0xf800f00030003c000e00000003e003bff08001dffcffffffff20000dbfc2000787fff80001fff0007f001e00231fffe000f004800000, k29, k2, k40, k2, k40, k262, k198, k271 + 0xc00030000000, k78, k91 + 0x16000000, k78, k69, k84, k69, k84, k92, k69, k92, k69, k69, 0x100544000300402a100011000440100404010a9a2, k173 + 0x8008080201000040001000, 0x100544000500402a100021000840100404010a9a2, k147, 0x1005040009004028100041001040100404010a9a2, k148, 0x1005040011004028100081002040100404010a9a2, k273 + 0xf0001c0000f0803c1f0fffe40001000, k369 - 0x3528000000000350b85fff8ddb47924dff42283c48619d0e5f63c3588600, k273 + 0x20f0001c0001f0807c1f0fffe40001000, k369 - 0x3528000000000351ab5fffca9b478ab5ff51583c4861bb6f5263c3954600, 0x1002040081004010100401010040100404010e9a2, k173 + 0x8008200201000040001000, k279 + 0xff3fdfe0000fdf83f7ff8ffdfbfffef80, k252 - 0x1d7fe0000000ef803bdffffdfffffdf80, k252 - 0x1b7fe0000000df8037dffffdfffffdf80, k147, k231 + 0x8000200c00030001000, k148, k240 + 0x8000200800020001000, k157 + 0x8000201000040001000, k359 - 0x3528000000000350b85fff8ddb47924dff6fb83c4861f8313863c40ec600, k359 - 0x3528000000000351ab5fffca9b478ab5ff6fb83c4861f8313863c40ec600], [k35, k307 + 0x797f0d1e5ffe219800000b638682d90f303cc07980001e5fff868000904800, k35, k9, k26, k125 - 0x1fffff800000000000, k26, k37, k59, k26, k59, k125 + 0x800000000000, 0x1e601e67984459e601e600081180025f800088b03cc03ccf303cc3cc079807981e61e61ee92983d1d26c4, k475 + 0xe3d00038f3ffe937ffff8e17ffe38600b274000000000, k491 + 0xb6400000000001e600000000079800000000004befffe9380000000000000000, k35, k460 + 0x88b0086ca0111586835280000f287721c15b7f3c47730779a75b7cc1e61c822fe011126ff, k35, k9, k26, k114 + 0x200007ffffffdfffffffffe0000000, k26, k37, k59, k26, k59, k239, 0x1e601e67984459e601e6000811800811800102303cc03ccf303cc3cc079803cc1e63cc1ee92983d1d26c4, k476 + 0xd4a0003527ffe937ffff95afffe56c00b274000000000, k491 + 0x7980000000000798000000000000000000000000000000000000, k410 + 0x79800016c80005b20000798f300b67cc02da6c803cc1e60000798003cfcbffe93800, k250 - 0x1fdffffe7ffffffffffffd7fffe0000000, k116 + 0x80001ffffff0007bff0000000000000, 0x10015400040840201000210008402a040a810aba2, k11, k121 + 0x200000000000000000, k121, k154 + 0x8000200001008040200000000001000, k11, k158 + 0x8000200002000080000000000000000, k167 + 0x8008200200000000001000, k444 + 0xf2c34d4a00035280006a501e23400788d00000000006a50001a940079f9800000000, k153, k112, k142 + 0x300000000002080081feffffc0001000, k0, k30, k30, k0, k40, k0, k40, k197, k21, k126 + 0x20000800008040200000000005000, k21, k11, 0x20242044109e0, k126 + 0x200008000081c0200000000005000, 0x20242044109e0, k11, 0x1e601e67983cc1e600f30f31e603cc7980f30f301e60f307983cc0f307987980799e601ee8b003e103b04, k195 + 0x8000200000008000200000000001000], [k218 + 0x40000000, k276 + 0x7e00077fffffffffffa000000000000, k215 + 0x2000000400ff003fc200f0007c000000, k175 + 0x400010000400201000080000000, k233 + 0xfc003f0001c00070000000, 0x20b52024209e0, k96, 0x20b52024209e0, k69, 0x20e62044209e0, k69, 0x20e62044209e0, k121 + 0x2000080000000, k92, k69, k92, k69, k69, k246 + 0xf8003e0001c00070000000, k55, k55, k2, k29, k320 + 0x1e60000797fffffffffffffffff0d000007980001e600003cc000000000, k29, k2, k40, k2, k40, k262 + 0x40000000, k197 + 0x2000080000000, k255 + 0x200f0007c000000000200000040000000, k78, k91 + 0x16000000, k78, k69, k84, k69, k84, k92, k69, k92, k69, k69, k276 + 0x7e001f7fffffffffffa000000000000], [k338 + 0x1e60000797fc34f301e600007980001e6000000000000000007980000000000, k410 + 0xf3000016c80005b200007980000b67cc02d8a4e03cc5b200016c8003cbffffe93800, k383 + 0x3cb0d00001e62baa00071d8d02e7f3314a63cc4eae938a4bfff95b6a4e472fa74342ea6db9f, k411, k446 - 0xb640002d900003cc000000000000000000000007980001e6000000000000000, k411, k410 - 0x75b3ffe937fffa4dffff868eb6749fad9d2771e7c33ffffffffffffc34000016c800, k410 - 0x6a4fffe937fffa4dffff868d49f49f527d276a4fc33e19ffff867ffc34000016c800, k529 + 0x100000000400000001000e0006fc00000fc6000001ed0001e03bfffffff8803efff0f07ffffe200dbfffe401fbf0004003fc01000707001ffec1c003e0203205e28ff, k544 + 0xff0000107f800003fff0000000be01dfd00000eff7f4001dfcfe017fc01f7f802000ffdf4ff07ff7e1fc0ffff840020000ffbfe0007ff00007dfffff01fe000020420ff6eff, k383 + 0x6a500016ddd502dc8f32b60f2d26e937a4d95b35282dac79ae618f46a535280, k407 + 0xd4a00035280006a4ffffffffffffffe1a3cc000000000000007970d00000000, k411 + 0x2d900003cc00000000000000000000000000000000000000000000000, k325, k446, k324, k433 - 0x75b3f1497ffc525fff8e17ff8865ffe21981de67fffe2197ff8865f8687980000000, k451, k450, k325 + 0xf3000000000000000000000000000000, k326 - 0x1e600007980000f2ffff867fffe1a01e5c33ffffffffffffff8680000000000, k411, k448, k319, k318 + 0x3cc0016c800000000000000798b641e6000079800000005b2000000f30000b65440, k330, k466 + 0xe3d075b4001d6d00038f401e23400788d001e41a00071e8001c7a000000000000000], [], [], [], []]⟩
+private def g1111 : PLift (Goal 1 1 1 1) := ⟨solve1 [[k221, k272 + 0x8000000000000, k226 + 0xfe003f7fffeffffc000000000000000, k221, k232 + 0xfe003f7fffcffff4000000008000000, k279 - 0x1000040077ffe80000000, k249 + 0xfffdfffffffef7ffbfffbfdfffffef80, k17, k94, k17, k17, k27, 0x20a52024509e0, k27, k4, k44, k4, k44, k66, k66, k263 + 0x200000000000000, k209 + 0x8000200000000001000, k272, k75, k93, k75, k81, 0x20a52024409e0, k81, k66, k88, k66, k88, k66, k66, 0x100544000201400050001100044100042a010a9a2, k419 - 0x38f400000000038c489ff4a31c206d7d7f45f3ffc432f0c57fcffc20e5a00, 0x100544000402400090001100044100042a010a9a2, k417 + 0x7980000000f307980001e60000797ffff0d0000798000, 0x1005040008044001100011000441000428010a9a2, 0x1005040010084020100011000441000428010a9a2, 0x1005040010084002100011000441000428010a9a2, k116, k273 + 0x8000200000000001000, k116, k273 + 0x201000040000008000200000000001000, 0x1002040080404010100011000441000410010e9a2, k170 + 0x108004210000000001000, k279 + 0xffffdfffffffef7ffbffbffe17fffef80, k153 + 0x100004000000000010000000000000, k419 - 0x38f400000000038cfedff4a31d8cf8e17f47d9ffc4ac70c5709ffc2c49a00, k417, k211 + 0x6032000c800007c0420ff00000005000, k211 + 0xe07201fc800007c0420ff00000005000, k211 + 0xe072001c800007c0420ff00000005000, k116, k252 - 0x6fe0000000ef803bdf0ffdfffffdf80, k116, k265 - 0x1f003fbff07fffa0000000], [k433 + 0x7987978681e5e1a0797868001c7a00071e7e38600000000000000000000000000000, k527, k444 + 0xf2cad61a01e586807970cffffffffffffffe385fffff2b5fffcad7fff95b00000000, k341, k19 - 0x70000, k45, k19 - 0x70000, k45, k32, k67, k32, k6, k45, k6, k45, k67, k67, k342, k19 - 0x70000, k45, k19 - 0x70000, k45, k32, k67, k32, k6, k45, k6, k45, k67, k67, k423 + 0xf2fffc70bfff186497a24d16c7f0d88735ffaf3d06a88f5e23aa48e5531c9bd8b5e219b61ac6ff, k120, k523 + 0x1fffffff8c00001c0000000700000000c000000010000000000000000000000000000000000000000000000000000000000000000000000033c000000, k112, k32, k309, k32, k5, k5, k317, k211 + 0x33000000008197ffcc02006fe660003f80, k120 + 0x8000000000000, 0x1e61e5f868000d4a00cfe1204600020460010233cbe293029c4f316c87a72f86f980f30798904bd905804, k112, k308, k5, k261 + 0x8fffcc0207000600000000, k5, k317, k413 + 0x7983cc3cbf8687890d3796527de58eed79d4eb127d59ab69527d26e5360, k426 - 0xf2fe1a3d379a07b5e76e42e63bc9f1df78aee2ad43b7d6b2e35ad87983cc00, k491 + 0x2d9000797fffe2197ffffffffe1a00007980000000000, 0x10020c0002014000500011008040400410010e9a2, k47, 0x1002140004024000900021008040400410010eba2, k58 + 0x10000, 0x3b9acd60447fe6b2f73597b9aca00000ee6b2800003b9aca1dcd800223c39aca000001dcd65ee6b639aca3b9ad173597b9aca773600f6f94f73594000003b9acbdcd6c735a2e6b28ee6b2f73594ee729b59400ee6d04d650077acc99400ee729b59401dcddc359401dd196d7f57e88, k58 + 0x10000, k7, k47, k7, k47, k47, k58 + 0x10000, k308 + 0x3cc0000f300001e60000000000, k58 + 0x10000, k7, k47, k7, k47], [k220 + 0x4200000000000000, k279, k215 + 0x2ff003fc000000004200000004000000, k209 + 0x1080041f0000008001000, k232 + 0xfe003f7fffdffff8000000008000000, k249 + 0x1e0000000, k249, k207 + 0x1000081ffc003f0000000, k263 + 0x4200000000000000, k35, k94, k35, k237 - 0xbffdffff8005f83f7dffffffffffb000, k57 - 0x6000000, 0x20e52024709e0, k57 - 0x6000000, k4, k87 + 0x40000, k4, k87 + 0x40000, k66, k66, k255 + 0x20ff003fbff00ffc08200000040000000, k549, k199 + 0x600dff880000f8007fffffe3ffffef80, k222 + 0x40220008800007c082000003f8005000, k407 + 0x1a94d4a000352803cb0cffffffffffffffe1a3cc00000001e586807970d00000000, k215 + 0x1a030001c000000004200000404000000, k118, k257 + 0x400000000, k118, k264 - 0xf00477dff3ffba0000000, k75, k93, k75, k81, 0x20a52024409e0, k81, k66, k88, k66, k88, k66, k66, k279 + 0x180000000], [k221, k226 + 0xfe003f8000000000000000000000000, k208 - 0x400010000000, k208, k208 + 0x10000000, k17, k119, k17, k0, k27 - 0x2000000, k121, k27 - 0x2000000, k0, k46, k0, k46, k51, k274 + 0x8000000002000080001000040000000, k51, k2, k29, k29, k2, k46, k2, k46, k37, k37, k0, k30, k121, k30, k0, k0, k171, k51, k51, k2, k29, k121 + 0x2000080000000, k29, k2, k46, k2, k46, k413 + 0x3cc1e5f867ff10d3796434de590d379d4eb127d59ab69527d26e5360, k439, k435], [k232 + 0xfe003f800000000000fc003f8000000], [k341 + 0xd4a0007980001e600007980000000000], [k249 + 0x60001800f8003e0000000], [k17, 0x10018c006201200050031080c440c8020c410f922, k17, k17, k36, k36, k17, k54, k37, k54, k395 - 0x797fffe56be1a07911e41e586801df53c35cbe21a6b608df85ae15a03bccf867c2b57ae1, k153 + 0x100003ffff00000010000000000000, 0x206320c4089e0, 0x206320c4089e0, k119, k45, k47, k45, k119, k119 + 0x8000000000000, k47, k426 - 0x4bf00016c8d465262d793f9db1f298197ca624c6d1a497ff868000, k47, k440, k17, k306, k17, k17, k36, k305, k36, k17, k54, k37, k54, k142 + 0x302000080000080081ff0003c0001000, k17, k17, k0, k1, k1, k0, k2, k0, k2, k427, k428, k31, k123, k31, k3, k48, k3, k48], [k19, k272 - 0x37ffff0fffc3ff1fffc80000000, k19, k255 - 0x1f00dffc400eff83bfdf0ffdc3fffdf80, k33, k68, k33, k8, k48, k8, k48, k68, k68], [k237 - 0xe00e00037ffff83dfdf07ffc1fffb000, k552 - 0x5fffff807000000f0dffff103fffffd000007ff1fffffe1dbfffffe01003fff80fffff8601ffffc01c40000000f8004000fe0000001f80001bffe0000000020000, 0x1e61e23b980001e612fcf11be607981e601e6f33c468f31e600f300007a711a079f9800799e603d433844, k552 + 0x7b7ffffff00e0000f0000000efffff801e000001be4000000ff000000ff0000071fe00003ddbbfffffff0fffffff0fffffffe1ffffe40040000000000000, k575 + 0x737be76000764728d800059682f0000764728d8000737be72be00299400cce4166000764e9c313ffffffffffffff190831134a0bab8ce17d05df97b891d93ffffffff79e3c866b27fffffe232c040bdc6edb1a090891ca4c5a0f7239648d64111da439efabef79a5dbf00, k426, 0x1e61c3db980001e61c3d8825e607981e63ea6f33c468f3e1ea0f300007987980799e600799e603d433844, 0x1e61e23b980001e60f30f11be600001e601e6f33c468f31e600f300007a711a079f98007980003d433844, k419, k426 + 0x3ada001611c000001de680075b7342eb76b6f98000, 0x1e610d9b980001e60f3086cbe600001e67b66f33c468f397e00f3000079bcc0079bcc007b66003d433844, k440 + 0x5b200016c8b640002d8f8e1db1e385fff8e18077a9301de6800000, k237 - 0xbffdffff7ffff83dfdf07ffc1fffb000, 0x80002108200018421800061086000000010000880000002800000009000108402000001000800004008004210010030842020000008008000020080000080100000200204210a6426, k552 + 0xee6e00007b837ffff000dfffffffffffffffff800000003ddc00000000f0000000f00000f77500003ddd7fffffff0fffffff0fffffffe1ffffe40040000000000000, k0, k1, k1, k0, k2, k0, k2, k429, k430, k58 + 0x50000, k123, k58 + 0x50000, k3, k3, k171 + 0x10000400000000], [k19, 0x20632084089e0, k95, 0x20632084089e0, k315, k45, k47, k45, k95, k95 - 0x40000, k95, k95 - 0x40000, k47, k47, k19, 0x2052a084089e0, k525 + 0x2000000003fffffffe980000000400000001000000001fffffffec000000000000000000000003ffffffff18000000000000000, 0x2052a084089e0, k46, k45, k45, k46, k46, 0x1e610d9b980001e60f6d46cbe600001e67b66f301e60f301e60f30f307a711a07bdf8007980003d433844, k46, k33, k68, k33, k8, k48, k8, k48, k68, k68], [k346, k343 + 0x1e41a0079068000000044d1800f2e1a00790680000000, k407 + 0xf300000f2e7cb7ffa4dffff867fffc289bff0d00003cbfffe9324e0000000000004902c0, k318 + 0xf309048001e6000079800000b64000001e60000000005b1fffff95b0000b65440, k433 + 0x3cbff87822fe938000000000000001c6e9c071e8001e6000035224e3ada00071e7f49abc0, k347, k346 + 0x779a001de6800779a001de6800779a001de680000000, k346 + 0xf11a003c46800f11a001de6801e41a003c4680000000, k433 - 0x788cf8e17ffe385ff86f97ffe385fff8e18000000000000000000000000000000000, k328 + 0x71e80000000000f2fffffffff869e5fe1a797f868f300000000, k322, k458 - 0x797c70bfff1c2fff8a4bfff1c2fffc70bfe1af30000000000000007943400000000, k466 + 0x75b4001d6d00075b4001a940006a5001e41a00007980001e5ff86f9800000000, k426 + 0xf300001e600000003cc00007980000000000000f20d00000000000, k323, k426 + 0xf300001e60003ada3cd611c798001de680075b7333bb76b6f98000, k440 + 0xd4a0003529a940006a4f8e2549e385fff8e18077b8601de6800000, k343 + 0x2d916c80005b200007980000000000000000000000000000000000000000000000, k525 - 0xfff3fffbffffffff000003ffe000017ffbfffffffffffffffffffffbfffffffe17fffffffffffffffffffffffc00000000e8000000000000000, k407, k326, k444, k383 + 0x3cb0d00001e60d49ffff858d000ef33868e3ce164eb1e6800016c86a55a26f2fa942ea6db9f, k445, k407 + 0x1de6800779a000000000779a001de68003bcd00000000, k327, k343, k407 + 0xf300000000000000000000000000000000000000000000000, k320, k321, k441, k321 + 0xf300003cc00016c800000000, k320 + 0x7980001e600003cc000000000, k429 + 0xf300001e600000003cc0079f97fe19ffff867fffe1a00000000000, k441 + 0x779a001de68000003bcd000ef3a86bde85e7730000, k328, k466 + 0x75b4001d6d00038f4001a940006a5001e41a007906801e41a000000000000000], [], [], [], []]⟩
+private def g1112 : PLift (Goal 1 1 1 2) := ⟨solve1 [[k218 - 0xf0003c000000, k266 + 0x8000000000000, k226 - 0x100003ff01ffc08000000000000000, k216, k199 + 0xfff84000000080000000000000000, k226 - 0x100004000000000000200000000000, k191 + 0xe0003fffff7dfffff7fdfdfffef80, k232 - 0x100003fffffffffffffffff8000000, k199 + 0xfff84000000200000000000000000, k242, k216, k255 - 0xf0003bfe00f00000000000, k242, k266 - 0xe00037fffff00000000000, k199 + 0xfff84000000400000000000000000, k276 - 0x1000040080001ffff7fffe80000000, k232 - 0x100003ff03ffc0fffffffff8000000, k276 - 0x100003fffffffffff7fffe80000000, k242 + 0xfffe000000f7f83dffffbfdfffffef80, k215 - 0x1ffdffffff00f7c03df00fdfffffef80, k255 + 0x200000000000000, k199 + 0xfff84010000400000800000000000, k266, k276 + 0xfffedfffbfffff7fffffbffe17fffef80], [k250, k246 + 0x6000000005ffffcffff4000000, k251 + 0xffffc000000, k250, 0x1000640200084008100041001040010400410ada2, 0x1005440200084008100a81020040010400410a9a2, k246 + 0x5fffffffffffffcffff4000000, k246 + 0x5ffff7ffffffffcffff4000000, 0x1000c40200084008100101004040010400410b9a2, 0x1005440200084008100a0102a040010400410a9a2, 0x1001440200084008100201008040010400410a9a2, k246 + 0x600000003dffffcffff4000000, 0x1004440200084008100801020040010400410a9a2, 0x1e61e23b9800f4e60f30f11be607981e601e6f31e600f379800f4e6007a711a079f9800799e603d433844, k250 + 0x100004000000, k246 + 0x6000000005ffffdffff8000000, k251 + 0x200000000000, k251 + 0x200000000000, 0x1000640200084008100041001040020400810ada2, 0x1005440200084008100a81020040020400810a9a2, k246 + 0x5fffffffffffffdffff8000000, k246 + 0x5ffff7ffffffffdffff8000000, 0x1000c40200084008100101004040020400810b9a2, 0x1005440200084008100a0102a040020400810a9a2, 0x1001440200084008100201008040020400810a9a2, k246 + 0x600000003dffffdffff8000000, 0x1004440200084008100801020040020400810a9a2, k250, k200, k251, k199, k267 + 0x30000bfffbffe10000000, k199 + 0x200000000000000000, k267 + 0x70001bffffffe20000000, k199, k524 + 0xffffffff7fffffff040005fff8000017fe000001ff80c0010000000020000c0003fe00ff7fffffffe0000003f80000000018000000318000800, k199 + 0x400000000000000000, k271, k267, k200 + 0x8000200000000, k267 + 0x100004000000000000000, k199 + 0x200000000200000000, k199 + 0x200000000, k200 + 0xffffc0008000200000000, k199 + 0x8000000000000200000000, k202 + 0x8000200000000, k199 + 0x8000200000000200000000, k271 + 0x400010000000, k200 + 0xfff84000000000000000, k200, k199 + 0x200008000000000000000, k199, k555 + 0x6000000000000000000000013fff80000000200010000ffffe0002004f8005c01300080804e0025c003e0077000f8028000f1009f000e4025c003e009f005013000, k544 + 0xff000010bf8000002ff00000fffe01dfd00000eff7f40e5dfcfe0017c01f7f802000ffdf4ff07ff7e1fc0ffff84001ffff1fbfdfff8fefffffe1ffff0396000020420ff6eff, k199, k455, k202, k201 + 0xe008380207ffff80001000, k455 + 0x1d6d06ac1e81ab1e686a53524433d490a2a5244311a000, k201 + 0xe008380208000180001000], [k215 + 0x400ff003fc200000000000000, k276, k215 + 0x2000000400ff003fc200000004000000, k215 + 0x4000000000200000000000000, k204 + 0x78000000000000000, k203 + 0x207fc8200000008001000, k191 + 0xe0007fffff7dfffff7fdfdfffef80, k232 + 0x8000000, k204 + 0x1f8000000000000000, k245, k204, k226 + 0xe00038000000038000000, k245, k226 + 0x1e00078000000078000000, k204 + 0x3f8000000000000000, k232 + 0xfc003f0000000008000000, k238 + 0x37fff000007ff8f7c03fffffe300002f80, k276 - 0x800037fffffffe80000000, k243 + 0x1e0000000, k266 + 0x100003ff03ffc10000000180000000, k204 + 0x1f8000000200000000, k253 + 0x39f80dffc7fff3fffe01ffffe33fffff80, k310 + 0x79800000000000000000000000000000000000000000000000000000000000000000, k273 + 0x35ff0dffc8000f0003c1f7ffe0ffffff80, 0x1005040200024000900081028040a00420010a9a2, k276 - 0xe00037fffffffe80000000, k199 + 0x18000dff88003ff81fffffffe6ffffef80, k243 + 0xfe003f8000000000000000, k226 - 0x100004000000000000000, k523 + 0x200000ff8000001c0000000700000000c000000010000000000000000000000000000000000000000000000000000000000000000000000033c000000, k199 + 0x600dff880000f8007fffffe00bffef80, k204 - 0x7ffffffff8000000, k232, k338 + 0x1e60000797fc34f3000000000000000f300000000001e60000001e600000000, k244, k204 + 0x8000000, k226 + 0xe00038000000000000000, k244, k215 + 0x40000004000f0007c200000008000000, k255 + 0x4000000000200000000000000, k243 + 0xfe003f8000000000000000, k255 + 0x200000004000000000200000040000000, k191 + 0xe000800fff81fffff7fe3dfffef80, k276 + 0x180000000], [k344 - 0x71e8001c79fc33fffe1a1e5f868797e1a1e6000000000000000000000000000, k408 - 0xd4a0003527fc33fffe1a797f869e5fe1a3cc07961a01e586807970d00000000, k216, k188, k187 + 0x8000200007fffbffff8000000, k177, k233, k190, k247, k177, k259, k186, k202 + 0x80000000, k192, k232 - 0x10000400030000bffffffff8000000, k269, k232 - 0x200007ffffffff8000000, k178, k233, k246, k178, k258, k187, k269, 0x8000042020001000080000800200012000800004000000280008002040000008200000020040000020800000200400000202000010000404000008000100004021000020109096126, k552, k520, k455 - 0x7983cc3cbf868788cff0cffffc33ffff0cf82b3ffe2a27bf3cc00003960, k242 + 0xfffdfffffff8f7fe3fffbfdfffffef80, k270, k243, k179, k233 + 0x400010000000, k191, k247, k179, k258 + 0x10000000, k186 + 0x800020000000, k270, k193, k216, k188, k187 + 0x8000200007fffbffff0000000, k177, k233, k247, k177, k259, k186, k202, k255 - 0xff003fbe00000000000000, k255 + 0x200007ff00ffc08200000000000000, k180, k233 + 0xc00030000000, k191 + 0x800020000000, k246 + 0xc00030000000, k180, k259, k187 + 0xc00030000000, k269 + 0xc00030000000, k193 + 0x800020000000, k199 + 0xfff84000100004000800000000000, k188, k243, k186, k234, k190, k248, k186, k186, k192, k340, k521, k255 - 0x1f00fffc400f0003bfdfffffc40000000, k456 + 0x3cbf997833e93768195ad27ee485b7b1c62d77a15996b0ded4dc39976b0de963ac0, 0x1e6109cf9800f4e60f3084e5e61e601e601e6f301e60f301e60f30f307a04e4079879808118003d433844, k460 + 0x3cc012fb8683cc3cc00007a721c11dd00846800f1211ab128c8931e9527d26e5e40], [k219 + 0xff003fc000000, k266 + 0x30000bffffffc8000e000380000000, k227 + 0xfe003f8000000, k219, k555 + 0x7fff00009fffc0002000100001fffc000200007fffbfff3ffffffff3fffc0001ffff0000000000000fffffffffffec00000000000000000, k227, k205 - 0x100000003ffe10000020000000, k205 - 0x100000003ffe0fc00010000000, k205 - 0x100000003ffe0fc00000000000, k205 - 0x100000003ffe10000010000000, k233 + 0xc00030000000, k234, k234 + 0x70000000, k235, k276 + 0x200007ff7fffe00008000380000000, k246 + 0xffbdffeffffbf800000fbfe3efffef80, k235, k256 - 0xffffffffffdf03ffc10000000, k205 + 0x1fff0002007c002000023e0001080, k266 + 0x30000bff1fffc8000e000380000000, k277 + 0xfffbdffefffc0001c020effe1ffffff80], [k345, k544 + 0xff0000103f8000040ff0000103fe01dfc400006ff7f4079dfcfe01e7c01f7f8010003fdf43f07ff7e0fc1000164001ffff003fd3ff800fffffe007fefffe020020420fb6eff, k526, k544 + 0xff0000107f800003fff00000fffe01dfd00000eff7f405fdfcfe017fc01f7f802000ffdf4ff07ff7e1fc1000100001ffff01bfdfff80efffffe01ffefffe040020420ff6eff, k456 + 0x3cc003c833fffffffc33fffff0ce19f49bc33fffdfbae3deb6f5b993ae3de963ac0, k525, k408, k344, k455 + 0x6a56a53529a94352ea410cb2ae772cad0a4b2b5957432e928a268ddc311a000, k409, k338, k339, k338 + 0xf300003cc000079800000000, k338, k338 + 0xf300003cc0000f3000001e600007980001e6000000000, k338 + 0x7980001e600003cc000000000, k458 + 0xe3d038f4000e3d003c8340000000000000000000007943401e50d000000000000000, k338 + 0xf300007980001e600007980000000000, k466 + 0xe3d075b4001d6d003c8340000000000000000000007906801e41a000000000000000, k338 + 0x7980001e600007980000000000], [k219 + 0x1000000000000ff003fc000000, k242 + 0x7002e001bfffff80bffff8fdfe3ffef80, k278 + 0x6000000000000, k246 + 0x5ffffdffff8000000, k206, k266 + 0x70001bff1fffc7fffe3fff90000000, k206 + 0x8000200000000, k264 - 0xc000600000003bfe00000000000000, k266 + 0x70001bff1fffc7fffe7fffa0000000, k273 + 0x33ff3dffe0007f002bc1f0ffde3fffff80, k278 + 0x180000000, k278, k199 + 0x6003dff9ffffff84c0003ffe1ffffef80, k215 + 0x2030001c00000000420ff003fc000000, k219 + 0x10000000000000000000000000, k524 + 0x20000010000003f9000000f04000001f80000003dffffffff81c0200000000004000c0200fe00ff8000000fe0000003fc0000000018000000318020800, k215 + 0x4030001c000000008200000004000000, k205 - 0x3ffe10000020000000, k205 - 0x3ffe0fc00010000000, k205 - 0x3ffe0fc00000000000, k205 - 0x3ffe0ffffff0000000, k246 + 0xffbdfffffffff8000000bfe02fffef80, k248, k248 + 0x60000000, k232 + 0x60001800000000000fc003f8000000, k206 + 0x180010000400000000, k246 + 0xfc003f0000000, k206 - 0x5ffeffffc00000000, k256 + 0x20fc003f0000000, k264 - 0xc0005ffffffffbfdf03ffc20000000, k255 + 0x20030001bff0fffc8020f0003c0000000, k205 + 0x2000003e0000000, k278 + 0x18000e000380000000], [k216, k267 + 0x97ffe80000000, k215 + 0x100004000000000200000004000000, k216, k219 + 0x30000c000000, k215 + 0x70001c00000000020030001c000000, k175 + 0x100004200000000000000, k257 - 0x4000000000000000, k188 + 0xfff84000000000000000, k267 + 0x17ffe80000000, k246 + 0xfffdfffffffff80bffffcfdff3ffef80, k246 + 0x5ffffdffff8000000, k188, k175 + 0x20000c0200400010000000, k189, k175 + 0x10000c0200400020000000, k175 + 0xc0200000000000000, k188, k189, k215 + 0x4200000000000000, k525 - 0x7ffffffffffbfffffffeffffffffe0000017fbfffffffffffffffffffffc00000000e8000000000000000, k226, k194 + 0x8000000, k227 + 0x200008000000, k226 + 0x6000180000000000006001f8000000, k226 + 0x600018000000000000600018000000, k175 + 0x100008200000000000000, k257, k194, k267 + 0x1000040017ffe80000000, k194 + 0x400000000, k216, k455 + 0x6a52d916c8b6471ead810cb2ae772cad0a4b2b5957432e928a268ddc311a000, k226, k177, k178, k179, k177, k180, k186, k180 + 0x40000000, k235, k246 + 0xfc003f0000000, k178 + 0xfc003f0000000, k175 + 0x1000040210000400000000, k187 + 0xfc003f0000000, k175 + 0x1000080210000400000000], [k262 + 0xf0003c0000000], [k198 + 0xf0003c0000000], [k255 + 0x200f0007c00000000020f0003c0000000], [], [], [], [], []]⟩
+private def g1113 : PLift (Goal 1 1 1 3) := ⟨solve0 []⟩
+
+end OMA.BB4HoleS3
+
+open Turing Turing.BusyBeaver in
+theorem OMA.solution : OMA.R_BusyBeaver_BB_4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1.H4 := by
+  intro a b c q u v N h107
   have h11 : N 3 1 = none := rfl
   have hAlive : ∀ r s, ¬ (r = 3 ∧ s = 1) →
       ∃ r' w d, N r s = some (some r', Stmt.write w d) := by
@@ -3175,27 +1428,11 @@ lemma step_H2 :
     · have hr : r ≠ 3 := fun h => hne ⟨h, rfl⟩
       cases hs : (u r).2 with
       | write w d => exact ⟨(u r).1, w, d, by simp [N, hr, hs]⟩
-  have hm : Matches N (baseTable b c q) := by
+  have hm : OMA.BB4HoleS3.Matches N (OMA.BB4HoleS3.baseTable a b c q) := by
     intro r s m hget
-    fin_cases r <;> fin_cases s <;> simp [baseTable, Table.get] at hget <;> subst hget <;> rfl
-  fin_cases b <;> fin_cases c <;> fin_cases q
-  · exact checkTree_sound tv_0_0_0 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact checkTree_sound tv_0_0_1 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact checkTree_sound tv_0_0_2 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact checkTree_sound tv_0_0_3 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact solve_0_1_0 N h11 hAlive h107 hm
-  · exact solve_0_1_1 N h11 hAlive h107 hm
-  · exact checkTree_sound tv_0_1_2 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact checkTree_sound tv_0_1_3 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact solve_1_0_0 N h11 hAlive h107 hm
-  · exact solve_1_0_1 N h11 hAlive h107 hm
-  · exact solve_1_0_2 N h11 hAlive h107 hm
-  · exact checkTree_sound tv_1_0_3 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-  · exact solve_1_1_0 N h11 hAlive h107 hm
-  · exact solve_1_1_1 N h11 hAlive h107 hm
-  · exact solve_1_1_2 N h11 hAlive h107 hm
-  · exact checkTree_sound tv_1_1_3 N h11 hAlive h107 hm (Nat.zero_add 107) rfl
-end Child2
-
-theorem OMA.solution : OMA.R_BusyBeaver_BB_4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1.H4 :=
-  OMA.R_BusyBeaver_BB_4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1_H4_R1.main step_H1 step_H2
+    fin_cases a <;> fin_cases r <;> fin_cases s <;>
+      simp [OMA.BB4HoleS3.baseTable, OMA.BB4HoleS3.Table.get] at hget <;> subst hget <;> rfl
+  have hgoal : OMA.BB4HoleS3.Goal a b c q := by
+    fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases q
+    exacts [OMA.BB4HoleS3.g0000.1, OMA.BB4HoleS3.g0001.1, OMA.BB4HoleS3.g0002.1, OMA.BB4HoleS3.g0003.1, OMA.BB4HoleS3.g0010.1, OMA.BB4HoleS3.g0011.1, OMA.BB4HoleS3.g0012.1, OMA.BB4HoleS3.g0013.1, OMA.BB4HoleS3.g0100.1, OMA.BB4HoleS3.g0101.1, OMA.BB4HoleS3.g0102.1, OMA.BB4HoleS3.g0103.1, OMA.BB4HoleS3.g0110.1, OMA.BB4HoleS3.g0111.1, OMA.BB4HoleS3.g0112.1, OMA.BB4HoleS3.g0113.1, OMA.BB4HoleS3.g1000.1, OMA.BB4HoleS3.g1001.1, OMA.BB4HoleS3.g1002.1, OMA.BB4HoleS3.g1003.1, OMA.BB4HoleS3.g1010.1, OMA.BB4HoleS3.g1011.1, OMA.BB4HoleS3.g1012.1, OMA.BB4HoleS3.g1013.1, OMA.BB4HoleS3.g1100.1, OMA.BB4HoleS3.g1101.1, OMA.BB4HoleS3.g1102.1, OMA.BB4HoleS3.g1103.1, OMA.BB4HoleS3.g1110.1, OMA.BB4HoleS3.g1111.1, OMA.BB4HoleS3.g1112.1, OMA.BB4HoleS3.g1113.1]
+  exact hgoal N h11 hAlive h107 hm

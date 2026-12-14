@@ -3,34 +3,33 @@ import Mathlib
 
 open OMA.S_arxiv_2109_08217
 
-theorem OMA.kstep {F : Type*} [Field F] (a b c : F) (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
-    (h : c * a = b ^ 2 + 1) : K b c = K a b := by
-  unfold K
-  field_simp
-  linear_combination (c - a) * h
-
-theorem OMA.klin {F : Type*} [Field F] (a b c : F) (ha : a ≠ 0) (hb : b ≠ 0)
-    (h : c * a = b ^ 2 + 1) : c - K a b * b + a = 0 := by
-  unfold K
-  field_simp
-  linear_combination h
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_2109_08217.main := by
-  intro F _ x hx h
+  intro F _ x hx hrec
   have step : ∀ n : ℤ, K (x (n + 1)) (x (n + 1 + 1)) = K (x n) (x (n + 1)) := by
     intro n
-    have hn := h n
-    rw [show n + 2 = n + 1 + 1 by ring] at hn
-    exact OMA.kstep _ _ _ (hx n) (hx (n + 1)) (hx (n + 1 + 1)) hn
-  have inv : ∀ n : ℤ, K (x n) (x (n + 1)) = K (x 1) (x 2) := by
+    have h0 := hx n
+    have h1 := hx (n + 1)
+    have h2 := hx (n + 1 + 1)
+    have hr := hrec n
+    rw [show n + 2 = n + 1 + 1 by ring] at hr
+    simp only [K]
+    field_simp
+    linear_combination (x n * x (n + 1 + 1) - x n ^ 2 - x (n + 1 + 1) ^ 2 + x n * x (n + 1 + 1)) * 0 +
+      (x (n + 1 + 1) - x n) * hr
+  have hK : ∀ n : ℤ, K (x n) (x (n + 1)) = K (x 1) (x 2) := by
     intro n
-    refine Int.inductionOn' n 1 ?_ ?_ ?_
-    · norm_num
-    · intro k _ ih
-      rw [step k, ih]
-    · intro k _ ih
-      rw [← ih, ← step (k - 1)]
-      simp
-  refine ⟨inv, fun n => ?_⟩
-  rw [← inv n]
-  exact OMA.klin _ _ _ (hx n) (hx (n + 1)) (h n)
+    induction n using Int.induction_on with
+    | zero =>
+      rw [← step 0]; norm_num
+    | succ m ih => rw [step]; exact ih
+    | pred m ih =>
+      rw [← ih, ← step (-(m : ℤ) - 1)]
+      ring_nf
+  refine ⟨hK, fun n => ?_⟩
+  rw [← hK n]
+  have h0 := hx n
+  have h1 := hx (n + 1)
+  have hr := hrec n
+  simp only [K]
+  field_simp
+  linear_combination hr

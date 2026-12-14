@@ -67,7 +67,7 @@ class H(BaseHTTPRequestHandler):
                                  **({"main": b["main"]} if "main" in b else {})})
         if b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
         if u.path == "/api/verdict":
-            log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status")})
+            log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status"), "mergedAt": b.get("mergedAt")})
             err = read("verdict_error", "").strip()   # the ledger's refusal, e.g. unknown_problem (409)
             if err: return self.send(409, {"error": err})
             return self.send(200, {"ok": True})

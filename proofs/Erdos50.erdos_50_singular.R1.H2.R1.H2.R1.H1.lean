@@ -36,73 +36,6 @@ open Finset Interval MeasureTheory
 
 variable {𝕜 : Type*} [RCLike 𝕜] {f : ℝ → 𝕜} {a b : ℝ}
 
-/-- The 1st Bernoulli function. -/
-noncomputable def B1 (x : ℝ) : ℝ := x - ⌊x⌋₊ - 1 / 2
-
-
-lemma aestronglyMeasurable_B1 : AEStronglyMeasurable B1 := by
-  unfold B1
-  fun_prop
-
-lemma abs_B1_le_half {x : ℝ} (hx : 0 ≤ x) : |B1 x| ≤ 1 / 2 := by
-  unfold B1
-  refine abs_le.mpr ⟨?_, ?_⟩
-  · grind [Nat.floor_le hx]
-  · grind [Nat.lt_succ_floor x]
-
-lemma integral_deriv_mul_add_const (c : 𝕜) (hab : a ≤ b) (h_int : IntervalIntegrable (deriv f) volume a b)
-    (hf_diff : ∀ t ∈ Set.Icc a b, DifferentiableAt ℝ f t) :
-    ∫ t in a..b, (t + c) * deriv f t = (b + c) * f b - (a + c) * f a - ∫ t in a..b, f t := by
-  rw [← Set.uIcc_of_le hab] at hf_diff
-  have : ∀ t ∈ [[a, b]], HasDerivAt (fun (t : ℝ) ↦ t + c) 1 t := by
-    intro t ht
-    simp only [hasDerivAt_add_const_iff]
-    convert! ContinuousLinearMap.hasDerivAt (RCLike.ofRealCLM (K := 𝕜)) using 1
-    simp
-  replace hf_diff := fun t ht ↦ (hf_diff t ht).hasDerivAt
-  rw [intervalIntegral.integral_mul_deriv_eq_deriv_mul this hf_diff (by simp) h_int]
-  simp
-
-lemma intervalIntegrable_deriv_mul_B1 (ha : 0 ≤ a) (hab : a ≤ b) (h_cont : ContinuousOn (deriv f) [[a, b]]) :
-    IntervalIntegrable (fun t ↦ deriv f t * B1 t) volume a b := by
-  refine IntervalIntegrable.continuousOn_mul ?_ h_cont
-  rw [intervalIntegrable_iff']
-  apply MeasureTheory.Measure.integrableOn_of_bounded (by simp)
-    (RCLike.continuous_ofReal.comp_aestronglyMeasurable aestronglyMeasurable_B1) (M := 1 / 2)
-  filter_upwards [self_mem_ae_restrict (by measurability)] with x hx
-  rw [Set.uIcc_of_le hab, Set.mem_Icc] at hx
-  norm_cast
-  exact abs_B1_le_half (by linarith)
-
-lemma integral_deriv_mul_floor_add_one (ha : 0 ≤ a) (hab : a ≤ b)
-    (hf_diff : ∀ t ∈ Set.Icc a b, DifferentiableAt ℝ f t) (h_cont : ContinuousOn (deriv f) [[a, b]]) :
-    ∫ t in a..b, deriv f t * (⌊t⌋₊ + 1) = (b + 1 / 2) * f b - (a + 1 / 2) * f a - (∫ t in a..b, f t) - ∫ t in a..b, deriv f t * B1 t := by
-  calc
-  _ = ∫ t in a..b, (deriv f t * (t + 1 / 2) -deriv f t * B1 t) := by
-    congr
-    ext
-    simp only [B1]
-    push_cast
-    ring
-  _ = (∫ t in a..b, deriv f t * (t + 1 / 2)) - ∫ t in a..b, deriv f t * B1 t := by
-    exact intervalIntegral.integral_sub (ContinuousOn.intervalIntegrable (by fun_prop)) (intervalIntegrable_deriv_mul_B1 ha hab h_cont)
-  _ = _ := by
-    conv => lhs; arg 1; arg 1; ext; rw [mul_comm]
-    rw [integral_deriv_mul_add_const _ hab h_cont.intervalIntegrable hf_diff]
-
-theorem sum_eq_integral_add_integral_deriv (ha : 0 ≤ a) (hab : a ≤ b)
-    (hf_diff : ∀ t ∈ Set.Icc a b, DifferentiableAt ℝ f t)
-    (h_cont : ContinuousOn (deriv f) [[a, b]]) :
-    ∑ k ∈ Ioc ⌊a⌋₊ ⌊b⌋₊, f k =
-      f a * B1 a - f b * B1 b + (∫ t in a..b, f t) + ∫ t in a..b, deriv f t * B1 t  := by
-  have := sum_mul_eq_sub_sub_integral_mul (fun _ ↦ 1) ha hab hf_diff (Set.uIcc_of_le hab ▸ h_cont).integrableOn_Icc
-  simp only [mul_one, sum_const, Nat.card_Icc, tsub_zero, nsmul_eq_mul, Nat.cast_add,
-    Nat.cast_one] at this
-  rw [this, ← intervalIntegral.integral_of_le hab]
-  rw [integral_deriv_mul_floor_add_one ha hab hf_diff h_cont]
-  unfold B1
-  push_cast
-  ring
 end
 
 -- Zeta23.FromPNTPlus.Mertens
@@ -151,29 +84,6 @@ namespace Mertens
 
 open Real Finset Filter Asymptotics
 open ArithmeticFunction hiding log
-
-lemma sum_Ioc_one_eq_sum_Ioc_zero {f : ℕ → ℝ} {x : ℕ} (hx : 1 ≤ x) (hf : f 1 = 0) :
-    ∑ n ∈ Ioc 1 x, f n = ∑ n ∈ Ioc 0 x, f n := by
-  rw [(by rfl : Ioc 0 x = Icc 1 x), ← add_sum_Ioc_eq_sum_Icc hx]
-  simpa
-
-/-- For any `x ≥ 1`, `∑ n ≤ x, log n = x log x - ({x} - 1/2) log x - x + 1 + ∫ t in 1..x, ({t} - 1/2)/t`. -/
-theorem sum_log_eq {x : ℝ} (hx : 1 ≤ x) :
-    ∑ n ∈ Ioc 0 ⌊ x ⌋₊, log n =
-      x * log x - (x - ⌊x⌋₊ - 1 / 2) * log x - x + 1 + ∫ t in 1..x, (t - ⌊t⌋₊ - 1 / 2) / t := by
-  rw [← sum_Ioc_one_eq_sum_Ioc_zero (Nat.le_floor (by grind)) (by simp)]
-  have : 1 = ⌊(1 : ℝ)⌋₊ := by simp
-  nth_rw 1 [this]
-  rw [sum_eq_integral_add_integral_deriv (by norm_num) hx (fun _ _ ↦ (by fun_prop (disch := grind)))]
-  · simp only [log_one, B1, Nat.floor_one, Nat.cast_one, sub_self, zero_sub,
-    RCLike.ofReal_real_eq_id, id_eq, mul_neg, zero_mul, neg_zero, integral_log, mul_zero, sub_zero,
-    deriv_log']
-    ring_nf
-    congr
-    ext
-    ring
-  · simp only [deriv_log', Set.uIcc_of_le hx]
-    fun_prop (disch := grind)
 
 /-- For any `x ≥ 1`, `∑ n ≤ x, log n ≤ x log x`. -/
 theorem sum_log_le {x : ℝ} (hx : 1 ≤ x) :
@@ -230,15 +140,6 @@ theorem sum_log_ge {x : ℝ} (hx : 1 ≤ x) :
   _ ≥ x * log x - x - log x := by simp
   _ ≥ _ := by linarith [log_le_self (by linarith : 0 ≤ x)]
 
-/-- For any `x`, `∑ n ≤ x, log n = log ⌊x⌋!`. -/
-theorem sum_log_eq_log_factorial (x : ℝ) :
-    ∑ n ∈ Ioc 0 ⌊ x ⌋₊, log n = log (Nat.floor x).factorial := by
-    rw [←prod_Ico_id_eq_factorial, ←log_prod, prod_natCast]
-    · congr
-    intro x hx
-    simp at hx ⊢; grind
-
-
 /-- For any `x`, `∑ n ≤ x, log n = ∑ d ≤ x, Λ(d) ⌊x/d⌋`. -/
 theorem sum_log_eq_sum_mangoldt {x : ℝ} :
     ∑ n ∈ Ioc 0 ⌊x⌋₊, log n = ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d * ⌊x / d⌋₊ := by
@@ -247,9 +148,6 @@ theorem sum_log_eq_sum_mangoldt {x : ℝ} :
 
 /-- The remainder term in Mertens' first theorem (von Mangoldt form): `E₁Λ x = ∑ d ≤ x, Λ(d)/d - log x`. -/
 noncomputable abbrev E₁Λ (x : ℝ) : ℝ := ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d - log x
-
-theorem sum_mangoldt_div_eq (x : ℝ) : ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d = log x + E₁Λ x := by
-    grind
 
 /-- For any `x ≥ 1`, `E₁Λ x ≥ -2`. -/
 theorem E₁Λ.ge {x : ℝ} (hx : 1 ≤ x) :
@@ -296,9 +194,6 @@ theorem sum_mangoldt_div_eq_log {x : ℝ} (hx : 1 ≤ x) :
     |∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d - log x| ≤ log 4 + 4 := by
   grind [E₁Λ.le hx, E₁Λ.ge hx, log_nonneg]
 
-theorem E₁Λ.bounded' : ∃ c > 0, ∀ x ≥ 1, |E₁Λ x| ≤ c := by
-  exact ⟨log 4 + 4, (by positivity), fun x hx ↦ sum_mangoldt_div_eq_log hx⟩
-
 end Mertens
 end
 
@@ -328,63 +223,11 @@ noncomputable section
 
 namespace Zeta23
 
-/- ## 0. Fourier convention dictionary  [Notation], [subsec:weil]
-
-Paper: "Fourier transforms are f̂(τ) := ∫_ℝ f(u) e^{iτu} du, so that ∫ f ḡ = (1/2π) ∫ f̂ conj(ĝ)
-and (f∗g)^ = f̂ ĝ."  and  "For f ∈ C_c²(ℝ) put h_f(z) := f̂(z) = ∫ f(u) e^{izu} du, an entire
-function".  Mathlib's Real.fourierIntegral 𝓕 is ∫ f(v) e^{−2πi v ξ} dv, so for real τ:
-    paperFT f τ = 𝓕 f (−τ / (2π)).
-All paper-side statements use paperFT; conversion to 𝓕 happens only inside proofs. -/
-
-/-- Paper Fourier transform / h_f :  paperFT f z = ∫ u, f u * exp (I * z * u)  for complex z
-([Notation]; [subsec:weil] "h_f(z) := f̂(z) = ∫ f(u)e^{izu} du"). -/
-def paperFT (f : ℝ → ℂ) (z : ℂ) : ℂ := ∫ u : ℝ, f u * Complex.exp (Complex.I * z * (u : ℂ))
-
-/- ## 1. Scalars depending on T only  [Notation], [eq:RvM], [eq:Fdef] -/
-
 /-- l := log(T/2π)  [Notation]. -/
 def l (T : ℝ) : ℝ := Real.log (T / (2 * Real.pi))
 
-/-- ℓ₁ := l + 2 log 2 − 1, "so that N(T,2T) = Tℓ₁/2π + O(l)"  [Notation]. -/
-def ell1 (T : ℝ) : ℝ := l T + 2 * Real.log 2 - 1
-
 /-- D₀ := T^{1/2}  [eq:D0]. -/
 def D0 (T : ℝ) : ℝ := Real.sqrt T
-
-/- ## 2. The densities μ, Π_X, P_X, ν_X  [eq:mudef]–[eq:nudef]
-
-Paper, verbatim: "Define, for τ ∈ ℝ and X = e^L > 1, s := 1/2 + iτ,
-  μ(τ)   := (1/2π) Re Γ'/Γ(1/4 + iτ/2) − (log π)/(2π),                      [eq:mudef]
-  Π_X(τ) := 1/(2π(1/4+τ²)) + (1/π) Re (X^s − 1)/s,                           [eq:Pidef]
-  P_X(τ) := −(1/π) Σ_{n≤X} Λ(n)/√n · cos(τ log n),                           [eq:Pdef]
-  ν_X    := μ + Π_X + P_X."                                                   [eq:nudef]
--/
-
-/-- μ(τ) := (1/2π)·Re (Γ'/Γ)(1/4 + iτ/2) − log π /(2π)   [eq:mudef].
-Complex.digamma = logDeriv Gamma = Γ'/Γ (Mathlib Gamma/Digamma.lean). -/
-def mu (τ : ℝ) : ℝ :=
-  (1 / (2 * Real.pi)) * (Complex.digamma (1 / 4 + Complex.I * τ / 2)).re
-    - Real.log Real.pi / (2 * Real.pi)
-
-/-- Π_X(τ) := 1/(2π(1/4+τ²)) + (1/π)·Re((X^s − 1)/s),  s = 1/2 + iτ  [eq:Pidef]
-("the terms h_k(±i/2) coming from the pole of ζ … rewritten as the density Π_X"). -/
-def PiX (X : ℝ) (τ : ℝ) : ℝ :=
-  let s : ℂ := 1 / 2 + Complex.I * τ
-  1 / (2 * Real.pi * (1 / 4 + τ ^ 2)) + (1 / Real.pi) * (((X : ℂ) ^ s - 1) / s).re
-
-/-- P_X(τ) := −(1/π) Σ_{n ≤ X} Λ(n) n^{−1/2} cos(τ log n)  [eq:Pdef]. Sum over n ∈ Finset.Ioc 0 ⌊X⌋₊
-(same indexing as Mathlib's Chebyshev.psi; Λ vanishes off prime powers; the n = 1 term is 0). -/
-def PX (X : ℝ) (τ : ℝ) : ℝ :=
-  -(1 / Real.pi) * ∑ n ∈ Finset.Ioc 0 ⌊X⌋₊, (Λ n) / Real.sqrt n * Real.cos (τ * Real.log n)
-
-/-- ν_X := μ + Π_X + P_X  [eq:nudef]. -/
-def nuX (X : ℝ) (τ : ℝ) : ℝ := mu τ + PiX X τ + PX X τ
-
-/- ## 3. Abstract zero configurations  [Results], [subsec:weil], §4 closing paragraph -/
-
-/-- γ_ρ := (ρ − 1/2)/i = γ − i(β − 1/2), "so that ρ = 1/2 + iγ_ρ, |Im γ_ρ| < 1/2, and γ_ρ ∈ ℝ iff
-β = 1/2"  [Notation]. -/
-def gammaOf (ρ : ℂ) : ℂ := (ρ - 1 / 2) / Complex.I
 
 /-- The reflection ρ ↦ 1 − ρ̄ (same ordinate γ, mirrored β)  [subsec:weil]. -/
 def reflect (ρ : ℂ) : ℂ := 1 - (starRingEnd ℂ) ρ
@@ -421,26 +264,7 @@ def window (T₁ T₂ : ℝ) : Set ℂ := Z.carrier ∩ {ρ | T₁ < ρ.im ∧ �
 /-- N(T₁,T₂) := #{ρ : T₁ < γ ≤ T₂} counted WITH multiplicity  [Results]. -/
 def N (T₁ T₂ : ℝ) : ℕ := ∑ᶠ ρ ∈ Z.window T₁ T₂, Z.mult ρ
 
-/-- Summand of Weil's form: m_ρ h_f(γ_ρ) conj(h_g(conj γ_ρ))  [eq:Wdef]. -/
-def Wsummand (f g : ℝ → ℂ) (ρ : ℂ) : ℂ :=
-  (Z.mult ρ : ℂ) * paperFT f (gammaOf ρ) * (starRingEnd ℂ) (paperFT g ((starRingEnd ℂ) (gammaOf ρ)))
-
-/-- W(f,g) := Σ_ρ m_ρ h_f(γ_ρ) conj(h_g(conj γ_ρ)), "Σ_ρ runs over the DISTINCT nontrivial zeros (of
-either sign of γ) and the multiplicity is written explicitly"  [eq:Wdef]. As a tsum over the
-subtype of carrier; absolute convergence is part of hypothesis H-EF. -/
-def W (f g : ℝ → ℂ) : ℂ := ∑' ρ : Z.carrier, Z.Wsummand f g ρ
-
 end ZeroConfig
-
-/- ## 4. The test family  [subsec:family] -/
-
-/-- "Fix once and for all a nondecreasing function ϱ ∈ C³(ℝ) with ϱ = 0 on (−∞,0] and ϱ = 1 on
-[1,∞)"  [subsec:family]. -/
-structure TaperProfile (ϱ : ℝ → ℝ) : Prop where
-  contDiff : ContDiff ℝ 3 ϱ
-  monotone : Monotone ϱ
-  eq_zero : ∀ x ≤ 0, ϱ x = 0
-  eq_one : ∀ x ≥ 1, ϱ x = 1
 
 /-- Fixed (T-independent) parameters: the profile ϱ, the exponent λ (lam; X = (T/2π)^λ), and the
 ramp width w ([eq:wrange]: 1 ≤ w ≤ L/8; §6 takes w := 1). T is always a separate argument. -/
@@ -449,23 +273,12 @@ structure Params where
   lam : ℝ
   w : ℝ
 
-/-- Standing assumptions on the fixed parameters: ϱ a taper profile, 0 < λ ≤ 1, w ≥ 1.
-(The upper bound w ≤ L/8 of [eq:wrange] depends on T and is stated where used.) -/
-structure Params.Valid (P : Params) : Prop where
-  taper : TaperProfile P.ϱ
-  lam_pos : 0 < P.lam
-  lam_le_one : P.lam ≤ 1
-  one_le_w : 1 ≤ P.w
-
 namespace Params
 
 variable (P : Params) (T : ℝ)
 
 /-- L := λ·l  [Notation]. -/
 def L : ℝ := P.lam * l T
-
-/-- X := e^L = (T/2π)^λ  [Notation]. -/
-def X : ℝ := Real.exp (P.L T)
 
 /-- d := ⌊T/h⌋ = ⌊LT/2π⌋  [eq:fk]. -/
 def d : ℕ := ⌊P.L T * T / (2 * Real.pi)⌋₊
@@ -478,12 +291,6 @@ def a : ℝ := (P.L T)⁻¹ * ∫ u : ℝ, (P.phi T u) ^ 2
 
 /-- b := L⁻¹ ∫ φ⁴  [eq:abdef]. -/
 def b : ℝ := (P.L T)⁻¹ * ∫ u : ℝ, (P.phi T u) ^ 4
-
-/-- (v ⋆ v)(y) := ∫ v(u) v(u+y) du  [eq:PhigA]. -/
-def autocorr (v : ℝ → ℝ) (y : ℝ) : ℝ := ∫ u : ℝ, v u * v (u + y)
-
-/-- g := φ² ⋆ φ²  [eq:PhigA]; Φ² = ĝ on ℝ, g(0) = bL. -/
-def g (y : ℝ) : ℝ := autocorr (fun u => (P.phi T u) ^ 2) y
 
 /-- c_ϱ := 4‖ϱ'‖_∞ + 4‖ϱ''‖₁ (≥ 4)  [eq:phinorms]. -/
 def crho : ℝ :=
@@ -546,132 +353,6 @@ open Complex MeasureTheory Set
 noncomputable section
 
 namespace Zeta23
-
-/- ## H-EF — Weil's explicit formula in the paper's spectral form  [prop:EF], [eq:EF], [eq:Wdef] -/
-
-/-- **H-EF** [prop:EF]/[eq:EF], verbatim: "Let f,g ∈ C_c²(ℝ) with supp f, supp g ⊂ [−L/2, L/2]. Then
-    W(f,g) = ∫_ℝ h_f(τ) conj(h_g(τ)) ν_X(τ) dτ,   X = e^L."
-where [eq:Wdef] "W(f,g) := Σ_ρ m_ρ h_f(γ_ρ) conj(h_g(conj γ_ρ)) … converges absolutely; here and below
-Σ_ρ runs over the distinct nontrivial zeros (of either sign of γ) and the multiplicity is written
-explicitly", h_f = paperFT f, and ν_X = μ + Π_X + P_X is Zeta23.nuX [eq:mudef]–[eq:nudef].
-Source: Weil 1952 via [IK04, Theorem 5.12]; the paper's Appendix A [app:EF] derives this exact
-normalisation from the literature form [eq:EFstd]. Zeta23/ExplicitFormula.lean proves
-(literature form) → ExplicitFormulaPaper.
-Shape notes: (i) quantified over every L > 0 (so X = e^L > 1 as the paper requires); (ii) the support
-hypothesis is carried explicitly (without it the statement is false); (iii) the
-absolute convergence of W and of the right-hand integral ("all integrals absolutely convergent",
-App. A) are asserted as part of the package, since Lean's tsum/integral of a non-convergent
-expression is 0; (iv) C_c² is rendered as ContDiff ℝ 2 + tsupport ⊆ [−L/2, L/2] (compact). -/
-def ExplicitFormulaPaper (Z : ZeroConfig) : Prop :=
-  ∀ (L : ℝ), 0 < L → ∀ (f g : ℝ → ℂ), ContDiff ℝ 2 f → ContDiff ℝ 2 g →
-    tsupport f ⊆ Icc (-(L / 2)) (L / 2) → tsupport g ⊆ Icc (-(L / 2)) (L / 2) →
-    Summable (fun ρ : Z.carrier => Z.Wsummand f g ρ) ∧
-    Integrable (fun τ : ℝ => paperFT f τ * conj (paperFT g τ) * (nuX (Real.exp L) τ : ℂ)) ∧
-    Z.W f g = ∫ τ : ℝ, paperFT f τ * conj (paperFT g τ) * (nuX (Real.exp L) τ : ℂ)
-
-/- ## H-RvM — Riemann–von Mangoldt + local zero count  [eq:RvM], [prop:tail] first line -/
-
-/-- **H-RvM**.
-* main [eq:RvM], verbatim: "By the Riemann–von Mangoldt formula, with l := log(T/2π),
-  N(T,2T) = (T/2π)(l + 2 log 2 − 1) + O(log T)."  (ell1 T = l T + 2 log 2 − 1.) Source: [Tit86, Thm 9.4].
-* local_count [prop:tail]: "Let A₀ ≥ 1 be an absolute constant such that N(t+1) − N(t) ≤ A₀ log(t+3)
-  for all t ≥ 0" — "classical [Tit86, Theorem 9.2]".
-  Deviation (deliberate): stated two-sided, for all real t with
-  log(|t|+3), i.e. also for windows of negative ordinate. The paper's proof of prop:tail bounds the
-  zeros with γ ≤ 0 using the γ ↦ −γ symmetry of the zero set, which it states in [subsec:weil] but
-  which is not a field of ZeroConfig; the two-sided local count is an equally classical consequence
-  of [Tit86, 9.2] + that symmetry and removes the extra seam obligation. -/
-structure RiemannVonMangoldt (Z : ZeroConfig) : Prop where
-  main : ∃ C T₀ : ℝ, ∀ T : ℝ, T₀ ≤ T →
-    |(Z.N T (2 * T) : ℝ) - T / (2 * Real.pi) * ell1 T| ≤ C * Real.log T
-  local_count : ∃ A₀ : ℝ, 1 ≤ A₀ ∧ ∀ t : ℝ, (Z.N t (t + 1) : ℝ) ≤ A₀ * Real.log (|t| + 3)
-
-/- ## H-cheb — Chebyshev–Mertens  [lem:cheb], [eq:cheb1], [eq:cheb2] -/
-
-/-- **H-cheb** [lem:cheb], verbatim: "For x ≥ 2,
-  Σ_{n≤x} Λ(n) ≪ x,  Σ_{n≤x} Λ(n)/√n ≤ 3√x (x ≥ x₀),  Σ_{n≤x} Λ(n)/(√n log n) ≪ √x/log x,
-  Σ_{n≤x} Λ(n)² ≪ x log x,                                                          [eq:cheb1]
-  Σ_{n≤x} Λ(n)²/n = (log x)²/2 + O(log x),  Σ_{n≤x} Λ(n)²/n (log x − log n) = (log x)³/6 + O((log x)²).
-                                                                                    [eq:cheb2]"
-Source: [MV07, §2.2] (Chebyshev, Mertens; partial summation). Sums are over n ∈ Finset.Ioc 0 ⌊x⌋₊
-(Mathlib's Chebyshev.psi indexing); Λ = ArithmeticFunction.vonMangoldt; the n = 1 terms vanish
-(Λ 1 = 0; in cheb1c Lean reads 0/0 as 0). Each ≪ / O(·) is an ∃ C; cheb1b keeps the paper's
-literal constant 3 with threshold x₀. Zeta23/Chebyshev.lean proves these fields. -/
-structure ChebyshevMertens : Prop where
-  cheb1a : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x → ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, Λ n ≤ C * x
-  cheb1b : ∃ x₀ : ℝ, ∀ x : ℝ, x₀ ≤ x →
-    ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, Λ n / Real.sqrt n ≤ 3 * Real.sqrt x
-  cheb1c : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
-    ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, Λ n / (Real.sqrt n * Real.log n) ≤ C * Real.sqrt x / Real.log x
-  cheb1d : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x → ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, Λ n ^ 2 ≤ C * x * Real.log x
-  cheb2a : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
-    |∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, Λ n ^ 2 / n - Real.log x ^ 2 / 2| ≤ C * Real.log x
-  cheb2b : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
-    |∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, Λ n ^ 2 / n * (Real.log x - Real.log n) - Real.log x ^ 3 / 6|
-      ≤ C * Real.log x ^ 2
-
-/- ## H-MV — Montgomery–Vaughan weighted Hilbert inequality  [lem:MV] -/
-
-/-- The weighted ("generalised") Hilbert inequality with constant C [lem:MV], verbatim:
-"Let λ_1,…,λ_R be distinct real numbers, δ_r := min_{s≠r} |λ_r − λ_s|, and x_r, z_r ∈ ℂ. Then
-  |Σ_{r≠s} x_r conj(z_s)/(λ_r − λ_s)| ≤ (3π/2) (Σ_r |x_r|²/δ_r)^{1/2} (Σ_r |z_r|²/δ_r)^{1/2}."
-Source: [MV74, Theorem 2] for z = x (the paper citation); the bilinear form is derived in the paper by a
-3-line operator-norm argument. "Any absolute constant in place of 3π/2 would suffice below."
-Shape notes: index set = any Fintype ι with DecidableEq; distinctness = injectivity of freq; instead
-of δ_r := min_{s≠r}|λ_r−λ_s| (undefined for R = 1) we allow ANY admissible weights 0 < δ_r ≤
-|λ_r − λ_s| (s ≠ r) — equivalent to the paper's statement since the right side is antitone in δ.
-The bilinear (x,z) form is assumed directly (it is what prop:PP/prop:cross consume). -/
-def MVHilbert (C : ℝ) : Prop :=
-  ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (freq δ : ι → ℝ) (x z : ι → ℂ),
-    Function.Injective freq → (∀ r, 0 < δ r) → (∀ r s, r ≠ s → δ r ≤ |freq r - freq s|) →
-    ‖∑ r, ∑ s, if r = s then (0 : ℂ) else x r * conj (z s) / ((freq r - freq s : ℝ) : ℂ)‖
-      ≤ C * Real.sqrt (∑ r, ‖x r‖ ^ 2 / δ r) * Real.sqrt (∑ r, ‖z r‖ ^ 2 / δ r)
-
-/- ## H-Γ — Stirling-type facts for μ  [eq:mufacts], [eq:muints] -/
-
-/-- **H-Γ** [eq:mufacts], verbatim: "μ is even, smooth, increasing in |τ|, μ ≥ μ(0) > −1,
-  μ(τ) = (1/2π) log(|τ|/2π) + O(τ⁻²),  μ'(τ) ≪ |τ|⁻¹  (|τ| ≥ 1)"
-("(eq:mufacts) is Stirling's formula and Re Γ'/Γ(σ+it) = −γ_E + Σ_{n≥0}(1/(n+1) − (n+σ)/((n+σ)²+t²))"),
-and the pure-Γ halves of [eq:muints]:
-  "∫_T^{2T} μ(τ) dτ = Tℓ₁/(2π) + O(1/T)",   "∫_T^{2T} μ(τ)² dτ = (Tℓ₁²/4π²)(1 + O(l⁻²))".
-(The remaining clause of [eq:muints], "= N(T,2T) + O(l)", is [eq:RvM] and is NOT restated here.)
-Source: Stirling for Γ'/Γ (e.g. [MV07, App. C]). This structure only STATES the facts; they are
-proved in Zeta23/GammaFacts/Complete.lean (`gammaFacts : GammaFacts`, via the digamma series and a
-vertical-line Stirling estimate in Zeta23/GammaFacts/*). "increasing" is rendered as MonotoneOn on [0,∞)
-(nondecreasing), which is all prop:trace's Riemann-sum comparison uses. -/
-structure GammaFacts : Prop where
-  even : ∀ τ : ℝ, mu (-τ) = mu τ
-  smooth : ContDiff ℝ ∞ mu
-  monotoneOn : MonotoneOn mu (Ici 0)
-  mu_zero_le : ∀ τ : ℝ, mu 0 ≤ mu τ
-  neg_one_lt_mu_zero : -1 < mu 0
-  stirling : ∃ C : ℝ, ∀ τ : ℝ, 1 ≤ |τ| →
-    |mu τ - (1 / (2 * Real.pi)) * Real.log (|τ| / (2 * Real.pi))| ≤ C / τ ^ 2
-  deriv_bound : ∃ C : ℝ, ∀ τ : ℝ, 1 ≤ |τ| → |deriv mu τ| ≤ C / |τ|
-  int_mu : ∃ C T₀ : ℝ, ∀ T : ℝ, T₀ ≤ T →
-    |(∫ τ in T..(2 * T), mu τ) - T * ell1 T / (2 * Real.pi)| ≤ C / T
-  int_mu_sq : ∃ C T₀ : ℝ, ∀ T : ℝ, T₀ ≤ T →
-    |(∫ τ in T..(2 * T), mu τ ^ 2) - T * ell1 T ^ 2 / (4 * Real.pi ^ 2)|
-      ≤ C * (T * ell1 T ^ 2 / (4 * Real.pi ^ 2)) / l T ^ 2
-
-/- ## The bundle -/
-
-/-- The published analytic inputs of the paper ([thm:A]: "besides these it uses only Weil's explicit
-formula, Stirling's formula for Γ'/Γ, the Riemann–von Mangoldt formula (eq:RvM) and the bound
-N(t+1)−N(t) ≪ log(t+3)" + "Chebyshev–Mertens estimates … and the Montgomery–Vaughan generalised
-Hilbert inequality"), stated for an abstract zero configuration Z. Every headline theorem takes
-(H : PaperInputs Z) explicitly. -/
-structure PaperInputs (Z : ZeroConfig) : Prop where
-  /-- H-EF  [prop:EF]/[eq:EF] -/
-  EF : ExplicitFormulaPaper Z
-  /-- H-RvM [eq:RvM] + local count [prop:tail] -/
-  RvM : RiemannVonMangoldt Z
-  /-- H-cheb [lem:cheb] -/
-  cheb : ChebyshevMertens
-  /-- H-MV [lem:MV], ∃ absolute constant -/
-  MV : ∃ C : ℝ, 0 < C ∧ MVHilbert C
-  /-- H-Γ [eq:mufacts] + Γ-halves of [eq:muints] -/
-  Gamma : GammaFacts
 
 end Zeta23
 end

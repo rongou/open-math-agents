@@ -1,61 +1,52 @@
 import OMAStatements.S_mo_307775
 import Mathlib
-
-theorem OMA.solution : type_of% @OMA.S_mo_307775.main := by
+open OMA.S_mo_307775 Real
+ theorem OMA.solution : type_of% @OMA.S_mo_307775.main := by
   intro M
-  have hpi := Real.pi_pos
-  set N : ℕ := ⌈M / Real.pi⌉₊ + 1 with hNdef
-  have hN : M / Real.pi < N := by
-    rw [hNdef]; push_cast; linarith [Nat.le_ceil (M / Real.pi)]
-  have hNpos : (0 : ℝ) < N := by rw [hNdef]; positivity
-  set w : ℝ := 2 * Real.pi * N with hw
-  have hwpos : 0 < w := by positivity
-  have dx : ∀ t, HasDerivAt (fun t => 1/2 + Real.cos (w * t) / 2) (-(w/2) * Real.sin (w * t)) t := by
-    intro t
-    have := (((hasDerivAt_id t).const_mul w).cos.div_const 2).const_add (1/2 : ℝ)
-    exact this.congr_deriv (by simp only [id]; ring)
-  have dy : ∀ t, HasDerivAt (fun t => 1/2 + Real.sin (w * t) / 2) ((w/2) * Real.cos (w * t)) t := by
-    intro t
-    have := (((hasDerivAt_id t).const_mul w).sin.div_const 2).const_add (1/2 : ℝ)
-    exact this.congr_deriv (by simp only [id]; ring)
-  have ddx : ∀ t, HasDerivAt (fun t => -(w/2) * Real.sin (w * t)) (-(w^2/2) * Real.cos (w * t)) t := by
-    intro t
-    have := (((hasDerivAt_id t).const_mul w).sin.const_mul (-(w/2)))
-    exact this.congr_deriv (by simp only [id]; ring)
-  have ddy : ∀ t, HasDerivAt (fun t => (w/2) * Real.cos (w * t)) (-(w^2/2) * Real.sin (w * t)) t := by
-    intro t
-    have := (((hasDerivAt_id t).const_mul w).cos.const_mul (w/2))
-    exact this.congr_deriv (by simp only [id]; ring)
-  have Dx : deriv (fun t => 1/2 + Real.cos (w * t) / 2) = fun t => -(w/2) * Real.sin (w * t) :=
-    funext fun t => (dx t).deriv
-  have Dy : deriv (fun t => 1/2 + Real.sin (w * t) / 2) = fun t => (w/2) * Real.cos (w * t) :=
-    funext fun t => (dy t).deriv
-  have hsp : ∀ t, OMA.S_mo_307775.speed (fun t => 1/2 + Real.cos (w * t) / 2) (fun t => 1/2 + Real.sin (w * t) / 2) t
-      = w / 2 := by
-    intro t
-    unfold OMA.S_mo_307775.speed
-    rw [Dx, Dy]
-    have : (-(w/2) * Real.sin (w * t)) ^ 2 + ((w/2) * Real.cos (w * t)) ^ 2 = (w/2) ^ 2 := by
-      have := Real.sin_sq_add_cos_sq (w * t)
-      linear_combination (w/2)^2 * this
-    rw [this, Real.sqrt_sq (by positivity)]
-  have hper : ∀ t, w * (t + 1) = w * t + N * (2 * Real.pi) := by intro t; rw [hw]; ring
-  refine ⟨fun t => 1/2 + Real.cos (w * t) / 2, fun t => 1/2 + Real.sin (w * t) / 2,
-    fun k => ?_, fun k => ?_, fun t => ?_, fun t => ?_, fun t _ => ⟨?_, ?_, ?_⟩, fun t => ?_⟩
-  · exact contDiff_const.add ((Real.contDiff_cos.comp (contDiff_const.mul contDiff_id)).div_const 2)
-  · exact contDiff_const.add ((Real.contDiff_sin.comp (contDiff_const.mul contDiff_id)).div_const 2)
-  · simp only [hper, Real.cos_add_nat_mul_two_pi]
-  · simp only [hper, Real.sin_add_nat_mul_two_pi]
-  · constructor <;> nlinarith [Real.neg_one_le_cos (w * t), Real.cos_le_one (w * t)]
-  · constructor <;> nlinarith [Real.neg_one_le_sin (w * t), Real.sin_le_one (w * t)]
-  · rw [hsp, hw]
-    have := (div_lt_iff₀ hpi).mp hN
-    linarith
-  · unfold OMA.S_mo_307775.curvature
-    rw [hsp, Dx, Dy, funext fun t => (ddx t).deriv, funext fun t => (ddy t).deriv]
-    have h1 : -(w / 2) * Real.sin (w * t) * (-(w ^ 2 / 2) * Real.sin (w * t)) -
-        w / 2 * Real.cos (w * t) * (-(w ^ 2 / 2) * Real.cos (w * t)) = (w/2) ^ 3 * 2 := by
-      have := Real.sin_sq_add_cos_sq (w * t)
-      linear_combination (w ^ 3 / 4) * this
-    rw [h1, abs_of_pos (by positivity)]
+  obtain ⟨n,hn⟩ := exists_nat_gt (max 0 (M / π))
+  let a : ℝ := n * π
+  have hp := Real.pi_pos
+  have hn' : (0 : ℝ) < n := (le_max_left 0 (M / π)).trans_lt hn
+  have ha : 0 < a := mul_pos hn' hp
+  have hM : M < a := (div_lt_iff₀ hp).mp ((le_max_right 0 (M / π)).trans_lt hn)
+  let x := fun t : ℝ => 1/2 + (1/2) * cos (2*a*t)
+  let y := fun t : ℝ => 1/2 + (1/2) * sin (2*a*t)
+  refine ⟨x,y,?_,?_,?_,?_,?_,?_⟩
+  · intro k; dsimp [x]; fun_prop
+  · intro k; dsimp [y]; fun_prop
+  · intro t; dsimp [x]; rw [show 2*a*(t+1) = 2*a*t + n*(2*π) by dsimp [a]; ring, Real.cos_add_nat_mul_two_pi]
+  · intro t; dsimp [y]; rw [show 2*a*(t+1) = 2*a*t + n*(2*π) by dsimp [a]; ring, Real.sin_add_nat_mul_two_pi]
+  · intro t ht
+    have h (s : ℝ) := (hasDerivAt_id s).const_mul (2*a)
+    have hx : deriv x = fun s => -a * sin (2*a*s) := by
+      funext s
+      convert (((h s).cos.const_mul (1/2)).const_add (1/2)).deriv using 1 <;> simp [x] <;> ring
+    have hy : deriv y = fun s => a * cos (2*a*s) := by
+      funext s
+      convert (((h s).sin.const_mul (1/2)).const_add (1/2)).deriv using 1 <;> simp [y] <;> ring
+    have hs := sin_sq_add_cos_sq (2*a*t)
+    have hv : speed x y t = a := by
+      unfold speed; rw [hx,hy]; dsimp only
+      rw [show (-a * sin (2*a*t))^2 + (a * cos (2*a*t))^2 = a^2 by linear_combination a^2 * hs, Real.sqrt_sq ha.le]
+    refine ⟨?_,?_,hv ▸ hM⟩
+    · dsimp [x]; constructor <;> linarith [neg_one_le_cos (2*a*t), cos_le_one (2*a*t)]
+    · dsimp [y]; constructor <;> linarith [neg_one_le_sin (2*a*t), sin_le_one (2*a*t)]
+  · intro t
+    have h (s : ℝ) := (hasDerivAt_id s).const_mul (2*a)
+    have hx : deriv x = fun s => -a * sin (2*a*s) := by
+      funext s
+      convert (((h s).cos.const_mul (1/2)).const_add (1/2)).deriv using 1 <;> simp [x] <;> ring
+    have hy : deriv y = fun s => a * cos (2*a*s) := by
+      funext s
+      convert (((h s).sin.const_mul (1/2)).const_add (1/2)).deriv using 1 <;> simp [y] <;> ring
+    have hxx : deriv (deriv x) t = -a * (cos (2*a*t) * (2*a)) := by
+      rw [hx]; simpa using (((h t).sin.const_mul (-a)).deriv)
+    have hyy : deriv (deriv y) t = a * (-sin (2*a*t) * (2*a)) := by
+      rw [hy]; simpa using (((h t).cos.const_mul a).deriv)
+    have hs := sin_sq_add_cos_sq (2*a*t)
+    have hv : speed x y t = a := by
+      unfold speed; rw [hx,hy]; dsimp only
+      rw [show (-a * sin (2*a*t))^2 + (a * cos (2*a*t))^2 = a^2 by linear_combination a^2 * hs, Real.sqrt_sq ha.le]
+    unfold curvature; rw [hv,hxx,hyy,hx,hy]; dsimp only
+    rw [show -a * sin (2*a*t) * (a * (-sin (2*a*t) * (2*a))) - a * cos (2*a*t) * (-a * (cos (2*a*t) * (2*a))) = 2*a^3 by linear_combination 2*a^3 * hs, abs_of_pos (by positivity)]
     field_simp

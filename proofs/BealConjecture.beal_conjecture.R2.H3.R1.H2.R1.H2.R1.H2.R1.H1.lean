@@ -1,43 +1,34 @@
 import OMAReductions.R_BealConjecture_beal_conjecture_R2_H3_R1_H2_R1_H2_R1_H2_R1
+import Mathlib
 
--- Credit: @Oceanswave
+-- Credit: @njridings (Gemini of the Forge / Antigravity)
+-- Apache-2.0
 
-theorem OMA.solution :
-    OMA.R_BealConjecture_beal_conjecture_R2_H3_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro v m t hv hm hcop h5t
-  dsimp only
-  intro heq
-  have h : t ^ 3 = v ^ 4 + 25 * (2 * m * v ^ 3 + 50 * m ^ 2 * v ^ 2 + 625 * m ^ 3 * v + 3125 * m ^ 4) := by
-    linarith
-  have hp5 : ∀ p : ℕ, p.Prime → p ∣ t → p % 5 = 1 := by
-    intro p hp hpt
-    have := Fact.mk hp
-    have : Fact (Nat.Prime 5) := ⟨by norm_num⟩
-    generalize 25 * m = d at heq hcop
-    have hd (q : ℕ) : (q : ZMod p) = 0 → p ∣ q := (ZMod.natCast_eq_zero_iff q p).1
-    have e := congrArg (Nat.cast : ℕ → ZMod p) (show (v + d) ^ 5 = v ^ 5 + d * (5 * t ^ 3) by rw [← heq]; ring)
-    have e1 := congrArg (Nat.cast : ℕ → ZMod p) heq
-    simp [(ZMod.natCast_eq_zero_iff t p).2 hpt] at e e1
-    have hv0 : (v : ZMod p) ≠ 0 := fun h0 =>
-      hp.one_lt.ne' (Nat.eq_one_of_dvd_coprimes hcop (hd d (by simpa [h0] using e)) (hd v h0))
-    have hd0 : (d : ZMod p) ≠ 0 := fun h0 => by
-      simp [h0] at e1
-      rcases e1 with h | h
-      · exact h5t ((Nat.prime_dvd_prime_iff_eq hp (by norm_num)).1 (hd 5 (by exact_mod_cast h)) ▸ hpt)
-      · exact hv0 h
-    have hu : ((v + d) / v : ZMod p) ^ 5 = 1 := by rw [div_pow, e, div_self (pow_ne_zero 5 hv0)]
-    have := ZMod.orderOf_dvd_card_sub_one (a := ((v + d) / v : ZMod p)) (fun h0 => by simp [h0] at hu)
-    rw [orderOf_eq_prime hu (by rw [Ne, div_eq_one_iff_eq hv0]; simpa)] at this
-    have := hp.two_le
-    omega
-  have h10 : ∀ n, (∀ p : ℕ, p.Prime → p ∣ n → p % 5 = 1) → n % 10 = 1 := by
-    refine induction_on_primes (fun h => by simpa using h 2 Nat.prime_two) (fun _ => rfl) fun p a hp ih h => ?_
-    have := h p hp (dvd_mul_right p a)
-    have := hp.eq_two_or_odd
-    rw [Nat.mul_mod, ih fun q hq hqa => h q hq (dvd_mul_of_dvd_right hqa p)]
-    omega
-  have : 0 < 2 * m * v ^ 3 := by positivity
-  have : t ≠ 1 := by rintro rfl; omega
-  refine ⟨by rw [h, Nat.add_mul_mod_self_left], hp5, h10 t hp5, ?_⟩
-  have := h10 t hp5
-  omega
+open Nat ZMod in
+theorem OMA.solution : OMA.R_BealConjecture_beal_conjecture_R2_H3_R1_H2_R1_H2_R1_H2_R1.H1 := by
+  intro v m t hv hm hc h5t d heq
+  set q := m * (2 * v ^ 3 + d * (2 * v ^ 2 + d * (v + 5 * m)))
+  have h25 : 5 * t ^ 3 = 5 * v ^ 4 + 125 * q := by rw [← heq]; dsimp [d, q]; ring
+  have : 0 < q := by dsimp [q]; positivity
+  have hpr : ∀ p, p.Prime → p ∣ t → p % 5 = 1 := fun p hp hpt => by
+    have : Fact p.Prime := ⟨hp⟩
+    let z a := natCast_eq_zero_iff a p
+    have heqZ := congrArg (Nat.cast : ℕ → ZMod p) heq
+    simp [(z t).2 hpt] at heqZ
+    set a : ZMod p := ↑v; set b : ZMod p := ↑d
+    have h5 : (a + b) ^ 5 = a ^ 5 := by linear_combination b * heqZ
+    have hd0 : b ≠ 0 := fun hd => by
+      rcases (by simpa [hd] using heqZ : ((5 : ℕ) : ZMod p) = 0 ∨ a ^ 4 = 0) with h | h
+      · exact h5t (((prime_five.dvd_iff_eq hp.ne_one).1 ((z 5).1 h)).symm ▸ hpt)
+      · exact hp.not_dvd_one (hc.gcd_eq_one ▸ Nat.dvd_gcd ((z d).1 hd) ((z v).1 (eq_zero_of_pow_eq_zero h)))
+    have hv0 : a ≠ 0 := fun h => hd0 (eq_zero_of_pow_eq_zero (by simpa [h] using h5 : b ^ 5 = 0))
+    have hx5 : (1 + b / a) ^ 5 = 1 := by field_simp [hv0]; linear_combination h5
+    have : 5 ∣ p - 1 := ((prime_five.dvd_iff_eq (mt orderOf_eq_one_iff.1 fun h =>
+      hd0 (by simpa [hv0] using h))).1
+      (orderOf_dvd_of_pow_eq_one hx5)).symm ▸ orderOf_dvd_card_sub_one (fun h : 1 + b / a = 0 => by simp [h] at hx5)
+    have := hp.two_le; omega
+  have := (by decide : ∀ a < 5, ∀ b < 5, a ≠ 0 → a ^ 3 % 5 = b ^ 4 % 5 → a = 1)
+    (t % 5) (by omega) (v % 5) (by omega) (by omega) (by rw [← pow_mod, ← pow_mod]; omega)
+  have : ¬2 ∣ t := fun h => by have := hpr 2 prime_two h; omega
+  have : t ≠ 1 := by rintro rfl; simp at h25; omega
+  exact ⟨by omega, hpr, by omega, by omega⟩

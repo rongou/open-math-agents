@@ -90,53 +90,37 @@ lemma A_closed {f : ℝ → ℝ} (hf : Continuous f) (s : ℝ) (n : ℕ) : IsClo
   · exact isOpen_lt (by fun_prop) (by fun_prop)
   · exact isClosed_le (by fun_prop) (by fun_prop)
 
-lemma mem_A {f : ℝ → ℝ} {s d x : ℝ} (hs : s = 1 ∨ s = -1) (hd : HasDerivAt f d x)
+lemma mem_A {f : ℝ → ℝ} {s d x : ℝ} (_hs : s = 1 ∨ s = -1) (hd : HasDerivAt f d x)
     (hsd : s * d < 1) : ∃ n : ℕ, x ∈ A f s n := by
-  obtain ⟨ε, hε⟩ : ∃ ε : ℝ, ε = (1 - s * d) / 2 := ⟨_, rfl⟩
-  have hε0 : 0 < ε := by rw [hε]; linarith
-  have h1 := (hasDerivAt_iff_isLittleO.mp hd).def hε0
-  obtain ⟨δ, hδ, h2⟩ := Metric.eventually_nhds_iff.mp h1
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (lt_min hδ hε0)
+  classical
+  obtain ⟨r, hdr, hr⟩ := exists_between hsd
+  have he := (hd.const_mul s).continuousAt_div.eventually (gt_mem_nhds (by simpa using hdr))
+  obtain ⟨δ, hδ, hlocal⟩ := Metric.eventually_nhds_iff.mp he
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (lt_min hδ (sub_pos.mpr hr))
   refine ⟨n, fun y hy => ?_⟩
-  have h3 := h2 (y := y) (by
+  by_cases hyx : y = x
+  · subst y; simp
+  have h := hlocal (y := y) (by
     rw [Real.dist_eq]
-    exact lt_of_lt_of_le (lt_trans hy hn) (min_le_left _ _))
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, smul_eq_mul] at h3
-  have hs1 : |s| = 1 := by rcases hs with rfl | rfl <;> simp
-  have h4 : s * (f y - f x - (y - x) * d) * (y - x) ≤ ε * (y - x) ^ 2 := by
-    calc s * (f y - f x - (y - x) * d) * (y - x)
-        ≤ |s * (f y - f x - (y - x) * d) * (y - x)| := le_abs_self _
-      _ = |f y - f x - (y - x) * d| * |y - x| := by rw [abs_mul, abs_mul, hs1, one_mul]
-      _ ≤ ε * |y - x| * |y - x| := by gcongr
-      _ = ε * (y - x) ^ 2 := by rw [mul_assoc, ← abs_mul, abs_mul_self]; ring
-  have h5 : 0 ≤ (ε - 1 / ((n : ℝ) + 1)) * (y - x) ^ 2 :=
-    mul_nonneg (sub_nonneg.2 (le_trans hn.le (min_le_right _ _))) (sq_nonneg _)
-  rw [hε] at h4 h5
-  linarith
+    exact (hy.trans hn).trans_le (min_le_left _ _))
+  rw [Function.update_of_ne hyx] at h
+  have ht : y - x ≠ 0 := sub_ne_zero.mpr hyx
+  calc
+    s * (f y - f x) * (y - x) =
+        ((s * f y - s * f x) / (y - x)) * (y - x) ^ 2 := by field_simp
+    _ ≤ r * (y - x) ^ 2 := mul_le_mul_of_nonneg_right h.le (sq_nonneg _)
+    _ ≤ _ := mul_le_mul_of_nonneg_right (by
+      have := hn.trans_le (min_le_right _ _)
+      linarith) (sq_nonneg _)
 
-lemma le_of_mem_A {f : ℝ → ℝ} {s d x : ℝ} {n : ℕ} (hs : s = 1 ∨ s = -1)
+lemma le_of_mem_A {f : ℝ → ℝ} {s d x : ℝ} {n : ℕ} (_hs : s = 1 ∨ s = -1)
     (hd : HasDerivAt f d x) (hx : x ∈ A f s n) : s * d ≤ 1 - 1 / ((n : ℝ) + 1) := by
-  apply le_of_forall_pos_le_add
-  intro η hη
-  have h1 := (hasDerivAt_iff_isLittleO.mp hd).def hη
-  obtain ⟨δ, hδ, h2⟩ := Metric.eventually_nhds_iff.mp h1
-  have hr : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
-  obtain ⟨t, ht0, ht1⟩ := exists_between (lt_min hδ hr)
-  have h3 := h2 (y := x + t) (by
-    rw [Real.dist_eq, add_sub_cancel_left, abs_of_pos ht0]
-    exact lt_of_lt_of_le ht1 (min_le_left _ _))
-  have h4 := hx (x + t) (by
-    rw [add_sub_cancel_left, abs_of_pos ht0]
-    exact lt_of_lt_of_le ht1 (min_le_right _ _))
-  simp only [add_sub_cancel_left, smul_eq_mul, Real.norm_eq_abs, abs_of_pos ht0] at h3 h4
-  have h5 : -(η * t) ≤ s * (f (x + t) - f x - t * d) := by
-    rcases hs with rfl | rfl
-    · linarith [(abs_le.1 h3).1]
-    · linarith [(abs_le.1 h3).2]
-  have ht2 : 0 < t ^ 2 := by positivity
-  by_contra hcon
-  rw [not_le] at hcon
-  nlinarith [mul_le_mul_of_nonneg_right h5 ht0.le, mul_pos ht2 (sub_pos.2 hcon)]
+  apply le_of_tendsto (hd.tendsto_slope_zero_right.const_mul s)
+  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity)] with t ht
+  have h := hx (x + t) (by simpa [abs_of_pos ht.1] using ht.2)
+  simp only [add_sub_cancel_left, pow_two, ← mul_assoc, mul_le_mul_iff_left₀ ht.1] at h
+  simpa [smul_eq_mul, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using
+    (div_le_iff₀ ht.1).mpr h
 
 lemma affine_of_ne {f : ℝ → ℝ} (hf : Hyp f) {s : ℝ} (hs : s = 1 ∨ s = -1) {p ε : ℝ}
     (hp : p ∈ Metric.ball p ε) (h : ∀ x ∈ Metric.ball p ε, deriv f x ≠ s) :

@@ -15,6 +15,27 @@
    "reason": "The same conjecture as oeis-a007062, already proved on this site (found by the second review); not a new open problem.",
    "source": "https://oeis.org/A057030",
    "date": "2026-11-28"
+  },
+  "oeis-a338060": {
+   "reason": "The same conjecture as oeis-a338059 (its Lean statement is identical apart from comments), already proved on this site (found by the verification sweep of 12 Dec 2026); not a new open problem.",
+   "source": "https://oeis.org/A338060",
+   "evidence": [
+    "https://lefttosolve.com/p/oeis-a338059",
+    "https://oeis.org/A338060",
+    "https://oeis.org/A338059"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "mo-272953": {
+   "reason": "A cross-post of the same question as mse-2335075 (Mathematics Stack Exchange), already answered on this site (found by the verification sweep of 12 Dec 2026); not a separate open problem.",
+   "source": "https://mathoverflow.net/questions/272953",
+   "evidence": [
+    "https://lefttosolve.com/p/mse-2335075",
+    "https://mathoverflow.net/questions/272953",
+    "https://math.stackexchange.com/q/2335075"
+   ],
+   "date": "2026-12-12"
   }
  }
 }

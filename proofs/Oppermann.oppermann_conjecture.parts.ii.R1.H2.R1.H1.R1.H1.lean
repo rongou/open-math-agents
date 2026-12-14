@@ -1,22 +1,19 @@
 import OMAReductions.R_Oppermann_oppermann_conjecture_parts_ii_R1_H2_R1_H1_R1
-import Mathlib
 
-open Finset
-/-! Each `x` has a prime `x ^ 2 + d` with `d ≤ 200`: since `x ^ 2 + d < 2501 ^ 2`, it is prime as soon as it is
-coprime to `2500 !`, which one `decide +kernel` checks with GMP-backed `Nat.gcd`. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e970f0a7e4363738ebce731cc1428e1f83ad1a11/proofs/Oppermann.oppermann_conjecture.parts.ii.R1.H2.R1.H1.R1.H1.lean
+-- Use Mathlib's factorial coprimality criterion directly.
 
 theorem OMA.solution : OMA.R_Oppermann_oppermann_conjecture_parts_ii_R1_H2_R1_H1_R1.H1 := by
-  have h : (List.range' 1001 1500).all (fun x => (List.range' 1 200).any fun d => Nat.gcd (x ^ 2 + d) (Nat.factorial 2500) == 1) = true := by
-    decide +kernel
-  intro x h0 _ h2
-  simp only [List.all_eq_true, List.any_eq_true, List.mem_range'_1, beq_iff_eq] at h
-  obtain ⟨d, hd, hg⟩ := h x (by omega)
-  have h3 : x ^ 2 + d < 2501 * 2501 := by nlinarith
-  have h4 : 1 < x ^ 2 + d := by nlinarith
-  refine ⟨x ^ 2 + d, Finset.mem_Ioo.2 ⟨by omega, by nlinarith⟩, ?_⟩
-  generalize x ^ 2 + d = p at *
-  by_contra hp
-  have hm := Nat.minFac_prime h4.ne'
-  have h5 := Nat.minFac_sq_le_self (by omega) hp
-  have h6 : p.minFac ≤ 2500 := by nlinarith
-  exact hm.one_lt.ne' (Nat.eq_one_of_dvd_coprimes hg (Nat.minFac_dvd _) (Nat.dvd_factorial hm.pos h6))
+  have checked : ∀ x ∈ List.range' 1001 1500, ∃ d ∈ List.range' 1 200,
+      Nat.Coprime (x ^ 2 + d) (Nat.factorial 2500) := by decide +kernel
+  intro x hx _ h
+  obtain ⟨d, hd, hc⟩ := checked x (List.mem_range'_1.2 (by omega))
+  obtain ⟨hd₁, hd₂⟩ := List.mem_range'_1.1 hd
+  refine ⟨x^2 + d, Finset.mem_Ioo.2 ⟨by omega, by nlinarith⟩, ?_⟩
+  have hp : 1 < x^2 + d := by nlinarith
+  by_contra hnp
+  have hm := (Nat.coprime_factorial_iff hp.ne').1 hc
+  have hh := Nat.minFac_sq_le_self hp.le hnp
+  have hu : x^2 ≤ 2500^2 := Nat.pow_le_pow_left h 2
+  have hl : 2501^2 ≤ (x^2+d).minFac^2 := Nat.pow_le_pow_left (by omega) 2
+  omega

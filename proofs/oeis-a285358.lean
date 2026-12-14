@@ -61,6 +61,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a285358.main := by
   rw [hr]
   have hlen := iter_length n
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  simp only [Nat.add_sub_cancel, List.getD_eq_getElem?_getD, List.getElem?_cons_succ]
+  simp
   rw [List.getElem?_append_left (by omega)]
 

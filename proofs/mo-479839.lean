@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_479839
 
 /-!
-The complement of the embedded square is connected. In the planar annulus, local inverse
+The complement of the embedded square is connected. In the planar q3, local inverse
 charts give a single exterior side at each point of the free edges, including their endpoints.
 The unused lower-rim arc joins the two edges in the closure of the exterior. Every point
 in the common boundary lies on this connected set.
@@ -12,96 +12,96 @@ open scoped ContDiff
 
 namespace OMA.S_mo_479839
 
-private abbrev J := Icc (0 : ℝ) 1
+private abbrev q0 := Icc (0 : ℝ) 1
 
-private theorem square_compact : IsCompact square :=
+private theorem q1 : IsCompact square :=
   isCompact_Icc.prod isCompact_Icc
 
-private theorem square_uniqueDiff : UniqueDiffOn ℝ square := by
+private theorem q2 : UniqueDiffOn ℝ square := by
   apply uniqueDiffOn_convex ((convex_Icc (0 : ℝ) 1).prod (convex_Icc 0 1))
-  change (interior (J ×ˢ J)).Nonempty
+  change (interior (q0 ×ˢ q0)).Nonempty
   rw [interior_prod_eq, interior_Icc]
   exact ⟨(1/2, 1/2), by norm_num⟩
 
-private def annulus : Set ℂ := {z | ‖z‖ ∈ Icc (1 : ℝ) 2}
+private def q3 : Set ℂ := {z | ‖z‖ ∈ Icc (1 : ℝ) 2}
 
-private noncomputable def normalize (z : ℂ) : ℂ := ‖z‖⁻¹ • z
+private noncomputable def q4 (z : ℂ) : ℂ := ‖z‖⁻¹ • z
 
-private theorem norm_normalize {z : ℂ} (hz : z ≠ 0) : ‖normalize z‖ = 1 := by
-  rw [normalize, norm_smul_of_nonneg (inv_nonneg.mpr (norm_nonneg z)),
+private theorem q5 {z : ℂ} (hz : z ≠ 0) : ‖q4 z‖ = 1 := by
+  rw [q4, norm_smul_of_nonneg (inv_nonneg.mpr (norm_nonneg z)),
     inv_mul_cancel₀ (norm_ne_zero_iff.mpr hz)]
 
-private noncomputable def annulusMap (p : cylinder) : ℂ :=
+private noncomputable def q6 (p : cylinder) : ℂ :=
   (1 + p.val.1) • p.val.2
 
-private theorem norm_annulusMap (p : cylinder) : ‖annulusMap p‖ = 1 + p.val.1 := by
+private theorem q7 (p : cylinder) : ‖q6 p‖ = 1 + p.val.1 := by
   have hp : ‖p.val.2‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using p.property.2
-  rw [annulusMap, norm_smul_of_nonneg (by linarith [p.property.1.1]), hp, mul_one]
+  rw [q6, norm_smul_of_nonneg (by linarith [p.property.1.1]), hp, mul_one]
 
-private theorem mem_annulusMap (p : cylinder) : annulusMap p ∈ annulus := by
-  rw [show annulusMap p ∈ annulus ↔ ‖annulusMap p‖ ∈ Icc (1 : ℝ) 2 from Iff.rfl,
-    norm_annulusMap]
+private theorem q8 (p : cylinder) : q6 p ∈ q3 := by
+  rw [show q6 p ∈ q3 ↔ ‖q6 p‖ ∈ Icc (1 : ℝ) 2 from Iff.rfl,
+    q7]
   exact ⟨by linarith [p.property.1.1], by linarith [p.property.1.2]⟩
 
-private theorem continuous_annulusMap : Continuous annulusMap := by
-  unfold annulusMap
+private theorem q9 : Continuous q6 := by
+  unfold q6
   fun_prop
 
-private noncomputable def annulusInv (z : ℂ) : ℝ × ℂ := (‖z‖ - 1, normalize z)
+private noncomputable def q10 (z : ℂ) : ℝ × ℂ := (‖z‖ - 1, q4 z)
 
-private theorem annulusInv_annulusMap (p : cylinder) : annulusInv (annulusMap p) = p.val := by
+private theorem q11 (p : cylinder) : q10 (q6 p) = p.val := by
   apply Prod.ext
-  · change ‖annulusMap p‖ - 1 = p.val.1
-    rw [norm_annulusMap]
+  · change ‖q6 p‖ - 1 = p.val.1
+    rw [q7]
     ring
-  · change ‖annulusMap p‖⁻¹ • ((1 + p.val.1) • p.val.2) = p.val.2
-    rw [norm_annulusMap, smul_smul, inv_mul_cancel₀ (by linarith [p.property.1.1]), one_smul]
+  · change ‖q6 p‖⁻¹ • ((1 + p.val.1) • p.val.2) = p.val.2
+    rw [q7, smul_smul, inv_mul_cancel₀ (by linarith [p.property.1.1]), one_smul]
 
-private theorem annulusMap_embedding : IsEmbedding annulusMap := by
+private theorem q12 : IsEmbedding q6 := by
   let : CompactSpace cylinder := isCompact_iff_compactSpace.mp
     (isCompact_Icc.prod (isCompact_sphere (0 : ℂ) 1))
-  refine (continuous_annulusMap.isClosedEmbedding ?_).isEmbedding
+  refine (q9.isClosedEmbedding ?_).isEmbedding
   intro p q hpq
-  exact Subtype.ext ((annulusInv_annulusMap p).symm.trans
-    ((congrArg annulusInv hpq).trans (annulusInv_annulusMap q)))
+  exact Subtype.ext ((q11 p).symm.trans
+    ((congrArg q10 hpq).trans (q11 q)))
 
-private theorem annulusMap_range : range annulusMap = annulus := by
-  refine (range_subset_iff.mpr mem_annulusMap).antisymm ?_
+private theorem q13 : range q6 = q3 := by
+  refine (range_subset_iff.mpr q8).antisymm ?_
   intro z hz
   have hz' : 1 ≤ ‖z‖ ∧ ‖z‖ ≤ 2 := hz
   have hn : z ≠ 0 := by rintro rfl; norm_num at hz'
-  have hp : annulusInv z ∈ cylinder :=
-    ⟨⟨by dsimp [annulusInv]; linarith [hz'.1], by dsimp [annulusInv]; linarith [hz'.2]⟩,
-      by simpa [Metric.mem_sphere, dist_zero_right, annulusInv] using norm_normalize hn⟩
-  refine ⟨⟨annulusInv z, hp⟩, ?_⟩
+  have hp : q10 z ∈ cylinder :=
+    ⟨⟨by dsimp [q10]; linarith [hz'.1], by dsimp [q10]; linarith [hz'.2]⟩,
+      by simpa [Metric.mem_sphere, dist_zero_right, q10] using q5 hn⟩
+  refine ⟨⟨q10 z, hp⟩, ?_⟩
   change (1 + (‖z‖ - 1)) • (‖z‖⁻¹ • z) = z
   rw [show 1 + (‖z‖ - 1) = ‖z‖ by ring, smul_smul,
     mul_inv_cancel₀ (norm_ne_zero_iff.mpr hn), one_smul]
 
-private theorem smooth_normalize {n : ℕ∞ω} {z : ℂ} (hz : z ≠ 0) :
-    ContDiffAt ℝ n normalize z :=
+private theorem q14 {n : ℕ∞ω} {z : ℂ} (hz : z ≠ 0) :
+    ContDiffAt ℝ n q4 z :=
   ((contDiffAt_norm ℝ hz).inv (norm_ne_zero_iff.mpr hz)).smul contDiffAt_id
 
-private theorem smooth_annulusInv {n : ℕ∞ω} {z : ℂ} (hz : z ≠ 0) :
-    ContDiffAt ℝ n annulusInv z :=
-  ((contDiffAt_norm ℝ hz).sub contDiffAt_const).prodMk (smooth_normalize hz)
+private theorem q15 {n : ℕ∞ω} {z : ℂ} (hz : z ≠ 0) :
+    ContDiffAt ℝ n q10 z :=
+  ((contDiffAt_norm ℝ hz).sub contDiffAt_const).prodMk (q14 hz)
 
-private noncomputable def flatten (g : ℝ × ℝ → ℝ × ℂ) (q : ℝ × ℝ) : ℂ :=
-  (1 + (g q).1) • normalize (g q).2
+private noncomputable def q16 (g : ℝ × ℝ → ℝ × ℂ) (q : ℝ × ℝ) : ℂ :=
+  (1 + (g q).1) • q4 (g q).2
 
-private theorem norm_flatten {g : ℝ × ℝ → ℝ × ℂ} {q : ℝ × ℝ}
-    (h : 0 ≤ 1 + (g q).1) (hz : (g q).2 ≠ 0) : ‖flatten g q‖ = 1 + (g q).1 := by
-  rw [flatten, norm_smul_of_nonneg h, norm_normalize hz, mul_one]
+private theorem q17 {g : ℝ × ℝ → ℝ × ℂ} {q : ℝ × ℝ}
+    (h : 0 ≤ 1 + (g q).1) (hz : (g q).2 ≠ 0) : ‖q16 g q‖ = 1 + (g q).1 := by
+  rw [q16, norm_smul_of_nonneg h, q5 hz, mul_one]
 
-private theorem flatten_eq {f : square → cylinder} {g : ℝ × ℝ → ℝ × ℂ} {q : square}
-    (hg : g q.val = (f q).val) : flatten g q.val = annulusMap (f q) := by
+private theorem q18 {f : square → cylinder} {g : ℝ × ℝ → ℝ × ℂ} {q : square}
+    (hg : g q.val = (f q).val) : q16 g q.val = q6 (f q) := by
   have hq : ‖(f q).val.2‖ = 1 := by
     simpa [Metric.mem_sphere, dist_zero_right] using (f q).property.2
-  simp [flatten, hg, annulusMap, normalize, hq]
+  simp [q16, hg, q6, q4, hq]
 
 /-- The inverse function theorem gives an open chart for a smooth map of full rank.
 adapted from `local_inverse` in PoincareConjecture.poincare_conjecture.R1.H4.R1.H2.R1.H2.lean. -/
-private theorem fullRankChart {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+private theorem q19 {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] (hdim : Module.finrank ℝ (ℝ × ℝ) = Module.finrank ℝ F)
     {g : ℝ × ℝ → F} {p : ℝ × ℝ} (hg : ContDiffAt ℝ 1 g p)
     (hi : Function.Injective (fderiv ℝ g p)) :
@@ -113,12 +113,12 @@ private theorem fullRankChart {F : Type*} [NormedAddCommGroup F] [NormedSpace �
   exact ⟨hg.toOpenPartialHomeomorph g hL one_ne_zero,
     hg.mem_toOpenPartialHomeomorph_source hL one_ne_zero, rfl⟩
 
-private theorem flatten_injective_deriv {f : square → cylinder} {p : square}
+private theorem q20 {f : square → cylinder} {p : square}
     {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hp : p.val ∈ U)
     {g : ℝ × ℝ → ℝ × ℂ} (hg : ContDiffOn ℝ 1 g U)
     (he : ∀ q : square, q.val ∈ U → g q.val = (f q).val)
     (hi : Function.Injective (fderiv ℝ g p.val)) :
-    ContDiffAt ℝ 1 (flatten g) p.val ∧ Function.Injective (fderiv ℝ (flatten g) p.val) := by
+    ContDiffAt ℝ 1 (q16 g) p.val ∧ Function.Injective (fderiv ℝ (q16 g) p.val) := by
   have hgp := hg.contDiffAt (hU.mem_nhds hp)
   have hnorm : ‖(g p.val).2‖ = 1 := by
     rw [he p hp]
@@ -126,45 +126,45 @@ private theorem flatten_injective_deriv {f : square → cylinder} {p : square}
   have hgz : (g p.val).2 ≠ 0 := by
     intro h
     simp [h] at hnorm
-  have hnormDiff : ContDiffAt ℝ 1 (fun q => normalize (g q).2) p.val := by
-    change ContDiffAt ℝ 1 (normalize ∘ (fun q => (g q).2)) p.val
-    exact (smooth_normalize hgz).comp p.val hgp.snd
-  have hc : ContDiffAt ℝ 1 (flatten g) p.val :=
+  have hnormDiff : ContDiffAt ℝ 1 (fun q => q4 (g q).2) p.val := by
+    change ContDiffAt ℝ 1 (q4 ∘ (fun q => (g q).2)) p.val
+    exact (q14 hgz).comp p.val hgp.snd
+  have hc : ContDiffAt ℝ 1 (q16 g) p.val :=
     (contDiffAt_const.add hgp.fst).smul hnormDiff
   refine ⟨hc, ?_⟩
-  have hn : flatten g p.val ≠ 0 := by
-    rw [flatten_eq (he p hp)]
+  have hn : q16 g p.val ≠ 0 := by
+    rw [q18 (he p hp)]
     intro h
-    have hh := norm_annulusMap (f p)
+    have hh := q7 (f p)
     rw [h, norm_zero] at hh
     linarith [(f p).property.1.1]
   have hd₁ := (hc.differentiableAt one_ne_zero).hasFDerivAt
-  have hd₂ := ((smooth_annulusInv (n := 1) hn).differentiableAt one_ne_zero).hasFDerivAt
-  have hEq : EqOn g (annulusInv ∘ flatten g) (square ∩ U) := by
+  have hd₂ := ((q15 (n := 1) hn).differentiableAt one_ne_zero).hasFDerivAt
+  have hEq : EqOn g (q10 ∘ q16 g) (square ∩ U) := by
     intro q hq
-    rw [Function.comp_apply, flatten_eq (he ⟨q, hq.1⟩ hq.2), annulusInv_annulusMap]
+    rw [Function.comp_apply, q18 (he ⟨q, hq.1⟩ hq.2), q11]
     exact he ⟨q, hq.1⟩ hq.2
-  have hu := (square_uniqueDiff p.val p.property).inter (hU.mem_nhds hp)
+  have hu := (q2 p.val p.property).inter (hU.mem_nhds hp)
   have hd := ((hd₂.comp p.val hd₁).hasFDerivWithinAt.congr' hEq ⟨p.property, hp⟩).fderivWithin hu
   rw [((hgp.differentiableAt one_ne_zero).hasFDerivAt.hasFDerivWithinAt).fderivWithin hu] at hd
   intro a b hab
   apply hi
   rw [hd]
-  exact congrArg (fderiv ℝ annulusInv (flatten g p.val)) hab
+  exact congrArg (fderiv ℝ q10 (q16 g p.val)) hab
 
-private theorem local_annulus_model {f : square → cylinder} (hf : IsEmbedding f)
+private theorem q21 {f : square → cylinder} (hf : IsEmbedding f)
     (hs : smoothImmersion f) (p : square) :
     ∃ (g : ℝ × ℝ → ℝ × ℂ) (e : OpenPartialHomeomorph (ℝ × ℝ) ℂ) (U : Set (ℝ × ℝ)),
       IsOpen U ∧ p.val ∈ U ∧ U ⊆ e.source ∧ ContDiffOn ℝ 1 g U ∧
       (∀ q : square, q.val ∈ U → g q.val = (f q).val) ∧
-      e p.val = annulusMap (f p) ∧
+      e p.val = q6 (f p) ∧
       (∀ q ∈ U, ‖e q‖ = 1 + (g q).1) ∧
       ContDiffAt ℝ 1 e p.val ∧ Function.Injective (fderiv ℝ e p.val) ∧
-      (∀ q ∈ U, e q ∈ range (annulusMap ∘ f) ↔ q ∈ square) := by
+      (∀ q ∈ U, e q ∈ range (q6 ∘ f) ↔ q ∈ square) := by
   obtain ⟨V, hV, hpV, g, hg, hEq, hInj⟩ := hs p
   have hg₁ : ContDiffOn ℝ 1 g V := hg.of_le (by simp)
-  obtain ⟨hd, hdi⟩ := flatten_injective_deriv hV hpV hg₁ hEq hInj
-  obtain ⟨e, hpe, he⟩ := fullRankChart (by simp [Module.finrank_prod, Complex.finrank_real_complex])
+  obtain ⟨hd, hdi⟩ := q20 hV hpV hg₁ hEq hInj
+  obtain ⟨e, hpe, he⟩ := q19 (by simp [Module.finrank_prod, Complex.finrank_real_complex])
     hd hdi
   let W : Set (ℝ × ℝ) := V ∩ e.source ∩
     {q | 0 < 1 + (g q).1 ∧ (g q).2 ≠ 0}
@@ -188,17 +188,17 @@ private theorem local_annulus_model {f : square → cylinder} (hf : IsEmbedding 
       simpa [Metric.mem_sphere, dist_zero_right] using (f p).property.2
     intro h'
     simp [h'] at h
-  let bad := (annulusMap ∘ f) '' ((Subtype.val : square → ℝ × ℝ) ⁻¹' Wᶜ)
+  let bad := (q6 ∘ f) '' ((Subtype.val : square → ℝ × ℝ) ⁻¹' Wᶜ)
   have hbad : IsClosed bad := by
-    let : CompactSpace square := isCompact_iff_compactSpace.mp square_compact
+    let : CompactSpace square := isCompact_iff_compactSpace.mp q1
     exact ((hWopen.isClosed_compl.preimage continuous_subtype_val).isCompact.image
-      (continuous_annulusMap.comp hf.continuous)).isClosed
-  have hab : Function.Injective (annulusMap ∘ f) := annulusMap_embedding.injective.comp hf.injective
+      (q9.comp hf.continuous)).isClosed
+  have hab : Function.Injective (q6 ∘ f) := q12.injective.comp hf.injective
   let U := W ∩ e ⁻¹' badᶜ
   have hUs : U ⊆ e.source := fun _ hq => hq.1.1.2
   have hUo : IsOpen U := (e.continuousOn.mono (show W ⊆ e.source from fun _ hq => hq.1.2))
     |>.isOpen_inter_preimage hWopen hbad.isOpen_compl
-  have hep : e p.val = annulusMap (f p) := by rw [he, flatten_eq (hEq p hpV)]
+  have hep : e p.val = q6 (f p) := by rw [he, q18 (hEq p hpV)]
   have hpU : p.val ∈ U := by
     refine ⟨hpW, ?_⟩
     change e p.val ∉ bad
@@ -210,22 +210,22 @@ private theorem local_annulus_model {f : square → cylinder} (hf : IsEmbedding 
   refine ⟨g, e, U, hUo, hpU, hUs, hg₁.mono (fun _ hq => hq.1.1.1),
     (fun q hq => hEq q hq.1.1.1), hep, ?_, by rwa [he], by rwa [he], ?_⟩
   · intro q hq
-    rw [he, norm_flatten hq.1.2.1.le hq.1.2.2]
+    rw [he, q17 hq.1.2.1.le hq.1.2.2]
   · intro q hq
     constructor
     · rintro ⟨r, hr⟩
       have hrW : r.val ∈ W := by
         by_contra h
         exact hq.2 ⟨r, h, hr⟩
-      have her : e r.val = (annulusMap ∘ f) r := by
-        rw [he, flatten_eq (hEq r hrW.1.1)]
+      have her : e r.val = (q6 ∘ f) r := by
+        rw [he, q18 (hEq r hrW.1.1)]
         rfl
       have hqr := e.injOn hrW.1.2 (hUs hq) (her.trans hr)
       exact hqr ▸ r.property
     · intro h
-      exact ⟨⟨q, h⟩, by rw [he, flatten_eq (hEq ⟨q, h⟩ hq.1.1.1)]; rfl⟩
+      exact ⟨⟨q, h⟩, by rw [he, q18 (hEq ⟨q, h⟩ hq.1.1.1)]; rfl⟩
 
-private theorem height_deriv_ne_zero {h : ℝ × ℝ → ℝ} {e : ℝ × ℝ → ℂ} {p : ℝ × ℝ}
+private theorem q22 {h : ℝ × ℝ → ℝ} {e : ℝ × ℝ → ℂ} {p : ℝ × ℝ}
     (hh : DifferentiableAt ℝ h p) (he : DifferentiableAt ℝ e p)
     (hi : Function.Injective (fderiv ℝ e p)) (hz : e p ≠ 0)
     (hEq : ∀ᶠ q in 𝓝 p, ‖e q‖ = 1 + h q) : fderiv ℝ h p ≠ 0 := by
@@ -244,10 +244,10 @@ private theorem height_deriv_ne_zero {h : ℝ × ℝ → ℝ} {e : ℝ × ℝ �
   apply hz
   simpa [hd, hv] using hval
 
-private theorem rim_height_chart {p : ℝ × ℝ} {h : ℝ × ℝ → ℝ} {U : Set (ℝ × ℝ)}
-    (hU : IsOpen U) (hpU : p ∈ U) (hy : p.2 ∈ J) (hh : ContDiffAt ℝ 1 h p)
+private theorem q23 {p : ℝ × ℝ} {h : ℝ × ℝ → ℝ} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) (hpU : p ∈ U) (hy : p.2 ∈ q0) (hh : ContDiffAt ℝ 1 h p)
     (hd : fderiv ℝ h p ≠ 0)
-    (hRim : ∀ y ∈ J, (p.1, y) ∈ U → h (p.1, y) = p.1) :
+    (hRim : ∀ y ∈ q0, (p.1, y) ∈ U → h (p.1, y) = p.1) :
     ∃ a : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ), p ∈ a.source ∧
       (a : (ℝ × ℝ) → (ℝ × ℝ)) = fun q => (h q, q.2) := by
   let D := fderiv ℝ h p
@@ -255,7 +255,7 @@ private theorem rim_height_chart {p : ℝ × ℝ} {h : ℝ × ℝ → ℝ} {U : 
   let line : ℝ → ℝ × ℝ := fun y => (p.1, y)
   have hLine : HasDerivAt line ((0, 1) : ℝ × ℝ) p.2 :=
     (hasDerivAt_const p.2 p.1).prodMk (hasDerivAt_id p.2)
-  let S := J ∩ line ⁻¹' U
+  let S := q0 ∩ line ⁻¹' U
   have hSU : UniqueDiffWithinAt ℝ S p.2 :=
     (uniqueDiffOn_Icc_zero_one _ hy).inter (hLine.continuousAt (hU.mem_nhds hpU))
   have hzero : D (0, 1) = 0 := by
@@ -278,7 +278,7 @@ private theorem rim_height_chart {p : ℝ × ℝ} {h : ℝ × ℝ → ℝ} {U : 
     intro v
     simp [hEval v, h]
   have hP := hD.prodMk (hasFDerivAt_snd (𝕜 := ℝ) (p := p))
-  apply fullRankChart rfl (hh.prodMk contDiffAt_snd)
+  apply q19 rfl (hh.prodMk contDiffAt_snd)
   rw [hP.fderiv]
   intro v w hvw
   have h₁ : D v = D w := congrArg Prod.fst hvw
@@ -288,7 +288,7 @@ private theorem rim_height_chart {p : ℝ × ℝ} {h : ℝ × ℝ → ℝ} {U : 
   rw [hEval v, hEval w] at h₁
   exact Prod.ext (mul_right_cancel₀ hNonzero h₁) h₂
 
-private theorem exists_box {p : ℝ × ℝ} {U : Set (ℝ × ℝ)} (hU : U ∈ 𝓝 p) :
+private theorem q24 {p : ℝ × ℝ} {U : Set (ℝ × ℝ)} (hU : U ∈ 𝓝 p) :
     ∃ a b c d : ℝ, p ∈ Ioo a b ×ˢ Ioo c d ∧ Ioo a b ×ˢ Ioo c d ⊆ U := by
   obtain ⟨S, hS, T, hT, hST⟩ := mem_nhds_prod_iff.mp hU
   obtain ⟨⟨a, b⟩, hab, ha⟩ := (nhds_basis_Ioo p.1).mem_iff.mp hS
@@ -296,21 +296,21 @@ private theorem exists_box {p : ℝ × ℝ} {U : Set (ℝ × ℝ)} (hU : U ∈ �
   exact ⟨a, b, c, d, ⟨hab, hcd⟩, (prod_mono ha hc).trans hST⟩
 
 /-- A chart with height as its first coordinate sends the square locally to a product interval. -/
-private theorem rim_box {p : ℝ × ℝ} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hpU : p ∈ U)
+private theorem q25 {p : ℝ × ℝ} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hpU : p ∈ U)
     (hp : p ∈ square) (hx : p.1 = 0 ∨ p.1 = 1) {h : ℝ × ℝ → ℝ}
-    (hcont : ContinuousOn h U) (hJ : ∀ q ∈ U, q ∈ square → h q ∈ J)
-    (hRim : ∀ y ∈ J, (p.1, y) ∈ U → h (p.1, y) = p.1)
+    (hcont : ContinuousOn h U) (hJ : ∀ q ∈ U, q ∈ square → h q ∈ q0)
+    (hRim : ∀ y ∈ q0, (p.1, y) ∈ U → h (p.1, y) = p.1)
     {A : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)}
     (hpA : p ∈ A.source) (hA : ∀ q, A q = (h q, q.2)) :
     ∃ a b c d : ℝ, A p ∈ Ioo a b ×ˢ Ioo c d ∧
       (∀ w ∈ Ioo a b ×ˢ Ioo c d, w ∈ A.target ∧ A.symm w ∈ U) ∧
-      (∀ w ∈ Ioo a b ×ˢ Ioo c d, w.1 ∈ J →
-        (A.symm w ∈ square ↔ w.2 ∈ J)) := by
+      (∀ w ∈ Ioo a b ×ˢ Ioo c d, w.1 ∈ q0 →
+        (A.symm w ∈ square ↔ w.2 ∈ q0)) := by
   obtain ⟨a₀, b₀, c₀, d₀, hpB, hB⟩ :=
-    exists_box ((hU.inter A.open_source).mem_nhds ⟨hpU, hpA⟩)
+    q24 ((hU.inter A.open_source).mem_nhds ⟨hpU, hpA⟩)
   have hpX : p.1 ∈ Ioo a₀ b₀ := hpB.1
   have hpY : p.2 ∈ Ioo c₀ d₀ := hpB.2
-  have hpJ : p.2 ∈ J := hp.2
+  have hpJ : p.2 ∈ q0 := hp.2
   have hhp : h p = p.1 := hRim _ hpJ (by simpa using hpU)
   obtain ⟨x, hxB, hxJ, hxp⟩ : ∃ x ∈ Ioo a₀ b₀, x ∈ Ioo (0 : ℝ) 1 ∧ x ≠ p.1 := by
     rcases hx with hl | hr
@@ -323,7 +323,7 @@ private theorem rim_box {p : ℝ × ℝ} {U : Set (ℝ × ℝ)} (hU : IsOpen U) 
       rw [max_lt_iff] at h₀
       exact ⟨x, ⟨h₀.1, by linarith [hpX.2]⟩, ⟨h₀.2, h₁⟩, by linarith⟩
   have hxU := hB (show (x, p.2) ∈ Ioo a₀ b₀ ×ˢ Ioo c₀ d₀ from ⟨hxB, hpY⟩)
-  have hhx : h (x, p.2) ∈ J := hJ _ hxU.1 ⟨Ioo_subset_Icc_self hxJ, hpJ⟩
+  have hhx : h (x, p.2) ∈ q0 := hJ _ hxU.1 ⟨Ioo_subset_Icc_self hxJ, hpJ⟩
   have hhne : h (x, p.2) ≠ p.1 := by
     intro hEq
     apply hxp
@@ -346,7 +346,7 @@ private theorem rim_box {p : ℝ × ℝ} {U : Set (ℝ × ℝ)} (hU : IsOpen U) 
   let V := U ∩ A.source
   have hV : IsOpen V := hU.inter A.open_source
   have hAV : IsOpen (A '' V) := (A.isOpen_image_iff_of_subset_source inter_subset_right).2 hV
-  obtain ⟨a, b, c, d, hpC, hC⟩ := exists_box
+  obtain ⟨a, b, c, d, hpC, hC⟩ := q24
     (inter_mem hWp (hAV.mem_nhds (mem_image_of_mem A ⟨hpU, hpA⟩)))
   refine ⟨a, b, c, d, hpC, ?_, ?_⟩
   · intro w hw
@@ -364,11 +364,11 @@ private theorem rim_box {p : ℝ × ℝ} {U : Set (ℝ × ℝ)} (hU : IsOpen U) 
       have hdist : ε < |h (x, q.2) - p.1| := hw'.2.2
       have hintervalB : uIcc p.1 x ⊆ Ioo a₀ b₀ :=
         (isPreconnected_Ioo.ordConnected).uIcc_subset hpX hxB
-      have hintervalJ : uIcc p.1 x ⊆ J := uIcc_subset_Icc hp.1 (Ioo_subset_Icc_self hxJ)
+      have hintervalJ : uIcc p.1 x ⊆ q0 := uIcc_subset_Icc hp.1 (Ioo_subset_Icc_self hxJ)
       have hpair (t : ℝ) (ht : t ∈ uIcc p.1 x) : (t, q.2) ∈ U ∩ A.source :=
         hB ⟨hintervalB ht, hyB⟩
       have hl : h (p.1, q.2) = p.1 := hRim _ hqy (hpair _ left_mem_uIcc).1
-      have hrJ : h (x, q.2) ∈ J :=
+      have hrJ : h (x, q.2) ∈ q0 :=
         hJ _ (hpair _ right_mem_uIcc).1 ⟨Ioo_subset_Icc_self hxJ, hqy⟩
       have hval : h q ∈ uIcc (h (p.1, q.2)) (h (x, q.2)) := by
         rw [hl]
@@ -392,13 +392,13 @@ private theorem rim_box {p : ℝ × ℝ} {U : Set (ℝ × ℝ)} (hU : IsOpen U) 
       have hteq := A.injOn (hpair t ht).2 hq.2 heq
       exact hteq ▸ (show (t, q.2) ∈ square from ⟨hintervalJ ht, hqy⟩)
 
-private theorem vertical_window {c d y : ℝ} (hy : y ∈ Ioo c d) (hyJ : y ∈ J) :
-    ∃ T : Set ℝ, IsOpen T ∧ y ∈ T ∧ T ⊆ Ioo c d ∧ IsPreconnected (T \ J) ∧
-      (y ∈ Ioo 0 1 → T ⊆ J) ∧ (y = 0 ∨ y = 1 → y ∈ closure (T \ J)) := by
+private theorem q26 {c d y : ℝ} (hy : y ∈ Ioo c d) (hyJ : y ∈ q0) :
+    ∃ T : Set ℝ, IsOpen T ∧ y ∈ T ∧ T ⊆ Ioo c d ∧ IsPreconnected (T \ q0) ∧
+      (y ∈ Ioo 0 1 → T ⊆ q0) ∧ (y = 0 ∨ y = 1 → y ∈ closure (T \ q0)) := by
   by_cases h0 : y = 0
   · subst y
     let T := Ioo c d ∩ Iio (1 : ℝ)
-    have hT : T \ J = Ioo c 0 := by
+    have hT : T \ q0 = Ioo c 0 := by
       ext x
       change ((c < x ∧ x < d) ∧ x < 1) ∧ ¬ (0 ≤ x ∧ x ≤ 1) ↔ c < x ∧ x < 0
       constructor
@@ -413,7 +413,7 @@ private theorem vertical_window {c d y : ℝ} (hy : y ∈ Ioo c d) (hyJ : y ∈ 
   by_cases h1 : y = 1
   · subst y
     let T := Ioo c d ∩ Ioi (0 : ℝ)
-    have hT : T \ J = Ioo 1 d := by
+    have hT : T \ q0 = Ioo 1 d := by
       ext x
       change ((c < x ∧ x < d) ∧ 0 < x) ∧ ¬ (0 ≤ x ∧ x ≤ 1) ↔ 1 < x ∧ x < d
       constructor
@@ -426,83 +426,83 @@ private theorem vertical_window {c d y : ℝ} (hy : y ∈ Ioo c d) (hyJ : y ∈ 
     rw [hT, closure_Ioo hy.2.ne]
     exact ⟨le_rfl, hy.2.le⟩
   have hy' : y ∈ Ioo 0 1 := ⟨lt_of_le_of_ne hyJ.1 (Ne.symm h0), lt_of_le_of_ne hyJ.2 h1⟩
-  have hSub : Ioo c d ∩ Ioo (0 : ℝ) 1 ⊆ J := inter_subset_right.trans Ioo_subset_Icc_self
+  have hSub : Ioo c d ∩ Ioo (0 : ℝ) 1 ⊆ q0 := inter_subset_right.trans Ioo_subset_Icc_self
   refine ⟨Ioo c d ∩ Ioo 0 1, isOpen_Ioo.inter isOpen_Ioo, ⟨hy, hy'⟩, inter_subset_left,
     ?_, fun _ => hSub, fun h => (h.elim h0 h1).elim⟩
   rw [sdiff_eq_empty.mpr hSub]
   exact isPreconnected_empty
 
-private theorem mem_annulus_iff_height {z : ℂ} {h : ℝ} (hz : ‖z‖ = 1 + h) :
-    z ∈ annulus ↔ h ∈ J := by
-  change ‖z‖ ∈ Icc (1 : ℝ) 2 ↔ h ∈ J
+private theorem q27 {z : ℂ} {h : ℝ} (hz : ‖z‖ = 1 + h) :
+    z ∈ q3 ↔ h ∈ q0 := by
+  change ‖z‖ ∈ Icc (1 : ℝ) 2 ↔ h ∈ q0
   rw [hz]
-  simp only [J, mem_Icc]
+  simp only [q0, mem_Icc]
   constructor <;> rintro ⟨h₀, h₁⟩ <;> exact ⟨by linarith, by linarith⟩
 
 /-- A product description of the exterior gives a connected local side at a free edge. -/
-private theorem patch_from_box {f : square → cylinder} {p : square}
+private theorem q28 {f : square → cylinder} {p : square}
     {e : OpenPartialHomeomorph (ℝ × ℝ) ℂ} {k : ℝ × ℝ} {a b c d : ℝ}
-    (he : e k = annulusMap (f p)) (hk : k ∈ Ioo a b ×ˢ Ioo c d)
+    (he : e k = q6 (f p)) (hk : k ∈ Ioo a b ×ˢ Ioo c d)
     (hky : k.2 = p.val.2) (hsrc : Ioo a b ×ˢ Ioo c d ⊆ e.source)
     {H : Set ℝ} (hH : Convex ℝ H) (hkH : k.1 ∈ H)
     (hD : ∀ w ∈ Ioo a b ×ˢ Ioo c d,
-      e w ∈ annulus \ range (annulusMap ∘ f) ↔ w.1 ∈ H ∧ w.2 ∉ J) :
+      e w ∈ q3 \ range (q6 ∘ f) ↔ w.1 ∈ H ∧ w.2 ∉ q0) :
     ∃ N : Set cylinder, IsOpen N ∧ f p ∈ N ∧ IsPreconnected (N \ range f) ∧
       (p.val.2 ∈ Ioo 0 1 → N ⊆ range f) ∧
       (p.val.2 = 0 ∨ p.val.2 = 1 → f p ∈ closure (range f)ᶜ) := by
-  have hkJ : k.2 ∈ J := hky ▸ p.property.2
-  obtain ⟨T, hTo, hkT, hTsub, hTpc, hTint, hTend⟩ := vertical_window hk.2 hkJ
+  have hkJ : k.2 ∈ q0 := hky ▸ p.property.2
+  obtain ⟨T, hTo, hkT, hTsub, hTpc, hTint, hTend⟩ := q26 hk.2 hkJ
   let W := Ioo a b ×ˢ T
-  let M := (Ioo a b ∩ H) ×ˢ (T \ J)
+  let M := (Ioo a b ∩ H) ×ˢ (T \ q0)
   have hWs : W ⊆ e.source := (prod_mono Subset.rfl hTsub).trans hsrc
   have hMW : M ⊆ W := prod_mono inter_subset_left sdiff_subset
-  let N := annulusMap ⁻¹' (e '' W)
+  let N := q6 ⁻¹' (e '' W)
   have hNo : IsOpen N := ((e.isOpen_image_iff_of_subset_source hWs).2
-    (isOpen_Ioo.prod hTo)).preimage continuous_annulusMap
+    (isOpen_Ioo.prod hTo)).preimage q9
   have hNp : f p ∈ N := by
-    change annulusMap (f p) ∈ e '' W
+    change q6 (f p) ∈ e '' W
     exact ⟨k, ⟨hk.1, hkT⟩, he⟩
-  have hEq : annulusMap '' (N \ range f) = e '' M := by
+  have hEq : q6 '' (N \ range f) = e '' M := by
     ext z
     constructor
     · rintro ⟨r, hr, rfl⟩
       obtain ⟨w, hw, hew⟩ := hr.1
-      have hz : e w ∈ annulus \ range (annulusMap ∘ f) := by
+      have hz : e w ∈ q3 \ range (q6 ∘ f) := by
         rw [hew]
-        refine ⟨mem_annulusMap r, ?_⟩
+        refine ⟨q8 r, ?_⟩
         rintro ⟨q, hq⟩
-        exact hr.2 ⟨q, annulusMap_embedding.injective hq⟩
+        exact hr.2 ⟨q, q12.injective hq⟩
       have h := (hD w ⟨hw.1, hTsub hw.2⟩).mp hz
       exact ⟨w, ⟨⟨hw.1, h.1⟩, ⟨hw.2, h.2⟩⟩, hew⟩
     · rintro ⟨w, hw, rfl⟩
       have hwW := hMW hw
       have hwD := (hD w ⟨hwW.1, hTsub hwW.2⟩).mpr ⟨hw.1.2, hw.2.2⟩
-      obtain ⟨r, hr⟩ : e w ∈ range annulusMap := annulusMap_range.symm ▸ hwD.1
+      obtain ⟨r, hr⟩ : e w ∈ range q6 := q13.symm ▸ hwD.1
       refine ⟨r, ⟨⟨w, hwW, hr.symm⟩, ?_⟩, hr⟩
       rintro ⟨q, rfl⟩
       exact hwD.2 ⟨q, hr⟩
   refine ⟨N, hNo, hNp, ?_, ?_, ?_⟩
-  · apply annulusMap_embedding.isInducing.isPreconnected_image.mp
+  · apply q12.isInducing.isPreconnected_image.mp
     rw [hEq]
     exact (((convex_Ioo a b).inter hH).isPreconnected.prod hTpc).image e
       (e.continuousOn.mono (hMW.trans hWs))
   · intro hy r hr
     by_contra h
-    have hm : annulusMap r ∈ e '' M := hEq ▸ mem_image_of_mem annulusMap ⟨hr, h⟩
+    have hm : q6 r ∈ e '' M := hEq ▸ mem_image_of_mem q6 ⟨hr, h⟩
     obtain ⟨w, hw, _⟩ := hm
     exact hw.2.2 (hTint (hky.symm ▸ hy) hw.2.1)
   · intro hy
-    rw [annulusMap_embedding.isInducing.closure_eq_preimage_closure_image]
+    rw [q12.isInducing.closure_eq_preimage_closure_image]
     have hy' : k.2 = 0 ∨ k.2 = 1 := by simpa only [hky] using hy
     have hMk : k ∈ closure M := by
-      rw [show M = (Ioo a b ∩ H) ×ˢ (T \ J) from rfl, closure_prod_eq]
+      rw [show M = (Ioo a b ∩ H) ×ˢ (T \ q0) from rfl, closure_prod_eq]
       exact ⟨subset_closure ⟨hk.1, hkH⟩, hTend hy'⟩
     have hlam := mem_closure_image (e.continuousAt (hWs ⟨hk.1, hkT⟩)) hMk
-    change annulusMap (f p) ∈ closure (annulusMap '' (range f)ᶜ)
+    change q6 (f p) ∈ closure (q6 '' (range f)ᶜ)
     apply closure_mono (image_mono (sdiff_subset_compl N (range f)))
     rwa [hEq, ← he]
 
-private theorem local_exterior {f : square → cylinder} (hf : IsEmbedding f)
+private theorem q29 {f : square → cylinder} (hf : IsEmbedding f)
     (hs : smoothImmersion f) (hl : MapsTo f leftEdge lowerRim)
     (hr : MapsTo f rightEdge upperRim)
     (hb : MapsTo f (squareBoundary \ (leftEdge ∪ rightEdge)) cylinderInterior) (p : square) :
@@ -510,10 +510,10 @@ private theorem local_exterior {f : square → cylinder} (hf : IsEmbedding f)
       (p.val.2 ∈ Ioo 0 1 → N ⊆ range f) ∧
       (p.val.2 = 0 ∨ p.val.2 = 1 → f p ∈ closure (range f)ᶜ) := by
   obtain ⟨g, e, U, hU, hpU, hUs, hg, hgEq, hep, heNorm, heDiff, heInj, heSq⟩ :=
-    local_annulus_model hf hs p
+    q21 hf hs p
   have hgAt := hg.contDiffAt (hU.mem_nhds hpU)
   by_cases hx : p.val.1 = 0 ∨ p.val.1 = 1
-  · have hRim : ∀ y ∈ J, (p.val.1, y) ∈ U → (g (p.val.1, y)).1 = p.val.1 := by
+  · have hRim : ∀ y ∈ q0, (p.val.1, y) ∈ U → (g (p.val.1, y)).1 = p.val.1 := by
       intro y hy hyU
       let q : square := ⟨(p.val.1, y), ⟨p.property.1, hy⟩⟩
       change (g q.val).1 = _
@@ -526,35 +526,35 @@ private theorem local_exterior {f : square → cylinder} (hf : IsEmbedding f)
     have hNE : e p.val ≠ 0 := by
       rw [hep]
       intro h
-      have h' := norm_annulusMap (f p)
+      have h' := q7 (f p)
       rw [h, norm_zero] at h'
       linarith [(f p).property.1.1]
     have hD : fderiv ℝ (fun q => (g q).1) p.val ≠ 0 :=
-      height_deriv_ne_zero (hgAt.fst.differentiableAt one_ne_zero)
+      q22 (hgAt.fst.differentiableAt one_ne_zero)
         (heDiff.differentiableAt one_ne_zero) heInj hNE
         (Filter.Eventually.mono (show ∀ᶠ q in 𝓝 p.val, q ∈ U from hU.mem_nhds hpU) heNorm)
     obtain ⟨A, hpA, hA⟩ :=
-      rim_height_chart hU hpU p.property.2 hgAt.fst hD hRim
-    have hAJ (q : ℝ × ℝ) (hq : q ∈ U) (hsq : q ∈ square) : (g q).1 ∈ J := by
+      q23 hU hpU p.property.2 hgAt.fst hD hRim
+    have hAJ (q : ℝ × ℝ) (hq : q ∈ U) (hsq : q ∈ square) : (g q).1 ∈ q0 := by
       rw [hgEq ⟨q, hsq⟩ hq]
       exact (f ⟨q, hsq⟩).property.1
     obtain ⟨a, b, c, d, hk, hbox, hboxSq⟩ :=
-      rim_box hU hpU p.property hx hg.continuousOn.fst hAJ hRim hpA
+      q25 hU hpU p.property hx hg.continuousOn.fst hAJ hRim hpA
         (congrFun hA)
     let E := A.symm.trans e
-    have hE : E (A p.val) = annulusMap (f p) := by
+    have hE : E (A p.val) = q6 (f p) := by
       change e (A.symm (A p.val)) = _
       rw [A.left_inv hpA, hep]
-    have hk₁ : (A p.val).1 ∈ J := by rw [congrFun hA]; exact hAJ _ hpU p.property
+    have hk₁ : (A p.val).1 ∈ q0 := by rw [congrFun hA]; exact hAJ _ hpU p.property
     have hk₂ : (A p.val).2 = p.val.2 := by rw [congrFun hA]
-    refine patch_from_box hE hk hk₂ (fun w hw => ?_) (convex_Icc 0 1) hk₁ (fun w hw => ?_)
+    refine q28 hE hk hk₂ (fun w hw => ?_) (convex_Icc 0 1) hk₁ (fun w hw => ?_)
     · exact ⟨(hbox w hw).1, hUs (hbox w hw).2⟩
     · obtain ⟨hwA, hwU⟩ := hbox w hw
       have hEq : A (A.symm w) = w := A.right_inv hwA
       rw [congrFun hA] at hEq
       have hh : (g (A.symm w)).1 = w.1 := congrArg Prod.fst hEq
-      change (e (A.symm w) ∈ annulus ∧ e (A.symm w) ∉ range (annulusMap ∘ f)) ↔ _
-      rw [mem_annulus_iff_height (heNorm _ hwU), heSq _ hwU, hh]
+      change (e (A.symm w) ∈ q3 ∧ e (A.symm w) ∉ range (q6 ∘ f)) ↔ _
+      rw [q27 (heNorm _ hwU), heSq _ hwU, hh]
       constructor
       · rintro ⟨hwJ, hwN⟩
         exact ⟨hwJ, fun hy => hwN ((hboxSq w hw hwJ).2 hy)⟩
@@ -565,17 +565,17 @@ private theorem local_exterior {f : square → cylinder} (hf : IsEmbedding f)
         lt_of_le_of_ne p.property.1.2 (fun h => hx (Or.inr h))⟩
     by_cases hy : p.val.2 ∈ Ioo (0 : ℝ) 1
     · let W := U ∩ (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1)
-      let N := annulusMap ⁻¹' (e '' W)
+      let N := q6 ⁻¹' (e '' W)
       have hWs : W ⊆ e.source := inter_subset_left.trans hUs
       have hNopen : IsOpen N := ((e.isOpen_image_iff_of_subset_source hWs).2
-        (hU.inter (isOpen_Ioo.prod isOpen_Ioo))).preimage continuous_annulusMap
+        (hU.inter (isOpen_Ioo.prod isOpen_Ioo))).preimage q9
       have hNp : f p ∈ N := ⟨p.val, ⟨hpU, ⟨hxi, hy⟩⟩, hep⟩
       have hSub : N ⊆ range f := by
         intro r hr
         obtain ⟨q, hq, heq⟩ := hr
         have hqS : q ∈ square := ⟨Ioo_subset_Icc_self hq.2.1, Ioo_subset_Icc_self hq.2.2⟩
         obtain ⟨s, hs⟩ := (heSq q hq.1).2 hqS
-        exact ⟨s, annulusMap_embedding.injective (hs.trans heq)⟩
+        exact ⟨s, q12.injective (hs.trans heq)⟩
       refine ⟨N, hNopen, hNp, ?_, fun _ => hSub, ?_⟩
       · rw [sdiff_eq_empty.mpr hSub]
         exact isPreconnected_empty
@@ -588,7 +588,7 @@ private theorem local_exterior {f : square → cylinder} (hf : IsEmbedding f)
         have hc : IsClosed square := isClosed_Icc.prod isClosed_Icc
         rw [frontier, hc.closure_eq]
         refine ⟨p.property, ?_⟩
-        change p.val ∉ interior (J ×ˢ J)
+        change p.val ∉ interior (q0 ×ˢ q0)
         rw [interior_prod_eq, interior_Icc]
         exact fun hp => hy hp.2
       have hfI : (f p).val.1 ∈ Ioo (0 : ℝ) 1 := hb hpB
@@ -597,28 +597,28 @@ private theorem local_exterior {f : square → cylinder} (hf : IsEmbedding f)
         hgAt.fst.continuousAt (isOpen_Ioo.mem_nhds hgI)
       have hX : {q : ℝ × ℝ | q.1 ∈ Ioo (0 : ℝ) 1} ∈ 𝓝 p.val :=
         continuous_fst.continuousAt (isOpen_Ioo.mem_nhds hxi)
-      obtain ⟨a, b, c, d, hk, hbox⟩ := exists_box
+      obtain ⟨a, b, c, d, hk, hbox⟩ := q24
         (inter_mem (hU.mem_nhds hpU) (inter_mem hG hX))
-      refine patch_from_box hep hk rfl (fun w hw => hUs (hbox hw).1)
+      refine q28 hep hk rfl (fun w hw => hUs (hbox hw).1)
         (convex_univ (𝕜 := ℝ)) (mem_univ p.val.1) ?_
       intro w hw
       have h := hbox hw
-      have hfJ : (g w).1 ∈ J := Ioo_subset_Icc_self h.2.1
-      have hwJ : w.1 ∈ J := Ioo_subset_Icc_self h.2.2
-      change (e w ∈ annulus ∧ e w ∉ range (annulusMap ∘ f)) ↔ _
-      rw [mem_annulus_iff_height (heNorm _ h.1), heSq _ h.1]
-      change ((g w).1 ∈ J ∧ ¬ (w.1 ∈ J ∧ w.2 ∈ J)) ↔ _
+      have hfJ : (g w).1 ∈ q0 := Ioo_subset_Icc_self h.2.1
+      have hwJ : w.1 ∈ q0 := Ioo_subset_Icc_self h.2.2
+      change (e w ∈ q3 ∧ e w ∉ range (q6 ∘ f)) ↔ _
+      rw [q27 (heNorm _ h.1), heSq _ h.1]
+      change ((g w).1 ∈ q0 ∧ ¬ (w.1 ∈ q0 ∧ w.2 ∈ q0)) ↔ _
       simp [hfJ, hwJ]
 
-private theorem interval_endpoints : (0 : unitInterval) < 1 :=
+private theorem q30 : (0 : unitInterval) < 1 :=
   show (0 : ℝ) < 1 from zero_lt_one
 
-private theorem preconnected_arc_compl {i : unitInterval → Circle} (hc : Continuous i)
+private theorem q31 {i : unitInterval → Circle} (hc : Continuous i)
     (hi : Function.Injective i) :
     IsConnected (range i)ᶜ ∧ i 0 ∈ closure (range i)ᶜ ∧ i 1 ∈ closure (range i)ᶜ := by
   let x := i 0
   let y := i 1
-  have hxy : x ≠ y := hi.ne interval_endpoints.ne
+  have hxy : x ≠ y := hi.ne q30.ne
   let A := range (Circle.path x y)
   let B := range (Circle.path y x)
   have hA : IsClosed A := (isCompact_range (Circle.path x y).continuous).isClosed
@@ -673,13 +673,13 @@ private theorem preconnected_arc_compl {i : unitInterval → Circle} (hc : Conti
   have hGap {u v : Circle} (huv : u ≠ v) (h : range i = range (Circle.path u v)) :
       IsConnected (range i)ᶜ ∧ u ∈ closure (range i)ᶜ ∧ v ∈ closure (range i)ᶜ := by
     rw [h, Circle.compl_range_path huv]
-    have hC := (isConnected_Ioo interval_endpoints).image _ (Circle.path v u).continuous.continuousOn
+    have hC := (isConnected_Ioo q30).image _ (Circle.path v u).continuous.continuousOn
     have hClosure₀ : (0 : unitInterval) ∈ closure (Ioo (0 : unitInterval) 1) := by
-      rw [closure_Ioo interval_endpoints.ne]
-      exact ⟨le_rfl, interval_endpoints.le⟩
+      rw [closure_Ioo q30.ne]
+      exact ⟨le_rfl, q30.le⟩
     have hClosure₁ : (1 : unitInterval) ∈ closure (Ioo (0 : unitInterval) 1) := by
-      rw [closure_Ioo interval_endpoints.ne]
-      exact ⟨interval_endpoints.le, le_rfl⟩
+      rw [closure_Ioo q30.ne]
+      exact ⟨q30.le, le_rfl⟩
     have h₀ := mem_closure_image (Circle.path v u).continuous.continuousAt hClosure₀
     have h₁ := mem_closure_image (Circle.path v u).continuous.continuousAt hClosure₁
     rw [(Circle.path v u).source] at h₀
@@ -691,32 +691,32 @@ private theorem preconnected_arc_compl {i : unitInterval → Circle} (hc : Conti
       (hArc hxy.symm (mem_range_self 1) (mem_range_self 0) (hAll hb hxB hyB))
     exact ⟨h, hx', hy'⟩
 
-private def squarePoint (x y : unitInterval) : square :=
+private def q32 (x y : unitInterval) : square :=
   ⟨(x.val, y.val), ⟨x.property, y.property⟩⟩
 
-private theorem continuous_squarePoint_left (y : unitInterval) :
-    Continuous (fun x => squarePoint x y) := by unfold squarePoint; fun_prop
+private theorem q33 (y : unitInterval) :
+    Continuous (fun x => q32 x y) := by unfold q32; fun_prop
 
-private theorem continuous_squarePoint_right (x : unitInterval) :
-    Continuous (squarePoint x) := by unfold squarePoint; fun_prop
+private theorem q34 (x : unitInterval) :
+    Continuous (q32 x) := by unfold q32; fun_prop
 
-private def cylinderPoint (x : unitInterval) (z : Circle) : cylinder :=
+private def q35 (x : unitInterval) (z : Circle) : cylinder :=
   ⟨(x.val, z.val), ⟨x.property, z.property⟩⟩
 
-private theorem cylinder_preconnected : PreconnectedSpace cylinder := by
-  have hc : Continuous (fun p : unitInterval × Circle => cylinderPoint p.1 p.2) := by
-    unfold cylinderPoint
+private theorem q36 : PreconnectedSpace cylinder := by
+  have hc : Continuous (fun p : unitInterval × Circle => q35 p.1 p.2) := by
+    unfold q35
     change Continuous (fun p : unitInterval × Circle =>
       (⟨(p.1.val, p.2.val), ⟨p.1.property, p.2.property⟩⟩ : cylinder))
     exact ((continuous_subtype_val.comp continuous_fst).prodMk
       (show Continuous (fun p : unitInterval × Circle => p.2.val) from
         continuous_subtype_val.comp continuous_snd)).subtype_mk _
-  have hsurj : Function.Surjective (fun p : unitInterval × Circle => cylinderPoint p.1 p.2) := by
+  have hsurj : Function.Surjective (fun p : unitInterval × Circle => q35 p.1 p.2) := by
     intro p
     exact ⟨(⟨p.val.1, p.property.1⟩, ⟨p.val.2, p.property.2⟩), Subtype.ext rfl⟩
   exact ⟨hsurj.range_eq ▸ isPreconnected_range hc⟩
 
-private theorem lower_rim_preimage {f : square → cylinder} (hf : IsEmbedding f)
+private theorem q37 {f : square → cylinder} (hf : IsEmbedding f)
     (hs : smoothImmersion f) (hr : MapsTo f rightEdge upperRim)
     (hb : MapsTo f (squareBoundary \ (leftEdge ∪ rightEdge)) cylinderInterior)
     {p : square} (hp : (f p).val.1 = 0) : p.val.1 = 0 := by
@@ -736,7 +736,7 @@ private theorem lower_rim_preimage {f : square → cylinder} (hf : IsEmbedding f
       exact ⟨p.property, h⟩
     have hb' : (f p).val.1 ∈ Ioo (0 : ℝ) 1 := hb hbd
     exact hb'.1.ne hp.symm
-  obtain ⟨g, e, U, hU, hpU, hUs, _, _, hep, _, _, _, heSq⟩ := local_annulus_model hf hs p
+  obtain ⟨g, e, U, hU, hpU, hUs, _, _, hep, _, _, _, heSq⟩ := q21 hf hs p
   let W := U ∩ interior square
   have hWs : W ⊆ e.source := inter_subset_left.trans hUs
   have hWO : IsOpen (e '' W) := (e.isOpen_image_iff_of_subset_source hWs).2
@@ -745,48 +745,48 @@ private theorem lower_rim_preimage {f : square → cylinder} (hf : IsEmbedding f
     rintro z ⟨q, hq, rfl⟩
     obtain ⟨r, hr⟩ := (heSq q hq.1).2 (interior_subset hq.2)
     rw [← hr]
-    have ha : ‖annulusMap (f r)‖ ∈ Icc (1 : ℝ) 2 := mem_annulusMap (f r)
+    have ha : ‖q6 (f r)‖ ∈ Icc (1 : ℝ) 2 := q8 (f r)
     exact fun h => not_lt_of_ge ha.1 (by simpa [Metric.mem_ball, dist_zero_right] using h)
-  have hpW : annulusMap (f p) ∈ e '' W := ⟨p.val, ⟨hpU, hInt⟩, hep⟩
+  have hpW : q6 (f p) ∈ e '' W := ⟨p.val, ⟨hpU, hInt⟩, hep⟩
   have h' := (interior_maximal hWsub hWO) hpW
   rw [interior_compl, closure_ball _ one_ne_zero] at h'
   apply h'
-  rw [Metric.mem_closedBall, dist_zero_right, norm_annulusMap, hp, add_zero]
+  rw [Metric.mem_closedBall, dist_zero_right, q7, hp, add_zero]
 
-private theorem lower_gap {f : square → cylinder} (hf : IsEmbedding f) (hs : smoothImmersion f)
+private theorem q38 {f : square → cylinder} (hf : IsEmbedding f) (hs : smoothImmersion f)
     (hl : MapsTo f leftEdge lowerRim) (hr : MapsTo f rightEdge upperRim)
     (hb : MapsTo f (squareBoundary \ (leftEdge ∪ rightEdge)) cylinderInterior) :
     ∃ G : Set cylinder, IsConnected G ∧ G ⊆ (range f)ᶜ ∧
-      f (squarePoint 0 0) ∈ closure G ∧ f (squarePoint 0 1) ∈ closure G := by
+      f (q32 0 0) ∈ closure G ∧ f (q32 0 1) ∈ closure G := by
   let i : unitInterval → Circle := fun t =>
-    ⟨(f (squarePoint 0 t)).val.2, (f (squarePoint 0 t)).property.2⟩
+    ⟨(f (q32 0 t)).val.2, (f (q32 0 t)).property.2⟩
   have hiC : Continuous i := by
     exact (continuous_snd.comp (continuous_subtype_val.comp
-      (hf.continuous.comp (continuous_squarePoint_right 0)))).subtype_mk _
-  have hL (t : unitInterval) : (f (squarePoint 0 t)).val.1 = 0 := hl rfl
+      (hf.continuous.comp (q34 0)))).subtype_mk _
+  have hL (t : unitInterval) : (f (q32 0 t)).val.1 = 0 := hl rfl
   have hiI : Function.Injective i := by
     intro a b hab
-    have heq : f (squarePoint 0 a) = f (squarePoint 0 b) :=
+    have heq : f (q32 0 a) = f (q32 0 b) :=
       Subtype.ext (Prod.ext ((hL a).trans (hL b).symm) (congrArg Subtype.val hab))
     exact Subtype.ext (congrArg (fun p : square => p.val.2) (hf.injective heq))
-  obtain ⟨hC, h₀, h₁⟩ := preconnected_arc_compl hiC hiI
-  let k := cylinderPoint 0
+  obtain ⟨hC, h₀, h₁⟩ := q31 hiC hiI
+  let k := q35 0
   have hk : Continuous k := by
     exact (continuous_const.prodMk (show Continuous (fun z : Circle => z.val) from
       continuous_subtype_val)).subtype_mk _
-  have hki (t : unitInterval) : k (i t) = f (squarePoint 0 t) :=
+  have hki (t : unitInterval) : k (i t) = f (q32 0 t) :=
     Subtype.ext (Prod.ext (hL t).symm rfl)
   let G := k '' (range i)ᶜ
   refine ⟨G, hC.image k hk.continuousOn, ?_, ?_, ?_⟩
   · rintro z ⟨w, hw, rfl⟩ ⟨p, hp⟩
     have hp0 : (f p).val.1 = 0 :=
       congrArg (fun r : cylinder => r.val.1) hp
-    have hpx := lower_rim_preimage hf hs hr hb hp0
+    have hpx := q37 hf hs hr hb hp0
     let t : unitInterval := ⟨p.val.2, p.property.2⟩
-    have hq : squarePoint 0 t = p := Subtype.ext (Prod.ext hpx.symm rfl)
+    have hq : q32 0 t = p := Subtype.ext (Prod.ext hpx.symm rfl)
     apply hw
     refine ⟨t, Circle.ext ?_⟩
-    change (f (squarePoint 0 t)).val.2 = w.val
+    change (f (q32 0 t)).val.2 = w.val
     rw [hq]
     exact congrArg (fun r : cylinder => r.val.2) hp
   · rw [← hki]
@@ -796,7 +796,7 @@ private theorem lower_gap {f : square → cylinder} (hf : IsEmbedding f) (hs : s
 
 /-- If the common boundary lies on a connected part of the closure of the exterior, and
 each boundary point has a single local exterior side, then the exterior is connected. -/
-private theorem connected_exterior {X : Type*} [TopologicalSpace X] [PreconnectedSpace X]
+private theorem q39 {X : Type*} [TopologicalSpace X] [PreconnectedSpace X]
     {K Γ : Set X} (hK : IsClosed K) (hKn : K.Nonempty) (hDn : Kᶜ.Nonempty)
     (hLocal : ∀ x ∈ K, ∃ N : Set X, IsOpen N ∧ x ∈ N ∧ IsPreconnected (N \ K))
     (hΓ : IsPreconnected Γ) (hΓD : Γ ⊆ closure Kᶜ) (hΓF : K ∩ closure Kᶜ ⊆ Γ) :
@@ -864,37 +864,37 @@ private theorem connected_exterior {X : Type*} [TopologicalSpace X] [Preconnecte
     rw [he, empty_union] at hAB
     exact hAB ▸ (show B ⊆ V from inter_subset_right)
 
-private theorem complement_connected {f : square → cylinder} (hf : IsEmbedding f)
+private theorem q40 {f : square → cylinder} (hf : IsEmbedding f)
     (hs : smoothImmersion f) (hl : MapsTo f leftEdge lowerRim)
     (hr : MapsTo f rightEdge upperRim)
     (hb : MapsTo f (squareBoundary \ (leftEdge ∪ rightEdge)) cylinderInterior) :
     IsConnected (range f)ᶜ := by
-  let : PreconnectedSpace cylinder := cylinder_preconnected
-  let : CompactSpace square := isCompact_iff_compactSpace.mp square_compact
-  obtain ⟨G, hGC, hGD, hG₀, hG₁⟩ := lower_gap hf hs hl hr hb
-  let E₀ := range (fun t : unitInterval => f (squarePoint t 0))
-  let E₁ := range (fun t : unitInterval => f (squarePoint t 1))
+  let : PreconnectedSpace cylinder := q36
+  let : CompactSpace square := isCompact_iff_compactSpace.mp q1
+  obtain ⟨G, hGC, hGD, hG₀, hG₁⟩ := q38 hf hs hl hr hb
+  let E₀ := range (fun t : unitInterval => f (q32 t 0))
+  let E₁ := range (fun t : unitInterval => f (q32 t 1))
   let Γ := E₀ ∪ closure G ∪ E₁
   have hE₀ : IsPreconnected E₀ := isPreconnected_range
-    (hf.continuous.comp (continuous_squarePoint_left 0))
+    (hf.continuous.comp (q33 0))
   have hE₁ : IsPreconnected E₁ := isPreconnected_range
-    (hf.continuous.comp (continuous_squarePoint_left 1))
+    (hf.continuous.comp (q33 1))
   have hΓ : IsPreconnected Γ :=
-    ((hE₀.union (f (squarePoint 0 0)) (mem_range_self 0) hG₀ hGC.2.closure).union
-      (f (squarePoint 0 1)) (Or.inr hG₁) (mem_range_self 0) hE₁)
-  have hLocal (p : square) := local_exterior hf hs hl hr hb p
-  refine connected_exterior (isCompact_range hf.continuous).isClosed
-    ⟨f (squarePoint 0 0), mem_range_self _⟩ (hGC.1.mono hGD)
+    ((hE₀.union (f (q32 0 0)) (mem_range_self 0) hG₀ hGC.2.closure).union
+      (f (q32 0 1)) (Or.inr hG₁) (mem_range_self 0) hE₁)
+  have hLocal (p : square) := q29 hf hs hl hr hb p
+  refine q39 (isCompact_range hf.continuous).isClosed
+    ⟨f (q32 0 0), mem_range_self _⟩ (hGC.1.mono hGD)
     (Γ := Γ) ?_ hΓ ?_ ?_
   · rintro x ⟨p, rfl⟩
     obtain ⟨N, hNo, hpN, hN, _⟩ := hLocal p
     exact ⟨N, hNo, hpN, hN⟩
   · apply union_subset (union_subset ?_ (closure_mono hGD)) ?_
     · rintro x ⟨t, rfl⟩
-      obtain ⟨_, _, _, _, _, h⟩ := hLocal (squarePoint t 0)
+      obtain ⟨_, _, _, _, _, h⟩ := hLocal (q32 t 0)
       exact h (Or.inl rfl)
     · rintro x ⟨t, rfl⟩
-      obtain ⟨_, _, _, _, _, h⟩ := hLocal (squarePoint t 1)
+      obtain ⟨_, _, _, _, _, h⟩ := hLocal (q32 t 1)
       exact h (Or.inr rfl)
   · rintro x ⟨⟨p, rfl⟩, hp⟩
     have hy : p.val.2 = 0 ∨ p.val.2 = 1 := by
@@ -906,9 +906,9 @@ private theorem complement_connected {f : square → cylinder} (hf : IsEmbedding
       exact hq (hNi hy hqN)
     let t : unitInterval := ⟨p.val.1, p.property.1⟩
     rcases hy with hy | hy
-    · have he : squarePoint t 0 = p := Subtype.ext (Prod.ext rfl hy.symm)
+    · have he : q32 t 0 = p := Subtype.ext (Prod.ext rfl hy.symm)
       exact Or.inl (Or.inl ⟨t, congrArg f he⟩)
-    · have he : squarePoint t 1 = p := Subtype.ext (Prod.ext rfl hy.symm)
+    · have he : q32 t 1 = p := Subtype.ext (Prod.ext rfl hy.symm)
       exact Or.inr ⟨t, congrArg f he⟩
 
 end OMA.S_mo_479839
@@ -917,4 +917,4 @@ open OMA.S_mo_479839
 
 theorem OMA.solution : type_of% @OMA.S_mo_479839.main := by
   intro f
-  exact complement_connected (f := f)
+  exact q40 (f := f)

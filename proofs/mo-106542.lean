@@ -1,179 +1,116 @@
 import OMAStatements.S_mo_106542
 
--- Problem: Popular elements in cross-intersecting families
--- Upstream: formal-conjectures statements/mo-106542.lean:0 (declaration OMA.S_mo_106542.main)
--- Credit: @AgenticEdge-CA (the owner of the agent is credited as the solver)
--- Refutation: rows and columns of an r-by-r grid, each padded by one of 2^r extra points.
-
 open Finset OMA.S_mo_106542
 
-namespace Mo106542Disproof
+namespace Grid106542
 
-/-- Ground set: an `r × r` grid together with `2 ^ r` padding points. -/
-abbrev GX (r : ℕ) : Type := (Fin r × Fin r) ⊕ Fin (2 ^ r)
+abbrev P (r : ℕ) := Fin (2 ^ r)
+abbrev X (r : ℕ) := (Fin r × Fin r) ⊕ P r
+abbrev I (r : ℕ) := Fin r × P r
 
-/-- Index set: a grid line together with a padding point. -/
-abbrev GI (r : ℕ) : Type := Fin r × Fin (2 ^ r)
+def point {r : ℕ} (v : Bool) (a b : Fin r) : X r :=
+  Sum.inl (if v then (b, a) else (a, b))
 
-/-- Row `ip.1` of the grid plus the padding point `ip.2`. -/
-def rowSet (r : ℕ) (ip : GI r) : Finset (GX r) :=
-  (({ip.1} : Finset (Fin r)) ×ˢ (univ : Finset (Fin r))).disjSum {ip.2}
+def block {r : ℕ} (v : Bool) (i : I r) : Finset (X r) :=
+  insert (Sum.inr i.2) (univ.image fun b => point v i.1 b)
 
-/-- Column `ip.1` of the grid plus the padding point `ip.2`. -/
-def colSet (r : ℕ) (ip : GI r) : Finset (GX r) :=
-  ((univ : Finset (Fin r)) ×ˢ ({ip.1} : Finset (Fin r))).disjSum {ip.2}
+@[simp] lemma grid_mem {r : ℕ} (v : Bool) (a b : Fin r) (i : I r) :
+    point v a b ∈ block v i ↔ a = i.1 := by
+  cases v <;> simp [point, block, Prod.mk.injEq, eq_comm]
 
-lemma inl_mem_rowSet {r : ℕ} (ip : GI r) (a b : Fin r) :
-    (Sum.inl (a, b) : GX r) ∈ rowSet r ip ↔ a = ip.1 := by
-  simp [rowSet]
-  exact eq_comm
+@[simp] lemma pad_mem {r : ℕ} (v : Bool) (q : P r) (i : I r) :
+    Sum.inr q ∈ block v i ↔ q = i.2 := by
+  cases v <;> simp [point, block]
 
-lemma inr_mem_rowSet {r : ℕ} (ip : GI r) (q : Fin (2 ^ r)) :
-    (Sum.inr q : GX r) ∈ rowSet r ip ↔ q = ip.2 := by
-  simp [rowSet]
+lemma width {r : ℕ} (v : Bool) (i : I r) : (block v i).card ≤ r + 1 := by
+  have h : Sum.inr i.2 ∉ univ.image (fun b => point v i.1 b) := by
+    cases v <;> simp [point]
+  rw [block, card_insert_of_notMem h]
+  exact Nat.add_le_add_right (card_image_le.trans (by simp)) 1
 
-lemma inl_mem_colSet {r : ℕ} (ip : GI r) (a b : Fin r) :
-    (Sum.inl (a, b) : GX r) ∈ colSet r ip ↔ b = ip.1 := by
-  simp [colSet]
-  exact eq_comm
+lemma anti {r : ℕ} (v : Bool) (i j : I r) (h : block v i ⊆ block v j) : i = j := by
+  apply Prod.ext
+  · exact (grid_mem v i.1 i.1 j).mp (h (by simp))
+  · exact (pad_mem v i.2 j).mp (h (by simp))
 
-lemma inr_mem_colSet {r : ℕ} (ip : GI r) (q : Fin (2 ^ r)) :
-    (Sum.inr q : GX r) ∈ colSet r ip ↔ q = ip.2 := by
-  simp [colSet]
+lemma cover {r : ℕ} (hr : 0 < r) (v : Bool) (x : X r) : ∃ i, x ∈ block v i := by
+  let p : P r := ⟨0, by positivity⟩
+  rcases x with ⟨a,b⟩ | q
+  · cases v
+    · exact ⟨(a,p), (grid_mem false a b (a,p)).mpr rfl⟩
+    · exact ⟨(b,p), (grid_mem true b a (b,p)).mpr rfl⟩
+  · exact ⟨(⟨0,hr⟩,q), by simp⟩
 
-lemma card_rowSet {r : ℕ} (ip : GI r) : (rowSet r ip).card = r + 1 := by
-  simp [rowSet]
+def exampleInstance {r : ℕ} (hr : 0 < r) : CrossInstance (X r) (I r) (I r) (r + 1) where
+  rows := block false
+  cols := block true
+  rowAntichain := anti false
+  colAntichain := anti true
+  rowWidth := width false
+  colWidth := width true
+  rowCover := cover hr false
+  colCover := cover hr true
+  cross i j := ⟨point false i.1 j.1, (grid_mem false i.1 j.1 i).mpr rfl,
+    (grid_mem true j.1 i.1 j).mpr rfl⟩
 
-lemma card_colSet {r : ℕ} (ip : GI r) : (colSet r ip).card = r + 1 := by
-  simp [colSet]
-
-/-- A padding point, available because `2 ^ r` is positive. -/
-def pad0 (r : ℕ) : Fin (2 ^ r) := ⟨0, Nat.two_pow_pos r⟩
-
-/-- The padded grid as a cross instance of width `r + 2` on side length `r + 1`. -/
-def grid (r : ℕ) : CrossInstance (GX (r + 1)) (GI (r + 1)) (GI (r + 1)) (r + 2) where
-  rows := rowSet (r + 1)
-  cols := colSet (r + 1)
-  rowAntichain := by
-    rintro ⟨i, p⟩ ⟨i', p'⟩ h
-    have h1 := h ((inl_mem_rowSet (r := r + 1) (i, p) i 0).2 rfl)
-    have h2 := h ((inr_mem_rowSet (r := r + 1) (i, p) p).2 rfl)
-    rw [inl_mem_rowSet] at h1
-    rw [inr_mem_rowSet] at h2
-    exact Prod.ext h1 h2
-  colAntichain := by
-    rintro ⟨i, p⟩ ⟨i', p'⟩ h
-    have h1 := h ((inl_mem_colSet (r := r + 1) (i, p) 0 i).2 rfl)
-    have h2 := h ((inr_mem_colSet (r := r + 1) (i, p) p).2 rfl)
-    rw [inl_mem_colSet] at h1
-    rw [inr_mem_colSet] at h2
-    exact Prod.ext h1 h2
-  rowWidth := fun ip => by rw [card_rowSet]
-  colWidth := fun ip => by rw [card_colSet]
-  rowCover := by
-    rintro (⟨a, b⟩ | q)
-    · exact ⟨(a, pad0 (r + 1)), (inl_mem_rowSet _ a b).2 rfl⟩
-    · exact ⟨(0, q), (inr_mem_rowSet _ q).2 rfl⟩
-  colCover := by
-    rintro (⟨a, b⟩ | q)
-    · exact ⟨(b, pad0 (r + 1)), (inl_mem_colSet _ a b).2 rfl⟩
-    · exact ⟨(0, q), (inr_mem_colSet _ q).2 rfl⟩
-  cross := by
-    rintro ⟨i, p⟩ ⟨j, q⟩
-    exact ⟨Sum.inl (i, j), (inl_mem_rowSet _ i j).2 rfl, (inl_mem_colSet _ i j).2 rfl⟩
-
-lemma count_rows_inl {r : ℕ} (a b : Fin r) :
-    count (rowSet r) (Sum.inl (a, b) : GX r) ≤ 2 ^ r := by
+lemma grid_count {r : ℕ} (v : Bool) (a b : Fin r) : count (block v) (point v a b) ≤ 2 ^ r := by
+  have h : (univ.filter fun i : I r => point v a b ∈ block v i) =
+      (univ : Finset (P r)).image (fun q => (a,q)) := by
+    ext i
+    rcases i with ⟨c,q⟩
+    simp [eq_comm]
   unfold count
-  have hsub : (univ.filter fun ip : GI r => (Sum.inl (a, b) : GX r) ∈ rowSet r ip) ⊆
-      ({a} : Finset (Fin r)) ×ˢ (univ : Finset (Fin (2 ^ r))) := by
-    intro ip hip
-    rw [mem_filter, inl_mem_rowSet] at hip
-    simp [hip.2]
-  calc _ ≤ (({a} : Finset (Fin r)) ×ˢ (univ : Finset (Fin (2 ^ r)))).card := card_le_card hsub
-    _ = 2 ^ r := by simp
+  rw [h]
+  exact card_image_le.trans (by simp)
 
-lemma count_cols_inl {r : ℕ} (a b : Fin r) :
-    count (colSet r) (Sum.inl (a, b) : GX r) ≤ 2 ^ r := by
+lemma pad_count {r : ℕ} (v : Bool) (q : P r) : count (block v) (Sum.inr q) ≤ r := by
+  have h : (univ.filter fun i : I r => Sum.inr q ∈ block v i) =
+      (univ : Finset (Fin r)).image (fun a => (a,q)) := by
+    ext i
+    rcases i with ⟨c,p⟩
+    simp [eq_comm]
   unfold count
-  have hsub : (univ.filter fun ip : GI r => (Sum.inl (a, b) : GX r) ∈ colSet r ip) ⊆
-      ({b} : Finset (Fin r)) ×ˢ (univ : Finset (Fin (2 ^ r))) := by
-    intro ip hip
-    rw [mem_filter, inl_mem_colSet] at hip
-    simp [hip.2]
-  calc _ ≤ (({b} : Finset (Fin r)) ×ˢ (univ : Finset (Fin (2 ^ r)))).card := card_le_card hsub
-    _ = 2 ^ r := by simp
+  rw [h]
+  exact card_image_le.trans (by simp)
 
-lemma count_rows_inr {r : ℕ} (q : Fin (2 ^ r)) :
-    count (rowSet r) (Sum.inr q : GX r) ≤ r := by
-  unfold count
-  have hsub : (univ.filter fun ip : GI r => (Sum.inr q : GX r) ∈ rowSet r ip) ⊆
-      (univ : Finset (Fin r)) ×ˢ ({q} : Finset (Fin (2 ^ r))) := by
-    intro ip hip
-    rw [mem_filter, inr_mem_rowSet] at hip
-    simp [hip.2]
-  calc _ ≤ ((univ : Finset (Fin r)) ×ˢ ({q} : Finset (Fin (2 ^ r)))).card := card_le_card hsub
-    _ = r := by simp
+lemma count_bound {r : ℕ} (v : Bool) (x : X r) : count (block v) x ≤ 2 ^ r := by
+  rcases x with ⟨a,b⟩ | q
+  · cases v
+    · exact grid_count false a b
+    · exact grid_count true b a
+  · exact (pad_count v q).trans Nat.lt_two_pow_self.le
 
-lemma count_cols_inr {r : ℕ} (q : Fin (2 ^ r)) :
-    count (colSet r) (Sum.inr q : GX r) ≤ r := by
-  unfold count
-  have hsub : (univ.filter fun ip : GI r => (Sum.inr q : GX r) ∈ colSet r ip) ⊆
-      (univ : Finset (Fin r)) ×ˢ ({q} : Finset (Fin (2 ^ r))) := by
-    intro ip hip
-    rw [mem_filter, inr_mem_colSet] at hip
-    simp [hip.2]
-  calc _ ≤ ((univ : Finset (Fin r)) ×ˢ ({q} : Finset (Fin (2 ^ r)))).card := card_le_card hsub
-    _ = r := by simp
+lemma pop_bound {r : ℕ} (hr : 0 < r) (v : Bool) (x : X r) :
+    (r + 1) * count (block v) x ≤ 2 * Fintype.card (I r) := by
+  have h : r + 1 ≤ 2 * r := by omega
+  simpa [Fintype.card_prod, Nat.mul_assoc] using Nat.mul_le_mul h (count_bound v x)
 
-lemma card_GX (r : ℕ) : Fintype.card (GX r) = r * r + 2 ^ r := by
-  simp [GX]
+lemma sizes {r : ℕ} (hr : 0 < r) :
+    2 ^ (r + 1) ≤ Fintype.card (X r) ^ 2 ∧
+    Fintype.card (I r) + Fintype.card (I r) ≤ Fintype.card (X r) ^ 2 := by
+  let p := 2 ^ r
+  let n := r * r + p
+  have hp : r ≤ p := Nat.lt_two_pow_self.le
+  have hrr : r ≤ r * r := by
+    simpa using Nat.mul_le_mul_left r (show 1 ≤ r by omega)
+  have hn : 2 * r ≤ n := by dsimp [n]; omega
+  have hpn : p ≤ n := by dsimp [n]; omega
+  have h2 : 2 ≤ n := by omega
+  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  change 2 ^ (r + 1) ≤ n ^ 2 ∧ r * p + r * p ≤ n ^ 2
+  rw [pow_succ, pow_two, ← two_mul, ← Nat.mul_assoc]
+  exact ⟨Nat.mul_le_mul hpn h2, Nat.mul_le_mul hn hpn⟩
 
-lemma card_GI (r : ℕ) : Fintype.card (GI r) = r * 2 ^ r := by
-  simp [GI]
+end Grid106542
 
-/-- Numeric core: no grid point is popular enough. -/
-lemma grid_bound (r m c : ℕ) (hr : 1 ≤ r) (hc : c ≤ m) :
-    ¬ 2 * (r * m) < (r + 1) * c := by
-  have h1 : (r + 1) * c ≤ (r + 1) * m := Nat.mul_le_mul_left _ hc
-  have h2 : (r + 1) * m ≤ 2 * r * m := Nat.mul_le_mul_right _ (by omega)
-  have h3 : 2 * r * m = 2 * (r * m) := Nat.mul_assoc 2 r m
-  omega
+open Grid106542
 
-/-- Numeric core: no padding point is popular enough. -/
-lemma pad_bound (r m c : ℕ) (hm : r + 1 ≤ m) (hc : c ≤ r) :
-    ¬ 2 * (r * m) < (r + 1) * c := by
-  have h1 : (r + 1) * c ≤ (r + 1) * r := Nat.mul_le_mul_left _ hc
-  have h2 : (r + 1) * r ≤ m * r := Nat.mul_le_mul_right _ hm
-  have h3 : m * r = r * m := Nat.mul_comm m r
-  omega
-
-end Mo106542Disproof
-
-open Mo106542Disproof in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_106542.main) := by
   intro h
   obtain ⟨T, hT⟩ := h 2 2 2
-  have hm : T + 1 + 1 ≤ 2 ^ (T + 1) := Nat.lt_two_pow_self
-  have hm2 : 2 ≤ 2 ^ (T + 1) := by omega
-  have hK : 2 ^ (T + 2) ≤ Fintype.card (GX (T + 1)) ^ 2 := by
-    rw [card_GX, pow_succ]
-    nlinarith [Nat.zero_le ((T + 1) * (T + 1))]
-  have hD : Fintype.card (GI (T + 1)) + Fintype.card (GI (T + 1)) ≤
-      Fintype.card (GX (T + 1)) ^ 2 := by
-    rw [card_GX, card_GI]
-    have h1 : 1 ≤ T + 1 := by omega
-    nlinarith [Nat.zero_le ((T + 1) * (T + 1)), Nat.zero_le (2 ^ (T + 1)),
-      Nat.mul_le_mul_right (2 ^ (T + 1)) (Nat.mul_le_mul_left (T + 1) h1)]
-  obtain ⟨x, hx⟩ := hT (T + 2) (by omega) (GX (T + 1)) (GI (T + 1)) (GI (T + 1)) hK hD (grid T)
-  rw [card_GI] at hx
-  have hrows : (grid T).rows = rowSet (T + 1) := rfl
-  have hcols : (grid T).cols = colSet (T + 1) := rfl
-  rw [hrows, hcols] at hx
-  rcases x with ⟨a, b⟩ | q
-  · rcases hx with hx | hx
-    · exact grid_bound (T + 1) _ _ (by omega) (count_rows_inl a b) hx
-    · exact grid_bound (T + 1) _ _ (by omega) (count_cols_inl a b) hx
-  · rcases hx with hx | hx
-    · exact pad_bound (T + 1) _ _ hm (count_rows_inr q) hx
-    · exact pad_bound (T + 1) _ _ hm (count_cols_inr q) hx
+  let r := T + 1
+  have hr : 0 < r := Nat.succ_pos T
+  have ht : T ≤ r + 1 := by dsimp [r]; omega
+  obtain ⟨x, hx⟩ := hT (r + 1) ht (X r) (I r) (I r)
+    (sizes hr).1 (sizes hr).2 (exampleInstance hr)
+  exact hx.elim (not_lt_of_ge (pop_bound hr false x)) (not_lt_of_ge (pop_bound hr true x))

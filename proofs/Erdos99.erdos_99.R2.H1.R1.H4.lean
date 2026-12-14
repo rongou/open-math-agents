@@ -31,7 +31,7 @@ theorem arc_budget {T : ℝ} [Fact (0 < T)] {ι : Type*}
   let B : ι → Set (AddCircle T) := fun i => ball (x i) (r i)
   have hd : (↑s : Set ι).PairwiseDisjoint B := by
     intro i hi j hj hij
-    apply Set.disjoint_left.mpr
+    apply disjoint_left.mpr
     intro z hz hz'
     have hzi := Metric.mem_ball.mp hz
     have hzj := Metric.mem_ball.mp hz'
@@ -50,8 +50,6 @@ theorem arc_budget {T : ℝ} [Fact (0 < T)] {ι : Type*}
   rw [← ENNReal.ofReal_sum_of_nonneg (fun i hi => mul_nonneg (by norm_num) (hr i hi))] at hb
   have he := (ENNReal.ofReal_le_ofReal_iff (le_of_lt (Fact.out : 0 < T))).mp hb
   simpa only [Finset.mul_sum] using he
-
-
 
 theorem cosine_threshold {r s : ℝ} (hr : 1 ≤ r) (hs : 1 ≤ s)
     (hr' : r ^ 2 ≤ 4 / 3) (hs' : s ^ 2 ≤ 4 / 3) :
@@ -90,7 +88,6 @@ theorem cap_endpoint {p L t : ℝ} (hp : 3.14 ≤ p)
   have hD : (0.030 : ℝ) * 0.703 ≤ t * (1 - 6 / p * (L - 1)) :=
     mul_le_mul ht hC (by norm_num) (by linarith)
   linarith
-
 
 open Set Real
 
@@ -163,7 +160,7 @@ theorem arccos_adjCos_lip {L s : ℝ} (hL : L ^ 2 = 4/3) (hs : s ∈ Icc 1 L)
       (adjCos_deriv (by linarith [hu.1]) (by linarith [hs.1]))
   have hbound : ∀ u ∈ Icc (1:ℝ) L, ‖deriv f u‖ ≤ 1 := by
     intro u hu
-    rw [(hdiff u hu).deriv, Real.norm_eq_abs, abs_mul, abs_neg]
+    rw [(hdiff u hu).deriv, norm_eq_abs, abs_mul, abs_neg]
     have hb := adjCos_bounds hL hu hs
     have hsqrt := sqrt_response hb.1 hb.2
     have hd := cosine_threshold hu.1 hs.1 (by nlinarith [hu.1,hu.2])
@@ -171,7 +168,7 @@ theorem arccos_adjCos_lip {L s : ℝ} (hL : L ^ 2 = 4/3) (hs : s ∈ Icc 1 L)
     rw [abs_of_nonneg (by positivity),abs_of_nonneg hd.1]
     rw [div_mul_eq_mul_div,one_mul]
     exact (div_le_one (by linarith)).2 (hd.2.trans hsqrt.le)
-  simpa only [Real.norm_eq_abs,one_mul,f] using
+  simpa only [norm_eq_abs,one_mul,f] using
     Convex.norm_image_sub_le_of_norm_deriv_le
       (fun u hu => (hdiff u hu).differentiableAt) hbound (convex_Icc 1 L) hr ht
 
@@ -191,7 +188,6 @@ theorem angle_gap {L r s : ℝ} (hL : L ^ 2 = 4/3) (hr : r ∈ Icc 1 L)
   rw [abs_of_nonneg (sub_nonneg.mpr hr.1)] at hx
   rw [abs_of_nonneg (sub_nonneg.mpr hs.1)] at hy
   linarith
-
 
 open Set
 
@@ -232,8 +228,6 @@ theorem cap_charge {p L : ℝ} (f : ℝ → ℝ)
       rw [show a=1-b by linarith]
       ring
 
-
-
 open scoped InnerProductSpace
 
 theorem bad_bisector {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -268,7 +262,6 @@ theorem distant_no_cap {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ
   have hmul := mul_lt_mul_of_pos_right (show 2*‖x-p‖ < ‖q-p‖ by linarith) hq0
   nlinarith
 
-
 open Set Real MeasureTheory intervalIntegral
 
 noncomputable def capNorm (t : ℝ) : ℝ := ∫ x in t..1, Real.sqrt (1-x^2)
@@ -286,7 +279,7 @@ theorem capNorm_convex : ConvexOn ℝ (Icc 0 1) capNorm := by
     rw [(capNorm_deriv a).deriv,(capNorm_deriv b).deriv]
     rw [interior_Icc] at ha hb
     have H := pow_le_pow_left₀ ha.1.le hab 2
-    exact neg_le_neg (Real.sqrt_le_sqrt (by linarith))
+    exact neg_le_neg (sqrt_le_sqrt (by linarith))
 
 theorem capNorm_sinPi3 : capNorm (Real.sqrt 3 / 2) = π/12 - Real.sqrt 3/8 := by
   unfold capNorm
@@ -303,8 +296,6 @@ theorem capNorm_sinPi3 : capNorm (Real.sqrt 3 / 2) = π/12 - Real.sqrt 3/8 := by
     _ = _ := by
       rw [integral_cos_sq,cos_pi_div_two,cos_pi_div_three,sin_pi_div_three,sin_pi_div_two]
       ring
-
-
 
 open Set MeasureTheory Real
 open scoped ENNReal
@@ -345,10 +336,10 @@ theorem flatCap_slice {R a x : ℝ} (ha : 0 ≤ a) (hR : 0 ≤ R) :
         have hprod : 0 ≤ (Real.sqrt (R^2-x^2)-y)*(Real.sqrt (R^2-x^2)+y) :=
           mul_nonneg (by linarith) (by linarith)
         nlinarith
-    rw [he, Real.volume_Icc]
+    rw [he, volume_Icc]
     ring_nf
   · have he : Prod.mk x ⁻¹' flatCap R a = ∅ := by
-      apply Set.eq_empty_iff_forall_notMem.2
+      apply eq_empty_iff_forall_notMem.2
       intro y hy
       change a ≤ x ∧ x^2+y^2 ≤ R^2 at hy
       have hx : 0 ≤ x := ha.trans hy.1
@@ -367,7 +358,6 @@ theorem flatCap_lintegral {R a : ℝ} (ha : 0 ≤ a) (hR : 0 ≤ R) :
   apply lintegral_congr
   intro x
   rw [flatCap_slice ha hR, indicator_apply]
-
 
 open intervalIntegral
 
@@ -399,10 +389,8 @@ theorem flatCap_real {R a : ℝ} (ha : 0 ≤ a) (haR : a ≤ R) (hR : 0 < R) :
   have hx1 : x ≤ 1 := hx.2
   have hE : R^2-(R*x)^2 = R^2*(1-x^2) := by ring
   change 2*Real.sqrt (R^2-(R*x)^2)*R = 2*R^2*Real.sqrt (1-x^2)
-  rw [hE, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hR.le]
+  rw [hE, sqrt_mul (sq_nonneg _), sqrt_sq hR.le]
   ring
-
-
 
 open scoped InnerProductSpace
 
@@ -439,8 +427,6 @@ theorem normSq_shift (z : ℂ) (r : ℝ) : ‖z-(r:ℂ)‖^2 = (z.re-r)^2+z.im^2
   rw [normSq_cartesian]
   simp
 
-
-
 open Complex Real
 open scoped Real InnerProductSpace
 
@@ -450,9 +436,9 @@ theorem cos_arg_div_dist {z w : ℂ} (hz : z ≠ 0) (hw : w ≠ 0) :
   have hq := norm_pos_iff.mpr hw
   have h1 := norm_sub_sq_real w z
   rw [Complex.inner] at h1
-  rw [dist_comm,dist_eq_norm,cos_arg (div_ne_zero hz hw), Complex.div_re,
-    Complex.normSq_eq_norm_sq,norm_div,h1,Complex.mul_re]
-  simp only [Complex.conj_re,Complex.conj_im]
+  rw [dist_comm,dist_eq_norm,cos_arg (div_ne_zero hz hw), div_re,
+    normSq_eq_norm_sq,norm_div,h1,mul_re]
+  simp only [conj_re,conj_im]
   field_simp [hp.ne',hq.ne']
   ring
 
@@ -465,15 +451,14 @@ theorem angleArg_dist {z w : ℂ} (hz : z ≠ 0) (hw : w ≠ 0) :
   simpa using abs_arg_le_pi (z/w)
 
 theorem angleArg_lower {z w : ℂ} (hz : z ≠ 0) (hw : w ≠ 0) (h : 1 ≤ dist z w) :
-    Real.arccos ((‖z‖^2+‖w‖^2-1)/(2*‖z‖*‖w‖)) ≤
+    arccos ((‖z‖^2+‖w‖^2-1)/(2*‖z‖*‖w‖)) ≤
       dist (arg z : Real.Angle) (arg w : Real.Angle) := by
   have hc : Real.cos (arg (z/w)) ≤ (‖z‖^2+‖w‖^2-1)/(2*‖z‖*‖w‖) := by
     rw [cos_arg_div_dist hz hw]
     apply div_le_div_of_nonneg_right _ (by positivity)
     linarith [pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 1) h 2]
-  rw [angleArg_dist hz hw, ← Real.arccos_cos (abs_nonneg _) (abs_arg_le_pi _), Real.cos_abs]
-  exact Real.arccos_le_arccos hc
-
+  rw [angleArg_dist hz hw, ← arccos_cos (abs_nonneg _) (abs_arg_le_pi _), cos_abs]
+  exact arccos_le_arccos hc
 
 open Metric
 open scoped ENNReal
@@ -491,7 +476,7 @@ theorem flatCap_ne_top {R a : ℝ} (hR : 0 ≤ R) :
     refine ⟨⟨?_,?_⟩,⟨?_,?_⟩⟩ <;> nlinarith [sq_nonneg z.1,sq_nonneg z.2]
   apply ne_of_lt (lt_of_le_of_lt (measure_mono hs) _)
   change (volume.prod volume) (Icc (-R) R ×ˢ Icc (-R) R) < ⊤
-  rw [Measure.prod_prod, Real.volume_Icc]
+  rw [Measure.prod_prod, volume_Icc]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top
 
 theorem complex_badCap {R : ℝ} (hR : 0 < R) (p q : ℂ) (hpq : p ≠ q)
@@ -501,9 +486,9 @@ theorem complex_badCap {R : ℝ} (hR : 0 < R) (p q : ℂ) (hpq : p ≠ q)
   have hd : 0 ≤ d := dist_nonneg
   have hq : q-p ≠ 0 := sub_ne_zero.mpr hpq.symm
   let rot := rotation (aimAt (q-p) hq)
-  let f := fun z : ℂ => Complex.measurableEquivRealProd (rot (z-p))
+  let f := fun z : ℂ => measurableEquivRealProd (rot (z-p))
   have hMP : MeasurePreserving f := by
-    exact Complex.volume_preserving_equiv_real_prod.comp
+    exact volume_preserving_equiv_real_prod.comp
       ((LinearIsometryEquiv.measurePreserving rot).comp (by
         simpa [sub_eq_add_neg] using (measurePreserving_add_right (volume : Measure ℂ) (-p))))
   have hSub : badCap R p q ⊆ f ⁻¹' flatCap R (d/2) := by
@@ -564,7 +549,7 @@ theorem cap_at_one : capArea rad 1 = π/18-Real.sqrt 3/12 := by
   unfold capArea
   rw [hs, show 1 / (2*rad) = Real.sqrt 3 / 2 by
     unfold rad
-    field_simp [Real.sqrt_ne_zero'.mpr (by norm_num : (0:ℝ)<3)]]
+    field_simp [sqrt_ne_zero'.mpr (by norm_num : (0:ℝ)<3)]]
   rw [capNorm_sinPi3]
   ring
 
@@ -592,8 +577,8 @@ theorem cap_good {r : ℝ} (hr : r ∈ Icc 1 (2*rad)) :
     rw [cap_at_one]
     have hhi : Real.sqrt (3:ℝ) < 1.733 := by
       nlinarith [sq_sqrt (by norm_num : (0:ℝ)≤3),sqrt_nonneg (3:ℝ)]
-    linarith [Real.pi_gt_d2]
-  exact cap_charge (capArea rad) Real.pi_gt_d2.le hL hL' hf h1 h0 hr
+    linarith [pi_gt_d2]
+  exact cap_charge (capArea rad) pi_gt_d2.le hL hL' hf h1 h0 hr
 
 theorem cap_nonneg {r : ℝ} (hr : 0 ≤ r) (hR : r ≤ 2*rad) :
     0 ≤ capArea rad r := by
@@ -621,8 +606,8 @@ theorem voronoiComplex (A : Finset ℂ)
   have hBudget : ∑ q ∈ S, rho q ≤ π := by
     have hpπ : Fact (0 < 2*π) := ⟨by positivity⟩
     have hB := arc_budget (T:=2*π) S ang rho
-      (by intro q hq; dsimp [rho]; linarith [((hS q hq).2.2).2,Real.pi_gt_d2])
-      (by intro q hq; dsimp [rho]; linarith [((hS q hq).2.2).1,Real.pi_pos])
+      (by intro q hq; dsimp [rho]; linarith [((hS q hq).2.2).2,pi_gt_d2])
+      (by intro q hq; dsimp [rho]; linarith [((hS q hq).2.2).1,pi_pos])
       (by
         intro q hq s hs hne
         have hq0 := sub_ne_zero.mpr (hS q hq).1
@@ -652,14 +637,14 @@ theorem voronoiComplex (A : Finset ℂ)
         rw [hleft]
         refine h.trans_eq ?_
         unfold rho
-        field_simp [Real.pi_pos.ne']
+        field_simp [pi_pos.ne']
       _ ≤ _ := by
         rw [← Finset.mul_sum]
         have h0 := cap_nonneg (r:=1) (by norm_num) hL.le
         calc
           _ ≤ (6/π*capArea rad 1)*π :=
             mul_le_mul_of_nonneg_left hBudget (by positivity)
-          _ = _ := by field_simp [Real.pi_pos.ne']
+          _ = _ := by field_simp [pi_pos.ne']
   let C := ball p rad ∩ ⋂ q ∈ A.erase p, {x : ℂ | dist x p < dist x q}
   let U := ⋃ q ∈ S, badCap rad p q
   have hcover : ball p rad ⊆ C ∪ U := by
@@ -696,52 +681,6 @@ theorem voronoiComplex (A : Finset ℂ)
   rw [cap_at_one] at hCaps
   linarith
 
-theorem voronoiPlane (A : Finset (EuclideanSpace ℝ (Fin 2)))
-    (sep : ∀ p ∈ A, ∀ q ∈ A, p ≠ q → 1 ≤ dist p q)
-    (p : EuclideanSpace ℝ (Fin 2)) (hp : p ∈ A) :
-    Real.sqrt 3 / 2 + (1/12 : ℝ) * ∑ q ∈ (A.erase p).filter (fun q => dist p q < 2 / Real.sqrt 3),
-      (dist p q-1) ≤ (volume (ball p (1/Real.sqrt 3) ∩
-        ⋂ q ∈ A.erase p, {x : EuclideanSpace ℝ (Fin 2) | dist x p < dist x q})).toReal := by
-  classical
-  let e := planeComplex.symm
-  let emb : EuclideanSpace ℝ (Fin 2) ↪ ℂ := ⟨e,e.injective⟩
-  let B := A.map emb
-  have he : ∀ x y, dist (emb x) (emb y) = dist x y := by
-    intro x y
-    exact e.isometry.dist_eq x y
-  have hBp : emb p ∈ B := Finset.mem_map.mpr ⟨p,hp,rfl⟩
-  have hB : ∀ x ∈ B, ∀ y ∈ B, x ≠ y → 1 ≤ dist x y := by
-    intro x hx y hy hxy
-    obtain ⟨x',hx',rfl⟩ := Finset.mem_map.mp hx
-    obtain ⟨y',hy',rfl⟩ := Finset.mem_map.mp hy
-    rw [he]
-    exact sep x' hx' y' hy' (fun h => hxy (congrArg emb h))
-  have hs := voronoiComplex B hB (emb p) hBp
-  have herase : B.erase (emb p) = (A.erase p).map emb := (Finset.map_erase emb A p).symm
-  rw [herase,Finset.filter_map,Finset.sum_map] at hs
-  simp only [Function.comp_apply,he] at hs
-  let C : Set ℂ := ball (emb p) rad ∩
-    ⋂ q ∈ (A.erase p).map emb, {x : ℂ | dist x (emb p) < dist x q}
-  have hm : MeasurableSet C := by
-    apply measurableSet_ball.inter
-    exact Finset.measurableSet_biInter _ (fun q hq =>
-      measurableSet_lt ((continuous_id.dist continuous_const).measurable)
-        ((continuous_id.dist continuous_const).measurable))
-  have hset : emb ⁻¹' C = ball p rad ∩
-    ⋂ q ∈ A.erase p, {x : EuclideanSpace ℝ (Fin 2) | dist x p < dist x q} := by
-    ext z
-    simp only [C,mem_preimage,mem_inter_iff,Metric.mem_ball, mem_iInter, mem_ofPred_eq,
-      Finset.mem_map, he, forall_exists_index, and_imp]
-    constructor
-    · rintro ⟨hz,hq⟩
-      exact ⟨hz,fun q hmem => by simpa only [he] using hq (emb q) q hmem rfl⟩
-    · rintro ⟨hz,hq⟩
-      exact ⟨hz,fun q a ha hqa => by subst q; simpa only [he] using hq a ha⟩
-  have hvol : volume (emb ⁻¹' C) = volume C :=
-    (LinearIsometryEquiv.measurePreserving e).measure_preimage hm.nullMeasurableSet
-  rw [hset] at hvol
-  rw [← hvol] at hs
-  simpa only [rad,div_eq_mul_inv,one_mul] using hs
 end Voro99
 
 namespace VoroIso
@@ -782,8 +721,6 @@ theorem width_cross {A B : Set ℝ} {M : ℝ} (hA : A.Nonempty) (hB : B.Nonempty
     linarith
   linarith [measure_width hAb hAa, measure_width hBb hBa]
 
-
-
 open Set MeasureTheory Real
 open scoped ENNReal
 
@@ -808,7 +745,7 @@ theorem fiber_bounded {S : Set (ℝ × ℝ)} {B : ℝ}
 theorem fiber_ne_top {S : Set (ℝ × ℝ)} {B : ℝ}
     (hS : S ⊆ Icc (-B) B ×ˢ Icc (-B) B) (x : ℝ) : volume (fiber S x) ≠ ⊤ := by
   apply ne_of_lt (lt_of_le_of_lt (measure_mono (fiber_bounded hS x)) _)
-  rw [Real.volume_Icc]
+  rw [volume_Icc]
   exact ENNReal.ofReal_lt_top
 
 theorem volume_steinerY {S : Set (ℝ × ℝ)} {B : ℝ}
@@ -823,7 +760,7 @@ theorem volume_steinerY {S : Set (ℝ × ℝ)} {B : ℝ}
     change |y| < width S x / 2 ↔ y ∈ Ioo (-(width S x/2)) (width S x/2)
     rw [abs_lt]
     rfl
-  rw [he, Real.volume_Ioo, show width S x / 2 - -(width S x/2) = width S x by ring]
+  rw [he, volume_Ioo, show width S x / 2 - -(width S x/2) = width S x by ring]
   exact ENNReal.ofReal_toReal (fiber_ne_top hB x)
 
 theorem steinerY_box {S : Set (ℝ × ℝ)} {B : ℝ} (hB : 0 ≤ B)
@@ -836,14 +773,13 @@ theorem steinerY_box {S : Set (ℝ × ℝ)} {B : ℝ} (hB : 0 ≤ B)
     have hh : width S z.1 = 0 := by simp [width,h]
     linarith [abs_nonneg z.2]
   obtain ⟨y,hy⟩ := hn
-  have hh := ENNReal.toReal_mono (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)
+  have hh := ENNReal.toReal_mono (by rw [volume_Icc]; exact ENNReal.ofReal_ne_top)
     (measure_mono (fiber_bounded hS z.1))
-  rw [Real.volume_Icc, ENNReal.toReal_ofReal (by linarith)] at hh
+  rw [volume_Icc, ENNReal.toReal_ofReal (by linarith)] at hh
   have hb : |z.2| ≤ B := by
     change width S z.1 ≤ B-(-B) at hh
     linarith
   exact ⟨(hS hy).1,abs_le.mp hb⟩
-
 
 def sqDiamLE (S : Set (ℝ × ℝ)) (D : ℝ) : Prop :=
   ∀ z ∈ S, ∀ w ∈ S, (z.1-w.1)^2+(z.2-w.2)^2 ≤ D^2
@@ -889,7 +825,6 @@ theorem steinerY_diam {S : Set (ℝ × ℝ)} {B D : ℝ}
   have H := pow_le_pow_left₀ (abs_nonneg _) hy 2
   rw [sq_abs] at H
   linarith
-
 
 theorem swap_volume {S : Set (ℝ × ℝ)} (hS : MeasurableSet S) :
     volume (Prod.swap ⁻¹' S) = volume S :=
@@ -966,7 +901,7 @@ theorem cell_measurable (A : Finset ℂ) (p : ℂ) : MeasurableSet (voroCell A p
 
 theorem cell_disjoint (A : Finset ℂ) : (A : Set ℂ).PairwiseDisjoint (voroCell A) := by
   intro p hp q hq hne
-  apply Set.disjoint_left.mpr
+  apply disjoint_left.mpr
   intro z hz hz'
   have H := mem_iInter.mp hz.2 q
   have K := mem_iInter.mp hz'.2 p
@@ -983,14 +918,14 @@ theorem packing_diam_complex (A : Finset ℂ)
   let R := Voro99.rad
   let D := diam (A : Set ℂ)
   let U := ⋃ p ∈ A, voroCell A p
-  let F := Complex.measurableEquivRealProd.symm
+  let F := measurableEquivRealProd.symm
   let S := F ⁻¹' U
   have hR : 0 < R := Voro99.rad_specs.1
   have hD : 0 ≤ D := diam_nonneg
   have hU : MeasurableSet U := Finset.measurableSet_biUnion _ (fun p hp => cell_measurable A p)
   have hS : MeasurableSet S := hU.preimage F.measurable
   have hvol : volume S = volume U :=
-    (Complex.volume_preserving_equiv_real_prod.symm _).measure_preimage hU.nullMeasurableSet
+    (volume_preserving_equiv_real_prod.symm _).measure_preimage hU.nullMeasurableSet
   let B := R + ∑ p ∈ A, ‖p‖
   have hB : 0 ≤ B := add_nonneg hR.le (Finset.sum_nonneg fun p hp => norm_nonneg _)
   have hbox : S ⊆ Icc (-B) B ×ˢ Icc (-B) B := by
@@ -1003,8 +938,8 @@ theorem packing_diam_complex (A : Finset ℂ)
     have hzz := norm_add_le (F z-p) p
     rw [sub_add_cancel] at hzz
     have hN : ‖F z‖ ≤ B := by dsimp [B]; linarith
-    have r := Complex.abs_re_le_norm (F z)
-    have i := Complex.abs_im_le_norm (F z)
+    have r := abs_re_le_norm (F z)
+    have i := abs_im_le_norm (F z)
     exact ⟨abs_le.mp (r.trans hN),abs_le.mp (i.trans hN)⟩
   have hDiam : VoroIso.sqDiamLE S (D+2*R) := by
     intro z hz w hw
@@ -1019,7 +954,7 @@ theorem packing_diam_complex (A : Finset ℂ)
     rw [dist_comm (F w) q] at h2
     have hDzw : dist (F z) (F w) ≤ D+2*R := by linarith
     have H := pow_le_pow_left₀ dist_nonneg hDzw 2
-    rw [dist_eq_norm,Voro99.normSq_cartesian,Complex.sub_re,Complex.sub_im] at H
+    rw [dist_eq_norm,Voro99.normSq_cartesian,sub_re,sub_im] at H
     exact H
   have hupper := VoroIso.planar_isodiametric hS hB (by linarith) hbox hDiam
   rw [hvol,measure_biUnion_finset (cell_disjoint A)
@@ -1040,13 +975,13 @@ theorem packing_diam_complex (A : Finset ℂ)
     exact (ENNReal.ofReal_le_ofReal hpA).trans ENNReal.ofReal_toReal_le
   have hscalar := (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp (hlower.trans hupper)
   have hradlt : 2*R ≤ 2 := by linarith [Voro99.rad_specs.2.2.2]
-  have hπ : 0 < π := Real.pi_pos
+  have hπ : 0 < π := pi_pos
   have hsq : 2*Real.sqrt 3/π * (A.card : ℝ) ≤ (D+2*R)^2 := by
     rw [div_mul_eq_mul_div]
     apply (div_le_iff₀ hπ).mpr
     nlinarith
-  have H := Real.sqrt_le_sqrt hsq
-  rw [Real.sqrt_sq (by linarith)] at H
+  have H := sqrt_le_sqrt hsq
+  rw [sqrt_sq (by linarith)] at H
   linarith
 
 theorem packing_diam_plane (A : Finset (EuclideanSpace ℝ (Fin 2)))

@@ -1,47 +1,30 @@
 import FormalConjectures.WrittenOnTheWallII.GraphConjecture25
 import Mathlib.Combinatorics.SimpleGraph.Prod
 
-/-! Counterexample from @Deldor14 (#100), simplified by @joshuadc11 (#13313) and @MMexicann.
-The coordinate-color injection and distinct-coordinate image are retained. -/
+/-!
+Counterexample K2 box K7 (vertices ULift (Fin 2) x Fin 7), as in the incumbent proof, which also
+supplied the connectivity argument (connected_top.boxProd), the use of csSup_le' on the defining set
+and the injection of a bipartite vertex set into (row, colour) pairs, giving b G at most 4.
+New here: distEven G is computed to be the constant 7 (edist_boxProd and edist_top, then decide),
+so the minimum is evaluated by norm_num via image_const, and the final inequality is closed by
+contraposing and comparing the supremum bound 4 with 6.
+-/
 
 open SimpleGraph Finset
 
 theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture25.conjecture25 := by
   intro h
-  let A := ULift (Fin 2)
-  let G : SimpleGraph (A × Fin 7) := ⊤ □ ⊤
-  let d := (univ.image (distEven G)).min' (univ_nonempty.image _)
-  have hh : 2 * (⌈(1 + (d : ℝ)) / 3⌉ : ℝ) ≤ (b G : ℝ) :=
-    h G (connected_top.boxProd connected_top)
-  have hd : 6 ≤ d := by
-    apply le_min'
-    intro n hn
-    obtain ⟨x, _, rfl⟩ := mem_image.mp hn
-    let z : A := if x.1 = ⟨0⟩ then ⟨1⟩ else ⟨0⟩
-    have hz : x.1 ≠ z := by
-      by_cases hx : x.1 = ⟨0⟩ <;> simp [z, hx] <;> decide
-    let U := (univ.erase x.2).image (fun j => (z, j))
-    have hU : U.card = 6 := by
-      simp [U, card_image_of_injective _ (Prod.mk_right_injective z)]
-    rw [← hU]
-    apply card_le_card
-    intro y hy
-    obtain ⟨j, hj, rfl⟩ := mem_image.mp hy
-    have hj' := (ne_of_mem_erase hj).symm
-    have he : G.edist x (z, j) = 2 := by simp [G, edist_top, hz, hj', one_add_one_eq_two]
-    exact mem_filter.mpr ⟨mem_univ _, by norm_num [SimpleGraph.dist, he] <;> decide⟩
-  have hB : largestInducedBipartiteSubgraphSize G ≤ 4 := by
-    apply csSup_le'
-    rintro _ ⟨s, ⟨c⟩, rfl⟩
-    let f : (↑s : Set (A × Fin 7)) → A × Fin 2 := fun x => (x.1.1, c x)
-    have hf : Function.Injective f := by
-      intro x y he
-      obtain ⟨h₁, h₂⟩ := Prod.mk.inj he
-      apply Subtype.ext
-      apply Prod.ext h₁
-      by_contra hn
-      exact c.valid (by change G.Adj x.1 y.1; simp [G, h₁, hn]) h₂
-    simpa [A] using Fintype.card_le_of_injective f hf
-  have hBR : (b G : ℝ) ≤ 4 := by unfold b; exact_mod_cast hB
-  have hdR : (6 : ℝ) ≤ d := by exact_mod_cast hd
-  linarith [Int.le_ceil ((1 + (d : ℝ)) / 3)]
+  let G : SimpleGraph (ULift (Fin 2) × Fin 7) := ⊤ □ ⊤
+  have := h G (connected_top.boxProd connected_top)
+  have hd : distEven G = fun _ => 7 := by
+    funext x
+    simp [distEven, SimpleGraph.dist, G, edist_boxProd, edist_top]
+    decide +revert
+  norm_num [hd, b, image_const] at this
+  contrapose! this
+  refine (csSup_le' ?_).trans_lt (by norm_num : 4 < 6)
+  rintro _ ⟨s, ⟨c⟩, rfl⟩
+  have := Fintype.card_le_of_injective (fun x : s => (x.1.1, c x)) fun x y he => by
+    simp at he
+    exact Subtype.ext <| Prod.ext he.1 <| by_contra fun h₃ => c.valid (by simp [G, he.1, h₃]) he.2
+  simpa using this

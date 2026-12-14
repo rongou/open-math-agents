@@ -1,6 +1,6 @@
 import OMAStatements.S_mo_485133
 import Mathlib
-open OMA.S_mo_485133
+open Finset OMA.S_mo_485133
 
 theorem OMA.solution : type_of% @OMA.S_mo_485133.main := by
   intro n G _ hd
@@ -12,23 +12,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_485133.main := by
   | succ k ih =>
     intro s h u hu v hv huv
     obtain ⟨w, hw, hdw⟩ := hd s ⟨u, hu⟩
-    have he : (easy G s).Nonempty := ⟨w, Finset.mem_filter.2 ⟨hw, hdw⟩⟩
-    obtain ⟨has, had⟩ := Finset.mem_filter.1 ((easy G s).min'_mem he)
+    have he : (easy G s).Nonempty := ⟨w, mem_filter.2 ⟨hw, hdw⟩⟩
+    obtain ⟨has, had⟩ := mem_filter.1 ((easy G s).min'_mem he)
     set a := (easy G s).min' he
     set c := paint G k (s.erase a)
     set t := s.filter (G.Adj a)
-    have hf : (Finset.univ \ t.image c).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty, Ne, Finset.sdiff_eq_empty_iff_subset]
+    have hf : (univ \ t.image c).Nonempty := by
+      rw [nonempty_iff_ne_empty, Ne, sdiff_eq_empty_iff_subset]
       intro h
-      have := Finset.card_le_card h
-      have := Finset.card_image_le (s := t) (f := c)
+      have := card_le_card h
+      have := card_image_le (s := t) (f := c)
       simp at *
       omega
-    have hb (w) (hw : w ∈ s) (h : G.Adj a w) : (Finset.univ \ t.image c).min' hf ≠ c w := fun e =>
-      (Finset.mem_sdiff.1 (Finset.min'_mem _ hf)).2 (e ▸ Finset.mem_image_of_mem _ (Finset.mem_filter.2 ⟨hw, h⟩))
+    have hb (w) (hw : w ∈ s) (h : G.Adj a w) : (univ \ t.image c).min' hf ≠ c w := fun e =>
+      (mem_sdiff.1 (min'_mem _ hf)).2 (e ▸ mem_image_of_mem _ (mem_filter.2 ⟨hw, h⟩))
     simp only [paint, dif_pos he, dif_pos hf, Function.update_apply]
     split_ifs with eu ev ev
     · exact (G.ne_of_adj huv (eu.trans ev.symm)).elim
     · subst eu; exact hb v hv huv
     · subst ev; exact (hb u hu huv.symm).symm
-    · exact ih _ (by rw [Finset.card_erase_of_mem has]; omega) u (Finset.mem_erase.2 ⟨eu, hu⟩) v (Finset.mem_erase.2 ⟨ev, hv⟩) huv
+    · exact ih _ (by rw [card_erase_of_mem has]; omega) u (mem_erase.2 ⟨eu, hu⟩) v (mem_erase.2 ⟨ev, hv⟩) huv

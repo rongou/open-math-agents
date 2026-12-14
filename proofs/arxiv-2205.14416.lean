@@ -1,47 +1,43 @@
 import OMAStatements.S_arxiv_2205_14416
 import Mathlib
 
+-- Proof against a statement another account has sent (pull request 136540); not merged yet.
+-- Prove EXACTLY this target, or write `theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2205_14416.main)`.
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2205_14416.main := by
   intro q z w hq hz hw hzw
-  have ha : 0 < ((q : ℂ) + z).re := by
-    simp only [Complex.add_re, Complex.ofReal_re]
+  have hre_z : ((q : ℂ) + z).re = q + z.re := by simp
+  have hre_w : ((q : ℂ) + w).re = q + w.re := by simp
+  have hSpos : 0 < ‖(q : ℂ) + z‖ := by
+    have := Complex.re_le_norm ((q : ℂ) + z)
+    rw [hre_z] at this
     linarith
-  have hb : q ≤ ((q : ℂ) + w).re := by
-    simp only [Complex.add_re, Complex.ofReal_re]
+  have hTpos : 0 < ‖(q : ℂ) + w‖ := by
+    have := Complex.re_le_norm ((q : ℂ) + w)
+    rw [hre_w] at this
     linarith
-  have hb0 : 0 < ((q : ℂ) + w).re := lt_of_lt_of_le hq hb
-  have hqa : q ≤ ((q : ℂ) + z).re := by
-    simp only [Complex.add_re, Complex.ofReal_re]
+  have hqz : q ≤ ‖(q : ℂ) + z‖ := by
+    have := Complex.re_le_norm ((q : ℂ) + z)
+    rw [hre_z] at this
     linarith
-  have hdiff : ‖((q : ℂ) + z) - ((q : ℂ) + w)‖ ≤ q := by
-    have e : ((q : ℂ) + z) - ((q : ℂ) + w) = z - w := by ring
-    rw [e]
-    exact hzw
-  -- a.re ≤ 2 * b.re
-  have hre : ((q : ℂ) + z).re ≤ 2 * ((q : ℂ) + w).re := by
-    have h1 : (((q : ℂ) + z) - ((q : ℂ) + w)).re ≤ ‖((q : ℂ) + z) - ((q : ℂ) + w)‖ :=
-      Complex.re_le_norm _
-    rw [Complex.sub_re] at h1
+  have hB : ‖(q : ℂ) + w‖ ≤ 2 * ‖(q : ℂ) + z‖ := by
+    have h1 : ‖(q : ℂ) + w‖ ≤ ‖(q : ℂ) + z‖ + ‖w - z‖ := by
+      have : (q : ℂ) + w = ((q : ℂ) + z) + (w - z) := by ring
+      rw [this]
+      exact norm_add_le _ _
+    rw [norm_sub_rev] at h1
     linarith
-  -- ‖b‖ ≤ 2 * ‖a‖
-  have hnorm : ‖(q : ℂ) + w‖ ≤ 2 * ‖(q : ℂ) + z‖ := by
-    have h1 : ‖(q : ℂ) + w‖ ≤ ‖(q : ℂ) + z‖ + ‖((q : ℂ) + z) - ((q : ℂ) + w)‖ := by
-      have h2 := norm_sub_le ((q : ℂ) + z) (((q : ℂ) + z) - ((q : ℂ) + w))
-      have e : ((q : ℂ) + z) - (((q : ℂ) + z) - ((q : ℂ) + w)) = (q : ℂ) + w := by ring
-      rw [e] at h2
-      exact h2
-    have h3 : ((q : ℂ) + z).re ≤ ‖(q : ℂ) + z‖ := Complex.re_le_norm _
+  have hxu : z.re - w.re ≤ q := by
+    have := Complex.abs_re_le_norm (z - w)
+    rw [Complex.sub_re] at this
+    have := (abs_le.mp (le_trans this hzw)).2
     linarith
-  have hna : 0 < ‖(q : ℂ) + z‖ := lt_of_lt_of_le ha (Complex.re_le_norm _)
-  have hnb : 0 < ‖(q : ℂ) + w‖ := lt_of_lt_of_le hb0 (Complex.re_le_norm _)
-  have hsq : Complex.normSq ((q : ℂ) + w) ≤ 4 * Complex.normSq ((q : ℂ) + z) := by
-    rw [Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq]
-    nlinarith
-  have hnsa : 0 < Complex.normSq ((q : ℂ) + z) := by
-    rw [Complex.normSq_eq_norm_sq]
-    positivity
-  have hnsb : 0 < Complex.normSq ((q : ℂ) + w) := by
-    rw [Complex.normSq_eq_norm_sq]
-    positivity
-  rw [one_div, one_div, Complex.inv_re, Complex.inv_re, mul_div_assoc', div_le_div_iff₀ hnsa hnsb]
-  nlinarith [mul_pos ha hnsa, mul_pos hb0 hnsb]
+  rw [one_div, one_div, Complex.inv_re, Complex.inv_re, hre_z, hre_w,
+    Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq]
+  set A := ‖(q : ℂ) + z‖
+  set B := ‖(q : ℂ) + w‖
+  have hA2 : 0 < A ^ 2 := by positivity
+  have hB2p : 0 < B ^ 2 := by positivity
+  rw [show 8 * ((q + w.re) / B ^ 2) = (8 * (q + w.re)) / B ^ 2 by ring, div_le_div_iff₀ hA2 hB2p]
+  have hB2 : B ^ 2 ≤ 4 * A ^ 2 := by nlinarith
+  nlinarith [mul_le_mul_of_nonneg_left hB2 (by linarith : (0 : ℝ) ≤ q + z.re)]

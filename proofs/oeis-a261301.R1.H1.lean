@@ -1,95 +1,73 @@
 import OMAReductions.R_oeis_a261301_R1
 
-namespace OMA.P_oeis_a261301_R1_H1
+-- Step oeis-a261301.R1.H1: hypothesis H1 of reduction oeis-a261301.R1
+-- Credit: @JJYYY-JJY
+-- H1 := ∀ n : ℕ, 1 ≤ n → n ≤ 3000 → a n = 0 → (n).Prime
+--
+-- Proof: one linear pass `go` follows the recurrence from a 1 = 1 up to n = 3000 and, wherever
+-- the value is 0, checks that the index is prime by trial division (the zeros are at 2, 5, 11,
+-- 23, 47, 79, 157, 313, 619, 1237, 2473). `go_sound` shows the pass tracks `a`.
+
+namespace OMA.A261301Proof
 
 open OMA.S_oeis_a261301
 
-private def smallPrimes : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]
-private def tinyPrimes : List ℕ := [2, 3, 5, 7]
+/-- Trial division by every `d` with `2 ≤ d ≤ 55`; decides primality below `56 ^ 2`. -/
+def isPrimeS (m : ℕ) : Bool :=
+  decide (2 ≤ m) && (List.range' 2 54).all (fun d => decide (m ≤ d) || m % d != 0)
 
-private def isPrimeSmall (v : ℕ) : Bool :=
-  decide (2 ≤ v) && tinyPrimes.all (fun p => decide (p = v) || decide (v % p ≠ 0))
+theorem isPrimeS_iff {m : ℕ} (hm : m < 3136) : isPrimeS m = true ↔ m.Prime := by
+  unfold isPrimeS
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'_1,
+    Bool.or_eq_true, bne_iff_ne, ne_eq]
+  constructor
+  · rintro ⟨h2, hall⟩
+    by_contra hp
+    have hm0 : 0 < m := by omega
+    have hsq := Nat.minFac_sq_le_self hm0 hp
+    have hge : 2 ≤ m.minFac := (Nat.minFac_prime (by omega)).two_le
+    have h56 : m.minFac < 56 := by nlinarith
+    rcases hall m.minFac ⟨hge, by omega⟩ with h | h
+    · have hlt : m.minFac < m := (Nat.not_prime_iff_minFac_lt h2).1 hp
+      omega
+    · exact h (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
+  · intro hp
+    refine ⟨hp.two_le, fun d hd => ?_⟩
+    by_cases hdm : m ≤ d
+    · exact Or.inl hdm
+    · right
+      intro h0
+      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h <;> omega
 
-private lemma mem_tiny_prime {p : ℕ} (hp : p ∈ tinyPrimes) : p.Prime := by
-  simp only [tinyPrimes, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  all_goals decide
+theorem a_succ (n : ℕ) (hn : 1 ≤ n) :
+    a (n + 1) = Int.natAbs ((a n : ℤ) - (Nat.gcd (a n) n : ℤ)) := by
+  rw [a, if_neg (by omega)]
 
-private lemma isPrimeSmall_of_prime {d : ℕ} (hd : d.Prime) : isPrimeSmall d = true := by
-  simp only [isPrimeSmall, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true]
-  refine ⟨hd.two_le, fun p hp => ?_⟩
-  by_cases hmod : d % p = 0
-  · left
-    rcases hd.eq_one_or_self_of_dvd p (Nat.dvd_of_mod_eq_zero hmod) with h1 | hself
-    · have := (mem_tiny_prime hp).two_le; omega
-    · exact hself
-  · right; exact hmod
+/-- `go f n v` follows the recurrence for `f` indices from the value `v` at `n`, checking that
+every index with value 0 is prime. -/
+def go : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | f + 1, n, v => (v != 0 || isPrimeS n) && go f (n + 1) (Int.natAbs ((v : ℤ) - (Nat.gcd v n : ℤ)))
 
-private def checkSmallPrimes : Bool :=
-  (List.range 101).all fun d => !isPrimeSmall d || smallPrimes.contains d
+theorem go_sound : ∀ (f n v : ℕ), go f n v = true → 1 ≤ n → n + f ≤ 3136 → a n = v →
+    ∀ m, n ≤ m → m < n + f → a m = 0 → m.Prime
+  | 0, n, v, _, _, _, _, m, h1, h2, _ => absurd h2 (by omega)
+  | f + 1, n, v, h, hn, hb, ha, m, h1, h2, h0 => by
+    simp only [go, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq] at h
+    obtain ⟨hv, hgo⟩ := h
+    rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
+    · rcases hv with hv | hv
+      · exact absurd (ha ▸ h0) hv
+      · exact (isPrimeS_iff (by omega)).1 hv
+    · refine go_sound f (n + 1) _ hgo (by omega) (by omega) ?_ m hlt (by omega) h0
+      rw [a_succ n hn, ha]
 
-set_option maxRecDepth 4000 in
-private lemma checkSmallPrimes_eq : checkSmallPrimes = true := by rfl
+set_option maxRecDepth 100000 in
+theorem walk : go 3000 1 1 = true := by decide +kernel
 
-private lemma prime_mem_smallPrimes {d : ℕ} (hd : d.Prime) (hle : d ≤ 100) : d ∈ smallPrimes := by
-  have hchk := checkSmallPrimes_eq
-  unfold checkSmallPrimes at hchk
-  rw [List.all_eq_true] at hchk
-  have h := hchk d (List.mem_range.mpr (by omega))
-  simp only [Bool.or_eq_true, Bool.not_eq_true', List.contains_eq_mem, decide_eq_true_eq] at h
-  rcases h with hf | hmem
-  · rw [isPrimeSmall_of_prime hd] at hf; exact absurd hf (by decide)
-  · exact hmem
+end OMA.A261301Proof
 
-private def isPrimeB (v : ℕ) : Bool :=
-  decide (2 ≤ v) && smallPrimes.all (fun p => decide (p = v) || decide (v % p ≠ 0))
-
-private lemma isPrimeB_sound {v : ℕ} (hv : v ≤ 10000) (h : isPrimeB v = true) : v.Prime := by
-  simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true] at h
-  obtain ⟨hv2, hall⟩ := h
-  by_contra hnp
-  have hd_prime : v.minFac.Prime := Nat.minFac_prime (by omega)
-  have hd_dvd : v.minFac ∣ v := Nat.minFac_dvd v
-  have hd_lt : v.minFac < v := lt_of_le_of_ne (Nat.minFac_le (by omega)) (fun heq => by
-    rw [heq] at hd_prime; exact hnp hd_prime)
-  have hd_sq : v.minFac ^ 2 ≤ v := Nat.minFac_sq_le_self (by omega) hnp
-  have hd_le : v.minFac ≤ 100 := by nlinarith
-  have hd_mem : v.minFac ∈ smallPrimes := prime_mem_smallPrimes hd_prime hd_le
-  rcases hall v.minFac hd_mem with heq | hmod
-  · omega
-  · exact hmod (Nat.mod_eq_zero_of_dvd hd_dvd)
-
-private def stepA (n cur : ℕ) : ℕ :=
-  if n = 0 then 1 else Int.natAbs ((cur : ℤ) - (Nat.gcd cur (n) : ℤ))
-
-private def checkFrom : ℕ → ℕ → ℕ → Bool
-  | _, _, 0 => true
-  | n, cur, steps + 1 =>
-    (decide (n = 0) || decide (cur ≠ 0) || isPrimeB (n)) &&
-    checkFrom (n + 1) (stepA n cur) steps
-
-private lemma checkFrom_sound : ∀ steps n,
-    checkFrom n (a n) steps = true →
-    ∀ m, n ≤ m → m < n + steps → 1 ≤ m → m ≤ 3000 → a m = 0 → (m).Prime
-  | 0, _, _, _, h1, h2, _, _, _ => by omega
-  | steps + 1, n, hchk, m, h1, h2, hm2, hmle, ham0 => by
-    unfold checkFrom at hchk
-    simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hchk
-    by_cases hmn : m = n
-    · subst hmn
-      rcases hchk.1 with (hn2 | hne) | hp
-      · omega
-      · exact absurd ham0 hne
-      · exact isPrimeB_sound (by omega) hp
-    · have hstep : stepA n (a n) = a (n + 1) := rfl
-      rw [hstep] at hchk
-      exact checkFrom_sound steps (n + 1) hchk.2 m (by omega) (by omega) hm2 hmle ham0
-
-set_option maxRecDepth 16000 in
-private lemma chkAll : checkFrom 0 (a 0) 3001 = true := by rfl
-
-end OMA.P_oeis_a261301_R1_H1
-
+open OMA.S_oeis_a261301 OMA.A261301Proof in
 theorem OMA.solution : OMA.R_oeis_a261301_R1.H1 := by
-  intro n h1 hle ha0
-  exact OMA.P_oeis_a261301_R1_H1.checkFrom_sound 3001 0 OMA.P_oeis_a261301_R1_H1.chkAll n (by omega) (by omega) h1 hle ha0
+  intro n h1 h2 h0
+  exact go_sound 3000 1 1 walk le_rfl (by norm_num) rfl n h1 (by omega) h0

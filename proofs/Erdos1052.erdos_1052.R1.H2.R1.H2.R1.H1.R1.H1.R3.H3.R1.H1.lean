@@ -46,27 +46,13 @@ lemma prime_certificate (n a : ℕ) (L : List (ℕ×ℕ×ℕ))
   intro eq
   apply diff
   exact (ZMod.natCast_eq_natCast_iff _ _ _).mp (by simpa using eq)
-lemma cert_2 : Nat.Prime 2 := by
-  norm_num1
-lemma cert_7 : Nat.Prime 7 := by
-  norm_num1
-lemma cert_449 : Nat.Prime 449 := by
-  norm_num1
-lemma cert_3 : Nat.Prime 3 := by
-  norm_num1
-lemma cert_181 : Nat.Prime 181 := by
-  norm_num1
-lemma cert_52673 : Nat.Prime 52673 := by
-  norm_num1
-set_option maxRecDepth 16000 in
-lemma cert_1896229 : Nat.Prime 1896229 := by
-  apply prime_certificate 1896229 2 [(2,2,1896228),(3,2,1634291),(52673,1,137776)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
-  intro u hu
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hu
-  rcases hu with rfl|rfl|rfl
-  · exact cert_2
-  · exact cert_3
-  · exact cert_52673
+lemma cert_2 : Nat.Prime 2 := by norm_num
+lemma cert_7 : Nat.Prime 7 := by norm_num
+lemma cert_449 : Nat.Prime 449 := by norm_num
+lemma cert_3 : Nat.Prime 3 := by norm_num
+lemma cert_181 : Nat.Prime 181 := by norm_num
+lemma cert_52673 : Nat.Prime 52673 := by norm_num
+lemma cert_1896229 : Nat.Prime 1896229 := by norm_num
 set_option maxRecDepth 16000 in
 lemma cert_18533742247 : Nat.Prime 18533742247 := by
   apply prime_certificate 18533742247 6 [(2,1,18533742246),(3,3,17436423204),(181,1,4318986892),(1896229,1,16378712013)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
@@ -95,14 +81,10 @@ lemma cert_59649589127497217 : Nat.Prime 59649589127497217 := by
   rcases hu with rfl|rfl
   · exact cert_2
   · exact cert_116503103764643
-lemma cert_157 : Nat.Prime 157 := by
-  norm_num1
-lemma cert_5 : Nat.Prime 5 := by
-  norm_num1
-lemma cert_719 : Nat.Prime 719 := by
-  norm_num1
-lemma cert_16747 : Nat.Prime 16747 := by
-  norm_num1
+lemma cert_157 : Nat.Prime 157 := by norm_num
+lemma cert_5 : Nat.Prime 5 := by norm_num
+lemma cert_719 : Nat.Prime 719 := by norm_num
+lemma cert_16747 : Nat.Prime 16747 := by norm_num
 set_option maxRecDepth 16000 in
 lemma cert_3853149761 : Nat.Prime 3853149761 := by
   apply prime_certificate 3853149761 6 [(2,6,3853149760),(5,1,2694843562),(719,1,803003822),(16747,1,3140195378)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)

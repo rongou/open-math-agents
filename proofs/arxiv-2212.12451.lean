@@ -1,66 +1,44 @@
 import OMAStatements.S_arxiv_2212_12451
 import Mathlib
 
-open OMA.S_arxiv_2212_12451
+theorem anti_pow_left {R : Type} [Ring R] (x y : R) (h : x * y = -(y * x)) (a : ℕ) :
+    x ^ a * y = (-1) ^ a * (y * x ^ a) := by
+  induction a with
+  | zero => simp
+  | succ a ih =>
+    rw [pow_succ, mul_assoc, h, mul_neg, ← mul_assoc, ih, pow_succ]
+    have hc := ((Commute.neg_one_left y).pow_left a).eq
+    noncomm_ring
+
+theorem anti_pow {R : Type} [Ring R] (x y : R) (h : x * y = -(y * x)) (a b : ℕ) :
+    x ^ a * y ^ b = (-1) ^ (a * b) * (y ^ b * x ^ a) := by
+  induction b with
+  | zero => simp
+  | succ b ih =>
+    rw [pow_succ, ← mul_assoc, ih, mul_assoc, mul_assoc, anti_pow_left x y h a]
+    have hc : ∀ z : R, Commute ((-1 : R) ^ a) z := fun z => (Commute.neg_one_left z).pow_left a
+    rw [← mul_assoc (y ^ b), ((hc (y ^ b)).eq).symm, mul_add, pow_add, mul_one]
+    noncomm_ring
+
+theorem anti_odd {R : Type} [Ring R] (x y : R) (h : x * y = -(y * x)) (k : ℕ) (hk : Odd k) :
+    x ^ k * y ^ k + y ^ k * x ^ k = 0 := by
+  rw [anti_pow x y h k k, (Nat.odd_mul.mpr ⟨hk, hk⟩).neg_one_pow]
+  noncomm_ring
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2212_12451.main := by
-  intro R _ n M hM k hk
-  have hc : ∀ (m : ℕ) (x : R), (-1 : R) ^ m * x = x * (-1 : R) ^ m :=
-    fun m x => ((Commute.neg_one_left x).pow_left m).eq
-  have h1 : ∀ i j, i ≠ j → ∀ m : ℕ, M i * M j ^ m = (-1) ^ m * (M j ^ m * M i) := by
-    intro i j hij m
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      calc M i * M j ^ (m + 1) = (M i * M j ^ m) * M j := by rw [pow_succ, mul_assoc]
-        _ = (-1) ^ m * (M j ^ m * (M i * M j)) := by rw [ih]; simp only [mul_assoc]
-        _ = (-1) ^ (m + 1) * (M j ^ (m + 1) * M i) := by
-          rw [hM i j hij, pow_succ, pow_succ]; simp only [mul_assoc, mul_neg, neg_mul, mul_one]
-  have h2 : ∀ i j, i ≠ j → ∀ a m : ℕ, M i ^ a * M j ^ m = (-1) ^ (a * m) * (M j ^ m * M i ^ a) := by
-    intro i j hij a m
-    induction a with
-    | zero => simp
-    | succ a ih =>
-      calc M i ^ (a + 1) * M j ^ m = M i ^ a * (M i * M j ^ m) := by rw [pow_succ, mul_assoc]
-        _ = M i ^ a * ((-1) ^ m * (M j ^ m * M i)) := by rw [h1 i j hij]
-        _ = (-1) ^ m * ((M i ^ a * M j ^ m) * M i) := by
-          rw [← mul_assoc, ← hc]; simp only [mul_assoc]
-        _ = (-1) ^ m * ((-1) ^ (a * m) * (M j ^ m * M i ^ a) * M i) := by rw [ih]
-        _ = (-1) ^ ((a + 1) * m) * (M j ^ m * M i ^ (a + 1)) := by
-          rw [add_mul, one_mul, pow_add, pow_succ]; simp only [mul_assoc]
-          simp only [← mul_assoc, ← pow_add, Nat.add_comm m (a * m)]
-  have hodd : (-1 : R) ^ (k * k) = -1 := (hk.mul hk).neg_one_pow
-  have h3 : ∀ i j, i ≠ j → M i ^ k * M j ^ k = -(M j ^ k * M i ^ k) := by
-    intro i j hij; rw [h2 i j hij, hodd, neg_one_mul]
-  obtain ⟨a, ha⟩ : ∃ a : Fin n → R, a = fun i => M i ^ k := ⟨_, rfl⟩
-  have h3' : ∀ i j, i ≠ j → a i * a j = -(a j * a i) := by
-    intro i j hij; rw [ha]; exact h3 i j hij
-  have hdiag : ∀ i, (M i ^ 2) ^ k = a i * a i := by
-    intro i; rw [ha, ← pow_mul, ← pow_add, two_mul]
-  have hsum : (∑ i, M i ^ k) = ∑ i, a i := by rw [ha]
-  simp only [hdiag]
-  rw [hsum]
-  have hsplit : ∀ i j : Fin n, a i * a j =
-      (if i < j then a i * a j else 0) + (if j < i then a i * a j else 0) +
-        (if i = j then a i * a j else 0) := by
-    intro i j
-    rcases lt_trichotomy i j with h | h | h
-    · simp [h, h.ne, not_lt.mpr h.le]
-    · simp [h]
-    · simp [h, h.ne', not_lt.mpr h.le]
-  rw [sq, Finset.sum_mul_sum]
-  rw [Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => hsplit i j))]
-  simp only [Finset.sum_add_distrib]
-  have hswap : ∑ i, ∑ j, (if j < i then a i * a j else 0) =
-      ∑ i, ∑ j, (if i < j then a j * a i else 0) := Finset.sum_comm
-  have hcancel : ∑ i, ∑ j, (if i < j then a i * a j else 0) +
-      ∑ i, ∑ j, (if i < j then a j * a i else 0) = 0 := by
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_eq_zero; intro i _
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_eq_zero; intro j _
-    by_cases h : i < j
-    · simp only [h, if_true]; rw [h3' i j h.ne]; abel
-    · simp [h]
-  rw [hswap, hcancel, zero_add]
-  simp
+  intro R _ n
+  induction n with
+  | zero => intro M _ k _; simp
+  | succ n ih =>
+    intro M hM k hk
+    rw [Fin.sum_univ_succ, Fin.sum_univ_succ, ih (fun i => M i.succ)
+      (fun i j hij => hM _ _ (fun h => hij (Fin.succ_injective _ h))) k hk]
+    have hcross : M 0 ^ k * (∑ i : Fin n, M i.succ ^ k) + (∑ i : Fin n, M i.succ ^ k) * M 0 ^ k = 0 := by
+      rw [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
+      apply Finset.sum_eq_zero
+      intro i _
+      exact anti_odd _ _ (hM 0 i.succ (Fin.succ_ne_zero i).symm) k hk
+    set S := ∑ i : Fin n, M i.succ ^ k
+    have hexp : (M 0 ^ k + S) ^ 2 = M 0 ^ k * M 0 ^ k + (M 0 ^ k * S + S * M 0 ^ k) + S ^ 2 := by
+      noncomm_ring
+    rw [hexp, hcross, add_zero, ← pow_mul, two_mul, pow_add]

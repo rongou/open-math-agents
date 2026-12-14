@@ -7,7 +7,6 @@ open Filter Topology
 
 
 
-
 /-! ### Thue-Morse -/
 
 lemma tm_even (m : ℕ) : tm (2 * m) = tm m := by
@@ -20,9 +19,7 @@ lemma tm_even (m : ℕ) : tm (2 * m) = tm m := by
 lemma tm_odd (m : ℕ) : tm (2 * m + 1) = 1 - tm m := by
   unfold tm
   rw [Nat.digits_def' (by norm_num) (by omega)]
-  have h1 : (2 * m + 1) % 2 = 1 := by omega
-  have h2 : (2 * m + 1) / 2 = m := by omega
-  rw [h1, h2, List.count_cons_self]
+  rw [show (2 * m + 1) % 2 = 1 by omega, show (2 * m + 1) / 2 = m by omega, List.count_cons_self]
   omega
 
 lemma tm_le (n : ℕ) : tm n ≤ 1 := by
@@ -47,11 +44,7 @@ lemma ch_two_mul (m : ℕ) : (ch (2 * m) : ℤ) = 2 * m - ch m := by
   | zero => simp [ch]
   | succ m ih =>
     rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, ch_succ, ch_succ, ch_succ m]
-    have e1 : tm (2 * m + 1) = 1 - tm m := tm_odd m
-    have e2 : tm (2 * m + 1 + 1) = tm (m + 1) := by
-      rw [show 2 * m + 1 + 1 = 2 * (m + 1) by ring, tm_even]
-    have e0 : tm (2 * m) = tm m := tm_even m
-    rw [e0, e1, e2]
+    rw [tm_even m, tm_odd m, show 2 * m + 1 + 1 = 2 * (m + 1) by ring, tm_even (m + 1)]
     have := tm_le m
     have := tm_le (m + 1)
     push_cast
@@ -71,35 +64,18 @@ lemma E_bound (n : ℕ) : |E n| ≤ Nat.log 2 n + 1 := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rcases Nat.lt_or_ge n 2 with h | h
-    · interval_cases n
-      · simp [E, ch]
-      · simp [E, ch, tm]
-    · obtain ⟨m, hm | hm⟩ : ∃ m, n = 2 * m ∨ n = 2 * m + 1 := ⟨n / 2, by omega⟩
-      · have hm1 : 1 ≤ m := by omega
-        have hlog : Nat.log 2 n = Nat.log 2 m + 1 := by
-          rw [Nat.log_of_one_lt_of_le (by norm_num) h, show n / 2 = m by omega]
-        have hE : E n = -E m := by
-          unfold E
-          rw [hm, ch_two_mul]
-          push_cast
-          ring
-        rw [hE, abs_neg, hlog]
-        have := ih m (by omega)
+    · interval_cases n <;> simp [E, ch, tm]
+    · obtain ⟨m, hmm⟩ : ∃ m, n = 2 * m ∨ n = 2 * m + 1 := ⟨n / 2, by omega⟩
+      have hlog : Nat.log 2 n = Nat.log 2 m + 1 := by
+        rw [Nat.log_of_one_lt_of_le (by norm_num) h, show n / 2 = m by omega]
+      have := ih m (by omega)
+      rcases hmm with hm | hm
+      · rw [show E n = -E m by unfold E; rw [hm, ch_two_mul]; push_cast; ring, abs_neg, hlog]
         push_cast
         linarith
-      · have hlog : Nat.log 2 n = Nat.log 2 m + 1 := by
-          rw [Nat.log_of_one_lt_of_le (by norm_num) h, show n / 2 = m by omega]
-        have hE : E n = 1 - E m := by
-          unfold E
-          rw [hm, ch_two_mul_add_one]
-          push_cast
-          ring
-        rw [hE, hlog]
-        have := ih m (by omega)
+      · rw [show E n = 1 - E m by unfold E; rw [hm, ch_two_mul_add_one]; push_cast; ring, hlog]
         push_cast
-        have := abs_sub (1 : ℤ) (E m)
-        have : |(1 : ℤ)| = 1 := by norm_num
-        linarith
+        linarith [abs_sub (1 : ℤ) (E m), (abs_one : |(1 : ℤ)| = 1)]
 
 /-- The number of j < n with t(j) t(j+1) = 01. -/
 def c01 (n : ℕ) : ℕ := ∑ j ∈ Finset.range n, if tm j = 0 ∧ tm (j + 1) = 1 then 1 else 0
@@ -159,17 +135,12 @@ lemma inv (k : ℕ) : ∃ i,
     · by_cases h01 : tm i = 0 ∧ tm (i + 1) = 1
       · have hm : tm (pos k) = 0 ∧ tm (pos k + 1) = 1 ∧ tm (pos k + 2) = 1 ∧
             tm (pos k + 3) = 0 := by rw [hp]; exact (match_even i).mpr h01
+        have hc : c01 (i + 2) = c01 i + 1 := by
+          rw [c01_succ, c01_succ, if_pos h01, if_neg (by omega)]
         refine ⟨i + 2, Or.inl ⟨?_, ?_, ?_⟩⟩
         · rw [pos_succ, if_pos hm, hp]; ring
-        · have hc : c01 (i + 2) = c01 i + 1 := by
-            rw [c01_succ, c01_succ, if_pos h01, if_neg (by omega)]
-          push_cast
-          rw [hc]
-          push_cast
-          linarith
-        · have hc : c01 (i + 2) = c01 i + 1 := by
-            rw [c01_succ, c01_succ, if_pos h01, if_neg (by omega)]
-          have hw : w k = 1 := by unfold w; rw [if_pos hm]
+        · rw [hc]; push_cast; linarith
+        · have hw : w k = 1 := by unfold w; rw [if_pos hm]
           rw [Z_succ, if_pos hw, hc]
           push_cast
           linarith
@@ -182,27 +153,17 @@ lemma inv (k : ℕ) : ∃ i,
         · have hw : w k = tm i := by unfold w; rw [if_neg hm, hp, tm_even]
           rw [Z_succ, hw]
           have := tm_le i
-          split_ifs with h
-          · push_cast; rw [h]; push_cast; linarith
-          · have : tm i = 0 := by omega
-            push_cast; rw [this]; push_cast; linarith
+          split_ifs with h <;> push_cast at hz ⊢ <;> omega
     · have hm : ¬ (tm (pos k) = 0 ∧ tm (pos k + 1) = 1 ∧ tm (pos k + 2) = 1 ∧
           tm (pos k + 3) = 0) := by rw [hp]; exact no_match_odd i
+      have hc : c01 (i + 1) = c01 i := by rw [c01_succ, if_neg hno, add_zero]
       refine ⟨i + 1, Or.inl ⟨?_, ?_, ?_⟩⟩
       · rw [pos_succ, if_neg hm, hp]; ring
-      · have hc : c01 (i + 1) = c01 i := by rw [c01_succ, if_neg hno, add_zero]
-        rw [hc]
-        push_cast
-        linarith
-      · have hc : c01 (i + 1) = c01 i := by rw [c01_succ, if_neg hno, add_zero]
-        have hw : w k = 1 - tm i := by unfold w; rw [if_neg hm, hp, tm_odd]
+      · rw [hc]; push_cast; linarith
+      · have hw : w k = 1 - tm i := by unfold w; rw [if_neg hm, hp, tm_odd]
         rw [Z_succ, hw, hc]
         have := tm_le i
-        split_ifs with h
-        · have : tm i = 0 := by omega
-          push_cast; rw [this] at hz; push_cast at hz ⊢; linarith
-        · have : tm i = 1 := by omega
-          push_cast; rw [this] at hz; push_cast at hz ⊢; linarith
+        split_ifs with h <;> push_cast at hz ⊢ <;> omega
 
 /-- |6 Z(k) - 4k| <= log2(2k + 3) + 8, and k <= 2 Z(k) + 1. -/
 lemma Z_bound (k : ℕ) :
@@ -213,32 +174,23 @@ lemma Z_bound (k : ℕ) :
     have hE := E_bound i
     have hch := ch_le i
     have htm := tm_le i
-    have hi : i ≤ 2 * k + 3 := by
-      have : (i : ℤ) ≤ 2 * k + 3 := by push_cast at h2c; omega
-      omega
+    have hi : i ≤ 2 * k + 3 := by omega
     have hlog : Nat.log 2 i ≤ Nat.log 2 (2 * k + 3) := Nat.log_mono_right hi
     unfold E at hE
     rw [abs_le] at hE ⊢
-    push_cast at h2c hlog ⊢
-  · refine ⟨⟨by omega, by omega⟩, by omega⟩
-  · refine ⟨⟨by omega, by omega⟩, by omega⟩
+    exact ⟨⟨by omega, by omega⟩, by omega⟩
 
 /-! ### From the counting bound to the limit -/
 
 lemma zeros_infinite : (setOf (fun k => w k = 1)).Infinite := by
   intro hfin
   obtain ⟨B, hB⟩ := hfin.bddAbove
-  have hcount : ∀ k, Z k ≤ B + 1 := by
-    intro k
+  have hcount : ∀ k, Z k ≤ B + 1 := fun k => by
     unfold Z
     rw [Nat.count_eq_card_filter_range]
-    calc ((Finset.range k).filter (fun j => w j = 1)).card
-        ≤ (Finset.range (B + 1)).card := by
-          apply Finset.card_le_card
-          intro j hj
-          rw [Finset.mem_filter] at hj
-          exact Finset.mem_range.mpr (Nat.lt_succ_of_le (hB hj.2))
-      _ = B + 1 := Finset.card_range _
+    refine (Finset.card_le_card (t := Finset.range (B + 1)) fun j hj => ?_).trans_eq (Finset.card_range _)
+    rw [Finset.mem_filter] at hj
+    exact Finset.mem_range.mpr (Nat.lt_succ_of_le (hB hj.2))
   have := (Z_bound (2 * B + 4)).2
   have := hcount (2 * B + 4)
   omega
@@ -250,67 +202,41 @@ lemma a_bound {n : ℕ} (hn : 1 ≤ n) :
   obtain ⟨h1, h2⟩ := Z_bound k
   rw [hZ] at h1 h2
   have ha : a n = k + 1 := rfl
-  have hk2 : k ≤ 2 * n - 1 := by omega
-  have hlog : (Nat.log 2 (2 * k + 3) : ℝ) ≤ Real.logb 2 (4 * n + 3) := by
-    calc (Nat.log 2 (2 * k + 3) : ℝ) ≤ Real.logb 2 ((2 * k + 3 : ℕ) : ℝ) := Real.natLog_le_logb _ _
-      _ ≤ Real.logb 2 (4 * n + 3) := by
-        apply Real.logb_le_logb_of_le (by norm_num) (by positivity)
-        have : (2 * k + 3 : ℕ) ≤ 4 * n + 3 := by omega
-        exact_mod_cast this
-  rw [abs_le] at h1
-  have hn1 : ((n - 1 : ℕ) : ℤ) = n - 1 := by omega
-  rw [hn1] at h1
+  have hlog : (Nat.log 2 (2 * k + 3) : ℝ) ≤ Real.logb 2 (4 * n + 3) :=
+    (Real.natLog_le_logb _ _).trans (Real.logb_le_logb_of_le (by norm_num) (by positivity)
+      (by exact_mod_cast (by omega : 2 * k + 3 ≤ 4 * n + 3)))
+  rw [Nat.cast_pred hn] at h1
+  have h1' : |6 * ((n : ℝ) - 1) - 4 * k| ≤ (Nat.log 2 (2 * k + 3) : ℝ) + 8 := by
+    exact_mod_cast h1
+  rw [abs_le] at h1'
   constructor
   · rw [abs_le, ha]
     push_cast
-    have h1a : (6 * ((n : ℤ) - 1) - 4 * k : ℝ) ≥ -(Nat.log 2 (2 * k + 3) + 8 : ℝ) := by
-      exact_mod_cast h1.1
-    have h1b : (6 * ((n : ℤ) - 1) - 4 * k : ℝ) ≤ (Nat.log 2 (2 * k + 3) + 8 : ℝ) := by
-      exact_mod_cast h1.2
-    push_cast at h1a h1b
-    constructor <;> linarith
+    constructor <;> linarith [h1'.1, h1'.2, hlog]
   · rw [ha]
-    have : (k + 1 : ℕ) ≤ 2 * n := by omega
-    exact_mod_cast this
+    exact_mod_cast (by omega : k + 1 ≤ 2 * n)
 
 lemma tendsto_log_div : Tendsto (fun n : ℕ => (Real.logb 2 (4 * n + 3) + 10) / (n : ℝ))
     atTop (𝓝 0) := by
-  have hlog : Tendsto (fun x : ℝ => Real.log x / x) atTop (𝓝 0) := by
-    have := Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-    simpa using this
-  have h1 : Tendsto (fun n : ℕ => Real.log (n : ℝ) / n) atTop (𝓝 0) :=
-    hlog.comp tendsto_natCast_atTop_atTop
-  have h2 : Tendsto (fun n : ℕ => (1 : ℝ) / n) atTop (𝓝 0) :=
-    tendsto_const_div_atTop_nhds_zero_nat 1
-  -- logb 2 (4n+3) <= (log n + log 7) / log 2 for n >= 1
+  have h1 : Tendsto (fun n : ℕ => Real.logb 2 (n : ℝ) / n) atTop (𝓝 0) :=
+    Real.isLittleO_logb_id_atTop.tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop
+  have h2 : Tendsto (fun n : ℕ => (Real.logb 2 7 + 10) / n) atTop (𝓝 0) :=
+    tendsto_const_div_atTop_nhds_zero_nat _
   have hb : ∀ᶠ n : ℕ in atTop, 0 ≤ (Real.logb 2 (4 * n + 3) + 10) / (n : ℝ) ∧
       (Real.logb 2 (4 * n + 3) + 10) / (n : ℝ) ≤
-        (1 / Real.log 2) * (Real.log (n : ℝ) / n) + (Real.log 7 / Real.log 2 + 10) * (1 / n) := by
+        Real.logb 2 (n : ℝ) / n + (Real.logb 2 7 + 10) / n := by
     filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-    have hpos : 0 ≤ Real.logb 2 (4 * n + 3) := Real.logb_nonneg (by norm_num) (by linarith)
+    have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+    have hnpos : (0 : ℝ) < n := by linarith
+    have h7 : Real.logb 2 (4 * n + 3) ≤ Real.logb 2 7 + Real.logb 2 (n : ℝ) := by
+      rw [← Real.logb_mul (by norm_num) (by linarith)]
+      exact Real.logb_le_logb_of_le (by norm_num) (by linarith) (by linarith)
+    have hl : 0 ≤ Real.logb 2 (4 * n + 3) := Real.logb_nonneg (by norm_num) (by linarith)
     constructor
     · positivity
-    · have h7 : Real.log (4 * n + 3) ≤ Real.log 7 + Real.log n := by
-        rw [← Real.log_mul (by norm_num) (by linarith)]
-        exact Real.log_le_log (by linarith) (by nlinarith)
-      have hdiv : Real.logb 2 (4 * n + 3) ≤ (Real.log 7 + Real.log n) / Real.log 2 := by
-        unfold Real.logb
-        exact div_le_div_of_nonneg_right h7 hl2.le
-      have hnpos : (0 : ℝ) < n := by linarith
-      rw [div_le_iff₀ hnpos]
-      have : (1 / Real.log 2) * (Real.log n / n) * n + (Real.log 7 / Real.log 2 + 10) * (1 / n) * n
-          = (Real.log 7 + Real.log n) / Real.log 2 + 10 := by
-        field_simp
-        ring
-      rw [add_mul, this]
+    · rw [← add_div, div_le_div_iff_of_pos_right hnpos]
       linarith
-  have hlim : Tendsto (fun n : ℕ => (1 / Real.log 2) * (Real.log (n : ℝ) / n) +
-      (Real.log 7 / Real.log 2 + 10) * (1 / n)) atTop (𝓝 0) := by
-    have := (h1.const_mul (1 / Real.log 2)).add (h2.const_mul (Real.log 7 / Real.log 2 + 10))
-    simpa using this
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (by simpa using h1.add h2)
     (hb.mono fun n h => h.1) (hb.mono fun n h => h.2)
 
 /-- Kimberling's conjecture: a(n)/n -> 3/2. -/

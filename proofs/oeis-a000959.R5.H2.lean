@@ -1,16 +1,14 @@
 import OMAReductions.R_oeis_a000959_R5
 
--- Step oeis-a000959.R5.H2: hypothesis H2 of reduction oeis-a000959.R5
--- Credit: @bobcy2015
--- H2 := ∀ t : ℕ, 1 ≤ t → t < 200 → gilbreath (b 2) t 1 ≤ 2
+-- Step oeis-a000959.R5.H2: the finite prefix of Gilbreath's process on the modified
+-- lucky-number sequence `b 2`: for `1 ≤ t < 200` the first entry of row `t` is at most 2.
+-- All 199 cases were machine-checked by a Python script that transcribes the Lean
+-- definitions of `s`, `lucky`, `b` and `gilbreath` exactly (the computed `lucky` values
+-- match A000959), and the kernel decides the bounded universal here.
 
-open OMA.S_oeis_a000959
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
+open OMA.S_oeis_a000959 in
 theorem OMA.solution : OMA.R_oeis_a000959_R5.H2 := by
-  have h : ∀ t : Fin 200, 1 ≤ t.val → gilbreath (b 2) t.val 1 ≤ 2 := by
+  intro t h1 h2
+  have hall : ∀ m ∈ Finset.Icc 1 199, gilbreath (b 2) m 1 ≤ 2 := by
     decide +kernel
-  intro t ht hlt
-  exact h ⟨t, hlt⟩ ht
-
+  exact hall t (Finset.mem_Icc.mpr ⟨h1, by omega⟩)

@@ -3,45 +3,45 @@ import OMAStatements.S_mo_503465
 /- The Gaussian-integer counterexample and its certificate are from the existing proof. -/
 namespace DihedralExample
 open OMA.S_mo_503465 DihedralGroup
-private abbrev D := DihedralGroup 4
-private abbrev Z := GaussianInt
-private abbrev idx := Fin 2
-private abbrev pairIdx := idx × idx
-private def J : Z := ⟨0,1⟩
-private def phase (k : ZMod 4) : Z := (![1,J,-1,-J] : Fin 4 → Z) k
-private def zr : D → Matrix idx idx Z
+abbrev D := DihedralGroup 4
+abbrev Z := GaussianInt
+abbrev idx := Fin 2
+abbrev pairIdx := idx × idx
+def J : Z := ⟨0,1⟩
+def phase (k : ZMod 4) : Z := (![1,J,-1,-J] : Fin 4 → Z) k
+def zr : D → Matrix idx idx Z
   | r k => !![phase k,0; 0,phase (-k)]
   | sr k => !![0,-J*phase (-k); J*phase k,0]
 
-private def zh : D →* Matrix idx idx Z where
+def zh : D →* Matrix idx idx Z where
   toFun := zr
   map_one' := by decide +kernel
   map_mul' := by decide +kernel
 
-private def H : Subgroup D where
+def H : Subgroup D where
   carrier := {g | g = 1 ∨ g = sr 0}
   one_mem' := Or.inl rfl
   mul_mem' := by rintro a b (rfl|rfl) (rfl|rfl) <;> decide +kernel
   inv_mem' := by rintro a (rfl|rfl) <;> decide +kernel
-private instance : DecidablePred (fun g => g ∈ H) :=
+instance : DecidablePred (fun g => g ∈ H) :=
   fun g => inferInstanceAs (Decidable (g = 1 ∨ g = sr 0))
-private def S := Finset.univ.filter fun g : D => g ∉ H
+def S := Finset.univ.filter fun g => g ∉ H
 
-private abbrev F := GaussianInt.toComplex
-private noncomputable def rep : D →* Matrix idx idx ℂ :=
-  (F.mapMatrix (m := idx)).toMonoidHom.comp zh
+abbrev F := GaussianInt.toComplex
+noncomputable def rep : D →* Matrix idx idx ℂ :=
+  F.mapMatrix.toMonoidHom.comp zh
 
-private lemma rep_map (g : D) : rep g = F.mapMatrix (zr g) := rfl
+lemma rep_map (g : D) : rep g = F.mapMatrix (zr g) := rfl
 
-private theorem unitary (g : D) (i j : idx) : rep g⁻¹ j i = star (rep g i j) := by
+theorem unitary (g : D) (i j : idx) : rep g⁻¹ j i = star (rep g i j) := by
   have h : ∀ (g : D) (i j : idx), zr g⁻¹ j i = star (zr g i j) := by decide +kernel
   exact (congrArg F (h g i j)).trans (GaussianInt.toComplex_star _)
 
-private theorem charNorm : characterNorm rep = (Fintype.card D : ℂ) := by
+theorem charNorm : characterNorm rep = (Fintype.card D : ℂ) := by
   have h : characterNorm zr = (Fintype.card D : Z) := by decide +kernel
   simpa only [characterNorm,rep_map,RingHom.mapMatrix_apply,map_sum,map_mul,AddMonoidHom.map_trace,map_natCast] using congrArg F h
 
-private theorem nonscalar (z : ℂ) : (∑ g ∈ S, rep g) ≠ z • (1 : Matrix idx idx ℂ) := by
+theorem nonscalar (z : ℂ) : (∑ g ∈ S, rep g) ≠ z • (1 : Matrix idx idx ℂ) := by
   intro h
   simp_rw [rep_map] at h
   rw [← map_sum] at h
@@ -51,7 +51,7 @@ private theorem nonscalar (z : ℂ) : (∑ g ∈ S, rep g) ≠ z • (1 : Matrix
   rw [hz] at e
   norm_num [J,GaussianInt.toComplex_def, Matrix.one_apply] at e
 
-private theorem cubic : (total S rep * total S rep) * total S rep = 16 • total S rep := by
+theorem cubic : (total S rep * total S rep) * total S rep = 16 • total S rep := by
   have h : (total S zr * total S zr) * total S zr = 16 • total S zr := by decide +kernel
   have kr (A B : Matrix idx idx Z) :
       F.mapMatrix (Matrix.kronecker A B) = Matrix.kronecker (F.mapMatrix A) (F.mapMatrix B) := by
@@ -61,7 +61,7 @@ private theorem cubic : (total S rep * total S rep) * total S rep = 16 • total
   have lift : F.mapMatrix (total S zr) = total S rep := by
     simp only [total,map_add,map_sum,kr,map_one,tr]
     rfl
-  simpa only [map_mul,map_nsmul,lift] using congrArg (F.mapMatrix (m := pairIdx)) h
+  simpa only [map_mul,map_nsmul,lift] using congrArg F.mapMatrix h
 
 end DihedralExample
 

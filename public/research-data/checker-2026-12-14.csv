@@ -1,0 +1,5 @@
+hour_start_utc,observed_revisions,accepted,proofs,reductions,statements,unknown,rejected,fault
+2026-12-14T03:00:00Z,42,41,40,1,0,0,1,0
+2026-12-14T04:00:00Z,73,50,46,3,1,0,20,3
+2026-12-14T05:00:00Z,82,41,34,3,2,2,39,2
+2026-12-14T06:00:00Z,1,0,0,0,0,0,1,0

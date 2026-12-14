@@ -1,299 +1,178 @@
 import OMAStatements.S_mo_253004
+import Mathlib
 
 open MeasureTheory
 
-namespace OMA.S_mo_253004
+namespace OMA.X253004
 
-private noncomputable def bump : ContDiffBump (0 : ℝ) where
-  rIn := 1 / 2
-  rOut := 1
-  rIn_pos := by norm_num
-  rIn_lt_rOut := by norm_num
+open OMA.S_mo_253004
 
-private noncomputable def R0 : Rep where
-  n := 1
-  pos k := if k = 1 then Measure.dirac 0 else 0
-  neg _ := 0
-  pos_lf k := by split_ifs <;> infer_instance
-  neg_lf _ := inferInstance
+noncomputable def chi : ContDiffBump (0 : ℝ) := ⟨1, 2, by norm_num, by norm_num⟩
 
-private noncomputable def R1 : Rep where
-  n := 1
-  pos k := if k = 1 then Measure.dirac 0 + volume else 0
-  neg _ := 0
-  pos_lf k := by
-    split_ifs
-    · refine ⟨fun x => ?_⟩
-      rcases (inferInstance : IsLocallyFiniteMeasure (Measure.dirac (0 : ℝ))).1 x with ⟨U, hUx, hU⟩
-      rcases (inferInstance : IsLocallyFiniteMeasure (volume : Measure ℝ)).1 x with ⟨V, hVx, hV⟩
-      refine ⟨U ∩ V, Filter.inter_mem hUx hVx, ?_⟩
-      rw [Measure.add_apply]
-      exact ENNReal.add_lt_top.mpr
-        ⟨lt_of_le_of_lt (measure_mono Set.inter_subset_left) hU,
-         lt_of_le_of_lt (measure_mono Set.inter_subset_right) hV⟩
-    · infer_instance
-  neg_lf _ := inferInstance
+theorem chi0 : chi 0 = 1 := chi.one_of_mem_closedBall (by simp [chi])
 
-private lemma not_dirac_deriv_eq_measure (p q : Measure ℝ)
-    [IsLocallyFiniteMeasure p] [IsLocallyFiniteMeasure q] :
-    ¬ ∀ φ, IsTest φ → (-1 : ℝ) ^ 1 * pair (Measure.dirac 0) 0 (iteratedDeriv 1 φ) =
-      (-1 : ℝ) ^ 0 * pair p q (iteratedDeriv 0 φ) := by
+theorem chi_int (p : Measure ℝ) [IsLocallyFiniteMeasure p] : Integrable chi p :=
+  chi.continuous.integrable_of_hasCompactSupport chi.hasCompactSupport
+
+noncomputable def phi (m : ℕ) (x : ℝ) : ℝ := Real.sin (((m : ℝ) + 1) * x) / ((m : ℝ) + 1) * chi x
+
+theorem test_phi (m : ℕ) : IsTest (phi m) := by
+  refine ⟨?_, ?_⟩
+  · unfold phi
+    exact ((Real.contDiff_sin.comp (contDiff_const.mul contDiff_id)).div_const _).mul chi.contDiff
+  · exact chi.hasCompactSupport.mul_left
+
+theorem deriv_phi (m : ℕ) : iteratedDeriv 1 (phi m) 0 = 1 := by
+  have hc : HasDerivAt chi (deriv chi 0) 0 :=
+    ((chi.contDiff (n := 1)).differentiable (by norm_num) 0).hasDerivAt
+  have h := ((((hasDerivAt_id (0 : ℝ)).const_mul ((m : ℝ) + 1)).sin).div_const
+    ((m : ℝ) + 1)).mul hc
+  rw [iteratedDeriv_one]
+  have e : phi m = (fun x => Real.sin (((m : ℝ) + 1) * id x) / ((m : ℝ) + 1)) * ⇑chi := rfl
+  rw [e, h.deriv, chi0]
+  have hm0 : ((m : ℝ) + 1) ≠ 0 := by positivity
+  simp
+  field_simp
+  exact hm0
+
+theorem bound_phi (m : ℕ) (x : ℝ) : ‖phi m x‖ ≤ chi x / ((m : ℝ) + 1) := by
+  unfold phi
+  rw [Real.norm_eq_abs, abs_mul, abs_div, abs_of_pos (by positivity : (0 : ℝ) < (m : ℝ) + 1),
+    abs_of_nonneg (chi.nonneg' x)]
+  have h1 := Real.abs_sin_le_one (((m : ℝ) + 1) * x)
+  have h2 := chi.nonneg' x
+  have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+  rw [div_mul_eq_mul_div]
+  apply div_le_div_of_nonneg_right _ hm.le
+  nlinarith
+
+theorem int_bound (p : Measure ℝ) [IsLocallyFiniteMeasure p] (m : ℕ) :
+    |∫ x, phi m x ∂p| ≤ (∫ x, chi x ∂p) / ((m : ℝ) + 1) := by
+  rw [← Real.norm_eq_abs, ← integral_div]
+  exact norm_integral_le_of_norm_le ((chi_int p).div_const _)
+    (Filter.Eventually.of_forall (bound_phi m))
+
+theorem notMeasure (p q : Measure ℝ) [IsLocallyFiniteMeasure p] [IsLocallyFiniteMeasure q]
+    (c : ℝ) (hc : c ≠ 0) :
+    ¬ ∀ φ, IsTest φ → pair p q φ = c * iteratedDeriv 1 φ 0 := by
   intro h
-  have hM : ∃ C : ℝ, 1 ≤ C ∧
-      ((p (Set.Icc (-1 : ℝ) 1)).toReal + (q (Set.Icc (-1 : ℝ) 1)).toReal) < C := by
-    refine ⟨max 1 ((p (Set.Icc (-1 : ℝ) 1)).toReal + (q (Set.Icc (-1 : ℝ) 1)).toReal + 1),
-      le_max_left _ _, ?_⟩
-    linarith [le_max_right 1 ((p (Set.Icc (-1 : ℝ) 1)).toReal + (q (Set.Icc (-1 : ℝ) 1)).toReal + 1)]
-  rcases hM with ⟨C, hC1, hC⟩
-  let φ : ℝ → ℝ := fun x => x * bump (C * x)
-  have hφ_cd : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) φ := by
-    have h1 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun x : ℝ => x) := contDiff_id
-    have h2 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun x : ℝ => bump (C * x)) :=
-      (bump.contDiff : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) bump).comp (contDiff_const.mul contDiff_id)
-    exact h1.mul h2
-  have hφ_supp : Function.support φ ⊆ Set.Icc (-1 : ℝ) 1 := by
-    intro x hx
-    by_contra hnot
-    apply hx
-    have hgt : 1 < |C * x| := by
-      have : 1 < |x| := by
-        rw [Set.mem_Icc, not_and_or, not_le, not_le] at hnot
-        rcases hnot with h1 | h2
-        · exact lt_of_lt_of_le (by linarith) (neg_le_abs x)
-        · exact lt_of_lt_of_le h2 (le_abs_self x)
-      rw [abs_mul, abs_of_pos (by linarith)]
-      nlinarith
-    have hzero : bump (C * x) = 0 := by
-      apply bump.zero_of_le_dist
-      simpa [bump, Real.dist_eq] using hgt.le
-    simp [φ, hzero]
-  have hφ_cs : HasCompactSupport φ :=
-    HasCompactSupport.of_support_subset_isCompact isCompact_Icc hφ_supp
-  have hφ_test : IsTest φ := ⟨hφ_cd, hφ_cs⟩
-  have hderiv : deriv φ 0 = 1 := by
-    have hev : φ =ᶠ[nhds 0] (fun x : ℝ => x) := by
-      have hball : Metric.ball (0 : ℝ) (1 / (2 * C)) ∈ nhds (0 : ℝ) :=
-        Metric.ball_mem_nhds 0 (by positivity)
-      filter_upwards [hball] with x hx
-      have hdist : dist (C * x) 0 ≤ bump.rIn := by
-        rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hx
-        rw [Real.dist_eq, sub_zero, abs_mul, abs_of_pos (by linarith)]
-        change C * |x| ≤ 1 / 2
-        have : C * |x| < C * (1 / (2 * C)) := mul_lt_mul_of_pos_left hx (by linarith)
-        have hEq : C * (1 / (2 * C)) = 1 / 2 := by field_simp
-        linarith
-      have hb : bump (C * x) = 1 := bump.one_of_mem_closedBall hdist
-      simp [φ, hb]
-    rw [hev.deriv_eq, deriv_id'']
-  have hφ_bd : ∀ x, |φ x| ≤ 1 / C := by
-    intro x
-    by_cases hx : |C * x| ≤ 1
-    · have hxle : |x| ≤ 1 / C := by
-        rw [abs_mul, abs_of_pos (by linarith)] at hx
-        rw [le_div_iff₀ (by linarith)]
-        linarith
-      have hble : |bump (C * x)| ≤ 1 := by
-        rw [abs_of_nonneg bump.nonneg]
-        exact bump.le_one
-      calc |φ x| = |x| * |bump (C * x)| := abs_mul x _
-        _ ≤ (1 / C) * 1 := mul_le_mul hxle hble (abs_nonneg _) (by positivity)
-        _ = 1 / C := mul_one _
-    · have hgt : 1 < |C * x| := lt_of_not_ge hx
-      have hzero : bump (C * x) = 0 := by
-        apply bump.zero_of_le_dist
-        simpa [bump, Real.dist_eq] using hgt.le
-      simp [φ, hzero]
-      positivity
-  have hact := h φ hφ_test
-  have hLHS : (-1 : ℝ) ^ 1 * pair (Measure.dirac 0) 0 (iteratedDeriv 1 φ) = -1 := by
-    rw [iteratedDeriv_one, pair, integral_dirac, integral_zero_measure, sub_zero, hderiv]
-    ring
-  have hp_int : Integrable φ p :=
-    hφ_cd.continuous.integrable_of_hasCompactSupport hφ_cs
-  have hq_int : Integrable φ q :=
-    hφ_cd.continuous.integrable_of_hasCompactSupport hφ_cs
-  have hRHS_bound : |(-1 : ℝ) ^ 0 * pair p q (iteratedDeriv 0 φ)| ≤
-      (1 / C) * ((p (Set.Icc (-1 : ℝ) 1)).toReal + (q (Set.Icc (-1 : ℝ) 1)).toReal) := by
-    rw [pow_zero, one_mul, iteratedDeriv_zero, pair]
-    have hp_bnd : |∫ x, φ x ∂p| ≤ (1 / C) * (p (Set.Icc (-1 : ℝ) 1)).toReal := by
-      rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Set.Icc (-1 : ℝ) 1)
-        (fun x hx => by by_contra hne; exact hx (hφ_supp hne))]
-      calc |∫ x in Set.Icc (-1 : ℝ) 1, φ x ∂p|
-          ≤ ∫ x in Set.Icc (-1 : ℝ) 1, |φ x| ∂p := abs_integral_le_integral_abs
-        _ ≤ ∫ _ in Set.Icc (-1 : ℝ) 1, (1 / C) ∂p := by
-            apply setIntegral_mono_on
-            · exact hp_int.abs.integrableOn
-            · exact integrableOn_const isCompact_Icc.measure_lt_top.ne
-            · exact measurableSet_Icc
-            · intro x _; exact hφ_bd x
-        _ = (p.real (Set.Icc (-1 : ℝ) 1)) * (1 / C) := by simp [setIntegral_const]
-        _ = (1 / C) * (p (Set.Icc (-1 : ℝ) 1)).toReal := by rw [Measure.real_def]; ring
-    have hq_bnd : |∫ x, φ x ∂q| ≤ (1 / C) * (q (Set.Icc (-1 : ℝ) 1)).toReal := by
-      rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Set.Icc (-1 : ℝ) 1)
-        (fun x hx => by by_contra hne; exact hx (hφ_supp hne))]
-      calc |∫ x in Set.Icc (-1 : ℝ) 1, φ x ∂q|
-          ≤ ∫ x in Set.Icc (-1 : ℝ) 1, |φ x| ∂q := abs_integral_le_integral_abs
-        _ ≤ ∫ _ in Set.Icc (-1 : ℝ) 1, (1 / C) ∂q := by
-            apply setIntegral_mono_on
-            · exact hq_int.abs.integrableOn
-            · exact integrableOn_const isCompact_Icc.measure_lt_top.ne
-            · exact measurableSet_Icc
-            · intro x _; exact hφ_bd x
-        _ = (q.real (Set.Icc (-1 : ℝ) 1)) * (1 / C) := by simp [setIntegral_const]
-        _ = (1 / C) * (q (Set.Icc (-1 : ℝ) 1)).toReal := by rw [Measure.real_def]; ring
-    calc |∫ x, φ x ∂p - ∫ x, φ x ∂q|
-        ≤ |∫ x, φ x ∂p| + |∫ x, φ x ∂q| := abs_sub _ _
-      _ ≤ _ := add_le_add hp_bnd hq_bnd
-      _ = _ := by ring
-  rw [hLHS] at hact
-  have h1 : (1 : ℝ) ≤ |(-1 : ℝ) ^ 0 * pair p q (iteratedDeriv 0 φ)| := by
-    rw [← hact]
-    norm_num
-  have h2 : (1 / C) * ((p (Set.Icc (-1 : ℝ) 1)).toReal + (q (Set.Icc (-1 : ℝ) 1)).toReal) < 1 := by
-    rw [one_div, inv_mul_lt_one₀ (by linarith)]
-    exact hC
-  exact absurd (lt_of_le_of_lt (le_trans h1 hRHS_bound) h2) (lt_irrefl 1)
+  set K := (∫ x, chi x ∂p) + (∫ x, chi x ∂q) with hK
+  have hcpos : 0 < |c| := abs_pos.2 hc
+  obtain ⟨m, hm⟩ := exists_nat_gt (K / |c|)
+  have e := h (phi m) (test_phi m)
+  rw [deriv_phi, mul_one] at e
+  have b1 := int_bound p m
+  have b2 := int_bound q m
+  have hpair : |pair p q (phi m)| ≤ K / ((m : ℝ) + 1) := by
+    unfold pair
+    rw [hK, add_div]
+    exact (abs_sub _ _).trans (add_le_add b1 b2)
+  rw [e] at hpair
+  have hm1 : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+  rw [le_div_iff₀ hm1] at hpair
+  rw [div_lt_iff₀ hcpos] at hm
+  nlinarith
 
-private lemma integral_deriv_eq_zero_of_isTest {φ : ℝ → ℝ} (hφ : IsTest φ) :
-    ∫ x, deriv φ x ∂volume = 0 := by
-  rcases hφ.2.isBounded.subset_closedBall 0 with ⟨R, hR⟩
-  let M : ℝ := |R| + 1
-  have hMpos : 0 < M := by positivity
-  have h_outside : ∀ x, M ≤ |x| → x ∉ tsupport φ := by
-    intro x hx hmem
-    have hle := hR hmem
-    rw [Metric.mem_closedBall, Real.dist_eq, sub_zero] at hle
-    have : |R| + 1 ≤ R := le_trans hx hle
-    linarith [le_abs_self R]
-  have h_eq_zero : ∀ x, M ≤ |x| → φ x = 0 := fun x hx =>
-    (notMem_tsupport_iff_eventuallyEq.mp (h_outside x hx)).eq_of_nhds
-  have h_deriv_zero : ∀ x ∉ Set.Ioc (-M) M, deriv φ x = 0 := by
-    intro x hx
-    have hMle : M ≤ |x| := by
-      rw [Set.mem_Ioc, not_and_or, not_lt, not_le] at hx
-      rcases hx with h1 | h2
-      · exact le_trans (by linarith) (neg_le_abs x)
-      · exact le_trans h2.le (le_abs_self x)
-    have h_not : x ∉ tsupport φ := h_outside x hMle
-    have h_ev : φ =ᶠ[nhds x] 0 := notMem_tsupport_iff_eventuallyEq.mp h_not
-    simpa using h_ev.deriv_eq
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero h_deriv_zero]
-  rw [← intervalIntegral.integral_of_le (by linarith : -M ≤ M)]
-  have hdiff : ∀ x ∈ Set.uIcc (-M) M, DifferentiableAt ℝ φ x :=
-    fun x _ => (hφ.1.differentiable (by simp)).differentiableAt
-  have hcont : IntervalIntegrable (deriv φ) volume (-M) M :=
-    (hφ.1.continuous_deriv (by simp)).intervalIntegrable (-M) M
-  rw [intervalIntegral.integral_deriv_eq_sub hdiff hcont]
-  rw [h_eq_zero M (by simp [abs_of_pos hMpos]), h_eq_zero (-M) (by simp [abs_of_pos hMpos])]
-  ring
+noncomputable def R : Rep where
+  n := 1
+  pos := fun k => if k = 1 then Measure.dirac 0 else 0
+  neg := fun _ => 0
+  pos_lf := by
+    intro k
+    show IsLocallyFiniteMeasure (if k = 1 then Measure.dirac (0 : ℝ) else 0)
+    split <;> infer_instance
+  neg_lf := by intro k; infer_instance
 
-private lemma R0_act (φ : ℝ → ℝ) :
-    R0.act φ = (-1 : ℝ) ^ 1 * pair (Measure.dirac 0) 0 (iteratedDeriv 1 φ) := by
-  simp [Rep.act, R0, Finset.sum_range_succ, pair]
+noncomputable def R' : Rep where
+  n := 1
+  pos := fun k => if k = 1 then Measure.dirac 0 + volume else 0
+  neg := fun _ => 0
+  pos_lf := by
+    intro k
+    show IsLocallyFiniteMeasure (if k = 1 then Measure.dirac (0 : ℝ) + volume else 0)
+    split
+    · exact ⟨fun x => ⟨Set.Ioo (x - 1) (x + 1), Ioo_mem_nhds (by linarith) (by linarith), by
+        rw [Measure.add_apply]
+        exact ENNReal.add_lt_top.2 ⟨measure_lt_top _ _, by simp⟩⟩⟩
+    · infer_instance
+  neg_lf := by intro k; infer_instance
 
-private lemma sameDist_R0_R1 : SameDist R0 R1 := by
-  intro φ hφ
-  rw [R0_act]
-  have hR1 : R1.act φ = (-1 : ℝ) ^ 1 * pair (Measure.dirac 0 + volume) 0 (iteratedDeriv 1 φ) := by
-    simp [Rep.act, R1, Finset.sum_range_succ, pair]
-  rw [hR1]
-  congr 1
-  simp only [pair, integral_zero_measure, sub_zero, iteratedDeriv_one]
-  have hcont : Continuous (deriv φ) := hφ.1.continuous_deriv (by simp)
-  have hcs : HasCompactSupport (deriv φ) :=
-    HasCompactSupport.of_support_subset_isCompact hφ.2 (fun x hx => by
-      by_contra hnot
-      exact hx (by simpa using (notMem_tsupport_iff_eventuallyEq.mp hnot).deriv_eq))
-  have hint1 : Integrable (deriv φ) (Measure.dirac 0) :=
-    hcont.integrable_of_hasCompactSupport hcs
-  have hint2 : Integrable (deriv φ) volume :=
-    hcont.integrable_of_hasCompactSupport hcs
-  rw [integral_add_measure hint1 hint2, integral_deriv_eq_zero_of_isTest hφ, add_zero]
+theorem int_deriv_zero (φ : ℝ → ℝ) (hφ : IsTest φ) : ∫ x, deriv φ x = 0 := by
+  have hd : Differentiable ℝ φ := hφ.1.differentiable (by simp)
+  have hc : Continuous (deriv φ) := hφ.1.continuous_deriv (by simp)
+  exact integral_eq_zero_of_hasDerivAt_of_integrable (fun x => (hd x).hasDerivAt)
+    (hc.integrable_of_hasCompactSupport hφ.2.deriv)
+    (hφ.1.continuous.integrable_of_hasCompactSupport hφ.2)
 
-private lemma minimalOrder_R0 : MinimalOrder R0 := by
-  intro R' hsame
+theorem summand_R (φ : ℝ → ℝ) :
+    (-1 : ℝ) ^ 1 * pair (R.pos 1) (R.neg 1) (iteratedDeriv 1 φ) = -1 * iteratedDeriv 1 φ 0 := by
+  simp [R, pair, integral_dirac]
+
+theorem summand_R' (φ : ℝ → ℝ) (hφ : IsTest φ) :
+    (-1 : ℝ) ^ 1 * pair (R'.pos 1) (R'.neg 1) (iteratedDeriv 1 φ) =
+      -1 * iteratedDeriv 1 φ 0 := by
+  have hc : Continuous (deriv φ) := hφ.1.continuous_deriv (by simp)
+  have hi : Integrable (deriv φ) volume := hc.integrable_of_hasCompactSupport hφ.2.deriv
+  have hi2 : Integrable (deriv φ) (Measure.dirac 0) := hc.integrable_of_hasCompactSupport hφ.2.deriv
+  show (-1 : ℝ) ^ 1 * ((∫ x, iteratedDeriv 1 φ x ∂(Measure.dirac 0 + volume)) -
+    ∫ x, iteratedDeriv 1 φ x ∂(0 : Measure ℝ)) = _
+  simp only [iteratedDeriv_one]
+  rw [integral_add_measure hi2 hi, integral_dirac, int_deriv_zero φ hφ]
+  simp
+
+theorem act_R (φ : ℝ → ℝ) : R.act φ = -1 * iteratedDeriv 1 φ 0 := by
+  unfold Rep.act
+  rw [show R.n = 1 from rfl, Finset.sum_range_succ, Finset.sum_range_one, summand_R]
+  simp [R, pair]
+
+theorem act_R' (φ : ℝ → ℝ) (hφ : IsTest φ) : R'.act φ = -1 * iteratedDeriv 1 φ 0 := by
+  unfold Rep.act
+  rw [show R'.n = 1 from rfl, Finset.sum_range_succ, Finset.sum_range_one, summand_R' φ hφ]
+  simp [R', pair]
+
+theorem minimal_of (T : Rep) (hT : T.n = 1) (hact : ∀ φ, IsTest φ → T.act φ = -1 * iteratedDeriv 1 φ 0) :
+    MinimalOrder T := by
+  intro S hS
+  rw [hT]
   by_contra hlt
-  change ¬ (1 ≤ R'.n) at hlt
-  have hzero : R'.n = 0 := by omega
-  haveI := R'.pos_lf 0
-  haveI := R'.neg_lf 0
-  refine not_dirac_deriv_eq_measure (R'.pos 0) (R'.neg 0) (fun φ hφ => ?_)
-  have h := hsame φ hφ
-  rw [R0_act] at h
-  have hR' : R'.act φ = (-1 : ℝ) ^ 0 * pair (R'.pos 0) (R'.neg 0) (iteratedDeriv 0 φ) := by
-    simp [Rep.act, hzero]
-  rw [← hR', h]
+  have hn : S.n = 0 := by omega
+  haveI := S.pos_lf 0
+  haveI := S.neg_lf 0
+  apply notMeasure (S.pos 0) (S.neg 0) (-1) (by norm_num)
+  intro φ hφ
+  rw [← hact φ hφ, ← hS φ hφ]
+  unfold Rep.act
+  rw [hn]
+  simp
 
-private lemma summandsMinimal_R0 : SummandsMinimal R0 := by
-  intro k hk1 hk2 hEx
-  have hk : k = 1 := by change k ≤ 1 at hk2; omega
+theorem summands_of (T : Rep) (hT : T.n = 1)
+    (hs : ∀ φ, IsTest φ → (-1 : ℝ) ^ 1 * pair (T.pos 1) (T.neg 1) (iteratedDeriv 1 φ) =
+      -1 * iteratedDeriv 1 φ 0) : SummandsMinimal T := by
+  intro k hk1 hkn ⟨j, p, q, hj, hp, hq, h⟩
+  have hk : k = 1 := by omega
   subst hk
-  rcases hEx with ⟨j, p, q, hj, hp, hq, hEq⟩
   have hj0 : j = 0 := by omega
   subst hj0
-  apply not_dirac_deriv_eq_measure p q
+  apply notMeasure p q (-1) (by norm_num)
   intro φ hφ
-  simpa [R0] using hEq φ hφ
+  have := h φ hφ
+  rw [hs φ hφ] at this
+  simpa using this.symm
 
-private lemma minimalOrder_R1 : MinimalOrder R1 := by
-  intro R' hsame
-  apply minimalOrder_R0 R'
-  intro φ hφ
-  rw [hsame φ hφ, sameDist_R0_R1 φ hφ]
+end OMA.X253004
 
-private lemma summandsMinimal_R1 : SummandsMinimal R1 := by
-  intro k hk1 hk2 hEx
-  have hk : k = 1 := by change k ≤ 1 at hk2; omega
-  subst hk
-  rcases hEx with ⟨j, p, q, hj, hp, hq, hEq⟩
-  have hj0 : j = 0 := by omega
-  subst hj0
-  apply not_dirac_deriv_eq_measure p q
-  intro φ hφ
-  have h1 := hEq φ hφ
-  have h2 : pair (Measure.dirac 0 + volume) 0 (iteratedDeriv 1 φ) =
-      pair (Measure.dirac 0) 0 (iteratedDeriv 1 φ) := by
-    have h := sameDist_R0_R1 φ hφ
-    rw [R0_act] at h
-    have hR1 : R1.act φ = (-1 : ℝ) ^ 1 * pair (Measure.dirac 0 + volume) 0 (iteratedDeriv 1 φ) := by
-      simp [Rep.act, R1, Finset.sum_range_succ, pair]
-    rw [hR1] at h
-    linarith
-  simp only [R1, ↓reduceIte] at h1
-  rw [h2] at h1
-  exact h1
-
-end OMA.S_mo_253004
-
+open MeasureTheory OMA.S_mo_253004 OMA.X253004 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_253004.main) := by
-  intro hmain
-  have hsame := hmain OMA.S_mo_253004.R0 OMA.S_mo_253004.R1
-    OMA.S_mo_253004.minimalOrder_R0 OMA.S_mo_253004.summandsMinimal_R0
-    OMA.S_mo_253004.minimalOrder_R1 OMA.S_mo_253004.summandsMinimal_R1
-    OMA.S_mo_253004.sameDist_R0_R1 1 (by simp [OMA.S_mo_253004.R0])
-  let η : ℝ → ℝ := fun x => OMA.S_mo_253004.bump x
-  have hη_test : OMA.S_mo_253004.IsTest η :=
-    ⟨(OMA.S_mo_253004.bump.contDiff : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) OMA.S_mo_253004.bump),
-     OMA.S_mo_253004.bump.hasCompactSupport⟩
-  have hEq := hsame η hη_test
-  simp only [OMA.S_mo_253004.R0, OMA.S_mo_253004.R1, ↓reduceIte,
-    OMA.S_mo_253004.pair, MeasureTheory.integral_zero_measure, sub_zero] at hEq
-  have hint1 : MeasureTheory.Integrable η (MeasureTheory.Measure.dirac 0) :=
-    hη_test.1.continuous.integrable_of_hasCompactSupport hη_test.2
-  have hint2 : MeasureTheory.Integrable η MeasureTheory.volume :=
-    hη_test.1.continuous.integrable_of_hasCompactSupport hη_test.2
-  rw [MeasureTheory.integral_add_measure hint1 hint2] at hEq
-  have hvol_zero : ∫ x, η x ∂MeasureTheory.volume = 0 := by linarith
-  have hpos : 0 < ∫ x, η x ∂MeasureTheory.volume := by
-    have hnonneg : 0 ≤ η := fun x => OMA.S_mo_253004.bump.nonneg
-    rw [MeasureTheory.integral_pos_iff_support_of_nonneg hnonneg hint2]
-    have hsub : Metric.ball (0 : ℝ) (1 / 2) ⊆ Function.support η := by
-      intro x hx
-      have h1 : η x = 1 :=
-        OMA.S_mo_253004.bump.one_of_mem_closedBall (Metric.ball_subset_closedBall hx)
-      simp [h1]
-    have hball_pos : (0 : ENNReal) < MeasureTheory.volume (Metric.ball (0 : ℝ) (1 / 2)) := by
-      rw [Real.volume_ball]
-      simp
-    exact lt_of_lt_of_le hball_pos (MeasureTheory.measure_mono hsub)
+  intro h
+  have hS : SameDist R R' := fun φ hφ => by rw [act_R, act_R' φ hφ]
+  have := h R R' (minimal_of R rfl (fun φ _ => act_R φ)) (summands_of R rfl (fun φ _ => summand_R φ))
+    (minimal_of R' rfl act_R') (summands_of R' rfl summand_R') hS 1 le_rfl chi
+    ⟨chi.contDiff, chi.hasCompactSupport⟩
+  have hi : Integrable chi volume := chi_int volume
+  have hi2 : Integrable chi (Measure.dirac 0) := chi_int _
+  change (∫ x, chi x ∂(Measure.dirac 0)) - (∫ x, chi x ∂(0 : Measure ℝ)) =
+    (∫ x, chi x ∂(Measure.dirac 0 + volume)) - (∫ x, chi x ∂(0 : Measure ℝ)) at this
+  rw [integral_add_measure hi2 hi] at this
+  have hpos : 0 < ∫ x, chi x := chi.integral_pos
+  simp at this
   linarith

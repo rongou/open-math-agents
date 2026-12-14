@@ -32,13 +32,5 @@ def h : FC → NC
 instance (x : FC) : Decidable (FC.des x) := by unfold FC.des FDE.des AC2.des; infer_instance
 instance (x : NC) : Decidable (NC.des x) := by unfold NC.des; infer_instance
 
-theorem final :
-    ∃ h : FC → NC, Function.Surjective h ∧
-      (∀ x, h (FC.neg x) = NC.neg (h x)) ∧
-      (∀ x y, h (FC.and x y) = NC.and (h x) (h y)) ∧
-      (∀ x y, h (FC.or x y) = NC.or (h x) (h y)) ∧
-      (∀ x, FC.des x ↔ NC.des (h x)) :=
-  ⟨h, by decide, by decide, by decide, by decide, by decide⟩
-
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2105_15160.main := final
+theorem OMA.solution : type_of% @OMA.S_arxiv_2105_15160.main :=
+  ⟨h, by decide⟩

@@ -1,143 +1,118 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R2_H1_R1_H2_R1
+import Mathlib
+
+-- Proof of step WeierstrassCurve.Affine.Rat.weakBSD.R3.H4.R2.H2.R1.H1.R1.H2.R1.H3
+-- Credit: @Oceanswave
 
 /-!
-Proof of `WeierstrassCurve.Affine.Rat.weakBSD.R3.H4.R2.H1.R1.H2.R1.H3`:
-When `1 ≤ q` and `|a| ≤ q`, the recurrence `x (k + 2) = a * x (k + 1) - q * x k`
-with `x 0 = 1` and `x 1 = a` satisfies `|x k| ≤ (k + 1) * q ^ k` for every `k : ℕ`.
+# Proof of `WeierstrassCurve.Affine.Rat.weakBSD.R3.H4.R2.H2.R1.H1.R1.H2.R1.H3`
+
+Factors `T^2 - a T + q = (T - r₁)(T - r₂)` over `ℂ` with `r₁ + r₂ = a`, `r₁ * r₂ = q`, and
+`‖r₁‖ ≤ q`, `‖r₂‖ ≤ q` (using `1 ≤ q` and `|a| ≤ q` in both the complex-conjugate and real-root
+regimes). Identifies `(x k : ℂ) = ∑ j ∈ Finset.range (k + 1), r₁ ^ j * r₂ ^ (k - j)` by induction
+and applies the triangle inequality to conclude `|x k| ≤ (k + 1) * q ^ k`.
 -/
 
-private lemma recurrence_eq_sum (a q : ℝ) (x : ℕ → ℝ) (α β : ℂ)
-    (hadd : α + β = (a : ℂ)) (hmul : α * β = (q : ℂ))
-    (hx0 : x 0 = 1) (hx1 : x 1 = a)
-    (hrec : ∀ k : ℕ, x (k + 2) = a * x (k + 1) - q * x k) :
-    ∀ k : ℕ, (x k : ℂ) = ∑ j ∈ Finset.range (k + 1), α ^ j * β ^ (k - j) := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    match k with
-    | 0 => simp [hx0]
-    | 1 =>
-      simp [hx1, Finset.sum_range_succ, ← hadd, add_comm]
-    | m + 2 =>
-      have h1 := ih (m + 1) (by omega)
-      have h0 := ih m (by omega)
-      have hrecC : (x (m + 2) : ℂ) = (a : ℂ) * (x (m + 1) : ℂ) - (q : ℂ) * (x m : ℂ) := by
-        exact_mod_cast hrec m
-      rw [hrecC, h1, h0, ← hadd, ← hmul, add_mul, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-      have hterm1 :
-          ∑ j ∈ Finset.range (m + 2), α * (α ^ j * β ^ (m + 1 - j)) =
-            (∑ j ∈ Finset.range (m + 1), α * β * (α ^ j * β ^ (m - j))) + α ^ (m + 2) := by
-        rw [Finset.sum_range_succ]
-        congr 1
-        · apply Finset.sum_congr rfl
-          intro j hj
-          have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-          have hsub : m + 1 - j = (m - j) + 1 := by omega
-          rw [hsub, pow_succ]
-          ring
-        · simp [pow_succ]; ring
-      have hterm2 :
-          ∑ j ∈ Finset.range (m + 2), β * (α ^ j * β ^ (m + 1 - j)) =
-            ∑ j ∈ Finset.range (m + 2), α ^ j * β ^ (m + 2 - j) := by
-        apply Finset.sum_congr rfl
-        intro j hj
-        have hjm : j ≤ m + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-        have hsub : m + 2 - j = (m + 1 - j) + 1 := by omega
-        rw [hsub, pow_succ]
-        ring
-      rw [hterm1, hterm2]
-      conv_rhs => rw [Finset.sum_range_succ]
-      simp only [Nat.sub_self, pow_zero, mul_one]
-      ring
+private lemma symm_step (r₁ r₂ : ℂ) (k : ℕ) :
+    (∑ j ∈ Finset.range (k + 2), r₁ ^ j * r₂ ^ (k + 1 - j)) =
+      r₁ * (∑ j ∈ Finset.range (k + 1), r₁ ^ j * r₂ ^ (k - j)) + r₂ ^ (k + 1) := by
+  rw [Finset.sum_range_succ', Finset.mul_sum]
+  congr 1
+  · refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Nat.succ_sub_succ, pow_succ', mul_assoc]
+  · simp
 
-private lemma bound_from_roots (a q M : ℝ) (x : ℕ → ℝ) (α β : ℂ)
-    (hM : 0 ≤ M) (hadd : α + β = (a : ℂ)) (hmul : α * β = (q : ℂ))
-    (hα : ‖α‖ ≤ M) (hβ : ‖β‖ ≤ M)
-    (hx0 : x 0 = 1) (hx1 : x 1 = a)
-    (hrec : ∀ k : ℕ, x (k + 2) = a * x (k + 1) - q * x k) (k : ℕ) :
-    |x k| ≤ (k + 1) * M ^ k := by
-  have hsum := recurrence_eq_sum a q x α β hadd hmul hx0 hx1 hrec k
-  have hnorm : |x k| = ‖(x k : ℂ)‖ := by rw [Complex.norm_real, Real.norm_eq_abs]
-  rw [hnorm, hsum]
-  calc
-    ‖∑ j ∈ Finset.range (k + 1), α ^ j * β ^ (k - j)‖
-        ≤ ∑ j ∈ Finset.range (k + 1), ‖α ^ j * β ^ (k - j)‖ := norm_sum_le _ _
-    _ ≤ ∑ _j ∈ Finset.range (k + 1), M ^ k := by
-        apply Finset.sum_le_sum
-        intro j hj
-        have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-        rw [norm_mul, norm_pow, norm_pow]
-        calc
-          ‖α‖ ^ j * ‖β‖ ^ (k - j) ≤ M ^ j * M ^ (k - j) := by
-            gcongr
-          _ = M ^ (j + (k - j)) := (pow_add M j (k - j)).symm
-          _ = M ^ k := by rw [Nat.add_sub_of_le hjk]
-    _ = ((k + 1 : ℕ) : ℝ) * M ^ k := by simp
-    _ = (k + 1) * M ^ k := by push_cast; rfl
+private lemma exists_roots_le {a q : ℝ} (hq : 1 ≤ q) (ha : |a| ≤ q) :
+    ∃ r₁ r₂ : ℂ, r₁ + r₂ = (a : ℂ) ∧ r₁ * r₂ = (q : ℂ) ∧ ‖r₁‖ ≤ q ∧ ‖r₂‖ ≤ q := by
+  have hq0 : 0 ≤ q := by linarith
+  by_cases hdisc : a ^ 2 ≤ 4 * q
+  · set s : ℝ := Real.sqrt (4 * q - a ^ 2)
+    have hs : s ^ 2 = 4 * q - a ^ 2 := Real.sq_sqrt (by linarith)
+    refine ⟨⟨a / 2, s / 2⟩, ⟨a / 2, -(s / 2)⟩, ?_, ?_, ?_, ?_⟩
+    · apply Complex.ext
+      · simp only [Complex.add_re, Complex.ofReal_re]
+        ring
+      · simp only [Complex.add_im, Complex.ofReal_im]
+        ring
+    · apply Complex.ext
+      · simp only [Complex.mul_re, Complex.ofReal_re]
+        nlinarith [hs]
+      · simp only [Complex.mul_im, Complex.ofReal_im]
+        ring
+    · have hsq : ‖(⟨a / 2, s / 2⟩ : ℂ)‖ ^ 2 = q := by
+        rw [Complex.sq_norm, Complex.normSq_mk]
+        nlinarith [hs]
+      nlinarith [hq0, norm_nonneg (⟨a / 2, s / 2⟩ : ℂ)]
+    · have hsq : ‖(⟨a / 2, -(s / 2)⟩ : ℂ)‖ ^ 2 = q := by
+        rw [Complex.sq_norm, Complex.normSq_mk]
+        nlinarith [hs]
+      nlinarith [hq0, norm_nonneg (⟨a / 2, -(s / 2)⟩ : ℂ)]
+  · push Not at hdisc
+    set s : ℝ := Real.sqrt (a ^ 2 - 4 * q)
+    have hs_nn : 0 ≤ s := Real.sqrt_nonneg _
+    have hs : s ^ 2 = a ^ 2 - 4 * q := Real.sq_sqrt (by linarith)
+    have hs_le : s ≤ 2 * q - |a| := by
+      have hsq : s ^ 2 ≤ (2 * q - |a|) ^ 2 := by
+        have habs_sq : |a| ^ 2 = a ^ 2 := sq_abs a
+        nlinarith [hq0, abs_nonneg a]
+      nlinarith [abs_nonneg a, hs_nn]
+    have ⟨ha1, ha2⟩ := abs_le.mp (le_refl |a|)
+    refine ⟨(((a + s) / 2 : ℝ) : ℂ), (((a - s) / 2 : ℝ) : ℂ), ?_, ?_, ?_, ?_⟩
+    · rw [← Complex.ofReal_add]
+      congr 1
+      ring
+    · rw [← Complex.ofReal_mul]
+      congr 1
+      nlinarith [hs]
+    · rw [Complex.norm_real, Real.norm_eq_abs, abs_le]
+      constructor <;> linarith
+    · rw [Complex.norm_real, Real.norm_eq_abs, abs_le]
+      constructor <;> linarith
 
 theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R2_H1_R1_H2_R1.H3 := by
   intro a q x hq ha hx0 hx1 hrec k
   have hq0 : 0 ≤ q := by linarith
-  by_cases hdisc : a ^ 2 ≤ 4 * q
-  · let d : ℝ := Real.sqrt (4 * q - a ^ 2)
-    have hd2 : d ^ 2 = 4 * q - a ^ 2 := Real.sq_sqrt (by linarith)
-    let α : ℂ := ⟨a / 2, d / 2⟩
-    let β : ℂ := ⟨a / 2, -(d / 2)⟩
-    have hadd : α + β = (a : ℂ) := by
-      apply Complex.ext
-      · simp [α, β]
-      · simp [α, β]
-    have hmul : α * β = (q : ℂ) := by
-      apply Complex.ext
-      · simp only [Complex.mul_re, Complex.ofReal_re, α, β]
-        nlinarith [hd2]
-      · simp only [Complex.mul_im, Complex.ofReal_im, α, β]
-        ring
-    have hsq_le : Real.sqrt q ≤ q := by
-      rw [Real.sqrt_le_left hq0]
-      nlinarith
-    have hα : ‖α‖ ≤ q := by
-      have hn : ‖α‖ = Real.sqrt (Complex.normSq α) := rfl
-      have hnsq : Complex.normSq α = q := by
-        simp only [Complex.normSq_apply, α]
-        nlinarith [hd2]
-      rw [hn, hnsq]
-      exact hsq_le
-    have hβ : ‖β‖ ≤ q := by
-      have hn : ‖β‖ = Real.sqrt (Complex.normSq β) := rfl
-      have hnsq : Complex.normSq β = q := by
-        simp only [Complex.normSq_apply, β]
-        nlinarith [hd2]
-      rw [hn, hnsq]
-      exact hsq_le
-    exact bound_from_roots a q q x α β hq0 hadd hmul hα hβ hx0 hx1 hrec k
-  · push Not at hdisc
-    let d : ℝ := Real.sqrt (a ^ 2 - 4 * q)
-    have hd2 : d ^ 2 = a ^ 2 - 4 * q := Real.sq_sqrt (by linarith)
-    have hd_nonneg : 0 ≤ d := Real.sqrt_nonneg _
-    have hd_le : d ≤ |a| := by
-      rw [← Real.sqrt_sq_eq_abs]
-      exact Real.sqrt_le_sqrt (by linarith)
-    let α : ℂ := (((a + d) / 2 : ℝ) : ℂ)
-    let β : ℂ := (((a - d) / 2 : ℝ) : ℂ)
-    have hadd : α + β = (a : ℂ) := by
-      simp only [α, β]
-      norm_cast
-      ring
-    have hmul : α * β = (q : ℂ) := by
-      simp only [α, β]
-      norm_cast
-      nlinarith [hd2]
-    have hα : ‖α‖ ≤ q := by
-      simp only [α, Complex.norm_real, Real.norm_eq_abs]
-      rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-      have htri : |a + d| ≤ |a| + d := by
-        simpa [abs_of_nonneg hd_nonneg] using abs_add_le a d
-      linarith
-    have hβ : ‖β‖ ≤ q := by
-      simp only [β, Complex.norm_real, Real.norm_eq_abs]
-      rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-      have htri : |a - d| ≤ |a| + d := by
-        simpa [abs_of_nonneg hd_nonneg] using abs_sub a d
-      linarith
-    exact bound_from_roots a q q x α β hq0 hadd hmul hα hβ hx0 hx1 hrec k
+  obtain ⟨r₁, r₂, hadd, hmul, hr1, hr2⟩ := exists_roots_le hq ha
+  let y : ℕ → ℂ := fun n => ∑ j ∈ Finset.range (n + 1), r₁ ^ j * r₂ ^ (n - j)
+  have hy_rec : ∀ n : ℕ, y (n + 2) = (a : ℂ) * y (n + 1) - (q : ℂ) * y n := by
+    intro n
+    have h1 : y (n + 2) = r₁ * y (n + 1) + r₂ * r₂ ^ (n + 1) := by
+      rw [← pow_succ']
+      exact symm_step r₁ r₂ (n + 1)
+    have h2 : y (n + 1) = r₁ * y n + r₂ ^ (n + 1) := symm_step r₁ r₂ n
+    rw [← hadd, ← hmul]
+    linear_combination h1 - r₂ * h2
+  have hxy : ∀ n : ℕ, (x n : ℂ) = y n ∧ (x (n + 1) : ℂ) = y (n + 1) := by
+    intro n
+    induction n with
+    | zero =>
+      refine ⟨?_, ?_⟩
+      · simp [hx0, y]
+      · change (x 1 : ℂ) = y 1
+        simp only [hx1, y, Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero,
+          pow_one, Nat.sub_zero, Nat.sub_self, one_mul, mul_one]
+        rw [← hadd, add_comm]
+    | succ n ih =>
+      refine ⟨ih.2, ?_⟩
+      change (x (n + 2) : ℂ) = y (n + 2)
+      rw [hrec n]
+      push_cast
+      rw [ih.1, ih.2, hy_rec n]
+  have hxk : |x k| = ‖y k‖ := by
+    rw [← (hxy k).1, Complex.norm_real, Real.norm_eq_abs]
+  rw [hxk]
+  calc
+    ‖y k‖ ≤ ∑ j ∈ Finset.range (k + 1), ‖r₁ ^ j * r₂ ^ (k - j)‖ := norm_sum_le _ _
+    _ ≤ ∑ _j ∈ Finset.range (k + 1), q ^ k := by
+      refine Finset.sum_le_sum fun j hj => ?_
+      have hjk : j ≤ k := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
+      rw [norm_mul, norm_pow, norm_pow]
+      calc
+        ‖r₁‖ ^ j * ‖r₂‖ ^ (k - j) ≤ q ^ j * q ^ (k - j) :=
+          mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) hr1 _)
+            (pow_le_pow_left₀ (norm_nonneg _) hr2 _) (pow_nonneg (norm_nonneg _) _)
+            (pow_nonneg hq0 _)
+        _ = q ^ (j + (k - j)) := (pow_add q j (k - j)).symm
+        _ = q ^ k := by rw [Nat.add_sub_of_le hjk]
+    _ = ((k : ℝ) + 1) * q ^ k := by
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add, Nat.cast_one]

@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a178296
 
+open OMA.S_oeis_a178296
+
 /-!
 Double-counting proof of Mathar's closed form for collinear 5-point subsets
 of the 6^n grid (OEIS A178296): every collinear 5-subset has step either 4
@@ -115,50 +117,21 @@ private lemma uniq_u5 (c1 c2 : Fin 8) (hx : x05 c1 = x05 c2) (hd : 5 * d5 c1 = 5
 
 private lemma fin5_strictMono_eq {f g : Fin 5 → ℕ} (hf : StrictMono f) (hg : StrictMono g)
     (him : Finset.univ.image f = Finset.univ.image g) : ∀ k : Fin 5, f k = g k := by
-  have haux : ∀ n : ℕ, (hn : n < 5) → f ⟨n, hn⟩ = g ⟨n, hn⟩ := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro hn
-      have hfm : f ⟨n, hn⟩ ∈ Finset.univ.image g := by
-        rw [← him]
-        exact Finset.mem_image_of_mem f (Finset.mem_univ _)
-      obtain ⟨m, _, hm⟩ := Finset.mem_image.mp hfm
-      have hgm : g ⟨n, hn⟩ ∈ Finset.univ.image f := by
-        rw [him]
-        exact Finset.mem_image_of_mem g (Finset.mem_univ _)
-      obtain ⟨l, _, hl⟩ := Finset.mem_image.mp hgm
-      have hmn : m.val = n := by
-        by_contra hne
-        rcases lt_or_gt_of_ne hne with hlt | hgt
-        · have heq := ih m.val hlt m.isLt
-          have hltf : f m < f ⟨n, hn⟩ := hf (Fin.mk_lt_mk.mpr hlt)
-          rw [heq, hm] at hltf
-          exact lt_irrefl _ hltf
-        · have hln : n ≤ l.val := by
-            by_contra hln_lt
-            push Not at hln_lt
-            have heq := ih l.val hln_lt l.isLt
-            have hltg : g l < g ⟨n, hn⟩ := hg (Fin.mk_lt_mk.mpr hln_lt)
-            rw [← heq, hl] at hltg
-            exact lt_irrefl _ hltg
-          have hle : f ⟨n, hn⟩ ≤ f l := hf.monotone (Fin.mk_le_mk.mpr hln)
-          have hltg : g ⟨n, hn⟩ < g m := hg (Fin.mk_lt_mk.mpr hgt)
-          rw [hl] at hle
-          rw [hm] at hltg
-          omega
-      have hmeq : m = ⟨n, hn⟩ := Fin.ext hmn
-      rw [hmeq] at hm
-      exact hm.symm
+  have hc : (Finset.univ.image g).card = 5 := by
+    rw [Finset.card_image_of_injective _ hg.injective, Finset.card_fin]
+  have hf' := Finset.orderEmbOfFin_unique hc (f := f) (fun x => by
+    rw [← him]; exact Finset.mem_image_of_mem f (Finset.mem_univ x)) hf
+  have hg' := Finset.orderEmbOfFin_unique hc (f := g)
+    (fun x => Finset.mem_image_of_mem g (Finset.mem_univ x)) hg
   intro k
-  exact haux k.val k.isLt
+  exact congrFun (hf'.trans hg'.symm) k
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a178296.main := by
   classical
   intro n
   let G : Finset (Finset (Fin n → Fin 6)) :=
     Finset.univ.filter fun s =>
-      s.card = 5 ∧ Collinear ℝ (OMA.S_oeis_a178296.toReal '' (s : Set (Fin n → Fin 6)))
+      s.card = 5 ∧ Collinear ℝ (toReal '' (s : Set (Fin n → Fin 6)))
   have ha_eq : OMA.S_oeis_a178296.a n = G.card := by
     dsimp [OMA.S_oeis_a178296.a]
     rw [← Set.ncard_coe_finset G]
@@ -291,14 +264,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a178296.main := by
         dsimp [Φ]
         rw [Finset.card_image_of_injective _ hinj, Finset.card_fin]
       have hcol : Collinear ℝ
-          (OMA.S_oeis_a178296.toReal '' (Φ (Sum.inl u) : Set (Fin n → Fin 6))) := by
+          (toReal '' (Φ (Sum.inl u) : Set (Fin n → Fin 6))) := by
         rw [collinear_iff_exists_forall_eq_smul_vadd]
         refine ⟨fun i => ((x04 (u i) : ℕ) : ℝ), fun i => (d4 (u i) : ℝ), ?_⟩
         rintro _ ⟨x, hx, rfl⟩
         simp only [Φ, Finset.mem_coe, Finset.mem_image, Finset.mem_univ, true_and] at hx
         obtain ⟨k, rfl⟩ := hx
         refine ⟨(k : ℝ), funext fun i => ?_⟩
-        dsimp [OMA.S_oeis_a178296.toReal, p4]
+        dsimp [toReal, p4]
         have hv : ((step4 (u i) k : ℕ) : ℝ) = ((x04 (u i) : ℕ) : ℝ) + (k : ℝ) * (d4 (u i) : ℝ) := by
           exact_mod_cast step4_val (u i) k
         simpa [vadd_eq_add, add_comm] using hv
@@ -312,7 +285,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a178296.main := by
       have hcard : (Φ (Sum.inr (u, m))).card = 5 := by
         dsimp [Φ]
         rw [Finset.card_image_of_injective _ hinj, Finset.card_fin]
-      have hcol : Collinear ℝ (OMA.S_oeis_a178296.toReal ''
+      have hcol : Collinear ℝ (toReal ''
           (Φ (Sum.inr (u, m)) : Set (Fin n → Fin 6))) := by
         rw [collinear_iff_exists_forall_eq_smul_vadd]
         refine ⟨fun i => ((x05 (u i) : ℕ) : ℝ), fun i => (d5 (u i) : ℝ), ?_⟩
@@ -320,7 +293,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a178296.main := by
         simp only [Φ, Finset.mem_coe, Finset.mem_image, Finset.mem_univ, true_and] at hx
         obtain ⟨k, rfl⟩ := hx
         refine ⟨(idx5 m k : ℝ), funext fun i => ?_⟩
-        dsimp [OMA.S_oeis_a178296.toReal, p5]
+        dsimp [toReal, p5]
         have hv : ((step5 (u i) m k : ℕ) : ℝ) =
             ((x05 (u i) : ℕ) : ℝ) + (idx5 m k : ℝ) * (d5 (u i) : ℝ) := by
           exact_mod_cast step5_val (u i) m k
@@ -338,11 +311,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a178296.main := by
         intro a ha b hb
         obtain ⟨ra, hra⟩ := hv _ ⟨a, ha, rfl⟩
         obtain ⟨rb, hrb⟩ := hv _ ⟨b, hb, rfl⟩
-        have htr : OMA.S_oeis_a178296.toReal a = OMA.S_oeis_a178296.toReal b := by
+        have htr : toReal a = toReal b := by
           rw [hra, hrb, hv0, smul_zero, smul_zero]
         exact funext fun i => Fin.ext (by
           have := congrFun htr i
-          dsimp [OMA.S_oeis_a178296.toReal] at this
+          dsimp [toReal] at this
           exact_mod_cast this)
       omega
     obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Fin n, v i₀ ≠ 0 := by
@@ -356,8 +329,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a178296.main := by
       have ha0 := congrFun hra i₀
       have hb0 := congrFun hrb i₀
       have hab0 : a i₀ = b i₀ := hab
-      have htr0 : OMA.S_oeis_a178296.toReal a i₀ = OMA.S_oeis_a178296.toReal b i₀ := by
-        dsimp [OMA.S_oeis_a178296.toReal]
+      have htr0 : toReal a i₀ = toReal b i₀ := by
+        dsimp [toReal]
         rw [hab0]
       rw [ha0, hb0] at htr0
       have hr : ra = rb := by
@@ -367,11 +340,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a178296.main := by
         rcases mul_eq_zero.mp this with h | h
         · linarith
         · exact absurd h hi₀
-      have htr : OMA.S_oeis_a178296.toReal a = OMA.S_oeis_a178296.toReal b := by
+      have htr : toReal a = toReal b := by
         rw [hra, hrb, hr]
       exact funext fun i => Fin.ext (by
         have := congrFun htr i
-        dsimp [OMA.S_oeis_a178296.toReal] at this
+        dsimp [toReal] at this
         exact_mod_cast this)
     let T : Finset (Fin 6) := s.image (fun x => x i₀)
     have hT_card : T.card = 5 := by
@@ -420,7 +393,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a178296.main := by
       have h00 := congrFun hr0 i₀
       have hk0 := congrFun hrk i₀
       have h40 := congrFun hr4 i₀
-      simp only [OMA.S_oeis_a178296.toReal, vadd_eq_add, Pi.add_apply, Pi.smul_apply,
+      simp only [toReal, vadd_eq_add, Pi.add_apply, Pi.smul_apply,
         smul_eq_mul] at h0i hki h4i h00 hk0 h40
       have hreal : ((((x k i : ℕ) : ℝ) - ((x 0 i : ℕ) : ℝ)) *
             (((x 4 i₀ : ℕ) : ℝ) - ((x 0 i₀ : ℕ) : ℝ))) =
@@ -710,50 +683,25 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a178296.main := by
               rw [← hPhiv]; exact Finset.mem_image_of_mem _ (Finset.mem_univ k)
             exact hcoord_inj hmem (hx_mem k) (Fin.ext (hc k))
           have hmv_eq : mv = m := by
-            have h1 : idx5 mv 1 = idx5 m 1 := by
-              have hst1 := step5_val (v i₀) mv 1
+            have hidx : ∀ j : Fin 5, idx5 mv j = idx5 m j := by
+              intro j
+              have hstj := step5_val (v i₀) mv j
               have hst0 := step5_val (v i₀) mv 0
               have h0_eq : ((p5 (v, mv) 0 i₀ : ℕ) : ℤ) = ((x 0 i₀ : ℕ) : ℤ) := by
                 rw [congrFun (hv_step 0) i₀]
-              have h1_eq : ((p5 (v, mv) 1 i₀ : ℕ) : ℤ) = ((x 1 i₀ : ℕ) : ℤ) := by
-                rw [congrFun (hv_step 1) i₀]
+              have hj_eq : ((p5 (v, mv) j i₀ : ℕ) : ℤ) = ((x j i₀ : ℕ) : ℤ) := by
+                rw [congrFun (hv_step j) i₀]
               have hi0 : idx5 mv 0 = 0 := by fin_cases mv <;> rfl
-              rw [hv1] at hst1 hst0
+              rw [hv1] at hstj hst0
               rw [hi0] at hst0
-              dsimp [p5] at h0_eq h1_eq
-              rw [hm_spec 1]
-              linarith
-            have h2 : idx5 mv 2 = idx5 m 2 := by
-              have hst2 := step5_val (v i₀) mv 2
-              have hst0 := step5_val (v i₀) mv 0
-              have h0_eq : ((p5 (v, mv) 0 i₀ : ℕ) : ℤ) = ((x 0 i₀ : ℕ) : ℤ) := by
-                rw [congrFun (hv_step 0) i₀]
-              have h2_eq : ((p5 (v, mv) 2 i₀ : ℕ) : ℤ) = ((x 2 i₀ : ℕ) : ℤ) := by
-                rw [congrFun (hv_step 2) i₀]
-              have hi0 : idx5 mv 0 = 0 := by fin_cases mv <;> rfl
-              rw [hv1] at hst2 hst0
-              rw [hi0] at hst0
-              dsimp [p5] at h0_eq h2_eq
-              rw [hm_spec 2]
-              linarith
-            have h3 : idx5 mv 3 = idx5 m 3 := by
-              have hst3 := step5_val (v i₀) mv 3
-              have hst0 := step5_val (v i₀) mv 0
-              have h0_eq : ((p5 (v, mv) 0 i₀ : ℕ) : ℤ) = ((x 0 i₀ : ℕ) : ℤ) := by
-                rw [congrFun (hv_step 0) i₀]
-              have h3_eq : ((p5 (v, mv) 3 i₀ : ℕ) : ℤ) = ((x 3 i₀ : ℕ) : ℤ) := by
-                rw [congrFun (hv_step 3) i₀]
-              have hi0 : idx5 mv 0 = 0 := by fin_cases mv <;> rfl
-              rw [hv1] at hst3 hst0
-              rw [hi0] at hst0
-              dsimp [p5] at h0_eq h3_eq
-              rw [hm_spec 3]
+              dsimp [p5] at h0_eq hj_eq
+              rw [hm_spec j]
               linarith
             have hfin : ∀ a b : Fin 4, idx5 a 1 = idx5 b 1 → idx5 a 2 = idx5 b 2 →
                 idx5 a 3 = idx5 b 3 → a = b := by
               intro a b ha hb hc
               fin_cases a <;> fin_cases b <;> revert ha hb hc <;> decide
-            exact hfin mv m h1 h2 h3
+            exact hfin mv m (hidx 1) (hidx 2) (hidx 3)
           refine Prod.ext (funext fun i => ?_) hmv_eq
           refine uniq_u5 (v i) (u i) ?_ ?_
           · have h0 := congrFun (hv_step 0) i

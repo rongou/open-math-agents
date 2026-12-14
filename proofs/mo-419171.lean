@@ -1,170 +1,108 @@
 import OMAStatements.S_mo_419171
 import Mathlib
 
-theorem KeyL {X : Type} [AddCommGroup X] [Module ℝ X] (D : Set X)
-    (hD : ∀ x ∈ D, ∀ y ∈ D, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → θ • x + (1 - θ) • y ∈ D)
-    (h φ : X → ℝ)
-    (hh : ∀ x ∈ D, ∀ y ∈ D, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → h (θ • x + (1 - θ) • y) ≤ θ * h x + (1 - θ) * h y)
-    (hφ : ∀ x ∈ D, ∀ y ∈ D, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → φ (θ • x + (1 - θ) • y) ≤ θ * φ x + (1 - θ) * φ y)
-    (H : ∀ z ∈ D, φ z ≤ 0 → 0 ≤ h z) (x y : X) (hx : x ∈ D) (hy : y ∈ D)
-    (hpx : 0 < φ x) (hpy : φ y < 0) : -h x / φ x ≤ h y / (-φ y) := by
-  set θ := -φ y / (φ x - φ y) with hθ
-  have hpos : 0 < φ x - φ y := by linarith
-  have h0 : 0 ≤ θ := div_nonneg (by linarith) hpos.le
-  have h1 : θ ≤ 1 := by rw [div_le_one hpos]; linarith
-  have h1' : 1 - θ = φ x / (φ x - φ y) := by rw [hθ]; field_simp; ring
-  have hz := hD x hx y hy θ h0 h1
-  have e1 := hφ x hx y hy θ h0 h1
-  have e2 := hh x hx y hy θ h0 h1
-  have e3 : θ * φ x + (1 - θ) * φ y = 0 := by rw [h1', hθ]; field_simp; ring
-  have e4 := H _ hz (by linarith)
-  have e5 : 0 ≤ θ * h x + (1 - θ) * h y := by linarith
-  rw [h1', hθ] at e5
-  have e6 : 0 ≤ -φ y * h x + φ x * h y := by
-    have : -φ y / (φ x - φ y) * h x + φ x / (φ x - φ y) * h y = (-φ y * h x + φ x * h y) / (φ x - φ y) := by
-      field_simp
-    rw [this] at e5
-    exact (div_nonneg_iff.mp e5).elim (fun h => h.1) (fun h => absurd h.2 (not_le.mpr hpos))
-  rw [div_le_div_iff₀ hpx (by linarith)]
+private lemma mixBound {u v F G p : ℝ} (hu : u < 0) (hv : 0 < v)
+    (h : p ≤ (v / (v-u))*F + (-u / (v-u))*G) : (p-G)/v ≤ (p-F)/u := by
+  have hd : 0 < v-u := by linarith
+  field_simp [ne_of_gt hd] at h
+  apply (le_div_iff_of_neg hu).2
+  rw [div_mul_eq_mul_div, le_div_iff₀ hv]
   nlinarith
 
-theorem LemL {X : Type} [AddCommGroup X] [Module ℝ X] (D : Set X)
-    (hD : ∀ x ∈ D, ∀ y ∈ D, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → θ • x + (1 - θ) • y ∈ D)
-    (h φ : X → ℝ)
-    (hh : ∀ x ∈ D, ∀ y ∈ D, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → h (θ • x + (1 - θ) • y) ≤ θ * h x + (1 - θ) * h y)
-    (hφ : ∀ x ∈ D, ∀ y ∈ D, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → φ (θ • x + (1 - θ) • y) ≤ θ * φ x + (1 - θ) * φ y)
-    (H : ∀ z ∈ D, φ z ≤ 0 → 0 ≤ h z) (y0 : X) (hy0 : y0 ∈ D) (hy0' : φ y0 < 0) :
-    ∃ m : ℝ, 0 ≤ m ∧ ∀ x ∈ D, 0 ≤ h x + m * φ x := by
-  set S : Set ℝ := insert 0 {r | ∃ x ∈ D, 0 < φ x ∧ r = -h x / φ x}
-  have hS : ∀ y ∈ D, φ y < 0 → ∀ r ∈ S, r ≤ h y / (-φ y) := by
-    intro y hy hpy r hr
-    rcases hr with rfl | ⟨x, hx, hpx, rfl⟩
-    · exact div_nonneg (H y hy hpy.le) (by linarith)
-    · exact KeyL D hD h φ hh hφ H x y hx hy hpx hpy
-  have hb : BddAbove S := ⟨_, hS y0 hy0 hy0'⟩
-  refine ⟨sSup S, le_csSup hb (Set.mem_insert _ _), ?_⟩
+private lemma scalarBound {X : Type} {s : X → Prop} {q F : X → ℝ} {p : ℝ}
+    (neg : ∃ x, s x ∧ q x < 0) (base : ∀ x, s x → q x ≤ 0 → p ≤ F x)
+    (mix : ∀ x y, s x → s y → q x < 0 → 0 < q y → (p-F y)/q y ≤ (p-F x)/q x) :
+    ∃ k : ℝ, 0 ≤ k ∧ ∀ x, s x → p ≤ F x + k*q x := by
+  let T : Set ℝ := insert 0 {t | ∃ y, s y ∧ 0 < q y ∧ t = (p-F y)/q y}
+  have ub (x) (hx : s x) (hn : q x < 0) : (p-F x)/q x ∈ upperBounds T := by
+    intro z hz
+    rcases hz with rfl | ⟨y,hy,hp,rfl⟩
+    · apply (le_div_iff_of_neg hn).2
+      linarith [base x hx hn.le]
+    · exact mix x y hx hy hn hp
+  obtain ⟨w,hw,hn⟩ := neg
+  have hb : BddAbove T := ⟨_,ub w hw hn⟩
+  have hz : 0 ∈ T := Set.mem_insert ..
+  refine ⟨sSup T, le_csSup hb hz, ?_⟩
   intro x hx
-  rcases lt_trichotomy (φ x) 0 with hlt | heq | hgt
-  · have := csSup_le (Set.insert_nonempty _ _) (hS x hx hlt)
-    rw [le_div_iff₀ (by linarith)] at this
-    nlinarith
-  · rw [heq]; simpa using H x hx heq.le
-  · have := le_csSup hb (Set.mem_insert_of_mem _ ⟨x, hx, hgt, rfl⟩)
-    rw [div_le_iff₀ hgt] at this
-    nlinarith
+  rcases lt_trichotomy (q x) 0 with hn | he | hp
+  · have h := (le_div_iff_of_neg hn).mp (csSup_le ⟨0,hz⟩ (ub x hx hn))
+    linarith
+  · simpa [he] using base x hx he.le
+  · have hm : (p-F x)/q x ∈ T := Set.mem_insert_of_mem _ ⟨x,hx,hp,rfl⟩
+    have h := (div_le_iff₀ hp).mp (le_csSup hb hm)
+    linarith
 
-theorem LemE {X : Type} [AddCommGroup X] [Module ℝ X] (h : X → ℝ) (b : X →ₗ[ℝ] ℝ) (d : ℝ)
-    (hh : ∀ x y : X, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → h (θ • x + (1 - θ) • y) ≤ θ * h x + (1 - θ) * h y)
-    (H : ∀ z, b z + d = 0 → 0 ≤ h z) (x0 : X) (hx0 : b x0 + d = 0) :
-    ∃ v : ℝ, ∀ x, 0 ≤ h x + v * (b x + d) := by
-  have refl : ∀ y, b ((2:ℝ) • x0 - y) + d = -(b y + d) := by
-    intro y; rw [map_sub, map_smul, smul_eq_mul]; linarith
-  by_cases hex : ∃ y1, b y1 + d < 0
-  · obtain ⟨y1, hy1⟩ := hex
-    set T : Set ℝ := {r | ∃ y, b y + d < 0 ∧ r = h y / (-(b y + d))}
-    have hD : ∀ x ∈ (Set.univ : Set X), ∀ y ∈ (Set.univ : Set X), ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → θ • x + (1 - θ) • y ∈ (Set.univ : Set X) := by
-      intros; trivial
-    have hφ : ∀ x ∈ (Set.univ : Set X), ∀ y ∈ (Set.univ : Set X), ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → (fun z => b z + d) (θ • x + (1 - θ) • y) ≤ θ * (fun z => b z + d) x + (1 - θ) * (fun z => b z + d) y := by
-      intro x _ y _ θ _ _
-      simp only [map_add, map_smul, smul_eq_mul]; linarith
-    have hψ : ∀ x y : X, ∀ θ : ℝ, b (θ • x + (1 - θ) • y) + d = θ * (b x + d) + (1 - θ) * (b y + d) := by
-      intro x y θ; simp only [map_add, map_smul, smul_eq_mul]; ring
-    have key : ∀ x y, 0 < b x + d → b y + d < 0 → -h x / (b x + d) ≤ h y / (-(b y + d)) := by
-      intro x y hx hy
-      -- restrict to the segment: apply KeyL on D = univ with phi = psi, using exact zeros
-      set θ := -(b y + d) / ((b x + d) - (b y + d)) with hθ
-      have hpos : 0 < (b x + d) - (b y + d) := by linarith
-      have h0 : 0 ≤ θ := div_nonneg (by linarith) hpos.le
-      have h1 : θ ≤ 1 := by rw [div_le_one hpos]; linarith
-      have h1' : 1 - θ = (b x + d) / ((b x + d) - (b y + d)) := by rw [hθ]; field_simp; ring
-      have e3 : θ * (b x + d) + (1 - θ) * (b y + d) = 0 := by rw [h1', hθ]; field_simp; ring
-      have e4 := H _ ((hψ x y θ).trans e3)
-      have e2 := hh x y θ h0 h1
-      have e5 : 0 ≤ θ * h x + (1 - θ) * h y := by linarith
-      rw [h1', hθ] at e5
-      have e6 : 0 ≤ -(b y + d) * h x + (b x + d) * h y := by
-        have : -(b y + d) / ((b x + d) - (b y + d)) * h x + (b x + d) / ((b x + d) - (b y + d)) * h y = (-(b y + d) * h x + (b x + d) * h y) / ((b x + d) - (b y + d)) := by
-          field_simp
-        rw [this] at e5
-        exact (div_nonneg_iff.mp e5).elim (fun h => h.1) (fun h => absurd h.2 (not_le.mpr hpos))
-      rw [div_le_div_iff₀ hx (by linarith)]
-      nlinarith
-    have hx1 : 0 < b ((2:ℝ) • x0 - y1) + d := by rw [refl]; linarith
-    have hb : BddBelow T := ⟨-h ((2:ℝ) • x0 - y1) / (b ((2:ℝ) • x0 - y1) + d), by
-      rintro r ⟨y, hy, rfl⟩; exact key _ y hx1 hy⟩
-    have hne : T.Nonempty := ⟨_, y1, hy1, rfl⟩
-    refine ⟨sInf T, fun x => ?_⟩
-    rcases lt_trichotomy (b x + d) 0 with hlt | heq | hgt
-    · have := csInf_le hb ⟨x, hlt, rfl⟩
-      rw [le_div_iff₀ (by linarith)] at this
-      nlinarith
-    · rw [heq]; simpa using H x heq
-    · have := le_csInf hne (by rintro r ⟨y, hy, rfl⟩; exact key x y hgt hy)
-      rw [div_le_iff₀ hgt] at this
-      nlinarith
-  · push Not at hex
-    refine ⟨0, fun x => ?_⟩
-    have e1 := hex x
-    have e2 := hex ((2:ℝ) • x0 - x)
-    rw [refl] at e2
-    simpa using H x (by linarith)
+private lemma removeOne {X : Type} [AddCommGroup X] [Module ℝ X] {s : Set X} (hs : Convex ℝ s) {q F : X → ℝ} (hq : ConvexOn ℝ Set.univ q) (hf : ConvexOn ℝ Set.univ F) {p : ℝ} (neg : ∃ x ∈ s, q x < 0) (base : ∀ x ∈ s, q x ≤ 0 → p ≤ F x) : ∃ k : ℝ, 0 ≤ k ∧ ∀ x ∈ s, p ≤ F x + k*q x := by
+  apply scalarBound neg base
+  intro x y hx hy hn hp
+  let A := q y / (q y-q x)
+  let B := -q x / (q y-q x)
+  have hd : 0 < q y-q x := by linarith
+  have ha : 0 ≤ A := div_nonneg hp.le hd.le
+  have hb : 0 ≤ B := div_nonneg (neg_nonneg.mpr hn.le) hd.le
+  have hab : A+B=1 := by dsimp [A,B]; field_simp; ring
+  have hz : A*q x+B*q y=0 := by dsimp [A,B]; field_simp; ring
+  have hg := hq.2 (Set.mem_univ x) (Set.mem_univ y) ha hb hab
+  have hh := hf.2 (Set.mem_univ x) (Set.mem_univ y) ha hb hab
+  apply mixBound hn hp
+  exact (base _ (hs hx hy ha hb hab) (hg.trans hz.le)).trans hh
 
 theorem OMA.solution : type_of% @OMA.S_mo_419171.main := by
-  intro X _ _ f g a b c d p hf hg ⟨x0, hgx0, hax0, hbx0⟩ hP
-  have cvx : ∀ (F : X → ℝ), ConvexOn ℝ Set.univ F → ∀ x y : X, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → F (θ • x + (1 - θ) • y) ≤ θ * F x + (1 - θ) * F y := by
-    intro F hF x y θ h0 h1
-    have := hF.2 (Set.mem_univ x) (Set.mem_univ y) h0 (by linarith : (0:ℝ) ≤ 1 - θ) (by ring)
-    simpa [smul_eq_mul] using this
-  have lin : ∀ (L : X →ₗ[ℝ] ℝ) (e : ℝ) (x y : X) (θ : ℝ), L (θ • x + (1 - θ) • y) + e = θ * (L x + e) + (1 - θ) * (L y + e) := by
-    intro L e x y θ; simp only [map_add, map_smul, smul_eq_mul]; ring
-  -- step 1
-  set D1 : Set X := {x | a x + c ≤ 0 ∧ b x + d = 0}
-  have hD1 : ∀ x ∈ D1, ∀ y ∈ D1, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → θ • x + (1 - θ) • y ∈ D1 := by
-    rintro x ⟨hx1, hx2⟩ y ⟨hy1, hy2⟩ θ h0 h1
-    refine ⟨?_, ?_⟩
-    · rw [lin]; nlinarith
-    · rw [lin, hx2, hy2]; ring
-  obtain ⟨l, hl0, hl⟩ := LemL D1 hD1 (fun x => f x - p) g
-    (fun x _ y _ θ h0 h1 => by have := cvx f hf x y θ h0 h1; linarith)
-    (fun x _ y _ θ h0 h1 => cvx g hg x y θ h0 h1)
-    (fun z hz hgz => by have := hP z hgz hz.1 hz.2; linarith) x0 ⟨hax0, hbx0⟩ hgx0
-  -- step 2
-  set D2 : Set X := {x | b x + d = 0}
-  have hD2 : ∀ x ∈ D2, ∀ y ∈ D2, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → θ • x + (1 - θ) • y ∈ D2 := by
-    intro x hx y hy θ h0 h1
-    show _ = _
-    rw [lin, show b x + d = 0 from hx, show b y + d = 0 from hy]; ring
-  have hh2 : ∀ x ∈ D2, ∀ y ∈ D2, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → (fun x => f x - p + l * g x) (θ • x + (1 - θ) • y) ≤ θ * (fun x => f x - p + l * g x) x + (1 - θ) * (fun x => f x - p + l * g x) y := by
-    intro x _ y _ θ h0 h1
-    have e1 := cvx f hf x y θ h0 h1
-    have e2 := cvx g hg x y θ h0 h1
-    simp only
-    nlinarith [mul_le_mul_of_nonneg_left e2 hl0]
-  have step2 : ∃ m : ℝ, 0 ≤ m ∧ ∀ x ∈ D2, 0 ≤ f x - p + l * g x + m * (a x + c) := by
-    by_cases hex : ∃ y ∈ D2, a y + c < 0
-    · obtain ⟨y0, hy0, hy0'⟩ := hex
-      exact LemL D2 hD2 (fun x => f x - p + l * g x) (fun x => a x + c) hh2
-        (fun x _ y _ θ _ _ => (lin a c x y θ).le)
-        (fun z hz haz => hl z ⟨haz, hz⟩) y0 hy0 hy0'
-    · push Not at hex
-      refine ⟨0, le_refl _, fun x hx => ?_⟩
-      have hx' : (2:ℝ) • x0 - x ∈ D2 := by
-        show _ = _
-        rw [map_sub, map_smul, smul_eq_mul]; have : b x + d = 0 := hx; linarith
-      have e := hex _ hx'
-      rw [map_sub, map_smul, smul_eq_mul] at e
-      have := hl x ⟨by linarith, hx⟩
-      simpa using this
-  obtain ⟨m, hm0, hm⟩ := step2
-  -- step 3
-  obtain ⟨v, hv⟩ := LemE (fun x => f x - p + l * g x + m * (a x + c)) b d
-    (fun x y θ h0 h1 => by
-      have e1 := cvx f hf x y θ h0 h1
-      have e2 := cvx g hg x y θ h0 h1
-      have e3 := lin a c x y θ
-      rw [e3]
-      nlinarith [mul_le_mul_of_nonneg_left e2 hl0])
-    (fun z hz => hm z hz) x0 hbx0
-  refine ⟨l, m, v, hl0, hm0, fun x => ?_⟩
-  have := hv x
-  linarith
+  intro X _ _ f g a b c d p hf hg
+  rintro ⟨w,hw,ha,hb⟩ base
+  have aff (t : X →ₗ[ℝ] ℝ) (e : ℝ) (x y : X) (A B : ℝ) (h : A+B=1) : t (A • x + B • y)+e = A*(t x+e)+B*(t y+e) := by
+    simp only [map_add,map_smul,smul_eq_mul]; nlinarith [congrArg (· * e) h]
+  have cv (t : X →ₗ[ℝ] ℝ) (e : ℝ) : ConvexOn ℝ Set.univ (fun x => t x+e) := ⟨convex_univ,fun {x} _ {y} _ {A B} _ _ h => (aff t e x y A B h).le⟩
+  let E : Set X := {x | b x+d=0}
+  have ce : Convex ℝ E := by
+    intro x hx y hy A B _ _ h
+    change b x+d=0 at hx; change b y+d=0 at hy
+    change b _+d=0; rw [aff b d x y A B h,hx,hy]; ring
+  let S : Set X := {x | a x+c ≤ 0} ∩ E
+  have cs : Convex ℝ S := by
+    intro x hx y hy A B hA hB h
+    refine ⟨?_,ce hx.2 hy.2 hA hB h⟩
+    change a _+c ≤ 0; rw [aff a c x y A B h]; exact add_nonpos (mul_nonpos_of_nonneg_of_nonpos hA hx.1) (mul_nonpos_of_nonneg_of_nonpos hB hy.1)
+  obtain ⟨l,hl,H⟩ := removeOne cs hg hf ⟨w,⟨ha,hb⟩,hw⟩ (fun x hx h => base x h hx.1 hx.2)
+  let F := fun x => f x+l*g x
+  have cf : ConvexOn ℝ Set.univ F := hf.add (hg.smul hl)
+  have step : ∃ m : ℝ, 0 ≤ m ∧ ∀ x ∈ E, p ≤ F x+m*(a x+c) := by
+    by_cases h : ∃ x ∈ E, a x+c<0
+    · exact removeOne ce (cv a c) cf h (fun x hx hq => H x ⟨hq,hx⟩)
+    · refine ⟨0,le_rfl,fun x hx => ?_⟩
+      have hn : ¬ a x+c>0 := by
+        intro hp
+        apply h; refine ⟨w+w-x,?_,?_⟩
+        · change b x+d=0 at hx; change b _+d=0; simp; linarith
+        · simp; linarith
+      simpa [F] using H x ⟨le_of_not_gt hn,hx⟩
+  obtain ⟨m,hm,Hm⟩ := step
+  let G := fun x => F x+m*(a x+c)
+  have cg : ConvexOn ℝ Set.univ G := cf.add ((cv a c).smul hm)
+  let q := fun x => b x+d
+  by_cases pos : ∃ y, 0 < q y
+  · obtain ⟨y,hy⟩ := pos
+    let T : Set ℝ := {t | ∃ z, 0 < q z ∧ t=(p-G z)/q z}
+    have ub (x) (hn : q x < 0) : (p-G x)/q x ∈ upperBounds T := by
+      rintro _ ⟨z,hz,rfl⟩
+      apply mixBound hn hz
+      let A := q z/(q z-q x); let B := -q x/(q z-q x)
+      have hd : 0 < q z-q x := by linarith
+      have hab : A+B=1 := by dsimp [A,B]; field_simp; ring
+      have he : A • x+B • z ∈ E := by
+        change b _+d=0; rw [aff b d x z A B hab]; change A*q x+B*q z=0; dsimp [A,B]; field_simp; ring
+      exact (Hm _ he).trans (cg.2 (Set.mem_univ x) (Set.mem_univ z) (div_nonneg hz.le hd.le) (div_nonneg (neg_nonneg.mpr hn.le) hd.le) hab)
+    have hn : q (w+w-y)<0 := by dsimp [q] at *; simp; linarith
+    have bounded : BddAbove T := ⟨_,ub _ hn⟩
+    refine ⟨l,m,sSup T,hl,hm,fun x => ?_⟩
+    change p ≤ G x+sSup T*q x
+    rcases lt_trichotomy (q x) 0 with hx|hx|hx
+    · have h := (le_div_iff_of_neg hx).mp (csSup_le (show T.Nonempty from ⟨_,y,hy,rfl⟩) (ub x hx)); linarith
+    · rw [hx,mul_zero,add_zero]; exact Hm x hx
+    · have h := (div_le_iff₀ hx).mp (le_csSup bounded (show (p-G x)/q x ∈ T from ⟨x,hx,rfl⟩)); linarith
+  · refine ⟨l,m,0,hl,hm,fun x => ?_⟩
+    have h1 := not_exists.mp pos x
+    have h2 := not_exists.mp pos (w+w-x)
+    simp [q] at h1 h2
+    simpa [G,F] using Hm x (show b x+d=0 by linarith)

@@ -3,7 +3,6 @@ import Mathlib
 
 open OMA.S_mo_224915
 
-namespace M2Q
 
 open Matrix
 
@@ -16,10 +15,7 @@ lemma upper_of_mul {r : ℕ} (X T T' : Matrix (Fin r) (Fin r) ℝ) (hT : T.Block
   rw [hX]
   exact hT'.mul (Matrix.blockTriangular_inv_of_blockTriangular hT)
 
-theorem sol : ∀ (n r : ℕ) (A : Matrix (Fin n) (Fin n) ℝ), A.IsSymm → A.PosSemidef →
-    A.rank = r → ∀ (Q Q' : Matrix (Fin n) (Fin r) ℝ) (R R' : Matrix (Fin r) (Fin n) ℝ),
-      Qᵀ * Q = 1 → Q'ᵀ * Q' = 1 → A = Q * R → A = Q' * R' →
-      UpperPosDiag R → UpperPosDiag R' → Q = Q' ∧ R = R' := by
+theorem OMA.solution : type_of% @OMA.S_mo_224915.main := by
   intro n r A _ _ hrank Q Q' R R' hQ hQ' hA hA' hR hR'
   have hr : r ≤ n := hrank ▸ Matrix.rank_le_width A
   set e : Fin r → Fin n := Fin.castLE hr with he
@@ -104,6 +100,3 @@ theorem sol : ∀ (n r : ℕ) (A : Matrix (Fin n) (Fin n) ℝ), A.IsSymm → A.P
     _ = Q' * R₁ * R₁⁻¹ := by rw [hQR1]
     _ = Q' := by rw [Matrix.mul_assoc, Matrix.mul_inv_of_invertible, Matrix.mul_one]
 
-end M2Q
-
-theorem OMA.solution : type_of% @OMA.S_mo_224915.main := M2Q.sol

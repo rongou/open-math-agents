@@ -1,22 +1,22 @@
 import OMAStatements.S_mo_207382
 import Mathlib
-open OMA.S_mo_207382 MeasureTheory
+open OMA.S_mo_207382 MeasureTheory Finset
 open scoped ENNReal
-private theorem nn {p q} (B : Mat p q) : 0 ≤ frobSq B := by unfold frobSq; positivity
-private theorem point {p q} (A H : Mat p q) : frobSq H + frobSq H ≤ frobSq (A-H) + frobSq (A- -H) := by
+theorem nn {p q} (B : Mat p q) : 0 ≤ frobSq B := by unfold frobSq; positivity
+theorem point {p q} (A H : Mat p q) : frobSq H + frobSq H ≤ frobSq (A-H) + frobSq (A- -H) := by
   unfold frobSq
-  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  apply Finset.sum_le_sum
+  rw [← sum_add_distrib, ← sum_add_distrib]
+  apply sum_le_sum
   intro i _
-  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  apply Finset.sum_le_sum
+  rw [← sum_add_distrib, ← sum_add_distrib]
+  apply sum_le_sum
   intro j _
   simp only [Matrix.sub_apply, Matrix.neg_apply]
   nlinarith [sq_nonneg (A i j)]
 theorem OMA.solution : type_of% @OMA.S_mo_207382.main := by
   intro n p q _ _ _ X H _ μ _ ν _ h₁ h₂ T hT
-  let f := fun (y : Fin n → ℝ) => ENNReal.ofReal (frobSq (T y - H))
-  let g := fun (y : Fin n → ℝ) => ENNReal.ofReal (frobSq (T y - -H))
+  let f := fun y => ENNReal.ofReal (frobSq (T y - H))
+  let g := fun y => ENNReal.ofReal (frobSq (T y - -H))
   have hf : Measurable f := by
     simp only [f, frobSq, Matrix.sub_apply]; fun_prop
   have hh := lintegral_mono (μ := ν) (f := fun _ => ENNReal.ofReal (frobSq H) + ENNReal.ofReal (frobSq H)) (g := fun y => f y + g y) (by
@@ -28,5 +28,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_207382.main := by
   have ha : (∫⁻ y, f y ∂ν) ≤ risk X μ T H := lintegral_mono' h₁ le_rfl
   have hb : (∫⁻ y, g y ∂ν) ≤ risk X μ T (-H) := lintegral_mono' h₂ le_rfl
   by_contra bad
-  have hlt := lt_of_not_ge bad
-  exact (not_lt_of_ge hh) (ENNReal.add_lt_add (lt_of_le_of_lt (ha.trans (le_max_left _ _)) hlt) (lt_of_le_of_lt (hb.trans (le_max_right _ _)) hlt))
+  rw [not_le] at bad
+  exact (not_lt_of_ge hh) (ENNReal.add_lt_add (lt_of_le_of_lt (ha.trans (le_max_left _ _)) bad) (lt_of_le_of_lt (hb.trans (le_max_right _ _)) bad))
+

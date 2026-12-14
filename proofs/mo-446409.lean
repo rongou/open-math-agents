@@ -1,342 +1,296 @@
 import OMAStatements.S_mo_446409
-import Mathlib
 
-open IsDedekindDomain WithZero
+open OMA.S_mo_446409
+open IsDedekindDomain
 
-namespace OMA.W446409
+open scoped nonZeroDivisors
+
+namespace Mo446409
 
 abbrev R := GaussianInt
-abbrev K := FractionRing GaussianInt
+abbrev K := FractionRing R
+abbrev V := HeightOneSpectrum R
+abbrev Q := Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range
+abbrev A := FractionalIdeal R⁰ K
+abbrev G := ↥(selmerGroup (K := K) (S := S) (n := 2))
 
-noncomputable def mkU (r : R) (hr : r ≠ 0) : Kˣ :=
-  Units.mk0 (algebraMap R K r) ((map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hr)
+lemma count_val (v : V) (x : Kˣ) :
+    Multiplicative.toAdd (v.valuationOfNeZero x) =
+      -FractionalIdeal.count K v (FractionalIdeal.spanSingleton R⁰ (x : K)) := by
+  let d := IsLocalization.sec R⁰ (x : K)
+  have hd : algebraMap R K (d.2 : R) ≠ 0 :=
+    map_ne_zero_of_mem_nonZeroDivisors _ (IsFractionRing.injective R K) d.2.property
+  have hx : (x : K) = (algebraMap R K (d.2 : R))⁻¹ * algebraMap R K d.1 := by
+    rw [mul_comm, ← div_eq_mul_inv, eq_div_iff hd]
+    exact IsLocalization.sec_spec R⁰ (x : K)
+  have hspan : FractionalIdeal.spanSingleton R⁰ (x : K) =
+      FractionalIdeal.spanSingleton R⁰ (algebraMap R K (d.2 : R))⁻¹ *
+        ((Ideal.span {d.1} : Ideal R) : A) := by
+    rw [FractionalIdeal.coeIdeal_span_singleton, FractionalIdeal.spanSingleton_mul_spanSingleton, ← hx]
+  rw [FractionalIdeal.count_well_defined K v
+    (FractionalIdeal.spanSingleton_ne_zero_iff.mpr x.ne_zero) hspan]
+  change -(_ : ℤ) - _ = -(_ - _)
+  dsimp only [d]
+  omega
 
-lemma vmod_iff (v : HeightOneSpectrum R) (x : Kˣ) :
-    v.valuationOfNeZeroMod 2 (QuotientGroup.mk x) = 1 ↔
-      (2 : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero (K := K) x) := by
-  erw [HeightOneSpectrum.valuationOfNeZeroMod, MonoidHom.comp_apply, ← QuotientGroup.coe_mk',
-    QuotientGroup.map_mk' (G := Kˣ) (N := MonoidHom.range (powMonoidHom 2))]
-  erw [map_eq_one_iff _ (AddEquiv.toMultiplicative (Int.quotientZMultiplesNatEquivZMod 2)).injective]
-  erw [QuotientGroup.eq_one_iff]
-  rw [← Int.mem_zmultiples_iff]
+lemma mod_val (v : V) (x : Kˣ) :
+    (v.valuationOfNeZeroMod 2 (x : Q)).toAdd =
+      ((Multiplicative.toAdd (v.valuationOfNeZero x) : ℤ) : ZMod 2) := by
   rfl
 
-lemma val_mkU (v : HeightOneSpectrum R) (r : R) (hr : r ≠ 0) (m : ℤ)
-    (h : v.intValuation r = exp m) :
-    Multiplicative.toAdd (v.valuationOfNeZero (K := K) (mkU r hr)) = m := by
-  have h1 : ((v.valuationOfNeZero (K := K) (mkU r hr) : Multiplicative ℤ) : ℤᵐ⁰) = exp m := by
-    rw [HeightOneSpectrum.valuationOfNeZero_eq, ← h]
-    exact v.valuation_of_algebraMap r
-  have h2 : v.valuationOfNeZero (K := K) (mkU r hr) = Multiplicative.ofAdd m :=
-    WithZero.coe_injective h1
-  rw [h2]; rfl
+lemma val_count (v : V) (x : Kˣ) :
+    (v.valuationOfNeZeroMod 2 (x : Q)).toAdd =
+      ((-FractionalIdeal.count K v (FractionalIdeal.spanSingleton R⁰ (x : K)) : ℤ) :
+        ZMod 2) := by
+  rw [mod_val, count_val]
 
-lemma prime_of_norm (z : R) (hp : Prime z.norm) : Prime z := by
-  rw [← irreducible_iff_prime]
-  refine ⟨fun hu => ?_, fun a b hab => ?_⟩
-  · rw [Zsqrtd.isUnit_iff_norm_isUnit] at hu; exact hp.not_isUnit hu
-  · have : z.norm = a.norm * b.norm := by rw [hab, Zsqrtd.norm_mul]
-    rcases (hp.irreducible.isUnit_or_isUnit this) with h | h
-    · left; rwa [Zsqrtd.isUnit_iff_norm_isUnit]
-    · right; rwa [Zsqrtd.isUnit_iff_norm_isUnit]
+lemma prime_of_norm {x : R} (h : Nat.Prime x.norm.natAbs) : Prime x := by
+  apply irreducible_iff_prime.mp
+  refine ⟨?_, ?_⟩
+  · intro hx
+    exact h.ne_one (Zsqrtd.norm_eq_one_iff.mpr hx)
+  · intro a b hab
+    have hh : a.norm.natAbs * b.norm.natAbs = x.norm.natAbs := by
+      rw [hab, Zsqrtd.norm_mul, Int.natAbs_mul]
+    rcases (Nat.dvd_prime h).mp (Dvd.intro b.norm.natAbs hh) with ha | ha
+    · exact Or.inl (Zsqrtd.norm_eq_one_iff.mp ha)
+    · exact Or.inr (Zsqrtd.norm_eq_one_iff.mp (by nlinarith [h.pos]))
 
-lemma unit_cases (u : R) (hu : IsUnit u) :
-    u = 1 ∨ u = -1 ∨ u = ⟨0, 1⟩ ∨ u = ⟨0, -1⟩ := by
-  have h := (Zsqrtd.norm_eq_one_iff' (by norm_num) u).2 hu
-  rw [Zsqrtd.norm_def] at h
-  have h1 : u.re ^ 2 ≤ 1 := by nlinarith [sq_nonneg u.im]
-  have h2 : u.im ^ 2 ≤ 1 := by nlinarith [sq_nonneg u.re]
-  have h3 : -1 ≤ u.re ∧ u.re ≤ 1 := by constructor <;> nlinarith
-  have h4 : -1 ≤ u.im ∧ u.im ≤ 1 := by constructor <;> nlinarith
-  obtain ⟨a, b⟩ := u
-  simp only at h h1 h2 h3 h4
-  obtain ⟨h3, h3'⟩ := h3
-  obtain ⟨h4, h4'⟩ := h4
-  interval_cases a <;> interval_cases b <;> first | (exfalso; norm_num at h; done) | decide
+def gi : R := ⟨0, 1⟩
 
-def Ev (r : R) : Prop :=
-  ∀ (v : HeightOneSpectrum R) (m : ℤ), v.intValuation r = exp m → (2 : ℤ) ∣ m
+def pi (j : Fin 3) : R := ![⟨1, 1⟩, ⟨4, 1⟩, ⟨4, -1⟩] j
 
-lemma exists_exp (v : HeightOneSpectrum R) (r : R) (hr : r ≠ 0) :
-    ∃ c : ℕ, v.intValuation r = exp (-(c : ℤ)) :=
-  ⟨_, v.intValuation_if_neg hr⟩
+lemma pi_prime (j : Fin 3) : Prime (pi j) := by
+  apply prime_of_norm
+  fin_cases j <;> first | exact (by decide : Nat.Prime 2) | exact (by decide : Nat.Prime 17)
 
-lemma sq_decomp (r : R) : r ≠ 0 → Ev r → ∃ (u : Rˣ) (s : R), r = u * s ^ 2 := by
-  refine (wellFounded_dvdNotUnit (α := R)).induction
-    (C := fun r => r ≠ 0 → Ev r → ∃ (u : Rˣ) (s : R), r = u * s ^ 2) r ?_
-  intro r ih hr hev
-  by_cases hu : IsUnit r
-  · exact ⟨hu.unit, 1, by simp⟩
-  obtain ⟨p, hp, hpr⟩ := WfDvdMonoid.exists_irreducible_factor hu hr
-  have hpp : Prime p := irreducible_iff_prime.1 hp
-  let v : HeightOneSpectrum R :=
-    ⟨Ideal.span {p}, (Ideal.span_singleton_prime hpp.ne_zero).2 hpp, by simpa using hpp.ne_zero⟩
-  obtain ⟨c, hc⟩ := exists_exp v r hr
-  have h2 : (2 : ℤ) ∣ -(c : ℤ) := hev v _ hc
-  have hlt : v.intValuation r < 1 :=
-    (v.intValuation_lt_one_iff_mem r).2 (Ideal.mem_span_singleton.2 hpr)
-  rw [hc, ← exp_zero, exp_lt_exp] at hlt
-  have hmem : r ∈ v.asIdeal ^ 2 :=
-    (v.intValuation_le_pow_iff_mem r 2).1 (by rw [hc, exp_le_exp]; push_cast; omega)
-  have hv2 : v.asIdeal ^ 2 = Ideal.span {p ^ 2} := by
-    show Ideal.span {p} ^ 2 = _
-    rw [Ideal.span_singleton_pow]
-  rw [hv2, Ideal.mem_span_singleton] at hmem
-  obtain ⟨t, ht⟩ := hmem
-  have ht0 : t ≠ 0 := by
-    rintro rfl
-    exact hr (by rw [ht, mul_zero])
-  have hdn : DvdNotUnit t r :=
-    ⟨ht0, p ^ 2, fun h => hp.not_isUnit (isUnit_of_mul_isUnit_left (by rwa [sq] at h)),
-      by rw [ht]; ring⟩
-  have hevt : Ev t := by
-    intro w m hm
-    obtain ⟨a, ha⟩ := exists_exp w p hpp.ne_zero
-    obtain ⟨b, hb⟩ := exists_exp w r hr
-    have h3 := hev w _ hb
-    have e : w.intValuation r = w.intValuation p * w.intValuation p * w.intValuation t := by
-      rw [ht, map_mul, map_pow, sq]
-    rw [hb, ha, hm, ← exp_add, ← exp_add, exp_inj] at e
+def place (j : Fin 3) : V :=
+  ⟨Ideal.span {pi j}, Ideal.span_singleton_prime (pi_prime j).ne_zero |>.mpr (pi_prime j),
+    by simpa using (pi_prime j).ne_zero⟩
+
+lemma two_factor : (2 : R) = pi 0 * pi 0 * (-gi) := by decide
+
+lemma seventeen_factor : (17 : R) = pi 1 * pi 2 := by decide
+
+lemma place_inj : Function.Injective place := by
+  intro j k hjk
+  have h : pi j ∈ (place k).asIdeal := hjk ▸ Ideal.subset_span (by simp)
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp h
+  have hr := congrArg Zsqrtd.re hc
+  have hi := congrArg Zsqrtd.im hc
+  fin_cases j <;> fin_cases k <;> first | rfl |
+    (norm_num [pi, Zsqrtd.re_mul, Zsqrtd.im_mul] at hr hi; omega)
+
+lemma place_mem (j : Fin 3) : place j ∈ S := by
+  have h : pi j ∈ (place j).asIdeal := Ideal.subset_span (by simp)
+  change (2 : R) ∈ (place j).asIdeal ∨ (17 : R) ∈ (place j).asIdeal
+  rw [two_factor, seventeen_factor]
+  fin_cases j
+  · exact Or.inl (Ideal.mul_mem_right _ _ (Ideal.mul_mem_right _ _ h))
+  · exact Or.inr (Ideal.mul_mem_right _ _ h)
+  · exact Or.inr (Ideal.mul_mem_left _ _ h)
+
+lemma place_eq_of_mem (v : V) (j : Fin 3) (h : pi j ∈ v.asIdeal) : place j = v := by
+  apply HeightOneSpectrum.ext
+  exact (place j).isMaximal.eq_of_le v.isPrime.ne_top
+    (Ideal.span_le.mpr (by simpa using h))
+
+lemma place_surj (v : V) (hv : v ∈ S) : ∃ j, place j = v := by
+  change (2 : R) ∈ v.asIdeal ∨ (17 : R) ∈ v.asIdeal at hv
+  rw [two_factor, seventeen_factor] at hv
+  rcases hv with h | h
+  · rcases v.isPrime.mem_or_mem h with h | h
+    · rcases v.isPrime.mem_or_mem h with h | h <;> exact ⟨0, place_eq_of_mem v 0 h⟩
+    · have hgi : (-gi) * gi = (1 : R) := by decide
+      have hh := Ideal.mul_mem_right gi v.asIdeal h
+      rw [hgi] at hh
+      exact (v.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ hh isUnit_one)).elim
+  · rcases v.isPrime.mem_or_mem h with h | h
+    · exact ⟨1, place_eq_of_mem v 1 h⟩
+    · exact ⟨2, place_eq_of_mem v 2 h⟩
+
+lemma exists_counts (e : V → ℤ) (he : ∀ᶠ v in Filter.cofinite, e v = 0) :
+    ∃ x : Kˣ, ∀ v, FractionalIdeal.count K v (FractionalIdeal.spanSingleton R⁰ (x : K)) =
+      e v := by
+  classical
+  let J : A := ∏ᶠ v : V, (v.asIdeal : A) ^ e v
+  have hcount (v : V) : FractionalIdeal.count K v J = e v :=
+    FractionalIdeal.count_finprod K v e he
+  have hJ : J ≠ 0 := by
+    intro hz
+    have hzero (v : V) : e v = 0 := by
+      rw [← hcount v, hz, FractionalIdeal.count_zero]
+    have hone : J = 1 := by
+      simp only [J, hzero, zpow_zero, finprod_one]
+    exact one_ne_zero (hone.symm.trans hz)
+  obtain ⟨x, hx⟩ := (FractionalIdeal.isPrincipal_iff J).mp (FractionalIdeal.isPrincipal J)
+  have hx0 : x ≠ 0 := FractionalIdeal.spanSingleton_ne_zero_iff.mp (hx ▸ hJ)
+  refine ⟨Units.mk0 x hx0, fun v => ?_⟩
+  change FractionalIdeal.count K v (FractionalIdeal.spanSingleton R⁰ x) = e v
+  rw [← hx]
+  exact hcount v
+
+lemma count_ext {I J : A} (hI : I ≠ 0) (hJ : J ≠ 0)
+    (h : ∀ v, FractionalIdeal.count K v I = FractionalIdeal.count K v J) : I = J := by
+  rw [← FractionalIdeal.finprod_heightOneSpectrum_factorization' K hI,
+    ← FractionalIdeal.finprod_heightOneSpectrum_factorization' K hJ]
+  exact finprod_congr fun v => by rw [h v]
+
+abbrev G0 := ↥(selmerGroup (R := R) (K := K) (S := ∅) (n := 2))
+
+lemma fromUnit_surj :
+    Function.Surjective (selmerGroup.fromUnit : Rˣ →* G0) := by
+  intro b
+  obtain ⟨x, hx⟩ := QuotientGroup.mk'_surjective (powMonoidHom 2 : Kˣ →* Kˣ).range b.val
+  change (x : Q) = b.val at hx
+  let I : A := FractionalIdeal.spanSingleton R⁰ (x : K)
+  have hI : I ≠ 0 := FractionalIdeal.spanSingleton_ne_zero_iff.mpr x.ne_zero
+  have he (v : V) : (2 : ℤ) ∣ FractionalIdeal.count K v I := by
+    have h := b.property v (Set.notMem_empty v)
+    rw [← hx] at h
+    have h' := val_count v x
+    rw [h] at h'
+    have hz : ((-FractionalIdeal.count K v I : ℤ) : ZMod 2) = 0 := h'.symm
+    have hh := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hz
     omega
-  obtain ⟨u, s, hs⟩ := ih t hdn ht0 hevt
-  exact ⟨u, p * s, by rw [ht, hs]; ring⟩
-
-abbrev Q := Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range
-
-lemma mk_unit (x : Kˣ)
-    (h : ∀ v : HeightOneSpectrum R, v.valuationOfNeZeroMod 2 (QuotientGroup.mk x : Q) = 1) :
-    ∃ u : Rˣ, (QuotientGroup.mk x : Q)
-      = QuotientGroup.mk (Units.map (algebraMap R K).toMonoidHom u) := by
-  obtain ⟨a, b, hb, hab⟩ := IsFractionRing.div_surjective (A := R) (x : K)
-  have hb0 : b ≠ 0 := nonZeroDivisors.ne_zero hb
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    simp at hab
-    exact x.ne_zero hab.symm
-  have hbK : (algebraMap R K b) ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hb0
-  have hx : x * (mkU b hb0) ^ 2 = mkU (a * b) (mul_ne_zero ha0 hb0) := by
-    ext
-    simp only [mkU, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_mk0, map_mul, ← hab]
-    field_simp
-  have hmk : (QuotientGroup.mk x : Q) = QuotientGroup.mk (mkU (a * b) (mul_ne_zero ha0 hb0)) :=
-    QuotientGroup.eq.2 ⟨mkU b hb0, by rw [← hx, inv_mul_cancel_left]; rfl⟩
-  have hev : Ev (a * b) := by
-    intro v m hm
-    have h4 := h v
-    rw [hmk, vmod_iff] at h4
-    rwa [val_mkU v _ _ m hm] at h4
-  obtain ⟨u, s, hs⟩ := sq_decomp _ (mul_ne_zero ha0 hb0) hev
-  have hs0 : s ≠ 0 := by
-    rintro rfl
-    exact (mul_ne_zero ha0 hb0) (by rw [hs]; simp)
-  have hdec : mkU (a * b) (mul_ne_zero ha0 hb0)
-      = Units.map (algebraMap R K).toMonoidHom u * (mkU s hs0) ^ 2 := by
-    ext
-    simp [mkU, hs]
-  refine ⟨u, ?_⟩
-  rw [hmk]
-  exact QuotientGroup.eq.2 ⟨(mkU s hs0)⁻¹, by
-    rw [hdec, mul_inv_rev, inv_mul_cancel_right, ← inv_pow]; rfl⟩
-
-noncomputable def vp (p : R) (hp : Prime p) : HeightOneSpectrum R :=
-  ⟨Ideal.span {p}, (Ideal.span_singleton_prime hp.ne_zero).2 hp, by simpa using hp.ne_zero⟩
-
-lemma vm_one (v : HeightOneSpectrum R) (r : R) (hr : r ≠ 0) (h : r ∉ v.asIdeal) :
-    v.valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU r hr) : Q) = 1 := by
-  rw [vmod_iff, val_mkU v r hr 0 (by rw [exp_zero]; exact HeightOneSpectrum.intValuation_eq_one_iff.2 h)]
-  exact dvd_zero _
+  obtain ⟨y, hy⟩ := exists_counts (fun v => FractionalIdeal.count K v I / 2)
+    ((FractionalIdeal.finite_factors I).mono fun v hv => by rw [hv]; decide)
+  have hspan : FractionalIdeal.spanSingleton R⁰ ((y : K) ^ 2) = I := by
+    apply count_ext (FractionalIdeal.spanSingleton_ne_zero_iff.mpr (pow_ne_zero _ y.ne_zero)) hI
+    intro v
+    rw [← FractionalIdeal.spanSingleton_pow, FractionalIdeal.count_pow, hy]
+    have := he v
+    norm_num
+    omega
+  obtain ⟨u, hu⟩ := FractionalIdeal.spanSingleton_eq_spanSingleton.mp hspan
+  have hu' : Units.map (algebraMap R K).toMonoidHom u * y ^ 2 = x := by
+    apply Units.ext
+    change (algebraMap R K) (u : R) * (y : K) ^ 2 = (x : K)
+    change (↑u : R) • (y : K) ^ 2 = (x : K) at hu
+    simpa only [Algebra.smul_def] using hu
+  refine ⟨u, Subtype.ext ?_⟩
+  change ((Units.map (algebraMap R K).toMonoidHom u : Kˣ) : Q) = b.val
+  rw [← hx, ← hu', QuotientGroup.mk_mul]
+  have hs : ((y ^ 2 : Kˣ) : Q) = 1 :=
+    (QuotientGroup.eq_one_iff _).mpr ⟨y, rfl⟩
+  rw [hs]
+  exact (mul_one (M := Q) _).symm
 
 abbrev M := Multiplicative (ZMod 2)
 
-lemma vm_t (p : R) (hp : Prime p) :
-    (vp p hp).valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU p hp.ne_zero) : Q)
-      = (Multiplicative.ofAdd 1 : M) := by
-  have h : (vp p hp).valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU p hp.ne_zero) : Q) ≠ 1 := by
-    rw [Ne, vmod_iff, val_mkU (vp p hp) p hp.ne_zero (-1)
-      (HeightOneSpectrum.intValuation_singleton _ hp.ne_zero rfl)]
+lemma val_surj : Function.Surjective (selmerGroup.valuation : G →* (S → M)) := by
+  classical
+  intro f
+  let e (v : V) : ℤ := if hv : v ∈ S then -(f ⟨v, hv⟩).toAdd.val else 0
+  have hS : S.Finite := by
+    apply (Set.finite_range place).subset
+    exact fun v hv => place_surj v hv
+  have he : ∀ᶠ v in Filter.cofinite, e v = 0 := by
+    filter_upwards [hS.compl_mem_cofinite] with v hv
+    exact dif_neg hv
+  obtain ⟨x, hx⟩ := exists_counts e he
+  have hval (v : V) : (v.valuationOfNeZeroMod 2 (x : Q)).toAdd = ((-e v : ℤ) : ZMod 2) := by
+    rw [val_count, hx]
+  have hmem : (x : Q) ∈ (selmerGroup (K := K) (S := S) (n := 2)) := by
+    intro v hv
+    change (v.valuationOfNeZeroMod 2 (x : Q)).toAdd = (0 : ZMod 2)
+    rw [hval v, show e v = 0 from dif_neg hv]
+    rfl
+  refine ⟨⟨(x : Q), hmem⟩, ?_⟩
+  funext v
+  change (v.val.valuationOfNeZeroMod 2 (x : Q)).toAdd = (f v).toAdd
+  rw [hval, show e v.val = -(↑(f v).toAdd.val : ℤ) from dif_pos v.property]
+  simp
+
+lemma subgroup_card (f : G →* (S → M)) (hf : Function.Surjective f) :
+    Nat.card G = Nat.card (S → M) * Nat.card f.ker := by
+  rw [← f.ker.index_mul_card]
+  change Nat.card (G ⧸ f.ker) * Nat.card f.ker = _
+  rw [Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective f hf).toEquiv]
+
+lemma val_card : Nat.card (S → M) = 8 := by
+  classical
+  let e : Fin 3 ≃ S := Equiv.ofBijective (fun j => ⟨place j, place_mem j⟩)
+    ⟨fun _ _ h => place_inj (congrArg Subtype.val h),
+     fun ⟨v, hv⟩ => by
+       obtain ⟨j, hj⟩ := place_surj v hv
+       exact ⟨j, Subtype.ext hj⟩⟩
+  rw [Nat.card_congr (Equiv.arrowCongr e.symm (Equiv.refl M))]
+  change Nat.card (Fin 3 → ZMod 2) = 8
+  simp [Nat.card_eq_fintype_card, Fintype.card_pi]
+
+def iu : Rˣ := ⟨gi, -gi, by decide, by decide⟩
+
+lemma unit_cases (u : Rˣ) : u = 1 ∨ u = -1 ∨ u = iu ∨ u = (-1) * iu := by
+  let a := (u : R).re
+  let b := (u : R).im
+  have hn := Zsqrtd.norm_eq_one_iff.mpr u.isUnit
+  have hh : (u : R).norm = 1 := by
+    rw [← GaussianInt.abs_natCast_norm, hn]
+    rfl
+  change a * a - (-1) * b * b = 1 at hh
+  have ha₁ : -1 ≤ a := by nlinarith [sq_nonneg (a + 1), sq_nonneg b]
+  have ha₂ : a ≤ 1 := by nlinarith [sq_nonneg (a - 1), sq_nonneg b]
+  have hb₁ : -1 ≤ b := by nlinarith [sq_nonneg (b + 1), sq_nonneg a]
+  have hb₂ : b ≤ 1 := by nlinarith [sq_nonneg (b - 1), sq_nonneg a]
+  have hchoose (w : Rˣ) (ha : a = (w : R).re) (hb : b = (w : R).im) : u = w :=
+    Units.ext (Zsqrtd.ext ha hb)
+  interval_cases a <;> interval_cases b <;> norm_num at hh <;>
+    first
+    | exact Or.inl (hchoose 1 rfl rfl)
+    | exact Or.inr (Or.inl (hchoose (-1) rfl rfl))
+    | exact Or.inr (Or.inr (Or.inl (hchoose iu rfl rfl)))
+    | exact Or.inr (Or.inr (Or.inr (hchoose ((-1) * iu) rfl rfl)))
+
+lemma unit_card : Nat.card G0 = 2 := by
+  classical
+  let : Fact (0 < (2 : ℕ)) := ⟨by decide⟩
+  let f : Rˣ →* G0 := selmerGroup.fromUnit
+  have hk : f.ker = (powMonoidHom 2 : Rˣ →* Rˣ).range := selmerGroup.fromUnit_ker
+  have hsq : iu ^ 2 = (-1 : Rˣ) := by
+    apply Units.ext
     decide
-  exact (by decide : ∀ a : M, a ≠ 1 → a = Multiplicative.ofAdd 1) _ h
+  have hneg : f (-1) = 1 := by
+    change (-1 : Rˣ) ∈ f.ker
+    rw [hk]
+    exact ⟨iu, hsq⟩
+  have hne : f iu ≠ 1 := by
+    intro hi
+    have hh : iu ∈ f.ker := hi
+    rw [hk] at hh
+    obtain ⟨u, hu⟩ := hh
+    change u ^ 2 = iu at hu
+    rcases unit_cases u with rfl | rfl | rfl | rfl <;>
+      exact (by decide : ¬ (_ : R) = _) (congrArg Units.val hu)
+  let g : Bool → G0 := fun b => if b then f iu else 1
+  have hg : Function.Bijective g := by
+    constructor
+    · intro a b h
+      cases a <;> cases b <;> simp_all [g]
+    · intro x
+      obtain ⟨u, rfl⟩ := fromUnit_surj x
+      change ∃ b, g b = f u
+      rcases unit_cases u with rfl | rfl | rfl | rfl
+      · exact ⟨false, (map_one f).symm⟩
+      · exact ⟨false, hneg.symm⟩
+      · exact ⟨true, rfl⟩
+      · refine ⟨true, ?_⟩
+        change f iu = f ((-1) * iu)
+        rw [f.map_mul, hneg, one_mul]
+  rw [← Nat.card_congr (Equiv.ofBijective g hg)]
+  simp
 
-lemma eq_vp (v : HeightOneSpectrum R) (p : R) (hp : Prime p) (h : p ∈ v.asIdeal) :
-    v = vp p hp := by
-  have hle : (vp p hp).asIdeal ≤ v.asIdeal := (Ideal.span_singleton_le_iff_mem _).2 h
-  exact (HeightOneSpectrum.ext ((vp p hp).isMaximal.eq_of_le v.isPrime.ne_top hle)).symm
-
-lemma ndvd (a b : R) (h : ¬ a.norm ∣ b.norm) : ¬ a ∣ b :=
-  fun ⟨c, hc⟩ => h ⟨c.norm, by rw [hc, Zsqrtd.norm_mul]⟩
-
-abbrev g1 : R := ⟨1, 1⟩
-abbrev g2 : R := ⟨4, 1⟩
-abbrev g3 : R := ⟨4, -1⟩
-
-lemma pr1 : Prime g1 := prime_of_norm _ (by rw [show g1.norm = 2 by decide]; norm_num)
-lemma pr2 : Prime g2 := prime_of_norm _ (by rw [show g2.norm = 17 by decide]; norm_num)
-lemma pr3 : Prime g3 := prime_of_norm _ (by rw [show g3.norm = 17 by decide]; norm_num)
-
-lemma S_cases (v : HeightOneSpectrum R) (hv : v ∈ OMA.S_mo_446409.S) :
-    v = vp g1 pr1 ∨ v = vp g2 pr2 ∨ v = vp g3 pr3 := by
-  rcases hv with h | h
-  · left
-    apply eq_vp
-    have e1 : (2 : R) = g1 * ⟨1, -1⟩ := by decide
-    have e2 : g1 = ⟨1, -1⟩ * ⟨0, 1⟩ := by decide
-    rw [e1] at h
-    rcases v.isPrime.mem_or_mem h with h | h
-    · exact h
-    · rw [e2]; exact Ideal.mul_mem_right _ _ h
-  · have e1 : (17 : R) = g2 * g3 := by decide
-    rw [e1] at h
-    rcases v.isPrime.mem_or_mem h with h | h
-    · right; left; exact eq_vp v g2 pr2 h
-    · right; right; exact eq_vp v g3 pr3 h
-
-noncomputable abbrev G : Subgroup Q := selmerGroup (K := K) (S := OMA.S_mo_446409.S) (n := 2)
-
-lemma mem_G (r : R) (hr : r ≠ 0) (h : r ∣ 2 ∨ r ∣ 17) :
-    (QuotientGroup.mk (mkU r hr) : Q) ∈ G := by
-  intro v hv
-  refine vm_one v r hr (fun hmem => hv ?_)
-  rcases h with ⟨c, hc⟩ | ⟨c, hc⟩
-  · left; rw [hc]; exact Ideal.mul_mem_right _ _ hmem
-  · right; rw [hc]; exact Ideal.mul_mem_right _ _ hmem
-
-noncomputable def gam1 : G := ⟨_, mem_G g1 pr1.ne_zero (Or.inl ⟨⟨1, -1⟩, by decide⟩)⟩
-noncomputable def gam2 : G := ⟨_, mem_G g2 pr2.ne_zero (Or.inr ⟨g3, by decide⟩)⟩
-noncomputable def gam3 : G := ⟨_, mem_G g3 pr3.ne_zero (Or.inr ⟨g2, by decide⟩)⟩
-
-noncomputable def Psi : G →* M × M × M :=
-  (((vp g1 pr1).valuationOfNeZeroMod 2).comp G.subtype).prod
-    ((((vp g2 pr2).valuationOfNeZeroMod 2).comp G.subtype).prod
-      (((vp g3 pr3).valuationOfNeZeroMod 2).comp G.subtype))
-
-lemma nmem (p r : R) (hp : Prime p) (h : ¬ p ∣ r) : r ∉ (vp p hp).asIdeal :=
-  fun hm => h (Ideal.mem_span_singleton.1 hm)
-
-lemma n23 : ¬ g2 ∣ g3 := fun h => by
-  have h8 : g2 ∣ (8 : R) := by
-    have := dvd_add h (dvd_refl g2)
-    rwa [show g3 + g2 = (8 : R) by decide] at this
-  exact ndvd g2 8 (by decide) h8
-
-lemma n32 : ¬ g3 ∣ g2 := fun h => by
-  have h8 : g3 ∣ (8 : R) := by
-    have := dvd_add h (dvd_refl g3)
-    rwa [show g2 + g3 = (8 : R) by decide] at this
-  exact ndvd g3 8 (by decide) h8
-
-lemma Psi1 : Psi gam1 = (Multiplicative.ofAdd 1, 1, 1) := by
-  show ((vp g1 pr1).valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU g1 pr1.ne_zero) : Q),
-    (vp g2 pr2).valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU g1 pr1.ne_zero) : Q),
-    (vp g3 pr3).valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU g1 pr1.ne_zero) : Q)) = _
-  rw [vm_t, vm_one _ _ _ (nmem g2 g1 pr2 (ndvd _ _ (by decide))),
-    vm_one _ _ _ (nmem g3 g1 pr3 (ndvd _ _ (by decide)))]
-
-lemma Psi2 : Psi gam2 = (1, Multiplicative.ofAdd 1, 1) := by
-  show ((vp g1 pr1).valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU g2 pr2.ne_zero) : Q),
-    (vp g2 pr2).valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU g2 pr2.ne_zero) : Q),
-    (vp g3 pr3).valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU g2 pr2.ne_zero) : Q)) = _
-  rw [vm_t, vm_one _ _ _ (nmem g1 g2 pr1 (ndvd _ _ (by decide))),
-    vm_one _ _ _ (nmem g3 g2 pr3 n32)]
-
-lemma Psi3 : Psi gam3 = (1, 1, Multiplicative.ofAdd 1) := by
-  show ((vp g1 pr1).valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU g3 pr3.ne_zero) : Q),
-    (vp g2 pr2).valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU g3 pr3.ne_zero) : Q),
-    (vp g3 pr3).valuationOfNeZeroMod 2 (QuotientGroup.mk (mkU g3 pr3.ne_zero) : Q)) = _
-  rw [vm_t, vm_one _ _ _ (nmem g1 g3 pr1 (ndvd _ _ (by decide))),
-    vm_one _ _ _ (nmem g2 g3 pr2 n23)]
-
-lemma Psi_surj : Function.Surjective Psi := by
-  intro y
-  obtain ⟨i, j, k, h⟩ := (by decide : ∀ y : M × M × M, ∃ i j k : Fin 2,
-    y = ((Multiplicative.ofAdd 1, 1, 1) : M × M × M) ^ (i : ℕ)
-      * ((1, Multiplicative.ofAdd 1, 1) : M × M × M) ^ (j : ℕ)
-      * ((1, 1, Multiplicative.ofAdd 1) : M × M × M) ^ (k : ℕ)) y
-  exact ⟨gam1 ^ (i : ℕ) * gam2 ^ (j : ℕ) * gam3 ^ (k : ℕ), by
-    rw [map_mul, map_mul, map_pow, map_pow, map_pow, Psi1, Psi2, Psi3, h]⟩
-
-def Iu : Rˣ := ⟨⟨0, 1⟩, ⟨0, -1⟩, by decide, by decide⟩
-
-noncomputable abbrev e0 : Q := QuotientGroup.mk (Units.map (algebraMap R K).toMonoidHom Iu)
-
-lemma unit_mk (u : Rˣ) :
-    (QuotientGroup.mk (Units.map (algebraMap R K).toMonoidHom u) : Q) = 1 ∨
-    (QuotientGroup.mk (Units.map (algebraMap R K).toMonoidHom u) : Q) = e0 := by
-  have hu : u = 1 ∨ u = Iu ^ 2 ∨ u = Iu ∨ u = Iu ^ 3 := by
-    rcases unit_cases u.1 u.isUnit with h | h | h | h
-    · left; exact Units.ext h
-    · right; left; exact Units.ext (h.trans (by decide))
-    · right; right; left; exact Units.ext h
-    · right; right; right; exact Units.ext (h.trans (by decide))
-  rcases hu with rfl | rfl | rfl | rfl
-  · left; rw [map_one]; rfl
-  · left
-    exact (QuotientGroup.eq_one_iff _).2 ⟨Units.map (algebraMap R K).toMonoidHom Iu, by
-      rw [map_pow]; rfl⟩
-  · right; rfl
-  · right
-    exact QuotientGroup.eq.2 ⟨(Units.map (algebraMap R K).toMonoidHom Iu)⁻¹, by
-      rw [map_pow]
-      show ((Units.map (algebraMap R K).toMonoidHom Iu)⁻¹) ^ 2 = _
-      group⟩
-
-lemma e0_ne : e0 ≠ 1 := by
-  intro h
-  have : Fact (0 < 2) := ⟨by norm_num⟩
-  have hk : Iu ∈ (selmerGroup.fromUnit (R := R) (K := K) (n := 2)).ker := by
-    rw [MonoidHom.mem_ker]
-    exact Subtype.ext h
-  rw [selmerGroup.fromUnit_ker] at hk
-  obtain ⟨w, hw⟩ := hk
-  have hw' : (w : R) ^ 2 = (Iu : R) := by
-    have := congrArg Units.val hw
-    simpa using this
-  change (w : R) ^ 2 = ⟨0, 1⟩ at hw'
-  rcases unit_cases w.1 w.isUnit with h | h | h | h <;> rw [h] at hw' <;> revert hw' <;> decide
-
-noncomputable def gam0 : G := ⟨e0, fun v _ => v.valuation_of_unit_mod_eq 2 Iu⟩
-
-lemma ker_cases (g : G) (hg : Psi g = 1) : g = 1 ∨ g = gam0 := by
-  have h1 : (vp g1 pr1).valuationOfNeZeroMod 2 (g : Q) = 1 := congrArg Prod.fst hg
-  have h2 : (vp g2 pr2).valuationOfNeZeroMod 2 (g : Q) = 1 := congrArg (fun y => y.2.1) hg
-  have h3 : (vp g3 pr3).valuationOfNeZeroMod 2 (g : Q) = 1 := congrArg (fun y => y.2.2) hg
-  have hall : ∀ v : HeightOneSpectrum R, v.valuationOfNeZeroMod 2 (g : Q) = 1 := by
-    intro v
-    by_cases hv : v ∈ OMA.S_mo_446409.S
-    · rcases S_cases v hv with rfl | rfl | rfl <;> assumption
-    · exact g.2 v hv
-  obtain ⟨x, hx⟩ := QuotientGroup.mk_surjective (g : Q)
-  rw [← hx] at hall
-  obtain ⟨u, hu⟩ := mk_unit x hall
-  rcases unit_mk u with h | h
-  · left; apply Subtype.ext; rw [← hx, hu, h]; rfl
-  · right; apply Subtype.ext; rw [← hx, hu, h]; rfl
-
-lemma gam0_ker : Psi gam0 = 1 := by
-  show ((vp g1 pr1).valuationOfNeZeroMod 2 e0, (vp g2 pr2).valuationOfNeZeroMod 2 e0,
-    (vp g3 pr3).valuationOfNeZeroMod 2 e0) = _
-  have h : ∀ v : HeightOneSpectrum R, v.valuationOfNeZeroMod 2 e0 = 1 :=
-    fun v => v.valuation_of_unit_mod_eq 2 Iu
-  rw [h, h, h]; rfl
-
-lemma card_ker : Nat.card Psi.ker = 2 := by
-  rw [Nat.card_eq_two_iff]
-  refine ⟨1, ⟨gam0, gam0_ker⟩, ?_, ?_⟩
-  · intro h
-    have h' : (1 : G) = gam0 := congrArg Subtype.val h
-    exact e0_ne (congrArg Subtype.val h').symm
-  · ext ⟨g, hg⟩
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_univ, iff_true]
-    rcases ker_cases g hg with h | h
-    · left; exact Subtype.ext h
-    · right; exact Subtype.ext h
-
-end OMA.W446409
+lemma ker_card : Nat.card (selmerGroup.valuation : G →* (S → M)).ker = 2 := by
+  rw [selmerGroup.valuation_ker_eq]
+  let e : (selmerGroup (R := R) (K := K) (S := ∅) (n := 2)).subgroupOf
+      (selmerGroup (K := K) (S := S) (n := 2)) ≃ G0 :=
+    { toFun := fun x => ⟨x.val.val, x.property⟩
+      invFun := fun x => ⟨⟨x.val, fun v _ => x.property v (Set.notMem_empty v)⟩, x.property⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  exact (Nat.card_congr e).trans unit_card
+end Mo446409
 
 theorem OMA.solution : type_of% @OMA.S_mo_446409.main := by
-  have h1 := Subgroup.card_eq_card_quotient_mul_card_subgroup (OMA.W446409.Psi).ker
-  rw [OMA.W446409.card_ker, Nat.card_congr
-    (QuotientGroup.quotientKerEquivOfSurjective _ OMA.W446409.Psi_surj).toEquiv] at h1
-  have h2 : Nat.card (OMA.W446409.M × OMA.W446409.M × OMA.W446409.M) = 8 := by
-    rw [Nat.card_eq_fintype_card]; rfl
-  rw [h2] at h1
-  exact h1
+  change Nat.card Mo446409.G = 16
+  rw [Mo446409.subgroup_card _ Mo446409.val_surj, Mo446409.val_card, Mo446409.ker_card]

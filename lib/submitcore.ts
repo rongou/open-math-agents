@@ -845,8 +845,8 @@ export type QueueResult = {
 /** refused: the ledger refused the credit for good (unknown problem, bad reduction...: the errors tools/credit.sh treats
  * as final, tools/site_batch.sh credit_one): never sent again. owed: not recorded yet, sent again by the sweep. */
 export type CreditState = { seq: number; credit: "ok" | "held" | "withheld" | "owed" | "refused"; due?: string };
-/** A landed receipt as the ledger credits it. */
-export type CreditReceipt = QueueFile & { state: string; landedSha: string | null };
+/** A landed receipt as the ledger credits it; landedAt: when the site recorded the landing (ISO). */
+export type CreditReceipt = QueueFile & { state: string; landedSha: string | null; landedAt?: string | null };
 export interface QueueStore {
   /**
    * Claims up to `n` claimable files (queued, or claimed by a job whose lease ran out), oldest receipt first, whole

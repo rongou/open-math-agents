@@ -20,31 +20,28 @@ def bl : HT × VT :=
 instance : DecidablePred (fun p : HT × VT => IsFlow 1 p.1 p.2) :=
   fun p => by unfold IsFlow; infer_instance
 
-lemma f0 : IsFlow 1 z0.1 z0.2 := by unfold IsFlow z0 hv vv; decide +kernel
-lemma f1 : IsFlow 1 tl.1 tl.2 := by unfold IsFlow tl hv vv; decide +kernel
-lemma f2 : IsFlow 1 tr.1 tr.2 := by unfold IsFlow tr hv vv; decide +kernel
-lemma f3 : IsFlow 1 bl.1 bl.2 := by unfold IsFlow bl hv vv; decide +kernel
+lemma f0 : IsFlow 1 z0.1 z0.2 := by unfold IsFlow z0; decide +kernel
+lemma f1 : IsFlow 1 tl.1 tl.2 := by unfold IsFlow tl; decide +kernel
+lemma f2 : IsFlow 1 tr.1 tr.2 := by unfold IsFlow tr; decide +kernel
+lemma f3 : IsFlow 1 bl.1 bl.2 := by unfold IsFlow bl; decide +kernel
 
 lemma four_le : 4 ≤ a 1 := by
-  unfold a
-  have hf : Finite {p : HT × VT // IsFlow 1 p.1 p.2} := inferInstance
   let g : Fin 4 → {p : HT × VT // IsFlow 1 p.1 p.2} :=
     ![⟨z0, f0⟩, ⟨tl, f1⟩, ⟨tr, f2⟩, ⟨bl, f3⟩]
-  have hg : Function.Injective g := by
-    intro i j hij
-    have := congrArg Subtype.val hij
-    revert i j
-    decide +kernel
+  have hg : Function.Injective g := by decide +kernel
   have := Nat.card_le_card_of_injective g hg
-  simpa using this
+  simpa [a] using this
 
 end OMA.S_oeis_a068722
+
+open OMA.S_oeis_a068722
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a068722.main) := by
   intro h
   obtain ⟨h1, h2⟩ := h 1
-  have h4 := OMA.S_oeis_a068722.four_le
-  have h3 := h2 3 (by norm_num) (by omega)
+  have := four_le
+  have h3 := h2 3 (by omega) (by omega)
   revert h3
-  have : OMA.S_oeis_a068722.A255437 3 = 2 * 1 + 1 := by decide +kernel
+  have : A255437 3 = 3 := by decide +kernel
   simp [this]
+

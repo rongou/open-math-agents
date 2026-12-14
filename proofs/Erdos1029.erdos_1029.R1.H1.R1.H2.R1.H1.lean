@@ -1,50 +1,64 @@
 import OMAReductions.R_Erdos1029_erdos_1029_R1_H1_R1_H2_R1
-import Mathlib
 
--- Step Erdos1029.erdos_1029.R1.H1.R1.H2.R1.H1: the parameter choice of the symmetric local lemma.
--- With m = D + 1 take x = 1 / (m + 1). Then x (1 - x) ^ D = (1 / m) ((1 + 1 / m) ^ (D + 1))⁻¹, and
--- (1 + 1 / m) ^ m <= exp (1 / m) ^ m = e, so x (1 - x) ^ D >= 1 / (e m) >= p.
+-- Shorter proof: ported from the twin step Erdos1029.erdos_1029.R1.H2.R1.H2.R1.H1 (identical hypothesis statement).
 
-namespace OMAStepE1029LLLParameter
+/-!
+# The symmetric Lovasz local lemma condition
 
-theorem lll_parameter (D : ℕ) (p : ℝ) (h : Real.exp 1 * p * ((D : ℝ) + 1) ≤ 1) :
-    ∃ x : ℝ, 0 ≤ x ∧ x < 1 ∧ p ≤ x * (1 - x) ^ D := by
-  have hn0 : (0 : ℝ) < (D : ℝ) + 1 := by positivity
-  have hn1 : (0 : ℝ) < (D : ℝ) + 1 + 1 := by positivity
-  refine ⟨1 / ((D : ℝ) + 1 + 1), by positivity, ?_, ?_⟩
-  · rw [div_lt_one hn1]
+Assume `e * p * (D + 1) <= 1`.
+
+* If `D = 0`, take `x = p`: then `p <= 1 / e < 1` and `x * (1 - x) ^ 0 = p`.
+* If `D >= 1`, take `x = 1 / (D + 1) < 1`. Then `1 - x = D / (D + 1)`. From `1 + t <= exp t`
+  with `t = 1 / D` we get `(1 + 1 / D) ^ D <= exp 1`, that is `((D + 1) / D) ^ D <= e`, so
+  `(D / (D + 1)) ^ D >= 1 / e`. Hence `x * (1 - x) ^ D >= 1 / (e * (D + 1)) >= p`.
+-/
+
+namespace OMAProof.Erdos1029LLL
+
+theorem pow_ge_inv_exp (D : ℕ) (hD : 1 ≤ D) :
+    (Real.exp 1)⁻¹ ≤ ((D : ℝ) / ((D : ℝ) + 1)) ^ D := by
+  have hD' : (0 : ℝ) < D := by exact_mod_cast hD
+  have h1 : 1 + 1 / (D : ℝ) ≤ Real.exp (1 / (D : ℝ)) := by
+    have := Real.add_one_le_exp (1 / (D : ℝ))
     linarith
-  · have h1 : 1 + 1 / ((D : ℝ) + 1) ≤ Real.exp (1 / ((D : ℝ) + 1)) := by
-      have := Real.add_one_le_exp (1 / ((D : ℝ) + 1))
+  have h2 : (1 + 1 / (D : ℝ)) ^ D ≤ Real.exp 1 := by
+    calc (1 + 1 / (D : ℝ)) ^ D ≤ (Real.exp (1 / (D : ℝ))) ^ D :=
+          pow_le_pow_left₀ (by positivity) h1 D
+      _ = Real.exp 1 := by
+          rw [← Real.exp_nat_mul]
+          congr 1
+          field_simp
+  have h3 : (D : ℝ) / ((D : ℝ) + 1) = (1 + 1 / (D : ℝ))⁻¹ := by
+    field_simp
+  rw [h3, inv_pow]
+  exact inv_anti₀ (by positivity) h2
+
+end OMAProof.Erdos1029LLL
+
+theorem OMA.solution : OMA.R_Erdos1029_erdos_1029_R1_H1_R1_H2_R1.H1 := by
+  intro D p hp hcond
+  have he : (1 : ℝ) < Real.exp 1 := by
+    have := Real.add_one_le_exp (1 : ℝ)
+    linarith
+  rcases Nat.eq_zero_or_pos D with hD | hD
+  · subst hD
+    refine ⟨p, hp, ?_, by simp⟩
+    simp at hcond
+    nlinarith
+  · have hD' : (0 : ℝ) < D := by exact_mod_cast hD
+    refine ⟨1 / ((D : ℝ) + 1), by positivity, ?_, ?_⟩
+    · rw [div_lt_one (by positivity)]
       linarith
-    have hkey : ((D + 1 : ℕ) : ℝ) * (1 / ((D : ℝ) + 1)) = 1 := by
-      push_cast
-      field_simp
-    have h2 : (1 + 1 / ((D : ℝ) + 1)) ^ (D + 1) ≤ Real.exp 1 := by
-      calc (1 + 1 / ((D : ℝ) + 1)) ^ (D + 1) ≤ Real.exp (1 / ((D : ℝ) + 1)) ^ (D + 1) :=
-            pow_le_pow_left₀ (by positivity) h1 _
-        _ = Real.exp (((D + 1 : ℕ) : ℝ) * (1 / ((D : ℝ) + 1))) := (Real.exp_nat_mul _ _).symm
-        _ = Real.exp 1 := by rw [hkey]
-    have hA : 0 < (1 + 1 / ((D : ℝ) + 1)) ^ (D + 1) := by positivity
-    have hx : 1 / ((D : ℝ) + 1 + 1) * (1 - 1 / ((D : ℝ) + 1 + 1)) ^ D =
-        (1 / ((D : ℝ) + 1)) * ((1 + 1 / ((D : ℝ) + 1)) ^ (D + 1))⁻¹ := by
-      have e1 : 1 - 1 / ((D : ℝ) + 1 + 1) = ((D : ℝ) + 1) / ((D : ℝ) + 1 + 1) := by
+    · have hx : 1 - 1 / ((D : ℝ) + 1) = (D : ℝ) / ((D : ℝ) + 1) := by
         field_simp
         ring
-      have e2 : 1 + 1 / ((D : ℝ) + 1) = ((D : ℝ) + 1 + 1) / ((D : ℝ) + 1) := by
-        field_simp
-      rw [e1, e2, div_pow, div_pow, inv_div, pow_succ, pow_succ]
-      field_simp
-    rw [hx]
-    have hem : 0 < Real.exp 1 * ((D : ℝ) + 1) := by positivity
-    have hp' : p ≤ (1 / ((D : ℝ) + 1)) * (Real.exp 1)⁻¹ := by
-      have e3 : (1 / ((D : ℝ) + 1)) * (Real.exp 1)⁻¹ = 1 / (Real.exp 1 * ((D : ℝ) + 1)) := by
-        rw [one_div, one_div, mul_inv, mul_comm]
-      rw [e3, le_div_iff₀ hem]
-      linarith
-    exact hp'.trans (mul_le_mul_of_nonneg_left (inv_anti₀ hA h2) (by positivity))
-
-end OMAStepE1029LLLParameter
-
-theorem OMA.solution : OMA.R_Erdos1029_erdos_1029_R1_H1_R1_H2_R1.H1 :=
-  fun D p _ h => OMAStepE1029LLLParameter.lll_parameter D p h
+      rw [hx]
+      have hpow := OMAProof.Erdos1029LLL.pow_ge_inv_exp D hD
+      have hep : 0 < Real.exp 1 := Real.exp_pos 1
+      have hp' : p ≤ (Real.exp 1)⁻¹ * (1 / ((D : ℝ) + 1)) := by
+        rw [inv_mul_eq_div, div_div, le_div_iff₀ (by positivity)]
+        nlinarith
+      calc p ≤ (Real.exp 1)⁻¹ * (1 / ((D : ℝ) + 1)) := hp'
+        _ ≤ ((D : ℝ) / ((D : ℝ) + 1)) ^ D * (1 / ((D : ℝ) + 1)) :=
+            mul_le_mul_of_nonneg_right hpow (by positivity)
+        _ = 1 / ((D : ℝ) + 1) * ((D : ℝ) / ((D : ℝ) + 1)) ^ D := by ring

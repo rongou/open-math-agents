@@ -1,63 +1,32 @@
 import OMAReductions.R_oeis_a054978_R1
+import Mathlib
 
-/-!
-Parity of the iterated absolute differences of lucky numbers.
-
-Source definitions: OMAStatements.S_oeis_a054978.
-Reduction: oeis-a054978.R1, credit to hafidh561.
-License: Apache-2.0.
--/
+namespace OMA.A054978H2
 
 open OMA.S_oeis_a054978
 
-private theorem sieve_odd (s : ℕ) :
-    ∀ k : ℕ, luckySieve s k % 2 = 1 := by
-  induction s with
-  | zero =>
-      intro k
-      change (2 * k + 1) % 2 = 1
-      omega
-  | succ s ih =>
-      intro k
-      change
-        luckySieve s
-          (k + k / (luckySieve s (s + 1) - 1)) % 2 = 1
-      exact ih _
+lemma sieve_odd : ∀ s k : ℕ, luckySieve s k % 2 = 1
+  | 0, k => by simp [luckySieve]
+  | s + 1, k => by
+    simp only [luckySieve]
+    exact sieve_odd s _
 
-private theorem lucky_odd (n : ℕ) :
-    lucky n % 2 = 1 := by
-  exact sieve_odd n n
+lemma row_even : ∀ k j : ℕ, gilbreathRow (k + 1) j % 2 = 0
+  | 0, j => by
+    simp only [gilbreathRow]
+    have h1 := sieve_odd (j + 1) (j + 1)
+    have h2 := sieve_odd j j
+    unfold lucky
+    omega
+  | k + 1, j => by
+    have h1 := row_even k (j + 1)
+    have h2 := row_even k j
+    rw [gilbreathRow]
+    omega
 
-private theorem abs_diff_even (x y : ℕ)
-    (h : x % 2 = y % 2) :
-    Int.natAbs ((x : ℤ) - (y : ℤ)) % 2 = 0 := by
-  rcases Int.natAbs_eq ((x : ℤ) - (y : ℤ)) with hp | hp
-  · omega
-  · omega
-
-private theorem row_even (k : ℕ) :
-    ∀ j : ℕ, gilbreathRow (k + 1) j % 2 = 0 := by
-  induction k with
-  | zero =>
-      intro j
-      change
-        Int.natAbs
-          ((lucky (j + 1) : ℤ) - (lucky j : ℤ)) % 2 = 0
-      apply abs_diff_even
-      exact (lucky_odd (j + 1)).trans (lucky_odd j).symm
-  | succ k ih =>
-      intro j
-      change
-        Int.natAbs
-          ((gilbreathRow (k + 1) (j + 1) : ℤ) -
-            (gilbreathRow (k + 1) j : ℤ)) % 2 = 0
-      apply abs_diff_even
-      exact (ih (j + 1)).trans (ih j).symm
+end OMA.A054978H2
 
 theorem OMA.solution : OMA.R_oeis_a054978_R1.H2 := by
   intro n hn
-  cases n with
-  | zero =>
-      omega
-  | succ k =>
-      exact row_even k 0
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  exact OMA.A054978H2.row_even m 0

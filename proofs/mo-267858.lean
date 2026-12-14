@@ -19,22 +19,22 @@ theorem OMA.solution : type_of% @OMA.S_mo_267858.main := by
   · rintro ⟨P, ⟨TM, hTM, hM⟩, _, ⟨TJ, hTJ, hJ⟩⟩
     let p : ComplexMatrix := ↑P
     have hm₀ : p 0 0 = p 0 0 * TM 0 0 := by
-      simpa [p, mass, Matrix.mul_apply, Fin.sum_univ_two, hTM] using
-        congrArg (fun Z : ComplexMatrix => Z 0 0) hM
+      simpa [p, mass, mul_apply, Fin.sum_univ_two, hTM] using
+        congrArg (· 0 0) hM
     have hm₁ : 2 * p 1 0 = p 1 0 * TM 0 0 := by
-      simpa [p, mass, Matrix.mul_apply, Fin.sum_univ_two, hTM] using
+      simpa [p, mass, mul_apply, Fin.sum_univ_two, hTM] using
         congrArg (fun Z : ComplexMatrix => Z 1 0) hM
     have hj₀ : p 0 0 - p 1 0 = p 0 0 * TJ 0 0 := by
-      simpa [p, stiffness, Matrix.mul_apply, Fin.sum_univ_two, hTJ, sub_eq_add_neg] using
-        congrArg (fun Z : ComplexMatrix => Z 0 0) hJ
+      simpa [p, stiffness, mul_apply, Fin.sum_univ_two, hTJ, sub_eq_add_neg] using
+        congrArg (· 0 0) hJ
     have hj₁ : -p 0 0 + p 1 0 = p 1 0 * TJ 0 0 := by
-      simpa [p, stiffness, Matrix.mul_apply, Fin.sum_univ_two, hTJ] using
+      simpa [p, stiffness, mul_apply, Fin.sum_univ_two, hTJ] using
         congrArg (fun Z : ComplexMatrix => Z 1 0) hJ
     have hcol : ¬ (p 0 0 = 0 ∧ p 1 0 = 0) := by
       rintro ⟨h₀, h₁⟩
       have hP : (↑P⁻¹ : ComplexMatrix) * p = 1 := P.inv_mul
-      have h := congrArg (fun Z : ComplexMatrix => Z 0 0) hP
-      simp [Matrix.mul_apply, Fin.sum_univ_two, h₀, h₁] at h
+      have h := congrArg (· 0 0) hP
+      simp [mul_apply, Fin.sum_univ_two, h₀, h₁] at h
     have hp₀ : p 0 0 ≠ 0 := fun h₀ =>
       hcol ⟨h₀, by simpa [h₀] using hj₀⟩
     have hp₁ : p 1 0 ≠ 0 := fun h₁ =>

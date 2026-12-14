@@ -15,7 +15,6 @@ lemma mo252065_eq {A B₁ B₂ : Submodule ℝ (EuclideanSpace ℝ (Fin 3))} (hA
     (o1 : A.IsOrtho B₁) (o2 : A.IsOrtho B₂) : B₁ = B₂ := by
   have hc := A.finrank_add_finrank_orthogonal
   rw [finrank_euclideanSpace_fin] at hc
-  have hle : Module.finrank ℝ Aᗮ ≤ 1 := by omega
   have e1 : B₁ = Aᗮ := Submodule.eq_of_le_of_finrank_le
     (Submodule.isOrtho_iff_le.1 o1.symm) (by omega)
   have e2 : B₂ = Aᗮ := Submodule.eq_of_le_of_finrank_le
@@ -35,17 +34,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_252065.main := by
   constructor
   · intro i
     by_contra hne
-    have h2 : 2 ≤ Module.finrank ℝ (S i) := by have := hS i; omega
     obtain ⟨a, b, ha, hb, i', hia, hib⟩ := mo252065_rows i
-    have heq : T a = T b := mo252065_eq h2 (hT a) (hT b) ((hM i a).1 ha) ((hM i b).1 hb)
-    have := (hM i' a).1 hia
-    rw [heq] at this
-    exact hib ((hM i' b).2 this)
+    exact hib ((hM i' b).2 (mo252065_eq (by have := hS i; omega) (hT a) (hT b) ((hM i a).1 ha) ((hM i b).1 hb) ▸ (hM i' a).1 hia))
   · intro j
     by_contra hne
-    have h2 : 2 ≤ Module.finrank ℝ (T j) := by have := hT j; omega
     obtain ⟨a, b, ha, hb, j', hja, hjb⟩ := mo252065_cols j
-    have heq : S a = S b := mo252065_eq h2 (hS a) (hS b) ((hM a j).1 ha).symm ((hM b j).1 hb).symm
-    have := (hM a j').1 hja
-    rw [heq] at this
-    exact hjb ((hM b j').2 this)
+    exact hjb ((hM b j').2 (mo252065_eq (by have := hT j; omega) (hS a) (hS b) ((hM a j).1 ha).symm ((hM b j).1 hb).symm ▸ (hM a j').1 hja))

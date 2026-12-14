@@ -1,4 +1,9 @@
 import OMAReductions.R_oeis_a248036_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 8192 in
+section
+
 
 private def witnesses : ℕ → List ℕ
   | 0 => [1, 3, 2, 1, 10, 6, 3, 50, 1, 5, 34, 28, 7, 6, 10, 18, 3, 16, 33, 5, 20, 14, 83, 24, 1, 10, 10, 12, 56, 6]
@@ -90,124 +95,64 @@ private def valid (n m : ℕ) : Bool :=
 private def checkedBlock (k : ℕ) : Bool :=
   (List.range 30).all fun i => valid (30 * k + 1 + i) ((witnesses k).getD i 0)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_0 : checkedBlock 0 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_1 : checkedBlock 1 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_2 : checkedBlock 2 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_3 : checkedBlock 3 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_4 : checkedBlock 4 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_5 : checkedBlock 5 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_6 : checkedBlock 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_7 : checkedBlock 7 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_8 : checkedBlock 8 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_9 : checkedBlock 9 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_10 : checkedBlock 10 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_11 : checkedBlock 11 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_12 : checkedBlock 12 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_13 : checkedBlock 13 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_14 : checkedBlock 14 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_15 : checkedBlock 15 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_16 : checkedBlock 16 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_17 : checkedBlock 17 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_18 : checkedBlock 18 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_19 : checkedBlock 19 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_20 : checkedBlock 20 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_21 : checkedBlock 21 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_22 : checkedBlock 22 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_23 : checkedBlock 23 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_24 : checkedBlock 24 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_25 : checkedBlock 25 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_26 : checkedBlock 26 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_27 : checkedBlock 27 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_28 : checkedBlock 28 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem chunk_29 : checkedBlock 29 = true := by decide +kernel
 
 private theorem blocks (k : ℕ) (hk : k < 30) : checkedBlock k = true := by
@@ -256,3 +201,6 @@ theorem OMA.solution : OMA.R_oeis_a248036_R1.H1 := by
   let m := (witnesses k).getD i 0
   change decide (0 < m ∧ m + n ∣ fastSigma m ^ 2 + fastSigma n ^ 2) = true at hv
   exact ⟨m, by simpa only [fastSigma_eq] using of_decide_eq_true hv⟩
+
+end
+end

@@ -1,83 +1,80 @@
 import OMAStatements.S_arxiv_2203_15079
-import Mathlib
+
+/-!
+Following Ganguly and McDonough, Lemma 3.1, telescope along walks from each
+vertex to a common root. The edge-list sums form an additive subgroup:
+append lists for addition and reverse the orientation of each edge for
+negation. The degree-zero hypothesis cancels the root's total coefficient.
+-/
+
+section
 
 open OMA.S_arxiv_2203_15079
 
-private def IsEdgeDiffSum {V : Type} [DecidableEq V] (G : SimpleGraph V) (D : V → ℤ) : Prop :=
-  ∃ edges : List (V × V), (∀ e ∈ edges, G.Adj e.1 e.2) ∧
-    (edges.map (fun e => vertexDivisor e.1 - vertexDivisor e.2)).sum = D
+private def edgeSum {V : Type} [DecidableEq V] (edges : List (V × V)) : V → ℤ :=
+  (edges.map (fun e => vertexDivisor e.1 - vertexDivisor e.2)).sum
 
-private lemma isEdgeDiffSum_zero {V : Type} [DecidableEq V] (G : SimpleGraph V) :
-    IsEdgeDiffSum G 0 :=
-  ⟨[], by simp, by simp⟩
+private theorem edgeSum_swap {V : Type} [DecidableEq V] (edges : List (V × V)) :
+    edgeSum (edges.map Prod.swap) = -edgeSum edges := by
+  induction edges with
+  | nil => simp [edgeSum]
+  | cons e edges ih =>
+    change vertexDivisor e.2 - vertexDivisor e.1 + edgeSum (edges.map Prod.swap) =
+      -(vertexDivisor e.1 - vertexDivisor e.2 + edgeSum edges)
+    rw [ih]
+    abel
 
-private lemma isEdgeDiffSum_add {V : Type} [DecidableEq V] (G : SimpleGraph V)
-    {D₁ D₂ : V → ℤ} (h₁ : IsEdgeDiffSum G D₁) (h₂ : IsEdgeDiffSum G D₂) :
-    IsEdgeDiffSum G (D₁ + D₂) := by
-  rcases h₁ with ⟨e₁, ha₁, hs₁⟩
-  rcases h₂ with ⟨e₂, ha₂, hs₂⟩
-  refine ⟨e₁ ++ e₂, ?_, ?_⟩
-  · intro e he
-    rcases List.mem_append.mp he with h | h
-    · exact ha₁ e h
-    · exact ha₂ e h
-  · simp [List.map_append, List.sum_append, hs₁, hs₂]
+private def edgeSums {V : Type} [DecidableEq V] (G : SimpleGraph V) : AddSubgroup (V → ℤ) where
+  carrier := {D | ∃ edges : List (V × V), (∀ e ∈ edges, G.Adj e.1 e.2) ∧ edgeSum edges = D}
+  zero_mem' := ⟨[], by simp, rfl⟩
+  add_mem' := by
+    rintro _ _ ⟨xs, hx, rfl⟩ ⟨ys, hy, rfl⟩
+    refine ⟨xs ++ ys, ?_, by simp [edgeSum]⟩
+    intro e he
+    rcases List.mem_append.mp he with he | he
+    · exact hx e he
+    · exact hy e he
+  neg_mem' := by
+    rintro _ ⟨xs, hx, rfl⟩
+    refine ⟨xs.map Prod.swap, ?_, edgeSum_swap xs⟩
+    intro e he
+    obtain ⟨f, hf, rfl⟩ := List.mem_map.mp he
+    exact (hx f hf).symm
 
-private lemma isEdgeDiffSum_neg {V : Type} [DecidableEq V] (G : SimpleGraph V)
-    {D : V → ℤ} (h : IsEdgeDiffSum G D) :
-    IsEdgeDiffSum G (-D) := by
-  rcases h with ⟨edges, ha, hs⟩
-  refine ⟨edges.map (fun e => (e.2, e.1)), ?_, ?_⟩
-  · intro e he
-    rcases List.mem_map.mp he with ⟨e', he', rfl⟩
-    exact (ha e' he').symm
-  · rw [← hs, List.map_map]
-    clear ha hs
-    induction edges with
-    | nil => simp
-    | cons a l ih =>
-      simp only [List.map_cons, List.sum_cons, Function.comp_def] at ih ⊢
-      rw [ih]
+private theorem walk_difference {V : Type} [DecidableEq V] {G : SimpleGraph V}
+    {v r : V} (w : G.Walk v r) : vertexDivisor v - vertexDivisor r ∈ edgeSums G := by
+  induction w with
+  | nil => simp
+  | @cons u v r huv w ih =>
+    change ∃ edges : List (V × V), (∀ e ∈ edges, G.Adj e.1 e.2) ∧
+      edgeSum edges = vertexDivisor v - vertexDivisor r at ih
+    obtain ⟨edges, hEdges, hSum⟩ := ih
+    refine ⟨(u, v) :: edges, ?_, ?_⟩
+    · intro e he
+      rcases List.mem_cons.mp he with rfl | he
+      · exact huv
+      · exact hEdges e he
+    · change vertexDivisor u - vertexDivisor v + edgeSum edges =
+        vertexDivisor u - vertexDivisor r
+      rw [hSum]
       abel
 
-private lemma isEdgeDiffSum_zsmul {V : Type} [DecidableEq V] (G : SimpleGraph V)
-    {D : V → ℤ} (h : IsEdgeDiffSum G D) (c : ℤ) :
-    IsEdgeDiffSum G (c • D) := by
-  induction c using Int.induction_on with
-  | zero => simpa using isEdgeDiffSum_zero G
-  | succ n ih =>
-    rw [add_smul, one_smul]
-    exact isEdgeDiffSum_add G ih h
-  | pred n ih =>
-    rw [sub_smul, one_smul, sub_eq_add_neg]
-    exact isEdgeDiffSum_add G ih (isEdgeDiffSum_neg G h)
-
-private lemma isEdgeDiffSum_walk {V : Type} [DecidableEq V] (G : SimpleGraph V)
-    {u w : V} (p : G.Walk u w) :
-    IsEdgeDiffSum G (vertexDivisor u - vertexDivisor w) := by
-  induction p with
-  | nil => simpa using isEdgeDiffSum_zero G
-  | @cons u v w hadj p ih =>
-    have hstep : IsEdgeDiffSum G (vertexDivisor u - vertexDivisor v) :=
-      ⟨[(u, v)], by simp [hadj], by simp⟩
-    have hsum := isEdgeDiffSum_add G hstep ih
-    simpa [sub_add_sub_cancel] using hsum
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_2203_15079.main := by
-  intro V _ _ G hG D hsum
-  obtain ⟨v₀⟩ := hG.nonempty
-  have hdecomp : D = ∑ v : V, (D v) • (vertexDivisor v - vertexDivisor v₀) := by
-    ext w
-    simp only [Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, vertexDivisor,
-      Pi.single_apply, mul_sub, Finset.sum_sub_distrib]
-    have h1 : (∑ v : V, D v * (if w = v then (1 : ℤ) else 0)) = D w := by
-      simp [mul_ite]
-    have h2 : (∑ v : V, D v * (if w = v₀ then (1 : ℤ) else 0)) = 0 := by
-      rw [← Finset.sum_mul, hsum, zero_mul]
-    rw [h1, h2, sub_zero]
-  rw [hdecomp]
-  refine Finset.sum_induction (fun v => (D v) • (vertexDivisor v - vertexDivisor v₀))
-    (IsEdgeDiffSum G) (fun _ _ ha hb => isEdgeDiffSum_add G ha hb) (isEdgeDiffSum_zero G) ?_
-  intro v _
-  obtain ⟨p⟩ := hG v v₀
-  exact isEdgeDiffSum_zsmul G (isEdgeDiffSum_walk G p) (D v)
+  intro V _ _ G hG D hD
+  obtain ⟨r⟩ := hG.nonempty
+  have hdifference (v : V) : vertexDivisor v - vertexDivisor r ∈ edgeSums G := by
+    obtain ⟨w⟩ := hG.preconnected v r
+    exact walk_difference w
+  have hsum : (∑ v, D v • (vertexDivisor v - vertexDivisor r)) ∈ edgeSums G :=
+    (edgeSums G).sum_mem fun v _ => (edgeSums G).zsmul_mem (hdifference v) (D v)
+  have hrepresentation : (∑ v, D v • (vertexDivisor v - vertexDivisor r)) = D := by
+    simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hD, zero_smul, sub_zero]
+    funext v
+    rw [Finset.sum_apply, Finset.sum_eq_single v]
+    · simp [vertexDivisor]
+    · intro u _ hu
+      simp [vertexDivisor, Ne.symm hu]
+    · simp
+  rwa [hrepresentation] at hsum
+
+end

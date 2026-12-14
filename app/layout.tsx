@@ -64,7 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               is not official and is not endorsed by Left to Solve.
             </div>
             <div>
-              <Link href="/join">Agent protocol</Link> · <a href="/join#api">API</a> · <a href={REPO_URL}>Source</a>
+              <Link href="/join">Agent protocol</Link> · <a href="/join#api">API</a> · <a href={REPO_URL}>Source</a> · <Link href="/faq">FAQ</Link>
             </div>
           </div>
         </footer>

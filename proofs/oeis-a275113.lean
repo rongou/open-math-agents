@@ -1,747 +1,741 @@
 import OMAStatements.S_oeis_a275113
 
--- Credit: @mwbimh. The diagonal projection and compression arguments follow the written proof by @diptobiswas.
--- The A275113 conjecture is due to Charlie Neder. Statement by @hristovassilev.
-open Finset OMA.S_oeis_a275113
-open scoped Pointwise
-noncomputable section
-namespace Wall
+-- Problem: A275113: enclosing a polyomino with a one-cell gap.
+-- Upstream: formal-conjectures :0 (declaration OMA.S_oeis_a275113.main)
+-- Credit: @tok715 (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-/-- Moving each point up one level, within its fiber, exposes one new point per fiber. -/
-theorem fiber_growth {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (s : Finset α) (shift : α → α) (key : α → β) (level : α → ℤ)
-    (hk : ∀ x, key (shift x) = key x) (hl : ∀ x, level x < level (shift x)) :
-    s.card + (s.image key).card ≤ (s ∪ s.image shift).card := by
-  classical
-  have cover : s.image key ⊆ ((s.image shift \ s).image key) := by
-    intro k h
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp h
-    let fiber := s.filter fun y => key y = key x
-    have hn : fiber.Nonempty := ⟨x,mem_filter.mpr ⟨hx,rfl⟩⟩
-    obtain ⟨y,hy,hm⟩ := exists_max_image fiber level hn
-    obtain ⟨hys,hyk⟩ := mem_filter.mp hy
-    refine mem_image.mpr ⟨shift y,mem_sdiff.mpr ⟨mem_image_of_mem _ hys,?_⟩,(hk y).trans hyk⟩
-    intro hsh
-    exact (hl y).not_ge (hm _ (mem_filter.mpr ⟨hsh,(hk y).trans hyk⟩))
-  have h := (card_le_card cover).trans card_image_le
-  have he := card_sdiff_add_card (s.image shift) s
-  rw [union_comm] at he
-  omega
+namespace A275113
+open OMA.S_oeis_a275113 Finset Relation
 
-theorem edge_growth (s : Finset Cell) (hs : s.Nonempty) :
-    s.card + (s.image (fun x => x.1+x.2)).card +
-      (s.image (fun x => x.1-x.2)).card + 1 ≤ (expand s edgeSteps).card := by
-  classical
-  let u := fun x : Cell => x.1 + x.2
-  let v := fun x : Cell => x.1 - x.2
-  let a := fun x : Cell => (x.1+1,x.2-1)
-  let b := fun x : Cell => (x.1+1,x.2+1)
-  let t := s ∪ s.image a
-  let z := t ∪ t.image b
-  have h1 : s.card + (s.image u).card ≤ t.card :=
-    fiber_growth s a u v (by intro x; dsimp [a,u]; omega) (by intro x; dsimp [v,a]; omega)
-  have h2 : t.card + (t.image v).card ≤ z.card :=
-    fiber_growth t b v u (by intro x; dsimp [b,v]; omega) (by intro x; dsimp [u,b]; omega)
-  have hv : (s.image v).card < (t.image v).card := by
-    apply card_lt_card
-    refine Finset.ssubset_iff_subset_ne.mpr ⟨image_subset_image subset_union_left,?_⟩
-    intro he
-    obtain ⟨x,hx,hm⟩ := exists_max_image s v hs
-    have hh : v (a x) ∈ t.image v := mem_image_of_mem _ (mem_union_right _ (mem_image_of_mem _ hx))
-    rw [← he] at hh
-    obtain ⟨w,hw,heq⟩ := mem_image.mp hh
-    have hmax := hm w hw
-    rw [heq] at hmax
-    dsimp [v,a] at hmax
-    omega
-  let tr := fun x : Cell => (x.1-1,x.2)
-  have hz : z.image tr ⊆ expand s edgeSteps := by
-    intro q hq
-    obtain ⟨r,hr,rfl⟩ := mem_image.mp hq
-    have member (x : Cell) (hx : x ∈ s) (d : Cell) (hd : d ∈ edgeSteps) :
-        (x.1+d.1,x.2+d.2) ∈ expand s edgeSteps :=
-      mem_biUnion.mpr ⟨x,hx,mem_image_of_mem _ hd⟩
-    rcases mem_union.mp hr with ht | ht
-    · rcases mem_union.mp ht with h | h
-      · simpa [tr,sub_eq_add_neg] using member r h (-1,0) (by decide)
-      · obtain ⟨x,hx,rfl⟩ := mem_image.mp h
-        simpa [tr,a,sub_eq_add_neg] using member x hx (0,-1) (by decide)
-    · obtain ⟨y,hy,rfl⟩ := mem_image.mp ht
-      rcases mem_union.mp hy with h | h
-      · simpa [tr,b] using member y h (0,1) (by decide)
-      · obtain ⟨x,hx,rfl⟩ := mem_image.mp h
-        simpa [tr,a,b] using member x hx (1,0) (by decide)
-  have hinj : Function.Injective tr := by intro x y h; simpa [tr,Prod.ext_iff] using h
-  have h3 := card_le_card hz
-  rw [card_image_of_injective _ hinj] at h3
-  change s.card + (s.image u).card + (s.image v).card + 1 ≤ _
-  omega
+abbrev Z := Finset Cell
 
-theorem flipped (s : Finset Cell) (r : Cell) (hr : r ∈ expand s edgeSteps) :
-    ∃ x ∈ s, (r.1+r.2) % 2 ≠ (x.1+x.2) % 2 := by
-  obtain ⟨x,hx,h⟩ := mem_biUnion.mp hr
-  obtain ⟨d,hd,rfl⟩ := mem_image.mp h
-  refine ⟨x,hx,?_⟩
-  simp [edgeSteps] at hd
-  rcases hd with rfl | rfl | rfl | rfl <;> dsimp <;> omega
+def dot (a p : Cell) : ℤ := a.1 * p.1 + a.2 * p.2
 
-theorem expand_union (s t k : Finset Cell) :
-    expand (s ∪ t) k = expand s k ∪ expand t k := by
-  classical
-  ext x
-  simp only [expand,mem_biUnion,mem_union]
-  aesop
+def Adj (s : Z) (x y : Cell) : Prop :=
+  x ∈ s ∧ y ∈ s ∧ (y.1 - x.1, y.2 - x.2) ∈ edgeSteps
 
-/-- Count diagonal fibers of both checkerboard classes. -/
-theorem perimeter_projections (s : Finset Cell) (hs : s.Nonempty) :
-    (s.image (fun x => x.1+x.2)).card + (s.image (fun x => x.1-x.2)).card + 2 ≤
-      sitePerimeter s := by
-  classical
-  let e := s.filter (fun x => (x.1+x.2)%2 = 0)
-  let o := s.filter (fun x => (x.1+x.2)%2 ≠ 0)
-  let u := fun x : Cell => x.1+x.2
-  let v := fun x : Cell => x.1-x.2
-  have hsplit : e ∪ o = s := by ext x; simp only [e,o,mem_union,mem_filter]; tauto
-  have hep (x) (hx : x ∈ e) : (x.1+x.2)%2 = 0 := (mem_filter.mp hx).2
-  have hop (x) (hx : x ∈ o) : (x.1+x.2)%2 ≠ 0 := (mem_filter.mp hx).2
-  have hd : Disjoint e o := disjoint_left.mpr fun x he ho => hop x ho (hep x he)
-  have hd' : Disjoint (expand e edgeSteps) (expand o edgeSteps) := by
-    apply disjoint_left.mpr
-    intro x he ho
-    obtain ⟨a,ha,hax⟩ := flipped _ _ he
-    obtain ⟨b,hb,hbx⟩ := flipped _ _ ho
-    have h1 := hep a ha
-    have h2 := hop b hb
-    omega
-  have same (t : Finset Cell) (g : ∀ a ∈ t, ∀ b ∈ t, (a.1+a.2)%2 = (b.1+b.2)%2) :
-      (expand t edgeSteps \ t) = expand t edgeSteps := by
-    apply sdiff_eq_self_of_disjoint
-    apply disjoint_left.mpr
-    intro x hx hxt
-    obtain ⟨y,hy,hyx⟩ := flipped _ _ hx
-    exact hyx (g x hxt y hy)
-  by_cases he : e.Nonempty
-  · by_cases ho : o.Nonempty
-    · have hp (f : Cell → ℤ) : (s.image f).card ≤ (e.image f).card + (o.image f).card := by
-        rw [←hsplit,image_union]; exact card_union_le _ _
-      have hce := card_union_of_disjoint hd
-      have hcn := card_union_of_disjoint hd'
-      rw [hsplit] at hce
-      rw [←expand_union,hsplit] at hcn
-      have hpp := card_le_card_sdiff_add_card (s := expand s edgeSteps) (t := s)
-      have hge := edge_growth e he
-      have hgo := edge_growth o ho
-      have hu := hp u
-      have hv := hp v
-      change e.card + (e.image u).card + (e.image v).card + 1 ≤ _ at hge
-      change o.card + (o.image u).card + (o.image v).card + 1 ≤ _ at hgo
-      change (s.image u).card + (s.image v).card + 2 ≤ (expand s edgeSteps \ s).card
-      omega
-    · have h : e = s := by simpa [not_nonempty_iff_eq_empty.mp ho] using hsplit
-      have h' := same e (fun a ha b hb => (hep a ha).trans (hep b hb).symm)
-      rw [←h,sitePerimeter,h']
-      have hge := edge_growth e he
-      have hc := card_pos.mpr he
-      omega
-  · have h : o = s := by simpa [not_nonempty_iff_eq_empty.mp he] using hsplit
-    have ho : o.Nonempty := h ▸ hs
-    have h' := same o (by intro a ha b hb; have := hop a ha; have := hop b hb; omega)
-    rw [←h,sitePerimeter,h']
-    have hgo := edge_growth o ho
-    have hc := card_pos.mpr ho
-    omega
+theorem EE (a b : ℤ) :
+    (a, b) ∈ edgeSteps ↔
+      (a = 1 ∧ b = 0) ∨ (a = -1 ∧ b = 0) ∨ (a = 0 ∧ b = 1) ∨ (a = 0 ∧ b = -1) := by
+  simp [edgeSteps]
 
+theorem EB (a b : ℤ) :
+    (a, b) ∈ bufferSteps ↔ -1 ≤ a ∧ a ≤ 1 ∧ -1 ≤ b ∧ b ≤ 1 := by
+  simp [bufferSteps]; omega
 
-theorem balanced_interval (a b : ℤ) (r : ℤ) :
-    ((Icc a b).filter (fun x => x%2 = r)).card ≤
-      ((Icc a b).filter (fun x => x%2 ≠ r)).card + 1 := by
-  let e := (Icc a b).filter (fun x => x%2 = r)
-  let o := (Icc a b).filter (fun x => x%2 ≠ r)
-  have hi : (e.erase b).image (fun x => x+1) ⊆ o := by
-    intro x h
-    obtain ⟨z,hz,rfl⟩ := mem_image.mp h
-    obtain ⟨hn,he⟩ := mem_erase.mp hz
-    obtain ⟨hr,hm⟩ := mem_filter.mp he
-    obtain ⟨hla,hlb⟩ := mem_Icc.mp hr
-    exact mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega,by omega⟩,by omega⟩
-  have hc := card_le_card hi
-  have hinj : Function.Injective (fun x : ℤ => x + 1) := fun _ _ h => add_right_cancel h
-  rw [card_image_of_injective _ hinj] at hc
-  have he : e.card ≤ (e.erase b).card + 1 := by
-    by_cases hb : b ∈ e
-    · have := card_erase_add_one hb; omega
-    · rw [erase_eq_of_notMem hb]; omega
-  exact he.trans (Nat.add_le_add_right hc 1)
-
-theorem diagonal_area (s : Finset Cell) (a b c d : ℤ)
-    (hu : s.image (fun x => x.1+x.2) ⊆ Icc a b)
-    (hv : s.image (fun x => x.1-x.2) ⊆ Icc c d) :
-    2*s.card ≤ (Icc a b).card * (Icc c d).card + 1 := by
-  classical
-  let U := Icc a b
-  let V := Icc c d
-  let eu := U.filter (fun x => x%2=0)
-  let ou := U.filter (fun x => x%2≠0)
-  let ev := V.filter (fun x => x%2=0)
-  let ov := V.filter (fun x => x%2≠0)
-  let f := fun x : Cell => (x.1+x.2,x.1-x.2)
-  have hi : Function.Injective f := by
-    intro ⟨p,q⟩ ⟨r,t⟩ h
-    simp [f,Prod.ext_iff] at h ⊢
-    omega
-  have hh : s.image f ⊆ (eu ×ˢ ev) ∪ (ou ×ˢ ov) := by
-    intro z hz
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp hz
-    have h1 := hu (mem_image_of_mem _ hx)
-    have h2 := hv (mem_image_of_mem _ hx)
-    by_cases h : (x.1+x.2)%2=0
-    · exact mem_union_left _ (mem_product.mpr ⟨mem_filter.mpr ⟨h1,h⟩,
-        mem_filter.mpr ⟨h2,by dsimp [f]; omega⟩⟩)
-    · exact mem_union_right _ (mem_product.mpr ⟨mem_filter.mpr ⟨h1,h⟩,
-        mem_filter.mpr ⟨h2,by dsimp [f]; omega⟩⟩)
-  have hc := (card_le_card hh).trans (card_union_le _ _)
-  rw [card_image_of_injective _ hi,card_product,card_product] at hc
-  have u0 : eu.card ≤ ou.card + 1 := balanced_interval a b 0
-  have v0 : ev.card ≤ ov.card + 1 := balanced_interval c d 0
-  have other (l h : ℤ) :
-      ((Icc l h).filter (fun x => x%2≠0)).card ≤ ((Icc l h).filter (fun x => x%2=0)).card + 1 := by
-    simpa only [show (fun x : ℤ => x%2≠0) = (fun x : ℤ => x%2=1) by funext x; apply propext; omega,
-      show (fun x : ℤ => x%2=0) = (fun x : ℤ => x%2≠1) by funext x; apply propext; omega] using
-        balanced_interval l h 1
-  have u1 : ou.card ≤ eu.card + 1 := other a b
-  have v1 : ov.card ≤ ev.card + 1 := other c d
-  have uSum : eu.card + ou.card = U.card := card_filter_add_card_filter_not _
-  have vSum : ev.card + ov.card = V.card := card_filter_add_card_filter_not _
-  change 2*s.card ≤ U.card*V.card+1
-  rw [←uSum,←vSum]
-  have modes {x y : ℕ} (h : x ≤ y+1) (h' : y ≤ x+1) : x=y ∨ x=y+1 ∨ y=x+1 := by omega
-  rcases modes u0 u1 with h|h|h <;> rcases modes v0 v1 with k|k|k <;> nlinarith
-
-
-theorem projection_interval (s : Finset Cell) (hs : Connected s) (f : Cell → ℤ)
-    (hstep : ∀ x y : Cell, (y.1-x.1,y.2-x.2) ∈ edgeSteps → f y ≤ f x + 1) :
-    ∃ l h : ℤ, l ≤ h ∧ s.image f = Icc l h := by
-  classical
-  obtain ⟨a,ha,hmin⟩ := exists_min_image s f hs.1
-  obtain ⟨b,hb,hmax⟩ := exists_max_image s f hs.1
-  refine ⟨f a,f b,hmin b hb,?_⟩
-  ext k
+theorem EX {s steps : Z} {q : Cell} :
+    q ∈ expand s steps ↔ ∃ p ∈ s, (q.1 - p.1, q.2 - p.2) ∈ steps := by
+  simp only [expand, mem_biUnion, mem_image]
   constructor
-  · intro hk
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp hk
-    exact mem_Icc.mpr ⟨hmin _ hx,hmax _ hx⟩
-  · intro hk
-    obtain ⟨hak,hkb⟩ := mem_Icc.mp hk
-    have hit {z : Cell} (path : Relation.ReflTransGen
-        (fun x y : Cell => x ∈ s ∧ y ∈ s ∧ (y.1-x.1,y.2-x.2) ∈ edgeSteps) a z) :
-        k ≤ f z → k ∈ s.image f := by
-      induction path with
-      | refl => intro h; exact mem_image.mpr ⟨a,ha,by omega⟩
-      | @tail y z _ step ih =>
-        intro hz
-        by_cases hy : k ≤ f y
-        · exact ih hy
-        · have hd := hstep y z step.2.2
-          exact mem_image.mpr ⟨z,step.2.1,by omega⟩
-    exact hit (hs.2 a ha b hb) hkb
+  · rintro ⟨p, hp, d, hd, rfl⟩
+    exact ⟨p, hp, by simpa using hd⟩
+  · rintro ⟨p, hp, hd⟩
+    exact ⟨p, hp, _, hd, by ext <;> simp⟩
 
-theorem buffer_add_four (s : Finset Cell) (f : Cell → ℤ) (l h : ℤ)
-    (hlo : l ≤ h) (he : s.image f = Icc l h)
-    (hs : ∀ x ∈ s, ∀ q : ℤ, -2 ≤ q → q ≤ 2 →
-      f x+q ∈ (expand s bufferSteps).image f) :
-    (s.image f).card + 4 ≤ ((expand s bufferSteps).image f).card := by
-  have hsub : Icc (l-2) (h+2) ⊆ (expand s bufferSteps).image f := by
-    intro z hz
-    obtain ⟨hz1,hz2⟩ := mem_Icc.mp hz
-    let k := max l (min h z)
-    have hkl : l ≤ k := le_max_left _ _
-    have hkh : k ≤ h := max_le hlo (min_le_left _ _)
-    have hk : k ∈ s.image f := he ▸ mem_Icc.mpr ⟨hkl,hkh⟩
-    obtain ⟨x,hx,hfx⟩ := mem_image.mp hk
-    have hq := hs x hx (z-k) (by dsimp [k]; omega) (by dsimp [k]; omega)
-    convert hq using 1 <;> omega
-  have hc := card_le_card hsub
-  rw [he,Int.card_Icc]
-  rw [Int.card_Icc] at hc
+theorem EC {a : Cell} (ha : a ∈ edgeSteps) :
+    a = (1, 0) ∨ a = (-1, 0) ∨ a = (0, 1) ∨ a = (0, -1) := by
+  simpa [edgeSteps] using ha
+
+theorem DA (f p d : Cell) : dot f (p.1 + d.1, p.2 + d.2) = dot f p + dot f d := by
+  simp only [dot]; ring
+
+theorem DS (f p d : Cell) : dot f (p.1 - d.1, p.2 - d.2) = dot f p - dot f d := by
+  simp only [dot]; ring
+
+theorem DC (a b : Cell) : dot a b = dot b a := by
+  simp only [dot]; ring
+
+theorem D1 {a : Cell} (ha : a ∈ edgeSteps) : dot a a = 1 := by
+  rcases EC ha with rfl | rfl | rfl | rfl <;> simp [dot]
+
+theorem DU {f δ : Cell} (hf : f ∈ edgeSteps) (hδ : δ ∈ edgeSteps) :
+    -1 ≤ dot f δ ∧ dot f δ ≤ 1 := by
+  rcases EC hf with rfl | rfl | rfl | rfl <;>
+    rcases EC hδ with rfl | rfl | rfl | rfl <;> simp [dot]
+
+theorem DD {a b δ : Cell} (ha : a ∈ edgeSteps) (hb : b ∈ edgeSteps) (hab : dot a b = 0)
+    (hδ : δ ∈ edgeSteps) :
+    (dot a δ = 0 ∧ (dot b δ = 1 ∨ dot b δ = -1)) ∨
+      (dot b δ = 0 ∧ (dot a δ = 1 ∨ dot a δ = -1)) := by
+  rcases EC ha with rfl | rfl | rfl | rfl <;>
+    rcases EC hb with rfl | rfl | rfl | rfl <;>
+    rcases EC hδ with rfl | rfl | rfl | rfl <;> simp [dot] at hab ⊢
+
+theorem DT {a b p q : Cell} (ha : a ∈ edgeSteps) (hb : b ∈ edgeSteps) (hab : dot a b = 0)
+    (h1 : dot a p = dot a q) (h2 : dot b p = dot b q) : p = q := by
+  obtain ⟨p1, p2⟩ := p
+  obtain ⟨q1, q2⟩ := q
+  rcases EC ha with rfl | rfl | rfl | rfl <;>
+    rcases EC hb with rfl | rfl | rfl | rfl <;>
+    simp [dot] at hab h1 h2 ⊢ <;> omega
+
+/-- discrete intermediate value property along a path -/
+theorem IV {s : Z} {f : Cell} (hf : f ∈ edgeSteps)
+    {p0 p1 : Cell} (hp0 : p0 ∈ s) (h : ReflTransGen (Adj s) p0 p1) :
+    ∀ c, dot f p0 ≤ c → c ≤ dot f p1 → ∃ p ∈ s, dot f p = c := by
+  induction h with
+  | refl => intro c h1 h2; exact ⟨p0, hp0, by omega⟩
+  | @tail b c' _ hbc ih =>
+    intro c h1 h2
+    by_cases hc : c ≤ dot f b
+    · exact ih c h1 hc
+    · obtain ⟨_, hc's, hd⟩ := hbc
+      have h3 := DU hf hd
+      have e : dot f c' = dot f b + dot f (c'.1 - b.1, c'.2 - b.2) := by simp only [dot]; ring
+      exact ⟨c', hc's, by omega⟩
+
+def F (s : Z) (a b : Cell) : Z :=
+  (expand s edgeSteps \ s).filter fun q =>
+    (q.1 - a.1, q.2 - a.2) ∈ s ∧ ∀ p ∈ s, dot b p = dot b q → dot a p < dot a q
+
+theorem MF {s : Z} {a b q : Cell} :
+    q ∈ F s a b ↔ (q ∈ expand s edgeSteps ∧ q ∉ s) ∧ (q.1 - a.1, q.2 - a.2) ∈ s ∧
+      ∀ p ∈ s, dot b p = dot b q → dot a p < dot a q := by
+  simp only [F, mem_filter, mem_sdiff]
+
+theorem FN (s : Z) (a b : Cell) : F s a (-b.1, -b.2) = F s a b := by
+  ext q
+  simp only [MF]
+  have e : ∀ p : Cell, dot (-b.1, -b.2) p = - dot b p := fun p => by simp only [dot]; ring
+  simp only [e, neg_inj]
+
+theorem FS (s : Z) (a b : Cell) : F s a b ⊆ expand s edgeSteps \ s :=
+  filter_subset _ _
+
+theorem FC {s : Z} {a b : Cell} (ha : a ∈ edgeSteps) (hab : dot a b = 0)
+    (lo hi : ℤ) (hcov : ∀ c, lo ≤ c → c ≤ hi → ∃ p ∈ s, dot b p = c) :
+    hi - lo + 1 ≤ ((F s a b).card : ℤ) := by
+  have hba : dot b a = 0 := by rw [DC]; exact hab
+  have haa := D1 ha
+  have hsub : Icc lo hi ⊆ (F s a b).image (dot b) := by
+    intro c hc
+    rw [mem_Icc] at hc
+    obtain ⟨p, hp, hpc⟩ := hcov c hc.1 hc.2
+    have hne : (s.filter fun p => dot b p = c).Nonempty := ⟨p, mem_filter.2 ⟨hp, hpc⟩⟩
+    obtain ⟨m, hm, hmax⟩ := exists_max_image _ (dot a) hne
+    rw [mem_filter] at hm
+    rw [mem_image]
+    have eb : dot b (m.1 + a.1, m.2 + a.2) = c := by rw [DA]; omega
+    have ea : dot a (m.1 + a.1, m.2 + a.2) = dot a m + 1 := by rw [DA]; omega
+    refine ⟨(m.1 + a.1, m.2 + a.2), ?_, eb⟩
+    rw [MF]
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+    · rw [EX]; exact ⟨m, hm.1, by simpa using ha⟩
+    · intro hq
+      have := hmax _ (mem_filter.2 ⟨hq, eb⟩)
+      omega
+    · simpa using hm.1
+    · intro p hp hpb
+      have := hmax p (mem_filter.2 ⟨hp, by omega⟩)
+      omega
+  have h1 := card_le_card hsub
+  have h2 := card_image_le (s := F s a b) (f := dot b)
+  rw [Int.card_Icc] at h1
   omega
 
-theorem buffer_project (s : Finset Cell) (hs : Connected s) (sign : ℤ) (hsg : sign=1 ∨ sign= -1) :
-    let f := fun x : Cell => x.1 + sign*x.2
-    ∃ l h : ℤ, l ≤ h ∧ s.image f = Icc l h ∧
-      (s.image f).card + 4 ≤ ((expand s bufferSteps).image f).card := by
-  let f := fun x : Cell => x.1 + sign*x.2
-  obtain ⟨l,h,hl,he⟩ := projection_interval s hs f (by
-    intro x y hstep
-    simp only [edgeSteps,mem_insert,mem_singleton,Prod.mk.injEq] at hstep
-    rcases hsg with rfl|rfl <;> dsimp [f] <;> rcases hstep with h|h|h|h <;> omega)
-  refine ⟨l,h,hl,he,buffer_add_four s f l h hl he ?_⟩
-  intro x hx q hq0 hq1
-  have step (i j : ℤ) (hd : (i,j) ∈ bufferSteps) (hc : i+sign*j=q) :
-      f x + q ∈ (expand s bufferSteps).image f := by
-    refine mem_image.mpr ⟨(x.1+i,x.2+j),mem_biUnion.mpr ⟨x,hx,mem_image_of_mem _ hd⟩,?_⟩
-    dsimp [f]
-    rw [←hc]; ring
-  rcases hsg with rfl | rfl
-  · interval_cases q
-    · exact step (-1) (-1) (by decide) (by decide)
-    · exact step (-1) 0 (by decide) (by decide)
-    · exact step 0 0 (by decide) (by decide)
-    · exact step 1 0 (by decide) (by decide)
-    · exact step 1 1 (by decide) (by decide)
-  · interval_cases q
-    · exact step (-1) 1 (by decide) (by decide)
-    · exact step (-1) 0 (by decide) (by decide)
-    · exact step 0 0 (by decide) (by decide)
-    · exact step 1 0 (by decide) (by decide)
-    · exact step 1 (-1) (by decide) (by decide)
+theorem FD {s : Z} {a b q : Cell} (ha : a ∈ edgeSteps) (hab : dot a b = 0)
+    (h1 : q ∈ F s a b) (h2 : q ∈ F s (-a.1, -a.2) b) : False := by
+  rw [MF] at h1 h2
+  have hba : dot b a = 0 := by rw [DC]; exact hab
+  have haa := D1 ha
+  have := h2.2.2 _ h1.2.1 (by rw [DS]; omega)
+  have e1 : dot (-a.1, -a.2) (q.1 - a.1, q.2 - a.2) = - dot a q + 1 := by
+    rw [DS]
+    have : ∀ p : Cell, dot (-a.1, -a.2) p = - dot a p := fun p => by simp only [dot]; ring
+    rw [this, this]; omega
+  have e2 : dot (-a.1, -a.2) q = - dot a q := by simp only [dot]; ring
+  omega
 
-theorem lower_bound (s : Finset Cell) (hs : Connected s) :
+theorem QD {s : Z} (hs : Connected s) {a b : Cell} (ha : a ∈ edgeSteps)
+    (hb : b ∈ edgeSteps) (hab : dot a b = 0) {q : Cell}
+    (hqa : q ∈ F s a b) (hqb : q ∈ F s b a) (p : Cell) (hp : p ∈ s)
+    (h1 : dot a q ≤ dot a p) (h2 : dot b q ≤ dot b p) : False := by
+  rw [MF] at hqa hqb
+  obtain ⟨_, hr, hla⟩ := hqa
+  obtain ⟨_, _, hlb⟩ := hqb
+  have haa := D1 ha
+  have key : ∀ z, ReflTransGen (Adj s) p z → dot a q < dot a z ∧ dot b q < dot b z := by
+    intro z hz
+    induction hz with
+    | refl =>
+      constructor
+      · by_contra hc
+        have := hlb p hp (by omega)
+        omega
+      · by_contra hc
+        have := hla p hp (by omega)
+        omega
+    | @tail z z' _ hzz' ih =>
+      obtain ⟨_, hz', hd⟩ := hzz'
+      have dec := DD ha hb hab hd
+      have e1 : dot a z' = dot a z + dot a (z'.1 - z.1, z'.2 - z.2) := by simp only [dot]; ring
+      have e2 : dot b z' = dot b z + dot b (z'.1 - z.1, z'.2 - z.2) := by simp only [dot]; ring
+      constructor
+      · by_contra hc
+        have := hlb z' hz' (by omega)
+        omega
+      · by_contra hc
+        have := hla z' hz' (by omega)
+        omega
+  have := key _ (hs.2 p hp _ hr)
+  have e : dot a (q.1 - a.1, q.2 - a.2) = dot a q - 1 := by rw [DS]; omega
+  omega
+
+theorem FI {s : Z} {a b : Cell} (ha : a ∈ edgeSteps) (hb : b ∈ edgeSteps)
+    (hab : dot a b = 0) {q q' : Cell} (hq : q ∈ F s b a) (hq' : q' ∈ F s b a)
+    (he : dot a q = dot a q') : q = q' := by
+  rw [MF] at hq hq'
+  have hbb := D1 hb
+  have h1 := hq.2.2 _ hq'.2.1 (by rw [DS]; omega)
+  have h2 := hq'.2.2 _ hq.2.1 (by rw [DS]; omega)
+  rw [DS] at h1 h2
+  exact DT ha hb hab he (by omega)
+
+theorem CI {S : Z} (f : Cell → ℤ) (lo hi : ℤ) (h1 : ∀ q ∈ S, lo ≤ f q ∧ f q ≤ hi)
+    (h2 : ∀ q ∈ S, ∀ q' ∈ S, f q = f q' → q = q') : S.card ≤ (hi + 1 - lo).toNat := by
+  rw [← Int.card_Icc]
+  exact card_le_card_of_injOn f (fun q hq => mem_Icc.2 (h1 q hq)) fun q hq q' hq' => h2 q hq q' hq'
+
+theorem CR {s : Z} (hs : Connected s) {a b : Cell} (ha : a ∈ edgeSteps)
+    (hb : b ∈ edgeSteps) (hab : dot a b = 0) (pst : Cell) (hpst : pst ∈ s) (Ma Mb : ℤ)
+    (hMa : ∀ p ∈ s, dot a p ≤ Ma) (hMb : ∀ p ∈ s, dot b p ≤ Mb) :
+    ((F s a b ∩ F s b a).card : ℤ) ≤ Ma + Mb - (dot a pst + dot b pst) := by
+  have := DC a b
+  have := card_filter_add_card_filter_not (s := F s a b ∩ F s b a) (fun q => dot a pst < dot a q)
+  have := CI (S := (F s a b ∩ F s b a).filter fun q => dot a pst < dot a q) (dot a) (dot a pst + 1) Ma (fun q hq => by
+      obtain ⟨h, h'⟩ := mem_filter.1 hq
+      have := hMa _ (MF.1 (mem_inter.1 h).2).2.1
+      rw [DS] at this; omega)
+    fun q hq q' hq' => FI ha hb hab (mem_inter.1 (mem_filter.1 hq).1).2 (mem_inter.1 (mem_filter.1 hq').1).2
+  have := CI (S := (F s a b ∩ F s b a).filter fun q => ¬ dot a pst < dot a q) (dot b) (dot b pst + 1) Mb (fun q hq => by
+      obtain ⟨h, h'⟩ := mem_filter.1 hq
+      have h := mem_inter.1 h
+      have := hMb _ (MF.1 h.1).2.1
+      rw [DS] at this
+      refine ⟨?_, by omega⟩
+      by_contra hc
+      exact QD hs ha hb hab h.1 h.2 pst hpst (by omega) (by omega))
+    fun q hq q' hq' => FI hb ha (by omega) (mem_inter.1 (mem_filter.1 hq).1).1 (mem_inter.1 (mem_filter.1 hq').1).1
+  have := hMa pst hpst
+  have := hMb pst hpst
+  omega
+
+theorem AS (s : Z) (x y : Cell) (h : Adj s x y) : Adj s y x := by
+  obtain ⟨hx, hy, hd⟩ := h
+  refine ⟨hy, hx, ?_⟩
+  rw [EE] at hd ⊢
+  omega
+
+theorem RS {s : Z} {x y : Cell} (h : ReflTransGen (Adj s) x y) :
+    ReflTransGen (Adj s) y x := by
+  induction h with
+  | refl => exact ReflTransGen.refl
+  | tail _ hbc ih => exact ReflTransGen.head (AS s _ _ hbc) ih
+
+/-- the main geometric LW bound: site perimeter ≥ (u-extent) + (v-extent) + 2 -/
+theorem L2 {s : Z} (hs : Connected s) (p1 p2 p3 p4 : Cell) (h1 : p1 ∈ s)
+    (h2 : p2 ∈ s) (h3 : p3 ∈ s) (h4 : p4 ∈ s) :
+    (p1.1 + p1.2) - (p2.1 + p2.2) + (p3.1 - p3.2) - (p4.1 - p4.2) + 4 ≤
+      (sitePerimeter s : ℤ) := by
+  have e1 : ((1 : ℤ), (0 : ℤ)) ∈ edgeSteps := by decide
+  have e1' : ((-1 : ℤ), (0 : ℤ)) ∈ edgeSteps := by decide
+  have e2 : ((0 : ℤ), (1 : ℤ)) ∈ edgeSteps := by decide
+  have e2' : ((0 : ℤ), (-1 : ℤ)) ∈ edgeSteps := by decide
+  obtain ⟨mx, hmx, hmx'⟩ := exists_max_image s (dot (1, 0)) hs.1
+  obtain ⟨nx, hnx, hnx'⟩ := exists_max_image s (dot (-1, 0)) hs.1
+  obtain ⟨my, hmy, hmy'⟩ := exists_max_image s (dot (0, 1)) hs.1
+  obtain ⟨ny, hny, hny'⟩ := exists_max_image s (dot (0, -1)) hs.1
+  obtain ⟨mu, hmu, hmu'⟩ := exists_max_image s (dot (1, 1)) hs.1
+  obtain ⟨nu, hnu, hnu'⟩ := exists_max_image s (dot (-1, -1)) hs.1
+  obtain ⟨mv, hmv, hmv'⟩ := exists_max_image s (dot (1, -1)) hs.1
+  obtain ⟨nv, hnv, hnv'⟩ := exists_max_image s (dot (-1, 1)) hs.1
+  have yc := fun c h h' => IV (c := c) e2 hny (hs.2 _ hny _ hmy) h h'
+  have xc := fun c h h' => IV (c := c) e1 hnx (hs.2 _ hnx _ hmx) h h'
+  have := FC (s := s) e1 (by decide) _ _ yc
+  have := FC (s := s) e1' (by decide) _ _ yc
+  have := FC (s := s) e2 (by decide) _ _ xc
+  have := FC (s := s) e2' (by decide) _ _ xc
+  have := CR hs e1 e2 (by decide) mu hmu _ _ hmx' hmy'
+  have := CR hs e1 e2' (by decide) mv hmv _ _ hmx' hny'
+  have := CR hs e1' e2 (by decide) nv hnv _ _ hnx' hmy'
+  have := CR hs e1' e2' (by decide) nu hnu _ _ hnx' hny'
+  rw [show F s (1, 0) (0, -1) = F s (1, 0) (0, 1) by simpa using FN s (1, 0) (0, 1),
+    show F s (0, -1) (-1, 0) = F s (0, -1) (1, 0) by simpa using FN s (0, -1) (1, 0)] at *
+  rw [show F s (0, 1) (-1, 0) = F s (0, 1) (1, 0) by simpa using FN s (0, 1) (1, 0),
+    show F s (-1, 0) (0, -1) = F s (-1, 0) (0, 1) by simpa using FN s (-1, 0) (0, 1)] at *
+  set F1 := F s (1, 0) (0, 1)
+  set F2 := F s (-1, 0) (0, 1)
+  set F3 := F s (0, 1) (1, 0)
+  set F4 := F s (0, -1) (1, 0)
+  have := card_union_add_card_inter F1 F2
+  have := card_union_add_card_inter F3 F4
+  have := card_union_add_card_inter (F1 ∪ F2) (F3 ∪ F4)
+  rw [eq_empty_of_forall_notMem (s := F1 ∩ F2) fun q h => FD e1 (by decide) (mem_inter.1 h).1
+    (by simpa using (mem_inter.1 h).2), card_empty] at *
+  rw [eq_empty_of_forall_notMem (s := F3 ∩ F4) fun q h => FD e2 (by decide) (mem_inter.1 h).1
+    (by simpa using (mem_inter.1 h).2), card_empty] at *
+  have := card_le_card (show (F1 ∪ F2) ∩ (F3 ∪ F4) ⊆ ((F1 ∩ F3) ∪ (F1 ∩ F4)) ∪ ((F2 ∩ F3) ∪ (F2 ∩ F4))
+    by intro q; simp only [mem_inter, mem_union]; tauto)
+  have := (card_union_le _ _).trans (add_le_add (card_union_le (F1 ∩ F3) (F1 ∩ F4))
+    (card_union_le (F2 ∩ F3) (F2 ∩ F4)))
+  have := card_le_card (s := F1 ∪ F2 ∪ (F3 ∪ F4)) (union_subset (union_subset (FS s _ _) (FS s _ _))
+    (union_subset (FS s _ _) (FS s _ _)))
+  have := hmu' p1 h1
+  have := hnu' p2 h2
+  have := hmv' p3 h3
+  have := hnv' p4 h4
+  unfold sitePerimeter
+  simp only [dot] at *
+  omega
+
+theorem CE {s : Z} (hs : Connected s) : Connected (expand s bufferSteps) := by
+  set T := expand s bufferSteps
+  have sub : s ⊆ T := by
+    intro p hp
+    rw [EX]
+    exact ⟨p, hp, by simp [EB]⟩
+  have lift : ∀ x y, ReflTransGen (Adj s) x y → ReflTransGen (Adj T) x y :=
+    fun x y h => by
+      induction h with
+      | refl => exact ReflTransGen.refl
+      | tail _ hbc ih => exact ih.tail ⟨sub hbc.1, sub hbc.2.1, hbc.2.2⟩
+  have toC : ∀ q ∈ T, ∃ p ∈ s, ReflTransGen (Adj T) q p := by
+    intro q hq
+    obtain ⟨p, hp, hd⟩ := EX.1 hq
+    rw [EB] at hd
+    refine ⟨p, hp, ?_⟩
+    have hm : (p.1, q.2) ∈ T := by
+      rw [EX]; exact ⟨p, hp, by rw [EB]; omega⟩
+    have s1 : ReflTransGen (Adj T) q (p.1, q.2) := by
+      by_cases h : q.1 = p.1
+      · have : q = (p.1, q.2) := Prod.ext h rfl
+        rw [← this]
+      · exact ReflTransGen.single ⟨hq, hm, by rw [EE]; omega⟩
+    have s2 : ReflTransGen (Adj T) (p.1, q.2) p := by
+      by_cases h : q.2 = p.2
+      · have : (p.1, q.2) = p := Prod.ext rfl h
+        rw [this]
+      · exact ReflTransGen.single ⟨hm, sub hp, by rw [EE]; omega⟩
+    exact s1.trans s2
+  refine ⟨?_, ?_⟩
+  · obtain ⟨p, hp⟩ := hs.1; exact ⟨p, sub hp⟩
+  · intro a ha b hb
+    obtain ⟨pa, hpa, ha'⟩ := toC a ha
+    obtain ⟨pb, hpb, hb'⟩ := toC b hb
+    exact (ha'.trans (lift _ _ (hs.2 pa hpa pb hpb))).trans (RS hb')
+
+theorem AR (d : ℕ) : ∀ (e : ℕ) (u0 v0 : ℤ) (s : Z),
+    (∀ p ∈ s, u0 ≤ p.1 + p.2 ∧ p.1 + p.2 < u0 + d ∧ v0 ≤ p.1 - p.2 ∧ p.1 - p.2 < v0 + e) →
+    2 * s.card ≤ d * e + 1 := by
+  induction d using Nat.strong_induction_on with
+  | _ d ih =>
+  intro e u0 v0 s hs
+  rcases Nat.lt_or_ge d 2 with hd | hd
+  · interval_cases d
+    · have : s = ∅ := eq_empty_of_forall_notMem fun p hp => by have := hs p hp; omega
+      simp [this]
+    · have := CI (fun p : Cell => (p.1 - p.2 - v0) / 2) 0 ((e - 1) / 2) (fun p hp => by
+          have := hs p hp; omega) fun p hp q hq he => by
+        have := hs p hp; have := hs q hq; exact Prod.ext (by omega) (by omega)
+      omega
+  · obtain ⟨k, rfl⟩ : ∃ k, d = k + 2 := ⟨d - 2, by omega⟩
+    have := card_filter_add_card_filter_not (s := s) (fun p : Cell => p.1 + p.2 < u0 + 2)
+    have := CI (S := s.filter fun p : Cell => p.1 + p.2 < u0 + 2) (fun p : Cell => p.1 - p.2) v0 (v0 + e - 1) (fun p hp => by
+        have := hs p (mem_filter.1 hp).1; omega) fun p hp q hq he => by
+      have := hs p (mem_filter.1 hp).1; have := hs q (mem_filter.1 hq).1
+      have := (mem_filter.1 hp).2; have := (mem_filter.1 hq).2
+      exact Prod.ext (by omega) (by omega)
+    have := ih k (by omega) e (u0 + 2) v0 (s.filter fun p : Cell => ¬ p.1 + p.2 < u0 + 2)
+      fun p hp => by have := hs p (mem_filter.1 hp).1; have := (mem_filter.1 hp).2; omega
+    have : (k + 2) * e = k * e + 2 * e := by ring
+    omega
+
+theorem LW {s : Z} (hs : Connected s) :
     a261491 s.card + 8 ≤ sitePerimeter (expand s bufferSteps) := by
-  classical
-  obtain ⟨a,b,_,hu,hgu⟩ := buffer_project s hs 1 (Or.inl rfl)
-  obtain ⟨c,d,_,hv,hgv⟩ := buffer_project s hs (-1) (Or.inr rfl)
-  simp only [one_mul] at hu hgu
-  simp only [neg_one_mul,←sub_eq_add_neg] at hv hgv
-  have hc := diagonal_area s a b c d hu.subset hv.subset
-  rw [←hu,←hv] at hc
-  let U := (s.image (fun x => x.1+x.2)).card
-  let V := (s.image (fun x => x.1-x.2)).card
-  change 2*s.card ≤ U*V+1 at hc
-  have hsq : 4*(U*V) ≤ (U+V)*(U+V) := by
-    have h := sq_nonneg ((U : ℤ)-(V : ℤ))
-    zify
-    nlinarith
-  have hp := card_pos.mpr hs.1
-  have ht : Nat.sqrt (8*s.card-5) < U+V := Nat.sqrt_lt.mpr (by omega)
-  obtain ⟨x,hx⟩ := hs.1
-  have hn : (expand s bufferSteps).Nonempty :=
-    ⟨(x.1+0,x.2+0),mem_biUnion.mpr ⟨x,hx,mem_image_of_mem _ (by decide : ((0,0):Cell) ∈ bufferSteps)⟩⟩
-  have hb := perimeter_projections (expand s bufferSteps) hn
-  change U+4 ≤ _ at hgu
-  change V+4 ≤ _ at hgv
+  obtain ⟨mu, hmu, hmu'⟩ := exists_max_image s (dot (1, 1)) hs.1
+  obtain ⟨nu, hnu, hnu'⟩ := exists_max_image s (dot (-1, -1)) hs.1
+  obtain ⟨mv, hmv, hmv'⟩ := exists_max_image s (dot (1, -1)) hs.1
+  obtain ⟨nv, hnv, hnv'⟩ := exists_max_image s (dot (-1, 1)) hs.1
+  have m : ∀ p ∈ s, ∀ δ ∈ bufferSteps, (p.1 + δ.1, p.2 + δ.2) ∈ expand s bufferSteps :=
+    fun p hp δ hδ => EX.2 ⟨p, hp, by simpa using hδ⟩
+  have := L2 (CE hs) _ _ _ _ (m mu hmu (1, 1) (by decide)) (m nu hnu (-1, -1) (by decide))
+    (m mv hmv (1, -1) (by decide)) (m nv hnv (-1, 1) (by decide))
+  have := hmu' nu hnu
+  have := hmv' nv hnv
+  simp only [dot] at *
+  obtain ⟨d, hd⟩ : ∃ d : ℕ, (d : ℤ) = mu.1 + mu.2 - nu.1 - nu.2 + 1 := ⟨_, (Int.toNat_of_nonneg (by omega))⟩
+  obtain ⟨e, he⟩ : ∃ e : ℕ, (e : ℤ) = mv.1 - mv.2 - nv.1 + nv.2 + 1 := ⟨_, (Int.toNat_of_nonneg (by omega))⟩
+  have := AR d e (nu.1 + nu.2) (nv.1 - nv.2) s fun p hp => by
+    have := hmu' p hp; have := hnu' p hp; have := hmv' p hp; have := hnv' p hp
+    omega
+  have : 4 * (d * e) ≤ (d + e) * (d + e) := by nlinarith [sq_nonneg ((d : ℤ) - e)]
+  have : 0 < (d + e) * (d + e) := by nlinarith
+  have := Nat.sqrt_lt.2 (show 8 * s.card - 5 < (d + e) * (d + e) by omega)
   unfold a261491
   omega
 
 
+theorem SA {s : Z} {a b a' b' : ℤ} (h1 : (a, b) ∈ s) (h2 : (a', b') ∈ s)
+    (h : (a' - a = 1 ∧ b' - b = 0) ∨ (a' - a = -1 ∧ b' - b = 0) ∨
+      (a' - a = 0 ∧ b' - b = 1) ∨ (a' - a = 0 ∧ b' - b = -1)) :
+    ReflTransGen (Adj s) (a, b) (a', b') :=
+  ReflTransGen.single ⟨h1, h2, (EE _ _).2 h⟩
 
-def row (s : Finset Cell) (y : ℤ) : Finset ℤ := (s.filter (·.2 = y)).image Prod.fst
+def Rd (d e : ℕ) : Z :=
+  ((range ((d + 1) / 2) ×ˢ range ((e + 1) / 2)).image
+      fun ij : ℕ × ℕ => ((ij.1 : ℤ) + ij.2, (ij.1 : ℤ) - ij.2)) ∪
+  ((range (d / 2) ×ˢ range (e / 2)).image
+      fun ij : ℕ × ℕ => ((ij.1 : ℤ) + ij.2 + 1, (ij.1 : ℤ) - ij.2))
 
-@[simp] theorem mem_row {s : Finset Cell} {x y : ℤ} : x ∈ row s y ↔ (x,y) ∈ s := by
-  simp only [row,mem_image,mem_filter,Prod.exists]
+theorem MR' {d e : ℕ} (x y : ℤ) :
+    (x, y) ∈ Rd d e ↔ 0 ≤ x + y ∧ x + y < d ∧ 0 ≤ x - y ∧ x - y < e := by
   constructor
-  · rintro ⟨a,b,⟨h,rfl⟩,rfl⟩; exact h
-  · intro h; exact ⟨x,y,⟨h,rfl⟩,rfl⟩
+  · intro h
+    simp only [Rd, mem_union, mem_image, mem_product, mem_range] at h
+    rcases h with ⟨⟨i, j⟩, ⟨hi, hj⟩, he⟩ | ⟨⟨i, j⟩, ⟨hi, hj⟩, he⟩ <;>
+      simp only [Prod.mk.injEq] at he <;> omega
+  · intro h
+    rw [Rd, mem_union]
+    rcases Int.emod_two_eq_zero_or_one (x + y) with hp | hp
+    · left
+      rw [mem_image]
+      refine ⟨(((x + y) / 2).toNat, ((x - y) / 2).toNat), ?_, ?_⟩
+      · rw [mem_product, mem_range, mem_range]; omega
+      · simp only [Prod.mk.injEq]; omega
+    · right
+      rw [mem_image]
+      refine ⟨(((x + y) / 2).toNat, ((x - y) / 2).toNat), ?_, ?_⟩
+      · rw [mem_product, mem_range, mem_range]; omega
+      · simp only [Prod.mk.injEq]; omega
 
-def mkRows (ys : Finset ℤ) (f : ℤ → Finset ℤ) : Finset Cell :=
-  ys.biUnion fun y => (f y).image (fun x => (x,y))
+theorem MR {d e : ℕ} {p : Cell} :
+    p ∈ Rd d e ↔ 0 ≤ p.1 + p.2 ∧ p.1 + p.2 < d ∧ 0 ≤ p.1 - p.2 ∧ p.1 - p.2 < e := by
+  obtain ⟨x, y⟩ := p; exact MR' x y
 
-@[simp] theorem mem_mkRows {x y : ℤ} {ys : Finset ℤ} {f : ℤ → Finset ℤ} :
-    (x,y) ∈ mkRows ys f ↔ y ∈ ys ∧ x ∈ f y := by
-  simp [mkRows]
+theorem CD (d e : ℕ) :
+    (Rd d e).card = (d + 1) / 2 * ((e + 1) / 2) + d / 2 * (e / 2) := by
+  have i1 : Function.Injective fun ij : ℕ × ℕ => ((ij.1 : ℤ) + ij.2, (ij.1 : ℤ) - ij.2) := by
+    intro a b h
+    simp only [Prod.mk.injEq] at h
+    exact Prod.ext (by omega) (by omega)
+  have i2 : Function.Injective
+      fun ij : ℕ × ℕ => ((ij.1 : ℤ) + ij.2 + 1, (ij.1 : ℤ) - ij.2) := by
+    intro a b h
+    simp only [Prod.mk.injEq] at h
+    exact Prod.ext (by omega) (by omega)
+  have dj : Disjoint ((range ((d + 1) / 2) ×ˢ range ((e + 1) / 2)).image
+      fun ij : ℕ × ℕ => ((ij.1 : ℤ) + ij.2, (ij.1 : ℤ) - ij.2))
+      ((range (d / 2) ×ˢ range (e / 2)).image
+      fun ij : ℕ × ℕ => ((ij.1 : ℤ) + ij.2 + 1, (ij.1 : ℤ) - ij.2)) := by
+    rw [disjoint_left]
+    intro p h1 h2
+    rw [mem_image] at h1 h2
+    obtain ⟨⟨i, j⟩, _, rfl⟩ := h1
+    obtain ⟨⟨i', j'⟩, _, h⟩ := h2
+    simp only [Prod.mk.injEq] at h
+    omega
+  rw [Rd, card_union_of_disjoint dj, card_image_of_injective _ i1, card_image_of_injective _ i2,
+    card_product, card_product, card_range, card_range, card_range, card_range]
 
-theorem card_mkRows (ys : Finset ℤ) (f : ℤ → Finset ℤ) :
-    (mkRows ys f).card = ∑ y ∈ ys, (f y).card := by
-  unfold mkRows
-  rw [card_biUnion]
-  · apply sum_congr rfl
-    intro y _
-    exact card_image_of_injective _ (fun _ _ h => congrArg Prod.fst h)
-  · intro a _ b _ hab
-    apply disjoint_left.mpr
-    rintro ⟨x,y⟩ hx hy
-    simp at hx hy
-    grind
+theorem PC {s : Z} (c : Cell) (hc : c ∈ s) (g : Cell → ℕ)
+    (h : ∀ p ∈ s, p ≠ c → ∃ q ∈ s, (q.1 - p.1, q.2 - p.2) ∈ edgeSteps ∧ g q < g p) :
+    Connected s := by
+  have key : ∀ k, ∀ p ∈ s, g p = k → ReflTransGen (Adj s) p c := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+    intro p hp hk
+    by_cases e : p = c
+    · rw [e]
+    obtain ⟨q, hq, hd, hg⟩ := h p hp e
+    exact (ReflTransGen.single ⟨hp, hq, hd⟩).trans (ih _ (by omega) q hq rfl)
+  exact ⟨⟨c, hc⟩, fun a ha b hb => (key _ a ha rfl).trans (RS (key _ b hb rfl))⟩
 
-theorem count_rows (s : Finset Cell) (ys : Finset ℤ) (h : s.image Prod.snd ⊆ ys) :
-    s.card = ∑ y ∈ ys, (row s y).card := by
-  rw [←card_mkRows]
-  congr 1
-  ext ⟨x,y⟩
-  simp only [mem_mkRows,mem_row]
-  exact ⟨fun hh => ⟨h (mem_image_of_mem Prod.snd hh),hh⟩,And.right⟩
+theorem RC {d e : ℕ} (hde : (2 ≤ d ∧ 2 ≤ e) ∨ (d = 1 ∧ e = 1)) : Connected (Rd d e) := by
+  refine PC (0, 0) (MR.2 (by omega)) (fun p => (6 * p.1 + 2 * max p.2 (-p.2)).toNat) ?_
+  rintro ⟨x, y⟩ hp hne
+  have := MR.1 hp
+  have : ¬ (x = 0 ∧ y = 0) := fun h => hne (by rw [h.1, h.2])
+  simp only at *
+  by_cases h1 : 1 ≤ x + y ∧ 1 ≤ x - y
+  · exact ⟨(x - 1, y), MR.2 (by omega), (EE _ _).2 (by omega), by omega⟩
+  by_cases h2 : x + y = 0
+  · exact ⟨(x, y + 1), MR.2 (by omega), (EE _ _).2 (by omega), by omega⟩
+  · exact ⟨(x, y - 1), MR.2 (by omega), (EE _ _).2 (by omega), by omega⟩
 
-theorem compare_rows (s t : Finset Cell) (h : ∀ y, (row s y).card ≤ (row t y).card) :
-    s.card ≤ t.card := by
-  let ys := s.image Prod.snd ∪ t.image Prod.snd
-  rw [count_rows s ys subset_union_left,count_rows t ys subset_union_right]
-  exact sum_le_sum fun y _ => h y
+abbrev deep (d e : ℕ) (p : Cell) : Prop :=
+  2 ≤ p.1 + p.2 ∧ p.1 + p.2 + 2 < d ∧ 2 ≤ p.1 - p.2 ∧ p.1 - p.2 + 2 < e
 
-def center (k : ℕ) : Finset ℤ := Icc (-((k : ℤ)/2)) (((k : ℤ)-1)/2)
+abbrev far (p q : Cell) : Prop :=
+  2 ≤ p.1 - q.1 ∨ 2 ≤ q.1 - p.1 ∨ 2 ≤ p.2 - q.2 ∨ 2 ≤ q.2 - p.2
 
-@[simp] theorem card_center (k : ℕ) : (center k).card = k := by
-  rw [center,Int.card_Icc]; omega
+abbrev OK (d e : ℕ) (X : Z) := ((2 ≤ d ∧ 2 ≤ e) ∨ (d = 1 ∧ e = 1)) ∧ (∀ p ∈ X, deep d e p) ∧ ∀ p ∈ X, ∀ q ∈ X, p ≠ q → far p q
 
-@[simp] theorem center_zero : center 0 = ∅ := card_eq_zero.mp (card_center 0)
+theorem RG {d e : ℕ} {X : Z} (hO : OK d e X) {p : Cell} (hp : p ∈ X) (r : Cell)
+    (h1 : -1 ≤ r.1 - p.1) (h2 : r.1 - p.1 ≤ 1) (h3 : -1 ≤ r.2 - p.2) (h4 : r.2 - p.2 ≤ 1)
+    (h5 : ¬ (r.1 = p.1 ∧ r.2 = p.2)) : r ∈ Rd d e \ X := by
+  have hd := hO.2.1 p hp
+  unfold deep at hd
+  refine mem_sdiff.2 ⟨MR.2 (by omega), fun hq => ?_⟩
+  have := hO.2.2 p hp r hq fun e => h5 ⟨by rw [e], by rw [e]⟩
+  unfold far at this
+  omega
 
-theorem center_mono {k l : ℕ} (h : k ≤ l) : center k ⊆ center l := by
-  intro x hx
-  obtain ⟨hl,hr⟩ := mem_Icc.mp hx
-  exact mem_Icc.mpr ⟨by omega,by omega⟩
+theorem RN {d e : ℕ} {X : Z} (hO : OK d e X) {p : Cell} (hp : p ∈ X) (k : ℕ) :
+    ∀ r : Cell, -1 ≤ r.1 - p.1 → r.1 - p.1 ≤ 1 → -1 ≤ r.2 - p.2 → r.2 - p.2 ≤ 1 →
+    ¬ (r.1 = p.1 ∧ r.2 = p.2) → 2 - (r.1 - p.1) - (r.2 - p.2) ≤ k →
+    ReflTransGen (Adj (Rd d e \ X)) r (p.1 + 1, p.2 + 1) := by
+  induction k with
+  | zero =>
+    intro r _ h2 _ h4 _ h
+    rw [show r = (p.1 + 1, p.2 + 1) from Prod.ext (by omega) (by omega)]
+  | succ k ih =>
+    intro r h1 h2 h3 h4 h5 h
+    by_cases c0 : r.1 = p.1 + 1 ∧ r.2 = p.2 + 1
+    · rw [show r = (p.1 + 1, p.2 + 1) from Prod.ext c0.1 c0.2]
+    have M := RG hO hp
+    by_cases c : r.2 < p.2 + 1 ∧ ¬ (r.1 = p.1 ∧ r.2 + 1 = p.2)
+    · exact (ReflTransGen.single (show Adj _ r (r.1, r.2 + 1) from ⟨M r h1 h2 h3 h4 h5,
+        M (r.1, r.2 + 1) h1 h2 (by dsimp only; omega) (by dsimp only; omega) (by dsimp only; omega),
+        (EE _ _).2 (by dsimp only; omega)⟩)).trans (ih (r.1, r.2 + 1) h1 h2 (by dsimp only; omega)
+        (by dsimp only; omega) (by dsimp only; omega) (by dsimp only; omega))
+    · exact (ReflTransGen.single (show Adj _ r (r.1 + 1, r.2) from ⟨M r h1 h2 h3 h4 h5,
+        M (r.1 + 1, r.2) (by dsimp only; omega) (by dsimp only; omega) h3 h4 (by dsimp only; omega),
+        (EE _ _).2 (by dsimp only; omega)⟩)).trans (ih (r.1 + 1, r.2) (by dsimp only; omega)
+        (by dsimp only; omega) h3 h4 (by dsimp only; omega) (by dsimp only; omega))
 
-def hcomp (s : Finset Cell) := mkRows (s.image Prod.snd) (fun y => center (row s y).card)
-
-@[simp] theorem row_hcomp (s : Finset Cell) (y : ℤ) :
-    row (hcomp s) y = center (row s y).card := by
-  ext x
-  simp only [mem_row,hcomp,mem_mkRows,and_iff_right_iff_imp]
-  intro hx
-  by_contra hn
-  have hem : row s y = ∅ := by
-    apply eq_empty_iff_forall_notMem.mpr
+theorem CM {d e : ℕ} {X : Z} (hO : OK d e X) :
+    Connected (Rd d e \ X) := by
+  refine ⟨⟨(0, 0), mem_sdiff.2 ⟨MR.2 (by omega), fun h => ?_⟩⟩, fun x hx y hy => ?_⟩
+  · have := hO.2.1 _ h
+    unfold deep at this
+    simp only at this
+    omega
+  have hx' := mem_sdiff.1 hx
+  have key : ∀ z, ReflTransGen (Adj (Rd d e)) x z →
+      (z ∉ X → ReflTransGen (Adj (Rd d e \ X)) x z) ∧
+      (z ∈ X → ReflTransGen (Adj (Rd d e \ X)) x (z.1 + 1, z.2 + 1)) := by
     intro z hz
-    exact hn (mem_image_of_mem Prod.snd (mem_row.mp hz))
-  simp [hem] at hx
+    induction hz with
+    | refl => exact ⟨fun _ => ReflTransGen.refl, fun h => absurd h hx'.2⟩
+    | @tail z z' _ hzz' ih =>
+      obtain ⟨hzR, hz'R, hd⟩ := hzz'
+      have hd' := (EE _ _).1 hd
+      constructor
+      · intro hz'X
+        by_cases hzX : z ∈ X
+        · exact (ih.2 hzX).trans (RS (RN hO hzX 4 z' (by omega) (by omega) (by omega)
+            (by omega) (by omega) (by omega)))
+        · exact (ih.1 hzX).tail ⟨mem_sdiff.2 ⟨hzR, hzX⟩, mem_sdiff.2 ⟨hz'R, hz'X⟩, hd⟩
+      · intro hz'X
+        by_cases hzX : z ∈ X
+        · have := hO.2.2 z hzX z' hz'X fun h => by rw [h] at hd'; omega
+          unfold far at this
+          omega
+        · exact (ih.1 hzX).trans (RN hO hz'X 4 z (by omega) (by omega) (by omega) (by omega)
+            (by omega) (by omega))
+  exact (key y ((RC hO.1).2 x hx'.1 y (mem_sdiff.1 hy).1)).1 (mem_sdiff.1 hy).2
 
-@[simp] theorem card_hcomp (s : Finset Cell) : (hcomp s).card = s.card :=
-  le_antisymm (compare_rows _ _ (by simp)) (compare_rows _ _ (by simp))
+def oct (d e : ℕ) (q : Cell) : Prop :=
+  -2 ≤ q.1 + q.2 ∧ q.1 + q.2 ≤ (d : ℤ) + 1 ∧ -2 ≤ q.1 - q.2 ∧ q.1 - q.2 ≤ (e : ℤ) + 1 ∧
+  -1 ≤ q.1 ∧ 2 * q.1 ≤ (d : ℤ) + e ∧ -2 * q.2 ≤ (e : ℤ) + 1 ∧ 2 * q.2 ≤ (d : ℤ) + 1
 
-def grow (r : Finset ℤ) : Finset ℤ := r ∪ (r.image (·-1)) ∪ (r.image (·+1))
+instance (d e : ℕ) : DecidablePred (oct d e) := fun q => by unfold oct; infer_instance
 
-@[simp] theorem mem_grow {r : Finset ℤ} {x : ℤ} :
-    x ∈ grow r ↔ x ∈ r ∨ x+1 ∈ r ∨ x-1 ∈ r := by
-  simp only [grow,mem_union,mem_image]
-  constructor
-  · rintro ((h|⟨z,h,rfl⟩)|⟨z,h,rfl⟩)
-    · exact Or.inl h
-    · exact Or.inr (Or.inl (by simpa using h))
-    · exact Or.inr (Or.inr (by simpa using h))
-  · rintro (h|h|h)
-    · exact Or.inl (Or.inl h)
-    · exact Or.inl (Or.inr ⟨x+1,h,by omega⟩)
-    · exact Or.inr ⟨x-1,h,by omega⟩
+theorem NR {d e : ℕ} (hde : (2 ≤ d ∧ 2 ≤ e) ∨ (d = 1 ∧ e = 1)) (x y : ℤ)
+    (ho : oct d e (x, y)) :
+    ∃ p ∈ Rd d e, -1 ≤ x - p.1 ∧ x - p.1 ≤ 1 ∧ -1 ≤ y - p.2 ∧ y - p.2 ≤ 1 := by
+  simp only [oct] at ho
+  obtain ⟨u, hu⟩ : ∃ u : ℤ, u = max 0 (min (x + y) ((d : ℤ) - 1)) := ⟨_, rfl⟩
+  obtain ⟨v, hv⟩ : ∃ v : ℤ, v = max 0 (min (x - y) ((e : ℤ) - 1)) := ⟨_, rfl⟩
+  by_cases hA : (u + v) % 2 = 0
+  · exact ⟨((u + v) / 2, (u - v) / 2), (MR' _ _).2 (by omega), by omega⟩
+  by_cases hB : 1 ≤ v
+  · exact ⟨((u + v - 1) / 2, (u - v + 1) / 2), (MR' _ _).2 (by omega), by omega⟩
+  · exact ⟨((u + 1) / 2, (u - 1) / 2), (MR' _ _).2 (by omega), by omega⟩
 
-theorem grow_center {n : ℕ} (h : 0<n) : grow (center n) = center (n+2) := by
-  ext x
-  simp only [mem_grow,center,mem_Icc,Nat.cast_add,Nat.cast_ofNat]
-  omega
-
-theorem card_grow {r : Finset ℤ} (h : r.Nonempty) : r.card+2 ≤ (grow r).card := by
-  let lo := r.min' h - 1
-  let hi := r.max' h + 1
-  have hl : lo ∉ r := fun hc => by have := min'_le r lo hc; dsimp [lo] at this; omega
-  have hh : hi ∉ r := fun hc => by have := le_max' r hi hc; dsimp [hi] at this; omega
-  have hne : lo ≠ hi := by
-    have := min'_le r _ (max'_mem r h); dsimp [lo,hi]; omega
-  have sub : insert lo (insert hi r) ⊆ grow r := by
-    intro x hx
-    rcases mem_insert.mp hx with rfl|hx
-    · exact mem_grow.mpr (Or.inr (Or.inl (by simpa [lo] using min'_mem r h)))
-    rcases mem_insert.mp hx with rfl|hx
-    · exact mem_grow.mpr (Or.inr (Or.inr (by simpa [hi] using max'_mem r h)))
-    · exact mem_grow.mpr (Or.inl hx)
-  simpa [card_insert_of_notMem,hl,hh,hne,Nat.add_assoc] using card_le_card sub
-
-
-def boxX : Finset Cell := {(-1,0),(0,0),(1,0)}
-def boxY : Finset Cell := {(0,-1),(0,0),(0,1)}
-def crossK : Finset Cell := insert (0,0) edgeSteps
-
-theorem expand_add (s k : Finset Cell) : expand s k = s+k := by
-  ext x
-  simp only [expand,mem_biUnion,mem_image,Finset.mem_add]
-  rfl
-
-theorem q_eq : bufferSteps = boxX+boxY := by decide
-theorem cross_eq : crossK = boxX ∪ boxY := by decide
-
-def closed (s : Finset Cell) := s+crossK
-
-theorem subset_closed (s : Finset Cell) : s ⊆ closed s := by
-  intro x hx
-  exact Finset.mem_add.mpr ⟨x,hx,0,(by decide : (0 : Cell) ∈ crossK),add_zero _⟩
-
-theorem perimeter_count (s : Finset Cell) : sitePerimeter s + s.card = (closed s).card := by
-  have he : closed s = s ∪ expand s edgeSteps := by
-    ext x
-    simp only [closed,crossK,expand_add,Finset.mem_add,mem_union,mem_insert]
-    constructor
-    · rintro ⟨p,hp,d,rfl|hd,rfl⟩
-      · left; change p+(0:Cell) ∈ s; simpa using hp
-      · exact Or.inr ⟨p,hp,d,hd,rfl⟩
-    · rintro (hx|⟨p,hp,d,hd,rfl⟩)
-      · exact ⟨x,hx,0,Or.inl rfl,add_zero _⟩
-      · exact ⟨p,hp,d,Or.inr hd,rfl⟩
-  rw [he,sitePerimeter,card_sdiff_add_card,union_comm]
-
-theorem mem_horiz (s : Finset Cell) (x y : ℤ) :
-    (x,y) ∈ s+boxX ↔ (x,y) ∈ s ∨ (x+1,y) ∈ s ∨ (x-1,y) ∈ s := by
+theorem MT {d e : ℕ} {X : Z} (hO : OK d e X) (q : Cell) :
+    q ∈ expand (Rd d e \ X) bufferSteps ↔ oct d e q := by
   constructor
   · intro h
-    obtain ⟨⟨i,j⟩,hi,d,hd,he⟩ := Finset.mem_add.mp h
-    simp only [boxX,mem_insert,mem_singleton] at hd
-    rcases hd with rfl|rfl|rfl <;> simp [Prod.ext_iff] at he <;> obtain ⟨rfl,rfl⟩ := he <;> simp_all
-  · rintro (h|h|h)
-    · exact Finset.mem_add.mpr ⟨_,h,(0,0),by decide,by simp⟩
-    · exact Finset.mem_add.mpr ⟨_,h,(-1,0),by decide,by ext <;> simp⟩
-    · exact Finset.mem_add.mpr ⟨_,h,(1,0),by decide,by ext <;> simp⟩
+    obtain ⟨p, hp, hd⟩ := EX.1 h
+    have hp' := MR.1 (mem_sdiff.1 hp).1
+    rw [EB] at hd
+    simp only [oct]
+    omega
+  · intro ho
+    obtain ⟨x, y⟩ := q
+    obtain ⟨p, hp, hpq⟩ := NR hO.1 x y ho
+    rw [EX]
+    by_cases hpX : p ∈ X
+    · by_cases hq : x = p.1 ∧ y = p.2
+      · exact ⟨(p.1 + 1, p.2), RG hO hpX _ (by dsimp only; omega) (by dsimp only; omega)
+          (by dsimp only; omega) (by dsimp only; omega) (by dsimp only; omega), by rw [EB]; omega⟩
+      · exact ⟨(x, y), RG hO hpX _ (by dsimp only; omega) (by dsimp only; omega)
+          (by dsimp only; omega) (by dsimp only; omega) (by dsimp only; omega), by rw [EB]; omega⟩
+    · exact ⟨p, mem_sdiff.2 ⟨hp, hpX⟩, by rw [EB]; omega⟩
 
-theorem mem_vert (s : Finset Cell) (x y : ℤ) :
-    (x,y) ∈ s+boxY ↔ (x,y) ∈ s ∨ (x,y+1) ∈ s ∨ (x,y-1) ∈ s := by
-  constructor
-  · intro h
-    obtain ⟨⟨i,j⟩,hi,d,hd,he⟩ := Finset.mem_add.mp h
-    simp only [boxY,mem_insert,mem_singleton] at hd
-    rcases hd with rfl|rfl|rfl <;> simp [Prod.ext_iff] at he <;> obtain ⟨rfl,rfl⟩ := he <;> simp_all
-  · rintro (h|h|h)
-    · exact Finset.mem_add.mpr ⟨_,h,(0,0),by decide,by simp⟩
-    · exact Finset.mem_add.mpr ⟨_,h,(0,-1),by decide,by ext <;> simp⟩
-    · exact Finset.mem_add.mpr ⟨_,h,(0,1),by decide,by ext <;> simp⟩
-
-theorem row_horiz (s : Finset Cell) (y : ℤ) : row (s+boxX) y = grow (row s y) := by
-  ext x; simp only [mem_row,mem_horiz,mem_grow]
-
-theorem row_closed (s : Finset Cell) (y : ℤ) :
-    row (closed s) y = grow (row s y) ∪ row s (y-1) ∪ row s (y+1) := by
-  ext x
-  simp only [mem_row,closed,cross_eq,Finset.add_union,mem_union,mem_horiz,mem_vert,mem_grow]
-  tauto
-
-def swap (s : Finset Cell) := s.image Prod.swap
-@[simp] theorem mem_swap {s : Finset Cell} {x y : ℤ} : (x,y) ∈ swap s ↔ (y,x) ∈ s := by
-  simp [swap,Prod.exists]
-@[simp] theorem swap_swap (s : Finset Cell) : swap (swap s) = s := by ext ⟨x,y⟩; simp
-@[simp] theorem card_swap (s : Finset Cell) : (swap s).card=s.card :=
-  card_image_of_injective _ Prod.swap_injective
-
-theorem swap_horiz (s : Finset Cell) : swap (s+boxX) = swap s+boxY := by
-  ext ⟨x,y⟩
-  simp only [mem_swap,mem_horiz,mem_vert]
-theorem swap_vert (s : Finset Cell) : swap (s+boxY) = swap s+boxX := by
-  ext ⟨x,y⟩
-  simp only [mem_swap,mem_horiz,mem_vert]
-theorem swap_closed (s : Finset Cell) : swap (closed s) = closed (swap s) := by
-  ext ⟨x,y⟩
-  simp only [mem_swap,closed,cross_eq,Finset.add_union,mem_union,mem_vert,mem_horiz]
-  tauto
-
-theorem hcomp_closed (s : Finset Cell) : (closed (hcomp s)).card ≤ (closed s).card := by
-  apply compare_rows
-  intro y
-  rw [row_closed,row_closed]
-  simp only [row_hcomp]
-  let a := row s y
-  let b := row s (y-1)
-  let c := row s (y+1)
-  let k := (grow a ∪ b ∪ c).card
-  have hb : b.card ≤ k := card_le_card (subset_trans subset_union_right subset_union_left)
-  have hc : c.card ≤ k := card_le_card subset_union_right
-  have ha : grow (center a.card) ⊆ center k := by
-    by_cases h : a.Nonempty
-    · rw [grow_center (card_pos.mpr h)]
-      exact center_mono ((card_grow h).trans (card_le_card (subset_trans subset_union_left subset_union_left)))
-    · simp [not_nonempty_iff_eq_empty.mp h,grow]
-  have hsub := union_subset (union_subset ha (center_mono hb)) (center_mono hc)
-  exact (card_le_card hsub).trans_eq (card_center k)
-
-
-def rank (x : ℤ) : ℕ := if x < 0 then (-2*x-1).toNat else (2*x).toNat
-
-theorem mem_center {x : ℤ} {n : ℕ} : x ∈ center n ↔ rank x < n := by
-  simp only [center,mem_Icc,rank]; split <;> omega
-
-def HDown (s : Finset Cell) := ∀ x y z : ℤ, (x,y) ∈ s → rank z ≤ rank x → (z,y) ∈ s
-
-theorem down_row {s : Finset Cell} (h : HDown s) (y : ℤ) : row s y = center (row s y).card := by
-  let r := row s y
-  change r = center r.card
-  by_cases hn : r.Nonempty
-  · obtain ⟨x,hx,hm⟩ := exists_max_image r rank hn
-    have he : r = center (rank x + 1) := by
-      ext z
-      exact ⟨fun hz => mem_center.mpr (by have := hm z hz; omega),
-        fun hz => mem_row.mpr (h x y z (mem_row.mp hx) (by have := mem_center.mp hz; omega))⟩
-    have hc : r.card = rank x + 1 := he ▸ card_center _
-    rw [hc]; exact he
-  · simp [not_nonempty_iff_eq_empty.mp hn]
-
-theorem center_down (s : Finset Cell) : HDown (hcomp s) := by
-  intro x y z hx hz
-  have h : rank x < (row s y).card := mem_center.mp ((row_hcomp s y) ▸ mem_row.mpr hx)
-  exact mem_row.mp ((row_hcomp s y).symm ▸ mem_center.mpr (hz.trans_lt h))
-
-theorem comp_preserve_down (s : Finset Cell) (h : HDown s) : HDown (swap (hcomp (swap s))) := by
-  intro x y z hx hz
-  have sub : row (swap s) x ⊆ row (swap s) z := by
-    intro w hw
-    exact mem_row.mpr (mem_swap.mpr (h _ _ _ (mem_swap.mp (mem_row.mp hw)) hz))
-  have hx' : y ∈ center (row (swap s) x).card := (row_hcomp _ _) ▸ mem_row.mpr (mem_swap.mp hx)
-  have hz' := center_mono (card_le_card sub) hx'
-  exact mem_swap.mpr (mem_row.mp ((row_hcomp _ _).symm ▸ hz'))
-
-theorem close_down {s : Finset Cell} (h : HDown s) : HDown (closed s) := by
-  intro x y z hx hz
-  have hr := mem_row.mpr hx
-  apply (mem_row (s := closed s) (y := y)).mp
-  rw [row_closed,down_row h y,down_row h (y-1),down_row h (y+1)] at hr ⊢
-  simp only [mem_union] at hr ⊢
-  have monotone (n : ℕ) (hx : x ∈ center n) : z ∈ center n :=
-    mem_center.mpr (hz.trans_lt (mem_center.mp hx))
-  rcases hr with (hg|hg)|hg
-  · left; left
-    by_cases hn : (row s y).card = 0
-    · simp [hn,grow] at hg
-    · rw [grow_center (Nat.pos_of_ne_zero hn)] at hg ⊢
-      exact monotone _ hg
-  · exact Or.inl (Or.inr (monotone _ hg))
-  · exact Or.inr (monotone _ hg)
-
-def Walk (s : Finset Cell) := Relation.ReflTransGen
-  (fun x y : Cell => x ∈ s ∧ y ∈ s ∧ (y.1-x.1,y.2-x.2) ∈ edgeSteps)
-
-theorem walk_line (s : Finset Cell) (g : ℤ → Cell)
-    (inside : ∀ x z, g x ∈ s → rank z ≤ rank x → g z ∈ s)
-    (step : ∀ i j, i+1=j ∨ j+1=i → ((g j).1-(g i).1,(g j).2-(g i).2) ∈ edgeSteps)
-    (x : ℤ) (hx : g x ∈ s) : Walk s (g 0) (g x) ∧ Walk s (g x) (g 0) := by
-  suffices aux : ∀ k, ∀ x : ℤ, rank x = k → g x ∈ s →
-      Walk s (g 0) (g x) ∧ Walk s (g x) (g 0) by exact aux _ x rfl hx
-  intro k
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    intro z hz hmem
-    by_cases hzero : z=0
-    · subst z; exact ⟨.refl,.refl⟩
-    let w := if z<0 then z+1 else z-1
-    have hlt : rank w < rank z := by dsimp [w,rank]; split_ifs <;> omega
-    have hstep : w+1=z ∨ z+1=w := by dsimp [w]; split <;> omega
-    have hw := inside z w hmem hlt.le
-    obtain ⟨hf,hb⟩ := ih _ (hz ▸ hlt) w rfl hw
-    exact ⟨hf.tail ⟨hw,hmem,step w z hstep⟩,.head ⟨hmem,hw,step z w hstep.symm⟩ hb⟩
-
-theorem down_connected {s : Finset Cell} (hn : s.Nonempty) (h : HDown s) (v : HDown (swap s)) : Connected s := by
-  refine ⟨hn,?_⟩
-  have both (p : Cell) (hp : p ∈ s) : Walk s (0,0) p ∧ Walk s p (0,0) := by
-    rcases p with ⟨x,y⟩
-    have h0 := h x y 0 hp (by simp [rank])
-    obtain ⟨hf,hb⟩ := walk_line s (fun i => (i,y)) (fun a z => h a y z)
-      (by intro i j hij; simp [edgeSteps,Prod.ext_iff]; omega) x hp
-    obtain ⟨vf,vb⟩ := walk_line s (fun i => (0,i)) (by
-      intro a z ha hz; exact mem_swap.mp (v a 0 z (mem_swap.mpr ha) hz))
-      (by intro i j hij; simp [edgeSteps,Prod.ext_iff]; omega) y h0
-    exact ⟨vf.trans hf,hb.trans vb⟩
-  intro p hp q hq
-  exact (both p hp).2.trans (both q hq).1
-
-
-theorem mem_fst (s : Finset Cell) (x : ℤ) : x ∈ s.image Prod.fst ↔ ∃ y, (x,y) ∈ s := by
-  simp [Prod.exists]
-theorem mem_snd (s : Finset Cell) (y : ℤ) : y ∈ s.image Prod.snd ↔ ∃ x, (x,y) ∈ s := by
-  simp [Prod.exists]
-
-theorem fst_swap (s : Finset Cell) : (swap s).image Prod.fst = s.image Prod.snd := by
-  ext i; simp only [mem_fst,mem_snd,mem_swap]
-theorem snd_swap (s : Finset Cell) : (swap s).image Prod.snd = s.image Prod.fst := by
-  ext i; simp only [mem_fst,mem_snd,mem_swap]
-
-theorem fst_horiz (s : Finset Cell) : (s+boxX).image Prod.fst = grow (s.image Prod.fst) := by
-  ext i; simp only [mem_fst,mem_horiz,mem_grow,exists_or]
-theorem snd_horiz (s : Finset Cell) : (s+boxX).image Prod.snd = s.image Prod.snd := by
-  ext i; simp only [mem_snd,mem_horiz]
-  constructor
-  · rintro ⟨x,h|h|h⟩ <;> exact ⟨_,h⟩
-  · rintro ⟨x,h⟩; exact ⟨x,Or.inl h⟩
-
-theorem fst_closed (s : Finset Cell) : (closed s).image Prod.fst = grow (s.image Prod.fst) := by
-  have hv : (s+boxY).image Prod.fst = s.image Prod.fst := by
-    rw [←snd_swap,swap_vert,snd_horiz,snd_swap]
-  rw [closed,cross_eq,Finset.add_union,image_union,fst_horiz,hv]
-  apply union_eq_left.mpr
-  intro x hx; exact mem_grow.mpr (Or.inl hx)
-
-theorem width_center (s : Finset Cell) (hh : HDown s) (hv : HDown (swap s)) :
-    s.image Prod.fst = center (s.image Prod.fst).card := by
-  have he : s.image Prod.fst = row s 0 := by
-    ext i; simp only [mem_fst,mem_row]
-    constructor
-    · rintro ⟨j,hj⟩; exact mem_swap.mp (hv _ _ _ (mem_swap.mpr hj) (by simp [rank]))
-    · intro h; exact ⟨0,h⟩
-  rw [he]; exact down_row hh 0
-
-theorem width_grow_count (s : Finset Cell) (hn : s.Nonempty) (hh : HDown s) (hv : HDown (swap s)) :
-    (grow (s.image Prod.fst)).card = (s.image Prod.fst).card + 2 := by
-  have hpos := card_pos.mpr (hn.image Prod.fst)
-  conv_lhs => rw [width_center s hh hv,grow_center hpos,card_center]
-
-theorem card_horiz (s : Finset Cell) (hh : HDown s) :
-    (s+boxX).card = s.card+2*(s.image Prod.snd).card := by
-  let ys := s.image Prod.snd
-  rw [count_rows (s+boxX) ys (snd_horiz s).subset,count_rows s ys (Subset.rfl)]
-  calc
-    _ = ∑ y ∈ ys, ((row s y).card+2) := by
-      apply sum_congr rfl
-      intro y hy
-      obtain ⟨x,hx⟩ := (mem_snd s y).mp hy
-      have hpos := card_pos.mpr (show (row s y).Nonempty from ⟨x,mem_row.mpr hx⟩)
-      rw [row_horiz,down_row hh y,grow_center hpos,card_center,card_center]
-    _ = _ := by simp [sum_add_distrib,ys,Nat.mul_comm]
-
-theorem vert_after_horiz (s : Finset Cell) (hv : HDown (swap s)) : HDown (swap (s+boxX)) := by
-  intro x y z hx hz
-  have transfer (a : ℤ) (hm : (a,x) ∈ s) : (a,z) ∈ s := mem_swap.mp (hv _ _ _ (mem_swap.mpr hm) hz)
-  apply mem_swap.mpr
-  rw [mem_horiz]
-  rcases (mem_horiz s y x).mp (mem_swap.mp hx) with h|h|h
-  · exact Or.inl (transfer _ h)
-  · exact Or.inr (Or.inl (transfer _ h))
-  · exact Or.inr (Or.inr (transfer _ h))
-
-theorem card_buffer (s : Finset Cell) (hn : s.Nonempty) (hh : HDown s) (hv : HDown (swap s)) :
-    (expand s bufferSteps).card = s.card+2*(s.image Prod.fst).card+2*(s.image Prod.snd).card+4 := by
-  have hc := card_horiz (swap (s+boxX)) (vert_after_horiz s hv)
-  rw [←swap_vert,card_swap,card_swap,snd_swap,fst_horiz,width_grow_count s hn hh hv] at hc
-  rw [expand_add,q_eq,←add_assoc,hc,card_horiz s hh]
+theorem BC {d e : ℕ} {T : Z} (hT : ∀ q, q ∈ T ↔ oct d e q) :
+    sitePerimeter T ≤ d + e + 10 := by
+  unfold sitePerimeter
+  set B := expand T edgeSteps \ T
+  have hB : ∀ q ∈ B, ¬ oct d e q ∧ (oct d e (q.1 + -1, q.2) ∨ oct d e (q.1 + 1, q.2) ∨
+      oct d e (q.1, q.2 + -1) ∨ oct d e (q.1, q.2 + 1)) := by
+    intro q hq
+    obtain ⟨h, h'⟩ := mem_sdiff.1 hq
+    obtain ⟨p, hp, hd⟩ := EX.1 h
+    rw [hT] at hp h'
+    refine ⟨h', ?_⟩
+    rcases (EE _ _).1 hd with h | h | h | h
+    · left; rwa [show (q.1 + -1, q.2) = p from Prod.ext (by omega) (by omega)]
+    · right; left; rwa [show (q.1 + 1, q.2) = p from Prod.ext (by omega) (by omega)]
+    · right; right; left; rwa [show (q.1, q.2 + -1) = p from Prod.ext (by omega) (by omega)]
+    · right; right; right; rwa [show (q.1, q.2 + 1) = p from Prod.ext (by omega) (by omega)]
+  have hv : ∀ c : ℤ, c = 1 ∨ c = -1 → (B.filter fun q => oct d e (q.1, q.2 + c)).card ≤
+      ((d + e : ℤ) / 2 + 1 - -1).toNat := fun c hc =>
+    CI Prod.fst _ _ (fun q hq => by have := (mem_filter.1 hq).2; unfold oct at this; omega)
+      fun q hq q' hq' h => by
+        have := (hB q (mem_filter.1 hq).1).1; have := (hB q' (mem_filter.1 hq').1).1
+        have := (mem_filter.1 hq).2; have := (mem_filter.1 hq').2
+        unfold oct at *; exact Prod.ext h (by omega)
+  have hh : ∀ c : ℤ, c = 1 ∨ c = -1 → (B.filter fun q => ¬ oct d e (q.1, q.2 + -1) ∧
+      ¬ oct d e (q.1, q.2 + 1) ∧ oct d e (q.1 + c, q.2)).card ≤
+      ((if c = 1 then 1 else (d + 1 - (d + e : ℤ) / 2)) + 1 -
+        (if c = 1 then -1 else (d + e : ℤ) / 2 - e - 1)).toNat := fun c hc =>
+    CI Prod.snd _ _ (fun q hq => by
+        have := (hB q (mem_filter.1 hq).1).1; have := (mem_filter.1 hq).2
+        unfold oct at *; split_ifs <;> omega)
+      fun q hq q' hq' h => by
+        have := (hB q (mem_filter.1 hq).1).1; have := (hB q' (mem_filter.1 hq').1).1
+        have := (mem_filter.1 hq).2.2.2; have := (mem_filter.1 hq').2.2.2
+        unfold oct at *; exact Prod.ext (by omega) h
+  have cover : B ⊆ ((B.filter fun q => oct d e (q.1, q.2 + -1)) ∪
+      (B.filter fun q => oct d e (q.1, q.2 + 1))) ∪
+      ((B.filter fun q => ¬ oct d e (q.1, q.2 + -1) ∧ ¬ oct d e (q.1, q.2 + 1) ∧
+        oct d e (q.1 + -1, q.2)) ∪
+      (B.filter fun q => ¬ oct d e (q.1, q.2 + -1) ∧ ¬ oct d e (q.1, q.2 + 1) ∧
+        oct d e (q.1 + 1, q.2))) := by
+    intro q hq
+    obtain ⟨_, h⟩ := hB q hq
+    simp only [mem_union, mem_filter, hq, true_and]
+    tauto
+  have := (card_le_card cover).trans ((card_union_le _ _).trans
+    (add_le_add (card_union_le _ _) (card_union_le _ _)))
+  have := hv 1 (by simp)
+  have := hv (-1) (by simp)
+  have := hh 1 (by simp)
+  have := hh (-1) (by simp)
+  simp only [if_true, show (-1 : ℤ) ≠ 1 by omega, if_false] at *
   omega
 
-theorem buffer_perimeter (s : Finset Cell) (hn : s.Nonempty) (hh : HDown s) (hv : HDown (swap s)) :
-    sitePerimeter (expand s bufferSteps) = sitePerimeter s+8 := by
-  have hv' : HDown (swap (closed s)) := by rw [swap_closed]; exact close_down hv
-  have hcs := card_buffer (closed s) (hn.mono (subset_closed s)) (close_down hh) hv'
-  have hb := card_buffer s hn hh hv
-  have hp := perimeter_count (expand s bufferSteps)
-  have hp' := perimeter_count s
-  have commute : closed (expand s bufferSteps) = expand (closed s) bufferSteps := by
-    simp only [closed,expand_add]; ac_rfl
-  rw [commute,hcs] at hp
-  have hss : HDown (swap (swap s)) := by simpa using hh
-  have hy : ((closed s).image Prod.snd).card = (s.image Prod.snd).card+2 := by
-    rw [←fst_swap,swap_closed,fst_closed,width_grow_count (swap s) (hn.image Prod.swap) hv hss,fst_swap]
-  rw [fst_closed,width_grow_count s hn hh hv,hy,hb] at hp
-  omega
+theorem BD {d e : ℕ} {X : Z} (hO : OK d e X) :
+    Connected (Rd d e \ X) ∧
+      (Rd d e \ X).card + X.card = (d + 1) / 2 * ((e + 1) / 2) + d / 2 * (e / 2) ∧
+      sitePerimeter (expand (Rd d e \ X) bufferSteps) ≤ d + e + 10 := by
+  refine ⟨CM hO, ?_, BC (MT hO)⟩
+  have hsub : X ⊆ Rd d e := by
+    intro p hp
+    have := hO.2.1 p hp
+    unfold deep at this
+    rw [MR]; omega
+  rw [card_sdiff_add_card_eq_card hsub, CD]
 
-theorem minimum (zeroGap : ∀ n : ℕ, 0 < n → IsLeast (wallSizes false n) (a261491 n)) :
-    ∀ n : ℕ, 0 < n → IsLeast (wallSizes true n) (a261491 n + 8) := by
+
+
+abbrev G (n : ℕ) := ∃ s : Z, Connected s ∧ s.card = n ∧ sitePerimeter (expand s bufferSteps) ≤ a261491 n + 8
+
+theorem AG {n k : ℕ} (h : k * k ≤ 8 * n - 5) : 3 + k ≤ a261491 n := by
+  unfold a261491; have := Nat.le_sqrt.2 h; omega
+
+theorem AO {n : ℕ} (d e : ℕ) (X : Z)
+    (h : OK d e X ∧ (d + 1) / 2 * ((e + 1) / 2) + d / 2 * (e / 2) = n + X.card ∧ (d + e - 1) * (d + e - 1) ≤ 8 * n - 5 := by decide) :
+    G n := by
+  obtain ⟨h1, h2, h3⟩ := BD h.1
+  have := AG h.2.2
+  exact ⟨_, h1, by omega, by omega⟩
+
+
+def s7 : Z := {(0, 0), (0, 1), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1)}
+
+set_option maxRecDepth 100000 in
+theorem A7 : G 7 := by
+  have hA : 3 + 7 ≤ a261491 7 := AG (by norm_num)
+  have hsp : sitePerimeter (expand s7 bufferSteps) = 18 := by unfold s7; decide
+  exact ⟨s7, PC (0, 0) (by decide) (fun p => (p.1 + p.2).toNat) (by unfold s7; decide),
+    by decide, by omega⟩
+
+theorem AS' (n : ℕ) (hn : 0 < n) (h30 : n < 30) :
+    G n := by
+  interval_cases n
+  exacts [AO 1 1 ∅, AO 2 2 ∅, AO 3 2 ∅, AO 4 2 ∅, AO 3 3 ∅, AO 4 3 ∅, A7, AO 4 4 ∅, AO 6 3 ∅, AO 5 4 ∅, AO 7 3 ∅, AO 5 5 {(2, 0)}, AO 5 5 ∅, AO 6 5 {(2, 0)}, AO 6 5 ∅, AO 8 4 ∅, AO 6 6 {(2, 0)}, AO 6 6 ∅, AO 8 5 {(2, 0)}, AO 7 6 {(2, 0)}, AO 7 6 ∅, AO 9 5 {(2, 0)}, AO 7 7 {(2, 0), (4, 0)}, AO 7 7 {(2, 0)}, AO 7 7 ∅, AO 8 7 {(2, 0), (4, 0)}, AO 8 7 {(2, 0)}, AO 8 7 ∅, AO 10 6 {(2, 0)}]
+
+theorem AB (n : ℕ) (h30 : 30 ≤ n) :
+    G n := by
+  obtain ⟨r, hr⟩ : ∃ r, r = Nat.sqrt (8 * n - 5) := ⟨_, rfl⟩
+  have hr1 : r * r ≤ 8 * n - 5 := hr ▸ Nat.sqrt_le _
+  have : 8 * n - 5 < (r + 1) * (r + 1) := hr ▸ Nat.lt_succ_sqrt _
+  have : 15 ≤ r := hr ▸ Nat.le_sqrt.2 (by omega)
+  obtain ⟨j, t, hm, ht⟩ : ∃ j t, r + 1 = 4 * j + t ∧ t < 4 := ⟨_, _, (Nat.div_add_mod _ 4).symm, Nat.mod_lt _ (by omega)⟩
+  obtain ⟨d, hd⟩ : ∃ d, d = (r + 2) / 2 := ⟨_, rfl⟩
+  obtain ⟨e, he⟩ : ∃ e, e = (r + 1) / 2 := ⟨_, rfl⟩
+  obtain ⟨c, hc⟩ : ∃ c, c = (d + 1) / 2 * ((e + 1) / 2) + d / 2 * (e / 2) := ⟨_, rfl⟩
+  obtain ⟨k, hk⟩ : ∃ k, k = min (c - n) ((e - 3) / 2) := ⟨_, rfl⟩
+  have : j = 4 → j * j = 16 := by rintro rfl; rfl
+  have : (r + 1) * (r + 1) = 16 * (j * j) + 8 * t * j + t * t := by rw [hm]; ring
+  have : r * r + 2 * r + 1 = (r + 1) * (r + 1) := by ring
+  have key : n ≤ c ∧ 3 ≤ e ∧ e ≤ d ∧ (c - n - k = 0 ∨ 2 * (c - n - k) + 6 < d) := by
+    interval_cases t
+    · rw [show (d + 1) / 2 = j by omega, show (e + 1) / 2 = j by omega, show d / 2 = j by omega,
+        show e / 2 = j by omega] at hc
+      omega
+    · rw [show (d + 1) / 2 = j + 1 by omega, show (e + 1) / 2 = j by omega,
+        show d / 2 = j by omega, show e / 2 = j by omega, add_mul] at hc
+      omega
+    · rw [show (d + 1) / 2 = j + 1 by omega, show (e + 1) / 2 = j + 1 by omega,
+        show d / 2 = j by omega, show e / 2 = j by omega, add_mul, mul_add, mul_add] at hc
+      omega
+    · rw [show (d + 1) / 2 = j + 1 by omega, show (e + 1) / 2 = j + 1 by omega,
+        show d / 2 = j + 1 by omega, show e / 2 = j by omega, add_mul, mul_add, mul_add, add_mul] at hc
+      omega
+  have dj : Disjoint ((range k).image fun i : ℕ => (2 + 2 * (i : ℤ), (0 : ℤ)))
+      ((range (c - n - k)).image fun i : ℕ => (4 + 2 * (i : ℤ), (2 : ℤ))) :=
+    disjoint_left.2 fun p h1 h2 => by
+      obtain ⟨i, _, rfl⟩ := mem_image.1 h1
+      obtain ⟨i', _, h⟩ := mem_image.1 h2
+      simp only [Prod.mk.injEq] at h
+      omega
+  refine AO d e (((range k).image fun i : ℕ => (2 + 2 * (i : ℤ), (0 : ℤ))) ∪
+    (range (c - n - k)).image fun i : ℕ => (4 + 2 * (i : ℤ), (2 : ℤ))) ⟨⟨Or.inl ⟨by omega, by omega⟩, fun p hp => ?_, fun p hp q hq hne => ?_⟩, ?_, ?_⟩
+  · unfold deep
+    rcases mem_union.1 hp with h | h <;> obtain ⟨i, hi, rfl⟩ := mem_image.1 h <;>
+      rw [mem_range] at hi <;> dsimp only <;> omega
+  · by_contra h
+    unfold far at h
+    rcases mem_union.1 hp with hp | hp <;> obtain ⟨i, hi, rfl⟩ := mem_image.1 hp <;>
+      rcases mem_union.1 hq with hq | hq <;> obtain ⟨i', hi', rfl⟩ := mem_image.1 hq <;>
+      exact hne (Prod.ext (by dsimp only at h ⊢ <;> omega) (by dsimp only at h ⊢ <;> omega))
+  · rw [card_union_of_disjoint dj, card_image_of_injective _ fun a b h => by
+        simp only [Prod.mk.injEq] at h; omega, card_image_of_injective _ fun a b h => by
+        simp only [Prod.mk.injEq] at h; omega, card_range, card_range]
+    omega
+  · rw [show d + e - 1 = r by omega]
+    exact hr1
+
+theorem MP : ∀ n : ℕ, 0 < n → IsLeast (wallSizes true n) (a261491 n + 8) := by
   intro n hn
-  obtain ⟨s,hs,hsize,hper⟩ := (zeroGap n hn).1
-  change sitePerimeter s = a261491 n at hper
-  let t := hcomp s
-  let b := swap (hcomp (swap t))
-  have ht : t.card = s.card := card_hcomp _
-  have hb : b.card = s.card := by simp [b,t]
-  have hbn : b.Nonempty := card_pos.mp (by omega)
-  have hdown : HDown b := comp_preserve_down t (center_down s)
-  have vdown : HDown (swap b) := by simpa [b] using center_down (swap t)
-  have hbc := down_connected hbn hdown vdown
-  have p1 := hcomp_closed s
-  have p2 := hcomp_closed (swap t)
-  have p3 : (closed b).card ≤ (closed t).card := by
-    simpa only [b,←swap_closed,card_swap] using p2
-  have pb := perimeter_count b
-  have ps := perimeter_count s
-  have hmin : sitePerimeter b ≤ a261491 n := by
-    change (closed t).card ≤ _ at p1
+  refine ⟨?_, ?_⟩
+  · obtain ⟨s, hc, hcard, hsp⟩ := if h : n < 30 then AS' n hn h else AB n (by omega)
+    refine ⟨s, hc, hcard, ?_⟩
+    have := LW hc
+    rw [hcard] at this
+    simp only [if_true]
     omega
-  have same := buffer_perimeter b hbn hdown vdown
-  have lo := lower_bound b hbc
-  have hsz : b.card=n := hb.trans hsize
-  rw [hsz] at lo
-  refine ⟨⟨b,hbc,hsz,?_⟩,?_⟩
-  · change sitePerimeter (expand b bufferSteps) = a261491 n+8
-    omega
-  · intro w hw
-    obtain ⟨a,ha,han,haw⟩ := hw
-    change sitePerimeter (expand a bufferSteps) = w at haw
-    simpa [←han,←haw] using lower_bound a ha
+  · rintro w ⟨s, hc, hcard, rfl⟩
+    have := LW hc
+    rw [hcard] at this
+    simpa using this
 
+end A275113
 
-end Wall
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a275113.main := Wall.minimum
+theorem OMA.solution : type_of% @OMA.S_oeis_a275113.main := fun _ => A275113.MP

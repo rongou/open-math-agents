@@ -2,6 +2,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R3.H3.R1.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R3.H3.R1
+-- Credit: @ReSparkOS
 -- The class is empty, so A = 0 works: a is an odd multiple of 1544, so 2^1544 + 1 divides 2^a + 1.
 -- Forced simple primes of n: 37057 (prime factor of 2^1544 + 1); 31564691484812973455619452714322119681 (prime factor of 2^1544 + 1).
 -- Contradiction: 7 divides both 37057 + 1 and 31564691484812973455619452714322119681 + 1, while every odd prime other than 3 occurs
@@ -12,30 +13,17 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
-theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
-    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
-  refine lucas_primality p a h1 fun q hq hd => ?_
-  obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
-  rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
-  exact h2 x hx
+theorem L (p a : ℕ) (l : List ℕ) (h : p - 1 = l.prod ∧ (∀ x ∈ l, x.Prime) ∧ (a : ZMod p) ^ (p - 1) = 1 ∧ ∀ x ∈ l, (a : ZMod p) ^ ((p - 1) / x) ≠ 1 := by simp; norm_num; reduce_mod_char; decide) : p.Prime :=
+  lucas_primality p a h.2.2.1 fun q hq hd => by
+    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).1 (h.1 ▸ hd)
+    exact (Nat.prime_dvd_prime_iff_eq hq (h.2.1 x hx)).1 hqx ▸ h.2.2.2 x hx
 
-theorem prime_1831882271 : Nat.Prime 1831882271 :=
-  lcert 7 [2, 5, 3119, 58733] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
-
-theorem prime_86574721 : Nat.Prime 86574721 :=
-  lcert 11 [2, 2, 2, 2, 2, 2, 2, 3, 5, 67, 673] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
-
-theorem prime_47616096551 : Nat.Prime 47616096551 :=
-  lcert 7 [2, 5, 5, 11, 86574721] (by norm_num) (by reduce_mod_char) (by simp [prime_86574721] <;> norm_num) (by simp; reduce_mod_char; decide)
-
-theorem prime_1245514201104379165363 : Nat.Prime 1245514201104379165363 :=
-  lcert 3 [2, 3, 3, 3, 3, 13, 157, 79111, 47616096551] (by norm_num) (by reduce_mod_char) (by simp [prime_47616096551] <;> norm_num) (by simp; reduce_mod_char; decide)
-
-theorem prime_31942895365945771388863597711223 : Nat.Prime 31942895365945771388863597711223 :=
-  lcert 7 [2, 7, 1831882271, 1245514201104379165363] (by norm_num) (by reduce_mod_char) (by simp [prime_1831882271, prime_1245514201104379165363] <;> norm_num) (by simp; reduce_mod_char; decide)
-
-theorem prime_31564691484812973455619452714322119681 : Nat.Prime 31564691484812973455619452714322119681 :=
-  lcert 31 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 5, 193, 31942895365945771388863597711223] (by norm_num) (by reduce_mod_char) (by simp [prime_31942895365945771388863597711223] <;> norm_num) (by simp; reduce_mod_char; decide)
+@[simp] theorem c4 : Nat.Prime 86574721 := L _ 11 [2, 2, 2, 2, 2, 2, 2, 3, 5, 67, 673]
+@[simp] theorem c3 : Nat.Prime 47616096551 := L _ 7 [2, 5, 5, 11, 86574721]
+@[simp] theorem c2 : Nat.Prime 1245514201104379165363 := L _ 3 [2, 3, 3, 3, 3, 13, 157, 79111, 47616096551]
+@[simp] theorem c5 : Nat.Prime 1831882271 := L _ 7 [2, 5, 3119, 58733]
+@[simp] theorem c1 : Nat.Prime 31942895365945771388863597711223 := L _ 7 [2, 7, 1831882271, 1245514201104379165363]
+@[simp] theorem prime_31564691484812973455619452714322119681 : Nat.Prime 31564691484812973455619452714322119681 := L _ 31 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 5, 193, 31942895365945771388863597711223]
 
 /-- `a` is not an odd multiple of `1544` when a power of `3` is the only repeated odd prime power. -/
 theorem k_d1544 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)

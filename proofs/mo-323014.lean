@@ -3,19 +3,19 @@ import Mathlib
 
 open OMA.S_mo_323014
 
-private abbrev G := Sn 2
-private abbrev s : G := Equiv.swap 0 1
+abbrev G := Sn 2
+abbrev s : G := Equiv.swap 0 1
 
-private theorem two_cases : ∀ g : G, g = 1 ∨ g = s := by decide
+theorem two_cases : ∀ g : G, g = 1 ∨ g = s := by decide
 
-private theorem fixes {X : Type} [MulAction G X] (x : X)
+theorem fixes {X : Type} [MulAction G X] (x : X)
     (h : MulAction.stabilizer G x ≠ alternatingGroup (Fin 2)) : s • x = x := by
   by_contra hn
   apply h
   ext g
   rcases two_cases g with rfl | rfl
   · simp
-  · rw [MulAction.mem_stabilizer_iff, Equiv.Perm.mem_alternatingGroup, Equiv.Perm.sign_swap (by decide : (0 : Fin 2) ≠ 1)]
+  · rw [MulAction.mem_stabilizer_iff, Equiv.Perm.mem_alternatingGroup, Equiv.Perm.sign_swap (by decide)]
     simp [hn, s] at *
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_323014.main) := by
@@ -32,7 +32,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_323014.main) := by
     rw [invs, fixes x (hF x)]
   have eqn := hL s v 0
   rw [hf, map_zero] at eqn
-  have hh := congrArg (fun p : (G → ℤ) × (E → ℤ) => p.1 1) (L.injective eqn)
+  have hh := congrArg (fun p => p.1 1) (L.injective eqn)
   change v (s⁻¹ * 1) = v 1 at hh
   have ne : s ≠ 1 := by decide
   simp [invs, v, ne] at hh

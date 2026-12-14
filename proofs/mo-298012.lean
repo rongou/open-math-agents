@@ -1,26 +1,19 @@
 import OMAStatements.S_mo_298012
-import Mathlib
+import Mathlib.Algebra.Order.Chebyshev
 
 namespace OMA.CappedMajorization
 
 open Finset
 
-private theorem cauchy {ι : Type} (s : Finset ι) (z : ι → ℝ) :
-    (∑ i ∈ s, z i)^2 ≤ (s.card : ℝ) * ∑ i ∈ s, (z i)^2 := by
-  simpa using Finset.sum_mul_sq_le_sq_mul_sq s (fun _ => (1 : ℝ)) z
-
-private theorem oneValue {n : ℕ} (hn : 1 ≤ n) (i : Fin n) (a b : ℝ) :
+private theorem oneValue {n : ℕ} (i : Fin n) (a b : ℝ) :
     (∑ j : Fin n, if j = i then a else b) = a + ((n : ℝ)-1)*b := by
   classical
-  have hmem : i ∈ (univ : Finset (Fin n)) := mem_univ _
-  have hc : ((univ.erase i).card : ℝ) = (n : ℝ)-1 := by
-    rw [card_erase_of_mem hmem, card_univ, Fintype.card_fin, Nat.cast_sub hn]
-    norm_num
-  have hconst : (∑ j ∈ univ.erase i, if j = i then a else b) = ((n : ℝ)-1)*b := by
-    rw [sum_congr rfl (fun j hj => if_neg (Finset.ne_of_mem_erase hj))]
-    rw [sum_const, nsmul_eq_mul, hc]
-  have hsplit := sum_erase_add univ (fun j : Fin n => if j = i then a else b) hmem
-  simpa [hconst, add_comm] using hsplit.symm
+  calc
+    _ = ∑ j : Fin n, (b + if j = i then a - b else 0) := by
+      apply sum_congr rfl
+      intro j _
+      split_ifs <;> ring
+    _ = _ := by simp [sum_add_distrib, nsmul_eq_mul]; ring
 
 private theorem increments (a N : ℝ) (ha : 0 ≤ a) (hN : 0 ≤ N) (k : ℕ) :
     (∑ i ∈ range k, min a (max 0 (N - (i : ℝ)*a))) = min ((k : ℝ)*a) N := by
@@ -28,20 +21,8 @@ private theorem increments (a N : ℝ) (ha : 0 ≤ a) (hN : 0 ≤ N) (k : ℕ) :
   | zero => simp [hN]
   | succ k ih =>
     rw [sum_range_succ, ih, Nat.cast_succ]
-    have hk : (k : ℝ)*a ≤ ((k : ℝ)+1)*a := by nlinarith
-    by_cases low : N ≤ (k : ℝ)*a
-    · rw [min_eq_right low, max_eq_left (sub_nonpos.mpr low), min_eq_right ha,
-          add_zero, min_eq_right (low.trans hk)]
-    · have hlow := le_of_lt (lt_of_not_ge low)
-      rw [min_eq_left hlow, max_eq_right (sub_nonneg.mpr hlow)]
-      by_cases high : N ≤ ((k : ℝ)+1)*a
-      · rw [min_eq_right (show N - (k : ℝ)*a ≤ a by nlinarith),
-            min_eq_right high]
-        ring
-      · rw [min_eq_left (show a ≤ N - (k : ℝ)*a by
-              nlinarith [le_of_lt (lt_of_not_ge high)]),
-            min_eq_left (le_of_lt (lt_of_not_ge high))]
-        ring
+    simp only [min_def, max_def]
+    split_ifs <;> nlinarith
 
 theorem result : type_of% @OMA.S_mo_298012.main := by
   intro n hn x m hx hs hsq
@@ -65,7 +46,7 @@ theorem result : type_of% @OMA.S_mo_298012.main := by
     rw [← hs]
     exact single_le_sum (fun j _ => hx j) (mem_univ i)
   have mlo : N ≤ m := by
-    have h := cauchy univ x
+    have h := sq_sum_le_card_mul_sum_sq (s := univ) (f := x)
     simp only [card_univ, Fintype.card_fin, hs, hsq] at h
     apply (mul_le_mul_iff_left₀ hNp).mp
     nlinarith only [h]
@@ -108,7 +89,7 @@ theorem result : type_of% @OMA.S_mo_298012.main := by
       rw [card_erase_of_mem hmem, card_univ, Fintype.card_fin,
         Nat.cast_sub (by omega : 1 ≤ n)]
       norm_num [N]
-    have h := cauchy (univ.erase i) x
+    have h := sq_sum_le_card_mul_sum_sq (s := univ.erase i) (f := x)
     rw [s1, s2, hc] at h
     have hsq' : (x i-1)^2 ≤ D := by
       apply (mul_le_mul_iff_left₀ hNp).mp
@@ -161,11 +142,11 @@ theorem result : type_of% @OMA.S_mo_298012.main := by
     refine ⟨z, ?_, ?_, ?_, by simp [z]⟩
     · intro j
       by_cases h : j=i <;> simp [z, h, ha0, hb]
-    · rw [show (∑ j, z j) = a+(N-1)*b from oneValue (by omega) i a b]
+    · rw [show (∑ j, z j) = a+(N-1)*b from oneValue i a b]
       linarith
     · change (∑ j : Fin n, (if j=i then a else b)^2) = m
       simp only [apply_ite (fun x : ℝ => x^2)]
-      rw [oneValue (by omega) i (a^2) (b^2)]
+      rw [oneValue i (a^2) (b^2)]
       exact henergy
 
 end OMA.CappedMajorization

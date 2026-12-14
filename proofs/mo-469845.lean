@@ -1,102 +1,88 @@
 import OMAStatements.S_mo_469845
+import Mathlib
 
-open SimpleGraph OMA.S_mo_469845
+namespace OMA.P_mo_469845
+open SimpleGraph
 
-namespace OMA.X_mo_469845
-
-private def padded {V : Type} (G : SimpleGraph V) (W : Type) :
-    SimpleGraph (V ⊕ W) := G ⊕g (⊥ : SimpleGraph W)
-
-private def includeLeft {V W : Type} (G : SimpleGraph V) : G ↪g padded G W :=
-  ⟨Function.Embedding.inl, fun {_ _} => Iff.rfl⟩
-
-private theorem adj_left {V W : Type} {G : SimpleGraph V} {x y : V ⊕ W}
-    (h : (padded G W).Adj x y) : (∃ v, x = Sum.inl v) ∧ (∃ v, y = Sum.inl v) := by
-  cases x <;> cases y <;> simp_all [padded, SimpleGraph.sum]
-
-private noncomputable def retractLeft {V W : Type} [Nonempty V] (G : SimpleGraph V) :
-    padded G W →g G := by
-  let v₀ := Classical.choice (inferInstance : Nonempty V)
-  refine ⟨Sum.elim id (fun _ => v₀), ?_⟩
-  intro x y h
-  obtain ⟨⟨a, rfl⟩, ⟨b, rfl⟩⟩ := adj_left h
-  exact h
-
-private theorem supports_left {V W : Type} {G : SimpleGraph V} {x y : V ⊕ W}
-    (p : (padded G W).Walk x y) (hx : ∃ a, x = Sum.inl a) :
-    ∀ z ∈ p.support, ∃ a, z = Sum.inl a := by
+theorem inl_of_mem {V : Type} {n : ℕ} (G : SimpleGraph V) :
+    ∀ {u v : V ⊕ Fin n} (p : (G.map (Sum.inl : V → V ⊕ Fin n)).Walk u v), ¬ p.Nil →
+      ∀ x ∈ p.support, x.isLeft := by
+  intro u v p
   induction p with
-  | nil =>
-    intro z hz
-    simpa using (show z = _ by simpa using hz) ▸ hx
-  | cons hadj p ih =>
-    intro z hz
-    rw [Walk.support_cons, List.mem_cons] at hz
-    rcases hz with he | hm
-    · exact he.symm ▸ hx
-    · exact ih (adj_left hadj).2 z hm
+  | nil => intro h; exact absurd Walk.Nil.nil h
+  | @cons a b c h p ih =>
+    intro _ x hx
+    obtain ⟨a', b', -, ha, hb⟩ := (SimpleGraph.map_adj ⟨Sum.inl, Sum.inl_injective⟩ _ _ _).mp h
+    rw [Walk.support_cons, List.mem_cons] at hx
+    rcases hx with rfl | hx
+    · rw [← ha]; rfl
+    · rw [Walk.support_eq_cons, List.mem_cons] at hx
+      rcases hx with rfl | hx
+      · rw [← hb]; rfl
+      · have hp : ¬ p.Nil := by
+          intro hn
+          rw [Walk.nil_iff_support_eq.mp hn] at hx
+          simp at hx
+        exact ih hp x (List.mem_of_mem_tail hx)
 
-private theorem restore {V W : Type} [Nonempty V] (G : SimpleGraph V) {a b : V}
-    (p : (padded G W).Walk (Sum.inl a) (Sum.inl b)) :
-    (p.map (retractLeft G)).map (includeLeft G).toHom = p := by
-  apply Walk.support_injective
-  simp only [Walk.support_map, List.map_map]
-  calc
-    _ = p.support.map id := by
-      apply List.map_congr_left
-      intro z hz
-      obtain ⟨c, rfl⟩ := supports_left p ⟨a,rfl⟩ z hz
-      rfl
-    _ = _ := List.map_id _
+theorem map_filterMap {V W : Type} : ∀ l : List (V ⊕ W), (∀ x ∈ l, x.isLeft) →
+    (l.filterMap Sum.getLeft?).map Sum.inl = l
+  | [], _ => rfl
+  | x :: l, h => by
+    obtain ⟨a, rfl⟩ : ∃ a, x = Sum.inl a := by
+      have := h x (List.mem_cons_self ..)
+      cases x with
+      | inl a => exact ⟨a, rfl⟩
+      | inr b => simp at this
+    simp only [List.filterMap_cons, Sum.getLeft?_inl, List.map_cons]
+    rw [map_filterMap l (fun y hy => h y (List.mem_cons_of_mem _ hy))]
 
-private theorem no_right_cycle {V W : Type} (G : SimpleGraph V) {w : W}
-    (p : (padded G W).Walk (Sum.inr w) (Sum.inr w)) (h : p.IsCycle) : False := by
-  obtain ⟨⟨z, hz⟩, _⟩ := adj_left (p.adj_snd h.not_nil)
-  cases hz
+end OMA.P_mo_469845
 
-private noncomputable def projectCycles {V W : Type} [Nonempty V] (G : SimpleGraph V) :
-    RootedCycles (padded G W) → RootedCycles G
-  | ⟨Sum.inl a, p, hp⟩ =>
-    ⟨a, p.map (retractLeft G), Walk.IsCycle.of_map (f := (includeLeft G).toHom) ((restore G p).symm ▸ hp)⟩
-  | ⟨Sum.inr _, p, hp⟩ => False.elim (no_right_cycle G p hp)
-
-private def includeCycles {V W : Type} (G : SimpleGraph V) :
-    RootedCycles G → RootedCycles (padded G W)
-  | ⟨a, p, hp⟩ => ⟨Sum.inl a, p.map (includeLeft G).toHom, hp.map Sum.inl_injective⟩
-
-private theorem project_inj {V W : Type} [Nonempty V] (G : SimpleGraph V) :
-    Function.Injective (@projectCycles V W _ G) := by
-  apply Function.LeftInverse.injective (g := includeCycles G)
-  rintro ⟨a, p, hp⟩
-  cases a with
-  | inl a =>
-    simp only [projectCycles,includeCycles]
-    exact Sigma.ext rfl (heq_of_eq (Subtype.ext (restore G p)))
-  | inr w => exact False.elim (no_right_cycle G p hp)
-
-private theorem finiteCycles {V : Type} [Fintype V] (G : SimpleGraph V) :
-    Finite (RootedCycles G) := by
-  classical
-  haveI (v : V) : Finite {p : G.Walk v v // p.IsCycle} := by
-    apply Finite.of_injective (fun p : {p : G.Walk v v // p.IsCycle} =>
-      (⟨p.1, by
-        have hlen := p.2.isPath_tail.length_lt
-        have ht := p.1.length_tail_add_one p.2.not_nil
-        omega⟩ : {p : G.Walk v v // p.length < Fintype.card V + 1}))
-    intro p q h
-    exact Subtype.ext (congrArg (fun q : {q : G.Walk v v // q.length < Fintype.card V + 1} => q.1) h)
-  unfold RootedCycles
-  infer_instance
-
-end OMA.X_mo_469845
-
-open OMA.X_mo_469845
-
+open SimpleGraph OMA.S_mo_469845 in
 theorem OMA.solution : type_of% @OMA.S_mo_469845.main := by
   intro V _ _ G
-  let n := Nat.card (RootedCycles G)
-  refine ⟨n, padded G (Fin n), ⟨includeLeft G⟩, ?_⟩
-  haveI := finiteCycles G
-  have hc : Nat.card (RootedCycles (padded G (Fin n))) ≤ n :=
-    Nat.card_le_card_of_injective (projectCycles G) (project_inj G)
-  exact hc.trans (by simp)
+  classical
+  let S : Set (List V) := {l | l.length ≤ Fintype.card V + 1}
+  haveI : Finite S := (List.finite_length_le (α := V) (Fintype.card V + 1)).to_subtype
+  let K := Nat.card S
+  let H := G.map (Sum.inl : V → V ⊕ Fin K)
+  refine ⟨K, H, ⟨SimpleGraph.Embedding.map ⟨Sum.inl, Sum.inl_injective⟩ G⟩, ?_⟩
+  have hleft : ∀ c : RootedCycles H, ∀ x ∈ c.2.1.support, x.isLeft := fun c =>
+    OMA.P_mo_469845.inl_of_mem G c.2.1 c.2.2.not_nil
+  have hmap : ∀ c : RootedCycles H,
+      (c.2.1.support.filterMap Sum.getLeft?).map Sum.inl = c.2.1.support := fun c =>
+    OMA.P_mo_469845.map_filterMap _ (hleft c)
+  have hlen : ∀ c : RootedCycles H,
+      (c.2.1.support.filterMap Sum.getLeft?).length ≤ Fintype.card V + 1 := by
+    intro c
+    set l := c.2.1.support.filterMap Sum.getLeft?
+    have h1 := hmap c
+    have htail : l.tail.map Sum.inl = c.2.1.support.tail := by
+      rw [← h1, ← List.map_tail]
+    have hnd : l.tail.Nodup := by
+      have := c.2.2.support_nodup
+      rw [← htail] at this
+      exact this.of_map _
+    have h2 := hnd.length_le_card
+    rw [List.length_tail] at h2
+    omega
+  let f : RootedCycles H → S := fun c => ⟨c.2.1.support.filterMap Sum.getLeft?, hlen c⟩
+  have hf : Function.Injective f := by
+    rintro ⟨v1, w1, h1⟩ ⟨v2, w2, h2⟩ he
+    have hl := congrArg (fun z : S => z.1.map (Sum.inl : V → V ⊕ Fin K)) he
+    simp only [f] at hl
+    rw [hmap ⟨v1, w1, h1⟩, hmap ⟨v2, w2, h2⟩] at hl
+    have hv : v1 = v2 := by
+      have e1 := w1.support_eq_cons
+      have e2 := w2.support_eq_cons
+      simp only at hl
+      rw [e1, e2] at hl
+      exact (List.cons.inj hl).1
+    subst hv
+    have : w1 = w2 := Walk.ext_support hl
+    subst this
+    rfl
+  have h1 : Nat.card (RootedCycles H) ≤ K := Nat.card_le_card_of_injective f hf
+  simp only [Fintype.card_sum, Fintype.card_fin]
+  omega

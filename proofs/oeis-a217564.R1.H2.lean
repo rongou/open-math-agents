@@ -11,8 +11,6 @@ Mathlib give `2 ^ k * log 2 - log (2 ^ k + 1) ≤ ψ (2 ^ k) ≤ π (2 ^ k) * lo
 `2 ^ k = (2 ^ j) ^ 4 > j ^ 4` with `j = 4 * (C + 2)`.
 -/
 
-namespace OMAProof.PrimesHalfInterval
-
 theorem telescope (C : ℕ)
     (h : ∀ x : ℕ, Nat.primeCounting x - Nat.primeCounting (x / 2) ≤ C) (k : ℕ) :
     Nat.primeCounting (2 ^ k) ≤ C * k := by
@@ -70,16 +68,11 @@ theorem real_bound (C k : ℕ) (hk : Nat.primeCounting (2 ^ k) ≤ C * k) :
   have hreal : (((2 ^ k : ℕ) : ℝ)) ≤ (k : ℝ) + 1 + C * k * k := le_of_mul_le_mul_right hmain l2
   exact_mod_cast hreal
 
-theorem main_bound (C : ℕ) :
-    ∃ x : ℕ, C < Nat.primeCounting x - Nat.primeCounting (x / 2) := by
+theorem OMA.solution : OMA.R_oeis_a217564_R1.H2 := by
+  intro C
   by_contra hcon
   push Not at hcon
   have h1 := real_bound C (4 * (4 * (C + 2))) (telescope C hcon _)
   have h2 := pow_bound C (4 * (4 * (C + 2))) rfl
   omega
 
-end OMAProof.PrimesHalfInterval
-
-theorem OMA.solution : OMA.R_oeis_a217564_R1.H2 := by
-  intro C
-  exact OMAProof.PrimesHalfInterval.main_bound C

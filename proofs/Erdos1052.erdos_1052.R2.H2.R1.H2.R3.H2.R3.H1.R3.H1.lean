@@ -1,21 +1,20 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R3_H1_R3
-theorem te (k : ℕ) : 2 ^ (k + k) % 3 = 1 := by
-  rw [← two_mul, pow_mul, Nat.pow_mod]
-  norm_num
-theorem od (k : ℕ) : 2 ^ (2 * k + 1) % 3 = 2 := by
-  rw [pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
-  norm_num
-theorem mf (p e : ℕ) : (p % 3 = 2 ∧ Odd e → 3 ∣ 1 + p ^ e) ∧
-    ((p % 3 = 1 ∨ (p % 3 = 2 ∧ Even e)) → ¬ 3 ∣ 1 + p ^ e) := by
-  constructor
-  · rintro ⟨hp, k, rfl⟩
-    have h : p ^ (2 * k + 1) % 3 = 2 := by rw [Nat.pow_mod, hp]; exact od k
-    omega
-  · rintro (hp | ⟨hp, k, rfl⟩)
-    · have h : p ^ e % 3 = 1 := by rw [Nat.pow_mod, hp]; norm_num
-      omega
-    · have h : p ^ (k + k) % 3 = 1 := by rw [Nat.pow_mod, hp]; exact te k
-      omega
+import Mathlib
+
+-- Step Erdos1052.erdos_1052.R2.H2.R3.H2.R2.H1.R2.H2.R2.H2: the mod-3 dichotomy for 1 + p^e.
+-- If p = 2 mod 3 and e is odd then 3 divides 1 + p^e; if p = 1 mod 3, or p = 2 mod 3 and e is even, it does not.
+-- Proof copied from Playjasb2's merged proofs/Erdos1052.erdos_1052.R2.H1.R1.H2.R1.H1.R2.H1.lean
+-- (itself adapted from SulkBash's original proof); the statement is identical.
+
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R3_H1_R3.H1 := by
   intro p e
-  exact mf p e
+  constructor
+  · rintro ⟨hp, ⟨k, rfl⟩⟩
+    rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod, hp,
+      pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
+    norm_num
+  · rintro (hp | ⟨hp, ⟨k, rfl⟩⟩)
+    · simp [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod, hp]
+    · rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod, hp,
+        ← two_mul, pow_mul, Nat.pow_mod]
+      norm_num

@@ -29,14 +29,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a296999.main := by
     by_cases hn : 24 ≤ n
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 24 := ⟨n - 24, by omega⟩
       have h := Eall m
-      rw [if_pos (show 0 ≤ m + 24 by omega), if_pos (show 1 ≤ m + 24 by omega), if_pos (show 2 ≤ m + 24 by omega), if_pos (show 3 ≤ m + 24 by omega), if_pos (show 4 ≤ m + 24 by omega), if_pos (show 5 ≤ m + 24 by omega), if_pos (show 6 ≤ m + 24 by omega), if_pos (show 7 ≤ m + 24 by omega), if_pos (show 8 ≤ m + 24 by omega), if_pos (show 9 ≤ m + 24 by omega), if_pos (show 10 ≤ m + 24 by omega), if_pos (show 11 ≤ m + 24 by omega), if_pos (show 13 ≤ m + 24 by omega), if_pos (show 14 ≤ m + 24 by omega), if_pos (show 15 ≤ m + 24 by omega), if_pos (show 16 ≤ m + 24 by omega), if_pos (show 17 ≤ m + 24 by omega), if_pos (show 18 ≤ m + 24 by omega), if_pos (show 19 ≤ m + 24 by omega), if_pos (show 20 ≤ m + 24 by omega), if_pos (show 21 ≤ m + 24 by omega), if_pos (show 22 ≤ m + 24 by omega), if_pos (show 23 ≤ m + 24 by omega), if_pos (show 24 ≤ m + 24 by omega)]
-      rw [show m + 24 - 0 = m + 24 from rfl, show m + 24 - 1 = m + 23 from rfl, show m + 24 - 2 = m + 22 from rfl, show m + 24 - 3 = m + 21 from rfl, show m + 24 - 4 = m + 20 from rfl, show m + 24 - 5 = m + 19 from rfl, show m + 24 - 6 = m + 18 from rfl, show m + 24 - 7 = m + 17 from rfl, show m + 24 - 8 = m + 16 from rfl, show m + 24 - 9 = m + 15 from rfl, show m + 24 - 10 = m + 14 from rfl, show m + 24 - 11 = m + 13 from rfl, show m + 24 - 13 = m + 11 from rfl, show m + 24 - 14 = m + 10 from rfl, show m + 24 - 15 = m + 9 from rfl, show m + 24 - 16 = m + 8 from rfl, show m + 24 - 17 = m + 7 from rfl, show m + 24 - 18 = m + 6 from rfl, show m + 24 - 19 = m + 5 from rfl, show m + 24 - 20 = m + 4 from rfl, show m + 24 - 21 = m + 3 from rfl, show m + 24 - 22 = m + 2 from rfl, show m + 24 - 23 = m + 1 from rfl, show m + 24 - 24 = m + 0 from rfl]
-      simp only [Nat.reduceEqDiff, if_false, add_zero, sub_zero]
+      simp only [Nat.reduceSubDiff, Nat.reduceEqDiff, le_add_iff_nonneg_left, zero_le, if_true, if_false, add_zero, sub_zero]
       simp only [add_zero] at h
       linarith [h]
     · interval_cases n <;> norm_num [a]
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 24 := ⟨n - 24, by omega⟩
     have h := Eall m
-    rw [show m + 24 - 1 = m + 23 from rfl, show m + 24 - 2 = m + 22 from rfl, show m + 24 - 3 = m + 21 from rfl, show m + 24 - 4 = m + 20 from rfl, show m + 24 - 5 = m + 19 from rfl, show m + 24 - 6 = m + 18 from rfl, show m + 24 - 7 = m + 17 from rfl, show m + 24 - 8 = m + 16 from rfl, show m + 24 - 9 = m + 15 from rfl, show m + 24 - 10 = m + 14 from rfl, show m + 24 - 11 = m + 13 from rfl, show m + 24 - 13 = m + 11 from rfl, show m + 24 - 14 = m + 10 from rfl, show m + 24 - 15 = m + 9 from rfl, show m + 24 - 16 = m + 8 from rfl, show m + 24 - 17 = m + 7 from rfl, show m + 24 - 18 = m + 6 from rfl, show m + 24 - 19 = m + 5 from rfl, show m + 24 - 20 = m + 4 from rfl, show m + 24 - 21 = m + 3 from rfl, show m + 24 - 22 = m + 2 from rfl, show m + 24 - 23 = m + 1 from rfl, show m + 24 - 24 = m + 0 from rfl]
+    simp only [Nat.reduceSubDiff, add_zero] at h ⊢
     linarith

@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R7_H2_R1
+open Finset
 
 /-!
 # Direct proof of Erdos101.erdos_101.R3.H2.R7.H2.R1.H1
@@ -48,13 +49,13 @@ private lemma line_mem_four_of_subset {S U : Finset ℝ²} {L : AffineSubspace �
     L ∈ linesWithPointsFor 4 (U : Set ℝ²) := by
   have hfilt : U.filter (fun p => p ∈ L) = S.filter (fun p => p ∈ L) := by
     ext p
-    simp only [Finset.mem_filter]
-    exact ⟨fun ⟨hpU, hpL⟩ => ⟨hUS hpU, hpL⟩, fun h => ⟨hsub (Finset.mem_filter.mpr h), h.2⟩⟩
+    simp only [mem_filter]
+    exact ⟨fun ⟨hpU, hpL⟩ => ⟨hUS hpU, hpL⟩, fun h => ⟨hsub (mem_filter.mpr h), h.2⟩⟩
   have hcard4 : (U.filter (fun p => p ∈ L)).card = 4 := hfilt ▸ four_points hL
   have htwo : 1 < (U.filter (fun p => p ∈ L)).card := by omega
-  obtain ⟨p, hp, q, hq, hpq⟩ := Finset.one_lt_card.mp htwo
-  obtain ⟨hpU, hpL⟩ := Finset.mem_filter.mp hp
-  obtain ⟨hqU, hqL⟩ := Finset.mem_filter.mp hq
+  obtain ⟨p, hp, q, hq, hpq⟩ := one_lt_card.mp htwo
+  obtain ⟨hpU, hpL⟩ := mem_filter.mp hp
+  obtain ⟨hqU, hqL⟩ := mem_filter.mp hq
   refine ⟨⟨p, hpU, q, hqU, hpq, line_through hL hpL hqL hpq⟩, ?_⟩
   have he : (L : Set ℝ²) ∩ (U : Set ℝ²) = ((U.filter (fun x => x ∈ L) : Finset ℝ²) : Set ℝ²) := by
     ext x; simp [and_comm]
@@ -68,17 +69,17 @@ private lemma pencil_card_le {T : Finset ℝ²} {L4 : Finset (AffineSubspace ℝ
   have hpick : ∀ L ∈ P, ∃ q ∈ T, q ∈ L ∧ q ≠ a := by
     intro L hL
     have h4 : (T.filter (fun q => q ∈ L)).card = 4 :=
-      four_points (hL4 L (Finset.mem_filter.mp hL).1)
+      four_points (hL4 L (mem_filter.mp hL).1)
     have hgt1 : 1 < (T.filter (fun q => q ∈ L)).card := by omega
-    obtain ⟨q1, hq1, q2, hq2, hne⟩ := Finset.one_lt_card.mp hgt1
+    obtain ⟨q1, hq1, q2, hq2, hne⟩ := one_lt_card.mp hgt1
     by_cases h1 : q1 = a
-    · exact ⟨q2, (Finset.mem_filter.mp hq2).1, (Finset.mem_filter.mp hq2).2, fun h2 => hne (h1.trans h2.symm)⟩
-    · exact ⟨q1, (Finset.mem_filter.mp hq1).1, (Finset.mem_filter.mp hq1).2, h1⟩
+    · exact ⟨q2, (mem_filter.mp hq2).1, (mem_filter.mp hq2).2, fun h2 => hne (h1.trans h2.symm)⟩
+    · exact ⟨q1, (mem_filter.mp hq1).1, (mem_filter.mp hq1).2, h1⟩
   let f : AffineSubspace ℝ ℝ² → ℝ² := fun L =>
     if hL : L ∈ P then Classical.choose (hpick L hL) else 0
   have hf_sub : P.image f ⊆ T := by
     intro q hq
-    obtain ⟨L, hL, rfl⟩ := Finset.mem_image.mp hq
+    obtain ⟨L, hL, rfl⟩ := mem_image.mp hq
     simpa [f, dif_pos hL] using (Classical.choose_spec (hpick L hL)).1
   have hf_inj : Set.InjOn f (P : Set (AffineSubspace ℝ ℝ²)) := by
     intro L1 hL1 L2 hL2 heq
@@ -92,13 +93,13 @@ private lemma pencil_card_le {T : Finset ℝ²} {L4 : Finset (AffineSubspace ℝ
       have : q = Classical.choose (hpick L2 hL2) := heq.trans hf2
       rw [this]; exact h2.2.1
     have hqa : q ≠ a := by simpa [q, hf1] using h1.2.2
-    have haL1 : a ∈ L1 := (Finset.mem_filter.mp hL1).2
-    have haL2 : a ∈ L2 := (Finset.mem_filter.mp hL2).2
-    have e1 := line_through (hL4 L1 (Finset.mem_filter.mp hL1).1) hqL1 haL1 hqa
-    have e2 := line_through (hL4 L2 (Finset.mem_filter.mp hL2).1) hqL2 haL2 hqa
+    have haL1 : a ∈ L1 := (mem_filter.mp hL1).2
+    have haL2 : a ∈ L2 := (mem_filter.mp hL2).2
+    have e1 := line_through (hL4 L1 (mem_filter.mp hL1).1) hqL1 haL1 hqa
+    have e2 := line_through (hL4 L2 (mem_filter.mp hL2).1) hqL2 haL2 hqa
     exact e1.symm.trans e2
-  rw [← Finset.card_image_of_injOn hf_inj]
-  exact Finset.card_le_card hf_sub
+  rw [← card_image_of_injOn hf_inj]
+  exact card_le_card hf_sub
 
 end Erdos101R3H2R7H2R1H1Proof
 
@@ -116,12 +117,12 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R7_H2_R1.H1 := by
   have hhitB_le : hitB.card ≤ B.card * T.card := by
     have hsub : hitB ⊆ B.biUnion (fun a => L4.filter (fun L => a ∈ L)) := by
       intro L hL
-      obtain ⟨hLL4, a, haB, haL⟩ := Finset.mem_filter.mp hL
-      exact Finset.mem_biUnion.mpr ⟨a, haB, Finset.mem_filter.mpr ⟨hLL4, haL⟩⟩
+      obtain ⟨hLL4, a, haB, haL⟩ := mem_filter.mp hL
+      exact mem_biUnion.mpr ⟨a, haB, mem_filter.mpr ⟨hLL4, haL⟩⟩
     calc
-      hitB.card ≤ (B.biUnion (fun a => L4.filter (fun L => a ∈ L))).card := Finset.card_le_card hsub
-      _ ≤ ∑ a ∈ B, (L4.filter (fun L => a ∈ L)).card := Finset.card_biUnion_le
-      _ ≤ ∑ _a ∈ B, T.card := Finset.sum_le_sum fun a _ =>
+      hitB.card ≤ (B.biUnion (fun a => L4.filter (fun L => a ∈ L))).card := card_le_card hsub
+      _ ≤ ∑ a ∈ B, (L4.filter (fun L => a ∈ L)).card := card_biUnion_le
+      _ ≤ ∑ _a ∈ B, T.card := sum_le_sum fun a _ =>
         Erdos101R3H2R7H2R1H1Proof.pencil_card_le hL4mem a
       _ = B.card * T.card := by simp
   let U : Finset ℝ² := T \ B
@@ -130,9 +131,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R7_H2_R1.H1 := by
     have hsub : L4 ⊆ A0 ∪ hitB := by
       intro L hL
       by_cases hh : L ∈ hitB
-      · exact Finset.mem_union_right _ hh
-      · exact Finset.mem_union_left _ (Finset.mem_sdiff.mpr ⟨hL, hh⟩)
-    exact (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+      · exact mem_union_right _ hh
+      · exact mem_union_left _ (mem_sdiff.mpr ⟨hL, hh⟩)
+    exact (card_le_card hsub).trans (card_union_le _ _)
   have h2sB : 2 * s * B.card ≤ T.card := by
     have hsq : (2 * s * B.card) ^ 2 ≤ T.card ^ 2 := by nlinarith
     nlinarith
@@ -142,34 +143,34 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R7_H2_R1.H1 := by
     nlinarith
   have hA0_lines : ∀ L ∈ A0, L ∈ linesWithPointsFor 4 (U : Set ℝ²) := by
     intro L hL
-    obtain ⟨hLL4, hnot⟩ := Finset.mem_sdiff.mp hL
-    refine Erdos101R3H2R7H2R1H1Proof.line_mem_four_of_subset Finset.sdiff_subset (hL4mem L hLL4) ?_
+    obtain ⟨hLL4, hnot⟩ := mem_sdiff.mp hL
+    refine Erdos101R3H2R7H2R1H1Proof.line_mem_four_of_subset sdiff_subset (hL4mem L hLL4) ?_
     intro p hp
-    obtain ⟨hpT, hpL⟩ := Finset.mem_filter.mp hp
-    refine Finset.mem_sdiff.mpr ⟨hpT, fun hpB => hnot (Finset.mem_filter.mpr ⟨hLL4, p, hpB, hpL⟩)⟩
+    obtain ⟨hpT, hpL⟩ := mem_filter.mp hp
+    refine mem_sdiff.mpr ⟨hpT, fun hpB => hnot (mem_filter.mpr ⟨hLL4, p, hpB, hpL⟩)⟩
   let restr : Finset ℝ² → Finset (AffineSubspace ℝ ℝ²) := fun W =>
     A0.filter (fun L => U.filter (fun p => p ∈ L) ⊆ W)
   let feas : Finset ℝ² → Prop := fun W =>
     2 * T.card ^ 2 ≤ (4 * s) * (restr W).card + (U.card - W.card) * T.card
   let dom : Finset (Finset ℝ²) := U.powerset.filter feas
   have hinit : U ∈ dom := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr Finset.Subset.rfl, ?_⟩
+    refine mem_filter.mpr ⟨mem_powerset.mpr Subset.rfl, ?_⟩
     have hreq : restr U = A0 := by
       ext L
-      simp only [restr, Finset.mem_filter, and_iff_left_iff_imp]
-      intro _; exact Finset.filter_subset _ U
+      simp only [restr, mem_filter, and_iff_left_iff_imp]
+      intro _; exact filter_subset _ U
     dsimp [feas]
     rw [hreq, Nat.sub_self, zero_mul, add_zero]
     linarith
-  obtain ⟨U', hU'dom, hU'min⟩ := Finset.exists_min_image dom Finset.card ⟨U, hinit⟩
-  obtain ⟨hU'pow, hU'feas⟩ := Finset.mem_filter.mp hU'dom
-  have hU'sub : U' ⊆ U := Finset.mem_powerset.mp hU'pow
+  obtain ⟨U', hU'dom, hU'min⟩ := exists_min_image dom card ⟨U, hinit⟩
+  obtain ⟨hU'pow, hU'feas⟩ := mem_filter.mp hU'dom
+  have hU'sub : U' ⊆ U := mem_powerset.mp hU'pow
   let A' : Finset (AffineSubspace ℝ ℝ²) := restr U'
   have hA'lines : ∀ L ∈ A', L ∈ linesWithPointsFor 4 (U' : Set ℝ²) := by
     intro L hL
-    obtain ⟨hLA0, hsub⟩ := Finset.mem_filter.mp hL
+    obtain ⟨hLA0, hsub⟩ := mem_filter.mp hL
     exact Erdos101R3H2R7H2R1H1Proof.line_mem_four_of_subset hU'sub (hA0_lines L hLA0) hsub
-  have hUleT : U.card ≤ T.card := Finset.card_le_card Finset.sdiff_subset
+  have hUleT : U.card ≤ T.card := card_le_card sdiff_subset
   have hA'card : T.card ^ 2 ≤ (4 * s) * A'.card := by
     have h1 : 2 * T.card ^ 2 ≤ (4 * s) * A'.card + (U.card - U'.card) * T.card := hU'feas
     have h2 : (U.card - U'.card) * T.card ≤ T.card ^ 2 := by
@@ -181,26 +182,26 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R7_H2_R1.H1 := by
   by_contra hlt
   push Not at hlt
   let W := U'.erase p
-  have hWcard : W.card + 1 = U'.card := Finset.card_erase_add_one hpU'
-  have hWsub : W ⊆ U := (Finset.erase_subset _ _).trans hU'sub
+  have hWcard : W.card + 1 = U'.card := card_erase_add_one hpU'
+  have hWsub : W ⊆ U := (erase_subset _ _).trans hU'sub
   have hpart : A' ⊆ restr W ∪ A'.filter (fun L => p ∈ L) := by
     intro L hL
     by_cases hpL : p ∈ L
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hL, hpL⟩)
-    · refine Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hL).1, ?_⟩)
+    · exact mem_union_right _ (mem_filter.mpr ⟨hL, hpL⟩)
+    · refine mem_union_left _ (mem_filter.mpr ⟨(mem_filter.mp hL).1, ?_⟩)
       intro q hq
-      have hqU' : q ∈ U' := (Finset.mem_filter.mp hL).2 hq
-      have hqp : q ≠ p := fun h => hpL (h ▸ (Finset.mem_filter.mp hq).2)
-      exact Finset.mem_erase.mpr ⟨hqp, hqU'⟩
+      have hqU' : q ∈ U' := (mem_filter.mp hL).2 hq
+      have hqp : q ≠ p := fun h => hpL (h ▸ (mem_filter.mp hq).2)
+      exact mem_erase.mpr ⟨hqp, hqU'⟩
   have hcard_le : A'.card ≤ (restr W).card + (A'.filter (fun L => p ∈ L)).card :=
-    (Finset.card_le_card hpart).trans (Finset.card_union_le _ _)
-  have hU'leU : U'.card ≤ U.card := Finset.card_le_card hU'sub
+    (card_le_card hpart).trans (card_union_le _ _)
+  have hU'leU : U'.card ≤ U.card := card_le_card hU'sub
   have hdef_inc : U.card - W.card = (U.card - U'.card) + 1 := by omega
   have hfeasW : feas W := by
     have h1 : 2 * T.card ^ 2 ≤ (4 * s) * A'.card + (U.card - U'.card) * T.card := hU'feas
     change 2 * T.card ^ 2 ≤ (4 * s) * (restr W).card + (U.card - W.card) * T.card
     rw [hdef_inc]
     nlinarith
-  have hWdom : W ∈ dom := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hWsub, hfeasW⟩
+  have hWdom : W ∈ dom := mem_filter.mpr ⟨mem_powerset.mpr hWsub, hfeasW⟩
   have hmin := hU'min W hWdom
   omega

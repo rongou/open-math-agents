@@ -1,75 +1,51 @@
 import OMAStatements.S_oeis_a338885
+import Mathlib
 
-/-!
-# A diagonal lattice rectangle of width 655
+-- Disproof of the A338885 conjecture "the smallest number in row n is A228286(n)".
+-- Credit: @journeyseeker29-dotcom
+-- Counterexample n = 655 = 21 * 31 + 2 * 2. The lattice rectangle with corner (0, 42) and edges
+-- u = (651, -42), v = (4, 62) (u . v = 2604 - 2604 = 0) has vertices (0,42), (651,0), (655,62), (4,104):
+-- it touches all four sides of the 655 x 104 rectangle, so 104 is in row 655. But A228286(655) = 115:
+-- x + y*z < 105 with x*y + z = 655 forces x, y < 105, and a finite check excludes all of those.
+-- In general row n = { pr + qt : pq + rt = n } (p, q, r, t >= 1) while A228286(n) is the case t = 1;
+-- the first n where they differ is 655 (found by computer search; next 845, 909, 1019, ...).
 
-The rectangle has height 104, as also recorded in pull request #55450. To bound the value in A228286, fix the
-positive integer `y`. Among positive `x,z` with `x*y+z=655`, the
-quantity `x+y*z` is minimized at `x=654/y`. Thus the finite certificate
-uses one arithmetic inequality per possible `y`.
--/
+namespace OMA.JsA338885Disproof
 
-namespace OMA.A338885
+open OMA.S_oeis_a338885
 
-open S_oeis_a338885
-
-private theorem small_height : (104 : ℕ) ∈ row 655 := by
-  change Touches 655 104
-  let p : ℤ × ℤ := (0, 42)
-  let u : ℤ × ℤ := (4, -42)
-  let v : ℤ × ℤ := (651, 62)
-  refine ⟨p, u, v, by decide, by decide, by decide, ?_, ?_, ?_, ?_, ?_⟩
-  · intro q hq
-    simp only [verts, List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl <;> decide
-  · exact ⟨p, by simp [verts], by decide⟩
-  · exact ⟨p + u + v, by simp [verts], by decide⟩
-  · exact ⟨p + u, by simp [verts], by decide⟩
-  · exact ⟨p + v, by simp [verts], by decide⟩
-
-private theorem finite_floor_bound :
-    ∀ y : Fin 105, 0 < y.val →
-      104 < 654 / y.val + y.val * (655 - (654 / y.val) * y.val) := by
+lemma mem104 : (104 : ℕ) ∈ row 655 := by
+  show Touches 655 104
+  refine ⟨((0 : ℤ), (42 : ℤ)), ((651 : ℤ), (-42 : ℤ)), ((4 : ℤ), (62 : ℤ)), ?_⟩
   decide
 
-private theorem cost_bound {x y z : ℕ} (hx : 0 < x) (hy : 0 < y) (hz : 0 < z)
-    (hm : x * y + z = 655) : 104 < x + y * z := by
-  by_contra! hsmall
-  have hyle : y ≤ 104 := by
-    have hz' : 1 ≤ z := hz
-    have hyz : y ≤ y * z := by simpa using Nat.mul_le_mul_left y hz'
-    omega
-  let u := 654 / y
-  let v := 655 - u * y
-  have hxu : x ≤ u := (Nat.le_div_iff_mul_le hy).2 (by omega)
-  have huv : u * y + v = 655 := by
-    apply Nat.add_sub_of_le
-    exact (Nat.div_mul_le_self _ _).trans (by decide)
-  let d := u - x
-  have hux : x + d = u := Nat.add_sub_of_le hxu
-  have hprod : x * y + d * y = u * y := by rw [← Nat.add_mul, hux]
-  have hshift : v + d * y = z := by omega
-  have hy' : 1 ≤ y := hy
-  have hd₁ : d ≤ d * y := by simpa using Nat.mul_le_mul_left d hy'
-  have hd₂ : d * y ≤ y * (d * y) := by simpa using Nat.mul_le_mul_right (d * y) hy'
-  have hfloor : 104 < u + y * v :=
-    finite_floor_bound ⟨y, Nat.lt_succ_of_le hyle⟩ hy
-  have hminimal : u + y * v ≤ x + y * z := by
-    rw [← hshift, Nat.mul_add, ← hux]
-    omega
-  exact (not_lt_of_ge hsmall) (hfloor.trans_le hminimal)
+set_option maxRecDepth 100000 in
+lemma key : ∀ x < 105, ∀ y < 105, 0 < x → 0 < y → x * y < 655 →
+    105 ≤ x + y * (655 - x * y) := by
+  decide +kernel
 
-theorem disproof : ¬ (type_of% @S_oeis_a338885.main) := by
-  intro h
-  have hle := (h 655 (by decide)).1.2 small_height
-  have hn : (sums 655).Nonempty :=
-    ⟨655, 1, 1, 654, by decide, by decide, by decide, by decide, by decide⟩
-  have hgt : 105 ≤ b 655 := by
-    apply le_csInf hn
-    rintro m ⟨x,y,z,hx,hy,hz,hm,rfl⟩
-    exact cost_bound hx hy hz hm
+lemma b655 : 105 ≤ b 655 := by
+  have hne : (sums 655).Nonempty := ⟨655, 1, 1, 654, by norm_num, by norm_num, by norm_num,
+    by norm_num, by norm_num⟩
+  obtain ⟨x, y, z, hx, hy, hz, he, hs⟩ := Nat.sInf_mem hne
+  unfold b
+  rw [hs]
+  by_contra hlt
+  push Not at hlt
+  have hyz : y ≤ y * z := Nat.le_mul_of_pos_right y hz
+  have hx' : x < 105 := by omega
+  have hy' : y < 105 := by omega
+  have hxy : x * y < 655 := by omega
+  have hz' : z = 655 - x * y := by omega
+  have := key x hx' y hy' hx hy hxy
+  rw [← hz'] at this
   omega
 
-end OMA.A338885
+end OMA.JsA338885Disproof
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a338885.main) := OMA.A338885.disproof
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a338885.main) := by
+  intro h
+  have h1 := (h 655 (by norm_num)).1
+  have hle : OMA.S_oeis_a338885.b 655 ≤ 104 := h1.2 OMA.JsA338885Disproof.mem104
+  have := OMA.JsA338885Disproof.b655
+  omega

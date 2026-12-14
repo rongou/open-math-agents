@@ -102,16 +102,12 @@ end R344598
 theorem OMA.solution : type_of% @OMA.S_oeis_a344598.main := by
   intro n hn
   rw [R344598.lhs n hn, R344598.rhs]
-  have e1 : ∑ k ∈ Finset.range n, ((Nat.gcd (k + 1) n : ℕ) : ℤ) =
-      ∑ d ∈ n.divisors, (Nat.totient d : ℤ) * ((n / d : ℕ) : ℤ) := by
-    exact_mod_cast R344598.pillai n (by omega)
-  have e2 : ∑ d ∈ n.divisors, (Nat.totient d : ℤ) = n := by exact_mod_cast Nat.sum_totient n
+  have e1 := congrArg ((↑) : ℕ → ℤ) (R344598.pillai n (by omega))
+  have e2 := congrArg ((↑) : ℕ → ℤ) (Nat.sum_totient n)
   have e3 := R344598.p2 n
   have e4 := R344598.refl n
-  have e5 : ∑ d ∈ n.divisors, (Nat.totient d : ℤ) * (2 * ((n / d : ℕ) : ℤ) - 1) =
-      2 * ∑ d ∈ n.divisors, (Nat.totient d : ℤ) * ((n / d : ℕ) : ℤ) - ∑ d ∈ n.divisors, (Nat.totient d : ℤ) := by
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun d _ => by ring
-  rw [e5]
-  simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum] at e3 ⊢
+  simp only [Nat.cast_sum, Nat.cast_mul] at e1 e2
+  simp only [mul_sub, mul_one,
+    show ∀ a b : ℤ, a * (2 * b) = 2 * (a * b) from fun a b => mul_left_comm a 2 b,
+    Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum] at e3 ⊢
   linarith

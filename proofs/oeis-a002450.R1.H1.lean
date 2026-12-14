@@ -8,37 +8,38 @@ so it is odd with `3x + 1 = 2^e`. Since `x ≠ 1`, `e ≥ 4`, and `e` is even be
 open OMA.S_oeis_a002450
 
 theorem OMA.solution : OMA.R_oeis_a002450_R1.H1 := by
-  intro n s _ hnp hs
+  intro n s _ j hs
   classical
-  have hex : ∃ t, ∃ e : ℕ, collatz^[t] n = 2 ^ e := ⟨s, hs⟩
-  have htspec : ∃ e : ℕ, collatz^[Nat.find hex] n = 2 ^ e := Nat.find_spec hex
-  have hts : Nat.find hex ≤ s := Nat.find_min' hex hs
-  have ht0 : Nat.find hex ≠ 0 := by
+  have b : ∃ t, ∃ e : ℕ, collatz^[t] n = 2 ^ e := ⟨s, hs⟩
+  have a := Nat.find_spec b
+  have o : Nat.find b ≤ s := Nat.find_min' b hs
+  have d : Nat.find b ≠ 0 := by
     intro h0
-    rw [h0] at htspec
-    obtain ⟨e, he⟩ := htspec
-    exact hnp ⟨e, by simpa using he⟩
-  obtain ⟨m, hm⟩ : ∃ m, Nat.find hex = m + 1 := ⟨Nat.find hex - 1, by omega⟩
-  have hmin : ¬ ∃ e : ℕ, collatz^[m] n = 2 ^ e := Nat.find_min hex (by omega)
-  rw [hm] at htspec hts
-  obtain ⟨e, he⟩ := htspec
-  rw [Function.iterate_succ_apply'] at he
+    rw [h0] at a
+    obtain ⟨e, q⟩ := a
+    exact j ⟨e, by simpa using q⟩
+  obtain ⟨m, k⟩ : ∃ m, Nat.find b = m + 1 := ⟨Nat.find b - 1, by omega⟩
+  have c : ¬ ∃ e : ℕ, collatz^[m] n = 2 ^ e := Nat.find_min b (by omega)
+  rw [k] at a o
+  obtain ⟨e, q⟩ := a
+  rw [Function.iterate_succ_apply'] at q
   set x := collatz^[m] n with hx
-  unfold collatz at he
-  split_ifs at he with hpar
+  unfold collatz at q
+  split_ifs at q with p
   · exfalso
-    exact hmin ⟨e + 1, by rw [pow_succ]; omega⟩
+    exact c ⟨e + 1, by rw [pow_succ]; omega⟩
   · -- `x` is odd and `3x + 1 = 2^e`
-    have hx1 : x ≠ 1 := fun h => hmin ⟨0, by rw [h]; rfl⟩
-    have he4 : 4 ≤ e := by
-      by_contra hlt
-      push Not at hlt
+    have f : x ≠ 1 := fun h => c ⟨0, by rw [h]; rfl⟩
+    have g : 4 ≤ e := by
+      by_contra i
+      push Not at i
       interval_cases e <;> omega
-    rcases Nat.even_or_odd e with ⟨k, hk⟩ | ⟨k, hk⟩
+    rcases Nat.even_or_odd e with ⟨k, l⟩ | ⟨k, l⟩
     · refine ⟨m, k, by omega, by omega, ?_⟩
-      have : (4 : ℕ) ^ k = 2 ^ e := by rw [hk, ← two_mul, pow_mul]; norm_num
+      have : 4 ^ k = 2 ^ e := by rw [l, ← two_mul, pow_mul]; norm_num
       omega
     · exfalso
-      have h3 : (2 : ℕ) ^ e % 3 = 2 := by
-        rw [hk, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]; norm_num
+      have m : 2 ^ e % 3 = 2 := by
+        rw [l, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]; norm_num
       omega
+

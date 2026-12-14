@@ -1,119 +1,134 @@
 import OMAStatements.S_mo_409036
 import Mathlib
 
-open Polynomial
+-- Problem: Compact expression for triples of subsets with total sum zero
+-- Upstream: formal-conjectures statements/mo-409036.lean:0 (declaration OMA.S_mo_409036.main)
+-- Credit: @shenxicao (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-theorem OMA.m409_prod {G : Type*} [AddCommGroup G] (s : Finset G) :
-    ∏ x ∈ s, (monomial 1 (AddMonoidAlgebra.single x 1) : Polynomial (AddMonoidAlgebra ℕ G)) =
-      monomial s.card (AddMonoidAlgebra.single (∑ x ∈ s, x) 1) := by
+/-!
+Finite case: expanding `∏ₓ (1 + t·X^x)` with `Finset.prod_one_add` shows that the coefficient of
+`t^k` is `∑_{|S| = k} X^{ΣS}`. Cubing gives `∑_{A,B,C} X^{ΣA + ΣB + ΣC}` over triples of `k`-sets,
+and the coefficient at `0` counts the triples whose total is zero.
+
+Infinite case: for `k = 0` the only triple is `(∅, ∅, ∅)`. For `k ≥ 1` the triples inject into
+`(Finset G)³`, which has cardinality `#G`. Conversely fix a `(k-1)`-set `E` with sum `e`, pick
+`d` so that `w = -3e - d ∉ E`, and send each `g` outside a finite set to
+`(insert g E, insert (d - g) E, insert w E)`; this is injective and has total zero.
+-/
+
+open scoped BigOperators
+
+namespace OMA.T409
+open OMA.S_mo_409036
+
+lemma prod_mono {G : Type} [AddCommGroup G] (t : Finset G) :
+    ∏ i ∈ t, Polynomial.monomial 1 (AddMonoidAlgebra.single i (1 : ℕ)) =
+      Polynomial.monomial t.card (AddMonoidAlgebra.single (∑ i ∈ t, i) 1) := by
   classical
-  induction s using Finset.induction_on with
+  induction t using Finset.induction_on with
   | empty =>
-    rw [Finset.prod_empty, Finset.card_empty, Finset.sum_empty, Polynomial.monomial_zero_left,
-      ← AddMonoidAlgebra.one_def, map_one]
+    rw [Finset.prod_empty, Finset.card_empty, Finset.sum_empty, ← AddMonoidAlgebra.one_def,
+      Polynomial.monomial_zero_left, map_one]
   | insert a s ha ih =>
     rw [Finset.prod_insert ha, ih, Polynomial.monomial_mul_monomial,
       AddMonoidAlgebra.single_mul_single, Finset.card_insert_of_notMem ha, Finset.sum_insert ha,
-      mul_one, add_comm 1]
+      add_comm 1 s.card, mul_one]
 
-theorem OMA.m409_coeff {G : Type} [AddCommGroup G] [Fintype G] (k : ℕ) :
-    (OMA.S_mo_409036.generating (G := G)).coeff k =
-      ∑ S ∈ (Finset.univ : Finset G).powersetCard k, AddMonoidAlgebra.single (∑ x ∈ S, x) 1 := by
+lemma gen_coeff {G : Type} [AddCommGroup G] [Fintype G] (k : ℕ) :
+    (generating (G := G)).coeff k =
+      ∑ t ∈ Finset.powersetCard k (Finset.univ : Finset G),
+        AddMonoidAlgebra.single (∑ x ∈ t, x) (1 : ℕ) := by
   classical
-  have h : (OMA.S_mo_409036.generating (G := G)) =
-      ∑ t ∈ (Finset.univ : Finset G).powerset,
-        monomial t.card (AddMonoidAlgebra.single (∑ x ∈ t, x) 1) := by
-    unfold OMA.S_mo_409036.generating
-    rw [show (∏ x : G, (1 + monomial 1 (AddMonoidAlgebra.single x (1 : ℕ)))) =
-        ∏ x : G, (monomial 1 (AddMonoidAlgebra.single x (1 : ℕ)) + 1) from
-        Finset.prod_congr rfl (fun _ _ => add_comm _ _)]
-    rw [Finset.prod_add (fun x : G => (monomial 1 (AddMonoidAlgebra.single x (1 : ℕ)) :
-      Polynomial (AddMonoidAlgebra ℕ G))) (fun _ => 1) Finset.univ]
-    refine Finset.sum_congr rfl (fun t _ => ?_)
-    rw [OMA.m409_prod, Finset.prod_const_one, mul_one]
-  rw [h, Polynomial.finsetSum_coeff]
+  unfold generating
+  have h := Finset.prod_one_add (R := Polynomial (AddMonoidAlgebra ℕ G))
+    (f := fun x : G => Polynomial.monomial 1 (AddMonoidAlgebra.single x (1 : ℕ))) Finset.univ
+  rw [h]
+  simp_rw [prod_mono]
+  rw [Polynomial.finsetSum_coeff]
   simp only [Polynomial.coeff_monomial]
-  rw [Finset.powersetCard_eq_filter, Finset.sum_filter]
+  rw [← Finset.sum_filter, Finset.powersetCard_eq_filter]
 
-theorem OMA.m409_part1 (G : Type) [AddCommGroup G] [Fintype G] (k : ℕ) :
-    Nat.card (OMA.S_mo_409036.Triples G k) =
-      (((OMA.S_mo_409036.generating (G := G)).coeff k) ^ 3).coeff 0 := by
+lemma part1 (G : Type) [AddCommGroup G] [Fintype G] (k : ℕ) :
+    Nat.card (Triples G k) = (((generating (G := G)).coeff k) ^ 3).coeff 0 := by
   classical
-  rw [OMA.m409_coeff]
-  set P := (Finset.univ : Finset G).powersetCard k with hP
-  have hcube : (∑ S ∈ P, AddMonoidAlgebra.single (∑ x ∈ S, x) (1 : ℕ)) ^ 3 =
-      ∑ p ∈ P ×ˢ P ×ˢ P, AddMonoidAlgebra.single
-        ((∑ x ∈ p.1, x) + (∑ x ∈ p.2.1, x) + (∑ x ∈ p.2.2, x)) (1 : ℕ) := by
-    rw [pow_three, Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.sum_product]
-    refine Finset.sum_congr rfl (fun S _ => ?_)
-    rw [Finset.sum_product]
-    refine Finset.sum_congr rfl (fun T _ => ?_)
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun U _ => ?_)
-    simp only [AddMonoidAlgebra.single_mul_single, mul_one, add_assoc]
-  rw [hcube, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [gen_coeff]
+  set T : Finset (Finset G) := Finset.powersetCard k (Finset.univ : Finset G) with hT
+  have hcube : (∑ t ∈ T, AddMonoidAlgebra.single (∑ x ∈ t, x) (1 : ℕ)) ^ 3 =
+      ∑ p ∈ T ×ˢ T ×ˢ T, AddMonoidAlgebra.single (total p) 1 := by
+    simp only [pow_three, Finset.sum_mul, Finset.mul_sum, Finset.sum_product,
+      AddMonoidAlgebra.single_mul_single, mul_one, total, add_assoc]
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
+      Finset.sum_congr rfl fun c _ => ?_
+    congr 1
+    abel
+  rw [hcube, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
   simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  rw [Finset.sum_boole, Nat.cast_id, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  refine congrArg Finset.card ?_
+  rw [← Finset.card_filter, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  congr 1
   ext p
-  rw [Finset.mem_filter]
-  simp [hP, Finset.mem_powersetCard, OMA.S_mo_409036.total, and_assoc]
+  simp [hT, Finset.mem_powersetCard, and_assoc]
 
-theorem OMA.m409_pair {G : Type} [AddCommGroup G] [Infinite G] (k : ℕ) (hk : 1 ≤ k) (t : G) :
-    ∃ B C : Finset G, B.card = k ∧ C.card = k ∧ (∑ x ∈ B, x) + (∑ x ∈ C, x) = t := by
-  classical
-  obtain ⟨F, hF⟩ := Infinite.exists_subset_card_eq G (k - 1)
-  set c := (∑ x ∈ F, x) + (∑ x ∈ F, x)
-  obtain ⟨x, hx⟩ := Infinite.exists_notMem_finset (F ∪ F.image (fun z => t - c - z))
-  rw [Finset.mem_union, not_or, Finset.mem_image] at hx
-  obtain ⟨hxF, hxI⟩ := hx
-  have hyF : t - c - x ∉ F := by
-    intro hy; exact hxI ⟨t - c - x, hy, by abel⟩
-  refine ⟨insert x F, insert (t - c - x) F, ?_, ?_, ?_⟩
-  · rw [Finset.card_insert_of_notMem hxF, hF]; omega
-  · rw [Finset.card_insert_of_notMem hyF, hF]; omega
-  · rw [Finset.sum_insert hxF, Finset.sum_insert hyF]
-    simp only [c]; abel
-
-theorem OMA.m409_part2 (G : Type) [AddCommGroup G] [Infinite G] (k : ℕ) :
-    Cardinal.mk (OMA.S_mo_409036.Triples G k) = if k = 0 then 1 else Cardinal.mk G := by
+lemma part2 (G : Type) [AddCommGroup G] [Infinite G] (k : ℕ) :
+    Cardinal.mk (Triples G k) = if k = 0 then 1 else Cardinal.mk G := by
   classical
   split_ifs with hk
   · subst hk
     rw [Cardinal.eq_one_iff_unique]
-    refine ⟨⟨fun a b => Subtype.ext ?_⟩, ⟨⟨(∅, ∅, ∅), by simp [OMA.S_mo_409036.total]⟩⟩⟩
-    obtain ⟨h1, h2, h3, -⟩ := a.2
-    obtain ⟨g1, g2, g3, -⟩ := b.2
-    rw [Finset.card_eq_zero] at h1 h2 h3 g1 g2 g3
-    exact Prod.ext (h1.trans g1.symm) (Prod.ext (h2.trans g2.symm) (h3.trans g3.symm))
+    refine ⟨⟨fun p q => Subtype.ext ?_⟩, ⟨⟨(∅, ∅, ∅), by simp [total]⟩⟩⟩
+    obtain ⟨p, hp1, hp2, hp3, -⟩ := p
+    obtain ⟨q, hq1, hq2, hq3, -⟩ := q
+    rw [Finset.card_eq_zero] at hp1 hp2 hp3 hq1 hq2 hq3
+    exact Prod.ext (hp1.trans hq1.symm) (Prod.ext (hp2.trans hq2.symm) (hp3.trans hq3.symm))
   · apply le_antisymm
-    · calc Cardinal.mk (OMA.S_mo_409036.Triples G k)
-          ≤ Cardinal.mk (Finset G × Finset G × Finset G) := Cardinal.mk_subtype_le _
+    · calc Cardinal.mk (Triples G k) ≤ Cardinal.mk (Finset G × Finset G × Finset G) :=
+            Cardinal.mk_subtype_le _
         _ = Cardinal.mk G := by
-          simp only [Cardinal.mk_prod, Cardinal.lift_id]
-          rw [Cardinal.mk_finset_of_infinite,
-            Cardinal.mul_eq_self (Cardinal.aleph0_le_mk G),
-            Cardinal.mul_eq_self (Cardinal.aleph0_le_mk G)]
-    · have hk1 : 1 ≤ k := Nat.one_le_iff_ne_zero.mpr hk
-      obtain ⟨F, hF⟩ := Infinite.exists_subset_card_eq G (k - 1)
-      have hlt : Cardinal.mk (F : Set G) < Cardinal.mk G :=
-        lt_of_lt_of_le (Cardinal.lt_aleph0_of_finite _) (Cardinal.aleph0_le_mk G)
-      rw [← Cardinal.mk_compl_of_infinite (F : Set G) hlt]
-      choose B C hB hC hBC using fun t : G => OMA.m409_pair k hk1 t
-      let f : ((F : Set G)ᶜ : Set G) → OMA.S_mo_409036.Triples G k := fun g =>
-        ⟨(insert g.1 F, B (-(∑ x ∈ insert g.1 F, x)), C (-(∑ x ∈ insert g.1 F, x))), by
-          refine ⟨?_, hB _, hC _, ?_⟩
-          · rw [Finset.card_insert_of_notMem (fun hh => g.2 (Finset.mem_coe.mpr hh)), hF]; omega
-          · simp only [OMA.S_mo_409036.total]
-            rw [add_assoc, hBC]; abel⟩
-      apply Cardinal.mk_le_of_injective (f := f)
-      intro g h hgh
-      have h1 := congrArg (fun p => p.1.1) hgh
-      simp only [f] at h1
-      have hg : g.1 ∈ insert h.1 F := by rw [← h1]; exact Finset.mem_insert_self _ _
-      rcases Finset.mem_insert.mp hg with e | e
-      · exact Subtype.ext e
-      · exact absurd (Finset.mem_coe.mpr e) g.2
+            simp only [Cardinal.mk_prod, Cardinal.lift_id, Cardinal.mk_finset_of_infinite]
+            rw [Cardinal.mul_eq_self (Cardinal.aleph0_le_mk G),
+              Cardinal.mul_eq_self (Cardinal.aleph0_le_mk G)]
+    · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+      obtain ⟨E, hE⟩ := Infinite.exists_subset_card_eq G m
+      set e := ∑ x ∈ E, x with he
+      obtain ⟨d, hd⟩ := Infinite.exists_notMem_finset (E.image (fun x => -(e + e + e) - x))
+      set w := -(e + e + e) - d with hw
+      have hwE : w ∉ E := by
+        intro h
+        apply hd
+        rw [Finset.mem_image]
+        exact ⟨w, h, by rw [hw]; abel⟩
+      set S : Finset G := E ∪ E.image (fun x => d - x) with hS
+      have key : ∀ g : G, g ∉ S → g ∉ E ∧ d - g ∉ E := by
+        intro g hg
+        refine ⟨fun h => hg (Finset.mem_union_left _ h), fun h => hg ?_⟩
+        apply Finset.mem_union_right
+        rw [Finset.mem_image]
+        exact ⟨d - g, h, by abel⟩
+      let f : ((↑S : Set G)ᶜ : Set G) → Triples G (m + 1) := fun g =>
+        ⟨(insert g.1 E, insert (d - g.1) E, insert w E), by
+          have h1 := key g.1 g.2
+          refine ⟨by rw [Finset.card_insert_of_notMem h1.1, hE],
+            by rw [Finset.card_insert_of_notMem h1.2, hE],
+            by rw [Finset.card_insert_of_notMem hwE, hE], ?_⟩
+          simp only [total]
+          rw [Finset.sum_insert h1.1, Finset.sum_insert h1.2, Finset.sum_insert hwE, ← he, hw]
+          abel⟩
+      have hf : Function.Injective f := by
+        intro g g' hgg
+        have h1 := key g.1 g.2
+        have h1' := key g'.1 g'.2
+        have := congrArg (fun p : Triples G (m + 1) => p.1.1) hgg
+        simp only [f] at this
+        have hmem : g.1 ∈ insert g'.1 E := this ▸ Finset.mem_insert_self _ _
+        rw [Finset.mem_insert] at hmem
+        rcases hmem with h | h
+        · exact Subtype.ext h
+        · exact absurd h h1.1
+      calc Cardinal.mk G = Cardinal.mk ((↑S : Set G)ᶜ : Set G) :=
+            (Cardinal.mk_compl_finset_of_infinite S).symm
+        _ ≤ Cardinal.mk (Triples G (m + 1)) := Cardinal.mk_le_of_injective hf
+
+end OMA.T409
 
 theorem OMA.solution : type_of% @OMA.S_mo_409036.main :=
-  ⟨fun G _ _ k => OMA.m409_part1 G k, fun G _ _ k => OMA.m409_part2 G k⟩
+  ⟨OMA.T409.part1, OMA.T409.part2⟩

@@ -2,39 +2,32 @@ import OMAStatements.S_mo_137688
 import Mathlib
 open CategoryTheory OMA.S_mo_137688
 namespace OMA.M137688
-private structure Obj (I : Type) (s : I → Type) where idx : I
-private instance {I} {s : I → Type} : Category (Obj I s) where
+structure Obj (I : Type) (s : I → Type) where idx : I
+instance {I} {s : I → Type} : Category (Obj I s) where
   Hom x y := s x.idx → s y.idx
   id _ := id
   comp f g := g ∘ f
-private def D {I J} (s : I → Type) (t : J → Type) : Dist (Obj I s) (Obj J t) where
+def D {I J} (s : I → Type) (t : J → Type) : Dist (Obj I s) (Obj J t) where
   val x y := s x.idx → t y.idx
   act f g p := g ∘ p ∘ f
   ident _ := rfl
   comp _ _ _ _ _ := rfl
-private def C {I J} (s : I → Type) (t : J → Type) (j : J) (i : ∀ x, s x → t j) (r : ∀ x, t j → s x) (hr : ∀ x a, r x (i x a) = a) : CompositeHom (D s t) (D t s) where
+def C {I J} (s : I → Type) (t : J → Type) (j : J) (i : ∀ x, s x → t j) (r : ∀ x, t j → s x) (hr : ∀ x a, r x (i x a) = a) : CompositeHom (D s t) (D t s) where
   pair p q := q ∘ p
   natural _ _ _ _ := rfl
   slide _ _ _ := rfl
   univ x y T d hd := by
     let b : Obj J t := ⟨j⟩
     let u : (x ⟶ y) → T := fun f => d b (i x.idx) (f ∘ r x.idx)
-    have fac : ∀ (c : Obj J t) (p : s x.idx → t c.idx) (q : t c.idx → s y.idx), u (q ∘ p) = d c p q := by
-      intro c p q
-      have h := @hd b c (p ∘ r x.idx) (i x.idx) q
-      change d c (fun a => p (r x.idx (i x.idx a))) q = u (q ∘ p) at h
-      simpa only [hr] using h.symm
-    refine ⟨u, fac, ?_⟩
-    intro v hv
-    funext f
+    refine ⟨u, fun c p q => by have h := @hd b c (p ∘ r x.idx) (i x.idx) q; change d c (fun a => p (r x.idx (i x.idx a))) q = u (q ∘ p) at h; simpa only [hr] using h.symm, ?_⟩
+    intro v hv; funext f
     have h := hv b (i x.idx) (f ∘ r x.idx)
-    change v (fun a => f (r x.idx (i x.idx a))) = u f at h
-    simpa only [hr] using h
-private def s (_ : Bool) := Bool
-private def t : Bool → Type | false => Bool | true => Fin 1
-private def i : ∀ x, t x → Bool | false => id | true => fun _ => false
-private def r : ∀ x, Bool → t x | false => id | true => fun _ => ⟨0, by decide⟩
-private theorem noiso (e : (⟨false⟩ : Obj Bool t) ≅ ⟨true⟩) : False := by
+    change v (fun a => f (r x.idx (i x.idx a))) = u f at h; simpa only [hr] using h
+def s (_ : Bool) := Bool
+def t : Bool → Type | false => Bool | true => Fin 1
+def i : ∀ x, t x → Bool | false => id | true => fun _ => false
+def r : ∀ x, Bool → t x | false => id | true => fun _ => ⟨0, by decide⟩
+theorem noiso (e : (⟨false⟩ : Obj Bool t) ≅ ⟨true⟩) : False := by
   have h := e.hom_inv_id
   have h₁ := congrFun (show e.inv ∘ e.hom = id from h) false
   have h₂ := congrFun (show e.inv ∘ e.hom = id from h) true

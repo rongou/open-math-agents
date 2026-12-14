@@ -63,146 +63,98 @@ private theorem eliminate (s : ℝ) (hs : 1 < s) (c : ℕ)
   · have h7 := h 1 3 4 1 3 4
     have h8 := h 1 3 4 2 3 4
     norm_num at h7 h8
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((1/3 : ℝ)) * h7 + ((-1/3 : ℝ)) * h8
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h1 := h 1 2 3 1 2 4
     norm_num at h0 h1
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((-1/2 : ℝ)) * h0 + ((3 : ℝ)) * h1
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h1 := h 1 2 3 1 2 4
     norm_num at h0 h1
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((1 : ℝ)) * h0 + ((-3 : ℝ)) * h1
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h6 := h 1 2 4 2 3 4
     have h7 := h 1 3 4 1 3 4
     norm_num at h6 h7
-    exfalso
-    have hzero : s = 0 := by linear_combination ((-1/3 : ℝ)) * h6 + ((1/6 : ℝ)) * h7
-    exact (show 0 < s by positivity).ne' hzero
+    nlinarith
   · have h4 := h 1 2 4 1 2 4
     have h5 := h 1 2 4 1 3 4
     norm_num at h4 h5
-    exfalso
-    have hzero : s = 0 := by linear_combination ((1/6 : ℝ)) * h4 + ((1/3 : ℝ)) * h5
-    exact (show 0 < s by positivity).ne' hzero
+    nlinarith
   · have h1 := h 1 2 3 1 2 4
     have h9 := h 2 3 4 2 3 4
     norm_num at h1 h9
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((-1 : ℝ)) * h1 + ((1/2 : ℝ)) * h9
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h2 := h 1 2 3 1 3 4
     have h7 := h 1 3 4 1 3 4
     norm_num at h2 h7
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((-15 : ℝ) + (4 : ℝ) * s ^ 1) * h2 + ((-1/2 : ℝ) + (-2 : ℝ) * s ^ 1) * h7
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h2 := h 1 2 3 1 3 4
     have h7 := h 1 3 4 1 3 4
     norm_num at h2 h7
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((-15 : ℝ) + (4 : ℝ) * s ^ 1) * h2 + ((-1/2 : ℝ) + (-2 : ℝ) * s ^ 1) * h7
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h3 := h 1 2 3 2 3 4
     have h7 := h 1 3 4 1 3 4
     norm_num at h3 h7
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((-1 : ℝ)) * h3 + ((1/2 : ℝ)) * h7
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h2 := h 1 2 3 1 3 4
     have h7 := h 1 3 4 1 3 4
     norm_num at h2 h7
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((9 : ℝ)) * h2 + ((-1/2 : ℝ) + (3 : ℝ) * s ^ 1) * h7
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h6 := h 1 2 4 2 3 4
     norm_num at h0 h6
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((1/12 : ℝ)) * h0 + ((-2/3 : ℝ)) * h6
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h9 := h 2 3 4 2 3 4
     norm_num at h0 h9
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((-41/4 : ℝ) + (11/4 : ℝ) * s ^ 1) * h0 + ((-1/2 : ℝ) + (33/4 : ℝ) * s ^ 1) * h9
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h3 := h 1 2 3 2 3 4
     have h8 := h 1 3 4 2 3 4
     norm_num at h3 h8
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((1/2 : ℝ) + (-1/6 : ℝ) * s ^ 1) * h3 + ((5/6 : ℝ) + (-1/6 : ℝ) * s ^ 1) * h8
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h6 := h 1 2 4 2 3 4
     have h9 := h 2 3 4 2 3 4
     norm_num at h6 h9
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((-26/3 : ℝ) + (7/3 : ℝ) * s ^ 1) * h6 + ((-29/6 : ℝ) + (7/2 : ℝ) * s ^ 1) * h9
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h1 := h 1 2 3 1 2 4
     norm_num at h0 h1
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((3/4 : ℝ)) * h0 + ((-2 : ℝ)) * h1
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h1 := h 1 2 3 1 2 4
     have h9 := h 2 3 4 2 3 4
     norm_num at h1 h9
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((-9 : ℝ)) * h1 + ((-1/2 : ℝ) + (3 : ℝ) * s ^ 1) * h9
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h3 := h 1 2 3 2 3 4
     norm_num at h3
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((1 : ℝ)) * h3
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h8 := h 1 3 4 2 3 4
     have h9 := h 2 3 4 2 3 4
     norm_num at h8 h9
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((3 : ℝ)) * h8 + ((-1/2 : ℝ)) * h9
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h3 := h 1 2 3 2 3 4
     have h4 := h 1 2 4 1 2 4
     norm_num at h3 h4
-    exfalso
-    have hzero : s ^ 2 = 0 := by linear_combination ((1/3 : ℝ)) * h3 + ((1/6 : ℝ)) * h4
-    exact (show 0 < s ^ 2 by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h1 := h 1 2 3 1 2 4
     norm_num at h0 h1
-    exfalso
-    have hzero : s ^ 2 = 0 := by linear_combination ((1/6 : ℝ)) * h0 + ((1/3 : ℝ)) * h1
-    exact (show 0 < s ^ 2 by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h4 := h 1 2 4 1 2 4
     norm_num at h0 h4
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((35/12 : ℝ) + (7/4 : ℝ) * s ^ 1 + (-13/12 : ℝ) * s ^ 2) * h0 + ((-1/2 : ℝ) + (-47/12 : ℝ) * s ^ 1 + (13/12 : ℝ) * s ^ 2) * h4
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h7 := h 1 3 4 1 3 4
     norm_num at h0 h7
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((61/8 : ℝ) + (37/8 : ℝ) * s ^ 1 + (-23/8 : ℝ) * s ^ 2) * h0 + ((-1/2 : ℝ) + (-69/8 : ℝ) * s ^ 1) * h7
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h4 := h 1 2 4 1 2 4
     norm_num at h0 h4
-    exfalso
-    have hzero : s = 0 := by linear_combination ((15/4 : ℝ) + (-1 : ℝ) * s ^ 1) * h0 + ((-1/2 : ℝ) + (-2 : ℝ) * s ^ 1) * h4
-    exact (show 0 < s by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h1 := h 1 2 3 1 2 4
     norm_num at h0 h1
-    exfalso
-    have hzero : s = 0 := by linear_combination ((-1/2 : ℝ) + (7/3 : ℝ) * s ^ 1) * h0 + ((-26/3 : ℝ) + (7/3 : ℝ) * s ^ 1) * h1
-    exact (show 0 < s by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h1 := h 1 2 3 1 2 4
     norm_num at h0 h1
@@ -211,44 +163,30 @@ private theorem eliminate (s : ℝ) (hs : 1 < s) (c : ℕ)
   · have h0 := h 1 2 3 1 2 3
     have h4 := h 1 2 4 1 2 4
     norm_num at h0 h4
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((-1/4 : ℝ) + (-7/6 : ℝ) * s ^ 1 + (1/3 : ℝ) * s ^ 2) * h0 + ((4/3 : ℝ)) * h4
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h0 := h 1 2 3 1 2 3
     have h2 := h 1 2 3 1 3 4
     norm_num at h0 h2
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((-35/2 : ℝ) + (25 : ℝ) * s ^ 1) * h0 + ((-1 : ℝ) + (30 : ℝ) * s ^ 1) * h2
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h4 := h 1 2 4 1 2 4
     have h6 := h 1 2 4 2 3 4
     norm_num at h4 h6
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((-1/4 : ℝ)) * h4 + ((-2 : ℝ)) * h6
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h3 := h 1 2 3 2 3 4
     have h5 := h 1 2 4 1 3 4
     norm_num at h3 h5
-    exfalso
-    have hzero : s = 0 := by linear_combination ((3/2 : ℝ)) * h3 + ((-1/2 : ℝ)) * h5
-    exact (show 0 < s by positivity).ne' hzero
+    nlinarith
   · have h1 := h 1 2 3 1 2 4
     have h2 := h 1 2 3 1 3 4
     norm_num at h1 h2
-    exfalso
-    have hzero : (1 : ℝ) = 0 := by linear_combination ((1 : ℝ)) * h1 + ((-6 : ℝ) + (6 : ℝ) * s ^ 1) * h2
-    exact (show 0 < (1 : ℝ) by positivity).ne' hzero
+    nlinarith
   · have h6 := h 1 2 4 2 3 4
     have h7 := h 1 3 4 1 3 4
     norm_num at h6 h7
-    exfalso
-    have hzero : s = 0 := by linear_combination ((-3 : ℝ)) * h6 + ((-1/2 : ℝ)) * h7
-    exact (show 0 < s by positivity).ne' hzero
+    nlinarith
   · have h9 := h 2 3 4 2 3 4
     norm_num at h9
-    exfalso
-    have hzero : s ^ 3 = 0 := by linear_combination ((1/4 : ℝ)) * h9
-    exact (show 0 < s ^ 3 by positivity).ne' hzero
+    nlinarith
 
 end
 
@@ -632,3 +570,4 @@ theorem OMA.solution : type_of% @Erdos91.erdos_91.variants.five := by
   refine ⟨f, ?_⟩
   have he : (f : ℝ² → ℝ²) ∘ p = q := funext hf
   rw [← hp, ← hq, ← Set.range_comp, he]
+

@@ -313,7 +313,7 @@ theorem recur : ∀ n : ℕ, 5 < n → (a n : ℤ) = 5 * a (n - 1) - 10 * a (n -
   intro n hn
   obtain ⟨j, rfl⟩ : ∃ j, n = j + 6 := ⟨n - 6, by omega⟩
   have h := a_rec_z j
-  simp only [show j + 6 - 1 = j + 5 by omega, show j + 6 - 2 = j + 4 by omega, show j + 6 - 3 = j + 3 by omega, show j + 6 - 4 = j + 2 by omega, show j + 6 - 5 = j + 1 by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   linear_combination h
 
 /-- Barker's g.f. -/
@@ -330,42 +330,12 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   ext n
   simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
   rcases n with _ | _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_1] <;> norm_num
-  · simp [a_1, a_2] <;> norm_num
-  · simp [a_1, a_2, a_3] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5] <;> norm_num
-  · have hz := a_rec_z (n + 0)
-    have hq : (a (n + 0 + 6) : ℚ) + 5 * (a (n + 0 + 2) : ℚ) + 10 * (a (n + 0 + 4) : ℚ) = (a (n + 0 + 1) : ℚ) + 10 * (a (n + 0 + 3) : ℚ) + 5 * (a (n + 0 + 5) : ℚ) := by
+  all_goals try (solve | simp [a_1, a_2, a_3, a_4, a_5] <;> norm_num)
+  · have hz := a_rec_z n
+    have hq : (a (n + 6) : ℚ) + 5 * (a (n + 2) : ℚ) + 10 * (a (n + 4) : ℚ) = (a (n + 1) : ℚ) + 10 * (a (n + 3) : ℚ) + 5 * (a (n + 5) : ℚ) := by
       exact_mod_cast hz
-    simp only [show n + 0 + 6 = n + 6 by omega, show n + 0 + 2 = n + 2 by omega, show n + 0 + 4 = n + 4 by omega, show n + 0 + 1 = n + 1 by omega, show n + 0 + 3 = n + 3 by omega, show n + 0 + 5 = n + 5 by omega] at hq
-    simp only [if_false, if_true, show ¬ (n + 6 = 0) by omega,
-      show 1 ≤ n + 6 by omega,
-      show ¬ (n + 6 - 1 = 0) by omega,
-      show n + 6 - 1 = n + 5 by omega,
-      show ¬ (n + 5 = 0) by omega,
-      show 2 ≤ n + 6 by omega,
-      show ¬ (n + 6 - 2 = 0) by omega,
-      show n + 6 - 2 = n + 4 by omega,
-      show ¬ (n + 4 = 0) by omega,
-      show 3 ≤ n + 6 by omega,
-      show ¬ (n + 6 - 3 = 0) by omega,
-      show n + 6 - 3 = n + 3 by omega,
-      show ¬ (n + 3 = 0) by omega,
-      show 4 ≤ n + 6 by omega,
-      show ¬ (n + 6 - 4 = 0) by omega,
-      show n + 6 - 4 = n + 2 by omega,
-      show ¬ (n + 2 = 0) by omega,
-      show 5 ≤ n + 6 by omega,
-      show ¬ (n + 6 - 5 = 0) by omega,
-      show n + 6 - 5 = n + 1 by omega,
-      show ¬ (n + 1 = 0) by omega,
-      show ¬ (n + 6 = 1) by omega,
-      show ¬ (n + 6 = 2) by omega,
-      show ¬ (n + 6 = 3) by omega,
-      show ¬ (n + 6 = 4) by omega,
-      show ¬ (n + 6 = 5) by omega]
+    simp only [Nat.succ_eq_add_one, Nat.add_assoc, Nat.reduceAdd]
+    simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
     linear_combination hq
 
 /-- Barker's conjectures: the g.f. and the recurrence. -/

@@ -2,49 +2,50 @@ import OMAReductions.R_oeis_a033093_R1_H2_R1
 
 open OMA.S_oeis_a033093
 
-private theorem binary_ones {l : List ℕ} (h : ∀ d ∈ l, d = 1) :
+private theorem z {l : List ℕ} (h : ∀ d ∈ l, d = 1) :
     Nat.ofDigits 2 l = 2 ^ l.length - 1 := by
   induction l with
   | nil => rfl
   | cons d l ih =>
-    have hd : d = 1 := h d (by simp)
-    have ht : ∀ x ∈ l, x = 1 := fun x hx => h x (by simp [hx])
-    have hp : 0 < (2 : ℕ) ^ l.length := by positivity
-    rw [Nat.ofDigits_cons, hd, ih ht, List.length_cons, pow_succ]
+    have c : d = 1 := h d (by simp)
+    have d : ∀ x ∈ l, x = 1 := fun x hx => h x (by simp [hx])
+    have e : 0 < (2 : ℕ) ^ l.length := by positivity
+    rw [Nat.ofDigits_cons, c, ih d, List.length_cons, pow_succ]
     omega
 
-private theorem two_base_zeros {b n : ℕ} (hb : 2 ≤ b) (hbn : b < n)
-    (hz : 0 ∈ Nat.digits b n) : 2 ≤ a n := by
-  let count (d : ℕ) := ((Nat.digits d n).filter (· = 0)).length
-  have hs : ({b, n} : Finset ℕ) ⊆ Finset.Icc 2 (n + 1) := by
+private theorem b {b n : ℕ} (f : 2 ≤ b) (g : b < n)
+    (h : 0 ∈ Nat.digits b n) : 2 ≤ a n := by
+  let i (d : ℕ) := ((Nat.digits d n).filter (· = 0)).length
+  have j : ({b, n} : Finset ℕ) ⊆ Finset.Icc 2 (n + 1) := by
     intro x hx
     simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_Icc] at hx ⊢
     omega
-  have hsum : count b + count n ≤ a n := by
-    simpa [Finset.sum_pair (ne_of_lt hbn), a, count] using
-      (Finset.sum_le_sum_of_subset (f := count) hs)
-  have hb0 : 1 ≤ count b := by
-    have hm : 0 ∈ (Nat.digits b n).filter (· = 0) := by simp [hz]
-    cases hf : (Nat.digits b n).filter (· = 0) with
-    | nil => simp [hf] at hm
-    | cons d l => simp [count, hf]
-  have hn0 : 1 ≤ count n :=
+  have k : i b + i n ≤ a n := by
+    simpa [Finset.sum_pair (ne_of_lt g), a, i] using
+      (Finset.sum_le_sum_of_subset (f := i) j)
+  have l : 1 ≤ i b := by
+    have m : 0 ∈ (Nat.digits b n).filter (· = 0) := by simp [h]
+    cases o : (Nat.digits b n).filter (· = 0) with
+    | nil => simp [o] at m
+    | cons d l => simp [i, o]
+  have p : 1 ≤ i n :=
     OMA.R_oeis_a033093_R1.zero_digit (by omega) (by omega) (dvd_refl n)
   omega
 
 theorem OMA.solution : OMA.R_oeis_a033093_R1_H2_R1.H1 := by
-  intro p hp hm hp2 _ _
-  have htwo : 2 < p := lt_of_le_of_ne hp.two_le (Ne.symm hp2)
-  have hz : 0 ∈ Nat.digits 2 p := by
+  intro p e m s _ _
+  have t : 2 < p := lt_of_le_of_ne e.two_le (Ne.symm s)
+  have h : 0 ∈ Nat.digits 2 p := by
     by_contra h0
-    have hall : ∀ d ∈ Nat.digits 2 p, d = 1 := by
-      intro d hd
-      have hlt := Nat.digits_lt_base (by decide : 1 < 2) hd
-      have hne : d ≠ 0 := fun he => h0 (he ▸ hd)
+    have v : ∀ d ∈ Nat.digits 2 p, d = 1 := by
+      intro d c
+      have w := Nat.digits_lt_base (by decide : 1 < 2) c
+      have x : d ≠ 0 := fun he => h0 (he ▸ c)
       omega
-    have he := binary_ones hall
+    have he := z v
     rw [Nat.ofDigits_digits] at he
-    exact hm _ he
-  have hge := two_base_zeros (b := 2) (by decide) htwo hz
+    exact m _ he
+  have y := b (b := 2) (by decide) t h
   omega
+
 

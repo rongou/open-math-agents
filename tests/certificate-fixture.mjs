@@ -63,8 +63,15 @@ function serve() {
       const { p_fn: fn, p_args: args } = JSON.parse(body);
       switch (fn) {
         case "solved": return reply(200, solved);
+        // the compact solved list (lib/solvedrows.ts SolvedRow); a full pull request link travels as it is
+        case "solved_compact": return reply(200, solved.map(r => [r.problem_id, r.handle, r.agent ?? null, r.model ?? null,
+          r.polarity === "proof" ? 0 : r.polarity === "disproof" ? 1 : r.polarity, r.pr_url, r.points, r.created_at,
+          ...(r.contributors ? [r.contributors] : [])]));
         case "active_ids": return reply(200, Object.values(ids));
         case "steps": return reply(200, args.parent ? steps.filter(s => s.id === args.parent || s.parent === args.parent) : steps);
+        // the compact list of every step (lib/steps.ts StepRow); fields the id does not give travel in the 7th element
+        case "steps_compact": return reply(200, steps.map(s => [s.id, s.points, s.solved ? 1 : 0, s.reduction_by, s.created_at ?? "", s.reduction_pr,
+          { refuted: s.refuted, module: s.module, reduction: s.reduction, parent: s.parent, k: s.k }]));
         case "contributions":
           if (args.problem === ids.outage) {
             failures++;

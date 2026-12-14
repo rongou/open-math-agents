@@ -1,184 +1,96 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R42_H1_R1_H1_R2
 
--- Copied from the accepted proof of step Erdos142.erdos_142.variants.lower.R42.H1.R1.H1.R1.H2.
-
-section
-namespace xl
-open Erdos142 Finset
-theorem Dp {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
-    S.IsAPOfLengthFree k ↔ ∀ a d : ℕ, 0 < d → ¬ (∀ i < k, a + i * d ∈ S) := by
-  constructor
-  · intro h a d hd yW
-    have hinj : Function.Injective (fun i : ℕ => a + i * d) := by
-      intro i j hij
-      have : i * d = j * d := by simpa using hij
-      exact Nat.eq_of_mul_eq_mul_right hd this
-    have E0 : Set.IsAPOfLength (((Finset.range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) (k : ℕ∞) := by
-      refine ⟨a, d, ?_, ?_⟩
-      · show Set.encard _ = _
-        rw [Set.encard_coe_eq_coe_finsetCard, card_image_of_injective _ hinj, card_range]
-      · ext x
-        simp [smul_eq_mul]
-    have uI : (((Finset.range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) ⊆ S := by
-      intro x hx
-      simp only [coe_image, coe_range, Set.mem_image, Set.mem_Iio] at hx
-      obtain ⟨i, hi, rfl⟩ := hx
-      exact yW i hi
-    have := h _ uI E0
-    have : k ≤ 1 := by exact_mod_cast this
-    omega
-  · intro h t ht E0
-    exfalso
-    obtain ⟨a, d, fE, heq⟩ := E0
-    rcases Nat.eq_zero_or_pos d with hd | hd
-    · subst hd
-      have : t = {a} := by
-        rw [heq]
-        ext x
-        simp only [smul_zero, add_zero, Set.mem_ofPred_eq, Set.mem_singleton_iff]
-        constructor
-        · rintro ⟨n, -, rfl⟩
-          rfl
-        · rintro rfl
-          exact ⟨0, by exact_mod_cast (by omega : 0 < k), rfl⟩
-      rw [this] at fE
-      simp at fE
-      have : k = 1 := by exact_mod_cast fE.symm
-      omega
-    · apply h a d hd
-      intro i hi
-      apply ht
-      rw [heq]
-      exact ⟨i, by exact_mod_cast hi, by simp [smul_eq_mul]⟩
-end xl
-end
-
-namespace OMAExt
-
-open Erdos142
-
-
-
-theorem ext (k : ℕ) (hk : 3 ≤ k) (P : Finset ℕ) (hP : (P : Set ℕ).IsAPOfLengthFree k) :
-    ∃ D : ℝ, 0 < D ∧ ∀ S : Finset ℕ, (S : Set ℕ).IsAPOfLengthFree k →
-      ∃ T : Finset ℕ, P ⊆ T ∧ (T : Set ℕ).IsAPOfLengthFree k ∧
-        (∑ x ∈ S, (x : ℝ)⁻¹) ≤ D * ∑ x ∈ T, (x : ℝ)⁻¹ := by
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, ∀ p ∈ P, p < m :=
-    ⟨P.sup id + 1, fun p hp => Nat.lt_succ_of_le (Finset.le_sup (f := id) hp)⟩
-  have hk2 : 2 ≤ k := by omega
-  rw [xl.Dp hk2] at hP
-  refine ⟨((4 * m + 1 : ℕ) : ℝ), by positivity, fun S hS => ?_⟩
-  rw [xl.Dp hk2] at hS
-  have hinj : Function.Injective (fun x : ℕ => (2 * m + 1) * x + 2 * m) := by
-    intro x y hxy
-    have h : (2 * m + 1) * x = (2 * m + 1) * y := by simpa using hxy
-    exact Nat.eq_of_mul_eq_mul_left (by omega) h
-  refine ⟨P ∪ S.image (fun x : ℕ => (2 * m + 1) * x + 2 * m), Finset.subset_union_left, ?_, ?_⟩
-  · rw [xl.Dp hk2]
-    intro a d hd h
-    have h' : ∀ i < k, a + i * d ∈ P ∨ ∃ x ∈ S, (2 * m + 1) * x + 2 * m = a + i * d := by
-      intro i hi
-      have hh := h i hi
-      rw [Finset.mem_coe, Finset.mem_union, Finset.mem_image] at hh
-      exact hh
-    have h0 := h' 0 (by omega)
-    have h1 := h' 1 (by omega)
-    have h2 := h' 2 (by omega)
-    simp only [zero_mul, add_zero, one_mul] at h0 h1
-    rcases h0 with h0 | ⟨x0, hx0, e0⟩
-    · have hm0 := hm a h0
-      have hb1 : a + d ∈ P := by
-        rcases h1 with h1 | ⟨x1, hx1, e1⟩
-        · exact h1
-        · exfalso
-          rcases h2 with h2 | ⟨x2, hx2, e2⟩
-          · have := hm _ h2
-            omega
-          · have e4 : (2 * m + 1) * (2 * x1 + 1) = 2 * ((2 * m + 1) * x1) + (2 * m + 1) := by ring
-            have e3 : (2 * m + 1) * (2 * x1) = 2 * ((2 * m + 1) * x1) := by ring
-            rcases Nat.lt_or_ge (2 * x1) x2 with hlt | hge
-            · have h5 : (2 * m + 1) * (2 * x1 + 1) ≤ (2 * m + 1) * x2 :=
-                Nat.mul_le_mul_left _ (Nat.succ_le_of_lt hlt)
-              omega
-            · have h5 : (2 * m + 1) * x2 ≤ (2 * m + 1) * (2 * x1) := Nat.mul_le_mul_left _ hge
-              omega
-      have hall : ∀ n, n + 1 < k → a + n * d ∈ P ∧ a + (n + 1) * d ∈ P := by
-        intro n
-        induction n with
-        | zero =>
-          intro _
-          simpa using ⟨h0, hb1⟩
-        | succ n ih =>
-          intro hn
-          obtain ⟨p1, p2⟩ := ih (by omega)
-          refine ⟨p2, ?_⟩
-          rcases h' (n + 1 + 1) hn with h3 | ⟨x3, hx3, e3⟩
-          · exact h3
-          · exfalso
-            have q1 := hm _ p1
-            have q2 := hm _ p2
-            have r1 : (n + 1) * d = n * d + d := by ring
-            have r2 : (n + 1 + 1) * d = n * d + d + d := by ring
-            omega
-      apply hP a d hd
-      intro i hi
-      rcases Nat.eq_zero_or_pos i with rfl | hi0
-      · simpa using h0
-      · obtain ⟨n, rfl⟩ : ∃ n, i = n + 1 := ⟨i - 1, by omega⟩
-        exact (hall n hi).2
-    · have hc1 : ∃ x1 ∈ S, (2 * m + 1) * x1 + 2 * m = a + d := by
-        rcases h1 with h1 | h1
-        · have := hm _ h1
-          omega
-        · exact h1
-      obtain ⟨x1, hx1, e1⟩ := hc1
-      have hlt : x0 < x1 := by
-        by_contra hge
-        have h5 : (2 * m + 1) * x1 ≤ (2 * m + 1) * x0 := Nat.mul_le_mul_left _ (not_lt.mp hge)
-        omega
-      obtain ⟨e, rfl⟩ : ∃ e, x1 = x0 + e := ⟨x1 - x0, by omega⟩
-      have he : 0 < e := by omega
-      have hd' : d = (2 * m + 1) * e := by
-        have h5 : (2 * m + 1) * (x0 + e) = (2 * m + 1) * x0 + (2 * m + 1) * e := Nat.mul_add _ _ _
-        omega
-      subst hd'
-      apply hS x0 e he
-      intro i hi
-      rcases h' i hi with h3 | ⟨x3, hx3, e3⟩
-      · have := hm _ h3
-        omega
-      · have h6 : x3 = x0 + i * e := by
-          apply Nat.eq_of_mul_eq_mul_left (show 0 < 2 * m + 1 by omega)
-          have r : i * ((2 * m + 1) * e) = (2 * m + 1) * (i * e) := by ring
-          rw [Nat.mul_add]
-          omega
-        rw [← h6]
-        exact hx3
-  · have hsub : ∑ x ∈ S.image (fun x : ℕ => (2 * m + 1) * x + 2 * m), ((x : ℕ) : ℝ)⁻¹
-        ≤ ∑ x ∈ P ∪ S.image (fun x : ℕ => (2 * m + 1) * x + 2 * m), ((x : ℕ) : ℝ)⁻¹ :=
-      Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_right
-        (fun x _ _ => by positivity)
-    rw [Finset.sum_image (fun x _ y _ h => hinj h)] at hsub
-    calc ∑ x ∈ S, (x : ℝ)⁻¹
-        ≤ ∑ x ∈ S, ((4 * m + 1 : ℕ) : ℝ) * ((((2 * m + 1) * x + 2 * m : ℕ)) : ℝ)⁻¹ := by
-          apply Finset.sum_le_sum
-          intro x _
-          rcases Nat.eq_zero_or_pos x with rfl | hx
-          · rw [Nat.cast_zero, inv_zero]
-            positivity
-          · have hx1 : (1 : ℝ) ≤ x := by exact_mod_cast hx
-            have hx0 : (0 : ℝ) < x := by linarith
-            have hpos : (0 : ℝ) < (((2 * m + 1) * x + 2 * m : ℕ) : ℝ) := by
-              exact_mod_cast Nat.add_pos_left (Nat.mul_pos (by omega) hx) _
-            rw [← div_eq_mul_inv, inv_eq_one_div, div_le_div_iff₀ hx0 hpos]
-            push_cast
-            nlinarith [mul_nonneg (Nat.cast_nonneg m : (0 : ℝ) ≤ m) (sub_nonneg.mpr hx1)]
-      _ = ((4 * m + 1 : ℕ) : ℝ) * ∑ x ∈ S, ((((2 * m + 1) * x + 2 * m : ℕ)) : ℝ)⁻¹ := by
-          rw [Finset.mul_sum]
-      _ ≤ _ := mul_le_mul_of_nonneg_left hsub (by positivity)
-
-end OMAExt
-
+open OMA.R_Erdos142_erdos_142_variants_lower_R42
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R42_H1_R1_H1_R2.H2 := by
+  classical
   intro k hk P hP
-  exact OMAExt.ext k hk P hP
+  let m := P.sup id
+  let c := (k+1)*m+1
+  let b := 2*c
+  let f (x : ℕ) := b*x+c
+  have hc : 0 < c := by dsimp [c]; omega
+  have hb : 0 < b := by dsimp [b]; omega
+  have hmc : m < c := by dsimp [c]; rw [Nat.add_mul]; simp
+  have hp {x} (hx : x ∈ P) : x ≤ m := Finset.le_sup (f := id) hx
+  have hf : Function.Injective f := by
+    intro x y h
+    exact Nat.eq_of_mul_eq_mul_left hb (Nat.add_right_cancel h)
+  refine ⟨((b+c : ℕ) : ℝ), by positivity, ?_⟩
+  intro S hS
+  let T := P ∪ S.image f
+  refine ⟨T, Finset.subset_union_left, ?_, ?_⟩
+  · apply (apFree_iff (by omega)).2
+    rintro ⟨a,d,hd,h⟩
+    have mem (i : ℕ) (hi : i < k) := Finset.mem_union.mp (h i hi : a+i*d ∈ T)
+    have large {x} (hx : x ∈ S.image f) : c ≤ x := by
+      obtain ⟨y,_,rfl⟩ := Finset.mem_image.mp hx
+      dsimp [f]; omega
+    rcases mem 1 (by omega) with h1 | h1
+    · have hsmall := hp h1
+      simp at hsmall
+      apply (apFree_iff (by omega)).1 hP
+      refine ⟨a,d,hd,fun i hi => ?_⟩
+      rcases mem i hi with hiP | hiS
+      · exact hiP
+      have hbig := large hiS
+      have hprod := Nat.mul_le_mul (Nat.le_of_lt hi) (show d ≤ m by omega)
+      dsimp [c] at hbig
+      rw [Nat.add_mul] at hbig
+      simp at hbig
+      omega
+    · obtain ⟨v,hv,ev⟩ := Finset.mem_image.mp h1
+      simp [f] at ev
+      have third : a+2*d ∈ S.image f := by
+        rcases mem 2 (by omega) with p | p
+        · have := hp p
+          omega
+        · exact p
+      obtain ⟨w,hw,ew⟩ := Finset.mem_image.mp third
+      change b*w+c = a+2*d at ew
+      have hvw : v ≤ w := by
+        by_contra! hn
+        have := Nat.mul_lt_mul_of_pos_left hn hb
+        omega
+      let e := w-v
+      have he : v+e=w := by dsimp [e]; omega
+      rw [← he, Nat.mul_add] at ew
+      have de : d=b*e := by omega
+      have amod : a % b = c := by
+        have eq : a+b*e=b*v+c := by omega
+        have hh := congrArg (fun z => z % b) eq
+        simpa [Nat.add_mod, Nat.mod_eq_of_lt (show c < b by dsimp [b]; omega)] using hh
+      have ca : c ≤ a := amod ▸ Nat.mod_le a b
+      have allImg (i : ℕ) (hi : i < k) : a+i*d ∈ S.image f := by
+        rcases mem i hi with p | p
+        · have := hp p
+          omega
+        · exact p
+      obtain ⟨u,hu,eu⟩ := Finset.mem_image.mp (allImg 0 (by omega))
+      simp at eu
+      apply (apFree_iff (by omega)).1 hS
+      have epos : 0 < e := by
+        by_contra! hz
+        have ez : e = 0 := by omega
+        rw [ez, Nat.mul_zero] at de
+        omega
+      refine ⟨u,e,epos,fun i hi => ?_⟩
+      obtain ⟨x,hx,ex⟩ := Finset.mem_image.mp (allImg i hi)
+      have eq : x=u+i*e := hf (by rw [ex, ← eu,de]; dsimp [f]; ring)
+      exact eq ▸ hx
+  · calc
+      _ ≤ ∑ x ∈ S, ((b+c : ℕ) : ℝ) * ((f x : ℕ) : ℝ)⁻¹ := by
+        apply Finset.sum_le_sum
+        intro x hx
+        by_cases hz : x=0
+        · subst x; simp; positivity
+        have hxpos : (0:ℝ) < x := by exact_mod_cast Nat.pos_of_ne_zero hz
+        have hfx : (0:ℝ) < f x := by exact_mod_cast (show 0 < b*x+c by omega)
+        rw [← one_div, ← div_eq_mul_inv, div_le_div_iff₀ hxpos hfx]
+        have hz' := Nat.mul_le_mul_left c (show 1 ≤ x by omega)
+        dsimp [f]
+        exact_mod_cast (show 1*(b*x+c) ≤ (b+c)*x by rw [Nat.add_mul]; omega)
+      _ = ((b+c : ℕ) : ℝ) * ∑ x ∈ S.image f, (x : ℝ)⁻¹ := by
+        rw [Finset.mul_sum, Finset.sum_image (fun _ _ _ _ h => hf h)]
+      _ ≤ _ := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        exact Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_right (by intros; positivity)

@@ -1,662 +1,426 @@
 import OMAStatements.S_oeis_a361321
-import Mathlib.Tactic
 
-/-!
-# Every nonprime squarefree number occurs in A361321
-
-Write `r n` for the sequence. Suppose a nonprime squarefree `c` never occurs and say that a term
-*shares* if it has a prime in common with `c`.
-
-1. The first term with a prime factor above a bound `Q` is a product `l * q` of two primes, and
-   every earlier term is at most `2 * Q * Q`.
-2. Every prime divides infinitely many terms.
-3. Late enough, a sharing term that follows a non-sharing one is divisible by `c`, since otherwise
-   `c` itself would be chosen next. Hence sharing terms come in runs of length at most two, headed
-   by a multiple of `c`. If `F` heads a run and `p` divides `c`, then `F / p` was admissible when
-   `F` was chosen, so it occurred earlier, and it is the second term of some run. Distinct pairs
-   `(F, p)` give distinct quotients, so with two primes `p` there are only boundedly many runs.
-   Therefore all late terms share.
-4. Then the product of two large primes never occurs either, so all late terms share with it too.
-   A late term `l * q` as in step 1 cannot share with both.
--/
-
-namespace Yellow361
-
-open Finset
-
-/-- The defining properties of the sequence, with the indices shifted. -/
-structure Greedy (r : ℕ → ℕ) : Prop where
-  zero : r 0 = 1
-  one : r 1 = 6
-  adm : ∀ n, Squarefree (r (n + 2)) ∧ ¬ (r (n + 2)).Prime ∧ (∀ i < n + 2, r i ≠ r (n + 2)) ∧
-    ¬ Nat.Coprime (r (n + 2)) (r (n + 1)) ∧ Nat.Coprime (r (n + 2)) (r n) ∧
-    ¬ r (n + 2) ∣ r (n + 1)
-  least : ∀ n m, Squarefree m → ¬ m.Prime → (∀ i < n + 2, r i ≠ m) →
-    ¬ Nat.Coprime m (r (n + 1)) → Nat.Coprime m (r n) → ¬ m ∣ r (n + 1) → r (n + 2) ≤ m
-
-variable {r : ℕ → ℕ}
-
-lemma sf (h : Greedy r) : ∀ n, Squarefree (r n)
-  | 0 => by rw [h.zero]; exact squarefree_one
-  | 1 => by
-    rw [h.one, show (6 : ℕ) = 2 * 3 by norm_num]
-    exact (Nat.squarefree_mul (by norm_num)).mpr
-      ⟨Nat.prime_two.squarefree, Nat.prime_three.squarefree⟩
-  | n + 2 => (h.adm n).1
-
-lemma pos (h : Greedy r) (n : ℕ) : 0 < r n :=
-  Nat.pos_of_ne_zero (sf h n).ne_zero
-
-lemma inj (h : Greedy r) : Function.Injective r := by
-  have key : ∀ i j, i < j → r i ≠ r j := by
-    intro i j hij
-    match j, hij with
-    | 1, hij =>
-      have : i = 0 := by omega
-      rw [this, h.zero, h.one]
-      norm_num
-    | n + 2, hij => exact (h.adm n).2.2.1 i hij
-  intro i j e
-  rcases lt_trichotomy i j with c | c | c
-  · exact absurd e (key i j c)
-  · exact c
-  · exact absurd e.symm (key j i c)
-
-lemma large (h : Greedy r) (c : ℕ) : ∃ N, ∀ n ≥ N, c < r n := by
-  have fin : {n | r n ≤ c}.Finite :=
-    (Set.finite_Iic c).preimage (inj h).injOn
-  obtain ⟨N, hN⟩ := fin.bddAbove
-  refine ⟨N + 1, fun n hn => ?_⟩
-  by_contra hc
-  have : n ≤ N := hN (show r n ≤ c by omega)
+open OMA.S_oeis_a361321
+namespace A361
+abbrev C (b c : ℕ) (l : List ℕ) : Set ℕ :=
+  {m | P m ∧ m ∉ b :: c :: l ∧ 1 < m.gcd b ∧ m.Coprime c ∧ ¬ m ∣ b}
+lemma gcdgt {p x y : ℕ} (hp : 1 < p) (hx : 0 < x) (h₁ : p ∣ x) (h₂ : p ∣ y) : 1 < x.gcd y := lt_of_lt_of_le hp (Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ hx) (Nat.dvd_gcd h₁ h₂))
+lemma boundList {q : ℕ} {l : List ℕ} (h : q ∈ l) : q ≤ l.sum := by
+  induction l with
+  | nil => simp at h
+  | cons x xs ih =>
+    rcases List.mem_cons.mp h with rfl | h
+    · simp
+    · have := ih h
+      simp only [List.sum_cons]
+      omega
+lemma cNonempty {b c : ℕ} (l : List ℕ) (bs : Squarefree b) (cn : c ≠ 0) (nd : ¬ b ∣ c) : (C b c l).Nonempty := by
+  obtain ⟨p,hp,hpb,hpc⟩ : ∃ p, p.Prime ∧ p ∣ b ∧ ¬ p ∣ c := by
+    by_contra! h
+    apply nd
+    rw [← Nat.prod_primeFactors_of_squarefree bs]
+    apply (Nat.prod_primeFactors_dvd_iff cn).2
+    intro p hp
+    exact Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hp, h p (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp), cn⟩
+  obtain ⟨q,hq,hqp⟩ := Nat.exists_infinite_primes ((b :: c :: l).sum + 1)
+  have hbq : b < q := by simp only [List.sum_cons] at hq; omega
+  have hcq : c < q := by simp only [List.sum_cons] at hq; omega
+  have hpq := (Nat.le_of_dvd bs.ne_zero.bot_lt hpb).trans_lt hbq
+  have hqnd (x : ℕ) (hx : x ≠ 0) (hxq : x < q) : ¬ q ∣ x := fun hd => hxq.not_ge (Nat.le_of_dvd hx.bot_lt hd)
+  have d : q ∣ p*q := dvd_mul_left _ _
+  refine ⟨p*q, ⟨(Nat.squarefree_mul ((Nat.coprime_primes hp hqp).mpr hpq.ne)).mpr ⟨hp.squarefree,hqp.squarefree⟩, Nat.not_prime_mul hp.ne_one hqp.ne_one⟩, ?_, gcdgt hp.one_lt (Nat.mul_pos hp.pos hqp.pos) (dvd_mul_right _ _) hpb, (hp.coprime_iff_not_dvd.mpr hpc).mul_left (hqp.coprime_iff_not_dvd.mpr (hqnd c cn hcq)), fun h => hqnd b bs.ne_zero hbq (d.trans h)⟩
+  intro h
+  have := boundList h
+  have := Nat.le_of_dvd (Nat.mul_pos hp.pos hqp.pos) d
   omega
+lemma stepOf {n b c : ℕ} {l : List ℕ} (h : build (n+2) = b :: c :: l) :
+    build (n+3) = sInf (C b c l) :: build (n+2) := by
+  conv_lhs => rw [build,h]
+  rw [h]
+lemma shape (n : ℕ) : ∃ l, build (n+2) = a (n+2) :: a (n+1) :: l := by
+  induction n with
+  | zero => exact ⟨[],rfl⟩
+  | succ n ih =>
+    obtain ⟨l,h⟩ := ih
+    have step := stepOf h
+    have he : a (n+3) = sInf (C (a (n+2)) (a (n+1)) l) := by simp [a,step]
+    exact ⟨a (n+1) :: l, by rw [show n+1+2 = n+3 from rfl, he, step, h]⟩
+lemma headStep (n : ℕ) : build (n+2) = a (n+2) :: build (n+1) := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    obtain ⟨l,h⟩ := shape n
+    have step := stepOf h
+    have he : a (n+3) = sInf (C (a (n+2)) (a (n+1)) l) := by simp [a,step]
+    exact step.trans (congrArg (fun x => x :: build (n+2)) he.symm)
+lemma memBuild (n m : ℕ) : m ∈ build (n+1) ↔ ∃ j ≤ n, a (j+1) = m := by
+  induction n with
+  | zero => simp [build,a,eq_comm]
+  | succ n ih =>
+    rw [show n+1+1 = n+2 from rfl, headStep, List.mem_cons, ih]
+    constructor
+    · rintro (h | ⟨j,hj,he⟩)
+      · exact ⟨n+1,le_rfl,h.symm⟩
+      · exact ⟨j,by omega,he⟩
+    · rintro ⟨j,hj,he⟩
+      by_cases e : j = n+1
+      · subst j; exact Or.inl he.symm
+      · exact Or.inr ⟨j,by omega,he⟩
+lemma pOne : P 1 := ⟨squarefree_one, by norm_num⟩
+lemma pSix : P 6 := by
+  refine ⟨Nat.squarefree_iff_prime_squarefree.mpr ?_, by norm_num⟩
+  intro p hp hd
+  have h := Nat.le_of_dvd (by norm_num : 0 < 6) hd
+  have hp2 := hp.two_le
+  have e : p = 2 := by nlinarith
+  simp [e] at hd
+lemma stepChosen (n : ℕ) {l : List ℕ} (h : build (n+2) = a (n+2) :: a (n+1) :: l)
+    (bs : Squarefree (a (n+2))) (cn : a (n+1) ≠ 0) (nd : ¬ a (n+2) ∣ a (n+1)) :
+    a (n+3) ∈ C (a (n+2)) (a (n+1)) l ∧ ∀ m ∈ C (a (n+2)) (a (n+1)) l, a (n+3) ≤ m := by
+  have he : a (n+3) = sInf (C (a (n+2)) (a (n+1)) l) := by simp [a,stepOf h]
+  rw [he]
+  exact ⟨Nat.sInf_mem (cNonempty l bs cn nd), fun _ => Nat.sInf_le⟩
+lemma invariants (n : ℕ) : P (a (n+1)) ∧ P (a (n+2)) ∧ ¬ a (n+2) ∣ a (n+1) := by
+  induction n with
+  | zero => exact ⟨pOne,pSix,by change ¬ 6 ∣ 1; decide⟩
+  | succ n ih =>
+    obtain ⟨l,h⟩ := shape n
+    have H := (stepChosen n h ih.2.1.1 ih.1.1.ne_zero ih.2.2).1
+    exact ⟨ih.2.1,H.1,H.2.2.2.2⟩
+lemma greedy (n : ℕ) :
+    a (n+3) ∉ build (n+2) ∧ 1 < (a (n+3)).gcd (a (n+2)) ∧ (a (n+3)).Coprime (a (n+1)) ∧ ¬ a (n+3) ∣ a (n+2) ∧
+    ∀ m, P m → m ∉ build (n+2) → 1 < m.gcd (a (n+2)) → m.Coprime (a (n+1)) → ¬ m ∣ a (n+2) → a (n+3) ≤ m := by
+  obtain ⟨l,h⟩ := shape n
+  obtain ⟨hc,hb,hd⟩ := invariants n
+  obtain ⟨H,M⟩ := stepChosen n h hb.1 hc.1.ne_zero hd
+  rw [h]
+  exact ⟨H.2.1,H.2.2.1,H.2.2.2.1,H.2.2.2.2,fun m hm hmem hg hcop hdiv => M m ⟨hm,hmem,hg,hcop,hdiv⟩⟩
 
-lemma primes_unbounded (h : Greedy r) (Q : ℕ) : ∃ n p, p.Prime ∧ Q < p ∧ p ∣ r n := by
-  by_contra hc
-  have bound : ∀ n, r n ≤ ∏ p ∈ (range (Q + 1)).filter Nat.Prime, p := by
-    intro n
-    refine Nat.le_of_dvd (prod_pos fun p hp => (mem_filter.mp hp).2.pos) ?_
-    conv_lhs => rw [← Nat.prod_primeFactors_of_squarefree (sf h n)]
-    refine prod_dvd_prod_of_subset _ _ _ fun p hp => ?_
-    have hp' := Nat.mem_primeFactors.mp hp
-    refine mem_filter.mpr ⟨mem_range.mpr ?_, hp'.1⟩
-    by_contra hlt
-    exact hc ⟨n, p, hp'.1, by omega, hp'.2.1⟩
-  obtain ⟨N, hN⟩ := large h (∏ p ∈ (range (Q + 1)).filter Nat.Prime, p)
-  exact absurd (bound N) (not_le.mpr (hN N le_rfl))
-
-/-- Each term has a prime that does not divide the term before it. -/
-lemma new_prime (h : Greedy r) (n : ℕ) : ∃ l, l.Prime ∧ l ∣ r (n + 1) ∧ ¬ l ∣ r n := by
-  have nd : ¬ r (n + 1) ∣ r n := by
-    cases n with
-    | zero => rw [h.zero, h.one]; norm_num
-    | succ k => exact (h.adm k).2.2.2.2.2
-  by_contra hc
-  apply nd
-  rw [← Nat.prod_primeFactors_of_squarefree (sf h (n + 1))]
-  refine prod_primes_dvd _ (fun p hp => (Nat.mem_primeFactors.mp hp).1.prime) fun p hp => ?_
-  have hp' := Nat.mem_primeFactors.mp hp
-  by_contra hn
-  exact hc ⟨p, hp'.1, hp'.2.1, hn⟩
-
-lemma two_sf {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (ne : p ≠ q) :
-    Squarefree (p * q) ∧ ¬ (p * q).Prime :=
-  ⟨(Nat.squarefree_mul ((Nat.coprime_primes hp hq).mpr ne)).mpr ⟨hp.squarefree, hq.squarefree⟩,
-    Nat.not_prime_mul hp.ne_one hq.ne_one⟩
-
-/-- The first term having a prime factor above `Q` is a product of two primes. -/
-lemma appear (h : Greedy r) (Q : ℕ) (hQ : 6 ≤ Q) :
-    ∃ j l q, l.Prime ∧ q.Prime ∧ l ≤ Q ∧ Q < q ∧ r (j + 2) = l * q ∧ l ∣ r (j + 1) ∧
-      ¬ l ∣ r j ∧ (∀ i < j + 2, r i ≤ 2 * Q * Q) := by
+abbrev Rules (v : ℕ → ℕ) := ∀ {k}, 2 ≤ k → 1 < (v k).gcd (v (k-1)) ∧ (v k).Coprime (v (k-2)) ∧ ¬ v k ∣ v (k-1)
+abbrev History (v : ℕ → ℕ) := ∀ {k b : ℕ}, Squarefree b → ¬b.Prime → b < v k → 1 < b.gcd (v (k-1)) → b.Coprime (v (k-2)) → ¬ b ∣ v (k-1) → ∃ j < k, v j = b
+abbrev Debuts (v : ℕ → ℕ) := ∀ N : ℕ, ∃ k > N, 2 ≤ k ∧ ∃ b Q : ℕ, b.Prime ∧ Q.Prime ∧ N < Q ∧ v k = b*Q ∧ b ∣ v (k-1) ∧ ∀ j < k, ¬ Q ∣ v j
+lemma debutCore {v : ℕ → ℕ} (sf : ∀ k, Squarefree (v k)) (cut : ∀ b, ∃ N, ∀ k ≥ N, b < v k) (rule : Rules v) (hist : History v) : Debuts v := by
   classical
-  have ex : ∃ n, ∃ p, p.Prime ∧ Q < p ∧ p ∣ r n := primes_unbounded h Q
-  obtain ⟨n, ⟨q, hq, hQq, hqr⟩, first⟩ :
-      ∃ n, (∃ p, p.Prime ∧ Q < p ∧ p ∣ r n) ∧ ∀ i < n, ¬ ∃ p, p.Prime ∧ Q < p ∧ p ∣ r i :=
-    ⟨Nat.find ex, Nat.find_spec ex, fun i hi => Nat.find_min ex hi⟩
-  have small : ∀ i < n, ∀ p, p.Prime → p ∣ r i → p ≤ Q := by
-    intro i hi p hp hd
-    by_contra hlt
-    exact first i hi ⟨p, hp, by omega, hd⟩
-  have two : 2 ≤ n := by
-    by_contra hlt
-    have le : q ≤ r n := Nat.le_of_dvd (pos h n) hqr
-    have : n = 0 ∨ n = 1 := by omega
-    rcases this with e | e
-    · rw [e, h.zero] at le
-      omega
-    · rw [e, h.one] at le
-      omega
-  obtain ⟨j, rfl⟩ : ∃ j, n = j + 2 := ⟨n - 2, by omega⟩
-  have QQ : Q ≤ 2 * Q * Q := by nlinarith
-  have bound : ∀ i < j + 2, r i ≤ 2 * Q * Q := by
-    intro i hi
-    match i, hi with
-    | 0, _ => rw [h.zero]; omega
-    | 1, _ => rw [h.one]; omega
-    | k + 2, hi =>
-      obtain ⟨l, hl, hl1, hl0⟩ := new_prime h k
-      have lQ : l ≤ Q := small (k + 1) (by omega) l hl hl1
-      obtain ⟨t, ht, htQ, ht2⟩ := Nat.exists_prime_lt_and_le_two_mul Q (by omega)
-      have tn : ∀ i < j + 2, ¬ t ∣ r i := fun i hi hd => by
-        have := small i hi t ht hd
-        omega
-      have ne : l ≠ t := by omega
-      have le := h.least k (l * t) (two_sf hl ht ne).1 (two_sf hl ht ne).2
-        (fun i hi' e => tn i (by omega) (e ▸ dvd_mul_left t l))
-        (Nat.Prime.not_coprime_iff_dvd.mpr ⟨l, hl, dvd_mul_right l t, hl1⟩)
-        (Nat.Coprime.mul_left (hl.coprime_iff_not_dvd.mpr hl0)
-          (ht.coprime_iff_not_dvd.mpr (tn k (by omega))))
-        (fun d => tn (k + 1) (by omega) (dvd_trans (dvd_mul_left t l) d))
-      calc r (k + 2) ≤ l * t := le
-        _ ≤ Q * (2 * Q) := Nat.mul_le_mul lQ ht2
-        _ = 2 * Q * Q := by ring
-  have ex' : ∃ p, Q < p ∧ p.Prime := by
-    obtain ⟨p, hp, hpr⟩ := Nat.exists_infinite_primes (Q + 1)
-    exact ⟨p, by omega, hpr⟩
-  obtain ⟨t, ⟨htQ, ht⟩, tq⟩ : ∃ t, (Q < t ∧ t.Prime) ∧ t ≤ q :=
-    ⟨Nat.find ex', Nat.find_spec ex', Nat.find_min' ex' ⟨hQq, hq⟩⟩
-  obtain ⟨l, hl, hl2, hl1⟩ := Nat.Prime.not_coprime_iff_dvd.mp (h.adm j).2.2.2.1
-  have hl0 : ¬ l ∣ r j := fun d =>
-    Nat.Prime.not_coprime_iff_dvd.mpr ⟨l, hl, hl2, d⟩ (h.adm j).2.2.2.2.1
-  have lQ : l ≤ Q := small (j + 1) (by omega) l hl hl1
-  have tn : ∀ i < j + 2, ¬ t ∣ r i := fun i hi hd => by
-    have := small i hi t ht hd
+  intro N
+  let B := max N ((Finset.range (N+3)).sup v)
+  let P := (Finset.range (B+1)).erase 0
+  obtain ⟨i,hi⟩ := cut (P.prod id)
+  have hq : ∃ Q ∈ (v i).primeFactors, B < Q := by
+    by_contra! hh
+    have sub : (v i).primeFactors ⊆ P := fun q h => Finset.mem_erase.mpr ⟨(Nat.prime_of_mem_primeFactors h).ne_zero,Finset.mem_range.mpr (Nat.lt_succ_of_le (hh q h))⟩
+    have D := Finset.prod_dvd_prod_of_subset _ _ id sub
+    change (∏ p ∈ (v i).primeFactors, p) ∣ P.prod id at D
+    rw [Nat.prod_primeFactors_of_squarefree (sf i)] at D
+    exact (hi i le_rfl).not_ge (Nat.le_of_dvd (Finset.prod_pos (fun j hj => Nat.pos_of_ne_zero (Finset.mem_erase.mp hj).1)) D)
+  obtain ⟨Q,hQ,hBQ⟩ := hq
+  have hp := Nat.prime_of_mem_primeFactors hQ
+  have hex : ∃ j, Q ∣ v j := ⟨i,Nat.dvd_of_mem_primeFactors hQ⟩
+  let k := Nat.find hex
+  have hd : Q ∣ v k := Nat.find_spec hex
+  have fresh : ∀ j < k, ¬ Q ∣ v j := fun j hj => Nat.find_min hex hj
+  have hk : N+3 ≤ k := by
+    by_contra! H
+    have H' := Finset.le_sup (f := v) (Finset.mem_range.mpr H)
+    have H'' := Nat.le_of_dvd (sf k).ne_zero.bot_lt hd
+    dsimp [B] at hBQ
     omega
-  have ne : l ≠ t := by omega
-  have le := h.least j (l * t) (two_sf hl ht ne).1 (two_sf hl ht ne).2
-    (fun i hi e => tn i hi (e ▸ dvd_mul_left t l))
-    (Nat.Prime.not_coprime_iff_dvd.mpr ⟨l, hl, dvd_mul_right l t, hl1⟩)
-    (Nat.Coprime.mul_left (hl.coprime_iff_not_dvd.mpr hl0)
-      (ht.coprime_iff_not_dvd.mpr (tn j (by omega))))
-    (fun d => tn (j + 1) (by omega) (dvd_trans (dvd_mul_left t l) d))
-  have lq : l ≠ q := by omega
-  have dvd : l * q ∣ r (j + 2) :=
-    Nat.Coprime.mul_dvd_of_dvd_of_dvd ((Nat.coprime_primes hl hq).mpr lq) hl2 hqr
-  have ge : l * q ≤ r (j + 2) := Nat.le_of_dvd (pos h _) dvd
-  have mono : l * t ≤ l * q := Nat.mul_le_mul_left l tq
-  exact ⟨j, l, q, hl, hq, lQ, hQq, by omega, hl1, hl0, bound⟩
+  obtain ⟨hg,hc,_⟩ := rule (k := k) (by omega)
+  obtain ⟨b,hb,hbg⟩ := Nat.exists_prime_and_dvd (by omega : (v k).gcd (v (k-1)) ≠ 1)
+  have hb₁ := hbg.trans (Nat.gcd_dvd_left _ _)
+  have hb₂ := hbg.trans (Nat.gcd_dvd_right _ _)
+  have hQold := fresh (k-1) (by omega)
+  have hcop := (Nat.coprime_primes hb hp).mpr (fun e => hQold (e ▸ hb₂))
+  have d := hcop.mul_dvd_of_dvd_of_dvd hb₁ hd
+  refine ⟨k,by omega,by omega,b,Q,hb,hp,lt_of_le_of_lt (le_max_left ..) hBQ, ?_,hb₂,fresh⟩
+  apply le_antisymm _ (Nat.le_of_dvd (sf k).ne_zero.bot_lt d)
+  by_contra! h
+  have ov := Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ (Nat.mul_pos hb.pos hp.pos)) (Nat.dvd_gcd (dvd_mul_right b Q) hb₂)
+  obtain ⟨j,hj,he⟩ := hist ((sf k).squarefree_of_dvd d) (Nat.not_prime_mul hb.ne_one hp.ne_one) h (lt_of_lt_of_le hb.one_lt ov) (hc.coprime_dvd_left d) (fun h => hQold ((dvd_mul_left Q b).trans h))
+  exact fresh j hj (he ▸ dvd_mul_left Q b)
+lemma recur {v : ℕ → ℕ} (sf : ∀ k, Squarefree (v k)) (np : ∀ k, ¬ (v k).Prime) (rule : Rules v) (hist : History v) (birth : Debuts v) (cut : ∀ b, ∃ N, ∀ k ≥ N, b < v k) (p : ℕ) (hp : p.Prime) (L : ℕ) : ∃ i ≥ L, p ∣ v i := by
+  by_contra! missing
+  let D := (Finset.range L).sup v
+  obtain ⟨x,hx,hxp⟩ := Nat.exists_infinite_primes (D+p+1)
+  obtain ⟨y,hy,hyp⟩ := Nat.exists_infinite_primes (x+1)
+  obtain ⟨M,hM⟩ := cut (p*p*y)
+  obtain ⟨k,hk,hk2,b,Q,hb,hQ,hQbig,he,hbA,hfresh⟩ := birth (L+M+y+3)
+  let W := v (k+1)
+  have hW := rule (k := k+1) (by omega)
+  simp only [Nat.add_sub_cancel] at hW
+  have hcW : W.Coprime (v (k-1)) := by convert hW.2.1 using 2 <;> omega
+  have hbg : ¬ b ∣ W := hb.coprime_iff_not_dvd.mp (hcW.symm.coprime_dvd_left hbA)
+  obtain ⟨d,hd,hdg⟩ := Nat.exists_prime_and_dvd (ne_of_gt (show 1 < W.gcd (v k) from hW.1))
+  have hdb : d ∣ b*Q := he ▸ hdg.trans (Nat.gcd_dvd_right _ _)
+  have hdQ : d = Q := ((Nat.dvd_prime hQ).mp ((hd.dvd_mul.mp hdb).resolve_left (fun h => hbg ((((Nat.dvd_prime hb).mp h).resolve_left hd.ne_one) ▸ hdg.trans (Nat.gcd_dvd_left _ _))))).resolve_left hd.ne_one
+  have hQW : Q ∣ W := hdQ ▸ hdg.trans (Nat.gcd_dvd_left _ _)
+  have hpQ := (Nat.coprime_primes hQ hp).mpr (by omega)
+  have hpold := missing k (by omega)
+  have hQold := hfresh (k-1) (by omega)
+  have hc := (hQ.coprime_iff_not_dvd.mpr hQold).mul_left (hp.coprime_iff_not_dvd.mpr (missing (k-1) (by omega)))
+  have hbound : W ≤ Q*p := by
+    by_contra! big
+    have h1 : Q ∣ v k := he ▸ dvd_mul_left Q b
+    obtain ⟨j,hj,hh⟩ := hist (k := k+1) ((Nat.squarefree_mul hpQ).mpr ⟨hQ.squarefree,hp.squarefree⟩) (Nat.not_prime_mul hQ.ne_one hp.ne_one) big (by simpa using gcdgt hQ.one_lt (Nat.mul_pos hQ.pos hp.pos) (dvd_mul_right Q p) h1) (by convert hc using 2 <;> omega) (by simpa using (fun hh => hpold ((dvd_mul_left p Q).trans hh) : ¬Q*p ∣ v k))
+    by_cases hjk : j = k
+    · subst j; exact hpold (hh ▸ dvd_mul_left p Q)
+    · exact hfresh j (by omega) (hh ▸ dvd_mul_right Q p)
+  obtain ⟨s,hs⟩ := hQW
+  have hsp : s ≤ p := Nat.le_of_mul_le_mul_left (hs ▸ hbound) hQ.pos
+  have hs1 : s ≠ 1 := by rintro rfl; exact np (k+1) (by simpa [W] using (show W.Prime from hs ▸ (by simpa using hQ)))
+  obtain ⟨r,hr,hrs⟩ := Nat.exists_prime_and_dvd hs1
+  have hspos : 0 < s := Nat.pos_of_ne_zero (fun h => (sf (k+1)).ne_zero (by simpa [h,W] using hs))
+  have hrp := (Nat.le_of_dvd hspos hrs).trans hsp
+  have hrW : r ∣ W := hs ▸ hrs.trans (dvd_mul_left s Q)
+  have hrpb : r ≠ p := fun e => missing (k+1) (by omega) (e ▸ hrW)
+  have hrb : r ≠ b := fun e => hbg (e ▸ hrW)
+  have hpb : p ≠ b := fun e => hpold (e ▸ he ▸ dvd_mul_right b Q)
+  obtain ⟨z,hz,hzD,hzp,hzy,hzb⟩ : ∃ z : ℕ, z.Prime ∧ D < z ∧ p < z ∧ z ≤ y ∧ z ≠ b := by
+    by_cases h : x = b
+    · exact ⟨y,hyp,by omega,by omega,le_rfl,by omega⟩
+    · exact ⟨x,hxp,by omega,by omega,by omega,h⟩
+  have zr := (Nat.coprime_primes hr hz).mpr (by omega)
+  have zp := (Nat.coprime_primes hp hz).mpr (by omega)
+  have rp := (Nat.coprime_primes hr hp).mpr hrpb
+  have sfz := (Nat.squarefree_mul (zr.mul_left zp)).mpr ⟨(Nat.squarefree_mul rp).mpr ⟨hr.squarefree,hp.squarefree⟩,hz.squarefree⟩
+  have hpc : (r*p*z).Coprime (v k) := by
+    rw [he]; simp only [Nat.coprime_mul_iff_left,Nat.coprime_mul_iff_right, Nat.coprime_primes hr hb, Nat.coprime_primes hp hb, Nat.coprime_primes hz hb,Nat.coprime_primes hr hQ,Nat.coprime_primes hp hQ,Nat.coprime_primes hz hQ]; omega
+  have pd : p ∣ r*p*z := (dvd_mul_left p r).trans (dvd_mul_right _ _)
+  have rd : r ∣ r*p*z := (dvd_mul_right r p).trans (dvd_mul_right _ _)
+  obtain ⟨j,hj,eq⟩ := hist (k := k+2) sfz (Nat.not_prime_mul (by have := hr.two_le; have := hp.two_le; nlinarith) hz.ne_one) (lt_of_le_of_lt (Nat.mul_le_mul (Nat.mul_le_mul_right p hrp) hzy) (hM _ (by omega))) (by simpa [W] using gcdgt hr.one_lt sfz.ne_zero.bot_lt rd hrW) (by simpa using hpc) (by simpa [W] using (fun h => missing (k+1) (by omega) (pd.trans h) : ¬r*p*z ∣ W))
+  by_cases hjL : L ≤ j
+  · exact missing j hjL (eq ▸ pd)
+  · have := Finset.le_sup (f := v) (Finset.mem_range.mpr (by omega : j < L)); change v j ≤ D at this
+    have hzle := Nat.le_of_dvd sfz.ne_zero.bot_lt (dvd_mul_left z (r*p)); omega
 
-lemma infinitely (h : Greedy r) (p : ℕ) (hp : p.Prime) (N : ℕ) : ∃ n > N, p ∣ r n := by
-  by_contra hc
-  have free : ∀ n > N, ¬ p ∣ r n := fun n hn d => hc ⟨n, hn, d⟩
-  obtain ⟨B, leB⟩ : ∃ B, ∀ i ≤ N + 2, r i ≤ B :=
-    ⟨∑ i ∈ range (N + 3), r i, fun i hi =>
-      single_le_sum (f := r) (fun _ _ => Nat.zero_le _) (mem_range.mpr (by omega))⟩
-  obtain ⟨X, hX⟩ : ∃ X, X = 65536 * p ^ 3 + B + 6 := ⟨_, rfl⟩
-  obtain ⟨Q, hQ⟩ : ∃ Q, Q = 16 * p * X := ⟨_, rfl⟩
-  have p2 : 2 ≤ p := hp.two_le
-  have XQ : X ≤ Q := hQ ▸ Nat.le_mul_of_pos_left X (by omega)
-  obtain ⟨j, l, q, hl, hq, lQ, hQq, e, hl1, hl0, bound⟩ := appear h Q (by omega)
-  have jN : N < j := by
-    by_contra hlt
-    have le := leB (j + 2) (by omega)
-    have : q ≤ r (j + 2) := Nat.le_of_dvd (pos h _) (e ▸ dvd_mul_left q l)
-    omega
-  obtain ⟨t1, p1, a1, b1⟩ := Nat.exists_prime_lt_and_le_two_mul X (by omega)
-  obtain ⟨t2, p2', a2, b2⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * X) (by omega)
-  obtain ⟨t3, p3, a3, b3⟩ := Nat.exists_prime_lt_and_le_two_mul (4 * X) (by omega)
-  obtain ⟨t4, p4, a4, b4⟩ := Nat.exists_prime_lt_and_le_two_mul (8 * X) (by omega)
-  have pick : ∃ t, t.Prime ∧ X < t ∧ t ≤ 16 * X ∧ ¬ t ∣ r j * l := by
-    by_contra hn
-    have d1 : t1 ∣ r j * l := by
-      by_contra d
-      exact hn ⟨t1, p1, a1, by omega, d⟩
-    have d2 : t2 ∣ r j * l := by
-      by_contra d
-      exact hn ⟨t2, p2', by omega, by omega, d⟩
-    have d3 : t3 ∣ r j * l := by
-      by_contra d
-      exact hn ⟨t3, p3, by omega, by omega, d⟩
-    have d4 : t4 ∣ r j * l := by
-      by_contra d
-      exact hn ⟨t4, p4, by omega, by omega, d⟩
-    have c12 : Nat.Coprime t1 t2 := (Nat.coprime_primes p1 p2').mpr (by omega)
-    have c13 : Nat.Coprime t1 t3 := (Nat.coprime_primes p1 p3).mpr (by omega)
-    have c14 : Nat.Coprime t1 t4 := (Nat.coprime_primes p1 p4).mpr (by omega)
-    have c23 : Nat.Coprime t2 t3 := (Nat.coprime_primes p2' p3).mpr (by omega)
-    have c24 : Nat.Coprime t2 t4 := (Nat.coprime_primes p2' p4).mpr (by omega)
-    have c34 : Nat.Coprime t3 t4 := (Nat.coprime_primes p3 p4).mpr (by omega)
-    have all : t1 * (t2 * (t3 * t4)) ∣ r j * l :=
-      Nat.Coprime.mul_dvd_of_dvd_of_dvd
-        (Nat.Coprime.mul_right c12 (Nat.Coprime.mul_right c13 c14)) d1
-        (Nat.Coprime.mul_dvd_of_dvd_of_dvd (Nat.Coprime.mul_right c23 c24) d2
-          (Nat.Coprime.mul_dvd_of_dvd_of_dvd c34 d3 d4))
-    have le := Nat.le_of_dvd (Nat.mul_pos (pos h j) hl.pos) all
-    have low : X * (X * (X * X)) ≤ t1 * (t2 * (t3 * t4)) :=
-      Nat.mul_le_mul (by omega) (Nat.mul_le_mul (by omega) (Nat.mul_le_mul (by omega) (by omega)))
-    have up : r j * l ≤ 2 * Q * Q * Q := Nat.mul_le_mul (bound j (by omega)) lQ
-    have eq : 2 * Q * Q * Q = (8192 * p ^ 3) * X ^ 3 := by rw [hQ]; ring
-    have lt : (8192 * p ^ 3) * X ^ 3 < X * X ^ 3 := by
-      apply Nat.mul_lt_mul_of_pos_right
-      · have : 0 < p ^ 3 := pow_pos hp.pos 3
-        omega
-      · exact pow_pos (by omega) 3
-    have e4 : X * (X * (X * X)) = X * X ^ 3 := by ring
-    omega
-  obtain ⟨t, ht, tX, tle, tnd⟩ := pick
-  have tj : ¬ t ∣ r j := fun d => tnd (d.mul_right l)
-  have tl : l ≠ t := fun c => tnd (c ▸ dvd_mul_left l (r j))
-  have pj : ¬ p ∣ r j := free j jN
-  have pj1 : ¬ p ∣ r (j + 1) := free (j + 1) (by omega)
-  have pl : p ≠ l := fun c => pj1 (c ▸ hl1)
-  have pt : p ≠ t := by
-    have : p ≤ p ^ 3 := Nat.le_self_pow (by omega) p
-    omega
-  have cop : Nat.Coprime (p * l) t :=
-    Nat.Coprime.mul_left ((Nat.coprime_primes hp ht).mpr pt) ((Nat.coprime_primes hl ht).mpr tl)
-  have msf : Squarefree (p * l * t) :=
-    (Nat.squarefree_mul cop).mpr ⟨(two_sf hp hl pl).1, ht.squarefree⟩
-  have mnp : ¬ (p * l * t).Prime :=
-    Nat.not_prime_mul (by
-      have := Nat.mul_le_mul p2 hl.two_le
-      omega) ht.ne_one
-  have tm : t ≤ p * l * t := Nat.le_mul_of_pos_left t (Nat.mul_pos hp.pos hl.pos)
-  have pm : p ∣ p * l * t := dvd_mul_of_dvd_left (dvd_mul_right p l) t
-  have lm : l ∣ p * l * t := dvd_mul_of_dvd_left (dvd_mul_left l p) t
-  have le := h.least j (p * l * t) msf mnp
-    (by
-      intro i hi c
-      have pi : p ∣ r i := c ▸ pm
-      have iN : i ≤ N := by
-        by_contra hlt
-        exact free i (by omega) pi
-      have := leB i (by omega)
-      omega)
-    (Nat.Prime.not_coprime_iff_dvd.mpr ⟨l, hl, lm, hl1⟩)
-    (Nat.Coprime.mul_left (Nat.Coprime.mul_left (hp.coprime_iff_not_dvd.mpr pj)
-      (hl.coprime_iff_not_dvd.mpr hl0)) (ht.coprime_iff_not_dvd.mpr tj))
-    (fun d => pj1 (dvd_trans pm d))
-  have small : p * l * t ≤ l * Q := by
-    calc p * l * t ≤ p * l * (16 * X) := Nat.mul_le_mul_left _ tle
-      _ = l * Q := by rw [hQ]; ring
-  have : l * Q < l * q := Nat.mul_lt_mul_of_pos_left hQq hl.pos
-  omega
-
-/-- A number that never occurs eventually meets every term. -/
-lemma eventually_shares (h : Greedy r) (c : ℕ) (hc : Squarefree c) (hcp : ¬ c.Prime)
-    (miss : ∀ n, r n ≠ c) : ∃ N, ∀ n ≥ N, ¬ Nat.Coprime (r n) c := by
+abbrev Starts (E : ℕ → Prop) (N i : ℕ) := N ≤ i ∧ E i ∧ ¬E (i+1)
+def Counting := ∀ {E F : ℕ → Prop} {N : ℕ}, E N → (∀ j ≥ N, E j → ¬E (j+1) → F (j+1)) → (∀ j ≥ N, F j → E (j+2)) → (∃ f g : ℕ → ℕ, Set.InjOn f {i | Starts E N i} ∧ Set.InjOn g {i | Starts E N i} ∧ (∀ i j, Starts E N i → Starts E N j → f i ≠ g j) ∧ ∀ i, Starts E N i → f i < i+1 ∧ g i < i+1 ∧ ¬E (f i) ∧ ¬F (f i) ∧ ¬E (g i) ∧ ¬F (g i)) → ∃ B, ∀ i ≥ B, E i
+lemma countEpisodes : Counting := by
   classical
-  by_contra hcon
-  have freq : ∀ N, ∃ n ≥ N, Nat.Coprime (r n) c := by
-    intro N
-    by_contra hn
-    exact hcon ⟨N, fun n hn' cp => hn ⟨n, hn', cp⟩⟩
-  have c1 : c ≠ 1 := fun e => miss 0 (by rw [h.zero, e])
-  obtain ⟨p1, hp1, d1⟩ := Nat.exists_prime_and_dvd c1
-  have other : ∀ p, p.Prime → p ∣ c → ∃ p', p'.Prime ∧ p' ∣ c ∧ p' ≠ p := by
-    intro p hp hpc
-    obtain ⟨k, hk⟩ := hpc
-    have k1 : k ≠ 1 := fun e => hcp (by rw [hk, e, mul_one]; exact hp)
-    obtain ⟨p', hp', hk'⟩ := Nat.exists_prime_and_dvd k1
-    refine ⟨p', hp', hk ▸ dvd_mul_of_dvd_right hk' p, fun e => ?_⟩
-    have : p * p ∣ c := hk ▸ mul_dvd_mul_left p (e ▸ hk')
-    exact hp.ne_one (Nat.isUnit_iff.mp (hc p this))
-  obtain ⟨p2, hp2, d2, ne⟩ := other p1 hp1 d1
-  obtain ⟨N0, hN0⟩ := large h c
-  obtain ⟨f, hf, cf⟩ := freq (N0 + 2)
-  let share : ℕ → Prop := fun n => ¬ Nat.Coprime (r n) c
-  let start : ℕ → Prop := fun i => f ≤ i ∧ ¬ share i ∧ share (i + 1)
-  have nsf : ¬ share f := fun s => s cf
-  have full : ∀ i, start i → c ∣ r (i + 1) := by
-    rintro i ⟨hi, ni, si⟩
-    by_contra nd
-    have le := h.least i c hc hcp (fun k _ => miss k)
-      (fun cp => si cp.symm) (Nat.Coprime.symm (not_not.mp ni)) nd
-    have := hN0 (i + 2) (by omega)
+  intro E F N hN hstart hlag shadow
+  obtain ⟨f,g,hf,hg,hfg,hh⟩ := shadow
+  let S := Starts E N
+  have classify : ∀ j ≥ N, E j ∨ (∃ i, S i ∧ j = i+1) ∨ (∃ i, S i ∧ j = i+2) := by
+    intro j hj
+    induction j, hj using Nat.le_induction with
+    | base => exact Or.inl hN
+    | succ k hk ih =>
+      by_cases he : E (k+1)
+      · exact Or.inl he
+      rcases ih with h | ⟨i,hi,rfl⟩ | ⟨i,hi,rfl⟩
+      · exact Or.inr (Or.inl ⟨k,⟨hk,h,he⟩,rfl⟩)
+      · exact Or.inr (Or.inr ⟨i,hi,rfl⟩)
+      · exact False.elim (he (hlag (i+1) (by have := hi.1; omega) (hstart i hi.1 hi.2.1 hi.2.2)))
+  have bound (t : Finset ℕ) (ht : ∀ i ∈ t, S i) (hdown : ∀ i ∈ t, ∀ j ≤ i, S j → j ∈ t) : t.card ≤ N := by
+    have hsub (z : ℕ) (hz : ¬E z) (hz' : ¬F z) (i : ℕ) (hi : i ∈ t) (hzi : z ≤ i) : z ∈ Finset.range N ∪ t.image (·+2) := by
+      by_cases h : z < N
+      · exact Finset.mem_union_left _ (Finset.mem_range.mpr h)
+      rcases classify z (by omega) with he | ⟨j,hj,rfl⟩ | ⟨j,hj,rfl⟩
+      · contradiction
+      · exact False.elim (hz' (hstart j hj.1 hj.2.1 hj.2.2))
+      · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨j,hdown i hi j (by omega) hj,rfl⟩)
+    have sub : t.image f ∪ t.image g ⊆ Finset.range N ∪ t.image (·+2) := by
+      intro z hz
+      rcases Finset.mem_union.mp hz with h | h
+      all_goals obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp h; obtain ⟨a,b,c,d,e,k⟩ := hh i (ht i hi)
+      · exact hsub _ c d i hi (by omega)
+      · exact hsub _ e k i hi (by omega)
+    have dis : Disjoint (t.image f) (t.image g) := by
+      rw [Finset.disjoint_left]
+      rintro z ha hb
+      obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp ha
+      obtain ⟨j,hj,hji⟩ := Finset.mem_image.mp hb
+      exact hfg i j (ht i hi) (ht j hj) hji.symm
+    have H := (Finset.card_le_card sub).trans (Finset.card_union_le _ _)
+    rw [Finset.card_union_of_disjoint dis, Finset.card_image_of_injOn (hf.mono (fun i hi => ht i hi)), Finset.card_image_of_injOn (hg.mono (fun i hi => ht i hi)), Finset.card_range] at H
+    have H' := Finset.card_image_le (s := t) (f := (·+2))
     omega
-  have three : ∀ s, f ≤ s → share s → share (s + 1) → share (s + 2) → False := by
-    intro s hs
-    induction s, hs using Nat.le_induction with
-    | base => exact fun a _ _ => nsf a
-    | succ t ht ih =>
-      intro a b d
-      by_cases st : share t
-      · exact ih st a b
-      · have fl := full t ⟨ht, st, a⟩
-        exact d (Nat.Coprime.coprime_dvd_right fl (h.adm (t + 1)).2.2.2.2.1)
-  have second : ∀ j, f < j → share j → ¬ c ∣ r j → ∃ s, start s ∧ j = s + 2 := by
-    intro j hj sj nd
-    obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-    have si : share i := by
-      by_contra ni
-      exact nd (full i ⟨by omega, fun s => s ni, sj⟩)
-    have fi : f ≠ i := fun e => nsf (e ▸ si)
-    obtain ⟨s, rfl⟩ : ∃ s, i = s + 1 := ⟨i - 1, by omega⟩
-    refine ⟨s, ⟨by omega, fun ss => ?_, si⟩, rfl⟩
-    exact three s (by omega) ss si sj
-  have quot : ∀ i, start i → ∀ p, p.Prime → p ∣ c → ∃ j < i + 1, r j * p = r (i + 1) := by
-    intro i st p hp hpc
-    have fl := full i st
-    obtain ⟨hi, ni, si⟩ := st
-    obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩
-    have ci : Nat.Coprime (r (k + 1)) c := not_not.mp ni
-    obtain ⟨d, hd⟩ : p ∣ r (k + 2) := dvd_trans hpc fl
-    have dF : d ∣ r (k + 2) := hd ▸ dvd_mul_left d p
-    obtain ⟨g, hg, gF, gi⟩ := Nat.Prime.not_coprime_iff_dvd.mp (h.adm k).2.2.2.1
-    have gc : ¬ g ∣ c := fun gc =>
-      Nat.Prime.not_coprime_iff_dvd.mpr ⟨g, hg, gi, gc⟩ ci
-    have gd : g ∣ d := by
-      rcases (hg.dvd_mul).mp (hd ▸ gF) with x | x
-      · have : g = p := (Nat.prime_dvd_prime_iff_eq hg hp).mp x
-        exact absurd (this ▸ hpc) gc
-      · exact x
-    obtain ⟨p', hp', hp'c, hne⟩ := other p hp hpc
-    have p'd : p' ∣ d := by
-      rcases (hp'.dvd_mul).mp (hd ▸ dvd_trans hp'c fl) with x | x
-      · exact absurd ((Nat.prime_dvd_prime_iff_eq hp' hp).mp x) hne
-      · exact x
-    have gp : g ≠ p' := fun e => gc (e ▸ hp'c)
-    have dnp : ¬ d.Prime := by
-      intro dp
-      have a := (Nat.prime_dvd_prime_iff_eq hg dp).mp gd
-      have b := (Nat.prime_dvd_prime_iff_eq hp' dp).mp p'd
-      exact gp (a.trans b.symm)
-    have p'i : ¬ p' ∣ r (k + 1) := fun x =>
-      Nat.Prime.not_coprime_iff_dvd.mpr ⟨p', hp', x, hp'c⟩ ci
-    by_contra hn
-    have unused : ∀ j < k + 2, r j ≠ d := fun j hj e =>
-      hn ⟨j, by omega, by rw [e, mul_comm]; exact hd.symm⟩
-    have le := h.least k d (Squarefree.squarefree_of_dvd dF (sf h _)) dnp unused
-      (Nat.Prime.not_coprime_iff_dvd.mpr ⟨g, hg, gd, gi⟩)
-      (Nat.Coprime.coprime_dvd_left dF (h.adm k).2.2.2.2.1)
-      (fun x => p'i (dvd_trans p'd x))
-    have d0 : 0 < d := Nat.pos_of_dvd_of_pos dF (pos h _)
-    have : d < p * d := lt_mul_of_one_lt_left d0 hp.one_lt
+  have fin : {i | S i}.Finite := by
+    by_contra h
+    obtain ⟨t,ht,hcard⟩ := Set.Infinite.exists_subset_card_eq h (N+1)
+    let T := (Finset.range (t.sup id + 1)).filter S
+    have htT : t ⊆ T := fun i hi => Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := id) hi)), ht hi⟩
+    have hb := bound T (fun i hi => (Finset.mem_filter.mp hi).2) (by
+      intro i hi j hji hj
+      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (lt_of_le_of_lt hji (Finset.mem_range.mp (Finset.mem_filter.mp hi).1)), hj⟩)
+    have := Finset.card_le_card htT
     omega
-  have few : ∀ T : Finset ℕ, (∀ i ∈ T, start i) → T.card ≤ f + 1 := by
-    intro T hT
-    obtain ⟨K, hK⟩ : ∃ K, ∀ i ∈ T, i < K :=
-      ⟨T.sup id + 1, fun i hi => Nat.lt_succ_of_le (le_sup (f := id) hi)⟩
-    obtain ⟨S, hS⟩ : ∃ S : Finset ℕ, ∀ i, i ∈ S ↔ i < K ∧ start i :=
-      ⟨(range K).filter start, fun i => by rw [mem_filter, mem_range]⟩
-    have TS : T ⊆ S := fun i hi => (hS i).mpr ⟨hK i hi, hT i hi⟩
-    refine le_trans (card_le_card TS) ?_
-    have Pp : ∀ p ∈ ({p1, p2} : Finset ℕ), p.Prime ∧ p ∣ c := by
-      intro p hp
-      rcases mem_insert.mp hp with rfl | hp
-      · exact ⟨hp1, d1⟩
-      · rw [mem_singleton.mp hp]
-        exact ⟨hp2, d2⟩
-    have wit : ∀ x : ℕ × ℕ, ∃ j, x ∈ S ×ˢ ({p1, p2} : Finset ℕ) →
-        j < x.1 + 1 ∧ r j * x.2 = r (x.1 + 1) := by
-      intro x
-      by_cases hx : x ∈ S ×ˢ ({p1, p2} : Finset ℕ)
-      · obtain ⟨hi, hp⟩ := mem_product.mp hx
-        obtain ⟨j, hj⟩ := quot x.1 ((hS _).mp hi).2 x.2 (Pp _ hp).1 (Pp _ hp).2
-        exact ⟨j, fun _ => hj⟩
-      · exact ⟨0, fun c => absurd c hx⟩
-    choose J hJ using wit
-    have maps : ∀ x ∈ S ×ˢ ({p1, p2} : Finset ℕ),
-        J x ∈ range (f + 1) ∪ S.image (· + 2) := by
-      intro x hx
-      obtain ⟨hi, hp⟩ := mem_product.mp hx
-      obtain ⟨lt, eq⟩ := hJ x hx
-      have iK := ((hS _).mp hi).1
-      have fl := full x.1 ((hS _).mp hi).2
-      obtain ⟨p', hp', hp'c, hne⟩ := other x.2 (Pp _ hp).1 (Pp _ hp).2
-      have p'J : p' ∣ r (J x) := by
-        rcases (hp'.dvd_mul).mp (eq ▸ dvd_trans hp'c fl) with y | y
-        · exact y
-        · exact absurd ((Nat.prime_dvd_prime_iff_eq hp' (Pp _ hp).1).mp y) hne
-      have sJ : share (J x) := Nat.Prime.not_coprime_iff_dvd.mpr ⟨p', hp', p'J, hp'c⟩
-      have nfull : ¬ c ∣ r (J x) := by
-        intro cd
-        have pJ : x.2 ∣ r (J x) := dvd_trans (Pp _ hp).2 cd
-        have : x.2 * x.2 ∣ r (x.1 + 1) := eq ▸ mul_dvd_mul_right pJ x.2
-        exact (Pp _ hp).1.ne_one (Nat.isUnit_iff.mp (sf h _ x.2 this))
-      rcases le_or_gt (J x) f with c' | c'
-      · exact mem_union_left _ (mem_range.mpr (by omega))
-      · obtain ⟨s, st, es⟩ := second (J x) c' sJ nfull
-        refine mem_union_right _ (mem_image.mpr ⟨s, (hS s).mpr ⟨?_, st⟩, es.symm⟩)
-        omega
-    have injJ : Set.InjOn J (S ×ˢ ({p1, p2} : Finset ℕ) : Finset (ℕ × ℕ)) := by
-      intro x hx y hy e
-      have hx' : x ∈ S ×ˢ ({p1, p2} : Finset ℕ) := hx
-      have hy' : y ∈ S ×ˢ ({p1, p2} : Finset ℕ) := hy
-      obtain ⟨hix, hpx⟩ := mem_product.mp hx'
-      obtain ⟨hiy, hpy⟩ := mem_product.mp hy'
-      have ex := (hJ x hx').2
-      have ey := (hJ y hy').2
-      rw [← e] at ey
-      have pe : x.2 = y.2 := by
-        by_contra hne
-        have fl := full x.1 ((hS _).mp hix).2
-        have yx : y.2 ∣ r (J x) := by
-          rcases ((Pp _ hpy).1.dvd_mul).mp (ex.symm ▸ dvd_trans (Pp _ hpy).2 fl) with z | z
-          · exact z
-          · exact absurd ((Nat.prime_dvd_prime_iff_eq (Pp _ hpy).1 (Pp _ hpx).1).mp z).symm hne
-        have : y.2 * y.2 ∣ r (y.1 + 1) := ey ▸ mul_dvd_mul_right yx y.2
-        exact (Pp _ hpy).1.ne_one (Nat.isUnit_iff.mp (sf h _ y.2 this))
-      have ie : x.1 + 1 = y.1 + 1 := inj h (by rw [← ex, ← ey, pe])
-      exact Prod.ext (by omega) pe
-    have count := card_le_card_of_injOn J maps injJ
-    have two : ({p1, p2} : Finset ℕ).card = 2 := card_pair ne.symm
-    rw [card_product, two] at count
-    have u := card_union_le (range (f + 1)) (S.image (· + 2))
-    have im : (S.image (· + 2)).card ≤ S.card := card_image_le
-    rw [card_range] at u
-    omega
-  have many : {i | start i}.Infinite := by
-    refine Set.infinite_of_forall_exists_gt fun K => ?_
-    obtain ⟨e, he, ce⟩ := freq (max (K + 1) f)
-    have ex : ∃ m, e < m ∧ share m := by
-      obtain ⟨m, hm, dm⟩ := infinitely h p1 hp1 e
-      exact ⟨m, hm, Nat.Prime.not_coprime_iff_dvd.mpr ⟨p1, hp1, dm, d1⟩⟩
-    obtain ⟨m, ⟨em, sm⟩, least⟩ : ∃ m, (e < m ∧ share m) ∧ ∀ i < m, ¬ (e < i ∧ share i) :=
-      ⟨Nat.find ex, Nat.find_spec ex, fun i hi => Nat.find_min ex hi⟩
-    have before : ¬ share (m - 1) := by
-      intro s
-      by_cases c' : m - 1 = e
-      · exact s (c' ▸ ce)
-      · exact least (m - 1) (by omega) ⟨by omega, s⟩
-    refine ⟨m - 1, ⟨by omega, before, ?_⟩, by omega⟩
-    rw [show m - 1 + 1 = m by omega]
-    exact sm
-  obtain ⟨T, hT, card⟩ := many.exists_subset_card_eq (f + 2)
-  have := few T fun i hi => hT hi
+  obtain ⟨b,hb⟩ := fin.bddAbove
+  refine ⟨max N (b+3), fun i hi => ?_⟩
+  rcases classify i (by omega) with h | ⟨j,hj,rfl⟩ | ⟨j,hj,rfl⟩
+  · exact h
+  all_goals have := hb hj; omega
+
+lemma overlap {x y : ℕ} (hy : y ≠ 0) (h : ¬ x.Coprime y) : 1 < x.gcd y := by
+  have := Nat.gcd_pos_of_pos_right x (Nat.pos_of_ne_zero hy)
+  change x.gcd y ≠ 1 at h
   omega
-
-theorem main (h : Greedy r) (m : ℕ) (hm : Squarefree m) (hmp : ¬ m.Prime) : ∃ n, r n = m := by
-  by_contra hcon
-  have miss : ∀ n, r n ≠ m := fun n e => hcon ⟨n, e⟩
-  obtain ⟨M, hM⟩ := eventually_shares h m hm hmp miss
-  obtain ⟨B, mB, leB⟩ : ∃ B, m + 6 ≤ B ∧ ∀ i < M, r i ≤ B := by
-    refine ⟨m + 6 + ∑ i ∈ range M, r i, by omega, fun i hi => ?_⟩
-    have := single_le_sum (f := r) (fun _ _ => Nat.zero_le _) (mem_range.mpr hi)
+lemma delFactor {u v t a : ℕ} (hu : 1 < u) (hv : 1 < v) (hs : Squarefree ((u*v)*t)) (hc : (u*v).Coprime a) (hg : 1 < ((u*v)*t).gcd a) :
+    Squarefree (u*t) ∧ ¬ (u*t).Prime ∧ u*t < (u*v)*t ∧ 1 < (u*t).gcd a ∧ ¬ u*t ∣ a ∧ ¬ (u*v).Coprime (u*t) ∧ ¬ v ∣ u*t := by
+  have hc' : v.Coprime (u*t) := Nat.coprime_of_squarefree_mul (by simpa [mul_comm,mul_left_comm,mul_assoc] using hs)
+  have hca := Nat.coprime_mul_iff_left.mp hc
+  have hgt : 1 < t.gcd a := by simpa [Nat.Coprime.gcd_mul_left_cancel _ hc] using hg
+  have ht0 : t ≠ 0 := fun e => hs.ne_zero (by simp [e])
+  have ht : 1 < t := lt_of_lt_of_le hgt (Nat.gcd_le_left _ ht0.bot_lt)
+  have d : u*t ∣ (u*v)*t := mul_dvd_mul_right (dvd_mul_right _ _) _
+  refine ⟨hs.squarefree_of_dvd d, Nat.not_prime_mul (by omega) (by omega), ?_, ?_, ?_, ?_, ?_⟩
+  · exact Nat.mul_lt_mul_of_pos_right (by nlinarith [Nat.mul_lt_mul_of_pos_left hv (by omega : 0<u)]) ht0.bot_lt
+  · exact lt_of_lt_of_le hgt (Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ (by positivity)) (Nat.dvd_gcd ((Nat.gcd_dvd_left t a).trans (dvd_mul_left _ _)) (Nat.gcd_dvd_right _ _)))
+  · exact fun h => (by have := hca.1.eq_one_of_dvd ((dvd_mul_right u t).trans h); omega)
+  · intro h
+    have := (Nat.coprime_mul_iff_left.mp h).1.eq_one_of_dvd (dvd_mul_right u t)
     omega
-  obtain ⟨w1, hw1, p1⟩ := Nat.exists_infinite_primes (B + 1)
-  obtain ⟨w2, hw2, p2⟩ := Nat.exists_infinite_primes (w1 + 1)
-  have ne : w1 ≠ w2 := by omega
-  have big : ∀ g, g.Prime → g ∣ w1 * w2 → g = w1 ∨ g = w2 := by
-    intro g hg d
-    rcases (hg.dvd_mul).mp d with x | x
-    · exact Or.inl ((Nat.prime_dvd_prime_iff_eq hg p1).mp x)
-    · exact Or.inr ((Nat.prime_dvd_prime_iff_eq hg p2).mp x)
-  have m0 : 0 < m := Nat.pos_of_ne_zero hm.ne_zero
-  have miss2 : ∀ n, r n ≠ w1 * w2 := by
-    intro n e
-    rcases lt_or_ge n M with c | c
-    · have := leB n c
-      have : w1 ≤ w1 * w2 := Nat.le_mul_of_pos_right w1 p2.pos
-      omega
-    · obtain ⟨g, hg, a, b⟩ := Nat.Prime.not_coprime_iff_dvd.mp (hM n c)
-      rw [e] at a
-      have le := Nat.le_of_dvd m0 b
-      rcases big g hg a with x | x <;> omega
-  obtain ⟨M', hM'⟩ := eventually_shares h (w1 * w2) (two_sf p1 p2 ne).1 (two_sf p1 p2 ne).2 miss2
-  obtain ⟨Q, wQ, leQ⟩ : ∃ Q, w2 + B ≤ Q ∧ ∀ i < M + M', r i ≤ Q := by
-    refine ⟨w2 + B + ∑ i ∈ range (M + M'), r i, by omega, fun i hi => ?_⟩
-    have := single_le_sum (f := r) (fun _ _ => Nat.zero_le _) (mem_range.mpr hi)
+  · intro h
+    have := hc'.eq_one_of_dvd h
     omega
-  obtain ⟨j, l, q, hl, hq, -, hQq, e, -, -, -⟩ := appear h Q (by omega)
-  have jN : M + M' ≤ j + 2 := by
-    by_contra c
-    have le := leQ (j + 2) (by omega)
-    have : q ≤ r (j + 2) := Nat.le_of_dvd (pos h _) (e ▸ dvd_mul_left q l)
-    omega
-  obtain ⟨g, hg, a, b⟩ := Nat.Prime.not_coprime_iff_dvd.mp (hM (j + 2) (by omega))
-  obtain ⟨g', hg', a', b'⟩ := Nat.Prime.not_coprime_iff_dvd.mp (hM' (j + 2) (by omega))
-  rw [e] at a a'
-  have gm := Nat.le_of_dvd m0 b
-  have gl : g = l := by
-    rcases (hg.dvd_mul).mp a with x | x
-    · exact (Nat.prime_dvd_prime_iff_eq hg hl).mp x
-    · have := (Nat.prime_dvd_prime_iff_eq hg hq).mp x
-      omega
-  have g'w := big g' hg' b'
-  have g'l : g' = l := by
-    rcases (hg'.dvd_mul).mp a' with x | x
-    · exact (Nat.prime_dvd_prime_iff_eq hg' hl).mp x
-    · have := (Nat.prime_dvd_prime_iff_eq hg' hq).mp x
-      rcases g'w with y | y <;> omega
-  rcases g'w with y | y <;> omega
+lemma shadowOne {v : ℕ → ℕ} (sf : ∀ k, Squarefree (v k)) (rule : Rules v) (hist : History v) {k u z : ℕ} (hk : 2 ≤ k) (hu : 1 < u) (hz : 1 < z) (hc : (u*z).Coprime (v (k-1))) (hd : u*z ∣ v k) : ∃ j < k, v j * z = v k ∧ ¬ (u*z).Coprime (v j) ∧ u ∣ v j ∧ ¬ z ∣ v j := by
+  obtain ⟨t,ht⟩ := hd
+  have H := delFactor hu hz (ht ▸ sf k) hc (ht ▸ (rule hk).1)
+  obtain ⟨j,hj,he⟩ := hist H.1 H.2.1 (ht ▸ H.2.2.1) H.2.2.2.1 ((rule hk).2.1.coprime_dvd_left (by rw [ht]; exact mul_dvd_mul_right (dvd_mul_right u z) t)) H.2.2.2.2.1
+  exact ⟨j,hj,by rw [he,ht]; ring,he ▸ H.2.2.2.2.2.1,he ▸ dvd_mul_right _ _, he ▸ H.2.2.2.2.2.2⟩
+lemma dichot {v : ℕ → ℕ} (inj : Function.Injective v) (sf : ∀ k, Squarefree (v k)) (rule : Rules v) (hist : History v) (cut : ∀ b, ∃ N, ∀ k ≥ N, b < v k) {m : ℕ} (ms : Squarefree m) (mn : ¬ m.Prime) (m1 : 1 < m) (miss : ∀ i, v i ≠ m) : (∃ B, ∀ i ≥ B, m.Coprime (v i)) ∨ (∃ B, ∀ i ≥ B, ¬ m.Coprime (v i)) := by
+  classical
+  obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd (by omega : m ≠ 1)
+  obtain ⟨z,rfl⟩ := hd
+  have hz : 1 < z := by by_contra! h; interval_cases z <;> simp_all
+  let E := fun j => (p*z).Coprime (v j)
+  let F := fun j => p*z ∣ v j
+  obtain ⟨K,hK⟩ := cut (p*z)
+  by_cases hN : ∃ N ≥ K+2, E N
+  · obtain ⟨N,hN,he⟩ := hN
+    left
+    have st : ∀ j ≥ N, E j → ¬ E (j+1) → F (j+1) := by
+      intro j hj he hne
+      by_contra h
+      obtain ⟨i,hi,hev⟩ := hist (k := j+2) ms mn (hK _ (by omega)) (by simpa using overlap (sf _).ne_zero hne) (by simpa using he) (by simpa [F] using h)
+      exact miss i hev
+    have lag : ∀ j ≥ N, F j → E (j+2) := by
+      intro j hj hd
+      exact ((rule (k := j+2) (by omega)).2.1.symm.coprime_dvd_left (by simpa using hd))
+    apply countEpisodes he st lag
+    have images (u t : ℕ) (e : p*z = u*t) (hu : 1 < u) (ht : 1 < t) : ∃ f : ℕ → ℕ, Set.InjOn f {i | Starts E N i} ∧ ∀ i, Starts E N i → f i < i+1 ∧ ¬ E (f i) ∧ ¬F (f i) ∧ u ∣ v (f i) ∧ ¬t ∣ v (f i) := by
+      have H (i : ℕ) (h : Starts E N i) : ∃ j, j < i+1 ∧ v j*t = v (i+1) ∧ ¬E j ∧ u ∣ v j ∧ ¬ t ∣ v j := by
+        have A := h.1
+        simpa [E,e] using shadowOne sf rule hist (k := i+1) (by omega) hu ht (by simpa [←e] using h.2.1) (by simpa [←e] using st i h.1 h.2.1 h.2.2)
+      let f (i : ℕ) := if h : Starts E N i then (H i h).choose else 0
+      have prop (i : ℕ) (h : Starts E N i) := (H i h).choose_spec
+      refine ⟨f, ?_, ?_⟩
+      · intro i hi j hj hfg
+        change Starts E N i at hi
+        change Starts E N j at hj
+        simp only [f,dif_pos hi,dif_pos hj] at hfg
+        have eq : v (i+1) = v (j+1) := by rw [←(prop i hi).2.1,←(prop j hj).2.1]; exact congrArg (fun l => v l*t) hfg
+        exact Nat.succ.inj (inj eq)
+      · intro i h
+        obtain ⟨a,b,c,d,k⟩ := prop i h
+        simp only [f, dif_pos h]
+        exact ⟨a,c,fun hh => k ((dvd_mul_left t u).trans (e ▸ hh)),d,k⟩
+    obtain ⟨f,hf,H⟩ := images p z rfl hp.one_lt hz
+    obtain ⟨g,hg,G⟩ := images z p (mul_comm ..) hz hp.one_lt
+    exact ⟨f,g,hf,hg,fun i j hi hj heq => (G j hj).2.2.2.2 (heq ▸ (H i hi).2.2.2.1),fun i hi => ⟨(H i hi).1,(G i hi).1,(H i hi).2.1,(H i hi).2.2.1,(G i hi).2.1,(G i hi).2.2.1⟩⟩
+  · exact Or.inr ⟨K+2,fun i hi h => hN ⟨i,hi,h⟩⟩
 
-end Yellow361
-
-namespace Yellow361
-
-open OMA.S_oeis_a361321 in
-/-- The list definition satisfies the defining properties. -/
-lemma greedy : Greedy (fun n => OMA.S_oeis_a361321.a (n + 1)) ∧
-    ∀ n, OMA.S_oeis_a361321.P (OMA.S_oeis_a361321.a (n + 1)) := by
-  set r : ℕ → ℕ := fun n => a (n + 1) with hr
-  have shape : ∀ n, ∃ b c l, build (n + 2) = b :: c :: l := by
-    intro n
-    induction n with
-    | zero => exact ⟨6, 1, [], by rw [build]⟩
-    | succ n ih =>
-      obtain ⟨b, c, l, e⟩ := ih
-      refine ⟨_, b, c :: l, by rw [build, e]⟩
-  have cons : ∀ n, build (n + 1) = r n :: build n := by
-    intro n
-    match n with
-    | 0 => simp [hr, a, build]
-    | 1 => simp [hr, a, build]
-    | k + 2 =>
-      obtain ⟨b, c, l, e⟩ := shape k
-      have h3 : build (k + 3) = sInf {m : ℕ | P m ∧ m ∉ (b :: c :: l) ∧ 1 < Nat.gcd m b ∧
-          Nat.gcd m c = 1 ∧ ¬ m ∣ b} :: b :: c :: l := by
-        rw [build, e]
-      have head : r (k + 2) = sInf {m : ℕ | P m ∧ m ∉ (b :: c :: l) ∧ 1 < Nat.gcd m b ∧
-          Nat.gcd m c = 1 ∧ ¬ m ∣ b} := by
-        simp only [hr, a, h3, List.headD_cons]
-      rw [head, h3, e]
-  have mem : ∀ n x, x ∈ build n ↔ ∃ i < n, r i = x := by
-    intro n x
-    induction n with
-    | zero => simp [build]
-    | succ n ih =>
-      rw [cons n, List.mem_cons, ih]
-      constructor
-      · rintro (h | ⟨i, hi, e⟩)
-        · exact ⟨n, by omega, h.symm⟩
-        · exact ⟨i, by omega, e⟩
-      · rintro ⟨i, hi, e⟩
-        by_cases c : i = n
-        · exact Or.inl (by rw [← e, c])
-        · exact Or.inr ⟨i, by omega, e⟩
-  have two : ∀ n, build (n + 2) = r (n + 1) :: r n :: build n := by
-    intro n
-    rw [cons (n + 1), cons n]
-  let S : ℕ → Set ℕ := fun n => {m : ℕ | P m ∧ m ∉ build (n + 2) ∧ 1 < Nat.gcd m (r (n + 1)) ∧
-    Nat.gcd m (r n) = 1 ∧ ¬ m ∣ r (n + 1)}
-  have value : ∀ n, r (n + 2) = sInf (S n) := by
-    intro n
-    have h3 : build (n + 3) = sInf (S n) :: build (n + 2) := by
-      simp only [S]
-      rw [build, two n]
-    have := cons (n + 2)
-    rw [h3] at this
-    exact (List.cons.inj this).1.symm
-  have nonempty : ∀ n, Squarefree (r (n + 1)) → Squarefree (r n) → ¬ r (n + 1) ∣ r n →
-      (S n).Nonempty := by
-    intro n s1 s0 nd
-    have l_ex : ∃ l, l.Prime ∧ l ∣ r (n + 1) ∧ ¬ l ∣ r n := by
-      by_contra hc
-      apply nd
-      rw [← Nat.prod_primeFactors_of_squarefree s1]
-      refine Finset.prod_primes_dvd _ (fun p hp => (Nat.mem_primeFactors.mp hp).1.prime)
-        fun p hp => ?_
-      have hp' := Nat.mem_primeFactors.mp hp
-      by_contra hn
-      exact hc ⟨p, hp'.1, hp'.2.1, hn⟩
-    obtain ⟨l, hl, hl1, hl0⟩ := l_ex
-    obtain ⟨B, hB⟩ : ∃ B, ∀ i < n + 2, r i ≤ B :=
-      ⟨∑ i ∈ Finset.range (n + 2), r i, fun i hi => Finset.single_le_sum (f := r)
-        (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr hi)⟩
-    obtain ⟨t, ht1, ht⟩ := Nat.exists_infinite_primes (B + l + 1)
-    have p0 : 0 < r n := Nat.pos_of_ne_zero s0.ne_zero
-    have p1 : 0 < r (n + 1) := Nat.pos_of_ne_zero s1.ne_zero
-    have le0 := hB n (by omega)
-    have le1 := hB (n + 1) (by omega)
-    have t0 : ¬ t ∣ r n := fun d => by
-      have := Nat.le_of_dvd p0 d
-      omega
-    have t1 : ¬ t ∣ r (n + 1) := fun d => by
-      have := Nat.le_of_dvd p1 d
-      omega
-    have ne : l ≠ t := by omega
-    refine ⟨l * t, two_sf hl ht ne, ?_, ?_, ?_, fun d => t1 (dvd_trans (dvd_mul_left t l) d)⟩
-    · intro h
-      obtain ⟨i, hi, e⟩ := (mem _ _).mp h
-      have : t ≤ l * t := Nat.le_mul_of_pos_left t hl.pos
-      have := hB i hi
-      omega
-    · have d : l ∣ Nat.gcd (l * t) (r (n + 1)) := Nat.dvd_gcd (dvd_mul_right l t) hl1
-      have g0 : 0 < Nat.gcd (l * t) (r (n + 1)) := Nat.gcd_pos_of_pos_right _ p1
-      have := Nat.le_of_dvd g0 d
-      have := hl.two_le
-      omega
-    · exact Nat.Coprime.mul_left (hl.coprime_iff_not_dvd.mpr hl0) (ht.coprime_iff_not_dvd.mpr t0)
-  have r0 : r 0 = 1 := by simp [hr, a, build]
-  have r1 : r 1 = 6 := by simp [hr, a, build]
-  have s1 : Squarefree (1 : ℕ) ∧ ¬ (1 : ℕ).Prime := ⟨squarefree_one, Nat.not_prime_one⟩
-  have s6 : Squarefree (6 : ℕ) ∧ ¬ (6 : ℕ).Prime := by
-    rw [show (6 : ℕ) = 2 * 3 by norm_num]
-    exact two_sf Nat.prime_two Nat.prime_three (by norm_num)
-  have inv : ∀ n, P (r n) ∧ P (r (n + 1)) ∧ ¬ r (n + 1) ∣ r n := by
-    intro n
-    induction n with
-    | zero =>
-      refine ⟨by rw [r0]; exact s1, by rw [zero_add, r1]; exact s6, ?_⟩
-      rw [zero_add, r0, r1]
-      norm_num
-    | succ n ih =>
-      have m := Nat.sInf_mem (nonempty n ih.2.1.1 ih.1.1 ih.2.2)
-      rw [← value n] at m
-      exact ⟨ih.2.1, m.1, m.2.2.2.2⟩
-  have facts : ∀ n, r (n + 2) ∈ S n := by
-    intro n
-    rw [value n]
-    exact Nat.sInf_mem (nonempty n (inv n).2.1.1 (inv n).1.1 (inv n).2.2)
-  refine ⟨⟨r0, r1, fun n => ?_, fun n m ms mp unused share cop nd => ?_⟩, fun n => (inv n).1⟩
-  · obtain ⟨p, u, g, c, d⟩ := facts n
-    refine ⟨p.1, p.2, fun i hi e => u ((mem _ _).mpr ⟨i, hi, e⟩), fun cp => ?_, c, d⟩
-    rw [Nat.Coprime] at cp
-    omega
-  · rw [value n]
-    refine Nat.sInf_le ⟨⟨ms, mp⟩, fun h => ?_, ?_, cop, nd⟩
-    · obtain ⟨i, hi, e⟩ := (mem _ _).mp h
-      exact unused i hi e
-    · have g0 : 0 < Nat.gcd m (r (n + 1)) :=
-        Nat.gcd_pos_of_pos_left _ (Nat.pos_of_ne_zero ms.ne_zero)
-      have g1 : Nat.gcd m (r (n + 1)) ≠ 1 := share
-      omega
-
-end Yellow361
+abbrev Cover (v : ℕ → ℕ) (m : ℕ) := ∃ N, ∀ i ≥ N, ¬ m.Coprime (v i)
+lemma finish {v : ℕ → ℕ} (birth : Debuts v) (recurs : ∀ p : ℕ, p.Prime → ∀ L, ∃ i ≥ L, p ∣ v i) (split : ∀ m : ℕ, Squarefree m → ¬m.Prime → 1 < m → (∀ i, v i ≠ m) → (∃ B, ∀ i ≥ B, m.Coprime (v i)) ∨ Cover v m) (m : ℕ) (ms : Squarefree m) (mn : ¬ m.Prime) (m1 : 1 < m) : ∃ i, v i = m := by
+  have force (m : ℕ) (ms : Squarefree m) (mn : ¬m.Prime) (hm : 1 < m) (miss : ∀ i, v i ≠ m) : Cover v m := by
+    apply (split m ms mn hm miss).resolve_left
+    rintro ⟨L,hL⟩
+    obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd (by omega : m ≠ 1)
+    obtain ⟨i,hi,hp'⟩ := recurs p hp L
+    exact (hp.coprime_iff_not_dvd.mp ((hL i hi).coprime_dvd_left hd)) hp'
+  by_contra! miss
+  obtain ⟨L,hL⟩ := force m ms mn m1 miss
+  let D := (Finset.range L).sup v
+  obtain ⟨x,hx,hxp⟩ := Nat.exists_infinite_primes (D+m+1)
+  obtain ⟨y,hy,hyp⟩ := Nat.exists_infinite_primes (x+1)
+  have xy := (Nat.coprime_primes hxp hyp).mpr (by omega)
+  have cop (p : ℕ) (hp : p.Prime) (hh : m < p) := (hp.coprime_iff_not_dvd.mpr (fun hd => hh.not_ge (Nat.le_of_dvd ms.ne_zero.bot_lt hd))).symm
+  have cc := (cop x hxp (by omega)).mul_right (cop y hyp (by omega))
+  have sx := (Nat.squarefree_mul xy).mpr ⟨hxp.squarefree,hyp.squarefree⟩
+  obtain ⟨T,hT⟩ := force (x*y) sx (Nat.not_prime_mul hxp.ne_one hyp.ne_one) (by have := hxp.two_le; have := hyp.two_le; nlinarith) (by
+    intro i he
+    by_cases h : L ≤ i
+    · exact hL i h (he ▸ cc)
+    · have hv : v i ≤ D := Finset.le_sup (f := v) (Finset.mem_range.mpr (by omega))
+      have h' := Nat.le_of_dvd sx.ne_zero.bot_lt (dvd_mul_right x y); omega)
+  obtain ⟨i,hi,_,b,Q,hb,hQ,hq,he,_,_⟩ := birth (L+T+m+x*y)
+  have div (d : ℕ) (hd : d ≠ 0) (hdQ : d < Q) (h : ¬d.Coprime (v i)) : b ∣ d := by
+    by_contra hd'
+    exact h (he ▸ (hb.coprime_iff_not_dvd.mpr hd').symm.mul_right (hQ.coprime_iff_not_dvd.mpr (fun e => hdQ.not_ge (Nat.le_of_dvd hd.bot_lt e))).symm)
+  exact (hb.coprime_iff_not_dvd.mp (cc.coprime_dvd_left (div m ms.ne_zero (by omega) (hL _ (by omega))))) (div (x*y) sx.ne_zero (by omega) (hT _ (by omega)))
+end A361
+open A361
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a361321.main := by
-  obtain ⟨G, mem⟩ := Yellow361.greedy
-  have shift : ∀ n, 1 ≤ n → n - 1 + 1 = n := fun n h => by omega
-  refine ⟨fun n hn => ?_, fun x hx y hy e => ?_, fun m hm => ?_⟩
-  · have := mem (n - 1)
-    rwa [shift n hn] at this
-  · have hx1 : 1 ≤ x := hx
-    have hy1 : 1 ≤ y := hy
-    have : x - 1 = y - 1 := Yellow361.inj G (by
-      show OMA.S_oeis_a361321.a (x - 1 + 1) = OMA.S_oeis_a361321.a (y - 1 + 1)
-      rw [shift x hx1, shift y hy1]
-      exact e)
+  let v (k : ℕ) := a (k+1)
+  have early : ∀ j k, j < k → v j ≠ v k := by
+    intro j k hj he
+    cases k with
+    | zero => omega
+    | succ k =>
+      cases k with
+      | zero =>
+        have : j = 0 := by omega
+        subst j
+        change 1 = 6 at he
+        omega
+      | succ n =>
+        exact (greedy n).1 ((memBuild (n+1) _).2 ⟨j,by omega,he⟩)
+  have inj : Function.Injective v := by
+    intro i j he
+    rcases lt_trichotomy i j with h | h | h
+    · exact (early i j h he).elim
+    · exact h
+    · exact (early j i h he.symm).elim
+  have sf (i : ℕ) : Squarefree (v i) := (invariants i).1.1
+  have np (i : ℕ) : ¬(v i).Prime := (invariants i).1.2
+  have cut (b : ℕ) : ∃ N, ∀ k ≥ N, b < v k := Filter.eventually_atTop.1 (inj.nat_tendsto_atTop.eventually_gt_atTop b)
+  have rule : Rules v := by
+    intro k hk
+    cases k with
+    | zero => omega
+    | succ k =>
+      cases k with
+      | zero => omega
+      | succ n =>
+        have g := (greedy n).2
+        exact ⟨g.1,g.2.1,g.2.2.1⟩
+  have hist : History v := by
+    intro k b hs hn hb hg hc hd
+    cases k with
+    | zero =>
+      have h : 1 < b.gcd 1 := hg
+      simp at h
+    | succ k =>
+      cases k with
+      | zero =>
+        have h : 1 < b.gcd 1 := hg
+        simp at h
+      | succ n =>
+        by_contra! none
+        exact hb.not_ge ((greedy n).2.2.2.2 b ⟨hs,hn⟩ (by
+          intro h
+          obtain ⟨j,hj,he⟩ := (memBuild (n+1) b).1 h
+          exact none j (by omega) he) hg hc hd)
+  have birth : Debuts v := debutCore sf cut rule hist
+  refine ⟨?_,?_,?_⟩
+  · intro i hi
+    have hi' : 1 ≤ i := hi
+    have e : i - 1 + 1 = i := by omega
+    change P (a i)
+    simpa only [e] using (invariants (i-1)).1
+  · intro i hi j hj he
+    have hi' : 1 ≤ i := hi
+    have hj' : 1 ≤ j := hj
+    have ei : i - 1 + 1 = i := by omega
+    have ej : j - 1 + 1 = j := by omega
+    have hvi : v (i-1) = v (j-1) := by simpa only [v,ei,ej] using he
+    have := inj hvi
     omega
-  · obtain ⟨n, hn⟩ := Yellow361.main G m hm.1 hm.2
-    exact ⟨n + 1, Nat.le_add_left 1 n, hn⟩
+  · intro m hm
+    change P m at hm
+    by_cases h : m = 1
+    · subst m
+      exact ⟨1,by change (1 : ℕ) ≤ 1; exact le_rfl,rfl⟩
+    have hm1 : 1 < m := by have := hm.1.ne_zero; omega
+    obtain ⟨i,hi⟩ := finish birth (recur sf np rule hist birth cut) (fun _ => dichot inj sf rule hist cut) m hm.1 hm.2 hm1
+    exact ⟨i+1,by change 1 ≤ i+1; omega,hi⟩

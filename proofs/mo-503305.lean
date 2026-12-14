@@ -24,7 +24,7 @@ two arrows `2 → 3` and two arrows `1 → 3`. -/
 def U0 : Matrix (Fin 3) (Fin 3) ℕ := !![1, 2, 2; 0, 1, 2; 0, 0, 1]
 
 /-- Its inverse. -/
-noncomputable def V0 : Matrix (Fin 3) (Fin 3) ℝ := !![1, -2, 2; 0, 1, -2; 0, 0, 1]
+def V0 : Matrix (Fin 3) (Fin 3) ℝ := !![1, -2, 2; 0, 1, -2; 0, 0, 1]
 
 theorem cart_U0 : IsCartanOfAcyclic U0 := by
   refine ⟨fun i => ?_, fun i j h => ?_⟩
@@ -64,8 +64,8 @@ theorem fin_U0 : IsOfFinOrder (coxeterMatrix U0) :=
   isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by norm_num, coxeter_sq⟩
 
 /-- The three reflections of `U0` written out. -/
-noncomputable def r0 (x : Fin 3 → ℝ) : Fin 3 → ℝ := ![-x 0 + 2 * x 1 - 2 * x 2, x 1, x 2]
-noncomputable def r1 (x : Fin 3 → ℝ) : Fin 3 → ℝ := ![x 0, 2 * x 0 - x 1 + 2 * x 2, x 2]
+def r0 (x : Fin 3 → ℝ) : Fin 3 → ℝ := ![-x 0 + 2 * x 1 - 2 * x 2, x 1, x 2]
+def r1 (x : Fin 3 → ℝ) : Fin 3 → ℝ := ![x 0, 2 * x 0 - x 1 + 2 * x 2, x 2]
 theorem sp0 (x : Fin 3 → ℝ) : scalarProd U0 x (stdVec 0) = x 0 - x 1 + x 2 := by
   simp [scalarProd, gram_U0, stdVec, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
     Pi.single_apply] <;> ring
@@ -77,12 +77,12 @@ theorem sp1 (x : Fin 3 → ℝ) : scalarProd U0 x (stdVec 1) = -x 0 + x 1 - x 2 
 theorem sRefl0 : sRefl U0 0 = r0 := by
   funext x j
   simp only [sRefl, sp0]
-  fin_cases j <;> simp [r0, stdVec, Pi.single_apply] <;> ring
+  fin_cases j <;> simp [r0, stdVec] <;> ring
 
 theorem sRefl1 : sRefl U0 1 = r1 := by
   funext x j
   simp only [sRefl, sp1]
-  fin_cases j <;> simp [r1, stdVec, Pi.single_apply] <;> ring
+  fin_cases j <;> simp [r1, stdVec] <;> ring
 
 theorem r0_inv : Function.Involutive r0 := by
   intro x
@@ -97,9 +97,9 @@ theorem r1_inv : Function.Involutive r1 := by
 noncomputable def σ0 : Equiv.Perm (Fin 3 → ℝ) := Function.Involutive.toPerm r0 r0_inv
 noncomputable def σ1 : Equiv.Perm (Fin 3 → ℝ) := Function.Involutive.toPerm r1 r1_inv
 
-theorem σ0_apply (x : Fin 3 → ℝ) : σ0 x = r0 x := rfl
+theorem σ0_apply (x) : σ0 x = r0 x := rfl
 
-theorem σ1_apply (x : Fin 3 → ℝ) : σ1 x = r1 x := rfl
+theorem σ1_apply (x) : σ1 x = r1 x := rfl
 
 theorem σ0_mem : σ0 ∈ reflGroup U0 :=
   Subgroup.subset_closure ⟨0, by rw [sRefl0]; rfl⟩
@@ -108,7 +108,7 @@ theorem σ1_mem : σ1 ∈ reflGroup U0 :=
   Subgroup.subset_closure ⟨1, by rw [sRefl1]; rfl⟩
 
 /-- Closed form of the powers of `s_1 s_2`. -/
-noncomputable def pk (k : ℕ) (x : Fin 3 → ℝ) : Fin 3 → ℝ :=
+def pk (k : ℕ) (x : Fin 3 → ℝ) : Fin 3 → ℝ :=
   ![(2 * k + 1) * x 0 - 2 * k * x 1 + 2 * k * x 2,
     2 * k * x 0 + (1 - 2 * k) * x 1 + 2 * k * x 2, x 2]
 
@@ -118,29 +118,25 @@ theorem pow_apply (k : ℕ) (x : Fin 3 → ℝ) : ((σ0 * σ1) ^ k) x = pk k x :
     funext j
     fin_cases j <;> simp [pk]
   | succ k ih =>
-    have h1 : ((σ0 * σ1) ^ (k + 1)) x = (σ0 * σ1) (((σ0 * σ1) ^ k) x) := by
-      rw [pow_succ']
-      rfl
-    rw [h1, ih]
+    rw [pow_succ', Equiv.Perm.mul_apply, ih]
     show σ0 (σ1 (pk k x)) = pk (k + 1) x
     funext j
     fin_cases j <;> simp [pk, σ0_apply, σ1_apply, r0, r1] <;> ring
 
 theorem pow_inj : Function.Injective (fun k : ℕ => (σ0 * σ1) ^ k) := by
   intro k l h
-  have h' : (σ0 * σ1) ^ k = (σ0 * σ1) ^ l := h
-  have h1 := congrArg (fun σ : Equiv.Perm (Fin 3 → ℝ) => σ ![1, 0, 0] 0) h'
+  have h1 := congrArg (fun σ : Equiv.Perm (Fin 3 → ℝ) => σ ![1, 0, 0] 0) h
   have h2 : (2 * (k : ℝ) + 1) = 2 * (l : ℝ) + 1 := by
     simpa [pk, pow_apply] using h1
   have h3 : (k : ℝ) = l := by linarith
   exact_mod_cast h3
 
 theorem not_fin : ¬ Finite (reflGroup U0) := by
-  intro hfin
+  intro _
   have hmem : ∀ k : ℕ, (σ0 * σ1) ^ k ∈ reflGroup U0 :=
     fun k => Subgroup.pow_mem _ (Subgroup.mul_mem _ σ0_mem σ1_mem) k
   have : Infinite (reflGroup U0) :=
-    Infinite.of_injective (fun k : ℕ => (⟨(σ0 * σ1) ^ k, hmem k⟩ : reflGroup U0))
+    Infinite.of_injective (fun k : ℕ => ⟨(σ0 * σ1) ^ k, hmem k⟩)
       (fun k l h => pow_inj (congrArg Subtype.val h))
   exact not_finite (reflGroup U0)
 

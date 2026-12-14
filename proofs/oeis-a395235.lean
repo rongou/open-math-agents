@@ -19,20 +19,20 @@ private theorem seed : IsTerm 130576327 := by
   refine ⟨?_, 11427, by decide, by decide⟩
   apply powerful_times_square 617 (by decide) (n := 343)
   refine ⟨by decide, fun f hf hd => ?_⟩
-  have h := hf.dvd_of_dvd_pow (show f ∣ (7:ℕ)^3 from hd)
-  have eq := (Nat.prime_dvd_prime_iff_eq hf (by decide : (7:ℕ).Prime)).mp h
-  exact eq ▸ (by decide : 7^2 ∣ (343:ℕ))
+  have h := hf.dvd_of_dvd_pow (show f ∣ 7 ^ 3 from hd)
+  have eq := (Nat.prime_dvd_prime_iff_eq hf (by decide)).mp h
+  exact eq ▸ (by decide)
 
 /-- If N is a term with N + 2 = k², then N(2N+3)² is a larger term. -/
 private theorem grow {n : ℕ} (h : IsTerm n) : ∃ m, IsTerm m ∧ n < m := by
   rcases h with ⟨ha, k, hk, h⟩
-  have hc : k^2 = n+2 := by have := pow_le_pow_left₀ (by decide : (0:ℕ) ≤ 2) hk 2; omega
+  have hc : k^2 = n+2 := by have := Nat.pow_le_pow_left hk 2; omega
   have cross : (k*(2*n+1))^2 = n*(2*n+3)^2 + 2 := by
     rw [mul_pow, hc]
     ring
   refine ⟨n*(2*n+3)^2, ⟨powerful_times_square _ (by omega) ha, k*(2*n+1), ?_, by omega⟩, ?_⟩
   · exact hk.trans (Nat.le_mul_of_pos_right k (by omega))
-  · exact lt_mul_of_one_lt_right (by exact ha.1) (by nlinarith [ha.1])
+  · exact lt_mul_of_one_lt_right ha.1 (by nlinarith)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a395235.main := by
   intro h

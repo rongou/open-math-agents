@@ -12,11 +12,7 @@ namespace OMA.P104523
 open OMA.S_mo_104523
 
 lemma mem_plus (x : Fin 8 → ℤ) (hx : x ∈ Lplus (AddEquiv.neg (Fin 8 → ℤ))) : x = 0 := by
-  have h : -x - x = 0 := hx
-  funext i
-  have := congrFun h i
-  simp only [Pi.sub_apply, Pi.neg_apply, Pi.zero_apply] at this ⊢
-  omega
+  exact neg_eq_self.mp (sub_eq_zero.mp hx)
 
 lemma mem_minus (x : Fin 8 → ℤ) : x ∈ Lminus (AddEquiv.neg (Fin 8 → ℤ)) := by
   show -x + x = 0
@@ -33,8 +29,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_104523.main) := by
   intro h
   obtain ⟨e, -⟩ := h (AddEquiv.neg (Fin 8 → ℤ)) (fun x => neg_neg x) isom
   set v : Lminus (AddEquiv.neg (Fin 8 → ℤ)) := ⟨Pi.single 0 1, mem_minus _⟩
-  have h1 : (e.symm v : Fin 8 → ℤ) = 0 := mem_plus _ (e.symm v).2
-  have h2 : e.symm v = 0 := Subtype.ext h1
+  have h2 : e.symm v = 0 := Subtype.ext (mem_plus _ (e.symm v).2)
   have h3 : v = 0 := by rw [← e.apply_symm_apply v, h2, map_zero]
-  have h4 := congrArg (fun w : Lminus (AddEquiv.neg (Fin 8 → ℤ)) => (w : Fin 8 → ℤ) 0) h3
+  have h4 := congrFun (congrArg Subtype.val h3) 0
   simp [v] at h4
+

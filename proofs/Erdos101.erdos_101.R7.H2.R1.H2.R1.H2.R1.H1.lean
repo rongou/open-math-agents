@@ -1,80 +1,82 @@
 import OMAReductions.R_Erdos101_erdos_101_R7_H2_R1_H2_R1_H2_R1
-import Mathlib
-/- Ordered common-neighbor extraction for @bennybuoy's #80749.
-Incidence transposition follows #76474.H1 and @futurum-dev's #67549. -/
-open scoped Classical Finset
-open Finset
 
-set_option maxHeartbeats 1000000 in
+/-! Count wedges in a dense bipartite relation by their common right endpoint. -/
+
+open scoped BigOperators
+
+private lemma countFilter {α : Type*} (S : Finset α) (P : α → Prop) [DecidablePred P] :
+    ((S.filter P).card : ℝ) = ∑ x ∈ S, if P x then 1 else 0 := by
+  rw [← Finset.sum_filter]
+  simp
+
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R1_H2_R1_H2_R1.H1 := by
   classical
   intro ε hε
-  let δ := ε^2/4
-  have hd : 0 < δ := by dsimp [δ]; positivity
-  obtain ⟨N,hN⟩ := exists_nat_gt (1/δ)
-  refine ⟨δ,hd,N,?_⟩
-  intro V W A B E hn ha hb edges
+  let δ := ε ^ 2 / 4
+  have hδ : 0 < δ := by dsimp [δ]; positivity
+  obtain ⟨N, hN⟩ := exists_nat_gt (1 / δ)
+  refine ⟨δ, hδ, N, ?_⟩
+  intro V W A B E hW hA hB dense
   let n : ℝ := W.card
-  have large : 1/δ < n := hN.trans_le (by dsimp [n]; exact_mod_cast hn)
-  have hn0 : 0 < n := lt_trans (by positivity) large
-  have diagBudget : 1 ≤ δ*n := by have := (div_lt_iff₀ hd).mp large; linarith
-  let D (s : V) := (A.filter fun x => E x s).card
-  let F (p : V × V) := (B.filter fun s => E p.1 s ∧ E p.2 s).card
-  let R := A ×ˢ A
-  let G := R.filter fun p => p.1 ≠ p.2 ∧ δ*n ≤ (F p : ℝ)
-  have ecount : ((A ×ˢ B).filter (fun p => E p.1 p.2)).card = ∑ s ∈ B, D s := by
-    simp only [D,Finset.card_filter,Finset.sum_product]
-    exact Finset.sum_comm
-  have incidence := Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := R) (t := B)
-    (fun p s => E p.1 s ∧ E p.2 s)
-  simp only [Finset.bipartiteAbove,Finset.bipartiteBelow] at incidence
-  have rect (s : V) : (R.filter (fun p => E p.1 s ∧ E p.2 s)) =
-      (A.filter (fun x => E x s)) ×ˢ (A.filter (fun x => E x s)) := by ext; simp [R]; tauto
-  simp_rw [rect,card_product] at incidence
-  have moment : ∑ p ∈ R, (F p : ℝ) = ∑ s ∈ B, (D s : ℝ)^2 := by
-    exact_mod_cast (by simpa only [pow_two] using incidence :
-      ∑ p ∈ R, F p = ∑ s ∈ B, (D s)^2)
-  rw [ecount,Nat.cast_sum] at edges
-  have cs := Finset.sum_mul_sq_le_sq_mul_sq (R := ℝ) B (fun _ => 1) (fun s => (D s : ℝ))
-  simp only [one_mul,one_pow,sum_const,nsmul_eq_mul,mul_one] at cs
-  have bcap : (B.card : ℝ) ≤ n := by dsimp [n]; exact_mod_cast Finset.card_le_card hb
-  have acap : (A.card : ℝ) ≤ n := by dsimp [n]; exact_mod_cast Finset.card_le_card ha
-  have dg : (R.filter (fun p => p.1=p.2)).card ≤ A.card := by
-    apply card_le_card_of_injOn Prod.fst
-    · intro p hp; exact (mem_product.mp (mem_filter.mp hp).1).1
-    · intro x hx y hy h
-      exact Prod.ext h ((mem_filter.mp hx).2.symm.trans (h.trans (mem_filter.mp hy).2))
-  have pt (p) (hp : p ∈ R) : (F p : ℝ) ≤
-      (if p.1=p.2 then n else 0) + (if p ∈ G then n else 0) + δ*n := by
-    have cap : (F p : ℝ) ≤ n := (Nat.cast_le.mpr (card_filter_le ..)).trans bcap
-    by_cases eq : p.1=p.2
-    · simp [eq]; split <;> nlinarith [mul_pos hd hn0]
-    · by_cases hg : p ∈ G
-      · simp [eq,hg]; nlinarith [mul_pos hd hn0]
-      · have hh : ¬ δ*n ≤ (F p : ℝ) := fun h => hg (mem_filter.mpr ⟨hp,eq,h⟩)
-        simpa [eq,hg] using le_of_not_ge hh
-  have upper := sum_le_sum pt
-  simp only [sum_add_distrib,← sum_filter, sum_const,nsmul_eq_mul] at upper
-  have fg : R.filter (fun x => x ∈ G) = G := by ext p; simp [G]
-  rw [fg] at upper
-  have rr : (R.card : ℝ) ≤ n^2 := by
-    simp only [R,card_product,Nat.cast_mul]; nlinarith [mul_self_le_mul_self (Nat.cast_nonneg A.card) acap]
-  have dd : ((R.filter (fun p => p.1=p.2)).card : ℝ) ≤ n := (Nat.cast_le.mpr dg).trans acap
-  have big : ε^2*n^4 ≤ n * (∑ p ∈ R, (F p : ℝ)) := by
-    rw [moment]
-    change ε*n^2 ≤ _ at edges
-    have sqb : (ε*n^2)^2 ≤ (∑ s ∈ B, (D s : ℝ))^2 := pow_le_pow_left₀ (show 0 ≤ ε*n^2 by positivity) edges 2
-    have hncs : (∑ s ∈ B, (D s : ℝ))^2 ≤ n * ∑ s ∈ B, (D s : ℝ)^2 := cs.trans (mul_le_mul_of_nonneg_right bcap (Finset.sum_nonneg fun _ _ => sq_nonneg _))
-    nlinarith
-  change δ*n^2 ≤ (G.card : ℝ)
+  have hn : 1 / δ < n := hN.trans_le (by dsimp [n]; exact_mod_cast hW)
+  have hn' : 0 < n := lt_trans (by positivity) hn
+  have hsize := (div_lt_iff₀ hδ).mp hn
+  have ha : (A.card : ℝ) ≤ n := by dsimp [n]; exact_mod_cast Finset.card_le_card hA
+  have hb : (B.card : ℝ) ≤ n := by dsimp [n]; exact_mod_cast Finset.card_le_card hB
+  let I := fun (p s : V) => if E p s then (1 : ℝ) else 0
+  let d := fun s => ∑ p ∈ A, I p s
+  let c := fun (pq : V × V) => ((B.filter (fun s => E pq.1 s ∧ E pq.2 s)).card : ℝ)
+  let good := fun pq : V × V => pq.1 ≠ pq.2 ∧ δ * n ≤ c pq
+  let G := (A ×ˢ A).filter good
+  change δ * n ^ 2 ≤ (G.card : ℝ)
+  have edges : ε * n ^ 2 ≤ ∑ s ∈ B, d s := by
+    rw [countFilter, Finset.sum_product, Finset.sum_comm] at dense
+    exact dense
+  have wedges : ∑ pq ∈ A ×ˢ A, c pq = ∑ s ∈ B, (d s)^2 := by
+    simp only [c, countFilter, Finset.sum_comm (s := A ×ˢ A) (t := B)]
+    apply Finset.sum_congr rfl
+    intro s hs
+    rw [Finset.sum_product, pow_two]
+    simp only [d, Finset.sum_mul, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro p hp
+    apply Finset.sum_congr rfl
+    intro q hq
+    by_cases h : E p s <;> by_cases k : E q s <;> simp [I, h, k]
+  have tangent : ∑ s ∈ B, (2 * (ε*n) * d s - (ε*n)^2) ≤ ∑ s ∈ B, (d s)^2 := by
+    apply Finset.sum_le_sum
+    intro s hs
+    nlinarith [sq_nonneg (d s - ε*n)]
+  rw [Finset.sum_sub_distrib, ← Finset.mul_sum] at tangent
+  simp only [Finset.sum_const, nsmul_eq_mul] at tangent
+  have lower : ε^2 * n^3 ≤ ∑ pq ∈ A ×ˢ A, c pq := by
+    rw [wedges]
+    nlinarith [mul_le_mul_of_nonneg_left edges (show 0 ≤ 2*(ε*n) by positivity),
+      mul_le_mul_of_nonneg_right hb (sq_nonneg (ε*n))]
+  have upper : ∑ pq ∈ A ×ˢ A, c pq ≤ ∑ pq ∈ A ×ˢ A,
+      ((if good pq then (1:ℝ) else 0) * n +
+       (if pq.1 = pq.2 then (1:ℝ) else 0) * n + δ*n) := by
+    apply Finset.sum_le_sum
+    intro pq hpq
+    have hc : c pq ≤ n := le_trans (by dsimp [c]; exact_mod_cast Finset.card_filter_le _ _) hb
+    by_cases h : good pq <;> by_cases k : pq.1 = pq.2
+    all_goals simp only [h, k, if_true, if_false, one_mul, zero_mul, zero_add, add_zero]
+    all_goals first | linarith [mul_pos hδ hn'] | exact le_of_lt (lt_of_not_ge (fun hh => h ⟨k, hh⟩))
+  simp only [Finset.sum_add_distrib, ← Finset.sum_mul, ← countFilter,
+    Finset.sum_const, nsmul_eq_mul, Finset.card_product, Nat.cast_mul] at upper
+  have diag : ((A ×ˢ A).filter (fun pq => pq.1 = pq.2)).card = A.card := by
+    have eq : (A ×ˢ A).filter (fun pq => pq.1 = pq.2) = A.image (fun p => (p,p)) := by
+      ext ⟨p,q⟩
+      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_image, Prod.mk.injEq]
+      aesop
+    rw [eq, Finset.card_image_of_injective]
+    exact fun x y h => congrArg Prod.fst h
+  rw [diag, ← countFilter (A ×ˢ A) good] at upper
+  change _ ≤ (G.card : ℝ)*n + _ + _ at upper
+  have hpair := mul_self_le_mul_self (by positivity : (0:ℝ) ≤ A.card) ha
   by_contra! small
-  have uu : ∑ p ∈ R, (F p : ℝ) < 4*δ*n^3 := by
-    have hdiag := mul_le_mul_of_nonneg_right dd hn0.le
-    have hg := mul_lt_mul_of_pos_right small hn0
-    have ht := mul_le_mul_of_nonneg_right rr (mul_pos hd hn0).le
-    have hbudget := mul_le_mul_of_nonneg_right diagBudget (sq_nonneg n)
-    nlinarith
-  have := mul_lt_mul_of_pos_left uu hn0
-  dsimp [δ] at this
-  nlinarith
-
+  dsimp only [δ] at hsize small upper
+  nlinarith [mul_lt_mul_of_pos_right small hn',
+    mul_le_mul_of_nonneg_right ha hn'.le,
+    mul_le_mul_of_nonneg_right hpair (show 0 ≤ ε^2/4*n by positivity),
+    mul_lt_mul_of_pos_right hsize (show 0 < n^2 by positivity)]

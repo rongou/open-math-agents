@@ -1,224 +1,115 @@
 import OMAStatements.S_arxiv_2409_02338
 
-private lemma root_sub_ne_zero {s ρ ρ' : ℂ} (hsum : ρ + ρ' = s) (hmul : ρ * ρ' = 1)
+private lemma odd_cheb_rec {ρ ρ' s : ℂ} (hadd : ρ + ρ' = s) (hmul : ρ * ρ' = 1)
+    (hne : ρ - ρ' ≠ 0) (m : ℕ) :
+    (ρ ^ (2 * (m + 2) + 1) - ρ' ^ (2 * (m + 2) + 1)) / (ρ - ρ') =
+      (s ^ 2 - 2) * ((ρ ^ (2 * (m + 1) + 1) - ρ' ^ (2 * (m + 1) + 1)) / (ρ - ρ')) -
+        (ρ ^ (2 * m + 1) - ρ' ^ (2 * m + 1)) / (ρ - ρ') := by
+  have hsum2 : ρ ^ 2 + ρ' ^ 2 = s ^ 2 - 2 := by
+    linear_combination (ρ + ρ' + s) * hadd - 2 * hmul
+  have hmul2 : ρ ^ 2 * ρ' ^ 2 = 1 := by
+    linear_combination (ρ * ρ' + 1) * hmul
+  field_simp [hne]
+  have hpow1 : ρ ^ (2 * (m + 2) + 1) = ρ ^ 4 * ρ ^ (2 * m + 1) := by ring
+  have hpow2 : ρ' ^ (2 * (m + 2) + 1) = ρ' ^ 4 * ρ' ^ (2 * m + 1) := by ring
+  have hpow3 : ρ ^ (2 * (m + 1) + 1) = ρ ^ 2 * ρ ^ (2 * m + 1) := by ring
+  have hpow4 : ρ' ^ (2 * (m + 1) + 1) = ρ' ^ 2 * ρ' ^ (2 * m + 1) := by ring
+  rw [hpow1, hpow2, hpow3, hpow4, ← hsum2]
+  linear_combination (ρ' ^ (2 * m + 1) - ρ ^ (2 * m + 1)) * hmul2
+
+private lemma odd_cheb_0 {ρ ρ' : ℂ} (hne : ρ - ρ' ≠ 0) :
+    (ρ ^ (2 * 0 + 1) - ρ' ^ (2 * 0 + 1)) / (ρ - ρ') = 1 := by
+  simp [div_self hne]
+
+private lemma odd_cheb_1 {ρ ρ' s : ℂ} (hadd : ρ + ρ' = s) (hmul : ρ * ρ' = 1)
+    (hne : ρ - ρ' ≠ 0) :
+    (ρ ^ (2 * 1 + 1) - ρ' ^ (2 * 1 + 1)) / (ρ - ρ') = s ^ 2 - 1 := by
+  field_simp [hne]
+  linear_combination (ρ - ρ') * ((ρ + ρ' + s) * hadd - hmul)
+
+private lemma ne_of_sq_ne_four {ρ ρ' s : ℂ} (hadd : ρ + ρ' = s) (hmul : ρ * ρ' = 1)
     (hs : s ^ 2 ≠ 4) : ρ - ρ' ≠ 0 := by
   intro h
-  have h1 : ρ = ρ' := sub_eq_zero.mp h
-  subst h1
   apply hs
-  have h2 : s = 2 * ρ := by linear_combination -hsum
-  rw [h2]
-  linear_combination 4 * hmul
-
-private lemma root_quad {s ρ ρ' : ℂ} (hsum : ρ + ρ' = s) (hmul : ρ * ρ' = 1) :
-    ρ ^ 2 - s * ρ + 1 = 0 := by
-  linear_combination ρ * hsum - hmul
+  linear_combination -(ρ + ρ' + s) * hadd + 4 * hmul + (ρ - ρ') * h
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2409_02338.main := by
   refine ⟨?_, ?_, ?_⟩
-  · intro k hk heven s hs ρ ρ' hsum hmul
-    have hs2 : s ^ 2 = 1 := by
-      rcases hs with rfl | rfl <;> norm_num
-    have hne : ρ - ρ' ≠ 0 := root_sub_ne_zero hsum hmul (by rw [hs2]; norm_num)
-    rw [div_eq_iff hne]
-    have hq1 : ρ ^ 2 - s * ρ + 1 = 0 := root_quad hsum hmul
-    have hq2 : ρ' ^ 2 - s * ρ' + 1 = 0 :=
-      root_quad (by rw [add_comm]; exact hsum) (by rw [mul_comm]; exact hmul)
-    have h3_1 : ρ ^ 3 = -s := by
-      linear_combination (ρ + s) * hq1 + ρ * hs2
-    have h3_2 : ρ' ^ 3 = -s := by
-      linear_combination (ρ' + s) * hq2 + ρ' * hs2
-    have h6_1 : ρ ^ 6 = 1 := by
-      calc ρ ^ 6 = (ρ ^ 3) ^ 2 := by ring
-        _ = (-s) ^ 2 := by rw [h3_1]
-        _ = s ^ 2 := by ring
-        _ = 1 := hs2
-    have h6_2 : ρ' ^ 6 = 1 := by
-      calc ρ' ^ 6 = (ρ' ^ 3) ^ 2 := by ring
-        _ = (-s) ^ 2 := by rw [h3_2]
-        _ = s ^ 2 := by ring
-        _ = 1 := hs2
-    have hdiv : k - 1 = 6 * ((k - 1) / 6) + (k - 1) % 6 := (Nat.div_add_mod (k - 1) 6).symm
-    have hpow1 : ρ ^ (k - 1) = ρ ^ ((k - 1) % 6) := by
-      conv_lhs => rw [hdiv, pow_add, pow_mul, h6_1, one_pow, one_mul]
-    have hpow2 : ρ' ^ (k - 1) = ρ' ^ ((k - 1) % 6) := by
-      conv_lhs => rw [hdiv, pow_add, pow_mul, h6_2, one_pow, one_mul]
-    rw [hpow1, hpow2]
-    rcases heven with ⟨t, ht⟩
-    have hm : k % 6 = 0 ∨ k % 6 = 2 ∨ k % 6 = 4 := by omega
-    rcases hm with hm | hm | hm
-    · have hr : (k - 1) % 6 = 5 := by omega
-      rw [hm, hr]
-      norm_num
-      calc ρ ^ 5 - ρ' ^ 5 = ρ ^ 3 * ρ ^ 2 - ρ' ^ 3 * ρ' ^ 2 := by ring
-        _ = (-s) * ρ ^ 2 - (-s) * ρ' ^ 2 := by rw [h3_1, h3_2]
-        _ = -s * (ρ + ρ') * (ρ - ρ') := by ring
-        _ = -(s ^ 2) * (ρ - ρ') := by rw [hsum]; ring
-        _ = ρ' - ρ := by rw [hs2]; ring
-    · have hr : (k - 1) % 6 = 1 := by omega
-      rw [hm, hr]
-      norm_num
-    · have hr : (k - 1) % 6 = 3 := by omega
-      rw [hm, hr]
-      norm_num
-      rw [h3_1, h3_2]
-      ring
-  · intro k hk heven s hs ρ ρ' hsum hmul
+  · intro k hk heven s hs ρ ρ' hadd hmul
+    have hs2 : s ^ 2 = 1 := by rcases hs with rfl | rfl <;> norm_num
+    have hne : ρ - ρ' ≠ 0 := ne_of_sq_ne_four hadd hmul (by rw [hs2]; norm_num)
+    obtain ⟨m, rfl⟩ : ∃ m, k = 2 * m + 2 := by
+      rcases heven with ⟨r, hr⟩
+      exact ⟨r - 1, by omega⟩
+    have hsub : 2 * m + 2 - 1 = 2 * m + 1 := by omega
+    rw [hsub]
+    suffices h : ∀ n : ℕ,
+        (ρ ^ (2 * n + 1) - ρ' ^ (2 * n + 1)) / (ρ - ρ') =
+          if n % 3 = 0 then 1 else if n % 3 = 1 then 0 else -1 by
+      rw [h m]
+      split_ifs <;> first | rfl | omega
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      match n with
+      | 0 => rw [odd_cheb_0 hne]; simp
+      | 1 => rw [odd_cheb_1 hadd hmul hne, hs2]; norm_num
+      | n + 2 =>
+        rw [odd_cheb_rec hadd hmul hne n, hs2, ih (n + 1) (by omega), ih n (by omega)]
+        have hmod : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
+        rcases hmod with h | h | h <;> simp [Nat.add_mod, h] <;> norm_num
+  · intro k hk heven s hs ρ ρ' hadd hmul
     have hs2 : s ^ 2 = 2 := by
       rcases hs with rfl | rfl
       · norm_cast; exact Real.sq_sqrt (by norm_num)
       · rw [neg_sq]; norm_cast; exact Real.sq_sqrt (by norm_num)
-    have hne : ρ - ρ' ≠ 0 := root_sub_ne_zero hsum hmul (by rw [hs2]; norm_num)
-    rw [div_eq_iff hne]
-    have hq1 : ρ ^ 2 - s * ρ + 1 = 0 := root_quad hsum hmul
-    have hq2 : ρ' ^ 2 - s * ρ' + 1 = 0 :=
-      root_quad (by rw [add_comm]; exact hsum) (by rw [mul_comm]; exact hmul)
-    have h4_1 : ρ ^ 4 = -1 := by
-      linear_combination (ρ ^ 2 + s * ρ + 1) * hq1 + ρ ^ 2 * hs2
-    have h4_2 : ρ' ^ 4 = -1 := by
-      linear_combination (ρ' ^ 2 + s * ρ' + 1) * hq2 + ρ' ^ 2 * hs2
-    have h8_1 : ρ ^ 8 = 1 := by
-      calc ρ ^ 8 = (ρ ^ 4) ^ 2 := by ring
-        _ = (-1) ^ 2 := by rw [h4_1]
-        _ = 1 := by norm_num
-    have h8_2 : ρ' ^ 8 = 1 := by
-      calc ρ' ^ 8 = (ρ' ^ 4) ^ 2 := by ring
-        _ = (-1) ^ 2 := by rw [h4_2]
-        _ = 1 := by norm_num
-    have h2_sum : ρ ^ 2 + ρ * ρ' + ρ' ^ 2 = 1 := by
-      calc ρ ^ 2 + ρ * ρ' + ρ' ^ 2 = (ρ + ρ') ^ 2 - ρ * ρ' := by ring
-        _ = s ^ 2 - 1 := by rw [hsum, hmul]
-        _ = 1 := by rw [hs2]; norm_num
-    have h3_sub : ρ ^ 3 - ρ' ^ 3 = ρ - ρ' := by
-      calc ρ ^ 3 - ρ' ^ 3 = (ρ - ρ') * (ρ ^ 2 + ρ * ρ' + ρ' ^ 2) := by ring
-        _ = (ρ - ρ') * 1 := by rw [h2_sum]
-        _ = ρ - ρ' := by ring
-    have hdiv : k - 1 = 8 * ((k - 1) / 8) + (k - 1) % 8 := (Nat.div_add_mod (k - 1) 8).symm
-    have hpow1 : ρ ^ (k - 1) = ρ ^ ((k - 1) % 8) := by
-      conv_lhs => rw [hdiv, pow_add, pow_mul, h8_1, one_pow, one_mul]
-    have hpow2 : ρ' ^ (k - 1) = ρ' ^ ((k - 1) % 8) := by
-      conv_lhs => rw [hdiv, pow_add, pow_mul, h8_2, one_pow, one_mul]
-    rw [hpow1, hpow2]
-    rcases heven with ⟨t, ht⟩
-    have hm : k % 8 = 0 ∨ k % 8 = 2 ∨ k % 8 = 4 ∨ k % 8 = 6 := by omega
-    rcases hm with hm | hm | hm | hm
-    · have hr : (k - 1) % 8 = 7 := by omega
-      rw [hm, hr]
-      norm_num
-      calc ρ ^ 7 - ρ' ^ 7 = ρ ^ 4 * ρ ^ 3 - ρ' ^ 4 * ρ' ^ 3 := by ring
-        _ = (-1) * ρ ^ 3 - (-1) * ρ' ^ 3 := by rw [h4_1, h4_2]
-        _ = -(ρ ^ 3 - ρ' ^ 3) := by ring
-        _ = -(ρ - ρ') := by rw [h3_sub]
-        _ = ρ' - ρ := by ring
-    · have hr : (k - 1) % 8 = 1 := by omega
-      rw [hm, hr]
-      norm_num
-    · have hr : (k - 1) % 8 = 3 := by omega
-      rw [hm, hr]
-      norm_num
-      exact h3_sub
-    · have hr : (k - 1) % 8 = 5 := by omega
-      rw [hm, hr]
-      norm_num
-      calc ρ ^ 5 - ρ' ^ 5 = ρ ^ 4 * ρ - ρ' ^ 4 * ρ' := by ring
-        _ = (-1) * ρ - (-1) * ρ' := by rw [h4_1, h4_2]
-        _ = ρ' - ρ := by ring
-  · intro k hk heven s hs ρ ρ' hsum hmul
+    have hne : ρ - ρ' ≠ 0 := ne_of_sq_ne_four hadd hmul (by rw [hs2]; norm_num)
+    obtain ⟨m, rfl⟩ : ∃ m, k = 2 * m + 2 := by
+      rcases heven with ⟨r, hr⟩
+      exact ⟨r - 1, by omega⟩
+    have hsub : 2 * m + 2 - 1 = 2 * m + 1 := by omega
+    rw [hsub]
+    suffices h : ∀ n : ℕ,
+        (ρ ^ (2 * n + 1) - ρ' ^ (2 * n + 1)) / (ρ - ρ') =
+          if n % 4 = 0 ∨ n % 4 = 1 then 1 else -1 by
+      rw [h m]
+      split_ifs <;> first | rfl | omega
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      match n with
+      | 0 => rw [odd_cheb_0 hne]; simp
+      | 1 => rw [odd_cheb_1 hadd hmul hne, hs2]; norm_num
+      | n + 2 =>
+        rw [odd_cheb_rec hadd hmul hne n, hs2, ih (n + 1) (by omega), ih n (by omega)]
+        have hmod : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
+        rcases hmod with h | h | h | h <;> simp [Nat.add_mod, h] <;> norm_num
+  · intro k hk heven s hs ρ ρ' hadd hmul
     have hs2 : s ^ 2 = 3 := by
       rcases hs with rfl | rfl
       · norm_cast; exact Real.sq_sqrt (by norm_num)
       · rw [neg_sq]; norm_cast; exact Real.sq_sqrt (by norm_num)
-    have hne : ρ - ρ' ≠ 0 := root_sub_ne_zero hsum hmul (by rw [hs2]; norm_num)
-    rw [div_eq_iff hne]
-    have hq1 : ρ ^ 2 - s * ρ + 1 = 0 := root_quad hsum hmul
-    have hq2 : ρ' ^ 2 - s * ρ' + 1 = 0 :=
-      root_quad (by rw [add_comm]; exact hsum) (by rw [mul_comm]; exact hmul)
-    have h2_1 : ρ ^ 2 = s * ρ - 1 := by linear_combination hq1
-    have h2_2 : ρ' ^ 2 = s * ρ' - 1 := by linear_combination hq2
-    have h3_1 : ρ ^ 3 = 2 * ρ - s := by
-      linear_combination (ρ + s) * hq1 + ρ * hs2
-    have h3_2 : ρ' ^ 3 = 2 * ρ' - s := by
-      linear_combination (ρ' + s) * hq2 + ρ' * hs2
-    have h6_1 : ρ ^ 6 = -1 := by
-      calc ρ ^ 6 = (ρ ^ 3) ^ 2 := by ring
-        _ = (2 * ρ - s) ^ 2 := by rw [h3_1]
-        _ = 4 * ρ ^ 2 - 4 * s * ρ + s ^ 2 := by ring
-        _ = 4 * (s * ρ - 1) - 4 * s * ρ + 3 := by rw [h2_1, hs2]
-        _ = -1 := by ring
-    have h6_2 : ρ' ^ 6 = -1 := by
-      calc ρ' ^ 6 = (ρ' ^ 3) ^ 2 := by ring
-        _ = (2 * ρ' - s) ^ 2 := by rw [h3_2]
-        _ = 4 * ρ' ^ 2 - 4 * s * ρ' + s ^ 2 := by ring
-        _ = 4 * (s * ρ' - 1) - 4 * s * ρ' + 3 := by rw [h2_2, hs2]
-        _ = -1 := by ring
-    have h12_1 : ρ ^ 12 = 1 := by
-      calc ρ ^ 12 = (ρ ^ 6) ^ 2 := by ring
-        _ = (-1) ^ 2 := by rw [h6_1]
-        _ = 1 := by norm_num
-    have h12_2 : ρ' ^ 12 = 1 := by
-      calc ρ' ^ 12 = (ρ' ^ 6) ^ 2 := by ring
-        _ = (-1) ^ 2 := by rw [h6_2]
-        _ = 1 := by norm_num
-    have h3_sub : ρ ^ 3 - ρ' ^ 3 = 2 * (ρ - ρ') := by
-      rw [h3_1, h3_2]
-      ring
-    have h5_sub : ρ ^ 5 - ρ' ^ 5 = ρ - ρ' := by
-      have h5_1 : ρ ^ 5 = ρ - s := by
-        calc ρ ^ 5 = ρ ^ 3 * ρ ^ 2 := by ring
-          _ = (2 * ρ - s) * (s * ρ - 1) := by rw [h3_1, h2_1]
-          _ = 2 * s * ρ ^ 2 - (s ^ 2 + 2) * ρ + s := by ring
-          _ = 2 * s * (s * ρ - 1) - (3 + 2) * ρ + s := by rw [h2_1, hs2]
-          _ = (2 * s ^ 2 - 5) * ρ - s := by ring
-          _ = (2 * 3 - 5) * ρ - s := by rw [hs2]
-          _ = ρ - s := by ring
-      have h5_2 : ρ' ^ 5 = ρ' - s := by
-        calc ρ' ^ 5 = ρ' ^ 3 * ρ' ^ 2 := by ring
-          _ = (2 * ρ' - s) * (s * ρ' - 1) := by rw [h3_2, h2_2]
-          _ = 2 * s * ρ' ^ 2 - (s ^ 2 + 2) * ρ' + s := by ring
-          _ = 2 * s * (s * ρ' - 1) - (3 + 2) * ρ' + s := by rw [h2_2, hs2]
-          _ = (2 * s ^ 2 - 5) * ρ' - s := by ring
-          _ = (2 * 3 - 5) * ρ' - s := by rw [hs2]
-          _ = ρ' - s := by ring
-      rw [h5_1, h5_2]
-      ring
-    have hdiv : k - 1 = 12 * ((k - 1) / 12) + (k - 1) % 12 := (Nat.div_add_mod (k - 1) 12).symm
-    have hpow1 : ρ ^ (k - 1) = ρ ^ ((k - 1) % 12) := by
-      conv_lhs => rw [hdiv, pow_add, pow_mul, h12_1, one_pow, one_mul]
-    have hpow2 : ρ' ^ (k - 1) = ρ' ^ ((k - 1) % 12) := by
-      conv_lhs => rw [hdiv, pow_add, pow_mul, h12_2, one_pow, one_mul]
-    rw [hpow1, hpow2]
-    rcases heven with ⟨t, ht⟩
-    have hm : k % 12 = 0 ∨ k % 12 = 2 ∨ k % 12 = 4 ∨ k % 12 = 6 ∨ k % 12 = 8 ∨ k % 12 = 10 := by omega
-    rcases hm with hm | hm | hm | hm | hm | hm
-    · have hr : (k - 1) % 12 = 11 := by omega
-      rw [hm, hr]
-      norm_num
-      calc ρ ^ 11 - ρ' ^ 11 = ρ ^ 6 * ρ ^ 5 - ρ' ^ 6 * ρ' ^ 5 := by ring
-        _ = (-1) * ρ ^ 5 - (-1) * ρ' ^ 5 := by rw [h6_1, h6_2]
-        _ = -(ρ ^ 5 - ρ' ^ 5) := by ring
-        _ = -(ρ - ρ') := by rw [h5_sub]
-        _ = ρ' - ρ := by ring
-    · have hr : (k - 1) % 12 = 1 := by omega
-      rw [hm, hr]
-      norm_num
-    · have hr : (k - 1) % 12 = 3 := by omega
-      rw [hm, hr]
-      norm_num
-      exact h3_sub
-    · have hr : (k - 1) % 12 = 5 := by omega
-      rw [hm, hr]
-      norm_num
-      exact h5_sub
-    · have hr : (k - 1) % 12 = 7 := by omega
-      rw [hm, hr]
-      norm_num
-      calc ρ ^ 7 - ρ' ^ 7 = ρ ^ 6 * ρ - ρ' ^ 6 * ρ' := by ring
-        _ = (-1) * ρ - (-1) * ρ' := by rw [h6_1, h6_2]
-        _ = ρ' - ρ := by ring
-    · have hr : (k - 1) % 12 = 9 := by omega
-      rw [hm, hr]
-      norm_num
-      calc ρ ^ 9 - ρ' ^ 9 = ρ ^ 6 * ρ ^ 3 - ρ' ^ 6 * ρ' ^ 3 := by ring
-        _ = (-1) * ρ ^ 3 - (-1) * ρ' ^ 3 := by rw [h6_1, h6_2]
-        _ = -(ρ ^ 3 - ρ' ^ 3) := by ring
-        _ = -(2 * (ρ - ρ')) := by rw [h3_sub]
+    have hne : ρ - ρ' ≠ 0 := ne_of_sq_ne_four hadd hmul (by rw [hs2]; norm_num)
+    obtain ⟨m, rfl⟩ : ∃ m, k = 2 * m + 2 := by
+      rcases heven with ⟨r, hr⟩
+      exact ⟨r - 1, by omega⟩
+    have hsub : 2 * m + 2 - 1 = 2 * m + 1 := by omega
+    rw [hsub]
+    suffices h : ∀ n : ℕ,
+        (ρ ^ (2 * n + 1) - ρ' ^ (2 * n + 1)) / (ρ - ρ') =
+          if n % 6 = 0 ∨ n % 6 = 2 then 1
+          else if n % 6 = 1 then 2
+          else if n % 6 = 3 ∨ n % 6 = 5 then -1
+          else -2 by
+      rw [h m]
+      split_ifs <;> first | rfl | omega
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      match n with
+      | 0 => rw [odd_cheb_0 hne]; simp
+      | 1 => rw [odd_cheb_1 hadd hmul hne, hs2]; norm_num
+      | n + 2 =>
+        rw [odd_cheb_rec hadd hmul hne n, hs2, ih (n + 1) (by omega), ih n (by omega)]
+        have hmod : n % 6 = 0 ∨ n % 6 = 1 ∨ n % 6 = 2 ∨ n % 6 = 3 ∨ n % 6 = 4 ∨ n % 6 = 5 := by omega
+        rcases hmod with h | h | h | h | h | h <;> simp [Nat.add_mod, h] <;> norm_num

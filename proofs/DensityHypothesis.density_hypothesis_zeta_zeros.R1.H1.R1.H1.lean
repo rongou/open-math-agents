@@ -36,7 +36,7 @@ theorem OMA.solution : OMA.R_DensityHypothesis_density_hypothesis_zeta_zeros_R1_
       obtain ⟨n, hn⟩ := Complex.Gammaℝ_eq_zero_iff.mp hg0
       cases n with
       | zero =>
-        simp only [Nat.cast_zero, mul_zero, neg_zero] at hn
+        simp at hn
         exact hs_ne0 hn
       | succ k =>
         apply htriv
@@ -53,7 +53,7 @@ theorem OMA.solution : OMA.R_DensityHypothesis_density_hypothesis_zeta_zeros_R1_
     have hs_pos : 0 < s.re := by
       by_contra hle
       have h1s_ge : 1 ≤ (1 - s).re := by
-        simp only [Complex.sub_re, Complex.one_re]
+        simp
         linarith
       exact riemannZeta_ne_zero_of_one_le_re h1s_ge h1s_zero
     have hrot : (1 / 2 : ℂ) + Complex.I * (-Complex.I * (s - 1 / 2)) = s := by
@@ -70,7 +70,7 @@ theorem OMA.solution : OMA.R_DensityHypothesis_density_hypothesis_zeta_zeros_R1_
       rw [hcomp, mul_zero]
     have hexpand : s * (1 - s) * (completedRiemannZeta₀ s - 1 / s - 1 / (1 - s)) =
         s * (1 - s) * completedRiemannZeta₀ s - 1 := by
-      field_simp [hs_ne0, h1s_ne0]
+      field_simp
       ring
     rw [hexpand] at hclear
     exact ⟨hs_pos, hs_lt, sub_eq_zero.mp hclear⟩

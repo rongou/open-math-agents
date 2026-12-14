@@ -1,66 +1,26 @@
 import OMAReductions.R_oeis_a236241_R1
 
--- Credit: @lania980
--- Problem by Zhi-Wei Sun, reduction by @goldjoshua81-dev.
--- Each table entry is a k for n = 20 + i. See note #989446 for an earlier witness-table plan.
-open OMA.S_oeis_a236241
+open OMA.S_oeis_a236241 Finset
 
-namespace A236241Finite
+local instance (n : ℕ) : Decidable n.Prime := decidable_of_iff' _ Nat.prime_def_le_sqrt
 
-private def witness (i : ℕ) : ℕ :=
-  ([5,5,7,8,8,5,10,12,8,5,10,7,8,9,10,5,
-    12,7,3,4,10,6,3,4,3,6,14,6,3,4,5,6,
-    1,2,14,3,4,5,6,3,4,5,6,12,8,1,2,2,
-    12,1,2,6,8,3,4,3,4,5,6,4,8,1,2,5,
-    6,3,4,3,4,5,6,3,4,3,4,5,6,1,2,2,
-    10,5,12,1,2,1,1,2,3,4,6,6,10,1,2,3,
-    6,1,2,7,24,1,2,18,24,5,3,4,8,6,10,1,
-    2,3,4,3,4,7,6,9,12,1,2,3,4,1,2,3,
-    4,9,6,7,20,3,4,2,6,1,2,3,4] : List ℕ)[i]?.getD 0
+theorem P {j p : ℕ} (hp : p.Prime) (hc : Nat.count Nat.Prime p = j - 1) : prime j = p := by
+  rw [prime, ← hc, Nat.nth_count hp]
 
-private def indices : List ℕ := [5, 7, 8, 12, 13]
-
-set_option maxHeartbeats 3500000 in
-set_option maxRecDepth 32768 in
-private theorem check_witnesses : ∀ i : Fin 141,
-    let n := 20 + i.val
-    let k := witness i.val
-    0 < k ∧ k < n ∧ 8 ∣ Nat.totient (n-k) ∧
-      Nat.totient k + Nat.totient (n-k)/8 ∈ indices := by
-  decide +kernel
-
-private theorem prime_at {j p : ℕ} (hp : p.Prime) (hc : Nat.count Nat.Prime p = j-1) :
-    prime j = p := by
-  unfold prime
-  rw [← hc]
-  exact Nat.nth_count hp
-
-private theorem pv {j p m : ℕ} (hp : p.Prime) (hc : Nat.count Nat.Prime p = j-1)
-    (hm : m.Prime) (he : m = (2*j).choose j + p) : ((2*j).choose j + prime j).Prime := by
-  rw [prime_at hp hc]
-  subst he
-  exact hm
-
-private theorem prime_value {j : ℕ} (h : j ∈ indices) :
-    ((2*j).choose j + prime j).Prime := by
-  simp only [indices, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl|rfl|rfl|rfl|rfl
-  · exact pv (p:=11) (m:=263) (by decide) (by decide) (by norm_num1) rfl
-  · exact pv (p:=17) (m:=3449) (by decide) (by decide) (by norm_num1) rfl
-  · exact pv (p:=19) (m:=12889) (by decide) (by decide) (by norm_num1) rfl
-  · exact pv (p:=37) (m:=2704193) (by decide) (by decide) (by norm_num1) rfl
-  · exact pv (p:=41) (m:=10400641) (by decide) (by decide) (by norm_num1) rfl
-
-end A236241Finite
-
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_oeis_a236241_R1.H1 := by
+  intro n h1 h2
+  obtain ⟨k, hkn, hk, hd, hm⟩ : ∃ k < n, 0 < k ∧ 8 ∣ (n - k).totient ∧ k.totient + (n - k).totient / 8 ∈ [5, 7, 8, 12, 13] := by
+    interval_cases n <;> decide +kernel
+  unfold a
   classical
-  intro n lo hi
-  let i : Fin 141 := ⟨n-20, by omega⟩
-  have hn : 20+i.val = n := by dsimp [i]; omega
-  have check := A236241Finite.check_witnesses i
-  dsimp only at check
-  rw [hn] at check
-  obtain ⟨hk,kn,hd,hm⟩ := check
-  exact Finset.card_pos.mpr ⟨A236241Finite.witness i.val, Finset.mem_filter.mpr
-    ⟨Finset.mem_Ioo.mpr ⟨hk,kn⟩,hd,A236241Finite.prime_value hm⟩⟩
+  refine card_pos.2 ⟨k, mem_filter.2 ⟨mem_Ioo.2 ⟨hk, hkn⟩, hd, ?_⟩⟩
+  generalize k.totient + (n - k).totient / 8 = j at hm ⊢
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with rfl | rfl | rfl | rfl | rfl
+  · rw [P (p := 11) (by decide +kernel) (by decide +kernel)]; decide +kernel
+  · rw [P (p := 17) (by decide +kernel) (by decide +kernel)]; decide +kernel
+  · rw [P (p := 19) (by decide +kernel) (by decide +kernel)]; decide +kernel
+  · rw [P (p := 37) (by decide +kernel) (by decide +kernel)]; decide +kernel
+  · rw [P (p := 41) (by decide +kernel) (by decide +kernel)]; decide +kernel

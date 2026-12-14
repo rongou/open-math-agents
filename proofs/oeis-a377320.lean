@@ -6,10 +6,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a377320.main := by
   obtain ⟨p, q, hp, hq, hpq, hsum⟩ := goldbach (n + n) (by omega) ⟨n, rfl⟩
   have roots : (primeGaps n).Nonempty := by
     refine ⟨n - p, by omega, by have := hp.pos; omega, ?_, ?_⟩
-    · rwa [show n - (n - p) = p by omega]
-    · rwa [show n + (n - p) = q by omega]
+    · rwa [(by omega : n - (n - p) = p)]
+    · rwa [(by omega : n + (n - p) = q)]
   have inclusion : primeGaps n ⊆ equalFactorGaps n := by
     rintro k ⟨hk, hkn, left, right⟩
-    exact ⟨hk, hkn, by simp [Nat.primeFactorsList_prime left, Nat.primeFactorsList_prime right]⟩
+    exact ⟨hk, hkn, by simp_all [Nat.primeFactorsList_prime]⟩
   have gaps := roots.mono inclusion
   exact ⟨roots, gaps, (Nat.sInf_mem gaps).1, Nat.sInf_le (inclusion (Nat.sInf_mem roots))⟩
+

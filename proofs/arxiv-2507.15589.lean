@@ -1,69 +1,41 @@
 import OMAStatements.S_arxiv_2507_15589
 import Mathlib
 
-namespace OMA.P_arxiv_2507_15589
-
-open MeasureTheory
-
-theorem solution_main : type_of% @OMA.S_arxiv_2507_15589.main := by
-  intro Ω _ μ _ N X p r hN hr hX h01 hp
-  set A : Set Ω := {w | r * N ≤ ∑ i, X i w} with hAdef
-  have hS : Measurable (fun w => ∑ i, X i w) := Finset.measurable_sum _ (fun i _ => hX i)
-  have hA : MeasurableSet A := measurableSet_le measurable_const hS
-  have hE : ∀ i, MeasurableSet {w | X i w = 1} := fun i => hX i (measurableSet_singleton 1)
-  have hInd : ∀ i, X i = Set.indicator {w | X i w = 1} 1 := by
+open MeasureTheory in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2507_15589.main := by
+  intro Ω _ μ _ N X p r hN hr hmeas h01 hp
+  set A := {w | r * N ≤ ∑ i, X i w} with hA
+  have hAm : MeasurableSet A :=
+    measurableSet_le measurable_const (Finset.measurable_sum _ fun i _ => hmeas i)
+  have hXi : ∀ i, X i = {w | X i w = 1}.indicator 1 := by
+    intro i; ext w; rcases h01 i w with h | h <;> simp [Set.indicator_apply, Set.mem_setOf_eq, h]
+  have hXm : ∀ i, MeasurableSet {w | X i w = 1} := fun i => hmeas i (measurableSet_singleton 1)
+  have hint : ∀ i, ∫ w, X i w ∂μ = μ.real {w | X i w = 1} := by
     intro i
-    funext w
-    rcases h01 i w with h | h
-    · have : w ∉ {w | X i w = 1} := by simp [h]
-      rw [Set.indicator_of_notMem this, h]
-    · have : w ∈ {w | X i w = 1} := h
-      rw [Set.indicator_of_mem this, h]
-      rfl
-  have hInt : ∀ i, Integrable (X i) μ := by
-    intro i
-    rw [hInd i]
-    exact (integrable_const (1 : ℝ)).indicator (hE i)
-  have hIntX : ∀ i, ∫ w, X i w ∂μ = μ.real {w | X i w = 1} := by
-    intro i
-    have h := integral_indicator_one (μ := μ) (hE i)
-    rw [← hInd i] at h
-    exact h
-  have hle1 : ∀ i w, X i w ≤ 1 := by
-    intro i w
-    rcases h01 i w with h | h <;> rw [h] <;> norm_num
-  have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
-  have hpt : ∀ w, ∑ i, X i w ≤ (N : ℝ) * A.indicator 1 w + r * N := by
+    calc ∫ w, X i w ∂μ = ∫ w, {w | X i w = 1}.indicator (1 : Ω → ℝ) w ∂μ := by rw [← hXi i]
+      _ = _ := integral_indicator_one (hXm i)
+  have hXint : ∀ i, Integrable (X i) μ := by
+    intro i; rw [hXi i]; exact (integrable_const 1).indicator (hXm i)
+  have hpt : ∀ w, ∑ i, X i w ≤ (N:ℝ) * A.indicator 1 w + r * N := by
     intro w
+    have hle : ∑ i, X i w ≤ N := by
+      calc ∑ i, X i w ≤ ∑ i : Fin N, (1:ℝ) :=
+            Finset.sum_le_sum fun i _ => by rcases h01 i w with h | h <;> simp [h]
+        _ = N := by simp
     by_cases hw : w ∈ A
-    · rw [Set.indicator_of_mem hw]
-      have : ∑ i, X i w ≤ ∑ _i : Fin N, (1 : ℝ) := Finset.sum_le_sum (fun i _ => hle1 i w)
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-        mul_one] at this
-      simp only [Pi.one_apply, mul_one]
-      nlinarith
-    · rw [Set.indicator_of_notMem hw]
-      have : ¬ (r * N ≤ ∑ i, X i w) := hw
-      simp only [mul_zero, zero_add]
-      linarith
-  have hIndA : Integrable (A.indicator (1 : Ω → ℝ)) μ :=
-    (integrable_const (1 : ℝ)).indicator hA
-  have hRHS : Integrable (fun w => (N : ℝ) * A.indicator 1 w + r * N) μ :=
-    (hIndA.const_mul _).add (integrable_const _)
-  have hmono : ∫ w, ∑ i, X i w ∂μ ≤ ∫ w, ((N : ℝ) * A.indicator 1 w + r * N) ∂μ :=
-    integral_mono (integrable_finsetSum _ (fun i _ => hInt i)) hRHS hpt
-  rw [integral_finsetSum _ (fun i _ => hInt i)] at hmono
-  rw [integral_add (hIndA.const_mul _) (integrable_const _), integral_const_mul,
-    integral_indicator_one hA, integral_const] at hmono
-  simp only [probReal_univ, smul_eq_mul, one_mul] at hmono
-  simp only [hIntX] at hmono
-  have hsum : (N : ℝ) * p ≤ ∑ i, μ.real {w | X i w = 1} := by
-    have : ∑ _i : Fin N, p ≤ ∑ i, μ.real {w | X i w = 1} := Finset.sum_le_sum (fun i _ => hp i)
-    simpa [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using this
-  have key : (N : ℝ) * (p - r) ≤ (N : ℝ) * μ.real A := by nlinarith
-  exact le_of_mul_le_mul_left key hNpos
-
-end OMA.P_arxiv_2507_15589
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2507_15589.main :=
-  OMA.P_arxiv_2507_15589.solution_main
+    · simp only [Set.indicator_of_mem hw, Pi.one_apply, mul_one]
+      nlinarith [hr, (Nat.cast_nonneg N : (0:ℝ) ≤ N)]
+    · simp only [Set.indicator_of_notMem hw, mul_zero, zero_add]
+      simp only [hA, Set.mem_setOf_eq, not_le] at hw; linarith
+  have hI2 : Integrable (fun w => (N:ℝ) * A.indicator 1 w) μ :=
+    ((integrable_const (1:ℝ)).indicator hAm).const_mul _
+  have h1 : ∫ w, ∑ i, X i w ∂μ ≤ ∫ w, ((N:ℝ) * A.indicator 1 w + r * N) ∂μ :=
+    integral_mono (integrable_finset_sum _ fun i _ => hXint i) (hI2.add (integrable_const _)) hpt
+  rw [integral_finset_sum _ (fun i _ => hXint i), integral_add hI2 (integrable_const _),
+    integral_const_mul, integral_indicator_one hAm, integral_const] at h1
+  simp only [hint, probReal_univ, smul_eq_mul, one_mul] at h1
+  have h2 : (N:ℝ) * p ≤ ∑ i, μ.real {w | X i w = 1} := by
+    calc (N:ℝ) * p = ∑ i : Fin N, p := by simp
+      _ ≤ _ := Finset.sum_le_sum fun i _ => hp i
+  have hN' : (0:ℝ) < N := by exact_mod_cast hN
+  nlinarith

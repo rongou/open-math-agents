@@ -1,14 +1,13 @@
 import OMAStatements.S_mo_275098
-import Mathlib
 open FirstOrder FirstOrder.Language Filter OMA.S_mo_275098
 open scoped Topology
-private abbrev T (n : ℕ) := L.Term (Fin 2 ⊕ Fin n)
-private def z {n} : T n := .func Fn.zero ![]
-private def app {n} (t : T n) : T n := .func Fn.app ![t]
-private def gap {n} (t u : T n) : T n := .func Fn.abs ![.func Fn.sub ![t,u]
+abbrev T (n : ℕ) := L.Term (Fin 2 ⊕ Fin n)
+def z {n} : T n := .func Fn.zero ![]
+def app {n} (t : T n) : T n := .func Fn.app ![t]
+def gap {n} (t u : T n) : T n := .func Fn.abs ![.func Fn.sub ![t,u]
 ]
-private def ltF {n} (t u : T n) : L.BoundedFormula (Fin 2) n := .rel Rel.lt ![t,u]
-private def limF : L.Formula (Fin 2) :=
+def ltF {n} (t u : T n) : L.BoundedFormula (Fin 2) n := .rel Rel.lt ![t,u]
+def limF : L.Formula (Fin 2) :=
   let a : T 3 := .var (.inl 0)
   let b : T 3 := .var (.inl 1)
   let x : T 3 := .var (.inr 2)

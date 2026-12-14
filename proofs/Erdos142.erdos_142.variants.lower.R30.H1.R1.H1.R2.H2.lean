@@ -1,151 +1,71 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R30_H1_R1_H1_R2
-import Mathlib
 
-/-! Proof of `Erdos142.erdos_142.variants.lower.R30.H1.R1.H1.R2.H2`. -/
-
-namespace OMA.P_Erdos142_erdos_142_variants_lower_R30_H1_R1_H1_R2_H2
-
-open Filter Real
-
-private theorem main_proof :
-    ∀ N : ℕ, 0 < N → ∀ (T : Finset ℕ) (f : ℕ → ℕ),
-      (∀ x ∈ Finset.Icc 1 N, f x ∈ T) →
-      ∃ (U : Finset ℕ) (g : ℕ → ℕ), U.card ≤ 2 * T.card ∧
-        (∀ x < 2 * N, g x ∈ U) ∧
-        ∀ k b s : ℕ, 2 ≤ k → 0 < s → s < 2 * N →
-          (∀ j < k, g ((b + j * s) % (2 * N)) = g (b % (2 * N))) →
-          ∃ a d c : ℕ, 0 < d ∧ ∀ j < k,
-            a + j * d ∈ Finset.Icc 1 N ∧ f (a + j * d) = c := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R30_H1_R1_H1_R2.H2 := by
+  classical
   intro N hN T f hf
-  let U : Finset ℕ := T.image (fun y => 2 * y) ∪ T.image (fun y => 2 * y + 1)
-  let g : ℕ → ℕ := fun x => if x < N then 2 * f (x + 1) else 2 * f (x - N + 1) + 1
-  refine ⟨U, g, ?_, ?_, ?_⟩
-  · calc U.card ≤ (T.image (fun y => 2 * y)).card + (T.image (fun y => 2 * y + 1)).card :=
-          Finset.card_union_le _ _
+  let pos := fun x : ℕ => (if x < N then x else x - N) + 1
+  let tag := fun x : ℕ => if x < N then 0 else 1
+  let g := fun x : ℕ => 2 * f (pos x) + tag x
+  have bounds (x : ℕ) (hx : x < 2*N) : pos x ∈ Finset.Icc 1 N := by
+    simp only [pos, Finset.mem_Icc]
+    split <;> omega
+  refine ⟨(T.image (fun c => 2*c)) ∪ (T.image (fun c => 2*c+1)), g, ?_, ?_, ?_⟩
+  · calc
+      _ ≤ _ := Finset.card_union_le _ _
       _ ≤ T.card + T.card := Nat.add_le_add Finset.card_image_le Finset.card_image_le
-      _ = 2 * T.card := by ring
+      _ = _ := by omega
   · intro x hx
-    dsimp only [g, U]
-    split_ifs with h
-    · exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨f (x + 1), hf (x + 1)
-        (Finset.mem_Icc.mpr ⟨by omega, by omega⟩), rfl⟩)
-    · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨f (x - N + 1), hf (x - N + 1)
-        (Finset.mem_Icc.mpr ⟨by omega, by omega⟩), rfl⟩)
-  · intro k b s hk hs0 hs2N hmono
-    let r : ℕ → ℕ := fun j => (b + j * s) % (2 * N)
-    have hr0_eq : r 0 = b % (2 * N) := by simp [r]
-    have hr_lt : ∀ j, r j < 2 * N := fun j => Nat.mod_lt _ (by omega)
-    have hr_step : ∀ j, r (j + 1) = (r j + s) % (2 * N) := by
-      intro j; dsimp only [r]
-      rw [Nat.add_mul, one_mul, ← add_assoc, Nat.add_mod, Nat.mod_eq_of_lt hs2N]
-    have hsame_half : ∀ j < k, (r j < N ↔ r 0 < N) := by
-      intro j hj
-      have hgj : g (r j) = g (r 0) := by rw [hr0_eq]; exact hmono j hj
-      dsimp only [g] at hgj
-      split_ifs at hgj with h1 h2 h2 <;> omega
-    let x : ℕ → ℕ := fun j => if r 0 < N then r j else r j - N
-    have hx_lt : ∀ j < k, x j < N := by
-      intro j hj
-      have hrj := hr_lt j
-      have hh := hsame_half j hj
-      dsimp only [x]
-      split_ifs with h0 <;> omega
-    have hf_eq : ∀ j < k, f (x j + 1) = f (x 0 + 1) := by
-      intro j hj
-      have hgj : g (r j) = g (r 0) := by rw [hr0_eq]; exact hmono j hj
-      have hh := hsame_half j hj
-      dsimp only [g, x] at hgj ⊢
-      split_ifs at hgj ⊢ with h1 h2 h2 <;> omega
-    by_cases hsN : s < N
-    · have hlin : ∀ j < k, x j = x 0 + j * s := by
-        intro j
-        induction j with
-        | zero => intro _; simp
-        | succ j ih =>
-          intro hj
-          have hprev := ih (by omega)
-          have hstep := hr_step j
-          have hh0 := hsame_half j (by omega)
-          have hh1 := hsame_half (j + 1) hj
-          have hrj := hr_lt j
-          have hstep_x : x (j + 1) = x j + s := by
-            dsimp only [x]
-            split_ifs with h0
-            · have hlt : r j + s < 2 * N := by omega
-              rw [Nat.mod_eq_of_lt hlt] at hstep
-              exact hstep
-            · have hlt : r j + s < 2 * N := by
-                by_contra hge
-                have hmod : (r j + s) % (2 * N) = r j + s - 2 * N := by
-                  rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-                rw [hmod] at hstep
-                omega
-              rw [Nat.mod_eq_of_lt hlt] at hstep
-              omega
-          rw [hstep_x, hprev, Nat.add_mul, one_mul, add_assoc]
-      refine ⟨x 0 + 1, s, f (x 0 + 1), hs0, fun j hj => ?_⟩
-      have heq : x 0 + 1 + j * s = x j + 1 := by rw [hlin j hj]; omega
-      rw [heq]
-      exact ⟨Finset.mem_Icc.mpr ⟨by omega, by have := hx_lt j hj; omega⟩, hf_eq j hj⟩
-    · by_cases hsEq : s = N
-      · exfalso
-        have hstep := hr_step 0
-        simp only [zero_add] at hstep
-        rw [hsEq] at hstep
-        have hr0 := hr_lt 0
-        have hh1 := hsame_half 1 (by omega)
-        by_cases h0 : r 0 < N
-        · rw [Nat.mod_eq_of_lt (by omega)] at hstep
-          omega
-        · have hmod : (r 0 + N) % (2 * N) = r 0 - N := by
-            rw [Nat.mod_eq_sub_mod (by omega), show r 0 + N - 2 * N = r 0 - N by omega,
-                Nat.mod_eq_of_lt (by omega)]
-          rw [hmod] at hstep
-          omega
-      · let d := 2 * N - s
-        have hd_pos : 0 < d := by omega
-        have hd_lt : d < N := by omega
-        have hdesc : ∀ j < k, x j + j * d = x 0 := by
-          intro j
-          induction j with
-          | zero => intro _; simp
-          | succ j ih =>
-            intro hj
-            have hprev := ih (by omega)
-            have hstep := hr_step j
-            have hh0 := hsame_half j (by omega)
-            have hh1 := hsame_half (j + 1) hj
-            have hrj := hr_lt j
-            have hstep_x : x (j + 1) + d = x j := by
-              dsimp only [x]
-              split_ifs with h0
-              · have hge : d ≤ r j := by
-                  by_contra hlt
-                  rw [Nat.mod_eq_of_lt (by omega)] at hstep
-                  omega
-                have hmod : (r j + s) % (2 * N) = r j - d := by
-                  rw [Nat.mod_eq_sub_mod (by omega), show r j + s - 2 * N = r j - d by omega,
-                      Nat.mod_eq_of_lt (by omega)]
-                rw [hmod] at hstep
-                omega
-              · have hmod : (r j + s) % (2 * N) = r j - d := by
-                  rw [Nat.mod_eq_sub_mod (by omega), show r j + s - 2 * N = r j - d by omega,
-                      Nat.mod_eq_of_lt (by omega)]
-                rw [hmod] at hstep
-                omega
-            rw [Nat.add_mul, one_mul]
-            omega
-        refine ⟨x (k - 1) + 1, d, f (x 0 + 1), hd_pos, fun j hj => ?_⟩
-        have h1 := hdesc (k - 1) (by omega)
-        have h2 := hdesc (k - 1 - j) (by omega)
-        have hsplit : (k - 1) * d = j * d + (k - 1 - j) * d := by
-          rw [← Nat.add_mul, show j + (k - 1 - j) = k - 1 by omega]
-        have heq : x (k - 1) + 1 + j * d = x (k - 1 - j) + 1 := by omega
-        rw [heq]
-        exact ⟨Finset.mem_Icc.mpr ⟨by omega, by have := hx_lt (k - 1 - j) (by omega); omega⟩,
-          hf_eq (k - 1 - j) (by omega)⟩
-
-end OMA.P_Erdos142_erdos_142_variants_lower_R30_H1_R1_H1_R2_H2
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R30_H1_R1_H1_R2.H2 :=
-  OMA.P_Erdos142_erdos_142_variants_lower_R30_H1_R1_H1_R2_H2.main_proof
+    have hm := hf _ (bounds x hx)
+    by_cases hl : x < N
+    · apply Finset.mem_union_left
+      exact Finset.mem_image.mpr ⟨_, hm, by simp [g, tag, hl]⟩
+    · apply Finset.mem_union_right
+      exact Finset.mem_image.mpr ⟨_, hm, by simp [g, tag, hl]⟩
+  intro k b s hk hs hsN run
+  let r := fun j : ℕ => (b+j*s) % (2*N)
+  let p := fun j : ℕ => pos (r j)
+  have rb (j : ℕ) : r j < 2*N := Nat.mod_lt _ (by omega)
+  have info (j : ℕ) (hj : j < k) :
+      (r j < N ↔ r 0 < N) ∧ f (p j) = f (p 0) := by
+    have he : g (r j) = g (r 0) := by simpa [r] using run j hj
+    change 2 * f (p j) + tag (r j) = 2 * f (p 0) + tag (r 0) at he
+    dsimp only [tag] at he
+    split at he <;> split at he <;> omega
+  have step (j : ℕ) (hj : j+1 < k) :
+      (if s < N then p (j+1) = p j + s else p j = p (j+1) + (2*N-s)) := by
+    have hhalf := (info j (by omega)).1.trans (info (j+1) hj).1.symm
+    have recEq : r (j+1) = (r j+s) % (2*N) := by
+      simp only [r, Nat.add_mul, one_mul, ← Nat.add_assoc, Nat.mod_add_mod]
+    have cases' : r (j+1) = r j+s ∨ 2*N ≤ r j+s ∧ r (j+1) = r j+s-2*N := by
+      by_cases h : r j+s < 2*N
+      · exact Or.inl (recEq.trans (Nat.mod_eq_of_lt h))
+      · rw [recEq, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by have := rb j; omega)]
+        exact Or.inr ⟨by omega, rfl⟩
+    have hcur := rb j
+    have hnext := rb (j+1)
+    by_cases ha : r j < N <;> by_cases hb : r (j+1) < N <;> by_cases hc : s < N <;>
+      simp only [p, pos, ha, hb, hc, if_true, if_false] <;> omega
+  have build (q : ℕ → ℕ) (d : ℕ) (hd : 0 < d)
+      (inc : ∀ j, j+1 < k → q (j+1) = q j + d)
+      (valid : ∀ j < k, q j ∈ Finset.Icc 1 N ∧ f (q j) = f (p 0)) :
+      ∃ a d c : ℕ, 0 < d ∧ ∀ j < k, a+j*d ∈ Finset.Icc 1 N ∧ f (a+j*d) = c := by
+    refine ⟨q 0, d, f (p 0), hd, ?_⟩
+    intro j hj
+    have form : q j = q 0+j*d := by
+      induction j with
+      | zero => simp
+      | succ j ih => rw [inc j hj, ih (by omega), Nat.succ_mul, Nat.add_assoc]
+    exact form ▸ valid j hj
+  by_cases h : s < N
+  · refine build p s hs ?_ ?_
+    · intro j hj
+      simpa [h] using step j hj
+    · intro j hj
+      exact ⟨bounds _ (rb j), (info j hj).2⟩
+  · refine build (fun j => p (k-1-j)) (2*N-s) (by omega) ?_ ?_
+    · intro j hj
+      have he := step (k-1-(j+1)) (by omega)
+      have e : k-1-(j+1)+1 = k-1-j := by omega
+      simpa [h, e] using he
+    · intro j hj
+      exact ⟨bounds _ (rb _), (info _ (by omega)).2⟩

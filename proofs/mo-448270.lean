@@ -1,10 +1,9 @@
 import OMAStatements.S_mo_448270
-import Mathlib
 open CategoryTheory Bicategory
 open scoped Bicategory
 set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_448270.main := by
-  intro B inst M W a b ⟨h⟩ X
+  intro B _ M W a b ⟨h⟩ X
   refine ⟨{ unit := { app := fun f => (λ_ f).inv ≫ h.unit ▷ f ≫ (α_ a b f).hom
                       naturality := ?_ }
             counit := { app := fun f => (α_ b a f).inv ≫ h.counit ▷ f ≫ (λ_ f).hom
@@ -24,10 +23,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_448270.main := by
   · intro f
     dsimp [precomp]
     calc
-      _ = (ρ_ b).inv ▷ f ≫ rightZigzag h.unit h.counit ▷ f ≫ (λ_ b).hom ▷ f := by unfold rightZigzag; bicategory
+      _ = (ρ_ b).inv ▷ f ≫ rightZigzag h.unit h.counit ▷ f ≫ (λ_ b).hom ▷ f := by bicategory
       _ = _ := by rw [h.right_triangle]; bicategory
   · intro f
     dsimp [precomp]
     calc
-      _ = (λ_ a).inv ▷ f ≫ leftZigzag h.unit h.counit ▷ f ≫ (ρ_ a).hom ▷ f := by unfold leftZigzag; bicategory
+      _ = (λ_ a).inv ▷ f ≫ leftZigzag h.unit h.counit ▷ f ≫ (ρ_ a).hom ▷ f := by bicategory
       _ = _ := by rw [h.left_triangle]; bicategory
+

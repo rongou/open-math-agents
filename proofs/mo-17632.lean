@@ -1,81 +1,61 @@
 import OMAStatements.S_mo_17632
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Topology.Algebra.InfiniteSum.Real
+import Mathlib.Tactic.Positivity
 
--- Proof for MathOverflow 17632: at the first index k where c, d differ (say d_k < c_k), the tails have
--- equal power sums, but c_k^p ≤ Σ tail c^p = Σ tail d^p ≤ d_k^(p-2)·Σ tail d², impossible as p → ∞.
-
-namespace OMA.P17632
 open Filter Topology
 
-theorem summable_pow (c : ℕ → ℝ) (h0 : ∀ n, 0 ≤ c n) (ha : Antitone c)
-    (hs : Summable (fun n => c n ^ 2)) (m : ℕ) : Summable (fun n => c n ^ (m + 2)) := by
-  refine Summable.of_nonneg_of_le (fun n => pow_nonneg (h0 n) _) (fun n => ?_)
-    (hs.mul_left (c 0 ^ m))
+namespace OMA.P17632
+
+private theorem bound {a : ℕ → ℝ} (ha : ∀ i, 0 ≤ a i) (hm : Antitone a)
+    (n i : ℕ) : a i ^ (n + 2) ≤ a 0 ^ n * a i ^ 2 := by
   rw [pow_add]
-  exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (h0 n) (ha (Nat.zero_le n)) m)
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (ha i) (hm (Nat.zero_le i)) n)
     (sq_nonneg _)
 
-/-- The core: if `c`, `d` agree below `k` and `d k < c k`, the power sums cannot all agree. -/
-theorem core (c d : ℕ → ℝ) (hc0 : ∀ n, 0 ≤ c n) (hd0 : ∀ n, 0 ≤ d n) (hca : Antitone c)
-    (hda : Antitone d) (hcs : Summable (fun n => c n ^ 2)) (hds : Summable (fun n => d n ^ 2))
-    (hsum : ∀ m : ℕ, ∑' n, c n ^ (m + 2) = ∑' n, d n ^ (m + 2)) (k : ℕ)
-    (hagree : ∀ n < k, c n = d n) (hlt : d k < c k) : False := by
-  have hck : 0 < c k := lt_of_le_of_lt (hd0 k) hlt
-  set S := ∑' i, d (i + k) ^ 2 with hS
-  have key : ∀ m : ℕ, c k ^ (m + 2) ≤ d k ^ m * S := by
-    intro m
-    have hcm := summable_pow c hc0 hca hcs m
-    have hdm := summable_pow d hd0 hda hds m
-    have e := hsum m
-    rw [← hcm.sum_add_tsum_nat_add k, ← hdm.sum_add_tsum_nat_add k,
-      Finset.sum_congr rfl (fun n hn => by rw [hagree n (Finset.mem_range.1 hn)])] at e
-    have e' : ∑' i, c (i + k) ^ (m + 2) = ∑' i, d (i + k) ^ (m + 2) := add_left_cancel e
-    have hcm' := (summable_nat_add_iff k).2 hcm
-    have hdm' := (summable_nat_add_iff k).2 hdm
-    have hds' : Summable (fun i => d (i + k) ^ 2) := (summable_nat_add_iff k).2 hds
-    have low : c k ^ (m + 2) ≤ ∑' i, c (i + k) ^ (m + 2) := by
-      have := hcm'.le_tsum 0 (fun j _ => pow_nonneg (hc0 _) _)
-      simpa using this
-    have up : ∑' i, d (i + k) ^ (m + 2) ≤ ∑' i, d k ^ m * d (i + k) ^ 2 := by
-      refine hdm'.tsum_le_tsum (fun i => ?_) (hds'.mul_left _)
-      rw [pow_add]
-      exact mul_le_mul_of_nonneg_right
-        (pow_le_pow_left₀ (hd0 _) (hda (Nat.le_add_left k i)) m) (sq_nonneg _)
-    rw [tsum_mul_left] at up
-    linarith
-  set r := d k / c k with hr
-  have hr0 : 0 ≤ r := div_nonneg (hd0 k) hck.le
-  have hr1 : r < 1 := (div_lt_one hck).2 hlt
-  have key' : ∀ m : ℕ, c k ^ 2 ≤ r ^ m * S := by
-    intro m
-    have h1 := key m
-    have hpos : 0 < c k ^ m := pow_pos hck m
-    rw [hr, div_pow, div_mul_eq_mul_div, le_div_iff₀ hpos]
-    calc c k ^ 2 * c k ^ m = c k ^ (m + 2) := by ring
-      _ ≤ d k ^ m * S := h1
-  have hlim : Tendsto (fun m : ℕ => r ^ m * S) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).mul_const S
-  have hev := hlim.eventually (gt_mem_nhds (pow_pos hck 2))
-  obtain ⟨m, hm⟩ := hev.exists
-  linarith [key' m]
+private theorem powers {a : ℕ → ℝ} (ha : ∀ i, 0 ≤ a i) (hm : Antitone a)
+    (hs : Summable (fun i => a i ^ 2)) (n : ℕ) : Summable (fun i => a i ^ (n + 2)) :=
+  Summable.of_nonneg_of_le (fun i => pow_nonneg (ha i) _) (bound ha hm n) (hs.mul_left _)
+
+private theorem head_le {a b : ℕ → ℝ} (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 ≤ b i)
+    (ham : Antitone a) (hbm : Antitone b) (has : Summable (fun i => a i ^ 2))
+    (hbs : Summable (fun i => b i ^ 2))
+    (he : ∀ n : ℕ, (∑' i, a i ^ (n + 2)) = ∑' i, b i ^ (n + 2)) : a 0 ≤ b 0 := by
+  by_contra! h
+  have hpos := (hb 0).trans_lt h
+  let S := ∑' i, b i ^ 2
+  have lim : Tendsto (fun n : ℕ => (b 0 / a 0) ^ n * S) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one
+      (div_nonneg (hb 0) hpos.le) ((div_lt_one hpos).2 h)).mul_const S
+  refine (pow_pos hpos 2).not_ge (ge_of_tendsto' lim fun n => ?_)
+  rw [div_pow, div_mul_eq_mul_div, le_div_iff₀ (pow_pos hpos n), mul_comm, ← pow_add]
+  calc
+    a 0 ^ (n + 2) ≤ ∑' i, a i ^ (n + 2) :=
+      (powers ha ham has n).le_tsum 0 (fun i _ => pow_nonneg (ha i) _)
+    _ = ∑' i, b i ^ (n + 2) := he n
+    _ ≤ b 0 ^ n * S := by
+      rw [show S = ∑' i, b i ^ 2 from rfl, ← tsum_mul_left]
+      exact (powers hb hbm hbs n).tsum_le_tsum (bound hb hbm n) (hbs.mul_left _)
 
 end OMA.P17632
 
-open Filter Topology OMA.P17632 in
+open OMA.P17632 in
 theorem OMA.solution : type_of% @OMA.S_mo_17632.main := by
-  intro c d hc0 hd0 hca hda hcs hds hp
-  have hsum : ∀ m : ℕ, ∑' n, c n ^ (m + 2) = ∑' n, d n ^ (m + 2) :=
-    fun m => hp (m + 2) (by omega)
-  by_contra hne
-  have hex : ∃ k, c k ≠ d k := by
-    by_contra h
-    exact hne (funext fun n => by_contra fun h' => h ⟨n, h'⟩)
-  classical
-  let k := Nat.find hex
-  have hk : c k ≠ d k := Nat.find_spec hex
-  have hagree : ∀ n < k, c n = d n := fun n hn => by
-    by_contra h
-    exact Nat.find_min hex hn h
-  rcases lt_or_gt_of_ne hk with h | h
-  · exact core d c hd0 hc0 hda hca hds hcs (fun m => (hsum m).symm) k
-      (fun n hn => (hagree n hn).symm) h
-  · exact core c d hc0 hd0 hca hda hcs hds hsum k hagree h
+  intro a b ha hb ham hbm has hbs he
+  have hp (n : ℕ) : (∑' i, a i ^ (n + 2)) = ∑' i, b i ^ (n + 2) :=
+    he _ (Nat.le_add_left 2 n)
+  clear he
+  funext k
+  induction k generalizing a b with
+  | zero =>
+    exact le_antisymm (head_le ha hb ham hbm has hbs hp)
+      (head_le hb ha hbm ham hbs has fun n => (hp n).symm)
+  | succ k ih =>
+    have eq0 := le_antisymm (head_le ha hb ham hbm has hbs hp)
+      (head_le hb ha hbm ham hbs has fun n => (hp n).symm)
+    refine ih (a := fun i => a (i + 1)) (b := fun i => b (i + 1)) (fun i => ha _) (fun i => hb _)
+      (fun _ _ h => ham (Nat.add_le_add_right h 1)) (fun _ _ h => hbm (Nat.add_le_add_right h 1))
+      ((summable_nat_add_iff 1).2 has) ((summable_nat_add_iff 1).2 hbs) (fun n => ?_)
+    have eq := hp n
+    rw [(powers ha ham has n).tsum_eq_zero_add, (powers hb hbm hbs n).tsum_eq_zero_add, eq0] at eq
+    exact add_left_cancel eq

@@ -1,5 +1,5 @@
 import OMAStatements.S_mo_423295
-import Mathlib.Tactic.LinearCombination
+import Mathlib
 
 namespace OMA.P_mo_423295
 
@@ -10,10 +10,10 @@ def H : Matrix (Fin 2) (Fin 2) ℂ := !![1, I; -I, 1]
 
 lemma H_herm : H.IsHermitian := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [H, Matrix.conjTranspose_apply, Complex.conj_I]
+  fin_cases i <;> fin_cases j <;> simp [H, Complex.conj_I]
 
 lemma H_det : H.det = 0 := by
-  simp [H, Matrix.det_fin_two_of, Complex.I_mul_I]
+  simp [H, Matrix.det_fin_two_of]
 
 lemma diag_entry (P : Matrix (Fin 2) (Fin 2) ℂ) (k : Fin 2) :
     (P * H * P.conjTranspose) k k =
@@ -29,8 +29,7 @@ lemma row_contra (P : Matrix (Fin 2) (Fin 2) ℂ) (hP : P * P.transpose = 1) (k 
     sub_eq_zero] at h
   have hk := congrFun (congrFun hP k) k
   simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply, Matrix.one_apply_eq, h] at hk
-  exact (zero_ne_one : (0 : ℂ) ≠ 1) (by
-    linear_combination hk - (P k 1)^2 * Complex.I_sq)
+  exact zero_ne_one (by linear_combination hk - (P k 1)^2 * Complex.I_sq)
 
 end OMA.P_mo_423295
 
@@ -40,5 +39,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_423295.main) := by
   obtain ⟨P, hP, hD⟩ := h 2 H H_herm
   have hdet : (P * H * P.conjTranspose).det = 0 := by
     simp [Matrix.det_mul, H_det]
-  rw [Matrix.det_fin_two, hD (show (0 : Fin 2) ≠ 1 by decide), zero_mul, sub_zero] at hdet
+  rw [Matrix.det_fin_two, hD (by decide : (0 : Fin 2) ≠ 1), zero_mul, sub_zero] at hdet
   exact mul_ne_zero (row_contra P hP 0) (row_contra P hP 1) hdet

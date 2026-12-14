@@ -1,91 +1,71 @@
 import OMAStatements.S_mo_424659
 import Mathlib
 
-open Filter Topology
-
+open Filter Topology in
 theorem OMA.solution : type_of% @OMA.S_mo_424659.main := by
-  intro N hN S a γ p q hγ hγS hγp hpa hγq hqmin r hr0 hrec F D
-  have hN2 : (2 : ℝ) < (N : ℝ) := by exact_mod_cast hN
-  have hN_sub : (0 : ℝ) < (N : ℝ) - 2 := by linarith
-  have hS_pos : 0 < S := by
-    dsimp only [S]
-    positivity
-  have ha_gt1 : 1 < a := by
-    dsimp only [a, S]
-    rw [lt_div_iff₀ (by norm_num : (0 : ℝ) < 2)]
-    rw [lt_div_iff₀ hN_sub]
-    linarith
-  have ha_sub_pos : 0 < a - 1 := by linarith
-  have ha_pos : 0 < a := by linarith
-  have ha_ne : a ≠ 0 := ne_of_gt ha_pos
-  have ha_sub_ne : a - 1 ≠ 0 := ne_of_gt ha_sub_pos
-  have hq_lt_S : q < S := lt_of_lt_of_le hqmin (min_le_right _ _)
-  have hS_eq_2a : S = 2 * a := by
-    dsimp only [a]
-    ring
-  have hD_pos : 0 < D := by
-    have hD_eq : D = a * (S - q) / (a - 1) := by
-      dsimp only [D, F]
-      field_simp [ha_sub_ne]
-      rw [hS_eq_2a]
-      ring
-    rw [hD_eq]
-    have hSq : 0 < S - q := by linarith
-    positivity
-  have hD_ne : D ≠ 0 := ne_of_gt hD_pos
-  have hgeom : ∀ k : ℕ, (∑ i ∈ Finset.range k, a ^ (i + 1)) = a * (a ^ k - 1) / (a - 1) := by
+  intro N hN S a γ p q hγ hγS hγp hpa hγq hqm r hr0 hrs F D
+  have hn : (2 : ℝ) < N := by exact_mod_cast hN
+  have hn2 : (0 : ℝ) < (N : ℝ) - 2 := by linarith
+  have ha : a = (N : ℝ) / ((N : ℝ) - 2) := by
+    simp only [a, S]; field_simp
+  have ha1 : 1 < a := by
+    rw [ha, lt_div_iff₀ hn2]; linarith
+  have ha0 : 0 < a := by linarith
+  have hqS : q < S := lt_of_lt_of_le hqm (min_le_right _ _)
+  have hq2 : 2 < q := by linarith
+  have hSa : S = 2 * a := by simp only [a]; ring
+  have hF : 0 < F := by
+    simp only [F]; apply div_pos; nlinarith; linarith
+  have hD : 0 < D := by
+    simp only [D, F]
+    rw [sub_pos, div_lt_iff₀ (by linarith)]
+    rw [hSa] at hqS ⊢
+    nlinarith
+  have hrk : ∀ k, r k = F + D * a ^ k := by
     intro k
     induction k with
-    | zero =>
-      simp
+    | zero => simp [hr0, D]
+    | succ k ih =>
+      have : a - 1 ≠ 0 := by linarith
+      rw [hrs, ih]; simp only [D, F]; field_simp; ring
+  have hsum : ∀ k : ℕ, (∑ i ∈ Finset.range k, a ^ (i + 1)) = a * (a ^ k - 1) / (a - 1) := by
+    intro k
+    induction k with
+    | zero => simp
     | succ k ih =>
       rw [Finset.sum_range_succ, ih]
-      field_simp [ha_sub_ne]
-      ring
-  have hr_closed : ∀ k : ℕ, r k = F + D * a ^ k := by
-    intro k
-    induction k with
-    | zero =>
-      rw [hr0, pow_zero, mul_one]
-      dsimp only [D]
-      ring
-    | succ k ih =>
-      rw [hrec k, ih, pow_succ]
-      dsimp only [F]
-      field_simp [ha_sub_ne]
-      ring
-  have hinv_lt1 : a⁻¹ < 1 := inv_lt_one_of_one_lt₀ ha_gt1
-  have hinv_nonneg : 0 ≤ a⁻¹ := by positivity
-  have hpow_zero : Tendsto (fun k : ℕ => (a⁻¹) ^ k) atTop (𝓝 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one hinv_nonneg hinv_lt1
-  have hden_lim : Tendsto (fun k : ℕ => D + F * (a⁻¹) ^ k) atTop (𝓝 D) := by
-    have := (tendsto_const_nhds (x := D)).add (hpow_zero.const_mul F)
-    simpa using this
-  have hlim1 : Tendsto (fun k : ℕ => (∑ i ∈ Finset.range k, a ^ (i + 1)) / r k)
-      atTop (𝓝 (a / ((a - 1) * D))) := by
-    have hnum_lim : Tendsto (fun k : ℕ => (a / (a - 1)) * (1 - (a⁻¹) ^ k))
-        atTop (𝓝 (a / (a - 1))) := by
-      have := ((tendsto_const_nhds (x := (1 : ℝ))).sub hpow_zero).const_mul (a / (a - 1))
-      simpa using this
-    have hdiv_lim : Tendsto (fun k : ℕ => ((a / (a - 1)) * (1 - (a⁻¹) ^ k)) / (D + F * (a⁻¹) ^ k))
-        atTop (𝓝 ((a / (a - 1)) / D)) := hnum_lim.div hden_lim hD_ne
-    have htarget : (a / (a - 1)) / D = a / ((a - 1) * D) := div_div a (a - 1) D
-    rw [htarget] at hdiv_lim
-    refine hdiv_lim.congr fun k => ?_
-    rw [hgeom k, hr_closed k]
-    have hak_ne : a ^ k ≠ 0 := pow_ne_zero k ha_ne
-    have hinv_pow : (a⁻¹) ^ k = (a ^ k)⁻¹ := inv_pow a k
-    rw [hinv_pow]
-    field_simp [ha_sub_ne, hak_ne]
-    ring
-  have hlim2 : Tendsto (fun k : ℕ => a ^ k * r 0 / r k) atTop (𝓝 (S / D)) := by
-    have hdiv_lim : Tendsto (fun k : ℕ => S / (D + F * (a⁻¹) ^ k)) atTop (𝓝 (S / D)) :=
-      (tendsto_const_nhds (x := S)).div hden_lim hD_ne
-    refine hdiv_lim.congr fun k => ?_
-    rw [hr0, hr_closed k]
-    have hak_ne : a ^ k ≠ 0 := pow_ne_zero k ha_ne
-    have hinv_pow : (a⁻¹) ^ k = (a ^ k)⁻¹ := inv_pow a k
-    rw [hinv_pow]
-    field_simp [hak_ne]
-    ring
-  exact ⟨hD_pos, hgeom, hlim1, hlim2⟩
+      have : a - 1 ≠ 0 := by linarith
+      field_simp; ring
+  refine ⟨hD, hsum, ?_, ?_⟩
+  · have hx : Tendsto (fun k : ℕ => (a⁻¹) ^ k) atTop (𝓝 0) :=
+      tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ ha1)
+    have hlim : Tendsto (fun k : ℕ => a * (1 - (a⁻¹) ^ k) / ((a - 1) * (F * (a⁻¹) ^ k + D)))
+        atTop (𝓝 (a * (1 - 0) / ((a - 1) * (F * 0 + D)))) := by
+      apply Tendsto.div
+      · exact (tendsto_const_nhds.sub hx).const_mul a
+      · exact ((hx.const_mul F).add tendsto_const_nhds).const_mul (a - 1)
+      · have : a - 1 ≠ 0 := by linarith
+        simp [this, hD.ne']
+    simp only [sub_zero, mul_one, mul_zero, zero_add] at hlim
+    refine hlim.congr fun k => ?_
+    rw [hsum, hrk]
+    have hak : 0 < a ^ k := pow_pos ha0 k
+    have : a - 1 ≠ 0 := by linarith
+    have hr : F + D * a ^ k ≠ 0 := by positivity
+    rw [inv_pow]
+    field_simp
+  · have hx : Tendsto (fun k : ℕ => (a⁻¹) ^ k) atTop (𝓝 0) :=
+      tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ ha1)
+    have hlim : Tendsto (fun k : ℕ => S / (F * (a⁻¹) ^ k + D))
+        atTop (𝓝 (S / (F * 0 + D))) := by
+      apply Tendsto.div tendsto_const_nhds
+      · exact ((hx.const_mul F).add tendsto_const_nhds)
+      · simp [hD.ne']
+    simp only [mul_zero, zero_add] at hlim
+    refine hlim.congr fun k => ?_
+    rw [hr0, hrk k]
+    have hak : 0 < a ^ k := pow_pos ha0 k
+    have hr : F + D * a ^ k ≠ 0 := by positivity
+    rw [inv_pow]
+    field_simp
+

@@ -1,60 +1,16 @@
 import OMAStatements.S_mo_446857
 import Mathlib
 open OMA.S_mo_446857 Real
-noncomputable section
-private def F (s t : ℝ) : V := ![s*cos t,s*sin t,t]
-private def U (_s t : ℝ) : V := ![cos t,sin t,0]
-private def W (s t : ℝ) : V := ![-s*sin t,s*cos t,1]
-private def B (_s t : ℝ) : V := ![-sin t,cos t,0]
-private def C (s t : ℝ) : V := ![-s*cos t,-s*sin t,0]
-private theorem sm : ContDiff ℝ ⊤ (Function.uncurry F) := by
-  apply contDiff_pi.mpr
-  intro i
-  fin_cases i <;> simp [F, Function.uncurry] <;> fun_prop
-private theorem emb : Topology.IsEmbedding (Function.uncurry F) := by
-  let g (p : V) : ℝ × ℝ := (p 0 * cos (p 2) + p 1 * sin (p 2), p 2)
-  apply Function.LeftInverse.isEmbedding (f := g)
-  · intro ⟨s,t⟩
-    simp [g,F,Function.uncurry]
-    linear_combination s * sin_sq_add_cos_sq t
-  · unfold g
-    fun_prop
-  · exact sm.continuous
-private theorem patch : MinimalPatch F U W (fun _ _ => 0) B C := by
-  refine ⟨sm,emb,?_⟩
-  intro s t
-  refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
-  · apply hasDerivAt_pi.mpr
-    intro i
-    fin_cases i <;> simp [F,U] <;> first | simpa using (hasDerivAt_id s).mul_const (cos t) | simpa using (hasDerivAt_id s).mul_const (sin t) | apply hasDerivAt_const
-  · apply hasDerivAt_pi.mpr
-    intro i
-    fin_cases i <;> simp [F,W] <;> first | simpa using (hasDerivAt_cos t).const_mul s | simpa using (hasDerivAt_sin t).const_mul s | apply hasDerivAt_id
-  · exact hasDerivAt_const ..
-  · apply hasDerivAt_pi.mpr
-    intro i
-    fin_cases i <;> simp [U,B] <;> first | apply hasDerivAt_cos | apply hasDerivAt_sin | apply hasDerivAt_const
-  · apply hasDerivAt_pi.mpr
-    intro i
-    fin_cases i <;> simp [W,C] <;> first | simpa using (hasDerivAt_sin t).const_mul (-s) | simpa using (hasDerivAt_cos t).const_mul s | apply hasDerivAt_const
-  · simp [U,W,dot]
-    have h := sin_sq_add_cos_sq t
-    linear_combination -((s*sin t)^2+(s*cos t)^2+1)*h + sq_nonneg (s*sin t) + sq_nonneg (s*cos t) + (zero_lt_one : (0:ℝ)<1)
-  · intro n hn _
-    simp [U,W,C,dot] at hn ⊢
+theorem OMA.solution : type_of% @OMA.S_mo_446857.main := by
+  have sm : ContDiff ℝ ⊤ (Function.uncurry fun s t : ℝ => (![s*cos t,s*sin t,t] : V)) := by
+    apply contDiff_pi.mpr; intro i; fin_cases i <;> simp [Function.uncurry] <;> fun_prop
+  refine ⟨fun s t => ![s*cos t,s*sin t,t], fun _ t => ![cos t,sin t,0], fun s t => ![-s*sin t,s*cos t,1], fun _ _ => 0, fun _ t => ![-sin t,cos t,0], fun s t => ![-s*cos t,-s*sin t,0], ⟨sm, ?_, fun s t => ⟨?_, ?_, hasDerivAt_const .., ?_, ?_, ?_, fun n hn _ => ?_⟩⟩, ![1,0,0,0], 0, 0, 0, π/2, by simp [lift], fun h => ?_, by simp [dot4, lift], by simp [dot4, lift], Submodule.subset_span (by simp [lift]), by simp [dot4, lift], by simp [dot4, lift]⟩
+  any_goals apply hasDerivAt_pi.mpr; intro i; fin_cases i <;> simp <;> first | apply hasDerivAt_const | apply hasDerivAt_id | apply hasDerivAt_sin | apply hasDerivAt_cos | simpa using (hasDerivAt_id s).mul_const (cos t) | simpa using (hasDerivAt_id s).mul_const (sin t) | simpa using (hasDerivAt_cos t).const_mul s | simpa using (hasDerivAt_sin t).const_mul s | simpa using (hasDerivAt_sin t).const_mul (-s)
+  · exact Function.LeftInverse.isEmbedding (f := fun p : V => (p 0 * cos (p 2) + p 1 * sin (p 2), p 2)) (fun ⟨s, t⟩ => by simp [Function.uncurry]; linear_combination s * sin_sq_add_cos_sq t) (by fun_prop) sm.continuous
+  · simp [dot]
+    linear_combination -((s*sin t)^2+(s*cos t)^2+1) * sin_sq_add_cos_sq t + sq_nonneg (s*sin t) + sq_nonneg (s*cos t) + (zero_lt_one : (0:ℝ)<1)
+  · simp [dot] at hn ⊢
     linear_combination -(s*(cos t^2 + sin t^2))*hn
- theorem OMA.solution : type_of% @OMA.S_mo_446857.main := by
-  refine ⟨F,U,W,_,B,C,patch,lift (U 0 0),0,0,0,π/2,?_,?_,?_,?_,?_,?_,?_⟩
-  · intro h
-    have := congrArg (fun p : A => p 0) h
-    simpa [lift,U] using this
-  · intro h
-    have := congrArg (fun p : A => p 2) h
-    simp [lift,F] at this
+  · have := congrArg (fun p : A => p 2) h
+    simp [lift] at this
     linarith [pi_pos]
-  · simp [F,U,dot4,lift]
-  · simp [F,U,dot4,lift]
-  · apply Submodule.subset_span
-    simp
-  · simp [U,dot4,lift]
-  · simp [U,W,dot4,lift]

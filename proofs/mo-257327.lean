@@ -1,1560 +1,1170 @@
 import OMAStatements.S_mo_257327
 
--- Problem: Question on this extension of abelian topological groups (mo-257327)
--- Upstream: statements/mo-257327.lean (declaration OMA.S_mo_257327.main)
--- Credit: @shirasemory
+/-!
+# Proof of MathOverflow 257327
 
-namespace OMA.P_mo_257327
+Source: https://mathoverflow.net/questions/257327
+Credit: @Andyi955
 
-open Filter Topology
+We prove that if `G` is an abelian Hausdorff topological group with a closed subgroup `N ≃ₜ+ ℝ`
+such that `G ⧸ N ≃ₜ+ (ℕ → ℝ)`, then `G ≃ₜ+ (ℕ → ℝ)`.
 
-private def dropTail (k : ℕ) : (ℕ → ℝ) →+ (ℕ → ℝ) where
-  toFun x i := if i < k then 0 else x i
-  map_zero' := by ext i; simp
-  map_add' x y := by ext i; by_cases hi : i < k <;> simp [hi]
+## Proof outline
 
-private lemma dropTail_of_tail (k : ℕ) {x : ℕ → ℝ} (hx : ∀ i < k, x i = 0) :
-    dropTail k x = x := by
-  ext i
-  by_cases hi : i < k
-  · simp [dropTail, hi, hx i hi]
-  · simp [dropTail, hi]
+Let `q : G →+ (ℕ → ℝ)` be the continuous, open, surjective quotient homomorphism with kernel `N`,
+and let `ι : ℝ →+ G` be the continuous embedding identifying `ℝ` with `N`.
 
-private lemma dropTail_smul (k : ℕ) (c : ℝ) (x : ℕ → ℝ) :
-    dropTail k (c • x) = c • dropTail k x := by
-  ext i
-  by_cases hi : i < k <;> simp [dropTail, hi]
+1. **Tail section (`exists_tail_section`)**: Choose a symmetric open neighborhood `V` of `0` in
+   `G` whose triple sum `V + V + V` meets `N` inside `ι '' (-1, 1)`. Since `q '' V` is open in
+   `ℕ → ℝ`, it contains the tail subgroup `{y | ∀ k < n, y k = 0}` for some `n : ℕ`. Picking
+   lifts `u y ∈ V` of `shift n y` yields a bounded `2`-cocycle `δ x y ∈ (-1, 1)` on `ℕ → ℝ`.
+   Hyers' doubling average `d k x = (u (2^k • x) - 2^k • u x) / 2^k` converges in `ℝ` to a
+   bounded map `b` with `|b x| ≤ 1`, making `s_tail x = u x + ι (b x)` an additive section of
+   `shift n`. Continuity of `s_tail` at `0` follows by scaling a small lift `w` by `K : ℕ` so
+   `K • w ∈ V`, giving `|K * r| ≤ 2` and hence `|r| ≤ 2 / K`.
 
-private lemma dropTail_idemp (k : ℕ) (x : ℕ → ℝ) :
-    dropTail k (dropTail k x) = dropTail k x := by
-  ext i
-  by_cases hi : i < k <;> simp [dropTail, hi]
+2. **Coordinate sections (`exists_coord_section`)**: Since both `N ≃+ ℝ` and `G ⧸ N ≃+ (ℕ → ℝ)`
+   are uniquely divisible, so is `G`. Lifting `Pi.single i 1` yields a `ℚ`-linear section
+   `s₀ : ℚ →+ G` of `Pi.single i`. For any neighborhood `W` of `0`, choosing local lifts on
+   `[-ε, ε]` gives a defect `ρ` satisfying `|ρ y| ≤ (1/2) |ρ (T y)| + B` under the doubling map
+   `T` on `[0, ε]`. Because `T` preserves denominators `d`, taking the maximum over `{0/d, ..., d/d}`
+   yields a uniform bound `|ρ y| ≤ 2B`, after which repeated halving shrinks `|ρ x|` arbitrarily
+   close to `0`, proving continuity of `s₀`. Using completeness of `N ≃ₜ+ ℝ` on the filter
+   `ι⁻¹(ℱ + 𝓝 0)`, every rational neighborhood filter `comap Rat.cast (𝓝 t)` converges under `s₀`
+   in `G`, so `s₀` extends by density to a continuous homomorphism `s_i : ℝ →+ G` lifting
+   `Pi.single i`.
 
-private lemma dropTail_eq_zero_lt (k : ℕ) (x : ℕ → ℝ) {i : ℕ} (hi : i < k) :
-    dropTail k x i = 0 := by
-  simp [dropTail, hi]
+3. **Splitting**: Summing `s_0, ..., s_{n-1}` with `s_tail` yields a continuous global section
+   `s : (ℕ → ℝ) →+ G` of `q`, hence `G ≃ₜ+ (ℝ × (ℕ → ℝ)) ≃ₜ+ (ℕ → ℝ)`.
+-/
 
-private lemma floor_dyadic_dist (t : ℝ) (n : ℕ) :
-    |(⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - t| ≤ (2 : ℝ)⁻¹ ^ n := by
-  have hpow : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
-  have h1 : (⌊t * (2 : ℝ) ^ n⌋ : ℝ) ≤ t * (2 : ℝ) ^ n := Int.floor_le _
-  have h2 : t * (2 : ℝ) ^ n - 1 < (⌊t * (2 : ℝ) ^ n⌋ : ℝ) := by
-    linarith [Int.lt_floor_add_one (t * (2 : ℝ) ^ n)]
-  have hle : (⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - t ≤ 0 := by
-    rw [sub_nonpos, div_le_iff₀ hpow]
-    exact h1
-  have hge : -((2 : ℝ)⁻¹ ^ n) < (⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - t := by
-    rw [inv_pow]
-    have hdiv : (t * (2 : ℝ) ^ n - 1) / (2 : ℝ) ^ n < (⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n :=
-      div_lt_div_of_pos_right h2 hpow
-    have hsimp : (t * (2 : ℝ) ^ n - 1) / (2 : ℝ) ^ n = t - ((2 : ℝ) ^ n)⁻¹ := by
-      field_simp
-    linarith
-  rw [abs_le]
-  constructor <;> linarith
+namespace MO257327
 
-private lemma continuous_pi_single (i : ℕ) :
-    Continuous (fun t : ℝ => (Pi.single i t : ℕ → ℝ)) :=
-  continuous_pi fun j => by
-    by_cases hj : j = i
-    · subst hj
-      exact continuous_id.congr fun t => by simp
-    · exact (continuous_const (y := (0 : ℝ))).congr fun t => by simp [hj]
+open Filter Topology Pointwise
 
-private lemma additive_bounded_near_zero_continuous (ψ : ℝ →+ ℝ) {δ C : ℝ} (hδ : 0 < δ)
-    (hbdd : ∀ t : ℝ, |t| < δ → |ψ t| ≤ C) : Continuous ψ := by
-  apply continuous_of_continuousAt_zero ψ
-  rw [ContinuousAt, map_zero, Metric.tendsto_nhds_nhds]
-  intro ε hε
-  obtain ⟨M, hM⟩ : ∃ M : ℕ, C / ε < (M : ℝ) := exists_nat_gt (C / ε)
-  have hMpos : (0 : ℝ) < (M : ℝ) + 1 := by positivity
-  refine ⟨δ / ((M : ℝ) + 1), div_pos hδ hMpos, fun t ht => ?_⟩
-  rw [Real.dist_eq, sub_zero] at ht ⊢
-  have hMt : |((M + 1 : ℕ) : ℝ) * t| < δ := by
-    rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < ((M + 1 : ℕ) : ℝ))]
-    have hcast : ((M + 1 : ℕ) : ℝ) = (M : ℝ) + 1 := by push_cast; rfl
-    rw [hcast]
-    exact (lt_div_iff₀' hMpos).1 ht
-  have hle : |ψ (((M + 1 : ℕ) : ℝ) * t)| ≤ C := hbdd _ hMt
-  have hmul : ψ (((M + 1 : ℕ) : ℝ) * t) = ((M + 1 : ℕ) : ℝ) * ψ t := by
-    rw [← nsmul_eq_mul, ← nsmul_eq_mul, map_nsmul]
-  rw [hmul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < ((M + 1 : ℕ) : ℝ))] at hle
-  have hcast : ((M + 1 : ℕ) : ℝ) = (M : ℝ) + 1 := by push_cast; rfl
-  rw [hcast] at hle
-  have hC_lt : C < ((M : ℝ) + 1) * ε := by
-    have : C < (M : ℝ) * ε := (div_lt_iff₀ hε).1 hM
-    nlinarith
-  nlinarith
+section NeighborhoodHelpers
 
-private def consEquiv : (ℝ × (ℕ → ℝ)) ≃ₜ+ (ℕ → ℝ) where
-  toFun p n := match n with
-    | 0 => p.1
-    | m + 1 => p.2 m
-  invFun f := (f 0, fun m => f (m + 1))
-  left_inv p := by ext <;> rfl
-  right_inv f := by
-    ext n
-    cases n <;> rfl
-  map_add' p q := by
-    ext n
-    cases n <;> rfl
-  continuous_toFun := continuous_pi fun n => by
-    cases n with
-    | zero => exact continuous_fst
-    | succ m => exact (continuous_apply m).comp continuous_snd
-  continuous_invFun := (continuous_apply 0).prodMk
-    (continuous_pi fun m => continuous_apply (m + 1))
+variable {G : Type} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
 
-section Extension
+private lemma exists_symm_open_triple {O : Set G} (hO : O ∈ 𝓝 (0 : G)) :
+    ∃ V : Set G, IsOpen V ∧ (0 : G) ∈ V ∧ (∀ x ∈ V, -x ∈ V) ∧
+      ∀ a ∈ V, ∀ b ∈ V, ∀ c ∈ V, a + b + c ∈ O := by
+  have hcont : Continuous (fun p : G × G × G => p.1 + p.2.1 + p.2.2) := by
+    fun_prop
+  have hpre : (fun p : G × G × G => p.1 + p.2.1 + p.2.2) ⁻¹' O ∈ 𝓝 ((0 : G), ((0 : G), (0 : G))) := by
+    apply hcont.continuousAt.preimage_mem_nhds
+    simpa using hO
+  rw [nhds_prod_eq, nhds_prod_eq] at hpre
+  rcases Filter.mem_prod_iff.mp hpre with ⟨U₁, hU₁, U₂₃, hU₂₃, hsub1⟩
+  rcases Filter.mem_prod_iff.mp hU₂₃ with ⟨U₂, hU₂, U₃, hU₃, hsub2⟩
+  let W : Set G := interior (U₁ ∩ U₂ ∩ U₃)
+  have hW_mem : W ∈ 𝓝 (0 : G) :=
+    interior_mem_nhds.mpr (Filter.inter_mem (Filter.inter_mem hU₁ hU₂) hU₃)
+  refine ⟨W ∩ (-W), isOpen_interior.inter (isOpen_interior.preimage continuous_neg), ?_, ?_, ?_⟩
+  · exact ⟨mem_of_mem_nhds hW_mem, by simpa using mem_of_mem_nhds hW_mem⟩
+  · intro x hx
+    exact ⟨hx.2, by simpa using hx.1⟩
+  · intro a ha b hb c hc
+    have ha' : a ∈ U₁ := (interior_subset ha.1).1.1
+    have hb' : b ∈ U₂ := (interior_subset hb.1).1.2
+    have hc' : c ∈ U₃ := (interior_subset hc.1).2
+    exact hsub1 (Set.mk_mem_prod ha' (hsub2 (Set.mk_mem_prod hb' hc')))
 
-variable {G : Type} [AddCommGroup G] [TopologicalSpace G]
-variable (N : AddSubgroup G) (eN : N ≃ₜ+ ℝ) (eQ : (G ⧸ N) ≃ₜ+ (ℕ → ℝ))
+private lemma exists_symm_open_add {W V₀ : Set G} (hW : W ∈ 𝓝 (0 : G)) (hV₀ : V₀ ∈ 𝓝 (0 : G)) :
+    ∃ U : Set G, IsOpen U ∧ (0 : G) ∈ U ∧ (∀ x ∈ U, -x ∈ U) ∧ U ⊆ V₀ ∧
+      ∀ a ∈ U, ∀ b ∈ U, a + b ∈ W := by
+  have hcont : Continuous (fun p : G × G => p.1 + p.2) := continuous_add
+  have hpre : (fun p : G × G => p.1 + p.2) ⁻¹' W ∈ 𝓝 ((0 : G), (0 : G)) := by
+    apply hcont.continuousAt.preimage_mem_nhds
+    simpa using hW
+  rw [nhds_prod_eq] at hpre
+  rcases Filter.mem_prod_iff.mp hpre with ⟨U₁, hU₁, U₂, hU₂, hsub⟩
+  let S : Set G := interior (U₁ ∩ U₂ ∩ V₀)
+  have hS_mem : S ∈ 𝓝 (0 : G) :=
+    interior_mem_nhds.mpr (Filter.inter_mem (Filter.inter_mem hU₁ hU₂) hV₀)
+  refine ⟨S ∩ (-S), isOpen_interior.inter (isOpen_interior.preimage continuous_neg), ?_, ?_, ?_, ?_⟩
+  · exact ⟨mem_of_mem_nhds hS_mem, by simpa using mem_of_mem_nhds hS_mem⟩
+  · intro x hx
+    exact ⟨hx.2, by simpa using hx.1⟩
+  · intro x hx
+    exact (interior_subset hx.1).2
+  · intro a ha b hb
+    exact hsub (Set.mk_mem_prod (interior_subset ha.1).1.1 (interior_subset hb.1).1.2)
 
-private def piMap : G →+ (ℕ → ℝ) :=
-  eQ.toAddMonoidHom.comp (QuotientAddGroup.mk' N)
-
-private def iotaMap : ℝ →+ G :=
-  N.subtype.comp eN.symm.toAddMonoidHom
-
-private lemma piMap_continuous : Continuous (piMap N eQ) :=
-  eQ.continuous.comp continuous_quot_mk
-
-private lemma piMap_surjective : Function.Surjective (piMap N eQ) :=
-  eQ.surjective.comp (QuotientAddGroup.mk'_surjective N)
-
-private lemma piMap_eq_zero_iff (g : G) : piMap N eQ g = 0 ↔ g ∈ N := by
-  change eQ (QuotientAddGroup.mk' N g) = 0 ↔ g ∈ N
-  rw [map_eq_zero_iff eQ eQ.injective]
-  exact QuotientAddGroup.eq_zero_iff g
-
-private lemma iotaMap_continuous : Continuous (iotaMap N eN) :=
-  continuous_subtype_val.comp eN.symm.continuous
-
-private lemma iotaMap_mem (r : ℝ) : iotaMap N eN r ∈ N :=
-  (eN.symm r).2
-
-private lemma piMap_iotaMap (r : ℝ) : piMap N eQ (iotaMap N eN r) = 0 :=
-  (piMap_eq_zero_iff N eQ _).2 (iotaMap_mem N eN r)
-
-private lemma iotaMap_eN (g : G) (hg : g ∈ N) : iotaMap N eN (eN ⟨g, hg⟩) = g := by
-  change ((eN.symm (eN ⟨g, hg⟩) : N) : G) = g
-  simp
-
-private lemma eN_iotaMap (r : ℝ) : eN ⟨iotaMap N eN r, iotaMap_mem N eN r⟩ = r := by
-  change eN (eN.symm r) = r
-  simp
-
-private lemma exists_open_nhds_ker_lt (ε : ℝ) (hε : 0 < ε) :
-    ∃ U : Set G, IsOpen U ∧ (0 : G) ∈ U ∧
-      ∀ g ∈ U, ∀ hg : g ∈ N, |eN ⟨g, hg⟩| < ε := by
-  have hopenN : IsOpen (eN ⁻¹' Set.Ioo (-ε) ε) :=
-    isOpen_Ioo.preimage eN.continuous
-  rw [isOpen_induced_iff] at hopenN
-  rcases hopenN with ⟨U, hUopen, hUeq⟩
-  refine ⟨U, hUopen, ?_, ?_⟩
-  · have h0 : (0 : N) ∈ (Subtype.val : N → G) ⁻¹' U := by
-      rw [hUeq]
-      simp [hε]
+omit [IsTopologicalAddGroup G] in
+private lemma exists_open_inter_N {N : AddSubgroup G} (eN : N ≃ₜ+ ℝ) {c : ℝ} (hc : 0 < c) :
+    ∃ O : Set G, IsOpen O ∧ (0 : G) ∈ O ∧ ∀ x ∈ O, ∀ hx : x ∈ N, |eN ⟨x, hx⟩| < c := by
+  have hopen : IsOpen (eN ⁻¹' Set.Ioo (-c) c) := isOpen_Ioo.preimage eN.continuous
+  rcases isOpen_induced_iff.mp hopen with ⟨O, hO_open, hO_eq⟩
+  refine ⟨O, hO_open, ?_, ?_⟩
+  · have h0 : (0 : N) ∈ ((↑) : N → G) ⁻¹' O := by
+      rw [hO_eq]
+      simp [hc]
     exact h0
-  · intro g hgU hgN
-    have hm : (⟨g, hgN⟩ : N) ∈ (Subtype.val : N → G) ⁻¹' U := hgU
-    rw [hUeq] at hm
-    exact abs_lt.2 hm
+  · intro x hx hxN
+    have hmem : (⟨x, hxN⟩ : N) ∈ ((↑) : N → G) ⁻¹' O := hx
+    rw [hO_eq] at hmem
+    exact abs_lt.mpr hmem
 
-private lemma exists_pos_iota_subset {V : Set G} (hVopen : IsOpen V) (hV0 : (0 : G) ∈ V) :
-    ∃ ε : ℝ, 0 < ε ∧ ∀ r : ℝ, |r| ≤ ε → iotaMap N eN r ∈ V := by
-  have hpre : IsOpen (iotaMap N eN ⁻¹' V) := hVopen.preimage (iotaMap_continuous N eN)
-  have h0 : (0 : ℝ) ∈ iotaMap N eN ⁻¹' V := by
-    change iotaMap N eN 0 ∈ V
-    simpa using hV0
-  rcases Metric.isOpen_iff.1 hpre 0 h0 with ⟨δ, hδ, hball⟩
-  refine ⟨δ / 2, half_pos hδ, fun r hr => ?_⟩
-  apply hball
+omit [IsTopologicalAddGroup G] in
+private lemma exists_pos_ι_Icc_subset {N : AddSubgroup G} (eN : N ≃ₜ+ ℝ)
+    {U : Set G} (hU : U ∈ 𝓝 (0 : G)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ r : ℝ, |r| ≤ C → ((eN.symm r : N) : G) ∈ U := by
+  have hcont : Continuous (fun r : ℝ => ((eN.symm r : N) : G)) :=
+    continuous_subtype_val.comp eN.symm.continuous
+  have hpre : (fun r : ℝ => ((eN.symm r : N) : G)) ⁻¹' U ∈ 𝓝 (0 : ℝ) := by
+    apply hcont.continuousAt.preimage_mem_nhds
+    simpa using hU
+  rcases Metric.mem_nhds_iff.mp hpre with ⟨δ, hδ, hsub⟩
+  refine ⟨δ / 2, half_pos hδ, ?_⟩
+  intro r hr
+  apply hsub
   rw [Metric.mem_ball, Real.dist_eq, sub_zero]
   linarith
 
--- Part 1: Unique 2-divisibility
-
-section Divisibility
-
-include N eN eQ
-
-private lemma existsUnique_half (g : G) : ∃! h : G, h + h = g := by
-  rcases piMap_surjective N eQ ((2⁻¹ : ℝ) • piMap N eQ g) with ⟨h0, hh0⟩
-  have hdiff_mem : g - (h0 + h0) ∈ N := by
-    rw [← piMap_eq_zero_iff N eQ]
-    ext i
-    simp [map_sub, map_add, hh0]
-    ring
-  let r : ℝ := eN ⟨g - (h0 + h0), hdiff_mem⟩
-  refine ⟨h0 + iotaMap N eN (r / 2), ?_, ?_⟩
-  · have hsum : iotaMap N eN (r / 2) + iotaMap N eN (r / 2) = g - (h0 + h0) := by
-      rw [← map_add, add_halves]
-      exact iotaMap_eN N eN (g - (h0 + h0)) hdiff_mem
-    calc
-      (h0 + iotaMap N eN (r / 2)) + (h0 + iotaMap N eN (r / 2))
-          = (h0 + h0) + (iotaMap N eN (r / 2) + iotaMap N eN (r / 2)) := by abel
-      _ = (h0 + h0) + (g - (h0 + h0)) := by rw [hsum]
-      _ = g := by abel
-  · intro h hh
-    have h2 : (h - (h0 + iotaMap N eN (r / 2))) + (h - (h0 + iotaMap N eN (r / 2))) = 0 := by
-      have hsum : iotaMap N eN (r / 2) + iotaMap N eN (r / 2) = g - (h0 + h0) := by
-        rw [← map_add, add_halves]
-        exact iotaMap_eN N eN (g - (h0 + h0)) hdiff_mem
-      have heq : (h0 + iotaMap N eN (r / 2)) + (h0 + iotaMap N eN (r / 2)) = g := by
-        calc
-          (h0 + iotaMap N eN (r / 2)) + (h0 + iotaMap N eN (r / 2))
-              = (h0 + h0) + (iotaMap N eN (r / 2) + iotaMap N eN (r / 2)) := by abel
-          _ = (h0 + h0) + (g - (h0 + h0)) := by rw [hsum]
-          _ = g := by abel
-      calc
-        (h - (h0 + iotaMap N eN (r / 2))) + (h - (h0 + iotaMap N eN (r / 2)))
-            = (h + h) - ((h0 + iotaMap N eN (r / 2)) + (h0 + iotaMap N eN (r / 2))) := by abel
-        _ = g - g := by rw [hh, heq]
-        _ = 0 := sub_self g
-    have hmem : h - (h0 + iotaMap N eN (r / 2)) ∈ N := by
-      rw [← piMap_eq_zero_iff N eQ]
-      ext i
-      have hi := congrFun (congrArg (piMap N eQ) h2) i
-      simp only [map_add, Pi.add_apply, map_zero, Pi.zero_apply] at hi ⊢
-      linarith
-    have hr0 : eN ⟨h - (h0 + iotaMap N eN (r / 2)), hmem⟩ = 0 := by
-      have h2N : (⟨h - (h0 + iotaMap N eN (r / 2)), hmem⟩ : N) +
-          ⟨h - (h0 + iotaMap N eN (r / 2)), hmem⟩ = 0 := by
-        ext
-        exact h2
-      have h2R := congrArg eN h2N
-      rw [map_add, map_zero] at h2R
-      linarith
-    have hsub0 : h - (h0 + iotaMap N eN (r / 2)) = 0 := by
-      have := iotaMap_eN N eN (h - (h0 + iotaMap N eN (r / 2))) hmem
-      rw [hr0, map_zero] at this
-      exact this.symm
-    exact sub_eq_zero.1 hsub0
-
-private noncomputable def halfFn (g : G) : G :=
-  Classical.choose (existsUnique_half N eN eQ g)
-
-private lemma halfFn_add_self (g : G) : halfFn N eN eQ g + halfFn N eN eQ g = g :=
-  (Classical.choose_spec (existsUnique_half N eN eQ g)).1
-
-private lemma halfFn_unique {g h : G} (hh : h + h = g) : h = halfFn N eN eQ g :=
-  (Classical.choose_spec (existsUnique_half N eN eQ g)).2 h hh
-
-private noncomputable def halfHom : G →+ G where
-  toFun := halfFn N eN eQ
-  map_zero' := (halfFn_unique N eN eQ (add_zero (0 : G))).symm
-  map_add' x y := by
-    symm
-    apply halfFn_unique N eN eQ
-    calc
-      (halfFn N eN eQ x + halfFn N eN eQ y) + (halfFn N eN eQ x + halfFn N eN eQ y)
-          = (halfFn N eN eQ x + halfFn N eN eQ x) + (halfFn N eN eQ y + halfFn N eN eQ y) := by abel
-      _ = x + y := by rw [halfFn_add_self, halfFn_add_self]
-
-private lemma halfHom_add_self (g : G) : halfHom N eN eQ g + halfHom N eN eQ g = g :=
-  halfFn_add_self N eN eQ g
-
-private lemma two_nsmul_halfHom (g : G) : 2 • halfHom N eN eQ g = g := by
-  rw [two_nsmul, halfHom_add_self]
-
-private lemma piMap_halfHom (g : G) :
-    piMap N eQ (halfHom N eN eQ g) = (2⁻¹ : ℝ) • piMap N eQ g := by
-  ext i
-  have hi := congrFun (congrArg (piMap N eQ) (halfHom_add_self N eN eQ g)) i
-  simp [map_add] at hi ⊢
-  linarith
-
-private lemma halfHom_iotaMap (r : ℝ) :
-    halfHom N eN eQ (iotaMap N eN r) = iotaMap N eN (r / 2) := by
-  symm
-  apply halfFn_unique N eN eQ
-  rw [← map_add, add_halves]
-
-private noncomputable def halfPow (m : ℕ) : G →+ G :=
-  Nat.rec (AddMonoidHom.id G) (fun _ ih => (halfHom N eN eQ).comp ih) m
-
-private lemma halfPow_zero (g : G) : halfPow N eN eQ 0 g = g := rfl
-
-private lemma halfPow_succ (m : ℕ) (g : G) :
-    halfPow N eN eQ (m + 1) g = halfHom N eN eQ (halfPow N eN eQ m g) := rfl
-
-private lemma halfPow_add (m n : ℕ) (g : G) :
-    halfPow N eN eQ (m + n) g = halfPow N eN eQ n (halfPow N eN eQ m g) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [← Nat.add_assoc, halfPow_succ, halfPow_succ, ih]
-
-private lemma two_nsmul_halfPow_succ (m : ℕ) (g : G) :
-    2 • halfPow N eN eQ (m + 1) g = halfPow N eN eQ m g := by
-  rw [halfPow_succ, two_nsmul_halfHom]
-
-private lemma pow_two_nsmul_halfPow (m : ℕ) (g : G) :
-    (2 ^ m) • halfPow N eN eQ m g = g := by
-  induction m with
-  | zero => simp [halfPow_zero]
+private lemma continuous_nsmul_const (K : ℕ) : Continuous (fun w : G => K • w) := by
+  induction K with
+  | zero =>
+    simpa using (continuous_const : Continuous (fun _ : G => (0 : G)))
   | succ m ih =>
-    rw [pow_succ', mul_nsmul, two_nsmul_halfPow_succ, ih]
-
-private lemma piMap_halfPow (m : ℕ) (g : G) :
-    piMap N eQ (halfPow N eN eQ m g) = ((2 : ℝ)⁻¹ ^ m) • piMap N eQ g := by
-  induction m with
-  | zero => simp [halfPow_zero]
-  | succ m ih =>
-    rw [halfPow_succ, piMap_halfHom, ih, smul_smul, pow_succ']
-
-private lemma halfPow_iotaMap (m : ℕ) (r : ℝ) :
-    halfPow N eN eQ m (iotaMap N eN r) = iotaMap N eN (r / (2 : ℝ) ^ m) := by
-  induction m with
-  | zero => simp [halfPow_zero]
-  | succ m ih =>
-    rw [halfPow_succ, ih, halfHom_iotaMap, div_div, pow_succ]
-
--- Part 2: Splitting a single coordinate line R -> G
-
-private noncomputable def dyadicMap (g0 : G) (a : ℤ) (m : ℕ) : G :=
-  a • halfPow N eN eQ m g0
-
-private lemma dyadicMap_zero (g0 : G) (m : ℕ) : dyadicMap N eN eQ g0 0 m = 0 := by
-  simp [dyadicMap]
-
-private lemma dyadicMap_neg (g0 : G) (a : ℤ) (m : ℕ) :
-    dyadicMap N eN eQ g0 (-a) m = -dyadicMap N eN eQ g0 a m := by
-  simp [dyadicMap]
-
-private lemma dyadicMap_add (g0 : G) (a b : ℤ) (m : ℕ) :
-    dyadicMap N eN eQ g0 (a + b) m = dyadicMap N eN eQ g0 a m + dyadicMap N eN eQ g0 b m := by
-  simp [dyadicMap, add_zsmul]
-
-private lemma dyadicMap_sub (g0 : G) (a b : ℤ) (m : ℕ) :
-    dyadicMap N eN eQ g0 (a - b) m = dyadicMap N eN eQ g0 a m - dyadicMap N eN eQ g0 b m := by
-  unfold dyadicMap
-  rw [sub_eq_add_neg, add_zsmul, neg_zsmul, sub_eq_add_neg]
-
-private lemma dyadicMap_scale (g0 : G) (a : ℤ) (m k : ℕ) :
-    dyadicMap N eN eQ g0 (a * (2 : ℤ) ^ k) (m + k) = dyadicMap N eN eQ g0 a m := by
-  unfold dyadicMap
-  rw [mul_zsmul, halfPow_add]
-  have h1 : ((2 : ℤ) ^ k) • halfPow N eN eQ k (halfPow N eN eQ m g0) = halfPow N eN eQ m g0 := by
-    rw [show (2 : ℤ) ^ k = ((2 ^ k : ℕ) : ℤ) by push_cast; rfl, natCast_zsmul]
-    exact pow_two_nsmul_halfPow N eN eQ k _
-  rw [h1]
-
-private lemma piMap_dyadicMap (i : ℕ) (g0 : G) (hg0 : piMap N eQ g0 = Pi.single i (1 : ℝ))
-    (a : ℤ) (m : ℕ) :
-    piMap N eQ (dyadicMap N eN eQ g0 a m) = Pi.single i ((a : ℝ) / (2 : ℝ) ^ m) := by
-  unfold dyadicMap
-  rw [map_zsmul, piMap_halfPow, hg0]
-  ext j
-  by_cases hj : j = i
-  · subst hj
-    simp [div_eq_mul_inv, inv_pow, mul_comm]
-  · simp [hj]
-
-end Divisibility
-
-section TopGroup
-
-variable [IsTopologicalAddGroup G]
-
-private lemma piMap_isOpenMap : IsOpenMap (piMap N eQ) :=
-  eQ.toHomeomorph.isOpenMap.comp QuotientAddGroup.isOpenMap_coe
-
-private lemma exists_symm_open_sum2 {U : Set G} (hUopen : IsOpen U) (hU0 : (0 : G) ∈ U) :
-    ∃ V : Set G, IsOpen V ∧ (0 : G) ∈ V ∧ (∀ g ∈ V, -g ∈ V) ∧
-      ∀ a ∈ V, ∀ b ∈ V, a + b ∈ U := by
-  have hU : U ∈ 𝓝 (0 : G) := hUopen.mem_nhds hU0
-  rcases exists_open_nhds_zero_add_subset hU with ⟨W, hWopen, hW0, hWadd⟩
-  refine ⟨W ∩ (-W), hWopen.inter hWopen.neg, ⟨hW0, by simpa using hW0⟩, ?_, ?_⟩
-  · intro g ⟨hg1, hg2⟩
-    refine ⟨?_, ?_⟩
-    · simpa using hg2
-    · simpa using hg1
-  · intro a ⟨ha, _⟩ b ⟨hb, _⟩
-    exact hWadd (Set.add_mem_add ha hb)
-
-private lemma exists_symm_open_sum3 {U : Set G} (hUopen : IsOpen U) (hU0 : (0 : G) ∈ U) :
-    ∃ V : Set G, IsOpen V ∧ (0 : G) ∈ V ∧ (∀ g ∈ V, -g ∈ V) ∧
-      ∀ a ∈ V, ∀ b ∈ V, ∀ c ∈ V, a + b + c ∈ U := by
-  rcases exists_symm_open_sum2 hUopen hU0 with ⟨W, hWopen, hW0, _, hW2⟩
-  rcases exists_symm_open_sum2 hWopen hW0 with ⟨V, hVopen, hV0, hVsymm, hV2⟩
-  refine ⟨V ∩ W, hVopen.inter hWopen, ⟨hV0, hW0⟩, ?_, ?_⟩
-  · intro g ⟨hgV, hgW⟩
-    have hneg : -g ∈ V := hVsymm g hgV
-    refine ⟨hneg, ?_⟩
-    have h0 : (-g) + 0 ∈ W := hV2 (-g) hneg 0 hV0
-    simpa using h0
-  · intro a ⟨haV, _⟩ b ⟨hbV, _⟩ c ⟨_, hcW⟩
-    exact hW2 (a + b) (hV2 a haV b hbV) c hcW
-
-section TopGroupConstruction
-
-include N eN eQ
-
-private lemma dyadicMap_cont_zero (i : ℕ) (g0 : G) (hg0 : piMap N eQ g0 = Pi.single i (1 : ℝ))
-    {U : Set G} (hUopen : IsOpen U) (hU0 : (0 : G) ∈ U) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ (a : ℤ) (m : ℕ), |(a : ℝ) / (2 : ℝ) ^ m| < δ →
-      dyadicMap N eN eQ g0 a m ∈ U := by
-  rcases exists_symm_open_sum2 hUopen hU0 with ⟨V, hVopen, hV0, hVsymm, hV2⟩
-  rcases exists_pos_iota_subset N eN hVopen hV0 with ⟨ε0, hε0, hε0_sub⟩
-  let ε : ℝ := ε0 / 4
-  have hε : 0 < ε := by positivity
-  rcases exists_open_nhds_ker_lt N eN ε hε with ⟨U1, hU1open, hU10, hU1ker⟩
-  rcases exists_symm_open_sum3 hU1open hU10 with ⟨W0, hW0open, hW00, hW0symm, hW03⟩
-  let W : Set G := W0 ∩ V
-  have hWopen : IsOpen W := hW0open.inter hVopen
-  have hW0 : (0 : G) ∈ W := ⟨hW00, hV0⟩
-  have hWsymm : ∀ g ∈ W, -g ∈ W := fun g ⟨h1, h2⟩ => ⟨hW0symm g h1, hVsymm g h2⟩
-  have hW3 : ∀ a ∈ W, ∀ b ∈ W, ∀ c ∈ W, a + b + c ∈ U1 :=
-    fun a ha b hb c hc => hW03 a ha.1 b hb.1 c hc.1
-  have hpiW : IsOpen (piMap N eQ '' W) := piMap_isOpenMap N eQ W hWopen
-  have hpre : IsOpen {t : ℝ | Pi.single i t ∈ piMap N eQ '' W} :=
-    hpiW.preimage (continuous_pi_single i)
-  have h0pre : (0 : ℝ) ∈ {t : ℝ | Pi.single i t ∈ piMap N eQ '' W} := by
-    refine ⟨0, hW0, ?_⟩
-    simp
-  rcases Metric.isOpen_iff.1 hpre 0 h0pre with ⟨η, hη, hηball⟩
-  obtain ⟨K, hK⟩ : ∃ K : ℕ, (2 : ℝ)⁻¹ ^ K < η := exists_pow_lt_of_lt_one hη (by norm_num)
-  let L : ℝ := (2 : ℝ)⁻¹ ^ K
-  have hLpos : 0 < L := by positivity
-  have hLsub : ∀ x : ℝ, 0 ≤ x → x ≤ L → ∃ w ∈ W, piMap N eQ w = Pi.single i x := by
-    intro x hx0 hxL
-    have hxball : x ∈ Metric.ball (0 : ℝ) η := by
-      rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg hx0]
-      exact lt_of_le_of_lt hxL hK
-    exact hηball hxball
-  let s : ℝ → G := fun x =>
-    if hx : x = 0 then 0
-    else if hxI : 0 ≤ x ∧ x ≤ L then Classical.choose (hLsub x hxI.1 hxI.2)
-    else 0
-  have hs0 : s 0 = 0 := by simp [s]
-  have hs_mem : ∀ x : ℝ, 0 ≤ x → x ≤ L → s x ∈ W := by
-    intro x hx0 hxL
-    by_cases hx : x = 0
-    · subst hx; simpa [hs0] using hW0
-    · simp only [s, hx, ↓reduceDIte, hx0, hxL, and_self]
-      exact (Classical.choose_spec (hLsub x hx0 hxL)).1
-  have hs_pi : ∀ x : ℝ, 0 ≤ x → x ≤ L → piMap N eQ (s x) = Pi.single i x := by
-    intro x hx0 hxL
-    by_cases hx : x = 0
-    · subst hx; simp [hs0]
-    · simp only [s, hx, ↓reduceDIte, hx0, hxL, and_self]
-      exact (Classical.choose_spec (hLsub x hx0 hxL)).2
-  let h0 : G := s L
-  have hh0_pi : piMap N eQ h0 = Pi.single i L := hs_pi L (le_of_lt hLpos) le_rfl
-  have hdiff_mem : ∀ (j a : ℕ), a ≤ 2 ^ j →
-      a • halfPow N eN eQ j h0 - s ((a : ℝ) / (2 : ℝ) ^ j * L) ∈ N := by
-    intro j a ha
-    rw [← piMap_eq_zero_iff N eQ, map_sub, map_nsmul, piMap_halfPow, hh0_pi]
-    have hx0 : 0 ≤ (a : ℝ) / (2 : ℝ) ^ j * L := by positivity
-    have hxL : (a : ℝ) / (2 : ℝ) ^ j * L ≤ L := by
-      have haR : (a : ℝ) ≤ (2 : ℝ) ^ j := by exact_mod_cast ha
-      have hdiv : (a : ℝ) / (2 : ℝ) ^ j ≤ 1 := (div_le_one (by positivity)).2 haR
-      nlinarith
-    rw [hs_pi _ hx0 hxL]
-    ext idx
-    by_cases hidx : idx = i
-    · subst hidx
-      simp [div_eq_mul_inv, inv_pow]
-      ring
-    · simp [hidx]
-  let f : (j a : ℕ) → a ≤ 2 ^ j → ℝ := fun j a ha =>
-    eN ⟨a • halfPow N eN eQ j h0 - s ((a : ℝ) / (2 : ℝ) ^ j * L), hdiff_mem j a ha⟩
-  have hf_bound : ∀ (j a : ℕ) (ha : a ≤ 2 ^ j), |f j a ha| < 3 * ε := by
-    intro j
-    induction j with
-    | zero =>
-      intro a ha
-      have ha_cases : a = 0 ∨ a = 1 := by omega
-      rcases ha_cases with rfl | rfl
-      · have : f 0 0 ha = 0 := by
-          simp [f, hs0]
-        rw [this, abs_zero]
-        linarith
-      · have : f 0 1 ha = 0 := by
-          simp [f, halfPow_zero, h0]
-        rw [this, abs_zero]
-        linarith
-    | succ j ih =>
-      have hsub1 : ∀ (a : ℕ) (ha : a ≤ 2 ^ j),
-          |f (j + 1) a (le_trans ha (Nat.pow_le_pow_right (by omega) (Nat.le_succ j)))| < 2 * ε := by
-        intro a ha
-        have ha' : a ≤ 2 ^ (j + 1) := le_trans ha (Nat.pow_le_pow_right (by omega) (Nat.le_succ j))
-        let x : ℝ := (a : ℝ) / (2 : ℝ) ^ (j + 1) * L
-        have hx0 : 0 ≤ x := by positivity
-        have hxL : x ≤ L := by
-          have haR : (a : ℝ) ≤ (2 : ℝ) ^ (j + 1) := by exact_mod_cast ha'
-          have hdiv : (a : ℝ) / (2 : ℝ) ^ (j + 1) ≤ 1 := (div_le_one (by positivity)).2 haR
-          nlinarith
-        have h2x : (a : ℝ) / (2 : ℝ) ^ j * L = 2 * x := by
-          simp only [x, pow_succ]
-          field_simp
-        have h2x0 : 0 ≤ 2 * x := by linarith
-        have h2xL : 2 * x ≤ L := by
-          rw [← h2x]
-          have haR : (a : ℝ) ≤ (2 : ℝ) ^ j := by exact_mod_cast ha
-          have hdiv : (a : ℝ) / (2 : ℝ) ^ j ≤ 1 := (div_le_one (by positivity)).2 haR
-          nlinarith
-        have hrelG :
-            (a • halfPow N eN eQ (j + 1) h0 - s x) + (a • halfPow N eN eQ (j + 1) h0 - s x) -
-              (a • halfPow N eN eQ j h0 - s (2 * x)) =
-            s (2 * x) + (-s x) + (-s x) := by
-          have h2a : a • halfPow N eN eQ (j + 1) h0 + a • halfPow N eN eQ (j + 1) h0 =
-              a • halfPow N eN eQ j h0 := by
-            rw [← two_nsmul, ← mul_nsmul, mul_comm, mul_nsmul, two_nsmul_halfPow_succ]
-          calc
-            (a • halfPow N eN eQ (j + 1) h0 - s x) + (a • halfPow N eN eQ (j + 1) h0 - s x) -
-                (a • halfPow N eN eQ j h0 - s (2 * x))
-                = (a • halfPow N eN eQ (j + 1) h0 + a • halfPow N eN eQ (j + 1) h0 -
-                    a • halfPow N eN eQ j h0) + (s (2 * x) + (-s x) + (-s x)) := by abel
-            _ = 0 + (s (2 * x) + (-s x) + (-s x)) := by rw [h2a, sub_self]
-            _ = s (2 * x) + (-s x) + (-s x) := zero_add _
-        have hrelU1 : s (2 * x) + (-s x) + (-s x) ∈ U1 :=
-          hW3 (s (2 * x)) (hs_mem (2 * x) h2x0 h2xL) (-s x) (hWsymm _ (hs_mem x hx0 hxL))
-            (-s x) (hWsymm _ (hs_mem x hx0 hxL))
-        have hrelN : s (2 * x) + (-s x) + (-s x) ∈ N := by
-          rw [← hrelG]
-          have hm1 := hdiff_mem (j + 1) a ha'
-          have hm2 := hdiff_mem j a ha
-          rw [h2x] at hm2
-          exact N.sub_mem (N.add_mem hm1 hm1) hm2
-        have hrel_lt : |eN ⟨s (2 * x) + (-s x) + (-s x), hrelN⟩| < ε :=
-          hU1ker _ hrelU1 hrelN
-        have hrel_eq : eN ⟨s (2 * x) + (-s x) + (-s x), hrelN⟩ =
-            2 * f (j + 1) a ha' - f j a ha := by
-          have hsubN : (⟨s (2 * x) + (-s x) + (-s x), hrelN⟩ : N) =
-              ⟨a • halfPow N eN eQ (j + 1) h0 - s x, hdiff_mem (j + 1) a ha'⟩ +
-              ⟨a • halfPow N eN eQ (j + 1) h0 - s x, hdiff_mem (j + 1) a ha'⟩ -
-              ⟨a • halfPow N eN eQ j h0 - s ((a : ℝ) / (2 : ℝ) ^ j * L), hdiff_mem j a ha⟩ := by
-            ext
-            change s (2 * x) + (-s x) + (-s x) =
-              (a • halfPow N eN eQ (j + 1) h0 - s x) + (a • halfPow N eN eQ (j + 1) h0 - s x) -
-              (a • halfPow N eN eQ j h0 - s ((a : ℝ) / (2 : ℝ) ^ j * L))
-            rw [h2x, hrelG]
-          rw [hsubN, map_sub, map_add]
-          dsimp [f, x]
-          ring
-        rw [hrel_eq] at hrel_lt
-        have hih := ih a ha
-        have htri : |2 * f (j + 1) a ha'| ≤ |2 * f (j + 1) a ha' - f j a ha| + |f j a ha| := by
-          simpa [sub_add_cancel] using abs_add_le (2 * f (j + 1) a ha' - f j a ha) (f j a ha)
-        rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at htri
-        linarith
-      intro a ha
-      by_cases hle : a ≤ 2 ^ j
-      · have := hsub1 a hle
-        linarith
-      · let b : ℕ := 2 ^ (j + 1) - a
-        have hb : b ≤ 2 ^ j := by
-          have : 2 ^ (j + 1) = 2 ^ j + 2 ^ j := by rw [pow_succ, mul_two]
-          omega
-        have hb' : b ≤ 2 ^ (j + 1) := le_trans hb (Nat.pow_le_pow_right (by omega) (Nat.le_succ j))
-        have hab : a + b = 2 ^ (j + 1) := by omega
-        let x : ℝ := (a : ℝ) / (2 : ℝ) ^ (j + 1) * L
-        let y : ℝ := (b : ℝ) / (2 : ℝ) ^ (j + 1) * L
-        have hx0 : 0 ≤ x := by positivity
-        have hxL : x ≤ L := by
-          have haR : (a : ℝ) ≤ (2 : ℝ) ^ (j + 1) := by exact_mod_cast ha
-          have hdiv : (a : ℝ) / (2 : ℝ) ^ (j + 1) ≤ 1 := (div_le_one (by positivity)).2 haR
-          nlinarith
-        have hy0 : 0 ≤ y := by positivity
-        have hyL : y ≤ L := by
-          have hbR : (b : ℝ) ≤ (2 : ℝ) ^ (j + 1) := by exact_mod_cast hb'
-          have hdiv : (b : ℝ) / (2 : ℝ) ^ (j + 1) ≤ 1 := (div_le_one (by positivity)).2 hbR
-          nlinarith
-        have hrelG :
-            (a • halfPow N eN eQ (j + 1) h0 - s x) + (b • halfPow N eN eQ (j + 1) h0 - s y) =
-            s L + (-s x) + (-s y) := by
-          have hsum : a • halfPow N eN eQ (j + 1) h0 + b • halfPow N eN eQ (j + 1) h0 = s L := by
-            rw [← add_nsmul, hab, pow_two_nsmul_halfPow]
-          calc
-            (a • halfPow N eN eQ (j + 1) h0 - s x) + (b • halfPow N eN eQ (j + 1) h0 - s y)
-                = (a • halfPow N eN eQ (j + 1) h0 + b • halfPow N eN eQ (j + 1) h0) +
-                    (-s x) + (-s y) := by abel
-            _ = s L + (-s x) + (-s y) := by rw [hsum]
-        have hrelU1 : s L + (-s x) + (-s y) ∈ U1 :=
-          hW3 (s L) (hs_mem L (le_of_lt hLpos) le_rfl) (-s x) (hWsymm _ (hs_mem x hx0 hxL))
-            (-s y) (hWsymm _ (hs_mem y hy0 hyL))
-        have hrelN : s L + (-s x) + (-s y) ∈ N := by
-          rw [← hrelG]
-          exact N.add_mem (hdiff_mem (j + 1) a ha) (hdiff_mem (j + 1) b hb')
-        have hrel_lt : |eN ⟨s L + (-s x) + (-s y), hrelN⟩| < ε :=
-          hU1ker _ hrelU1 hrelN
-        have hrel_eq : eN ⟨s L + (-s x) + (-s y), hrelN⟩ =
-            f (j + 1) a ha + f (j + 1) b hb' := by
-          have hsubN : (⟨s L + (-s x) + (-s y), hrelN⟩ : N) =
-              ⟨a • halfPow N eN eQ (j + 1) h0 - s x, hdiff_mem (j + 1) a ha⟩ +
-              ⟨b • halfPow N eN eQ (j + 1) h0 - s y, hdiff_mem (j + 1) b hb'⟩ := by
-            ext
-            exact hrelG.symm
-          rw [hsubN, map_add]
-        rw [hrel_eq] at hrel_lt
-        have hfb : |f (j + 1) b hb'| < 2 * ε := hsub1 b hb
-        have htri : |f (j + 1) a ha| ≤ |f (j + 1) a ha + f (j + 1) b hb'| + |f (j + 1) b hb'| := by
-          have h1 := abs_add_le (f (j + 1) a ha + f (j + 1) b hb') (-f (j + 1) b hb')
-          simpa [abs_neg] using h1
-        linarith
-  have hr0_mem : halfPow N eN eQ K g0 - h0 ∈ N := by
-    rw [← piMap_eq_zero_iff N eQ, map_sub, piMap_halfPow, hg0, hh0_pi]
-    ext j
-    by_cases hj : j = i
-    · subst hj; simp [L]
-    · simp [hj]
-  let r0 : ℝ := eN ⟨halfPow N eN eQ K g0 - h0, hr0_mem⟩
-  have hg0_eq : halfPow N eN eQ K g0 = h0 + iotaMap N eN r0 := by
-    have := iotaMap_eN N eN (halfPow N eN eQ K g0 - h0) hr0_mem
-    change iotaMap N eN r0 = halfPow N eN eQ K g0 - h0 at this
-    rw [this]
-    abel
-  let δ : ℝ := min L (ε * L / (|r0| + 1))
-  have hδpos : 0 < δ := by
-    apply lt_min hLpos
-    positivity
-  have hnonneg_case : ∀ (a : ℕ) (m : ℕ), (a : ℝ) / (2 : ℝ) ^ m < δ →
-      ∃ v1 ∈ V, ∃ v2 ∈ V, v1 + v2 = dyadicMap N eN eQ g0 (a : ℤ) m := by
-    intro a m hlt
-    have hltL : (a : ℝ) / (2 : ℝ) ^ m < L := lt_of_lt_of_le hlt (min_le_left _ _)
-    by_cases ha0 : a = 0
-    · subst ha0
-      rw [Nat.cast_zero, dyadicMap_zero]
-      exact ⟨0, hV0, 0, hV0, add_zero 0⟩
-    · have ha1 : (1 : ℝ) ≤ (a : ℝ) := by exact_mod_cast Nat.one_le_iff_ne_zero.2 ha0
-      have hmK : K ≤ m := by
-        by_contra hltK
-        push Not at hltK
-        have hpow : (2 : ℝ) ^ m ≤ (2 : ℝ) ^ K := by
-          exact_mod_cast Nat.pow_le_pow_right (by omega) (le_of_lt hltK)
-        have hge : L ≤ (a : ℝ) / (2 : ℝ) ^ m := by
-          have : L = 1 / (2 : ℝ) ^ K := by simp [L, inv_pow]
-          rw [this]
-          rw [div_le_div_iff₀ (by positivity) (by positivity)]
-          nlinarith [show (0 : ℝ) < (2 : ℝ) ^ K by positivity]
-        linarith
-      obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hmK
-      have ha_le : a ≤ 2 ^ j := by
-        have h1 : (a : ℝ) / (2 : ℝ) ^ (K + j) < (2 : ℝ)⁻¹ ^ K := hltL
-        have h2 : (a : ℝ) / ((2 : ℝ) ^ K * (2 : ℝ) ^ j) < 1 / (2 : ℝ) ^ K := by
-          simpa [pow_add, inv_pow, one_div] using h1
-        have h3 : (a : ℝ) < (2 : ℝ) ^ j := by
-          have hKpos : (0 : ℝ) < (2 : ℝ) ^ K := by positivity
-          have hjpos : (0 : ℝ) < (2 : ℝ) ^ j := by positivity
-          rw [div_lt_div_iff₀ (mul_pos hKpos hjpos) hKpos] at h2
-          nlinarith
-        exact_mod_cast le_of_lt h3
-      let x : ℝ := (a : ℝ) / (2 : ℝ) ^ j * L
-      have hx0 : 0 ≤ x := by positivity
-      have hxL : x ≤ L := by
-        have haR : (a : ℝ) ≤ (2 : ℝ) ^ j := by exact_mod_cast ha_le
-        have hdiv : (a : ℝ) / (2 : ℝ) ^ j ≤ 1 := (div_le_one (by positivity)).2 haR
-        nlinarith
-      have hdecomp : dyadicMap N eN eQ g0 (a : ℤ) (K + j) =
-          s x + iotaMap N eN (f j a ha_le + (a : ℝ) / (2 : ℝ) ^ j * r0) := by
-        unfold dyadicMap
-        rw [natCast_zsmul, halfPow_add, hg0_eq, map_add, nsmul_add, halfPow_iotaMap,
-          map_add, ← map_nsmul (iotaMap N eN)]
-        have hf_eq : iotaMap N eN (f j a ha_le) = a • halfPow N eN eQ j h0 - s x :=
-          iotaMap_eN N eN _ (hdiff_mem j a ha_le)
-        rw [hf_eq]
-        have hsmul : a • (r0 / (2 : ℝ) ^ j) = (a : ℝ) / (2 : ℝ) ^ j * r0 := by
-          rw [nsmul_eq_mul]
-          ring
-        rw [hsmul]
-        abel
-      rw [hdecomp]
-      refine ⟨s x, (hs_mem x hx0 hxL).2,
-        iotaMap N eN (f j a ha_le + (a : ℝ) / (2 : ℝ) ^ j * r0), ?_, rfl⟩
-      apply hε0_sub
-      have hfb : |f j a ha_le| < 3 * ε := hf_bound j a ha_le
-      have hratio : (a : ℝ) / (2 : ℝ) ^ j < ε / (|r0| + 1) := by
-        have hlt2 : (a : ℝ) / (2 : ℝ) ^ (K + j) < ε * L / (|r0| + 1) :=
-          lt_of_lt_of_le hlt (min_le_right _ _)
-        have hrewrite : (a : ℝ) / (2 : ℝ) ^ (K + j) = ((a : ℝ) / (2 : ℝ) ^ j) * L := by
-          simp only [L, pow_add, inv_pow]
-          ring
-        rw [hrewrite] at hlt2
-        have hmul : (a : ℝ) / (2 : ℝ) ^ j * L < (ε / (|r0| + 1)) * L := by
-          simpa [mul_div_assoc, mul_comm, mul_left_comm] using hlt2
-        exact lt_of_mul_lt_mul_right hmul (le_of_lt hLpos)
-      have hterm2 : |(a : ℝ) / (2 : ℝ) ^ j * r0| ≤ ε := by
-        rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (a : ℝ) / (2 : ℝ) ^ j)]
-        have h1 : (a : ℝ) / (2 : ℝ) ^ j * |r0| ≤ ε / (|r0| + 1) * |r0| :=
-          mul_le_mul_of_nonneg_right (le_of_lt hratio) (abs_nonneg r0)
-        have h2 : ε / (|r0| + 1) * |r0| ≤ ε := by
-          rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-          nlinarith [abs_nonneg r0]
-        linarith
-      have htri : |f j a ha_le + (a : ℝ) / (2 : ℝ) ^ j * r0| ≤
-          |f j a ha_le| + |(a : ℝ) / (2 : ℝ) ^ j * r0| := abs_add_le _ _
-      have : 4 * ε = ε0 := by dsimp [ε]; ring
-      linarith
-  refine ⟨δ, hδpos, fun a m hlt => ?_⟩
-  rcases Int.eq_nat_or_neg a with ⟨n, rfl | rfl⟩
-  · have hlt' : (n : ℝ) / (2 : ℝ) ^ m < δ := by
-      rw [Int.cast_natCast, abs_of_nonneg (by positivity)] at hlt
-      exact hlt
-    rcases hnonneg_case n m hlt' with ⟨v1, hv1, v2, hv2, heq⟩
-    rw [← heq]
-    exact hV2 v1 hv1 v2 hv2
-  · have hlt' : (n : ℝ) / (2 : ℝ) ^ m < δ := by
-      rw [Int.cast_neg, Int.cast_natCast, neg_div, abs_neg,
-        abs_of_nonneg (by positivity)] at hlt
-      exact hlt
-    rcases hnonneg_case n m hlt' with ⟨v1, hv1, v2, hv2, heq⟩
-    rw [dyadicMap_neg, ← heq, neg_add]
-    exact hV2 (-v1) (hVsymm v1 hv1) (-v2) (hVsymm v2 hv2)
-
-private noncomputable def dyadicApprox (g0 : G) (t : ℝ) (n : ℕ) : G :=
-  dyadicMap N eN eQ g0 ⌊t * (2 : ℝ) ^ n⌋ n
-
-private lemma dyadicApprox_cauchy (i : ℕ) (g0 : G) (hg0 : piMap N eQ g0 = Pi.single i (1 : ℝ))
-    (t : ℝ) {V : Set G} (hVopen : IsOpen V) (hV0 : (0 : G) ∈ V) :
-    ∃ M : ℕ, ∀ m ≥ M, ∀ n ≥ M,
-      dyadicApprox N eN eQ g0 t m - dyadicApprox N eN eQ g0 t n ∈ V := by
-  rcases dyadicMap_cont_zero N eN eQ i g0 hg0 hVopen hV0 with ⟨δ, hδ, hcont⟩
-  obtain ⟨M, hM⟩ : ∃ M : ℕ, (2 : ℝ)⁻¹ ^ M < δ / 2 :=
-    exists_pow_lt_of_lt_one (half_pos hδ) (by norm_num)
-  refine ⟨M, fun m hm n hn => ?_⟩
-  let a : ℤ := ⌊t * (2 : ℝ) ^ m⌋ * (2 : ℤ) ^ n - ⌊t * (2 : ℝ) ^ n⌋ * (2 : ℤ) ^ m
-  have hdiff_eq : dyadicApprox N eN eQ g0 t m - dyadicApprox N eN eQ g0 t n =
-      dyadicMap N eN eQ g0 a (m + n) := by
-    unfold dyadicApprox
-    rw [← dyadicMap_scale N eN eQ g0 ⌊t * (2 : ℝ) ^ m⌋ m n]
-    have h2 : dyadicMap N eN eQ g0 ⌊t * (2 : ℝ) ^ n⌋ n =
-        dyadicMap N eN eQ g0 (⌊t * (2 : ℝ) ^ n⌋ * (2 : ℤ) ^ m) (m + n) := by
-      rw [Nat.add_comm m n]
-      exact (dyadicMap_scale N eN eQ g0 ⌊t * (2 : ℝ) ^ n⌋ n m).symm
-    rw [h2, ← dyadicMap_sub]
-  rw [hdiff_eq]
-  apply hcont
-  have hval : (a : ℝ) / (2 : ℝ) ^ (m + n) =
-      (⌊t * (2 : ℝ) ^ m⌋ : ℝ) / (2 : ℝ) ^ m - (⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n := by
-    simp only [a, Int.cast_sub, Int.cast_mul, Int.cast_pow, Int.cast_ofNat, pow_add]
-    field_simp
-  rw [hval]
-  have hm_le : (2 : ℝ)⁻¹ ^ m ≤ (2 : ℝ)⁻¹ ^ M :=
-    pow_le_pow_of_le_one (by positivity) (by norm_num) hm
-  have hn_le : (2 : ℝ)⁻¹ ^ n ≤ (2 : ℝ)⁻¹ ^ M :=
-    pow_le_pow_of_le_one (by positivity) (by norm_num) hn
-  have h1 := floor_dyadic_dist t m
-  have h2 := floor_dyadic_dist t n
-  have htri : |(⌊t * (2 : ℝ) ^ m⌋ : ℝ) / (2 : ℝ) ^ m - (⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n| ≤
-      |(⌊t * (2 : ℝ) ^ m⌋ : ℝ) / (2 : ℝ) ^ m - t| + |(⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - t| := by
-    have := abs_sub_le ((⌊t * (2 : ℝ) ^ m⌋ : ℝ) / (2 : ℝ) ^ m) t ((⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n)
-    simpa [abs_sub_comm] using this
-  linarith
-
-private lemma dyadicApprox_converges (i : ℕ) (g0 : G) (hg0 : piMap N eQ g0 = Pi.single i (1 : ℝ))
-    (t : ℝ) : ∃ l : G, Tendsto (dyadicApprox N eN eQ g0 t) atTop (𝓝 l) := by
-  rcases piMap_surjective N eQ (Pi.single i t) with ⟨gt, hgt⟩
-  let S : ℕ → {V : Set G // IsOpen V ∧ (0 : G) ∈ V} → Set ℝ := fun n V =>
-    {r : ℝ | ∃ k ≥ n, dyadicApprox N eN eQ g0 t k - gt - iotaMap N eN r ∈ V.1}
-  have hS_nonempty : ∀ (n : ℕ) (V : {V : Set G // IsOpen V ∧ (0 : G) ∈ V}), (S n V).Nonempty := by
-    intro n V
-    have hpiV : IsOpen (piMap N eQ '' V.1) := piMap_isOpenMap N eQ V.1 V.2.1
-    have hpre : IsOpen {u : ℝ | Pi.single i u ∈ piMap N eQ '' V.1} :=
-      hpiV.preimage (continuous_pi_single i)
-    have h0pre : (0 : ℝ) ∈ {u : ℝ | Pi.single i u ∈ piMap N eQ '' V.1} :=
-      ⟨0, V.2.2, by simp⟩
-    rcases Metric.isOpen_iff.1 hpre 0 h0pre with ⟨η, hη, hηball⟩
-    obtain ⟨m, hm⟩ : ∃ m : ℕ, (2 : ℝ)⁻¹ ^ m < η := exists_pow_lt_of_lt_one hη (by norm_num)
-    let k : ℕ := max n m
-    have hk_n : k ≥ n := le_max_left n m
-    have hk_m : k ≥ m := le_max_right n m
-    have hdist : |(⌊t * (2 : ℝ) ^ k⌋ : ℝ) / (2 : ℝ) ^ k - t| < η := by
-      have h1 := floor_dyadic_dist t k
-      have h2 : (2 : ℝ)⁻¹ ^ k ≤ (2 : ℝ)⁻¹ ^ m :=
-        pow_le_pow_of_le_one (by positivity) (by norm_num) hk_m
-      linarith
-    have hmem : Pi.single i ((⌊t * (2 : ℝ) ^ k⌋ : ℝ) / (2 : ℝ) ^ k - t) ∈ piMap N eQ '' V.1 := by
-      apply hηball
-      rw [Metric.mem_ball, Real.dist_eq, sub_zero]
-      exact hdist
-    rcases hmem with ⟨v, hvV, hvpi⟩
-    have hker : dyadicApprox N eN eQ g0 t k - gt - v ∈ N := by
-      rw [← piMap_eq_zero_iff N eQ, map_sub, map_sub, dyadicApprox,
-        piMap_dyadicMap N eN eQ i g0 hg0, hgt, hvpi]
-      ext j
-      by_cases hj : j = i
-      · subst hj; simp
-      · simp [hj]
-    let r : ℝ := eN ⟨dyadicApprox N eN eQ g0 t k - gt - v, hker⟩
-    refine ⟨r, k, hk_n, ?_⟩
-    have hiota : iotaMap N eN r = dyadicApprox N eN eQ g0 t k - gt - v :=
-      iotaMap_eN N eN _ hker
-    have heq : dyadicApprox N eN eQ g0 t k - gt - iotaMap N eN r = v := by
-      rw [hiota]; abel
+    have heq : (fun w : G => (m + 1) • w) = fun w => m • w + w := funext fun w => succ_nsmul w m
     rw [heq]
-    exact hvV
-  let I := ℕ × {V : Set G // IsOpen V ∧ (0 : G) ∈ V}
-  let B : I → Set ℝ := fun p => S p.1 p.2
-  have hB_dir : ∀ p q : I, ∃ r : I, B r ⊆ B p ∩ B q := by
-    intro ⟨n1, V1, hV1o, hV10⟩ ⟨n2, V2, hV2o, hV20⟩
-    refine ⟨⟨max n1 n2, ⟨V1 ∩ V2, hV1o.inter hV2o, hV10, hV20⟩⟩, ?_⟩
-    intro r ⟨k, hk, hmem⟩
-    exact ⟨⟨k, le_trans (le_max_left _ _) hk, hmem.1⟩,
-      ⟨k, le_trans (le_max_right _ _) hk, hmem.2⟩⟩
-  have : Nonempty I := ⟨⟨0, ⟨Set.univ, isOpen_univ, Set.mem_univ 0⟩⟩⟩
-  let ℋ : Filter ℝ := ⨅ p : I, 𝓟 (B p)
-  have hbasis : ℋ.HasBasis (fun _ : I => True) B := by
-    apply hasBasis_iInf_principal
-    intro p q
-    rcases hB_dir p q with ⟨r, hr⟩
-    exact ⟨r, hr.trans Set.inter_subset_left, hr.trans Set.inter_subset_right⟩
-  have hNeBot : ℋ.NeBot :=
-    hbasis.neBot_iff.2 fun {p} _ => hS_nonempty p.1 p.2
-  have hCauchy : Cauchy ℋ := by
-    rw [Metric.cauchy_iff]
-    refine ⟨hNeBot, fun ε hε => ?_⟩
-    rcases exists_open_nhds_ker_lt N eN ε hε with ⟨U, hUopen, hU0, hUker⟩
-    rcases exists_symm_open_sum3 hUopen hU0 with ⟨V, hVopen, hV0, hVsymm, hV3⟩
-    rcases dyadicApprox_cauchy N eN eQ i g0 hg0 t hVopen hV0 with ⟨M, hM⟩
-    refine ⟨B ⟨M, ⟨V, hVopen, hV0⟩⟩, hbasis.mem_of_mem (i := ⟨M, ⟨V, hVopen, hV0⟩⟩) trivial, ?_⟩
-    intro r1 hr1 r2 hr2
-    rcases hr1 with ⟨k1, hk1, hv1⟩
-    rcases hr2 with ⟨k2, hk2, hv2⟩
-    have h12 : dyadicApprox N eN eQ g0 t k1 - dyadicApprox N eN eQ g0 t k2 ∈ V :=
-      hM k1 hk1 k2 hk2
-    have hdiff : iotaMap N eN (r1 - r2) =
-        (dyadicApprox N eN eQ g0 t k1 - dyadicApprox N eN eQ g0 t k2) +
-        (dyadicApprox N eN eQ g0 t k2 - gt - iotaMap N eN r2) +
-        (-(dyadicApprox N eN eQ g0 t k1 - gt - iotaMap N eN r1)) := by
-      rw [map_sub]; abel
-    have hmemU : iotaMap N eN (r1 - r2) ∈ U := by
-      rw [hdiff]
-      exact hV3 _ h12 _ hv2 _ (hVsymm _ hv1)
-    have hlt := hUker _ hmemU (iotaMap_mem N eN (r1 - r2))
-    rw [eN_iotaMap] at hlt
-    rw [Real.dist_eq]
-    exact hlt
-  rcases CompleteSpace.complete hCauchy with ⟨z, hz⟩
-  refine ⟨gt + iotaMap N eN z, ?_⟩
-  rw [Filter.tendsto_iff_forall_eventually_mem]
-  intro U hU
-  rcases mem_nhds_iff.1 hU with ⟨U1, hU1sub, hU1open, hU1mem⟩
-  let U0 : Set G := (fun u => gt + iotaMap N eN z + u) ⁻¹' U1
-  have hU0open : IsOpen U0 := hU1open.preimage (continuous_const.add continuous_id)
-  have hU00 : (0 : G) ∈ U0 := by
-    change gt + iotaMap N eN z + 0 ∈ U1
-    simpa using hU1mem
-  rcases exists_symm_open_sum3 hU0open hU00 with ⟨V, hVopen, hV0, _, hV3⟩
-  rcases exists_pos_iota_subset N eN hVopen hV0 with ⟨ε, hε, hε_sub⟩
-  rcases dyadicApprox_cauchy N eN eQ i g0 hg0 t hVopen hV0 with ⟨M, hM⟩
-  have hball_mem : Metric.ball z ε ∈ ℋ := hz (Metric.ball_mem_nhds z hε)
-  have hS_mem : B ⟨M, ⟨V, hVopen, hV0⟩⟩ ∈ ℋ :=
-    hbasis.mem_of_mem (i := ⟨M, ⟨V, hVopen, hV0⟩⟩) trivial
-  have hinter : (Metric.ball z ε ∩ B ⟨M, ⟨V, hVopen, hV0⟩⟩).Nonempty :=
-    hNeBot.nonempty_of_mem (Filter.inter_mem hball_mem hS_mem)
-  rcases hinter with ⟨r, hrball, k0, hk0, hvk0⟩
-  rw [Filter.eventually_atTop]
-  refine ⟨M, fun k hk => hU1sub ?_⟩
-  have hk_k0 : dyadicApprox N eN eQ g0 t k - dyadicApprox N eN eQ g0 t k0 ∈ V :=
-    hM k hk k0 hk0
-  have hrz : iotaMap N eN (r - z) ∈ V := by
-    apply hε_sub
-    rw [Metric.mem_ball, Real.dist_eq] at hrball
-    exact le_of_lt hrball
-  have hsumU0 :
-      (dyadicApprox N eN eQ g0 t k - dyadicApprox N eN eQ g0 t k0) +
-      (dyadicApprox N eN eQ g0 t k0 - gt - iotaMap N eN r) +
-      iotaMap N eN (r - z) ∈ U0 :=
-    hV3 _ hk_k0 _ hvk0 _ hrz
-  change gt + iotaMap N eN z + _ ∈ U1 at hsumU0
-  have heq : gt + iotaMap N eN z +
-      ((dyadicApprox N eN eQ g0 t k - dyadicApprox N eN eQ g0 t k0) +
-      (dyadicApprox N eN eQ g0 t k0 - gt - iotaMap N eN r) +
-      iotaMap N eN (r - z)) = dyadicApprox N eN eQ g0 t k := by
-    rw [map_sub]; abel
-  rwa [heq] at hsumU0
+    exact ih.add continuous_id
 
-section MainConstruction
+end NeighborhoodHelpers
 
-variable [T2Space G]
+section TailSection
 
-private lemma exists_coord_splitting (i : ℕ) :
-    ∃ τ : ℝ →+ G, Continuous τ ∧ ∀ t : ℝ, piMap N eQ (τ t) = Pi.single i t := by
-  rcases piMap_surjective N eQ (Pi.single i (1 : ℝ)) with ⟨g0, hg0⟩
-  let fn : ℝ → G := fun t => Classical.choose (dyadicApprox_converges N eN eQ i g0 hg0 t)
-  have hfn_lim : ∀ t : ℝ, Tendsto (dyadicApprox N eN eQ g0 t) atTop (𝓝 (fn t)) :=
-    fun t => Classical.choose_spec (dyadicApprox_converges N eN eQ i g0 hg0 t)
-  have hfn_pi : ∀ t : ℝ, piMap N eQ (fn t) = Pi.single i t := by
-    intro t
-    have h1 : Tendsto (fun n => piMap N eQ (dyadicApprox N eN eQ g0 t n)) atTop
-        (𝓝 (piMap N eQ (fn t))) :=
-      (piMap_continuous N eQ).continuousAt.tendsto.comp (hfn_lim t)
-    have h2 : Tendsto (fun n => piMap N eQ (dyadicApprox N eN eQ g0 t n)) atTop
-        (𝓝 (Pi.single i t)) := by
-      have heq : (fun n => piMap N eQ (dyadicApprox N eN eQ g0 t n)) =
-          (fun n => Pi.single i ((⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n)) := by
-        ext n
-        unfold dyadicApprox
-        exact congrFun (piMap_dyadicMap N eN eQ i g0 hg0 ⌊t * (2 : ℝ) ^ n⌋ n) _
-      rw [heq]
-      refine (continuous_pi_single i).continuousAt.tendsto.comp ?_
-      rw [Metric.tendsto_atTop]
-      intro ε hε
-      obtain ⟨M, hM⟩ : ∃ M : ℕ, (2 : ℝ)⁻¹ ^ M < ε :=
-        exists_pow_lt_of_lt_one hε (by norm_num)
-      refine ⟨M, fun n hn => ?_⟩
-      rw [Real.dist_eq]
-      have h1 := floor_dyadic_dist t n
-      have h2 := pow_le_pow_of_le_one (by positivity : (0 : ℝ) ≤ (2 : ℝ)⁻¹) (by norm_num) hn
-      linarith
-    exact tendsto_nhds_unique h1 h2
-  have hfn_zero : fn 0 = 0 := by
-    have h0 : (dyadicApprox N eN eQ g0 0) = fun _ => 0 := by
-      ext n
-      simp [dyadicApprox, dyadicMap_zero]
-    have hlim := hfn_lim 0
-    rw [h0] at hlim
-    exact tendsto_nhds_unique hlim tendsto_const_nhds
-  have hfn_add : ∀ s t : ℝ, fn (s + t) = fn s + fn t := by
-    intro s t
-    have hlim1 : Tendsto (fun n => dyadicApprox N eN eQ g0 s n +
-        dyadicApprox N eN eQ g0 t n - dyadicApprox N eN eQ g0 (s + t) n) atTop
-        (𝓝 (fn s + fn t - fn (s + t))) :=
-      ((hfn_lim s).add (hfn_lim t)).sub (hfn_lim (s + t))
-    have hlim0 : Tendsto (fun n => dyadicApprox N eN eQ g0 s n +
-        dyadicApprox N eN eQ g0 t n - dyadicApprox N eN eQ g0 (s + t) n) atTop
-        (𝓝 (0 : G)) := by
-      rw [Filter.tendsto_iff_forall_eventually_mem]
-      intro U hU
-      rcases mem_nhds_iff.1 hU with ⟨U1, hU1sub, hU1open, hU10⟩
-      rcases dyadicMap_cont_zero N eN eQ i g0 hg0 hU1open hU10 with ⟨δ, hδ, hcont⟩
-      obtain ⟨M, hM⟩ : ∃ M : ℕ, (2 : ℝ)⁻¹ ^ M < δ / 3 :=
-        exists_pow_lt_of_lt_one (by positivity) (by norm_num)
-      rw [Filter.eventually_atTop]
-      refine ⟨M, fun n hn => hU1sub ?_⟩
-      have heq : dyadicApprox N eN eQ g0 s n + dyadicApprox N eN eQ g0 t n -
-          dyadicApprox N eN eQ g0 (s + t) n =
-          dyadicMap N eN eQ g0 (⌊s * (2 : ℝ) ^ n⌋ + ⌊t * (2 : ℝ) ^ n⌋ -
-            ⌊(s + t) * (2 : ℝ) ^ n⌋) n := by
-        unfold dyadicApprox
-        rw [← dyadicMap_add, ← dyadicMap_sub]
-      rw [heq]
-      apply hcont
-      have hval : ((⌊s * (2 : ℝ) ^ n⌋ + ⌊t * (2 : ℝ) ^ n⌋ - ⌊(s + t) * (2 : ℝ) ^ n⌋ : ℤ) : ℝ) /
-          (2 : ℝ) ^ n =
-          ((⌊s * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - s) +
-          ((⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - t) -
-          ((⌊(s + t) * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - (s + t)) := by
-        push_cast
-        ring
-      rw [hval]
-      have h1 := floor_dyadic_dist s n
-      have h2 := floor_dyadic_dist t n
-      have h3 := floor_dyadic_dist (s + t) n
-      have hpow : (2 : ℝ)⁻¹ ^ n ≤ (2 : ℝ)⁻¹ ^ M :=
-        pow_le_pow_of_le_one (by positivity) (by norm_num) hn
-      have htri1 := abs_sub_le
-        (((⌊s * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - s) + ((⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - t))
-        0
-        ((⌊(s + t) * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - (s + t))
-      have htri2 := abs_add_le
-        ((⌊s * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - s)
-        ((⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - t)
-      simp only [sub_zero, zero_sub, abs_neg] at htri1
-      linarith
-    have hzero : fn s + fn t - fn (s + t) = 0 := tendsto_nhds_unique hlim1 hlim0
-    exact (sub_eq_zero.1 hzero).symm
-  let τ : ℝ →+ G := ⟨⟨fn, hfn_zero⟩, hfn_add⟩
-  have hτ_cont0 : ContinuousAt τ 0 := by
-    rw [ContinuousAt, map_zero, Filter.tendsto_iff_forall_eventually_mem]
-    intro U hU
-    rcases mem_nhds_iff.1 hU with ⟨U1, hU1sub, hU1open, hU10⟩
-    rcases exists_symm_open_sum2 hU1open hU10 with ⟨V, hVopen, hV0, _, hV2⟩
-    rcases dyadicMap_cont_zero N eN eQ i g0 hg0 hVopen hV0 with ⟨δ, hδ, hcont⟩
-    rw [Metric.eventually_nhds_iff]
-    refine ⟨δ / 2, half_pos hδ, fun t ht => hU1sub ?_⟩
-    rw [Real.dist_eq, sub_zero] at ht
-    obtain ⟨M, hM⟩ : ∃ M : ℕ, (2 : ℝ)⁻¹ ^ M < δ / 2 :=
-      exists_pow_lt_of_lt_one (half_pos hδ) (by norm_num)
-    have hV_ev : ∀ᶠ n in atTop, fn t - dyadicApprox N eN eQ g0 t n ∈ V := by
-      have hsub_lim : Tendsto (fun n => fn t - dyadicApprox N eN eQ g0 t n) atTop (𝓝 0) := by
-        simpa [sub_self] using (tendsto_const_nhds (x := fn t)).sub (hfn_lim t)
-      exact hsub_lim (hVopen.mem_nhds hV0)
-    rw [Filter.eventually_atTop] at hV_ev
-    rcases hV_ev with ⟨M1, hM1⟩
-    let n := max M M1
-    have h1 : fn t - dyadicApprox N eN eQ g0 t n ∈ V := hM1 n (le_max_right _ _)
-    have h2 : dyadicApprox N eN eQ g0 t n ∈ V := by
-      apply hcont
-      have hd := floor_dyadic_dist t n
-      have hpow : (2 : ℝ)⁻¹ ^ n ≤ (2 : ℝ)⁻¹ ^ M :=
-        pow_le_pow_of_le_one (by positivity) (by norm_num) (le_max_left _ _)
-      have htri : |(⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n| ≤
-          |(⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - t| + |t| := by
-        simpa [sub_add_cancel] using abs_add_le ((⌊t * (2 : ℝ) ^ n⌋ : ℝ) / (2 : ℝ) ^ n - t) t
-      linarith
-    have hsum : (fn t - dyadicApprox N eN eQ g0 t n) + dyadicApprox N eN eQ g0 t n ∈ U1 :=
-      hV2 _ h1 _ h2
-    change fn t ∈ U1
-    simpa [sub_add_cancel] using hsum
-  refine ⟨τ, continuous_of_continuousAt_zero τ hτ_cont0, hfn_pi⟩
+private def shiftHom (n : ℕ) : (ℕ → ℝ) →+ (ℕ → ℝ) where
+  toFun y k := if k < n then 0 else y (k - n)
+  map_zero' := by
+    ext k
+    simp
+  map_add' x y := by
+    ext k
+    dsimp
+    split_ifs <;> simp
 
--- Part 3: Tail splitting via Hyers-Ulam dyadic limit
+private lemma continuous_shiftHom (n : ℕ) : Continuous (shiftHom n) := by
+  refine continuous_pi fun k => ?_
+  dsimp [shiftHom]
+  split_ifs
+  · exact continuous_const
+  · exact continuous_apply (k - n)
 
-omit [T2Space G] in
-private lemma tail_splitting {V : Set G} (hVopen : IsOpen V) (hV0 : (0 : G) ∈ V)
-    (hVsymm : ∀ g ∈ V, -g ∈ V) {ε : ℝ}
-    (hVker : ∀ a ∈ V, ∀ b ∈ V, ∀ c ∈ V, ∀ hg : a + b + c ∈ N,
-      |eN ⟨a + b + c, hg⟩| < ε) :
-    ∃ (k : ℕ) (σ : (ℕ → ℝ) →+ G),
-      (∀ x : ℕ → ℝ, piMap N eQ (σ x) = dropTail k x) ∧
-      (∀ x : ℕ → ℝ, ∃ v ∈ V, ∃ r : ℝ, |r| ≤ ε ∧ σ x = v + iotaMap N eN r) := by
-  have hpiV : piMap N eQ '' V ∈ 𝓝 (0 : ℕ → ℝ) :=
-    (piMap_isOpenMap N eQ V hVopen).mem_nhds ⟨0, hV0, map_zero _⟩
-  rw [nhds_pi, Filter.mem_pi'] at hpiV
-  rcases hpiV with ⟨I, t, ht, hsub⟩
-  let k : ℕ := I.sup (· + 1)
-  have hmem_piV : ∀ x : ℕ → ℝ, dropTail k x ∈ piMap N eQ '' V := by
-    intro x
-    apply hsub
+private lemma exists_tail_section
+    {G : Type} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+    (N : AddSubgroup G) (eN : N ≃ₜ+ ℝ)
+    (q : G →+ (ℕ → ℝ)) (hq_open : IsOpenMap q)
+    (hq_ker : ∀ x : G, q x = 0 ↔ x ∈ N) :
+    ∃ (n : ℕ) (s : (ℕ → ℝ) →+ G),
+      Continuous s ∧ ∀ y : ℕ → ℝ, q (s y) = shiftHom n y := by
+  classical
+  let ι : ℝ →+ G := N.subtype.comp eN.symm.toAddEquiv.toAddMonoidHom
+  have hι_mem : ∀ r : ℝ, ι r ∈ N := fun r => (eN.symm r).2
+  have hι_eN : ∀ (x : G) (hx : x ∈ N), ι (eN ⟨x, hx⟩) = x := fun x hx => by
+    change ((eN.symm (eN ⟨x, hx⟩) : N) : G) = x
+    simp
+  have hq_ι : ∀ r : ℝ, q (ι r) = 0 := fun r => (hq_ker _).mpr (hι_mem r)
+  rcases exists_open_inter_N eN one_pos with ⟨O₀, hO₀_open, hO₀_zero, hO₀_bound⟩
+  rcases exists_symm_open_triple (hO₀_open.mem_nhds hO₀_zero) with
+    ⟨V, hV_open, hV_zero, hV_symm, hV_triple⟩
+  have hqV_nhds : q '' V ∈ 𝓝 (0 : ℕ → ℝ) := by
+    have hmem : (0 : ℕ → ℝ) ∈ q '' V := ⟨0, hV_zero, q.map_zero⟩
+    exact (hq_open V hV_open).mem_nhds hmem
+  rw [nhds_pi] at hqV_nhds
+  rcases Filter.mem_pi.mp hqV_nhds with ⟨I, hI_fin, t, ht_nhds, ht_sub⟩
+  let n : ℕ := hI_fin.toFinset.sup (· + 1)
+  have hshift_mem : ∀ y : ℕ → ℝ, shiftHom n y ∈ q '' V := by
+    intro y
+    apply ht_sub
     intro i hi
-    have hik : i < k := Nat.lt_of_succ_le (Finset.le_sup (f := fun n => n + 1) hi)
-    have h0i : (0 : ℝ) ∈ t i := mem_of_mem_nhds (ht i)
-    simpa [dropTail, hik] using h0i
-  let s : (ℕ → ℝ) → G := fun x => Classical.choose (hmem_piV x)
-  have hs_mem : ∀ x, s x ∈ V := fun x => (Classical.choose_spec (hmem_piV x)).1
-  have hs_pi : ∀ x, piMap N eQ (s x) = dropTail k x := fun x => (Classical.choose_spec (hmem_piV x)).2
-  have hc_mem : ∀ x y : ℕ → ℝ, s x + s y + (-s (x + y)) ∈ N := by
+    have hi_lt : i < n := by
+      have hle : i + 1 ≤ n := Finset.le_sup (f := (· + 1)) (hI_fin.mem_toFinset.mpr hi)
+      omega
+    have hzero : shiftHom n y i = 0 := by simp [shiftHom, hi_lt]
+    rw [hzero]
+    exact mem_of_mem_nhds (ht_nhds i)
+  let u : (ℕ → ℝ) → G := fun y => Classical.choose (hshift_mem y)
+  have hu_mem : ∀ y, u y ∈ V := fun y => (Classical.choose_spec (hshift_mem y)).1
+  have hu_q : ∀ y, q (u y) = shiftHom n y := fun y => (Classical.choose_spec (hshift_mem y)).2
+  have hcocycle_mem : ∀ x y : ℕ → ℝ, u (x + y) - u x - u y ∈ N := by
     intro x y
-    rw [← piMap_eq_zero_iff N eQ, map_add, map_add, map_neg, hs_pi, hs_pi, hs_pi, map_add]
-    abel
-  let c : (ℕ → ℝ) → (ℕ → ℝ) → ℝ := fun x y => eN ⟨s x + s y + (-s (x + y)), hc_mem x y⟩
-  have hc_lt : ∀ x y : ℕ → ℝ, |c x y| < ε :=
-    fun x y => hVker (s x) (hs_mem x) (s y) (hs_mem y) (-s (x + y)) (hVsymm _ (hs_mem (x + y)))
-      (hc_mem x y)
-  have hterm_summable : ∀ x : ℕ → ℝ,
-      Summable (fun m : ℕ => -(c ((2 : ℝ) ^ m • x) ((2 : ℝ) ^ m • x) / (2 : ℝ) ^ (m + 1))) := by
+    rw [← hq_ker]
+    simp [map_sub, hu_q, map_add]
+  let δ : (ℕ → ℝ) → (ℕ → ℝ) → ℝ := fun x y => eN ⟨u (x + y) - u x - u y, hcocycle_mem x y⟩
+  have hδ_bound : ∀ x y : ℕ → ℝ, |δ x y| ≤ 1 := by
+    intro x y
+    have hO : u (x + y) - u x - u y ∈ O₀ := by
+      have h1 := hV_triple (u (x + y)) (hu_mem _) (-u x) (hV_symm _ (hu_mem _))
+        (-u y) (hV_symm _ (hu_mem _))
+      simpa [sub_eq_add_neg, add_assoc] using h1
+    exact le_of_lt (hO₀_bound _ hO (hcocycle_mem x y))
+  have hdiff_mem : ∀ (k : ℕ) (x : ℕ → ℝ), u ((2 ^ k : ℕ) • x) - (2 ^ k : ℕ) • u x ∈ N := by
+    intro k x
+    rw [← hq_ker, map_sub, map_nsmul, hu_q, hu_q, map_nsmul, sub_self]
+  let d : ℕ → (ℕ → ℝ) → ℝ := fun k x =>
+    eN ⟨u ((2 ^ k : ℕ) • x) - (2 ^ k : ℕ) • u x, hdiff_mem k x⟩ / (2 : ℝ) ^ k
+  have hd_zero : ∀ x, d 0 x = 0 := by
     intro x
-    have hgeom : Summable (fun m : ℕ => ε * ((1 / 2 : ℝ) ^ (m + 1))) := by
-      simpa [Function.comp] using
-        (summable_geometric_two.comp_injective Nat.succ_injective).mul_left ε
-    refine Summable.of_norm_bounded hgeom fun m => ?_
-    rw [Real.norm_eq_abs, abs_neg, abs_div, abs_of_pos (by positivity : (0 : ℝ) < (2 : ℝ) ^ (m + 1)),
-      div_eq_mul_inv, one_div, inv_pow]
-    exact mul_le_mul_of_nonneg_right (le_of_lt (hc_lt _ _)) (by positivity)
-  let Δ : (ℕ → ℝ) → ℝ := fun x =>
-    ∑' m : ℕ, -(c ((2 : ℝ) ^ m • x) ((2 : ℝ) ^ m • x) / (2 : ℝ) ^ (m + 1))
-  have hΔ_bound : ∀ x : ℕ → ℝ, |Δ x| ≤ ε := by
-    intro x
-    have hgeom : Summable (fun m : ℕ => ε * ((1 / 2 : ℝ) ^ (m + 1))) := by
-      simpa [Function.comp] using
-        (summable_geometric_two.comp_injective Nat.succ_injective).mul_left ε
-    have hnorm : ‖Δ x‖ ≤ ∑' m : ℕ, ε * ((1 / 2 : ℝ) ^ (m + 1)) := by
-      refine norm_tsum_le_tsum_norm (hterm_summable x).norm |>.trans ?_
-      refine Summable.tsum_le_tsum (fun m => ?_) (hterm_summable x).norm hgeom
-      rw [Real.norm_eq_abs, abs_neg, abs_div, abs_of_pos (by positivity : (0 : ℝ) < (2 : ℝ) ^ (m + 1)),
-        div_eq_mul_inv, one_div, inv_pow]
-      exact mul_le_mul_of_nonneg_right (le_of_lt (hc_lt _ _)) (by positivity)
-    have hsum_val : ∑' m : ℕ, ε * ((1 / 2 : ℝ) ^ (m + 1)) = ε := by
-      rw [tsum_mul_left]
-      have hhalf : ∑' m : ℕ, (1 / 2 : ℝ) ^ (m + 1) = 1 := by
-        have h1 : (fun m : ℕ => (1 / 2 : ℝ) ^ (m + 1)) = fun m : ℕ => (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ m := by
-          ext m; rw [pow_succ']
-        rw [h1, tsum_mul_left, tsum_geometric_two]
-        norm_num
-      rw [hhalf, mul_one]
-    rw [Real.norm_eq_abs, hsum_val] at hnorm
-    exact hnorm
-  have hΔ_double : ∀ x : ℕ → ℝ, 2 * Δ x = -c x x + Δ ((2 : ℝ) • x) := by
-    intro x
-    unfold Δ
-    rw [← tsum_mul_left, (hterm_summable x).mul_left 2 |>.tsum_eq_zero_add]
-    have h0 : 2 * -(c ((2 : ℝ) ^ 0 • x) ((2 : ℝ) ^ 0 • x) / (2 : ℝ) ^ (0 + 1)) = -c x x := by
-      simp only [pow_zero, one_smul, zero_add, pow_one]
-      ring
-    rw [h0]
+    simp [d]
+  have hd_step : ∀ (k : ℕ) (x : ℕ → ℝ),
+      d (k + 1) x - d k x = δ ((2 ^ k : ℕ) • x) ((2 ^ k : ℕ) • x) / (2 : ℝ) ^ (k + 1) := by
+    intro k x
+    have hpow : (2 : ℝ) ^ (k + 1) ≠ 0 := pow_ne_zero _ two_ne_zero
+    apply mul_left_cancel₀ hpow
+    have h1 : (2 : ℝ) ^ (k + 1) * d (k + 1) x =
+        eN ⟨u ((2 ^ (k + 1) : ℕ) • x) - (2 ^ (k + 1) : ℕ) • u x, hdiff_mem (k + 1) x⟩ := by
+      dsimp [d]
+      field_simp [hpow]
+    have h2 : (2 : ℝ) ^ (k + 1) * d k x =
+        (2 : ℝ) * eN ⟨u ((2 ^ k : ℕ) • x) - (2 ^ k : ℕ) • u x, hdiff_mem k x⟩ := by
+      dsimp [d]
+      rw [pow_succ']
+      field_simp [pow_ne_zero k (two_ne_zero : (2 : ℝ) ≠ 0)]
+    have h3 : (2 : ℝ) ^ (k + 1) * (δ ((2 ^ k : ℕ) • x) ((2 ^ k : ℕ) • x) / (2 : ℝ) ^ (k + 1)) =
+        δ ((2 ^ k : ℕ) • x) ((2 ^ k : ℕ) • x) := by
+      field_simp [hpow]
+    rw [mul_sub, h1, h2, h3]
+    have hmul2 : (2 : ℝ) * eN ⟨u ((2 ^ k : ℕ) • x) - (2 ^ k : ℕ) • u x, hdiff_mem k x⟩ =
+        eN (2 • (⟨u ((2 ^ k : ℕ) • x) - (2 ^ k : ℕ) • u x, hdiff_mem k x⟩ : N)) := by
+      symm
+      rw [map_nsmul eN 2 _, nsmul_eq_mul]
+      norm_num
+    rw [hmul2, ← map_sub]
     congr 1
-    refine tsum_congr fun m => ?_
-    have hsm : (2 : ℝ) ^ (m + 1) • x = (2 : ℝ) ^ m • ((2 : ℝ) • x) := by
-      rw [smul_smul, pow_succ]
-    rw [hsm, pow_succ (2 : ℝ) (m + 1)]
-    ring
-  let fn : (ℕ → ℝ) → G := fun x => s x + iotaMap N eN (Δ x)
-  have hfn_double : ∀ x : ℕ → ℝ, fn x + fn x = fn ((2 : ℝ) • x) := by
+    apply Subtype.ext
+    change (u ((2 ^ (k + 1) : ℕ) • x) - (2 ^ (k + 1) : ℕ) • u x) -
+        (2 : ℕ) • (u ((2 ^ k : ℕ) • x) - (2 ^ k : ℕ) • u x) =
+      u ((2 ^ k : ℕ) • x + (2 ^ k : ℕ) • x) - u ((2 ^ k : ℕ) • x) - u ((2 ^ k : ℕ) • x)
+    have h2pow : (2 ^ (k + 1) : ℕ) • x = (2 ^ k : ℕ) • x + (2 ^ k : ℕ) • x := by
+      rw [pow_succ', two_mul, add_nsmul]
+    have h2u : (2 ^ (k + 1) : ℕ) • u x = (2 : ℕ) • ((2 ^ k : ℕ) • u x) := by
+      rw [pow_succ, mul_nsmul]
+    rw [h2pow, h2u, smul_sub, two_nsmul]
+    abel
+  have hd_cauchy : ∀ x : ℕ → ℝ, CauchySeq (fun k => d k x) := by
     intro x
-    have hc_eq : iotaMap N eN (c x x) = s x + s x + (-s (x + x)) :=
-      iotaMap_eN N eN _ (hc_mem x x)
-    have h2x : (2 : ℝ) • x = x + x := by rw [two_smul]
-    have hΔeq : iotaMap N eN (Δ x) + iotaMap N eN (Δ x) =
-        -iotaMap N eN (c x x) + iotaMap N eN (Δ ((2 : ℝ) • x)) := by
-      rw [← map_add, ← two_mul, hΔ_double, map_add, map_neg]
-    calc
-      fn x + fn x = (s x + s x) + (iotaMap N eN (Δ x) + iotaMap N eN (Δ x)) := by
-        dsimp [fn]; abel
-      _ = (s x + s x) + (-iotaMap N eN (c x x) + iotaMap N eN (Δ ((2 : ℝ) • x))) := by
-        rw [hΔeq]
-      _ = s (x + x) + iotaMap N eN (Δ ((2 : ℝ) • x)) := by
-        rw [hc_eq]; abel
-      _ = fn ((2 : ℝ) • x) := by rw [h2x]
-  have hfn_pow2 : ∀ (m : ℕ) (x : ℕ → ℝ), (2 ^ m) • fn x = fn ((2 : ℝ) ^ m • x) := by
-    intro m
-    induction m with
-    | zero => intro x; simp
-    | succ m ih =>
-      intro x
-      rw [pow_succ, mul_nsmul, two_nsmul, ih, hfn_double, smul_smul, pow_succ']
-  have hfn_add : ∀ x y : ℕ → ℝ, fn (x + y) = fn x + fn y := by
-    intro x y
-    have hd_mem : fn x + fn y - fn (x + y) ∈ N := by
-      rw [← piMap_eq_zero_iff N eQ, map_sub, map_add]
-      simp only [fn, map_add, hs_pi, piMap_iotaMap, add_zero]
-      abel
-    let d : ℝ := eN ⟨fn x + fn y - fn (x + y), hd_mem⟩
-    have hd_zero : d = 0 := by
-      by_contra hd0
-      have hpos : 0 < |d| := abs_pos.2 hd0
-      obtain ⟨m, hm⟩ : ∃ m : ℕ, 4 * ε / |d| < (2 : ℝ) ^ m := by
-        obtain ⟨m, hm⟩ := exists_nat_gt (4 * ε / |d|)
-        refine ⟨m, lt_of_lt_of_le hm ?_⟩
-        exact_mod_cast le_of_lt Nat.lt_two_pow_self
-      have hmul_mem : (2 ^ m) • (fn x + fn y - fn (x + y)) ∈ N :=
-        N.nsmul_mem hd_mem (2 ^ m)
-      have hmul_eq : (2 ^ m) • (fn x + fn y - fn (x + y)) =
-          iotaMap N eN (c ((2 : ℝ) ^ m • x) ((2 : ℝ) ^ m • y) +
-            Δ ((2 : ℝ) ^ m • x) + Δ ((2 : ℝ) ^ m • y) - Δ ((2 : ℝ) ^ m • (x + y))) := by
-        rw [nsmul_sub, nsmul_add, hfn_pow2, hfn_pow2, hfn_pow2, smul_add]
-        have hc_xy : iotaMap N eN (c ((2 : ℝ) ^ m • x) ((2 : ℝ) ^ m • y)) =
-            s ((2 : ℝ) ^ m • x) + s ((2 : ℝ) ^ m • y) +
-            (-s ((2 : ℝ) ^ m • x + (2 : ℝ) ^ m • y)) :=
-          iotaMap_eN N eN _ (hc_mem _ _)
-        simp only [fn, map_sub, map_add, hc_xy]
-        abel
-      have hval : (2 : ℝ) ^ m * d =
-          c ((2 : ℝ) ^ m • x) ((2 : ℝ) ^ m • y) +
-          Δ ((2 : ℝ) ^ m • x) + Δ ((2 : ℝ) ^ m • y) - Δ ((2 : ℝ) ^ m • (x + y)) := by
-        have h1 : eN ⟨(2 ^ m) • (fn x + fn y - fn (x + y)), hmul_mem⟩ = (2 : ℝ) ^ m * d := by
-          have hns : (⟨(2 ^ m) • (fn x + fn y - fn (x + y)), hmul_mem⟩ : N) =
-              (2 ^ m) • ⟨fn x + fn y - fn (x + y), hd_mem⟩ := by
-            ext; rfl
-          rw [hns, map_nsmul, nsmul_eq_mul]
-          push_cast; rfl
-        have h2 : eN ⟨(2 ^ m) • (fn x + fn y - fn (x + y)), hmul_mem⟩ =
-            c ((2 : ℝ) ^ m • x) ((2 : ℝ) ^ m • y) +
-            Δ ((2 : ℝ) ^ m • x) + Δ ((2 : ℝ) ^ m • y) - Δ ((2 : ℝ) ^ m • (x + y)) := by
-          have hsub : (⟨(2 ^ m) • (fn x + fn y - fn (x + y)), hmul_mem⟩ : N) =
-              ⟨iotaMap N eN (c ((2 : ℝ) ^ m • x) ((2 : ℝ) ^ m • y) +
-                Δ ((2 : ℝ) ^ m • x) + Δ ((2 : ℝ) ^ m • y) - Δ ((2 : ℝ) ^ m • (x + y))),
-                iotaMap_mem N eN _⟩ := by
-            ext; exact hmul_eq
-          rw [hsub, eN_iotaMap]
-        exact h1.symm.trans h2
-      have hbound : |(2 : ℝ) ^ m * d| ≤ 4 * ε := by
-        rw [hval]
-        have hc1 := le_of_lt (hc_lt ((2 : ℝ) ^ m • x) ((2 : ℝ) ^ m • y))
-        have hd1 := hΔ_bound ((2 : ℝ) ^ m • x)
-        have hd2 := hΔ_bound ((2 : ℝ) ^ m • y)
-        have hd3 := hΔ_bound ((2 : ℝ) ^ m • (x + y))
-        have htri1 := abs_sub_le
-          (c ((2 : ℝ) ^ m • x) ((2 : ℝ) ^ m • y) + Δ ((2 : ℝ) ^ m • x) + Δ ((2 : ℝ) ^ m • y))
-          0 (Δ ((2 : ℝ) ^ m • (x + y)))
-        have htri2 := abs_add_le
-          (c ((2 : ℝ) ^ m • x) ((2 : ℝ) ^ m • y) + Δ ((2 : ℝ) ^ m • x))
-          (Δ ((2 : ℝ) ^ m • y))
-        have htri3 := abs_add_le
-          (c ((2 : ℝ) ^ m • x) ((2 : ℝ) ^ m • y))
-          (Δ ((2 : ℝ) ^ m • x))
-        simp only [sub_zero, zero_sub, abs_neg] at htri1
-        linarith
-      rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (2 : ℝ) ^ m)] at hbound
-      have hm' : 4 * ε < (2 : ℝ) ^ m * |d| := (div_lt_iff₀ hpos).1 hm
+    refine cauchySeq_of_le_geometric (1 / 2 : ℝ) (1 / 2 : ℝ) (by norm_num) ?_
+    intro k
+    have h2pos : (0 : ℝ) < (2 : ℝ) ^ (k + 1) := pow_pos two_pos (k + 1)
+    rw [Real.dist_eq, abs_sub_comm, hd_step k x, abs_div, abs_of_pos h2pos]
+    have hbd := hδ_bound ((2 ^ k : ℕ) • x) ((2 ^ k : ℕ) • x)
+    have hpow : (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ k = 1 / (2 : ℝ) ^ (k + 1) := by
+      rw [pow_succ', one_div_pow, one_div_mul_one_div]
+    rw [hpow]
+    exact div_le_div_of_nonneg_right hbd (le_of_lt h2pos)
+  have hd_tendsto : ∀ x : ℕ → ℝ,
+      Tendsto (fun k => d k x) atTop (𝓝 (limUnder atTop (fun k => d k x))) := by
+    intro x
+    rcases cauchySeq_tendsto_of_complete (hd_cauchy x) with ⟨L, hL⟩
+    rw [hL.limUnder_eq]
+    exact hL
+  let b : (ℕ → ℝ) → ℝ := fun x => limUnder atTop (fun k => d k x)
+  have hd_abs_le : ∀ (k : ℕ) (x : ℕ → ℝ), |d k x| ≤ 1 - (1 / 2 : ℝ) ^ k := by
+    intro k x
+    induction k with
+    | zero =>
+      simp [hd_zero]
+    | succ k ih =>
+      have h2pos : (0 : ℝ) < (2 : ℝ) ^ (k + 1) := pow_pos two_pos (k + 1)
+      have hstep : |d (k + 1) x - d k x| ≤ (1 / 2 : ℝ) ^ (k + 1) := by
+        rw [hd_step k x, abs_div, abs_of_pos h2pos, one_div_pow]
+        exact div_le_div_of_nonneg_right (hδ_bound _ _) (le_of_lt h2pos)
+      have htri : |d (k + 1) x| ≤ |d k x| + |d (k + 1) x - d k x| := by
+        have := abs_add_le (d k x) (d (k + 1) x - d k x)
+        simpa using this
+      have hpow : (1 / 2 : ℝ) ^ k - (1 / 2 : ℝ) ^ (k + 1) = (1 / 2 : ℝ) ^ (k + 1) := by
+        rw [pow_succ]
+        ring
       linarith
-    have hsub0 : fn x + fn y - fn (x + y) = 0 := by
-      have := iotaMap_eN N eN _ hd_mem
-      change iotaMap N eN d = fn x + fn y - fn (x + y) at this
-      rw [hd_zero, map_zero] at this
-      exact this.symm
-    exact (sub_eq_zero.1 hsub0).symm
-  have hfn_zero : fn 0 = 0 := by
-    have h := hfn_add 0 0
-    rw [add_zero] at h
-    simpa using (add_left_cancel (a := fn 0) (by simpa using h.symm)).symm
-  let σ : (ℕ → ℝ) →+ G := ⟨⟨fn, hfn_zero⟩, hfn_add⟩
-  refine ⟨k, σ, ?_, ?_⟩
-  · intro x
-    change piMap N eQ (s x + iotaMap N eN (Δ x)) = dropTail k x
-    rw [map_add, hs_pi, piMap_iotaMap, add_zero]
-  · intro x
-    exact ⟨s x, hs_mem x, Δ x, hΔ_bound x, rfl⟩
-
--- Part 4: Full continuous splitting and isomorphism
-
-private lemma exists_full_continuous_splitting :
-    ∃ σ : (ℕ → ℝ) →+ G, Continuous σ ∧ ∀ x : ℕ → ℝ, piMap N eQ (σ x) = x := by
-  have hτ_all : ∀ i : ℕ, ∃ τ : ℝ →+ G, Continuous τ ∧ ∀ t : ℝ, piMap N eQ (τ t) = Pi.single i t :=
-    fun i => exists_coord_splitting N eN eQ i
-  let τ : ℕ → (ℝ →+ G) := fun i => Classical.choose (hτ_all i)
-  have hτ_cont : ∀ i : ℕ, Continuous (τ i) := fun i => (Classical.choose_spec (hτ_all i)).1
-  have hτ_pi : ∀ (i : ℕ) (t : ℝ), piMap N eQ (τ i t) = Pi.single i t :=
-    fun i => (Classical.choose_spec (hτ_all i)).2
-  rcases exists_open_nhds_ker_lt N eN 1 zero_lt_one with ⟨U0, hU0open, hU00, hU0ker⟩
-  rcases exists_symm_open_sum3 hU0open hU00 with ⟨V0, hV0open, hV00, hV0symm, hV03⟩
-  have hV0ker : ∀ a ∈ V0, ∀ b ∈ V0, ∀ c ∈ V0, ∀ hg : a + b + c ∈ N,
-      |eN ⟨a + b + c, hg⟩| < 1 :=
-    fun a ha b hb c hc hg => hU0ker _ (hV03 a ha b hb c hc) hg
-  rcases tail_splitting N eN eQ hV0open hV00 hV0symm hV0ker with
-    ⟨k0, σ0, hσ0_pi, hσ0_rep⟩
-  let headPart : (ℕ → ℝ) →+ G :=
-    ∑ i ∈ Finset.range k0, (τ i).comp (Pi.evalAddMonoidHom (fun _ : ℕ => ℝ) i)
-  let σ : (ℕ → ℝ) →+ G := headPart + σ0
-  have hσ_pi : ∀ x : ℕ → ℝ, piMap N eQ (σ x) = x := by
+  have hb_bound : ∀ x : ℕ → ℝ, |b x| ≤ 1 := by
     intro x
-    change piMap N eQ (headPart x + σ0 x) = x
-    rw [map_add, hσ0_pi]
-    ext j
-    have hhead : piMap N eQ (headPart x) j = ∑ i ∈ Finset.range k0, (Pi.single i (x i) : ℕ → ℝ) j := by
-      simp only [headPart, AddMonoidHom.finsetSum_apply, map_sum, Finset.sum_apply,
-        AddMonoidHom.comp_apply, Pi.evalAddMonoidHom_apply, hτ_pi]
-    rw [Pi.add_apply, hhead]
-    by_cases hj : j < k0
-    · have hsum : ∑ i ∈ Finset.range k0, (Pi.single i (x i) : ℕ → ℝ) j = x j := by
-        rw [Finset.sum_eq_single j]
-        · simp
-        · intro i _ hij; simp [Ne.symm hij]
-        · intro hnot; exact absurd (Finset.mem_range.2 hj) hnot
-      simp [hsum, dropTail, hj]
-    · have hsum : ∑ i ∈ Finset.range k0, (Pi.single i (x i) : ℕ → ℝ) j = 0 := by
-        apply Finset.sum_eq_zero
-        intro i hi
-        have hij : j ≠ i := by
-          have := Finset.mem_range.1 hi
-          omega
-        simp [hij]
-      simp [hsum, dropTail, hj]
-  have hhead_zero_on_tail : ∀ x : ℕ → ℝ, (∀ i < k0, x i = 0) → headPart x = 0 := by
-    intro x hx
-    simp only [headPart, AddMonoidHom.finsetSum_apply, AddMonoidHom.comp_apply,
-      Pi.evalAddMonoidHom_apply]
-    apply Finset.sum_eq_zero
-    intro i hi
-    rw [hx i (Finset.mem_range.1 hi), map_zero]
-  have hσ_single_cont : ∀ i : ℕ, Continuous (fun t : ℝ => σ (Pi.single i t)) := by
-    intro i
-    by_cases hi : i < k0
-    · have heq : (fun t : ℝ => σ (Pi.single i t)) = fun t => τ i t + σ0 (Pi.single i t) := by
-        ext t
-        change headPart (Pi.single i t) + σ0 (Pi.single i t) = _
-        congr 1
-        simp only [headPart, AddMonoidHom.finsetSum_apply, AddMonoidHom.comp_apply,
-          Pi.evalAddMonoidHom_apply]
-        rw [Finset.sum_eq_single i]
-        · simp
-        · intro j _ hji
-          rw [Pi.single_eq_of_ne hji, map_zero]
-        · intro hnot; exact absurd (Finset.mem_range.2 hi) hnot
-      have hσ0_zero : ∀ t : ℝ, σ0 (Pi.single i t) = 0 := by
-        intro t
-        have hmem : ∀ s : ℝ, σ0 (Pi.single i s) ∈ N := by
-          intro s
-          rw [← piMap_eq_zero_iff N eQ, hσ0_pi]
-          ext j
-          by_cases hj : j < k0
-          · simp [dropTail, hj]
-          · have hji : j ≠ i := by omega
-            simp [dropTail, hj, Pi.single_eq_of_ne hji]
-        let ψ : ℝ →+ ℝ :=
-          { toFun := fun s => eN ⟨σ0 (Pi.single i s), hmem s⟩
-            map_zero' := by simp
-            map_add' := fun s1 s2 => by
-              have h1 : (⟨σ0 (Pi.single i (s1 + s2)), hmem (s1 + s2)⟩ : N) =
-                  ⟨σ0 (Pi.single i s1), hmem s1⟩ + ⟨σ0 (Pi.single i s2), hmem s2⟩ := by
-                ext; simp [Pi.single_add]
-              rw [h1, map_add] }
-        have hψ_bdd : ∀ s : ℝ, |ψ s| ≤ 2 := by
-          intro s
-          rcases hσ0_rep (Pi.single i s) with ⟨v, hvV0, r, hr, hrep⟩
-          have hvN : v ∈ N := by
-            have h1 := hmem s
-            rw [hrep] at h1
-            have := N.sub_mem h1 (iotaMap_mem N eN r)
-            simpa using this
-          have hv_lt : |eN ⟨v, hvN⟩| < 1 := by
-            have hv3 : v + 0 + 0 ∈ N := by simpa using hvN
-            have := hV0ker v hvV0 0 hV00 0 hV00 hv3
-            simpa using this
-          have heqN : (⟨σ0 (Pi.single i s), hmem s⟩ : N) =
-              ⟨v, hvN⟩ + ⟨iotaMap N eN r, iotaMap_mem N eN r⟩ := by
-            ext; exact hrep
-          have hval : ψ s = eN ⟨v, hvN⟩ + r := by
-            change eN ⟨σ0 (Pi.single i s), hmem s⟩ = _
-            rw [heqN, map_add, eN_iotaMap]
-          rw [hval]
-          have htri := abs_add_le (eN ⟨v, hvN⟩) r
-          linarith
-        have hψ0 : ψ t = 0 := by
-          by_contra ht0
-          have hpos : 0 < |ψ t| := abs_pos.2 ht0
-          obtain ⟨m, hm⟩ : ∃ m : ℕ, 2 / |ψ t| < (m : ℝ) := exists_nat_gt (2 / |ψ t|)
-          have h1 := hψ_bdd ((m : ℝ) * t)
-          have h2 : ψ ((m : ℝ) * t) = (m : ℝ) * ψ t := by
-            rw [← nsmul_eq_mul, ← nsmul_eq_mul, map_nsmul]
-          rw [h2, abs_mul, abs_of_nonneg (Nat.cast_nonneg m)] at h1
-          have hm' : 2 < (m : ℝ) * |ψ t| := (div_lt_iff₀ hpos).1 hm
-          linarith
-        have := iotaMap_eN N eN _ (hmem t)
-        change iotaMap N eN (ψ t) = σ0 (Pi.single i t) at this
-        rw [hψ0, map_zero] at this
-        exact this.symm
-      have heq2 : (fun t : ℝ => σ (Pi.single i t)) = τ i := by
-        ext t
-        rw [congrFun heq t, hσ0_zero t, add_zero]
-      rw [heq2]
-      exact hτ_cont i
-    · have hσ_eq : ∀ t : ℝ, σ (Pi.single i t) = σ0 (Pi.single i t) := by
-        intro t
-        change headPart (Pi.single i t) + σ0 (Pi.single i t) = _
-        have hh0 : headPart (Pi.single i t) = 0 := by
-          apply hhead_zero_on_tail
-          intro j hj
-          have hji : j ≠ i := by omega
-          simp [hji]
-        rw [hh0, zero_add]
-      have hdiff_mem : ∀ t : ℝ, σ0 (Pi.single i t) - τ i t ∈ N := by
-        intro t
-        rw [← piMap_eq_zero_iff N eQ, map_sub, hσ0_pi, hτ_pi]
-        ext j
-        by_cases hj : j < k0
-        · have hji : j ≠ i := by omega
-          simp [dropTail, hj, Pi.single_eq_of_ne hji]
-        · simp [dropTail, hj]
-      let ψ : ℝ →+ ℝ :=
-        { toFun := fun t => eN ⟨σ0 (Pi.single i t) - τ i t, hdiff_mem t⟩
-          map_zero' := by simp
-          map_add' := fun s t => by
-            have h1 : (⟨σ0 (Pi.single i (s + t)) - τ i (s + t), hdiff_mem (s + t)⟩ : N) =
-                ⟨σ0 (Pi.single i s) - τ i s, hdiff_mem s⟩ +
-                ⟨σ0 (Pi.single i t) - τ i t, hdiff_mem t⟩ := by
-              ext; simp [Pi.single_add]; abel
-            rw [h1, map_add] }
-      have hpre : IsOpen (τ i ⁻¹' V0) := hV0open.preimage (hτ_cont i)
-      have h0pre : (0 : ℝ) ∈ τ i ⁻¹' V0 := by
-        change τ i 0 ∈ V0
-        simpa using hV00
-      rcases Metric.isOpen_iff.1 hpre 0 h0pre with ⟨δ, hδ, hδball⟩
-      have hψ_cont : Continuous ψ := by
-        apply additive_bounded_near_zero_continuous ψ hδ (C := 2)
-        intro t ht
-        have hτV0 : τ i t ∈ V0 := by
-          apply hδball
-          rw [Metric.mem_ball, Real.dist_eq, sub_zero]
-          exact ht
-        rcases hσ0_rep (Pi.single i t) with ⟨v, hvV0, r, hr, hrep⟩
-        have hvdiff_mem : v + (-τ i t) + 0 ∈ N := by
-          have h1 := hdiff_mem t
-          rw [hrep] at h1
-          have h2 := N.sub_mem h1 (iotaMap_mem N eN r)
-          have heq : v + iotaMap N eN r - τ i t - iotaMap N eN r = v + (-τ i t) + 0 := by abel
-          rwa [heq] at h2
-        have hvdiff_lt : |eN ⟨v + (-τ i t) + 0, hvdiff_mem⟩| < 1 :=
-          hV0ker v hvV0 (-τ i t) (hV0symm _ hτV0) 0 hV00 hvdiff_mem
-        have heqN : (⟨σ0 (Pi.single i t) - τ i t, hdiff_mem t⟩ : N) =
-            ⟨v + (-τ i t) + 0, hvdiff_mem⟩ + ⟨iotaMap N eN r, iotaMap_mem N eN r⟩ := by
-          ext; dsimp; rw [hrep]; abel
-        have hval : ψ t = eN ⟨v + (-τ i t) + 0, hvdiff_mem⟩ + r := by
-          change eN ⟨σ0 (Pi.single i t) - τ i t, hdiff_mem t⟩ = _
-          rw [heqN, map_add, eN_iotaMap]
-        rw [hval]
-        have htri := abs_add_le (eN ⟨v + (-τ i t) + 0, hvdiff_mem⟩) r
-        linarith
-      have heq_fn : (fun t : ℝ => σ (Pi.single i t)) = fun t => τ i t + iotaMap N eN (ψ t) := by
-        ext t
-        rw [hσ_eq t]
-        have hiota : iotaMap N eN (ψ t) = σ0 (Pi.single i t) - τ i t :=
-          iotaMap_eN N eN _ (hdiff_mem t)
-        rw [hiota]
+    have ht : Tendsto (fun k => |d k x|) atTop (𝓝 |b x|) := (hd_tendsto x).abs
+    refine le_of_tendsto ht (Eventually.of_forall fun k => ?_)
+    have h1 := hd_abs_le k x
+    have h2 : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ k := by positivity
+    linarith
+  let sFun : (ℕ → ℝ) → G := fun x => u x + ι (b x)
+  have hs_q : ∀ x, q (sFun x) = shiftHom n x := by
+    intro x
+    simp [sFun, map_add, hu_q, hq_ι]
+  have hs_add : ∀ x y : ℕ → ℝ, sFun (x + y) = sFun x + sFun y := by
+    intro x y
+    have hmem : sFun (x + y) - sFun x - sFun y ∈ N := by
+      rw [← hq_ker]
+      simp [map_sub, map_add, hs_q]
+    suffices h0 : eN ⟨sFun (x + y) - sFun x - sFun y, hmem⟩ = 0 by
+      have hsub : (⟨sFun (x + y) - sFun x - sFun y, hmem⟩ : N) = 0 := eN.injective (by simpa using h0)
+      have hsub' : sFun (x + y) - sFun x - sFun y = 0 := congrArg Subtype.val hsub
+      exact eq_of_sub_eq_zero (by rw [sub_eq_add_neg, neg_add]; simpa [sub_eq_add_neg, add_assoc] using hsub')
+    have hval : eN ⟨sFun (x + y) - sFun x - sFun y, hmem⟩ = δ x y + b (x + y) - b x - b y := by
+      have heq : (⟨sFun (x + y) - sFun x - sFun y, hmem⟩ : N) =
+          ⟨u (x + y) - u x - u y, hcocycle_mem x y⟩ +
+          eN.symm (b (x + y)) - eN.symm (b x) - eN.symm (b y) := by
+        apply Subtype.ext
+        change (u (x + y) + ι (b (x + y))) - (u x + ι (b x)) - (u y + ι (b y)) =
+          (u (x + y) - u x - u y) + ι (b (x + y)) - ι (b x) - ι (b y)
         abel
-      rw [heq_fn]
-      exact (hτ_cont i).add ((iotaMap_continuous N eN).comp hψ_cont)
-  have hσ_cont0 : ContinuousAt σ 0 := by
-    rw [ContinuousAt, map_zero, Filter.tendsto_iff_forall_eventually_mem]
-    intro U hU
-    rcases mem_nhds_iff.1 hU with ⟨U1, hU1sub, hU1open, hU10⟩
-    rcases exists_symm_open_sum2 hU1open hU10 with ⟨V1, hV1open, hV10, _, hV12⟩
-    rcases exists_symm_open_sum2 hV1open hV10 with ⟨V2, hV2open, hV20, hV2symm, hV22⟩
-    let V2' : Set G := V2 ∩ V0
-    have hV2'open : IsOpen V2' := hV2open.inter hV0open
-    have hV2'0 : (0 : G) ∈ V2' := ⟨hV20, hV00⟩
-    rcases exists_pos_iota_subset N eN hV2'open hV2'0 with ⟨ε1, hε1, hε1_sub⟩
-    let ε : ℝ := min ε1 1
-    have hεpos : 0 < ε := lt_min hε1 zero_lt_one
-    rcases exists_open_nhds_ker_lt N eN ε hεpos with ⟨U2, hU2open, hU20, hU2ker⟩
-    rcases exists_symm_open_sum3 hU2open hU20 with ⟨V30, hV30open, hV300, hV30symm, hV303⟩
-    let V3 : Set G := V30 ∩ V2'
-    have hV3open : IsOpen V3 := hV30open.inter hV2'open
-    have hV30 : (0 : G) ∈ V3 := ⟨hV300, hV2'0⟩
-    have hV3symm : ∀ g ∈ V3, -g ∈ V3 := fun g ⟨h1, h2, h3⟩ =>
-      ⟨hV30symm g h1, hV2symm g h2, hV0symm g h3⟩
-    have hV3ker : ∀ a ∈ V3, ∀ b ∈ V3, ∀ c ∈ V3, ∀ hg : a + b + c ∈ N,
-        |eN ⟨a + b + c, hg⟩| < ε :=
-      fun a ha b hb c hc hg => hU2ker _ (hV303 a ha.1 b hb.1 c hc.1) hg
-    rcases tail_splitting N eN eQ hV3open hV30 hV3symm hV3ker with
-      ⟨k', σ', hσ'_pi, hσ'_rep⟩
-    let k1 : ℕ := max k0 k'
-    have htail_in_V1 : ∀ x : ℕ → ℝ, σ (dropTail k1 x) ∈ V1 := by
-      intro x
-      let y : ℕ → ℝ := dropTail k1 x
-      have hy_k0 : ∀ i < k0, y i = 0 :=
-        fun i hi => dropTail_eq_zero_lt k1 x (lt_of_lt_of_le hi (le_max_left _ _))
-      have hy_k' : ∀ i < k', y i = 0 :=
-        fun i hi => dropTail_eq_zero_lt k1 x (lt_of_lt_of_le hi (le_max_right _ _))
-      have hσy : σ y = σ0 y := by
-        change headPart y + σ0 y = σ0 y
-        rw [hhead_zero_on_tail y hy_k0, zero_add]
-      have hdiff_mem : ∀ z : ℕ → ℝ, (∀ i < k1, z i = 0) → σ0 z - σ' z ∈ N := by
-        intro z hz
-        rw [← piMap_eq_zero_iff N eQ, map_sub, hσ0_pi, hσ'_pi]
-        rw [dropTail_of_tail k0 (fun i hi => hz i (lt_of_lt_of_le hi (le_max_left _ _))),
-          dropTail_of_tail k' (fun i hi => hz i (lt_of_lt_of_le hi (le_max_right _ _))), sub_self]
-      have hdiff_bdd : ∀ z : ℕ → ℝ, (hz : ∀ i < k1, z i = 0) →
-          |eN ⟨σ0 z - σ' z, hdiff_mem z hz⟩| ≤ 3 := by
-        intro z hz
-        rcases hσ0_rep z with ⟨v0, hv0, r0, hr0, hrep0⟩
-        rcases hσ'_rep z with ⟨v', hv', r', hr', hrep'⟩
-        have hvdiff_mem : v0 + (-v') + 0 ∈ N := by
-          have h1 := hdiff_mem z hz
-          rw [hrep0, hrep'] at h1
-          have h2 := N.sub_mem h1 (iotaMap_mem N eN (r0 - r'))
-          have heq : (v0 + iotaMap N eN r0) - (v' + iotaMap N eN r') - iotaMap N eN (r0 - r') =
-              v0 + (-v') + 0 := by
-            rw [map_sub]; abel
-          rwa [heq] at h2
-        have hvdiff_lt : |eN ⟨v0 + (-v') + 0, hvdiff_mem⟩| < 1 :=
-          hV0ker v0 hv0 (-v') (hV0symm _ hv'.2.2) 0 hV00 hvdiff_mem
-        have heqN : (⟨σ0 z - σ' z, hdiff_mem z hz⟩ : N) =
-            ⟨v0 + (-v') + 0, hvdiff_mem⟩ + ⟨iotaMap N eN (r0 - r'), iotaMap_mem N eN _⟩ := by
-          ext; dsimp; rw [hrep0, hrep', map_sub]; abel
-        have hval : eN ⟨σ0 z - σ' z, hdiff_mem z hz⟩ =
-            eN ⟨v0 + (-v') + 0, hvdiff_mem⟩ + (r0 - r') := by
-          rw [heqN, map_add, eN_iotaMap]
-        rw [hval]
-        have hr'1 : |r'| ≤ 1 := le_trans hr' (min_le_right _ _)
-        have htri1 := abs_add_le (eN ⟨v0 + (-v') + 0, hvdiff_mem⟩) (r0 - r')
-        have htri2 := abs_sub_le r0 0 r'
-        simp only [sub_zero, zero_sub, abs_neg] at htri2
+      rw [heq, map_sub, map_sub, map_add, eN.apply_symm_apply, eN.apply_symm_apply,
+        eN.apply_symm_apply]
+    rw [hval]
+    have ht1 : Tendsto (fun k => δ x y + d k (x + y) - d k x - d k y) atTop
+        (𝓝 (δ x y + b (x + y) - b x - b y)) := by
+      exact ((tendsto_const_nhds.add (hd_tendsto (x + y))).sub (hd_tendsto x)).sub (hd_tendsto y)
+    have hident : ∀ k : ℕ,
+        δ x y + d k (x + y) - d k x - d k y =
+          δ ((2 ^ k : ℕ) • x) ((2 ^ k : ℕ) • y) / (2 : ℝ) ^ k := by
+      intro k
+      have hpow : (2 : ℝ) ^ k ≠ 0 := pow_ne_zero k two_ne_zero
+      apply mul_left_cancel₀ hpow
+      have hm : ∀ z, (2 : ℝ) ^ k * d k z =
+          eN ⟨u ((2 ^ k : ℕ) • z) - (2 ^ k : ℕ) • u z, hdiff_mem k z⟩ := by
+        intro z
+        dsimp [d]
+        field_simp [hpow]
+      have hmulδ : (2 : ℝ) ^ k * δ x y =
+          eN ((2 ^ k : ℕ) • (⟨u (x + y) - u x - u y, hcocycle_mem x y⟩ : N)) := by
+        symm
+        rw [map_nsmul eN (2 ^ k) _, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
+      have hrhs : (2 : ℝ) ^ k * (δ ((2 ^ k : ℕ) • x) ((2 ^ k : ℕ) • y) / (2 : ℝ) ^ k) =
+          δ ((2 ^ k : ℕ) • x) ((2 ^ k : ℕ) • y) := by
+        field_simp [hpow]
+      rw [mul_sub, mul_sub, mul_add, hm, hm, hm, hmulδ, hrhs, ← map_add, ← map_sub, ← map_sub]
+      congr 1
+      apply Subtype.ext
+      change (2 ^ k : ℕ) • (u (x + y) - u x - u y) +
+          (u ((2 ^ k : ℕ) • (x + y)) - (2 ^ k : ℕ) • u (x + y)) -
+          (u ((2 ^ k : ℕ) • x) - (2 ^ k : ℕ) • u x) -
+          (u ((2 ^ k : ℕ) • y) - (2 ^ k : ℕ) • u y) =
+        u ((2 ^ k : ℕ) • x + (2 ^ k : ℕ) • y) - u ((2 ^ k : ℕ) • x) - u ((2 ^ k : ℕ) • y)
+      rw [smul_add, smul_sub, smul_sub]
+      abel
+    have ht2 : Tendsto (fun k => δ x y + d k (x + y) - d k x - d k y) atTop (𝓝 0) := by
+      have hzero : Tendsto (fun k : ℕ => (1 / 2 : ℝ) ^ k) atTop (𝓝 0) :=
+        tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+      refine squeeze_zero_norm (a := fun k => (1 / 2 : ℝ) ^ k) (fun k => ?_) hzero
+      have h2pos : (0 : ℝ) < (2 : ℝ) ^ k := pow_pos two_pos k
+      rw [hident k, Real.norm_eq_abs, abs_div, abs_of_pos h2pos, one_div_pow]
+      exact div_le_div_of_nonneg_right (hδ_bound _ _) (le_of_lt h2pos)
+    exact tendsto_nhds_unique ht1 ht2
+  let s : (ℕ → ℝ) →+ G := AddMonoidHom.mk' sFun hs_add
+  have hs_cont0 : ContinuousAt s 0 := by
+    rw [ContinuousAt, map_zero]
+    intro W hW
+    rw [Filter.mem_map]
+    rcases exists_symm_open_add hW (hV_open.mem_nhds hV_zero) with
+      ⟨U₁, hU₁_open, hU₁_zero, hU₁_symm, hU₁_subV, hU₁_add⟩
+    rcases exists_pos_ι_Icc_subset eN (hU₁_open.mem_nhds hU₁_zero) with ⟨C₁, hC₁_pos, hC₁_sub⟩
+    rcases exists_nat_gt (2 / C₁) with ⟨K, hK_gt⟩
+    have hK_pos : 0 < K := by
+      by_contra hK0
+      have hK_eq : K = 0 := Nat.eq_zero_of_not_pos hK0
+      rw [hK_eq, Nat.cast_zero] at hK_gt
+      have : (0 : ℝ) < 2 / C₁ := div_pos two_pos hC₁_pos
+      linarith
+    have h2K_le : 2 / (K : ℝ) ≤ C₁ := by
+      have hK_real : (0 : ℝ) < K := Nat.cast_pos.mpr hK_pos
+      rw [div_le_iff₀ hK_real]
+      have := (div_lt_iff₀ hC₁_pos).mp hK_gt
+      linarith
+    have hnsmul_pre : (fun w : G => K • w) ⁻¹' U₁ ∈ 𝓝 (0 : G) := by
+      apply (continuous_nsmul_const K).continuousAt.preimage_mem_nhds
+      simpa using hU₁_open.mem_nhds hU₁_zero
+    let U₂ : Set G := interior (U₁ ∩ ((fun w : G => K • w) ⁻¹' U₁))
+    have hU₂_open : IsOpen U₂ := isOpen_interior
+    have hU₂_zero : (0 : G) ∈ U₂ := mem_of_mem_nhds
+      (interior_mem_nhds.mpr (Filter.inter_mem (hU₁_open.mem_nhds hU₁_zero) hnsmul_pre))
+    have hqU₂_nhds : q '' U₂ ∈ 𝓝 (0 : ℕ → ℝ) :=
+      (hq_open U₂ hU₂_open).mem_nhds ⟨0, hU₂_zero, q.map_zero⟩
+    have hpre : shiftHom n ⁻¹' (q '' U₂) ∈ 𝓝 (0 : ℕ → ℝ) := by
+      apply (continuous_shiftHom n).continuousAt.preimage_mem_nhds
+      simpa using hqU₂_nhds
+    refine Filter.mem_of_superset hpre ?_
+    intro x hx
+    rcases hx with ⟨w, hwU₂, hw_q⟩
+    have hwU₁ : w ∈ U₁ := (interior_subset hwU₂).1
+    have hKwU₁ : K • w ∈ U₁ := (interior_subset hwU₂).2
+    have hr_mem : s x - w ∈ N := by
+      rw [← hq_ker, map_sub]
+      change q (sFun x) - q w = 0
+      rw [hs_q, hw_q, sub_self]
+    let r : ℝ := eN ⟨s x - w, hr_mem⟩
+    have hKr_mem : u (K • x) - K • w ∈ N := by
+      rw [← hq_ker, map_sub, map_nsmul, hu_q, hw_q, map_nsmul, sub_self]
+    have hKr_eq : (K : ℝ) * r = eN ⟨u (K • x) - K • w, hKr_mem⟩ + b (K • x) := by
+      have h1 : (K : ℝ) * r = eN (K • (⟨s x - w, hr_mem⟩ : N)) := by
+        symm
+        rw [map_nsmul eN K _, nsmul_eq_mul]
+      rw [h1]
+      have h2 : K • (⟨s x - w, hr_mem⟩ : N) =
+          ⟨u (K • x) - K • w, hKr_mem⟩ + eN.symm (b (K • x)) := by
+        apply Subtype.ext
+        change K • (s x - w) = (u (K • x) - K • w) + ι (b (K • x))
+        rw [smul_sub, ← map_nsmul]
+        change u (K • x) + ι (b (K • x)) - K • w = (u (K • x) - K • w) + ι (b (K • x))
+        abel
+      rw [h2, map_add, eN.apply_symm_apply]
+    have hKr_O₀ : u (K • x) - K • w ∈ O₀ := by
+      have h1 := hV_triple (u (K • x)) (hu_mem _) (-(K • w)) (hV_symm _ (hU₁_subV hKwU₁))
+        0 hV_zero
+      simpa [sub_eq_add_neg] using h1
+    have hKr_bd1 : |eN ⟨u (K • x) - K • w, hKr_mem⟩| < 1 := hO₀_bound _ hKr_O₀ hKr_mem
+    have hKr_bd2 : |b (K • x)| ≤ 1 := hb_bound _
+    have hKr_abs : |(K : ℝ) * r| ≤ 2 := by
+      rw [hKr_eq]
+      calc |eN ⟨u (K • x) - K • w, hKr_mem⟩ + b (K • x)|
+          ≤ |eN ⟨u (K • x) - K • w, hKr_mem⟩| + |b (K • x)| := abs_add_le _ _
+        _ ≤ 1 + 1 := by linarith
+        _ = 2 := by norm_num
+    have hr_abs : |r| ≤ C₁ := by
+      have hK_real : (0 : ℝ) < K := Nat.cast_pos.mpr hK_pos
+      rw [abs_mul, abs_of_pos hK_real] at hKr_abs
+      have hr_le : |r| ≤ 2 / (K : ℝ) := (le_div_iff₀' hK_real).mpr hKr_abs
+      exact le_trans hr_le h2K_le
+    have hιr : ι r ∈ U₁ := hC₁_sub r hr_abs
+    have hsx_eq : s x = w + ι r := by
+      have hsub : ι r = s x - w := hι_eN (s x - w) hr_mem
+      rw [hsub]
+      abel
+    change s x ∈ W
+    rw [hsx_eq]
+    exact hU₁_add w hwU₁ (ι r) hιr
+  exact ⟨n, s, continuous_of_continuousAt_zero s hs_cont0, hs_q⟩
+
+end TailSection
+
+section CoordinateSection
+
+private lemma unique_divisible
+    {G : Type} [AddCommGroup G]
+    (N : AddSubgroup G) (eN : N ≃+ ℝ)
+    (q : G →+ (ℕ → ℝ)) (hq_surj : Function.Surjective q)
+    (hq_ker : ∀ x : G, q x = 0 ↔ x ∈ N) :
+    (∀ (m : ℕ), 0 < m → ∀ x : G, ∃ y : G, m • y = x) ∧
+    (∀ (m : ℕ), 0 < m → ∀ x y : G, m • x = m • y → x = y) := by
+  have hm_ne : ∀ m : ℕ, 0 < m → (m : ℝ) ≠ 0 := fun m hm => Nat.cast_ne_zero.mpr (Nat.ne_of_gt hm)
+  constructor
+  · intro m hm x
+    rcases hq_surj (fun k => q x k / (m : ℝ)) with ⟨z, hz⟩
+    have hrem : x - m • z ∈ N := by
+      rw [← hq_ker, map_sub, map_nsmul, hz]
+      ext k
+      simp [nsmul_eq_mul, mul_div_cancel₀ _ (hm_ne m hm)]
+    let r : N := eN.symm (eN ⟨x - m • z, hrem⟩ / (m : ℝ))
+    refine ⟨z + r, ?_⟩
+    rw [smul_add]
+    have hmr : m • (r : G) = x - m • z := by
+      have hmrN : m • r = ⟨x - m • z, hrem⟩ := by
+        apply eN.injective
+        rw [map_nsmul, nsmul_eq_mul, eN.apply_symm_apply, mul_div_cancel₀ _ (hm_ne m hm)]
+      exact congrArg Subtype.val hmrN
+    rw [hmr]
+    abel
+  · intro m hm x y hxy
+    have hdiff : m • (x - y) = 0 := by rw [smul_sub, hxy, sub_self]
+    have hq0 : q (x - y) = 0 := by
+      have h1 : m • q (x - y) = 0 := by rw [← map_nsmul, hdiff, map_zero]
+      ext k
+      have hk := congrFun h1 k
+      simp only [Pi.smul_apply, Pi.zero_apply, nsmul_eq_mul] at hk
+      exact (mul_eq_zero.mp hk).resolve_left (hm_ne m hm)
+    have hmem : x - y ∈ N := (hq_ker _).mp hq0
+    have hN0 : (⟨x - y, hmem⟩ : N) = 0 := by
+      apply eN.injective
+      have h1 : m • eN ⟨x - y, hmem⟩ = 0 := by
+        rw [← map_nsmul]
+        have : m • (⟨x - y, hmem⟩ : N) = 0 := Subtype.ext (by simpa using hdiff)
+        rw [this, map_zero]
+      rw [nsmul_eq_mul] at h1
+      simpa using (mul_eq_zero.mp h1).resolve_left (hm_ne m hm)
+    exact sub_eq_zero.mp (congrArg Subtype.val hN0)
+
+private lemma exists_rat_section
+    {G : Type} [AddCommGroup G]
+    (N : AddSubgroup G) (eN : N ≃+ ℝ)
+    (q : G →+ (ℕ → ℝ)) (hq_surj : Function.Surjective q)
+    (hq_ker : ∀ x : G, q x = 0 ↔ x ∈ N)
+    (i : ℕ) :
+    ∃ s₀ : ℚ →+ G, ∀ r : ℚ, q (s₀ r) = Pi.single i (r : ℝ) := by
+  classical
+  rcases unique_divisible N eN q hq_surj hq_ker with ⟨hdiv, hinj⟩
+  rcases hq_surj (Pi.single i (1 : ℝ)) with ⟨g₁, hg₁⟩
+  let f : ℚ → G := fun r => Classical.choose (hdiv r.den r.den_pos (r.num • g₁))
+  have hf_spec : ∀ r : ℚ, r.den • f r = r.num • g₁ := fun r =>
+    Classical.choose_spec (hdiv r.den r.den_pos (r.num • g₁))
+  have hnum_eq : ∀ r : ℚ, (r.num : ℚ) = r * (r.den : ℚ) := by
+    intro r
+    have hden_ne : (r.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr r.den_nz
+    symm
+    exact (eq_div_iff hden_ne).mp (Rat.num_div_den r).symm
+  have hf_add : ∀ a b : ℚ, f (a + b) = f a + f b := by
+    intro a b
+    let D : ℕ := (a + b).den * a.den * b.den
+    have hD_pos : 0 < D := mul_pos (mul_pos (a + b).den_pos a.den_pos) b.den_pos
+    apply hinj D hD_pos
+    have hrat : ((a + b).num : ℚ) * (a.den : ℚ) * (b.den : ℚ) =
+        ((a.num : ℚ) * (b.den : ℚ) + (b.num : ℚ) * (a.den : ℚ)) * ((a + b).den : ℚ) := by
+      rw [hnum_eq a, hnum_eq b, hnum_eq (a + b)]
+      ring
+    have hint : (a + b).num * (a.den : ℤ) * (b.den : ℤ) =
+        (a.num * (b.den : ℤ) + b.num * (a.den : ℤ)) * ((a + b).den : ℤ) := by
+      exact_mod_cast hrat
+    have hlhs : D • f (a + b) = ((a + b).num * (a.den : ℤ) * (b.den : ℤ)) • g₁ := by
+      calc D • f (a + b)
+          = (a.den * b.den) • ((a + b).den • f (a + b)) := by
+            rw [← mul_nsmul]; congr 1; ring
+        _ = (a.den * b.den) • ((a + b).num • g₁) := by rw [hf_spec]
+        _ = ((a.den * b.den : ℕ) : ℤ) • ((a + b).num • g₁) := by rw [natCast_zsmul]
+        _ = ((a + b).num * (a.den : ℤ) * (b.den : ℤ)) • g₁ := by
+            rw [← mul_zsmul]; congr 1; push_cast; ring
+    have hrhs1 : D • f a = (a.num * (b.den : ℤ) * ((a + b).den : ℤ)) • g₁ := by
+      calc D • f a
+          = ((a + b).den * b.den) • (a.den • f a) := by
+            rw [← mul_nsmul]; congr 1; ring
+        _ = ((a + b).den * b.den) • (a.num • g₁) := by rw [hf_spec]
+        _ = (((a + b).den * b.den : ℕ) : ℤ) • (a.num • g₁) := by rw [natCast_zsmul]
+        _ = (a.num * (b.den : ℤ) * ((a + b).den : ℤ)) • g₁ := by
+            rw [← mul_zsmul]; congr 1; push_cast; ring
+    have hrhs2 : D • f b = (b.num * (a.den : ℤ) * ((a + b).den : ℤ)) • g₁ := by
+      calc D • f b
+          = ((a + b).den * a.den) • (b.den • f b) := by
+            rw [← mul_nsmul]; congr 1; ring
+        _ = ((a + b).den * a.den) • (b.num • g₁) := by rw [hf_spec]
+        _ = (((a + b).den * a.den : ℕ) : ℤ) • (b.num • g₁) := by rw [natCast_zsmul]
+        _ = (b.num * (a.den : ℤ) * ((a + b).den : ℤ)) • g₁ := by
+            rw [← mul_zsmul]; congr 1; push_cast; ring
+    rw [hlhs, smul_add, hrhs1, hrhs2, ← add_zsmul, hint]
+    congr 1
+    ring
+  refine ⟨AddMonoidHom.mk' f hf_add, ?_⟩
+  intro r
+  have h1 : r.den • q (f r) = r.num • Pi.single i (1 : ℝ) := by
+    rw [← map_nsmul, hf_spec, map_zsmul, hg₁]
+  ext k
+  have hk := congrFun h1 k
+  simp only [Pi.smul_apply, nsmul_eq_mul, zsmul_eq_mul] at hk
+  have hden_ne : (r.den : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr r.den_nz
+  by_cases hki : k = i
+  · subst hki
+    simp only [Pi.single_eq_same, mul_one] at hk ⊢
+    rw [Rat.cast_def, eq_div_iff hden_ne, mul_comm]
+    exact hk
+  · simp only [Pi.single_eq_of_ne hki, mul_zero] at hk ⊢
+    exact (mul_eq_zero.mp hk).resolve_left hden_ne
+
+private lemma continuous_single_coord (i : ℕ) :
+    Continuous (fun t : ℝ => Pi.single (M := fun _ : ℕ => ℝ) i t) := by
+  refine continuous_pi fun k => ?_
+  by_cases hki : k = i
+  · subst hki
+    simp only [Pi.single_eq_same]
+    exact continuous_id
+  · simp [Pi.single_eq_of_ne hki, continuous_const]
+
+private lemma continuous_rat_section
+    {G : Type} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+    (N : AddSubgroup G) (eN : N ≃ₜ+ ℝ)
+    (q : G →+ (ℕ → ℝ)) (hq_open : IsOpenMap q)
+    (hq_ker : ∀ x : G, q x = 0 ↔ x ∈ N)
+    (i : ℕ) (s₀ : ℚ →+ G) (hs₀ : ∀ r : ℚ, q (s₀ r) = Pi.single i (r : ℝ)) :
+    Continuous s₀ := by
+  classical
+  let ι : ℝ →+ G := N.subtype.comp eN.symm.toAddEquiv.toAddMonoidHom
+  have hι_eN : ∀ (x : G) (hx : x ∈ N), ι (eN ⟨x, hx⟩) = x := fun x hx => by
+    change ((eN.symm (eN ⟨x, hx⟩) : N) : G) = x
+    simp
+  apply continuous_of_continuousAt_zero s₀
+  rw [ContinuousAt, map_zero]
+  intro W hW
+  rw [Filter.mem_map]
+  rcases exists_symm_open_add hW Filter.univ_mem with
+    ⟨U₁, hU₁_open, hU₁_zero, hU₁_symm, _, hU₁_add⟩
+  rcases exists_pos_ι_Icc_subset eN (hU₁_open.mem_nhds hU₁_zero) with ⟨C₁, hC₁_pos, hC₁_sub⟩
+  rcases exists_open_inter_N eN (half_pos hC₁_pos) with ⟨O₁, hO₁_open, hO₁_zero, hO₁_bound⟩
+  rcases exists_symm_open_triple (hO₁_open.mem_nhds hO₁_zero) with
+    ⟨V₀, hV₀_open, hV₀_zero, hV₀_symm, hV₀_triple⟩
+  let V₁ : Set G := V₀ ∩ U₁
+  have hV₁_open : IsOpen V₁ := hV₀_open.inter hU₁_open
+  have hV₁_zero : (0 : G) ∈ V₁ := ⟨hV₀_zero, hU₁_zero⟩
+  have hV₁_symm : ∀ x ∈ V₁, -x ∈ V₁ := fun x hx => ⟨hV₀_symm _ hx.1, hU₁_symm _ hx.2⟩
+  have hV₁_triple : ∀ a ∈ V₁, ∀ b ∈ V₁, ∀ c ∈ V₁, a + b + c ∈ O₁ :=
+    fun a ha b hb c hc => hV₀_triple a ha.1 b hb.1 c hc.1
+  have hqV₁_nhds : q '' V₁ ∈ 𝓝 (0 : ℕ → ℝ) :=
+    (hq_open V₁ hV₁_open).mem_nhds ⟨0, hV₁_zero, q.map_zero⟩
+  have hpre_single : (fun t : ℝ => Pi.single (M := fun _ : ℕ => ℝ) i t) ⁻¹' (q '' V₁) ∈ 𝓝 (0 : ℝ) := by
+    apply (continuous_single_coord i).continuousAt.preimage_mem_nhds
+    simpa using hqV₁_nhds
+  rcases Metric.mem_nhds_iff.mp hpre_single with ⟨η, hη_pos, hη_sub⟩
+  rcases exists_nat_gt (2 / η) with ⟨m₀, hm₀⟩
+  have hm₀_pos : 0 < m₀ := by
+    by_contra hm0
+    have hm_eq : m₀ = 0 := Nat.eq_zero_of_not_pos hm0
+    rw [hm_eq, Nat.cast_zero] at hm₀
+    have : (0 : ℝ) < 2 / η := div_pos two_pos hη_pos
+    linarith
+  let ε : ℚ := 1 / (m₀ : ℚ)
+  have hε_pos : (0 : ℚ) < ε := one_div_pos.mpr (Nat.cast_pos.mpr hm₀_pos)
+  have hε_real_lt : (ε : ℝ) < η := by
+    have hm_real : (0 : ℝ) < m₀ := Nat.cast_pos.mpr hm₀_pos
+    rw [show (ε : ℝ) = 1 / (m₀ : ℝ) by simp [ε]]
+    rw [div_lt_iff₀ hm_real]
+    have := (div_lt_iff₀ hη_pos).mp hm₀
+    linarith
+  have hlift : ∀ x : ℚ, 0 ≤ x → x ≤ ε → ∃ u ∈ V₁, q u = Pi.single i (x : ℝ) := by
+    intro x hx0 hxε
+    have hx_ball : (x : ℝ) ∈ Metric.ball (0 : ℝ) η := by
+      rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg (by exact_mod_cast hx0)]
+      exact lt_of_le_of_lt (by exact_mod_cast hxε) hε_real_lt
+    exact hη_sub hx_ball
+  let u : ℚ → G := fun x =>
+    if h : 0 ≤ x ∧ x ≤ ε then Classical.choose (hlift x h.1 h.2) else 0
+  have hu_mem : ∀ x : ℚ, 0 ≤ x → x ≤ ε → u x ∈ V₁ := by
+    intro x hx0 hxε
+    dsimp [u]
+    rw [dif_pos ⟨hx0, hxε⟩]
+    exact (Classical.choose_spec (hlift x hx0 hxε)).1
+  have hu_q : ∀ x : ℚ, 0 ≤ x → x ≤ ε → q (u x) = Pi.single i (x : ℝ) := by
+    intro x hx0 hxε
+    dsimp [u]
+    rw [dif_pos ⟨hx0, hxε⟩]
+    exact (Classical.choose_spec (hlift x hx0 hxε)).2
+  have hρ_mem : ∀ x : ℚ, 0 ≤ x → x ≤ ε → s₀ x - u x ∈ N := by
+    intro x hx0 hxε
+    rw [← hq_ker, map_sub, hs₀, hu_q x hx0 hxε, sub_self]
+  let ρ : ℚ → ℝ := fun x =>
+    if h : 0 ≤ x ∧ x ≤ ε then eN ⟨s₀ x - u x, hρ_mem x h.1 h.2⟩ else 0
+  have hρ_eq : ∀ x : ℚ, (hx0 : 0 ≤ x) → (hxε : x ≤ ε) →
+      ρ x = eN ⟨s₀ x - u x, hρ_mem x hx0 hxε⟩ := by
+    intro x hx0 hxε
+    dsimp [ρ]
+    rw [dif_pos ⟨hx0, hxε⟩]
+  have hρ_add : ∀ x y : ℚ, 0 ≤ x → 0 ≤ y → x + y ≤ ε →
+      |ρ (x + y) - ρ x - ρ y| ≤ C₁ / 2 := by
+    intro x y hx0 hy0 hxyε
+    have hxε : x ≤ ε := by linarith
+    have hyε : y ≤ ε := by linarith
+    have hxy0 : 0 ≤ x + y := by linarith
+    have hN_err : u x + u y - u (x + y) ∈ N := by
+      rw [← hq_ker, map_sub, map_add, hu_q x hx0 hxε, hu_q y hy0 hyε, hu_q (x + y) hxy0 hxyε]
+      ext k
+      by_cases hki : k = i
+      · subst hki; simp
+      · simp [Pi.single_eq_of_ne hki]
+    rw [hρ_eq (x + y) hxy0 hxyε, hρ_eq x hx0 hxε, hρ_eq y hy0 hyε, ← map_sub, ← map_sub]
+    have hsubN : (⟨s₀ (x + y) - u (x + y), hρ_mem (x + y) hxy0 hxyε⟩ : N) -
+        ⟨s₀ x - u x, hρ_mem x hx0 hxε⟩ - ⟨s₀ y - u y, hρ_mem y hy0 hyε⟩ =
+        ⟨u x + u y - u (x + y), hN_err⟩ := by
+      apply Subtype.ext
+      change (s₀ (x + y) - u (x + y)) - (s₀ x - u x) - (s₀ y - u y) = u x + u y - u (x + y)
+      rw [map_add]
+      abel
+    rw [hsubN]
+    have hO : u x + u y - u (x + y) ∈ O₁ := by
+      have := hV₁_triple (u x) (hu_mem x hx0 hxε) (u y) (hu_mem y hy0 hyε)
+        (-u (x + y)) (hV₁_symm _ (hu_mem (x + y) hxy0 hxyε))
+      simpa [sub_eq_add_neg] using this
+    exact le_of_lt (hO₁_bound _ hO hN_err)
+  have hρ_half : ∀ x : ℚ, 0 ≤ x → 2 * x ≤ ε → |ρ x| ≤ |ρ (2 * x)| / 2 + C₁ / 4 := by
+    intro x hx0 h2x
+    have h1 := hρ_add x x hx0 hx0 (by linarith)
+    rw [show x + x = 2 * x by ring] at h1
+    have htri : |2 * ρ x| ≤ |ρ (2 * x)| + |ρ (2 * x) - ρ x - ρ x| := by
+      have heq : 2 * ρ x = ρ (2 * x) - (ρ (2 * x) - ρ x - ρ x) := by ring
+      calc |2 * ρ x| = |ρ (2 * x) - (ρ (2 * x) - ρ x - ρ x)| := congrArg abs heq
+        _ ≤ |ρ (2 * x)| + |ρ (2 * x) - ρ x - ρ x| := abs_sub _ _
+    rw [abs_mul, abs_of_pos two_pos] at htri
+    linarith
+  let B : ℝ := |ρ (ε / 2)| + C₁
+  have hB_nonneg : 0 ≤ B := add_nonneg (abs_nonneg _) (le_of_lt hC₁_pos)
+  have hρ_doubling : ∀ y : ℚ, 0 ≤ y → y ≤ ε →
+      (y ≤ ε / 2 → |ρ y| ≤ |ρ (2 * y)| / 2 + B) ∧
+      (ε / 2 ≤ y → |ρ y| ≤ |ρ (2 * y - ε)| / 2 + B) := by
+    intro y hy0 hyε
+    constructor
+    · intro hle
+      have h1 := hρ_half y hy0 (by linarith)
+      have : 0 ≤ |ρ (ε / 2)| := abs_nonneg _
+      linarith
+    · intro hge
+      let z : ℚ := y - ε / 2
+      have hz0 : 0 ≤ z := by dsimp [z]; linarith
+      have h2z : 2 * z ≤ ε := by dsimp [z]; linarith
+      have hzeq : z + ε / 2 = y := by dsimp [z]; ring
+      have h2zeq : 2 * z = 2 * y - ε := by dsimp [z]; ring
+      have h1 := hρ_add z (ε / 2) hz0 (by linarith) (by linarith)
+      rw [hzeq] at h1
+      have h2 := hρ_half z hz0 h2z
+      rw [h2zeq] at h2
+      have htri : |ρ y| ≤ |ρ z| + |ρ (ε / 2)| + |ρ y - ρ z - ρ (ε / 2)| := by
+        have heq : ρ y = (ρ z + ρ (ε / 2)) + (ρ y - ρ z - ρ (ε / 2)) := by ring
+        calc |ρ y| = |(ρ z + ρ (ε / 2)) + (ρ y - ρ z - ρ (ε / 2))| := congrArg abs heq
+          _ ≤ |ρ z + ρ (ε / 2)| + |ρ y - ρ z - ρ (ε / 2)| := abs_add_le _ _
+          _ ≤ (|ρ z| + |ρ (ε / 2)|) + |ρ y - ρ z - ρ (ε / 2)| := by linarith [abs_add_le (ρ z) (ρ (ε / 2))]
+      linarith
+  have hρ_unif : ∀ y : ℚ, 0 ≤ y → y ≤ ε → |ρ y| ≤ 2 * B := by
+    intro y hy0 hyε
+    let r : ℚ := y / ε
+    have hr0 : 0 ≤ r := div_nonneg hy0 (le_of_lt hε_pos)
+    have hr1 : r ≤ 1 := (div_le_one hε_pos).mpr hyε
+    have hrnum0 : 0 ≤ r.num := Rat.num_nonneg.mpr hr0
+    let d : ℕ := r.den
+    have hd_pos : 0 < d := r.den_pos
+    let p₀ : ℕ := r.num.toNat
+    have hp₀_le : p₀ ≤ d := by
+      have h1 : (r.num : ℚ) ≤ (d : ℚ) := by
+        have h2 := hr1
+        rw [← Rat.num_div_den r, div_le_one (Nat.cast_pos.mpr hd_pos)] at h2
+        exact h2
+      have h2 : r.num ≤ (d : ℤ) := by exact_mod_cast h1
+      omega
+    have hy_eq : y = ((p₀ : ℚ) / (d : ℚ)) * ε := by
+      have hp₀_cast : (p₀ : ℚ) = (r.num : ℚ) := by
+        exact_mod_cast Int.toNat_of_nonneg hrnum0
+      rw [hp₀_cast, Rat.num_div_den r]
+      dsimp [r]
+      exact (div_mul_cancel₀ y (ne_of_gt hε_pos)).symm
+    let S : Finset ℕ := Finset.range (d + 1)
+    have hS_ne : S.Nonempty := ⟨0, Finset.mem_range.mpr (Nat.succ_pos d)⟩
+    let T : Finset ℝ := S.image (fun p : ℕ => |ρ (((p : ℚ) / (d : ℚ)) * ε)|)
+    let M : ℝ := T.max' (hS_ne.image _)
+    have hM_ge : ∀ p : ℕ, p ≤ d → |ρ (((p : ℚ) / (d : ℚ)) * ε)| ≤ M := by
+      intro p hp
+      exact Finset.le_max' T _ (Finset.mem_image.mpr ⟨p, Finset.mem_range.mpr (Nat.lt_succ_of_le hp), rfl⟩)
+    have hM_le : M ≤ M / 2 + B := by
+      apply Finset.max'_le
+      intro v hv
+      rcases Finset.mem_image.mp hv with ⟨p, hpS, rfl⟩
+      have hp_le : p ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hpS)
+      let yp : ℚ := ((p : ℚ) / (d : ℚ)) * ε
+      have hyp0 : 0 ≤ yp := by
+        dsimp [yp]
+        exact mul_nonneg (div_nonneg (Nat.cast_nonneg p) (Nat.cast_nonneg d)) (le_of_lt hε_pos)
+      have hypε : yp ≤ ε := by
+        dsimp [yp]
+        have hpd : (p : ℚ) / (d : ℚ) ≤ 1 := (div_le_one (Nat.cast_pos.mpr hd_pos)).mpr (by exact_mod_cast hp_le)
+        nlinarith
+      by_cases h2p : 2 * p ≤ d
+      · have hle : yp ≤ ε / 2 := by
+          dsimp [yp]
+          have h1 : (p : ℚ) / (d : ℚ) ≤ 1 / 2 := by
+            rw [div_le_div_iff₀ (Nat.cast_pos.mpr hd_pos) two_pos]
+            have : (2 * p : ℚ) ≤ (d : ℚ) := by exact_mod_cast h2p
+            linarith
+          nlinarith
+        have h2eq : 2 * yp = (((2 * p : ℕ) : ℚ) / (d : ℚ)) * ε := by
+          dsimp [yp]; push_cast; ring
+        have h1 := (hρ_doubling yp hyp0 hypε).1 hle
+        rw [h2eq] at h1
+        have h2 := hM_ge (2 * p) h2p
         linarith
-      have hy_k1 : ∀ i < k1, y i = 0 := fun i hi => dropTail_eq_zero_lt k1 x hi
-      have heq_σ : σ0 y = σ' y := by
-        let d : ℝ := eN ⟨σ0 y - σ' y, hdiff_mem y hy_k1⟩
-        have hd0 : d = 0 := by
-          by_contra hne
-          have hpos : 0 < |d| := abs_pos.2 hne
-          obtain ⟨m, hm⟩ : ∃ m : ℕ, 3 / |d| < (m : ℝ) := exists_nat_gt (3 / |d|)
-          have hmy : ∀ i < k1, (m • y) i = 0 := fun i hi => by
-            simp [hy_k1 i hi]
-          have hbd := hdiff_bdd (m • y) hmy
-          have hns : (⟨σ0 (m • y) - σ' (m • y), hdiff_mem (m • y) hmy⟩ : N) =
-              m • ⟨σ0 y - σ' y, hdiff_mem y hy_k1⟩ := by
-            ext
-            change σ0 (m • y) - σ' (m • y) = m • (σ0 y - σ' y)
-            rw [map_nsmul, map_nsmul, nsmul_sub]
-          rw [hns, map_nsmul, nsmul_eq_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg m)] at hbd
-          have hm' : 3 < (m : ℝ) * |d| := (div_lt_iff₀ hpos).1 hm
-          linarith
-        have hsub0 : σ0 y - σ' y = 0 := by
-          have := iotaMap_eN N eN _ (hdiff_mem y hy_k1)
-          change iotaMap N eN d = σ0 y - σ' y at this
-          rw [hd0, map_zero] at this
-          exact this.symm
-        exact sub_eq_zero.1 hsub0
-      rw [hσy, heq_σ]
-      rcases hσ'_rep y with ⟨v', hv', r', hr', hrep'⟩
-      rw [hrep']
-      have hr'V2 : iotaMap N eN r' ∈ V2 :=
-        (hε1_sub r' (le_trans hr' (min_le_left _ _))).1
-      exact hV22 v' hv'.2.1 (iotaMap N eN r') hr'V2
-    let headK1 : (ℕ → ℝ) → G := fun x => ∑ i ∈ Finset.range k1, σ (Pi.single i (x i))
-    have hheadK1_cont : Continuous headK1 :=
-      continuous_finsetSum _ fun i _ => (hσ_single_cont i).comp (continuous_apply i)
-    have hheadK1_zero : headK1 0 = 0 := by
-      simp [headK1]
-    have hheadK1_ev : ∀ᶠ x in 𝓝 (0 : ℕ → ℝ), headK1 x ∈ V1 := by
-      have hlim : Tendsto headK1 (𝓝 0) (𝓝 0) := by
-        simpa [hheadK1_zero] using (hheadK1_cont.continuousAt (x := 0)).tendsto
-      exact hlim (hV1open.mem_nhds hV10)
-    filter_upwards [hheadK1_ev] with x hxV1
-    apply hU1sub
-    have hdecomp : x = (∑ i ∈ Finset.range k1, Pi.single i (x i)) + dropTail k1 x := by
-      ext j
-      rw [Pi.add_apply, Finset.sum_apply]
-      by_cases hj : j < k1
-      · have hsum : ∑ i ∈ Finset.range k1, (Pi.single i (x i) : ℕ → ℝ) j = x j := by
-          rw [Finset.sum_eq_single j]
-          · simp
-          · intro i _ hij; simp [Ne.symm hij]
-          · intro hnot; exact absurd (Finset.mem_range.2 hj) hnot
-        simp [hsum, dropTail, hj]
-      · have hsum : ∑ i ∈ Finset.range k1, (Pi.single i (x i) : ℕ → ℝ) j = 0 := by
-          apply Finset.sum_eq_zero
-          intro i hi
-          have hij : j ≠ i := by
-            have := Finset.mem_range.1 hi
-            omega
-          simp [hij]
-        simp [hsum, dropTail, hj]
-    have hσ_decomp : σ x = headK1 x + σ (dropTail k1 x) := by
-      conv_lhs => rw [hdecomp]
-      rw [map_add, map_sum]
-    rw [hσ_decomp]
-    exact hV12 (headK1 x) hxV1 (σ (dropTail k1 x)) (htail_in_V1 x)
-  exact ⟨σ, continuous_of_continuousAt_zero σ hσ_cont0, hσ_pi⟩
+      · have h2p_gt : d < 2 * p := Nat.lt_of_not_ge h2p
+        have hge : ε / 2 ≤ yp := by
+          dsimp [yp]
+          have h1 : (1 : ℚ) / 2 ≤ (p : ℚ) / (d : ℚ) := by
+            rw [div_le_div_iff₀ two_pos (Nat.cast_pos.mpr hd_pos)]
+            have : (d : ℚ) ≤ (2 * p : ℚ) := by exact_mod_cast le_of_lt h2p_gt
+            linarith
+          nlinarith
+        have h2eq : 2 * yp - ε = (((2 * p - d : ℕ) : ℚ) / (d : ℚ)) * ε := by
+          dsimp [yp]
+          have hsub : ((2 * p - d : ℕ) : ℚ) = 2 * (p : ℚ) - (d : ℚ) := by
+            rw [Nat.cast_sub (le_of_lt h2p_gt)]; push_cast; ring
+          rw [hsub]
+          have hd_ne : (d : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hd_pos)
+          field_simp [hd_ne]
+        have h1 := (hρ_doubling yp hyp0 hypε).2 hge
+        rw [h2eq] at h1
+        have h2 := hM_ge (2 * p - d) (by omega)
+        linarith
+    have hM_bd : M ≤ 2 * B := by linarith
+    rw [hy_eq]
+    exact le_trans (hM_ge p₀ hp₀_le) hM_bd
+  have hρ_shrink : ∀ (k : ℕ) (x : ℚ), 0 ≤ x → x ≤ ε / (2 : ℚ) ^ k →
+      |ρ x| ≤ (2 * B) / (2 : ℝ) ^ k + C₁ / 2 := by
+    intro k
+    induction k with
+    | zero =>
+      intro x hx0 hxε
+      have h1 := hρ_unif x hx0 (by simpa using hxε)
+      simp only [pow_zero, div_one]
+      linarith
+    | succ k ih =>
+      intro x hx0 hxε
+      have h2x_le : 2 * x ≤ ε / (2 : ℚ) ^ k := by
+        rw [pow_succ'] at hxε
+        have hpow : (0 : ℚ) < (2 : ℚ) ^ k := by positivity
+        rw [le_div_iff₀ hpow]
+        have := (le_div_iff₀ (mul_pos two_pos hpow)).mp hxε
+        linarith
+      have h2x_ε : 2 * x ≤ ε := by
+        have hpow : (1 : ℚ) ≤ (2 : ℚ) ^ k := one_le_pow₀ (by norm_num)
+        exact le_trans h2x_le (div_le_self (le_of_lt hε_pos) hpow)
+      have h1 := hρ_half x hx0 h2x_ε
+      have h2 := ih (2 * x) (by linarith) h2x_le
+      have hpow : (2 : ℝ) ^ (k + 1) = (2 : ℝ) ^ k * 2 := pow_succ (2 : ℝ) k
+      rw [hpow, ← div_div]
+      linarith
+  rcases exists_pow_lt_of_lt_one (div_pos (half_pos hC₁_pos) (by linarith : (0 : ℝ) < 2 * B + 1))
+      (by norm_num : (1 / 2 : ℝ) < 1) with ⟨k, hk⟩
+  have h2B_lt : (2 * B) / (2 : ℝ) ^ k ≤ C₁ / 2 := by
+    have h1 : (2 * B + 1) * (1 / 2 : ℝ) ^ k < C₁ / 2 := by
+      exact (lt_div_iff₀' (by linarith : (0 : ℝ) < 2 * B + 1)).mp hk
+    have hpow : (2 * B) / (2 : ℝ) ^ k = (2 * B) * (1 / 2 : ℝ) ^ k := by
+      rw [one_div_pow, div_eq_mul_inv, one_div]
+    have hpos : (0 : ℝ) < (1 / 2 : ℝ) ^ k := by positivity
+    rw [hpow]
+    linarith
+  let δ : ℚ := ε / (2 : ℚ) ^ k
+  have hδ_pos : (0 : ℚ) < δ := div_pos hε_pos (by positivity)
+  have hmem_nhds : {r : ℚ | |r| < δ} ∈ 𝓝 (0 : ℚ) := by
+    rw [Metric.mem_nhds_iff]
+    refine ⟨(δ : ℝ), by exact_mod_cast hδ_pos, ?_⟩
+    intro r hr
+    simp only [Metric.mem_ball, Rat.dist_eq, Rat.cast_zero, sub_zero] at hr
+    exact_mod_cast hr
+  refine Filter.mem_of_superset hmem_nhds ?_
+  intro r hr
+  have hnonneg_case : ∀ x : ℚ, 0 ≤ x → x ≤ δ → s₀ x ∈ U₁ + U₁ := by
+    intro x hx0 hxδ
+    have hxε : x ≤ ε := le_trans hxδ (div_le_self (le_of_lt hε_pos) (one_le_pow₀ (by norm_num)))
+    have hρx : |ρ x| ≤ C₁ := le_trans (hρ_shrink k x hx0 hxδ) (by linarith)
+    have hιρ : ι (ρ x) ∈ U₁ := hC₁_sub (ρ x) hρx
+    have hux : u x ∈ U₁ := (hu_mem x hx0 hxε).2
+    have hsx : s₀ x = u x + ι (ρ x) := by
+      rw [hρ_eq x hx0 hxε, hι_eN (s₀ x - u x) (hρ_mem x hx0 hxε)]
+      abel
+    rw [hsx]
+    exact Set.add_mem_add hux hιρ
+  change s₀ r ∈ W
+  rcases le_total 0 r with hr0 | hr0
+  · have hmem := hnonneg_case r hr0 (le_of_lt (by simpa [abs_of_nonneg hr0] using hr))
+    rcases Set.mem_add.mp hmem with ⟨a, ha, b, hb, hab⟩
+    rw [← hab]
+    exact hU₁_add a ha b hb
+  · have hmem := hnonneg_case (-r) (neg_nonneg.mpr hr0)
+      (le_of_lt (by simpa [abs_of_nonpos hr0] using hr))
+    rcases Set.mem_add.mp hmem with ⟨a, ha, b, hb, hab⟩
+    have hsr : s₀ r = -a + -b := by
+      have : -s₀ r = a + b := by rw [← map_neg, hab]
+      calc s₀ r = -(-s₀ r) := (neg_neg _).symm
+        _ = -(a + b) := by rw [this]
+        _ = -a + -b := by abel
+    rw [hsr]
+    exact hU₁_add (-a) (hU₁_symm a ha) (-b) (hU₁_symm b hb)
 
-private theorem main_proof : Nonempty (G ≃ₜ+ (ℕ → ℝ)) := by
-  rcases exists_full_continuous_splitting N eN eQ with ⟨σ, hσ_cont, hσ_pi⟩
-  have hsub_mem : ∀ g : G, g - σ (piMap N eQ g) ∈ N := by
-    intro g
-    rw [← piMap_eq_zero_iff N eQ, map_sub, hσ_pi, sub_self]
-  let toProd : G → ℝ × (ℕ → ℝ) := fun g =>
-    (eN ⟨g - σ (piMap N eQ g), hsub_mem g⟩, piMap N eQ g)
-  let fromProd : ℝ × (ℕ → ℝ) → G := fun p =>
-    iotaMap N eN p.1 + σ p.2
-  have htoProd_cont : Continuous toProd := by
-    have h1 : Continuous (fun g : G => (⟨g - σ (piMap N eQ g), hsub_mem g⟩ : N)) :=
-      (continuous_id.sub (hσ_cont.comp (piMap_continuous N eQ))).subtype_mk _
-    exact (eN.continuous.comp h1).prodMk (piMap_continuous N eQ)
-  have hfromProd_cont : Continuous fromProd :=
-    ((iotaMap_continuous N eN).comp continuous_fst).add (hσ_cont.comp continuous_snd)
-  let eProd : G ≃ₜ+ (ℝ × (ℕ → ℝ)) :=
-    { toFun := toProd
-      invFun := fromProd
-      left_inv := fun g => by
-        dsimp [toProd, fromProd]
-        rw [iotaMap_eN N eN (g - σ (piMap N eQ g)) (hsub_mem g), sub_add_cancel]
-      right_inv := fun ⟨r, x⟩ => by
-        dsimp [toProd, fromProd]
-        refine Prod.ext ?_ ?_
-        · have hpi : piMap N eQ (iotaMap N eN r + σ x) = x := by
-            rw [map_add, piMap_iotaMap, zero_add, hσ_pi]
-          have hsub : (⟨iotaMap N eN r + σ x - σ (piMap N eQ (iotaMap N eN r + σ x)),
-              hsub_mem _⟩ : N) = ⟨iotaMap N eN r, iotaMap_mem N eN r⟩ := by
-            ext; dsimp; rw [hpi]; abel
-          rw [hsub, eN_iotaMap]
-        · dsimp only
-          rw [map_add, piMap_iotaMap, zero_add, hσ_pi]
-      map_add' := fun g1 g2 => by
-        dsimp [toProd]
-        refine Prod.ext ?_ ?_
-        · have h1 : (⟨g1 + g2 - σ (piMap N eQ (g1 + g2)), hsub_mem (g1 + g2)⟩ : N) =
-              ⟨g1 - σ (piMap N eQ g1), hsub_mem g1⟩ +
-              ⟨g2 - σ (piMap N eQ g2), hsub_mem g2⟩ := by
-            ext; dsimp; simp [map_add]; abel
-          rw [h1, map_add]
-        · simp [map_add]
-      continuous_toFun := htoProd_cont
-      continuous_invFun := hfromProd_cont }
-  exact ⟨eProd.trans consEquiv⟩
+private lemma exists_coord_section
+    {G : Type} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] [T2Space G]
+    (N : AddSubgroup G) (eN : N ≃ₜ+ ℝ)
+    (q : G →+ (ℕ → ℝ)) (hq_cont : Continuous q) (hq_open : IsOpenMap q)
+    (hq_surj : Function.Surjective q) (hq_ker : ∀ x : G, q x = 0 ↔ x ∈ N)
+    (i : ℕ) :
+    ∃ s : ℝ →+ G, Continuous s ∧ ∀ t : ℝ, q (s t) = Pi.single i t := by
+  classical
+  let ι : ℝ →+ G := N.subtype.comp eN.symm.toAddEquiv.toAddMonoidHom
+  have hι_cont : Continuous ι := continuous_subtype_val.comp eN.symm.continuous
+  have hι_mem : ∀ a : ℝ, ι a ∈ N := fun a => (eN.symm a).2
+  have heN_ι : ∀ a : ℝ, eN ⟨ι a, hι_mem a⟩ = a := fun a => eN.apply_symm_apply a
+  rcases exists_rat_section N eN.toAddEquiv q hq_surj hq_ker i with ⟨s₀, hs₀_q⟩
+  have hs₀_cont : Continuous s₀ := continuous_rat_section N eN q hq_open hq_ker i s₀ hs₀_q
+  have di : IsDenseInducing (Rat.cast : ℚ → ℝ) := Rat.isDenseEmbedding_coe_real.isDenseInducing
+  have hconv : ∀ t : ℝ, ∃ c : G, Tendsto s₀ (comap (Rat.cast : ℚ → ℝ) (𝓝 t)) (𝓝 c) := by
+    intro t
+    rcases hq_surj (Pi.single i t) with ⟨g, hg⟩
+    let ℱ₀ : Filter ℚ := comap (Rat.cast : ℚ → ℝ) (𝓝 t)
+    have hℱ₀_ne : ℱ₀.NeBot := di.comap_nhds_neBot t
+    let ℱ : Filter G := map (fun r : ℚ => s₀ r - g) ℱ₀
+    have hℱ_ne : ℱ.NeBot := hℱ₀_ne.map _
+    have hℱ_cauchy : ∀ U ∈ 𝓝 (0 : G), ∃ F ∈ ℱ, ∀ x ∈ F, ∀ y ∈ F, x - y ∈ U := by
+      intro U hU
+      have hpre : s₀ ⁻¹' U ∈ 𝓝 (0 : ℚ) := by
+        apply hs₀_cont.continuousAt.preimage_mem_nhds
+        simpa using hU
+      rcases Metric.mem_nhds_iff.mp hpre with ⟨δ, hδ_pos, hδ_sub⟩
+      let S : Set ℚ := Rat.cast ⁻¹' Metric.ball t (δ / 2)
+      have hS_mem : S ∈ ℱ₀ := preimage_mem_comap (Metric.ball_mem_nhds t (half_pos hδ_pos))
+      refine ⟨(fun r : ℚ => s₀ r - g) '' S, image_mem_map hS_mem, ?_⟩
+      rintro _ ⟨r₁, hr₁, rfl⟩ _ ⟨r₂, hr₂, rfl⟩
+      have hdiff : (s₀ r₁ - g) - (s₀ r₂ - g) = s₀ (r₁ - r₂) := by rw [map_sub]; abel
+      rw [hdiff]
+      apply hδ_sub
+      simp only [Metric.mem_ball, Rat.dist_eq, Rat.cast_zero, sub_zero]
+      have h1 : |(r₁ : ℝ) - t| < δ / 2 := by simpa [S, Metric.mem_ball, Real.dist_eq] using hr₁
+      have h2 : |(r₂ : ℝ) - t| < δ / 2 := by simpa [S, Metric.mem_ball, Real.dist_eq] using hr₂
+      have htri : |((r₁ - r₂ : ℚ) : ℝ)| = |((r₁ : ℝ) - t) - ((r₂ : ℝ) - t)| := by
+        push_cast; ring_nf
+      rw [htri]
+      calc |((r₁ : ℝ) - t) - ((r₂ : ℝ) - t)|
+          ≤ |(r₁ : ℝ) - t| + |(r₂ : ℝ) - t| := abs_sub _ _
+        _ < δ / 2 + δ / 2 := add_lt_add h1 h2
+        _ = δ := add_halves δ
+    have hℱ_q : Tendsto q ℱ (𝓝 (0 : ℕ → ℝ)) := by
+      rw [Tendsto, Filter.map_map]
+      have hsingle_cont : Continuous (fun s : ℝ => Pi.single (M := fun _ : ℕ => ℝ) i (s - t)) :=
+        (continuous_single_coord i).comp (continuous_id.sub continuous_const)
+      have hcomp : q ∘ (fun r : ℚ => s₀ r - g) =
+          (fun s : ℝ => Pi.single (M := fun _ : ℕ => ℝ) i (s - t)) ∘ Rat.cast := by
+        funext r
+        dsimp
+        rw [map_sub, hs₀_q, hg]
+        ext k
+        by_cases hki : k = i
+        · subst hki; simp
+        · simp [Pi.single_eq_of_ne hki]
+      rw [hcomp, ← Filter.map_map]
+      have htend_real : Tendsto (fun s : ℝ => Pi.single (M := fun _ : ℕ => ℝ) i (s - t)) (𝓝 t) (𝓝 0) := by
+        simpa [sub_self] using (hsingle_cont.continuousAt (x := t)).tendsto
+      exact htend_real.mono_left Filter.map_comap_le
+    let 𝒢 : Filter ℝ := comap ι (ℱ + 𝓝 (0 : G))
+    have h𝒢_nonempty : ∀ F ∈ ℱ, ∀ U ∈ 𝓝 (0 : G), (ι ⁻¹' (F + U)).Nonempty := by
+      intro F hF U hU
+      let U' : Set G := interior (U ∩ (-U))
+      have hU'_open : IsOpen U' := isOpen_interior
+      have hU'_zero : (0 : G) ∈ U' := mem_of_mem_nhds
+        (interior_mem_nhds.mpr (Filter.inter_mem hU (by simpa using neg_mem_nhds_zero G hU)))
+      have hqU' : q '' U' ∈ 𝓝 (0 : ℕ → ℝ) :=
+        (hq_open U' hU'_open).mem_nhds ⟨0, hU'_zero, q.map_zero⟩
+      have hFq : F ∩ q ⁻¹' (q '' U') ∈ ℱ := Filter.inter_mem hF (hℱ_q hqU')
+      rcases hℱ_ne.nonempty_of_mem hFq with ⟨x, hxF, u, huU', hqu⟩
+      have hmemN : x + (-u) ∈ N := by
+        rw [← hq_ker, map_add, map_neg, hqu, add_neg_cancel]
+      refine ⟨eN ⟨x + (-u), hmemN⟩, ?_⟩
+      change ι (eN ⟨x + (-u), hmemN⟩) ∈ F + U
+      have hιeq : ι (eN ⟨x + (-u), hmemN⟩) = x + (-u) := by
+        change ((eN.symm (eN ⟨x + (-u), hmemN⟩) : N) : G) = x + (-u)
+        simp
+      rw [hιeq]
+      have hnegu : -u ∈ U := by
+        have h1 : u ∈ -U := (interior_subset huU').2
+        simpa using h1
+      exact Set.add_mem_add hxF hnegu
+    have h𝒢_ne : 𝒢.NeBot := by
+      rw [Filter.comap_neBot_iff]
+      intro A hA
+      rcases Filter.mem_add.mp hA with ⟨F, hF, U, hU, hFU⟩
+      rcases h𝒢_nonempty F hF U hU with ⟨a, ha⟩
+      exact ⟨a, hFU ha⟩
+    have h𝒢_cauchy : Cauchy 𝒢 := by
+      rw [Metric.cauchy_iff]
+      refine ⟨h𝒢_ne, ?_⟩
+      intro ε hε
+      rcases exists_open_inter_N eN hε with ⟨O, hO_open, hO_zero, hO_bound⟩
+      rcases exists_symm_open_triple (hO_open.mem_nhds hO_zero) with
+        ⟨U, hU_open, hU_zero, hU_symm, hU_triple⟩
+      rcases hℱ_cauchy U (hU_open.mem_nhds hU_zero) with ⟨F, hF, hF_diff⟩
+      refine ⟨ι ⁻¹' (F + U), preimage_mem_comap (Filter.add_mem_add hF (hU_open.mem_nhds hU_zero)), ?_⟩
+      intro a ha b hb
+      rcases Set.mem_add.mp ha with ⟨x₁, hx₁, u₁, hu₁, h₁⟩
+      rcases Set.mem_add.mp hb with ⟨x₂, hx₂, u₂, hu₂, h₂⟩
+      rw [Real.dist_eq]
+      have hO_mem : ι (a - b) ∈ O := by
+        have hsub : ι (a - b) = (x₁ - x₂) + u₁ + (-u₂) := by
+          rw [map_sub, ← h₁, ← h₂]; abel
+        rw [hsub]
+        exact hU_triple (x₁ - x₂) (hF_diff x₁ hx₁ x₂ hx₂) u₁ hu₁ (-u₂) (hU_symm u₂ hu₂)
+      have hbd := hO_bound (ι (a - b)) hO_mem (hι_mem (a - b))
+      rwa [heN_ι] at hbd
+    rcases CompleteSpace.complete h𝒢_cauchy with ⟨a₀, ha₀⟩
+    have hℱ_tendsto : ℱ ≤ 𝓝 (ι a₀) := by
+      intro W hW
+      have hW0 : (fun x : G => x + ι a₀) ⁻¹' W ∈ 𝓝 (0 : G) := by
+        apply (continuous_id.add continuous_const).continuousAt.preimage_mem_nhds
+        simpa using hW
+      rcases exists_symm_open_triple hW0 with ⟨U, hU_open, hU_zero, hU_symm, hU_triple⟩
+      have hU_nhds : U ∈ 𝓝 (0 : G) := hU_open.mem_nhds hU_zero
+      have ha₀_pre : (fun a : ℝ => ι a - ι a₀) ⁻¹' U ∈ 𝓝 a₀ := by
+        apply (hι_cont.sub continuous_const).continuousAt.preimage_mem_nhds
+        simpa using hU_nhds
+      have hmem𝒢 : (fun a : ℝ => ι a - ι a₀) ⁻¹' U ∈ 𝒢 := ha₀ ha₀_pre
+      rcases Filter.mem_comap.mp hmem𝒢 with ⟨A, hA, hA_sub⟩
+      rcases Filter.mem_add.mp hA with ⟨F₂, hF₂, U₂, hU₂, hFU₂⟩
+      rcases hℱ_cauchy U hU_nhds with ⟨F₁, hF₁, hF₁_diff⟩
+      let F : Set G := F₁ ∩ F₂
+      let U' : Set G := U ∩ U₂
+      have hF_mem : F ∈ ℱ := Filter.inter_mem hF₁ hF₂
+      have hU'_mem : U' ∈ 𝓝 (0 : G) := Filter.inter_mem hU_nhds hU₂
+      rcases h𝒢_nonempty F hF_mem U' hU'_mem with ⟨a, ha⟩
+      rcases Set.mem_add.mp ha with ⟨x₀, hx₀, u₀, hu₀, hιa_eq⟩
+      have hιa_close : ι a - ι a₀ ∈ U := by
+        apply hA_sub
+        exact hFU₂ (Set.add_mem_add hx₀.2 hu₀.2 |> fun h => by rwa [hιa_eq] at h)
+      refine Filter.mem_of_superset hF_mem ?_
+      intro x hx
+      have hdiff : x - ι a₀ ∈ (fun z : G => z + ι a₀) ⁻¹' W := by
+        have hdecomp : x - ι a₀ = (x - x₀) + (ι a - ι a₀) + (-u₀) := by
+          rw [← hιa_eq]; abel
+        rw [hdecomp]
+        exact hU_triple (x - x₀) (hF₁_diff x hx.1 x₀ hx₀.1) (ι a - ι a₀) hιa_close
+          (-u₀) (hU_symm u₀ hu₀.1)
+      simpa [sub_add_cancel] using hdiff
+    refine ⟨ι a₀ + g, ?_⟩
+    have hadd : Tendsto (fun z : G => z + g) ℱ (𝓝 (ι a₀ + g)) :=
+      (continuous_id.add continuous_const).continuousAt.tendsto.mono_left hℱ_tendsto
+    simpa [ℱ, Function.comp_def, sub_add_cancel] using hadd
+  let sFun : ℝ → G := di.extend s₀
+  have hs_cont : Continuous sFun := di.continuous_extend hconv
+  have hs_rat : ∀ r : ℚ, sFun (r : ℝ) = s₀ r := di.extend_eq hs₀_cont
+  have hdense : DenseRange (Rat.cast : ℚ → ℝ) := di.dense
+  have hs_add_rat_left : ∀ (r : ℚ) (y : ℝ), sFun ((r : ℝ) + y) = sFun (r : ℝ) + sFun y := by
+    intro r
+    have heq : (fun y : ℝ => sFun ((r : ℝ) + y)) = (fun y : ℝ => sFun (r : ℝ) + sFun y) := by
+      apply DenseRange.equalizer hdense
+      · exact hs_cont.comp (continuous_const.add continuous_id)
+      · exact continuous_const.add hs_cont
+      · funext q'
+        dsimp
+        rw [← Rat.cast_add, hs_rat, hs_rat, hs_rat, map_add]
+    exact congrFun heq
+  have hs_add : ∀ x y : ℝ, sFun (x + y) = sFun x + sFun y := by
+    intro x y
+    have heq : (fun z : ℝ => sFun (z + y)) = (fun z : ℝ => sFun z + sFun y) := by
+      apply DenseRange.equalizer hdense
+      · exact hs_cont.comp (continuous_id.add continuous_const)
+      · exact hs_cont.add continuous_const
+      · funext r
+        exact hs_add_rat_left r y
+    exact congrFun heq x
+  have hs_q : ∀ t : ℝ, q (sFun t) = Pi.single i t := by
+    have heq : (fun t : ℝ => q (sFun t)) = (fun t : ℝ => Pi.single (M := fun _ : ℕ => ℝ) i t) := by
+      apply DenseRange.equalizer hdense (hq_cont.comp hs_cont) (continuous_single_coord i)
+      funext r
+      dsimp
+      rw [hs_rat, hs₀_q]
+    exact congrFun heq
+  exact ⟨AddMonoidHom.mk' sFun hs_add, hs_cont, hs_q⟩
 
-end MainConstruction
+end CoordinateSection
 
-end TopGroupConstruction
+section Splitting
 
-end TopGroup
+private def prodSeqEquiv : (ℝ × (ℕ → ℝ)) ≃ₜ+ (ℕ → ℝ) where
+  toFun p k := match k with
+    | 0 => p.1
+    | m + 1 => p.2 m
+  invFun f := (f 0, fun m => f (m + 1))
+  left_inv p := by
+    cases p
+    rfl
+  right_inv f := by
+    ext k
+    cases k <;> rfl
+  map_add' p₁ p₂ := by
+    ext k
+    cases k <;> rfl
+  continuous_toFun := by
+    refine continuous_pi fun k => ?_
+    cases k with
+    | zero => exact continuous_fst
+    | succ m => exact (continuous_apply m).comp continuous_snd
+  continuous_invFun := by
+    refine Continuous.prodMk (continuous_apply 0) ?_
+    exact continuous_pi fun m => continuous_apply (m + 1)
 
-end Extension
+private def splitOfSection
+    {G : Type} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+    (N : AddSubgroup G) (eN : N ≃ₜ+ ℝ)
+    (q : G →+ (ℕ → ℝ)) (hq_cont : Continuous q)
+    (hq_ker : ∀ x : G, q x = 0 ↔ x ∈ N)
+    (s : (ℕ → ℝ) →+ G) (hs_cont : Continuous s)
+    (hs_sec : ∀ y : ℕ → ℝ, q (s y) = y) :
+    G ≃ₜ+ (ℝ × (ℕ → ℝ)) where
+  toFun g := (eN ⟨g - s (q g), by rw [← hq_ker, map_sub, hs_sec, sub_self]⟩, q g)
+  invFun p := ((eN.symm p.1 : N) : G) + s p.2
+  left_inv g := by
+    change ((eN.symm (eN ⟨g - s (q g), _⟩) : N) : G) + s (q g) = g
+    simp
+  right_inv p := by
+    rcases p with ⟨r, y⟩
+    have hq_inv : q (((eN.symm r : N) : G) + s y) = y := by
+      rw [map_add, (hq_ker _).mpr (eN.symm r).2, hs_sec, zero_add]
+    apply Prod.ext
+    · dsimp
+      have heq : (⟨((eN.symm r : N) : G) + s y - s (q (((eN.symm r : N) : G) + s y)),
+          by rw [← hq_ker, map_sub, hs_sec, sub_self]⟩ : N) = eN.symm r := by
+        apply Subtype.ext
+        change ((eN.symm r : N) : G) + s y - s (q (((eN.symm r : N) : G) + s y)) = ((eN.symm r : N) : G)
+        rw [hq_inv]
+        abel
+      rw [heq, eN.apply_symm_apply]
+    · exact hq_inv
+  map_add' g₁ g₂ := by
+    apply Prod.ext
+    · dsimp
+      rw [← map_add]
+      congr 1
+      apply Subtype.ext
+      change (g₁ + g₂) - s (q (g₁ + g₂)) = (g₁ - s (q g₁)) + (g₂ - s (q g₂))
+      rw [map_add, map_add]
+      abel
+    · exact map_add q g₁ g₂
+  continuous_toFun := by
+    refine Continuous.prodMk ?_ hq_cont
+    exact eN.continuous.comp
+      ((continuous_id.sub (hs_cont.comp hq_cont)).subtype_mk _)
+  continuous_invFun :=
+    (continuous_subtype_val.comp (eN.symm.continuous.comp continuous_fst)).add
+      (hs_cont.comp continuous_snd)
 
-end OMA.P_mo_257327
+end Splitting
+
+end MO257327
 
 theorem OMA.solution : type_of% @OMA.S_mo_257327.main := by
   intro G _ _ _ _ N _ ⟨eN⟩ ⟨eQ⟩
-  exact OMA.P_mo_257327.main_proof N eN eQ
+  let q : G →+ (ℕ → ℝ) := eQ.toAddEquiv.toAddMonoidHom.comp (QuotientAddGroup.mk' N)
+  have hq_cont : Continuous q := eQ.continuous.comp QuotientAddGroup.continuous_mk
+  have hq_open : IsOpenMap q := eQ.isOpenMap.comp QuotientAddGroup.isOpenMap_coe
+  have hq_surj : Function.Surjective q := eQ.surjective.comp QuotientAddGroup.mk_surjective
+  have hq_ker : ∀ x : G, q x = 0 ↔ x ∈ N := by
+    intro x
+    change eQ (QuotientAddGroup.mk x) = 0 ↔ x ∈ N
+    rw [map_eq_zero_iff eQ eQ.injective]
+    exact QuotientAddGroup.eq_zero_iff x
+  rcases MO257327.exists_tail_section N eN q hq_open hq_ker with ⟨n, sTail, hsTail_cont, hsTail_q⟩
+  have hcoord : ∀ i : Fin n, ∃ s : ℝ →+ G, Continuous s ∧ ∀ t : ℝ, q (s t) = Pi.single i.1 t :=
+    fun i => MO257327.exists_coord_section N eN q hq_cont hq_open hq_surj hq_ker i.1
+  choose sCoord hsCoord_cont hsCoord_q using hcoord
+  let dropN : (ℕ → ℝ) →+ (ℕ → ℝ) :=
+    { toFun := fun y k => y (k + n)
+      map_zero' := rfl
+      map_add' := fun _ _ => rfl }
+  have hdropN_cont : Continuous dropN := continuous_pi fun k => continuous_apply (k + n)
+  let s : (ℕ → ℝ) →+ G :=
+    (∑ i : Fin n, (sCoord i).comp (Pi.evalAddMonoidHom (fun _ : ℕ => ℝ) i.1)) +
+      sTail.comp dropN
+  have hs_cont : Continuous s := by
+    have hsum_cont : Continuous (fun y : ℕ → ℝ => ∑ i : Fin n, sCoord i (y i.1)) :=
+      continuous_finsetSum _ fun i _ => (hsCoord_cont i).comp (continuous_apply i.1)
+    have hfun : (s : (ℕ → ℝ) → G) =
+        fun y => (∑ i : Fin n, sCoord i (y i.1)) + sTail (dropN y) := by
+      funext y
+      simp [s]
+    rw [hfun]
+    exact hsum_cont.add (hsTail_cont.comp hdropN_cont)
+  have hs_sec : ∀ y : ℕ → ℝ, q (s y) = y := by
+    intro y
+    have hsy : s y = (∑ i : Fin n, sCoord i (y i.1)) + sTail (dropN y) := by
+      simp [s]
+    rw [hsy, map_add, map_sum, hsTail_q]
+    ext k
+    simp only [Pi.add_apply, Finset.sum_apply, hsCoord_q]
+    change (∑ i : Fin n, Pi.single (M := fun _ : ℕ => ℝ) i.1 (y i.1) k) +
+      (if k < n then 0 else y (k - n + n)) = y k
+    by_cases hk : k < n
+    · simp only [hk, ↓reduceIte, add_zero]
+      rw [Finset.sum_eq_single (⟨k, hk⟩ : Fin n)]
+      · simp
+      · intro j _ hjk
+        have hne : k ≠ j.1 := fun h => hjk (Fin.ext h.symm)
+        simp [Pi.single_eq_of_ne hne]
+      · intro hmem
+        exact (hmem (Finset.mem_univ _)).elim
+    · simp only [hk, ↓reduceIte, Nat.sub_add_cancel (Nat.le_of_not_lt hk)]
+      have hsum0 : (∑ i : Fin n, Pi.single (M := fun _ : ℕ => ℝ) i.1 (y i.1) k) = 0 := by
+        apply Finset.sum_eq_zero
+        intro i _
+        have hne : k ≠ i.1 := by omega
+        simp [Pi.single_eq_of_ne hne]
+      rw [hsum0, zero_add]
+  exact ⟨(MO257327.splitOfSection N eN q hq_cont hq_ker s hs_cont hs_sec).trans
+    MO257327.prodSeqEquiv⟩

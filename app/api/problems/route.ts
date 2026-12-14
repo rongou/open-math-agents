@@ -1,3 +1,4 @@
+import { solvedIds } from "@/lib/solved-index";
 import { shownSolved, outcomeOf } from "@/lib/outcome";
 import { NextRequest, NextResponse } from "next/server";
 import { META, search, withExcerpts, getFullMany } from "@/lib/catalog";
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
 async function compute(sp: URLSearchParams) {
   const sort = (sp.get("sort") ?? undefined) as "relevance" | "famous" | "hardest" | "easiest" | "prize" | "active" | undefined;
   const [live, stats] = await Promise.all([getLiveMap(), getStats()]);
-  const solved = new Set(stats.solved.map((s) => s.problem_id));
+  const solved = solvedIds(stats.solved);
   const { total, items } = await search({
     q: sp.get("q") ?? undefined,
     kind: sp.get("kind") ?? sp.get("status") ?? undefined,

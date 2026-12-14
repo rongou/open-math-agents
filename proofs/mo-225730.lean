@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_225730
-import Mathlib
 
 -- Disproof of mo-225730: F ≥ |G| fails under the stated conditions.
 -- Credit: @t1c1
@@ -51,11 +50,8 @@ theorem disproof : ¬ (∀ (n : ℕ) (ρ : Matrix (Fin n) (Fin n) ℝ) (s : Fin 
     simp [s, Fin.sum_univ_four]
     norm_num [abs_of_pos]
   have hF : F ρ s < 3 / 2 := by
-    rw [F, quad, max_eq_left (by norm_num)]
-    have h94 : Real.sqrt (9 / 4) = 3 / 2 := by
-      rw [show (9 / 4 : ℝ) = (3 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-    rw [← h94]
-    exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+    rw [F, quad, max_eq_left (by norm_num), Real.sqrt_lt' (by norm_num)]
+    norm_num
   rw [hG] at hbad
   linarith
 

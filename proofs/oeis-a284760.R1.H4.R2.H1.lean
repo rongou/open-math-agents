@@ -2,173 +2,130 @@ import OMAReductions.R_oeis_a284760_R1_H4_R2
 import Mathlib
 
 /-!
-# Reflection of the odd power sum modulo `p ^ 4`
-
-Write `T e = ∑_{0 < i < p} i ^ e` and `p = k + 5` with `k` even.  Reflecting `i ↦ p - i` and
-truncating the binomial expansion of `(-i + p) ^ (k + 3)` modulo `p ^ 4` gives
-`2 T (k+3) ≡ (k+3) p T (k+2) - C(k+3,2) p² T (k+1) + C(k+3,3) p³ T k (mod p⁴)`.
-Now `p ∣ T e` for `0 < e < p - 1` (the sum of `x ^ e` over `ZMod p` vanishes), and the same
-reflection modulo `p ^ 2` gives `2 T (k+1) ≡ (k+1) p T k ≡ 0 (mod p²)`, so the last two terms
-vanish modulo `p ^ 4`.
+Write `S k = ∑_{0<i<p} i^k` and `n = p - 2 = N + 3` (odd). Reflecting `i ↦ p - i` and expanding
+`(p - i)^n` binomially up to `p^4` gives, for odd `N + 3`,
+`p⁴ ∣ 2 S(N+3) - (N+3) p S(N+2) + C(N+3,2) p² S(N+1) - C(N+3,3) p³ S(N)`.
+Since `p - 1 ∤ p - 5`, `p ∣ S(p-5)` (power sums over `ZMod p`). The same identity for the odd
+exponent `p - 4`, read modulo `p²`, gives `p² ∣ 2 S(p-4)`, so `p² ∣ S(p-4)`. Hence the two
+correction terms are divisible by `p⁴`, which leaves the claim.
 -/
 
-namespace OMA.A284760Refl
 
 open Finset
 
-theorem trunc2 (x y : ℤ) (j : ℕ) :
-    y ^ 2 ∣ (x + y) ^ (j + 1) - (x ^ (j + 1) + (j + 1) * x ^ j * y) := by
-  have h : y ^ 2 ∣ ∑ m ∈ range j, x ^ m * y ^ (j + 1 - m) * ((j + 1).choose m : ℤ) :=
-    Finset.dvd_sum fun m hm => by
-      rw [Finset.mem_range] at hm
-      rw [show j + 1 - m = 2 + (j - 1 - m) by omega, pow_add]
-      exact Dvd.dvd.mul_right (Dvd.dvd.mul_left (Dvd.intro _ rfl) _) _
-  convert h using 1
-  rw [add_pow, Finset.sum_range_succ, Finset.sum_range_succ]
-  have e1 : j + 1 - j = 1 := by omega
-  rw [e1, Nat.sub_self, Nat.choose_self, Nat.choose_succ_self_right]
-  push_cast
-  ring
+namespace Q25A284760H1
 
-theorem trunc4 (x y : ℤ) (k : ℕ) :
-    y ^ 4 ∣ (x + y) ^ (k + 3) - (x ^ (k + 3) + (k + 3) * x ^ (k + 2) * y
-      + ((k + 3).choose 2 : ℤ) * x ^ (k + 1) * y ^ 2 + ((k + 3).choose 3 : ℤ) * x ^ k * y ^ 3) := by
-  have h : y ^ 4 ∣ ∑ m ∈ range k, x ^ m * y ^ (k + 3 - m) * ((k + 3).choose m : ℤ) :=
-    Finset.dvd_sum fun m hm => by
-      rw [Finset.mem_range] at hm
-      rw [show k + 3 - m = 4 + (k - 1 - m) by omega, pow_add]
-      exact Dvd.dvd.mul_right (Dvd.dvd.mul_left (Dvd.intro _ rfl) _) _
-  convert h using 1
-  have c1 : (k + 3).choose (k + 2) = k + 3 := Nat.choose_succ_self_right (k + 2)
-  have c2 : (k + 3).choose (k + 1) = (k + 3).choose 2 := by
-    have := Nat.choose_symm (show 2 ≤ k + 3 by omega)
-    rwa [show k + 3 - 2 = k + 1 by omega] at this
-  have c3 : (k + 3).choose k = (k + 3).choose 3 := by
-    have := Nat.choose_symm (show 3 ≤ k + 3 by omega)
-    rwa [show k + 3 - 3 = k by omega] at this
-  have e1 : k + 3 - (k + 2) = 1 := by omega
-  have e2 : k + 3 - (k + 1) = 2 := by omega
-  have e3 : k + 3 - k = 3 := by omega
-  rw [add_pow, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
-    Finset.sum_range_succ, e1, e2, e3, Nat.sub_self, Nat.choose_self, c1, c2, c3]
-  push_cast
-  ring
+/-- Power sums `∑_{0 < i < p} i ^ k`. -/
+def S (p k : ℕ) : ℤ := ∑ i ∈ Ico 1 p, (i : ℤ) ^ k
 
-theorem refl (p e : ℕ) :
-    ∑ i ∈ Ico 1 p, (i : ℤ) ^ e = ∑ i ∈ Ico 1 p, (-(i : ℤ) + p) ^ e := by
-  have h := Finset.sum_Ico_reflect (fun i : ℕ => (i : ℤ) ^ e) 1 (m := p) (n := p) (by omega)
-  simp only [Nat.add_sub_cancel_left, Nat.add_sub_cancel] at h
-  rw [← h]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [Finset.mem_Ico] at hi
-  rw [Nat.cast_sub hi.2.le]
-  ring
-
-theorem dvd_powsum (p : ℕ) (hp : p.Prime) (e : ℕ) (he1 : 1 ≤ e) (he : e < p - 1) :
-    (p : ℤ) ∣ ∑ i ∈ Ico 1 p, (i : ℤ) ^ e := by
+theorem S_dvd {p k : ℕ} (hp : p.Prime) (hk1 : 1 ≤ k) (hk : k < p - 1) : (p : ℤ) ∣ S p k := by
   have := Fact.mk hp
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, S]
   push_cast
-  have h1 : ∑ x : ZMod p, x ^ e = 0 :=
-    FiniteField.sum_pow_lt_card_sub_one (ZMod p) e (by rw [ZMod.card]; exact he)
-  have h2 : ∑ i ∈ range p, ((i : ℕ) : ZMod p) ^ e = ∑ x : ZMod p, x ^ e := by
-    refine Finset.sum_nbij' (fun i => (i : ZMod p)) (fun x => x.val) ?_ ?_ ?_ ?_ ?_
-    · intros; exact Finset.mem_univ _
-    · intro x _; exact Finset.mem_range.mpr (ZMod.val_lt x)
-    · intro i hi; exact ZMod.val_cast_of_lt (Finset.mem_range.mp hi)
-    · intro x _; exact ZMod.natCast_zmod_val x
-    · intros; rfl
-  rw [h1, Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot hp.pos] at h2
-  simpa [zero_pow (show e ≠ 0 by omega)] using h2
+  have h0 : ∑ i ∈ Ico 1 p, ((i : ℕ) : ZMod p) ^ k = ∑ i ∈ range p, ((i : ℕ) : ZMod p) ^ k := by
+    rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot hp.pos]
+    simp [zero_pow (show k ≠ 0 by omega)]
+  rw [h0, ← Fin.sum_univ_eq_sum_range (fun i => ((i : ℕ) : ZMod p) ^ k)]
+  have hinj : Function.Injective (fun i : Fin p => ((i : ℕ) : ZMod p)) := by
+    intro a b hab
+    simp only at hab
+    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt a.isLt, Nat.mod_eq_of_lt b.isLt] at hab
+    exact Fin.ext hab
+  have hbij : Function.Bijective (fun i : Fin p => ((i : ℕ) : ZMod p)) :=
+    (Fintype.bijective_iff_injective_and_card _).2 ⟨hinj, by simp⟩
+  rw [Fintype.sum_bijective _ hbij (fun i => ((i : ℕ) : ZMod p) ^ k) (fun x => x ^ k) (fun _ => rfl)]
+  apply FiniteField.sum_pow_lt_card_sub_one
+  rw [ZMod.card]; exact hk
 
-theorem sq_dvd_powsum (p j : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (hj : Even j) (hj1 : 1 ≤ j)
-    (hjp : j < p - 1) : (p : ℤ) ^ 2 ∣ ∑ i ∈ Ico 1 p, (i : ℤ) ^ (j + 1) := by
-  have h : (p : ℤ) ^ 2 ∣ ∑ i ∈ Ico 1 p, ((-(i : ℤ) + p) ^ (j + 1)
-      - ((-(i : ℤ)) ^ (j + 1) + (j + 1) * (-(i : ℤ)) ^ j * p)) :=
-    Finset.dvd_sum fun i _ => trunc2 _ _ j
-  have heq : ∑ i ∈ Ico 1 p, ((-(i : ℤ) + p) ^ (j + 1)
-      - ((-(i : ℤ)) ^ (j + 1) + (j + 1) * (-(i : ℤ)) ^ j * p))
-      = 2 * ∑ i ∈ Ico 1 p, (i : ℤ) ^ (j + 1)
-        - ((j + 1) * p) * ∑ i ∈ Ico 1 p, (i : ℤ) ^ j := by
-    have : ∀ i ∈ Ico 1 p, ((-(i : ℤ) + p) ^ (j + 1)
-        - ((-(i : ℤ)) ^ (j + 1) + (j + 1) * (-(i : ℤ)) ^ j * p))
-        = (-(i : ℤ) + p) ^ (j + 1) + (i : ℤ) ^ (j + 1) - ((j + 1) * p) * (i : ℤ) ^ j := by
-      intro i _
-      rw [hj.add_one.neg_pow, hj.neg_pow]; ring
-    rw [Finset.sum_congr rfl this, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-      ← Finset.mul_sum, ← refl]
-    ring
-  rw [heq] at h
-  have h0 : (p : ℤ) ∣ ∑ i ∈ Ico 1 p, (i : ℤ) ^ j := dvd_powsum p hp j hj1 hjp
-  have h3 : (p : ℤ) ^ 2 ∣ ((j + 1) * p) * ∑ i ∈ Ico 1 p, (i : ℤ) ^ j := by
-    obtain ⟨t, ht⟩ := h0
-    exact ⟨(j + 1) * t, by rw [ht]; ring⟩
-  have h4 : (p : ℤ) ^ 2 ∣ (∑ i ∈ Ico 1 p, (i : ℤ) ^ (j + 1)) * 2 := by
-    exact (dvd_add h h3).trans (dvd_of_eq (by ring))
-  have hcop : IsCoprime ((p : ℤ) ^ 2) 2 := by
-    have : Nat.Coprime (p ^ 2) 2 :=
-      ((Nat.coprime_primes hp Nat.prime_two).mpr hp2).pow_left 2
-    have := Nat.isCoprime_iff_coprime.mpr this
-    push_cast at this
-    exact this
-  exact hcop.dvd_of_dvd_mul_right h4
-
-end OMA.A284760Refl
-
-open OMA.A284760Refl Finset in
-theorem OMA.solution : OMA.R_oeis_a284760_R1_H4_R2.H1 := by
-  intro p hp hp7
-  have hodd : Odd p := hp.odd_of_ne_two (by omega)
-  obtain ⟨k, hk⟩ : ∃ k, p = k + 5 := ⟨p - 5, by omega⟩
-  have hkev : Even k := by
-    rcases hodd with ⟨t, ht⟩
-    exact ⟨t - 2, by omega⟩
-  have e2 : p - 2 = k + 3 := by omega
-  have e3 : p - 3 = k + 2 := by omega
-  have hpz : (p : ℤ) = k + 5 := by exact_mod_cast hk
-  rw [e2, e3]
-  have h : (p : ℤ) ^ 4 ∣ ∑ i ∈ Ico 1 p, ((-(i : ℤ) + p) ^ (k + 3)
-      - ((-(i : ℤ)) ^ (k + 3) + (k + 3) * (-(i : ℤ)) ^ (k + 2) * p
-        + ((k + 3).choose 2 : ℤ) * (-(i : ℤ)) ^ (k + 1) * (p : ℤ) ^ 2
-        + ((k + 3).choose 3 : ℤ) * (-(i : ℤ)) ^ k * (p : ℤ) ^ 3)) :=
-    Finset.dvd_sum fun i _ => trunc4 _ _ k
-  have heq : ∑ i ∈ Ico 1 p, ((-(i : ℤ) + p) ^ (k + 3)
-      - ((-(i : ℤ)) ^ (k + 3) + (k + 3) * (-(i : ℤ)) ^ (k + 2) * p
-        + ((k + 3).choose 2 : ℤ) * (-(i : ℤ)) ^ (k + 1) * (p : ℤ) ^ 2
-        + ((k + 3).choose 3 : ℤ) * (-(i : ℤ)) ^ k * (p : ℤ) ^ 3))
-      = 2 * ∑ i ∈ Ico 1 p, (i : ℤ) ^ (k + 3)
-        - ((k + 3) * p) * ∑ i ∈ Ico 1 p, (i : ℤ) ^ (k + 2)
-        + (((k + 3).choose 2 : ℤ) * (p : ℤ) ^ 2) * ∑ i ∈ Ico 1 p, (i : ℤ) ^ (k + 1)
-        - (((k + 3).choose 3 : ℤ) * (p : ℤ) ^ 3) * ∑ i ∈ Ico 1 p, (i : ℤ) ^ k := by
-    have : ∀ i ∈ Ico 1 p, ((-(i : ℤ) + p) ^ (k + 3)
-        - ((-(i : ℤ)) ^ (k + 3) + (k + 3) * (-(i : ℤ)) ^ (k + 2) * p
-          + ((k + 3).choose 2 : ℤ) * (-(i : ℤ)) ^ (k + 1) * (p : ℤ) ^ 2
-          + ((k + 3).choose 3 : ℤ) * (-(i : ℤ)) ^ k * (p : ℤ) ^ 3))
-        = (-(i : ℤ) + p) ^ (k + 3) + (i : ℤ) ^ (k + 3) - ((k + 3) * p) * (i : ℤ) ^ (k + 2)
-          + (((k + 3).choose 2 : ℤ) * (p : ℤ) ^ 2) * (i : ℤ) ^ (k + 1)
-          - (((k + 3).choose 3 : ℤ) * (p : ℤ) ^ 3) * (i : ℤ) ^ k := by
-      intro i _
-      have o3 : Odd (k + 3) := by
-        rcases hkev with ⟨t, ht⟩; exact ⟨t + 1, by omega⟩
-      have o2 : Even (k + 2) := by
-        rcases hkev with ⟨t, ht⟩; exact ⟨t + 1, by omega⟩
-      rw [o3.neg_pow, o2.neg_pow, hkev.add_one.neg_pow, hkev.neg_pow]; ring
-    rw [Finset.sum_congr rfl this, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-      Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-      ← Finset.mul_sum, ← refl]
-    ring
-  rw [heq] at h
-  have hk1 : (p : ℤ) ^ 2 ∣ ∑ i ∈ Ico 1 p, (i : ℤ) ^ (k + 1) :=
-    sq_dvd_powsum p k hp (by omega) hkev (by omega) (by omega)
-  have hk0 : (p : ℤ) ∣ ∑ i ∈ Ico 1 p, (i : ℤ) ^ k := dvd_powsum p hp k (by omega) (by omega)
-  have h1 : (p : ℤ) ^ 4 ∣ (((k + 3).choose 2 : ℤ) * (p : ℤ) ^ 2)
-      * ∑ i ∈ Ico 1 p, (i : ℤ) ^ (k + 1) := by
-    obtain ⟨t, ht⟩ := hk1
-    exact ⟨((k + 3).choose 2 : ℤ) * t, by rw [ht]; ring⟩
-  have h0 : (p : ℤ) ^ 4 ∣ (((k + 3).choose 3 : ℤ) * (p : ℤ) ^ 3)
-      * ∑ i ∈ Ico 1 p, (i : ℤ) ^ k := by
-    obtain ⟨t, ht⟩ := hk0
-    exact ⟨((k + 3).choose 3 : ℤ) * t, by rw [ht]; ring⟩
-  refine (dvd_add (dvd_sub h h1) h0).trans (dvd_of_eq ?_)
-  rw [hpz]
+/-- Binomial expansion of `(p - i) ^ (N + 3)` up to `p ^ 4`. -/
+theorem expand (p i : ℤ) (N : ℕ) :
+    p ^ 4 ∣ (p - i) ^ (N + 3) - ((-i) ^ (N + 3) + p * (-i) ^ (N + 2) * ((N + 3 : ℕ) : ℤ) +
+      p ^ 2 * (-i) ^ (N + 1) * ((N + 3).choose 2 : ℕ) + p ^ 3 * (-i) ^ N * ((N + 3).choose 3 : ℕ)) := by
+  rw [sub_eq_add_neg p i, add_pow, show N + 3 + 1 = N + 1 + 1 + 1 + 1 by omega,
+    sum_range_succ', sum_range_succ', sum_range_succ', sum_range_succ']
+  have hR : p ^ 4 ∣ ∑ m ∈ range N, p ^ (m + 1 + 1 + 1 + 1) * (-i) ^ (N + 3 - (m + 1 + 1 + 1 + 1)) *
+      ((N + 3).choose (m + 1 + 1 + 1 + 1) : ℤ) := by
+    apply dvd_sum
+    intro m _
+    exact Dvd.dvd.mul_right (Dvd.dvd.mul_right (pow_dvd_pow p (by omega)) _) _
+  obtain ⟨c, hc⟩ := hR
+  refine ⟨c, ?_⟩
+  rw [← hc]
+  simp only [Nat.choose_zero_right, Nat.choose_one_right, pow_zero, zero_add, pow_one,
+    show N + 3 - (0 + 1 + 1 + 1) = N by omega, show N + 3 - (0 + 1 + 1) = N + 1 by omega,
+    show N + 3 - (0 + 1) = N + 2 by omega, show N + 3 - 0 = N + 3 by omega,
+    show 0 + 1 + 1 + 1 = 3 by rfl, show 0 + 1 + 1 = 2 by rfl]
+  push_cast
   ring
+
+/-- Reflection `i ↦ p - i` combined with the expansion, for odd exponents `N + 3`. -/
+theorem refl (p N : ℕ) (hN : Even N) :
+    (p : ℤ) ^ 4 ∣ 2 * S p (N + 3) - ((N + 3 : ℕ) : ℤ) * p * S p (N + 2) +
+      ((N + 3).choose 2 : ℕ) * (p : ℤ) ^ 2 * S p (N + 1) -
+      ((N + 3).choose 3 : ℕ) * (p : ℤ) ^ 3 * S p N := by
+  have hr : ∑ i ∈ Ico 1 p, ((p : ℤ) - i) ^ (N + 3) = S p (N + 3) := by
+    have := sum_Ico_reflect (fun j => (j : ℤ) ^ (N + 3)) 1 (m := p) (n := p) (by omega)
+    rw [show p + 1 - p = 1 by omega, show p + 1 - 1 = p by omega] at this
+    rw [S, ← this]
+    apply sum_congr rfl
+    intro i hi
+    rw [mem_Ico] at hi
+    rw [Nat.cast_sub (by omega)]
+  have hd := dvd_sum (fun i (_ : i ∈ Ico 1 p) => expand (p : ℤ) (i : ℤ) N)
+  have ho3 : Odd (N + 3) := by rcases hN with ⟨r, hr⟩; exact ⟨r + 1, by omega⟩
+  have he2 : Even (N + 2) := by rcases hN with ⟨r, hr⟩; exact ⟨r + 1, by omega⟩
+  have ho1 : Odd (N + 1) := by rcases hN with ⟨r, hr⟩; exact ⟨r, by omega⟩
+  simp only [Odd.neg_pow ho3, Even.neg_pow he2, Odd.neg_pow ho1, Even.neg_pow hN,
+    sum_sub_distrib, sum_add_distrib, sum_neg_distrib, ← sum_mul, ← mul_sum, hr] at hd
+  have e : ∀ k, ∑ i ∈ Ico 1 p, (i : ℤ) ^ k = S p k := fun _ => rfl
+  simp only [e] at hd
+  obtain ⟨c, hc⟩ := hd
+  exact ⟨c, by linear_combination hc⟩
+
+theorem main (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
+    (p : ℤ) ^ 4 ∣
+      2 * (∑ i ∈ Finset.Ico 1 p, (i : ℤ) ^ (p - 2)) -
+        ((p : ℤ) - 2) * (p : ℤ) * (∑ i ∈ Finset.Ico 1 p, (i : ℤ) ^ (p - 3)) := by
+  have hodd : Odd p := hp.eq_two_or_odd'.resolve_left (by omega)
+  obtain ⟨N, hN⟩ : ∃ N, N = p - 5 := ⟨_, rfl⟩
+  have hNe : Even N := by rcases hodd with ⟨r, hr⟩; exact ⟨r - 2, by omega⟩
+  obtain ⟨M, hM⟩ : ∃ M, M = p - 7 := ⟨_, rfl⟩
+  have hMe : Even M := by rcases hodd with ⟨r, hr⟩; exact ⟨r - 3, by omega⟩
+  have h1 := refl p N hNe
+  have h2 := refl p M hMe
+  rw [show M + 3 = N + 1 by omega, show M + 2 = N by omega] at h2
+  have hSN : (p : ℤ) ∣ S p N := S_dvd hp (by omega) (by omega)
+  -- p² ∣ S (N + 1)
+  have hS1 : (p : ℤ) ^ 2 ∣ S p (N + 1) := by
+    have a : (p : ℤ) ^ 2 ∣ 2 * S p (N + 1) := by
+      have t1 : (p : ℤ) ^ 2 ∣ ((N + 1 : ℕ) : ℤ) * p * S p N := by
+        obtain ⟨c, hc⟩ := hSN; exact ⟨(N + 1 : ℕ) * c, by rw [hc]; ring⟩
+      have t2 : (p : ℤ) ^ 2 ∣ ((N + 1).choose 2 : ℕ) * (p : ℤ) ^ 2 * S p (M + 1) :=
+        ⟨((N + 1).choose 2 : ℕ) * S p (M + 1), by ring⟩
+      have t3 : (p : ℤ) ^ 2 ∣ ((N + 1).choose 3 : ℕ) * (p : ℤ) ^ 3 * S p M :=
+        ⟨((N + 1).choose 3 : ℕ) * p * S p M, by ring⟩
+      have t4 : (p : ℤ) ^ 2 ∣ (p : ℤ) ^ 4 := pow_dvd_pow _ (by omega)
+      have := (t4.trans h2)
+      obtain ⟨c, hc⟩ := (dvd_add (dvd_sub (dvd_add this t3) t2) t1)
+      exact ⟨c, by linear_combination hc⟩
+    have hc : IsCoprime ((p : ℤ) ^ 2) 2 := by
+      apply IsCoprime.pow_left
+      rw [Int.isCoprime_iff_gcd_eq_one]
+      have : Nat.Coprime p 2 := (Nat.coprime_primes hp Nat.prime_two).2 (by omega)
+      exact_mod_cast this
+    exact hc.dvd_of_dvd_mul_left a
+  have t2 : (p : ℤ) ^ 4 ∣ ((N + 3).choose 2 : ℕ) * (p : ℤ) ^ 2 * S p (N + 1) := by
+    obtain ⟨c, hc⟩ := hS1; exact ⟨((N + 3).choose 2 : ℕ) * c, by rw [hc]; ring⟩
+  have t3 : (p : ℤ) ^ 4 ∣ ((N + 3).choose 3 : ℕ) * (p : ℤ) ^ 3 * S p N := by
+    obtain ⟨c, hc⟩ := hSN; exact ⟨((N + 3).choose 3 : ℕ) * c, by rw [hc]; ring⟩
+  have := dvd_sub (dvd_add h1 t3) t2
+  rw [show p - 2 = N + 3 by omega, show p - 3 = N + 2 by omega]
+  have hp2 : (p : ℤ) - 2 = ((N + 3 : ℕ) : ℤ) := by push_cast; omega
+  rw [hp2]
+  change (p : ℤ) ^ 4 ∣ 2 * S p (N + 3) - ((N + 3 : ℕ) : ℤ) * p * S p (N + 2)
+  obtain ⟨c, hc⟩ := this
+  exact ⟨c, by linear_combination hc⟩
+
+end Q25A284760H1
+
+theorem OMA.solution : OMA.R_oeis_a284760_R1_H4_R2.H1 := Q25A284760H1.main

@@ -25,11 +25,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R2_H1_R2.H2 := by
     obtain ⟨⟨p, hp, q, hq, hpq, hLeq⟩, -⟩ := hmem
     subst hLeq
     have hpL : p ∈ affineSpan ℝ ({p, q} : Set ℝ²) := left_mem_affineSpan_pair _ _ _
-    have hqL : q ∈ affineSpan ℝ ({p, q} : Set ℝ²) := right_mem_affineSpan_pair _ _ _
     by_cases hpb : p = b
-    · subst hpb
-      refine Finset.mem_image.mpr ⟨(p, q), Finset.mem_product.mpr ⟨hb, hq⟩, ?_⟩
-      rfl
+    · aesop
     · refine Finset.mem_image.mpr ⟨(b, p), Finset.mem_product.mpr ⟨hb, hp⟩, ?_⟩
       exact affineSpan_pair_eq_of_mem_of_mem_of_ne hbL hpL (Ne.symm hpb)
   calc (L4.filter (fun L => ∃ b ∈ B, b ∈ L)).card

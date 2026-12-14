@@ -338,6 +338,9 @@
 "Erdos611.erdos_611.parts.ii": [
 "Erdos611.erdos_611.parts.ii.answer"
 ],
+"Erdos614.erdos_614": [
+"Erdos614.erdos_614.answer"
+],
 "Erdos616.erdos_616": [
 "Erdos616.erdos_616.answer"
 ],
@@ -632,8 +635,20 @@
 "OeisA116150.conjecture": [
 "OeisA116150.conjecture.answer"
 ],
+"OeisA53067.conjecture": [
+"OeisA53067.conjecture.answer"
+],
+"OeisA70518.conjecture": [
+"OeisA70518.conjecture.answer"
+],
 "OeisA71532.conjecture3_value": [
 "OeisA71532.conjecture3_value.answer"
+],
+"OeisA86766.conjecture1": [
+"OeisA86766.conjecture1.answer"
+],
+"OeisA86766.conjecture3": [
+"OeisA86766.conjecture3.answer"
 ],
 "OpenQuantumProblem13.mutuallyUnbiasedBases": [
 "OpenQuantumProblem13.mutuallyUnbiasedBases.answer"

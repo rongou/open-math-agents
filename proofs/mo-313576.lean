@@ -1,76 +1,56 @@
 import OMAStatements.S_mo_313576
 import Mathlib
 
-open Polynomial
+open Polynomial in
+theorem OMAH313576.deg_aux (d : ℕ) (hd : 2 ≤ d) (z y : ℂ) (hz : z ≠ 0) :
+    (C z * X ^ d + X - C y : ℂ[X]).natDegree = d := by
+  have h1 : (C z * X ^ d : ℂ[X]).natDegree = d := natDegree_C_mul_X_pow d z hz
+  have h2 : (X - C y : ℂ[X]).natDegree < d := by rw [natDegree_X_sub_C]; omega
+  rw [add_sub_assoc, natDegree_add_eq_left_of_natDegree_lt (by rw [h1]; exact h2), h1]
 
-theorem OMA.zset_eq (p : ℂ[X]) (hp : p ≠ 0) :
-    {x : ℂ | p.eval x = 0} = ((p.roots.toFinset : Finset ℂ) : Set ℂ) := by
+open Polynomial OMAH313576 in
+theorem OMAH313576.set_aux (d : ℕ) (hd : 2 ≤ d) (z y : ℂ) (hz : z ≠ 0) :
+    {x : ℂ | z * x ^ d + x = y} = ↑((C z * X ^ d + X - C y : ℂ[X]).roots.toFinset) := by
+  have hp : (C z * X ^ d + X - C y : ℂ[X]) ≠ 0 := by
+    intro h; have := deg_aux d hd z y hz; rw [h, natDegree_zero] at this; omega
   ext x
-  simp [Multiset.mem_toFinset, mem_roots hp]
+  simp [mem_roots hp, sub_eq_zero]
 
-theorem OMA.ncard_le (p : ℂ[X]) (hp : p ≠ 0) :
-    {x : ℂ | p.eval x = 0}.ncard ≤ p.natDegree := by
-  rw [OMA.zset_eq p hp, Set.ncard_coe_finset]
-  exact (Multiset.toFinset_card_le _).trans (card_roots' p)
-
-theorem OMA.natDeg (k : ℕ) (z y : ℂ) (hz : z ≠ 0) :
-    (C z * X ^ (k + 2) + (X - C y)).natDegree = k + 2 := by
-  rw [natDegree_add_eq_left_of_natDegree_lt]
-  · exact natDegree_C_mul_X_pow _ _ hz
-  · rw [natDegree_C_mul_X_pow _ _ hz, natDegree_X_sub_C]
-    omega
-
-theorem OMA.ne0 (k : ℕ) (z y : ℂ) (hz : z ≠ 0) :
-    (C z * X ^ (k + 2) + (X - C y)) ≠ 0 := by
-  intro h
-  have := OMA.natDeg k z y hz
-  rw [h, natDegree_zero] at this
-  omega
-
+open Polynomial OMAH313576 in
 theorem OMA.solution : type_of% @OMA.S_mo_313576.main := by
   intro d hd
-  obtain ⟨k, rfl⟩ : ∃ k, d = k + 2 := ⟨d - 2, by omega⟩
-  refine ⟨?_, ?_⟩
-  · simp only [zero_mul, zero_add]
-    exact Function.bijective_id
-  intro z hz
-  refine ⟨?_, ?_⟩
-  · intro y
-    have h := OMA.ncard_le _ (OMA.ne0 k z y hz)
-    rw [OMA.natDeg k z y hz] at h
-    convert h using 3
-    simp [sub_eq_zero, add_sub_assoc', ← add_sub_assoc]
-  · set p : ℂ[X] := C z * X ^ (k + 2) + (X - C 0) with hpdef
-    have hp : p ≠ 0 := OMA.ne0 k z 0 hz
-    have hdeg : p.natDegree = k + 2 := OMA.natDeg k z 0 hz
-    have hset : {x : ℂ | z * x ^ (k + 2) + x = 0} = {x : ℂ | p.eval x = 0} := by
-      ext x; simp [hpdef]
-    rw [hset, OMA.zset_eq p hp, Set.ncard_coe_finset]
+  refine ⟨?_, fun z hz => ⟨fun y => ?_, ?_⟩⟩
+  · simp only [zero_mul, zero_add]; exact Function.bijective_id
+  · rw [set_aux d hd z y hz, Set.ncard_coe_finset]
+    calc _ ≤ Multiset.card (C z * X ^ d + X - C y : ℂ[X]).roots := Multiset.toFinset_card_le _
+      _ ≤ _ := card_roots' _
+      _ = d := deg_aux d hd z y hz
+  · rw [set_aux d hd z 0 hz, Set.ncard_coe_finset]
+    set p : ℂ[X] := C z * X ^ d + X - C 0
+    have hp : p ≠ 0 := by
+      have := deg_aux d hd z 0 hz
+      intro h; change p.natDegree = d at this; rw [h, natDegree_zero] at this; omega
     have hnd : p.roots.Nodup := by
-      classical
       rw [Multiset.nodup_iff_count_le_one]
-      intro a
+      intro t
       rw [count_roots]
       by_contra hc
-      rw [not_le] at hc
-      rw [one_lt_rootMultiplicity_iff_isRoot hp] at hc
-      obtain ⟨h1, h2⟩ := hc
-      simp only [hpdef, IsRoot, eval_add, eval_mul, eval_C, eval_pow, eval_X, eval_sub,
-        sub_zero, derivative_add, derivative_mul, derivative_C, derivative_X_pow,
-        derivative_sub, derivative_X, zero_mul, zero_add, map_zero] at h1 h2
-      push_cast at h2
-      by_cases ha : a = 0
-      · subst ha
-        simp at h2
-      · have e1 : a * (z * a ^ (k + 1) + 1) = 0 := by
-          rw [← h1]; ring
-        have e2 : z * a ^ (k + 1) = -1 := by
-          have := (mul_eq_zero.mp e1).resolve_left ha
-          linear_combination this
-        have : z * (((k:ℂ) + 2) * a ^ (k + 1)) + 1 = 0 := by
-          simpa using h2
-        have h3 : ((k:ℂ) + 1) = 0 := by
-          linear_combination -this + ((k:ℂ) + 2) * e2
-        have : ((k + 1 : ℕ) : ℂ) = 0 := by push_cast; exact h3
-        exact absurd (Nat.cast_eq_zero.mp this) (by omega)
-    rw [Multiset.toFinset_card_of_nodup hnd, IsAlgClosed.card_roots_eq_natDegree, hdeg]
+      push Not at hc
+      obtain ⟨h1, h2⟩ := (one_lt_rootMultiplicity_iff_isRoot hp).mp hc
+      simp [p] at h1 h2
+      rw [derivative_X_pow, eval_mul, eval_C, eval_pow, eval_X] at h2
+      have hd1 : d = (d - 1) + 1 := by omega
+      have e : t ^ d = t ^ (d - 1) * t := by rw [← pow_succ, ← hd1]
+      have ht : (((d - 1 : ℕ) : ℂ)) * t = 0 := by
+        have hc' : ((d : ℂ)) = ((d - 1 : ℕ) : ℂ) + 1 := by rw [hd1]; push_cast; simp
+        rw [hc'] at h2
+        linear_combination (-t) * h2 + (((d - 1 : ℕ) : ℂ) + 1) * h1 - (z * (((d - 1 : ℕ) : ℂ) + 1)) * e
+      have hd2 : (((d - 1 : ℕ) : ℂ)) ≠ 0 := by exact_mod_cast (show d - 1 ≠ 0 by omega)
+      have ht0 : t = 0 := by
+        rcases mul_eq_zero.mp ht with h | h
+        · exact absurd h hd2
+        · exact h
+      rw [ht0, zero_pow (by omega)] at h2
+      simp at h2
+    rw [Multiset.toFinset_card_of_nodup hnd, IsAlgClosed.card_roots_eq_natDegree]
+    exact deg_aux d hd z 0 hz

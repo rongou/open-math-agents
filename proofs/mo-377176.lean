@@ -1,160 +1,105 @@
 import OMAStatements.S_mo_377176
+import Mathlib
 
-namespace OMA.Mo377176
-
+namespace W271A
 open OMA.S_mo_377176
-open scoped Topology
 
-abbrev A := Multiplicative ℕ
+def X : Type := Equiv.Perm (Fin 3)
+instance : Group X := inferInstanceAs (Group (Equiv.Perm (Fin 3)))
+instance : TopologicalSpace X := ⊤
+instance : ContinuousMul X := ⟨continuous_top⟩
+def Y : Type := ℤˣ
+instance : CommGroup Y := inferInstanceAs (CommGroup ℤˣ)
+instance : TopologicalSpace Y := ⊤
+instance : ContinuousMul Y := ⟨continuous_top⟩
 
-def H := (A × A) × ℝ
+def c : X := finRotate 3
 
-instance : TopologicalSpace H :=
-  inferInstanceAs (TopologicalSpace ((A × A) × ℝ))
+def m1 : Y := (-1 : ℤˣ)
 
-def base (x : H) : A × A := Prod.fst x
+def p : X →ₜ* Y := { toMonoidHom := (Equiv.Perm.sign : Equiv.Perm (Fin 3) →* ℤˣ), continuous_toFun := continuous_top }
 
-def height (x : H) : ℝ := Prod.snd x
+theorem key : ∀ t : Equiv.Perm (Fin 3), t * finRotate 3 = finRotate 3 * t →
+    Equiv.Perm.sign t = 1 := by decide
 
-def point (q : A × A) (z : ℝ) : H := (q, z)
+theorem sign_c : Equiv.Perm.sign (finRotate 3) = 1 := by decide
 
-noncomputable def twist (q r : A × A) : ℝ :=
-  (q.1.toAdd : ℝ) * (r.2.toAdd : ℝ)
-
-noncomputable def product (x y : H) : H :=
-  point (base x * base y) (height x + height y + twist (base x) (base y))
-
-noncomputable instance : Monoid H where
-  one := point 1 0
-  mul := product
-  one_mul x := by
-    change point (1 * base x) (0 + height x + twist 1 (base x)) = x
-    simp only [twist, Prod.fst_one, toAdd_one, Nat.cast_zero, one_mul, zero_add,
-      zero_mul, add_zero]
-    rfl
-  mul_one x := by
-    change point (base x * 1) (height x + 0 + twist (base x) 1) = x
-    simp only [twist, Prod.snd_one, toAdd_one, Nat.cast_zero, mul_one, add_zero, mul_zero]
-    rfl
-  mul_assoc x y z := by
-    change
-      point ((base x * base y) * base z)
-        (height x + height y + twist (base x) (base y) + height z +
-          twist (base x * base y) (base z)) =
-      point (base x * (base y * base z))
-        (height x + (height y + height z + twist (base y) (base z)) +
-          twist (base x) (base y * base z))
-    rw [mul_assoc]
-    congr 1
-    simp only [twist, Prod.fst_mul, Prod.snd_mul, toAdd_mul, Nat.cast_add]
-    ring
-
-theorem continuous_base : Continuous base := continuous_fst
-
-theorem continuous_height : Continuous height := continuous_snd
-
-instance : ContinuousMul H where
-  continuous_mul := by
-    change Continuous ((fun xy =>
-      (base xy.1 * base xy.2, height xy.1 + height xy.2 +
-        ((base xy.1).1.toAdd : ℝ) * ((base xy.2).2.toAdd : ℝ))) : H × H → (A × A) × ℝ)
-    have hc : Continuous (fun a : A => (a.toAdd : ℝ)) := continuous_of_discreteTopology
-    exact ((continuous_base.comp continuous_fst).mul (continuous_base.comp continuous_snd)).prodMk
-      (((continuous_height.comp continuous_fst).add (continuous_height.comp continuous_snd)).add
-        ((hc.comp ((continuous_base.comp continuous_fst).fst)).mul
-          (hc.comp ((continuous_base.comp continuous_snd).snd))))
-
-noncomputable def projection : H →ₜ* (A × A) where
-  toFun := base
-  map_one' := rfl
-  map_mul' _ _ := rfl
-  continuous_toFun := continuous_base
-
-theorem projection_acyclic : AcyclicFibration projection := by
-  intro n u v h
-  have hi : Topology.IsClosedEmbedding (inclusion n) := by
-    apply Topology.IsClosedEmbedding.of_comp Topology.IsEmbedding.subtypeVal
-    exact Metric.isClosed_sphere.isClosedEmbedding_subtypeVal
-  obtain ⟨g, hg⟩ := (ContinuousMap.mk height continuous_height |>.comp u).exists_extension' hi
-  let l : C(Disk n, H) := ⟨fun d => point (v d) (g d), v.continuous.prodMk g.continuous⟩
-  refine ⟨l, ?_, rfl⟩
-  apply ContinuousMap.ext
-  intro b
-  have hb := congrArg (fun f : C(Boundary n, A × A) => f b) h
-  have hz := congrFun hg b
-  change point (v (inclusion n b)) (g (inclusion n b)) = u b
-  change base (u b) = v (inclusion n b) at hb
-  change g (inclusion n b) = height (u b) at hz
-  rw [← hb, hz]
-  rfl
-
-theorem acyclic_surjective {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
-    [Monoid X] [Monoid Y] (p : X →ₜ* Y) (hp : AcyclicFibration p) :
-    Function.Surjective p := by
+theorem surj {A B : Type} [TopologicalSpace A] [TopologicalSpace B] [Monoid A] [Monoid B]
+    (q : A →ₜ* B) (h : AcyclicFibration q) : Function.Surjective q := by
   intro y
-  have empty (b : Boundary 0) : False := by
-    have hb : b.val = 0 := Subsingleton.elim _ _
-    have hd := Metric.mem_sphere.mp b.property
-    rw [hb, dist_self] at hd
-    norm_num at hd
-  obtain ⟨l, _, hl⟩ := hp 0 (ContinuousMap.const _ 1) (ContinuousMap.const _ y)
-    (ContinuousMap.ext fun b => (empty b).elim)
-  let o : Disk 0 := ⟨0, Metric.mem_closedBall_self (by norm_num)⟩
-  exact ⟨l o, congrArg (fun f : C(Disk 0, Y) => f o) hl⟩
+  have hb : IsEmpty (Boundary 0) := by
+    constructor
+    intro b
+    have h1 := b.2
+    rw [Metric.mem_sphere, Subsingleton.elim b.1 0, dist_self] at h1
+    exact zero_ne_one h1
+  obtain ⟨l, -, hl⟩ := h 0 (ContinuousMap.const _ 1) (ContinuousMap.const _ y)
+    (by ext b; exact isEmptyElim b)
+  refine ⟨l ⟨0, by simp⟩, ?_⟩
+  have := congrArg (fun f => f ⟨0, by simp⟩) hl
+  simpa using this
 
-theorem cofibrant_A : Cofibrant A := by
-  intro X Y _ _ _ _ _ _ p hp u v _
-  let gen : A := Multiplicative.ofAdd 1
-  obtain ⟨a, ha⟩ := acyclic_surjective p hp (v gen)
-  let l : A →ₜ* X :=
-    { toFun := fun n => a ^ n.toAdd
-      map_one' := pow_zero a
-      map_mul' := fun m n => pow_add a m.toAdd n.toAdd
-      continuous_toFun := continuous_of_discreteTopology }
-  refine ⟨l, ?_, ?_⟩
-  · apply ContinuousMonoidHom.ext
-    intro x
-    rw [Subsingleton.elim x 1, map_one, map_one]
-  · apply ContinuousMonoidHom.ext
-    intro n
-    have hgen : gen ^ n.toAdd = n := by
-      apply Multiplicative.toAdd.injective
-      simp [gen, toAdd_pow]
-    change p (a ^ n.toAdd) = v n
-    rw [map_pow, ha, ← map_pow, hgen]
+theorem hp : AcyclicFibration p := by
+  intro n u v h
+  have hs : Function.Surjective (Equiv.Perm.sign : Equiv.Perm (Fin 3) → ℤˣ) :=
+    Equiv.Perm.sign_surjective (Fin 3)
+  have ex : ∀ d : Disk n, ∃ x : X, p x = v d ∧
+      ∀ hd : d.1 ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, x = u ⟨d.1, hd⟩ := by
+    intro d
+    by_cases hd : d.1 ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1
+    · refine ⟨u ⟨d.1, hd⟩, ?_, fun _ => rfl⟩
+      have := congrArg (fun f => f ⟨d.1, hd⟩) h
+      simp only [ContinuousMap.comp_apply] at this
+      exact this.trans (congrArg v (Subtype.ext rfl))
+    · exact ⟨(hs (v d)).choose, (hs (v d)).choose_spec, fun h' => absurd h' hd⟩
+  refine ⟨⟨fun d => (ex d).choose, continuous_top⟩, ?_, ?_⟩
+  · ext b
+    exact ((ex ((inclusion n) b)).choose_spec.2 b.2).trans rfl
+  · ext d
+    exact (ex d).choose_spec.1
 
-noncomputable def side : (PUnit × A) →ₜ* H where
-  toFun x := point (1, x.2) 0
-  map_one' := rfl
-  map_mul' x y := by
-    change point (1, x.2 * y.2) 0 =
-      point (1 * 1, x.2 * y.2) (0 + 0 + twist (1, x.2) (1, y.2))
-    simp [twist]
-  continuous_toFun := continuous_of_discreteTopology
+theorem cofib_nat : Cofibrant (Multiplicative ℕ) := by
+  intro A B _ _ _ _ _ _ q hq u v huv
+  obtain ⟨x, hx⟩ := surj q hq (v (Multiplicative.ofAdd 1))
+  refine ⟨{ toMonoidHom := powersHom A x, continuous_toFun := continuous_of_discreteTopology }, ?_, ?_⟩
+  · ext a
+    rw [Subsingleton.elim a 1, map_one, map_one]
+  · ext n
+    induction n using Multiplicative.rec with
+    | ofAdd k =>
+      simp only [ContinuousMonoidHom.comp_toFun]
+      show q (x ^ k) = v (Multiplicative.ofAdd k)
+      rw [map_pow, hx, ← map_pow, ← ofAdd_nsmul, smul_eq_mul, mul_one]
 
-end OMA.Mo377176
+end W271A
 
-open OMA.S_mo_377176 OMA.Mo377176
-
+open OMA.S_mo_377176 W271A in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_377176.main) := by
-  intro claim
-  let i : PUnit →ₜ* A := 1
-  let j := i.prodMap (ContinuousMonoidHom.id A)
-  have hc : Cofibration j := claim PUnit A A i cofibrant_A cofibrant_A
-  have square : projection.comp side = (ContinuousMonoidHom.id (A × A)).comp j := rfl
-  obtain ⟨l, _, hl⟩ :=
-    hc H (A × A) projection projection_acyclic side (ContinuousMonoidHom.id _) square
-  let gen : A := Multiplicative.ofAdd 1
-  let x : H := l (gen, 1)
-  let y : H := l (1, gen)
-  have hx : base x = (gen, 1) := congrArg (fun f : (A × A) →ₜ* (A × A) => f (gen, 1)) hl
-  have hy : base y = (1, gen) := congrArg (fun f : (A × A) →ₜ* (A × A) => f (1, gen)) hl
-  have hxy : x * y = y * x := by
-    change l (gen, 1) * l (1, gen) = l (1, gen) * l (gen, 1)
-    rw [← map_mul, ← map_mul, mul_comm]
-  have h := congrArg height hxy
-  change height x + height y + twist (base x) (base y) =
-    height y + height x + twist (base y) (base x) at h
-  rw [hx, hy] at h
-  norm_num [twist, gen] at h
-  linarith
+  intro h
+  let u : PUnit.{1} × Multiplicative ℕ →ₜ* X :=
+    { toMonoidHom := (powersHom X c).comp (MonoidHom.snd PUnit.{1} _), continuous_toFun := continuous_top }
+  let v : Multiplicative ℕ × Multiplicative ℕ →ₜ* Y :=
+    { toMonoidHom := (powersHom Y m1).comp (MonoidHom.fst _ _), continuous_toFun := continuous_top }
+  have huv : p.comp u = v.comp ((1 : PUnit.{1} →ₜ* Multiplicative ℕ).prodMap
+      (ContinuousMonoidHom.id (Multiplicative ℕ))) := by
+    ext ⟨a, n⟩
+    change Equiv.Perm.sign ((finRotate 3) ^ (Multiplicative.toAdd n)) =
+      m1 ^ (Multiplicative.toAdd ((1 : PUnit →ₜ* Multiplicative ℕ) a))
+    rw [map_pow, sign_c, one_pow]
+    rfl
+  obtain ⟨l, hl1, hl2⟩ := h PUnit (Multiplicative ℕ) (Multiplicative ℕ) 1 cofib_nat cofib_nat
+    X Y p hp u v huv
+  have hw : l (1, Multiplicative.ofAdd 1) = c := by
+    have := congrArg (fun f => f ((), Multiplicative.ofAdd 1)) hl1
+    simp only [ContinuousMonoidHom.comp_toFun] at this
+    exact this.trans (pow_one c)
+  have ht : p (l (Multiplicative.ofAdd 1, 1)) = m1 := by
+    have := congrArg (fun f => f (Multiplicative.ofAdd 1, 1)) hl2
+    simp only [ContinuousMonoidHom.comp_toFun] at this
+    exact this.trans (pow_one m1)
+  have hcomm : l (Multiplicative.ofAdd 1, 1) * c = c * l (Multiplicative.ofAdd 1, 1) := by
+    rw [← hw, ← map_mul, ← map_mul]
+    congr 1
+  have := key _ hcomm
+  have h2 : (1 : ℤˣ) = -1 := this.symm.trans ht
+  exact absurd h2 (by decide)

@@ -21,16 +21,14 @@ theorem chi_even (χ : DirichletCharacter ℂ 4) (m : ℕ) : χ ((2 * m : ℕ) :
 
 theorem chi_odd (χ : DirichletCharacter ℂ 4) (hχ : χ (-1) = -1) (m : ℕ) :
     χ ((2 * m + 1 : ℕ) : ZMod 4) = (-1) ^ m := by
-  have h4 : (4 : ZMod 4) = 0 := by decide
-  rcases Nat.even_or_odd' m with ⟨j, rfl | rfl⟩
-  · have e : ((2 * (2 * j) + 1 : ℕ) : ZMod 4) = 1 := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have e : ((2 * (m + 1) + 1 : ℕ) : ZMod 4) = -1 * ((2 * m + 1 : ℕ) : ZMod 4) := by
       push_cast
-      linear_combination (j : ZMod 4) * h4
-    rw [e, map_one, pow_mul, neg_one_sq, one_pow]
-  · have e : ((2 * (2 * j + 1) + 1 : ℕ) : ZMod 4) = -1 := by
-      push_cast
-      linear_combination ((j : ZMod 4) + 1) * h4
-    rw [e, hχ, pow_succ, pow_mul, neg_one_sq, one_pow, one_mul]
+      linear_combination ((m : ZMod 4) + 1) * (by decide : (4 : ZMod 4) = 0)
+    rw [e, map_mul, hχ, ih]
+    ring
 
 theorem partial_even (χ : DirichletCharacter ℂ 4) (hχ : χ (-1) = -1) (m : ℕ) :
     partialL χ (2 * m)
@@ -70,11 +68,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_226067.main := by
   refine ⟨hlim, fun h2 => ?_⟩
   have heq := tendsto_nhds_unique hlim h2
   have hreal : Real.pi / 4 = Real.pi / (2 * Real.sqrt 2) := by exact_mod_cast heq
-  have hs : Real.sqrt 2 = 2 := by
-    have hpi := Real.pi_pos
-    have hs0 : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-    rw [div_eq_div_iff (by norm_num) (by positivity)] at hreal
-    nlinarith
-  have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hpi := Real.pi_pos
+  rw [div_eq_div_iff (by norm_num) (by positivity)] at hreal
+  have hs := mul_left_cancel₀ hpi.ne' (show Real.pi * Real.sqrt 2 = Real.pi * 2 by linarith)
+  have hsq := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
   rw [hs] at hsq
   norm_num at hsq

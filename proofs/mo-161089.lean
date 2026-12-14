@@ -1,13 +1,13 @@
 import OMAStatements.S_mo_161089
 open OMA.S_mo_161089 Matrix
 
-private lemma balance_eq (a : ℝ) (p : Fin 3 → ℝ) : Balance a p ↔
+lemma bal (a : ℝ) (p : Fin 3 → ℝ) : Balance a p ↔
     p 0 * (p 1+p 2) = 0 ∧ p 1 * (p 0+p 2) = p 0*a ∧ p 2 * (p 0+p 1) = 0 := by
   simp [Balance,Fin.forall_fin_succ, vecMul, dotProduct, Fin.sum_univ_three, A, B]
 
 theorem OMA.solution : type_of% @OMA.S_mo_161089.main := by
   intro a ha p hp
-  rw [balance_eq]
+  rw [bal]
   constructor
   · rintro ⟨h0,h1,h2⟩
     have hx : p 0 = 0 := by
@@ -16,9 +16,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_161089.main := by
       · have hy : p 1 = 0 := by linarith [hp 1, hp 2]
         rw [hy, zero_mul] at h1
         exact (mul_eq_zero.mp h1.symm).resolve_right ha.ne'
-    refine ⟨hx, ?_⟩
     rw [hx, zero_add, zero_mul] at h1
-    exact mul_eq_zero.mp h1
-  · rintro ⟨hx,hy | hz⟩
-    · simp [hx,hy]
-    · simp [hx,hz]
+    exact ⟨hx, mul_eq_zero.mp h1⟩
+  · rintro ⟨hx, hy | hz⟩ <;> simp_all

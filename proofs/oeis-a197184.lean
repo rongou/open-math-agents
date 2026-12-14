@@ -65,20 +65,17 @@ theorem eqn (p : ℚ[X]) (a : ℚ) (n : ℕ)
   rw [e]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero]
   have a1 : ((1 + (k + 1)).choose (k + 1) : ℚ) = (k : ℚ) + 2 := by
-    rw [show 1 + (k + 1) = (k + 1) + 1 by ring, ch1]; push_cast; ring
+    rw [Nat.add_comm 1, ch1]; push_cast; ring
   have a2 : ((2 + (k + 1)).choose (k + 1) : ℚ) = ((k : ℚ) + 2) * (k + 3) / 2 := by
-    rw [show 2 + (k + 1) = (k + 1) + 2 by ring, ch2]; push_cast; ring
+    rw [Nat.add_comm 2, ch2]; push_cast; ring
   have a3 : ((3 + (k + 1)).choose (k + 1) : ℚ) = ((k : ℚ) + 2) * (k + 3) * (k + 4) / 6 := by
-    rw [show 3 + (k + 1) = (k + 1) + 3 by ring, ch3]; push_cast; ring
+    rw [Nat.add_comm 3, ch3]; push_cast; ring
   have a4 : ((4 + (k + 1)).choose (k + 1) : ℚ)
       = ((k : ℚ) + 2) * (k + 3) * (k + 4) * (k + 5) / 24 := by
-    rw [show 4 + (k + 1) = (k + 1) + 4 by ring, ch4]; push_cast; ring
+    rw [Nat.add_comm 4, ch4]; push_cast; ring
   rw [a1, a2, a3, a4]
-  rw [show 0 + (k + 1) = k + 1 by ring, show 1 + (k + 1) = k + 2 by ring,
-    show 2 + (k + 1) = k + 3 by ring, show 3 + (k + 1) = k + 4 by ring,
-    show 4 + (k + 1) = k + 5 by ring]
   simp
-  ring
+  ring_nf
 
 theorem deg_lt (p : ℚ[X]) (a : ℚ) (n : ℕ) (hn : 1 ≤ n)
     (h : (X + 2) * p - p.comp (X - 1) = X ^ n - C a) : p.natDegree < n := by
@@ -95,9 +92,7 @@ theorem deg_lt (p : ℚ[X]) (a : ℚ) (n : ℕ) (hn : 1 ≤ n)
   have c0 : (p.comp (X - 1)).coeff (p.natDegree + 1) = 0 := by
     apply coeff_eq_zero_of_natDegree_lt
     have h1 := natDegree_comp_le (p := p) (q := (X - 1 : ℚ[X]))
-    have h2 : (X - 1 : ℚ[X]).natDegree = 1 := by
-      have := natDegree_X_sub_C (1 : ℚ)
-      simpa using this
+    have h2 : (X - 1 : ℚ[X]).natDegree = 1 := by simpa using natDegree_X_sub_C (1 : ℚ)
     rw [h2] at h1
     omega
   have c1 : p.coeff (p.natDegree + 1) = 0 :=
@@ -127,9 +122,7 @@ theorem exists_aux : ∀ d : ℕ, ∀ q : ℚ[X], q.natDegree ≤ d →
       have c0 : ((X ^ d : ℚ[X]).comp (X - 1)).coeff (d + 1) = 0 := by
         apply coeff_eq_zero_of_natDegree_lt
         have h1 := natDegree_comp_le (p := (X ^ d : ℚ[X])) (q := (X - 1 : ℚ[X]))
-        have h2 : (X - 1 : ℚ[X]).natDegree = 1 := by
-          have := natDegree_X_sub_C (1 : ℚ)
-          simpa using this
+        have h2 : (X - 1 : ℚ[X]).natDegree = 1 := by simpa using natDegree_X_sub_C (1 : ℚ)
         rw [h2, natDegree_X_pow] at h1
         omega
       rw [c0]
@@ -146,9 +139,7 @@ theorem exists_aux : ∀ d : ℕ, ∀ q : ℚ[X], q.natDegree ≤ d →
         rw [natDegree_X_pow]
         omega
       · have h1 := natDegree_comp_le (p := (X ^ d : ℚ[X])) (q := (X - 1 : ℚ[X]))
-        have h2 : (X - 1 : ℚ[X]).natDegree = 1 := by
-          have := natDegree_X_sub_C (1 : ℚ)
-          simpa using this
+        have h2 : (X - 1 : ℚ[X]).natDegree = 1 := by simpa using natDegree_X_sub_C (1 : ℚ)
         rw [h2, natDegree_X_pow] at h1
         omega
     have hq' : (q - C (q.coeff (d + 1)) * w).natDegree ≤ d := by
@@ -189,8 +180,7 @@ open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_oeis_a197184.main := by
   intro n hn
   refine ⟨?_, ?_⟩
-  · obtain ⟨p, a, h⟩ := A197184Proof.exists_aux n (X ^ n) (by rw [natDegree_X_pow])
-    exact ⟨p, a, h⟩
+  · exact A197184Proof.exists_aux n (X ^ n) (by rw [natDegree_X_pow])
   intro p a h
   have hd := A197184Proof.deg_lt p a n hn h
   have hz : ∀ i, n ≤ i → p.coeff i = 0 := fun i hi =>
@@ -201,27 +191,26 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a197184.main := by
     have e := E m (by omega)
     rw [if_pos rfl, hz (m + 1) (by omega), hz (m + 2) (by omega), hz (m + 3) (by omega),
       hz (m + 4) (by omega), hz (m + 5) (by omega)] at e
-    rw [show m + 1 - 1 = m by omega]
+    rw [Nat.add_sub_cancel]
     linear_combination e
   have h2 : 2 ≤ n → p.coeff (n - 2) = -1 := by
     intro hn2
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
     have e := E m (by omega)
-    rw [show m + 2 - 1 = m + 1 by omega] at h1
+    simp only [Nat.reduceSubDiff] at h1
     rw [if_neg (by omega), h1, hz (m + 2) (by omega), hz (m + 3) (by omega),
       hz (m + 4) (by omega), hz (m + 5) (by omega)] at e
-    rw [show m + 2 - 2 = m by omega]
+    rw [Nat.add_sub_cancel]
     linear_combination e
   have h3 : 3 ≤ n → p.coeff (n - 3) = -((n : ℚ) - 2) := by
     intro hn3
     have h2 := h2 (by omega)
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
     have e := E m (by omega)
-    rw [show m + 3 - 1 = m + 2 by omega] at h1
-    rw [show m + 3 - 2 = m + 1 by omega] at h2
+    simp only [Nat.reduceSubDiff] at h1 h2
     rw [if_neg (by omega), h1, h2, hz (m + 3) (by omega),
       hz (m + 4) (by omega), hz (m + 5) (by omega)] at e
-    rw [show m + 3 - 3 = m by omega]
+    rw [Nat.add_sub_cancel]
     push_cast
     linear_combination e
   have h4 : 4 ≤ n → p.coeff (n - 4) = (OMA.S_oeis_a197184.A055998 (n - 2) : ℚ) := by
@@ -230,9 +219,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a197184.main := by
     have h3 := h3 (by omega)
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
     have e := E m (by omega)
-    rw [show m + 4 - 1 = m + 3 by omega] at h1
-    rw [show m + 4 - 2 = m + 2 by omega] at h2
-    rw [show m + 4 - 3 = m + 1 by omega] at h3
+    simp only [Nat.reduceSubDiff] at h1 h2 h3
     push_cast at h3
     rw [if_neg (by omega), h1, h2, h3, hz (m + 4) (by omega), hz (m + 5) (by omega)] at e
     rw [show m + 4 - 4 = m by omega, show m + 4 - 2 = m + 2 by omega]
@@ -246,15 +233,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a197184.main := by
     have h4 := h4 (by omega)
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
     have e := E m (by omega)
-    rw [show m + 5 - 1 = m + 4 by omega] at h1
-    rw [show m + 5 - 2 = m + 3 by omega] at h2
-    rw [show m + 5 - 3 = m + 2 by omega] at h3
+    simp only [Nat.reduceSubDiff] at h1 h2 h3
     rw [show m + 5 - 4 = m + 1 by omega, show m + 5 - 2 = (m + 1) + 2 by omega] at h4
     unfold OMA.S_oeis_a197184.A055998 at h4
     rw [A197184Proof.div2] at h4
     push_cast at h3 h4
     rw [if_neg (by omega), h1, h2, h3, h4, hz (m + 5) (by omega)] at e
-    rw [show m + 5 - 5 = m by omega]
+    rw [Nat.add_sub_cancel]
     push_cast
     linear_combination e
   have h6 : 6 ≤ n →
@@ -266,16 +251,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a197184.main := by
     have h5 := h5 (by omega)
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
     have e := E m (by omega)
-    rw [show m + 6 - 1 = m + 5 by omega] at h1
-    rw [show m + 6 - 2 = m + 4 by omega] at h2
-    rw [show m + 6 - 3 = m + 3 by omega] at h3
+    simp only [Nat.reduceSubDiff] at h1 h2 h3 h5
     rw [show m + 6 - 4 = m + 2 by omega, show m + 6 - 2 = (m + 2) + 2 by omega] at h4
-    rw [show m + 6 - 5 = m + 1 by omega] at h5
     unfold OMA.S_oeis_a197184.A055998 at h4
     rw [A197184Proof.div2] at h4
     push_cast at h3 h4 h5
     rw [if_neg (by omega), h1, h2, h3, h4, h5] at e
-    rw [show m + 6 - 6 = m by omega]
+    rw [Nat.add_sub_cancel]
     push_cast
     linear_combination e
   exact ⟨hd, h1, h2, h3, h4, h5, h6⟩

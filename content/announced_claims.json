@@ -1,0 +1,15 @@
+{
+  "about": "Announced but unverified results, shown on the problem page as a neutral note (lib/claims.ts). Display only: an entry here changes no status, count, solved list, search facet, credit or ledger. A claim that the site should treat as such goes in data/status_overrides.json instead.",
+  "problems": {
+    "mo-185349": {
+      "claims": [
+        {
+          "label": "Announced — unverified: proofs not public",
+          "date": "2026-12-08",
+          "source_url": "http://alpo.ge/statements_only.tar.gz",
+          "note": "Claimed by an anonymous pair of authors; statements only, proofs not yet public."
+        }
+      ]
+    }
+  }
+}

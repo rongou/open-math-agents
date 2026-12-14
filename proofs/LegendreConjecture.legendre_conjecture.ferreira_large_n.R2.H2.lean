@@ -7,42 +7,34 @@ import Mathlib
 namespace OMAE_Leg
 open Finset
 
-lemma big (n : ℕ) (hn : 10 ≤ n) : (2 * n + 1) ^ 3 < n ^ 4 := by
+lemma big (n : ℕ) (hn : 10 ≤ n) : (2 * n + 1) ^ 3 < (n ^ 2) ^ 2 := by
   have h1 : (10 * (2 * n + 1)) ^ 3 ≤ (21 * n) ^ 3 := Nat.pow_le_pow_left (by omega) 3
   have h2 : 10 * n ^ 3 ≤ n * n ^ 3 := Nat.mul_le_mul_right _ hn
-  have h3 : 0 < n ^ 3 := by positivity
   rw [mul_pow, mul_pow] at h1
-  have : n * n ^ 3 = n ^ 4 := by ring
-  nlinarith
+  nlinarith [pow_pos (show 0 < n by omega) 3, pow_succ n 3]
 
 lemma key (n p q k : ℕ) (hn : 10 ≤ n) (hk : 2 ≤ k) (hpq : p < q)
     (h1 : n ^ 2 < p ^ k) (h2 : q ^ k < (n + 1) ^ 2) : False := by
   rcases Nat.lt_or_ge k 3 with hk3 | hk3
   · obtain rfl : k = 2 := by omega
-    have : n < p := by
-      by_contra hc; push Not at hc
-      have := Nat.pow_le_pow_left hc 2; omega
-    have : (n + 1) ^ 2 ≤ q ^ 2 := Nat.pow_le_pow_left (by omega) 2
+    have := (Nat.pow_lt_pow_iff_left two_ne_zero).1 h1
+    have := Nat.pow_le_pow_left (show n + 1 ≤ q by omega) 2
     omega
-  · have hq : 1 ≤ q := by omega
+  · obtain ⟨r, rfl⟩ : ∃ r, q = r + 1 := ⟨q - 1, by omega⟩
     obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    have hp : p ^ (j + 1) ≤ (q - 1) ^ (j + 1) := Nat.pow_le_pow_left (by omega) _
-    have hq1 : (q - 1) ^ (j + 1) ≤ (q - 1) * q ^ j := by
-      rw [pow_succ']; exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _)
-    have hqq : (q - 1) * q ^ j + q ^ j = q ^ (j + 1) := by
-      obtain ⟨r, rfl⟩ : ∃ r, q = r + 1 := ⟨q - 1, by omega⟩
-      simp only [Nat.add_sub_cancel, pow_succ]; ring
-    have hdiff : q ^ j < 2 * n + 1 := by
+    have hp : p ^ (j + 1) ≤ r * (r + 1) ^ j := by
+      rw [pow_succ']; exact Nat.mul_le_mul (by omega) (Nat.pow_le_pow_left (by omega) _)
+    have hqq : (r + 1) ^ (j + 1) = r * (r + 1) ^ j + (r + 1) ^ j := by ring
+    have hdiff : (r + 1) ^ j < 2 * n + 1 := by
       have : (n + 1) ^ 2 = n ^ 2 + 2 * n + 1 := by ring
       omega
-    have hsq : (q ^ (j + 1)) ^ 2 ≤ (q ^ j) ^ 3 := by
-      rw [← pow_mul, ← pow_mul]; exact Nat.pow_le_pow_right hq (by omega)
-    have hA : (n ^ 2) ^ 2 < (q ^ (j + 1)) ^ 2 := by
-      have : p ^ (j + 1) < q ^ (j + 1) := Nat.pow_lt_pow_left hpq (by omega)
+    have hsq : ((r + 1) ^ (j + 1)) ^ 2 ≤ ((r + 1) ^ j) ^ 3 := by
+      rw [← pow_mul, ← pow_mul]; exact Nat.pow_le_pow_right (by omega) (by omega)
+    have hA : (n ^ 2) ^ 2 < ((r + 1) ^ (j + 1)) ^ 2 := by
+      have : p ^ (j + 1) < (r + 1) ^ (j + 1) := Nat.pow_lt_pow_left hpq (by omega)
       exact Nat.pow_lt_pow_left (by omega) (by omega)
-    have hB : (q ^ j) ^ 3 < (2 * n + 1) ^ 3 := Nat.pow_lt_pow_left hdiff (by omega)
+    have hB : ((r + 1) ^ j) ^ 3 < (2 * n + 1) ^ 3 := Nat.pow_lt_pow_left hdiff (by omega)
     have := big n hn
-    rw [← pow_mul, show 2 * 2 = 4 from rfl] at hA
     omega
 
 theorem main (n : ℕ) : (((Ioo (n^2) ((n+1)^2)).filter (fun m => IsPrimePow m ∧ ¬m.Prime)).card) ≤

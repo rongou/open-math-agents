@@ -1,170 +1,151 @@
 import OMAReductions.R_oeis_a022558_R1_H2_R1_H1_R1
 
+namespace A22558H1
+
 open OMA.S_oeis_a022558
 
-namespace A022sol
+def ext {n : ℕ} (τ : Equiv.Perm (Fin n)) : Equiv.Perm (Fin (n+1)) :=
+  (finSuccEquivLast.symm : Option (Fin n) ≃ Fin (n+1)).permCongr (Equiv.optionCongr τ)
 
-def ext {n : ℕ} (q : Equiv.Perm (Fin n)) : Equiv.Perm (Fin (n + 1)) where
-  toFun i := Fin.lastCases (Fin.last n) (fun j => (q j).castSucc) i
-  invFun i := Fin.lastCases (Fin.last n) (fun j => (q.symm j).castSucc) i
-  left_inv i := by
-    induction i using Fin.lastCases <;> simp
-  right_inv i := by
-    induction i using Fin.lastCases <;> simp
+@[simp] lemma ext_last {n : ℕ} (τ : Equiv.Perm (Fin n)) : ext τ (Fin.last n) = Fin.last n := by
+  simp [ext, Equiv.permCongr_apply, finSuccEquivLast_last]
 
-@[simp] lemma ext_last {n : ℕ} (q : Equiv.Perm (Fin n)) : ext q (Fin.last n) = Fin.last n := by
-  simp [ext]
+@[simp] lemma ext_castSucc {n : ℕ} (τ : Equiv.Perm (Fin n)) (i : Fin n) :
+    ext τ i.castSucc = (τ i).castSucc := by
+  simp [ext, Equiv.permCongr_apply, finSuccEquivLast_castSucc, finSuccEquivLast_symm_some]
 
-@[simp] lemma ext_castSucc {n : ℕ} (q : Equiv.Perm (Fin n)) (j : Fin n) :
-    ext q j.castSucc = (q j).castSucc := by
-  simp [ext]
+lemma ne_last_of {n : ℕ} (p : Equiv.Perm (Fin (n+1))) (hp : p (Fin.last n) = Fin.last n)
+    (i : Fin n) : p i.castSucc ≠ Fin.last n := by
+  intro h; rw [← hp] at h; exact Fin.castSucc_ne_last i (p.injective h)
 
-lemma ne_last {n : ℕ} (p : Equiv.Perm (Fin (n + 1))) (hp : p (Fin.last n) = Fin.last n)
-    (j : Fin n) : p j.castSucc ≠ Fin.last n := by
-  intro h
-  rw [← hp] at h
-  exact (Fin.castSucc_lt_last j).ne (p.injective h)
+lemma ne_last_symm {n : ℕ} (p : Equiv.Perm (Fin (n+1))) (hp : p (Fin.last n) = Fin.last n)
+    (i : Fin n) : p.symm i.castSucc ≠ Fin.last n := by
+  intro h; rw [Equiv.symm_apply_eq, hp] at h; exact Fin.castSucc_ne_last i h
 
-lemma ne_last' {n : ℕ} (p : Equiv.Perm (Fin (n + 1))) (hp : p (Fin.last n) = Fin.last n)
-    (j : Fin n) : p.symm j.castSucc ≠ Fin.last n := by
-  have hs : p.symm (Fin.last n) = Fin.last n := by rw [Equiv.symm_apply_eq]; exact hp.symm
-  intro h
-  rw [← hs] at h
-  exact (Fin.castSucc_lt_last j).ne (p.symm.injective h)
-
-def res {n : ℕ} (p : Equiv.Perm (Fin (n + 1))) (hp : p (Fin.last n) = Fin.last n) :
+def restrict {n : ℕ} (p : {p : Equiv.Perm (Fin (n+1)) // p (Fin.last n) = Fin.last n}) :
     Equiv.Perm (Fin n) where
-  toFun j := (p j.castSucc).castPred (ne_last p hp j)
-  invFun j := (p.symm j.castSucc).castPred (ne_last' p hp j)
-  left_inv j := by
-    apply Fin.castSucc_injective
-    simp
-  right_inv j := by
-    apply Fin.castSucc_injective
-    simp
+  toFun i := (p.1 i.castSucc).castPred (ne_last_of p.1 p.2 i)
+  invFun i := (p.1.symm i.castSucc).castPred (ne_last_symm p.1 p.2 i)
+  left_inv i := by simp
+  right_inv i := by simp
 
-lemma ext_res {n : ℕ} (p : Equiv.Perm (Fin (n + 1))) (hp : p (Fin.last n) = Fin.last n) :
-    ext (res p hp) = p := by
-  ext i
-  induction i using Fin.lastCases with
-  | last => simp [hp]
-  | cast j => simp [res]
+def E (n : ℕ) : Equiv.Perm (Fin n) ≃ {p : Equiv.Perm (Fin (n+1)) // p (Fin.last n) = Fin.last n} where
+  toFun τ := ⟨ext τ, ext_last τ⟩
+  invFun p := restrict p
+  left_inv τ := by ext i; simp [restrict]
+  right_inv p := by
+    apply Subtype.ext; ext x
+    induction x using Fin.lastCases with
+    | last => simp [p.2]
+    | cast i => simp [restrict]
 
-lemma avoids_ext {n k : ℕ} (q : Equiv.Perm (Fin n)) (pat : Fin k → ℕ)
-    (hpat : ∀ t : Fin k, (∀ a, a ≠ t → pat a < pat t) → ∃ a, t < a) :
-    AvoidsPattern (ext q) pat ↔ AvoidsPattern q pat := by
+/-- Avoidance transfers when the pattern's strict maximum is never at its last entry. -/
+lemma avoids_ext_iff {n k : ℕ} (τ : Equiv.Perm (Fin n)) (pat : Fin k → ℕ)
+    (hpat : ∀ j : Fin k, (∀ i : Fin k, i ≠ j → pat i < pat j) → ∃ i, j < i) :
+    AvoidsPattern (ext τ) pat ↔ AvoidsPattern τ pat := by
   unfold AvoidsPattern
   constructor
   · rintro h ⟨pos, hpos⟩
     apply h
-    refine ⟨pos.trans Fin.castSuccOrderEmb, fun i j => ?_⟩
-    simp only [RelEmbedding.coe_trans, Function.comp_apply, Fin.castSuccOrderEmb_apply,
-      ext_castSucc, Fin.castSucc_lt_castSucc_iff]
+    let pos' : Fin k ↪o Fin (n+1) := OrderEmbedding.ofStrictMono (fun i => (pos i).castSucc)
+      (fun a b hab => by simpa using pos.strictMono hab)
+    refine ⟨pos', fun i j => ?_⟩
+    show ext τ (pos i).castSucc < ext τ (pos j).castSucc ↔ _
+    rw [ext_castSucc, ext_castSucc, Fin.castSucc_lt_castSucc_iff]
     exact hpos i j
   · rintro h ⟨pos, hpos⟩
     apply h
-    have hne : ∀ i, pos i ≠ Fin.last n := by
-      intro t ht
-      obtain ⟨a, hta⟩ := hpat t (fun a hat => by
-        rw [← hpos, ht, ext_last]
-        have : pos a ≠ Fin.last n := fun e => hat (pos.injective (e.trans ht.symm))
-        have h2 := Fin.castSucc_castPred (pos a) this
-        rw [← h2, ext_castSucc]
-        exact Fin.castSucc_lt_last _)
-      have := pos.strictMono hta
-      rw [ht] at this
+    by_cases hl : ∃ j, pos j = Fin.last n
+    · exfalso
+      obtain ⟨j, hj⟩ := hl
+      obtain ⟨i, hi⟩ := hpat j (fun i hij => by
+        rw [← hpos, hj, ext_last]
+        have hne : pos i ≠ Fin.last n := fun h => hij (pos.injective (h.trans hj.symm))
+        obtain ⟨i', hi'⟩ : ∃ i', pos i = i'.castSucc := ⟨(pos i).castPred hne, by simp⟩
+        rw [hi', ext_castSucc]; exact Fin.castSucc_lt_last _)
+      have := pos.strictMono hi
+      rw [hj] at this
       exact absurd this (not_lt.2 (Fin.le_last _))
-    refine ⟨OrderEmbedding.ofStrictMono (fun i => (pos i).castPred (hne i)) ?_, fun i j => ?_⟩
-    · intro a b hab
-      rw [Fin.castPred_lt_castPred_iff]
-      exact pos.strictMono hab
-    · show q ((pos i).castPred (hne i)) < q ((pos j).castPred (hne j)) ↔ _
-      rw [← hpos]
-      have e1 : ext q (pos i) = (q ((pos i).castPred (hne i))).castSucc := by
-        rw [← ext_castSucc, Fin.castSucc_castPred]
-      have e2 : ext q (pos j) = (q ((pos j).castPred (hne j))).castSucc := by
-        rw [← ext_castSucc, Fin.castSucc_castPred]
-      rw [e1, e2, Fin.castSucc_lt_castSucc_iff]
+    · push Not at hl
+      let pos' : Fin k ↪o Fin n :=
+        OrderEmbedding.ofStrictMono (fun i => (pos i).castPred (hl i)) (fun a b hab => by
+          rw [← Fin.castSucc_lt_castSucc_iff]; simpa using pos.strictMono hab)
+      refine ⟨pos', fun i j => ?_⟩
+      have := hpos i j
+      have e1 : pos i = (pos' i).castSucc := by
+        show pos i = ((pos i).castPred (hl i)).castSucc; simp
+      have e2 : pos j = (pos' j).castSucc := by
+        show pos j = ((pos j).castPred (hl j)).castSucc; simp
+      rw [e1, e2, ext_castSucc, ext_castSucc, Fin.castSucc_lt_castSucc_iff] at this
+      exact this
 
-lemma inc_ext {n w : ℕ} (q : Equiv.Perm (Fin n)) (hw : w ≤ n) :
-    (∀ i j : Fin (n + 1), i < j → j.val < w → ext q i < ext q j) ↔
-      (∀ i j : Fin n, i < j → j.val < w → q i < q j) := by
+lemma incr_ext_iff {n w : ℕ} (τ : Equiv.Perm (Fin n)) (hw : w ≠ n + 1) :
+    (w ≤ n + 1 ∧ ∀ i j : Fin (n+1), i < j → j.val < w → ext τ i < ext τ j) ↔
+    (w ≤ n ∧ ∀ i j : Fin n, i < j → j.val < w → τ i < τ j) := by
   constructor
-  · intro h i j hij hj
-    have := h i.castSucc j.castSucc (Fin.castSucc_lt_castSucc_iff.2 hij) (by simpa using hj)
-    simpa using this
-  · intro h i j hij hj
-    have hjn : j ≠ Fin.last n := by
-      intro e; rw [e] at hj; simp at hj; omega
-    have hin : i ≠ Fin.last n := by
-      intro e; rw [e] at hij; exact absurd hij (not_lt.2 (Fin.le_last _))
-    rw [← Fin.castSucc_castPred i hin, ← Fin.castSucc_castPred j hjn, ext_castSucc, ext_castSucc,
-      Fin.castSucc_lt_castSucc_iff]
-    apply h
-    · rw [Fin.castPred_lt_castPred_iff]; exact hij
-    · simpa using hj
+  · rintro ⟨h1, h2⟩
+    have hwn : w ≤ n := by omega
+    refine ⟨hwn, fun i j hij hjw => ?_⟩
+    have := h2 i.castSucc j.castSucc (Fin.castSucc_lt_castSucc_iff.2 hij) (by simpa using hjw)
+    rwa [ext_castSucc, ext_castSucc, Fin.castSucc_lt_castSucc_iff] at this
+  · rintro ⟨h1, h2⟩
+    refine ⟨by omega, fun i j hij hjw => ?_⟩
+    have hj : j ≠ Fin.last n := fun h => by rw [h] at hjw; simp at hjw; omega
+    have hi : i ≠ Fin.last n := fun h => by
+      rw [h] at hij; exact absurd hij (not_lt.2 (Fin.le_last _))
+    have ei : i = (i.castPred hi).castSucc := by simp
+    have ej : j = (j.castPred hj).castSucc := by simp
+    rw [ei, ej, ext_castSucc, ext_castSucc, Fin.castSucc_lt_castSucc_iff]
+    apply h2
+    · rw [← Fin.castSucc_lt_castSucc_iff, ← ei, ← ej]; exact hij
+    · simpa using hjw
 
-lemma p1 : ∀ t : Fin 4, (∀ a, a ≠ t → (![2, 1, 4, 3] : Fin 4 → ℕ) a < ![2, 1, 4, 3] t) →
-    ∃ a, t < a := by decide
+lemma hp1 : ∀ j : Fin 4, (∀ i : Fin 4, i ≠ j → (![2, 1, 4, 3] : Fin 4 → ℕ) i < ![2, 1, 4, 3] j) →
+    ∃ i, j < i := by decide
+lemma hp2 : ∀ j : Fin 6, (∀ i : Fin 6, i ≠ j → (![4, 1, 5, 2, 6, 3] : Fin 6 → ℕ) i <
+    ![4, 1, 5, 2, 6, 3] j) → ∃ i, j < i := by decide
 
-lemma p2 : ∀ t : Fin 6, (∀ a, a ≠ t → (![4, 1, 5, 2, 6, 3] : Fin 6 → ℕ) a < ![4, 1, 5, 2, 6, 3] t) →
-    ∃ a, t < a := by decide
-
-lemma mono_one {m : ℕ} (p : Equiv.Perm (Fin m)) (h : StrictMono p) : p = 1 := by
-  have e : StrictMono.orderIsoOfSurjective p h p.surjective = OrderIso.refl _ := Subsingleton.elim _ _
-  refine Equiv.ext fun i => ?_
-  have := congrArg (fun f : Fin m ≃o Fin m => (f i : Fin m)) e
-  simpa using this
-
-lemma one_avoids {m : ℕ} : AvoidsPattern (1 : Equiv.Perm (Fin m)) ![2, 1, 4, 3] := by
+/-- The identity avoids any pattern with a descent at the start. -/
+lemma one_avoids {n k : ℕ} (pat : Fin (k+2) → ℕ) (h : pat 1 < pat 0) :
+    AvoidsPattern (1 : Equiv.Perm (Fin n)) pat := by
   rintro ⟨pos, hpos⟩
-  have := (hpos 0 1).1 (by simp only [Equiv.Perm.coe_one, id]; exact pos.strictMono (show (0 : Fin 4) < 1 from Fin.zero_lt_one))
-  simp at this
+  have := (hpos 1 0).2 h
+  simp only [Equiv.Perm.coe_one, id_eq] at this
+  exact absurd (pos.strictMono (show (0 : Fin (k+2)) < 1 from by simp)) (not_lt.2 this.le)
 
-lemma one_avoids' {m : ℕ} : AvoidsPattern (1 : Equiv.Perm (Fin m)) ![4, 1, 5, 2, 6, 3] := by
-  rintro ⟨pos, hpos⟩
-  have := (hpos 0 1).1 (by simp only [Equiv.Perm.coe_one, id]; exact pos.strictMono (show (0 : Fin 6) < 1 from Fin.zero_lt_one))
-  simp at this
+end A22558H1
 
-end A022sol
-
-open A022sol in
+open A22558H1 in
 theorem OMA.solution : OMA.R_oeis_a022558_R1_H2_R1_H1_R1.H1 := by
+  dsimp only [OMA.R_oeis_a022558_R1_H2_R1_H1_R1.H1]
   intro n w
-  beta_reduce
   by_cases hw : w = n + 1
   · subst hw
-    rw [if_pos rfl, Nat.cast_eq_one, Nat.card_eq_one_iff_unique]
-    refine ⟨⟨fun a b => ?_⟩, ⟨⟨⟨1, one_avoids, one_avoids', le_rfl, fun i j hij _ => hij⟩, rfl⟩⟩⟩
-    have key : ∀ x : {p : {p : Equiv.Perm (Fin (n + 1)) // AvoidsPattern p ![2, 1, 4, 3] ∧
-        AvoidsPattern p ![4, 1, 5, 2, 6, 3] ∧ n + 1 ≤ n + 1 ∧
-        ∀ i j : Fin (n + 1), i < j → j.val < n + 1 → p i < p j} //
-          p.val (Fin.last n) = Fin.last n}, x.val.val = 1 := by
-      intro x
-      exact mono_one _ (fun i j hij => x.val.prop.2.2.2 i j hij j.isLt)
-    apply Subtype.ext; apply Subtype.ext
-    rw [key a, key b]
+    rw [if_pos rfl]
+    norm_cast
+    rw [Nat.card_eq_one_iff_exists]
+    refine ⟨⟨⟨1, one_avoids _ (by decide), one_avoids _ (by decide), le_rfl,
+      fun i j hij _ => hij⟩, rfl⟩, ?_⟩
+    rintro ⟨⟨p, -, -, -, hinc⟩, -⟩
+    have hm : StrictMono p := fun i j hij => hinc i j hij j.2
+    have := hm.eq_id
+    congr 2
+    ext x; simp [this]
   · rw [if_neg hw]
-    by_cases hwn : w ≤ n
-    · congr 1
-      refine Nat.card_congr (Equiv.ofBijective
-        (fun x => ⟨res x.val.val x.prop, ?_, ?_, hwn, ?_⟩) ⟨?_, ?_⟩)
-      · rw [← avoids_ext _ _ p1, ext_res]; exact x.val.prop.1
-      · rw [← avoids_ext _ _ p2, ext_res]; exact x.val.prop.2.1
-      · rw [← inc_ext _ hwn, ext_res]; exact x.val.prop.2.2.2
-      · intro x y hxy
-        have h := congrArg (fun z => ext z.val) hxy
-        simp only [ext_res] at h
-        exact Subtype.ext (Subtype.ext h)
-      · intro y
-        refine ⟨⟨⟨ext y.val, (avoids_ext _ _ p1).2 y.prop.1, (avoids_ext _ _ p2).2 y.prop.2.1,
-          by omega, (inc_ext _ hwn).2 y.prop.2.2.2⟩, ext_last _⟩, ?_⟩
-        apply Subtype.ext
-        apply Equiv.ext
-        intro j
-        apply Fin.castSucc_injective
-        simp [res]
-    · rw [Nat.card_eq_zero.2 (Or.inl ⟨fun x => ?_⟩), Nat.card_eq_zero.2 (Or.inl ⟨fun x => ?_⟩)]
-      · exact hwn x.prop.2.2.1
-      · have := x.val.prop.2.2.1
-        omega
+    norm_cast
+    symm
+    refine Nat.card_congr
+      { toFun := fun τ => ⟨⟨ext τ.1, ?_⟩, ext_last _⟩
+        invFun := fun p => ⟨restrict ⟨p.1.1, p.2⟩, ?_⟩
+        left_inv := fun τ => Subtype.ext ((E n).left_inv τ.1)
+        right_inv := fun p => Subtype.ext (Subtype.ext (by
+          have := congrArg Subtype.val ((E n).right_inv ⟨p.1.1, p.2⟩); exact this)) }
+    · obtain ⟨h1, h2, h3⟩ := τ.2
+      exact ⟨(avoids_ext_iff τ.1 _ hp1).2 h1, (avoids_ext_iff τ.1 _ hp2).2 h2,
+        (incr_ext_iff τ.1 hw).2 h3⟩
+    · have hq : ext (restrict ⟨p.1.1, p.2⟩) = p.1.1 :=
+        congrArg Subtype.val ((E n).right_inv ⟨p.1.1, p.2⟩)
+      obtain ⟨h1, h2, h3⟩ := p.1.2
+      rw [← hq] at h1 h2 h3
+      exact ⟨(avoids_ext_iff _ _ hp1).1 h1, (avoids_ext_iff _ _ hp2).1 h2,
+        (incr_ext_iff _ hw).1 h3⟩

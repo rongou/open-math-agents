@@ -1,17 +1,4 @@
 import FormalConjectures.OEIS.«79727»
-import Mathlib.Algebra.Polynomial.Reverse
-import Mathlib.Algebra.Polynomial.Homogenize
-import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import Mathlib.NumberTheory.Padics.RingHoms
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
-import Mathlib.Tactic.NormNum.LegendreSymbol
-import Mathlib.Data.Nat.Choose.Central
-import Mathlib.Data.Nat.Choose.Lucas
-import Mathlib.Algebra.QuadraticAlgebra.Basic
-import Mathlib.RingTheory.PowerSeries.Substitution
-import Mathlib.RingTheory.PowerSeries.Catalan
-import Mathlib.RingTheory.PowerSeries.Expand
-import Mathlib.RingTheory.PowerSeries.Derivative
 
 /-! Proof of `OeisA79727.conjecture1`. -/
 
@@ -22,7 +9,7 @@ open scoped Padic QuadraticAlgebra
 
 -- 1. Formal power series divisibility and logarithm precision
 
-private lemma ps_below {R : Type*} [CommRing R] {f : PowerSeries R} {p : R} {q : ℕ}
+private lemma q0 {R : Type*} [CommRing R] {f : PowerSeries R} {p : R} {q : ℕ}
     (hf : ∀ i < q, p ∣ coeff i f) (m : ℕ) : ∀ n < q, p ^ m ∣ coeff n (f ^ m) := by
   induction m with
   | zero => simp
@@ -32,7 +19,7 @@ private lemma ps_below {R : Type*} [CommRing R] {f : PowerSeries R} {p : R} {q :
     have := Finset.HasAntidiagonal.mem_antidiagonal.mp hij
     exact mul_dvd_mul (ih ij.1 (by omega)) (hf ij.2 (by omega))
 
-private lemma ps_at_boundary {R : Type*} [CommRing R] {f : PowerSeries R} {p : R} {q : ℕ}
+private lemma qj {R : Type*} [CommRing R] {f : PowerSeries R} {p : R} {q : ℕ}
     (hf : ∀ i < q, p ∣ coeff i f) (h0 : constantCoeff f = 0) (m : ℕ) :
     p ^ (m + 2) ∣ coeff q (f ^ (m + 2)) := by
   rw [pow_succ p, pow_succ f, coeff_mul]
@@ -42,9 +29,9 @@ private lemma ps_at_boundary {R : Type*} [CommRing R] {f : PowerSeries R} {p : R
   · simp [hi, coeff_zero_eq_constantCoeff_apply, h0]
   by_cases hj : ij.2 = 0
   · simp [hj, coeff_zero_eq_constantCoeff_apply, h0]
-  exact mul_dvd_mul (ps_below hf (m + 1) ij.1 (by omega)) (hf ij.2 (by omega))
+  exact mul_dvd_mul (q0 hf (m + 1) ij.1 (by omega)) (hf ij.2 (by omega))
 
-private lemma coefficient_identity {K : Type*} [Field K] (L f : PowerSeries K) (c : K)
+private lemma qJ {K : Type*} [Field K] (L f : PowerSeries K) (c : K)
     (h0 : constantCoeff f = 0) (hL0 : coeff 0 L = 0) (hL1 : coeff 1 L = 1)
     (h : L.subst f = C c * L) (n : ℕ) :
     c * coeff n L = coeff n f + ∑ m ∈ Finset.Icc 2 n, coeff m L * coeff n (f ^ m) := by
@@ -62,7 +49,7 @@ private lemma coefficient_identity {K : Type*} [Field K] (L f : PowerSeries K) (
   rw [finsum_eq_sum_of_support_subset _ hs, Finset.sum_insert (by simp)] at hh
   simpa [hL1] using hh.symm
 
-private lemma logarithm_precision {K : Type*} [Field K] [CharZero K] (R : Subring K) {p : ℕ} [Fact p.Prime]
+private lemma qX {K : Type*} [Field K] [CharZero K] (R : Subring K) {p : ℕ} [Fact p.Prime]
     (hp : 3 ≤ p) (units : ∀ u : ℕ, ¬ p ∣ u → (u : K)⁻¹ ∈ R)
     (f v : PowerSeries R) (b : ℕ → R)
     (hf : ∀ i < p ^ 2, (p : R) ∣ coeff i f) (h0 : constantCoeff f = 0)
@@ -84,7 +71,7 @@ private lemma logarithm_precision {K : Type*} [Field K] [CharZero K] (R : Subrin
       ∃ z : R, (b m : K) * ((coeff (R := R) (p ^ 2) (f ^ m) : R) : K) / (m : K) = (p : K) ^ 2 * (z : K) := by
     have hm2 : 2 ≤ m := (Finset.mem_Icc.mp hm).1
     obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hm2
-    have ha : (p : R) ^ m ∣ coeff (p ^ 2) (f ^ m) := by rw [hk, Nat.add_comm 2 k]; exact ps_at_boundary hf h0 k
+    have ha : (p : R) ^ m ∣ coeff (p ^ 2) (f ^ m) := by rw [hk, Nat.add_comm 2 k]; exact qj hf h0 k
     obtain ⟨w, hw⟩ := ha
     let d := padicValNat p m; let u := Nat.divMaxPow m p
     have hde : d + 2 ≤ m := hlogden m hm2
@@ -119,7 +106,7 @@ private lemma logarithm_precision {K : Type*} [Field K] [CharZero K] (R : Subrin
   have hcast := congrArg (fun a : R => (a : K)) hc
   push_cast at hcast ⊢; linear_combination hlog' - (p : K) * hcast
 
-private lemma upper_half_carry (p k : ℕ) [Fact p.Prime] (h : p ≤ 2 * (k % p)) : p ∣ (2 * k).choose k := by
+private lemma qG (p k : ℕ) [Fact p.Prime] (h : p ≤ 2 * (k % p)) : p ∣ (2 * k).choose k := by
   have hr := Nat.mod_lt k (Fact.out : p.Prime).pos
   have h2 : (2 * k) % p = (2 * (k % p)) % p := by simp [two_mul, Nat.add_mod]
   have hrem : 2 * (k % p) - p < p := by omega
@@ -128,25 +115,25 @@ private lemma upper_half_carry (p k : ℕ) [Fact p.Prime] (h : p ≤ 2 * (k % p)
   rw [Nat.choose_eq_zero_of_lt (by omega : (2 * k) % p < k % p), zero_mul] at hl
   exact Nat.dvd_of_mod_eq_zero hl
 
--- 2. Hasse invariant of cubics and Jacobi quartic in characteristic p
+-- 2. Hasse invariant of cubics and Jacobi qB in characteristic p
 
 noncomputable section Hasse
 
-private def pull {k : Type*} [Field k] (G F : Polynomial k) (N : ℕ) : Polynomial k :=
+private def q8 {k : Type*} [Field k] (G F : Polynomial k) (N : ℕ) : Polynomial k :=
   MvPolynomial.aeval ![G, Polynomial.X] (F.homogenize N)
 
-private lemma pull_pow {k : Type*} [Field k] (G F : Polynomial k) (d n : ℕ) (hd : F.natDegree ≤ d) :
-    pull G (F ^ n) (d * n) = (pull G F d) ^ n := by
+private lemma qz {k : Type*} [Field k] (G F : Polynomial k) (d n : ℕ) (hd : F.natDegree ≤ d) :
+    q8 G (F ^ n) (d * n) = (q8 G F d) ^ n := by
   induction n with
-  | zero => simp [pull, Polynomial.homogenize_one]
+  | zero => simp [q8, Polynomial.homogenize_one]
   | succ n ih =>
-    rw [Nat.mul_succ, pow_succ F, pull, Polynomial.homogenize_mul _ _ _ hd, map_mul, ← pull, ih, pow_succ]
+    rw [Nat.mul_succ, pow_succ F, q8, Polynomial.homogenize_mul _ _ _ hd, map_mul, ← q8, ih, pow_succ]
     · rfl
     · exact (Polynomial.natDegree_pow_le.trans (Nat.mul_le_mul_left n hd)).trans (by rw [Nat.mul_comm])
 
-private lemma residue_pull {k : Type*} [Field k] (p : ℕ) [Fact p.Prime] [CharP k p] (G F : Polynomial k) (N : ℕ)
+private lemma qp {k : Type*} [Field k] (p : ℕ) [Fact p.Prime] [CharP k p] (G F : Polynomial k) (N : ℕ)
     (g0 : G.coeff 0 = 1) (hdeg : F.natDegree ≤ N) (hN : p - 1 ≤ N) (hmax : N < 2 * p - 1) :
-    ((pull G F N) * (G - Polynomial.X * G.derivative)).coeff (N - (p - 1)) = F.coeff (p - 1) := by
+    ((q8 G F N) * (G - Polynomial.X * G.derivative)).coeff (N - (p - 1)) = F.coeff (p - 1) := by
   classical
   have pp := (Fact.out : p.Prime).pos
   have heuler (U : Polynomial k) (i : ℕ) : (Polynomial.X * U.derivative).coeff i = (i : k) * U.coeff i := by
@@ -173,7 +160,7 @@ private lemma residue_pull {k : Type*} [Field k] (p : ℕ) [Fact p.Prime] [CharP
       exact (mul_eq_zero.mp hc).resolve_left hnon
     · omega
     · rfl
-  unfold pull
+  unfold q8
   conv_lhs => rw [F.as_sum_range_C_mul_X_pow' (Nat.lt_succ_of_le hdeg)]
   rw [Polynomial.homogenize_finsetSum, map_sum, Finset.sum_mul, Polynomial.finsetSum_coeff, Finset.sum_eq_single (p - 1)]
   · simp [Polynomial.homogenize_C_mul, Polynomial.homogenize_X_pow hN, mul_assoc (Polynomial.C _), Polynomial.coeff_C_mul, hmono hN]
@@ -185,46 +172,46 @@ private lemma residue_pull {k : Type*} [Field k] (p : ℕ) [Fact p.Prime] [CharP
 private def H {k : Type*} [Field k] (h : ℕ) (a b c : k) : k :=
   ((Polynomial.X ^ 3 + Polynomial.C a * Polynomial.X ^ 2 + Polynomial.C b * Polynomial.X + Polynomial.C c) ^ h).coeff (2 * h)
 
-private lemma H_coeff {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [CharP k p] (ph : p = 2 * h + 1)
+private lemma qu {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [CharP k p] (ph : p = 2 * h + 1)
     (G : Polynomial k) (g0 : G.coeff 0 = 1) (a b c : k) :
     ((G ^ 3 + Polynomial.C a * G ^ 2 * Polynomial.X + Polynomial.C b * G * Polynomial.X ^ 2 + Polynomial.C c * Polynomial.X ^ 3) ^ h *
       (G - Polynomial.X * G.derivative)).coeff h = H h a b c := by
   let P : Polynomial k := Polynomial.X ^ 3 + Polynomial.C a * Polynomial.X ^ 2 + Polynomial.C b * Polynomial.X + Polynomial.C c
   have hdeg : P.natDegree ≤ 3 := by dsimp [P]; compute_degree!
-  have hh := residue_pull p G (P ^ h) (3 * h) g0
+  have hh := qp p G (P ^ h) (3 * h) g0
     ((Polynomial.natDegree_pow_le.trans (Nat.mul_le_mul_left h hdeg)).trans (by rw [Nat.mul_comm])) (by omega) (by omega)
-  have hpc : pull G P 3 = G ^ 3 + Polynomial.C a * G ^ 2 * Polynomial.X + Polynomial.C b * G * Polynomial.X ^ 2 + Polynomial.C c * Polynomial.X ^ 3 := by
-    simp [pull, P, Polynomial.homogenize_add, Polynomial.homogenize_C_mul, Polynomial.homogenize_X, Polynomial.homogenize_C]; ring
-  rw [pull_pow _ _ _ _ hdeg, hpc] at hh
+  have hpc : q8 G P 3 = G ^ 3 + Polynomial.C a * G ^ 2 * Polynomial.X + Polynomial.C b * G * Polynomial.X ^ 2 + Polynomial.C c * Polynomial.X ^ 3 := by
+    simp [q8, P, Polynomial.homogenize_add, Polynomial.homogenize_C_mul, Polynomial.homogenize_X, Polynomial.homogenize_C]; ring
+  rw [qz _ _ _ _ hdeg, hpc] at hh
   simpa only [show 3 * h - 2 * h = h by omega, show p - 1 = 2 * h by omega, H, P] using hh
 
-private lemma H_reverse {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [CharP k p] (ph : p = 2 * h + 1) (a b c : k) :
+private lemma qS {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [CharP k p] (ph : p = 2 * h + 1) (a b c : k) :
     ((1 + Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2 + Polynomial.C c * Polynomial.X ^ 3) ^ h).coeff h = H h a b c := by
-  simpa using H_coeff p h ph 1 (by simp) a b c
+  simpa using qu p h ph 1 (by simp) a b c
 
-private lemma H_shift {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [CharP k p] (ph : p = 2 * h + 1) (a b c r : k) :
+private lemma qt {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [CharP k p] (ph : p = 2 * h + 1) (a b c r : k) :
     H h (a + 3 * r) (b + 2 * a * r + 3 * r ^ 2) (c + b * r + a * r ^ 2 + r ^ 3) = H h a b c := by
   let G : Polynomial k := 1 + Polynomial.C r * Polynomial.X
-  have z := H_coeff p h ph G (by simp [G]) a b c
+  have z := qu p h ph G (by simp [G]) a b c
   have e : G ^ 3 + Polynomial.C a * G ^ 2 * Polynomial.X + Polynomial.C b * G * Polynomial.X ^ 2 + Polynomial.C c * Polynomial.X ^ 3 =
       1 + Polynomial.C (a + 3 * r) * Polynomial.X + Polynomial.C (b + 2 * a * r + 3 * r ^ 2) * Polynomial.X ^ 2 +
         Polynomial.C (c + b * r + a * r ^ 2 + r ^ 3) * Polynomial.X ^ 3 := by simp [G, map_ofNat]; ring
-  rw [show G - Polynomial.X * G.derivative = 1 by simp [G], mul_one, e, H_reverse p h ph] at z; exact z
+  rw [show G - Polynomial.X * G.derivative = 1 by simp [G], mul_one, e, qS p h ph] at z; exact z
 
-private lemma H_quotient {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [CharP k p] (ph : p = 2 * h + 1) (a b : k) :
+private lemma qm {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [CharP k p] (ph : p = 2 * h + 1) (a b : k) :
     H h (-2 * a) (a ^ 2 - 4 * b) 0 = H h a b 0 := by
   let G : Polynomial k := 1 + Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2
   let D : Polynomial k := 1 - Polynomial.C b * Polynomial.X ^ 2
-  have z := H_coeff p h ph G (by simp [G, Polynomial.coeff_zero_eq_eval_zero]) (-2 * a) (a ^ 2 - 4 * b) 0
+  have z := qu p h ph G (by simp [G, Polynomial.coeff_zero_eq_eval_zero]) (-2 * a) (a ^ 2 - 4 * b) 0
   have he : G ^ 3 + Polynomial.C (-2 * a) * G ^ 2 * Polynomial.X + Polynomial.C (a ^ 2 - 4 * b) * G * Polynomial.X ^ 2 +
       Polynomial.C (0 : k) * Polynomial.X ^ 3 = G * D ^ 2 := by simp [G, D, map_ofNat]; ring
   rw [he, show G - Polynomial.X * G.derivative = D by simp [G, D]; ring, mul_pow, mul_assoc, ← pow_mul, ← pow_succ, ← ph] at z
-  rw [← z, ← H_reverse p h ph a b 0]; simp only [map_zero, zero_mul, add_zero]
+  rw [← z, ← qS p h ph a b 0]; simp only [map_zero, zero_mul, add_zero]
   change (G ^ h * (1 - Polynomial.C b * Polynomial.X ^ 2) ^ p).coeff h = (G ^ h).coeff h
   rw [sub_pow_char, one_pow, mul_sub, mul_one, Polynomial.coeff_sub, mul_pow, ← pow_mul, ← mul_assoc,
     Polynomial.coeff_mul_X_pow', if_neg (by omega), sub_zero]
 
-private lemma inert_seven (p : ℕ) [Fact p.Prime] (eligible : OeisA3625.A p) : legendreSym p (-7) = -1 := by
+private lemma qg (p : ℕ) [Fact p.Prime] (eligible : OeisA3625.A p) : legendreSym p (-7) = -1 := by
   let _ : Fact (Nat.Prime 7) := ⟨by decide⟩
   have hp2 : p ≠ 2 := by rintro rfl; norm_num [OeisA3625.A] at eligible
   have hodd := (Nat.Prime.mod_two_eq_one_iff_ne_two eligible.1).mpr hp2
@@ -238,17 +225,17 @@ private lemma inert_seven (p : ℕ) [Fact p.Prime] (eligible : OeisA3625.A p) : 
   change (-1 : ℤ) ^ (p / 2) * ((-1 : ℤ) ^ (3 * (p / 2)) * (-1)) = -1
   rw [← mul_assoc, ← pow_add, show p / 2 + 3 * (p / 2) = 2 * (2 * (p / 2)) by omega, pow_mul]; norm_num
 
-private def quartic {k : Type*} [CommRing k] (x : k) : Polynomial k :=
+private def qB {k : Type*} [CommRing k] (x : k) : Polynomial k :=
   1 - Polynomial.C (2 * x) * Polynomial.X ^ 2 + Polynomial.X ^ 4
 
-private lemma coe_quartic {R : Type*} [CommRing R] (x : R) :
-    (quartic x : PowerSeries R) = 1 - C (2 * x) * X ^ 2 + X ^ 4 := by
-  simp only [quartic, Polynomial.coe_add, Polynomial.coe_sub, Polynomial.coe_mul, Polynomial.coe_pow,
+private lemma qR {R : Type*} [CommRing R] (x : R) :
+    (qB x : PowerSeries R) = 1 - C (2 * x) * X ^ 2 + X ^ 4 := by
+  simp only [qB, Polynomial.coe_add, Polynomial.coe_sub, Polynomial.coe_mul, Polynomial.coe_pow,
     Polynomial.coe_C, Polynomial.coe_one, Polynomial.coe_X]
 
-private lemma quartic_hasse {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [CharP k p]
+private lemma qn {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [CharP k p]
     (eligible : OeisA3625.A p) (ph : p = 2 * h + 1) (s : k) (hs : s ^ 2 = -7) :
-    ((quartic (3 * s)) ^ h).coeff (p - 1) = 0 := by
+    ((qB (3 * s)) ^ h).coeff (p - 1) = 0 := by
   have hp2 : p ≠ 2 := by rintro rfl; norm_num [OeisA3625.A] at eligible
   have hp7 : p ≠ 7 := by rintro rfl; norm_num [OeisA3625.A] at eligible
   have hn (n : ℕ) (hn : n.Prime) (hne : p ≠ n) : (n : k) ≠ 0 :=
@@ -258,7 +245,7 @@ private lemma quartic_hasse {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [Ch
   have hs0 : s ≠ 0 := by rintro rfl; simp_all
   have hfour : (4 : k) ≠ 0 := by rw [show (4 : k) = 2 * 2 by ring]; exact mul_ne_zero ht ht
   have hsf : s ^ p = -s := by
-    have he := legendreSym.eq_pow p (-7); rw [inert_seven p eligible, show p / 2 = h by omega] at he
+    have he := legendreSym.eq_pow p (-7); rw [qg p eligible, show p / 2 = h by omega] at he
     have hm := congrArg (ZMod.castHom (by rfl : p ∣ p) k) he
     have hc : (-7 : k) ^ h = -1 := by simp only [map_pow, map_intCast] at hm; exact_mod_cast hm.symm
     rw [ph, pow_succ, pow_mul, hs, hc, neg_one_mul]
@@ -273,31 +260,31 @@ private lemma quartic_hasse {k : Type*} [Field k] (p h : ℕ) [Fact p.Prime] [Ch
     rw [haf] at t; change (1 + s) / 2 = (1 - s) / 2 at t
     exact hs0 ((mul_eq_zero.mp (by linear_combination (norm := (field_simp; ring)) 2 * t : (2 : k) * s = 0)).resolve_left ht)
   let W := H h (-2 * x) (-4) (8 * x)
-  have plus : H h (6 - 2 * x) (8 * (1 - x)) 0 = W := by convert H_shift p h ph (-2 * x) (-4) (8 * x) 2 using 2 <;> ring
-  have minus : H h (-6 - 2 * x) (8 * (1 + x)) 0 = W := by convert H_shift p h ph (-2 * x) (-4) (8 * x) (-2) using 2 <;> ring
+  have plus : H h (6 - 2 * x) (8 * (1 - x)) 0 = W := by convert qt p h ph (-2 * x) (-4) (8 * x) 2 using 2 <;> ring
+  have minus : H h (-6 - 2 * x) (8 * (1 + x)) 0 = W := by convert qt p h ph (-2 * x) (-4) (8 * x) (-2) using 2 <;> ring
   have hscale (u v : k) : H h (r * u) (r ^ 2 * v) 0 = r ^ h * H h u v 0 := by
-    rw [← H_reverse p h ph, ← H_reverse p h ph]; simp only [map_zero, zero_mul, add_zero]
+    rw [← qS p h ph, ← qS p h ph]; simp only [map_zero, zero_mul, add_zero]
     rw [← show (1 + Polynomial.C u * Polynomial.X + Polynomial.C v * Polynomial.X ^ 2).comp (Polynomial.C r * Polynomial.X) =
         1 + Polynomial.C (r * u) * Polynomial.X + Polynomial.C (r ^ 2 * v) * Polynomial.X ^ 2 by simp; ring,
       ← Polynomial.pow_comp, Polynomial.comp_C_mul_X_coeff, mul_comm]
-  have he := H_quotient p h ph (6 - 2 * x) (8 * (1 - x))
+  have he := qm p h ph (6 - 2 * x) (8 * (1 - x))
   rw [show -2 * (6 - 2 * x) = r * (-6 - 2 * x) by dsimp [r, x]; linear_combination (norm := (field_simp; ring)) -3 * hs,
     show (6 - 2 * x) ^ 2 - 4 * (8 * (1 - x)) = r ^ 2 * (8 * (1 + x)) by dsimp [r, x]; linear_combination (norm := (field_simp; ring)) (-2 * (3 * s + 1)) * hs,
     hscale, plus, minus] at he
   have hW : W = 0 := (mul_eq_zero.mp (by linear_combination he : (r ^ h - 1) * W = 0)).resolve_left (sub_ne_zero.mpr hd)
   have hq0 : H h (-2 * x) 1 0 = 0 := by
-    rw [← H_quotient p h ph, show H h (-2 * (-2 * x)) ((-2 * x) ^ 2 - 4 * 1) 0 = W by convert H_shift p h ph (-2 * x) (-4) (8 * x) (2 * x) using 2 <;> ring, hW]
+    rw [← qm p h ph, show H h (-2 * (-2 * x)) ((-2 * x) ^ 2 - 4 * 1) 0 = W by convert qt p h ph (-2 * x) (-4) (8 * x) (2 * x) using 2 <;> ring, hW]
   let G : Polynomial k := 1 + Polynomial.C (-2 * x) * Polynomial.X + Polynomial.X ^ 2
-  have heq : quartic x = Polynomial.expand k 2 G := by dsimp [G, quartic]; simp [Polynomial.expand_eq_comp_X_pow]; ring
+  have heq : qB x = Polynomial.expand k 2 G := by dsimp [G, qB]; simp [Polynomial.expand_eq_comp_X_pow]; ring
   rw [show 3 * s = x from rfl, heq, ← map_pow, show p - 1 = 2 * h by omega, Polynomial.coeff_expand_mul' (by decide : 0 < 2)]
-  have hh := H_reverse p h ph (-2 * x) 1 0; rw [hq0] at hh; simpa [G] using hh
+  have hh := qS p h ph (-2 * x) 1 0; rw [hq0] at hh; simpa [G] using hh
 
-private lemma differential_extract {k : Type*} [CommRing k] (p : ℕ) [Fact p.Prime] [CharP k p] (h : ℕ) (ph : p = 2 * h + 1)
-    (x : k) (B : PowerSeries k) (hsqrt : (quartic x : PowerSeries k) * B ^ 2 = 1) (n : ℕ) (hn : p ∣ n + 1) :
-    coeff n B = ((quartic x) ^ h).coeff (p - 1) * coeff (n - (p - 1)) (B ^ p) := by
-  let A := (quartic x) ^ h
+private lemma qW {k : Type*} [CommRing k] (p : ℕ) [Fact p.Prime] [CharP k p] (h : ℕ) (ph : p = 2 * h + 1)
+    (x : k) (B : PowerSeries k) (hsqrt : (qB x : PowerSeries k) * B ^ 2 = 1) (n : ℕ) (hn : p ∣ n + 1) :
+    coeff n B = ((qB x) ^ h).coeff (p - 1) * coeff (n - (p - 1)) (B ^ p) := by
+  let A := (qB x) ^ h
   have hdeg : A.natDegree ≤ 4 * h :=
-    (Polynomial.natDegree_pow_le.trans (Nat.mul_le_mul_left h (show (quartic x).natDegree ≤ 4 by unfold quartic; compute_degree!))).trans (by rw [Nat.mul_comm])
+    (Polynomial.natDegree_pow_le.trans (Nat.mul_le_mul_left h (show (qB x).natDegree ≤ 4 by unfold qB; compute_degree!))).trans (by rw [Nat.mul_comm])
   have hsplit : B = (A : PowerSeries k) * B ^ p := by
     dsimp [A]; rw [ph, pow_succ, pow_mul, ← mul_assoc, Polynomial.coe_pow, ← mul_pow, hsqrt, one_pow, one_mul]
   have hp0 := (Fact.out : p.Prime).ne_zero; have hpos := (Fact.out : p.Prime).pos
@@ -320,7 +307,7 @@ private lemma differential_extract {k : Type*} [CommRing k] (p : ℕ) [Fact p.Pr
       rw [← he, coeff_map, coeff_expand_of_not_dvd p hp0 B hd, map_zero, mul_zero]
   · intro hnot; exact False.elim (hnot (Finset.HasAntidiagonal.mem_antidiagonal.mpr (by omega)))
 
-private lemma inverse_sqrt {R : Type*} [CommRing R] (Q : PowerSeries R) (hQ : constantCoeff Q = 1) (hu : IsUnit (2 : R)) :
+private lemma qs {R : Type*} [CommRing R] (Q : PowerSeries R) (hQ : constantCoeff Q = 1) (hu : IsUnit (2 : R)) :
     ∃ B : PowerSeries R, constantCoeff B = 1 ∧ Q * B ^ 2 = 1 := by
   obtain ⟨u, hu'⟩ := hu; let v : R := ↑u⁻¹
   have hv : (2 : R) * v = 1 := by rw [← hu']; exact u.mul_inv
@@ -344,12 +331,12 @@ end Hasse
 
 noncomputable section LocalRing
 
-private abbrev Quad (A : Type*) [CommRing A] := QuadraticAlgebra A (-7) 0
+private abbrev q9 (A : Type*) [CommRing A] := QuadraticAlgebra A (-7) 0
 
-private lemma irreducible_residue (p : ℕ) [Fact p.Prime] (hp : OeisA3625.A p) : ∀ t : ZMod p, t ^ 2 ≠ -7 + 0 * t := fun t ht =>
-  (legendreSym.eq_neg_one_iff p).mp (inert_seven p hp) ⟨t, by simpa [sq] using ht.symm⟩
+private lemma qK (p : ℕ) [Fact p.Prime] (hp : OeisA3625.A p) : ∀ t : ZMod p, t ^ 2 ≠ -7 + 0 * t := fun t ht =>
+  (legendreSym.eq_neg_one_iff p).mp (qg p hp) ⟨t, by simpa [sq] using ht.symm⟩
 
-private lemma irreducible_local (p : ℕ) [Fact p.Prime] (hp : OeisA3625.A p) : ∀ t : ℚ_[p], t ^ 2 ≠ -7 + 0 * t := by
+private lemma qF (p : ℕ) [Fact p.Prime] (hp : OeisA3625.A p) : ∀ t : ℚ_[p], t ^ 2 ≠ -7 + 0 * t := by
   intro t ht; simp only [zero_mul, add_zero] at ht
   have hn : ‖t‖ ≤ 1 := by
     have h := congrArg norm ht; rw [norm_pow, norm_neg] at h
@@ -358,51 +345,51 @@ private lemma irreducible_local (p : ℕ) [Fact p.Prime] (hp : OeisA3625.A p) : 
   let z : ℤ_[p] := ⟨t, hn⟩
   have hz : z ^ 2 = -7 := Subtype.ext ht
   have hred := congrArg (PadicInt.toZMod (p := p)) hz
-  exact irreducible_residue p hp _ (by simpa only [map_pow, map_neg, map_ofNat, zero_mul, add_zero] using hred)
+  exact qK p hp _ (by simpa only [map_pow, map_neg, map_ofNat, zero_mul, add_zero] using hred)
 
-private def changeBase {A C : Type*} [CommRing A] [CommRing C] (e : A →+* C) : Quad A →+* Quad C where
+private def qH {A C : Type*} [CommRing A] [CommRing C] (e : A →+* C) : q9 A →+* q9 C where
   toFun z := ⟨e z.re, e z.im⟩
   map_zero' := by ext <;> simp
   map_one' := by ext <;> simp
   map_add' _ _ := by ext <;> simp
   map_mul' _ _ := by ext <;> simp [map_ofNat]
 
-private def embed (p : ℕ) [Fact p.Prime] : Quad ℤ_[p] →+* Quad ℚ_[p] := changeBase (PadicInt.Coe.ringHom (p := p))
+private def q7 (p : ℕ) [Fact p.Prime] : q9 ℤ_[p] →+* q9 ℚ_[p] := qH (PadicInt.Coe.ringHom (p := p))
 
-private lemma embed_injective (p : ℕ) [Fact p.Prime] : Function.Injective (embed p) := fun _ _ he =>
+private lemma qi (p : ℕ) [Fact p.Prime] : Function.Injective (q7 p) := fun _ _ he =>
   QuadraticAlgebra.ext (Subtype.ext (congrArg QuadraticAlgebra.re he)) (Subtype.ext (congrArg QuadraticAlgebra.im he))
 
-private abbrev localRing (p : ℕ) [Fact p.Prime] := (embed p).range
+private abbrev qL (p : ℕ) [Fact p.Prime] := (q7 p).range
 
-private def localEquiv (p : ℕ) [Fact p.Prime] : Quad ℤ_[p] ≃+* localRing p :=
-  RingEquiv.ofLeftInverse (embed_injective p).hasLeftInverse.choose_spec
+private def qC (p : ℕ) [Fact p.Prime] : q9 ℤ_[p] ≃+* qL p :=
+  RingEquiv.ofLeftInverse (qi p).hasLeftInverse.choose_spec
 
-private def reduce (p : ℕ) [Fact p.Prime] : localRing p →+* Quad (ZMod p) :=
-  (changeBase PadicInt.toZMod).comp (localEquiv p).symm.toRingHom
+private def qq (p : ℕ) [Fact p.Prime] : qL p →+* q9 (ZMod p) :=
+  (qH PadicInt.toZMod).comp (qC p).symm.toRingHom
 
-private lemma reduce_kernel (p : ℕ) [Fact p.Prime] (z : localRing p) : reduce p z = 0 ↔ (p : localRing p) ∣ z := by
+private lemma qZ (p : ℕ) [Fact p.Prime] (z : qL p) : qq p z = 0 ↔ (p : qL p) ∣ z := by
   have bk (t : ℤ_[p]) : PadicInt.toZMod t = 0 ↔ (p : ℤ_[p]) ∣ t := by
     rw [← RingHom.mem_ker, PadicInt.ker_toZMod, PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton]
-  obtain ⟨u, rfl⟩ := (localEquiv p).surjective z
-  change changeBase PadicInt.toZMod ((localEquiv p).symm (localEquiv p u)) = 0 ↔ _
+  obtain ⟨u, rfl⟩ := (qC p).surjective z
+  change qH PadicInt.toZMod ((qC p).symm (qC p u)) = 0 ↔ _
   rw [RingEquiv.symm_apply_apply]
   constructor
   · intro he
     obtain ⟨r, hr⟩ := (bk _).mp (congrArg QuadraticAlgebra.re he)
     obtain ⟨i, hi⟩ := (bk _).mp (congrArg QuadraticAlgebra.im he)
-    refine ⟨localEquiv p ⟨r, i⟩, ?_⟩
-    conv_lhs => rw [show u = (p : Quad ℤ_[p]) * ⟨r, i⟩ by ext <;> simp [hr, hi], map_mul, map_natCast]
+    refine ⟨qC p ⟨r, i⟩, ?_⟩
+    conv_lhs => rw [show u = (p : q9 ℤ_[p]) * ⟨r, i⟩ by ext <;> simp [hr, hi], map_mul, map_natCast]
   · rintro ⟨w, hw⟩
-    have hh : PadicInt.toZMod u.re = 0 ∧ PadicInt.toZMod u.im = 0 := by simpa [reduce, changeBase] using congrArg (reduce p) hw
+    have hh : PadicInt.toZMod u.re = 0 ∧ PadicInt.toZMod u.im = 0 := by simpa [qq, qH] using congrArg (qq p) hw
     exact QuadraticAlgebra.ext hh.1 hh.2
 
-private lemma inverse_mem (p : ℕ) [Fact p.Prime] (hp : OeisA3625.A p) (n : ℕ) (hn : ¬ p ∣ n) :
-    let _ : Fact (∀ t : ℚ_[p], t ^ 2 ≠ -7 + 0 * t) := ⟨irreducible_local p hp⟩
-    (n : Quad ℚ_[p])⁻¹ ∈ localRing p := by
-  let _ : Fact (∀ t : ℚ_[p], t ^ 2 ≠ -7 + 0 * t) := ⟨irreducible_local p hp⟩
+private lemma qQ (p : ℕ) [Fact p.Prime] (hp : OeisA3625.A p) (n : ℕ) (hn : ¬ p ∣ n) :
+    let _ : Fact (∀ t : ℚ_[p], t ^ 2 ≠ -7 + 0 * t) := ⟨qF p hp⟩
+    (n : q9 ℚ_[p])⁻¹ ∈ qL p := by
+  let _ : Fact (∀ t : ℚ_[p], t ^ 2 ≠ -7 + 0 * t) := ⟨qF p hp⟩
   let w : ℤ_[p] := ⟨(n : ℚ_[p])⁻¹, by simp [norm_inv, (Padic.norm_natCast_eq_one_iff (p := p)).mpr ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hn)]⟩
-  refine ⟨(⟨w, 0⟩ : Quad ℤ_[p]), eq_inv_of_mul_eq_one_left ?_⟩
-  ext <;> simp [embed, changeBase, w]
+  refine ⟨(⟨w, 0⟩ : q9 ℤ_[p]), eq_inv_of_mul_eq_one_left ?_⟩
+  ext <;> simp [q7, qH, w]
   change (n : ℚ_[p])⁻¹ * (n : ℚ_[p]) = 1
   exact inv_mul_cancel₀ (by exact_mod_cast (show n ≠ 0 from fun hz => hn (hz ▸ dvd_zero p)))
 
@@ -412,29 +399,29 @@ end LocalRing
 
 noncomputable section Jacobi
 
-private def primitive {K : Type*} [Field K] (B : PowerSeries K) : PowerSeries K := mk fun n => coeff (n - 1) B / (n : K)
+private def qA {K : Type*} [Field K] (B : PowerSeries K) : PowerSeries K := mk fun n => coeff (n - 1) B / (n : K)
 
-private lemma derivative_primitive {K : Type*} [Field K] [CharZero K] (B : PowerSeries K) :
-    derivative K (primitive B) = B := by
-  ext n; rw [coeff_derivative, primitive, coeff_mk, Nat.add_sub_cancel]; push_cast; field_simp
+private lemma qI {K : Type*} [Field K] [CharZero K] (B : PowerSeries K) :
+    derivative K (qA B) = B := by
+  ext n; rw [coeff_derivative, qA, coeff_mk, Nat.add_sub_cancel]; push_cast; field_simp
 
-private def multiple {K : Type*} [Field K] (L : PowerSeries K) (h1 : IsUnit (coeff 1 L)) (n : ℕ) :=
+private def qN {K : Type*} [Field K] (L : PowerSeries K) (h1 : IsUnit (coeff 1 L)) (n : ℕ) :=
   (L.substInvOfIsUnit h1).subst (C (n : K) * L)
 
-private lemma multiple_spec {K : Type*} [Field K] (L : PowerSeries K) (h0 : constantCoeff L = 0)
+private lemma qa {K : Type*} [Field K] (L : PowerSeries K) (h0 : constantCoeff L = 0)
     (h1 : IsUnit (coeff 1 L)) (n : ℕ) :
-    constantCoeff (multiple L h1 n) = 0 ∧ L.subst (multiple L h1 n) = C (n : K) * L := by
+    constantCoeff (qN L h1 n) = 0 ∧ L.subst (qN L h1 n) = C (n : K) * L := by
   have hinner : constantCoeff (C (n : K) * L) = 0 := by simp [h0]
   have hi := HasSubst.of_constantCoeff_zero' hinner
   exact ⟨constantCoeff_subst_eq_zero hinner _ (constantCoeff_substInvOfIsUnit ..), by
-    unfold multiple; rw [← subst_comp_subst_apply (HasSubst.substInvOfIsUnit L h1) hi, subst_substInvOfIsUnit_right L h0 h1, subst_X hi]⟩
+    unfold qN; rw [← subst_comp_subst_apply (HasSubst.substInvOfIsUnit L h1) hi, subst_substInvOfIsUnit_right L h0 h1, subst_X hi]⟩
 
 private def jq {A : Type*} [CommRing A] (x t : A) := 1 - 2 * x * t ^ 2 + t ^ 4
-private def tangent {A : Type*} [CommRing A] (x t : A) := 2 * t ^ 3 - 2 * x * t
-private def jnum {A : Type*} [CommRing A] (u v z w : A) := u * w + z * v
-private def jden {A : Type*} [CommRing A] (u z : A) := 1 - u ^ 2 * z ^ 2
-private def ordNum {A : Type*} [CommRing A] (x u v z w : A) :=
-  (v * w + z * tangent x u) * jden u z + 2 * u * z ^ 2 * v * jnum u v z w
+private def qE {A : Type*} [CommRing A] (x t : A) := 2 * t ^ 3 - 2 * x * t
+private def q3 {A : Type*} [CommRing A] (u v z w : A) := u * w + z * v
+private def q2 {A : Type*} [CommRing A] (u z : A) := 1 - u ^ 2 * z ^ 2
+private def qM {A : Type*} [CommRing A] (x u v z w : A) :=
+  (v * w + z * qE x u) * q2 u z + 2 * u * z ^ 2 * v * q3 u v z w
 
 private structure Arc {K : Type*} [Field K] (x : K) (B : PowerSeries K) (n : K) (u v : PowerSeries K) : Prop where
   zero : constantCoeff u = 0
@@ -443,50 +430,50 @@ private structure Arc {K : Type*} [Field K] (x : K) (B : PowerSeries K) (n : K) 
   speed : derivative K u = C n * v * B
 
 private lemma Arc.ordinate {K : Type*} [Field K] [CharZero K] {x n : K} {B u v : PowerSeries K} (a : Arc x B n u v) :
-    derivative K v = C n * tangent (C x) u * B := by
+    derivative K v = C n * qE (C x) u * B := by
   have hd := congrArg (derivative K) a.curve
   have d2 : derivative K (2 : PowerSeries K) = 0 := by rw [show (2 : PowerSeries K) = C (2 : K) by rw [map_ofNat]]; exact derivative_C
   simp [jq, d2, Derivation.leibniz, smul_eq_mul, a.speed] at hd
   have hv : v ≠ 0 := fun h => by simpa [h] using a.one
   have h2 : (2 : PowerSeries K) ≠ 0 := fun h => by have := congrArg constantCoeff h; norm_num [map_ofNat] at this
-  apply mul_left_cancel₀ (mul_ne_zero h2 hv); unfold tangent; linear_combination hd
+  apply mul_left_cancel₀ (mul_ne_zero h2 hv); unfold qE; linear_combination hd
 
 private lemma Arc.add {K : Type*} [Field K] [CharZero K] {x n m : K} {B u v z w : PowerSeries K}
     (a : Arc x B n u v) (b : Arc x B m z w) :
-    Arc x B (n + m) (jnum u v z w * (jden u z)⁻¹) (ordNum (C x) u v z w * ((jden u z)⁻¹) ^ 2) := by
-  have hD : constantCoeff (jden u z) = 1 := by simp [jden, a.zero, b.zero]
-  have hi := PowerSeries.mul_inv_cancel (jden u z) (by rw [hD]; exact one_ne_zero)
-  have hc : (ordNum (C x) u v z w) ^ 2 = (jden u z) ^ 4 - 2 * C x * (jnum u v z w) ^ 2 * (jden u z) ^ 2 + (jnum u v z w) ^ 4 := by
-    have hu := a.curve; have hz := b.curve; unfold ordNum tangent jden jnum; unfold jq at hu hz; grind
-  have hs : ordNum (C x) u v z w = ordNum (C x) z w u v := by
-    have hu := a.curve; have hz := b.curve; unfold ordNum jden jnum tangent; unfold jq at hu hz
+    Arc x B (n + m) (q3 u v z w * (q2 u z)⁻¹) (qM (C x) u v z w * ((q2 u z)⁻¹) ^ 2) := by
+  have hD : constantCoeff (q2 u z) = 1 := by simp [q2, a.zero, b.zero]
+  have hi := PowerSeries.mul_inv_cancel (q2 u z) (by rw [hD]; exact one_ne_zero)
+  have hc : (qM (C x) u v z w) ^ 2 = (q2 u z) ^ 4 - 2 * C x * (q3 u v z w) ^ 2 * (q2 u z) ^ 2 + (q3 u v z w) ^ 4 := by
+    have hu := a.curve; have hz := b.curve; unfold qM qE q2 q3; unfold jq at hu hz; grind
+  have hs : qM (C x) u v z w = qM (C x) z w u v := by
+    have hu := a.curve; have hz := b.curve; unfold qM q2 q3 qE; unfold jq at hu hz
     linear_combination 2 * u * z ^ 3 * hu - 2 * z * u ^ 3 * hz
-  refine ⟨by simp [jnum, a.zero, b.zero], by simp [ordNum, jnum, tangent, constantCoeff_inv, hD, a.zero, a.one, b.zero, b.one], ?_, ?_⟩
+  refine ⟨by simp [q3, a.zero, b.zero], by simp [qM, q3, qE, constantCoeff_inv, hD, a.zero, a.one, b.zero, b.one], ?_, ?_⟩
   · unfold jq
-    calc _ = (ordNum (C x) u v z w) ^ 2 * ((jden u z)⁻¹) ^ 4 := by ring
+    calc _ = (qM (C x) u v z w) ^ 2 * ((q2 u z)⁻¹) ^ 4 := by ring
       _ = _ := by
         rw [hc]
-        linear_combination (1 + jden u z * (jden u z)⁻¹ + (jden u z * (jden u z)⁻¹) ^ 2 +
-          (jden u z * (jden u z)⁻¹) ^ 3 - 2 * C x * (jnum u v z w) ^ 2 * ((jden u z)⁻¹) ^ 2 * (1 + jden u z * (jden u z)⁻¹)) * hi
+        linear_combination (1 + q2 u z * (q2 u z)⁻¹ + (q2 u z * (q2 u z)⁻¹) ^ 2 +
+          (q2 u z * (q2 u z)⁻¹) ^ 3 - 2 * C x * (q3 u v z w) ^ 2 * ((q2 u z)⁻¹) ^ 2 * (1 + q2 u z * (q2 u z)⁻¹)) * hi
   · rw [map_add]; simp only [Derivation.leibniz, smul_eq_mul, PowerSeries.derivative_inv']
-    have dnum : derivative K (jnum u v z w) = C n * B * (v * w + z * tangent (C x) u) + C m * B * (w * v + u * tangent (C x) z) := by
-      simp [jnum, Derivation.leibniz, smul_eq_mul, a.speed, b.speed, a.ordinate, b.ordinate]; ring
-    have dden : derivative K (jden u z) = -(C n * B * (2 * u * z ^ 2 * v) + C m * B * (2 * z * u ^ 2 * w)) := by
-      simp [jden, Derivation.leibniz, smul_eq_mul, a.speed, b.speed]; ring
+    have dnum : derivative K (q3 u v z w) = C n * B * (v * w + z * qE (C x) u) + C m * B * (w * v + u * qE (C x) z) := by
+      simp [q3, Derivation.leibniz, smul_eq_mul, a.speed, b.speed, a.ordinate, b.ordinate]; ring
+    have dden : derivative K (q2 u z) = -(C n * B * (2 * u * z ^ 2 * v) + C m * B * (2 * z * u ^ 2 * w)) := by
+      simp [q2, Derivation.leibniz, smul_eq_mul, a.speed, b.speed]; ring
     rw [dnum, dden]
-    have ea : ordNum (C x) u v z w = (v * w + z * tangent (C x) u) * jden u z + 2 * u * z ^ 2 * v * jnum u v z w := rfl
-    have eb : ordNum (C x) u v z w = (w * v + u * tangent (C x) z) * jden u z + 2 * z * u ^ 2 * w * jnum u v z w := by
-      rw [hs]; simp only [ordNum, jden, jnum]; ring
-    linear_combination -(C n * B * ((jden u z)⁻¹) ^ 2) * ea - (C m * B * ((jden u z)⁻¹) ^ 2) * eb -
-      (C n * B * (v * w + z * tangent (C x) u) + C m * B * (w * v + u * tangent (C x) z)) * (jden u z)⁻¹ * hi
+    have ea : qM (C x) u v z w = (v * w + z * qE (C x) u) * q2 u z + 2 * u * z ^ 2 * v * q3 u v z w := rfl
+    have eb : qM (C x) u v z w = (w * v + u * qE (C x) z) * q2 u z + 2 * z * u ^ 2 * w * q3 u v z w := by
+      rw [hs]; simp only [qM, q2, q3]; ring
+    linear_combination -(C n * B * ((q2 u z)⁻¹) ^ 2) * ea - (C m * B * ((q2 u z)⁻¹) ^ 2) * eb -
+      (C n * B * (v * w + z * qE (C x) u) + C m * B * (w * v + u * qE (C x) z)) * (q2 u z)⁻¹ * hi
 
-private lemma jacobi_recurrences {K : Type*} [Field K] [CharZero K] {x : K} (B : PowerSeries K) (h0 : constantCoeff B = 1)
-    (hb : jq (C x) (X : PowerSeries K) * B ^ 2 = 1) (h1 : IsUnit (coeff 1 (primitive B))) :
-    let f := multiple (primitive B) h1
+private lemma qc {K : Type*} [Field K] [CharZero K] {x : K} (B : PowerSeries K) (h0 : constantCoeff B = 1)
+    (hb : jq (C x) (X : PowerSeries K) * B ^ 2 = 1) (h1 : IsUnit (coeff 1 (qA B))) :
+    let f := qN (qA B) h1
     f 1 = X ∧ ∀ m : ℕ, (f (2 * m)) ^ 2 * (1 - (f m) ^ 4) ^ 2 = 4 * (f m) ^ 2 * jq (C x) (f m) ∧
       f (2 * m + 1) * X * (1 - (f (m + 1)) ^ 2 * (f m) ^ 2) = (f (m + 1)) ^ 2 - (f m) ^ 2 := by
-  let L := primitive B; let f := multiple L h1
-  have hl0 : constantCoeff L = 0 := by rw [← coeff_zero_eq_constantCoeff_apply]; simp [L, primitive]
+  let L := qA B; let f := qN L h1
+  have hl0 : constantCoeff L = 0 := by rw [← coeff_zero_eq_constantCoeff_apply]; simp [L, qA]
   have hsub1 {u : PowerSeries K} (hu : constantCoeff u = 0) : constantCoeff (B.subst u) = 1 := by
     have h := constantCoeff_subst_eq_zero hu (B - 1) (by simp [h0])
     rw [← coe_substAlgHom (HasSubst.of_constantCoeff_zero' hu), map_sub, map_one, map_sub, map_one, sub_eq_zero] at h
@@ -508,20 +495,20 @@ private lemma jacobi_recurrences {K : Type*} [Field K] [CharZero K] {x : K} (B :
     have hlog : L.subst u = C (n : K) * L := by
       refine derivative.ext ?_ (by rw [map_mul, hl0, mul_zero]; exact constantCoeff_subst_eq_zero a.zero _ hl0)
       rw [derivative_subst (HasSubst.of_constantCoeff_zero' a.zero)]
-      simp only [L, Derivation.leibniz, smul_eq_mul, derivative_C, mul_zero, add_zero, derivative_primitive, a.speed]
+      simp only [L, Derivation.leibniz, smul_eq_mul, derivative_C, mul_zero, add_zero, qI, a.speed]
       linear_combination C (n : K) * B * hnorm
     have hi := HasSubst.of_constantCoeff_zero' a.zero
     change u = (L.substInvOfIsUnit h1).subst (C (n : K) * L)
     rw [← hlog, ← subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hl0) hi, subst_substInvOfIsUnit_left L hl0 h1, subst_X hi]
   have harc (n : ℕ) : ∃ v, Arc x B (n : K) (f n) v := by
-    obtain ⟨hu, hm⟩ := multiple_spec L hl0 h1 n
+    obtain ⟨hu, hm⟩ := qa L hl0 h1 n
     change constantCoeff (f n) = 0 at hu; change L.subst (f n) = C (n : K) * L at hm
     let v := jq (C x) (f n) * (B.subst (f n))
     have hunit : v * (B.subst (f n)) = 1 := by dsimp [v]; rw [mul_assoc, ← sq, hsubq hu]
     refine ⟨v, hu, by simp [v, jq, hu, hsub1 hu], by linear_combination jq (C x) (f n) * hsubq hu, ?_⟩
     have hd := congrArg (derivative K) hm
     rw [derivative_subst (HasSubst.of_constantCoeff_zero' hu)] at hd
-    simp only [L, derivative_primitive, Derivation.leibniz, smul_eq_mul, derivative_C, mul_zero, add_zero] at hd
+    simp only [L, qI, Derivation.leibniz, smul_eq_mul, derivative_C, mul_zero, add_zero] at hd
     linear_combination v * hd - derivative K (f n) * hunit
   have aX : Arc x B ((1 : ℕ) : K) (X : PowerSeries K) (jq (C x) X * B) :=
     ⟨by simp, by simp [jq, h0], by linear_combination jq (C x) (X : PowerSeries K) * hb, by simp; rw [mul_assoc, ← sq, hb]⟩
@@ -533,86 +520,86 @@ private lemma jacobi_recurrences {K : Type*} [Field K] [CharZero K] {x : K} (B :
   have plus := c.add b; rw [show ((m + 1 : ℕ) : K) + m = ((2 * m + 1 : ℕ) : K) by push_cast; ring] at plus
   have minus := c.add bneg; rw [show ((m + 1 : ℕ) : K) + -(m : K) = ((1 : ℕ) : K) by push_cast; ring] at minus
   constructor
-  · have hi := PowerSeries.mul_inv_cancel (jden (f m) (f m)) (by simp [jden, b.zero])
-    have he : f (2 * m) * jden (f m) (f m) = 2 * f m * w := by rw [← hparam add]; unfold jnum; linear_combination 2 * f m * w * hi
+  · have hi := PowerSeries.mul_inv_cancel (q2 (f m) (f m)) (by simp [q2, b.zero])
+    have he : f (2 * m) * q2 (f m) (f m) = 2 * f m * w := by rw [← hparam add]; unfold q3; linear_combination 2 * f m * w * hi
     change (f (2 * m)) ^ 2 * (1 - (f m) ^ 4) ^ 2 = 4 * (f m) ^ 2 * jq (C x) (f m)
-    rw [show 1 - (f m) ^ 4 = jden (f m) (f m) by unfold jden; ring, ← mul_pow, he, ← b.curve]; ring
-  · have hi := PowerSeries.mul_inv_cancel (jden (f (m + 1)) (f m)) (by simp [jden, c.zero, b.zero])
-    have e : jnum (f (m + 1)) y (f m) w * jnum (f (m + 1)) y (-f m) w = ((f (m + 1)) ^ 2 - (f m) ^ 2) * jden (f (m + 1)) (f m) := by
-      have eu := c.curve; have ez := b.curve; unfold jnum jden; unfold jq at eu ez; linear_combination (f (m + 1)) ^ 2 * ez - (f m) ^ 2 * eu
+    rw [show 1 - (f m) ^ 4 = q2 (f m) (f m) by unfold q2; ring, ← mul_pow, he, ← b.curve]; ring
+  · have hi := PowerSeries.mul_inv_cancel (q2 (f (m + 1)) (f m)) (by simp [q2, c.zero, b.zero])
+    have e : q3 (f (m + 1)) y (f m) w * q3 (f (m + 1)) y (-f m) w = ((f (m + 1)) ^ 2 - (f m) ^ 2) * q2 (f (m + 1)) (f m) := by
+      have eu := c.curve; have ez := b.curve; unfold q3 q2; unfold jq at eu ez; linear_combination (f (m + 1)) ^ 2 * ez - (f m) ^ 2 * eu
     change f (2 * m + 1) * X * (1 - (f (m + 1)) ^ 2 * (f m) ^ 2) = (f (m + 1)) ^ 2 - (f m) ^ 2
-    rw [← hparam plus, ← e1, ← hparam minus, show jden (f (m + 1)) (-f m) = jden (f (m + 1)) (f m) by unfold jden; ring]
-    calc _ = jnum (f (m + 1)) y (f m) w * jnum (f (m + 1)) y (-f m) w * (jden (f (m + 1)) (f m))⁻¹ *
-          (jden (f (m + 1)) (f m) * (jden (f (m + 1)) (f m))⁻¹) := by unfold jden; ring
+    rw [← hparam plus, ← e1, ← hparam minus, show q2 (f (m + 1)) (-f m) = q2 (f (m + 1)) (f m) by unfold q2; ring]
+    calc _ = q3 (f (m + 1)) y (f m) w * q3 (f (m + 1)) y (-f m) w * (q2 (f (m + 1)) (f m))⁻¹ *
+          (q2 (f (m + 1)) (f m) * (q2 (f (m + 1)) (f m))⁻¹) := by unfold q2; ring
       _ = _ := by rw [e, hi, mul_one, mul_assoc, hi, mul_one]
 
 -- Division polynomial reciprocity
 
-private structure Form (R : Type*) [CommRing R] (d : ℕ) where
+private structure q4 (R : Type*) [CommRing R] (d : ℕ) where
   val : Polynomial R
   bound : val.natDegree ≤ d
 
-namespace Form
+namespace q4
 variable {R : Type*} [CommRing R] {d e : ℕ}
-lemma ext {a b : Form R d} (h : a.val = b.val) : a = b := by cases a; cases b; congr
-def rev (a : Form R d) : Form R d := ⟨a.val.reflect d, Polynomial.natDegree_reflect_le.trans (max_le le_rfl a.bound)⟩
-def mul (a : Form R d) (b : Form R e) : Form R (d + e) := ⟨a.val * b.val, Polynomial.natDegree_mul_le.trans (Nat.add_le_add a.bound b.bound)⟩
-def add (a b : Form R d) : Form R d := ⟨a.val + b.val, (Polynomial.natDegree_add_le ..).trans (max_le a.bound b.bound)⟩
-def sub (a b : Form R d) : Form R d := ⟨a.val - b.val, (Polynomial.natDegree_sub_le ..).trans (max_le a.bound b.bound)⟩
-def scale (c : R) (a : Form R d) : Form R d := ⟨Polynomial.C c * a.val, (Polynomial.natDegree_C_mul_le ..).trans a.bound⟩
-def X : Form R 1 := ⟨Polynomial.X, Polynomial.natDegree_X_le⟩
-def one (d : ℕ) : Form R d := ⟨1, by simp⟩
-@[local simp] lemma rev_rev (a : Form R d) : a.rev.rev = a := ext Polynomial.reflect_reflect
-@[local simp] lemma rev_mul (a : Form R d) (b : Form R e) : (a.mul b).rev = a.rev.mul b.rev := ext (Polynomial.reflect_mul _ _ a.bound b.bound)
-@[local simp] lemma rev_add (a b : Form R d) : (a.add b).rev = a.rev.add b.rev := ext (Polynomial.reflect_add ..)
-@[local simp] lemma rev_sub (a b : Form R d) : (a.sub b).rev = a.rev.sub b.rev := ext (Polynomial.reflect_sub ..)
-@[local simp] lemma rev_scale (c : R) (a : Form R d) : (a.scale c).rev = a.rev.scale c := ext (Polynomial.reflect_C_mul ..)
-@[local simp] lemma rev_X : (X : Form R 1).rev = one 1 := ext Polynomial.reflect_one_X
-@[local simp] lemma rev_one : (one 1 : Form R 1).rev = X := by rw [← rev_X, rev_rev]
-end Form
+lemma ext {a b : q4 R d} (h : a.val = b.val) : a = b := by cases a; cases b; congr
+def rev (a : q4 R d) : q4 R d := ⟨a.val.reflect d, Polynomial.natDegree_reflect_le.trans (max_le le_rfl a.bound)⟩
+def mul (a : q4 R d) (b : q4 R e) : q4 R (d + e) := ⟨a.val * b.val, Polynomial.natDegree_mul_le.trans (Nat.add_le_add a.bound b.bound)⟩
+def add (a b : q4 R d) : q4 R d := ⟨a.val + b.val, (Polynomial.natDegree_add_le ..).trans (max_le a.bound b.bound)⟩
+def sub (a b : q4 R d) : q4 R d := ⟨a.val - b.val, (Polynomial.natDegree_sub_le ..).trans (max_le a.bound b.bound)⟩
+def scale (c : R) (a : q4 R d) : q4 R d := ⟨Polynomial.C c * a.val, (Polynomial.natDegree_C_mul_le ..).trans a.bound⟩
+def X : q4 R 1 := ⟨Polynomial.X, Polynomial.natDegree_X_le⟩
+def one (d : ℕ) : q4 R d := ⟨1, by simp⟩
+@[local simp] lemma rev_rev (a : q4 R d) : a.rev.rev = a := ext Polynomial.reflect_reflect
+@[local simp] lemma rev_mul (a : q4 R d) (b : q4 R e) : (a.mul b).rev = a.rev.mul b.rev := ext (Polynomial.reflect_mul _ _ a.bound b.bound)
+@[local simp] lemma rev_add (a b : q4 R d) : (a.add b).rev = a.rev.add b.rev := ext (Polynomial.reflect_add ..)
+@[local simp] lemma rev_sub (a b : q4 R d) : (a.sub b).rev = a.rev.sub b.rev := ext (Polynomial.reflect_sub ..)
+@[local simp] lemma rev_scale (c : R) (a : q4 R d) : (a.scale c).rev = a.rev.scale c := ext (Polynomial.reflect_C_mul ..)
+@[local simp] lemma rev_X : (X : q4 R 1).rev = one 1 := ext Polynomial.reflect_one_X
+@[local simp] lemma rev_one : (one 1 : q4 R 1).rev = X := by rw [← rev_X, rev_rev]
+end q4
 
 private def ev {R K : Type*} [CommRing R] [Field K] (ι : R →+* K) : Polynomial R →+* PowerSeries K :=
   Polynomial.eval₂RingHom (C.comp ι) (X ^ 2)
 
-private def OddCert {R K : Type*} [CommRing R] [Field K] (ι : R →+* K) (f : PowerSeries K) (d : ℕ) :=
-  ∃ u v : Form R d, v.val.eval 0 = 1 ∧ (u.rev = v ∨ u.rev.val = -v.val) ∧ f * ev ι v.val = X * ev ι u.val
+private def qe {R K : Type*} [CommRing R] [Field K] (ι : R →+* K) (f : PowerSeries K) (d : ℕ) :=
+  ∃ u v : q4 R d, v.val.eval 0 = 1 ∧ (u.rev = v ∨ u.rev.val = -v.val) ∧ f * ev ι v.val = X * ev ι u.val
 
-private def Reflects {R : Type*} [CommRing R] {d : ℕ} (a : Form R d × Form R d) (even : Bool) : Prop :=
+private def ql {R : Type*} [CommRing R] {d : ℕ} (a : q4 R d × q4 R d) (even : Bool) : Prop :=
   if even then a.1.rev = a.1 ∧ a.2.rev = a.2 else a.1.rev = a.2 ∧ a.2.rev = a.1
 
-private structure Rep {R K : Type*} [CommRing R] [Field K] (ι : R →+* K) (u : PowerSeries K) (d : ℕ) (even : Bool) (a : Form R d × Form R d) : Prop where
+private structure xE {R K : Type*} [CommRing R] [Field K] (ι : R →+* K) (u : PowerSeries K) (d : ℕ) (even : Bool) (a : q4 R d × q4 R d) : Prop where
   normal : a.1.val.eval 0 = 0 ∧ a.2.val.eval 0 = 1
-  mirror : Reflects a even
+  mirror : ql a even
   equation : u ^ 2 * ev ι a.2.val = ev ι a.1.val
 
 set_option maxHeartbeats 600000 in
-private lemma oddCert_of_recurrences {R K : Type*} [CommRing R] [Field K] (ι : R →+* K) (x : R)
+private lemma qT {R K : Type*} [CommRing R] [Field K] (ι : R →+* K) (x : R)
     (f : ℕ → PowerSeries K) (h1 : f 1 = X)
     (rec : ∀ m : ℕ, (f (2 * m)) ^ 2 * (1 - (f m) ^ 4) ^ 2 = 4 * (f m) ^ 2 * jq (C (ι x)) (f m) ∧
       f (2 * m + 1) * X * (1 - (f (m + 1)) ^ 2 * (f m) ^ 2) = (f (m + 1)) ^ 2 - (f m) ^ 2)
-    (n : ℕ) (hn : 0 < n) (hodd : n % 2 = 1) : OddCert ι (f n) (n ^ 2 / 2) := by
-  have hodd_rep {d : ℕ} (u v : Form R d) {g : PowerSeries K} (hv : v.val.eval 0 = 1)
+    (n : ℕ) (hn : 0 < n) (hodd : n % 2 = 1) : qe ι (f n) (n ^ 2 / 2) := by
+  have hodd_rep {d : ℕ} (u v : q4 R d) {g : PowerSeries K} (hv : v.val.eval 0 = 1)
       (hr : u.rev = v ∨ u.rev.val = -v.val) (eqn : g * ev ι v.val = X * ev ι u.val) :
-      Rep ι g (1 + (d + d)) false (Form.X.mul (u.mul u), (Form.one 1).mul (v.mul v)) := by
+      xE ι g (1 + (d + d)) false (q4.X.mul (u.mul u), (q4.one 1).mul (v.mul v)) := by
     have ht : (X : PowerSeries K) ^ 2 = ev ι Polynomial.X := by simp [ev]
-    refine ⟨by simp [Form.X, Form.one, Form.mul, hv], ?_, ?_⟩
-    · change (Form.X.mul (u.mul u)).rev = (Form.one 1).mul (v.mul v) ∧ ((Form.one 1).mul (v.mul v)).rev = Form.X.mul (u.mul u)
-      suffices hi : (Form.X.mul (u.mul u)).rev = (Form.one 1).mul (v.mul v) from ⟨hi, by rw [← hi, Form.rev_rev]⟩
-      simp only [Form.rev_mul, Form.rev_X]
+    refine ⟨by simp [q4.X, q4.one, q4.mul, hv], ?_, ?_⟩
+    · change (q4.X.mul (u.mul u)).rev = (q4.one 1).mul (v.mul v) ∧ ((q4.one 1).mul (v.mul v)).rev = q4.X.mul (u.mul u)
+      suffices hi : (q4.X.mul (u.mul u)).rev = (q4.one 1).mul (v.mul v) from ⟨hi, by rw [← hi, q4.rev_rev]⟩
+      simp only [q4.rev_mul, q4.rev_X]
       rcases hr with hr | hr
       · rw [hr]
-      · apply Form.ext; dsimp only [Form.mul]; rw [hr]; ring
-    · simp only [Form.mul, Form.one, Form.X, map_mul, one_mul, ← ht]
+      · apply q4.ext; dsimp only [q4.mul]; rw [hr]; ring
+    · simp only [q4.mul, q4.one, q4.X, map_mul, one_mul, ← ht]
       linear_combination (g * ev ι v.val + X * ev ι u.val) * eqn
-  have hall (m : ℕ) : 0 < m → (∃ a : Form R (m ^ 2) × Form R (m ^ 2), Rep ι (f m) (m ^ 2) (decide (m % 2 = 0)) a) ∧
-      (m % 2 = 1 → OddCert ι (f m) (m ^ 2 / 2)) := by
+  have hall (m : ℕ) : 0 < m → (∃ a : q4 R (m ^ 2) × q4 R (m ^ 2), xE ι (f m) (m ^ 2) (decide (m % 2 = 0)) a) ∧
+      (m % 2 = 1 → qe ι (f m) (m ^ 2 / 2)) := by
     induction m using Nat.strong_induction_on with
     | h m ih =>
       intro hm
       by_cases base : m = 1
       · subst m
-        have hc : OddCert ι (f 1) 0 := ⟨Form.one 0, Form.one 0, by simp [Form.one],
-          Or.inl (Form.ext (by simp [Form.one, Form.rev, Polynomial.reflect_one])), by simp [Form.one, h1]⟩
+        have hc : qe ι (f 1) 0 := ⟨q4.one 0, q4.one 0, by simp [q4.one],
+          Or.inl (q4.ext (by simp [q4.one, q4.rev, Polynomial.reflect_one])), by simp [q4.one, h1]⟩
         obtain ⟨u, v, hv, hr, eqn⟩ := id hc; exact ⟨⟨_, hodd_rep u v hv hr eqn⟩, fun _ => hc⟩
       let k := m / 2
       obtain ⟨⟨b, rb⟩, _⟩ := ih k (by omega) (by omega)
@@ -620,17 +607,17 @@ private lemma oddCert_of_recurrences {R K : Type*} [CommRing R] [Field K] (ι : 
       · have hm' : m = 2 * k := by dsimp [k]; omega
         have len : (k ^ 2 + k ^ 2) + (k ^ 2 + k ^ 2) = m ^ 2 := by rw [hm']; ring
         let n2 := b.1.mul b.1; let v2 := b.2.mul b.2; let nv := b.1.mul b.2
-        let dbl : Form R ((k ^ 2 + k ^ 2) + (k ^ 2 + k ^ 2)) × Form R ((k ^ 2 + k ^ 2) + (k ^ 2 + k ^ 2)) :=
+        let dbl : q4 R ((k ^ 2 + k ^ 2) + (k ^ 2 + k ^ 2)) × q4 R ((k ^ 2 + k ^ 2) + (k ^ 2 + k ^ 2)) :=
           (((nv.mul ((v2.sub (nv.scale (2 * x))).add n2)).scale 4), (v2.sub n2).mul (v2.sub n2))
-        have rdbl : Rep ι (f (2 * k)) _ true dbl := by
+        have rdbl : xE ι (f (2 * k)) _ true dbl := by
           obtain ⟨⟨hn1, hd1⟩, hm1, heq1⟩ := rb
-          refine ⟨by simp [dbl, n2, v2, nv, Form.scale, Form.mul, Form.sub, Form.add, hn1, hd1], ?_, ?_⟩
+          refine ⟨by simp [dbl, n2, v2, nv, q4.scale, q4.mul, q4.sub, q4.add, hn1, hd1], ?_, ?_⟩
           · cases hpar : decide (k % 2 = 0) <;>
-              simp only [Reflects, hpar, Bool.false_eq_true, if_false, if_true] at hm1 ⊢ <;>
-              obtain ⟨h1', h2'⟩ := hm1 <;> simp only [dbl, n2, v2, nv, Form.rev_scale, Form.rev_mul, Form.rev_sub, Form.rev_add, h1', h2'] <;>
-              constructor <;> first | trivial | (apply Form.ext; dsimp [Form.mul, Form.sub, Form.add, Form.scale]; ring)
+              simp only [ql, hpar, Bool.false_eq_true, if_false, if_true] at hm1 ⊢ <;>
+              obtain ⟨h1', h2'⟩ := hm1 <;> simp only [dbl, n2, v2, nv, q4.rev_scale, q4.rev_mul, q4.rev_sub, q4.rev_add, h1', h2'] <;>
+              constructor <;> first | trivial | (apply q4.ext; dsimp [q4.mul, q4.sub, q4.add, q4.scale]; ring)
           · have ec (c : R) : ev ι (Polynomial.C c) = C (ι c) := by simp [ev]
-            simp only [dbl, n2, v2, nv, Form.mul, Form.add, Form.sub, Form.scale, map_mul, map_add, map_sub, ec, ← heq1, map_ofNat]
+            simp only [dbl, n2, v2, nv, q4.mul, q4.add, q4.sub, q4.scale, map_mul, map_add, map_sub, ec, ← heq1, map_ofNat]
             have hrec := (rec k).1; unfold jq at hrec; linear_combination (ev ι b.2.val) ^ 4 * hrec
         rw [← hm'] at rdbl
         refine ⟨?_, by omega⟩
@@ -644,35 +631,35 @@ private lemma oddCert_of_recurrences {R K : Type*} [CommRing R] [Field K] (ι : 
         have len : (k + 1) ^ 2 + k ^ 2 = 1 + m ^ 2 / 2 := by
           have : (k + 1) ^ 2 + k ^ 2 = 1 + (2 * k ^ 2 + 2 * k) := by ring
           omega
-        let diff : Form R ((k + 1) ^ 2 + k ^ 2) × Form R ((k + 1) ^ 2 + k ^ 2) :=
+        let diff : q4 R ((k + 1) ^ 2 + k ^ 2) × q4 R ((k + 1) ^ 2 + k ^ 2) :=
           ((a.1.mul b.2).sub (a.2.mul b.1), (a.2.mul b.2).sub (a.1.mul b.1))
         have hdiff_rev : diff.1.rev = diff.2 ∨ diff.1.rev.val = -diff.2.val := by
           obtain ⟨_, hma, _⟩ := ra; obtain ⟨_, hmb, _⟩ := rb
           cases hj : decide ((k + 1) % 2 = 0) <;>
-            simp only [Reflects, hj, Bool.not_true, Bool.not_false, Bool.false_eq_true, if_true, if_false] at hma hmb <;>
+            simp only [ql, hj, Bool.not_true, Bool.not_false, Bool.false_eq_true, if_true, if_false] at hma hmb <;>
             obtain ⟨ha1, ha2⟩ := hma <;> obtain ⟨hb1, hb2⟩ := hmb <;>
-            simp only [diff, Form.rev_sub, Form.rev_mul, ha1, ha2, hb1, hb2]
+            simp only [diff, q4.rev_sub, q4.rev_mul, ha1, ha2, hb1, hb2]
           · exact Or.inl trivial
-          · right; dsimp [Form.sub]; ring
+          · right; dsimp [q4.sub]; ring
         have hdiff_eq : diff.1.val.eval 0 = 0 ∧ diff.2.val.eval 0 = 1 ∧ f (2 * k + 1) * X * ev ι diff.2.val = ev ι diff.1.val := by
           obtain ⟨⟨an, ad⟩, _, aeq⟩ := ra; obtain ⟨⟨bn, bd⟩, _, beq⟩ := rb
-          simp only [diff, Form.sub, Form.mul, Polynomial.eval_sub, Polynomial.eval_mul, an, ad, bn, bd,
+          simp only [diff, q4.sub, q4.mul, Polynomial.eval_sub, Polynomial.eval_mul, an, ad, bn, bd,
             zero_mul, mul_zero, one_mul, sub_zero, map_sub, map_mul, ← aeq, ← beq]
           exact ⟨trivial, trivial, by linear_combination ev ι a.2.val * ev ι b.2.val * (rec k).2⟩
-        have hc : OddCert ι (f m) (m ^ 2 / 2) := by
-          have hstrip {kd ld : ℕ} (p1 p2 : Form R kd) (hlen : kd = 1 + ld) (an : p1.val.eval 0 = 0) (ad : p2.val.eval 0 = 1)
+        have hc : qe ι (f m) (m ^ 2 / 2) := by
+          have hstrip {kd ld : ℕ} (p1 p2 : q4 R kd) (hlen : kd = 1 + ld) (an : p1.val.eval 0 = 0) (ad : p2.val.eval 0 = 1)
               (eqn : f (2 * k + 1) * X * ev ι p2.val = ev ι p1.val) (hr : p1.rev = p2 ∨ p1.rev.val = -p2.val) :
-              OddCert ι (f (2 * k + 1)) ld := by
+              qe ι (f (2 * k + 1)) ld := by
             subst kd
-            let U : Form R ld := ⟨p1.val.divX, by rw [Polynomial.natDegree_divX_eq_natDegree_tsub_one]; have := p1.bound; omega⟩
+            let U : q4 R ld := ⟨p1.val.divX, by rw [Polynomial.natDegree_divX_eq_natDegree_tsub_one]; have := p1.bound; omega⟩
             have haU : p1.val = Polynomial.X * U.val := by
               simpa [U, Polynomial.coeff_zero_eq_eval_zero, an] using (Polynomial.X_mul_divX_add p1.val).symm
             have erev : p1.rev.val = U.rev.val := by
               change Polynomial.reflect (1 + ld) p1.val = Polynomial.reflect ld U.val
               rw [haU, Polynomial.reflect_mul _ _ Polynomial.natDegree_X_le U.bound, Polynomial.reflect_one_X, one_mul]
-            have hUV : ∃ V : Form R ld, V.val = p2.val ∧ (U.rev = V ∨ U.rev.val = -V.val) := by
+            have hUV : ∃ V : q4 R ld, V.val = p2.val ∧ (U.rev = V ∨ U.rev.val = -V.val) := by
               rcases hr with hp | hneg
-              · exact ⟨U.rev, erev.symm.trans (congrArg Form.val hp), Or.inl rfl⟩
+              · exact ⟨U.rev, erev.symm.trans (congrArg q4.val hp), Or.inl rfl⟩
               · have hv : U.rev.val = -p2.val := erev.symm.trans hneg
                 exact ⟨⟨p2.val, by rw [← neg_neg p2.val, ← hv, Polynomial.natDegree_neg]; exact U.rev.bound⟩, rfl, Or.inr hv⟩
             obtain ⟨V, hV, hrev⟩ := hUV
@@ -685,35 +672,35 @@ private lemma oddCert_of_recurrences {R K : Type*} [CommRing R] [Field K] (ι : 
           have hc' := hstrip diff.1 diff.2 len hdiff_eq.1 hdiff_eq.2.1 hdiff_eq.2.2 hdiff_rev
           rwa [← hm'] at hc'
         obtain ⟨u, v, hv, hr, eqn⟩ := id hc
-        have ex : ∃ a : Form R (1 + (m ^ 2 / 2 + m ^ 2 / 2)) × Form R (1 + (m ^ 2 / 2 + m ^ 2 / 2)), Rep ι (f m) _ false a := ⟨_, hodd_rep u v hv hr eqn⟩
+        have ex : ∃ a : q4 R (1 + (m ^ 2 / 2 + m ^ 2 / 2)) × q4 R (1 + (m ^ 2 / 2 + m ^ 2 / 2)), xE ι (f m) _ false a := ⟨_, hodd_rep u v hv hr eqn⟩
         rw [← show m ^ 2 = 1 + (m ^ 2 / 2 + m ^ 2 / 2) by omega] at ex
         exact ⟨by simpa [hev] using ex, fun _ => hc⟩
   exact (hall n hn).2 hodd
 
 set_option maxHeartbeats 500000 in
-private lemma quartic_precision {K : Type*} [Field K] [CharZero K] (R : Subring K) {p : ℕ} [Fact p.Prime]
+private lemma qd {K : Type*} [Field K] [CharZero K] (R : Subring K) {p : ℕ} [Fact p.Prime]
     (hp : 3 ≤ p) (odd : p % 2 = 1) (units : ∀ n : ℕ, ¬ p ∣ n → (n : K)⁻¹ ∈ R)
-    (x : R) (B : PowerSeries R) (B0 : constantCoeff B = 1) (BE : (quartic x : PowerSeries R) * B ^ 2 = 1)
+    (x : R) (B : PowerSeries R) (B0 : constantCoeff B = 1) (BE : (qB x : PowerSeries R) * B ^ 2 = 1)
     (f : PowerSeries K) (f0 : constantCoeff f = 0)
-    (hm : (primitive (map R.subtype B)).subst f = C (p : K) * primitive (map R.subtype B))
+    (hm : (qA (map R.subtype B)).subst f = C (p : K) * qA (map R.subtype B))
     (low : ∀ n < p ^ 2, ∃ a : R, coeff n f = (p : K) * (a : K)) :
     (p : R) ^ 4 ∣ (coeff (p ^ 2 - 1) B) ^ 2 - (p : R) ^ 2 := by
-  let b := map R.subtype B; let L := primitive b
+  let b := map R.subtype B; let L := qA b
   have hB0 : constantCoeff b = 1 := by rw [← coeff_zero_eq_constantCoeff_apply]; simp [b, coeff_zero_eq_constantCoeff_apply, B0]
-  have hL0 : constantCoeff L = 0 := by rw [← coeff_zero_eq_constantCoeff_apply]; simp [L, primitive]
-  have hL1 : coeff 1 L = 1 := by simp [L, primitive, coeff_zero_eq_constantCoeff_apply, hB0]
+  have hL0 : constantCoeff L = 0 := by rw [← coeff_zero_eq_constantCoeff_apply]; simp [L, qA]
+  have hL1 : coeff 1 L = 1 := by simp [L, qA, coeff_zero_eq_constantCoeff_apply, hB0]
   have h1 : IsUnit (coeff 1 L) := hL1 ▸ isUnit_one
   have hq : jq (C (R.subtype x)) X * b ^ 2 = 1 := by
-    rw [coe_quartic] at BE; have h := congrArg (map R.subtype) BE
+    rw [qR] at BE; have h := congrArg (map R.subtype) BE
     simp only [map_mul, map_add, map_sub, map_C, map_pow, map_X, map_one] at h
     simpa only [b, jq, map_mul, map_ofNat] using h
-  let F := multiple L h1
+  let F := qN L h1
   have hf : F p = f := by
     change (L.substInvOfIsUnit h1).subst (C (p : K) * L) = f
     rw [← hm, ← subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hL0) (HasSubst.of_constantCoeff_zero' f0),
       subst_substInvOfIsUnit_left L hL0 h1, subst_X (HasSubst.of_constantCoeff_zero' f0)]
-  obtain ⟨one, rec⟩ := jacobi_recurrences b hB0 hq h1
-  have hc := oddCert_of_recurrences R.subtype x F one rec p (by omega) odd; rw [hf] at hc
+  obtain ⟨one, rec⟩ := qc b hB0 hq h1
+  have hc := qT R.subtype x F one rec p (by omega) odd; rw [hf] at hc
   have hd2 : 2 * (p ^ 2 / 2) + 1 = p ^ 2 := by
     have : p ^ 2 = 2 * (2 * (p / 2) ^ 2 + 2 * (p / 2)) + 1 := by
       conv_lhs => rw [show p = 2 * (p / 2) + 1 by omega]
@@ -747,8 +734,8 @@ private lemma quartic_precision {K : Type*} [Field K] [CharZero K] (R : Subring 
     rw [show U = _ from rfl, Polynomial.coeff_X_mul, Polynomial.coeff_expand_mul' (by decide)]
   have mirror (j : ℕ) (hj : j ≤ p ^ 2 / 2) : u.val.coeff (p ^ 2 / 2 - j) = v.val.coeff j ∨ u.val.coeff (p ^ 2 / 2 - j) = -v.val.coeff j := by
     rcases hr with ht | ht
-    · left; simpa [Form.rev, Polynomial.revAt_le hj] using congrArg (fun t : Form R (p ^ 2 / 2) => t.val.coeff j) ht
-    · right; simpa [Form.rev, Polynomial.revAt_le hj] using congrArg (fun t : Polynomial R => t.coeff j) ht
+    · left; simpa [q4.rev, Polynomial.revAt_le hj] using congrArg (fun t : q4 R (p ^ 2 / 2) => t.val.coeff j) ht
+    · right; simpa [q4.rev, Polynomial.revAt_le hj] using congrArg (fun t : Polynomial R => t.coeff j) ht
   have hpos (j : ℕ) (hj : 0 < j) (hle : j ≤ p ^ 2) : (p : R) ∣ coeff j (V : PowerSeries R) := by
     rw [Polynomial.coeff_coe, show V = _ from rfl, Polynomial.coeff_expand (by decide)]
     split_ifs with hev
@@ -762,11 +749,11 @@ private lemma quartic_precision {K : Type*} [Field K] [CharZero K] (R : Subring 
   have hg0 : constantCoeff g = 0 := R.subtype_injective (by
     have := congrArg (coeff 0) hm_g; rw [coeff_map, coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply, f0] at this; simpa using this)
   let c := fun n : ℕ => coeff (n - 1) B
-  have he := coefficient_identity L f (p : K) f0 (by rwa [coeff_zero_eq_constantCoeff_apply]) hL1 hm (p ^ 2)
+  have he := qJ L f (p : K) f0 (by rwa [coeff_zero_eq_constantCoeff_apply]) hL1 hm (p ^ 2)
   rw [← hm_g] at he
-  simp only [show ∀ n, coeff n L = (c n : K) / (n : K) by intro n; simp [L, b, c, primitive],
+  simp only [show ∀ n, coeff n L = (c n : K) / (n : K) by intro n; simp [L, b, c, qA],
     ← map_pow, coeff_map, Subring.coe_subtype, div_mul_eq_mul_div] at he
-  have hlog := logarithm_precision R hp units g (V : PowerSeries R) c hlo hg0 hpos hv0 (by rw [← he]; push_cast; field_simp)
+  have hlog := qX R hp units g (V : PowerSeries R) c hlo hg0 hpos hv0 (by rw [← he]; push_cast; field_simp)
   obtain ⟨k, hk⟩ := hlog
   refine ⟨2 * coeff (p ^ 2) (g * (V : PowerSeries R)) * k + (p : R) ^ 2 * k ^ 2, ?_⟩
   have hce : coeff (p ^ 2 - 1) B = coeff (p ^ 2) (g * (V : PowerSeries R)) * p + (p : R) ^ 3 * k := by
@@ -779,13 +766,13 @@ end Jacobi
 
 noncomputable section Clausen
 
-private def legVal {K : Type*} [Field K] (x : K) : ℕ → K
+private def qD {K : Type*} [Field K] (x : K) : ℕ → K
   | 0 => 1
   | 1 => x
-  | n + 2 => (((2 * (n : K) + 3) * x) * legVal x (n + 1) - ((n : K) + 1) * legVal x n) / ((n : K) + 2)
+  | n + 2 => (((2 * (n : K) + 3) * x) * qD x (n + 1) - ((n : K) + 1) * qD x n) / ((n : K) + 2)
 
-private lemma generating_coeff {K : Type*} [Field K] [CharZero K] (x : K) (B : PowerSeries K)
-    (h0 : constantCoeff B = 1) (hq : jq (C x) X * B ^ 2 = 1) (n : ℕ) : coeff (2 * n) B = legVal x n := by
+private lemma qf {K : Type*} [Field K] [CharZero K] (x : K) (B : PowerSeries K)
+    (h0 : constantCoeff B = 1) (hq : jq (C x) X * B ^ 2 = 1) (n : ℕ) : coeff (2 * n) B = qD x n := by
   let D := X * derivative K B
   have hd := congrArg (derivative K) hq
   have d2 : derivative K (2 : PowerSeries K) = 0 := by rw [show (2 : PowerSeries K) = C (2 : K) by rw [map_ofNat]]; exact derivative_C
@@ -799,32 +786,32 @@ private lemma generating_coeff {K : Type*} [Field K] [CharZero K] (x : K) (B : P
     | zero => simp [D, coeff_zero_eq_constantCoeff_apply]
     | succ i => rw [show D = X ^ 1 * derivative K B by simp [D], coeff_X_pow_mul, coeff_derivative]; push_cast; ring
   induction n using Nat.twoStepInduction with
-  | zero => simpa [legVal, coeff_zero_eq_constantCoeff_apply] using h0
+  | zero => simpa [qD, coeff_zero_eq_constantCoeff_apply] using h0
   | one =>
     have e := congrArg (coeff 2) h
     simp only [map_add, coeff_C_mul, coeff_X_pow_mul', show ¬ 4 ≤ 2 by decide, if_false, show 2 ≤ 2 by decide, if_true,
       Nat.sub_self, hD, Nat.cast_zero, zero_add, add_zero, Nat.cast_ofNat, coeff_zero_eq_constantCoeff_apply, h0, mul_one] at e
     change coeff 2 B = x; linear_combination e / 2
   | more n ha hb =>
-    rw [legVal, eq_div_iff (by exact_mod_cast (by omega : n + 2 ≠ 0)), ← ha, ← hb]
+    rw [qD, eq_div_iff (by exact_mod_cast (by omega : n + 2 ≠ 0)), ← ha, ← hb]
     have e := congrArg (coeff (2 * n + 4)) h
     simp only [map_add, coeff_C_mul, coeff_X_pow_mul', show 4 ≤ 2 * n + 4 by omega, show 2 ≤ 2 * n + 4 by omega,
       if_true, show 2 * n + 4 - 4 = 2 * n by omega, show 2 * n + 4 - 2 = 2 * n + 2 by omega, hD, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at e
     rw [show 2 * (n + 2) = 2 * n + 4 by omega, show 2 * (n + 1) = 2 * n + 2 by omega]; linear_combination e / 2
 
-private def cterm (K : Type*) [Field K] (n k : ℕ) : K := (Nat.centralBinom k : K) ^ 2 * ((n + k).choose (2 * k) : K)
+private def q1 (K : Type*) [Field K] (n k : ℕ) : K := (Nat.centralBinom k : K) ^ 2 * ((n + k).choose (2 * k) : K)
 
-private lemma cterm_down {K : Type*} [Field K] [CharZero K] (n k : ℕ) :
-    cterm K n k = ((n : K) + 1 - k) / ((n : K) + k + 1) * cterm K (n + 1) k := by
+private lemma qP {K : Type*} [Field K] [CharZero K] (n k : ℕ) :
+    q1 K n k = ((n : K) + 1 - k) / ((n : K) + k + 1) * q1 K (n + 1) k := by
   have hp : (n : K) + k + 1 ≠ 0 := by exact_mod_cast (by omega : n + k + 1 ≠ 0)
   by_cases hk : 2 * k ≤ n + k + 1
   · have e := congrArg (fun a : ℕ => (a : K)) (Nat.choose_mul_succ_eq (n + k) (2 * k))
-    push_cast [Nat.cast_sub hk] at e; unfold cterm; rw [show n + 1 + k = n + k + 1 by omega]
+    push_cast [Nat.cast_sub hk] at e; unfold q1; rw [show n + 1 + k = n + k + 1 by omega]
     field_simp; linear_combination (Nat.centralBinom k : K) ^ 2 * e
-  · unfold cterm; rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]; simp
+  · unfold q1; rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]; simp
 
-private lemma cterm_diag {K : Type*} [Field K] [CharZero K] (n k : ℕ) :
-    cterm K n k = ((k : K) + 1) ^ 3 / (2 * (2 * (k : K) + 1) * ((n : K) + k + 2) * ((n : K) + k + 1)) * cterm K (n + 1) (k + 1) := by
+private lemma qk {K : Type*} [Field K] [CharZero K] (n k : ℕ) :
+    q1 K n k = ((k : K) + 1) ^ 3 / (2 * (2 * (k : K) + 1) * ((n : K) + k + 2) * ((n : K) + k + 1)) * q1 K (n + 1) (k + 1) := by
   let c := (Nat.centralBinom k : K); let d := (Nat.centralBinom (k + 1) : K)
   let a := ((n + k).choose (2 * k) : K); let b := ((n + k + 1).choose (2 * k + 1) : K); let e := ((n + k + 2).choose (2 * k + 2) : K)
   have hk : 2 * (k : K) + 1 ≠ 0 := by exact_mod_cast (by omega : 2 * k + 1 ≠ 0)
@@ -836,7 +823,7 @@ private lemma cterm_diag {K : Type*} [Field K] [CharZero K] (n k : ℕ) :
   have hbe : ((n : K) + k + 2) * b = e * (2 * (k : K) + 2) := by
     simpa only [b, e, Nat.cast_add, Nat.cast_one, Nat.cast_mul, Nat.cast_ofNat, add_assoc, one_add_one_eq_two] using
       congrArg (fun i : ℕ => (i : K)) (Nat.add_one_mul_choose_eq (n + k + 1) (2 * k + 1))
-  unfold cterm; rw [show n + 1 + (k + 1) = n + k + 2 by omega, show 2 * (k + 1) = 2 * k + 2 by omega]
+  unfold q1; rw [show n + 1 + (k + 1) = n + k + 2 by omega, show 2 * (k + 1) = 2 * k + 2 by omega]
   change c ^ 2 * a = _ * (d ^ 2 * e)
   have hd : d = 2 * (2 * (k : K) + 1) * c / ((k : K) + 1) := (eq_div_iff hk1).mpr (by linear_combination hcd)
   have ha : a = b * (2 * (k : K) + 1) / ((n : K) + k + 1) := (eq_div_iff hn1).mpr (by linear_combination hab)
@@ -844,13 +831,13 @@ private lemma cterm_diag {K : Type*} [Field K] [CharZero K] (n k : ℕ) :
   rw [hd, ha, hb]; field_simp
 
 set_option maxHeartbeats 2000000 in
-private lemma cterm_rec {K : Type*} [Field K] [CharZero K] (n k : ℕ) :
+private lemma qy {K : Type*} [Field K] [CharZero K] (n k : ℕ) :
     let a : K := 2 * n + 3; let b : K := 2 * n + 5; let w : K := a * b - ((n : K) + 2) ^ 2
-    ((n : K) + 3) ^ 2 * a * cterm K (n + 3) (k + 1) =
-      w * (b * cterm K (n + 2) (k + 1) - a * cterm K (n + 1) (k + 1)) +
-      4 * a * b * (b * cterm K (n + 2) k - a * cterm K (n + 1) k) +
-      ((n : K) + 1) ^ 2 * b * cterm K n (k + 1) := by
-  dsimp only; rw [cterm_down n (k + 1), cterm_down (n + 1) (k + 1), cterm_down (n + 2) (k + 1), cterm_down (n + 1) k, cterm_diag (n + 2) k]
+    ((n : K) + 3) ^ 2 * a * q1 K (n + 3) (k + 1) =
+      w * (b * q1 K (n + 2) (k + 1) - a * q1 K (n + 1) (k + 1)) +
+      4 * a * b * (b * q1 K (n + 2) k - a * q1 K (n + 1) k) +
+      ((n : K) + 1) ^ 2 * b * q1 K n (k + 1) := by
+  dsimp only; rw [qP n (k + 1), qP (n + 1) (k + 1), qP (n + 2) (k + 1), qP (n + 1) k, qk (n + 2) k]
   push_cast
   have z2 : (n : K) + k + 2 ≠ 0 := by exact_mod_cast (by omega : n + k + 2 ≠ 0)
   have z3 : (n : K) + k + 3 ≠ 0 := by exact_mod_cast (by omega : n + k + 3 ≠ 0)
@@ -861,26 +848,26 @@ private lemma cterm_rec {K : Type*} [Field K] [CharZero K] (n k : ℕ) :
     show (n : K) + 2 + k + 2 = n + k + 4 by ring, show (n : K) + 2 + k + 1 = n + k + 3 by ring]
   field_simp [z2, z3, z4, zk]; ring
 
-private lemma square_identity {K : Type*} [Field K] [CharZero K] (x : K) (n : ℕ) :
-    (legVal x n) ^ 2 = ∑ k ∈ Finset.range (n + 1), cterm K n k * ((x ^ 2 - 1) / 4) ^ k := by
+private lemma qh {K : Type*} [Field K] [CharZero K] (x : K) (n : ℕ) :
+    (qD x n) ^ 2 = ∑ k ∈ Finset.range (n + 1), q1 K n k * ((x ^ 2 - 1) / 4) ^ k := by
   let y : K := (x ^ 2 - 1) / 4
-  let W (m : ℕ) : K := ∑ k ∈ Finset.range (m + 1), cterm K m k * y ^ k
-  have hpad (m N : ℕ) (h : m ≤ N) : W m = ∑ k ∈ Finset.range (N + 1), cterm K m k * y ^ k := by
+  let W (m : ℕ) : K := ∑ k ∈ Finset.range (m + 1), q1 K m k * y ^ k
+  have hpad (m N : ℕ) (h : m ≤ N) : W m = ∑ k ∈ Finset.range (N + 1), q1 K m k * y ^ k := by
     refine Finset.sum_subset (Finset.range_mono (by omega)) fun k hk hkm => ?_
     simp only [Finset.mem_range] at hk hkm
-    simp [cterm, Nat.choose_eq_zero_of_lt (by omega : m + k < 2 * k)]
-  change (legVal x n) ^ 2 = W n
+    simp [q1, Nat.choose_eq_zero_of_lt (by omega : m + k < 2 * k)]
+  change (qD x n) ^ 2 = W n
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases h3 : n < 3
-    · interval_cases n <;> norm_num [W, y, Finset.sum_range_succ, cterm, Nat.centralBinom, legVal, Nat.choose] <;> ring
+    · interval_cases n <;> norm_num [W, y, Finset.sum_range_succ, q1, Nat.centralBinom, qD, Nat.choose] <;> ring
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
       let a : K := 2 * m + 3; let b : K := 2 * m + 5; let w : K := a * b - ((m : K) + 2) ^ 2
-      have hsq : ((m : K) + 3) ^ 2 * a * (legVal x (m + 3)) ^ 2 =
-          (a * b * x ^ 2 - ((m : K) + 2) ^ 2) * (b * (legVal x (m + 2)) ^ 2 - a * (legVal x (m + 1)) ^ 2) +
-          ((m : K) + 1) ^ 2 * b * (legVal x m) ^ 2 := by
-        rw [show legVal x (m + 3) = (((2 * ((m + 1 : ℕ) : K) + 3) * x) * legVal x (m + 2) - (((m + 1 : ℕ) : K) + 1) * legVal x (m + 1)) /
-            (((m + 1 : ℕ) : K) + 2) from rfl, show legVal x (m + 2) = _ from legVal.eq_3 x m]
+      have hsq : ((m : K) + 3) ^ 2 * a * (qD x (m + 3)) ^ 2 =
+          (a * b * x ^ 2 - ((m : K) + 2) ^ 2) * (b * (qD x (m + 2)) ^ 2 - a * (qD x (m + 1)) ^ 2) +
+          ((m : K) + 1) ^ 2 * b * (qD x m) ^ 2 := by
+        rw [show qD x (m + 3) = (((2 * ((m + 1 : ℕ) : K) + 3) * x) * qD x (m + 2) - (((m + 1 : ℕ) : K) + 1) * qD x (m + 1)) /
+            (((m + 1 : ℕ) : K) + 2) from rfl, show qD x (m + 2) = _ from qD.eq_3 x m]
         dsimp [a, b]; push_cast; rw [show (m : K) + 1 + 2 = m + 3 by ring]
         have h2 : (m : K) + 2 ≠ 0 := by exact_mod_cast (by omega : m + 2 ≠ 0)
         have h3' : (m : K) + 3 ≠ 0 := by exact_mod_cast (by omega : m + 3 ≠ 0)
@@ -889,25 +876,25 @@ private lemma square_identity {K : Type*} [Field K] [CharZero K] (x : K) (n : �
           (a * b * x ^ 2 - ((m : K) + 2) ^ 2) * (b * W (m + 2) - a * W (m + 1)) + ((m : K) + 1) ^ 2 * b * W m := by
         have h4y : a * b * x ^ 2 - ((m : K) + 2) ^ 2 = w + 4 * a * b * y := by dsimp [w, y]; ring
         rw [h4y, hpad (m + 3) (m + 3) le_rfl, hpad (m + 2) (m + 3) (by omega), hpad (m + 1) (m + 3) (by omega), hpad m (m + 3) (by omega)]
-        have hzero : ((m : K) + 3) ^ 2 * a * (cterm K (m + 3) 0 * y ^ 0) =
-            w * (b * (cterm K (m + 2) 0 * y ^ 0) - a * (cterm K (m + 1) 0 * y ^ 0)) + ((m : K) + 1) ^ 2 * b * (cterm K m 0 * y ^ 0) := by
-          simp [cterm, w, a, b]; ring
-        have htop0 : b * cterm K (m + 2) (m + 3) - a * cterm K (m + 1) (m + 3) = 0 := by
-          simp [cterm, Nat.choose_eq_zero_of_lt (by omega : m + 2 + (m + 3) < 2 * (m + 3)),
+        have hzero : ((m : K) + 3) ^ 2 * a * (q1 K (m + 3) 0 * y ^ 0) =
+            w * (b * (q1 K (m + 2) 0 * y ^ 0) - a * (q1 K (m + 1) 0 * y ^ 0)) + ((m : K) + 1) ^ 2 * b * (q1 K m 0 * y ^ 0) := by
+          simp [q1, w, a, b]; ring
+        have htop0 : b * q1 K (m + 2) (m + 3) - a * q1 K (m + 1) (m + 3) = 0 := by
+          simp [q1, Nat.choose_eq_zero_of_lt (by omega : m + 2 + (m + 3) < 2 * (m + 3)),
             Nat.choose_eq_zero_of_lt (by omega : m + 1 + (m + 3) < 2 * (m + 3))]
-        have hshift : 4 * a * b * y * (b * (∑ k ∈ Finset.range (m + 4), cterm K (m + 2) k * y ^ k) -
-            a * (∑ k ∈ Finset.range (m + 4), cterm K (m + 1) k * y ^ k)) =
-            ∑ k ∈ Finset.range (m + 3), 4 * a * b * (b * cterm K (m + 2) k - a * cterm K (m + 1) k) * y ^ (k + 1) := by
+        have hshift : 4 * a * b * y * (b * (∑ k ∈ Finset.range (m + 4), q1 K (m + 2) k * y ^ k) -
+            a * (∑ k ∈ Finset.range (m + 4), q1 K (m + 1) k * y ^ k)) =
+            ∑ k ∈ Finset.range (m + 3), 4 * a * b * (b * q1 K (m + 2) k - a * q1 K (m + 1) k) * y ^ (k + 1) := by
           rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.mul_sum, Finset.sum_range_succ]
-          have ht0 : 4 * a * b * y * (b * (cterm K (m + 2) (m + 3) * y ^ (m + 3)) - a * (cterm K (m + 1) (m + 3) * y ^ (m + 3))) = 0 := by
+          have ht0 : 4 * a * b * y * (b * (q1 K (m + 2) (m + 3) * y ^ (m + 3)) - a * (q1 K (m + 1) (m + 3) * y ^ (m + 3))) = 0 := by
             linear_combination 4 * a * b * y * y ^ (m + 3) * htop0
           rw [ht0, add_zero]
           exact Finset.sum_congr rfl fun k _ => by rw [pow_succ]; ring
-        have hstep : ∑ k ∈ Finset.range (m + 3), ((m : K) + 3) ^ 2 * a * (cterm K (m + 3) (k + 1) * y ^ (k + 1)) =
-            ∑ k ∈ Finset.range (m + 3), (w * (b * (cterm K (m + 2) (k + 1) * y ^ (k + 1)) - a * (cterm K (m + 1) (k + 1) * y ^ (k + 1))) +
-              4 * a * b * (b * cterm K (m + 2) k - a * cterm K (m + 1) k) * y ^ (k + 1) +
-              ((m : K) + 1) ^ 2 * b * (cterm K m (k + 1) * y ^ (k + 1))) :=
-          Finset.sum_congr rfl fun k _ => by linear_combination (cterm_rec (K := K) m k) * y ^ (k + 1)
+        have hstep : ∑ k ∈ Finset.range (m + 3), ((m : K) + 3) ^ 2 * a * (q1 K (m + 3) (k + 1) * y ^ (k + 1)) =
+            ∑ k ∈ Finset.range (m + 3), (w * (b * (q1 K (m + 2) (k + 1) * y ^ (k + 1)) - a * (q1 K (m + 1) (k + 1) * y ^ (k + 1))) +
+              4 * a * b * (b * q1 K (m + 2) k - a * q1 K (m + 1) k) * y ^ (k + 1) +
+              ((m : K) + 1) ^ 2 * b * (q1 K m (k + 1) * y ^ (k + 1))) :=
+          Finset.sum_congr rfl fun k _ => by linear_combination (qy (K := K) m k) * y ^ (k + 1)
         simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum] at hstep
         rw [add_mul, hshift, Finset.sum_range_succ' _ (m + 3), Finset.sum_range_succ' _ (m + 3),
           Finset.sum_range_succ' _ (m + 3), Finset.sum_range_succ' _ (m + 3)]
@@ -922,81 +909,81 @@ end Clausen
 
 noncomputable section Weighted
 
-private def wsum (n : ℕ) : ℤ :=
+private def xA (n : ℕ) : ℤ :=
   ∑ k ∈ Finset.range (n + 1), (Nat.centralBinom k : ℤ) ^ 2 * ((n + k).choose (2 * k) : ℤ) * (-16) ^ k
 
-private def weight (K : Type*) [Field K] (d k : ℕ) : K := ∏ j ∈ Finset.range k, (1 - ((d : K) / (2 * (j : K) + 1)) ^ 2)
+private def qb (K : Type*) [Field K] (d k : ℕ) : K := ∏ j ∈ Finset.range k, (1 - ((d : K) / (2 * (j : K) + 1)) ^ 2)
 
-private lemma weighted_sum {K : Type*} [Field K] [CharZero K] (n : ℕ) :
-    (wsum n : K) = ∑ k ∈ Finset.range (n + 1), (Nat.centralBinom k : K) ^ 3 * weight K (2 * n + 1) k := by
-  have hwt (k : ℕ) : cterm K n k * (-16) ^ k = (Nat.centralBinom k : K) ^ 3 * weight K (2 * n + 1) k := by
+private lemma qo {K : Type*} [Field K] [CharZero K] (n : ℕ) :
+    (xA n : K) = ∑ k ∈ Finset.range (n + 1), (Nat.centralBinom k : K) ^ 3 * qb K (2 * n + 1) k := by
+  have hwt (k : ℕ) : q1 K n k * (-16) ^ k = (Nat.centralBinom k : K) ^ 3 * qb K (2 * n + 1) k := by
     induction k with
-    | zero => simp [cterm, weight]
+    | zero => simp [q1, qb]
     | succ k ih =>
       have z1 : (k : K) + 1 ≠ 0 := by exact_mod_cast (by omega : k + 1 ≠ 0)
       have z2 : (n : K) + k + 1 ≠ 0 := by exact_mod_cast (by omega : n + k + 1 ≠ 0)
       have z3 : (n : K) + k + 2 ≠ 0 := by exact_mod_cast (by omega : n + k + 2 ≠ 0)
       have z4 : 2 * (k : K) + 1 ≠ 0 := by exact_mod_cast (by omega : 2 * k + 1 ≠ 0)
       have hc : (Nat.centralBinom k : K) ≠ 0 := by exact_mod_cast Nat.centralBinom_ne_zero k
-      have hu : cterm K (n + 1) (k + 1) = (2 * (2 * (k : K) + 1) * ((n : K) + k + 2) * ((n : K) + k + 1)) / ((k : K) + 1) ^ 3 * cterm K n k := by
-        rw [cterm_diag (K := K) n k]; field_simp
+      have hu : q1 K (n + 1) (k + 1) = (2 * (2 * (k : K) + 1) * ((n : K) + k + 2) * ((n : K) + k + 1)) / ((k : K) + 1) ^ 3 * q1 K n k := by
+        rw [qk (K := K) n k]; field_simp
       have hcentral : (Nat.centralBinom (k + 1) : K) = 2 * (2 * (k : K) + 1) / ((k : K) + 1) * (Nat.centralBinom k : K) := by
         have h := congrArg (fun a : ℕ => (a : K)) (Nat.succ_mul_centralBinom_succ k); push_cast at h; field_simp; linear_combination h
-      have hw : weight K (2 * n + 1) k = cterm K n k * (-16) ^ k / (Nat.centralBinom k : K) ^ 3 :=
+      have hw : qb K (2 * n + 1) k = q1 K n k * (-16) ^ k / (Nat.centralBinom k : K) ^ 3 :=
         (eq_div_iff (pow_ne_zero 3 hc)).mpr (by linear_combination ih.symm)
-      rw [cterm_down n (k + 1), hu, hcentral, pow_succ,
-        show weight K (2 * n + 1) (k + 1) = weight K (2 * n + 1) k * (1 - (((2 * n + 1 : ℕ) : K) / (2 * (k : K) + 1)) ^ 2) from Finset.prod_range_succ ..]
+      rw [qP n (k + 1), hu, hcentral, pow_succ,
+        show qb K (2 * n + 1) (k + 1) = qb K (2 * n + 1) k * (1 - (((2 * n + 1 : ℕ) : K) / (2 * (k : K) + 1)) ^ 2) from Finset.prod_range_succ ..]
       push_cast; rw [show (n : K) + (k + 1) + 1 = n + k + 2 by ring, hw,
         show 1 - ((2 * (n : K) + 1) / (2 * (k : K) + 1)) ^ 2 = (-4 * ((n : K) - k) * ((n : K) + k + 1)) / (2 * (k : K) + 1) ^ 2 by
           rw [div_pow, sub_div' (pow_ne_zero 2 z4)]; congr 1; ring]
       field_simp [z1, z2, z3, z4, hc]; ring
-  simp only [wsum, Int.cast_sum, Int.cast_mul, Int.cast_pow, Int.cast_natCast, Int.cast_neg, Int.cast_ofNat]
+  simp only [xA, Int.cast_sum, Int.cast_mul, Int.cast_pow, Int.cast_natCast, Int.cast_neg, Int.cast_ofNat]
   exact Finset.sum_congr rfl fun k _ => hwt k
 
-private lemma wsum_eligible (p : ℕ) (hp : OeisA3625.A p) :
-    (p : ℤ) ^ 4 ∣ wsum ((p ^ 2 - 1) / 2) - (p : ℤ) ^ 2 ∧ ∀ n, p ∣ 2 * n + 1 → (p : ℤ) ^ 2 ∣ wsum n := by
+private lemma qY (p : ℕ) (hp : OeisA3625.A p) :
+    (p : ℤ) ^ 4 ∣ xA ((p ^ 2 - 1) / 2) - (p : ℤ) ^ 2 ∧ ∀ n, p ∣ 2 * n + 1 → (p : ℤ) ^ 2 ∣ xA n := by
   let _ : Fact p.Prime := ⟨hp.1⟩
-  let _ : Fact (∀ t : ℚ_[p], t ^ 2 ≠ -7 + 0 * t) := ⟨irreducible_local p hp⟩
-  let _ : Fact (∀ t : ZMod p, t ^ 2 ≠ -7 + 0 * t) := ⟨irreducible_residue p hp⟩
-  let R := localRing p; let F := Quad ℚ_[p]; let k := Quad (ZMod p)
+  let _ : Fact (∀ t : ℚ_[p], t ^ 2 ≠ -7 + 0 * t) := ⟨qF p hp⟩
+  let _ : Fact (∀ t : ZMod p, t ^ 2 ≠ -7 + 0 * t) := ⟨qK p hp⟩
+  let R := qL p; let F := q9 ℚ_[p]; let k := q9 (ZMod p)
   let _ : CharP k p := charP_of_injective_ringHom (algebraMap (ZMod p) k).injective p
-  let ρ := reduce p
-  obtain ⟨s, hs⟩ : ∃ s : R, s ^ 2 = -7 := ⟨localEquiv p QuadraticAlgebra.omega, by
-    have : (QuadraticAlgebra.omega : Quad ℤ_[p]) ^ 2 = -7 := by rw [pow_two, QuadraticAlgebra.omega_mul_omega_eq_mk]; ext <;> rfl
-    simpa [map_ofNat] using congrArg (localEquiv p) this⟩
+  let ρ := qq p
+  obtain ⟨s, hs⟩ : ∃ s : R, s ^ 2 = -7 := ⟨qC p QuadraticAlgebra.omega, by
+    have : (QuadraticAlgebra.omega : q9 ℤ_[p]) ^ 2 = -7 := by rw [pow_two, QuadraticAlgebra.omega_mul_omega_eq_mk]; ext <;> rfl
+    simpa [map_ofNat] using congrArg (qC p) this⟩
   have hres : (ρ s) ^ 2 = -7 := by simpa [map_ofNat] using congrArg ρ hs
   have hp2 : p ≠ 2 := by rintro rfl; norm_num [OeisA3625.A] at hp
   have hodd := (Nat.Prime.mod_two_eq_one_iff_ne_two hp.1).mpr hp2
   have ph : p = 2 * (p / 2) + 1 := by omega
   have htwo : IsUnit (2 : R) := by
     have hnd : ¬ p ∣ 2 := fun h => hp2 ((Nat.prime_dvd_prime_iff_eq hp.1 Nat.prime_two).mp h)
-    refine isUnit_iff_exists_inv.mpr ⟨⟨(2 : F)⁻¹, by exact_mod_cast inverse_mem p hp 2 hnd⟩, Subtype.ext ?_⟩
+    refine isUnit_iff_exists_inv.mpr ⟨⟨(2 : F)⁻¹, by exact_mod_cast qQ p hp 2 hnd⟩, Subtype.ext ?_⟩
     exact mul_inv_cancel₀ (by norm_num : (2 : F) ≠ 0)
-  obtain ⟨B, hB0, hB⟩ := inverse_sqrt (quartic (3 * s) : PowerSeries R) (by simp [quartic]) htwo
-  have hQk : (quartic (3 * ρ s) : PowerSeries k) * (map ρ B) ^ 2 = 1 := by
-    have ht := congrArg (map ρ) hB; rw [coe_quartic (3 * s)] at ht; rw [coe_quartic (3 * ρ s)]
+  obtain ⟨B, hB0, hB⟩ := qs (qB (3 * s) : PowerSeries R) (by simp [qB]) htwo
+  have hQk : (qB (3 * ρ s) : PowerSeries k) * (map ρ B) ^ 2 = 1 := by
+    have ht := congrArg (map ρ) hB; rw [qR (3 * s)] at ht; rw [qR (3 * ρ s)]
     simp only [map_mul, map_add, map_sub, map_C, map_pow, map_X, map_one, map_ofNat] at ht; simpa only [map_mul, map_ofNat] using ht
   have hdiff (n : ℕ) (hn : p ∣ n + 1) : coeff n (map ρ B) = 0 := by
-    rw [differential_extract p (p / 2) ph _ _ hQk n hn, quartic_hasse p (p / 2) hp ph _ hres, zero_mul]
-  let L := primitive (map R.subtype B)
-  have hl0 : constantCoeff L = 0 := by rw [← coeff_zero_eq_constantCoeff_apply]; simp [L, primitive]
-  have hl1 : coeff 1 L = 1 := by simp [L, primitive, coeff_zero_eq_constantCoeff_apply, hB0]
+    rw [qW p (p / 2) ph _ _ hQk n hn, qn p (p / 2) hp ph _ hres, zero_mul]
+  let L := qA (map R.subtype B)
+  have hl0 : constantCoeff L = 0 := by rw [← coeff_zero_eq_constantCoeff_apply]; simp [L, qA]
+  have hl1 : coeff 1 L = 1 := by simp [L, qA, coeff_zero_eq_constantCoeff_apply, hB0]
   have hli (m : ℕ) (hm : m < p ^ 2) : coeff m L ∈ R := by
-    simp only [L, primitive, coeff_mk, coeff_map, Subring.coe_subtype]
+    simp only [L, qA, coeff_mk, coeff_map, Subring.coe_subtype]
     rcases eq_or_ne m 0 with rfl | hm0; · simp
     by_cases hd : p ∣ m
     · obtain ⟨u, hu⟩ := hd
       have hu0 : u ≠ 0 := by rintro rfl; omega
       have hup : u < p := (Nat.mul_lt_mul_left hp.1.pos).mp (by rwa [pow_two, hu] at hm)
       obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm0
-      obtain ⟨w, hw⟩ := (reduce_kernel p _).mp (by simpa [coeff_map] using hdiff j ⟨u, hu⟩)
+      obtain ⟨w, hw⟩ := (qZ p _).mp (by simpa [coeff_map] using hdiff j ⟨u, hu⟩)
       have he : ((coeff (R := R) j B : R) : F) / (j.succ : F) = (w : F) * (u : F)⁻¹ := by
         have hp0 : (p : F) ≠ 0 := by exact_mod_cast hp.1.ne_zero
         rw [hw, hu]; push_cast; field_simp
-      rw [Nat.succ_sub_one, he]; exact R.mul_mem w.property (inverse_mem p hp u (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hu0) hup))
-    · simpa only [div_eq_mul_inv] using R.mul_mem (coeff (R := R) (m - 1) B).property (inverse_mem p hp m hd)
-  let f := multiple L (hl1 ▸ isUnit_one) p
-  obtain ⟨hf0, hf⟩ := multiple_spec L hl0 (hl1 ▸ isUnit_one) p
+      rw [Nat.succ_sub_one, he]; exact R.mul_mem w.property (qQ p hp u (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hu0) hup))
+    · simpa only [div_eq_mul_inv] using R.mul_mem (coeff (R := R) (m - 1) B).property (qQ p hp m hd)
+  let f := qN L (hl1 ▸ isUnit_one) p
+  obtain ⟨hf0, hf⟩ := qa L hl0 (hl1 ▸ isUnit_one) p
   have hlow : ∀ n < p ^ 2, ∃ a : R, coeff n f = (p : F) * (a : F) := by
     let J := Submodule.span R {(p : F)}
     have memJ (z : F) : z ∈ J ↔ ∃ a : R, z = (p : F) * (a : F) := by
@@ -1021,16 +1008,16 @@ private lemma wsum_eligible (p : ℕ) (hp : OeisA3625.A p) :
         by_cases ha : ab.1 = 0; · simp [ha, coeff_zero_eq_constantCoeff_apply, show constantCoeff f = 0 from hf0, show j ≠ 0 by omega]
         by_cases hb : ab.2 = 0; · simp [hb, coeff_zero_eq_constantCoeff_apply, show constantCoeff f = 0 from hf0]
         exact J.smul_mem (⟨_, inR (powers j _ (by omega) (by omega))⟩ : R) (lower _ (by omega))
-      have hh := coefficient_identity L f (p : F) hf0 (by simpa [coeff_zero_eq_constantCoeff_apply] using hl0) hl1 hf n
+      have hh := qJ L f (p : F) hf0 (by simpa [coeff_zero_eq_constantCoeff_apply] using hl0) hl1 hf n
       refine (memJ _).mp (by
         rw [show coeff n f = (p : F) * coeff n L - ∑ m ∈ Finset.Icc 2 n, coeff m L * coeff n (f ^ m) by linear_combination hh.symm]
         exact J.sub_mem ((memJ _).mpr ⟨⟨_, hli n hn⟩, rfl⟩)
           (J.sum_mem fun i hi => J.smul_mem (⟨_, hli _ ((Finset.mem_Icc.mp hi).2.trans_lt hn)⟩ : R) (boundary _ (Finset.mem_Icc.mp hi).1)))
-  have hprec := quartic_precision R (by have := hp.1.two_le; omega) hodd (inverse_mem p hp) (3 * s) B hB0 hB f hf0 hf hlow
+  have hprec := qd R (by have := hp.1.two_le; omega) hodd (qQ p hp) (3 * s) B hB0 hB f hf0 hf hlow
   obtain ⟨x, hx⟩ : ∃ x : R, x = 3 * s := ⟨3 * s, rfl⟩
   rw [← hx] at hB
   have hQ' : jq (C (x : F)) X * (map R.subtype B) ^ 2 = 1 := by
-    rw [coe_quartic] at hB; have h := congrArg (map R.subtype) hB
+    rw [qR] at hB; have h := congrArg (map R.subtype) hB
     simp only [map_mul, map_add, map_sub, map_C, map_pow, map_X, map_one] at h
     simpa only [jq, map_mul, map_ofNat, Subring.coe_subtype] using h
   have h0' : constantCoeff (map R.subtype B) = 1 := by
@@ -1038,56 +1025,50 @@ private lemma wsum_eligible (p : ℕ) (hp : OeisA3625.A p) :
   have hxF : (x : F) ^ 2 = -63 := by
     have : x ^ 2 = (-63 : R) := by rw [hx]; linear_combination 9 * hs
     exact_mod_cast congrArg R.subtype this
-  have ew (n : ℕ) : (wsum n : R) = (coeff (2 * n) B) ^ 2 := R.subtype_injective (by
-    rw [map_intCast, map_pow, ← coeff_map, generating_coeff (x : F) _ h0' hQ' n,
-      square_identity (x : F) n, hxF]
-    norm_num [wsum, cterm])
+  have ew (n : ℕ) : (xA n : R) = (coeff (2 * n) B) ^ 2 := R.subtype_injective (by
+    rw [map_intCast, map_pow, ← coeff_map, qf (x : F) _ h0' hQ' n,
+      qh (x : F) n, hxF]
+    norm_num [xA, q1])
   have descend (m : ℕ) (z : ℤ) (h : (p : R) ^ m ∣ (z : R)) : (p : ℤ) ^ m ∣ z := by
-    let φ := (changeBase (PadicInt.toZModPow (p := p) m)).comp (localEquiv p).symm.toRingHom
+    let φ := (qH (PadicInt.toZModPow (p := p) m)).comp (qC p).symm.toRingHom
     obtain ⟨v, hv⟩ := h; have he := congrArg φ hv
     simp only [map_intCast, map_mul, map_pow, map_natCast] at he
-    have hp0 : (p : Quad (ZMod (p ^ m))) ^ m = 0 := by
-      have hh := congrArg (algebraMap (ZMod (p ^ m)) (Quad (ZMod (p ^ m)))) (ZMod.natCast_self (p ^ m))
-      change algebraMap (ZMod (p ^ m)) (Quad (ZMod (p ^ m))) ((p ^ m : ℕ) : ZMod (p ^ m)) = _ at hh
+    have hp0 : (p : q9 (ZMod (p ^ m))) ^ m = 0 := by
+      have hh := congrArg (algebraMap (ZMod (p ^ m)) (q9 (ZMod (p ^ m)))) (ZMod.natCast_self (p ^ m))
+      change algebraMap (ZMod (p ^ m)) (q9 (ZMod (p ^ m))) ((p ^ m : ℕ) : ZMod (p ^ m)) = _ at hh
       rwa [map_natCast, map_zero, Nat.cast_pow] at hh
     rw [hp0, zero_mul] at he
     exact (ZMod.intCast_zmod_eq_zero_iff_dvd z (p ^ m)).mp (by simpa using congrArg QuadraticAlgebra.re he)
   have par : p ^ 2 % 2 = 1 := by rw [Nat.pow_mod, hodd]
   refine ⟨descend 4 _ (by push_cast; rw [ew, show 2 * ((p ^ 2 - 1) / 2) = p ^ 2 - 1 by omega]; exact hprec),
-    fun n hn => descend 2 _ (by rw [ew]; exact pow_dvd_pow_of_dvd ((reduce_kernel p _).mp (by simpa [coeff_map] using hdiff (2 * n) hn)) 2)⟩
+    fun n hn => descend 2 _ (by rw [ew]; exact pow_dvd_pow_of_dvd ((qZ p _).mp (by simpa [coeff_map] using hdiff (2 * n) hn)) 2)⟩
 
-private def invInt (p : ℕ) [Fact p.Prime] (t : ℕ) : ℤ_[p] :=
+private def qU (p : ℕ) [Fact p.Prime] (t : ℕ) : ℤ_[p] :=
   if ht : p ∣ t then 0 else ⟨(t : ℚ_[p])⁻¹, by
     simp [norm_inv, (Padic.norm_natCast_eq_one_iff (p := p)).mpr ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr ht)]⟩
 
-private def ratio (p : ℕ) [Fact p.Prime] (c j : ℕ) : ℤ_[p] :=
-  if p ∣ 2 * j + 1 then (c : ℤ_[p]) * invInt p ((2 * j + 1) / p) else (p : ℤ_[p]) * c * invInt p (2 * j + 1)
+private def q6 (p : ℕ) [Fact p.Prime] (c j : ℕ) : ℤ_[p] :=
+  if p ∣ 2 * j + 1 then (c : ℤ_[p]) * qU p ((2 * j + 1) / p) else (p : ℤ_[p]) * c * qU p (2 * j + 1)
 
-private def unit (p : ℕ) [Fact p.Prime] (m t : ℕ) : ZMod (p ^ m) := PadicInt.toZModPow m (invInt p t)
+private def xD (p : ℕ) [Fact p.Prime] (m t : ℕ) : ZMod (p ^ m) := PadicInt.toZModPow m (qU p t)
 
-private def rmod (p : ℕ) [Fact p.Prime] (m c j : ℕ) : ZMod (p ^ m) :=
-  if p ∣ 2 * j + 1 then (c : ZMod (p ^ m)) * unit p m ((2 * j + 1) / p) else (p : ZMod (p ^ m)) * c * unit p m (2 * j + 1)
+private def xB (p : ℕ) [Fact p.Prime] (m c j : ℕ) : ZMod (p ^ m) :=
+  if p ∣ 2 * j + 1 then (c : ZMod (p ^ m)) * xD p m ((2 * j + 1) / p) else (p : ZMod (p ^ m)) * c * xD p m (2 * j + 1)
 
-private def W (p : ℕ) [Fact p.Prime] (m c k : ℕ) : ZMod (p ^ m) := ∏ j ∈ Finset.range k, (1 - (rmod p m c j) ^ 2)
+private def W (p : ℕ) [Fact p.Prime] (m c k : ℕ) : ZMod (p ^ m) := ∏ j ∈ Finset.range k, (1 - (xB p m c j) ^ 2)
 
-private lemma nil (p m : ℕ) : (p : ZMod (p ^ m)) ^ m = 0 := by rw [← Nat.cast_pow, ZMod.natCast_self]
+private lemma xC (p m : ℕ) : (p : ZMod (p ^ m)) ^ m = 0 := by rw [← Nat.cast_pow, ZMod.natCast_self]
 
-private lemma inv_spec (p : ℕ) [Fact p.Prime] {t : ℕ} (h : ¬ p ∣ t) : PadicInt.Coe.ringHom (invInt p t) = (t : ℚ_[p])⁻¹ := by
-  simp [invInt, h]; rfl
+private lemma qv (p : ℕ) [Fact p.Prime] {t : ℕ} (h : ¬ p ∣ t) : PadicInt.Coe.ringHom (qU p t) = (t : ℚ_[p])⁻¹ := by
+  simp [qU, h]; rfl
 
-private lemma unit_spec (p : ℕ) [Fact p.Prime] (m t : ℕ) (h : ¬ p ∣ t) : (t : ZMod (p ^ m)) * unit p m t = 1 := by
-  have hh : (t : ℤ_[p]) * invInt p t = 1 := Subtype.ext (by
-    change PadicInt.Coe.ringHom ((t : ℤ_[p]) * invInt p t) = 1
-    rw [map_mul, map_natCast, inv_spec p h, mul_inv_cancel₀ (by exact_mod_cast (show t ≠ 0 from fun ez => h (ez ▸ dvd_zero p)))])
-  simpa only [map_natCast, map_mul, map_one, unit] using congrArg (PadicInt.toZModPow m) hh
-
-private lemma sum_mod (p : ℕ) [Fact p.Prime] (m c n : ℕ) (hd : 2 * n + 1 = p * c) (hb : 2 * n + 1 ≤ p ^ 2) :
-    (wsum n : ZMod (p ^ m)) = ∑ k ∈ Finset.range (n + 1), (Nat.centralBinom k : ZMod (p ^ m)) ^ 3 * W p m c k := by
-  let w (k : ℕ) : ℤ_[p] := ∏ j ∈ Finset.range k, (1 - (ratio p c j) ^ 2)
-  have hcoe (j : ℕ) (hlt : 2 * j + 1 < p ^ 2) : ((ratio p c j : ℤ_[p]) : ℚ_[p]) = ((p * c : ℕ) : ℚ_[p]) / (2 * (j : ℚ_[p]) + 1) := by
+private lemma qx (p : ℕ) [Fact p.Prime] (m c n : ℕ) (hd : 2 * n + 1 = p * c) (hb : 2 * n + 1 ≤ p ^ 2) :
+    (xA n : ZMod (p ^ m)) = ∑ k ∈ Finset.range (n + 1), (Nat.centralBinom k : ZMod (p ^ m)) ^ 3 * W p m c k := by
+  let w (k : ℕ) : ℤ_[p] := ∏ j ∈ Finset.range k, (1 - (q6 p c j) ^ 2)
+  have hcoe (j : ℕ) (hlt : 2 * j + 1 < p ^ 2) : ((q6 p c j : ℤ_[p]) : ℚ_[p]) = ((p * c : ℕ) : ℚ_[p]) / (2 * (j : ℚ_[p]) + 1) := by
     let t := 2 * j + 1; have ht : 0 < t := by omega
     have htz : (t : ℚ_[p]) ≠ 0 := by exact_mod_cast ht.ne'
-    change (↑(if p ∣ t then (c : ℤ_[p]) * invInt p (t / p) else (p : ℤ_[p]) * c * invInt p t) : ℚ_[p]) = _
+    change (↑(if p ∣ t then (c : ℤ_[p]) * qU p (t / p) else (p : ℤ_[p]) * c * qU p t) : ℚ_[p]) = _
     rw [show 2 * (j : ℚ_[p]) + 1 = (t : ℚ_[p]) by simp [t], Nat.cast_mul]
     split_ifs with hdv
     · have he := Nat.div_mul_cancel hdv
@@ -1095,27 +1076,27 @@ private lemma sum_mod (p : ℕ) [Fact p.Prime] (m c n : ℕ) (hd : 2 * n + 1 = p
         Nat.not_le_of_gt hlt (Nat.le_of_dvd ht (show p ^ 2 ∣ t by rw [← he, pow_two]; exact mul_dvd_mul hh dvd_rfl))
       have hu : ((t / p : ℕ) : ℚ_[p]) ≠ 0 := by exact_mod_cast (show t / p ≠ 0 from fun ez => hunit (ez ▸ dvd_zero _))
       have he' : ((t / p : ℕ) : ℚ_[p]) * (p : ℚ_[p]) = (t : ℚ_[p]) := by exact_mod_cast he
-      change PadicInt.Coe.ringHom ((c : ℤ_[p]) * invInt p (t / p)) = _
-      rw [map_mul, map_natCast, inv_spec p hunit]; field_simp; linear_combination (c : ℚ_[p]) * he'.symm
-    · change PadicInt.Coe.ringHom ((p : ℤ_[p]) * (c : ℤ_[p]) * invInt p t) = _
-      rw [map_mul, map_mul, map_natCast, map_natCast, inv_spec p hdv, div_eq_mul_inv]
-  have hh : (wsum n : ℤ_[p]) = ∑ k ∈ Finset.range (n + 1), (Nat.centralBinom k : ℤ_[p]) ^ 3 * w k := Subtype.ext (by
-    change PadicInt.Coe.ringHom (wsum n : ℤ_[p]) = PadicInt.Coe.ringHom _
-    simp only [map_intCast, map_sum, map_mul, map_pow, map_natCast, weighted_sum]
+      change PadicInt.Coe.ringHom ((c : ℤ_[p]) * qU p (t / p)) = _
+      rw [map_mul, map_natCast, qv p hunit]; field_simp; linear_combination (c : ℚ_[p]) * he'.symm
+    · change PadicInt.Coe.ringHom ((p : ℤ_[p]) * (c : ℤ_[p]) * qU p t) = _
+      rw [map_mul, map_mul, map_natCast, map_natCast, qv p hdv, div_eq_mul_inv]
+  have hh : (xA n : ℤ_[p]) = ∑ k ∈ Finset.range (n + 1), (Nat.centralBinom k : ℤ_[p]) ^ 3 * w k := Subtype.ext (by
+    change PadicInt.Coe.ringHom (xA n : ℤ_[p]) = PadicInt.Coe.ringHom _
+    simp only [map_intCast, map_sum, map_mul, map_pow, map_natCast, qo]
     refine Finset.sum_congr rfl fun k hk => congrArg _ ?_
-    symm; simp only [w, weight, map_prod, map_sub, map_one, map_pow, hd]
+    symm; simp only [w, qb, map_prod, map_sub, map_one, map_pow, hd]
     exact Finset.prod_congr rfl fun j hj => by
-      change 1 - ((ratio p c j : ℤ_[p]) : ℚ_[p]) ^ 2 = _
+      change 1 - ((q6 p c j : ℤ_[p]) : ℚ_[p]) ^ 2 = _
       rw [hcoe j (by have := Finset.mem_range.mp hk; have := Finset.mem_range.mp hj; omega)])
-  have hg (j : ℕ) : PadicInt.toZModPow m (ratio p c j) = rmod p m c j := by unfold ratio rmod unit; split_ifs <;> simp
+  have hg (j : ℕ) : PadicInt.toZModPow m (q6 p c j) = xB p m c j := by unfold q6 xB xD; split_ifs <;> simp
   simpa only [w, W, map_intCast, map_sum, map_mul, map_pow, map_natCast, map_prod, map_sub, map_one, hg] using
     congrArg (PadicInt.toZModPow m) hh
 
 -- 7. Block congruences, tail vanishing, and final assembly
 
-private def block (p a l : ℕ) := ∑ r ∈ Finset.range l, (p * a + r).centralBinom ^ 3
+private def q5 (p a l : ℕ) := ∑ r ∈ Finset.range l, (p * a + r).centralBinom ^ 3
 
-private lemma lucas_centralBinom (p a r : ℕ) [Fact p.Prime] (hr : 2 * r < p) :
+private lemma qO (p a r : ℕ) [Fact p.Prime] (hr : 2 * r < p) :
     (p * a + r).centralBinom ≡ r.centralBinom * a.centralBinom [MOD p] := by
   have hp : 0 < p := (Fact.out : p.Prime).pos
   have h1 : (2 * (p * a + r)) % p = 2 * r := by
@@ -1127,33 +1108,33 @@ private lemma lucas_centralBinom (p a r : ℕ) [Fact p.Prime] (hr : 2 * r < p) :
   simpa only [Nat.centralBinom_eq_two_mul_choose, h1, h2, h3, h4] using
     Choose.choose_modEq_choose_mod_mul_choose_div_nat (p := p) (n := 2 * (p * a + r)) (k := p * a + r)
 
-private lemma block_mod_p (p : ℕ) [Fact p.Prime] (elig : OeisA3625.A p) (hp : 3 < p) (a : ℕ) :
-    p ∣ block p a (p / 2 + 1) := by
+private lemma qw (p : ℕ) [Fact p.Prime] (elig : OeisA3625.A p) (hp : 3 < p) (a : ℕ) :
+    p ∣ q5 p a (p / 2 + 1) := by
   let h := p / 2
   have odd := (Nat.Prime.mod_two_eq_one_iff_ne_two elig.1).mpr (by omega)
-  have h0 : p ∣ block p 0 (h + 1) := by
-    have hz : (wsum h : ZMod (p ^ 1)) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr
+  have h0 : p ∣ q5 p 0 (h + 1) := by
+    have hz : (xA h : ZMod (p ^ 1)) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr
       (dvd_trans (by exact_mod_cast pow_dvd_pow p (by decide : 1 ≤ 2) : ((p ^ 1 : ℕ) : ℤ) ∣ (p : ℤ) ^ 2)
-        (by simpa using (wsum_eligible p elig).2 h (by rw [show 2 * h + 1 = p by omega])))
-    rw [sum_mod p 1 1 h (by omega) (by have : 2 * h + 1 = p := (by omega); nlinarith)] at hz
+        (by simpa using (qY p elig).2 h (by rw [show 2 * h + 1 = p by omega])))
+    rw [qx p 1 1 h (by omega) (by have : 2 * h + 1 = p := (by omega); nlinarith)] at hz
     have hw : ∀ k ∈ Finset.range (h + 1), W p 1 1 k = 1 := fun k hk => Finset.prod_eq_one fun j hj => by
       have := Finset.mem_range.mp hk; have := Finset.mem_range.mp hj
       have hnd : ¬ p ∣ 2 * j + 1 := Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
-      rw [rmod, if_neg hnd, show (p : ZMod (p ^ 1)) = 0 by simpa using nil p 1]; ring
-    have hb : (block p 0 (h + 1) : ZMod (p ^ 1)) = 0 := by
-      simpa only [block, Nat.mul_zero, zero_add, Nat.cast_sum, Nat.cast_pow] using
+      rw [xB, if_neg hnd, show (p : ZMod (p ^ 1)) = 0 by simpa using xC p 1]; ring
+    have hb : (q5 p 0 (h + 1) : ZMod (p ^ 1)) = 0 := by
+      simpa only [q5, Nat.mul_zero, zero_add, Nat.cast_sum, Nat.cast_pow] using
         (Finset.sum_congr rfl fun k hk => by rw [hw k hk, mul_one]).trans hz
     simpa using (ZMod.natCast_eq_zero_iff ..).mp hb
   refine (ZMod.natCast_eq_zero_iff ..).mp ?_
-  have hsum : (block p a (h + 1) : ZMod p) = (block p 0 (h + 1) : ZMod p) * (a.centralBinom : ZMod p) ^ 3 := by
-    simp only [block, Nat.mul_zero, zero_add, Nat.cast_sum, Nat.cast_pow, Finset.sum_mul]
+  have hsum : (q5 p a (h + 1) : ZMod p) = (q5 p 0 (h + 1) : ZMod p) * (a.centralBinom : ZMod p) ^ 3 := by
+    simp only [q5, Nat.mul_zero, zero_add, Nat.cast_sum, Nat.cast_pow, Finset.sum_mul]
     refine Finset.sum_congr rfl fun r hr => ?_
     have hl : ((p * a + r).centralBinom : ZMod p) = (r.centralBinom : ZMod p) * (a.centralBinom : ZMod p) := by
-      simpa using (ZMod.natCast_eq_natCast_iff ..).mpr (lucas_centralBinom p a r (by have := Finset.mem_range.mp hr; omega))
+      simpa using (ZMod.natCast_eq_natCast_iff ..).mpr (qO p a r (by have := Finset.mem_range.mp hr; omega))
     rw [hl, mul_pow]
   rw [hsum, (ZMod.natCast_eq_zero_iff ..).mpr h0, zero_mul]
 
-private lemma centralBinom_sq_mod_p3 (p : ℕ) [Fact p.Prime] (hp : 3 < p) :
+private lemma qV (p : ℕ) [Fact p.Prime] (hp : 3 < p) :
     ((p ^ 2).centralBinom : ZMod (p ^ 3)) = 2 := by
   have hpr : p.Prime := Fact.out
   have hp2 : 0 < p ^ 2 := by positivity
@@ -1208,7 +1189,7 @@ private lemma centralBinom_sq_mod_p3 (p : ℕ) [Fact p.Prime] (hp : 3 < p) :
         by have : 0 < j := (by nlinarith); rw [Nat.sub_add_cancel this, ← hj]; omega⟩
     obtain ⟨z, hz⟩ := hdvd_p2 (k + 1) (by omega) (by omega) hnd
     rw [hz, Nat.cast_pow, Nat.cast_mul, mul_pow, Nat.cast_pow, show ((p : ZMod (p ^ 3)) ^ 2) ^ 2 = (p : ZMod (p ^ 3)) * (p : ZMod (p ^ 3)) ^ 3 by ring,
-      nil p 3, mul_zero, zero_mul])]
+      xC p 3, mul_zero, zero_mul])]
   rw [Finset.sum_image (fun a _ b _ h => by
     have h1 : p * (a + 1) = p * (b + 1) := by have : 0 < p * (a + 1) := (by positivity); have : 0 < p * (b + 1) := (by positivity); omega
     exact Nat.succ_injective (Nat.eq_of_mul_eq_mul_left hpr.pos h1))]
@@ -1263,7 +1244,7 @@ private lemma centralBinom_sq_mod_p3 (p : ℕ) [Fact p.Prime] (hp : 3 < p) :
     have hj' := Finset.mem_range.mp hj
     rw [Nat.sub_add_cancel (by nlinarith), hq_mul j hj, Nat.cast_pow, Nat.cast_mul, mul_pow, Nat.cast_pow]
   rw [heq, hd, Nat.cast_mul]
-  linear_combination (d : ZMod (p ^ 3)) * nil p 3
+  linear_combination (d : ZMod (p ^ 3)) * xC p 3
 
 theorem conjecture1 (p : ℕ) (hp : OeisA3625.A p) : OeisA79727.a (p ^ 2) ≡ 8 + p ^ 2 [MOD p ^ 3] := by
   by_cases small : p = 3
@@ -1288,25 +1269,25 @@ theorem conjecture1 (p : ℕ) (hp : OeisA3625.A p) : OeisA79727.a (p ^ 2) ≡ 8 
     have hdiv : p ∣ (N + 1 + t).centralBinom := by
       let k := N + 1 + t
       by_cases hr : p ≤ 2 * (k % p)
-      · exact upper_half_carry p k hr
+      · exact qG p k hr
       · have hqa : k / p < p := (Nat.div_lt_iff_lt_mul hp.1.pos).mpr (by simpa [sq] using hk_lt)
         have hql : h < k / p := by
           have hdm := Nat.div_add_mod k p
           have : k > p * h + h := by omega
           nlinarith
-        have hda : p ∣ (k / p).centralBinom := upper_half_carry p (k / p) (by rw [Nat.mod_eq_of_lt hqa]; omega)
-        have hluc := lucas_centralBinom p (k / p) (k % p) (by omega)
+        have hda : p ∣ (k / p).centralBinom := qG p (k / p) (by rw [Nat.mod_eq_of_lt hqa]; omega)
+        have hluc := qO p (k / p) (k % p) (by omega)
         rw [Nat.div_add_mod] at hluc
         exact Nat.modEq_zero_iff_dvd.mp (hluc.trans (Nat.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_right hda _)))
     obtain ⟨z, hz⟩ := hdiv
-    rw [hz, Nat.cast_mul, mul_pow, nil p 3, zero_mul]
+    rw [hz, Nat.cast_mul, mul_pow, xC p 3, zero_mul]
   have hmult (k : ℕ) : (p : ZMod (p ^ 3)) ^ 2 ∣ W p 3 p k - 1 := by
     induction k with
     | zero => simp [W]
     | succ k ih =>
       obtain ⟨v, hv⟩ := ih
-      obtain ⟨u, hu⟩ : (p : ZMod (p ^ 3)) ∣ rmod p 3 p k := by unfold rmod; split_ifs <;> simp [mul_assoc]
-      rw [show W p 3 p (k + 1) = W p 3 p k * (1 - (rmod p 3 p k) ^ 2) from Finset.prod_range_succ .., hu]
+      obtain ⟨u, hu⟩ : (p : ZMod (p ^ 3)) ∣ xB p 3 p k := by unfold xB; split_ifs <;> simp [mul_assoc]
+      rw [show W p 3 p (k + 1) = W p 3 p k * (1 - (xB p 3 p k) ^ 2) from Finset.prod_range_succ .., hu]
       exact ⟨v - W p 3 p k * u ^ 2, by linear_combination hv⟩
   have hsame (a r : ℕ) (hr : r ≤ h) : W p 3 p (p * a + r) = W p 3 p (p * a) := by
     induction r with
@@ -1316,28 +1297,28 @@ theorem conjecture1 (p : ℕ) (hp : OeisA3625.A p) : OeisA79727.a (p ^ 2) ≡ 8 
         rw [show 2 * (p * a + r) + 1 = p * (2 * a) + (2 * r + 1) by ring, Nat.dvd_add_right (dvd_mul_right p _)]
         exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
       have hstep : W p 3 p (p * a + r + 1) = W p 3 p (p * a + r) := by
-        rw [show W p 3 p (p * a + r + 1) = W p 3 p (p * a + r) * (1 - (rmod p 3 p (p * a + r)) ^ 2) from Finset.prod_range_succ ..,
-          rmod, if_neg hnd, show ((p : ZMod (p ^ 3)) * p * unit p 3 (2 * (p * a + r) + 1)) ^ 2 = 0 by
-            linear_combination (p : ZMod (p ^ 3)) * (unit p 3 (2 * (p * a + r) + 1)) ^ 2 * nil p 3, sub_zero, mul_one]
+        rw [show W p 3 p (p * a + r + 1) = W p 3 p (p * a + r) * (1 - (xB p 3 p (p * a + r)) ^ 2) from Finset.prod_range_succ ..,
+          xB, if_neg hnd, show ((p : ZMod (p ^ 3)) * p * xD p 3 (2 * (p * a + r) + 1)) ^ 2 = 0 by
+            linear_combination (p : ZMod (p ^ 3)) * (xD p 3 (2 * (p * a + r) + 1)) ^ 2 * xC p 3, sub_zero, mul_one]
       exact hstep.trans (ih (by omega))
   let T (k : ℕ) : ZMod (p ^ 3) := (k.centralBinom : ZMod (p ^ 3)) ^ 3 * (W p 3 p k - 1)
   have hlower (a : ℕ) : ∑ r ∈ Finset.range (h + 1), T (p * a + r) = 0 := by
-    have hh : ∑ r ∈ Finset.range (h + 1), T (p * a + r) = (block p a (h + 1) : ZMod (p ^ 3)) * (W p 3 p (p * a) - 1) := by
-      simp only [block, Nat.cast_sum, Nat.cast_pow, Finset.sum_mul]
+    have hh : ∑ r ∈ Finset.range (h + 1), T (p * a + r) = (q5 p a (h + 1) : ZMod (p ^ 3)) * (W p 3 p (p * a) - 1) := by
+      simp only [q5, Nat.cast_sum, Nat.cast_pow, Finset.sum_mul]
       exact Finset.sum_congr rfl fun r hr => by dsimp only [T]; rw [hsame a r (by have := Finset.mem_range.mp hr; omega)]
-    rw [hh]; obtain ⟨d, hd⟩ := block_mod_p p hp big a; obtain ⟨v, hv⟩ := hmult (p * a)
-    rw [hd, hv, Nat.cast_mul]; linear_combination (d : ZMod (p ^ 3)) * v * nil p 3
+    rw [hh]; obtain ⟨d, hd⟩ := qw p hp big a; obtain ⟨v, hv⟩ := hmult (p * a)
+    rw [hd, hv, Nat.cast_mul]; linear_combination (d : ZMod (p ^ 3)) * v * xC p 3
   have hfull (a : ℕ) : ∑ r ∈ Finset.range p, T (p * a + r) = 0 := by
     rw [show Finset.range p = Finset.range (h + 1 + (p - (h + 1))) from congrArg Finset.range (by omega), Finset.sum_range_add, hlower, zero_add]
     refine Finset.sum_eq_zero fun r hr => ?_
     have := Finset.mem_range.mp hr
-    obtain ⟨z, hz⟩ := upper_half_carry p (p * a + (h + 1 + r)) (by simpa [Nat.mod_eq_of_lt (by omega : h + 1 + r < p)] using (show p ≤ 2 * (h + 1 + r) by omega))
-    dsimp only [T]; rw [show (p * a + (h + 1 + r)).centralBinom = p * z from hz, Nat.cast_mul, mul_pow, nil p 3, zero_mul, zero_mul]
+    obtain ⟨z, hz⟩ := qG p (p * a + (h + 1 + r)) (by simpa [Nat.mod_eq_of_lt (by omega : h + 1 + r < p)] using (show p ≤ 2 * (h + 1 + r) by omega))
+    dsimp only [T]; rw [show (p * a + (h + 1 + r)).centralBinom = p * z from hz, Nat.cast_mul, mul_pow, xC p 3, zero_mul, zero_mul]
   have hpref (a : ℕ) : ∑ k ∈ Finset.range (p * a), T k = 0 := by
     induction a with | zero => simp | succ a ih => rw [Nat.mul_succ, Finset.sum_range_add, ih, zero_add, hfull]
   have ht : ∑ k ∈ Finset.range (N + 1), T k = 0 := by rw [en, Nat.add_assoc, Finset.sum_range_add, hpref, zero_add, hlower]
-  have hcomp : (wsum N : ZMod (p ^ 3)) = (OeisA79727.a N : ZMod (p ^ 3)) := by
-    rw [sum_mod p 3 p N (by rw [en, ← p2, pow_two]) (by rw [en, ← p2])]
+  have hcomp : (xA N : ZMod (p ^ 3)) = (OeisA79727.a N : ZMod (p ^ 3)) := by
+    rw [qx p 3 p N (by rw [en, ← p2, pow_two]) (by rw [en, ← p2])]
     simp only [OeisA79727.a, Nat.cast_sum, Nat.cast_pow, ← Nat.centralBinom_eq_two_mul_choose]
     refine sub_eq_zero.mp ?_
     rw [← Finset.sum_sub_distrib]
@@ -1346,9 +1327,9 @@ theorem conjecture1 (p : ℕ) (hp : OeisA3625.A p) : OeisA79727.a (p ^ 2) ≡ 8 
     rw [← hcomp]
     have h := (ZMod.intCast_zmod_eq_zero_iff_dvd _ (p ^ 3)).mpr
       (dvd_trans (by exact_mod_cast pow_dvd_pow p (by decide : 3 ≤ 4) : ((p ^ 3 : ℕ) : ℤ) ∣ ((p ^ 4 : ℕ) : ℤ))
-        (by simpa using (wsum_eligible p hp).1 : ((p ^ 4 : ℕ) : ℤ) ∣ wsum N - (p : ℤ) ^ 2))
+        (by simpa using (qY p hp).1 : ((p ^ 4 : ℕ) : ℤ) ∣ xA N - (p : ℤ) ^ 2))
     push_cast at h; exact sub_eq_zero.mp h
-  rw [hsplit, haN, centralBinom_sq_mod_p3 p big]
+  rw [hsplit, haN, qV p big]
   push_cast; ring
 
 end Weighted

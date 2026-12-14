@@ -11,12 +11,12 @@ finite sums and exhibiting an explicit rational right triangle for each of the
 
 section
 
-private def wt (k : ℕ) : ℕ := if k = 0 then 1 else 2
+private def q0 (k : ℕ) : ℕ := if k = 0 then 1 else 2
 
-private lemma sum_Icc_neg (M : ℕ) (f : ℕ → ℕ) :
-    ∑ x ∈ Finset.Icc (-(M : ℤ)) M, f x.natAbs = ∑ k ∈ Finset.range (M + 1), wt k * f k := by
+private lemma q1 (M : ℕ) (f : ℕ → ℕ) :
+    ∑ x ∈ Finset.Icc (-(M : ℤ)) M, f x.natAbs = ∑ k ∈ Finset.range (M + 1), q0 k * f k := by
   induction M with
-  | zero => simp [wt]
+  | zero => simp [q0]
   | succ M ih =>
     have hsplit : Finset.Icc (-((M + 1 : ℕ) : ℤ)) (M + 1 : ℕ) =
         insert ((M + 1 : ℕ) : ℤ) (insert (-((M + 1 : ℕ) : ℤ)) (Finset.Icc (-(M : ℤ)) M)) := by
@@ -32,10 +32,10 @@ private lemma sum_Icc_neg (M : ℕ) (f : ℕ → ℕ) :
     have h1 : (((M + 1 : ℕ) : ℤ)).natAbs = M + 1 := Int.natAbs_natCast (M + 1)
     have h2 : (-((M + 1 : ℕ) : ℤ)).natAbs = M + 1 := by rw [Int.natAbs_neg]; exact h1
     rw [h1, h2]
-    simp only [wt, Nat.succ_ne_zero, ↓reduceIte]
+    simp only [q0, Nat.succ_ne_zero, ↓reduceIte]
     ring
 
-private lemma sum_range_eq_list (m : ℕ) (g : ℕ → ℕ) :
+private lemma q2 (m : ℕ) (g : ℕ → ℕ) :
     ∑ k ∈ Finset.range m, g k = ((List.range m).map g).sum := by
   induction m with
   | zero => simp
@@ -43,16 +43,16 @@ private lemma sum_range_eq_list (m : ℕ) (g : ℕ → ℕ) :
     rw [Finset.sum_range_succ, List.range_succ, List.map_append, List.sum_append, ih]
     simp
 
-private def countForm (a b c X Y Z n : ℕ) : ℕ :=
+private def q3 (a b c X Y Z n : ℕ) : ℕ :=
   ((List.range (X + 1)).map fun x =>
-    wt x * ((List.range (Y + 1)).map fun y =>
-      wt y * ((List.range (Z + 1)).map fun z =>
-        wt z * (if n = a * x ^ 2 + b * y ^ 2 + c * z ^ 2 then 1 else 0)).sum).sum).sum
+    q0 x * ((List.range (Y + 1)).map fun y =>
+      q0 y * ((List.range (Z + 1)).map fun z =>
+        q0 z * (if n = a * x ^ 2 + b * y ^ 2 + c * z ^ 2 then 1 else 0)).sum).sum).sum
 
-private lemma ncard_quad_eq_countForm (a b c X Y Z n : ℕ)
+private lemma q4 (a b c X Y Z n : ℕ)
     (hX : n < a * (X + 1) ^ 2) (hY : n < b * (Y + 1) ^ 2) (hZ : n < c * (Z + 1) ^ 2) :
     ({p : ℤ × ℤ × ℤ | (n : ℤ) = (a : ℤ) * p.1 ^ 2 + (b : ℤ) * p.2.1 ^ 2 + (c : ℤ) * p.2.2 ^ 2}).ncard =
-      countForm a b c X Y Z n := by
+      q3 a b c X Y Z n := by
   let box : Finset (ℤ × ℤ × ℤ) :=
     Finset.Icc (-(X : ℤ)) X ×ˢ (Finset.Icc (-(Y : ℤ)) Y ×ˢ Finset.Icc (-(Z : ℤ)) Z)
   let F : Finset (ℤ × ℤ × ℤ) :=
@@ -100,79 +100,79 @@ private lemma ncard_quad_eq_countForm (a b c X Y Z n : ℕ)
       ∑ z ∈ Finset.Icc (-(Z : ℤ)) Z,
         (if n = a * x.natAbs ^ 2 + b * y.natAbs ^ 2 + c * z.natAbs ^ 2 then (1 : ℕ) else 0) =
       ∑ z ∈ Finset.range (Z + 1),
-        wt z * (if n = a * x.natAbs ^ 2 + b * y.natAbs ^ 2 + c * z ^ 2 then 1 else 0) := by
+        q0 z * (if n = a * x.natAbs ^ 2 + b * y.natAbs ^ 2 + c * z ^ 2 then 1 else 0) := by
     intro x y
-    exact sum_Icc_neg Z (fun z => if n = a * x.natAbs ^ 2 + b * y.natAbs ^ 2 + c * z ^ 2 then 1 else 0)
+    exact q1 Z (fun z => if n = a * x.natAbs ^ 2 + b * y.natAbs ^ 2 + c * z ^ 2 then 1 else 0)
   simp_rw [hz]
   have hy : ∀ x : ℤ,
       ∑ y ∈ Finset.Icc (-(Y : ℤ)) Y,
         ∑ z ∈ Finset.range (Z + 1),
-          wt z * (if n = a * x.natAbs ^ 2 + b * y.natAbs ^ 2 + c * z ^ 2 then 1 else 0) =
+          q0 z * (if n = a * x.natAbs ^ 2 + b * y.natAbs ^ 2 + c * z ^ 2 then 1 else 0) =
       ∑ y ∈ Finset.range (Y + 1),
-        wt y * ∑ z ∈ Finset.range (Z + 1),
-          wt z * (if n = a * x.natAbs ^ 2 + b * y ^ 2 + c * z ^ 2 then 1 else 0) := by
+        q0 y * ∑ z ∈ Finset.range (Z + 1),
+          q0 z * (if n = a * x.natAbs ^ 2 + b * y ^ 2 + c * z ^ 2 then 1 else 0) := by
     intro x
-    exact sum_Icc_neg Y (fun y =>
-      ∑ z ∈ Finset.range (Z + 1), wt z * (if n = a * x.natAbs ^ 2 + b * y ^ 2 + c * z ^ 2 then 1 else 0))
+    exact q1 Y (fun y =>
+      ∑ z ∈ Finset.range (Z + 1), q0 z * (if n = a * x.natAbs ^ 2 + b * y ^ 2 + c * z ^ 2 then 1 else 0))
   simp_rw [hy]
-  rw [sum_Icc_neg X (fun x =>
+  rw [q1 X (fun x =>
     ∑ y ∈ Finset.range (Y + 1),
-      wt y * ∑ z ∈ Finset.range (Z + 1),
-        wt z * (if n = a * x ^ 2 + b * y ^ 2 + c * z ^ 2 then 1 else 0))]
-  unfold countForm
-  simp_rw [sum_range_eq_list]
+      q0 y * ∑ z ∈ Finset.range (Z + 1),
+        q0 z * (if n = a * x ^ 2 + b * y ^ 2 + c * z ^ 2 then 1 else 0))]
+  unfold q3
+  simp_rw [q2]
 
-private def isSqFreeLt127 (n : ℕ) : Bool :=
+private def q5 (n : ℕ) : Bool :=
   decide (0 < n) && decide (n % 4 ≠ 0) && decide (n % 9 ≠ 0) &&
   decide (n % 25 ≠ 0) && decide (n % 49 ≠ 0) && decide (n % 121 ≠ 0)
 
-private lemma not_mod_sq_zero_of_squarefree {n p : ℕ} (hp : 2 ≤ p) (hsq : Squarefree n) :
+private lemma q6 {n p : ℕ} (hp : 2 ≤ p) (hsq : Squarefree n) :
     n % (p * p) ≠ 0 := by
   intro hmod
   have hu : IsUnit p := hsq p (Nat.dvd_of_mod_eq_zero hmod)
   rw [Nat.isUnit_iff] at hu
   omega
 
-private lemma isSqFreeLt127_of_squarefree {n : ℕ} (hsq : Squarefree n) :
-    isSqFreeLt127 n = true := by
+private lemma q7 {n : ℕ} (hsq : Squarefree n) :
+    q5 n = true := by
   have hpos : 0 < n := Nat.pos_of_ne_zero hsq.ne_zero
-  simp only [isSqFreeLt127, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [q5, Bool.and_eq_true, decide_eq_true_eq]
   exact ⟨⟨⟨⟨⟨hpos,
-    not_mod_sq_zero_of_squarefree (p := 2) (by omega) hsq⟩,
-    not_mod_sq_zero_of_squarefree (p := 3) (by omega) hsq⟩,
-    not_mod_sq_zero_of_squarefree (p := 5) (by omega) hsq⟩,
-    not_mod_sq_zero_of_squarefree (p := 7) (by omega) hsq⟩,
-    not_mod_sq_zero_of_squarefree (p := 11) (by omega) hsq⟩
+    q6 (p := 2) (by omega) hsq⟩,
+    q6 (p := 3) (by omega) hsq⟩,
+    q6 (p := 5) (by omega) hsq⟩,
+    q6 (p := 7) (by omega) hsq⟩,
+    q6 (p := 11) (by omega) hsq⟩
 
 set_option maxRecDepth 8192 in
-private lemma tunnell_classify :
+private lemma q8 :
     ∀ i : Fin 127,
       let n := i.val
-      isSqFreeLt127 n = true → n % 2 = 1 →
-        2 * countForm 2 1 32 7 11 1 n = countForm 2 1 8 7 11 3 n →
+      q5 n = true → n % 2 = 1 →
+        2 * q3 2 1 32 7 11 1 n = q3 2 1 8 7 11 3 n →
         n ∈ [5, 7, 13, 15, 21, 23, 29, 31, 37, 39, 41, 47, 53, 55, 61, 65, 69, 71, 77, 79, 85, 87, 93, 95, 101, 103, 109, 111, 119] := by
   decide +kernel
 
-private lemma ncard_set1 (n : ℕ) (hn : n < 127) :
-    (CongruentNumber.A n).ncard = countForm 2 1 32 7 11 1 n := by
-  have h := ncard_quad_eq_countForm 2 1 32 7 11 1 n (by omega) (by omega) (by omega)
+private lemma q9 (n : ℕ) (hn : n < 127) :
+    (CongruentNumber.A n).ncard = q3 2 1 32 7 11 1 n := by
+  have h := q4 2 1 32 7 11 1 n (by omega) (by omega) (by omega)
   convert h using 2
   ext ⟨x, y, z⟩
   simp only [CongruentNumber.A, Set.mem_setOf_eq, Nat.cast_ofNat, Nat.cast_one, one_mul]
 
-private lemma ncard_set2 (n : ℕ) (hn : n < 127) :
-    (CongruentNumber.B n).ncard = countForm 2 1 8 7 11 3 n := by
-  have h := ncard_quad_eq_countForm 2 1 8 7 11 3 n (by omega) (by omega) (by omega)
+private lemma q10 (n : ℕ) (hn : n < 127) :
+    (CongruentNumber.B n).ncard = q3 2 1 8 7 11 3 n := by
+  have h := q4 2 1 8 7 11 3 n (by omega) (by omega) (by omega)
   convert h using 2
   ext ⟨x, y, z⟩
   simp only [CongruentNumber.B, Set.mem_setOf_eq, Nat.cast_ofNat, Nat.cast_one, one_mul]
 
 theorem OMA.solution : OMA.R_CongruentNumber_Tunnell_odd_converse_R1.H1 := by
   intro n hn hsqf hpar hc
-  rw [ncard_set1 n hn, ncard_set2 n hn] at hc
-  have hsqb : isSqFreeLt127 n = true := isSqFreeLt127_of_squarefree hsqf
+  rw [q9 n hn, q10 n hn] at hc
+  have hsqb : q5 n = true := q7 hsqf
   have hmod : n % 2 = 1 := by rcases hpar with ⟨k, rfl⟩; omega
-  have hmem := tunnell_classify ⟨n, hn⟩ hsqb hmod hc
+  have hmem := q8 ⟨n, hn⟩ hsqb hmod hc
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
   rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact ⟨3 / 2, 20 / 3, 41 / 6, by norm_num, by norm_num⟩

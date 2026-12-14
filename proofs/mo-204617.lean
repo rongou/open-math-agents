@@ -18,7 +18,7 @@ open scoped BigOperators
 
 namespace PolynomialPrimeWindow
 
-private theorem eventually_theta_lower :
+private theorem q0 :
     ∀ᶠ t : ℝ in atTop, (log 2 / 2) * t ≤ Chebyshev.theta t := by
   have hlog2 : 0 < log 2 := log_pos (by norm_num)
   have hsmall := (isLittleO_log_rpow_atTop (r := 1 / 2) (by norm_num)).bound
@@ -44,7 +44,7 @@ private theorem eventually_theta_lower :
   linarith only [Chebyshev.theta_ge' ht₁, hlog, hlogAdd, hsqrtLog, hlogTwo]
 
 /-- Partial summation of the log-weighted prime reciprocals. -/
-private theorem sum_log_div_eq {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
+private theorem q1 {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
     (∑ p ∈ (Ioc ⌊x⌋₊ ⌊y⌋₊).filter Nat.Prime, log p / p) =
       Chebyshev.theta y / y - Chebyshev.theta x / x +
         ∫ t in x..y, Chebyshev.theta t / t ^ 2 := by
@@ -69,7 +69,7 @@ private theorem sum_log_div_eq {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
       rw [intervalIntegral.integral_of_le hxy]
       simpa only [div_eq_mul_inv, mul_comm] using hsum
 
-private theorem log_mul_sub_le_sum_log_div {x y k : ℝ} (hx : 0 < x) (hxy : x ≤ y)
+private theorem q2 {x y k : ℝ} (hx : 0 < x) (hxy : x ≤ y)
     (htheta : ∀ t ∈ Set.Icc x y, k * t ≤ Chebyshev.theta t) :
     k * (log y - log x) - log 4 ≤
       ∑ p ∈ (Ioc ⌊x⌋₊ ⌊y⌋₊).filter Nat.Prime, log p / p := by
@@ -95,12 +95,12 @@ private theorem log_mul_sub_le_sum_log_div {x y k : ℝ} (hx : 0 < x) (hxy : x �
   rw [intervalIntegral.integral_const_mul, integral_inv_of_pos hx hy, log_div hy.ne' hx.ne'] at hint
   have hu : Chebyshev.theta x / x ≤ log 4 :=
     (div_le_iff₀ hx).mpr (Chebyshev.theta_le_log4_mul_x hx.le)
-  rw [sum_log_div_eq hx hxy]
+  rw [q1 hx hxy]
   linarith only [hint, hu, div_nonneg (Chebyshev.theta_nonneg y) hy.le]
 
 /-- The prime reciprocals in `(B^a, B^b]` have uniformly positive mass
 as the natural number `B` tends to infinity. -/
-theorem exists_pos_eventually_le_sum_primeReciprocals {a b : ℝ} (ha : 0 < a) (hab : a < b) :
+theorem q3 {a b : ℝ} (ha : 0 < a) (hab : a < b) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ B : ℕ in atTop,
       c ≤ ∑ p ∈ (Ioc ⌊(B : ℝ) ^ a⌋₊ ⌊(B : ℝ) ^ b⌋₊).filter Nat.Prime, (1 : ℝ) / p := by
   let k := log 2 / 2
@@ -108,7 +108,7 @@ theorem exists_pos_eventually_le_sum_primeReciprocals {a b : ℝ} (ha : 0 < a) (
   have hb : 0 < b := ha.trans hab
   have hgap : 0 < k * (b - a) := mul_pos hk (sub_pos.mpr hab)
   refine ⟨k * (b - a) / (2 * b), by positivity, ?_⟩
-  obtain ⟨T, hT⟩ := eventually_atTop.mp eventually_theta_lower
+  obtain ⟨T, hT⟩ := eventually_atTop.mp q0
   have hB : Tendsto (fun B : ℕ ↦ (B : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   have hBa : Tendsto (fun B : ℕ ↦ (B : ℝ) ^ a) atTop atTop := (tendsto_rpow_atTop ha).comp hB
   have hlogB : Tendsto (fun B : ℕ ↦ log (B : ℝ)) atTop atTop := tendsto_log_atTop.comp hB
@@ -120,7 +120,7 @@ theorem exists_pos_eventually_le_sum_primeReciprocals {a b : ℝ} (ha : 0 < a) (
   have hx : 0 < x := rpow_pos_of_pos hB₀ _
   have hxy : x ≤ y := rpow_le_rpow_of_exponent_le hB₁.le hab.le
   change _ ≤ ∑ p ∈ (Ioc ⌊x⌋₊ ⌊y⌋₊).filter Nat.Prime, (1 : ℝ) / p
-  have hweighted := log_mul_sub_le_sum_log_div hx hxy (k := k)
+  have hweighted := q2 hx hxy (k := k)
     (fun t ht ↦ hT t (hBaT.trans ht.1))
   have hsum : (∑ p ∈ (Ioc ⌊x⌋₊ ⌊y⌋₊).filter Nat.Prime, log p / p) ≤
       log y * ∑ p ∈ (Ioc ⌊x⌋₊ ⌊y⌋₊).filter Nat.Prime, (1 : ℝ) / p := by
@@ -155,18 +155,18 @@ open Polynomial
 
 namespace PolynomialQuadraticFamily
 
-noncomputable def poly (a : ℤ) : Polynomial ℤ := X ^ 2 - C a
+noncomputable def q4 (a : ℤ) : Polynomial ℤ := X ^ 2 - C a
 
-theorem degree_two (a : ℤ) : (poly a).natDegree = 2 := by
+theorem q5 (a : ℤ) : (q4 a).natDegree = 2 := by
   exact natDegree_X_pow_sub_C
 
-theorem irreducible (a : ℤ) (ha : a ∈ ({-1, 2, -2} : Finset ℤ)) : Irreducible (poly a) := by
-  have hm : (poly a).Monic := monic_X_pow_sub_C _ (by decide)
-  rw [hm.irreducible_iff_roots_eq_zero_of_degree_le_three (by rw [degree_two]) (by rw [degree_two]; decide),
+theorem q6 (a : ℤ) (ha : a ∈ ({-1, 2, -2} : Finset ℤ)) : Irreducible (q4 a) := by
+  have hm : (q4 a).Monic := monic_X_pow_sub_C _ (by decide)
+  rw [hm.irreducible_iff_roots_eq_zero_of_degree_le_three (by rw [q5]) (by rw [q5]; decide),
     Multiset.eq_zero_iff_forall_notMem]
   intro x hx
   rw [Polynomial.mem_roots hm.ne_zero, Polynomial.IsRoot.def] at hx
-  simp [poly] at hx
+  simp [q4] at hx
   simp only [Finset.mem_insert, Finset.mem_singleton] at ha
   rcases ha with rfl | rfl | rfl
   · nlinarith [sq_nonneg x]
@@ -177,15 +177,15 @@ theorem irreducible (a : ℤ) (ha : a ∈ ({-1, 2, -2} : Finset ℤ)) : Irreduci
     interval_cases x <;> norm_num at hx
   · nlinarith [sq_nonneg x]
 
-theorem no_fixed_prime (a : ℤ) (p : ℕ) (hp : p.Prime) :
-    ∃ n : ℤ, ¬ (p : ℤ) ∣ (poly a).eval n := by
+theorem q7 (a : ℤ) (p : ℕ) (hp : p.Prime) :
+    ∃ n : ℤ, ¬ (p : ℤ) ∣ (q4 a).eval n := by
   by_contra! h
   have hd := dvd_sub (h 1) (h 0)
-  have h1 : (p : ℤ) ∣ 1 := by simpa [poly] using hd
+  have h1 : (p : ℤ) ∣ 1 := by simpa [q4] using hd
   exact hp.not_dvd_one (by exact_mod_cast h1)
 
 /-- Every prime splits for at least one of these three quadratic congruences. -/
-theorem one_square (p : ℕ) (hp : p.Prime) :
+theorem q8 (p : ℕ) (hp : p.Prime) :
     ∃ a ∈ ({-1, 2, -2} : Finset ℤ), IsSquare (a : ZMod p) := by
   let : Fact p.Prime := ⟨hp⟩
   by_cases h : IsSquare (-1 : ZMod p)
@@ -200,7 +200,7 @@ theorem one_square (p : ℕ) (hp : p.Prime) :
   rw [show ((-2 : ℤ) : ZMod p) = (-1) * 2 by norm_num, map_mul, h₁, h₂] at h₃
   norm_num at h₃
 
-theorem square_mod_product (a : ℤ) (s : Finset ℕ)
+theorem q9 (a : ℤ) (s : Finset ℕ)
     (hp : ∀ p ∈ s, p.Prime) (hs : ∀ p ∈ s, IsSquare (a : ZMod p)) :
     IsSquare (a : ZMod (∏ p ∈ s, p)) := by
   induction s using Finset.induction_on with
@@ -221,20 +221,20 @@ theorem square_mod_product (a : ℤ) (s : Finset ℕ)
     rw [map_intCast, map_mul, e.apply_symm_apply]
     exact Prod.ext hx hy
 
-theorem quadratic_count (a : ℤ) (B d : ℕ) (hd : 0 < d) (hs : IsSquare (a : ZMod d)) :
-    B / d ≤ ((Finset.Icc 1 B).filter (fun n : ℕ => d ∣ ((poly a).eval (n : ℤ)).natAbs)).card := by
+theorem q10 (a : ℤ) (B d : ℕ) (hd : 0 < d) (hs : IsSquare (a : ZMod d)) :
+    B / d ≤ ((Finset.Icc 1 B).filter (fun n : ℕ => d ∣ ((q4 a).eval (n : ℤ)).natAbs)).card := by
   let : NeZero d := ⟨hd.ne'⟩
   obtain ⟨y, hy⟩ := hs
   have hr := y.val_lt
   let g (j : ℕ) := d - y.val + j * d
-  have hg (j : ℕ) : d ∣ ((poly a).eval (g j : ℤ)).natAbs := by
+  have hg (j : ℕ) : d ∣ ((q4 a).eval (g j : ℤ)).natAbs := by
     apply Int.natCast_dvd_natCast.mp
     apply Int.dvd_natAbs.mpr
     apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
     have hx : (g j : ZMod d) = -y := by simp [g, Nat.cast_sub hr.le]
-    simp [poly, hx, pow_two, hy]
+    simp [q4, hx, pow_two, hy]
   have hb := Finset.card_le_card_of_injOn (s := Finset.range (B / d))
-    (t := (Finset.Icc 1 B).filter (fun n : ℕ => d ∣ ((poly a).eval (n : ℤ)).natAbs)) g (by
+    (t := (Finset.Icc 1 B).filter (fun n : ℕ => d ∣ ((q4 a).eval (n : ℤ)).natAbs)) g (by
       intro j hj
       have hj' := Finset.mem_range.mp hj
       have hi := (Nat.le_div_iff_mul_le hd).1 (Nat.succ_le_of_lt hj')
@@ -245,7 +245,7 @@ theorem quadratic_count (a : ℤ) (B d : ℕ) (hd : 0 < d) (hs : IsSquare (a : Z
   simpa using hb
 
 /-- One quadratic admits a square root for primes carrying at least one third of the mass. -/
-theorem heavy_square_class (P : Finset ℕ) (hp : ∀ p ∈ P, p.Prime) (w : ℕ → ℝ)
+theorem q11 (P : Finset ℕ) (hp : ∀ p ∈ P, p.Prime) (w : ℕ → ℝ)
     (hw : ∀ p ∈ P, 0 ≤ w p) :
     ∃ a ∈ ({-1, 2, -2} : Finset ℤ), ∃ Q : Finset ℕ, Q ⊆ P ∧
       (∀ p ∈ Q, IsSquare (a : ZMod p)) ∧ (∑ p ∈ P, w p) ≤ 3 * ∑ p ∈ Q, w p := by
@@ -256,7 +256,7 @@ theorem heavy_square_class (P : Finset ℕ) (hp : ∀ p ∈ P, p.Prime) (w : ℕ
     simp only [Q, Finset.sum_filter]
     rw [Finset.sum_comm]
     refine Finset.sum_le_sum fun p hP => ?_
-    obtain ⟨a, ha, hs⟩ := one_square p (hp p hP)
+    obtain ⟨a, ha, hs⟩ := q8 p (hp p hP)
     apply le_trans _ (Finset.single_le_sum (s := A) (f := fun x : ℤ => if IsSquare (x : ZMod p) then w p else 0) (fun _ _ => by split <;> simp [hw p hP]) ha)
     simp [hs]
   by_contra! h
@@ -287,7 +287,7 @@ open scoped BigOperators
 namespace PolynomialPrimeMultiplicity
 
 /-- The cutoff `M = ⌈3/u⌉₊` depends only on the positive exponent `u`. -/
-theorem three_le_mul_ceil {u : ℝ} (hu : 0 < u) :
+theorem q12 {u : ℝ} (hu : 0 < u) :
     3 ≤ u * (Nat.ceil (3 / u) : ℝ) := by
   calc
     3 ≤ (Nat.ceil (3 / u) : ℝ) * u := (div_le_iff₀ hu).mp (Nat.le_ceil _)
@@ -296,7 +296,7 @@ theorem three_le_mul_ceil {u : ℝ} (hu : 0 < u) :
 variable {B u : ℝ} {m M : ℕ} {P : Finset ℕ}
 
 /-- At most `M` primes from `P` divide `m` whenever `3 ≤ u * M`. -/
-theorem card_filter_dvd_le (hB : 1 < B) (hu : 0 < u) (hm : 0 < m)
+theorem q13 (hB : 1 < B) (hu : 0 < u) (hm : 0 < m)
     (hmB : (m : ℝ) ≤ B ^ (3 : ℕ)) (hM : 3 ≤ u * (M : ℝ))
     (hprime : ∀ p ∈ P, p.Prime) (hlarge : ∀ p ∈ P, B ^ u < (p : ℝ)) :
     (P.filter fun p ↦ p ∣ m).card ≤ M := by
@@ -324,19 +324,19 @@ theorem card_filter_dvd_le (hB : 1 < B) (hu : 0 < u) (hm : 0 < m)
   exact_mod_cast hcard
 
 /-- The prime divisors from `P` have at most `2^M` subsets. -/
-theorem card_powerset_filter_dvd_le (hB : 1 < B) (hu : 0 < u) (hm : 0 < m)
+theorem q14 (hB : 1 < B) (hu : 0 < u) (hm : 0 < m)
     (hmB : (m : ℝ) ≤ B ^ (3 : ℕ)) (hM : 3 ≤ u * (M : ℝ))
     (hprime : ∀ p ∈ P, p.Prime) (hlarge : ∀ p ∈ P, B ^ u < (p : ℝ)) :
     (P.filter fun p ↦ p ∣ m).powerset.card ≤ 2 ^ M := by
   rw [card_powerset]
-  exact pow_le_pow_right' (by decide) (card_filter_dvd_le hB hu hm hmB hM hprime hlarge)
+  exact pow_le_pow_right' (by decide) (q13 hB hu hm hmB hM hprime hlarge)
 
 /-- At most `2^M` of the `r`-element subsets of `P` have product dividing `m`. -/
-theorem card_filter_powersetCard_prod_dvd_le (r : ℕ) (hB : 1 < B) (hu : 0 < u) (hm : 0 < m)
+theorem q15 (r : ℕ) (hB : 1 < B) (hu : 0 < u) (hm : 0 < m)
     (hmB : (m : ℝ) ≤ B ^ (3 : ℕ)) (hM : 3 ≤ u * (M : ℝ))
     (hprime : ∀ p ∈ P, p.Prime) (hlarge : ∀ p ∈ P, B ^ u < (p : ℝ)) :
     ((P.powersetCard r).filter fun s ↦ (∏ p ∈ s, p) ∣ m).card ≤ 2 ^ M := by
-  refine le_trans (card_le_card ?_) (card_powerset_filter_dvd_le hB hu hm hmB hM hprime hlarge)
+  refine le_trans (card_le_card ?_) (q14 hB hu hm hmB hM hprime hlarge)
   intro s hs
   obtain ⟨hsP, hsDvd⟩ := mem_filter.mp hs
   apply mem_powerset.mpr
@@ -366,7 +366,7 @@ namespace PolynomialSubsetMass
 variable {α : Type*}
 
 /-- A set of size `j + 1` is obtained once for each choice of its last element. -/
-private theorem sum_extend [DecidableEq α] (P : Finset α) (w : α → ℝ) (j : ℕ) :
+private theorem q16 [DecidableEq α] (P : Finset α) (w : α → ℝ) (j : ℕ) :
     (∑ T ∈ P.powersetCard j, (∑ p ∈ P \ T, w p) * ∏ p ∈ T, w p) =
       ((j : ℝ) + 1) * ∑ U ∈ P.powersetCard (j + 1), ∏ p ∈ U, w p := by
   simp_rw [sum_mul]
@@ -402,7 +402,7 @@ private theorem sum_extend [DecidableEq α] (P : Finset α) (w : α → ℝ) (j 
 
 /-- If individual weights are small compared with `L`, the `r`-th elementary
 symmetric sum is at least `(L / 2)^r / r!`. -/
-theorem elementary_sum_lower_bound (P : Finset α) (w : α → ℝ) (r : ℕ) {L : ℝ}
+theorem q17 (P : Finset α) (w : α → ℝ) (r : ℕ) {L : ℝ}
     (hL : 0 < L) (hnonneg : ∀ p ∈ P, 0 ≤ w p) (hmass : L ≤ ∑ p ∈ P, w p)
     (hcap : ∀ p ∈ P, w p ≤ L / (2 * ((r : ℝ) + 1))) :
     (L / 2) ^ r / (r.factorial : ℝ) ≤ ∑ T ∈ P.powersetCard r, ∏ p ∈ T, w p := by
@@ -422,7 +422,7 @@ theorem elementary_sum_lower_bound (P : Finset α) (w : α → ℝ) (r : ℕ) {L
   have hstep (j : ℕ) (hj : j ≤ r) :
       L / 2 * (∑ T ∈ P.powersetCard j, ∏ p ∈ T, w p) ≤
         ((j : ℝ) + 1) * ∑ U ∈ P.powersetCard (j + 1), ∏ p ∈ U, w p := by
-    rw [← sum_extend P w j, mul_sum]
+    rw [← q16 P w j, mul_sum]
     refine sum_le_sum fun T hT ↦ mul_le_mul_of_nonneg_right (houtside j hj T hT) ?_
     exact prod_nonneg fun p hp ↦ hnonneg p ((mem_powersetCard.mp hT).1 hp)
   have hind (j : ℕ) (hj : j ≤ r) :
@@ -443,14 +443,14 @@ theorem elementary_sum_lower_bound (P : Finset α) (w : α → ℝ) (r : ℕ) {L
   exact (div_le_iff₀ (by positivity)).2 (by simpa only [mul_comm] using hind r le_rfl)
 
 /-- Products of `r` distinct members of `P`. -/
-def primeProducts (P : Finset ℕ) (r : ℕ) : Finset ℕ :=
+def q18 (P : Finset ℕ) (r : ℕ) : Finset ℕ :=
   (P.powersetCard r).image fun T ↦ ∏ p ∈ T, p
 
 /-- For a set of primes, the products are exactly the squarefree numbers
 with `r` prime factors drawn from that set. -/
-theorem mem_primeProducts_iff {P : Finset ℕ} {r d : ℕ} (hprime : ∀ p ∈ P, p.Prime) :
-    d ∈ primeProducts P r ↔ Squarefree d ∧ d.primeFactors ⊆ P ∧ d.primeFactors.card = r := by
-  rw [primeProducts, mem_image]
+theorem q19 {P : Finset ℕ} {r d : ℕ} (hprime : ∀ p ∈ P, p.Prime) :
+    d ∈ q18 P r ↔ Squarefree d ∧ d.primeFactors ⊆ P ∧ d.primeFactors.card = r := by
+  rw [q18, mem_image]
   constructor
   · rintro ⟨T, hT, rfl⟩
     rcases mem_powersetCard.mp hT with ⟨hTP, hTcard⟩
@@ -465,26 +465,26 @@ theorem mem_primeProducts_iff {P : Finset ℕ} {r d : ℕ} (hprime : ∀ p ∈ P
       Nat.prod_primeFactors_of_squarefree hs⟩
 
 /-- The product map gives an exact transport of reciprocal mass. -/
-theorem sum_primeProducts_reciprocals (P : Finset ℕ) (r : ℕ)
+theorem q20 (P : Finset ℕ) (r : ℕ)
     (hprime : ∀ p ∈ P, p.Prime) :
-    (∑ d ∈ primeProducts P r, (1 : ℝ) / d) =
+    (∑ d ∈ q18 P r, (1 : ℝ) / d) =
       ∑ T ∈ P.powersetCard r, ∏ p ∈ T, (1 : ℝ) / p := by
   have hinj : Set.InjOn (fun T : Finset ℕ ↦ ∏ p ∈ T, p) ↑(P.powersetCard r) := by
     intro T hT U hU h
     have hT' := Nat.primeFactors_prod fun p hp ↦ hprime p ((mem_powersetCard.mp hT).1 hp)
     have hU' := Nat.primeFactors_prod fun p hp ↦ hprime p ((mem_powersetCard.mp hU).1 hp)
     exact hT'.symm.trans ((congrArg Nat.primeFactors h).trans hU')
-  rw [primeProducts, sum_image hinj]
+  rw [q18, sum_image hinj]
   refine sum_congr rfl fun T _ ↦ ?_
   simp only [one_div, Nat.cast_prod, prod_inv_distrib]
 
 /-- A lower bound for the sum of reciprocals of the distinct prime products. -/
-theorem primeProducts_reciprocal_lower_bound (P : Finset ℕ) (r : ℕ) {L : ℝ}
+theorem q21 (P : Finset ℕ) (r : ℕ) {L : ℝ}
     (hprime : ∀ p ∈ P, p.Prime) (hL : 0 < L) (hmass : L ≤ ∑ p ∈ P, (1 : ℝ) / p)
     (hcap : ∀ p ∈ P, (1 : ℝ) / p ≤ L / (2 * ((r : ℝ) + 1))) :
-    (L / 2) ^ r / (r.factorial : ℝ) ≤ ∑ d ∈ primeProducts P r, (1 : ℝ) / d := by
-  rw [sum_primeProducts_reciprocals P r hprime]
-  exact elementary_sum_lower_bound P (fun p ↦ (1 : ℝ) / p) r hL
+    (L / 2) ^ r / (r.factorial : ℝ) ≤ ∑ d ∈ q18 P r, (1 : ℝ) / d := by
+  rw [q20 P r hprime]
+  exact q17 P (fun p ↦ (1 : ℝ) / p) r hL
     (fun _ _ ↦ by positivity) hmass hcap
 
 end PolynomialSubsetMass
@@ -499,7 +499,7 @@ open scoped BigOperators
 
 /-- A small-prime divisor and a bounded positive cofactor exclude a set of large primes
 at the threshold determined by its cardinality. -/
-theorem exclude_large_prime_set {m d c : ℕ} {B e : ℝ} (s : Finset ℕ)
+theorem q22 {m d c : ℕ} {B e : ℝ} (s : Finset ℕ)
     (hB : 0 < B) (hm : m = d * c) (hc : 0 < c) (hbound : (c : ℝ) ≤ B ^ e)
     (hs : s.Nonempty)
     (hd : ∀ p : ℕ, p.Prime → p ∣ d → (p : ℝ) ≤ B ^ (e / s.card))
@@ -541,7 +541,7 @@ open OMA.S_mo_204617 (A largestPrimeFactor positiveIntegersUpTo)
 
 /-- A small-prime divisor and a bounded cofactor rule out membership in each
 of the sets indexed by `1 ≤ k ≤ K`. -/
-theorem not_mem_A_of_bounded_cofactor {f : Polynomial ℤ} {n d c k K : ℕ} {B δ : ℝ}
+theorem q23 {f : Polynomial ℤ} {n d c k K : ℕ} {B δ : ℝ}
     (hB : 1 < B) (hδ : 0 < δ) (hk : 1 ≤ k) (hkK : k ≤ K)
     (hm : (f.eval (n : ℤ)).natAbs = d * c) (hc : 0 < c) (hbound : (c : ℝ) ≤ B ^ (1 + δ))
     (hd : ∀ p : ℕ, p.Prime → p ∣ d → (p : ℝ) ≤ B ^ ((1 + δ) / (K : ℝ))) :
@@ -555,7 +555,7 @@ theorem not_mem_A_of_bounded_cofactor {f : Polynomial ℤ} {n d c k K : ℕ} {B 
       (hp : ∀ p ∈ s, p.Prime ∧ p ∣ (f.eval (n : ℤ)).natAbs ∧
         B ^ ((1 + δ) / (k : ℝ)) < (p : ℝ)) : False := by
     have hs : s.Nonempty := Finset.card_pos.mp (by omega)
-    refine exclude_large_prime_set s (zero_lt_one.trans hB) hm hc hbound hs ?_ ?_
+    refine q22 s (zero_lt_one.trans hB) hm hc hbound hs ?_ ?_
     · intro p hprime hdiv
       rw [hcard]
       exact (hd p hprime hdiv).trans hthreshold
@@ -585,7 +585,7 @@ theorem not_mem_A_of_bounded_cofactor {f : Polynomial ℤ} {n d c k K : ℕ} {B 
 
 /-- A bounded positive index with the cofactor obstruction belongs to the
 exceptional set in the definition of admissible exponents. -/
-theorem mem_exceptional_set_of_bounded_cofactor {f : Polynomial ℤ} {n d c K : ℕ} {B δ : ℝ}
+theorem q24 {f : Polynomial ℤ} {n d c K : ℕ} {B δ : ℝ}
     (hn : n ∈ positiveIntegersUpTo B) (hB : 1 < B) (hδ : 0 < δ)
     (hm : (f.eval (n : ℤ)).natAbs = d * c) (hc : 0 < c) (hbound : (c : ℝ) ≤ B ^ (1 + δ))
     (hd : ∀ p : ℕ, p.Prime → p ∣ d → (p : ℝ) ≤ B ^ ((1 + δ) / (K : ℝ))) :
@@ -593,7 +593,7 @@ theorem mem_exceptional_set_of_bounded_cofactor {f : Polynomial ℤ} {n d c K : 
   refine ⟨hn, ?_⟩
   intro h
   obtain ⟨k, hk, ha⟩ := Set.mem_iUnion₂.mp h
-  exact not_mem_A_of_bounded_cofactor hB hδ hk.1 hk.2 hm hc hbound hd ha
+  exact q23 hB hδ hk.1 hk.2 hm hc hbound hd ha
 
 
 end PolynomialLargeFactorsObstruction
@@ -607,14 +607,14 @@ namespace PolynomialWindowMass
 open Filter Finset
 open scoped Topology
 
-theorem eventually_prime_products {u v : ℝ} (hu : 0 < u) (huv : u < v) (r : ℕ) :
+theorem q25 {u v : ℝ} (hu : 0 < u) (huv : u < v) (r : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ B : ℕ in atTop,
       ∃ a ∈ ({-1, 2, -2} : Finset ℤ), ∃ Q : Finset ℕ,
         (∀ p ∈ Q, p.Prime) ∧ (∀ p ∈ Q, IsSquare (a : ZMod p)) ∧
         (∀ p ∈ Q, (B : ℝ) ^ u < p ∧ (p : ℝ) ≤ (B : ℝ) ^ v) ∧
-        C ≤ ∑ d ∈ PolynomialSubsetMass.primeProducts Q r, (1 : ℝ) / d := by
+        C ≤ ∑ d ∈ PolynomialSubsetMass.q18 Q r, (1 : ℝ) / d := by
   classical
-  obtain ⟨L, hL, hsum⟩ := PolynomialPrimeWindow.exists_pos_eventually_le_sum_primeReciprocals hu huv
+  obtain ⟨L, hL, hsum⟩ := PolynomialPrimeWindow.q3 hu huv
   let l := L / 3
   have hl : 0 < l := by dsimp [l]; positivity
   let c := l / (2 * ((r : ℝ) + 1))
@@ -625,13 +625,13 @@ theorem eventually_prime_products {u v : ℝ} (hu : 0 < u) (huv : u < v) (r : �
   filter_upwards [hsum, huB.eventually_ge_atTop (1/c)] with B hsumB hsize
   let P := (Ioc ⌊(B : ℝ) ^ u⌋₊ ⌊(B : ℝ) ^ v⌋₊).filter Nat.Prime
   have hP (p : ℕ) (h : p ∈ P) : p.Prime := (mem_filter.mp h).2
-  obtain ⟨a, ha, Q, hQ, hsquare, hweight⟩ := PolynomialQuadraticFamily.heavy_square_class P hP
+  obtain ⟨a, ha, Q, hQ, hsquare, hweight⟩ := PolynomialQuadraticFamily.q11 P hP
     (fun p => (1 : ℝ) / p) (fun p _ => by positivity)
   have hwin (p : ℕ) (hp : p ∈ Q) : (B : ℝ)^u < p ∧ (p : ℝ) ≤ (B : ℝ)^v := by
     obtain ⟨hp₁, hp₂⟩ := mem_Ioc.mp (mem_filter.mp (hQ hp)).1
     exact ⟨Nat.floor_lt' (hP p (hQ hp)).ne_zero |>.mp hp₁, (Nat.le_floor_iff (by positivity)).mp hp₂⟩
   refine ⟨a, ha, Q, fun p h => hP p (hQ h), hsquare, hwin, ?_⟩
-  apply PolynomialSubsetMass.primeProducts_reciprocal_lower_bound Q r (fun p h => hP p (hQ h)) hl
+  apply PolynomialSubsetMass.q21 Q r (fun p h => hP p (hQ h)) hl
   · change L ≤ ∑ p ∈ P, (1 : ℝ) / p at hsumB
     dsimp [l]
     linarith
@@ -641,14 +641,14 @@ theorem eventually_prime_products {u v : ℝ} (hu : 0 < u) (huv : u < v) (r : �
     rw [div_le_iff₀ hc] at hlp
     exact (div_le_iff₀ (show (0:ℝ)<p by exact_mod_cast (hP p (hQ hp)).pos)).mpr (by linarith)
 
-theorem product_multiplicity (Q : Finset ℕ) (r m M : ℕ) (B u : ℝ) (hB : 1 < B)
+theorem q26 (Q : Finset ℕ) (r m M : ℕ) (B u : ℝ) (hB : 1 < B)
     (hu : 0 < u) (hm : 0 < m) (hmB : (m : ℝ) ≤ B ^ (3 : ℕ)) (hM : 3 ≤ u * (M : ℝ))
     (hq : ∀ p ∈ Q, p.Prime) (hlarge : ∀ p ∈ Q, B ^ u < (p : ℝ)) :
-    ((PolynomialSubsetMass.primeProducts Q r).filter (fun d => d ∣ m)).card ≤ 2 ^ M := by
-  unfold PolynomialSubsetMass.primeProducts
+    ((PolynomialSubsetMass.q18 Q r).filter (fun d => d ∣ m)).card ≤ 2 ^ M := by
+  unfold PolynomialSubsetMass.q18
   rw [Finset.filter_image]
   apply Finset.card_image_le.trans
-  exact PolynomialPrimeMultiplicity.card_filter_powersetCard_prod_dvd_le r hB hu hm hmB hM hq hlarge
+  exact PolynomialPrimeMultiplicity.q15 r hB hu hm hmB hM hq hlarge
 
 end PolynomialWindowMass
 
@@ -669,7 +669,7 @@ open scoped BigOperators
 
 namespace PolynomialFiniteSieve
 
-private theorem half_div_le_nat_div {B d : ℕ} (hd : 0 < d) (hsize : d ≤ B) :
+private theorem q27 {B d : ℕ} (hd : 0 < d) (hsize : d ≤ B) :
     (B : ℝ) / (2 * (d : ℝ)) ≤ ((B / d : ℕ) : ℝ) := by
   have hone : 1 ≤ B / d := (Nat.le_div_iff_mul_le hd).2 (by simpa using hsize)
   have hlt : B < (B / d + 1) * d :=
@@ -683,32 +683,32 @@ private theorem half_div_le_nat_div {B d : ℕ} (hd : 0 < d) (hsize : d ≤ B) :
 
 /-- Reciprocal mass of the splitting prime products gives a lower bound on the
 number of inputs, provided each input is counted by at most `M` products. -/
-theorem finite_incidence_lower_bound (a : ℤ) (B r M : ℕ) (Q E : Finset ℕ) {C : ℝ}
+theorem q28 (a : ℤ) (B r M : ℕ) (Q E : Finset ℕ) {C : ℝ}
     (hM : 0 < M) (hprime : ∀ p ∈ Q, p.Prime) (hsquare : ∀ p ∈ Q, IsSquare (a : ZMod p))
-    (hsize : ∀ d ∈ primeProducts Q r, d ≤ B)
-    (hmass : C ≤ ∑ d ∈ primeProducts Q r, (1 : ℝ) / d)
-    (hE : ∀ n ∈ Icc 1 B, ∀ d ∈ primeProducts Q r,
-      d ∣ ((poly a).eval (n : ℤ)).natAbs → n ∈ E)
+    (hsize : ∀ d ∈ q18 Q r, d ≤ B)
+    (hmass : C ≤ ∑ d ∈ q18 Q r, (1 : ℝ) / d)
+    (hE : ∀ n ∈ Icc 1 B, ∀ d ∈ q18 Q r,
+      d ∣ ((q4 a).eval (n : ℤ)).natAbs → n ∈ E)
     (hmult : ∀ n ∈ E, n ∈ Icc 1 B →
-      ((primeProducts Q r).filter (fun d ↦ d ∣ ((poly a).eval (n : ℤ)).natAbs)).card ≤ M) :
+      ((q18 Q r).filter (fun d ↦ d ∣ ((q4 a).eval (n : ℤ)).natAbs)).card ≤ M) :
     C / (2 * (M : ℝ)) * (B : ℝ) ≤ (E.card : ℝ) := by
-  let D := primeProducts Q r
+  let D := q18 Q r
   let N := (Icc 1 B).filter (· ∈ E)
-  let value (n : ℕ) := ((poly a).eval (n : ℤ)).natAbs
+  let value (n : ℕ) := ((q4 a).eval (n : ℤ)).natAbs
   have hper_modulus (d : ℕ) (hd : d ∈ D) :
       (B : ℝ) / (2 * (d : ℝ)) ≤ ((N.filter (fun n ↦ d ∣ value n)).card : ℝ) := by
-    obtain ⟨hs, hsub, _⟩ := (mem_primeProducts_iff hprime).mp hd
+    obtain ⟨hs, hsub, _⟩ := (q19 hprime).mp hd
     have hpos := Nat.pos_of_ne_zero hs.ne_zero
     have hroot : IsSquare (a : ZMod d) := by
-      have h := square_mod_product a d.primeFactors
+      have h := q9 a d.primeFactors
         (fun p hp ↦ hprime p (hsub hp)) (fun p hp ↦ hsquare p (hsub hp))
       rwa [Nat.prod_primeFactors_of_squarefree hs] at h
     have hcount : B / d ≤ (N.filter (fun n ↦ d ∣ value n)).card := by
-      refine (quadratic_count a B d hpos hroot).trans (card_le_card ?_)
+      refine (q10 a B d hpos hroot).trans (card_le_card ?_)
       intro n hn
       obtain ⟨hnB, hnd⟩ := mem_filter.mp hn
       exact mem_filter.mpr ⟨mem_filter.mpr ⟨hnB, hE n hnB d hd hnd⟩, hnd⟩
-    exact (half_div_le_nat_div hpos (hsize d hd)).trans (by exact_mod_cast hcount)
+    exact (q27 hpos (hsize d hd)).trans (by exact_mod_cast hcount)
   have hincidences : (∑ d ∈ D, (N.filter (fun n ↦ d ∣ value n)).card) ≤ E.card * M := calc
     _ = ∑ n ∈ N, (D.filter (fun d ↦ d ∣ value n)).card := by
       simp only [card_filter]
@@ -745,19 +745,19 @@ When such a product divides a quadratic value, its cofactor fits below `B^(1 + �
 open Finset
 open scoped BigOperators
 open OMA.S_mo_204617 (A positiveIntegersUpTo)
-open PolynomialQuadraticFamily (poly)
+open PolynomialQuadraticFamily (q4)
 
 namespace PolynomialWindowParameters
 
 /-- Sizes and prime divisors of a product selected from the prime window. -/
-theorem primeProduct_bounds {B δ : ℝ} {K d : ℕ} {Q : Finset ℕ}
+theorem q29 {B δ : ℝ} {K d : ℕ} {Q : Finset ℕ}
     (hB : 2 ≤ B) (hδ : 0 < δ) (hK : 1 ≤ K) (hprime : ∀ p ∈ Q, p.Prime)
     (hlower : ∀ p ∈ Q, B ^ ((1 - δ / 2) / (K : ℝ)) < (p : ℝ))
     (hupper : ∀ p ∈ Q, (p : ℝ) ≤ B ^ (1 / (K : ℝ)))
-    (hd : d ∈ PolynomialSubsetMass.primeProducts Q K) :
+    (hd : d ∈ PolynomialSubsetMass.q18 Q K) :
     0 < d ∧ (d : ℝ) ≤ B ∧ B ^ (1 - δ / 2) ≤ (d : ℝ) ∧
       ∀ p : ℕ, p.Prime → p ∣ d → (p : ℝ) ≤ B ^ ((1 + δ) / (K : ℝ)) := by
-  rw [PolynomialSubsetMass.primeProducts, mem_image] at hd
+  rw [PolynomialSubsetMass.q18, mem_image] at hd
   obtain ⟨T, hT, rfl⟩ := hd
   obtain ⟨hTQ, hTcard⟩ := mem_powersetCard.mp hT
   have hTprime : ∀ p ∈ T, p.Prime := fun p hp ↦ hprime p (hTQ hp)
@@ -784,15 +784,15 @@ theorem primeProduct_bounds {B δ : ℝ} {K d : ℕ} {Q : Finset ℕ}
       (div_le_div_of_nonneg_right (by linarith) hK₀.le))
 
 /-- Absolute quadratic values are positive and bounded by `2 * B^2 ≤ B^3`. -/
-theorem quadratic_eval_natAbs_bounds {a : ℤ} {n : ℕ} {B : ℝ}
+theorem q30 {a : ℤ} {n : ℕ} {B : ℝ}
     (ha : a ∈ ({-1, 2, -2} : Finset ℤ)) (hB : 2 ≤ B) (hnB : (n : ℝ) ≤ B) :
-    0 < ((poly a).eval (n : ℤ)).natAbs ∧
-      (((poly a).eval (n : ℤ)).natAbs : ℝ) ≤ 2 * B ^ (2 : ℕ) ∧
+    0 < ((q4 a).eval (n : ℤ)).natAbs ∧
+      (((q4 a).eval (n : ℤ)).natAbs : ℝ) ≤ 2 * B ^ (2 : ℕ) ∧
       2 * B ^ (2 : ℕ) ≤ B ^ (3 : ℕ) := by
-  have hne : (poly a).eval (n : ℤ) ≠ 0 :=
-    (PolynomialQuadraticFamily.irreducible a ha).not_isRoot_of_natDegree_ne_one
-      (by rw [PolynomialQuadraticFamily.degree_two]; decide)
-  have hpos : 0 < ((poly a).eval (n : ℤ)).natAbs := Nat.pos_of_ne_zero (by simpa using hne)
+  have hne : (q4 a).eval (n : ℤ) ≠ 0 :=
+    (PolynomialQuadraticFamily.q6 a ha).not_isRoot_of_natDegree_ne_one
+      (by rw [PolynomialQuadraticFamily.q5]; decide)
+  have hpos : 0 < ((q4 a).eval (n : ℤ)).natAbs := Nat.pos_of_ne_zero (by simpa using hne)
   have haAbs : |(a : ℝ)| ≤ 2 := by
     simp only [mem_insert, mem_singleton] at ha
     rcases ha with rfl | rfl | rfl <;> norm_num
@@ -801,7 +801,7 @@ theorem quadratic_eval_natAbs_bounds {a : ℤ} {n : ℕ} {B : ℝ}
   · calc
       _ = |(n : ℝ) ^ (2 : ℕ) - (a : ℝ)| := by
         rw [Nat.cast_natAbs]
-        simp [PolynomialQuadraticFamily.poly]
+        simp [PolynomialQuadraticFamily.q4]
       _ ≤ |(n : ℝ) ^ (2 : ℕ)| + |(a : ℝ)| := abs_sub _ _
       _ ≤ B ^ (2 : ℕ) + 2 := by
         rw [abs_of_nonneg (sq_nonneg (n : ℝ))]
@@ -811,15 +811,15 @@ theorem quadratic_eval_natAbs_bounds {a : ℤ} {n : ℕ} {B : ℝ}
     exact mul_le_mul_of_nonneg_right hB (sq_nonneg B)
 
 /-- The size hypotheses needed by the divisor multiplicity bound. -/
-theorem quadratic_eval_natAbs_pos_le_cube {a : ℤ} {n : ℕ} {B : ℝ}
+theorem q31 {a : ℤ} {n : ℕ} {B : ℝ}
     (ha : a ∈ ({-1, 2, -2} : Finset ℤ)) (hB : 2 ≤ B) (hnB : (n : ℝ) ≤ B) :
-    0 < ((poly a).eval (n : ℤ)).natAbs ∧
-      (((poly a).eval (n : ℤ)).natAbs : ℝ) ≤ B ^ (3 : ℕ) := by
-  obtain ⟨hpos, hquad, hcube⟩ := quadratic_eval_natAbs_bounds ha hB hnB
+    0 < ((q4 a).eval (n : ℤ)).natAbs ∧
+      (((q4 a).eval (n : ℤ)).natAbs : ℝ) ≤ B ^ (3 : ℕ) := by
+  obtain ⟨hpos, hquad, hcube⟩ := q30 ha hB hnB
   exact ⟨hpos, hquad.trans hcube⟩
 
 /-- The lower size of the divisor absorbs the factor `2` in the value bound. -/
-theorem cofactor_le_rpow {B δ : ℝ} {m d c : ℕ}
+theorem q32 {B δ : ℝ} {m d c : ℕ}
     (hB : 0 < B) (hBδ : 2 ≤ B ^ (δ / 2)) (hdpos : 0 < d)
     (hdlower : B ^ (1 - δ / 2) ≤ (d : ℝ)) (hm : m = d * c)
     (hmB : (m : ℝ) ≤ 2 * B ^ (2 : ℕ)) : (c : ℝ) ≤ B ^ (1 + δ) := by
@@ -835,22 +835,22 @@ theorem cofactor_le_rpow {B δ : ℝ} {m d c : ℕ}
     _ ≤ _ := mul_le_mul_of_nonneg_right hdlower (Real.rpow_nonneg hB.le _)
 
 /-- A quadratic value divisible by a selected prime product gives an exceptional index. -/
-theorem mem_exceptional_set_of_primeProduct_dvd {a : ℤ} {n d K : ℕ} {Q : Finset ℕ} {B δ : ℝ}
+theorem q33 {a : ℤ} {n d K : ℕ} {Q : Finset ℕ} {B δ : ℝ}
     (ha : a ∈ ({-1, 2, -2} : Finset ℤ)) (hn : n ∈ positiveIntegersUpTo B)
     (hB : 2 ≤ B) (hδ : 0 < δ) (hK : 1 ≤ K) (hBδ : 2 ≤ B ^ (δ / 2))
     (hprime : ∀ p ∈ Q, p.Prime) (hlower : ∀ p ∈ Q, B ^ ((1 - δ / 2) / (K : ℝ)) < (p : ℝ))
     (hupper : ∀ p ∈ Q, (p : ℝ) ≤ B ^ (1 / (K : ℝ)))
-    (hd : d ∈ PolynomialSubsetMass.primeProducts Q K) (hdiv : d ∣ ((poly a).eval (n : ℤ)).natAbs) :
-    n ∈ positiveIntegersUpTo B \ ⋃ k ∈ Set.Icc (1 : ℕ) K, A (poly a) δ B k := by
-  obtain ⟨hdpos, _, hdlower, hdprime⟩ := primeProduct_bounds hB hδ hK hprime hlower hupper hd
+    (hd : d ∈ PolynomialSubsetMass.q18 Q K) (hdiv : d ∣ ((q4 a).eval (n : ℤ)).natAbs) :
+    n ∈ positiveIntegersUpTo B \ ⋃ k ∈ Set.Icc (1 : ℕ) K, A (q4 a) δ B k := by
+  obtain ⟨hdpos, _, hdlower, hdprime⟩ := q29 hB hδ hK hprime hlower hupper hd
   have hnB : (n : ℝ) ≤ B := hn.2
-  obtain ⟨hmpos, hmB, _⟩ := quadratic_eval_natAbs_bounds ha hB hnB
+  obtain ⟨hmpos, hmB, _⟩ := q30 ha hB hnB
   obtain ⟨c, hm⟩ := hdiv
   have hc : 0 < c := Nat.pos_of_ne_zero fun hz ↦ by
     rw [hm, hz, Nat.mul_zero] at hmpos
     exact (Nat.lt_irrefl 0) hmpos
-  have hcB := cofactor_le_rpow (by linarith) hBδ hdpos hdlower hm hmB
-  exact PolynomialLargeFactorsObstruction.mem_exceptional_set_of_bounded_cofactor
+  have hcB := q32 (by linarith) hBδ hdpos hdlower hm hmB
+  exact PolynomialLargeFactorsObstruction.q24
     hn (by linarith) hδ hm hc hcB hdprime
 
 end PolynomialWindowParameters
@@ -864,16 +864,16 @@ namespace PolynomialObstructionConclusion
 open Filter
 open scoped Topology
 open OMA.S_mo_204617 (A positiveIntegersUpTo admissibleDeltas)
-open PolynomialQuadraticFamily (poly)
+open PolynomialQuadraticFamily (q4)
 
 /-- An eventual density obstruction from the three quadratics refutes the
 simultaneous admissibility claim, even if the obstructing quadratic varies with the cutoff. -/
-theorem not_main_of_density
+theorem q34
     (hdensity : ∀ δ : ℝ, 0 < δ → δ < 1 → ∀ K : ℕ, 1 ≤ K →
       ∃ c : ℝ, 0 < c ∧ ∀ᶠ B : ℕ in atTop, ∃ a ∈ ({-1, 2, -2} : Finset ℤ),
         c * (B : ℝ) ≤
           ((positiveIntegersUpTo (B : ℝ) \
-            ⋃ k ∈ Set.Icc (1 : ℕ) K, A (poly a) δ (B : ℝ) k).ncard : ℝ)) :
+            ⋃ k ∈ Set.Icc (1 : ℕ) K, A (q4 a) δ (B : ℝ) k).ncard : ℝ)) :
     ¬ (∀ f : Polynomial ℤ, Irreducible f → 2 ≤ f.natDegree →
       (∀ p : ℕ, p.Prime → ∃ n : ℤ, ¬ (p : ℤ) ∣ f.eval n) →
       ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∀ δ ∈ Set.Ioo 0 δ₀, δ ∈ admissibleDeltas f) := by
@@ -881,9 +881,9 @@ theorem not_main_of_density
   let parameters : Finset ℤ := {-1, 2, -2}
   let first : ↥parameters := ⟨-1, by simp [parameters]⟩
   have hadmissible (a : ↥parameters) :
-      ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∀ δ ∈ Set.Ioo 0 δ₀, δ ∈ admissibleDeltas (poly a) :=
-    hmain (poly a) (PolynomialQuadraticFamily.irreducible a a.property)
-      (PolynomialQuadraticFamily.degree_two a).ge (PolynomialQuadraticFamily.no_fixed_prime a)
+      ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∀ δ ∈ Set.Ioo 0 δ₀, δ ∈ admissibleDeltas (q4 a) :=
+    hmain (q4 a) (PolynomialQuadraticFamily.q6 a a.property)
+      (PolynomialQuadraticFamily.q5 a).ge (PolynomialQuadraticFamily.q7 a)
   choose δ₀ hδ₀ hvalid using hadmissible
   let δmin : ℝ := Finset.univ.inf' ⟨first, Finset.mem_univ first⟩ δ₀
   have hminpos : 0 < δmin := (Finset.lt_inf'_iff _).mpr fun a _ => hδ₀ a
@@ -896,7 +896,7 @@ theorem not_main_of_density
     dsimp [δ]
     linarith [min_le_right (1 : ℝ) δmin]
   let exceptional (a : ℤ) (B : ℝ) (K : ℕ) : Set ℕ :=
-    positiveIntegersUpTo B \ ⋃ k ∈ Set.Icc (1 : ℕ) K, A (poly a) δ B k
+    positiveIntegersUpTo B \ ⋃ k ∈ Set.Icc (1 : ℕ) K, A (q4 a) δ B k
   have hcutoff (a : ↥parameters) : ∃ κ : ℕ, 1 ≤ κ ∧
       Tendsto (fun B : ℝ => ((exceptional a B κ).ncard : ℝ) / B) atTop (𝓝 0) :=
     (hvalid a δ ⟨hδ, hδmin.trans_le (Finset.inf'_le _ (Finset.mem_univ a))⟩).2
@@ -941,10 +941,10 @@ namespace PolynomialDensityDisproof
 
 open Filter OMA.S_mo_204617 PolynomialQuadraticFamily PolynomialWindowParameters
 
-theorem positive_exceptional_density (δ : ℝ) (hδ : 0 < δ) (hδ' : δ < 1) (K : ℕ) (hK : 1 ≤ K) :
+theorem q35 (δ : ℝ) (hδ : 0 < δ) (hδ' : δ < 1) (K : ℕ) (hK : 1 ≤ K) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ B : ℕ in atTop, ∃ a ∈ ({-1, 2, -2} : Finset ℤ),
       c * (B : ℝ) ≤ ((positiveIntegersUpTo (B : ℝ) \
-        ⋃ k ∈ Set.Icc (1 : ℕ) K, A (poly a) δ (B : ℝ) k).ncard : ℝ) := by
+        ⋃ k ∈ Set.Icc (1 : ℕ) K, A (q4 a) δ (B : ℝ) k).ncard : ℝ) := by
   classical
   let u := (1 - δ/2) / (K : ℝ)
   let v := 1 / (K : ℝ)
@@ -952,8 +952,8 @@ theorem positive_exceptional_density (δ : ℝ) (hδ : 0 < δ) (hδ' : δ < 1) (
   have hu : 0 < u := div_pos (by linarith) hKr
   have huv : u < v := (div_lt_div_iff_of_pos_right hKr).mpr (by linarith)
   let M := Nat.ceil (3 / u)
-  have hM : 3 ≤ u * (M : ℝ) := PolynomialPrimeMultiplicity.three_le_mul_ceil hu
-  obtain ⟨C, hC, hprimeMass⟩ := PolynomialWindowMass.eventually_prime_products hu huv K
+  have hM : 3 ≤ u * (M : ℝ) := PolynomialPrimeMultiplicity.q12 hu
+  obtain ⟨C, hC, hprimeMass⟩ := PolynomialWindowMass.q25 hu huv K
   have hBpow : Tendsto (fun B : ℕ => (B : ℝ) ^ (δ/2)) atTop atTop :=
     (tendsto_rpow_atTop (by linarith : 0 < δ/2)).comp tendsto_natCast_atTop_atTop
   let N : ℕ := 2^M
@@ -963,7 +963,7 @@ theorem positive_exceptional_density (δ : ℝ) (hδ : 0 < δ) (hδ' : δ < 1) (
   obtain ⟨a, ha, Q, hp, hsquare, hwin, hsum⟩ := hmass
   have hBr : (2 : ℝ) ≤ B := by exact_mod_cast hB
   have hbig : (1 : ℝ) < B := by linarith
-  let S := positiveIntegersUpTo (B : ℝ) \ ⋃ k ∈ Set.Icc (1 : ℕ) K, A (poly a) δ (B : ℝ) k
+  let S := positiveIntegersUpTo (B : ℝ) \ ⋃ k ∈ Set.Icc (1 : ℕ) K, A (q4 a) δ (B : ℝ) k
   let E := (Finset.Icc 1 B).filter (fun n => n ∈ S)
   have hE : (E : Set ℕ) = S := by
     ext n
@@ -975,21 +975,21 @@ theorem positive_exceptional_density (δ : ℝ) (hδ : 0 < δ) (hδ' : δ < 1) (
   refine ⟨a, ha, ?_⟩
   change _ ≤ (S.ncard : ℝ)
   rw [← hE, Set.ncard_coe_finset]
-  have hdsize (d : ℕ) (hd : d ∈ PolynomialSubsetMass.primeProducts Q K) : d ≤ B := by
-    exact_mod_cast (primeProduct_bounds hBr hδ hK hp hlo hhi hd).2.1
-  apply PolynomialFiniteSieve.finite_incidence_lower_bound a B K N Q E hN hp hsquare hdsize hsum
+  have hdsize (d : ℕ) (hd : d ∈ PolynomialSubsetMass.q18 Q K) : d ≤ B := by
+    exact_mod_cast (q29 hBr hδ hK hp hlo hhi hd).2.1
+  apply PolynomialFiniteSieve.q28 a B K N Q E hN hp hsquare hdsize hsum
   · intro n hn d hd hdiv
     have hn' := Finset.mem_Icc.mp hn
     have hpos : n ∈ positiveIntegersUpTo (B : ℝ) := ⟨hn'.1, by exact_mod_cast hn'.2⟩
-    exact Finset.mem_filter.mpr ⟨hn, mem_exceptional_set_of_primeProduct_dvd ha hpos hBr hδ hK hBδ hp hlo hhi hd hdiv⟩
+    exact Finset.mem_filter.mpr ⟨hn, q33 ha hpos hBr hδ hK hBδ hp hlo hhi hd hdiv⟩
   · intro n _ hn
     have hnB : (n : ℝ) ≤ B := by exact_mod_cast (Finset.mem_Icc.mp hn).2
-    obtain ⟨hm0, hmB⟩ := quadratic_eval_natAbs_pos_le_cube ha hBr hnB
-    exact PolynomialWindowMass.product_multiplicity Q K _ M _ _ hbig hu hm0 hmB hM hp hlo
+    obtain ⟨hm0, hmB⟩ := q31 ha hBr hnB
+    exact PolynomialWindowMass.q26 Q K _ M _ _ hbig hu hm0 hmB hM hp hlo
 
 end PolynomialDensityDisproof
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_204617.main) := by
-  exact PolynomialObstructionConclusion.not_main_of_density PolynomialDensityDisproof.positive_exceptional_density
+  exact PolynomialObstructionConclusion.q34 PolynomialDensityDisproof.q35
 
 end

@@ -1,420 +1,361 @@
 import OMAStatements.S_mo_50671
-import Mathlib
+/- References:
+Li Yutian, Quotient of two Laplace integrals (2), 2010, https://mathoverflow.net/questions/50671
+Stefan Banach and Hugo Steinhaus, Sur le principe de la condensation de singularités, 1927, https://doi.org/10.4064/fm-9-1-50-61
+-/
 
-namespace MO50671
+open Filter Topology MeasureTheory Set
 
-open Filter Topology MeasureTheory
+namespace Laplace50671
 
-noncomputable def th (x : ℝ) : ℝ := x ^ (3/2 : ℝ) + (-x) ^ (3/2 : ℝ)
+noncomputable def exponent (x : ℝ) : ℂ :=
+  Complex.I * (x : ℂ)^2 - (x : ℂ)^6
 
-noncomputable def F (x : ℝ) : ℂ := Complex.exp (-(x:ℂ)^2 + Complex.I * (th x : ℂ))
+noncomputable def phase (x : ℝ) : ℂ := Complex.exp (exponent x)
 
-lemma th_neg (x : ℝ) : th (-x) = th x := by
-  unfold th; rw [neg_neg, add_comm]
+noncomputable def weight (x : ℝ) : ℂ := Complex.I - 3 * (x : ℂ)^4
 
-lemma rpow_neg_base_zero {x : ℝ} (hx : 0 ≤ x) : (-x) ^ (3/2 : ℝ) = 0 := by
-  rcases hx.lt_or_eq with h | h
-  · rw [Real.rpow_def_of_neg (by linarith)]
-    have : Real.cos (3/2 * Real.pi) = 0 := by
-      have e : (3/2 : ℝ) * Real.pi = Real.pi / 2 + Real.pi := by ring
-      rw [e, Real.cos_add_pi, Real.cos_pi_div_two, neg_zero]
-    rw [this, mul_zero]
-  · subst h; rw [neg_zero, Real.zero_rpow (by norm_num)]
+noncomputable def denominator (n : ℕ) : ℂ :=
+  ∫ x in (-1 : ℝ)..1, weight x * phase x ^ n
 
-lemma th_of_nonneg {x : ℝ} (hx : 0 ≤ x) : th x = x ^ (3/2 : ℝ) := by
-  unfold th; rw [rpow_neg_base_zero hx, add_zero]
+theorem phase_smooth : ContDiff ℝ 1 phase := by
+  unfold phase exponent
+  have hcast : ContDiff ℝ 1 (fun x : ℝ => (x : ℂ)) := Complex.ofRealCLM.contDiff
+  exact ((contDiff_const.mul (hcast.pow 2)).sub (hcast.pow 6)).cexp
 
-lemma th_sq {t : ℝ} (ht : 0 ≤ t) : th (t^2) = t^3 := by
-  rw [th_of_nonneg (by positivity), ← Real.rpow_natCast t 2, ← Real.rpow_mul ht,
-    show ((2:ℕ):ℝ) * (3/2:ℝ) = ((3:ℕ):ℝ) by norm_num, Real.rpow_natCast]
+theorem weight_continuous : Continuous weight := by
+  unfold weight
+  fun_prop
 
-lemma norm_F (x : ℝ) : ‖F x‖ = Real.exp (-x^2) := by
-  unfold F; rw [Complex.norm_exp]; congr 1; simp [sq]
+theorem phase_norm (x : ℝ) : ‖phase x‖ = Real.exp (-(x^6)) := by
+  rw [phase, Complex.norm_exp]
+  congr 1
+  simp [exponent, ← Complex.ofReal_pow, Complex.mul_re]
 
-lemma F_neg (x : ℝ) : F (-x) = F x := by
-  unfold F; rw [th_neg]; congr 1; push_cast; ring
+theorem phase_norm_le (x : ℝ) (n : ℕ) : ‖phase x ^ n‖ ≤ 1 := by
+  rw [norm_pow, phase_norm]
+  exact pow_le_one₀ (Real.exp_nonneg _)
+    (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity)))
 
-lemma th_contDiff : ContDiff ℝ 1 th := by
-  have h1 : ContDiff ℝ 1 (fun x : ℝ => x ^ (3/2 : ℝ)) := by
-    simpa using (Real.contDiff_rpow_const_of_le (p := 3/2) (n := 1) (by norm_num))
-  exact h1.add (h1.comp contDiff_neg)
+theorem phase_deriv (n : ℕ) (x : ℝ) :
+    HasDerivAt (fun y => phase y ^ n)
+      (2 * (n : ℂ) * (x : ℂ) * weight x * phase x ^ n) x := by
+  have hx := (hasDerivAt_id x).ofReal_comp
+  have hp : HasDerivAt exponent (2 * (x : ℂ) * weight x) x := by
+    have h := ((hx.pow 2).const_mul Complex.I).sub (hx.pow 6)
+    change HasDerivAt exponent _ x at h
+    convert h using 1
+    simp [weight]
+    ring
+  have he := (hp.const_mul (n : ℂ)).cexp
+  have hexp (y : ℝ) : Complex.exp ((n : ℂ) * exponent y) = phase y ^ n :=
+    Complex.exp_nat_mul _ _
+  change HasDerivAt (fun y => Complex.exp ((n : ℂ) * exponent y))
+    (Complex.exp ((n : ℂ) * exponent x) * ((n : ℂ) * (2 * (x : ℂ) * weight x))) x at he
+  simp only [hexp] at he
+  convert he using 1
+  ring
 
-lemma F_contDiff : ContDiff ℝ 1 F := by
-  unfold F
-  have h0 : ContDiff ℝ 1 (fun x : ℝ => (x:ℂ)) := Complex.ofRealCLM.contDiff
-  have h1 : ContDiff ℝ 1 (fun x : ℝ => ((th x : ℝ) : ℂ)) := h0.comp th_contDiff
-  exact ((h0.pow 2).neg.add (contDiff_const.mul h1)).cexp
+theorem even_integral {g : ℝ → ℂ} (hc : Continuous g) (he : Function.Even g) :
+    (∫ x in (-1 : ℝ)..1, g x) = 2 * ∫ x in (0 : ℝ)..1, g x := by
+  rw [← intervalIntegral.integral_add_adjacent_intervals
+    (hc.intervalIntegrable (-1) 0) (hc.intervalIntegrable 0 1)]
+  have h := intervalIntegral.integral_comp_neg (a := 0) (b := 1) g
+  have he' (x : ℝ) : g (-x) = g x := he x
+  simp only [he', neg_zero] at h
+  rw [← h, two_mul]
 
-lemma F_cont : Continuous F := F_contDiff.continuous
+theorem inverse_norm {x d : ℝ} (hd : 0 < d) (hx : d ≤ x) :
+    ‖(x : ℂ)‖⁻¹ ≤ d⁻¹ := by
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (hd.trans_le hx)]
+  exact inv_anti₀ hd hx
 
-lemma th_hasDerivAt_zero : HasDerivAt th 0 0 := by
-  have h1 : HasDerivAt (fun x : ℝ => x ^ (3/2 : ℝ)) ((3/2) * (0:ℝ) ^ ((3/2:ℝ) - 1)) 0 :=
-    Real.hasDerivAt_rpow_const (Or.inr (by norm_num))
-  have h2' : HasDerivAt (fun x : ℝ => x ^ (3/2 : ℝ)) ((3/2) * (-(0:ℝ)) ^ ((3/2:ℝ) - 1)) (-0) :=
-    Real.hasDerivAt_rpow_const (Or.inr (by norm_num))
-  have h2 := h2'.comp (0:ℝ) (hasDerivAt_neg (0:ℝ))
-  have h3 := h1.add h2
-  have hz : (0:ℝ) ^ ((3/2:ℝ) - 1) = 0 := Real.zero_rpow (by norm_num)
-  rw [neg_zero, hz] at h3
-  simp only [mul_zero, zero_mul, add_zero] at h3
-  exact h3
+-- The derivative of the quotient F gives an integral identity on [d, 1].
+theorem tail_estimate (n : ℕ) (hn : 0 < n) {d : ℝ} (hd : 0 < d) (hd1 : d ≤ 1) :
+    ‖∫ x in d..1, weight x * phase x ^ n‖ ≤ 3 * (d⁻¹)^2 / (2 * n) := by
+  let g : ℝ → ℂ := fun x => weight x * phase x ^ n
+  let r : ℝ → ℂ := fun x => phase x ^ n / (x : ℂ)^2
+  let F : ℝ → ℂ := fun x => phase x ^ n / (x : ℂ)
+  have hg : Continuous g := weight_continuous.mul (phase_smooth.continuous.pow n)
+  have hr : ContinuousOn r (uIcc d 1) := by
+    rw [uIcc_of_le hd1]
+    apply (phase_smooth.continuous.pow n).continuousOn.div (by fun_prop)
+    intro x hx
+    exact pow_ne_zero _ (Complex.ofReal_ne_zero.mpr (hd.trans_le hx.1).ne')
+  have hder (x : ℝ) (hx : x ∈ uIcc d 1) :
+      HasDerivAt F (2 * (n : ℂ) * g x - r x) x := by
+    rw [uIcc_of_le hd1] at hx
+    have hx0 := Complex.ofReal_ne_zero.mpr (hd.trans_le hx.1).ne'
+    have h := (phase_deriv n x).div (hasDerivAt_id x).ofReal_comp hx0
+    change HasDerivAt F _ x at h
+    convert h using 1
+    try simp only [g, r, id_eq, Complex.ofReal_one]
+    field_simp [hx0] <;> ring
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hder
+    (((hg.const_mul (2 * (n : ℂ))).continuousOn.sub hr).intervalIntegrable)
+  rw [intervalIntegral.integral_sub ((hg.const_mul _).intervalIntegrable d 1)
+    hr.intervalIntegrable, intervalIntegral.integral_const_mul, sub_eq_iff_eq_add] at hftc
+  have hinv : 1 ≤ d⁻¹ := by simpa using (inv_anti₀ hd hd1)
+  have hF (x : ℝ) (hx : d ≤ x) : ‖F x‖ ≤ d⁻¹ := by
+    change ‖phase x ^ n / (x : ℂ)‖ ≤ _
+    rw [norm_div, div_eq_mul_inv]
+    exact mul_le_of_le_one_left (by positivity) (phase_norm_le x n) |>.trans
+      (inverse_norm hd hx)
+  have hR : ‖∫ x in d..1, r x‖ ≤ (d⁻¹)^2 := by
+    have h := intervalIntegral.norm_integral_le_of_norm_le_const
+      (a := d) (b := 1) (f := r) (C := (d⁻¹)^2) (by
+        intro x hx
+        rw [uIoc_of_le hd1] at hx
+        change ‖phase x ^ n / (x : ℂ)^2‖ ≤ _
+        rw [norm_div, norm_pow (x : ℂ), div_eq_mul_inv, ← inv_pow]
+        exact (mul_le_of_le_one_left (by positivity) (phase_norm_le x n)).trans
+          (pow_le_pow_left₀ (by positivity) (inverse_norm hd hx.1.le) 2))
+    rw [abs_of_nonneg (sub_nonneg.mpr hd1)] at h
+    exact h.trans (mul_le_of_le_one_right (by positivity) (by linarith))
+  have hnorm := congrArg norm hftc
+  rw [norm_mul, norm_mul, Complex.norm_natCast] at hnorm
+  norm_num at hnorm
+  apply (le_div_iff₀ (by positivity : 0 < 2 * (n : ℝ))).mpr
+  rw [mul_comm, hnorm]
+  have hlin : d⁻¹ ≤ (d⁻¹)^2 := le_self_pow₀ hinv (by norm_num)
+  have htri := norm_add_le (F 1 - F d) (∫ x in d..1, r x)
+  have hsub := norm_sub_le (F 1) (F d)
+  linarith [hF 1 hd1, hF d le_rfl]
 
-lemma F_deriv : deriv F 0 = 0 := by
-  have hth : HasDerivAt (fun x : ℝ => ((th x : ℝ) : ℂ)) ((0:ℝ):ℂ) 0 :=
-    th_hasDerivAt_zero.ofReal_comp
-  have hid : HasDerivAt (fun x : ℝ => (x:ℂ)) ((1:ℝ):ℂ) 0 := (hasDerivAt_id (0:ℝ)).ofReal_comp
-  have hsq := hid.pow 2
-  have hin := (hsq.neg).add (hth.const_mul Complex.I)
-  have hF := hin.cexp
-  have : deriv F 0 = _ := hF.deriv
-  rw [this]; simp
-
-lemma F_strict : ∀ x ∈ Set.Icc (-1:ℝ) 1, x ≠ 0 → ‖F x‖ < ‖F 0‖ := by
-  intro x _ hx
-  rw [norm_F, norm_F]
-  apply Real.exp_lt_exp.2
-  have : 0 < x^2 := by positivity
+theorem denominator_estimate (m : ℕ) (hm : 0 < m) :
+    ‖denominator (m^6)‖ ≤ 12 / (m : ℝ)^2 := by
+  let n := m^6
+  let d := ((m : ℝ)^2)⁻¹
+  have hm1 : 1 ≤ (m : ℝ) := by exact_mod_cast hm
+  have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
+  have hd : 0 < d := by dsimp [d]; positivity
+  have hd1 : d ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ hm1)
+  let g : ℝ → ℂ := fun x => weight x * phase x ^ n
+  have hg : Continuous g := weight_continuous.mul (phase_smooth.continuous.pow n)
+  have hg_even : Function.Even g := by
+    intro x
+    have h2 : ((-x : ℝ) : ℂ)^2 = (x : ℂ)^2 := by push_cast; ring
+    have h4 : ((-x : ℝ) : ℂ)^4 = (x : ℂ)^4 := by push_cast; ring
+    have h6 : ((-x : ℝ) : ℂ)^6 = (x : ℂ)^6 := by push_cast; ring
+    simp only [g, phase, exponent, weight, h2, h4, h6]
+  change ‖∫ x in (-1 : ℝ)..1, g x‖ ≤ _
+  rw [even_integral hg hg_even, norm_mul]
+  norm_num
+  rw [← intervalIntegral.integral_add_adjacent_intervals
+    (hg.intervalIntegrable 0 d) (hg.intervalIntegrable d 1)]
+  have hcenter : ‖∫ x in (0 : ℝ)..d, g x‖ ≤ 4 * d := by
+    simpa only [sub_zero, abs_of_pos hd] using
+      (intervalIntegral.norm_integral_le_of_norm_le_const
+        (a := 0) (b := d) (f := g) (C := 4) (by
+          intro x hx
+          rw [uIoc_of_le hd.le] at hx
+          have hx4 : x^4 ≤ 1 := pow_le_one₀ hx.1.le (hx.2.trans hd1)
+          change ‖weight x * phase x ^ n‖ ≤ 4
+          rw [norm_mul]
+          apply (mul_le_of_le_one_right (norm_nonneg _) (phase_norm_le x n)).trans
+          rw [weight]
+          apply (norm_sub_le _ _).trans
+          change ‖Complex.I‖ + ‖(3 : ℂ) * (x : ℂ)^4‖ ≤ 4
+          rw [Complex.norm_I, norm_mul, Complex.norm_ofNat, norm_pow,
+            Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hx.1.le]
+          linarith))
+  have htail := tail_estimate n (by dsimp [n]; positivity) hd hd1
+  have htail' : ‖∫ x in d..1, g x‖ ≤ (3 / 2) * d := by
+    apply htail.trans_eq
+    dsimp [n, d]
+    push_cast
+    rw [inv_inv]
+    field_simp [hm0.ne']
+  have htri := norm_add_le (∫ x in (0 : ℝ)..d, g x) (∫ x in d..1, g x)
+  rw [div_eq_mul_inv]
+  change _ ≤ 12 * d
   linarith
 
-lemma norm_F_le (x : ℝ) : ‖F x‖ ≤ 1 := by
-  rw [norm_F]; apply Real.exp_le_one_iff.2; nlinarith [sq_nonneg x]
+end Laplace50671
+namespace Laplace50671
 
+open scoped BoundedContinuousFunction
 
-noncomputable def H (N t : ℝ) : ℂ :=
-  ((2*t*Real.exp (-N*t^4) : ℝ) : ℂ) * Complex.exp (((N*t^3 : ℝ) : ℂ) * Complex.I)
+noncomputable def numerator (n : ℕ) (φ : ℝ →ᵇ ℂ) : ℂ :=
+  ∫ x in (-1 : ℝ)..1, φ x * phase x ^ n
 
-noncomputable def mf (N t : ℝ) : ℝ := Real.exp (-N*t^4) / t
+noncomputable def normalized (n : ℕ) : (ℝ →ᵇ ℂ) →L[ℂ] ℂ := by
+  let T : (ℝ →ᵇ ℂ) →ₗ[ℂ] ℂ :=
+    { toFun := fun φ => numerator n φ / denominator n
+      map_add' := by
+        intro φ ψ
+        change numerator n (φ + ψ) / _ = numerator n φ / _ + numerator n ψ / _
+        rw [← add_div]
+        congr 1
+        simpa [numerator, add_mul] using
+          (intervalIntegral.integral_add (μ := volume)
+            ((φ.continuous.mul (phase_smooth.continuous.pow n)).intervalIntegrable (-1) 1)
+            ((ψ.continuous.mul (phase_smooth.continuous.pow n)).intervalIntegrable (-1) 1))
+      map_smul' := by
+        intro c φ
+        change numerator n (c • φ) / _ = c * (numerator n φ / _)
+        rw [← mul_div_assoc]
+        congr 1
+        simp [numerator, BoundedContinuousFunction.smul_apply, smul_eq_mul,
+          mul_assoc, intervalIntegral.integral_const_mul] }
+  apply T.mkContinuous (2 / ‖denominator n‖)
+  intro φ
+  change ‖numerator n φ / denominator n‖ ≤ _
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const
+    (a := -1) (b := 1) (f := fun x => φ x * phase x ^ n) (C := ‖φ‖) (by
+      intro x _
+      rw [norm_mul]
+      exact (mul_le_of_le_one_right (norm_nonneg _) (phase_norm_le x n)).trans
+        (φ.norm_coe_le_norm x))
+  have hnum : ‖numerator n φ‖ ≤ 2 * ‖φ‖ := by
+    unfold numerator
+    norm_num at h
+    simpa [mul_comm] using h
+  rw [norm_div]
+  calc
+    _ ≤ (2 * ‖φ‖) / ‖denominator n‖ := div_le_div_of_nonneg_right hnum (norm_nonneg _)
+    _ = _ := by ring
 
-noncomputable def mf' (N t : ℝ) : ℝ := -(4*N*t^2 + 1/t^2) * Real.exp (-N*t^4)
+theorem normalized_apply (n : ℕ) (φ : ℝ →ᵇ ℂ) :
+    normalized n φ = numerator n φ / denominator n := rfl
 
-lemma mf_hasDeriv (N t : ℝ) (ht : t ≠ 0) : HasDerivAt (mf N) (mf' N t) t := by
-  have h1 : HasDerivAt (fun t : ℝ => -N*t^4) (-N*(4*t^3)) t := by
-    have := (hasDerivAt_pow 4 t).const_mul (-N)
-    refine this.congr_deriv ?_; norm_num
-  have h2 : HasDerivAt (mf N) _ t := (h1.exp).div (hasDerivAt_id t) ht
-  refine h2.congr_deriv ?_
-  unfold mf'; field_simp; ring
+noncomputable def testPhase (n : ℕ) (x : ℝ) : ℂ :=
+  Complex.exp (-Complex.I * (n : ℂ) * (x : ℂ)^2)
 
-noncomputable def vf (N t : ℝ) : ℂ := Complex.exp (((N*t^3 : ℝ) : ℂ) * Complex.I)
+theorem testPhase_norm (n : ℕ) (x : ℝ) : ‖testPhase n x‖ = 1 := by
+  simp [testPhase, Complex.norm_exp, ← Complex.ofReal_pow, Complex.mul_re, Complex.mul_im]
 
-lemma vf_hasDeriv (N t : ℝ) :
-    HasDerivAt (vf N) (((3*N*t^2 : ℝ) : ℂ) * Complex.I * vf N t) t := by
-  have h1 : HasDerivAt (fun t : ℝ => N*t^3) (3*N*t^2) t := by
-    have := (hasDerivAt_pow 3 t).const_mul N
-    refine this.congr_deriv ?_; norm_num; ring
-  have h2 := (h1.ofReal_comp.mul_const Complex.I).cexp
-  unfold vf
-  convert h2 using 1; ring
+noncomputable def test (n : ℕ) : ℝ →ᵇ ℂ :=
+  BoundedContinuousFunction.ofNormedAddCommGroup (testPhase n)
+    (by unfold testPhase; fun_prop) 1 (fun x => (testPhase_norm n x).le)
 
-lemma norm_vf (N t : ℝ) : ‖vf N t‖ = 1 := Complex.norm_exp_ofReal_mul_I _
+theorem test_norm (n : ℕ) : ‖test n‖ ≤ 1 := by
+  exact (BoundedContinuousFunction.norm_le (f := test n) (C := 1) (by norm_num)).mpr
+    (fun x => (testPhase_norm n x).le)
 
-lemma partA (N η : ℝ) (hN : 0 ≤ N) (hη : 0 ≤ η) :
-    ‖∫ t in (0:ℝ)..η, H N t‖ ≤ 2 * η * η := by
-  have := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := η) (C := 2 * η)
-    (f := H N) (by
-      intro x hx
-      rw [Set.uIoc_of_le hη] at hx
-      unfold H
-      rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_nonneg (by have := Real.exp_pos (-N*x^4); nlinarith [hx.1])]
-      have he : Real.exp (-N*x^4) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [pow_nonneg hx.1.le 4])
-      nlinarith [hx.1, hx.2, Real.exp_pos (-N*x^4)])
-  simpa [abs_of_nonneg hη] using this
-
-lemma partB (N η : ℝ) (hN : 0 < N) (hη : 0 < η) (hη1 : η ≤ 1) :
-    ‖∫ t in η..1, H N t‖ ≤ 4 / (3 * N * η) := by
-  set c : ℂ := 2 / (3 * (N:ℂ) * Complex.I) with hc
-  have hpos : ∀ t ∈ Set.uIcc η 1, 0 < t := by
-    intro t ht; rw [Set.uIcc_of_le hη1] at ht; linarith [ht.1]
-  have hu : ∀ t ∈ Set.uIcc η 1, HasDerivAt (fun t => c * ((mf N t : ℝ) : ℂ))
-      (c * ((mf' N t : ℝ) : ℂ)) t :=
-    fun t ht => ((mf_hasDeriv N t (hpos t ht).ne').ofReal_comp).const_mul c
-  have hv : ∀ t ∈ Set.uIcc η 1, HasDerivAt (vf N)
-      (((3*N*t^2 : ℝ) : ℂ) * Complex.I * vf N t) t := fun t _ => vf_hasDeriv N t
-  have hmf'c : ContinuousOn (mf' N) (Set.uIcc η 1) := by
-    unfold mf'
-    apply ContinuousOn.mul _ (by fun_prop)
-    apply ContinuousOn.neg
-    apply ContinuousOn.add (by fun_prop)
-    apply ContinuousOn.div continuousOn_const (by fun_prop)
-    intro t ht; exact pow_ne_zero 2 (hpos t ht).ne'
-  have hu'i : IntervalIntegrable (fun t => c * ((mf' N t : ℝ) : ℂ)) volume η 1 := by
-    apply ContinuousOn.intervalIntegrable
-    exact continuousOn_const.mul (Complex.continuous_ofReal.comp_continuousOn hmf'c)
-  have hvc : Continuous (vf N) := by unfold vf; fun_prop
-  have hv'i : IntervalIntegrable (fun t => ((3*N*t^2 : ℝ) : ℂ) * Complex.I * vf N t) volume η 1 := by
-    apply Continuous.intervalIntegrable; fun_prop
-  have heq : ∫ t in η..1, H N t =
-      ∫ t in η..1, c * ((mf N t : ℝ) : ℂ) * (((3*N*t^2 : ℝ) : ℂ) * Complex.I * vf N t) := by
-    apply intervalIntegral.integral_congr
-    intro t ht
-    have tpos := hpos t ht
-    have hN' : (N:ℂ) ≠ 0 := by exact_mod_cast hN.ne'
-    have ht' : (t:ℂ) ≠ 0 := by exact_mod_cast tpos.ne'
-    simp only [H, hc, mf, vf]
-    push_cast
-    field_simp
-  rw [heq, intervalIntegral.integral_mul_deriv_eq_deriv_mul hu hv hu'i hv'i]
-  have hcn : ‖c‖ = 2 / (3 * N) := by
-    rw [hc, norm_div, norm_mul, norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos hN]
-    norm_num
-  have hmfpos : ∀ t, 0 < t → 0 ≤ mf N t := fun t ht => div_nonneg (Real.exp_pos _).le ht.le
-  have hnorm_uv : ∀ t, 0 < t → ‖c * ((mf N t : ℝ) : ℂ) * vf N t‖ = ‖c‖ * mf N t := by
-    intro t ht
-    rw [norm_mul, norm_mul, norm_vf, mul_one, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_nonneg (hmfpos t ht)]
-  have hint : ‖∫ t in η..1, c * ((mf' N t : ℝ) : ℂ) * vf N t‖ ≤ ‖c‖ * (mf N η - mf N 1) := by
-    have h1 := intervalIntegral.norm_integral_le_of_norm_le (μ := volume) hη1
-      (f := fun t => c * ((mf' N t : ℝ) : ℂ) * vf N t) (g := fun t => ‖c‖ * (-(mf' N t)))
-      (Filter.Eventually.of_forall (fun t ht => by
-        have tpos : 0 < t := lt_trans hη ht.1
-        have hneg : mf' N t ≤ 0 := by
-          unfold mf'
-          have : 0 ≤ 4*N*t^2 + 1/t^2 := by positivity
-          nlinarith [Real.exp_pos (-N*t^4)]
-        rw [norm_mul, norm_mul, norm_vf, mul_one, Complex.norm_real, Real.norm_eq_abs,
-          abs_of_nonpos hneg]))
-      (by
-        apply ContinuousOn.intervalIntegrable
-        exact continuousOn_const.mul hmf'c.neg)
-    refine h1.trans (le_of_eq ?_)
-    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_neg,
-      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t ht => mf_hasDeriv N t (hpos t ht).ne')
-        (hmf'c.intervalIntegrable)]
-    ring
-  have hmfη : mf N η ≤ 1 / η := by
-    unfold mf
-    apply div_le_div_of_nonneg_right _ hη.le
-    exact Real.exp_le_one_iff.2 (by nlinarith [pow_nonneg hη.le 4])
-  calc ‖c * ((mf N 1 : ℝ) : ℂ) * vf N 1 - c * ((mf N η : ℝ) : ℂ) * vf N η -
-        ∫ t in η..1, c * ((mf' N t : ℝ) : ℂ) * vf N t‖
-      ≤ ‖c * ((mf N 1 : ℝ) : ℂ) * vf N 1‖ + ‖c * ((mf N η : ℝ) : ℂ) * vf N η‖ +
-        ‖∫ t in η..1, c * ((mf' N t : ℝ) : ℂ) * vf N t‖ := by
-          refine (norm_sub_le _ _).trans ?_
-          gcongr
-          exact norm_sub_le _ _
-    _ ≤ ‖c‖ * mf N 1 + ‖c‖ * mf N η + ‖c‖ * (mf N η - mf N 1) := by
-          rw [hnorm_uv 1 one_pos, hnorm_uv η hη]; linarith
-    _ = 2 * ‖c‖ * mf N η := by ring
-    _ ≤ 2 * (2 / (3 * N)) * (1 / η) := by
-          rw [hcn]; gcongr
-    _ = 4 / (3 * N * η) := by field_simp; ring
-
-end MO50671
-
-namespace MO50671
-
-open Filter Topology MeasureTheory
-
-noncomputable def D (n : ℕ) : ℂ := ∫ x in (-1:ℝ)..1, (1:ℂ) * F x ^ n
-
-lemma D_eq (n : ℕ) : D n = 2 * ∫ x in (0:ℝ)..1, F x ^ n := by
-  unfold D
-  simp only [one_mul]
-  have hc : Continuous (fun x => F x ^ n) := F_cont.pow n
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0) (hc.intervalIntegrable _ _)
-    (hc.intervalIntegrable _ _)]
-  have h := intervalIntegral.integral_comp_neg (a := (0:ℝ)) (b := 1) (f := fun x => F x ^ n)
-  simp only [F_neg, neg_zero] at h
-  rw [← h]; ring
-
-lemma sub_eq (n : ℕ) : ∫ x in (0:ℝ)..1, F x ^ n = ∫ t in (0:ℝ)..1, H n t := by
-  have h := intervalIntegral.integral_deriv_smul_comp (a := (0:ℝ)) (b := 1)
-    (f := fun t : ℝ => t^2) (f' := fun t => 2 * t) (g := fun x => F x ^ n)
-    (fun x _ => by simpa using hasDerivAt_pow 2 x) (by fun_prop) (F_cont.pow n)
-  norm_num at h
-  rw [← h]
-  apply intervalIntegral.integral_congr
-  intro t ht
-  rw [Set.uIcc_of_le zero_le_one] at ht
-  have e : Complex.exp ((n:ℂ) * (-(((t^2:ℝ)):ℂ)^2 + Complex.I * ((t^3:ℝ):ℂ))) =
-      Complex.exp (((-(n:ℝ)*t^4 : ℝ)) : ℂ) * Complex.exp (((n*t^3 : ℝ) : ℂ) * Complex.I) := by
-    rw [← Complex.exp_add]; congr 1; push_cast; ring
-  simp only [H, F]
-  rw [th_sq ht.1, ← Complex.exp_nat_mul, e]
+theorem canceled (n : ℕ) (x : ℝ) :
+    test n x * phase x ^ n = (Real.exp (-(n : ℝ) * x^6) : ℂ) := by
+  change testPhase n x * phase x ^ n = _
+  rw [testPhase, phase, ← Complex.exp_nat_mul, ← Complex.exp_add, Complex.ofReal_exp]
+  congr 1
+  unfold exponent
   push_cast
   ring
 
-lemma D_bound (m : ℕ) (hm : 1 ≤ m) : ‖D (m^6)‖ ≤ 8 / (m:ℝ)^4 := by
-  have hmR : (1:ℝ) ≤ m := by exact_mod_cast hm
-  set η : ℝ := 1 / (m:ℝ)^2 with hη
-  have hη0 : 0 < η := by positivity
-  have hη1 : η ≤ 1 := by
-    rw [hη, div_le_one (by positivity)]; nlinarith
-  have hN : (0:ℝ) < ((m^6 : ℕ) : ℝ) := by positivity
-  have hc : Continuous (H ((m^6:ℕ):ℝ)) := by unfold H; fun_prop
-  rw [D_eq, sub_eq, ← intervalIntegral.integral_add_adjacent_intervals (b := η)
-    (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _)]
-  have hA := partA ((m^6:ℕ):ℝ) η hN.le hη0.le
-  have hB := partB ((m^6:ℕ):ℝ) η hN hη0 hη1
-  have e1 : 2 * η * η = 2 / (m:ℝ)^4 := by rw [hη]; field_simp
-  have e2 : 4 / (3 * ((m^6:ℕ):ℝ) * η) = (4/3) / (m:ℝ)^4 := by
-    rw [hη]; push_cast; field_simp
-  rw [e1] at hA; rw [e2] at hB
-  have h4 : (0:ℝ) < (m:ℝ)^4 := by positivity
-  have hsum := (norm_add_le (∫ t in (0:ℝ)..η, H ((m^6:ℕ):ℝ) t)
-    (∫ t in η..1, H ((m^6:ℕ):ℝ) t)).trans (add_le_add hA hB)
-  have h5 : 2/(m:ℝ)^4 + (4/3)/(m:ℝ)^4 ≤ 4/(m:ℝ)^4 := by
-    rw [← add_div]; exact div_le_div_of_nonneg_right (by norm_num) h4.le
-  have h8 : 8/(m:ℝ)^4 = 2*(4/(m:ℝ)^4) := by ring
-  have h2 : ‖(2:ℂ)‖ = 2 := by simp
-  rw [norm_mul, h2, h8]
+theorem numerator_estimate (m : ℕ) (hm : 0 < m) :
+    Real.exp (-1) / (m : ℝ) ≤ ‖numerator (m^6) (test (m^6))‖ := by
+  let d := (m : ℝ)⁻¹
+  let r : ℝ → ℝ := fun x => Real.exp (-((m^6 : ℕ) : ℝ) * x^6)
+  have hm1 : 1 ≤ (m : ℝ) := by exact_mod_cast hm
+  have hm0 : (0 : ℝ) < m := by positivity
+  have hd : 0 ≤ d := by dsimp [d]; positivity
+  have hd1 : d ≤ 1 := inv_le_one_of_one_le₀ hm1
+  have hr : Continuous r := by unfold r; fun_prop
+  have hc : Continuous fun x : ℝ => (r x : ℂ) := by fun_prop
+  have hint : numerator (m^6) (test (m^6)) =
+      (∫ x in (-1 : ℝ)..1, (r x : ℂ)) := by
+    apply intervalIntegral.integral_congr
+    intro x _
+    exact canceled (m^6) x
+  have hreal : (numerator (m^6) (test (m^6))).re = ∫ x in (-1 : ℝ)..1, r x := by
+    rw [hint]
+    exact (Complex.reCLM.intervalIntegral_comp_comm (hc.intervalIntegrable (-1) 1)).symm
+  have hsmall : Real.exp (-1) * d ≤ ∫ x in (0 : ℝ)..d, r x := by
+    have h := intervalIntegral.integral_mono_on (μ := volume) hd
+      (continuous_const.intervalIntegrable 0 d) (hr.intervalIntegrable 0 d)
+      (f := fun _ => Real.exp (-1)) (fun x hx => by
+        apply Real.exp_le_exp.mpr
+        change -1 ≤ -((m^6 : ℕ) : ℝ) * x^6
+        rw [Nat.cast_pow]
+        have hxd : (m : ℝ) * x ≤ 1 := by
+          simpa [d, ne_of_gt hm0] using (mul_le_mul_of_nonneg_left hx.2 hm0.le)
+        have hp := pow_le_one₀ (mul_nonneg hm0.le hx.1) hxd (n := 6)
+        rw [mul_pow] at hp
+        linarith)
+    simpa [intervalIntegral.integral_const, mul_comm] using h
+  have hplus : (∫ x in (-1 : ℝ)..0, r x) + (∫ x in (0 : ℝ)..d, r x) +
+      (∫ x in d..1, r x) = ∫ x in (-1 : ℝ)..1, r x := by
+    rw [intervalIntegral.integral_add_adjacent_intervals
+      (hr.intervalIntegrable (-1) 0) (hr.intervalIntegrable 0 d),
+      intervalIntegral.integral_add_adjacent_intervals
+      (hr.intervalIntegrable (-1) d) (hr.intervalIntegrable d 1)]
+  have hleft := intervalIntegral.integral_nonneg (μ := volume) (by norm_num : (-1 : ℝ) ≤ 0)
+    (f := r) (fun x _ => (Real.exp_pos _).le)
+  have hright := intervalIntegral.integral_nonneg (μ := volume) hd1 (f := r)
+    (fun x _ => (Real.exp_pos _).le)
+  have hnorm := Complex.re_le_norm (numerator (m^6) (test (m^6)))
+  rw [hreal, ← hplus] at hnorm
+  rw [div_eq_mul_inv]
+  change Real.exp (-1) * d ≤ _
   linarith
 
-lemma L_bound (m : ℕ) (hm : 1 ≤ m) :
-    Real.exp (-2) / (m:ℝ)^3 ≤ ∫ x in (-1:ℝ)..1, ‖F x‖ ^ (2 * m^6) := by
-  have hmR : (1:ℝ) ≤ m := by exact_mod_cast hm
-  set b : ℝ := 1 / (m:ℝ)^3 with hb
-  have hb0 : 0 ≤ b := by positivity
-  have hb1 : b ≤ 1 := by rw [hb, div_le_one (by positivity)]; exact one_le_pow₀ hmR
-  have hc : Continuous (fun x => ‖F x‖ ^ (2 * m^6)) := (F_cont.norm.pow _)
-  have h1 : ∫ x in (0:ℝ)..b, ‖F x‖ ^ (2 * m^6) ≤ ∫ x in (-1:ℝ)..1, ‖F x‖ ^ (2 * m^6) :=
-    intervalIntegral.integral_mono_interval (by norm_num) hb0 hb1
-      (Filter.Eventually.of_forall (fun x => pow_nonneg (norm_nonneg _) _))
-      (hc.intervalIntegrable _ _)
-  have h2 : ∫ x in (0:ℝ)..b, Real.exp (-2) ≤ ∫ x in (0:ℝ)..b, ‖F x‖ ^ (2 * m^6) := by
-    apply intervalIntegral.integral_mono_on hb0 (continuous_const.intervalIntegrable _ _)
-      (hc.intervalIntegrable _ _)
-    intro x hx
-    rw [norm_F, ← Real.exp_nat_mul]
-    apply Real.exp_le_exp.2
-    have hx2 : x * (m:ℝ)^3 ≤ 1 := by
-      have := hx.2; rw [hb, le_div_iff₀ (by positivity)] at this; exact this
-    have hx0 : 0 ≤ x * (m:ℝ)^3 := mul_nonneg hx.1 (by positivity)
-    have hsq : (x * (m:ℝ)^3)^2 ≤ 1 := by nlinarith
-    push_cast
-    nlinarith [hsq]
-  rw [intervalIntegral.integral_const, smul_eq_mul, sub_zero] at h2
-  have : Real.exp (-2) / (m:ℝ)^3 = b * Real.exp (-2) := by rw [hb]; ring
-  linarith
+end Laplace50671
 
-abbrev E := C(Set.Icc (-1:ℝ) 1, ℂ)
-
-noncomputable def ext (φ : E) (x : ℝ) : ℂ := φ (Set.projIcc (-1) 1 (by norm_num) x)
-
-lemma ext_cont (φ : E) : Continuous (ext φ) := φ.continuous.comp continuous_projIcc
-
-lemma ext_add (φ ψ : E) (x : ℝ) : ext (φ + ψ) x = ext φ x + ext ψ x := rfl
-
-lemma ext_smul (c : ℂ) (φ : E) (x : ℝ) : ext (c • φ) x = c * ext φ x := rfl
-
-noncomputable def Num (n : ℕ) (φ : E) : ℂ := ∫ x in (-1:ℝ)..1, ext φ x * F x ^ n
-
-lemma Num_int (n : ℕ) (φ : E) :
-    IntervalIntegrable (fun x => ext φ x * F x ^ n) volume (-1) 1 :=
-  ((ext_cont φ).mul (F_cont.pow n)).intervalIntegrable _ _
-
-lemma Num_bound (n : ℕ) (φ : E) : ‖Num n φ‖ ≤ 2 * ‖φ‖ := by
-  have := intervalIntegral.norm_integral_le_of_norm_le_const (a := (-1:ℝ)) (b := 1) (C := ‖φ‖)
-    (f := fun x => ext φ x * F x ^ n) (fun x _ => by
-      rw [norm_mul, norm_pow]
-      calc ‖ext φ x‖ * ‖F x‖ ^ n ≤ ‖φ‖ * 1 := by
-            gcongr
-            · exact φ.norm_coe_le_norm _
-            · exact pow_le_one₀ (norm_nonneg _) (norm_F_le x)
-        _ = ‖φ‖ := mul_one _)
-  unfold Num; norm_num at this; linarith
-
-noncomputable def T (n : ℕ) : E →L[ℂ] ℂ :=
-  LinearMap.mkContinuous
-    { toFun := fun φ => Num n φ / D n
-      map_add' := fun φ ψ => by
-        show Num n (φ + ψ) / D n = Num n φ / D n + Num n ψ / D n
-        unfold Num
-        simp only [ext_add, add_mul]
-        rw [intervalIntegral.integral_add (Num_int n φ) (Num_int n ψ), add_div]
-      map_smul' := fun c φ => by
-        show Num n (c • φ) / D n = c • (Num n φ / D n)
-        unfold Num
-        simp only [ext_smul, mul_assoc, smul_eq_mul]
-        rw [intervalIntegral.integral_const_mul, mul_div_assoc] }
-    (2 / ‖D n‖)
-    (fun φ => by
-      show ‖Num n φ / D n‖ ≤ 2 / ‖D n‖ * ‖φ‖
-      rw [norm_div, div_mul_eq_mul_div]
-      apply div_le_div_of_nonneg_right _ (norm_nonneg _)
-      linarith [Num_bound n φ])
-
-lemma T_apply (n : ℕ) (φ : E) : T n φ = Num n φ / D n := rfl
-
-end MO50671
+open scoped BoundedContinuousFunction
+open Laplace50671
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_50671.main) := by
   intro h
-  have key : ∀ φ : MO50671.E, Filter.Tendsto (fun n => MO50671.T n φ) Filter.atTop
-      (nhds (MO50671.ext φ 0 / 1)) := fun φ =>
-    h (-1) 1 0 (MO50671.ext φ) (fun _ => 1) MO50671.F (by norm_num) (by norm_num)
-      (MO50671.ext_cont φ).continuousOn continuousOn_const MO50671.F_contDiff.contDiffOn
-      MO50671.F_strict MO50671.F_deriv one_ne_zero
-  have hbdd : ∀ φ : MO50671.E, ∃ C, ∀ n, ‖MO50671.T n φ‖ ≤ C := fun φ => by
-    obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1
-      (Metric.isBounded_range_of_tendsto _ (key φ))
+  have hleft : (-1 : ℝ) < 0 := by norm_num
+  have hright : (0 : ℝ) < 1 := by norm_num
+  have hmax : ∀ x ∈ Icc (-1 : ℝ) 1, x ≠ 0 → ‖phase x‖ < ‖phase 0‖ := by
+    intro x _ hx
+    rw [phase_norm, phase_norm]
+    apply Real.exp_lt_exp.mpr
+    have hp : 0 < x^6 := by
+      have hs := pow_pos (sq_pos_of_ne_zero hx) 3
+      rwa [← pow_mul] at hs
+    simpa using (neg_lt_zero.mpr hp)
+  have hder : deriv phase 0 = 0 := by
+    simpa using (phase_deriv 1 0).deriv
+  have hw : weight 0 ≠ 0 := by simp [weight]
+  have hnonzero : ∃ N : ℕ, ∀ n ≥ N, denominator n ≠ 0 := by
+    have ht := h (-1) 1 0 weight weight phase hleft hright
+      weight_continuous.continuousOn weight_continuous.continuousOn
+      phase_smooth.contDiffOn hmax hder hw
+    change Tendsto (fun n => denominator n / denominator n) atTop
+      (𝓝 (weight 0 / weight 0)) at ht
+    rw [div_self hw] at ht
+    obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp ht (1 / 2) (by norm_num)
+    refine ⟨N, fun n hn h0 => ?_⟩
+    have hc := hN n hn
+    rw [h0, zero_div, dist_comm, dist_zero_right] at hc
+    norm_num at hc
+  have hbounded (φ : ℝ →ᵇ ℂ) : ∃ C, ∀ n, ‖normalized n φ‖ ≤ C := by
+    have ht : Tendsto (fun n => normalized n φ) atTop (𝓝 (φ 0 / weight 0)) := by
+      simpa only [normalized_apply, numerator, denominator] using
+        h (-1) 1 0 φ weight phase hleft hright φ.continuous.continuousOn
+          weight_continuous.continuousOn phase_smooth.contDiffOn hmax hder hw
+    obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp
+      (Metric.isBounded_range_of_tendsto _ ht)
     exact ⟨C, fun n => hC _ ⟨n, rfl⟩⟩
-  obtain ⟨C', hC'⟩ := banach_steinhaus hbdd
-  have hC'0 : 0 ≤ C' := (norm_nonneg _).trans (hC' 0)
-  have hD : ∀ᶠ n in Filter.atTop, MO50671.D n ≠ 0 := by
-    have k1 := key (ContinuousMap.const _ 1)
-    have hl : MO50671.ext (ContinuousMap.const _ 1) 0 / 1 = (1:ℂ) := by simp [MO50671.ext]
-    rw [hl] at k1
-    filter_upwards [k1.eventually_ne one_ne_zero] with n hn
-    intro h0; apply hn; rw [MO50671.T_apply, h0, div_zero]
-  obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.1 hD
-  have hN0R : (0:ℝ) ≤ N0 := Nat.cast_nonneg N0
-  have hE : (0:ℝ) ≤ 8 * C' * Real.exp 2 := by positivity
-  obtain ⟨m, hm⟩ := exists_nat_gt ((N0:ℝ) + 8 * C' * Real.exp 2 + 1)
-  have hm1 : 1 ≤ m := by
-    have : (1:ℝ) < m := by linarith
-    exact_mod_cast this.le
-  have hmN : N0 ≤ m^6 := by
-    have : (N0:ℝ) < m := by linarith
-    have : N0 < m := by exact_mod_cast this
-    exact this.le.trans (Nat.le_self_pow (by norm_num) m)
-  have hDn := hN0 (m^6) hmN
-  have hL := MO50671.L_bound m hm1
-  have hDb := MO50671.D_bound m hm1
-  let φn : MO50671.E := ⟨fun y => (starRingEnd ℂ (MO50671.F y)) ^ (m^6),
-    (Complex.continuous_conj.comp (MO50671.F_cont.comp continuous_subtype_val)).pow _⟩
-  have hφn : ‖φn‖ ≤ 1 := by
-    refine (ContinuousMap.norm_le _ zero_le_one).2 (fun y => ?_)
-    show ‖(starRingEnd ℂ (MO50671.F y)) ^ (m^6)‖ ≤ 1
-    rw [norm_pow, Complex.norm_conj]
-    exact pow_le_one₀ (norm_nonneg _) (MO50671.norm_F_le _)
-  have h1 : ‖MO50671.T (m^6) φn‖ ≤ C' :=
-    ((MO50671.T (m^6)).le_opNorm φn).trans
-      ((mul_le_of_le_one_right (norm_nonneg _) hφn).trans (hC' _))
-  have h2 : MO50671.Num (m^6) φn =
-      ((∫ x in (-1:ℝ)..1, ‖MO50671.F x‖ ^ (2 * m^6) : ℝ) : ℂ) := by
-    unfold MO50671.Num
-    rw [← intervalIntegral.integral_ofReal]
-    apply intervalIntegral.integral_congr
-    intro x hx
-    rw [Set.uIcc_of_le (by norm_num)] at hx
-    simp only [MO50671.ext, Set.projIcc_of_mem _ hx]
-    show (starRingEnd ℂ (MO50671.F x)) ^ (m^6) * MO50671.F x ^ (m^6) =
-      ((‖MO50671.F x‖ ^ (2 * m^6) : ℝ) : ℂ)
-    rw [← mul_pow, Complex.conj_mul', pow_mul]; push_cast; ring
-  have hL0 : 0 ≤ ∫ x in (-1:ℝ)..1, ‖MO50671.F x‖ ^ (2 * m^6) :=
-    le_trans (by positivity) hL
-  rw [MO50671.T_apply, h2, norm_div, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg hL0] at h1
-  have hDpos : 0 < ‖MO50671.D (m^6)‖ := norm_pos_iff.2 hDn
-  rw [div_le_iff₀ hDpos] at h1
-  have hmR : (1:ℝ) ≤ m := by exact_mod_cast hm1
-  have h4 : 0 < (m:ℝ)^4 := by positivity
-  have h3 : Real.exp (-2) / (m:ℝ)^3 ≤ C' * (8 / (m:ℝ)^4) :=
-    hL.trans (h1.trans (mul_le_mul_of_nonneg_left hDb hC'0))
-  have h5 : Real.exp (-2) * m ≤ 8 * C' := by
-    have e1 : Real.exp (-2) / (m:ℝ)^3 = Real.exp (-2) * m / (m:ℝ)^4 := by
-      field_simp
-    have e2 : C' * (8 / (m:ℝ)^4) = 8 * C' / (m:ℝ)^4 := by ring
-    rw [e1, e2] at h3
-    exact (div_le_div_iff_of_pos_right h4).1 h3
-  have h6 : Real.exp (-2) * Real.exp 2 = 1 := by rw [← Real.exp_add]; norm_num
-  have hpos := Real.exp_pos (-2)
-  have h7 : Real.exp (-2) * m > 8 * C' := by
-    have : (m:ℝ) > 8 * C' * Real.exp 2 := by linarith
-    calc Real.exp (-2) * m > Real.exp (-2) * (8 * C' * Real.exp 2) := by gcongr
-      _ = 8 * C' * (Real.exp (-2) * Real.exp 2) := by ring
-      _ = 8 * C' := by rw [h6, mul_one]
-  linarith
+  -- Pointwise convergence would bound the norms of all the normalized operators.
+  obtain ⟨C, hC⟩ := banach_steinhaus (g := normalized) hbounded
+  have hC0 : 0 ≤ C := (norm_nonneg (normalized 0)).trans (hC 0)
+  obtain ⟨N, hN⟩ := hnonzero
+  obtain ⟨m, hm⟩ := exists_nat_gt (max ((N : ℝ) + 1) (12 * C / Real.exp (-1)))
+  have hmN : (N : ℝ) + 1 < (m : ℝ) := (le_max_left _ _).trans_lt hm
+  have hmpos : 0 < m := by
+    have hm0 : (0 : ℝ) < m := by linarith [Nat.cast_nonneg (α := ℝ) N]
+    exact_mod_cast hm0
+  have hNm : N ≤ m := by exact_mod_cast (show (N : ℝ) ≤ m by linarith)
+  have hmn : m ≤ m^6 := by
+    simpa using (le_self_pow₀ (show 1 ≤ m by omega) (show 6 ≠ 0 by decide))
+  have hD : 0 < ‖denominator (m^6)‖ := norm_pos_iff.mpr (hN _ (hNm.trans hmn))
+  have htC : ‖normalized (m^6) (test (m^6))‖ ≤ C := calc
+    _ ≤ ‖normalized (m^6)‖ * ‖test (m^6)‖ :=
+      (normalized (m^6)).le_opNorm _
+    _ ≤ ‖normalized (m^6)‖ :=
+      mul_le_of_le_one_right (norm_nonneg _) (test_norm _)
+    _ ≤ C := hC _
+  rw [normalized_apply, norm_div, div_le_iff₀ hD] at htC
+  have hle := (numerator_estimate m hmpos).trans (htC.trans
+    (mul_le_mul_of_nonneg_left (denominator_estimate m hmpos) hC0))
+  have hmreal : (0 : ℝ) < m := by exact_mod_cast hmpos
+  rw [show C * (12 / (m : ℝ)^2) = (12 * C) / (m : ℝ)^2 by ring,
+    div_le_div_iff₀ hmreal (sq_pos_of_pos hmreal), pow_two, ← mul_assoc] at hle
+  have hsmall := (le_div_iff₀ (Real.exp_pos (-1))).mpr
+    (show (m : ℝ) * Real.exp (-1) ≤ 12 * C by
+      simpa [mul_comm (Real.exp (-1)) (m : ℝ)] using
+        (le_of_mul_le_mul_right hle hmreal))
+  exact (not_lt_of_ge hsmall) ((le_max_right _ _).trans_lt hm)

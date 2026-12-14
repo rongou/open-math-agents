@@ -11,43 +11,41 @@ noncomputable def cnt {n : ℕ} (g : Fin n → Fin 3) (b : Fin 3) : ℕ :=
 
 theorem count_pairs {n : ℕ} (g : Fin n → Fin 3) :
     (∑ i, ∑ j, if g i = g j then 1 else 0 : ℕ) = ∑ b, (cnt g b)^2 := by
-  classical
   have h (i : Fin n) : (∑ j, if g i = g j then 1 else 0 : ℕ) = cnt g (g i) := by
     simp [cnt, eq_comm]
   simp_rw [h]
   have h2 (i : Fin n) : cnt g (g i) = ∑ b : Fin 3, if g i = b then cnt g b else 0 := by
     simp
   simp_rw [h2]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_comm]
+  apply sum_congr rfl
   intro b hb
-  simp [cnt, pow_two, Finset.sum_ite,]
+  simp [cnt, pow_two, sum_ite,]
 
 theorem count_ineq {n : ℕ} (g : Fin n → Fin 3) (L : Fin n → Fin n → Fin n)
     (hr : ∀ i, Function.Injective (L i))
     (hc : ∀ j, Function.Injective (fun i => L i j))
     (hn : ∀ i j, ¬ (g i = g j ∧ g j = g (L i j))) :
     3 * (∑ b, (cnt g b)^2) ≤ n^2 := by
-  classical
   let P : ℕ := ∑ i, ∑ j, if g i = g j then 1 else 0
   let R : ℕ := ∑ i, ∑ j, if g i = g (L i j) then 1 else 0
   let C : ℕ := ∑ i, ∑ j, if g j = g (L i j) then 1 else 0
   have hR : R = P := by
     dsimp [R, P]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i hi
-    let e : Fin n ≃ Fin n := Equiv.ofBijective (L i) ⟨hr i, Finite.injective_iff_surjective.mp (hr i)⟩
+    let e : Fin n ≃ Fin n := Equiv.ofBijective (L i) ⟨hr i, Finite.injective_iff_surjective.1 (hr i)⟩
     exact e.sum_comp (fun j => if g i = g j then 1 else 0)
   have hC : C = P := by
     dsimp [C, P]
-    rw [Finset.sum_comm]
-    conv_rhs => rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [sum_comm]
+    conv_rhs => rw [sum_comm]
+    apply sum_congr rfl
     intro j hj
-    let e : Fin n ≃ Fin n := Equiv.ofBijective (fun i => L i j) ⟨hc j, Finite.injective_iff_surjective.mp (hc j)⟩
+    let e : Fin n ≃ Fin n := Equiv.ofBijective (fun i => L i j) ⟨hc j, Finite.injective_iff_surjective.1 (hc j)⟩
     calc
       _ = ∑ i : Fin n, if g j = g i then 1 else 0 := e.sum_comp _
-      _ = _ := by apply Finset.sum_congr rfl; intro i hi; split_ifs <;> simp_all
+      _ = _ := by apply sum_congr rfl; intro i hi; split_ifs <;> simp_all
   have hpoint (i j : Fin n) :
       (if g i = g j then 1 else 0) + (if g i = g (L i j) then 1 else 0) +
       (if g j = g (L i j) then 1 else 0) ≤ (1 : ℕ) := by
@@ -55,12 +53,12 @@ theorem count_ineq {n : ℕ} (g : Fin n → Fin 3) (L : Fin n → Fin n → Fin 
     split_ifs <;> simp_all
   have ht : P + R + C ≤ n^2 := by
     dsimp [P, R, C]
-    rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    rw [← sum_add_distrib, ← sum_add_distrib]
     calc
       _ = ∑ i : Fin n, ∑ j : Fin n, ((if g i = g j then 1 else 0) +
-          (if g i = g (L i j) then 1 else 0) + (if g j = g (L i j) then 1 else 0)) := by simp [Finset.sum_add_distrib]
+          (if g i = g (L i j) then 1 else 0) + (if g j = g (L i j) then 1 else 0)) := by simp [sum_add_distrib]
       _ ≤ ∑ i : Fin n, ∑ j : Fin n, (1 : ℕ) := by
-        exact Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hpoint i j
+        exact sum_le_sum fun i _ => sum_le_sum fun j _ => hpoint i j
       _ = n^2 := by simp [pow_two]
   rw [hR, hC] at ht
   have hp : P = ∑ b, (cnt g b)^2 := count_pairs g
@@ -68,20 +66,18 @@ theorem count_ineq {n : ℕ} (g : Fin n → Fin 3) (L : Fin n → Fin n → Fin 
 
 theorem count_total {n : ℕ} (g : Fin n → Fin 3) :
     (∑ b, cnt g b) = n := by
-  classical
   have h (b : Fin 3) : cnt g b = ∑ i : Fin n, if g i = b then 1 else 0 := by simp [cnt]
   simp_rw [h]
-  rw [Finset.sum_comm]
+  rw [sum_comm]
   simp
 
 
 theorem count_zero {n : ℕ} (hn : 2 ≤ n) : cnt (block (n := n)) 0 = n / 3 + 1 := by
-  classical
   have hk : n / 3 + 1 < n := by omega
   let k : Fin n := ⟨n / 3 + 1, hk⟩
   have heq : univ.filter (fun i : Fin n => block i = 0) = Iio k := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iio]
+    simp only [mem_filter, mem_univ, true_and, mem_Iio]
     change block x = 0 ↔ x.val < n / 3 + 1
     simp only [block]
     split_ifs <;> simp_all

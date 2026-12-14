@@ -7,12 +7,12 @@ open OMA.S_oeis_a316976
 
 /-! ### Part 1: Reformulation in `ZMod k` and uniqueness characterization -/
 
-/-- `HasUniqueZ k` holds iff some residue `d : ZMod k` is uniquely represented as `a - b`
+/-- `q31 k` holds iff some residue `d : ZMod k` is uniquely represented as `a - b`
 with `a, b` squares in `ZMod k`. -/
-private def HasUniqueZ (k : ℕ) : Prop :=
+private def q31 (k : ℕ) : Prop :=
   ∃ d : ZMod k, ∃! p : ZMod k × ZMod k, IsSquare p.1 ∧ IsSquare p.2 ∧ p.1 - p.2 = d
 
-private lemma mem_qrSet_iff {k r : ℕ} (hk : 1 ≤ k) :
+private lemma q23 {k r : ℕ} (hk : 1 ≤ k) :
     r ∈ qrSet k ↔ r < k ∧ IsSquare (r : ZMod k) := by
   haveI : NeZero k := ⟨by omega⟩
   unfold qrSet
@@ -28,10 +28,10 @@ private lemma mem_qrSet_iff {k r : ℕ} (hk : 1 ≤ k) :
     have h2 : ((y.val * y.val % k : ℕ) : ZMod k).val = (r : ZMod k).val := congrArg ZMod.val h1
     rwa [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_mod, Nat.mod_eq_of_lt hr] at h2
 
-private lemma hasUniqueQRDiff_iff_hasUniqueZ {k : ℕ} (hk : 1 ≤ k) :
-    HasUniqueQRDiff k ↔ HasUniqueZ k := by
+private lemma q4 {k : ℕ} (hk : 1 ≤ k) :
+    HasUniqueQRDiff k ↔ q31 k := by
   haveI : NeZero k := ⟨by omega⟩
-  unfold HasUniqueQRDiff HasUniqueZ
+  unfold HasUniqueQRDiff q31
   constructor
   · rintro ⟨d, hd, hcard⟩
     rw [Finset.card_eq_one] at hcard
@@ -40,7 +40,7 @@ private lemma hasUniqueQRDiff_iff_hasUniqueZ {k : ℕ} (hk : 1 ≤ k) :
       rw [hset]; exact Finset.mem_singleton_self _
     simp only [Finset.mem_filter, Finset.mem_product] at hmem
     rcases hmem with ⟨⟨hr0, hr1⟩, hdiff⟩
-    rw [mem_qrSet_iff hk] at hr0 hr1
+    rw [q23 hk] at hr0 hr1
     refine ⟨(d : ZMod k), ((r0 : ZMod k), (r1 : ZMod k)), ⟨hr0.2, hr1.2, ?_⟩, ?_⟩
     · have h1 : ((r0 + k - r1 : ℕ) : ZMod k) = (d : ZMod k) := by
         rw [← ZMod.natCast_mod, hdiff]
@@ -53,8 +53,8 @@ private lemma hasUniqueQRDiff_iff_hasUniqueZ {k : ℕ} (hk : 1 ≤ k) :
         exact eq_sub_of_add_eq hc
       rw [← h2, h1]
     · rintro ⟨a, b⟩ ⟨ha, hb, hab⟩
-      have ha_mem : a.val ∈ qrSet k := (mem_qrSet_iff hk).mpr ⟨a.val_lt, by rwa [ZMod.natCast_zmod_val]⟩
-      have hb_mem : b.val ∈ qrSet k := (mem_qrSet_iff hk).mpr ⟨b.val_lt, by rwa [ZMod.natCast_zmod_val]⟩
+      have ha_mem : a.val ∈ qrSet k := (q23 hk).mpr ⟨a.val_lt, by rwa [ZMod.natCast_zmod_val]⟩
+      have hb_mem : b.val ∈ qrSet k := (q23 hk).mpr ⟨b.val_lt, by rwa [ZMod.natCast_zmod_val]⟩
       have hsub : (a.val + k - b.val) % k = d := by
         have hle : b.val ≤ a.val + k := by have := b.val_lt; omega
         have hadd : (a.val + k - b.val) + b.val = a.val + k := Nat.sub_add_cancel hle
@@ -78,7 +78,7 @@ private lemma hasUniqueQRDiff_iff_hasUniqueZ {k : ℕ} (hk : 1 ≤ k) :
     simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_singleton, Prod.mk.injEq]
     constructor
     · rintro ⟨⟨hr0, hr1⟩, hdiff⟩
-      rw [mem_qrSet_iff hk] at hr0 hr1
+      rw [q23 hk] at hr0 hr1
       have hcast : (r0 : ZMod k) - (r1 : ZMod k) = d := by
         have hle : r1 ≤ r0 + k := by omega
         have hadd : (r0 + k - r1) + r1 = r0 + k := Nat.sub_add_cancel hle
@@ -94,8 +94,8 @@ private lemma hasUniqueQRDiff_iff_hasUniqueZ {k : ℕ} (hk : 1 ≤ k) :
       rw [ZMod.val_natCast, Nat.mod_eq_of_lt hr1.1] at h2
       exact ⟨h1, h2⟩
     · rintro ⟨rfl, rfl⟩
-      refine ⟨⟨(mem_qrSet_iff hk).mpr ⟨a.val_lt, by rwa [ZMod.natCast_zmod_val]⟩,
-               (mem_qrSet_iff hk).mpr ⟨b.val_lt, by rwa [ZMod.natCast_zmod_val]⟩⟩, ?_⟩
+      refine ⟨⟨(q23 hk).mpr ⟨a.val_lt, by rwa [ZMod.natCast_zmod_val]⟩,
+               (q23 hk).mpr ⟨b.val_lt, by rwa [ZMod.natCast_zmod_val]⟩⟩, ?_⟩
       have hle : b.val ≤ a.val + k := by have := b.val_lt; omega
       have hadd : (a.val + k - b.val) + b.val = a.val + k := Nat.sub_add_cancel hle
       have hc := congrArg (fun t : ℕ => (t : ZMod k)) hadd
@@ -106,34 +106,34 @@ private lemma hasUniqueQRDiff_iff_hasUniqueZ {k : ℕ} (hk : 1 ≤ k) :
       have hval := congrArg ZMod.val hcast
       rwa [ZMod.val_natCast] at hval
 
-/-- Convenient criterion for `¬ HasUniqueZ k`: every valid difference `d = a - b` of squares
+/-- Convenient criterion for `¬ q31 k`: every valid difference `d = a - b` of squares
 has another square pair `(a', b')` with `a' ≠ a`. -/
-private lemma not_hasUniqueZ_of_exists_other {k : ℕ}
+private lemma q5 {k : ℕ}
     (h : ∀ d a b : ZMod k, IsSquare a → IsSquare b → a - b = d →
       ∃ a' b' : ZMod k, IsSquare a' ∧ IsSquare b' ∧ a' - b' = d ∧ a' ≠ a) :
-    ¬ HasUniqueZ k := by
+    ¬ q31 k := by
   rintro ⟨d, ⟨a, b⟩, ⟨ha, hb, hab⟩, huniq⟩
   obtain ⟨a', b', ha', hb', hab', hne⟩ := h d a b ha hb hab
   have heq := huniq (a', b') ⟨ha', hb', hab'⟩
   exact hne (congrArg Prod.fst heq)
 
 /-- Even more convenient: if every representable `d` has TWO distinct square pairs `(a₁, b₁)` and `(a₂, b₂)`
-with `a₁ ≠ a₂`, then `¬ HasUniqueZ k`! -/
-private lemma not_hasUniqueZ_of_exists_two {k : ℕ}
+with `a₁ ≠ a₂`, then `¬ q31 k`! -/
+private lemma q6 {k : ℕ}
     (h : ∀ d : ZMod k, (∃ a b : ZMod k, IsSquare a ∧ IsSquare b ∧ a - b = d) →
       ∃ a₁ b₁ a₂ b₂ : ZMod k,
         IsSquare a₁ ∧ IsSquare b₁ ∧ a₁ - b₁ = d ∧
         IsSquare a₂ ∧ IsSquare b₂ ∧ a₂ - b₂ = d ∧ a₁ ≠ a₂) :
-    ¬ HasUniqueZ k := by
-  refine not_hasUniqueZ_of_exists_other fun d a b ha hb hab => ?_
+    ¬ q31 k := by
+  refine q5 fun d a b ha hb hab => ?_
   obtain ⟨a₁, b₁, a₂, b₂, ha₁, hb₁, h1, ha₂, hb₂, h2, hne⟩ := h d ⟨a, b, ha, hb, hab⟩
   by_cases h1a : a₁ = a
   · exact ⟨a₂, b₂, ha₂, hb₂, h2, fun h2a => hne (h1a.trans h2a.symm)⟩
   · exact ⟨a₁, b₁, ha₁, hb₁, h1, h1a⟩
 
-/-! ### Part 2: CRT multiplicativity of `HasUniqueZ` -/
+/-! ### Part 2: CRT multiplicativity of `q31` -/
 
-private lemma isSquare_map_ringEquiv {R S : Type*} [CommRing R] [CommRing S]
+private lemma q12 {R S : Type*} [CommRing R] [CommRing S]
     (e : R ≃+* S) (x : R) : IsSquare (e x) ↔ IsSquare x := by
   constructor
   · rintro ⟨y, hy⟩
@@ -143,7 +143,7 @@ private lemma isSquare_map_ringEquiv {R S : Type*} [CommRing R] [CommRing S]
   · rintro ⟨y, rfl⟩
     exact ⟨e y, by rw [map_mul]⟩
 
-private lemma isSquare_prod_iff {R S : Type*} [CommRing R] [CommRing S] (p : R × S) :
+private lemma q17 {R S : Type*} [CommRing R] [CommRing S] (p : R × S) :
     IsSquare p ↔ IsSquare p.1 ∧ IsSquare p.2 := by
   constructor
   · rintro ⟨⟨x, y⟩, h⟩
@@ -151,23 +151,23 @@ private lemma isSquare_prod_iff {R S : Type*} [CommRing R] [CommRing S] (p : R �
   · rintro ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
     exact ⟨(x, y), Prod.ext hx hy⟩
 
-private lemma hasUniqueZ_mul_iff {a b : ℕ} (hcop : Nat.Coprime a b) :
-    HasUniqueZ (a * b) ↔ HasUniqueZ a ∧ HasUniqueZ b := by
+private lemma q15 {a b : ℕ} (hcop : Nat.Coprime a b) :
+    q31 (a * b) ↔ q31 a ∧ q31 b := by
   let e : ZMod (a * b) ≃+* ZMod a × ZMod b := ZMod.chineseRemainder hcop
   constructor
   · intro h
     constructor
     · by_contra hna
-      refine (not_hasUniqueZ_of_exists_other fun d u v hu hv huv => ?_) h
-      have hna' : ¬ HasUniqueZ a := hna
+      refine (q5 fun d u v hu hv huv => ?_) h
+      have hna' : ¬ q31 a := hna
       have ⟨u1', v1', hu1', hv1', huv1', hne1⟩ :
           ∃ u1' v1' : ZMod a, IsSquare u1' ∧ IsSquare v1' ∧ u1' - v1' = (e d).1 ∧ u1' ≠ (e u).1 := by
         by_contra hall
         push Not at hall
         apply hna'
         refine ⟨(e d).1, ((e u).1, (e v).1), ?_, ?_⟩
-        · have hu' := ((isSquare_prod_iff (e u)).mp ((isSquare_map_ringEquiv e u).mpr hu)).1
-          have hv' := ((isSquare_prod_iff (e v)).mp ((isSquare_map_ringEquiv e v).mpr hv)).1
+        · have hu' := ((q17 (e u)).mp ((q12 e u).mpr hu)).1
+          have hv' := ((q17 (e v)).mp ((q12 e v).mpr hv)).1
           have hsub : (e u).1 - (e v).1 = (e d).1 := by
             have := congrArg Prod.fst (congrArg e huv)
             simpa [map_sub] using this
@@ -181,14 +181,14 @@ private lemma hasUniqueZ_mul_iff {a b : ℕ} (hcop : Nat.Coprime a b) :
             rw [hx_eq] at hxy
             exact sub_right_inj.mp (hxy.trans hsub.symm)
           exact Prod.ext hx_eq hy_eq
-      have hu2 : IsSquare (e u).2 := ((isSquare_prod_iff (e u)).mp ((isSquare_map_ringEquiv e u).mpr hu)).2
-      have hv2 : IsSquare (e v).2 := ((isSquare_prod_iff (e v)).mp ((isSquare_map_ringEquiv e v).mpr hv)).2
+      have hu2 : IsSquare (e u).2 := ((q17 (e u)).mp ((q12 e u).mpr hu)).2
+      have hv2 : IsSquare (e v).2 := ((q17 (e v)).mp ((q12 e v).mpr hv)).2
       have hsub2 : (e u).2 - (e v).2 = (e d).2 := by
         have := congrArg Prod.snd (congrArg e huv)
         simpa [map_sub] using this
       refine ⟨e.symm (u1', (e u).2), e.symm (v1', (e v).2), ?_, ?_, ?_, ?_⟩
-      · exact (isSquare_map_ringEquiv e _).mp (by rw [e.apply_symm_apply]; exact (isSquare_prod_iff _).mpr ⟨hu1', hu2⟩)
-      · exact (isSquare_map_ringEquiv e _).mp (by rw [e.apply_symm_apply]; exact (isSquare_prod_iff _).mpr ⟨hv1', hv2⟩)
+      · exact (q12 e _).mp (by rw [e.apply_symm_apply]; exact (q17 _).mpr ⟨hu1', hu2⟩)
+      · exact (q12 e _).mp (by rw [e.apply_symm_apply]; exact (q17 _).mpr ⟨hv1', hv2⟩)
       · apply e.injective
         rw [map_sub, e.apply_symm_apply, e.apply_symm_apply]
         exact Prod.ext huv1' hsub2
@@ -197,15 +197,15 @@ private lemma hasUniqueZ_mul_iff {a b : ℕ} (hcop : Nat.Coprime a b) :
         rw [e.apply_symm_apply] at this
         exact hne1 this
     · by_contra hnb
-      refine (not_hasUniqueZ_of_exists_other fun d u v hu hv huv => ?_) h
+      refine (q5 fun d u v hu hv huv => ?_) h
       have ⟨u2', v2', hu2', hv2', huv2', hne2⟩ :
           ∃ u2' v2' : ZMod b, IsSquare u2' ∧ IsSquare v2' ∧ u2' - v2' = (e d).2 ∧ u2' ≠ (e u).2 := by
         by_contra hall
         push Not at hall
         apply hnb
         refine ⟨(e d).2, ((e u).2, (e v).2), ?_, ?_⟩
-        · have hu' := ((isSquare_prod_iff (e u)).mp ((isSquare_map_ringEquiv e u).mpr hu)).2
-          have hv' := ((isSquare_prod_iff (e v)).mp ((isSquare_map_ringEquiv e v).mpr hv)).2
+        · have hu' := ((q17 (e u)).mp ((q12 e u).mpr hu)).2
+          have hv' := ((q17 (e v)).mp ((q12 e v).mpr hv)).2
           have hsub : (e u).2 - (e v).2 = (e d).2 := by
             have := congrArg Prod.snd (congrArg e huv)
             simpa [map_sub] using this
@@ -219,14 +219,14 @@ private lemma hasUniqueZ_mul_iff {a b : ℕ} (hcop : Nat.Coprime a b) :
             rw [hx_eq] at hxy
             exact sub_right_inj.mp (hxy.trans hsub.symm)
           exact Prod.ext hx_eq hy_eq
-      have hu1 : IsSquare (e u).1 := ((isSquare_prod_iff (e u)).mp ((isSquare_map_ringEquiv e u).mpr hu)).1
-      have hv1 : IsSquare (e v).1 := ((isSquare_prod_iff (e v)).mp ((isSquare_map_ringEquiv e v).mpr hv)).1
+      have hu1 : IsSquare (e u).1 := ((q17 (e u)).mp ((q12 e u).mpr hu)).1
+      have hv1 : IsSquare (e v).1 := ((q17 (e v)).mp ((q12 e v).mpr hv)).1
       have hsub1 : (e u).1 - (e v).1 = (e d).1 := by
         have := congrArg Prod.fst (congrArg e huv)
         simpa [map_sub] using this
       refine ⟨e.symm ((e u).1, u2'), e.symm ((e v).1, v2'), ?_, ?_, ?_, ?_⟩
-      · exact (isSquare_map_ringEquiv e _).mp (by rw [e.apply_symm_apply]; exact (isSquare_prod_iff _).mpr ⟨hu1, hu2'⟩)
-      · exact (isSquare_map_ringEquiv e _).mp (by rw [e.apply_symm_apply]; exact (isSquare_prod_iff _).mpr ⟨hv1, hv2'⟩)
+      · exact (q12 e _).mp (by rw [e.apply_symm_apply]; exact (q17 _).mpr ⟨hu1, hu2'⟩)
+      · exact (q12 e _).mp (by rw [e.apply_symm_apply]; exact (q17 _).mpr ⟨hv1, hv2'⟩)
       · apply e.injective
         rw [map_sub, e.apply_symm_apply, e.apply_symm_apply]
         exact Prod.ext hsub1 huv2'
@@ -237,14 +237,14 @@ private lemma hasUniqueZ_mul_iff {a b : ℕ} (hcop : Nat.Coprime a b) :
   · rintro ⟨⟨d₁, ⟨u₁, v₁⟩, ⟨hu₁, hv₁, huv₁⟩, huniq₁⟩, ⟨d₂, ⟨u₂, v₂⟩, ⟨hu₂, hv₂, huv₂⟩, huniq₂⟩⟩
     refine ⟨e.symm (d₁, d₂), (e.symm (u₁, u₂), e.symm (v₁, v₂)), ?_, ?_⟩
     · refine ⟨?_, ?_, ?_⟩
-      · exact (isSquare_map_ringEquiv e _).mp (by rw [e.apply_symm_apply]; exact (isSquare_prod_iff _).mpr ⟨hu₁, hu₂⟩)
-      · exact (isSquare_map_ringEquiv e _).mp (by rw [e.apply_symm_apply]; exact (isSquare_prod_iff _).mpr ⟨hv₁, hv₂⟩)
+      · exact (q12 e _).mp (by rw [e.apply_symm_apply]; exact (q17 _).mpr ⟨hu₁, hu₂⟩)
+      · exact (q12 e _).mp (by rw [e.apply_symm_apply]; exact (q17 _).mpr ⟨hv₁, hv₂⟩)
       · apply e.injective
         rw [map_sub, e.apply_symm_apply, e.apply_symm_apply, e.apply_symm_apply]
         exact Prod.ext huv₁ huv₂
     · rintro ⟨x, y⟩ ⟨hx, hy, hxy⟩
-      have hx' := (isSquare_prod_iff (e x)).mp ((isSquare_map_ringEquiv e x).mpr hx)
-      have hy' := (isSquare_prod_iff (e y)).mp ((isSquare_map_ringEquiv e y).mpr hy)
+      have hx' := (q17 (e x)).mp ((q12 e x).mpr hx)
+      have hy' := (q17 (e y)).mp ((q12 e y).mpr hy)
       have hsub := congrArg e hxy
       rw [map_sub, e.apply_symm_apply] at hsub
       have h1 := huniq₁ ((e x).1, (e y).1) ⟨hx'.1, hy'.1, congrArg Prod.fst hsub⟩
@@ -262,7 +262,7 @@ private lemma hasUniqueZ_mul_iff {a b : ℕ} (hcop : Nat.Coprime a b) :
 /-! ### Part 3: Elementary Hensel square-lifting lemmas -/
 
 /-- Every integer `u ≡ 1 (mod 8)` is a square modulo `2 ^ e` for all `e ≥ 3`. -/
-private lemma exists_sq_mod_two_pow :
+private lemma q14 :
     ∀ e : ℕ, 3 ≤ e → ∀ u : ℕ, u % 8 = 1 → ∃ x : ℕ, x * x ≡ u [MOD 2 ^ e] := by
   intro e he
   induction e with
@@ -322,19 +322,19 @@ private lemma exists_sq_mod_two_pow :
           pow_dvd_pow 2 (by omega)
         exact dvd_mul_of_dvd_left hpow _
 
-private lemma isSquare_zmod_two_pow_of_mod_eight {e : ℕ} (he : 3 ≤ e) (u : ZMod (2 ^ e))
+private lemma q1 {e : ℕ} (he : 3 ≤ e) (u : ZMod (2 ^ e))
     (hu : u.val % 8 = 1) : IsSquare u := by
   haveI : NeZero (2 ^ e) := ⟨by positivity⟩
-  obtain ⟨x, hx⟩ := exists_sq_mod_two_pow e he u.val hu
+  obtain ⟨x, hx⟩ := q14 e he u.val hu
   refine ⟨(x : ZMod (2 ^ e)), ?_⟩
   rw [← Nat.cast_mul, ← ZMod.natCast_zmod_val u]
   exact (ZMod.natCast_eq_natCast_iff _ _ _).mpr hx.symm
 
-private lemma isSquare_zmod_two_pow_of_mod_32 {e : ℕ} (he : 5 ≤ e) (u : ZMod (2 ^ e))
+private lemma q3 {e : ℕ} (he : 5 ≤ e) (u : ZMod (2 ^ e))
     (hu : u.val % 32 = 4) : IsSquare u := by
   haveI : NeZero (2 ^ e) := ⟨by positivity⟩
   have hm : (u.val / 4) % 8 = 1 := by omega
-  obtain ⟨x, hx⟩ := exists_sq_mod_two_pow (e - 2) (by omega) (u.val / 4) hm
+  obtain ⟨x, hx⟩ := q14 (e - 2) (by omega) (u.val / 4) hm
   refine ⟨((2 * x : ℕ) : ZMod (2 ^ e)), ?_⟩
   rw [← Nat.cast_mul, ← ZMod.natCast_zmod_val u]
   apply (ZMod.natCast_eq_natCast_iff _ _ _).mpr
@@ -351,7 +351,7 @@ private lemma isSquare_zmod_two_pow_of_mod_32 {e : ℕ} (he : 5 ≤ e) (u : ZMod
 
 /-- Elementary Hensel lifting for odd primes `p`: if `p ∤ u` and `u` is a square mod `p`,
 then `u` is a square mod `p ^ e` for all `e ≥ 1`. -/
-private lemma exists_sq_mod_odd_prime_pow (p : ℕ) (hp : p.Prime) (hp_odd : p % 2 = 1) :
+private lemma q8 (p : ℕ) (hp : p.Prime) (hp_odd : p % 2 = 1) :
     ∀ e : ℕ, 1 ≤ e → ∀ u : ℕ, ¬ p ∣ u → (∃ x0 : ℕ, x0 * x0 ≡ u [MOD p]) →
       ∃ x : ℕ, x * x ≡ u [MOD p ^ e] := by
   intro e he
@@ -419,23 +419,23 @@ private lemma exists_sq_mod_odd_prime_pow (p : ℕ) (hp : p.Prime) (hp_odd : p %
           pow_dvd_pow (p : ℤ) (by omega)
         exact dvd_mul_of_dvd_left hpow _
 
-private lemma isSquare_zmod_odd_prime_pow {p e : ℕ} (hp : p.Prime) (hp_odd : p % 2 = 1) (he : 1 ≤ e)
+private lemma q7 {p e : ℕ} (hp : p.Prime) (hp_odd : p % 2 = 1) (he : 1 ≤ e)
     (u : ZMod (p ^ e)) (hndiv : ¬ p ∣ u.val) (hsq : ∃ x0 : ℕ, x0 * x0 ≡ u.val [MOD p]) :
     IsSquare u := by
   haveI : NeZero (p ^ e) := ⟨pow_ne_zero e hp.ne_zero⟩
-  obtain ⟨x, hx⟩ := exists_sq_mod_odd_prime_pow p hp hp_odd e he u.val hndiv hsq
+  obtain ⟨x, hx⟩ := q8 p hp hp_odd e he u.val hndiv hsq
   refine ⟨(x : ZMod (p ^ e)), ?_⟩
   rw [← Nat.cast_mul, ← ZMod.natCast_zmod_val u]
   exact (ZMod.natCast_eq_natCast_iff _ _ _).mpr hx.symm
 
-/-! ### Part 4: Disproving `HasUniqueZ` for forbidden prime powers -/
+/-! ### Part 4: Disproving `q31` for forbidden prime powers -/
 
-private lemma not_hasUniqueZ_two : ¬ HasUniqueZ 2 := by
-  rw [← hasUniqueQRDiff_iff_hasUniqueZ (by omega)]
+private lemma q16 : ¬ q31 2 := by
+  rw [← q4 (by omega)]
   unfold HasUniqueQRDiff
   decide
 
-private lemma not_hasUniqueZ_two_pow {e : ℕ} (he : 8 ≤ e) : ¬ HasUniqueZ (2 ^ e) := by
+private lemma q13 {e : ℕ} (he : 8 ≤ e) : ¬ q31 (2 ^ e) := by
   haveI : NeZero (2 ^ e) := ⟨by positivity⟩
   have h256 : 256 ≤ 2 ^ e := by
     calc 256 = 2 ^ 8 := by norm_num
@@ -499,21 +499,21 @@ private lemma not_hasUniqueZ_two_pow {e : ℕ} (he : 8 ≤ e) : ¬ HasUniqueZ (2
     rw [h1, Nat.mul_mod]
     have := Nat.mod_lt y.val (by omega : 0 < 8)
     interval_cases y.val % 8 <;> decide
-  refine not_hasUniqueZ_of_exists_two fun d ⟨a, b, ha, hb, hab⟩ => ?_
+  refine q6 fun d ⟨a, b, ha, hb, hab⟩ => ?_
   have hd8 := Nat.mod_lt d.val (by omega : 0 < 8)
   interval_cases hr : d.val % 8
   · -- d ≡ 0 (mod 8): (d + 1, 1) and (d + 9, 9)
     refine ⟨d + 1, 1, d + 9, 9,
-      isSquare_zmod_two_pow_of_mod_eight (by omega) _ (by rw [← Nat.cast_one, hmod8_eq]; omega),
+      q1 (by omega) _ (by rw [← Nat.cast_one, hmod8_eq]; omega),
       ⟨1, by ring⟩, by ring,
-      isSquare_zmod_two_pow_of_mod_eight (by omega) _ (by rw [show (9 : ZMod (2 ^ e)) = ((9 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod8_eq]; omega),
+      q1 (by omega) _ (by rw [show (9 : ZMod (2 ^ e)) = ((9 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod8_eq]; omega),
       ⟨3, by norm_num⟩, by ring,
       fun h => hne_nat 1 9 (by omega) (by omega) (by omega) (by simpa using add_left_cancel h)⟩
   · -- d ≡ 1 (mod 8): (d, 0) and (d + 64, 64)
     refine ⟨d, 0, d + 64, 64,
-      isSquare_zmod_two_pow_of_mod_eight (by omega) d hr,
+      q1 (by omega) d hr,
       ⟨0, by ring⟩, by ring,
-      isSquare_zmod_two_pow_of_mod_eight (by omega) _ (by rw [show (64 : ZMod (2 ^ e)) = ((64 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod8_eq]; omega),
+      q1 (by omega) _ (by rw [show (64 : ZMod (2 ^ e)) = ((64 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod8_eq]; omega),
       ⟨8, by norm_num⟩, by ring,
       fun h => hne_nat 0 64 (by omega) (by omega) (by omega) (by simpa using add_left_cancel (show d + (0 : ZMod (2 ^ e)) = d + 64 by simpa using h))⟩
   · -- d ≡ 2 (mod 8): impossible!
@@ -530,10 +530,10 @@ private lemma not_hasUniqueZ_two_pow {e : ℕ} (he : 8 ≤ e) : ¬ HasUniqueZ (2
   · -- d ≡ 3 (mod 8): (4, 4 - d) and (36, 36 - d)
     refine ⟨4, 4 - d, 36, 36 - d,
       ⟨2, by norm_num⟩,
-      isSquare_zmod_two_pow_of_mod_eight (by omega) _ (by rw [show (4 : ZMod (2 ^ e)) = ((4 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod8]; omega),
+      q1 (by omega) _ (by rw [show (4 : ZMod (2 ^ e)) = ((4 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod8]; omega),
       by ring,
       ⟨6, by norm_num⟩,
-      isSquare_zmod_two_pow_of_mod_eight (by omega) _ (by rw [show (36 : ZMod (2 ^ e)) = ((36 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod8]; omega),
+      q1 (by omega) _ (by rw [show (36 : ZMod (2 ^ e)) = ((36 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod8]; omega),
       by ring,
       hne_nat 4 36 (by omega) (by omega) (by omega)⟩
   · -- d ≡ 4 (mod 8): split on d % 32 ∈ {4, 12, 20, 28}
@@ -541,41 +541,41 @@ private lemma not_hasUniqueZ_two_pow {e : ℕ} (he : 8 ≤ e) : ¬ HasUniqueZ (2
     rcases hd32 with h4 | h12 | h20 | h28
     · -- d ≡ 4 (mod 32): (d, 0) and (d + 64, 64)
       refine ⟨d, 0, d + 64, 64,
-        isSquare_zmod_two_pow_of_mod_32 (by omega) d h4,
+        q3 (by omega) d h4,
         ⟨0, by ring⟩, by ring,
-        isSquare_zmod_two_pow_of_mod_32 (by omega) _ (by rw [show (64 : ZMod (2 ^ e)) = ((64 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod32_eq]; omega),
+        q3 (by omega) _ (by rw [show (64 : ZMod (2 ^ e)) = ((64 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod32_eq]; omega),
         ⟨8, by norm_num⟩, by ring,
         fun h => hne_nat 0 64 (by omega) (by omega) (by omega) (by simpa using add_left_cancel (show d + (0 : ZMod (2 ^ e)) = d + 64 by simpa using h))⟩
     · -- d ≡ 12 (mod 32): (16, 16 - d) and (144, 144 - d)
       refine ⟨16, 16 - d, 144, 144 - d,
         ⟨4, by norm_num⟩,
-        isSquare_zmod_two_pow_of_mod_32 (by omega) _ (by rw [show (16 : ZMod (2 ^ e)) = ((16 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod32]; omega),
+        q3 (by omega) _ (by rw [show (16 : ZMod (2 ^ e)) = ((16 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod32]; omega),
         by ring,
         ⟨12, by norm_num⟩,
-        isSquare_zmod_two_pow_of_mod_32 (by omega) _ (by rw [show (144 : ZMod (2 ^ e)) = ((144 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod32]; omega),
+        q3 (by omega) _ (by rw [show (144 : ZMod (2 ^ e)) = ((144 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod32]; omega),
         by ring,
         hne_nat 16 144 (by omega) (by omega) (by omega)⟩
     · -- d ≡ 20 (mod 32): (d + 16, 16) and (d + 144, 144)
       refine ⟨d + 16, 16, d + 144, 144,
-        isSquare_zmod_two_pow_of_mod_32 (by omega) _ (by rw [show (16 : ZMod (2 ^ e)) = ((16 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod32_eq]; omega),
+        q3 (by omega) _ (by rw [show (16 : ZMod (2 ^ e)) = ((16 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod32_eq]; omega),
         ⟨4, by norm_num⟩, by ring,
-        isSquare_zmod_two_pow_of_mod_32 (by omega) _ (by rw [show (144 : ZMod (2 ^ e)) = ((144 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod32_eq]; omega),
+        q3 (by omega) _ (by rw [show (144 : ZMod (2 ^ e)) = ((144 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod32_eq]; omega),
         ⟨12, by norm_num⟩, by ring,
         fun h => hne_nat 16 144 (by omega) (by omega) (by omega) (by simpa using add_left_cancel h)⟩
     · -- d ≡ 28 (mod 32): (0, 0 - d) and (64, 64 - d)
       refine ⟨0, 0 - d, 64, 64 - d,
         ⟨0, by ring⟩,
-        isSquare_zmod_two_pow_of_mod_32 (by omega) _ (by rw [← Nat.cast_zero, hneg_mod32]; omega),
+        q3 (by omega) _ (by rw [← Nat.cast_zero, hneg_mod32]; omega),
         by ring,
         ⟨8, by norm_num⟩,
-        isSquare_zmod_two_pow_of_mod_32 (by omega) _ (by rw [show (64 : ZMod (2 ^ e)) = ((64 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod32]; omega),
+        q3 (by omega) _ (by rw [show (64 : ZMod (2 ^ e)) = ((64 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod32]; omega),
         by ring,
         by simpa using hne_nat 0 64 (by omega) (by omega) (by omega)⟩
   · -- d ≡ 5 (mod 8): (d + 4, 4) and (d + 36, 36)
     refine ⟨d + 4, 4, d + 36, 36,
-      isSquare_zmod_two_pow_of_mod_eight (by omega) _ (by rw [show (4 : ZMod (2 ^ e)) = ((4 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod8_eq]; omega),
+      q1 (by omega) _ (by rw [show (4 : ZMod (2 ^ e)) = ((4 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod8_eq]; omega),
       ⟨2, by norm_num⟩, by ring,
-      isSquare_zmod_two_pow_of_mod_eight (by omega) _ (by rw [show (36 : ZMod (2 ^ e)) = ((36 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod8_eq]; omega),
+      q1 (by omega) _ (by rw [show (36 : ZMod (2 ^ e)) = ((36 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hmod8_eq]; omega),
       ⟨6, by norm_num⟩, by ring,
       fun h => hne_nat 4 36 (by omega) (by omega) (by omega) (by simpa using add_left_cancel h)⟩
   · -- d ≡ 6 (mod 8): impossible!
@@ -592,14 +592,14 @@ private lemma not_hasUniqueZ_two_pow {e : ℕ} (he : 8 ≤ e) : ¬ HasUniqueZ (2
   · -- d ≡ 7 (mod 8): (0, 0 - d) and (64, 64 - d)
     refine ⟨0, 0 - d, 64, 64 - d,
       ⟨0, by ring⟩,
-      isSquare_zmod_two_pow_of_mod_eight (by omega) _ (by rw [← Nat.cast_zero, hneg_mod8]; omega),
+      q1 (by omega) _ (by rw [← Nat.cast_zero, hneg_mod8]; omega),
       by ring,
       ⟨8, by norm_num⟩,
-      isSquare_zmod_two_pow_of_mod_eight (by omega) _ (by rw [show (64 : ZMod (2 ^ e)) = ((64 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod8]; omega),
+      q1 (by omega) _ (by rw [show (64 : ZMod (2 ^ e)) = ((64 : ℕ) : ZMod (2 ^ e)) from Nat.cast_ofNat.symm, hneg_mod8]; omega),
       by ring,
       by simpa using hne_nat 0 64 (by omega) (by omega) (by omega)⟩
 
-private lemma not_hasUniqueZ_three_pow {e : ℕ} (he : 3 ≤ e) : ¬ HasUniqueZ (3 ^ e) := by
+private lemma q9 {e : ℕ} (he : 3 ≤ e) : ¬ q31 (3 ^ e) := by
   haveI : NeZero (3 ^ e) := ⟨by positivity⟩
   have h27 : 27 ≤ 3 ^ e := by
     calc 27 = 3 ^ 3 := by norm_num
@@ -625,14 +625,14 @@ private lemma not_hasUniqueZ_three_pow {e : ℕ} (he : 3 ≤ e) : ¬ HasUniqueZ 
     rw [hlhs, hrhs] at hval
     omega
   have hsq1 : ∀ u : ZMod (3 ^ e), u.val % 3 = 1 → IsSquare u := fun u hu =>
-    isSquare_zmod_odd_prime_pow (by decide : Nat.Prime 3) (by decide) (by omega) u
+    q7 (by decide : Nat.Prime 3) (by decide) (by omega) u
       (by omega) ⟨1, by change 1 % 3 = u.val % 3; omega⟩
   have hne_nat : ∀ a b : ℕ, a < 27 → b < 27 → a ≠ b → (a : ZMod (3 ^ e)) ≠ (b : ZMod (3 ^ e)) := by
     intro a b ha hb hab heq
     have := congrArg ZMod.val heq
     rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at this
     exact hab this
-  refine not_hasUniqueZ_of_exists_two fun d _ => ?_
+  refine q6 fun d _ => ?_
   have hd3 := Nat.mod_lt d.val (by omega : 0 < 3)
   interval_cases hr : d.val % 3
   · -- d ≡ 0 (mod 3): (d + 1, 1) and (d + 4, 4)
@@ -658,7 +658,7 @@ private lemma not_hasUniqueZ_three_pow {e : ℕ} (he : 3 ≤ e) : ¬ HasUniqueZ 
       by ring,
       by simpa using hne_nat 0 9 (by omega) (by omega) (by omega)⟩
 
-private lemma not_hasUniqueZ_five_pow {e : ℕ} (he : 2 ≤ e) : ¬ HasUniqueZ (5 ^ e) := by
+private lemma q11 {e : ℕ} (he : 2 ≤ e) : ¬ q31 (5 ^ e) := by
   haveI : NeZero (5 ^ e) := ⟨by positivity⟩
   have h25 : 25 ≤ 5 ^ e := by
     calc 25 = 5 ^ 2 := by norm_num
@@ -684,17 +684,17 @@ private lemma not_hasUniqueZ_five_pow {e : ℕ} (he : 2 ≤ e) : ¬ HasUniqueZ (
     rw [hlhs, hrhs] at hval
     omega
   have hsq1 : ∀ u : ZMod (5 ^ e), u.val % 5 = 1 → IsSquare u := fun u hu =>
-    isSquare_zmod_odd_prime_pow (by decide : Nat.Prime 5) (by decide) (by omega) u
+    q7 (by decide : Nat.Prime 5) (by decide) (by omega) u
       (by omega) ⟨1, by change 1 % 5 = u.val % 5; omega⟩
   have hsq4 : ∀ u : ZMod (5 ^ e), u.val % 5 = 4 → IsSquare u := fun u hu =>
-    isSquare_zmod_odd_prime_pow (by decide : Nat.Prime 5) (by decide) (by omega) u
+    q7 (by decide : Nat.Prime 5) (by decide) (by omega) u
       (by omega) ⟨2, by change 4 % 5 = u.val % 5; omega⟩
   have hne_nat : ∀ a b : ℕ, a < 25 → b < 25 → a ≠ b → (a : ZMod (5 ^ e)) ≠ (b : ZMod (5 ^ e)) := by
     intro a b ha hb hab heq
     have := congrArg ZMod.val heq
     rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at this
     exact hab this
-  refine not_hasUniqueZ_of_exists_two fun d _ => ?_
+  refine q6 fun d _ => ?_
   have hd5 := Nat.mod_lt d.val (by omega : 0 < 5)
   interval_cases hr : d.val % 5
   · -- d ≡ 0 (mod 5): (d + 1, 1) and (d + 4, 4)
@@ -735,10 +735,10 @@ private lemma not_hasUniqueZ_five_pow {e : ℕ} (he : 2 ≤ e) : ¬ HasUniqueZ (
       by ring,
       fun h => by rw [h, ZMod.val_zero] at hr; omega⟩
 
-/-- For EVERY prime `p ≥ 7` and `e ≥ 1`, `¬ HasUniqueZ (p ^ e)` via direct algebraic
+/-- For EVERY prime `p ≥ 7` and `e ≥ 1`, `¬ q31 (p ^ e)` via direct algebraic
 parametrization `(x(u), y(u)) = ((u + d*u⁻¹)/2, (u - d*u⁻¹)/2)` (works uniformly whether `p ∣ d` or `p ∤ d`)! -/
-private lemma not_hasUniqueZ_prime_pow_ge_seven {p e : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) (he : 1 ≤ e) :
-    ¬ HasUniqueZ (p ^ e) := by
+private lemma q2 {p e : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) (he : 1 ≤ e) :
+    ¬ q31 (p ^ e) := by
   haveI : Fact p.Prime := ⟨hp⟩
   haveI : NeZero (p ^ e) := ⟨pow_ne_zero e hp.ne_zero⟩
   have hcop2 : Nat.Coprime 2 (p ^ e) :=
@@ -749,7 +749,7 @@ private lemma not_hasUniqueZ_prime_pow_ge_seven {p e : ℕ} (hp : p.Prime) (hp7 
     have h2u : (u2 : ZMod (p ^ e)) = 2 := ZMod.coe_unitOfCoprime 2 hcop2
     rw [← h2u]; exact Units.mul_inv u2
   let π : ZMod (p ^ e) →+* ZMod p := ZMod.castHom (dvd_pow_self p (by omega)) (ZMod p)
-  refine not_hasUniqueZ_of_exists_two fun d _ => ?_
+  refine q6 fun d _ => ?_
   let dp : ZMod p := π d
   let bad : Finset (ZMod p) := {0, 1, -1, dp, -dp}
   have hbad_card : bad.card < Fintype.card (ZMod p) := by
@@ -839,19 +839,19 @@ private lemma not_hasUniqueZ_prime_pow_ge_seven {p e : ℕ} (hp : p.Prime) (hp7 
 
 /-! ### Part 5: Positive prime powers (`decide`) and full characterization -/
 
-private lemma hasUniqueZ_1 : HasUniqueZ 1 := by
-  rw [← hasUniqueQRDiff_iff_hasUniqueZ (by omega)]; exact ⟨0, by decide⟩
-private lemma hasUniqueZ_4 : HasUniqueZ 4 := by
-  rw [← hasUniqueQRDiff_iff_hasUniqueZ (by omega)]; exact ⟨1, by decide⟩
-private lemma hasUniqueZ_8 : HasUniqueZ 8 := by
-  rw [← hasUniqueQRDiff_iff_hasUniqueZ (by omega)]; exact ⟨1, by decide⟩
-private lemma hasUniqueZ_16 : HasUniqueZ 16 := by
-  rw [← hasUniqueQRDiff_iff_hasUniqueZ (by omega)]; exact ⟨1, by decide⟩
-private lemma hasUniqueZ_32 : HasUniqueZ 32 := by
-  rw [← hasUniqueQRDiff_iff_hasUniqueZ (by omega)]; exact ⟨3, by decide⟩
-private lemma hasUniqueZ_64 : HasUniqueZ 64 := by
-  rw [← hasUniqueQRDiff_iff_hasUniqueZ (by omega)]; exact ⟨4, by decide⟩
-private lemma hasUniqueZ_128 : HasUniqueZ 128 := by
+private lemma q26 : q31 1 := by
+  rw [← q4 (by omega)]; exact ⟨0, by decide⟩
+private lemma q28 : q31 4 := by
+  rw [← q4 (by omega)]; exact ⟨1, by decide⟩
+private lemma q27 : q31 8 := by
+  rw [← q4 (by omega)]; exact ⟨1, by decide⟩
+private lemma q24 : q31 16 := by
+  rw [← q4 (by omega)]; exact ⟨1, by decide⟩
+private lemma q21 : q31 32 := by
+  rw [← q4 (by omega)]; exact ⟨3, by decide⟩
+private lemma q22 : q31 64 := by
+  rw [← q4 (by omega)]; exact ⟨4, by decide⟩
+private lemma q20 : q31 128 := by
   refine ⟨12, (16, 4), ⟨⟨4, by decide⟩, ⟨2, by decide⟩, by decide⟩, ?_⟩
   rintro ⟨a, b⟩ ⟨⟨x, rfl⟩, ⟨y, rfl⟩, hsub⟩
   have h128 : ((x.val * x.val : ℕ) : ZMod 128) = ((y.val * y.val + 12 : ℕ) : ZMod 128) := by
@@ -893,43 +893,43 @@ private lemma hasUniqueZ_128 : HasUniqueZ 128 := by
     have : y * y = x * x - 12 := by rw [← hsub]; ring
     rw [this, ha16]; decide
   exact Prod.ext ha16 hb4
-private lemma hasUniqueZ_3 : HasUniqueZ 3 := by
-  rw [← hasUniqueQRDiff_iff_hasUniqueZ (by omega)]; exact ⟨1, by decide⟩
-private lemma hasUniqueZ_9 : HasUniqueZ 9 := by
-  rw [← hasUniqueQRDiff_iff_hasUniqueZ (by omega)]; exact ⟨1, by decide⟩
-private lemma hasUniqueZ_5 : HasUniqueZ 5 := by
-  rw [← hasUniqueQRDiff_iff_hasUniqueZ (by omega)]; exact ⟨2, by decide⟩
+private lemma q30 : q31 3 := by
+  rw [← q4 (by omega)]; exact ⟨1, by decide⟩
+private lemma q29 : q31 9 := by
+  rw [← q4 (by omega)]; exact ⟨1, by decide⟩
+private lemma q25 : q31 5 := by
+  rw [← q4 (by omega)]; exact ⟨2, by decide⟩
 
-private lemma hasUniqueZ_of_abc {a b c : ℕ}
+private lemma q18 {a b c : ℕ}
     (ha : a = 0 ∨ a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 ∨ a = 6 ∨ a = 7)
     (hb : b ≤ 2) (hc : c ≤ 1) :
-    HasUniqueZ (2 ^ a * 3 ^ b * 5 ^ c) := by
-  have h2 : HasUniqueZ (2 ^ a) := by
+    q31 (2 ^ a * 3 ^ b * 5 ^ c) := by
+  have h2 : q31 (2 ^ a) := by
     rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hasUniqueZ_1
-    · exact hasUniqueZ_4
-    · exact hasUniqueZ_8
-    · exact hasUniqueZ_16
-    · exact hasUniqueZ_32
-    · exact hasUniqueZ_64
-    · exact hasUniqueZ_128
-  have h3 : HasUniqueZ (3 ^ b) := by
+    · exact q26
+    · exact q28
+    · exact q27
+    · exact q24
+    · exact q21
+    · exact q22
+    · exact q20
+  have h3 : q31 (3 ^ b) := by
     interval_cases b
-    · exact hasUniqueZ_1
-    · exact hasUniqueZ_3
-    · exact hasUniqueZ_9
-  have h5 : HasUniqueZ (5 ^ c) := by
+    · exact q26
+    · exact q30
+    · exact q29
+  have h5 : q31 (5 ^ c) := by
     interval_cases c
-    · exact hasUniqueZ_1
-    · exact hasUniqueZ_5
+    · exact q26
+    · exact q25
   have hcop23 : Nat.Coprime (2 ^ a) (3 ^ b) :=
     (show Nat.Coprime 2 3 by decide).pow a b
   have hcop23_5 : Nat.Coprime (2 ^ a * 3 ^ b) (5 ^ c) :=
     ((show Nat.Coprime 2 5 by decide).pow a c).mul_left ((show Nat.Coprime 3 5 by decide).pow b c)
-  rw [hasUniqueZ_mul_iff hcop23_5, hasUniqueZ_mul_iff hcop23]
+  rw [q15 hcop23_5, q15 hcop23]
   exact ⟨⟨h2, h3⟩, h5⟩
 
-private lemma mem_a316976List_iff_abc {k : ℕ} :
+private lemma q10 {k : ℕ} :
     k ∈ a316976List ↔
       ∃ a b c : ℕ, (a = 0 ∨ a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 ∨ a = 6 ∨ a = 7) ∧
         b ≤ 2 ∧ c ≤ 1 ∧ k = 2 ^ a * 3 ^ b * 5 ^ c := by
@@ -950,7 +950,7 @@ private lemma mem_a316976List_iff_abc {k : ℕ} :
       interval_cases b <;> interval_cases c <;> decide
 
 /-- Split off the exact `p`-adic power `p ^ e` from `k ≥ 1`: `k = p ^ e * m` with `¬ p ∣ m`. -/
-private lemma split_prime_pow {k p : ℕ} (hk : 1 ≤ k) (hp : p.Prime) :
+private lemma q19 {k p : ℕ} (hk : 1 ≤ k) (hp : p.Prime) :
     ∃ e m : ℕ, k = p ^ e * m ∧ Nat.Coprime (p ^ e) m ∧ ¬ p ∣ m := by
   let e := k.factorization p
   have hpe : p ^ e ∣ k := Nat.ordProj_dvd k p
@@ -967,36 +967,36 @@ private lemma split_prime_pow {k p : ℕ} (hk : 1 ≤ k) (hp : p.Prime) :
 theorem solve :
     ∀ k : ℕ, 1 ≤ k → (HasUniqueQRDiff k ↔ k ∈ a316976List) := by
   intro k hk
-  rw [hasUniqueQRDiff_iff_hasUniqueZ hk, mem_a316976List_iff_abc]
+  rw [q4 hk, q10]
   constructor
   · intro hU
     -- Split off powers of 2, 3, 5
-    obtain ⟨a, m1, hk1, hcop2, hndiv2⟩ := split_prime_pow hk (by decide : Nat.Prime 2)
+    obtain ⟨a, m1, hk1, hcop2, hndiv2⟩ := q19 hk (by decide : Nat.Prime 2)
     have hm1_pos : 1 ≤ m1 := by
       by_contra h0; have hm : m1 = 0 := by omega
       rw [hm, mul_zero] at hk1; omega
-    obtain ⟨b, m2, hm1_eq, hcop3, hndiv3⟩ := split_prime_pow hm1_pos (by decide : Nat.Prime 3)
+    obtain ⟨b, m2, hm1_eq, hcop3, hndiv3⟩ := q19 hm1_pos (by decide : Nat.Prime 3)
     have hm2_pos : 1 ≤ m2 := by
       by_contra h0; have hm : m2 = 0 := by omega
       rw [hm, mul_zero] at hm1_eq; omega
-    obtain ⟨c, m3, hm2_eq, hcop5, hndiv5⟩ := split_prime_pow hm2_pos (by decide : Nat.Prime 5)
+    obtain ⟨c, m3, hm2_eq, hcop5, hndiv5⟩ := q19 hm2_pos (by decide : Nat.Prime 5)
     have hm3_pos : 1 ≤ m3 := by
       by_contra h0; have hm : m3 = 0 := by omega
       rw [hm, mul_zero] at hm2_eq; omega
     have hk_eq : k = 2 ^ a * (3 ^ b * (5 ^ c * m3)) := by rw [hk1, hm1_eq, hm2_eq]
-    have hU2 : HasUniqueZ (2 ^ a) := ((hasUniqueZ_mul_iff hcop2).mp (by rwa [← hk1])).1
-    have hUm1 : HasUniqueZ m1 := ((hasUniqueZ_mul_iff hcop2).mp (by rwa [← hk1])).2
-    have hU3 : HasUniqueZ (3 ^ b) := ((hasUniqueZ_mul_iff hcop3).mp (by rwa [← hm1_eq])).1
-    have hUm2 : HasUniqueZ m2 := ((hasUniqueZ_mul_iff hcop3).mp (by rwa [← hm1_eq])).2
-    have hU5 : HasUniqueZ (5 ^ c) := ((hasUniqueZ_mul_iff hcop5).mp (by rwa [← hm2_eq])).1
-    have hUm3 : HasUniqueZ m3 := ((hasUniqueZ_mul_iff hcop5).mp (by rwa [← hm2_eq])).2
-    have ha_ne1 : a ≠ 1 := by rintro rfl; exact not_hasUniqueZ_two (by simpa using hU2)
+    have hU2 : q31 (2 ^ a) := ((q15 hcop2).mp (by rwa [← hk1])).1
+    have hUm1 : q31 m1 := ((q15 hcop2).mp (by rwa [← hk1])).2
+    have hU3 : q31 (3 ^ b) := ((q15 hcop3).mp (by rwa [← hm1_eq])).1
+    have hUm2 : q31 m2 := ((q15 hcop3).mp (by rwa [← hm1_eq])).2
+    have hU5 : q31 (5 ^ c) := ((q15 hcop5).mp (by rwa [← hm2_eq])).1
+    have hUm3 : q31 m3 := ((q15 hcop5).mp (by rwa [← hm2_eq])).2
+    have ha_ne1 : a ≠ 1 := by rintro rfl; exact q16 (by simpa using hU2)
     have ha_le7 : a ≤ 7 := by
-      by_contra hgt; exact not_hasUniqueZ_two_pow (by omega) hU2
+      by_contra hgt; exact q13 (by omega) hU2
     have hb_le2 : b ≤ 2 := by
-      by_contra hgt; exact not_hasUniqueZ_three_pow (by omega) hU3
+      by_contra hgt; exact q9 (by omega) hU3
     have hc_le1 : c ≤ 1 := by
-      by_contra hgt; exact not_hasUniqueZ_five_pow (by omega) hU5
+      by_contra hgt; exact q11 (by omega) hU5
     have hm3_eq1 : m3 = 1 := by
       by_contra hne1
       let p := m3.minFac
@@ -1014,17 +1014,17 @@ theorem solve :
         · exact absurd hp (by decide)
         · exact hp_ne5 rfl
         · exact absurd hp (by decide)
-      obtain ⟨e, m4, hm3_eq, hcop_p, hndiv_p⟩ := split_prime_pow hm3_pos hp
+      obtain ⟨e, m4, hm3_eq, hcop_p, hndiv_p⟩ := q19 hm3_pos hp
       have he1 : 1 ≤ e := by
         by_contra h0
         have he0 : e = 0 := by omega
         subst he0; simp only [pow_zero, one_mul] at hm3_eq
         exact hndiv_p (hm3_eq ▸ hpm3)
-      exact not_hasUniqueZ_prime_pow_ge_seven hp hp7 he1 (((hasUniqueZ_mul_iff hcop_p).mp (by rwa [← hm3_eq])).1)
+      exact q2 hp hp7 he1 (((q15 hcop_p).mp (by rwa [← hm3_eq])).1)
     refine ⟨a, b, c, by omega, hb_le2, hc_le1, ?_⟩
     rw [hk_eq, hm3_eq1, mul_one]; ring
   · rintro ⟨a, b, c, ha, hb, hc, rfl⟩
-    exact hasUniqueZ_of_abc ha hb hc
+    exact q18 ha hb hc
 
 end OMA.A316976Proof
 

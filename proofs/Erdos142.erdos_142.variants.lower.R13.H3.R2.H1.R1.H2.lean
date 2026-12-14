@@ -1,79 +1,48 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R13_H3_R2_H1_R1
 
-open scoped Classical
+/-! Summability of reciprocal mass from dyadic counting bounds. -/
 
-theorem OMA.solution :
-    OMA.R_Erdos142_erdos_142_variants_lower_R13_H3_R2_H1_R1.H2 := by
-  intro A _ C hC
-  have hsum_inv : Summable (fun j : ℕ => 1 / ((j : ℝ) + 1) ^ 2) := by
-    have h := (Real.summable_nat_pow_inv.mpr (by norm_num : 1 < 2)).comp_injective Nat.succ_injective
-    simpa [Function.comp_def, Nat.cast_succ] using h
-  refine summable_of_sum_le (c := max C 0 * ∑' j : ℕ, 1 / ((j : ℝ) + 1) ^ 2)
-    (fun x => Set.indicator_nonneg (fun y _ => inv_nonneg.mpr (Nat.cast_nonneg y)) x) fun F => ?_
-  set M : ℕ := F.sup (fun x => Nat.log 2 x + 1)
-  have hsub : F.filter (fun x => 1 ≤ x ∧ x ∈ A) ⊆
-      (Finset.range M).biUnion (fun j => (Finset.Ico (2 ^ j) (2 ^ (j + 1))).filter (· ∈ A)) := by
-    intro x hx
-    rw [Finset.mem_filter] at hx
-    rw [Finset.mem_biUnion]
-    refine ⟨Nat.log 2 x, Finset.mem_range.mpr ?_, Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨?_, ?_⟩, hx.2.2⟩⟩
-    · have hle : Nat.log 2 x + 1 ≤ M := Finset.le_sup (f := fun y => Nat.log 2 y + 1) hx.1
-      omega
-    · exact Nat.pow_log_le_self 2 (by omega)
-    · exact Nat.lt_pow_succ_log_self (by norm_num) x
-  have hdisj : Set.PairwiseDisjoint (Finset.range M : Set ℕ)
-      (fun j => (Finset.Ico (2 ^ j) (2 ^ (j + 1))).filter (· ∈ A)) := by
-    intro j₁ _ j₂ _ hne
-    simp only [Function.onFun, Finset.disjoint_left]
-    intro x hx1 hx2
-    have h1 := Finset.mem_Ico.mp (Finset.mem_filter.mp hx1).1
-    have h2 := Finset.mem_Ico.mp (Finset.mem_filter.mp hx2).1
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have : 2 ^ (j₁ + 1) ≤ 2 ^ j₂ := Nat.pow_le_pow_right (by norm_num) (by omega)
-      omega
-    · have : 2 ^ (j₂ + 1) ≤ 2 ^ j₁ := Nat.pow_le_pow_right (by norm_num) (by omega)
-      omega
-  have hF_eq : ∑ x ∈ F, A.indicator (fun x : ℕ => (x : ℝ)⁻¹) x =
-      ∑ x ∈ F.filter (fun x => 1 ≤ x ∧ x ∈ A), (x : ℝ)⁻¹ := by
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    by_cases hx0 : x = 0
-    · subst hx0; simp [Set.indicator]
-    · by_cases hxA : x ∈ A
-      · simp [Set.indicator, hxA, show 1 ≤ x by omega]
-      · simp [Set.indicator, hxA]
-  rw [hF_eq]
-  have h1 : ∑ x ∈ F.filter (fun x => 1 ≤ x ∧ x ∈ A), (x : ℝ)⁻¹ ≤
-      ∑ j ∈ Finset.range M,
-        ∑ x ∈ (Finset.Ico (2 ^ j) (2 ^ (j + 1))).filter (· ∈ A), (x : ℝ)⁻¹ := by
-    rw [← Finset.sum_biUnion hdisj]
-    exact Finset.sum_le_sum_of_subset_of_nonneg hsub (fun x _ _ => by positivity)
-  have hblk : ∀ j ∈ Finset.range M,
-      ∑ x ∈ (Finset.Ico (2 ^ j) (2 ^ (j + 1))).filter (· ∈ A), (x : ℝ)⁻¹ ≤
-        max C 0 * (1 / ((j : ℝ) + 1) ^ 2) := by
-    intro j _
-    have h2j_pos : (0 : ℝ) < (2 : ℝ) ^ j := by positivity
-    have hle_each : ∀ x ∈ (Finset.Ico (2 ^ j) (2 ^ (j + 1))).filter (· ∈ A),
-        (x : ℝ)⁻¹ ≤ ((2 : ℝ) ^ j)⁻¹ := by
-      intro x hx
-      have hx1 : 2 ^ j ≤ x := (Finset.mem_Ico.mp (Finset.mem_filter.mp hx).1).1
-      exact inv_anti₀ h2j_pos (by exact_mod_cast hx1)
-    calc ∑ x ∈ (Finset.Ico (2 ^ j) (2 ^ (j + 1))).filter (· ∈ A), (x : ℝ)⁻¹
-        ≤ ∑ _x ∈ (Finset.Ico (2 ^ j) (2 ^ (j + 1))).filter (· ∈ A), ((2 : ℝ) ^ j)⁻¹ :=
-          Finset.sum_le_sum hle_each
-      _ = (((Finset.Ico (2 ^ j) (2 ^ (j + 1))).filter (· ∈ A)).card : ℝ) * ((2 : ℝ) ^ j)⁻¹ := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ (C * (2 : ℝ) ^ j / ((j : ℝ) + 1) ^ 2) * ((2 : ℝ) ^ j)⁻¹ :=
-          mul_le_mul_of_nonneg_right (hC j) (by positivity)
-      _ = C * (1 / ((j : ℝ) + 1) ^ 2) := by
-          field_simp [h2j_pos.ne']
-      _ ≤ max C 0 * (1 / ((j : ℝ) + 1) ^ 2) :=
-          mul_le_mul_of_nonneg_right (le_max_left C 0) (by positivity)
-  calc ∑ x ∈ F.filter (fun x => 1 ≤ x ∧ x ∈ A), (x : ℝ)⁻¹
-      ≤ ∑ j ∈ Finset.range M,
-          ∑ x ∈ (Finset.Ico (2 ^ j) (2 ^ (j + 1))).filter (· ∈ A), (x : ℝ)⁻¹ := h1
-    _ ≤ ∑ j ∈ Finset.range M, max C 0 * (1 / ((j : ℝ) + 1) ^ 2) := Finset.sum_le_sum hblk
-    _ = max C 0 * ∑ j ∈ Finset.range M, 1 / ((j : ℝ) + 1) ^ 2 := (Finset.mul_sum _ _ _).symm
-    _ ≤ max C 0 * ∑' j : ℕ, 1 / ((j : ℝ) + 1) ^ 2 :=
-        mul_le_mul_of_nonneg_left (hsum_inv.sum_le_tsum (Finset.range M) (fun _ _ => by positivity))
-          (le_max_right C 0)
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R13_H3_R2_H1_R1.H2 := by
+  intro A inst C h
+  let f := A.indicator (fun x : ℕ => (x : ℝ)⁻¹)
+  let g := fun j : ℕ => C / ((j : ℝ) + 1) ^ 2
+  have hf (n : ℕ) : 0 ≤ f n := by
+    by_cases hn : n ∈ A <;> simp [f, hn] <;> positivity
+  have hC : 0 ≤ C := by
+    have hzero := h 0
+    simp only [pow_zero, Nat.cast_zero, zero_add, one_pow, mul_one, div_one] at hzero
+    exact le_trans (by positivity) hzero
+  have hg : Summable g := by
+    have hs := (Real.summable_one_div_nat_add_rpow 1 2).2 (by norm_num)
+    simpa [g, Real.rpow_two, div_eq_mul_inv] using hs.mul_left C
+  have block (j : ℕ) : ∑ n ∈ Finset.Ico (2 ^ j) (2 ^ (j+1)), f n ≤ g j := by
+    dsimp only [f]
+    rw [Finset.sum_indicator_eq_sum_filter]
+    let s := (Finset.Ico (2 ^ j) (2 ^ (j+1))).filter (· ∈ A)
+    change ∑ n ∈ s, (n : ℝ)⁻¹ ≤ g j
+    calc
+      _ ≤ ∑ n ∈ s, ((2 : ℝ)^j)⁻¹ := by
+        apply Finset.sum_le_sum
+        intro n hn
+        apply inv_anti₀ (by positivity)
+        exact_mod_cast (Finset.mem_Ico.mp (Finset.mem_filter.mp hn).1).1
+      _ = (s.card : ℝ) * ((2 : ℝ)^j)⁻¹ := by simp
+      _ ≤ _ := by
+        calc
+          _ ≤ (C * (2 : ℝ)^j / ((j : ℝ)+1)^2) * ((2 : ℝ)^j)⁻¹ :=
+            mul_le_mul_of_nonneg_right (h j) (by positivity)
+          _ = g j := by dsimp [g]; field_simp
+  have bound (j : ℕ) : ∑ n ∈ Finset.range (2^j), f n ≤ ∑ i ∈ Finset.range j, g i := by
+    induction j with
+    | zero => by_cases hz : 0 ∈ A <;> simp [f, Set.indicator, hz]
+    | succ j ih =>
+      rw [← Finset.sum_range_add_sum_Ico f (show 2^j ≤ 2^(j+1) by simp [pow_succ]),
+        Finset.sum_range_succ]
+      exact add_le_add ih (block j)
+  apply summable_of_sum_range_le hf (c := ∑' j, g j)
+  intro n
+  calc
+    _ ≤ ∑ i ∈ Finset.range (2^n), f i := Finset.sum_le_sum_of_subset_of_nonneg
+      (Finset.range_mono (Nat.lt_two_pow_self.le)) (fun i _ _ => hf i)
+    _ ≤ _ := bound n
+    _ ≤ _ := hg.sum_le_tsum _ (fun i _ => by dsimp [g]; positivity)

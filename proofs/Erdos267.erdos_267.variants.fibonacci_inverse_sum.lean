@@ -1,5 +1,6 @@
 import FormalConjectures.ErdosProblems.«267»
 import Mathlib
+private abbrev rg (n : ℕ) : Finset ℕ := Finset.range n
 
 -- Problem: Erdős Problem 267 — fibonacci inverse sum
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/267.lean:74 (declaration Erdos267.erdos_267.variants.fibonacci_inverse_sum)
@@ -12,11 +13,11 @@ import Mathlib
 We formalize a completely rational, self-contained proof that the reciprocal Fibonacci sum
 `∑' k : ℕ, 1 / (Nat.fib k : ℝ)` is irrational:
 1. Define signed Fibonacci numbers `zfib : ℤ → ℤ` and integer Fibonomial coefficients
-   `fibBinom : ℕ → ℕ → ℕ` via their Pascal-type recurrence, avoiding divisibility boilerplate.
-2. Construct explicit integer Padé weights `coeffA n k` and prove the exact Fibonomial
+   `q5 : ℕ → ℕ → ℕ` via their Pascal-type recurrence, avoiding divisibility boilerplate.
+2. Construct explicit integer Padé weights `q1 n k` and prove the exact Fibonomial
    Lagrange partial-fraction identity via univariate polynomial vanishing over `ℚ` at the
    `n + 1` distinct consecutive Fibonacci ratios `F_{r+2} / F_{r+1}` (`0 ≤ r ≤ n`).
-3. Scale the resulting rational approximations by the naive product `prodFib n = ∏_{i=1}^n F_i`
+3. Scale the resulting rational approximations by the naive product `q2 n = ∏_{i=1}^n F_i`
    to obtain integer linear forms `intP n * psi - intQ n` whose infinite tail has uniform sign
    `(-1)^n` and satisfies `0 < |intP n * psi - intQ n| ≤ psi / F_{n+2}`, ruling out rationality.
 -/
@@ -27,39 +28,39 @@ def zfib : ℤ → ℤ
   | Int.ofNat n => (Nat.fib n : ℤ)
   | Int.negSucc n => (-1) ^ n * (Nat.fib (n + 1) : ℤ)
 
-def fibBinom : ℕ → ℕ → ℕ
+def q5 : ℕ → ℕ → ℕ
   | _, 0 => 1
   | 0, _ + 1 => 0
-  | m + 1, k + 1 => Nat.fib k * fibBinom m (k + 1) + Nat.fib (m + 1 - k) * fibBinom m k
+  | m + 1, k + 1 => Nat.fib k * q5 m (k + 1) + Nat.fib (m + 1 - k) * q5 m k
 
-def coeffA (n k : ℕ) : ℤ :=
-  (-1) ^ (k * (k + 1) / 2) * (fibBinom n k : ℤ) * (fibBinom (2 * n - k) n : ℤ)
+def q1 (n k : ℕ) : ℤ :=
+  (-1) ^ (k * (k + 1) / 2) * (q5 n k : ℤ) * (q5 (2 * n - k) n : ℤ)
 
-def prodFib (n : ℕ) : ℕ :=
-  ∏ i ∈ Finset.range n, Nat.fib (i + 1)
+def q2 (n : ℕ) : ℕ :=
+  ∏ i ∈ rg n, Nat.fib (i + 1)
 
 def seqA (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1), coeffA n k
+  ∑ k ∈ rg (n + 1), q1 n k
 
 def intP (n : ℕ) : ℤ :=
-  (prodFib n : ℤ) * seqA n
+  (q2 n : ℤ) * seqA n
 
 def intQ (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1),
-    coeffA n k * ∑ j ∈ Finset.range (n - k), ∏ i ∈ (Finset.range n).erase j, (Nat.fib (i + 1) : ℤ)
+  ∑ k ∈ rg (n + 1),
+    q1 n k * ∑ j ∈ rg (n - k), ∏ i ∈ (rg n).erase j, (Nat.fib (i + 1) : ℤ)
 
 noncomputable def psi : ℝ :=
   ∑' k : ℕ, (1 : ℝ) / (Nat.fib k : ℝ)
 
-noncomputable def tailTerm (n s : ℕ) : ℝ :=
-  (∏ j ∈ Finset.range n, (Nat.fib (s + j + 1) : ℝ)) /
-    (∏ j ∈ Finset.range (n + 1), (Nat.fib (n + 1 + s + j) : ℝ))
+noncomputable def q3 (n s : ℕ) : ℝ :=
+  (∏ j ∈ rg n, (Nat.fib (s + j + 1) : ℝ)) /
+    (∏ j ∈ rg (n + 1), (Nat.fib (n + 1 + s + j) : ℝ))
 
 -- === Part 1: Signed Fibonacci numbers, d'Ocagne injectivity, and Fibonomial product formula ===
 
-lemma zfib_ofNat (n : ℕ) : zfib (n : ℤ) = (Nat.fib n : ℤ) := rfl
+lemma q6 (n : ℕ) : zfib (n : ℤ) = (Nat.fib n : ℤ) := rfl
 
-private lemma fib_succ_pos (k : ℕ) : 0 < Nat.fib (k + 1) := by
+private lemma q4 (k : ℕ) : 0 < Nat.fib (k + 1) := by
   have h1 : Nat.fib 1 ≤ Nat.fib (k + 1) := Nat.fib_mono (by omega)
   rw [Nat.fib_one] at h1
   omega
@@ -70,7 +71,7 @@ lemma zfib_add_two (m : ℤ) : zfib (m + 2) = zfib (m + 1) + zfib m := by
     have h0 : Int.ofNat n = ((n : ℕ) : ℤ) := rfl
     have h1 : Int.ofNat n + 1 = ((n + 1 : ℕ) : ℤ) := by omega
     have h2 : Int.ofNat n + 2 = ((n + 2 : ℕ) : ℤ) := by omega
-    rw [h2, h1, h0, zfib_ofNat, zfib_ofNat, zfib_ofNat, Nat.fib_add_two]
+    rw [h2, h1, h0, q6, q6, q6, Nat.fib_add_two]
     push_cast
     ring
   | negSucc k =>
@@ -230,44 +231,44 @@ lemma fib_ratio_inj {r s : ℕ} (h : r < s) :
   exact fib_det_ne_zero r s h (by exact_mod_cast hdet)
 
 lemma fibBinom_mul_prod (m k : ℕ) :
-    (fibBinom m k : ℤ) * ∏ i ∈ Finset.range k, (Nat.fib (i + 1) : ℤ) =
-      ∏ i ∈ Finset.range k, zfib ((m : ℤ) - (i : ℤ)) := by
+    (q5 m k : ℤ) * ∏ i ∈ rg k, (Nat.fib (i + 1) : ℤ) =
+      ∏ i ∈ rg k, zfib ((m : ℤ) - (i : ℤ)) := by
   induction m generalizing k with
   | zero =>
     rcases k with _ | k
-    · simp [fibBinom]
-    · simp only [fibBinom, Nat.cast_zero, zero_mul]
+    · simp [q5]
+    · simp only [q5, Nat.cast_zero, zero_mul]
       symm
       exact Finset.prod_eq_zero (Finset.mem_range.mpr (Nat.succ_pos k)) rfl
   | succ m ih =>
     rcases k with _ | k
-    · simp [fibBinom]
+    · simp [q5]
     · have hlhs :
-          (fibBinom (m + 1) (k + 1) : ℤ) * ∏ i ∈ Finset.range (k + 1), (Nat.fib (i + 1) : ℤ) =
-            (∏ i ∈ Finset.range k, zfib ((m : ℤ) - (i : ℤ))) *
+          (q5 (m + 1) (k + 1) : ℤ) * ∏ i ∈ rg (k + 1), (Nat.fib (i + 1) : ℤ) =
+            (∏ i ∈ rg k, zfib ((m : ℤ) - (i : ℤ))) *
               ((Nat.fib k : ℤ) * zfib ((m : ℤ) - (k : ℤ)) +
                 (Nat.fib (m + 1 - k) : ℤ) * (Nat.fib (k + 1) : ℤ)) := by
-        calc (fibBinom (m + 1) (k + 1) : ℤ) * ∏ i ∈ Finset.range (k + 1), (Nat.fib (i + 1) : ℤ)
+        calc (q5 (m + 1) (k + 1) : ℤ) * ∏ i ∈ rg (k + 1), (Nat.fib (i + 1) : ℤ)
           _ = (Nat.fib k : ℤ) *
-                ((fibBinom m (k + 1) : ℤ) * ∏ i ∈ Finset.range (k + 1), (Nat.fib (i + 1) : ℤ)) +
+                ((q5 m (k + 1) : ℤ) * ∏ i ∈ rg (k + 1), (Nat.fib (i + 1) : ℤ)) +
               (Nat.fib (m + 1 - k) : ℤ) * (Nat.fib (k + 1) : ℤ) *
-                ((fibBinom m k : ℤ) * ∏ i ∈ Finset.range k, (Nat.fib (i + 1) : ℤ)) := by
-            rw [fibBinom]
+                ((q5 m k : ℤ) * ∏ i ∈ rg k, (Nat.fib (i + 1) : ℤ)) := by
+            rw [q5]
             push_cast
             rw [Finset.prod_range_succ]
             ring
-          _ = (Nat.fib k : ℤ) * (∏ i ∈ Finset.range (k + 1), zfib ((m : ℤ) - (i : ℤ))) +
+          _ = (Nat.fib k : ℤ) * (∏ i ∈ rg (k + 1), zfib ((m : ℤ) - (i : ℤ))) +
               (Nat.fib (m + 1 - k) : ℤ) * (Nat.fib (k + 1) : ℤ) *
-                (∏ i ∈ Finset.range k, zfib ((m : ℤ) - (i : ℤ))) := by
+                (∏ i ∈ rg k, zfib ((m : ℤ) - (i : ℤ))) := by
             rw [ih (k + 1), ih k]
-          _ = (∏ i ∈ Finset.range k, zfib ((m : ℤ) - (i : ℤ))) *
+          _ = (∏ i ∈ rg k, zfib ((m : ℤ) - (i : ℤ))) *
                 ((Nat.fib k : ℤ) * zfib ((m : ℤ) - (k : ℤ)) +
                   (Nat.fib (m + 1 - k) : ℤ) * (Nat.fib (k + 1) : ℤ)) := by
             rw [Finset.prod_range_succ]
             ring
       have hrhs :
-          ∏ i ∈ Finset.range (k + 1), zfib (((m + 1 : ℕ) : ℤ) - (i : ℤ)) =
-            (∏ i ∈ Finset.range k, zfib ((m : ℤ) - (i : ℤ))) * zfib ((m : ℤ) + 1) := by
+          ∏ i ∈ rg (k + 1), zfib (((m + 1 : ℕ) : ℤ) - (i : ℤ)) =
+            (∏ i ∈ rg k, zfib ((m : ℤ) - (i : ℤ))) * zfib ((m : ℤ) + 1) := by
         rw [Finset.prod_range_succ']
         congr 1
         refine Finset.prod_congr rfl fun i _ => ?_
@@ -275,15 +276,15 @@ lemma fibBinom_mul_prod (m k : ℕ) :
         omega
       rw [hlhs, hrhs]
       by_cases hmk : m < k
-      · have hprod0 : ∏ i ∈ Finset.range k, zfib ((m : ℤ) - (i : ℤ)) = 0 :=
+      · have hprod0 : ∏ i ∈ rg k, zfib ((m : ℤ) - (i : ℤ)) = 0 :=
           Finset.prod_eq_zero (Finset.mem_range.mpr hmk) (by simp [zfib])
         rw [hprod0, zero_mul, zero_mul]
       · congr 1
-        have hfk : (Nat.fib k : ℤ) = zfib (k : ℤ) := (zfib_ofNat k).symm
+        have hfk : (Nat.fib k : ℤ) = zfib (k : ℤ) := (q6 k).symm
         have hfk1 : (Nat.fib (k + 1) : ℤ) = zfib ((k : ℤ) + 1) := by
-          simpa using (zfib_ofNat (k + 1)).symm
+          simpa using (q6 (k + 1)).symm
         have hfmk : (Nat.fib (m + 1 - k) : ℤ) = zfib ((m : ℤ) + 1 - (k : ℤ)) := by
-          rw [← zfib_ofNat (m + 1 - k)]
+          rw [← q6 (m + 1 - k)]
           congr 1
           omega
         rw [hfk, hfk1, hfmk]
@@ -301,7 +302,7 @@ lemma fibBinom_mul_prod (m k : ℕ) :
 private lemma zfib_sub_nat {m i : ℕ} (h : i ≤ m) :
     zfib ((m : ℤ) - (i : ℤ)) = (Nat.fib (m - i) : ℤ) := by
   have hcast : (m : ℤ) - (i : ℤ) = ((m - i : ℕ) : ℤ) := by omega
-  rw [hcast, zfib_ofNat]
+  rw [hcast, q6]
 
 private lemma zfib_sub_shift (r t : ℕ) :
     zfib ((r : ℤ) - ((r + 1 + t : ℕ) : ℤ)) = (-1 : ℤ) ^ t * (Nat.fib (t + 1) : ℤ) := by
@@ -321,8 +322,8 @@ private lemma zfib_neg_sub {n r : ℕ} (hr : r ≤ n) (i : ℕ) :
   rfl
 
 private lemma erase_range_eq (n r : ℕ) (hr : r ≤ n) :
-    (Finset.range (n + 1)).erase r =
-      Finset.range r ∪ (Finset.range (n - r)).image (fun t => r + 1 + t) := by
+    (rg (n + 1)).erase r =
+      rg r ∪ (rg (n - r)).image (fun t => r + 1 + t) := by
   ext j
   simp only [Finset.mem_erase, Finset.mem_range, Finset.mem_union, Finset.mem_image]
   constructor
@@ -334,7 +335,7 @@ private lemma erase_range_eq (n r : ℕ) (hr : r ≤ n) :
   · rintro (hj | ⟨t, ht, rfl⟩) <;> omega
 
 private lemma disjoint_range_image_shift (n r : ℕ) :
-    Disjoint (Finset.range r) ((Finset.range (n - r)).image (fun t => r + 1 + t)) := by
+    Disjoint (rg r) ((rg (n - r)).image (fun t => r + 1 + t)) := by
   rw [Finset.disjoint_left]
   intro x hx hx'
   simp only [Finset.mem_range, Finset.mem_image] at hx hx'
@@ -342,7 +343,7 @@ private lemma disjoint_range_image_shift (n r : ℕ) :
   omega
 
 private lemma two_mul_sum_range_add (m : ℕ) :
-    2 * (∑ i ∈ Finset.range m, i) + m = m * m := by
+    2 * (∑ i ∈ rg m, i) + m = m * m := by
   induction m with
   | zero => simp
   | succ m ih =>
@@ -370,17 +371,17 @@ private lemma neg_one_pow_eq_of_even_add {a b : ℕ} (h : Even (a + b)) :
     _ = (-1 : ℤ) ^ b := by rw [h1, one_mul]
 
 lemma lagrange_eval_eq (n r : ℕ) (hr : r ≤ n) :
-    coeffA n r * ∏ j ∈ (Finset.range (n + 1)).erase r, zfib ((r : ℤ) - (j : ℤ)) =
-      (-1 : ℤ) ^ n * ∏ i ∈ Finset.range n, zfib ((r : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) := by
-  set P : ℤ := ∏ i ∈ Finset.range n, (Nat.fib (i + 1) : ℤ)
+    q1 n r * ∏ j ∈ (rg (n + 1)).erase r, zfib ((r : ℤ) - (j : ℤ)) =
+      (-1 : ℤ) ^ n * ∏ i ∈ rg n, zfib ((r : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) := by
+  set P : ℤ := ∏ i ∈ rg n, (Nat.fib (i + 1) : ℤ)
   have hP : P ≠ 0 := by
     rw [Finset.prod_ne_zero_iff]
     intro i _
-    exact Nat.cast_ne_zero.mpr (Nat.ne_of_gt (fib_succ_pos i))
+    exact Nat.cast_ne_zero.mpr (Nat.ne_of_gt (q4 i))
   apply mul_right_cancel₀ hP
   have hLeftPart :
-      ∏ j ∈ Finset.range r, zfib ((r : ℤ) - (j : ℤ)) =
-        ∏ i ∈ Finset.range r, (Nat.fib (i + 1) : ℤ) := by
+      ∏ j ∈ rg r, zfib ((r : ℤ) - (j : ℤ)) =
+        ∏ i ∈ rg r, (Nat.fib (i + 1) : ℤ) := by
     rw [← Finset.prod_range_reflect (fun i => (Nat.fib (i + 1) : ℤ)) r]
     refine Finset.prod_congr rfl fun j hj => ?_
     have hjlt : j < r := Finset.mem_range.mp hj
@@ -388,54 +389,54 @@ lemma lagrange_eval_eq (n r : ℕ) (hr : r ≤ n) :
     congr 2
     omega
   have hRightPart :
-      ∏ t ∈ Finset.range (n - r), zfib ((r : ℤ) - ((r + 1 + t : ℕ) : ℤ)) =
-        (-1 : ℤ) ^ (∑ t ∈ Finset.range (n - r), t) *
-          ∏ t ∈ Finset.range (n - r), (Nat.fib (t + 1) : ℤ) := by
+      ∏ t ∈ rg (n - r), zfib ((r : ℤ) - ((r + 1 + t : ℕ) : ℤ)) =
+        (-1 : ℤ) ^ (∑ t ∈ rg (n - r), t) *
+          ∏ t ∈ rg (n - r), (Nat.fib (t + 1) : ℤ) := by
     calc
-      ∏ t ∈ Finset.range (n - r), zfib ((r : ℤ) - ((r + 1 + t : ℕ) : ℤ))
-          = ∏ t ∈ Finset.range (n - r), ((-1 : ℤ) ^ t * (Nat.fib (t + 1) : ℤ)) :=
+      ∏ t ∈ rg (n - r), zfib ((r : ℤ) - ((r + 1 + t : ℕ) : ℤ))
+          = ∏ t ∈ rg (n - r), ((-1 : ℤ) ^ t * (Nat.fib (t + 1) : ℤ)) :=
             Finset.prod_congr rfl fun t _ => zfib_sub_shift r t
-      _ = (∏ t ∈ Finset.range (n - r), (-1 : ℤ) ^ t) *
-            ∏ t ∈ Finset.range (n - r), (Nat.fib (t + 1) : ℤ) :=
+      _ = (∏ t ∈ rg (n - r), (-1 : ℤ) ^ t) *
+            ∏ t ∈ rg (n - r), (Nat.fib (t + 1) : ℤ) :=
             Finset.prod_mul_distrib
-      _ = (-1 : ℤ) ^ (∑ t ∈ Finset.range (n - r), t) *
-            ∏ t ∈ Finset.range (n - r), (Nat.fib (t + 1) : ℤ) := by
+      _ = (-1 : ℤ) ^ (∑ t ∈ rg (n - r), t) *
+            ∏ t ∈ rg (n - r), (Nat.fib (t + 1) : ℤ) := by
             rw [Finset.prod_pow_eq_pow_sum]
   have hErase :
-      ∏ j ∈ (Finset.range (n + 1)).erase r, zfib ((r : ℤ) - (j : ℤ)) =
-        (∏ i ∈ Finset.range r, (Nat.fib (i + 1) : ℤ)) *
-          ((-1 : ℤ) ^ (∑ t ∈ Finset.range (n - r), t) *
-            ∏ t ∈ Finset.range (n - r), (Nat.fib (t + 1) : ℤ)) := by
+      ∏ j ∈ (rg (n + 1)).erase r, zfib ((r : ℤ) - (j : ℤ)) =
+        (∏ i ∈ rg r, (Nat.fib (i + 1) : ℤ)) *
+          ((-1 : ℤ) ^ (∑ t ∈ rg (n - r), t) *
+            ∏ t ∈ rg (n - r), (Nat.fib (t + 1) : ℤ)) := by
     rw [erase_range_eq n r hr, Finset.prod_union (disjoint_range_image_shift n r),
       Finset.prod_image (by intro _ _ _ _ h; dsimp only at h; omega), hLeftPart, hRightPart]
   have hB1 :
-      (fibBinom n r : ℤ) * ∏ i ∈ Finset.range r, (Nat.fib (i + 1) : ℤ) =
-        ∏ i ∈ Finset.range r, (Nat.fib (n - i) : ℤ) := by
+      (q5 n r : ℤ) * ∏ i ∈ rg r, (Nat.fib (i + 1) : ℤ) =
+        ∏ i ∈ rg r, (Nat.fib (n - i) : ℤ) := by
     rw [fibBinom_mul_prod]
     refine Finset.prod_congr rfl fun i hi => ?_
     have hilt : i < r := Finset.mem_range.mp hi
     exact zfib_sub_nat (by omega)
   have hB2 :
-      (fibBinom (2 * n - r) n : ℤ) * P =
-        ∏ i ∈ Finset.range n, (Nat.fib (2 * n - r - i) : ℤ) := by
+      (q5 (2 * n - r) n : ℤ) * P =
+        ∏ i ∈ rg n, (Nat.fib (2 * n - r - i) : ℤ) := by
     rw [fibBinom_mul_prod]
     refine Finset.prod_congr rfl fun i hi => ?_
     have hilt : i < n := Finset.mem_range.mp hi
     exact zfib_sub_nat (by omega)
   have hRHSprod :
-      ∏ i ∈ Finset.range n, zfib ((r : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) =
-        (-1 : ℤ) ^ (∑ i ∈ Finset.range n, (n - r + i)) *
-          ∏ i ∈ Finset.range n, (Nat.fib (2 * n - r - i) : ℤ) := by
+      ∏ i ∈ rg n, zfib ((r : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) =
+        (-1 : ℤ) ^ (∑ i ∈ rg n, (n - r + i)) *
+          ∏ i ∈ rg n, (Nat.fib (2 * n - r - i) : ℤ) := by
     calc
-      ∏ i ∈ Finset.range n, zfib ((r : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ))
-          = ∏ i ∈ Finset.range n,
+      ∏ i ∈ rg n, zfib ((r : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ))
+          = ∏ i ∈ rg n,
               ((-1 : ℤ) ^ (n - r + i) * (Nat.fib (n - r + i + 1) : ℤ)) :=
             Finset.prod_congr rfl fun i _ => zfib_neg_sub hr i
-      _ = (∏ i ∈ Finset.range n, (-1 : ℤ) ^ (n - r + i)) *
-            ∏ i ∈ Finset.range n, (Nat.fib (n - r + i + 1) : ℤ) :=
+      _ = (∏ i ∈ rg n, (-1 : ℤ) ^ (n - r + i)) *
+            ∏ i ∈ rg n, (Nat.fib (n - r + i + 1) : ℤ) :=
             Finset.prod_mul_distrib
-      _ = (-1 : ℤ) ^ (∑ i ∈ Finset.range n, (n - r + i)) *
-            ∏ i ∈ Finset.range n, (Nat.fib (2 * n - r - i) : ℤ) := by
+      _ = (-1 : ℤ) ^ (∑ i ∈ rg n, (n - r + i)) *
+            ∏ i ∈ rg n, (Nat.fib (2 * n - r - i) : ℤ) := by
             rw [Finset.prod_pow_eq_pow_sum]
             congr 1
             rw [← Finset.prod_range_reflect (fun i => (Nat.fib (n - r + i + 1) : ℤ)) n]
@@ -444,17 +445,17 @@ lemma lagrange_eval_eq (n r : ℕ) (hr : r ≤ n) :
             congr 2
             omega
   have hPsplit :
-      P = (∏ t ∈ Finset.range (n - r), (Nat.fib (t + 1) : ℤ)) *
-            ∏ i ∈ Finset.range r, (Nat.fib (n - i) : ℤ) := by
+      P = (∏ t ∈ rg (n - r), (Nat.fib (t + 1) : ℤ)) *
+            ∏ i ∈ rg r, (Nat.fib (n - i) : ℤ) := by
     have hn : n = (n - r) + r := by omega
     calc
-      P = ∏ i ∈ Finset.range ((n - r) + r), (Nat.fib (i + 1) : ℤ) := by
+      P = ∏ i ∈ rg ((n - r) + r), (Nat.fib (i + 1) : ℤ) := by
           simp only [P, ← hn]
-      _ = (∏ t ∈ Finset.range (n - r), (Nat.fib (t + 1) : ℤ)) *
-            ∏ u ∈ Finset.range r, (Nat.fib (n - r + u + 1) : ℤ) := by
+      _ = (∏ t ∈ rg (n - r), (Nat.fib (t + 1) : ℤ)) *
+            ∏ u ∈ rg r, (Nat.fib (n - r + u + 1) : ℤ) := by
           rw [Finset.prod_range_add]
-      _ = (∏ t ∈ Finset.range (n - r), (Nat.fib (t + 1) : ℤ)) *
-            ∏ i ∈ Finset.range r, (Nat.fib (n - i) : ℤ) := by
+      _ = (∏ t ∈ rg (n - r), (Nat.fib (t + 1) : ℤ)) *
+            ∏ i ∈ rg r, (Nat.fib (n - i) : ℤ) := by
           congr 1
           rw [← Finset.prod_range_reflect (fun u => (Nat.fib (n - r + u + 1) : ℤ)) r]
           refine Finset.prod_congr rfl fun i hi => ?_
@@ -462,12 +463,12 @@ lemma lagrange_eval_eq (n r : ℕ) (hr : r ≤ n) :
           congr 2
           omega
   have hSign :
-      (-1 : ℤ) ^ (r * (r + 1) / 2 + ∑ t ∈ Finset.range (n - r), t) =
-        (-1 : ℤ) ^ (n + ∑ i ∈ Finset.range n, (n - r + i)) := by
+      (-1 : ℤ) ^ (r * (r + 1) / 2 + ∑ t ∈ rg (n - r), t) =
+        (-1 : ℤ) ^ (n + ∑ i ∈ rg n, (n - r + i)) := by
     apply neg_one_pow_eq_of_even_add
     set d : ℕ := n - r
     have hnd : n = r + d := by omega
-    have hsumR : ∑ i ∈ Finset.range n, (d + i) = n * d + ∑ i ∈ Finset.range n, i := by
+    have hsumR : ∑ i ∈ rg n, (d + i) = n * d + ∑ i ∈ rg n, i := by
       rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul]
     have hSd := two_mul_sum_range_add d
     have hSn := two_mul_sum_range_add n
@@ -477,20 +478,20 @@ lemma lagrange_eval_eq (n r : ℕ) (hr : r ≤ n) :
     rw [hsumR]
     nlinarith
   calc
-    coeffA n r * (∏ j ∈ (Finset.range (n + 1)).erase r, zfib ((r : ℤ) - (j : ℤ))) * P
-        = (-1 : ℤ) ^ (r * (r + 1) / 2 + ∑ t ∈ Finset.range (n - r), t) *
-            ((fibBinom n r : ℤ) * ∏ i ∈ Finset.range r, (Nat.fib (i + 1) : ℤ)) *
-            ((fibBinom (2 * n - r) n : ℤ) * P) *
-            ∏ t ∈ Finset.range (n - r), (Nat.fib (t + 1) : ℤ) := by
-          rw [coeffA, hErase, pow_add]
+    q1 n r * (∏ j ∈ (rg (n + 1)).erase r, zfib ((r : ℤ) - (j : ℤ))) * P
+        = (-1 : ℤ) ^ (r * (r + 1) / 2 + ∑ t ∈ rg (n - r), t) *
+            ((q5 n r : ℤ) * ∏ i ∈ rg r, (Nat.fib (i + 1) : ℤ)) *
+            ((q5 (2 * n - r) n : ℤ) * P) *
+            ∏ t ∈ rg (n - r), (Nat.fib (t + 1) : ℤ) := by
+          rw [q1, hErase, pow_add]
           ring
-    _ = (-1 : ℤ) ^ (n + ∑ i ∈ Finset.range n, (n - r + i)) *
-          (∏ i ∈ Finset.range r, (Nat.fib (n - i) : ℤ)) *
-          (∏ i ∈ Finset.range n, (Nat.fib (2 * n - r - i) : ℤ)) *
-          ∏ t ∈ Finset.range (n - r), (Nat.fib (t + 1) : ℤ) := by
+    _ = (-1 : ℤ) ^ (n + ∑ i ∈ rg n, (n - r + i)) *
+          (∏ i ∈ rg r, (Nat.fib (n - i) : ℤ)) *
+          (∏ i ∈ rg n, (Nat.fib (2 * n - r - i) : ℤ)) *
+          ∏ t ∈ rg (n - r), (Nat.fib (t + 1) : ℤ) := by
           rw [hSign, hB1, hB2]
     _ = (-1 : ℤ) ^ n *
-          (∏ i ∈ Finset.range n, zfib ((r : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ))) * P := by
+          (∏ i ∈ rg n, zfib ((r : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ))) * P := by
           rw [hRHSprod, hPsplit, pow_add]
           ring
 
@@ -498,11 +499,11 @@ private noncomputable def linForm (c : ℤ) : Polynomial ℚ :=
   Polynomial.C (zfib (c - 1) : ℚ) * Polynomial.X + Polynomial.C (zfib (c - 2) : ℚ)
 
 private noncomputable def polyDiff (n : ℕ) : Polynomial ℚ :=
-  (∑ k ∈ Finset.range (n + 1),
-    Polynomial.C (coeffA n k : ℚ) *
-      ∏ j ∈ (Finset.range (n + 1)).erase k, linForm (-(j : ℤ))) -
+  (∑ k ∈ rg (n + 1),
+    Polynomial.C (q1 n k : ℚ) *
+      ∏ j ∈ (rg (n + 1)).erase k, linForm (-(j : ℤ))) -
   Polynomial.C ((-1 : ℚ) ^ n) *
-    ∏ i ∈ Finset.range n, linForm (-(n : ℤ) - ((i + 1 : ℕ) : ℤ))
+    ∏ i ∈ rg n, linForm (-(n : ℤ) - ((i + 1 : ℕ) : ℤ))
 
 private noncomputable def fibRatio (y : ℕ) : ℚ :=
   (Nat.fib (y + 2) : ℚ) / (Nat.fib (y + 1) : ℚ)
@@ -538,14 +539,14 @@ private lemma natDegree_polyDiff_le (n : ℕ) : (polyDiff n).natDegree ≤ n := 
 private lemma fib_mul_eval_linForm (y : ℕ) (c : ℤ) :
     (Nat.fib (y + 1) : ℚ) * (linForm c).eval (fibRatio y) = (zfib ((y : ℤ) + c) : ℚ) := by
   have hY : (Nat.fib (y + 1) : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Nat.ne_of_gt (fib_succ_pos y))
+    Nat.cast_ne_zero.mpr (Nat.ne_of_gt (q4 y))
   have hshift := congrArg (Int.cast (R := ℚ)) (zfib_shift_linear (y : ℤ) c)
   have h1 : zfib ((y : ℤ) + 1) = (Nat.fib (y + 1) : ℤ) := by
     have : (y : ℤ) + 1 = ((y + 1 : ℕ) : ℤ) := by omega
-    rw [this, zfib_ofNat]
+    rw [this, q6]
   have h2 : zfib ((y : ℤ) + 2) = (Nat.fib (y + 2) : ℤ) := by
     have : (y : ℤ) + 2 = ((y + 2 : ℕ) : ℤ) := by omega
-    rw [this, zfib_ofNat]
+    rw [this, q6]
   rw [h1, h2] at hshift
   push_cast at hshift
   rw [hshift]
@@ -565,47 +566,47 @@ private lemma fib_pow_mul_eval_prod_linForm {α : Type*} (y n : ℕ) (S : Finset
 
 private lemma fib_pow_mul_eval_polyDiff (n y : ℕ) :
     (Nat.fib (y + 1) : ℚ) ^ n * (polyDiff n).eval (fibRatio y) =
-      (∑ k ∈ Finset.range (n + 1),
-        (coeffA n k : ℚ) *
-          ∏ j ∈ (Finset.range (n + 1)).erase k, (zfib ((y : ℤ) - (j : ℤ)) : ℚ)) -
+      (∑ k ∈ rg (n + 1),
+        (q1 n k : ℚ) *
+          ∏ j ∈ (rg (n + 1)).erase k, (zfib ((y : ℤ) - (j : ℤ)) : ℚ)) -
       (-1 : ℚ) ^ n *
-        ∏ i ∈ Finset.range n, (zfib ((y : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) : ℚ) := by
+        ∏ i ∈ rg n, (zfib ((y : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) : ℚ) := by
   unfold polyDiff
   rw [Polynomial.eval_sub, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
     mul_sub, Finset.mul_sum]
   congr 1
   · refine Finset.sum_congr rfl fun k hk => ?_
     rw [Polynomial.eval_mul, Polynomial.eval_C]
-    have hcard : ((Finset.range (n + 1)).erase k).card = n := by
+    have hcard : ((rg (n + 1)).erase k).card = n := by
       rw [Finset.card_erase_of_mem hk, Finset.card_range]
       omega
     calc
       (Nat.fib (y + 1) : ℚ) ^ n *
-          ((coeffA n k : ℚ) *
-            (∏ j ∈ (Finset.range (n + 1)).erase k, linForm (-(j : ℤ))).eval (fibRatio y))
-          = (coeffA n k : ℚ) *
+          ((q1 n k : ℚ) *
+            (∏ j ∈ (rg (n + 1)).erase k, linForm (-(j : ℤ))).eval (fibRatio y))
+          = (q1 n k : ℚ) *
               ((Nat.fib (y + 1) : ℚ) ^ n *
-                (∏ j ∈ (Finset.range (n + 1)).erase k, linForm (-(j : ℤ))).eval (fibRatio y)) := by
+                (∏ j ∈ (rg (n + 1)).erase k, linForm (-(j : ℤ))).eval (fibRatio y)) := by
             ring
-      _ = (coeffA n k : ℚ) *
-            ∏ j ∈ (Finset.range (n + 1)).erase k, (zfib ((y : ℤ) + -(j : ℤ)) : ℚ) := by
+      _ = (q1 n k : ℚ) *
+            ∏ j ∈ (rg (n + 1)).erase k, (zfib ((y : ℤ) + -(j : ℤ)) : ℚ) := by
             rw [fib_pow_mul_eval_prod_linForm y n _ hcard]
-      _ = (coeffA n k : ℚ) *
-            ∏ j ∈ (Finset.range (n + 1)).erase k, (zfib ((y : ℤ) - (j : ℤ)) : ℚ) := by
+      _ = (q1 n k : ℚ) *
+            ∏ j ∈ (rg (n + 1)).erase k, (zfib ((y : ℤ) - (j : ℤ)) : ℚ) := by
             congr 1
   · calc
       (Nat.fib (y + 1) : ℚ) ^ n *
           ((-1 : ℚ) ^ n *
-            (∏ i ∈ Finset.range n, linForm (-(n : ℤ) - ((i + 1 : ℕ) : ℤ))).eval (fibRatio y))
+            (∏ i ∈ rg n, linForm (-(n : ℤ) - ((i + 1 : ℕ) : ℤ))).eval (fibRatio y))
           = (-1 : ℚ) ^ n *
               ((Nat.fib (y + 1) : ℚ) ^ n *
-                (∏ i ∈ Finset.range n, linForm (-(n : ℤ) - ((i + 1 : ℕ) : ℤ))).eval (fibRatio y)) := by
+                (∏ i ∈ rg n, linForm (-(n : ℤ) - ((i + 1 : ℕ) : ℤ))).eval (fibRatio y)) := by
             ring
       _ = (-1 : ℚ) ^ n *
-            ∏ i ∈ Finset.range n, (zfib ((y : ℤ) + (-(n : ℤ) - ((i + 1 : ℕ) : ℤ))) : ℚ) := by
+            ∏ i ∈ rg n, (zfib ((y : ℤ) + (-(n : ℤ) - ((i + 1 : ℕ) : ℤ))) : ℚ) := by
             rw [fib_pow_mul_eval_prod_linForm y n _ (Finset.card_range n)]
       _ = (-1 : ℚ) ^ n *
-            ∏ i ∈ Finset.range n, (zfib ((y : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) : ℚ) := by
+            ∏ i ∈ rg n, (zfib ((y : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) : ℚ) := by
             congr 1
             refine Finset.prod_congr rfl fun i _ => ?_
             have : (y : ℤ) + (-(n : ℤ) - ((i + 1 : ℕ) : ℤ)) = (y : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ) := by
@@ -620,28 +621,28 @@ private lemma fibRatio_injective : Function.Injective fibRatio := by
   · exact absurd h.symm (fib_ratio_inj hgt)
 
 private lemma polyDiff_eq_zero (n : ℕ) : polyDiff n = 0 := by
-  have hroots : ∀ x ∈ (Finset.range (n + 1)).image fibRatio, (polyDiff n).eval x = 0 := by
+  have hroots : ∀ x ∈ (rg (n + 1)).image fibRatio, (polyDiff n).eval x = 0 := by
     intro x hx
     rcases Finset.mem_image.mp hx with ⟨r, hr, rfl⟩
     have hrle : r ≤ n := by
       have := Finset.mem_range.mp hr
       omega
     have hYpow : (Nat.fib (r + 1) : ℚ) ^ n ≠ 0 :=
-      pow_ne_zero n (Nat.cast_ne_zero.mpr (Nat.ne_of_gt (fib_succ_pos r)))
+      pow_ne_zero n (Nat.cast_ne_zero.mpr (Nat.ne_of_gt (q4 r)))
     apply mul_left_cancel₀ hYpow
     rw [mul_zero, fib_pow_mul_eval_polyDiff]
     have hsum :
-        ∑ k ∈ Finset.range (n + 1),
-          (coeffA n k : ℚ) *
-            ∏ j ∈ (Finset.range (n + 1)).erase k, (zfib ((r : ℤ) - (j : ℤ)) : ℚ) =
-        (coeffA n r : ℚ) *
-          ∏ j ∈ (Finset.range (n + 1)).erase r, (zfib ((r : ℤ) - (j : ℤ)) : ℚ) := by
+        ∑ k ∈ rg (n + 1),
+          (q1 n k : ℚ) *
+            ∏ j ∈ (rg (n + 1)).erase k, (zfib ((r : ℤ) - (j : ℤ)) : ℚ) =
+        (q1 n r : ℚ) *
+          ∏ j ∈ (rg (n + 1)).erase r, (zfib ((r : ℤ) - (j : ℤ)) : ℚ) := by
       refine Finset.sum_eq_single r ?_ ?_
       · intro k _ hkr
-        have hrMem : r ∈ (Finset.range (n + 1)).erase k :=
+        have hrMem : r ∈ (rg (n + 1)).erase k :=
           Finset.mem_erase.mpr ⟨Ne.symm hkr, hr⟩
         have hprod0 :
-            ∏ j ∈ (Finset.range (n + 1)).erase k, (zfib ((r : ℤ) - (j : ℤ)) : ℚ) = 0 := by
+            ∏ j ∈ (rg (n + 1)).erase k, (zfib ((r : ℤ) - (j : ℤ)) : ℚ) = 0 := by
           refine Finset.prod_eq_zero hrMem ?_
           have h0 : zfib ((r : ℤ) - (r : ℤ)) = 0 := by
             rw [sub_self]
@@ -655,57 +656,57 @@ private lemma polyDiff_eq_zero (n : ℕ) : polyDiff n = 0 := by
     have heval := congrArg (Int.cast (R := ℚ)) (lagrange_eval_eq n r hrle)
     push_cast at heval ⊢
     rw [heval, sub_self]
-  have hdeg : (polyDiff n).natDegree < ((Finset.range (n + 1)).image fibRatio).card := by
+  have hdeg : (polyDiff n).natDegree < ((rg (n + 1)).image fibRatio).card := by
     rw [Finset.card_image_of_injective _ fibRatio_injective, Finset.card_range]
     exact Nat.lt_succ_of_le (natDegree_polyDiff_le n)
   exact Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero' (polyDiff n) _ hroots hdeg
 
 lemma lagrange_nat_identity (n m : ℕ) (hm : n + 1 ≤ m) :
-    ∑ k ∈ Finset.range (n + 1),
-      coeffA n k * ∏ j ∈ (Finset.range (n + 1)).erase k, (Nat.fib (m - j) : ℤ) =
-      (-1 : ℤ) ^ n * ∏ i ∈ Finset.range n, (Nat.fib (m - n - (i + 1)) : ℤ) := by
+    ∑ k ∈ rg (n + 1),
+      q1 n k * ∏ j ∈ (rg (n + 1)).erase k, (Nat.fib (m - j) : ℤ) =
+      (-1 : ℤ) ^ n * ∏ i ∈ rg n, (Nat.fib (m - n - (i + 1)) : ℤ) := by
   have hq := fib_pow_mul_eval_polyDiff n m
   rw [polyDiff_eq_zero, Polynomial.eval_zero, mul_zero] at hq
   have hq' :
-      ∑ k ∈ Finset.range (n + 1),
-        (coeffA n k : ℚ) *
-          ∏ j ∈ (Finset.range (n + 1)).erase k, (zfib ((m : ℤ) - (j : ℤ)) : ℚ) =
+      ∑ k ∈ rg (n + 1),
+        (q1 n k : ℚ) *
+          ∏ j ∈ (rg (n + 1)).erase k, (zfib ((m : ℤ) - (j : ℤ)) : ℚ) =
       (-1 : ℚ) ^ n *
-        ∏ i ∈ Finset.range n, (zfib ((m : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) : ℚ) :=
+        ∏ i ∈ rg n, (zfib ((m : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) : ℚ) :=
     sub_eq_zero.mp hq.symm
   have hz :
-      ∑ k ∈ Finset.range (n + 1),
-        coeffA n k *
-          ∏ j ∈ (Finset.range (n + 1)).erase k, zfib ((m : ℤ) - (j : ℤ)) =
+      ∑ k ∈ rg (n + 1),
+        q1 n k *
+          ∏ j ∈ (rg (n + 1)).erase k, zfib ((m : ℤ) - (j : ℤ)) =
       (-1 : ℤ) ^ n *
-        ∏ i ∈ Finset.range n, zfib ((m : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) := by
+        ∏ i ∈ rg n, zfib ((m : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) := by
     exact_mod_cast hq'
   have hLHS :
-      ∑ k ∈ Finset.range (n + 1),
-        coeffA n k * ∏ j ∈ (Finset.range (n + 1)).erase k, zfib ((m : ℤ) - (j : ℤ)) =
-      ∑ k ∈ Finset.range (n + 1),
-        coeffA n k * ∏ j ∈ (Finset.range (n + 1)).erase k, (Nat.fib (m - j) : ℤ) := by
+      ∑ k ∈ rg (n + 1),
+        q1 n k * ∏ j ∈ (rg (n + 1)).erase k, zfib ((m : ℤ) - (j : ℤ)) =
+      ∑ k ∈ rg (n + 1),
+        q1 n k * ∏ j ∈ (rg (n + 1)).erase k, (Nat.fib (m - j) : ℤ) := by
     refine Finset.sum_congr rfl fun k _ => ?_
     congr 1
     refine Finset.prod_congr rfl fun j hj => ?_
     have hjlt : j < n + 1 := Finset.mem_range.mp (Finset.mem_of_mem_erase hj)
     exact zfib_sub_nat (by omega)
   have hRHS :
-      ∏ i ∈ Finset.range n, zfib ((m : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) =
-        ∏ i ∈ Finset.range n, (Nat.fib (m - n - (i + 1)) : ℤ) := by
+      ∏ i ∈ rg n, zfib ((m : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) =
+        ∏ i ∈ rg n, (Nat.fib (m - n - (i + 1)) : ℤ) := by
     by_cases h2 : 2 * n + 1 ≤ m
     · refine Finset.prod_congr rfl fun i hi => ?_
       have hilt : i < n := Finset.mem_range.mp hi
       have hcast : (m : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ) = ((m - n - (i + 1) : ℕ) : ℤ) := by
         omega
-      rw [hcast, zfib_ofNat]
-    · have hi0 : m - n - 1 ∈ Finset.range n := Finset.mem_range.mpr (by omega)
-      have hz0 : ∏ i ∈ Finset.range n, zfib ((m : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) = 0 := by
+      rw [hcast, q6]
+    · have hi0 : m - n - 1 ∈ rg n := Finset.mem_range.mpr (by omega)
+      have hz0 : ∏ i ∈ rg n, zfib ((m : ℤ) - (n : ℤ) - ((i + 1 : ℕ) : ℤ)) = 0 := by
         refine Finset.prod_eq_zero hi0 ?_
         have hzero : (m : ℤ) - (n : ℤ) - ((m - n - 1 + 1 : ℕ) : ℤ) = 0 := by omega
         rw [hzero]
         rfl
-      have hn0 : ∏ i ∈ Finset.range n, (Nat.fib (m - n - (i + 1)) : ℤ) = 0 := by
+      have hn0 : ∏ i ∈ rg n, (Nat.fib (m - n - (i + 1)) : ℤ) = 0 := by
         refine Finset.prod_eq_zero hi0 ?_
         have hzero : m - n - (m - n - 1 + 1) = 0 := by omega
         rw [hzero]
@@ -714,38 +715,38 @@ lemma lagrange_nat_identity (n m : ℕ) (hm : n + 1 ≤ m) :
   rw [← hLHS, hz, hRHS]
 
 private lemma lagrange_real_div (n m : ℕ) (hm : n + 1 ≤ m) :
-    ∑ k ∈ Finset.range (n + 1), (coeffA n k : ℝ) / (Nat.fib (m - k) : ℝ) =
-      ((-1 : ℝ) ^ n * ∏ i ∈ Finset.range n, (Nat.fib (m - n - (i + 1)) : ℝ)) /
-        ∏ j ∈ Finset.range (n + 1), (Nat.fib (m - j) : ℝ) := by
-  set D : ℝ := ∏ j ∈ Finset.range (n + 1), (Nat.fib (m - j) : ℝ)
-  have hfib_ne : ∀ j ∈ Finset.range (n + 1), (Nat.fib (m - j) : ℝ) ≠ 0 := by
+    ∑ k ∈ rg (n + 1), (q1 n k : ℝ) / (Nat.fib (m - k) : ℝ) =
+      ((-1 : ℝ) ^ n * ∏ i ∈ rg n, (Nat.fib (m - n - (i + 1)) : ℝ)) /
+        ∏ j ∈ rg (n + 1), (Nat.fib (m - j) : ℝ) := by
+  set D : ℝ := ∏ j ∈ rg (n + 1), (Nat.fib (m - j) : ℝ)
+  have hfib_ne : ∀ j ∈ rg (n + 1), (Nat.fib (m - j) : ℝ) ≠ 0 := by
     intro j hj
     have hjlt : j < n + 1 := Finset.mem_range.mp hj
     have hpos : 0 < Nat.fib (m - j) := by
       have hsub : m - j = (m - j - 1) + 1 := by omega
       rw [hsub]
-      exact fib_succ_pos (m - j - 1)
+      exact q4 (m - j - 1)
     exact Nat.cast_ne_zero.mpr (Nat.ne_of_gt hpos)
   have hD : D ≠ 0 := Finset.prod_ne_zero_iff.mpr hfib_ne
   have hterm :
-      ∀ k ∈ Finset.range (n + 1),
-        (coeffA n k : ℝ) / (Nat.fib (m - k) : ℝ) =
-          ((coeffA n k : ℝ) *
-            ∏ j ∈ (Finset.range (n + 1)).erase k, (Nat.fib (m - j) : ℝ)) / D := by
+      ∀ k ∈ rg (n + 1),
+        (q1 n k : ℝ) / (Nat.fib (m - k) : ℝ) =
+          ((q1 n k : ℝ) *
+            ∏ j ∈ (rg (n + 1)).erase k, (Nat.fib (m - j) : ℝ)) / D := by
     intro k hk
     have hmul :
         (Nat.fib (m - k) : ℝ) *
-          ∏ j ∈ (Finset.range (n + 1)).erase k, (Nat.fib (m - j) : ℝ) = D :=
-      Finset.mul_prod_erase (Finset.range (n + 1)) (fun j => (Nat.fib (m - j) : ℝ)) hk
+          ∏ j ∈ (rg (n + 1)).erase k, (Nat.fib (m - j) : ℝ) = D :=
+      Finset.mul_prod_erase (rg (n + 1)) (fun j => (Nat.fib (m - j) : ℝ)) hk
     rw [div_eq_div_iff (hfib_ne k hk) hD]
     calc
-      (coeffA n k : ℝ) * D
-          = (coeffA n k : ℝ) *
+      (q1 n k : ℝ) * D
+          = (q1 n k : ℝ) *
               ((Nat.fib (m - k) : ℝ) *
-                ∏ j ∈ (Finset.range (n + 1)).erase k, (Nat.fib (m - j) : ℝ)) := by
+                ∏ j ∈ (rg (n + 1)).erase k, (Nat.fib (m - j) : ℝ)) := by
             rw [hmul]
-      _ = (coeffA n k : ℝ) *
-            (∏ j ∈ (Finset.range (n + 1)).erase k, (Nat.fib (m - j) : ℝ)) *
+      _ = (q1 n k : ℝ) *
+            (∏ j ∈ (rg (n + 1)).erase k, (Nat.fib (m - j) : ℝ)) *
             (Nat.fib (m - k) : ℝ) := by
             ring
   rw [Finset.sum_congr rfl hterm, ← Finset.sum_div]
@@ -754,9 +755,9 @@ private lemma lagrange_real_div (n m : ℕ) (hm : n + 1 ≤ m) :
   rw [hr]
 
 lemma pade_ortho_zero (n d : ℕ) (hd1 : 1 ≤ d) (hd2 : d ≤ n) :
-    ∑ k ∈ Finset.range (n + 1), (coeffA n k : ℝ) / (Nat.fib (n + d - k) : ℝ) = 0 := by
+    ∑ k ∈ rg (n + 1), (q1 n k : ℝ) / (Nat.fib (n + d - k) : ℝ) = 0 := by
   rw [lagrange_real_div n (n + d) (by omega)]
-  have hprod0 : ∏ i ∈ Finset.range n, (Nat.fib (n + d - n - (i + 1)) : ℝ) = 0 := by
+  have hprod0 : ∏ i ∈ rg n, (Nat.fib (n + d - n - (i + 1)) : ℝ) = 0 := by
     refine Finset.prod_eq_zero (Finset.mem_range.mpr (by omega : d - 1 < n)) ?_
     have hzero : n + d - n - (d - 1 + 1) = 0 := by omega
     rw [hzero]
@@ -764,9 +765,9 @@ lemma pade_ortho_zero (n d : ℕ) (hd1 : 1 ≤ d) (hd2 : d ≤ n) :
   rw [hprod0, mul_zero, zero_div]
 
 lemma pade_tail_eq (n s : ℕ) :
-    ∑ k ∈ Finset.range (n + 1), (coeffA n k : ℝ) / (Nat.fib (2 * n + 1 + s - k) : ℝ) =
-      (-1 : ℝ) ^ n * tailTerm n s := by
-  rw [lagrange_real_div n (2 * n + 1 + s) (by omega), tailTerm, mul_div_assoc]
+    ∑ k ∈ rg (n + 1), (q1 n k : ℝ) / (Nat.fib (2 * n + 1 + s - k) : ℝ) =
+      (-1 : ℝ) ^ n * q3 n s := by
+  rw [lagrange_real_div n (2 * n + 1 + s) (by omega), q3, mul_div_assoc]
   congr 2
   · rw [← Finset.prod_range_reflect (fun j => (Nat.fib (s + j + 1) : ℝ)) n]
     refine Finset.prod_congr rfl fun i hi => ?_
@@ -829,28 +830,28 @@ private lemma psi_eq_tsum_succ : psi = ∑' j : ℕ, (1 : ℝ) / (Nat.fib (j + 1
   rw [← summable_inv_fib.sum_add_tsum_nat_add 1, Finset.sum_range_one, Nat.fib_zero,
     Nat.cast_zero, div_zero, zero_add]
 
-private lemma prodFib_mul_inv_fib_eq_erase (n j : ℕ) (hj : j ∈ Finset.range n) :
-    (prodFib n : ℝ) * ((1 : ℝ) / (Nat.fib (j + 1) : ℝ)) =
-      ∏ i ∈ (Finset.range n).erase j, (Nat.fib (i + 1) : ℝ) := by
+private lemma prodFib_mul_inv_fib_eq_erase (n j : ℕ) (hj : j ∈ rg n) :
+    (q2 n : ℝ) * ((1 : ℝ) / (Nat.fib (j + 1) : ℝ)) =
+      ∏ i ∈ (rg n).erase j, (Nat.fib (i + 1) : ℝ) := by
   have hmul :
-      (Nat.fib (j + 1) : ℝ) * ∏ i ∈ (Finset.range n).erase j, (Nat.fib (i + 1) : ℝ) =
-        (prodFib n : ℝ) := by
-    unfold prodFib
+      (Nat.fib (j + 1) : ℝ) * ∏ i ∈ (rg n).erase j, (Nat.fib (i + 1) : ℝ) =
+        (q2 n : ℝ) := by
+    unfold q2
     push_cast
-    exact Finset.mul_prod_erase (Finset.range n) (fun i => (Nat.fib (i + 1) : ℝ)) hj
+    exact Finset.mul_prod_erase (rg n) (fun i => (Nat.fib (i + 1) : ℝ)) hj
   have hne : (Nat.fib (j + 1) : ℝ) ≠ 0 :=
-    ne_of_gt (Nat.cast_pos.mpr (fib_succ_pos j))
+    ne_of_gt (Nat.cast_pos.mpr (q4 j))
   rw [← hmul]
   field_simp
 
 lemma linear_form_eq_tail (n : ℕ) :
     (intP n : ℝ) * psi - (intQ n : ℝ) =
-      (-1 : ℝ) ^ n * (prodFib n : ℝ) * ∑' s : ℕ, tailTerm n s := by
+      (-1 : ℝ) ^ n * (q2 n : ℝ) * ∑' s : ℕ, q3 n s := by
   have hsum1 : Summable (fun j : ℕ => (1 : ℝ) / (Nat.fib (j + 1) : ℝ)) :=
     summable_inv_fib_succ
   have hP :
       (intP n : ℝ) * psi =
-        ∑ k ∈ Finset.range (n + 1), (coeffA n k : ℝ) * ((prodFib n : ℝ) * psi) := by
+        ∑ k ∈ rg (n + 1), (q1 n k : ℝ) * ((q2 n : ℝ) * psi) := by
     unfold intP seqA
     push_cast
     rw [mul_assoc, Finset.sum_mul, Finset.mul_sum]
@@ -858,35 +859,35 @@ lemma linear_form_eq_tail (n : ℕ) :
     ring
   have hQ :
       (intQ n : ℝ) =
-        ∑ k ∈ Finset.range (n + 1),
-          (coeffA n k : ℝ) *
-            ((prodFib n : ℝ) * ∑ j ∈ Finset.range (n - k), (1 : ℝ) / (Nat.fib (j + 1) : ℝ)) := by
+        ∑ k ∈ rg (n + 1),
+          (q1 n k : ℝ) *
+            ((q2 n : ℝ) * ∑ j ∈ rg (n - k), (1 : ℝ) / (Nat.fib (j + 1) : ℝ)) := by
     unfold intQ
     push_cast
     refine Finset.sum_congr rfl (fun k _ => ?_)
     congr 1
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl (fun j hj => ?_)
-    have hjn : j ∈ Finset.range n := by
+    have hjn : j ∈ rg n := by
       rw [Finset.mem_range] at hj ⊢
       omega
     exact (prodFib_mul_inv_fib_eq_erase n j hjn).symm
   have hdiff :
       (intP n : ℝ) * psi - (intQ n : ℝ) =
-        (prodFib n : ℝ) *
-          ∑ k ∈ Finset.range (n + 1),
-            ∑' d : ℕ, (coeffA n k : ℝ) / (Nat.fib (n + (d + 1) - k) : ℝ) := by
+        (q2 n : ℝ) *
+          ∑ k ∈ rg (n + 1),
+            ∑' d : ℕ, (q1 n k : ℝ) / (Nat.fib (n + (d + 1) - k) : ℝ) := by
     rw [hP, hQ, ← Finset.sum_sub_distrib, Finset.mul_sum]
     refine Finset.sum_congr rfl (fun k hk => ?_)
     have hkn : k ≤ n := by
       rw [Finset.mem_range] at hk
       omega
     have hsplit :
-        psi - ∑ j ∈ Finset.range (n - k), (1 : ℝ) / (Nat.fib (j + 1) : ℝ) =
+        psi - ∑ j ∈ rg (n - k), (1 : ℝ) / (Nat.fib (j + 1) : ℝ) =
           ∑' d : ℕ, (1 : ℝ) / (Nat.fib (n + (d + 1) - k) : ℝ) := by
       have h1 :
           psi =
-            (∑ j ∈ Finset.range (n - k), (1 : ℝ) / (Nat.fib (j + 1) : ℝ)) +
+            (∑ j ∈ rg (n - k), (1 : ℝ) / (Nat.fib (j + 1) : ℝ)) +
               ∑' d : ℕ, (1 : ℝ) / (Nat.fib (d + (n - k) + 1) : ℝ) := by
         rw [psi_eq_tsum_succ, ← hsum1.sum_add_tsum_nat_add (n - k)]
       have h2 :
@@ -896,20 +897,20 @@ lemma linear_form_eq_tail (n : ℕ) :
         rw [show d + (n - k) + 1 = n + (d + 1) - k by omega]
       linarith
     have hterm :
-        (coeffA n k : ℝ) * ((prodFib n : ℝ) * psi) -
-            (coeffA n k : ℝ) *
-              ((prodFib n : ℝ) * ∑ j ∈ Finset.range (n - k), (1 : ℝ) / (Nat.fib (j + 1) : ℝ)) =
-          (prodFib n : ℝ) *
-            ((coeffA n k : ℝ) *
-              (psi - ∑ j ∈ Finset.range (n - k), (1 : ℝ) / (Nat.fib (j + 1) : ℝ))) := by
+        (q1 n k : ℝ) * ((q2 n : ℝ) * psi) -
+            (q1 n k : ℝ) *
+              ((q2 n : ℝ) * ∑ j ∈ rg (n - k), (1 : ℝ) / (Nat.fib (j + 1) : ℝ)) =
+          (q2 n : ℝ) *
+            ((q1 n k : ℝ) *
+              (psi - ∑ j ∈ rg (n - k), (1 : ℝ) / (Nat.fib (j + 1) : ℝ))) := by
       ring
     rw [hterm, hsplit, ← tsum_mul_left]
     congr 1
     refine tsum_congr (fun d => ?_)
     ring
   have hF_sum :
-      ∀ k ∈ Finset.range (n + 1),
-        Summable (fun d : ℕ => (coeffA n k : ℝ) / (Nat.fib (n + (d + 1) - k) : ℝ)) := by
+      ∀ k ∈ rg (n + 1),
+        Summable (fun d : ℕ => (q1 n k : ℝ) / (Nat.fib (n + (d + 1) - k) : ℝ)) := by
     intro k hk
     have hkn : k ≤ n := by
       rw [Finset.mem_range] at hk
@@ -917,20 +918,20 @@ lemma linear_form_eq_tail (n : ℕ) :
     have hs0 : Summable (fun d : ℕ => (1 : ℝ) / (Nat.fib (d + (n + 1 - k)) : ℝ)) :=
       (summable_nat_add_iff (f := fun j : ℕ => (1 : ℝ) / (Nat.fib j : ℝ)) (n + 1 - k)).mpr
         summable_inv_fib
-    have hs1 : Summable (fun d : ℕ => (coeffA n k : ℝ) * ((1 : ℝ) / (Nat.fib (d + (n + 1 - k)) : ℝ))) :=
-      hs0.mul_left (coeffA n k : ℝ)
+    have hs1 : Summable (fun d : ℕ => (q1 n k : ℝ) * ((1 : ℝ) / (Nat.fib (d + (n + 1 - k)) : ℝ))) :=
+      hs0.mul_left (q1 n k : ℝ)
     refine hs1.congr (fun d => ?_)
     have hidx : d + (n + 1 - k) = n + (d + 1) - k := by omega
     rw [hidx]
     ring
   rw [hdiff, ← Summable.tsum_finsetSum hF_sum]
   let g : ℕ → ℝ := fun d =>
-    ∑ k ∈ Finset.range (n + 1), (coeffA n k : ℝ) / (Nat.fib (n + (d + 1) - k) : ℝ)
+    ∑ k ∈ rg (n + 1), (q1 n k : ℝ) / (Nat.fib (n + (d + 1) - k) : ℝ)
   have hg : Summable g := by
     have haux :
         ∀ m : ℕ, m ≤ n + 1 →
           Summable (fun d : ℕ =>
-            ∑ k ∈ Finset.range m, (coeffA n k : ℝ) / (Nat.fib (n + (d + 1) - k) : ℝ)) := by
+            ∑ k ∈ rg m, (q1 n k : ℝ) / (Nat.fib (n + (d + 1) - k) : ℝ)) := by
       intro m hm
       induction m with
       | zero =>
@@ -940,19 +941,19 @@ lemma linear_form_eq_tail (n : ℕ) :
         simp only [Finset.sum_range_succ]
         exact (ihm (by omega)).add (hF_sum m (Finset.mem_range.mpr (by omega)))
     exact haux (n + 1) (le_refl _)
-  change (prodFib n : ℝ) * ∑' d : ℕ, g d = _
+  change (q2 n : ℝ) * ∑' d : ℕ, g d = _
   rw [← hg.sum_add_tsum_nat_add n]
-  have hpref : ∑ d ∈ Finset.range n, g d = 0 := by
+  have hpref : ∑ d ∈ rg n, g d = 0 := by
     refine Finset.sum_eq_zero (fun d hd => ?_)
     rw [Finset.mem_range] at hd
     exact pade_ortho_zero n (d + 1) (by omega) (by omega)
   have htail :
-      (∑' s : ℕ, g (s + n)) = (-1 : ℝ) ^ n * ∑' s : ℕ, tailTerm n s := by
-    have hgs : ∀ s : ℕ, g (s + n) = (-1 : ℝ) ^ n * tailTerm n s := by
+      (∑' s : ℕ, g (s + n)) = (-1 : ℝ) ^ n * ∑' s : ℕ, q3 n s := by
+    have hgs : ∀ s : ℕ, g (s + n) = (-1 : ℝ) ^ n * q3 n s := by
       intro s
       have heq :
           g (s + n) =
-            ∑ k ∈ Finset.range (n + 1), (coeffA n k : ℝ) / (Nat.fib (2 * n + 1 + s - k) : ℝ) := by
+            ∑ k ∈ rg (n + 1), (q1 n k : ℝ) / (Nat.fib (2 * n + 1 + s - k) : ℝ) := by
         refine Finset.sum_congr rfl (fun k _ => ?_)
         rw [show n + (s + n + 1) - k = 2 * n + 1 + s - k by omega]
       rw [heq, pade_tail_eq n s]
@@ -979,28 +980,28 @@ private lemma fib_mul_le_pair (a : ℕ) :
     rw [h1, h2, Nat.add_mul]
     exact Nat.add_le_add ih.1 ih.2
 
-private lemma prodFib_pos (n : ℕ) : (0 : ℝ) < (prodFib n : ℝ) := by
-  unfold prodFib
+private lemma prodFib_pos (n : ℕ) : (0 : ℝ) < (q2 n : ℝ) := by
+  unfold q2
   push_cast
-  exact Finset.prod_pos (fun i _ => Nat.cast_pos.mpr (fib_succ_pos i))
+  exact Finset.prod_pos (fun i _ => Nat.cast_pos.mpr (q4 i))
 
-private lemma tailTerm_pos (n s : ℕ) : 0 < tailTerm n s := by
-  unfold tailTerm
+private lemma tailTerm_pos (n s : ℕ) : 0 < q3 n s := by
+  unfold q3
   refine div_pos ?_ ?_
-  · exact Finset.prod_pos (fun j _ => Nat.cast_pos.mpr (fib_succ_pos (s + j)))
+  · exact Finset.prod_pos (fun j _ => Nat.cast_pos.mpr (q4 (s + j)))
   · refine Finset.prod_pos (fun j _ => ?_)
     rw [show n + 1 + s + j = (n + s + j) + 1 by omega]
-    exact Nat.cast_pos.mpr (fib_succ_pos (n + s + j))
+    exact Nat.cast_pos.mpr (q4 (n + s + j))
 
 private lemma prodFib_mul_tailTerm_le (n s : ℕ) (hn : 1 ≤ n) :
-    (prodFib n : ℝ) * tailTerm n s ≤
+    (q2 n : ℝ) * q3 n s ≤
       (1 / (Nat.fib (n + 2) : ℝ)) * (1 / (Nat.fib (n + 1 + s) : ℝ)) := by
   let term : ℕ → ℝ := fun j =>
     (Nat.fib (j + 1) : ℝ) * (Nat.fib (s + j + 1) : ℝ) / (Nat.fib (n + 1 + s + (j + 1)) : ℝ)
   have h_rewrite :
-      (prodFib n : ℝ) * tailTerm n s =
-        (∏ j ∈ Finset.range n, term j) * (1 / (Nat.fib (n + 1 + s) : ℝ)) := by
-    unfold prodFib tailTerm
+      (q2 n : ℝ) * q3 n s =
+        (∏ j ∈ rg n, term j) * (1 / (Nat.fib (n + 1 + s) : ℝ)) := by
+    unfold q2 q3
     push_cast
     rw [Finset.prod_range_succ' (fun j => (Nat.fib (n + 1 + s + j) : ℝ)) n]
     simp only [Nat.add_zero]
@@ -1021,24 +1022,24 @@ private lemma prodFib_mul_tailTerm_le (n s : ℕ) (hn : 1 ≤ n) :
       exact_mod_cast hfm
     have hd1 : (0 : ℝ) < (Nat.fib (n + 1 + s + (j + 1)) : ℝ) := by
       rw [show n + 1 + s + (j + 1) = (n + 1 + s + j) + 1 by omega]
-      exact Nat.cast_pos.mpr (fib_succ_pos (n + 1 + s + j))
+      exact Nat.cast_pos.mpr (q4 (n + 1 + s + j))
     have hd2 : (0 : ℝ) < (Nat.fib (n + 2) : ℝ) :=
-      Nat.cast_pos.mpr (fib_succ_pos (n + 1))
+      Nat.cast_pos.mpr (q4 (n + 1))
     rw [div_le_div_iff₀ hd1 hd2]
     have hj_nn : (0 : ℝ) ≤ (Nat.fib (j + 1) : ℝ) := by positivity
     nlinarith
-  have hprod_le : (∏ j ∈ Finset.range n, term j) ≤ 1 / (Nat.fib (n + 2) : ℝ) := by
-    have hrange : Finset.range n = Finset.range ((n - 1) + 1) := by
+  have hprod_le : (∏ j ∈ rg n, term j) ≤ 1 / (Nat.fib (n + 2) : ℝ) := by
+    have hrange : rg n = rg ((n - 1) + 1) := by
       congr 1
       omega
     rw [hrange, Finset.prod_range_succ' term (n - 1)]
-    have hrest : (∏ k ∈ Finset.range (n - 1), term (k + 1)) ≤ 1 := by
+    have hrest : (∏ k ∈ rg (n - 1), term (k + 1)) ≤ 1 := by
       refine Finset.prod_le_one (fun k _ => hterm_nonneg (k + 1)) (fun k hk => ?_)
       rw [Finset.mem_range] at hk
       have hmono : (Nat.fib (k + 1 + 1) : ℝ) ≤ (Nat.fib (n + 2) : ℝ) := by
         exact_mod_cast Nat.fib_mono (by omega)
       have hd2 : (0 : ℝ) < (Nat.fib (n + 2) : ℝ) :=
-        Nat.cast_pos.mpr (fib_succ_pos (n + 1))
+        Nat.cast_pos.mpr (q4 (n + 1))
       calc
         term (k + 1) ≤ (Nat.fib (k + 1 + 1) : ℝ) / (Nat.fib (n + 2) : ℝ) := hterm_bound (k + 1)
         _ ≤ 1 := (div_le_one hd2).mpr hmono
@@ -1047,7 +1048,7 @@ private lemma prodFib_mul_tailTerm_le (n s : ℕ) (hn : 1 ≤ n) :
       simpa [Nat.fib_one] using hb
     have ht0_nn : 0 ≤ term 0 := hterm_nonneg 0
     calc
-      (∏ k ∈ Finset.range (n - 1), term (k + 1)) * term 0 ≤ 1 * term 0 :=
+      (∏ k ∈ rg (n - 1), term (k + 1)) * term 0 ≤ 1 * term 0 :=
         mul_le_mul_of_nonneg_right hrest ht0_nn
       _ = term 0 := one_mul _
       _ ≤ 1 / (Nat.fib (n + 2) : ℝ) := ht0
@@ -1066,23 +1067,23 @@ lemma linear_form_bounds (n : ℕ) (hn : 1 ≤ n) :
   have hupper_sum :
       Summable (fun s : ℕ => (1 / (Nat.fib (n + 2) : ℝ)) * (1 / (Nat.fib (n + 1 + s) : ℝ))) :=
     hshift_sum.mul_left (1 / (Nat.fib (n + 2) : ℝ))
-  have hprod_tail_sum : Summable (fun s : ℕ => (prodFib n : ℝ) * tailTerm n s) :=
+  have hprod_tail_sum : Summable (fun s : ℕ => (q2 n : ℝ) * q3 n s) :=
     hupper_sum.of_nonneg_of_le
       (fun s => mul_nonneg (le_of_lt (prodFib_pos n)) (le_of_lt (tailTerm_pos n s)))
       (fun s => prodFib_mul_tailTerm_le n s hn)
-  have hp_pos : (0 : ℝ) < (prodFib n : ℝ) := prodFib_pos n
-  have htail_sum : Summable (tailTerm n) := by
-    have hs := hprod_tail_sum.mul_left (prodFib n : ℝ)⁻¹
+  have hp_pos : (0 : ℝ) < (q2 n : ℝ) := prodFib_pos n
+  have htail_sum : Summable (q3 n) := by
+    have hs := hprod_tail_sum.mul_left (q2 n : ℝ)⁻¹
     refine hs.congr (fun s => ?_)
-    exact inv_mul_cancel_left₀ (ne_of_gt hp_pos) (tailTerm n s)
-  have htsum_pos : 0 < ∑' s : ℕ, tailTerm n s := by
+    exact inv_mul_cancel_left₀ (ne_of_gt hp_pos) (q3 n s)
+  have htsum_pos : 0 < ∑' s : ℕ, q3 n s := by
     rw [← htail_sum.sum_add_tsum_nat_add 1, Finset.sum_range_one]
-    have ht0 : 0 < tailTerm n 0 := tailTerm_pos n 0
-    have hrest : 0 ≤ ∑' s : ℕ, tailTerm n (s + 1) :=
+    have ht0 : 0 < q3 n 0 := tailTerm_pos n 0
+    have hrest : 0 ≤ ∑' s : ℕ, q3 n (s + 1) :=
       tsum_nonneg (fun s => le_of_lt (tailTerm_pos n (s + 1)))
     linarith
   have habs :
-      |(intP n : ℝ) * psi - (intQ n : ℝ)| = (prodFib n : ℝ) * ∑' s : ℕ, tailTerm n s := by
+      |(intP n : ℝ) * psi - (intQ n : ℝ)| = (q2 n : ℝ) * ∑' s : ℕ, q3 n s := by
     rw [linear_form_eq_tail n, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
       abs_of_pos hp_pos, abs_of_pos htsum_pos]
   refine ⟨?_, ?_⟩
@@ -1090,7 +1091,7 @@ lemma linear_form_bounds (n : ℕ) (hn : 1 ≤ n) :
     exact mul_pos hp_pos htsum_pos
   · rw [habs, ← tsum_mul_left]
     have hle1 :
-        (∑' s : ℕ, (prodFib n : ℝ) * tailTerm n s) ≤
+        (∑' s : ℕ, (q2 n : ℝ) * q3 n s) ≤
           ∑' s : ℕ, (1 / (Nat.fib (n + 2) : ℝ)) * (1 / (Nat.fib (n + 1 + s) : ℝ)) :=
       Summable.tsum_le_tsum (fun s => prodFib_mul_tailTerm_le n s hn) hprod_tail_sum hupper_sum
     have hsum1 : Summable (fun j : ℕ => (1 : ℝ) / (Nat.fib (j + 1) : ℝ)) :=
@@ -1098,10 +1099,10 @@ lemma linear_form_bounds (n : ℕ) (hn : 1 ≤ n) :
     have htail_le_psi : (∑' s : ℕ, (1 : ℝ) / (Nat.fib (n + 1 + s) : ℝ)) ≤ psi := by
       have hsplit :
           psi =
-            (∑ j ∈ Finset.range n, (1 : ℝ) / (Nat.fib (j + 1) : ℝ)) +
+            (∑ j ∈ rg n, (1 : ℝ) / (Nat.fib (j + 1) : ℝ)) +
               ∑' s : ℕ, (1 : ℝ) / (Nat.fib (s + n + 1) : ℝ) := by
         rw [psi_eq_tsum_succ, ← hsum1.sum_add_tsum_nat_add n]
-      have hpref_nn : 0 ≤ ∑ j ∈ Finset.range n, (1 : ℝ) / (Nat.fib (j + 1) : ℝ) :=
+      have hpref_nn : 0 ≤ ∑ j ∈ rg n, (1 : ℝ) / (Nat.fib (j + 1) : ℝ) :=
         Finset.sum_nonneg (fun j _ => by positivity)
       have htail_eq :
           (∑' s : ℕ, (1 : ℝ) / (Nat.fib (n + 1 + s) : ℝ)) =
@@ -1110,7 +1111,7 @@ lemma linear_form_bounds (n : ℕ) (hn : 1 ≤ n) :
         rw [show n + 1 + s = s + n + 1 by omega]
       linarith
     calc
-      (∑' s : ℕ, (prodFib n : ℝ) * tailTerm n s) ≤
+      (∑' s : ℕ, (q2 n : ℝ) * q3 n s) ≤
           ∑' s : ℕ, (1 / (Nat.fib (n + 2) : ℝ)) * (1 / (Nat.fib (n + 1 + s) : ℝ)) := hle1
       _ = (1 / (Nat.fib (n + 2) : ℝ)) * ∑' s : ℕ, (1 : ℝ) / (Nat.fib (n + 1 + s) : ℝ) :=
           tsum_mul_left

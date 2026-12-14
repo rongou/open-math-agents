@@ -1,337 +1,155 @@
 import OMAStatements.S_mo_363869
-import Mathlib
 
-namespace OMA.S_mo_363869
+namespace OMA.PartitionSensing
 
-private def matA : Matrix (Fin 3) (Fin 4) ℝ :=
-  !![1, 0, 0, -1; 0, 1, 0, -1; 0, 0, 1, -1]
+open Finset
+open OMA.S_mo_363869
 
-private noncomputable def decodeA (y : Fin 3 → ℝ) : Fin 4 → Fin 2 :=
-  if y 2 = 0 ∨ y 0 = y 1 then ![0, 1, 0, 1] else ![0, 0, 1, 1]
-
-private lemma support_ncard_eq_card {d : ℕ} (x : Fin d → ℝ) :
-    (Function.support x).ncard =
-      ((Finset.univ : Finset (Fin d)).filter (fun i => x i ≠ 0)).card := by
+private noncomputable def supportSet (x : Fin 4 → ℝ) : Finset (Fin 4) := by
   classical
-  rw [Set.ncard_eq_toFinset_card']
-  congr 1
-  ext i
-  simp [Function.mem_support]
+  exact univ.filter (fun i => x i ≠ 0)
 
-private lemma support_ncard_fin4 (x : Fin 4 → ℝ) :
-    (Function.support x).ncard =
-      (if x 0 ≠ 0 then 1 else 0) + (if x 1 ≠ 0 then 1 else 0) +
-      (if x 2 ≠ 0 then 1 else 0) + (if x 3 ≠ 0 then 1 else 0) := by
-  rw [support_ncard_eq_card, Finset.card_filter, Fin.sum_univ_four]
+private lemma mem_supportSet {x : Fin 4 → ℝ} {i : Fin 4} :
+    i ∈ supportSet x ↔ x i ≠ 0 := by
+  classical
+  simp [supportSet]
 
-private lemma matA_mulVec (x : Fin 4 → ℝ) :
-    matA.mulVec x 0 = x 0 - x 3 ∧
-    matA.mulVec x 1 = x 1 - x 3 ∧
-    matA.mulVec x 2 = x 2 - x 3 := by
-  refine ⟨?_, ?_, ?_⟩ <;>
-  · simp [matA, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
-    ring
-
-private lemma unique_color_of_pair (x : Fin 4 → ℝ) (f : Fin 4 → Fin 2)
-    (i0 i1 : Fin 4)
-    (hi0 : x i0 ≠ 0) (hi1 : x i1 ≠ 0)
-    (hother : ∀ i : Fin 4, i ≠ i0 → i ≠ i1 → x i = 0)
-    (hf0 : f i0 = 0) (hf1 : f i1 = 1) :
-    ∀ c : Fin 2, ∃! i : Fin 4, x i ≠ 0 ∧ f i = c := by
-  intro c
-  fin_cases c
-  · refine ⟨i0, ⟨hi0, hf0⟩, ?_⟩
-    intro i ⟨hxi, hfi⟩
-    by_contra hne
-    have hne1 : i ≠ i1 := by
-      intro h
-      subst h
-      rw [hf1] at hfi
-      exact absurd hfi (by decide)
-    exact hxi (hother i hne hne1)
-  · refine ⟨i1, ⟨hi1, hf1⟩, ?_⟩
-    intro i ⟨hxi, hfi⟩
-    by_contra hne
-    have hne0 : i ≠ i0 := by
-      intro h
-      subst h
-      rw [hf0] at hfi
-      exact absurd hfi (by decide)
-    exact hxi (hother i hne0 hne)
-
-private lemma allowsPartition_matA : AllowsPartition 2 matA := by
-  refine ⟨decodeA, ?_⟩
-  intro x hx
-  rw [ExactlySparse, support_ncard_fin4] at hx
-  obtain ⟨hy0, hy1, hy2⟩ := matA_mulVec x
-  by_cases h0 : x 0 = 0 <;> by_cases h1 : x 1 = 0 <;>
-  by_cases h2 : x 2 = 0 <;> by_cases h3 : x 3 = 0
-  · simp [h0, h1, h2, h3] at hx
-  · simp [h0, h1, h2, h3] at hx
-  · simp [h0, h1, h2, h3] at hx
-  · have hdec : decodeA (matA.mulVec x) = ![0, 1, 0, 1] := by
-      simp [decodeA, hy0, hy1, h0, h1]
-    rw [hdec]
-    refine unique_color_of_pair x ![0, 1, 0, 1] 2 3 h2 h3 ?_ (by decide) (by decide)
-    intro i hi2 hi3
-    fin_cases i <;> simp_all
-  · simp [h0, h1, h2, h3] at hx
-  · have hdec : decodeA (matA.mulVec x) = ![0, 0, 1, 1] := by
-      have hcond : ¬ (matA.mulVec x 2 = 0 ∨ matA.mulVec x 0 = matA.mulVec x 1) := by
-        rw [hy0, hy1, hy2, h0, h2]
-        exact not_or.mpr ⟨fun h => h3 (by linarith), fun h => h1 (by linarith)⟩
-      simp [decodeA, hcond]
-    rw [hdec]
-    refine unique_color_of_pair x ![0, 0, 1, 1] 1 3 h1 h3 ?_ (by decide) (by decide)
-    intro i hi1 hi3
-    fin_cases i <;> simp_all
-  · have hdec : decodeA (matA.mulVec x) = ![0, 0, 1, 1] := by
-      have hcond : ¬ (matA.mulVec x 2 = 0 ∨ matA.mulVec x 0 = matA.mulVec x 1) := by
-        rw [hy0, hy1, hy2, h0, h3]
-        exact not_or.mpr ⟨fun h => h2 (by linarith), fun h => h1 (by linarith)⟩
-      simp [decodeA, hcond]
-    rw [hdec]
-    refine unique_color_of_pair x ![0, 0, 1, 1] 1 2 h1 h2 ?_ (by decide) (by decide)
-    intro i hi1 hi2
-    fin_cases i <;> simp_all
-  · simp [h0, h1, h2, h3] at hx
-  · simp [h0, h1, h2, h3] at hx
-  · have hdec : decodeA (matA.mulVec x) = ![0, 0, 1, 1] := by
-      have hcond : ¬ (matA.mulVec x 2 = 0 ∨ matA.mulVec x 0 = matA.mulVec x 1) := by
-        rw [hy0, hy1, hy2, h1, h2]
-        exact not_or.mpr ⟨fun h => h3 (by linarith), fun h => h0 (by linarith)⟩
-      simp [decodeA, hcond]
-    rw [hdec]
-    refine unique_color_of_pair x ![0, 0, 1, 1] 0 3 h0 h3 ?_ (by decide) (by decide)
-    intro i hi0 hi3
-    fin_cases i <;> simp_all
-  · have hdec : decodeA (matA.mulVec x) = ![0, 0, 1, 1] := by
-      have hcond : ¬ (matA.mulVec x 2 = 0 ∨ matA.mulVec x 0 = matA.mulVec x 1) := by
-        rw [hy0, hy1, hy2, h1, h3]
-        exact not_or.mpr ⟨fun h => h2 (by linarith), fun h => h0 (by linarith)⟩
-      simp [decodeA, hcond]
-    rw [hdec]
-    refine unique_color_of_pair x ![0, 0, 1, 1] 0 2 h0 h2 ?_ (by decide) (by decide)
-    intro i hi0 hi2
-    fin_cases i <;> simp_all
-  · simp [h0, h1, h2, h3] at hx
-  · have hdec : decodeA (matA.mulVec x) = ![0, 1, 0, 1] := by
-      simp [decodeA, hy2, h2, h3]
-    rw [hdec]
-    refine unique_color_of_pair x ![0, 1, 0, 1] 0 1 h0 h1 ?_ (by decide) (by decide)
-    intro i hi0 hi1
-    fin_cases i <;> simp_all
-  · simp [h0, h1, h2, h3] at hx
-  · simp [h0, h1, h2, h3] at hx
-  · simp [h0, h1, h2, h3] at hx
-
-private lemma pair_sparse (x : Fin 4 → ℝ) (i j : Fin 4) (hij : i ≠ j)
-    (hi : x i ≠ 0) (hj : x j ≠ 0) (hother : ∀ k : Fin 4, k ≠ i → k ≠ j → x k = 0) :
-    ExactlySparse 2 x := by
-  rw [ExactlySparse, support_ncard_eq_card]
-  have hfilt : (Finset.univ.filter (fun k : Fin 4 => x k ≠ 0)) = {i, j} := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-      Finset.mem_singleton]
-    constructor
-    · intro hxk
-      by_contra h
-      have h' := not_or.mp h
-      exact hxk (hother k h'.1 h'.2)
-    · rintro (rfl | rfl) <;> assumption
-  rw [hfilt, Finset.card_pair hij]
-
-private lemma exists_sparse_diff (v : Fin 4 → ℝ) (hv : v ≠ 0) :
-    ∃ x y : Fin 4 → ℝ, ExactlySparse 2 x ∧ ExactlySparse 2 y ∧ x ≠ y ∧ x - y = v := by
-  set s : Finset (Fin 4) := Finset.univ.filter (fun i => v i ≠ 0)
-  have hs_ne : s.Nonempty := by
-    by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty] at h
-    apply hv
+private lemma sparse_iff (x : Fin 4 → ℝ) : ExactlySparse 2 x ↔ (supportSet x).card = 2 := by
+  have he : (supportSet x : Set (Fin 4)) = Function.support x := by
     ext i
-    have hi : i ∉ s := by rw [h]; exact Finset.notMem_empty i
-    simp [s] at hi
-    exact hi
-  have hs_pos : 1 ≤ s.card := Finset.one_le_card.mpr hs_ne
-  have hs_le : s.card ≤ 4 := by
-    simpa using s.card_le_univ
-  have hcard : s.card = 1 ∨ s.card = 2 ∨ s.card = 3 ∨ s.card = 4 := by omega
-  rcases hcard with hc1 | hc2 | hc3 | hc4
-  · obtain ⟨a, ha⟩ := Finset.card_eq_one.mp hc1
-    have hva : v a ≠ 0 := by
-      have : a ∈ s := by rw [ha]; simp
-      exact (Finset.mem_filter.mp this).2
-    let b : Fin 4 := if a = 0 then 1 else 0
-    have hab : a ≠ b := by
-      dsimp [b]
-      split_ifs with h <;> simp [h]
-    let t : ℝ := if v a = -1 then 2 else 1
-    have ht0 : t ≠ 0 := by
-      dsimp [t]
-      split_ifs <;> norm_num
-    have hvt0 : v a + t ≠ 0 := by
-      dsimp [t]
-      split_ifs with h
-      · linarith
-      · intro heq; exact h (by linarith)
-    let x : Fin 4 → ℝ := fun i => if i = a then v a + t else if i = b then 1 else 0
-    let y : Fin 4 → ℝ := fun i => if i = a then t else if i = b then 1 else 0
-    refine ⟨x, y, ?_, ?_, ?_, ?_⟩
-    · refine pair_sparse x a b hab ?_ ?_ ?_
-      · simp [x, hvt0]
-      · simp [x, hab.symm]
-      · intro k hka hkb; simp [x, hka, hkb]
-    · refine pair_sparse y a b hab ?_ ?_ ?_
-      · simp [y, ht0]
-      · simp [y, hab.symm]
-      · intro k hka hkb; simp [y, hka, hkb]
-    · intro hxy
-      have h1 : x a = y a := congrFun hxy a
-      simp [x, y] at h1
-      exact hva h1
-    · ext i
-      by_cases hia : i = a
-      · subst hia; simp [x, y]
-      · have hvi : v i = 0 := by
-          have : i ∉ s := by rw [ha]; simp [hia]
-          simpa [s] using this
-        by_cases hib : i = b
-        · subst hib; simp [x, y, hia, hvi]
-        · simp [x, y, hia, hib, hvi]
-  · obtain ⟨a, b, hab, hsab⟩ := Finset.card_eq_two.mp hc2
-    have hva : v a ≠ 0 := by
-      have : a ∈ s := by rw [hsab]; simp
-      exact (Finset.mem_filter.mp this).2
-    have hvb : v b ≠ 0 := by
-      have : b ∈ s := by rw [hsab]; simp
-      exact (Finset.mem_filter.mp this).2
-    have hlt : s.card < (Finset.univ : Finset (Fin 4)).card := by simp [hc2]
-    obtain ⟨c, -, hcs⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
-    have hca : c ≠ a := by
-      intro h; subst h; exact hcs (by rw [hsab]; simp)
-    have hcb : c ≠ b := by
-      intro h; subst h; exact hcs (by rw [hsab]; simp)
-    let x : Fin 4 → ℝ := fun i => if i = a then v a else if i = c then 1 else 0
-    let y : Fin 4 → ℝ := fun i => if i = b then -v b else if i = c then 1 else 0
-    refine ⟨x, y, ?_, ?_, ?_, ?_⟩
-    · refine pair_sparse x a c hca.symm ?_ ?_ ?_
-      · simp [x, hva]
-      · simp [x, hca]
-      · intro k hka hkc; simp [x, hka, hkc]
-    · refine pair_sparse y b c hcb.symm ?_ ?_ ?_
-      · simp [y, hvb]
-      · simp [y, hcb]
-      · intro k hkb hkc; simp [y, hkb, hkc]
-    · intro hxy
-      have h1 : x a = y a := congrFun hxy a
-      simp [x, y, hab, hca.symm] at h1
-      exact hva h1
-    · ext i
-      by_cases hia : i = a
-      · subst hia; simp [x, y, hab, hca.symm]
-      · by_cases hib : i = b
-        · subst hib; simp [x, y, hia, hcb.symm]
-        · have hvi : v i = 0 := by
-            have : i ∉ s := by rw [hsab]; simp [hia, hib]
-            simpa [s] using this
-          by_cases hic : i = c
-          · subst hic; simp [x, y, hia, hib, hvi]
-          · simp [x, y, hia, hib, hic, hvi]
-  · obtain ⟨a, b, c, hab, hac, hbc, hsabc⟩ := Finset.card_eq_three.mp hc3
-    have hva : v a ≠ 0 := by
-      have : a ∈ s := by rw [hsabc]; simp
-      exact (Finset.mem_filter.mp this).2
-    have hvc : v c ≠ 0 := by
-      have : c ∈ s := by rw [hsabc]; simp
-      exact (Finset.mem_filter.mp this).2
-    let t : ℝ := if v b = -1 then 2 else 1
-    have ht0 : t ≠ 0 := by
-      dsimp [t]
-      split_ifs <;> norm_num
-    have hvt0 : v b + t ≠ 0 := by
-      dsimp [t]
-      split_ifs with h
-      · linarith
-      · intro heq; exact h (by linarith)
-    let x : Fin 4 → ℝ := fun i => if i = a then v a else if i = b then v b + t else 0
-    let y : Fin 4 → ℝ := fun i => if i = b then t else if i = c then -v c else 0
-    refine ⟨x, y, ?_, ?_, ?_, ?_⟩
-    · refine pair_sparse x a b hab ?_ ?_ ?_
-      · simp [x, hva]
-      · simp [x, hab.symm, hvt0]
-      · intro k hka hkb; simp [x, hka, hkb]
-    · refine pair_sparse y b c hbc ?_ ?_ ?_
-      · simp [y, ht0]
-      · simp [y, hbc.symm, hvc]
-      · intro k hkb hkc; simp [y, hkb, hkc]
-    · intro hxy
-      have h1 : x a = y a := congrFun hxy a
-      simp [x, y, hab, hac] at h1
-      exact hva h1
-    · ext i
-      by_cases hia : i = a
-      · subst hia; simp [x, y, hab, hac]
-      · by_cases hib : i = b
-        · subst hib; simp [x, y, hia]
-        · by_cases hic : i = c
-          · subst hic; simp [x, y, hia, hib]
-          · have hvi : v i = 0 := by
-              have : i ∉ s := by rw [hsabc]; simp [hia, hib, hic]
-              simpa [s] using this
-            simp [x, y, hia, hib, hic, hvi]
-  · have hs_univ : s = Finset.univ := Finset.eq_univ_of_card s (by simpa using hc4)
-    have hvall : ∀ i : Fin 4, v i ≠ 0 := by
-      intro i
-      have : i ∈ s := by rw [hs_univ]; exact Finset.mem_univ i
-      exact (Finset.mem_filter.mp this).2
-    let x : Fin 4 → ℝ := ![v 0, v 1, 0, 0]
-    let y : Fin 4 → ℝ := ![0, 0, -v 2, -v 3]
-    refine ⟨x, y, ?_, ?_, ?_, ?_⟩
-    · refine pair_sparse x 0 1 (by decide) ?_ ?_ ?_
-      · simp [x, hvall 0]
-      · simp [x, hvall 1]
-      · intro k hk0 hk1; fin_cases k <;> simp_all [x]
-    · refine pair_sparse y 2 3 (by decide) ?_ ?_ ?_
-      · simp [y, hvall 2]
-      · simp [y, hvall 3]
-      · intro k hk2 hk3; fin_cases k <;> simp_all [y]
-    · intro hxy
-      have h1 : x 0 = y 0 := congrFun hxy 0
-      simp [x, y] at h1
-      exact hvall 0 h1
-    · ext i
-      fin_cases i <;> simp [x, y]
+    exact mem_supportSet
+  rw [ExactlySparse, ← he, Set.ncard_coe_finset]
 
-private lemma not_allowsRecovery (r : ℕ) (hr : r ≤ 3) (B : Matrix (Fin r) (Fin 4) ℝ) :
-    ¬ AllowsRecovery 2 B := by
-  intro hrec
-  have hnotinj : ¬ Function.Injective B.mulVecLin := by
-    intro hinj
-    have hle := LinearMap.finrank_le_finrank_of_injective hinj
-    rw [Module.finrank_fin_fun, Module.finrank_fin_fun] at hle
+private lemma color_pair :
+    ∀ P : Finset (Fin 4), P.card = 2 →
+      ∃ c : Fin 4 → Fin 2, ∀ Q : Finset (Fin 4), Q.card = 2 →
+        (Q = P ∨ P ∪ Q = univ) → ∀ a : Fin 2, (Q.filter (fun i => c i = a)).card = 1 := by
+  decide
+
+private def measurement : Matrix (Fin 3) (Fin 4) ℝ :=
+  fun i j => if i.val = j.val then 1 else if j.val = 3 then -1 else 0
+
+private lemma constant_difference {x z : Fin 4 → ℝ}
+    (h : measurement.mulVec x = measurement.mulVec z) (i : Fin 4) :
+    x i - z i = x 3 - z 3 := by
+  have h₀ := congrFun h 0
+  have h₁ := congrFun h 1
+  have h₂ := congrFun h 2
+  norm_num [measurement, Matrix.mulVec, dotProduct, Fin.sum_univ_four] at h₀ h₁ h₂
+  fin_cases i
+  · change x 0 - z 0 = x 3 - z 3
+    linarith
+  · change x 1 - z 1 = x 3 - z 3
+    linarith
+  · change x 2 - z 2 = x 3 - z 3
+    linarith
+  · rfl
+
+private lemma full_or_equal {x z : Fin 4 → ℝ}
+    (h : measurement.mulVec x = measurement.mulVec z) :
+    supportSet x = supportSet z ∨ supportSet z ∪ supportSet x = univ := by
+  by_cases he : x = z
+  · exact Or.inl (congrArg supportSet he)
+  · right
+    apply eq_univ_iff_forall.mpr
+    intro i
+    rw [mem_union, mem_supportSet, mem_supportSet]
+    by_contra! hs
+    have hi : x 3 - z 3 = 0 := by
+      simpa [hs.1, hs.2] using (constant_difference h i).symm
+    apply he
+    funext j
+    exact sub_eq_zero.mp ((constant_difference h j).trans hi)
+
+private lemma pointwise_decoder :
+    ∀ y : Fin 3 → ℝ, ∃ c : Fin 4 → Fin 2, ∀ x : Fin 4 → ℝ,
+      ExactlySparse 2 x → measurement.mulVec x = y →
+      ∀ a : Fin 2, ∃! i : Fin 4, x i ≠ 0 ∧ c i = a := by
+  classical
+  intro y
+  by_cases h : ∃ z : Fin 4 → ℝ, ExactlySparse 2 z ∧ measurement.mulVec z = y
+  · obtain ⟨z, hz, he⟩ := h
+    obtain ⟨c, hc⟩ := color_pair (supportSet z) ((sparse_iff z).mp hz)
+    refine ⟨c, fun x hx hd a => ?_⟩
+    obtain ⟨i, hi⟩ := card_eq_one.mp
+      (hc (supportSet x) ((sparse_iff x).mp hx) (full_or_equal (hd.trans he.symm)) a)
+    have him : i ∈ (supportSet x).filter (fun j => c j = a) := by
+      rw [hi]
+      exact mem_singleton_self _
+    have hit := mem_filter.mp him
+    refine ⟨i, ⟨mem_supportSet.mp hit.1, hit.2⟩, ?_⟩
+    intro j hj
+    have hjm : j ∈ (supportSet x).filter (fun k => c k = a) :=
+      mem_filter.mpr ⟨mem_supportSet.mpr hj.1, hj.2⟩
+    rw [hi] at hjm
+    exact mem_singleton.mp hjm
+  · exact ⟨fun _ => 0, fun x hx he _ => (h ⟨x, hx, he⟩).elim⟩
+
+private lemma partition_possible : AllowsPartition 2 measurement := by
+  classical
+  choose c hc using pointwise_decoder
+  exact ⟨c, fun x hx => hc (measurement.mulVec x) x hx rfl⟩
+
+private lemma split_support :
+    ∀ B : Finset (Fin 4),
+      ∃ X Y : Finset (Fin 4), X.card = 2 ∧ Y.card = 2 ∧
+        ∀ i : Fin 4, ((i ∈ X ∧ i ∉ Y) → i ∈ B) ∧
+          ((i ∈ Y ∧ i ∉ X) → i ∈ B) ∧ (i ∈ B → i ∈ X ∨ i ∈ Y) := by
+  decide
+
+private lemma add_sparse (v : Fin 4 → ℝ) :
+    ∃ q : Fin 4 → ℝ, ExactlySparse 2 q ∧ ExactlySparse 2 (v + q) := by
+  classical
+  obtain ⟨X, Y, hX, hY, h⟩ := split_support (supportSet v)
+  let q := fun i : Fin 4 => if i ∈ Y then
+    if i ∈ X then |v i| + 1 else -v i else 0
+  have q_support : supportSet q = Y := by
+    ext i
+    rw [mem_supportSet]
+    by_cases hiY : i ∈ Y
+    · by_cases hiX : i ∈ X
+      · have hp : 0 < |v i| + 1 := by positivity
+        simp [q, hiY, hiX, ne_of_gt hp]
+      · have hv := mem_supportSet.mp ((h i).2.1 ⟨hiY, hiX⟩)
+        simp [q, hiY, hiX, hv]
+    · simp [q, hiY]
+  have sum_support : supportSet (v + q) = X := by
+    ext i
+    rw [mem_supportSet]
+    by_cases hiX : i ∈ X <;> by_cases hiY : i ∈ Y
+    · have hp : 0 < v i + (|v i| + 1) := by linarith [neg_abs_le (v i)]
+      simp [q, hiX, hiY, ne_of_gt hp]
+    · have hv := mem_supportSet.mp ((h i).1 ⟨hiX, hiY⟩)
+      simp [q, hiX, hiY, hv]
+    · simp [q, hiX, hiY]
+    · have hz : v i = 0 := by
+        by_contra hv
+        exact ((h i).2.2 (mem_supportSet.mpr hv)).elim hiX hiY
+      simp [q, hiX, hiY, hz]
+  exact ⟨q, (sparse_iff q).mpr (q_support.symm ▸ hY),
+    (sparse_iff (v + q)).mpr (sum_support.symm ▸ hX)⟩
+
+private lemma recovery_impossible (r : ℕ) (hr : r ≤ 3)
+    (A : Matrix (Fin r) (Fin 4) ℝ) : ¬ AllowsRecovery 2 A := by
+  intro h
+  let f := Matrix.mulVecLin A
+  have hdim : Module.finrank ℝ (Fin r → ℝ) < Module.finrank ℝ (Fin 4 → ℝ) := by
+    simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
     omega
-  rw [Function.Injective] at hnotinj
-  push Not at hnotinj
-  obtain ⟨u, w, hBuw, hne⟩ := hnotinj
-  have hv0 : u - w ≠ 0 := sub_ne_zero.mpr hne
-  have hBv : B.mulVec (u - w) = 0 := by
-    calc
-      B.mulVec (u - w) = B.mulVecLin (u - w) := rfl
-      _ = B.mulVecLin u - B.mulVecLin w := map_sub B.mulVecLin u w
-      _ = 0 := sub_eq_zero.mpr hBuw
-  obtain ⟨x, y, hx, hy, hxy, hdiff⟩ := exists_sparse_diff (u - w) hv0
-  have hBxy : B.mulVec x = B.mulVec y := by
-    apply sub_eq_zero.mp
-    calc
-      B.mulVec x - B.mulVec y = B.mulVecLin x - B.mulVecLin y := rfl
-      _ = B.mulVecLin (x - y) := (map_sub B.mulVecLin x y).symm
-      _ = B.mulVec (u - w) := by rw [hdiff]; rfl
-      _ = 0 := hBv
-  exact hxy (hrec hx hy hBxy)
+  obtain ⟨v, hv, hnz⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (LinearMap.ker_ne_bot_of_finrank_lt (f := f) hdim)
+  have hv' : f v = 0 := hv
+  obtain ⟨q, hq, hp⟩ := add_sparse v
+  have he : A.mulVec (v + q) = A.mulVec q := by
+    change f (v + q) = f q
+    rw [map_add, hv', zero_add]
+  have hzero : v + q = (0 : Fin 4 → ℝ) + q := by
+    simpa only [zero_add] using h hp hq he
+  exact hnz (add_right_cancel hzero)
 
-end OMA.S_mo_363869
+end OMA.PartitionSensing
 
 theorem OMA.solution : type_of% @OMA.S_mo_363869.main := by
-  refine ⟨2, 4, 3, by omega, by omega, by omega,
-    ⟨OMA.S_mo_363869.matA, OMA.S_mo_363869.allowsPartition_matA⟩,
-    OMA.S_mo_363869.not_allowsRecovery⟩
+  exact ⟨2, 4, 3, by decide, by decide, by decide,
+    ⟨OMA.PartitionSensing.measurement, OMA.PartitionSensing.partition_possible⟩,
+    OMA.PartitionSensing.recovery_impossible⟩

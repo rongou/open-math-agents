@@ -5,33 +5,22 @@ import Mathlib
 -- Differential equations as in incumbent d7347cbc4f4dcc9a4e2aa23e57cfd9f38f377120.
 open PowerSeries Finset OMA.S_oeis_a001518
 
-private theorem const (V : PowerSeries ℚ) (h : derivative ℚ V = 0)
-    (h0 : coeff 0 V=0) : V=0 := by
-  ext (_ | n)
-  · simpa using h0
-  · have e := congrArg (coeff n) h
-    rw [coeff_derivative,map_zero] at e
-    exact (mul_eq_zero.mp e).resolve_right (by positivity)
-
 private theorem square (N D G : PowerSeries ℚ)
     (hD : derivative ℚ D=N)
     (hN : derivative ℚ N=3*N+D+6*(X*derivative ℚ N))
     (hG : derivative ℚ G=3*G+6*(X*derivative ℚ G))
     (h0 : constantCoeff N=1) (h1 : constantCoeff D=1) (h2 : constantCoeff G=1) : N=G*D := by
-  have d3 : derivative ℚ (3 : PowerSeries ℚ)=0 := by simp [←map_ofNat C 3]
   have d6 : derivative ℚ (6 : PowerSeries ℚ)=0 := by simp [←map_ofNat C 6]
-  have a : (1-6*X)*N*N-D*D=0 := by
-    apply const
-    · simp only [map_sub,Derivation.leibniz,smul_eq_mul,derivative_one,d6,derivative_X,hD]
-      linear_combination 2*N*hN
-    · rw [coeff_zero_eq_constantCoeff_apply]
-      simp [h0,h1]
-  have b : (1-6*X)*G*G-1=0 := by
-    apply const
-    · simp only [map_sub,Derivation.leibniz,smul_eq_mul,derivative_one,d6,derivative_X]
-      linear_combination 2*G*hG
-    · rw [coeff_zero_eq_constantCoeff_apply]
-      simp [h2]
+  have a : (1 - 6 * X) * N * N = D * D := by
+    apply PowerSeries.derivative.ext
+    · simp only [map_sub, Derivation.leibniz, smul_eq_mul, derivative_one, d6, derivative_X, hD]
+      linear_combination 2 * N * hN
+    · simp [h0, h1]
+  have b : (1 - 6 * X) * G * G = 1 := by
+    apply PowerSeries.derivative.ext
+    · simp only [map_sub, Derivation.leibniz, smul_eq_mul, derivative_one, d6, derivative_X]
+      linear_combination 2 * G * hG
+    · simp [h2]
   have c : (N-G*D)*(N+G*D)=0 := by
     linear_combination G^2*a-N^2*b
   rcases mul_eq_zero.mp c with h|h

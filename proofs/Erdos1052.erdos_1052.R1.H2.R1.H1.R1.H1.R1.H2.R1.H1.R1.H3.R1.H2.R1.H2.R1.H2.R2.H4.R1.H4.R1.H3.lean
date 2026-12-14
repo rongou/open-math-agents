@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R1.H4.R1.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R1.H4.R1
--- Credit: @ReSparkOS
 -- The class is empty, so A = 0 works: a is an odd multiple of 1448, so 2^1448 + 1 divides 2^a + 1.
 -- Forced simple primes of n: 314001128134468111824455232504871308929 (prime factor of 2^1448 + 1); 2790019 <- 314001128134468111824455232504871308929 (prime factor of 2^1448 + 1).
 -- Contradiction: 5 divides both 314001128134468111824455232504871308929 + 1 and 2790019 + 1, while every odd prime other than 3 occurs
@@ -13,44 +12,33 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
-theorem pratt_bin {M : Type*} [Monoid M] (n : ℕ) (a : M) : npowBinRec n a = a ^ n := by
-  induction n with
-  | zero => simp [npowBinRec_zero]
-  | succ n ih => rw [npowBinRec_succ, ih, pow_succ]
+theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
+    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
+  refine lucas_primality p a h1 fun q hq hd => ?_
+  obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
+  rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
+  exact h2 x hx
 
-/-- Lucas primality test with the modular powers computed by repeated squaring. -/
-theorem pratt (p w : ℕ) (f : List ({q : ℕ // q.Prime} × ℕ))
-    (hf : (f.map fun x => (x.1 : ℕ) ^ x.2).prod = p - 1)
-    (h : npowBinRec (p - 1) (w : ZMod p) = 1 ∧
-      f.all (fun x => decide (npowBinRec ((p - 1) / x.1) (w : ZMod p) ≠ 1)) = true) : p.Prime := by
-  refine lucas_primality p w (by rw [← pratt_bin]; exact h.1) fun q hq hd => ?_
-  rw [← hf] at hd
-  obtain ⟨b, hb, hdiv⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  obtain ⟨⟨⟨r, hr⟩, e⟩, hme, rfl⟩ := List.mem_map.mp hb
-  obtain rfl := (Nat.prime_dvd_prime_iff_eq hq hr).mp (hq.dvd_of_dvd_pow hdiv)
-  rw [← pratt_bin]
-  exact of_decide_eq_true (List.all_eq_true.mp h.2 _ hme)
+theorem prime_54788053 : Nat.Prime 54788053 :=
+  lcert 5 [2, 2, 3, 11, 415061] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem prime_54788053 : Nat.Prime 54788053 := pratt _ 5 [(⟨2, by norm_num⟩, 2), (⟨3, by norm_num⟩, 1), (⟨11, by norm_num⟩, 1), (⟨415061, by norm_num⟩, 1)] (by decide) (by decide)
+theorem prime_328728319 : Nat.Prime 328728319 :=
+  lcert 3 [2, 3, 54788053] (by norm_num) (by reduce_mod_char) (by simp [prime_54788053] <;> norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem prime_328728319 : Nat.Prime 328728319 := pratt _ 3 [(⟨2, by norm_num⟩, 1), (⟨3, by norm_num⟩, 1), (⟨_, prime_54788053⟩, 1)] (by decide) (by decide)
+theorem prime_7889479657 : Nat.Prime 7889479657 :=
+  lcert 5 [2, 2, 2, 3, 328728319] (by norm_num) (by reduce_mod_char) (by simp [prime_328728319] <;> norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem prime_7889479657 : Nat.Prime 7889479657 := pratt _ 5 [(⟨2, by norm_num⟩, 3), (⟨3, by norm_num⟩, 1), (⟨_, prime_328728319⟩, 1)] (by decide) (by decide)
+theorem prime_20481089189573 : Nat.Prime 20481089189573 :=
+  lcert 2 [2, 2, 11, 59, 7889479657] (by norm_num) (by reduce_mod_char) (by simp [prime_7889479657] <;> norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem prime_20481089189573 : Nat.Prime 20481089189573 := pratt _ 2 [(⟨2, by norm_num⟩, 2), (⟨11, by norm_num⟩, 1), (⟨59, by norm_num⟩, 1), (⟨_, prime_7889479657⟩, 1)] (by decide) (by decide)
+theorem prime_1869149729 : Nat.Prime 1869149729 :=
+  lcert 3 [2, 2, 2, 2, 2, 17, 53, 241, 269] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem prime_1869149729 : Nat.Prime 1869149729 := pratt _ 3 [(⟨2, by norm_num⟩, 5), (⟨17, by norm_num⟩, 1), (⟨53, by norm_num⟩, 1), (⟨241, by norm_num⟩, 1), (⟨269, by norm_num⟩, 1)] (by decide) (by decide)
+theorem prime_2692629810207157 : Nat.Prime 2692629810207157 :=
+  lcert 2 [2, 2, 3, 120047, 1869149729] (by norm_num) (by reduce_mod_char) (by simp [prime_1869149729] <;> norm_num) (by simp; reduce_mod_char; decide)
 
-set_option maxRecDepth 16384 in
-theorem prime_2692629810207157 : Nat.Prime 2692629810207157 := pratt _ 2 [(⟨2, by norm_num⟩, 2), (⟨3, by norm_num⟩, 1), (⟨120047, by norm_num⟩, 1), (⟨_, prime_1869149729⟩, 1)] (by decide) (by decide)
-
-set_option maxRecDepth 16384 in
-theorem prime_314001128134468111824455232504871308929 : Nat.Prime 314001128134468111824455232504871308929 := pratt _ 3 [(⟨2, by norm_num⟩, 7), (⟨53, by norm_num⟩, 1), (⟨181, by norm_num⟩, 1), (⟨4637, by norm_num⟩, 1), (⟨_, prime_20481089189573⟩, 1), (⟨_, prime_2692629810207157⟩, 1)] (by decide) (by decide)
+theorem prime_314001128134468111824455232504871308929 : Nat.Prime 314001128134468111824455232504871308929 :=
+  lcert 3 [2, 2, 2, 2, 2, 2, 2, 53, 181, 4637, 20481089189573, 2692629810207157] (by norm_num) (by reduce_mod_char) (by simp [prime_20481089189573, prime_2692629810207157] <;> norm_num) (by simp; reduce_mod_char; decide)
 
 /-- `a` is not an odd multiple of `1448` when a power of `3` is the only repeated odd prime power. -/
 theorem k_d1448 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)

@@ -1,43 +1,26 @@
 import OMAStatements.S_arxiv_2206_04152
 import Mathlib
 
+theorem OMA.word_of_mem {G : Type} [Group G] (s : Set G) (x : G)
+    (h : x ∈ Subgroup.closure s) :
+    ∃ l : List G, (∀ y ∈ l, y ∈ s ∨ y⁻¹ ∈ s) ∧ l.prod = x := by
+  rw [← Subgroup.mem_toSubmonoid, Subgroup.closure_toSubmonoid] at h
+  obtain ⟨l, hl, rfl⟩ := Submonoid.exists_list_of_mem_closure h
+  exact ⟨l, fun y hy => by simpa using hl y hy, rfl⟩
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2206_04152.main := by
-  intro G _ A₁ S₀ S₁ _ hS₀ _ hfin
-  have hword : ∀ g : G, ∃ l : List G, (∀ x ∈ l, x ∈ S₀ ∨ x⁻¹ ∈ S₀) ∧ l.prod = g := by
-    intro g
-    have hg : g ∈ Subgroup.closure (S₀ : Set G) := by rw [hS₀]; exact Subgroup.mem_top g
-    induction hg using Subgroup.closure_induction with
-    | mem x hx => exact ⟨[x], by simpa using Or.inl hx, by simp⟩
-    | one => exact ⟨[], by simp, by simp⟩
-    | mul x y _ _ hx hy =>
-      obtain ⟨l1, h1, e1⟩ := hx
-      obtain ⟨l2, h2, e2⟩ := hy
-      refine ⟨l1 ++ l2, ?_, by simp [e1, e2]⟩
-      intro z hz
-      rw [List.mem_append] at hz
-      rcases hz with hz | hz
-      exacts [h1 z hz, h2 z hz]
-    | inv x _ hx =>
-      obtain ⟨l, h, e⟩ := hx
-      refine ⟨(l.map (fun y => y⁻¹)).reverse, ?_, ?_⟩
-      · intro z hz
-        simp only [List.mem_reverse, List.mem_map] at hz
-        obtain ⟨y, hy, rfl⟩ := hz
-        rcases h y hy with h1 | h1
-        · right; simpa using h1
-        · left; exact h1
-      · rw [← e, List.prod_inv_reverse]
-  have : Finite (G ⧸ A₁) := Subgroup.finite_quotient_of_finiteIndex
-  letI := Fintype.ofFinite (G ⧸ A₁)
-  choose w hw using fun q : G ⧸ A₁ => hword q.out
-  refine ⟨Finset.univ.sup (fun q => (w q).length), ?_⟩
-  intro v u
-  refine ⟨w ((v⁻¹ * u : G) : G ⧸ A₁), (hw _).1,
-    Finset.le_sup (f := fun q => (w q).length) (Finset.mem_univ _),
-    u⁻¹ * v * (((v⁻¹ * u : G) : G ⧸ A₁)).out, ?_, ?_⟩
-  · have h1 : (((((v⁻¹ * u : G) : G ⧸ A₁)).out : G) : G ⧸ A₁) = ((v⁻¹ * u : G) : G ⧸ A₁) :=
-      QuotientGroup.out_eq' _
-    rw [QuotientGroup.eq] at h1
-    have := A₁.inv_mem h1
-    simpa [mul_assoc] using this
-  · rw [(hw _).2]; group
+  intro G _ A₁ S₀ S₁ _ hS0 _ hfi
+  have hw : ∀ q : G ⧸ A₁, ∃ l : List G, (∀ y ∈ l, y ∈ (S₀ : Set G) ∨ y⁻¹ ∈ (S₀ : Set G)) ∧
+      l.prod = q.out := fun q => OMA.word_of_mem _ _ (by rw [hS0]; exact Subgroup.mem_top _)
+  choose word hword hprod using hw
+  haveI : Fintype (G ⧸ A₁) := Fintype.ofFinite _
+  refine ⟨Finset.univ.sup (fun q => (word q).length), fun v w => ?_⟩
+  set q : G ⧸ A₁ := (QuotientGroup.mk (v⁻¹ * w) : G ⧸ A₁) with hq
+  refine ⟨word q, fun y hy => by simpa using hword q y hy,
+    Finset.le_sup (f := fun q => (word q).length) (Finset.mem_univ q), ?_⟩
+  have hmem : (q.out)⁻¹ * (v⁻¹ * w) ∈ A₁ := by
+    rw [← QuotientGroup.eq]
+    simp [hq]
+  refine ⟨((q.out)⁻¹ * (v⁻¹ * w))⁻¹, A₁.inv_mem hmem, ?_⟩
+  rw [hprod q]
+  group

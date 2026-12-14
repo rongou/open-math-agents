@@ -8,61 +8,49 @@ abbrev U76 := Fin 59 → ZMod 2
 
 abbrev Z76 := Fin 13 → ZMod 2
 
-abbrev Pair59 := {p : Fin 59 × Fin 59 // p.1 < p.2}
+abbrev q57 := {p : Fin 59 × Fin 59 // p.1 < p.2}
 
-abbrev Coeff76 := Fin 13 → Pair59 → ZMod 2
+abbrev q51 := Fin 13 → q57 → ZMod 2
 
-def A76 (c : Coeff76) (u v : U76) : Z76 :=
-  fun h => ∑ p : Pair59, c h p * u p.1.1 * v p.1.2
+def A76 (c : q51) (u v : U76) : Z76 :=
+  fun h => ∑ p : q57, c h p * u p.1.1 * v p.1.2
 
-def weight76 (u v : U76) (p : Pair59) : ZMod 2 :=
+def q48 (u v : U76) (p : q57) : ZMod 2 :=
   u p.1.1 * v p.1.2 + v p.1.1 * u p.1.2
 
-def S76 (c : Coeff76) (u v : U76) : Z76 :=
+def S76 (c : q51) (u v : U76) : Z76 :=
   A76 c u v + A76 c v u
 
-def IsCommonIsotropic76 (c : Coeff76) (X : Submodule (ZMod 2) U76) : Prop :=
+def q3 (c : q51) (X : Submodule (ZMod 2) U76) : Prop :=
   ∀ u ∈ X, ∀ v ∈ X, S76 c u v = 0
 
-@[simp] lemma A76_add_left (c : Coeff76) (u1 u2 v : U76) :
+@[simp] lemma q22 (c : q51) (u1 u2 v : U76) :
     A76 c (u1 + u2) v = A76 c u1 v + A76 c u2 v := by
   ext h
   simp only [A76, Pi.add_apply, mul_add, add_mul, sum_add_distrib]
 
-@[simp] lemma A76_add_right (c : Coeff76) (u v1 v2 : U76) :
+@[simp] lemma q18 (c : q51) (u v1 v2 : U76) :
     A76 c u (v1 + v2) = A76 c u v1 + A76 c u v2 := by
   ext h
   simp only [A76, Pi.add_apply, mul_add, add_mul, sum_add_distrib]
 
-@[simp] lemma A76_zero_left (c : Coeff76) (v : U76) : A76 c 0 v = 0 := by
+@[simp] lemma q19 (c : q51) (v : U76) : A76 c 0 v = 0 := by
   ext h
   simp [A76]
 
-@[simp] lemma A76_zero_right (c : Coeff76) (u : U76) : A76 c u 0 = 0 := by
+@[simp] lemma q14 (c : q51) (u : U76) : A76 c u 0 = 0 := by
   ext h
   simp [A76]
 
-@[simp] lemma S76_apply (c : Coeff76) (u v : U76) (h : Fin 13) :
-    S76 c u v h = ∑ p : Pair59, c h p * weight76 u v p := by
-  simp only [S76, A76, Pi.add_apply, weight76]
+@[simp] lemma q43 (c : q51) (u v : U76) (h : Fin 13) :
+    S76 c u v h = ∑ p : q57, c h p * q48 u v p := by
+  simp only [S76, A76, Pi.add_apply, q48]
   rw [← sum_add_distrib]
   refine sum_congr rfl ?_
   intro p _
   ring
 
-lemma S76_add_left (c : Coeff76) (u1 u2 v : U76) :
-    S76 c (u1 + u2) v = S76 c u1 v + S76 c u2 v := by
-  ext i
-  simp only [S76, Pi.add_apply, A76_add_left, A76_add_right]
-  abel
-
-lemma S76_add_right (c : Coeff76) (u v1 v2 : U76) :
-    S76 c u (v1 + v2) = S76 c u v1 + S76 c u v2 := by
-  ext i
-  simp only [S76, Pi.add_apply, A76_add_left, A76_add_right]
-  abel
-
-lemma card_pair59 : Fintype.card Pair59 = 1711 := by
+lemma q32 : Fintype.card q57 = 1711 := by
   classical
   rw [Fintype.card_subtype]
   have hfilter :
@@ -75,9 +63,9 @@ lemma card_pair59 : Fintype.card Pair59 = 1711 := by
   rw [Finset.card_product_filter_lt, Finset.card_univ, Fintype.card_fin]
   decide
 
-lemma card_coeff76 : Nat.card Coeff76 = 2 ^ 22243 := by
-  have hP : Nat.card Pair59 = 1711 := by rw [Nat.card_eq_fintype_card, card_pair59]
-  rw [show Coeff76 = (Fin 13 → Pair59 → ZMod 2) from rfl, Nat.card_fun, Nat.card_fun, hP]
+lemma q25 : Nat.card q51 = 2 ^ 22243 := by
+  have hP : Nat.card q57 = 1711 := by rw [Nat.card_eq_fintype_card, q32]
+  rw [show q51 = (Fin 13 → q57 → ZMod 2) from rfl, Nat.card_fun, Nat.card_fun, hP]
   have hZ : Nat.card (ZMod 2) = 2 := by rw [Nat.card_eq_fintype_card, ZMod.card]
   have hF : Nat.card (Fin 13) = 13 := by simp
   rw [hZ, hF, ← Nat.pow_mul]
@@ -87,13 +75,13 @@ def B9 : ℕ := ∏ i ∈ range 9, (2 ^ 9 - 2 ^ i)
 lemma B9_gt : 2 ^ 79 < B9 := by
   decide
 
-def coordProj {n : ℕ} (I : Finset (Fin n)) :
+def q40 {n : ℕ} (I : Finset (Fin n)) :
     (Fin n → ZMod 2) →ₗ[ZMod 2] (I → ZMod 2) where
   toFun u i := u i.1
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
-def kerCoord {n : ℕ} (X : Submodule (ZMod 2) (Fin n → ZMod 2)) (i : Fin n) :
+def q49 {n : ℕ} (X : Submodule (ZMod 2) (Fin n → ZMod 2)) (i : Fin n) :
     Submodule (ZMod 2) (Fin n → ZMod 2) where
   carrier := {u | u ∈ X ∧ u i = 0}
   zero_mem' := by simp
@@ -104,11 +92,11 @@ def kerCoord {n : ℕ} (X : Submodule (ZMod 2) (Fin n → ZMod 2)) (i : Fin n) :
     intro r u hu
     exact ⟨X.smul_mem r hu.1, by simp [hu.2]⟩
 
-lemma exists_pivot {n : ℕ} (X : Submodule (ZMod 2) (Fin n → ZMod 2)) :
+lemma q26 {n : ℕ} (X : Submodule (ZMod 2) (Fin n → ZMod 2)) :
     ∃ I : Finset (Fin n), I.card = Module.finrank (ZMod 2) X ∧
-      Injective ((coordProj I).comp X.subtype) := by
+      Injective ((q40 I).comp X.subtype) := by
   suffices ∀ k, Module.finrank (ZMod 2) X = k →
-      ∃ I : Finset (Fin n), I.card = k ∧ Injective ((coordProj I).comp X.subtype) by
+      ∃ I : Finset (Fin n), I.card = k ∧ Injective ((q40 I).comp X.subtype) by
     exact this _ rfl
   intro k hk
   induction k generalizing n X with
@@ -148,8 +136,8 @@ lemma exists_pivot {n : ℕ} (X : Submodule (ZMod 2) (Fin n → ZMod 2)) :
       have hge : 1 ≤ Module.finrank (ZMod 2) (LinearMap.range φ) :=
         (Submodule.one_le_finrank_iff).mpr hneR
       omega
-    have hker : Module.finrank (ZMod 2) (kerCoord X i) = k := by
-      let e : LinearMap.ker φ ≃ₗ[ZMod 2] kerCoord X i :=
+    have hker : Module.finrank (ZMod 2) (q49 X i) = k := by
+      let e : LinearMap.ker φ ≃ₗ[ZMod 2] q49 X i :=
         { toFun := fun w => ⟨w.1.1, ⟨w.1.2, by
             have h0 : φ w.1 = 0 := w.2
             simp only [φ] at h0
@@ -164,18 +152,18 @@ lemma exists_pivot {n : ℕ} (X : Submodule (ZMod 2) (Fin n → ZMod 2)) :
       have hkerφ : Module.finrank (ZMod 2) (LinearMap.ker φ) = k := by omega
       rw [← hkerφ]
       exact (LinearEquiv.finrank_eq e).symm
-    obtain ⟨J, hJ, hinjJ⟩ := ih (kerCoord X i) hker
+    obtain ⟨J, hJ, hinjJ⟩ := ih (q49 X i) hker
     have hiJ : i ∉ J := by
       intro hiJ
-      let πe : kerCoord X i →ₗ[ZMod 2] (J.erase i → ZMod 2) :=
+      let πe : q49 X i →ₗ[ZMod 2] (J.erase i → ZMod 2) :=
         { toFun := fun w t => w.1 t.1
           map_add' := fun _ _ => rfl
           map_smul' := fun _ _ => rfl }
       have hinjE : Injective πe := by
         intro w1 w2 h
         apply Subtype.ext
-        have hEq : ((coordProj J).comp (kerCoord X i).subtype) w1 =
-            ((coordProj J).comp (kerCoord X i).subtype) w2 := by
+        have hEq : ((q40 J).comp (q49 X i).subtype) w1 =
+            ((q40 J).comp (q49 X i).subtype) w2 := by
           ext ⟨j, hj⟩
           by_cases hji : j = i
           · have hw1 : (w1 : Fin n → ZMod 2) j = 0 := by
@@ -184,12 +172,12 @@ lemma exists_pivot {n : ℕ} (X : Submodule (ZMod 2) (Fin n → ZMod 2)) :
             have hw2 : (w2 : Fin n → ZMod 2) j = 0 := by
               rw [hji]
               exact w2.2.2
-            simp [coordProj, hw1, hw2]
+            simp [q40, hw1, hw2]
           · have hj' : j ∈ J.erase i := mem_erase.mpr ⟨hji, hj⟩
             have hfun := congr_fun h ⟨j, hj'⟩
             have hcoord : (w1 : Fin n → ZMod 2) j = (w2 : Fin n → ZMod 2) j := by
               simpa [πe] using hfun
-            simp [coordProj, hcoord]
+            simp [q40, hcoord]
         exact congrArg Subtype.val (hinjJ hEq)
       have hle := LinearMap.finrank_le_finrank_of_injective hinjE
       have hcod : Module.finrank (ZMod 2) (J.erase i → ZMod 2) = (J.erase i).card := by
@@ -206,31 +194,31 @@ lemma exists_pivot {n : ℕ} (X : Submodule (ZMod 2) (Fin n → ZMod 2)) :
       apply Subtype.ext
       have hdi : (x : Fin n → ZMod 2) i = (y : Fin n → ZMod 2) i := by
         have := congr_fun hxy ⟨i, mem_insert_self i J⟩
-        simpa [coordProj] using this
-      have hxker : (x : Fin n → ZMod 2) - y ∈ kerCoord X i := by
+        simpa [q40] using this
+      have hxker : (x : Fin n → ZMod 2) - y ∈ q49 X i := by
         refine ⟨sub_mem x.2 y.2, ?_⟩
         simp [hdi]
-      let d : kerCoord X i := ⟨(x : Fin n → ZMod 2) - y, hxker⟩
-      have hdJ : ((coordProj J).comp (kerCoord X i).subtype) d = 0 := by
+      let d : q49 X i := ⟨(x : Fin n → ZMod 2) - y, hxker⟩
+      have hdJ : ((q40 J).comp (q49 X i).subtype) d = 0 := by
         ext ⟨j, hj⟩
         have := congr_fun hxy ⟨j, mem_insert_of_mem hj⟩
-        simpa [coordProj, d, sub_eq_zero] using this
+        simpa [q40, d, sub_eq_zero] using this
       have hd0 : d = 0 := by
         apply hinjJ
         simpa using hdJ
       have : (x : Fin n → ZMod 2) - y = 0 := congrArg Subtype.val hd0
       simpa [sub_eq_zero] using this
 
-lemma finite_submodule76 (X : Submodule (ZMod 2) U76) : Finite X :=
+lemma q4 (X : Submodule (ZMod 2) U76) : Finite X :=
   Finite.of_injective (Subtype.val : X → U76) Subtype.val_injective
 
-lemma card_mod76 (X : Submodule (ZMod 2) U76) :
+lemma q38 (X : Submodule (ZMod 2) U76) :
     Nat.card X = 2 ^ Module.finrank (ZMod 2) X := by
-  haveI := finite_submodule76 X
+  haveI := q4 X
   rw [Module.natCard_eq_pow_finrank (K := ZMod 2) (V := X)]
   simp [Nat.card_eq_fintype_card, ZMod.card]
 
-lemma natCard_compl {α : Type*} [Finite α] (s : Set α) :
+lemma q21 {α : Type*} [Finite α] (s : Set α) :
     Nat.card (↥sᶜ) = Nat.card α - Nat.card (↥s) := by
   classical
   haveI : Fintype α := Fintype.ofFinite α
@@ -246,7 +234,7 @@ lemma natCard_compl {α : Type*} [Finite α] (s : Set α) :
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   exact Fintype.card_subtype_compl (p := fun x => x ∈ s)
 
-lemma card_span_li {k : ℕ} {X : Submodule (ZMod 2) U76} (b : Fin k → X)
+lemma q27 {k : ℕ} {X : Submodule (ZMod 2) U76} (b : Fin k → X)
     (hb : LinearIndependent (ZMod 2) b) :
     Nat.card (↥(Submodule.span (ZMod 2) (Set.range b))) = 2 ^ k := by
   have hfin : Module.finrank (ZMod 2) (Submodule.span (ZMod 2) (Set.range b)) = k := by
@@ -254,12 +242,12 @@ lemma card_span_li {k : ℕ} {X : Submodule (ZMod 2) U76} (b : Fin k → X)
   rw [Module.natCard_eq_pow_finrank (K := ZMod 2), hfin]
   simp [Nat.card_eq_fintype_card, ZMod.card]
 
-lemma card_li (k : ℕ) (hk : k ≤ 9) (X : Submodule (ZMod 2) U76)
+lemma q55 (k : ℕ) (hk : k ≤ 9) (X : Submodule (ZMod 2) U76)
     (hX : Module.finrank (ZMod 2) X = 9) :
     Nat.card {b : Fin k → X // LinearIndependent (ZMod 2) b} =
       ∏ i ∈ range k, (2 ^ 9 - 2 ^ i) := by
   classical
-  haveI := finite_submodule76 X
+  haveI := q4 X
   haveI : Fintype X := Fintype.ofFinite X
   induction k with
   | zero =>
@@ -285,7 +273,7 @@ lemma card_li (k : ℕ) (hk : k ≤ 9) (X : Submodule (ZMod 2) U76)
         Finite (↥((Submodule.span (ZMod 2) (Set.range (s.1 : Fin k → X)))ᶜ : Set X)) :=
       fun _ => Finite.of_injective Subtype.val Subtype.val_injective
     rw [Nat.card_sigma]
-    have hXcard : Nat.card X = 2 ^ 9 := by simpa [hX] using card_mod76 X
+    have hXcard : Nat.card X = 2 ^ 9 := by simpa [hX] using q38 X
     have hfiber : ∀ s : {s : Fin k → X // LinearIndependent (ZMod 2) s},
         Nat.card (↥((Submodule.span (ZMod 2) (Set.range (s.1 : Fin k → X)))ᶜ : Set X)) =
           2 ^ 9 - 2 ^ k := by
@@ -296,14 +284,14 @@ lemma card_li (k : ℕ) (hk : k ≤ 9) (X : Submodule (ZMod 2) U76)
           invFun := fun x => ⟨x.1, (SetLike.mem_coe).mp x.2⟩
           left_inv := fun _ => rfl
           right_inv := fun _ => rfl }
-      rw [natCard_compl, hXcard, ← Nat.card_congr e, card_span_li s.1 s.2]
+      rw [q21, hXcard, ← Nat.card_congr e, q27 s.1 s.2]
     simp_rw [hfiber, sum_const, card_univ]
     rw [← Nat.card_eq_fintype_card, ih hk', prod_range_succ]
     ring
 
 abbrev Gr9 := {X : Submodule (ZMod 2) U76 // Module.finrank (ZMod 2) X = 9}
 
-lemma finite_all_submodules : Finite (Submodule (ZMod 2) U76) := by
+lemma q2 : Finite (Submodule (ZMod 2) U76) := by
   classical
   refine Finite.of_injective (fun X : Submodule (ZMod 2) U76 => (X : Set U76).toFinset) ?_
   intro X Y h
@@ -311,21 +299,21 @@ lemma finite_all_submodules : Finite (Submodule (ZMod 2) U76) := by
   intro x
   simpa [Set.mem_toFinset] using congrArg (fun t : Finset U76 => x ∈ t) h
 
-lemma card_gr9_mul : Nat.card Gr9 * B9 ≤ 2 ^ 531 := by
+lemma q28 : Nat.card Gr9 * B9 ≤ 2 ^ 531 := by
   classical
-  haveI := finite_all_submodules
+  haveI := q2
   haveI : Finite Gr9 := Finite.of_injective Subtype.val Subtype.val_injective
   haveI : Fintype Gr9 := Fintype.ofFinite _
   let Src := Σ X : Gr9, {b : Fin 9 → X.1 // LinearIndependent (ZMod 2) b}
   haveI : ∀ X : Gr9, Finite {b : Fin 9 → X.1 // LinearIndependent (ZMod 2) b} := fun X => by
-    haveI := finite_submodule76 X.1
+    haveI := q4 X.1
     haveI : Fintype X.1 := Fintype.ofFinite _
     exact Finite.of_injective Subtype.val Subtype.val_injective
   have hsrc : Nat.card Src = Nat.card Gr9 * B9 := by
     rw [Nat.card_sigma]
     have hfiber : ∀ X : Gr9,
         Nat.card {b : Fin 9 → X.1 // LinearIndependent (ZMod 2) b} = B9 := fun X => by
-      simpa [B9] using card_li 9 (le_rfl) X.1 X.2
+      simpa [B9] using q55 9 (le_rfl) X.1 X.2
     simp_rw [hfiber, sum_const, card_univ, ← Nat.card_eq_fintype_card]
     ring
   let toU : Src → Fin 9 → U76 := fun p i => (p.2.1 i : U76)
@@ -369,12 +357,12 @@ lemma card_gr9_mul : Nat.card Gr9 * B9 ≤ 2 ^ 531 := by
   calc Nat.card Src ≤ Nat.card (Fin 9 → U76) := hle
     _ = 2 ^ 531 := hfun
 
-lemma card_pivotPairs (I : Finset (Fin 59)) :
-    #{p : Pair59 | p.1.1 ∈ I ∧ p.1.2 ∈ I} = I.card.choose 2 := by
+lemma q11 (I : Finset (Fin 59)) :
+    #{p : q57 | p.1.1 ∈ I ∧ p.1.2 ∈ I} = I.card.choose 2 := by
   classical
   let s := {q ∈ I ×ˢ I | q.1 < q.2}
   have hs : s.card = I.card.choose 2 := Finset.card_product_filter_lt (s := I)
-  have e : {p : Pair59 // p.1.1 ∈ I ∧ p.1.2 ∈ I} ≃ {q // q ∈ s} :=
+  have e : {p : q57 // p.1.1 ∈ I ∧ p.1.2 ∈ I} ≃ {q // q ∈ s} :=
     { toFun := fun p => ⟨p.1.1, by
         have hp := p.2
         simp only [s, mem_filter, mem_product]
@@ -390,32 +378,32 @@ lemma card_pivotPairs (I : Finset (Fin 59)) :
       right_inv := fun _ => rfl }
   rw [← Fintype.card_subtype, Fintype.card_congr e, Fintype.card_coe, hs]
 
-lemma card_freeCoord (I : Finset (Fin 59)) (hI : I.card = 9) :
-    Nat.card {p : Fin 13 × Pair59 // ¬ (p.2.1.1 ∈ I ∧ p.2.1.2 ∈ I)} = 21775 := by
+lemma q15 (I : Finset (Fin 59)) (hI : I.card = 9) :
+    Nat.card {p : Fin 13 × q57 // ¬ (p.2.1.1 ∈ I ∧ p.2.1.2 ∈ I)} = 21775 := by
   classical
-  have htot : Fintype.card (Fin 13 × Pair59) = 22243 := by
-    rw [Fintype.card_prod, Fintype.card_fin, card_pair59]
-  have hpiv : Fintype.card {p : Fin 13 × Pair59 // p.2.1.1 ∈ I ∧ p.2.1.2 ∈ I} = 468 := by
-    let e : {p : Fin 13 × Pair59 // p.2.1.1 ∈ I ∧ p.2.1.2 ∈ I} ≃
-        Fin 13 × {q : Pair59 // q.1.1 ∈ I ∧ q.1.2 ∈ I} :=
+  have htot : Fintype.card (Fin 13 × q57) = 22243 := by
+    rw [Fintype.card_prod, Fintype.card_fin, q32]
+  have hpiv : Fintype.card {p : Fin 13 × q57 // p.2.1.1 ∈ I ∧ p.2.1.2 ∈ I} = 468 := by
+    let e : {p : Fin 13 × q57 // p.2.1.1 ∈ I ∧ p.2.1.2 ∈ I} ≃
+        Fin 13 × {q : q57 // q.1.1 ∈ I ∧ q.1.2 ∈ I} :=
       { toFun := fun p => (p.1.1, ⟨p.1.2, p.2⟩)
         invFun := fun q => ⟨(q.1, q.2.1), q.2.2⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
     rw [Fintype.card_congr e, Fintype.card_prod, Fintype.card_fin]
-    have : Fintype.card {q : Pair59 // q.1.1 ∈ I ∧ q.1.2 ∈ I} = 36 := by
-      rw [Fintype.card_subtype, card_pivotPairs, hI]
+    have : Fintype.card {q : q57 // q.1.1 ∈ I ∧ q.1.2 ∈ I} = 36 := by
+      rw [Fintype.card_subtype, q11, hI]
       decide
     rw [this]
   have hcompl := Fintype.card_subtype_compl
-    (p := fun p : Fin 13 × Pair59 => p.2.1.1 ∈ I ∧ p.2.1.2 ∈ I)
+    (p := fun p : Fin 13 × q57 => p.2.1.1 ∈ I ∧ p.2.1.2 ∈ I)
   rw [Nat.card_eq_fintype_card, hcompl, htot, hpiv]
 
-lemma basisVec_spec (X : Submodule (ZMod 2) U76) (I : Finset (Fin 59))
+lemma q20 (X : Submodule (ZMod 2) U76) (I : Finset (Fin 59))
     (hI : I.card = Module.finrank (ZMod 2) X)
-    (hinj : Injective ((coordProj I).comp X.subtype)) (i : I) :
+    (hinj : Injective ((q40 I).comp X.subtype)) (i : I) :
     ∃ x : X, ∀ j : I, (x : U76) j.1 = if j = i then 1 else 0 := by
-  let π : X →ₗ[ZMod 2] (I → ZMod 2) := (coordProj I).comp X.subtype
+  let π : X →ₗ[ZMod 2] (I → ZMod 2) := (q40 I).comp X.subtype
   have hker : LinearMap.ker π = ⊥ := LinearMap.ker_eq_bot.mpr hinj
   have hsum := LinearMap.finrank_range_add_finrank_ker π
   rw [hker, finrank_bot, add_zero] at hsum
@@ -429,28 +417,28 @@ lemma basisVec_spec (X : Submodule (ZMod 2) U76) (I : Finset (Fin 59))
   refine ⟨x, ?_⟩
   intro j
   have := congr_fun hx j
-  simpa [π, coordProj, Pi.single_apply] using this
+  simpa [π, q40, Pi.single_apply] using this
 
-lemma iso_determines (c1 c2 : Coeff76) (X : Submodule (ZMod 2) U76)
+lemma q16 (c1 c2 : q51) (X : Submodule (ZMod 2) U76)
     (hX : Module.finrank (ZMod 2) X = 9)
-    (h1 : IsCommonIsotropic76 c1 X) (h2 : IsCommonIsotropic76 c2 X)
+    (h1 : q3 c1 X) (h2 : q3 c2 X)
     (I : Finset (Fin 59)) (hI : I.card = 9)
-    (hinj : Injective ((coordProj I).comp X.subtype))
-    (hagree : ∀ h : Fin 13, ∀ p : Pair59, ¬ (p.1.1 ∈ I ∧ p.1.2 ∈ I) → c1 h p = c2 h p) :
+    (hinj : Injective ((q40 I).comp X.subtype))
+    (hagree : ∀ h : Fin 13, ∀ p : q57, ¬ (p.1.1 ∈ I ∧ p.1.2 ∈ I) → c1 h p = c2 h p) :
     c1 = c2 := by
   classical
   ext h p
   by_cases hp : p.1.1 ∈ I ∧ p.1.2 ∈ I
-  · obtain ⟨xI, hxI⟩ := basisVec_spec X I (hI.trans hX.symm) hinj ⟨p.1.1, hp.1⟩
-    obtain ⟨yI, hyI⟩ := basisVec_spec X I (hI.trans hX.symm) hinj ⟨p.1.2, hp.2⟩
+  · obtain ⟨xI, hxI⟩ := q20 X I (hI.trans hX.symm) hinj ⟨p.1.1, hp.1⟩
+    obtain ⟨yI, hyI⟩ := q20 X I (hI.trans hX.symm) hinj ⟨p.1.2, hp.2⟩
     have hij : (⟨p.1.1, hp.1⟩ : I) ≠ ⟨p.1.2, hp.2⟩ := by
       intro hne
       have heq : p.1.1 = p.1.2 := congrArg Subtype.val hne
       exact lt_irrefl _ (heq ▸ p.2)
     have hS1 : S76 c1 (xI : U76) (yI : U76) = 0 := h1 _ xI.2 _ yI.2
     have hS2' : S76 c2 (xI : U76) (yI : U76) = 0 := h2 _ xI.2 _ yI.2
-    have hw0 {q : Pair59} (hqI : q.1.1 ∈ I ∧ q.1.2 ∈ I) (hne : q ≠ p) :
-        weight76 (xI : U76) (yI : U76) q = 0 := by
+    have hw0 {q : q57} (hqI : q.1.1 ∈ I ∧ q.1.2 ∈ I) (hne : q ≠ p) :
+        q48 (xI : U76) (yI : U76) q = 0 := by
       have hprod1 : (xI : U76) q.1.1 * (yI : U76) q.1.2 = 0 := by
         by_cases hA : (⟨q.1.1, hqI.1⟩ : I) = ⟨p.1.1, hp.1⟩
         · by_cases hB : (⟨q.1.2, hqI.2⟩ : I) = ⟨p.1.2, hp.2⟩
@@ -487,8 +475,8 @@ lemma iso_determines (c1 c2 : Coeff76) (X : Submodule (ZMod 2) U76)
             rw [if_neg hC] at hy2
             exact hy2
           rw [hy0, zero_mul]
-      rw [weight76, hprod1, hprod2, zero_add]
-    have hwP : weight76 (xI : U76) (yI : U76) p = 1 := by
+      rw [q48, hprod1, hprod2, zero_add]
+    have hwP : q48 (xI : U76) (yI : U76) p = 1 := by
       have hx : (xI : U76) p.1.1 = 1 := by
         have hx := hxI ⟨p.1.1, hp.1⟩
         rw [if_pos rfl] at hx
@@ -506,33 +494,33 @@ lemma iso_determines (c1 c2 : Coeff76) (X : Submodule (ZMod 2) U76)
         have hy2 := hyI ⟨p.1.1, hp.1⟩
         rw [if_neg hij] at hy2
         exact hy2
-      rw [weight76, hx, hy, hx2, hy2, mul_one, mul_zero, add_zero]
-    let freeSum (c : Coeff76) : ZMod 2 :=
-      ∑ q : Pair59, if ¬ (q.1.1 ∈ I ∧ q.1.2 ∈ I) then
-        c h q * weight76 (xI : U76) (yI : U76) q else 0
-    have hw (c : Coeff76) : S76 c (xI : U76) (yI : U76) h = c h p + freeSum c := by
-      rw [S76_apply]
-      have hfun (q : Pair59) :
-          c h q * weight76 (xI : U76) (yI : U76) q =
+      rw [q48, hx, hy, hx2, hy2, mul_one, mul_zero, add_zero]
+    let freeSum (c : q51) : ZMod 2 :=
+      ∑ q : q57, if ¬ (q.1.1 ∈ I ∧ q.1.2 ∈ I) then
+        c h q * q48 (xI : U76) (yI : U76) q else 0
+    have hw (c : q51) : S76 c (xI : U76) (yI : U76) h = c h p + freeSum c := by
+      rw [q43]
+      have hfun (q : q57) :
+          c h q * q48 (xI : U76) (yI : U76) q =
             (if q.1.1 ∈ I ∧ q.1.2 ∈ I then
-              c h q * weight76 (xI : U76) (yI : U76) q else 0) +
+              c h q * q48 (xI : U76) (yI : U76) q else 0) +
             (if ¬ (q.1.1 ∈ I ∧ q.1.2 ∈ I) then
-              c h q * weight76 (xI : U76) (yI : U76) q else 0) := by
+              c h q * q48 (xI : U76) (yI : U76) q else 0) := by
         by_cases hP : q.1.1 ∈ I ∧ q.1.2 ∈ I
         · rw [if_pos hP, if_neg (not_not_intro hP), add_zero]
         · rw [if_neg hP, if_pos hP, zero_add]
       have hsplit :
-          (∑ q : Pair59, c h q * weight76 (xI : U76) (yI : U76) q) =
-            ∑ q : Pair59,
+          (∑ q : q57, c h q * q48 (xI : U76) (yI : U76) q) =
+            ∑ q : q57,
               ((if q.1.1 ∈ I ∧ q.1.2 ∈ I then
-                  c h q * weight76 (xI : U76) (yI : U76) q else 0) +
+                  c h q * q48 (xI : U76) (yI : U76) q else 0) +
                 (if ¬ (q.1.1 ∈ I ∧ q.1.2 ∈ I) then
-                  c h q * weight76 (xI : U76) (yI : U76) q else 0)) :=
+                  c h q * q48 (xI : U76) (yI : U76) q else 0)) :=
         Finset.sum_congr rfl (fun q _ => hfun q)
       rw [hsplit, Finset.sum_add_distrib]
       have hpivot :
-          (∑ q : Pair59, if q.1.1 ∈ I ∧ q.1.2 ∈ I then
-            c h q * weight76 (xI : U76) (yI : U76) q else 0) = c h p := by
+          (∑ q : q57, if q.1.1 ∈ I ∧ q.1.2 ∈ I then
+            c h q * q48 (xI : U76) (yI : U76) q else 0) = c h p := by
         refine Eq.trans (Finset.sum_eq_single p ?_ ?_) ?_
         · intro q _ hne
           by_cases hP : q.1.1 ∈ I ∧ q.1.2 ∈ I
@@ -559,80 +547,80 @@ lemma iso_determines (c1 c2 : Coeff76) (X : Submodule (ZMod 2) U76)
     rw [hc1, hc2, hrest]
   · exact hagree h p hp
 
-lemma card_iso_le (X : Submodule (ZMod 2) U76) (hX : Module.finrank (ZMod 2) X = 9) :
-    Nat.card {c : Coeff76 // IsCommonIsotropic76 c X} ≤ 2 ^ 21775 := by
+lemma q33 (X : Submodule (ZMod 2) U76) (hX : Module.finrank (ZMod 2) X = 9) :
+    Nat.card {c : q51 // q3 c X} ≤ 2 ^ 21775 := by
   classical
-  obtain ⟨I, hI, hinj⟩ := exists_pivot X
+  obtain ⟨I, hI, hinj⟩ := q26 X
   have hI9 : I.card = 9 := by rw [hI, hX]
-  let Free := {p : Fin 13 × Pair59 // ¬ (p.2.1.1 ∈ I ∧ p.2.1.2 ∈ I)}
-  let restr : {c : Coeff76 // IsCommonIsotropic76 c X} → Free → ZMod 2 :=
+  let Free := {p : Fin 13 × q57 // ¬ (p.2.1.1 ∈ I ∧ p.2.1.2 ∈ I)}
+  let restr : {c : q51 // q3 c X} → Free → ZMod 2 :=
     fun c p => c.1 p.1.1 p.1.2
   have hinjr : Injective restr := by
     intro c1 c2 h
     apply Subtype.ext
-    apply iso_determines c1.1 c2.1 X hX c1.2 c2.2 I hI9 hinj
+    apply q16 c1.1 c2.1 X hX c1.2 c2.2 I hI9 hinj
     intro hcoord p hp
     have := congr_fun h ⟨(hcoord, p), hp⟩
     simpa [restr] using this
   have hfree : Nat.card (Free → ZMod 2) = 2 ^ 21775 := by
-    rw [Nat.card_fun, card_freeCoord I hI9]
+    rw [Nat.card_fun, q15 I hI9]
     simp [Nat.card_eq_fintype_card, ZMod.card]
-  haveI : Finite {c : Coeff76 // IsCommonIsotropic76 c X} :=
+  haveI : Finite {c : q51 // q3 c X} :=
     Finite.of_injective Subtype.val Subtype.val_injective
   haveI : Finite (Free → ZMod 2) := by
     haveI : Finite Free := Finite.of_injective Subtype.val Subtype.val_injective
     haveI : Fintype Free := Fintype.ofFinite _
     infer_instance
-  haveI : Fintype {c : Coeff76 // IsCommonIsotropic76 c X} := Fintype.ofFinite _
+  haveI : Fintype {c : q51 // q3 c X} := Fintype.ofFinite _
   haveI : Fintype (Free → ZMod 2) := Fintype.ofFinite _
   have hle := Fintype.card_le_of_injective restr hinjr
   rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card] at hle
   rw [hfree] at hle
   exact hle
 
-lemma finite_gr9 : Finite Gr9 := by
-  haveI := finite_all_submodules
+lemma q39 : Finite Gr9 := by
+  haveI := q2
   exact Finite.of_injective Subtype.val Subtype.val_injective
 
-lemma card_bad_mul : Nat.card {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c X.1} * B9 <
+lemma q29 : Nat.card {c : q51 // ∃ X : Gr9, q3 c X.1} * B9 <
     2 ^ 22243 * B9 := by
   classical
-  haveI := finite_gr9
+  haveI := q39
   haveI : Fintype Gr9 := Fintype.ofFinite _
-  let BadX := Σ X : Gr9, {c : Coeff76 // IsCommonIsotropic76 c X.1}
-  haveI : ∀ X : Gr9, Finite {c : Coeff76 // IsCommonIsotropic76 c X.1} := fun _ =>
+  let BadX := Σ X : Gr9, {c : q51 // q3 c X.1}
+  haveI : ∀ X : Gr9, Finite {c : q51 // q3 c X.1} := fun _ =>
     Finite.of_injective Subtype.val Subtype.val_injective
   have hsig : Nat.card BadX ≤ Nat.card Gr9 * 2 ^ 21775 := by
     rw [Nat.card_sigma]
-    have hle : ∀ X : Gr9, Nat.card {c : Coeff76 // IsCommonIsotropic76 c X.1} ≤ 2 ^ 21775 :=
-      fun X => card_iso_le X.1 X.2
-    have : ∑ X : Gr9, Nat.card {c : Coeff76 // IsCommonIsotropic76 c X.1} ≤
+    have hle : ∀ X : Gr9, Nat.card {c : q51 // q3 c X.1} ≤ 2 ^ 21775 :=
+      fun X => q33 X.1 X.2
+    have : ∑ X : Gr9, Nat.card {c : q51 // q3 c X.1} ≤
         ∑ _ : Gr9, 2 ^ 21775 := Finset.sum_le_sum fun X _ => hle X
     simpa [sum_const, card_univ, ← Nat.card_eq_fintype_card] using this
-  let toBad : BadX → {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c X.1} :=
+  let toBad : BadX → {c : q51 // ∃ X : Gr9, q3 c X.1} :=
     fun p => ⟨p.2.1, p.1, p.2.2⟩
   have hsurj : Surjective toBad := by
     intro c
     obtain ⟨X, hX⟩ := c.2
     exact ⟨⟨X, ⟨c.1, hX⟩⟩, rfl⟩
   haveI : Finite BadX := inferInstance
-  haveI : Finite {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c X.1} :=
+  haveI : Finite {c : q51 // ∃ X : Gr9, q3 c X.1} :=
     Finite.of_injective Subtype.val Subtype.val_injective
   haveI : Fintype BadX := Fintype.ofFinite _
-  haveI : Fintype {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c X.1} := Fintype.ofFinite _
-  have hcard : Nat.card {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c X.1} ≤ Nat.card BadX := by
+  haveI : Fintype {c : q51 // ∃ X : Gr9, q3 c X.1} := Fintype.ofFinite _
+  have hcard : Nat.card {c : q51 // ∃ X : Gr9, q3 c X.1} ≤ Nat.card BadX := by
     have hle := Fintype.card_le_of_surjective toBad hsurj
     rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card] at hle
     exact hle
-  have hmul : Nat.card {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c X.1} * B9 ≤
+  have hmul : Nat.card {c : q51 // ∃ X : Gr9, q3 c X.1} * B9 ≤
       2 ^ 531 * 2 ^ 21775 := by
-    have h1 : Nat.card {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c X.1} * B9 ≤
+    have h1 : Nat.card {c : q51 // ∃ X : Gr9, q3 c X.1} * B9 ≤
         Nat.card BadX * B9 := Nat.mul_le_mul_right _ hcard
     have h2 : Nat.card BadX * B9 ≤ (Nat.card Gr9 * 2 ^ 21775) * B9 :=
       Nat.mul_le_mul_right _ hsig
     have h3 : (Nat.card Gr9 * 2 ^ 21775) * B9 = (Nat.card Gr9 * B9) * 2 ^ 21775 := by ring
     have h4 : (Nat.card Gr9 * B9) * 2 ^ 21775 ≤ 2 ^ 531 * 2 ^ 21775 :=
-      Nat.mul_le_mul_right _ card_gr9_mul
+      Nat.mul_le_mul_right _ q28
     calc _ ≤ Nat.card BadX * B9 := h1
       _ ≤ (Nat.card Gr9 * 2 ^ 21775) * B9 := h2
       _ = (Nat.card Gr9 * B9) * 2 ^ 21775 := h3
@@ -644,7 +632,7 @@ lemma card_bad_mul : Nat.card {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c
   have hlt2 : 2 ^ 22243 * 2 ^ 79 < 2 ^ 22243 * B9 :=
     Nat.mul_lt_mul_of_pos_left B9_gt
       (Nat.pos_iff_ne_zero.mpr (pow_ne_zero 22243 (by decide : (2 : ℕ) ≠ 0)))
-  have : Nat.card {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c X.1} * B9 <
+  have : Nat.card {c : q51 // ∃ X : Gr9, q3 c X.1} * B9 <
       2 ^ 22243 * B9 := by
     calc _ ≤ 2 ^ 531 * 2 ^ 21775 := hmul
       _ = 2 ^ 22306 := hpow
@@ -652,17 +640,17 @@ lemma card_bad_mul : Nat.card {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c
       _ < 2 ^ 22243 * B9 := hlt2
   exact this
 
-lemma exists_good_coeff :
-    ∃ c : Coeff76, ∀ X : Submodule (ZMod 2) U76, Module.finrank (ZMod 2) X = 9 →
-      ¬ IsCommonIsotropic76 c X := by
-  have hlt := card_bad_mul
+lemma q5 :
+    ∃ c : q51, ∀ X : Submodule (ZMod 2) U76, Module.finrank (ZMod 2) X = 9 →
+      ¬ q3 c X := by
+  have hlt := q29
   have hpos : 0 < B9 := lt_trans (by decide : (0 : ℕ) < 2 ^ 79) B9_gt
-  have hbad : Nat.card {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c X.1} < 2 ^ 22243 :=
+  have hbad : Nat.card {c : q51 // ∃ X : Gr9, q3 c X.1} < 2 ^ 22243 :=
     Nat.lt_of_mul_lt_mul_right hlt
-  rw [← card_coeff76] at hbad
+  rw [← q25] at hbad
   by_contra h
   push Not at h
-  let e : Coeff76 ≃ {c : Coeff76 // ∃ X : Gr9, IsCommonIsotropic76 c X.1} :=
+  let e : q51 ≃ {c : q51 // ∃ X : Gr9, q3 c X.1} :=
     { toFun := fun c => ⟨c, by
         obtain ⟨X, hX, hiso⟩ := h c
         exact ⟨⟨X, hX⟩, hiso⟩⟩
@@ -672,7 +660,7 @@ lemma exists_good_coeff :
   have := Nat.card_congr e
   omega
 
-structure T76 (c : Coeff76) where
+structure T76 (c : q51) where
   u : U76
   v : U76
   z : Z76
@@ -680,7 +668,7 @@ structure T76 (c : Coeff76) where
 
 namespace T76
 
-variable {c : Coeff76}
+variable {c : q51}
 
 lemma ext {x y : T76 c} (hu : x.u = y.u) (hv : x.v = y.v) (hz : x.z = y.z) (hw : x.w = y.w) :
     x = y := by
@@ -712,11 +700,11 @@ instance : Inv (T76 c) := ⟨inv⟩
 @[simp] lemma one_v : (1 : T76 c).v = 0 := rfl
 @[simp] lemma one_z : (1 : T76 c).z = 0 := rfl
 @[simp] lemma one_w : (1 : T76 c).w = 0 := rfl
-lemma zmod2_add_cancel (a b : ZMod 2) : a + b + a + b = 0 := by
+lemma q7 (a b : ZMod 2) : a + b + a + b = 0 := by
   calc a + b + a + b = a + a + (b + b) := by abel
     _ = 0 := by rw [CharTwo.add_self_eq_zero, CharTwo.add_self_eq_zero, add_zero]
 
-lemma zmod2_add_right_cancel (a b : ZMod 2) : (a + b) + b = a := by
+lemma q1 (a b : ZMod 2) : (a + b) + b = a := by
   calc (a + b) + b = a + (b + b) := by abel
     _ = a := by rw [CharTwo.add_self_eq_zero, add_zero]
 
@@ -736,56 +724,56 @@ lemma inv_w (x : T76 c) : x⁻¹.w = x.w + A76 c x.v x.u := by
   cases x
   rfl
 
-lemma one_mul_T (x : T76 c) : 1 * x = x := by
+lemma q44 (x : T76 c) : 1 * x = x := by
   apply ext
   · rw [mul_u, one_u, zero_add]
   · rw [mul_v, one_v, zero_add]
-  · rw [mul_z, one_z, one_u, zero_add, A76_zero_left, add_zero]
-  · rw [mul_w, one_w, one_u, zero_add, A76_zero_right, add_zero]
+  · rw [mul_z, one_z, one_u, zero_add, q19, add_zero]
+  · rw [mul_w, one_w, one_u, zero_add, q14, add_zero]
 
-lemma inv_mul_T (x : T76 c) : x⁻¹ * x = 1 := by
+lemma q45 (x : T76 c) : x⁻¹ * x = 1 := by
   apply ext
   · rw [mul_u, inv_u, one_u, CharTwo.add_self_eq_zero]
   · rw [mul_v, inv_v, one_v, CharTwo.add_self_eq_zero]
   · rw [mul_z, inv_z, inv_u, one_z]
     ext i
     simp only [Pi.add_apply, Pi.zero_apply]
-    exact zmod2_add_cancel (x.z i) (A76 c x.u x.v i)
+    exact q7 (x.z i) (A76 c x.u x.v i)
   · rw [mul_w, inv_w, inv_u, one_w]
     ext i
     simp only [Pi.add_apply, Pi.zero_apply]
-    exact zmod2_add_cancel (x.w i) (A76 c x.v x.u i)
+    exact q7 (x.w i) (A76 c x.v x.u i)
 
-lemma mul_assoc_T (x y z : T76 c) : x * y * z = x * (y * z) := by
+lemma q34 (x y z : T76 c) : x * y * z = x * (y * z) := by
   apply ext
   · simp [add_assoc]
   · simp [add_assoc]
-  · simp [A76_add_left, A76_add_right]; abel
-  · simp [A76_add_left, A76_add_right]; abel
+  · simp [q22, q18]; abel
+  · simp [q22, q18]; abel
 
 instance : Group (T76 c) :=
-  Group.ofLeftAxioms mul_assoc_T one_mul_T inv_mul_T
+  Group.ofLeftAxioms q34 q44 q45
 
 def sigmaFun (x : T76 c) : T76 c :=
   ⟨x.v, x.u, x.w + A76 c x.v x.u, x.z + A76 c x.u x.v⟩
 
 @[simp] lemma sigma_u (x : T76 c) : (sigmaFun x).u = x.v := rfl
 @[simp] lemma sigma_v (x : T76 c) : (sigmaFun x).v = x.u := rfl
-@[simp] lemma sigma_z (x : T76 c) : (sigmaFun x).z = x.w + A76 c x.v x.u := rfl
-@[simp] lemma sigma_w (x : T76 c) : (sigmaFun x).w = x.z + A76 c x.u x.v := rfl
+@[simp] lemma q53 (x : T76 c) : (sigmaFun x).z = x.w + A76 c x.v x.u := rfl
+@[simp] lemma q54 (x : T76 c) : (sigmaFun x).w = x.z + A76 c x.u x.v := rfl
 
-lemma sigma_mul (x y : T76 c) : sigmaFun (x * y) = sigmaFun x * sigmaFun y := by
+lemma q46 (x y : T76 c) : sigmaFun (x * y) = sigmaFun x * sigmaFun y := by
   apply ext
   · rw [sigma_u, mul_v, mul_u, sigma_u, sigma_u]
   · rw [sigma_v, mul_u, mul_v, sigma_v, sigma_v]
   · ext i
-    simp only [sigma_z, mul_w, mul_v, mul_u, mul_z, sigma_u, sigma_v, Pi.add_apply,
-      A76_add_left, A76_add_right]
+    simp only [q53, mul_w, mul_v, mul_u, mul_z, sigma_u, sigma_v, Pi.add_apply,
+      q22, q18]
     ring_nf
     simp only [CharTwo.two_eq_zero, mul_zero, add_zero, zero_mul]
   · ext i
-    simp only [sigma_w, mul_z, mul_u, mul_v, mul_w, sigma_u, sigma_v, Pi.add_apply,
-      A76_add_left, A76_add_right]
+    simp only [q54, mul_z, mul_u, mul_v, mul_w, sigma_u, sigma_v, Pi.add_apply,
+      q22, q18]
     ring_nf
     simp only [CharTwo.two_eq_zero, mul_zero, add_zero, zero_mul]
 
@@ -793,21 +781,21 @@ lemma sigma_sigma (x : T76 c) : sigmaFun (sigmaFun x) = x := by
   apply ext
   · rw [sigma_u, sigma_v]
   · rw [sigma_v, sigma_u]
-  · rw [sigma_z, sigma_w, sigma_v, sigma_u]
+  · rw [q53, q54, sigma_v, sigma_u]
     ext i
     simp only [Pi.add_apply]
-    exact zmod2_add_right_cancel (x.z i) (A76 c x.u x.v i)
-  · rw [sigma_w, sigma_z, sigma_u, sigma_v]
+    exact q1 (x.z i) (A76 c x.u x.v i)
+  · rw [q54, q53, sigma_u, sigma_v]
     ext i
     simp only [Pi.add_apply]
-    exact zmod2_add_right_cancel (x.w i) (A76 c x.v x.u i)
+    exact q1 (x.w i) (A76 c x.v x.u i)
 
 def sigmaEquiv : T76 c ≃* T76 c where
   toFun := sigmaFun
   invFun := sigmaFun
   left_inv := sigma_sigma
   right_inv := sigma_sigma
-  map_mul' := sigma_mul
+  map_mul' := q46
 
 @[simp] lemma sigmaEquiv_apply (x : T76 c) : sigmaEquiv x = sigmaFun x := rfl
 
@@ -815,43 +803,43 @@ lemma sigma_one : sigmaFun (1 : T76 c) = 1 := by
   apply ext
   · rw [sigma_u, one_v, one_u]
   · rw [sigma_v, one_u, one_v]
-  · rw [sigma_z, one_w, one_v, one_u, one_z, A76_zero_left, add_zero]
-  · rw [sigma_w, one_z, one_u, one_v, one_w, A76_zero_right, add_zero]
+  · rw [q53, one_w, one_v, one_u, one_z, q19, add_zero]
+  · rw [q54, one_z, one_u, one_v, one_w, q14, add_zero]
 
-lemma comm_to_one (x y : T76 c) (h : x * y = y * x) : x⁻¹ * y⁻¹ * x * y = 1 := by
+lemma q35 (x y : T76 c) (h : x * y = y * x) : x⁻¹ * y⁻¹ * x * y = 1 := by
   have h1 : x⁻¹ * y⁻¹ * x * y = x⁻¹ * y⁻¹ * (x * y) := by simp only [mul_assoc]
   rw [h1, h]
   have h2 : x⁻¹ * y⁻¹ * (y * x) = x⁻¹ * (y⁻¹ * y) * x := by simp only [mul_assoc]
   rw [h2, inv_mul_cancel, mul_one, inv_mul_cancel]
 
-lemma commutator_coords (x y : T76 c) :
+lemma q6 (x y : T76 c) :
     x⁻¹ * y⁻¹ * x * y =
       ⟨0, 0, A76 c x.u y.v + A76 c y.u x.v, A76 c y.v x.u + A76 c x.v y.u⟩ := by
   apply ext
   · rw [mul_u, mul_u, mul_u, inv_u, inv_u]
     ext i
     simp only [Pi.add_apply, Pi.zero_apply]
-    exact zmod2_add_cancel (x.u i) (y.u i)
+    exact q7 (x.u i) (y.u i)
   · rw [mul_v, mul_v, mul_v, inv_v, inv_v]
     ext i
     simp only [Pi.add_apply, Pi.zero_apply]
-    exact zmod2_add_cancel (x.v i) (y.v i)
+    exact q7 (x.v i) (y.v i)
   · ext i
-    simp only [mul_z, mul_u, inv_z, inv_u, inv_v, Pi.add_apply, A76_add_left, A76_add_right]
+    simp only [mul_z, mul_u, inv_z, inv_u, inv_v, Pi.add_apply, q22, q18]
     ring_nf
     simp only [CharTwo.two_eq_zero, mul_zero, add_zero, zero_mul, zero_add,
       show (3 : ZMod 2) = 1 from by decide, mul_one]
   · ext i
-    simp only [mul_w, mul_u, mul_v, inv_w, inv_u, inv_v, Pi.add_apply, A76_add_left,
-      A76_add_right]
+    simp only [mul_w, mul_u, mul_v, inv_w, inv_u, inv_v, Pi.add_apply, q22,
+      q18]
     ring_nf
     simp only [CharTwo.two_eq_zero, mul_zero, add_zero, zero_mul, zero_add,
       show (3 : ZMod 2) = 1 from by decide, mul_one]
 
 lemma diag_comm_S (x y : T76 c) (hx : x.v = x.u) (hy : y.v = y.u) (h : x * y = y * x) :
     S76 c x.u y.u = 0 := by
-  have hc := comm_to_one x y h
-  rw [commutator_coords] at hc
+  have hc := q35 x y h
+  rw [q6] at hc
   have hz : A76 c x.u y.v + A76 c y.u x.v = 0 := by
     have hze := congrArg (fun t : T76 c => t.z) hc
     simpa using hze
@@ -862,11 +850,11 @@ end T76
 
 open T76
 
-lemma zmod2_split (a : ZMod 2) : a = 0 ∨ a = 1 := by
+lemma q31 (a : ZMod 2) : a = 0 ∨ a = 1 := by
   revert a
   decide
 
-def phi76 (c : Coeff76) : Multiplicative (ZMod 2) →* MulAut (T76 c) where
+def phi76 (c : q51) : Multiplicative (ZMod 2) →* MulAut (T76 c) where
   toFun ε := if ε.toAdd = 0 then 1 else T76.sigmaEquiv
   map_one' := by simp [toAdd_one]
   map_mul' := by
@@ -880,7 +868,7 @@ def phi76 (c : Coeff76) : Multiplicative (ZMod 2) →* MulAut (T76 c) where
       simp [ha', hb', hab, toAdd_one]
     · have ha' : a = 1 := (toAdd_eq_zero).mp ha
       have hb1 : b.toAdd = 1 := by
-        rcases zmod2_split b.toAdd with h0 | h1
+        rcases q31 b.toAdd with h0 | h1
         · exact absurd h0 hb
         · exact h1
       have hb' : b = Multiplicative.ofAdd 1 := by
@@ -889,7 +877,7 @@ def phi76 (c : Coeff76) : Multiplicative (ZMod 2) →* MulAut (T76 c) where
       simp [ha', hb', hab, T76.sigmaEquiv_apply, T76.sigma_one, toAdd_ofAdd]
     · have hb' : b = 1 := (toAdd_eq_zero).mp hb
       have ha1 : a.toAdd = 1 := by
-        rcases zmod2_split a.toAdd with h0 | h1
+        rcases q31 a.toAdd with h0 | h1
         · exact absurd h0 ha
         · exact h1
       have ha' : a = Multiplicative.ofAdd 1 := by
@@ -897,11 +885,11 @@ def phi76 (c : Coeff76) : Multiplicative (ZMod 2) →* MulAut (T76 c) where
         simpa [toAdd_ofAdd] using ha1
       simp [ha', hb', hab, T76.sigmaEquiv_apply, T76.sigma_one, toAdd_ofAdd]
     · have ha1 : a.toAdd = 1 := by
-        rcases zmod2_split a.toAdd with h0 | h1
+        rcases q31 a.toAdd with h0 | h1
         · exact absurd h0 ha
         · exact h1
       have hb1 : b.toAdd = 1 := by
-        rcases zmod2_split b.toAdd with h0 | h1
+        rcases q31 b.toAdd with h0 | h1
         · exact absurd h0 hb
         · exact h1
       have ha' : a = Multiplicative.ofAdd 1 := by
@@ -913,25 +901,25 @@ def phi76 (c : Coeff76) : Multiplicative (ZMod 2) →* MulAut (T76 c) where
       simp [ha', hb', hab, show (1 + 1 : ZMod 2) = 0 from CharTwo.add_self_eq_zero 1,
         T76.sigmaEquiv_apply, T76.sigma_sigma]
 
-@[simp] lemma phi76_apply (c : Coeff76) (ε : Multiplicative (ZMod 2)) (t : T76 c) :
+@[simp] lemma q30 (c : q51) (ε : Multiplicative (ZMod 2)) (t : T76 c) :
     (phi76 c ε) t = if ε.toAdd = 0 then t else T76.sigmaFun t := by
   dsimp [phi76]
   split_ifs <;> simp [T76.sigmaEquiv_apply]
 
-abbrev G76 (c : Coeff76) := SemidirectProduct (T76 c) (Multiplicative (ZMod 2)) (phi76 c)
+abbrev G76 (c : q51) := SemidirectProduct (T76 c) (Multiplicative (ZMod 2)) (phi76 c)
 
 namespace G76
 
-variable {c : Coeff76}
+variable {c : q51}
 
 def eps76 : Multiplicative (ZMod 2) := Multiplicative.ofAdd 1
 
-lemma eps_mul_self : eps76 * eps76 = 1 := by
+lemma q23 : eps76 * eps76 = 1 := by
   rw [eps76, ← ofAdd_add, show (1 + 1 : ZMod 2) = 0 from CharTwo.add_self_eq_zero 1, ofAdd_zero]
 
-lemma eps_inv : eps76⁻¹ = eps76 := inv_eq_of_mul_eq_one_left eps_mul_self
+lemma q52 : eps76⁻¹ = eps76 := inv_eq_of_mul_eq_one_left q23
 
-lemma eps_toAdd : eps76.toAdd = 1 := by
+lemma q41 : eps76.toAdd = 1 := by
   simp [eps76]
 
 def equivProd : G76 c ≃ T76 c × Multiplicative (ZMod 2) where
@@ -949,7 +937,7 @@ instance : Fintype (T76 c) :=
 
 instance : Fintype (G76 c) := Fintype.ofEquiv _ equivProd.symm
 
-lemma card_T : Fintype.card (T76 c) = 2 ^ 144 := by
+lemma q61 : Fintype.card (T76 c) = 2 ^ 144 := by
   let e : T76 c ≃ U76 × U76 × Z76 × Z76 :=
     { toFun := fun t => (t.u, t.v, t.z, t.w)
       invFun := fun p => ⟨p.1, p.2.1, p.2.2.1, p.2.2.2⟩
@@ -969,20 +957,20 @@ lemma card_T : Fintype.card (T76 c) = 2 ^ 144 := by
     _ = 2 ^ (59 + (59 + (13 + 13))) := by rw [← Nat.pow_add]
     _ = 2 ^ 144 := by norm_num
 
-lemma card_G : Fintype.card (G76 c) = 2 ^ 145 := by
-  rw [Fintype.card_congr (equivProd (c := c)), Fintype.card_prod, card_T]
+lemma q62 : Fintype.card (G76 c) = 2 ^ 145 := by
+  rw [Fintype.card_congr (equivProd (c := c)), Fintype.card_prod, q61]
   have hM : Fintype.card (Multiplicative (ZMod 2)) = 2 := by
     rw [Fintype.card_congr (Multiplicative.toAdd (α := ZMod 2)), ZMod.card]
   rw [hM]
   norm_num
 
 lemma natCard_G : Nat.card (G76 c) = 2 ^ 145 := by
-  rw [Nat.card_eq_fintype_card, card_G]
+  rw [Nat.card_eq_fintype_card, q62]
 
-lemma card_Z : Nat.card Z76 = 2 ^ 13 := by
+lemma q59 : Nat.card Z76 = 2 ^ 13 := by
   rw [Nat.card_fun, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ZMod.card, Fintype.card_fin]
 
-lemma card_U : Nat.card U76 = 2 ^ 59 := by
+lemma q63 : Nat.card U76 = 2 ^ 59 := by
   rw [Nat.card_fun, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ZMod.card, Fintype.card_fin]
 
 def ofU (u : U76) : G76 c := SemidirectProduct.inl ⟨u, 0, 0, 0⟩
@@ -991,82 +979,82 @@ lemma ofU_u (u : U76) : ((ofU u : G76 c).left).u = u := rfl
 
 lemma ofU_v (u : U76) : ((ofU u : G76 c).left).v = 0 := rfl
 
-lemma ofU_right (u : U76) : (ofU u : G76 c).right = 1 := rfl
+lemma q42 (u : U76) : (ofU u : G76 c).right = 1 := rfl
 
-lemma ofU_inv (u : U76) : (ofU (c := c) u)⁻¹ = ofU (c := c) u := by
+lemma q56 (u : U76) : (ofU (c := c) u)⁻¹ = ofU (c := c) u := by
   apply SemidirectProduct.ext
-  · rw [SemidirectProduct.inv_left, ofU_right, inv_one, phi76_apply, toAdd_one, if_pos rfl]
+  · rw [SemidirectProduct.inv_left, q42, inv_one, q30, toAdd_one, if_pos rfl]
     apply T76.ext
     · rw [T76.inv_u]
     · rw [T76.inv_v]
-    · rw [T76.inv_z, ofU_v, A76_zero_right, add_zero]
-    · rw [T76.inv_w, ofU_v, A76_zero_left, add_zero]
-  · rw [SemidirectProduct.inv_right, ofU_right, inv_one]
+    · rw [T76.inv_z, ofU_v, q14, add_zero]
+    · rw [T76.inv_w, ofU_v, q19, add_zero]
+  · rw [SemidirectProduct.inv_right, q42, inv_one]
 
-lemma probe_coords (u : U76) (b : G76 c) (hb : b.right = eps76) :
+lemma q24 (u : U76) (b : G76 c) (hb : b.right = eps76) :
     ((ofU (c := c) u)⁻¹ * b⁻¹ * ofU (c := c) u * b).right = 1 ∧
       ((ofU (c := c) u)⁻¹ * b⁻¹ * ofU (c := c) u * b).left.u = u ∧
       ((ofU (c := c) u)⁻¹ * b⁻¹ * ofU (c := c) u * b).left.v = u := by
-  have hg : (ofU (c := c) u)⁻¹ = ofU (c := c) u := ofU_inv (c := c) u
-  have hbInv : b⁻¹.right = eps76 := by rw [SemidirectProduct.inv_right, hb, eps_inv]
+  have hg : (ofU (c := c) u)⁻¹ = ofU (c := c) u := q56 (c := c) u
+  have hbInv : b⁻¹.right = eps76 := by rw [SemidirectProduct.inv_right, hb, q52]
   have hbInvU : b⁻¹.left.u = b.left.v := by
-    rw [SemidirectProduct.inv_left, hb, eps_inv, phi76_apply, eps_toAdd,
+    rw [SemidirectProduct.inv_left, hb, q52, q30, q41,
       if_neg (by decide : (1 : ZMod 2) ≠ 0), T76.sigma_u, T76.inv_v]
   have hbInvV : b⁻¹.left.v = b.left.u := by
-    rw [SemidirectProduct.inv_left, hb, eps_inv, phi76_apply, eps_toAdd,
+    rw [SemidirectProduct.inv_left, hb, q52, q30, q41,
       if_neg (by decide : (1 : ZMod 2) ≠ 0), T76.sigma_v, T76.inv_u]
   have hp1r : (ofU (c := c) u * b⁻¹).right = eps76 := by
-    rw [SemidirectProduct.mul_right, ofU_right, hbInv, one_mul]
+    rw [SemidirectProduct.mul_right, q42, hbInv, one_mul]
   have hp1u : (ofU (c := c) u * b⁻¹).left.u = u + b.left.v := by
-    rw [SemidirectProduct.mul_left, ofU_right, phi76_apply, toAdd_one, if_pos rfl, T76.mul_u,
+    rw [SemidirectProduct.mul_left, q42, q30, toAdd_one, if_pos rfl, T76.mul_u,
       ofU_u, hbInvU]
   have hp1v : (ofU (c := c) u * b⁻¹).left.v = b.left.u := by
-    rw [SemidirectProduct.mul_left, ofU_right, phi76_apply, toAdd_one, if_pos rfl, T76.mul_v,
+    rw [SemidirectProduct.mul_left, q42, q30, toAdd_one, if_pos rfl, T76.mul_v,
       ofU_v, hbInvV, zero_add]
   have hp2r : (ofU (c := c) u * b⁻¹ * ofU (c := c) u).right = eps76 := by
-    rw [SemidirectProduct.mul_right, hp1r, ofU_right, mul_one]
+    rw [SemidirectProduct.mul_right, hp1r, q42, mul_one]
   have hp2u : (ofU (c := c) u * b⁻¹ * ofU (c := c) u).left.u = u + b.left.v := by
-    rw [SemidirectProduct.mul_left, hp1r, phi76_apply, eps_toAdd,
+    rw [SemidirectProduct.mul_left, hp1r, q30, q41,
       if_neg (by decide : (1 : ZMod 2) ≠ 0), T76.mul_u, hp1u, T76.sigma_u, ofU_v, add_zero]
   have hp2v : (ofU (c := c) u * b⁻¹ * ofU (c := c) u).left.v = b.left.u + u := by
-    rw [SemidirectProduct.mul_left, hp1r, phi76_apply, eps_toAdd,
+    rw [SemidirectProduct.mul_left, hp1r, q30, q41,
       if_neg (by decide : (1 : ZMod 2) ≠ 0), T76.mul_v, hp1v, T76.sigma_v, ofU_u]
   have hassoc : (ofU (c := c) u)⁻¹ * b⁻¹ * ofU (c := c) u * b =
       ofU (c := c) u * b⁻¹ * ofU (c := c) u * b := by rw [hg]
   refine ⟨?_, ?_, ?_⟩
-  · rw [hassoc, SemidirectProduct.mul_right, hp2r, hb, eps_mul_self]
-  · rw [hassoc, SemidirectProduct.mul_left, hp2r, phi76_apply, eps_toAdd,
+  · rw [hassoc, SemidirectProduct.mul_right, hp2r, hb, q23]
+  · rw [hassoc, SemidirectProduct.mul_left, hp2r, q30, q41,
       if_neg (by decide : (1 : ZMod 2) ≠ 0), T76.mul_u, hp2u, T76.sigma_u, add_assoc,
       CharTwo.add_self_eq_zero, add_zero]
-  · rw [hassoc, SemidirectProduct.mul_left, hp2r, phi76_apply, eps_toAdd,
+  · rw [hassoc, SemidirectProduct.mul_left, hp2r, q30, q41,
       if_neg (by decide : (1 : ZMod 2) ≠ 0), T76.mul_v, hp2v, T76.sigma_v, add_assoc,
       add_comm u (b.left.u), ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
 
-lemma zmod2_dichotomy (a : ZMod 2) : a = 0 ∨ a = 1 := by
+lemma q10 (a : ZMod 2) : a = 0 ∨ a = 1 := by
   fin_cases a
   · left
     rfl
   · right
     rfl
 
-lemma right_dichotomy (a : Multiplicative (ZMod 2)) : a = 1 ∨ a = eps76 := by
-  rcases zmod2_dichotomy a.toAdd with h0 | h1
+lemma q12 (a : Multiplicative (ZMod 2)) : a = 1 ∨ a = eps76 := by
+  rcases q10 a.toAdd with h0 | h1
   · left
     exact (toAdd_eq_zero).mp h0
   · right
     apply Multiplicative.ext
-    simpa [eps_toAdd] using h1
+    simpa [q41] using h1
 
-lemma finrank_U : Module.finrank (ZMod 2) U76 = 59 := by
+lemma q47 : Module.finrank (ZMod 2) U76 = 59 := by
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
 
-lemma mem_right_eq_one {B : Subgroup (G76 c)} (hN : B.Normal) (hC : IsMulCommutative B)
+lemma q8 {B : Subgroup (G76 c)} (hN : B.Normal) (hC : IsMulCommutative B)
     (hc : ∀ X : Submodule (ZMod 2) U76, Module.finrank (ZMod 2) X = 9 →
-      ¬ IsCommonIsotropic76 c X)
+      ¬ q3 c X)
     {b : G76 c} (hb : b ∈ B) : b.right = 1 := by
   by_contra hr
   have hbε : b.right = eps76 := by
-    rcases right_dichotomy b.right with h1 | hε
+    rcases q12 b.right with h1 | hε
     · exact absurd h1 hr
     · exact hε
   have hS : ∀ u v : U76, S76 c u v = 0 := by
@@ -1084,27 +1072,27 @@ lemma mem_right_eq_one {B : Subgroup (G76 c)} (hN : B.Normal) (hC : IsMulCommuta
       let xv : B := ⟨nv, hnvB⟩
       have := mul_comm' xu xv
       simpa [xu, xv] using congrArg Subtype.val this
-    have hpu := probe_coords u b hbε
-    have hpv := probe_coords v b hbε
+    have hpu := q24 u b hbε
+    have hpv := q24 v b hbε
     have hleft : nu.left * nv.left = nv.left * nu.left := by
       have hmul := congrArg SemidirectProduct.left hcomm
       rw [SemidirectProduct.mul_left] at hmul
       conv_rhs at hmul => rw [SemidirectProduct.mul_left]
       rw [hpu.1, hpv.1] at hmul
-      simp only [phi76_apply, toAdd_one, if_pos rfl] at hmul
+      simp only [q30, toAdd_one, if_pos rfl] at hmul
       exact hmul
     have hSu := T76.diag_comm_S nu.left nv.left
       (hpu.2.2.trans hpu.2.1.symm) (hpv.2.2.trans hpv.2.1.symm) hleft
     rw [hpu.2.1, hpv.2.1] at hSu
     exact hSu
   obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_finrank (R := ZMod 2) (M := U76) (n := 9)
-    (by rw [finrank_U]; norm_num)
+    (by rw [q47]; norm_num)
   let X : Submodule (ZMod 2) U76 := Submodule.span (ZMod 2) (Set.range f)
   have hX : Module.finrank (ZMod 2) X = 9 := by
     rw [finrank_span_eq_card hf, Fintype.card_fin]
   exact hc X hX fun x _ y _ => hS x y
 
-def imageL (B : Subgroup (G76 c)) (hR : ∀ g : G76 c, g ∈ B → g.right = 1) :
+def q58 (B : Subgroup (G76 c)) (hR : ∀ g : G76 c, g ∈ B → g.right = 1) :
     Submodule (ZMod 2) (U76 × U76) where
   carrier := {p | ∃ g ∈ B, g.left.u = p.1 ∧ g.left.v = p.2}
   zero_mem' := ⟨1, one_mem B, by simp⟩
@@ -1114,12 +1102,12 @@ def imageL (B : Subgroup (G76 c)) (hR : ∀ g : G76 c, g ∈ B → g.right = 1) 
     rcases hq with ⟨gq, hgq, hqu, hqv⟩
     refine ⟨gp * gq, mul_mem hgp hgq, ?_, ?_⟩
     · have hpr := hR gp hgp
-      simp [hpr, hpu, hqu, phi76_apply, toAdd_one]
+      simp [hpr, hpu, hqu, q30, toAdd_one]
     · have hpr := hR gp hgp
-      simp [hpr, hpv, hqv, phi76_apply, toAdd_one]
+      simp [hpr, hpv, hqv, q30, toAdd_one]
   smul_mem' := by
     intro r p hp
-    rcases zmod2_dichotomy r with hr | hr
+    rcases q10 r with hr | hr
     · subst hr
       refine ⟨1, one_mem B, ?_, ?_⟩
       · rw [zero_smul]
@@ -1130,20 +1118,20 @@ def imageL (B : Subgroup (G76 c)) (hR : ∀ g : G76 c, g ∈ B → g.right = 1) 
       rw [one_smul]
       exact hp
 
-lemma imageL_swap {B : Subgroup (G76 c)} (hN : B.Normal)
+lemma q36 {B : Subgroup (G76 c)} (hN : B.Normal)
     (hR : ∀ g : G76 c, g ∈ B → g.right = 1) {p : U76 × U76}
-    (hp : p ∈ imageL B hR) : (p.2, p.1) ∈ imageL B hR := by
+    (hp : p ∈ q58 B hR) : (p.2, p.1) ∈ q58 B hR := by
   rcases hp with ⟨g, hg, hu, hv⟩
   let s : G76 c := SemidirectProduct.inr eps76
   have hs : s⁻¹ = s := by
     apply SemidirectProduct.ext
-    · apply T76.ext <;> simp [s, eps_inv, eps_toAdd, phi76_apply]
-    · simp [s, eps_inv]
+    · apply T76.ext <;> simp [s, q52, q41, q30]
+    · simp [s, q52]
   have hmem : s⁻¹ * g * s ∈ B := hN.conj_mem' g hg s
   have hleft : (s⁻¹ * g * s).left = T76.sigmaFun g.left := by
     have hgr := hR g hg
     have hφ {t : T76 c} : (phi76 c eps76) t = T76.sigmaFun t := by
-      rw [phi76_apply, eps_toAdd, if_neg (by decide : (1 : ZMod 2) ≠ 0)]
+      rw [q30, q41, if_neg (by decide : (1 : ZMod 2) ≠ 0)]
     rw [hs]
     have hsl : s.left = 1 := by simp [s]
     have hsr : s.right = eps76 := by simp [s]
@@ -1156,7 +1144,7 @@ lemma imageL_swap {B : Subgroup (G76 c)} (hN : B.Normal)
   · simp [hleft, hv]
   · simp [hleft, hu]
 
-def diagOf (L : Submodule (ZMod 2) (U76 × U76)) : Submodule (ZMod 2) U76 where
+def q60 (L : Submodule (ZMod 2) (U76 × U76)) : Submodule (ZMod 2) U76 where
   carrier := {u | (u, u) ∈ L}
   zero_mem' := L.zero_mem
   add_mem' := by
@@ -1168,9 +1156,9 @@ def diagOf (L : Submodule (ZMod 2) (U76 × U76)) : Submodule (ZMod 2) U76 where
     have hsm := L.smul_mem r hu
     simpa [Prod.smul_mk] using hsm
 
-lemma diag_isotropic {B : Subgroup (G76 c)} (hC : IsMulCommutative B)
+lemma q17 {B : Subgroup (G76 c)} (hC : IsMulCommutative B)
     (hR : ∀ g : G76 c, g ∈ B → g.right = 1) :
-    IsCommonIsotropic76 c (diagOf (imageL B hR)) := by
+    q3 c (q60 (q58 B hR)) := by
   intro u hu v hv
   rcases hu with ⟨gu, hgu, huu, huv⟩
   rcases hv with ⟨gv, hgv, hvu, hvv⟩
@@ -1181,13 +1169,13 @@ lemma diag_isotropic {B : Subgroup (G76 c)} (hC : IsMulCommutative B)
     simpa [a, b0] using congrArg Subtype.val this
   have hleft : gu.left * gv.left = gv.left * gu.left := by
     have := congrArg SemidirectProduct.left hcomm
-    simpa [hR gu hgu, hR gv hgv, phi76_apply, toAdd_one] using this
+    simpa [hR gu hgu, hR gv hgv, q30, toAdd_one] using this
   have hS := T76.diag_comm_S gu.left gv.left (huv.trans huu.symm) (hvv.trans hvu.symm) hleft
   simpa [huu, hvu] using hS
 
-lemma finrank_diag_le (hc : ∀ X : Submodule (ZMod 2) U76, Module.finrank (ZMod 2) X = 9 →
-      ¬ IsCommonIsotropic76 c X)
-    {D : Submodule (ZMod 2) U76} (hiso : IsCommonIsotropic76 c D) :
+lemma q13 (hc : ∀ X : Submodule (ZMod 2) U76, Module.finrank (ZMod 2) X = 9 →
+      ¬ q3 c X)
+    {D : Submodule (ZMod 2) U76} (hiso : q3 c D) :
     Module.finrank (ZMod 2) D ≤ 8 := by
   by_contra hgt
   have h9 : 9 ≤ Module.finrank (ZMod 2) D := by omega
@@ -1208,26 +1196,26 @@ def sumL (L : Submodule (ZMod 2) (U76 × U76)) : L →ₗ[ZMod 2] U76 where
   map_add' x y := by simp [add_add_add_comm]
   map_smul' r x := by simp [mul_add]
 
-lemma sumL_apply (L : Submodule (ZMod 2) (U76 × U76)) (x : L) :
+lemma q37 (L : Submodule (ZMod 2) (U76 × U76)) (x : L) :
     sumL L x = x.1.1 + x.1.2 := rfl
 
-lemma finrank_image_le {B : Subgroup (G76 c)} (hN : B.Normal) (hC : IsMulCommutative B)
+lemma q9 {B : Subgroup (G76 c)} (hN : B.Normal) (hC : IsMulCommutative B)
     (hc : ∀ X : Submodule (ZMod 2) U76, Module.finrank (ZMod 2) X = 9 →
-      ¬ IsCommonIsotropic76 c X)
+      ¬ q3 c X)
     (hR : ∀ g : G76 c, g ∈ B → g.right = 1) :
-    Module.finrank (ZMod 2) (imageL B hR) ≤ 16 := by
-  let L := imageL B hR
-  let D := diagOf L
-  have hiso : IsCommonIsotropic76 c D := diag_isotropic hC hR
-  have hD : Module.finrank (ZMod 2) D ≤ 8 := finrank_diag_le hc hiso
+    Module.finrank (ZMod 2) (q58 B hR) ≤ 16 := by
+  let L := q58 B hR
+  let D := q60 L
+  have hiso : q3 c D := q17 hC hR
+  have hD : Module.finrank (ZMod 2) D ≤ 8 := q13 hc hiso
   let φ := sumL L
   let kerTo : LinearMap.ker φ →ₗ[ZMod 2] D :=
     { toFun := fun x => ⟨x.1.1.1, by
         have hx : sumL L x.1 = 0 := by
-          simpa [φ, sumL_apply] using (LinearMap.mem_ker φ).mp x.2
+          simpa [φ, q37] using (LinearMap.mem_ker φ).mp x.2
         have huv : x.1.1.2 = x.1.1.1 := ((CharTwo.add_eq_zero).mp hx).symm
         have hmem : (x.1.1.1, x.1.1.2) ∈ L := x.1.2
-        simpa [D, diagOf, huv] using hmem⟩
+        simpa [D, q60, huv] using hmem⟩
       map_add' := by intros; rfl
       map_smul' := by intros; rfl }
   have hkerInj : Injective kerTo := by
@@ -1237,11 +1225,11 @@ lemma finrank_image_le {B : Subgroup (G76 c)} (hN : B.Normal) (hC : IsMulCommuta
     have hu : x.1.1.1 = y.1.1.1 := by simpa [kerTo] using congrArg Subtype.val hxy
     have hx : x.1.1.2 = x.1.1.1 := by
       have hsum : sumL L x.1 = 0 := by
-        simpa [φ, sumL_apply] using (LinearMap.mem_ker φ).mp x.2
+        simpa [φ, q37] using (LinearMap.mem_ker φ).mp x.2
       exact ((CharTwo.add_eq_zero).mp hsum).symm
     have hy : y.1.1.2 = y.1.1.1 := by
       have hsum : sumL L y.1 = 0 := by
-        simpa [φ, sumL_apply] using (LinearMap.mem_ker φ).mp y.2
+        simpa [φ, q37] using (LinearMap.mem_ker φ).mp y.2
       exact ((CharTwo.add_eq_zero).mp hsum).symm
     exact Prod.ext hu (hx.trans (hu.trans hy.symm))
   have hker : Module.finrank (ZMod 2) (LinearMap.ker φ) ≤ 8 := by
@@ -1251,12 +1239,12 @@ lemma finrank_image_le {B : Subgroup (G76 c)} (hN : B.Normal) (hC : IsMulCommuta
     intro w hw
     rcases hw with ⟨x, rfl⟩
     have h1 : (x.1.1, x.1.2) ∈ L := x.2
-    have h2 : (x.1.2, x.1.1) ∈ L := imageL_swap hN hR h1
+    have h2 : (x.1.2, x.1.1) ∈ L := q36 hN hR h1
     have hsum := L.add_mem h1 h2
     rw [show (x : U76 × U76) = (x.1.1, x.1.2) from rfl, Prod.mk_add_mk] at hsum
     rw [add_comm x.1.2 x.1.1] at hsum
     show (φ x, φ x) ∈ L
-    rw [show φ x = x.1.1 + x.1.2 from sumL_apply L x]
+    rw [show φ x = x.1.1 + x.1.2 from q37 L x]
     exact hsum
   have hrge : Module.finrank (ZMod 2) (LinearMap.range φ) ≤ 8 := by
     have hle := Submodule.finrank_mono hrange
@@ -1267,11 +1255,11 @@ lemma finrank_image_le {B : Subgroup (G76 c)} (hN : B.Normal) (hC : IsMulCommuta
 
 lemma normal_abelian_card {B : Subgroup (G76 c)} (hN : B.Normal) (hC : IsMulCommutative B)
     (hc : ∀ X : Submodule (ZMod 2) U76, Module.finrank (ZMod 2) X = 9 →
-      ¬ IsCommonIsotropic76 c X) :
+      ¬ q3 c X) :
     Nat.card B ≤ 2 ^ 42 := by
-  have hR : ∀ g : G76 c, g ∈ B → g.right = 1 := fun g hg => mem_right_eq_one hN hC hc hg
-  let L := imageL B hR
-  have hfin : Module.finrank (ZMod 2) L ≤ 16 := finrank_image_le hN hC hc hR
+  have hR : ∀ g : G76 c, g ∈ B → g.right = 1 := fun g hg => q8 hN hC hc hg
+  let L := q58 B hR
+  have hfin : Module.finrank (ZMod 2) L ≤ 16 := q9 hN hC hc hR
   haveI : Finite L := Finite.of_injective (Subtype.val : L → U76 × U76) Subtype.val_injective
   have hcardL : Nat.card L ≤ 2 ^ 16 := by
     rw [Module.natCard_eq_pow_finrank (K := ZMod 2) (V := L)]
@@ -1294,8 +1282,8 @@ lemma normal_abelian_card {B : Subgroup (G76 c)} (hN : B.Normal) (hC : IsMulComm
   have hle := Nat.card_le_card_of_injective emb hinj
   have hprod : Nat.card (L × Z76 × Z76) = Nat.card L * 2 ^ 13 * 2 ^ 13 := by
     rw [Nat.card_prod, Nat.card_prod]
-    try rw [card_Z]
-    try rw [card_Z]
+    try rw [q59]
+    try rw [q59]
     rw [mul_assoc]
   have hpow : (2 : ℕ) ^ 16 * 2 ^ 13 * 2 ^ 13 = 2 ^ 42 := by
     calc (2 : ℕ) ^ 16 * 2 ^ 13 * 2 ^ 13
@@ -1309,36 +1297,36 @@ lemma normal_abelian_card {B : Subgroup (G76 c)} (hN : B.Normal) (hC : IsMulComm
         simpa [Nat.mul_assoc] using this
     _ = 2 ^ 42 := hpow
 
-def bigH (c : Coeff76) : Subgroup (G76 c) where
+def bigH (c : q51) : Subgroup (G76 c) where
   carrier := {g | g.left.v = 0 ∧ g.right = 1}
   mul_mem' := by
     intro a b ha hb
     refine ⟨?_, ?_⟩
-    · simp [ha.1, ha.2, hb.1, phi76_apply, toAdd_one]
+    · simp [ha.1, ha.2, hb.1, q30, toAdd_one]
     · simp [ha.2, hb.2]
   one_mem' := by simp
   inv_mem' := by
     intro a ha
     refine ⟨?_, ?_⟩
-    · rw [SemidirectProduct.inv_left, ha.2, inv_one, phi76_apply, toAdd_one, if_pos rfl,
+    · rw [SemidirectProduct.inv_left, ha.2, inv_one, q30, toAdd_one, if_pos rfl,
         T76.inv_v, ha.1]
     · rw [SemidirectProduct.inv_right, ha.2, inv_one]
 
-lemma bigH_comm (c : Coeff76) : IsMulCommutative (bigH c) := by
+lemma bigH_comm (c : q51) : IsMulCommutative (bigH c) := by
   refine IsMulCommutative.of_comm ?_
   intro x y
   apply Subtype.ext
   apply SemidirectProduct.ext
   · apply T76.ext
-    · simp [add_comm, x.2.2, y.2.2, phi76_apply, toAdd_one]
-    · simp [x.2.1, x.2.2, y.2.1, y.2.2, phi76_apply, toAdd_one]
-    · simp [x.2.1, x.2.2, y.2.1, y.2.2, phi76_apply, toAdd_one, A76_zero_left,
-        A76_zero_right, add_comm]
-    · simp [x.2.1, x.2.2, y.2.1, y.2.2, phi76_apply, toAdd_one, A76_zero_left,
-        A76_zero_right, add_comm]
+    · simp [add_comm, x.2.2, y.2.2, q30, toAdd_one]
+    · simp [x.2.1, x.2.2, y.2.1, y.2.2, q30, toAdd_one]
+    · simp [x.2.1, x.2.2, y.2.1, y.2.2, q30, toAdd_one, q19,
+        q14, add_comm]
+    · simp [x.2.1, x.2.2, y.2.1, y.2.2, q30, toAdd_one, q19,
+        q14, add_comm]
   · simp [x.2.2, y.2.2]
 
-def bigEquiv (c : Coeff76) : bigH c ≃ U76 × Z76 × Z76 where
+def q50 (c : q51) : bigH c ≃ U76 × Z76 × Z76 where
   toFun g := (g.1.left.u, g.1.left.z, g.1.left.w)
   invFun p := ⟨SemidirectProduct.inl ⟨p.1, 0, p.2.1, p.2.2⟩, ⟨rfl, rfl⟩⟩
   left_inv g := by
@@ -1352,11 +1340,11 @@ def bigEquiv (c : Coeff76) : bigH c ≃ U76 × Z76 × Z76 where
     · exact g.2.2.symm
   right_inv _ := rfl
 
-lemma card_big (c : Coeff76) : Nat.card (bigH c) = 2 ^ 85 := by
+lemma card_big (c : q51) : Nat.card (bigH c) = 2 ^ 85 := by
   have : Finite (bigH c) := Finite.of_injective (Subtype.val : bigH c → G76 c) Subtype.val_injective
-  rw [Nat.card_congr (bigEquiv c), Nat.card_prod, Nat.card_prod, card_U]
-  try rw [card_Z]
-  try rw [card_Z]
+  rw [Nat.card_congr (q50 c), Nat.card_prod, Nat.card_prod, q63]
+  try rw [q59]
+  try rw [q59]
   rw [← mul_assoc, ← Nat.pow_add, ← Nat.pow_add]
   try norm_num
 
@@ -1364,7 +1352,7 @@ end G76
 
 theorem OMA.solution : type_of% @Kourovka.«20.76».kourovka_20_76 := by
   intro hall
-  obtain ⟨c, hc⟩ := exists_good_coeff
+  obtain ⟨c, hc⟩ := q5
   have hP : IsPGroup 2 (G76 c) := IsPGroup.of_card (n := 145) (by rw [G76.natCard_G])
   have hab : ∀ H : Subgroup (G76 c), H.Normal ∧ IsMulCommutative H → Nat.card H ≤ 2 ^ 42 :=
     fun H hH => G76.normal_abelian_card hH.1 hH.2 hc

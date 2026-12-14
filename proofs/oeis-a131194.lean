@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a131194
 
+-- Shorter proof of oeis-a131194. Credit: @AssamTx
+
 open OMA.S_oeis_a131194
 
 theorem j18_suffix_length :
@@ -35,10 +37,8 @@ lemma j18_digits_count_sum (p : ℕ) :
     (∑ d ∈ Finset.range 10, (Nat.digits 10 p).count d) = (Nat.digits 10 p).length := by
   simpa only [Multiset.coe_count, Multiset.coe_card] using
     (Multiset.sum_count_eq_card (s := Finset.range 10)
-      (m := (Nat.digits 10 p : Multiset ℕ)) (by
-        intro d hd
-        apply Finset.mem_range.mpr
-        exact Nat.digits_lt_base (by decide) (by simpa using hd)))
+      (m := (Nat.digits 10 p : Multiset ℕ)) fun d hd =>
+        Finset.mem_range.mpr (Nat.digits_lt_base (by decide) (by simpa using hd)))
 
 lemma j18_common (p q : ℕ) (hp : 100 ≤ p)
     (hq : ∀ d : ℕ, d < 10 → 3 ≤ (Nat.digits 10 q).count d) :
@@ -63,8 +63,7 @@ lemma j18_common (p q : ℕ) (hp : 100 ≤ p)
           min ((Nat.digits 10 p).count d) ((Nat.digits 10 q).count d) := by
         apply Finset.sum_congr rfl
         intro d hd
-        apply (min_eq_left _).symm
-        exact (Nat.le_of_lt (h d hd)).trans (hq d (Finset.mem_range.mp hd))
+        exact (min_eq_left ((h d hd).le.trans (hq d (Finset.mem_range.mp hd)))).symm
 
 lemma j18_term_next (seed i : ℕ) :
     term (nextPrime seed) i =
@@ -74,38 +73,30 @@ lemma j18_term_next (seed i : ℕ) :
   | succ i hi =>
     simp only [term, hi]
 
-lemma j18_reaches (q seed : ℕ) (hq : q.Prime) (hs : 100 ≤ seed) (hsq : seed ≤ q)
+lemma j18_reaches (q : ℕ) (hq : q.Prime)
     (hcommon : ∀ p : ℕ, 100 ≤ p → 3 ≤ commonDigitCount p q) :
-    ∃ i, term seed i = q := by
-  have hall : ∀ d seed : ℕ, q - seed = d → 100 ≤ seed → seed ≤ q →
-      ∃ i, term seed i = q := by
-    intro d
-    induction d using Nat.strong_induction_on with
-    | h d ih =>
-      intro seed hd hs hsq
-      by_cases heq : seed = q
-      · exact ⟨0, heq⟩
-      let S : Set ℕ := {r | seed < r ∧ r.Prime ∧
-        3 ≤ commonDigitCount seed r}
-      have hmemq : q ∈ S := ⟨by omega, hq, hcommon seed hs⟩
-      have hmem : nextPrime seed ∈ S :=
-        Nat.sInf_mem ⟨q, hmemq⟩
-      have hnext : nextPrime seed ≤ q := csInf_le' hmemq
-      have hlt : seed < nextPrime seed := hmem.1
-      obtain ⟨i, hi⟩ := ih (q - nextPrime seed) (by omega)
-        (nextPrime seed) rfl (by omega) hnext
-      exact ⟨i + 1, (j18_term_next seed i).symm.trans hi⟩
-  exact hall (q - seed) seed rfl hs hsq
+    ∀ d seed : ℕ, q - seed = d → 100 ≤ seed → seed ≤ q → ∃ i, term seed i = q := by
+  intro d
+  induction d using Nat.strong_induction_on with
+  | h d ih =>
+    intro seed hd hs hsq
+    by_cases heq : seed = q
+    · exact ⟨0, heq⟩
+    let S : Set ℕ := {r | seed < r ∧ r.Prime ∧
+      3 ≤ commonDigitCount seed r}
+    have hmemq : q ∈ S := ⟨by omega, hq, hcommon seed hs⟩
+    have hmem : nextPrime seed ∈ S :=
+      Nat.sInf_mem ⟨q, hmemq⟩
+    have hnext : nextPrime seed ≤ q := csInf_le' hmemq
+    have hlt : seed < nextPrime seed := hmem.1
+    obtain ⟨i, hi⟩ := ih (q - nextPrime seed) (by omega)
+      (nextPrime seed) rfl (by omega) hnext
+    exact ⟨i + 1, (j18_term_next seed i).symm.trans hi⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a131194.main := by
   intro seed _ hseed
   obtain ⟨q, hbound, hprime, hcounts⟩ := j18_universal_prime (max seed 101)
-  have hcommon : ∀ p : ℕ, 100 ≤ p →
-      3 ≤ commonDigitCount p q :=
-    fun p hp => j18_common p q hp hcounts
-  obtain ⟨i, hi⟩ := j18_reaches q seed hprime hseed
-    ((le_max_left seed 101).trans hbound.le) hcommon
-  obtain ⟨j, hj⟩ := j18_reaches q 101 hprime (by decide)
-    ((le_max_right seed 101).trans hbound.le) hcommon
-  refine ⟨i, j, ?_, hi.trans hj.symm⟩
-  simpa only [hi] using hprime
+  have R := j18_reaches q hprime fun p hp => j18_common p q hp hcounts
+  obtain ⟨i, hi⟩ := R _ seed rfl hseed ((le_max_left seed 101).trans hbound.le)
+  obtain ⟨j, hj⟩ := R _ 101 rfl (by decide) ((le_max_right seed 101).trans hbound.le)
+  exact ⟨i, j, hi ▸ hprime, hi.trans hj.symm⟩

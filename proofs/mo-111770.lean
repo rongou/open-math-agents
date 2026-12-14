@@ -37,12 +37,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_111770.main := by
       exact (Nat.factorial_ne_zero _ hc.symm)
     have hcount : ((Finset.univ.filter (fun σ : Equiv.Perm (Fin n) => σ.cycleType = m)).card : ℂ)
         = (Nat.factorial n : ℂ) / d := by
-      apply (eq_div_iff (by exact_mod_cast hd : (d : ℂ) ≠ 0)).mpr
+      apply (eq_div_iff (by exact_mod_cast hd)).mpr
       exact_mod_cast hc
-    have hf : ∀ σ ∈ (Finset.univ.filter (fun σ : Equiv.Perm (Fin n) => σ.cycleType = m)),
-        w σ.cycleType = w m := fun σ hσ => congrArg w (Finset.mem_filter.mp hσ).2
-    rw [Finset.sum_congr rfl hf, Finset.sum_const, nsmul_eq_mul, hcount]
+    rw [Finset.sum_congr rfl fun σ hσ => congrArg w (Finset.mem_filter.mp hσ).2,
+      Finset.sum_const, nsmul_eq_mul, hcount]
     simp only [w, d, mul_assoc]
   · apply Finset.sum_congr rfl
     intro σ _
     rw [σ.sign_of_cycleType, σ.card_fixedPoints, Fintype.card_fin]
+

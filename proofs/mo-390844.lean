@@ -14,7 +14,6 @@ import Mathlib
 --  * Conversely let D be the 0/1 indicator of the transversal; the columns of D and of D ⊙ E
 --    are nonzero multiples of distinct standard basis vectors, hence independent.
 
-namespace OMA.Mo390844
 
 open Matrix
 
@@ -85,9 +84,7 @@ lemma li_of_transversal {d p : ℕ} (f : Fin p → Fin d) (hf : Function.Injecti
     simp [this]
   · simp
 
-theorem main_proof : ∀ (d p : ℕ) (E : Matrix (Fin d) (Fin p) ℂ),
-      (∃ D : Matrix (Fin d) (Fin p) ℂ, D.rank = p ∧ (D ⊙ E).rank = p) ↔
-        ∃ f : Fin p → Fin d, Function.Injective f ∧ ∀ j, E (f j) j ≠ 0 := by
+theorem OMA.solution : type_of% @OMA.S_mo_390844.main := by
   classical
   intro d p E
   constructor
@@ -107,6 +104,3 @@ theorem main_proof : ∀ (d p : ℕ) (E : Matrix (Fin d) (Fin p) ℂ),
       rw [heq]
       exact (rank_eq_iff _).mpr (li_of_transversal f hf (fun j => E (f j) j) hE)
 
-end OMA.Mo390844
-
-theorem OMA.solution : type_of% @OMA.S_mo_390844.main := OMA.Mo390844.main_proof

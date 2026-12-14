@@ -1,115 +1,102 @@
 import OMAStatements.S_mo_53847
-import Mathlib
 
-namespace OMA.P53847
+namespace OMA.Aux
+
 open OMA.S_mo_53847
 
-theorem part1 (T : Type*) [MetricSpace T] [TopologicalSpace.SeparableSpace T] (r : T) (V : Set T) :
-    ¬ ActsFaithfully (S := Set (ℕ → ℝ)) r V := by
-  rintro ⟨F, hF, -, -⟩
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense T
-  haveI : Countable D := hDc.to_subtype
-  obtain ⟨y0, hy0, -⟩ := hDd.exists_dist_lt r one_pos
-  haveI : Nonempty D := ⟨⟨y0, hy0⟩⟩
-  obtain ⟨enc, henc⟩ := Countable.exists_injective_nat D
-  obtain ⟨dec, hdec⟩ := exists_surjective_nat D
-  have hseq : ∀ (x : T) (n : ℕ), ∃ d : D, dist x d < 1 / ((n:ℝ) + 1) := fun x n => by
-    obtain ⟨y, hy, h⟩ := hDd.exists_dist_lt x (by positivity : (0:ℝ) < 1 / ((n:ℝ)+1))
-    exact ⟨⟨y, hy⟩, h⟩
-  choose sq hsq using hseq
-  have sq_inj : Function.Injective sq := by
-    intro x y hxy
-    by_contra hne
-    have hpos : 0 < dist x y := dist_pos.mpr hne
-    obtain ⟨n, hn⟩ := exists_nat_gt (2 / dist x y)
-    have h1 := hsq x n
-    have h2 := hsq y n
-    rw [hxy] at h1
-    have h3 := dist_triangle_right x y (sq y n : T)
-    have h5 : 2 / dist x y < (n:ℝ) + 1 := by linarith
-    have h4 : 2 / ((n:ℝ) + 1) < dist x y := by
-      rw [div_lt_iff₀ (by positivity)]; rw [div_lt_iff₀ hpos] at h5; linarith
-    have h6 : dist x y < 2 / ((n:ℝ)+1) := by
-      calc dist x y ≤ dist x (sq y n) + dist y (sq y n) := h3
-        _ < 1/((n:ℝ)+1) + 1/((n:ℝ)+1) := add_lt_add h1 h2
-        _ = 2 / ((n:ℝ)+1) := by ring
+theorem part1 (T : Type*) [MetricSpace T] [TopologicalSpace.SeparableSpace T] (r : T)
+    (V : Set T) : ¬ ActsFaithfully (S := Set (ℕ → ℝ)) r V := by
+  rintro ⟨F, hinj, -, -⟩
+  have : Nonempty T := ⟨r⟩
+  set d := TopologicalSpace.denseSeq T
+  have hd : DenseRange d := TopologicalSpace.denseRange_denseSeq T
+  have hpt : ∀ x y : T, (∀ m, dist x (d m) = dist y (d m)) → x = y := by
+    intro x y h
+    by_contra hxy
+    have hpos := dist_pos.2 hxy
+    obtain ⟨m, hm⟩ := Metric.denseRange_iff.1 hd x (dist x y / 2) (by linarith)
+    have := dist_triangle_right x y (d m)
+    rw [← h m] at this
     linarith
-  let code : C(T, T) → ℕ → ℝ := fun f m => (enc (sq (f (dec m.unpair.1)) m.unpair.2) : ℝ)
-  have code_inj : Function.Injective code := by
+  let G : C(T, T) → (ℕ → ℝ) := fun f n =>
+    dist (f (d (Nat.unpair n).1)) (d (Nat.unpair n).2)
+  have hG : Function.Injective G := by
     intro f g hfg
-    have hD : Set.EqOn f g D := by
-      intro x hx
-      obtain ⟨k, hk⟩ := hdec ⟨x, hx⟩
-      apply sq_inj
-      funext n
-      have h7 := congrFun hfg (Nat.pair k n)
-      simp only [code, Nat.unpair_pair, hk] at h7
-      exact henc (by exact_mod_cast h7)
-    have h8 := Continuous.ext_on hDd f.continuous g.continuous hD
-    exact ContinuousMap.ext fun x => congrFun h8 x
-  exact Function.cantor_injective (code ∘ F) (code_inj.comp hF)
+    have h1 : ∀ i, f (d i) = g (d i) := by
+      intro i
+      apply hpt
+      intro m
+      have := congrFun hfg (Nat.pair i m)
+      simpa [G, Nat.unpair_pair] using this
+    ext x
+    have := hd.equalizer f.continuous g.continuous (funext h1)
+    exact congrFun this x
+  exact Function.cantor_injective (G ∘ F) (hG.comp hinj)
 
-noncomputable def Lmap {A : Type*} [Fintype A] [DecidableEq A] [Mul A] (s : A) (v : A → ℝ) :
-    A → ℝ :=
-  fun b => ∑ a, (if s * a = b then (1:ℝ) else 0) * v a
+variable {A : Type*} [Fintype A] [DecidableEq A]
 
-theorem Lmap_single {A : Type*} [Fintype A] [DecidableEq A] [Mul A] (s a : A) (t : ℝ) :
-    Lmap s (Pi.single a t) = Pi.single (s * a) t := by
+def P (g : A → A) (v : A → ℝ) : A → ℝ := fun b =>
+  ∑ a ∈ Finset.univ.filter (fun a => g a = b), v a
+
+theorem P_cont (g : A → A) : Continuous (P g) := by
+  apply continuous_pi
+  intro b
+  exact continuous_finsetSum _ (fun a _ => continuous_apply a)
+
+theorem P_single (g : A → A) (a : A) (t : ℝ) :
+    P g (Pi.single a t) = Pi.single (g a) t := by
   funext b
-  simp only [Lmap]
-  rw [Finset.sum_eq_single a]
-  · rcases eq_or_ne b (s * a) with h | h
-    · subst h; simp
-    · simp [h, Ne.symm h]
-  · intro c _ hc; simp [hc]
-  · intro h; exact absurd (Finset.mem_univ a) h
+  simp only [P, Pi.single_apply]
+  rw [Finset.sum_ite_eq']
+  simp [eq_comm]
 
-theorem Lmap_zero {A : Type*} [Fintype A] [DecidableEq A] [Mul A] (s : A) :
-    Lmap s 0 = 0 := by
-  funext b; simp [Lmap]
+theorem P_zero (g : A → A) : P g 0 = 0 := by
+  funext b; simp [P]
 
-theorem Lmap_cont {A : Type*} [Fintype A] [DecidableEq A] [Mul A] (s : A) :
-    Continuous (Lmap s) :=
-  continuous_pi fun b => continuous_finset_sum _ fun a _ => continuous_const.mul (continuous_apply a)
+theorem mem_star (g : A → A) (v : UnitStar A) : P g v.1 ∈ UnitStar A := by
+  obtain ⟨a, t, ht, h⟩ := v.2
+  rw [h, P_single]
+  exact ⟨_, t, ht, rfl⟩
+
+def PC (g : A → A) : C(UnitStar A, UnitStar A) :=
+  ⟨fun v => ⟨P g v.1, mem_star g v⟩,
+    ((P_cont g).comp continuous_subtype_val).subtype_mk _⟩
 
 theorem part2 (S : Type*) [Semigroup S] [Fintype (WithOne S)] [DecidableEq (WithOne S)] :
     ∃ r : UnitStar (WithOne S), r.val = 0 ∧
-      ActsFaithfully (S := S) r {v | StarVertex v.val} := by
-  have mem : ∀ (s : WithOne S) (v : UnitStar (WithOne S)), Lmap s v.val ∈ UnitStar (WithOne S) := by
-    rintro s ⟨v, a, t, ht, rfl⟩
-    exact ⟨s * a, t, ht, Lmap_single s a t⟩
-  let F : S → C(UnitStar (WithOne S), UnitStar (WithOne S)) := fun s =>
-    ⟨fun v => ⟨Lmap (s : WithOne S) v.val, mem s v⟩,
-      ((Lmap_cont (s : WithOne S)).comp continuous_subtype_val).subtype_mk _⟩
-  have hF : ∀ s v, (F s v).val = Lmap (s : WithOne S) v.val := fun _ _ => rfl
-  refine ⟨⟨0, 1, 0, ⟨le_rfl, zero_le_one⟩, (Pi.single_zero _).symm⟩, rfl, F, ?_, ?_, ?_⟩
-  · intro s t hst
-    let p : UnitStar (WithOne S) := ⟨Pi.single 1 1, 1, 1, ⟨zero_le_one, le_rfl⟩, rfl⟩
-    have h1 : (F s p).val = (F t p).val := by rw [hst]
-    rw [hF, hF] at h1
-    simp only [p, Lmap_single, mul_one] at h1
-    have h2 := congrFun h1 (s : WithOne S)
-    rw [Pi.single_eq_same] at h2
-    rcases eq_or_ne (s : WithOne S) (t : WithOne S) with h | h
-    · exact WithOne.coe_injective h
-    · rw [Pi.single_eq_of_ne h] at h2; exact absurd h2 one_ne_zero
+        ActsFaithfully (S := S) r {v | StarVertex v.val} := by
+  have h0 : (0 : WithOne S → ℝ) ∈ UnitStar (WithOne S) :=
+    ⟨1, 0, ⟨le_refl _, zero_le_one⟩, by simp⟩
+  refine ⟨⟨0, h0⟩, rfl, fun s => PC (fun a => (s : WithOne S) * a), ?_, ?_, ?_⟩
+  · intro s s' h
+    have := congrArg (fun f : C(UnitStar (WithOne S), UnitStar (WithOne S)) =>
+      (f ⟨Pi.single 1 1, 1, 1, ⟨zero_le_one, le_refl _⟩, rfl⟩).1) h
+    simp only [PC, ContinuousMap.coe_mk, P_single, mul_one] at this
+    have h2 := congrFun this (s : WithOne S)
+    simp only [Pi.single_eq_same] at h2
+    rw [Pi.single_apply] at h2
+    split_ifs at h2 with h3
+    · exact WithOne.coe_injective h3
+    · norm_num at h2
   · intro s t
-    refine ContinuousMap.ext fun v => Subtype.ext ?_
-    obtain ⟨a, τ, -, hv⟩ := v.2
-    show Lmap ((s * t : S) : WithOne S) v.val = Lmap (s : WithOne S) (Lmap (t : WithOne S) v.val)
-    rw [hv, Lmap_single, Lmap_single, Lmap_single, WithOne.coe_mul, mul_assoc]
+    ext v : 1
+    obtain ⟨a, x, hx, h⟩ := v.2
+    apply Subtype.ext
+    simp only [PC, ContinuousMap.coe_mk, ContinuousMap.comp_apply, h, P_single,
+      WithOne.coe_mul, mul_assoc]
   · intro s
-    refine ⟨Subtype.ext ?_, ?_⟩
-    · rw [hF]; exact Lmap_zero _
-    · rintro v (h | ⟨a, h⟩)
-      · left; show Lmap (s : WithOne S) v.val = 0; rw [h]; exact Lmap_zero _
-      · right; exact ⟨s * a, by show Lmap (s : WithOne S) v.val = _; rw [h, Lmap_single]⟩
+    refine ⟨?_, ?_⟩
+    · apply Subtype.ext
+      simp [PC, P_zero]
+    · intro v hv
+      rcases hv with hv | ⟨a, hv⟩
+      · left
+        simp [PC, hv, P_zero]
+      · right
+        refine ⟨(s : WithOne S) * a, ?_⟩
+        simp [PC, hv, P_single]
 
-end OMA.P53847
+end OMA.Aux
 
-theorem OMA.solution : type_of% @OMA.S_mo_53847.main := by
-  refine ⟨?_, ?_⟩
-  · intro T _ _ r V
-    exact OMA.P53847.part1 T r V
-  · intro S _ _ _
-    exact OMA.P53847.part2 S
+theorem OMA.solution : type_of% @OMA.S_mo_53847.main :=
+  ⟨OMA.Aux.part1, OMA.Aux.part2⟩

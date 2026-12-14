@@ -1,5 +1,7 @@
 import OMAStatements.S_arxiv_2109_02397
+
 open Filter Topology
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2109_02397.main := by
   intro φ ψ x hφ hψ hunit
   have hnorm : ‖φ x‖ = 1 := hunit.self_of_nhds
@@ -24,11 +26,11 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2109_02397.main := by
     simp [smul_add, add_comm, mul_smul]
   have hsq : ∀ (w : EuclideanSpace ℝ (Fin 2)), ∑ i : Fin 2, (w i) ^ 2 = ‖w‖ ^ 2 := by
     intro w; rw [EuclideanSpace.norm_sq_eq]; simp
-  have key : ∀ j, ‖Real.exp (ψ x) • (fderiv ℝ ψ x (EuclideanSpace.single j 1) • φ x +
-      fderiv ℝ φ x (EuclideanSpace.single j 1))‖ ^ 2 =
-      ‖Real.exp (ψ x) • φ x‖ ^ 2 * (‖fderiv ℝ φ x (EuclideanSpace.single j 1)‖ ^ 2 +
-        (fderiv ℝ ψ x (EuclideanSpace.single j 1)) ^ 2) := by
-    intro j
+  have key : ∀ v : EuclideanSpace ℝ (Fin 2), ‖Real.exp (ψ x) • (fderiv ℝ ψ x v • φ x +
+      fderiv ℝ φ x v)‖ ^ 2 =
+      ‖Real.exp (ψ x) • φ x‖ ^ 2 * (‖fderiv ℝ φ x v‖ ^ 2 +
+        (fderiv ℝ ψ x v) ^ 2) := by
+    intro v
     rw [norm_smul, norm_smul, mul_pow, mul_pow, hnorm, norm_add_sq_real, norm_smul, inner_smul_left,
       mul_pow, hnorm, horth]
     simp [Real.norm_eq_abs, sq_abs]
@@ -38,3 +40,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2109_02397.main := by
   rw [Finset.sum_comm (f := fun i j => (fderiv ℝ φ x (EuclideanSpace.single j 1) i) ^ 2)]
   simp_rw [hsq]
   rw [← Finset.mul_sum, Finset.sum_add_distrib]
+

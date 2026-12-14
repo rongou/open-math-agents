@@ -77,8 +77,7 @@ lemma pic [DecidableEq E] (p : ℝ) (A B : Set (E → Bool)) :
   have hsum : prob p (A ∩ B) + prob p (B ∩ Aᶜ) = prob p B := by
     unfold prob
     rw [← sum_add_distrib]
-    refine sum_congr rfl fun ω _ => ?_
-    by_cases hA : ω ∈ A <;> by_cases hB : ω ∈ B <;> simp [hA, hB]
+    grind
   linarith
 
 lemma pae [DecidableEq E] (p : ℝ) (S : Finset E) (b : Bool) :
@@ -90,13 +89,7 @@ lemma pae [DecidableEq E] (p : ℝ) (S : Finset E) (b : Bool) :
         (Classical.propDecidable _) (pW p ω) 0 = ∏ e : E, g e (ω e) := by
     intro ω
     by_cases h : ∀ e ∈ S, ω e = b
-    · have hmem : ω ∈ ({ω : E → Bool | ∀ e ∈ S, ω e = b} : Set (E → Bool)) := h
-      rw [if_pos hmem]
-      unfold pW
-      refine prod_congr rfl fun e _ => ?_
-      by_cases he : e ∈ S
-      · simp [g, he, h e he]
-      · simp [g, he]
+    · grind [= pW]
     · have hmem : ω ∉ ({ω : E → Bool | ∀ e ∈ S, ω e = b} : Set (E → Bool)) := h
       rw [if_neg hmem]
       push Not at h
@@ -123,7 +116,7 @@ lemma pido [DecidableEq E] (p : ℝ) (S : Finset E) {A B : Set (E → Bool)}
   let eSplit : (E → Bool) ≃ ({e : E // e ∈ S} → Bool) × ({e : E // e ∉ S} → Bool) :=
     { toFun := fun ω => (fun x => ω x.1, fun x => ω x.1)
       invFun := fun q e => if h : e ∈ S then q.1 ⟨e, h⟩ else q.2 ⟨e, h⟩
-      left_inv := fun ω => by funext e; by_cases h : e ∈ S <;> simp [h]
+      left_inv := fun ω => by simp
       right_inv := fun ⟨ω₁, ω₂⟩ => by
         ext x
         · simp [x.2]
@@ -238,19 +231,15 @@ def nbhd [DecidableEq E] [Fintype I] [DecidableEq I] (supp : I → Finset E) (i 
 def avoid (A : I → Set (E → Bool)) (Q : Finset I) : Set (E → Bool) :=
   ⋂ j ∈ Q, (A j)ᶜ
 
-lemma avE (A : I → Set (E → Bool)) : avoid A ∅ = Set.univ := by
-  ext ω; simp [avoid]
+lemma avE (A : I → Set (E → Bool)) : avoid A ∅ = Set.univ := by simp [avoid]
 
 lemma avI [DecidableEq I] (A : I → Set (E → Bool)) (q : I) (Q : Finset I) :
     avoid A (insert q Q) = avoid A Q ∩ (A q)ᶜ := by
   ext ω
   simp only [avoid, Set.mem_iInter, mem_insert, Set.mem_inter_iff, Set.mem_compl_iff]
   constructor
-  · intro h
-    exact ⟨fun j hj => h j (Or.inr hj), h q (Or.inl rfl)⟩
-  · rintro ⟨hQ, hq⟩ j (rfl | hj)
-    · exact hq
-    · exact hQ j hj
+  · grind
+  · grind
 
 lemma avA (A : I → Set (E → Bool)) {Q₁ Q₂ : Finset I} (h : Q₁ ⊆ Q₂) :
     avoid A Q₂ ⊆ avoid A Q₁ := by
@@ -273,14 +262,7 @@ lemma lcb [Fintype E] [DecidableEq E] [Fintype I] [DecidableEq I]
     intro Q hQ i hiQ
     let Q₁ := Q.filter (fun j => j ∈ nbhd supp i)
     let Q₂ := Q.filter (fun j => j ∉ nbhd supp i)
-    have hQ_eq : Q₁ ∪ Q₂ = Q := by
-      ext j
-      simp only [Q₁, Q₂, mem_union, mem_filter]
-      by_cases hj : j ∈ nbhd supp i <;> simp [hj]
-    have hdisj12 : Disjoint Q₁ Q₂ := by
-      rw [Finset.disjoint_left]
-      intro j hj1 hj2
-      exact (mem_filter.mp hj2).2 (mem_filter.mp hj1).2
+    have hQ_eq : Q₁ ∪ Q₂ = Q := by grind
     have hQ1_sub : Q₁ ⊆ nbhd supp i := fun j hj => (mem_filter.mp hj).2
     have hQ2_sub : Q₂ ⊆ Q := filter_subset _ Q
     have hchain : ∀ R : Finset I, R ⊆ Q₁ →
@@ -292,23 +274,12 @@ lemma lcb [Fintype E] [DecidableEq E] [Fintype I] [DecidableEq I]
         simp
       | @insert r R hrR ihR =>
         intro hsub
-        have hrQ1 : r ∈ Q₁ := hsub (mem_insert_self r R)
         have hRsub : R ⊆ Q₁ := fun j hj => hsub (mem_insert_of_mem hj)
-        have hr_not_mem : r ∉ R ∪ Q₂ := by
-          simp only [mem_union, not_or]
-          exact ⟨hrR, Finset.disjoint_left.mp hdisj12 hrQ1⟩
+        have hr_not_mem : r ∉ R ∪ Q₂ := by grind
         have hcard_lt : (R ∪ Q₂).card < n := by
-          have hsubQ : insert r (R ∪ Q₂) ⊆ Q := by
-            rw [← hQ_eq]
-            intro j hj
-            rcases mem_insert.mp hj with rfl | hj'
-            · exact mem_union_left _ hrQ1
-            · rcases mem_union.mp hj' with hjR | hj2
-              · exact mem_union_left _ (hRsub hjR)
-              · exact mem_union_right _ hj2
+          have hsubQ : insert r (R ∪ Q₂) ⊆ Q := by grind
           have hle := card_le_card hsubQ
-          rw [card_insert_of_notMem hr_not_mem, hQ] at hle
-          omega
+          grind
         have hstep := ih (R ∪ Q₂).card hcard_lt (R ∪ Q₂) rfl r hr_not_mem
         have h1mr : 0 ≤ 1 - x r := by linarith [hx1 r]
         have heq : prob p (avoid A (insert r (R ∪ Q₂))) =
@@ -319,9 +290,7 @@ lemma lcb [Fintype E] [DecidableEq E] [Fintype I] [DecidableEq I]
           rw [heq]; linarith
         rw [insert_union, prod_insert hrR, mul_assoc]
         exact le_trans (mul_le_mul_of_nonneg_left (ihR hRsub) h1mr) hge
-    have hQ1_chain : (∏ j ∈ Q₁, (1 - x j)) * prob p (avoid A Q₂) ≤ prob p (avoid A Q) := by
-      have h := hchain Q₁ Subset.rfl
-      rwa [hQ_eq] at h
+    have hQ1_chain : (∏ j ∈ Q₁, (1 - x j)) * prob p (avoid A Q₂) ≤ prob p (avoid A Q) := by grind
     have hprod_le : ∏ j ∈ nbhd supp i, (1 - x j) ≤ ∏ j ∈ Q₁, (1 - x j) := by
       rw [← prod_sdiff hQ1_sub]
       have hdiff_le : ∏ j ∈ nbhd supp i \ Q₁, (1 - x j) ≤ 1 :=
@@ -367,12 +336,10 @@ lemma eaa [Fintype E] [DecidableEq E] [Fintype I] [DecidableEq I]
     | empty =>
       simp [avE, pUn]
     | @insert q Q hqQ ihQ =>
-      have hstep := hcond Q.card Q rfl q hqQ
       have h1mq : 0 ≤ 1 - x q := by linarith [hx1 q]
       have heq : prob p (avoid A (insert q Q)) = prob p (avoid A Q) - prob p (A q ∩ avoid A Q) := by
         rw [avI, pic]
-      have hge : (1 - x q) * prob p (avoid A Q) ≤ prob p (avoid A (insert q Q)) := by
-        rw [heq]; linarith
+      have hge : (1 - x q) * prob p (avoid A Q) ≤ prob p (avoid A (insert q Q)) := by grind
       rw [prod_insert hqQ]
       exact le_trans (mul_le_mul_of_nonneg_left ihQ h1mq) hge
   have hpos : 0 < prob p (avoid A univ) := by
@@ -385,10 +352,7 @@ lemma eaa [Fintype E] [DecidableEq E] [Fintype I] [DecidableEq I]
     simp only [avoid, Set.mem_iInter, mem_univ, forall_const, Set.mem_compl_iff,
       Set.mem_empty_iff_false, iff_false, not_forall, not_not]
     exact hall ω
-  have hzero : prob p (avoid A univ) = 0 := by
-    rw [hempty]
-    classical
-    simp [prob]
+  have hzero : prob p (avoid A univ) = 0 := by simp [hempty, prob]
   linarith
 
 
@@ -445,10 +409,7 @@ lemma lld250 {n : ℕ} (hn : 1000 ^ 4 ≤ n) :
   let y : ℝ := sqrt (sqrt (n : ℝ))
   have hy_nonneg : 0 ≤ y := sqrt_nonneg _
   have hy2 : y ^ 2 = sqrt (n : ℝ) := sq_sqrt (sqrt_nonneg _)
-  have hy4 : y ^ 4 = (n : ℝ) := by
-    calc y ^ 4 = (y ^ 2) ^ 2 := by ring
-      _ = (sqrt (n : ℝ)) ^ 2 := by rw [hy2]
-      _ = (n : ℝ) := sq_sqrt (le_of_lt hn_pos)
+  have hy4 : y ^ 4 = (n : ℝ) := by grind
   have hy_ge : (1000 : ℝ) ≤ y := by
     have h1 : (1000 : ℝ) ^ 4 ≤ y ^ 4 := by
       rw [hy4]
@@ -456,11 +417,11 @@ lemma lld250 {n : ℕ} (hn : 1000 ^ 4 ≤ n) :
     by_contra hlt
     push Not at hlt
     have h2 : y ^ 4 < (1000 : ℝ) ^ 4 := pow_lt_pow_left₀ hlt hy_nonneg (by norm_num)
-    linarith
+    grind
   have hy_pos : 0 < y := by linarith
   have hlog : log (n : ℝ) = 4 * log y := by
     rw [← hy4, log_pow]
-    norm_num
+    ring
   have hlog_y : log y ≤ y - 1 := log_le_sub_one_of_pos hy_pos
   have h4y : 4 * y ≤ y ^ 2 / 250 := by nlinarith
   rw [hlog, ← hy2]
@@ -475,7 +436,7 @@ lemma ctgsf {k : ℕ} (hk : 2 ≤ k) :
     have hk1 : 1 ≤ k := by omega
     have hcast := congrArg (fun m : ℕ => (m : ℝ)) hnat
     push_cast [hk1] at hcast
-    exact hcast
+    omega
   have hk2_real : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
   nlinarith
 
@@ -491,25 +452,24 @@ lemma lin {n k M : ℕ} (hn : 1000 ^ 4 ≤ n) (hk2 : 2 ≤ k)
   have hsqrt_pos : 0 < sqrt (n : ℝ) := sqrt_pos.mpr hn_pos
   have hsqrt_ge : (1000 : ℝ) ^ 2 ≤ sqrt (n : ℝ) := by
     rw [le_sqrt (by positivity) (le_of_lt hn_pos)]
-    linarith
+    grind
   have hlog_ge_one : (1 : ℝ) ≤ log (n : ℝ) := by
     have hexp1 : exp 1 ≤ (n : ℝ) := by
       have : exp 1 < 3 := exp_one_lt_d9.trans (by norm_num)
-      linarith
+      grind
     calc (1 : ℝ) = log (exp 1) := (log_exp 1).symm
       _ ≤ log (n : ℝ) := log_le_log (exp_pos 1) hexp1
-  have hM_pos_real : (0 : ℝ) < (M : ℝ) := by
-    exact_mod_cast (Nat.lt_of_lt_of_le Nat.zero_lt_one hM_pos)
+  have hM_pos_real : (0 : ℝ) < (M : ℝ) := by aesop
   have hp0 : 0 ≤ p := by positivity
   have hp1 : p ≤ 1 / 10 := by
     dsimp [p]
     rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-    linarith
+    grind
   have hxT0 : 0 ≤ xT := by positivity
   have hxT_half : xT ≤ 1 / 2 := by
     dsimp [xT]
     have h1 : p ^ 3 ≤ (1 / 10 : ℝ) ^ 3 := pow_le_pow_left₀ hp0 hp1 3
-    linarith
+    grind
   have hlhs : (1 - p) ^ (k.choose 2) ≤ exp (-p * (k.choose 2 : ℝ)) := by
     have h1 : 1 - p ≤ exp (-p) := by linarith [add_one_le_exp (-p)]
     calc (1 - p) ^ (k.choose 2)
@@ -524,13 +484,7 @@ lemma lin {n k M : ℕ} (hn : 1000 ^ 4 ≤ n) (hk2 : 2 ≤ k)
       _ = (exp (-2 * xT)) ^ (k.choose 2 * n) := exp_nat_mul (-2 * xT) _
       _ ≤ (1 - xT) ^ (k.choose 2 * n) :=
           pow_le_pow_left₀ (le_of_lt (exp_pos _)) h1 _
-  have h2xTn : 2 * xT * (n : ℝ) = (2 / 25 : ℝ) * p := by
-    have hsq : sqrt (n : ℝ) * sqrt (n : ℝ) = (n : ℝ) :=
-      mul_self_sqrt (le_of_lt hn_pos)
-    dsimp [xT, p]
-    have hne : sqrt (n : ℝ) ≠ 0 := ne_of_gt hsqrt_pos
-    field_simp [hne]
-    nlinarith [hsq]
+  have h2xTn : 2 * xT * (n : ℝ) = (2 / 25 : ℝ) * p := by grind
   have hlog4M : log (4 * (M : ℝ)) ≤ (p - 2 * xT * (n : ℝ)) * (k.choose 2 : ℝ) := by
     have h4M_le : 4 * (M : ℝ) ≤ (n : ℝ) ^ (k + 1) := by
       have h4n : (4 : ℝ) ≤ (n : ℝ) := by linarith
@@ -543,7 +497,6 @@ lemma lin {n k M : ℕ} (hn : 1000 ^ 4 ≤ n) (hk2 : 2 ≤ k)
           ≤ log ((n : ℝ) ^ (k + 1)) := log_le_log (by positivity) h4M_le
         _ = ((k + 1 : ℕ) : ℝ) * log (n : ℝ) := log_pow (n : ℝ) (k + 1)
         _ ≤ 2 * (k : ℝ) * log (n : ℝ) := by
-            have hk1_real : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast (show 1 ≤ k by omega)
             push_cast
             nlinarith
     have hlog2 : 2 * (k : ℝ) * log (n : ℝ) ≤
@@ -568,7 +521,7 @@ lemma lin {n k M : ℕ} (hn : 1000 ^ 4 ≤ n) (hk2 : 2 ≤ k)
         have hnn : 0 ≤ (3 / 1000 : ℝ) * ((k : ℝ) ^ 2 / sqrt (n : ℝ)) := by positivity
         linarith
       exact le_trans h2 h1
-    exact le_trans hlog1 (le_trans hlog2 hlog3)
+    grind
   have hexp_cmp : exp (-p * (k.choose 2 : ℝ)) ≤
       (1 / (4 * (M : ℝ))) * exp (-2 * xT * ((k.choose 2 * n : ℕ) : ℝ)) := by
     have h4M_eq : 4 * (M : ℝ) = exp (log (4 * (M : ℝ))) :=
@@ -619,8 +572,7 @@ lemma ceO {n : ℕ} (U : Finset (Fin n)) :
   refine card_nbij Subtype.val ?_ ?_ ?_
   · intro e he
     exact mem_powersetCard.mpr ⟨(mem_filter.mp he).2, e.2⟩
-  · intro a _ b _ hab
-    exact Subtype.ext hab
+  · simp
   · intro s hs
     obtain ⟨hsub, hcard⟩ := mem_powersetCard.mp hs
     exact ⟨⟨s, hcard⟩, mem_filter.mpr ⟨mem_univ _, hsub⟩, rfl⟩
@@ -637,7 +589,7 @@ lemma ctse {n : ℕ} (U : Finset (Fin n)) :
       _ ≤ ∑ _e ∈ U.powersetCard 2, (univ : Finset (Fin n)).card :=
           sum_le_sum fun _ _ => card_image_le
       _ = (U.powersetCard 2).card * n := by simp
-      _ = U.card.choose 2 * n := by rw [card_powersetCard]
+      _ = U.card.choose 2 * n := by simp
   refine le_trans ?_ hcard_cover
   refine card_le_card_of_injOn Subtype.val ?_ ?_
   · intro T hT
@@ -646,8 +598,7 @@ lemma ctse {n : ℕ} (U : Finset (Fin n)) :
     obtain ⟨e, heU, heT⟩ := hnd
     have heU_sub : e.1 ⊆ U := (mem_filter.mp heU).2
     have heT_sub : e.1 ⊆ T.1 := (mem_filter.mp heT).2
-    have hsdiff_card : (T.1 \ e.1).card = 1 := by
-      rw [card_sdiff, inter_eq_left.mpr heT_sub, T.2, e.2]
+    have hsdiff_card : (T.1 \ e.1).card = 1 := by grind
     obtain ⟨v, hv⟩ := card_eq_one.mp hsdiff_card
     have hTeq : T.1 = insert v e.1 := by
       ext x
@@ -665,8 +616,7 @@ lemma ctse {n : ℕ} (U : Finset (Fin n)) :
         · exact heT_sub hxe
     refine mem_biUnion.mpr ⟨e.1, mem_powersetCard.mpr ⟨heU_sub, e.2⟩, ?_⟩
     exact mem_image.mpr ⟨v, mem_univ v, hTeq.symm⟩
-  · intro a _ b _ hab
-    exact Subtype.ext hab
+  · simp
 
 lemma ege (n k : ℕ) (hn : 1000 ^ 4 ≤ n) (hk2 : 2 ≤ k) (hk_le : k ≤ n)
     (hk_ge : 100 * sqrt (n : ℝ) * log (n : ℝ) ≤ (k : ℝ)) :
@@ -678,28 +628,20 @@ lemma ege (n k : ℕ) (hn : 1000 ^ 4 ≤ n) (hk2 : 2 ≤ k) (hk_le : k ≤ n)
   have hsqrt_pos : 0 < sqrt (n : ℝ) := sqrt_pos.mpr hn_pos
   have hsqrt_ge : (1000 : ℝ) ^ 2 ≤ sqrt (n : ℝ) := by
     rw [le_sqrt (by positivity) (le_of_lt hn_pos)]
-    linarith
+    grind
   let p : ℝ := 1 / (10 * sqrt (n : ℝ))
   have hp0 : 0 ≤ p := by positivity
   have hp1 : p ≤ 1 := by
     dsimp [p]
     rw [div_le_one (by positivity)]
-    linarith
+    grind
   let I := { T : Finset (Fin n) // T.card = 3 } ⊕ { S : Finset (Fin n) // S.card = k }
   let M : ℕ := Fintype.card { S : Finset (Fin n) // S.card = k }
-  have hM_eq : M = n.choose k := by
-    dsimp [M]
-    rw [Fintype.card_subtype]
-    have hfilt : (univ.filter (fun S : Finset (Fin n) => S.card = k)) =
-        (univ : Finset (Fin n)).powersetCard k := by
-      ext S
-      simp [mem_powersetCard]
-    rw [hfilt, card_powersetCard, card_univ, Fintype.card_fin]
+  have hM_eq : M = n.choose k := by aesop
   have hM_pos : 1 ≤ M := by
     rw [hM_eq]
     exact Nat.choose_pos hk_le
-  have hM_pos_real : (0 : ℝ) < (M : ℝ) := by
-    exact_mod_cast (Nat.lt_of_lt_of_le Nat.zero_lt_one hM_pos)
+  have hM_pos_real : (0 : ℝ) < (M : ℝ) := by aesop
   let xT : ℝ := 4 * p ^ 3
   let xS : ℝ := 1 / (2 * (M : ℝ))
   have hxT0 : 0 ≤ xT := by positivity
@@ -707,17 +649,17 @@ lemma ege (n k : ℕ) (hn : 1000 ^ 4 ≤ n) (hk2 : 2 ≤ k) (hk_le : k ≤ n)
     have hp_le : p ≤ 1 / 10 := by
       dsimp [p]
       rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-      linarith
+      grind
     dsimp [xT]
     have h1 : p ^ 3 ≤ (1 / 10 : ℝ) ^ 3 := pow_le_pow_left₀ hp0 hp_le 3
-    linarith
+    grind
   have hxT1 : xT < 1 := by linarith
   have hxS0 : 0 ≤ xS := by positivity
   have hxS1 : xS < 1 := by
     dsimp [xS]
     rw [div_lt_one (by positivity)]
-    have : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM_pos
-    linarith
+    have : (1 : ℝ) ≤ (M : ℝ) := by simp_all
+    grind
   let supp : I → Finset (Edge n) := Sum.elim (fun T => eOf T.1) (fun S => eOf S.1)
   let A : I → Set (Edge n → Bool) :=
     Sum.elim
@@ -728,12 +670,11 @@ lemma ege (n k : ℕ) (hn : 1000 ^ 4 ≤ n) (hk2 : 2 ≤ k) (hk_le : k ≤ n)
     rintro (T | S)
     · exact dae (eOf T.1) true
     · exact dae (eOf S.1) false
-  have hx0 : ∀ i : I, 0 ≤ x i := by rintro (_ | _) <;> assumption
-  have hx1 : ∀ i : I, x i < 1 := by rintro (_ | _) <;> assumption
+  have hx0 : ∀ i : I, 0 ≤ x i := by grind
+  have hx1 : ∀ i : I, x i < 1 := by grind
   have hbernoulli_S : (1 / 2 : ℝ) ≤ (1 - xS) ^ M := by
     have h := bSub hxS0 (le_of_lt hxS1) M
-    have hmul : (M : ℝ) * xS = 1 / 2 := by dsimp [xS]; field_simp
-    linarith
+    grind
   have hprod_nbhd : ∀ (i : I) (d : ℕ),
       (univ.filter (fun T : {T : Finset (Fin n) // T.card = 3} =>
         ¬ Disjoint (supp i) (eOf T.1))).card ≤ d →
@@ -744,31 +685,27 @@ lemma ege (n k : ℕ) (hn : 1000 ^ 4 ≤ n) (hk2 : 2 ≤ k) (hk_le : k ≤ n)
     have hLR_union : L ∪ R = nbhd supp i := by
       ext j
       simp only [L, R, mem_union, mem_filter]
-      cases j <;> simp
+      grind
     have hLR_disj : Disjoint L R := by
       rw [Finset.disjoint_left]
       intro j hjL hjR
       have h1 := (mem_filter.mp hjL).2
       have h2 := (mem_filter.mp hjR).2
-      cases j <;> simp at h1 h2
+      grind
     rw [← hLR_union, prod_union hLR_disj]
     have hL_prod : ∏ j ∈ L, (1 - x j) = (1 - xT) ^ L.card := by
       calc ∏ j ∈ L, (1 - x j)
           = ∏ _j ∈ L, (1 - xT) := by
             refine prod_congr rfl fun j hj => ?_
             have h1 := (mem_filter.mp hj).2
-            cases j with
-            | inl _ => rfl
-            | inr _ => simp at h1
+            grind
         _ = (1 - xT) ^ L.card := prod_const _
     have hR_prod : ∏ j ∈ R, (1 - x j) = (1 - xS) ^ R.card := by
       calc ∏ j ∈ R, (1 - x j)
           = ∏ _j ∈ R, (1 - xS) := by
             refine prod_congr rfl fun j hj => ?_
             have h1 := (mem_filter.mp hj).2
-            cases j with
-            | inl _ => simp at h1
-            | inr _ => rfl
+            grind
         _ = (1 - xS) ^ R.card := prod_const _
     rw [hL_prod, hR_prod]
     have hL_card : L.card ≤ d := by
@@ -784,12 +721,7 @@ lemma ege (n k : ℕ) (hn : 1000 ^ 4 ≤ n) (hk2 : 2 ≤ k) (hk_le : k ≤ n)
         | inr _ => simp at hjL
       exact le_trans (card_le_card hLsub) (le_trans card_image_le hd)
     have hR_card : R.card ≤ M := by
-      have hRsub : R ⊆ (univ : Finset {S : Finset (Fin n) // S.card = k}).image Sum.inr := by
-        intro j hj
-        have hjR := (mem_filter.mp hj).2
-        cases j with
-        | inl _ => simp at hjR
-        | inr S => exact mem_image.mpr ⟨S, mem_univ S, rfl⟩
+      have hRsub : R ⊆ (univ : Finset {S : Finset (Fin n) // S.card = k}).image Sum.inr := by grind
       calc R.card ≤ ((univ : Finset {S : Finset (Fin n) // S.card = k}).image Sum.inr).card :=
             card_le_card hRsub
         _ ≤ (univ : Finset {S : Finset (Fin n) // S.card = k}).card := card_image_le
@@ -888,25 +820,15 @@ lemma gfge (n k : ℕ) (hk_pos : 0 < k) (hkn : k < n)
     have huT : u ∈ T := hesub (heuv ▸ mem_insert_self u {v})
     have hvT : v ∈ T := hesub (heuv ▸ mem_insert_of_mem (mem_singleton_self v))
     obtain ⟨_, htrue⟩ := hTclique huT hvT huv
-    have heq : e = ⟨{u, v}, card_pair huv⟩ := Subtype.ext heuv
-    rwa [heq]
+    grind
   have hindep : ∀ S : Finset (Fin n), S.card = k → ∃ u ∈ S, ∃ v ∈ S, G.Adj u v := by
     intro S hScard
     have hnot := hind_ω S hScard
     push Not at hnot
     obtain ⟨e, heS, hne⟩ := hnot
-    have htrue : ω e = true := by
-      cases hval : ω e with
-      | true => rfl
-      | false => exact False.elim (hne hval)
     have hesub : e.1 ⊆ S := (mem_filter.mp heS).2
     obtain ⟨u, v, huv, heuv⟩ := card_eq_two.mp e.2
-    have huS : u ∈ S := hesub (heuv ▸ mem_insert_self u {v})
-    have hvS : v ∈ S := hesub (heuv ▸ mem_insert_of_mem (mem_singleton_self v))
-    refine ⟨u, huS, v, hvS, huv, ?_⟩
-    have heq : (⟨{u, v}, card_pair huv⟩ : Edge n) = e := Subtype.ext heuv.symm
-    rw [heq]
-    exact htrue
+    grind
   let m : ℕ := G.chromaticNumber.toNat
   have hχ_ne_top : G.chromaticNumber ≠ ⊤ := by
     have hle : G.chromaticNumber ≤ n :=
@@ -932,17 +854,12 @@ lemma gfge (n k : ℕ) (hk_pos : 0 < k) (hkn : k < n)
       _ ≤ ∑ _c : Fin m, k := sum_le_sum fun c _ => le_of_lt (hfiber_lt c)
       _ = m * k := by simp
   have hχ_bound : (n : ℝ) / (k : ℝ) ≤ (m : ℝ) := by
-    have hk_pos_real : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk_pos
+    have hk_pos_real : (0 : ℝ) < (k : ℝ) := by positivity
     rw [div_le_iff₀ hk_pos_real]
     exact_mod_cast hn_le_mk
   have hm_ge2 : 2 ≤ m := by
     by_contra hlt
-    have hm1 : m ≤ 1 := by omega
-    have hle_k : n ≤ k := by
-      calc n ≤ m * k := hn_le_mk
-        _ ≤ 1 * k := Nat.mul_le_mul_right k hm1
-        _ = k := one_mul k
-    omega
+    nlinarith
   have hω_eq : G.cliqueNum = 2 := by
     apply Nat.le_antisymm htri.cliqueNum_le_two
     have hex_edge : ∃ u v : Fin n, G.Adj u v := by
@@ -956,7 +873,6 @@ lemma gfge (n k : ℕ) (hk_pos : 0 < k) (hkn : k < n)
       have : m ≤ 1 := by exact_mod_cast hle1
       omega
     obtain ⟨u, v, huv⟩ := hex_edge
-    have hne : u ≠ v := G.ne_of_adj huv
     have hpair : G.IsClique ({u, v} : Finset (Fin n)) := by
       intro a ha b hb hab
       simp only [mem_coe, mem_insert, mem_singleton] at ha hb
@@ -966,7 +882,7 @@ lemma gfge (n k : ℕ) (hk_pos : 0 < k) (hkn : k < n)
       · exact huv.symm
       · exact False.elim (hab rfl)
     have hle := hpair.card_le_cliqueNum
-    rwa [card_pair hne] at hle
+    grind
   exact ⟨G, hω_eq, hχ_bound⟩
 
 lemma goe (n : ℕ) (hn : 1000 ^ 4 ≤ n) :
@@ -974,14 +890,10 @@ lemma goe (n : ℕ) (hn : 1000 ^ 4 ≤ n) :
       (1 / 101 : ℝ) * sqrt (n : ℝ) / log (n : ℝ) ≤ (G.chromaticNumber.toNat : ℝ) := by
   have hn_real : (1000 : ℝ) ^ 4 ≤ (n : ℝ) := by exact_mod_cast hn
   have hn_pos : (0 : ℝ) < (n : ℝ) := by linarith
-  have hsqrt_pos : 0 < sqrt (n : ℝ) := sqrt_pos.mpr hn_pos
-  have hsqrt_ge : (1000 : ℝ) ^ 2 ≤ sqrt (n : ℝ) := by
-    rw [le_sqrt (by positivity) (le_of_lt hn_pos)]
-    linarith
   have hlog_ge_one : (1 : ℝ) ≤ log (n : ℝ) := by
     have hexp1 : exp 1 ≤ (n : ℝ) := by
       have : exp 1 < 3 := exp_one_lt_d9.trans (by norm_num)
-      linarith
+      grind
     calc (1 : ℝ) = log (exp 1) := (log_exp 1).symm
       _ ≤ log (n : ℝ) := log_le_log (exp_pos 1) hexp1
   have hlog_pos : 0 < log (n : ℝ) := by linarith
@@ -991,20 +903,14 @@ lemma goe (n : ℕ) (hn : 1000 ^ 4 ≤ n) :
   have hk_le_real : (k : ℝ) ≤ 101 * sqrt (n : ℝ) * log (n : ℝ) := by
     have hlt : (k : ℝ) < 100 * sqrt (n : ℝ) * log (n : ℝ) + 1 :=
       Nat.ceil_lt_add_one (by positivity)
-    have hprod_ge : (1 : ℝ) ≤ sqrt (n : ℝ) * log (n : ℝ) := by nlinarith
-    linarith
+    nlinarith
   have hk_ge2 : 2 ≤ k := by
     have : (2 : ℝ) ≤ (k : ℝ) := by nlinarith
     exact_mod_cast this
   have hsq : sqrt (n : ℝ) * sqrt (n : ℝ) = (n : ℝ) :=
     mul_self_sqrt (le_of_lt hn_pos)
   have hk_lt_n : k < n := by
-    have hkn : (k : ℝ) < (n : ℝ) := by
-      calc (k : ℝ) ≤ 101 * sqrt (n : ℝ) * log (n : ℝ) := hk_le_real
-        _ ≤ 101 * sqrt (n : ℝ) * (sqrt (n : ℝ) / 250) := by gcongr
-        _ = (101 / 250 : ℝ) * (sqrt (n : ℝ) * sqrt (n : ℝ)) := by ring
-        _ = (101 / 250 : ℝ) * (n : ℝ) := by rw [hsq]
-        _ < (n : ℝ) := by linarith
+    have hkn : (k : ℝ) < (n : ℝ) := by nlinarith
     exact_mod_cast hkn
   obtain ⟨ω, htri_ω, hind_ω⟩ := ege n k hn hk_ge2 (le_of_lt hk_lt_n) hk_ge_real
   obtain ⟨G, hω_eq, hχ_div⟩ := gfge n k (by omega) hk_lt_n ω htri_ω hind_ω

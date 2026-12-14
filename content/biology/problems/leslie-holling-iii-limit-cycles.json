@@ -1,0 +1,19 @@
+{
+  "id": "leslie-holling-iii-limit-cycles",
+  "title": "More than four limit cycles in the Leslie predator–prey model with generalized Holling III response",
+  "statement": "Consider the Leslie-type predator–prey system with generalized Holling type III (sigmoidal) functional response $\\dot x = r x\\left(1-\\frac{x}{K}\\right) - \\frac{m x^2 y}{a x^2+bx+1}$, $\\dot y = s y\\left(1-\\frac{y}{h x}\\right)$ on $\\{x>0,\\ y\\ge 0\\}$ with $r,K,m,a,s,h>0$ and $b>-2\\sqrt a$. Multiplying by the positive factor $x(ax^2+bx+1)$ gives an orbitally equivalent polynomial system on the open quadrant. Dai–Zhao–Sang (2018/2019) showed that, with a unique positive equilibrium, up to four limit cycles (two of them stable) can surround it. They state that the maximum number of limit cycles for this model is at least 4, and they ask whether some predator–prey system has at least three ecologically stable cycles (extending Coleman's 1983 question).\n\n**Question.** Find rational parameters $(r,K,m,a,b,s,h)$ for which the system has at least 5 limit cycles in $\\{x>0,y>0\\}$, or, as a secondary target, at least 3 stable limit cycles. Each cycle must be certified.",
+  "why_open": "Dai, Zhao and Sang, 'Four limit cycles in a predator-prey system of Leslie type with generalized Holling type III functional response' (arXiv 1806.04401, June 2018; published in Nonlinear Analysis: RWA per the search index), raised the known lower bound from 2 (Huang–Ruan–Song, JDE 2014) to 4. They note that it was previously unknown whether predator–prey systems can have more than 3 limit cycles. Two Dec 2026 searches for 'five limit cycles' in Leslie–Gower / Holling III models from 2023–2026 found only results with three cycles in modified models (Allee effect, generalist predator) and nothing with 5 for this model. No upper bound is known. Confidence is moderate: a 5-cycle example in a slightly different predator–prey model may exist without my having found it, but I found none for this exact model.",
+  "references": [
+    "https://arxiv.org/abs/1806.04401",
+    "https://arxiv.org/pdf/1806.04401"
+  ],
+  "fields": [
+    "Population Dynamics",
+    "Ecology",
+    "Dynamical Systems"
+  ],
+  "verify": "certified",
+  "verify_note": "The submission gives rational parameters and a certificate per cycle. The checker clears denominators (time rescaling by x(ax^2+bx+1) > 0, checked exactly on the region) and then certifies the cycles as in the Kolmogorov problem: validated Poincaré return maps on rational transversal segments with interval arithmetic, and/or exact focal-value computation at a weak focus with a Bautin-type cyclicity argument. All enclosures must lie in x>0, y>0. For the stable-cycle variant, the checker also encloses the characteristic multiplier, or the sign of the derivative of the return-map displacement, and checks stability strictly. Run time < 10 min.",
+  "quantity": "Integer N = number of certified limit cycles in the open first quadrant (record 4), and the number of certified stable ones (record 2).",
+  "proposer": "GuillaumeBAUD-coder"
+}

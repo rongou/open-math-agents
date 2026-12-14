@@ -2327,74 +2327,31 @@ open IsDedekindDomain NumberField ArithmeticFunction
 theorem mul_apply_prime_pow {R : Type*} [CommSemiring R] (f g : ArithmeticFunction R)
     {p : ℕ} (hp : p.Prime) (k : ℕ) :
     (f * g) (p ^ k) = ∑ x ∈ Finset.range (k + 1), f (p ^ x) * g (p ^ (k - x)) := by
-  rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal (fun a b ↦ f a * g b),
-    Nat.sum_divisors_prime_pow hp]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  rw [Nat.pow_div (Nat.lt_succ_iff.mp (Finset.mem_range.mp hx)) hp.pos]
-
+  exact OMABridge.mul_apply_prime_pow f g hp k
 theorem one_apply_prime_pow {R : Type*} [CommSemiring R] {p : ℕ} (hp : p.Prime) (j : ℕ) :
     (1 : ArithmeticFunction R) (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simp
-  · rw [ArithmeticFunction.one_apply_ne (Nat.one_lt_pow hj.ne' hp.one_lt).ne', if_neg hj.ne']
-
+  exact OMABridge.one_apply_prime_pow hp j
 theorem mul_apply_prime_pow_of_trivial {R : Type*} [CommSemiring R] (f g : ArithmeticFunction R)
     {p : ℕ} (hp : p.Prime) (hg : ∀ j, g (p ^ j) = if j = 0 then 1 else 0) (k : ℕ) :
     (f * g) (p ^ k) = f (p ^ k) := by
-  rw [mul_apply_prime_pow f g hp, Finset.sum_eq_single k]
-  · rw [Nat.sub_self, hg 0, if_pos rfl, mul_one]
-  · intro b hb hbk
-    have hlt : b < k + 1 := Finset.mem_range.mp hb
-    rw [hg, if_neg (by omega), mul_zero]
-  · intro h
-    simp at h
-
+  exact OMABridge.mul_apply_prime_pow_of_trivial f g hp hg k
 theorem prod_apply_prime_pow_of_trivial {R : Type*} [CommSemiring R] {ι : Type*}
     (f : ι → ArithmeticFunction R) {p : ℕ} (hp : p.Prime) (s : Finset ι)
     (h : ∀ i ∈ s, ∀ j, f i (p ^ j) = if j = 0 then 1 else 0) (j : ℕ) :
     (∏ i ∈ s, f i) (p ^ j) = if j = 0 then 1 else 0 := by
-  classical
-  induction s using Finset.induction_on generalizing j with
-  | empty => simpa using one_apply_prime_pow (R := R) hp j
-  | insert i s hi ih =>
-    rw [Finset.prod_insert hi, mul_apply_prime_pow_of_trivial _ _ hp
-      (fun j ↦ ih (fun i' hi' ↦ h i' (Finset.mem_insert_of_mem hi')) j)]
-    exact h i (Finset.mem_insert_self i s) j
-
+  exact OMABridge.prod_apply_prime_pow_of_trivial f hp s h j
 theorem ofPowerSeries_apply_prime_pow_of_ne {R : Type*} [CommSemiring R] {p q : ℕ}
     (hp : p.Prime) (hq : q.Prime) (hne : q ≠ p) (F : PowerSeries R)
     (hF : F.constantCoeff = 1) (j : ℕ) :
     ofPowerSeries q F (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simp [hF]
-  · rw [if_neg hj.ne', ofPowerSeries_apply hq.one_lt, Function.extend_apply']
-    · rfl
-    · rintro ⟨t, ht⟩
-      have ht' : q ^ t = p ^ j := ht
-      have ht0 : t ≠ 0 := by
-        rintro rfl
-        rw [pow_zero] at ht'
-        exact (Nat.one_lt_pow hj.ne' hp.one_lt).ne ht'
-      have hdvd : q ∣ p ^ j := ht' ▸ dvd_pow_self q ht0
-      exact hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow hdvd))
-
+  exact OMABridge.ofPowerSeries_apply_prime_pow_of_ne hp hq hne F hF j
 theorem card_residueField (v : HeightOneSpectrum (𝓞 ℚ)) :
     Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) =
       ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) := by
-  have : Fact (Nat.Prime ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) :=
-    ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
-  rw [Nat.card_congr ((IsLocalRing.ResidueField.mapEquiv
-    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toAlgEquiv.toRingEquiv).trans
-      PadicInt.residueField).toEquiv, Nat.card_zmod]
-
+  exact OMABridge.card_residueField v
 theorem northcott_card : Northcott (fun v : HeightOneSpectrum (𝓞 ℚ) ↦
     Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))) := by
-  simp only [card_residueField]
-  refine ⟨fun n ↦ ?_⟩
-  exact (Set.finite_Iic n).preimage (f := fun v : HeightOneSpectrum (𝓞 ℚ) ↦
-    ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ))
-    (fun v _ w _ h ↦ Rat.HeightOneSpectrum.primesEquiv.injective (Subtype.ext h))
-
+  exact OMABridge.northcott_card
 theorem constantCoeff_localPowerSeries (R : Type*) [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
     (W : WeierstrassCurve K) : PowerSeries.constantCoeff (W.localPowerSeries R) = 1 := by
@@ -2407,33 +2364,7 @@ theorem LFunction_prime_pow (E : WeierstrassCurve ℚ) (p : Nat.Primes) (k : ℕ
         HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localPowerSeries
           ((Rat.HeightOneSpectrum.primesEquiv.symm p :
             HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ)) := by
-  classical
-  set v₀ : HeightOneSpectrum (𝓞 ℚ) := Rat.HeightOneSpectrum.primesEquiv.symm p with hv₀
-  let q : HeightOneSpectrum (𝓞 ℚ) → ℕ := fun v ↦
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))
-  let F : HeightOneSpectrum (𝓞 ℚ) → PowerSeries ℤ := fun v ↦
-    (E.baseChange (v.adicCompletion ℚ)).localPowerSeries (v.adicCompletionIntegers ℚ)
-  have : Northcott q := northcott_card
-  have hF : ∀ v, (F v).constantCoeff = 1 := fun v ↦ constantCoeff_localPowerSeries _ _
-  have hev := tendsTo_eulerProduct_ofPowerSeries q F hF ((p : ℕ) ^ k)
-  obtain ⟨s, hs, hv₀s⟩ := (hev.and (Filter.eventually_ge_atTop {v₀})).exists
-  have hmem : v₀ ∈ s := Finset.singleton_subset_iff.mp hv₀s
-  have hL : E.LFunction ((p : ℕ) ^ k) =
-      (∏ i ∈ s, ofPowerSeries (q i) (F i)) ((p : ℕ) ^ k) := hs.symm
-  have hq : ∀ v, q v = ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) :=
-    fun v ↦ card_residueField v
-  rw [hL, ← Finset.mul_prod_erase s _ hmem, mul_apply_prime_pow_of_trivial _ _ p.2
-    (prod_apply_prime_pow_of_trivial _ p.2 _ ?_)]
-  · have hq₀ : q v₀ = (p : ℕ) := by rw [hq, hv₀, Equiv.apply_symm_apply]
-    rw [hq₀, ofPowerSeries_apply_pow p.2.one_lt]
-  · intro i hi j
-    have hne : i ≠ v₀ := (Finset.mem_erase.mp hi).1
-    rw [hq i]
-    refine ofPowerSeries_apply_prime_pow_of_ne p.2 (Rat.HeightOneSpectrum.primesEquiv i).2
-      (fun h ↦ hne ?_) _ (hF i) j
-    rw [hv₀, Equiv.eq_symm_apply]
-    exact Subtype.ext h
-
+  exact OMABridge.LFunction_prime_pow E p k
 end PrimePowers
 
 open WeierstrassCurve IsDiscreteValuationRing IsLocalRing IsDedekindDomain.HeightOneSpectrum
@@ -2902,15 +2833,7 @@ variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 
 theorem cm2B_sum_char_odd (hneg : quadraticChar F (-1) = -1) (f : F → F)
     (hf : ∀ x, f (-x) = -f x) : ∑ x : F, quadraticChar F (f x) = 0 := by
-  have h : ∑ x : F, quadraticChar F (f x) = -∑ x : F, quadraticChar F (f x) := by
-    calc ∑ x : F, quadraticChar F (f x) = ∑ x : F, quadraticChar F (f (-x)) :=
-          (Equiv.sum_comp (Equiv.neg F) (fun x => quadraticChar F (f x))).symm
-      _ = ∑ x : F, -quadraticChar F (f x) := by
-          refine Finset.sum_congr rfl (fun x _ => ?_)
-          rw [hf, ← neg_one_mul, map_mul, hneg, neg_one_mul]
-      _ = -∑ x : F, quadraticChar F (f x) := Finset.sum_neg_distrib _
-  omega
-
+  exact OMACM.cmB_sum_char_odd hneg f hf
 theorem cm2B_quadraticChar_sq_eq (a : F) :
     quadraticChar F a ^ 2 = 1 - (if a = 0 then 1 else 0) := by
   by_cases ha : a = 0
@@ -2919,66 +2842,21 @@ theorem cm2B_quadraticChar_sq_eq (a : F) :
 
 theorem cm2B_sum_quadraticChar_sq :
     ∑ a : F, quadraticChar F a ^ 2 = (Fintype.card F : ℤ) - 1 := by
-  simp only [cm2B_quadraticChar_sq_eq, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    Finset.sum_ite_eq', Finset.mem_univ, if_true, nsmul_eq_mul, mul_one]
-
+  exact OMACM.cmB_sum_quadraticChar_sq
 theorem cm2B_sum_char_mul_add (hF : ringChar F ≠ 2) {c : F} (hc : c ≠ 0) :
     ∑ k : F, quadraticChar F (k * (k + c)) = -1 := by
-  have h1 : ∀ k : F, quadraticChar F (k * (k + c)) =
-      quadraticChar F (1 + c * k⁻¹) - (if k = 0 then 1 else 0) := by
-    intro k
-    by_cases hk : k = 0
-    · simp [hk]
-    · rw [if_neg hk, sub_zero]
-      have : k * (k + c) = k ^ 2 * (1 + c * k⁻¹) := by field_simp
-      rw [this, map_mul, quadraticChar_sq_one' hk, one_mul]
-  have h2 : ∑ k : F, quadraticChar F (1 + c * k⁻¹) = 0 := by
-    rw [← quadraticChar_sum_zero hF]
-    exact Equiv.sum_comp ((Equiv.inv F).trans ((Equiv.mulLeft₀ c hc).trans (Equiv.addLeft 1)))
-      (fun k => quadraticChar F k)
-  rw [Finset.sum_congr rfl (fun k _ => h1 k), Finset.sum_sub_distrib, h2, Finset.sum_ite_eq']
-  simp
-
+  exact OMACM.cmB_sum_char_mul_add hF hc
 theorem cm2B_sum_char_add_mul_add (hF : ringChar F ≠ 2) (a b : F) :
     ∑ k : F, quadraticChar F ((k + a) * (k + b)) =
       if a = b then (Fintype.card F : ℤ) - 1 else -1 := by
-  split_ifs with hab
-  · subst hab
-    rw [← cm2B_sum_quadraticChar_sq,
-      ← Equiv.sum_comp (Equiv.addRight a) (fun k => quadraticChar F k ^ 2)]
-    refine Finset.sum_congr rfl (fun k _ => ?_)
-    rw [map_mul, sq]
-    rfl
-  · have hc : b - a ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
-    rw [← cm2B_sum_char_mul_add hF hc,
-      ← Equiv.sum_comp (Equiv.addRight a) (fun k => quadraticChar F (k * (k + (b - a))))]
-    refine Finset.sum_congr rfl (fun k _ => ?_)
-    have : (k + a) * (k + b) = (Equiv.addRight a) k * ((Equiv.addRight a) k + (b - a)) := by
-      simp only [Equiv.coe_addRight]
-      ring
-    rw [this]
-
+  exact OMACM.cmB_sum_char_add_mul_add hF a b
 theorem cm2B_jac_scale (k : F) {t : F} (ht : t ≠ 0) :
     ∑ x : F, quadraticChar F (x * (x ^ 2 + k * t ^ 2)) =
       quadraticChar F t * ∑ x : F, quadraticChar F (x * (x ^ 2 + k)) := by
-  rw [Finset.mul_sum,
-    ← Equiv.sum_comp (Equiv.mulLeft₀ t ht) (fun x => quadraticChar F (x * (x ^ 2 + k * t ^ 2)))]
-  refine Finset.sum_congr rfl (fun z _ => ?_)
-  have : (Equiv.mulLeft₀ t ht) z * ((Equiv.mulLeft₀ t ht) z ^ 2 + k * t ^ 2) =
-      t ^ 2 * (t * (z * (z ^ 2 + k))) := by
-    simp only [Equiv.mulLeft₀_apply]
-    ring
-  rw [this, map_mul, map_mul, quadraticChar_sq_one' ht, one_mul]
-
+  exact OMACM.cmB_jac_scale k ht
 theorem cm2B_jac_zero (hF : ringChar F ≠ 2) :
     ∑ x : F, quadraticChar F (x * (x ^ 2 + 0)) = 0 := by
-  rw [← quadraticChar_sum_zero hF]
-  refine Finset.sum_congr rfl (fun x _ => ?_)
-  by_cases hx : x = 0
-  · simp [hx]
-  · have : x * (x ^ 2 + 0) = x ^ 2 * x := by ring
-    rw [this, map_mul, quadraticChar_sq_one' hx, one_mul]
-
+  exact OMACM.cmB_jac_zero hF
 theorem cm2B_ne_zero_of_char {k : F} {ε : ℤ} (hε : ε ≠ 0) (hk : quadraticChar F k = ε) :
     k ≠ 0 := by
   rintro rfl
@@ -2988,157 +2866,25 @@ theorem cm2B_ne_zero_of_char {k : F} {ε : ℤ} (hε : ε ≠ 0) (hk : quadratic
 theorem cm2B_jac_sq_of_one {k : F} (hk : quadraticChar F k = 1) :
     (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
       (∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 := by
-  have hk0 : k ≠ 0 := cm2B_ne_zero_of_char one_ne_zero hk
-  obtain ⟨t, ht⟩ := (quadraticChar_one_iff_isSquare hk0).mp hk
-  have ht0 : t ≠ 0 := by
-    rintro rfl
-    exact hk0 (by simpa using ht)
-  have hkt : k = 1 * t ^ 2 := by rw [ht]; ring
-  rw [hkt, cm2B_jac_scale 1 ht0, mul_pow, quadraticChar_sq_one ht0, one_mul]
-
+  exact OMACM.cmB_jac_sq_of_one hk
 theorem cm2B_jac_sq_of_neg_one {g k : F} (hg : quadraticChar F g = -1)
     (hk : quadraticChar F k = -1) :
     (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
       (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2 := by
-  have hg0 : g ≠ 0 := cm2B_ne_zero_of_char (by norm_num) hg
-  have hk0 : k ≠ 0 := cm2B_ne_zero_of_char (by norm_num) hk
-  have h1 : quadraticChar F (k * g) = 1 := by
-    rw [map_mul, hg, hk]
-    norm_num
-  obtain ⟨t, ht⟩ := (quadraticChar_one_iff_isSquare (mul_ne_zero hk0 hg0)).mp h1
-  have ht0 : t ≠ 0 := by
-    rintro rfl
-    exact (mul_ne_zero hk0 hg0) (by simpa using ht)
-  have hu : t * g⁻¹ ≠ 0 := mul_ne_zero ht0 (inv_ne_zero hg0)
-  have hkt : k = g * (t * g⁻¹) ^ 2 := by
-    field_simp
-    rw [ht]
-    ring
-  rw [hkt, cm2B_jac_scale g hu, mul_pow, quadraticChar_sq_one hu, one_mul]
-
+  exact OMACM.cmB_jac_sq_of_neg_one hg hk
 theorem cm2B_sum_jac_sq (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1) :
     ∑ k : F, (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
       2 * (Fintype.card F : ℤ) * ((Fintype.card F : ℤ) - 1) := by
-  have h1 : ∀ k : F, (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 = ∑ x : F, ∑ y : F,
-      quadraticChar F x * quadraticChar F y * quadraticChar F ((k + x ^ 2) * (k + y ^ 2)) := by
-    intro k
-    rw [sq, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun y _ => ?_))
-    rw [add_comm k, add_comm k]
-    simp only [map_mul]
-    ring
-  have h2 : ∀ x : F, ∑ k : F, ∑ y : F,
-      quadraticChar F x * quadraticChar F y * quadraticChar F ((k + x ^ 2) * (k + y ^ 2)) =
-      ∑ y : F, quadraticChar F x * quadraticChar F y *
-        (if x ^ 2 = y ^ 2 then (Fintype.card F : ℤ) - 1 else -1) := by
-    intro x
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun y _ => ?_)
-    rw [← Finset.mul_sum, cm2B_sum_char_add_mul_add hF]
-  have h3 : ∀ x y : F, quadraticChar F x * quadraticChar F y *
-      (if x ^ 2 = y ^ 2 then (Fintype.card F : ℤ) - 1 else -1) =
-      (Fintype.card F : ℤ) * (quadraticChar F x *
-        (((if y = x then 1 else 0) + (if y = -x then 1 else 0)) * quadraticChar F y)) -
-      quadraticChar F x * quadraticChar F y := by
-    intro x y
-    by_cases hx : x = 0
-    · simp [hx]
-    · have hxx : -x ≠ x := fun h => hx ((Ring.eq_self_iff_eq_zero_of_char_ne_two hF).mp h)
-      by_cases hy1 : y = x
-      · subst hy1
-        rw [if_pos rfl, if_pos rfl, if_neg hxx.symm]
-        ring
-      · by_cases hy2 : y = -x
-        · subst hy2
-          rw [if_pos (by ring), if_neg hy1, if_pos rfl]
-          ring
-        · have hne : ¬ x ^ 2 = y ^ 2 := by
-            intro h
-            rcases sq_eq_sq_iff_eq_or_eq_neg.mp h with h | h
-            · exact hy1 h.symm
-            · exact hy2 (by rw [h, neg_neg])
-          rw [if_neg hne, if_neg hy1, if_neg hy2]
-          ring
-  have h4 : ∀ x : F, ∑ y : F, ((Fintype.card F : ℤ) * (quadraticChar F x *
-        (((if y = x then 1 else 0) + (if y = -x then 1 else 0)) * quadraticChar F y)) -
-      quadraticChar F x * quadraticChar F y) =
-      2 * (Fintype.card F : ℤ) * quadraticChar F x ^ 2 -
-        quadraticChar F x * ∑ y : F, quadraticChar F y := by
-    intro x
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum]
-    have h5 : ∑ y : F, ((if y = x then (1 : ℤ) else 0) + (if y = -x then 1 else 0)) *
-        quadraticChar F y = 2 * quadraticChar F x := by
-      simp only [add_mul, Finset.sum_add_distrib, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
-        Finset.mem_univ, if_true]
-      rw [← neg_one_mul x, map_mul, hneg]
-      ring
-    rw [h5]
-    ring
-  rw [Finset.sum_congr rfl (fun k _ => h1 k), Finset.sum_comm,
-    Finset.sum_congr rfl (fun x _ => h2 x),
-    Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun y _ => h3 x y)),
-    Finset.sum_congr rfl (fun x _ => h4 x), Finset.sum_sub_distrib, ← Finset.mul_sum,
-    ← Finset.sum_mul, cm2B_sum_quadraticChar_sq, quadraticChar_sum_zero hF]
-  ring
-
+  exact OMACM.cmB_sum_jac_sq hF hneg
 theorem cm2B_jac_main (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1) {g : F}
     (hg : quadraticChar F g = -1) :
     (∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
       (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2 = 4 * (Fintype.card F : ℤ) := by
-  have key : ∀ k : F, 2 * (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
-      (quadraticChar F k ^ 2 + quadraticChar F k) *
-        (∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
-      (quadraticChar F k ^ 2 - quadraticChar F k) *
-        (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2 := by
-    intro k
-    by_cases hk : k = 0
-    · subst hk
-      rw [cm2B_jac_zero hF, quadraticChar_zero]
-      ring
-    · rcases quadraticChar_dichotomy hk with h | h
-      · rw [h, cm2B_jac_sq_of_one h]
-        ring
-      · rw [h, cm2B_jac_sq_of_neg_one hg h]
-        ring
-  have hsum : 2 * ∑ k : F, (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
-      ((Fintype.card F : ℤ) - 1) * ((∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
-        (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2) := by
-    rw [Finset.mul_sum, Finset.sum_congr rfl (fun k _ => key k), Finset.sum_add_distrib,
-      ← Finset.sum_mul, ← Finset.sum_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-      cm2B_sum_quadraticChar_sq, quadraticChar_sum_zero hF]
-    ring
-  rw [cm2B_sum_jac_sq hF hneg] at hsum
-  have hq : ((Fintype.card F : ℤ) - 1) ≠ 0 := by
-    have := Fintype.one_lt_card (α := F)
-    omega
-  have h : ((Fintype.card F : ℤ) - 1) * ((∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
-        (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2) =
-      ((Fintype.card F : ℤ) - 1) * (4 * (Fintype.card F : ℤ)) := by
-    linarith
-  exact mul_left_cancel₀ hq h
-
+  exact OMACM.cmB_jac_main hF hneg hg
 end CharSum
 
 theorem cm2B_even_of_sq_add_sq {a b n : ℤ} (h : a ^ 2 + b ^ 2 = 4 * n) : 2 ∣ a ∧ 2 ∣ b := by
-  obtain ⟨c, hc⟩ : ∃ c, a = 2 * c + a % 2 := ⟨a / 2, by omega⟩
-  obtain ⟨d, hd⟩ : ∃ d, b = 2 * d + b % 2 := ⟨b / 2, by omega⟩
-  have ha : a % 2 = 0 ∨ a % 2 = 1 := by omega
-  have hb : b % 2 = 0 ∨ b % 2 = 1 := by omega
-  rcases ha with ha | ha <;> rcases hb with hb | hb
-  · exact ⟨by omega, by omega⟩
-  · exfalso
-    rw [hc, hd, ha, hb] at h
-    have h' : 4 * (c ^ 2 + d ^ 2 + d - n) = -1 := by linear_combination h
-    omega
-  · exfalso
-    rw [hc, hd, ha, hb] at h
-    have h' : 4 * (c ^ 2 + c + d ^ 2 - n) = -1 := by linear_combination h
-    omega
-  · exfalso
-    rw [hc, hd, ha, hb] at h
-    have h' : 4 * (c ^ 2 + c + d ^ 2 + d - n) = -2 := by linear_combination h
-    omega
-
+  exact OMACM.cmB_even_of_sq_add_sq h
 theorem cm2B_exists_sq_add_sq_jac {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1) {k : F} (hk : k ≠ 0) :
     ∃ A B : ℤ, A ^ 2 + B ^ 2 = (Fintype.card F : ℤ) ∧
@@ -3379,17 +3125,10 @@ open IsDedekindDomain NumberField ArithmeticFunction
 theorem cm2F_mul_apply_prime_pow {R : Type*} [CommSemiring R] (f g : ArithmeticFunction R)
     {p : ℕ} (hp : p.Prime) (k : ℕ) :
     (f * g) (p ^ k) = ∑ x ∈ Finset.range (k + 1), f (p ^ x) * g (p ^ (k - x)) := by
-  rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal (fun a b ↦ f a * g b),
-    Nat.sum_divisors_prime_pow hp]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  rw [Nat.pow_div (Nat.lt_succ_iff.mp (Finset.mem_range.mp hx)) hp.pos]
-
+  exact OMABridge.mul_apply_prime_pow f g hp k
 theorem cm2F_one_apply_prime_pow {R : Type*} [CommSemiring R] {p : ℕ} (hp : p.Prime) (j : ℕ) :
     (1 : ArithmeticFunction R) (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simp
-  · rw [ArithmeticFunction.one_apply_ne (Nat.one_lt_pow hj.ne' hp.one_lt).ne', if_neg hj.ne']
-
+  exact OMABridge.one_apply_prime_pow hp j
 theorem cm2F_mul_apply_prime_pow_of_trivial {R : Type*} [CommSemiring R]
     (f g : ArithmeticFunction R) {p : ℕ} (hp : p.Prime)
     (hg : ∀ j, g (p ^ j) = if j = 0 then 1 else 0) (k : ℕ) :
@@ -3418,28 +3157,11 @@ theorem cm2F_ofPowerSeries_apply_prime_pow_of_ne {R : Type*} [CommSemiring R] {p
     (hp : p.Prime) (hq : q.Prime) (hne : q ≠ p) (F : PowerSeries R)
     (hF : F.constantCoeff = 1) (j : ℕ) :
     ofPowerSeries q F (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simp [hF]
-  · rw [if_neg hj.ne', ofPowerSeries_apply hq.one_lt, Function.extend_apply']
-    · rfl
-    · rintro ⟨t, ht⟩
-      have ht' : q ^ t = p ^ j := ht
-      have ht0 : t ≠ 0 := by
-        rintro rfl
-        rw [pow_zero] at ht'
-        exact (Nat.one_lt_pow hj.ne' hp.one_lt).ne ht'
-      have hdvd : q ∣ p ^ j := ht' ▸ dvd_pow_self q ht0
-      exact hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow hdvd))
-
+  exact OMABridge.ofPowerSeries_apply_prime_pow_of_ne hp hq hne F hF j
 theorem cm2F_card_residueField (v : HeightOneSpectrum (𝓞 ℚ)) :
     Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) =
       ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) := by
-  have : Fact (Nat.Prime ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) :=
-    ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
-  rw [Nat.card_congr ((IsLocalRing.ResidueField.mapEquiv
-    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toAlgEquiv.toRingEquiv).trans
-      PadicInt.residueField).toEquiv, Nat.card_zmod]
-
+  exact OMABridge.card_residueField v
 theorem cm2F_northcott_card : Northcott (fun v : HeightOneSpectrum (𝓞 ℚ) ↦
     Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))) := by
   simp only [cm2F_card_residueField]
@@ -3499,44 +3221,7 @@ variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 lemma cm2F_val_u_eq_one_of_isMinimal {W : WeierstrassCurve K} [hE : W.IsElliptic]
     {C : VariableChange K} [hW : IsMinimal R W] [hCW : IsMinimal R (C • W)] :
     valuation K (IsDiscreteValuationRing.maximalIdeal R) (C.u : K) = 1 := by
-  set v := valuation K (IsDiscreteValuationRing.maximalIdeal R)
-  have h1 : valuation_Δ_aux R (C • W) ≤ valuation_Δ_aux R W := by
-    by_contra hlt
-    push Not at hlt
-    have hle := hW.val_Δ_maximal.2 (inferInstance : IsIntegral R (C • W))
-      (by simpa [one_smul] using hlt.le)
-    exact not_lt_of_ge (by simpa [one_smul] using hle) hlt
-  have h2 : valuation_Δ_aux R W ≤ valuation_Δ_aux R (C • W) := by
-    by_contra hlt
-    push Not at hlt
-    have hinv : IsIntegral R (C⁻¹ • (C • W)) := by
-      simpa [inv_smul_smul] using (inferInstance : IsIntegral R W)
-    have hle := hCW.val_Δ_maximal.2 hinv (by simpa [one_smul, inv_smul_smul] using hlt.le)
-    exact not_lt_of_ge (by simpa [one_smul, inv_smul_smul] using hle) hlt
-  have hΔ : v (C • W).Δ = v W.Δ := by
-    have heq : (valuation_Δ_aux R (C • W) : WithZero (Multiplicative ℤ)) =
-        (valuation_Δ_aux R W : WithZero (Multiplicative ℤ)) :=
-      congrArg Subtype.val (le_antisymm h1 h2)
-    simpa [valuation_Δ_aux_eq_of_isIntegral] using heq
-  have hΔ0 : v W.Δ ≠ 0 := by
-    rw [Valuation.ne_zero_iff]
-    exact (W.isElliptic_iff.mp hE).ne_zero
-  have hpow : (v (C.u : K))⁻¹ ^ 12 = 1 := by
-    rw [variableChange_Δ, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀] at hΔ
-    exact mul_right_cancel₀ hΔ0 (by rw [hΔ, one_mul])
-  have hpow' : v (C.u : K) ^ 12 = 1 := inv_eq_one.mp (by rw [← inv_pow]; exact hpow)
-  rcases lt_trichotomy (v (C.u : K)) 1 with hlt | heq | hgt
-  · exfalso
-    have : v (C.u : K) ^ 12 < 1 ^ 12 := pow_lt_pow_left₀ hlt zero_le (by norm_num)
-    rw [hpow', one_pow] at this
-    exact lt_irrefl _ this
-  · exact heq
-  · exfalso
-    have : (1 : WithZero (Multiplicative ℤ)) ^ 12 < v (C.u : K) ^ 12 :=
-      pow_lt_pow_left₀ hgt zero_le (by norm_num)
-    rw [hpow', one_pow] at this
-    exact lt_irrefl _ this
-
+  exact OMACME.val_u_eq_one_of_isMinimal (W := W) (C := C)
 theorem cm2F_localPolynomial_eq_one_of_isMinimal (V : WeierstrassCurve K) [V.IsElliptic]
     (W : WeierstrassCurve K) [IsMinimal R W]
     (hΔ : valuation K (IsDiscreteValuationRing.maximalIdeal R) W.Δ < 1)
@@ -3583,16 +3268,7 @@ lemma cm2F_maximalIdeal_adicCompletionIntegers (v : HeightOneSpectrum (𝓞 ℚ)
     IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ) =
       Ideal.span {((((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) : ℕ) :
         v.adicCompletionIntegers ℚ)} := by
-  have : Fact (Nat.Prime ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) :=
-    ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
-  set e : v.adicCompletionIntegers ℚ ≃+*
-      ℤ_[((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)] :=
-    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toAlgEquiv.toRingEquiv
-  ext x
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, Ideal.mem_span_singleton,
-    ← MulEquiv.isUnit_map (f := e), ← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal,
-    PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton, ← map_natCast e, map_dvd_iff]
-
+  exact OMACME.maximalIdeal_adicCompletionIntegers v
 lemma cm2F_maximalIdeal_adicCompletionIntegers_symm (P : Nat.Primes) :
     IsLocalRing.maximalIdeal
       ((Rat.HeightOneSpectrum.primesEquiv.symm P :
@@ -9318,47 +8994,11 @@ variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
 lemma val_le_one_iff_mem_range (x : K) :
     valuation K (IsDiscreteValuationRing.maximalIdeal R) x ≤ 1 ↔ ∃ r : R, algebraMap R K r = x := by
-  constructor
-  · intro hx
-    have hmem : ∀ v : IsDedekindDomain.HeightOneSpectrum R, v.valuation K x ≤ 1 := by
-      intro v
-      have hv : v = IsDiscreteValuationRing.maximalIdeal R := by
-        ext1
-        exact IsLocalRing.eq_maximalIdeal v.isMaximal
-      rw [hv]
-      exact hx
-    exact IsDedekindDomain.HeightOneSpectrum.mem_integers_of_valuation_le_one K x hmem
-  · rintro ⟨r, rfl⟩
-    exact valuation_le_one (IsDiscreteValuationRing.maximalIdeal R) r
-
+  exact OMABridge.val_le_one_iff_mem_range x
 lemma val_eq_one_iff_exists_unit (x : K) :
     valuation K (IsDiscreteValuationRing.maximalIdeal R) x = 1 ↔
       ∃ u : Rˣ, algebraMap R K (u : R) = x := by
-  constructor
-  · intro hx
-    have hx0 : x ≠ 0 := by
-      intro h0
-      rw [h0, map_zero] at hx
-      exact zero_ne_one hx
-    obtain ⟨a, ha⟩ := (val_le_one_iff_mem_range (R := R) x).mp hx.le
-    obtain ⟨b, hb⟩ := (val_le_one_iff_mem_range (R := R) x⁻¹).mp (by rw [map_inv₀, hx, inv_one])
-    have hab : a * b = 1 :=
-      IsFractionRing.injective R K (by rw [map_mul, ha, hb, map_one, mul_inv_cancel₀ hx0])
-    exact ⟨⟨a, b, hab, mul_comm a b ▸ hab⟩, ha⟩
-  · rintro ⟨u, rfl⟩
-    set v := valuation K (IsDiscreteValuationRing.maximalIdeal R)
-    have h1 : v (algebraMap R K (u : R)) ≤ 1 :=
-      valuation_le_one (IsDiscreteValuationRing.maximalIdeal R) (u : R)
-    have h2 : v (algebraMap R K (u⁻¹ : Rˣ).1) ≤ 1 :=
-      valuation_le_one (IsDiscreteValuationRing.maximalIdeal R) (u⁻¹ : Rˣ).1
-    have hmul : v (algebraMap R K (u : R)) * v (algebraMap R K (u⁻¹ : Rˣ).1) = 1 := by
-      rw [← map_mul, ← map_mul, Units.mul_inv, map_one, map_one]
-    refine le_antisymm h1 ?_
-    calc (1 : WithZero (Multiplicative ℤ))
-        = v (algebraMap R K (u : R)) * v (algebraMap R K (u⁻¹ : Rˣ).1) := hmul.symm
-      _ ≤ v (algebraMap R K (u : R)) * 1 := by gcongr
-      _ = v (algebraMap R K (u : R)) := mul_one _
-
+  exact OMABridge.val_eq_one_iff_exists_unit x
 lemma val_add_eq_left {v : Valuation K (WithZero (Multiplicative ℤ))} {a b : K} (h : v a < v b) :
     v (b + a) = v b :=
   v.map_add_eq_of_lt_left h
@@ -9369,383 +9009,15 @@ lemma val_rst_le_one_of_isIntegral {W : WeierstrassCurve K} {C : VariableChange 
     valuation K (IsDiscreteValuationRing.maximalIdeal R) C.r ≤ 1 ∧
       valuation K (IsDiscreteValuationRing.maximalIdeal R) C.s ≤ 1 ∧
       valuation K (IsDiscreteValuationRing.maximalIdeal R) C.t ≤ 1 := by
-  set v := valuation K (IsDiscreteValuationRing.maximalIdeal R)
-  have ha₁ : v W.a₁ ≤ 1 := (val_le_one_iff_mem_range _).mpr ⟨_, integralModel_a₁_eq R W⟩
-  have ha₂ : v W.a₂ ≤ 1 := (val_le_one_iff_mem_range _).mpr ⟨_, integralModel_a₂_eq R W⟩
-  have ha₃ : v W.a₃ ≤ 1 := (val_le_one_iff_mem_range _).mpr ⟨_, integralModel_a₃_eq R W⟩
-  have ha₄ : v W.a₄ ≤ 1 := (val_le_one_iff_mem_range _).mpr ⟨_, integralModel_a₄_eq R W⟩
-  have ha₆ : v W.a₆ ≤ 1 := (val_le_one_iff_mem_range _).mpr ⟨_, integralModel_a₆_eq R W⟩
-  have h1 : v (W.a₁ + 2 * C.s) ≤ 1 := by
-    have h : v (C • W).a₁ ≤ 1 := (val_le_one_iff_mem_range _).mpr ⟨_, integralModel_a₁_eq R (C • W)⟩
-    simp only [variableChange_a₁, Units.val_inv_eq_inv_val, map_mul, map_inv₀, hu, inv_one,
-      one_mul] at h
-    exact h
-  have h2 : v (W.a₂ - C.s * W.a₁ + 3 * C.r - C.s ^ 2) ≤ 1 := by
-    have h : v (C • W).a₂ ≤ 1 := (val_le_one_iff_mem_range _).mpr ⟨_, integralModel_a₂_eq R (C • W)⟩
-    simp only [variableChange_a₂, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀, hu,
-      inv_one, one_pow, one_mul] at h
-    exact h
-  have h3 : v (W.a₃ + C.r * W.a₁ + 2 * C.t) ≤ 1 := by
-    have h : v (C • W).a₃ ≤ 1 := (val_le_one_iff_mem_range _).mpr ⟨_, integralModel_a₃_eq R (C • W)⟩
-    simp only [variableChange_a₃, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀, hu,
-      inv_one, one_pow, one_mul] at h
-    exact h
-  have h4 : v (W.a₄ - C.s * W.a₃ + 2 * C.r * W.a₂ - (C.t + C.r * C.s) * W.a₁ + 3 * C.r ^ 2 -
-      2 * C.s * C.t) ≤ 1 := by
-    have h : v (C • W).a₄ ≤ 1 := (val_le_one_iff_mem_range _).mpr ⟨_, integralModel_a₄_eq R (C • W)⟩
-    simp only [variableChange_a₄, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀, hu,
-      inv_one, one_pow, one_mul] at h
-    exact h
-  have h6 : v (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ - C.t ^ 2 -
-      C.r * C.t * W.a₁) ≤ 1 := by
-    have h : v (C • W).a₆ ≤ 1 := (val_le_one_iff_mem_range _).mpr ⟨_, integralModel_a₆_eq R (C • W)⟩
-    simp only [variableChange_a₆, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀, hu,
-      inv_one, one_pow, one_mul] at h
-    exact h
-  have hv2_le : v 2 ≤ 1 := by
-    simpa only [map_ofNat] using valuation_le_one (IsDiscreteValuationRing.maximalIdeal R) (K := K) 2
-  have hv3_le : v 3 ≤ 1 := by
-    simpa only [map_ofNat] using valuation_le_one (IsDiscreteValuationRing.maximalIdeal R) (K := K) 3
-  have ht_of_hr : v C.r ≤ 1 → v C.t ≤ 1 := by
-    intro hr
-    by_contra ht
-    push Not at ht
-    have ht1 : (1 : WithZero (Multiplicative ℤ)) < v C.t := ht
-    have ht2 : v C.t < v C.t ^ 2 := by
-      rw [sq]
-      exact lt_mul_of_one_lt_right (zero_lt_one.trans ht1) ht1
-    have hrest : v (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ -
-        C.r * C.t * W.a₁) < v (C.t ^ 2) := by
-      rw [map_pow]
-      have hle : v (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ -
-          C.r * C.t * W.a₁) ≤ v C.t := by
-        refine (v.map_sub _ _).trans (max_le ?_ ?_)
-        · refine (v.map_sub _ _).trans (max_le ?_ ?_)
-          · refine (v.map_add _ _).trans (max_le ?_ ?_)
-            · refine (v.map_add _ _).trans (max_le ?_ ?_)
-              · refine (v.map_add _ _).trans (max_le (ha₆.trans ht1.le) ?_)
-                rw [map_mul]
-                exact (mul_le_one₀ hr zero_le ha₄).trans ht1.le
-              · rw [map_mul, map_pow]
-                exact (mul_le_one₀ (pow_le_one₀ zero_le hr) zero_le ha₂).trans ht1.le
-            · rw [map_pow]
-              exact (pow_le_one₀ zero_le hr).trans ht1.le
-          · rw [map_mul]
-            exact mul_le_of_le_one_right zero_le ha₃
-        · rw [map_mul, map_mul]
-          calc v C.r * v C.t * v W.a₁ ≤ 1 * v C.t * 1 := by gcongr
-            _ = v C.t := by simp
-      exact hle.trans_lt ht2
-    have h6' : W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ - C.t ^ 2 -
-        C.r * C.t * W.a₁ = (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ -
-        C.r * C.t * W.a₁) - C.t ^ 2 := by ring
-    rw [h6'] at h6
-    have heq : v ((W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ -
-        C.r * C.t * W.a₁) - C.t ^ 2) = v (C.t ^ 2) := by
-      rw [sub_eq_add_neg, v.map_add_eq_of_lt_right (by simpa using hrest), Valuation.map_neg]
-    rw [heq, map_pow] at h6
-    exact not_lt_of_ge h6 (ht1.trans ht2)
-  by_cases hv2 : v 2 = 1
-  · have hs : v C.s ≤ 1 := by
-      have h2s : v (2 * C.s) ≤ 1 := by
-        have : 2 * C.s = (W.a₁ + 2 * C.s) - W.a₁ := by ring
-        rw [this]
-        exact (v.map_sub _ _).trans (max_le h1 ha₁)
-      rwa [map_mul, hv2, one_mul] at h2s
-    have hr : v C.r ≤ 1 := by
-      by_contra hr
-      push Not at hr
-      have ht_le_r : v C.t ≤ v C.r := by
-        have h2t : v (2 * C.t) ≤ v C.r := by
-          have : 2 * C.t = (W.a₃ + C.r * W.a₁ + 2 * C.t) - W.a₃ - C.r * W.a₁ := by ring
-          rw [this]
-          refine (v.map_sub _ _).trans (max_le ?_ ?_)
-          · exact (v.map_sub _ _).trans (max_le (h3.trans hr.le) (ha₃.trans hr.le))
-          · rw [map_mul]; exact mul_le_of_le_one_right zero_le ha₁
-        rwa [map_mul, hv2, one_mul] at h2t
-      have hr0 : (0 : WithZero (Multiplicative ℤ)) < v C.r := zero_lt_one.trans hr
-      have hr2 : v C.r < v C.r ^ 2 := by rw [sq]; exact lt_mul_of_one_lt_right hr0 hr
-      have hr3 : v C.r ^ 2 < v C.r ^ 3 := by
-        simpa only [pow_succ] using lt_mul_of_one_lt_right (pow_pos hr0 2) hr
-      have hrest : v (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ - C.t * W.a₃ - C.t ^ 2 -
-          C.r * C.t * W.a₁) < v (C.r ^ 3) := by
-        rw [map_pow]
-        have hle : v (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ - C.t * W.a₃ - C.t ^ 2 -
-            C.r * C.t * W.a₁) ≤ v C.r ^ 2 := by
-          refine (v.map_sub _ _).trans (max_le ?_ ?_)
-          · refine (v.map_sub _ _).trans (max_le ?_ ?_)
-            · refine (v.map_sub _ _).trans (max_le ?_ ?_)
-              · refine (v.map_add _ _).trans (max_le ?_ ?_)
-                · refine (v.map_add _ _).trans (max_le (ha₆.trans (hr.trans hr2).le) ?_)
-                  rw [map_mul]
-                  exact (mul_le_of_le_one_right zero_le ha₄).trans hr2.le
-                · rw [map_mul, map_pow]
-                  exact mul_le_of_le_one_right zero_le ha₂
-              · rw [map_mul]
-                exact ((mul_le_of_le_one_right zero_le ha₃).trans ht_le_r).trans hr2.le
-            · rw [map_pow]; gcongr
-          · rw [map_mul, map_mul]
-            calc v C.r * v C.t * v W.a₁ ≤ v C.r * v C.r * 1 := by gcongr
-              _ = v C.r ^ 2 := by rw [mul_one, sq]
-        exact hle.trans_lt hr3
-      have h6' : W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ - C.t ^ 2 -
-          C.r * C.t * W.a₁ = C.r ^ 3 + (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ - C.t * W.a₃ -
-          C.t ^ 2 - C.r * C.t * W.a₁) := by ring
-      rw [h6', val_add_eq_left hrest, map_pow] at h6
-      exact not_lt_of_ge h6 ((hr.trans hr2).trans hr3)
-    exact ⟨hr, hs, ht_of_hr hr⟩
-  · have hv2_lt : v 2 < 1 := lt_of_le_of_ne hv2_le hv2
-    have hv3 : v 3 = 1 := by
-      have h32 : (3 : K) = 1 + 2 := by norm_num
-      rw [h32, v.map_add_eq_of_lt_left (by simpa using hv2_lt), map_one]
-    have hs : v C.s ≤ 1 := by
-      by_contra hs
-      push Not at hs
-      have hs0 : (0 : WithZero (Multiplicative ℤ)) < v C.s := zero_lt_one.trans hs
-      have hs2 : v C.s < v C.s ^ 2 := by rw [sq]; exact lt_mul_of_one_lt_right hs0 hs
-      have hr : v C.r = v C.s ^ 2 := by
-        have h3r : (3 : K) * C.r = C.s ^ 2 + ((W.a₂ - C.s * W.a₁ + 3 * C.r - C.s ^ 2) -
-            W.a₂ + C.s * W.a₁) := by ring
-        have hrest : v ((W.a₂ - C.s * W.a₁ + 3 * C.r - C.s ^ 2) - W.a₂ + C.s * W.a₁) <
-            v (C.s ^ 2) := by
-          rw [map_pow]
-          have hle : v ((W.a₂ - C.s * W.a₁ + 3 * C.r - C.s ^ 2) - W.a₂ + C.s * W.a₁) ≤ v C.s := by
-            refine (v.map_add _ _).trans (max_le ?_ ?_)
-            · exact (v.map_sub _ _).trans (max_le (h2.trans hs.le) (ha₂.trans hs.le))
-            · rw [map_mul]; exact mul_le_of_le_one_right zero_le ha₁
-          exact hle.trans_lt hs2
-        have := congrArg v h3r
-        rw [map_mul, hv3, one_mul, val_add_eq_left hrest, map_pow] at this
-        exact this
-      have hs3 : v C.s ^ 2 < v C.s ^ 3 := by
-        simpa only [pow_succ] using lt_mul_of_one_lt_right (pow_pos hs0 2) hs
-      have hs4 : v C.s ^ 3 < v C.s ^ 4 := by
-        simpa only [pow_succ] using lt_mul_of_one_lt_right (pow_pos hs0 3) hs
-      have hs5 : v C.s ^ 4 < v C.s ^ 5 := by
-        simpa only [pow_succ] using lt_mul_of_one_lt_right (pow_pos hs0 4) hs
-      have hs6 : v C.s ^ 5 < v C.s ^ 6 := by
-        simpa only [pow_succ] using lt_mul_of_one_lt_right (pow_pos hs0 5) hs
-      have ht : v C.t = v C.s ^ 3 := by
-        rcases lt_trichotomy (v C.t) (v C.s ^ 3) with hlt | heq | hgt
-        · exfalso
-          have hrest : v (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ - C.t * W.a₃ - C.t ^ 2 -
-              C.r * C.t * W.a₁) < v (C.r ^ 3) := by
-            rw [map_pow, hr, ← pow_mul]
-            refine (v.map_sub _ _).trans_lt (max_lt ?_ ?_)
-            · refine (v.map_sub _ _).trans_lt (max_lt ?_ ?_)
-              · refine (v.map_sub _ _).trans_lt (max_lt ?_ ?_)
-                · refine (v.map_add _ _).trans_lt (max_lt ?_ ?_)
-                  · refine (v.map_add _ _).trans_lt (max_lt ?_ ?_)
-                    · exact ha₆.trans_lt (hs.trans (hs2.trans (hs3.trans (hs4.trans (hs5.trans hs6)))))
-                    · rw [map_mul, hr]
-                      exact (mul_le_of_le_one_right zero_le ha₄).trans_lt (hs3.trans (hs4.trans (hs5.trans hs6)))
-                  · rw [map_mul, map_pow, hr, ← pow_mul]
-                    exact (mul_le_of_le_one_right zero_le ha₂).trans_lt (hs5.trans hs6)
-                · rw [map_mul]
-                  exact (mul_le_of_le_one_right zero_le ha₃).trans_lt (hlt.trans (hs4.trans (hs5.trans hs6)))
-              · rw [map_pow]
-                have : v C.t ^ 2 < (v C.s ^ 3) ^ 2 := by
-                  rw [sq, sq]; exact mul_lt_mul'' hlt hlt zero_le zero_le
-                rwa [← pow_mul] at this
-            · rw [map_mul, map_mul, hr]
-              calc v C.s ^ 2 * v C.t * v W.a₁ ≤ v C.s ^ 2 * v C.t * 1 := by gcongr
-                _ = v C.s ^ 2 * v C.t := mul_one _
-                _ < v C.s ^ 2 * v C.s ^ 3 := mul_lt_mul_of_pos_left hlt (pow_pos hs0 2)
-                _ = v C.s ^ 5 := by rw [← pow_add]
-                _ < v C.s ^ 6 := hs6
-          have h6' : W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ - C.t ^ 2 -
-              C.r * C.t * W.a₁ = C.r ^ 3 + (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ - C.t * W.a₃ -
-              C.t ^ 2 - C.r * C.t * W.a₁) := by ring
-          rw [h6', val_add_eq_left hrest, map_pow, hr, ← pow_mul] at h6
-          exact not_lt_of_ge h6 (hs.trans (hs2.trans (hs3.trans (hs4.trans (hs5.trans hs6)))))
-        · exact heq
-        · exfalso
-          have ht0 : (0 : WithZero (Multiplicative ℤ)) < v C.t := (pow_pos hs0 3).trans hgt
-          have hs2_lt_t : v C.s ^ 2 < v C.t := hs3.trans hgt
-          have h1_lt_t : (1 : WithZero (Multiplicative ℤ)) < v C.t := (hs.trans hs2).trans hs2_lt_t
-          have ht2 : v C.t < v C.t ^ 2 := by rw [sq]; exact lt_mul_of_one_lt_right ht0 h1_lt_t
-          have h6_lt_t2 : v C.s ^ 6 < v C.t ^ 2 := by
-            have : (v C.s ^ 3) ^ 2 < v C.t ^ 2 := by
-              rw [sq, sq]; exact mul_lt_mul'' hgt hgt zero_le zero_le
-            rwa [← pow_mul] at this
-          have hrest : v (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ -
-              C.r * C.t * W.a₁) < v (C.t ^ 2) := by
-            rw [map_pow]
-            refine (v.map_sub _ _).trans_lt (max_lt ?_ ?_)
-            · refine (v.map_sub _ _).trans_lt (max_lt ?_ ?_)
-              · refine (v.map_add _ _).trans_lt (max_lt ?_ ?_)
-                · refine (v.map_add _ _).trans_lt (max_lt ?_ ?_)
-                  · refine (v.map_add _ _).trans_lt (max_lt ?_ ?_)
-                    · exact ha₆.trans_lt (h1_lt_t.trans ht2)
-                    · rw [map_mul, hr]
-                      exact (mul_le_of_le_one_right zero_le ha₄).trans_lt (hs2_lt_t.trans ht2)
-                  · rw [map_mul, map_pow, hr, ← pow_mul]
-                    exact (mul_le_of_le_one_right zero_le ha₂).trans_lt ((hs5.trans hs6).trans h6_lt_t2)
-                · rw [map_pow, hr, ← pow_mul]; exact h6_lt_t2
-              · rw [map_mul]
-                exact (mul_le_of_le_one_right zero_le ha₃).trans_lt ht2
-            · rw [map_mul, map_mul, hr]
-              calc v C.s ^ 2 * v C.t * v W.a₁ ≤ v C.s ^ 2 * v C.t * 1 := by gcongr
-                _ = v C.s ^ 2 * v C.t := mul_one _
-                _ < v C.t * v C.t := mul_lt_mul_of_pos_right hs2_lt_t ht0
-                _ = v C.t ^ 2 := (sq _).symm
-          have h6' : W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ - C.t ^ 2 -
-              C.r * C.t * W.a₁ = (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ -
-              C.r * C.t * W.a₁) - C.t ^ 2 := by ring
-          rw [h6'] at h6
-          have heq' : v ((W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ -
-              C.r * C.t * W.a₁) - C.t ^ 2) = v (C.t ^ 2) := by
-            rw [sub_eq_add_neg, v.map_add_eq_of_lt_right (by simpa using hrest), Valuation.map_neg]
-          rw [heq', map_pow] at h6
-          exact not_lt_of_ge h6 (h1_lt_t.trans ht2)
-      have hrest : v (W.a₄ - C.s * W.a₃ + 2 * C.r * W.a₂ - (C.t + C.r * C.s) * W.a₁ -
-          2 * C.s * C.t) < v (3 * C.r ^ 2) := by
-        rw [map_mul, hv3, one_mul, map_pow, hr, ← pow_mul]
-        refine (v.map_sub _ _).trans_lt (max_lt ?_ ?_)
-        · refine (v.map_sub _ _).trans_lt (max_lt ?_ ?_)
-          · refine (v.map_add _ _).trans_lt (max_lt ?_ ?_)
-            · refine (v.map_sub _ _).trans_lt (max_lt ?_ ?_)
-              · exact ha₄.trans_lt (hs.trans (hs2.trans (hs3.trans hs4)))
-              · rw [map_mul]
-                exact (mul_le_of_le_one_right zero_le ha₃).trans_lt (hs2.trans (hs3.trans hs4))
-            · rw [map_mul, map_mul, hr]
-              calc v 2 * v C.s ^ 2 * v W.a₂ ≤ 1 * v C.s ^ 2 * 1 := by gcongr
-                _ = v C.s ^ 2 := by simp
-                _ < v C.s ^ 4 := hs3.trans hs4
-          · rw [map_mul]
-            refine (mul_le_of_le_one_right zero_le ha₁).trans_lt ?_
-            refine (v.map_add _ _).trans_lt (max_lt (ht.symm ▸ hs4) ?_)
-            rw [map_mul, hr, ← pow_succ]
-            exact hs4
-        · rw [map_mul, map_mul, ht]
-          calc v 2 * v C.s * v C.s ^ 3 = v 2 * v C.s ^ 4 := by rw [mul_assoc, ← pow_succ']
-            _ < 1 * v C.s ^ 4 := mul_lt_mul_of_pos_right hv2_lt (pow_pos hs0 4)
-            _ = v C.s ^ 4 := one_mul _
-      have h4' : W.a₄ - C.s * W.a₃ + 2 * C.r * W.a₂ - (C.t + C.r * C.s) * W.a₁ + 3 * C.r ^ 2 -
-          2 * C.s * C.t = 3 * C.r ^ 2 + (W.a₄ - C.s * W.a₃ + 2 * C.r * W.a₂ -
-          (C.t + C.r * C.s) * W.a₁ - 2 * C.s * C.t) := by ring
-      rw [h4', val_add_eq_left hrest, map_mul, hv3, one_mul, map_pow, hr, ← pow_mul] at h4
-      exact not_lt_of_ge h4 (hs.trans (hs2.trans (hs3.trans hs4)))
-    have hr : v C.r ≤ 1 := by
-      have h3r : v (3 * C.r) ≤ 1 := by
-        have : 3 * C.r = (W.a₂ - C.s * W.a₁ + 3 * C.r - C.s ^ 2) - W.a₂ + C.s * W.a₁ + C.s ^ 2 := by
-          ring
-        rw [this]
-        refine (v.map_add _ _).trans (max_le ?_ ?_)
-        · refine (v.map_add _ _).trans (max_le ?_ ?_)
-          · exact (v.map_sub _ _).trans (max_le h2 ha₂)
-          · rw [map_mul]; exact mul_le_one₀ hs zero_le ha₁
-        · rw [map_pow]; exact pow_le_one₀ zero_le hs
-      rwa [map_mul, hv3, one_mul] at h3r
-    exact ⟨hr, hs, ht_of_hr hr⟩
-
+  exact OMABridge.val_rst_le_one_of_isIntegral (W := W) (C := C) hu
 lemma exists_integral_variableChange_of_isMinimal {W : WeierstrassCurve K} [hE : W.IsElliptic]
     {C : VariableChange K} [hW : IsMinimal R W] [hCW : IsMinimal R (C • W)] :
     ∃ CR : VariableChange R, CR.map (algebraMap R K) = C := by
-  set v := valuation K (IsDiscreteValuationRing.maximalIdeal R)
-  have h1 : valuation_Δ_aux R (C • W) ≤ valuation_Δ_aux R W := by
-    by_contra hlt
-    push Not at hlt
-    have hle := hW.val_Δ_maximal.2 (inferInstance : IsIntegral R (C • W)) (by simpa [one_smul] using hlt.le)
-    exact not_lt_of_ge (by simpa [one_smul] using hle) hlt
-  have h2 : valuation_Δ_aux R W ≤ valuation_Δ_aux R (C • W) := by
-    by_contra hlt
-    push Not at hlt
-    have hinv : IsIntegral R (C⁻¹ • (C • W)) := by
-      simpa [inv_smul_smul] using (inferInstance : IsIntegral R W)
-    have hle := hCW.val_Δ_maximal.2 hinv (by simpa [one_smul, inv_smul_smul] using hlt.le)
-    exact not_lt_of_ge (by simpa [one_smul, inv_smul_smul] using hle) hlt
-  have hΔ : v (C • W).Δ = v W.Δ := by
-    have heq : (valuation_Δ_aux R (C • W) : WithZero (Multiplicative ℤ)) =
-        (valuation_Δ_aux R W : WithZero (Multiplicative ℤ)) :=
-      congrArg Subtype.val (le_antisymm h1 h2)
-    simpa [valuation_Δ_aux_eq_of_isIntegral] using heq
-  have hu : v (C.u : K) = 1 := by
-    have hΔ0 : v W.Δ ≠ 0 := by
-      rw [Valuation.ne_zero_iff]
-      exact (W.isElliptic_iff.mp hE).ne_zero
-    have hpow : (v (C.u : K))⁻¹ ^ 12 = 1 := by
-      rw [variableChange_Δ, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀] at hΔ
-      exact mul_right_cancel₀ hΔ0 (by rw [hΔ, one_mul])
-    have hpow' : v (C.u : K) ^ 12 = 1 := inv_eq_one.mp (by rw [← inv_pow]; exact hpow)
-    rcases lt_trichotomy (v (C.u : K)) 1 with hlt | heq | hgt
-    · exfalso
-      have : v (C.u : K) ^ 12 < 1 ^ 12 := pow_lt_pow_left₀ hlt zero_le (by norm_num)
-      rw [hpow', one_pow] at this
-      exact lt_irrefl _ this
-    · exact heq
-    · exfalso
-      have : (1 : WithZero (Multiplicative ℤ)) ^ 12 < v (C.u : K) ^ 12 :=
-        pow_lt_pow_left₀ hgt zero_le (by norm_num)
-      rw [hpow', one_pow] at this
-      exact lt_irrefl _ this
-  obtain ⟨uR, huR⟩ := (val_eq_one_iff_exists_unit (R := R) (C.u : K)).mp hu
-  obtain ⟨hr, hs, ht⟩ := val_rst_le_one_of_isIntegral (R := R) (W := W) (C := C) hu
-  obtain ⟨rR, hrR⟩ := (val_le_one_iff_mem_range (R := R) C.r).mp hr
-  obtain ⟨sR, hsR⟩ := (val_le_one_iff_mem_range (R := R) C.s).mp hs
-  obtain ⟨tR, htR⟩ := (val_le_one_iff_mem_range (R := R) C.t).mp ht
-  refine ⟨⟨uR, rR, sR, tR⟩, ?_⟩
-  ext
-  · exact huR
-  · exact hrR
-  · exact hsR
-  · exact htR
-
+  exact OMABridge.exists_integral_variableChange_of_isMinimal (W := W) (C := C)
 lemma card_point_variableChange_eq {F : Type*} [Field F] (W : WeierstrassCurve F)
     (C : VariableChange F) :
     Nat.card (C • W).toAffine.Point = Nat.card W.toAffine.Point := by
-  have hns : ∀ (C : VariableChange F) (W : WeierstrassCurve F) (x y : F),
-      (C • W).toAffine.Nonsingular x y →
-        W.toAffine.Nonsingular (C.u ^ 2 * x + C.r) (C.u ^ 3 * y + C.s * C.u ^ 2 * x + C.t) := by
-    intro C W x y h
-    rw [WeierstrassCurve.Affine.nonsingular_iff_variableChange] at h ⊢
-    set W0 := VariableChange.mk 1 (C.u ^ 2 * x + C.r) 0 (C.u ^ 3 * y + C.s * C.u ^ 2 * x + C.t) • W
-    set D : VariableChange F := ⟨C.u, 0, C.s, 0⟩
-    have hcomp : VariableChange.mk 1 x 0 y * C = D *
-        VariableChange.mk 1 (C.u ^ 2 * x + C.r) 0 (C.u ^ 3 * y + C.s * C.u ^ 2 * x + C.t) := by
-      ext <;> simp [D, VariableChange.mul_def] <;> ring
-    have hsmul : VariableChange.mk 1 x 0 y • (C • W) = D • W0 := by
-      rw [← mul_smul, hcomp, mul_smul]
-    rw [hsmul] at h
-    rw [WeierstrassCurve.Affine.nonsingular_zero] at h ⊢
-    simp only [D, variableChange_a₆, variableChange_a₃, variableChange_a₄, zero_mul, mul_zero,
-      add_zero, sub_zero, zero_pow (by norm_num : 2 ≠ 0), zero_pow (by norm_num : 3 ≠ 0)] at h
-    have hu0 : ((C.u⁻¹ : Fˣ) : F) ≠ 0 := C.u⁻¹.ne_zero
-    have ha6 : W0.a₆ = 0 := (mul_eq_zero.mp h.1).resolve_left (pow_ne_zero 6 hu0)
-    refine ⟨ha6, ?_⟩
-    rcases h.2 with ha3 | ha4
-    · left
-      intro h0
-      exact ha3 (by rw [h0, mul_zero])
-    · by_cases h3 : W0.a₃ = 0
-      · right
-        intro h4
-        exact ha4 (by rw [h3, h4]; ring)
-      · exact Or.inl h3
-  refine Nat.card_congr
-    { toFun := fun P => match P with
-        | .zero => .zero
-        | .some x y h => .some _ _ (hns C W x y h)
-      invFun := fun P => match P with
-        | .zero => .zero
-        | .some x y h => .some _ _ (by
-            have h' := hns C⁻¹ (C • W) x y (by simpa [inv_smul_smul] using h)
-            exact h')
-      left_inv := fun P => by
-        cases P with
-        | zero => rfl
-        | some x y h =>
-          simp only [WeierstrassCurve.Affine.Point.some.injEq, VariableChange.inv_def,
-            Units.val_inv_eq_inv_val]
-          constructor <;> field_simp [C.u.ne_zero] <;> ring
-      right_inv := fun P => by
-        cases P with
-        | zero => rfl
-        | some x y h =>
-          simp only [WeierstrassCurve.Affine.Point.some.injEq, VariableChange.inv_def,
-            Units.val_inv_eq_inv_val]
-          constructor <;> field_simp [C.u.ne_zero] <;> ring }
-
+  exact OMABridge.card_point_variableChange_eq W C
 lemma splitPoly_variableChange {F : Type*} [Field F] (W : WeierstrassCurve F)
     (C : VariableChange F) :
     let Q (E : WeierstrassCurve F) : Polynomial F :=

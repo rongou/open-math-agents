@@ -134,37 +134,6 @@ lemma cost_linear (x : ℕ) : A x ≤ x ∧ C x ≤ 2 * x := by
       · have hbb : rank x ≤ (rank x)^2 := Nat.le_self_pow (by omega) _
         nlinarith
 
-lemma cost_square (x : ℕ) : C x ^ 2 ≤ 32 * x := by
-  by_cases hx : x = 0
-  · subst x; simp
-  have hp : 0 < x := by omega
-  have hs := cost_step hp
-  have hd := decomp x
-  have hi := cost_linear (rem x)
-  have ht := two_tri (rank x)
-  have hC : C x ≤ 4 * rank x := by omega
-  have hsq := Nat.mul_self_le_mul_self hC
-  nlinarith
-
-lemma cost_unique (AA CC : ℕ → ℕ) (hA : AA 0 = 0) (hC : CC 0 = 0)
-    (hs : ∀ b u : ℕ, 0 < b → u ≤ b →
-      AA (tri b + u) = b + AA u ∧ CC (tri b + u) = b + CC u + AA u) :
-    AA = A ∧ CC = C := by
-  have hh : ∀ x, AA x = A x ∧ CC x = C x := by
-    intro x
-    induction x using Nat.strong_induction_on with
-    | h x ih =>
-        by_cases hx : x = 0
-        · subst x; simp [hA, hC]
-        have hp : 0 < x := by omega
-        have hd := decomp x
-        have hz := hs (rank x) (rem x) (rank_pos hp) hd.2
-        rw [← hd.1] at hz
-        have hi := ih (rem x) (rem_lt hp)
-        have hc := cost_step hp
-        omega
-  exact ⟨funext (fun x => (hh x).1), funext (fun x => (hh x).2)⟩
-
 def r : ℕ → ℕ
   | 0 => 0
   | j + 1 => rem (j + 1 - C (r j))
@@ -201,65 +170,9 @@ lemma recurrence (j : ℕ) : ∃ h : ℕ,
     omega
   · exact hd.2
 
-lemma remainder_square (j : ℕ) : r j ^ 2 ≤ 2 * j := by
-  have ht := remainder_budget j
-  have he := two_tri (r j)
-  nlinarith
-
-lemma recurrence_unique (rr : ℕ → ℕ) (hr : rr 0 = 0)
-    (hs : ∀ j, ∃ h, j + 1 = tri h + C (rr j) + rr (j + 1) ∧ rr (j + 1) ≤ h) :
-    rr = r := by
-  funext j
-  induction j with
-  | zero => simpa [r] using hr
-  | succ j ih =>
-      obtain ⟨h, he, hb⟩ := hs j
-      rw [ih] at he
-      have hx : j + 1 - C (r j) = tri h + rr (j + 1) := by omega
-      exact (rem_eq hx hb).symm
-
-def Zeros : Prop := ∀ N : ℕ, ∃ j : ℕ, N < j ∧ r j = 0
-
-def Mechanism : Prop := ∃ AA CC rr : ℕ → ℕ,
-    AA 0 = 0 ∧ CC 0 = 0 ∧ rr 0 = 0 ∧
-    (∀ b u : ℕ, 0 < b → u ≤ b →
-      AA (tri b + u) = b + AA u ∧ CC (tri b + u) = b + CC u + AA u) ∧
-    (∀ j, ∃ h, j + 1 = tri h + CC (rr j) + rr (j + 1) ∧ rr (j + 1) ≤ h) ∧
-    ∀ N, ∃ j, N < j ∧ rr j = 0
-
-theorem mechanism_iff_zeros : Mechanism ↔ Zeros := by
-  constructor
-  · rintro ⟨AA, CC, rr, hA, hC, hr, hc, hs, hz⟩
-    obtain ⟨rfl, rfl⟩ := cost_unique AA CC hA hC hc
-    have he := recurrence_unique rr hr hs
-    simpa [Zeros, he] using hz
-  · intro hz
-    exact ⟨A, C, r, A_zero, C_zero, rfl, cost_tri, recurrence, hz⟩
-
 end A279732Canonical
 
 
-namespace A279732Canonical
-
-/-- The actual registered H2 is equivalent to the single canonical recurrence conjecture. -/
-theorem h2_iff_zeros : OMA.R_oeis_a279732_R1.H2 ↔ Zeros := by
-  change Mechanism ↔ Zeros
-  exact mechanism_iff_zeros
-
-theorem h2_of_zeros (hz : Zeros) : OMA.R_oeis_a279732_R1.H2 :=
-  h2_iff_zeros.mpr hz
-
-/-- All functions satisfying the recurrence clauses agree with the canonical mechanism. -/
-theorem unique_mechanism (AA CC rr : ℕ → ℕ)
-    (hA : AA 0 = 0) (hC : CC 0 = 0) (hr : rr 0 = 0)
-    (hc : ∀ b u : ℕ, 0 < b → u ≤ b →
-      AA (tri b + u) = b + AA u ∧ CC (tri b + u) = b + CC u + AA u)
-    (hs : ∀ j, ∃ h, j + 1 = tri h + CC (rr j) + rr (j + 1) ∧ rr (j + 1) ≤ h) :
-    AA = A ∧ CC = C ∧ rr = r := by
-  obtain ⟨rfl, rfl⟩ := cost_unique AA CC hA hC hc
-  exact ⟨rfl, rfl, recurrence_unique rr hr hs⟩
-
-end A279732Canonical
 
 
 namespace A279732Forcing
@@ -341,8 +254,6 @@ namespace A279732Forcing
 open A279732Canonical
 
 def F (d x : ℕ) : ℕ := C x + d * A x
-
-lemma F_zero (d : ℕ) : F d 0 = 0 := by simp [F]
 
 lemma F_decomp (d x : ℕ) :
     F d x = (d + 1) * rank x + F (d + 1) (rem x) := by
@@ -557,23 +468,6 @@ lemma liftMany_ge (n K : ℕ) (hK : 0 < K) : K + n ≤ liftMany n K := by
       have hh := ih (liftIndex K) (by omega)
       change K + (n + 1) ≤ liftMany n (liftIndex K)
       omega
-
-/-- A single remaining arithmetic assertion: forcing seeds at unbounded weights. -/
-def UnboundedSeeds : Prop := ∀ N : ℕ, ∃ d K : ℕ, N < d ∧ Seed d K
-
-theorem zeros_of_unbounded_seeds (h : UnboundedSeeds) : Zeros := by
-  intro N
-  obtain ⟨d, K, hd, hs⟩ := h N
-  have hl : Seed 0 (liftMany d K) := by
-    apply seed_lift_many d 0 K
-    simpa using hs
-  obtain ⟨j, hj, _, hz⟩ := canonical_zero_of_seed hl
-  have hg := liftMany_ge d K (seed_pos hs)
-  have ht := le_tri (liftMany d K)
-  exact ⟨j, by omega, hz⟩
-
-theorem h2_of_unbounded_seeds (h : UnboundedSeeds) : OMA.R_oeis_a279732_R1.H2 :=
-  h2_of_zeros (zeros_of_unbounded_seeds h)
 
 end A279732Forcing
 

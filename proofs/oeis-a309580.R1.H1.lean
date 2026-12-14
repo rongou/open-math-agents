@@ -1,274 +1,223 @@
 import OMAReductions.R_oeis_a309580_R1
+import Mathlib
 
-namespace Dec02A309580
-open QuadraticAlgebra
-abbrev Q (p : ℕ) := QuadraticAlgebra (ZMod p) 2 0
-private def u (p : ℕ) : Q p := ⟨1, 1⟩
+/-!
+For inert primes the Frobenius power of I+R is I-R, since R²=2I.
+For split primes the eigenvalues u=1+r and v=1-r have product -1.
+Their common scalar powers are all the identity exactly when the order
+of u is not divisible by four. Quadratic reciprocity for 2 then gives
+the stated classification modulo eight.
 
-private theorem norm_u (p : ℕ) : (u p).norm = (-1 : ZMod p) := by
-  simp [norm_def, u] <;> ring
+Credit: @Aranduil.
+-/
 
-private theorem order_pos (p : ℕ) [Fact p.Prime] : 0 < orderOf (u p) := by
-  letI : Finite (Q p) := Finite.of_injective (fun z : Q p => (z.re,z.im))
-    (fun _ _ h => QuadraticAlgebra.ext (congrArg Prod.fst h) (congrArg Prod.snd h))
-  apply IsOfFinOrder.orderOf_pos
-  apply IsUnit.isOfFinOrder
-  apply isUnit_iff_norm_isUnit.mpr
-  rw [norm_u]
-  exact isUnit_one.neg
+namespace OMA.PellScalarClassification
 
-private theorem neg_ne_one {p : ℕ} [Fact p.Prime] (hp : 2 < p) : (-1 : ZMod p) ≠ 1 := by
-  letI : Fact (2 < p) := ⟨hp⟩
-  exact CharP.neg_one_ne_one _ p
+private abbrev Mat (p : ℕ) := Matrix (Fin 2) (Fin 2) (ZMod p)
+private def pellM (p : ℕ) : Mat p := !![0, 1; 1, 2]
 
-private theorem four_dvd_square_neg {p : ℕ} [Fact p.Prime] (hp : 2 < p)
-    {a : ZMod p} {j : ℕ} (hj : (a ^ j) ^ 2 = -1) : 4 ∣ orderOf a := by
-  refine dvd_trans ?_ (orderOf_pow_dvd (x := a) j)
-  have he : orderOf (a ^ j) = 4 := by
-    have h : (a ^ j) ^ 4 = 1 := by rw [show 4=2*2 by decide, pow_mul, hj]; norm_num
-    have hd := orderOf_dvd_of_pow_eq_one h
-    have hp' : 0 < orderOf (a ^ j) := orderOf_pos_iff.mpr (isOfFinOrder_iff_pow_eq_one.mpr ⟨4, by decide, h⟩)
-    have hb := Nat.le_of_dvd (by decide : 0 < 4) hd
-    interval_cases v : orderOf (a ^ j)
-    · have h2 : orderOf (a ^ j) ∣ 2 := v.symm ▸ (by decide : 1 ∣ 2)
-      exact (neg_ne_one hp (hj.symm.trans (orderOf_dvd_iff_pow_eq_one.mp h2))).elim
-    · have h2 : orderOf (a ^ j) ∣ 2 := by rw [v]
-      exact (neg_ne_one hp (hj.symm.trans (orderOf_dvd_iff_pow_eq_one.mp h2))).elim
-    · omega
-    · rfl
-  rw [he]
+private def NoScalar (p : ℕ) : Prop :=
+  ∀ k : ℕ, k < orderOf (pellM p) → (∃ t : ZMod p, pellM p ^ k = t • 1) → k = 0
 
-private def ev {p : ℕ} (r : ZMod p) (hr : r ^ 2 = 2) : Q p →ₐ[ZMod p] ZMod p :=
-  QuadraticAlgebra.lift ⟨r, by simpa [pow_two, smul_eq_mul] using hr⟩
-
-private theorem ev_apply {p : ℕ} (r : ZMod p) (hr : r ^ 2 = 2) (z : Q p) :
-    ev r hr z = z.re + z.im * r := by
-  simp [ev, QuadraticAlgebra.lift, smul_eq_mul]
-
-private theorem ev_u {p : ℕ} (r : ZMod p) (hr : r ^ 2 = 2) : ev r hr (u p) = 1 + r := by
-  simp [ev_apply, u]
-
-private theorem split_scalar {p : ℕ} [Fact p.Prime] (hp : 2 < p) (r : ZMod p)
-    (hr : r ^ 2 = 2) :
-    (∀ n, n < orderOf (u p) → (u p ^ n).im = 0 → n = 0) ↔ ¬ 4 ∣ orderOf (1+r) := by
-  have hn1 := neg_ne_one hp
+private theorem noScalar_iff {p : ℕ} (hp : p.Prime) :
+    NoScalar p ↔ ∀ (k : ℕ) (t : ZMod p), pellM p ^ k = t • 1 → t = 1 := by
+  let _ : Fact p.Prime := ⟨hp⟩
+  have hunit : IsUnit (pellM p) := by
+    rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_fin_two]
+    simp [pellM]
+  have hpos := orderOf_pos_iff.mpr hunit.isOfFinOrder
   constructor
-  · intro h d
-    let a : ZMod p := 1+r
-    let D := orderOf a
-    let n := D/2
-    have ha : a ≠ 0 := by
-      intro hz
-      have hh : r = -1 := by dsimp [a] at hz; linear_combination hz
-      rw [hh] at hr
-      have hn : (0 : ZMod p) = (1 : ZMod p) := by linear_combination hr
-      exact zero_ne_one hn
-    have hD : 0 < D := by
-      exact orderOf_pos_iff.mpr (isOfFinOrder_iff_pow_eq_one.mpr
-        ⟨p-1, by omega, ZMod.pow_card_sub_one_eq_one ha⟩)
-    have he : 2*n=D := by dsimp [n]; change 4 ∣ D at d; omega
-    have hne : a ^ n ≠ 1 := fun hh => by
-      have hd := orderOf_dvd_of_pow_eq_one hh
-      change D ∣ n at hd
-      have hn : 0 < n := by omega
-      have := Nat.le_of_dvd hn hd
-      omega
-    have hs : (a ^ n)^2=1 := by rw [← pow_mul, mul_comm, he]; exact pow_orderOf_eq_one a
-    have hneg : a ^ n = -1 := by
-      rcases (sq_eq_sq_iff_eq_or_eq_neg (b := (1 : ZMod p))).mp (by simpa using hs) with h1|h1
-      · exact (hne h1).elim
-      · exact h1
-    have hneven : Even n := by change 4 ∣ D at d; exact even_iff_two_dvd.mpr (by omega)
-    have hr' : (-r)^2=2 := by simpa using hr
-    have hprod : (1+r)*(1+(-r)) = (-1 : ZMod p) := by linear_combination -hr
-    have ht : a ^ n * (1+(-r))^n = 1 := by
-      rw [← mul_pow, show a*(1+(-r)) = -1 from hprod, hneven.neg_one_pow]
-    have hneg' : (1+(-r))^n = (-1 : ZMod p) := by rw [hneg, neg_one_mul] at ht; linear_combination -ht
-    have ee : ev r hr (u p ^ n) = -1 := by rw [map_pow, ev_u]; exact hneg
-    have ee' : ev (-r) hr' (u p ^ n) = -1 := by rw [map_pow, ev_u]; exact hneg' 
-    rw [ev_apply] at ee ee'
-    have h2 : (2 : ZMod p) ≠ 0 := by
-      intro hz
-      have hd := (ZMod.natCast_eq_zero_iff 2 p).mp hz
-      exact (not_le_of_gt hp) (Nat.le_of_dvd (by decide) hd)
-    have hr0 : r ≠ 0 := by intro hz; rw [hz, zero_pow (by decide : (2:ℕ) ≠ 0)] at hr; exact h2 hr.symm
-    have hzero : (u p ^ n).im = 0 := by
-      have hz : (u p ^ n).im * (2*r) = 0 := by linear_combination ee - ee'
-      exact (mul_eq_zero.mp hz).resolve_right (mul_ne_zero h2 hr0)
-    have hd : D ∣ orderOf (u p) := by
-      have ht := orderOf_map_dvd (ev r hr).toMonoidHom (u p)
-      change orderOf (ev r hr (u p)) ∣ orderOf (u p) at ht
-      simpa only [D,a,ev_u] using ht
-    have hle := Nat.le_of_dvd (order_pos p) hd
-    have hz := h n (by omega) hzero
-    omega
-  · intro hd n hn hi
-    let t := (u p ^ n).re
-    have ht : (1+r)^n = t := by
-      rw [← ev_u r hr, ← map_pow, ev_apply, hi, zero_mul, add_zero]
-    have hn' := map_pow (QuadraticAlgebra.norm (R := ZMod p) (a := 2) (b := 0)) (u p) n
-    rw [norm_u, norm_def, hi] at hn'
-    have hts : t^2=(-1 : ZMod p)^n := by simpa [t, pow_two] using hn'
-    have h1 : t = 1 := by
-      rcases Nat.even_or_odd n with he | ho
-      · rw [he.neg_one_pow] at hts
-        rcases (sq_eq_sq_iff_eq_or_eq_neg (b := (1 : ZMod p))).mp (by simpa using hts) with eq|eq
-        · exact eq
-        · obtain ⟨j,hj⟩ := he
-          have hj' : ((1+r)^j)^2 = -1 := by rw [← pow_mul, mul_two, ← hj, ht, eq]
-          exact (hd (four_dvd_square_neg hp hj')).elim
-      · rw [ho.neg_one_pow] at hts
-        exact (hd (four_dvd_square_neg hp (by rw [ht]; exact hts))).elim
-    exact pow_injOn_Iio_orderOf hn (order_pos p) (by simpa using QuadraticAlgebra.ext h1 hi)
-private def mat (p : ℕ) : Matrix (Fin 2) (Fin 2) (ZMod p) := !![0, 1; 1, 2]
+  · intro h k t he
+    have hmod := h (k % orderOf (pellM p)) (Nat.mod_lt _ hpos)
+      ⟨t, (pow_mod_orderOf _ _).trans he⟩
+    rw [← pow_mod_orderOf (pellM p) k, hmod, pow_zero] at he
+    have hh := congrArg (fun A : Mat p => A 0 0) he
+    simpa [Matrix.smul_apply] using hh.symm
+  · rintro h k hk ⟨t, he⟩
+    rw [h k t he, one_smul] at he
+    have hd := orderOf_dvd_of_pow_eq_one he
+    by_contra hne
+    exact (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hne) hk) hd
 
-private theorem matrix_power (p n : ℕ) :
-    mat p ^ n = !![(u p ^ n).re - (u p ^ n).im, (u p ^ n).im;
-                    (u p ^ n).im, (u p ^ n).re + (u p ^ n).im] := by
-  induction n with
+private theorem power_components {p : ℕ} {r : ZMod p} (hr : r^2 = 2) (k : ℕ) :
+    ∃ a b : ZMod p, pellM p ^ k = !![a-b,b;b,a+b] ∧
+      (1+r)^k = a+b*r ∧ (1-r)^k = a-b*r := by
+  induction k with
   | zero =>
+    refine ⟨1, 0, ?_, by simp, by simp⟩
     ext i j
     fin_cases i <;> fin_cases j <;> simp
-  | succ n ih =>
-    rw [pow_succ (mat p), ih, pow_succ]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [mat, u, Matrix.mul_apply, Fin.sum_univ_two, QuadraticAlgebra.re_mul,
-        QuadraticAlgebra.im_mul] <;> ring
+  | succ k ih =>
+    obtain ⟨a,b,hm,hu,hv⟩ := ih
+    refine ⟨a+2*b,a+b, ?_, ?_, ?_⟩
+    · rw [pow_succ, hm]
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [pellM, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+    · rw [pow_succ, hu]
+      linear_combination b * hr
+    · rw [pow_succ, hv]
+      linear_combination b * hr
 
-private theorem matrix_scalar (p n : ℕ) :
-    (∃ t : ZMod p, mat p ^ n = t • 1) ↔ (u p ^ n).im = 0 := by
-  rw [matrix_power]
-  constructor
-  · rintro ⟨t, h⟩
-    simpa [Matrix.smul_apply, Matrix.one_apply] using congrArg (fun M : Matrix (Fin 2) (Fin 2) (ZMod p) => M 0 1) h
-  · intro hi
-    refine ⟨(u p ^ n).re, ?_⟩
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [hi, Matrix.smul_apply, Matrix.one_apply]
+private theorem two_ne_zero_zmod {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) :
+    (2 : ZMod p) ≠ 0 := by
+  have h : ¬ p ∣ 2 := mt (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp hp2
+  exact mt (ZMod.natCast_eq_zero_iff 2 p).mp h
 
-private theorem matrix_one (p n : ℕ) : mat p ^ n = 1 ↔ u p ^ n = 1 := by
-  rw [matrix_power]
+private theorem neg_one_ne_one_zmod {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) :
+    (-1 : ZMod p) ≠ 1 := by
+  intro h
+  apply two_ne_zero_zmod hp hp2
+  linear_combination -h
+
+private theorem split_scalar_iff {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
+    {r : ZMod p} (hr : r^2 = 2) (k : ℕ) (t : ZMod p) :
+    pellM p ^ k = t • 1 ↔ (1+r)^k = t ∧ (1-r)^k = t := by
+  let _ : Fact p.Prime := ⟨hp⟩
+  obtain ⟨a,b,hm,hu,hv⟩ := power_components hr k
+  rw [hm, hu, hv]
   constructor
   · intro h
-    have hi : (u p ^ n).im = 0 := by
-      simpa [Matrix.one_apply] using congrArg (fun M : Matrix (Fin 2) (Fin 2) (ZMod p) => M 0 1) h
-    have hr : (u p ^ n).re = 1 := by
-      simpa [Matrix.one_apply, hi] using congrArg (fun M : Matrix (Fin 2) (Fin 2) (ZMod p) => M 0 0) h
-    exact QuadraticAlgebra.ext hr hi
-  · intro h
-    rw [h]
+    have h01 := congrArg (fun A : Mat p => A 0 1) h
+    have h11 := congrArg (fun A : Mat p => A 1 1) h
+    simp [Matrix.smul_apply] at h01 h11
+    simp_all
+  · rintro ⟨h₁,h₂⟩
+    have hprod : 2 * r * b = 0 := by linear_combination h₁ - h₂
+    have hr0 : r ≠ 0 := by rintro rfl; exact two_ne_zero_zmod hp hp2 (by simpa using hr.symm)
+    have hb : b = 0 := (mul_eq_zero.mp hprod).resolve_left (mul_ne_zero (two_ne_zero_zmod hp hp2) hr0)
+    subst b
+    simp only [zero_mul, add_zero] at h₁
+    subst t
     ext i j
     fin_cases i <;> fin_cases j <;> simp
 
-private theorem matrix_order (p : ℕ) : orderOf (mat p) = orderOf (u p) := by
-  exact Nat.dvd_antisymm
-    (orderOf_dvd_of_pow_eq_one ((matrix_one p _).mpr (pow_orderOf_eq_one (u p))))
-    (orderOf_dvd_of_pow_eq_one ((matrix_one p _).mp (pow_orderOf_eq_one (mat p))))
+private theorem split_order {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) {r : ZMod p}
+    (hr : r^2 = 2) : NoScalar p ↔ ¬ 4 ∣ orderOf (1+r) := by
+  let _ : Fact p.Prime := ⟨hp⟩
+  let u := 1+r
+  let v := 1-r
+  have huv : u*v = -1 := by dsimp [u,v]; linear_combination -hr
+  have hu0 : u ≠ 0 := by intro h; rw [h, zero_mul] at huv; simp at huv
+  let m := orderOf u
+  have hm : 0 < m := orderOf_pos_iff.mpr (isUnit_iff_ne_zero.mpr hu0).isOfFinOrder
+  change NoScalar p ↔ ¬4 ∣ m
+  rw [noScalar_iff hp]
+  constructor
+  · intro h h4
+    obtain ⟨w, hw⟩ := h4
+    let k := 2*w
+    have hk : 0 < k ∧ k < m := by dsimp [k]; omega
+    have hku : u^k ≠ 1 := fun hh => (Nat.not_dvd_of_pos_of_lt hk.1 hk.2) (orderOf_dvd_of_pow_eq_one hh)
+    have hsq : (u^k)^2 = 1 := by
+      rw [← pow_mul, show k*2 = m by dsimp [k]; omega]
+      exact pow_orderOf_eq_one u
+    have hu : u^k = -1 := (sq_eq_one_iff.mp hsq).resolve_left hku
+    have hprod : u^k*v^k = 1 := by rw [← mul_pow, huv, (even_two_mul w).neg_one_pow]
+    have hv : v^k = -1 := by rw [hu] at hprod; linear_combination -hprod
+    exact neg_one_ne_one_zmod hp hp2 (h k (-1) ((split_scalar_iff hp hp2 hr k (-1)).mpr ⟨hu,hv⟩))
+  · intro h4 k t hkt
+    obtain ⟨hu,hv⟩ := (split_scalar_iff hp hp2 hr k t).mp hkt
+    change u^k = t at hu
+    change v^k = t at hv
+    have ht2 : t^2 = (-1)^k := by
+      calc
+        t^2 = u^k*v^k := by rw [hu,hv,sq]
+        _ = (-1)^k := by rw [← mul_pow, huv]
+    obtain ⟨j, hj, hjm⟩ : ∃ j : ℕ, Odd j ∧ m ∣ 2*j := by
+      by_cases h : Odd m
+      · exact ⟨m, h, dvd_mul_left _ _⟩
+      · refine ⟨m/2, Nat.odd_iff.mpr ?_, ?_⟩
+        · rw [Nat.odd_iff] at h
+          omega
+        · rw [Nat.odd_iff] at h
+          have : 2*(m/2) = m := by omega
+          rw [this]
+    have hju : u^(2*j) = 1 := orderOf_dvd_iff_pow_eq_one.mp hjm
+    rcases Nat.even_or_odd k with he | ho
+    · have hsq : t^2 = 1 := ht2.trans he.neg_one_pow
+      obtain ⟨l,hl⟩ := he
+      have htj : t^j = 1 := by
+        rw [← hu, ← pow_mul, show k*j = (2*j)*l by rw [hl]; ring, pow_mul, hju, one_pow]
+      obtain ⟨i,hi⟩ := hj
+      rw [hi, pow_succ, pow_mul, hsq, one_pow, one_mul] at htj
+      exact htj
+    · have hsq := ht2.trans ho.neg_one_pow
+      have htj : (t^2)^j = 1 := by
+        rw [← pow_mul, ← hu, ← pow_mul, Nat.mul_comm k, pow_mul, hju, one_pow]
+      rw [hsq, hj.neg_one_pow] at htj
+      exact (neg_one_ne_one_zmod hp hp2 htj).elim
 
-private theorem no_scalar_two : ∀ n, n < orderOf (u 2) → (u 2 ^ n).im = 0 → n = 0 := by
-  letI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have he : orderOf (u 2) = 2 := by
-    apply (orderOf_eq_iff (by decide : 0 < 2)).mpr
-    constructor
-    · ext <;> decide
-    · intro m hm hm0
-      have hm1 : m = 1 := by omega
-      subst m
-      intro h
-      have hc : (1 : ZMod 2) = 0 := by simpa [u] using congrArg QuadraticAlgebra.im h
-      exact one_ne_zero hc
-  intro n hn hi
-  rw [he] at hn
-  interval_cases n
+private theorem nonsplit_bad {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
+    (hns : ¬ IsSquare (2 : ZMod p)) : ¬ NoScalar p := by
+  let _ : Fact p.Prime := ⟨hp⟩
+  let R : Mat p := !![-1, 1; 1, 1]
+  have hM : pellM p = 1 + R := by
+    ext i j; fin_cases i <;> fin_cases j <;> (simp [R, pellM]; try ring)
+  have hR : R ^ 2 = (2 : ZMod p) • (1 : Mat p) := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [R, sq, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+  have h2 := two_ne_zero_zmod hp hp2
+  have he : (2 : ZMod p) ^ (p/2) = -1 :=
+    (ZMod.pow_div_two_eq_neg_one_or_one p h2).resolve_left (fun h => hns ((ZMod.euler_criterion p h2).mpr h))
+  have ho := Nat.odd_iff.mp (hp.odd_of_ne_two hp2)
+  have hRp : R^p = -R := calc
+    R^p = R^(2*(p/2)+1) := by congr 1; omega
+    _ = (R^2)^(p/2) * R := by rw [pow_succ, pow_mul]
+    _ = -R := by rw [hR, smul_pow, he]; simp
+  have hMp : pellM p ^ p = 1 - R := by
+    rw [hM, add_pow_char_of_commute p (Commute.one_left _), one_pow, hRp, sub_eq_add_neg]
+  have hbad : pellM p ^ (p+1) = (-1 : ZMod p) • (1 : Mat p) := by
+    rw [pow_succ, hMp, hM]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [R, Matrix.mul_apply, Fin.sum_univ_two]
+  exact fun h => neg_one_ne_one_zmod hp hp2 ((noScalar_iff hp).mp h (p+1) (-1) hbad)
+
+private theorem small_prime : NoScalar 2 := by
+  apply (noScalar_iff Nat.prime_two).mpr
+  intro k t he
+  have hunit : IsUnit (pellM 2) := by
+    rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_fin_two]
+    simp [pellM]
+  fin_cases t
+  · change pellM 2 ^ k = (0 : ZMod 2) • (1 : Mat 2) at he
+    have hh : pellM 2 ^ k = 0 := by rwa [zero_smul] at he
+    exact ((hunit.pow k).ne_zero hh).elim
   · rfl
-  · simp [u] at hi
-private theorem frobenius_norm {p : ℕ} [Fact p.Prime] (hout : p % 8 = 3 ∨ p % 8 = 5) :
-    u p ^ (p + 1) = -1 := by
-  have hp2 : 2 < p := by omega
-  have hns : ¬ IsSquare (2 : ZMod p) := by
-    rw [ZMod.exists_sq_eq_two_iff (by omega : p ≠ 2)]
-    omega
-  have h2 : (2 : ZMod p) ≠ 0 := by
-    intro h
-    have hd := (ZMod.natCast_eq_zero_iff 2 p).mp h
-    exact (not_le_of_gt hp2) (Nat.le_of_dvd (by decide) hd)
-  have he : (2 : ZMod p) ^ (p / 2) = -1 := by
-    rcases ZMod.pow_div_two_eq_neg_one_or_one p h2 with h | h
-    · exact (hns ((ZMod.euler_criterion p h2).mpr h)).elim
-    · exact h
-  letI : CharP (Q p) p := charP_of_injective_ringHom
-    (f := algebraMap (ZMod p) (Q p)) (fun _ _ h => congrArg QuadraticAlgebra.re h) p
-  let w : Q p := omega
-  have hw : w ^ 2 = algebraMap (ZMod p) (Q p) 2 := by
-    ext <;> simp [w, pow_two, QuadraticAlgebra.omega_mul_omega_eq_mk]
-  have hwp : w ^ p = -w := by
-    calc
-      w ^ p = w ^ (2 * (p / 2) + 1) := congrArg (w ^ ·) (by omega)
-      _ = -w := by rw [pow_succ, pow_mul, hw, ← map_pow, he, map_neg, map_one, neg_one_mul]
-  have hU : u p = 1 + w := by ext <;> simp [u, w]
-  rw [pow_succ, hU, add_pow_char, one_pow, hwp]
-  ext <;> simp [w, QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul] <;> ring
 
-
-open QuadraticAlgebra
-
-private theorem scalar_nonsplit {p : ℕ} [Fact p.Prime] (h8 : p % 8 = 3 ∨ p % 8 = 5) :
-    ¬ (∀ n, n < orderOf (u p) → (u p ^ n).im = 0 → n = 0) := by
-  have hn1 : (-1 : Q p) ≠ 1 := by
-    letI : Fact (2 < p) := ⟨by omega⟩
-    exact fun h => (CharP.neg_one_ne_one (ZMod p) p) (congrArg QuadraticAlgebra.re h)
-  let j := (p+1) % orderOf (u p)
-  have hj : u p ^ j = -1 := (pow_mod_orderOf _ _).trans (frobenius_norm h8)
-  intro h
-  have h0 := h j (Nat.mod_lt _ (order_pos p)) (by simp [hj])
-  exact (hn1 (by simpa [h0] using hj.symm))
-private theorem root_nonzero {p : ℕ} [Fact p.Prime] {r : ZMod p} (hr : r^2=2) : 1+r ≠ 0 := by
-  intro h
-  have he : r = -1 := by linear_combination h
-  rw [he] at hr
-  have hh : (1 : ZMod p) = 2 := by simpa using hr
-  have hn : (0 : ZMod p) = (1 : ZMod p) := by linear_combination hh
-  exact zero_ne_one hn
-
-private theorem classify_scalar (p : ℕ) (hp : p.Prime) :
-    (∀ n, n < orderOf (u p) → (u p ^ n).im = 0 → n = 0) ↔
-    p = 2 ∨ p % 8 = 7 ∨ (p % 8 = 1 ∧ ∃ r : ZMod p, r ^ 2 = 2 ∧ ¬ 4 ∣ orderOf (1 + r)) := by
-  subst_vars
+private theorem classification (p : ℕ) (hp : p.Prime) :
+    NoScalar p ↔ (p = 2 ∨ p % 8 = 7 ∨
+      (p % 8 = 1 ∧ ∃ r : ZMod p, r^2 = 2 ∧ ¬ 4 ∣ orderOf (1+r))) := by
   by_cases h2 : p = 2
   · subst p
-    exact ⟨fun _ => Or.inl rfl, fun _ => no_scalar_two⟩
-  letI : Fact p.Prime := ⟨hp⟩
-  have hp2 := hp.two_le
-  have hodd : p % 2 = 1 := by obtain ⟨k,hk⟩ := hp.odd_of_ne_two h2; omega
-  by_cases h7 : p % 8 = 7
-  · obtain ⟨r, hr⟩ := (ZMod.exists_sq_eq_two_iff h2).mpr (.inr h7)
-    have hr' : r ^ 2 = 2 := by simpa [pow_two] using hr.symm
-    have hd : ¬ 4 ∣ orderOf (1+r) := by
-      intro hd
-      have hd' := dvd_trans hd (ZMod.orderOf_dvd_card_sub_one (root_nonzero hr'))
-      omega
-    simp only [h7, true_or, or_true, iff_true]
-    exact (split_scalar (by omega) r hr').mpr hd
-  by_cases h1 : p % 8 = 1
-  · constructor
-    · intro h
-      obtain ⟨r, hr⟩ := (ZMod.exists_sq_eq_two_iff h2).mpr (.inl h1)
-      have hr' : r ^ 2 = 2 := by simpa [pow_two] using hr.symm
-      exact Or.inr (Or.inr ⟨h1,r,hr',(split_scalar (by omega) r hr').mp h⟩)
-    · rintro (he | he | ⟨_,r,hr,hd⟩)
-      · exact (h2 he).elim
-      · exact (h7 he).elim
-      · exact (split_scalar (by omega) r hr).mpr hd
-  · simp only [h2,h7,h1,false_or,false_and,iff_false]
-    exact scalar_nonsplit (by omega)
+    exact iff_of_true small_prime (Or.inl rfl)
+  let _ : Fact p.Prime := ⟨hp⟩
+  have crit := ZMod.exists_sq_eq_two_iff (p := p) h2
+  by_cases hs : IsSquare (2 : ZMod p)
+  · obtain ⟨r, hr⟩ := (isSquare_iff_exists_sq _).mp hs
+    rcases crit.mp hs with h1 | h7
+    · constructor
+      · intro h
+        exact Or.inr (Or.inr ⟨h1,r,hr.symm,(split_order hp h2 hr.symm).mp h⟩)
+      · rintro (he | h7 | ⟨_,u,hu,ho⟩)
+        · exact (h2 he).elim
+        · omega
+        · exact (split_order hp h2 hu).mpr ho
+    · apply iff_of_true _ (Or.inr (Or.inl h7))
+      apply (split_order hp h2 hr.symm).mpr
+      have hu : (1+r) ≠ 0 := by
+        intro he
+        have hprod : (1+r)*(1-r) = -1 := by linear_combination hr
+        rw [he, zero_mul] at hprod
+        simp at hprod
+      have horder := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one hu)
+      exact fun h => (show ¬4 ∣ p-1 by omega) (dvd_trans h horder)
+  · refine iff_of_false (nonsplit_bad hp h2 hs) ?_
+    rintro (he | h7 | ⟨h1,_⟩)
+    · exact h2 he
+    · exact hs (crit.mpr (Or.inr h7))
+    · exact hs (crit.mpr (Or.inl h1))
 
-private theorem lifted : OMA.R_oeis_a309580_R1.H1 := by
+end OMA.PellScalarClassification
+
+open OMA.PellScalarClassification in
+theorem OMA.solution : OMA.R_oeis_a309580_R1.H1 := by
   intro p hp
-  change ((∀ n : ℕ, n < orderOf (mat p) → (∃ t : ZMod p, mat p ^ n = t • 1) → n = 0) ↔ _)
-  simp_rw [matrix_order, matrix_scalar]
-  exact classify_scalar p hp
-
-end Dec02A309580
-
-theorem OMA.solution : OMA.R_oeis_a309580_R1.H1 := Dec02A309580.lifted
+  exact classification p hp

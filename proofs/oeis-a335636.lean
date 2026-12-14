@@ -940,17 +940,6 @@ lemma geo (q : PowerSeries ℝ) (i n : ℕ) (hi : i ≤ n) : ∑ j ∈ Ico i (n+
       rw [this, map_add]; ring
   rw [add_assoc, hgen, pow_high (i+(d+1)) _ (by omega), sub_zero]
 
-lemma w_sum : Tendsto (fun n => ∑ j ∈ range (n+1), coeff n (TT ^ j)) atTop (𝓝 (2 / Real.pi)) := by
-  refine Cs_lim.congr fun n => ?_
-  have := geo 1 0 n (Nat.zero_le n)
-  simp only [mul_one, pow_zero, one_mul] at this
-  rw [← this, Nat.Ico_zero_eq_range]
-
-/-- prefix sums `∑_{j ≤ n} f_j [x^n] tan^j` -/
-lemma final1 (f : ℕ → ℝ) (L : ℝ) (hf : Tendsto f atTop (𝓝 L)) :
-    Tendsto (fun n => ∑ j ∈ range (n+1), coeff n (TT ^ j) * f j) atTop (𝓝 (2 / Real.pi * L)) :=
-  toeplitz (fun n j => coeff n (TT ^ j)) (fun n j => pow_nonneg' j n) pow_tendsto _ w_sum f L hf
-
 lemma conv_cesaro : Tendsto (fun n : ℕ => (∑ i ∈ range (n+1), coeff i Cs * coeff (n-i) Cs) / ((n:ℝ) + 1)) atTop (𝓝 ((2 / Real.pi) * (2 / Real.pi))) := by
   have hw : Tendsto (fun n : ℕ => ∑ j ∈ range (n+1), coeff (n-j) Cs / ((n:ℝ) + 1)) atTop (𝓝 (2 / Real.pi)) := by
     have h := (Cs_lim.cesaro)
@@ -1125,110 +1114,6 @@ lemma map_tan : PowerSeries.map (algebraMap ℚ ℝ) (PowerSeries.sin ℚ * (Pow
   · rw [← coeff_zero_eq_constantCoeff_apply]; unfold PowerSeries.cos; rw [coeff_mk]; simp
 
 /-! ### first family: `1 + X^k/k` -/
-
-noncomputable def b1 (k m : ℕ) : ℝ := if m = 0 then 1 else if m = 1 then 1 / ((k+1 : ℕ):ℝ) else 0
-
-lemma b1_zero (k i : ℕ) (hi : i ∉ range 2) : b1 k i = 0 := by
-  have : 2 ≤ i := by rw [mem_range] at hi; omega
-  unfold b1; rw [if_neg (by omega), if_neg (by omega)]
-
-lemma b1_hasSum (k : ℕ) : HasSum (b1 k) (1 + 1 / ((k+1 : ℕ):ℝ)) := by
-  have := hasSum_sum_of_ne_finset_zero (L := SummationFilter.unconditional ℕ) (b1_zero k)
-  rw [sum_range_succ, sum_range_one] at this
-  simpa [b1] using this
-
-lemma b1_abs (k : ℕ) : Summable fun i => |b1 k i| :=
-  (hasSum_sum_of_ne_finset_zero (s := range 2) (f := fun i => |b1 k i|) (L := SummationFilter.unconditional ℕ) fun i hi => by rw [b1_zero k i hi, abs_zero]).summable
-
-lemma Y_b1 (k : ℕ) : Y (k+1) (b1 k) = 1 + C (1 / ((k+1 : ℕ):ℝ)) * X ^ (k+1) := by
-  ext n
-  rw [map_add, coeff_one, coeff_C_mul, coeff_X_pow]
-  unfold Y
-  rw [coeff_mk]
-  by_cases h : (k+1) ∣ n
-  · obtain ⟨m, rfl⟩ := h
-    rw [if_pos (dvd_mul_right _ _), Nat.mul_div_cancel_left _ (Nat.succ_pos k)]
-    unfold b1
-    rcases m with _ | _ | m
-    · simp
-    · simp
-    · have h1 : (k+1) * (m+1+1) ≠ k+1 := by nlinarith
-      rw [if_neg (by omega), if_neg (by omega), if_neg (by positivity), if_neg h1]; simp
-  · rw [if_neg h, if_neg (fun h2 : n = 0 => h (h2 ▸ dvd_zero _)), if_neg (fun h2 : n = k+1 => h (h2 ▸ dvd_rfl))]; simp
-
-lemma bd1 (k J : ℕ) : ∑ i ∈ range (J+1), |cv (b1 k) (k+1) i - if i = 0 then 1 else 0| ≤ 6 / ((k:ℝ)+1) ^ 2 := by
-  set x : ℝ := 1 / ((k+1 : ℕ):ℝ) with hx
-  have hx0 : 0 ≤ x := by positivity
-  have hx1 : x ≤ 1 := by rw [hx, div_le_one (by positivity)]; push_cast; have : (0:ℝ) ≤ k := by positivity
-                         linarith
-  have h0 : cv (b1 k) (k+1) 0 = 1 := by simp [cv, b1, ek_zero]
-  have h1 : cv (b1 k) (k+1) 1 = 0 := by
-    unfold cv
-    rw [sum_range_succ, sum_range_one]
-    simp [b1, ek_zero, ek_one]
-  have h2 : ∀ m, |cv (b1 k) (k+1) (m+2)| ≤ x ^ 2 * (1 / ((m+2).factorial : ℝ) + 1 / ((m+1).factorial : ℝ)) := by
-    intro m
-    have e : cv (b1 k) (k+1) (m+2) = ek (k+1) (m+2) + x * ek (k+1) (m+1) := by
-      unfold cv
-      rw [sum_range_succ', sum_range_succ', sum_eq_zero]
-      · simp [b1, hx]; ring
-      · intro i _; rw [b1_zero k (i+1+1) (by simp), zero_mul]
-    rw [e]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_of_nonneg hx0, ek_absv, ek_absv, ← hx, mul_add]
-    have hxm : x ^ m ≤ 1 := pow_le_one₀ hx0 hx1
-    have e1 : x ^ (m+2) / ((m+2).factorial : ℝ) ≤ x ^ 2 * (1 / ((m+2).factorial : ℝ)) := by
-      rw [pow_add, mul_one_div]
-      refine div_le_div_of_nonneg_right ?_ (by positivity)
-      nlinarith [sq_nonneg x]
-    have e2 : x * (x ^ (m+1) / ((m+1).factorial : ℝ)) ≤ x ^ 2 * (1 / ((m+1).factorial : ℝ)) := by
-      rw [mul_one_div, ← mul_div_assoc]
-      refine div_le_div_of_nonneg_right ?_ (by positivity)
-      rw [pow_succ]
-      nlinarith [sq_nonneg x]
-    linarith
-  have hx2 : 6 / ((k:ℝ)+1) ^ 2 = 6 * x ^ 2 := by rw [hx]; push_cast; field_simp
-  rw [hx2]
-  have hle : ∑ i ∈ range (J+1), |cv (b1 k) (k+1) i - if i = 0 then 1 else 0| ≤
-      ∑ i ∈ range (J+2), |cv (b1 k) (k+1) i - if i = 0 then 1 else 0| :=
-    sum_le_sum_of_subset_of_nonneg (range_mono (by omega)) fun _ _ _ => abs_nonneg _
-  refine hle.trans ?_
-  rw [sum_range_succ', sum_range_succ', h0, h1]
-  simp only [Nat.succ_ne_zero, if_false, if_true, sub_zero, sub_self, abs_zero, add_zero]
-  refine (sum_le_sum fun m _ => h2 m).trans ?_
-  rw [← mul_sum, sum_add_distrib]
-  have f1 : ∑ m ∈ range J, 1 / ((m+2).factorial : ℝ) ≤ 3 := by
-    have := sum_fact (J+2)
-    rw [sum_range_succ', sum_range_succ'] at this
-    have a1 : (0:ℝ) ≤ 1 / ((0+1).factorial : ℝ) := by positivity
-    have a2 : (0:ℝ) ≤ 1 / ((0).factorial : ℝ) := by positivity
-    linarith
-  have f2 : ∑ m ∈ range J, 1 / ((m+1).factorial : ℝ) ≤ 3 := by
-    have := sum_fact (J+1)
-    rw [sum_range_succ'] at this
-    have a2 : (0:ℝ) ≤ 1 / ((0).factorial : ℝ) := by positivity
-    linarith
-  nlinarith [sq_nonneg x]
-
-lemma V1 (N : ℕ) : ∏ k ∈ range N, ((1 + 1 / ((k+1 : ℕ):ℝ)) * Real.exp (-(1 / ((k+1 : ℕ):ℝ)))) = Real.exp (-Real.eulerMascheroniSeq N) := by
-  have hp : ∏ k ∈ range N, (1 + 1 / ((k+1 : ℕ):ℝ)) = N + 1 := by
-    induction N with
-    | zero => simp
-    | succ N ih => rw [prod_range_succ, ih]; push_cast; field_simp
-  rw [prod_mul_distrib, hp, ← Real.exp_sum]
-  unfold Real.eulerMascheroniSeq
-  rw [neg_sub, Real.exp_sub, Real.exp_log (by positivity), sum_neg_distrib, Real.exp_neg, div_eq_mul_inv]
-  congr 3
-  unfold harmonic
-  push_cast
-  exact sum_congr rfl fun k _ => by rw [one_div]
-
-lemma phi1 : Tendsto (fun J => coeff J (∏ k ∈ range J, Y (k+1) (b1 k))) atTop (𝓝 (Real.exp (-Real.eulerMascheroniConstant))) := by
-  refine gen b1 (fun k => by simp [b1]) b1_abs (fun k => 1 + 1 / ((k+1 : ℕ):ℝ)) b1_hasSum bd1 _ ?_
-  simp only [V1]
-  exact (Real.tendsto_eulerMascheroniSeq.neg).rexp
-
-/-! ### second family: `1/(1 - X^k/k)`, first factor removed -/
 
 noncomputable def b2 (k m : ℕ) : ℝ := if k = 0 then (if m = 0 then 1 else 0) else (1 / ((k+1 : ℕ):ℝ)) ^ m
 

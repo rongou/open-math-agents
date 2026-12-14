@@ -31,15 +31,15 @@ end S02A143902
 
 open OMA.S_oeis_a143902 S02A143902 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a143902.main := by
-  intro k _
-  have := T k
-  unfold S at this
-  obtain ⟨j, rfl | rfl⟩ : ∃ j, k = 2 * j ∨ k = 2 * j + 1 := ⟨k / 2, by omega⟩ <;> symm <;> unfold A006584
-  · rw [if_neg (by omega), show (2 * j + 1) ^ 2 - 1 = 2 * j * (2 * j + 2) by ring_nf; omega]
-    apply Nat.div_eq_of_eq_mul_left (by norm_num)
-    rw [show 2 * j % 2 = 0 by omega] at this
-    linarith
-  · rw [if_pos (by omega), show (2 * j + 1 + 1) ^ 2 - 4 = 2 * j * (2 * j + 4) by ring_nf; omega]
-    apply Nat.div_eq_of_eq_mul_left (by norm_num)
-    rw [show (2 * j + 1) % 2 = 1 by omega] at this
-    linarith
+  intro k hk
+  change S k = _
+  have hform (d : ℕ) (hd : d = 1 + 3 * (k % 2)) : (k + 1) * ((k + 1)^2 - d) / 12 = S k := by
+    apply Nat.div_eq_of_eq_mul_left (by decide)
+    have hs : 4 ≤ (k + 1)^2 := by nlinarith
+    have hle : d ≤ (k + 1)^2 := by omega
+    have he := congrArg ((k + 1) * ·) (Nat.sub_add_cancel hle)
+    rw [hd] at he ⊢
+    nlinarith [T k]
+  symm
+  unfold A006584
+  split <;> exact hform _ (by omega)

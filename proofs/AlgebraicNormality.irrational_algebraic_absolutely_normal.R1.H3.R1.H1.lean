@@ -1,137 +1,136 @@
 import OMAReductions.R_AlgebraicNormality_irrational_algebraic_absolutely_normal_R1_H3_R1
-import Mathlib
 
-/-!
-# Proof of `AlgebraicNormality.irrational_algebraic_absolutely_normal.R1.H3.R1.H1`
+-- Step AlgebraicNormality.irrational_algebraic_absolutely_normal.R1.H3.R1.H1: hypothesis H1 of reduction AlgebraicNormality.irrational_algebraic_absolutely_normal.R1.H3.R1
+-- Credit: @ryanchard
+-- H1 := (∀ x : ℝ, 0 < x → x < 1 / 2 → IsIntegral ℤ x → Irrational x → ∀ b : ℕ, 2 ≤ b →     (∀ c j : ℕ, 2 ≤ j → c ^ j ≠ b) → IsNormalInBase b x) →   (∀ x : ℝ, IsIntegral ℤ x → Irrational x → ∀ b : ℕ, 2 ≤ b →     (∀ c j : ℕ, 2 ≤ j → c ^ j ≠ b) → IsNormalInBase b x)
 
-Reduces normality in base `b` of an irrational algebraic integer `x` to `(0, 1 / 2)` by taking the
-fractional part `y = Int.fract x` and, when `1 / 2 < y < 1`, reflecting via `y ↦ 1 - y`.
--/
+open NormalNumber
 
-open AlgebraicNormality NormalNumber
+namespace OMA.TickAN
 
-private lemma digitSeq_fract (b : ℕ) (x : ℝ) (n : ℕ) :
-    digitSeq b (Int.fract x) n = digitSeq b x n := by
-  simp [digitSeq, Int.fract_fract]
+lemma nat_compl (b M a k : ℕ) (hb : 0 < b) (h : a + 1 + k = b * M) :
+    k % b = b - 1 - a % b := by
+  have hr : a % b < b := Nat.mod_lt _ hb
+  have ha : b * (a / b) + a % b = a := Nat.div_add_mod a b
+  have hqM : a / b < M := by
+    have : b * (a / b) < b * M := by omega
+    exact Nat.lt_of_mul_lt_mul_left this
+  obtain ⟨s, hs⟩ : ∃ s, M = a / b + 1 + s := ⟨M - (a / b + 1), by omega⟩
+  rw [hs, mul_add, mul_add, mul_one] at h
+  have hk : k = b * s + (b - 1 - a % b) := by omega
+  rw [hk, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
 
-private lemma isNormalInBase_fract_iff (b : ℕ) (x : ℝ) :
-    IsNormalInBase b (Int.fract x) ↔ IsNormalInBase b x := by
-  simp [IsNormalInBase, digitSeq_fract]
-
-private lemma digitSeq_one_sub {b : ℕ} (hb : 2 ≤ b) {y : ℝ} (hy0 : 0 < y) (hy1 : y < 1)
-    (hyIrr : Irrational y) (n : ℕ) :
-    digitSeq b (1 - y) n = b - 1 - digitSeq b y n := by
-  have hb0 : 0 < b := by omega
-  have hfract_y : Int.fract y = y := Int.fract_eq_self.mpr ⟨hy0.le, hy1⟩
-  have hfract_sub : Int.fract (1 - y) = 1 - y := Int.fract_eq_self.mpr ⟨by linarith, by linarith⟩
-  simp only [digitSeq, hfract_y, hfract_sub]
-  set B : ℕ := b ^ (n + 1)
-  have hB_pos : 0 < B := pow_pos hb0 (n + 1)
-  have hBR : (B : ℝ) = (b : ℝ) ^ (n + 1) := by simp [B]
-  set u : ℝ := (b : ℝ) ^ (n + 1) * y
-  have hu_pos : 0 < u := by positivity
-  have hu_lt : u < (B : ℝ) := by
-    rw [hBR]
-    exact mul_lt_of_lt_one_right (pow_pos (by positivity) _) hy1
-  set k : ℕ := ⌊u⌋₊
-  have hk_le : (k : ℝ) ≤ u := Nat.floor_le hu_pos.le
-  have hlt_k1 : u < (k : ℝ) + 1 := Nat.lt_floor_add_one u
-  have hk_ne : (k : ℝ) ≠ u := by
-    intro hku
-    apply hyIrr
-    refine ⟨(k : ℚ) / (b : ℚ) ^ (n + 1), ?_⟩
-    have hbR : (b : ℝ) ≠ 0 := by positivity
+lemma compl (b : ℕ) (hb : 2 ≤ b) (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1)
+    (hirr : Irrational t) (n : ℕ) :
+    ⌊(b : ℝ) ^ (n + 1) * (1 - t)⌋₊ % b = b - 1 - ⌊(b : ℝ) ^ (n + 1) * t⌋₊ % b := by
+  set N : ℕ := b ^ (n + 1) with hN
+  have hNc : ((N : ℕ) : ℝ) = (b : ℝ) ^ (n + 1) := by simp [hN]
+  rw [← hNc]
+  set u : ℝ := (N : ℝ) * t with hu
+  have hNpos : (0 : ℝ) < N := by
+    have : 0 < N := by positivity
+    exact_mod_cast this
+  have hu0 : 0 ≤ u := by positivity
+  have huN : u < N := by
+    have := mul_lt_mul_of_pos_left ht1 hNpos
+    simpa [hu] using this
+  set a : ℕ := ⌊u⌋₊ with ha
+  have hau : (a : ℝ) ≤ u := Nat.floor_le hu0
+  have hua : u < a + 1 := Nat.lt_floor_add_one u
+  have hne : u ≠ a := by
+    intro h
+    apply hirr
+    refine ⟨(a : ℚ) / N, ?_⟩
     push_cast
-    rw [div_eq_iff (pow_ne_zero (n + 1) hbR)]
-    linarith [hku]
-  have hk_lt_u : (k : ℝ) < u := lt_of_le_of_ne hk_le hk_ne
-  have hk_lt_B : k < B := by exact_mod_cast hk_lt_u.trans hu_lt
-  have hfloor_sub : ⌊(b : ℝ) ^ (n + 1) * (1 - y)⌋₊ = B - 1 - k := by
-    have hmul : (b : ℝ) ^ (n + 1) * (1 - y) = (B : ℝ) - u := by
-      rw [hBR]; ring
-    rw [hmul, Nat.floor_eq_iff (by linarith)]
-    have hcast : ((B - 1 - k : ℕ) : ℝ) = (B : ℝ) - 1 - (k : ℝ) := by
-      rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
-      push_cast; rfl
-    rw [hcast]
-    constructor <;> linarith
-  rw [hfloor_sub]
-  set q : ℕ := b ^ n
-  have hBq : B = b * q := by simp [B, q, pow_succ']
-  set d : ℕ := k / b
-  set r : ℕ := k % b
-  have hdiv : b * d + r = k := Nat.div_add_mod k b
-  have hr : r < b := Nat.mod_lt k hb0
-  have hd_lt_q : d < q := by
-    by_contra hqd
-    have hqd' : q ≤ d := Nat.le_of_not_lt hqd
-    have h1 : b * q ≤ b * d := Nat.mul_le_mul_left b hqd'
+    rw [← h, hu]
+    field_simp
+  have hau' : (a : ℝ) < u := lt_of_le_of_ne hau (Ne.symm hne)
+  have haN : a + 1 ≤ N := by
+    have : (a : ℝ) < N := lt_trans hau' huN
+    have : a < N := by exact_mod_cast this
     omega
-  have hmul_q : B = b * (q - 1 - d) + b * d + b := by
-    conv_lhs => rw [hBq, show q = (q - 1 - d) + d + 1 by omega]
-    ring
-  have hsub_nat : B - 1 - k = b * (q - 1 - d) + (b - 1 - r) := by
-    omega
-  rw [hsub_nat, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
+  obtain ⟨k, hk⟩ : ∃ k, N = a + 1 + k := ⟨N - (a + 1), by omega⟩
+  have hfl : ⌊(N : ℝ) * (1 - t)⌋₊ = k := by
+    rw [Nat.floor_eq_iff (by nlinarith)]
+    have hkc : (N : ℝ) = a + 1 + k := by exact_mod_cast hk
+    constructor <;> nlinarith
+  rw [hfl]
+  have hbN : N = b * b ^ n := by rw [hN, pow_succ, mul_comm]
+  exact nat_compl b (b ^ n) a k (by omega) (by omega)
 
-private lemma isNormalInBase_of_one_sub {b : ℕ} (hb : 2 ≤ b) {y : ℝ} (hy0 : 0 < y) (hy1 : y < 1)
-    (hyIrr : Irrational y) (hnorm : IsNormalInBase b (1 - y)) : IsNormalInBase b y := by
+lemma transfer (b : ℕ) (hb : 2 ≤ b) (x z : ℝ)
+    (hd : ∀ n, digitSeq b x n = b - 1 - digitSeq b z n) (hz : IsNormalInBase b z) :
+    IsNormalInBase b x := by
   intro k w hw
-  let w' : Fin k → ℕ := fun j => b - 1 - w j
-  have hw' : ∀ j, w' j < b := fun j => by
-    have := hw j
-    dsimp [w']
-    omega
-  have hfilter : ∀ n : ℕ,
-      (Finset.range n).filter (fun i => ∀ j : Fin k, digitSeq b y (i + j) = w j) =
-      (Finset.range n).filter (fun i => ∀ j : Fin k, digitSeq b (1 - y) (i + j) = w' j) := by
-    intro n
-    refine Finset.filter_congr fun i _ => ?_
-    refine forall_congr' fun j => ?_
-    have hdig : digitSeq b y (i + j) < b := Nat.mod_lt _ (by omega)
-    have hcomp := digitSeq_one_sub hb hy0 hy1 hyIrr (i + j)
-    have hwj := hw j
-    dsimp [w']
-    rw [hcomp]
-    omega
-  simpa only [hfilter] using hnorm k w' hw'
+  have := hz k (fun j => b - 1 - w j) (fun j => by omega)
+  refine this.congr (fun n => ?_)
+  congr 3
+  apply Finset.filter_congr
+  intro i _
+  apply forall_congr'
+  intro j
+  rw [hd]
+  have h1 : digitSeq b z (i + j) < b := Nat.mod_lt _ (by omega)
+  have h2 := hw j
+  omega
 
+end OMA.TickAN
+
+open OMA.TickAN in
 theorem OMA.solution : OMA.R_AlgebraicNormality_irrational_algebraic_absolutely_normal_R1_H3_R1.H1 := by
-  intro h x hxInt hxIrr b hb hnp
-  set y : ℝ := Int.fract x
-  have hy_nonneg : 0 ≤ y := Int.fract_nonneg x
-  have hy_lt_one : y < 1 := Int.fract_lt_one x
-  have hyInt : IsIntegral ℤ y := by
-    change IsIntegral ℤ (x - ((⌊x⌋ : ℤ) : ℝ))
-    exact hxInt.sub isIntegral_algebraMap
-  have hyIrr : Irrational y := by
+  intro h2 x hint hirr b hb hpow
+  set y := Int.fract x with hy
+  have hy0 : 0 ≤ y := Int.fract_nonneg x
+  have hy1 : y < 1 := Int.fract_lt_one x
+  have hyx : y = x - (⌊x⌋ : ℝ) := rfl
+  have hyirr : Irrational y := by
     rintro ⟨q, hq⟩
-    apply hxIrr
-    refine ⟨q + (⌊x⌋ : ℚ), ?_⟩
-    have hy_def : y = x - (⌊x⌋ : ℝ) := rfl
+    apply hirr
+    refine ⟨q + ⌊x⌋, ?_⟩
     push_cast
-    linarith [hq, hy_def]
-  have hy_ne_zero : y ≠ 0 := by
-    intro h0
-    exact hyIrr ⟨0, by simp [h0]⟩
-  have hy_pos : 0 < y := lt_of_le_of_ne hy_nonneg (Ne.symm hy_ne_zero)
-  have hy_ne_half : y ≠ 1 / 2 := by
-    intro hhalf
-    apply hyIrr
-    refine ⟨1 / 2, ?_⟩
-    push_cast
-    linarith [hhalf]
-  rw [← isNormalInBase_fract_iff b x]
-  rcases lt_or_gt_of_ne hy_ne_half with hy_lt_half | hy_gt_half
-  · exact h y hy_pos hy_lt_half hyInt hyIrr b hb hnp
-  · have hz_pos : 0 < 1 - y := by linarith
-    have hz_lt_half : 1 - y < 1 / 2 := by linarith
-    have hzInt : IsIntegral ℤ (1 - y) := isIntegral_one.sub hyInt
-    have hzIrr : Irrational (1 - y) := by
+    rw [hq, hyx]
+    ring
+  have hfl : IsIntegral ℤ ((⌊x⌋ : ℤ) : ℝ) := by
+    simpa using (isIntegral_algebraMap (R := ℤ) (A := ℝ) (x := ⌊x⌋))
+  have hyint : IsIntegral ℤ y := by
+    rw [hyx]
+    exact hint.sub hfl
+  have hyne0 : y ≠ 0 := by
+    intro h
+    apply hyirr
+    exact ⟨0, by rw [h]; simp⟩
+  have hyne : y ≠ 1 / 2 := by
+    intro h
+    apply hyirr
+    exact ⟨1 / 2, by rw [h]; push_cast; ring⟩
+  have hypos : 0 < y := lt_of_le_of_ne hy0 (Ne.symm hyne0)
+  rcases lt_or_gt_of_ne hyne with hlt | hgt
+  · have hn := h2 y hypos hlt hyint hyirr b hb hpow
+    have e : digitSeq b x = digitSeq b y := by
+      funext n
+      simp [digitSeq, hy, Int.fract_fract]
+    unfold IsNormalInBase at hn ⊢
+    rw [e]
+    exact hn
+  · set z := 1 - y with hz
+    have hzirr : Irrational z := by
       rintro ⟨q, hq⟩
-      apply hyIrr
+      apply hyirr
       refine ⟨1 - q, ?_⟩
       push_cast
-      linarith [hq]
-    exact isNormalInBase_of_one_sub hb hy_pos hy_lt_one hyIrr
-      (h (1 - y) hz_pos hz_lt_half hzInt hzIrr b hb hnp)
+      rw [hq, hz]
+      ring
+    have hzint : IsIntegral ℤ z := by
+      rw [hz]
+      exact isIntegral_one.sub hyint
+    have hz0 : 0 < z := by rw [hz]; linarith
+    have hz1 : z < 1 / 2 := by rw [hz]; linarith
+    have hn := h2 z hz0 hz1 hzint hzirr b hb hpow
+    apply transfer b hb x z _ hn
+    intro n
+    have hfz : Int.fract z = z := Int.fract_eq_self.mpr ⟨hz0.le, by linarith⟩
+    have hyz : y = 1 - z := by rw [hz]; ring
+    have := compl b hb z hz0 (by linarith) hzirr n
+    simp only [digitSeq, hfz]
+    rw [← hy, hyz]
+    exact this

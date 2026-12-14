@@ -29,6 +29,9 @@ test("normLen is tools/prooflen.py's length: fixed cases", () => {
     'x "ends with backslash\\', "/- never closed", "a /- -/ b -/ c", "a -/ b", "-- only a comment", "a---b", "a/--b-/c",
     "λ x, x ∘ y -- ∀", "𝔽 𝕜 -- astral", '"𝔽\\𝔽" --x', "a\u00a0b\u2003c\u3000d\u0085e\u001cf\ufeffg\u200bh", "tab\tvtab\vff\f",
     "\ufefftheorem t", "a\u2028b\u2029c", "/-/ x -/ y", "/--/ y", "\"\"--", "''-- x", "a -/- b",
+    // Lean's own lexing (prooflen.py lean_scan): character literals, «» names, raw strings, primes, tokens before a quote
+    "'\"' -- c\n\"x\" -- d", "'a' -- c", "«a -- b» c -- d", 'r#"-- x"# y -- z', "h' -- c", "∑' x -- c", "xs[i]'h -- c",
+    's!"{x -- y}" z', "'\\n' -- c", "f '' s -- c", "2e--x", "/-- doc -/ y -- z", 'x r"a" -- c', 'car"d" -- c', 'r"a-/ b', 'r""--',
   ];
   assert.deepEqual(cases.map(normLen), pyLens(cases));
   assert.equal(stripLean("a b\n  c -- note\n/- x /- nested -/ y -/d"), "abcd");
@@ -36,7 +39,8 @@ test("normLen is tools/prooflen.py's length: fixed cases", () => {
 });
 
 test("normLen is tools/prooflen.py's length: random sources", () => {
-  const alphabet = ["-", "-", "/", "/", '"', "\\", " ", "\n", "\r", "\t", "a", "b", "λ", "𝔽", "\u00a0", "\u0085", "\u001f", "\ufeff", "\u3000", "{", "}"];
+  const alphabet = ["-", "-", "/", "/", '"', "\\", " ", "\n", "\r", "\t", "a", "b", "λ", "𝔽", "\u00a0", "\u0085", "\u001f", "\ufeff", "\u3000", "{", "}",
+    "'", "'", "«", "»", "r", "#", "0", "(", "]", "∑"];
   let seed = 12345;
   const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
   const sources = Array.from({ length: 3000 }, () => Array.from({ length: rnd(60) }, () => alphabet[rnd(alphabet.length)]).join(""));

@@ -44,34 +44,7 @@ private theorem comb_size (n : ℕ) : (comb n).size = n + 1 := by
   | zero => rfl
   | succ n ih => simp [comb, Tower.size, ih]
 
-private theorem comb_eval (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    (comb n).eval x = x ^ (x ^ n : ℝ) := by
-  induction n with
-  | zero => simp [comb, Tower.eval]
-  | succ n ih =>
-    change (comb n).eval x ^ x = x ^ (x ^ (n + 1) : ℝ)
-    rw [ih, ← Real.rpow_mul hx, pow_succ]
-
-private theorem comb_tendsto {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
-    Tendsto (fun n => (comb n).eval x) atTop (𝓝 1) := by
-  simp only [comb_eval _ hx.1.le]
-  simpa only [Real.rpow_zero, Function.comp_def] using
-    (Real.continuousAt_const_rpow hx.1.ne' : ContinuousAt (fun z : ℝ => x ^ z) 0).tendsto.comp
-      (tendsto_pow_atTop_nhds_zero_of_lt_one hx.1.le hx.2)
-
 private def lowerComb (n : ℕ) : Tower := .pow .var (comb n)
-
-private theorem lowerComb_size (n : ℕ) : (lowerComb n).size = n + 2 := by
-  change 1 + (comb n).size = n + 2
-  rw [comb_size]
-  omega
-
-private theorem lowerComb_tendsto {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
-    Tendsto (fun n => (lowerComb n).eval x) atTop (𝓝 x) := by
-  change Tendsto (fun n => x ^ (comb n).eval x) atTop (𝓝 x)
-  simpa only [Real.rpow_one, Function.comp_def] using
-    (Real.continuousAt_const_rpow hx.1.ne' : ContinuousAt (fun z : ℝ => x ^ z) 1).tendsto.comp
-      (comb_tendsto hx)
 
 private noncomputable def towerIntegral (t : Tower) : ℝ :=
   ∫ x in Ioc (0 : ℝ) 1, t.eval x
@@ -83,10 +56,6 @@ private theorem integral_of_tower (t : Tower) :
   intro x hx
   simp [hx]
 
-private theorem ae_open_unit : ∀ᵐ x ∂(volume.restrict (Ioc (0 : ℝ) 1)), x ∈ Ioo (0 : ℝ) 1 := by
-  simpa only [restrict_Ioo_eq_restrict_Ioc] using
-    (ae_restrict_mem (μ := volume) (s := Ioo (0 : ℝ) 1) measurableSet_Ioo)
-
 private theorem one_integrable : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Ioc 0 1) :=
   integrableOn_const (measure_Ioc_lt_top.ne)
 
@@ -96,20 +65,6 @@ private theorem tower_integrable (t : Tower) : IntegrableOn t.eval (Ioc (0 : ℝ
   filter_upwards [ae_restrict_mem (μ := volume) (s := Ioc (0 : ℝ) 1) measurableSet_Ioc] with x hx
   simpa only [Real.norm_eq_abs, abs_of_nonneg (hx.1.le.trans (eval_bounds t hx).1)] using
     (eval_bounds t hx).2
-
-private theorem tower_integral_tendsto {ts : ℕ → Tower} {limit : ℝ → ℝ}
-    (hlim : ∀ x ∈ Ioo (0 : ℝ) 1, Tendsto (fun n => (ts n).eval x) atTop (𝓝 (limit x))) :
-    Tendsto (fun n => towerIntegral (ts n)) atTop (𝓝 (∫ x in Ioc (0 : ℝ) 1, limit x)) := by
-  apply tendsto_integral_filter_of_dominated_convergence (fun _ => 1)
-  · exact Eventually.of_forall fun n => (tower_integrable (ts n)).aestronglyMeasurable
-  · apply Eventually.of_forall
-    intro n
-    filter_upwards [ae_restrict_mem (μ := volume) (s := Ioc (0 : ℝ) 1) measurableSet_Ioc] with x hx
-    simpa only [Real.norm_eq_abs, abs_of_nonneg (hx.1.le.trans (eval_bounds (ts n) hx).1)] using
-      (eval_bounds (ts n) hx).2
-  · exact one_integrable
-  · filter_upwards [ae_open_unit] with x hx
-    exact hlim x hx
 
 private theorem integral_one : (∫ _ : ℝ in Ioc (0 : ℝ) 1, (1 : ℝ)) = 1 := by
   simp
@@ -130,13 +85,6 @@ private theorem tower_integral_bounds (t : Tower) :
     exact integral_mono_ae hvar (tower_integrable t) (aeBounds.mono fun _ h => h.1)
   · rw [← integral_one]
     exact integral_mono_ae (tower_integrable t) one_integrable (aeBounds.mono fun _ h => h.2)
-
-private theorem comb_integral_tendsto : Tendsto (fun n => towerIntegral (comb n)) atTop (𝓝 1) := by
-  simpa only [integral_one] using (tower_integral_tendsto fun _ hx => comb_tendsto hx)
-
-private theorem lowerComb_integral_tendsto :
-    Tendsto (fun n => towerIntegral (lowerComb n)) atTop (𝓝 (1/2)) := by
-  simpa only [integral_variable] using (tower_integral_tendsto fun _ hx => lowerComb_tendsto hx)
 
 private theorem size_pos (t : Tower) : 0 < t.size := by
   cases t with
@@ -173,84 +121,6 @@ private theorem finite_S (n : ℕ) : (S n).Finite := by
   apply ((boundedTowers n).finite_toSet.image (fun (t : Tower) (x : Dom) => t.eval x)).subset
   rintro f ⟨t, ht, rfl⟩
   exact ⟨t, mem_boundedTowers n ht.le, rfl⟩
-
-private theorem mem_sortedIntegrals {n : ℕ} {u : ℝ} :
-    u ∈ sortedIntegrals n ↔ ∃ t : Tower, t.size = n ∧ towerIntegral t = u := by
-  classical
-  simp only [sortedIntegrals, Multiset.mem_sort, Multiset.mem_map, Finset.mem_val,
-    SFinset, dif_pos (finite_S n), Set.Finite.mem_toFinset]
-  constructor
-  · rintro ⟨f, ⟨t, ht, rfl⟩, hf⟩
-    exact ⟨t, ht, (integral_of_tower t).symm.trans hf⟩
-  · rintro ⟨t, ht, rfl⟩
-    exact ⟨fun x => t.eval x, ⟨t, ht, rfl⟩, integral_of_tower t⟩
-
-private theorem graph_at_zero (n : ℕ) : graph n 0 = (sortedIntegrals n).getD 0 0 := by
-  simp [graph]
-
-private theorem graph_at_one (n : ℕ) :
-    graph n 1 = (sortedIntegrals n).getD ((sortedIntegrals n).length - 1) 0 := by
-  unfold graph
-  dsimp only
-  split
-  · have h : (sortedIntegrals n).length - 1 = 0 := by omega
-    rw [h]
-  · rename_i h
-    have hl : 1 ≤ (sortedIntegrals n).length := by omega
-    have cast_last : ((sortedIntegrals n).length - 1 : ℝ) =
-        ((sortedIntegrals n).length - 1 : ℕ) := by rw [Nat.cast_sub hl, Nat.cast_one]
-    rw [one_mul, cast_last, Nat.floor_natCast, sub_self, zero_mul, add_zero]
-
-private theorem tower_integral_between_graph {n : ℕ} (t : Tower) (ht : t.size = n) :
-    graph n 0 ≤ towerIntegral t ∧ towerIntegral t ≤ graph n 1 := by
-  have hmem : towerIntegral t ∈ sortedIntegrals n := mem_sortedIntegrals.mpr ⟨t, ht, rfl⟩
-  obtain ⟨i, hi, he⟩ := List.mem_iff_getElem.mp hmem
-  have hzero : 0 < (sortedIntegrals n).length := by omega
-  have hlast : (sortedIntegrals n).length - 1 < (sortedIntegrals n).length := by omega
-  have ordered := List.pairwise_iff_getElem.mp
-    (show (sortedIntegrals n).Pairwise (· ≤ ·) from Multiset.pairwise_sort _ _)
-  rw [graph_at_zero, graph_at_one, List.getD_eq_getElem _ _ hzero,
-    List.getD_eq_getElem _ _ hlast, ← he]
-  constructor
-  · rcases i.eq_zero_or_pos with rfl | ip
-    · rfl
-    · exact ordered _ _ _ _ ip
-  · rcases eq_or_lt_of_le (show i ≤ (sortedIntegrals n).length - 1 by omega) with eq | lt
-    · simp [eq]
-    · exact ordered _ _ _ _ lt
-
-private theorem graph_bounds {n : ℕ} (hn : 0 < n) : 1/2 ≤ graph n 0 ∧ graph n 1 ≤ 1 := by
-  let l := sortedIntegrals n
-  have hmem : towerIntegral (comb (n - 1)) ∈ l :=
-    mem_sortedIntegrals.mpr ⟨comb (n - 1), by rw [comb_size]; omega, rfl⟩
-  have hpos : 0 < l.length := by
-    obtain ⟨i, hi, _⟩ := List.mem_iff_getElem.mp hmem
-    omega
-  have hlast : l.length - 1 < l.length := by omega
-  rw [graph_at_zero, graph_at_one]
-  change 1/2 ≤ l.getD 0 0 ∧ l.getD (l.length - 1) 0 ≤ 1
-  rw [List.getD_eq_getElem _ _ hpos, List.getD_eq_getElem _ _ hlast]
-  obtain ⟨a, _, ha⟩ := mem_sortedIntegrals.mp (List.getElem_mem (l := l) hpos)
-  obtain ⟨b, _, hb⟩ := mem_sortedIntegrals.mp (List.getElem_mem (l := l) hlast)
-  exact ⟨ha ▸ (tower_integral_bounds a).1, hb ▸ (tower_integral_bounds b).2⟩
-
-/-- The largest integrals converge to 1, witnessed by left-associated towers. -/
-theorem graph_one_tendsto : Tendsto (fun n => graph n 1) atTop (𝓝 1) := by
-  apply (tendsto_add_atTop_iff_nat 1).mp
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le comb_integral_tendsto tendsto_const_nhds
-  · intro n
-    exact (tower_integral_between_graph (comb n) (comb_size n)).2
-  · intro n
-    exact (graph_bounds (n := n + 1) (by omega)).2
-
-/-- The smallest integrals converge to 1/2, witnessed by towers with a left-associated exponent. -/
-theorem graph_zero_tendsto : Tendsto (fun n => graph n 0) atTop (𝓝 (1/2)) := by
-  apply (tendsto_add_atTop_iff_nat 2).mp
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds lowerComb_integral_tendsto
-  · intro n
-    exact (graph_bounds (n := n + 2) (by omega)).1
-  · intro n
-    exact (tower_integral_between_graph (lowerComb n) (lowerComb_size n)).1
 
 end OMA.S_mo_324203
 open Set Filter
@@ -349,7 +219,7 @@ open Classical in
 noncomputable def representative (k : ℕ) : Tower :=
   if h : ∃ t : Tower, code t = k then h.choose else .var
 
-theorem code_representative {k : ℕ} (h : ∃ t : Tower, code t = k) : code (representative k) = k := by
+theorem zz00 {k : ℕ} (h : ∃ t : Tower, code t = k) : code (representative k) = k := by
   classical
   rw [representative, dif_pos h]
   exact h.choose_spec
@@ -367,7 +237,7 @@ theorem code_congr (a b : Tower) (h : code a = code b) :
     have hperm : ((children u).map code).Perm ((children v).map code) := Quotient.exact hcodes
     have congrChild {t z : Tower} (ht : code t = n) (hz : z ∈ children t) :
         z.size = (representative (code z)).size ∧ EqOn z.eval (representative (code z)).eval (Ioi (0 : ℝ)) :=
-      ih (code z) (ht ▸ child_lt_code hz) z (representative (code z)) rfl (code_representative ⟨z, rfl⟩)
+      ih (code z) (ht ▸ child_lt_code hz) z (representative (code z)) rfl (zz00 ⟨z, rfl⟩)
     constructor
     · have hsize (t : Tower) (ht : code t = n) :
           ((children t).map Tower.size) = ((children t).map code).map (fun k => (representative k).size) := by
@@ -521,7 +391,7 @@ private theorem weight_eval (t : Tower) {x : ℝ} (hx : 0 < x) :
     rw [List.map_map]
     apply List.map_congr_left
     intro child _
-    exact (code_congr child (representative (code child)) (code_representative ⟨child, rfl⟩).symm).2 hx
+    exact (code_congr child (representative (code child)) (zz00 ⟨child, rfl⟩).symm).2 hx
   rw [eval_children t hx, mapped]
   rfl
 
@@ -614,7 +484,7 @@ theorem forest_separated (n : ℕ) (F G : Multiset ℕ)
       · exact hf i (Multiset.mem_toFinset.mp hin)
       · exact hg i (Multiset.mem_toFinset.mp hin)
     have codes (i : ℕ) (hi : i ∈ support) : code (representative i) = i :=
-      code_representative (contains hi).2
+      zz00 (contains hi).2
     have small i (hi : i ∈ support) k (hk : k ∈ childCodes (representative i)) :
         k < n ∧ ∃ t : Tower, code t = k := by
       obtain ⟨child, hc, hcode⟩ := has_code_of_mem hk
@@ -673,8 +543,8 @@ theorem code_eq_of_eval_eq {a b : Tower} (h : ∀ x : Dom, a.eval x = b.eval x) 
     exact ne (Multiset.mem_singleton.mp here)
   have equal : forestEval F =ᶠ[atTop] forestEval G := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    have ha := (code_congr a _ (code_representative ⟨a, rfl⟩).symm).2 hx
-    have hb := (code_congr b _ (code_representative ⟨b, rfl⟩).symm).2 hx
+    have ha := (code_congr a _ (zz00 ⟨a, rfl⟩).symm).2 hx
+    have hb := (code_congr b _ (zz00 ⟨b, rfl⟩).symm).2 hx
     simpa [forestEval, F, G, ← ha, ← hb] using hpos hx
   have impossible (A B : Multiset ℕ) (ho : forestEval A =o[atTop] forestEval B)
       (heq : forestEval A =ᶠ[atTop] forestEval B) : False := by
@@ -687,9 +557,6 @@ theorem code_eq_of_eval_eq {a b : Tower} (h : ∀ x : Dom, a.eval x = b.eval x) 
   rcases forest_separated n F G hf hg hne with strict | strict
   · exact impossible F G strict equal
   · exact impossible G F strict equal.symm
-
-theorem eval_equivalence (a b : Tower) : (∀ x : Dom, a.eval x = b.eval x) ↔ code a = code b :=
-  ⟨code_eq_of_eval_eq, fun h x => (code_congr a b h).2 x.property.1⟩
 
 end PowerTowerRootCode
 open Set Filter Finset
@@ -716,9 +583,9 @@ private theorem mem_sample {n : ℕ} {f : Dom → ℝ} : f ∈ SFinset n ↔ f �
   classical
   rw [SFinset, dif_pos (OMA.S_mo_324203.finite_S n), Set.Finite.mem_toFinset]
 
-theorem representative_size {n k : ℕ} (h : k ∈ codeFamily n) : (representative k).size = n := by
+theorem zz01 {n k : ℕ} (h : k ∈ codeFamily n) : (representative k).size = n := by
   obtain ⟨t, hs, hc⟩ := mem_codeFamily.mp h
-  exact ((code_congr t _ (hc.trans (code_representative ⟨t, hc⟩).symm)).1).symm.trans hs
+  exact ((code_congr t _ (hc.trans (zz00 ⟨t, hc⟩).symm)).1).symm.trans hs
 
 /-- Uniform sampling of normalized trees is exactly uniform sampling of the distinct functions. -/
 theorem code_card (n : ℕ) : (codeFamily n).card = (SFinset n).card := by
@@ -729,17 +596,17 @@ theorem code_card (n : ℕ) : (codeFamily n).card = (SFinset n).card := by
     obtain ⟨u, _, hu⟩ := mem_codeFamily.mp ha
     obtain ⟨v, _, hv⟩ := mem_codeFamily.mp hb
     have codes := code_eq_of_eval_eq (fun x => congrFun eq x)
-    rwa [code_representative ⟨u, hu⟩, code_representative ⟨v, hv⟩] at codes
+    rwa [zz00 ⟨u, hu⟩, zz00 ⟨v, hv⟩] at codes
   have image : (codeFamily n).image eval = SFinset n := by
     ext f
     rw [Finset.mem_image, mem_sample]
     constructor
     · rintro ⟨k, hk, rfl⟩
-      exact ⟨representative k, representative_size hk, rfl⟩
+      exact ⟨representative k, zz01 hk, rfl⟩
     · rintro ⟨t, ht, rfl⟩
       refine ⟨code t, mem_codeFamily.mpr ⟨t, ht, rfl⟩, ?_⟩
       funext x
-      exact ((code_congr t _ (code_representative ⟨t, rfl⟩).symm).2 x.property.1).symm
+      exact ((code_congr t _ (zz00 ⟨t, rfl⟩).symm).2 x.property.1).symm
   rw [← image, Finset.card_image_of_injOn inj]
 
 private def attachAll (t : Tower) (L : List Tower) : Tower := L.foldl Tower.pow t
@@ -765,7 +632,7 @@ theorem root_children (F : Multiset ℕ) (valid : ∀ i ∈ F, ∃ t : Tower, co
     nth_rw 2 [← List.map_id F.toList]
     apply List.map_congr_left
     intro i hi
-    exact code_representative (valid i (Multiset.mem_toList.mp hi))
+    exact zz00 (valid i (Multiset.mem_toList.mp hi))
   rw [rootOf, attachAll_codes, codes]
   simpa only [childCodes, children, List.map_nil, Multiset.coe_nil, zero_add] using F.coe_toList
 
@@ -776,7 +643,7 @@ private theorem size_code_children (t : Tower) : t.size =
     rw [List.map_map]
     apply List.map_congr_left
     intro child _
-    exact (code_congr child _ (code_representative ⟨child, rfl⟩).symm).1
+    exact (code_congr child _ (zz00 ⟨child, rfl⟩).symm).1
   rw [size_children t, eq]
   rfl
 
@@ -787,7 +654,7 @@ noncomputable def forestEquiv (n : ℕ) : ↑(codeFamily n) ≃
   toFun k := ⟨childCodes (representative k), (fun i hi => by
     change i ∈ ((children (representative k)).map code : List ℕ) at hi
     obtain ⟨t, _, ht⟩ := List.mem_map.mp hi
-    exact ⟨t, ht⟩), (size_code_children _).symm.trans (representative_size k.property)⟩
+    exact ⟨t, ht⟩), (size_code_children _).symm.trans (zz01 k.property)⟩
   invFun F := ⟨code (rootOf F), mem_codeFamily.mpr ⟨rootOf F, by
     rw [size_code_children, root_children F F.property.1, F.property.2], rfl⟩⟩
   left_inv k := by
@@ -798,11 +665,11 @@ noncomputable def forestEquiv (n : ℕ) : ↑(codeFamily n) ≃
       exact ⟨t, ht⟩
     have he := (code_eq_iff (rootOf (childCodes (representative k))) (representative k)).mpr (root_children _ valid)
     obtain ⟨t, _, ht⟩ := mem_codeFamily.mp k.property
-    exact he.trans (code_representative ⟨t, ht⟩)
+    exact he.trans (zz00 ⟨t, ht⟩)
   right_inv F := by
     apply Subtype.ext
     change childCodes (representative (code (rootOf F))) = F
-    have he : code (representative (code (rootOf F))) = code (rootOf F) := code_representative ⟨_, rfl⟩
+    have he : code (representative (code (rootOf F))) = code (rootOf F) := zz00 ⟨_, rfl⟩
     exact ((code_eq_iff _ _).mp he).trans (root_children F F.property.1)
 
 end PowerTowerRootCode
@@ -1005,7 +872,7 @@ private theorem finite_level_mem {n : ℕ} {f : Dom → ℝ} : f ∈ SFinset n �
 
 /-- The number of distinct evaluations is bounded by the number of binary strings of the
 appropriate length. This bound needs no asymptotic enumeration of rooted trees. -/
-theorem samples_card_le_four_pow (n : ℕ) : (SFinset n).card ≤ 4 ^ n := by
+theorem zz0b (n : ℕ) : (SFinset n).card ≤ 4 ^ n := by
   classical
   let T := (OMA.S_mo_324203.boundedTowers n).filter (fun t => t.size = n)
   have tmem {t : Tower} : t ∈ T ↔ t.size = n := by
@@ -1046,7 +913,7 @@ theorem samples_card_le_four_pow (n : ℕ) : (SFinset n).card ≤ 4 ^ n := by
     _ ≤ 2 ^ (2 * n) := Nat.pow_le_pow_right (by decide) (Nat.sub_le ..)
     _ = 4 ^ n := by rw [pow_mul]; rfl
 
-theorem samples_card_pos (n : ℕ) : 0 < (SFinset (n + 1)).card := by
+theorem zz0f (n : ℕ) : 0 < (SFinset (n + 1)).card := by
   apply Finset.card_pos.mpr
   refine ⟨fun x => (OMA.S_mo_324203.comb n).eval x, finite_level_mem.mpr ?_⟩
   exact ⟨OMA.S_mo_324203.comb n, OMA.S_mo_324203.comb_size n, rfl⟩
@@ -1173,11 +1040,11 @@ theorem prefix_is_valid (P : List (Multiset ℕ)) (valid : ValidPrefix P) {t : �
 @[simp] private theorem valid_tail {F : Multiset ℕ} {P : List (Multiset ℕ)}
     (h : ValidPrefix (F :: P)) : ValidPrefix P := fun u hu => h u (List.mem_cons_of_mem _ hu)
 
-private theorem attachPrefix_children {F : Multiset ℕ} {P : List (Multiset ℕ)}
+private theorem zz07 {F : Multiset ℕ} {P : List (Multiset ℕ)}
     (h : ValidPrefix (F :: P)) {t : ℕ} (ht : Valid t) :
     childCodes (representative (attachPrefix (F :: P) t)) = attachPrefix P t ::ₘ F := by
   let R := rootOf (attachPrefix P t ::ₘ F)
-  have he : code (representative (attachPrefix (F :: P) t)) = code R := code_representative ⟨R, rfl⟩
+  have he : code (representative (attachPrefix (F :: P) t)) = code R := zz00 ⟨R, rfl⟩
   rw [(code_eq_iff _ _).mp he]
   exact root_children _ (tail_valid (h _ (List.mem_cons_self)) (prefix_is_valid P (valid_tail h) ht))
 
@@ -1187,7 +1054,7 @@ theorem attachPrefix_size (P : List (Multiset ℕ)) (h : ValidPrefix P) {t : ℕ
   | nil => simp [attachPrefix, prefixSize]
   | cons F P ih =>
     unfold nodeSize at ⊢
-    rw [size_code_children, attachPrefix_children h ht, Multiset.map_cons, Multiset.sum_cons]
+    rw [size_code_children, zz07 h ht, Multiset.map_cons, Multiset.sum_cons]
     change 1 + (nodeSize (attachPrefix P t) + (F.map nodeSize).sum) =
       prefixSize (F :: P) + nodeSize t
     rw [ih (valid_tail h), prefixSize]
@@ -1208,7 +1075,7 @@ theorem attachPrefix_inj (P : List (Multiset ℕ)) (h : ValidPrefix P) : Set.Inj
   | cons F P ih =>
     apply ih (valid_tail h)
     have he := congrArg (fun k => childCodes (representative k)) eq
-    rw [attachPrefix_children h ha, attachPrefix_children h hb] at he
+    rw [zz07 h ha, zz07 h hb] at he
     exact cancel_forest_tail he
 
 /-- The fixed prefix family at a given continuation size. -/
@@ -1225,16 +1092,16 @@ theorem prefix_card (P : List (Multiset ℕ)) (h : ValidPrefix P) (n : ℕ) :
   obtain ⟨tb, _, hcb⟩ := mem_codeFamily.mp hb
   exact attachPrefix_inj P h ⟨ta, hca⟩ ⟨tb, hcb⟩ eq
 
-theorem prefix_family_subset (P : List (Multiset ℕ)) (h : ValidPrefix P) (n : ℕ) :
+theorem zz0s (P : List (Multiset ℕ)) (h : ValidPrefix P) (n : ℕ) :
     prefixFamily P n ⊆ codeFamily (prefixSize P + n) := by
   intro r hr
   obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hr
   obtain ⟨a, _, hc⟩ := mem_codeFamily.mp ht
   have valid : Valid t := ⟨a, hc⟩
   have code_ok := prefix_is_valid P h valid
-  refine mem_codeFamily.mpr ⟨representative (attachPrefix P t), ?_, code_representative code_ok⟩
+  refine mem_codeFamily.mpr ⟨representative (attachPrefix P t), ?_, zz00 code_ok⟩
   change nodeSize (attachPrefix P t) = prefixSize P + n
-  rw [attachPrefix_size P h valid, show nodeSize t = n from representative_size ht]
+  rw [attachPrefix_size P h valid, show nodeSize t = n from zz01 ht]
 
 /-- If all side branches are smaller than the continuations, the initial forest prefix of a
 fixed depth is uniquely recovered by following the largest child. -/
@@ -1254,7 +1121,7 @@ theorem prefix_unique {P Q : List (Multiset ℕ)} (hlen : P.length = Q.length)
     | nil => simp at hlen
     | cons G Q =>
       have same := congrArg (fun k => childCodes (representative k)) eq
-      rw [attachPrefix_children hp ha, attachPrefix_children hq hb] at same
+      rw [zz07 hp ha, zz07 hq hb] at same
       have mm : attachPrefix P a ∈ attachPrefix Q b ::ₘ G := by
         rw [← same]
         exact Multiset.mem_cons_self _ _
@@ -1289,15 +1156,9 @@ theorem prefix_frequency (P : List (Multiset ℕ)) (h : ValidPrefix P) {ρ : ℝ
       atTop (𝓝 (ρ ^ prefixSize P)) := by
   have p (n : ℕ) : 0 < ((codeFamily (n + 1)).card : ℝ) := by
     rw [code_card]
-    exact_mod_cast PowerTowerCounting.samples_card_pos n
+    exact_mod_cast PowerTowerCounting.zz0f n
   simp_rw [prefix_card P h]
   exact FixedSizeRatios.fixed_ratio_tendsto p lim _
-
-theorem prefix_product (P : List (Multiset ℕ)) (ρ : ℝ) :
-    ρ ^ prefixSize P = (P.map (fun F => ρ ^ (1 + (F.map nodeSize).sum))).prod := by
-  induction P with
-  | nil => simp [prefixSize]
-  | cons F P ih => rw [prefixSize, pow_add, ih, List.map_cons, List.prod_cons]
 
 end PowerTowerRootCode
 
@@ -1320,7 +1181,7 @@ noncomputable def forestWeight (ρ : ℝ≥0∞) (F : SideForest) : ℝ≥0∞ :
 private theorem leaf_valid : Valid 1 := ⟨.var, rfl⟩
 
 private theorem leaf_size : nodeSize 1 = 1 := by
-  have h := code_representative leaf_valid
+  have h := zz00 leaf_valid
   exact (code_congr (representative 1) Tower.var h).1
 
 /-- Inserting one leaf gives a bijection onto the side forests containing a leaf. -/
@@ -1627,18 +1488,6 @@ theorem pairs_uniform_of_mean {m : ℕ} (a b leaves : Fin m → ℝ) (t x y q : 
         _ ≤ q * (Real.exp (-1) * Real.exp (-1)) := by gcongr
         _ = q * Real.exp (-2) := by rw [← Real.exp_add]; norm_num
 
-theorem pairs_uniform {m : ℕ} (a b leaves : Fin m → ℝ) (t x y : ℝ)
-    (ht : 0 ≤ t) (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 ≤ b i)
-    (hcoeff : ∀ i, b i ≤ t * Real.exp (-(t * leaves i)))
-    (hleaves : (m : ℝ) / 4 ≤ ∑ i, leaves i) :
-    ‖pairs a b y - pairs a b x‖ ≤ (4 * Real.exp (-2)) ^ m * ‖y - x‖ :=
-  pairs_uniform_of_mean a b leaves t x y 4 (by norm_num) ht ha hb hcoeff hleaves
-
-theorem contraction_rate_lt_one : 4 * Real.exp (-2) < 1 := by
-  rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_iff₀ (Real.exp_pos (2 : ℝ)), one_mul,
-    show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
-  nlinarith [Real.exp_one_gt_two]
-
 theorem contraction_rate_six : 6 * Real.exp (-2) < 1 := by
   rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_iff₀ (Real.exp_pos (2 : ℝ)), one_mul,
     show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
@@ -1668,7 +1517,7 @@ private theorem forest_le_one (F : Multiset ℕ) {x : ℝ} (hx : x ∈ Ioc (0 : 
 private theorem forest_leaf_factor {F : Multiset ℕ} (h : (1 : ℕ) ∈ F) {x : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1) : forestEval F x ≤ x := by
   have leaf_eval : (representative 1).eval x = x :=
-    (code_congr (representative 1) Tower.var (code_representative leaf_valid)).2 hx.1
+    (code_congr (representative 1) Tower.var (zz00 leaf_valid)).2 hx.1
   have he : forestEval F x = x * forestEval (F.erase 1) x := by
     nth_rw 1 [← Multiset.cons_erase h]
     rw [forestEval, Multiset.map_cons, Multiset.prod_cons, leaf_eval]
@@ -1695,7 +1544,7 @@ private theorem eval_prefix_cons (F : Multiset ℕ) (P : List (Multiset ℕ)) (h
     {t : ℕ} (ht : Valid t) {x : ℝ} (hx : 0 < x) :
     (representative (attachPrefix (F :: P) t)).eval x =
       branch (forestCoef F x) ((representative (attachPrefix P t)).eval x) := by
-  rw [weight_eval _ hx, attachPrefix_children h ht, forestEval, Multiset.map_cons, Multiset.prod_cons,
+  rw [weight_eval _ hx, zz07 h ht, forestEval, Multiset.map_cons, Multiset.prod_cons,
     Real.rpow_def_of_pos hx]
   change Real.exp (Real.log x * ((representative (attachPrefix P t)).eval x * forestEval F x)) = _
   unfold branch forestCoef
@@ -1874,8 +1723,8 @@ theorem prefix_at_size_disjoint {P Q : List (Multiset ℕ)} (hlen : P.length = Q
   intro t h₁ h₂
   obtain ⟨a, ha, e₁⟩ := Finset.mem_image.mp h₁
   obtain ⟨b, hb, e₂⟩ := Finset.mem_image.mp h₂
-  have la : nodeSize a = n - prefixSize P := representative_size ha
-  have lb : nodeSize b = n - prefixSize Q := representative_size hb
+  have la : nodeSize a = n - prefixSize P := zz01 ha
+  have lb : nodeSize b = n - prefixSize Q := zz01 hb
   obtain ⟨a', _, ha'⟩ := mem_codeFamily.mp ha
   obtain ⟨b', _, hb'⟩ := mem_codeFamily.mp hb
   let M := max (prefixSize P) (prefixSize Q) + 1
@@ -1892,14 +1741,6 @@ theorem prefix_at_size_disjoint {P Q : List (Multiset ℕ)} (hlen : P.length = Q
   have smallQ (F : Multiset ℕ) (hF : F ∈ Q) (i : ℕ) (hi : i ∈ F) : nodeSize i < M :=
     (side_size_le (P := Q) hF hi).trans_lt ((le_max_right _ _).trans_lt (Nat.lt_succ_self _))
   exact different (prefix_unique hlen hp hq ⟨a', ha'⟩ ⟨b', hb'⟩ ba bb smallP smallQ (e₁.trans e₂.symm)).1
-
-/-- At fixed depth the events for distinct paired prefixes eventually become disjoint. -/
-theorem paired_events_eventually_disjoint {m : ℕ} {p q : Fin m → SideForest × SideForest} (ne : p ≠ q) :
-    ∀ᶠ n in atTop, Disjoint (prefixAtSize (pairedPrefix p) n) (prefixAtSize (pairedPrefix q) n) := by
-  filter_upwards [eventually_ge_atTop (2 * max (prefixSize (pairedPrefix p))
-    (prefixSize (pairedPrefix q)) + 1)] with n hn
-  exact prefix_at_size_disjoint ((weight_len p).trans (weight_len q).symm) (paired_valid p) (paired_valid q)
-    (fun h => ne (paired_inj m h)) hn
 
 /-- The limiting weight of a paired prefix is exactly the product of its pair weights. -/
 theorem paired_weight_product {m : ℕ} (p : Fin m → SideForest × SideForest) (ρ : ℝ≥0∞) :
@@ -2173,8 +2014,8 @@ theorem codeMean_cauchy {ρ : ℝ}
     (bounded : ∀ x, |f x| ≤ B) : CauchySeq (codeMean f) := by
   classical
   have hr : (1 / 4 : ℝ) ≤ ρ := FixedSizeRatios.limit_ge_quarter
-    (fun n => by rw [code_card]; exact_mod_cast PowerTowerCounting.samples_card_pos n)
-    (fun n => by rw [code_card]; exact_mod_cast PowerTowerCounting.samples_card_le_four_pow n) lim
+    (fun n => by rw [code_card]; exact_mod_cast PowerTowerCounting.zz0f n)
+    (fun n => by rw [code_card]; exact_mod_cast PowerTowerCounting.zz0b n) lim
   apply cauchy_of_convergent_approximants
   intro ε pos
   let η := min (1 / 2) (ε / (4 * (B + 1)))
@@ -2217,11 +2058,11 @@ theorem codeMean_cauchy {ρ : ℝ}
   have cardpos : (0 : ℝ) < S.card := by
     dsimp only [S]
     rw [hk, code_card]
-    exact_mod_cast PowerTowerCounting.samples_card_pos k
+    exact_mod_cast PowerTowerCounting.zz0f k
   have contained (p : Fin m → SideForest × SideForest) (hp : p ∈ T) : cell p ⊆ S := by
     have bound := level_bound p hp
     have hsize : prefixSize (pairedPrefix p) + (n - prefixSize (pairedPrefix p)) = n := by omega
-    simpa [cell, prefixAtSize, S, hsize] using prefix_family_subset (pairedPrefix p) (paired_valid p)
+    simpa [cell, prefixAtSize, S, hsize] using zz0s (pairedPrefix p) (paired_valid p)
       (n - prefixSize (pairedPrefix p))
   have separate : (T : Set (Fin m → SideForest × SideForest)).PairwiseDisjoint cell := by
     intro p hp q hq neq
@@ -2272,7 +2113,7 @@ def H2 : Prop :=
     δ ≤ (((sortedIntegrals n).countP (fun x => decide (x ≤ b))) : ℝ) / (sortedIntegrals n).length -
       (((sortedIntegrals n).countP (fun x => decide (x ≤ a))) : ℝ) / (sortedIntegrals n).length
 
-theorem ordered_integrals (n : ℕ) : (sortedIntegrals n).Pairwise (· ≤ ·) :=
+theorem zz0v (n : ℕ) : (sortedIntegrals n).Pairwise (· ≤ ·) :=
   Multiset.pairwise_sort _ _
 
 private theorem rank_le_cut {l : List ℝ} (ordered : l.Pairwise (· ≤ ·))
@@ -2391,7 +2232,7 @@ private theorem graph_between_ranks {n : ℕ} {s : ℝ} (hn : 1 < (sortedIntegra
   have ht1 : p - (i : ℝ) ≤ 1 := by linarith [Nat.lt_floor_add_one p]
   have hmono : L.getD i 0 ≤ L.getD (i + 1) 0 := by
     rw [List.getD_eq_getElem _ _ hi0, List.getD_eq_getElem _ _ hi']
-    exact List.pairwise_iff_getElem.mp (ordered_integrals n) _ _ _ _ (by omega)
+    exact List.pairwise_iff_getElem.mp (zz0v n) _ _ _ _ (by omega)
   have hg : graph n s =
       L.getD i 0 + (p - (i : ℝ)) * (L.getD (i + 1) 0 - L.getD i 0) := by
     unfold graph
@@ -2438,7 +2279,7 @@ private theorem graph_brackets {n : ℕ} {s u δ : ℝ}
         change 2 ≤ δ * (L.length : ℝ) at large
         nlinarith [hs.2]
       exact_mod_cast hreal
-    exact (lt_of_not_ge (fun h => (not_lt_of_ge hci) ((rank_le_cut (ordered_integrals n) hi).mp h))).trans_le below
+    exact (lt_of_not_ge (fun h => (not_lt_of_ge hci) ((rank_le_cut (zz0v n) hi).mp h))).trans_le below
   · intro hm
     have hc := (lt_div_iff₀ (lt_trans zero_lt_one lenR)).mp hm
     have hci : i + 1 < c := by
@@ -2447,7 +2288,7 @@ private theorem graph_brackets {n : ℕ} {s u δ : ℝ}
         change 2 ≤ δ * (L.length : ℝ) at large
         nlinarith [hs.1]
       exact_mod_cast hreal
-    exact above.trans ((rank_le_cut (ordered_integrals n) hi').mpr hci)
+    exact above.trans ((rank_le_cut (zz0v n) hi').mpr hci)
 
 private theorem graph_edges (n : ℕ) :
     graph n 0 = (sortedIntegrals n).getD 0 0 ∧
@@ -2501,7 +2342,7 @@ private theorem endpoint_limits (big : Tendsto (fun n => (sortedIntegrals n).len
         linarith
       have h0 : 0 < L.length := by change 1 < L.length at hn; omega
       rw [(graph_edges n).1, List.getD_eq_getElem _ _ h0]
-      exact ((rank_le_cut (ordered_integrals n) h0).mpr hc).trans_lt (vb.trans_le (min_le_left b 1))
+      exact ((rank_le_cut (zz0v n) h0).mpr hc).trans_lt (vb.trans_le (min_le_left b 1))
   · apply tendsto_order.mpr
     constructor
     · intro a ha
@@ -2525,7 +2366,7 @@ private theorem endpoint_limits (big : Tendsto (fun n => (sortedIntegrals n).len
       rw [(graph_edges n).2, List.getD_eq_getElem _ _ last]
       refine ((le_max_left a _).trans_lt au).trans (lt_of_not_ge ?_)
       intro h
-      have contradicts := (rank_le_cut (ordered_integrals n) last).mp h
+      have contradicts := (rank_le_cut (zz0v n) last).mp h
       change L.length - 1 < L.countP (fun x => decide (x ≤ u)) at contradicts
       omega
     · intro b hb
@@ -2619,7 +2460,7 @@ private theorem family_nonempty {n : ℕ} (hn : n ≠ 0) : (codeFamily n).Nonemp
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   apply Finset.card_pos.mp
   rw [code_card]
-  exact PowerTowerCounting.samples_card_pos k
+  exact PowerTowerCounting.zz0f k
 
 private noncomputable def empiricalPMF (n : ℕ) : PMF IntegralInterval := by
   classical
@@ -2669,18 +2510,18 @@ private theorem cutoff_card (n : ℕ) (u : ℝ) :
     obtain ⟨t, _, ht⟩ := mem_codeFamily.mp (Finset.mem_filter.mp ha).1
     obtain ⟨s, _, hs⟩ := mem_codeFamily.mp (Finset.mem_filter.mp hb).1
     have he := code_eq_of_eval_eq (fun x => congrFun eq x)
-    rwa [code_representative ⟨t, ht⟩, code_representative ⟨s, hs⟩] at he
+    rwa [zz00 ⟨t, ht⟩, zz00 ⟨s, hs⟩] at he
   have image : sample.image eval = (SFinset n).filter (fun f => integral01 f ≤ u) := by
     ext f
     rw [Finset.mem_image, Finset.mem_filter, mem_sample]
     constructor
     · rintro ⟨k, hk, rfl⟩
       obtain ⟨hk, hval⟩ := Finset.mem_filter.mp hk
-      exact ⟨⟨representative k, representative_size hk, rfl⟩, hval⟩
+      exact ⟨⟨representative k, zz01 hk, rfl⟩, hval⟩
     · rintro ⟨⟨t, ht, rfl⟩, hv⟩
       have same : eval (code t) = fun x : Dom => t.eval x := by
         funext x
-        exact ((code_congr t _ (code_representative ⟨t, rfl⟩).symm).2 x.property.1).symm
+        exact ((code_congr t _ (zz00 ⟨t, rfl⟩).symm).2 x.property.1).symm
       refine ⟨code t, Finset.mem_filter.mpr ⟨mem_codeFamily.mpr ⟨t, ht, rfl⟩, ?_⟩, same⟩
       change integral01 (eval (code t)) ≤ u
       rwa [same]
@@ -3044,8 +2885,8 @@ theorem canonical_convergence_of_counting {ρ : ℝ}
   have r : Tendsto (fun n => ((SFinset n).card : ℝ) / (SFinset (n + 1)).card) atTop (𝓝 ρ) := by
     simpa only [code_card] using ratio
   have positive := FixedSizeRatios.positive_ratios
-    (fun n => by exact_mod_cast PowerTowerCounting.samples_card_pos n)
-    (fun n => by exact_mod_cast PowerTowerCounting.samples_card_le_four_pow n) r
+    (fun n => by exact_mod_cast PowerTowerCounting.zz0f n)
+    (fun n => by exact_mod_cast PowerTowerCounting.zz0b n) r
   exact OMA.R_mo_324203_R1.main (empirical_hypothesis_of_counting ratio series)
     (PowerTowerPrefix.interval_mass_of_ratios positive)
 
@@ -3069,9 +2910,9 @@ theorem twice_count_le_count_add_three {n : ℕ} (hn : 3 ≤ n) :
   have vleaf : Valid 1 := ⟨.var, rfl⟩
   have vtwo : Valid (code t) := ⟨t, rfl⟩
   have sleaf : nodeSize 1 = 1 :=
-    representative_size (mem_codeFamily.mpr ⟨.var, rfl, rfl⟩)
+    zz01 (mem_codeFamily.mpr ⟨.var, rfl, rfl⟩)
   have stwo : nodeSize (code t) = 2 :=
-    representative_size (mem_codeFamily.mpr ⟨t, rfl, rfl⟩)
+    zz01 (mem_codeFamily.mpr ⟨t, rfl, rfl⟩)
   have hp : ValidPrefix P := by simpa [ValidPrefix, P] using vleaf
   have hq : ValidPrefix Q := by simpa [ValidPrefix, Q] using vtwo
   have sp : prefixSize P = 3 := by simp [P, prefixSize, sleaf]
@@ -3089,13 +2930,13 @@ theorem twice_count_le_count_add_three {n : ℕ} (hn : 3 ≤ n) :
     obtain ⟨b, hb, eq⟩ := Finset.mem_image.mp hr'
     obtain ⟨ta, _, hca⟩ := mem_codeFamily.mp ha
     obtain ⟨tb, _, hcb⟩ := mem_codeFamily.mp hb
-    have sa : 3 ≤ nodeSize a := by simpa [nodeSize, representative_size ha] using hn
-    have sb : 3 ≤ nodeSize b := by simpa [nodeSize, representative_size hb] using hn
+    have sa : 3 ≤ nodeSize a := by simpa [nodeSize, zz01 ha] using hn
+    have sb : 3 ≤ nodeSize b := by simpa [nodeSize, zz01 hb] using hn
     exact distinct (prefix_unique (P := P) (Q := Q) rfl hp hq ⟨ta, hca⟩ ⟨tb, hcb⟩
       sa sb smallP smallQ eq.symm).1
   have contained : prefixFamily P n ∪ prefixFamily Q n ⊆ codeFamily (n + 3) := by
-    have hP := prefix_family_subset P hp n
-    have hQ := prefix_family_subset Q hq n
+    have hP := zz0s P hp n
+    have hQ := zz0s Q hq n
     rw [sp, Nat.add_comm] at hP
     rw [sq, Nat.add_comm] at hQ
     exact Finset.union_subset hP hQ
@@ -3105,7 +2946,7 @@ theorem twice_count_le_count_add_three {n : ℕ} (hn : 3 ≤ n) :
 theorem two_pow_le_count (k : ℕ) : 2 ^ k ≤ (codeFamily (3 + 3 * k)).card := by
   induction k with
   | zero =>
-    simpa [code_card] using PowerTowerCounting.samples_card_pos 2
+    simpa [code_card] using PowerTowerCounting.zz0f 2
   | succ k ih =>
     rw [pow_succ', Nat.mul_succ, ← Nat.add_assoc]
     exact (Nat.mul_le_mul_left 2 ih).trans (twice_count_le_count_add_three (by omega))
@@ -3167,7 +3008,7 @@ theorem boundary_series_le_one {ρ : ℝ}
     have contained (F : SideForest) (hF : F ∈ T) : cell n F ⊆ codeFamily n := by
       have h := size_bound F hF
       have eq : prefixSize (P F) + (n - prefixSize (P F)) = n := by omega
-      simpa [cell, prefixAtSize, eq] using prefix_family_subset (P F) (valid F) (n - prefixSize (P F))
+      simpa [cell, prefixAtSize, eq] using zz0s (P F) (valid F) (n - prefixSize (P F))
     have disjoint : (T : Set SideForest).PairwiseDisjoint (cell n) := by
       intro A hA B hB different
       change Disjoint (prefixAtSize (P A) n) (prefixAtSize (P B) n)
@@ -3359,10 +3200,10 @@ theorem mem_childTypes {N k : ℕ} : k ∈ childTypes N ↔ Valid k ∧ nodeSize
   constructor
   · rintro ⟨n, hn, hk⟩
     obtain ⟨t, _, hcode⟩ := mem_codeFamily.mp hk
-    exact ⟨⟨t, hcode⟩, (representative_size hk).trans_lt (Finset.mem_range.mp hn)⟩
+    exact ⟨⟨t, hcode⟩, (zz01 hk).trans_lt (Finset.mem_range.mp hn)⟩
   · rintro ⟨valid, size⟩
     exact ⟨nodeSize k, Finset.mem_range.mpr size,
-      mem_codeFamily.mpr ⟨representative k, rfl, code_representative valid⟩⟩
+      mem_codeFamily.mpr ⟨representative k, rfl, zz00 valid⟩⟩
 
 private theorem component_le_size {F : SideForest} {k : ℕ} (hk : k ∈ F.1) :
     nodeSize k < forestSize F := by
@@ -3435,15 +3276,15 @@ open OMA.S_mo_324203
 /-- The nonnegative tree coefficient evaluated at a real argument. -/
 noncomputable def treeTerm (x : ℝ) (n : ℕ) : ℝ := ((codeFamily n).card : ℝ) * x ^ n
 
-private theorem code_count_succ_pos (n : ℕ) : 0 < ((codeFamily (n + 1)).card : ℝ) := by
+private theorem zz06 (n : ℕ) : 0 < ((codeFamily (n + 1)).card : ℝ) := by
   rw [code_card]
-  exact_mod_cast PowerTowerCounting.samples_card_pos n
+  exact_mod_cast PowerTowerCounting.zz0f n
 
 theorem ratio_limit_pos {ρ : ℝ}
     (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
       atTop (𝓝 ρ)) : 0 < ρ :=
-  FixedSizeRatios.limit_pos code_count_succ_pos
-    (fun n => by rw [code_card]; exact_mod_cast PowerTowerCounting.samples_card_le_four_pow n) ratio
+  FixedSizeRatios.limit_pos zz06
+    (fun n => by rw [code_card]; exact_mod_cast PowerTowerCounting.zz0b n) ratio
 
 private theorem normalized_terms_ratio {ρ x : ℝ} (hx : 0 < x)
     (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
@@ -3453,8 +3294,8 @@ private theorem normalized_terms_ratio {ρ x : ℝ} (hx : 0 < x)
   apply lim.congr'
   filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  have p := code_count_succ_pos k
-  have q := code_count_succ_pos (k + 1)
+  have p := zz06 k
+  have q := zz06 (k + 1)
   have nonneg (n : ℕ) : 0 ≤ treeTerm x n := by unfold treeTerm; positivity
   change x / (((codeFamily (k + 1)).card : ℝ) / (codeFamily (k + 1 + 1)).card) =
     ‖treeTerm x (k + 1 + 1)‖ / ‖treeTerm x (k + 1)‖
@@ -3473,7 +3314,7 @@ theorem tree_series_summable_below {ρ x : ℝ} (hx : 0 ≤ x) (hxr : x < ρ)
       ((div_lt_one (ratio_limit_pos ratio)).mpr hxr) ?_ (normalized_terms_ratio hx ratio)
     filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-    exact (mul_pos (code_count_succ_pos k) (pow_pos hx _)).ne'
+    exact (mul_pos (zz06 k) (pow_pos hx _)).ne'
 
 theorem tree_series_not_summable_above {ρ x : ℝ} (hrx : ρ < x)
     (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
@@ -3508,13 +3349,13 @@ theorem sum_childTypes_by_size {M : Type*} [AddCommMonoid M]
     intro a _ b _ different
     refine Finset.disjoint_left.mpr ?_
     intro k ha hb
-    exact different ((representative_size ha).symm.trans (representative_size hb))
+    exact different ((zz01 ha).symm.trans (zz01 hb))
   rw [childTypes, Finset.sum_biUnion separate]
   apply Finset.sum_congr rfl
   intro n _
   calc
     ∑ k ∈ codeFamily n, w (nodeSize k) = ∑ _k ∈ codeFamily n, w n :=
-      Finset.sum_congr rfl (fun k hk => congrArg w (representative_size hk))
+      Finset.sum_congr rfl (fun k hk => congrArg w (zz01 hk))
     _ = _ := Finset.sum_const _
 
 /-- Allowing larger children exhausts every finite side forest. -/
@@ -3563,7 +3404,7 @@ namespace PowerTowerRootCode
 
 open OMA.S_mo_324203
 
-private theorem codeFamily_zero : codeFamily 0 = ∅ := by
+private theorem zz09 : codeFamily 0 = ∅ := by
   apply Finset.eq_empty_iff_forall_notMem.mpr
   intro k hk
   obtain ⟨t, hs, _⟩ := mem_codeFamily.mp hk
@@ -3593,7 +3434,7 @@ private theorem log_remainder_bounds {t : ℝ} (h1 : t < 1) :
 private theorem logTailTerm_nonneg {x : ℝ} (hx : 0 ≤ x) (h1 : x < 1) (n : ℕ) :
     0 ≤ logTailTerm x n := by
   by_cases hn : n = 0
-  · simp [hn, logTailTerm, codeFamily_zero]
+  · simp [hn, logTailTerm, zz09]
   · exact mul_nonneg (by positivity)
       (log_remainder_bounds (pow_lt_one₀ hx h1 hn)).1
 
@@ -3602,7 +3443,7 @@ private theorem tail_majorant {u x : ℝ} (hx : 0 ≤ x) (hxu : x ≤ u) (hu : u
   have hu0 := hx.trans hxu
   rw [Real.norm_eq_abs, abs_of_nonneg (logTailTerm_nonneg hx (hxu.trans_lt hu) n)]
   by_cases hn : n = 0
-  · simp [hn, logTailTerm, codeFamily_zero, treeTerm]
+  · simp [hn, logTailTerm, zz09, treeTerm]
   have hx1 := hxu.trans_lt hu
   have power_small : x ^ n ≤ u := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
@@ -3622,7 +3463,7 @@ private theorem tail_majorant {u x : ℝ} (hx : 0 ≤ x) (hxu : x ≤ u) (hu : u
 
 /-- The non-linear logarithm series converges uniformly on an interval up to u when the original
 series converges at u squared. -/
-theorem logTail_summable {u x : ℝ} (hu : u < 1) (hx : 0 ≤ x) (hxu : x ≤ u)
+theorem zz0g {u x : ℝ} (hu : u < 1) (hx : 0 ≤ x) (hxu : x ≤ u)
     (series : Summable (treeTerm (u ^ 2))) : Summable (logTailTerm x) :=
   (series.mul_left ((1 - u)⁻¹)).of_norm_bounded (fun n => tail_majorant hx hxu hu n)
 
@@ -3632,7 +3473,7 @@ theorem treeLogTail_continuousOn {u : ℝ} (hu : u < 1) (series : Summable (tree
     ?_ (series.mul_left _) (fun n x hx => tail_majorant hx.1.le hx.2.le hu n)
   intro n
   by_cases hn : n = 0
-  · simp [hn, logTailTerm, codeFamily_zero, continuousOn_const]
+  · simp [hn, logTailTerm, zz09, continuousOn_const]
   have power : ContinuousOn (fun x : ℝ => x ^ n) (Ioo 0 u) := (continuous_id.pow n).continuousOn
   have den : ContinuousOn (fun x : ℝ => 1 - x ^ n) (Ioo 0 u) := continuousOn_const.sub power
   have logarithm := den.log (fun x hx =>
@@ -3663,7 +3504,7 @@ theorem forest_product_as_exp {x : ℝ} (hx : 0 ≤ x) (h1 : x < 1) (N : ℕ) :
     ENNReal.ofReal_sub 1 (pow_nonneg hx _), ENNReal.ofReal_one, ENNReal.ofReal_pow hx]
 
 /-- Every finite partial sum is bounded by the exponential recurrence with the full log tail. -/
-theorem real_tree_truncation_le {u x : ℝ} (hu : u < 1) (hx : 0 ≤ x) (hxu : x ≤ u)
+theorem zz0x {u x : ℝ} (hu : u < 1) (hx : 0 ≤ x) (hxu : x ≤ u)
     (series : Summable (treeTerm (u ^ 2))) (N : ℕ) :
     ∑ n ∈ Finset.range (N + 1), treeTerm x n ≤
       x * Real.exp ((∑ n ∈ Finset.range N, treeTerm x n) + treeLogTail x) := by
@@ -3678,7 +3519,7 @@ theorem real_tree_truncation_le {u x : ℝ} (hu : u < 1) (hx : 0 ≤ x) (hxu : x
   rw [convert_sum]
   refine bound.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) hx))
   rw [Finset.sum_add_distrib, treeLogTail]
-  exact add_le_add_right ((logTail_summable hu hx hxu series).sum_le_tsum _
+  exact add_le_add_right ((zz0g hu hx hxu series).sum_le_tsum _
     (fun n _ => logTailTerm_nonneg hx h1 n)) _
 
 end PowerTowerRootCode
@@ -3688,7 +3529,7 @@ open scoped ENNReal BigOperators Topology
 
 namespace PowerTowerRootCode
 
-private theorem treeTerm_nonneg {x : ℝ} (hx : 0 ≤ x) (n : ℕ) : 0 ≤ treeTerm x n := by
+private theorem zz03 {x : ℝ} (hx : 0 ≤ x) (n : ℕ) : 0 ≤ treeTerm x n := by
   unfold treeTerm
   positivity
 
@@ -3696,21 +3537,21 @@ private theorem ofReal_treeTerm {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
     ENNReal.ofReal (treeTerm x n) = ((codeFamily n).card : ℝ≥0∞) * ENNReal.ofReal x ^ n := by
   simp [treeTerm, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_pow hx]
 
-private theorem ofReal_tree_series {x : ℝ} (hx : 0 ≤ x) (s : Summable (treeTerm x)) :
+private theorem zz0p {x : ℝ} (hx : 0 ≤ x) (s : Summable (treeTerm x)) :
     ENNReal.ofReal (∑' n, treeTerm x n) =
       ∑' n : ℕ, ((codeFamily n).card : ℝ≥0∞) * ENNReal.ofReal x ^ n := by
-  rw [ENNReal.ofReal_tsum_of_nonneg (treeTerm_nonneg hx) s]
+  rw [ENNReal.ofReal_tsum_of_nonneg (zz03 hx) s]
   exact tsum_congr (ofReal_treeTerm hx)
 
-private theorem boundary_real_summable {ρ : ℝ} (hρ : 0 ≤ ρ)
+private theorem zz04 {ρ : ℝ} (hρ : 0 ≤ ρ)
     (bound : ∑' n : ℕ, ((codeFamily n).card : ℝ≥0∞) * ENNReal.ofReal ρ ^ n ≤ 1) :
     Summable (treeTerm ρ) := by
   have finite : (∑' n, ENNReal.ofReal (treeTerm ρ n)) ≠ ∞ := by
     simp_rw [ofReal_treeTerm hρ]
     exact ne_top_of_le_ne_top ENNReal.one_ne_top bound
-  simpa only [ENNReal.toReal_ofReal (treeTerm_nonneg hρ _)] using ENNReal.summable_toReal finite
+  simpa only [ENNReal.toReal_ofReal (zz03 hρ _)] using ENNReal.summable_toReal finite
 
-private theorem real_forest_fixed_point {x : ℝ} (hx : 0 ≤ x) (h1 : x < 1)
+private theorem zz0j {x : ℝ} (hx : 0 ≤ x) (h1 : x < 1)
     (s : Summable (treeTerm x)) (t : Summable (logTailTerm x)) :
     x * Real.exp ((∑' n, treeTerm x n) + treeLogTail x) = ∑' n, treeTerm x n := by
   let A := ∑' n, treeTerm x n
@@ -3727,14 +3568,14 @@ private theorem real_forest_fixed_point {x : ℝ} (hx : 0 ≤ x) (h1 : x < 1)
     intro m n h
     apply ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) hx)
     exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono h) (fun k _ _ =>
-      add_nonneg (treeTerm_nonneg hx k) (logTailTerm_nonneg hx h1 k))
+      add_nonneg (zz03 hx k) (logTailTerm_nonneg hx h1 k))
   have eq := iSup_eq_of_tendsto mono e'
   dsimp only [S] at eq
   simp_rw [← forest_product_as_exp hx h1] at eq
-  rw [← tree_series_eq_iSup_forest_products, ← ofReal_tree_series hx s] at eq
+  rw [← tree_series_eq_iSup_forest_products, ← zz0p hx s] at eq
   have real_eq := congrArg ENNReal.toReal eq.symm
   simpa only [ENNReal.toReal_ofReal (mul_nonneg hx (Real.exp_pos _).le),
-    ENNReal.toReal_ofReal (tsum_nonneg (treeTerm_nonneg hx))] using real_eq
+    ENNReal.toReal_ofReal (tsum_nonneg (zz03 hx))] using real_eq
 
 /-- The generating series equals one at the limiting ratio. Only the existence of the adjacent
 count ratio remains as an enumeration input. -/
@@ -3745,10 +3586,10 @@ theorem tree_series_normalized_of_ratio {ρ : ℝ}
   have hp := ratio_limit_pos ratio
   have hl := ratio_limit_lt_one ratio
   have bound := boundary_series_le_one ratio
-  have s := boundary_real_summable hp.le bound
+  have s := zz04 hp.le bound
   let a := ∑' n, treeTerm ρ n
-  have ha : 0 ≤ a := tsum_nonneg (treeTerm_nonneg hp.le)
-  have hale : a ≤ 1 := ENNReal.ofReal_le_one.mp ((ofReal_tree_series hp.le s).trans_le bound)
+  have ha : 0 ≤ a := tsum_nonneg (zz03 hp.le)
+  have hale : a ≤ 1 := ENNReal.ofReal_le_one.mp ((zz0p hp.le s).trans_le bound)
   have under : ρ < Real.sqrt ρ := by
     apply (Real.lt_sqrt hp.le).mpr
     nlinarith [mul_pos hp (sub_pos.mpr hl)]
@@ -3759,8 +3600,8 @@ theorem tree_series_normalized_of_ratio {ρ : ℝ}
     rwa [Real.sq_sqrt hp.le] at enlarged
   have hu : u < 1 := by nlinarith
   have t := tree_series_summable_below (sq_nonneg u) square ratio
-  have tails := logTail_summable hu hp.le hlu.le t
-  have fixed := real_forest_fixed_point hp.le hl s tails
+  have tails := zz0g hu hp.le hlu.le t
+  have fixed := zz0j hp.le hl s tails
   have neigh : Ioo (0 : ℝ) u ∈ 𝓝 ρ := isOpen_Ioo.mem_nhds ⟨hp, hlu⟩
   have cont := (treeLogTail_continuousOn hu t ρ ⟨hp, hlu⟩).continuousAt neigh
   have recurrence : ∀ᶠ x in 𝓝 ρ, ∀ N : ℕ,
@@ -3768,11 +3609,11 @@ theorem tree_series_normalized_of_ratio {ρ : ℝ}
         x * Real.exp ((∑ n ∈ Finset.range N, treeTerm x n) + treeLogTail x) := by
     have near : ∀ᶠ x in 𝓝 ρ, x ∈ Ioo (0 : ℝ) u := neigh
     filter_upwards [near] with x hx N
-    exact real_tree_truncation_le hu hx.1.le hx.2.le t N
+    exact zz0x hu hx.1.le hx.2.le t N
   have state := TreeCriticality.eq_one_of_truncations hp.le ha hale cont fixed
-    (fun x hx n => treeTerm_nonneg (hp.trans hx).le n)
+    (fun x hx n => zz03 (hp.trans hx).le n)
     (fun x hx => tree_series_not_summable_above hx ratio) recurrence
-  rw [← ofReal_tree_series hp.le s, show ∑' n, treeTerm ρ n = 1 from state, ENNReal.ofReal_one]
+  rw [← zz0p hp.le s, show ∑' n, treeTerm ρ n = 1 from state, ENNReal.ofReal_one]
 
 theorem canonical_convergence_of_adjacent_ratio {ρ : ℝ}
     (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
@@ -3791,11 +3632,11 @@ noncomputable def treeRadius : ℝ := sSup {x : ℝ | 0 ≤ x ∧ Summable (tree
 
 private theorem eighth_summable : Summable (treeTerm (1 / 8)) := by
   apply (summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1/2) (by norm_num)).of_nonneg_of_le
-    (treeTerm_nonneg (by norm_num))
+    (zz03 (by norm_num))
   intro n
   have bound : ((codeFamily n).card : ℝ) ≤ 4 ^ n := by
     rw [code_card]
-    exact_mod_cast PowerTowerCounting.samples_card_le_four_pow n
+    exact_mod_cast PowerTowerCounting.zz0b n
   calc
     treeTerm (1 / 8) n ≤ 4 ^ n * (1 / 8 : ℝ) ^ n := mul_le_mul_of_nonneg_right bound (by positivity)
     _ = _ := by rw [← mul_pow]; norm_num
@@ -3813,7 +3654,7 @@ private theorem tree_radius_pos : 0 < treeRadius := by
     le_csSup tree_radius_bdd ⟨by norm_num, eighth_summable⟩
   linarith
 
-private theorem tree_radius_lt_one : treeRadius < 1 := by
+private theorem zz0o : treeRadius < 1 := by
   have b : treeRadius ≤ (9 / 10 : ℝ) := csSup_le
     ⟨1/8, by norm_num, eighth_summable⟩ (fun x hx => by
       by_contra! h
@@ -3821,15 +3662,15 @@ private theorem tree_radius_lt_one : treeRadius < 1 := by
       exact not_summable_counts ((by norm_num : (0 : ℝ) < 9/10).trans h) (by nlinarith) hx.2)
   linarith
 
-theorem tree_series_summable_below_radius {x : ℝ} (hx : 0 ≤ x) (hxr : x < treeRadius) :
+theorem zz02 {x : ℝ} (hx : 0 ≤ x) (hxr : x < treeRadius) :
     Summable (treeTerm x) := by
   have nonempty : {y : ℝ | 0 ≤ y ∧ Summable (treeTerm y)}.Nonempty :=
     ⟨1/8, by norm_num, eighth_summable⟩
   obtain ⟨y, hy, hxy⟩ := exists_lt_of_lt_csSup nonempty hxr
-  exact hy.2.of_nonneg_of_le (treeTerm_nonneg hx) (fun n =>
+  exact hy.2.of_nonneg_of_le (zz03 hx) (fun n =>
     mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hx hxy.le n) (by positivity))
 
-theorem tree_series_not_summable_above_radius {x : ℝ} (hxr : treeRadius < x) :
+theorem zz0e {x : ℝ} (hxr : treeRadius < x) :
     ¬ Summable (treeTerm x) := fun hs =>
   not_lt_of_ge (le_csSup tree_radius_bdd ⟨(tree_radius_pos.trans hxr).le, hs⟩) hxr
 
@@ -3848,11 +3689,11 @@ private theorem log_remainder_mono {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (h
 
 private theorem treeLogTail_mono {u x y : ℝ} (hu : u < 1) (hx : 0 ≤ x) (hxy : x ≤ y) (hyu : y ≤ u)
     (series : Summable (treeTerm (u ^ 2))) : treeLogTail x ≤ treeLogTail y := by
-  apply (logTail_summable hu hx (hxy.trans hyu) series).tsum_le_tsum _
-    (logTail_summable hu (hx.trans hxy) hyu series)
+  apply (zz0g hu hx (hxy.trans hyu) series).tsum_le_tsum _
+    (zz0g hu (hx.trans hxy) hyu series)
   intro n
   by_cases hn : n = 0
-  · simp [hn, logTailTerm, codeFamily_zero]
+  · simp [hn, logTailTerm, zz09]
   · unfold logTailTerm
     exact mul_le_mul_of_nonneg_left
       (log_remainder_mono (pow_nonneg hx _) (pow_le_pow_left₀ hx hxy _)
@@ -3873,8 +3714,8 @@ private theorem tree_truncation_le_one_below {u x : ℝ} (hru : treeRadius < u) 
   have hy := hx.trans hxy.le
   let a := ∑' n, treeTerm y n
   have fixed : y * Real.exp (a + treeLogTail y) = a :=
-    real_forest_fixed_point hy (hyr.trans tree_radius_lt_one) (tree_series_summable_below_radius hy hyr)
-      (logTail_summable hu hy (hyr.trans hru).le series)
+    zz0j hy (hyr.trans zz0o) (zz02 hy hyr)
+      (zz0g hu hy (hyr.trans hru).le series)
   have hbound : y * Real.exp (treeLogTail y) ≤ Real.exp (-1) := calc
     y * Real.exp (treeLogTail y) =
         y * (Real.exp (a + treeLogTail y) * Real.exp (-a)) := by
@@ -3891,7 +3732,7 @@ private theorem tree_truncation_le_one_below {u x : ℝ} (hru : treeRadius < u) 
   induction N with
   | zero => simp
   | succ N ih =>
-    exact (real_tree_truncation_le hu hx (hxr.trans hru).le series N).trans
+    exact (zz0x hu hx (hxr.trans hru).le series N).trans
       ((mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (add_le_add_left ih _)) hx).trans barrier)
 
 /-- The positive boundary value of the rooted-tree generating series is 1, independently of
@@ -3900,7 +3741,7 @@ theorem tree_series_normalized_at_radius :
     (∑' n : ℕ, ((codeFamily n).card : ℝ≥0∞) * ENNReal.ofReal treeRadius ^ n) = 1 := by
   let r := treeRadius
   have rp : 0 < r := tree_radius_pos
-  have r1 : r < 1 := tree_radius_lt_one
+  have r1 : r < 1 := zz0o
   have under : r < Real.sqrt r := Real.lt_sqrt_self_iff.mpr ⟨rp.ne', r1⟩
   obtain ⟨u, hru, hus⟩ := exists_between under
   have up := rp.trans hru
@@ -3908,7 +3749,7 @@ theorem tree_series_normalized_at_radius :
     have h := pow_lt_pow_left₀ hus up.le (by decide : (2 : ℕ) ≠ 0)
     rwa [Real.sq_sqrt rp.le] at h
   have u1 : u < 1 := by nlinarith
-  have t := tree_series_summable_below_radius (sq_nonneg u) square
+  have t := zz02 (sq_nonneg u) square
   have bounds (N : ℕ) : ∑ n ∈ Finset.range N, treeTerm r n ≤ 1 := by
     have cf : ContinuousAt (fun x => ∑ n ∈ Finset.range N, treeTerm x n) r := by
       unfold treeTerm
@@ -3917,23 +3758,23 @@ theorem tree_series_normalized_at_radius :
     have nearby := cf.eventually (lt_mem_nhds bigger)
     obtain ⟨x, hxr, hx, bad⟩ := ((lt_mem_nhds rp).and nearby).exists_lt
     exact not_lt_of_ge (tree_truncation_le_one_below hru u1 hx.le hxr t N) bad
-  have sum_r : Summable (treeTerm r) := summable_of_sum_range_le (treeTerm_nonneg rp.le) bounds
+  have sum_r : Summable (treeTerm r) := summable_of_sum_range_le (zz03 rp.le) bounds
   let a := ∑' n, treeTerm r n
-  have ha : 0 ≤ a := tsum_nonneg (treeTerm_nonneg rp.le)
-  have a1 : a ≤ 1 := Real.tsum_le_of_sum_range_le (treeTerm_nonneg rp.le) bounds
-  have log_r := logTail_summable u1 rp.le hru.le t
-  have fixed := real_forest_fixed_point rp.le r1 sum_r log_r
+  have ha : 0 ≤ a := tsum_nonneg (zz03 rp.le)
+  have a1 : a ≤ 1 := Real.tsum_le_of_sum_range_le (zz03 rp.le) bounds
+  have log_r := zz0g u1 rp.le hru.le t
+  have fixed := zz0j rp.le r1 sum_r log_r
   have neigh : ∀ᶠ x in 𝓝 r, x ∈ Ioo (0 : ℝ) u := isOpen_Ioo.mem_nhds ⟨rp, hru⟩
   have cont := (treeLogTail_continuousOn u1 t r ⟨rp, hru⟩).continuousAt neigh
   have recurrence : ∀ᶠ x in 𝓝 r, ∀ N : ℕ,
       ∑ n ∈ Finset.range (N + 1), treeTerm x n ≤
         x * Real.exp ((∑ n ∈ Finset.range N, treeTerm x n) + treeLogTail x) := by
     filter_upwards [neigh] with x hx N
-    exact real_tree_truncation_le u1 hx.1.le hx.2.le t N
+    exact zz0x u1 hx.1.le hx.2.le t N
   have state := TreeCriticality.eq_one_of_truncations rp.le ha a1 cont fixed
-    (fun x hx n => treeTerm_nonneg (rp.trans hx).le n)
-    (fun _ hx => tree_series_not_summable_above_radius hx) recurrence
-  rw [← ofReal_tree_series rp.le sum_r, show ∑' n, treeTerm r n = 1 from state, ENNReal.ofReal_one]
+    (fun x hx n => zz03 (rp.trans hx).le n)
+    (fun _ hx => zz0e hx) recurrence
+  rw [← zz0p rp.le sum_r, show ∑' n, treeTerm r n = 1 from state, ENNReal.ofReal_one]
 
 end PowerTowerRootCode
 
@@ -3948,18 +3789,14 @@ noncomputable def complexTreePowerSeries : FormalMultilinearSeries ℂ ℂ ℂ :
 
 noncomputable def complexTreeSeries : ℂ → ℂ := complexTreePowerSeries.sum
 
-theorem complexTreeSeries_eq (z : ℂ) :
+theorem zz0t (z : ℂ) :
     complexTreeSeries z = ∑' n : ℕ, ((codeFamily n).card : ℂ) * z ^ n := by
   exact FormalMultilinearSeries.ofScalars_sum_eq _ z
 
-theorem complexTreePowerSeries_coeff (n : ℕ) :
-    complexTreePowerSeries.coeff n = ((codeFamily n).card : ℂ) :=
-  FormalMultilinearSeries.coeff_ofScalars
-
-theorem complexTreePowerSeries_radius : complexTreePowerSeries.radius = ENNReal.ofReal treeRadius := by
+theorem zz0y : complexTreePowerSeries.radius = ENNReal.ofReal treeRadius := by
   have hp := tree_radius_pos
   have finite : Summable (treeTerm treeRadius) :=
-    boundary_real_summable hp.le tree_series_normalized_at_radius.le
+    zz04 hp.le tree_series_normalized_at_radius.le
   have norm_term (n : ℕ) : ‖complexTreePowerSeries n‖ = ((codeFamily n).card : ℝ) := by
     rw [complexTreePowerSeries, FormalMultilinearSeries.ofScalars_norm, Complex.norm_natCast]
   apply le_antisymm ?_ ?_
@@ -3968,7 +3805,7 @@ theorem complexTreePowerSeries_radius : complexTreePowerSeries.radius = ENNReal.
     have hrs : treeRadius < (t : ℝ) := by
       have hh := (ENNReal.toReal_lt_toReal ENNReal.ofReal_ne_top ENNReal.coe_ne_top).mpr hrt
       simpa [ENNReal.toReal_ofReal hp.le] using hh
-    apply tree_series_not_summable_above_radius hrs
+    apply zz0e hrs
     change Summable (fun n => ((codeFamily n).card : ℝ) * (t : ℝ) ^ n)
     simpa only [norm_term] using complexTreePowerSeries.summable_norm_mul_pow htp
   · have hs : Summable (fun n => ‖complexTreePowerSeries n‖ * treeRadius ^ n) := by
@@ -3977,15 +3814,11 @@ theorem complexTreePowerSeries_radius : complexTreePowerSeries.radius = ENNReal.
     rw [ENNReal.ofReal_eq_coe_nnreal hp.le]
     exact complexTreePowerSeries.le_radius_of_summable_norm (r := ⟨treeRadius, hp.le⟩) hs
 
-theorem complexTreeSeries_at_zero : HasFPowerSeriesAt complexTreeSeries complexTreePowerSeries 0 :=
-  (complexTreePowerSeries.hasFPowerSeriesOnBall
-    (by rw [complexTreePowerSeries_radius]; exact ENNReal.ofReal_pos.mpr tree_radius_pos)).hasFPowerSeriesAt
-
 theorem complexTreeSeries_continuousOn : ContinuousOn complexTreeSeries (Metric.closedBall 0 treeRadius) := by
   have majorant : Summable (treeTerm treeRadius) :=
-    boundary_real_summable tree_radius_pos.le tree_series_normalized_at_radius.le
+    zz04 tree_radius_pos.le tree_series_normalized_at_radius.le
   rw [show complexTreeSeries = (fun z : ℂ => ∑' n : ℕ, ((codeFamily n).card : ℂ) * z ^ n)
-    from funext complexTreeSeries_eq]
+    from funext zz0t]
   refine continuousOn_tsum (fun n => (continuous_const.mul (continuous_id.pow n)).continuousOn)
     majorant ?_
   intro n z hz
@@ -4017,7 +3850,7 @@ private theorem complexTail_bound {u : ℝ} {z : ℂ} (hu : u < 1) (hz : ‖z‖
     ‖complexLogTailTerm z n‖ ≤ (1 - u)⁻¹ * treeTerm (u ^ 2) n := by
   have hu0 := (norm_nonneg z).trans hz
   by_cases hn : n = 0
-  · simp [hn, complexLogTailTerm, treeTerm, codeFamily_zero]
+  · simp [hn, complexLogTailTerm, treeTerm, zz09]
   have hnorm : ‖z ^ n‖ < 1 := by rw [norm_pow]; exact pow_lt_one₀ (norm_nonneg z) (hz.trans_lt hu) hn
   have leu : ‖z ^ n‖ ≤ u := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
@@ -4041,7 +3874,7 @@ private theorem complexTail_bound {u : ℝ} {z : ℂ} (hu : u < 1) (hz : ‖z‖
 
 /-- The logarithmic remainder is analytic on any subunit disk whose squared radius is
 inside the rooted-tree convergence disk. -/
-theorem complexTreeLogTail_analytic {u : ℝ} (hu : u < 1)
+theorem zz0m {u : ℝ} (hu : u < 1)
     (series : Summable (treeTerm (u ^ 2))) :
     AnalyticOnNhd ℂ complexTreeLogTail (Metric.ball 0 u) := by
   have bound : Summable (fun n => (1 - u)⁻¹ * treeTerm (u ^ 2) n) := series.mul_left _
@@ -4049,7 +3882,7 @@ theorem complexTreeLogTail_analytic {u : ℝ} (hu : u < 1)
   apply Complex.differentiableOn_tsum_of_summable_norm bound ?_ Metric.isOpen_ball ?_
   · intro n
     by_cases hn : n = 0
-    · simp [hn, complexLogTailTerm, codeFamily_zero, differentiableOn_const]
+    · simp [hn, complexLogTailTerm, zz09, differentiableOn_const]
     have power : DifferentiableOn ℂ (fun z : ℂ => z ^ n) (Metric.ball 0 u) :=
       (differentiable_id.pow n).differentiableOn
     have d := (differentiableOn_const (c := (1 : ℂ))).sub power
@@ -4062,22 +3895,22 @@ theorem complexTreeLogTail_analytic {u : ℝ} (hu : u < 1)
 
 private theorem extended_tail_disk :
     ∃ u : ℝ, treeRadius < u ∧ u < 1 ∧ Summable (treeTerm (u ^ 2)) := by
-  have smaller := Real.lt_sqrt_self_iff.mpr ⟨tree_radius_pos.ne', tree_radius_lt_one⟩
+  have smaller := Real.lt_sqrt_self_iff.mpr ⟨tree_radius_pos.ne', zz0o⟩
   obtain ⟨u, hru, hus⟩ := exists_between smaller
   have hu0 := tree_radius_pos.trans hru
   have square : u ^ 2 < treeRadius := by
     have h := pow_lt_pow_left₀ hus hu0.le (by decide : (2 : ℕ) ≠ 0)
     rwa [Real.sq_sqrt tree_radius_pos.le] at h
-  exact ⟨u, hru, by nlinarith [tree_radius_lt_one],
-    tree_series_summable_below_radius (sq_nonneg u) square⟩
+  exact ⟨u, hru, by nlinarith [zz0o],
+    zz02 (sq_nonneg u) square⟩
 
-private theorem complexTreeLogTail_ofReal {x : ℝ} (hx : 0 ≤ x) (h1 : x < 1) :
+private theorem zz0q {x : ℝ} (hx : 0 ≤ x) (h1 : x < 1) :
     complexTreeLogTail (x : ℂ) = (treeLogTail x : ℂ) := by
   rw [complexTreeLogTail, treeLogTail, Complex.ofReal_tsum]
   apply tsum_congr
   intro n
   by_cases hn : n = 0
-  · simp [hn, complexLogTailTerm, logTailTerm, codeFamily_zero]
+  · simp [hn, complexLogTailTerm, logTailTerm, zz09]
   have h := sub_nonneg.mpr (pow_lt_one₀ hx h1 hn).le
   simp only [complexLogTailTerm, logTailTerm, Complex.ofReal_mul, Complex.ofReal_sub,
     Complex.ofReal_neg, Complex.ofReal_natCast, Complex.ofReal_pow, Complex.ofReal_log h,
@@ -4085,7 +3918,7 @@ private theorem complexTreeLogTail_ofReal {x : ℝ} (hx : 0 ≤ x) (h1 : x < 1) 
 
 private theorem complexTreeSeries_ofReal (x : ℝ) :
     complexTreeSeries (x : ℂ) = Complex.ofReal (∑' n, treeTerm x n) := by
-  rw [complexTreeSeries_eq, Complex.ofReal_tsum]
+  rw [zz0t, Complex.ofReal_tsum]
   apply tsum_congr
   intro n
   simp [treeTerm]
@@ -4093,22 +3926,22 @@ private theorem complexTreeSeries_ofReal (x : ℝ) :
 theorem complexTreeSeries_analytic :
     AnalyticOnNhd ℂ complexTreeSeries (Metric.ball 0 treeRadius) := by
   have h := (complexTreePowerSeries.hasFPowerSeriesOnBall
-    (by rw [complexTreePowerSeries_radius]; exact ENNReal.ofReal_pos.mpr tree_radius_pos)).analyticOnNhd
-  rwa [complexTreePowerSeries_radius, Metric.eball_ofReal] at h
+    (by rw [zz0y]; exact ENNReal.ofReal_pos.mpr tree_radius_pos)).analyticOnNhd
+  rwa [zz0y, Metric.eball_ofReal] at h
 
-theorem complexTreeArgument_analytic :
+theorem zz0h :
     ∃ u > treeRadius, AnalyticOnNhd ℂ complexTreeArgument (Metric.ball 0 u) := by
   obtain ⟨u, hru, hu, s⟩ := extended_tail_disk
-  exact ⟨u, hru, analyticOnNhd_id.mul ((complexTreeLogTail_analytic hu s).cexp)⟩
+  exact ⟨u, hru, analyticOnNhd_id.mul ((zz0m hu s).cexp)⟩
 
 private theorem complex_forest_eq_real {u x : ℝ} (hru : treeRadius < u) (hu : u < 1)
     (series : Summable (treeTerm (u ^ 2))) (hx : 0 ≤ x) (hr : x < treeRadius) :
     complexTreeSeries (x : ℂ) =
       (x : ℂ) * Complex.exp (complexTreeSeries (x : ℂ) + complexTreeLogTail (x : ℂ)) := by
   have h1 := (hr.trans hru).trans hu
-  have fixed := real_forest_fixed_point hx h1 (tree_series_summable_below_radius hx hr)
-    (logTail_summable hu hx (hr.trans hru).le series)
-  rw [complexTreeSeries_ofReal, complexTreeLogTail_ofReal hx h1, ← Complex.ofReal_add,
+  have fixed := zz0j hx h1 (zz02 hx hr)
+    (zz0g hu hx (hr.trans hru).le series)
+  rw [complexTreeSeries_ofReal, zz0q hx h1, ← Complex.ofReal_add,
     ← Complex.ofReal_exp, ← Complex.ofReal_mul, fixed]
 
 /-- The rooted-tree generating function satisfies the exponential forest equation on the
@@ -4118,7 +3951,7 @@ theorem complex_forest_equation :
       (Metric.closedBall 0 treeRadius) := by
   obtain ⟨u, hru, hu, series⟩ := extended_tail_disk
   let rhs (z : ℂ) := z * Complex.exp (complexTreeSeries z + complexTreeLogTail z)
-  have tail : AnalyticOnNhd ℂ complexTreeLogTail (Metric.ball 0 u) := complexTreeLogTail_analytic hu series
+  have tail : AnalyticOnNhd ℂ complexTreeLogTail (Metric.ball 0 u) := zz0m hu series
   have rhs_open : AnalyticOnNhd ℂ rhs (Metric.ball 0 treeRadius) :=
     analyticOnNhd_id.mul ((complexTreeSeries_analytic.add (tail.mono (Metric.ball_subset_ball hru.le))).cexp)
   have points : (0 : ℂ) ∈ closure ({z | complexTreeSeries z = rhs z} \ {0}) := by
@@ -4156,8 +3989,8 @@ open scoped ENNReal NNReal BigOperators Topology
 namespace PowerTowerRootCode
 
 private theorem normalized_real_series : (∑' n, treeTerm treeRadius n) = 1 := by
-  have s := boundary_real_summable tree_radius_pos.le tree_series_normalized_at_radius.le
-  have h := (ofReal_tree_series tree_radius_pos.le s).trans tree_series_normalized_at_radius
+  have s := zz04 tree_radius_pos.le tree_series_normalized_at_radius.le
+  have h := (zz0p tree_radius_pos.le s).trans tree_series_normalized_at_radius
   exact (ENNReal.ofReal_eq_one).mp h
 
 /-- At every other point of the convergence circle, the first two positive coefficients
@@ -4176,8 +4009,8 @@ theorem complexTreeSeries_norm_lt_one {z : ℂ} (on_circle : ‖z‖ = treeRadiu
     exact different (same.symm.trans (congrArg Complex.ofReal value))
   let a : ℝ := ((codeFamily 1).card : ℝ)
   let b : ℝ := ((codeFamily 2).card : ℝ)
-  have apos : 0 < a := code_count_succ_pos 0
-  have bpos : 0 < b := code_count_succ_pos 1
+  have apos : 0 < a := zz06 0
+  have bpos : 0 < b := zz06 1
   have sum_norm : ‖(a : ℂ)‖ + ‖(b : ℂ) * z‖ = a + b * r := by
     rw [norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg apos.le,
       Real.norm_of_nonneg bpos.le, on_circle]
@@ -4193,17 +4026,17 @@ theorem complexTreeSeries_norm_lt_one {z : ℂ} (on_circle : ‖z‖ = treeRadiu
   have norms (n : ℕ) : ‖term n‖ = treeTerm r n := by
     simp [term, treeTerm, norm_mul, norm_pow, on_circle, r]
   have sReal : Summable (treeTerm r) :=
-    boundary_real_summable hr.le tree_series_normalized_at_radius.le
+    zz04 hr.le tree_series_normalized_at_radius.le
   have snorm : Summable (fun n => ‖term n‖) := by simpa only [norms] using sReal
   have sumZ : complexTreeSeries z =
       ((a : ℂ) * z + (b : ℂ) * z ^ 2) + ∑' n : ℕ, term (n + 3) := by
-    rw [complexTreeSeries_eq]
+    rw [zz0t]
     change (∑' n, term n) = _
     rw [← snorm.of_norm.sum_add_tsum_nat_add 3]
-    simp [Finset.sum_range_succ, term, codeFamily_zero, a, b]
+    simp [Finset.sum_range_succ, term, zz09, a, b]
   have sumR : a * r + b * r ^ 2 + ∑' n : ℕ, treeTerm r (n + 3) = 1 := by
     rw [← normalized_real_series, ← sReal.sum_add_tsum_nat_add 3]
-    simp [Finset.sum_range_succ, treeTerm, codeFamily_zero, a, b]
+    simp [Finset.sum_range_succ, treeTerm, zz09, a, b]
   have lead : ‖(a : ℂ) * z + (b : ℂ) * z ^ 2‖ < a * r + b * r ^ 2 := by
     rw [show (a : ℂ) * z + (b : ℂ) * z ^ 2 = z * ((a : ℂ) + (b : ℂ) * z) by ring,
       norm_mul, on_circle]
@@ -4224,7 +4057,7 @@ namespace PowerTowerRootCode
 /-- Inverting this function gives the local branches of the rooted-tree generating series. -/
 noncomputable def forestExponentialMap (w : ℂ) : ℂ := w * Complex.exp (-w)
 
-private theorem forestExponentialMap_analytic (w : ℂ) : AnalyticAt ℂ forestExponentialMap w :=
+private theorem zz0d (w : ℂ) : AnalyticAt ℂ forestExponentialMap w :=
   analyticAt_id.mul (analyticAt_id.neg.cexp)
 
 private theorem forestExponentialMap_deriv (w : ℂ) :
@@ -4235,7 +4068,7 @@ private theorem forestExponentialMap_deriv (w : ℂ) :
   simp only [Pi.neg_apply, id_eq]
   ring
 
-theorem complex_forest_inversion :
+theorem zz0c :
     EqOn (forestExponentialMap ∘ complexTreeSeries) complexTreeArgument
       (Metric.closedBall 0 treeRadius) := by
   intro z hz
@@ -4257,7 +4090,7 @@ theorem analytic_continuation_off_positive_radius {z : ℂ}
       f =ᶠ[𝓝[Metric.closedBall 0 treeRadius] z] complexTreeSeries := by
   have hz : z ∈ Metric.closedBall 0 treeRadius := by
     simpa [Metric.mem_closedBall, dist_zero_right, on_circle]
-  obtain ⟨u, hru, ba⟩ := complexTreeArgument_analytic
+  obtain ⟨u, hru, ba⟩ := zz0h
   have zu : z ∈ Metric.ball 0 u := by simpa [Metric.mem_ball, dist_zero_right, on_circle] using hru
   let w := complexTreeSeries z
   have hd : deriv forestExponentialMap w ≠ 0 := by
@@ -4268,11 +4101,11 @@ theorem analytic_continuation_off_positive_radius {z : ℂ}
     change ‖w‖ < 1 at h
     rw [← same, norm_one] at h
     exact (lt_irrefl _ h)
-  let A := forestExponentialMap_analytic w
+  let A := zz0d w
   let inv := A.hasStrictDerivAt.localInverse forestExponentialMap (deriv forestExponentialMap w) w hd
   refine ⟨inv ∘ complexTreeArgument, ?_, ?_⟩
   · have inv_an : AnalyticAt ℂ inv (forestExponentialMap w) := A.analyticAt_localInverse hd
-    have center : forestExponentialMap w = complexTreeArgument z := complex_forest_inversion hz
+    have center : forestExponentialMap w = complexTreeArgument z := zz0c hz
     rw [center] at inv_an
     exact inv_an.comp (ba z zu)
   · have left : ∀ᶠ x in 𝓝 w, inv (forestExponentialMap x) = x :=
@@ -4281,18 +4114,18 @@ theorem analytic_continuation_off_positive_radius {z : ℂ}
       (complexTreeSeries_continuousOn z hz).tendsto
     filter_upwards [tend.eventually left, self_mem_nhdsWithin] with q hq hmem
     change inv (complexTreeArgument q) = complexTreeSeries q
-    rw [← complex_forest_inversion hmem]
+    rw [← zz0c hmem]
     exact hq
 
-theorem complexTreeSeries_at_positive_radius : complexTreeSeries (treeRadius : ℂ) = 1 := by
+theorem zz0i : complexTreeSeries (treeRadius : ℂ) = 1 := by
   rw [complexTreeSeries_ofReal, normalized_real_series, Complex.ofReal_one]
 
 theorem complexTreeArgument_at_positive_radius :
     complexTreeArgument (treeRadius : ℂ) = Complex.exp (-1) := by
   have hz : (treeRadius : ℂ) ∈ Metric.closedBall 0 treeRadius := by
     simp [Metric.mem_closedBall, dist_zero_right, Complex.norm_real, Real.norm_of_nonneg tree_radius_pos.le]
-  have h := complex_forest_inversion hz
-  simpa [Function.comp_def, forestExponentialMap, complexTreeSeries_at_positive_radius] using h.symm
+  have h := zz0c hz
+  simpa [Function.comp_def, forestExponentialMap, zz0i] using h.symm
 
 /-- The parameter crossing the value exp(-1) has a strictly positive real derivative
 at the positive radius. -/
@@ -4301,13 +4134,13 @@ theorem complexTreeArgument_deriv_pos :
   obtain ⟨u, hru, hu, s⟩ := extended_tail_disk
   have rmem : (treeRadius : ℂ) ∈ Metric.ball 0 u := by
     simpa [Metric.mem_ball, dist_zero_right, Complex.norm_real, Real.norm_of_nonneg tree_radius_pos.le] using hru
-  have analytic := complexTreeLogTail_analytic hu s _ rmem
+  have analytic := zz0m hu s _ rmem
   let g := deriv complexTreeLogTail (treeRadius : ℂ)
   have hr : treeRadius ∈ Ioo (0 : ℝ) u := ⟨tree_radius_pos, hru⟩
   have near : ∀ᶠ x in 𝓝 treeRadius, x ∈ Ioo (0 : ℝ) u := isOpen_Ioo.mem_nhds hr
   have heq : (fun x : ℝ => (complexTreeLogTail (x : ℂ)).re) =ᶠ[𝓝 treeRadius] treeLogTail := by
     filter_upwards [near] with x hx
-    rw [complexTreeLogTail_ofReal hx.1.le (hx.2.trans hu), Complex.ofReal_re]
+    rw [zz0q hx.1.le (hx.2.trans hu), Complex.ofReal_re]
   have d : HasDerivAt treeLogTail g.re treeRadius :=
     analytic.differentiableAt.hasDerivAt.real_of_complex.congr_of_eventuallyEq heq.symm
   have mono : MonotoneOn treeLogTail (Ioo (0 : ℝ) u) := fun _ hx _ hy h =>
@@ -4318,7 +4151,7 @@ theorem complexTreeArgument_deriv_pos :
   rw [within.derivWithin unique] at nn
   have c := (hasDerivAt_id (treeRadius : ℂ)).mul (analytic.differentiableAt.hasDerivAt.cexp)
   change HasDerivAt complexTreeArgument _ (treeRadius : ℂ) at c
-  rw [c.deriv, complexTreeLogTail_ofReal tree_radius_pos.le tree_radius_lt_one, ← Complex.ofReal_exp]
+  rw [c.deriv, zz0q tree_radius_pos.le zz0o, ← Complex.ofReal_exp]
   simp only [id_eq, one_mul, Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
     zero_mul, mul_zero, sub_zero]
   change 0 < Real.exp (treeLogTail treeRadius) +
@@ -4342,12 +4175,12 @@ noncomputable def criticalTreeDefect (t : ℂ) : ℂ :=
 
 private theorem criticalForestDefect_analytic : AnalyticAt ℂ criticalForestDefect 0 := by
   apply analyticAt_const.sub
-  exact (forestExponentialMap_analytic ((1 : ℂ) + 0)).comp (analyticAt_const.add analyticAt_id)
+  exact (zz0d ((1 : ℂ) + 0)).comp (analyticAt_const.add analyticAt_id)
 
 private theorem criticalForestDefect_deriv (s : ℂ) :
     deriv criticalForestDefect s = s * Complex.exp (-(1 + s)) := by
   have shift : HasDerivAt (fun z : ℂ => 1 + z) 1 s := (hasDerivAt_id s).const_add 1
-  have d := (((forestExponentialMap_analytic ((1 : ℂ) + s)).differentiableAt.hasDerivAt).comp s shift)
+  have d := (((zz0d ((1 : ℂ) + s)).differentiableAt.hasDerivAt).comp s shift)
   have e := (hasDerivAt_const s (Complex.exp (-1))).sub d
   change HasDerivAt criticalForestDefect _ s at e
   rw [e.deriv, forestExponentialMap_deriv]
@@ -4380,7 +4213,7 @@ theorem criticalForestDefect_quadratic :
   <;> ring
 
 private theorem criticalTreeDefect_analytic : AnalyticAt ℂ criticalTreeDefect 0 := by
-  obtain ⟨u, hru, ba⟩ := complexTreeArgument_analytic
+  obtain ⟨u, hru, ba⟩ := zz0h
   have hr : (treeRadius : ℂ) ∈ Metric.ball 0 u := by
     simpa [Metric.mem_ball, dist_zero_right, Complex.norm_real, Real.norm_of_nonneg tree_radius_pos.le] using hru
   have h : AnalyticAt ℂ complexTreeArgument ((treeRadius : ℂ) - 0) := by simpa using ba _ hr
@@ -4388,7 +4221,7 @@ private theorem criticalTreeDefect_analytic : AnalyticAt ℂ criticalTreeDefect 
 
 private theorem criticalTreeDefect_deriv_zero :
     deriv criticalTreeDefect 0 = deriv complexTreeArgument (treeRadius : ℂ) := by
-  obtain ⟨u, hru, ba⟩ := complexTreeArgument_analytic
+  obtain ⟨u, hru, ba⟩ := zz0h
   have hr : (treeRadius : ℂ) ∈ Metric.ball 0 u := by
     simpa [Metric.mem_ball, dist_zero_right, Complex.norm_real, Real.norm_of_nonneg tree_radius_pos.le] using hru
   have h : HasDerivAt complexTreeArgument (deriv complexTreeArgument (treeRadius : ℂ))
@@ -4509,7 +4342,7 @@ theorem complexTreeSeries_squareRoot_sheet :
     simpa [sh, C, Metric.mem_closedBall, dist_eq_norm, norm_sub_rev] using ht
   have sc : ContinuousOn s C :=
     (complexTreeSeries_continuousOn.comp (continuousOn_const.sub continuousOn_id) maps).sub continuousOn_const
-  have s0 : s 0 = 0 := by simp [s, sh, complexTreeSeries_at_positive_radius]
+  have s0 : s 0 = 0 := by simp [s, sh, zz0i]
   have sl : Tendsto s (𝓝[C] 0) (𝓝 0) := by simpa [s0] using (sc 0 zero_mem).tendsto
   have jr_nonzero : ∀ᶠ t in 𝓝 0, jr t ≠ 0 :=
     jr_a.continuousAt.eventually (isOpen_compl_singleton.mem_nhds jr0)
@@ -4548,7 +4381,7 @@ theorem complexTreeSeries_squareRoot_sheet :
     have eq1 : criticalForestDefect (s t) = criticalTreeDefect t := by
       unfold criticalForestDefect criticalTreeDefect
       have inside := maps (dsmall ht).2
-      have h := complex_forest_inversion inside
+      have h := zz0c inside
       change forestExponentialMap (complexTreeSeries (sh t)) = complexTreeArgument (sh t) at h
       rw [show (1 + s t) = complexTreeSeries (sh t) by unfold s; ring, h]
     have eq2 : (root t) ^ 2 = t * J t := by
@@ -4627,7 +4460,7 @@ theorem adjacent_ratio_of_tilted_counts {r p c : ℝ} (hr : 0 < r) (hc : c ≠ 0
       atTop (𝓝 r) by simpa only [one_mul, mul_one, Pi.mul_apply] using product).congr'
   filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have count := code_count_succ_pos n
+  have count := zz06 n
   have ep : 0 < ((n : ℝ) + 1) ^ p := Real.rpow_pos_of_pos (by positivity) _
   have em : 0 < (n : ℝ) ^ p := Real.rpow_pos_of_pos hnR _
   simp only [b, treeTerm, Nat.cast_add, Nat.cast_one, pow_succ r n,
@@ -4722,7 +4555,7 @@ private theorem integral_fourier_mode (k : ℤ) :
 
 /-- The nonnegative Fourier coefficient of an absolutely convergent exponential series
 is its coefficient at that index. -/
-theorem fourierCoeffOn_of_summable_modes {c : ℕ → ℂ} (s : Summable (fun k => ‖c k‖)) (n : ℕ) :
+theorem zz0r {c : ℕ → ℂ} (s : Summable (fun k => ‖c k‖)) (n : ℕ) :
     fourierCoeffOn positive_period
       (fun t => ∑' k : ℕ, c k * Complex.exp ((k : ℂ) * I * (t : ℂ))) n = c n := by
   classical
@@ -4786,7 +4619,7 @@ theorem complexTreeSeries_fourier_coeff (n : ℕ) :
         ((codeFamily n).card : ℂ) * (treeRadius : ℂ) ^ n := by
   let c (k : ℕ) := ((codeFamily k).card : ℂ) * (treeRadius : ℂ) ^ k
   have real : Summable (treeTerm treeRadius) :=
-    boundary_real_summable tree_radius_pos.le tree_series_normalized_at_radius.le
+    zz04 tree_radius_pos.le tree_series_normalized_at_radius.le
   have sn : Summable (fun k => ‖c k‖) := by
     have same (k : ℕ) : ‖c k‖ = treeTerm treeRadius k := by
       simp [c, treeTerm, norm_pow, Complex.norm_real, Real.norm_of_nonneg tree_radius_pos.le]
@@ -4794,12 +4627,12 @@ theorem complexTreeSeries_fourier_coeff (n : ℕ) :
   have eq (t : ℝ) :
       complexTreeSeries ((treeRadius : ℂ) * Complex.exp (I * (t : ℂ))) =
         ∑' k : ℕ, c k * Complex.exp ((k : ℂ) * I * (t : ℂ)) := by
-    rw [complexTreeSeries_eq]
+    rw [zz0t]
     apply tsum_congr
     intro k
     simp only [c, mul_pow, ← mul_assoc, ← Complex.exp_nat_mul]
   rw [funext eq]
-  exact BoundaryFourierDecay.fourierCoeffOn_of_summable_modes sn n
+  exact BoundaryFourierDecay.zz0r sn n
 
 end PowerTowerRootCode
 
@@ -4812,7 +4645,7 @@ private noncomputable def criticalRoot (z : ℂ) : ℂ := z ^ (1 / 2 : ℂ)
 
 private theorem criticalRoot_sq (z : ℂ) : (criticalRoot z) ^ 2 = z := cpow_half_sq z
 
-private theorem criticalRoot_zero : criticalRoot 0 = 0 := by
+private theorem zz0w : criticalRoot 0 = 0 := by
   exact Complex.zero_cpow (by norm_num)
 
 private theorem criticalRoot_continuousAt_zero : ContinuousAt criticalRoot 0 := by
@@ -4845,7 +4678,7 @@ private theorem inward_closed_re_pos {z : ℂ}
 
 /-- The analytic square-root form remains valid on the closed convergence disk near the
 critical point, by continuity from its interior. -/
-theorem complexTreeSeries_squareRoot_closed_sheet :
+theorem zz0z :
     ∃ δ > 0, ∃ F : ℂ → ℂ, AnalyticAt ℂ F 0 ∧ F 0 = 1 ∧ deriv F 0 ≠ 0 ∧
       ∀ t ∈ Metric.ball (0 : ℂ) δ ∩ Metric.closedBall (treeRadius : ℂ) treeRadius,
         complexTreeSeries ((treeRadius : ℂ) - t) = F (criticalRoot t) := by
@@ -4853,7 +4686,7 @@ theorem complexTreeSeries_squareRoot_closed_sheet :
   have hFc : ∀ᶠ y in 𝓝 0, ContinuousAt F y := aF.eventually_continuousAt
   have key : ∀ᶠ t in 𝓝 0, ContinuousAt F (criticalRoot t) := by
     have hc : Tendsto criticalRoot (𝓝 0) (𝓝 0) := by
-      simpa only [criticalRoot_zero] using criticalRoot_continuousAt_zero.tendsto
+      simpa only [zz0w] using criticalRoot_continuousAt_zero.tendsto
     exact hc.eventually hFc
   have near : {t : ℂ | ContinuousAt F (criticalRoot t)} ∈ 𝓝 0 := key
   obtain ⟨ε, εp, fe⟩ := Metric.mem_nhds_iff.mp near
@@ -4890,10 +4723,10 @@ theorem complexTreeSeries_boundary_remainder :
       ∀ t ∈ Metric.ball (0 : ℂ) δ ∩ Metric.closedBall (treeRadius : ℂ) treeRadius,
         complexTreeSeries ((treeRadius : ℂ) - t) =
           1 + c * criticalRoot t + a * t + (criticalRoot t) ^ 3 * G (criticalRoot t) := by
-  obtain ⟨d, dp, F, aF, F0, Fn, sheet⟩ := complexTreeSeries_squareRoot_closed_sheet
+  obtain ⟨d, dp, F, aF, F0, Fn, sheet⟩ := zz0z
   obtain ⟨G, Ga, tay⟩ := aF.exists_eventuallyEq_sum_add_pow_mul 3
   have at0 : Tendsto criticalRoot (𝓝 (0 : ℂ)) (𝓝 0) := by
-    simpa only [criticalRoot_zero] using criticalRoot_continuousAt_zero.tendsto
+    simpa only [zz0w] using criticalRoot_continuousAt_zero.tendsto
   have nice := at0.eventually tay
   have near : {t : ℂ | F (criticalRoot t) =
       (∑ i ∈ Finset.range 3, ((criticalRoot t) ^ i / (i.factorial : ℂ)) • iteratedDeriv i F 0) +
@@ -5002,7 +4835,7 @@ theorem criticalRemainder_local_bounds {G : ℂ → ℂ} (a : AnalyticAt ℂ G 0
   let M := ‖G 0‖ + ‖deriv G 0‖ + ‖deriv (deriv G) 0‖ + 1
   have M0 : 0 < M := by unfold M; positivity
   have lim : Tendsto criticalRoot (𝓝 (0 : ℂ)) (𝓝 0) := by
-    simpa only [criticalRoot_zero] using criticalRoot_continuousAt_zero.tendsto
+    simpa only [zz0w] using criticalRoot_continuousAt_zero.tendsto
   have nl : Tendsto (fun z => ‖criticalRoot z‖) (𝓝 (0 : ℂ)) (𝓝 0) := by
     simpa [Function.comp_def] using continuous_norm.continuousAt.tendsto.comp lim
   have ng0 := (a.continuousAt.norm.tendsto.eventually_le_const (show ‖G 0‖ < M by
@@ -5075,27 +4908,6 @@ lemma choose_eq_prod_range_complex (α : ℂ) (n : ℕ) :
   have hne : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
   field_simp [hne]
   simpa [mul_comm] using hfac
-
-lemma GammaSeq_ne_zero_complex {α : ℂ} (hα : ∀ m : ℕ, α ≠ -m)
-    {n : ℕ} (hn : n ≠ 0) : Complex.GammaSeq α n ≠ 0 := by
-  have hfact : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-  have hncast : (n : ℂ) ≠ 0 := by exact_mod_cast hn
-  have hnpow : (n : ℂ)^α ≠ 0 := by
-    rw [Complex.cpow_ne_zero_iff]
-    exact Or.inl hncast
-  have hαn : α + n ≠ 0 := by
-    intro h
-    exact hα n (eq_neg_of_add_eq_zero_left h)
-  have hprod : (∏ j ∈ Finset.range n, (α + j)) ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]
-    intro j hj hzero
-    exact hα j (eq_neg_of_add_eq_zero_left hzero)
-  have hGs : Complex.GammaSeq α n =
-      (n : ℂ)^α * (n.factorial : ℂ) /
-        ((∏ j ∈ Finset.range n, (α + j)) * (α + n)) := by
-    simp [Complex.GammaSeq, Finset.prod_range_succ]
-  rw [hGs]
-  exact div_ne_zero (mul_ne_zero hnpow hfact) (mul_ne_zero hprod hαn)
 
 lemma choose_eq_cpow_div_gammaSeq_complex {α : ℂ} (hα : ∀ m : ℕ, α ≠ -m)
     {n : ℕ} (hn : n ≠ 0) :
@@ -5227,18 +5039,18 @@ private noncomputable def boundaryPoint (θ : ℝ) : ℂ :=
 private noncomputable def boundaryInward (θ : ℝ) : ℂ :=
   (treeRadius : ℂ) - boundaryPoint θ
 
-private theorem boundaryPoint_norm (θ : ℝ) : ‖boundaryPoint θ‖ = treeRadius := by
+private theorem zz08 (θ : ℝ) : ‖boundaryPoint θ‖ = treeRadius := by
   simp [boundaryPoint, Complex.norm_exp, Complex.mul_re, Real.norm_of_nonneg tree_radius_pos.le]
 
 private theorem boundaryPoint_closed (θ : ℝ) :
     boundaryPoint θ ∈ Metric.closedBall (0 : ℂ) treeRadius := by
-  simp [Metric.mem_closedBall, dist_zero_right, boundaryPoint_norm]
+  simp [Metric.mem_closedBall, dist_zero_right, zz08]
 
 private theorem boundaryInward_closed (θ : ℝ) :
     boundaryInward θ ∈ Metric.closedBall (treeRadius : ℂ) treeRadius := by
-  simp [Metric.mem_closedBall, dist_eq_norm, boundaryInward, boundaryPoint_norm]
+  simp [Metric.mem_closedBall, dist_eq_norm, boundaryInward, zz08]
 
-private theorem boundaryPoint_hasDerivAt (θ : ℝ) :
+private theorem zz0u (θ : ℝ) :
     HasDerivAt boundaryPoint (boundaryPoint θ * I) θ := by
   have h := (Complex.hasDerivAt_exp (I * (θ : ℂ))).comp (θ : ℂ)
     ((hasDerivAt_id (θ : ℂ)).const_mul I)
@@ -5246,18 +5058,18 @@ private theorem boundaryPoint_hasDerivAt (θ : ℝ) :
   change HasDerivAt boundaryPoint _ θ at f
   simpa [boundaryPoint, mul_assoc] using f
 
-private theorem boundaryInward_hasDerivAt (θ : ℝ) :
+private theorem zz05 (θ : ℝ) :
     HasDerivAt boundaryInward (-(boundaryPoint θ * I)) θ :=
-  (boundaryPoint_hasDerivAt θ).const_sub _
+  (zz0u θ).const_sub _
 
 private theorem boundaryInward_hasDerivAt_twice (θ : ℝ) :
     HasDerivAt (fun x => -(boundaryPoint x * I)) (boundaryPoint θ) θ := by
-  have f := ((boundaryPoint_hasDerivAt θ).mul_const I).neg
+  have f := ((zz0u θ).mul_const I).neg
   have val : -((boundaryPoint θ * I) * I) = boundaryPoint θ := by simp [mul_assoc, I_mul_I]
   change HasDerivAt (fun x => -(boundaryPoint x * I)) (-((boundaryPoint θ * I) * I)) θ at f
   rwa [val] at f
 
-private theorem boundaryInward_zero : boundaryInward 0 = 0 := by
+private theorem zz0a : boundaryInward 0 = 0 := by
   simp [boundaryInward, boundaryPoint]
 
 private theorem boundaryPoint_periodic : Function.Periodic boundaryPoint (2 * Real.pi) := by
@@ -5303,8 +5115,8 @@ corresponding estimate near one period by translation. -/
 theorem boundaryInward_linear_norm :
     ∀ᶠ θ in 𝓝[≠] (0 : ℝ),
       treeRadius / 2 * |θ| ≤ ‖boundaryInward θ‖ ∧ ‖boundaryInward θ‖ ≤ 2 * treeRadius * |θ| := by
-  have h := (hasDerivAt_iff_tendsto_slope.mp (boundaryInward_hasDerivAt 0)).norm
-  have hn : ‖-(boundaryPoint 0 * I)‖ = treeRadius := by simp [norm_mul, boundaryPoint_norm]
+  have h := (hasDerivAt_iff_tendsto_slope.mp (zz05 0)).norm
+  have hn : ‖-(boundaryPoint 0 * I)‖ = treeRadius := by simp [norm_mul, zz08]
   rw [hn] at h
   have hp := tree_radius_pos
   filter_upwards [h.eventually_const_le (show treeRadius / 2 < treeRadius by linarith),
@@ -5312,7 +5124,7 @@ theorem boundaryInward_linear_norm :
   have hz : θ ≠ 0 := by simpa using hn
   have ha := abs_pos.mpr hz
   have slope_norm : ‖slope boundaryInward 0 θ‖ = ‖boundaryInward θ‖ / |θ| := by
-    simp [slope_def_module, boundaryInward_zero, norm_smul, norm_inv, Real.norm_eq_abs, div_eq_mul_inv, mul_comm]
+    simp [slope_def_module, zz0a, norm_smul, norm_inv, Real.norm_eq_abs, div_eq_mul_inv, mul_comm]
   rw [slope_norm] at lo hi
   exact ⟨(le_div_iff₀ ha).mp lo, (div_le_iff₀ ha).mp hi⟩
 
@@ -5328,7 +5140,7 @@ private noncomputable def tiltedTreeCoeff (n : ℕ) : ℂ :=
 
 /-- An inverse-square error against the leading square-root model suffices for the
 asymptotic count, the adjacent ratio, and the canonical tower graph conclusion. -/
-theorem canonical_convergence_of_squareRoot_coefficients {K : ℂ} {M : ℝ} (hK : K ≠ 0)
+theorem zz0n {K : ℂ} {M : ℝ} (hK : K ≠ 0)
     (error : ∀ᶠ n : ℕ in atTop, (n : ℝ) ^ 2 *
       ‖tiltedTreeCoeff n - K * BoundarySqrtModel.sqrtModelCoeff n‖ ≤ M) :
     type_of% @OMA.S_mo_324203.main := by
@@ -5392,7 +5204,7 @@ private noncomputable def boundaryResidual (c : ℂ) (θ : ℝ) : ℂ :=
   complexTreeSeries (boundaryPoint θ) - c * criticalRoot (boundaryInward θ)
 
 private theorem boundaryPoint_continuous : Continuous boundaryPoint :=
-  continuous_iff_continuousAt.mpr (fun x => (boundaryPoint_hasDerivAt x).continuousAt)
+  continuous_iff_continuousAt.mpr (fun x => (zz0u x).continuousAt)
 
 private theorem boundaryInward_continuous : Continuous boundaryInward :=
   continuous_const.sub boundaryPoint_continuous
@@ -5408,7 +5220,7 @@ private theorem boundaryResidual_eq_near {d : ℝ} (dp : 0 < d) {c a : ℂ} {G :
     boundaryResidual c =ᶠ[𝓝 0] fun θ => 1 + a * boundaryInward θ + criticalRemainder G (boundaryInward θ) := by
   have lim : Tendsto boundaryInward (𝓝 (0 : ℝ)) (𝓝 (0 : ℂ)) := by
     have b : ContinuousAt boundaryInward (0 : ℝ) := boundaryInward_continuous.continuousAt
-    simpa only [boundaryInward_zero] using b.tendsto
+    simpa only [zz0a] using b.tendsto
   filter_upwards [lim.eventually (Metric.ball_mem_nhds (0 : ℂ) dp)] with θ hθ
   have eq := expansion (boundaryInward θ) ⟨hθ, boundaryInward_closed θ⟩
   rw [show (treeRadius : ℂ) - boundaryInward θ = boundaryPoint θ by unfold boundaryInward; ring] at eq
@@ -5431,7 +5243,7 @@ private theorem boundaryInward_slit_near_zero :
 private theorem boundaryResidual_contDiffAt {c : ℂ} {θ : ℝ}
     (hθ : θ ∈ Ioo (0 : ℝ) (2 * Real.pi)) : ContDiffAt ℝ 2 (boundaryResidual c) θ := by
   obtain ⟨f, fa, he⟩ := analytic_continuation_off_positive_radius
-    (boundaryPoint_norm θ) (boundaryPoint_ne_positive hθ)
+    (zz08 θ) (boundaryPoint_ne_positive hθ)
   have fcd : ContDiffAt ℝ 2 f (boundaryPoint θ) := (fa.contDiffAt (n := 2)).restrict_scalars ℝ
   have bcd : ContDiffAt ℝ 2 boundaryPoint θ := by
     have a : AnalyticAt ℂ (fun z : ℂ => (treeRadius : ℂ) * Complex.exp (I * z)) (θ : ℂ) :=
@@ -5454,7 +5266,7 @@ private theorem boundaryResidual_contDiffAt {c : ℂ} {θ : ℝ}
   filter_upwards [lim.eventually he] with x hx
   simp [boundaryResidual, hx]
 
-private theorem boundaryRemainder_local {G : ℂ → ℂ} (Ga : AnalyticAt ℂ G 0) :
+private theorem zz0k {G : ℂ → ℂ} (Ga : AnalyticAt ℂ G 0) :
     ∃ M > 0, ∀ᶠ θ in 𝓝[≠] (0 : ℝ),
       ‖criticalRemainder G (boundaryInward θ)‖ ≤ M * ‖criticalRoot (boundaryInward θ)‖ ^ 3 ∧
       HasDerivAt (fun x => criticalRemainder G (boundaryInward x))
@@ -5467,12 +5279,12 @@ private theorem boundaryRemainder_local {G : ℂ → ℂ} (Ga : AnalyticAt ℂ G
   refine ⟨M, M0, ?_⟩
   have lim : Tendsto boundaryInward (𝓝 (0 : ℝ)) (𝓝 (0 : ℂ)) := by
     have b : ContinuousAt boundaryInward (0 : ℝ) := boundaryInward_continuous.continuousAt
-    simpa only [boundaryInward_zero] using b.tendsto
+    simpa only [zz0a] using b.tendsto
   have near : ∀ᶠ θ in 𝓝[≠] (0 : ℝ), boundaryInward θ ∈ Metric.ball (0 : ℂ) η :=
     (lim.eventually (Metric.ball_mem_nhds (0 : ℂ) ηpos)).filter_mono nhdsWithin_le_nhds
   filter_upwards [near, boundaryInward_slit_near_zero] with θ ht hs
   obtain ⟨d1, d2, e0, e1, e2⟩ := main (boundaryInward θ) ht hs
-  have t := boundaryInward_hasDerivAt θ
+  have t := zz05 θ
   refine ⟨e0, ?_, ?_, e1, e2⟩
   · simpa [Function.comp_def, smul_eq_mul] using
       HasFDerivAt.comp_hasDerivAt θ d1.complexToReal_fderiv t
@@ -5489,7 +5301,7 @@ namespace PowerTowerRootCode
 private noncomputable def inwardDerivative (θ : ℝ) : ℂ := -(boundaryPoint θ * I)
 
 private theorem inwardDerivative_norm (θ : ℝ) : ‖inwardDerivative θ‖ = treeRadius := by
-  simp [inwardDerivative, boundaryPoint_norm]
+  simp [inwardDerivative, zz08]
 
 private theorem inwardDerivative_continuous : Continuous inwardDerivative :=
   (boundaryPoint_continuous.mul continuous_const).neg
@@ -5497,18 +5309,18 @@ private theorem inwardDerivative_continuous : Continuous inwardDerivative :=
 private theorem angularRoot_lim :
     Tendsto (fun θ : ℝ => ‖criticalRoot (boundaryInward θ)‖) (𝓝 0) (𝓝 0) := by
   have root : ContinuousAt (fun θ : ℝ => criticalRoot (boundaryInward θ)) 0 :=
-    (show ContinuousAt criticalRoot (boundaryInward 0) by rw [boundaryInward_zero]; exact
+    (show ContinuousAt criticalRoot (boundaryInward 0) by rw [zz0a]; exact
       criticalRoot_continuousAt_zero).comp boundaryInward_continuous.continuousAt
-  simpa only [boundaryInward_zero, criticalRoot_zero, norm_zero] using root.norm.tendsto
+  simpa only [zz0a, zz0w, norm_zero] using root.norm.tendsto
 
 private theorem angularCubic_regular_at_zero {G : ℂ → ℂ} (Ga : AnalyticAt ℂ G 0) :
     HasDerivAt (fun θ => criticalRemainder G (boundaryInward θ)) 0 0 ∧
     ContinuousAt (deriv (fun θ => criticalRemainder G (boundaryInward θ))) 0 := by
   let w (θ : ℝ) := criticalRemainder G (boundaryInward θ)
-  have w0 : w 0 = 0 := by simp [w, criticalRemainder, boundaryInward_zero, criticalRoot_zero]
+  have w0 : w 0 = 0 := by simp [w, criticalRemainder, zz0a, zz0w]
   let r := treeRadius
   have r0 : 0 < r := tree_radius_pos
-  obtain ⟨M, M0, hM⟩ := boundaryRemainder_local Ga
+  obtain ⟨M, M0, hM⟩ := zz0k Ga
   have slopeBound : ∀ᶠ θ in 𝓝[≠] (0 : ℝ),
       ‖slope w 0 θ‖ ≤ (M * (2 * r)) * ‖criticalRoot (boundaryInward θ)‖ := by
     filter_upwards [hM, boundaryInward_linear_norm, self_mem_nhdsWithin] with θ a b hθ
@@ -5543,7 +5355,7 @@ private theorem angularCubic_regular_at_zero {G : ℂ → ℂ} (Ga : AnalyticAt 
     filter_upwards [hM] with θ h
     have eq := h.2.1.deriv
     change deriv w θ = _ at eq
-    rw [eq, norm_mul, norm_neg, norm_mul, boundaryPoint_norm, norm_I, mul_one]
+    rw [eq, norm_mul, norm_neg, norm_mul, zz08, norm_I, mul_one]
     exact (mul_le_mul_of_nonneg_right h.2.2.2.1 r0.le).trans_eq (by ring)
   exact squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) drop
     (by simpa using lim_v.const_mul (2*M*r))
@@ -5560,16 +5372,16 @@ theorem boundaryResidual_regular_at_zero {d : ℝ} (dp : 0 < d) {c a : ℂ} {G :
   let w (θ : ℝ) := criticalRemainder G (boundaryInward θ)
   have e := boundaryResidual_eq_near dp expansion
   obtain ⟨hd, hc⟩ := angularCubic_regular_at_zero Ga
-  have d0 := (((boundaryInward_hasDerivAt 0).const_mul a).const_add 1).add hd
+  have d0 := (((zz05 0).const_mul a).const_add 1).add hd
   have residual0 : HasDerivAt (boundaryResidual c) (a * inwardDerivative 0) 0 := by
     simpa [inwardDerivative] using d0.congr_of_eventuallyEq e
   refine ⟨residual0, continuousAt_iff_punctured_nhds.mpr ?_⟩
   rw [residual0.deriv]
-  obtain ⟨M, M0, hw⟩ := boundaryRemainder_local Ga
+  obtain ⟨M, M0, hw⟩ := zz0k Ga
   have eq : deriv (boundaryResidual c) =ᶠ[𝓝[≠] 0]
       fun θ => a * inwardDerivative θ + deriv w θ := by
     filter_upwards [e.deriv.filter_mono nhdsWithin_le_nhds, hw] with θ he hw
-    have dθ := (((boundaryInward_hasDerivAt θ).const_mul a).const_add 1).add hw.2.1
+    have dθ := (((zz05 θ).const_mul a).const_add 1).add hw.2.1
     have d := dθ.deriv
     change deriv (fun θ => 1 + a * boundaryInward θ + criticalRemainder G (boundaryInward θ)) θ = _ at d
     rw [he, d]
@@ -5602,10 +5414,10 @@ private theorem boundaryResidual_second_eq {d : ℝ} (dp : 0 < d) {c a : ℂ} {G
           criticalRemainderFirst G (boundaryInward θ) * boundaryPoint θ) := by
   let w (θ : ℝ) := criticalRemainder G (boundaryInward θ)
   have e := boundaryResidual_eq_near dp expansion
-  obtain ⟨M, M0, hM⟩ := boundaryRemainder_local Ga
+  obtain ⟨M, M0, hM⟩ := zz0k Ga
   have eq : deriv (boundaryResidual c) =ᶠ[𝓝[≠] 0] fun θ => a * inwardDerivative θ + deriv w θ := by
     filter_upwards [e.deriv.filter_mono nhdsWithin_le_nhds, hM] with θ he hm
-    have d := (((boundaryInward_hasDerivAt θ).const_mul a).const_add 1).add hm.2.1
+    have d := (((zz05 θ).const_mul a).const_add 1).add hm.2.1
     have de := d.deriv
     change deriv (fun θ => 1 + a * boundaryInward θ + criticalRemainder G (boundaryInward θ)) θ = _ at de
     rw [he, de]
@@ -5638,7 +5450,7 @@ theorem boundaryResidual_second_bound_at_zero {d : ℝ} (dp : 0 < d) {c a : ℂ}
         1 + c * criticalRoot t + a * t + (criticalRoot t) ^ 3 * G (criticalRoot t)) :
     ∃ B C : ℝ, 0 ≤ B ∧ 0 ≤ C ∧ ∀ᶠ θ in 𝓝[≠] (0 : ℝ),
       ‖deriv (deriv (boundaryResidual c)) θ‖ ≤ B + C * |θ| ^ (-(1/2) : ℝ) := by
-  obtain ⟨M, M0, hM⟩ := boundaryRemainder_local Ga
+  obtain ⟨M, M0, hM⟩ := zz0k Ga
   let r := treeRadius
   have r0 : 0 < r := tree_radius_pos
   let B := ‖a‖ * r + 2 * M * r
@@ -5673,7 +5485,7 @@ theorem boundaryResidual_second_bound_at_zero {d : ℝ} (dp : 0 < d) {c a : ℂ}
        ‖criticalRemainderFirst G (boundaryInward θ) * boundaryPoint θ‖) :=
       (norm_add_le _ _).trans (add_le_add_right (norm_add_le _ _) _)
     _ ≤ ‖a‖ * r + (((9/4 : ℝ) * M / v) * r ^ 2 + (2*M*v) * r) := by
-      simp only [norm_mul, norm_pow, boundaryPoint_norm, inwardDerivative_norm]
+      simp only [norm_mul, norm_pow, zz08, inwardDerivative_norm]
       exact add_le_add_right (add_le_add
         (mul_le_mul_of_nonneg_right hm.2.2.2.2 (sq_nonneg r))
         (mul_le_mul_of_nonneg_right hm.2.2.2.1 r0.le)) _
@@ -5706,7 +5518,7 @@ private theorem angular_continuousAt_period {f : ℝ → ℂ} {T : ℝ} (p : Fun
   have hcomp := ContinuousAt.comp (f := fun x : ℝ => x - T) hc hs
   simpa only [Function.comp_def, eq] using hcomp
 
-private theorem intervalIntegrable_of_open_majorant {f : ℝ → ℂ} {g : ℝ → ℝ} {a b : ℝ}
+private theorem zz0l {f : ℝ → ℂ} {g : ℝ → ℝ} {a b : ℝ}
     (ab : a ≤ b) (cf : ContinuousOn f (Ioo a b)) (ig : IntervalIntegrable g volume a b)
     (h : ∀ x ∈ Ioo a b, ‖f x‖ ≤ g x) : IntervalIntegrable f volume a b := by
   rw [intervalIntegrable_iff_integrableOn_Ioo_of_le ab] at ig ⊢
@@ -5733,7 +5545,7 @@ private theorem residual_integrable_second {f : ℝ → ℂ} {T B C : ℝ} (Tp :
       ‖g x‖ ≤ B + C * |x| ^ (-(1/2) : ℝ) :=
     hδ ⟨by simpa [Metric.mem_ball, Real.dist_eq] using hx, by simpa using hne⟩
   have leftInt : IntervalIntegrable g volume 0 ε := by
-    apply intervalIntegrable_of_open_majorant εp.le (cf.mono ?_) model
+    apply zz0l εp.le (cf.mono ?_) model
     · intro x hx
       rw [show m x = B + C * |x| ^ (-(1/2) : ℝ) by rw [abs_of_pos hx.1] ]
       exact near x (ne_of_gt hx.1) (by rw [abs_of_pos hx.1]; exact hx.2.trans εδ)
@@ -5746,7 +5558,7 @@ private theorem residual_integrable_second {f : ℝ → ℂ} {T B C : ℝ} (Tp :
   have rightInt : IntervalIntegrable g volume (T - ε) T := by
     have reflected : IntervalIntegrable (fun x => m (T - x)) volume (T - ε) T := by
       simpa only [sub_zero] using (model.comp_sub_left T).symm
-    apply intervalIntegrable_of_open_majorant right.le (cf.mono ?_) reflected
+    apply zz0l right.le (cf.mono ?_) reflected
     · intro x hx
       have per := angular_deriv_periodic (angular_deriv_periodic p) (x - T)
       change g (x - T + T) = g (x - T) at per
@@ -5836,7 +5648,7 @@ theorem sqrtModel_fourier_coeff (n : ℕ) :
     intro k
     simp only [← Complex.exp_nat_mul, mul_assoc]
   rw [funext eq]
-  exact BoundaryFourierDecay.fourierCoeffOn_of_summable_modes sqrtModelCoeff_summable_norm n
+  exact BoundaryFourierDecay.zz0r sqrtModelCoeff_summable_norm n
 
 end BoundarySqrtModel
 
@@ -5903,7 +5715,7 @@ theorem convergence : type_of% @OMA.S_mo_324203.main := by
   obtain ⟨d, dp, c, a, cn, G, Ga, expansion⟩ := complexTreeSeries_boundary_remainder
   obtain ⟨M, hM⟩ := boundaryResidual_fourier_decay dp Ga expansion
   have rn : (treeRadius : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr tree_radius_pos.ne'
-  apply canonical_convergence_of_squareRoot_coefficients
+  apply zz0n
     (mul_ne_zero cn (criticalRoot_ne rn)) (M := M)
   filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
   rw [← boundaryResidual_fourier_coeff c n]

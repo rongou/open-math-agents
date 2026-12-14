@@ -4,7 +4,7 @@ import Mathlib
 -- Credit: @Rexarrior
 -- Uses: @artemmaksov PR #52639 (fixed-prime and square-tail estimates),
 -- @kaleidoKurt (maximal-block and budget estimates), and Jared Whalen's
--- shift_carry lemma in R3.H2.R1.H2.R2.H3.R1.H2.R1.H2.R1.H1.R2.
+-- sc lemma in R3.H2.R1.H2.R2.H3.R1.H2.R1.H2.R1.H1.R2.
 /-!
 Agent: OpenResearch | Codex
 Model: GPT-6.2 Astra high
@@ -12,12 +12,12 @@ The disjoint-window quotient recovers each progression index from a bad site.
 For a divisor p of the site, translating by i < p preserves each active carry.
 The repeated-prime bound works for all p once its unused lower cutoff is removed.
 -/
-namespace ProgressionRepeated
+namespace P
 open Finset
 open scoped Classical
 
 /-- Reducing one less than a multiple gives the largest available residue. -/
-theorem pred_mod {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hd : a ∣ b) :
+theorem pm {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hd : a ∣ b) :
     (b-1) % a = a-1 := by
   have h := Nat.mod_add_mod (b-1) a 1
   rw [Nat.sub_add_cancel hb, Nat.dvd_iff_mod_eq_zero.mp hd] at h
@@ -26,7 +26,7 @@ theorem pred_mod {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hd : a ∣ b) :
   rw [Nat.mod_eq_of_lt (show (b-1)%a+1 < a by omega)] at h
   omega
 
-theorem maximal_block {p n T j : ℕ} (hp : p.Prime)
+theorem mb {p n T j : ℕ} (hp : p.Prime)
     (block : n / (p^T)^j % (p^T) = p^T - 1) :
     T ≤ n.centralBinom.factorization p := by
   let b := T*j
@@ -42,7 +42,7 @@ theorem maximal_block {p n T j : ℕ} (hp : p.Prime)
     have dv := Nat.pow_dvd_pow p (show i+1 ≤ T by omega)
     have hmod : n / p^b % p^(i+1) = p^(i+1)-1 := by
       rw [← Nat.mod_mod_of_dvd (n / p^b) dv, hblock]
-      exact pred_mod (Nat.pow_pos hp.pos) (Nat.pow_pos hp.pos) dv
+      exact pm (Nat.pow_pos hp.pos) (Nat.pow_pos hp.pos) dv
     have two : 2 ≤ p^(i+1) := by
       rw [pow_succ]
       exact hp.two_le.trans (Nat.le_mul_of_pos_left p (Nat.pow_pos hp.pos))
@@ -55,7 +55,7 @@ theorem maximal_block {p n T j : ℕ} (hp : p.Prime)
     change b+(a+1) = b+(b'+1) at h
     omega
 
-theorem power_gain (a j : ℕ) :
+theorem pg (a j : ℕ) :
     a^(j+1)+(j+1)*a^j ≤ (a+1)^(j+1) := by
   induction j with
   | zero => simp
@@ -66,7 +66,7 @@ theorem power_gain (a j : ℕ) :
     rw [pow_succ a (j+1), pow_succ a j]
     nlinarith [Nat.zero_le ((j+1)*a^j)]
 
-theorem double_bound {C N x a b : ℕ} (hx : x ≤ a+b)
+theorem db {C N x a b : ℕ} (hx : x ≤ a+b)
     (ha : 2*C*a ≤ N) (hb : 2*C*b ≤ N) : C*x ≤ N := by
   apply Nat.le_of_mul_le_mul_left _ (by decide : 0 < 2)
   calc
@@ -76,7 +76,7 @@ theorem double_bound {C N x a b : ℕ} (hx : x ≤ a+b)
     _ = 2*N := (two_mul _).symm
 
 /-- The interval (N/(j+1), N/j] has enough space for all multiples of (j+1)^2. -/
-private theorem square_step (N j : ℕ) (hj : 0 < j) :
+theorem sp (N j : ℕ) (hj : 0 < j) :
     N/(j+1) + N/(j+1)^2 ≤ N/j := by
   apply (Nat.le_div_iff_mul_le hj).mpr
   have h:=Nat.div_mul_le_self (N/(j+1)) (j+1)
@@ -84,18 +84,18 @@ private theorem square_step (N j : ℕ) (hj : 0 < j) :
   have h' := Nat.div_mul_le_self N (j+1)
   nlinarith only [h,h',Nat.zero_le (N/(j+1)^2)]
 
-private theorem square_telescope (N T l : ℕ) (hT : 0 < T) :
+theorem st (N T l : ℕ) (hT : 0 < T) :
     (∑ j ∈ range l, N/(T+j+1)^2) + N/(T+l) ≤ N/T := by
   induction l with
   | zero => simp
   | succ l ih =>
     rw [sum_range_succ]
-    have step:=square_step N (T+l) (by omega)
+    have step:=sp N (T+l) (by omega)
     rw [show T+(l+1)=T+l+1 by omega]
     omega
 
 /-- Specialized to a single positive site: the large-square tail costs at most X/T. -/
-private theorem square_sites (X T : ℕ) (hT : 0 < T) :
+theorem ss (X T : ℕ) (hT : 0 < T) :
     ∃ E : Finset ℕ, E.card ≤ X/T ∧ ∀ x < X, 0 < x → ∀ p > T, p^2 ∣ x → x ∈ E := by
   let line := fun j : ℕ => (Icc 1 (X/(T+j+1)^2)).image ((T+j+1)^2 * ·)
   refine ⟨(range X).biUnion line, ?_, ?_⟩
@@ -104,7 +104,7 @@ private theorem square_sites (X T : ℕ) (hT : 0 < T) :
       _ ≤ ∑ j ∈ range X, X/(T+j+1)^2 := sum_le_sum fun j _ => by
         simpa [line, Nat.card_Icc] using
           (card_image_le (s := Icc 1 (X/(T+j+1)^2)) (f := ((T+j+1)^2 * ·)))
-      _ ≤ X/T := (Nat.le_add_right _ _).trans (square_telescope X T X hT)
+      _ ≤ X/T := (Nat.le_add_right _ _).trans (st X T X hT)
   · intro x hx hpos p hp hd
     have pp := Nat.le_of_dvd hpos ((dvd_pow_self p (by decide : 2 ≠ 0)).trans hd)
     let j := p-(T+1)
@@ -115,15 +115,15 @@ private theorem square_sites (X T : ℕ) (hT : 0 < T) :
     exact mem_image.mpr ⟨x/p^2, mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd hpos hd) (pow_pos (by omega : 0 < p) 2),
       Nat.div_le_div_right hx.le⟩, (Nat.mul_comm ..).trans (Nat.div_mul_cancel hd)⟩
 
-private def Omits (q j n : ℕ) : Prop := ∀ i < j, n / q^i % q ≠ q-1
+def O (q j n : ℕ) : Prop := ∀ i < j, n / q^i % q ≠ q-1
 
-private theorem omitting_count {q : ℕ} (hq : 2 ≤ q) (j d : ℕ) :
-    ((range (d*q^j)).filter (Omits q j)).card ≤ d*(q-1)^j := by
+theorem oc {q : ℕ} (hq : 2 ≤ q) (j d : ℕ) :
+    ((range (d*q^j)).filter (O q j)).card ≤ d*(q-1)^j := by
   induction j with
-  | zero => simpa only [pow_zero, Nat.mul_one, card_range] using card_filter_le (range d) (Omits q 0)
+  | zero => simpa only [pow_zero, Nat.mul_one, card_range] using card_filter_le (range d) (O q 0)
   | succ j ih =>
-    let prev := (range (d*q^j)).filter (Omits q j)
-    have bound : ((range (d*q^(j+1))).filter (Omits q (j+1))).card ≤
+    let prev := (range (d*q^j)).filter (O q j)
+    have bound : ((range (d*q^(j+1))).filter (O q (j+1))).card ≤
         (prev ×ˢ range (q-1)).card := by
       apply card_le_card_of_injOn (fun n : ℕ => (n/q, n%q))
       · intro n hn
@@ -147,7 +147,7 @@ private theorem omitting_count {q : ℕ} (hq : 2 ≤ q) (j d : ℕ) :
     rw [card_product, card_range] at bound
     exact bound.trans (by simpa only [pow_succ, Nat.mul_assoc] using Nat.mul_le_mul_right (q-1) ih)
 
-private theorem few_carries {p : ℕ} (hp : p.Prime) (T C : ℕ) (ht : T ≠ 0) :
+theorem fc {p : ℕ} (hp : p.Prime) (T C : ℕ) (ht : T ≠ 0) :
     ∃ L : ℕ, ∀ N ≥ L, C * ((range N).filter (fun n => n.centralBinom.factorization p < T)).card ≤ N := by
   let q := p^T
   have hq : 2 ≤ q := by
@@ -155,7 +155,7 @@ private theorem few_carries {p : ℕ} (hp : p.Prime) (T C : ℕ) (ht : T ≠ 0) 
     exact hp.two_le.trans (by simpa [q, pow_succ] using Nat.le_mul_of_pos_left p (Nat.pow_pos (n:=k) hp.pos))
   let j := 2*C*(q-1)+1
   have ratio : 2*C*(q-1)^j ≤ q^j := by
-    have h := power_gain (q-1) (2*C*(q-1))
+    have h := pg (q-1) (2*C*(q-1))
     rw [show q-1+1=q by omega] at h
     change 2*C*(q-1)^((2*C*(q-1))+1) ≤ _
     rw [pow_succ]
@@ -175,12 +175,12 @@ private theorem few_carries {p : ℕ} (hp : p.Prime) (T C : ℕ) (ht : T ≠ 0) 
     rw [Nat.add_mul, one_mul, Nat.mul_comm (N / q^j)]
     omega
   have incl : (range N).filter (fun n => n.centralBinom.factorization p < T) ⊆
-      (range (d*q^j)).filter (Omits q j) := by
+      (range (d*q^j)).filter (O q j) := by
     intro n hn
     obtain ⟨mem, low⟩ := mem_filter.mp hn
     exact mem_filter.mpr ⟨mem_range.mpr ((mem_range.mp mem).trans lim),
-      fun i _ hi => (Nat.not_le_of_gt low) (maximal_block (T:=T) (j:=i) hp hi)⟩
-  have count := (card_le_card incl).trans (omitting_count hq j d)
+      fun i _ hi => (Nat.not_le_of_gt low) (mb (T:=T) (j:=i) hp hi)⟩
+  have count := (card_le_card incl).trans (oc hq j d)
   have twice := Nat.mul_le_mul_left (2*C) count
   have scale : 2*C*(d*(q-1)^j) ≤ d*q^j := by
     simpa only [Nat.mul_left_comm, Nat.mul_assoc] using Nat.mul_le_mul_left d ratio
@@ -192,16 +192,16 @@ private theorem few_carries {p : ℕ} (hp : p.Prime) (T C : ℕ) (ht : T ≠ 0) 
   rw [Nat.mul_assoc] at tot
   exact Nat.le_of_mul_le_mul_left (tot.trans (show N+q^j ≤ 2*N by omega)) (by decide : 0 < 2)
 
-private def Failure (p x : ℕ) : Prop :=
+def F (p x : ℕ) : Prop :=
   0 < x ∧ p.Prime ∧ x.centralBinom.factorization p < x.factorization p
 
-private theorem fixed_rare (p C : ℕ) :
-    ∃ L : ℕ, ∀ X ≥ L, C * ((range X).filter (Failure p)).card ≤ X := by
+theorem fr (p C : ℕ) :
+    ∃ L : ℕ, ∀ X ≥ L, C * ((range X).filter (F p)).card ≤ X := by
   by_cases hp : p.Prime
   · let k := 2*C+1
     let q := p^k
     have hq : 2*C ≤ q := (show 2*C ≤ k by dsimp [k]; omega).trans (Nat.lt_pow_self hp.one_lt).le
-    obtain ⟨L,low⟩ := few_carries hp k (2*C) (by dsimp [k]; omega)
+    obtain ⟨L,low⟩ := fc hp k (2*C) (by dsimp [k]; omega)
     refine ⟨L, fun X hX => ?_⟩
     let high := (Icc 1 (X/q)).image (q*·)
     have budget : 2*C*high.card ≤ X := calc
@@ -209,7 +209,7 @@ private theorem fixed_rare (p C : ℕ) :
             (card_image_le (s := Icc 1 (X/q)) (f := (q*·))))
       _ ≤ q*(X/q) := Nat.mul_le_mul_right _ hq
       _ ≤ X := by simpa only [Nat.mul_comm q] using Nat.div_mul_le_self X q
-    apply double_bound _ budget (low X hX)
+    apply db _ budget (low X hX)
     apply (card_le_card ?_).trans (card_union_le high _)
     intro x hx
     obtain ⟨hr,hpos,_,hfail⟩ := mem_filter.mp hx
@@ -222,21 +222,21 @@ private theorem fixed_rare (p C : ℕ) :
       · exact (Nat.mul_comm ..).trans hm
     · exact mem_union_right _ (mem_filter.mpr ⟨hr,by omega⟩)
   · refine ⟨0,fun X _ => ?_⟩
-    have he : (range X).filter (Failure p) = ∅ := by
+    have he : (range X).filter (F p) = ∅ := by
       apply eq_empty_iff_forall_notMem.mpr
       intro x hx
       exact hp (mem_filter.mp hx).2.2.1
     simp [he]
 
-private theorem bounded_rare (b C : ℕ) :
-    ∃ L : ℕ, ∀ X ≥ L, C * ((range X).filter (fun x => ∃ p < b, Failure p x)).card ≤ X := by
+theorem br (b C : ℕ) :
+    ∃ L : ℕ, ∀ X ≥ L, C * ((range X).filter (fun x => ∃ p < b, F p x)).card ≤ X := by
   induction b generalizing C with
   | zero => exact ⟨0,by simp⟩
   | succ b ih =>
     obtain ⟨L,hL⟩ := ih (2*C)
-    obtain ⟨M,hM⟩ := fixed_rare b (2*C)
+    obtain ⟨M,hM⟩ := fr b (2*C)
     refine ⟨max L M, fun X hX => ?_⟩
-    apply double_bound _ (hL X ((le_max_left ..).trans hX)) (hM X ((le_max_right ..).trans hX))
+    apply db _ (hL X ((le_max_left ..).trans hX)) (hM X ((le_max_right ..).trans hX))
     apply (card_le_card ?_).trans (card_union_le _ _)
     intro x hx
     obtain ⟨hr,p,hp,h⟩ := mem_filter.mp hx
@@ -245,18 +245,18 @@ private theorem bounded_rare (b C : ℕ) :
     · exact mem_union_right _ (mem_filter.mpr ⟨hr,h⟩)
 
 /-- Endpoints with a deficient repeated prime have upper density zero. -/
-private theorem repeated_rare (C : ℕ) : ∃ L : ℕ, ∀ X ≥ L,
+theorem rr (C : ℕ) : ∃ L : ℕ, ∀ X ≥ L,
     C * ((range X).filter (fun x => 0 < x ∧ ∃ p : ℕ, p.Prime ∧ p^2 ∣ x ∧
       x.centralBinom.factorization p < x.factorization p)).card ≤ X := by
   let T := 2*C+1
-  obtain ⟨L,bounded⟩ := bounded_rare (T+1) (2*C)
+  obtain ⟨L,bounded⟩ := br (T+1) (2*C)
   refine ⟨L,fun X hX => ?_⟩
-  obtain ⟨E,hcard,cover⟩ := square_sites X T (by dsimp [T]; omega)
+  obtain ⟨E,hcard,cover⟩ := ss X T (by dsimp [T]; omega)
   have budget : 2*C*E.card ≤ X := calc
     _ ≤ 2*C*(X/T) := Nat.mul_le_mul_left _ hcard
     _ ≤ T*(X/T) := Nat.mul_le_mul_right _ (by dsimp [T]; omega)
     _ ≤ X := by simpa only [Nat.mul_comm T] using Nat.div_mul_le_self X T
-  apply double_bound _ (bounded X hX) budget
+  apply db _ (bounded X hX) budget
   apply (card_le_card ?_).trans (card_union_le _ E)
   intro x hx
   obtain ⟨hr,hpos,p,hp,hsq,hfail⟩ := mem_filter.mp hx
@@ -264,7 +264,7 @@ private theorem repeated_rare (C : ℕ) : ∃ L : ℕ, ∀ X ≥ L,
   · exact mem_union_left _ (mem_filter.mpr ⟨hr,p,by omega,hpos,hp,hfail⟩)
   · exact mem_union_right _ (cover x (mem_range.mp hr) hpos p (by omega) hsq)
 
-private theorem shift_carry {p t i j : ℕ} (hp : p.Prime) (div : p∣t)
+theorem sc {p t i j : ℕ} (hp : p.Prime) (div : p∣t)
     (hi : i<p) (hj : 1≤j) (hc : p^j≤2*(t%p^j)) : p^j≤2*((t+i)%p^j) := by
   have pb : p∣p^j := dvd_pow_self p (by omega)
   have dr : p∣t%p^j := (Nat.dvd_mod_iff pb).2 div
@@ -284,29 +284,29 @@ private theorem shift_carry {p t i j : ℕ} (hp : p.Prime) (div : p∣t)
     omega : i < p^j), Nat.mod_eq_of_lt l]
   omega
 
-private noncomputable def countCarry (p n : ℕ) : ℕ :=
+noncomputable def cc (p n : ℕ) : ℕ :=
   ((Ico 1 (Nat.log p (n+n)+1)).filter fun j => p^j ≤ n%p^j+n%p^j).card
 
-private theorem carry_mono {p x i : ℕ} (hp : p.Prime) (hd : p∣x) (hi : i<p) :
-    x.centralBinom.factorization p ≤ countCarry p (x+i) := by
+theorem cm {p x i : ℕ} (hp : p.Prime) (hd : p∣x) (hi : i<p) :
+    x.centralBinom.factorization p ≤ cc p (x+i) := by
   have hlog : Nat.log p (x+x) < Nat.log p ((x+i)+(x+i))+1 :=
     Nat.lt_succ_of_le (Nat.log_mono_right (by omega))
   rw [Nat.centralBinom_eq_two_mul_choose,two_mul,Nat.factorization_choose' hp hlog]
   apply card_le_card
   intro j hj
   obtain ⟨hr,hh⟩ := mem_filter.mp hj
-  have hstep := shift_carry hp hd hi (mem_Ico.mp hr).1 (by simpa only [two_mul] using hh)
+  have hstep := sc hp hd hi (mem_Ico.mp hr).1 (by simpa only [two_mul] using hh)
   exact mem_filter.mpr ⟨hr,by simpa only [two_mul] using hstep⟩
 
-private noncomputable def repeatSites (X : ℕ) : Finset ℕ := (range X).filter fun x =>
+noncomputable def rs (X : ℕ) : Finset ℕ := (range X).filter fun x =>
   0<x ∧ ∃ p : ℕ, p.Prime ∧ p^2 ∣ x ∧ x.centralBinom.factorization p < x.factorization p
 
-private theorem window_card (k M N : ℕ) (hk : k+1<M) :
+theorem wc (k M N : ℕ) (hk : k+1<M) :
   ((Icc 1 N).filter (fun t => ∃ p : ℕ, p.Prime ∧ k+1<p ∧ ∃ i≤k,
-    2 ≤ (t*M-1-i).factorization p ∧ countCarry p (t*M-1) < (t*M-1-i).factorization p)).card ≤
-    (repeatSites (N*M)).card := by
+    2 ≤ (t*M-1-i).factorization p ∧ cc p (t*M-1) < (t*M-1-i).factorization p)).card ≤
+    (rs (N*M)).card := by
   classical
-  apply (card_le_card (t := (repeatSites (N*M)).image (fun x => x/M+1)) ?_).trans card_image_le
+  apply (card_le_card (t := (rs (N*M)).image (fun x => x/M+1)) ?_).trans card_image_le
   intro t ht
   obtain ⟨ht,p,hp,hpk,i,hi,hsq,hbad⟩ := mem_filter.mp ht
   obtain ⟨ht1,htN⟩ := mem_Icc.mp ht
@@ -319,7 +319,7 @@ private theorem window_card (k M N : ℕ) (hk : k+1<M) :
   have hxend : x+i=t*M-1 := by dsimp [x]; omega
   have hpp : p^2 ∣ x := (hp.pow_dvd_iff_le_factorization hx.ne').mpr hsq
   have hd := (dvd_pow_self p (by decide : 2≠0)).trans hpp
-  have hmono := carry_mono hp hd (by omega : i<p)
+  have hmono := cm hp hd (by omega : i<p)
   rw [hxend] at hmono
   have hxrad : x = M*(t-1)+(M-1-i) := by
     dsimp [x]
@@ -330,9 +330,9 @@ private theorem window_card (k M N : ℕ) (hk : k+1<M) :
   rw [hxrad,Nat.mul_add_div hM,Nat.div_eq_of_lt (by omega : M-1-i<M),add_zero]
   omega
 
-end ProgressionRepeated
+end P
 
-open ProgressionRepeated Finset
+open P Finset
 open scoped Classical
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R3_H3_R1_H2_R1_H2_R1_H2_R1.H2 := by
@@ -340,20 +340,21 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R3_H3_R1_H2_R1_H2_R1
   intro k M hk hM hsmall
   have powM := Nat.le_of_dvd hM (hsmall 2 Nat.prime_two (by omega))
   have hwidth : k+1<M := (show k+1 < 2^(k+1) from Nat.lt_pow_self (by decide : 1<2)).trans_le powM
-  obtain ⟨L,hL⟩ := repeated_rare (3*M)
+  obtain ⟨L,hL⟩ := rr (3*M)
   refine ⟨max L 1,?_⟩
   intro N hN
   have hX : L≤N*M := (show L≤N by omega).trans (Nat.le_mul_of_pos_right N hM)
   have h := hL (N*M) hX
-  change 3*M*(repeatSites (N*M)).card ≤ N*M at h
-  have card := window_card k M N hwidth
+  change 3*M*(rs (N*M)).card ≤ N*M at h
+  have card := wc k M N hwidth
   let b := ((Icc 1 N).filter (fun t => ∃ p : ℕ, p.Prime ∧ k+1<p ∧ ∃ i≤k,
-    2 ≤ (t*M-1-i).factorization p ∧ countCarry p (t*M-1) < (t*M-1-i).factorization p)).card
+    2 ≤ (t*M-1-i).factorization p ∧ cc p (t*M-1) < (t*M-1-i).factorization p)).card
   change 2*b < N
   change b ≤ _ at card
   have bound : 3*b ≤ N := by
     apply Nat.le_of_mul_le_mul_right _ hM
     calc 3*b*M = 3*M*b := by ring
-         _ ≤ 3*M*(repeatSites (N*M)).card := Nat.mul_le_mul_left _ card
+         _ ≤ 3*M*(rs (N*M)).card := Nat.mul_le_mul_left _ card
          _ ≤ N*M := h
   omega
+

@@ -15,12 +15,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_194868.main) := by
         ({Sum.inl 0, Sum.inr 0} : Finset (Fin 8 ⊕ Fin 8)) := by
       intro i hi
       have hne := (Finset.mem_filter.1 hi).2
-      cases i with
-      | inl i =>
-        by_contra hn
-        have hn' : i ≠ 0 := by simpa using hn
-        exact hne (by simp [neighborWin, hwin, toggle, hn'.symm])
-      | inr i =>
+      cases i <;> rename_i i
+      all_goals
         by_contra hn
         have hn' : i ≠ 0 := by simpa using hn
         exact hne (by simp [neighborWin, hwin, toggle, hn'.symm])
@@ -36,3 +32,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_194868.main) := by
     · decide
     · norm_num [distance]
     · norm_num [distance]
+

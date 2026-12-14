@@ -1,401 +1,280 @@
 import OMAStatements.S_mo_264513
 import Mathlib
 
+namespace OMA_W232c
 
-namespace G23x
-open Polynomial
+variable {K : Type*} [Field K] [CharP K 2]
 
-def g1 {K : Type*} [Field K] (x : K) : K := x^11 + x^9 + x^7 + x^6 + x^5 + x + 1
+lemma two0 : (2 : K) = 0 := by exact_mod_cast CharP.cast_eq_zero K 2
 
-def elt {K : Type*} [Field K] (z : K) (n : ℕ) : K := ∑ i : Fin 11, if n.testBit i then z ^ (i : ℕ) else 0
+lemma root_ne (x : K) (hx : x ^ 23 = 1) : x ≠ 0 := by
+  rintro rfl
+  norm_num at hx
 
-theorem elt_xor {K : Type*} [Field K] [CharP K 2] (z : K) (m n : ℕ) :
-    elt z (m ^^^ n) = elt z m + elt z n := by
-  unfold elt; rw [← Finset.sum_add_distrib]; refine Finset.sum_congr rfl (fun i _ => ?_)
-  rw [Nat.testBit_xor]; cases m.testBit i <;> cases n.testBit i <;> simp [CharTwo.add_self_eq_zero]
+lemma pow_red (x : K) (hx : x ^ 23 = 1) (n : ℕ) : x ^ n = x ^ (n % 23) := by
+  conv_lhs => rw [← Nat.div_add_mod n 23, pow_add, pow_mul, hx, one_pow, one_mul]
 
-theorem zmod23 {K : Type*} [Field K] (z : K) (hz : IsPrimitiveRoot z 23) (n : ℕ) : z ^ (n % 23) = z ^ n := by
-  conv_rhs => rw [← Nat.div_add_mod n 23, pow_add, pow_mul, hz.pow_eq_one, one_pow, one_mul]
+lemma frob3 (x y w : K) (n : ℕ) : (x + y + w) ^ (2 ^ n) = x ^ (2 ^ n) + y ^ (2 ^ n) + w ^ (2 ^ n) := by
+  rw [add_pow_char_pow, add_pow_char_pow]
 
-theorem li {K : Type*} [Field K] [CharP K 2] (z : K) (hz : IsPrimitiveRoot z 23) (n : ℕ) (hn : n < 2048)
-    (h : elt z n = 0) : n = 0 := by
-  have hf : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  set p : K[X] := ∑ i : Fin 11, C (if n.testBit i then (1:K) else 0) * X ^ (i:ℕ) with hp
-  have hdeg : p.natDegree < Fintype.card (Fin 11) := by
-    simp only [Fintype.card_fin]
-    have : p.natDegree ≤ 10 := by
-      apply Polynomial.natDegree_sum_le_of_forall_le
-      intro i _
-      exact (natDegree_C_mul_X_pow_le _ _).trans (by omega)
-    omega
-  have hinj : Function.Injective (fun k : Fin 11 => z ^ (2 ^ (k:ℕ) % 23)) := by
-    intro a b hab
-    have := hz.pow_inj (Nat.mod_lt _ (by norm_num)) (Nat.mod_lt _ (by norm_num)) hab
-    exact (by decide : ∀ a b : Fin 11, 2 ^ (a:ℕ) % 23 = 2 ^ (b:ℕ) % 23 → a = b) a b this
-  have heval : ∀ k : Fin 11, p.eval (z ^ (2 ^ (k:ℕ) % 23)) = 0 := by
-    intro k
-    rw [zmod23 z hz, hp, eval_finsetSum]
-    have : (elt z n) ^ (2 ^ (k:ℕ)) = 0 := by rw [h]; exact zero_pow (by positivity)
-    refine Eq.trans ?_ this
-    rw [elt, sum_pow_char_pow]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    split_ifs
-    · simp [← pow_mul, mul_comm]
-    · simp
-  have p0 := Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero p hinj heval hdeg
-  apply Nat.eq_of_testBit_eq
-  intro i
-  rw [Nat.zero_testBit]
-  by_cases hi : i < 11
-  · have := congrArg (fun q => q.coeff i) p0
-    simp only [hp, finsetSum_coeff, coeff_C_mul_X_pow, coeff_zero] at this
-    rw [Finset.sum_eq_single ⟨i, hi⟩] at this
-    · by_contra hb; simp [hb] at this
-    · intro b _ hb; rw [if_neg]; intro e; exact hb (Fin.ext e.symm)
-    · simp
-  · refine Nat.testBit_lt_two_pow (lt_of_lt_of_le hn ?_)
-    calc (2048:ℕ) = 2 ^ 11 := by norm_num
-      _ ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) (by omega)
+lemma frob5 (x0 x1 x2 x3 x4 : K) (n : ℕ) : (x0 + x1 + x2 + x3 + x4) ^ (2 ^ n) =
+    x0 ^ (2 ^ n) + x1 ^ (2 ^ n) + x2 ^ (2 ^ n) + x3 ^ (2 ^ n) + x4 ^ (2 ^ n) := by
+  rw [add_pow_char_pow, add_pow_char_pow, add_pow_char_pow, add_pow_char_pow]
 
-def V : Fin 23 → ℕ := ![1,2,4,8,16,32,64,128,256,512,1024,739,1478,367,734,1468,411,822,1644,1595,1685,1993,1393]
+lemma three_roots (x y w : K) (hx : x ^ 23 = 1) (hy : y ^ 23 = 1) (hw : w ^ 23 = 1)
+    (h : x + y + w = 0) : False := by
+  have h3 : x ^ 3 + y ^ 3 + w ^ 3 = 0 := by
+    have e := frob3 x y w 8
+    rw [h, pow_red x hx, pow_red y hy, pow_red w hw] at e
+    norm_num at e
+    exact e.symm
+  have hp : x * y * w = 0 := by
+    linear_combination h3 - (x ^ 2 + y ^ 2 + w ^ 2 - x * y - y * w - w * x) * h - (x * y * w) * (two0 (K := K))
+  rcases mul_eq_zero.1 hp with h1 | h1
+  · rcases mul_eq_zero.1 h1 with h2 | h2
+    · exact root_ne x hx h2
+    · exact root_ne y hy h2
+  · exact root_ne w hw h1
 
-theorem tab0 {K : Type*} [Field K] [CharP K 2] (z : K) : z ^ 0 = elt z 1 := by
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
+def ps (x0 x1 x2 x3 x4 : K) (n : ℕ) : K := x0 ^ n + x1 ^ n + x2 ^ n + x3 ^ n + x4 ^ n
 
-theorem tab1 {K : Type*} [Field K] [CharP K 2] (z : K) : z ^ 1 = elt z 2 := by
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-
-theorem tab2 {K : Type*} [Field K] [CharP K 2] (z : K) : z ^ 2 = elt z 4 := by
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-
-theorem tab3 {K : Type*} [Field K] [CharP K 2] (z : K) : z ^ 3 = elt z 8 := by
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-
-theorem tab4 {K : Type*} [Field K] [CharP K 2] (z : K) : z ^ 4 = elt z 16 := by
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-
-theorem tab5 {K : Type*} [Field K] [CharP K 2] (z : K) : z ^ 5 = elt z 32 := by
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-
-theorem tab6 {K : Type*} [Field K] [CharP K 2] (z : K) : z ^ 6 = elt z 64 := by
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-
-theorem tab7 {K : Type*} [Field K] [CharP K 2] (z : K) : z ^ 7 = elt z 128 := by
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-
-theorem tab8 {K : Type*} [Field K] [CharP K 2] (z : K) : z ^ 8 = elt z 256 := by
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-
-theorem tab9 {K : Type*} [Field K] [CharP K 2] (z : K) : z ^ 9 = elt z 512 := by
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-
-theorem tab10 {K : Type*} [Field K] [CharP K 2] (z : K) : z ^ 10 = elt z 1024 := by
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-
-theorem tab11 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 11 = elt z 739 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (1) * hg + ((-1)*z^9 + (-1)*z^7 + (-1)*z^6 + (-1)*z^5 + (-1)*z + (-1)*1) * h2
-
-theorem tab12 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 12 = elt z 1478 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (z) * hg + ((-1)*z^10 + (-1)*z^8 + (-1)*z^7 + (-1)*z^6 + (-1)*z^2 + (-1)*z) * h2
-
-theorem tab13 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 13 = elt z 367 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (z^2 + (-1)*1) * hg + ((-1)*z^8 + (-1)*z^3 + (-1)*z^2) * h2
-
-theorem tab14 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 14 = elt z 734 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (z^3 + (-1)*z) * hg + ((-1)*z^9 + (-1)*z^4 + (-1)*z^3) * h2
-
-theorem tab15 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 15 = elt z 1468 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (z^4 + (-1)*z^2) * hg + ((-1)*z^10 + (-1)*z^5 + (-1)*z^4) * h2
-
-theorem tab16 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 16 = elt z 411 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (z^5 + (-1)*z^3 + (-1)*1) * hg + (z^9) * h2
-
-theorem tab17 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 17 = elt z 822 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (z^6 + (-1)*z^4 + (-1)*z) * hg + (z^10) * h2
-
-theorem tab18 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 18 = elt z 1644 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (z^7 + (-1)*z^5 + (-1)*z^2 + (2)*1) * hg + ((-1)*z^9 + (-1)*z^7 + (-1)*z^6 + (-1)*z^5 + (-1)*z + (-1)*1) * h2
-
-theorem tab19 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 19 = elt z 1595 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (z^8 + (-1)*z^6 + (-1)*z^3 + (2)*z + 1) * hg + ((-1)*z^10 + (-1)*z^9 + (-1)*z^8 + (-1)*z^7 + (-1)*z^6 + (-1)*z^5 + (-1)*z^2 + (-2)*z + (-1)*1) * h2
-
-theorem tab20 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 20 = elt z 1685 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (z^9 + (-1)*z^7 + (-1)*z^4 + (2)*z^2 + z + (-1)*1) * hg + ((-1)*z^10 + (-1)*z^9 + (-1)*z^8 + (-1)*z^7 + z^5 + (-1)*z^3 + (-2)*z^2) * h2
-
-theorem tab21 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 21 = elt z 1993 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (z^10 + (-1)*z^8 + (-1)*z^5 + (2)*z^3 + z^2 + (-1)*z + (-1)*1) * hg + ((-1)*z^10 + (-1)*z^9 + (-1)*z^8 + z^6 + z^5 + (-1)*z^4 + (-2)*z^3 + z) * h2
-
-theorem tab22 {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : z ^ 22 = elt z 1393 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  unfold g1 at hg
-  simp only [elt, Fin.sum_univ_succ, Fin.sum_univ_zero, Nat.testBit]; norm_num; (try simp only [Nat.reduceShiftRight, Nat.reduceMod]); (try norm_num)
-  linear_combination (z^11 + (-1)*z^9 + (-1)*z^6 + (2)*z^4 + z^3 + (-1)*z^2 + (-1)*z + (-1)*1) * hg + ((-1)*z^10 + (2)*z^7 + z^6 + (-1)*z^5 + (-2)*z^4 + z^2 + z) * h2
-
-theorem tab {K : Type*} [Field K] [CharP K 2] (z : K) (hg : g1 z = 0) : ∀ j : Fin 23, z ^ (j:ℕ) = elt z (V j)
-  | ⟨0, _⟩ => tab0 z | ⟨1, _⟩ => tab1 z | ⟨2, _⟩ => tab2 z | ⟨3, _⟩ => tab3 z | ⟨4, _⟩ => tab4 z
-  | ⟨5, _⟩ => tab5 z | ⟨6, _⟩ => tab6 z | ⟨7, _⟩ => tab7 z | ⟨8, _⟩ => tab8 z | ⟨9, _⟩ => tab9 z
-  | ⟨10, _⟩ => tab10 z | ⟨11, _⟩ => tab11 z hg | ⟨12, _⟩ => tab12 z hg | ⟨13, _⟩ => tab13 z hg
-  | ⟨14, _⟩ => tab14 z hg | ⟨15, _⟩ => tab15 z hg | ⟨16, _⟩ => tab16 z hg | ⟨17, _⟩ => tab17 z hg
-  | ⟨18, _⟩ => tab18 z hg | ⟨19, _⟩ => tab19 z hg | ⟨20, _⟩ => tab20 z hg | ⟨21, _⟩ => tab21 z hg
-  | ⟨22, _⟩ => tab22 z hg
-  | ⟨n + 23, h⟩ => absurd h (by omega)
-
-
-def Mm : ℕ := 568076224893400764841528102917057078949160945869626938295712913822711108179845010693697177086940940284795226090295794685228756362736206730008685372784623718867841373844535818499900804388039769005548055731512467922694438941273492398598855200628454121913283726633787351791140737883713893100134657740908179107985967682580967009309296166902489887720506203757091414166362573350094235186430469660501434157822509316109680817332266865242668063394901328727633429933037053289586178631065508000273762893433540516453663258907189745875000993085706796951464114954388575704614093192363710456382299201009236282695784011939479688809
-
-theorem Vlt : ∀ j : Fin 23, V j < 2 ^ 11 := by decide +kernel
-theorem dec2 : ∀ d e : Fin 23, Mm.testBit (V d ^^^ V e) = true := by decide +kernel
-theorem dec3 : ∀ a b c : Fin 23, Mm.testBit (V a ^^^ V b ^^^ V c) = false := by decide +kernel
-
-theorem P5 {K : Type*} [Field K] [CharP K 2] (z : K) (hz : IsPrimitiveRoot z 23) (hg : g1 z = 0)
-    (a b c d e : Fin 23) : z ^ (a:ℕ) + z ^ (b:ℕ) + z ^ (c:ℕ) + z ^ (d:ℕ) + z ^ (e:ℕ) ≠ 0 := by
-  intro h
-  rw [tab z hg a, tab z hg b, tab z hg c, tab z hg d, tab z hg e, ← elt_xor, ← elt_xor, ← elt_xor,
-    ← elt_xor] at h
-  have hb : V a ^^^ V b ^^^ V c ^^^ V d ^^^ V e < 2 ^ 11 :=
-    Nat.xor_lt_two_pow (Nat.xor_lt_two_pow (Nat.xor_lt_two_pow (Nat.xor_lt_two_pow (Vlt a) (Vlt b))
-      (Vlt c)) (Vlt d)) (Vlt e)
-  have h0 := li z hz _ (lt_of_lt_of_eq hb (by norm_num)) h
-  have e3 : V a ^^^ V b ^^^ V c = V d ^^^ V e := by
-    apply Nat.eq_of_testBit_eq; intro i
-    have := congrArg (fun n => Nat.testBit n i) h0
-    simp only [Nat.testBit_xor, Nat.zero_testBit] at this ⊢
-    revert this
-    cases (V a).testBit i <;> cases (V b).testBit i <;> cases (V c).testBit i <;>
-      cases (V d).testBit i <;> cases (V e).testBit i <;> decide
-  have h1 := dec3 a b c
-  rw [e3, dec2 d e] at h1
-  exact Bool.noConfusion h1
-
-def T : Fin 7 → Fin 23 := ![0, 1, 5, 6, 7, 9, 11]
-
-theorem pair : ∀ d : Fin 23, ∃ p q : Fin 7, T q - T p = d := by decide
-
-theorem zadd {K : Type*} [Field K] (z : K) (hz : IsPrimitiveRoot z 23) (x y : Fin 23) :
-    z ^ ((x + y : Fin 23) : ℕ) = z ^ (x:ℕ) * z ^ (y:ℕ) := by
-  rw [Fin.val_add, zmod23 z hz, pow_add]
-
-theorem cw {K : Type*} [Field K] (z : K) (hz : IsPrimitiveRoot z 23) (hg : g1 z = 0) (s : Fin 23) :
-    ∑ i : Fin 7, z ^ ((s + T i : Fin 23) : ℕ) = 0 := by
-  simp only [zadd z hz, ← Finset.mul_sum]
-  unfold g1 at hg
-  rw [Fin.sum_univ_seven]
-  simp [T]
-  right
-  linear_combination hg
-
-theorem P7 {K : Type*} [Field K] [CharP K 2] (z : K) (hz : IsPrimitiveRoot z 23) (hg : g1 z = 0)
-    (y : Fin 7 → Fin 23) (h : ∑ i : Fin 7, z ^ (y i : ℕ) = 0) : Function.Injective y := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  rw [Fin.sum_univ_seven] at h
-  have P := P5 z hz hg
-  have c01 : y 0 ≠ y 1 := fun e => P (y 2) (y 3) (y 4) (y 5) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 1 : Fin 23) : ℕ) * h2)
-  have c02 : y 0 ≠ y 2 := fun e => P (y 1) (y 3) (y 4) (y 5) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 2 : Fin 23) : ℕ) * h2)
-  have c03 : y 0 ≠ y 3 := fun e => P (y 1) (y 2) (y 4) (y 5) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 3 : Fin 23) : ℕ) * h2)
-  have c04 : y 0 ≠ y 4 := fun e => P (y 1) (y 2) (y 3) (y 5) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 4 : Fin 23) : ℕ) * h2)
-  have c05 : y 0 ≠ y 5 := fun e => P (y 1) (y 2) (y 3) (y 4) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 5 : Fin 23) : ℕ) * h2)
-  have c06 : y 0 ≠ y 6 := fun e => P (y 1) (y 2) (y 3) (y 4) (y 5) (by rw [e] at h; linear_combination h - z ^ ((y 6 : Fin 23) : ℕ) * h2)
-  have c12 : y 1 ≠ y 2 := fun e => P (y 0) (y 3) (y 4) (y 5) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 2 : Fin 23) : ℕ) * h2)
-  have c13 : y 1 ≠ y 3 := fun e => P (y 0) (y 2) (y 4) (y 5) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 3 : Fin 23) : ℕ) * h2)
-  have c14 : y 1 ≠ y 4 := fun e => P (y 0) (y 2) (y 3) (y 5) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 4 : Fin 23) : ℕ) * h2)
-  have c15 : y 1 ≠ y 5 := fun e => P (y 0) (y 2) (y 3) (y 4) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 5 : Fin 23) : ℕ) * h2)
-  have c16 : y 1 ≠ y 6 := fun e => P (y 0) (y 2) (y 3) (y 4) (y 5) (by rw [e] at h; linear_combination h - z ^ ((y 6 : Fin 23) : ℕ) * h2)
-  have c23 : y 2 ≠ y 3 := fun e => P (y 0) (y 1) (y 4) (y 5) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 3 : Fin 23) : ℕ) * h2)
-  have c24 : y 2 ≠ y 4 := fun e => P (y 0) (y 1) (y 3) (y 5) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 4 : Fin 23) : ℕ) * h2)
-  have c25 : y 2 ≠ y 5 := fun e => P (y 0) (y 1) (y 3) (y 4) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 5 : Fin 23) : ℕ) * h2)
-  have c26 : y 2 ≠ y 6 := fun e => P (y 0) (y 1) (y 3) (y 4) (y 5) (by rw [e] at h; linear_combination h - z ^ ((y 6 : Fin 23) : ℕ) * h2)
-  have c34 : y 3 ≠ y 4 := fun e => P (y 0) (y 1) (y 2) (y 5) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 4 : Fin 23) : ℕ) * h2)
-  have c35 : y 3 ≠ y 5 := fun e => P (y 0) (y 1) (y 2) (y 4) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 5 : Fin 23) : ℕ) * h2)
-  have c36 : y 3 ≠ y 6 := fun e => P (y 0) (y 1) (y 2) (y 4) (y 5) (by rw [e] at h; linear_combination h - z ^ ((y 6 : Fin 23) : ℕ) * h2)
-  have c45 : y 4 ≠ y 5 := fun e => P (y 0) (y 1) (y 2) (y 3) (y 6) (by rw [e] at h; linear_combination h - z ^ ((y 5 : Fin 23) : ℕ) * h2)
-  have c46 : y 4 ≠ y 6 := fun e => P (y 0) (y 1) (y 2) (y 3) (y 5) (by rw [e] at h; linear_combination h - z ^ ((y 6 : Fin 23) : ℕ) * h2)
-  have c56 : y 5 ≠ y 6 := fun e => P (y 0) (y 1) (y 2) (y 3) (y 4) (by rw [e] at h; linear_combination h - z ^ ((y 6 : Fin 23) : ℕ) * h2)
-  intro p q e
-  fin_cases p <;> fin_cases q <;> first | rfl | (exfalso; simp at e; first | exact absurd e (by assumption) | exact absurd e.symm (by assumption))
-
-theorem Ladd {K : Type*} [Field K] [CharP K 2] (a : Fin 11 → K) (x y : K) :
-    OMA.S_mo_264513.linearized a (x + y) = OMA.S_mo_264513.linearized a x + OMA.S_mo_264513.linearized a y := by
-  have hf : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  simp only [OMA.S_mo_264513.linearized, add_pow_char_pow, mul_add, Finset.sum_add_distrib]
-
-def Lhom {K : Type*} [Field K] [CharP K 2] (a : Fin 11 → K) : K →+ K :=
-  AddMonoidHom.mk' (OMA.S_mo_264513.linearized a) (Ladd a)
-
-theorem inj_part {K : Type*} [Field K] [CharP K 2] (z : K) (hz : IsPrimitiveRoot z 23) (hg : g1 z = 0)
-    (a : Fin 11 → K) (f : Fin 23 → Fin 23)
-    (hf : ∀ j : Fin 23, OMA.S_mo_264513.linearized a (z ^ (j:ℕ)) = z ^ ((f j):ℕ)) : Function.Injective f := by
-  intro j k e
-  obtain ⟨p, q, hpq⟩ := pair (k - j)
-  have hy : Function.Injective (fun i => f (j - T p + T i)) := by
-    apply P7 z hz hg
-    have := cw z hz hg (j - T p)
-    calc ∑ i, z ^ (f (j - T p + T i) : ℕ) = ∑ i, Lhom a (z ^ ((j - T p + T i : Fin 23) : ℕ)) :=
-          Finset.sum_congr rfl fun i _ => (hf _).symm
-      _ = Lhom a (∑ i, z ^ ((j - T p + T i : Fin 23) : ℕ)) := (map_sum _ _ _).symm
-      _ = 0 := by rw [this, map_zero]
-  have e1 : j - T p + T p = j := by abel
-  have e2 : j - T p + T q = k := by rw [add_comm, ← add_sub_assoc, add_comm, add_sub_assoc, hpq]; abel
-  have := @hy p q (by simp only; rw [e1, e2]; exact e)
-  subst this
-  rw [sub_self] at hpq
-  exact (sub_eq_zero.mp hpq.symm).symm
-
-
-theorem partA {K : Type*} [Field K] [CharP K 2] (z : K) (hz : IsPrimitiveRoot z 23) (a : Fin 11 → K)
-    (H : ∀ j : Fin 23, (OMA.S_mo_264513.linearized a (z ^ (j:ℕ))) ^ 23 = 1) : ∀ i, a i ^ 2048 = a i := by
-  have hf : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have h2048 : ∀ x : K, x ^ 23 = 1 → x ^ 2048 = x := fun x hx => by
-    calc x ^ 2048 = (x ^ 23) ^ 89 * x := by ring
-    _ = x := by rw [hx]; simp
-  set P : K[X] := ∑ i : Fin 11, C (a i ^ 2048 - a i) * X ^ (2 ^ (i:ℕ)) with hP
-  have Padd : ∀ x y, P.eval (x + y) = P.eval x + P.eval y := by
-    intro x y
-    simp only [hP, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, add_pow_char_pow, mul_add,
-      Finset.sum_add_distrib]
-  have P0 : P.eval 0 = 0 := by
-    simp only [hP, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X]
-    exact Finset.sum_eq_zero fun i _ => by rw [zero_pow (pow_ne_zero _ two_ne_zero), mul_zero]
-  let Ph : K →+ K := AddMonoidHom.mk' (fun x => P.eval x) Padd
-  have Pz : ∀ j : Fin 23, P.eval (z ^ (j:ℕ)) = 0 := by
-    intro j
-    have e1 := h2048 _ (H j)
-    have ez : (z ^ (j:ℕ)) ^ 2048 = z ^ (j:ℕ) :=
-      h2048 _ (by rw [← pow_mul, mul_comm, pow_mul, hz.pow_eq_one, one_pow])
-    have hL : (OMA.S_mo_264513.linearized a (z ^ (j:ℕ))) ^ 2048
-        = ∑ i, (a i) ^ 2048 * (z ^ (j:ℕ)) ^ (2 ^ (i:ℕ)) := by
-      rw [show (2048:ℕ) = 2 ^ 11 by norm_num, OMA.S_mo_264513.linearized, sum_pow_char_pow]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [mul_pow, ← pow_mul, mul_comm (2 ^ (i:ℕ)), pow_mul, show (2:ℕ) ^ 11 = 2048 by norm_num, ez]
-    simp only [hP, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, sub_mul, Finset.sum_sub_distrib]
-    rw [← hL, e1, OMA.S_mo_264513.linearized, sub_self]
-  have Pelt : ∀ n : ℕ, P.eval (elt z n) = 0 := by
+lemma five_distinct (x0 x1 x2 x3 x4 : K) (h0 : x0 ^ 23 = 1) (h1 : x1 ^ 23 = 1) (h2 : x2 ^ 23 = 1)
+    (h3 : x3 ^ 23 = 1) (h4 : x4 ^ 23 = 1) (hne : x0 ≠ x1)
+    (h : x0 + x1 + x2 + x3 + x4 = 0) : False := by
+  have T := two0 (K := K)
+  have pw : ∀ n r : ℕ, 2 ^ n % 23 = r → ps x0 x1 x2 x3 x4 r = 0 := by
+    intro n r hr
+    have e := frob5 x0 x1 x2 x3 x4 n
+    rw [h, pow_red x0 h0 (2 ^ n), pow_red x1 h1 (2 ^ n), pow_red x2 h2 (2 ^ n),
+      pow_red x3 h3 (2 ^ n), pow_red x4 h4 (2 ^ n), hr, zero_pow (by positivity)] at e
+    unfold ps
+    exact e.symm
+  have P1 := pw 0 1 (by norm_num)
+  have P2 := pw 1 2 (by norm_num)
+  have P3 := pw 8 3 (by norm_num)
+  have P4 := pw 2 4 (by norm_num)
+  have P9 := pw 5 9 (by norm_num)
+  have P13 := pw 7 13 (by norm_num)
+  set e1 := x0 + x1 + x2 + x3 + x4 with he1
+  set e2 := x0*x1 + x0*x2 + x0*x3 + x0*x4 + x1*x2 + x1*x3 + x1*x4 + x2*x3 + x2*x4 + x3*x4 with he2
+  set e3 := x0*x1*x2 + x0*x1*x3 + x0*x1*x4 + x0*x2*x3 + x0*x2*x4 + x0*x3*x4 + x1*x2*x3 + x1*x2*x4 +
+    x1*x3*x4 + x2*x3*x4 with he3
+  set e4 := x0*x1*x2*x3 + x0*x1*x2*x4 + x0*x1*x3*x4 + x0*x2*x3*x4 + x1*x2*x3*x4 with he4
+  set e5 := x0*x1*x2*x3*x4 with he5
+  have hk : ∀ t ∈ ({x0, x1, x2, x3, x4} : Set K),
+      t ^ 5 - e1 * t ^ 4 + e2 * t ^ 3 - e3 * t ^ 2 + e4 * t - e5 = 0 := by
+    intro t ht
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht
+    rcases ht with rfl | rfl | rfl | rfl | rfl <;> ring
+  have k0 := hk x0 (by simp)
+  have k1 := hk x1 (by simp)
+  have k2 := hk x2 (by simp)
+  have k3 := hk x3 (by simp)
+  have k4 := hk x4 (by simp)
+  set p := ps x0 x1 x2 x3 x4 with hp
+  have hrc : ∀ n, p (n + 5) - e1 * p (n + 4) + e2 * p (n + 3) - e3 * p (n + 2) + e4 * p (n + 1)
+      - e5 * p n = 0 := by
     intro n
-    show Ph (elt z n) = 0
-    rw [elt, map_sum]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    split_ifs
-    · exact Pz ⟨i, lt_trans i.2 (by norm_num)⟩
-    · exact P0
-  have hinj : Function.Injective (fun n : Fin 2048 => elt z n) := by
-    intro m n e
-    have h0 : elt z ((m:ℕ) ^^^ n) = 0 := by
-      rw [elt_xor]; simp only at e; rw [e]; exact CharTwo.add_self_eq_zero _
-    have hb := Nat.xor_lt_two_pow (n := 11) (show (m:ℕ) < 2 ^ 11 from m.2) (show (n:ℕ) < 2 ^ 11 from n.2)
-    have := li z hz _ (lt_of_lt_of_eq hb (by norm_num)) h0
-    apply Fin.ext
-    apply Nat.eq_of_testBit_eq
-    intro i
-    have h' := congrArg (fun t => Nat.testBit t i) this
-    simp only [Nat.testBit_xor, Nat.zero_testBit] at h'
-    revert h'
-    cases (m:ℕ).testBit i <;> cases (n:ℕ).testBit i <;> decide
-  have hdeg : P.natDegree < Fintype.card (Fin 2048) := by
-    have : P.natDegree ≤ 1024 := by
-      apply Polynomial.natDegree_sum_le_of_forall_le
-      intro i _
-      refine (natDegree_C_mul_X_pow_le _ _).trans ?_
-      calc 2 ^ (i:ℕ) ≤ 2 ^ 10 := Nat.pow_le_pow_right (by norm_num) (by omega)
-        _ = 1024 := by norm_num
-    simp only [Fintype.card_fin]; omega
-  have p0 := Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero P hinj (fun n => Pelt n) hdeg
-  intro i
-  have := congrArg (fun q => q.coeff (2 ^ (i:ℕ))) p0
-  simp only [hP, finsetSum_coeff, coeff_C_mul_X_pow, coeff_zero] at this
-  rw [Finset.sum_eq_single i] at this
-  · rw [if_pos rfl] at this; exact sub_eq_zero.mp this
-  · intro b _ hb; rw [if_neg]; intro e; exact hb (Fin.ext (Nat.pow_right_injective (le_refl 2) e).symm)
-  · simp
+    simp only [hp, ps]
+    linear_combination x0 ^ n * k0 + x1 ^ n * k1 + x2 ^ n * k2 + x3 ^ n * k3 + x4 ^ n * k4
+  have N1 : p 1 = e1 := by simp only [hp, ps, he1]; ring
+  have N3 : p 3 = e1 * p 2 - e2 * p 1 + 3 * e3 := by simp only [hp, ps, he1, he2, he3]; ring
+  have P0 : p 0 = 1 := by simp only [hp, ps]; linear_combination 2 * T
+  have E1 : e1 = 0 := by rw [← N1]; exact P1
+  have E3 : e3 = 0 := by linear_combination -N3 + P3 - p 2 * E1 + e2 * P1 - e3 * T
+  have hrc2 : ∀ n, p (n + 5) = e2 * p (n + 3) + e4 * p (n + 1) + e5 * p n := by
+    intro n
+    linear_combination hrc n + p (n + 4) * E1 + p (n + 2) * E3 - (e2 * p (n + 3) + e4 * p (n + 1)) * T
+  have Q5 : p 5 = e5 := by linear_combination hrc2 0 + e2 * P3 + e4 * P1 + e5 * P0
+  have Q6 : p 6 = 0 := by linear_combination hrc2 1 + e2 * P4 + e4 * P2 + e5 * P1
+  have Q7 : p 7 = e2 * e5 := by linear_combination hrc2 2 + e2 * Q5 + e4 * P3 + e5 * P2
+  have Q8 : p 8 = 0 := by linear_combination hrc2 3 + e2 * Q6 + e4 * P4 + e5 * P3
+  have Q9 : p 9 = e2 ^ 2 * e5 + e4 * e5 := by linear_combination hrc2 4 + e2 * Q7 + e4 * Q5 + e5 * P4
+  have Q11 : p 11 = e4 * e2 * e5 := by linear_combination hrc2 6 + e2 * P9 + e4 * Q7 + e5 * Q6
+  have Q13 : p 13 = e2 * e4 * e2 * e5 := by linear_combination hrc2 8 + e2 * Q11 + e4 * P9 + e5 * Q8
+  have e5ne : e5 ≠ 0 := by
+    simp only [he5]
+    exact mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero (root_ne _ h0) (root_ne _ h1))
+      (root_ne _ h2)) (root_ne _ h3)) (root_ne _ h4)
+  have R1 : (e2 ^ 2 + e4) * e5 = 0 := by linear_combination P9 - Q9
+  have E4 : e4 = e2 ^ 2 := by
+    have := (mul_eq_zero.1 R1).resolve_right e5ne
+    linear_combination this - e2 ^ 2 * T
+  have R2 : e2 ^ 4 * e5 = 0 := by linear_combination P13 - Q13 - e2 ^ 2 * e5 * E4
+  have E2 : e2 = 0 := by
+    have h24 := (mul_eq_zero.1 R2).resolve_right e5ne
+    exact (pow_eq_zero_iff (four_ne_zero)).1 h24
+  have E4' : e4 = 0 := by rw [E4, E2]; ring
+  have f0 : x0 ^ 5 = e5 := by linear_combination k0 + x0 ^ 4 * E1 - x0 ^ 3 * E2 + x0 ^ 2 * E3 - x0 * E4'
+  have f1 : x1 ^ 5 = e5 := by linear_combination k1 + x1 ^ 4 * E1 - x1 ^ 3 * E2 + x1 ^ 2 * E3 - x1 * E4'
+  apply hne
+  have g : ∀ t : K, t ^ 23 = 1 → t = (t ^ 5) ^ 14 := by
+    intro t ht
+    calc t = (t ^ 23) ^ 3 * t := by rw [ht]; ring
+      _ = (t ^ 5) ^ 14 := by ring
+  rw [g x0 h0, g x1 h1, f0, f1]
 
-theorem core {K : Type*} [Field K] [CharP K 2] (z : K) (hz : IsPrimitiveRoot z 23) (hg : g1 z = 0)
-    (a : Fin 11 → K) (H : ∀ j : Fin 23, (OMA.S_mo_264513.linearized a (z ^ (j:ℕ))) ^ 23 = 1) :
-    (∀ i, a i ^ 2048 = a i) ∧ ∃ σ : Equiv.Perm (Fin 23), ∀ j : Fin 23,
-      OMA.S_mo_264513.linearized a (z ^ (j:ℕ)) = z ^ ((σ j):ℕ) := by
-  refine ⟨partA z hz a H, ?_⟩
-  have hex : ∀ j : Fin 23, ∃ k : Fin 23, OMA.S_mo_264513.linearized a (z ^ (j:ℕ)) = z ^ (k:ℕ) := by
-    intro j
-    obtain ⟨i, hi, e⟩ := hz.eq_pow_of_pow_eq_one (H j)
-    exact ⟨⟨i, hi⟩, e.symm⟩
-  choose f hf using hex
-  have finj := inj_part z hz hg a f hf
-  exact ⟨Equiv.ofBijective f (Finite.injective_iff_bijective.mp finj), hf⟩
+lemma five_roots (x0 x1 x2 x3 x4 : K) (h0 : x0 ^ 23 = 1) (h1 : x1 ^ 23 = 1) (h2 : x2 ^ 23 = 1)
+    (h3 : x3 ^ 23 = 1) (h4 : x4 ^ 23 = 1) (h : x0 + x1 + x2 + x3 + x4 = 0) : False := by
+  have T := two0 (K := K)
+  by_cases a01 : x0 = x1
+  · exact three_roots x2 x3 x4 h2 h3 h4 (by linear_combination h - a01 - x1 * T)
+  by_cases a02 : x0 = x2
+  · exact three_roots x1 x3 x4 h1 h3 h4 (by linear_combination h - a02 - x2 * T)
+  by_cases a03 : x0 = x3
+  · exact three_roots x1 x2 x4 h1 h2 h4 (by linear_combination h - a03 - x3 * T)
+  by_cases a04 : x0 = x4
+  · exact three_roots x1 x2 x3 h1 h2 h3 (by linear_combination h - a04 - x4 * T)
+  exact five_distinct x0 x1 x2 x3 x4 h0 h1 h2 h3 h4 a01 h
 
-theorem g1alt {K : Type*} [Field K] [CharP K 2] (z : K) (hz : IsPrimitiveRoot z 23) :
-    g1 z = 0 ∨ g1 (z ^ 22) = 0 := by
-  have h2 : (2:K) = 0 := CharTwo.two_eq_zero
-  have h23 : z ^ 23 = 1 := hz.pow_eq_one
-  have hz1 : z - 1 ≠ 0 := sub_ne_zero.mpr (hz.ne_one (by norm_num))
-  have hz0 : z ^ 11 ≠ 0 := pow_ne_zero _ (hz.ne_zero (by norm_num))
-  have key : (z - 1) * g1 z * (z ^ 11 * g1 (z ^ 22)) = 0 := by
-    unfold g1
-    linear_combination (1 + (z - 1) * (z^11 + z^9 + z^7 + z^6 + z^5 + z + 1) * (z^230 + z^207 + z^186 + z^184 + z^163 + z^161 + z^142 + z^140 + z^138 + z^120 + z^119 + z^117 + z^115 + z^98 + z^97 + z^96 + z^94 + z^92 + z^75 + z^74 + z^73 + z^71 + z^69 + z^52 + z^51 + z^50 + z^48 + z^46 + z^29 + z^28 + z^27 + z^25 + z^23 + z^10 + z^6 + z^5 + z^4 + z^2 + 1)) * h23 + (z^18 + (-1)*z^15 + z^14 + (2)*z^12 + (-2)*z^11 + (-1)*z^9 + z^8 + (-1)*z^5) * h2
-  rcases mul_eq_zero.mp key with h | h
-  · rcases mul_eq_zero.mp h with h | h
-    · exact absurd h hz1
-    · exact Or.inl h
-  · rcases mul_eq_zero.mp h with h | h
-    · exact absurd h hz0
-    · exact Or.inr h
+lemma relD (w : K) (hw : w ^ 23 = 1) (hg : w ^ 11 + w ^ 9 + w ^ 7 + w ^ 6 + w ^ 5 + w + 1 = 0)
+    (d : ℕ) (hd0 : 0 < d) (hd : d < 23) :
+    ∃ t3 t4 t5 t6 t7 : ℕ, 1 + w ^ d + w ^ t3 + w ^ t4 + w ^ t5 + w ^ t6 + w ^ t7 = 0 := by
+  have T := two0 (K := K)
+  interval_cases d
+  · exact ⟨5, 6, 7, 9, 11, by linear_combination (1) * hg + (0) * hw + (0) * T⟩
+  · exact ⟨3, 4, 5, 11, 14, by linear_combination (w^3 + w + 1) * hg + (0) * hw + (-w^12 - w^10 - w^9 - w^8 - w^7 - w^6 - w) * T⟩
+  · exact ⟨5, 7, 10, 12, 13, by linear_combination (w^2 + w + 1) * hg + (0) * hw + (-w^11 - w^9 - w^8 - w^7 - w^6 - w^2 - w) * T⟩
+  · exact ⟨2, 3, 5, 11, 14, by linear_combination (w^3 + w + 1) * hg + (0) * hw + (-w^12 - w^10 - w^9 - w^8 - w^7 - w^6 - w) * T⟩
+  · exact ⟨1, 6, 7, 9, 11, by linear_combination (1) * hg + (0) * hw + (0) * T⟩
+  · exact ⟨1, 5, 7, 9, 11, by linear_combination (1) * hg + (0) * hw + (0) * T⟩
+  · exact ⟨1, 5, 6, 9, 11, by linear_combination (1) * hg + (0) * hw + (0) * T⟩
+  · exact ⟨2, 4, 12, 13, 15, by linear_combination (w^4 + w + 1) * hg + (0) * hw + (-w^11 - w^10 - w^9 - w^7 - w^6 - w^5 - w) * T⟩
+  · exact ⟨1, 5, 6, 7, 11, by linear_combination (1) * hg + (0) * hw + (0) * T⟩
+  · exact ⟨3, 5, 7, 12, 13, by linear_combination (w^2 + w + 1) * hg + (0) * hw + (-w^11 - w^9 - w^8 - w^7 - w^6 - w^2 - w) * T⟩
+  · exact ⟨1, 5, 6, 7, 9, by linear_combination (1) * hg + (0) * hw + (0) * T⟩
+  · exact ⟨3, 5, 7, 10, 13, by linear_combination (w^2 + w + 1) * hg + (0) * hw + (-w^11 - w^9 - w^8 - w^7 - w^6 - w^2 - w) * T⟩
+  · exact ⟨3, 5, 7, 10, 12, by linear_combination (w^2 + w + 1) * hg + (0) * hw + (-w^11 - w^9 - w^8 - w^7 - w^6 - w^2 - w) * T⟩
+  · exact ⟨2, 3, 4, 5, 11, by linear_combination (w^3 + w + 1) * hg + (0) * hw + (-w^12 - w^10 - w^9 - w^8 - w^7 - w^6 - w) * T⟩
+  · exact ⟨2, 4, 8, 12, 13, by linear_combination (w^4 + w + 1) * hg + (0) * hw + (-w^11 - w^10 - w^9 - w^7 - w^6 - w^5 - w) * T⟩
+  · exact ⟨1, 3, 4, 7, 8, by linear_combination (w^5 + w^3 + 1) * hg + (0) * hw + (-w^14 - w^12 - w^11 - w^10 - w^9 - w^6 - w^5) * T⟩
+  · exact ⟨1, 4, 10, 11, 12, by linear_combination (w^6 + w^4 + 1) * hg + (0) * hw + (-w^15 - w^13 - w^11 - w^9 - w^7 - w^6 - w^5) * T⟩
+  · exact ⟨3, 6, 8, 11, 12, by linear_combination (w^7 + w^5 + w^2 + w + 1) * hg + (0) * hw + (-w^16 - w^14 - w^13 - w^12 - w^11 - w^10 - w^9 - w^8 - 2*w^7 - w^6 - w^5 - w^2 - w) * T⟩
+  · exact ⟨1, 5, 8, 12, 14, by linear_combination (w^8 + w^6 + 1) * hg + (0) * hw + (-w^17 - w^15 - w^13 - w^11 - w^9 - w^7 - w^6) * T⟩
+  · exact ⟨2, 4, 7, 9, 10, by linear_combination (w^9 + w^7 + w^4 + w + 1) * hg + (0) * hw + (-w^18 - w^16 - w^15 - w^14 - w^13 - w^12 - w^11 - w^10 - w^9 - w^8 - w^7 - w^6 - w^5 - w) * T⟩
+  · exact ⟨1, 2, 3, 9, 12, by linear_combination (w^10 + w^8 + w^5 + w^2 + 1) * hg + (0) * hw + (-w^19 - w^17 - w^16 - w^15 - w^14 - w^13 - 2*w^11 - w^10 - w^9 - w^8 - w^7 - w^6 - w^5) * T⟩
+  · exact ⟨4, 5, 6, 8, 10, by linear_combination (w^11 + w^9 + w^6 + w^3 + w^2 + w + 1) * hg + (0) * hw + (-w^20 - w^18 - w^17 - w^16 - w^15 - w^14 - w^13 - 2*w^12 - 2*w^11 - w^10 - 2*w^9 - w^8 - 2*w^7 - w^6 - w^3 - w^2 - w) * T⟩
 
-theorem final : ∀ (K : Type*) [Field K] [CharP K 2] (z : K), IsPrimitiveRoot z 23 →
-      ∀ a : Fin 11 → K,
-        (∀ j : Fin 23, (OMA.S_mo_264513.linearized a (z ^ j.val)) ^ 23 = 1) ↔
-        ((∀ i : Fin 11, (a i) ^ 2048 = a i) ∧
-          ∃ σ : Equiv.Perm (Fin 23), ∀ j : Fin 23,
-            OMA.S_mo_264513.linearized a (z ^ j.val) = z ^ (σ j).val) := by
+lemma pairW (w : K) (hw : w ^ 23 = 1) (hg : w ^ 11 + w ^ 9 + w ^ 7 + w ^ 6 + w ^ 5 + w + 1 = 0)
+    (i j : ℕ) (hij : i % 23 ≠ j % 23) :
+    ∃ t3 t4 t5 t6 t7 : ℕ, w ^ i + w ^ j + w ^ t3 + w ^ t4 + w ^ t5 + w ^ t6 + w ^ t7 = 0 := by
+  obtain ⟨t3, t4, t5, t6, t7, ht⟩ := relD w hw hg ((j % 23 + 23 - i % 23) % 23) (by omega) (by omega)
+  refine ⟨i + t3, i + t4, i + t5, i + t6, i + t7, ?_⟩
+  have hj : w ^ j = w ^ i * w ^ ((j % 23 + 23 - i % 23) % 23) := by
+    rw [← pow_add, pow_red w hw j, pow_red w hw (i + _)]
+    congr 1
+    omega
+  rw [hj, pow_add, pow_add, pow_add, pow_add, pow_add]
+  linear_combination w ^ i * ht
+
+lemma pairZ (z : K) (hz : IsPrimitiveRoot z 23) (i j : ℕ) (hij : i % 23 ≠ j % 23) :
+    ∃ t3 t4 t5 t6 t7 : ℕ, z ^ i + z ^ j + z ^ t3 + z ^ t4 + z ^ t5 + z ^ t6 + z ^ t7 = 0 := by
+  have T := two0 (K := K)
+  have hz23 : z ^ 23 = 1 := hz.pow_eq_one
+  have hgeo := hz.geom_sum_eq_zero (by norm_num : 1 < 23)
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero] at hgeo
+  have hprod : (z ^ 11 + z ^ 9 + z ^ 7 + z ^ 6 + z ^ 5 + z + 1) *
+      (z ^ 11 + z ^ 10 + z ^ 6 + z ^ 5 + z ^ 4 + z ^ 2 + 1) = 0 := by
+    linear_combination hgeo + (z^17 + z^16 + z^15 + z^13 + z^12 + 3*z^11 + z^10 + z^9 + z^7 + z^6 + z^5) * T
+  rcases mul_eq_zero.1 hprod with hg1 | hg2
+  · exact pairW z hz23 hg1 i j hij
+  · set w := z ^ 22 with hwdef
+    have hwz : w * z = 1 := by rw [hwdef, ← pow_succ, hz23]
+    have hw : w ^ 23 = 1 := by rw [hwdef, ← pow_mul, mul_comm, pow_mul, hz23, one_pow]
+    have hg : w ^ 11 + w ^ 9 + w ^ 7 + w ^ 6 + w ^ 5 + w + 1 = 0 := by
+      linear_combination w ^ 11 * hg2 + (-w^10*z^10 - w^10*z^9 - w^10*z^5 - w^10*z^4 - w^10*z^3 - w^10*z - w^9*z^9 - w^9*z^8 - w^9*z^4 - w^9*z^3 - w^9*z^2 - w^9 - w^8*z^8 - w^8*z^7 - w^8*z^3 - w^8*z^2 - w^8*z - w^7*z^7 - w^7*z^6 - w^7*z^2 - w^7*z - w^7 - w^6*z^6 - w^6*z^5 - w^6*z - w^6 - w^5*z^5 - w^5*z^4 - w^5 - w^4*z^4 - w^4*z^3 - w^3*z^3 - w^3*z^2 - w^2*z^2 - w^2*z - w*z - w - 1) * hwz
+    obtain ⟨t3, t4, t5, t6, t7, ht⟩ := pairW w hw hg (22 * i) (22 * j) (by omega)
+    refine ⟨22 * t3, 22 * t4, 22 * t5, 22 * t6, 22 * t7, ?_⟩
+    have cv : ∀ n : ℕ, w ^ n = z ^ (22 * n) := fun n => by rw [hwdef, ← pow_mul]
+    have ci : ∀ n : ℕ, w ^ (22 * n) = z ^ n := fun n => by
+      rw [cv, pow_red z hz23, pow_red z hz23 n]
+      congr 1
+      omega
+    rw [ci, ci, cv, cv, cv, cv, cv] at ht
+    exact ht
+
+end OMA_W232c
+
+open OMA_W232c in
+theorem OMA.solution : type_of% @OMA.S_mo_264513.main := by
   intro K _ _ z hz a
+  have T := two0 (K := K)
+  have hz23 : z ^ 23 = 1 := hz.pow_eq_one
+  have Ladd : ∀ x y : K, OMA.S_mo_264513.linearized a (x + y) =
+      OMA.S_mo_264513.linearized a x + OMA.S_mo_264513.linearized a y := by
+    intro x y
+    unfold OMA.S_mo_264513.linearized
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [add_pow_char_pow, mul_add]
+  have hfix : ∀ t : K, t ^ 23 = 1 → t ^ 2048 = t := by
+    intro t ht
+    calc t ^ 2048 = (t ^ 23) ^ 89 * t := by ring
+      _ = t := by rw [ht]; ring
   constructor
-  · intro H
-    rcases g1alt z hz with hg | hg
-    · exact core z hz hg a H
-    · have hw : IsPrimitiveRoot (z ^ 22) 23 := hz.pow_of_coprime 22 (by norm_num)
-      have r1 : ∀ j : Fin 23, (z ^ 22) ^ (j:ℕ) = z ^ ((-j : Fin 23) : ℕ) := by
+  · intro h
+    have root : ∀ n : ℕ, (OMA.S_mo_264513.linearized a (z ^ n)) ^ 23 = 1 := by
+      intro n
+      rw [pow_red z hz23 n]
+      exact h ⟨n % 23, Nat.mod_lt _ (by norm_num)⟩
+    refine ⟨?_, ?_⟩
+    · have key : ∀ n : ℕ, ∑ i : Fin 11, (a i ^ 2048 - a i) * (z ^ n) ^ (2 ^ i.val) = 0 := by
+        intro n
+        have e1 := hfix _ (root n)
+        have e2 : (OMA.S_mo_264513.linearized a (z ^ n)) ^ 2048 =
+            ∑ i : Fin 11, a i ^ 2048 * (z ^ n) ^ (2 ^ i.val) := by
+          unfold OMA.S_mo_264513.linearized
+          rw [show (2048 : ℕ) = 2 ^ 11 by norm_num, sum_pow_char_pow]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [mul_pow]
+          congr 1
+          have hzm : (z ^ n) ^ 23 = 1 := by rw [← pow_mul, mul_comm, pow_mul, hz23, one_pow]
+          have ht : ((z ^ n) ^ (2 ^ i.val)) ^ 23 = 1 := by
+            rw [← pow_mul, mul_comm, pow_mul, hzm, one_pow]
+          have := hfix _ ht
+          rw [show (2 ^ 11 : ℕ) = 2048 by norm_num]
+          exact this
+        simp only [sub_mul, Finset.sum_sub_distrib]
+        rw [← e2, e1]
+        unfold OMA.S_mo_264513.linearized
+        ring
+      let v : Fin 11 → K := fun i => z ^ (2 ^ i.val % 23)
+      have hv : Function.Injective v := by
+        intro i k hik
+        have := hz.pow_inj (Nat.mod_lt _ (by norm_num)) (Nat.mod_lt _ (by norm_num)) hik
+        exact (by decide : ∀ i k : Fin 11, 2 ^ i.val % 23 = 2 ^ k.val % 23 → i = k) i k this
+      have hb : Matrix.vecMul (fun i => a i ^ 2048 - a i) (Matrix.vandermonde v) = 0 := by
+        funext j
+        simp only [Matrix.vecMul, dotProduct, Matrix.vandermonde_apply, Pi.zero_apply, v]
+        rw [← key j.val]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        congr 1
+        rw [← pow_red z hz23, ← pow_mul, ← pow_mul, mul_comm]
+      have := Matrix.eq_zero_of_vecMul_eq_zero (Matrix.det_vandermonde_ne_zero_iff.2 hv) hb
+      intro i
+      have := congrFun this i
+      simpa [sub_eq_zero] using this
+    · have ex : ∀ j : Fin 23, ∃ k : Fin 23,
+          OMA.S_mo_264513.linearized a (z ^ j.val) = z ^ k.val := by
         intro j
-        rw [← pow_mul, ← zmod23 z hz (22 * _),
-          (by decide : ∀ j : Fin 23, 22 * (j:ℕ) % 23 = ((-j : Fin 23) : ℕ)) j]
-      have r2 : ∀ j : Fin 23, z ^ (j:ℕ) = (z ^ 22) ^ ((-j : Fin 23) : ℕ) := by
-        intro j
-        rw [← pow_mul, ← zmod23 z hz (22 * _),
-          (by decide : ∀ j : Fin 23, 22 * ((-j : Fin 23) : ℕ) % 23 = (j:ℕ)) j]
-      obtain ⟨hA, σ, hσ⟩ := core (z ^ 22) hw hg a (fun j => by rw [r1]; exact H (-j))
-      refine ⟨hA, (Equiv.neg (Fin 23)).trans (σ.trans (Equiv.neg (Fin 23))), fun j => ?_⟩
-      rw [r2 j, hσ, r1]
-      rfl
+        obtain ⟨k, hk, e⟩ := hz.eq_pow_of_pow_eq_one (h j)
+        exact ⟨⟨k, hk⟩, e.symm⟩
+      choose τ hτ using ex
+      have inj : Function.Injective τ := by
+        intro i j hij
+        by_contra hne
+        have hmod : i.val % 23 ≠ j.val % 23 := by
+          rw [Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt]
+          exact fun h => hne (Fin.ext h)
+        obtain ⟨t3, t4, t5, t6, t7, ht⟩ := pairZ z hz i.val j.val hmod
+        have L0 : OMA.S_mo_264513.linearized a 0 = 0 := by
+          unfold OMA.S_mo_264513.linearized
+          simp
+        have hL := congrArg (OMA.S_mo_264513.linearized a) ht
+        rw [L0, Ladd, Ladd, Ladd, Ladd, Ladd, Ladd, hτ i, hτ j, hij] at hL
+        exact five_roots _ _ _ _ _ (root t3) (root t4) (root t5) (root t6) (root t7)
+          (by linear_combination hL - z ^ (τ j).val * T)
+      exact ⟨Equiv.ofBijective τ (Finite.injective_iff_bijective.mp inj), fun j => hτ j⟩
   · rintro ⟨_, σ, hσ⟩ j
-    rw [hσ, ← pow_mul, mul_comm, pow_mul, hz.pow_eq_one, one_pow]
+    rw [hσ j, ← pow_mul, mul_comm, pow_mul, hz23, one_pow]
 
-end G23x
-
-theorem OMA.solution : type_of% @OMA.S_mo_264513.main := G23x.final

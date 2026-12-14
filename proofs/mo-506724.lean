@@ -1,1644 +1,439 @@
 import OMAStatements.S_mo_506724
 import Mathlib
 
--- Problem: mo-506724
--- Credit: @apullin
--- The two level-five rational maps are from R. S. Maier,
--- On rationally parametrized modular equations, Trans. Amer. Math. Soc. 361 (2009).
--- https://doi.org/10.1090/S0002-9947-07-04128-1
---
--- A common differential equation gives a Wronskian whose square, times S,
--- would have fractional Euler degree. Laurent coefficients rule this out.
--- The level-five specialization then vanishes, and a second pullback
--- identifies it with the value in the question.
-
+namespace HG
+open PowerSeries OMA.S_mo_506724
 open scoped BigOperators
-open OMA.S_mo_506724
 
-namespace OMA.Mo506724
-noncomputable section
-
-local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
-
-lemma poch_succ (x : ℚ_[5]) (n : ℕ) :
-    pochhammer5 x (n + 1) = pochhammer5 x n * (x + n) :=
-  Finset.prod_range_succ _ _
-
-lemma poch_succ_left (x : ℚ_[5]) (n : ℕ) :
-    pochhammer5 x (n + 1) = x * pochhammer5 (x + 1) n := by
-  unfold pochhammer5
-  rw [Finset.prod_range_succ', mul_comm]
-  simp [Nat.cast_add, add_left_comm, add_comm]
-
-lemma poch_norm_le (x : ℚ_[5]) (hx : ‖x‖ ≤ 1) (n : ℕ) :
-    ‖pochhammer5 x n‖ ≤ ‖(n.factorial : ℚ_[5])‖ := by
-  let z : ℤ_[5] := ⟨x, hx⟩
-  have he : ∀ k : ℕ, ((Polynomial.eval z (ascPochhammer ℤ_[5] k) : ℤ_[5]) : ℚ_[5]) =
-      pochhammer5 x k := by
-    intro k
-    induction k with
-    | zero => simp [pochhammer5]
-    | succ k ih =>
-      rw [ascPochhammer_succ_right, Polynomial.eval_mul, PadicInt.coe_mul, ih,
-        Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_natCast,
-        PadicInt.coe_add, PadicInt.coe_natCast, poch_succ]
-  have h := PadicInt.norm_ascPochhammer_le n z
-  change ‖((Polynomial.eval z (ascPochhammer ℤ_[5] n) : ℤ_[5]) : ℚ_[5])‖ ≤
-    ‖((n.factorial : ℤ_[5]) : ℚ_[5])‖ at h
-  simpa only [he, PadicInt.coe_natCast] using h
-
-lemma inv_norm_nat_le (n : ℕ) (hn : n ≠ 0) :
-    ‖((n : ℚ_[5])⁻¹)‖ ≤ (n : ℝ) := by
-  rw [norm_inv, Padic.norm_eq_zpow_neg_valuation (by exact_mod_cast hn),
-    Padic.valuation_natCast, zpow_neg, inv_inv, zpow_natCast]
-  exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero hn)
-    ((padicValNat_dvd_iff _ n).2 (Or.inr le_rfl))
-
-lemma poch_ne_zero (a d : ℕ) (ha : a ≠ 0) (hd : d ≠ 0) (n : ℕ) :
-    pochhammer5 ((a : ℚ_[5]) / d) n ≠ 0 := by
-  apply Finset.prod_ne_zero_iff.mpr
-  intro i _
-  have hdz : (d : ℚ_[5]) ≠ 0 := by exact_mod_cast hd
-  have he : (a : ℚ_[5]) / d + i = ((a : ℚ_[5]) + i * d) / d := by
-    field_simp
-  rw [he]
-  apply div_ne_zero _ hdz
-  exact_mod_cast (show a + i * d ≠ 0 by omega)
-
-lemma factorial_div_poch_le (a d : ℕ) (ha : a ≠ 0) (hd : d.Coprime 5) (n : ℕ) :
-    ‖(n.factorial : ℚ_[5]) / pochhammer5 ((a : ℚ_[5]) / d) (n + 1)‖ ≤
-      (a : ℝ) + d * n := by
-  have hd0 : d ≠ 0 := by
-    rintro rfl
-    norm_num at hd
-  have hdz : (d : ℚ_[5]) ≠ 0 := by exact_mod_cast hd0
-  induction n generalizing a with
-  | zero =>
-    simp only [Nat.factorial_zero, Nat.cast_one, show pochhammer5 ((a : ℚ_[5]) / d) 1 =
-      (a : ℚ_[5]) / d by simp [pochhammer5], Nat.cast_zero, mul_zero, add_zero]
-    rw [div_div_eq_mul_div, one_mul, div_eq_mul_inv, norm_mul,
-      Padic.norm_natCast_eq_one_iff.mpr hd.symm, one_mul]
-    exact inv_norm_nat_le a ha
-  | succ n ih =>
-    let x := (a : ℚ_[5]) / d
-    have hx : x + 1 = (↑(a + d) : ℚ_[5]) / d := by
-      push_cast
-      dsimp [x]
-      field_simp
-    have hnz := poch_ne_zero a d ha hd0 (n + 1)
-    have hxnz : pochhammer5 (x + 1) (n + 1) ≠ 0 := by
-      rw [hx]
-      exact poch_ne_zero _ _ (by omega) hd0 _
-    have hrel : pochhammer5 x (n + 2) =
-        (x + (n + 1 : ℕ)) * pochhammer5 x (n + 1) := by
-      rw [poch_succ, mul_comm]
-    have hrel' : pochhammer5 x (n + 2) = x * pochhammer5 (x + 1) (n + 1) :=
-      poch_succ_left x (n + 1)
-    have he : (↑(n + 1).factorial : ℚ_[5]) / pochhammer5 x (n + 2) =
-        (n.factorial : ℚ_[5]) / pochhammer5 x (n + 1) -
-          (n.factorial : ℚ_[5]) / pochhammer5 (x + 1) (n + 1) := by
-      have hp : pochhammer5 x (n + 2) ≠ 0 := poch_ne_zero a d ha hd0 _
-      symm
-      apply (eq_div_iff hp).mpr
-      rw [sub_mul]
-      have h1 : (n.factorial : ℚ_[5]) / pochhammer5 x (n + 1) *
-          pochhammer5 x (n + 2) = (n.factorial : ℚ_[5]) * (x + (n + 1 : ℕ)) := by
-        rw [hrel, mul_left_comm, div_mul_cancel₀ _ hnz, mul_comm]
-      have h2 : (n.factorial : ℚ_[5]) / pochhammer5 (x + 1) (n + 1) *
-          pochhammer5 x (n + 2) = (n.factorial : ℚ_[5]) * x := by
-        rw [hrel', mul_left_comm, div_mul_cancel₀ _ hxnz, mul_comm]
-      rw [h1, h2, Nat.factorial_succ]
-      push_cast
-      ring
-    change ‖(↑(n + 1).factorial : ℚ_[5]) / pochhammer5 x (n + 2)‖ ≤ _
-    rw [he, sub_eq_add_neg]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
-    · exact (ih a ha).trans (by push_cast; nlinarith)
-    · rw [norm_neg, hx]
-      exact (ih (a + d) (by omega)).trans (by push_cast; nlinarith)
-
-def hgCoeff (a b c : ℚ_[5]) (n : ℕ) : ℚ_[5] :=
-  pochhammer5 a n * pochhammer5 b n / (pochhammer5 c n * n.factorial)
-
-lemma hgCoeff_zero (a b c : ℚ_[5]) : hgCoeff a b c 0 = 1 := by
-  simp [hgCoeff, pochhammer5]
-
-lemma hgCoeff_step (a b c : ℚ_[5]) (hc : ∀ n, pochhammer5 c n ≠ 0)
-    (n : ℕ) :
-    (n + 1 : ℚ_[5]) * (c + n) * hgCoeff a b c (n + 1) =
-      (a + n) * (b + n) * hgCoeff a b c n := by
-  have hcn : c + n ≠ 0 := by
-    have h := hc (n + 1)
-    rw [poch_succ] at h
-    exact (mul_ne_zero_iff.mp h).2
-  have hn : (n.factorial : ℚ_[5]) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
-  have hs : (n + 1 : ℚ_[5]) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
-  simp only [hgCoeff, poch_succ a n, poch_succ b n, poch_succ c n,
-    Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
-  field_simp [hc n, hn, hcn, hs]
-
-lemma hgCoeff_bound (a b : ℚ_[5]) (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1)
-    (c d : ℕ) (hc : c ≠ 0) (hd : d.Coprime 5) (n : ℕ) :
-    ‖hgCoeff a b ((c : ℚ_[5]) / d) n‖ ≤ (c : ℝ) + d * n := by
-  cases n with
-  | zero =>
-    rw [hgCoeff_zero, norm_one]
-    exact_mod_cast (show 1 ≤ c by omega)
-  | succ n =>
-    have hdn : d ≠ 0 := by rintro rfl; norm_num at hd
-    have hp := poch_ne_zero c d hc hdn (n+1)
-    have hfn : (n.factorial : ℚ_[5]) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
-    have hf : ((n+1).factorial : ℚ_[5]) ≠ 0 := by exact_mod_cast (n+1).factorial_ne_zero
-    have h1 : ‖((n+1).factorial : ℚ_[5])‖ ≤ ‖(n.factorial : ℚ_[5])‖ := by
-      rw [Nat.factorial_succ, Nat.cast_mul, norm_mul]
-      exact mul_le_of_le_one_left (norm_nonneg _) (IsUltrametricDist.norm_natCast_le_one _ _)
-    calc
-      _ = ‖pochhammer5 a (n+1) / ((n+1).factorial : ℚ_[5])‖ *
-          ‖pochhammer5 b (n+1) / ((n+1).factorial : ℚ_[5])‖ *
-          ‖((n+1).factorial : ℚ_[5]) / pochhammer5 ((c : ℚ_[5]) / d) (n+1)‖ := by
-            rw [← norm_mul, ← norm_mul]
-            congr 1
-            unfold hgCoeff
-            field_simp
-      _ ≤ 1 * 1 * ‖((n+1).factorial : ℚ_[5]) / pochhammer5 ((c : ℚ_[5]) / d) (n+1)‖ := by
-        refine mul_le_mul_of_nonneg_right (mul_le_mul ?_ ?_ (norm_nonneg _) zero_le_one) (norm_nonneg _)
-        all_goals
-          rw [norm_div, div_le_one (norm_pos_iff.mpr hf)]
-          exact poch_norm_le _ (by assumption) _
-      _ ≤ ‖(n.factorial : ℚ_[5]) / pochhammer5 ((c : ℚ_[5]) / d) (n+1)‖ := by
-        rw [one_mul, one_mul, norm_div, norm_div]
-        exact div_le_div_of_nonneg_right h1 (norm_nonneg _)
-      _ ≤ _ := (factorial_div_poch_le c d hc hd n).trans (by push_cast; nlinarith)
-
-lemma hg_summable (a b : ℚ_[5]) (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1)
-    (c d : ℕ) (hc : c ≠ 0) (hd : d.Coprime 5)
-    (x : ℚ_[5]) (hx : ‖x‖ < 1) :
-    Summable (fun n : ℕ ↦ hgCoeff a b ((c : ℚ_[5]) / d) n * x^n) := by
-  have hg := summable_geometric_of_lt_one (norm_nonneg x) hx
-  have hl := summable_pow_mul_geometric_of_norm_lt_one (R := ℝ) 1
-    (r := ‖x‖) (by simpa only [Real.norm_of_nonneg (norm_nonneg x)] using hx)
-  have he : Summable (fun n : ℕ ↦ ((c : ℝ) + d*n) * ‖x‖^n) := by
-    have hl' : Summable (fun n : ℕ ↦ (n : ℝ)*‖x‖^n) := by simpa using hl
-    have hsum := (hg.mul_left (c : ℝ)).add (hl'.mul_left (d : ℝ))
-    have hfun : (fun n : ℕ ↦ ((c : ℝ) + d*n) * ‖x‖^n) =
-        (fun n : ℕ ↦ (c : ℝ) * ‖x‖^n + (d : ℝ) * ((n : ℝ) * ‖x‖^n)) := by
-      funext n
-      ring
-    rw [hfun]
-    exact hsum
-  apply he.of_norm_bounded
-  intro n
-  rw [norm_mul, norm_pow]
-  exact mul_le_mul_of_nonneg_right (hgCoeff_bound a b ha hb c d hc hd n) (by positivity)
-
-lemma norm_rat_of_coprime (a d : ℕ) (hd : d.Coprime 5) :
-    ‖(a : ℚ_[5]) / d‖ ≤ 1 := by
-  rw [norm_div, Padic.norm_natCast_eq_one_iff.mpr hd.symm, div_one]
-  exact IsUltrametricDist.norm_natCast_le_one _ _
-
-lemma target_converges : Summable term := by
-  have harg : ‖(80 / 81 : ℚ_[5])‖ < 1 := by
-    rw [norm_div, show ‖(81 : ℚ_[5])‖ = 1 from
-      Padic.norm_natCast_eq_one_iff.mpr (by decide : (5 : ℕ).Coprime 81), div_one]
-    exact Padic.norm_natCast_lt_one_iff.mpr (by decide : (5 : ℕ) ∣ 80)
-  exact hg_summable (1/6) (2/3) (norm_rat_of_coprime 1 6 (by decide))
-    (norm_rat_of_coprime 2 3 (by decide)) 5 6 (by decide) (by decide) (80/81) harg
-
-end
-end OMA.Mo506724
-
-
-open scoped BigOperators NNReal LaurentPolynomial
-open UniformSpace
-open AddMonoidAlgebra
-
-namespace OMA.Mo506724Laur
-noncomputable section
-local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
-
-abbrev K := ℚ_[5]
-abbrev LP := LaurentPolynomial K
-
-def r : ℝ≥0 := ⟨Real.sqrt (1/5), Real.sqrt_nonneg _⟩
-
-lemma r_pos : 0 < r := by
-  change 0 < Real.sqrt (1/5)
-  positivity
-
-lemma r_ne : r ≠ 0 := ne_of_gt r_pos
-
-lemma r_lt : r < 1 := by
-  change Real.sqrt (1/5) < 1
-  rw [Real.sqrt_lt' (by norm_num)]
-  norm_num
-
-def gauss (p : LP) : ℝ≥0 :=
-  p.coeff.support.sup (fun i ↦ ‖p.coeff i‖₊ * r ^ i)
-
-lemma weight_le (p : LP) (i : ℤ) : ‖p.coeff i‖₊ * r ^ i ≤ gauss p := by
-  classical
-  by_cases hi : i ∈ p.coeff.support
-  · exact Finset.le_sup (f := fun j ↦ ‖p.coeff j‖₊ * r ^ j) hi
-  · simp [Finsupp.notMem_support_iff.mp hi]
-
-lemma gauss_le {p : LP} {c : ℝ≥0} (h : ∀ i, ‖p.coeff i‖₊ * r ^ i ≤ c) :
-    gauss p ≤ c := Finset.sup_le fun i _ ↦ h i
-
-lemma ultra_sum {F : Type*} [NormedRing F] [IsUltrametricDist F]
-    {ι : Type*} (s : Finset ι) (f : ι → F) {b : ℝ≥0}
-    (h : ∀ i ∈ s, ‖f i‖₊ ≤ b) : ‖∑ i ∈ s, f i‖₊ ≤ b := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi]
-    have he : ‖f i + ∑ j ∈ s, f j‖₊ ≤ max ‖f i‖₊ ‖∑ j ∈ s, f j‖₊ :=
-      IsUltrametricDist.norm_add_le_max _ _
-    exact he.trans (max_le (h i (Finset.mem_insert_self _ _)) (ih fun j hj ↦
-      h j (Finset.mem_insert_of_mem hj)))
-
-lemma gauss_add (p q : LP) : gauss (p + q) ≤ max (gauss p) (gauss q) := by
-  apply gauss_le
-  intro i
-  rw [coeff_add]
-  have he : ‖p.coeff i + q.coeff i‖₊ ≤ max ‖p.coeff i‖₊ ‖q.coeff i‖₊ :=
-    IsUltrametricDist.norm_add_le_max _ _
-  exact (mul_le_mul_of_nonneg_right he (zero_le)).trans (by
-    rw [max_mul_of_nonneg _ _ (zero_le)]
-    exact max_le_max (weight_le _ _) (weight_le _ _))
-
-lemma gauss_mul (p q : LP) : gauss (p * q) ≤ gauss p * gauss q := by
-  apply gauss_le
-  intro i
-  rw [coeff_mul_apply_left, Finsupp.sum]
-  have hr : 0 < r ^ i := zpow_pos r_pos _
-  rw [← le_div_iff₀ hr]
-  apply ultra_sum
-  intro j _
-  rw [le_div_iff₀ hr, nnnorm_mul]
-  have he : r ^ i = r ^ j * r ^ (-j + i) := by
-    rw [← zpow_add₀ r_ne]
-    congr 1
-    omega
-  rw [he]
-  calc
-    _ = (‖p.coeff j‖₊ * r ^ j) * (‖q.coeff (-j + i)‖₊ * r ^ (-j+i)) := by ring
-    _ ≤ _ := mul_le_mul' (weight_le _ _) (weight_le _ _)
-
-def gaussRingNorm : RingNorm LP where
-  toFun p := gauss p
-  map_zero' := by simp [gauss]
-  add_le' p q := (show (gauss (p + q) : ℝ) ≤ max (gauss p : ℝ) (gauss q : ℝ) from
-      gauss_add p q).trans (max_le (le_add_of_nonneg_right (by positivity))
-      (le_add_of_nonneg_left (by positivity)))
-  neg' p := by simp [gauss]
-  mul_le' p q := gauss_mul p q
-  eq_zero_of_map_eq_zero' p h := by
-    apply LaurentPolynomial.ext
-    intro i
-    have hw := weight_le p i
-    have hg : gauss p = 0 := NNReal.coe_eq_zero.mp h
-    rw [hg, nonpos_iff_eq_zero, mul_eq_zero] at hw
-    rcases hw with hw | hw
-    · simpa using hw
-    · exact ((zpow_pos r_pos i).ne' hw).elim
-
-local instance : NormedRing LP := gaussRingNorm.toNormedRing
-
-lemma norm_lp (p : LP) : ‖p‖ = gauss p := rfl
-
-abbrev A := Completion LP
-
-def embed : LP →+* A := Completion.coeRingHom
-
-def C : K →+* A := embed.comp LaurentPolynomial.C
-
-def T (i : ℤ) : A := embed (LaurentPolynomial.T i)
-
-lemma gauss_single (i : ℤ) (a : K) :
-    gauss (single i a : LP) = ‖a‖₊ * r ^ i := by
-  classical
-  by_cases ha : a = 0
-  · simp [ha, gauss]
-  · simp [gauss, Finsupp.support_single _ ha, -LaurentPolynomial.single_eq_C_mul_T]
-
-lemma norm_C (a : K) : ‖C a‖ = ‖a‖ := by
-  change ‖((LaurentPolynomial.C a : LP) : A)‖ = _
-  rw [Completion.norm_coe, norm_lp]
-  change (gauss (single 0 a) : ℝ) = _
-  simp [gauss_single, -LaurentPolynomial.single_eq_C_mul_T]
-
-local instance : NormOneClass A :=
-  ⟨(map_one C : C 1 = 1) ▸ (norm_C 1).trans norm_one⟩
-
-lemma norm_T (i : ℤ) : ‖T i‖ = (r : ℝ) ^ i := by
-  change ‖((LaurentPolynomial.T i : LP) : A)‖ = _
-  rw [Completion.norm_coe, norm_lp]
-  change (gauss (single i 1) : ℝ) = _
-  simp [gauss_single, -LaurentPolynomial.single_eq_C_mul_T]
-
-lemma norm_add_A (x y : A) : ‖x + y‖ ≤ max ‖x‖ ‖y‖ := by
-  refine Completion.induction_on₂ x y (isClosed_le (by fun_prop) (by fun_prop)) ?_
-  intro p q
-  simpa only [← Completion.coe_add, Completion.norm_coe, norm_lp, NNReal.coe_max] using
-    (show (gauss (p + q) : ℝ) ≤ (max (gauss p) (gauss q) : ℝ) from gauss_add p q)
-
-def dLP : LP →+ LP where
-  toFun p := ofCoeff (Finsupp.ofSupportFinite (fun i ↦ (i : K) * p.coeff i)
-    (p.coeff.hasFiniteSupport.subset fun i hi ↦
-      Function.mem_support.mpr fun h ↦ hi (by simp [h])))
-  map_zero' := by ext; simp [Finsupp.ofSupportFinite_coe]
-  map_add' p q := by ext; simp [mul_add, Finsupp.ofSupportFinite_coe]
-
-lemma coeff_dLP (p : LP) (i : ℤ) : (dLP p).coeff i = (i : K) * p.coeff i := rfl
-
-lemma dLP_mul (p q : LP) : dLP (p*q) = dLP p * q + p * dLP q := by
-  induction p using LaurentPolynomial.induction_on' with
-  | add p p' hp hp' => simp [add_mul, hp, hp', add_add_add_comm]
-  | C_mul_T i a =>
-    induction q using LaurentPolynomial.induction_on' with
-    | add q q' hq hq' => simp [mul_add, hq, hq', add_add_add_comm]
-    | C_mul_T j b =>
-      simp only [← LaurentPolynomial.single_eq_C_mul_T]
-      have he (k : ℤ) (v : K) : dLP (single k v) = single k ((k : K) * v) := by
-        ext z
-        by_cases hz : z = k <;> simp [coeff_dLP, hz, -LaurentPolynomial.single_eq_C_mul_T]
-      simp only [single_mul_single, he, Int.cast_add]
-      rw [← single_add]
-      congr 1
-      ring
-
-lemma dLP_bound (p : LP) : ‖dLP p‖ ≤ ‖p‖ := by
-  rw [norm_lp, norm_lp, NNReal.coe_le_coe]
-  apply gauss_le
-  intro i
-  rw [coeff_dLP, nnnorm_mul, mul_assoc]
-  have h : ‖(i : K)‖₊ ≤ 1 := Padic.norm_int_le_one _
-  exact (mul_le_of_le_one_left (zero_le) h).trans (weight_le _ _)
-
-lemma addContinuous {X Y : Type*} [SeminormedAddCommGroup X] [SeminormedAddCommGroup Y]
-    (f : X →+ Y) {c : ℝ≥0} (h : ∀ x, ‖f x‖ ≤ c * ‖x‖) : Continuous f :=
-  (LipschitzWith.of_dist_le_mul fun x y ↦ by
-    simpa only [dist_eq_norm, map_sub] using h (x - y) : LipschitzWith c f).continuous
-
-lemma cont_dLP : Continuous dLP := addContinuous dLP (c := 1) (by simpa using dLP_bound)
-
-def D : A →+ A :=
-  dLP.completion cont_dLP
-
-lemma D_coe (p : LP) : D (p : A) = (dLP p : A) :=
-  AddMonoidHom.completion_coe _ _ _
-
-lemma cont_D : Continuous D := AddMonoidHom.continuous_completion _ _
-
-lemma D_mul (x y : A) : D (x*y) = D x*y + x*D y := by
-  refine Completion.induction_on₂ x y
-    (isClosed_eq (cont_D.comp continuous_mul)
-      (((cont_D.comp continuous_fst).mul continuous_snd).add
-        (continuous_fst.mul (cont_D.comp continuous_snd)))) ?_
-  intro p q
-  rw [← Completion.coe_mul, D_coe, D_coe, D_coe, dLP_mul]
-  push_cast
-  rfl
-
-lemma D_C (a : K) : D (C a) = 0 := by
-  change D ((LaurentPolynomial.C a : LP) : A) = _
-  rw [D_coe, ← Completion.coe_zero]
-  congr 1
-  apply LaurentPolynomial.ext
-  intro i
-  by_cases hi : i = 0 <;> simp [coeff_dLP, hi]
-
-lemma D_T (i : ℤ) : D (T i) = C (i : K) * T i := by
-  change D ((LaurentPolynomial.T i : LP) : A) =
-    ((LaurentPolynomial.C (i : K) : LP) : A) * ((LaurentPolynomial.T i : LP) : A)
-  rw [D_coe, ← Completion.coe_mul]
-  congr 1
-  apply LaurentPolynomial.ext
-  intro j
-  rw [← LaurentPolynomial.single_eq_C_mul_T]
-  by_cases hj : j = i
-  · subst j; simp [coeff_dLP, LaurentPolynomial.T_apply, -LaurentPolynomial.single_eq_C_mul_T]
-  · simp [coeff_dLP, LaurentPolynomial.T_apply, hj, Ne.symm hj, -LaurentPolynomial.single_eq_C_mul_T]
-
-lemma T_add (i j : ℤ) : T (i+j) = T i * T j := by
-  unfold T
-  rw [LaurentPolynomial.T_add, map_mul]
-
-lemma T_zero : T 0 = 1 := by simp [T]
-lemma T_pow (i : ℤ) (n : ℕ) : T i ^ n = T ((n : ℤ) * i) := by simp [T, ← map_pow]
-
-def coeffLP (i : ℤ) : LP →+ K where
-  toFun p := p.coeff i
-  map_zero' := by simp
-  map_add' p q := by simp
-
-lemma C_cont : Continuous C := addContinuous C.toAddMonoidHom (c := 1) (by
-  intro a
-  simp [norm_C])
-
-lemma coeffLP_cont (i : ℤ) : Continuous (coeffLP i) := by
-  apply addContinuous _ (c := (r ^ i)⁻¹)
-  intro p
-  rw [norm_lp]
-  have hi : (0 : ℝ) < (r : ℝ)^i := by exact_mod_cast (zpow_pos r_pos i)
-  change ‖p.coeff i‖ ≤ _
-  rw [NNReal.coe_inv, NNReal.coe_zpow, inv_mul_eq_div, le_div_iff₀ hi]
-  exact_mod_cast weight_le p i
-
-def coeff (i : ℤ) : A →+ K :=
-  (coeffLP i).extension (coeffLP_cont i)
-
-lemma coeff_cont (i : ℤ) : Continuous (coeff i) := AddMonoidHom.continuous_extension _ _
-
-lemma coeff_coe (p : LP) (i : ℤ) : coeff i (p : A) = p.coeff i :=
-  AddMonoidHom.extension_coe _ _ _
-
-lemma coeff_D (f : A) (i : ℤ) : coeff i (D f) = (i : K) * coeff i f := by
-  refine Completion.induction_on f (isClosed_eq ((coeff_cont i).comp cont_D)
-    (continuous_const.mul (coeff_cont i))) ?_
-  intro p
-  simp only [D_coe, coeff_coe, coeff_dLP]
-
-lemma coeff_T_mul (i j : ℤ) (f : A) :
-    coeff i (T j * f) = coeff (i-j) f := by
-  refine Completion.induction_on f (isClosed_eq ((coeff_cont i).comp (continuous_const.mul
-    continuous_id)) (coeff_cont _)) ?_
-  intro p
-  change coeff i (((LaurentPolynomial.T j : LP) : A) * (p : A)) = _
-  rw [← Completion.coe_mul, coeff_coe, coeff_coe, LaurentPolynomial.T, coeff_single_mul_apply,
-    one_mul, sub_eq_neg_add]
-
-lemma coeff_C_mul (i : ℤ) (a : K) (f : A) :
-    coeff i (C a * f) = a * coeff i f := by
-  refine Completion.induction_on f (isClosed_eq ((coeff_cont i).comp (continuous_const.mul
-    continuous_id)) (continuous_const.mul (coeff_cont i))) ?_
-  intro p
-  change coeff i (((LaurentPolynomial.C a : LP) : A) * (p : A)) = _
-  rw [← Completion.coe_mul, coeff_coe, coeff_coe]
-  exact coeff_single_zero_mul p a i
-
-lemma coeff_C (a : K) (i : ℤ) : coeff i (C a) = if i = 0 then a else 0 := by
-  change coeff i ((LaurentPolynomial.C a : LP) : A) = _
-  rw [coeff_coe, LaurentPolynomial.C_apply]
-
-lemma coeff_weight_le (f : A) (i : ℤ) : ‖coeff i f‖ * (r : ℝ)^i ≤ ‖f‖ := by
-  refine Completion.induction_on f
-    (isClosed_le ((continuous_norm.comp (coeff_cont i)).mul continuous_const) continuous_norm) ?_
-  intro p
-  rw [coeff_coe, Completion.norm_coe, norm_lp]
-  exact_mod_cast weight_le p i
-
-lemma eq_zero_of_coeff_zero {f : A} (h : ∀ i, coeff i f = 0) : f = 0 := by
-  by_contra hf
-  obtain ⟨p, hp⟩ := Completion.denseRange_coe.exists_dist_lt f
-    (by positivity : 0 < ‖f‖ / 2)
-  have hh : ‖(p : A) - f‖ < ‖f‖ / 2 := by
-    rwa [← dist_eq_norm, dist_comm]
-  have hpn : ‖(p : A)‖ ≤ ‖(p : A) - f‖ := by
-    rw [Completion.norm_coe, norm_lp]
-    change (gauss p : ℝ) ≤ (‖(p : A) - f‖₊ : ℝ)
-    apply NNReal.coe_le_coe.mpr
-    apply gauss_le
-    intro i
-    have hi := coeff_weight_le ((p : A) - f) i
-    rw [map_sub, coeff_coe, h, sub_zero] at hi
-    exact_mod_cast hi
-  have hf' : ‖f‖ ≤ ‖(p : A)‖ + ‖(p : A) - f‖ := by
-    calc
-      _ = ‖(p : A) - ((p : A) - f)‖ := by rw [sub_sub_cancel]
-      _ ≤ _ := norm_sub_le _ _
-  linarith
-
-lemma no_eigen (a : K) (ha : ∀ i : ℤ, (i : K) ≠ a) (f : A) (h : D f = C a * f) : f = 0 := by
-  apply eq_zero_of_coeff_zero
-  intro i
-  have he := congrArg (coeff i) h
-  rw [coeff_D, coeff_C_mul, ← sub_eq_zero, ← sub_mul] at he
-  exact (mul_eq_zero.mp he).resolve_left (sub_ne_zero.mpr (ha i))
-
-section Eval
-variable {E : Type*} [NormedField E] [NormedAlgebra K E] [IsUltrametricDist E]
-
-def evLP (x : Eˣ) : LP →+* E := LaurentPolynomial.eval₂ (algebraMap K E) x
-
-lemma evLP_bound (x : Eˣ) (hx : ‖(x : E)‖ = (r : ℝ)) (p : LP) :
-    ‖evLP x p‖ ≤ ‖p‖ := by
-  have hex : evLP x p = ∑ i ∈ p.coeff.support, evLP x (single i (p.coeff i)) := by
-    rw [← map_sum]
-    congr 1
-    apply LaurentPolynomial.ext
-    intro i
-    rw [coeff_sum, Finset.sum_apply', Finset.sum_eq_single i]
-    · rw [coeff_single, Finsupp.single_eq_same]
-    · intro j _ hji
-      rw [coeff_single, Finsupp.single_eq_of_ne hji.symm]
-    · intro hi
-      rw [coeff_single, Finsupp.single_eq_same, Finsupp.notMem_support_iff.mp hi]
-  rw [hex, norm_lp]
-  rw [← coe_nnnorm]
-  apply NNReal.coe_le_coe.mpr
-  apply ultra_sum
-  intro i _
-  rw [evLP, LaurentPolynomial.single_eq_C_mul_T, LaurentPolynomial.eval₂_C_mul_T]
-  change ‖algebraMap K E (p.coeff i) * ((x^i : Eˣ) : E)‖₊ ≤ gauss p
-  have he : ‖algebraMap K E (p.coeff i) * ((x^i : Eˣ) : E)‖ =
-      (‖p.coeff i‖ * (r : ℝ)^i) := by
-    rw [norm_mul, norm_algebraMap' E, Units.val_zpow_eq_zpow_val, norm_zpow, hx]
-  apply NNReal.coe_le_coe.mp
-  rw [coe_nnnorm, he]
-  exact_mod_cast weight_le p i
-
-lemma evLP_cont (x : Eˣ) (hx : ‖(x : E)‖ = (r : ℝ)) : Continuous (evLP x) :=
-  addContinuous (evLP x).toAddMonoidHom (c := 1) (by simpa using evLP_bound x hx)
-
-variable [CompleteSpace E]
-
-def ev (x : Eˣ) (hx : ‖(x : E)‖ = (r : ℝ)) : A →+* E :=
-  Completion.extensionHom (evLP x) (evLP_cont x hx)
-
-lemma ev_cont (x : Eˣ) (hx : ‖(x : E)‖ = (r : ℝ)) : Continuous (ev x hx) :=
-  Completion.continuous_extension
-
-lemma ev_coe (x : Eˣ) (hx : ‖(x : E)‖ = (r : ℝ)) (p : LP) :
-    ev x hx (p : A) = evLP x p := Completion.extensionHom_coe _ _ _
-
-lemma ev_C (x : Eˣ) (hx : ‖(x : E)‖ = (r : ℝ)) (a : K) :
-    ev x hx (C a) = algebraMap K E a := by
-  change ev x hx ((LaurentPolynomial.C a : LP) : A) = _
-  rw [ev_coe, evLP, LaurentPolynomial.eval₂_C]
-
-lemma ev_T (x : Eˣ) (hx : ‖(x : E)‖ = (r : ℝ)) (i : ℤ) :
-    ev x hx (T i) = (x : E)^i := by
-  change ev x hx ((LaurentPolynomial.T i : LP) : A) = _
-  rw [ev_coe, evLP, LaurentPolynomial.eval₂_T, Units.val_zpow_eq_zpow_val]
-
-end Eval
-
-open OMA.Mo506724
-
-def Bdd (a : ℕ → K) : Prop := ∃ M : ℝ, 0 ≤ M ∧ ∀ n : ℕ, ‖a n‖ ≤ M * ((n : ℝ) + 1)
-
-lemma bdd_hg (a b : K) (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) (c d : ℕ)
-    (hc : c ≠ 0) (hd : d.Coprime 5) : Bdd (hgCoeff a b ((c : K)/d)) := by
-  refine ⟨(c : ℝ) + d, by positivity, fun n ↦ (hgCoeff_bound a b ha hb c d hc hd n).trans ?_⟩
-  nlinarith [show 0 ≤ (c : ℝ) * n by positivity]
-
-lemma bdd_mul {a : ℕ → K} (ha : Bdd a) {m : ℕ → K} (hm : ∀ i, ‖m i‖ ≤ 1) :
-    Bdd (fun i ↦ m i * a i) := by
-  obtain ⟨M, hM, h⟩ := ha
-  refine ⟨M, hM, ?_⟩
-  intro n
-  rw [norm_mul]
-  exact (mul_le_of_le_one_left (norm_nonneg _) (hm n)).trans (h n)
-
-lemma bdd_scale {a : ℕ → K} (ha : Bdd a) (c : K) : Bdd (fun n ↦ c * a n) := by
-  obtain ⟨M, hM, h⟩ := ha
-  refine ⟨‖c‖*M, by positivity, fun n ↦ ?_⟩
-  rw [norm_mul, mul_assoc]
-  gcongr
-  exact h n
-
-lemma bdd_add {a b : ℕ → K} (ha : Bdd a) (hb : Bdd b) :
-    Bdd (fun n ↦ a n + b n) := by
-  obtain ⟨M, hM, h⟩ := ha
-  obtain ⟨N, hN, h'⟩ := hb
-  exact ⟨M+N, by positivity, fun n ↦ (norm_add_le _ _).trans (by
-    rw [add_mul]; exact add_le_add (h n) (h' n))⟩
-
-lemma bdd_tail {a : ℕ → K} (ha : Bdd a) : Bdd (fun n ↦ a (n+1)) := by
-  obtain ⟨M, hM, h⟩ := ha
-  refine ⟨2*M, by positivity, fun n ↦ (h (n+1)).trans ?_⟩
-  push_cast
-  nlinarith [show 0 ≤ M * n by positivity]
-
-def next (a : ℕ → K) (n : ℕ) : K := (n+1 : ℕ) * a (n+1)
-
-lemma bdd_next {a : ℕ → K} (ha : Bdd a) : Bdd (next a) :=
-  bdd_mul (bdd_tail ha) (fun _ ↦ IsUltrametricDist.norm_natCast_le_one _ _)
-
-def series (a : ℕ → K) (z : A) : A :=
-  ∑' n : ℕ, C (a n) * z^n
-
-lemma summable_linear_geometric {r' : ℝ} (hn : 0 ≤ r') (hr : r' < 1) (M : ℝ) :
-    Summable (fun n : ℕ ↦ M * ((n : ℝ)+1) * r'^n) := by
-  have h₁ := summable_geometric_of_lt_one hn hr
-  have h₂ : Summable (fun n : ℕ ↦ (n : ℝ) * r'^n) := by
-    simpa using summable_pow_mul_geometric_of_norm_lt_one (R := ℝ) 1
-      (r := r') (by simpa only [Real.norm_of_nonneg hn] using hr)
-  have he : (fun n : ℕ ↦ M * ((n : ℝ)+1) * r'^n) =
-      (fun n : ℕ ↦ M * ((n : ℝ) * r'^n) + M * r'^n) := by
-    funext n
-    ring
-  rw [he]
-  exact (h₂.mul_left _).add (h₁.mul_left _)
-
-lemma summable_series {a : ℕ → K} (ha : Bdd a) {z : A} (hz : ‖z‖ < 1) :
-    Summable (fun n : ℕ ↦ C (a n) * z^n) := by
-  obtain ⟨M,hM,h⟩ := ha
-  apply (summable_linear_geometric (norm_nonneg z) hz M).of_norm_bounded
-  intro n
-  calc
-    _ ≤ ‖C (a n)‖ * ‖z^n‖ := norm_mul_le _ _
-    _ ≤ M * ((n : ℝ)+1) * ‖z‖^n :=
-      mul_le_mul (by simpa only [norm_C] using h n) (norm_pow_le _ _) (norm_nonneg _)
-        (by positivity)
-
-lemma series_add {a b : ℕ → K} (ha : Bdd a) (hb : Bdd b) {z : A} (hz : ‖z‖ < 1) :
-    series (fun n ↦ a n + b n) z = series a z + series b z := by
-  simp only [series, map_add, add_mul]
-  exact (summable_series ha hz).tsum_add (summable_series hb hz)
-
-lemma series_smul {a : ℕ → K} (ha : Bdd a) (c : K) {z : A} (hz : ‖z‖ < 1) :
-    series (fun n ↦ c * a n) z = C c * series a z := by
-  simp only [series, map_mul, mul_assoc]
-  exact (summable_series ha hz).tsum_mul_left _
-
-lemma series_split {a : ℕ → K} (ha : Bdd a) {z : A} (hz : ‖z‖ < 1) :
-    series a z = C (a 0) + z * series (fun n ↦ a (n+1)) z := by
-  unfold series
-  rw [(summable_series ha hz).tsum_eq_zero_add, pow_zero, mul_one, add_right_inj,
-    ← (summable_series (bdd_tail ha) hz).tsum_mul_left]
-  congr 1
-  funext n
-  rw [pow_succ]
-  ring
-
-lemma D_pow (z : A) (n : ℕ) :
-    D (z^n) = (n : A) * z^(n-1) * D z := by
+lemma alg {R : Type*} [CommRing R] [IsDomain R] [CharZero R] (x a b u : R)
+    (ha : a^3*(1-80*x^2)=1) (hb : b^2*(1-25*x+145*x^2)=1)
+    (hu : 2*u = 2*(1-18*x)*(a*(1-8*x)*b)+x*(1-9*x)*(320*x*a^4*(1-8*x)*b-48*a*b+3*a*(1-8*x)*(25-290*x)*b^3)) :
+    4*u^2 = a^2*(4+3125*(x*(1-9*x))^2*(a*(1-8*x)*b)^6) := by
+  let F := algebraMap R (FractionRing R)
+  apply IsFractionRing.injective R (FractionRing R)
+  have hA := congrArg F ha
+  have hB := congrArg F hb
+  have hU := congrArg F hu
+  change F _ = F _
+  simp only [map_mul,map_add,map_sub,map_pow,map_one,map_ofNat] at hA hB hU ⊢
+  generalize F x = X at hA hB hU ⊢
+  generalize F a = A at hA hB hU ⊢
+  generalize F b = B at hA hB hU ⊢
+  generalize F u = U at hU ⊢
+  have h := congrArg (·^2) hU
+  rw [mul_pow] at h
+  norm_num1 at h
+  rw [h]
+  have hd : 1-80*X^2 ≠ 0 := by intro he; simp [he] at hA
+  have he : 1-25*X+145*X^2 ≠ 0 := by intro hh; simp [hh] at hB
+  have eA := (eq_div_iff hd).mpr hA
+  have eB := (eq_div_iff he).mpr hB
+  generalize hD : 1-80*X^2 = D at eA hd
+  generalize hE : 1-25*X+145*X^2 = E at eB he
+  have aux : 2*(1-18*X)*(A*(1-8*X)*B)+X*(1-9*X)*(320*X*A^4*(1-8*X)*B-48*A*B+3*A*(1-8*X)*(25-290*X)*B^3) = A*B*(2*(1-18*X)*(1-8*X)+X*(1-9*X)*(320*X*(1-8*X)/D-48+3*(1-8*X)*(25-290*X)/E)) := by
+    rw [show A^4=A*A^3 by ring, show B^3=B*B^2 by ring,eA,eB]; ring
+  rw [aux]; simp only [mul_pow, show A^6=(A^3)^2 by ring, show B^6=(B^2)^3 by ring, eA, eB]
+  field_simp [hd,he]; subst D E; ring
+
+section
+variable {K : Type*} [Field K] [CharZero K]
+instance psChar : CharZero (PowerSeries K) where
+  cast_injective := fun m n h => Nat.cast_injective (R := K) (by simpa using congrArg constantCoeff h)
+lemma conS (f s : PowerSeries K) (hf : constantCoeff f = 0) : constantCoeff (subst f s) = constantCoeff s := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_subst' (HasSubst.of_constantCoeff_zero' hf), finsum_eq_single (a := 0)]
+  · simp [coeff_zero_eq_constantCoeff_apply]
+  · intro d hd; simp [coeff_zero_eq_constantCoeff_apply, hf, zero_pow hd]
+lemma bpow (a : K) (n : ℕ) : (binomialSeries K a)^n = binomialSeries K ((n:K)*a) := by
   induction n with
-  | zero =>
-    rw [pow_zero, Nat.cast_zero, zero_mul, zero_mul]
-    exact (map_one C : C 1 = 1) ▸ D_C 1
-  | succ n ih =>
-    rw [pow_succ, D_mul, ih, Nat.cast_succ]
-    cases n with
-    | zero => simp
-    | succ n =>
-      rw [show ((n+1+1 : ℕ) - 1) = n+1 by omega, show (n+1 : ℕ)-1 = n by omega, pow_succ]
-      ring
-
-lemma D_series {a : ℕ → K} (ha : Bdd a) {z : A} (hz : ‖z‖ < 1) :
-    D (series a z) = D z * series (next a) z := by
-  have hs := (summable_series ha hz).hasSum.map D cont_D
-  unfold series
-  rw [← hs.tsum_eq, hs.summable.tsum_eq_zero_add]
-  simp only [Function.comp_apply, pow_zero, mul_one, D_C, zero_add]
-  rw [← (summable_series (bdd_next ha) hz).tsum_mul_left]
-  congr 1
-  funext n
-  rw [D_mul, D_C, zero_mul, zero_add, D_pow, next, Nat.add_sub_cancel, map_mul, map_natCast]
-  push_cast
-  ring
-
-lemma z_mul_next_series {a : ℕ → K} (ha : Bdd a) {z : A} (hz : ‖z‖ < 1) :
-    z * series (next a) z = series (fun n ↦ (n : K) * a n) z := by
-  rw [series_split (bdd_mul ha (fun n ↦ IsUltrametricDist.norm_natCast_le_one _ n)) hz]
-  simp only [Nat.cast_zero, zero_mul, map_zero, zero_add]
-  rfl
-
-lemma series_zero (a : ℕ → K) : series a 0 = C (a 0) := by
-  unfold series
-  rw [tsum_eq_single 0]
-  · simp
-  · intro n hn
-    simp [zero_pow hn]
-
-lemma two_z_next_series {a : ℕ → K} (ha : Bdd a) {z : A} (hz : ‖z‖ < 1) :
-    z^2 * series (next (next a)) z = series (fun n ↦ (n : K) * ((n : K)-1) * a n) z := by
-  let b : ℕ → K := fun n ↦ (n : K) * ((n : K)-1) * a n
-  have hb : Bdd b := by
-    have h : ∀ n : ℕ, ‖(n : K) * ((n : K)-1)‖ ≤ 1 := by
-      intro n
-      rw [norm_mul, sub_eq_add_neg]
-      have h1 := IsUltrametricDist.norm_natCast_le_one K n
-      have h2 : ‖(n : K) + -1‖ ≤ 1 :=
-        (IsUltrametricDist.norm_add_le_max _ _).trans (max_le h1 (by simp))
-      exact mul_le_one₀ h1 (norm_nonneg _) h2
-    exact bdd_mul ha h
-  change _ = series b z
-  rw [series_split hb hz]
-  have h0 : b 0 = 0 := by simp [b]
-  rw [h0, map_zero, zero_add, pow_two, mul_assoc, z_mul_next_series (bdd_next ha) hz]
-  congr 2
-  funext n
-  simp only [b,next,Nat.cast_add,Nat.cast_one]
-  ring
-
-lemma hg_ode {u : ℕ → K} (hu : Bdd u) {z : A} (hz : ‖z‖ < 1) (a b c : K)
-    (h : ∀ n : ℕ, ((n : K)+c) * next u n = ((n : K)+a)*((n : K)+b)*u n) :
-    z*(1-z)*series (next (next u)) z + (C c-C (a+b+1)*z)*series (next u) z -
-      C (a*b)*series u z = 0 := by
-  have hl : z*series (next (next u)) z + C c*series (next u) z =
-      series (fun n ↦ ((n : K)+c)*next u n) z := by
-    rw [z_mul_next_series (bdd_next hu) hz, ← series_smul (bdd_next hu) _ hz,
-      ← series_add (bdd_mul (bdd_next hu) (fun _ ↦ IsUltrametricDist.norm_natCast_le_one _ _))
-        (bdd_scale (bdd_next hu) _) hz]
-    congr 1
-    funext n
-    ring
-  have hr : z^2*series (next (next u)) z + C (a+b+1)*(z*series (next u) z) +
-      C (a*b)*series u z = series (fun n ↦ ((n : K)+a)*((n : K)+b)*u n) z := by
-    rw [two_z_next_series hu hz, z_mul_next_series hu hz,
-      ← series_smul (bdd_mul hu (fun _ ↦ IsUltrametricDist.norm_natCast_le_one _ _)) _ hz,
-      ← series_smul hu _ hz,
-      ← series_add ?_ (bdd_scale (bdd_mul hu (fun _ ↦ IsUltrametricDist.norm_natCast_le_one _ _)) _) hz,
-      ← series_add ?_ (bdd_scale hu _) hz]
-    · congr 1
-      funext n
-      ring
-    · apply bdd_add _ (bdd_scale (bdd_mul hu (fun _ ↦ IsUltrametricDist.norm_natCast_le_one _ _)) _)
-      apply bdd_mul hu
-      intro i
-      rw [norm_mul, sub_eq_add_neg]
-      have hh := IsUltrametricDist.norm_natCast_le_one K i
-      exact mul_le_one₀ hh (norm_nonneg _) ((IsUltrametricDist.norm_add_le_max _ _).trans
-        (max_le hh (by simp)))
-    · apply bdd_mul hu
-      intro i
-      rw [norm_mul, sub_eq_add_neg]
-      have hh := IsUltrametricDist.norm_natCast_le_one K i
-      exact mul_le_one₀ hh (norm_nonneg _) ((IsUltrametricDist.norm_add_le_max _ _).trans
-        (max_le hh (by simp)))
-  have he : series (fun n ↦ ((n : K)+c)*next u n) z =
-      series (fun n ↦ ((n : K)+a)*((n : K)+b)*u n) z := by
-    congr 1
-    funext n
-    exact h n
-  linear_combination hl - hr + he
-
-
-def posMap : Polynomial K →+* A × K :=
-  (embed.comp Polynomial.toLaurent).prod Polynomial.constantCoeff
-
-def good : Subring (A × K) := posMap.range.topologicalClosure
-
-lemma posMap_mem (p : Polynomial K) : posMap p ∈ good :=
-  Subring.le_topologicalClosure _ ⟨p,rfl⟩
-
-lemma good_closed : IsClosed (good : Set (A × K)) := isClosed_closure
-
-lemma good_C (a : K) : (C a, a) ∈ good := by
-  simpa [posMap, C] using posMap_mem (Polynomial.C a)
-
-def X : A := T 1
-
-lemma good_X : (X, (0:K)) ∈ good := by
-  simpa [posMap, X, T] using posMap_mem (Polynomial.X : Polynomial K)
-
-lemma good_coeff {f : A} {b : K} (h : (f,b) ∈ good) :
-    coeff 0 f = b ∧ ∀ i : ℤ, i < 0 → coeff i f = 0 := by
-  have hb : ∀ p : Polynomial K,
-      coeff 0 (posMap p).1 = (posMap p).2 := by
-    intro p
-    change coeff 0 (p.toLaurent : A) = _
-    rw [coeff_coe, LaurentPolynomial.coeff_toLaurent]
-    change (p.toFinsupp.coeff.mapDomain (Nat.castEmbedding : ℕ ↪ ℤ)) ((Nat.castEmbedding : ℕ ↪ ℤ) 0) = _
-    rw [Finsupp.mapDomain_apply Nat.castEmbedding.injective]
-    rfl
+  | zero => simp
+  | succ n ih => rw [pow_succ, ih, Nat.cast_succ, add_mul, one_mul, binomialSeries_add]
+lemma basic_root (k : ℕ) (hk : k ≠ 0) : (binomialSeries K (-1/(k:K)))^k*(1+X) = 1 := by
+  rw [bpow, show (k:K)*(-1/k) = -1 by field_simp, ← pow_one (1+(X:PowerSeries K)), ←binomialSeries_nat (R := K) 1, ←binomialSeries_add]; simp
+lemma root (k : ℕ) (hk : k ≠ 0) (f : PowerSeries K) (hf : constantCoeff f = 0) :
+    let a := subst f (binomialSeries K (-1/(k:K)))
+    a^k*(1+f) = 1 ∧ constantCoeff a = 1 := by
+  let F := substAlgHom (R := K) (HasSubst.of_constantCoeff_zero' hf)
   constructor
-  · have hc : IsClosed {p : A×K | coeff 0 p.1 = p.2} :=
-      isClosed_eq ((coeff_cont 0).comp continuous_fst) continuous_snd
-    apply closure_minimal ?_ hc h
-    rintro y ⟨p,rfl⟩
-    exact hb p
-  · intro i hi
-    have hc : IsClosed {p : A×K | coeff i p.1 = 0} :=
-      isClosed_eq ((coeff_cont i).comp continuous_fst) continuous_const
-    apply closure_minimal ?_ hc h
-    rintro y ⟨p,rfl⟩
-    change coeff i (p.toLaurent : A) = _
-    rw [coeff_coe, ← Finsupp.notMem_support_iff, LaurentPolynomial.support_coeff_toLaurent]
-    simp only [Finset.mem_map, Nat.castEmbedding_apply]
-    push Not
-    intro n _
-    omega
+  · have hh := congrArg F (basic_root k hk)
+    simp only [F, map_one, map_mul, map_add, map_pow, substAlgHom_X] at hh
+    simpa only [coe_substAlgHom] using hh
+  · rw [conS _ _ hf]; simp
+lemma primitive (S : PowerSeries K) :
+    let L := PowerSeries.mk fun n => coeff n S / (6*(n:K)+1)
+    L+6*X*derivative K L = S := by
+  dsimp only; ext n; cases n with
+  | zero => simp [mul_assoc]
+  | succ n =>
+    rw [map_add, mul_assoc, show (6:PowerSeries K) = C 6 by norm_cast, coeff_C_mul, coeff_succ_X_mul, coeff_derivative]
+    simp only [coeff_mk, Nat.cast_succ]
+    have h : (6:K)*((n:K)+1)+1 ≠ 0 := by exact_mod_cast (by omega : 6*(n+1)+1 ≠ 0)
+    field_simp; ring
+lemma dnum (n : ℕ) : derivative K (n:PowerSeries K) = 0 := by rw [← map_natCast (C (R := K)), derivative_C]
+lemma conR (r : K) (s : PowerSeries K) : constantCoeff (rescale r s) = constantCoeff s := by simp only [←coeff_zero_eq_constantCoeff_apply, coeff_rescale, pow_zero,one_mul,mul_one]
+lemma pull (a W H U : PowerSeries K)
+    (hH : constantCoeff H = 0) (h0 : constantCoeff U = 1) (ha : constantCoeff a = 1)
+    (hU : U = derivative K H*W+3*H*derivative K W)
+    (hsq : 4*U^2 = a^2*(4+3125*H^2*W^6)) :
+    let S := rescale (25/4:K) (binomialSeries K (-1/2:K))
+    let L := PowerSeries.mk fun n => coeff n S / (6*(n:K)+1)
+    let V := 125*H^2*W^6
+    let R := W*subst V L
+    derivative K H*R+3*H*derivative K R = a := by
+  intro S L V R
+  have hv : constantCoeff V = 0 := by simp [V, hH]
+  have hv' := HasSubst.of_constantCoeff_zero' hv
+  let F := substAlgHom (R := K) hv'
+  have hl : F L + 6*V*F (derivative K L) = F S := by
+    have hh := congrArg F (primitive S)
+    simpa only [F, map_add,map_mul,map_ofNat,substAlgHom_X,L] using hh
+  have hs : S^2*(1+C (25/4:K)*X) = 1 := by
+    have h := congrArg (rescale (25/4:K)) (basic_root (K := K) 2 (by decide))
+    simpa [S,rescale_X] using h
+  have hs' := congrArg F hs
+  simp only [F,map_mul,map_pow,map_one,map_add,substAlgHom_X] at hs'
+  have hC (r : K) : F (C r) = C r := F.commutes r
+  change (F S)^2 * (1+F (C (25/4:K))*V) = 1 at hs'
+  rw [hC] at hs'
+  have hc : 4*C (25/4:K) = (25:PowerSeries K) := by simpa only [map_mul,map_ofNat] using congrArg (C (R := K)) (show 4*(25/4:K)=25 by norm_num)
+  have hz : (U*F S)^2 = a^2 := by
+    apply mul_left_cancel₀ (show (4:PowerSeries K) ≠ 0 by norm_num)
+    calc 4*(U*F S)^2 = (4*U^2)*(F S)^2 := by ring
+         _ = a^2 *((F S)^2*(1+C (25/4:K)*V))*4 := by rw [hsq]; dsimp [V]; linear_combination -125*a^2*H^2*W^6*(F S)^2*hc
+         _ = _ := by rw [hs']; ring
+  have hz' : U*F S = a := by
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hz with he|he
+    · exact he
+    · have e := congrArg constantCoeff he
+      simp only [map_mul,map_neg,ha,h0,one_mul,F,coe_substAlgHom,conS _ _ hv] at e
+      simp [S, conR] at e
+      norm_num at e
+  rw [←hz', ←hl]
+  simp only [R,Derivation.leibniz,smul_eq_mul,derivative_subst hv']
+  simp only [hU,V,Derivation.leibniz,smul_eq_mul,derivative_pow, ← Nat.cast_ofNat (R := PowerSeries K), dnum, F,coe_substAlgHom]
+  ring
+lemma dH : derivative K ((X : PowerSeries K)*(1-9*X)) = 1-18*X := by
+  simp only [Derivation.leibniz,smul_eq_mul,map_sub,Derivation.map_one_eq_zero,derivative_X,← Nat.cast_ofNat (R := PowerSeries K),dnum]; ring
+lemma prep_alg (a b : PowerSeries K) (ha : a^3*(1-80*X^2)=1) (hb : b^2*(1-25*X+145*X^2)=1) (ha0 : constantCoeff a = 1) (hb0 : constantCoeff b = 1) :
+    let H := (X : PowerSeries K)*(1-9*X)
+    let W := a*(1-8*X)*b
+    let U := derivative K H*W+3*H*derivative K W
+    constantCoeff H = 0 ∧ constantCoeff U = 1 ∧
+    2*U = 2*(1-18*X)*W+H*(320*X*a^4*(1-8*X)*b-48*a*b+3*a*(1-8*X)*(25-290*X)*b^3) := by
+  intro H W U
+  have eA := congrArg (derivative K) ha
+  have eB := congrArg (derivative K) hb
+  simp only [Derivation.leibniz, smul_eq_mul, map_sub, map_add, Derivation.map_one_eq_zero, derivative_X, derivative_pow, ← Nat.cast_ofNat (R := PowerSeries K), dnum] at eA eB
+  have hDa : 3*derivative K a = 160*X*a^4 := by linear_combination a*eA-3*(derivative K a)*ha
+  have hDb : 2*derivative K b = (25-290*X)*b^3 := by linear_combination b*eB-2*(derivative K b)*hb
+  have hDH : derivative K H = 1-18*X := dH
+  refine ⟨by simp [H],by simp [U,hDH,H,W,ha0,hb0],?_⟩
+  dsimp only [U]; rw [hDH]; simp only [W, Derivation.leibniz,smul_eq_mul,map_sub,Derivation.map_one_eq_zero,derivative_X, ← Nat.cast_ofNat (R := PowerSeries K),dnum]
+  linear_combination 2*H*(1-8*X)*b*hDa+3*H*a*(1-8*X)*hDb
+lemma recR (a r : PowerSeries K) (eqn : (1-18*X)*r+3*(X*(1-9*X))*derivative K r=a) : coeff 0 a = coeff 0 r ∧ ∀ n : ℕ, coeff (n+1) a = (3*((n:K)+1)+1)*coeff (n+1) r-9*(3*(n:K)+2)*coeff n r := by
+  have eqn' : a = r - C 18*(X*r) + C 3*(X*derivative K r) - C 27*(X*(X*derivative K r)) := by rw [←eqn]; simp only [map_ofNat]; ring
+  rw [eqn']; constructor
+  · simp [coeff_zero_eq_constantCoeff_apply]
+  intro n; simp only [map_sub,map_add,coeff_C_mul,coeff_succ_X_mul,coeff_derivative]
+  cases n with
+  | zero => simp [coeff_zero_eq_constantCoeff_apply]; ring
+  | succ n => rw [coeff_succ_X_mul,coeff_derivative]; push_cast; ring
+lemma coeff1 (f : PowerSeries K) (n : ℕ) :
+    coeff (2*n) (subst ((-80)*X^2: PowerSeries K) f) = (-80:K)^n*coeff n f ∧
+    coeff (2*n+1) (subst ((-80)*X^2:PowerSeries K) f) = 0 := by
+  have h : expand 2 (by decide) (rescale (-80:K) f) = subst ((-80)*X^2: PowerSeries K) f := by
+    rw [expand_apply,rescale_eq_subst,subst_comp_subst_apply (HasSubst.smul_X' _) (HasSubst.X_pow (by decide : 2 ≠ 0)), subst_smul,subst_X,smul_eq_C_mul]
+    · simp only [map_neg, map_ofNat]
+    all_goals exact HasSubst.X_pow (by decide)
+  rw [← h]; constructor
+  · simp [coeff_expand, coeff_rescale]
+  · rw [coeff_expand]; simp
+end
 
-set_option maxHeartbeats 1000000 in
-lemma good_series {a : ℕ → K} (ha : Bdd a) {z : A} (hz : ‖z‖ < 1)
-    (h : (z,(0:K)) ∈ good) : (series a z, a 0) ∈ good := by
-  have hK : HasSum (fun n : ℕ ↦ a n * (0:K)^n) (a 0) := by
-    have he := hasSum_single (f := fun n : ℕ ↦ a n * (0:K)^n) 0
-      (fun n hn ↦ by simp [zero_pow hn])
-    simpa using he
-  have hA : HasSum (fun n : ℕ ↦ C (a n) * z^n) (series a z) :=
-    (summable_series ha hz).hasSum
-  have hs : HasSum (fun n : ℕ ↦ (C (a n) * z^n, a n * (0:K)^n)) (series a z,a 0) :=
-    hA.prodMk hK
-  apply good_closed.mem_of_tendsto hs.tendsto_sum_nat
-  apply Filter.Eventually.of_forall
-  intro n
-  apply Subring.sum_mem
-  intro i _
-  change (C (a i), a i) * (z, (0:K))^i ∈ good
-  exact good.mul_mem (good_C (a i)) (good.pow_mem h i)
+def poch (a : ℚ) (n : ℕ) := ∏ j ∈ Finset.range n, (a + j)
+lemma step (a : ℚ) (n : ℕ) : poch a (n+1) = poch a n * (a+n) := Finset.prod_range_succ ..
+lemma double (a : ℚ) (n : ℕ) : poch a (2*n) = 4^n * poch (a/2) n * poch ((a+1)/2) n := by
+  induction n with
+  | zero => simp [poch]
+  | succ n ih => rw [Nat.mul_succ, show 2*n+2 = (2*n+1)+1 by omega, step, step, ih, step, step, pow_succ]; push_cast; ring
+def mom (n : ℕ) := poch (1/3) n / poch (2/3) n
+def evenR (n : ℕ) := poch (1/3) n / n.factorial * (80/81)^n
+lemma even_term [Fact (Nat.Prime 5)] (n : ℕ) : ((mom (2*n)*evenR n : ℚ) : Padic 5) = term n := by
+  have h : poch (1/3) n ≠ 0 := by unfold poch; exact Finset.prod_ne_zero_iff.mpr (fun j _ ↦ ne_of_gt (by positivity))
+  have hr : mom (2*n)*evenR n = poch (1/6) n * poch (2/3) n / (poch (5/6) n * n.factorial) * (80/81)^n := by
+    unfold mom evenR
+    rw [double, double]
+    norm_num
+    field_simp
+  rw [hr]
+  simp [poch, term, pochhammer5, map_prod]
+lemma mom_eq (n : ℕ) : mom n * ((3*n).choose n * (2*n).choose n : ℕ) = 27^n * (poch (1/3) n / n.factorial)^2 := by
+  have hz (a : ℚ) (ha : 0 < a) : 0 < poch a n := Finset.prod_pos (fun j _ ↦ by positivity)
+  have h3 : poch (1/3) n * poch (2/3) n * (n.factorial:ℚ) * 27^n = (3*n).factorial := by
+    clear hz
+    induction n with
+    | zero => simp [poch]
+    | succ n ih =>
+      rw [Nat.mul_succ, show 3*n+3 = ((3*n+1)+1)+1 by omega, Nat.factorial_succ (3*n+1+1), Nat.factorial_succ (3*n+1), Nat.factorial_succ (3*n), Nat.factorial_succ n, step, step, pow_succ]
+      push_cast at *
+      rw [← ih]; ring
+  have h1 := Nat.choose_mul_factorial_mul_factorial (n := 3*n) (k := n) (by omega)
+  have h2 := Nat.choose_mul_factorial_mul_factorial (n := 2*n) (k := n) (by omega)
+  simp only [show 3*n-n = 2*n by omega, show 2*n-n=n by omega] at h1 h2
+  have h1' := congrArg (Nat.cast : ℕ → ℚ) h1
+  have h2' := congrArg (Nat.cast : ℕ → ℚ) h2
+  push_cast at h1' h2' ⊢
+  unfold mom
+  field_simp [ne_of_gt (hz _ (by norm_num : (0:ℚ) < 2/3))]
+  apply mul_right_cancel₀ (show (n.factorial:ℚ) ≠ 0 by positivity)
+  linear_combination poch (1/3) n * (h1' + ((3*n).choose n : ℚ) * n.factorial * h2' - h3)
+lemma choose_poch (a : ℚ) (n : ℕ) : Ring.choose (-a) n = (-1)^n*(poch a n / n.factorial) := by
+  rw [Ring.choose_eq_smul, smul_eq_mul]
+  have h : (descPochhammer ℤ n).smeval (-a) = (-1)^n * poch a n := by
+    induction n with
+    | zero => simp [poch]
+    | succ n ih =>
+      rw [descPochhammer_succ_right, Polynomial.smeval_mul, ih, step, pow_succ]
+      simp [Polynomial.smeval_sub, Polynomial.smeval_natCast]; ring
+  rw [h]; ring
 
-lemma D_one : D 1 = 0 := by simpa using D_C 1
+variable [Fact (Nat.Prime 5)]
+abbrev K := Padic 5
+abbrev P := PowerSeries K
+lemma norm_nat (n : ℕ) (hn : n ≠ 0) : ‖(n:K)‖ = ((5:ℝ)^padicValNat 5 n)⁻¹ := by
+  rw [← Rat.cast_natCast (α := K) n, Padic.eq_padicNorm, padicNorm.eq_zpow_of_nonzero (by exact_mod_cast hn)]
+  simp [zpow_neg]
+lemma choose_low (n k : ℕ) (hk : k ≤ n) : 1 ≤ (((n:ℝ)+1)*‖(n.choose k : K)‖) := by
+  rw [norm_nat _ (Nat.choose_pos hk).ne', ← div_eq_mul_inv, one_le_div₀ (by positivity)]
+  have hp := padicValNat_choose (p := 5) hk (Nat.lt_succ_self (Nat.log 5 n))
+  have hh := hp.le.trans (Finset.card_filter_le ..)
+  simp at hh
+  rcases eq_or_ne n 0 with rfl|hn
+  · simp_all
+  · have := Nat.pow_log_le_self 5 hn
+    exact_mod_cast (Nat.pow_le_pow_right (by decide : 0 < 5) hh).trans (by omega : 5 ^ Nat.log 5 n ≤ n+1)
+lemma hcast (r : ℚ) : (Rat.castHom K) r = (r : K) := by rfl
+lemma choose_int (v : K) (hv : ‖v‖ ≤ 1) (n : ℕ) : ‖Ring.choose v n‖ ≤ 1 := by
+  let z : PadicInt 5 := ⟨v,hv⟩
+  have h := Ring.map_choose (PadicInt.Coe.ringHom (p := 5)) z n
+  exact h ▸ (Ring.choose z n).property
+lemma poch_norm (n : ℕ) : ‖((poch (1/3) n / n.factorial : ℚ) : K)‖ ≤ 1 := by
+  have h := Ring.map_choose (Rat.castHom K) (-(1/3 : ℚ)) n
+  simp only [hcast] at h
+  have hh := choose_int _ (Padic.norm_rat_le_one (p := 5) (q := -(1/3:ℚ)) (by norm_num)) n
+  rw [← h, choose_poch] at hh
+  simpa only [Rat.cast_mul, Rat.cast_pow, Rat.cast_neg, Rat.cast_one, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul] using hh
+lemma mom_norm (n : ℕ) : ‖(mom n : K)‖ ≤ (3*(n:ℝ)+1)*(2*n+1) := by
+  have he := congrArg (fun r : ℚ => ‖(r:K)‖) (mom_eq n)
+  simp only [Rat.cast_mul, Rat.cast_pow, Rat.cast_natCast, Nat.cast_mul, Rat.cast_ofNat, norm_mul, norm_pow] at he
+  have h := poch_norm n
+  have h27 : ‖(27:K)‖ ≤ 1 := IsUltrametricDist.norm_natCast_le_one K 27
+  have h0 : ‖(27:K)‖^n * ‖((poch (1/3) n / n.factorial : ℚ) : K)‖^2 ≤ 1*1 := mul_le_mul (pow_le_one₀ (norm_nonneg _) h27) (pow_le_one₀ (norm_nonneg _) h) (by positivity) (by norm_num)
+  rw [one_mul, ← he] at h0
+  have h1 := choose_low (3*n) n (by omega)
+  have h2 := choose_low (2*n) n (by omega)
+  push_cast at h1 h2
+  have h12 := mul_le_mul h1 h2 (by norm_num) (by positivity)
+  calc
+    ‖(mom n : K)‖ ≤ ‖(mom n : K)‖ * (((3*n+1)*‖((3*n).choose n:K)‖)*((2*n+1)*‖((2*n).choose n:K)‖)) := le_mul_of_one_le_right (norm_nonneg _) (by simpa using h12)
+    _ = (3*(n:ℝ)+1)*(2*n+1)*(‖(mom n : K)‖ * (‖((3*n).choose n : K)‖ * ‖((2*n).choose n : K)‖)) := by ring
+    _ ≤ _ := mul_le_of_le_one_right (by positivity) h0
+lemma nunit (n : ℕ) (hn : ¬(5:ℤ) ∣ n) : ‖(n:K)‖ = 1 := by
+  refine le_antisymm (IsUltrametricDist.norm_natCast_le_one K n) (le_of_not_gt ?_)
+  exact fun h => hn ((Padic.norm_intCast_lt_one_iff (p := 5) (k := n)).mp (by simpa using h))
+lemma n5 : ‖(5:K)‖ = 1/5 := by simpa [one_div] using Padic.norm_p (p := 5)
+lemma coeff_norm_L :
+    let S := rescale (25/4:K) (binomialSeries K (-1/2:K))
+    let L := PowerSeries.mk fun n => coeff n S / (6*(n:K)+1)
+    ∀ n, ‖coeff n L‖ ≤ 1 := by
+  intro S L n
+  have h0 : ‖(-1/2:K)‖ ≤ 1 := by simpa using Padic.norm_rat_le_one (p := 5) (q := -1/2) (by norm_num)
+  have h1 := choose_int _ h0 n
+  have natlow (m : ℕ) (hm : m ≠ 0) : ‖(m:K)‖⁻¹ ≤ m := by
+    rw [norm_nat _ hm, inv_inv]; exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero hm) (pow_padicValNat_dvd (p := 5) (n := m))
+  have h2 := natlow (6*n+1) (by omega)
+  push_cast at h2
+  have n4 : ‖(4:K)‖ = 1 := nunit 4 (by decide)
+  have n25 : ‖(25/4:K)‖ = 1/25 := by rw [norm_div,n4,show (25:K)=5^2 by norm_num,norm_pow,n5]; norm_num
+  simp only [L,S,coeff_mk,coeff_rescale,binomialSeries_coeff,smul_eq_mul,mul_one]
+  rw [norm_div,norm_mul,norm_pow,n25,div_eq_mul_inv]
+  calc _ ≤ ((1/25:ℝ)^n*1)*(6*(n:ℝ)+1) := by gcongr
+       _ ≤ 1 := by
+         simp only [mul_one, one_div, inv_pow, ← div_eq_inv_mul]; apply (div_le_one (by positivity)).2
+         clear h1 h2; induction n with
+         | zero => norm_num
+         | succ n ih => push_cast; rw [pow_succ]; nlinarith
 
-lemma D_nat (n : ℕ) : D (n : A) = 0 := by
-  simpa using D_C (n : K)
-
-lemma D_X : D X = X := by simp [X, D_T]
-
-lemma D_scale (c : K) (f : A) : D (C c * f) = C c * D f := by simp [D_mul, D_C]
-
-lemma norm_X : ‖X‖ = (r : ℝ) := by simp [X, norm_T]
-
-lemma r_lt_R : (r : ℝ) < 1 := r_lt
-
-lemma norm_pow_X (n : ℕ) : ‖X^n‖ = (r : ℝ)^n := by
-  rw [X, T_pow, mul_one, norm_T, zpow_natCast]
-
-def  geom (z : A) : A := series (fun _ ↦ 1) z
-
-lemma bdd_one : Bdd (fun _ ↦ 1) := by
-  refine ⟨1, by norm_num, fun n ↦ ?_⟩
-  simp
-
-lemma geom_inv {z : A} (hz : ‖z‖ < 1) : (1-z)*geom z = 1 := by
-  have he := series_split bdd_one hz
-  have he' : geom z = 1 + z * geom z := by simpa [geom] using he
-  linear_combination he'
-
-lemma norm_sum_A {ι : Type*} (s : Finset ι) (f : ι → A) {b : ℝ} (hb : 0 ≤ b)
-    (h : ∀ i ∈ s, ‖f i‖ ≤ b) : ‖∑ i ∈ s, f i‖ ≤ b := by
+abbrev t {R : Type*} [Field R] : R := 2/3
+def Bd (q : ℝ) (f : P) := ∀ n, ‖coeff n f‖ ≤ q*t^n
+lemma Bd.mono {q q' f} (hf : Bd q f) (h : q ≤ q') : Bd q' f := fun n => (hf n).trans (mul_le_mul_of_nonneg_right h (by positivity))
+lemma Bd.add {q q' M f g} (hf : Bd q f) (hg : Bd q' g) (h : q ≤ M) (h' : q' ≤ M) : Bd M (f+g) := by
+  intro n; rw [map_add]; exact (Padic.nonarchimedean ..).trans (max_le (hf.mono h n) (hg.mono h' n))
+lemma Bd.neg {q f} (hf : Bd q f) : Bd q (-f) := by intro n; simpa using hf n
+lemma sum_bound {ι : Type*} (s : Finset ι) (f : ι → K) (q : ℝ) (hq : 0 ≤ q) (h : ∀ i ∈ s, ‖f i‖ ≤ q) : ‖∑ i ∈ s, f i‖ ≤ q := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi]
-    exact (norm_add_A _ _).trans (max_le (h i (Finset.mem_insert_self _ _))
-      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj)))
-
-lemma norm_geom_le {z : A} (hz : ‖z‖ < 1) : ‖geom z‖ ≤ 1 := by
-  have hS : HasSum (fun n : ℕ ↦ C 1*z^n) (geom z) := (summable_series bdd_one hz).hasSum
-  apply le_of_tendsto (continuous_norm.continuousAt.tendsto.comp hS.tendsto_sum_nat)
-  apply Filter.Eventually.of_forall
-  intro n
-  apply norm_sum_A _ _ zero_le_one
-  intro i _
-  rw [map_one, one_mul]
-  exact (norm_pow_le _ _).trans (pow_le_one₀ (norm_nonneg _) hz.le)
-
-lemma qC_isUnit (a : K) (ha : a ≠ 0) : IsUnit (C a) :=
-  (isUnit_iff_ne_zero.mpr ha).map C
-
-lemma int_ne_fraction (i : ℤ) (a b : ℤ) (hb : b ≠ 0) (hn : ∀ j : ℤ, j*b ≠ a) :
-    (i : K) ≠ (a : K)/(b : K) := by
-  have hbn : (b : K) ≠ 0 := by exact_mod_cast hb
-  intro he
-  have he' := (eq_div_iff hbn).mp he
-  exact hn i (by exact_mod_cast he')
-
-
-def u0 : ℕ → K := hgCoeff (1/12) (1/12) (2/3)
-def u1 : ℕ → K := hgCoeff (5/12) (5/12) (4/3)
-def ut : ℕ → K := hgCoeff (1/6) (2/3) (5/6)
-
-lemma bdd0 : Bdd u0 := bdd_hg (1/12) (1/12)
-  (norm_rat_of_coprime 1 12 (by decide)) (norm_rat_of_coprime 1 12 (by decide))
-  2 3 (by decide) (by decide)
-
-lemma bdd1 : Bdd u1 := bdd_hg (5/12) (5/12)
-  (norm_rat_of_coprime 5 12 (by decide)) (norm_rat_of_coprime 5 12 (by decide))
-  4 3 (by decide) (by decide)
-
-lemma bddt : Bdd ut := bdd_hg (1/6) (2/3)
-  (norm_rat_of_coprime 1 6 (by decide)) (norm_rat_of_coprime 2 3 (by decide))
-  5 6 (by decide) (by decide)
-
-lemma npoc (c d : ℕ) (hc : c ≠ 0) (hd : d ≠ 0) :
-    ∀ n, pochhammer5 ((c : K)/d) n ≠ 0 :=
-  poch_ne_zero c d hc hd
-
-lemma hg_next (a b c : K) (hc : ∀ n, pochhammer5 c n ≠ 0) (n : ℕ) :
-    ((n : K)+c)*next (hgCoeff a b c) n = ((n : K)+a)*((n : K)+b)*hgCoeff a b c n := by
-  unfold next
-  push_cast
-  simpa only [add_comm, mul_comm, mul_left_comm, mul_assoc] using hgCoeff_step a b c hc n
-
-lemma scaled_hg (u : ℕ → K) (hu : Bdd u) {z : A} (hz : ‖z‖ < 1)
-    (a b c : K) (h : ∀ n : ℕ, ((n : K)+c) * next u n = ((n : K)+a)*((n : K)+b)*u n)
-    (m cn sn pn : ℕ) (hc : (m:K)*c = cn) (hs : (m:K)*(a+b+1) = sn)
-    (hp : (m:K)*(a*b) = pn) :
-    m*z*(1-z)*series (next (next u)) z + (cn-sn*z)*series (next u) z -
-      pn*series u z = 0 := by
-  have eh := hg_ode hu hz a b c h
-  have hC : (m:A)*C c = cn := by simpa only [map_mul, map_natCast] using congrArg C hc
-  have hS : (m:A)*C (a+b+1) = sn := by simpa only [map_mul, map_natCast] using congrArg C hs
-  have hP : (m:A)*C (a*b) = pn := by simpa only [map_mul, map_natCast] using congrArg C hp
-  linear_combination (m:A)*eh - series (next u) z*hC + z*series (next u) z*hS + series u z*hP
-
-lemma ode0 {z : A} (hz : ‖z‖ < 1) :
-    144*z*(1-z)*series (next (next u0)) z + (96-168*z)*series (next u0) z -
-      series u0 z = 0 := by
-  simpa only [Nat.cast_ofNat, Nat.cast_one, one_mul] using
-    scaled_hg u0 bdd0 hz (1/12) (1/12) (2/3) (hg_next _ _ _ (npoc 2 3 (by decide) (by decide)))
-      144 96 168 1 (by norm_num) (by norm_num) (by norm_num)
-
-lemma ode1 {z : A} (hz : ‖z‖ < 1) :
-    144*z*(1-z)*series (next (next u1)) z + (192-264*z)*series (next u1) z -
-      25*series u1 z = 0 := by
-  exact scaled_hg u1 bdd1 hz (5/12) (5/12) (4/3)
-    (hg_next _ _ _ (npoc 4 3 (by decide) (by decide)))
-    144 192 264 25 (by norm_num) (by norm_num) (by norm_num)
-
-lemma odet {z : A} (hz : ‖z‖ < 1) :
-    18*z*(1-z)*series (next (next ut)) z + (15-33*z)*series (next ut) z -
-      2*series ut z = 0 := by
-  exact scaled_hg ut bddt hz (1/6) (2/3) (5/6)
-    (hg_next _ _ _ (npoc 5 6 (by decide) (by decide)))
-    18 15 33 2 (by norm_num) (by norm_num) (by norm_num)
-
-lemma D2_series {u : ℕ → K} (hu : Bdd u) {z : A} (hz : ‖z‖ < 1) :
-    D (D (series u z)) = D (D z) * series (next u) z + (D z)^2 * series (next (next u)) z := by
-  rw [D_series hu hz, D_mul, D_series (bdd_next hu) hz]
-  ring
-
-lemma ode_pullback {u : ℕ → K} {z : A} (hu : Bdd u) (hz : ‖z‖ < 1)
-    (M N O m n p g Lc : A)
-    (h : m*z*(1-z)*series (next (next u)) z + n*series (next u) z -
-      p*series u z = 0)
-    (hp2 : M*g*(D z)^2 = Lc*(m*z*(1-z)))
-    (hp1 : M*(g*D (D z) + 2*D g*D z) + N*g*D z = Lc*n)
-    (hp0 : M*D (D g) + N*D g + O*g = -Lc*p) :
-    M*D (D (g*series u z)) + N*D (g*series u z) + O*(g*series u z) = 0 := by
-  simp only [D_mul, map_add, D_series hu hz, D_series (bdd_next hu) hz]
-  linear_combination Lc*h + series (next (next u)) z*hp2 +
-    series (next u) z*hp1 + series u z*hp0
-
-lemma bc_step (a : K) (n : ℕ) :
-    next (fun j ↦ pochhammer5 a j / j.factorial) n =
-      (a+n)*(pochhammer5 a n / n.factorial) := by
-  have h1 : (n.factorial : K) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
-  have h2 : ((n+1 : ℕ) : K) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
-  dsimp [next]
-  rw [Nat.factorial_succ, Nat.cast_mul, poch_succ]
-  field_simp
-
-def bc (a : K) (n : ℕ) : K := pochhammer5 a n / n.factorial
-
-lemma bdd_bc {a : K} (ha : ‖a‖ ≤ 1) : Bdd (bc a) := by
-  refine ⟨1, zero_le_one, fun n ↦ ?_⟩
-  have hn : (n.factorial : K) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
-  have h : ‖bc a n‖ ≤ 1 := by
-    rw [bc, norm_div, div_le_one (norm_pos_iff.mpr hn)]
-    exact poch_norm_le _ ha _
-  exact h.trans (by simp)
-
-lemma bc_zero (a : K) : bc a 0 = 1 := by simp [bc, pochhammer5]
-
-lemma bin_ode {a : K} (ha : ‖a‖ ≤ 1) {z : A} (hz : ‖z‖ < 1) :
-    (1-z)*D (series (bc a) z) = C a * D z * series (bc a) z := by
-  have hb := bdd_bc ha
-  have he : series (next (bc a)) z =
-      C a * series (bc a) z + z * series (next (bc a)) z := by
-    rw [z_mul_next_series hb hz, ← series_smul hb _ hz, ← series_add
-      (bdd_scale hb a) (bdd_mul hb (fun _ ↦ IsUltrametricDist.norm_natCast_le_one _ _)) hz]
-    congr 1
-    funext n
-    exact (bc_step a n).trans (by unfold bc; ring)
-  rw [D_series hb hz]
-  linear_combination D z * he
-
-
--- The two rational maps for X0(5). The common differential equation
--- follows from the polynomial certificates below.
-def P : A := X^2+10*X+5
-def Q : A := X^2+250*X+3125
-def S : A := X^2+22*X+125
-def R1 : A := X^2+4*X-1
-def R2 : A := X^2-500*X-15625
-def V (k : ℕ) : A := C (1/1728) * T (-(k : ℤ))
-def J1 : A := P^3 * V 1
-def J2 : A := Q^3 * V 5
-def AA : A := 120*S-144*X*(X+11)
-
-lemma DV (k : ℕ) : D (V k) = -(k : A)*V k := by
-  rw [V, D_scale, D_T, Int.cast_neg, Int.cast_natCast, map_neg, map_natCast]
-  ring
-
-lemma XV (k : ℕ) : 1728*X^k*V k = 1 := by
-  rw [X, T_pow, mul_one, V]
-  have h1 : (1728 : A) * C (1/1728) = 1 := by
-    rw [← map_ofNat C, ← map_mul]
-    norm_num
-  calc
-    _ = (1728*C (1/1728))*(T (k : ℤ)*T (-(k:ℤ))) := by ring
-    _ = 1 := by rw [← T_add, add_neg_cancel, T_zero, h1, mul_one]
-
-lemma DP : D P = 2*X^2+10*X := by
-  simp only [P, map_add, D_pow, D_X, D_mul, show D 5 = 0 by exact D_nat 5,
-    show D 10 = 0 by exact D_nat 10, Nat.cast_ofNat, Nat.reduceSub]
-  ring
-
-lemma DQ : D Q = 2*X^2+250*X := by
-  simp only [Q, map_add, D_pow, D_X, D_mul, show D 3125 = 0 by exact D_nat 3125,
-    show D 250 = 0 by exact D_nat 250, Nat.cast_ofNat, Nat.reduceSub]
-  ring
-
-lemma DR1 : D R1 = 2*X^2+4*X := by
-  simp only [R1, map_add, map_sub, D_pow, D_X, D_mul, D_one,
-    show D 4 = 0 by exact D_nat 4, Nat.cast_ofNat, Nat.reduceSub]
-  ring
-
-lemma DR2 : D R2 = 2*X^2-500*X := by
-  simp only [R2, map_sub, D_pow, D_X, D_mul, show D 15625 = 0 by exact D_nat 15625,
-    show D 500 = 0 by exact D_nat 500, Nat.cast_ofNat, Nat.reduceSub]
-  ring
-
-lemma DS : D S = 2*X*(X+11) := by
-  simp only [S, map_add, D_pow, D_X, D_mul, show D 125 = 0 by exact D_nat 125,
-    show D 22 = 0 by exact D_nat 22, Nat.cast_ofNat, Nat.reduceSub]
-  ring
-
-lemma DJ1 : D J1 = 5*P^2*R1*V 1 := by
-  rw [J1, D_mul, D_pow, DP, DV]
-  simp only [Nat.reduceSub, Nat.cast_ofNat, Nat.cast_one]
-  unfold P R1
-  ring
-
-lemma DJ2 : D J2 = Q^2*R2*V 5 := by
-  rw [J2, D_mul, D_pow, DQ, DV]
-  simp only [Nat.reduceSub, Nat.cast_ofNat]
-  unfold Q R2
-  ring
-
-lemma one_sub_J1 : 1-J1=-R1^2*S*V 1 := by
-  have hf : P^3 - 1728*X = R1^2*S := by unfold P R1 S; ring
-  have hv : 1728*X*V 1 = 1 := by simpa using XV 1
-  unfold J1
-  linear_combination -V 1*hf - hv
-
-lemma one_sub_J2 : 1-J2=-R2^2*S*V 5 := by
-  have hf : Q^3 - 1728*X^5 = R2^2*S := by unfold Q R2 S; ring
-  unfold J2
-  linear_combination -V 5*hf - XV 5
-
-lemma r_sq : (r : ℝ)^2 = 1/5 := Real.sq_sqrt (by norm_num)
-
-lemma norm5 : ‖(5:K)‖ = 1/5 := by
-  simpa [one_div] using (Padic.norm_p (p := 5))
-
-lemma natC_norm (n : ℕ) : ‖(n:A)‖ = ‖(n:K)‖ := by
-  rw [← map_natCast C, norm_C]
-
-lemma norm_number (n : ℕ) : ‖(n:A)‖ ≤ 1 := by
-  rw [natC_norm]
-  exact IsUltrametricDist.norm_natCast_le_one _ _
-
-lemma norm_factor5 (n : ℕ) : ‖(5:A)*(n:A)‖ ≤ 1/5 := by
-  calc
-    _ ≤ ‖(5:A)‖*‖(n:A)‖ := norm_mul_le _ _
-    _ ≤ ‖(5:A)‖ := mul_le_of_le_one_right (norm_nonneg _) (norm_number n)
-    _ = _ := by simpa only [Nat.cast_ofNat] using (natC_norm 5).trans norm5
-
-lemma normP : ‖P‖ ≤ (r : ℝ)^2 := by
-  rw [P]
-  refine (norm_add_A _ _).trans (max_le ((norm_add_A _ _).trans (max_le ?_ ?_)) ?_)
-  · exact (norm_pow_X 2).le
-  · have h : ‖(10:A)‖ ≤ 1/5 := by
-      convert norm_factor5 2 using 2
-      norm_num
-    calc
-      _ ≤ _ := norm_mul_le _ _
-      _ ≤ (r : ℝ)^2 * 1 := by
-        rw [r_sq]
-        exact mul_le_mul h (norm_X ▸ r_lt_R.le) (norm_nonneg _) (by norm_num)
-      _ = _ := mul_one _
-  · rw [r_sq]
-    simpa only [Nat.cast_ofNat] using (natC_norm 5).trans norm5 |>.le
-
-lemma normQ : ‖Q‖ ≤ (r : ℝ)^2 := by
-  rw [Q]
-  refine (norm_add_A _ _).trans (max_le ((norm_add_A _ _).trans (max_le ?_ ?_)) ?_)
-  · exact (norm_pow_X 2).le
-  · have h : ‖(250:A)‖ ≤ 1/5 := by
-      convert norm_factor5 50 using 2
-      norm_num
-    calc
-      _ ≤ _ := norm_mul_le _ _
-      _ ≤ (r : ℝ)^2 * 1 := by
-        rw [r_sq]
-        exact mul_le_mul h (norm_X ▸ r_lt_R.le) (norm_nonneg _) (by norm_num)
-      _ = _ := mul_one _
-  · rw [r_sq]
-    simpa only [Nat.cast_ofNat, show (5:A)*625=3125 by norm_num] using norm_factor5 625
-
-lemma normV (k : ℕ) : ‖V k‖ ≤ (r : ℝ)^(-(k:ℤ)) := by
-  calc
-    _ ≤ ‖C (1/1728)‖ * ‖T (-(k:ℤ))‖ := norm_mul_le _ _
-    _ ≤ _ := by
-      rw [norm_C, norm_T]
-      exact mul_le_of_le_one_left (by positivity) (norm_rat_of_coprime 1 1728 (by decide))
-
-lemma normJ_le (R : A) (hR : ‖R‖ ≤ (r : ℝ)^2) (k : ℕ) :
-    ‖R^3*V k‖ ≤ (r : ℝ)^(6-(k:ℤ)) := by
-  calc
-    _ ≤ ‖R^3‖ * ‖V k‖ := norm_mul_le _ _
-    _ ≤ ((r : ℝ)^2)^3 * (r : ℝ)^(-(k:ℤ)) :=
-      mul_le_mul ((norm_pow_le _ _).trans (by gcongr)) (normV k) (norm_nonneg _)
-        (by positivity)
-    _ = _ := by
-      rw [← pow_mul]
-      change (r : ℝ)^6 * (r : ℝ)^(-(k:ℤ)) = _
-      rw [← zpow_natCast (r:ℝ) 6, ← zpow_add₀ (by exact_mod_cast r_ne)]
-      rfl
-
-lemma normJ1 : ‖J1‖ < 1 := by
-  apply (normJ_le P normP 1).trans_lt
-  norm_num
-  exact pow_lt_one₀ (by positivity) r_lt_R (by decide)
-
-lemma normJ2 : ‖J2‖ < 1 := by
-  apply (normJ_le Q normQ 5).trans_lt
-  simpa using r_lt_R
-
-lemma f5_ode : 144*S*D (D (series u0 J2)) - AA*D (series u0 J2) + Q*series u0 J2 = 0 := by
-  have hh := ode_pullback bdd0 normJ2 (144*S) (-AA) Q 144 (96-168*J2) 1 1 (-Q) (by
-    simpa only [one_mul] using ode0 normJ2) ?_ ?_ ?_
-  · simpa only [one_mul, neg_mul, sub_eq_add_neg] using hh
-  · rw [mul_one, DJ2, one_sub_J2, J2]
-    ring
-  · simp only [one_mul, mul_one, D_one, mul_zero, zero_mul, add_zero]
-    conv_lhs =>
-      rw [DJ2]
-      simp only [D_mul, D_pow, DV, DQ, DR2, Nat.reduceSub, Nat.cast_ofNat]
-    rw [J2]
-    unfold AA S Q R2
-    linear_combination -96*(X^2+250*X+3125)*XV 5
-  · rw [D_one, map_zero]
-    ring
-
-lemma g5_ode :
-    144*S*D (D (P*series u1 J1)) - AA*D (P*series u1 J1) + Q*(P*series u1 J1) = 0 := by
-  have hh := ode_pullback bdd1 normJ1 (144*S) (-AA) Q 144 (192-264*J1) 25 P (-25*P^2)
-    (ode1 normJ1) ?_ ?_ ?_
-  · simpa only [neg_mul, sub_eq_add_neg] using hh
-  · rw [DJ1, one_sub_J1, J1]
-    ring
-  · conv_lhs =>
-      rw [DJ1]
-      simp only [D_mul, D_pow, DV, DP, DR1, show D 5 = 0 by exact D_nat 5,
-        Nat.reduceSub, Nat.cast_one, Nat.cast_ofNat]
-    rw [J1]
-    unfold AA S P R1
-    linear_combination -4800*(X^2+10*X+5)^2*XV 1
-  · rw [DP]
-    simp only [D_mul, D_pow, map_add, D_X, Nat.reduceSub, Nat.cast_ofNat,
-      show D 2 = 0 by exact D_nat 2, show D 10 = 0 by exact D_nat 10]
-    unfold AA S Q P
-    ring
-
-def W : A := series u0 J2 * D (P*series u1 J1) - P*series u1 J1 * D (series u0 J2)
-
-lemma W_generic (f g : A)
-    (hf : 144*S*D (D f) - AA*D f + Q*f = 0)
-    (hg : 144*S*D (D g) - AA*D g + Q*g = 0) :
-    144*S*D (f*D g-g*D f) = AA*(f*D g-g*D f) := by
-  simp only [map_sub, D_mul]
-  linear_combination f*hg - g*hf
-
-lemma W_eq : 144*S*D W = AA*W :=
-  W_generic _ _ f5_ode g5_ode
-
-lemma W_vanishes : S*W^2 = 0 := by
-  apply no_eigen (5/3) (fun i ↦ int_ne_fraction i 5 3 (by decide) (by omega))
-  have hu : IsUnit (144 : A) := by
-    simpa only [map_ofNat] using qC_isUnit 144 (by norm_num)
-  rw [← IsUnit.mul_right_inj hu]
-  have he : (144 : A) * C (5/3) = 240 := by
-    rw [← map_ofNat C, ← map_mul]
-    have hh : (144:K)*(5/3)=240 := by norm_num
-    rw [hh, map_ofNat]
-  rw [D_mul, D_pow, DS, ← mul_assoc 144 (C (5/3)), he]
-  simp only [Nat.reduceSub, Nat.cast_ofNat, pow_one]
-  have hw := W_eq
-  unfold AA at hw
-  linear_combination 2*W*hw
-
-
--- The pullback at the order-six point, after adjoining the square root of
--- the original argument. We verify it using the two differential equations.
-def L3 : A := 1-X^2
-def B3 : A := 5*X^2+1
-def K3 : A := 2*X^2+X
-def P3 : A := 5*X+4
-def H3 : A := X*P3^3*(1+X)^2
-def I3 : A := geom (X^2)
-def J3 : A := C (-1/4) * H3 * I3^3
-def H31 : A := -L3*D H3+3*D L3*H3
-def H32 : A := L3*D H31-4*D L3*H31
-def Bn1 : A := series (bc (1/4)) X
-def Bn2 : A := series (bc (1/12)) (-X)
-def G3 : A := Bn1*Bn2
-def G32 : A := 6*L3*D K3+K3^2-6*K3*D L3
-
-lemma normX_lt : ‖X‖ < 1 := norm_X ▸ r_lt_R
-lemma normX2_lt : ‖X^2‖ < 1 := by rw [norm_pow_X]; exact pow_lt_one₀ (by positivity) r_lt_R (by decide)
-
-lemma LI : L3*I3=1 := geom_inv normX2_lt
-lemma L_unit : IsUnit L3 := isUnit_iff_exists.mpr ⟨I3, LI, by simpa only [mul_comm] using LI⟩
-
-lemma nat_unit (n : ℕ) (hn : n ≠ 0) : IsUnit (n:A) := by
-  simpa only [map_natCast] using qC_isUnit (n : K) (by exact_mod_cast hn)
-
-lemma J3_eq : 4*L3^3*J3 = -H3 := by
-  have h4 : (4 : A) * C (-1/4) = -1 := by
-    rw [← map_ofNat C, ← map_mul]
-    norm_num
-  unfold J3
-  calc
-    _ = (4*C (-1/4)) * (L3*I3)^3 * H3 := by ring
-    _ = _ := by rw [h4, LI]; ring
-
-lemma DL3 : D L3 = -2*X^2 := by
-  simp only [L3, map_sub, D_one, D_pow, D_X, Nat.reduceSub, Nat.cast_ofNat]
-  ring
-
-lemma DK3 : D K3 = 4*X^2+X := by
-  simp only [K3, map_add, D_mul, D_X, D_pow, Nat.reduceSub, Nat.cast_ofNat,
-    show D 2 = 0 by exact D_nat 2]
-  ring
-
-lemma DJ3_eq : 4*L3^4*D J3=H31 := by
-  have h := congrArg D J3_eq
-  simp only [D_mul, map_neg, D_pow, Nat.reduceSub, Nat.cast_ofNat,
-    show D 4 = 0 by exact D_nat 4, zero_mul, zero_add] at h
-  unfold H31
-  linear_combination L3*h - 3*D L3*J3_eq
-
-lemma D2J3_eq : 4*L3^5*D (D J3)=H32 := by
-  have h := congrArg D DJ3_eq
-  simp only [D_mul, D_pow, Nat.reduceSub, Nat.cast_ofNat,
-    show D 4 = 0 by exact D_nat 4, zero_mul, zero_add] at h
-  unfold H32
-  linear_combination L3*h - 4*D L3*DJ3_eq
-
-lemma normP3 : ‖P3‖ ≤ 1 :=
-  (norm_add_A _ _).trans (max_le ((norm_mul_le _ _).trans
-    (mul_le_one₀ (norm_number 5) (norm_nonneg _) normX_lt.le)) (norm_number 4))
-
-lemma normH3 : ‖H3‖ ≤ ‖X‖ := by
-  have hp : ‖P3^3‖ ≤ 1 := (norm_pow_le _ _).trans (pow_le_one₀ (norm_nonneg _) normP3)
-  have hx : ‖(1+X)^2‖ ≤ 1 := (norm_pow_le _ _).trans (pow_le_one₀ (norm_nonneg _)
-    ((norm_add_A _ _).trans (max_le norm_one.le normX_lt.le)))
-  unfold H3
-  exact (norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) hx) |>.trans
-    ((norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) hp))
-
-lemma normJ3 : ‖J3‖ < 1 := by
-  apply lt_of_le_of_lt _ normX_lt
-  have hi : ‖I3^3‖ ≤ 1 := (norm_pow_le _ _).trans
-    (pow_le_one₀ (norm_nonneg _) (norm_geom_le normX2_lt))
-  have hc : ‖C (-1/4)‖ ≤ 1 := by
-    rw [norm_C, neg_div, norm_neg]
-    exact norm_rat_of_coprime 1 4 (by decide)
-  unfold J3
-  exact (norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) hi) |>.trans
-    ((norm_mul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) hc)) |>.trans normH3
-
-lemma gauge1 : 6*L3*D G3 = K3*G3 := by
-  have e1 := bin_ode (norm_rat_of_coprime 1 4 (by decide)) normX_lt
-  have e2 := bin_ode (norm_rat_of_coprime 1 12 (by decide))
-    (show ‖-X‖ < 1 by simpa only [norm_neg] using normX_lt)
-  change (1-X)*D Bn1 = C (1/4)*D X*Bn1 at e1
-  change (1-(-X))*D Bn2 = C (1/12)*D (-X)*Bn2 at e2
-  rw [D_X] at e1
-  rw [map_neg, D_X] at e2
-  have hc1 : (4 : A)*C (1/4) = 1 := by rw [← map_ofNat C, ← map_mul]; norm_num
-  have hc2 : (12 : A)*C (1/12) = 1 := by rw [← map_ofNat C, ← map_mul]; norm_num
-  have h1 : 4*(1-X)*D Bn1 = X*Bn1 := by
-    linear_combination 4*e1 + X*Bn1*hc1
-  have h2 : 12*(1+X)*D Bn2 = -X*Bn2 := by
-    linear_combination 12*e2 - X*Bn2*hc2
-  have hunit : IsUnit (2 : A) := nat_unit 2 (by decide)
-  apply hunit.mul_right_injective
-  rw [G3, D_mul]
-  unfold L3 K3
-  linear_combination 3*(1+X)*Bn2*h1+(1-X)*Bn1*h2
-
-lemma gauge2 : 36*L3^2*D (D G3) = G32*G3 := by
-  have hg := congrArg D gauge1
-  simp only [D_mul, show D 6 = 0 by exact D_nat 6, zero_mul, zero_add] at hg
-  unfold G32
-  linear_combination 6*L3*hg+(K3-6*D L3)*gauge1
-
-lemma H3_polys :
-    H31^2 = 4*X*P3*H3*(4*L3^3+H3) ∧
-    108*((K3-B3)*H31+3*H32) = -9*X*P3*(384*L3^3+168*H3) := by
-  constructor <;>
-    (simp only [H32, H31, H3, P3, K3, B3, L3, D_mul, D_pow, map_sub, map_neg, map_add, D_X, D_one,
-       show D 5 = 0 by exact D_nat 5, show D 4 = 0 by exact D_nat 4,
-       show D 3 = 0 by exact D_nat 3, show D 2 = 0 by exact D_nat 2,
-       Nat.reduceSub, Nat.cast_ofNat,
-       zero_mul, zero_add, add_zero, pow_one, map_zero]
-     ring)
-
-lemma j3_cert2 : L3^2*(D J3)^2 = -4*X*P3*J3*(1-J3) := by
-  have h16 : IsUnit (16 : A) := nat_unit 16 (by decide)
-  apply (h16.mul (L_unit.pow 6)).mul_right_injective
-  have hh : H3 = -(4*L3^3*J3) := by rw [J3_eq, neg_neg]
-  calc
-    _ = (4*L3^4*D J3)^2 := by ring
-    _ = 4*X*P3*H3*(4*L3^3+H3) := by rw [DJ3_eq, H3_polys.1]
-    _ = _ := by rw [hh]; ring
-
-lemma j3_cert1 : 108*L3*((K3-B3)*D J3+3*L3*D (D J3)) =
-    -9*X*P3*(96-168*J3) := by
-  have h4 : IsUnit (4 : A) := nat_unit 4 (by decide)
-  apply (h4.mul (L_unit.pow 3)).mul_right_injective
-  have hh : H3 = -(4*L3^3*J3) := by rw [J3_eq, neg_neg]
-  calc
-    _ = 108*((K3-B3)*(4*L3^4*D J3)+3*(4*L3^5*D (D J3))) := by ring
-    _ = -9*X*P3*(384*L3^3+168*H3) := by rw [DJ3_eq, D2J3_eq, H3_polys.2]
-    _ = _ := by rw [hh]; ring
-
-lemma j3_cert0 : 9*G32-18*B3*K3-144*L3*X^2 = 9*X*P3 := by
-  unfold G32
-  rw [DK3, DL3]
-  unfold B3 K3 L3 P3
-  ring
-
-def E3 (f : A) : A := 9*L3*D (D f) - 3*B3*D f - 4*X^2*f
-
-lemma f3_ode : E3 (series ut (X^2)) = 0 := by
-  have hd : D (X^2) = 2*X^2 := by
-    simp only [D_pow, D_X, Nat.reduceSub, Nat.cast_ofNat]
-    ring
-  have hdd : D (D (X^2))=4*X^2 := by
-    rw [hd, D_mul, hd, show D 2 = 0 by exact D_nat 2]
-    ring
-  have ho := ode_pullback bddt normX2_lt (9*L3) (-3*B3) (-4*X^2)
-    18 (15-33*X^2) 2 1 (2*X^2) (odet normX2_lt) ?_ ?_ ?_
-  · simpa only [E3, one_mul, neg_mul, sub_eq_add_neg] using ho
-  · rw [hd]; unfold L3; ring
-  · rw [hdd, hd, D_one]; unfold L3 B3; ring
-  · rw [D_one, map_zero]; ring
-
-lemma g3_ode : E3 (G3*series u0 J3) = 0 := by
-  have h36 : IsUnit (36 : A) := nat_unit 36 (by decide)
-  apply (h36.mul L_unit).mul_right_injective
-  simp only [E3, D_mul, map_add, D_series bdd0 normJ3, D_series (bdd_next bdd0) normJ3, mul_zero]
-  linear_combination -9*X*P3*G3*(ode0 normJ3) +
-    (9*series u0 J3)*gauge2 +
-    (108*L3*D J3*series (next u0) J3 - 18*B3*series u0 J3)*gauge1 +
-    (324*G3*series (next (next u0)) J3)*j3_cert2 +
-    (G3*series (next u0) J3)*j3_cert1+(G3*series u0 J3)*j3_cert0
-
-lemma good_X2 : (X^2, (0:K)) ∈ good := by
-  simpa only [Prod.pow_mk, zero_pow (by decide : (2:ℕ) ≠ 0)] using good.pow_mem good_X 2
-
-lemma good_L3J : (J3, (0:K)) ∈ good := by
-  have h1 : (1+X,(1:K)) ∈ good := by
-    have hone : (1, (1:K)) ∈ good := by
-      simpa only [map_one] using good_C 1
-    simpa only [Prod.mk_add_mk, add_zero] using good.add_mem hone good_X
-  have hP : (P3,(4:K)) ∈ good := by
-    simpa only [P3, Prod.mk_mul_mk, Prod.mk_add_mk, mul_zero, zero_add, map_ofNat] using
-      good.add_mem (good.mul_mem (good_C 5) good_X) (good_C 4)
-  have h3 : (H3,(0:K)) ∈ good := by
-    simpa [H3] using good.mul_mem (good.mul_mem good_X (good.pow_mem hP 3)) (good.pow_mem h1 2)
-  have hI : (I3,(1:K)) ∈ good := good_series bdd_one normX2_lt good_X2
-  simpa [J3] using good.mul_mem (good.mul_mem (good_C (-1/4)) h3) (good.pow_mem hI 3)
-
-lemma good_G3 : (G3,(1:K)) ∈ good := by
-  have hn : (-X,(0:K)) ∈ good := by simpa using good.neg_mem good_X
-  have h1 : (Bn1,(1:K)) ∈ good := by
-    simpa only [Bn1, bc_zero, Nat.cast_one, Nat.cast_ofNat] using
-      good_series (bdd_bc (norm_rat_of_coprime 1 4 (by decide)))
-      normX_lt good_X
-  have h2 : (Bn2,(1:K)) ∈ good := by
-    simpa only [Bn2, bc_zero, Nat.cast_one, Nat.cast_ofNat] using
-      good_series (bdd_bc (norm_rat_of_coprime 1 12 (by decide)))
-      (by simpa only [norm_neg] using normX_lt) hn
-  simpa [G3] using good.mul_mem h1 h2
-
-lemma eq_zero_from_ode3 (f : A) (hf : (f, (0:K)) ∈ good) (he : E3 f=0) : f=0 := by
-  obtain ⟨hz, hn⟩ := good_coeff hf
-  have hw : C 9 * D (D f) - C 3 * D f =
-      T 2 * (C 9 * D (D f)+C 15*D f+C 4*f) := by
-    have h2 : T 2 = X^2 := by rw [X, T_pow]; rfl
-    rw [h2]
-    simp only [map_ofNat]
-    unfold E3 L3 B3 at he
-    linear_combination he
-  have hrec (i : ℤ) : 9*((i:K)*((i:K)*coeff i f))-3*((i:K)*coeff i f) =
-      9*((((i-2:ℤ):K))*((((i-2:ℤ):K))*coeff (i-2) f)) +
-        15*((((i-2:ℤ):K))*coeff (i-2) f) + 4*coeff (i-2) f := by
-    have h := congrArg (coeff i) hw
-    simpa only [map_sub, map_add, coeff_C_mul, coeff_D, coeff_T_mul] using h
-  have hp (n : ℕ) : coeff (n:ℤ) f = 0 := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      rcases n with _ | n
-      · exact hz
-      have hl : coeff ((n+1:ℕ)-2:ℤ) f=0 := by
-        by_cases h : ((n+1:ℕ):ℤ) < 2
-        · exact hn _ (by omega)
-        · have ht : (↑(n-1):ℤ) = ((n+1:ℕ):ℤ)-2 := by omega
-          rw [← ht]
-          exact ih (n-1) (by omega)
-      have eq := hrec ((n+1:ℕ):ℤ)
-      rw [hl] at eq
-      simp only [mul_zero, add_zero] at eq
-      let k : K := (((n+1:ℕ):ℤ):K)
-      have hkn : k ≠ 0 := by
-        dsimp [k]
-        exact_mod_cast Nat.succ_ne_zero n
-      have hd : 9*k-3 ≠ 0 := by
-        dsimp [k]
-        exact_mod_cast (show (9:ℤ)*(↑(n+1:ℕ):ℤ)-3 ≠ 0 by omega)
-      have hm : (k*(9*k-3))*coeff ((n+1:ℕ):ℤ) f=0 := by
-        change 9*(k*(k*coeff ((n+1:ℕ):ℤ) f))-3*(k*coeff ((n+1:ℕ):ℤ) f) = 0 at eq
-        linear_combination eq
-      exact (mul_eq_zero.mp hm).resolve_left (mul_ne_zero hkn hd)
-  apply eq_zero_of_coeff_zero
-  intro i
-  by_cases hi : i < 0
-  · exact hn i hi
-  · rw [← Int.toNat_of_nonneg (le_of_not_gt hi)]
-    exact hp i.toNat
-
-lemma transformation :
-    series ut (X^2) = G3*series u0 J3 := by
-  apply sub_eq_zero.mp
-  apply eq_zero_from_ode3
-  · have h1 : (series ut (X^2), (1:K)) ∈ good := by
-      simpa only [ut, hgCoeff_zero] using good_series bddt normX2_lt good_X2
-    have h2 : (series u0 J3,(1:K)) ∈ good := by
-      simpa only [u0, hgCoeff_zero] using good_series bdd0 normJ3 good_L3J
-    simpa using good.sub_mem h1 (good.mul_mem good_G3 h2)
-  · have e1 := f3_ode
-    have e2 := g3_ode
-    unfold E3 at *
-    simp only [map_sub]
-    linear_combination e1-e2
-
--- Evaluate the Laurent series at points of the same radius in a complete
--- extension. The two arguments of the common hypergeometric series agree.
-abbrev E5 := ℂ_[5]
-
-lemma ev_X (x : E5ˣ) (hx : ‖(x : E5)‖ = (r : ℝ)) : ev x hx X = (x : E5) := by
-  simpa only [X, zpow_one] using ev_T x hx 1
-
-lemma ev_series {a : ℕ → K} (ha : Bdd a) {z : A} (hz : ‖z‖ < 1)
-    (x : E5ˣ) (hx : ‖(x : E5)‖ = (r : ℝ)) :
-    ev x hx (series a z) = ∑' n : ℕ, algebraMap K E5 (a n) * (ev x hx z)^n := by
-  have h := (summable_series ha hz).hasSum.map (ev x hx) (ev_cont x hx)
-  simpa only [series, Function.comp_apply, map_mul, map_pow, ev_C] using h.tsum_eq.symm
-
-lemma vanishes_at_t (t : E5ˣ) (ht : ‖(t : E5)‖ = (r : ℝ))
-    (hp : (t : E5)^2+10*(t : E5)+5 = 0) : ev t ht (series u0 J2) = 0 := by
-  have hP : ev t ht P = 0 := by
-    simpa only [P, map_add, map_mul, map_pow, map_ofNat, ev_X] using hp
-  have hS : ev t ht S ≠ 0 := by
-    simp only [S, map_add, map_mul, map_pow, map_ofNat, ev_X]
-    intro h
-    have ht10 : (t : E5) = -10 := by linear_combination (1/12:E5)*(h-hp)
-    rw [ht10] at hp
-    norm_num at hp
-  have hDP : ev t ht (D P) ≠ 0 := by
-    rw [DP]
-    simp only [map_add, map_mul, map_pow, map_ofNat, ev_X]
-    rw [show 2*(t : E5)^2+10*(t : E5) = 2*(t : E5)*((t : E5)+5) by ring]
-    refine mul_ne_zero (mul_ne_zero (by norm_num) (Units.ne_zero t)) ?_
-    intro h
-    have ht5 : (t : E5) = -5 := by linear_combination h
-    rw [ht5] at hp
-    norm_num at hp
-  have hw := congrArg (ev t ht) W_vanishes
-  rw [map_mul, map_pow, map_zero] at hw
-  have hw0 : ev t ht W = 0 :=
-    (pow_eq_zero_iff (by decide : (2:ℕ) ≠ 0)).mp ((mul_eq_zero.mp hw).resolve_left hS)
-  have hJ1 : ev t ht J1 = 0 := by simp [J1, hP]
-  have hF1 : ev t ht (series u1 J1) = 1 := by
-    rw [ev_series bdd1 normJ1, hJ1, tsum_eq_single 0]
-    · simp [u1, hgCoeff_zero]
-    · intro n hn
-      simp [zero_pow hn]
-  have hW : ev t ht (series u0 J2) * ev t ht (D P) = 0 := by
-    simpa only [W, D_mul, map_mul, map_sub, map_add, hP, hF1, mul_one, zero_mul,
-      add_zero, sub_zero] using hw0
-  exact (mul_eq_zero.mp hW).resolve_right hDP
-
-lemma point_polynomial (t : E5) (hp : t^2+10*t+5 = 0) :
-    2000*(t+13)^3 + (t+5)*(5*t+43)^3*(2*t+19)^2*t^5 = 0 := by
-  have h1 : 2*t*(5*t+43) = -(3*t+5)*(t+13) := by
-    linear_combination 13*hp
-  have h2 : (3*t+5)^3 = 1440*t+800 := by
-    linear_combination (27*t-135)*hp
-  have h3 : (t+5)*(2*t+19)^2*t^2 = 45*t+425 := by
-    linear_combination (4*t^3+56*t^2+161*t-85)*hp
-  have h4 : (3*t+5)^3*((t+5)*(2*t+19)^2*t^2) = 16000 := by
-    rw [h2, h3]
-    linear_combination 64800*hp
-  have h := calc
-    8*((t+5)*(5*t+43)^3*(2*t+19)^2*t^5) =
-        (2*t*(5*t+43))^3*((t+5)*(2*t+19)^2*t^2) := by ring
-    _ = -16000*(t+13)^3 := by
-      rw [h1]
-      linear_combination -(t+13)^3*h4
-  linear_combination (1/8:E5)*h
-
-lemma eval_arguments_eq (xu tu : E5ˣ)
-    (hx : ‖(xu : E5)‖ = (r : ℝ)) (ht : ‖(tu : E5)‖ = (r : ℝ))
-    (hp : (tu : E5)^2+10*(tu : E5)+5 = 0)
-    (hx_rel : (xu : E5) = 2*((tu : E5)+5)/9)
-    (hx_sq : (xu : E5)^2 = (80/81 : E5)) :
-    ev xu hx J3 = ev tu ht J2 := by
-  let t : E5 := (tu : E5)
-  let x : E5 := (xu : E5)
-  have htX : ev tu ht X = t := ev_X tu ht
-  have hxX : ev xu hx X = x := ev_X xu hx
-  change t^2+10*t+5 = 0 at hp
-  change x = 2*(t+5)/9 at hx_rel
-  change x^2 = 80/81 at hx_sq
-  have hQV := congrArg (ev tu ht) (XV 5)
-  simp only [map_mul, map_pow, map_ofNat, map_one, htX] at hQV
-  have hQ : t^2+250*t+3125 = 240*(t+13) := by linear_combination hp
-  have h2 : t^5 * ev tu ht J2 = 8000*(t+13)^3 := by
-    rw [J2, Q]
-    simp only [map_mul, map_pow, map_add, map_ofNat, htX, hQ]
-    linear_combination ((8000:E5)*(t+13)^3)*hQV
-  have hL : 1-x^2 = (1/81:E5) := by rw [hx_sq]; norm_num
-  have h3 := congrArg (ev xu hx) J3_eq
-  simp only [L3, H3, P3, map_mul, map_pow, map_sub, map_add, map_one, map_ofNat,
-    map_neg, hxX, hL] at h3
-  have h3' : ev xu hx J3 = -4*(t+5)*(5*t+43)^3*(2*t+19)^2 := by
-    rw [hx_rel] at h3
-    linear_combination ((81:E5)^3/4)*h3
-  apply (mul_right_injective₀ (pow_ne_zero 5 (Units.ne_zero tu) : t^5 ≠ 0))
-  rw [h3']
-  linear_combination -4*point_polynomial t hp-h2
-
-lemma norm_nat_E5 (n : ℕ) : ‖(n : E5)‖ = ‖(n : K)‖ := by
-  rw [← map_natCast (algebraMap K E5), norm_algebraMap' E5]
-
-lemma norm_coprime_E5 (n : ℕ) (h : Nat.Coprime 5 n) : ‖(n : E5)‖ = 1 := by
-  rw [norm_nat_E5]
-  exact Padic.norm_natCast_eq_one_iff.mpr h
-
-lemma point_hasSum : HasSum OMA.S_mo_506724.term 0 := by
-  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (5 : E5) (n := 2) (by decide)
-  let t : E5 := 2*s-5
-  let x : E5 := 4*s/9
-  have h5 : ‖(5 : E5)‖ = 1/5 := (norm_nat_E5 5).trans norm5
-  have hsN : ‖s‖ = (r : ℝ) := by
-    have h : ‖s‖^2 = 1/5 := by rw [← norm_pow, hs, h5]
-    exact (Real.sqrt_sq (norm_nonneg s)).symm.trans (congrArg Real.sqrt h)
-  have hr_pos : (0 : ℝ) < r := r_pos
-  have hr5 : (1/5 : ℝ) < (r : ℝ) := by
-    rw [← r_sq, pow_two]
-    exact mul_lt_of_lt_one_right hr_pos r_lt_R
-  have hn2 : ‖(2:E5)‖ = 1 := by
-    simpa only [Nat.cast_ofNat] using norm_coprime_E5 2 (by decide)
-  have h2 : ‖(2:E5)*s‖ = (r : ℝ) := by
-    rw [norm_mul, hn2, one_mul, hsN]
-  have h5' : ‖-(5:E5)‖ = 1/5 := by rw [norm_neg, h5]
-  have htN : ‖t‖ = (r : ℝ) := by
-    have hne : ‖(2:E5)*s‖ ≠ ‖-(5:E5)‖ := by rw [h2, h5']; exact hr5.ne'
-    dsimp only [t]
-    rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hne,
-      h2, h5', max_eq_left hr5.le]
-  have hn4 : ‖(4:E5)‖ = 1 := by
-    simpa only [Nat.cast_ofNat] using norm_coprime_E5 4 (by decide)
-  have hn9 : ‖(9:E5)‖ = 1 := by
-    simpa only [Nat.cast_ofNat] using norm_coprime_E5 9 (by decide)
-  have hxN : ‖x‖ = (r : ℝ) := by
-    dsimp only [x]
-    rw [norm_div, norm_mul, hn4, hn9, one_mul, div_one, hsN]
-  let tu := Units.mk0 t (norm_pos_iff.mp (htN.symm ▸ hr_pos))
-  let xu := Units.mk0 x (norm_pos_iff.mp (hxN.symm ▸ hr_pos))
-  have htu : ‖(tu : E5)‖ = (r : ℝ) := htN
-  have hxu : ‖(xu : E5)‖ = (r : ℝ) := hxN
-  have hp : t^2+10*t+5 = 0 := by dsimp [t]; linear_combination 4*hs
-  have hx_rel : x = 2*(t+5)/9 := by dsimp [x,t]; ring
-  have hx_sq : x^2 = (80/81:E5) := by dsimp [x]; linear_combination (16/81:E5)*hs
-  have hzero := vanishes_at_t tu htu hp
-  have harg := eval_arguments_eq xu tu hxu htu hp hx_rel hx_sq
-  have hX2 : ev xu hxu (X^2) = (80/81:E5) := by
-    rw [map_pow, ev_X]
-    exact hx_sq
-  have hzero' : ev xu hxu (series u0 J3) = 0 := by
-    rw [ev_series bdd0 normJ3, harg, ← ev_series bdd0 normJ2]
-    exact hzero
-  have htrans := congrArg (ev xu hxu) transformation
-  rw [map_mul, hzero', mul_zero, ev_series bddt normX2_lt, hX2] at htrans
-  have hsum := target_converges.hasSum.map (algebraMap K E5) (continuous_algebraMap K E5)
-  have hsume := hsum.tsum_eq
-  have hmap (n : ℕ) : algebraMap K E5 (OMA.S_mo_506724.term n) =
-      algebraMap K E5 (ut n) * (80/81:E5)^n := by
-    change algebraMap K E5 (ut n * (80/81 : K)^n) = _
-    simp only [map_mul, map_pow, map_div₀, map_ofNat]
-  simp only [Function.comp_apply, hmap] at hsume
-  have hK : (∑' n : ℕ, OMA.S_mo_506724.term n) = 0 :=
-    (algebraMap K E5).injective (hsume.symm.trans (htrans.trans (map_zero _).symm))
-  rw [← hK]
-  exact target_converges.hasSum
-
-end
-end OMA.Mo506724Laur
+  | empty => simpa using hq
+  | insert i s hi ih => rw [Finset.sum_insert hi]; exact (Padic.nonarchimedean ..).trans (max_le (h i (by simp)) (ih (fun j hj => h j (by simp [hj]))))
+lemma Bd.mul {q q' f g} (hf : Bd q f) (hg : Bd q' g) : Bd (q*q') (f*g) := by
+  have hq : 0 ≤ q := (norm_nonneg _).trans (by simpa using hf 0)
+  have hq' : 0 ≤ q' := (norm_nonneg _).trans (by simpa using hg 0)
+  intro n; rw [coeff_mul]
+  apply sum_bound _ _ _ (by positivity)
+  rintro ⟨i,j⟩ hij
+  have h : i+j=n := by simpa using hij
+  rw [←h, pow_add, norm_mul]
+  calc _ ≤ (q*t^i)*(q'*t^j) := mul_le_mul (hf _) (hg _) (norm_nonneg _) (by positivity)
+       _ = _ := by ring
+lemma Bd.const (v : K) : Bd ‖v‖ (C v) := by intro n; cases n <;> simp <;> positivity
+lemma Bd.one : Bd 1 (1:P) := by simpa using Bd.const (1:K)
+lemma Bd.X : Bd (3/2) (X:P) := by
+  intro n; rw [coeff_X]; split_ifs with h <;> simp_all [t] <;> positivity
+lemma Bd.pow {q f} (hf : Bd q f) (n : ℕ) : Bd (q^n) (f^n) := by
+  induction n with
+  | zero => simpa using Bd.one
+  | succ n ih => simpa only [pow_succ] using ih.mul hf
+lemma Bd.subst {q f} (hf : Bd q f) {g : P} (hz : HasSubst f) (hc : ∀ d, ‖coeff d g‖*q^d ≤ 1) : Bd 1 (subst f g) := by
+  intro n; rw [coeff_subst' hz]
+  classical
+  rw [finsum_eq_sum_of_support_subset _ (s := (PowerSeries.coeff_subst_finite' hz g n).toFinset) (by simp)]
+  apply sum_bound _ _ _ (by positivity)
+  intro d hd
+  rw [smul_eq_mul, norm_mul]
+  calc _ ≤ ‖coeff d g‖ * (q^d*t^n) := mul_le_mul_of_nonneg_left (hf.pow d n) (norm_nonneg _)
+       _ ≤ 1*t^n := by rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right (hc d) (by positivity)
+lemma cNat (n : ℕ) : Bd 1 (n:P) := by
+  have h := Bd.const (n:K)
+  rw [map_natCast] at h
+  exact h.mono (IsUltrametricDist.norm_natCast_le_one K n)
+lemma c5Nat (n : ℕ) (hn : 5 ∣ n) : Bd (1/5) (n:P) := by
+  have h := Bd.const (n:K)
+  rw [map_natCast] at h
+  apply h.mono
+  obtain ⟨m,rfl⟩ := hn
+  rw [Nat.cast_mul,norm_mul]
+  norm_num only [Nat.cast_ofNat,n5]
+  exact mul_le_of_le_one_right (by positivity) (IsUltrametricDist.norm_natCast_le_one K m)
+lemma c125 : Bd (1/125) (125:P) := by
+  have h := Bd.const ((5:K)^3)
+  rw [map_pow,map_ofNat,norm_pow,n5] at h
+  norm_num at h; exact h
+lemma bound_cert (LL : P) (Lbd : ∀ n, ‖coeff n LL‖ ≤ 1) :
+    let a := subst ((-80)*X^2 : P) (binomialSeries K (-1/3:K))
+    let b := subst ((-25)*X+145*X^2 : P) (binomialSeries K (-1/2:K))
+    let W := a*(1-8*X)*b
+    let H := (X:P)*(1-9*X)
+    let V := 125*H^2*W^6
+    Bd (3/2) (W*subst V LL) := by
+  intro a b W H V
+  have br {f : P} (hf : Bd 1 f) (hz : constantCoeff f = 0) (v : K) (hv : ‖v‖ ≤ 1) : Bd 1 (subst f (binomialSeries K v)) := hf.subst (HasSubst.of_constantCoeff_zero' hz) (by intro n; simpa using choose_int v hv n)
+  have ba : Bd 1 a := by
+    apply br _ (by simp) _ (by simpa using Padic.norm_rat_le_one (q := -1/3) (p := 5) (by norm_num))
+    exact (((c5Nat 80 (by decide)).neg).mul (Bd.X.pow 2)).mono (by norm_num)
+  have bb : Bd 1 b := by
+    apply br _ (by simp) _ (by simpa using Padic.norm_rat_le_one (q := -1/2) (p := 5) (by norm_num))
+    exact (((c5Nat 25 (by decide)).neg).mul Bd.X).add ((c5Nat 145 (by decide)).mul (Bd.X.pow 2)) (by norm_num) (by norm_num)
+  have bdA (k : ℕ) : Bd (3/2) (1-(k:P)*X) := by
+    rw [sub_eq_add_neg]; exact Bd.one.add ((cNat k).mul Bd.X).neg (by norm_num) (by norm_num)
+  have bh : Bd ((3/2)*(3/2)) H := Bd.X.mul (bdA 9)
+  have bw : Bd (3/2) W := ((ba.mul (bdA 8)).mul bb).mono (by norm_num)
+  have bv : Bd 1 V := ((c125.mul (bh.pow 2)).mul (bw.pow 6)).mono (by norm_num)
+  have bz : constantCoeff V = 0 := by simp [V,H]
+  exact (bw.mul (bv.subst (HasSubst.of_constantCoeff_zero' bz) (by simpa using Lbd))).mono (by norm_num)
+
+lemma m_eval (d : P) (cd : ∀ n, coeff (2*n) d = (-80:K)^n*coeff n (binomialSeries K (-1/3:K))) :
+    let m := fun n : ℕ => (mom n : K)/9^n
+    (∀ n, m (2*n)*coeff (2*n) d = term n) ∧
+    (∀ n : ℕ, m (n+1)*(9*(3*(n:K)+2)) = m n*(3*(n:K)+1)) ∧
+    (∀ n : ℕ, ‖m n‖ ≤ (3*(n:ℝ)+1)*(2*n+1)) := by
+  intro m
+  refine ⟨?_,?_,?_⟩
+  · intro n
+    rw [cd, binomialSeries_coeff, smul_eq_mul, mul_one, ← even_term]
+    have h := Ring.map_choose (Rat.castHom K) (-(1/3:ℚ)) n
+    simp only [hcast] at h
+    rw [choose_poch] at h
+    push_cast at h
+    rw [show (-1/3:K) = -(1/3) by ring, ← h]
+    dsimp [m, evenR]; push_cast
+    rw [pow_mul,show (-80:K)^n = 80^n/(-1)^n by rw [←div_pow] <;> norm_num,div_pow] <;> norm_num1 <;> field_simp <;> ring
+  · intro n
+    have hq : mom (n+1)*(3*(n:ℚ)+2) = mom n*(3*(n:ℚ)+1) := by
+      simp only [mom, step]
+      have hp : (2/3+(n:ℚ)) ≠ 0 := by positivity
+      field_simp; ring
+    have hh := congrArg (fun r : ℚ => (r:K)) hq
+    push_cast at hh
+    dsimp [m]; rw [pow_succ]; field_simp; linear_combination hh
+  · intro n; have h9 : ‖(9:K)‖ = 1 := nunit 9 (by decide)
+    simpa [m,norm_div,norm_pow,h9] using mom_norm n
+lemma telescope {G : Type*} [NormedAddCommGroup G] [CompleteSpace G] (a v : ℕ → G) (h : Summable v) (h0 : a 0 = v 0) (hs : ∀ n, a (n+1) = v (n+1)-v n) : HasSum a 0 := by
+  have h1 := (hasSum_nat_add_iff' 1).mpr h.hasSum
+  apply (hasSum_nat_add_iff' 1).mp
+  simpa [hs, h0] using h1.sub h.hasSum
+lemma geometric {G : Type*} [NormedAddCommGroup G] [CompleteSpace G] (a : ℕ → G) (q : ℝ) (hq : ‖q‖ < 1) (B : ℝ) (h : ∀ n : ℕ, ‖a n‖ ≤ B*((n:ℝ)^2+1)*q^n) : Summable a := by
+  apply Summable.of_norm_bounded _ h
+  have ha := summable_pow_mul_geometric_of_norm_lt_one (R := ℝ) 2 (r := q) hq
+  have hb := summable_geometric_of_norm_lt_one hq
+  apply ((ha.add hb).mul_left B).congr
+  intro n; ring
+lemma finish (D R : P) (rb : Bd (3/2) R)
+    (de : ∀ n, coeff (2*n) D = (-80:K)^n*coeff n (binomialSeries K (-1/3:K)))
+    (dO : ∀ n, coeff (2*n+1) D = 0)
+    (d0 : coeff 0 D = coeff 0 R)
+    (ds : ∀ n : ℕ, coeff (n+1) D = (3*((n:K)+1)+1)*coeff (n+1) R-9*(3*(n:K)+2)*coeff n R) : HasSum term 0 := by
+  let m (n : ℕ) := (mom n : K)/9^n
+  obtain ⟨ed,ms,mb⟩ := m_eval D de
+  change ∀ n, m (2*n)*coeff (2*n) D = term n at ed
+  change ∀ n : ℕ, m (n+1)*(9*(3*(n:K)+2)) = m n*(3*(n:K)+1) at ms
+  change ∀ n : ℕ, ‖m n‖ ≤ (3*(n:ℝ)+1)*(2*n+1) at mb
+  let v (n : ℕ) := m n*(3*(n:K)+1)*coeff n R
+  have hdiff (n : ℕ) : m (n+1)*coeff (n+1) D = v (n+1)-v n := by
+    rw [ds]; dsimp only [v]; push_cast
+    linear_combination -(coeff n R)*ms n
+  apply telescope _ (fun n => v (2*n))
+  · apply geometric _ (4/9) (by norm_num) 60
+    intro n
+    dsimp only [v]; rw [norm_mul, norm_mul]; push_cast
+    have h := IsUltrametricDist.norm_natCast_le_one K (3*(2*n)+1)
+    push_cast at h
+    have h' := mb (2*n)
+    push_cast at h'
+    have hb := mul_le_mul h' h (norm_nonneg _) (by positivity)
+    rw [mul_one] at hb
+    have hh := mul_le_mul hb (rb (2*n)) (norm_nonneg _) (by positivity)
+    apply hh.trans
+    rw [pow_mul,show (t:ℝ)^2=4/9 by norm_num [t],← mul_assoc]
+    apply mul_le_mul_of_nonneg_right _ (by positivity)
+    nlinarith [sq_nonneg ((n:ℝ)-1)]
+  · simpa [v, d0] using (ed 0).symm
+  · intro n
+    have h1 := hdiff (2*n)
+    have h2 := hdiff (2*n+1)
+    rw [dO,mul_zero] at h1
+    rw [← ed, Nat.mul_succ]
+    linear_combination h2+h1
+lemma result : HasSum term 0 := by
+  let a : P := subst ((-80)*X^2 : P) (binomialSeries K (-1/3:K))
+  let b : P := subst ((-25)*X+145*X^2 : P) (binomialSeries K (-1/2:K))
+  let H := (X:P)*(1-9*X)
+  let W := a*(1-8*X)*b
+  let U := derivative K H*W+3*H*derivative K W
+  let S := rescale (25/4:K) (binomialSeries K (-1/2:K))
+  let L := PowerSeries.mk fun n => coeff n S / (6*(n:K)+1)
+  let R := W*subst (125*H^2*W^6) L
+  obtain ⟨ha,ha0⟩ := root 3 (by decide) ((-80)*X^2:P) (by simp)
+  obtain ⟨hb,hb0⟩ := root 2 (by decide) ((-25)*X+145*X^2:P) (by simp)
+  change a^3*(1+-80*X^2) = 1 at ha
+  change b^2*(1+(-25*X+145*X^2)) = 1 at hb
+  rw [show (1+-80*X^2:P) = 1-80*X^2 by ring] at ha
+  rw [show (1+(-25*X+145*X^2):P) = 1-25*X+145*X^2 by ring] at hb
+  obtain ⟨hH,hU,hu⟩ := prep_alg a b ha hb ha0 hb0
+  have hsq := alg X a b U ha hb hu
+  have p : derivative K H*R+3*H*derivative K R=a := pull a W H U hH hU ha0 rfl hsq
+  have eqn := recR a R (by simpa only [H,dH] using p)
+  exact finish a R (bound_cert L coeff_norm_L) (fun n => (coeff1 _ n).1) (fun n => (coeff1 _ n).2) eqn.1 eqn.2
+end HG
 
 theorem OMA.solution : type_of% @OMA.S_mo_506724.main := by
-  exact OMA.Mo506724Laur.point_hasSum
+  letI : Fact (Nat.Prime 5) := ⟨by decide⟩
+  exact HG.result

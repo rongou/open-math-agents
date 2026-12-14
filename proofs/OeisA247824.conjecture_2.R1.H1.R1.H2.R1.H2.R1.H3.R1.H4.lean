@@ -839,8 +839,6 @@ end Astra247824.GlobalRank
 
 namespace Astra247824.HardTail.Scan
 def roster : List ℕ := [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211,223,227,229,233,239,241,251,257,263,269,271,277,281,283,293,307,311,313,317,331,337,347,349,353,359,367,373,379,383,389,397,401,409,419,421,431,433,439,443,449,457,461,463,467,479,487,491,499,503,509,521,523,541,547,557,563,569,571,577,587,593,599,601,607,613,617,619,631,641,643,647,653,659,661,673,677,683,691,701,709,719,727,733,739,743,751,757,761,769,773,787,797,809,811,821,823,827,829,839,853,857,859,863,877,881,883,887,907,911,919,929,937,941,947,953,967,971,977,983,991,997,1009,1013,1019,1021,1031,1033,1039,1049,1051,1061,1063,1069,1087,1091,1093,1097,1103,1109,1117,1123,1129,1151,1153,1163,1171,1181,1187,1193,1201,1213,1217,1223,1229,1231,1237,1249,1259,1277,1279,1283,1289,1291,1297,1301,1303,1307,1319,1321,1327,1361,1367,1373,1381,1399,1409,1423,1427,1429,1433,1439,1447,1451,1453,1459,1471,1481,1483,1487,1489,1493,1499,1511,1523,1531,1543,1549,1553,1559,1567,1571,1579,1583,1597,1601,1607,1609,1613,1619,1621,1627,1637,1657,1663,1667,1669,1693,1697,1699,1709,1721,1723,1733,1741,1747,1753,1759,1777,1783,1787,1789,1801,1811,1823,1831,1847,1861,1867,1871,1873,1877,1879,1889,1901,1907,1913,1931,1933,1949,1951,1973,1979,1987,1993,1997,1999,2003,2011,2017,2027,2029,2039,2053,2063,2069,2081,2083,2087,2089,2099,2111,2113,2129,2131,2137,2141,2143,2153,2161,2179,2203,2207,2213,2221,2237,2239,2243,2251,2267,2269,2273,2281,2287,2293,2297,2309,2311,2333,2339,2341,2347,2351,2357,2371,2377,2381,2383,2389,2393,2399,2411,2417,2423,2437,2441,2447,2459,2467,2473,2477,2503,2521,2531,2539,2543,2549,2551,2557,2579,2591,2593,2609,2617,2621,2633,2647,2657,2659,2663,2671,2677,2683,2687,2689,2693,2699,2707,2711,2713,2719,2729,2731,2741,2749,2753,2767,2777,2789,2791,2797,2801,2803,2819,2833,2837,2843,2851,2857,2861,2879,2887,2897,2903,2909,2917,2927,2939,2953,2957,2963,2969,2971,2999,3001]
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3000000 in
 theorem roster_eq : roster = (List.range 3007).filter (fun p => decide p.Prime) := by
   trans (List.range 3007).filter (fun p => decide (2 ≤ p ∧ p.minFac = p))
   · decide +kernel
@@ -954,10 +952,20 @@ def plane : ℕ → ℕ
   | 7 => column7.1
   | _ => 0
 
-def unpackRanks (lane width : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, _, _ => 0
-  | n+1, value, data =>
-    value ||| (unpackRanks lane width n (value + data % (1 <<< width)) (data >>> width) <<< lane)
+def unpackTree (lane width : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ
+  | 0, n, v, d => if n = 0 then (0, v) else (v, v + (d &&& ((1 <<< width) - 1)))
+  | k + 1, n, v, d =>
+    if n = 0 then (0, v)
+    else
+      let half := 1 <<< k
+      if n ≤ half then unpackTree lane width k n v d
+      else
+        let p1 := unpackTree lane width k half v d
+        let p2 := unpackTree lane width k (n - half) p1.2 (d >>> (half * width))
+        (p1.1 ||| (p2.1 <<< (half * lane)), p2.2)
+
+def unpackRanks (lane width n value data : ℕ) : ℕ :=
+  (unpackTree lane width 10 n value data).1
 
 end Astra247824.CompactWeights
 
@@ -1055,779 +1063,29 @@ private theorem tree_get {f : ℕ → Bool} {k lo : ℕ} (ok : tree f k lo = tru
     · exact ih a low left
     · exact ih b (by omega) (by omega)
 
-private theorem join {f : ℕ → Bool} {k lo : ℕ} (a : tree f k lo = true)
-    (b : tree f k (lo+2^k) = true) : tree f (k+1) lo = true := Bool.and_eq_true_iff.mpr ⟨a,b⟩
-
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_0 : PLift (tree valid 9 0 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_1 : PLift (tree valid 9 512 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_2 : PLift (tree valid 9 1024 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_3 : PLift (tree valid 9 1536 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_4 : PLift (tree valid 9 2048 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_5 : PLift (tree valid 9 2560 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_6 : PLift (tree valid 9 3072 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_7 : PLift (tree valid 9 3584 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_8 : PLift (tree valid 9 4096 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_9 : PLift (tree valid 9 4608 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_10 : PLift (tree valid 9 5120 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_11 : PLift (tree valid 9 5632 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_12 : PLift (tree valid 9 6144 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_13 : PLift (tree valid 9 6656 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_14 : PLift (tree valid 9 7168 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_15 : PLift (tree valid 9 7680 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_16 : PLift (tree valid 9 8192 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_17 : PLift (tree valid 9 8704 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_18 : PLift (tree valid 9 9216 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_19 : PLift (tree valid 9 9728 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_20 : PLift (tree valid 9 10240 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_21 : PLift (tree valid 9 10752 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_22 : PLift (tree valid 9 11264 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_23 : PLift (tree valid 9 11776 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_24 : PLift (tree valid 9 12288 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_25 : PLift (tree valid 9 12800 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_26 : PLift (tree valid 9 13312 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_27 : PLift (tree valid 9 13824 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_28 : PLift (tree valid 9 14336 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_29 : PLift (tree valid 9 14848 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_30 : PLift (tree valid 9 15360 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_31 : PLift (tree valid 9 15872 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_32 : PLift (tree valid 9 16384 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_33 : PLift (tree valid 9 16896 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_34 : PLift (tree valid 9 17408 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_35 : PLift (tree valid 9 17920 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_36 : PLift (tree valid 9 18432 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_37 : PLift (tree valid 9 18944 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_38 : PLift (tree valid 9 19456 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_39 : PLift (tree valid 9 19968 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_40 : PLift (tree valid 9 20480 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_41 : PLift (tree valid 9 20992 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_42 : PLift (tree valid 9 21504 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_43 : PLift (tree valid 9 22016 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_44 : PLift (tree valid 9 22528 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_45 : PLift (tree valid 9 23040 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_46 : PLift (tree valid 9 23552 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_47 : PLift (tree valid 9 24064 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_48 : PLift (tree valid 9 24576 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_49 : PLift (tree valid 9 25088 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_50 : PLift (tree valid 9 25600 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_51 : PLift (tree valid 9 26112 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_52 : PLift (tree valid 9 26624 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_53 : PLift (tree valid 9 27136 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_54 : PLift (tree valid 9 27648 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_55 : PLift (tree valid 9 28160 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_56 : PLift (tree valid 9 28672 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_57 : PLift (tree valid 9 29184 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_58 : PLift (tree valid 9 29696 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_59 : PLift (tree valid 9 30208 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_60 : PLift (tree valid 9 30720 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_61 : PLift (tree valid 9 31232 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_62 : PLift (tree valid 9 31744 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_63 : PLift (tree valid 9 32256 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_64 : PLift (tree valid 9 32768 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_65 : PLift (tree valid 9 33280 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_66 : PLift (tree valid 9 33792 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_67 : PLift (tree valid 9 34304 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_68 : PLift (tree valid 9 34816 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_69 : PLift (tree valid 9 35328 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_70 : PLift (tree valid 9 35840 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_71 : PLift (tree valid 9 36352 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_72 : PLift (tree valid 9 36864 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_73 : PLift (tree valid 9 37376 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_74 : PLift (tree valid 9 37888 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_75 : PLift (tree valid 9 38400 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_76 : PLift (tree valid 9 38912 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_77 : PLift (tree valid 9 39424 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_78 : PLift (tree valid 9 39936 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_79 : PLift (tree valid 9 40448 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_80 : PLift (tree valid 9 40960 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_81 : PLift (tree valid 9 41472 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_82 : PLift (tree valid 9 41984 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_83 : PLift (tree valid 9 42496 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_84 : PLift (tree valid 9 43008 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_85 : PLift (tree valid 9 43520 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_86 : PLift (tree valid 9 44032 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_87 : PLift (tree valid 9 44544 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_88 : PLift (tree valid 9 45056 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_89 : PLift (tree valid 9 45568 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_90 : PLift (tree valid 9 46080 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_91 : PLift (tree valid 9 46592 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_92 : PLift (tree valid 9 47104 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_93 : PLift (tree valid 9 47616 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_94 : PLift (tree valid 9 48128 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_95 : PLift (tree valid 9 48640 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_96 : PLift (tree valid 9 49152 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_97 : PLift (tree valid 9 49664 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_98 : PLift (tree valid 9 50176 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_99 : PLift (tree valid 9 50688 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_100 : PLift (tree valid 9 51200 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_101 : PLift (tree valid 9 51712 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_102 : PLift (tree valid 9 52224 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_103 : PLift (tree valid 9 52736 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_104 : PLift (tree valid 9 53248 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_105 : PLift (tree valid 9 53760 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_106 : PLift (tree valid 9 54272 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_107 : PLift (tree valid 9 54784 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_108 : PLift (tree valid 9 55296 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_109 : PLift (tree valid 9 55808 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_110 : PLift (tree valid 9 56320 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_111 : PLift (tree valid 9 56832 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_112 : PLift (tree valid 9 57344 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_113 : PLift (tree valid 9 57856 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_114 : PLift (tree valid 9 58368 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_115 : PLift (tree valid 9 58880 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_116 : PLift (tree valid 9 59392 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_117 : PLift (tree valid 9 59904 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_118 : PLift (tree valid 9 60416 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_119 : PLift (tree valid 9 60928 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_120 : PLift (tree valid 9 61440 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_121 : PLift (tree valid 9 61952 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_122 : PLift (tree valid 9 62464 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_123 : PLift (tree valid 9 62976 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_124 : PLift (tree valid 9 63488 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_125 : PLift (tree valid 9 64000 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_126 : PLift (tree valid 9 64512 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk9_127 : PLift (tree valid 9 65024 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_0 : PLift (tree valid 10 0 = true) := ⟨join chunk9_0.down chunk9_1.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_1 : PLift (tree valid 10 1024 = true) := ⟨join chunk9_2.down chunk9_3.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_2 : PLift (tree valid 10 2048 = true) := ⟨join chunk9_4.down chunk9_5.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_3 : PLift (tree valid 10 3072 = true) := ⟨join chunk9_6.down chunk9_7.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_4 : PLift (tree valid 10 4096 = true) := ⟨join chunk9_8.down chunk9_9.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_5 : PLift (tree valid 10 5120 = true) := ⟨join chunk9_10.down chunk9_11.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_6 : PLift (tree valid 10 6144 = true) := ⟨join chunk9_12.down chunk9_13.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_7 : PLift (tree valid 10 7168 = true) := ⟨join chunk9_14.down chunk9_15.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_8 : PLift (tree valid 10 8192 = true) := ⟨join chunk9_16.down chunk9_17.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_9 : PLift (tree valid 10 9216 = true) := ⟨join chunk9_18.down chunk9_19.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_10 : PLift (tree valid 10 10240 = true) := ⟨join chunk9_20.down chunk9_21.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_11 : PLift (tree valid 10 11264 = true) := ⟨join chunk9_22.down chunk9_23.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_12 : PLift (tree valid 10 12288 = true) := ⟨join chunk9_24.down chunk9_25.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_13 : PLift (tree valid 10 13312 = true) := ⟨join chunk9_26.down chunk9_27.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_14 : PLift (tree valid 10 14336 = true) := ⟨join chunk9_28.down chunk9_29.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_15 : PLift (tree valid 10 15360 = true) := ⟨join chunk9_30.down chunk9_31.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_16 : PLift (tree valid 10 16384 = true) := ⟨join chunk9_32.down chunk9_33.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_17 : PLift (tree valid 10 17408 = true) := ⟨join chunk9_34.down chunk9_35.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_18 : PLift (tree valid 10 18432 = true) := ⟨join chunk9_36.down chunk9_37.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_19 : PLift (tree valid 10 19456 = true) := ⟨join chunk9_38.down chunk9_39.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_20 : PLift (tree valid 10 20480 = true) := ⟨join chunk9_40.down chunk9_41.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_21 : PLift (tree valid 10 21504 = true) := ⟨join chunk9_42.down chunk9_43.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_22 : PLift (tree valid 10 22528 = true) := ⟨join chunk9_44.down chunk9_45.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_23 : PLift (tree valid 10 23552 = true) := ⟨join chunk9_46.down chunk9_47.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_24 : PLift (tree valid 10 24576 = true) := ⟨join chunk9_48.down chunk9_49.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_25 : PLift (tree valid 10 25600 = true) := ⟨join chunk9_50.down chunk9_51.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_26 : PLift (tree valid 10 26624 = true) := ⟨join chunk9_52.down chunk9_53.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_27 : PLift (tree valid 10 27648 = true) := ⟨join chunk9_54.down chunk9_55.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_28 : PLift (tree valid 10 28672 = true) := ⟨join chunk9_56.down chunk9_57.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_29 : PLift (tree valid 10 29696 = true) := ⟨join chunk9_58.down chunk9_59.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_30 : PLift (tree valid 10 30720 = true) := ⟨join chunk9_60.down chunk9_61.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_31 : PLift (tree valid 10 31744 = true) := ⟨join chunk9_62.down chunk9_63.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_32 : PLift (tree valid 10 32768 = true) := ⟨join chunk9_64.down chunk9_65.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_33 : PLift (tree valid 10 33792 = true) := ⟨join chunk9_66.down chunk9_67.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_34 : PLift (tree valid 10 34816 = true) := ⟨join chunk9_68.down chunk9_69.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_35 : PLift (tree valid 10 35840 = true) := ⟨join chunk9_70.down chunk9_71.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_36 : PLift (tree valid 10 36864 = true) := ⟨join chunk9_72.down chunk9_73.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_37 : PLift (tree valid 10 37888 = true) := ⟨join chunk9_74.down chunk9_75.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_38 : PLift (tree valid 10 38912 = true) := ⟨join chunk9_76.down chunk9_77.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_39 : PLift (tree valid 10 39936 = true) := ⟨join chunk9_78.down chunk9_79.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_40 : PLift (tree valid 10 40960 = true) := ⟨join chunk9_80.down chunk9_81.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_41 : PLift (tree valid 10 41984 = true) := ⟨join chunk9_82.down chunk9_83.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_42 : PLift (tree valid 10 43008 = true) := ⟨join chunk9_84.down chunk9_85.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_43 : PLift (tree valid 10 44032 = true) := ⟨join chunk9_86.down chunk9_87.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_44 : PLift (tree valid 10 45056 = true) := ⟨join chunk9_88.down chunk9_89.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_45 : PLift (tree valid 10 46080 = true) := ⟨join chunk9_90.down chunk9_91.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_46 : PLift (tree valid 10 47104 = true) := ⟨join chunk9_92.down chunk9_93.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_47 : PLift (tree valid 10 48128 = true) := ⟨join chunk9_94.down chunk9_95.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_48 : PLift (tree valid 10 49152 = true) := ⟨join chunk9_96.down chunk9_97.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_49 : PLift (tree valid 10 50176 = true) := ⟨join chunk9_98.down chunk9_99.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_50 : PLift (tree valid 10 51200 = true) := ⟨join chunk9_100.down chunk9_101.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_51 : PLift (tree valid 10 52224 = true) := ⟨join chunk9_102.down chunk9_103.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_52 : PLift (tree valid 10 53248 = true) := ⟨join chunk9_104.down chunk9_105.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_53 : PLift (tree valid 10 54272 = true) := ⟨join chunk9_106.down chunk9_107.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_54 : PLift (tree valid 10 55296 = true) := ⟨join chunk9_108.down chunk9_109.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_55 : PLift (tree valid 10 56320 = true) := ⟨join chunk9_110.down chunk9_111.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_56 : PLift (tree valid 10 57344 = true) := ⟨join chunk9_112.down chunk9_113.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_57 : PLift (tree valid 10 58368 = true) := ⟨join chunk9_114.down chunk9_115.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_58 : PLift (tree valid 10 59392 = true) := ⟨join chunk9_116.down chunk9_117.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_59 : PLift (tree valid 10 60416 = true) := ⟨join chunk9_118.down chunk9_119.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_60 : PLift (tree valid 10 61440 = true) := ⟨join chunk9_120.down chunk9_121.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_61 : PLift (tree valid 10 62464 = true) := ⟨join chunk9_122.down chunk9_123.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_62 : PLift (tree valid 10 63488 = true) := ⟨join chunk9_124.down chunk9_125.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk10_63 : PLift (tree valid 10 64512 = true) := ⟨join chunk9_126.down chunk9_127.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_0 : PLift (tree valid 11 0 = true) := ⟨join chunk10_0.down chunk10_1.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_1 : PLift (tree valid 11 2048 = true) := ⟨join chunk10_2.down chunk10_3.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_2 : PLift (tree valid 11 4096 = true) := ⟨join chunk10_4.down chunk10_5.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_3 : PLift (tree valid 11 6144 = true) := ⟨join chunk10_6.down chunk10_7.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_4 : PLift (tree valid 11 8192 = true) := ⟨join chunk10_8.down chunk10_9.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_5 : PLift (tree valid 11 10240 = true) := ⟨join chunk10_10.down chunk10_11.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_6 : PLift (tree valid 11 12288 = true) := ⟨join chunk10_12.down chunk10_13.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_7 : PLift (tree valid 11 14336 = true) := ⟨join chunk10_14.down chunk10_15.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_8 : PLift (tree valid 11 16384 = true) := ⟨join chunk10_16.down chunk10_17.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_9 : PLift (tree valid 11 18432 = true) := ⟨join chunk10_18.down chunk10_19.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_10 : PLift (tree valid 11 20480 = true) := ⟨join chunk10_20.down chunk10_21.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_11 : PLift (tree valid 11 22528 = true) := ⟨join chunk10_22.down chunk10_23.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_12 : PLift (tree valid 11 24576 = true) := ⟨join chunk10_24.down chunk10_25.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_13 : PLift (tree valid 11 26624 = true) := ⟨join chunk10_26.down chunk10_27.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_14 : PLift (tree valid 11 28672 = true) := ⟨join chunk10_28.down chunk10_29.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_15 : PLift (tree valid 11 30720 = true) := ⟨join chunk10_30.down chunk10_31.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_16 : PLift (tree valid 11 32768 = true) := ⟨join chunk10_32.down chunk10_33.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_17 : PLift (tree valid 11 34816 = true) := ⟨join chunk10_34.down chunk10_35.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_18 : PLift (tree valid 11 36864 = true) := ⟨join chunk10_36.down chunk10_37.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_19 : PLift (tree valid 11 38912 = true) := ⟨join chunk10_38.down chunk10_39.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_20 : PLift (tree valid 11 40960 = true) := ⟨join chunk10_40.down chunk10_41.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_21 : PLift (tree valid 11 43008 = true) := ⟨join chunk10_42.down chunk10_43.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_22 : PLift (tree valid 11 45056 = true) := ⟨join chunk10_44.down chunk10_45.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_23 : PLift (tree valid 11 47104 = true) := ⟨join chunk10_46.down chunk10_47.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_24 : PLift (tree valid 11 49152 = true) := ⟨join chunk10_48.down chunk10_49.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_25 : PLift (tree valid 11 51200 = true) := ⟨join chunk10_50.down chunk10_51.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_26 : PLift (tree valid 11 53248 = true) := ⟨join chunk10_52.down chunk10_53.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_27 : PLift (tree valid 11 55296 = true) := ⟨join chunk10_54.down chunk10_55.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_28 : PLift (tree valid 11 57344 = true) := ⟨join chunk10_56.down chunk10_57.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_29 : PLift (tree valid 11 59392 = true) := ⟨join chunk10_58.down chunk10_59.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_30 : PLift (tree valid 11 61440 = true) := ⟨join chunk10_60.down chunk10_61.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk11_31 : PLift (tree valid 11 63488 = true) := ⟨join chunk10_62.down chunk10_63.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_0 : PLift (tree valid 12 0 = true) := ⟨join chunk11_0.down chunk11_1.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_1 : PLift (tree valid 12 4096 = true) := ⟨join chunk11_2.down chunk11_3.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_2 : PLift (tree valid 12 8192 = true) := ⟨join chunk11_4.down chunk11_5.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_3 : PLift (tree valid 12 12288 = true) := ⟨join chunk11_6.down chunk11_7.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_4 : PLift (tree valid 12 16384 = true) := ⟨join chunk11_8.down chunk11_9.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_5 : PLift (tree valid 12 20480 = true) := ⟨join chunk11_10.down chunk11_11.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_6 : PLift (tree valid 12 24576 = true) := ⟨join chunk11_12.down chunk11_13.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_7 : PLift (tree valid 12 28672 = true) := ⟨join chunk11_14.down chunk11_15.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_8 : PLift (tree valid 12 32768 = true) := ⟨join chunk11_16.down chunk11_17.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_9 : PLift (tree valid 12 36864 = true) := ⟨join chunk11_18.down chunk11_19.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_10 : PLift (tree valid 12 40960 = true) := ⟨join chunk11_20.down chunk11_21.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_11 : PLift (tree valid 12 45056 = true) := ⟨join chunk11_22.down chunk11_23.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_12 : PLift (tree valid 12 49152 = true) := ⟨join chunk11_24.down chunk11_25.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_13 : PLift (tree valid 12 53248 = true) := ⟨join chunk11_26.down chunk11_27.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_14 : PLift (tree valid 12 57344 = true) := ⟨join chunk11_28.down chunk11_29.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk12_15 : PLift (tree valid 12 61440 = true) := ⟨join chunk11_30.down chunk11_31.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk13_0 : PLift (tree valid 13 0 = true) := ⟨join chunk12_0.down chunk12_1.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk13_1 : PLift (tree valid 13 8192 = true) := ⟨join chunk12_2.down chunk12_3.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk13_2 : PLift (tree valid 13 16384 = true) := ⟨join chunk12_4.down chunk12_5.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk13_3 : PLift (tree valid 13 24576 = true) := ⟨join chunk12_6.down chunk12_7.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk13_4 : PLift (tree valid 13 32768 = true) := ⟨join chunk12_8.down chunk12_9.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk13_5 : PLift (tree valid 13 40960 = true) := ⟨join chunk12_10.down chunk12_11.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk13_6 : PLift (tree valid 13 49152 = true) := ⟨join chunk12_12.down chunk12_13.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk13_7 : PLift (tree valid 13 57344 = true) := ⟨join chunk12_14.down chunk12_15.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk14_0 : PLift (tree valid 14 0 = true) := ⟨join chunk13_0.down chunk13_1.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk14_1 : PLift (tree valid 14 16384 = true) := ⟨join chunk13_2.down chunk13_3.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk14_2 : PLift (tree valid 14 32768 = true) := ⟨join chunk13_4.down chunk13_5.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk14_3 : PLift (tree valid 14 49152 = true) := ⟨join chunk13_6.down chunk13_7.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk15_0 : PLift (tree valid 15 0 = true) := ⟨join chunk14_0.down chunk14_1.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk15_1 : PLift (tree valid 15 32768 = true) := ⟨join chunk14_2.down chunk14_3.down⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
-private def chunk16_0 : PLift (tree valid 16 0 = true) := ⟨join chunk15_0.down chunk15_1.down⟩
+private def vc (b : ℕ)
+    (h : ∀ j : Fin 10, tree valid 9 (512 * (10 * b + j.val)) = true := by intro j; fin_cases j <;> decide +kernel) :
+    PLift (∀ j : Fin 10, tree valid 9 (512 * (10 * b + j.val)) = true) := ⟨h⟩
+set_option maxHeartbeats 0 in
+private def vc0 := vc 0
+set_option maxHeartbeats 0 in
+private def vc1 := vc 1
+set_option maxHeartbeats 0 in
+private def vc2 := vc 2
+set_option maxHeartbeats 0 in
+private def vc3 := vc 3
+set_option maxHeartbeats 0 in
+private def vc4 := vc 4
+set_option maxHeartbeats 0 in
+private def vc5 := vc 5
+set_option maxHeartbeats 0 in
+private def vc6 := vc 6
+set_option maxHeartbeats 0 in
+private def vc7 := vc 7
+set_option maxHeartbeats 0 in
+private def vc8 := vc 8
 
 /- Under the hard-edge bounds, the two bits give the exact signed Möbius weight. -/
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
 theorem denomWords_correct {p d : ℕ}
     (pp : p.Prime) (hlarge : 23 < p) (_hcap : p ≤ 3006) (hpd : p < d) (hdy : d ≤ 43399) :
     ((if (denomWords p).1.testBit d then (1 : ℤ) else 0) -
@@ -1837,7 +1095,16 @@ theorem denomWords_correct {p d : ℕ}
     by_contra! h
     have small : ∀ i : Fin 29, 23 < i.val → ¬i.val.Prime := by decide +kernel
     exact small ⟨p,h⟩ hlarge pp
-  have ok := tree_get chunk16_0.down (d := d) (Nat.zero_le _) (by change d < 65536; omega)
+  have hblk : tree valid 9 (512 * (d / 512)) = true := by
+    have hq : d / 512 / 10 < 9 := by omega
+    have hr : d / 512 % 10 < 10 := Nat.mod_lt _ (by decide)
+    have eq : 10 * (d / 512 / 10) + d / 512 % 10 = d / 512 := Nat.div_add_mod _ _
+    rw [← eq]
+    revert hr
+    generalize d / 512 / 10 = b at hq ⊢
+    interval_cases b
+    exacts [fun hr => vc0.down ⟨_, hr⟩, fun hr => vc1.down ⟨_, hr⟩, fun hr => vc2.down ⟨_, hr⟩, fun hr => vc3.down ⟨_, hr⟩, fun hr => vc4.down ⟨_, hr⟩, fun hr => vc5.down ⟨_, hr⟩, fun hr => vc6.down ⟨_, hr⟩, fun hr => vc7.down ⟨_, hr⟩, fun hr => vc8.down ⟨_, hr⟩]
+  have ok := tree_get hblk (d := d) (by omega) (by change d < 512 * (d / 512) + 512; omega)
   have inRange : ¬(d ≤ 29 ∨ 43399 < d) := by omega
   simp only [valid, if_neg inRange, least_eq, Ordinary.mu_eq] at ok
   change (if primeWord.testBit d then (1:ℤ) else 0) - _ = _
@@ -1863,128 +1130,46 @@ end Astra247824.HardTail
 /- Cached exact prime ranks and sparse composite-rank lookups for the complete blocks. -/
 namespace Astra247824.FullLookup
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 def rawPattern (p : ℕ) := ((1 <<< (p*(65536/p+2)))-1)/((1 <<< p)-1)
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 theorem rawPattern_eq (p : ℕ) : rawPattern p = fixedPattern p 65536 := by simp [rawPattern,fixedPattern,Nat.shiftLeft_eq]
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 abbrev negative := Astra247824.CompactWeights.negative
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base29 : {w : ℕ // CompactWeights.unpackRanks 12 4 679 0 0x746333346425731425262404356254348222563426545248862535524442453355245265240577324574363664313452563252433533363355527246653325275055653545227143476346263224428342255336423415314457462462654422545426363354444445523652361522457634421246434462524225534373555352551363714444723354335635343245444526562364422523254244834242446334237444451133443432534624334182365362443242556243331442544538254363523343524334444321734333372254442644254162316432334344363062152655263334331733335613423443321344233442325446215423263355123543243315335232540343424333311526341442342343222273241542313323450305236403224321331522034243203241613132231221322232223122122310321112112011110110100000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base31 : {w : ℕ // CompactWeights.unpackRanks 12 4 679 0 0x646333346325631325162404356254348221562326544237852524523431453355244265230577224464353654213452463242423433362355427245553325275054652535226142475335253224428332244336313415214347462352644322545325363254344344523652261422356634321236433452524225533362545352541253614444713354225525343135444426561364422422254143833242345324227443451123442432524623333172365252433232446243231442434437253263423243523333344221634332362254442633254161315422333334353062142545163324321633225613313442321243233342224445214423163244123533233315334221530343423333201426231432332333222163231431313322450304135303223221231421024232203230612122231220311221213112112210211012002001100000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base37 : {w : ℕ // CompactWeights.unpackRanks 12 4 679 0 0x636332346324531325162404346244347221462316534226842524523430453245244254230576223364353544212442463241423333352354426235553325265044642525225142474335243124428332244235212415214346451342644322445325253243344343423652251422346634321135433442424125532352544351541243614434712354224525333125344426551264322322144143823242344223227343341122441432523622323162355252423231446243231332434436253162423233423332344221533231362244432623243161314322333234352052142445062324221533224612312342321143133342223444113423163234123522223314234121520333423322201325131332332323222153130331313212440303125302222121231311023222203230511112121120310221112111012110101011001000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base41 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x33cd17335232cc3940dbca36fa46648eaa25bc54ca5c4256a54e2ad313d49bb1d76345469e6a189b6dc4e38aa76d6d45608f45554a18a76d5311522e9a52271150c4639a50e1d232a3acd55a6d48db896a943126f671225d89c89a84d8d3aac6a9aca8b16dce52b129544d855b90e94ab194d23198f96a17214d2ea36c94a431a89649a63272a8a26597328932da6e359467269a4da6d1722462699752922553511c5189269a51d4222d47064d428c6d298a4526992632db69271b2544c569b29c4916cc49946209385b4900d52cb45b29349188b0996192a30c20ab08a2512c324269141162020a281411051209201240200200000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base43 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x2bcd172b51b2cb3930dac9b6fa46548daa15b454ba5c41d6a44daad313d49b91555b45469e4996936dc4e36aa76c4d33608f33554a16a76d4311522c9952251050b4637a40e0d222a38cd5596d489b895a942d26b571225c85c85a80c893aac4a9aca6714dcc528d291449855b70e70aad94923196f94a17214d2c636c949c3126964924327228a265152a6932d26db55462a69a4926d16e245a65974a91a5134d1c1188a6924d54222946c64d428b69194a45269826329a6526da2534c469a29c4886cb49045a0938534900cc2c245b28a49088a09161129a0c20a20892492c324248920941820a081209049001200040000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base47 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x2bc917234db2cb3930daa9a6b946548da9956c50ba5c41c6a44d98d20fd49b6d555b44c69e4916936dc2e26aa72c2d31608eb31546169f6d3311521c994e251030b45b79c0a0d2229b6cd3594d385b8958942d266d6d225485465a60c693aac2a98c26694d4c528ca90c49855b70d6caad948a3116b94a07194d2a636c945b2d249648a42a6e28996515224932d16db51442a69248a6916da45265954a7194d34d1a1168a6924d441928c6c64d408b69170a25249025b2996516da2522c449925c2886cb45045a05284a4900cb0c225b24a29068a0496112590c109a089249282202249009410209041200041000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base53 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x2bc9151b4db2ca3930da89a6b946448ca9952c4cba5441c4a42d96d20bd49b4d555b24c69d4916926dc2da6a97242d31606e331446149e6933114e1c994e14d010b41b7930a0b2225b6cd3514d265b85588c2d266c6d125485465a604493aac2a18c16614d4c126ca90b49855b6cd4c2a9948a1116792a06d84d2a6268945b29249548942a6a28916495214930d16d351342249248a49169a45265950a5114934d1a1164a69249341128b6864cc08a69150a25228825a2914506da25228449925b08848b45045105264a45008b08225304a2904820486092590c1092048241081202241008408208001000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base59 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x2ba914db4db28a3930d289a679464484a995244caa5341c4a42d14d20b549a4d451b24c69549169269b2d26a95242921606a330c46149e4932d04e1a994d94d010a41b7530a0b2225b68c3514d265385568b2d266b6d025484c65a604453a6b2998c16594d3c116ca70349855a68d4c2a9148a1096712a06984caa5a68925b25249544942269a6916494e148b0d16d351242145228a49169a4126595093112934c981160a69149321128b6454cc04a48950225228821a2914504d224928449921308828b44841105164a24808b08121304928848204860825808104a040241041201240008200200000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base61 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x2b8914da4db28a3530d285a67145c484a994e34caa1341b4a32914d20ad49a4d451224b69545169165b2ca6a93242921586a22cc46049e4532d04d9a992d94d010a41b7120a0b2225368c1512d265365468b2d166b6d024c84445a40445386b259881658493c116c250349855268d482a5148a0c96692986982caa5268921b2514944094226926914494e148b09169251142145228a29169a40a4585092d029348981060a49149320908b60548b04948950224a28821a28925029224928345921208808b24840905140a24808a041212041288482048408050040049040240041001040000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base67 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x238892da4db2893530d28596694544848994db2caa1241b4632914d10ad4922d450a24b49545169065b28a6a932429215849a2cc46049d453290499a992994c810a4137120a0b2125264c1112d261365448b0d16634d024c84341a40445286b259681458493a116c150249851268c482a5128a0c16610986982c9a5264921b25149420921a68a6914494e144b0916914d141945208229149a4024584c92d029244981040a28948b20908b60448b0494884c220a08821a28105028a24924341921108804b04840904920a240089041212041248441048200048040041040200001000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base71 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x238812da49a28934b0d26596694534848912db2c9a124134632914910ac4922d450a24b49444969065b2896a92e428a1584992cb46049d253290499a592912c80ca4136d20a092105264b0d12d261345348b0d165b4d024b84241a40425286a2586814504938116c14c249831248b482a512820c14610986982c985244121a25149420921268a6914412e124b0906514d121944a08225149a4022504c929025224961040a28944b20908b60344b0092884c220904821a08104828924920341900908804b00820904120924008904120a040208400048000048000040040000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base73 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x228812d249a28930b0d24516694134846912db2c981240b4632914910ac49129450a24b4934496886532896a82e408a1584592cb46049c252288491a592902c80c24126d209872105264a0c92d261341348b0c965a4d024b64241940325286225864145048b81168148229831248a482a492820c146109069028981244121a2514542092126496912412d920b0904514c921940a0822514594022484c125021224961040928944b20904a60244300928848120904021a04104028904920241100908800a008201040209240089040209000200200008000040000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base79 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x226812d229a28930b0d24516612134846912da2c981140b2632914510a449129430a24b49344868844b2886a82e404a1584192c346045b2522884918512902c80c14126d20586e10526490c92d161321348a0c96524d024b44241920321186225864125048a81168148229811244a282a092820c146108869028980a4012122514132092116496892412d120b0904492c921920a0412512594022484c025021224960820924924b20904a401443001288441201040212041000089049202209009080009008201040209040048040008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base83 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x224812d229a28830b0d14514612134836910da2c980940b2632914490a348929330a24b4534486484432886a02a404a1584110c346045b2122884908512502c80c04126d10584e10524490c90d161320b48a0c165149024b44241120320986225864125028a80948144229811244a2828092820c126008849028960940120a25140b2092096496892402c920b05044828921120a0412512514022484c021001220940820924920a20904940144200108844100104000a041000088041202201008080009008201000201000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base89 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x1a4812d225a28830b0d144946100b4834910da2c880940a26325144906328929330a2434134486484422886a029c0491584110c246045a2120884908112502880c04124d10584a104a4090c90d161220b4890c165149024b44141100220982225864125028a6094814422900d24422828082420c125808848828960140120a25120a20920864964904028920b05044828121120a0412502494012404c0210012008408208249209209009401402001080241001040002001000048040202201008080001008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base97 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x1a4810d225228830a0c944946100b4432910da2c880920a26325124905b2892933022434124486084422806a029b0491584100c246025a2110804908112502480c040a4d10584a104a4080c90914122034890c165149024a44141100220881a25844125024a4094814022900ca4422818082420c125004848828160120020a24920a20920864944904028920b04840828020920a04125020920124048021000a008208208241209208001401402001040041001000001001000048040202001000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base101 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x1a4810d225128030a0c944945900b4432900da28880920a25b25124805b2492933012434122486084422406a02930491182100c246025a0110804508112502480c04094d10504610494080c90914122034490c165149020a24140900220861925844105024a4014814012900ca4422808002420c105004044828140120020a24920920920864944900024920a04040828020920200125020120124028020800a008008208201009208001401201001040001000000001001000048000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base103 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x124410d22512802ca0c944945100b4032900da24880920925b24924805a2492932c12434122406084412406982530491182100824602590110804508112502080c02084d10104610494080c90912122034490c145049020224140800120861905844104824a4012814012900ca2412808002020c004804040828140120020a04920920920864844100020900a040408280008202001210201200240240208009008008008001009208001200201001000000000000001001000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base107 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x124410922510802ca0c940945100a4032880da2486092092532492480592492932812432112406084412404982530411182100824602590090802506112482080c02084d10104590494080c908920a2032490c144848820224120800120061905824104824a4012412012900c22412406002010c004804040828040120020a04920820120860824100020900a000208280000202001010200200240200208008000008008001008200001200001000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base109 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x114410922510402ca0c840944900a4030880da2406092092530492480512492532412432112406004412402982530411182100822602510010802106112482080c02082d101045904940008908900a20324108144848800224120000120041905824104820a2012412002900822012404002010c004804020828040120020a009008200200608241000208009000208240000201001008200200040200200000000008008000000200001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base113 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x1044108a25104028a0c840924900a4030800da2404092082520492480512490532412422112406004412402980530401102100422602510010802106092482080c02080d001045104940004904900a20224108144048800204120000120041105024104800a2002402002880822012404002000c0048040208280201000209001008200200608040000208001000208200000001001000200200000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base127 : {w : ℕ // CompactWeights.unpackRanks 12 3 679 0 0x104410892510402890c840924900a4030800d224040120025204124805124905324124220924060044124029004b0401082100422582490010802086092482000c020809001045104940000900900a20220108140044800200120000120041105020104800a2002402002480422012002002000c0048040008080201000009001008000200408040000008001000008000000001001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base131 : {w : ℕ // CompactWeights.unpackRanks 12 2 679 0 0x49125591065348455058220395081405a115419151b515245108091406817003448124c55011044c5504030442804951580040505414120809402014001008918411406001040140241404040200410041041000101000040801000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base137 : {w : ℕ // CompactWeights.unpackRanks 12 2 679 0 0x49115551061348455058220391081405a115015151a515244104091405817002448124855011044c5100030441804851180000505414120805402014001008514411005001040140201004040100410001040000100000040400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base139 : {w : ℕ // CompactWeights.unpackRanks 12 2 679 0 0x45115451061348455058120391081404a015011151a50514410405140580700244412485501100485100020441400851080000505414110805402014000004514010005001040100101004000100400000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base149 : {w : ℕ // CompactWeights.unpackRanks 12 2 679 0 0x451154510512484540581202900814049015011051a50504410405140540600244402485100100445100020441400451080000505410100805001014000004510000005000040100001000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base151 : {w : ℕ // CompactWeights.unpackRanks 12 2 679 0 0x451150500512084540541102900804049014011051950504410405040140600204401481100000445100020441000451080000501400100404001014000000500000004000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base157 : {w : ℕ // CompactWeights.unpackRanks 12 2 679 0 0x451150400112084500541101900804009014011051910404410401040100500200401481100000441100020441000441040000100400100404000010000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base163 : {w : ℕ // CompactWeights.unpackRanks 12 2 679 0 0x451110400111084500501101900804005004011051510400400401000100500200401441100000441100010401000040040000100400000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base167 : {w : ℕ // CompactWeights.unpackRanks 12 2 679 0 0x451010400110084500501101800404005000011011410400000401000100500100401441100000401000010000000040040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base173 : {w : ℕ // CompactWeights.unpackRanks 12 1 679 0 0x2d12050a831460801001164800800430421840000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base179 : {w : ℕ // CompactWeights.unpackRanks 12 1 679 0 0x29020502821060001001160800800420021000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base181 : {w : ℕ // CompactWeights.unpackRanks 12 1 679 0 0x21020102001020001001060800800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base191 : {w : ℕ // CompactWeights.unpackRanks 12 1 679 0 0x1000102001000001001040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base193 : {w : ℕ // CompactWeights.unpackRanks 12 1 679 0 0x102000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base197 : {w : ℕ // CompactWeights.unpackRanks 12 1 679 0 0x100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def base199 : {w : ℕ // CompactWeights.unpackRanks 12 1 0 0 0x0 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 def bases : ℕ → ℕ
   | 29 => base29.1
   | 31 => base31.1
@@ -2024,331 +1209,113 @@ def bases : ℕ → ℕ
   | 197 => base197.1
   | 199 => base199.1
   | _ => 0
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc0 : {w : ℕ // CompactWeights.unpackRanks 13 2 256 0 0x4110110100114404110500500404404110410104500410004510004014414104100504510010014500504110414014110004514404110510504114414114516 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc1 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 97 0x328244940928845005a05a04361821028a45244221128325841a4c9099212018 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc2 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 172 0x110412d841344b4084022480004c169960108264a0892110c009224b4026184c = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc3 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 242 0x430916912006030092086d204044108348049221821a0034802132ca05144a4 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc4 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 309 0x265108040029104a04904a69025320060a48b0116022500100886980c10d8242 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc5 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 375 0x1208a0510c001928104224844029128101a60840a2184d12d24584082880c100 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc6 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 439 0x6106132c24110036880802406030c141949300041b0022890520d00080c20094 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc7 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 502 0x304809801325820040141965008a0434086012810c80124422902c101244a408 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc8 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 564 0x124404830016902180494806082402122184000890c32186190800806812c041 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc9 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 623 0x49304a0110406194902c244b04240824200040a0cb4004402980410484996020 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc10 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 685 0x4000422920014c160164009a41a4492000502102480c82002d0082211409000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc11 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 739 0x430882184902522014012000810500480c329941224845000268024229021b4c = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc12 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 801 0x2020104402990d008800108a0180120022124c84892430426484022916002104 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc13 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 857 0x4400c824004208141120a4494c300025101064808b4010c301800a042618483 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc14 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 916 0xa00940205064a0c32892110ca01900809008008060308308100025221340908 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc15 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 974 0x4114810012422c821204009808001060a44120169020824800a0006820520514 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc16 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1028 0x128a24048340860221005848820001205065000308908008240b40a4012c3080 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc17 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1084 0x941220a40a4024100110982034c001904229000240160864305005008929049 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc18 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1142 0xc00886020906520810000512084090496006c321240900268144021a0080c12 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc19 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1199 0x410082894432004530432006000c000240221901205041904a0910520c0252 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc20 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1254 0x129060140149045024a20044001808304205a00b00044008204b0886080d125 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc21 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1311 0x29140020200b0c20106802506184010010912022180024190132424000422100 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc22 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1362 0x41060308a0080082802910006004404990500520410484080c008a410448 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc23 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1410 0xa2430c101120001a24004b2800c009a0014012184832502484014004d224825 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc24 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1470 0x44201205008848804124a01308248809304244944809028228841a0014090020 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc25 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1526 0x20900110882180014914500482520004092800d8052448201651280002082608 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc26 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1581 0x44220164009860b4c200809120240840808108104224908029060204001940 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc27 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1633 0x5804208001900204200a04a40001005840900a0186000500030896016810086 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc28 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1681 0x105220205144929128101020a04b2000c001a64a0404084020c2451483008012 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc29 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1739 0x420184910c265008908049020821908121128220040a00040825109000944301 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc30 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1795 0x1000048925024821b4000014520d821048060844204040a00921141020844a0 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc31 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1848 0x209821204020009028064800b40000304044940b6800800484030400814920ca = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc32 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1900 0x94400106410010014120800530082980c105000248900840024a00340929000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc33 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 1948 0x8b48044224a0130000804400d064044008121120200248b2100930100494806 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc34 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2002 0x641080410610040640083088090018218001408603280410042099250090418 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc35 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2054 0x1020a0114082080d20c020b00a4904420802434c00882030d800200329060109 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc36 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2111 0x6c100021004000129020224104821044200200800940008301a0420802914 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc37 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2154 0x48b6810532000020422080910824134006012030080004ca010240288012041 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc38 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2206 0x182084480180122180120880814c104221848020000009204904861001209264 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc39 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2257 0x60001840144a0086922500084022080c100804a0834092920804414026102c12 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc40 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2312 0x6014110880584480880000c020304b4106102080400c1010480010642083001 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc41 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2360 0x5348100008104a4580012016800122004012100d109225008120801300045b08 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc42 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2413 0x2124080804880402084510c02814102424184082010820c000b0c308960009a0 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc43 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2466 0x420182024880082420c02400014116c104020000a010690290603049410650 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc44 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2517 0x4329108021804808120024320000940148804304a21904201160320000340261 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc45 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2572 0x21900208008104040804001820124840b04201001009a20244041020104845a0 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc46 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2618 0x209025048829020008261244a0800d12082024896004000c264000b40948205a = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc47 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2676 0x1005024221008a00140324041304008820000800144240120308040a08b49124 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc48 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2725 0x4080802c02002194084016100820114802084820502020020912410004410080 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc49 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2769 0x25808028100000064a44041804024225008360000225221000241909004a408 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc50 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2819 0x510100020822816020804530484080900c80100c801141220204204908148209 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc51 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2871 0x24020a01000828840108244844901021100a20a0016182100902490882004 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc52 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2918 0x4034102930104090092004d00480430c06084822080480400992c3258200489 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc53 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 2975 0x404090006000430c02004c00882500c200048008800101a4120c001024100004 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc54 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3016 0x4001061848209005100a0404896006022100014014894c125065a0002980802 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc55 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3070 0x268905305241304328028120204044a019090000600043089600000211080601 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc56 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3124 0x1240909900200205000968800100820248220045101200a40a0104c009044840 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc57 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3172 0x1064008a0104122c00094002010802122410c34010112404484020110420c84 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc58 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3221 0x121208801a04a49804104020300240041004a0000c94102810102000c8201200 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc59 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3267 0x948824209240000808068108220b00300805001060040120149020061208041 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc60 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3314 0x45000a6804d10180010c24104812000490022900402086130c20890022120004 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc61 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3365 0x20d80104014890100480424016102c008a2000000002d100200a4c10002512c2 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc62 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3414 0x102802106420406006010922590030090422120000010110810c000804801804 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc63 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3460 0x200069024000240821901129800b0014904100182430802994820582580002 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc64 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3512 0x4004114430086000490110c02822420494182032026004020014c001a251 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc65 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3562 0x402c261008840040004a25a0c328901028804244228001029040804b4182420c = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc66 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3619 0x68109320040b0004106120d00000002804c10020004802910402804490030182 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc67 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3666 0x4002016110880424490180402506400024804c30506080422010020c8408448 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc68 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3716 0x524010c109001200800104a2082510982130014000020182100480812400d801 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc69 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3764 0x64009a0010490180000024000000812c028004b4830100020c20504882010810 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc70 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3808 0x60049120224108208805000840900308109200200b448489040210418042410 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc71 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3858 0x84082080d304821008a0912402122004414114420d000a04b09008000024200 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc72 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3908 0x9a01808b0002802100480c22104010120084002884032120120014194830424 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc73 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 3958 0x442240403040600010002013000489081040613483088252290040480408201 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc74 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 4007 0x80900402ca05048820064100a24840a0004800102024400102d005240000108 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc75 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 4052 0x410092104820104404030890d12026030420190800ca0400002000032c04000 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc76 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 4098 0x10820434406012822000010cb08844201a01204948840005805000809048021a = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc77 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 4150 0x80020522484c320044108820244240045100045040020904200865000021140 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc78 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 4198 0xb40001000a44000000920020a40200a0890c00d04124004006402802510080 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc79 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 4240 0x2124004814102c825208101144100021a000000610082448040418411250410 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc80 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 4289 0x102100030432002422000100824810d221825808261028000a00944049008020 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc81 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 4337 0x60869204044a4404190002880090c00884000482114812992810002500c90104 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc82 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 4391 0x14096912800d24120420910112180080416082930820110002090c201005a040 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc83 : {w : ℕ // CompactWeights.unpackRanks 13 1 256 4446 0x102104884890030000520c220029024044844268921009800100209820020021 = w} := ⟨_, by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pc84 : {w : ℕ // CompactWeights.unpackRanks 13 1 196 4495 0x6400000010c80110420020404820804402020420014182012 = w} := ⟨_, by conv => lhs; whnf⟩
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 def negRank (bits pre n : ℕ) :=
   let q := n/64
   ((pre >>> (12*q)) &&& 4095) + GlobalRank.pop64 ((bits >>> (64*q)) &&& ((1 <<< (n%64+1))-1))
 
 /- Small pages of inclusive prime ranks at odd positions, checked against the dense prime table. -/
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def primePage (q : ℕ) : ℕ := (#[pc0.1,pc1.1,pc2.1,pc3.1,pc4.1,pc5.1,pc6.1,pc7.1,pc8.1,pc9.1,pc10.1,pc11.1,pc12.1,pc13.1,pc14.1,pc15.1,pc16.1,pc17.1,pc18.1,pc19.1,pc20.1,pc21.1,pc22.1,pc23.1,pc24.1,pc25.1,pc26.1,pc27.1,pc28.1,pc29.1,pc30.1,pc31.1,pc32.1,pc33.1,pc34.1,pc35.1,pc36.1,pc37.1,pc38.1,pc39.1,pc40.1,pc41.1,pc42.1,pc43.1,pc44.1,pc45.1,pc46.1,pc47.1,pc48.1,pc49.1,pc50.1,pc51.1,pc52.1,pc53.1,pc54.1,pc55.1,pc56.1,pc57.1,pc58.1,pc59.1,pc60.1,pc61.1,pc62.1,pc63.1,pc64.1,pc65.1,pc66.1,pc67.1,pc68.1,pc69.1,pc70.1,pc71.1,pc72.1,pc73.1,pc74.1,pc75.1,pc76.1,pc77.1,pc78.1,pc79.1,pc80.1,pc81.1,pc82.1,pc83.1,pc84.1] : Array ℕ)[q]!
 
-set_option maxRecDepth 32768 in
 private def primeSlab0 : {w : ℕ // (pc0.1 ||| ((pc1.1 ||| ((pc2.1 ||| ((pc3.1 ||| ((pc4.1 ||| ((pc5.1 ||| ((pc6.1 ||| ((pc7.1 ||| ((pc8.1 ||| ((pc9.1 ||| ((pc10.1 ||| ((pc11.1 ||| ((pc12.1 ||| ((pc13.1 ||| ((pc14.1 ||| ((pc15.1 ||| ((pc16.1 ||| ((pc17.1 ||| ((pc18.1 ||| ((pc19.1 ||| ((pc20.1 ||| ((pc21.1 ||| ((pc22.1 ||| ((pc23.1 ||| ((pc24.1 ||| ((pc25.1 ||| ((pc26.1 ||| ((pc27.1 ||| ((pc28.1 ||| ((pc29.1 ||| ((pc30.1 ||| ((pc31.1 ||| (0 <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328))=w} := ⟨_,by conv => lhs; whnf⟩
 
-set_option maxRecDepth 32768 in
 private def primeSlab1 : {w : ℕ // (pc32.1 ||| ((pc33.1 ||| ((pc34.1 ||| ((pc35.1 ||| ((pc36.1 ||| ((pc37.1 ||| ((pc38.1 ||| ((pc39.1 ||| ((pc40.1 ||| ((pc41.1 ||| ((pc42.1 ||| ((pc43.1 ||| ((pc44.1 ||| ((pc45.1 ||| ((pc46.1 ||| ((pc47.1 ||| ((pc48.1 ||| ((pc49.1 ||| ((pc50.1 ||| ((pc51.1 ||| ((pc52.1 ||| ((pc53.1 ||| ((pc54.1 ||| ((pc55.1 ||| ((pc56.1 ||| ((pc57.1 ||| ((pc58.1 ||| ((pc59.1 ||| ((pc60.1 ||| ((pc61.1 ||| ((pc62.1 ||| ((pc63.1 ||| (0 <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328))=w} := ⟨_,by conv => lhs; whnf⟩
 
-set_option maxRecDepth 32768 in
 private def primeSlab2 : {w : ℕ // (pc64.1 ||| ((pc65.1 ||| ((pc66.1 ||| ((pc67.1 ||| ((pc68.1 ||| ((pc69.1 ||| ((pc70.1 ||| ((pc71.1 ||| ((pc72.1 ||| ((pc73.1 ||| ((pc74.1 ||| ((pc75.1 ||| ((pc76.1 ||| ((pc77.1 ||| ((pc78.1 ||| ((pc79.1 ||| ((pc80.1 ||| ((pc81.1 ||| ((pc82.1 ||| ((pc83.1 ||| ((pc84.1 ||| (0 <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328)) <<< 3328))=w} := ⟨_,by conv => lhs; whnf⟩
 
 private def primeSlab (i : ℕ) :=
   if i<1 then primeSlab0.1 else if i<2 then primeSlab1.1 else if i<3 then primeSlab2.1 else 0
 
 /- Read the same 13-bit odd-prime rank from a checked group of at most 32 original pages. -/
-private def pagewisePi (n : ℕ) :=
-  if n<3 then n/2 else
-    let k := (n-1)/2
-    (primePage (k/256) >>> (13*(k%256))) &&& 8191
-
 def smallPi (n : ℕ) :=
   if n<3 then n/2 else
     let k := (n-1)/2
     (primeSlab (k/8192) >>> (13*(k%8192))) &&& 8191
 
-private theorem rankWindow (w c j : ℕ) (hj : j<256) :
-    (((w >>> (3328*c)) % 2^3328) >>> (13*j)) % 2^13 =
-    (w >>> (3328*c+13*j)) % 2^13 := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  simp only [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight]
-  by_cases hi : i<13
-  · have inner : 13*j+i<3328 := by omega
-    simp [hi,inner,Nat.add_assoc]
-  · simp [hi]
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 2000000 in
-private def checkedPrimePages : PLift (∀ i : Fin 85,
-    (primeSlab (i.val/32) >>> (3328*(i.val%32))) % 2^3328 = primePage i.val) :=
-  ⟨by decide +kernel⟩
-
-theorem smallPi_eq_pagewise (n : ℕ) (hn : n≤43399) : smallPi n = pagewisePi n := by
-  by_cases small : n<3
-  · simp [smallPi,pagewisePi,small]
-  let k := (n-1)/2
-  let q := k/256
-  let j := k%256
-  have bound : q<85 := by dsimp [q,k]; omega
-  have pos : j<256 := Nat.mod_lt _ (by decide)
-  have outer : k/8192=q/32 := by dsimp [q]; omega
-  have inner : 13*(k%8192)=3328*(q%32)+13*j := by dsimp [q,j]; omega
-  have page := checkedPrimePages.down ⟨q,bound⟩
-  change (primeSlab (q/32) >>> (3328*(q%32))) % 2^3328 = primePage q at page
-  simp only [smallPi,pagewisePi,if_neg small]
-  change ((primeSlab (k/8192) >>> (13*(k%8192))) &&& 8191) =
-    ((primePage q >>> (13*j)) &&& 8191)
-  rw [outer,inner,←page,show 8191=2^13-1 by decide]
-  simp only [Nat.and_two_pow_sub_one_eq_mod]
-  exact (rankWindow _ _ _ pos).symm
 
 structure Entry where
   p : ℕ
@@ -2360,1380 +1327,84 @@ structure Entry where
   neg : ℕ
   base : ℕ
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 def rank (p neg base n : ℕ) : ℤ :=
   if p≤199 then (smallPi n : ℤ)-negRank neg base n else (smallPi n : ℤ)
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 def make (p pat : ℕ) : Entry :=
   let low := max p (43399/p)
   let neg := negative p
   let base := bases p
   ⟨p,pat,(1 <<< p)-1,min 43399 (81744924555066/p^3),low,rank p neg base low,neg,base⟩
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat19 : {w : ℕ // rawPattern 19=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat23 : {w : ℕ // rawPattern 23=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat29 : {w : ℕ // rawPattern 29=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat31 : {w : ℕ // rawPattern 31=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat37 : {w : ℕ // rawPattern 37=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat41 : {w : ℕ // rawPattern 41=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat43 : {w : ℕ // rawPattern 43=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat47 : {w : ℕ // rawPattern 47=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat53 : {w : ℕ // rawPattern 53=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat59 : {w : ℕ // rawPattern 59=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat61 : {w : ℕ // rawPattern 61=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat67 : {w : ℕ // rawPattern 67=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat71 : {w : ℕ // rawPattern 71=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat73 : {w : ℕ // rawPattern 73=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat79 : {w : ℕ // rawPattern 79=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat83 : {w : ℕ // rawPattern 83=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat89 : {w : ℕ // rawPattern 89=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat97 : {w : ℕ // rawPattern 97=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat101 : {w : ℕ // rawPattern 101=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat103 : {w : ℕ // rawPattern 103=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat107 : {w : ℕ // rawPattern 107=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat109 : {w : ℕ // rawPattern 109=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat113 : {w : ℕ // rawPattern 113=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat127 : {w : ℕ // rawPattern 127=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat131 : {w : ℕ // rawPattern 131=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat137 : {w : ℕ // rawPattern 137=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat139 : {w : ℕ // rawPattern 139=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat149 : {w : ℕ // rawPattern 149=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat151 : {w : ℕ // rawPattern 151=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat157 : {w : ℕ // rawPattern 157=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat163 : {w : ℕ // rawPattern 163=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat167 : {w : ℕ // rawPattern 167=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat173 : {w : ℕ // rawPattern 173=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat179 : {w : ℕ // rawPattern 179=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat181 : {w : ℕ // rawPattern 181=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat191 : {w : ℕ // rawPattern 191=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat193 : {w : ℕ // rawPattern 193=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat197 : {w : ℕ // rawPattern 197=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat199 : {w : ℕ // rawPattern 199=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat211 : {w : ℕ // rawPattern 211=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat223 : {w : ℕ // rawPattern 223=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat227 : {w : ℕ // rawPattern 227=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat229 : {w : ℕ // rawPattern 229=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat233 : {w : ℕ // rawPattern 233=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat239 : {w : ℕ // rawPattern 239=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat241 : {w : ℕ // rawPattern 241=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat251 : {w : ℕ // rawPattern 251=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat257 : {w : ℕ // rawPattern 257=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat263 : {w : ℕ // rawPattern 263=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat269 : {w : ℕ // rawPattern 269=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat271 : {w : ℕ // rawPattern 271=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat277 : {w : ℕ // rawPattern 277=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat281 : {w : ℕ // rawPattern 281=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat283 : {w : ℕ // rawPattern 283=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 private def pat293 : {w : ℕ // rawPattern 293=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat307 : {w : ℕ // rawPattern 307=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat311 : {w : ℕ // rawPattern 311=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat313 : {w : ℕ // rawPattern 313=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat317 : {w : ℕ // rawPattern 317=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat331 : {w : ℕ // rawPattern 331=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat337 : {w : ℕ // rawPattern 337=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat347 : {w : ℕ // rawPattern 347=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat349 : {w : ℕ // rawPattern 349=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat353 : {w : ℕ // rawPattern 353=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat359 : {w : ℕ // rawPattern 359=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat367 : {w : ℕ // rawPattern 367=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat373 : {w : ℕ // rawPattern 373=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat379 : {w : ℕ // rawPattern 379=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat383 : {w : ℕ // rawPattern 383=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat389 : {w : ℕ // rawPattern 389=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat397 : {w : ℕ // rawPattern 397=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat401 : {w : ℕ // rawPattern 401=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat409 : {w : ℕ // rawPattern 409=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat419 : {w : ℕ // rawPattern 419=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat421 : {w : ℕ // rawPattern 421=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat431 : {w : ℕ // rawPattern 431=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat433 : {w : ℕ // rawPattern 433=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat439 : {w : ℕ // rawPattern 439=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat443 : {w : ℕ // rawPattern 443=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat449 : {w : ℕ // rawPattern 449=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat457 : {w : ℕ // rawPattern 457=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat461 : {w : ℕ // rawPattern 461=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat463 : {w : ℕ // rawPattern 463=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat467 : {w : ℕ // rawPattern 467=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat479 : {w : ℕ // rawPattern 479=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat487 : {w : ℕ // rawPattern 487=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat491 : {w : ℕ // rawPattern 491=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat499 : {w : ℕ // rawPattern 499=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat503 : {w : ℕ // rawPattern 503=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat509 : {w : ℕ // rawPattern 509=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat521 : {w : ℕ // rawPattern 521=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat523 : {w : ℕ // rawPattern 523=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat541 : {w : ℕ // rawPattern 541=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat547 : {w : ℕ // rawPattern 547=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat557 : {w : ℕ // rawPattern 557=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat563 : {w : ℕ // rawPattern 563=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat569 : {w : ℕ // rawPattern 569=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat571 : {w : ℕ // rawPattern 571=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat577 : {w : ℕ // rawPattern 577=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat587 : {w : ℕ // rawPattern 587=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat593 : {w : ℕ // rawPattern 593=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat599 : {w : ℕ // rawPattern 599=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat601 : {w : ℕ // rawPattern 601=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat607 : {w : ℕ // rawPattern 607=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat613 : {w : ℕ // rawPattern 613=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat617 : {w : ℕ // rawPattern 617=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat619 : {w : ℕ // rawPattern 619=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat631 : {w : ℕ // rawPattern 631=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat641 : {w : ℕ // rawPattern 641=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat643 : {w : ℕ // rawPattern 643=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat647 : {w : ℕ // rawPattern 647=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat653 : {w : ℕ // rawPattern 653=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat659 : {w : ℕ // rawPattern 659=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat661 : {w : ℕ // rawPattern 661=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat673 : {w : ℕ // rawPattern 673=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat677 : {w : ℕ // rawPattern 677=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat683 : {w : ℕ // rawPattern 683=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat691 : {w : ℕ // rawPattern 691=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat701 : {w : ℕ // rawPattern 701=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat709 : {w : ℕ // rawPattern 709=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat719 : {w : ℕ // rawPattern 719=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat727 : {w : ℕ // rawPattern 727=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat733 : {w : ℕ // rawPattern 733=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat739 : {w : ℕ // rawPattern 739=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat743 : {w : ℕ // rawPattern 743=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat751 : {w : ℕ // rawPattern 751=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat757 : {w : ℕ // rawPattern 757=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat761 : {w : ℕ // rawPattern 761=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat769 : {w : ℕ // rawPattern 769=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat773 : {w : ℕ // rawPattern 773=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat787 : {w : ℕ // rawPattern 787=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat797 : {w : ℕ // rawPattern 797=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat809 : {w : ℕ // rawPattern 809=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat811 : {w : ℕ // rawPattern 811=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat821 : {w : ℕ // rawPattern 821=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat823 : {w : ℕ // rawPattern 823=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat827 : {w : ℕ // rawPattern 827=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat829 : {w : ℕ // rawPattern 829=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat839 : {w : ℕ // rawPattern 839=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat853 : {w : ℕ // rawPattern 853=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat857 : {w : ℕ // rawPattern 857=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat859 : {w : ℕ // rawPattern 859=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat863 : {w : ℕ // rawPattern 863=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat877 : {w : ℕ // rawPattern 877=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat881 : {w : ℕ // rawPattern 881=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat883 : {w : ℕ // rawPattern 883=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat887 : {w : ℕ // rawPattern 887=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat907 : {w : ℕ // rawPattern 907=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat911 : {w : ℕ // rawPattern 911=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat919 : {w : ℕ // rawPattern 919=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat929 : {w : ℕ // rawPattern 929=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat937 : {w : ℕ // rawPattern 937=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat941 : {w : ℕ // rawPattern 941=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat947 : {w : ℕ // rawPattern 947=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat953 : {w : ℕ // rawPattern 953=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat967 : {w : ℕ // rawPattern 967=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat971 : {w : ℕ // rawPattern 971=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat977 : {w : ℕ // rawPattern 977=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat983 : {w : ℕ // rawPattern 983=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat991 : {w : ℕ // rawPattern 991=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat997 : {w : ℕ // rawPattern 997=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1009 : {w : ℕ // rawPattern 1009=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1013 : {w : ℕ // rawPattern 1013=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1019 : {w : ℕ // rawPattern 1019=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1021 : {w : ℕ // rawPattern 1021=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1031 : {w : ℕ // rawPattern 1031=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1033 : {w : ℕ // rawPattern 1033=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1039 : {w : ℕ // rawPattern 1039=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1049 : {w : ℕ // rawPattern 1049=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1051 : {w : ℕ // rawPattern 1051=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1061 : {w : ℕ // rawPattern 1061=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1063 : {w : ℕ // rawPattern 1063=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1069 : {w : ℕ // rawPattern 1069=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1087 : {w : ℕ // rawPattern 1087=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1091 : {w : ℕ // rawPattern 1091=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1093 : {w : ℕ // rawPattern 1093=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1097 : {w : ℕ // rawPattern 1097=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1103 : {w : ℕ // rawPattern 1103=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1109 : {w : ℕ // rawPattern 1109=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1117 : {w : ℕ // rawPattern 1117=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1123 : {w : ℕ // rawPattern 1123=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1129 : {w : ℕ // rawPattern 1129=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1151 : {w : ℕ // rawPattern 1151=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1153 : {w : ℕ // rawPattern 1153=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1163 : {w : ℕ // rawPattern 1163=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1171 : {w : ℕ // rawPattern 1171=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1181 : {w : ℕ // rawPattern 1181=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1187 : {w : ℕ // rawPattern 1187=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1193 : {w : ℕ // rawPattern 1193=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1201 : {w : ℕ // rawPattern 1201=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1213 : {w : ℕ // rawPattern 1213=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1217 : {w : ℕ // rawPattern 1217=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1223 : {w : ℕ // rawPattern 1223=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1229 : {w : ℕ // rawPattern 1229=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1231 : {w : ℕ // rawPattern 1231=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1237 : {w : ℕ // rawPattern 1237=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1249 : {w : ℕ // rawPattern 1249=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1259 : {w : ℕ // rawPattern 1259=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1277 : {w : ℕ // rawPattern 1277=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1279 : {w : ℕ // rawPattern 1279=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1283 : {w : ℕ // rawPattern 1283=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1289 : {w : ℕ // rawPattern 1289=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1291 : {w : ℕ // rawPattern 1291=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1297 : {w : ℕ // rawPattern 1297=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1301 : {w : ℕ // rawPattern 1301=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1303 : {w : ℕ // rawPattern 1303=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1307 : {w : ℕ // rawPattern 1307=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1319 : {w : ℕ // rawPattern 1319=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1321 : {w : ℕ // rawPattern 1321=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1327 : {w : ℕ // rawPattern 1327=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1361 : {w : ℕ // rawPattern 1361=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1367 : {w : ℕ // rawPattern 1367=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1373 : {w : ℕ // rawPattern 1373=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1381 : {w : ℕ // rawPattern 1381=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1399 : {w : ℕ // rawPattern 1399=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1409 : {w : ℕ // rawPattern 1409=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1423 : {w : ℕ // rawPattern 1423=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1427 : {w : ℕ // rawPattern 1427=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1429 : {w : ℕ // rawPattern 1429=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1433 : {w : ℕ // rawPattern 1433=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1439 : {w : ℕ // rawPattern 1439=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1447 : {w : ℕ // rawPattern 1447=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1451 : {w : ℕ // rawPattern 1451=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1453 : {w : ℕ // rawPattern 1453=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1459 : {w : ℕ // rawPattern 1459=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1471 : {w : ℕ // rawPattern 1471=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1481 : {w : ℕ // rawPattern 1481=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1483 : {w : ℕ // rawPattern 1483=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1487 : {w : ℕ // rawPattern 1487=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1489 : {w : ℕ // rawPattern 1489=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1493 : {w : ℕ // rawPattern 1493=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1499 : {w : ℕ // rawPattern 1499=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1511 : {w : ℕ // rawPattern 1511=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1523 : {w : ℕ // rawPattern 1523=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1531 : {w : ℕ // rawPattern 1531=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1543 : {w : ℕ // rawPattern 1543=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1549 : {w : ℕ // rawPattern 1549=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1553 : {w : ℕ // rawPattern 1553=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1559 : {w : ℕ // rawPattern 1559=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1567 : {w : ℕ // rawPattern 1567=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1571 : {w : ℕ // rawPattern 1571=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1579 : {w : ℕ // rawPattern 1579=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1583 : {w : ℕ // rawPattern 1583=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1597 : {w : ℕ // rawPattern 1597=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1601 : {w : ℕ // rawPattern 1601=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1607 : {w : ℕ // rawPattern 1607=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1609 : {w : ℕ // rawPattern 1609=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1613 : {w : ℕ // rawPattern 1613=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1619 : {w : ℕ // rawPattern 1619=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1621 : {w : ℕ // rawPattern 1621=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1627 : {w : ℕ // rawPattern 1627=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1637 : {w : ℕ // rawPattern 1637=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1657 : {w : ℕ // rawPattern 1657=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1663 : {w : ℕ // rawPattern 1663=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1667 : {w : ℕ // rawPattern 1667=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1669 : {w : ℕ // rawPattern 1669=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1693 : {w : ℕ // rawPattern 1693=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1697 : {w : ℕ // rawPattern 1697=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1699 : {w : ℕ // rawPattern 1699=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1709 : {w : ℕ // rawPattern 1709=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1721 : {w : ℕ // rawPattern 1721=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1723 : {w : ℕ // rawPattern 1723=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1733 : {w : ℕ // rawPattern 1733=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1741 : {w : ℕ // rawPattern 1741=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1747 : {w : ℕ // rawPattern 1747=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1753 : {w : ℕ // rawPattern 1753=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1759 : {w : ℕ // rawPattern 1759=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1777 : {w : ℕ // rawPattern 1777=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1783 : {w : ℕ // rawPattern 1783=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1787 : {w : ℕ // rawPattern 1787=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1789 : {w : ℕ // rawPattern 1789=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1801 : {w : ℕ // rawPattern 1801=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1811 : {w : ℕ // rawPattern 1811=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1823 : {w : ℕ // rawPattern 1823=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1831 : {w : ℕ // rawPattern 1831=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1847 : {w : ℕ // rawPattern 1847=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1861 : {w : ℕ // rawPattern 1861=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1867 : {w : ℕ // rawPattern 1867=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1871 : {w : ℕ // rawPattern 1871=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1873 : {w : ℕ // rawPattern 1873=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1877 : {w : ℕ // rawPattern 1877=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1879 : {w : ℕ // rawPattern 1879=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1889 : {w : ℕ // rawPattern 1889=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1901 : {w : ℕ // rawPattern 1901=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1907 : {w : ℕ // rawPattern 1907=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1913 : {w : ℕ // rawPattern 1913=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1931 : {w : ℕ // rawPattern 1931=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1933 : {w : ℕ // rawPattern 1933=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1949 : {w : ℕ // rawPattern 1949=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1951 : {w : ℕ // rawPattern 1951=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1973 : {w : ℕ // rawPattern 1973=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1979 : {w : ℕ // rawPattern 1979=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1987 : {w : ℕ // rawPattern 1987=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1993 : {w : ℕ // rawPattern 1993=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1997 : {w : ℕ // rawPattern 1997=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat1999 : {w : ℕ // rawPattern 1999=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2003 : {w : ℕ // rawPattern 2003=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2011 : {w : ℕ // rawPattern 2011=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2017 : {w : ℕ // rawPattern 2017=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2027 : {w : ℕ // rawPattern 2027=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2029 : {w : ℕ // rawPattern 2029=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2039 : {w : ℕ // rawPattern 2039=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2053 : {w : ℕ // rawPattern 2053=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2063 : {w : ℕ // rawPattern 2063=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2069 : {w : ℕ // rawPattern 2069=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2081 : {w : ℕ // rawPattern 2081=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2083 : {w : ℕ // rawPattern 2083=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2087 : {w : ℕ // rawPattern 2087=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2089 : {w : ℕ // rawPattern 2089=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2099 : {w : ℕ // rawPattern 2099=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2111 : {w : ℕ // rawPattern 2111=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2113 : {w : ℕ // rawPattern 2113=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2129 : {w : ℕ // rawPattern 2129=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2131 : {w : ℕ // rawPattern 2131=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2137 : {w : ℕ // rawPattern 2137=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2141 : {w : ℕ // rawPattern 2141=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2143 : {w : ℕ // rawPattern 2143=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2153 : {w : ℕ // rawPattern 2153=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2161 : {w : ℕ // rawPattern 2161=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2179 : {w : ℕ // rawPattern 2179=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2203 : {w : ℕ // rawPattern 2203=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2207 : {w : ℕ // rawPattern 2207=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2213 : {w : ℕ // rawPattern 2213=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2221 : {w : ℕ // rawPattern 2221=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2237 : {w : ℕ // rawPattern 2237=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2239 : {w : ℕ // rawPattern 2239=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2243 : {w : ℕ // rawPattern 2243=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2251 : {w : ℕ // rawPattern 2251=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2267 : {w : ℕ // rawPattern 2267=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2269 : {w : ℕ // rawPattern 2269=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2273 : {w : ℕ // rawPattern 2273=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2281 : {w : ℕ // rawPattern 2281=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2287 : {w : ℕ // rawPattern 2287=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2293 : {w : ℕ // rawPattern 2293=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2297 : {w : ℕ // rawPattern 2297=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2309 : {w : ℕ // rawPattern 2309=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2311 : {w : ℕ // rawPattern 2311=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2333 : {w : ℕ // rawPattern 2333=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2339 : {w : ℕ // rawPattern 2339=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2341 : {w : ℕ // rawPattern 2341=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2347 : {w : ℕ // rawPattern 2347=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2351 : {w : ℕ // rawPattern 2351=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2357 : {w : ℕ // rawPattern 2357=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2371 : {w : ℕ // rawPattern 2371=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2377 : {w : ℕ // rawPattern 2377=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2381 : {w : ℕ // rawPattern 2381=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2383 : {w : ℕ // rawPattern 2383=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2389 : {w : ℕ // rawPattern 2389=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2393 : {w : ℕ // rawPattern 2393=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2399 : {w : ℕ // rawPattern 2399=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2411 : {w : ℕ // rawPattern 2411=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2417 : {w : ℕ // rawPattern 2417=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2423 : {w : ℕ // rawPattern 2423=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2437 : {w : ℕ // rawPattern 2437=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2441 : {w : ℕ // rawPattern 2441=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2447 : {w : ℕ // rawPattern 2447=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2459 : {w : ℕ // rawPattern 2459=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2467 : {w : ℕ // rawPattern 2467=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2473 : {w : ℕ // rawPattern 2473=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2477 : {w : ℕ // rawPattern 2477=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2503 : {w : ℕ // rawPattern 2503=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2521 : {w : ℕ // rawPattern 2521=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2531 : {w : ℕ // rawPattern 2531=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2539 : {w : ℕ // rawPattern 2539=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2543 : {w : ℕ // rawPattern 2543=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2549 : {w : ℕ // rawPattern 2549=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2551 : {w : ℕ // rawPattern 2551=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2557 : {w : ℕ // rawPattern 2557=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2579 : {w : ℕ // rawPattern 2579=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2591 : {w : ℕ // rawPattern 2591=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2593 : {w : ℕ // rawPattern 2593=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2609 : {w : ℕ // rawPattern 2609=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2617 : {w : ℕ // rawPattern 2617=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2621 : {w : ℕ // rawPattern 2621=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2633 : {w : ℕ // rawPattern 2633=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2647 : {w : ℕ // rawPattern 2647=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2657 : {w : ℕ // rawPattern 2657=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2659 : {w : ℕ // rawPattern 2659=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2663 : {w : ℕ // rawPattern 2663=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2671 : {w : ℕ // rawPattern 2671=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2677 : {w : ℕ // rawPattern 2677=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2683 : {w : ℕ // rawPattern 2683=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2687 : {w : ℕ // rawPattern 2687=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2689 : {w : ℕ // rawPattern 2689=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2693 : {w : ℕ // rawPattern 2693=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2699 : {w : ℕ // rawPattern 2699=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2707 : {w : ℕ // rawPattern 2707=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2711 : {w : ℕ // rawPattern 2711=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2713 : {w : ℕ // rawPattern 2713=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2719 : {w : ℕ // rawPattern 2719=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2729 : {w : ℕ // rawPattern 2729=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2731 : {w : ℕ // rawPattern 2731=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2741 : {w : ℕ // rawPattern 2741=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2749 : {w : ℕ // rawPattern 2749=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2753 : {w : ℕ // rawPattern 2753=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2767 : {w : ℕ // rawPattern 2767=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2777 : {w : ℕ // rawPattern 2777=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2789 : {w : ℕ // rawPattern 2789=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2791 : {w : ℕ // rawPattern 2791=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2797 : {w : ℕ // rawPattern 2797=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2801 : {w : ℕ // rawPattern 2801=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2803 : {w : ℕ // rawPattern 2803=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2819 : {w : ℕ // rawPattern 2819=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2833 : {w : ℕ // rawPattern 2833=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2837 : {w : ℕ // rawPattern 2837=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2843 : {w : ℕ // rawPattern 2843=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2851 : {w : ℕ // rawPattern 2851=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2857 : {w : ℕ // rawPattern 2857=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2861 : {w : ℕ // rawPattern 2861=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2879 : {w : ℕ // rawPattern 2879=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2887 : {w : ℕ // rawPattern 2887=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2897 : {w : ℕ // rawPattern 2897=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2903 : {w : ℕ // rawPattern 2903=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2909 : {w : ℕ // rawPattern 2909=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2917 : {w : ℕ // rawPattern 2917=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2927 : {w : ℕ // rawPattern 2927=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2939 : {w : ℕ // rawPattern 2939=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2953 : {w : ℕ // rawPattern 2953=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2957 : {w : ℕ // rawPattern 2957=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2963 : {w : ℕ // rawPattern 2963=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2969 : {w : ℕ // rawPattern 2969=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2971 : {w : ℕ // rawPattern 2971=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat2999 : {w : ℕ // rawPattern 2999=w} := ⟨_,by conv => lhs; whnf⟩
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-private def pat3001 : {w : ℕ // rawPattern 3001=w} := ⟨_,by conv => lhs; whnf⟩
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
-def roster : List Entry := [
-  make 19 pat19.1,make 23 pat23.1,make 29 pat29.1,make 31 pat31.1,make 37 pat37.1,make 41 pat41.1,
-  make 43 pat43.1,make 47 pat47.1,make 53 pat53.1,make 59 pat59.1,make 61 pat61.1,make 67 pat67.1,
-  make 71 pat71.1,make 73 pat73.1,make 79 pat79.1,make 83 pat83.1,make 89 pat89.1,make 97 pat97.1,
-  make 101 pat101.1,make 103 pat103.1,make 107 pat107.1,make 109 pat109.1,make 113 pat113.1,make 127 pat127.1,
-  make 131 pat131.1,make 137 pat137.1,make 139 pat139.1,make 149 pat149.1,make 151 pat151.1,make 157 pat157.1,
-  make 163 pat163.1,make 167 pat167.1,make 173 pat173.1,make 179 pat179.1,make 181 pat181.1,make 191 pat191.1,
-  make 193 pat193.1,make 197 pat197.1,make 199 pat199.1,make 211 pat211.1,make 223 pat223.1,make 227 pat227.1,
-  make 229 pat229.1,make 233 pat233.1,make 239 pat239.1,make 241 pat241.1,make 251 pat251.1,make 257 pat257.1,
-  make 263 pat263.1,make 269 pat269.1,make 271 pat271.1,make 277 pat277.1,make 281 pat281.1,make 283 pat283.1,
-  make 293 pat293.1,make 307 pat307.1,make 311 pat311.1,make 313 pat313.1,make 317 pat317.1,make 331 pat331.1,
-  make 337 pat337.1,make 347 pat347.1,make 349 pat349.1,make 353 pat353.1,make 359 pat359.1,make 367 pat367.1,
-  make 373 pat373.1,make 379 pat379.1,make 383 pat383.1,make 389 pat389.1,make 397 pat397.1,make 401 pat401.1,
-  make 409 pat409.1,make 419 pat419.1,make 421 pat421.1,make 431 pat431.1,make 433 pat433.1,make 439 pat439.1,
-  make 443 pat443.1,make 449 pat449.1,make 457 pat457.1,make 461 pat461.1,make 463 pat463.1,make 467 pat467.1,
-  make 479 pat479.1,make 487 pat487.1,make 491 pat491.1,make 499 pat499.1,make 503 pat503.1,make 509 pat509.1,
-  make 521 pat521.1,make 523 pat523.1,make 541 pat541.1,make 547 pat547.1,make 557 pat557.1,make 563 pat563.1,
-  make 569 pat569.1,make 571 pat571.1,make 577 pat577.1,make 587 pat587.1,make 593 pat593.1,make 599 pat599.1,
-  make 601 pat601.1,make 607 pat607.1,make 613 pat613.1,make 617 pat617.1,make 619 pat619.1,make 631 pat631.1,
-  make 641 pat641.1,make 643 pat643.1,make 647 pat647.1,make 653 pat653.1,make 659 pat659.1,make 661 pat661.1,
-  make 673 pat673.1,make 677 pat677.1,make 683 pat683.1,make 691 pat691.1,make 701 pat701.1,make 709 pat709.1,
-  make 719 pat719.1,make 727 pat727.1,make 733 pat733.1,make 739 pat739.1,make 743 pat743.1,make 751 pat751.1,
-  make 757 pat757.1,make 761 pat761.1,make 769 pat769.1,make 773 pat773.1,make 787 pat787.1,make 797 pat797.1,
-  make 809 pat809.1,make 811 pat811.1,make 821 pat821.1,make 823 pat823.1,make 827 pat827.1,make 829 pat829.1,
-  make 839 pat839.1,make 853 pat853.1,make 857 pat857.1,make 859 pat859.1,make 863 pat863.1,make 877 pat877.1,
-  make 881 pat881.1,make 883 pat883.1,make 887 pat887.1,make 907 pat907.1,make 911 pat911.1,make 919 pat919.1,
-  make 929 pat929.1,make 937 pat937.1,make 941 pat941.1,make 947 pat947.1,make 953 pat953.1,make 967 pat967.1,
-  make 971 pat971.1,make 977 pat977.1,make 983 pat983.1,make 991 pat991.1,make 997 pat997.1,make 1009 pat1009.1,
-  make 1013 pat1013.1,make 1019 pat1019.1,make 1021 pat1021.1,make 1031 pat1031.1,make 1033 pat1033.1,make 1039 pat1039.1,
-  make 1049 pat1049.1,make 1051 pat1051.1,make 1061 pat1061.1,make 1063 pat1063.1,make 1069 pat1069.1,make 1087 pat1087.1,
-  make 1091 pat1091.1,make 1093 pat1093.1,make 1097 pat1097.1,make 1103 pat1103.1,make 1109 pat1109.1,make 1117 pat1117.1,
-  make 1123 pat1123.1,make 1129 pat1129.1,make 1151 pat1151.1,make 1153 pat1153.1,make 1163 pat1163.1,make 1171 pat1171.1,
-  make 1181 pat1181.1,make 1187 pat1187.1,make 1193 pat1193.1,make 1201 pat1201.1,make 1213 pat1213.1,make 1217 pat1217.1,
-  make 1223 pat1223.1,make 1229 pat1229.1,make 1231 pat1231.1,make 1237 pat1237.1,make 1249 pat1249.1,make 1259 pat1259.1,
-  make 1277 pat1277.1,make 1279 pat1279.1,make 1283 pat1283.1,make 1289 pat1289.1,make 1291 pat1291.1,make 1297 pat1297.1,
-  make 1301 pat1301.1,make 1303 pat1303.1,make 1307 pat1307.1,make 1319 pat1319.1,make 1321 pat1321.1,make 1327 pat1327.1,
-  make 1361 pat1361.1,make 1367 pat1367.1,make 1373 pat1373.1,make 1381 pat1381.1,make 1399 pat1399.1,make 1409 pat1409.1,
-  make 1423 pat1423.1,make 1427 pat1427.1,make 1429 pat1429.1,make 1433 pat1433.1,make 1439 pat1439.1,make 1447 pat1447.1,
-  make 1451 pat1451.1,make 1453 pat1453.1,make 1459 pat1459.1,make 1471 pat1471.1,make 1481 pat1481.1,make 1483 pat1483.1,
-  make 1487 pat1487.1,make 1489 pat1489.1,make 1493 pat1493.1,make 1499 pat1499.1,make 1511 pat1511.1,make 1523 pat1523.1,
-  make 1531 pat1531.1,make 1543 pat1543.1,make 1549 pat1549.1,make 1553 pat1553.1,make 1559 pat1559.1,make 1567 pat1567.1,
-  make 1571 pat1571.1,make 1579 pat1579.1,make 1583 pat1583.1,make 1597 pat1597.1,make 1601 pat1601.1,make 1607 pat1607.1,
-  make 1609 pat1609.1,make 1613 pat1613.1,make 1619 pat1619.1,make 1621 pat1621.1,make 1627 pat1627.1,make 1637 pat1637.1,
-  make 1657 pat1657.1,make 1663 pat1663.1,make 1667 pat1667.1,make 1669 pat1669.1,make 1693 pat1693.1,make 1697 pat1697.1,
-  make 1699 pat1699.1,make 1709 pat1709.1,make 1721 pat1721.1,make 1723 pat1723.1,make 1733 pat1733.1,make 1741 pat1741.1,
-  make 1747 pat1747.1,make 1753 pat1753.1,make 1759 pat1759.1,make 1777 pat1777.1,make 1783 pat1783.1,make 1787 pat1787.1,
-  make 1789 pat1789.1,make 1801 pat1801.1,make 1811 pat1811.1,make 1823 pat1823.1,make 1831 pat1831.1,make 1847 pat1847.1,
-  make 1861 pat1861.1,make 1867 pat1867.1,make 1871 pat1871.1,make 1873 pat1873.1,make 1877 pat1877.1,make 1879 pat1879.1,
-  make 1889 pat1889.1,make 1901 pat1901.1,make 1907 pat1907.1,make 1913 pat1913.1,make 1931 pat1931.1,make 1933 pat1933.1,
-  make 1949 pat1949.1,make 1951 pat1951.1,make 1973 pat1973.1,make 1979 pat1979.1,make 1987 pat1987.1,make 1993 pat1993.1,
-  make 1997 pat1997.1,make 1999 pat1999.1,make 2003 pat2003.1,make 2011 pat2011.1,make 2017 pat2017.1,make 2027 pat2027.1,
-  make 2029 pat2029.1,make 2039 pat2039.1,make 2053 pat2053.1,make 2063 pat2063.1,make 2069 pat2069.1,make 2081 pat2081.1,
-  make 2083 pat2083.1,make 2087 pat2087.1,make 2089 pat2089.1,make 2099 pat2099.1,make 2111 pat2111.1,make 2113 pat2113.1,
-  make 2129 pat2129.1,make 2131 pat2131.1,make 2137 pat2137.1,make 2141 pat2141.1,make 2143 pat2143.1,make 2153 pat2153.1,
-  make 2161 pat2161.1,make 2179 pat2179.1,make 2203 pat2203.1,make 2207 pat2207.1,make 2213 pat2213.1,make 2221 pat2221.1,
-  make 2237 pat2237.1,make 2239 pat2239.1,make 2243 pat2243.1,make 2251 pat2251.1,make 2267 pat2267.1,make 2269 pat2269.1,
-  make 2273 pat2273.1,make 2281 pat2281.1,make 2287 pat2287.1,make 2293 pat2293.1,make 2297 pat2297.1,make 2309 pat2309.1,
-  make 2311 pat2311.1,make 2333 pat2333.1,make 2339 pat2339.1,make 2341 pat2341.1,make 2347 pat2347.1,make 2351 pat2351.1,
-  make 2357 pat2357.1,make 2371 pat2371.1,make 2377 pat2377.1,make 2381 pat2381.1,make 2383 pat2383.1,make 2389 pat2389.1,
-  make 2393 pat2393.1,make 2399 pat2399.1,make 2411 pat2411.1,make 2417 pat2417.1,make 2423 pat2423.1,make 2437 pat2437.1,
-  make 2441 pat2441.1,make 2447 pat2447.1,make 2459 pat2459.1,make 2467 pat2467.1,make 2473 pat2473.1,make 2477 pat2477.1,
-  make 2503 pat2503.1,make 2521 pat2521.1,make 2531 pat2531.1,make 2539 pat2539.1,make 2543 pat2543.1,make 2549 pat2549.1,
-  make 2551 pat2551.1,make 2557 pat2557.1,make 2579 pat2579.1,make 2591 pat2591.1,make 2593 pat2593.1,make 2609 pat2609.1,
-  make 2617 pat2617.1,make 2621 pat2621.1,make 2633 pat2633.1,make 2647 pat2647.1,make 2657 pat2657.1,make 2659 pat2659.1,
-  make 2663 pat2663.1,make 2671 pat2671.1,make 2677 pat2677.1,make 2683 pat2683.1,make 2687 pat2687.1,make 2689 pat2689.1,
-  make 2693 pat2693.1,make 2699 pat2699.1,make 2707 pat2707.1,make 2711 pat2711.1,make 2713 pat2713.1,make 2719 pat2719.1,
-  make 2729 pat2729.1,make 2731 pat2731.1,make 2741 pat2741.1,make 2749 pat2749.1,make 2753 pat2753.1,make 2767 pat2767.1,
-  make 2777 pat2777.1,make 2789 pat2789.1,make 2791 pat2791.1,make 2797 pat2797.1,make 2801 pat2801.1,make 2803 pat2803.1,
-  make 2819 pat2819.1,make 2833 pat2833.1,make 2837 pat2837.1,make 2843 pat2843.1,make 2851 pat2851.1,make 2857 pat2857.1,
-  make 2861 pat2861.1,make 2879 pat2879.1,make 2887 pat2887.1,make 2897 pat2897.1,make 2903 pat2903.1,make 2909 pat2909.1,
-  make 2917 pat2917.1,make 2927 pat2927.1,make 2939 pat2939.1,make 2953 pat2953.1,make 2957 pat2957.1,make 2963 pat2963.1,
-  make 2969 pat2969.1,make 2971 pat2971.1,make 2999 pat2999.1,make 3001 pat3001.1
-  ]
+def rosterFast : List Entry := [make 19 pat19.1, make 23 pat23.1, make 29 pat29.1, make 31 pat31.1, make 37 pat37.1, make 41 pat41.1, make 43 pat43.1, make 47 pat47.1, make 53 pat53.1, make 59 pat59.1, make 61 pat61.1, make 67 pat67.1, make 71 pat71.1, make 73 pat73.1, make 79 pat79.1, make 83 pat83.1, make 89 pat89.1, make 97 pat97.1, make 101 pat101.1, make 103 pat103.1, make 107 pat107.1, make 109 pat109.1, make 113 pat113.1, make 127 pat127.1, make 131 pat131.1, make 137 pat137.1, make 139 pat139.1, make 149 pat149.1, make 151 pat151.1, make 157 pat157.1, make 163 pat163.1, make 167 pat167.1, make 173 pat173.1, make 179 pat179.1, make 181 pat181.1, make 191 pat191.1, make 193 pat193.1, make 197 pat197.1, make 199 pat199.1, make 211 pat211.1, make 223 pat223.1, make 227 pat227.1, make 229 pat229.1, make 233 pat233.1, make 239 pat239.1, make 241 pat241.1, make 251 pat251.1, make 257 pat257.1, make 263 pat263.1, make 269 pat269.1, make 271 pat271.1, make 277 pat277.1, make 281 pat281.1, make 283 pat283.1, make 293 pat293.1]
+def roster : List Entry := rosterFast ++ (HardTail.Scan.roster.drop 62).map (fun p => make p (rawPattern p))
 end Astra247824.FullLookup
 
 
 /- A single signed, weighted sieve scan across all active primes of a complete segment. -/
 namespace Astra247824.FullLookup
 
-set_option maxRecDepth 131072 in
 def coeff (e : Entry) (capacity : ℕ) : ℤ :=
   if e.p≤23 then 0 else
     let u := min e.top (capacity/e.p)
     if u≤e.low then 0 else rank e.p e.neg e.base u - e.lowRank
 
-set_option maxRecDepth 131072 in
 def accumulate (lo capacity word alive : ℕ) (sum : ℤ) : List Entry → ℤ
   | [] => sum
   | e::es =>
@@ -3742,17 +1413,14 @@ def accumulate (lo capacity word alive : ℕ) (sum : ℤ) : List Entry → ℤ
       let next := stageUpdate word alive e.pat e.mod e.p lo
       accumulate lo capacity next.1 next.2 total es
 
-set_option maxRecDepth 131072 in
 def basePrimes : List ℕ := [17,13,11,7,5,3,2]
 
-set_option maxRecDepth 131072 in
 def row (b : ℕ) : ℤ :=
   let lo := b*65536
   let word := blockMask lo 65536 basePrimes
   let alive := smallRank 7 (lo+65535) - smallRank 7 (lo-1)
   accumulate lo (81744924555066/((b+1)*65536)) word alive 0 roster
 
-set_option maxRecDepth 131072 in
 def interval : ℕ → ℕ → ℤ
   | 0, i => row i
   | k+1, i => interval k i + interval k (i+(1 <<< k))
@@ -3786,9 +1454,6 @@ theorem grid_index {f : ℕ → Bool} {k lo : ℕ} (h : gridTree f k lo = true)
     · exact ih a left small
     · exact ih b (by omega) (by omega)
 
-theorem grid_pair {f : ℕ → Bool} {k i : ℕ}
-    (l : gridTree f k i=true) (r : gridTree f k (i+2^k)=true) : gridTree f (k+1) i=true := by
-  simp [gridTree,l,r]
 end Astra247824.FullLookup
 
 namespace Astra247824.FullLookup
@@ -3828,19 +1493,13 @@ namespace Astra247824.FullLookup
 open Finset ArithmeticFunction Leaves
 variable [audit : CheckedWeights]
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 def bitPrefix (w n : ℕ) := ((range n).filter (fun i => w.testBit i)).card
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 private theorem prefix_add (w a b : ℕ) : bitPrefix w (a+b) = bitPrefix w a +
     ((range b).filter (fun i => w.testBit (a+i))).card := by
   have eq := sum_range_add (fun i => if w.testBit i then (1 : ℕ) else 0) a b
   simpa only [bitPrefix,sum_boole,Nat.cast_id] using eq
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 private theorem piece_count (word a t : ℕ) (h : t≤64) : GlobalRank.pop64 (wordPiece word a t) =
     ((range t).filter (fun i => word.testBit (a+i))).card := by
   have eq : wordPiece word a t=(word >>> a)%2^t := by
@@ -3857,8 +1516,6 @@ private theorem piece_count (word a t : ℕ) (h : t≤64) : GlobalRank.pop64 (wo
     exact ⟨hi.trans_le h,hi,by simpa only [Nat.add_comm] using flag⟩
 
 include audit in
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 private theorem offset_count {p : ℕ} (hp : p∈smallPrimes) (q : ℕ) (hq : q≤678) :
     offset (bases p) q = bitPrefix (negative p) (64*q) := by
   induction q with
@@ -3867,16 +1524,12 @@ private theorem offset_count {p : ℕ} (hp : p∈smallPrimes) (q : ℕ) (hq : q�
     rw [nextOffset hp (by omega), ih (by omega),Nat.mul_succ,prefix_add,piece_count _ _ _ (by decide)]
 
 include audit in
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 theorem negRank_correct {p n : ℕ} (hp : p∈smallPrimes) (hn : n≤43399) :
     negRank (negative p) (bases p) n = bitPrefix (HardTail.denomWords p).2 (n+1) := by
   change offset (bases p) (n/64) + GlobalRank.pop64 (wordPiece (negative p) (64*(n/64)) (n%64+1)) = _
   rw [offset_count hp _ (by omega),piece_count (negative p) _ _ (by omega),← prefix_add,negWord hp]
   exact congrArg (bitPrefix (HardTail.denomWords p).2) (by omega)
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 private theorem big_no_negative {p : ℕ} (pp : p.Prime) (large : 199<p) :
     (HardTail.denomWords p).2=0 := by
   by_cases h : 256≤p
@@ -3885,8 +1538,6 @@ private theorem big_no_negative {p : ℕ} (pp : p.Prime) (large : 199<p) :
     exact all ⟨p,by omega⟩ pp large
 
 include audit in
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 theorem rank_correct {p n : ℕ} (pp : p.Prime) (large : 23<p) (hn : n≤43399) :
     rank p (negative p) (bases p) n =
       (Nat.primeCounting n : ℤ) - bitPrefix (HardTail.denomWords p).2 (n+1) := by
@@ -3895,8 +1546,6 @@ theorem rank_correct {p n : ℕ} (pp : p.Prime) (large : 23<p) (hn : n≤43399) 
   · rw [rank,if_neg small,smallPi_correct hn,big_no_negative pp (by omega)]
     simp [bitPrefix]
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 private theorem denom_succ (p n : ℕ) :
     denomWeight p (n+1) = denomWeight p n + (if p<(n+1).minFac then -moebius (n+1) else 0) := by
   unfold denomWeight
@@ -3910,23 +1559,17 @@ private theorem denom_succ (p n : ℕ) :
   · simp only [sf,true_and,add_comm]
   · simp only [sf,false_and,if_false,moebius_eq_zero_of_not_squarefree sf,neg_zero,ite_self,zero_add,add_zero]
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 private theorem pref_succ (w n : ℕ) : bitPrefix w (n+1) =
     bitPrefix w n + (if w.testBit n then 1 else 0) := by
   rw [prefix_add]
   by_cases bit : w.testBit n=true <;> simp [Finset.range_one,Finset.filter_singleton,bit]
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 private theorem prime_succ (n : ℕ) : Nat.primeCounting (n+1) =
     Nat.primeCounting n + (if (n+1).Prime then 1 else 0) := by
   change Nat.count Nat.Prime ((n+1)+1) = Nat.count Nat.Prime (n+1) + _
   rw [Nat.count_succ]
 
 include audit in
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 private theorem rank_step {p n : ℕ} (pp : p.Prime) (large : 23<p) (cap : p≤3006)
     (pn : p≤n) (hn : n+1≤43399) :
     rank p (negative p) (bases p) (n+1) - rank p (negative p) (bases p) n =
@@ -3939,8 +1582,6 @@ private theorem rank_step {p n : ℕ} (pp : p.Prime) (large : 23<p) (cap : p≤3
     simp [a,b] at signed ⊢ <;> omega
 
 include audit in
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 2000000 in
 theorem rank_diff {p v u : ℕ} (pp : p.Prime) (large : 23<p) (cap : p≤3006)
     (pv : p≤v) (vu : v≤u) (top : u≤43399) :
     rank p (negative p) (bases p) u - rank p (negative p) (bases p) v =
@@ -3964,9 +1605,10 @@ namespace Astra247824.FullLookup
 open Finset Leaves SquareBand
 abbrev allPrimes := HardTail.Scan.roster
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-theorem fullRoster : basePrimes.reverse ++ roster.map Entry.p = allPrimes := by rfl
+theorem fullRoster : basePrimes.reverse ++ roster.map Entry.p = allPrimes := by
+  rw [roster, List.map_append, List.map_map]
+  have h : (Entry.p ∘ fun p => make p (rawPattern p)) = id := funext fun _ => rfl
+  rw [h, List.map_id]; decide +kernel
 
 theorem primeMem (p : ℕ) : p ∈ allPrimes ↔ p ≤ 3006 ∧ p.Prime := HardTail.Scan.roster_mem p
 theorem ordered : allPrimes.Pairwise (· < ·) := HardTail.Scan.roster_sorted
@@ -4009,7 +1651,9 @@ theorem baseRank (lo : ℕ) :
     have h := segmentCount_add basePrimes 0 1 65535
     rw [segmentCount_zero_head,if_neg (by decide : basePrimes ≠ []),Nat.zero_add,Nat.zero_add] at h
     have empty : segmentCount basePrimes 1 0 = 0 := by simp [segmentCount]
-    simpa only [Nat.zero_add,Nat.zero_sub,empty,Nat.sub_zero] using h.symm
+    rw [show 1 + 65535 = W by rfl] at h
+    rw [Nat.zero_add, Nat.zero_sub, empty, Nat.sub_zero]
+    exact h.symm
   · have h := segmentCount_add basePrimes 1 (lo-1) W
     have a : 1+(lo-1)=lo := by omega
     have v : (lo-1)+W=lo+65535 := by change (lo-1)+65536=lo+65535; omega
@@ -4159,16 +1803,16 @@ open Finset Leaves ArithmeticFunction
 open SquareBand (X Y W)
 
 /- Every stage carries its certified pattern and its prescribed denominator data. -/
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 theorem roster_entry {e : Entry} (h : e∈roster) : e = make e.p (rawPattern e.p) := by
-  have eq : roster = roster.map (fun a => make a.p (rawPattern a.p)) := by rfl
-  rw [eq] at h
-  obtain ⟨a,_,rfl⟩ := List.mem_map.mp h
-  rfl
+  rw [roster, List.mem_append] at h
+  rcases h with h | h
+  · have eq : rosterFast = rosterFast.map (fun a => make a.p (rawPattern a.p)) := by rfl
+    rw [eq] at h
+    obtain ⟨a,_,rfl⟩ := List.mem_map.mp h
+    rfl
+  · obtain ⟨p,_,rfl⟩ := List.mem_map.mp h
+    rfl
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 10000000 in
 theorem coeff_of_tables [CheckedWeights] (b p pat : ℕ) (pp : p.Prime) (cap : p≤3006) :
     coeff (make p pat) (X/((b+1)*W)) = SquareBand.weight p b := by
   by_cases small : p≤23
@@ -4281,17 +1925,46 @@ def windowRow (b : ℕ) : ℤ :=
   let alive := smallRank 7 (lo+65535) - smallRank 7 (lo-1)
   accumulate lo (81744924555066/((b+1)*65536)) (baseWindow lo) alive 0 roster
 
+def windowRowFast (b : ℕ) : ℤ :=
+  let lo := b*65536
+  let alive := smallRank 7 (lo+65535) - smallRank 7 (lo-1)
+  accumulate lo (81744924555066/((b+1)*65536)) (baseWindow lo) alive 0 rosterFast
+
+private theorem accumulate_append_stop (lo cap word alive : ℕ) (sum : ℤ) (l1 : List Entry) {e : Entry} {l2 : List Entry}
+    (hstop : cap < e.p * e.p) :
+    accumulate lo cap word alive sum (l1 ++ e :: l2) = accumulate lo cap word alive sum l1 := by
+  induction l1 generalizing word alive sum with
+  | nil => simp [accumulate, hstop]
+  | cons a as ih =>
+    simp only [List.cons_append, accumulate]
+    split
+    · rfl
+    · exact ih _ _ _
+
+theorem windowRowFast_eq (b : ℕ) (hb : 14336 ≤ b) : windowRowFast b = windowRow b := by
+  unfold windowRowFast windowRow
+  have hcap : 81744924555066 / ((b + 1) * 65536) < 307 * 307 := by
+    have h1 : 14337 * 65536 ≤ (b + 1) * 65536 := Nat.mul_le_mul_right 65536 (by omega)
+    have h2 := Nat.div_le_div_left (a := 81744924555066) h1 (by decide : 0 < 14337 * 65536)
+    exact lt_of_le_of_lt h2 (by decide)
+  have htail : (HardTail.Scan.roster.drop 62).map (fun p => make p (rawPattern p)) =
+      make 307 (rawPattern 307) :: (HardTail.Scan.roster.drop 63).map (fun p => make p (rawPattern p)) := by
+    have hd : HardTail.Scan.roster.drop 62 = 307 :: HardTail.Scan.roster.drop 63 := by decide +kernel
+    rw [hd, List.map_cons]
+  rw [roster, htail]
+  exact (accumulate_append_stop _ _ _ _ _ rosterFast (by simpa [make] using hcap)).symm
+
 theorem windowRow_eq (b : ℕ) : windowRow b = row b := by
   simp only [windowRow,row,window_eq_blockMask]
 
 def windowInterval : ℕ → ℕ → ℤ
-  | 0, i => windowRow i
+  | 0, i => windowRowFast i
   | k+1, i => windowInterval k i + windowInterval k (i+(1 <<< k))
 
-theorem windowInterval_eq (k i : ℕ) : windowInterval k i = interval k i := by
+theorem windowInterval_eq (k i : ℕ) (hi : 14336 ≤ i) : windowInterval k i = interval k i := by
   induction k generalizing i with
-  | zero => exact windowRow_eq i
-  | succ k ih => simp only [windowInterval,interval,ih]
+  | zero => exact (windowRowFast_eq i hi).trans (windowRow_eq i)
+  | succ k ih => simp only [windowInterval, interval, ih i hi, ih (i + (1 <<< k)) (Nat.le_trans hi (Nat.le_add_right _ _))]
 
 end Astra247824.FullLookup
 
@@ -4308,7 +1981,7 @@ def tileSum (width : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 0
   | count+1, word => word % 2^width + tileSum width count (word >>> width)
 
-theorem checked_tiles (depth width count start word : ℕ)
+theorem checked_tiles (depth width count start word : ℕ) (hstart : 14336 ≤ start)
     (checked : tilesMatch depth width count start word = true) :
     rowPrefix (start+count*2^depth) - rowPrefix start = (tileSum width count word : ℤ) := by
   induction count generalizing start word with
@@ -4316,8 +1989,8 @@ theorem checked_tiles (depth width count start word : ℕ)
   | succ count ih =>
     obtain ⟨first, remaining⟩ := Bool.and_eq_true_iff.mp checked
     have curr := of_decide_eq_true first
-    rw [windowInterval_eq,interval_diff] at curr
-    have rest := ih _ _ remaining
+    rw [windowInterval_eq _ _ hstart, interval_diff] at curr
+    have rest := ih _ _ (Nat.le_trans hstart (Nat.le_add_right _ _)) remaining
     have bound : start + (count+1)*2^depth = (start+2^depth)+count*2^depth := by
       rw [Nat.succ_mul]; omega
     rw [bound, tileSum, Nat.cast_add]
@@ -4332,563 +2005,64 @@ theorem append_tile_sum {start middle stop : ℕ} {x y : ℤ}
 end Astra247824.FullLookup
 
 namespace Astra247824.FullLookup
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 def smallPrimesWord : Nat := 0xa28028208820a00a08800228a20208828828208a20a08a28ac
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 def factorial209 : Nat := 0x5a2f13c9dbd1dd462b403a7390b858ab41f680af9959437ae0227726c437cbee345f3ea00d9ec04427d7f0b6608ce5a2bece2de63122ea9e58d5b351854a0ad772328c31be048bcc69d381a75a0f45f46d3007ac9362a4cfaab0eaf1750bc23ecf55775741271a43464522ac5490a6a94d9f94d7afd4cb171f1a4f85487bf0e01bfd28576a412f3456a302000000000000000000000000000000000000000000000000000
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 def primeFlag (n : Nat) : Bool :=
   if n ≤ 209 then smallPrimesWord.testBit n else n.gcd factorial209 == 1
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 def rankStep (n : Nat) : Bool :=
   if 43399 < n then true else
     let previous := if n = 0 then 0 else smallPi (n-1)
     (smallPi n == previous + (if primeFlag n then 1 else 0)) &&
       ((HardTail.denomWords 29).1.testBit n == primeFlag n)
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 def offsetStep (p q : Nat) : Bool :=
   if q < 678 then offset (bases p) (q+1) == offset (bases p) q +
     GlobalRank.pop64 (wordPiece (negative p) (64*q) 64) else true
 
 
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc0 : PLift (gridTree rankStep 9 0 = true) := ⟨by decide +kernel⟩
+private def rc (b : ℕ)
+    (h : ∀ j : Fin 10, gridTree rankStep 9 (512 * (10 * b + j.val)) = true := by intro j; fin_cases j <;> decide +kernel) :
+    PLift (∀ j : Fin 10, gridTree rankStep 9 (512 * (10 * b + j.val)) = true) := ⟨h⟩
+set_option maxHeartbeats 0 in
+private def rc0 := rc 0
+set_option maxHeartbeats 0 in
+private def rc1 := rc 1
+set_option maxHeartbeats 0 in
+private def rc2 := rc 2
+set_option maxHeartbeats 0 in
+private def rc3 := rc 3
+set_option maxHeartbeats 0 in
+private def rc4 := rc 4
+set_option maxHeartbeats 0 in
+private def rc5 := rc 5
+set_option maxHeartbeats 0 in
+private def rc6 := rc 6
+set_option maxHeartbeats 0 in
+private def rc7 := rc 7
+set_option maxHeartbeats 0 in
+private def rc8 := rc 8
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc512 : PLift (gridTree rankStep 9 512 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc1024 : PLift (gridTree rankStep 9 1024 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc1536 : PLift (gridTree rankStep 9 1536 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc2048 : PLift (gridTree rankStep 9 2048 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc2560 : PLift (gridTree rankStep 9 2560 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc3072 : PLift (gridTree rankStep 9 3072 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc3584 : PLift (gridTree rankStep 9 3584 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc4096 : PLift (gridTree rankStep 9 4096 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc4608 : PLift (gridTree rankStep 9 4608 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc5120 : PLift (gridTree rankStep 9 5120 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc5632 : PLift (gridTree rankStep 9 5632 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc6144 : PLift (gridTree rankStep 9 6144 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc6656 : PLift (gridTree rankStep 9 6656 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc7168 : PLift (gridTree rankStep 9 7168 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc7680 : PLift (gridTree rankStep 9 7680 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc8192 : PLift (gridTree rankStep 9 8192 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc8704 : PLift (gridTree rankStep 9 8704 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc9216 : PLift (gridTree rankStep 9 9216 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc9728 : PLift (gridTree rankStep 9 9728 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc10240 : PLift (gridTree rankStep 9 10240 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc10752 : PLift (gridTree rankStep 9 10752 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc11264 : PLift (gridTree rankStep 9 11264 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc11776 : PLift (gridTree rankStep 9 11776 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc12288 : PLift (gridTree rankStep 9 12288 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc12800 : PLift (gridTree rankStep 9 12800 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc13312 : PLift (gridTree rankStep 9 13312 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc13824 : PLift (gridTree rankStep 9 13824 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc14336 : PLift (gridTree rankStep 9 14336 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc14848 : PLift (gridTree rankStep 9 14848 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc15360 : PLift (gridTree rankStep 9 15360 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc15872 : PLift (gridTree rankStep 9 15872 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc16384 : PLift (gridTree rankStep 9 16384 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc16896 : PLift (gridTree rankStep 9 16896 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc17408 : PLift (gridTree rankStep 9 17408 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc17920 : PLift (gridTree rankStep 9 17920 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc18432 : PLift (gridTree rankStep 9 18432 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc18944 : PLift (gridTree rankStep 9 18944 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc19456 : PLift (gridTree rankStep 9 19456 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc19968 : PLift (gridTree rankStep 9 19968 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc20480 : PLift (gridTree rankStep 9 20480 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc20992 : PLift (gridTree rankStep 9 20992 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc21504 : PLift (gridTree rankStep 9 21504 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc22016 : PLift (gridTree rankStep 9 22016 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc22528 : PLift (gridTree rankStep 9 22528 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc23040 : PLift (gridTree rankStep 9 23040 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc23552 : PLift (gridTree rankStep 9 23552 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc24064 : PLift (gridTree rankStep 9 24064 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc24576 : PLift (gridTree rankStep 9 24576 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc25088 : PLift (gridTree rankStep 9 25088 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc25600 : PLift (gridTree rankStep 9 25600 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc26112 : PLift (gridTree rankStep 9 26112 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc26624 : PLift (gridTree rankStep 9 26624 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc27136 : PLift (gridTree rankStep 9 27136 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc27648 : PLift (gridTree rankStep 9 27648 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc28160 : PLift (gridTree rankStep 9 28160 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc28672 : PLift (gridTree rankStep 9 28672 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc29184 : PLift (gridTree rankStep 9 29184 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc29696 : PLift (gridTree rankStep 9 29696 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc30208 : PLift (gridTree rankStep 9 30208 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc30720 : PLift (gridTree rankStep 9 30720 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc31232 : PLift (gridTree rankStep 9 31232 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc31744 : PLift (gridTree rankStep 9 31744 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc32256 : PLift (gridTree rankStep 9 32256 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc32768 : PLift (gridTree rankStep 9 32768 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc33280 : PLift (gridTree rankStep 9 33280 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc33792 : PLift (gridTree rankStep 9 33792 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc34304 : PLift (gridTree rankStep 9 34304 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc34816 : PLift (gridTree rankStep 9 34816 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc35328 : PLift (gridTree rankStep 9 35328 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc35840 : PLift (gridTree rankStep 9 35840 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc36352 : PLift (gridTree rankStep 9 36352 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc36864 : PLift (gridTree rankStep 9 36864 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc37376 : PLift (gridTree rankStep 9 37376 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc37888 : PLift (gridTree rankStep 9 37888 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc38400 : PLift (gridTree rankStep 9 38400 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc38912 : PLift (gridTree rankStep 9 38912 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc39424 : PLift (gridTree rankStep 9 39424 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc39936 : PLift (gridTree rankStep 9 39936 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc40448 : PLift (gridTree rankStep 9 40448 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc40960 : PLift (gridTree rankStep 9 40960 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc41472 : PLift (gridTree rankStep 9 41472 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc41984 : PLift (gridTree rankStep 9 41984 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc42496 : PLift (gridTree rankStep 9 42496 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc43008 : PLift (gridTree rankStep 9 43008 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc43520 : PLift (gridTree rankStep 9 43520 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc44032 : PLift (gridTree rankStep 9 44032 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc44544 : PLift (gridTree rankStep 9 44544 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc45056 : PLift (gridTree rankStep 9 45056 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc45568 : PLift (gridTree rankStep 9 45568 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc46080 : PLift (gridTree rankStep 9 46080 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc46592 : PLift (gridTree rankStep 9 46592 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc47104 : PLift (gridTree rankStep 9 47104 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc47616 : PLift (gridTree rankStep 9 47616 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc48128 : PLift (gridTree rankStep 9 48128 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc48640 : PLift (gridTree rankStep 9 48640 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc49152 : PLift (gridTree rankStep 9 49152 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc49664 : PLift (gridTree rankStep 9 49664 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc50176 : PLift (gridTree rankStep 9 50176 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc50688 : PLift (gridTree rankStep 9 50688 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc51200 : PLift (gridTree rankStep 9 51200 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc51712 : PLift (gridTree rankStep 9 51712 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc52224 : PLift (gridTree rankStep 9 52224 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc52736 : PLift (gridTree rankStep 9 52736 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc53248 : PLift (gridTree rankStep 9 53248 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc53760 : PLift (gridTree rankStep 9 53760 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc54272 : PLift (gridTree rankStep 9 54272 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc54784 : PLift (gridTree rankStep 9 54784 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc55296 : PLift (gridTree rankStep 9 55296 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc55808 : PLift (gridTree rankStep 9 55808 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc56320 : PLift (gridTree rankStep 9 56320 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc56832 : PLift (gridTree rankStep 9 56832 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc57344 : PLift (gridTree rankStep 9 57344 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc57856 : PLift (gridTree rankStep 9 57856 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc58368 : PLift (gridTree rankStep 9 58368 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc58880 : PLift (gridTree rankStep 9 58880 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc59392 : PLift (gridTree rankStep 9 59392 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc59904 : PLift (gridTree rankStep 9 59904 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc60416 : PLift (gridTree rankStep 9 60416 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc60928 : PLift (gridTree rankStep 9 60928 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc61440 : PLift (gridTree rankStep 9 61440 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc61952 : PLift (gridTree rankStep 9 61952 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc62464 : PLift (gridTree rankStep 9 62464 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc62976 : PLift (gridTree rankStep 9 62976 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc63488 : PLift (gridTree rankStep 9 63488 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc64000 : PLift (gridTree rankStep 9 64000 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc64512 : PLift (gridTree rankStep 9 64512 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def prc65024 : PLift (gridTree rankStep 9 65024 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private theorem rank_16_0 : gridTree rankStep 16 0 = true := (grid_pair (grid_pair (grid_pair (grid_pair (grid_pair (grid_pair (grid_pair prc0.down prc512.down) (grid_pair prc1024.down prc1536.down)) (grid_pair (grid_pair prc2048.down prc2560.down) (grid_pair prc3072.down prc3584.down))) (grid_pair (grid_pair (grid_pair prc4096.down prc4608.down) (grid_pair prc5120.down prc5632.down)) (grid_pair (grid_pair prc6144.down prc6656.down) (grid_pair prc7168.down prc7680.down)))) (grid_pair (grid_pair (grid_pair (grid_pair prc8192.down prc8704.down) (grid_pair prc9216.down prc9728.down)) (grid_pair (grid_pair prc10240.down prc10752.down) (grid_pair prc11264.down prc11776.down))) (grid_pair (grid_pair (grid_pair prc12288.down prc12800.down) (grid_pair prc13312.down prc13824.down)) (grid_pair (grid_pair prc14336.down prc14848.down) (grid_pair prc15360.down prc15872.down))))) (grid_pair (grid_pair (grid_pair (grid_pair (grid_pair prc16384.down prc16896.down) (grid_pair prc17408.down prc17920.down)) (grid_pair (grid_pair prc18432.down prc18944.down) (grid_pair prc19456.down prc19968.down))) (grid_pair (grid_pair (grid_pair prc20480.down prc20992.down) (grid_pair prc21504.down prc22016.down)) (grid_pair (grid_pair prc22528.down prc23040.down) (grid_pair prc23552.down prc24064.down)))) (grid_pair (grid_pair (grid_pair (grid_pair prc24576.down prc25088.down) (grid_pair prc25600.down prc26112.down)) (grid_pair (grid_pair prc26624.down prc27136.down) (grid_pair prc27648.down prc28160.down))) (grid_pair (grid_pair (grid_pair prc28672.down prc29184.down) (grid_pair prc29696.down prc30208.down)) (grid_pair (grid_pair prc30720.down prc31232.down) (grid_pair prc31744.down prc32256.down)))))) (grid_pair (grid_pair (grid_pair (grid_pair (grid_pair (grid_pair prc32768.down prc33280.down) (grid_pair prc33792.down prc34304.down)) (grid_pair (grid_pair prc34816.down prc35328.down) (grid_pair prc35840.down prc36352.down))) (grid_pair (grid_pair (grid_pair prc36864.down prc37376.down) (grid_pair prc37888.down prc38400.down)) (grid_pair (grid_pair prc38912.down prc39424.down) (grid_pair prc39936.down prc40448.down)))) (grid_pair (grid_pair (grid_pair (grid_pair prc40960.down prc41472.down) (grid_pair prc41984.down prc42496.down)) (grid_pair (grid_pair prc43008.down prc43520.down) (grid_pair prc44032.down prc44544.down))) (grid_pair (grid_pair (grid_pair prc45056.down prc45568.down) (grid_pair prc46080.down prc46592.down)) (grid_pair (grid_pair prc47104.down prc47616.down) (grid_pair prc48128.down prc48640.down))))) (grid_pair (grid_pair (grid_pair (grid_pair (grid_pair prc49152.down prc49664.down) (grid_pair prc50176.down prc50688.down)) (grid_pair (grid_pair prc51200.down prc51712.down) (grid_pair prc52224.down prc52736.down))) (grid_pair (grid_pair (grid_pair prc53248.down prc53760.down) (grid_pair prc54272.down prc54784.down)) (grid_pair (grid_pair prc55296.down prc55808.down) (grid_pair prc56320.down prc56832.down)))) (grid_pair (grid_pair (grid_pair (grid_pair prc57344.down prc57856.down) (grid_pair prc58368.down prc58880.down)) (grid_pair (grid_pair prc59392.down prc59904.down) (grid_pair prc60416.down prc60928.down))) (grid_pair (grid_pair (grid_pair prc61440.down prc61952.down) (grid_pair prc62464.down prc62976.down)) (grid_pair (grid_pair prc63488.down prc64000.down) (grid_pair prc64512.down prc65024.down)))))))
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 theorem rank_step_checked (n : Nat) (hn : n ≤ 43399) :
     smallPi n = (if n = 0 then 0 else smallPi (n-1)) + (if primeFlag n then 1 else 0) ∧
       (HardTail.denomWords 29).1.testBit n = primeFlag n := by
-  have h := grid_index rank_16_0 (d := n) (Nat.zero_le _) (by change n < 65536; omega)
+  have hblk : gridTree rankStep 9 (512 * (n / 512)) = true := by
+    have hq : n / 512 / 10 < 9 := by omega
+    have hr : n / 512 % 10 < 10 := Nat.mod_lt _ (by decide)
+    have eq : 10 * (n / 512 / 10) + n / 512 % 10 = n / 512 := Nat.div_add_mod _ _
+    rw [← eq]
+    revert hr
+    generalize n / 512 / 10 = b at hq ⊢
+    interval_cases b
+    exacts [fun hr => rc0.down ⟨_, hr⟩, fun hr => rc1.down ⟨_, hr⟩, fun hr => rc2.down ⟨_, hr⟩, fun hr => rc3.down ⟨_, hr⟩, fun hr => rc4.down ⟨_, hr⟩, fun hr => rc5.down ⟨_, hr⟩, fun hr => rc6.down ⟨_, hr⟩, fun hr => rc7.down ⟨_, hr⟩, fun hr => rc8.down ⟨_, hr⟩]
+  have h := grid_index hblk (d := n) (by omega) (by change n < 512 * (n / 512) + 512; omega)
   simpa only [rankStep, if_neg (by omega : ¬43399 < n), Bool.and_eq_true, beq_iff_eq] using h
 
 
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 theorem prime_flag_correct (n : ℕ) (hn : n ≤ 43399) : primeFlag n = true ↔ n.Prime := by
   by_cases small : n ≤ 209
   · have table : ∀ i : Fin 210, smallPrimesWord.testBit i.val = true ↔ i.val.Prime := by decide +kernel
@@ -4905,8 +2079,6 @@ theorem prime_flag_correct (n : ℕ) (hn : n ≤ 43399) : primeFlag n = true ↔
       exact (Nat.not_lt_of_ge upper) (Nat.pow_lt_pow_left lower (by decide : 2 ≠ 0))
     · exact fun prime => prime.coprime_factorial_of_lt (by omega)
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 theorem compact_prime_count (n : ℕ) (hn : n ≤ 43399) : smallPi n = Nat.primeCounting n := by
   induction n with
   | zero => decide +kernel
@@ -4917,226 +2089,52 @@ theorem compact_prime_count (n : ℕ) (hn : n ≤ 43399) : smallPi n = Nat.prime
     change Nat.primeCounting (n+1) = Nat.primeCounting n + _ at count
     simpa only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, ih (by omega), flag, count] using step
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 theorem compact_prime_bit (n : ℕ) (hn : n ≤ 43399) : (HardTail.denomWords 29).1.testBit n = true ↔ n.Prime := by
   rw [(rank_step_checked n hn).2]
   exact prime_flag_correct n hn
 
 
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po29 : PLift (gridTree (offsetStep 29) 10 0 = true) := ⟨by decide +kernel⟩
+private def poGrp (b : ℕ)
+    (h : ∀ j : Fin 10, gridTree (offsetStep (smallPrimes.getD (10 * b + j.val) 0)) 10 0 = true := by intro j; fin_cases j <;> decide +kernel) :
+    PLift (∀ j : Fin 10, gridTree (offsetStep (smallPrimes.getD (10 * b + j.val) 0)) 10 0 = true) := ⟨h⟩
+set_option maxHeartbeats 0 in
+private def po0 := poGrp 0
+set_option maxHeartbeats 0 in
+private def po1 := poGrp 1
+set_option maxHeartbeats 0 in
+private def po2 := poGrp 2
+set_option maxHeartbeats 0 in
+private def po3 := poGrp 3
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po31 : PLift (gridTree (offsetStep 31) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po37 : PLift (gridTree (offsetStep 37) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po41 : PLift (gridTree (offsetStep 41) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po43 : PLift (gridTree (offsetStep 43) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po47 : PLift (gridTree (offsetStep 47) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po53 : PLift (gridTree (offsetStep 53) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po59 : PLift (gridTree (offsetStep 59) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po61 : PLift (gridTree (offsetStep 61) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po67 : PLift (gridTree (offsetStep 67) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po71 : PLift (gridTree (offsetStep 71) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po73 : PLift (gridTree (offsetStep 73) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po79 : PLift (gridTree (offsetStep 79) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po83 : PLift (gridTree (offsetStep 83) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po89 : PLift (gridTree (offsetStep 89) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po97 : PLift (gridTree (offsetStep 97) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po101 : PLift (gridTree (offsetStep 101) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po103 : PLift (gridTree (offsetStep 103) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po107 : PLift (gridTree (offsetStep 107) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po109 : PLift (gridTree (offsetStep 109) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po113 : PLift (gridTree (offsetStep 113) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po127 : PLift (gridTree (offsetStep 127) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po131 : PLift (gridTree (offsetStep 131) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po137 : PLift (gridTree (offsetStep 137) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po139 : PLift (gridTree (offsetStep 139) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po149 : PLift (gridTree (offsetStep 149) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po151 : PLift (gridTree (offsetStep 151) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po157 : PLift (gridTree (offsetStep 157) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po163 : PLift (gridTree (offsetStep 163) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po167 : PLift (gridTree (offsetStep 167) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po173 : PLift (gridTree (offsetStep 173) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po179 : PLift (gridTree (offsetStep 179) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po181 : PLift (gridTree (offsetStep 181) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po191 : PLift (gridTree (offsetStep 191) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po193 : PLift (gridTree (offsetStep 193) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po197 : PLift (gridTree (offsetStep 197) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
-private def po199 : PLift (gridTree (offsetStep 199) 10 0 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 theorem checkedNeg {p : Nat} (hp : p ∈ smallPrimes) : negative p = (HardTail.denomWords p).2 := by
   simp only [smallPrimes, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals decide +kernel
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 theorem checkedZero {p : Nat} (hp : p ∈ smallPrimes) : offset (bases p) 0 = 0 := by
   simp only [smallPrimes, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals decide +kernel
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 theorem checkedNext {p q : Nat} (hp : p ∈ smallPrimes) (hq : q < 678) :
     offset (bases p) (q+1) = offset (bases p) q + GlobalRank.pop64 (wordPiece (negative p) (64*q) 64) := by
-  have checked : gridTree (offsetStep p) 10 0 = true := by
-    simp only [smallPrimes, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact po29.down
-    · exact po31.down
-    · exact po37.down
-    · exact po41.down
-    · exact po43.down
-    · exact po47.down
-    · exact po53.down
-    · exact po59.down
-    · exact po61.down
-    · exact po67.down
-    · exact po71.down
-    · exact po73.down
-    · exact po79.down
-    · exact po83.down
-    · exact po89.down
-    · exact po97.down
-    · exact po101.down
-    · exact po103.down
-    · exact po107.down
-    · exact po109.down
-    · exact po113.down
-    · exact po127.down
-    · exact po131.down
-    · exact po137.down
-    · exact po139.down
-    · exact po149.down
-    · exact po151.down
-    · exact po157.down
-    · exact po163.down
-    · exact po167.down
-    · exact po173.down
-    · exact po179.down
-    · exact po181.down
-    · exact po191.down
-    · exact po193.down
-    · exact po197.down
-    · exact po199.down
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hp
+  have checked : gridTree (offsetStep (smallPrimes[i]'hi)) 10 0 = true := by
+    have hq : i / 10 < 4 := by change i < 37 at hi; omega
+    have hr : i % 10 < 10 := Nat.mod_lt _ (by decide)
+    have eq : 10 * (i / 10) + i % 10 = i := Nat.div_add_mod _ _
+    have h1 : gridTree (offsetStep (smallPrimes.getD (10 * (i / 10) + i % 10) 0)) 10 0 = true := by
+      revert hr
+      generalize i / 10 = b at hq ⊢
+      interval_cases b
+      exacts [fun hr => po0.down ⟨_, hr⟩, fun hr => po1.down ⟨_, hr⟩, fun hr => po2.down ⟨_, hr⟩, fun hr => po3.down ⟨_, hr⟩]
+    rw [eq] at h1
+    simpa only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some] using h1
   have step := grid_index checked (d := q) (Nat.zero_le _) (by change q < 1024; omega)
   simpa only [offsetStep, if_pos hq, beq_iff_eq] using step
 
 
-set_option maxRecDepth 131072 in
-set_option maxHeartbeats 20000000 in
 theorem direct_weights : CheckedWeights where
   grid := fun hn => ⟨compact_prime_count _ hn, compact_prime_bit _ hn⟩
   word := fun hp => checkedNeg hp
@@ -5203,406 +2201,147 @@ theorem original_interval [FullLookup.CheckedWeights] (lo hi : ℕ) (v : ℤ)
 end Astra247824.SquareBand
 
 namespace Astra247824.FullLookup
-private def w14336 : ℕ := 0xbe64996df6258a6fc839097f2f6f0c00e0686041386f0457ac18317ad9
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c14336 : PLift (tilesMatch 4 29 8 14336 w14336 = true) := ⟨by decide +kernel⟩
-private theorem tile14336 : rowPrefix 14464 - rowPrefix 14336 = 3219293166 :=
-  checked_tiles 4 29 8 14336 w14336 c14336.down
-private def w14464 : ℕ := 0xbad4fc55d9b9416ee6668978655abbc927145e829906f607b6b7c17904
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c14464 : PLift (tilesMatch 4 29 8 14464 w14464 = true) := ⟨by decide +kernel⟩
-private theorem tile14464 : rowPrefix 14592 - rowPrefix 14464 = 3160389792 :=
-  checked_tiles 4 29 8 14464 w14464 c14464.down
-private def w14592 : ℕ := 0xb7755865bfdbef2e1c74357198942b918936dcb06256e73430f747b66a
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c14592 : PLift (tilesMatch 4 29 8 14592 w14592 = true) := ⟨by decide +kernel⟩
-private theorem tile14592 : rowPrefix 14720 - rowPrefix 14592 = 3102105879 :=
-  checked_tiles 4 29 8 14592 w14592 c14592.down
-private def w14720 : ℕ := 0xb46b68d5a6ad506d5497876b768ebb5f9a26db0ec12ada680c56e3c04d
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c14720 : PLift (tilesMatch 4 29 8 14720 w14720 = true) := ⟨by decide +kernel⟩
-private theorem tile14720 : rowPrefix 14848 - rowPrefix 14720 = 3049503823 :=
-  checked_tiles 4 29 8 14720 w14720 c14720.down
-private def w14848 : ℕ := 0xb0f143bd8aefb7ec69a61963ce03fb25211ad9659f86cd57b6567af871
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c14848 : PLift (tilesMatch 4 29 8 14848 w14848 = true) := ⟨by decide +kernel⟩
-private theorem tile14848 : rowPrefix 14976 - rowPrefix 14848 = 2990865114 :=
-  checked_tiles 4 29 8 14848 w14848 c14848.down
-private def w14976 : ℕ := 0xad9cf44d70882b2b9959a55d91d67af513cdd7d963f6c0a09b16120314
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c14976 : PLift (tilesMatch 4 29 8 14976 w14976 = true) := ⟨by decide +kernel⟩
-private theorem tile14976 : rowPrefix 15104 - rowPrefix 14976 = 2937262578 :=
-  checked_tiles 4 29 8 14976 w14976 c14976.down
-private def w15104 : ℕ := 0xaaa26e25575d63ead36fbd5786515ac1d7d9564464ceb3be63f5a95013
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c15104 : PLift (tilesMatch 4 29 8 15104 w15104 = true) := ⟨by decide +kernel⟩
-private theorem tile15104 : rowPrefix 15232 - rowPrefix 15104 = 2884627549 :=
-  checked_tiles 4 29 8 15104 w15104 c15104.down
-private def w15232 : ℕ := 0xa7d468d5419e6c6a183511518a1cfa917b8554b41ad6a73d0fb5479e03
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c15232 : PLift (tilesMatch 4 29 8 15232 w15232 = true) := ⟨by decide +kernel⟩
-private theorem tile15232 : rowPrefix 15360 - rowPrefix 15232 = 2834777953 :=
-  checked_tiles 4 29 8 15232 w15232 c15232.down
-private def w15360 : ℕ := 0xa51d514d2b74b6296c6b1d4bd2ccda66cc4e5364544a9c442b94ed364f
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c15360 : PLift (tilesMatch 4 29 8 15360 w15360 = true) := ⟨by decide +kernel⟩
-private theorem tile15360 : rowPrefix 15488 - rowPrefix 15360 = 2788877493 :=
-  checked_tiles 4 29 8 15360 w15360 c15360.down
-private def w15488 : ℕ := 0xa25e8c6d16384ba8c8380746e1965a3b2f6652080b7291523534934f6f
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c15488 : PLift (tilesMatch 4 29 8 15488 w15488 = true) := ⟨by decide +kernel⟩
-private theorem tile15488 : rowPrefix 15616 - rowPrefix 15488 = 2743937763 :=
-  checked_tiles 4 29 8 15488 w15488 c15488.down
-private def w15616 : ℕ := 0x9fd7397d010d76681ef73941bcf0da129a9ed0a9a17686c904743f8326
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c15616 : PLift (tilesMatch 4 29 8 15616 w15616 = true) := ⟨by decide +kernel⟩
-private theorem tile15616 : rowPrefix 15744 - rowPrefix 15616 = 2700071060 :=
-  checked_tiles 4 29 8 15616 w15616 c15616.down
-private def w15744 : ℕ := 0x9cbd7c9ce8bae92764c9db3bd3d7c9e25f4b4f407f8a7bbedbf3ebe0fa
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c15744 : PLift (tilesMatch 4 29 8 15744 w15744 = true) := ⟨by decide +kernel⟩
-private theorem tile15744 : rowPrefix 15872 - rowPrefix 15744 = 2651386865 :=
-  checked_tiles 4 29 8 15744 w15744 c15744.down
-private def w15872 : ℕ := 0x99a6e78cd03ad026a1c08b35a19449b2d510cdc200b6702ce4938bdd56
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c15872 : PLift (tilesMatch 4 29 8 15872 w15872 = true) := ⟨by decide +kernel⟩
-private theorem tile15872 : rowPrefix 16000 - rowPrefix 15872 = 2600743042 :=
-  checked_tiles 4 29 8 15872 w15872 c15872.down
-private def w16000 : ℕ := 0x9718295cbbfd58e5ed135b2fa71fd983ddf3cc2a0e2a62aa5c13238560
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c16000 : PLift (tilesMatch 4 29 8 16000 w16000 = true) := ⟨by decide +kernel⟩
-private theorem tile16000 : rowPrefix 16128 - rowPrefix 16000 = 2551123433 :=
-  checked_tiles 4 29 8 16000 w16000 c16000.down
-private def w16128 : ℕ := 0x9458f7c4a55e27a53e46a32a9466e95b7665cb1d19625a73e6b2d999fb
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c16128 : PLift (tilesMatch 4 29 8 16128 w16128 = true) := ⟨by decide +kernel⟩
-private theorem tile16128 : rowPrefix 16256 - rowPrefix 16128 = 2509532584 :=
-  checked_tiles 4 29 8 16128 w16128 c16128.down
-private def w16256 : ℕ := 0x918fca648e943a248faf41251f38492ef8c049a79e624e82e7f27f0431
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c16256 : PLift (tilesMatch 4 29 8 16256 w16256 = true) := ⟨by decide +kernel⟩
-private theorem tile16256 : rowPrefix 16384 - rowPrefix 16256 = 2462124512 :=
-  checked_tiles 4 29 8 16256 w16256 c16256.down
-private def w16384 : ℕ := 0x8c4762bc64cde9e34892e31ac7e738dbdb89c70e38ba39bf7c71dc909d8f1df9e47c02d1a3f61d732017d71907fd1a486c430e446ef6d22a0bf6
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c16384 : PLift (tilesMatch 4 29 16 16384 w16384 = true) := ⟨by decide +kernel⟩
-private theorem tile16384 : rowPrefix 16640 - rowPrefix 16384 = 4795900658 :=
-  checked_tiles 4 29 16 16384 w16384 c16384.down
-private def w16640 : ℕ := 0x8770533c3ef595a2124895115e08288ff906c49d1a36263f20313912148a16aa54534c63a2b158c315fab208b48b5bc5b981062ee8ae717da35d
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c16640 : PLift (tilesMatch 4 29 16 16640 w16640 = true) := ⟨by decide +kernel⟩
-private theorem tile16640 : rowPrefix 16896 - rowPrefix 16640 = 4627359577 :=
-  checked_tiles 4 29 16 16640 w16640 c16640.down
-private def w16896 : ℕ := 0x8225606414893620b9b9c50640af2836945ac1e9f87e10f7b13094d5318512b6042b6e3e6169dfdd0bf09c6861e95d432cb2861a9ef950df9efd
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c16896 : PLift (tilesMatch 4 29 16 16896 w16896 = true) := ⟨by decide +kernel⟩
-private theorem tile16896 : rowPrefix 17152 - rowPrefix 16896 = 4452487637 :=
-  checked_tiles 4 29 16 16896 w16896 c16896.down
-private def w17152 : ℕ := 0x7e485fabf4243adfb31a12fdef9127f11f08bfb19c0dfe5e994ffad304802428ac015c2ee01ea033018bd1c8110778c0b2fd2206fb33103d5f57
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c17152 : PLift (tilesMatch 4 29 16 17152 w17152 = true) := ⟨by decide +kernel⟩
-private theorem tile17152 : rowPrefix 17408 - rowPrefix 17152 = 4295268874 :=
-  checked_tiles 4 29 16 17152 w17152 c17152.down
-private def w17408 : ℕ := 0xf3e5af4f431644f506776f5b71e7f62c29ff6a41eef6c180bf767ec9f7e1d73f869511f8d4e3bf950d69f9b5016f9fa451fab31c5fb86c71
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c17408 : PLift (tilesMatch 4 28 16 17408 w17408 = true) := ⟨by decide +kernel⟩
-private theorem tile17408 : rowPrefix 17664 - rowPrefix 17408 = 4154623675 :=
-  checked_tiles 4 28 16 17408 w17408 c17408.down
-private def w17664 : ℕ := 0xeb20ebcebd3759ec8b971ed31d94ed85271ee58109eead1e0ef704b7efcc8daefc925af02dd94f0f8e2af1d1e86f249108f2bea01f387042
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c17664 : PLift (tilesMatch 4 28 16 17664 w17664 = true) := ⟨by decide +kernel⟩
-private theorem tile17664 : rowPrefix 17920 - rowPrefix 17664 = 4015822830 :=
-  checked_tiles 4 28 16 17664 w17664 c17664.down
-private def w17920 : ℕ := 0xe1377f6e1d6a92e277562e2fde4fe396f39e406face47872ce51d5f6e5da772e634f4ae6b91dde7896c9e85165de8f9d71e950684ea04d3d
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c17920 : PLift (tilesMatch 4 28 16 17920 w17920 = true) := ⟨by decide +kernel⟩
-private theorem tile17920 : rowPrefix 18176 - rowPrefix 17920 = 3851065649 :=
-  checked_tiles 4 28 16 17920 w17920 c17920.down
-private def w18176 : ℕ := 0xd7fa2afd87d08cd8e5680d978b14da3883dda926b1db36999dbb6f0adc3dc2ddccddc0dd6b309de53d53df14741dfb9d1edff4389e07a70a
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c18176 : PLift (tilesMatch 4 28 16 18176 w18176 = true) := ⟨by decide +kernel⟩
-private theorem tile18176 : rowPrefix 18432 - rowPrefix 18176 = 3693696411 :=
-  checked_tiles 4 28 16 18176 w18176 c18176.down
-private def w18432 : ℕ := 0xd0f22a0d183e7dd1db2a5d248280d2f1188d38f6bcd403e5ad46192dd49e4eed518c3fd567d02d5c49c2d6146fad664240d6ed866d752928
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c18432 : PLift (tilesMatch 4 28 16 18432 w18432 = true) := ⟨by decide +kernel⟩
-private theorem tile18432 : rowPrefix 18688 - rowPrefix 18432 = 3562125510 :=
-  checked_tiles 4 28 16 18432 w18432 c18432.down
-private def w18688 : ℕ := 0xc782877c814a1cc8becf3c966a34c99e266ca287d0cae5eadcbd4a84cc92b1fcd2ee7dcdba847ce1ce7fcea76d6cf1a216cfb9ba8d0481c9
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c18688 : PLift (tilesMatch 4 28 16 18688 w18688 = true) := ⟨by decide +kernel⟩
-private theorem tile18688 : rowPrefix 18944 - rowPrefix 18688 = 3422135264 :=
-  checked_tiles 4 28 16 18688 w18688 c18688.down
-private def w18944 : ℕ := 0xc11dd99c18db0ac247b46c274ebdc2a1359c3173e8c39db6fc434d12c48f340c505992c58b04ec5d7476c60ea26c65fb22c6a5b34c72c20c
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c18944 : PLift (tilesMatch 4 28 16 18944 w18944 = true) := ⟨by decide +kernel⟩
-private theorem tile18944 : rowPrefix 19200 - rowPrefix 18944 = 3292702342 :=
-  checked_tiles 4 28 16 18944 w18944 c18944.down
-private def w19200 : ℕ := 0xb84fdc5b8c51dfb9557b6b9e8101ba7a5e4bb15d6ebb88c3abc18464bcdbd38bcf8dd3bd60ef2bdfc433bed0310bf547bdbfe866ec08ade9
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c19200 : PLift (tilesMatch 4 28 16 19200 w19200 = true) := ⟨by decide +kernel⟩
-private theorem tile19200 : rowPrefix 19456 - rowPrefix 19200 = 3159677343 :=
-  checked_tiles 4 28 16 19200 w19200 c19200.down
-private def w19456 : ℕ := 0xb1cbe58b1d5633b2403d7b2b2c2ab2fbd62b340e76b3787e8b3d3350b4461d4b4ab358b4fc67eb52e6aeb5d73dfb69b507b75a327b7acdf1
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c19456 : PLift (tilesMatch 4 28 16 19456 w19456 = true) := ⟨by decide +kernel⟩
-private theorem tile19456 : rowPrefix 19712 - rowPrefix 19456 = 3024824306 :=
-  checked_tiles 4 28 16 19456 w19456 c19456.down
-private def w19712 : ℕ := 0xaaa5b9bab0a2b2ab74d23abc752bac27c8eacb7417ad5be74adda13bae758b0aeea893af61efdaf7a9e0afd38cfb038165b0cc01db1838bf
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c19712 : PLift (tilesMatch 4 28 16 19712 w19712 = true) := ⟨by decide +kernel⟩
-private theorem tile19712 : rowPrefix 19968 - rowPrefix 19712 = 2918813215 :=
-  checked_tiles 4 28 16 19712 w19712 c19712.down
-private def w19968 : ℕ := 0xa2b66d8a306a77a3cf02ba43af5fa4b46dfa537962a5bd106a614481a69788ca7135f1a778458a7be6e4a862a73a8e6b8ba98bb2baa1c3d5
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c19968 : PLift (tilesMatch 4 28 16 19968 w19968 = true) := ⟨by decide +kernel⟩
-private theorem tile19968 : rowPrefix 20224 - rowPrefix 19968 = 2790618456 :=
-  checked_tiles 4 28 16 19968 w19968 c19968.down
-private def w20224 : ℕ := 0x9b13f979b8b8909c0563c9c969989d404719da2def9e453069ed5fab9f9c0a6a013306a053295a0bd036a0ffed2a171636a1dbd06a246584
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c20224 : PLift (tilesMatch 4 28 16 20224 w20224 = true) := ⟨by decide +kernel⟩
-private theorem tile20224 : rowPrefix 20480 - rowPrefix 20224 = 2666056469 :=
-  checked_tiles 4 28 16 20224 w20224 c20224.down
-private def w20480 : ℕ := 0x94c1090950d68a9551bc09593d6f9608a9b9687ab8970796597939f1980e7e998cc6e698e5a89993640099a126699ed6029a7111d9ae1334
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c20480 : PLift (tilesMatch 4 28 16 20480 w20480 = true) := ⟨by decide +kernel⟩
-private theorem tile20480 : rowPrefix 20736 - rowPrefix 20480 = 2545644291 :=
-  checked_tiles 4 28 16 20480 w20480 c20480.down
-private def w20736 : ℕ := 0x8df04f48e522be8ed2d9e8f46c9c8faee3f8fcce7f90281c6902d962908e66391359eb91d9c1c928fc319322fda93acb0293f8c9f945532d
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c20736 : PLift (tilesMatch 4 28 16 20736 w20736 = true) := ⟨by decide +kernel⟩
-private theorem tile20736 : rowPrefix 20992 - rowPrefix 20736 = 2432142613 :=
-  checked_tiles 4 28 16 20736 w20736 c20736.down
-private def w20992 : ℕ := 0x877201687e2182888d523894624689a524e89db8d08a22ed98a859268ae7ba18b4761e8bb1de88c0b8a78c8eb278ceb3bd8d7561b8d9ce74
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c20992 : PLift (tilesMatch 4 28 16 20992 w20992 = true) := ⟨by decide +kernel⟩
-private theorem tile20992 : rowPrefix 21248 - rowPrefix 20992 = 2327615455 :=
-  checked_tiles 4 28 16 20992 w20992 c20992.down
-private def w21248 : ℕ := 0x8151a638198c5f81f9830828b8ef82f7310831a05f838326284342e1846fca2849c0d4850588e8588dac862b50f86bb48b86d2cee870e7d2
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c21248 : PLift (tilesMatch 4 28 16 21248 w21248 = true) := ⟨by decide +kernel⟩
-private theorem tile21248 : rowPrefix 21504 - rowPrefix 21248 = 2218369693 :=
-  checked_tiles 4 28 16 21248 w21248 c21248.down
-private def w21504 : ℕ := 0x7a712fb7af1a747b7437f7c087d47c7c3207cdd7227d3718b7dbb3ec7e1cfb27e6d92b7eb6b0e7f18ca27f83d1b7fe38c2804cce480ccc8d
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c21504 : PLift (tilesMatch 4 28 16 21504 w21504 = true) := ⟨by decide +kernel⟩
-private theorem tile21504 : rowPrefix 21760 - rowPrefix 21504 = 2109761622 :=
-  checked_tiles 4 28 16 21504 w21504 c21504.down
-private def w21760 : ℕ := 0xec3f301d97368bb5f00677154abeeb991fde29ab3bc991177ba352efd4bdde13f0bbc63e5c78d1c39f245661e5dad0fceeee17a2cc15
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c21760 : PLift (tilesMatch 4 27 16 21760 w21760 = true) := ⟨by decide +kernel⟩
-private theorem tile21760 : rowPrefix 22016 - rowPrefix 21760 = 2014298079 :=
-  checked_tiles 4 27 16 21760 w21760 c21760.down
-private def w22016 : ℕ := 0xe1531d3c52851f8bf6ae71b7c61e424a2dc9e99db96dec8734753fe779bebd04f533a1d9aef483012e9816b5d4117f7ab2b3ef5999d5
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c22016 : PLift (tilesMatch 4 27 16 22016 w22016 = true) := ⟨by decide +kernel⟩
-private theorem tile22016 : rowPrefix 22272 - rowPrefix 22016 = 1934807713 :=
-  checked_tiles 4 27 16 22016 w22016 c22016.down
-private def w22272 : ℕ := 0xd5f22dbae0842b5f86a8ec971d0da0bd23b5fdf7f6d4fbc6db7992dbd35d9b93f1077625aaef125c3de96fd7bde2a937ddd0b703b6d7
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c22272 : PLift (tilesMatch 4 27 16 22272 w22272 = true) := ⟨by decide +kernel⟩
-private theorem tile22272 : rowPrefix 22528 - rowPrefix 22272 = 1843092691 :=
-  checked_tiles 4 27 16 22272 w22272 c22272.down
-private def w22528 : ℕ := 0xcaaf30b96da34f309dbbe6643d9cda13f19cadf033afadbe7d7facd04acd9a25d5634823f7696ece4d3372cda83757353e0a9eab6aae
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c22528 : PLift (tilesMatch 4 27 16 22528 w22528 = true) := ⟨by decide +kernel⟩
-private theorem tile22528 : rowPrefix 22784 - rowPrefix 22528 = 1745640476 :=
-  checked_tiles 4 27 16 22528 w22528 c22528.down
-private def w22784 : ℕ := 0xc0fc1af83b0b630bc016e1ee775c409447895ea031404cde2d8a56c6644a18dd46531d06e7e3df495c87c48f921a72325e165e50b9fb
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c22784 : PLift (tilesMatch 4 27 16 22784 w22784 = true) := ⟨by decide +kernel⟩
-private theorem tile22784 : rowPrefix 23040 - rowPrefix 22784 = 1660134146 :=
-  checked_tiles 4 27 16 22784 w22784 c22784.down
-private def w23040 : ℕ := 0xb6c9def6ee09baddfd56dbe8043b8d97cf73c4486eaab825d80b0abb42a4377416e6ede424de405d5bd57af77c72342fb20335fd8a89
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c23040 : PLift (tilesMatch 4 27 16 23040 w23040 = true) := ⟨by decide +kernel⟩
-private theorem tile23040 : rowPrefix 23296 - rowPrefix 23040 = 1568064925 :=
-  checked_tiles 4 27 16 23040 w23040 c23040.down
-private def w23296 : ℕ := 0xac204bd59327c2b35e5256d371eae3dffd5cb115abc0aedd7da475b01d8a16145a2ac5ff8559262f3b3401cd676842ed2ad765b010cc
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c23296 : PLift (tilesMatch 4 27 16 23296 w23296 = true) := ⟨by decide +kernel⟩
-private theorem tile23296 : rowPrefix 23552 - rowPrefix 23296 = 1478861108 :=
-  checked_tiles 4 27 16 23296 w23296 c23296.down
-private def w23552 : ℕ := 0xa0cf2a342c5536891026d1b7111a448f8d48e1a8a960568530f7c1a6d53394e44c229e22a2d439f4da8e79d15419a8eaac5b455c6f49
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c23552 : PLift (tilesMatch 4 27 16 23552 w23552 = true) := ⟨by decide +kernel⟩
-private theorem tile23552 : rowPrefix 23808 - rowPrefix 23552 = 1394290791 :=
-  checked_tiles 4 27 16 23552 w23552 c23552.down
-private def w23808 : ℕ := 0x97bb817301fd9661a3864c8f51299e2fbb34e91d26c1be2cdc57f19c7b03d3a06aaa7490304ee477d9e4ee093d844727e497cd0234c9
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c23808 : PLift (tilesMatch 4 27 16 23808 w23808 = true) := ⟨by decide +kernel⟩
-private theorem tile23808 : rowPrefix 24064 - rowPrefix 23808 = 1307348508 :=
-  checked_tiles 4 27 16 23808 w23808 c23808.down
-private def w24064 : ℕ := 0x8ee89931e1184a3efd06c84af2e90d212f220c60644629ec8d49c99251be525614e24d5ecec9f4fd59486c192a52d6e58f3a3cb7cf44
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c24064 : PLift (tilesMatch 4 27 16 24064 w24064 = true) := ⟨by decide +kernel⟩
-private theorem tile24064 : rowPrefix 24320 - rowPrefix 24064 = 1227906498 :=
-  checked_tiles 4 27 16 24064 w24064 c24064.down
-private def w24320 : ℕ := 0x86221730de6b161eb414c42264388daa3d12d469e269c6345083838acf6b916d147e306c89462c3668c94a491a3afee36c3a6c738f67
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c24320 : PLift (tilesMatch 4 27 16 24320 w24320 = true) := ⟨by decide +kernel⟩
-private theorem tile24320 : rowPrefix 24576 - rowPrefix 24320 = 1161568702 :=
-  checked_tiles 4 27 16 24320 w24320 c24320.down
-private def w24576 : ℕ := 0x7ba1f70f90f54df3aba0bed22c57e54adcfe16691fe634c402761c80f60e70288e860793e4c13ec55830324f07b4b1612492942c240d
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c24576 : PLift (tilesMatch 4 27 16 24576 w24576 = true) := ⟨by decide +kernel⟩
-private theorem tile24576 : rowPrefix 24832 - rowPrefix 24576 = 1077710164 :=
-  checked_tiles 4 27 16 24576 w24576 c24576.down
-private def w24832 : ℕ := 0xe46cf93943fa0e637c2f9cdb40e85026bab1a96ec5854fb3f6cdeebea1fbfeaf8f0915d3c5108cf1ecd97cb6cc9f414973d72069
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c24832 : PLift (tilesMatch 4 26 16 24832 w24832 = true) := ⟨by decide +kernel⟩
-private theorem tile24832 : rowPrefix 25088 - rowPrefix 24832 = 994717585 :=
-  checked_tiles 4 26 16 24832 w24832 c24832.down
-private def w25088 : ℕ := 0xd5536df596505d6fd96b5e31cbd88dc0f6574f1da7b2676bdd4bdbb37f7759522de435ab7ed0e6e1a82638a2034e38763b8ea535
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c25088 : PLift (tilesMatch 4 26 16 25088 w25088 = true) := ⟨by decide +kernel⟩
-private theorem tile25088 : rowPrefix 25344 - rowPrefix 25088 = 923801015 :=
-  checked_tiles 4 26 16 25088 w25088 c25088.down
-private def w25344 : ℕ := 0xc4cb3b7147188c613ccf1cda53c801973240c91caef81733325ecd6a2673561a1cd8fba73c415dd1052ef48b3c6d2e0e6b4fa7ce
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c25344 : PLift (tilesMatch 4 26 16 25344 w25344 = true) := ⟨by decide +kernel⟩
-private theorem tile25344 : rowPrefix 25600 - rowPrefix 25344 = 855984564 :=
-  checked_tiles 4 26 16 25344 w25344 c25344.down
-private def w25600 : ℕ := 0xb273cd2cdabb1b46ffead6eeacb735d92e0d8f3b9f1bb6ec9f73bb9c66af2c8a5bdc4432fb88dabf939e3011825c1249a70cf596
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c25600 : PLift (tilesMatch 4 26 16 25600 w25600 = true) := ⟨by decide +kernel⟩
-private theorem tile25600 : rowPrefix 25856 - rowPrefix 25600 = 783745795 :=
-  checked_tiles 4 26 16 25600 w25600 c25600.down
-private def w25856 : ℕ := 0x9fa9cda80592ea1081ba890543a38541a90f436a55aa7298f792a81f52aa6e17aab63c0ab1ba77ada2242be7d67b028f8ac5cf61
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c25856 : PLift (tilesMatch 4 26 16 25856 w25856 = true) := ⟨by decide +kernel⟩
-private theorem tile25856 : rowPrefix 26112 - rowPrefix 25856 = 704361206 :=
-  checked_tiles 4 26 16 25856 w25856 c25856.down
-private def w26112 : ℕ := 0x9140da648f1b892bdcbe4e8c8c94bd1de5661d79837ffa635c6d994550e682b9f9aaf7926df22d9b36fca746f1d9dfd64a79a0e2
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c26112 : PLift (tilesMatch 4 26 16 26112 w26112 = true) := ⟨by decide +kernel⟩
-private theorem tile26112 : rowPrefix 26368 - rowPrefix 26112 = 638443019 :=
-  checked_tiles 4 26 16 26112 w26112 c26112.down
-private def w26368 : ℕ := 0x7f3b151ff10f780e98860a4f4484720d216e2cb8718b3e1e5aa888c2ab623a7bb8907ad62934578c2cace373f938fcd22e436c80
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c26368 : PLift (tilesMatch 4 26 16 26368 w26368 = true) := ⟨by decide +kernel⟩
-private theorem tile26368 : rowPrefix 26624 - rowPrefix 26368 = 569111531 :=
-  checked_tiles 4 26 16 26368 w26368 c26368.down
-private def w26624 : ℕ := 0xe02b3ff189327941e4bcd2950e83da2f51c607b1fbc5ddca4ef027f3f8b74bbca01fde65f7df4fd6c7b7eeefe9141ff63c7b
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c26624 : PLift (tilesMatch 4 25 16 26624 w26624 = true) := ⟨by decide +kernel⟩
-private theorem tile26624 : rowPrefix 26880 - rowPrefix 26624 = 499823456 :=
-  checked_tiles 4 25 16 26624 w26624 c26624.down
-private def w26880 : ℕ := 0xc061a16125bb31056ad8bd2c9c6b368e41be1b26949b97a1b1cdaf21e83fb1f4cfda9a9e386d802346d02a7f72bfb5bf7363
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c26880 : PLift (tilesMatch 4 25 16 26880 w26880 = true) := ⟨by decide +kernel⟩
-private theorem tile26880 : rowPrefix 27136 - rowPrefix 26880 = 432782410 :=
-  checked_tiles 4 25 16 26880 w26880 c26880.down
-private def w27136 : ℕ := 0xa037bbd15703e964525510e59ab7f1d5686efab730c55fa16ab20de15a28db2de37096fce48b7e1a45c91cfaf4516b7cd47f
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c27136 : PLift (tilesMatch 4 25 16 27136 w27136 = true) := ⟨by decide +kernel⟩
-private theorem tile27136 : rowPrefix 27392 - rowPrefix 27136 = 370344169 :=
-  checked_tiles 4 25 16 27136 w27136 c27136.down
-private def w27392 : ℕ := 0x7fe12b402fcea065d1709401788eae9c580be22ec1cf1b97ea8fd6134938b964edc252a048f977d2ecd7abae72c23d3d2862
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c27392 : PLift (tilesMatch 4 25 16 27392 w27392 = true) := ⟨by decide +kernel⟩
-private theorem tile27392 : rowPrefix 27648 - rowPrefix 27392 = 299446850 :=
-  checked_tiles 4 25 16 27392 w27392 c27392.down
-private def w27648 : ℕ := 0xb552c6bc28fdc2a82bc50bc4c9c498cdbff0d204c4d5ced7dcd1a5e1dbeee53cb4ea0433ea9b9df35d68f62322fa7746
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c27648 : PLift (tilesMatch 4 24 16 27648 w27648 = true) := ⟨by decide +kernel⟩
-private theorem tile27648 : rowPrefix 27904 - rowPrefix 27648 = 227871164 :=
-  checked_tiles 4 24 16 27648 w27648 c27648.down
-private def w27904 : ℕ := 0x7d7d2484ae5c8aa1948c30529154fa9959ba9d0c37a191cba45c9da607e8a67fd2a993d5ad8501aeb9e0afaa66b2e5c9
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c27904 : PLift (tilesMatch 4 24 16 27904 w27904 = true) := ⟨by decide +kernel⟩
-private theorem tile27904 : rowPrefix 28160 - rowPrefix 27904 = 165384536 :=
-  checked_tiles 4 24 16 27904 w27904 c27904.down
-private def w28160 : ℕ := 0x9d237153add2cfe9adb4727b3e0a96c882eea650e07d57c25ec194254752592ef4955e237a5cd644fbed06f8692c
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c28160 : PLift (tilesMatch 4 23 16 28160 w28160 = true) := ⟨by decide +kernel⟩
-private theorem tile28160 : rowPrefix 28416 - rowPrefix 28160 = 104866600 :=
-  checked_tiles 4 23 16 28160 w28160 c28160.down
-private def w28416 : ℕ := 0x1ec0504fb9a4bdbfb1a32963b34a4842e8d1a0dfa6fc8259ec3cc4b13daf054b790dc73a1690eb0624ce59ccb6f9
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c28416 : PLift (tilesMatch 4 23 16 28416 w28416 = true) := ⟨by decide +kernel⟩
-private theorem tile28416 : rowPrefix 28672 - rowPrefix 28416 = 45973949 :=
-  checked_tiles 4 23 16 28416 w28416 c28416.down
-private def w28672 : ℕ := 0x26526586756579194864
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c28672 : PLift (tilesMatch 4 20 4 28672 w28672 = true) := ⟨by decide +kernel⟩
-private theorem tile28672 : rowPrefix 28736 - rowPrefix 28672 = 1543056 :=
-  checked_tiles 4 20 4 28672 w28672 c28672.down
-private def w28736 : ℕ := 0x0
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 24000000 in
-private def c28736 : PLift (tilesMatch 2 1 1 28736 w28736 = true) := ⟨by decide +kernel⟩
-private theorem tile28736 : rowPrefix 28740 - rowPrefix 28736 = 0 :=
-  checked_tiles 2 1 1 28736 w28736 c28736.down
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 10000000 in
+private def tk (d w c s hi : ℕ) (v : ℕ) (val : ℤ)
+    (hs : 14336 ≤ s := by decide)
+    (hhi : s + c * 2 ^ d = hi := by decide)
+    (hval : (tileSum w c v : ℤ) = val := by decide +kernel)
+    (h : tilesMatch d w c s v = true := by decide +kernel) :
+    PLift (rowPrefix hi - rowPrefix s = val) :=
+  ⟨by rw [← hhi, ← hval]; exact checked_tiles d w c s v hs h⟩
+set_option maxHeartbeats 0 in
+private def t0 := tk 4 29 8 14336 14464 0xbe64996df6258a6fc839097f2f6f0c00e0686041386f0457ac18317ad9 3219293166
+set_option maxHeartbeats 0 in
+private def t1 := tk 4 29 8 14464 14592 0xbad4fc55d9b9416ee6668978655abbc927145e829906f607b6b7c17904 3160389792
+set_option maxHeartbeats 0 in
+private def t2 := tk 4 29 8 14592 14720 0xb7755865bfdbef2e1c74357198942b918936dcb06256e73430f747b66a 3102105879
+set_option maxHeartbeats 0 in
+private def t3 := tk 4 29 8 14720 14848 0xb46b68d5a6ad506d5497876b768ebb5f9a26db0ec12ada680c56e3c04d 3049503823
+set_option maxHeartbeats 0 in
+private def t4 := tk 4 29 8 14848 14976 0xb0f143bd8aefb7ec69a61963ce03fb25211ad9659f86cd57b6567af871 2990865114
+set_option maxHeartbeats 0 in
+private def t5 := tk 4 29 8 14976 15104 0xad9cf44d70882b2b9959a55d91d67af513cdd7d963f6c0a09b16120314 2937262578
+set_option maxHeartbeats 0 in
+private def t6 := tk 4 29 8 15104 15232 0xaaa26e25575d63ead36fbd5786515ac1d7d9564464ceb3be63f5a95013 2884627549
+set_option maxHeartbeats 0 in
+private def t7 := tk 4 29 8 15232 15360 0xa7d468d5419e6c6a183511518a1cfa917b8554b41ad6a73d0fb5479e03 2834777953
+set_option maxHeartbeats 0 in
+private def t8 := tk 4 29 8 15360 15488 0xa51d514d2b74b6296c6b1d4bd2ccda66cc4e5364544a9c442b94ed364f 2788877493
+set_option maxHeartbeats 0 in
+private def t9 := tk 4 29 8 15488 15616 0xa25e8c6d16384ba8c8380746e1965a3b2f6652080b7291523534934f6f 2743937763
+set_option maxHeartbeats 0 in
+private def t10 := tk 4 29 8 15616 15744 0x9fd7397d010d76681ef73941bcf0da129a9ed0a9a17686c904743f8326 2700071060
+set_option maxHeartbeats 0 in
+private def t11 := tk 4 29 8 15744 15872 0x9cbd7c9ce8bae92764c9db3bd3d7c9e25f4b4f407f8a7bbedbf3ebe0fa 2651386865
+set_option maxHeartbeats 0 in
+private def t12 := tk 4 29 8 15872 16000 0x99a6e78cd03ad026a1c08b35a19449b2d510cdc200b6702ce4938bdd56 2600743042
+set_option maxHeartbeats 0 in
+private def t13 := tk 4 29 8 16000 16128 0x9718295cbbfd58e5ed135b2fa71fd983ddf3cc2a0e2a62aa5c13238560 2551123433
+set_option maxHeartbeats 0 in
+private def t14 := tk 4 29 8 16128 16256 0x9458f7c4a55e27a53e46a32a9466e95b7665cb1d19625a73e6b2d999fb 2509532584
+set_option maxHeartbeats 0 in
+private def t15 := tk 4 29 8 16256 16384 0x918fca648e943a248faf41251f38492ef8c049a79e624e82e7f27f0431 2462124512
+set_option maxHeartbeats 0 in
+private def t16 := tk 4 29 16 16384 16640 0x8c4762bc64cde9e34892e31ac7e738dbdb89c70e38ba39bf7c71dc909d8f1df9e47c02d1a3f61d732017d71907fd1a486c430e446ef6d22a0bf6 4795900658
+set_option maxHeartbeats 0 in
+private def t17 := tk 4 29 16 16640 16896 0x8770533c3ef595a2124895115e08288ff906c49d1a36263f20313912148a16aa54534c63a2b158c315fab208b48b5bc5b981062ee8ae717da35d 4627359577
+set_option maxHeartbeats 0 in
+private def t18 := tk 4 29 16 16896 17152 0x8225606414893620b9b9c50640af2836945ac1e9f87e10f7b13094d5318512b6042b6e3e6169dfdd0bf09c6861e95d432cb2861a9ef950df9efd 4452487637
+set_option maxHeartbeats 0 in
+private def t19 := tk 4 29 16 17152 17408 0x7e485fabf4243adfb31a12fdef9127f11f08bfb19c0dfe5e994ffad304802428ac015c2ee01ea033018bd1c8110778c0b2fd2206fb33103d5f57 4295268874
+set_option maxHeartbeats 0 in
+private def t20 := tk 4 28 16 17408 17664 0xf3e5af4f431644f506776f5b71e7f62c29ff6a41eef6c180bf767ec9f7e1d73f869511f8d4e3bf950d69f9b5016f9fa451fab31c5fb86c71 4154623675
+set_option maxHeartbeats 0 in
+private def t21 := tk 4 28 16 17664 17920 0xeb20ebcebd3759ec8b971ed31d94ed85271ee58109eead1e0ef704b7efcc8daefc925af02dd94f0f8e2af1d1e86f249108f2bea01f387042 4015822830
+set_option maxHeartbeats 0 in
+private def t22 := tk 4 28 16 17920 18176 0xe1377f6e1d6a92e277562e2fde4fe396f39e406face47872ce51d5f6e5da772e634f4ae6b91dde7896c9e85165de8f9d71e950684ea04d3d 3851065649
+set_option maxHeartbeats 0 in
+private def t23 := tk 4 28 16 18176 18432 0xd7fa2afd87d08cd8e5680d978b14da3883dda926b1db36999dbb6f0adc3dc2ddccddc0dd6b309de53d53df14741dfb9d1edff4389e07a70a 3693696411
+set_option maxHeartbeats 0 in
+private def t24 := tk 4 28 16 18432 18688 0xd0f22a0d183e7dd1db2a5d248280d2f1188d38f6bcd403e5ad46192dd49e4eed518c3fd567d02d5c49c2d6146fad664240d6ed866d752928 3562125510
+set_option maxHeartbeats 0 in
+private def t25 := tk 4 28 16 18688 18944 0xc782877c814a1cc8becf3c966a34c99e266ca287d0cae5eadcbd4a84cc92b1fcd2ee7dcdba847ce1ce7fcea76d6cf1a216cfb9ba8d0481c9 3422135264
+set_option maxHeartbeats 0 in
+private def t26 := tk 4 28 16 18944 19200 0xc11dd99c18db0ac247b46c274ebdc2a1359c3173e8c39db6fc434d12c48f340c505992c58b04ec5d7476c60ea26c65fb22c6a5b34c72c20c 3292702342
+set_option maxHeartbeats 0 in
+private def t27 := tk 4 28 16 19200 19456 0xb84fdc5b8c51dfb9557b6b9e8101ba7a5e4bb15d6ebb88c3abc18464bcdbd38bcf8dd3bd60ef2bdfc433bed0310bf547bdbfe866ec08ade9 3159677343
+set_option maxHeartbeats 0 in
+private def t28 := tk 4 28 16 19456 19712 0xb1cbe58b1d5633b2403d7b2b2c2ab2fbd62b340e76b3787e8b3d3350b4461d4b4ab358b4fc67eb52e6aeb5d73dfb69b507b75a327b7acdf1 3024824306
+set_option maxHeartbeats 0 in
+private def t29 := tk 4 28 16 19712 19968 0xaaa5b9bab0a2b2ab74d23abc752bac27c8eacb7417ad5be74adda13bae758b0aeea893af61efdaf7a9e0afd38cfb038165b0cc01db1838bf 2918813215
+set_option maxHeartbeats 0 in
+private def t30 := tk 4 28 16 19968 20224 0xa2b66d8a306a77a3cf02ba43af5fa4b46dfa537962a5bd106a614481a69788ca7135f1a778458a7be6e4a862a73a8e6b8ba98bb2baa1c3d5 2790618456
+set_option maxHeartbeats 0 in
+private def t31 := tk 4 28 16 20224 20480 0x9b13f979b8b8909c0563c9c969989d404719da2def9e453069ed5fab9f9c0a6a013306a053295a0bd036a0ffed2a171636a1dbd06a246584 2666056469
+set_option maxHeartbeats 0 in
+private def t32 := tk 4 28 16 20480 20736 0x94c1090950d68a9551bc09593d6f9608a9b9687ab8970796597939f1980e7e998cc6e698e5a89993640099a126699ed6029a7111d9ae1334 2545644291
+set_option maxHeartbeats 0 in
+private def t33 := tk 4 28 16 20736 20992 0x8df04f48e522be8ed2d9e8f46c9c8faee3f8fcce7f90281c6902d962908e66391359eb91d9c1c928fc319322fda93acb0293f8c9f945532d 2432142613
+set_option maxHeartbeats 0 in
+private def t34 := tk 4 28 16 20992 21248 0x877201687e2182888d523894624689a524e89db8d08a22ed98a859268ae7ba18b4761e8bb1de88c0b8a78c8eb278ceb3bd8d7561b8d9ce74 2327615455
+set_option maxHeartbeats 0 in
+private def t35 := tk 4 28 16 21248 21504 0x8151a638198c5f81f9830828b8ef82f7310831a05f838326284342e1846fca2849c0d4850588e8588dac862b50f86bb48b86d2cee870e7d2 2218369693
+set_option maxHeartbeats 0 in
+private def t36 := tk 4 28 16 21504 21760 0x7a712fb7af1a747b7437f7c087d47c7c3207cdd7227d3718b7dbb3ec7e1cfb27e6d92b7eb6b0e7f18ca27f83d1b7fe38c2804cce480ccc8d 2109761622
+set_option maxHeartbeats 0 in
+private def t37 := tk 4 27 16 21760 22016 0xec3f301d97368bb5f00677154abeeb991fde29ab3bc991177ba352efd4bdde13f0bbc63e5c78d1c39f245661e5dad0fceeee17a2cc15 2014298079
+set_option maxHeartbeats 0 in
+private def t38 := tk 4 27 16 22016 22272 0xe1531d3c52851f8bf6ae71b7c61e424a2dc9e99db96dec8734753fe779bebd04f533a1d9aef483012e9816b5d4117f7ab2b3ef5999d5 1934807713
+set_option maxHeartbeats 0 in
+private def t39 := tk 4 27 16 22272 22528 0xd5f22dbae0842b5f86a8ec971d0da0bd23b5fdf7f6d4fbc6db7992dbd35d9b93f1077625aaef125c3de96fd7bde2a937ddd0b703b6d7 1843092691
+set_option maxHeartbeats 0 in
+private def t40 := tk 4 27 16 22528 22784 0xcaaf30b96da34f309dbbe6643d9cda13f19cadf033afadbe7d7facd04acd9a25d5634823f7696ece4d3372cda83757353e0a9eab6aae 1745640476
+set_option maxHeartbeats 0 in
+private def t41 := tk 4 27 16 22784 23040 0xc0fc1af83b0b630bc016e1ee775c409447895ea031404cde2d8a56c6644a18dd46531d06e7e3df495c87c48f921a72325e165e50b9fb 1660134146
+set_option maxHeartbeats 0 in
+private def t42 := tk 4 27 16 23040 23296 0xb6c9def6ee09baddfd56dbe8043b8d97cf73c4486eaab825d80b0abb42a4377416e6ede424de405d5bd57af77c72342fb20335fd8a89 1568064925
+set_option maxHeartbeats 0 in
+private def t43 := tk 4 27 16 23296 23552 0xac204bd59327c2b35e5256d371eae3dffd5cb115abc0aedd7da475b01d8a16145a2ac5ff8559262f3b3401cd676842ed2ad765b010cc 1478861108
+set_option maxHeartbeats 0 in
+private def t44 := tk 4 27 16 23552 23808 0xa0cf2a342c5536891026d1b7111a448f8d48e1a8a960568530f7c1a6d53394e44c229e22a2d439f4da8e79d15419a8eaac5b455c6f49 1394290791
+set_option maxHeartbeats 0 in
+private def t45 := tk 4 27 16 23808 24064 0x97bb817301fd9661a3864c8f51299e2fbb34e91d26c1be2cdc57f19c7b03d3a06aaa7490304ee477d9e4ee093d844727e497cd0234c9 1307348508
+set_option maxHeartbeats 0 in
+private def t46 := tk 4 27 16 24064 24320 0x8ee89931e1184a3efd06c84af2e90d212f220c60644629ec8d49c99251be525614e24d5ecec9f4fd59486c192a52d6e58f3a3cb7cf44 1227906498
+set_option maxHeartbeats 0 in
+private def t47 := tk 4 27 16 24320 24576 0x86221730de6b161eb414c42264388daa3d12d469e269c6345083838acf6b916d147e306c89462c3668c94a491a3afee36c3a6c738f67 1161568702
+set_option maxHeartbeats 0 in
+private def t48 := tk 4 27 16 24576 24832 0x7ba1f70f90f54df3aba0bed22c57e54adcfe16691fe634c402761c80f60e70288e860793e4c13ec55830324f07b4b1612492942c240d 1077710164
+set_option maxHeartbeats 0 in
+private def t49 := tk 4 26 16 24832 25088 0xe46cf93943fa0e637c2f9cdb40e85026bab1a96ec5854fb3f6cdeebea1fbfeaf8f0915d3c5108cf1ecd97cb6cc9f414973d72069 994717585
+set_option maxHeartbeats 0 in
+private def t50 := tk 4 26 16 25088 25344 0xd5536df596505d6fd96b5e31cbd88dc0f6574f1da7b2676bdd4bdbb37f7759522de435ab7ed0e6e1a82638a2034e38763b8ea535 923801015
+set_option maxHeartbeats 0 in
+private def t51 := tk 4 26 16 25344 25600 0xc4cb3b7147188c613ccf1cda53c801973240c91caef81733325ecd6a2673561a1cd8fba73c415dd1052ef48b3c6d2e0e6b4fa7ce 855984564
+set_option maxHeartbeats 0 in
+private def t52 := tk 4 26 16 25600 25856 0xb273cd2cdabb1b46ffead6eeacb735d92e0d8f3b9f1bb6ec9f73bb9c66af2c8a5bdc4432fb88dabf939e3011825c1249a70cf596 783745795
+set_option maxHeartbeats 0 in
+private def t53 := tk 4 26 16 25856 26112 0x9fa9cda80592ea1081ba890543a38541a90f436a55aa7298f792a81f52aa6e17aab63c0ab1ba77ada2242be7d67b028f8ac5cf61 704361206
+set_option maxHeartbeats 0 in
+private def t54 := tk 4 26 16 26112 26368 0x9140da648f1b892bdcbe4e8c8c94bd1de5661d79837ffa635c6d994550e682b9f9aaf7926df22d9b36fca746f1d9dfd64a79a0e2 638443019
+set_option maxHeartbeats 0 in
+private def t55 := tk 4 26 16 26368 26624 0x7f3b151ff10f780e98860a4f4484720d216e2cb8718b3e1e5aa888c2ab623a7bb8907ad62934578c2cace373f938fcd22e436c80 569111531
+set_option maxHeartbeats 0 in
+private def t56 := tk 4 25 16 26624 26880 0xe02b3ff189327941e4bcd2950e83da2f51c607b1fbc5ddca4ef027f3f8b74bbca01fde65f7df4fd6c7b7eeefe9141ff63c7b 499823456
+set_option maxHeartbeats 0 in
+private def t57 := tk 4 25 16 26880 27136 0xc061a16125bb31056ad8bd2c9c6b368e41be1b26949b97a1b1cdaf21e83fb1f4cfda9a9e386d802346d02a7f72bfb5bf7363 432782410
+set_option maxHeartbeats 0 in
+private def t58 := tk 4 25 16 27136 27392 0xa037bbd15703e964525510e59ab7f1d5686efab730c55fa16ab20de15a28db2de37096fce48b7e1a45c91cfaf4516b7cd47f 370344169
+set_option maxHeartbeats 0 in
+private def t59 := tk 4 25 16 27392 27648 0x7fe12b402fcea065d1709401788eae9c580be22ec1cf1b97ea8fd6134938b964edc252a048f977d2ecd7abae72c23d3d2862 299446850
+set_option maxHeartbeats 0 in
+private def t60 := tk 4 24 16 27648 27904 0xb552c6bc28fdc2a82bc50bc4c9c498cdbff0d204c4d5ced7dcd1a5e1dbeee53cb4ea0433ea9b9df35d68f62322fa7746 227871164
+set_option maxHeartbeats 0 in
+private def t61 := tk 4 24 16 27904 28160 0x7d7d2484ae5c8aa1948c30529154fa9959ba9d0c37a191cba45c9da607e8a67fd2a993d5ad8501aeb9e0afaa66b2e5c9 165384536
+set_option maxHeartbeats 0 in
+private def t62 := tk 4 23 16 28160 28416 0x9d237153add2cfe9adb4727b3e0a96c882eea650e07d57c25ec194254752592ef4955e237a5cd644fbed06f8692c 104866600
+set_option maxHeartbeats 0 in
+private def t63 := tk 4 23 16 28416 28672 0x1ec0504fb9a4bdbfb1a32963b34a4842e8d1a0dfa6fc8259ec3cc4b13daf054b790dc73a1690eb0624ce59ccb6f9 45973949
+set_option maxHeartbeats 0 in
+private def t64 := tk 4 20 4 28672 28736 0x26526586756579194864 1543056
+set_option maxHeartbeats 0 in
+private def t65 := tk 2 1 1 28736 28740 0x0 0
 theorem interval_values : rowPrefix 28740 - rowPrefix 14336 = 141575259202 :=
-  (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum tile14336 tile14464) (append_tile_sum tile14592 tile14720)) (append_tile_sum (append_tile_sum tile14848 tile14976) (append_tile_sum tile15104 tile15232))) (append_tile_sum (append_tile_sum (append_tile_sum tile15360 tile15488) (append_tile_sum tile15616 tile15744)) (append_tile_sum (append_tile_sum tile15872 tile16000) (append_tile_sum tile16128 tile16256)))) (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum tile16384 tile16640) (append_tile_sum tile16896 tile17152)) (append_tile_sum (append_tile_sum tile17408 tile17664) (append_tile_sum tile17920 tile18176))) (append_tile_sum (append_tile_sum (append_tile_sum tile18432 tile18688) (append_tile_sum tile18944 tile19200)) (append_tile_sum (append_tile_sum tile19456 tile19712) (append_tile_sum tile19968 (append_tile_sum tile20224 tile20480)))))) (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum tile20736 tile20992) (append_tile_sum tile21248 tile21504)) (append_tile_sum (append_tile_sum tile21760 tile22016) (append_tile_sum tile22272 tile22528))) (append_tile_sum (append_tile_sum (append_tile_sum tile22784 tile23040) (append_tile_sum tile23296 tile23552)) (append_tile_sum (append_tile_sum tile23808 tile24064) (append_tile_sum tile24320 tile24576)))) (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum tile24832 tile25088) (append_tile_sum tile25344 tile25600)) (append_tile_sum (append_tile_sum tile25856 tile26112) (append_tile_sum tile26368 tile26624))) (append_tile_sum (append_tile_sum (append_tile_sum tile26880 tile27136) (append_tile_sum tile27392 tile27648)) (append_tile_sum (append_tile_sum tile27904 tile28160) (append_tile_sum tile28416 (append_tile_sum tile28672 tile28736)))))))
+  (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum t0.down t1.down) (append_tile_sum t2.down t3.down)) (append_tile_sum (append_tile_sum t4.down t5.down) (append_tile_sum t6.down t7.down))) (append_tile_sum (append_tile_sum (append_tile_sum t8.down t9.down) (append_tile_sum t10.down t11.down)) (append_tile_sum (append_tile_sum t12.down t13.down) (append_tile_sum t14.down t15.down)))) (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum t16.down t17.down) (append_tile_sum t18.down t19.down)) (append_tile_sum (append_tile_sum t20.down t21.down) (append_tile_sum t22.down t23.down))) (append_tile_sum (append_tile_sum (append_tile_sum t24.down t25.down) (append_tile_sum t26.down t27.down)) (append_tile_sum (append_tile_sum t28.down t29.down) (append_tile_sum t30.down (append_tile_sum t31.down t32.down)))))) (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum t33.down t34.down) (append_tile_sum t35.down t36.down)) (append_tile_sum (append_tile_sum t37.down t38.down) (append_tile_sum t39.down t40.down))) (append_tile_sum (append_tile_sum (append_tile_sum t41.down t42.down) (append_tile_sum t43.down t44.down)) (append_tile_sum (append_tile_sum t45.down t46.down) (append_tile_sum t47.down t48.down)))) (append_tile_sum (append_tile_sum (append_tile_sum (append_tile_sum t49.down t50.down) (append_tile_sum t51.down t52.down)) (append_tile_sum (append_tile_sum t53.down t54.down) (append_tile_sum t55.down t56.down))) (append_tile_sum (append_tile_sum (append_tile_sum t57.down t58.down) (append_tile_sum t59.down t60.down)) (append_tile_sum (append_tile_sum t61.down t62.down) (append_tile_sum t63.down (append_tile_sum t64.down t65.down)))))))
 end Astra247824.FullLookup
 
 

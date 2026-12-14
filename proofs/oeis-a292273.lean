@@ -9,22 +9,21 @@ open OMA.S_oeis_a292273
 theorem OMA.solution : type_of% @OMA.S_oeis_a292273.main := by
   intro n hn
   obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 4 ∧ n = 4 * q + r :=
-    ⟨n / 4, n % 4, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod n 4).symm⟩
+    ⟨n / 4, n % 4, Nat.mod_lt _ (by omega), (Nat.div_add_mod n 4).symm⟩
   have hI : Complex.I ^ (4 * q) = 1 := by
     rw [show 4 * q = 2 * (2 * q) by ring, pow_mul, Complex.I_sq, pow_mul, neg_one_sq, one_pow]
   rw [pow_add, hI, one_mul]
   interval_cases r
-  · have hmu : ArithmeticFunction.moebius (4 * q) = 0 := by
-      apply ArithmeticFunction.moebius_eq_zero_of_not_squarefree
-      intro hsq
-      have h2 := hsq 2 ⟨q, by ring⟩
-      exact absurd (Nat.isUnit_iff.mp h2) (by norm_num)
+  · have hmu : ArithmeticFunction.moebius (4 * q) = 0 :=
+      ArithmeticFunction.moebius_eq_zero_of_not_squarefree
+        (fun hsq => absurd (Nat.isUnit_iff.mp (hsq 2 ⟨q, by ring⟩)) (by norm_num))
     simp [a, hmu]
   · have hodd : Odd (4 * q + 1) := ⟨2 * q, by ring⟩
     simp [a, hodd, Complex.mul_re]
   · have hev : ¬ Odd (4 * q + 2) := by
       rintro ⟨k, hk⟩
       omega
-    simp [a, hev, Complex.mul_re, pow_two]
+    simp [a, hev, pow_two]
   · have hodd : Odd (4 * q + 3) := ⟨2 * q + 1, by ring⟩
-    simp [a, hodd, Complex.mul_re, pow_succ, pow_two]
+    simp [a, hodd, Complex.mul_re, pow_succ]
+

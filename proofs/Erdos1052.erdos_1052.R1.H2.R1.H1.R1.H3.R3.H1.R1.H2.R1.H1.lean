@@ -125,41 +125,17 @@ private lemma p_2731 : Nat.Prime 2731 := by norm_num
 private lemma p_9293 : Nat.Prime 9293 := by norm_num
 private lemma p_37171 : Nat.Prime 37171 := by norm_num
 
-private lemma p_43691 : Nat.Prime 43691 :=
-  prime_by_lucas 43691 6 [(2, 1), (5, 1), (17, 1), (257, 1)] (by decide) (by decide)
-    (by intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl | rfl <;> norm_num)
-    (by decide) (by decide) (by decide)
+private lemma p_43691 : Nat.Prime 43691 := by norm_num
 
-private lemma p_116131 : Nat.Prime 116131 :=
-  prime_by_lucas 116131 2 [(2, 1), (3, 1), (5, 1), (7, 2), (79, 1)] (by decide) (by decide)
-    (by intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl | rfl | rfl <;> norm_num)
-    (by decide) (by decide) (by decide)
+private lemma p_116131 : Nat.Prime 116131 := by norm_num
 
-private lemma p_174763 : Nat.Prime 174763 :=
-  prime_by_lucas 174763 17 [(2, 1), (3, 2), (7, 1), (19, 1), (73, 1)] (by decide) (by decide)
-    (by intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl | rfl | rfl <;> norm_num)
-    (by decide) (by decide) (by decide)
+private lemma p_174763 : Nat.Prime 174763 := by norm_num
 
-private lemma p_2796203 : Nat.Prime 2796203 :=
-  prime_by_lucas 2796203 5 [(2, 1), (23, 1), (89, 1), (683, 1)] (by decide) (by decide)
-    (by intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl | rfl <;> norm_num)
-    (by decide) (by decide) (by decide)
+private lemma p_2796203 : Nat.Prime 2796203 := by norm_num
 
-private lemma p_2991673 : Nat.Prime 2991673 :=
-  prime_by_lucas 2991673 7 [(2, 3), (3, 2), (37, 1), (1123, 1)] (by decide) (by decide)
-    (by intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl | rfl <;> norm_num)
-    (by decide) (by decide) (by decide)
+private lemma p_2991673 : Nat.Prime 2991673 := by norm_num
 
-private lemma p_3033169 : Nat.Prime 3033169 :=
-  prime_by_lucas 3033169 7 [(2, 4), (3, 1), (29, 1), (2179, 1)] (by decide) (by decide)
-    (by intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl | rfl <;> norm_num)
-    (by decide) (by decide) (by decide)
+private lemma p_3033169 : Nat.Prime 3033169 := by norm_num
 
 private lemma p_25781083 : Nat.Prime 25781083 :=
   prime_by_lucas 25781083 5 [(2, 1), (3, 1), (37, 1), (116131, 1)] (by decide) (by decide)

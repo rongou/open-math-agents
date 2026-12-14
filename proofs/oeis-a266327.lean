@@ -19,20 +19,14 @@ lemma K (n : ℕ) : 1 * (a n : ℤ) = 6 - 5 * (-1) ^ n := by
   unfold a
   rw [e, sum_range_succ, sum_range_succ, sum_eq_zero fun k hk => if_neg (by
     rw [S]; simp at hk ⊢; omega)]
-  rcases Nat.even_or_odd n with h | h
-  · have h2 := Nat.even_iff.mp h
-    rw [if_neg (by rw [S]; simp; omega), if_pos (by rw [S]; simp; omega), h.neg_one_pow]
-    simp [show 2 * n - (2 * n - 1 + 1) = 0 by omega]
-  · have h2 := Nat.odd_iff.mp h
-    rw [if_pos (by rw [S]; simp; omega), if_pos (by rw [S]; simp; omega), h.neg_one_pow,
-      show 2 * n - (2 * n - 1) = 1 by omega]
-    simp [show 2 * n - (2 * n - 1 + 1) = 0 by omega]
+  rcases Nat.even_or_odd n with h | h <;> [have := Nat.even_iff.mp h; have := Nat.odd_iff.mp h] <;>
+    simp [S, h.neg_one_pow, show 2 * n - (2 * n - 1) = 1 by omega,
+      show 2 * n - (2 * n - 1 + 1) = 0 by omega] <;> omega
 
 lemma R (n : ℕ) (hn : 1 < n) : (a n : ℤ) = a (n - 2) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
   have := K (m + 2); have := K m
-  simp only [pow_add, show m + 2 - 2 = m by omega] at *
-  push_cast at *
+  simp [pow_add] at *
   linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a266327.main := by

@@ -1,57 +1,50 @@
 import OMAReductions.R_InvariantSubspaceProblem_Invariant_subspace_problem_R1_H2_R1
-import Mathlib
 
-/-! `T ≠ 0` (its shift at `0` is injective on the nontrivial space `ℓ²`), so `S = ‖T‖⁻¹ • T` has norm
-`1`; `S - w • id = c • (T - (c⁻¹ w) • id)` with `c ≠ 0` keeps injectivity and the range; an
-`S`-invariant closed subspace is `T`-invariant since `T = c⁻¹ • S`. -/
+open scoped lp
 
-theorem OMA.solution :
-    OMA.R_InvariantSubspaceProblem_Invariant_subspace_problem_R1_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_InvariantSubspaceProblem_Invariant_subspace_problem_R1_H2_R1.H1 := by
   intro h T hT
-  have hT0 : T ≠ 0 := by
+  have hne : T ≠ 0 := by
     intro h0
     have hinj := (hT 0).1
-    rw [h0, zero_smul, sub_zero] at hinj
-    have hne : (lp.single 2 0 (1 : ℂ) : lp (fun _ : ℕ => ℂ) 2) ≠ 0 := by
-      intro h1
-      have := congrArg (fun f : lp (fun _ : ℕ => ℂ) 2 => f 0) h1
+    simp only [h0, zero_smul, sub_zero] at hinj
+    have hx : (lp.single 2 0 (1 : ℂ) : ℓ²(ℕ, ℂ)) ≠ 0 := by
+      intro hz
+      have := congrArg (fun f : ℓ²(ℕ, ℂ) => f 0) hz
       simp at this
-    exact hne (hinj (by simp))
-  have hn : ‖T‖ ≠ 0 := norm_ne_zero_iff.mpr hT0
-  set c : ℂ := ((‖T‖⁻¹ : ℝ) : ℂ) with hc
-  have hc0 : c ≠ 0 := by simp [hc, hn]
-  have hSn : ‖c • T‖ = 1 := by
-    rw [norm_smul, hc, Complex.norm_real, Real.norm_eq_abs, abs_inv, abs_norm, inv_mul_cancel₀ hn]
-  obtain ⟨V⟩ := h (c • T) hSn (fun w => by
-    have hshift : c • T - w • ContinuousLinearMap.id ℂ (lp (fun _ : ℕ => ℂ) 2) =
-        c • (T - (c⁻¹ * w) • ContinuousLinearMap.id ℂ (lp (fun _ : ℕ => ℂ) 2)) := by
-      rw [smul_sub, smul_smul, mul_inv_cancel_left₀ hc0]
-    rw [hshift]
+    exact hx (hinj (by simp))
+  have hnorm : ‖T‖ ≠ 0 := norm_ne_zero_iff.mpr hne
+  set c : ℂ := ((‖T‖ : ℝ) : ℂ)⁻¹ with hc
+  have hc0 : c ≠ 0 := by simp [hc, hnorm]
+  set S := c • T with hS
+  have hS1 : ‖S‖ = 1 := by
+    rw [hS, norm_smul, hc, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_norm]
+    exact inv_mul_cancel₀ hnorm
+  have hshift : ∀ w : ℂ, S - w • ContinuousLinearMap.id ℂ ℓ²(ℕ, ℂ)
+      = c • (T - (c⁻¹ * w) • ContinuousLinearMap.id ℂ ℓ²(ℕ, ℂ)) := by
+    intro w
+    rw [hS, smul_sub, smul_smul, mul_inv_cancel_left₀ hc0]
+  have hgood : ∀ w : ℂ, Function.Injective (S - w • ContinuousLinearMap.id ℂ ℓ²(ℕ, ℂ)) ∧
+      DenseRange (S - w • ContinuousLinearMap.id ℂ ℓ²(ℕ, ℂ)) := by
+    intro w
     obtain ⟨hi, hd⟩ := hT (c⁻¹ * w)
+    rw [hshift w]
     refine ⟨?_, ?_⟩
     · intro x y hxy
       apply hi
-      simp only [ContinuousLinearMap.smul_apply] at hxy
-      exact smul_right_injective _ hc0 hxy
-    · have hr : Set.range (c • (T - (c⁻¹ * w) • ContinuousLinearMap.id ℂ (lp (fun _ : ℕ => ℂ) 2))) =
-          Set.range (T - (c⁻¹ * w) • ContinuousLinearMap.id ℂ (lp (fun _ : ℕ => ℂ) 2)) := by
-        ext y
-        constructor
-        · rintro ⟨x, rfl⟩
-          exact ⟨c • x, by simp only [ContinuousLinearMap.smul_apply, map_smul]⟩
-        · rintro ⟨x, rfl⟩
-          refine ⟨c⁻¹ • x, ?_⟩
-          simp only [ContinuousLinearMap.smul_apply, map_smul, smul_smul, mul_inv_cancel₀ hc0,
-            inv_mul_cancel₀ hc0, one_smul]
-      unfold DenseRange
-      rw [hr]
-      exact hd)
+      simpa [hc0] using hxy
+    · have hcont : Continuous (fun v : ℓ²(ℕ, ℂ) => c • v) := continuous_const_smul c
+      have hsurj : Function.Surjective (fun v : ℓ²(ℕ, ℂ) => c • v) :=
+        fun v => ⟨c⁻¹ • v, by simp [smul_smul, hc0]⟩
+      have := hsurj.denseRange.comp hd hcont
+      convert this using 1
+      funext v
+      rfl
+  obtain ⟨V⟩ := h S hS1 hgood
   refine ⟨⟨V.toSubspace, V.ne_bot, V.ne_top, V.is_closed, ?_⟩⟩
-  intro y hy
-  obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hy
-  have hSx : (c • T) x ∈ V.toSubspace := V.is_fixed (Submodule.mem_map_of_mem hx)
-  have hTx : T x = c⁻¹ • (c • T) x := by
-    simp only [ContinuousLinearMap.smul_apply, smul_smul, inv_mul_cancel₀ hc0, one_smul]
-  show T x ∈ V.toSubspace
-  rw [hTx]
-  exact V.toSubspace.smul_mem _ hSx
+  rintro _ ⟨x, hx, rfl⟩
+  have hm : S x ∈ V.toSubspace := V.is_fixed ⟨x, hx, rfl⟩
+  have : T x = c⁻¹ • S x := by simp [hS, smul_smul, hc0]
+  change T x ∈ V.toSubspace
+  rw [this]
+  exact V.toSubspace.smul_mem _ hm

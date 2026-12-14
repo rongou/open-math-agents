@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos1070_erdos_1070_parts_ii_R1
 import Mathlib
 
-/-! Finite sums with slowly growing support and with room for prescribed shifts. -/
+/-! Finite sums with slowly growing support and with room for prescribed q12. -/
 
 namespace OMA.Erdos1070
 
@@ -11,28 +11,28 @@ section FiniteSums
 
 variable {ι G : Type*} [Fintype ι] [AddCommGroup G]
 
-private def evalBox (g : ι → G) (n : ℕ) (a : ι → Fin (2 * n + 1)) : G :=
+private def q0 (g : ι → G) (n : ℕ) (a : ι → Fin (2 * n + 1)) : G :=
   ∑ i, (((a i : ℕ) : ℤ) - (n : ℤ)) • g i
 
-private noncomputable def sumBox (g : ι → G) (n : ℕ) : Finset G :=
+private noncomputable def q1 (g : ι → G) (n : ℕ) : Finset G :=
   by
     classical
-    exact Finset.univ.image (evalBox g n)
+    exact Finset.univ.image (q0 g n)
 
-private theorem zero_mem_sumBox (g : ι → G) (n : ℕ) : 0 ∈ sumBox g n := by
+private theorem q2 (g : ι → G) (n : ℕ) : 0 ∈ q1 g n := by
   classical
   apply Finset.mem_image.mpr
   refine ⟨fun _ ↦ ⟨n, by omega⟩, Finset.mem_univ _, ?_⟩
-  simp [evalBox]
+  simp [q0]
 
-private theorem sumBox_card (g : ι → G) (n : ℕ) :
-    (sumBox g n).card ≤ (2 * n + 1) ^ Fintype.card ι := by
+private theorem q3 (g : ι → G) (n : ℕ) :
+    (q1 g n).card ≤ (2 * n + 1) ^ Fintype.card ι := by
   classical
   exact Finset.card_image_le.trans_eq (by simp)
 
-private theorem sumBox_translate (g : ι → G) (n : ℕ) (d : ι → ℤ)
-    (hd : ∀ i, -1 ≤ d i ∧ d i ≤ 1) {x : G} (hx : x ∈ sumBox g n) :
-    (∑ i, d i • g i) + x ∈ sumBox g (n + 1) := by
+private theorem q4 (g : ι → G) (n : ℕ) (d : ι → ℤ)
+    (hd : ∀ i, -1 ≤ d i ∧ d i ≤ 1) {x : G} (hx : x ∈ q1 g n) :
+    (∑ i, d i • g i) + x ∈ q1 g (n + 1) := by
   classical
   obtain ⟨a, -, rfl⟩ := Finset.mem_image.mp hx
   let b (i : ι) : Fin (2 * (n + 1) + 1) :=
@@ -42,7 +42,7 @@ private theorem sumBox_translate (g : ι → G) (n : ℕ) (d : ι → ℤ)
       omega⟩
   apply Finset.mem_image.mpr
   refine ⟨b, Finset.mem_univ _, ?_⟩
-  unfold evalBox
+  unfold q0
   rw [← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro i _
@@ -53,22 +53,22 @@ private theorem sumBox_translate (g : ι → G) (n : ℕ) (d : ι → ℤ)
     = d i + (((a i : ℕ) : ℤ) - (n : ℤ))
   omega
 
-theorem exists_finite_sum_boxes (g : ι → G) (ε : ℝ) (hε : 0 < ε) :
+theorem q5 (g : ι → G) (ε : ℝ) (hε : 0 < ε) :
     ∃ A B : Finset G, A.Nonempty ∧ ((B.card : ℝ) < (1 + ε) * (A.card : ℝ)) ∧
       ∀ (d : ι → ℤ), (∀ i, -1 ≤ d i ∧ d i ≤ 1) →
         ∀ x ∈ A, (∑ i, d i • g i) + x ∈ B := by
   classical
-  suffices h : ∃ n, ((sumBox g (n + 1)).card : ℝ) < (1 + ε) * (sumBox g n).card by
+  suffices h : ∃ n, ((q1 g (n + 1)).card : ℝ) < (1 + ε) * (q1 g n).card by
     obtain ⟨n, hn⟩ := h
-    exact ⟨sumBox g n, sumBox g (n + 1), ⟨0, zero_mem_sumBox g n⟩, hn,
-      fun d hd _ hx ↦ sumBox_translate g n d hd hx⟩
+    exact ⟨q1 g n, q1 g (n + 1), ⟨0, q2 g n⟩, hn,
+      fun d hd _ hx ↦ q4 g n d hd hx⟩
   by_contra! h
-  have hLower (n : ℕ) : (1 + ε) ^ n ≤ ((sumBox g n).card : ℝ) := by
+  have hLower (n : ℕ) : (1 + ε) ^ n ≤ ((q1 g n).card : ℝ) := by
     induction n with
     | zero =>
       simp only [pow_zero]
-      exact_mod_cast Finset.card_pos.mpr (show (sumBox g 0).Nonempty from
-        ⟨0, zero_mem_sumBox g 0⟩)
+      exact_mod_cast Finset.card_pos.mpr (show (q1 g 0).Nonempty from
+        ⟨0, q2 g 0⟩)
     | succ n ih =>
       rw [pow_succ']
       exact (mul_le_mul_of_nonneg_left ih (by positivity)).trans (h n)
@@ -79,11 +79,11 @@ theorem exists_finite_sum_boxes (g : ι → G) (ε : ℝ) (hε : 0 < ε) :
     apply (tendsto_const_nhds.mul hlim).eventually_lt tendsto_const_nhds
     simp
   obtain ⟨n, hn, hne⟩ := ((eventually_ge_atTop (1 : ℕ)).and hlt).exists
-  have hpoly : ((sumBox g n).card : ℝ) ≤ (3 : ℝ)^k * (n : ℝ)^k := by
+  have hpoly : ((q1 g n).card : ℝ) ≤ (3 : ℝ)^k * (n : ℝ)^k := by
     have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
     calc
-      ((sumBox g n).card : ℝ) ≤ ((2 * (n : ℝ) + 1) ^ k) := by
-        exact_mod_cast sumBox_card g n
+      ((q1 g n).card : ℝ) ≤ ((2 * (n : ℝ) + 1) ^ k) := by
+        exact_mod_cast q3 g n
       _ ≤ (3 * (n : ℝ)) ^ k := pow_le_pow_left₀ (by positivity) (by linarith) _
       _ = _ := mul_pow _ _ _
   rw [← mul_div_assoc, div_lt_iff₀ (pow_pos (by positivity) _), one_mul] at hne
@@ -97,36 +97,36 @@ namespace OMA.Erdos1070
 
 open BigOperators ComplexConjugate
 
-private def oriented (r : Additive Circle × Bool) (z : ℂ) : ℂ :=
+private def q6 (r : Additive Circle × Bool) (z : ℂ) : ℂ :=
   (r.1.toMul : ℂ) * (if r.2 then conj z else z)
 
-private noncomputable def composeOrientation (s r : Additive Circle × Bool) : Additive Circle × Bool :=
+private noncomputable def q7 (s r : Additive Circle × Bool) : Additive Circle × Bool :=
   (r.1 + (if r.2 then -s.1 else s.1), r.2 ^^ s.2)
 
-private theorem oriented_add (r : Additive Circle × Bool) (b z : ℂ) :
-    oriented r (z + b) = oriented r z + oriented r b := by
+private theorem q8 (r : Additive Circle × Bool) (b z : ℂ) :
+    q6 r (z + b) = q6 r z + q6 r b := by
   cases r with
   | mk r f =>
-    cases f <;> simp [oriented, mul_add]
+    cases f <;> simp [q6, mul_add]
 
-private theorem oriented_dist (r : Additive Circle × Bool) (x y : ℂ) :
-    dist (oriented r x) (oriented r y) = dist x y := by
+private theorem q9 (r : Additive Circle × Bool) (x y : ℂ) :
+    dist (q6 r x) (q6 r y) = dist x y := by
   cases r with
   | mk r f =>
-    cases f <;> simp [oriented, dist_eq_norm, ← mul_sub, ← map_sub, Circle.norm_coe]
+    cases f <;> simp [q6, dist_eq_norm, ← mul_sub, ← map_sub, Circle.norm_coe]
 
-private theorem oriented_compose (s r : Additive Circle × Bool) (z : ℂ) :
-    oriented (composeOrientation s r) z = oriented r (oriented s z) := by
+private theorem q10 (s r : Additive Circle × Bool) (z : ℂ) :
+    q6 (q7 s r) z = q6 r (q6 s z) := by
   rcases r with ⟨r, fr⟩
   rcases s with ⟨s, fs⟩
   have hc : ((s.toMul : ℂ)⁻¹) = conj (s.toMul : ℂ) := by
     rw [← Circle.coe_inv]
     exact Circle.coe_inv_eq_conj _
   cases fr <;> cases fs <;>
-    simp [oriented, composeOrientation, mul_assoc, hc]
+    simp [q6, q7, mul_assoc, hc]
 
-private theorem composeOrientation_inj (s : Additive Circle × Bool) :
-    Function.Injective (composeOrientation s) := by
+private theorem q11 (s : Additive Circle × Bool) :
+    Function.Injective (q7 s) := by
   rintro ⟨a, fa⟩ ⟨b, fb⟩ h
   have h₂ := congrArg Prod.snd h
   have hbool : fa = fb := by
@@ -139,33 +139,33 @@ private theorem composeOrientation_inj (s : Additive Circle × Bool) :
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private noncomputable def shifts (B : Finset ℂ) (v : ι → ℂ) (S : Finset ι) : Finset ℂ := by
+private noncomputable def q12 (B : Finset ℂ) (v : ι → ℂ) (S : Finset ι) : Finset ℂ := by
   classical
   exact if h : S.Nonempty then
     (B.image fun z ↦ z - v h.choose).filter fun t ↦ ∀ i ∈ S, v i + t ∈ B
     else ∅
 
-private theorem mem_shifts {B : Finset ℂ} {v : ι → ℂ} {S : Finset ι} (hS : S.Nonempty) (t : ℂ) :
-    t ∈ shifts B v S ↔ ∀ i ∈ S, v i + t ∈ B := by
+private theorem q13 {B : Finset ℂ} {v : ι → ℂ} {S : Finset ι} (hS : S.Nonempty) (t : ℂ) :
+    t ∈ q12 B v S ↔ ∀ i ∈ S, v i + t ∈ B := by
   classical
-  rw [shifts, dif_pos hS, Finset.mem_filter]
+  rw [q12, dif_pos hS, Finset.mem_filter]
   refine ⟨And.right, fun h ↦ ⟨?_, h⟩⟩
   exact Finset.mem_image.mpr ⟨v hS.choose + t, h _ hS.choose_spec, by abel⟩
 
-private theorem card_shifts_le {B : Finset ℂ} {v : ι → ℂ} {S : Finset ι} :
-    (shifts B v S).card ≤ B.card := by
+private theorem q14 {B : Finset ℂ} {v : ι → ℂ} {S : Finset ι} :
+    (q12 B v S).card ≤ B.card := by
   classical
   by_cases hS : S.Nonempty
-  · rw [shifts, dif_pos hS]
+  · rw [q12, dif_pos hS]
     exact (Finset.card_filter_le _ _).trans Finset.card_image_le
-  · simp [shifts, hS]
+  · simp [q12, hS]
 
-private theorem card_shifts_singleton (B : Finset ℂ) (v : ι → ℂ) (i : ι) :
-    (shifts B v {i}).card = B.card := by
+private theorem q15 (B : Finset ℂ) (v : ι → ℂ) (i : ι) :
+    (q12 B v {i}).card = B.card := by
   classical
-  have h : shifts B v {i} = B.image (fun b ↦ b - v i) := by
+  have h : q12 B v {i} = B.image (fun b ↦ b - v i) := by
     ext t
-    rw [mem_shifts (Finset.singleton_nonempty i), Finset.mem_image]
+    rw [q13 (Finset.singleton_nonempty i), Finset.mem_image]
     simp only [Finset.mem_singleton, forall_eq]
     exact ⟨fun h ↦ ⟨v i + t, h, by abel⟩, by
       rintro ⟨b, hb, rfl⟩
@@ -173,23 +173,23 @@ private theorem card_shifts_singleton (B : Finset ℂ) (v : ι → ℂ) (i : ι)
   rw [h, Finset.card_image_of_injective]
   exact sub_left_injective
 
-private theorem card_shifts_congr {B : Finset ℂ} {u v : ι → ℂ}
+private theorem q16 {B : Finset ℂ} {u v : ι → ℂ}
     {S R : Finset ι} (hS : S.Nonempty) (hR : R.Nonempty) (c : ℂ)
     (h : S.image (fun i ↦ u i + c) = R.image v) :
-    (shifts B u S).card = (shifts B v R).card := by
+    (q12 B u S).card = (q12 B v R).card := by
   classical
-  have hs : (shifts B u S).image (fun t ↦ t - c) = shifts B v R := by
+  have hs : (q12 B u S).image (fun t ↦ t - c) = q12 B v R := by
     ext t
-    rw [mem_shifts hR, Finset.mem_image]
+    rw [q13 hR, Finset.mem_image]
     refine ⟨?_, ?_⟩
     · rintro ⟨x, hx, rfl⟩ j hj
       have hmem : v j ∈ S.image (fun i ↦ u i + c) :=
         h.symm ▸ Finset.mem_image_of_mem v hj
       obtain ⟨i, hi, he⟩ := Finset.mem_image.mp hmem
       rw [← he, show u i + c + (x - c) = u i + x by abel]
-      exact (mem_shifts hS x).mp hx i hi
+      exact (q13 hS x).mp hx i hi
     · intro ht
-      refine ⟨t + c, (mem_shifts hS _).mpr ?_, add_sub_cancel_right _ _⟩
+      refine ⟨t + c, (q13 hS _).mpr ?_, add_sub_cancel_right _ _⟩
       intro i hi
       have hmem : u i + c ∈ R.image v :=
         h ▸ Finset.mem_image_of_mem (fun i ↦ u i + c) hi
@@ -200,12 +200,12 @@ private theorem card_shifts_congr {B : Finset ℂ} {u v : ι → ℂ}
   exact sub_left_injective
 
 
-private theorem exists_orientation_boxes (o : ι → Additive Circle × Bool) (ε : ℝ) (hε : 0 < ε) :
+private theorem q17 (o : ι → Additive Circle × Bool) (ε : ℝ) (hε : 0 < ε) :
     ∃ F L : Finset (Additive Circle × Bool), F.Nonempty ∧ F ⊆ L ∧
       (L.card : ℝ) < (1 + ε) * (F.card : ℝ) ∧
-      ∀ i r, r ∈ F → composeOrientation (o i) r ∈ L := by
+      ∀ i r, r ∈ F → q7 (o i) r ∈ L := by
   classical
-  obtain ⟨A, B, hA, hcard, hMove⟩ := exists_finite_sum_boxes (fun i ↦ (o i).1) ε hε
+  obtain ⟨A, B, hA, hcard, hMove⟩ := q5 (fun i ↦ (o i).1) ε hε
   have hSub : A ⊆ B := by
     intro a ha
     simpa using hMove (fun _ ↦ 0) (fun _ ↦ by norm_num) a ha
@@ -229,11 +229,11 @@ private theorem exists_orientation_boxes (o : ι → Additive Circle × Bool) (�
     rw [hsum, add_comm] at h
     exact Finset.mem_product.mpr ⟨h, Finset.mem_univ _⟩
 
-private theorem exists_translation_boxes (g : ι → ℂ) (ε : ℝ) (hε : 0 < ε) :
+private theorem q18 (g : ι → ℂ) (ε : ℝ) (hε : 0 < ε) :
     ∃ X T : Finset ℂ, X.Nonempty ∧ X ⊆ T ∧ (T.card : ℝ) < (1 + ε) * (X.card : ℝ)
       ∧ ∀ i x, x ∈ X → x - g i ∈ T := by
   classical
-  obtain ⟨X, T, hX, hcard, hMove⟩ := exists_finite_sum_boxes g ε hε
+  obtain ⟨X, T, hX, hcard, hMove⟩ := q5 g ε hε
   have hSub : X ⊆ T := by
     intro x hx
     simpa using hMove (fun _ ↦ 0) (fun _ ↦ by norm_num) x hx
@@ -247,7 +247,7 @@ private theorem exists_translation_boxes (g : ι → ℂ) (ε : ℝ) (hε : 0 < 
   have h := hMove d hd x hx
   rwa [hsum, add_comm, ← sub_eq_add_neg] at h
 
-private theorem sum_shift_error {α : Type*} [DecidableEq α]
+private theorem q19 {α : Type*} [DecidableEq α]
     {F L : Finset α} (hF : F ⊆ L) {f : α → ℝ} {M : ℝ}
     (hValues : ∀ x ∈ L, 0 ≤ f x ∧ f x ≤ M) (e : α ↪ α) (he : F.map e ⊆ L) :
     |(∑ x ∈ F, f (e x)) - ∑ x ∈ F, f x| ≤ ((L.card : ℝ) - F.card) * M := by
@@ -271,7 +271,7 @@ private theorem sum_shift_error {α : Type*} [DecidableEq α]
   exact abs_le.mpr ⟨by linarith [hb₁.1, hb₂.2], by linarith [hb₂.1, hb₁.2]⟩
 
 
-theorem exists_complex_moments (p : ι → ℂ)
+theorem q20 (p : ι → ℂ)
     (C : List (ℤ × Finset ι × Finset ι)) (i₀ : ι)
     (hCongruent : ∀ r ∈ C, ∃ a b : ℂ, ‖a‖ = 1 ∧
       (r.2.1.image (fun i ↦ a * p i + b) = r.2.2.image p ∨
@@ -286,20 +286,20 @@ theorem exists_complex_moments (p : ι → ℂ)
   classical
   let CSet := C.toFinset
   have hMaps (r : CSet) : ∃ (o : Additive Circle × Bool) (b : ℂ),
-      r.val.2.1.image (fun i ↦ oriented o (p i) + b) = r.val.2.2.image p := by
+      r.val.2.1.image (fun i ↦ q6 o (p i) + b) = r.val.2.2.image p := by
     obtain ⟨a, b, ha, hb⟩ := hCongruent r.val (List.mem_toFinset.mp r.property)
     let v : Circle := ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩
     rcases hb with h | h
     · exact ⟨(Additive.ofMul v, false), b, h⟩
     · exact ⟨(Additive.ofMul v, true), b, h⟩
   choose o b hb using hMaps
-  obtain ⟨F, L, hF, hFL, hFLCard, hFMove⟩ := exists_orientation_boxes o ε hε
-  let g (i : F × ι) := oriented (i.1 : Additive Circle × Bool) (p i.2)
-  obtain ⟨X, T, hX, hXT, hXTCard, hTMove⟩ := exists_translation_boxes g ε hε
+  obtain ⟨F, L, hF, hFL, hFLCard, hFMove⟩ := q17 o ε hε
+  let g (i : F × ι) := q6 (i.1 : Additive Circle × Bool) (p i.2)
+  obtain ⟨X, T, hX, hXT, hXTCard, hTMove⟩ := q18 g ε hε
   obtain ⟨B, hBX, hBCard, hB⟩ := hLarge X
   let P := F ×ˢ T
   let atom (z : (Additive Circle × Bool) × ℂ) : Finset ι :=
-    Finset.univ.filter fun i ↦ oriented z.1 (p i) + z.2 ∈ B
+    Finset.univ.filter fun i ↦ q6 z.1 (p i) + z.2 ∈ B
   let μ (I : Finset ι) : ℝ := ((P.filter fun z ↦ atom z = I).card : ℝ) / P.card
   let moment (S : Finset ι) : ℝ := ∑ I, if S ⊆ I then μ I else 0
   have hFPos : 0 < (F.card : ℝ) := by exact_mod_cast hF.card_pos
@@ -323,7 +323,7 @@ theorem exists_complex_moments (p : ι → ℂ)
     congr 1
     exact_mod_cast hc
   have hMomentShifts (S : Finset ι) (hS : S.Nonempty) :
-      moment S = (∑ r ∈ F, ((shifts B (fun i ↦ oriented r (p i)) S).card : ℝ)) / P.card := by
+      moment S = (∑ r ∈ F, ((q12 B (fun i ↦ q6 r (p i)) S).card : ℝ)) / P.card := by
     rw [hMoment, Finset.card_filter, Nat.cast_sum]
     dsimp only [P]
     rw [Finset.sum_product]
@@ -331,15 +331,15 @@ theorem exists_complex_moments (p : ι → ℂ)
     apply Finset.sum_congr rfl
     intro r hr
     have hEq : (T.filter fun t ↦ S ⊆ atom (r,t)) =
-        shifts B (fun i ↦ oriented r (p i)) S := by
+        q12 B (fun i ↦ q6 r (p i)) S := by
       ext t
-      rw [Finset.mem_filter, mem_shifts hS]
+      rw [Finset.mem_filter, q13 hS]
       constructor
       · intro ht i hi
         exact (Finset.mem_filter.mp (ht.2 hi)).2
       · intro ht
         have hXt := hBX (ht hS.choose hS.choose_spec)
-        have hMove := hTMove (⟨r, hr⟩, hS.choose) (oriented r (p hS.choose) + t) hXt
+        have hMove := hTMove (⟨r, hr⟩, hS.choose) (q6 r (p hS.choose) + t) hXt
         have htT : t ∈ T := by
           convert hMove using 1
           dsimp [g]
@@ -360,11 +360,11 @@ theorem exists_complex_moments (p : ι → ℂ)
       have hi' := (Finset.mem_filter.mp hi).2
       have hj' := (Finset.mem_filter.mp hj).2
       apply hB _ hi' _ hj'
-      rwa [dist_add_right, oriented_dist]
+      rwa [dist_add_right, q9]
     simp [μ, he]
   · change 1 / 4 - ε ≤ moment {i₀}
     rw [hMomentShifts _ (Finset.singleton_nonempty _)]
-    simp only [card_shifts_singleton, Finset.sum_const, nsmul_eq_mul]
+    simp only [q15, Finset.sum_const, nsmul_eq_mul]
     dsimp only [P]
     rw [Finset.card_product, Nat.cast_mul, mul_div_mul_left _ _ hFPos.ne']
     have hXLe : (X.card : ℝ) ≤ T.card := by exact_mod_cast Finset.card_le_card hXT
@@ -377,29 +377,29 @@ theorem exists_complex_moments (p : ι → ℂ)
     change |moment r.2.1 - moment r.2.2| ≤ ε
     let c : CSet := ⟨r, List.mem_toFinset.mpr hr⟩
     have hEq := hb c
-    change r.2.1.image (fun i ↦ oriented (o c) (p i) + b c) = r.2.2.image p at hEq
+    change r.2.1.image (fun i ↦ q6 (o c) (p i) + b c) = r.2.2.image p at hEq
     by_cases hLeft : r.2.1.Nonempty
     · have hRight : r.2.2.Nonempty := Finset.image_nonempty.mp
         (hEq ▸ hLeft.image _)
       let e : (Additive Circle × Bool) ↪ (Additive Circle × Bool) :=
-        ⟨composeOrientation (o c), composeOrientation_inj _⟩
+        ⟨q7 (o c), q11 _⟩
       have hMap : F.map e ⊆ L := by
         intro a h
         obtain ⟨z, hz, rfl⟩ := Finset.mem_map.mp h
         exact hFMove c z hz
       let f (z : Additive Circle × Bool) :=
-        ((shifts B (fun i ↦ oriented z (p i)) r.2.1).card : ℝ)
+        ((q12 B (fun i ↦ q6 z (p i)) r.2.1).card : ℝ)
       have hReindex (z : Additive Circle × Bool) :
-          f (e z) = ((shifts B (fun i ↦ oriented z (p i)) r.2.2).card : ℝ) := by
+          f (e z) = ((q12 B (fun i ↦ q6 z (p i)) r.2.2).card : ℝ) := by
         dsimp [f, e]
-        exact_mod_cast card_shifts_congr hLeft hRight (oriented z (b c)) (by
-          have he := congrArg (Finset.image (oriented z)) hEq
-          simpa only [Finset.image_image, Function.comp_def, oriented_add, oriented_compose] using he)
+        exact_mod_cast q16 hLeft hRight (q6 z (b c)) (by
+          have he := congrArg (Finset.image (q6 z)) hEq
+          simpa only [Finset.image_image, Function.comp_def, q8, q10] using he)
       have hValues (z) (_ : z ∈ L) : 0 ≤ f z ∧ f z ≤ (B.card : ℝ) := by
         refine ⟨Nat.cast_nonneg _, ?_⟩
         dsimp [f]
-        exact_mod_cast card_shifts_le
-      have herror := sum_shift_error hFL hValues e hMap
+        exact_mod_cast q14
+      have herror := q19 hFL hValues e hMap
       rw [hMomentShifts _ hLeft, hMomentShifts _ hRight, abs_sub_comm,
         ← sub_div, abs_div, abs_of_pos hPPos]
       simp only [hReindex] at herror
@@ -423,4 +423,4 @@ end OMA.Erdos1070
 
 theorem OMA.solution : OMA.R_Erdos1070_erdos_1070_parts_ii_R1.H2 := by
   intro p C hCongruent hLarge ε hε
-  exact OMA.Erdos1070.exists_complex_moments p C 0 hCongruent hLarge ε hε
+  exact OMA.Erdos1070.q20 p C 0 hCongruent hLarge ε hε

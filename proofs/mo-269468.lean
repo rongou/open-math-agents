@@ -1,14 +1,19 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_269468
 
 open AlgebraicGeometry CategoryTheory
 
+namespace OMA.Work
+
+private theorem pullback_identity_iso {S : Scheme} (f : S ⟶ S) :
+    Nonempty ((Over.pullback f).obj (Over.mk (𝟙 S)) ≅ Over.mk (𝟙 S)) := by
+  exact ⟨Over.isoMk (asIso (Limits.pullback.snd (𝟙 S) f)) (by simp)⟩
+
+end OMA.Work
+
 theorem OMA.solution : type_of% @OMA.S_mo_269468.main := by
-  intro p _ h
-  obtain ⟨n, -, hk⟩ := h (Over.mk (𝟙 _))
-  obtain ⟨a, -, ha⟩ := hk 0
-  apply ha
-  have hadj := Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom a.toRingHom))
-  have hp : Limits.PreservesLimit (Functor.empty.{0} _)
-      (Over.pullback (Spec.map (CommRingCat.ofHom a.toRingHom))) :=
-    (hadj.rightAdjoint_preservesLimits).preservesLimitsOfShape.preservesLimit
-  exact ⟨(Limits.IsTerminal.isTerminalObj _ _ Over.mkIdTerminal).uniqueUpToIso Over.mkIdTerminal⟩
+  intro p hp h
+  let S := Spec (CommRingCat.of (LaurentSeries (ZMod p)))
+  obtain ⟨n, hn, hs⟩ := h (Over.mk (𝟙 S))
+  obtain ⟨a, ha, hnot⟩ := hs 0
+  exact hnot (OMA.Work.pullback_identity_iso _)

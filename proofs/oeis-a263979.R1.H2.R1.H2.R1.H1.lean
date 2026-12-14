@@ -1,5 +1,6 @@
 import OMAReductions.R_oeis_a263979_R1_H2_R1_H2_R1
 import Mathlib
+open Real
 
 /-! The Euler prime-power sum differs from its positive Gaussian-prime lattice moment by less than
 13/10000. The proof bounds higher prime powers and compares the split-prime angle with the
@@ -124,7 +125,7 @@ theorem arg_swap_positive {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
       Complex.arg_le_pi_div_two_iff.mpr (Or.inl (Nat.cast_nonneg _))⟩
   have hm := Complex.arg_mul (nonzero (y:=b) ha) (nonzero (y:=a) hb)
     (show (point (a,b)).arg + (point (b,a)).arg ∈ Set.Ioc (-Real.pi) Real.pi from
-      ⟨by linarith [(bounds a b).1,(bounds b a).1,Real.pi_pos],
+      ⟨by linarith [(bounds a b).1,(bounds b a).1,pi_pos],
        by linarith [(bounds a b).2,(bounds b a).2]⟩)
   have hi : (point (a,b) * point (b,a)).arg = Real.pi/2 := by
     apply Complex.arg_eq_pi_div_two_iff.mpr
@@ -137,52 +138,18 @@ theorem arg_swap_positive {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
 /-- All cosine moments of orders divisible by four agree on the two
 positive representations of a split prime. -/
 theorem cos_swap_positive {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (j : ℕ) :
-    Real.cos (4*(j:ℝ)*(point (b,a)).arg) = Real.cos (4*(j:ℝ)*(point (a,b)).arg) := by
+    cos (4*(j:ℝ)*(point (b,a)).arg) = cos (4*(j:ℝ)*(point (a,b)).arg) := by
   rw [arg_swap_positive ha hb]
-  convert Real.cos_nat_mul_two_pi_sub (4*(j:ℝ)*(point (a,b)).arg) j using 2
+  convert cos_nat_mul_two_pi_sub (4*(j:ℝ)*(point (a,b)).arg) j using 2
   ring
-
-/-- The rational fourth-angle expression used in the lattice sum. -/
-theorem fourth_cos {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
-    Real.cos (4*(point (a,b)).arg) =
-      ((a:ℝ)^4-6*(a:ℝ)^2*(b:ℝ)^2+(b:ℝ)^4) / ((a:ℝ)^2+(b:ℝ)^2)^2 := by
-  let z := point (a,b)
-  have hn : ‖z‖^2 = (a:ℝ)^2+(b:ℝ)^2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    change (a:ℝ)*a+(b:ℝ)*b = _
-    ring
-  have hc : ‖z‖*Real.cos z.arg = a := Complex.norm_mul_cos_arg z
-  have hsq : ((a:ℝ)^2+(b:ℝ)^2)*Real.cos z.arg ^ 2 = (a:ℝ)^2 := by
-    rw [← hn, ← mul_pow, hc]
-  have hd : ((a:ℝ)^2+(b:ℝ)^2)*Real.cos (2*z.arg) = (a:ℝ)^2-(b:ℝ)^2 := by
-    rw [Real.cos_two_mul]
-    linarith only [hsq]
-  change Real.cos (4*z.arg) = _
-  rw [eq_div_iff (by positivity), show 4*z.arg = 2*(2*z.arg) by ring,Real.cos_two_mul]
-  nlinarith only [congrArg (fun t : ℝ => t^2) hd]
-
-/-- The three exact Chebyshev weights in R2 are spectral modes 4, 8 and 12. -/
-theorem three_modes {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
-    let t := ((a:ℝ)^4-6*(a:ℝ)^2*(b:ℝ)^2+(b:ℝ)^4)/((a:ℝ)^2+(b:ℝ)^2)^2
-    Real.cos (4*(point (a,b)).arg) = t ∧
-      Real.cos (8*(point (a,b)).arg) = 2*t^2-1 ∧
-      Real.cos (12*(point (a,b)).arg) = 4*t^3-3*t := by
-  dsimp only
-  rw [← fourth_cos ha hb]
-  let θ := (point (a,b)).arg
-  refine ⟨rfl, ?_, ?_⟩
-  · convert Real.cos_two_mul (4*θ) using 2
-    ring
-  · convert Real.cos_three_mul (4*θ) using 2
-    ring
 
 theorem coordinates_below_floor {a b : ℕ} {Y : ℝ}
     (h : ((a^2+b^2 : ℕ) : ℝ) < 2*Y) :
-    a ≤ ⌊Real.sqrt (2*Y)⌋₊ ∧ b ≤ ⌊Real.sqrt (2*Y)⌋₊ := by
+    a ≤ ⌊sqrt (2*Y)⌋₊ ∧ b ≤ ⌊sqrt (2*Y)⌋₊ := by
   push_cast at h
   constructor
-  · exact Nat.le_floor (Real.le_sqrt_of_sq_le (by linarith [sq_nonneg (b:ℝ)]))
-  · exact Nat.le_floor (Real.le_sqrt_of_sq_le (by linarith [sq_nonneg (a:ℝ)]))
+  · exact Nat.le_floor (le_sqrt_of_sq_le (by linarith [sq_nonneg (b:ℝ)]))
+  · exact Nat.le_floor (le_sqrt_of_sq_le (by linarith [sq_nonneg (a:ℝ)]))
 
 end A263979Uniform
 
@@ -226,24 +193,24 @@ private theorem peakTerm_sum : (∑' k : ℕ, peakTerm k) < 301/10 := by
 /-- The peak estimate is proved for the exact infinite series in R2. -/
 theorem radial_peak :
     let b : ℝ := 13/2
-    let h := Real.log 2/2
-    let D := (b*Real.cosh b-Real.sinh b)/b^3
+    let h := log 2/2
+    let D := (b*cosh b-sinh b)/b^3
     (∑' k : ℕ, (b^2/4)^k / ((k.factorial:ℝ)*((k+1).factorial:ℝ))) / (4*h*D) < 17/5 := by
   dsimp only
-  have hexp : 650 < Real.exp (13/2) := by
-    apply lt_of_lt_of_le _ (Real.sum_le_exp_of_nonneg (by norm_num) 16)
+  have hexp : 650 < exp (13/2) := by
+    apply lt_of_lt_of_le _ (sum_le_exp_of_nonneg (by norm_num) 16)
     norm_num [Finset.sum_range_succ,Nat.factorial_succ]
-  have hneg := Real.exp_pos (-(13/2))
-  have hD : (13/2*Real.cosh (13/2)-Real.sinh (13/2))/(13/2)^3 > 13/2 := by
-    rw [gt_iff_lt,lt_div_iff₀ (by norm_num),Real.cosh_eq,Real.sinh_eq]
+  have hneg := exp_pos (-(13/2))
+  have hD : (13/2*cosh (13/2)-sinh (13/2))/(13/2)^3 > 13/2 := by
+    rw [gt_iff_lt,lt_div_iff₀ (by norm_num),cosh_eq,sinh_eq]
     linarith only [hexp,hneg]
-  have hh : 69/200 < Real.log 2/2 := by linarith [Real.log_two_gt_d9]
-  have hlow := mul_lt_mul_of_pos_left hD (by linarith : 0 < 4*(Real.log 2/2))
+  have hh : 69/200 < log 2/2 := by linarith [log_two_gt_d9]
+  have hlow := mul_lt_mul_of_pos_left hD (by linarith : 0 < 4*(log 2/2))
   rw [div_lt_iff₀ (mul_pos (by linarith) (by linarith))]
   rw [show ((13/2:ℝ)^2/4) = 169/16 by norm_num]
   calc
     _ < (301/10:ℝ) := peakTerm_sum
-    _ < (17/5:ℝ)*(4*(Real.log 2/2)*(13/2)) := by linarith only [hh]
+    _ < (17/5:ℝ)*(4*(log 2/2)*(13/2)) := by linarith only [hh]
     _ < _ := mul_lt_mul_of_pos_left hlow (by norm_num)
 
 end A263979ConstantMode
@@ -257,7 +224,7 @@ def splitPrimes (Y : ℝ) : Finset ℕ :=
   (Icc 1 ⌊2*Y⌋₊).filter (fun p => p.Prime ∧ p%4=1 ∧ Y < (p:ℝ) ∧ (p:ℝ) < 2*Y)
 
 def latticePairs (Y : ℝ) : Finset (ℕ × ℕ) :=
-  let cap := ⌊Real.sqrt (2*Y)⌋₊
+  let cap := ⌊sqrt (2*Y)⌋₊
   ((Icc 1 cap) ×ˢ (Icc 1 cap)).filter
     (fun v => (vectorNorm v).Prime ∧ Y < (vectorNorm v : ℝ) ∧ (vectorNorm v : ℝ) < 2*Y)
 
@@ -299,7 +266,7 @@ theorem positive_representation_in_annulus {Y : ℝ} {p : ℕ} (hp : p ∈ split
     have eq : a^2=p := by simpa [hh] using hn
     exact Nat.Prime.not_prime_pow (by decide : 2 ≤ 2) (eq ▸ prime)
   have cap := coordinates_below_floor (a:=a) (b:=b) (Y:=Y) (hn ▸ hu)
-  let I := Icc 1 ⌊Real.sqrt (2*Y)⌋₊
+  let I := Icc 1 ⌊sqrt (2*Y)⌋₊
   have hbox : (a,b) ∈ I ×ˢ I :=
     mem_product.mpr ⟨mem_Icc.mpr ⟨ha,cap.1⟩,mem_Icc.mpr ⟨hb,cap.2⟩⟩
   have hbox' : (b,a) ∈ I ×ˢ I :=
@@ -316,30 +283,30 @@ namespace A263979HeckeBudget
 
 /-- The rational prime powers contribute less than 0.0013 at every scale. -/
 theorem prime_power_budget {Y : ℝ} (hY : 8000000000 ≤ Y) :
-    (2 * (17 / 5) / Y) * Real.sqrt (2 * Y) * Real.log (Real.sqrt (2 * Y)) <
+    (2 * (17 / 5) / Y) * sqrt (2 * Y) * log (sqrt (2 * Y)) <
       13 / 10000 := by
-  have hroot : 126000 ≤ Real.sqrt (2 * Y) := by
-    apply Real.le_sqrt_of_sq_le
+  have hroot : 126000 ≤ sqrt (2 * Y) := by
+    apply le_sqrt_of_sq_le
     linarith
-  have hlog : Real.log 126000 < 12 := by
-    apply (Real.log_lt_iff_lt_exp (by norm_num)).2
-    have hb : (8 / 3 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-    rw [show (12 : ℝ) = (12 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+  have hlog : log 126000 < 12 := by
+    apply (log_lt_iff_lt_exp (by norm_num)).2
+    have hb : (8 / 3 : ℝ) < exp 1 := by linarith [exp_one_gt_d9]
+    rw [show (12 : ℝ) = (12 : ℕ) * 1 by norm_num, exp_nat_mul]
     exact (show (126000 : ℝ) < (8 / 3 : ℝ)^12 by norm_num).trans
       (pow_lt_pow_left₀ hb (by norm_num) (by norm_num))
-  have hex : Real.exp 1 ≤ 126000 := by linarith [Real.exp_one_lt_d9]
-  have hmono := Real.log_div_self_antitoneOn (a := 126000) (b := Real.sqrt (2 * Y))
+  have hex : exp 1 ≤ 126000 := by linarith [exp_one_lt_d9]
+  have hmono := log_div_self_antitoneOn (a := 126000) (b := sqrt (2 * Y))
     hex (hex.trans hroot) hroot
   have hYpos : 0 < Y := by linarith
-  have hs : 0 < Real.sqrt (2 * Y) := by linarith
-  have heq : (2 * (17 / 5) / Y) * Real.sqrt (2 * Y) * Real.log (Real.sqrt (2 * Y)) =
-      (4 * (17 / 5)) * (Real.log (Real.sqrt (2 * Y)) / Real.sqrt (2 * Y)) := by
+  have hs : 0 < sqrt (2 * Y) := by linarith
+  have heq : (2 * (17 / 5) / Y) * sqrt (2 * Y) * log (sqrt (2 * Y)) =
+      (4 * (17 / 5)) * (log (sqrt (2 * Y)) / sqrt (2 * Y)) := by
     field_simp
-    rw [Real.sq_sqrt (by positivity : 0 ≤ 2 * Y)]
+    rw [sq_sqrt (by positivity : 0 ≤ 2 * Y)]
     ring
   rw [heq]
   calc
-    _ ≤ (4 * (17 / 5)) * (Real.log 126000 / 126000) :=
+    _ ≤ (4 * (17 / 5)) * (log 126000 / 126000) :=
       mul_le_mul_of_nonneg_left hmono (by norm_num)
     _ < (4 * (17 / 5)) * (12 / 126000) := by gcongr
     _ < _ := by norm_num
@@ -357,7 +324,7 @@ prime has two conjugate parameters, the inert prime has residue degree two,
 and the ramified prime has the parameter (−1)^j. -/
 def localTrace (j : ℕ) (θ : ℕ → ℝ) (p k : ℕ) : ℝ :=
   if p = 2 then (-1:ℝ)^(j*k)
-  else if p % 4 = 1 then 2*Real.cos ((4:ℝ)*j*k*θ p)
+  else if p % 4 = 1 then 2*cos ((4:ℝ)*j*k*θ p)
   else if Even k then 2 else 0
 
 theorem localTrace_bound (j : ℕ) (θ : ℕ → ℝ) (p k : ℕ) : |localTrace j θ p k| ≤ 2 := by
@@ -366,7 +333,7 @@ theorem localTrace_bound (j : ℕ) (θ : ℕ → ℝ) (p k : ℕ) : |localTrace 
   · simp [abs_pow]
   split
   · rw [abs_mul,abs_of_pos (by norm_num : (0:ℝ)<2)]
-    linarith only [Real.abs_cos_le_one (4*(j:ℝ)*k*θ p)]
+    linarith only [abs_cos_le_one (4*(j:ℝ)*k*θ p)]
   split <;> norm_num
 
 /-- There is at most one exponent of any p≥2 in an open dyadic annulus. -/
@@ -375,7 +342,7 @@ theorem exponent_unique {Y : ℝ} {p k l : ℕ} (hp : 2 ≤ p)
     (hl : Y < (p:ℝ)^l ∧ (p:ℝ)^l < 2*Y) : k=l := by
   have asymmetric (a b : ℕ) (hab : a<b) (ha : Y < (p:ℝ)^a) (hb : (p:ℝ)^b < 2*Y) :
       False := by
-    have hp' : (2:ℝ) ≤ p := by exact_mod_cast hp
+    have hp' : (2:ℝ) ≤ p := mod_cast hp
     have h₁ : 2*(p:ℝ)^a ≤ (p:ℝ)^(a+1) := by
       rw [pow_succ,mul_comm]
       gcongr
@@ -394,13 +361,13 @@ theorem higher_power_discard (Y : ℝ) (hY : 8000000000 ≤ Y)
     (hE : ∀ e ∈ E, e.1.Prime ∧ 2 ≤ e.2 ∧
       Y < (e.1:ℝ)^e.2 ∧ (e.1:ℝ)^e.2 < 2*Y)
     (hW : ∀ e ∈ E, |W (e.1^e.2)| ≤ 17/5) :
-    |∑ e ∈ E, (W (e.1^e.2) / (e.1:ℝ)^e.2) * Real.log e.1 *
+    |∑ e ∈ E, (W (e.1^e.2) / (e.1:ℝ)^e.2) * log e.1 *
       localTrace j θ e.1 e.2| < 13/10000 := by
-  let R := Real.sqrt (2*Y)
+  let R := sqrt (2*Y)
   have hYpos : 0<Y := by linarith
   have root (e : ℕ×ℕ) (he : e∈E) : (e.1:ℝ) ≤ R := by
     obtain ⟨hp,hk,_,hu⟩ := hE e he
-    apply Real.le_sqrt_of_sq_le
+    apply le_sqrt_of_sq_le
     exact (pow_le_pow_right₀ (by exact_mod_cast hp.one_le) hk).trans hu.le
   have hcard : E.card ≤ ⌊R⌋₊ := by
     have bd : E.card ≤ (Icc 1 ⌊R⌋₊).card := by
@@ -413,29 +380,29 @@ theorem higher_power_discard (Y : ℝ) (hY : 8000000000 ≤ Y)
         have eq := exponent_unique (hE _ hk).1.two_le (hE _ hk).2.2 (hE _ hl).2.2
         exact Prod.ext rfl eq
     simpa using bd
-  have hR : 1 ≤ R := Real.le_sqrt_of_sq_le (by linarith)
+  have hR : 1 ≤ R := le_sqrt_of_sq_le (by linarith)
   have hcard' : (E.card:ℝ) ≤ R :=
     (show (E.card:ℝ) ≤ (⌊R⌋₊:ℝ) by exact_mod_cast hcard).trans
       (Nat.floor_le (by linarith))
   have term (e : ℕ×ℕ) (he : e ∈ E) :
-      |(W (e.1^e.2) / (e.1:ℝ)^e.2) * Real.log e.1 * localTrace j θ e.1 e.2|
-          ≤ (17/5/Y)*Real.log R*2 := by
+      |(W (e.1^e.2) / (e.1:ℝ)^e.2) * log e.1 * localTrace j θ e.1 e.2|
+          ≤ (17/5/Y)*log R*2 := by
     obtain ⟨hp,_,hl,_⟩ := hE e he
     have h₁ : |W (e.1^e.2)| / (e.1:ℝ)^e.2 ≤ 17/5/Y :=
       div_le_div₀ (by norm_num) (hW _ he) hYpos hl.le
-    have h₂ : |Real.log e.1| ≤ Real.log R := by
-      rw [abs_of_nonneg (Real.log_nonneg (by exact_mod_cast hp.one_le))]
-      exact Real.log_le_log (by exact_mod_cast hp.pos) (root _ he)
+    have h₂ : |log e.1| ≤ log R := by
+      rw [abs_of_nonneg (log_nonneg (by exact_mod_cast hp.one_le))]
+      exact log_le_log (by exact_mod_cast hp.pos) (root _ he)
     rw [abs_mul,abs_mul,abs_div,abs_of_nonneg (by positivity : 0 ≤ (e.1:ℝ)^e.2)]
     exact mul_le_mul (mul_le_mul h₁ h₂ (abs_nonneg _) (by positivity))
-      (localTrace_bound _ _ _ _) (abs_nonneg _) (mul_nonneg (by positivity) (Real.log_nonneg hR))
-  refine lt_of_le_of_lt ((Finset.abs_sum_le_sum_abs _ _).trans ?_)
+      (localTrace_bound _ _ _ _) (abs_nonneg _) (mul_nonneg (by positivity) (log_nonneg hR))
+  refine lt_of_le_of_lt ((abs_sum_le_sum_abs _ _).trans ?_)
     (A263979HeckeBudget.prime_power_budget hY)
   calc
-    _ ≤ ∑ _e ∈ E, (17/5/Y)*Real.log R*2 := sum_le_sum term
-    _ = (E.card:ℝ)*((17/5/Y)*Real.log R*2) := by simp
-    _ ≤ R*((17/5/Y)*Real.log R*2) :=
-      mul_le_mul_of_nonneg_right hcard' (by positivity [Real.log_nonneg hR])
+    _ ≤ ∑ _e ∈ E, (17/5/Y)*log R*2 := sum_le_sum term
+    _ = (E.card:ℝ)*((17/5/Y)*log R*2) := by simp
+    _ ≤ R*((17/5/Y)*log R*2) :=
+      mul_le_mul_of_nonneg_right hcard' (by positivity [log_nonneg hR])
     _ = _ := by dsimp [R]; ring
 
 /-- Prime powers in the annulus, indexed by the rational prime and exponent. -/
@@ -463,11 +430,11 @@ split-prime Fourier moment by less than the uniform prime-power budget. -/
 theorem annular_euler_comparison (Y : ℝ) (hY : 8000000000 ≤ Y)
     (j : ℕ) (θ : ℕ → ℝ) (W : ℕ → ℝ)
     (hW : ∀ m : ℕ, Y < (m:ℝ) → (m:ℝ) < 2*Y → |W m| ≤ 17/5) :
-    |(∑ e ∈ annularPowers Y, (W (e.1^e.2)/(e.1:ℝ)^e.2)*Real.log e.1*localTrace j θ e.1 e.2) -
-      2 * ∑ p ∈ A263979Uniform.splitPrimes Y, (W p/p)*Real.log p*Real.cos (4*(j:ℝ)*θ p)| <
+    |(∑ e ∈ annularPowers Y, (W (e.1^e.2)/(e.1:ℝ)^e.2)*log e.1*localTrace j θ e.1 e.2) -
+      2 * ∑ p ∈ A263979Uniform.splitPrimes Y, (W p/p)*log p*cos (4*(j:ℝ)*θ p)| <
       13/10000 := by
-  let F (e : ℕ×ℕ) := (W (e.1^e.2)/(e.1:ℝ)^e.2)*Real.log e.1*localTrace j θ e.1 e.2
-  let G (p : ℕ) := (W p/p)*Real.log p*Real.cos (4*(j:ℝ)*θ p)
+  let F (e : ℕ×ℕ) := (W (e.1^e.2)/(e.1:ℝ)^e.2)*log e.1*localTrace j θ e.1 e.2
+  let G (p : ℕ) := (W p/p)*log p*cos (4*(j:ℝ)*θ p)
   let S := A263979Uniform.splitPrimes Y
   let A := annularPowers Y
   have first : ∑ e ∈ A.filter (fun e => e.2=1), F e = 2 * ∑ p ∈ S, G p := by
@@ -531,11 +498,11 @@ def primePoint (p : ℕ) : ℕ×ℕ := by
 def primeAngle (p : ℕ) : ℝ := (point (primePoint p)).arg
 
 theorem lattice_mode_reindex (Y : ℝ) (hY : 8000000000 ≤ Y) (j : ℕ) (f : ℕ → ℝ) :
-    ∑ v ∈ latticePairs Y, f (vectorNorm v)*Real.cos (4*(j:ℝ)*(point v).arg) =
-      2 * ∑ p ∈ splitPrimes Y, f p*Real.cos (4*(j:ℝ)*primeAngle p) := by
+    ∑ v ∈ latticePairs Y, f (vectorNorm v)*cos (4*(j:ℝ)*(point v).arg) =
+      2 * ∑ p ∈ splitPrimes Y, f p*cos (4*(j:ℝ)*primeAngle p) := by
   have small : 2 ≤ Y := by linarith
   rw [← sum_fiberwise_of_maps_to (fun _ hv => mem_splitPrimes_of_mem_lattice small hv)
-    (fun v => f (vectorNorm v)*Real.cos (4*(j:ℝ)*(point v).arg)), mul_sum]
+    (fun v => f (vectorNorm v)*cos (4*(j:ℝ)*(point v).arg)), mul_sum]
   apply sum_congr rfl
   intro p hp
   obtain ⟨a,b,ha,hb,hab,h₁,h₂⟩ := positive_representation_in_annulus hp
@@ -545,11 +512,11 @@ theorem lattice_mode_reindex (Y : ℝ) (hY : 8000000000 ≤ Y) (j : ℕ) (f : �
   have hs : vectorNorm (primePoint p)=p := by
     simp only [primePoint,dif_pos hex]
     exact (Classical.choose_spec hex).2.2
-  have hangle : Real.cos (4*(j:ℝ)*primeAngle p) = Real.cos (4*(j:ℝ)*(point (a,b)).arg) := by
+  have hangle : cos (4*(j:ℝ)*primeAngle p) = cos (4*(j:ℝ)*(point (a,b)).arg) := by
     rcases prime_representation_unique hprime hab hs with h | h
-    · change Real.cos (_*(point (primePoint p)).arg) = _
+    · change cos (_*(point (primePoint p)).arg) = _
       rw [show primePoint p=(a,b) from h]
-    · change Real.cos (_*(point (primePoint p)).arg) = _
+    · change cos (_*(point (primePoint p)).arg) = _
       rw [show primePoint p=(b,a) from h,cos_swap_positive ha hb j]
   have hn₁ : vectorNorm (a,b)=p := hab
   have hn₂ : vectorNorm (b,a)=p := by simpa [vectorNorm,add_comm] using hab
@@ -560,11 +527,11 @@ theorem lattice_mode_reindex (Y : ℝ) (hY : 8000000000 ≤ Y) (j : ℕ) (f : �
 Fourier moments of the Sondow reduction. -/
 theorem annular_lattice_comparison (Y : ℝ) (hY : 8000000000 ≤ Y)
     (j : ℕ) (W : ℕ → ℝ) (hW : ∀ m : ℕ, Y < (m:ℝ) → (m:ℝ) < 2*Y → |W m| ≤ 17/5) :
-    |(∑ e ∈ annularPowers Y, (W (e.1^e.2)/(e.1:ℝ)^e.2)*Real.log e.1*
+    |(∑ e ∈ annularPowers Y, (W (e.1^e.2)/(e.1:ℝ)^e.2)*log e.1*
         localTrace j primeAngle e.1 e.2) -
-      ∑ v ∈ latticePairs Y, (W (vectorNorm v)/vectorNorm v)*Real.log (vectorNorm v)*
-        Real.cos (4*(j:ℝ)*(point v).arg)| < 13/10000 := by
-  rw [lattice_mode_reindex Y hY j (fun p => (W p/p)*Real.log p)]
+      ∑ v ∈ latticePairs Y, (W (vectorNorm v)/vectorNorm v)*log (vectorNorm v)*
+        cos (4*(j:ℝ)*(point v).arg)| < 13/10000 := by
+  rw [lattice_mode_reindex Y hY j (fun p => (W p/p)*log p)]
   exact annular_euler_comparison Y hY j primeAngle W hW
 
 end
@@ -574,23 +541,23 @@ namespace A263979LogRadial
 
 /-- Log coordinates measured from the geometric mean of the annulus radii. -/
 theorem log_left (Y : ℝ) (hY : 0 < Y) :
-    Real.log (Y/(Real.sqrt 2*Y)) = -(Real.log 2/2) := by
-  have hX : 0 < Real.sqrt 2*Y := by positivity
-  rw [Real.log_div hY.ne' hX.ne', Real.log_mul (by positivity) hY.ne', Real.log_sqrt (by norm_num)]
+    log (Y/(sqrt 2*Y)) = -(log 2/2) := by
+  have hX : 0 < sqrt 2*Y := by positivity
+  rw [log_div hY.ne' hX.ne', log_mul (by positivity) hY.ne', log_sqrt (by norm_num)]
   ring
 
 theorem log_right (Y : ℝ) (hY : 0 < Y) :
-    Real.log ((2*Y)/(Real.sqrt 2*Y)) = Real.log 2/2 := by
-  have hX : 0 < Real.sqrt 2*Y := by positivity
-  rw [Real.log_div (by positivity) hX.ne', Real.log_mul (by norm_num : (2:ℝ) ≠ 0) hY.ne',
-    Real.log_mul (by positivity) hY.ne', Real.log_sqrt (by norm_num)]
+    log ((2*Y)/(sqrt 2*Y)) = log 2/2 := by
+  have hX : 0 < sqrt 2*Y := by positivity
+  rw [log_div (by positivity) hX.ne', log_mul (by norm_num : (2:ℝ) ≠ 0) hY.ne',
+    log_mul (by positivity) hY.ne', log_sqrt (by norm_num)]
   ring
 
 theorem log_monotone (Y : ℝ) (hY : 0 < Y) :
-    StrictMonoOn (fun t : ℝ => Real.log (t/(Real.sqrt 2*Y))) (Set.Ioi 0) := by
+    StrictMonoOn (fun t : ℝ => log (t/(sqrt 2*Y))) (Set.Ioi 0) := by
   intro a ha c _ hac
-  have hX : 0 < Real.sqrt 2*Y := by positivity
-  exact Real.log_lt_log (div_pos ha hX) (div_lt_div_of_pos_right hac hX)
+  have hX : 0 < sqrt 2*Y := by positivity
+  exact log_lt_log (div_pos ha hX) (div_lt_div_of_pos_right hac hX)
 
 end A263979LogRadial
 
@@ -602,13 +569,13 @@ open MeasureTheory
 normalizing factor from its hyperbolic form. -/
 theorem hasSum_normalizer (b : ℝ) (hb : b ≠ 0) :
     HasSum (fun n : ℕ => 2 * ((n : ℝ) + 1) * b ^ (2*n) / ((2*n+3).factorial : ℝ))
-      ((b * Real.cosh b - Real.sinh b) / b^3) := by
+      ((b * cosh b - sinh b) / b^3) := by
   let a (n : ℕ) : ℝ := b * (b ^ (2*n) / ((2*n).factorial : ℝ)) -
     b ^ (2*n+1) / ((2*n+1).factorial : ℝ)
-  have hs : HasSum a (b * Real.cosh b - Real.sinh b) :=
-    ((Real.hasSum_cosh b).mul_left b).sub (Real.hasSum_sinh b)
+  have hs : HasSum a (b * cosh b - sinh b) :=
+    ((hasSum_cosh b).mul_left b).sub (hasSum_sinh b)
   have ha : a 0 = 0 := by norm_num [a]
-  have hshift : HasSum (fun n : ℕ => a (n+1)) (b * Real.cosh b - Real.sinh b) := by
+  have hshift : HasSum (fun n : ℕ => a (n+1)) (b * cosh b - sinh b) := by
     simpa [ha] using (hasSum_nat_add_iff' 1).2 hs
   have hterm (n : ℕ) : a (n+1) / b^3 =
       2 * ((n : ℝ) + 1) * b ^ (2*n) / ((2*n+3).factorial : ℝ) := by
@@ -627,7 +594,7 @@ theorem hasSum_normalizer (b : ℝ) (hb : b ≠ 0) :
   exact hshift.div_const _
 
 theorem normalizer_pos (b : ℝ) (hb : b ≠ 0) :
-    0 < (b * Real.cosh b - Real.sinh b) / b^3 := by
+    0 < (b * cosh b - sinh b) / b^3 := by
   have hh := hasSum_normalizer b hb
   have h := hh.summable.sum_le_tsum {0} (fun n _ => by
     rw [pow_mul b 2 n]
@@ -649,7 +616,7 @@ noncomputable def profile (b x : ℝ) : ℝ := disk b (1-x^2)
 private theorem coeff_summable (b r : ℝ) (hr : 0 ≤ r) :
     Summable (fun k : ℕ => ((b^2/4)*r)^k / ((k.factorial:ℝ)*((k+1).factorial:ℝ))) := by
   apply Summable.of_nonneg_of_le (fun n => by positivity) _
-    (Real.summable_pow_div_factorial ((b^2/4)*r))
+    (summable_pow_div_factorial ((b^2/4)*r))
   intro n
   apply div_le_div_of_nonneg_left (by positivity) (by positivity)
   have h : 1 ≤ ((n+1).factorial:ℝ) := by exact_mod_cast Nat.factorial_pos (n+1)
@@ -695,11 +662,11 @@ namespace A263979ConstantMode
 
 open Set MeasureTheory
 
-private noncomputable def halfWidth : ℝ := Real.log 2 / 2
+private noncomputable def halfWidth : ℝ := log 2 / 2
 private noncomputable def tilt : ℝ := 13 / 2
-private noncomputable def normalizer : ℝ := (tilt * Real.cosh tilt - Real.sinh tilt) / tilt^3
-private noncomputable def center (Y : ℝ) : ℝ := Real.sqrt 2 * Y
-private noncomputable def logRadius (Y t : ℝ) : ℝ := Real.log (t / center Y)
+private noncomputable def normalizer : ℝ := (tilt * cosh tilt - sinh tilt) / tilt^3
+private noncomputable def center (Y : ℝ) : ℝ := sqrt 2 * Y
+private noncomputable def logRadius (Y t : ℝ) : ℝ := log (t / center Y)
 
 private noncomputable def scaledProfile (u : ℝ) : ℝ :=
   A263979RadialShape.profile tilt (u / halfWidth) / (4 * halfWidth * normalizer)
@@ -711,13 +678,13 @@ private noncomputable def abelWeight (Y t : ℝ) : ℝ := radialWeight Y t / t
 
 /-- The expression from the reduction with the two positive parts. -/
 noncomputable def clippedWeight (Y t : ℝ) : ℝ :=
-  max 0 ((Real.log t / t) *
+  max 0 ((log t / t) *
     A263979RadialShape.disk tilt (max 0 (1 - (logRadius Y t / halfWidth)^2)) /
       (4 * halfWidth * normalizer))
 
 private theorem halfWidth_pos : 0 < halfWidth := by
   unfold halfWidth
-  have h := Real.log_pos (show (1 : ℝ) < 2 by norm_num)
+  have h := log_pos (show (1 : ℝ) < 2 by norm_num)
   positivity
 
 private theorem tilt_ne_zero : tilt ≠ 0 := by norm_num [tilt]
@@ -779,21 +746,21 @@ theorem radialWeight_in_annulus {Y t : ℝ} (hY : 0 < Y) (ht : t ∈ Icc Y (2*Y)
 
 private theorem clippedWeight_eq {Y t : ℝ} (ht : 1 ≤ t)
     (hu : logRadius Y t ∈ Icc (-halfWidth) halfWidth) :
-    clippedWeight Y t = abelWeight Y t * Real.log t := by
+    clippedWeight Y t = abelWeight Y t * log t := by
   have hx : logRadius Y t / halfWidth ∈ Icc (-1:ℝ) 1 :=
     ⟨(le_div_iff₀ halfWidth_pos).2 (by simpa using hu.1),
       (div_le_iff₀ halfWidth_pos).2 (by simpa using hu.2)⟩
   unfold clippedWeight
   rw [A263979RadialShape.profile_of_clipped tilt hx]
-  have heq : (Real.log t / t) * A263979RadialShape.profile tilt (logRadius Y t / halfWidth) /
-      (4 * halfWidth * normalizer) = abelWeight Y t * Real.log t := by
+  have heq : (log t / t) * A263979RadialShape.profile tilt (logRadius Y t / halfWidth) /
+      (4 * halfWidth * normalizer) = abelWeight Y t * log t := by
     unfold abelWeight radialWeight scaledProfile
     ring
   rw [heq, max_eq_right]
-  exact mul_nonneg (div_nonneg (scaledProfile_nonneg hu) (by linarith)) (Real.log_nonneg ht)
+  exact mul_nonneg (div_nonneg (scaledProfile_nonneg hu) (by linarith)) (log_nonneg ht)
 
 theorem clippedWeight_eq_radialWeight {Y t : ℝ} (hY : 1 ≤ Y) (ht : t ∈ Icc Y (2*Y)) :
-    clippedWeight Y t = radialWeight Y t * Real.log t / t := by
+    clippedWeight Y t = radialWeight Y t * log t / t := by
   rw [clippedWeight_eq (hY.trans ht.1) (logRadius_mem (by linarith) ht)]
   unfold abelWeight
   ring
@@ -809,11 +776,11 @@ noncomputable section
 indexed by rational primes and their powers. -/
 def eulerMoment (Y : ℝ) (j : ℕ) : ℝ :=
   ∑ e ∈ annularPowers Y, (radialWeight Y (e.1^e.2:ℕ) / (e.1:ℝ)^e.2) *
-    Real.log e.1 * localTrace j primeAngle e.1 e.2
+    log e.1 * localTrace j primeAngle e.1 e.2
 
 def latticeMoment (Y : ℝ) (j : ℕ) : ℝ :=
   ∑ v ∈ latticePairs Y, clippedWeight Y (vectorNorm v) *
-    Real.cos (4*(j:ℝ)*(point v).arg)
+    cos (4*(j:ℝ)*(point v).arg)
 
 theorem exact_mode_error (Y : ℝ) (hY : 8000000000 ≤ Y) (j : ℕ) :
     |eulerMoment Y j - latticeMoment Y j| < 13/10000 := by
@@ -822,8 +789,8 @@ theorem exact_mode_error (Y : ℝ) (hY : 8000000000 ≤ Y) (j : ℕ) :
     radialWeight_in_annulus (by linarith) ⟨hl.le,hu.le⟩
   have h := annular_lattice_comparison Y hY j (fun m => radialWeight Y m) hw
   have eqn : latticeMoment Y j = ∑ v ∈ latticePairs Y,
-      (radialWeight Y (vectorNorm v)/vectorNorm v)*Real.log (vectorNorm v)*
-        Real.cos (4*(j:ℝ)*(point v).arg) := by
+      (radialWeight Y (vectorNorm v)/vectorNorm v)*log (vectorNorm v)*
+        cos (4*(j:ℝ)*(point v).arg) := by
     apply sum_congr rfl
     intro v hv
     obtain ⟨_,hl,hu⟩ := (mem_filter.mp hv).2
@@ -843,12 +810,12 @@ open Finset A263979Uniform A263979ConstantMode
 for the constant angular mode. -/
 theorem zero_mode_comparison (Y : ℝ) (hY : 8000000000 ≤ Y) :
     (∑ e ∈ annularPowers Y, (radialWeight Y (e.1^e.2:ℕ) / (e.1:ℝ)^e.2) *
-      Real.log e.1 *
+      log e.1 *
         (if e.1=2 then 1 else if e.1%4=1 then 2 else if Even e.2 then 2 else 0)) -
       (∑ v ∈ latticePairs Y, clippedWeight Y (vectorNorm v)) < 13/10000 := by
   have h := (abs_lt.mp (exact_mode_error Y hY 0)).2
   simpa only [eulerMoment, latticeMoment, localTrace, Nat.zero_mul, pow_zero,
-    Nat.cast_zero, mul_zero, zero_mul, Real.cos_zero, mul_one] using h
+    Nat.cast_zero, mul_zero, zero_mul, cos_zero, mul_one] using h
 
 end A263979Hecke
 

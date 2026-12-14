@@ -111,15 +111,6 @@ theorem isSperner_mapFamily
   apply hst
   rw [huv_eq]
 
-theorem freeFor_map
-    {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {e : α ↪ β} {F : Family α} {d : Finset α}
-    (hd : FreeFor F d) :
-    FreeFor (mapFamily e F) (d.map e) := by
-  intro t ht htd
-  obtain ⟨s, hs, rfl⟩ := mem_mapFamily.mp ht
-  exact hd s hs (Finset.map_subset_map.mp htd)
-
 end Erdos776.Antichain
 
 
@@ -142,18 +133,18 @@ def cascadeValue : ℕ → List ℕ → ℕ
   | _, [] => 0
   | k, a :: digits => a.choose k + cascadeValue (k - 1) digits
 
-@[simp] theorem cascadeValue_nil (k : ℕ) : cascadeValue k [] = 0 := rfl
+@[simp] theorem zz08 (k : ℕ) : cascadeValue k [] = 0 := rfl
 
-@[simp] theorem cascadeValue_cons (k a : ℕ) (digits : List ℕ) :
+@[simp] theorem zz02 (k a : ℕ) (digits : List ℕ) :
     cascadeValue k (a :: digits) = a.choose k + cascadeValue (k - 1) digits := rfl
 
-theorem cascadeValue_append (k : ℕ) (xs ys : List ℕ) :
+theorem zz03 (k : ℕ) (xs ys : List ℕ) :
     cascadeValue k (xs ++ ys) =
       cascadeValue k xs + cascadeValue (k - xs.length) ys := by
   induction xs generalizing k with
   | nil => simp
   | cons a xs ih =>
-      simp only [List.cons_append, cascadeValue_cons, List.length_cons]
+      simp only [List.cons_append, zz02, List.length_cons]
       rw [ih]
       rw [show k - (xs.length + 1) = k - 1 - xs.length by omega]
       omega
@@ -168,7 +159,7 @@ def cascadeShadowValue (k : ℕ) (digits : List ℕ) : ℕ :=
 @[simp] theorem cascadeShadowValue_cons (k a : ℕ) (digits : List ℕ) :
     cascadeShadowValue k (a :: digits) =
       a.choose (k - 1) + cascadeValue (k - 2) digits := by
-  simp only [cascadeShadowValue, cascadeValue_cons]
+  simp only [cascadeShadowValue, zz02]
   rw [show k - 1 - 1 = k - 2 by omega]
 
 theorem cascadeShadowValue_append (k : ℕ) (xs ys : List ℕ) :
@@ -176,7 +167,7 @@ theorem cascadeShadowValue_append (k : ℕ) (xs ys : List ℕ) :
       cascadeShadowValue k xs +
         cascadeValue (k - 1 - xs.length) ys := by
   unfold cascadeShadowValue
-  rw [cascadeValue_append]
+  rw [zz03]
 
 /--
 `digits` is a canonical `k`-cascade: every digit is at least its lower index,
@@ -195,12 +186,12 @@ def IsCanonical : ℕ → List ℕ → Prop
 @[simp] theorem isCanonical_zero_cons (a : ℕ) (digits : List ℕ) :
     ¬ IsCanonical 0 (a :: digits) := by simp [IsCanonical]
 
-@[simp] theorem isCanonical_succ_cons (k a : ℕ) (digits : List ℕ) :
+@[simp] theorem zz06 (k a : ℕ) (digits : List ℕ) :
     IsCanonical (k + 1) (a :: digits) ↔
       k + 1 ≤ a ∧ (∀ b ∈ digits, b < a) ∧ IsCanonical k digits := by
   rfl
 
-theorem isCanonical_cons_of_pos {k a : ℕ} {digits : List ℕ} (hk : 0 < k) :
+theorem zz0a {k a : ℕ} {digits : List ℕ} (hk : 0 < k) :
     IsCanonical k (a :: digits) ↔
       k ≤ a ∧ (∀ b ∈ digits, b < a) ∧ IsCanonical (k - 1) digits := by
   cases k with
@@ -218,15 +209,9 @@ theorem IsCanonical.length_le {k : ℕ} {digits : List ℕ}
       cases digits with
       | nil => simp
       | cons a digits =>
-          simp only [isCanonical_succ_cons] at h
+          simp only [zz06] at h
           simp only [List.length_cons, Nat.add_le_add_iff_right]
           exact ih h.2.2
-
-theorem IsCanonical.head_le {k a : ℕ} {digits : List ℕ}
-    (h : IsCanonical k (a :: digits)) : k ≤ a := by
-  cases k with
-  | zero => simp at h
-  | succ k => exact h.1
 
 theorem isCanonical_singleton {k a : ℕ} (hk : 1 ≤ k) (hka : k ≤ a) :
     IsCanonical k [a] := by
@@ -268,7 +253,7 @@ theorem IsCanonical.lowerIndex
           cases k with
           | zero => simp at h
           | succ k =>
-              simp only [isCanonical_succ_cons] at h ⊢
+              simp only [zz06] at h ⊢
               refine ⟨hkk.trans h.1, h.2.1, ?_⟩
               apply ih h.2.2 (by omega)
               simpa using hlen
@@ -286,7 +271,7 @@ theorem isCanonical_append
       cases k with
       | zero => simp at hxs
       | succ k =>
-          simp only [List.cons_append, isCanonical_succ_cons] at hxs ⊢
+          simp only [List.cons_append, zz06] at hxs ⊢
           refine ⟨hxs.1, ?_, ?_⟩
           · intro b hb
             rcases List.mem_append.mp hb with hb | hb
@@ -327,7 +312,7 @@ theorem isCanonical_diagonalDigits {a len : ℕ} (hlen : len ≤ a) :
       | zero => omega
       | succ a =>
           simp only [diagonalDigits_succ, Nat.add_sub_cancel,
-            isCanonical_succ_cons]
+            zz06]
           refine ⟨le_rfl, ?_, ih (by omega)⟩
           intro d hd
           exact lt_of_le_of_lt (mem_diagonalDigits_le hd) (Nat.lt_succ_self a)
@@ -341,7 +326,7 @@ theorem cascadeValue_diagonalDigits {a len : ℕ} (hlen : len ≤ a) :
       | zero => omega
       | succ a =>
           have hi := ih (a := a) (by omega)
-          simp only [diagonalDigits_succ, cascadeValue_cons, Nat.add_sub_cancel,
+          simp only [diagonalDigits_succ, zz02, Nat.add_sub_cancel,
             Nat.choose_self]
           rw [hi]
           omega
@@ -917,7 +902,7 @@ theorem cascadeValue_canonicalDigits {k m : ℕ} (hk : 1 ≤ k) :
       · subst m
         simp
       · have hmpos : 0 < m := Nat.pos_of_ne_zero hm
-        rw [canonicalDigits_succ_of_pos hmpos, cascadeValue_cons]
+        rw [canonicalDigits_succ_of_pos hmpos, zz02]
         have htail :
             cascadeValue k
                 (canonicalDigits k
@@ -974,7 +959,7 @@ theorem isCanonical_canonicalDigits {k m : ℕ} (hk : 1 ≤ k) :
         simp
       · have hmpos : 0 < m := Nat.pos_of_ne_zero hm
         rw [canonicalDigits_succ_of_pos hmpos]
-        rw [isCanonical_succ_cons]
+        rw [zz06]
         refine ⟨le_greedyHead (k := k + 1) hmpos, ?_, ?_⟩
         · by_cases hk0 : k = 0
           · subst k
@@ -991,7 +976,7 @@ theorem isCanonical_canonicalDigits {k m : ℕ} (hk : 1 ≤ k) :
           · exact ih (Nat.one_le_iff_ne_zero.mpr hk0)
 
 /-- A bounded canonical cascade is strictly below the next complete block. -/
-theorem cascadeValue_lt_choose_of_all_lt
+theorem zz0d
     {k A : ℕ} {digits : List ℕ}
     (hkA : k ≤ A) (hcanon : IsCanonical k digits)
     (hall : ∀ d ∈ digits, d < A) :
@@ -1004,7 +989,7 @@ theorem cascadeValue_lt_choose_of_all_lt
   | succ k ih =>
       cases digits with
       | nil =>
-          simp only [cascadeValue_nil]
+          simp only [zz08]
           exact Nat.choose_pos hkA
       | cons a digits =>
           have haA : a < A := hall a List.mem_cons_self
@@ -1017,7 +1002,7 @@ theorem cascadeValue_lt_choose_of_all_lt
             simpa only [Nat.succ_eq_add_one] using Nat.choose_succ_succ a k
           have hmono : (a + 1).choose (k + 1) ≤ A.choose (k + 1) :=
             Nat.choose_le_choose (k + 1) (by omega)
-          simp only [cascadeValue_cons, Nat.add_sub_cancel]
+          simp only [zz02, Nat.add_sub_cancel]
           omega
 
 /-- A number bracketed by two consecutive binomials has that greedy head. -/
@@ -1059,7 +1044,7 @@ theorem canonicalDigits_unique
           | nil => rfl
           | cons a tail =>
               have hpos : 0 < a.choose (k + 1) := Nat.choose_pos hcanon.1
-              simp only [cascadeValue_cons, Nat.add_sub_cancel] at hvalue0
+              simp only [zz02, Nat.add_sub_cancel] at hvalue0
               omega
         simp [hdigits, hm]
       · have hmpos : 0 < m := Nat.pos_of_ne_zero hm
@@ -1070,10 +1055,10 @@ theorem canonicalDigits_unique
         | cons a tail =>
             have htailcanon : IsCanonical k tail := hcanon.2.2
             have htaillt : cascadeValue k tail < a.choose k :=
-              cascadeValue_lt_choose_of_all_lt
+              zz0d
                 ((Nat.le_succ k).trans hcanon.1) htailcanon hcanon.2.1
             have hvalue' : a.choose (k + 1) + cascadeValue k tail = m := by
-              simpa only [cascadeValue_cons, Nat.add_sub_cancel] using hvalue
+              simpa only [zz02, Nat.add_sub_cancel] using hvalue
             have hle : a.choose (k + 1) ≤ m := by omega
             have hp : (a + 1).choose (k + 1) =
                 a.choose k + a.choose (k + 1) := by
@@ -1658,24 +1643,6 @@ theorem bounded_cascadeFamily {n k : ℕ} {a : ℕ} {digits : List ℕ}
   intro s hs
   exact mem_cascadeFamily_lt_of_digits_lt (h.all_lt_of_head ha) hs
 
-/-- Colex comparison is preserved by lossless transport to `Fin n`. -/
-theorem colex_finify_lt_iff {n : ℕ} {s t : Finset ℕ}
-    (hs : ∀ x ∈ s, x < n) (ht : ∀ x ∈ t, x < n) :
-    toColex (finify n s) < toColex (finify n t) ↔
-      toColex s < toColex t := by
-  have hs' : image Fin.val (finify n s) = s := by
-    simpa [map_eq_image] using map_valEmbedding_finify hs
-  have ht' : image Fin.val (finify n t) = t := by
-    simpa [map_eq_image] using map_valEmbedding_finify ht
-  constructor
-  · intro hst
-    have himage :=
-      (Finset.Colex.toColex_image_lt_toColex_image Fin.val_strictMono).mpr hst
-    rwa [hs', ht'] at himage
-  · intro hst
-    rw [← hs', ← ht'] at hst
-    exact (Finset.Colex.toColex_image_lt_toColex_image Fin.val_strictMono).mp hst
-
 /-- A bounded colex initial segment transports to an initial segment on `Fin n`. -/
 theorem isInitSeg_finifyFamily {n k : ℕ} {F : Finset (Finset ℕ)}
     (hF : BoundedFamily n F)
@@ -1902,7 +1869,7 @@ def canonicalShadow (k m : ℕ) : ℕ :=
   cascadeShadowValue k (canonicalDigits k m)
 
 /-- Evaluate the canonical shadow through any proved canonical representation. -/
-theorem canonicalShadow_eq_cascadeShadowValue
+theorem zz00
     {k m : ℕ} {digits : List ℕ}
     (hcanon : IsCanonical k digits)
     (hvalue : cascadeValue k digits = m) :
@@ -1914,7 +1881,7 @@ theorem canonicalShadow_eq_cascadeShadowValue
 theorem canonicalShadow_diagonal {a len : ℕ} (hlen : len ≤ a) :
     canonicalShadow a len =
       (a + 1).choose 2 - (a + 1 - len).choose 2 := by
-  rw [canonicalShadow_eq_cascadeShadowValue
+  rw [zz00
       (isCanonical_diagonalDigits hlen)
       (cascadeValue_diagonalDigits hlen),
     cascadeShadowValue_diagonalDigits hlen]
@@ -1956,7 +1923,7 @@ theorem canonicalDigits_eq_singleton_choose
 theorem canonicalShadow_choose {n k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) :
     canonicalShadow k (n.choose k) = n.choose (k - 1) := by
   rw [canonicalShadow, canonicalDigits_eq_singleton_choose hk hkn,
-    cascadeShadowValue_cons, cascadeValue_nil, Nat.add_zero]
+    cascadeShadowValue_cons, zz08, Nat.add_zero]
 
 theorem bounded_cascadeFamily_canonicalDigits
     {n k m : ℕ} (hk : 1 ≤ k) (hm : m ≤ n.choose k) :
@@ -2024,7 +1991,7 @@ theorem kkShadow_eq_canonicalShadow
       rw [heq] at hnormal ⊢
       have heval := kkShadow_eq_cascadeShadowValue hsingle
         (bounded_cascadeFamily_singleton_digit (n := n) hk)
-      rw [cascadeValue_cons, cascadeValue_nil, Nat.add_zero] at heval
+      rw [zz02, zz08, Nat.add_zero] at heval
       simpa [canonicalShadow, hnormal] using heval
 
 theorem canonicalShadow_eq_kkShadow
@@ -2033,7 +2000,7 @@ theorem canonicalShadow_eq_kkShadow
   (kkShadow_eq_canonicalShadow hk hm).symm
 
 /-- The canonical numerical shadow is monotone in the represented value. -/
-theorem canonicalShadow_mono (k : ℕ) (hk : 1 ≤ k) :
+theorem zz04 (k : ℕ) (hk : 1 ≤ k) :
     Monotone (canonicalShadow k) := by
   intro x y hxy
   let n := y + k
@@ -2056,7 +2023,7 @@ theorem canonicalShadow_mono (k : ℕ) (hk : 1 ≤ k) :
 
 theorem canonicalShadow_pos {k m : ℕ} (hk : 1 ≤ k) (hm : 1 ≤ m) :
     0 < canonicalShadow k m := by
-  have hmono := canonicalShadow_mono k hk hm
+  have hmono := zz04 k hk hm
   rw [canonicalShadow_one k hk] at hmono
   omega
 
@@ -2067,11 +2034,11 @@ theorem kkShadow_le_canonicalShadow (n k m : ℕ) (hk : 1 ≤ k) :
   · rw [kkShadow_eq_canonicalShadow hk hm]
   · have hcap : n.choose k < m := by omega
     by_cases hkn : k ≤ n
-    · have hmono := canonicalShadow_mono k hk hcap.le
+    · have hmono := zz04 k hk hcap.le
       have hcapShadow : canonicalShadow k (n.choose k) = n.choose (k - 1) := by
         rw [canonicalShadow,
           canonicalDigits_eq_singleton_choose hk hkn,
-          cascadeShadowValue_cons, cascadeValue_nil, Nat.add_zero]
+          cascadeShadowValue_cons, zz08, Nat.add_zero]
       rw [hcapShadow] at hmono
       exact (kkShadow_le_sentinel n k m).trans hmono
     · by_cases hpred : k - 1 ≤ n
@@ -2087,14 +2054,6 @@ theorem kkShadow_le_canonicalShadow (n k m : ℕ) (hk : 1 ≤ k) :
         have hkk : kkShadow n k m ≤ 0 := by
           simpa [hsentinel] using kkShadow_le_sentinel n k m
         exact hkk.trans (Nat.zero_le _)
-
-/-- Feasible ground sets give the same numerical shadow value. -/
-theorem kkShadow_eq_kkShadow_of_feasible
-    {n₁ n₂ k m : ℕ} (hk : 1 ≤ k)
-    (h₁ : m ≤ n₁.choose k) (h₂ : m ≤ n₂.choose k) :
-    kkShadow n₁ k m = kkShadow n₂ k m := by
-  rw [kkShadow_eq_canonicalShadow hk h₁,
-    kkShadow_eq_canonicalShadow hk h₂]
 
 end Erdos776.KruskalKatona
 
@@ -2134,7 +2093,7 @@ theorem cascadeValue_diagonal_shell (A b t : ℕ) :
   | zero => simp
   | succ t ih =>
       have hAt : A + (t + 1) - 1 = A + t := by omega
-      rw [hAt, diagonalDigits_succ, cascadeValue_cons,
+      rw [hAt, diagonalDigits_succ, zz02,
         show b + (t + 1) - 1 = b + t by omega, ih]
       have hp := Nat.choose_succ_succ (A + t) (b + t)
       rw [show A + (t + 1) = A + t + 1 by omega,
@@ -2152,7 +2111,7 @@ theorem cascadeValue_diagonal_shell_shadow
   | zero => simp
   | succ t ih =>
       have hAt : A + (t + 1) - 1 = A + t := by omega
-      rw [hAt, diagonalDigits_succ, cascadeValue_cons,
+      rw [hAt, diagonalDigits_succ, zz02,
         show b + (t + 1) - 1 - 1 = b + t - 1 by omega, ih]
       have hp : (A + t + 1).choose (b + t) =
           (A + t).choose (b + t - 1) + (A + t).choose (b + t) := by
@@ -2175,7 +2134,7 @@ theorem cascadeValue_transferDigits
     (A b t x : ℕ) (hb : 1 ≤ b) :
     cascadeValue (b + t) (transferDigits A b t x) =
       (A + t).choose (b + t) - A.choose b + x := by
-  rw [transferDigits, cascadeValue_append, length_diagonalDigits,
+  rw [transferDigits, zz03, length_diagonalDigits,
     show b + t - t = b by omega, cascadeValue_diagonal_shell,
     cascadeValue_canonicalDigits hb]
 
@@ -2185,7 +2144,7 @@ theorem cascadeShadowValue_transferDigits
       (A + t).choose (b + t - 1) - A.choose (b - 1) +
         canonicalShadow b x := by
   unfold cascadeShadowValue canonicalShadow transferDigits
-  rw [cascadeValue_append, length_diagonalDigits,
+  rw [zz03, length_diagonalDigits,
     show b + t - 1 - t = b - 1 by omega,
     cascadeValue_diagonal_shell_shadow A b t hb]
   rfl
@@ -2201,7 +2160,7 @@ theorem isCanonical_transferDigits
       have hAt : A + (t + 1) - 1 = A + t := by omega
       rw [transferDigits, hAt, diagonalDigits_succ, List.cons_append]
       rw [show b + (t + 1) = (b + t) + 1 by omega,
-        isCanonical_succ_cons]
+        zz06]
       refine ⟨by omega, ?_, ?_⟩
       · intro d hd
         rcases List.mem_append.mp hd with hd | hd
@@ -3078,7 +3037,7 @@ theorem profile_necessity
       have hlok : lo ≤ k := hloi.trans hik
       have hkhi' : k ≤ hi := by omega
       rw [hstep k hlok hkhi']
-      have hmono := canonicalShadow_mono (k + 1) (by omega) ih
+      have hmono := zz04 (k + 1) (by omega) ih
       have hcap : (cumulativeLevel F (k + 1)).card ≤
           n.choose (k + 1) := card_cumulativeLevel_le_choose
       have hshadowEq := kkShadow_eq_canonicalShadow (by omega) hcap
@@ -3101,26 +3060,6 @@ theorem profileChain_isProfileRecurrence_of_antichain
     IsProfileRecurrence n lo hi f (profileChain f hi) := by
   apply profile_necessity (profileChain_top f hi)
       (fun i _ hi_i => profileChain_step f hi_i) hanti hprofile
-
-/--
-The classical prescribed-profile criterion: an exact finite antichain profile
-exists iff its top-down canonical recurrence fits in every level.
--/
-theorem profile_criterion
-    {n lo hi : ℕ} {f : ℕ → ℕ} (hlo : 1 ≤ lo) :
-    (∃ F : Family (Fin n),
-      IsSperner F ∧
-        (∀ i, lo ≤ i → i ≤ hi → (level F i).card = f i) ∧
-        ∀ s ∈ F, s.card ∈ Finset.Icc lo hi) ↔
-      ∃ m : ℕ → ℕ, IsProfileRecurrence n lo hi f m := by
-  constructor
-  · rintro ⟨F, hanti, hprofile, hsupport⟩
-    refine ⟨profileChain f hi,
-      profileChain_isProfileRecurrence_of_antichain hanti ?_⟩
-    intro i hloi hihi
-    rw [hprofile i hloi hihi]
-  · rintro ⟨m, hrec⟩
-    exact profile_sufficiency hlo hrec
 
 end Erdos776.KruskalKatona
 
@@ -3409,7 +3348,7 @@ private theorem top_step_two (r : ℕ) (hr : 2 ≤ r) :
     isCanonical_diagonalDigits le_rfl
   have hcanon : IsCanonical r digits := by
     rw [show r = (r - 1) + 1 by omega]
-    rw [isCanonical_succ_cons]
+    rw [zz06]
     refine ⟨by omega, ?_, htail⟩
     intro d hd
     exact lt_of_le_of_lt (mem_diagonalDigits_le hd) (by omega)
@@ -3417,7 +3356,7 @@ private theorem top_step_two (r : ℕ) (hr : 2 ≤ r) :
     simpa only [show r + 2 - 2 = r by omega] using
       (Nat.choose_symm (n := r + 2) (k := 2) (by omega))
   have hvalue : cascadeValue r digits = topRValue r := by
-    simp only [digits, cascadeValue_cons]
+    simp only [digits, zz02]
     rw [cascadeValue_diagonalDigits le_rfl, hsym]
     rfl
   have hshadow : cascadeShadowValue r digits =
@@ -3441,26 +3380,26 @@ private theorem top_step_two (r : ℕ) (hr : 2 ≤ r) :
 private theorem top_five_canonical (r : ℕ) (hr : 15 ≤ r) :
     IsCanonical (r - 1) [r + 2, r, r - 2, r - 4, r - 5] := by
   rw [show r - 1 = (r - 2) + 1 by omega]
-  rw [isCanonical_succ_cons]
+  rw [zz06]
   refine ⟨by omega, ?_, ?_⟩
   · simp
     omega
   rw [show r - 2 = (r - 3) + 1 by omega]
-  rw [isCanonical_succ_cons]
+  rw [zz06]
   refine ⟨by omega, ?_, ?_⟩
   · simp
     omega
   rw [show r - 3 = (r - 4) + 1 by omega]
-  rw [isCanonical_succ_cons]
+  rw [zz06]
   refine ⟨by omega, ?_, ?_⟩
   · simp
     omega
   rw [show r - 4 = (r - 5) + 1 by omega]
-  rw [isCanonical_succ_cons]
+  rw [zz06]
   refine ⟨by omega, ?_, ?_⟩
   · simp
   rw [show r - 5 = (r - 6) + 1 by omega]
-  rw [isCanonical_succ_cons]
+  rw [zz06]
   exact ⟨by omega, by simp, by simp⟩
 
 private theorem top_step_three (r : ℕ) (hr : 15 ≤ r) :
@@ -3484,7 +3423,7 @@ private theorem top_step_three (r : ℕ) (hr : 15 ≤ r) :
     rw [show r - 5 - 1 = r - 6 by omega] at hsym
     simpa using hsym
   have hvalue : cascadeValue (r - 1) digits = topRm1Value r := by
-    simp only [digits, cascadeValue_cons, cascadeValue_nil]
+    simp only [digits, zz02, zz08]
     rw [show r - 1 - 1 = r - 2 by omega,
       show r - 2 - 1 = r - 3 by omega,
       show r - 3 - 1 = r - 4 by omega,
@@ -3495,7 +3434,7 @@ private theorem top_step_three (r : ℕ) (hr : 15 ≤ r) :
   have hshadow : cascadeShadowValue (r - 1) digits =
       (r + 2).choose (r - 2) + r.choose (r - 3) +
         (r - 2).choose (r - 4) + (r - 4) + (r - 5) := by
-    simp only [digits, cascadeShadowValue, cascadeValue_cons, cascadeValue_nil]
+    simp only [digits, cascadeShadowValue, zz02, zz08]
     rw [show r - 1 - 1 = r - 2 by omega,
       show r - 2 - 1 = r - 3 by omega,
       show r - 3 - 1 = r - 4 by omega,
@@ -3693,29 +3632,29 @@ private theorem canonical_seven
     (hab : b < a) (hbc : c < b) (hcd : d < c)
     (hde : e < d) (hef : f < e) (hfg : g < f) :
     IsCanonical k [a, b, c, d, e, f, g] := by
-  apply (isCanonical_cons_of_pos (by omega)).2
+  apply (zz0a (by omega)).2
   refine ⟨ha, ?_, ?_⟩
   · simp
     omega
-  apply (isCanonical_cons_of_pos (by omega : 0 < k - 1)).2
+  apply (zz0a (by omega : 0 < k - 1)).2
   refine ⟨hb, ?_, ?_⟩
   · simp
     omega
-  apply (isCanonical_cons_of_pos (by omega : 0 < k - 2)).2
+  apply (zz0a (by omega : 0 < k - 2)).2
   refine ⟨hc, ?_, ?_⟩
   · simp
     omega
-  apply (isCanonical_cons_of_pos (by omega : 0 < k - 3)).2
+  apply (zz0a (by omega : 0 < k - 3)).2
   refine ⟨hd, ?_, ?_⟩
   · simp
     omega
-  apply (isCanonical_cons_of_pos (by omega : 0 < k - 4)).2
+  apply (zz0a (by omega : 0 < k - 4)).2
   refine ⟨he, ?_, ?_⟩
   · simp
     omega
-  apply (isCanonical_cons_of_pos (by omega : 0 < k - 5)).2
+  apply (zz0a (by omega : 0 < k - 5)).2
   refine ⟨hf, by simpa, ?_⟩
-  apply (isCanonical_cons_of_pos (by omega : 0 < k - 6)).2
+  apply (zz0a (by omega : 0 < k - 6)).2
   exact ⟨hg, by simp, by simp⟩
 
 private theorem reverse_shadow_9_28
@@ -3734,7 +3673,7 @@ private theorem reverse_shadow_9_28
       (digits := [r, r - 2, r - 4, r - 5, 23, i - 6])
   · exact hcanon
   · omega
-  · simp only [cascadeValue_cons, cascadeValue_nil]
+  · simp only [zz02, zz08]
     simp only [Ghat, if_neg (show i ≠ 2 by omega), if_neg (show i ≠ 3 by omega),
       if_neg (show i ≠ 4 by omega), if_neg (show i ≠ 5 by omega),
       if_neg (show i ≠ 6 by omega), if_neg (show i ≠ 7 by omega)]
@@ -3745,7 +3684,7 @@ private theorem reverse_shadow_9_28
       show i - 5 - 1 = i - 6 by omega,
       Nat.choose_self]
     omega
-  · simp only [cascadeShadowValue, cascadeValue_cons, cascadeValue_nil]
+  · simp only [cascadeShadowValue, zz02, zz08]
     rw [show i - 1 - 1 = i - 2 by omega,
       show i - 2 - 1 = i - 3 by omega,
       show i - 3 - 1 = i - 4 by omega,
@@ -3777,25 +3716,25 @@ private theorem canonical_six
     (hab : b < a) (hbc : c < b) (hcd : d < c)
     (hde : e < d) (hef : f < e) :
     IsCanonical k [a, b, c, d, e, f] := by
-  apply (isCanonical_cons_of_pos (by omega)).2
+  apply (zz0a (by omega)).2
   refine ⟨ha, ?_, ?_⟩
   · simp
     omega
-  apply (isCanonical_cons_of_pos (by omega : 0 < k - 1)).2
+  apply (zz0a (by omega : 0 < k - 1)).2
   refine ⟨hb, ?_, ?_⟩
   · simp
     omega
-  apply (isCanonical_cons_of_pos (by omega : 0 < k - 2)).2
+  apply (zz0a (by omega : 0 < k - 2)).2
   refine ⟨hc, ?_, ?_⟩
   · simp
     omega
-  apply (isCanonical_cons_of_pos (by omega : 0 < k - 3)).2
+  apply (zz0a (by omega : 0 < k - 3)).2
   refine ⟨hd, ?_, ?_⟩
   · simp
     omega
-  apply (isCanonical_cons_of_pos (by omega : 0 < k - 4)).2
+  apply (zz0a (by omega : 0 < k - 4)).2
   refine ⟨he, by simpa, ?_⟩
-  apply (isCanonical_cons_of_pos (by omega : 0 < k - 5)).2
+  apply (zz0a (by omega : 0 < k - 5)).2
   exact ⟨hf, by simp, by simp⟩
 
 private theorem reverse_shadow_29 (r : ℕ) (hr : 31 ≤ r) :
@@ -3810,13 +3749,13 @@ private theorem reverse_shadow_29 (r : ℕ) (hr : 31 ≤ r) :
       (digits := [r, r - 2, r - 4, r - 5, 24])
   · exact hcanon
   · omega
-  · simp only [cascadeValue_cons, cascadeValue_nil]
+  · simp only [zz02, zz08]
     simp only [Ghat, if_neg (by decide : 29 ≠ 2), if_neg (by decide : 29 ≠ 3),
       if_neg (by decide : 29 ≠ 4), if_neg (by decide : 29 ≠ 5),
       if_neg (by decide : 29 ≠ 6), if_neg (by decide : 29 ≠ 7)]
     norm_num [Nat.choose]
     omega
-  · simp only [cascadeShadowValue, cascadeValue_cons, cascadeValue_nil]
+  · simp only [cascadeShadowValue, zz02, zz08]
     norm_num [Nat.choose]
     omega
 
@@ -3844,7 +3783,7 @@ private theorem reverse_shadow_ge_30
       (digits := [r, r - 2, r - 4, r - 5, i - 5])
   · exact hcanon
   · omega
-  · simp only [cascadeValue_cons, cascadeValue_nil]
+  · simp only [zz02, zz08]
     simp only [Ghat, if_neg (show i ≠ 2 by omega), if_neg (show i ≠ 3 by omega),
       if_neg (show i ≠ 4 by omega), if_neg (show i ≠ 5 by omega),
       if_neg (show i ≠ 6 by omega), if_neg (show i ≠ 7 by omega)]
@@ -3854,7 +3793,7 @@ private theorem reverse_shadow_ge_30
       show i - 4 - 1 = i - 5 by omega,
       Nat.choose_self, hzero]
     omega
-  · simp only [cascadeShadowValue, cascadeValue_cons, cascadeValue_nil]
+  · simp only [cascadeShadowValue, zz02, zz08]
     rw [show i - 1 - 1 = i - 2 by omega,
       show i - 2 - 1 = i - 3 by omega,
       show i - 3 - 1 = i - 4 by omega,
@@ -4047,7 +3986,7 @@ theorem l4ProfileChain_le_canonicalL4Chain (r : ℕ) :
     apply Nat.add_le_add_left
     exact (kkShadow_le_canonicalShadow (r + 4) (k + 1)
       (d (k + 1)) (by omega)).trans
-        (canonicalShadow_mono (k + 1) (by omega) ih)
+        (zz04 (k + 1) (by omega) ih)
 
 /-- L4 forces the bottom of its canonical numerical recurrence over capacity. -/
 theorem canonicalL4Chain_bottom_gt (r : ℕ) (hr : 29 ≤ r) :
@@ -4258,7 +4197,7 @@ theorem canonicalL4Chain_le_residualChain (r : ℕ) (hr : 1 ≤ r) :
     rw [hc.2 k hk2 hkle,
       residualChain_step r (k + 1) (by omega) (by omega)]
     exact Nat.add_le_add_left
-      (canonicalShadow_mono (k + 1) (by omega) ih) r
+      (zz04 (k + 1) (by omega) ih) r
 
 /-- The bottom residual exceeds the two-level capacity inherited from L4. -/
 theorem residualChain_three_gt (r : ℕ) (hr : 29 ≤ r) :
@@ -4324,7 +4263,7 @@ theorem fullProfileChain_overflows
     intro k hkr hk3 ih
     have hkupper : k ≤ r + 2 := by omega
     have hnc := noCarry (k + 1) (by omega) (by omega) ih
-    have hmono := canonicalShadow_mono (k + 1) (by omega) ih
+    have hmono := zz04 (k + 1) (by omega) ih
     have hshell := canonicalShadow_add_shell
       (B := 2 * r + 4) (k := k + 1) (x := residualChain r (k + 1))
       (by omega) (by omega) hnc
@@ -4344,7 +4283,7 @@ theorem fullProfileChain_overflows
       _ ≤ r + canonicalShadow (k + 1) (fullProfileChain r (k + 1)) :=
         Nat.add_le_add_left hmono r
   have hnc3 := noCarry 3 (by omega) (by omega) hlower3
-  have hmono3 := canonicalShadow_mono 3 (by omega) hlower3
+  have hmono3 := zz04 3 (by omega) hlower3
   have hshell3 := canonicalShadow_add_shell
     (B := 2 * r + 4) (k := 3) (x := residualChain r 3)
     (by omega) (by omega) hnc3
@@ -4357,7 +4296,7 @@ theorem fullProfileChain_overflows
     have := residualChain_three_gt r hr
     omega
   have hshadowLower : r + 5 ≤ canonicalShadow 2 (residualChain r 3) := by
-    have hm := canonicalShadow_mono 2 (by omega) hresLower
+    have hm := zz04 2 (by omega) hresLower
     rw [hspecial] at hm
     exact hm
   have hM2 : r + (2 * r + 4).choose 2 + (r + 5) ≤
@@ -4490,25 +4429,6 @@ def FullMiddleProfileThreshold (r : ℕ) : Prop :=
 def FullMiddleProfileThresholdAt (r N : ℕ) : Prop :=
   (¬ FullMiddleProfileExists N r) ∧
     ∀ n, N < n → FullMiddleProfileExists n r
-
-theorem fullMiddleProfileThreshold_iff_at (r : ℕ) :
-    FullMiddleProfileThreshold r ↔
-      FullMiddleProfileThresholdAt r (2 * r + 5) := by
-  simp only [FullMiddleProfileThreshold, FullMiddleProfileThresholdAt]
-  constructor <;> rintro ⟨hfail, hsuccess⟩ <;>
-    exact ⟨hfail, fun n hn => hsuccess n (by omega)⟩
-
-/-- Any exact overflow of the prescribed-profile recurrence is an obstruction. -/
-theorem not_fullMiddleProfileExists_of_chain_overflow
-    {n r i : ℕ} (hi2 : 2 ≤ i) (hin : i ≤ n - 2)
-    (hoverflow : n.choose i < profileChain (fun _ => r) (n - 2) i) :
-    ¬ FullMiddleProfileExists n r := by
-  rintro ⟨F, hanti, hprofile⟩
-  have hrec := profileChain_isProfileRecurrence_of_antichain
-    (n := n) (lo := 2) (hi := n - 2) (f := fun _ => r)
-    (F := F) hanti hprofile
-  have hcap := hrec.2.2 i hi2 (by omega)
-  exact (Nat.not_lt_of_ge hcap) hoverflow
 
 /-- Every natural offset is an even number plus a zero-or-one remainder. -/
 theorem exists_two_step_decomposition {base n : ℕ} (hbase : base ≤ n) :
@@ -4656,7 +4576,7 @@ theorem upperCoreChain_is_core_recurrence
         canonicalShadow_choose (by omega) (by omega)]
       norm_num [Nat.choose]
     have hshadowE : canonicalShadow 2 e ≤ 4 := by
-      have hm := canonicalShadow_mono 2 (by omega) heUpper
+      have hm := zz04 2 (by omega) heUpper
       rw [hsix] at hm
       exact hm
     have hstep : upperCoreChain r 2 =
@@ -4847,18 +4767,6 @@ theorem explicitFreeFamily_isFree
     IsFreeFamily (canonicalCore r) (explicitFreeFamily r) := by
   exact explicitFreeFamily_isFree_of_isSperner r
     (canonicalCore_spec r hr hupper).1
-
-/-- Any feasible canonical core recurrence carries the explicit free family. -/
-theorem hasSuitableFreeCore_of_recurrence
-    (r : ℕ)
-    (hrec : IsProfileRecurrence (r + 5) 2 (r + 2) (fun _ => r)
-      (upperCoreChain r)) :
-    HasSuitableFreeCore r := by
-  have hspec := canonicalCore_spec_of_recurrence r hrec
-  refine ⟨canonicalCore r, explicitFreeFamily r,
-    hspec.1, hspec.2, explicitFreeFamily_sized r, ?_,
-    explicitFreeFamily_isFree_of_isSperner r hspec.1⟩
-  rw [card_explicitFreeFamily]
 
 /-- Section 15 supplies the suitable free core required by the assembly. -/
 theorem hasSuitableFreeCore_of_upperCoreData
@@ -5332,30 +5240,6 @@ theorem occupiedLevels_subset_middle_of_boundary_free
   have hiPen : i ≠ n - 1 := fun h => hpen (h ▸ hi)
   exact mem_Icc.mpr ⟨by omega, by omega⟩
 
-theorem card_occupiedLevels_le_of_boundary_free
-    {n r : ℕ} {F : Family (Fin n)}
-    (hr : 2 ≤ r) (hF : IsMultiplicityAntichain F r)
-    (hone : 1 ∉ occupiedLevels F) (hpen : n - 1 ∉ occupiedLevels F) :
-    (occupiedLevels F).card ≤ n - 3 := by
-  have hcard := card_le_card
-    (occupiedLevels_subset_middle_of_boundary_free hr hF hone hpen)
-  simpa [Nat.card_Icc, show n - 2 - 1 = n - 3 by omega] using hcard
-
-/-- Section 17 upper bound: at most the `n-3` middle levels can occur. -/
-theorem card_occupiedLevels_le_middle
-    {n r : ℕ} {F : Family (Fin n)}
-    (hr : 4 ≤ r) (hnr : r + 1 ≤ n)
-    (hF : IsMultiplicityAntichain F r) :
-    (occupiedLevels F).card ≤ n - 3 := by
-  by_cases hone : 1 ∈ occupiedLevels F
-  · have hbound := card_occupiedLevels_le_of_one (by omega) hnr hF hone
-    omega
-  by_cases hpen : n - 1 ∈ occupiedLevels F
-  · have hbound := card_occupiedLevels_le_of_penultimate (by omega) hnr hF hpen
-    omega
-  exact card_occupiedLevels_le_of_boundary_free
-    (by omega) hF hone hpen
-
 /-- Equality in the occupied-level bound forces exactly levels `2,...,n-2`. -/
 theorem occupiedLevels_eq_middle_of_card
     {n r : ℕ} {F : Family (Fin n)}
@@ -5485,101 +5369,10 @@ noncomputable def extremalOccupiedLevels (n r : ℕ) : ℕ :=
     exact (Finset.univ : Finset (Family (Fin n))).sup fun F =>
       if IsMultiplicityAntichain F r then (occupiedLevels F).card else 0
 
-/-- Every admissible family gives a lower bound for `extremalOccupiedLevels`. -/
-theorem card_occupiedLevels_le_extremal
-    {n r : ℕ} {F : Family (Fin n)} (hF : IsMultiplicityAntichain F r) :
-    (occupiedLevels F).card ≤ extremalOccupiedLevels n r := by
-  classical
-  unfold extremalOccupiedLevels
-  have hle := Finset.le_sup
-    (s := (Finset.univ : Finset (Family (Fin n))))
-    (f := fun G => if IsMultiplicityAntichain G r then
-      (occupiedLevels G).card else 0) (mem_univ F)
-  simpa [hF] using hle
-
-/-- For `r ≥ 4`, the elementary reduction gives the global upper bound. -/
-theorem extremalOccupiedLevels_le_middle
-    {n r : ℕ} (hr : 4 ≤ r) (hnr : r + 1 ≤ n) :
-    extremalOccupiedLevels n r ≤ n - 3 := by
-  classical
-  unfold extremalOccupiedLevels
-  apply Finset.sup_le
-  intro F hFmem
-  by_cases hF : IsMultiplicityAntichain F r
-  · simpa [hF] using card_occupiedLevels_le_middle hr hnr hF
-  · simp [hF]
-
-theorem extremalOccupiedLevels_eq_middle_iff
-    {n r : ℕ} (hr : 4 ≤ r) (hnr : r + 1 ≤ n) :
-    extremalOccupiedLevels n r = n - 3 ↔ OccupiedMiddleProfileExists n r := by
-  classical
-  constructor
-  · intro hg
-    have hpos : 0 < n - 3 := by omega
-    have hle : n - 3 ≤
-        (Finset.univ : Finset (Family (Fin n))).sup (fun F =>
-          if IsMultiplicityAntichain F r then
-            (occupiedLevels F).card else 0) := by
-      have hle' : n - 3 ≤ extremalOccupiedLevels n r := hg.ge
-      simpa only [extremalOccupiedLevels] using hle'
-    rw [Finset.le_sup_iff hpos] at hle
-    obtain ⟨F, hFuniv, hFcard⟩ := hle
-    by_cases hF : IsMultiplicityAntichain F r
-    · have hupper := card_occupiedLevels_le_middle hr hnr hF
-      simp only [if_pos hF] at hFcard
-      refine ⟨F, hF, ?_⟩
-      exact Nat.le_antisymm hupper hFcard
-    · simp only [if_neg hF] at hFcard
-      omega
-  · rintro ⟨F, hF, hcard⟩
-    apply Nat.le_antisymm (extremalOccupiedLevels_le_middle hr hnr)
-    rw [← hcard]
-    exact card_occupiedLevels_le_extremal hF
-
-/-- The numerical equality `g(n,r)=n-3` is the full-middle profile event. -/
-theorem extremalOccupiedLevels_eq_middle_iff_fullMiddleProfileExists
-    {n r : ℕ} (hr : 4 ≤ r) (hnr : r + 1 ≤ n) :
-    extremalOccupiedLevels n r = n - 3 ↔ FullMiddleProfileExists n r := by
-  rw [extremalOccupiedLevels_eq_middle_iff hr hnr,
-    occupiedMiddleProfileExists_iff_fullMiddleProfileExists hr hnr]
-
 /-- `N` is the least integer after which `g(n,r)=n-3` always holds. -/
 def IsErdosThreshold (r N : ℕ) : Prop :=
   (∀ n, N < n → extremalOccupiedLevels n r = n - 3) ∧
     ∀ M, (∀ n, M < n → extremalOccupiedLevels n r = n - 3) → N ≤ M
-
-/-- The full-middle threshold assembled earlier is the actual global threshold. -/
-theorem isErdosThreshold_of_fullMiddleProfileThresholdAt
-    {r N : ℕ} (hr : 4 ≤ r) (hrN : r + 1 ≤ N)
-    (hthreshold : FullMiddleProfileThresholdAt r N) :
-    IsErdosThreshold r N := by
-  have hsuccess : ∀ n, N < n →
-      extremalOccupiedLevels n r = n - 3 := by
-    intro n hn
-    apply (extremalOccupiedLevels_eq_middle_iff_fullMiddleProfileExists
-      hr (by omega)).2
-    exact hthreshold.2 n hn
-  refine ⟨hsuccess, ?_⟩
-  intro M hM
-  by_contra hMN
-  have hg := hM N (by omega)
-  have hfull := (extremalOccupiedLevels_eq_middle_iff_fullMiddleProfileExists
-    (n := N) hr hrN).1 hg
-  exact hthreshold.1 hfull
-
-/-- The standard uniform full-middle threshold is the actual global threshold. -/
-theorem isErdosThreshold_of_fullMiddleProfileThreshold
-    {r : ℕ} (hr : 4 ≤ r) (hthreshold : FullMiddleProfileThreshold r) :
-    IsErdosThreshold r (2 * r + 5) := by
-  apply isErdosThreshold_of_fullMiddleProfileThresholdAt hr (by omega)
-  exact (fullMiddleProfileThreshold_iff_at r).mp hthreshold
-
-/-- The single remaining lower-window input implies the global threshold. -/
-theorem isErdosThreshold_of_lowerWindowFits
-    (r : ℕ) (hr : 29 ≤ r) (hfit : LowerWindowFits r) :
-    IsErdosThreshold r (2 * r + 5) := by
-  exact isErdosThreshold_of_fullMiddleProfileThreshold (by omega)
-    (fullMiddleProfileThreshold_of_lowerWindowFits r hr hfit)
 
 end Erdos776.Uniform
 
@@ -5613,48 +5406,6 @@ theorem lowerWindowProfile_eq_of_le
   rw [lowerWindowChain_step r (r + 1) le_rfl,
     lowerWindowProfile, if_pos rfl, lowerWindowChain_above_top,
     canonicalShadow_zero, Nat.add_zero]
-
-/-- The exact recurrence stays below every supersolution. -/
-theorem lowerWindowChain_le_supersolution
-    {r : ℕ} {V : ℕ → ℕ} (hV : IsLowerWindowSupersolution r V) :
-    ∀ i, 2 ≤ i → i ≤ r + 1 → lowerWindowChain r i ≤ V i := by
-  intro i hi2 hir
-  apply Nat.decreasingInduction'
-      (P := fun k => lowerWindowChain r k ≤ V k)
-      (m := i) (n := r + 1) ?_ hir
-  · rw [lowerWindowChain_top_value]
-    exact hV.1
-  · intro k hkr hik ih
-    have hk2 : 2 ≤ k := hi2.trans hik
-    have hkle : k ≤ r := by omega
-    rw [lowerWindowChain_step r k (by omega), lowerWindowProfile_eq_of_le hkle]
-    have hshadow := canonicalShadow_mono (k + 1) (by omega) ih
-    exact (Nat.add_le_add_left hshadow r).trans (hV.2 k hk2 hkle)
-
-/-- A capacity-bounded supersolution proves the exact lower-window predicate. -/
-theorem lowerWindowFits_of_supersolution
-    {r : ℕ} {V : ℕ → ℕ}
-    (hV : IsLowerWindowSupersolution r V)
-    (hcap : ∀ i, 2 ≤ i → i ≤ r + 1 → V i ≤ (r + 4).choose i) :
-    LowerWindowFits r := by
-  intro i hi2 hir
-  by_cases htop : i = r + 2
-  · subst i
-    simp
-  · have hir' : i ≤ r + 1 := by omega
-    exact (lowerWindowChain_le_supersolution hV i hi2 hir').trans
-      (hcap i hi2 hir')
-
-/-- It is enough to give supersolution steps as equalities. -/
-theorem isLowerWindowSupersolution_of_eq
-    {r : ℕ} {V : ℕ → ℕ}
-    (htop : r - 6 ≤ V (r + 1))
-    (hstep : ∀ i, 2 ≤ i → i ≤ r →
-      V i = r + canonicalShadow (i + 1) (V (i + 1))) :
-    IsLowerWindowSupersolution r V := by
-  refine ⟨htop, ?_⟩
-  intro i hi2 hir
-  exact (hstep i hi2 hir).ge
 
 end Erdos776.Uniform
 
@@ -5806,7 +5557,7 @@ def towerStone (r t j : ℕ) : ℕ :=
   r + 1 - phaseWidth t * 2 ^ (j - 1)
 
 /-- The consequence `r ≥ 64c` recorded as (3.6). -/
-theorem sixtyFour_mul_phaseWidth_le
+theorem zz01
     {r t : ℕ} (ht : IsMaximalAnchorIndex r t) :
     64 * phaseWidth t ≤ r := by
   have hlower := anchorThreshold_lower t ht.1
@@ -5857,7 +5608,7 @@ def anchorHeadDigits (r : ℕ) : ℕ → List ℕ
   | 0 => [r + 2]
   | q + 1 => anchorHeadDigits r q ++ [r - 2 * q]
 
-@[simp] theorem length_anchorHeadDigits (r q : ℕ) :
+@[simp] theorem zz07 (r q : ℕ) :
     (anchorHeadDigits r q).length = q + 1 := by
   induction q with
   | zero => rfl
@@ -5887,13 +5638,13 @@ theorem isCanonical_anchorHeadDigits
       have hprev : IsCanonical (r - q) (anchorHeadDigits r q) :=
         ih (by omega)
       have hlen : (anchorHeadDigits r q).length ≤ r - (q + 1) := by
-        rw [length_anchorHeadDigits]
+        rw [zz07]
         omega
       have hlower : IsCanonical (r - (q + 1)) (anchorHeadDigits r q) :=
         hprev.lowerIndex (by omega) hlen
       have htail : IsCanonical
           (r - (q + 1) - (anchorHeadDigits r q).length) [r - 2 * q] := by
-        rw [length_anchorHeadDigits]
+        rw [zz07]
         have hindex : r - (q + 1) - (q + 1) = r - 2 * q - 2 := by omega
         rw [hindex]
         exact isCanonical_singleton (by omega) (by omega)
@@ -5906,7 +5657,7 @@ theorem isCanonical_anchorHeadDigits
         mem_anchorHeadDigits (q := q) (by omega) ha
       omega
 
-theorem anchorThreshold_position_bound (q : ℕ) :
+theorem zz0e (q : ℕ) :
     2 * q + 2 ≤ anchorThreshold q := by
   by_cases hq0 : q = 0
   · subst q
@@ -5927,7 +5678,7 @@ def anchorValue (r q : ℕ) : ℕ :=
 theorem isCanonical_anchorDigits
     {r q : ℕ} (hT : anchorThreshold q ≤ r) :
     IsCanonical (r - q) (anchorDigits r q) := by
-  have hpos := anchorThreshold_position_bound q
+  have hpos := zz0e q
   have hhead := isCanonical_anchorHeadDigits
     (r := r) (q := q) (by omega)
   have htailLen : r - anchorThreshold q ≤ r - 2 * q - 1 := by omega
@@ -5937,7 +5688,7 @@ theorem isCanonical_anchorDigits
   unfold anchorDigits
   apply isCanonical_append hhead
   · convert htail using 1
-    rw [length_anchorHeadDigits]
+    rw [zz07]
     omega
   · intro a ha b hb
     have hbLe := mem_diagonalDigits_le hb
@@ -5957,8 +5708,8 @@ theorem lowerWindowChain_eq_anchorValue_zero
   rw [hidx, show Nat.choose 8 2 = 28 by norm_num [Nat.choose_two_right]]
   unfold anchorValue anchorDigits
   simp only [anchorHeadDigits]
-  rw [cascadeValue_append]
-  simp only [cascadeValue_cons, cascadeValue_nil, Nat.add_zero,
+  rw [zz03]
+  simp only [zz02, zz08, Nat.add_zero,
     List.length_singleton, Nat.sub_zero]
   simp only [anchorThreshold_zero, Nat.mul_zero, Nat.sub_zero]
   rw [cascadeValue_diagonalDigits (show r - 28 ≤ r - 1 by omega)]
@@ -5977,9 +5728,9 @@ theorem anchorTail_shadow
     cascadeValue (r - q - 1 - (anchorHeadDigits r q).length)
         (diagonalDigits (r - 2 * q - 1) (r - anchorThreshold q)) =
       (r - 2 * q).choose 2 - anchorThreshold (q + 1) := by
-  have hpos := anchorThreshold_position_bound q
+  have hpos := zz0e q
   have hlen : r - anchorThreshold q ≤ r - 2 * q - 1 := by omega
-  rw [length_anchorHeadDigits]
+  rw [zz07]
   have hindex : r - q - 1 - (q + 1) = (r - 2 * q - 1) - 1 := by omega
   rw [hindex]
   change cascadeShadowValue (r - 2 * q - 1)
@@ -5996,10 +5747,10 @@ theorem anchorHeadDigits_succ_value
     cascadeValue (r - (q + 1)) (anchorHeadDigits r (q + 1)) =
       cascadeValue (r - q - 1) (anchorHeadDigits r q) +
         (r - 2 * q).choose 2 := by
-  rw [anchorHeadDigits, cascadeValue_append, length_anchorHeadDigits]
+  rw [anchorHeadDigits, zz03, zz07]
   have hindex : r - (q + 1) - (q + 1) = r - 2 * q - 2 := by omega
   rw [hindex]
-  simp only [cascadeValue_cons, cascadeValue_nil, Nat.add_zero]
+  simp only [zz02, zz08, Nat.add_zero]
   have hsymm : (r - 2 * q).choose (r - 2 * q - 2) =
       (r - 2 * q).choose 2 := by
     exact Nat.choose_symm (by omega)
@@ -6013,8 +5764,8 @@ theorem anchorTail_succ_value
         (diagonalDigits (r - 2 * (q + 1) - 1)
           (r - anchorThreshold (q + 1))) =
       r - anchorThreshold (q + 1) := by
-  have hpos := anchorThreshold_position_bound (q + 1)
-  rw [length_anchorHeadDigits]
+  have hpos := zz0e (q + 1)
+  rw [zz07]
   have hindex : r - (q + 1) - (q + 1 + 1) =
       r - 2 * (q + 1) - 1 := by omega
   rw [hindex]
@@ -6030,11 +5781,11 @@ theorem anchorValue_step
   have hcanon := isCanonical_anchorDigits hcurrent
   change r + canonicalShadow (r - q)
       (cascadeValue (r - q) (anchorDigits r q)) = anchorValue r (q + 1)
-  rw [canonicalShadow_eq_cascadeShadowValue hcanon rfl]
+  rw [zz00 hcanon rfl]
   unfold anchorValue anchorDigits
-  rw [cascadeShadowValue_append, cascadeValue_append]
+  rw [cascadeShadowValue_append, zz03]
   rw [anchorHeadDigits_succ_value (show 2 * q + 4 ≤ r by
-      have := anchorThreshold_position_bound (q + 1)
+      have := zz0e (q + 1)
       omega)]
   rw [anchorTail_shadow hcurrent, anchorTail_succ_value hnext]
   have hhead : cascadeShadowValue (r - q) (anchorHeadDigits r q) =
@@ -6065,7 +5816,7 @@ theorem lowerWindowChain_eq_anchorValue
         (anchorThreshold_mono q).trans hT
       have hi := ih hcurrent
       have hqr : q + 1 ≤ r := by
-        have := anchorThreshold_position_bound (q + 1)
+        have := zz0e (q + 1)
         omega
       rw [show r - (q + 1) = (r - q) - 1 by omega,
         lowerWindowChain_step r ((r - q) - 1) (by omega),
@@ -6083,7 +5834,7 @@ theorem anchorDigits_all_lt
   rcases List.mem_append.mp hd with hd | hd
   · obtain ⟨j, hj, rfl⟩ := mem_anchorHeadDigits
       (q := q) (by
-        have := anchorThreshold_position_bound q
+        have := zz0e q
         omega) hd
     omega
   · have hdLe := mem_diagonalDigits_le hd
@@ -6093,14 +5844,14 @@ theorem anchorValue_lt_choose_r3
     {r q : ℕ} (hT : anchorThreshold q ≤ r) :
     anchorValue r q < (r + 3).choose (r - q) := by
   unfold anchorValue
-  exact cascadeValue_lt_choose_of_all_lt
+  exact zz0d
     (by omega) (isCanonical_anchorDigits hT) (anchorDigits_all_lt hT)
 
 theorem anchorValue_lt_capacity
     {r q : ℕ} (hT : anchorThreshold q ≤ r) :
     anchorValue r q < (r + 4).choose (r - q) := by
   have hsmall := anchorValue_lt_choose_r3 hT
-  have hposBound := anchorThreshold_position_bound q
+  have hposBound := zz0e q
   have hkpos : 1 ≤ r - q := by omega
   have hterm : 0 < (r + 3).choose (r - q - 1) :=
     Nat.choose_pos (by omega)
@@ -6148,7 +5899,7 @@ theorem lowerWindowChain_le_completedAnchor
     {r t : ℕ} (ht : IsMaximalAnchorIndex r t) :
     lowerWindowChain r (r - t - 1) ≤ completedAnchorValue r t := by
   have hT := ht.2.1
-  have hpos := anchorThreshold_position_bound t
+  have hpos := zz0e t
   rw [lowerWindowChain_step r (r - t - 1) (by omega),
     lowerWindowProfile_eq_of_le (by omega),
     show r - t - 1 + 1 = r - t by omega,
@@ -6156,7 +5907,7 @@ theorem lowerWindowChain_le_completedAnchor
   have hcanon := isCanonical_anchorDigits hT
   change r + canonicalShadow (r - t)
       (cascadeValue (r - t) (anchorDigits r t)) ≤ completedAnchorValue r t
-  rw [canonicalShadow_eq_cascadeShadowValue hcanon rfl]
+  rw [zz00 hcanon rfl]
   unfold anchorDigits completedAnchorValue
   rw [cascadeShadowValue_append, anchorTail_shadow hT]
   have hheadSucc := anchorHeadDigits_succ_value
@@ -6197,7 +5948,7 @@ theorem completedAnchorValue_lt_capacity
   have hsmall : completedAnchorValue r t <
       (r + 3).choose (r - t - 1) := by
     unfold completedAnchorValue
-    exact cascadeValue_lt_choose_of_all_lt (by omega) hcanon hall
+    exact zz0d (by omega) hcanon hall
   have hkpos : 1 ≤ r - t - 1 := by omega
   have hterm : 0 < (r + 3).choose (r - t - 2) :=
     Nat.choose_pos (by omega)
@@ -6386,7 +6137,7 @@ theorem canonicalShadow_two_le_two_mul
 /-! Fixed two-shadow values used at the bottom of the induction. -/
 
 theorem canonicalShadow_two_five : canonicalShadow 2 5 = 4 := by
-  rw [canonicalShadow_eq_cascadeShadowValue
+  rw [zz00
     (digits := [3, 2]) (by norm_num [IsCanonical])
     (by norm_num [cascadeValue, Nat.choose])]
   norm_num [cascadeShadowValue, cascadeValue, Nat.choose]
@@ -6397,7 +6148,7 @@ theorem canonicalShadow_two_three : canonicalShadow 2 3 = 3 := by
   norm_num
 
 theorem canonicalShadow_two_four : canonicalShadow 2 4 = 4 := by
-  rw [canonicalShadow_eq_cascadeShadowValue
+  rw [zz00
     (digits := [3, 1]) (by norm_num [IsCanonical])
     (by norm_num [cascadeValue, Nat.choose])]
   norm_num [cascadeShadowValue, cascadeValue, Nat.choose]
@@ -6408,49 +6159,49 @@ theorem canonicalShadow_two_six : canonicalShadow 2 6 = 4 := by
   norm_num
 
 theorem canonicalShadow_two_seven : canonicalShadow 2 7 = 5 := by
-  rw [canonicalShadow_eq_cascadeShadowValue
+  rw [zz00
     (digits := [4, 1]) (by norm_num [IsCanonical])
     (by norm_num [cascadeValue, Nat.choose])]
   norm_num [cascadeShadowValue, cascadeValue, Nat.choose]
 
 theorem canonicalShadow_two_eight : canonicalShadow 2 8 = 5 := by
-  rw [canonicalShadow_eq_cascadeShadowValue
+  rw [zz00
     (digits := [4, 2]) (by norm_num [IsCanonical])
     (by norm_num [cascadeValue, Nat.choose])]
   norm_num [cascadeShadowValue, cascadeValue, Nat.choose]
 
 theorem canonicalShadow_two_nine : canonicalShadow 2 9 = 5 := by
-  rw [canonicalShadow_eq_cascadeShadowValue
+  rw [zz00
     (digits := [4, 3]) (by norm_num [IsCanonical])
     (by norm_num [cascadeValue, Nat.choose])]
   norm_num [cascadeShadowValue, cascadeValue, Nat.choose]
 
 theorem canonicalShadow_two_eleven : canonicalShadow 2 11 = 6 := by
-  rw [canonicalShadow_eq_cascadeShadowValue
+  rw [zz00
     (digits := [5, 1]) (by norm_num [IsCanonical])
     (by norm_num [cascadeValue, Nat.choose])]
   norm_num [cascadeShadowValue, cascadeValue, Nat.choose]
 
 theorem canonicalShadow_two_twelve : canonicalShadow 2 12 = 6 := by
-  rw [canonicalShadow_eq_cascadeShadowValue
+  rw [zz00
     (digits := [5, 2]) (by norm_num [IsCanonical])
     (by norm_num [cascadeValue, Nat.choose])]
   norm_num [cascadeShadowValue, cascadeValue, Nat.choose]
 
 theorem canonicalShadow_two_fourteen : canonicalShadow 2 14 = 6 := by
-  rw [canonicalShadow_eq_cascadeShadowValue
+  rw [zz00
     (digits := [5, 4]) (by norm_num [IsCanonical])
     (by norm_num [cascadeValue, Nat.choose])]
   norm_num [cascadeShadowValue, cascadeValue, Nat.choose]
 
 theorem canonicalShadow_two_sixteen : canonicalShadow 2 16 = 7 := by
-  rw [canonicalShadow_eq_cascadeShadowValue
+  rw [zz00
     (digits := [6, 1]) (by norm_num [IsCanonical])
     (by norm_num [cascadeValue, Nat.choose])]
   norm_num [cascadeShadowValue, cascadeValue, Nat.choose]
 
 theorem canonicalShadow_two_twenty : canonicalShadow 2 20 = 7 := by
-  rw [canonicalShadow_eq_cascadeShadowValue
+  rw [zz00
     (digits := [6, 5]) (by norm_num [IsCanonical])
     (by norm_num [cascadeValue, Nat.choose])]
   norm_num [cascadeShadowValue, cascadeValue, Nat.choose]
@@ -6473,7 +6224,7 @@ def scalarResidual (t q : ℕ) : ℕ := scalarDescent t (t - q)
 @[simp] theorem scalarResidual_top (t : ℕ) : scalarResidual t t = 0 := by
   simp [scalarResidual, scalarDescent]
 
-theorem scalarResidual_step
+theorem zz09
     {t q : ℕ} (hq : 1 ≤ q) (hqt : q ≤ t) :
     scalarResidual t (q - 1) =
       2 * q - 1 + canonicalShadow 2 (scalarResidual t q) := by
@@ -6494,7 +6245,7 @@ theorem scalarResidual_le_sq
     have hk6 : 6 ≤ k := hq.trans hqk
     have hk1t : k + 1 ≤ t := by omega
     rw [show k = (k + 1) - 1 by omega,
-      scalarResidual_step (show 1 ≤ k + 1 by omega) hk1t]
+      zz09 (show 1 ≤ k + 1 by omega) hk1t]
     have hshadow := canonicalShadow_two_le_two_mul
       (q := k + 1) (m := scalarResidual t (k + 1)) (by omega) ih
     have hmul : 6 * k ≤ k ^ 2 := by
@@ -6508,7 +6259,7 @@ theorem scalarResidual_two_bounds
     {t : ℕ} (ht : 3 ≤ t) :
     5 ≤ scalarResidual t 2 ∧ scalarResidual t 2 ≤ 11 := by
   constructor
-  · rw [show 2 = 3 - 1 by omega, scalarResidual_step (q := 3) (by omega) ht]
+  · rw [show 2 = 3 - 1 by omega, zz09 (q := 3) (by omega) ht]
     omega
   · by_cases ht3 : t = 3
     · subst t
@@ -6525,29 +6276,29 @@ theorem scalarResidual_two_bounds
         canonicalShadow_two_three]
     have ht6 : 6 ≤ t := by omega
     have hz6 := scalarResidual_le_sq (t := t) (q := 6) (by omega) ht6
-    have hs6 := canonicalShadow_mono 2 (by omega) hz6
+    have hs6 := zz04 2 (by omega) hz6
     rw [show (6 : ℕ) ^ 2 = 36 by norm_num,
       canonicalShadow_two_thirtySix] at hs6
     have hz5 : scalarResidual t 5 ≤ 20 := by
       rw [show 5 = 6 - 1 by omega,
-        scalarResidual_step (q := 6) (by omega) ht6]
+        zz09 (q := 6) (by omega) ht6]
       omega
-    have hs5 := canonicalShadow_mono 2 (by omega) hz5
+    have hs5 := zz04 2 (by omega) hz5
     rw [canonicalShadow_two_twenty] at hs5
     have hz4 : scalarResidual t 4 ≤ 16 := by
       rw [show 4 = 5 - 1 by omega,
-        scalarResidual_step (q := 5) (by omega) (by omega)]
+        zz09 (q := 5) (by omega) (by omega)]
       omega
-    have hs4 := canonicalShadow_mono 2 (by omega) hz4
+    have hs4 := zz04 2 (by omega) hz4
     rw [canonicalShadow_two_sixteen] at hs4
     have hz3 : scalarResidual t 3 ≤ 14 := by
       rw [show 3 = 4 - 1 by omega,
-        scalarResidual_step (q := 4) (by omega) (by omega)]
+        zz09 (q := 4) (by omega) (by omega)]
       omega
-    have hs3 := canonicalShadow_mono 2 (by omega) hz3
+    have hs3 := zz04 2 (by omega) hz3
     rw [canonicalShadow_two_fourteen] at hs3
     rw [show 2 = 3 - 1 by omega,
-      scalarResidual_step (q := 3) (by omega) (by omega)]
+      zz09 (q := 3) (by omega) (by omega)]
     omega
 
 theorem canonicalShadow_two_eq_five_of_range
@@ -6570,17 +6321,17 @@ theorem scalarResidual_zero (t : ℕ) (ht : 1 ≤ t) :
     simp [scalarResidual, scalarDescent, canonicalShadow_two_three]
   have ht3 : 3 ≤ t := by omega
   have hz2 := scalarResidual_two_bounds ht3
-  have hshadowLower := canonicalShadow_mono 2 (by omega) hz2.1
-  have hshadowUpper := canonicalShadow_mono 2 (by omega) hz2.2
+  have hshadowLower := zz04 2 (by omega) hz2.1
+  have hshadowUpper := zz04 2 (by omega) hz2.2
   rw [canonicalShadow_two_five] at hshadowLower
   rw [canonicalShadow_two_eleven] at hshadowUpper
   have hz1 : 7 ≤ scalarResidual t 1 ∧ scalarResidual t 1 ≤ 9 := by
     rw [show 1 = 2 - 1 by omega,
-      scalarResidual_step (q := 2) (by omega) (by omega)]
+      zz09 (q := 2) (by omega) (by omega)]
     exact ⟨by omega, by omega⟩
   have hs1 := canonicalShadow_two_eq_five_of_range hz1.1 hz1.2
   rw [show 0 = 1 - 1 by omega,
-    scalarResidual_step (q := 1) (by omega) (by omega), hs1]
+    zz09 (q := 1) (by omega) (by omega), hs1]
   simp [ht1, ht2]
 
 end Erdos776.Uniform
@@ -6793,7 +6544,7 @@ theorem phaseWidth_le_quarter
     {r t : ℕ} (ht : IsMaximalAnchorIndex r t) :
     phaseWidth t ≤ r / 4 := by
   apply (Nat.le_div_iff_mul_le (by omega : 0 < 4)).2
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  have h64 := zz01 ht
   omega
 
 /-- Under the maximal-anchor hypotheses, the least exponent satisfies `K ≥ 5`. -/
@@ -6809,7 +6560,7 @@ theorem five_le_phaseCount
       phaseWidth t * 2 ^ 4 := Nat.mul_le_mul_left _ hpow
   have hquarter : 16 * phaseWidth t ≤ r / 4 := by
     apply (Nat.le_div_iff_mul_le (by omega : 0 < 4)).2
-    have h64 := sixtyFour_mul_phaseWidth_le ht
+    have h64 := zz01 ht
     omega
   have hscaled' : phaseWidth t * 2 ^ phaseCount r t ≤
       16 * phaseWidth t := by
@@ -6825,7 +6576,7 @@ theorem phaseCount_spec
   phaseCount_spec_of_width_le (phaseWidth_le_quarter ht)
 
 /-- For every ordinary phase, the tower stone remains above `3r/4`. -/
-theorem towerStone_phase_lower
+theorem zz0c
     {r t j : ℕ} (ht : IsMaximalAnchorIndex r t)
     (hj : 1 ≤ j) (hjK : j ≤ phaseCount r t) :
     3 * r / 4 + 1 ≤ towerStone r t j := by
@@ -6901,15 +6652,15 @@ def phaseExtensionCount (r t j : ℕ) : ℕ :=
 theorem phaseTop_one_eq_width
     {r t : ℕ} (ht : IsMaximalAnchorIndex r t) :
     phaseTop r t 1 = r - phaseWidth t - 1 := by
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  have h64 := zz01 ht
   simp [phaseTop, anchorN, phaseWidth] at h64 ⊢
   omega
 
-theorem five_le_phaseTop_one
+theorem zz0b
     {r t : ℕ} (ht : IsMaximalAnchorIndex r t) :
     5 ≤ phaseTop r t 1 := by
   rw [phaseTop_one_eq_width ht]
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  have h64 := zz01 ht
   have hc : 3 ≤ phaseWidth t := by simp [phaseWidth]
   omega
 
@@ -6942,7 +6693,7 @@ theorem phaseTop_le_two_mul_succ
     phaseTop r t j ≤ 2 * phaseTop r t (j + 1) := by
   by_cases hj1 : j = 1
   · subst j
-    have hu := five_le_phaseTop_one ht
+    have hu := zz0b ht
     rw [show 1 + 1 = 2 by omega, phaseTop_two, phaseTop_one]
     rw [phaseTop_one] at hu
     omega
@@ -6956,7 +6707,7 @@ theorem two_mul_phaseTop_succ_le
     2 * phaseTop r t (j + 1) ≤ phaseTop r t j + 2 := by
   by_cases hj1 : j = 1
   · subst j
-    have hu := five_le_phaseTop_one ht
+    have hu := zz0b ht
     rw [show 1 + 1 = 2 by omega, phaseTop_two, phaseTop_one]
     rw [phaseTop_one] at hu
     omega
@@ -7043,7 +6794,7 @@ theorem three_mul_phaseWidth_le_finalTop
     simpa only [Nat.mul_assoc] using Nat.mul_le_mul_left 3 hphase
   have hquarter : 3 * (r / 4) ≤ phaseTop r t 1 := by
     rw [phaseTop_one_eq_width ht]
-    have h64 := sixtyFour_mul_phaseWidth_le ht
+    have h64 := zz01 ht
     have hc : 3 ≤ phaseWidth t := by simp [phaseWidth]
     omega
   have hprod : p * (3 * phaseWidth t) ≤
@@ -7109,7 +6860,7 @@ theorem phaseTop_le_half_add_one_of_two_le
     phaseTop r t j ≤ r / 2 + 1 :=
   (antitone_phaseTop r t hj).trans (phaseTop_two_le_half_add_one ht)
 
-theorem four_le_phaseTop_at_phase
+theorem zz05
     {r t j : ℕ} (ht : IsMaximalAnchorIndex r t)
     (hj : 1 ≤ j) (hjK : j ≤ phaseCount r t) :
     4 ≤ phaseTop r t j := by
@@ -7121,17 +6872,12 @@ theorem four_le_phaseTop_at_phase
 def phaseBirth (r t j : ℕ) : ℕ :=
   phaseTop r t j + t + j + 1
 
-theorem phaseBirth_sub_phaseTop (r t j : ℕ) :
-    phaseBirth r t j - phaseTop r t j = t + j + 1 := by
-  unfold phaseBirth
-  omega
-
 theorem phaseBirth_one
     {r t : ℕ} (ht : IsMaximalAnchorIndex r t) :
     phaseBirth r t 1 = r - t - 2 := by
   unfold phaseBirth
   rw [phaseTop_one_eq_width ht]
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  have h64 := zz01 ht
   simp only [phaseWidth] at h64 ⊢
   omega
 
@@ -7141,31 +6887,13 @@ theorem phaseBirth_succ
     (hj : 1 ≤ j) (hjK : j ≤ phaseCount r t) :
     phaseBirth r t (j + 1) =
       phaseBirth r t j - phaseExtensionCount r t j - 1 := by
-  have hu := four_le_phaseTop_at_phase ht hj hjK
+  have hu := zz05 ht hj hjK
   unfold phaseBirth
   rw [phaseTop_succ_eq_sub hj hu]
   have hell : phaseExtensionCount r t j + 2 ≤ phaseTop r t j := by
     by_cases hj1 : j = 1
     · subst j
-      have hu5 := five_le_phaseTop_one ht
-      simp only [phaseExtensionCount, if_pos]
-      omega
-    · simp only [phaseExtensionCount, if_neg hj1]
-      omega
-  omega
-
-theorem phaseBirth_succ_add_one
-    {r t j : ℕ} (ht : IsMaximalAnchorIndex r t)
-    (hj : 1 ≤ j) (hjK : j ≤ phaseCount r t) :
-    phaseBirth r t (j + 1) + 1 =
-      phaseBirth r t j - phaseExtensionCount r t j := by
-  rw [phaseBirth_succ ht hj hjK]
-  have hu := four_le_phaseTop_at_phase ht hj hjK
-  have hell : phaseExtensionCount r t j + 1 ≤ phaseBirth r t j := by
-    unfold phaseBirth
-    by_cases hj1 : j = 1
-    · subst j
-      have hu5 := five_le_phaseTop_one ht
+      have hu5 := zz0b ht
       simp only [phaseExtensionCount, if_pos]
       omega
     · simp only [phaseExtensionCount, if_neg hj1]
@@ -7208,10 +6936,10 @@ theorem cascade_append_pays
     (hpay : r ≤ a.choose (k - 1 - digits.length)) :
     r + canonicalShadow k (cascadeValue k digits) ≤
       cascadeValue (k - 1) (digits ++ [a]) := by
-  rw [canonicalShadow_eq_cascadeShadowValue hcanon rfl]
+  rw [zz00 hcanon rfl]
   unfold cascadeShadowValue
-  rw [cascadeValue_append]
-  simp only [cascadeValue_cons, cascadeValue_nil, Nat.add_zero]
+  rw [zz03]
+  simp only [zz02, zz08, Nat.add_zero]
   omega
 
 /-- A descending partial run is dominated, after shadowing, by its completion. -/
@@ -7232,9 +6960,9 @@ theorem diagonalRun_shadow_le_completion
     exact (mem_diagonalDigits_le hd).trans_lt (by omega)
   have hvalue : cascadeValue p (diagonalDigits (s - 1) len) <
       s.choose p :=
-    cascadeValue_lt_choose_of_all_lt (by omega) hcanon hall
-  have hmono := canonicalShadow_mono p hp hvalue.le
-  rw [canonicalShadow_eq_cascadeShadowValue hcanon rfl,
+    zz0d (by omega) hcanon hall
+  have hmono := zz04 p hp hvalue.le
+  rw [zz00 hcanon rfl,
     canonicalShadow_choose hp (by omega)] at hmono
   exact hmono
 
@@ -7252,13 +6980,13 @@ theorem cascade_harvest_pays
     r + canonicalShadow k
         (cascadeValue k (fixed ++ diagonalDigits (s - 1) len)) ≤
       cascadeValue (k - 1) (fixed ++ [s, a]) := by
-  rw [canonicalShadow_eq_cascadeShadowValue hcanon rfl]
+  rw [zz00 hcanon rfl]
   unfold cascadeShadowValue
-  rw [cascadeValue_append, cascadeValue_append]
+  rw [zz03, zz03]
   have hp : 1 ≤ k - fixed.length := by omega
   have hcomplete := diagonalRun_shadow_le_completion
     hp hlen hstone
-  simp only [cascadeValue_cons, cascadeValue_nil, Nat.add_zero]
+  simp only [zz02, zz08, Nat.add_zero]
   have hidx1 : k - 1 - fixed.length = k - fixed.length - 1 := by omega
   have hidx2 : k - fixed.length - 1 - 1 =
       k - fixed.length - 2 := by omega
@@ -7381,14 +7109,14 @@ theorem phaseRunLength_le_stone
     (hL : L ≤ phaseExtensionCount r t j) :
     phaseRunLength j L ≤ towerStone r t j - 1 := by
   have hu := (phaseTop_between_at_phase ht hj hjK).2
-  have hs := towerStone_phase_lower ht hj hjK
+  have hs := zz0c ht hj hjK
   unfold phaseRunLength
   unfold phaseExtensionCount at hL
   by_cases hj1 : j = 1
   · subst j
     simp at hL
     simp only [if_pos]
-    have hu1 := five_le_phaseTop_one ht
+    have hu1 := zz0b ht
     have hstone : towerStone r t 1 = phaseTop r t 1 + 2 := by
       rw [first_towerStone_eq]
       simp only [phaseTop_one]
@@ -7401,7 +7129,7 @@ theorem phaseRunLength_le_stone
   · simp only [if_neg hj1] at hL ⊢
     have hj2 : 2 ≤ j := by omega
     have huHalf := phaseTop_le_half_add_one_of_two_le ht hj2
-    have h64 := sixtyFour_mul_phaseWidth_le ht
+    have h64 := zz01 ht
     have hc : 3 ≤ phaseWidth t := by simp [phaseWidth]
     omega
 
@@ -7540,21 +7268,21 @@ theorem phaseExtensionDigit_quarter_lower
   by_cases hj1 : j = 1
   · subst j
     simp only [if_pos] at hL ⊢
-    have hu := five_le_phaseTop_one ht
+    have hu := zz0b ht
     have hstone : towerStone r t 1 = phaseTop r t 1 + 2 := by
       rw [first_towerStone_eq]
       simp only [phaseTop_one]
-      have hu := five_le_phaseTop_one ht
+      have hu := zz0b ht
       rw [phaseTop_one] at hu
       omega
     rw [hstone]
     have hueq := phaseTop_one_eq_width ht
-    have h64 := sixtyFour_mul_phaseWidth_le ht
+    have h64 := zz01 ht
     omega
   · simp only [if_neg hj1] at hL ⊢
     have hj2 : 2 ≤ j := by omega
     have hu := phaseTop_le_half_add_one_of_two_le ht hj2
-    have hs := towerStone_phase_lower ht hj hjK
+    have hs := zz0c ht hj hjK
     omega
 
 theorem phaseExtensionIndex_add_two_le_digit
@@ -7567,7 +7295,7 @@ theorem phaseExtensionIndex_add_two_le_digit
   by_cases hj1 : j = 1
   · subst j
     simp only [if_pos] at hL ⊢
-    have hu := five_le_phaseTop_one ht
+    have hu := zz0b ht
     have hstone : towerStone r t 1 = phaseTop r t 1 + 2 := by
       rw [first_towerStone_eq]
       simp only [phaseTop_one]
@@ -7578,7 +7306,7 @@ theorem phaseExtensionIndex_add_two_le_digit
   · simp only [if_neg hj1] at hL ⊢
     have hj2 : 2 ≤ j := by omega
     have hu := phaseTop_le_half_add_one_of_two_le ht hj2
-    have hs := towerStone_phase_lower ht hj hjK
+    have hs := zz0c ht hj hjK
     omega
 
 /-- Every displayed in-phase extension term pays the full incoming load. -/
@@ -7653,7 +7381,7 @@ theorem phase_harvest_active_index
       phaseTop r t j - phaseExtensionCount r t j := by
   rw [length_phaseFixedDigits]
   unfold phaseBirth
-  have hu := four_le_phaseTop_at_phase ht hj hjK
+  have hu := zz05 ht hj hjK
   omega
 
 theorem phaseRunLength_le_active_at_harvest
@@ -7661,11 +7389,11 @@ theorem phaseRunLength_le_active_at_harvest
     (hj : 1 ≤ j) (hjK : j ≤ phaseCount r t) :
     phaseRunLength j (phaseExtensionCount r t j) ≤
       phaseTop r t j - phaseExtensionCount r t j := by
-  have hu := four_le_phaseTop_at_phase ht hj hjK
+  have hu := zz05 ht hj hjK
   unfold phaseRunLength phaseExtensionCount
   by_cases hj1 : j = 1
   · simp only [hj1, if_pos]
-    have hu5 := five_le_phaseTop_one ht
+    have hu5 := zz0b ht
     simpa only [hj1] using (show
       (phaseTop r t 1 - 5) / 2 + 2 ≤
         phaseTop r t 1 - (phaseTop r t 1 - 5) / 2 by omega)
@@ -7678,7 +7406,7 @@ theorem phase_harvest_active_lt_stone
     phaseTop r t j - phaseExtensionCount r t j < towerStone r t j := by
   by_cases hj1 : j = 1
   · subst j
-    have hu := five_le_phaseTop_one ht
+    have hu := zz0b ht
     have hstone : towerStone r t 1 = phaseTop r t 1 + 2 := by
       rw [first_towerStone_eq]
       simp only [phaseTop_one]
@@ -7688,7 +7416,7 @@ theorem phase_harvest_active_lt_stone
     omega
   · have hj2 : 2 ≤ j := by omega
     have hu := phaseTop_le_half_add_one_of_two_le ht hj2
-    have hs := towerStone_phase_lower ht hj hjK
+    have hs := zz0c ht hj hjK
     omega
 
 /-- The newborn active term at an ordinary harvest pays `r` by itself. -/
@@ -7697,12 +7425,12 @@ theorem newborn_binomial_pays
     (hj : 2 ≤ j) (hjK : j ≤ phaseCount r t) :
     r ≤ (towerStone r t j - 1).choose (phaseTop r t j) := by
   apply binomial_pays_of_quarter_digit hr
-  · have hs := towerStone_phase_lower ht (by omega) hjK
+  · have hs := zz0c ht (by omega) hjK
     omega
-  · have hu := four_le_phaseTop_at_phase ht (by omega) hjK
+  · have hu := zz05 ht (by omega) hjK
     omega
   · have hu := phaseTop_le_half_add_one_of_two_le ht hj
-    have hs := towerStone_phase_lower ht (by omega) hjK
+    have hs := zz0c ht (by omega) hjK
     omega
 
 theorem phase_harvest_newborn_index
@@ -7712,7 +7440,7 @@ theorem phase_harvest_newborn_index
         (phaseFixedDigits r t j).length - 2 =
       phaseTop r t (j + 1) := by
   rw [phase_harvest_active_index ht hj hjK,
-    phaseTop_succ_eq_sub hj (four_le_phaseTop_at_phase ht hj hjK)]
+    phaseTop_succ_eq_sub hj (zz05 ht hj hjK)]
 
 /--
 The ordinary harvest transition, with both the hockey-stick completion and
@@ -7742,12 +7470,12 @@ theorem phase_harvest_valid
   have hpay := newborn_binomial_pays hr ht (show 2 ≤ j + 1 by omega) hjK
   have hfixed : fixed.length + 2 ≤ k := by
     dsimp [fixed, k, ell]
-    have hu := four_le_phaseTop_at_phase ht hj hjK'
+    have hu := zz05 ht hj hjK'
     rw [length_phaseFixedDigits]
     unfold phaseBirth phaseExtensionCount
     by_cases hj1 : j = 1
     · simp only [hj1, if_pos]
-      have hu5 := five_le_phaseTop_one ht
+      have hu5 := zz0b ht
       omega
     · simp only [if_neg hj1]
       omega
@@ -7802,7 +7530,7 @@ theorem isCanonical_pairwise_gt
       cases k with
       | zero => simp at h
       | succ k =>
-          simp only [isCanonical_succ_cons] at h
+          simp only [zz06] at h
           simp only [List.pairwise_cons]
           exact ⟨h.2.1, ih h.2.2⟩
 
@@ -7872,8 +7600,8 @@ theorem phase_one_birth_index_after_anchors
     {r t : ℕ} (ht : IsMaximalAnchorIndex r t) :
     phaseBirth r t 1 - (anchorHeadDigits r (t + 1)).length =
       phaseTop r t 1 := by
-  rw [length_anchorHeadDigits, phaseBirth_one ht]
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  rw [zz07, phaseBirth_one ht]
+  have h64 := zz01 ht
   simp only [phaseWidth] at h64
   simp only [phaseTop_one, anchorN]
   omega
@@ -7882,7 +7610,7 @@ theorem phase_one_birth_index_after_anchors
 theorem isCanonical_phase_one_birth
     {r t : ℕ} (ht : IsMaximalAnchorIndex r t) :
     IsCanonical (phaseBirth r t 1) (phaseDigits r t 1 0) := by
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  have h64 := zz01 ht
   simp only [phaseWidth] at h64
   have hanchorTop := isCanonical_anchorHeadDigits
     (r := r) (q := t + 1) (show 2 * (t + 1) + 2 ≤ r by
@@ -7891,7 +7619,7 @@ theorem isCanonical_phase_one_birth
   have hbirth : phaseBirth r t 1 = r - t - 2 := phaseBirth_one ht
   have hanchorLen : (anchorHeadDigits r (t + 1)).length ≤
       phaseBirth r t 1 := by
-    rw [length_anchorHeadDigits, hbirth]
+    rw [zz07, hbirth]
     omega
   have hanchor : IsCanonical (phaseBirth r t 1)
       (anchorHeadDigits r (t + 1)) := by
@@ -7899,7 +7627,7 @@ theorem isCanonical_phase_one_birth
     · rw [hbirth]
       omega
     · exact hanchorLen
-  have hu := five_le_phaseTop_one ht
+  have hu := zz0b ht
   have hstone : towerStone r t 1 = phaseTop r t 1 + 2 := by
     rw [first_towerStone_eq]
     simp only [phaseTop_one]
@@ -7926,7 +7654,7 @@ theorem isCanonical_phase_one_birth
     have hbN : b < anchorN r t := by
       rw [first_towerStone_eq] at hbLe
       have hN : 5 ≤ anchorN r t := by
-        have hu' := five_le_phaseTop_one ht
+        have hu' := zz0b ht
         rw [phaseTop_one] at hu'
         omega
       omega
@@ -8003,7 +7731,7 @@ theorem isCanonical_append_left
       cases k with
       | zero => simp at h
       | succ k =>
-          simp only [List.cons_append, isCanonical_succ_cons] at h ⊢
+          simp only [List.cons_append, zz06] at h ⊢
           refine ⟨h.1, ?_, ih h.2.2⟩
           intro b hb
           exact h.2.1 b (List.mem_append_left ys hb)
@@ -8060,14 +7788,14 @@ theorem phaseFixed_digit_gt_stone
   rcases List.mem_append.mp hd with hd | hd
   · obtain ⟨q, hq, rfl⟩ := mem_anchorHeadDigits
       (q := t + 1) (by
-        have h64 := sixtyFour_mul_phaseWidth_le ht
+        have h64 := zz01 ht
         simp [phaseWidth] at h64
         omega) hd
     have hstoneFirst : towerStone r t j ≤ towerStone r t 1 :=
       towerStone_anti_of_le (by omega) hj
     rw [first_towerStone_eq] at hstoneFirst
     unfold anchorN at hstoneFirst
-    have h64 := sixtyFour_mul_phaseWidth_le ht
+    have h64 := zz01 ht
     simp only [phaseWidth] at h64
     omega
   · obtain ⟨q, hq1, hqCount, rfl⟩ := mem_towerDigits hd
@@ -8093,10 +7821,10 @@ theorem isCanonical_phase_harvest
     unfold phaseBirth phaseExtensionCount
     by_cases hj1 : j = 1
     · simp only [hj1, if_pos]
-      have hu := five_le_phaseTop_one ht
+      have hu := zz0b ht
       omega
     · simp only [if_neg hj1]
-      have hu := four_le_phaseTop_at_phase ht hj hjK'
+      have hu := zz05 ht hj hjK'
       omega
   have hfixedCanonK : IsCanonical k fixed := by
     apply isCanonical_append_left
@@ -8113,17 +7841,17 @@ theorem isCanonical_phase_harvest
   have hnewInterior : phaseTop r t (j + 1) + 2 ≤ a := by
     dsimp [a]
     have hu := phaseTop_le_half_add_one_of_two_le ht (show 2 ≤ j + 1 by omega)
-    have hs := towerStone_phase_lower ht (show 1 ≤ j + 1 by omega) hjK
+    have hs := zz0c ht (show 1 ≤ j + 1 by omega) hjK
     omega
   have hstoneStep : towerStone r t (j + 1) < s := by
     dsimp [s]
     exact towerStone_strict_of_lt ht hj (by omega) hjK
   have htail : IsCanonical (k - 1 - fixed.length) [s, a] := by
     rw [hp]
-    simp only [isCanonical_succ_cons]
+    simp only [zz06]
     refine ⟨?_, ?_, ?_⟩
-    · have huNext := four_le_phaseTop_at_phase ht (by omega) hjK
-      have hsNext := towerStone_phase_lower ht (by omega) hjK
+    · have huNext := zz05 ht (by omega) hjK
+      have hsNext := zz0c ht (by omega) hjK
       dsimp [s]
       omega
     · intro b hb
@@ -8133,7 +7861,7 @@ theorem isCanonical_phase_harvest
       dsimp [a, s]
       dsimp [s] at hstep
       omega
-    · have huNext := four_le_phaseTop_at_phase ht (by omega) hjK
+    · have huNext := zz05 ht (by omega) hjK
       exact isCanonical_singleton (by omega) (by omega)
   have hcross : ∀ d ∈ fixed, ∀ b ∈ [s, a], b < d := by
     intro d hd b hb
@@ -8236,14 +7964,14 @@ theorem phase_one_run_pays
     {r t : ℕ} (ht : IsMaximalAnchorIndex r t) :
     r ≤ cascadeValue (phaseTop r t 1)
       (diagonalDigits (towerStone r t 1 - 1) 2) := by
-  have hu := five_le_phaseTop_one ht
+  have hu := zz0b ht
   have hstone : towerStone r t 1 = phaseTop r t 1 + 2 := by
     rw [first_towerStone_eq]
     simp only [phaseTop_one]
     rw [phaseTop_one] at hu
     omega
   rw [hstone]
-  simp only [diagonalDigits_succ, cascadeValue_cons]
+  simp only [diagonalDigits_succ, zz02]
   have hchoose1 : (phaseTop r t 1 + 2 - 1).choose (phaseTop r t 1) =
       phaseTop r t 1 + 1 := by
     rw [show phaseTop r t 1 + 2 - 1 = phaseTop r t 1 + 1 by omega]
@@ -8254,9 +7982,9 @@ theorem phase_one_run_pays
     rw [Nat.choose_symm (n := phaseTop r t 1) (k := 1) (by omega),
       Nat.choose_one_right]
   rw [hchoose1, hchoose2]
-  simp only [diagonalDigits_zero, cascadeValue_nil, Nat.add_zero]
+  simp only [diagonalDigits_zero, zz08, Nat.add_zero]
   rw [phaseTop_one_eq_width ht]
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  have h64 := zz01 ht
   omega
 
 /-- The completed anchor feeds the first phase birth. -/
@@ -8266,19 +7994,19 @@ theorem completedAnchor_to_phase_one
       phaseState r t 1 0 := by
   have hcanon0 := isCanonical_anchorHeadDigits
     (r := r) (q := t + 1) (show 2 * (t + 1) + 2 ≤ r by
-      have h64 := sixtyFour_mul_phaseWidth_le ht
+      have h64 := zz01 ht
       simp [phaseWidth] at h64
       omega)
   have hcanon : IsCanonical (r - t - 1) (anchorHeadDigits r (t + 1)) := by
     simpa only [show r - (t + 1) = r - t - 1 by omega] using hcanon0
-  rw [canonicalShadow_eq_cascadeShadowValue hcanon]
+  rw [zz00 hcanon]
   · unfold phaseState
-    rw [phase_one_digits_at_birth, phaseBirth_one ht, cascadeValue_append]
+    rw [phase_one_digits_at_birth, phaseBirth_one ht, zz03]
     unfold cascadeShadowValue
     have hindex : r - t - 2 - (anchorHeadDigits r (t + 1)).length =
         phaseTop r t 1 := by
-      rw [length_anchorHeadDigits]
-      have h64 := sixtyFour_mul_phaseWidth_le ht
+      rw [zz07]
+      have h64 := zz01 ht
       simp only [phaseTop_one, anchorN, phaseWidth] at h64 ⊢
       omega
     simp only [Nat.sub_zero,
@@ -8318,7 +8046,7 @@ theorem phaseDigits_all_lt_r3
   · rcases List.mem_append.mp hd with hd | hd
     · obtain ⟨q, hq, rfl⟩ := mem_anchorHeadDigits
         (q := t + 1) (by
-          have h64 := sixtyFour_mul_phaseWidth_le ht
+          have h64 := zz01 ht
           simp [phaseWidth] at h64
           omega) hd
       omega
@@ -8360,7 +8088,7 @@ theorem phaseState_lt_capacity
   have hsmall : phaseState r t j L <
       (r + 3).choose (phaseBirth r t j - L) := by
     unfold phaseState
-    exact cascadeValue_lt_choose_of_all_lt (by omega) hcanon
+    exact zz0d (by omega) hcanon
       (fun d hd => phaseDigits_all_lt_r3 ht hd)
   exact hsmall.trans_le (Nat.choose_le_choose _ (by omega))
 
@@ -8409,7 +8137,7 @@ theorem finalTop_le_eighth_add_two
     {r t : ℕ} (ht : IsMaximalAnchorIndex r t) :
     phaseTop r t (phaseCount r t) ≤ r / 8 + 2 := by
   have hu := finalTop_le_eight_mul_phaseWidth_add_two ht
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  have h64 := zz01 ht
   have hwidth : 8 * phaseWidth t ≤ r / 8 := by
     apply (Nat.le_div_iff_mul_le (by omega : 0 < 8)).2
     omega
@@ -8458,7 +8186,7 @@ theorem finalTailCeiling_lt_finalStone
   unfold finalTailCeiling
   dsimp [K] at hrec hsK ⊢
   rw [hrec]
-  have hsLower := towerStone_phase_lower ht (phaseCount_spec ht).1 le_rfl
+  have hsLower := zz0c ht (phaseCount_spec ht).1 le_rfl
   omega
 
 theorem risingTailDigit_le_ceiling {r t p : ℕ}
@@ -8489,13 +8217,6 @@ theorem risingTailDigit_valid
     omega
   · simp only [if_neg hp]
     omega
-
-theorem risingLevel_sub_fixedLength (r t p : ℕ)
-    (hK : 1 ≤ phaseCount r t) :
-    risingLevel r t p - (risingFixedDigits r t).length = p := by
-  rw [length_risingFixedDigits r t hK]
-  unfold risingLevel
-  omega
 
 theorem risingLevel_le_birth
     {r t p : ℕ} (hp : p < phaseTop r t (phaseCount r t)) :
@@ -8531,14 +8252,14 @@ theorem isCanonical_risingState
     omega
   have hdValid := risingTailDigit_valid hr ht hp2 hpu
   have hsValid : p + 1 ≤ s := by
-    have hs := towerStone_phase_lower ht hK le_rfl
+    have hs := zz0c ht hK le_rfl
     have hu := finalTop_le_eighth_add_two ht
     dsimp [K] at hs
     dsimp [s, K]
     omega
   have htail : IsCanonical (risingLevel r t p - fixed.length) [s, d] := by
     rw [htailIndex]
-    simp only [isCanonical_succ_cons]
+    simp only [zz06]
     refine ⟨?_, ?_, isCanonical_singleton (by omega) hdValid⟩
     · exact hsValid
     · intro b hb
@@ -8606,10 +8327,10 @@ theorem risingState_step
     omega]
   unfold risingDigits
   unfold risingDigits at hcanon
-  rw [canonicalShadow_eq_cascadeShadowValue hcanon rfl]
+  rw [zz00 hcanon rfl]
   unfold cascadeShadowValue
-  rw [cascadeValue_append, cascadeValue_append]
-  simp only [cascadeValue_cons, cascadeValue_nil, Nat.add_zero]
+  rw [zz03, zz03]
+  simp only [zz02, zz08, Nat.add_zero]
   rw [show risingLevel r t p - 1 - (risingFixedDigits r t).length = p - 1 by
       rw [length_risingFixedDigits r t (phaseCount_spec ht).1]
       unfold risingLevel
@@ -8662,8 +8383,8 @@ theorem phaseK_state_le_rising_entry
   rw [hlevel, hphaseDigits]
   unfold risingDigits risingFixedDigits
   dsimp [fixed, s, p, u, K]
-  rw [cascadeValue_append, cascadeValue_append, cascadeValue_append]
-  simp only [cascadeValue_cons, cascadeValue_nil, Nat.add_zero]
+  rw [zz03, zz03, zz03]
+  simp only [zz02, zz08, Nat.add_zero]
   have hindex : phaseBirth r t (phaseCount r t) -
       (phaseFixedDigits r t (phaseCount r t)).length =
       phaseTop r t (phaseCount r t) := by
@@ -8720,10 +8441,10 @@ theorem risingState_final_step
     omega]
   unfold risingDigits
   unfold risingDigits at hcanon
-  rw [canonicalShadow_eq_cascadeShadowValue hcanon rfl]
+  rw [zz00 hcanon rfl]
   unfold cascadeShadowValue
-  rw [cascadeValue_append, cascadeValue_append]
-  simp only [cascadeValue_cons, cascadeValue_nil, Nat.add_zero]
+  rw [zz03, zz03]
+  simp only [zz02, zz08, Nat.add_zero]
   have hK := (phaseCount_spec ht).1
   rw [show risingLevel r t 3 - 1 - (risingFixedDigits r t).length = 2 by
     rw [length_risingFixedDigits r t hK]
@@ -8759,7 +8480,7 @@ theorem risingDigits_all_lt_r3
     · rcases List.mem_append.mp hd with hd | hd
       · obtain ⟨q, hq, rfl⟩ := mem_anchorHeadDigits
           (q := t + 1) (by
-            have h64 := sixtyFour_mul_phaseWidth_le ht
+            have h64 := zz01 ht
             simp [phaseWidth] at h64
             omega) hd
         omega
@@ -8783,7 +8504,7 @@ theorem risingState_lt_capacity
       (phaseLevel_le_r (L := 0) ht (phaseCount_spec ht).1 le_rfl)
   have hsmall : risingState r t p < (r + 3).choose (risingLevel r t p) := by
     unfold risingState
-    exact cascadeValue_lt_choose_of_all_lt (by omega) hcanon
+    exact zz0d (by omega) hcanon
       (fun d hd => risingDigits_all_lt_r3 ht (by omega) hd)
   exact hsmall.trans_le (Nat.choose_le_choose _ (by omega))
 
@@ -8873,7 +8594,7 @@ theorem towerStone_succ_add_two_lt
   have hs : towerStone r t m ≤ r - 2 := by
     unfold towerStone
     omega
-  have hsLower := towerStone_phase_lower ht hm hmK
+  have hsLower := zz0c ht hm hmK
   omega
 
 /-- Every generalized-envelope display is canonical in its stated range. -/
@@ -8897,7 +8618,7 @@ theorem isCanonical_generalizedEnvelope
   have hiBirth : i ≤ phaseBirth r t m := by
     rw [hiEq]
     unfold phaseBirth
-    have hu := four_le_phaseTop_at_phase ht hm hmK
+    have hu := zz05 ht hm hmK
     omega
   have hfixedLen : fixed.length ≤ i := by
     dsimp [fixed]
@@ -8912,7 +8633,7 @@ theorem isCanonical_generalizedEnvelope
   have hsd : d < s := by
     dsimp [d, s, m]
     exact towerStone_succ_add_two_lt ht hm hmK
-  have hsLower := towerStone_phase_lower ht hm hmK
+  have hsLower := zz0c ht hm hmK
   have htail : IsCanonical (i - fixed.length) [s, d] := by
     rw [htailIndex]
     norm_num [IsCanonical]
@@ -8983,7 +8704,7 @@ theorem envelope_bottom_gain
   have hrec : sn = 2 * s - r - 1 := by
     dsimp [sn, s]
     exact envelope_stone_recurrence ht hm hmK
-  have hs := towerStone_phase_lower ht hm hmK
+  have hs := zz0c ht hm hmK
   have hp1 : (s + 1).choose 2 = s + s.choose 2 := by
     simpa [Nat.choose_one_right] using Nat.choose_succ_succ s 1
   have hp2 : (s + 2).choose 2 = s + 1 + (s + 1).choose 2 := by
@@ -9028,10 +8749,10 @@ theorem generalizedEnvelope_step
   rw [holdDigits] at hcanon
   unfold generalizedEnvelopeState
   rw [holdDigits, hnewDigits,
-    canonicalShadow_eq_cascadeShadowValue hcanon rfl]
+    zz00 hcanon rfl]
   unfold cascadeShadowValue
-  rw [cascadeValue_append, cascadeValue_append]
-  simp only [cascadeValue_cons, cascadeValue_nil, Nat.add_zero]
+  rw [zz03, zz03]
+  simp only [zz02, zz08, Nat.add_zero]
   have hindex : i - 1 - fixed.length = 2 := by
     dsimp [fixed]
     rw [length_phaseFixedDigits, hiEq]
@@ -9055,7 +8776,7 @@ theorem generalizedEnvelopeState_lt_capacity
       rcases List.mem_append.mp hd with hd | hd
       · obtain ⟨q, hq, rfl⟩ := mem_anchorHeadDigits
           (q := t + 1) (by
-            have h64 := sixtyFour_mul_phaseWidth_le ht
+            have h64 := zz01 ht
             simp [phaseWidth] at h64
             omega) hd
         omega
@@ -9074,7 +8795,7 @@ theorem generalizedEnvelopeState_lt_capacity
     have hiEq : i = t + m + 4 := by
       dsimp [m]
       exact envelope_level_eq (by omega)
-    have hu := four_le_phaseTop_at_phase ht hm1 hmK
+    have hu := zz05 ht hm1 hmK
     have hiBirth : i ≤ phaseBirth r t m := by
       rw [hiEq]
       unfold phaseBirth
@@ -9082,7 +8803,7 @@ theorem generalizedEnvelopeState_lt_capacity
     exact hiBirth.trans (hb.trans (by omega))
   have hsmall : generalizedEnvelopeState r t i < (r + 3).choose i := by
     unfold generalizedEnvelopeState
-    exact cascadeValue_lt_choose_of_all_lt hlevel hcanon hall
+    exact zz0d hlevel hcanon hall
   exact hsmall.trans_le (Nat.choose_le_choose _ (by omega))
 
 end Erdos776.Uniform
@@ -9113,13 +8834,13 @@ theorem scalarState_value (r q z : ℕ) :
       cascadeValue (q + 4) (anchorHeadDigits r q) +
         (r - 2 * q + 1).choose 3 + z := by
   unfold scalarState scalarDigits
-  rw [cascadeValue_append, cascadeValue_append]
-  rw [length_anchorHeadDigits]
+  rw [zz03, zz03]
+  rw [zz07]
   have hidx3 : q + 4 - (q + 1) = 3 := by omega
   rw [hidx3]
-  simp only [cascadeValue_cons, cascadeValue_nil,
+  simp only [zz02, zz08,
     Nat.add_zero]
-  rw [List.length_append, length_anchorHeadDigits, List.length_singleton]
+  rw [List.length_append, zz07, List.length_singleton]
   have hidx2 : q + 4 - (q + 1 + 1) = 2 := by omega
   rw [hidx2, cascadeValue_canonicalDigits (by omega)]
 
@@ -9159,7 +8880,7 @@ theorem generalizedEnvelope_collision
   have hdigits := envelope_bottom_digits (r := r) (t := t)
   rw [hdigits] at hcanon
   unfold generalizedEnvelopeState
-  rw [hdigits, canonicalShadow_eq_cascadeShadowValue hcanon rfl]
+  rw [hdigits, zz00 hcanon rfl]
   unfold cascadeShadowValue scalarState scalarDigits
   have hanchor : anchorHeadDigits r (t + 1) =
       anchorHeadDigits r t ++ [anchorN r t] := by
@@ -9169,16 +8890,16 @@ theorem generalizedEnvelope_collision
   rw [hscalarZero]
   simp only [List.append_nil]
   rw [show t + 5 - 1 = t + 4 by omega]
-  rw [cascadeValue_append, cascadeValue_append]
+  rw [zz03, zz03]
   have hlen : (anchorHeadDigits r t).length = t + 1 :=
-    length_anchorHeadDigits r t
+    zz07 r t
   rw [hlen]
   have hidxNew : t + 4 - (t + 1) = 3 := by omega
   rw [hidxNew]
-  simp only [cascadeValue_cons, cascadeValue_nil, Nat.add_zero]
+  simp only [zz02, zz08, Nat.add_zero]
   have hN : towerStone r t 1 + 2 = anchorN r t := by
     rw [first_towerStone_eq]
-    have hu := five_le_phaseTop_one ht
+    have hu := zz0b ht
     rw [phaseTop_one] at hu
     omega
   have hgain := envelope_bottom_gain ht (m := 1) (by omega)
@@ -9190,7 +8911,7 @@ theorem generalizedEnvelope_collision
     simpa using Nat.choose_succ_succ (anchorN r t) 2
   have hspecial : r - 2 * t + 1 = anchorN r t + 1 := by
     unfold anchorN
-    have h64 := sixtyFour_mul_phaseWidth_le ht
+    have h64 := zz01 ht
     simp [phaseWidth] at h64
     omega
   rw [hspecial, hpascal]
@@ -9225,7 +8946,7 @@ theorem scalarState_step
     omega
   have hzstep : z' = 2 * q - 1 + canonicalShadow 2 z := by
     dsimp [z', z]
-    exact scalarResidual_step hq hqt
+    exact zz09 hq hqt
   have hcanon' : IsCanonical (q + 4)
       (fixed ++ [a, a - 1] ++ canonicalDigits 2 z) := by
     dsimp [fixed, a, z]
@@ -9256,15 +8977,15 @@ theorem scalarState_step
     r + canonicalShadow (q + 4)
       (cascadeValue (q + 4)
         (fixed ++ ([a] ++ ([a - 1] ++ canonicalDigits 2 z))))
-  rw [canonicalShadow_eq_cascadeShadowValue hcanon'' rfl]
+  rw [zz00 hcanon'' rfl]
   unfold cascadeShadowValue
-  rw [cascadeValue_append (q - 1 + 4) fixed
+  rw [zz03 (q - 1 + 4) fixed
       ([a + 1] ++ canonicalDigits 2 z')]
-  rw [cascadeValue_append (q + 4 - 1) fixed
+  rw [zz03 (q + 4 - 1) fixed
       ([a] ++ ([a - 1] ++ canonicalDigits 2 z))]
   have hlen : fixed.length = q := by
     dsimp [fixed]
-    rw [length_anchorHeadDigits]
+    rw [zz07]
     omega
   rw [hlen]
   have hidx : q + 4 - 1 - q = 3 := by omega
@@ -9303,24 +9024,24 @@ theorem scalarResidual_five_four_three_bounds
     scalarResidual t 5 ≤ 20 ∧
       scalarResidual t 4 ≤ 16 ∧ scalarResidual t 3 ≤ 14 := by
   have hz6 := scalarResidual_le_sq (t := t) (q := 6) (by omega) ht
-  have hs6 := canonicalShadow_mono 2 (by omega) hz6
+  have hs6 := zz04 2 (by omega) hz6
   rw [show (6 : ℕ) ^ 2 = 36 by norm_num,
     canonicalShadow_two_thirtySix] at hs6
   have hz5 : scalarResidual t 5 ≤ 20 := by
     rw [show 5 = 6 - 1 by omega,
-      scalarResidual_step (q := 6) (by omega) ht]
+      zz09 (q := 6) (by omega) ht]
     omega
-  have hs5 := canonicalShadow_mono 2 (by omega) hz5
+  have hs5 := zz04 2 (by omega) hz5
   rw [canonicalShadow_two_twenty] at hs5
   have hz4 : scalarResidual t 4 ≤ 16 := by
     rw [show 4 = 5 - 1 by omega,
-      scalarResidual_step (q := 5) (by omega) (by omega)]
+      zz09 (q := 5) (by omega) (by omega)]
     omega
-  have hs4 := canonicalShadow_mono 2 (by omega) hz4
+  have hs4 := zz04 2 (by omega) hz4
   rw [canonicalShadow_two_sixteen] at hs4
   have hz3 : scalarResidual t 3 ≤ 14 := by
     rw [show 3 = 4 - 1 by omega,
-      scalarResidual_step (q := 4) (by omega) (by omega)]
+      zz09 (q := 4) (by omega) (by omega)]
     omega
   exact ⟨hz5, hz4, hz3⟩
 
@@ -9343,15 +9064,15 @@ theorem scalarResidual_le_thirtySix
     by_cases ht2' : t = 2
     · subst t
       rw [show 1 = 2 - 1 by omega,
-        scalarResidual_step (q := 2) (by omega) (by omega),
+        zz09 (q := 2) (by omega) (by omega),
         scalarResidual_top]
       simp
     have ht3 : 3 ≤ t := by omega
     have hz2 := (scalarResidual_two_bounds ht3).2
-    have hs2 := canonicalShadow_mono 2 (by omega) hz2
+    have hs2 := zz04 2 (by omega) hz2
     rw [canonicalShadow_two_eleven] at hs2
     rw [show 1 = 2 - 1 by omega,
-      scalarResidual_step (q := 2) (by omega) (by omega)]
+      zz09 (q := 2) (by omega) (by omega)]
     omega
   · by_cases ht2 : t = 2
     · subst t
@@ -9363,18 +9084,18 @@ theorem scalarResidual_le_thirtySix
     by_cases ht4 : t = 4
     · subst t
       rw [show 3 = 4 - 1 by omega,
-        scalarResidual_step (q := 4) (by omega) (by omega),
+        zz09 (q := 4) (by omega) (by omega),
         scalarResidual_top]
       simp
     by_cases ht5 : t = 5
     · subst t
       have hz4 : scalarResidual 5 4 = 9 := by
         rw [show 4 = 5 - 1 by omega,
-          scalarResidual_step (q := 5) (by omega) (by omega),
+          zz09 (q := 5) (by omega) (by omega),
           scalarResidual_top]
         simp
       rw [show 3 = 4 - 1 by omega,
-        scalarResidual_step (q := 4) (by omega) (by omega), hz4,
+        zz09 (q := 4) (by omega) (by omega), hz4,
         canonicalShadow_two_nine]
       omega
     exact (scalarResidual_five_four_three_bounds (by omega)).2.2.trans
@@ -9385,7 +9106,7 @@ theorem scalarResidual_le_thirtySix
     by_cases ht5 : t = 5
     · subst t
       rw [show 4 = 5 - 1 by omega,
-        scalarResidual_step (q := 5) (by omega) (by omega),
+        zz09 (q := 5) (by omega) (by omega),
         scalarResidual_top]
       simp
     exact (scalarResidual_five_four_three_bounds (by omega)).2.1.trans
@@ -9399,7 +9120,7 @@ theorem scalarResidual_le_thirtySix
 theorem scalarResidual_lt_special_choose_two
     {r t q : ℕ} (ht : IsMaximalAnchorIndex r t) (hqt : q ≤ t) :
     scalarResidual t q < (r - 2 * q + 1).choose 2 := by
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  have h64 := zz01 ht
   simp [phaseWidth] at h64
   by_cases hq6 : 6 ≤ q
   · have hz := scalarResidual_le_sq hq6 hqt
@@ -9417,14 +9138,14 @@ theorem isCanonical_scalarDigits
     IsCanonical (q + 4) (scalarDigits r q (scalarResidual t q)) := by
   let s := r - 2 * q + 1
   let tail := canonicalDigits 2 (scalarResidual t q)
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  have h64 := zz01 ht
   simp [phaseWidth] at h64
   have hrq : 2 * q + 4 ≤ r := by omega
   have hheadHigh := isCanonical_anchorHeadDigits
     (r := r) (q := q) (show 2 * q + 2 ≤ r by omega)
   have hhead : IsCanonical (q + 4) (anchorHeadDigits r q) := by
     apply hheadHigh.lowerIndex (by omega)
-    rw [length_anchorHeadDigits]
+    rw [zz07]
     omega
   have hresLt : scalarResidual t q < s.choose 2 := by
     dsimp [s]
@@ -9439,7 +9160,7 @@ theorem isCanonical_scalarDigits
     dsimp [s]
     omega
   have htail : IsCanonical 3 (s :: tail) := by
-    rw [isCanonical_succ_cons]
+    rw [zz06]
     exact ⟨hs3, htailLt, htailDigits⟩
   have hcross : ∀ a ∈ anchorHeadDigits r q, ∀ b ∈ s :: tail, b < a := by
     intro a ha b hb
@@ -9456,14 +9177,14 @@ theorem isCanonical_scalarDigits
   change IsCanonical (q + 4)
     (anchorHeadDigits r q ++ (s :: tail))
   apply isCanonical_append hhead
-  · simpa [length_anchorHeadDigits] using htail
+  · simpa [zz07] using htail
   · exact hcross
 
 theorem scalarState_lt_capacity
     {r t q : ℕ} (ht : IsMaximalAnchorIndex r t) (hqt : q ≤ t) :
     scalarState r q (scalarResidual t q) < (r + 4).choose (q + 4) := by
   have hcanon := isCanonical_scalarDigits ht hqt
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  have h64 := zz01 ht
   simp [phaseWidth] at h64
   have hlevel : q + 4 ≤ r + 3 := by omega
   have hall : ∀ d ∈ scalarDigits r q (scalarResidual t q), d < r + 3 := by
@@ -9485,7 +9206,7 @@ theorem scalarState_lt_capacity
   have hsmall : scalarState r q (scalarResidual t q) <
       (r + 3).choose (q + 4) := by
     unfold scalarState
-    exact cascadeValue_lt_choose_of_all_lt hlevel hcanon hall
+    exact zz0d hlevel hcanon hall
   exact hsmall.trans_le (Nat.choose_le_choose _ (by omega))
 
 /-- The scalar recurrence with all semantic side conditions discharged. -/
@@ -9496,7 +9217,7 @@ theorem scalarState_step_auto
       r + canonicalShadow (q + 4)
         (scalarState r q (scalarResidual t q)) := by
   apply scalarState_step hq hqt
-  · have h64 := sixtyFour_mul_phaseWidth_le ht
+  · have h64 := zz01 ht
     simp [phaseWidth] at h64
     omega
   · exact isCanonical_scalarDigits ht hqt
@@ -9525,7 +9246,7 @@ theorem phase_extension_segment
       (phaseState r t j (phaseExtensionCount r t j))
       (phaseState r t j 0) := by
   apply hasEnvelopeSegment_of_descent
-  · have hu := four_le_phaseTop_at_phase ht hj hjK
+  · have hu := zz05 ht hj hjK
     unfold phaseBirth phaseExtensionCount
     split <;> omega
   · intro L hL
@@ -9542,7 +9263,7 @@ theorem completed_anchor_entry_segment
   have hseg : HasEnvelopeSegment r ((r - t - 1) - 1) (r - t - 1)
       (phaseState r t 1 0) (completedAnchorValue r t) := by
     apply hasEnvelopeSegment_of_descent (f := f)
-    · have h64 := sixtyFour_mul_phaseWidth_le ht
+    · have h64 := zz01 ht
       simp [phaseWidth] at h64
       omega
     · intro L hL
@@ -9574,7 +9295,7 @@ theorem ordinary_harvest_segment
     (hi := phaseBirth r t j - phaseExtensionCount r t j)
     (len := 1) (f := f)
     (by
-      have hu := four_le_phaseTop_at_phase ht hj hjK'
+      have hu := zz05 ht hj hjK'
       unfold phaseBirth phaseExtensionCount
       split <;> omega)
     (by
@@ -9610,7 +9331,7 @@ theorem ordinary_birth_to_anchor_segment
       have hbirthLt : phaseBirth r t j < r - t - 1 := by
         have hb := phaseBirth_le_phaseBirth_one ht hj hjCount
         rw [phaseBirth_one ht] at hb
-        have h64 := sixtyFour_mul_phaseWidth_le ht
+        have h64 := zz01 ht
         simp [phaseWidth] at h64
         omega
       have hext := hphase.stitch hacc (Nat.sub_le _ _) hbirthLt
@@ -9645,7 +9366,7 @@ theorem final_harvest_segment
     (hi := phaseBirth r t j - phaseExtensionCount r t j)
     (len := 1) (f := f)
     (by
-      have hu := four_le_phaseTop_at_phase ht hj hjK
+      have hu := zz05 ht hj hjK
       unfold phaseBirth phaseExtensionCount
       split <;> omega)
     (by
@@ -9899,7 +9620,7 @@ theorem hasLowerWindowPhaseEnvelope
   have hp2 : 2 ≤ p := by
     dsimp [p, K]
     exact risingEntryPosition_two_le ht
-  have h64 := sixtyFour_mul_phaseWidth_le ht
+  have h64 := zz01 ht
   simp [phaseWidth] at h64
   have hbirthLt : phaseBirth r t j < A := by
     have hb := phaseBirth_le_phaseBirth_one ht hj hjCount
@@ -9981,7 +9702,7 @@ theorem lowerWindowChain_le_phaseEnvelope
     have hk4 : 4 ≤ k := hi4.trans hki
     rw [lowerWindowChain_step r k (by omega),
       lowerWindowProfile_eq_of_le (by omega)]
-    have hshadow := canonicalShadow_mono (k + 1) (by omega) ih
+    have hshadow := zz04 (k + 1) (by omega) ih
     exact (Nat.add_le_add_left hshadow r).trans
       (hphase.choose_spec.2.2.1 k hk4 (by omega))
 
@@ -10000,7 +9721,7 @@ theorem lowerWindowChain_three_le_final
     lowerWindowChain_le_phaseEnvelope ht hphase 4 le_rfl hi4
   rw [lowerWindowChain_step r 3 (by omega),
     lowerWindowProfile_eq_of_le (by omega)]
-  have hshadow := canonicalShadow_mono 4 (by omega) hchain4
+  have hshadow := zz04 4 (by omega) hchain4
   have hV4 : V 4 = finalFourState r (scalarResidual t 0) :=
     hphase.choose_spec.2.1
   rw [hV4] at hshadow
@@ -10030,7 +9751,7 @@ theorem lowerWindowChain_two_le_capacity_of_phaseEnvelope
   have hthree := lowerWindowChain_three_le_final hr ht hphase
   rw [lowerWindowChain_step r 2 (by omega),
     lowerWindowProfile_eq_of_le (by omega)]
-  have hshadow := canonicalShadow_mono 3 (by omega) hthree
+  have hshadow := zz04 3 (by omega) hthree
   have hbottom := finalScalar_bottom (r := r) (t := t) (by omega) ht.1
   have hbottom' : r + canonicalShadow 3 (finalThreeState r t) =
       if t = 1 then (r + 4).choose 2 - 1 else (r + 4).choose 2 := by
@@ -10063,14 +9784,6 @@ theorem lowerWindowFits_of_phaseEnvelope
   · have hiAnchor : r - t ≤ i := by omega
     exact lowerWindowChain_fit_anchor_segment ht.2.1 hiAnchor hir'
 
-/-- A phase envelope implies the global threshold. -/
-theorem isErdosThreshold_of_phaseEnvelope
-    {r t : ℕ} (hr : 378 ≤ r) (ht : IsMaximalAnchorIndex r t)
-    (hphase : HasLowerWindowPhaseEnvelope r t) :
-    IsErdosThreshold r (2 * r + 5) := by
-  exact isErdosThreshold_of_lowerWindowFits r (by omega)
-    (lowerWindowFits_of_phaseEnvelope hr ht hphase)
-
 /-- The symbolic lower-window capacities hold uniformly from `r=378` onward. -/
 theorem lowerWindowFits_of_ge_378 (r : ℕ) (hr : 378 ≤ r) :
     LowerWindowFits r := by
@@ -10083,12 +9796,6 @@ theorem lowerWindowFits_of_ge_378 (r : ℕ) (hr : 378 ≤ r) :
 theorem fullMiddleProfileThreshold_of_ge_378 (r : ℕ) (hr : 378 ≤ r) :
     FullMiddleProfileThreshold r := by
   exact fullMiddleProfileThreshold_of_lowerWindowFits r (by omega)
-    (lowerWindowFits_of_ge_378 r hr)
-
-/-- The global Erdős threshold in the non-computational uniform range. -/
-theorem isErdosThreshold_of_ge_378 (r : ℕ) (hr : 378 ≤ r) :
-    IsErdosThreshold r (2 * r + 5) := by
-  exact isErdosThreshold_of_lowerWindowFits r (by omega)
     (lowerWindowFits_of_ge_378 r hr)
 
 end Erdos776.Uniform

@@ -11,7 +11,7 @@ https://personal.science.psu.edu/rcv4/personal/Publications/EF90.pdf
 We subtract the circle means at radii r and r². For the difference of the
 pole terms we use the exact mean of the squared Cauchy kernel and the
 radial variation of the geometric block. This removes the logarithmic loss.
-The coefficients of that block times the indicator series are integers,
+The coefficients of that block times the q9 series are integers,
 so their squares dominate them even after radial subtraction.
 
 The circle Parseval identity and supporting convolution and block lemmas are
@@ -27,37 +27,37 @@ open scoped BigOperators Topology Asymptotics Real
 
 namespace EF763
 
-/-- The `ℕ`-valued indicator of a subset of the natural numbers. -/
-noncomputable def indicator (A : Set ℕ) (n : ℕ) : ℕ :=
+/-- The `ℕ`-valued q9 of a subset of the natural numbers. -/
+noncomputable def q9 (A : Set ℕ) (n : ℕ) : ℕ :=
   open scoped Classical in
   if n ∈ A then 1 else 0
 
 /-- The ordered representation function `(1_A * 1_A)(n)`. -/
-noncomputable def representationCount (A : Set ℕ) (n : ℕ) : ℕ :=
-  ∑ a ∈ Finset.range (n + 1), indicator A a * indicator A (n - a)
+noncomputable def q7 (A : Set ℕ) (n : ℕ) : ℕ :=
+  ∑ a ∈ Finset.range (n + 1), q9 A a * q9 A (n - a)
 
 /-- The summatory ordered representation function through `N`, inclusive. -/
-noncomputable def summatoryRepresentationCount (A : Set ℕ) (N : ℕ) : ℕ :=
-  ∑ n ∈ Finset.range (N + 1), representationCount A n
+noncomputable def q8 (A : Set ℕ) (N : ℕ) : ℕ :=
+  ∑ n ∈ Finset.range (N + 1), q7 A n
 
 @[simp] lemma indicator_eq_one_iff {A : Set ℕ} {n : ℕ} :
-    indicator A n = 1 ↔ n ∈ A := by
+    q9 A n = 1 ↔ n ∈ A := by
   classical
-  simp [indicator]
+  simp [q9]
 
-@[simp] lemma indicator_le_one (A : Set ℕ) (n : ℕ) : indicator A n ≤ 1 := by
+@[simp] lemma indicator_le_one (A : Set ℕ) (n : ℕ) : q9 A n ≤ 1 := by
   classical
-  by_cases hn : n ∈ A <;> simp [indicator, hn]
+  by_cases hn : n ∈ A <;> simp [q9, hn]
 
 @[simp] lemma norm_indicator_cast (A : Set ℕ) (n : ℕ) :
-    ‖(indicator A n : ℂ)‖ = indicator A n := by
+    ‖(q9 A n : ℂ)‖ = q9 A n := by
   classical
-  by_cases hn : n ∈ A <;> simp [indicator, hn]
+  by_cases hn : n ∈ A <;> simp [q9, hn]
 
 /- ## Bounded power series and Parseval on a circle -/
 
 /-- The analytic function represented by a sequence of complex coefficients. -/
-noncomputable def powerSeriesValue (a : ℕ → ℂ) (z : ℂ) : ℂ :=
+noncomputable def q1 (a : ℕ → ℂ) (z : ℂ) : ℂ :=
   ∑' n : ℕ, a n * z ^ n
 
 /-- The degree `< K` truncation of a coefficient sequence. -/
@@ -140,7 +140,7 @@ lemma truncPolynomial_parseval (a : ℕ → ℂ) {r : ℝ} (hr0 : 0 ≤ r) (K : 
 lemma powerSeriesValue_continuousOn_sphere {a : ℕ → ℂ} {C r : ℝ}
     (hr0 : 0 ≤ r) (hr1 : r < 1)
     (ha : ∀ n, ‖a n‖ ≤ C) :
-    ContinuousOn (fun z : ℂ ↦ powerSeriesValue a ((r : ℂ) * z)) (sphere 0 1) := by
+    ContinuousOn (fun z : ℂ ↦ q1 a ((r : ℂ) * z)) (sphere 0 1) := by
   apply continuousOn_tsum (u := fun n : ℕ ↦ C * r ^ n)
   · intro n
     fun_prop
@@ -148,7 +148,7 @@ lemma powerSeriesValue_continuousOn_sphere {a : ℕ → ℂ} {C r : ℝ}
       (by simpa [abs_of_nonneg hr0])).mul_left C
   · intro n z hz
     have hznorm : ‖z‖ = 1 := by simpa using hz
-    simpa [powerSeriesValue, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+    simpa [q1, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs,
       abs_of_nonneg hr0, hznorm] using
       mul_le_mul_of_nonneg_right (ha n) (pow_nonneg hr0 n)
 
@@ -156,7 +156,7 @@ lemma powerSeriesValue_trunc_error {a : ℕ → ℂ} {C r : ℝ}
     (hC : 0 ≤ C) (hr0 : 0 ≤ r) (hr1 : r < 1)
     (ha : ∀ n, ‖a n‖ ≤ C) {z : ℂ} (hz : ‖z‖ ≤ 1) (K : ℕ) :
     ‖(∑ n ∈ Finset.range K, a n * ((r : ℂ) * z) ^ n) -
-        powerSeriesValue a ((r : ℂ) * z)‖ ≤ C * r ^ K / (1 - r) := by
+        q1 a ((r : ℂ) * z)‖ ≤ C * r ^ K / (1 - r) := by
   apply norm_sub_le_of_geometric_bound_of_hasSum hr1
       (f := fun n : ℕ ↦ a n * ((r : ℂ) * z) ^ n) ?_
       ((summable_mul_pow_of_bounded hC hr0 hr1 ha z hz).hasSum)
@@ -174,9 +174,9 @@ lemma powerSeriesValue_trunc_error {a : ℕ → ℂ} {C r : ℝ}
 lemma powerSeriesValue_norm_le {a : ℕ → ℂ} {C r : ℝ}
     (hC : 0 ≤ C) (hr0 : 0 ≤ r) (hr1 : r < 1)
     (ha : ∀ n, ‖a n‖ ≤ C) {z : ℂ} (hz : ‖z‖ ≤ 1) :
-    ‖powerSeriesValue a ((r : ℂ) * z)‖ ≤ C / (1 - r) := by
+    ‖q1 a ((r : ℂ) * z)‖ ≤ C / (1 - r) := by
   calc
-    ‖powerSeriesValue a ((r : ℂ) * z)‖ ≤ ∑' n : ℕ, ‖a n * ((r : ℂ) * z) ^ n‖ :=
+    ‖q1 a ((r : ℂ) * z)‖ ≤ ∑' n : ℕ, ‖a n * ((r : ℂ) * z) ^ n‖ :=
       norm_tsum_le_tsum_norm (summable_norm_mul_pow_of_bounded hC hr0 hr1 ha z hz)
     _ ≤ ∑' n : ℕ, C * r ^ n := by
       apply (summable_norm_mul_pow_of_bounded hC hr0 hr1 ha z hz).tsum_le_tsum
@@ -266,9 +266,9 @@ lemma circleParseval_bounded {a : ℕ → ℂ} {C r : ℝ}
     (hC : 0 ≤ C) (hr0 : 0 ≤ r) (hr1 : r < 1)
     (ha : ∀ n, ‖a n‖ ≤ C) :
     Real.circleAverage
-        (fun z : ℂ ↦ ‖powerSeriesValue a ((r : ℂ) * z)‖ ^ 2) 0 1 =
+        (fun z : ℂ ↦ ‖q1 a ((r : ℂ) * z)‖ ^ 2) 0 1 =
       ∑' n : ℕ, ‖a n‖ ^ 2 * r ^ (2 * n) := by
-  let S : ℂ → ℂ := fun z ↦ powerSeriesValue a ((r : ℂ) * z)
+  let S : ℂ → ℂ := fun z ↦ q1 a ((r : ℂ) * z)
   let P : ℕ → ℂ → ℂ := fun K z ↦
     ∑ n ∈ Finset.range K, a n * ((r : ℂ) * z) ^ n
   have hScont : ContinuousOn S (sphere 0 1) :=
@@ -306,16 +306,16 @@ lemma circleParseval_bounded {a : ℕ → ℂ} {C r : ℝ}
           dsimp only [P, S]
           rw [abs_sub_comm]
           calc
-            |‖powerSeriesValue a ((r : ℂ) * z)‖ ^ 2 -
+            |‖q1 a ((r : ℂ) * z)‖ ^ 2 -
                 ‖∑ n ∈ Finset.range K, a n * ((r : ℂ) * z) ^ n‖ ^ 2| =
-                |‖powerSeriesValue a ((r : ℂ) * z)‖ -
+                |‖q1 a ((r : ℂ) * z)‖ -
                   ‖∑ n ∈ Finset.range K, a n * ((r : ℂ) * z) ^ n‖| *
-                (‖powerSeriesValue a ((r : ℂ) * z)‖ +
+                (‖q1 a ((r : ℂ) * z)‖ +
                   ‖∑ n ∈ Finset.range K, a n * ((r : ℂ) * z) ^ n‖) := by
               rw [sq_sub_sq, abs_mul,
                 abs_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))]
               ring
-            _ ≤ ‖powerSeriesValue a ((r : ℂ) * z) -
+            _ ≤ ‖q1 a ((r : ℂ) * z) -
                   ∑ n ∈ Finset.range K, a n * ((r : ℂ) * z) ^ n‖ *
                   (2 * (C / (1 - r))) := by
               apply mul_le_mul
@@ -341,44 +341,44 @@ lemma circleParseval_bounded {a : ℕ → ℂ} {C r : ℝ}
 
 /- ## The convolution series and the bounded-error identity -/
 
-/-- The complex-valued indicator coefficients. -/
-noncomputable def indicatorComplex (A : Set ℕ) (n : ℕ) : ℂ := indicator A n
+/-- The complex-valued q9 coefficients. -/
+noncomputable def q4 (A : Set ℕ) (n : ℕ) : ℂ := q9 A n
 
 /-- The real error after normalizing the summatory function by `c (n + 1)`. -/
-noncomputable def summatoryError (A : Set ℕ) (c : ℝ) (n : ℕ) : ℝ :=
-  summatoryRepresentationCount A n - c * (n + 1)
+noncomputable def q2 (A : Set ℕ) (c : ℝ) (n : ℕ) : ℝ :=
+  q8 A n - c * (n + 1)
 
 lemma indicatorComplex_norm_le_one (A : Set ℕ) (n : ℕ) :
-    ‖indicatorComplex A n‖ ≤ 1 := by
-  simp [indicatorComplex]
+    ‖q4 A n‖ ≤ 1 := by
+  simp [q4]
 
 lemma summatoryRepresentationCount_succ (A : Set ℕ) (n : ℕ) :
-    summatoryRepresentationCount A (n + 1) =
-      summatoryRepresentationCount A n + representationCount A (n + 1) := by
-  simp [summatoryRepresentationCount, Finset.sum_range_succ]
+    q8 A (n + 1) =
+      q8 A n + q7 A (n + 1) := by
+  simp [q8, Finset.sum_range_succ]
 
 lemma representationCount_zero (A : Set ℕ) :
-    representationCount A 0 = summatoryRepresentationCount A 0 := by
-  simp [representationCount, summatoryRepresentationCount]
+    q7 A 0 = q8 A 0 := by
+  simp [q7, q8]
 
 lemma representationCount_cast_complex (A : Set ℕ) (n : ℕ) :
-    (representationCount A n : ℂ) =
+    (q7 A n : ℂ) =
       ∑ k ∈ Finset.range (n + 1),
-        indicatorComplex A k * indicatorComplex A (n - k) := by
-  simp [representationCount, indicatorComplex, Nat.cast_sum, Nat.cast_mul]
+        q4 A k * q4 A (n - k) := by
+  simp [q7, q4, Nat.cast_sum, Nat.cast_mul]
 
 lemma representationCount_eq_error_difference (A : Set ℕ) (c : ℝ) :
     ∀ n : ℕ,
-      (representationCount A n : ℝ) = c + summatoryError A c n -
-        if n = 0 then 0 else summatoryError A c (n - 1) := by
+      (q7 A n : ℝ) = c + q2 A c n -
+        if n = 0 then 0 else q2 A c (n - 1) := by
   intro n
   cases n with
   | zero =>
-      simp [summatoryError, representationCount_zero]
+      simp [q2, representationCount_zero]
   | succ n =>
       rw [if_neg (Nat.succ_ne_zero n)]
       simp only [Nat.succ_sub_one]
-      rw [summatoryError, summatoryError, summatoryRepresentationCount_succ]
+      rw [q2, q2, summatoryRepresentationCount_succ]
       push_cast
       ring
 
@@ -393,14 +393,14 @@ lemma summable_norm_coeff_mul_pow {a : ℕ → ℂ} {D : ℝ} {z : ℂ}
   exact mul_le_mul_of_nonneg_right (ha n) (pow_nonneg (norm_nonneg z) n)
 
 lemma indicator_series_summable' (A : Set ℕ) {z : ℂ} (hz : ‖z‖ < 1) :
-    Summable fun n : ℕ ↦ ‖indicatorComplex A n * z ^ n‖ := by
+    Summable fun n : ℕ ↦ ‖q4 A n * z ^ n‖ := by
   exact summable_norm_coeff_mul_pow (indicatorComplex_norm_le_one A) hz
 
 lemma indicatorSeries_sq {A : Set ℕ} {z : ℂ} (hz : ‖z‖ < 1) :
-    powerSeriesValue (indicatorComplex A) z ^ 2 =
-      powerSeriesValue (fun n ↦ (representationCount A n : ℂ)) z := by
+    q1 (q4 A) z ^ 2 =
+      q1 (fun n ↦ (q7 A n : ℂ)) z := by
   have hs := indicator_series_summable' A hz
-  rw [pow_two, powerSeriesValue,
+  rw [pow_two, q1,
     tsum_mul_tsum_eq_tsum_sum_range_of_summable_norm hs hs]
   apply tsum_congr
   intro n
@@ -410,25 +410,25 @@ lemma indicatorSeries_sq {A : Set ℕ} {z : ℂ} (hz : ‖z‖ < 1) :
   intro k hk
   have hkn : k ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
   calc
-    indicatorComplex A k * z ^ k * (indicatorComplex A (n - k) * z ^ (n - k)) =
-        indicatorComplex A k * indicatorComplex A (n - k) *
+    q4 A k * z ^ k * (q4 A (n - k) * z ^ (n - k)) =
+        q4 A k * q4 A (n - k) *
           (z ^ k * z ^ (n - k)) := by ring
-    _ = indicatorComplex A k * indicatorComplex A (n - k) * z ^ n := by
+    _ = q4 A k * q4 A (n - k) * z ^ n := by
       rw [← pow_add, Nat.add_sub_of_le hkn]
 
 /- ## A finite geometric block and its integer coefficients -/
 
 /-- `1 + z + ⋯ + z^(M-1)`. -/
-def geometricBlock (M : ℕ) (z : ℂ) : ℂ := ∑ k ∈ Finset.range M, z ^ k
+def q3 (M : ℕ) (z : ℂ) : ℂ := ∑ k ∈ Finset.range M, z ^ k
 
-/-- Coefficients of `geometricBlock M * indicatorSeries A`. -/
-noncomputable def blockCoefficient (A : Set ℕ) (M n : ℕ) : ℕ :=
-  ∑ k ∈ Finset.range M, if k ≤ n then indicator A (n - k) else 0
+/-- Coefficients of `q3 M * indicatorSeries A`. -/
+noncomputable def q5 (A : Set ℕ) (M n : ℕ) : ℕ :=
+  ∑ k ∈ Finset.range M, if k ≤ n then q9 A (n - k) else 0
 
-lemma blockCoefficient_le (A : Set ℕ) (M n : ℕ) : blockCoefficient A M n ≤ M := by
-  rw [blockCoefficient]
+lemma blockCoefficient_le (A : Set ℕ) (M n : ℕ) : q5 A M n ≤ M := by
+  rw [q5]
   calc
-    (∑ k ∈ Finset.range M, if k ≤ n then indicator A (n - k) else 0) ≤
+    (∑ k ∈ Finset.range M, if k ≤ n then q9 A (n - k) else 0) ≤
         ∑ _k ∈ Finset.range M, 1 := by
       gcongr with k hk
       split_ifs <;> simp
@@ -436,8 +436,8 @@ lemma blockCoefficient_le (A : Set ℕ) (M n : ℕ) : blockCoefficient A M n ≤
 
 lemma cauchy_block_sum (A : Set ℕ) (M n : ℕ) :
     (∑ k ∈ Finset.range (n + 1),
-        (if k < M then 1 else 0) * indicator A (n - k)) = blockCoefficient A M n := by
-  rw [blockCoefficient]
+        (if k < M then 1 else 0) * q9 A (n - k)) = q5 A M n := by
+  rw [q5]
   simp only [ite_mul, one_mul, zero_mul]
   rw [← Finset.sum_filter, ← Finset.sum_filter]
   apply Finset.sum_congr
@@ -455,7 +455,7 @@ lemma block_sequence_summable_norm (M : ℕ) (z : ℂ) :
   simp [hk]
 
 lemma block_sequence_tsum (M : ℕ) (z : ℂ) :
-    (∑' k : ℕ, ((if k < M then 1 else 0 : ℕ) : ℂ) * z ^ k) = geometricBlock M z := by
+    (∑' k : ℕ, ((if k < M then 1 else 0 : ℕ) : ℂ) * z ^ k) = q3 M z := by
   rw [tsum_eq_sum (s := Finset.range M)]
   · apply Finset.sum_congr rfl
     intro k hk
@@ -465,77 +465,77 @@ lemma block_sequence_tsum (M : ℕ) (z : ℂ) :
     simp [hk]
 
 lemma blockSeries_identity {A : Set ℕ} (M : ℕ) {z : ℂ} (hz : ‖z‖ < 1) :
-    geometricBlock M z * powerSeriesValue (indicatorComplex A) z =
-      powerSeriesValue (fun n ↦ (blockCoefficient A M n : ℂ)) z := by
+    q3 M z * q1 (q4 A) z =
+      q1 (fun n ↦ (q5 A M n : ℂ)) z := by
   have hBlock := block_sequence_summable_norm M z
   have hInd := indicator_series_summable' A hz
-  rw [← block_sequence_tsum, powerSeriesValue,
+  rw [← block_sequence_tsum, q1,
     tsum_mul_tsum_eq_tsum_sum_range_of_summable_norm hBlock hInd]
   apply tsum_congr
   intro n
-  have hcast : (blockCoefficient A M n : ℂ) =
+  have hcast : (q5 A M n : ℂ) =
       ∑ k ∈ Finset.range (n + 1),
-        (((if k < M then 1 else 0 : ℕ) : ℂ) * indicatorComplex A (n - k)) := by
-    simp [indicatorComplex]
+        (((if k < M then 1 else 0 : ℕ) : ℂ) * q4 A (n - k)) := by
+    simp [q4]
     norm_cast
     simpa using (cauchy_block_sum A M n).symm
   change (∑ k ∈ Finset.range (n + 1),
       (((if k < M then 1 else 0 : ℕ) : ℂ) * z ^ k) *
-        (indicatorComplex A (n - k) * z ^ (n - k))) =
-    (blockCoefficient A M n : ℂ) * z ^ n
+        (q4 A (n - k) * z ^ (n - k))) =
+    (q5 A M n : ℂ) * z ^ n
   rw [hcast, Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro k hk
   have hkn : k ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
   calc
     ((((if k < M then 1 else 0 : ℕ) : ℂ) * z ^ k) *
-        (indicatorComplex A (n - k) * z ^ (n - k))) =
-        (((if k < M then 1 else 0 : ℕ) : ℂ) * indicatorComplex A (n - k)) *
+        (q4 A (n - k) * z ^ (n - k))) =
+        (((if k < M then 1 else 0 : ℕ) : ℂ) * q4 A (n - k)) *
           (z ^ k * z ^ (n - k)) := by ring
-    _ = (((if k < M then 1 else 0 : ℕ) : ℂ) * indicatorComplex A (n - k)) * z ^ n := by
+    _ = (((if k < M then 1 else 0 : ℕ) : ℂ) * q4 A (n - k)) * z ^ n := by
       rw [← pow_add, Nat.add_sub_of_le hkn]
 
 lemma blockCoefficient_complex_norm_le (A : Set ℕ) (M n : ℕ) :
-    ‖(blockCoefficient A M n : ℂ)‖ ≤ M := by
+    ‖(q5 A M n : ℂ)‖ ≤ M := by
   simpa using blockCoefficient_le A M n
 
 lemma block_parseval {A : Set ℕ} (M : ℕ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
     Real.circleAverage
-        (fun z : ℂ ↦ ‖geometricBlock M ((r : ℂ) * z) *
-          powerSeriesValue (indicatorComplex A) ((r : ℂ) * z)‖ ^ 2) 0 1 =
-      ∑' n : ℕ, (blockCoefficient A M n : ℝ) ^ 2 * r ^ (2 * n) := by
-  have hparse := circleParseval_bounded (a := fun n ↦ (blockCoefficient A M n : ℂ))
+        (fun z : ℂ ↦ ‖q3 M ((r : ℂ) * z) *
+          q1 (q4 A) ((r : ℂ) * z)‖ ^ 2) 0 1 =
+      ∑' n : ℕ, (q5 A M n : ℝ) ^ 2 * r ^ (2 * n) := by
+  have hparse := circleParseval_bounded (a := fun n ↦ (q5 A M n : ℂ))
     (C := (M : ℝ)) (r := r) (Nat.cast_nonneg M) hr0 hr1
     (blockCoefficient_complex_norm_le A M)
   have hparse' :
       Real.circleAverage
-          (fun z : ℂ ↦ ‖powerSeriesValue (fun n ↦ (blockCoefficient A M n : ℂ))
+          (fun z : ℂ ↦ ‖q1 (fun n ↦ (q5 A M n : ℂ))
             ((r : ℂ) * z)‖ ^ 2) 0 1 =
-        ∑' n : ℕ, (blockCoefficient A M n : ℝ) ^ 2 * r ^ (2 * n) := by
+        ∑' n : ℕ, (q5 A M n : ℝ) ^ 2 * r ^ (2 * n) := by
     simpa using hparse
   rw [← hparse']
   apply Real.circleAverage_congr_sphere
   intro z hz
   have hznorm : ‖z‖ = 1 := by simpa using hz
-  change ‖geometricBlock M ((r : ℂ) * z) *
-      powerSeriesValue (indicatorComplex A) ((r : ℂ) * z)‖ ^ 2 =
-    ‖powerSeriesValue (fun n ↦ (blockCoefficient A M n : ℂ)) ((r : ℂ) * z)‖ ^ 2
+  change ‖q3 M ((r : ℂ) * z) *
+      q1 (q4 A) ((r : ℂ) * z)‖ ^ 2 =
+    ‖q1 (fun n ↦ (q5 A M n : ℂ)) ((r : ℂ) * z)‖ ^ 2
   rw [← blockSeries_identity M (by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hr0, hznorm]
     simpa using hr1)]
 
 lemma blockCoefficient_real_series_identity {A : Set ℕ} (M : ℕ) {q : ℝ}
     (hq0 : 0 ≤ q) (hq1 : q < 1) :
-    (∑' n : ℕ, (blockCoefficient A M n : ℝ) * q ^ n) =
+    (∑' n : ℕ, (q5 A M n : ℝ) * q ^ n) =
       (∑ k ∈ Finset.range M, q ^ k) *
-        ∑' n : ℕ, (indicator A n : ℝ) * q ^ n := by
+        ∑' n : ℕ, (q9 A n : ℝ) * q ^ n := by
   have hBlock : Summable fun k : ℕ ↦
       ‖((if k < M then 1 else 0 : ℕ) : ℝ) * q ^ k‖ := by
     apply summable_of_ne_finset_zero (s := Finset.range M)
     intro k hk
     simp only [Finset.mem_range, not_lt] at hk
     simp [hk]
-  have hInd : Summable fun n : ℕ ↦ ‖(indicator A n : ℝ) * q ^ n‖ := by
+  have hInd : Summable fun n : ℕ ↦ ‖(q9 A n : ℝ) * q ^ n‖ := by
     have hgeom : Summable fun n : ℕ ↦ q ^ n :=
       summable_geometric_of_norm_lt_one (K := ℝ) (by
         simpa [Real.norm_eq_abs, abs_of_nonneg hq0] using hq1)
@@ -543,19 +543,19 @@ lemma blockCoefficient_real_series_identity {A : Set ℕ} (M : ℕ) {q : ℝ}
     intro n
     rw [norm_mul, norm_pow]
     simp only [Real.norm_eq_abs, abs_of_nonneg hq0]
-    have hind : ‖(indicator A n : ℝ)‖ ≤ 1 := by
-      by_cases hn : n ∈ A <;> simp [indicator, hn]
+    have hind : ‖(q9 A n : ℝ)‖ ≤ 1 := by
+      by_cases hn : n ∈ A <;> simp [q9, hn]
     simpa using mul_le_mul_of_nonneg_right hind (pow_nonneg hq0 n)
   calc
-    (∑' n : ℕ, (blockCoefficient A M n : ℝ) * q ^ n) =
+    (∑' n : ℕ, (q5 A M n : ℝ) * q ^ n) =
         ∑' n : ℕ, ∑ k ∈ Finset.range (n + 1),
           (((if k < M then 1 else 0 : ℕ) : ℝ) * q ^ k) *
-            ((indicator A (n - k) : ℝ) * q ^ (n - k)) := by
+            ((q9 A (n - k) : ℝ) * q ^ (n - k)) := by
       apply tsum_congr
       intro n
-      have hcast : (blockCoefficient A M n : ℝ) =
+      have hcast : (q5 A M n : ℝ) =
           ∑ k ∈ Finset.range (n + 1),
-            (((if k < M then 1 else 0 : ℕ) : ℝ) * (indicator A (n - k) : ℝ)) := by
+            (((if k < M then 1 else 0 : ℕ) : ℝ) * (q9 A (n - k) : ℝ)) := by
         norm_cast
         simpa using (cauchy_block_sum A M n).symm
       rw [hcast, Finset.sum_mul]
@@ -568,10 +568,10 @@ lemma blockCoefficient_real_series_identity {A : Set ℕ} (M : ℕ) {q : ℝ}
       rw [← hp]
       ring
     _ = (∑' k : ℕ, ((if k < M then 1 else 0 : ℕ) : ℝ) * q ^ k) *
-        ∑' n : ℕ, (indicator A n : ℝ) * q ^ n :=
+        ∑' n : ℕ, (q9 A n : ℝ) * q ^ n :=
       (tsum_mul_tsum_eq_tsum_sum_range_of_summable_norm hBlock hInd).symm
     _ = (∑ k ∈ Finset.range M, q ^ k) *
-        ∑' n : ℕ, (indicator A n : ℝ) * q ^ n := by
+        ∑' n : ℕ, (q9 A n : ℝ) * q ^ n := by
       congr 1
       rw [tsum_eq_sum (s := Finset.range M)]
       · apply Finset.sum_congr rfl
@@ -596,7 +596,7 @@ lemma summable_real_coeff_mul_pow_of_bounded {a : ℕ → ℝ} {C q : ℝ}
 
 lemma blockCoefficient_series_summable (A : Set ℕ) (M : ℕ) {q : ℝ}
     (hq0 : 0 ≤ q) (hq1 : q < 1) :
-    Summable fun n : ℕ ↦ (blockCoefficient A M n : ℝ) * q ^ n := by
+    Summable fun n : ℕ ↦ (q5 A M n : ℝ) * q ^ n := by
   apply summable_real_coeff_mul_pow_of_bounded (C := M) hq0 hq1
   intro n
   rw [abs_of_nonneg (Nat.cast_nonneg _)]
@@ -604,8 +604,8 @@ lemma blockCoefficient_series_summable (A : Set ℕ) (M : ℕ) {q : ℝ}
 
 lemma blockCoefficient_sq_series_summable (A : Set ℕ) (M : ℕ) {r : ℝ}
     (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    Summable fun n : ℕ ↦ (blockCoefficient A M n : ℝ) ^ 2 * r ^ (2 * n) := by
-  simpa using summable_sq_norm_mul_rpow (a := fun n ↦ (blockCoefficient A M n : ℂ))
+    Summable fun n : ℕ ↦ (q5 A M n : ℝ) ^ 2 * r ^ (2 * n) := by
+  simpa using summable_sq_norm_mul_rpow (a := fun n ↦ (q5 A M n : ℂ))
     (C := (M : ℝ)) (r := r) (Nat.cast_nonneg M) hr0 hr1
     (blockCoefficient_complex_norm_le A M)
 
@@ -613,51 +613,26 @@ lemma natCast_le_sq (n : ℕ) : (n : ℝ) ≤ (n : ℝ) ^ 2 := by
   have hn : n ≤ n * n := Nat.le_mul_self n
   exact_mod_cast (by simpa [pow_two] using hn)
 
-lemma block_parseval_lower {A : Set ℕ} (M : ℕ) {r : ℝ}
-    (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    (∑ k ∈ Finset.range M, (r ^ 2) ^ k) *
-        (∑' n : ℕ, (indicator A n : ℝ) * (r ^ 2) ^ n) ≤
-      Real.circleAverage
-        (fun z : ℂ ↦ ‖geometricBlock M ((r : ℂ) * z) *
-          powerSeriesValue (indicatorComplex A) ((r : ℂ) * z)‖ ^ 2) 0 1 := by
-  have hr2_0 : 0 ≤ r ^ 2 := sq_nonneg r
-  have hr2_1 : r ^ 2 < 1 := by nlinarith
-  rw [block_parseval M hr0 hr1, ← blockCoefficient_real_series_identity M hr2_0 hr2_1]
-  apply (blockCoefficient_series_summable A M hr2_0 hr2_1).tsum_le_tsum
-  · intro n
-    simpa [pow_mul] using
-      mul_le_mul_of_nonneg_right (natCast_le_sq (blockCoefficient A M n))
-        (pow_nonneg hr2_0 n)
-  · exact blockCoefficient_sq_series_summable A M hr0 hr1
-
-/-- The nonnegative real value of the indicator generating series on the real interval. -/
-noncomputable def indicatorSeriesReal (A : Set ℕ) (q : ℝ) : ℝ :=
-  ∑' n : ℕ, (indicator A n : ℝ) * q ^ n
-
-lemma indicator_real_series_summable (A : Set ℕ) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) :
-    Summable fun n : ℕ ↦ (indicator A n : ℝ) * q ^ n := by
-  apply summable_real_coeff_mul_pow_of_bounded (C := 1) hq0 hq1
-  intro n
-  rw [abs_of_nonneg (Nat.cast_nonneg _)]
-  exact_mod_cast indicator_le_one A n
+noncomputable def q6 (A : Set ℕ) (q : ℝ) : ℝ :=
+  ∑' n : ℕ, (q9 A n : ℝ) * q ^ n
 
 lemma indicatorSeriesReal_nonneg (A : Set ℕ) {q : ℝ} (hq0 : 0 ≤ q) :
-    0 ≤ indicatorSeriesReal A q := by
+    0 ≤ q6 A q := by
   apply tsum_nonneg
   intro n
   exact mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hq0 n)
 
 lemma indicatorSeries_at_real {A : Set ℕ} {q : ℝ} :
-    powerSeriesValue (indicatorComplex A) (q : ℂ) = indicatorSeriesReal A q := by
-  rw [powerSeriesValue, indicatorSeriesReal]
+    q1 (q4 A) (q : ℂ) = q6 A q := by
+  rw [q1, q6]
   rw [Complex.ofReal_tsum]
   apply tsum_congr
   intro n
-  simp [indicatorComplex]
+  simp [q4]
 
 lemma geometricBlock_norm_le (M : ℕ) {w : ℂ} (hw : ‖w‖ ≤ 1) :
-    ‖geometricBlock M w‖ ≤ M := by
-  rw [geometricBlock]
+    ‖q3 M w‖ ≤ M := by
+  rw [q3]
   calc
     ‖∑ k ∈ Finset.range M, w ^ k‖ ≤ ∑ k ∈ Finset.range M, ‖w ^ k‖ := norm_sum_le _ _
     _ ≤ ∑ _k ∈ Finset.range M, (1 : ℝ) := by
@@ -667,13 +642,13 @@ lemma geometricBlock_norm_le (M : ℕ) {w : ℂ} (hw : ‖w‖ ≤ 1) :
     _ = M := by simp
 
 lemma geometricBlock_circle_sq (M : ℕ) {r : ℝ} (hr0 : 0 ≤ r) :
-    Real.circleAverage (fun z : ℂ ↦ ‖geometricBlock M ((r : ℂ) * z)‖ ^ 2) 0 1 =
+    Real.circleAverage (fun z : ℂ ↦ ‖q3 M ((r : ℂ) * z)‖ ^ 2) 0 1 =
       ∑ k ∈ Finset.range M, r ^ (2 * k) := by
   symm
-  simpa [geometricBlock] using truncPolynomial_parseval (fun _ : ℕ ↦ (1 : ℂ)) hr0 M
+  simpa [q3] using truncPolynomial_parseval (fun _ : ℕ ↦ (1 : ℂ)) hr0 M
 
 lemma geometricBlock_circle_sq_le (M : ℕ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) :
-    Real.circleAverage (fun z : ℂ ↦ ‖geometricBlock M ((r : ℂ) * z)‖ ^ 2) 0 1 ≤ M := by
+    Real.circleAverage (fun z : ℂ ↦ ‖q3 M ((r : ℂ) * z)‖ ^ 2) 0 1 ≤ M := by
   rw [geometricBlock_circle_sq M hr0]
   calc
     (∑ k ∈ Finset.range M, r ^ (2 * k)) ≤ ∑ _k ∈ Finset.range M, (1 : ℝ) := by
@@ -683,8 +658,8 @@ lemma geometricBlock_circle_sq_le (M : ℕ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r �
 
 /-- The reciprocal distance to the pole at `1`, in angular coordinates. -/
 lemma one_sub_mul_geometricBlock (M : ℕ) (z : ℂ) :
-    (1 - z) * geometricBlock M z = 1 - z ^ M := by
-  rw [geometricBlock, mul_comm]
+    (1 - z) * q3 M z = 1 - z ^ M := by
+  rw [q3, mul_comm]
   exact geom_sum_mul_neg z M
 
 lemma circleKernel_continuousOn {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
@@ -731,8 +706,8 @@ namespace EF763
 def damp (a : ℕ → ℂ) (t : ℝ) (n : ℕ) : ℂ := a n * (t : ℂ)^n
 
 lemma damp_value (a : ℕ → ℂ) (t : ℝ) (z : ℂ) :
-    powerSeriesValue a ((t : ℂ)*z) = powerSeriesValue (damp a t) z := by
-  unfold powerSeriesValue damp
+    q1 a ((t : ℂ)*z) = q1 (damp a t) z := by
+  unfold q1 damp
   simp only [mul_pow, mul_assoc]
 
 lemma damp_norm (a : ℕ → ℂ) {t : ℝ} (ht : 0 ≤ t) (n : ℕ) :
@@ -751,116 +726,82 @@ lemma weighted_summable {a : ℕ → ℂ} {t D : ℝ} (ht : 0 < t)
   field_simp [ht.ne']
 
 lemma shifted_error_weighted {A : Set ℕ} {c : ℝ} {z : ℂ}
-    (hs : Summable fun n : ℕ => (summatoryError A c n : ℂ) * z ^ n) (hz : ‖z‖ < 1) :
+    (hs : Summable fun n : ℕ => (q2 A c n : ℂ) * z ^ n) (hz : ‖z‖ < 1) :
     HasSum
-      (fun n : ℕ ↦ ((if n = 0 then 0 else summatoryError A c (n - 1)) : ℂ) * z ^ n)
-      (z * powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z) := by
-  have hsum : Summable fun n : ℕ ↦ (summatoryError A c n : ℂ) * z ^ n := by
+      (fun n : ℕ ↦ ((if n = 0 then 0 else q2 A c (n - 1)) : ℂ) * z ^ n)
+      (z * q1 (fun n ↦ (q2 A c n : ℂ)) z) := by
+  have hsum : Summable fun n : ℕ ↦ (q2 A c n : ℂ) * z ^ n := by
     exact hs
   let g : ℕ → ℂ := fun n ↦
-    ((if n = 0 then 0 else summatoryError A c (n - 1)) : ℂ) * z ^ n
+    ((if n = 0 then 0 else q2 A c (n - 1)) : ℂ) * z ^ n
   have htail : HasSum (fun n : ℕ ↦ g (n + 1))
-      (z * powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z) := by
+      (z * q1 (fun n ↦ (q2 A c n : ℂ)) z) := by
     have hm := hsum.hasSum.mul_left z
-    simpa [g, powerSeriesValue, pow_succ, mul_assoc, mul_left_comm, mul_comm] using hm
+    simpa [g, q1, pow_succ, mul_assoc, mul_left_comm, mul_comm] using hm
   have hall := (hasSum_nat_add_iff (f := g) 1).mp htail
   simpa [g] using hall
 
 lemma representation_series_weighted {A : Set ℕ} {c : ℝ} {z : ℂ}
-    (hs : Summable fun n : ℕ => (summatoryError A c n : ℂ) * z ^ n) (hz : ‖z‖ < 1) :
-    powerSeriesValue (fun n ↦ (representationCount A n : ℂ)) z =
+    (hs : Summable fun n : ℕ => (q2 A c n : ℂ) * z ^ n) (hz : ‖z‖ < 1) :
+    q1 (fun n ↦ (q7 A n : ℂ)) z =
       (c : ℂ) / (1 - z) + (1 - z) *
-        powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z := by
-  have heSum : Summable fun n : ℕ ↦ (summatoryError A c n : ℂ) * z ^ n := by
+        q1 (fun n ↦ (q2 A c n : ℂ)) z := by
+  have heSum : Summable fun n : ℕ ↦ (q2 A c n : ℂ) * z ^ n := by
     exact hs
   have hcSum : HasSum (fun n : ℕ ↦ (c : ℂ) * z ^ n) ((c : ℂ) / (1 - z)) := by
     simpa [div_eq_mul_inv] using (hasSum_geometric_of_norm_lt_one hz).mul_left (c : ℂ)
   have hshift := shifted_error_weighted (A := A) hs hz
   have htotal := hcSum.add heSum.hasSum |>.sub hshift
-  rw [powerSeriesValue, powerSeriesValue]
+  rw [q1, q1]
   calc
-    (∑' n : ℕ, (representationCount A n : ℂ) * z ^ n) =
-        ∑' n : ℕ, ((c : ℂ) * z ^ n + (summatoryError A c n : ℂ) * z ^ n -
-          ((if n = 0 then 0 else summatoryError A c (n - 1)) : ℂ) * z ^ n) := by
+    (∑' n : ℕ, (q7 A n : ℂ) * z ^ n) =
+        ∑' n : ℕ, ((c : ℂ) * z ^ n + (q2 A c n : ℂ) * z ^ n -
+          ((if n = 0 then 0 else q2 A c (n - 1)) : ℂ) * z ^ n) := by
       apply tsum_congr
       intro n
-      have hrC : (representationCount A n : ℂ) =
-          (c : ℂ) + (summatoryError A c n : ℂ) -
-            (((if n = 0 then 0 else summatoryError A c (n - 1)) : ℝ) : ℂ) := by
+      have hrC : (q7 A n : ℂ) =
+          (c : ℂ) + (q2 A c n : ℂ) -
+            (((if n = 0 then 0 else q2 A c (n - 1)) : ℝ) : ℂ) := by
         exact_mod_cast representationCount_eq_error_difference A c n
       rw [hrC]
       split_ifs
       all_goals simp_all <;> ring
     _ = (c : ℂ) / (1 - z) +
-        (∑' n : ℕ, (summatoryError A c n : ℂ) * z ^ n) -
-          z * ∑' n : ℕ, (summatoryError A c n : ℂ) * z ^ n := htotal.tsum_eq
+        (∑' n : ℕ, (q2 A c n : ℂ) * z ^ n) -
+          z * ∑' n : ℕ, (q2 A c n : ℂ) * z ^ n := htotal.tsum_eq
     _ = (c : ℂ) / (1 - z) + (1 - z) *
-        ∑' n : ℕ, (summatoryError A c n : ℂ) * z ^ n := by ring
+        ∑' n : ℕ, (q2 A c n : ℂ) * z ^ n := by ring
 
 lemma indicatorSeries_weighted {A : Set ℕ} {c : ℝ} {z : ℂ}
-    (hs : Summable fun n : ℕ => (summatoryError A c n : ℂ) * z ^ n) (hz : ‖z‖ < 1) :
-    powerSeriesValue (indicatorComplex A) z ^ 2 =
+    (hs : Summable fun n : ℕ => (q2 A c n : ℂ) * z ^ n) (hz : ‖z‖ < 1) :
+    q1 (q4 A) z ^ 2 =
       (c : ℂ) / (1 - z) + (1 - z) *
-        powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z := by
+        q1 (fun n ↦ (q2 A c n : ℂ)) z := by
   rw [indicatorSeries_sq hz, representation_series_weighted hs hz]
 
 lemma weighted_master {A : Set ℕ} {c : ℝ}
-    (M : ℕ) {z : ℂ} (hs : Summable fun n : ℕ => (summatoryError A c n : ℂ) * z ^ n) (hz : ‖z‖ < 1) :
-    (geometricBlock M z * powerSeriesValue (indicatorComplex A) z) ^ 2 =
-      (c : ℂ) * geometricBlock M z ^ 2 / (1 - z) +
-        (1 - z ^ M) * geometricBlock M z *
-          powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z := by
+    (M : ℕ) {z : ℂ} (hs : Summable fun n : ℕ => (q2 A c n : ℂ) * z ^ n) (hz : ‖z‖ < 1) :
+    (q3 M z * q1 (q4 A) z) ^ 2 =
+      (c : ℂ) * q3 M z ^ 2 / (1 - z) +
+        (1 - z ^ M) * q3 M z *
+          q1 (fun n ↦ (q2 A c n : ℂ)) z := by
   rw [mul_pow, indicatorSeries_weighted hs hz]
   have hg := one_sub_mul_geometricBlock M z
   calc
-    geometricBlock M z ^ 2 *
+    q3 M z ^ 2 *
           ((c : ℂ) / (1 - z) + (1 - z) *
-            powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z) =
-        (c : ℂ) * geometricBlock M z ^ 2 / (1 - z) +
-          ((1 - z) * geometricBlock M z) * geometricBlock M z *
-            powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z := by ring
-    _ = (c : ℂ) * geometricBlock M z ^ 2 / (1 - z) +
-        (1 - z ^ M) * geometricBlock M z *
-          powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z := by rw [hg]
-
-lemma weighted_integrand {A : Set ℕ} {c : ℝ} (hc : 0 ≤ c)
-    (M : ℕ) {z : ℂ} (hs : Summable fun n : ℕ => (summatoryError A c n : ℂ) * z ^ n)
-    (hz : ‖z‖ < 1) :
-    ‖geometricBlock M z * powerSeriesValue (indicatorComplex A) z‖ ^ 2 ≤
-      c * ‖geometricBlock M z‖ ^ 2 * ‖1 - z‖⁻¹ +
-        2 * ‖geometricBlock M z‖ *
-          ‖powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z‖ := by
-  have hpow : ‖z ^ M‖ ≤ 1 := by
-    rw [norm_pow]
-    exact pow_le_one₀ (norm_nonneg z) hz.le
-  calc
-    ‖geometricBlock M z * powerSeriesValue (indicatorComplex A) z‖ ^ 2 =
-        ‖(geometricBlock M z * powerSeriesValue (indicatorComplex A) z) ^ 2‖ := by
-      rw [norm_pow]
-    _ = ‖(c : ℂ) * geometricBlock M z ^ 2 / (1 - z) +
-        (1 - z ^ M) * geometricBlock M z *
-          powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z‖ := by
-      rw [weighted_master M hs hz]
-    _ ≤ ‖(c : ℂ) * geometricBlock M z ^ 2 / (1 - z)‖ +
-        ‖(1 - z ^ M) * geometricBlock M z *
-          powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z‖ := norm_add_le _ _
-    _ ≤ c * ‖geometricBlock M z‖ ^ 2 * ‖1 - z‖⁻¹ +
-        2 * ‖geometricBlock M z‖ *
-          ‖powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) z‖ := by
-      simp only [norm_div, norm_mul, norm_pow]
-      have hcabs : ‖(c : ℂ)‖ = c := by simp [Real.norm_eq_abs, abs_of_nonneg hc]
-      rw [hcabs, div_eq_mul_inv]
-      have hsub : ‖(1 : ℂ) - z ^ M‖ ≤ 2 := by
-        have hpow' : ‖z‖ ^ M ≤ 1 := by simpa only [norm_pow] using hpow
-        calc
-          ‖(1 : ℂ) - z ^ M‖ ≤ ‖(1 : ℂ)‖ + ‖z ^ M‖ := norm_sub_le _ _
-          _ ≤ 2 := by norm_num; linarith
-      gcongr
+            q1 (fun n ↦ (q2 A c n : ℂ)) z) =
+        (c : ℂ) * q3 M z ^ 2 / (1 - z) +
+          ((1 - z) * q3 M z) * q3 M z *
+            q1 (fun n ↦ (q2 A c n : ℂ)) z := by ring
+    _ = (c : ℂ) * q3 M z ^ 2 / (1 - z) +
+        (1 - z ^ M) * q3 M z *
+          q1 (fun n ↦ (q2 A c n : ℂ)) z := by rw [hg]
 
 lemma bounded_circle_sq {a : ℕ → ℂ} {D r : ℝ} (hD : 0 ≤ D)
     (he : ∀ n, ‖a n‖ ≤ D) (hr0 : 0 ≤ r) (hr1 : r < 1) :
     Real.circleAverage
-        (fun z : ℂ ↦ ‖powerSeriesValue a
+        (fun z : ℂ ↦ ‖q1 a
           ((r : ℂ) * z)‖ ^ 2) 0 1 ≤
       D ^ 2 / (1 - r ^ 2) := by
   have heC : ∀ n, ‖(a n)‖ ≤ D := by
@@ -906,10 +847,10 @@ open scoped BigOperators Topology
 namespace EF763
 
 noncomputable def kernel (r : ℝ) (z : ℂ) : ℝ := ‖1-(r:ℂ)*z‖⁻¹
-noncomputable def blk (M : ℕ) (r : ℝ) (z : ℂ) : ℂ := geometricBlock M ((r:ℂ)*z)
+noncomputable def blk (M : ℕ) (r : ℝ) (z : ℂ) : ℂ := q3 M ((r:ℂ)*z)
 noncomputable def mainInt (M : ℕ) (r : ℝ) (z : ℂ) : ℝ := ‖blk M r z‖^2 * kernel r z
 noncomputable def fullInt (A : Set ℕ) (M : ℕ) (r : ℝ) (z : ℂ) : ℝ :=
-  ‖blk M r z * powerSeriesValue (indicatorComplex A) ((r:ℂ)*z)‖^2
+  ‖blk M r z * q1 (q4 A) ((r:ℂ)*z)‖^2
 
 lemma norm_rad {r : ℝ} (hr : 0 ≤ r) {z : ℂ} (hz : ‖z‖ = 1) : ‖(r:ℂ)*z‖ = r := by
   simp [norm_mul,Complex.norm_real,abs_of_nonneg hr,hz]
@@ -922,7 +863,7 @@ lemma kernel_pos {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) {z : ℂ} (hz : ‖z‖ 
   linarith
 lemma block_bd {M : ℕ} {r : ℝ} (hr : 0 ≤ r) (hr1 : r ≤ 1) {z : ℂ} (hz : ‖z‖ = 1) :
     ‖blk M r z‖ ≤ M := geometricBlock_norm_le _ ((norm_rad hr hz).le.trans hr1)
-lemma block_cont (M : ℕ) (r : ℝ) : Continuous (blk M r) := by unfold blk geometricBlock; fun_prop
+lemma block_cont (M : ℕ) (r : ℝ) : Continuous (blk M r) := by unfold blk q3; fun_prop
 lemma kernel_cont {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) : ContinuousOn (kernel r) (sphere 0 1) :=
   circleKernel_continuousOn hr hr1
 lemma main_cont (M : ℕ) {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) : ContinuousOn (mainInt M r) (sphere 0 1) :=
@@ -942,7 +883,7 @@ lemma block_rad_diff {s r : ℝ} (hs : 0 ≤ s) (hsr : s ≤ r) (hr : r ≤ 1)
       rw [pow_succ,pow_succ,Nat.cast_succ]
       nlinarith [mul_nonneg (sub_nonneg.mpr hsrk) (sub_nonneg.mpr hr),
         mul_nonneg (sub_nonneg.mpr hsk) (sub_nonneg.mpr hsr)]
-  unfold blk geometricBlock
+  unfold blk q3
   rw [← Finset.sum_sub_distrib]
   calc
     _ ≤ _ := norm_sum_le _ _
@@ -1025,12 +966,12 @@ lemma avg_kernel_sq {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) :
   have hh : ∀ n, ‖a n‖ ≤ 1 := by simp [a]
   have h := circleParseval_bounded zero_le_one hr hr1 hh
   have hc : avg (fun z => kernel r z^2) =
-      Real.circleAverage (fun z => ‖powerSeriesValue a ((r:ℂ)*z)‖^2) 0 1 := by
+      Real.circleAverage (fun z => ‖q1 a ((r:ℂ)*z)‖^2) 0 1 := by
     apply Real.circleAverage_congr_sphere
     intro z hz
     have hw := norm_rad hr (show ‖z‖ = 1 by simpa using hz)
     have hgeom := (hasSum_geometric_of_norm_lt_one (hw.trans_lt hr1)).tsum_eq
-    simp [a,powerSeriesValue,hgeom,kernel]
+    simp [a,q1,hgeom,kernel]
   rw [hc,h]
   have hgeom := (hasSum_geometric_of_norm_lt_one (K := ℝ) (ξ := r^2)
     (by simpa [abs_of_nonneg (sq_nonneg r)] using pow_lt_one₀ hr hr1 (by decide : 2 ≠ 0))).tsum_eq
@@ -1090,13 +1031,13 @@ namespace EF763
 
 lemma avg_error {A : Set ℕ} {t r c D α : ℝ} (hc : 0 ≤ c) (hD : 0 ≤ D)
     (ht : 0 < t) (ht1 : t < 1) (hrt : r=t^2)
-    (he : ∀ n, ‖damp (fun k => (summatoryError A c k : ℂ)) t n‖ ≤ D)
+    (he : ∀ n, ‖damp (fun k => (q2 A c k : ℂ)) t n‖ ≤ D)
     (hα : 0 < α) (M : ℕ) :
     |avg (fullInt A M r) - c*avg (mainInt M r)| ≤ α*M+α⁻¹*(D^2/(1-r)) := by
   have hr : 0 ≤ r := hrt ▸ sq_nonneg _
   have hr1 : r<1 := hrt ▸ pow_lt_one₀ ht.le ht1 (by decide)
-  let E (z : ℂ) := powerSeriesValue (fun k => (summatoryError A c k : ℂ)) ((r:ℂ)*z)
-  have hrewrite (z : ℂ) : E z = powerSeriesValue (damp (fun k => (summatoryError A c k : ℂ)) t) ((t:ℂ)*z) := by
+  let E (z : ℂ) := q1 (fun k => (q2 A c k : ℂ)) ((r:ℂ)*z)
+  have hrewrite (z : ℂ) : E z = q1 (damp (fun k => (q2 A c k : ℂ)) t) ((t:ℂ)*z) := by
     dsimp [E]; rw [← damp_value]; push_cast [hrt]; ring_nf
   have hEcont : ContinuousOn E (sphere 0 1) := by
     simpa only [funext hrewrite] using powerSeriesValue_continuousOn_sphere ht.le ht1 he
@@ -1110,9 +1051,9 @@ lemma avg_error {A : Set ℕ} {t r c D α : ℝ} (hc : 0 ≤ c) (hD : 0 ≤ D)
     have hw1 := hw.trans_lt hr1
     have hwt : ‖w‖<t := by rw [hw,hrt]; nlinarith only [mul_pos ht (sub_pos.mpr ht1)]
     have h := weighted_master (A := A) (c := c) M (weighted_summable ht he hwt) hw1
-    let U := (c:ℂ)*geometricBlock M w^2/(1-w)
-    let V := (1-w^M)*geometricBlock M w*E z
-    have hid : (blk M r z * powerSeriesValue (indicatorComplex A) w)^2 = U+V := h
+    let U := (c:ℂ)*q3 M w^2/(1-w)
+    let V := (1-w^M)*q3 M w*E z
+    have hid : (blk M r z * q1 (q4 A) w)^2 = U+V := h
     have hT : fullInt A M r z = ‖U+V‖ := by
       unfold fullInt
       rw [← hid,norm_pow]
@@ -1149,12 +1090,12 @@ lemma avg_error {A : Set ℕ} {t r c D α : ℝ} (hc : 0 ≤ c) (hD : 0 ≤ D)
   exact add_le_add (mul_le_mul_of_nonneg_left hblock hα.le) (mul_le_mul_of_nonneg_left henergy (inv_nonneg.2 hα.le))
 
 lemma radial_parseval_lower {A : Set ℕ} (M : ℕ) {s r : ℝ} (hs : 0 ≤ s) (hsr : s ≤ r) (hr1 : r < 1) :
-    (∑ k ∈ Finset.range M, (r^2)^k) * indicatorSeriesReal A (r^2) -
-    (∑ k ∈ Finset.range M, (s^2)^k) * indicatorSeriesReal A (s^2) ≤
+    (∑ k ∈ Finset.range M, (r^2)^k) * q6 A (r^2) -
+    (∑ k ∈ Finset.range M, (s^2)^k) * q6 A (s^2) ≤
         avg (fullInt A M r) - avg (fullInt A M s) := by
   have hr := hs.trans hsr
   have hs1 := hsr.trans_lt hr1
-  let b (n : ℕ) : ℝ := blockCoefficient A M n
+  let b (n : ℕ) : ℝ := q5 A M n
   have hlin (u : ℝ) (hu : 0 ≤ u) (hu1 : u<1) : Summable fun n => b n*(u^2)^n :=
     blockCoefficient_series_summable A M (sq_nonneg u) (pow_lt_one₀ hu hu1 (by decide))
   have hsq (u : ℝ) (hu : 0 ≤ u) (hu1 : u<1) : Summable fun n => b n^2*(u^2)^n :=
@@ -1162,14 +1103,14 @@ lemma radial_parseval_lower {A : Set ℕ} (M : ℕ) {s r : ℝ} (hs : 0 ≤ s) (
   have hdiff := ((hlin r hr hr1).sub (hlin s hs hs1)).tsum_le_tsum (g := fun n => b n^2*(r^2)^n-b n^2*(s^2)^n)
     (fun n => show b n*(r^2)^n-b n*(s^2)^n ≤ _ by
       rw [← mul_sub,← mul_sub]
-      exact mul_le_mul_of_nonneg_right (natCast_le_sq (blockCoefficient A M n))
+      exact mul_le_mul_of_nonneg_right (natCast_le_sq (q5 A M n))
         (sub_nonneg.2 (pow_le_pow_left₀ (sq_nonneg s) ((sq_le_sq₀ hs hr).2 hsr) n)))
     ((hsq r hr hr1).sub (hsq s hs hs1))
   change (∑' n, (b n*(r^2)^n-b n*(s^2)^n)) ≤ _ at hdiff
   rw [Summable.tsum_sub (hlin r hr hr1) (hlin s hs hs1),Summable.tsum_sub (hsq r hr hr1) (hsq s hs hs1)] at hdiff
   unfold avg fullInt blk
   rw [block_parseval M hr hr1,block_parseval M hs hs1]
-  unfold indicatorSeriesReal
+  unfold q6
   rw [← blockCoefficient_real_series_identity M (sq_nonneg r) (pow_lt_one₀ hr hr1 (by decide)),
       ← blockCoefficient_real_series_identity M (sq_nonneg s) (pow_lt_one₀ hs hs1 (by decide))]
   simpa only [b,pow_mul] using hdiff
@@ -1180,8 +1121,8 @@ open scoped BigOperators Topology
 namespace EF763
 lemma real_approx {A : Set ℕ} {c D t q : ℝ} (hD : 0 ≤ D)
     (ht : 0 < t) (ht1 : t < 1) (hq : q = t^4)
-    (he : ∀ n, ‖damp (fun k => (summatoryError A c k : ℂ)) t n‖ ≤ D) :
-    |(indicatorSeriesReal A q)^2 - c / (1-q)| ≤ 4*D := by
+    (he : ∀ n, ‖damp (fun k => (q2 A c k : ℂ)) t n‖ ≤ D) :
+    |(q6 A q)^2 - c / (1-q)| ≤ 4*D := by
   have hq0 : 0 ≤ q := hq ▸ by positivity
   have hqt : q < t := by
     rw [hq]
@@ -1200,21 +1141,21 @@ lemma real_approx {A : Set ℕ} {c D t q : ℝ} (hD : 0 ≤ D)
   rw [hfour] at herr
   have hden : 0 < 1 - q := sub_pos.mpr hq1
   have hre :
-      |(powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) (q : ℂ)).re| ≤
+      |(q1 (fun n ↦ (q2 A c n : ℂ)) (q : ℂ)).re| ≤
         D / (1 - t) :=
     (Complex.abs_re_le_norm _).trans herr
   apply_fun Complex.re at hid
   have hmain : ((c : ℂ) / ((1 : ℂ) - (q : ℂ))).re = c / (1 - q) := by
     rw [← Complex.ofReal_one, ← Complex.ofReal_sub, ← Complex.ofReal_div,
       Complex.ofReal_re]
-  have hleft : ((indicatorSeriesReal A q : ℂ) ^ 2).re =
-      (indicatorSeriesReal A q) ^ 2 := by
+  have hleft : ((q6 A q : ℂ) ^ 2).re =
+      (q6 A q) ^ 2 := by
     rw [← Complex.ofReal_pow, Complex.ofReal_re]
   have hprod :
       (((1 : ℂ) - (q : ℂ)) *
-        powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) (q : ℂ)).re =
+        q1 (fun n ↦ (q2 A c n : ℂ)) (q : ℂ)).re =
         (1 - q) *
-          (powerSeriesValue (fun n ↦ (summatoryError A c n : ℂ)) (q : ℂ)).re := by
+          (q1 (fun n ↦ (q2 A c n : ℂ)) (q : ℂ)).re := by
     simp
   simp only [Complex.add_re] at hid
   rw [hleft, hmain, hprod] at hid
@@ -1232,11 +1173,11 @@ lemma real_approx {A : Set ℕ} {c D t q : ℝ} (hD : 0 ≤ D)
 lemma difference_real {A : Set ℕ} {c N D X q : ℝ} (hc : 0 < c) (hN : 0 < N) (hX : 0 < X)
     (hX2 : X^2=N) (hq : 1/2 ≤ q) (hq1 : q<1)
     (hgap : 1-q ≤ 4/N) (hsmallgap : 1/N ≤ 1-q) (hD : 192*D ≤ c*N)
-    (he1 : |(indicatorSeriesReal A q)^2 - c/(1-q)| ≤ 4*D)
-    (he2 : |(indicatorSeriesReal A (q^2))^2 - c/(1-q^2)| ≤ 4*D) :
-    (c/(48*(c+1)))*X ≤ indicatorSeriesReal A q - indicatorSeriesReal A (q^2) := by
-  let u := indicatorSeriesReal A q
-  let v := indicatorSeriesReal A (q^2)
+    (he1 : |(q6 A q)^2 - c/(1-q)| ≤ 4*D)
+    (he2 : |(q6 A (q^2))^2 - c/(1-q^2)| ≤ 4*D) :
+    (c/(48*(c+1)))*X ≤ q6 A q - q6 A (q^2) := by
+  let u := q6 A q
+  let v := q6 A (q^2)
   have h0 : 0 ≤ q := by linarith
   have hu : 0 ≤ u := indicatorSeriesReal_nonneg A h0
   have hv : 0 ≤ v := indicatorSeriesReal_nonneg A (sq_nonneg _)
@@ -1342,7 +1283,7 @@ lemma impossible_sharp {A : Set ℕ} {c a b δ N : ℝ}
     (ha16 : 16*a = c/(48*(c+1))) (hcb : 8*c*b ≤ a)
     (hdc : 192*δ ≤ c) (hd2 : δ^2 ≤ a^2*(b/2))
     (hN : 64 ≤ N) (hlarge : 2 ≤ b * √N)
-    (he : ∀ n, ‖summatoryError A c n‖ * (1 - 1/N)^n ≤ δ * quarter N) : False := by
+    (he : ∀ n, ‖q2 A c n‖ * (1 - 1/N)^n ≤ δ * quarter N) : False := by
   let X := √N
   let W := quarter N
   let D := δ*W
@@ -1405,9 +1346,9 @@ lemma impossible_sharp {A : Set ℕ} {c a b δ N : ℝ}
     change b*X/2 ≤ (⌊b*X⌋₊:ℝ); linarith only [this,hlarge]
   have hMp : 0 < (M:ℝ) := lt_of_lt_of_le (by positivity) hm'
   have hMX : (M:ℝ) ≤ X := hm.trans (mul_le_of_le_one_left hXp.le hb1)
-  have dw : ∀ n, ‖damp (fun k => (summatoryError A c k : ℂ)) t n‖ ≤ D := by
+  have dw : ∀ n, ‖damp (fun k => (q2 A c k : ℂ)) t n‖ ≤ D := by
     intro n; rw [damp_norm _ ht.le, Complex.norm_real]; exact he n
-  have dw' : ∀ n, ‖damp (fun k => (summatoryError A c k : ℂ)) r n‖ ≤ D := by
+  have dw' : ∀ n, ‖damp (fun k => (q2 A c k : ℂ)) r n‖ ≤ D := by
     intro n; rw [damp_norm _ hr.le,Complex.norm_real]
     exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hr.le hrt n) (norm_nonneg _)).trans (he n)
   have hF := difference_real hc hNp hXp hX2 hsHalf hs1 hsgap
@@ -1424,7 +1365,7 @@ lemma impossible_sharp {A : Set ℕ} {c a b δ N : ℝ}
     apply Finset.sum_le_sum; intro k _
     exact pow_le_pow_left₀ (sq_nonneg _) (by nlinarith only [mul_nonneg hs.le (sub_nonneg.mpr hs1.le)]) k
   have hlow := radial_parseval_lower (A:=A) M hs.le hsr hr1
-  change B s * indicatorSeriesReal A s - B (s^2) * indicatorSeriesReal A (s^2) ≤ _ at hlow
+  change B s * q6 A s - B (s^2) * q6 A (s^2) ≤ _ at hlow
   have hlow' : (M:ℝ)/2*(16*a*X) ≤ avg (fullInt A M r)-avg (fullInt A M s) := by
     apply le_trans _ hlow
     have h1 := mul_le_mul hB hF (by positivity) (Finset.sum_nonneg fun k _ => pow_nonneg hs.le k)
@@ -1458,24 +1399,24 @@ open Filter Set
 open scoped BigOperators Topology Asymptotics Real
 namespace EF763
 
-lemma sharp_rep_eq (A : Set ℕ) (n : ℕ) : representationCount A n = AdditiveCombinatorics.sumRep A n := by
+lemma sharp_rep_eq (A : Set ℕ) (n : ℕ) : q7 A n = AdditiveCombinatorics.sumRep A n := by
   classical
-  unfold representationCount AdditiveCombinatorics.sumRep AdditiveCombinatorics.sumConv
+  unfold q7 AdditiveCombinatorics.sumRep AdditiveCombinatorics.sumConv
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y => Set.indicatorOne (R := ℕ) A x * Set.indicatorOne (R := ℕ) A y) n]
   apply Finset.sum_congr rfl
   intro k hk
-  simp [indicator, Set.indicatorOne, Set.indicator]
+  simp [q9, Set.indicatorOne, Set.indicator]
 
 end EF763
 
 open EF763 in
 theorem OMA.solution : type_of% @Erdos763.erdos_763.variants.montgomery_vaughan := by
   rintro ⟨A,c,hc,hlittle⟩
-  have herr (n : ℕ) : summatoryError A c n =
+  have herr (n : ℕ) : q2 A c n =
       (∑ k ∈ Finset.range (n+1), (AdditiveCombinatorics.sumRep A k : ℝ)) - c*(n:ℝ) - c := by
-    simp only [summatoryError,summatoryRepresentationCount,Nat.cast_sum,sharp_rep_eq]
+    simp only [q2,q8,Nat.cast_sum,sharp_rep_eq]
     ring
-  have hsmall : ∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in atTop, ‖summatoryError A c n‖ ≤ ε*quarter n := by
+  have hsmall : ∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in atTop, ‖q2 A c n‖ ≤ ε*quarter n := by
     intro ε hε
     have hbound := hlittle.bound (by positivity : 0 < ε/2)
     have hconst := (quarter_top.comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_ge_atTop (c/(ε/2))

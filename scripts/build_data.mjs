@@ -9,9 +9,12 @@
 // Run after scripts/build_statements.mjs. Usage: node scripts/build_data.mjs
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 
-const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+// fileURLToPath, not URL.pathname: on Windows pathname is "/C:/..." and path.join
+// then looks for "C:\C:\...".
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const D = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", f), "utf8"));
 const catalog = D("catalog.json");
 const extra = D("extra.json");
@@ -146,11 +149,19 @@ const ELSEWHERE = Object.assign(
 );
 const OVERRIDE_SOLVED = new Set(overrides.filter((o) => o.status === "solved").map((o) => o.id));
 const settledElsewhere = (id) => REVIEW_KNOWN.has(id) || id in ELSEWHERE || OVERRIDE_SOLVED.has(id);
+// An entry with "from" (ISO time, set no earlier than the deploy that lists it) keeps the open-problem points for
+// work merged before then (lib/points.ts `was`): work already credited on the problem never loses points.
 let dropped = 0, relabelled = 0;
+const WAS = {};
 const all = [...core, ...mo].flatMap((p) => {
   if (!settledElsewhere(p.id) || (p.kind !== "open" && p.kind !== "unformalized")) return [p];
   if (p.kind === "unformalized") { dropped++; return []; }
   relabelled++;
+  const from = ELSEWHERE[p.id]?.from;
+  if (from && !REVIEW_KNOWN.has(p.id) && !OVERRIDE_SOLVED.has(p.id)) {
+    if (Number.isNaN(Date.parse(from))) throw new Error(`settled_elsewhere ${p.id}: bad "from" ${from}`);
+    WAS[p.id] = [p.kind, new Date(from).toISOString()];
+  }
   return [{ ...p, kind: "known", category: "already solved elsewhere", settledElsewhere: ELSEWHERE[p.id] ?? null }];
 });
 console.log(`solved elsewhere: ${relabelled} open problems relabelled known results, ${dropped} unformalized ones no longer listed`);
@@ -199,7 +210,7 @@ function texPlain(s) {
   }
   t = t
     .replace(/\^\s*\{([^{}]*)\}/g, script(SUP, "^")).replace(/\^\s*([0-9A-Za-z+-])/g, (m, c) => SUP[c] ?? m)
-    .replace(/_\s*\{([^{}]*)\}/g, script(SUB, "_")).replace(/_\s*([0-9a-z])(?![a-z])/g, (m, c) => SUB[c] ?? m)
+    .replace(/_\s*\{([^{}]*)\}/g, script(SUB, "_")).replace(/_\s*(\d+(?![a-z\d])|[0-9a-z](?![a-z]))/g, (m, c) => [...c].every((d) => SUB[d]) ? [...c].map((d) => SUB[d]).join("") : m)
     .replace(/\\([A-Za-z]+)(\s?)/g, (m, w, sp) => (w in TEX ? TEX[w] + sp : w + " "))
     .replace(/\\[,;!: ]/g, " ")
     .replace(/\*\*([^*]+)\*\*/g, "$1").replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:]|$)/g, "$1$2")
@@ -218,15 +229,24 @@ const KINDS = ["open", "known", "warmup", "unformalized"];
 // statement merged) must not change the bucket count, or every bucket row changes and the incremental D1 import
 // (scripts/d1sync.mjs) rewrites all of them. Buckets hold a little under 20 questions as questions move out.
 const MO_BUCKETS = Math.max(1, Math.ceil(e3.rows.length / 20));
-// id, title, source index, kind index, fields, tags, difficulty, fame, prize, forumPosts, erdos, decl, shard (0 core, 1 MathOverflow)
+// Intern field lists once at build time. An absent declaration means empty, null repeats the id.
+const fieldLists = [], fieldIndex = new Map();
+function fieldKey(fields) {
+  const key = JSON.stringify(fields);
+  if (!fieldIndex.has(key)) { fieldIndex.set(key, fieldLists.length); fieldLists.push(fields); }
+  return fieldIndex.get(key);
+}
 // Statement excerpts are not kept in memory: list pages read them from D1 for the rows they show.
 const rows = all.map((p) => [
-  p.id, p.title, sources.indexOf(p.source), KINDS.indexOf(p.kind), p.fields ?? [], [], p.difficulty, p.fame, // tags: searched in D1, not kept in memory
-  p.prize ?? null, p.forumPosts ?? 0, p.erdos ?? null, p.decl ?? "", p.qid ? 1 : 0,
+  p.id, p.title, sources.indexOf(p.source), KINDS.indexOf(p.kind), fieldKey(p.fields ?? []), p.difficulty, p.fame,
+  p.forumPosts ?? 0, p.qid ? 1 : 0,
+  ...(p.prize != null || p.erdos != null || p.decl ? [p.prize ?? null, p.erdos ?? null, p.decl === p.id ? null : p.decl ?? ""] : []),
 ]);
 fs.mkdirSync(path.join(ROOT, "data", "gen"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
-  meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, rows,
+  meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, fieldLists, rows,
+  // reclassified problems: id → [former kind index, until] (lib/points.ts `was`)
+  ...(Object.keys(WAS).length ? { was: Object.fromEntries(Object.entries(WAS).map(([id, [k, until]]) => [id, [KINDS.indexOf(k), until]])) } : {}),
 }));
 
 // ---- variant_states.json ------------------------------------------------------------------------------

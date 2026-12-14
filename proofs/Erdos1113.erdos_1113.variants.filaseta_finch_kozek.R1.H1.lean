@@ -32,9 +32,9 @@ open Erdos1113 in
 theorem OMA.solution : OMA.R_Erdos1113_erdos_1113_variants_filaseta_finch_kozek_R1.H1 := by
   intro k hk
   rcases hk with hk | hk
-  · refine ⟨{3, 5, 7, 13, 19, 37, 73}, by simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]; norm_num, ?_⟩
+  · refine ⟨{3, 5, 7, 13, 19, 37, 73}, by simp; norm_num, ?_⟩
     exact OMA.E1113H1.cover k 70050435 36 78557 _ (by norm_num) hk (by decide +kernel)
       (by decide +kernel) (by decide +kernel)
-  · refine ⟨{3, 5, 7, 13, 17, 241}, by simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]; norm_num, ?_⟩
+  · refine ⟨{3, 5, 7, 13, 17, 241}, by simp; norm_num, ?_⟩
     exact OMA.E1113H1.cover k 5592405 24 271129 _ (by norm_num) hk (by decide +kernel)
       (by decide +kernel) (by decide +kernel)

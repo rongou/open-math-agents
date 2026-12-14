@@ -1,0 +1,17 @@
+{
+  "id": "mp-distance-number-of-states",
+  "title": "How many states does an optimal character for maximum parsimony distance need? (k+1 vs 2k)",
+  "statement": "For unrooted binary phylogenetic trees $T_1,T_2$ on $X$ and a character $\\chi:X\\to S$, let $l_T(\\chi)$ be its Fitch parsimony score on $T$. The maximum parsimony distance is $d_{MP}(T_1,T_2)=\\max_\\chi |l_{T_1}(\\chi)-l_{T_2}(\\chi)|$. Let $s(T_1,T_2)$ be the least number of states of a character that attains $d_{MP}$ and is convex on $T_1$ or on $T_2$. Fischer–Kelk–Vazquez Alferez proved $s\\le 2k$ where $k=d_{MP}(T_1,T_2)$, and for every $k$ there are pairs with $s\\ge k+1$; they conjecture $s\\le k+1$ always. **Question.** Prove or refute $s(T_1,T_2)\\le d_{MP}(T_1,T_2)+1$. Certified progress: a pair $(T_1,T_2)$ with $s\\ge d_{MP}+2$ (counterexample); otherwise any improvement of the factor 2 (proof, Lean).",
+  "why_open": "Boes, Fischer and Kelk (2016) gave 7k-5 states; Fischer, Kelk and Vazquez Alferez (arXiv:2506.09888, v3 18 Nov 2025; reported as published in Theoretical Computer Science 2026) improved this to 2k, showed k+1 is sometimes necessary, and wrote: 'We conjecture that our bound can be further strengthened to dMP(T1,T2)+1 states'; they mention only a sketch proof for k=2. Two searches (incl. 'd_MP + 1 states conjecture 2026') found no resolution.",
+  "references": [
+    "https://arxiv.org/pdf/2506.09888v3"
+  ],
+  "fields": [
+    "Phylogenetics",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Submission outputs the two trees (Newick, n leaves). Since d_MP is attained by a character convex on one of the trees, the checker enumerates all convex characters of T1 and of T2 (one per subset of edges to cut: 2^(2n-3) per tree), computes the other tree's Fitch score exactly, obtains d_MP = k and the minimum number of states among optimal convex characters, and accepts if that minimum is >= k+2. Feasible within 10 minutes in compiled code for n up to about 14-16.",
+  "quantity": "A pair of binary trees with certified d_MP = k and certified minimum number of states (over optimal characters convex on one tree) >= k+2.",
+  "proposer": "GuillaumeBAUD-coder"
+}

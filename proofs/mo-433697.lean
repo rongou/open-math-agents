@@ -1,11 +1,10 @@
 import OMAStatements.S_mo_433697
-import Mathlib
 open OMA.S_mo_433697 WeierstrassCurve WeierstrassCurve.Affine
 
 theorem OMA.solution : type_of% @OMA.S_mo_433697.main := by
   constructor
   · constructor
-    norm_num [E, WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆, WeierstrassCurve.b₈, isUnit_iff_ne_zero]
+    norm_num [E, Δ, b₂, b₄, b₆, b₈, isUnit_iff_ne_zero]
   refine ⟨by decide, ?_⟩
   intro K _ _ _ ord h3 hm hs
   let W := (E.baseChange K).toAffine
@@ -31,7 +30,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_433697.main := by
       simp at hy
     field_simp [hy0] at hx
     have hh : (x^2-3)^2 = 0 := by linear_combination hx + 8*x*heq
-    have hsq : x*x = 3 := by simpa [pow_two] using sub_eq_zero.mp ((pow_eq_zero_iff (by decide : 2 ≠ 0)).mp hh)
+    have hsq : x*x = 3 := by simpa [pow_two] using sub_eq_zero.mp ((pow_eq_zero_iff two_ne_zero).mp hh)
     have hne : x ≠ 0 := by intro h0; subst x; norm_num at hsq
     have hv := hm x x hne hne
     rw [hsq,h3] at hv

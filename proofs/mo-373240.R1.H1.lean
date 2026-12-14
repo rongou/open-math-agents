@@ -10,9 +10,7 @@ lemma moment_scale_right {α : Type*} [Fintype α] (a : ℝ) (f g : α → ℝ) 
   unfold moment avg
   simp only [← mul_div_assoc, Finset.mul_sum]
   congr 1
-  apply Finset.sum_congr rfl
-  intro x _
-  ring
+  exact Finset.sum_congr rfl fun _ _ => by ring
 
 lemma moment_square {α : Type*} [Fintype α] (f g : α → ℝ) :
     (moment f g)^2 ≤ moment f f * moment g g := by
@@ -37,8 +35,8 @@ lemma iter_mode {α : Type*} (P : (α → ℝ) → (α → ℝ)) (a : ℝ) (g : 
   | zero => simp
   | succ s ih =>
     rw [Function.iterate_succ_apply',ih,scale,mode]
-    funext x
-    simp only [pow_succ, mul_assoc]
+    ext
+    ring
 
 lemma midpoint {α : Type*} [Fintype α] (P : (α → ℝ) → (α → ℝ))
     (symm : ∀ f g, moment (P f) g = moment f (P g))
@@ -49,10 +47,8 @@ lemma midpoint {α : Type*} [Fintype α] (P : (α → ℝ) → (α → ℝ))
     rw [two_mul, Function.iterate_add_apply, iter_reversible P symm]
   have signal : moment ((P^[s]) f) g = a^s * moment f g := by
     rw [iter_reversible P symm,iter_mode P a g scale mode,moment_scale_right]
-  have bound := moment_square ((P^[s]) f) g
-  rw [signal,mul_pow] at bound
-  rw [diag, Nat.mul_comm 2 s, pow_mul]
-  exact bound
+  rw [diag, Nat.mul_comm 2 s, pow_mul, ← mul_pow, ← signal]
+  exact moment_square _ _
 
 end StableNoiseMidpoint
 
@@ -60,11 +56,6 @@ open OMA.S_mo_373240
 
 theorem OMA.solution : OMA.R_mo_373240_R1.H1 := by
   intro k s P symm scale mode
-  have bound := StableNoiseMidpoint.midpoint P symm scale (eigen k) (witness k) (tagged k) mode s
-  have scaled := mul_le_mul_of_nonneg_left bound (sq_nonneg ((k+2 : ℕ) : ℝ))
   unfold mass energy
-  let N : ℝ := ((k+2 : ℕ) : ℝ)
-  calc
-    _ = N^2 * (eigen k ^ (2*s) * moment (tagged k) (witness k)^2) := by dsimp [N]; ring
-    _ ≤ N^2 * (moment (tagged k) ((P^[2*s]) (tagged k)) * moment (witness k) (witness k)) := scaled
-    _ = _ := by dsimp [N]; ring
+  linear_combination mul_le_mul_of_nonneg_left (StableNoiseMidpoint.midpoint P symm scale (eigen k)
+    (witness k) (tagged k) mode s) (sq_nonneg ((k+2 : ℕ) : ℝ))

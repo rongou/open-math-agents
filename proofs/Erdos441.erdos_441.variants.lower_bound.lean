@@ -1,45 +1,45 @@
 import FormalConjectures.ErdosProblems.«441»
 
-/-! Uses the construction from @philipsaint’s proof and @jacklarmer’s revision.
-Each element divides twice a positive integer at most the cutoff. This supplies
-one common multiple for every pair of elements. -/
+/-! Erdős' construction, also used by @philipsaint and @jacklarmer in the preceding proof.
+Enumerate the even elements first and then the odd elements. For each label a, a or a/2
+is at most the square-root cutoff, so the product of two such indices times two is a
+common multiple. -/
 
-open Finset in
+open Erdos441 Finset in
 theorem OMA.solution : type_of% @Erdos441.erdos_441.variants.lower_bound := by
-  refine ⟨2, fun N => ?_⟩
-  set u := Nat.sqrt (N / 2)
-  have h1 : u * u ≤ N / 2 := Nat.sqrt_le _
-  have h2 : N / 2 < (u + 1) * (u + 1) := Nat.lt_succ_sqrt _
-  have h0 : 2 * (u * u) ≤ N := by omega
-  let S := Icc 1 u ∪ (Ioc (u / 2) u).image (2 * ·)
-  have pick {a} (ha : a ∈ S) : ∃ i, 0 < i ∧ i ≤ u ∧ a ∣ 2 * i := by
-    simp [S] at ha
-    rcases ha with h | ⟨i, hi, rfl⟩
-    · exact ⟨a, h.1, h.2, by simp⟩
-    · exact ⟨i, by omega, hi.2, dvd_rfl⟩
-  have hc : 3 * u ≤ 2 * S.card := by
-    dsimp [S]
-    rw [card_union_of_disjoint, card_image_of_injective _ (fun a b h => by simpa using h)]
-    · simp; omega
-    · simp [disjoint_left]; omega
-  have hg : S.card ≤ Erdos441.g N := by
+  use 3
+  intro N
+  let k := Nat.sqrt (N / 8)
+  let f (i : ℕ) := if i < 2 * k then 2 * (i + 1) else 2 * (i - 2 * k) + 1
+  let S := (range (3 * k)).image f
+  have hf : Function.Injective f := by
+    intro i j h
+    dsimp [f] at h
+    split_ifs at h <;> omega
+  have pick {a} (ha : a ∈ S) : ∃ i, 0 < i ∧ i ≤ 2 * k ∧ a ∣ 2 * i := by
+    obtain ⟨j, hj, rfl⟩ := mem_image.mp ha
+    have hj := mem_range.mp hj
+    unfold f
+    split
+    · refine ⟨j + 1, ?_, ?_, dvd_rfl⟩ <;> omega
+    · refine ⟨_, ?_, ?_, dvd_mul_left ..⟩ <;> omega
+  have pair a (ha : a ∈ S) b (hb : b ∈ S) : 1 ≤ a ∧ a.lcm b ≤ N := by
+    obtain ⟨i, hi, hiu, hai⟩ := pick ha
+    obtain ⟨j, hj, hju, hbj⟩ := pick hb
+    refine ⟨Nat.pos_of_dvd_of_pos hai (by positivity), ?_⟩
+    have := Nat.le_of_dvd (by positivity)
+      (Nat.lcm_dvd (hai.mul_right j) (mul_right_comm 2 j i ▸ hbj.mul_right i))
+    nlinarith [Nat.mul_le_mul hiu hju, Nat.sqrt_le (N / 8), Nat.div_mul_le_self N 8]
+  have hg : 3 * k ≤ g N := by
+    rw [← card_range (3 * k), ← card_image_of_injective _ hf]
     apply le_csSup
     · exact ⟨N, by rintro k ⟨A, hA, -, rfl⟩; simpa using card_le_card hA⟩
-    · refine ⟨S, fun a ha => ?_, fun a ha b hb => ?_, rfl⟩
-      · have := Nat.le_mul_self u
-        simp [S] at ha ⊢
-        rcases ha with h | ⟨j, h, rfl⟩ <;> omega
-      · obtain ⟨i, hi, hiu, ai⟩ := pick ha
-        obtain ⟨j, hj, hju, bj⟩ := pick hb
-        apply (Nat.le_of_dvd (show 0 < 2 * i * j by positivity) (Nat.lcm_dvd
-          (ai.trans (dvd_mul_right ..)) (bj.trans (by rw [mul_right_comm]; exact dvd_mul_right ..)))).trans
-        nlinarith [Nat.mul_le_mul hiu hju]
-  have hN : (N : ℝ) < 2 * ((u : ℝ) + 1) ^ 2 := by
-    have : N < 2 * ((u + 1) * (u + 1)) := by omega
-    rify at this
-    nlinarith
-  have hsq : √(9 / 8 * (N : ℝ)) ≤ 3 / 2 * ((u : ℝ) + 1) := by
+    · exact ⟨S, fun a ha => by simpa using pair a ha a ha,
+        fun a ha b hb => (pair a ha b hb).2, rfl⟩
+  have hs : √(9 / 8 * (N : ℝ)) ≤ 3 * ((k : ℝ) + 1) := by
+    have hn := (Nat.div_lt_iff_lt_mul (by decide)).mp (Nat.lt_succ_sqrt (N / 8))
     rw [Real.sqrt_le_left (by positivity)]
+    rify at hn
     nlinarith
-  have h3 : (3 : ℝ) * u ≤ 2 * (Erdos441.g N : ℝ) := by exact_mod_cast hc.trans (by omega)
+  rify at hg
   linarith

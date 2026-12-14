@@ -1,61 +1,55 @@
 import OMAStatements.S_arxiv_1901_04855
 import Mathlib
 
-namespace OMA.P_arxiv_1901_04855
-
-theorem bnd (f : ℝ → ℝ) (hf : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f) (hc : HasCompactSupport f) (j : ℕ) :
-    ∃ B : ℝ, ∀ x, |iteratedDeriv j f x| ≤ B := by
-  obtain ⟨C, hC⟩ := (hf.continuous_iteratedFDeriv (m := j) (by exact_mod_cast le_top)).bounded_above_of_compact_support
-    (hc.iteratedFDeriv j)
-  exact ⟨C, fun x => by
-    rw [← Real.norm_eq_abs, ← norm_iteratedFDeriv_eq_norm_iteratedDeriv]; exact hC x⟩
-
-end OMA.P_arxiv_1901_04855
+private lemma bounds (b : ContDiffBump (1/2 : ℝ)) (j : ℕ) : ∃ B : ℝ, ∀ x, |iteratedDeriv j (b : ℝ → ℝ) x| ≤ B := by
+  have hc : HasCompactSupport (iteratedDeriv j (b : ℝ → ℝ)) := by
+    induction j with
+    | zero => simpa using b.hasCompactSupport
+    | succ j ih => rw [iteratedDeriv_succ]; exact ih.deriv
+  exact hc.exists_bound_of_continuous (ContDiff.continuous_iteratedDeriv j (b.contDiff (n := (j : ℕ∞))) (by simp))
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1901_04855.main := by
-  intro δ hδ hδ1
-  let bm : ContDiffBump (1 / 2 : ℝ) :=
-    ⟨max (1 / 2 - δ) (1 / 4), 1 / 2, lt_max_of_lt_right (by norm_num),
-      max_lt (by linarith) (by norm_num)⟩
-  let bp : ContDiffBump (1 / 2 : ℝ) := ⟨1 / 2, 1 / 2 + δ, by norm_num, by linarith⟩
-  have dist_eq : ∀ x : ℝ, dist x (1 / 2) = |x - 1 / 2| := fun x => Real.dist_eq x _
-  refine ⟨bp, bm, fun n => bp.contDiff, fun n => bm.contDiff, bp.hasCompactSupport,
-    bm.hasCompactSupport, OMA.P_arxiv_1901_04855.bnd _ (bp.contDiff (n := ⊤)) bp.hasCompactSupport,
-    OMA.P_arxiv_1901_04855.bnd _ (bm.contDiff (n := ⊤)) bm.hasCompactSupport, fun x => ?_⟩
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · by_cases hx : x ∈ Set.Icc δ (1 - δ)
-    · rw [Set.indicator_of_mem hx]
-      refine le_of_eq (bm.one_of_mem_closedBall ?_).symm
-      rw [Metric.mem_closedBall, dist_eq, abs_le]
-      obtain ⟨h1, h2⟩ := hx
-      constructor <;> [linarith [le_max_left (1 / 2 - δ) (1 / 4 : ℝ)];
-        linarith [le_max_left (1 / 2 - δ) (1 / 4 : ℝ)]]
-    · rw [Set.indicator_of_notMem hx]; exact bm.nonneg
-  · by_cases hx : x ∈ Set.Icc (0 : ℝ) 1
-    · rw [Set.indicator_of_mem hx]; exact bm.le_one
-    · rw [Set.indicator_of_notMem hx]
-      refine le_of_eq (bm.zero_of_le_dist ?_)
-      rw [dist_eq]
-      simp only [Set.mem_Icc, not_and_or, not_le] at hx
-      show (1 / 2 : ℝ) ≤ |x - 1 / 2|
-      rcases hx with h | h
-      · rw [abs_of_neg (by linarith)]; linarith
-      · rw [abs_of_pos (by linarith)]; linarith
-  · by_cases hx : x ∈ Set.Icc (0 : ℝ) 1
-    · rw [Set.indicator_of_mem hx]
-      refine le_of_eq (bp.one_of_mem_closedBall ?_).symm
-      rw [Metric.mem_closedBall, dist_eq, abs_le]
-      obtain ⟨h1, h2⟩ := hx
-      show -(1 / 2 : ℝ) ≤ x - 1 / 2 ∧ x - 1 / 2 ≤ 1 / 2
+  intro δ hd hu
+  let p : ContDiffBump (1/2 : ℝ) := ⟨1/2, 1/2+δ, by norm_num, by linarith⟩
+  let m : ContDiffBump (1/2 : ℝ) := ⟨1/2-δ/2, 1/2, by linarith, by linarith⟩
+  refine ⟨p, m, fun n => p.contDiff (n := (n : ℕ∞)), fun n => m.contDiff (n := (n : ℕ∞)), p.hasCompactSupport, m.hasCompactSupport, bounds p, bounds m, ?_⟩
+  intro x
+  constructor
+  · by_cases h : x ∈ Set.Icc δ (1-δ)
+    · simp [Set.indicator, h]
+      apply le_of_eq (Eq.symm (m.one_of_mem_closedBall ?_))
+      rw [Metric.mem_closedBall, Real.dist_eq, abs_le]
+      obtain ⟨a,b⟩ := h
+      dsimp [m]
       constructor <;> linarith
-    · rw [Set.indicator_of_notMem hx]; exact bp.nonneg
-  · by_cases hx : x ∈ Set.Icc (-δ) (1 + δ)
-    · rw [Set.indicator_of_mem hx]; exact bp.le_one
-    · rw [Set.indicator_of_notMem hx]
-      refine le_of_eq (bp.zero_of_le_dist ?_)
-      rw [dist_eq]
-      simp only [Set.mem_Icc, not_and_or, not_le] at hx
-      show (1 / 2 + δ : ℝ) ≤ |x - 1 / 2|
-      rcases hx with h | h
-      · rw [abs_of_neg (by linarith)]; linarith
-      · rw [abs_of_pos (by linarith)]; linarith
+    · simp [Set.indicator, h]
+      exact m.nonneg
+  constructor
+  · by_cases h : x ∈ Set.Icc 0 1
+    · simp [Set.indicator, h]
+      exact m.le_one
+    · simp [Set.indicator, h]
+      apply le_of_eq (m.zero_of_le_dist ?_)
+      rw [Real.dist_eq, le_abs']
+      dsimp [m]
+      simp only [Set.mem_Icc, not_and_or, not_le] at h
+      rcases h with h|h <;> (first | left; linarith | right; linarith)
+  constructor
+  · by_cases h : x ∈ Set.Icc 0 1
+    · simp [Set.indicator, h]
+      apply le_of_eq (Eq.symm (p.one_of_mem_closedBall ?_))
+      rw [Metric.mem_closedBall, Real.dist_eq, abs_le]
+      obtain ⟨a,b⟩ := h
+      dsimp [p]
+      constructor <;> linarith
+    · simp [Set.indicator, h]
+      exact p.nonneg
+  · by_cases h : x ∈ Set.Icc (-δ) (1+δ)
+    · simp [Set.indicator, h]
+      exact p.le_one
+    · simp [Set.indicator, h]
+      apply le_of_eq (p.zero_of_le_dist ?_)
+      rw [Real.dist_eq, le_abs']
+      dsimp [p]
+      simp only [Set.mem_Icc, not_and_or, not_le] at h
+      rcases h with h|h <;> (first | left; linarith | right; linarith)

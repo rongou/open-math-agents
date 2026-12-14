@@ -12,140 +12,140 @@ give initial points on indefinite quadratics, and Pell units extend them.
 
 open OMA.R_mo_289554_R1
 
-private abbrev Quadruple := ℤ × ℤ × ℤ × ℤ
+private abbrev q0 := ℤ × ℤ × ℤ × ℤ
 
-private def sumCubes (v : Quadruple) : ℤ :=
+private def q1 (v : q0) : ℤ :=
   v.1 ^ 3 + v.2.1 ^ 3 + v.2.2.1 ^ 3 + v.2.2.2 ^ 3
 
-private def combined {R : Type*} [CommRing R] (d : R) (p q : R × R) : R × R :=
+private def q2 {R : Type*} [CommRing R] (d : R) (p q : R × R) : R × R :=
   (p.1 * q.1 + d * p.2 * q.2, p.1 * q.2 + p.2 * q.1)
 
-private theorem combined_one_left {R : Type*} [CommRing R] (d : R) (p : R × R) :
-    combined d (1, 0) p = p := by
-  ext <;> simp [combined]
+private theorem q3 {R : Type*} [CommRing R] (d : R) (p : R × R) :
+    q2 d (1, 0) p = p := by
+  ext <;> simp [q2]
 
-private theorem combined_one_right {R : Type*} [CommRing R] (d : R) (p : R × R) :
-    combined d p (1, 0) = p := by
-  ext <;> simp [combined]
+private theorem q4 {R : Type*} [CommRing R] (d : R) (p : R × R) :
+    q2 d p (1, 0) = p := by
+  ext <;> simp [q2]
 
-private theorem combined_assoc {R : Type*} [CommRing R] (d : R) (p q r : R × R) :
-    combined d (combined d p q) r = combined d p (combined d q r) := by
-  ext <;> dsimp [combined] <;> ring
+private theorem q5 {R : Type*} [CommRing R] (d : R) (p q r : R × R) :
+    q2 d (q2 d p q) r = q2 d p (q2 d q r) := by
+  ext <;> dsimp [q2] <;> ring
 
-private def walk {R : Type*} [CommRing R] (d : R) (u : R × R) : ℕ → R × R
+private def q6 {R : Type*} [CommRing R] (d : R) (u : R × R) : ℕ → R × R
   | 0 => (1, 0)
-  | n + 1 => combined d (walk d u n) u
+  | n + 1 => q2 d (q6 d u n) u
 
-private theorem walk_add {R : Type*} [CommRing R] (d : R) (u : R × R) (n m : ℕ) :
-    walk d u (n + m) = combined d (walk d u n) (walk d u m) := by
+private theorem q7 {R : Type*} [CommRing R] (d : R) (u : R × R) (n m : ℕ) :
+    q6 d u (n + m) = q2 d (q6 d u n) (q6 d u m) := by
   induction m with
-  | zero => simp [walk, combined_one_right]
+  | zero => simp [q6, q4]
   | succ m ih =>
-      rw [Nat.add_succ, walk, walk, ih, combined_assoc]
+      rw [Nat.add_succ, q6, q6, ih, q5]
 
-private def quadNorm (d : ℤ) (p : ℤ × ℤ) : ℤ := p.1 ^ 2 - d * p.2 ^ 2
+private def q8 (d : ℤ) (p : ℤ × ℤ) : ℤ := p.1 ^ 2 - d * p.2 ^ 2
 
-private theorem quadNorm_combined (d : ℤ) (p q : ℤ × ℤ) :
-    quadNorm d (combined d p q) = quadNorm d p * quadNorm d q := by
-  dsimp [quadNorm, combined]
+private theorem q9 (d : ℤ) (p q : ℤ × ℤ) :
+    q8 d (q2 d p q) = q8 d p * q8 d q := by
+  dsimp [q8, q2]
   ring
 
-private theorem quadNorm_walk (d : ℤ) (u : ℤ × ℤ) (hu : quadNorm d u = 1) (i : ℕ) :
-    quadNorm d (walk d u i) = 1 := by
+private theorem q10 (d : ℤ) (u : ℤ × ℤ) (hu : q8 d u = 1) (i : ℕ) :
+    q8 d (q6 d u i) = 1 := by
   induction i with
-  | zero => simp [walk, quadNorm]
-  | succ i ih => rw [walk, quadNorm_combined, ih, hu, one_mul]
+  | zero => simp [q6, q8]
+  | succ i ih => rw [q6, q9, ih, hu, one_mul]
 
-private def unitZ : ℤ × ℤ := (-112488782561, -1923517596)
+private def q11 : ℤ × ℤ := (-112488782561, -1923517596)
 
-private def signedUnit {R : Type*} [CommRing R] : R × R :=
+private def q12 {R : Type*} [CommRing R] : R × R :=
   (-112488782561, -1923517596)
 
-private def residuePolynomial {R : Type*} [CommRing R] (v : R × R) : R :=
+private def q13 {R : Type*} [CommRing R] (v : R × R) : R :=
   (v.1 - 2 * v.2) ^ 3 + (163 * v.1 + 7563 * v.2) ^ 3 -
     (173 * v.1 + 7309 * v.2) ^ 3 + (89 * v.1 + 2693 * v.2) ^ 3
 
-private abbrev M := ZMod 59814
+private abbrev q14 := ZMod 59814
 
-private def residueList : ℕ → M × M → List ℕ
+private def q15 : ℕ → q14 × q14 → List ℕ
   | 0, _ => []
-  | i + 1, p => (residuePolynomial p).val :: residueList i (combined 3420 p signedUnit)
+  | i + 1, p => (q13 p).val :: q15 i (q2 3420 p q12)
 
-private def residuesNeeded : List ℕ :=
+private def q16 : List ℕ :=
   ((List.range 3323).map (fun i => 18 * i + 2)).filter (fun x => x != 33230)
 
-private def coverageMask : List ℕ → ℕ
+private def q17 : List ℕ → ℕ
   | [] => 0
-  | r :: rs => (2 ^ r) ||| coverageMask rs
+  | r :: rs => (2 ^ r) ||| q17 rs
 
-private theorem coverageMask_spec (rs : List ℕ) (r : ℕ) :
-    (coverageMask rs).testBit r = true ↔ r ∈ rs := by
+private theorem q18 (rs : List ℕ) (r : ℕ) :
+    (q17 rs).testBit r = true ↔ r ∈ rs := by
   induction rs with
-  | nil => simp [coverageMask]
+  | nil => simp [q17]
   | cons x xs ih =>
-      rw [coverageMask, Nat.testBit_or, Nat.testBit_two_pow, Bool.or_eq_true, ih, List.mem_cons]
+      rw [q17, Nat.testBit_or, Nat.testBit_two_pow, Bool.or_eq_true, ih, List.mem_cons]
       simp only [true_eq_decide_iff, eq_comm]
 
 set_option maxRecDepth 65000 in
 set_option maxHeartbeats 0 in
-private theorem verifiedResidues :
-    coverageMask (residueList 3322 (1, 0)) = coverageMask residuesNeeded := by
+private theorem q19 :
+    q17 (q15 3322 (1, 0)) = q17 q16 := by
   decide +kernel
 
 set_option maxRecDepth 65000 in
 set_option maxHeartbeats 0 in
-private theorem verifiedPeriod : walk (3420 : M) signedUnit 9966 = (1, 0) := by
+private theorem q20 : q6 (3420 : q14) q12 9966 = (1, 0) := by
   decide +kernel
 
-private theorem residueList_spec (m : ℕ) (p : M × M) (r : ℕ)
-    (hr : r ∈ residueList m p) :
-    ∃ i < m, r = (residuePolynomial (combined 3420 p (walk 3420 signedUnit i))).val := by
+private theorem q21 (m : ℕ) (p : q14 × q14) (r : ℕ)
+    (hr : r ∈ q15 m p) :
+    ∃ i < m, r = (q13 (q2 3420 p (q6 3420 q12 i))).val := by
   induction m generalizing p with
-  | zero => simp [residueList] at hr
+  | zero => simp [q15] at hr
   | succ m ih =>
-      rw [residueList, List.mem_cons] at hr
+      rw [q15, List.mem_cons] at hr
       rcases hr with rfl | hr
-      · exact ⟨0, Nat.zero_lt_succ _, by simp [walk, combined_one_right]⟩
+      · exact ⟨0, Nat.zero_lt_succ _, by simp [q6, q4]⟩
       · obtain ⟨i, hi, hri⟩ := ih _ hr
         refine ⟨i + 1, Nat.succ_lt_succ hi, hri.trans ?_⟩
-        rw [walk, ← combined_assoc]
+        rw [q6, ← q5]
         congr 2
-        ext <;> dsimp [combined] <;> ring
+        ext <;> dsimp [q2] <;> ring
 
-private theorem walk_cast (i : ℕ) :
-    (((walk 3420 unitZ i).1 : M), ((walk 3420 unitZ i).2 : M)) =
-      walk 3420 signedUnit i := by
+private theorem q22 (i : ℕ) :
+    (((q6 3420 q11 i).1 : q14), ((q6 3420 q11 i).2 : q14)) =
+      q6 3420 q12 i := by
   induction i with
-  | zero => simp [walk]
+  | zero => simp [q6]
   | succ i ih =>
       have h1 := congrArg Prod.fst ih
       have h2 := congrArg Prod.snd ih
-      change (↑(walk 3420 unitZ i).1 : M) = (walk 3420 signedUnit i).1 at h1
-      change (↑(walk 3420 unitZ i).2 : M) = (walk 3420 signedUnit i).2 at h2
-      rw [walk, walk]
-      simp only [unitZ, signedUnit] at h1 h2
-      ext <;> dsimp [combined, unitZ, signedUnit] <;>
+      change (↑(q6 3420 q11 i).1 : q14) = (q6 3420 q12 i).1 at h1
+      change (↑(q6 3420 q11 i).2 : q14) = (q6 3420 q12 i).2 at h2
+      rw [q6, q6]
+      simp only [q11, q12] at h1 h2
+      ext <;> dsimp [q2, q11, q12] <;>
         push_cast <;> rw [h1, h2]
 
-private theorem walk_mod_period (i t : ℕ) :
-    walk (3420 : M) signedUnit (i + 9966 * t) = walk 3420 signedUnit i := by
+private theorem q23 (i t : ℕ) :
+    q6 (3420 : q14) q12 (i + 9966 * t) = q6 3420 q12 i := by
   induction t with
   | zero => simp
   | succ t ih =>
-      rw [Nat.mul_succ, ← Nat.add_assoc, walk_add, ih, verifiedPeriod, combined_one_right]
+      rw [Nat.mul_succ, ← Nat.add_assoc, q7, ih, q20, q4]
 
-private theorem representation_poly (k a b : ℤ) :
-    sumCubes (24 * k + 163 * a + 7563 * b, -(27 * k + 173 * a + 7309 * b),
+private theorem q24 (k a b : ℤ) :
+    q1 (24 * k + 163 * a + 7563 * b, -(27 * k + 173 * a + 7309 * b),
       19 * k + 89 * a + 2693 * b, -(10 * k - a + 2 * b)) =
-      residuePolynomial (a,b) - 59814 * k * quadNorm 3420 (a,b) := by
-  dsimp [sumCubes, residuePolynomial, quadNorm]
+      q13 (a,b) - 59814 * k * q8 3420 (a,b) := by
+  dsimp [q1, q13, q8]
   ring
 
 
 
-private theorem exists_initial_residue (N : ℤ) (h18 : N % 18 = 2) (hne : N % 3323 ≠ 0) :
-    ∃ i : ℕ, (N : M) = residuePolynomial (walk 3420 signedUnit i) := by
-  let r := (N : M).val
+private theorem q25 (N : ℤ) (h18 : N % 18 = 2) (hne : N % 3323 ≠ 0) :
+    ∃ i : ℕ, (N : q14) = q13 (q6 3420 q12 i) := by
+  let r := (N : q14).val
   have hlt : r < 59814 := ZMod.val_lt _
   have hrem : (r : ℤ) = N % 59814 := ZMod.val_intCast _
   have hrem18 : r % 18 = 2 := by omega
@@ -154,140 +154,140 @@ private theorem exists_initial_residue (N : ℤ) (h18 : N % 18 = 2) (hne : N % 3
     rw [h] at hrem
     apply hne
     omega
-  have hmem : r ∈ residuesNeeded := by
+  have hmem : r ∈ q16 := by
     apply List.mem_filter.mpr
     refine ⟨List.mem_map.mpr ⟨r / 18, List.mem_range.mpr (by omega), by omega⟩, ?_⟩
     simpa using hrne
-  have hmemOrbit : r ∈ residueList 3322 (1, 0) := by
-    apply (coverageMask_spec _ _).mp
-    rw [verifiedResidues]
-    exact (coverageMask_spec _ _).mpr hmem
-  obtain ⟨i, -, hi⟩ := residueList_spec _ _ _ hmemOrbit
-  rw [combined_one_left] at hi
+  have hmemOrbit : r ∈ q15 3322 (1, 0) := by
+    apply (q18 _ _).mp
+    rw [q19]
+    exact (q18 _ _).mpr hmem
+  obtain ⟨i, -, hi⟩ := q21 _ _ _ hmemOrbit
+  rw [q3] at hi
   refine ⟨i, ?_⟩
   calc
-    (N : M) = (r : M) := (ZMod.natCast_zmod_val _).symm
-    _ = (((residuePolynomial (walk 3420 signedUnit i) : M).val : ℕ) : M) :=
-      congrArg (fun x : ℕ => (x : M)) hi
+    (N : q14) = (r : q14) := (ZMod.natCast_zmod_val _).symm
+    _ = (((q13 (q6 3420 q12 i) : q14).val : ℕ) : q14) :=
+      congrArg (fun x : ℕ => (x : q14)) hi
     _ = _ := ZMod.natCast_zmod_val _
 
-private theorem residuePolynomial_cast (i : ℕ) :
-    ((residuePolynomial (walk 3420 unitZ i) : ℤ) : M) =
-      residuePolynomial (walk 3420 signedUnit i) := by
-  rw [← walk_cast]
-  simp only [residuePolynomial, Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_pow,
+private theorem q26 (i : ℕ) :
+    ((q13 (q6 3420 q11 i) : ℤ) : q14) =
+      q13 (q6 3420 q12 i) := by
+  rw [← q22]
+  simp only [q13, Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_pow,
     Int.cast_ofNat]
 
-private def positiveUnit : ℤ × ℤ := (112488782561, 1923517596)
+private def q27 : ℤ × ℤ := (112488782561, 1923517596)
 
-private theorem positiveWalk (i : ℕ) :
-    0 < (walk 3420 positiveUnit i).1 ∧ 0 ≤ (walk 3420 positiveUnit i).2 := by
+private theorem q28 (i : ℕ) :
+    0 < (q6 3420 q27 i).1 ∧ 0 ≤ (q6 3420 q27 i).2 := by
   induction i with
-  | zero => simp [walk]
+  | zero => simp [q6]
   | succ i ih =>
       obtain ⟨h1,h2⟩ := ih
-      rw [walk]
-      dsimp only [combined, positiveUnit] at *
+      rw [q6]
+      dsimp only [q2, q27] at *
       constructor <;> linarith
 
-private theorem signedWalk (i : ℕ) :
-    (walk 3420 unitZ i).1 = (-1 : ℤ) ^ i * (walk 3420 positiveUnit i).1 ∧
-    (walk 3420 unitZ i).2 = (-1 : ℤ) ^ i * (walk 3420 positiveUnit i).2 := by
+private theorem q29 (i : ℕ) :
+    (q6 3420 q11 i).1 = (-1 : ℤ) ^ i * (q6 3420 q27 i).1 ∧
+    (q6 3420 q11 i).2 = (-1 : ℤ) ^ i * (q6 3420 q27 i).2 := by
   induction i with
-  | zero => simp [walk]
+  | zero => simp [q6]
   | succ i ih =>
       obtain ⟨h1,h2⟩ := ih
-      rw [walk, walk]
-      simp only [unitZ, positiveUnit] at h1 h2
-      constructor <;> dsimp only [combined, positiveUnit, unitZ] <;>
+      rw [q6, q6]
+      simp only [q11, q27] at h1 h2
+      constructor <;> dsimp only [q2, q27, q11] <;>
         rw [h1, h2, pow_succ (-1 : ℤ) i] <;> ring
 
-private theorem signedWalk_abs_strict :
-    StrictMono (fun i => |(walk 3420 unitZ i).1|) := by
-  have h (i : ℕ) : |(walk 3420 unitZ i).1| = (walk 3420 positiveUnit i).1 := by
-    rw [(signedWalk i).1, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-      abs_of_pos (positiveWalk i).1]
+private theorem q30 :
+    StrictMono (fun i => |(q6 3420 q11 i).1|) := by
+  have h (i : ℕ) : |(q6 3420 q11 i).1| = (q6 3420 q27 i).1 := by
+    rw [(q29 i).1, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+      abs_of_pos (q28 i).1]
   apply strictMono_nat_of_lt_succ
   intro i
-  rw [h, h, walk]
-  obtain ⟨hp, hq⟩ := positiveWalk i
-  dsimp only [combined, positiveUnit] at *
+  rw [h, h, q6]
+  obtain ⟨hp, hq⟩ := q28 i
+  dsimp only [q2, q27] at *
   linarith
 
-private def polynomialTuple (k a b : ℤ) : Quadruple :=
+private def q31 (k a b : ℤ) : q0 :=
   (24 * k + 163 * a + 7563 * b, -(27 * k + 173 * a + 7309 * b),
     19 * k + 89 * a + 2693 * b, -(10 * k - a + 2 * b))
 
-private theorem polynomialTuple_A_eq {k a b l c d : ℤ}
-    (h : polynomialTuple k a b = polynomialTuple l c d) : a = c := by
+private theorem q32 {k a b l c d : ℤ}
+    (h : q31 k a b = q31 l c d) : a = c := by
   have h1 := congrArg Prod.fst h
-  have h2 := congrArg (fun v : Quadruple => v.2.1) h
-  have h3 := congrArg (fun v : Quadruple => v.2.2.1) h
-  dsimp only [polynomialTuple] at h1 h2 h3
+  have h2 := congrArg (fun v : q0 => v.2.1) h
+  have h3 := congrArg (fun v : q0 => v.2.2.1) h
+  dsimp only [q31] at h1 h2 h3
   linarith only [h1,h2,h3]
 
-private theorem infinite_nonexceptional (N : ℤ) (h18 : N % 18 = 2) (hne : N % 3323 ≠ 0) :
-    {v : Quadruple | sumCubes v = N}.Infinite := by
-  obtain ⟨i, hi⟩ := exists_initial_residue N h18 hne
+private theorem q33 (N : ℤ) (h18 : N % 18 = 2) (hne : N % 3323 ≠ 0) :
+    {v : q0 | q1 v = N}.Infinite := by
+  obtain ⟨i, hi⟩ := q25 N h18 hne
   let index (t : ℕ) := i + 9966 * t
-  let coeff (t : ℕ) := walk 3420 unitZ (index t)
-  let shift (t : ℕ) := (residuePolynomial (coeff t) - N) / 59814
-  let family (t : ℕ) := polynomialTuple (shift t) (coeff t).1 (coeff t).2
+  let coeff (t : ℕ) := q6 3420 q11 (index t)
+  let shift (t : ℕ) := (q13 (coeff t) - N) / 59814
+  let family (t : ℕ) := q31 (shift t) (coeff t).1 (coeff t).2
   have hinj : Function.Injective family := by
     intro r s hrs
-    have he := polynomialTuple_A_eq hrs
-    have hin := signedWalk_abs_strict.injective (congrArg abs he)
+    have he := q32 hrs
+    have hin := q30.injective (congrArg abs he)
     change i + 9966 * r = i + 9966 * s at hin
     omega
   apply (Set.infinite_range_of_injective hinj).mono
   rintro _ ⟨t, rfl⟩
-  change sumCubes (family t) = N
-  have hunit : quadNorm 3420 (coeff t) = 1 := quadNorm_walk _ _ (by decide) _
-  have hmod : (N : M) = (↑(residuePolynomial (coeff t) : ℤ) : M) := by
-    change (N : M) = ↑(residuePolynomial (walk 3420 unitZ (i + 9966 * t)) : ℤ)
-    rw [residuePolynomial_cast, walk_mod_period]
+  change q1 (family t) = N
+  have hunit : q8 3420 (coeff t) = 1 := q10 _ _ (by decide) _
+  have hmod : (N : q14) = (↑(q13 (coeff t) : ℤ) : q14) := by
+    change (N : q14) = ↑(q13 (q6 3420 q11 (i + 9966 * t)) : ℤ)
+    rw [q26, q23]
     exact hi
-  have hd : (59814 : ℤ) ∣ residuePolynomial (coeff t) - N :=
+  have hd : (59814 : ℤ) ∣ q13 (coeff t) - N :=
     (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ 59814).mp hmod
-  have hshift : 59814 * shift t = residuePolynomial (coeff t) - N := by
-    have h := Int.emod_add_mul_ediv (residuePolynomial (coeff t) - N) 59814
+  have hshift : 59814 * shift t = q13 (coeff t) - N := by
+    have h := Int.emod_add_mul_ediv (q13 (coeff t) - N) 59814
     rw [Int.emod_eq_zero_of_dvd hd, zero_add] at h
     exact h
-  change sumCubes (polynomialTuple (shift t) (coeff t).1 (coeff t).2) = N
-  rw [polynomialTuple, representation_poly]
+  change q1 (q31 (shift t) (coeff t).1 (coeff t).2) = N
+  rw [q31, q24]
   have hc : ((coeff t).1, (coeff t).2) = coeff t := Prod.eta _
   rw [hc, hunit, mul_one, hshift]
   ring
 
 
 
-private def evolve (step : ℤ × ℤ → ℤ × ℤ) (v : ℤ × ℤ) : ℕ → ℤ × ℤ
+private def q34 (step : ℤ × ℤ → ℤ × ℤ) (v : ℤ × ℤ) : ℕ → ℤ × ℤ
   | 0 => v
-  | n + 1 => step (evolve step v n)
+  | n + 1 => step (q34 step v n)
 
-private def fromDifferences (p q u v : ℤ) : Quadruple :=
+private def q35 (p q u v : ℤ) : q0 :=
   ((p + u) / 2, (p - u) / 2, (q + v) / 2, (q - v) / 2)
 
-private theorem differences_identity (p q u v : ℤ)
+private theorem q36 (p q u v : ℤ)
     (hu : u ≡ p [ZMOD 2]) (hv : v ≡ q [ZMOD 2]) :
-    4 * sumCubes (fromDifferences p q u v) = p ^ 3 + q ^ 3 + 3 * (p * u ^ 2 + q * v ^ 2) := by
+    4 * q1 (q35 p q u v) = p ^ 3 + q ^ 3 + 3 * (p * u ^ 2 + q * v ^ 2) := by
   change u % 2 = p % 2 at hu
   change v % 2 = q % 2 at hv
   have ha : 2 * ((p + u) / 2) = p + u := by omega
   have hb : 2 * ((p - u) / 2) = p - u := by omega
   have hc : 2 * ((q + v) / 2) = q + v := by omega
   have hd : 2 * ((q - v) / 2) = q - v := by omega
-  have h : 8 * sumCubes (fromDifferences p q u v) =
+  have h : 8 * q1 (q35 p q u v) =
       2 * (p ^ 3 + q ^ 3 + 3 * (p * u ^ 2 + q * v ^ 2)) := by
     calc
       _ = (2 * ((p + u) / 2)) ^ 3 + (2 * ((p - u) / 2)) ^ 3 +
           (2 * ((q + v) / 2)) ^ 3 + (2 * ((q - v) / 2)) ^ 3 := by
-        dsimp [sumCubes, fromDifferences]
+        dsimp [q1, q35]
         ring
       _ = _ := by rw [ha, hb, hc, hd]; ring
   linarith only [h]
 
-private theorem abs_difference_parity (x y : ℤ) : |x - y| ≡ x + y [ZMOD 2] := by
+private theorem q37 (x y : ℤ) : |x - y| ≡ x + y [ZMOD 2] := by
   change |x-y| % 2 = (x+y) % 2
   rcases le_total y x with h | h
   · rw [abs_of_nonneg (sub_nonneg.mpr h)]
@@ -295,9 +295,9 @@ private theorem abs_difference_parity (x y : ℤ) : |x - y| ≡ x + y [ZMOD 2] :
   · rw [abs_of_nonpos (sub_nonpos.mpr h)]
     omega
 
-private theorem infinite_oriented_seed (x y z t : ℤ) (hp : 0 < x + y) (hq : z + t < 0)
+private theorem q38 (x y z t : ℤ) (hp : 0 < x + y) (hq : z + t < 0)
     (hn : ¬ IsSquare (-((x+y)*(z+t)))) (hne : x ≠ y ∨ z ≠ t) :
-    {v : Quadruple | sumCubes v = sumCubes (x,y,z,t)}.Infinite := by
+    {v : q0 | q1 v = q1 (x,y,z,t)}.Infinite := by
   let p := x + y
   let q := z + t
   let d := -(p*q)
@@ -327,7 +327,7 @@ private theorem infinite_oriented_seed (x y z t : ℤ) (hp : 0 < x + y) (hq : z 
   have hb2 : b ≡ 0 [ZMOD 2] := by change b % 2 = 0 % 2; dsimp [b]; omega
   let step (w : ℤ × ℤ) : ℤ × ℤ :=
     (a*w.1 + ((-q)*b)*w.2, a*w.2 + (p*b)*w.1)
-  let diffs (j : ℕ) := evolve step (|x-y|, |z-t|) j
+  let diffs (j : ℕ) := q34 step (|x-y|, |z-t|) j
   have hstep (j : ℕ) : diffs (j+1) = step (diffs j) := rfl
   have nonneg_at (j : ℕ) :
       0 ≤ (diffs j).1 ∧ 0 ≤ (diffs j).2 ∧ (0 < (diffs j).1 ∨ 0 < (diffs j).2) := by
@@ -361,7 +361,7 @@ private theorem infinite_oriented_seed (x y z t : ℤ) (hp : 0 < x + y) (hq : z 
       exact hl.trans_lt (lt_add_of_pos_right _ (by positivity))
   have parity (j : ℕ) : (diffs j).1 ≡ p [ZMOD 2] ∧ (diffs j).2 ≡ q [ZMOD 2] := by
     induction j with
-    | zero => exact ⟨abs_difference_parity _ _, abs_difference_parity _ _⟩
+    | zero => exact ⟨q37 _ _, q37 _ _⟩
     | succ j ih =>
         rw [hstep]
         dsimp only [step]
@@ -381,7 +381,7 @@ private theorem infinite_oriented_seed (x y z t : ℤ) (hp : 0 < x + y) (hq : z 
             dsimp only [step]
             ring
           _ = _ := by rw [hab, one_mul, ih]
-  let family (j : ℕ) := fromDifferences p q (diffs j).1 (diffs j).2
+  let family (j : ℕ) := q35 p q (diffs j).1 (diffs j).2
   have hx (j : ℕ) : 2 * (family j).1 = p + (diffs j).1 := by
     have h := (parity j).1
     change (diffs j).1 % 2 = p % 2 at h
@@ -397,33 +397,33 @@ private theorem infinite_oriented_seed (x y z t : ℤ) (hp : 0 < x + y) (hq : z 
     omega
   apply (Set.infinite_range_of_injective hinj).mono
   rintro _ ⟨j,rfl⟩
-  change sumCubes (family j) = sumCubes (x,y,z,t)
-  have h := differences_identity p q _ _ (parity j).1 (parity j).2
+  change q1 (family j) = q1 (x,y,z,t)
+  have h := q36 p q _ _ (parity j).1 (parity j).2
   rw [preserved] at h
-  have hseed : 4 * sumCubes (x,y,z,t) =
+  have hseed : 4 * q1 (x,y,z,t) =
       p ^ 3 + q ^ 3 + 3 * (p * |x-y| ^ 2 + q * |z-t| ^ 2) := by
     rw [sq_abs, sq_abs]
-    dsimp [sumCubes, p, q]
+    dsimp [q1, p, q]
     ring
-  change 4 * sumCubes (family j) = _ at h
+  change 4 * q1 (family j) = _ at h
   linarith only [h, hseed]
 
-private theorem infinite_from_seed (x y z t : ℤ)
+private theorem q39 (x y z t : ℤ)
     (hd : 0 < -((x+y)*(z+t))) (hn : ¬ IsSquare (-((x+y)*(z+t))))
     (hne : x ≠ y ∨ z ≠ t) :
-    {v : Quadruple | sumCubes v = sumCubes (x,y,z,t)}.Infinite := by
+    {v : q0 | q1 v = q1 (x,y,z,t)}.Infinite := by
   have hmul : (x+y)*(z+t) < 0 := neg_pos.mp hd
   rcases mul_neg_iff.mp hmul with ⟨h1,h2⟩ | ⟨h1,h2⟩
-  · exact infinite_oriented_seed x y z t h1 h2 hn hne
-  · have hs : sumCubes (z,t,x,y) = sumCubes (x,y,z,t) := by dsimp [sumCubes]; ring
+  · exact q38 x y z t h1 h2 hn hne
+  · have hs : q1 (z,t,x,y) = q1 (x,y,z,t) := by dsimp [q1]; ring
     rw [← hs]
-    apply infinite_oriented_seed z t x y h2 h1
+    apply q38 z t x y h2 h1
     · simpa only [mul_comm] using hn
     · exact hne.symm
 
 
 
-private theorem positive_quadratic (a b c x : ℤ) (ha : 0 < a) (hd : b^2 < 4*a*c) :
+private theorem q40 (a b c x : ℤ) (ha : 0 < a) (hd : b^2 < 4*a*c) :
     0 < a*x^2+b*x+c := by
   have he : 4*a*(a*x^2+b*x+c) = (2*a*x+b)^2 + (4*a*c-b^2) := by ring
   have hp : 0 < 4*a*(a*x^2+b*x+c) := by
@@ -432,7 +432,7 @@ private theorem positive_quadratic (a b c x : ℤ) (ha : 0 < a) (hd : b^2 < 4*a*
   by_contra! h
   exact (not_lt_of_ge (mul_nonpos_of_nonneg_of_nonpos (by positivity : 0 ≤ 4*a) h)) hp
 
-private theorem between_squares {D m : ℤ} (hm : 0 ≤ m) (hl : m^2 < D) (hu : D < (m+1)^2) :
+private theorem q41 {D m : ℤ} (hm : 0 ≤ m) (hl : m^2 < D) (hu : D < (m+1)^2) :
     ¬ IsSquare D := by
   rintro ⟨z,hz⟩
   have hs : |z|^2 = D := by rw [sq_abs, pow_two, ← hz]
@@ -443,22 +443,22 @@ private theorem between_squares {D m : ℤ} (hm : 0 ≤ m) (hl : m^2 < D) (hu : 
     have h := mul_self_le_mul_self (show 0 ≤ m+1 by omega) hh'
     nlinarith only [h, hs, hu]
 
-private theorem first_square_gap {D m w : ℤ} (he : D = m^2-w^2)
+private theorem q42 {D m w : ℤ} (he : D = m^2-w^2)
     (hn : w ≠ 0) (hs : w^2 < 2*m-1) : 0 < D ∧ ¬ IsSquare D := by
   have hm : 0 ≤ m-1 := by have h := sq_nonneg w; omega
   have hl : (m-1)^2 < D := by nlinarith only [he, hs]
   have hu : D < (m-1+1)^2 := by
     nlinarith only [he, sq_pos_of_ne_zero hn]
-  exact ⟨(sq_nonneg _).trans_lt hl, between_squares hm hl hu⟩
+  exact ⟨(sq_nonneg _).trans_lt hl, q41 hm hl hu⟩
 
-private theorem second_square_gap {D m w : ℤ} (he : D = m^2-w^2)
+private theorem q43 {D m w : ℤ} (he : D = m^2-w^2)
     (hl : 2*m-1 < w^2) (hu : w^2 < 4*m-4) : 0 < D ∧ ¬ IsSquare D := by
   have hm : 0 ≤ m-2 := by have h := sq_nonneg w; omega
   have hlo : (m-2)^2 < D := by nlinarith only [he, hu]
   have hup : D < (m-2+1)^2 := by nlinarith only [he, hl]
-  exact ⟨(sq_nonneg _).trans_lt hlo, between_squares hm hlo hup⟩
+  exact ⟨(sq_nonneg _).trans_lt hlo, q41 hm hlo hup⟩
 
-private theorem linear_residue (m : ℕ) (s a b c r : ℤ) (hd : (a*s+b) % m = 0)
+private theorem q44 (m : ℕ) (s a b c r : ℤ) (hd : (a*s+b) % m = 0)
     (hc : (c : ZMod m) * (a : ZMod m) = 1) (hr : (a : ZMod m)*r+b = 0) :
     (s : ZMod m) = r := by
   have h : ((a*s+b : ℤ) : ZMod m) = 0 := by
@@ -469,8 +469,8 @@ private theorem linear_residue (m : ℕ) (s a b c r : ℤ) (hd : (a*s+b) % m = 0
     add_right_cancel (h.trans hr.symm)
   have hscaled := congrArg (fun v : ZMod m => (c : ZMod m)*v) hmul
   simpa only [← mul_assoc, hc, one_mul] using hscaled
-private theorem exceptional_zero (s : ℤ) :
-    {v : Quadruple | sumCubes v = 54*s+2}.Infinite := by
+private theorem q45 (s : ℤ) :
+    {v : q0 | q1 v = 54*s+2}.Infinite := by
   let x := 29484*s^2+2211*s+43
   let y := 9828*s^2+485*s+4
   let z := -(29484*s^2+2157*s+41)
@@ -480,27 +480,27 @@ private theorem exceptional_zero (s : ℤ) :
   have hid : -((x+y)*(z+t)) = m^2-w^2 := by dsimp [x,y,z,t,m,w]; ring
   have hs : w^2 < 2*m-1 := by
     dsimp [w,m]
-    nlinarith only [positive_quadratic 31968 2368 45 s (by decide) (by decide)]
+    nlinarith only [q40 31968 2368 45 s (by decide) (by decide)]
   have hn : w ≠ 0 := by dsimp [w]; omega
-  have ⟨hp,hns⟩ := first_square_gap hid hn hs
+  have ⟨hp,hns⟩ := q42 hid hn hs
   have hxy : x ≠ y := by
-    have hpos := positive_quadratic 19656 1726 39 s (by decide) (by decide)
+    have hpos := q40 19656 1726 39 s (by decide) (by decide)
     dsimp [x,y]
     intro h
     nlinarith only [h, hpos]
-  have hsum : sumCubes (x,y,z,t) = 54*s+2 := by dsimp [sumCubes,x,y,z,t]; ring
+  have hsum : q1 (x,y,z,t) = 54*s+2 := by dsimp [q1,x,y,z,t]; ring
   rw [← hsum]
-  exact infinite_from_seed x y z t hp hns (Or.inl hxy)
+  exact q39 x y z t hp hns (Or.inl hxy)
 
-private theorem exceptional_one (s : ℤ) (hd : (54*s+20)%3323 = 0) :
-    {v : Quadruple | sumCubes v = 54*s+20}.Infinite := by
+private theorem q46 (s : ℤ) (hd : (54*s+20)%3323 = 0) :
+    {v : q0 | q1 v = 54*s+20}.Infinite := by
   let x := 3*s-11
   let y := s+2
   let z := -3*s+10
   let t := -s+7
   let m := |4*s-13|
   have hsr : (s : ZMod 3323) = 615 :=
-    linear_residue 3323 s 54 20 800 615 hd (by decide) (by decide)
+    q44 3323 s 54 20 800 615 hd (by decide) (by decide)
   have hs : s % 3323 = 615 := (ZMod.intCast_eq_intCast_iff' s 615 3323).mp hsr
   have hm : 9 ≤ m := by
     dsimp only [m]
@@ -513,21 +513,21 @@ private theorem exceptional_one (s : ℤ) (hd : (54*s+20)%3323 = 0) :
     dsimp only [m,x,y,z,t]
     rw [sq_abs]
     ring
-  have ⟨hp,hns⟩ := first_square_gap hid (by decide) (by omega)
+  have ⟨hp,hns⟩ := q42 hid (by decide) (by omega)
   have hxy : x ≠ y := by dsimp [x,y]; omega
-  have hsum : sumCubes (x,y,z,t) = 54*s+20 := by dsimp [sumCubes,x,y,z,t]; ring
+  have hsum : q1 (x,y,z,t) = 54*s+20 := by dsimp [q1,x,y,z,t]; ring
   rw [← hsum]
-  exact infinite_from_seed x y z t hp hns (Or.inl hxy)
+  exact q39 x y z t hp hns (Or.inl hxy)
 
-private theorem exceptional_five (s : ℤ) (hd : (216*s+92)%3323 = 0) :
-    {v : Quadruple | sumCubes v = 216*s+92}.Infinite := by
+private theorem q47 (s : ℤ) (hd : (216*s+92)%3323 = 0) :
+    {v : q0 | q1 v = 216*s+92}.Infinite := by
   let x := 3*s-164
   let y := -s+71
   let z := -3*s+160
   let t := s-35
   let m := |2*s-109|
   have hsr : (s : ZMod 3323) = 1538 :=
-    linear_residue 3323 s 216 92 200 1538 hd (by decide) (by decide)
+    q44 3323 s 216 92 200 1538 hd (by decide) (by decide)
   have hs : s % 3323 = 1538 := (ZMod.intCast_eq_intCast_iff' s 1538 3323).mp hsr
   have hm : 129 ≤ m := by
     dsimp only [m]
@@ -540,14 +540,14 @@ private theorem exceptional_five (s : ℤ) (hd : (216*s+92)%3323 = 0) :
     dsimp only [m,x,y,z,t]
     rw [sq_abs]
     ring
-  have ⟨hp,hns⟩ := first_square_gap hid (by decide) (by omega)
+  have ⟨hp,hns⟩ := q42 hid (by decide) (by omega)
   have hxy : x ≠ y := by dsimp [x,y]; omega
-  have hsum : sumCubes (x,y,z,t) = 216*s+92 := by dsimp [sumCubes,x,y,z,t]; ring
+  have hsum : q1 (x,y,z,t) = 216*s+92 := by dsimp [q1,x,y,z,t]; ring
   rw [← hsum]
-  exact infinite_from_seed x y z t hp hns (Or.inl hxy)
+  exact q39 x y z t hp hns (Or.inl hxy)
 
-private theorem exceptional_eleven (s : ℤ) :
-    {v : Quadruple | sumCubes v = 216*s-16}.Infinite := by
+private theorem q48 (s : ℤ) :
+    {v : q0 | q1 v = 216*s-16}.Infinite := by
   let x := 14742*s^2-2157*s+82
   let y := 4914*s^2-971*s+44
   let z := -(14742*s^2-2211*s+86)
@@ -563,19 +563,19 @@ private theorem exceptional_eleven (s : ℤ) :
     · nlinarith only [sq_nonneg s, (show s ≤ 0 by omega)]
   have hu : w^2 < 4*m-4 := by
     dsimp [w,m]
-    nlinarith only [positive_quadratic 31968 (-4736) 180 s (by decide) (by decide)]
-  have ⟨hp,hns⟩ := second_square_gap hid hl hu
+    nlinarith only [q40 31968 (-4736) 180 s (by decide) (by decide)]
+  have ⟨hp,hns⟩ := q43 hid hl hu
   have hxy : x ≠ y := by
-    have hpos := positive_quadratic 9828 (-1186) 38 s (by decide) (by decide)
+    have hpos := q40 9828 (-1186) 38 s (by decide) (by decide)
     dsimp [x,y]
     intro h
     nlinarith only [h,hpos]
-  have hsum : sumCubes (x,y,z,t) = 216*s-16 := by dsimp [sumCubes,x,y,z,t]; ring
+  have hsum : q1 (x,y,z,t) = 216*s-16 := by dsimp [q1,x,y,z,t]; ring
   rw [← hsum]
-  exact infinite_from_seed x y z t hp hns (Or.inl hxy)
+  exact q39 x y z t hp hns (Or.inl hxy)
 
-private theorem exceptional_two (s : ℤ) :
-    {v : Quadruple | sumCubes v = 3323*(108*s+46)}.Infinite := by
+private theorem q49 (s : ℤ) :
+    {v : q0 | q1 v = 3323*(108*s+46)}.Infinite := by
   let x := 29484*s^2+25143*s+5731
   let y := 9828*s^2+8129*s+1802
   let z := -(29484*s^2+25089*s+5708)
@@ -585,47 +585,47 @@ private theorem exceptional_two (s : ℤ) :
   have hid : -((x+y)*(z+t)) = m^2-w^2 := by dsimp [x,y,z,t,m,w]; ring
   have hs : w^2 < 2*m-1 := by
     dsimp [w,m]
-    nlinarith only [positive_quadratic 31968 27232 6785 s (by decide) (by decide)]
+    nlinarith only [q40 31968 27232 6785 s (by decide) (by decide)]
   have hn : w ≠ 0 := by dsimp [w]; omega
-  have ⟨hp,hns⟩ := first_square_gap hid hn hs
+  have ⟨hp,hns⟩ := q42 hid hn hs
   have hxy : x ≠ y := by
-    have hpos := positive_quadratic 19656 17014 3929 s (by decide) (by decide)
+    have hpos := q40 19656 17014 3929 s (by decide) (by decide)
     dsimp [x,y]
     intro h
     nlinarith only [h,hpos]
-  have hsum : sumCubes (x,y,z,t) = 3323*(108*s+46) := by
-    dsimp [sumCubes,x,y,z,t]
+  have hsum : q1 (x,y,z,t) = 3323*(108*s+46) := by
+    dsimp [q1,x,y,z,t]
     ring
   rw [← hsum]
-  exact infinite_from_seed x y z t hp hns (Or.inl hxy)
+  exact q39 x y z t hp hns (Or.inl hxy)
 
-private theorem last_residue (k : ℤ) (h0 : k%3 ≠ 0) (h1 : k%3 ≠ 1)
+private theorem q50 (k : ℤ) (h0 : k%3 ≠ 0) (h1 : k%3 ≠ 1)
     (h5 : k%12 ≠ 5) (h11 : k%12 ≠ 11) : k%6 = 2 := by
   have h3 := Int.emod_emod_of_dvd k (show (3 : ℤ) ∣ 12 from ⟨4, rfl⟩)
   have h6 := Int.emod_emod_of_dvd k (show (6 : ℤ) ∣ 12 from ⟨2, rfl⟩)
   omega
 
-private theorem infinite_exceptional (k : ℤ) (hD : (18*k+2)%3323 = 0) :
-    {v : Quadruple | sumCubes v = 18*k+2}.Infinite := by
+private theorem q51 (k : ℤ) (hD : (18*k+2)%3323 = 0) :
+    {v : q0 | q1 v = 18*k+2}.Infinite := by
   have h3 := Int.emod_add_mul_ediv k 3
   have h12 := Int.emod_add_mul_ediv k 12
   by_cases h0 : k%3 = 0
   · have he : 18*k+2 = 54*(k/3)+2 := by linarith only [h0,h3]
     rw [he]
-    exact exceptional_zero (k/3)
+    exact q45 (k/3)
   by_cases h1 : k%3 = 1
   · have he : 18*k+2 = 54*(k/3)+20 := by linarith only [h1,h3]
     rw [he] at hD ⊢
-    exact exceptional_one (k/3) hD
+    exact q46 (k/3) hD
   by_cases h5 : k%12 = 5
   · have he : 18*k+2 = 216*(k/12)+92 := by linarith only [h5,h12]
     rw [he] at hD ⊢
-    exact exceptional_five (k/12) hD
+    exact q47 (k/12) hD
   by_cases h11 : k%12 = 11
   · have he : 18*k+2 = 216*(k/12+1)-16 := by linarith only [h11,h12]
     rw [he]
-    exact exceptional_eleven (k/12+1)
-  have h2 := last_residue k h0 h1 h5 h11
+    exact q48 (k/12+1)
+  have h2 := q50 k h0 h1 h5 h11
   have h6 := Int.emod_add_mul_ediv k 6
   have hform : 18*k+2 = 38+108*(k/6) := by linarith only [h2,h6]
   have h38 : (18*k+2) % 108 = 38 := by
@@ -640,16 +640,16 @@ private theorem infinite_exceptional (k : ℤ) (hD : (18*k+2)%3323 = 0) :
     rw [← hq]
     exact (Int.emod_eq_emod_iff_emod_sub_eq_zero).mp h38
   have hc : (q : ZMod 108) = 46 :=
-    linear_residue 108 q 3323 (-38) 95 46 hdiv (by decide) (by decide)
+    q44 108 q 3323 (-38) 95 46 hdiv (by decide) (by decide)
   have hcongr : q % 108 = 46 := (ZMod.intCast_eq_intCast_iff' q 46 108).mp hc
   have h108 := Int.emod_add_mul_ediv q 108
   have he : 18*k+2 = 3323*(108*(q/108)+46) := by linarith only [hq,hcongr,h108]
   rw [he]
-  exact exceptional_two (q/108)
+  exact q49 (q/108)
 
 theorem OMA.solution : OMA.R_mo_289554_R1.H2 := by
   intro N hN
-  change {v : Quadruple | sumCubes v = N}.Infinite
+  change {v : q0 | q1 v = N}.Infinite
   by_cases hD : N % 3323 = 0
   · let k := N / 18
     have hNk : N = 18*k+2 := by
@@ -657,5 +657,5 @@ theorem OMA.solution : OMA.R_mo_289554_R1.H2 := by
       rw [hN, add_comm] at h
       exact h.symm
     rw [hNk] at hD ⊢
-    exact infinite_exceptional k hD
-  · exact infinite_nonexceptional N hN hD
+    exact q51 k hD
+  · exact q33 N hN hD

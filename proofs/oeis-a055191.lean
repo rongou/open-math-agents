@@ -11,28 +11,26 @@ elements of `xs` are strictly positive. By induction on `n`, every element of `s
 positive, so `0 ∉ stage n` for every `n`.
 -/
 
-namespace OeisA055191Disproof
-
 open OMA.S_oeis_a055191
 
-private lemma stage_pos (n : ℕ) : ∀ y ∈ stage n, 0 < y := by
+private lemma a (n : ℕ) : ∀ y ∈ stage n, 0 < y := by
   induction n with
   | zero =>
-    intro y hy
-    simp only [stage, List.mem_singleton] at hy
+    intro y d
+    simp only [stage, List.mem_singleton] at d
     omega
-  | succ n ih =>
-    intro y hy
+  | succ n b =>
+    intro y d
     simp only [stage, List.mem_append, nextSegment, List.mem_flatMap, List.mem_cons,
-      List.not_mem_nil, or_false] at hy
-    rcases hy with hy | ⟨x, hx, rfl | rfl⟩
-    · exact ih y hy
-    · exact List.count_pos_iff.mpr (List.mem_eraseDups.mp hx)
-    · exact ih y (List.mem_eraseDups.mp hx)
+      List.not_mem_nil, or_false] at d
+    rcases d with d | ⟨x, e, rfl | rfl⟩
+    · exact b y d
+    · exact List.count_pos_iff.mpr (List.mem_eraseDups.mp e)
+    · exact b y (List.mem_eraseDups.mp e)
 
-end OeisA055191Disproof
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a055191.main) := by
   intro h
-  obtain ⟨n, hn⟩ := h 0
-  exact Nat.lt_irrefl 0 (OeisA055191Disproof.stage_pos n 0 hn)
+  obtain ⟨n, c⟩ := h 0
+  exact Nat.lt_irrefl 0 (a n 0 c)
+

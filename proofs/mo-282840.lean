@@ -1,87 +1,70 @@
 import OMAStatements.S_mo_282840
-import Mathlib.Analysis.Matrix.Spectrum
-import Mathlib.Analysis.SpecialFunctions.Complex.Log
-import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Tactic
+import Mathlib
+-- Credit: @Oceanswave
+-- Diagonalize the Hermitian generator, then compare its real eigenvalues
+-- with the arguments of the unitary phases modulo full turns.
+open OMA.S_mo_282840 Matrix Complex
 
-open Matrix
-open OMA.S_mo_282840
+private lemma phase {z : ℂ} (hz : ‖z‖ = 1) (k : ℤ) :
+    exp (((z.arg + 2*Real.pi*(k:ℝ) : ℝ):ℂ)*I) = z := by
+  have h : exp ((z.arg : ℂ)*I) = z := by
+    simpa [hz] using norm_mul_exp_arg_mul_I z
+  exact (exp_eq_exp_iff_exists_int.mpr ⟨k,by push_cast; ring⟩).trans h
 
-namespace MatrixLogarithm
-
-noncomputable def phase (x : ℝ) : ℂ := Complex.exp ((x : ℂ) * Complex.I)
-
-lemma splitPhase (x : ℝ) :
-    ∃ k : ℤ, x = (phase x).arg + 2 * Real.pi * k := by
-  refine ⟨toIocDiv Real.two_pi_pos (-Real.pi) x, ?_⟩
-  rw [phase, Complex.arg_exp_mul_I, toIocMod]
-  simp only [zsmul_eq_mul]
-  ring
-
-lemma joinPhase (z : ℂ) (hz : ‖z‖ = 1) (k : ℤ) :
-    phase (z.arg + 2 * Real.pi * k) = z := by
-  have hb : Complex.exp ((z.arg : ℂ) * Complex.I) = z := by
-    simpa [hz] using Complex.norm_mul_exp_arg_mul_I z
-  calc
-    _ = Complex.exp ((z.arg : ℂ) * Complex.I) := by
-      apply Complex.exp_eq_exp_iff_exists_int.mpr
-      refine ⟨k, ?_⟩
-      push_cast
-      ring
-    _ = z := hb
-
-lemma expSpectrum {n : ℕ} (Q : Mat n) (hq : Q.conjTranspose * Q = 1) (x : Fin n → ℝ) :
-    NormedSpace.exp (Complex.I • (Q * diagonal (fun j => (x j : ℂ)) * Q.conjTranspose)) =
-      Q * diagonal (fun j => phase (x j)) * Q.conjTranspose := by
-  have hunit : IsUnit Q := (isUnit_of_mul_isUnit_right (hq ▸ isUnit_one))
-  rw [← smul_mul_assoc, ← mul_smul_comm, ← diagonal_smul, ← Matrix.inv_eq_left_inv hq,
-      Matrix.exp_conj _ _ hunit, Matrix.exp_diagonal]
+private lemma conjugate_exp {n} (Q : Mat n) (hq : Qᴴ * Q = 1) (t : Fin n → ℝ) :
+    NormedSpace.exp (I • (Q * diagonal (fun j => (t j:ℂ)) * Qᴴ)) =
+    Q * diagonal (fun j => exp ((t j:ℂ)*I)) * Qᴴ := by
+  have qu : IsUnit Q := isUnit_iff_exists_inv'.mpr ⟨_,hq⟩
+  have eq : I • (Q * diagonal (fun j => (t j:ℂ)) * Qᴴ) =
+      Q * diagonal (fun j => I * (t j:ℂ)) * Qᴴ := by
+    rw [← Matrix.smul_mul,← Matrix.mul_smul,← diagonal_smul]
+    rfl
+  rw [eq,← Matrix.inv_eq_left_inv hq,Matrix.exp_conj _ _ qu,Matrix.exp_diagonal]
   congr 2
   congr 1
   funext j
-  simp [phase, NormedSpace.exp_eq_tsum_rat, Complex.exp_eq_exp_ℂ, mul_comm]
-
-lemma diagNorm {n : ℕ} (Q U : Mat n) (z : Fin n → ℂ)
-    (hq : Q.conjTranspose * Q = 1) (hu : U.conjTranspose * U = 1)
-    (he : U = Q * diagonal z * Q.conjTranspose) (j : Fin n) : ‖z j‖ = 1 := by
-  let V : unitary (Mat n) := ⟨Q, hq, mul_eq_one_comm.mp hq⟩
-  let e := Unitary.conjStarAlgAut ℂ (Mat n) V
-  have he' : U = e (diagonal z) := he
-  have hD : star (diagonal z) * diagonal z = 1 := by
-    apply e.injective
-    change e (star (diagonal z) * diagonal z) = e 1
-    rw [map_mul, map_star, ← he', map_one]
-    exact hu
-  change (diagonal z).conjTranspose * diagonal z = 1 at hD
-
-  have h := congrArg (fun A : Mat n => ‖A j j‖) hD
-  simp [Matrix.mul_apply, Matrix.diagonal_apply] at h
-  nlinarith [norm_nonneg (z j)]
-
-end MatrixLogarithm
-
-open MatrixLogarithm
+  simp [mul_comm,Complex.exp_eq_exp_ℂ]
 
 theorem OMA.solution : type_of% @OMA.S_mo_282840.main := by
-  classical
-  intro n m U g hu hg
+  intro n m U g hU hg
   constructor
-  · rintro ⟨c, hc⟩
-    let A := ∑ j, (c j : ℂ) • g j
+  · rintro ⟨c,hc⟩
+    let A := ∑ j, (c j:ℂ) • g j
     have ha : A.IsHermitian := by
-      change (∑ j, (c j : ℂ) • g j).conjTranspose = _
-      simp [A, Matrix.conjTranspose_sum, Matrix.conjTranspose_smul, (hg _).eq]
+      change (∑ j, (c j:ℂ) • g j)ᴴ = _
+      simp [A,conjTranspose_sum,conjTranspose_smul,(hg _).eq]
     let Q : Mat n := ha.eigenvectorUnitary
-    let x := ha.eigenvalues
-    have hq : Q.conjTranspose * Q = 1 := Unitary.coe_star_mul_self ha.eigenvectorUnitary
-    have hs : A = Q * diagonal (fun j => (x j : ℂ)) * Q.conjTranspose := ha.spectral_theorem
-    choose k hk using fun j => splitPhase (x j)
-    refine ⟨Q, fun j => phase (x j), k, c, hq, ?_, ?_⟩
-    · change NormedSpace.exp (Complex.I • A) = U at hc
-      rw [← hc, hs, expSpectrum Q hq]
-    · change A = _
-      simpa only [← hk] using hs
-  · rintro ⟨Q, z, k, c, hq, he, hs⟩
-    refine ⟨c, ?_⟩
-    rw [hs, expSpectrum Q hq]
-    simpa only [joinPhase _ (diagNorm Q U z hq hu he _) _] using he.symm
+    let t := ha.eigenvalues
+    have hq : Qᴴ*Q=1 := (Matrix.mem_unitaryGroup_iff').mp ha.eigenvectorUnitary.prop
+    have spec : A = Q * diagonal (fun j => (t j:ℂ)) * Qᴴ := ha.spectral_theorem
+    let z := fun j => exp ((t j : ℂ)*I)
+    -- The canonical reduction to (-π,π] gives the branch integer directly.
+    let k (j) := toIocDiv Real.two_pi_pos (-Real.pi) (t j)
+    have hk (j) : t j = (z j).arg + 2*Real.pi*(k j:ℝ) := by
+      change t j = (exp ((t j : ℂ)*I)).arg + _
+      rw [arg_exp_mul_I, toIocMod]
+      simp only [k,zsmul_eq_mul]
+      ring
+    refine ⟨Q,z,k,c,hq,?_,?_⟩
+    · change NormedSpace.exp (I • A) = U at hc
+      rw [← hc,spec]
+      exact conjugate_exp Q hq t
+    · simpa only [← hk] using spec
+  · rintro ⟨Q,z,k,c,hq,hz,ha⟩
+    have Qunit : Q ∈ Matrix.unitaryGroup (Fin n) ℂ := Matrix.mem_unitaryGroup_iff'.mpr hq
+    have hu : U ∈ Matrix.unitaryGroup (Fin n) ℂ := Matrix.mem_unitaryGroup_iff'.mpr hU
+    have dunit : diagonal z ∈ Matrix.unitaryGroup (Fin n) ℂ := by
+      have h := mul_mem (mul_mem (Unitary.star_mem Qunit) hu) Qunit
+      change Qᴴ * U * Q ∈ Matrix.unitaryGroup (Fin n) ℂ at h
+      rw [hz,← Matrix.mul_assoc Qᴴ,← Matrix.mul_assoc Qᴴ,hq,Matrix.one_mul,Matrix.mul_assoc,hq,Matrix.mul_one] at h
+      exact h
+    have modulus (j) : ‖z j‖ = 1 := by
+      have e := congrArg (fun M : Mat n => M j j) (Matrix.mem_unitaryGroup_iff'.mp dunit)
+      change ((diagonal z)ᴴ * diagonal z) j j = _ at e
+      simp [Matrix.conjTranspose, diagonal_transpose, diagonal_map] at e
+      have sq := congrArg norm e
+      simp at sq
+      nlinarith [norm_nonneg (z j)]
+    refine ⟨c,?_⟩
+    rw [ha,conjugate_exp Q hq,hz]
+    simp only [phase (modulus _) _]

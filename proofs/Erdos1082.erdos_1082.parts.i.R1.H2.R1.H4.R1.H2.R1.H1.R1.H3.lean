@@ -250,7 +250,7 @@ lemma injective_colorCode : Function.Injective colorCode := by
   · exact h7
   · exact h8
   · exact h9
-private lemma base_0001011210 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -4*x - y + (4:ℝ)=0) (g2 : 2 - 6*x=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : 4*x - (1:ℝ)≠0) (_n13 : 4*x - (1:ℝ)≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001011210 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -4*x - y + (4:ℝ)=0) (g2 : 2 - 6*x=0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x + y/4 - (1:ℝ)=0 := by linear_combination (-1/4)*g1
   have h3 : x - 1/(3:ℝ)=0 := by linear_combination (-1/6)*g2
@@ -262,7 +262,7 @@ private lemma base_0001011210 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001011212 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -4*x + 2*y + (1:ℝ)=0) (g2 : 2 - 6*x=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : 4*x - (1:ℝ)≠0) (_n13 : 4*x*y - y^2≠0) (_n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001011212 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -4*x + 2*y + (1:ℝ)=0) (g2 : 2 - 6*x=0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x - y/2 - 1/(4:ℝ)=0 := by linear_combination (-1/4)*g1
   have h3 : x - 1/(3:ℝ)=0 := by linear_combination (-1/6)*g2
@@ -282,53 +282,6 @@ private lemma shape_0001011210 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,1,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x x x x x x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001011212 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,1,2,1,2] x y) : False := by
   apply base_0001011212 x y
   · have hg : gram 1 1 1 1 x y 1 x y 0=0 := ha.2.2.1
@@ -337,53 +290,7 @@ private lemma shape_0001011212 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,1,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x x x x x x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-private lemma base_0001011220 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : x^2 - 3*x*y - 2*x + 2*y^2 - 3*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : 4*x - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0001011220 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : x^2 - 3*x*y - 2*x + 2*y^2 - 3*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g2
   have h3 : (1:ℝ)=0 := by linear_combination (x^2/9 + x/9 - y^2/9 + y/3 - 8/9)*h1 + (x^2/9 + x*y/9 - 2*x/9 - y/9 + 4/9)*g1 + (-2*x^2/9 - x*y/9 + x/9 + y^2/9 - 2*y/9 + 1/9)*h2
@@ -393,7 +300,7 @@ private lemma base_0001011220 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001011221 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : x^2 - 3*x*y + x + 2*y^2 - 3*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : 3*x^2≠0) (_n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001011221 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : x^2 - 3*x*y + x + 2*y^2 - 3*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g2
   have h3 : (1:ℝ)=0 := by linear_combination (-4*x*y^2/27 + 4*x*y/9 - x/3 + 4*y^3/27 - 8*y^2/27 + 5*y/3 - 11/3)*h1 + (-4*x*y^2/27 + 4*x*y/9 - x/3 - 8*y^2/27 + 8*y/9 + 2/3)*g1 + (8*x*y^2/27 - 8*x*y/9 + 2*x/3 - 4*y^3/27 + 28*y^2/27 - 35*y/9 + 4)*h2
@@ -403,7 +310,7 @@ private lemma base_0001011221 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001011222 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : x^2 - 3*x*y - 2*x + 2*y^2 + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : 4*x*y - y^2≠0) (n14 : 3*y^2≠0) : False := by
+private lemma base_0001011222 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : x^2 - 3*x*y - 2*x + 2*y^2 + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (n2 : x - (1:ℝ)≠0) (n14 : 3*y^2≠0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g2
   have h3 : x^2 - 2*x - 3*y + (1:ℝ)=0 := by linear_combination (1)*h1 + (-1)*g1 + (1)*h2
@@ -429,7 +336,7 @@ private lemma base_0001011222 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001012120 (x y : ℝ) (g0 : 2*x^2 - 8*x + (2:ℝ)=0) (g1 : -2*x^2 + 2*x*y - x - 4*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -x^2 + 4*x≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : 4*x - (1:ℝ)≠0) (_n12 : 4*y - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001012120 (x y : ℝ) (g0 : 2*x^2 - 8*x + (2:ℝ)=0) (g1 : -2*x^2 + 2*x*y - x - 4*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) : False := by
   have h1 : x^2 - 4*x + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - x*y + x/2 + 2*y - (2:ℝ)=0 := by linear_combination (-1/2)*g1
   have h3 : x^2 - 2*x*y - x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -441,7 +348,7 @@ private lemma base_0001012120 (x y : ℝ) (g0 : 2*x^2 - 8*x + (2:ℝ)=0) (g1 : -
 
 
 
-private lemma base_0001012121 (x y : ℝ) (g0 : 2*x^2 - 8*x + (2:ℝ)=0) (g1 : -2*x^2 + 2*x*y + 2*x - 4*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -x^2 + 4*x≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : 4*x - (1:ℝ)≠0) (_n12 : 4*y - (1:ℝ)≠0) (_n13 : 4*x*y - y^2≠0) (_n14 : 4*x*y - y^2≠0) : False := by
+private lemma base_0001012121 (x y : ℝ) (g0 : 2*x^2 - 8*x + (2:ℝ)=0) (g1 : -2*x^2 + 2*x*y + 2*x - 4*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) : False := by
   have h1 : x^2 - 4*x + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - x*y - x + 2*y - 1/(2:ℝ)=0 := by linear_combination (-1/2)*g1
   have h3 : x^2 - 2*x*y - x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -453,7 +360,7 @@ private lemma base_0001012121 (x y : ℝ) (g0 : 2*x^2 - 8*x + (2:ℝ)=0) (g1 : -
 
 
 
-private lemma base_0001012122 (x y : ℝ) (g0 : 2*x^2 - 8*x + (2:ℝ)=0) (g1 : -2*x^2 + 2*x*y - x - y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -x^2 + 4*x≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : 4*x - (1:ℝ)≠0) (_n12 : 4*y - (1:ℝ)≠0) (_n13 : -x^2 + 4*x*y≠0) (_n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001012122 (x y : ℝ) (g0 : 2*x^2 - 8*x + (2:ℝ)=0) (g1 : -2*x^2 + 2*x*y - x - y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) : False := by
   have h1 : x^2 - 4*x + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - x*y + x/2 + y/2 - 1/(2:ℝ)=0 := by linear_combination (-1/2)*g1
   have h3 : x^2 - 2*x*y - x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -465,7 +372,7 @@ private lemma base_0001012122 (x y : ℝ) (g0 : 2*x^2 - 8*x + (2:ℝ)=0) (g1 : -
 
 
 
-private lemma base_0001012200 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -x^2 + x*y - x - y^2 - y + (2:ℝ)=0) (g2 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -y^2 + 4*y≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n14 : -y^2 + 4*y≠0) : False := by
+private lemma base_0001012200 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -x^2 + x*y - x - y^2 - y + (2:ℝ)=0) (g2 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (n3 : y - (1:ℝ)≠0) (n14 : -y^2 + 4*y≠0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - x*y + x + y^2 + y - (2:ℝ)=0 := by linear_combination (-1)*g1
   have h3 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -489,7 +396,7 @@ private lemma base_0001012200 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001012201 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -x^2 + x*y + 2*x - y^2 - y - (1:ℝ)=0) (g2 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -y^2 + 4*y≠0) (n13 : 4*x*y - y^2≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001012201 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -x^2 + x*y + 2*x - y^2 - y - (1:ℝ)=0) (g2 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (n2 : x - (1:ℝ)≠0) (n13 : 4*x*y - y^2≠0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - x*y - 2*x + y^2 + y + (1:ℝ)=0 := by linear_combination (-1)*g1
   have h3 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -514,7 +421,7 @@ private lemma base_0001012201 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001012210 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -2*x^2 + 3*x*y - 2*x - y^2 - 3*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001012210 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -2*x^2 + 3*x*y - 2*x - y^2 - 3*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (n2 : x - (1:ℝ)≠0) (n8 : -y^2 + 4*y≠0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - 3*x*y/2 + x + y^2/2 + 3*y/2 - (2:ℝ)=0 := by linear_combination (-1/2)*g1
   have h3 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -539,7 +446,7 @@ private lemma base_0001012210 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001012211 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -2*x^2 + 3*x*y + x - y^2 - 3*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : 4*x*y - y^2≠0) (n14 : 4*x*y - y^2≠0) : False := by
+private lemma base_0001012211 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -2*x^2 + 3*x*y + x - y^2 - 3*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (n2 : x - (1:ℝ)≠0) (n14 : 4*x*y - y^2≠0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - 3*x*y/2 - x/2 + y^2/2 + 3*y/2 - 1/(2:ℝ)=0 := by linear_combination (-1/2)*g1
   have h3 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -564,7 +471,7 @@ private lemma base_0001012211 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001012212 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -2*x^2 + 3*x*y - 2*x - y^2 + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : -x^2 + 4*x*y≠0) (_n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001012212 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -2*x^2 + 3*x*y - 2*x - y^2 + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - 3*x*y/2 + x + y^2/2 - 1/(2:ℝ)=0 := by linear_combination (-1/2)*g1
   have h3 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -576,7 +483,7 @@ private lemma base_0001012212 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001012220 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -x^2 + y^2 - 5*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n10 : -x^2 + 4*x≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : 4*y - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0001012220 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -x^2 + y^2 - 5*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (n3 : y - (1:ℝ)≠0) (n10 : -x^2 + 4*x≠0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - y^2 + 5*y - (4:ℝ)=0 := by linear_combination (-1)*g1
   have h3 : x^2 - 2*x*y - x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -601,7 +508,7 @@ private lemma base_0001012220 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001012221 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -x^2 + 3*x + y^2 - 5*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : 4*y - (1:ℝ)≠0) (_n13 : 4*x*y - y^2≠0) (_n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001012221 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -x^2 + 3*x + y^2 - 5*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - 3*x - y^2 + 5*y - (1:ℝ)=0 := by linear_combination (-1)*g1
   have h3 : x^2 - 2*x*y - x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -612,7 +519,7 @@ private lemma base_0001012221 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001012222 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -x^2 + y^2 - 2*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : 4*y - (1:ℝ)≠0) (n13 : -x^2 + 4*x*y≠0) (_n14 : 3*y^2≠0) : False := by
+private lemma base_0001012222 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : -x^2 + y^2 - 2*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (n3 : y - (1:ℝ)≠0) (n13 : -x^2 + 4*x*y≠0) : False := by
   have h1 : x^2 - x*y - 2*x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - y^2 + 2*y - (1:ℝ)=0 := by linear_combination (-1)*g1
   have h3 : x^2 - 2*x*y - x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -637,7 +544,7 @@ private lemma base_0001012222 (x y : ℝ) (g0 : 2*x^2 - 2*x*y - 4*x + 2*y^2 - 4*
 
 
 
-private lemma base_0001020210 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -x*y - x - y + (2:ℝ)=0) (g2 : 2*x^2 - 8*x + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : 4*y - (1:ℝ)≠0) (_n12 : -x^2 + 4*x≠0) (_n13 : -y^2 + 4*y≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001020210 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -x*y - x - y + (2:ℝ)=0) (g2 : 2*x^2 - 8*x + (2:ℝ)=0) : False := by
   have h1 : y^2 - 4*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x*y + x + y - (2:ℝ)=0 := by linear_combination (-1)*g1
   have h3 : x^2 - 4*x + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -648,7 +555,7 @@ private lemma base_0001020210 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -
 
 
 
-private lemma base_0001020211 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -x*y + 2*x - y - (1:ℝ)=0) (g2 : 2*x^2 - 8*x + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : 4*y - (1:ℝ)≠0) (_n12 : -x^2 + 4*x≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : 4*x*y - y^2≠0) : False := by
+private lemma base_0001020211 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -x*y + 2*x - y - (1:ℝ)=0) (g2 : 2*x^2 - 8*x + (2:ℝ)=0) : False := by
   have h1 : y^2 - 4*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x*y - 2*x + y + (1:ℝ)=0 := by linear_combination (-1)*g1
   have h3 : x^2 - 4*x + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -659,7 +566,7 @@ private lemma base_0001020211 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -
 
 
 
-private lemma base_0001021210 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -3*x - 2*y + (4:ℝ)=0) (g2 : 2 - 6*x=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : 4*y - (1:ℝ)≠0) (_n12 : 4*x - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001021210 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -3*x - 2*y + (4:ℝ)=0) (g2 : 2 - 6*x=0) : False := by
   have h1 : y^2 - 4*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x + 2*y/3 - 4/(3:ℝ)=0 := by linear_combination (-1/3)*g1
   have h3 : x - 1/(3:ℝ)=0 := by linear_combination (-1/6)*g2
@@ -671,7 +578,7 @@ private lemma base_0001021210 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -
 
 
 
-private lemma base_0001021212 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -3*x + y + (1:ℝ)=0) (g2 : 2 - 6*x=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : 4*y - (1:ℝ)≠0) (_n12 : 4*x - (1:ℝ)≠0) (_n13 : -x^2 + 4*x*y≠0) (_n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001021212 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -3*x + y + (1:ℝ)=0) (g2 : 2 - 6*x=0) : False := by
   have h1 : y^2 - 4*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x - y/3 - 1/(3:ℝ)=0 := by linear_combination (-1/3)*g1
   have h3 : x - 1/(3:ℝ)=0 := by linear_combination (-1/6)*g2
@@ -691,53 +598,6 @@ private lemma shape_0001011220 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,1,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x x y x x y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001011221 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,1,2,2,1] x y) : False := by
   apply base_0001011221 x y
   · have hg : gram 1 1 1 1 x y 1 x y 0=0 := ha.2.2.1
@@ -746,53 +606,6 @@ private lemma shape_0001011221 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,1,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x x y x x y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001011222 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,1,2,2,2] x y) : False := by
   apply base_0001011222 x y
   · have hg : gram 1 1 1 1 x y 1 x y 0=0 := ha.2.2.1
@@ -801,47 +614,7 @@ private lemma shape_0001011222 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,1,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x x y x x y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
   · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area y y y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -856,53 +629,6 @@ private lemma shape_0001012120 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,1,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001012121 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,1,2,1] x y) : False := by
   apply base_0001012121 x y
   · have hg : gram 1 1 1 1 x x 1 x x 0=0 := ha.2.2.1
@@ -911,53 +637,6 @@ private lemma shape_0001012121 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,1,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001012122 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,1,2,2] x y) : False := by
   apply base_0001012122 x y
   · have hg : gram 1 1 1 1 x x 1 x x 0=0 := ha.2.2.1
@@ -966,53 +645,6 @@ private lemma shape_0001012122 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,1,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001012200 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,0,0] x y) : False := by
   apply base_0001012200 x y
   · have hg : gram 1 1 1 1 x y 1 x y 0=0 := ha.2.2.1
@@ -1021,47 +653,7 @@ private lemma shape_0001012200 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y 1 x y 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
   · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area y 1 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -1076,53 +668,11 @@ private lemma shape_0001012201 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y 1 x y 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
   · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x y x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001012210 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,1,0] x y) : False := by
   apply base_0001012210 x y
   · have hg : gram 1 1 1 1 x y 1 x y 0=0 := ha.2.2.1
@@ -1131,53 +681,11 @@ private lemma shape_0001012210 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y x x y x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
   · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001012211 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,1,1] x y) : False := by
   apply base_0001012211 x y
   · have hg : gram 1 1 1 1 x y 1 x y 0=0 := ha.2.2.1
@@ -1186,47 +694,7 @@ private lemma shape_0001012211 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y x x y x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
   · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area y x x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -1241,53 +709,6 @@ private lemma shape_0001012212 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y x x y x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001012220 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,2,0] x y) : False := by
   apply base_0001012220 x y
   · have hg : gram 1 1 1 1 x y 1 x y 0=0 := ha.2.2.1
@@ -1296,53 +717,11 @@ private lemma shape_0001012220 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
   · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001012221 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,2,1] x y) : False := by
   apply base_0001012221 x y
   · have hg : gram 1 1 1 1 x y 1 x y 0=0 := ha.2.2.1
@@ -1351,53 +730,6 @@ private lemma shape_0001012221 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001012222 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,2,2] x y) : False := by
   apply base_0001012222 x y
   · have hg : gram 1 1 1 1 x y 1 x y 0=0 := ha.2.2.1
@@ -1406,53 +738,11 @@ private lemma shape_0001012222 (x y : ℝ) (ha : admissible ![0,0,0,1,0,1,2,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
   · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x y y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area y y y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001020210 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,0,2,1,0] x y) : False := by
   apply base_0001020210 x y
   · have hg : gram 1 1 1 1 y y 1 y y 0=0 := ha.2.2.1
@@ -1461,53 +751,6 @@ private lemma shape_0001020210 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,0,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x 1 x x 1 x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001020211 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,0,2,1,1] x y) : False := by
   apply base_0001020211 x y
   · have hg : gram 1 1 1 1 y y 1 y y 0=0 := ha.2.2.1
@@ -1516,53 +759,6 @@ private lemma shape_0001020211 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,0,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x 1 x x 1 x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001021210 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,1,2,1,0] x y) : False := by
   apply base_0001021210 x y
   · have hg : gram 1 1 1 1 y y 1 y y 0=0 := ha.2.2.1
@@ -1571,53 +767,6 @@ private lemma shape_0001021210 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,1,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x x x x x x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001021212 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,1,2,1,2] x y) : False := by
   apply base_0001021212 x y
   · have hg : gram 1 1 1 1 y y 1 y y 0=0 := ha.2.2.1
@@ -1626,53 +775,7 @@ private lemma shape_0001021212 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,1,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x x x x x x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-private lemma base_0001021220 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -x*y - x + y^2 - 4*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : 4*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0001021220 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -x*y - x + y^2 - 4*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) : False := by
   have h1 : y^2 - 4*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x*y + x - y^2 + 4*y - (4:ℝ)=0 := by linear_combination (-1)*g1
   have h3 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -1683,7 +786,7 @@ private lemma base_0001021220 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -
 
 
 
-private lemma base_0001021221 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -x*y + 2*x + y^2 - 4*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : 4*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : 4*x*y - y^2≠0) (_n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001021221 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -x*y + 2*x + y^2 - 4*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) : False := by
   have h1 : y^2 - 4*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x*y - 2*x - y^2 + 4*y - (1:ℝ)=0 := by linear_combination (-1)*g1
   have h3 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -1694,7 +797,7 @@ private lemma base_0001021221 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -
 
 
 
-private lemma base_0001022220 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -2*x*y + x + 2*y^2 - 6*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : 4*y - (1:ℝ)≠0) (_n12 : 4*y - (1:ℝ)≠0) (_n13 : 4*y - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0001022220 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -2*x*y + x + 2*y^2 - 6*y + (4:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) : False := by
   have h1 : y^2 - 4*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x*y - x/2 - y^2 + 3*y - (2:ℝ)=0 := by linear_combination (-1/2)*g1
   have h3 : x^2 - 2*x*y - x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -1706,7 +809,7 @@ private lemma base_0001022220 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -
 
 
 
-private lemma base_0001022221 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -2*x*y + 4*x + 2*y^2 - 6*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : 4*y - (1:ℝ)≠0) (_n12 : 4*y - (1:ℝ)≠0) (_n13 : -x^2 + 4*x*y≠0) (_n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001022221 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -2*x*y + 4*x + 2*y^2 - 6*y + (1:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) : False := by
   have h1 : y^2 - 4*y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x*y - 2*x - y^2 + 3*y - 1/(2:ℝ)=0 := by linear_combination (-1/2)*g1
   have h3 : x^2 - 2*x*y - x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -1718,7 +821,7 @@ private lemma base_0001022221 (x y : ℝ) (g0 : 2*y^2 - 8*y + (2:ℝ)=0) (g1 : -
 
 
 
-private lemma base_0001110100 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3=0) (g2 : 4*x^3 - 8*x^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -x^2 + 4*x≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : 3*x^2≠0) (_n12 : -x^2 + 4*x≠0) (_n13 : -x^2 + 4*x≠0) (n14 : -x^2 + 4*x≠0) : False := by
+private lemma base_0001110100 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3=0) (g2 : 4*x^3 - 8*x^2=0) (n14 : -x^2 + 4*x≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n14
@@ -1736,7 +839,7 @@ private lemma base_0001110100 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3=0) (
 
 
 
-private lemma base_0001110102 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3 - x^2*y + x^2 + 4*x*y - 4*x=0) (g2 : 4*x^3 - 8*x^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -x^2 + 4*x≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : 3*x^2≠0) (n12 : -x^2 + 4*x≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001110102 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3 - x^2*y + x^2 + 4*x*y - 4*x=0) (g2 : 4*x^3 - 8*x^2=0) (n12 : -x^2 + 4*x≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n12
@@ -1754,7 +857,7 @@ private lemma base_0001110102 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3 - x^
 
 
 
-private lemma base_0001110122 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3 + 2*x*y - 2*x=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -x^2 + 4*x≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : 3*x^2≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001110122 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3 + 2*x*y - 2*x=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (n14 : -x^2 + 4*x*y≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n14
@@ -1772,7 +875,7 @@ private lemma base_0001110122 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3 + 2*
 
 
 
-private lemma base_0001110200 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y=0) (g2 : 4*x^3 - 8*x^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : 4*x*y - y^2≠0) (_n12 : -x^2 + 4*x≠0) (n13 : -x^2 + 4*x≠0) (n14 : -y^2 + 4*y≠0) : False := by
+private lemma base_0001110200 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y=0) (g2 : 4*x^3 - 8*x^2=0) (n13 : -x^2 + 4*x≠0) (n14 : -y^2 + 4*y≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n14
@@ -1794,7 +897,7 @@ private lemma base_0001110200 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001110201 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^3 - x^2*y + 5*x^2 - 4*x=0) (g2 : 4*x^3 - 8*x^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : 4*x - (1:ℝ)≠0) (n11 : 4*x*y - y^2≠0) (n12 : -x^2 + 4*x≠0) (_n13 : 4*x - (1:ℝ)≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001110201 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^3 - x^2*y + 5*x^2 - 4*x=0) (g2 : 4*x^3 - 8*x^2=0) (n11 : 4*x*y - y^2≠0) (n12 : -x^2 + 4*x≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n11
@@ -1816,7 +919,7 @@ private lemma base_0001110201 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001110202 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -2*x^2*y + x^2 + 4*x*y - 4*x=0) (g2 : 4*x^3 - 8*x^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n11 : 4*x*y - y^2≠0) (n12 : -x^2 + 4*x≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0001110202 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -2*x^2*y + x^2 + 4*x*y - 4*x=0) (g2 : 4*x^3 - 8*x^2=0) (n11 : 4*x*y - y^2≠0) (n12 : -x^2 + 4*x≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n11
@@ -1839,7 +942,7 @@ private lemma base_0001110202 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001110211 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y + 2*x*y - 2*y=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : 4*x*y - y^2≠0) (_n12 : 4*x - (1:ℝ)≠0) (_n13 : 4*x - (1:ℝ)≠0) (n14 : 4*x*y - y^2≠0) : False := by
+private lemma base_0001110211 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y + 2*x*y - 2*y=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) (n14 : 4*x*y - y^2≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n14
@@ -1856,7 +959,7 @@ private lemma base_0001110211 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001110212 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : x^3 - 2*x^2*y - 4*x^2 + 6*x*y - 2*y=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n11 : 4*x*y - y^2≠0) (_n12 : 4*x - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001110212 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : x^3 - 2*x^2*y - 4*x^2 + 6*x*y - 2*y=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) (n11 : 4*x*y - y^2≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n11
@@ -1871,7 +974,7 @@ private lemma base_0001110212 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001110222 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y + 2*y^2 - 2*y=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : 4*x*y - y^2≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n14 : 3*y^2≠0) : False := by
+private lemma base_0001110222 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y + 2*y^2 - 2*y=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (n14 : 3*y^2≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n14
@@ -1889,7 +992,7 @@ private lemma base_0001110222 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001111202 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y + x^2 + x*y - 4*x + 2*y=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : 4*x*y - y^2≠0) (_n12 : 4*x - (1:ℝ)≠0) (n13 : 4*x*y - y^2≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0001111202 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y + x^2 + x*y - 4*x + 2*y=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) (n13 : 4*x*y - y^2≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n13
@@ -1905,7 +1008,7 @@ private lemma base_0001111202 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001111222 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -3*x*y + 2*y^2=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (n6 : -x^2 + 4*x≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : 4*x*y - y^2≠0) (_n12 : 4*x*y - y^2≠0) (_n13 : 4*x*y - y^2≠0) (n14 : 3*y^2≠0) : False := by
+private lemma base_0001111222 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -3*x*y + 2*y^2=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) (n6 : -x^2 + 4*x≠0) (n14 : 3*y^2≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n14
@@ -1932,7 +1035,7 @@ private lemma base_0001111222 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001112122 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3 + x^2*y - x^2=0) (g2 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -x^2 + 4*x≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : 3*x^2≠0) (_n12 : -x^2 + 4*x*y≠0) (_n13 : -x^2 + 4*x*y≠0) (n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001112122 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3 + x^2*y - x^2=0) (g2 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (n14 : -x^2 + 4*x*y≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n14
@@ -1951,7 +1054,7 @@ private lemma base_0001112122 (x y : ℝ) (g0 : 2*x^3 - 6*x^2=0) (g1 : -x^3 + x^
 
 
 
-private lemma base_0001112200 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y + x*y^2 - x*y - 2*y^2 + 2*y=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : 4*x*y - y^2≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n14 : -y^2 + 4*y≠0) : False := by
+private lemma base_0001112200 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y + x*y^2 - x*y - 2*y^2 + 2*y=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (n14 : -y^2 + 4*y≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n14
@@ -1969,7 +1072,7 @@ private lemma base_0001112200 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001112201 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^3 - x^2*y + 5*x^2 + x*y^2 - x*y - 4*x - 2*y^2 + 2*y=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : 4*x*y - y^2≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n13 : 4*x*y - y^2≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001112201 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^3 - x^2*y + 5*x^2 + x*y^2 - x*y - 4*x - 2*y^2 + 2*y=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (n13 : 4*x*y - y^2≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n13
@@ -1994,53 +1097,6 @@ private lemma shape_0001021220 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,1,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x x y x x y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001021221 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,1,2,2,1] x y) : False := by
   apply base_0001021221 x y
   · have hg : gram 1 1 1 1 y y 1 y y 0=0 := ha.2.2.1
@@ -2049,53 +1105,6 @@ private lemma shape_0001021221 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,1,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x x y x x y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001022220 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,2,2,2,0] x y) : False := by
   apply base_0001022220 x y
   · have hg : gram 1 1 1 1 y y 1 y y 0=0 := ha.2.2.1
@@ -2104,53 +1113,6 @@ private lemma shape_0001022220 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,2,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001022221 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,2,2,2,1] x y) : False := by
   apply base_0001022221 x y
   · have hg : gram 1 1 1 1 y y 1 y y 0=0 := ha.2.2.1
@@ -2159,53 +1121,6 @@ private lemma shape_0001022221 (x y : ℝ) (ha : admissible ![0,0,0,1,0,2,2,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001110100 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,1,0,0] x y) : False := by
   apply base_0001110100 x y
   · have hg : gram 1 1 x 1 x x 1 x x 0=0 := ha.2.2.1
@@ -2214,47 +1129,6 @@ private lemma shape_0001110100 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,1,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 1 x 1 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x x≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x 1 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -2269,53 +1143,10 @@ private lemma shape_0001110102 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,1,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 1 x 1 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x x≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x 1 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001110122 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,1,2,2] x y) : False := by
   apply base_0001110122 x y
   · have hg : gram 1 1 x 1 x x 1 x x 0=0 := ha.2.2.1
@@ -2324,47 +1155,6 @@ private lemma shape_0001110122 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,1,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 y x 1 y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x x≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x y y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -2379,43 +1169,6 @@ private lemma shape_0001110200 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 1 x 1 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x 1 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -2434,35 +1187,6 @@ private lemma shape_0001110201 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 1 x 1 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
     intro h
     apply hn
@@ -2471,16 +1195,6 @@ private lemma shape_0001110201 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,2,0,
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001110202 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,2,0,2] x y) : False := by
   apply base_0001110202 x y
   · have hg : gram 1 1 x 1 x y 1 x y 0=0 := ha.2.2.1
@@ -2489,35 +1203,6 @@ private lemma shape_0001110202 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 1 x 1 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
     intro h
     apply hn
@@ -2526,16 +1211,6 @@ private lemma shape_0001110202 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,2,0,
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001110211 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,2,1,1] x y) : False := by
   apply base_0001110211 x y
   · have hg : gram 1 1 x 1 x y 1 x y 0=0 := ha.2.2.1
@@ -2544,47 +1219,6 @@ private lemma shape_0001110211 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 x x 1 x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area y x x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -2599,53 +1233,10 @@ private lemma shape_0001110212 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 x x 1 x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001110222 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,2,2,2] x y) : False := by
   apply base_0001110222 x y
   · have hg : gram 1 1 x 1 x y 1 x y 0=0 := ha.2.2.1
@@ -2654,47 +1245,6 @@ private lemma shape_0001110222 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,0,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 y x 1 y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area y y y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -2709,53 +1259,10 @@ private lemma shape_0001111202 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,1,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x x 1 x x 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x x y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001111222 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,1,2,2,2] x y) : False := by
   apply base_0001111222 x y
   · have hg : gram 1 1 x 1 x y 1 x y 0=0 := ha.2.2.1
@@ -2764,44 +1271,7 @@ private lemma shape_0001111222 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,1,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x x y x x y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
@@ -2819,47 +1289,6 @@ private lemma shape_0001112122 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,2,1,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x x≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x y y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -2874,47 +1303,6 @@ private lemma shape_0001112200 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,2,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y 1 x y 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area y 1 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -2929,53 +1317,11 @@ private lemma shape_0001112201 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,2,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y 1 x y 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x y x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-private lemma base_0001112202 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -2*x^2*y + x^2 + x*y^2 + 3*x*y - 4*x - 2*y^2 + 2*y=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n11 : 4*x*y - y^2≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : -x^2 + 4*x*y≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0001112202 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -2*x^2*y + x^2 + x*y^2 + 3*x*y - 4*x - 2*y^2 + 2*y=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (n11 : 4*x*y - y^2≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n11
@@ -2992,7 +1338,7 @@ private lemma base_0001112202 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001112211 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y + x*y^2 + x*y - 2*y^2=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : 4*x*y - y^2≠0) (_n12 : 4*x*y - y^2≠0) (_n13 : 4*x*y - y^2≠0) (n14 : 4*x*y - y^2≠0) : False := by
+private lemma base_0001112211 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : -x^2*y + x*y^2 + x*y - 2*y^2=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) (n6 : -x^2 + 4*x≠0) (n14 : 4*x*y - y^2≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n14
@@ -3019,7 +1365,7 @@ private lemma base_0001112211 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001112212 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : x^3 - 2*x^2*y - 4*x^2 + x*y^2 + 5*x*y - 2*y^2=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : 4*x*y - y^2≠0) (n12 : 4*x*y - y^2≠0) (_n13 : -x^2 + 4*x*y≠0) (n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001112212 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 : x^3 - 2*x^2*y - 4*x^2 + x*y^2 + 5*x*y - 2*y^2=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) (n12 : 4*x*y - y^2≠0) (n14 : -x^2 + 4*x*y≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n12
@@ -3044,7 +1390,7 @@ private lemma base_0001112212 (x y : ℝ) (g0 : 2*x^2*y - 8*x*y + 2*y^2=0) (g1 :
 
 
 
-private lemma base_0001120200 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - 2*x^2*y=0) (g2 : 4*x^3 - 8*x^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : -x^2 + 4*x*y≠0) (n12 : -x^2 + 4*x≠0) (_n13 : -y^2 + 4*y≠0) (_n14 : -y^2 + 4*y≠0) : False := by
+private lemma base_0001120200 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - 2*x^2*y=0) (g2 : 4*x^3 - 8*x^2=0) (n12 : -x^2 + 4*x≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n12
@@ -3062,7 +1408,7 @@ private lemma base_0001120200 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 :
 
 
 
-private lemma base_0001120201 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : -2*x^2*y + 5*x^2 - 4*x=0) (g2 : 4*x^3 - 8*x^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 4*x*y≠0) (n12 : -x^2 + 4*x≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001120201 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : -2*x^2*y + 5*x^2 - 4*x=0) (g2 : 4*x^3 - 8*x^2=0) (n12 : -x^2 + 4*x≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n12
@@ -3081,7 +1427,7 @@ private lemma base_0001120201 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 :
 
 
 
-private lemma base_0001120210 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - x^2*y - 2*x^2 - x*y + 2*x=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (n11 : -x^2 + 4*x*y≠0) (_n12 : 4*x - (1:ℝ)≠0) (_n13 : -y^2 + 4*y≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001120210 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - x^2*y - 2*x^2 - x*y + 2*x=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) (n11 : -x^2 + 4*x*y≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n11
@@ -3098,7 +1444,7 @@ private lemma base_0001120210 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 :
 
 
 
-private lemma base_0001120212 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - 2*x^2*y - x^2 + 3*x*y - 2*x=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : -x^2 + 4*x*y≠0) (_n12 : 4*x - (1:ℝ)≠0) (_n13 : 4*y - (1:ℝ)≠0) (n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001120212 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - 2*x^2*y - x^2 + 3*x*y - 2*x=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) (n14 : -x^2 + 4*x*y≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n14
@@ -3115,7 +1461,7 @@ private lemma base_0001120212 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 :
 
 
 
-private lemma base_0001120220 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - 2*x^2*y + x*y^2 - 3*x*y + 2*x=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (n11 : -x^2 + 4*x*y≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : -y^2 + 4*y≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0001120220 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - 2*x^2*y + x*y^2 - 3*x*y + 2*x=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (n11 : -x^2 + 4*x*y≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n11
@@ -3133,7 +1479,7 @@ private lemma base_0001120220 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 :
 
 
 
-private lemma base_0001120221 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : -2*x^2*y + 5*x^2 + x*y^2 - 3*x*y - 2*x=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 4*x*y≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001120221 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : -2*x^2*y + 5*x^2 + x*y^2 - 3*x*y - 2*x=0) (g2 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (n14 : -x^2 + 4*x*y≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n14
@@ -3151,7 +1497,7 @@ private lemma base_0001120221 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 :
 
 
 
-private lemma base_0001121220 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - x^2*y - 2*x^2 + x*y^2 - 4*x*y + 4*x=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (n11 : -x^2 + 4*x*y≠0) (_n12 : 4*x*y - y^2≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0001121220 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - x^2*y - 2*x^2 + x*y^2 - 4*x*y + 4*x=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) (n11 : -x^2 + 4*x*y≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n11
@@ -3168,7 +1514,7 @@ private lemma base_0001121220 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 :
 
 
 
-private lemma base_0001122220 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - 2*x^2*y + 2*x*y^2 - 6*x*y + 4*x=0) (g2 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 4*x≠0) (_n11 : -x^2 + 4*x*y≠0) (n12 : -x^2 + 4*x*y≠0) (_n13 : 4*y - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0001122220 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : x^3 - 2*x^2*y + 2*x*y^2 - 6*x*y + 4*x=0) (g2 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (n12 : -x^2 + 4*x*y≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n12
@@ -3187,7 +1533,7 @@ private lemma base_0001122220 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 :
 
 
 
-private lemma base_0001122221 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : -2*x^2*y + 5*x^2 + 2*x*y^2 - 6*x*y=0) (g2 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 4*x*y≠0) (_n12 : -x^2 + 4*x*y≠0) (_n13 : -x^2 + 4*x*y≠0) (n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0001122221 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 : -2*x^2*y + 5*x^2 + 2*x*y^2 - 6*x*y=0) (g2 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (n14 : -x^2 + 4*x*y≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n14
@@ -3206,7 +1552,7 @@ private lemma base_0001122221 (x y : ℝ) (g0 : 2*x^2 + 2*x*y^2 - 8*x*y=0) (g1 :
 
 
 
-private lemma base_0001220200 (x y : ℝ) (g0 : 2*y^3 - 6*y^2=0) (g1 : -x*y^2=0) (g2 : 2*x^2*y + 2*x*y^2 - 8*x*y=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -y^2 + 4*y≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (_n9 : -x^2 + 4*x≠0) (n10 : -x^2 + 4*x≠0) (_n11 : 3*y^2≠0) (_n12 : -y^2 + 4*y≠0) (_n13 : -y^2 + 4*y≠0) (n14 : -y^2 + 4*y≠0) : False := by
+private lemma base_0001220200 (x y : ℝ) (g0 : 2*y^3 - 6*y^2=0) (g1 : -x*y^2=0) (g2 : 2*x^2*y + 2*x*y^2 - 8*x*y=0) (n10 : -x^2 + 4*x≠0) (n14 : -y^2 + 4*y≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n14
@@ -3228,7 +1574,7 @@ private lemma base_0001220200 (x y : ℝ) (g0 : 2*y^3 - 6*y^2=0) (g1 : -x*y^2=0)
 
 
 
-private lemma base_0001220201 (x y : ℝ) (g0 : 2*y^3 - 6*y^2=0) (g1 : -2*x*y^2 + 4*x*y + y^2 - 4*y=0) (g2 : 2*x^2*y + 2*x*y^2 - 8*x*y=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -y^2 + 4*y≠0) (_n6 : -y^2 + 4*y≠0) (_n7 : -x^2 + 4*x≠0) (_n8 : -y^2 + 4*y≠0) (n9 : -x^2 + 4*x≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : 3*y^2≠0) (n12 : -y^2 + 4*y≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0001220201 (x y : ℝ) (g0 : 2*y^3 - 6*y^2=0) (g1 : -2*x*y^2 + 4*x*y + y^2 - 4*y=0) (g2 : 2*x^2*y + 2*x*y^2 - 8*x*y=0) (n9 : -x^2 + 4*x≠0) (n12 : -y^2 + 4*y≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n12
@@ -3251,7 +1597,7 @@ private lemma base_0001220201 (x y : ℝ) (g0 : 2*y^3 - 6*y^2=0) (g1 : -2*x*y^2 
 
 
 
-private lemma base_0011011220 (x y : ℝ) (g0 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (g1 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (5:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : 4*x - (1:ℝ)≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : 4*x - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0011011220 (x y : ℝ) (g0 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (g1 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (5:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) : False := by
   have h1 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - 2*x*y - 2*x + y^2 - y + 5/(2:ℝ)=0 := by linear_combination (1/2)*g1
   have h3 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -3263,7 +1609,7 @@ private lemma base_0011011220 (x y : ℝ) (g0 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*
 
 
 
-private lemma base_0011011222 (x y : ℝ) (g0 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (g1 : 2*x^2 - 4*x*y - 4*x + 2*y^2 + y + (2:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : 4*x - (1:ℝ)≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x*y - y^2≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : 4*x*y - y^2≠0) (n14 : 3*y^2≠0) : False := by
+private lemma base_0011011222 (x y : ℝ) (g0 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (g1 : 2*x^2 - 4*x*y - 4*x + 2*y^2 + y + (2:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (n2 : x - (1:ℝ)≠0) (n14 : 3*y^2≠0) : False := by
   have h1 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - 2*x*y - 2*x + y^2 + y/2 + (1:ℝ)=0 := by linear_combination (1/2)*g1
   have h3 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -3296,53 +1642,10 @@ private lemma shape_0001112202 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,2,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y 1 x y 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001112211 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,2,2,1,1] x y) : False := by
   apply base_0001112211 x y
   · have hg : gram 1 1 x 1 x y 1 x y 0=0 := ha.2.2.1
@@ -3351,44 +1654,7 @@ private lemma shape_0001112211 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,2,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y x x y x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
@@ -3406,44 +1672,7 @@ private lemma shape_0001112212 (x y : ℝ) (ha : admissible ![0,0,0,1,1,1,2,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y x x y x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x y x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
@@ -3461,53 +1690,10 @@ private lemma shape_0001120200 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,0,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 1 x 1 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x 1 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001120201 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,0,2,0,1] x y) : False := by
   apply base_0001120201 x y
   · have hg : gram 1 1 x 1 y y 1 y y 0=0 := ha.2.2.1
@@ -3516,53 +1702,10 @@ private lemma shape_0001120201 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,0,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 1 x 1 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x 1 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001120210 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,0,2,1,0] x y) : False := by
   apply base_0001120210 x y
   · have hg : gram 1 1 x 1 y y 1 y y 0=0 := ha.2.2.1
@@ -3571,53 +1714,10 @@ private lemma shape_0001120210 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,0,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 x x 1 x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001120212 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,0,2,1,2] x y) : False := by
   apply base_0001120212 x y
   · have hg : gram 1 1 x 1 y y 1 y y 0=0 := ha.2.2.1
@@ -3626,47 +1726,6 @@ private lemma shape_0001120212 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,0,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 x x 1 x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area y x y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -3681,53 +1740,10 @@ private lemma shape_0001120220 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,0,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 y x 1 y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001120221 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,0,2,2,1] x y) : False := by
   apply base_0001120221 x y
   · have hg : gram 1 1 x 1 y y 1 y y 0=0 := ha.2.2.1
@@ -3736,47 +1752,6 @@ private lemma shape_0001120221 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,0,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x 1 y x 1 y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area y y x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -3791,53 +1766,10 @@ private lemma shape_0001121220 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,1,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x x y x x y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001122220 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,2,2,2,0] x y) : False := by
   apply base_0001122220 x y
   · have hg : gram 1 1 x 1 y y 1 y y 0=0 := ha.2.2.1
@@ -3846,53 +1778,10 @@ private lemma shape_0001122220 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,2,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0001122221 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,2,2,2,1] x y) : False := by
   apply base_0001122221 x y
   · have hg : gram 1 1 x 1 y y 1 y y 0=0 := ha.2.2.1
@@ -3901,47 +1790,6 @@ private lemma shape_0001122221 (x y : ℝ) (ha : admissible ![0,0,0,1,1,2,2,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area y y x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
@@ -3956,44 +1804,7 @@ private lemma shape_0001220200 (x y : ℝ) (ha : admissible ![0,0,0,1,2,2,0,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 y x 1 1 x 1 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area 1 x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
@@ -4011,36 +1822,7 @@ private lemma shape_0001220201 (x y : ℝ) (ha : admissible ![0,0,0,1,2,2,0,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 y x 1 1 x 1 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 1 y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
@@ -4048,16 +1830,6 @@ private lemma shape_0001220201 (x y : ℝ) (ha : admissible ![0,0,0,1,2,2,0,2,0,
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0011011220 (x y : ℝ) (ha : admissible ![0,0,1,1,0,1,1,2,2,0] x y) : False := by
   apply base_0011011220 x y
   · have hg : gram 1 1 1 x x y x x y 0=0 := ha.2.2.1
@@ -4066,53 +1838,6 @@ private lemma shape_0011011220 (x y : ℝ) (ha : admissible ![0,0,1,1,0,1,1,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x x y x x y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0011011222 (x y : ℝ) (ha : admissible ![0,0,1,1,0,1,1,2,2,2] x y) : False := by
   apply base_0011011222 x y
   · have hg : gram 1 1 1 x x y x x y 0=0 := ha.2.2.1
@@ -4121,54 +1846,14 @@ private lemma shape_0011011222 (x y : ℝ) (ha : admissible ![0,0,1,1,0,1,1,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x x y x x y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
   · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area y y y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
 
 
-private lemma base_0011012220 (x y : ℝ) (g0 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (g1 : x^2 - 2*x*y - 3*x + y^2 - 3*y + (5:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : 4*x - (1:ℝ)≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : 4*y - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0011012220 (x y : ℝ) (g0 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (g1 : x^2 - 2*x*y - 3*x + y^2 - 3*y + (5:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) : False := by
   have h1 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - 2*x*y - x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
   have h3 : (1:ℝ)=0 := by linear_combination (-5*x/9 + 2*y/9 + 1/9)*h1 + (x/9 - y/9 + 1/3)*g1 + (4*x/9 - y/9 - 7/9)*h2
@@ -4178,7 +1863,7 @@ private lemma base_0011012220 (x y : ℝ) (g0 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*
 
 
 
-private lemma base_0011101202 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : 3*x^3 - x^2*y - 7*x^2 + x*y + 3*x + 2*y - (2:ℝ)=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n9 : -x^2 + 4*x≠0) (_n10 : 4*x*y - y^2≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : 4*x - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0011101202 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : 3*x^3 - x^2*y - 7*x^2 + x*y + 3*x + 2*y - (2:ℝ)=0) (g2 : 2*x^3 - 4*x^2 - 4*x + (2:ℝ)=0) : False := by
   have h1 : x^3 - x^2*y/2 - 3*x^2/2 + y^2/2 - y + 1/(2:ℝ)=0 := by linear_combination (1/4)*g0
   have h2 : x^3 - x^2*y/3 - 7*x^2/3 + x*y/3 + x + 2*y/3 - 2/(3:ℝ)=0 := by linear_combination (1/3)*g1
   have h3 : x^3 - 2*x^2 - 2*x + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -4190,7 +1875,7 @@ private lemma base_0011101202 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 
 
 
 
-private lemma base_0011102210 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : 3*x^3 - 2*x^2*y - 6*x^2 + x*y^2 + 3*x - 2*y^2 + 2*y=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) (_n0 : x≠0) (_n1 : y≠0) (n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : 4*x*y - y^2≠0) (n13 : -y^2 + 4*y≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0011102210 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : 3*x^3 - 2*x^2*y - 6*x^2 + x*y^2 + 3*x - 2*y^2 + 2*y=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) (n2 : x - (1:ℝ)≠0) (n13 : -y^2 + 4*y≠0) : False := by
   have h1 : x^3 - x^2*y/2 - 3*x^2/2 + y^2/2 - y + 1/(2:ℝ)=0 := by linear_combination (1/4)*g0
   have h2 : x^3 - 2*x^2*y/3 - 2*x^2 + x*y^2/3 + x - 2*y^2/3 + 2*y/(3:ℝ)=0 := by linear_combination (1/3)*g1
   have h3 : x^3 - 2*x^2 - 3*x*y + x + y^2=0 := by linear_combination (1/2)*g2
@@ -4215,7 +1900,7 @@ private lemma base_0011102210 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 
 
 
 
-private lemma base_0011102212 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : 3*x^3 - 3*x^2*y - 5*x^2 + x*y^2 + 4*x*y - x - 2*y^2 + 2*y=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n9 : 4*x - (1:ℝ)≠0) (_n10 : 4*x*y - y^2≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : 4*x*y - y^2≠0) (_n13 : 4*y - (1:ℝ)≠0) (_n14 : -x^2 + 4*x*y≠0) : False := by
+private lemma base_0011102212 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : 3*x^3 - 3*x^2*y - 5*x^2 + x*y^2 + 4*x*y - x - 2*y^2 + 2*y=0) (g2 : 2*x^3 - 4*x^2 - 6*x*y + 2*x + 2*y^2=0) : False := by
   have h1 : x^3 - x^2*y/2 - 3*x^2/2 + y^2/2 - y + 1/(2:ℝ)=0 := by linear_combination (1/4)*g0
   have h2 : x^3 - x^2*y - 5*x^2/3 + x*y^2/3 + 4*x*y/3 - x/3 - 2*y^2/3 + 2*y/(3:ℝ)=0 := by linear_combination (1/3)*g1
   have h3 : x^3 - 2*x^2 - 3*x*y + x + y^2=0 := by linear_combination (1/2)*g2
@@ -4227,7 +1912,7 @@ private lemma base_0011102212 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 
 
 
 
-private lemma base_0011102220 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : 4*x^3 - 3*x^2*y - 6*x^2 + x*y^2 - 2*x*y + 5*x=0) (g2 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (n12 : -x^2 + 4*x*y≠0) (_n13 : -y^2 + 4*y≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0011102220 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : 4*x^3 - 3*x^2*y - 6*x^2 + x*y^2 - 2*x*y + 5*x=0) (g2 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (n12 : -x^2 + 4*x*y≠0) : False := by
   have h1 : x^3 - x^2*y/2 - 3*x^2/2 + y^2/2 - y + 1/(2:ℝ)=0 := by linear_combination (1/4)*g0
   have h3 : x≠0 := by
     intro he
@@ -4245,7 +1930,7 @@ private lemma base_0011102220 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 
 
 
 
-private lemma base_0011122220 (x y : ℝ) (g0 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (g1 : 4*x^3 - 4*x^2*y - 5*x^2 + 2*x*y^2 - 4*x*y + 6*x=0) (g2 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (n5 : -x^2 + 4*x≠0) (_n6 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n7 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n8 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x - (1:ℝ)≠0) (_n11 : -x^2 + 4*x*y≠0) (n12 : -x^2 + 4*x*y≠0) (_n13 : 4*y - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0011122220 (x y : ℝ) (g0 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (g1 : 4*x^3 - 4*x^2*y - 5*x^2 + 2*x*y^2 - 4*x*y + 6*x=0) (g2 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^2 - 4*x*y + 2*x=0) (n5 : -x^2 + 4*x≠0) (n12 : -x^2 + 4*x*y≠0) : False := by
   have h2 : x≠0 := by
     intro he
     apply n12
@@ -4271,7 +1956,7 @@ private lemma base_0011122220 (x y : ℝ) (g0 : 4*x^3 - 4*x^2*y - 4*x^2 + 2*x*y^
 
 
 
-private lemma base_0011201022 (x y : ℝ) (g0 : 2*x^2*y + 2*x*y^2 - 8*x*y=0) (g1 : x^2*y + x*y^2 - 6*x*y - y^3 + 4*y^2=0) (g2 : 2*x^2 + 2*x*y^2 - 10*x*y + 2*y=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -y^2 + 4*y≠0) (_n6 : -x^2 + 4*x≠0) (_n7 : 4*x - (1:ℝ)≠0) (_n8 : -x^2 + 4*x≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : 4*x*y - y^2≠0) (n11 : -y^2 + 4*y≠0) (n12 : -x^2 + 4*x*y≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : 4*y - (1:ℝ)≠0) : False := by
+private lemma base_0011201022 (x y : ℝ) (g0 : 2*x^2*y + 2*x*y^2 - 8*x*y=0) (g1 : x^2*y + x*y^2 - 6*x*y - y^3 + 4*y^2=0) (g2 : 2*x^2 + 2*x*y^2 - 10*x*y + 2*y=0) (n11 : -y^2 + 4*y≠0) (n12 : -x^2 + 4*x*y≠0) : False := by
   have h2 : y≠0 := by
     intro he
     apply n11
@@ -4292,7 +1977,7 @@ private lemma base_0011201022 (x y : ℝ) (g0 : 2*x^2*y + 2*x*y^2 - 8*x*y=0) (g1
 
 
 
-private lemma base_0012012210 (x y : ℝ) (g0 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (g1 : -2*x^2 + 4*x*y - 3*x - 2*y^2 - 3*y + (5:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (_n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : (3:ℝ)≠0) (_n6 : 4*x - (1:ℝ)≠0) (_n7 : 4*y - (1:ℝ)≠0) (_n8 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n9 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n10 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0012012210 (x y : ℝ) (g0 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*y + (2:ℝ)=0) (g1 : -2*x^2 + 4*x*y - 3*x - 2*y^2 - 3*y + (5:ℝ)=0) (g2 : 2*x^2 - 4*x*y - 2*x + 2*y^2 - 4*y + (2:ℝ)=0) : False := by
   have h1 : x^2 - 2*x*y - 2*x + y^2 - y + (1:ℝ)=0 := by linear_combination (1/2)*g0
   have h2 : x^2 - 2*x*y + 3*x/2 + y^2 + 3*y/2 - 5/(2:ℝ)=0 := by linear_combination (-1/2)*g1
   have h3 : x^2 - 2*x*y - x + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -4304,7 +1989,7 @@ private lemma base_0012012210 (x y : ℝ) (g0 : 2*x^2 - 4*x*y - 4*x + 2*y^2 - 2*
 
 
 
-private lemma base_0012102201 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : 2*x^2*y + x^2 - 5*x*y + x - 2*y^2 + 4*y - (2:ℝ)=0) (g2 : 2*x^2*y - 6*x*y + 2*y^2 - 4*y + (2:ℝ)=0) (_n0 : x≠0) (_n1 : y≠0) (_n2 : x - (1:ℝ)≠0) (n3 : y - (1:ℝ)≠0) (_n4 : x - y≠0) (_n5 : -x^2 + 4*x≠0) (n6 : -x^2 + 4*x≠0) (_n7 : 4*y - (1:ℝ)≠0) (_n8 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n9 : -y^2 + 4*y≠0) (_n10 : 4*x*y - y^2≠0) (_n11 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n12 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n13 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) (_n14 : -x^2 + 2*x*y + 2*x - y^2 + 2*y - (1:ℝ)≠0) : False := by
+private lemma base_0012102201 (x y : ℝ) (g0 : 4*x^3 - 2*x^2*y - 6*x^2 + 2*y^2 - 4*y + (2:ℝ)=0) (g1 : 2*x^2*y + x^2 - 5*x*y + x - 2*y^2 + 4*y - (2:ℝ)=0) (g2 : 2*x^2*y - 6*x*y + 2*y^2 - 4*y + (2:ℝ)=0) (n3 : y - (1:ℝ)≠0) (n6 : -x^2 + 4*x≠0) : False := by
   have h1 : x^3 - x^2*y/2 - 3*x^2/2 + y^2/2 - y + 1/(2:ℝ)=0 := by linear_combination (1/4)*g0
   have h2 : x^2*y + x^2/2 - 5*x*y/2 + x/2 - y^2 + 2*y - (1:ℝ)=0 := by linear_combination (1/2)*g1
   have h3 : x^2*y - 3*x*y + y^2 - 2*y + (1:ℝ)=0 := by linear_combination (1/2)*g2
@@ -4336,53 +2021,6 @@ private lemma shape_0011012220 (x y : ℝ) (ha : admissible ![0,0,1,1,0,1,2,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0011101202 (x y : ℝ) (ha : admissible ![0,0,1,1,1,0,1,2,0,2] x y) : False := by
   apply base_0011101202 x y
   · have hg : gram 1 1 x x 1 y x 1 y 0=0 := ha.2.2.1
@@ -4391,53 +2029,6 @@ private lemma shape_0011101202 (x y : ℝ) (ha : admissible ![0,0,1,1,1,0,1,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x x 1 x x 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0011102210 (x y : ℝ) (ha : admissible ![0,0,1,1,1,0,2,2,1,0] x y) : False := by
   apply base_0011102210 x y
   · have hg : gram 1 1 x x 1 y x 1 y 0=0 := ha.2.2.1
@@ -4446,53 +2037,11 @@ private lemma shape_0011102210 (x y : ℝ) (ha : admissible ![0,0,1,1,1,0,2,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y x x y x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
   · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area 1 y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area y x 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0011102212 (x y : ℝ) (ha : admissible ![0,0,1,1,1,0,2,2,1,2] x y) : False := by
   apply base_0011102212 x y
   · have hg : gram 1 1 x x 1 y x 1 y 0=0 := ha.2.2.1
@@ -4501,53 +2050,6 @@ private lemma shape_0011102212 (x y : ℝ) (ha : admissible ![0,0,1,1,1,0,2,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y x x y x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0011102220 (x y : ℝ) (ha : admissible ![0,0,1,1,1,0,2,2,2,0] x y) : False := by
   apply base_0011102220 x y
   · have hg : gram 1 1 x x 1 y x 1 y 0=0 := ha.2.2.1
@@ -4556,53 +2058,10 @@ private lemma shape_0011102220 (x y : ℝ) (ha : admissible ![0,0,1,1,1,0,2,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area x y y≠0 := ha.2.1 1 2 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0011122220 (x y : ℝ) (ha : admissible ![0,0,1,1,1,2,2,2,2,0] x y) : False := by
   apply base_0011122220 x y
   · have hg : gram 1 1 x x y y x y y 0=0 := ha.2.2.1
@@ -4611,36 +2070,7 @@ private lemma shape_0011122220 (x y : ℝ) (ha : admissible ![0,0,1,1,1,2,2,2,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x x y y x y y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
   · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
@@ -4648,16 +2078,6 @@ private lemma shape_0011122220 (x y : ℝ) (ha : admissible ![0,0,1,1,1,2,2,2,2,
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y y 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0011201022 (x y : ℝ) (ha : admissible ![0,0,1,1,2,0,1,0,2,2] x y) : False := by
   apply base_0011201022 x y
   · have hg : gram 1 1 y x 1 1 x 1 1 0=0 := ha.2.2.1
@@ -4666,35 +2086,6 @@ private lemma shape_0011201022 (x y : ℝ) (ha : admissible ![0,0,1,1,2,0,1,0,2,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 y x x y x x y 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 y≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x 1≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x x y≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area y 1 1≠0 := ha.2.1 1 2 3 (by decide) (by decide)
     intro h
     apply hn
@@ -4703,16 +2094,6 @@ private lemma shape_0011201022 (x y : ℝ) (ha : admissible ![0,0,1,1,2,0,1,0,2,
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0012012210 (x y : ℝ) (ha : admissible ![0,0,1,2,0,1,2,2,1,0] x y) : False := by
   apply base_0012012210 x y
   · have hg : gram 1 1 1 x x y x x y 0=0 := ha.2.2.1
@@ -4721,53 +2102,6 @@ private lemma shape_0012012210 (x y : ℝ) (ha : admissible ![0,0,1,2,0,1,2,2,1,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 1 y y x y y x 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
-  · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 1≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x x≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y x≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y x≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y x 1≠0 := ha.2.1 2 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-
-
 private lemma shape_0012102201 (x y : ℝ) (ha : admissible ![0,0,1,2,1,0,2,2,0,1] x y) : False := by
   apply base_0012102201 x y
   · have hg : gram 1 1 x x 1 y x 1 y 0=0 := ha.2.2.1
@@ -4776,48 +2110,8 @@ private lemma shape_0012102201 (x y : ℝ) (ha : admissible ![0,0,1,2,1,0,2,2,0,
     convert hg using 1 ; unfold gram area ; ring
   · have hg : gram 1 1 x y y 1 y y 1 0=0 := ha.2.2.2.2
     convert hg using 1 ; unfold gram area ; ring
-  · exact ha.1.1
-  · exact ha.1.2.1
-  · exact ha.1.2.2.1
   · exact ha.1.2.2.2.1
-  · exact ha.1.2.2.2.2
-  · have hn : area 1 1 x≠0 := ha.2.1 0 1 2 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
   · have hn : area 1 x 1≠0 := ha.2.1 0 1 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y y≠0 := ha.2.1 0 1 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 x y≠0 := ha.2.1 0 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y 1≠0 := ha.2.1 0 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y x≠0 := ha.2.1 0 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x 1 y≠0 := ha.2.1 1 2 3 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area x y 1≠0 := ha.2.1 1 2 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area 1 y x≠0 := ha.2.1 1 3 4 (by decide) (by decide)
-    intro h
-    apply hn
-    convert h using 1 ; unfold area ; ring
-  · have hn : area y 1 x≠0 := ha.2.1 2 3 4 (by decide) (by decide)
     intro h
     apply hn
     convert h using 1 ; unfold area ; ring

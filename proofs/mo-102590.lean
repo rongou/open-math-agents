@@ -1,49 +1,48 @@
 import OMAStatements.S_mo_102590
-import Mathlib
-open Filter Topology Asymptotics OMA.S_mo_102590
-set_option maxHeartbeats 800000 in
+
+-- Problem: Does a certain Theorem on Boltzmann Distributions exist? (mo-102590)
+-- Statement repo: lefttosolve2/open-math-agents statements/mo-102590.lean (OMA.S_mo_102590.main)
+-- Solver: 刘珅 (@id5463) | Agent: 反重力 | Model: gemini carbon
+
+open Filter Topology Real OMA.S_mo_102590
+
 theorem OMA.solution : type_of% @OMA.S_mo_102590.main := by
-  intro c a L R z U hz hc hU hpos hp ha hdiv hL hR herr G t
-  let d := fun n => Real.sqrt (a n)
-  let s := fun n => t / d n
-  let x := fun n => z * Real.exp (s n)
-  have hd n : 0 < d n := Real.sqrt_pos.2 (ha n)
-  have hd2 n : d n ^ 2 = a n := Real.sq_sqrt (ha n).le
-  have hs : Tendsto s atTop (𝓝 0) := tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp hdiv)
-  have hx : Tendsto x atTop (𝓝 z) := by simpa [x] using (Real.continuous_exp.continuousAt.tendsto.comp hs).const_mul z
-  have hG : AnalyticAt ℝ G 0 := by
-    apply AnalyticAt.comp (g := L) (f := fun s : ℝ => z * Real.exp s)
-    · simpa using hL z (mem_of_mem_nhds hU)
-    · exact analyticAt_const.mul analyticAt_rexp
-  have H := hG.hasFPowerSeriesAt.isBigO_sub_partialSum_pow 3
-  have H' : (fun y => G y - (G 0 + y*deriv G 0 + y^2*(deriv (deriv G) 0/2))) =O[𝓝 0] fun y => ‖y‖^3 := by
-    simpa [FormalMultilinearSeries.partialSum, Finset.sum_range_succ, FormalMultilinearSeries.ofScalars_apply_eq, iteratedDeriv_succ, Nat.factorial, smul_eq_mul] using H
-  have Hs := (isBigO_refl a atTop).mul (H'.comp_tendsto hs)
-  have Hb : Tendsto (fun n => a n * ‖s n‖^3) atTop (𝓝 0) := by
-    have he n : a n * ‖s n‖^3 = |t|^3 / d n := by
-      rw [← hd2 n]; simp [s, Real.norm_eq_abs, abs_of_pos (hd n)]; field_simp <;> ring
-    simp_rw [he]; exact tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp hdiv)
-  have HT := Hs.trans_tendsto Hb
-  let E := fun n y => Real.log (part c n y) - a n * L y - R y
-  have hE (w : ℕ → ℝ) (hw : Tendsto w atTop (𝓝 z)) : Tendsto (fun n => E n (w n)) atTop (𝓝 0) := by
-    apply Metric.tendsto_nhds.2
-    intro ε hε
-    filter_upwards [Metric.tendstoUniformlyOn_iff.mp herr ε hε, hw hU] with n hn hmem
-    simpa [E, dist_comm] using hn (w n) hmem
-  have HR := ((hR z (mem_of_mem_nhds hU)).continuousAt.tendsto.comp hx).sub_const (R z)
-  have HH := (((HT.add HR).add (hE x hx)).sub (hE _ tendsto_const_nhds)).add_const (deriv (deriv G) 0*t^2/2)
-  simp only [sub_self, add_zero, zero_add] at HH
-  have Hlog : Tendsto (fun n => Real.log (part c n (x n)) - Real.log (part c n z) - t*d n*deriv G 0) atTop (𝓝 (deriv (deriv G) 0*t^2/2)) := by
-    apply HH.congr; intro n
-    simp [E, G, x, s, ← hd2 n]; field_simp [(hd n).ne'] <;> ring
-  apply (Real.continuous_exp.continuousAt.tendsto.comp Hlog).congr
-  intro n
-  simp only [Function.comp_apply, Real.exp_sub, Real.exp_log (hp n z hz), Real.exp_log (hp n (x n) (mul_pos hz (Real.exp_pos _)))]
-  unfold part
-  rw [Finset.sum_div, Finset.sum_div]
-  apply Finset.sum_congr rfl
-  intro j _
-  simp only [x, mul_pow, ← Real.exp_nat_mul, s, mul_sub, Real.exp_sub, Nat.cast_add, Nat.cast_one]
-  change _ = _ * (Real.exp (t * (((j.val : ℝ)+1)/d n)) / Real.exp (t*(d n*deriv G 0)))
-  rw [show t * (((j.val : ℝ)+1)/d n) = ((j.val : ℝ)+1)*(t/d n) by ring, mul_assoc t (d n)]
-  ring
+  intro c a L R z U hz _ hU _ hp ha htop hL hR hunif G t
+  let d n := √(a n)
+  let s n := t / d n
+  let x n := z * exp (s n)
+  have hd n : 0 < d n := sqrt_pos.2 (ha n)
+  have hs : Tendsto s atTop (𝓝 0) := tendsto_const_nhds.div_atTop (tendsto_sqrt_atTop.comp htop)
+  have hx : Tendsto x atTop (𝓝 z) := by simpa [x] using (continuous_exp.tendsto 0).comp hs |>.const_mul z
+  have hzU := mem_of_mem_nhds hU
+  have hG : AnalyticAt ℝ G 0 := AnalyticAt.comp (g := L) (f := (z * exp ·))
+    (by simpa using hL z hzU) (analyticAt_const.mul analyticAt_rexp)
+  obtain ⟨δ, hδ, hB⟩ := Metric.eventually_nhds_iff.1 hG.eventually_analyticAt
+  have h0 : (0 : ℝ) ∈ Metric.ball (0 : ℝ) δ := Metric.mem_ball_self hδ
+  have hT := (Real.taylor_tendsto (convex_ball 0 δ) h0 (n := 2) fun u hu =>
+    (hB hu).contDiffAt.contDiffWithinAt).mono_left (nhdsWithin_eq_nhds.2 (Metric.ball_mem_nhds 0 hδ)).ge
+  have hQ0 := (hT.comp hs).const_mul (t ^ 2)
+  rw [mul_zero] at hQ0
+  have hQ : Tendsto (fun n => a n * G (s n) - a n * L z - t * d n * deriv G 0 -
+      deriv (deriv G) 0 * t ^ 2 / 2) atTop (𝓝 0) := by
+    refine hQ0.congr fun n => ?_
+    simp [iteratedDerivWithin_of_isOpen Metric.isOpen_ball h0, iteratedDeriv_succ, Nat.factorial]
+    have hG0 : G 0 = L z := by simp [G]
+    rw [hG0]
+    rcases eq_or_ne t 0 with rfl | ht; · simp [s, hG0]
+    have hd2 : d n ^ 2 = a n := sq_sqrt (ha n).le
+    dsimp [s]; field_simp [ht, (hd n).ne']; ring_nf; rw [hd2]; ring
+  have hEx := hunif.tendsto_comp continuousWithinAt_const ((nhdsWithin_eq_nhds.2 hU).symm ▸ hx)
+  have hEz := hunif.tendsto_at hzU
+  have hRx := ((hR z hzU).continuousAt.tendsto.comp hx).sub_const (R z)
+  have hM := (((hQ.add hRx).add hEx).sub hEz).add_const (deriv (deriv G) 0 * t ^ 2 / 2)
+  simp only [Pi.zero_apply, sub_self, add_zero, zero_add] at hM
+  have hL' : Tendsto (fun n => log (part c n (x n)) - log (part c n z) - t * d n * deriv G 0)
+      atTop (𝓝 (deriv (deriv G) 0 * t ^ 2 / 2)) := hM.congr fun n => by dsimp [G, x]; ring
+  refine ((continuous_exp.tendsto _).comp hL').congr fun n => ?_
+  rw [Function.comp_apply, sub_eq_add_neg, exp_add, exp_sub,
+    exp_log (hp n _ (mul_pos hz (exp_pos _))), exp_log (hp n z hz)]
+  simp only [part, Finset.sum_div, Finset.sum_mul, s, mul_pow, ← exp_nat_mul]
+  exact Finset.sum_congr rfl fun j _ => by
+    rw [show t * (((j.val + 1 : ℕ) : ℝ) / d n - d n * deriv G 0) =
+      (j.val + 1 : ℕ) * (t / d n) + -(t * d n * deriv G 0) by ring, exp_add]; ring

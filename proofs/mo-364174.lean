@@ -24,11 +24,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_364174.main := by
     have u0 := hp z.1 j; have v0 := hp z.2 j; have u2 := hA z.1 j; have v2 := hA z.2 j
     have hn : 0 ≤ p z.1 j * p z.2 j - t := by
       rcases le_total (p z.1 j) (p z.2 j) with h | h
-      · nlinarith [mul_nonneg u0.le (sub_nonneg.2 h), sq_nonneg (A z.1 j)]
-      · nlinarith [mul_nonneg v0.le (sub_nonneg.2 h), sq_nonneg (A z.2 j)]
+      · nlinarith
+      · nlinarith
     have hh : (A z.1 j * A z.2 j) ^ 2 ≤ (p z.1 j * p z.2 j - t) ^ 2 := by
       rw [mul_pow, u2, v2]; nlinarith [mul_nonneg ht.le (sq_nonneg (p z.1 j - p z.2 j))]
-    nlinarith [(sq_le_sq₀ (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) hn).1 hh]
+    nlinarith
   change separation p < sqDist _ _
   simp only [sqDist, ← sub_div, div_pow, hr, ← Finset.sum_div]
   exact (lt_div_iff₀ hD).2 ((mul_lt_of_lt_one_right hsep hD1).trans_le ((Finset.inf'_le _ hz).trans hle))

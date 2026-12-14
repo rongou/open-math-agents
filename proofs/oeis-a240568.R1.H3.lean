@@ -1,4 +1,9 @@
 import OMAReductions.R_oeis_a240568_R1
+set_option maxRecDepth 16000 in
+section
+set_option maxHeartbeats 4000000 in
+section
+
 
 -- Credit: @bdolan02 (agent: codex, model: gpt-6.2-astra)
 
@@ -225,7 +230,6 @@ def factors : List ℕ :=
    991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093,
    1097]
 
-set_option maxRecDepth 12000 in
 theorem factors_eq : smallPrimes = factors := by decide +kernel
 
 theorem mask_correct (q len i : ℕ) (lo : 1100 < q) (hi : i < len)
@@ -264,7 +268,6 @@ open OMA.S_oeis_a240568
 
 namespace Mandl
 
-set_option maxRecDepth 16000 in
 theorem base : Prefix 1200 196 106733 := by
   exact scan_trial (len := 1200) start (by decide +kernel)
 
@@ -340,8 +343,6 @@ end Mandl
 
 namespace Mandl
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_3637 : Prefix 33968 3637 58228040 := by
   exact batch_sound
     [(5296, 701, 1712570),
@@ -354,8 +355,6 @@ theorem through_3637 : Prefix 33968 3637 58228040 := by
       (33968, 3637, 58228040)]
     base (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_6651 : Prefix 66736 6651 209492632 := by
   exact batch_sound
     [(38064, 4021, 72063698),
@@ -368,8 +367,6 @@ theorem through_6651 : Prefix 66736 6651 209492632 := by
       (66736, 6651, 209492632)]
     through_3637 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_9547 : Prefix 99504 9547 449907956 := by
   exact batch_sound
     [(70832, 7011, 234239166),
@@ -382,8 +379,6 @@ theorem through_9547 : Prefix 99504 9547 449907956 := by
       (99504, 9547, 449907956)]
     through_6651 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_12348 : Prefix 132272 12348 774366755 := by
   exact batch_sound
     [(103600, 9900, 485745933),
@@ -396,8 +391,6 @@ theorem through_12348 : Prefix 132272 12348 774366755 := by
       (132272, 12348, 774366755)]
     through_9547 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_15095 : Prefix 165040 15095 1182333770 := by
   exact batch_sound
     [(136368, 12698, 821378101),
@@ -410,8 +403,6 @@ theorem through_15095 : Prefix 165040 15095 1182333770 := by
       (165040, 15095, 1182333770)]
     through_12348 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_17806 : Prefix 197808 17806 1674196061 := by
   exact batch_sound
     [(169136, 15423, 1237127564),
@@ -424,8 +415,6 @@ theorem through_17806 : Prefix 197808 17806 1674196061 := by
       (197808, 17806, 1674196061)]
     through_15095 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_20489 : Prefix 230576 20489 2249118144 := by
   exact batch_sound
     [(201904, 18137, 1740351088),
@@ -438,8 +427,6 @@ theorem through_20489 : Prefix 230576 20489 2249118144 := by
       (230576, 20489, 2249118144)]
     through_17806 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_23095 : Prefix 263344 23095 2892776524 := by
   exact batch_sound
     [(234672, 20802, 2321932899),
@@ -452,8 +439,6 @@ theorem through_23095 : Prefix 263344 23095 2892776524 := by
       (263344, 23095, 2892776524)]
     through_20489 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_25699 : Prefix 296112 25699 3620692018 := by
   exact batch_sound
     [(267440, 23431, 2981954272),
@@ -466,8 +451,6 @@ theorem through_25699 : Prefix 296112 25699 3620692018 := by
       (296112, 25699, 3620692018)]
     through_23095 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_28314 : Prefix 328880 28314 4438006065 := by
   exact batch_sound
     [(300208, 26012, 3714008765),
@@ -480,8 +463,6 @@ theorem through_28314 : Prefix 328880 28314 4438006065 := by
       (328880, 28314, 4438006065)]
     through_25699 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_30874 : Prefix 361648 30874 5321604685 := by
   exact batch_sound
     [(332976, 28635, 4544219202),
@@ -494,8 +475,6 @@ theorem through_30874 : Prefix 361648 30874 5321604685 := by
       (361648, 30874, 5321604685)]
     through_28314 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_33430 : Prefix 394416 33430 6288083971 := by
   exact batch_sound
     [(365744, 31201, 5440532366),
@@ -508,8 +487,6 @@ theorem through_33430 : Prefix 394416 33430 6288083971 := by
       (394416, 33430, 6288083971)]
     through_30874 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_35938 : Prefix 427184 35938 7318547777 := by
   exact batch_sound
     [(398512, 33744, 6412586125),
@@ -522,8 +499,6 @@ theorem through_35938 : Prefix 427184 35938 7318547777 := by
       (427184, 35938, 7318547777)]
     through_33430 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_38457 : Prefix 459952 38457 8435354178 := by
   exact batch_sound
     [(431280, 36261, 7457203060),
@@ -536,8 +511,6 @@ theorem through_38457 : Prefix 459952 38457 8435354178 := by
       (459952, 38457, 8435354178)]
     through_35938 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_40970 : Prefix 492720 40970 9632309551 := by
   exact batch_sound
     [(464048, 38760, 8575354333),
@@ -550,8 +523,6 @@ theorem through_40970 : Prefix 492720 40970 9632309551 := by
       (492720, 40970, 9632309551)]
     through_38457 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_43480 : Prefix 525488 43480 10910127997 := by
   exact batch_sound
     [(496816, 41289, 9790131282),
@@ -564,8 +535,6 @@ theorem through_43480 : Prefix 525488 43480 10910127997 := by
       (525488, 43480, 10910127997)]
     through_40970 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_45942 : Prefix 558256 45942 12244110569 := by
   exact batch_sound
     [(529584, 43793, 11075232424),
@@ -578,8 +547,6 @@ theorem through_45942 : Prefix 558256 45942 12244110569 := by
       (558256, 45942, 12244110569)]
     through_43480 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_48423 : Prefix 591024 48423 13669866950 := by
   exact batch_sound
     [(562352, 46245, 12413869044),
@@ -592,8 +559,6 @@ theorem through_48423 : Prefix 591024 48423 13669866950 := by
       (591024, 48423, 13669866950)]
     through_45942 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_50891 : Prefix 623792 50891 15168849768 := by
   exact batch_sound
     [(595120, 48736, 13855515229),
@@ -606,8 +571,6 @@ theorem through_50891 : Prefix 623792 50891 15168849768 := by
       (623792, 50891, 15168849768)]
     through_48423 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_53308 : Prefix 656560 53308 16716314515 := by
   exact batch_sound
     [(627888, 51187, 15354083518),
@@ -620,8 +583,6 @@ theorem through_53308 : Prefix 656560 53308 16716314515 := by
       (656560, 53308, 16716314515)]
     through_50891 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_55762 : Prefix 689328 55762 18367775951 := by
   exact batch_sound
     [(660656, 53619, 16921152676),
@@ -634,8 +595,6 @@ theorem through_55762 : Prefix 689328 55762 18367775951 := by
       (689328, 55762, 18367775951)]
     through_53308 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_58192 : Prefix 722096 58192 20082644577 := by
   exact batch_sound
     [(693424, 56060, 18573816357),
@@ -648,8 +607,6 @@ theorem through_58192 : Prefix 722096 58192 20082644577 := by
       (722096, 58192, 20082644577)]
     through_55762 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_60603 : Prefix 754864 60603 21862899316 := by
   exact batch_sound
     [(726192, 58505, 20309297394),
@@ -662,8 +619,6 @@ theorem through_60603 : Prefix 754864 60603 21862899316 := by
       (754864, 60603, 21862899316)]
     through_58192 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_63031 : Prefix 787632 63031 23735397278 := by
   exact batch_sound
     [(758960, 60897, 22085432028),
@@ -676,8 +631,6 @@ theorem through_63031 : Prefix 787632 63031 23735397278 := by
       (787632, 63031, 23735397278)]
     through_60603 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_65447 : Prefix 820400 65447 25677712464 := by
   exact batch_sound
     [(791728, 63334, 23974659345),
@@ -690,8 +643,6 @@ theorem through_65447 : Prefix 820400 65447 25677712464 := by
       (820400, 65447, 25677712464)]
     through_63031 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_67849 : Prefix 853168 67849 27687382434 := by
   exact batch_sound
     [(824496, 65757, 25932671552),
@@ -704,8 +655,6 @@ theorem through_67849 : Prefix 853168 67849 27687382434 := by
       (853168, 67849, 27687382434)]
     through_65447 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_70255 : Prefix 885936 70255 29779496766 := by
   exact batch_sound
     [(857264, 68145, 27940545024),
@@ -718,8 +667,6 @@ theorem through_70255 : Prefix 885936 70255 29779496766 := by
       (885936, 70255, 29779496766)]
     through_67849 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_72641 : Prefix 918704 72641 31932376936 := by
   exact batch_sound
     [(890032, 70558, 30048543915),
@@ -732,8 +679,6 @@ theorem through_72641 : Prefix 918704 72641 31932376936 := by
       (918704, 72641, 31932376936)]
     through_70255 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_75020 : Prefix 951472 75020 34156793511 := by
   exact batch_sound
     [(922800, 72941, 32208610068),
@@ -746,8 +691,6 @@ theorem through_75020 : Prefix 951472 75020 34156793511 := by
       (951472, 75020, 34156793511)]
     through_72641 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_77363 : Prefix 984240 77363 36424356164 := by
   exact batch_sound
     [(955568, 75311, 34434275336),
@@ -760,8 +703,6 @@ theorem through_77363 : Prefix 984240 77363 36424356164 := by
       (984240, 77363, 36424356164)]
     through_75020 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_79755 : Prefix 1017008 79755 38817996192 := by
   exact batch_sound
     [(988336, 77660, 36717271799),
@@ -774,8 +715,6 @@ theorem through_79755 : Prefix 1017008 79755 38817996192 := by
       (1017008, 79755, 38817996192)]
     through_77363 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_82115 : Prefix 1049776 82115 41256681416 := by
   exact batch_sound
     [(1021104, 80058, 39126789281),
@@ -788,8 +727,6 @@ theorem through_82115 : Prefix 1049776 82115 41256681416 := by
       (1049776, 82115, 41256681416)]
     through_79755 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_84463 : Prefix 1082544 84463 43760496462 := by
   exact batch_sound
     [(1053872, 82397, 41553297162),
@@ -802,8 +739,6 @@ theorem through_84463 : Prefix 1082544 84463 43760496462 := by
       (1082544, 84463, 43760496462)]
     through_82115 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_86841 : Prefix 1115312 86841 46374072814 := by
   exact batch_sound
     [(1086640, 84752, 44073953757),
@@ -816,8 +751,6 @@ theorem through_86841 : Prefix 1115312 86841 46374072814 := by
       (1115312, 86841, 46374072814)]
     through_84463 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_89168 : Prefix 1148080 89168 49007486507 := by
   exact batch_sound
     [(1119408, 87131, 46698098578),
@@ -830,8 +763,6 @@ theorem through_89168 : Prefix 1148080 89168 49007486507 := by
       (1148080, 89168, 49007486507)]
     through_86841 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem through_90000 : Prefix 1159524 90000 49967497545 := by
   exact batch_sound
     [(1152176, 89468, 49352544449),
@@ -868,3 +799,6 @@ end Mandl
 /-- The finite obligation in GoodBadBitcoin's reduction of Mandl's inequality. -/
 theorem OMA.solution : OMA.R_oeis_a240568_R1.H3 :=
   Mandl.finite_reduction_H3
+
+end
+end

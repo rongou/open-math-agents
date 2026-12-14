@@ -11,13 +11,14 @@ theorem OMA.solution : OMA.R_mo_243771_R1_H1_R1.H1 := by
   rcases h with ⟨h3, hq⟩ | ⟨h3, hq⟩
   · refine ⟨(p + 1) / 6, 3, hq, by omega, by norm_num, by omega, Or.inr ?_⟩
     have h6 : 6 * ((p + 1) / 6) = p + 1 := by omega
-    have hc : ((6 * ((p + 1) / 6) : ℕ) : ZMod p) = ((p + 1 : ℕ) : ZMod p) := by rw [h6]
+    have hc := congrArg (fun t : ℕ => (t : ZMod p)) h6
     push_cast at hc
     rw [ZMod.natCast_self, zero_add] at hc
     rw [hf]; norm_num; linear_combination hc
   · refine ⟨(5 * p + 1) / 6, 3, hq, by omega, by norm_num, by omega, Or.inr ?_⟩
     have h6 : 6 * ((5 * p + 1) / 6) = 5 * p + 1 := by omega
-    have hc : ((6 * ((5 * p + 1) / 6) : ℕ) : ZMod p) = ((5 * p + 1 : ℕ) : ZMod p) := by rw [h6]
+    have hc := congrArg (fun t : ℕ => (t : ZMod p)) h6
     push_cast at hc
     rw [ZMod.natCast_self, mul_zero, zero_add] at hc
     rw [hf]; norm_num; linear_combination hc
+

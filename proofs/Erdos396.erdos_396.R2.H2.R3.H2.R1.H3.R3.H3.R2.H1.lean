@@ -1,70 +1,35 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R3_H2_R1_H3_R3_H3_R2
--- adapted from proofs/Erdos396.erdos_396.R1.H2.R3.H2.R3.H3.R2.H1.R3.H1.lean by @josusanmartin
+import Mathlib
 
--- Step Erdos396.erdos_396.R1.H2.R3.H2.R3.H3.R2.H1.R3.H1: hypothesis H1 of reduction Erdos396.erdos_396.R1.H2.R3.H2.R3.H3.R2.H1.R3
--- Credit: @josusanmartin
--- Splitting off the top base-p digit: the numbers below p ^ d with every digit below p / 2 number at most ((p + 1) / 2) ^ d.
+open Finset
 
-lemma oma_digit_mod (c p d r : ℕ) (hr : r < d) : (c % p ^ d) / p ^ r % p = c / p ^ r % p := by
-  obtain ⟨m, rfl⟩ : ∃ m, d = r + (m + 1) := ⟨d - r - 1, by omega⟩
-  rw [pow_add, Nat.mod_mul_right_div_self,
-    Nat.mod_mod_of_dvd _ (dvd_pow_self p (Nat.succ_ne_zero m))]
+private def good (p d : ℕ) : Finset ℕ :=
+  (range (p ^ d)).filter fun c => ∀ r ∈ range d, 2 * ((c / p ^ r) % p) < p
 
-lemma oma_count (p : ℕ) (hp : 2 ≤ p) : ∀ d : ℕ, ∀ G : Finset ℕ,
-    (∀ c ∈ G, c < p ^ d ∧ ∀ r < d, 2 * ((c / p ^ r) % p) < p) → G.card ≤ ((p + 1) / 2) ^ d := by
-  intro d
+private theorem count_good (p d : ℕ) (hp : 2 ≤ p) :
+    (good p d).card ≤ ((p + 1) / 2) ^ d := by
   induction d with
-  | zero =>
-    intro G hG
-    have hsub : G ⊆ {0} := by
-      intro c hc
-      have h0 := (hG c hc).1
-      simp at h0
-      simp [h0]
-    simpa using Finset.card_le_card hsub
+  | zero => simp [good]
   | succ d ih =>
-    intro G hG
-    have hq : 0 < p ^ d := pow_pos (by omega) d
-    have hsmall : ((Finset.range p).filter (fun x => 2 * x < p)).card ≤ (p + 1) / 2 := by
-      have hsub : (Finset.range p).filter (fun x => 2 * x < p) ⊆ Finset.range ((p + 1) / 2) := by
-        intro x hx
-        have h2 := (Finset.mem_filter.mp hx).2
-        exact Finset.mem_range.mpr (by omega)
-      simpa using Finset.card_le_card hsub
-    have hG' := ih ((Finset.range (p ^ d)).filter (fun c => ∀ r < d, 2 * ((c / p ^ r) % p) < p))
-      (by
-        intro c hc
-        have h := Finset.mem_filter.mp hc
-        exact ⟨Finset.mem_range.mp h.1, h.2⟩)
-    have hinj : G.card ≤ (((Finset.range (p ^ d)).filter
-        (fun c => ∀ r < d, 2 * ((c / p ^ r) % p) < p)) ×ˢ
-        ((Finset.range p).filter (fun x => 2 * x < p))).card := by
-      apply Finset.card_le_card_of_injOn (fun c => (c % p ^ d, c / p ^ d))
-      · intro c hc
-        try simp only [Finset.mem_coe] at hc ⊢
-        obtain ⟨hc1, hc2⟩ := hG c hc
-        have hclt : c < p ^ d * p := by rwa [pow_succ] at hc1
-        have hdiv : c / p ^ d < p := Nat.div_lt_of_lt_mul hclt
-        simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_range]
-        refine ⟨⟨Nat.mod_lt _ hq, ?_⟩, hdiv, ?_⟩
-        · intro r hr
-          rw [oma_digit_mod c p d r hr]
-          exact hc2 r (by omega)
-        · have hlast := hc2 d (by omega)
-          rwa [Nat.mod_eq_of_lt hdiv] at hlast
-      · intro a _ b _ hab
-        have hh : (a % p ^ d, a / p ^ d) = (b % p ^ d, b / p ^ d) := hab
-        have e1 := (Prod.mk.inj hh).1
-        have e2 := (Prod.mk.inj hh).2
-        rw [← Nat.mod_add_div a (p ^ d), ← Nat.mod_add_div b (p ^ d), e1, e2]
-    rw [Finset.card_product] at hinj
-    calc G.card ≤ _ := hinj
-      _ ≤ ((p + 1) / 2) ^ d * ((p + 1) / 2) := Nat.mul_le_mul hG' hsmall
-      _ = ((p + 1) / 2) ^ (d + 1) := (pow_succ _ _).symm
+    let two := (p + 1) / 2
+    have hsub : good p (d + 1) ⊆ ((good p d).product (range two)).image
+        (fun ab => ab.1 * p + ab.2) := by
+      intro c hc
+      have hc' := mem_filter.mp hc
+      have hbound : c < p ^ d * p := by simpa [pow_succ] using hc'.1
+      have hlo : 2 * (c % p) < p := by simpa using hc'.2 0 (mem_range.mpr (by omega))
+      refine mem_image.mpr ⟨(c / p, c % p), mem_product.mpr ⟨?_, ?_⟩, ?_⟩
+      · refine mem_filter.mpr ⟨mem_range.mpr ((Nat.div_lt_iff_lt_mul (by omega : 0 < p)).mpr hbound), ?_⟩
+        intro r hr
+        have h := hc'.2 (r + 1) (mem_range.mpr (by have := mem_range.mp hr; omega))
+        simpa [Nat.div_div_eq_div_mul, pow_succ'] using h
+      · exact mem_range.mpr (by dsimp [two]; omega)
+      · simpa only [Nat.mul_comm] using Nat.div_add_mod c p
+    calc
+      (good p (d + 1)).card ≤ _ := card_le_card hsub
+      _ ≤ ((good p d).product (range two)).card := card_image_le
+      _ ≤ ((p + 1) / 2) ^ (d + 1) := by
+        simpa [card_product, pow_succ, two] using Nat.mul_le_mul_right two ih
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R1_H3_R3_H3_R2.H1 := by
-  intro p d hp
-  apply oma_count p hp d
-  intro c hc
-  have h := Finset.mem_filter.mp hc
-  exact ⟨Finset.mem_range.mp h.1, fun r hr => h.2 r (Finset.mem_range.mpr hr)⟩
+  exact count_good

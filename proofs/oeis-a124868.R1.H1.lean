@@ -1,40 +1,34 @@
 import OMAReductions.R_oeis_a124868_R1
 
-private def candidates : List ℕ :=
-  [5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,
-   83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173]
+def q (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | f + 1, d => n < d * d || n % d != 0 && q n f (d + 1)
 
-private def primeCheck (n : ℕ) : Bool :=
-  decide (2 ≤ n) && (List.range' 2 (n.sqrt - 1)).all fun d => n % d != 0
+theorem Q (n f : ℕ) : ∀ d, q n f d → ∀ m, d ≤ m → m * m ≤ n → ¬ m ∣ n := by
+  induction f with
+  | zero => simp [q]
+  | succ f ih =>
+    intro d h m hm hmn hdv
+    simp [q] at h
+    rcases h with h | ⟨h1, h2⟩
+    · nlinarith
+    rcases hm.eq_or_lt with rfl | hm
+    · exact h1 (Nat.mod_eq_zero_of_dvd hdv)
+    exact ih (d + 1) h2 m hm hmn hdv
 
-private theorem prime_of_check (n : ℕ) (h : primeCheck n = true) : n.Prime := by
-  rw [Nat.prime_def_le_sqrt]
-  simp only [primeCheck, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
-    bne_iff_ne] at h
-  refine ⟨h.1, fun d hd hs hdiv => ?_⟩
-  exact h.2 d (List.mem_range'_1.mpr (by omega)) (Nat.mod_eq_zero_of_dvd hdiv)
+def pr (n : ℕ) : Bool := 2 ≤ n && q n 200 2
 
-private def ok (j : ℕ) : Bool :=
-  candidates.any fun p => decide (3 < p ∧ p < 2 * j - p) &&
-    primeCheck p && primeCheck (2 * j - p)
+theorem P {n} (h : pr n) : n.Prime := by
+  simp [pr] at h
+  exact Nat.prime_def_le_sqrt.2 ⟨h.1, fun m h3 h4 => Q _ _ 2 h.2 m h3 (Nat.le_sqrt.1 h4)⟩
 
-set_option maxRecDepth 4000 in
 set_option maxHeartbeats 0 in
-private theorem checked (q : Fin 51) :
-    (List.range' (q.val * 100) 100).all (fun j => decide (j < 8 ∨ 5000 < j) || ok j) = true := by
-  fin_cases q <;> decide +kernel
-
-private theorem goldbach (j : ℕ) (hlo : 8 ≤ j) (hhi : j ≤ 5000) :
-    ∃ p ∈ candidates, 3 < p ∧ p < 2 * j - p ∧ p.Prime ∧ (2 * j - p).Prime := by
-  have h := List.all_eq_true.mp (checked ⟨j / 100, by omega⟩) j
-    (List.mem_range'_1.mpr (by dsimp; omega))
-  have hb : ¬ (j < 8 ∨ 5000 < j) := by omega
-  obtain ⟨p, hp, hc⟩ := List.any_eq_true.mp (show ok j = true by simpa [hb] using h)
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-  exact ⟨p, hp, hc.1.1.1, hc.1.1.2, prime_of_check _ hc.1.2, prime_of_check _ hc.2⟩
-
 theorem OMA.solution : OMA.R_oeis_a124868_R1.H1 := by
-  intro m hm h16 h10
-  obtain ⟨j, rfl⟩ : ∃ j, m = 2 * j := by obtain ⟨r, hr⟩ := hm; exact ⟨r, by omega⟩
-  obtain ⟨p, _, hp3, hpq, hp, hq⟩ := goldbach j (by omega) (by omega)
-  exact ⟨p, 2 * j - p, hp, hq, hp3, hpq, by omega⟩
+  rintro _ ⟨j, rfl⟩ h16 h10
+  have : ∀ i < 51, ∀ r < 100, 8 ≤ 100 * i + r → ∃ p < 200, 3 < p ∧ p < 2 * (100 * i + r) - p ∧ pr p ∧ pr (2 * (100 * i + r) - p) := by
+    intro i hi
+    interval_cases i <;> decide +kernel
+  obtain ⟨p, -, h1, h2, h3, h4⟩ := this (j / 100) (by omega) (j % 100) (by omega) (by omega)
+  rw [Nat.div_add_mod] at *
+  exact ⟨p, 2 * j - p, P h3, P h4, h1, h2, by omega⟩
+

@@ -1,6 +1,6 @@
 import OMAReductions.R_opg_what_is_the_largest_graph_of_positive_curvature_R2
 
-namespace OMA.Ghidelli
+/-! The original Gauss–Bonnet reduction-step proof is credited to Ali Uyar. -/
 
 open OMA.S_opg_what_is_the_largest_graph_of_positive_curvature
 
@@ -26,20 +26,14 @@ private theorem sum_face_contributions {n : ℕ} {G : SimpleGraph (Fin n)} [Deci
     have hn : (fiber a).Nonempty := by
       obtain ⟨d, rfl⟩ := Quotient.mk_surjective a
       exact ⟨d, by simp [fiber, q]⟩
-    calc
-      _ = ∑ _d ∈ fiber a, ((fiber a).card : ℚ)⁻¹ := by
-        apply Finset.sum_congr rfl
-        intro d hd
-        rw [(Finset.mem_filter.mp hd).2]
-      _ = 1 := by
-        have hpos : (0 : ℚ) < (fiber a).card := by exact_mod_cast hn.card_pos
-        simp [nsmul_eq_mul, ne_of_gt hpos]
+    rw [Finset.sum_congr rfl (g := fun _ => ((fiber a).card : ℚ)⁻¹)
+      (fun d hd => by rw [(Finset.mem_filter.mp hd).2])]
+    simp [nsmul_eq_mul, hn.card_pos.ne']
   change ∑ a, (∑ d ∈ fiber a, ((fiber (q d)).card : ℚ)⁻¹) = (Nat.card Q : ℚ)
   simp [one, Nat.card_eq_fintype_card]
 
-theorem gaussBonnet {n : ℕ} (G : SimpleGraph (Fin n)) (r : Equiv.Perm G.Dart)
-    (h : n + Nat.card (Quot (faceSuccessor r).SameCycle) = Nat.card G.edgeSet + 2) :
-    ∑ v, curvature r v = 2 := by
+theorem OMA.solution : OMA.R_opg_what_is_the_largest_graph_of_positive_curvature_R2.H2 := by
+  intro n G r h
   classical
   have hand : ∑ v, (Nat.card (G.neighborSet v) : ℚ) = 2 * (Nat.card G.edgeSet : ℚ) := by
     exact_mod_cast (by simpa only [Nat.card_eq_fintype_card, G.card_neighborSet_eq_degree,
@@ -51,8 +45,3 @@ theorem gaussBonnet {n : ℕ} (G : SimpleGraph (Fin n)) (r : Equiv.Perm G.Dart)
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one,
     Finset.sum_fiberwise, sum_face_contributions, hand]
   linarith
-
-end OMA.Ghidelli
-
-theorem OMA.solution : OMA.R_opg_what_is_the_largest_graph_of_positive_curvature_R2.H2 :=
-  @OMA.Ghidelli.gaussBonnet

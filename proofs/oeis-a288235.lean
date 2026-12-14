@@ -73,17 +73,7 @@ private lemma weight_values :
   have h2 := exp1_lt
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact weight_eq_of_sq (by norm_num) (by norm_num) (by norm_num; linarith only [h2])
-  · exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2])
-  · exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2])
-  · exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2])
-  · exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2])
-  · exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2])
-  · exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2])
-  · exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2])
-  · exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2])
-  · exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2])
-  · exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2])
-  · exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2])
+  all_goals try (exact weight_eq_of_sq (by norm_num) (by norm_num; linarith only [h1]) (by norm_num; linarith only [h2]))
 
 private lemma weight_step_bounds (k : ℕ) :
     1 ≤ weight r0 (k + 1) - weight r0 k ∧ weight r0 (k + 1) - weight r0 k ≤ 2 := by

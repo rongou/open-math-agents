@@ -1,534 +1,381 @@
 import OMAReductions.R_oeis_a345257_R1
 import Mathlib
 
-/-!
-The registered Tiefenbruck strategy's winning probability. We condition on
-each stack's first mixed block and its pattern. The finite counts are 15
-winning pairs when the first mixed blocks coincide, and 36 pairs with
-two extra independent fair-bit conditions when they do not.
+/-! The first pair of blocks gives a linear equation for the win probability. -/
 
-The value is reported with the original strategy in OEIS A345257.
-See Frédéric Ruget, Infinitely Many Hats (https://blog.atlant.is/?p=2817).
--/
+-- Credit: @saphitv for the measurability proof from the first hypothesis.
+-- Reference: On Levine’s notorious hat puzzle, Section 2.1, https://arxiv.org/abs/1407.4711.
 
-namespace Hats345257
-open OMA.S_oeis_a345257 MeasureTheory Finset
-open scoped ENNReal NNReal BigOperators
+open OMA.S_oeis_a345257 MeasureTheory Measure Set Finset
+open scoped ENNReal
+
+private lemma measurable_code (j : ℕ) : Measurable (fun h : Hats => blockCode h j) := by
+  have digit (i w : ℕ) : Measurable (fun h : Hats => if h i then w else 0) :=
+    (measurable_of_countable (fun b : Bool => if b then w else 0)).comp
+      (measurable_pi_apply i)
+  exact ((digit (3 * j) 1).add (digit (3 * j + 1) 2)).add (digit (3 * j + 2) 4)
+
+private lemma measurable_mixed (j : ℕ) : MeasurableSet {h : Hats | mixedBlock h j} :=
+  ((measurableSet_singleton 0).preimage (measurable_code j)).compl.inter
+    ((measurableSet_singleton 7).preimage (measurable_code j)).compl
+
+private lemma measurable_strategy : Measurable tiefenbruck := by
+  classical
+  let E : Set Hats := {h | ∃ j, mixedBlock h j}
+  have hE : MeasurableSet E := by
+    have heq : E = ⋃ j, {h : Hats | mixedBlock h j} := by ext h; simp [E]
+    rw [heq]
+    exact MeasurableSet.iUnion measurable_mixed
+  have hval (j : ℕ) :
+      Measurable (fun h : E => 3 * j + positionInBlock (blockCode h.val j)) :=
+    (measurable_of_countable (fun q : ℕ => 3 * j + positionInBlock q)).comp
+      ((measurable_code j).comp measurable_subtype_coe)
+  have htest (j : ℕ) : MeasurableSet {h : E | mixedBlock h.val j} :=
+    (measurable_mixed j).preimage measurable_subtype_coe
+  have hfirst :
+      Measurable (fun h : E =>
+        3 * Nat.find h.property + positionInBlock (blockCode h.val (Nat.find h.property))) :=
+    Measurable.find hval htest Subtype.property
+  exact hfirst.dite measurable_const hE
 
 private abbrev Block := Fin 3 → Bool
-private abbrev Stack := ℕ → Block
-
-private def coord : ℕ × Fin 3 ≃ ℕ where
-  toFun p := 3 * p.1 + p.2.val
-  invFun n := (n / 3, ⟨n % 3, by omega⟩)
-  left_inv := by
-    rintro ⟨i,j⟩
-    apply Prod.ext
-    · change (3 * i + j.val) / 3 = i
-      have := j.isLt
-      omega
-    · apply Fin.ext
-      change (3 * i + j.val) % 3 = j.val
-      have := j.isLt
-      omega
-  right_inv := by intro n; change 3 * (n / 3) + n % 3 = n; omega
-
-private def pack (h : Hats) : Stack := fun i j => h (coord (i,j))
 
 private noncomputable def coin : Measure Bool := (PMF.uniformOfFintype Bool).toMeasure
-private noncomputable def blockLaw : Measure Block := (PMF.uniformOfFintype Block).toMeasure
-private noncomputable def law : Measure Stack := Measure.infinitePi fun _ : ℕ => blockLaw
-private instance : IsProbabilityMeasure coin := inferInstanceAs (IsProbabilityMeasure (PMF.uniformOfFintype Bool).toMeasure)
-private instance : IsProbabilityMeasure blockLaw :=
-  inferInstanceAs (IsProbabilityMeasure (PMF.uniformOfFintype Block).toMeasure)
-private instance : IsProbabilityMeasure law :=
-  inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi fun _ : ℕ => blockLaw))
-private instance : IsProbabilityMeasure hatLaw :=
-  inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi fun _ : ℕ => coin))
 
-private lemma blockSet (s : Finset Block) : blockLaw (s : Set Block) = (s.card : ℝ≥0∞) / 8 := by
-  classical
-  unfold blockLaw
-  rw [PMF.toMeasure_uniformOfFintype_apply (s : Set Block) s.measurableSet]
-  simp
-
-private lemma blockSingleton (b : Block) : blockLaw {b} = 1 / 8 := by
-  simpa using blockSet {b}
-
-private lemma coinSingleton (b : Bool) : coin {b} = 1 / 2 := by
+private instance : IsProbabilityMeasure coin := by
   unfold coin
-  rw [PMF.toMeasure_uniformOfFintype_apply ({b} : Set Bool) (measurableSet_singleton b)]
-  simp
+  infer_instance
 
-private lemma blockPi : (Measure.infinitePi fun _ : Fin 3 => coin) = blockLaw := by
-  apply Measure.ext_of_singleton
-  intro b
-  rw [Measure.infinitePi_singleton_of_fintype, blockSingleton]
-  simp [coinSingleton]
-  simpa (discharger := norm_num) only
-    [ENNReal.coe_div, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_sub,
-      ENNReal.coe_inv, ENNReal.coe_one, ENNReal.coe_ofNat, ENNReal.coe_natCast, Nat.cast_ofNat, one_div]
-    using congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) (show (2 : ℝ≥0)⁻¹ ^ 3 = 8⁻¹ by norm_num)
+private noncomputable def blockLaw : Measure Block :=
+  Measure.infinitePi (fun _ : Fin 3 => coin)
 
-private lemma pack_meas : Measurable pack := by
-  apply measurable_pi_lambda
-  intro i
-  apply measurable_pi_lambda
-  intro j
-  exact measurable_pi_apply (coord (i,j))
+private instance : IsProbabilityMeasure hatLaw := by
+  change IsProbabilityMeasure (Measure.infinitePi (fun _ : ℕ => coin))
+  infer_instance
 
-private lemma pack_map : hatLaw.map pack = law := by
-  have hflat : hatLaw.map (fun h (p : ℕ × Fin 3) => h (coord p)) =
-      Measure.infinitePi (fun _ : ℕ × Fin 3 => coin) := by
-    have hh := Measure.infinitePi_map_piCongrLeft (fun _ : ℕ × Fin 3 => coin) coord.symm
-    have he : (fun (h : Hats) (p : ℕ × Fin 3) => h (coord p)) =
-        ⇑(MeasurableEquiv.piCongrLeft (fun _ : ℕ × Fin 3 => Bool) coord.symm) := by
-      funext h p
-      rw [MeasurableEquiv.coe_piCongrLeft]
-      simpa only [Equiv.symm_apply_apply] using
-        (Equiv.piCongrLeft_apply_apply (fun _ : ℕ × Fin 3 => Bool) coord.symm h (coord p)).symm
-    rw [he]
-    exact hh
-  have hc := Measure.infinitePi_map_curry (fun (_ : ℕ) (_ : Fin 3) => coin)
-  rw [← hflat, Measure.map_map] at hc
-  · rw [blockPi] at hc
-    exact hc
-  · fun_prop
-  · fun_prop
+private instance : IsProbabilityMeasure blockLaw := by
+  unfold blockLaw
+  infer_instance
 
-private def code (b : Block) : ℕ :=
-  (if b 0 then 1 else 0) + (if b 1 then 2 else 0) + (if b 2 then 4 else 0)
+private def joinHats : Block × Hats ≃ᵐ Hats :=
+  (MeasurableEquiv.sumPiEquivProdPi (fun _ : Fin 3 ⊕ ℕ => Bool)).symm.trans
+    (MeasurableEquiv.piCongrLeft (fun _ : ℕ => Bool) (finSumNatEquiv 3))
 
-private def mixed (b : Block) : Prop := code b ≠ 0 ∧ code b ≠ 7
-private instance (b : Block) : Decidable (mixed b) := inferInstanceAs (Decidable (code b ≠ 0 ∧ code b ≠ 7))
-
-private def place (b : Block) : Fin 3 :=
-  ⟨positionInBlock (code b), by
-    have H : ∀ b : Block, positionInBlock (code b) < 3 := by decide +kernel
-    exact H b⟩
-
-private def Mono : Finset Block := univ.filter (fun b => ¬ mixed b)
-private def White (r : Fin 3) : Finset Block := univ.filter (fun b => b r = true)
-
-private lemma mono_card : Mono.card = 2 := by decide +kernel
-private lemma mix_card : (univ.filter mixed).card = 6 := by decide +kernel
-private lemma white_card (r : Fin 3) : (White r).card = 4 := by
-  have H : ∀ r : Fin 3, (White r).card = 4 := by decide +kernel
-  exact H r
-private lemma mono_white_card (r : Fin 3) : (Mono ∩ White r).card = 1 := by
-  have H : ∀ r : Fin 3, (Mono ∩ White r).card = 1 := by decide +kernel
-  exact H r
-
-private lemma block_mono : blockLaw (Mono : Set Block) = 1 / 4 := by
-  rw [blockSet, mono_card]
-  simpa (discharger := norm_num) only
-    [ENNReal.coe_div, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_sub,
-      ENNReal.coe_inv, ENNReal.coe_one, ENNReal.coe_ofNat, ENNReal.coe_natCast, Nat.cast_ofNat, one_div]
-    using congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) (show (2 : ℝ≥0) / 8 = 1 / 4 by norm_num)
-private lemma block_white (r : Fin 3) : blockLaw (White r : Set Block) = 1 / 2 := by
-  rw [blockSet, white_card]
-  simpa (discharger := norm_num) only
-    [ENNReal.coe_div, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_sub,
-      ENNReal.coe_inv, ENNReal.coe_one, ENNReal.coe_ofNat, ENNReal.coe_natCast, Nat.cast_ofNat, one_div]
-    using congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) (show (4 : ℝ≥0) / 8 = 1 / 2 by norm_num)
-private lemma block_mono_white (r : Fin 3) : blockLaw ((Mono ∩ White r : Finset Block) : Set Block) = 1 / 8 := by
-  rw [blockSet, mono_white_card]
-  norm_num
-
-private lemma pack_code (h : Hats) (i : ℕ) : code (pack h i) = blockCode h i := by rfl
-
-private def first (s : Stack) (i : ℕ) (b : Block) : Prop :=
-  s i = b ∧ mixed b ∧ ∀ k < i, ¬ mixed (s k)
-
-private lemma first_unique {s : Stack} {i j : ℕ} {a b : Block}
-    (hi : first s i a) (hj : first s j b) : i = j ∧ a = b := by
-  have he : i = j := by
-    rcases lt_trichotomy i j with h | h | h
-    · exact (hj.2.2 i h (hi.1 ▸ hi.2.1)).elim
-    · exact h
-    · exact (hi.2.2 j h (hj.1 ▸ hj.2.1)).elim
-  exact ⟨he, hi.1.symm.trans (he ▸ hj.1)⟩
-
-private lemma first_of_exists {s : Stack} (h : ∃ i, mixed (s i)) :
-    first s (Nat.find h) (s (Nat.find h)) :=
-  ⟨rfl, Nat.find_spec h, fun _ hk => Nat.find_min h hk⟩
-
-private lemma pick_first {h : Hats} {i : ℕ} {b : Block} (hb : first (pack h) i b) :
-    tiefenbruck h = 3 * i + (place b).val := by
-  classical
-  have hm (j : ℕ) : mixedBlock h j ↔ mixed (pack h j) := by simp [mixedBlock, mixed, pack_code]
-  have ex : ∃ j, mixedBlock h j := ⟨i, (hm i).mpr (hb.1 ▸ hb.2.1)⟩
-  have eq : Nat.find ex = i := le_antisymm (Nat.find_min' ex ((hm i).mpr (hb.1 ▸ hb.2.1))) <|
-    Nat.le_of_not_gt fun hf => hb.2.2 _ hf ((hm _).mp (Nat.find_spec ex))
-  unfold tiefenbruck
-  rw [dif_pos ex]
-  dsimp only
-  rw [eq, ← pack_code, hb.1]
+private lemma join_head (b : Block) (u : Hats) (i : Fin 3) :
+    joinHats (b, u) i = b i := by
+  simp [joinHats, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
   rfl
 
+private lemma join_tail (b : Block) (u : Hats) (i : ℕ) :
+    joinHats (b, u) (3 + i) = u i := by
+  simp [joinHats, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
+  rfl
 
-private def evt (i : ℕ) (b : Block) (j : ℕ) (r : Fin 3) : Set Stack :=
-  {s | first s i b ∧ s j r = true}
+private lemma map_split :
+    (blockLaw.prod hatLaw).map joinHats = hatLaw := by
+  let e := MeasurableEquiv.sumPiEquivProdPi (fun _ : Fin 3 ⊕ ℕ => Bool)
+  have he : (blockLaw.prod hatLaw).map e.symm =
+      Measure.infinitePi (fun _ : Fin 3 ⊕ ℕ => coin) := by
+    apply Measure.eq_infinitePi
+    intro s t ht
+    have hpre : e.symm ⁻¹' ((s : Set (Fin 3 ⊕ ℕ)).pi t) =
+        ((s.toLeft : Set (Fin 3)).pi (fun i => t (.inl i))) ×ˢ
+          ((s.toRight : Set ℕ).pi (fun i => t (.inr i))) := by
+      ext ⟨b, u⟩
+      constructor
+      · intro h
+        exact ⟨fun i hi => h (.inl i) (Finset.mem_toLeft.mp hi),
+          fun i hi => h (.inr i) (Finset.mem_toRight.mp hi)⟩
+      · rintro ⟨hb, hu⟩ i hi
+        cases i with
+        | inl i => exact hb i (Finset.mem_toLeft.mpr hi)
+        | inr i => exact hu i (Finset.mem_toRight.mpr hi)
+    rw [Measure.map_apply e.symm.measurable (.pi s.countable_toSet (by simp)),
+      hpre, Measure.prod_prod]
+    change (Measure.infinitePi (fun _ : Fin 3 => coin)) _ *
+        (Measure.infinitePi (fun _ : ℕ => coin)) _ = _
+    rw [Measure.infinitePi_pi _ (fun i hi => ht _),
+      Measure.infinitePi_pi _ (fun i hi => ht _)]
+    exact (Finset.prod_sum_eq_prod_toLeft_mul_prod_toRight s (fun i => coin (t i))).symm
+  change (blockLaw.prod hatLaw).map
+    (MeasurableEquiv.piCongrLeft (fun _ : ℕ => Bool) (finSumNatEquiv 3) ∘ e.symm) = hatLaw
+  rw [← Measure.map_map (MeasurableEquiv.measurable _) e.symm.measurable, he]
+  exact Measure.infinitePi_map_piCongrLeft (fun _ : ℕ => coin) (finSumNatEquiv 3)
 
-private noncomputable def bitMass (i j : ℕ) (b : Block) (r : Fin 3) : ℝ≥0∞ :=
-  if j = i then if b r then 1 else 0 else 1 / 2
+private lemma coin_single (b : Bool) : coin {b} = 1 / 2 := by
+  unfold coin
+  rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), PMF.uniformOfFintype_apply]
+  norm_num
 
-private def constraint (i : ℕ) (b : Block) (j : ℕ) (r : Fin 3) (k : ℕ) : Set Block :=
-  (if k = i then {b} else if k < i then ↑Mono else Set.univ) ∩
-    (if k = j then ↑(White r) else Set.univ)
+private lemma block_single (b : Block) : blockLaw {b} = 1 / 8 := by
+  have he : ({b} : Set Block) = (↑(Finset.univ : Finset (Fin 3)) : Set (Fin 3)).pi
+      (fun i => {b i}) := by ext f; simp [funext_iff]
+  rw [he, blockLaw, Measure.infinitePi_pi _ (fun _ _ => measurableSet_singleton _)]
+  simp_rw [coin_single]
+  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
+  norm_num [ENNReal.toReal_pow, ENNReal.toReal_div]
 
-private lemma constraint_m (i : ℕ) (b : Block) (j : ℕ) (r : Fin 3) (k : ℕ) :
-    MeasurableSet (constraint i b j r k) := by
-  unfold constraint
-  apply MeasurableSet.inter
-  · split_ifs <;> measurability
-  · split_ifs <;> measurability
-
-private lemma evt_pi {i : ℕ} {b : Block} (hb : mixed b) (j : ℕ) (r : Fin 3) :
-    evt i b j r = (↑(insert j (insert i (range i))) : Set ℕ).pi (constraint i b j r) := by
-  ext s
-  change first s i b ∧ s j r = true ↔ _
-  rw [Set.mem_pi]
-  constructor
-  · rintro ⟨⟨hs, _, hlt⟩, hw⟩ k _
-    unfold constraint
-    refine ⟨?_, ?_⟩
-    · split_ifs with h0 h1
-      · simpa [h0] using hs
-      · simpa [Mono] using hlt k h1
-      · exact Set.mem_univ _
-    · split_ifs with eq
-      · simpa [eq, White] using hw
-      · exact Set.mem_univ _
-  · intro h
-    have hi := h i (by simp)
-    have hj := h j (by simp)
-    refine ⟨⟨?_, hb, ?_⟩, ?_⟩
-    · simpa [constraint] using hi.1
-    · intro k hk
-      have hh := h k (by simp [hk.le])
-      simpa [constraint, show k ≠ i by omega, hk, Mono] using hh.1
-    · simpa [constraint, White] using hj.2
-
-private lemma evt_m (i : ℕ) (b : Block) (j : ℕ) (r : Fin 3) :
-    MeasurableSet (evt i b j r) := by
-  by_cases hb : mixed b
-  · rw [evt_pi hb]
-    exact MeasurableSet.pi (Finset.countable_toSet _) fun _ _ => constraint_m ..
-  · have hh : evt i b j r = ∅ := by ext s; simp [evt, first, hb]
-    rw [hh]
-    exact MeasurableSet.empty
-
-private lemma constraint_mass (i : ℕ) (b : Block) (j : ℕ) (r : Fin 3) (k : ℕ) :
-    blockLaw (constraint i b j r k) =
-    (if k = i then 1/8 else if k < i then 1/4 else 1) *
-      (if k = j then bitMass i j b r else 1) := by
-  by_cases hij : i = j
-  · subst j
-    by_cases hki : k = i
-    · subst k
-      simp only [constraint, bitMass, eq_self, if_true]
-      by_cases hw : b r = true
-      · have he : ({b} : Set Block) ∩ ↑(White r) = {b} := by
-          apply Set.inter_eq_left.mpr
-          simpa [White] using hw
-        rw [he, blockSingleton, if_pos hw, mul_one]
-      · have he : ({b} : Set Block) ∩ ↑(White r) = ∅ := by
-          ext x
-          simp [White, hw]
-        rw [he, measure_empty, if_neg hw, mul_zero]
-    · by_cases hk : k < i <;> simp [constraint, hki, hk, block_mono]
-  · have hji := Ne.symm hij
-    by_cases hki : k = i
-    · subst k
-      simp [constraint, hij, blockSingleton]
-    · by_cases hkj : k = j
-      · subst k
-        by_cases hk : j < i
-        · simp only [constraint, hji, hk, if_false, if_true, eq_self, bitMass]
-          rw [← Finset.coe_inter, block_mono_white]
-          simpa (discharger := norm_num) only
-            [ENNReal.coe_div, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_sub,
-              ENNReal.coe_inv, ENNReal.coe_one, ENNReal.coe_ofNat, ENNReal.coe_natCast, Nat.cast_ofNat, one_div]
-            using congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) (show (1 : ℝ≥0) / 8 = (1/4)*(1/2) by norm_num)
-        · simp [constraint, hji, hk, bitMass, block_white]
-      · by_cases hk : k < i <;> simp [constraint, hki, hkj, hk, block_mono]
-
-private lemma evt_measure (i : ℕ) (b : Block) (j : ℕ) (r : Fin 3) :
-    law (evt i b j r) =
-      if mixed b then (1/4 : ℝ≥0∞)^i * (1/8) * bitMass i j b r else 0 := by
-  split_ifs with hb
-  · rw [evt_pi hb]
-    unfold law
-    rw [Measure.infinitePi_pi _ (fun k _ => constraint_m i b j r k)]
-    simp only [constraint_mass, Finset.prod_mul_distrib]
-    congr 1
-    · let q : ℕ → ℝ≥0∞ := fun k => if k = i then 1/8 else if k < i then 1/4 else 1
-      change ∏ k ∈ insert j (insert i (range i)), q k = _
-      rw [← Finset.prod_subset (Finset.subset_insert j (insert i (range i)))
-        (f := q) (by
-          intro k _ h
-          have h' : k ≠ i ∧ ¬ k < i := by simpa using h
-          simp [q,h'])]
-      rw [Finset.prod_insert (notMem_range_self)]
-      have he : (∏ k ∈ range i, q k) = (1/4 : ℝ≥0∞)^i := by
-        calc
-          _ = ∏ _k ∈ range i, (1/4 : ℝ≥0∞) := by
-            refine Finset.prod_congr rfl fun k hk => ?_
-            have hl := mem_range.mp hk
-            simp [q,hl,hl.ne]
-          _ = _ := by simp
-      rw [he, mul_comm]
-      simp [q]
-    · rw [Finset.prod_ite_eq']
-      simp
-  · have e : evt i b j r = ∅ := by ext s; simp [evt, first, hb]
-    rw [e, measure_empty]
-
-
-private def noMix : Set Stack := {s | ∀ i, ¬ mixed (s i)}
-
-private lemma noMix_m : MeasurableSet noMix := by
-  have he : noMix = Set.univ.pi (fun _ : ℕ => (Mono : Set Block)) := by
-    ext s
-    simp [noMix, Mono, Set.mem_pi]
-  rw [he]
-  exact MeasurableSet.univ_pi fun _ => Mono.measurableSet
-
-private lemma noMix_null : law noMix = 0 := by
-  have hbound (n : ℕ) : law noMix ≤ (1/4 : ℝ≥0∞)^n := by
-    let B : Set Stack := (↑(range n) : Set ℕ).pi fun _ => (Mono : Set Block)
-    have hsub : noMix ⊆ B := by intro s hs; simp [B, Set.mem_pi, Mono, noMix] at hs ⊢; exact fun _ _ => hs _
-    calc
-      law noMix ≤ law B := measure_mono hsub
-      _ = _ := by
-        unfold law B
-        rw [Measure.infinitePi_pi _ (fun _ _ => Mono.measurableSet)]
-        simp [block_mono]
-  by_contra hz
-  have hp : 0 < law noMix := bot_lt_iff_ne_bot.mpr hz
-  have hc : (1 / 4 : ℝ≥0∞) < 1 := by
-    simpa (discharger := norm_num) only [ENNReal.coe_div, ENNReal.coe_one, ENNReal.coe_ofNat]
-      using ENNReal.coe_lt_coe.mpr (show (1 : ℝ≥0) / 4 < 1 by norm_num)
-  obtain ⟨n, hn⟩ := ((ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hc).eventually_lt_const hp).exists
-  exact (not_lt_of_ge (hbound n)) hn
-
-private def badHat : Set Hats := pack ⁻¹' noMix
-private lemma bad_m : MeasurableSet badHat := pack_meas noMix_m
-private lemma bad_null : hatLaw badHat = 0 := by
-  change hatLaw (pack ⁻¹' noMix) = 0
-  rw [← Measure.map_apply pack_meas noMix_m, pack_map, noMix_null]
-
-private abbrev Label := (ℕ × ℕ) × (Block × Block)
-
-private def rect (z : Label) : Set (Hats × Hats) :=
-  (pack ⁻¹' evt z.1.1 z.2.1 z.1.2 (place z.2.2)) ×ˢ
-  (pack ⁻¹' evt z.1.2 z.2.2 z.1.1 (place z.2.1))
-
-private def win : Set (Hats × Hats) :=
-  {h | h.1 (tiefenbruck h.2) = true ∧ h.2 (tiefenbruck h.1) = true}
-
-private def badPair : Set (Hats × Hats) :=
-  (badHat ×ˢ Set.univ) ∪ (Set.univ ×ˢ badHat)
-
-private lemma badPair_null : (hatLaw.prod hatLaw) badPair = 0 := by
-  apply le_antisymm _ zero_le
-  unfold badPair
+private lemma prepend_law : hatLaw =
+    Measure.sum (fun b : Block => (1 / 8 : ℝ≥0∞) • hatLaw.map (fun u => joinHats (b, u))) := by
+  have hb : blockLaw = Measure.sum (fun b : Block => (1 / 8 : ℝ≥0∞) • Measure.dirac b) := by
+    simpa only [block_single] using (Measure.sum_smul_dirac blockLaw).symm
   calc
-    _ ≤ (hatLaw.prod hatLaw) (badHat ×ˢ Set.univ) +
-        (hatLaw.prod hatLaw) (Set.univ ×ˢ badHat) := measure_union_le _ _
-    _ = 0 := by simp [Measure.prod_prod, bad_null]
+    hatLaw = (blockLaw.prod hatLaw).map joinHats := map_split.symm
+    _ = _ := by
+      rw [hb, Measure.prod_sum_left, Measure.map_sum joinHats.measurable.aemeasurable]
+      congr 1
+      funext b
+      have hm : Measurable (Prod.mk b : Hats → Block × Hats) :=
+        measurable_const.prodMk measurable_id
+      rw [Measure.prod_smul_left, Measure.dirac_prod, Measure.map_smul,
+        Measure.map_map joinHats.measurable hm]
+      rfl
 
-private lemma partitions : win ∩ badPairᶜ = ⋃ z : Label, rect z := by
+private def headCode (b : Block) : ℕ :=
+  (if b 0 then 1 else 0) + (if b 1 then 2 else 0) + (if b 2 then 4 else 0)
+
+private abbrev Mixed (b : Block) : Prop := headCode b ≠ 0 ∧ headCode b ≠ 7
+
+private lemma head_code (b : Block) (u : Hats) : blockCode (joinHats (b, u)) 0 = headCode b := by
+  unfold blockCode headCode
+  simp only [mul_zero, zero_add]
+  have h0 : joinHats (b, u) 0 = b 0 := join_head b u (0 : Fin 3)
+  have h1 : joinHats (b, u) 1 = b 1 := join_head b u (1 : Fin 3)
+  have h2 : joinHats (b, u) 2 = b 2 := join_head b u (2 : Fin 3)
+  rw [h0, h1, h2]
+
+private lemma tail_code (b : Block) (u : Hats) (j : ℕ) :
+    blockCode (joinHats (b, u)) (j + 1) = blockCode u j := by
+  unfold blockCode
+  rw [show 3 * (j + 1) = 3 + 3 * j by omega,
+    show 3 + 3 * j + 1 = 3 + (3 * j + 1) by omega,
+    show 3 + 3 * j + 2 = 3 + (3 * j + 2) by omega]
+  simp only [join_tail]
+
+private lemma hi_bound : ∀ b : Block, positionInBlock (headCode b) < 3 := by decide +kernel
+
+private def headPick (b : Block) : Fin 3 := ⟨positionInBlock (headCode b), hi_bound b⟩
+
+private lemma same_of_mono : ∀ (b : Block) (i : Fin 3), ¬ Mixed b → b i = b 0 := by decide +kernel
+
+private lemma pick_of_mixed (b : Block) (u : Hats) (hb : Mixed b) :
+    tiefenbruck (joinHats (b, u)) = headPick b := by
   classical
-  ext h
-  constructor
-  · intro hh
-    have hg₁ : ∃ i, mixed (pack h.1 i) := by
-      by_contra! hb
-      exact hh.2 (Or.inl ⟨hb, trivial⟩)
-    have hg₂ : ∃ i, mixed (pack h.2 i) := by
-      by_contra! hb
-      exact hh.2 (Or.inr ⟨trivial, hb⟩)
-    let i := Nat.find hg₁
-    let j := Nat.find hg₂
-    let b := pack h.1 i
-    let c := pack h.2 j
-    have hb : first (pack h.1) i b := first_of_exists hg₁
-    have hc : first (pack h.2) j c := first_of_exists hg₂
-    have hw := hh.1
-    change h.1 (tiefenbruck h.2) = true ∧ h.2 (tiefenbruck h.1) = true at hw
-    rw [pick_first hb, pick_first hc] at hw
-    exact Set.mem_iUnion.mpr ⟨((i,j),(b,c)), ⟨hb,hw.1⟩, ⟨hc,hw.2⟩⟩
-  · intro hu
-    obtain ⟨⟨⟨i,j⟩,⟨b,c⟩⟩,hh⟩ := Set.mem_iUnion.mp hu
-    change (first (pack h.1) i b ∧ pack h.1 j (place c) = true) ∧
-      (first (pack h.2) j c ∧ pack h.2 i (place b) = true) at hh
-    refine ⟨?_, ?_⟩
-    · change h.1 (tiefenbruck h.2) = true ∧ h.2 (tiefenbruck h.1) = true
-      rw [pick_first hh.1.1, pick_first hh.2.1]
-      exact ⟨hh.1.2,hh.2.2⟩
-    · rintro (hb | hc)
-      · exact hb.1 i (hh.1.1.1 ▸ hh.1.1.2.1)
-      · exact hc.2 j (hh.2.1.1 ▸ hh.2.1.2.1)
+  have hz : mixedBlock (joinHats (b, u)) 0 := by simpa [mixedBlock, head_code] using hb
+  have he : ∃ n, mixedBlock (joinHats (b, u)) n := ⟨0, hz⟩
+  have hfind : Nat.find he = 0 := (Nat.find_eq_iff he).mpr ⟨hz, by simp⟩
+  simp [tiefenbruck, he, hfind, head_code, headPick]
 
-private lemma rect_disjoint : Pairwise (Function.onFun Disjoint rect) := by
-  intro z w h
-  apply Set.disjoint_left.mpr
-  intro s hs ht
-  have e1 := first_unique hs.1.1 ht.1.1
-  have e2 := first_unique hs.2.1 ht.2.1
-  exact h (Prod.ext (Prod.ext e1.1 e2.1) (Prod.ext e1.2 e2.2))
+private lemma pick_of_mono (b : Block) (u : Hats) (hb : ¬ Mixed b)
+    (hu : ∃ n, mixedBlock u n) : tiefenbruck (joinHats (b, u)) = 3 + tiefenbruck u := by
+  classical
+  have hn : ¬ mixedBlock (joinHats (b, u)) 0 := by simpa [mixedBlock, head_code] using hb
+  have hs (n : ℕ) : mixedBlock (joinHats (b, u)) (n+1) ↔ mixedBlock u n := by
+    simp only [mixedBlock, tail_code]
+  have he : ∃ n, mixedBlock (joinHats (b, u)) n := ⟨_, (hs _).2 (Nat.find_spec hu)⟩
+  have hfind : Nat.find he = Nat.find hu + 1 := by
+    refine (Nat.find_eq_iff he).mpr ⟨(hs _).2 (Nat.find_spec hu), fun n hnlt => ?_⟩
+    cases n with
+    | zero => exact hn
+    | succ n => exact fun hm => Nat.find_min hu (by omega) ((hs _).1 hm)
+  simp only [tiefenbruck, he, hu, dif_pos, hfind, tail_code]
+  omega
 
-private lemma rect_m (z : Label) : MeasurableSet (rect z) :=
-  (pack_meas (evt_m ..)).prod (pack_meas (evt_m ..))
+private def noneMixed : Set Hats := {u | ¬ ∃ j, mixedBlock u j}
 
-private lemma rect_measure (i j : ℕ) (b c : Block) :
-    (hatLaw.prod hatLaw) (rect ((i,j),(b,c))) =
-      law (evt i b j (place c)) * law (evt j c i (place b)) := by
-  have he (k : ℕ) (x : Block) (l : ℕ) (r : Fin 3) : hatLaw (pack ⁻¹' evt k x l r) =
-      law (evt k x l r) := by rw [← Measure.map_apply pack_meas (evt_m ..), pack_map]
-  simp [rect, Measure.prod_prod, he]
+private lemma measurable_none : MeasurableSet noneMixed := by
+  have he : noneMixed = (⋃ j, {u : Hats | mixedBlock u j})ᶜ := by
+    ext u
+    simp [noneMixed]
+  rw [he]
+  exact (MeasurableSet.iUnion measurable_mixed).compl
 
-private lemma win_sum :
-    winProbability tiefenbruck tiefenbruck =
-      ∑' (i : ℕ) (j : ℕ) (b : Block) (c : Block),
-      law (evt i b j (place c)) * law (evt j c i (place b)) := by
-  change (hatLaw.prod hatLaw) win = _
-  rw [← measure_inter_conull (compl_compl badPair ▸ badPair_null), partitions,
-    measure_iUnion rect_disjoint rect_m, ENNReal.tsum_prod']
-  simp_rw [ENNReal.tsum_prod', rect_measure]
+private lemma block_count (P : Block → Prop) [DecidablePred P] :
+    blockLaw {b | P b} = ((Finset.univ.filter P).card : ℝ≥0∞) / 8 := by
+  have h := Measure.sum_smul_dirac blockLaw
+  have hs : MeasurableSet {b | P b} := (Set.to_countable _).measurableSet
+  conv_lhs => rw [← h]
+  rw [Measure.sum_apply _ hs, tsum_fintype]
+  simp only [block_single, Measure.smul_apply, smul_eq_mul, Measure.dirac_apply' _ hs,
+    Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply, mul_ite, mul_one, mul_zero]
+  rw [← Finset.sum_filter]
+  simp [div_eq_mul_inv]
 
+private lemma none_null : hatLaw noneMixed = 0 := by
+  have hpre : joinHats ⁻¹' noneMixed =
+      {b : Block | ¬ Mixed b} ×ˢ noneMixed := by
+    ext ⟨b, u⟩
+    change (¬ ∃ j, mixedBlock (joinHats (b, u)) j) ↔ (¬ Mixed b) ∧ (¬ ∃ j, mixedBlock u j)
+    push Not
+    constructor
+    · intro h
+      exact ⟨by simpa [mixedBlock, head_code] using h 0,
+        fun j => by simpa [mixedBlock, tail_code] using h (j+1)⟩
+    · rintro ⟨hb, hu⟩ (j | j)
+      · simpa [mixedBlock, head_code] using hb
+      · simpa [mixedBlock, tail_code] using hu j
+  have hc : blockLaw {b : Block | ¬ Mixed b} = 1 / 4 := by
+    rw [block_count, show (Finset.univ.filter (fun b : Block => ¬ Mixed b)).card = 2 by decide +kernel]
+    apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
+    norm_num [ENNReal.toReal_div]
+  have hr : hatLaw noneMixed = (1 / 4 : ℝ≥0∞) * hatLaw noneMixed := by
+    conv_lhs => rw [← map_split]
+    rw [Measure.map_apply joinHats.measurable measurable_none, hpre, Measure.prod_prod, hc]
+  have hr' := congrArg ENNReal.toReal hr
+  rw [ENNReal.toReal_mul] at hr'
+  norm_num at hr'
+  have : (hatLaw noneMixed).toReal = 0 := by linarith
+  exact ((ENNReal.toReal_eq_zero_iff _).mp this).resolve_right (measure_ne_top _ _)
 
-private def sameWins (p : Block × Block) : Prop :=
-  mixed p.1 ∧ mixed p.2 ∧ p.1 (place p.2) = true ∧ p.2 (place p.1) = true
+private noncomputable abbrev pairLaw := hatLaw.prod hatLaw
 
-private instance (p : Block × Block) : Decidable (sameWins p) :=
-  inferInstanceAs (Decidable (mixed p.1 ∧ mixed p.2 ∧ p.1 (place p.2) = true ∧ p.2 (place p.1) = true))
+private def LeftWhite : Set (Hats × Hats) :=
+  {p | p.1 (tiefenbruck p.2) = true}
 
-private lemma sameWins_card : (univ.filter sameWins).card = 15 := by decide +kernel
-private lemma mixedPair_card :
-    ((univ : Finset (Block × Block)).filter (fun p => mixed p.1 ∧ mixed p.2)).card = 36 := by
-  decide +kernel
+private def RightWhite : Set (Hats × Hats) :=
+  {p | p.2 (tiefenbruck p.1) = true}
 
-private noncomputable def contribution (i j : ℕ) (p : Block × Block) : ℝ≥0∞ :=
-  if i = j then
-    if sameWins p then 1 else 0
-  else
-    if mixed p.1 ∧ mixed p.2 then 1/4 else 0
+private def Win : Set (Hats × Hats) := LeftWhite ∩ RightWhite
 
-private lemma product_mass (i j : ℕ) (b c : Block) :
-    law (evt i b j (place c)) * law (evt j c i (place b)) =
-      (1/4 : ℝ≥0∞)^(i + j) * (1/64) * contribution i j (b,c) := by
-  rw [evt_measure, evt_measure]
-  have h8 : (1/8 : ℝ≥0∞) * (1/8) = 1/64 := by
-    simpa (discharger := norm_num) only
-      [ENNReal.coe_div, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_sub,
-        ENNReal.coe_inv, ENNReal.coe_one, ENNReal.coe_ofNat, ENNReal.coe_natCast, Nat.cast_ofNat, one_div]
-      using congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) (show (1/8 : ℝ≥0) * (1/8) = 1/64 by norm_num)
-  have h2 : (1/2 : ℝ≥0∞) * (1/2) = 1/4 := by
-    simpa (discharger := norm_num) only
-      [ENNReal.coe_div, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_sub,
-        ENNReal.coe_inv, ENNReal.coe_one, ENNReal.coe_ofNat, ENNReal.coe_natCast, Nat.cast_ofNat, one_div]
-      using congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) (show (1/2 : ℝ≥0) * (1/2) = 1/4 by norm_num)
-  by_cases hb : mixed b
-  swap
-  · simp [hb, contribution, sameWins]
-  by_cases hc : mixed c
-  swap
-  · simp [hb, hc, contribution, sameWins]
-  by_cases hij : i = j
-  · subst j
-    by_cases hbc : b (place c) = true <;> by_cases hcb : c (place b) = true <;>
-      simp only [bitMass, contribution, sameWins, eq_self, if_true,
-        hb, hc, hbc, hcb, if_false, Bool.false_eq_true, false_and, and_false, and_self, mul_one, mul_zero,
-        zero_mul, pow_add]
-    calc
-      _ = ((1/4 : ℝ≥0∞)^i * (1/4)^i) * ((1/8) * (1/8)) := by ac_rfl
-      _ = _ := by rw [h8]
-  · have hji := Ne.symm hij
-    simp only [bitMass, contribution, hij, hji, if_false, hb, hc,
-      and_self, if_true, pow_add]
-    calc
-      _ = ((1/4 : ℝ≥0∞)^i * (1/4)^j) * ((1/8) * (1/8)) * ((1/2) * (1/2)) := by ac_rfl
-      _ = _ := by rw [h8,h2]
+private lemma measurable_left : MeasurableSet LeftWhite := by
+  have h : Measurable (fun q : Hats × ℕ => q.1 q.2) :=
+    measurable_from_prod_countable_left (fun i => measurable_pi_apply i)
+  exact (measurableSet_singleton true).preimage
+    (h.comp (measurable_fst.prodMk (measurable_strategy.comp measurable_snd)))
 
-private lemma contribution_sum (i j : ℕ) :
-    (∑ p : Block × Block, contribution i j p) = (9 : ℝ≥0∞) + if j = i then 6 else 0 := by
-  by_cases h : i = j
-  · subst j
-    simp only [contribution, if_true, eq_self, ← Finset.sum_filter, Finset.sum_const,
-      nsmul_eq_mul, mul_one, sameWins_card]
-    norm_num
-  · have hh := Ne.symm h
-    simp only [contribution, h, hh, if_false, add_zero, ← Finset.sum_filter,
-      Finset.sum_const, nsmul_eq_mul, mixedPair_card]
-    simpa (discharger := norm_num) only
-      [ENNReal.coe_div, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_sub,
-        ENNReal.coe_inv, ENNReal.coe_one, ENNReal.coe_ofNat, ENNReal.coe_natCast, Nat.cast_ofNat, one_div]
-      using congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) (show (36 : ℝ≥0) * (1/4) = 9 by norm_num)
+private lemma measurable_right : MeasurableSet RightWhite :=
+  measurable_left.preimage measurable_swap
 
-private lemma win_total : winProbability tiefenbruck tiefenbruck = 7 / 20 := by
-  rw [win_sum]
-  simp_rw [product_mass]
-  have hi (i j : ℕ) :
-      (∑' (b : Block) (c : Block), (1/4 : ℝ≥0∞)^(i+j) * (1/64) * contribution i j (b,c)) =
-        (1/4 : ℝ≥0∞)^(i+j) * (1/64) * (9 + if j = i then 6 else 0) := by
-    simp only [tsum_fintype]
-    simp only [← Finset.mul_sum]
-    rw [← Fintype.sum_prod_type' (fun b c : Block => contribution i j (b,c)), contribution_sum]
-  simp_rw [hi, mul_add, ENNReal.tsum_add]
-  set q : ℝ≥0∞ := 1/4
-  have hfixed (i : ℕ) :
-      (∑' j : ℕ, q^(i+j) * (1/64) * 9) = q^i * (1-q)⁻¹ * (1/64) * 9 := by
-    simp_rw [pow_add]
-    rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_right, ENNReal.tsum_mul_left,
-      ENNReal.tsum_geometric]
-  have hdiag (i : ℕ) :
-      (∑' j : ℕ, q^(i+j) * (1/64) * (if j = i then 6 else 0)) =
-        (q^2)^i * (1/64) * 6 := by
-    have H (j : ℕ) : q^(i+j) * (1/64) * (if j = i then 6 else 0) =
-        if j = i then (q^2)^i * (1/64) * 6 else 0 := by
-      split_ifs with h
-      · subst j
-        rw [← two_mul i, pow_mul]
-      · simp
-    simp_rw [H]
-    rw [tsum_ite_eq]
-  simp_rw [hfixed, hdiag]
-  simp_rw [ENNReal.tsum_mul_right, ENNReal.tsum_geometric]
-  change ((1-(1/4 : ℝ≥0∞))⁻¹ * (1-1/4)⁻¹ * (1/64) * 9) +
-    ((1-(1/4 : ℝ≥0∞)^2)⁻¹ * (1/64) * 6) = 7/20
-  have hs4 : (1 : ℝ≥0) - 1/4 = 3/4 := by
-    apply NNReal.coe_injective
-    rw [NNReal.coe_sub (by rw [div_le_iff₀ (by norm_num : (0:ℝ≥0) < 4)]; norm_num : (1:ℝ≥0)/4 ≤ 1)]
-    norm_num
-  have hs16 : (1 : ℝ≥0) - 1/16 = 15/16 := by
-    apply NNReal.coe_injective
-    rw [NNReal.coe_sub (by rw [div_le_iff₀ (by norm_num : (0:ℝ≥0) < 16)]; norm_num : (1:ℝ≥0)/16 ≤ 1)]
-    norm_num
-  have h4 : (1 : ℝ≥0∞) - 1/4 = 3/4 := by
-    simpa (discharger := norm_num) only
-      [ENNReal.coe_div, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_sub,
-        ENNReal.coe_inv, ENNReal.coe_one, ENNReal.coe_ofNat, ENNReal.coe_natCast, Nat.cast_ofNat, one_div]
-      using congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) hs4
-  have h16 : (1 : ℝ≥0∞) - 1/16 = 15/16 := by
-    simpa (discharger := norm_num) only
-      [ENNReal.coe_div, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_sub,
-        ENNReal.coe_inv, ENNReal.coe_one, ENNReal.coe_ofNat, ENNReal.coe_natCast, Nat.cast_ofNat, one_div]
-      using congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) hs16
-  have hsq : (1/4 : ℝ≥0∞)^2 = 1/16 := by
-    simpa (discharger := norm_num) only
-      [ENNReal.coe_div, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_sub,
-        ENNReal.coe_inv, ENNReal.coe_one, ENNReal.coe_ofNat, ENNReal.coe_natCast, Nat.cast_ofNat, one_div]
-      using congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) (show (1/4 : ℝ≥0)^2 = 1/16 by norm_num)
-  rw [h4, hsq, h16]
-  simpa (discharger := norm_num) only
-    [ENNReal.coe_div, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_sub,
-      ENNReal.coe_inv, ENNReal.coe_one, ENNReal.coe_ofNat, ENNReal.coe_natCast, Nat.cast_ofNat, one_div]
-    using congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) (show (3/4 : ℝ≥0)⁻¹ * (3/4)⁻¹ * (1/64) * 9 +
-    (15/16 : ℝ≥0)⁻¹ * (1/64) * 6 = 7/20 by norm_num)
+private lemma measurable_win : MeasurableSet Win := measurable_left.inter measurable_right
 
-end Hats345257
+private lemma white_at (n : ℕ) : hatLaw {u | u n = true} = 1 / 2 := by
+  have h : hatLaw.map (fun u : Hats => u n) = coin :=
+    Measure.infinitePi_map_eval _ n
+  rw [← coin_single true, ← h, Measure.map_apply (measurable_pi_apply n) (measurableSet_singleton _)]
+  rfl
 
-theorem OMA.solution : OMA.R_oeis_a345257_R1.H2 := Hats345257.win_total
+private lemma left_prob : pairLaw LeftWhite = 1 / 2 := by
+  rw [Measure.prod_apply_symm measurable_left]
+  change (∫⁻ y, hatLaw {x | x (tiefenbruck y) = true} ∂hatLaw) = _
+  simp_rw [white_at]
+  simp
+
+private lemma right_prob : pairLaw RightWhite = 1 / 2 := by
+  rw [Measure.prod_apply measurable_right]
+  change (∫⁻ x, hatLaw {y | y (tiefenbruck x) = true} ∂hatLaw) = _
+  simp_rw [white_at]
+  simp
+
+private def after (b : Block × Block) : Hats × Hats → Hats × Hats :=
+  Prod.map (fun u => joinHats (b.1, u)) (fun u => joinHats (b.2, u))
+
+private lemma law_of_head_pairs (S : Set (Hats × Hats)) (hs : MeasurableSet S) :
+    pairLaw S = ∑ b : Block × Block, (1 / 64 : ℝ≥0∞) * pairLaw (after b ⁻¹' S) := by
+  let cons (b : Block) := fun u : Hats => joinHats (b, u)
+  let μ (b : Block) := (1 / 8 : ℝ≥0∞) • hatLaw.map (cons b)
+  have hc (b : Block) : Measurable (cons b) :=
+    joinHats.measurable.comp (measurable_const.prodMk measurable_id)
+  let _ (b : Block) : IsFiniteMeasure (hatLaw.map (cons b)) := inferInstance
+  let _ (b : Block) : SFinite (μ b) := by
+    exact inferInstanceAs (SFinite ((1 / 8 : ℝ≥0∞) • hatLaw.map (cons b)))
+  have he : pairLaw = Measure.sum (fun b : Block × Block => (μ b.1).prod (μ b.2)) := by
+    change hatLaw.prod hatLaw = _
+    rw [prepend_law, Measure.prod_sum]
+  nth_rewrite 1 [he]
+  rw [Measure.sum_apply _ hs, tsum_fintype]
+  apply Finset.sum_congr rfl
+  intro b hb
+  change (((1 / 8 : ℝ≥0∞) • hatLaw.map (cons b.1)).prod
+    ((1 / 8 : ℝ≥0∞) • hatLaw.map (cons b.2))) S = _
+  rw [Measure.prod_smul_left, Measure.prod_smul_right,
+    Measure.map_prod_map _ _ (hc b.1) (hc b.2),
+    Measure.smul_apply, Measure.smul_apply, smul_eq_mul, smul_eq_mul,
+    Measure.map_apply ((hc b.1).prodMap (hc b.2)) hs, ← mul_assoc]
+  congr 1
+  apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
+  norm_num [ENNReal.toReal_mul, ENNReal.toReal_div]
+
+private abbrev BothMono (b : Block × Block) : Prop := ¬ Mixed b.1 ∧ ¬ Mixed b.2
+
+private abbrev WinAtHead (b : Block × Block) : Prop :=
+  Mixed b.1 ∧ Mixed b.2 ∧ b.1 (headPick b.2) = true ∧ b.2 (headPick b.1) = true
+
+private abbrev OneCheck (b : Block × Block) : Prop :=
+  (Mixed b.1 ∧ ¬ Mixed b.2 ∧ b.2 0 = true) ∨
+    (¬ Mixed b.1 ∧ Mixed b.2 ∧ b.1 0 = true)
+
+private lemma win_by_heads (b : Block × Block) :
+    pairLaw (after b ⁻¹' Win) =
+      (if BothMono b then pairLaw Win else 0) +
+      (if WinAtHead b then 1 else 0) + (if OneCheck b then 1 / 2 else 0) := by
+  classical
+  have hex : ∀ᵐ u ∂hatLaw, ∃ j, mixedBlock u j := by
+    rw [ae_iff]
+    exact none_null
+  have hleft := (measurePreserving_fst (μ := hatLaw) (ν := hatLaw)).quasiMeasurePreserving.ae hex
+  have hright := (measurePreserving_snd (μ := hatLaw) (ν := hatLaw)).quasiMeasurePreserving.ae hex
+  by_cases ha : Mixed b.1
+  · by_cases hb : Mixed b.2
+    · have he : after b ⁻¹' Win = {u | b.1 (headPick b.2) = true ∧ b.2 (headPick b.1) = true} := by
+        ext u
+        simp only [Set.mem_preimage, after, Prod.map_fst, Prod.map_snd, Win, LeftWhite, RightWhite,
+          Set.mem_inter_iff, Set.mem_ofPred_eq, pick_of_mixed _ _ ha, pick_of_mixed _ _ hb, join_head]
+      rw [he]
+      by_cases hw : b.1 (headPick b.2) = true ∧ b.2 (headPick b.1) = true <;> simp [BothMono, WinAtHead, OneCheck, ha, hb, hw]
+    · have he : after b ⁻¹' Win =ᵐ[pairLaw] {u | u ∈ LeftWhite ∧ b.2 0 = true} := by
+        filter_upwards [hright] with u hu
+        apply propext
+        show ((after b u) ∈ Win) ↔ u ∈ LeftWhite ∧ b.2 0 = true
+        simp only [after, Prod.map_fst, Prod.map_snd, Win, LeftWhite, RightWhite, Set.mem_inter_iff,
+          Set.mem_ofPred_eq, pick_of_mixed _ _ ha, pick_of_mono _ _ hb hu, join_head, join_tail,
+          same_of_mono _ _ hb]
+      rw [MeasureTheory.measure_congr he]
+      by_cases hw : b.2 0 = true <;> simp [BothMono, WinAtHead, OneCheck, ha, hb, hw, left_prob]
+  · by_cases hb : Mixed b.2
+    · have he : after b ⁻¹' Win =ᵐ[pairLaw] {u | u ∈ RightWhite ∧ b.1 0 = true} := by
+        filter_upwards [hleft] with u hu
+        apply propext
+        show ((after b u) ∈ Win) ↔ u ∈ RightWhite ∧ b.1 0 = true
+        simp only [after, Prod.map_fst, Prod.map_snd, Win, LeftWhite, RightWhite, Set.mem_inter_iff,
+          Set.mem_ofPred_eq, pick_of_mixed _ _ hb, pick_of_mono _ _ ha hu, join_head, join_tail,
+          same_of_mono _ _ ha, and_comm]
+      rw [MeasureTheory.measure_congr he]
+      by_cases hw : b.1 0 = true <;> simp [BothMono, WinAtHead, OneCheck, ha, hb, hw, right_prob]
+    · have he : after b ⁻¹' Win =ᵐ[pairLaw] Win := by
+        filter_upwards [hleft, hright] with u hu hv
+        apply propext
+        show ((after b u) ∈ Win) ↔ u ∈ Win
+        simp only [after, Prod.map_fst, Prod.map_snd, Win, LeftWhite, RightWhite, Set.mem_inter_iff,
+          Set.mem_ofPred_eq, pick_of_mono _ _ ha hu, pick_of_mono _ _ hb hv, join_tail]
+      rw [MeasureTheory.measure_congr he]
+      simp [BothMono, WinAtHead, OneCheck, ha, hb]
+
+private lemma count_heads (P : Block × Block → Prop) [DecidablePred P] (v : ℝ≥0∞) :
+    (∑ b : Block × Block, (1 / 64 : ℝ≥0∞) * (if P b then v else 0)) =
+      ((Finset.univ.filter P).card : ℝ≥0∞) * ((1 / 64 : ℝ≥0∞) * v) := by
+  simp_rw [mul_ite, mul_zero]
+  rw [← Finset.sum_filter]
+  simp
+
+theorem OMA.solution : OMA.R_oeis_a345257_R1.H2 := by
+  change pairLaw Win = 7 / 20
+  let p := pairLaw Win
+  have hp : p ≠ ⊤ := measure_ne_top _ _
+  have he : p = 4 * ((1 / 64) * p) + 15 * ((1 / 64) * 1) + 12 * ((1 / 64) * (1 / 2)) := by
+    change pairLaw Win = _
+    rw [law_of_head_pairs Win measurable_win]
+    simp_rw [win_by_heads, mul_add, Finset.sum_add_distrib]
+    rw [count_heads BothMono, count_heads WinAtHead, count_heads OneCheck]
+    have h1 : (Finset.univ.filter BothMono).card = 4 := by decide +kernel
+    have h2 : (Finset.univ.filter WinAtHead).card = 15 := by decide +kernel
+    have h3 : (Finset.univ.filter OneCheck).card = 12 := by decide +kernel
+    simp only [h1, h2, h3, Nat.cast_ofNat, p]
+  have hr := congrArg ENNReal.toReal he
+  rw [ENNReal.toReal_add, ENNReal.toReal_add] at hr
+  · simp only [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat] at hr
+    change p = _
+    apply (ENNReal.toReal_eq_toReal_iff' hp (by finiteness)).mp
+    norm_num [ENNReal.toReal_div]
+    linarith
+  all_goals finiteness

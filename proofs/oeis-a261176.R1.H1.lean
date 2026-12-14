@@ -1,34 +1,30 @@
 import OMAReductions.R_oeis_a261176_R1
-import Mathlib
 
-namespace A261176H1
+-- Credit: @CheeseKirby
+-- Each row-major layout below is a certificate for the corresponding upper bound.
 open OMA.S_oeis_a261176
 
-def tb (n : ℕ) (L : List ℕ) : Fin n × Fin n → ℕ := fun p => L.getD (p.1.val * n + p.2.val) 0
+private theorem certifyLayout {n : ℕ} (f : Fin n × Fin n → ℕ)
+    (h : (∀ p q, f p = f q → p = q) ∧
+      (∀ p, 1 ≤ f p ∧ f p ≤ n ^ 2) ∧ cost n f ≤ data.getD (n - 1) 0) :
+    ∃ g : Fin n × Fin n → ℕ, Function.Injective g ∧
+      (∀ p, 1 ≤ g p ∧ g p ≤ n ^ 2) ∧ cost n g ≤ data.getD (n - 1) 0 :=
+  ⟨f, fun {p q} hpq => h.1 p q hpq, h.2⟩
 
-theorem w (n : ℕ) (L : List ℕ)
-    (h1 : Function.Injective (tb n L)) (h2 : ∀ p, 1 ≤ tb n L p ∧ tb n L p ≤ n ^ 2)
-    (h3 : cost n (tb n L) ≤ data.getD (n - 1) 0) :
-    ∃ f : Fin n × Fin n → ℕ, Function.Injective f ∧
-      (∀ p, 1 ≤ f p ∧ f p ≤ n ^ 2) ∧ cost n f ≤ data.getD (n - 1) 0 :=
-  ⟨tb n L, h1, h2, h3⟩
-
-end A261176H1
-
-open A261176H1 in
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 4000000 in
 theorem OMA.solution : OMA.R_oeis_a261176_R1.H1 := by
-  intro n h1 h2
+  intro n hn hmax
   interval_cases n
-  · exact w 1 [1] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  · exact w 2 [3, 1, 2, 4] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  · exact w 3 [8, 2, 7, 4, 6, 9, 1, 3, 5] (by decide +kernel) (by decide +kernel)
-      (by decide +kernel)
-  · exact w 4 [13, 7, 1, 11, 2, 14, 10, 5, 4, 12, 6, 15, 16, 8, 3, 9] (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)
-  · exact w 5 [19, 9, 21, 7, 1, 3, 18, 6, 14, 23, 15, 12, 24, 4, 17, 25, 20, 16, 8, 13, 5, 10,
-      2, 22, 11] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  · exact w 6 [23, 7, 35, 5, 25, 31, 13, 14, 21, 10, 15, 1, 26, 28, 20, 30, 27, 3, 4, 8, 12, 36,
-      18, 9, 32, 16, 24, 6, 33, 19, 17, 34, 2, 22, 11, 29] (by decide +kernel) (by decide +kernel)
-      (by decide +kernel)
+  · apply certifyLayout (fun p => [1].getD (p.1.val * 1 + p.2.val) 0)
+    decide +kernel
+  · apply certifyLayout (fun p => [2, 4, 1, 3].getD (p.1.val * 2 + p.2.val) 0)
+    decide +kernel
+  · apply certifyLayout (fun p => [9, 3, 1, 7, 6, 4, 5, 2, 8].getD (p.1.val * 3 + p.2.val) 0)
+    decide +kernel
+  · apply certifyLayout (fun p => [5, 10, 8, 16, 15, 6, 12, 4, 3, 9, 2, 14, 1, 11, 13, 7].getD (p.1.val * 4 + p.2.val) 0)
+    decide +kernel
+  · apply certifyLayout (fun p => [11, 23, 17, 1, 19, 22, 8, 4, 14, 7, 2, 16, 24, 6, 21, 10, 20, 12, 18, 9, 25, 5, 15, 3, 13].getD (p.1.val * 5 + p.2.val) 0)
+    decide +kernel
+  · apply certifyLayout (fun p => [1, 11, 22, 2, 26, 13, 19, 33, 6, 24, 16, 8, 9, 18, 36, 12, 32, 4, 3, 27, 30, 20, 28, 34, 23, 15, 10, 21, 14, 17, 31, 25, 5, 35, 7, 29].getD (p.1.val * 6 + p.2.val) 0)
+    decide +kernel

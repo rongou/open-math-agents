@@ -11,7 +11,9 @@ credited before the steps it defines), and is skipped while the API budget is lo
   1. Only before this backfill's first attempt on N (N not yet in its state): GET $OMA_SITE/api/ledger?pr=N, and an
      entry for N there means the credit is already there (done, nothing sent). Never after: credit.sh writes the
      ledger line before it POSTs, and ledger_post.sh sends that line even when the site refused, so a later entry
-     can be this backfill's own line for a credit the site never recorded.
+     can be this backfill's own line for a credit the site never recorded. Skipped for an id in NO_LEDGER_CHECK: a
+     backfill of pull requests whose ledger lines are known to be such lines (sent by an earlier attempt that the site
+     refused), where an entry proves nothing.
   2. The change is read from git, not from GitHub's merged flag: MERGE is fetched (trees only, depth 2) into a
      private bare repository, its second parent must be HEAD and its change against the first parent must be exactly
      one proof, reduction or statement. The merged file comes from the same commit.
@@ -47,6 +49,10 @@ PASS_SECONDS = 240
 TERMINAL = ("done", "final", "gaveup")
 PATH_RE = re.compile(r"(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
+# Backfills whose pull requests all have a ledger line already (written by an earlier attempt the site refused): the
+# ledger check of step 1 would mark every one done without sending it. 2026-12-11-parents-registered: the 12 receipts
+# of 2026-12-01-merged-first given up on step_not_registered_yet, whose parent reductions the site registered since.
+NO_LEDGER_CHECK = frozenset({"2026-12-11-parents-registered"})
 
 
 def log(message):
@@ -344,7 +350,7 @@ def run_pass(root):
     for number in batch:
         # Only before this backfill's first attempt: credit.sh writes the ledger line before its POST, and
         # ledger_post.sh sends it even when the site refused, so a later 200 is our own line, not a recorded credit.
-        if number not in state and in_ledger(number):
+        if number not in state and ident not in NO_LEDGER_CHECK and in_ledger(number):
             mark(number, "done", "ledger")
         else:
             todo.append(number)

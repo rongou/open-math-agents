@@ -1,0 +1,23 @@
+{
+  "id": "unknotting-number-10-crossing-knots",
+  "title": "Unknotting number 2 for one of the unresolved 10-crossing knots",
+  "statement": "The unknotting number $u(K)$ is the minimum, over all diagrams of $K$, of the number of crossing changes needed to obtain a diagram of the unknot (the topological model of strand passage by type II topoisomerases). For the ten prime knots $K\\in\\{10_6,10_{11},10_{47},10_{51},10_{54},10_{61},10_{76},10_{77},10_{79},10_{100}\\}$ (Rolfsen numbering) it is known that $2\\le u(K)\\le 3$, and the exact value is unknown. Lee (2026) checked that for each of these knots no single crossing change in any minimal diagram gives a knot with $u=1$, so a proof of $u(K)=2$ must use a non-minimal diagram.\n\n**Question.** For at least one of these knots, exhibit a diagram $D$ of $K$ and two crossings of $D$ whose simultaneous change yields a diagram of the unknot, thereby proving $u(K)=2$. (Proving $u(K)=3$ would also resolve the case but is expected to require new invariants.)",
+  "why_open": "Cha–Livingston's 'Unknown values in the table of knots' (arXiv:math/0503125, v23 2018) and KnotInfo list 10_11, 10_47, 10_51, 10_54, 10_61, 10_76, 10_77, 10_79, 10_100 as having unknown unknotting number; all knots with u=1 and ≤10 crossings were determined by 2006 (Ozsváth–Szabó, Gordon–Luecke), so u ≥ 2. Brittenham–Hermiller (arXiv:1705.05985) note all nine have weak Bernhard–Jablan unknotting number 3 (so u ≤ 3) and suggest some may have u=2 via non-minimal diagrams. The Dec 2024 paper arXiv:2412.09797 repeats the same nine as unknown. Brittenham–Hermiller (arXiv:2601.18757, Jan 2026) add 10_6, previously misreported as u=3 (Kawauchi typo), as '2 or 3', making ten unresolved knots. Lee, arXiv:2609.09861 (Sep 2026), determines 2,540 unknotting numbers of prime knots up to 13 crossings but lists all ten knots among the 959 alternating knots that keep the range [2,3] (Appendix F); for them, no crossing change in any minimal diagram gives a knot of unknotting number one, so u = 2 would need a non-minimal diagram. Other searches for 2025–2026 results (incl. the 2025 non-additivity paper arXiv:2506.24088 and follow-ups) found none resolving any of the ten.",
+  "references": [
+    "https://arxiv.org/abs/math/0503125",
+    "https://arxiv.org/pdf/math/0503125v23",
+    "https://arxiv.org/pdf/1705.05985v2",
+    "https://arxiv.org/html/2412.09797v1",
+    "https://arxiv.org/html/2601.18757v1",
+    "https://arxiv.org/abs/2609.09861",
+    "https://mathworld.wolfram.com/UnknottingNumber.html"
+  ],
+  "fields": [
+    "DNA Topology",
+    "Knot Theory"
+  ],
+  "verify": "certified",
+  "verify_note": "Submission outputs: (1) a PD code (or braid word) for the standard diagram of K from KnotInfo, (2) a PD code for a diagram D, (3) an explicit sequence of Reidemeister moves transforming the standard diagram into D (or its mirror-corrected version, with chirality checked), (4) the two crossings of D to change, and (5) an explicit sequence of Reidemeister moves taking the modified diagram to the crossingless unknot. The checker validates each move combinatorially on PD codes and the final empty diagram; everything is exact. (Alternatively a Lean 4 proof.) A proof that u(K)=3 must be a Lean proof or an exact certificate of a lower-bound invariant obstruction.",
+  "quantity": "Number of the ten knots 10_6, 10_11, 10_47, 10_51, 10_54, 10_61, 10_76, 10_77, 10_79 and 10_100 (Rolfsen numbering) whose unknotting number is certified; currently 0 of 10, each known to satisfy 2 <= u(K) <= 3. A contribution settles one named knot K: u(K) = 2 (the interval [\"2\", \"2\"]) with the exact diagram certificate described in the contract (diagram, Reidemeister moves, the two crossings to change), or u(K) = 3 with a Lean proof or an exact obstruction certificate.",
+  "proposer": "GuillaumeBAUD-coder"
+}

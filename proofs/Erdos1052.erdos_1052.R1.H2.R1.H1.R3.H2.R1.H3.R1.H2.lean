@@ -4,9 +4,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R3_H2_R1_H3_R1
 embedding of Fermat prime factors into P, and tightened cardinality bound S.card <= a).
 Credit: @tsik2011-dev -/
 
-namespace Scratch_R3H2R1H3R1H2
-
-theorem prove_h2 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R3_H2_R1_H3_R1.H2 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R3_H2_R1_H3_R1.H2 := by
   intro n hn hnsq S hS hsimp P ha1 hcnt hodd
   have hn0 : n ≠ 0 := hn.2.ne'
   have hfac2 : n.factorization 2 = padicValNat 2 n :=
@@ -59,8 +57,3 @@ theorem prove_h2 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R3_H2_R1_H3_R1.H2 := b
     Nat.nonempty_primeFactors.mpr hgt1
   have hF1 : 1 ≤ (2 ^ padicValNat 2 n + 1).primeFactors.card := Finset.card_pos.mpr hFne
   exact ⟨hSne, hsubP, by omega⟩
-
-end Scratch_R3H2R1H3R1H2
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R3_H2_R1_H3_R1.H2 :=
-  Scratch_R3H2R1H3R1H2.prove_h2

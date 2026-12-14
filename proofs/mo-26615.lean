@@ -24,18 +24,12 @@ theorem main : ∃ δ : ℝ, 0 < δ ∧
     have hx : x ≠ 0 := by
       rintro rfl
       norm_num at h0
-    have : 0 < x ^ 10 := by positivity
     simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, sub_zero,
       add_zero, zero_mul] at *
-    linarith
-  · have hy10 : 0 < y ^ 10 := by positivity
-    have hxy : 0 ≤ x ^ 2 * y ^ 2 := by positivity
-    have hx10 : 0 ≤ x ^ 10 := by positivity
-    have : 0 < (1 - 5000 * y ^ 2) * (x ^ 2 * y ^ 2 + y ^ 10) := by
-      apply mul_pos hc
-      linarith
-    linarith
+    positivity
+  · positivity
 
 end OMA.MO26615
 
 theorem OMA.solution : type_of% @OMA.S_mo_26615.main := OMA.MO26615.main
+

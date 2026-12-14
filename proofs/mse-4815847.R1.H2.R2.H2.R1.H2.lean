@@ -902,200 +902,84 @@ theorem transport_low (X C A K p : ℚ) (hK : 0 ≤ K) (hp : 0 < p)
 
 
 set_option maxHeartbeats 300000 in
-theorem low_near0 (m : ℕ) (hm : 150 ≤ m) :
-    (1/2:ℚ)*M (2*m) ≤ lowRow m (2*m-0) := by
-  let q := m
-  have he : 2*m-0=2*q := by dsimp [q] <;> omega
-  have ht : (13*m-5*(2*q))/3+1=q+0+1 := by dsimp [q] <;> omega
-  have hg := row_gap_eq (2*q) ((13*m-5*(2*q))/3+1) (by omega) (by dsimp [q] <;> omega)
+theorem low_even_gen (m q s k : ℕ) (hm : 150 ≤ m) (b c : ℚ)
+    (he : 2*m-k=2*q) (ht : (13*m-5*(2*q))/3+1=q+s+1) (hs : s+1  ≤  q)
+    (h140 : (140:ℚ)  ≤  q+1) (hb0 : 0  ≤  b)
+    (hK : (((s:ℕ):ℚ)+1/2-(∑ i ∈ range s, ((i:ℚ)+1)^2)/140)=b) (hb : b/(2:ℚ)^k=c) :
+    c*M (2*m)  ≤  lowRow m (2*m-k) := by
+  have hg := row_gap_eq (2*q) ((13*m-5*(2*q))/3+1) (by rw [ht]; omega) (by rw [ht]; omega)
   rw [ht] at hg
-  have htarget : lowRow m (2*m-0)=P (2*q) (q+0+1)-2^(2*q)/2 := by
+  have htarget : lowRow m (2*m-k)=P (2*q) (q+s+1)-2^(2*q)/2 := by
     simpa only [lowRow,he,ht] using hg
-  have hw := even_window_lower q 0 (by dsimp [q] <;> omega) 140 (by norm_num)
-    (by dsimp [q]; exact_mod_cast (show 140 ≤ m+1 by omega))
-  have hK : ((((0:ℕ):ℚ)+1/2)-(∑ i ∈ range 0, ((i:ℚ)+1)^2)/140)=(1/2:ℚ) := by norm_num [Finset.sum_range_succ]
-  have hw' : (1/2:ℚ)*M (2*q) ≤ P (2*q) (q+0+1)-2^(2*q)/2 := by
-    calc (1/2:ℚ)*M (2*q)=((((0:ℕ):ℚ)+1/2)-(∑ i ∈ range 0, ((i:ℚ)+1)^2)/140)*M (2*q) := congrArg (fun x : ℚ => x*M (2*q)) hK.symm
-         _ ≤ P (2*q) (q+0+1)-2^(2*q)/2 := hw
-  have hc := central_lower_to m (2*q) 0 (by dsimp [q] <;> omega)
-  have hp : (2:ℚ)^0=1 := by norm_num
-  have hc' : M (2*m) ≤ 1*M (2*q) := by
-    calc M (2*m) ≤ 2^0*M (2*q) := hc
-         _=1*M (2*q) := congrArg (fun x : ℚ => x*M (2*q)) hp
-  have hf := transport_low (P (2*q) (q+0+1)-2^(2*q)/2) (M (2*m))
-    (M (2*q)) (1/2:ℚ) 1 (by norm_num) (by norm_num) hw' hc'
-  have hcoef : (1/2:ℚ)/1=(1/2:ℚ) := by norm_num
-  calc (1/2:ℚ)*M (2*m)=((1/2:ℚ)/1)*M (2*m) := congrArg (fun x : ℚ => x*M (2*m)) hcoef.symm
-       _ ≤ P (2*q) (q+0+1)-2^(2*q)/2 := hf
-       _=lowRow m (2*m-0) := htarget.symm
+  have hw := even_window_lower q s (by omega) 140 (by norm_num) h140
+  have hw' : b*M (2*q)  ≤  P (2*q) (q+s+1)-2^(2*q)/2 := by
+    calc b*M (2*q)=(((s:ℕ):ℚ)+1/2-(∑ i ∈ range s, ((i:ℚ)+1)^2)/140)*M (2*q) :=
+          congrArg (fun x : ℚ => x*M (2*q)) hK.symm
+         _  ≤  P (2*q) (q+s+1)-2^(2*q)/2 := hw
+  have hc := central_lower_to m (2*q) k (by omega)
+  have hf := transport_low (P (2*q) (q+s+1)-2^(2*q)/2) (M (2*m))
+    (M (2*q)) b ((2:ℚ)^k) hb0 (by positivity) hw' hc
+  calc c*M (2*m)=(b/(2:ℚ)^k)*M (2*m) := congrArg (fun x : ℚ => x*M (2*m)) hb.symm
+       _  ≤  P (2*q) (q+s+1)-2^(2*q)/2 := hf
+       _=lowRow m (2*m-k) := htarget.symm
 
+set_option maxHeartbeats 300000 in
+theorem low_odd_gen (m q s k : ℕ) (hm : 150 ≤ m) (b c : ℚ)
+    (he : 2*m-k=2*q+1) (ht : (13*m-5*(2*q+1))/3+1=q+s+1) (hs : s  ≤  q)
+    (h140 : (140:ℚ)  ≤  q+1) (hb0 : 0  ≤  b)
+    (hK : (((s:ℕ):ℚ)-(∑ i ∈ range s, (i:ℚ)*(i+1))/140)=b) (hb : b/(2:ℚ)^k=c) :
+    c*M (2*m)  ≤  lowRow m (2*m-k) := by
+  have hg := row_gap_eq (2*q+1) ((13*m-5*(2*q+1))/3+1) (by rw [ht]; omega) (by rw [ht]; omega)
+  rw [ht] at hg
+  have htarget : lowRow m (2*m-k)=P (2*q+1) (q+s+1)-2^(2*q+1)/2 := by
+    simpa only [lowRow,he,ht] using hg
+  have hw := odd_window_lower q s (by omega) 140 (by norm_num) h140
+  have hw' : b*M (2*q+1)  ≤  P (2*q+1) (q+s+1)-2^(2*q+1)/2 := by
+    calc b*M (2*q+1)=(((s:ℕ):ℚ)-(∑ i ∈ range s, (i:ℚ)*(i+1))/140)*M (2*q+1) :=
+          congrArg (fun x : ℚ => x*M (2*q+1)) hK.symm
+         _  ≤  P (2*q+1) (q+s+1)-2^(2*q+1)/2 := hw
+  have hc := central_lower_to m (2*q+1) k (by omega)
+  have hf := transport_low (P (2*q+1) (q+s+1)-2^(2*q+1)/2) (M (2*m))
+    (M (2*q+1)) b ((2:ℚ)^k) hb0 (by positivity) hw' hc
+  calc c*M (2*m)=(b/(2:ℚ)^k)*M (2*m) := congrArg (fun x : ℚ => x*M (2*m)) hb.symm
+       _  ≤  P (2*q+1) (q+s+1)-2^(2*q+1)/2 := hf
+       _=lowRow m (2*m-k) := htarget.symm
+
+set_option maxHeartbeats 300000 in
+theorem low_near0 (m : ℕ) (hm : 150 ≤ m) :
+    ((1/2):ℚ)*M (2*m) ≤ lowRow m (2*m-0) :=
+  low_even_gen m m 0 0 hm (1/2) (1/2) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ m+1 by omega))
+    (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
 set_option maxHeartbeats 300000 in
 theorem low_near1 (m : ℕ) (hm : 150 ≤ m) :
-    (139/140:ℚ)*M (2*m) ≤ lowRow m (2*m-1) := by
-  let q := m-1
-  have he : 2*m-1=2*q+1 := by dsimp [q] <;> omega
-  have ht : (13*m-5*(2*q+1))/3+1=q+2+1 := by dsimp [q] <;> omega
-  have hg := row_gap_eq (2*q+1) ((13*m-5*(2*q+1))/3+1) (by omega) (by dsimp [q] <;> omega)
-  rw [ht] at hg
-  have htarget : lowRow m (2*m-1)=P (2*q+1) (q+2+1)-2^(2*q+1)/2 := by
-    simpa only [lowRow,he,ht] using hg
-  have hw := odd_window_lower q 2 (by dsimp [q] <;> omega) 140 (by norm_num)
-    (by dsimp [q]; exact_mod_cast (show 140 ≤ m-1+1 by omega))
-  have hK : (((2:ℕ):ℚ)-(∑ i ∈ range 2, (i:ℚ)*(i+1))/140)=(139/70:ℚ) := by norm_num [Finset.sum_range_succ]
-  have hw' : (139/70:ℚ)*M (2*q+1) ≤ P (2*q+1) (q+2+1)-2^(2*q+1)/2 := by
-    calc (139/70:ℚ)*M (2*q+1)=(((2:ℕ):ℚ)-(∑ i ∈ range 2, (i:ℚ)*(i+1))/140)*M (2*q+1) := congrArg (fun x : ℚ => x*M (2*q+1)) hK.symm
-         _ ≤ P (2*q+1) (q+2+1)-2^(2*q+1)/2 := hw
-  have hc := central_lower_to m (2*q+1) 1 (by dsimp [q] <;> omega)
-  have hp : (2:ℚ)^1=2 := by norm_num
-  have hc' : M (2*m) ≤ 2*M (2*q+1) := by
-    calc M (2*m) ≤ 2^1*M (2*q+1) := hc
-         _=2*M (2*q+1) := congrArg (fun x : ℚ => x*M (2*q+1)) hp
-  have hf := transport_low (P (2*q+1) (q+2+1)-2^(2*q+1)/2) (M (2*m))
-    (M (2*q+1)) (139/70:ℚ) 2 (by norm_num) (by norm_num) hw' hc'
-  have hcoef : (139/70:ℚ)/2=(139/140:ℚ) := by norm_num
-  calc (139/140:ℚ)*M (2*m)=((139/70:ℚ)/2)*M (2*m) := congrArg (fun x : ℚ => x*M (2*m)) hcoef.symm
-       _ ≤ P (2*q+1) (q+2+1)-2^(2*q+1)/2 := hf
-       _=lowRow m (2*m-1) := htarget.symm
-
+    ((139/140):ℚ)*M (2*m) ≤ lowRow m (2*m-1) :=
+  low_odd_gen m (m-1) 2 1 hm (139/70) (139/140) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-1)+1 by omega))
+    (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
 set_option maxHeartbeats 300000 in
 theorem low_near2 (m : ℕ) (hm : 150 ≤ m) :
-    (15/14:ℚ)*M (2*m) ≤ lowRow m (2*m-2) := by
-  let q := m-1
-  have he : 2*m-2=2*q := by dsimp [q] <;> omega
-  have ht : (13*m-5*(2*q))/3+1=q+4+1 := by dsimp [q] <;> omega
-  have hg := row_gap_eq (2*q) ((13*m-5*(2*q))/3+1) (by omega) (by dsimp [q] <;> omega)
-  rw [ht] at hg
-  have htarget : lowRow m (2*m-2)=P (2*q) (q+4+1)-2^(2*q)/2 := by
-    simpa only [lowRow,he,ht] using hg
-  have hw := even_window_lower q 4 (by dsimp [q] <;> omega) 140 (by norm_num)
-    (by dsimp [q]; exact_mod_cast (show 140 ≤ m-1+1 by omega))
-  have hK : ((((4:ℕ):ℚ)+1/2)-(∑ i ∈ range 4, ((i:ℚ)+1)^2)/140)=(30/7:ℚ) := by norm_num [Finset.sum_range_succ]
-  have hw' : (30/7:ℚ)*M (2*q) ≤ P (2*q) (q+4+1)-2^(2*q)/2 := by
-    calc (30/7:ℚ)*M (2*q)=((((4:ℕ):ℚ)+1/2)-(∑ i ∈ range 4, ((i:ℚ)+1)^2)/140)*M (2*q) := congrArg (fun x : ℚ => x*M (2*q)) hK.symm
-         _ ≤ P (2*q) (q+4+1)-2^(2*q)/2 := hw
-  have hc := central_lower_to m (2*q) 2 (by dsimp [q] <;> omega)
-  have hp : (2:ℚ)^2=4 := by norm_num
-  have hc' : M (2*m) ≤ 4*M (2*q) := by
-    calc M (2*m) ≤ 2^2*M (2*q) := hc
-         _=4*M (2*q) := congrArg (fun x : ℚ => x*M (2*q)) hp
-  have hf := transport_low (P (2*q) (q+4+1)-2^(2*q)/2) (M (2*m))
-    (M (2*q)) (30/7:ℚ) 4 (by norm_num) (by norm_num) hw' hc'
-  have hcoef : (30/7:ℚ)/4=(15/14:ℚ) := by norm_num
-  calc (15/14:ℚ)*M (2*m)=((30/7:ℚ)/4)*M (2*m) := congrArg (fun x : ℚ => x*M (2*m)) hcoef.symm
-       _ ≤ P (2*q) (q+4+1)-2^(2*q)/2 := hf
-       _=lowRow m (2*m-2) := htarget.symm
-
+    ((15/14):ℚ)*M (2*m) ≤ lowRow m (2*m-2) :=
+  low_even_gen m (m-1) 4 2 hm (30/7) (15/14) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-1)+1 by omega))
+    (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
 set_option maxHeartbeats 300000 in
 theorem low_near3 (m : ℕ) (hm : 150 ≤ m) :
-    (31/40:ℚ)*M (2*m) ≤ lowRow m (2*m-3) := by
-  let q := m-2
-  have he : 2*m-3=2*q+1 := by dsimp [q] <;> omega
-  have ht : (13*m-5*(2*q+1))/3+1=q+7+1 := by dsimp [q] <;> omega
-  have hg := row_gap_eq (2*q+1) ((13*m-5*(2*q+1))/3+1) (by omega) (by dsimp [q] <;> omega)
-  rw [ht] at hg
-  have htarget : lowRow m (2*m-3)=P (2*q+1) (q+7+1)-2^(2*q+1)/2 := by
-    simpa only [lowRow,he,ht] using hg
-  have hw := odd_window_lower q 7 (by dsimp [q] <;> omega) 140 (by norm_num)
-    (by dsimp [q]; exact_mod_cast (show 140 ≤ m-2+1 by omega))
-  have hK : (((7:ℕ):ℚ)-(∑ i ∈ range 7, (i:ℚ)*(i+1))/140)=(31/5:ℚ) := by norm_num [Finset.sum_range_succ]
-  have hw' : (31/5:ℚ)*M (2*q+1) ≤ P (2*q+1) (q+7+1)-2^(2*q+1)/2 := by
-    calc (31/5:ℚ)*M (2*q+1)=(((7:ℕ):ℚ)-(∑ i ∈ range 7, (i:ℚ)*(i+1))/140)*M (2*q+1) := congrArg (fun x : ℚ => x*M (2*q+1)) hK.symm
-         _ ≤ P (2*q+1) (q+7+1)-2^(2*q+1)/2 := hw
-  have hc := central_lower_to m (2*q+1) 3 (by dsimp [q] <;> omega)
-  have hp : (2:ℚ)^3=8 := by norm_num
-  have hc' : M (2*m) ≤ 8*M (2*q+1) := by
-    calc M (2*m) ≤ 2^3*M (2*q+1) := hc
-         _=8*M (2*q+1) := congrArg (fun x : ℚ => x*M (2*q+1)) hp
-  have hf := transport_low (P (2*q+1) (q+7+1)-2^(2*q+1)/2) (M (2*m))
-    (M (2*q+1)) (31/5:ℚ) 8 (by norm_num) (by norm_num) hw' hc'
-  have hcoef : (31/5:ℚ)/8=(31/40:ℚ) := by norm_num
-  calc (31/40:ℚ)*M (2*m)=((31/5:ℚ)/8)*M (2*m) := congrArg (fun x : ℚ => x*M (2*m)) hcoef.symm
-       _ ≤ P (2*q+1) (q+7+1)-2^(2*q+1)/2 := hf
-       _=lowRow m (2*m-3) := htarget.symm
-
+    ((31/40):ℚ)*M (2*m) ≤ lowRow m (2*m-3) :=
+  low_odd_gen m (m-2) 7 3 hm (31/5) (31/40) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-2)+1 by omega))
+    (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
 set_option maxHeartbeats 300000 in
 theorem low_near4 (m : ℕ) (hm : 150 ≤ m) :
-    (493/1120:ℚ)*M (2*m) ≤ lowRow m (2*m-4) := by
-  let q := m-2
-  have he : 2*m-4=2*q := by dsimp [q] <;> omega
-  have ht : (13*m-5*(2*q))/3+1=q+8+1 := by dsimp [q] <;> omega
-  have hg := row_gap_eq (2*q) ((13*m-5*(2*q))/3+1) (by omega) (by dsimp [q] <;> omega)
-  rw [ht] at hg
-  have htarget : lowRow m (2*m-4)=P (2*q) (q+8+1)-2^(2*q)/2 := by
-    simpa only [lowRow,he,ht] using hg
-  have hw := even_window_lower q 8 (by dsimp [q] <;> omega) 140 (by norm_num)
-    (by dsimp [q]; exact_mod_cast (show 140 ≤ m-2+1 by omega))
-  have hK : ((((8:ℕ):ℚ)+1/2)-(∑ i ∈ range 8, ((i:ℚ)+1)^2)/140)=(493/70:ℚ) := by norm_num [Finset.sum_range_succ]
-  have hw' : (493/70:ℚ)*M (2*q) ≤ P (2*q) (q+8+1)-2^(2*q)/2 := by
-    calc (493/70:ℚ)*M (2*q)=((((8:ℕ):ℚ)+1/2)-(∑ i ∈ range 8, ((i:ℚ)+1)^2)/140)*M (2*q) := congrArg (fun x : ℚ => x*M (2*q)) hK.symm
-         _ ≤ P (2*q) (q+8+1)-2^(2*q)/2 := hw
-  have hc := central_lower_to m (2*q) 4 (by dsimp [q] <;> omega)
-  have hp : (2:ℚ)^4=16 := by norm_num
-  have hc' : M (2*m) ≤ 16*M (2*q) := by
-    calc M (2*m) ≤ 2^4*M (2*q) := hc
-         _=16*M (2*q) := congrArg (fun x : ℚ => x*M (2*q)) hp
-  have hf := transport_low (P (2*q) (q+8+1)-2^(2*q)/2) (M (2*m))
-    (M (2*q)) (493/70:ℚ) 16 (by norm_num) (by norm_num) hw' hc'
-  have hcoef : (493/70:ℚ)/16=(493/1120:ℚ) := by norm_num
-  calc (493/1120:ℚ)*M (2*m)=((493/70:ℚ)/16)*M (2*m) := congrArg (fun x : ℚ => x*M (2*m)) hcoef.symm
-       _ ≤ P (2*q) (q+8+1)-2^(2*q)/2 := hf
-       _=lowRow m (2*m-4) := htarget.symm
-
+    ((493/1120):ℚ)*M (2*m) ≤ lowRow m (2*m-4) :=
+  low_even_gen m (m-2) 8 4 hm (493/70) (493/1120) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-2)+1 by omega))
+    (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
 set_option maxHeartbeats 300000 in
 theorem low_near5 (m : ℕ) (hm : 150 ≤ m) :
-    (55/224:ℚ)*M (2*m) ≤ lowRow m (2*m-5) := by
-  let q := m-3
-  have he : 2*m-5=2*q+1 := by dsimp [q] <;> omega
-  have ht : (13*m-5*(2*q+1))/3+1=q+11+1 := by dsimp [q] <;> omega
-  have hg := row_gap_eq (2*q+1) ((13*m-5*(2*q+1))/3+1) (by omega) (by dsimp [q] <;> omega)
-  rw [ht] at hg
-  have htarget : lowRow m (2*m-5)=P (2*q+1) (q+11+1)-2^(2*q+1)/2 := by
-    simpa only [lowRow,he,ht] using hg
-  have hw := odd_window_lower q 11 (by dsimp [q] <;> omega) 140 (by norm_num)
-    (by dsimp [q]; exact_mod_cast (show 140 ≤ m-3+1 by omega))
-  have hK : (((11:ℕ):ℚ)-(∑ i ∈ range 11, (i:ℚ)*(i+1))/140)=(55/7:ℚ) := by norm_num [Finset.sum_range_succ]
-  have hw' : (55/7:ℚ)*M (2*q+1) ≤ P (2*q+1) (q+11+1)-2^(2*q+1)/2 := by
-    calc (55/7:ℚ)*M (2*q+1)=(((11:ℕ):ℚ)-(∑ i ∈ range 11, (i:ℚ)*(i+1))/140)*M (2*q+1) := congrArg (fun x : ℚ => x*M (2*q+1)) hK.symm
-         _ ≤ P (2*q+1) (q+11+1)-2^(2*q+1)/2 := hw
-  have hc := central_lower_to m (2*q+1) 5 (by dsimp [q] <;> omega)
-  have hp : (2:ℚ)^5=32 := by norm_num
-  have hc' : M (2*m) ≤ 32*M (2*q+1) := by
-    calc M (2*m) ≤ 2^5*M (2*q+1) := hc
-         _=32*M (2*q+1) := congrArg (fun x : ℚ => x*M (2*q+1)) hp
-  have hf := transport_low (P (2*q+1) (q+11+1)-2^(2*q+1)/2) (M (2*m))
-    (M (2*q+1)) (55/7:ℚ) 32 (by norm_num) (by norm_num) hw' hc'
-  have hcoef : (55/7:ℚ)/32=(55/224:ℚ) := by norm_num
-  calc (55/224:ℚ)*M (2*m)=((55/7:ℚ)/32)*M (2*m) := congrArg (fun x : ℚ => x*M (2*m)) hcoef.symm
-       _ ≤ P (2*q+1) (q+11+1)-2^(2*q+1)/2 := hf
-       _=lowRow m (2*m-5) := htarget.symm
-
+    ((55/224):ℚ)*M (2*m) ≤ lowRow m (2*m-5) :=
+  low_odd_gen m (m-3) 11 5 hm (55/7) (55/224) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-3)+1 by omega))
+    (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
 set_option maxHeartbeats 300000 in
 theorem low_near6 (m : ℕ) (hm : 150 ≤ m) :
-    (153/1280:ℚ)*M (2*m) ≤ lowRow m (2*m-6) := by
-  let q := m-3
-  have he : 2*m-6=2*q := by dsimp [q] <;> omega
-  have ht : (13*m-5*(2*q))/3+1=q+13+1 := by dsimp [q] <;> omega
-  have hg := row_gap_eq (2*q) ((13*m-5*(2*q))/3+1) (by omega) (by dsimp [q] <;> omega)
-  rw [ht] at hg
-  have htarget : lowRow m (2*m-6)=P (2*q) (q+13+1)-2^(2*q)/2 := by
-    simpa only [lowRow,he,ht] using hg
-  have hw := even_window_lower q 13 (by dsimp [q] <;> omega) 140 (by norm_num)
-    (by dsimp [q]; exact_mod_cast (show 140 ≤ m-3+1 by omega))
-  have hK : ((((13:ℕ):ℚ)+1/2)-(∑ i ∈ range 13, ((i:ℚ)+1)^2)/140)=(153/20:ℚ) := by norm_num [Finset.sum_range_succ]
-  have hw' : (153/20:ℚ)*M (2*q) ≤ P (2*q) (q+13+1)-2^(2*q)/2 := by
-    calc (153/20:ℚ)*M (2*q)=((((13:ℕ):ℚ)+1/2)-(∑ i ∈ range 13, ((i:ℚ)+1)^2)/140)*M (2*q) := congrArg (fun x : ℚ => x*M (2*q)) hK.symm
-         _ ≤ P (2*q) (q+13+1)-2^(2*q)/2 := hw
-  have hc := central_lower_to m (2*q) 6 (by dsimp [q] <;> omega)
-  have hp : (2:ℚ)^6=64 := by norm_num
-  have hc' : M (2*m) ≤ 64*M (2*q) := by
-    calc M (2*m) ≤ 2^6*M (2*q) := hc
-         _=64*M (2*q) := congrArg (fun x : ℚ => x*M (2*q)) hp
-  have hf := transport_low (P (2*q) (q+13+1)-2^(2*q)/2) (M (2*m))
-    (M (2*q)) (153/20:ℚ) 64 (by norm_num) (by norm_num) hw' hc'
-  have hcoef : (153/20:ℚ)/64=(153/1280:ℚ) := by norm_num
-  calc (153/1280:ℚ)*M (2*m)=((153/20:ℚ)/64)*M (2*m) := congrArg (fun x : ℚ => x*M (2*m)) hcoef.symm
-       _ ≤ P (2*q) (q+13+1)-2^(2*q)/2 := hf
-       _=lowRow m (2*m-6) := htarget.symm
+    ((153/1280):ℚ)*M (2*m) ≤ lowRow m (2*m-6) :=
+  low_even_gen m (m-3) 13 6 hm (153/20) (153/1280) (by omega) (by omega) (by omega) (by exact_mod_cast (show 140 ≤ (m-3)+1 by omega))
+    (by positivity) (by norm_num [Finset.sum_range_succ]) (by norm_num)
 
 set_option maxHeartbeats 300000 in
 theorem low_nonneg (m r : ℕ) (hr : r ≤ 2*m) : 0 ≤ lowRow m r := by

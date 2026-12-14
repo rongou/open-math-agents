@@ -2,105 +2,50 @@ import FormalConjectures.Wikipedia.GaussCircleProblem
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
-Gauss's unit-square tiling proof of `|N r - π * r ^ 2| ≤ 2 * √2 * π * r`.
-Based on upstream blob a32239c315a6b6b6bb10a0039dea1fff8157615c.
-Historical original-proof credit: @philipsaint.
-The unique square containing a point is characterized by coordinatewise rounding.
+Gauss unit-square argument. Let F x = (floor (x0 + 1/2), floor (x1 + 1/2)) send a point of the plane to its
+nearest lattice point; every x is within distance 1 of it. The fibres of F are unit squares (volume 1 via the
+volume-preserving map to Fin 2 -> R and Int.floor_eq_iff), so the volume of the preimage under F of the lattice
+point set S equals S.encard (tsum_measure_preimage_singleton, ENNReal.tsum_set_one). That preimage lies between
+the closed balls of radius r - 1 and r + 1, whose volumes are pi (r -+ 1)^2; this forces S finite and gives
+|N r - pi r^2| <= 2 pi r + pi <= 2 sqrt 2 pi r for r >= 2.
+Reused from the incumbent proof: the overall Gauss tiling strategy (lattice squares centred at lattice points,
+compared with concentric discs), using floor (t + 1/2) to pick the square containing a point, the transfer of
+volumes through the PiLp/EuclideanSpace volume-preserving equivalence, the filter_upwards with
+eventually_ge_atTop start, and the closing conversion via ENNReal.ofReal_le_ofReal_iff, ofReal_pow, ofReal_mul,
+ofReal_natCast followed by nlinarith with sq_sqrt.
 -/
 
 open Filter Real MeasureTheory Metric Set
 open scoped EuclideanGeometry
 
 theorem OMA.solution : type_of% @GaussCircleProblem.error_le := by
-  classical
-  filter_upwards [eventually_ge_atTop (1 : ℝ)] with r hr
-  set δ : ℝ := √2 / 2
-  have hδ0 : 0 ≤ δ := by positivity
-  have hδsq : δ ^ 2 = 1 / 2 := by dsimp [δ]; rw [div_pow, sq_sqrt (by norm_num)]; norm_num
-  have hvol (s : ℝ) (hs : 0 ≤ s) :
-      volume (closedBall (0 : ℝ²) s) = ENNReal.ofReal (π * s ^ 2) := by
-    rw [EuclideanSpace.volume_closedBall, Fintype.card_fin, Nat.cast_ofNat,
-      show (2 : ℝ) / 2 + 1 = (1 : ℕ) + 1 by norm_num, Gamma_nat_eq_factorial,
-      sq_sqrt pi_nonneg, ← ENNReal.ofReal_pow hs, ← ENNReal.ofReal_mul (by positivity)]
-    simp [mul_comm]
-  let pt (p : ℤ × ℤ) : ℝ² := !₂[(p.1 : ℝ), (p.2 : ℝ)]
-  let box (p : ℤ × ℤ) : Set (Fin 2 → ℝ) :=
-    univ.pi fun i => Ico ((pt p i) - 1 / 2) ((pt p i) + 1 / 2)
-  let Q (p : ℤ × ℤ) : Set ℝ² := (@WithLp.ofLp 2 (Fin 2 → ℝ)) ⁻¹' box p
-  have hQmeas (p : ℤ × ℤ) : MeasurableSet (Q p) :=
-    (MeasurableSet.univ_pi fun _ => measurableSet_Ico).preimage (PiLp.continuous_ofLp 2 _).measurable
-  have hQvol (p : ℤ × ℤ) : volume (Q p) = 1 := by
-    rw [← (PiLp.volume_preserving_toLp (Fin 2)).measure_preimage (hQmeas p).nullMeasurableSet]
-    change volume (box p) = 1
-    simp [box, volume_pi_pi]; norm_num
-  have hQdist {p : ℤ × ℤ} {x : ℝ²} (hx : x ∈ Q p) : dist x (pt p) ≤ δ := by
-    have h0 : x 0 ∈ Ico ((p.1 : ℝ) - 1 / 2) ((p.1 : ℝ) + 1 / 2) := by simpa [Q, box, pt] using hx 0 (mem_univ 0)
-    have h1 : x 1 ∈ Ico ((p.2 : ℝ) - 1 / 2) ((p.2 : ℝ) + 1 / 2) := by simpa [Q, box, pt] using hx 1 (mem_univ 1)
-    rw [EuclideanSpace.dist_eq, Fin.sum_univ_two]
-    refine (sqrt_le_sqrt ?_).trans_eq (sqrt_sq hδ0)
-    simp only [Real.dist_eq, sq_abs, pt, Matrix.cons_val_zero, Matrix.cons_val_one]
-    nlinarith [h0.1, h0.2, h1.1, h1.2, hδsq]
-  let near (x : ℝ²) : ℤ × ℤ := (⌊x 0 + 1 / 2⌋, ⌊x 1 + 1 / 2⌋)
-  have hQiff {x : ℝ²} {p : ℤ × ℤ} : x ∈ Q p ↔ near x = p := by
-    simp only [Q, box, mem_preimage, Set.mem_pi, mem_univ, true_implies, Fin.forall_fin_two, pt, Matrix.cons_val_zero, Matrix.cons_val_one,
-      near, Prod.ext_iff, Int.floor_eq_iff, mem_Ico]
-    constructor <;> rintro ⟨⟨h0, h1⟩, ⟨h2, h3⟩⟩ <;> constructor <;> constructor <;> linarith
-  have hQdisj : Pairwise fun p q => Disjoint (Q p) (Q q) := fun p q hpq =>
-    disjoint_left.mpr fun x hxp hxq => hpq ((hQiff.mp hxp).symm.trans (hQiff.mp hxq))
-  set S : Set (ℤ × ℤ) := {p | pt p ∈ closedBall (0 : ℝ²) r}
-  have hSfin : S.Finite := by
-    let M : ℤ := ⌊r⌋ + 1
-    refine ((Finset.Icc (-M) M ×ˢ Finset.Icc (-M) M).finite_toSet).subset fun ⟨a, b⟩ h => ?_
-    simp only [S, mem_ofPred_eq, mem_closedBall_zero_iff, EuclideanSpace.norm_eq, Fin.sum_univ_two,
-      pt, Real.norm_eq_abs, sq_abs] at h
-    have hsq : (a : ℝ) ^ 2 + (b : ℝ) ^ 2 ≤ r ^ 2 := by
-      have := pow_le_pow_left₀ (sqrt_nonneg _) h 2
-      rwa [sq_sqrt (by positivity)] at this
-    have ha : |(a : ℝ)| ≤ r := by nlinarith [sq_abs (a : ℝ), sq_nonneg (b : ℝ), abs_nonneg (a : ℝ)]
-    have hb : |(b : ℝ)| ≤ r := by nlinarith [sq_abs (b : ℝ), sq_nonneg (a : ℝ), abs_nonneg (b : ℝ)]
-    have hlt : r < (M : ℝ) := by dsimp [M]; push_cast; exact Int.lt_floor_add_one r
-    simp only [Finset.mem_coe, Finset.mem_product, Finset.mem_Icc]
-    exact ⟨⟨by exact_mod_cast (by linarith [(abs_le.mp ha).1] : (-(M : ℝ)) ≤ a),
-            by exact_mod_cast (by linarith [(abs_le.mp ha).2] : (a : ℝ) ≤ M)⟩,
-           ⟨by exact_mod_cast (by linarith [(abs_le.mp hb).1] : (-(M : ℝ)) ≤ b),
-            by exact_mod_cast (by linarith [(abs_le.mp hb).2] : (b : ℝ) ≤ M)⟩⟩
-  let T : Finset (ℤ × ℤ) := hSfin.toFinset
-  have hUvol : volume (⋃ p ∈ T, Q p) = (T.card : ENNReal) := by
-    rw [measure_biUnion_finset (fun p _ q _ h => hQdisj h) (fun p _ => hQmeas p)]
-    simp [hQvol]
-  have hhi : (T.card : ENNReal) ≤ ENNReal.ofReal (π * (r + δ) ^ 2) := by
-    rw [← hUvol, ← hvol (r + δ) (by linarith)]
-    refine measure_mono (iUnion₂_subset fun p hp x hx => ?_)
-    have hpS : dist (pt p) 0 ≤ r := by simpa [T, S] using hp
-    exact mem_closedBall.mpr ((dist_triangle x (pt p) 0).trans (add_le_add (hQdist hx) hpS) |>.trans_eq (add_comm _ _))
-  have hlo : ENNReal.ofReal (π * (r - δ) ^ 2) ≤ (T.card : ENNReal) := by
-    rw [← hUvol, ← hvol (r - δ) (by nlinarith [sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)])]
-    refine measure_mono fun x hx => ?_
-    let p := near x
-    have hxQ : x ∈ Q p := hQiff.mpr rfl
-    have hpT : p ∈ T := by
-      rw [hSfin.mem_toFinset]
-      exact mem_closedBall.mpr ((dist_triangle (pt p) x 0).trans <|
-        (add_le_add ((dist_comm ..).trans_le (hQdist hxQ)) (mem_closedBall.mp hx)).trans_eq (by ring))
-    exact mem_biUnion hpT hxQ
-  have hN : (GaussCircleProblem.N r : ℝ) = T.card := by
-    have : GaussCircleProblem.N r = T.card := by
-      change S.ncard = T.card
-      rw [← hSfin.coe_toFinset, Set.ncard_coe_finset]
-    exact_mod_cast this
-  have hhiR : (T.card : ℝ) ≤ π * (r + δ) ^ 2 := by
-    rw [← ENNReal.ofReal_natCast] at hhi
-    exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hhi
-  have hloR : π * (r - δ) ^ 2 ≤ (T.card : ℝ) := by
-    rw [← ENNReal.ofReal_natCast] at hlo
-    exact (ENNReal.ofReal_le_ofReal_iff (Nat.cast_nonneg _)).mp hlo
-  show |(GaussCircleProblem.N r : ℝ) - π * r ^ 2| ≤ 2 * √2 * π * r
-  rw [hN, abs_le]
-  have hpi : 0 < π := pi_pos
-  have hrt : 1 ≤ √2 := by nlinarith [sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), sqrt_nonneg 2]
-  have h1 : π * (r + δ) ^ 2 = π * r ^ 2 + √2 * π * r + π / 2 := by dsimp [δ]; nlinarith [sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
-  have h2 : π * (r - δ) ^ 2 = π * r ^ 2 - √2 * π * r + π / 2 := by dsimp [δ]; nlinarith [sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
-  have h3 : π ≤ √2 * π * r := by
-    have : 1 ≤ √2 * r := by nlinarith
-    nlinarith
-  constructor <;> linarith
+  filter_upwards [eventually_ge_atTop 2] with r hr
+  let v (p : ℤ × ℤ) : ℝ² := !₂[(p.1 : ℝ), p.2]
+  let F (x : ℝ²) : ℤ × ℤ := (⌊x 0 + 1 / 2⌋, ⌊x 1 + 1 / 2⌋)
+  let S := {p | v p ∈ closedBall (0 : ℝ²) r}
+  have hd (x : ℝ²) : dist x (v (F x)) ≤ 1 := by
+    simp [EuclideanSpace.dist_eq, v, F, Real.dist_eq]
+    nlinarith [Int.floor_le (x 0 + 1 / 2), Int.lt_floor_add_one (x 0 + 1 / 2),
+      Int.floor_le (x 1 + 1 / 2), Int.lt_floor_add_one (x 1 + 1 / 2)]
+  have hv (p : ℤ × ℤ) : volume (F ⁻¹' {p}) = 1 := by
+    convert (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 2)).measure_preimage_equiv
+      (univ.pi ![(· + 1 / 2) ⁻¹' Ico (p.1 : ℝ) (p.1 + 1), (· + 1 / 2) ⁻¹' Ico (p.2 : ℝ) (p.2 + 1)]) using 2
+    · ext
+      simp [F, Prod.ext_iff, Fin.forall_fin_two, Int.floor_eq_iff, lt_sub_iff_add_lt, MeasurableEquiv.coe_toLp_symm]
+    · simp [volume_pi_pi]
+  have hU : volume (F ⁻¹' S) ≤ volume (closedBall (0 : ℝ²) (r + 1)) :=
+    measure_mono fun x (hx : dist (v (F x)) 0 ≤ r) =>
+      mem_closedBall.2 (by linarith [dist_triangle x (v (F x)) 0, hd x])
+  have hL : volume (closedBall (0 : ℝ²) (r - 1)) ≤ volume (F ⁻¹' S) :=
+    measure_mono fun x hx => show dist (v (F x)) 0 ≤ r by
+      linarith [dist_triangle (v (F x)) x 0, dist_comm x (v (F x)), hd x, mem_closedBall.1 hx]
+  rw [← tsum_measure_preimage_singleton S.to_countable fun p _ => (by fun_prop : Measurable F) (measurableSet_singleton p)] at hU hL
+  simp only [hv, ENNReal.tsum_set_one, EuclideanSpace.volume_closedBall_fin_two] at hU hL
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 (ENat.toENNReal_ne_top.1 (ne_top_of_le_ne_top (by finiteness) hU))
+  rw [← hn, ENat.toENNReal_coe, ← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_natCast, ENNReal.ofReal_le_ofReal_iff (by positivity)] at hU hL
+  have hk : 2 * r + 1 ≤ 2 * √2 * r := by
+    nlinarith [show (1.4 : ℝ) ≤ √2 by nlinarith [sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), sqrt_nonneg 2]]
+  show |(S.ncard : ℝ) - π * r ^ 2| ≤ 2 * √2 * π * r
+  rw [Set.ncard_def, ← hn, ENat.toNat_natCast, abs_le]
+  constructor <;> nlinarith [mul_le_mul_of_nonneg_left hk pi_pos.le]

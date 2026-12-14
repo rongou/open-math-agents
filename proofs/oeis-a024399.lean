@@ -113,7 +113,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a024399.main := by
       4 * OMA.S_oeis_a024399.a (n - 6) + OMA.S_oeis_a024399.a (n - 7) := by
     intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-    simp only [Nat.reduceSubDiff]
+    simp
     exact OMA.A024399.rec m
   refine ⟨hrec, ?_⟩
   have hco : ∀ (f : PowerSeries ℤ) (c : ℤ) (k n : ℕ),
@@ -124,10 +124,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a024399.main := by
   have hpoly : ((1 : PowerSeries ℤ) + X + X ^ 2) * (X - 1) ^ 5 =
       C 1 * X ^ 7 + C (-4) * X ^ 6 + C 6 * X ^ 5 + C (-5) * X ^ 4 + C 5 * X ^ 3 + C (-6) * X ^ 2 +
         C 4 * X ^ 1 + C (-1) * X ^ 0 := by
-    simp only [map_ofNat, map_neg, map_one]; ring
+    simp; ring
   have hrhs : (X : PowerSeries ℤ) * (-5 - 11 * X - 7 * X ^ 2 - 5 * X ^ 3 + X ^ 4) =
       C (-5) * X ^ 1 + C (-11) * X ^ 2 + C (-7) * X ^ 3 + C (-5) * X ^ 4 + C 1 * X ^ 5 := by
-    simp only [map_ofNat, map_neg, map_one]; ring
+    simp; ring
   have v : ∀ n, (OMA.S_oeis_a024399.a n : ℤ) = (OMA.A024399.T n - 8 * OMA.A024399.ind n) / 24 :=
     OMA.A024399.val
   rw [hpoly, hrhs]
@@ -141,7 +141,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a024399.main := by
     · subst hk; simp [v, OMA.A024399.T, OMA.A024399.ind]
     · rfl
   try simp only [hz]
-  simp only [if_true, Nat.sub_zero,
-    show m + 7 ≠ 1 by omega, show m + 7 ≠ 2 by omega, show m + 7 ≠ 3 by omega, show m + 7 ≠ 4 by omega,
-    show m + 7 ≠ 5 by omega, if_false, Nat.reduceLeDiff, Nat.reduceSubDiff]
+  simp
   linear_combination -h

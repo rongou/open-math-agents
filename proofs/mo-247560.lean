@@ -22,12 +22,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_247560.main := by
     change p ↔ ¬q at h; tauto
   obtain ⟨f, hf, hr⟩ := he ▸ hd
   let _ : TopologicalSpace Prop := sierpinskiSpace
-  have low (p : Prop) : p ⤳ False := by simp [specializes_iff_nhds]
-  have bel (z : Prop × Prop) : f z ⤳ f (False, False) := ((low z.1).prod (low z.2)).map hf
-  have neg (p : Prop) (h : False ⤳ p) : ¬p := fun hp => by
-    simpa using h.mem_open isOpen_singleton_true (propext ⟨fun _ => trivial, fun _ => hp⟩ : p = True)
-  obtain ⟨a, ha⟩ : (True, False) ∈ Set.range f := by rw [hr]; change True ↔ ¬False; tauto
-  obtain ⟨b, hb⟩ : (False, True) ∈ Set.range f := by rw [hr]; change False ↔ ¬True; tauto
+  have low (p) : p ⤳ False := by simp [specializes_iff_nhds]
+  have bel (z) : f z ⤳ f (False, False) := ((low z.1).prod (low z.2)).map hf
+  have neg (p) (h : False ⤳ p) : ¬p := fun hp => by
+    simpa using h.mem_open isOpen_singleton_true (propext (iff_true_intro hp))
+  obtain ⟨a, ha⟩ : (True, False) ∈ Set.range f := by rw [hr]; decide
+  obtain ⟨b, hb⟩ : (False, True) ∈ Set.range f := by rw [hr]; decide
   have h1 := (bel b).fst; rw [hb] at h1
   have h2 := (bel a).snd; rw [ha] at h2
-  exact neg _ h1 ((show f (False, False) ∈ D from hr ▸ Set.mem_range_self _).2 (neg _ h2))
+  exact neg _ h1 ((hr ▸ Set.mem_range_self _).2 (neg _ h2))

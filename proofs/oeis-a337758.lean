@@ -1,14 +1,4 @@
 import OMAStatements.S_oeis_a337758
-import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.ZMod.Basic
-import Mathlib.RingTheory.PowerSeries.Catalan
-import Mathlib.RingTheory.PowerSeries.Derivative
-import Mathlib.RingTheory.PowerSeries.Expand
-import Mathlib.RingTheory.PowerSeries.Order
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
 
 -- Problem: A337758, parity and residue two modulo four.
 -- Source: https://oeis.org/A337758
@@ -49,7 +39,7 @@ def q2 : PowerSeries q1 := map (Int.castRingHom q1) q12
 
 theorem q47 : constantCoeff q2 = 0 := by
   rw [← coeff_zero_eq_constantCoeff_apply]
-  simp [q2, coeff_map, coeff_zero_eq_constantCoeff_apply, q21]
+  simp [q2, coeff_map, q21]
 
 theorem q48 : q2 = X + q2 ^ 2 := by
   have h := congrArg (map (Int.castRingHom q1)) q23
@@ -94,11 +84,7 @@ theorem q18 (n : ℕ) (f g : PowerSeries R)
   · simp
   · intro p hp hne
     have hp' := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
-    have hlt : p.1 < n := by
-      by_contra hn
-      have h1 : p.1 = n := by omega
-      have h2 : p.2 = 0 := by omega
-      exact hne (Prod.ext h1 h2)
+    have hlt : p.1 < n := by grind
     rw [hf p.1 hlt, zero_mul]
   · simp
 
@@ -133,9 +119,7 @@ theorem q50 {n : ℕ} (hn : 0 < n) (m : ℕ)
     coeff (n - 1) (f ^ m * derivative R f) -
         coeff (n - 1) (g ^ m * derivative R g) =
       (coeff n f - coeff n g) * (n : R) := by
-  have hncast : ((n - 1 : ℕ) : R) + 1 = (n : R) := by
-    simpa only [Nat.cast_add, Nat.cast_one] using
-      congrArg (fun k : ℕ => (k : R)) (Nat.sub_add_cancel (by omega : 1 ≤ n))
+  have hncast : ((n - 1 : ℕ) : R) + 1 = (n : R) := by aesop
   have he : f ^ m * derivative R f - g ^ m * derivative R g =
       (f ^ m - g ^ m) * derivative R f +
         (derivative R f - derivative R g) * g ^ m := by ring
@@ -225,8 +209,7 @@ theorem q42 (A B : PowerSeries q1)
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hn : n = 0
-    · subst n
-      simpa only [coeff_zero_eq_constantCoeff_apply, hA0, hB0]
+    · aesop
     have hnpos : 0 < n := by omega
     have hj : q14 n (q3 A n) (q3 B n) := q98 ih
     rcases Nat.even_or_odd n with he | ho
@@ -285,19 +268,17 @@ def q16 : q1 →+* ZMod 2 := ZMod.castHom (by decide) (ZMod 2)
 
 lemma q83 (a b : q1) : q16 a = q16 b ↔ (2 : q1) * a = 2 * b := by
   have h : ∀ a b : q1, q16 a = q16 b ↔ (2 : q1) * a = 2 * b := by decide
-  exact h a b
+  grind
 
 lemma q27 (f g : PowerSeries q1) :
     map q16 f = map q16 g ↔ (2 : PowerSeries q1) * f = 2 * g := by
   rw [PowerSeries.ext_iff, PowerSeries.ext_iff]
-  have h2 : (2 : PowerSeries q1) = C (2 : q1) := by simp only [map_ofNat]
+  have h2 : (2 : PowerSeries q1) = C (2 : q1) := by tauto
   simp only [coeff_map, h2, coeff_C_mul, q83]
 
 lemma q84 (f : PowerSeries (ZMod 2)) :
     f ^ 2 = expand 2 (by decide) f := by
-  have hf : frobenius (ZMod 2) 2 = RingHom.id (ZMod 2) := by
-    ext x
-    fin_cases x <;> rfl
+  have hf : frobenius (ZMod 2) 2 = RingHom.id (ZMod 2) := by simp
   have h := MvPowerSeries.map_frobenius_expand (σ := Unit) (R := ZMod 2)
     2 (by decide) (f := f)
   simpa only [hf, MvPowerSeries.map_id, PowerSeries.expand, RingHom.id_apply] using h.symm
@@ -322,7 +303,7 @@ lemma q99 (f : PowerSeries q1) :
 
 lemma q25 (f : PowerSeries q1) (n : ℕ) :
     coeff n ((2 : PowerSeries q1) * f) = (2 : q1) * coeff n f := by
-  have h2 : (2 : PowerSeries q1) = C (2 : q1) := by simp only [map_ofNat]
+  have h2 : (2 : PowerSeries q1) = C (2 : q1) := by tauto
   rw [h2, coeff_C_mul]
 
 lemma q51 (f : PowerSeries q1) (n k : ℕ)
@@ -404,10 +385,7 @@ lemma q64 (m : ℕ) :
 
 lemma q103 (q2 : PowerSeries ℤ) (hS : q2 = X + q2 ^ 2) (k : ℕ) :
     q9 k = (1 - q2) ^ k + q2 ^ k := by
-  have hprod : q2 * (1 - q2) = X := by
-    calc
-      q2 * (1 - q2) = q2 - q2 ^ 2 := by ring
-      _ = X := sub_eq_iff_eq_add.mpr hS
+  have hprod : q2 * (1 - q2) = X := by grind
   induction k using Nat.twoStepInduction with
   | zero => simp [q9]
   | one => simp [q9]
@@ -456,11 +434,7 @@ lemma q65 (n j : ℕ) :
     simpa [Nat.add_assoc] using q19 n j
   have h3 : q6 n (j + 1 + 1 + 1) = -q6 n (j + 1) := by
     simpa [Nat.add_assoc] using q19 n (j + 1)
-  have h4 : q6 n (j + 1 + 1 + 1 + 1) = q6 n j := by
-    calc
-      _ = -q6 n (j + 2) := by
-        simpa [Nat.add_assoc] using q19 n (j + 2)
-      _ = _ := by rw [q19]; ring
+  have h4 : q6 n (j + 1 + 1 + 1 + 1) = q6 n j := by simp [q19]
   rw [h2, h3, h4]
   ring
 
@@ -556,8 +530,7 @@ namespace A337758Proof
 
 open PowerSeries
 
-lemma q74 : derivative q1 (1 : PowerSeries q1) = 0 := by
-  simpa only [map_one] using (derivative_C (R := q1) (r := (1 : q1)))
+lemma q74 : derivative q1 (1 : PowerSeries q1) = 0 := by simp
 
 lemma q75 : derivative q1 (2 : PowerSeries q1) = 0 := by
   simpa only [map_ofNat] using (derivative_C (R := q1) (r := (2 : q1)))
@@ -635,9 +608,7 @@ lemma q40 (n : ℕ) (hn : n % 4 = 3) :
 
 lemma q100 (n : ℕ) (hn : 0 < n) (hne : Even n) :
     coeff n (q3 q5 n ^ (n + 1)) = 0 := by
-  have hcases : n % 4 = 0 ∨ n % 4 = 2 := by
-    obtain ⟨k, hk⟩ := hne
-    omega
+  have hcases : n % 4 = 0 ∨ n % 4 = 2 := by grind
   rcases hcases with hmod | hmod
   · have hn4 : 4 ≤ n := by omega
     let f : PowerSeries q1 := 1 - q4 - X
@@ -672,15 +643,12 @@ lemma q71 (n : ℕ) (hn : n % 4 = 3) :
     _ = 2 * ((1 - q4) ^ 2) ^ n := q43 (q86 n hn) n
     _ = 2 * ((1 - q4) ^ n) ^ 2 := by rw [← pow_mul, ← pow_mul, Nat.mul_comm 2 n]
     _ = 2 * expand 2 (by decide) ((1 - q4) ^ n) := q30 _
-    _ = 2 * expand 2 (by decide) (expand 2 (by decide) ((1 - q2) ^ n)) := by
-      simp [q4]
+    _ = 2 * expand 2 (by decide) (expand 2 (by decide) ((1 - q2) ^ n)) := by aesop
     _ = 2 * expand 4 (by decide) ((1 - q2) ^ n) := by rw [← expand_mul]
 
 lemma q102 (n : ℕ) (hn : 0 < n) (hno : Odd n) :
     coeff (n - 1) (q3 q5 n ^ n * derivative q1 (q3 q5 n)) = 0 := by
-  have hcases : n % 4 = 1 ∨ n % 4 = 3 := by
-    obtain ⟨k, hk⟩ := hno
-    omega
+  have hcases : n % 4 = 1 ∨ n % 4 = 3 := by grind
   rcases hcases with hmod | hmod
   · have hd : derivative q1 (q3 q5 n) = 0 := by
       rw [q90 n hmod]
@@ -741,14 +709,7 @@ theorem q36 {i j k l : ℕ} (hij : i < j) (hkl : k < l)
   have hj := q60 hij hkl h
   subst l
   have hi : (2 : ℕ) ^ i = 2 ^ k := by omega
-  have hik : i = k := by
-    apply le_antisymm
-    · by_contra hle
-      have : (2 : ℕ) ^ k < 2 ^ i := Nat.pow_lt_pow_right (by decide) (by omega)
-      omega
-    · by_contra hle
-      have : (2 : ℕ) ^ i < 2 ^ k := Nat.pow_lt_pow_right (by decide) (by omega)
-      omega
+  have hik : i = k := by aesop
   exact ⟨hik, rfl⟩
 
 theorem q17 {i j : ℕ} (hij : i < j) (k : ℕ) :
@@ -765,12 +726,8 @@ theorem q34 : Function.Injective (fun i : ℕ => 2 ^ i) := by
   intro i j hij
   change (2 : ℕ) ^ i = 2 ^ j at hij
   apply le_antisymm
-  · by_contra hle
-    have : (2 : ℕ) ^ j < 2 ^ i := Nat.pow_lt_pow_right (by decide) (by omega)
-    omega
-  · by_contra hle
-    have : (2 : ℕ) ^ i < 2 ^ j := Nat.pow_lt_pow_right (by decide) (by omega)
-    omega
+  · aesop
+  · aesop
 
 theorem q108 (i : ℕ) : i < 2 ^ i := by
   induction i with
@@ -790,10 +747,9 @@ theorem q53 (i j k : ℕ) :
       · exact hij
       · exact False.elim (q17 hij k (by simpa [add_comm] using h))
     subst j
-    have he : (2 : ℕ) ^ (i + 1) = 2 ^ k := by simpa [pow_succ, Nat.mul_two] using h
+    have he : (2 : ℕ) ^ (i + 1) = 2 ^ k := by omega
     exact ⟨rfl, (q34 he).symm⟩
-  · rintro ⟨rfl, rfl⟩
-    simp [pow_succ, Nat.mul_two]
+  · grind
 
 theorem q56 (a b i j : ℕ) (hij : i < j) :
     2 ^ a + 2 ^ b = 2 ^ i + 2 ^ j ↔
@@ -803,8 +759,7 @@ theorem q56 (a b i j : ℕ) (hij : i < j) :
     rcases lt_trichotomy a b with hab | hab | hab
     · exact Or.inl (q36 hab hij h)
     · subst b
-      have hh : 2 ^ i + 2 ^ j = 2 ^ (a + 1) := by
-        rw [← h, pow_succ, Nat.mul_two]
+      have hh : 2 ^ i + 2 ^ j = 2 ^ (a + 1) := by omega
       exact False.elim (q17 hij (a + 1) hh)
     · have hh := q36 hab hij (show 2 ^ b + 2 ^ a = 2 ^ i + 2 ^ j by
         simpa [add_comm] using h)
@@ -819,16 +774,11 @@ theorem q78 {R : Type*} [CommRing R] (f g : PowerSeries R)
   ext n
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    have hd : f - g = (f - g) * (f + g) := by
-      calc
-        f - g = f ^ 2 - g ^ 2 := by nth_rw 1 [hf, hg]; ring
-        _ = (f - g) * (f + g) := by ring
+    have hd : f - g = (f - g) * (f + g) := by grind
     have hh := congrArg (PowerSeries.coeff n) hd
     rw [q18] at hh
-    · simp only [map_sub, map_add, hf0, hg0, zero_add, mul_zero] at hh
-      exact sub_eq_zero.mp hh
-    · intro j hj
-      simp [ih j hj]
+    · grind
+    · grind
 
 end A337758Proof
 
@@ -854,13 +804,9 @@ def q15 : PowerSeries q1 := by
   classical
   exact mk (fun n => if q10 n then 1 else 0)
 
-theorem q13 (n : ℕ) : coeff n q8 = if q7 n then 1 else 0 := by
-  classical
-  simp [q8]
+theorem q13 (n : ℕ) : coeff n q8 = if q7 n then 1 else 0 := by simp [q8]
 
-theorem q31 (n : ℕ) : coeff n q15 = if q10 n then 1 else 0 := by
-  classical
-  simp [q15]
+theorem q31 (n : ℕ) : coeff n q15 = if q10 n then 1 else 0 := by simp [q15]
 
 theorem q46 (k : ℕ) : q7 (2 ^ k) := ⟨k, rfl⟩
 
@@ -875,14 +821,11 @@ theorem q109 {n : ℕ} (h : q10 n) : ¬ q7 n := fun hn => q29 hn h
 
 theorem q41 : ¬ q7 0 := by
   rintro ⟨k, hk⟩
-  have : 0 < (2 : ℕ) ^ k := by positivity
-  omega
+  grind
 
 theorem q92 : ¬ q10 0 := by
   rintro ⟨i, j, hij, hk⟩
-  have : 0 < (2 : ℕ) ^ i := by positivity
-  have : 0 ≤ (2 : ℕ) ^ j := Nat.zero_le _
-  omega
+  grind
 
 theorem q106 {a b : ℕ} (ha : q7 a) (hb : q7 b) : q7 (a + b) ∨ q10 (a + b) := by
   obtain ⟨i, rfl⟩ := ha
@@ -902,15 +845,15 @@ theorem q79 (n : ℕ) (hn : ¬ q7 n) (hnn : ¬ q10 n) : coeff n (q8 ^ 2) = 0 := 
   by_cases ha : q7 p.1 <;> by_cases hb : q7 p.2 <;> simp only [ha, hb, if_true, if_false, mul_zero, zero_mul]
   have he := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
   rcases q106 ha hb with h | h
-  · exact False.elim (hn (he ▸ h))
-  · exact False.elim (hnn (he ▸ h))
+  · grind
+  · grind
 
 theorem q87 : coeff 1 (q8 ^ 2) = 0 := by
   classical
   rw [sq, coeff_one_mul]
   have h0 : constantCoeff q8 = 0 := by
     rw [← coeff_zero_eq_constantCoeff_apply, q13, if_neg q41]
-  simp [h0]
+  grind
 
 theorem q80 (k : ℕ) : coeff (2 ^ (k + 1)) (q8 ^ 2) = 1 := by
   classical
@@ -922,26 +865,19 @@ theorem q80 (k : ℕ) : coeff (2 ^ (k + 1)) (q8 ^ 2) = 1 := by
     by_cases ha : q7 p.1 <;> by_cases hb : q7 p.2 <;> simp only [ha, hb, if_true, if_false, mul_zero, zero_mul]
     obtain ⟨i, hi⟩ := ha
     obtain ⟨j, hj⟩ := hb
-    have he : 2 ^ i + 2 ^ j = 2 ^ (k + 1) := by
-      simpa only [hi, hj] using Finset.HasAntidiagonal.mem_antidiagonal.mp hp
+    have he : 2 ^ i + 2 ^ j = 2 ^ (k + 1) := by aesop
     obtain ⟨hij, hki⟩ := (q53 i j (k + 1)).mp he
     have hik : i = k := by omega
     have hjk : j = k := by omega
     exact False.elim (hne (Prod.ext (by simpa [hik] using hi) (by simpa [hjk] using hj)))
-  · intro hnot
-    exact False.elim (hnot (by simp [Finset.HasAntidiagonal.mem_antidiagonal, pow_succ, Nat.mul_two]))
+  · simp [Finset.HasAntidiagonal.mem_antidiagonal, pow_succ, Nat.mul_two]
 
 theorem q81 {i j : ℕ} (hij : i < j) : coeff (2 ^ i + 2 ^ j) (q8 ^ 2) = 2 := by
   classical
   rw [sq, coeff_mul]
   let p : ℕ × ℕ := (2 ^ i, 2 ^ j)
   let q : ℕ × ℕ := (2 ^ j, 2 ^ i)
-  have hpq : p ≠ q := by
-    intro h
-    have hh := congrArg Prod.fst h
-    change (2 : ℕ) ^ i = 2 ^ j at hh
-    have := q34 hh
-    omega
+  have hpq : p ≠ q := by aesop
   have hsub : ({p, q} : Finset (ℕ × ℕ)) ⊆ Finset.HasAntidiagonal.antidiagonal (2 ^ i + 2 ^ j) := by
     intro r hr
     simp only [Finset.mem_insert, Finset.mem_singleton] at hr
@@ -953,8 +889,7 @@ theorem q81 {i j : ℕ} (hij : i < j) : coeff (2 ^ i + 2 ^ j) (q8 ^ 2) = 2 := by
     by_cases ha : q7 r.1 <;> by_cases hb : q7 r.2 <;> simp only [ha, hb, if_true, if_false, mul_zero, zero_mul]
     obtain ⟨a, ha⟩ := ha
     obtain ⟨b, hb⟩ := hb
-    have he : 2 ^ a + 2 ^ b = 2 ^ i + 2 ^ j := by
-      simpa only [ha, hb] using Finset.HasAntidiagonal.mem_antidiagonal.mp hr
+    have he : 2 ^ a + 2 ^ b = 2 ^ i + 2 ^ j := by aesop
     rcases (q56 a b i j hij).mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact False.elim (hnot (by
         simp only [Finset.mem_insert, Finset.mem_singleton]
@@ -976,12 +911,10 @@ theorem q107 : q8 ^ 2 = q8 - X + 2 * q15 := by
     cases k with
     | zero => simpa using q87
     | succ k =>
-      have hk : 2 ^ (k + 1) ≠ (1 : ℕ) := by
-        have : 1 < (2 : ℕ) ^ (k + 1) := Nat.one_lt_pow (by omega) (by decide)
-        omega
-      simp [q80, hk, eq_comm]
+      have hk : 2 ^ (k + 1) ≠ (1 : ℕ) := by omega
+      simp [q80, eq_comm]
   · rw [if_neg hn]
-    have hn1 : n ≠ 1 := by rintro rfl; exact hn ⟨0, rfl⟩
+    have hn1 : n ≠ 1 := by tauto
     rw [if_neg hn1]
     by_cases hnn : q10 n
     · rw [if_pos hnn]
@@ -995,10 +928,7 @@ theorem q105 : q2 = q8 + 2 * q15 := by
   have h4 : (4 : PowerSeries q1) = 0 := by
     have hh := congrArg (C : q1 →+* PowerSeries q1) (show (4 : q1) = 0 by decide)
     simpa only [map_ofNat, map_zero] using hh
-  have hsq : (q8 + 2 * q15) ^ 2 = q8 ^ 2 := by
-    calc
-      (q8 + 2 * q15) ^ 2 = q8 ^ 2 + 4 * (q8 * q15 + q15 ^ 2) := by ring
-      _ = q8 ^ 2 := by rw [h4]; simp
+  have hsq : (q8 + 2 * q15) ^ 2 = q8 ^ 2 := by grind
   apply q78 q2 (q8 + 2 * q15) q47
   · rw [← coeff_zero_eq_constantCoeff_apply, map_add, two_mul, map_add,
       q13, q31, if_neg q41, if_neg q92]
@@ -1016,7 +946,7 @@ theorem S_coeff (n : ℕ) : coeff n q2 =
     if q7 n then 1 else if q10 n then 2 else 0
   by_cases hn : q7 n
   · simp [hn, q29 hn]
-  · by_cases hnn : q10 n <;> norm_num [hn, hnn]
+  · grind
 
 end A337758Proof
 
@@ -1033,13 +963,12 @@ lemma q93 (z : ℤ) : Odd z ↔ (z : q1) = 1 ∨ (z : q1) = 3 := by
   change Odd z ↔ (z : ZMod 4) = ((1 : ℤ) : ZMod 4) ∨
     (z : ZMod 4) = ((3 : ℤ) : ZMod 4)
   rw [ZMod.intCast_eq_intCast_iff', ZMod.intCast_eq_intCast_iff', Int.odd_iff]
-  norm_num
   omega
 
 lemma q22 (n : ℕ) : coeff n q5 =
     (if n = 1 then 1 else 0) + (if n = 2 then 2 else 0) +
       if 2 ∣ n then coeff (n / 2) q2 else 0 := by
-  have h2 : (2 : PowerSeries q1) = C (2 : q1) := by simp only [map_ofNat]
+  have h2 : (2 : PowerSeries q1) = C (2 : q1) := by tauto
   simp only [q5, q4, map_add, h2, coeff_C_mul, coeff_X, coeff_X_pow,
     coeff_expand]
   split_ifs <;> rfl
@@ -1068,10 +997,8 @@ lemma q94 (m : ℕ) :
     (∃ i j : ℕ, i < j ∧ 2 * m = 2 * (2 ^ i + 2 ^ j)) ↔
       ∃ i j : ℕ, i < j ∧ m = 2 ^ i + 2 ^ j := by
   constructor
-  · rintro ⟨i, j, hij, h⟩
-    exact ⟨i, j, hij, by omega⟩
-  · rintro ⟨i, j, hij, rfl⟩
-    exact ⟨i, j, hij, rfl⟩
+  · simp
+  · simp
 
 lemma q69 (m : ℕ) (hm : ∃ k : ℕ, m = 2 ^ k) :
     ¬ ∃ i j : ℕ, i < j ∧ m = 2 ^ i + 2 ^ j := by
@@ -1089,28 +1016,18 @@ lemma q67
   by_cases h1 : n = 1
   · subst n
     have hp : ∃ k : ℕ, 1 = 2 ^ k := ⟨0, rfl⟩
-    have hnp : ¬ ∃ i j : ℕ, i < j ∧ 1 = 2 * (2 ^ i + 2 ^ j) := by
-      rintro ⟨i, j, hij, h⟩
-      omega
+    have hnp : ¬ ∃ i j : ℕ, i < j ∧ 1 = 2 * (2 ^ i + 2 ^ j) := by omega
     norm_num [q22, hp, hnp] <;> decide
   by_cases h2 : n = 2
   · subst n
     have hp : ∃ k : ℕ, 2 = 2 ^ k := ⟨1, rfl⟩
     have hp1 : ∃ k : ℕ, 1 = 2 ^ k := ⟨0, rfl⟩
-    have hnp : ¬ ∃ i j : ℕ, i < j ∧ 2 = 2 * (2 ^ i + 2 ^ j) := by
-      rintro ⟨i, j, hij, h⟩
-      have hg := q38 (m := 2 ^ i + 2 ^ j) ⟨i, j, hij, rfl⟩
-      omega
-    have hnp1 : ¬ ∃ i j : ℕ, i < j ∧ 2 ^ i + 2 ^ j = 1 := by
-      rintro ⟨i, j, hij, h⟩
-      have hg := q38 (m := 2 ^ i + 2 ^ j) ⟨i, j, hij, rfl⟩
-      omega
+    have hnp : ¬ ∃ i j : ℕ, i < j ∧ 2 = 2 * (2 ^ i + 2 ^ j) := by grind
+    have hnp1 : ¬ ∃ i j : ℕ, i < j ∧ 2 ^ i + 2 ^ j = 1 := by grind
     norm_num [q22, hS, hp, hp1, hnp, hnp1] <;> decide
   by_cases he : 2 ∣ n
   · obtain ⟨m, rfl⟩ := he
-    have hcoeff : coeff (2 * m) q5 = coeff m q2 := by
-      rw [q22]
-      simp [h1, h2]
+    have hcoeff : coeff (2 * m) q5 = coeff m q2 := by simp [q22, h1, h2]
     rw [hcoeff, hS, q89, q94]
     by_cases hp : ∃ k : ℕ, m = 2 ^ k
     · have hq := q69 m hp

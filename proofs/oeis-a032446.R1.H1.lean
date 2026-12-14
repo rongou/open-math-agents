@@ -13,34 +13,31 @@ already divides the number multiplies phi by that prime), and if `7 ∤ w` then
   `phi(y) = 6 phi(w) = phi(x)` and `y ≠ x`.
 -/
 
-namespace OMAProof.A032446H1
-
-lemma tot6 (w : ℕ) (h2 : 2 ∣ w) (h3 : 3 ∣ w) : Nat.totient (6 * w) = 6 * Nat.totient w := by
+lemma a (w : ℕ) (c : 2 ∣ w) (d : 3 ∣ w) : Nat.totient (6 * w) = 6 * Nat.totient w := by
   rw [show 6 * w = 2 * (3 * w) by ring,
-    Nat.totient_mul_of_prime_of_dvd Nat.prime_two (dvd_mul_of_dvd_right h2 3),
-    Nat.totient_mul_of_prime_of_dvd Nat.prime_three h3]
+    Nat.totient_mul_of_prime_of_dvd Nat.prime_two (dvd_mul_of_dvd_right c 3),
+    Nat.totient_mul_of_prime_of_dvd Nat.prime_three d]
   ring
 
-lemma tot7 (w : ℕ) (h : ¬ 7 ∣ w) : Nat.totient (7 * w) = 6 * Nat.totient w := by
+lemma b (w : ℕ) (h : ¬ 7 ∣ w) : Nat.totient (7 * w) = 6 * Nat.totient w := by
   rw [Nat.totient_mul_of_prime_of_not_dvd (by norm_num) h]
 
-end OMAProof.A032446H1
 
-open OMAProof.A032446H1 in
 theorem OMA.solution : OMA.R_oeis_a032446_R1.H1 := by
-  intro m x hx ht h36 h49
-  by_cases h7 : 7 ∣ x
-  · obtain ⟨w, rfl⟩ := h7
-    have hw7 : ¬ 7 ∣ w := by
+  intro m x e f g h
+  by_cases i : 7 ∣ x
+  · obtain ⟨w, rfl⟩ := i
+    have j : ¬ 7 ∣ w := by
       rintro ⟨u, rfl⟩
-      exact h49 ⟨u, by ring⟩
-    have h36w : 36 ∣ w := (Nat.Coprime.dvd_mul_left (by norm_num : Nat.Coprime 36 7)).1 h36
+      exact h ⟨u, by ring⟩
+    have k : 36 ∣ w := (Nat.Coprime.dvd_mul_left (by norm_num : Nat.Coprime 36 7)).1 g
     refine ⟨6 * w, by omega, ?_, by omega⟩
-    rw [tot6 w (dvd_trans (by norm_num) h36w) (dvd_trans (by norm_num) h36w), ← tot7 w hw7, ht]
-  · obtain ⟨w, rfl⟩ : 6 ∣ x := dvd_trans (by norm_num) h36
-    have h6w : 6 ∣ w := by
-      obtain ⟨t, ht'⟩ := h36
+    rw [a w (dvd_trans (by norm_num) k) (dvd_trans (by norm_num) k), ← b w j, f]
+  · obtain ⟨w, rfl⟩ : 6 ∣ x := dvd_trans (by norm_num) g
+    have l : 6 ∣ w := by
+      obtain ⟨t, m⟩ := g
       exact ⟨t, by omega⟩
-    have hw7 : ¬ 7 ∣ w := fun h => h7 (dvd_mul_of_dvd_right h 6)
+    have j : ¬ 7 ∣ w := fun h => i (dvd_mul_of_dvd_right h 6)
     refine ⟨7 * w, by omega, ?_, by omega⟩
-    rw [tot7 w hw7, ← tot6 w (dvd_trans (by norm_num) h6w) (dvd_trans (by norm_num) h6w), ht]
+    rw [b w j, ← a w (dvd_trans (by norm_num) l) (dvd_trans (by norm_num) l), f]
+

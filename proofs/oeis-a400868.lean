@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a400868
+import Mathlib.Data.Finset.Card
 import Mathlib.Order.Monotone.Basic
 
+-- Original formal disproof credit @simondev-yt-bot.
 -- A ranked deal projects to a 20-round cycle after a finite lead-in.
 
 namespace OA400868
@@ -19,13 +21,9 @@ def traceOK : ℕ → Position → Bool
   | 0, _ => true
   | length + 1, s => strict s && traceOK length (move s)
 
-private theorem strict_cmap_live {c : ℕ → ℕ} {s : Position}
-    (hs : strict (cmap c s) = true) : live s = true := by
-  obtain ⟨xs, ys⟩ := s
-  cases xs <;> cases ys <;> simp_all [cmap, strict, live]
-
-private theorem move_cmap {c : ℕ → ℕ} (hc : Monotone c) {s : Position}
-    (hs : strict (cmap c s) = true) : cmap c (move s) = move (cmap c s) := by
+private theorem category_step {c : ℕ → ℕ} (hc : Monotone c) {s : Position}
+    (hs : strict (cmap c s) = true) :
+    live s = true ∧ cmap c (move s) = move (cmap c s) := by
   obtain ⟨xs, ys⟩ := s
   cases xs with
   | nil => simp [cmap, strict] at hs
@@ -34,14 +32,10 @@ private theorem move_cmap {c : ℕ → ℕ} (hc : Monotone c) {s : Position}
     | nil => simp [cmap, strict] at hs
     | cons b bs =>
       have hne : c a ≠ c b := by simpa [cmap, strict] using hs
-      by_cases h : c b < c a
-      · have hab : b < a := by
-          exact lt_of_not_ge fun hn => (not_lt_of_ge (hc hn)) h
-        simp [cmap, move, h, hab]
-      · have h' : c a < c b := lt_of_le_of_ne (le_of_not_gt h) hne
-        have hab : a < b := by
-          exact lt_of_not_ge fun hn => (not_lt_of_ge (hc hn)) h'
-        simp [cmap, move, h, not_lt_of_ge hab.le]
+      have hcompare : c b < c a ↔ b < a :=
+        ⟨fun h => lt_of_not_ge (fun hba => (not_lt_of_ge (hc hba)) h),
+          fun h => lt_of_le_of_ne (hc h.le) hne.symm⟩
+      by_cases h : b < a <;> simp [live, cmap, move, hcompare, h]
 
 private theorem after_add (k t : ℕ) (s : Position) :
     after (k + t) s = after t (after k s) := by
@@ -59,16 +53,14 @@ private theorem trace_transport {c : ℕ → ℕ} (hc : Monotone c)
   | succ k ih =>
     have hparts : strict (cmap c s) = true ∧
         traceOK k (move (cmap c s)) = true := by simpa [traceOK] using hs
-    have hmove := move_cmap hc hparts.1
-    have hnext : traceOK k (cmap c (move s)) = true := by
-      rw [hmove]
-      exact hparts.2
+    obtain ⟨hcurrent, hmove⟩ := category_step hc hparts.1
+    have hnext : traceOK k (cmap c (move s)) = true := hmove.symm ▸ hparts.2
     obtain ⟨hlast, hlive⟩ := ih (move s) hnext
     refine ⟨?_, ?_⟩
     · simpa only [after, hmove] using hlast
     · intro t ht
       cases t with
-      | zero => exact strict_cmap_live hparts.1
+      | zero => exact hcurrent
       | succ t => exact hlive t (Nat.lt_of_succ_lt_succ ht)
 
 /-- A finite strict category prefix leading to a strict category cycle
@@ -99,34 +91,15 @@ theorem endless_of_category_certificate {c : ℕ → ℕ} (hc : Monotone c) {s :
   · rw [show t = start + (t - start) by omega, after_add]
     exact loop (t - start) (after start s) hmap
 
-end OA400868
-open OMA.S_oeis_a400868
-
-namespace OA400868
-
-private def mark (threshold rank : ℕ) : ℕ := if threshold < rank then 1 else 0
-
-private theorem mark_mono (threshold : ℕ) : Monotone (mark threshold) := by
-  intro a b hab
-  unfold mark
-  split_ifs <;> omega
-
 private def category (r : ℕ) : ℕ :=
-  mark 6 r + mark 19 r + mark 50 r + mark 86 r + mark 99 r + mark 120 r + mark 126 r
+  (({6, 19, 50, 86, 99, 120, 126} : Finset ℕ).filter (· < r)).card
 
 private theorem category_mono : Monotone category := by
   intro a b hab
-  unfold category
-  exact Nat.add_le_add
-    (Nat.add_le_add
-      (Nat.add_le_add
-        (Nat.add_le_add
-          (Nat.add_le_add (Nat.add_le_add (mark_mono 6 hab) (mark_mono 19 hab))
-            (mark_mono 50 hab))
-          (mark_mono 86 hab))
-        (mark_mono 99 hab))
-      (mark_mono 120 hab))
-    (mark_mono 126 hab)
+  apply Finset.card_le_card
+  intro t ht
+  rw [Finset.mem_filter] at ht ⊢
+  exact ⟨ht.1, ht.2.trans_le hab⟩
 
 private def deal : Position :=
   ([24, 54, 25, 89, 56, 105, 2, 10, 27, 11, 29, 60, 30, 91, 62, 108, 3, 12, 32, 13, 34, 66, 35, 93,

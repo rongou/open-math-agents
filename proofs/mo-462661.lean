@@ -1,7 +1,8 @@
 import OMAStatements.S_mo_462661
 import Mathlib
+-- Shorter proof of mo-462661. Credit: @AssamTx
 
-open Filter Topology Asymptotics
+open Filter Topology Asymptotics OMA.S_mo_462661
 
 namespace OMA462661Proof
 
@@ -23,9 +24,7 @@ lemma P_div_eq_zero {p k : ℕ} (hp : p.Prime) (hk : 2 ≤ k) (hkp : k < p) :
   unfold P
   rw [if_neg]
   rintro ⟨q, _, hqe⟩
-  have hkR : (k : ℝ) ≠ 0 := by
-    have : (0 : ℝ) < k := by exact_mod_cast (show 0 < k by omega)
-    exact this.ne'
+  have hkR : (k : ℝ) ≠ 0 := by exact_mod_cast (show k ≠ 0 by omega)
   have h : (q : ℝ) * k = p := by rw [hqe]; field_simp
   have h' : q * k = p := by exact_mod_cast h
   have hdvd : k ∣ p := ⟨q, by rw [← h', mul_comm]⟩
@@ -78,11 +77,11 @@ lemma cond2 {c : ℝ} (hc0 : 0 ≤ c) (hc1 : c ≤ 1) :
   exact (ratio_eq c hx).symm
 
 lemma diff_eq (α : ℕ → ℝ) (n : ℕ) :
-    OMA.S_mo_462661.S α (G 1) n - OMA.S_mo_462661.S α (G 0) n =
+    S α (G 1) n - S α (G 0) n =
       ∑ k ∈ Finset.Icc 1 ⌊α n⌋₊, ((ArithmeticFunction.moebius k : ℤ) : ℝ) *
         (P ((n : ℝ) / (k : ℝ)) / (2 + Real.log ((n : ℝ) / (k : ℝ))) * ((n : ℝ) / (k : ℝ)) /
           Real.log ((n : ℝ) / (k : ℝ))) := by
-  unfold OMA.S_mo_462661.S
+  unfold S
   rw [← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl (fun k _ => ?_)
   unfold G
@@ -94,15 +93,9 @@ open OMA462661Proof in
 theorem OMA.solution : type_of% @OMA.S_mo_462661.main := by
   intro α hα _
   by_contra hcon
-  have h0 : IsEquivalent atTop (OMA.S_mo_462661.S α (G 0))
-      OMA.S_mo_462661.claimedAsymptotic := by
-    by_contra h
-    exact hcon ⟨G 0, cond1 le_rfl zero_le_one, cond2 le_rfl zero_le_one, h⟩
-  have h1 : IsEquivalent atTop (OMA.S_mo_462661.S α (G 1))
-      OMA.S_mo_462661.claimedAsymptotic := by
-    by_contra h
-    exact hcon ⟨G 1, cond1 zero_le_one le_rfl, cond2 zero_le_one le_rfl, h⟩
-  have hb := (h1.isLittleO.sub h0.isLittleO).bound (show (0 : ℝ) < 1 by norm_num)
+  have H {c : ℝ} (a : 0 ≤ c) (b : c ≤ 1) : IsEquivalent atTop (S α (G c)) claimedAsymptotic :=
+    not_not.1 fun h => hcon ⟨G c, cond1 a b, cond2 a b, h⟩
+  have hb := ((H zero_le_one le_rfl).isLittleO.sub (H le_rfl zero_le_one).isLittleO).bound (show (0 : ℝ) < 1 by norm_num)
   have hT : Tendsto (fun n : ℕ => Real.sqrt (n : ℝ)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
   have hE2 := hT.eventually ((Real.isLittleO_pow_log_id_atTop (n := 3)).bound
@@ -128,7 +121,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_462661.main := by
     rwa [Real.log_exp] at this
   have hm1 : 1 ≤ ⌊α p⌋₊ := Nat.le_floor (by push_cast; linarith)
   have hmp : ⌊α p⌋₊ < p := (Nat.floor_lt (by linarith)).mpr (by nlinarith)
-  have hdiff : OMA.S_mo_462661.S α (G 1) p - OMA.S_mo_462661.S α (G 0) p =
+  have hdiff : S α (G 1) p - S α (G 0) p =
       P p / (2 + Real.log p) * p / Real.log p := by
     rw [diff_eq, Finset.sum_eq_single_of_mem 1 (Finset.mem_Icc.mpr ⟨le_rfl, hm1⟩)]
     · simp
@@ -136,11 +129,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_462661.main := by
       have hk' := Finset.mem_Icc.mp hk
       rw [P_div_eq_zero hp (by omega) (by omega)]
       ring
-  have key := hbp
-  simp only [Pi.sub_apply, sub_sub_sub_cancel_right, one_mul, Real.norm_eq_abs] at key
-  rw [hdiff, P_prime hp, hlogp] at key
-  simp only [OMA.S_mo_462661.claimedAsymptotic] at key
-  rw [← hs_def, ← hℓ_def, ← hsq] at key
+  simp only [Pi.sub_apply, sub_sub_sub_cancel_right, one_mul, Real.norm_eq_abs] at hbp
+  rw [hdiff, P_prime hp, hlogp] at hbp
+  simp only [claimedAsymptotic] at hbp
+  rw [← hs_def, ← hℓ_def, ← hsq] at hbp
   have hspos : 0 < s := by linarith
   have hℓ0 : 0 < ℓ := by linarith
   have hlogℓ0 : 0 < Real.log ℓ := by linarith
@@ -148,10 +140,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_462661.main := by
     div_pos (mul_pos (div_pos one_pos (by linarith)) (pow_pos hspos 2)) (by linarith)
   have hB : 0 < 2 * s * ℓ / Real.log ℓ :=
     div_pos (mul_pos (mul_pos two_pos hspos) hℓ0) hlogℓ0
-  rw [abs_of_pos hA, abs_of_pos hB] at key
+  rw [abs_of_pos hA, abs_of_pos hB] at hbp
   have hT_le : 2 * s * ℓ / Real.log ℓ ≤ 2 * s * ℓ :=
     div_le_self (mul_pos (mul_pos two_pos hspos) hℓ0).le hlogℓ
-  have key2 := le_trans key hT_le
+  have key2 := le_trans hbp hT_le
   have hℓne : ℓ ≠ 0 := hℓ0.ne'
   have h22 : 2 + 2 * ℓ ≠ 0 := by linarith
   have e : 1 / (2 + 2 * ℓ) * s ^ 2 / (2 * ℓ) = s ^ 2 / ((2 + 2 * ℓ) * (2 * ℓ)) := by

@@ -35,16 +35,13 @@ theorem OMA.solution : OMA.R_Erdos1191_erdos_1191_parts_ii_R1_H1_R1.H2 := by
         ⟨mem_filter.mpr ⟨mem_Icc.mpr ⟨haPos, hak.trans hkUpper⟩, ⟨j, ha⟩⟩, hak⟩
     have hkBlock : k ≤ 2 ^ j * 4 := by
       have h := Nat.lt_pow_succ_log_self (by decide : 1 < 2) k
-      rw [← hj] at h
-      change k ≤ 2 ^ j * 2 ^ 2
-      simpa only [Nat.succ_eq_add_one, ← Nat.add_assoc, pow_add _ j 2] using h.le
-    have hbase : j + 1 ≤ 1 + Nat.log 2 k := by omega
-    have hfour : 4 ≤ (1 + Nat.log 2 k) ^ 2 := by
-      exact Nat.pow_le_pow_left (by omega : 2 ≤ 1 + Nat.log 2 k) 2
+      rw [← hj, pow_succ, pow_succ] at h
+      omega
     have hfactor :
         (j + 1) ^ (2 * (d + 1)) * 4 ≤ (1 + Nat.log 2 k) ^ (2 * (d + 2)) := by
       rw [show 2 * (d + 2) = 2 * (d + 1) + 2 by omega, pow_add]
-      exact Nat.mul_le_mul (Nat.pow_le_pow_left hbase _) hfour
+      exact Nat.mul_le_mul (Nat.pow_le_pow_left (by omega) _)
+        (Nat.pow_le_pow_left (by omega : 2 ≤ 1 + Nat.log 2 k) 2)
     calc
       k ≤ 2 ^ j * 4 := hkBlock
       _ ≤ ((B j).card ^ 2 * (j + 1) ^ (2 * (d + 1))) * 4 :=

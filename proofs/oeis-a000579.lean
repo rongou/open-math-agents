@@ -29,15 +29,15 @@ private def coefficient (n s r : ℕ) : ℕ :=
 
 private theorem sumCoefficient (n s r : ℕ) :
     ∑ x ∈ range (n + 1), x * coefficient n (s + x) r = coefficient n s (r + 1) := by
+  simp_rw [coefficient, mul_ite, mul_zero, ← sum_filter]
   by_cases hs : s ≤ n
-  · rw [← sum_subset (range_mono (by omega : n - s + 1 ≤ n + 1))
-      (fun x _ hx => by simp [coefficient, show ¬ s + x ≤ n by simp only [mem_range] at hx; omega])]
-    rw [show coefficient n s (r + 1) = (n - s + r + 1).choose (2 * r + 2) by
-      simp [coefficient, hs, Nat.mul_add, Nat.add_assoc], ← weightedChoose]
-    exact sum_congr rfl fun x hx => by
-      simp [coefficient, show s + x ≤ n by have := mem_range.mp hx; omega, Nat.sub_sub]
-  · simp only [coefficient, if_neg hs]
-    exact sum_eq_zero fun x _ => by simp [show ¬ s + x ≤ n by omega]
+  · rw [if_pos hs, ← Nat.add_assoc, Nat.mul_add, Nat.mul_one, ← weightedChoose (n - s) r]
+    refine sum_congr ?_ (fun x _ => by rw [Nat.sub_sub])
+    ext x
+    simp only [mem_filter, mem_range]
+    omega
+  · rw [if_neg hs]
+    exact sum_eq_zero fun x hx => (hs (by have := (mem_filter.mp hx).2; omega)).elim
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a000579.main := by
   intro n

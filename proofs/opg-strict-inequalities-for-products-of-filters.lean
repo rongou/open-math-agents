@@ -8,38 +8,38 @@ open OMA.S_opg_strict_inequalities_for_products_of_filters
 
 namespace StrictFilterWitness
 
-private abbrev positiveGerm := nhdsWithin (0 : ℝ) (Ioi 0)
-private abbrev IsPositive {α : Type*} (F : Filter α) (s : Set α) := Meshes F s
-private abbrev CoversProduct {α β : Type*} (F : Filter α) (G : Filter β) (r : Set (α × β)) :=
+ abbrev positiveGerm := nhdsWithin (0 : ℝ) (Ioi 0)
+ abbrev IsPositive {α : Type*} (F : Filter α) (s : Set α) := Meshes F s
+ abbrev CoversProduct {α β : Type*} (F : Filter α) (G : Filter β) (r : Set (α × β)) :=
   MeetsRectangles F G r
-private abbrev secondProduct {α β : Type*} (F : Filter α) (G : Filter β) :=
+ abbrev secondProduct {α β : Type*} (F : Filter α) (G : Filter β) :=
   Filter.generate {r | MeetsRectangles F G r}
-private abbrev leftOblique {α β : Type*} (F : Filter α) (G : Filter β) :=
+ abbrev leftOblique {α β : Type*} (F : Filter α) (G : Filter β) :=
   Filter.generate {r | ∃ t ∈ G, MeetsRectangles F (Filter.principal t) r}
-private abbrev StrictChain {α β : Type*} (F : Filter α) (G : Filter β) :=
+ abbrev StrictChain {α β : Type*} (F : Filter α) (G : Filter β) :=
   secondProduct F G < leftOblique F G ∧ leftOblique F G < F ×ˢ G
 
-private lemma principalInf {α : Type*} (q : Set α → Prop) :
+ lemma principalInf {α : Type*} (q : Set α → Prop) :
     (⨅ r : {r : Set α // q r}, Filter.principal r.val) = Filter.generate {r | q r} := by
   rw [Filter.generate_eq_biInf, iInf_subtype]
   rfl
 
 
-private abbrev P := positiveGerm
+ abbrev P := positiveGerm
 
-private lemma smallPoint {S : Set ℝ} (h : IsPositive P S) {t : ℝ} (ht : 0 < t) :
+ lemma smallPoint {S : Set ℝ} (h : IsPositive P S) {t : ℝ} (ht : 0 < t) :
     ∃ x ∈ S, 0 < x ∧ x < t :=
   h (Ioo 0 t) (Ioo_mem_nhdsGT ht)
 
-private lemma ofMember {S : Set ℝ} (h : S ∈ P) : IsPositive P S := by
+ lemma ofMember {S : Set ℝ} (h : S ∈ P) : IsPositive P S := by
   intro T ht
-  have hp : (P : Filter ℝ).NeBot := (inferInstance : (𝓝[>] (0 : ℝ)).NeBot)
+  have hp : (P : Filter ℝ).NeBot := inferInstance
   exact Filter.nonempty_of_mem (inter_mem h ht)
 
-private def lower : Set (ℝ × ℝ) := {p | p.1 < p.2}
-private def upper : Set (ℝ × ℝ) := {p | p.2 < p.1}
+ def lower : Set (ℝ × ℝ) := {p | p.1 < p.2}
+ def upper : Set (ℝ × ℝ) := {p | p.2 < p.1}
 
-private lemma second_eq_bot : secondProduct P P = ⊥ := by
+ lemma second_eq_bot : secondProduct P P = ⊥ := by
   have hlow : lower ∈ secondProduct P P := by
     apply Filter.mem_generate_of_mem
     intro X Y hx hy
@@ -57,7 +57,7 @@ private lemma second_eq_bot : secondProduct P P = ⊥ := by
   intro p h
   exact ((lt_asymm (show p.1 < p.2 from h.1)) (show p.2 < p.1 from h.2)).elim
 
-private lemma largeColumn {S : Set ℝ} {R : Set (ℝ × ℝ)}
+ lemma largeColumn {S : Set ℝ} {R : Set (ℝ × ℝ)}
     (hR : CoversProduct P (Filter.principal S) R) {y : ℝ} (hy : y ∈ S) :
     {x | (x,y) ∈ R} ∈ P := by
   by_contra hn
@@ -78,7 +78,7 @@ private lemma largeColumn {S : Set ℝ} {R : Set (ℝ × ℝ)}
   subst b
   exact ha hab
 
-private lemma left_ne_bot : leftOblique P P ≠ ⊥ := by
+ lemma left_ne_bot : leftOblique P P ≠ ⊥ := by
   let iter : Filter (ℝ × ℝ) := Filter.map Prod.swap (P.curry P)
   have le : iter ≤ leftOblique P P := by
     apply le_generate_iff.mpr
@@ -88,13 +88,13 @@ private lemma left_ne_bot : leftOblique P P ≠ ⊥ := by
   intro eq
   have hem : (∅ : Set (ℝ × ℝ)) ∈ iter := le (eq ▸ Filter.empty_mem_iff_bot.mpr rfl)
   change {y : ℝ | {x : ℝ | (x,y) ∈ (∅ : Set (ℝ × ℝ))} ∈ P} ∈ P at hem
-  have hp : (P : Filter ℝ).NeBot := (inferInstance : (𝓝[>] (0 : ℝ)).NeBot)
+  have hp : (P : Filter ℝ).NeBot := inferInstance
   obtain ⟨y, h⟩ := Filter.nonempty_of_mem hem
   change {x : ℝ | (x,y) ∈ (∅ : Set (ℝ × ℝ))} ∈ P at h
   obtain ⟨_, h'⟩ := Filter.nonempty_of_mem h
   exact h'
 
-private lemma left_le_prod : leftOblique P P ≤ P ×ˢ P := by
+ lemma left_le_prod : leftOblique P P ≤ P ×ˢ P := by
   intro R hR
   obtain ⟨A, hA, B, hB, sub⟩ := mem_prod_iff.mp hR
   apply mem_of_superset _ sub
@@ -105,7 +105,7 @@ private lemma left_le_prod : leftOblique P P ≤ P ×ˢ P := by
   obtain ⟨y, hyY, hyb⟩ := hy B (by exact Subset.rfl)
   exact ⟨(x,y), ⟨hxX,hyY⟩, hxa, hyb⟩
 
-private lemma lower_in_left : lower ∈ leftOblique P P := by
+ lemma lower_in_left : lower ∈ leftOblique P P := by
   apply Filter.mem_generate_of_mem
   refine ⟨Ioi (0 : ℝ), self_mem_nhdsWithin, ?_⟩
   intro X Y hx hy
@@ -113,24 +113,24 @@ private lemma lower_in_left : lower ∈ leftOblique P P := by
   obtain ⟨x, hxX, _, hxy⟩ := smallPoint hx hypos
   exact ⟨(x,y), ⟨hxX,hyY⟩, hxy⟩
 
-private lemma lower_not_prod : lower ∉ P ×ˢ P := by
+ lemma lower_not_prod : lower ∉ P ×ˢ P := by
   intro h
   obtain ⟨A, hA, B, hB, hrect⟩ := mem_prod_iff.mp h
   obtain ⟨x, hxA, hxpos, _⟩ := smallPoint (ofMember hA) zero_lt_one
   obtain ⟨y, hyB, _, hyx⟩ := smallPoint (ofMember hB) hxpos
   exact (not_lt_of_ge hyx.le) (hrect (show (x,y) ∈ A ×ˢ B from ⟨hxA,hyB⟩))
 
-private lemma chain : StrictChain P P := by
+ lemma chain : StrictChain P P := by
   constructor
   · rw [second_eq_bot]
     exact bot_lt_iff_ne_bot.mpr left_ne_bot
   · exact lt_of_le_not_ge left_le_prod (fun h => lower_not_prod (h lower_in_left))
 
-private theorem statedChain : BothStrict P P := by
+ theorem statedChain : BothStrict P P := by
   simpa only [BothStrict, second, oblique, principalInf] using chain
 
 end StrictFilterWitness
 
-theorem OMA.solution : type_of% @OMA.S_opg_strict_inequalities_for_products_of_filters.main := by
-  let P := nhdsWithin (0 : ℝ) (Ioi 0)
-  exact ⟨⟨ℝ, ℝ, P, P, StrictFilterWitness.statedChain⟩, StrictFilterWitness.statedChain⟩
+open StrictFilterWitness in
+theorem OMA.solution : type_of% @OMA.S_opg_strict_inequalities_for_products_of_filters.main :=
+  ⟨⟨ℝ, ℝ, P, P, statedChain⟩, statedChain⟩

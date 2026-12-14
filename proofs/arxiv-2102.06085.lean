@@ -27,20 +27,11 @@ theorem solution_main : type_of% @OMA.S_arxiv_2102_06085.main := by
   intro T θ e B hθ _ ⟨C, hC⟩ _ hBs hB hd t ht
   have hcont : ContinuousOn e (Set.Icc 0 T) := hC.continuousOn hθ
   have hnull : volume (e '' Set.Icc 0 T) = 0 := by
-    have hsub : e '' Set.Icc 0 T ⊆ e '' (Set.Icc 0 T \ B) ∪ e '' B := by
-      rintro y ⟨x, hx, rfl⟩
-      by_cases hxB : x ∈ B
-      · exact Or.inr ⟨x, hxB, rfl⟩
-      · exact Or.inl ⟨x, ⟨hx, hxB⟩, rfl⟩
-    apply measure_mono_null hsub
-    apply measure_union_null (image_good_null T e B hd)
-    exact image_bad_null T θ e B C hθ hC hBs hB
-  have h0 : (0 : ℝ) ∈ Set.Icc 0 T := ⟨le_rfl, ht.1.trans ht.2⟩
-  have hu : Set.uIcc 0 t ⊆ Set.Icc 0 T := Set.uIcc_subset_Icc h0 ht
-  have hiv : Set.uIcc (e 0) (e t) ⊆ e '' Set.uIcc 0 t :=
-    intermediate_value_uIcc (hcont.mono hu)
+    rw [← sdiff_union_of_subset hBs, image_union]
+    exact measure_union_null (image_good_null T e B hd) (image_bad_null T θ e B C hθ hC hBs hB)
+  have hu : Set.uIcc 0 t ⊆ Set.Icc 0 T := Set.uIcc_subset_Icc ⟨le_rfl, ht.1.trans ht.2⟩ ht
   have hv : volume (Set.uIcc (e 0) (e t)) = 0 :=
-    measure_mono_null (hiv.trans (image_mono hu)) hnull
+    measure_mono_null ((intermediate_value_uIcc (hcont.mono hu)).trans (image_mono hu)) hnull
   rw [Real.volume_interval] at hv
   have : |e t - e 0| = 0 := by
     simpa using hv

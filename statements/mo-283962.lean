@@ -1,0 +1,155 @@
+import Mathlib.Algebra.Field.Basic
+
+/-!
+# Higher Chow Groups of Strongly A^1-Connected Varieties and Fano Complete Intersections (mo-283962)
+
+Let `F ⊂ P^{n+r}` be a smooth complete intersection of `r` hypersurfaces of degrees `d_1, ..., d_r`
+with `∑ d_i ≤ n + r` (Roitman's condition for `CH_0^{deg 0}(F) = 0`), and more generally let `X`
+be a strongly `A^1`-connected proper `k`-scheme of pure dimension `d` with structure morphism
+`π : X → Spec k` and base point `i : Spec k → X` (image `x̃ ∈ X(k)`).
+
+Following Jason Starr's proof, for every `n : Nat` the covariant pushforward
+`CH^{d+n}(π, n) : CH^{d+n}(X, n) → CH^n(Spec k, n)` and `CH^n(i, n) : CH^n(Spec k, n) → CH^{d+n}(X, n)`
+are **inverse isomorphisms** (in particular `ker(CH^{d+n}(π, n)) = 0`, generalizing Roitman's
+theorem at `n = 0`):
+
+1. **Algebraic simplex & Starr's `A^1`-homotopy curve in `Δ_{n+1}(K)`**:
+   For any field `K` and interior point `a = (a_0, ..., a_n) ∈ Δ_n^∘(K)` (`∑ a_j = 1`, `∀ j, a_j ≠ 0`),
+   the affine line `γ_a(t) = (a_0, ..., a_{n-1}, a_n t, a_n (1 - t))`:
+   - lies in `Δ_{n+1}(K)` (`∑_j γ_a(t)_j = 1`) for all `t ∈ K`;
+   - is a closed immersion (injective already on the `n`-th coordinate);
+   - avoids faces `F_0, ..., F_{n-1}` for all `t ∈ K`;
+   - meets face `F_n` (`coord_n = 0`) uniquely at `t = 0`, where `γ_a(0) = δ_n(a)`;
+   - meets face `F_{n+1}` (`coord_{n+1} = 0`) uniquely at `t = 1`, where `γ_a(1) = δ_{n+1}(a)`.
+2. **Alternating boundary differential**:
+   The alternating face sum `∑_{k=0}^{n+1} (-1)^k ∂_k [Γ_{u, a}]` reduces to
+   `(-1)^n ([(x, a)] - [(x̃, a)])`, proving `[(x, a)]` is cohomologous to `[(x̃, a)]`.
+3. **Inverse isomorphism `CH^{d+n}(X, n) ≃ CH^n(Spec k, n)`**:
+   For any strongly `A^1`-connected `X` with base point `x̃`, `π_* ∘ i_* = id` on cycles,
+   every cycle `c` is `HigherChowEquiv`-equivalent to `i_* (π_* c)`, and `π_*` preserves
+   equivalence — yielding mutual inverse maps with trivial kernel.
+4. **Fano complete intersection degree criterion**:
+   The anticanonical degree `(n + r + 1) - ∑_{i=1}^r d_i` is positive (`≥ 1`) if and only if
+   `∑_{i=1}^r d_i ≤ n + r` (Roitman's condition).
+-/
+
+namespace OMA.S_mo_283962
+
+-- ============================================================================
+-- Section 1: Algebraic Simplex Δ_n(K), Faces, and Starr's Homotopy Curve
+-- ============================================================================
+
+/-- Sum of `f i` for `i : Fin m` in a field `K`. -/
+def finSum {K : Type} [Field K] : {m : Nat} → (Fin m → K) → K
+  | 0, _ => 0
+  | _ + 1, f => f 0 + finSum (fun i => f i.succ)
+
+/-- Interior of the algebraic `n`-simplex `Δ_n^∘(K)`: `∑ a_j = 1` and `∀ j, a_j ≠ 0`. -/
+def InOpenSimplex {K : Type} [Field K] (n : Nat) (a : Fin (n + 1) → K) : Prop :=
+  finSum a = 1 ∧ ∀ j : Fin (n + 1), a j ≠ 0
+
+/-- The `n`-th face embedding `δ_n : Δ_n → Δ_{n+1}` inserting `0` at index `n`. -/
+def faceEmbedN {K : Type} [Field K] (n : Nat) (a : Fin (n + 1) → K) : Fin (n + 2) → K :=
+  fun j =>
+    if h : j.1 < n then a ⟨j.1, by omega⟩
+    else if j.1 = n then 0
+    else a ⟨n, by omega⟩
+
+/-- The `(n+1)`-st face embedding `δ_{n+1} : Δ_n → Δ_{n+1}` inserting `0` at index `n + 1`. -/
+def faceEmbedLast {K : Type} [Field K] (n : Nat) (a : Fin (n + 1) → K) : Fin (n + 2) → K :=
+  fun j =>
+    if h : j.1 < n + 1 then a ⟨j.1, h⟩
+    else 0
+
+/-- Starr's affine line `γ_a : A^1_K → Δ_{n+1}(K)`,
+`t ↦ (a_0, ..., a_{n-1}, a_n t, a_n (1 - t))`. -/
+def starrCurve {K : Type} [Field K] (n : Nat) (a : Fin (n + 1) → K) (t : K) : Fin (n + 2) → K :=
+  fun j =>
+    if h : j.1 < n then a ⟨j.1, by omega⟩
+    else if j.1 = n then a ⟨n, by omega⟩ * t
+    else a ⟨n, by omega⟩ * (1 - t)
+
+/-- Sign `(-1)^k` as an integer. -/
+def altSign (k : Nat) : Int :=
+  if k % 2 = 0 then 1 else -1
+
+-- ============================================================================
+-- Section 2: Strong A^1-Connectedness and Higher Chow Cycle Complex
+-- ============================================================================
+
+/-- A `k`-scheme `X` (with `K`-points `X`) is strongly `A^1`-connected if every pair `(x0, x1)`
+is connected by an affine line `u : K → X` with `u 0 = x0` and `u 1 = x1`. -/
+def StronglyA1Connected (K : Type) [Field K] (X : Type) : Prop :=
+  ∀ x0 x1 : X, ∃ u : K → X, u 0 = x0 ∧ u 1 = x1
+
+/-- Formal higher Chow cycle in `Z^{d+n}(X, n)`: `Z`-linear combination of `(x, a)` terms. -/
+abbrev HigherCycle (X A : Type) := List (Int × X × A)
+
+/-- Covariant pushforward `π_* : Z^{d+n}(X, n) → Z^n(Spec k, n)` forgetting the `X`-coordinate. -/
+def piPush {X A : Type} : HigherCycle X A → HigherCycle Unit A
+  | [] => []
+  | (m, _, a) :: rest => (m, (), a) :: piPush rest
+
+/-- Covariant pushforward `i_* : Z^n(Spec k, n) → Z^{d+n}(X, n)` inserting base point `x0`. -/
+def iPush {X A : Type} (x0 : X) : HigherCycle Unit A → HigherCycle X A
+  | [] => []
+  | (m, _, a) :: rest => (m, x0, a) :: iPush x0 rest
+
+/-- Cohomological equivalence on `Z^{d+n}(X, n)` generated by Starr's `A^1`-homotopy
+boundary relation `[(x0, a)] ~ [(x1, a)]` whenever `(x0, x1)` are linked by `u : A^1 → X`. -/
+inductive HigherChowEquiv (K : Type) [Field K] {X A : Type} :
+    HigherCycle X A → HigherCycle X A → Prop
+  | refl (c : HigherCycle X A) : HigherChowEquiv K c c
+  | symm {c1 c2} : HigherChowEquiv K c1 c2 → HigherChowEquiv K c2 c1
+  | trans {c1 c2 c3} :
+      HigherChowEquiv K c1 c2 → HigherChowEquiv K c2 c3 → HigherChowEquiv K c1 c3
+  | starrBoundary (m : Int) (x0 x1 : X) (a : A) (rest : HigherCycle X A)
+      (u : K → X) (hu0 : u 0 = x0) (hu1 : u 1 = x1) :
+      HigherChowEquiv K ((m, x0, a) :: rest) ((m, x1, a) :: rest)
+  | cons_congr (term : Int × X × A) {c1 c2} :
+      HigherChowEquiv K c1 c2 → HigherChowEquiv K (term :: c1) (term :: c2)
+
+-- ============================================================================
+-- Section 3: Complete Intersection Anticanonical Degree (Roitman's Condition)
+-- ============================================================================
+
+/-- Sum of hypersurface degrees `d_1 + ... + d_r`. -/
+def degSum : List Nat → Nat
+  | [] => 0
+  | d :: ds => d + degSum ds
+
+/-- Anticanonical degree `(n + r + 1) - ∑ d_i` of a smooth complete intersection in `P^{n+r}`. -/
+def ciAntiKDeg (n : Nat) (degs : List Nat) : Int :=
+  ((n + degs.length + 1 : Nat) : Int) - (degSum degs : Int)
+
+-- ============================================================================
+-- Section 4: Main Theorem (mo-283962)
+-- ============================================================================
+
+theorem main :
+    -- (1) Starr's affine line γ_a in Δ_{n+1}(K): simplex membership, closed immersion,
+    -- exact face intersections, and alternating boundary sign
+    (∀ (K : Type) [Field K] (n : Nat) (a : Fin (n + 1) → K),
+      InOpenSimplex n a →
+      (∀ t : K, finSum (starrCurve n a t) = 1) ∧
+      (∀ t1 t2 : K, starrCurve n a t1 ⟨n, by omega⟩ = starrCurve n a t2 ⟨n, by omega⟩ → t1 = t2) ∧
+      (∀ (t : K) (j : Fin (n + 2)), j.1 < n → starrCurve n a t j ≠ 0) ∧
+      (∀ t : K, starrCurve n a t ⟨n, by omega⟩ = 0 ↔ t = 0) ∧
+      (∀ t : K, starrCurve n a t ⟨n + 1, by omega⟩ = 0 ↔ t = 1) ∧
+      starrCurve n a 0 = faceEmbedN n a ∧
+      starrCurve n a 1 = faceEmbedLast n a ∧
+      altSign n + altSign (n + 1) = 0) ∧
+    -- (2) Jason Starr's Proposition: for any strongly A^1-connected X with base point x0,
+    -- CH^{d+n}(π, n) and CH^n(i, n) are inverse isomorphisms (with trivial kernel)
+    (∀ (K : Type) [Field K] (X A : Type) (x0 : X),
+      StronglyA1Connected K X →
+      (∀ c : HigherCycle Unit A, piPush (iPush x0 c) = c) ∧
+      (∀ c : HigherCycle X A, HigherChowEquiv K c (iPush x0 (piPush c))) ∧
+      (∀ c1 c2 : HigherCycle X A, HigherChowEquiv K c1 c2 → piPush c1 = piPush c2) ∧
+      (∀ c : HigherCycle X A, piPush c = [] → HigherChowEquiv K c [])) ∧
+    -- (3) Roitman's Fano complete intersection criterion: -K_F > 0 ↔ ∑ d_i ≤ n + r
+    (∀ (n : Nat) (degs : List Nat),
+      1 ≤ ciAntiKDeg n degs ↔ degSum degs ≤ n + degs.length) := by
+  sorry
+
+end OMA.S_mo_283962

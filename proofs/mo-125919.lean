@@ -11,7 +11,6 @@ are `2^(n - |t|) - 1` such rows, so this term is `(2^(n - |t|) - 1)^m`. Grouping
 by their size gives the formula.
 -/
 
-namespace OMA.P125919
 
 open OMA.S_mo_125919 Finset
 
@@ -63,8 +62,8 @@ lemma card_rows (n : ℕ) (t : Finset (Fin n)) : #(rows n t) = 2 ^ (n - #t) - 1 
       exact hne (funext fun j => by simpa using hc j)
   rw [h, card_erase_of_mem (by simp), card_zero_on]
 
-theorem count_eq (m n : ℕ) : (count m n : ℤ) =
-    ∑ k ∈ range (n + 1), (-1) ^ k * (n.choose k : ℤ) * (2 ^ (n - k) - 1) ^ m := by
+theorem OMA.solution : type_of% @OMA.S_mo_125919.main := by
+  intro m n
   set S : Fin n → Finset (Fin m → Fin n → Bool) := fun j => {f | ∀ i, f i j = false}
   set R : Finset (Fin m → Fin n → Bool) := {f | ∀ i, ∃ j, f i j = true}
   have hIE := inclusion_exclusion_sum_inf_compl (G := ℤ) univ S
@@ -110,6 +109,3 @@ theorem count_eq (m n : ℕ) : (count m n : ℤ) =
   push_cast
   ring
 
-end OMA.P125919
-
-theorem OMA.solution : type_of% @OMA.S_mo_125919.main := OMA.P125919.count_eq

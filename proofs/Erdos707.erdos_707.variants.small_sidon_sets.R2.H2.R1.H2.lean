@@ -17,7 +17,7 @@ theorem OMA.solution : OMA.R_Erdos707_erdos_707_variants_small_sidon_sets_R2_H2_
       refine ⟨a * c ^ (u.gcd v), ?_⟩
       rw [mul_pow, ha, map_mul, map_pow]
     · rw [mul_pow, mul_pow] at h2
-      simp only [map_div₀, map_mul, map_pow]
+      simp
       field_simp
       linear_combination h2
   · rintro ⟨h1, s, t, h2⟩
@@ -28,5 +28,5 @@ theorem OMA.solution : OMA.R_Erdos707_erdos_707_variants_small_sidon_sets_R2_H2_
       rw [mul_pow] at ha
       rw [map_div₀, map_pow, ← ha, mul_div_cancel_right₀ _ (pow_ne_zero _ hC)]
     · rw [mul_pow, mul_pow, h2]
-      simp only [map_div₀, map_mul, map_pow]
+      simp
       field_simp

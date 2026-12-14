@@ -113,19 +113,7 @@ lemma term (m k : ℕ) :
   have p1 : (2 : ℚ) ^ (m + 1) = 2 ^ m * 2 := by ring
   have p2 : (2 : ℚ) ^ (m + 2) = 2 ^ m * 4 := by ring
   have p3 : (4 : ℚ) ^ (k + 1) = 4 ^ k * 4 := by ring
-  have hk1 : ((k : ℚ) + 1) ≠ 0 := by positivity
   have hk2 : ((k : ℚ) + 1 + 1) ≠ 0 := by positivity
-  have hm1 : ((m : ℚ) + 1) ≠ 0 := by positivity
-  have hm2 : ((m : ℚ) + 2) ≠ 0 := by positivity
-  have hq1 : ((m : ℚ) + 2 + k) ≠ 0 := by positivity
-  have hq2 : ((m : ℚ) + 1 + k) ≠ 0 := by positivity
-  have hq3 : ((k : ℚ) + m + 1) ≠ 0 := by positivity
-  have hq4 : ((k : ℚ) + m + 2) ≠ 0 := by positivity
-  have hq5 : ((m : ℚ) + 2 + k + 1) ≠ 0 := by positivity
-  have hq6 : ((k : ℚ) + 1 + m + 1) ≠ 0 := by positivity
-  have hq7 : ((k : ℚ) + 1 + m + 2) ≠ 0 := by positivity
-  have h2k1 : (2 * (k : ℚ) + 1) ≠ 0 := by positivity
-  have h2k2 : (2 * (k : ℚ) + 1 + 1) ≠ 0 := by positivity
   have u1' : (Nat.choose (m + 2 + k + 1) (k + 1 + 1) : ℚ) = ((m : ℚ) + 2 + k + 1) * (Nat.choose (m + 2 + k) (k + 1) : ℚ) / ((k : ℚ) + 1 + 1) := by
     rw [eq_div_iff hk2]; push_cast at u1; linarith
   have hv : (4 : ℚ) ^ k ≠ 0 := by positivity

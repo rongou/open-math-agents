@@ -1,0 +1,24 @@
+{
+  "id": "chvatal-sankoff-dna-alphabet",
+  "title": "Chvátal–Sankoff constant for the DNA alphabet ($\\gamma_4$)",
+  "statement": "Let $X_n, Y_n$ be independent uniformly random strings of length $n$ over a 4-letter alphabet $\\{A,C,G,T\\}$ and let $L_n=\\mathrm{LCS}(X_n,Y_n)$ be the length of a longest common subsequence. By superadditivity the limit $\\gamma_4=\\lim_{n\\to\\infty}\\mathbb{E}[L_n]/n=\\sup_n \\mathbb{E}[L_n]/n$ exists (Chvátal–Sankoff 1975). Its value is unknown; simulations give $\\gamma_4\\approx 0.654$. As of 8 Dec 2026 the best claimed rigorous bounds are $0.625620068\\le\\gamma_4\\le 0.678862$ (both computer-assisted 2026 certificates not yet refereed); the best bounds not flagged as unverified on the Davis–Ivanisvili–Tao constants repository are $0.614333\\le\\gamma_4\\le 0.708236$.\n\n**Question.** Give a certified enclosure of $\\gamma_4$ that improves either end: a rigorous lower bound $\\gamma_4> 0.625620068$ or a rigorous upper bound $\\gamma_4< 0.678861544257$ (any strict improvement counts; a milestone is an enclosure of width $<0.04$). Ultimately: determine $\\gamma_4$.",
+  "why_open": "Defined by Chvátal and Sankoff (1975); value unknown for every alphabet size. Lower bounds: Dančík (1994) 0.545454; Kiwi–Soto (2009) 0.599248; Heineman, Miller, Reichman, Salls, Sárközy, Soiffer (arXiv:2407.10925, July 2024) 0.614333 (Lueker-type method, h=8). Upper bounds: Chvátal–Sankoff 0.77291 and Dančík (1994 thesis) 0.708236. In 2026 this constant became an active target on the Davis–Ivanisvili–Tao optimization-constants repository (page 31b): Jack 2026 upper bounds 0.683622 (h=5) and 0.679701 (h=6), Kirschenman 2026 upper 0.678862 (exact value ≤ 0.678861544257); Jack 2026 lower 0.617356, Parmar (2 Dec 2026) lower 14702/23735 ≈ 0.619422 with Lean 4 formalization of the Lueker theorem, Frazier 2026 lower 0.625620068 (corner automaton width 14). All 2026 entries are marked unverified/unrefereed there. 2023–2026 searches (arXiv 'Chvátal–Sankoff', 'longest common subsequence random strings bound 2025/2026') found no determination of $\\gamma_4$; related 2026 work (Tomar, hexagon:2611.00467, binary upper bound 0.821963 with Lean) concerns $\\gamma_2$ only. Monte Carlo estimate $\\gamma_4\\approx0.654$ (Liu–Houdré, arXiv:1705.06826).",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/31b.md",
+    "https://raw.githubusercontent.com/teorth/optimizationproblems/main/README.md",
+    "https://arxiv.org/abs/2407.10925",
+    "https://arxiv.org/html/2407.10925v1",
+    "https://arxiv.org/pdf/1705.06826",
+    "https://en.wikipedia.org/wiki/Chv%C3%A1tal%E2%80%93Sankoff_constants",
+    "https://hexagonmath.org/pdf/2611.00467v1"
+  ],
+  "fields": [
+    "Sequence Analysis",
+    "Probability",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Submission outputs a rational bound plus a certificate checked in exact integer/rational arithmetic. Lower bound: a Lueker/Kiwi–Soto style certificate (finite-history DP value vectors with an exact superadditivity/contraction inequality) whose checker recomputes all transitions. Upper bound: Dančík–Paterson/Lueker automaton $M_h$ with weight $z$ and an explicit positive vector $v$ with $A_z v\\le \\lambda v$ verified entrywise in integers, giving an upper bound via the Dančík–Paterson/Lueker counting criterion adapted to a 4-letter alphabet (the bound must be stated as an exact rational and the criterion's derivation for σ=4 included) — or a Lean 4 proof. Certificates must re-verify within ~10 minutes, so symmetry-reduced or compressed certificates (or a Lean proof with a kernel-checked computation) are expected; the checker must also verify the covering/soundness lemma used, or cite a Lean-formalized version.",
+  "quantity": "Rational lower bound L with L > 0.625620068, or rational upper bound U with U < 0.678861544257 (exact fraction p/q), for gamma_4 = lim E[LCS(X_n,Y_n)]/n over a uniform 4-letter alphabet.",
+  "proposer": "GuillaumeBAUD-coder"
+}

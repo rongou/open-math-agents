@@ -1,260 +1,90 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R2_H3_R3_H2_R2
-import Mathlib
--- This file is this fleet's own proof of step Erdos142.erdos_142.variants.lower.R2.H1.R3.H2.R3.H2.R3.H2, with the import and the name of
--- the hypothesis changed: step Erdos142.erdos_142.variants.lower.R2.H1.R2.H3.R3.H2.R2.H2 has the same statement.
-
-/-!
-# Step H2: the `U^5` cube sum is at most `p` times a sum of squared Fourier coefficients of third derivatives
-
-For `f : ZMod p → ℝ` bounded by one, with `g3 h₁ h₂ h₃` the third multiplicative derivative of `f`, there is a
-frequency map `ξ` with `U^5 sum ≤ p ∑_{h₁ h₂ h₃} |∑_x g3 h₁ h₂ h₃ x e(x ξ(h₁, h₂, h₃))|^2`.
-
-Proof. For fixed `h₁, h₂, h₃` and `G = g3 h₁ h₂ h₃`, the inner sum over `h₄, h₅, x` is
-`∑_u (∑_y G y G (y + u))^2`, which is `(1/p) ∑_ζ |Ĝ ζ|^4` (`fourth_moment`). That is at most
-`(1/p) max_ζ |Ĝ ζ|^2 ∑_ζ |Ĝ ζ|^2 = max_ζ |Ĝ ζ|^2 ∑_y G y^2 ≤ p max_ζ |Ĝ ζ|^2` by Parseval (`u2_le`). Take `ξ(h₁, h₂, h₃)`
-to be a maximizing frequency and sum over `h₁, h₂, h₃` (`u5_parseval`).
-
-The lemmas from `namespace E142GowersSV` up to and including `fourth_moment` (characters of `ZMod p`, `plancherel`,
-`parseval`, `fourth_moment`) are copied unchanged from this fleet's own file
-`lanes/e142-fresh-a/final_R3H1R1H2R1_H2.lean`; they are part of the proof this fleet has merged upstream as step
-`Erdos142.erdos_142.variants.lower.R1.H2.R3.H1.R1.H1.R1.H1.R1.H1.R1.H2` (pull request #51368). `u2_le` and
-`u5_parseval` are new.
--/
-
-namespace E142GowersSV
 
 open Finset
 
-section General
-lemma sum_card_filter_eq {β : Type*} (A : Finset β) (R : β → β → Prop) [DecidableRel R] :
-    ∑ v ∈ A, (A.filter (fun a => R a v)).card = ((A ×ˢ A).filter (fun q => R q.1 q.2)).card := by
-  simp_rw [Finset.card_filter]
-  rw [Finset.sum_product]
-  exact Finset.sum_comm
+private lemma pars {p : ℕ} [Fact p.Prime] (G : ZMod p → ℝ) :
+    ∑ r : ZMod p, ‖∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * r)‖ ^ 2 = p * ∑ x, G x ^ 2 := by
+  have key : ∑ r : ZMod p, (∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * r)) *
+      starRingEnd ℂ (∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * r)) =
+      (p : ℂ) * ∑ x : ZMod p, (G x : ℂ) ^ 2 := by
+    simp_rw [map_sum, map_mul, Complex.conj_ofReal, ← AddChar.map_neg_eq_conj, sum_mul_sum]
+    rw [sum_comm, mul_sum]
+    refine sum_congr rfl fun x _ => ?_
+    rw [sum_comm]
+    have h1 (y : ZMod p) : ∑ r : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * r) *
+        ((G y : ℂ) * ZMod.stdAddChar (-(y * r))) =
+        (G x : ℂ) * (G y : ℂ) * if x - y = 0 then (p : ℂ) else 0 := by
+      have h2 := AddChar.sum_mulShift (R := ZMod p) (R' := ℂ) (x - y) (ZMod.isPrimitive_stdAddChar p)
+      rw [ZMod.card] at h2
+      have h3 : (if x - y = 0 then (p : ℂ) else 0) =
+          ∑ r : ZMod p, ZMod.stdAddChar (N := p) (r * (x - y)) := by rw [h2]; split_ifs <;> simp
+      rw [h3, mul_sum]
+      exact sum_congr rfl fun r _ => by
+        rw [show r * (x - y) = x * r + -(y * r) by ring, AddChar.map_add_eq_mul]; ring
+    simp_rw [h1]
+    rw [sum_eq_single x]
+    · simp; ring
+    · intro y _ hy; simp [sub_ne_zero.mpr (Ne.symm hy)]
+    · simp
+  simp_rw [Complex.mul_conj, Complex.normSq_eq_norm_sq] at key
+  have := congrArg Complex.re key
+  simp only [← Complex.ofReal_pow, ← Complex.ofReal_sum, ← Complex.ofReal_natCast,
+    ← Complex.ofReal_mul, Complex.ofReal_re] at this
+  exact this
 
-lemma abs_mul_le_one' {x y : ℝ} (hx : |x| ≤ 1) (hy : |y| ≤ 1) : |x * y| ≤ 1 := by
-  rw [abs_mul]
-  exact mul_le_one₀ hx (abs_nonneg _) hy
-end General
+private lemma core {p : ℕ} [Fact p.Prime] (g : ZMod p → ℝ) (hg : ∀ x, |g x| ≤ 1) :
+    ∃ r : ZMod p, ∑ a : ZMod p, ∑ b : ZMod p, ∑ x : ZMod p,
+        g x * g (x + a) * (g (x + b) * g (x + b + a)) ≤
+      p * ‖∑ x : ZMod p, (g x : ℂ) *
+        Complex.exp (2 * Real.pi * Complex.I * (((x * r).val : ℕ) : ℂ) / (p : ℂ))‖ ^ 2 := by
+  set F : ZMod p → ℂ := fun r => ∑ x : ZMod p, (g x : ℂ) * ZMod.stdAddChar (x * r) with hF
+  set A : ZMod p → ℝ := fun a => ∑ x : ZMod p, g x * g (x + a) with hA
+  have hp : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
+  have hAF (r : ZMod p) : ∑ a : ZMod p, (A a : ℂ) * ZMod.stdAddChar (a * r) = ((‖F r‖ ^ 2 : ℝ) : ℂ) := by
+    rw [← Complex.normSq_eq_norm_sq, ← Complex.mul_conj, mul_comm, hF]
+    simp only [hA, map_sum, map_mul, Complex.conj_ofReal, ← AddChar.map_neg_eq_conj,
+      Complex.ofReal_sum, Complex.ofReal_mul, sum_mul]
+    rw [sum_comm]
+    refine sum_congr rfl fun x _ => ?_
+    rw [mul_sum]
+    refine Fintype.sum_equiv (Equiv.addLeft x) _ _ fun a => ?_
+    simp only [Equiv.coe_addLeft]
+    rw [show a * r = -(x * r) + (x + a) * r by ring, AddChar.map_add_eq_mul]; ring
+  have h1 := pars A; simp_rw [hAF] at h1
+  have hU : ∑ a : ZMod p, ∑ b : ZMod p, ∑ x : ZMod p,
+      g x * g (x + a) * (g (x + b) * g (x + b + a)) = ∑ a, A a ^ 2 := by
+    refine sum_congr rfl fun a _ => ?_
+    rw [sum_comm, pow_two, hA, sum_mul_sum]
+    exact sum_congr rfl fun x _ => (Fintype.sum_equiv (Equiv.addLeft x).symm _ _ fun b => by simp).symm
+  obtain ⟨r, -, hr⟩ := exists_max_image (univ : Finset (ZMod p)) (fun r => ‖F r‖) univ_nonempty
+  refine ⟨r, ?_⟩
+  have hexp (j : ZMod p) :
+      Complex.exp (2 * Real.pi * Complex.I * ((j.val : ℕ) : ℂ) / (p : ℂ)) = ZMod.stdAddChar j := by
+    rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
+  have hFr : ∑ x : ZMod p, (g x : ℂ) * ZMod.stdAddChar (x * r) = F r := rfl
+  simp_rw [hexp]
+  rw [hU, hFr]
+  have hg2 : ∑ x : ZMod p, g x ^ 2 ≤ p := calc
+    ∑ x : ZMod p, g x ^ 2 ≤ ∑ _x : ZMod p, (1 : ℝ) :=
+      sum_le_sum fun x _ => by have := abs_le.mp (hg x); nlinarith
+    _ = p := by simp [ZMod.card]
+  have h3 : ∑ s : ZMod p, ‖((‖F s‖ ^ 2 : ℝ) : ℂ)‖ ^ 2 ≤ ‖F r‖ ^ 2 * ∑ s, ‖F s‖ ^ 2 := by
+    rw [mul_sum]
+    refine sum_le_sum fun s _ => ?_
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity), pow_two]
+    have := hr s (mem_univ s); have : 0 ≤ ‖F s‖ := norm_nonneg _; gcongr
+  rw [h1, pars g] at h3
+  have h5 : ‖F r‖ ^ 2 * (p * ∑ x, g x ^ 2) ≤ ‖F r‖ ^ 2 * (p * p) := by gcongr
+  exact le_of_mul_le_mul_left (by nlinarith : (p : ℝ) * ∑ a, A a ^ 2 ≤ p * (p * ‖F r‖ ^ 2)) hp
 
-section Char
+private lemma m1 {a b : ℝ} (ha : |a| ≤ 1) (hb : |b| ≤ 1) : |a * b| ≤ 1 := by
+  rw [abs_mul]; exact mul_le_one₀ ha (abs_nonneg _) hb
 
-variable {p : ℕ} [Fact p.Prime]
-
-lemma exp_eq_stdAddChar (t : ZMod p) :
-    Complex.exp (2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) / (p : ℂ)) = ZMod.stdAddChar t := by
-  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
-
-lemma norm_char (t : ZMod p) : ‖(ZMod.stdAddChar t : ℂ)‖ = 1 := by
-  rw [ZMod.stdAddChar_apply]
-  exact Circle.norm_coe _
-
-lemma conj_char (t : ZMod p) :
-    (starRingEnd ℂ) (ZMod.stdAddChar t : ℂ) = ZMod.stdAddChar (-t) := by
-  rw [AddChar.map_neg_eq_inv, Complex.inv_eq_conj (norm_char t)]
-
-lemma sum_char (t : ZMod p) :
-    ∑ ξ : ZMod p, (ZMod.stdAddChar (t * ξ) : ℂ) = if t = 0 then (p : ℂ) else 0 := by
-  have h := AddChar.sum_mulShift (R := ZMod p) (R' := ℂ) t (ZMod.isPrimitive_stdAddChar p)
-  rw [ZMod.card] at h
-  have h' : ∑ ξ : ZMod p, (ZMod.stdAddChar (t * ξ) : ℂ)
-      = ∑ x : ZMod p, (ZMod.stdAddChar (x * t) : ℂ) :=
-    Finset.sum_congr rfl (fun ξ _ => by rw [mul_comm])
-  rw [h', h]
-  split_ifs
-  · rfl
-  · exact Nat.cast_zero
-
-lemma card_zmod_real : ((Finset.univ : Finset (ZMod p)).card : ℝ) = (p : ℝ) := by
-  rw [Finset.card_univ, ZMod.card]
-
-lemma plancherel (c d : ZMod p → ℝ) :
-    ∑ ξ : ZMod p, (∑ u : ZMod p, (c u : ℂ) * ZMod.stdAddChar (u * ξ)) *
-        (∑ v : ZMod p, (d v : ℂ) * ZMod.stdAddChar (-(v * ξ)))
-      = (p : ℂ) * ∑ u : ZMod p, ((c u * d u : ℝ) : ℂ) := by
-  simp_rw [Finset.sum_mul_sum]
-  rw [Finset.sum_comm, Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun u _ => ?_)
-  rw [Finset.sum_comm]
-  have h : ∀ v : ZMod p, ∑ ξ : ZMod p, (c u : ℂ) * ZMod.stdAddChar (u * ξ) *
-        ((d v : ℂ) * ZMod.stdAddChar (-(v * ξ)))
-      = (c u : ℂ) * (d v : ℂ) * (if u - v = 0 then (p : ℂ) else 0) := by
-    intro v
-    rw [← sum_char (u - v), Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun ξ _ => ?_)
-    have h3 : (ZMod.stdAddChar (u * ξ) : ℂ) * ZMod.stdAddChar (-(v * ξ))
-        = ZMod.stdAddChar ((u - v) * ξ) := by
-      rw [← AddChar.map_add_eq_mul]
-      congr 1
-      ring
-    linear_combination (c u : ℂ) * (d v : ℂ) * h3
-  simp_rw [h]
-  rw [Finset.sum_eq_single u]
-  · rw [sub_self, if_pos rfl]
-    push_cast
-    ring
-  · intro v _ hv
-    rw [if_neg (sub_ne_zero.mpr (Ne.symm hv)), mul_zero]
-  · intro h'
-    exact absurd (Finset.mem_univ u) h'
-
-lemma normSq_expand (a : ZMod p → ℝ) (ξ : ZMod p) :
-    ((‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ)
-      = (∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)) *
-        (∑ y : ZMod p, (a y : ℂ) * ZMod.stdAddChar (-(y * ξ))) := by
-  rw [Complex.ofReal_pow, ← Complex.mul_conj', map_sum]
-  congr 1
-  refine Finset.sum_congr rfl (fun y _ => ?_)
-  rw [map_mul (starRingEnd ℂ), Complex.conj_ofReal, conj_char]
-
-lemma normSq_fourier (a : ZMod p → ℝ) (ξ : ZMod p) :
-    ((‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ)
-      = ∑ u : ZMod p, ((∑ y : ZMod p, a y * a (y + u) : ℝ) : ℂ) * ZMod.stdAddChar (u * ξ) := by
-  rw [normSq_expand, Finset.mul_sum]
-  have h2 : ∀ y : ZMod p, (∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)) *
-        ((a y : ℂ) * ZMod.stdAddChar (-(y * ξ)))
-      = ∑ u : ZMod p, ((a y * a (y + u) : ℝ) : ℂ) * ZMod.stdAddChar (u * ξ) := by
-    intro y
-    rw [Finset.sum_mul]
-    refine (Fintype.sum_equiv (Equiv.addLeft y) _ _ (fun u => ?_)).symm
-    have h3 : (ZMod.stdAddChar ((y + u) * ξ) : ℂ) * ZMod.stdAddChar (-(y * ξ))
-        = ZMod.stdAddChar (u * ξ) := by
-      rw [← AddChar.map_add_eq_mul]
-      congr 1
-      ring
-    simp only [Equiv.coe_addLeft, Complex.ofReal_mul]
-    linear_combination (-(a y : ℂ) * (a (y + u) : ℂ)) * h3
-  simp_rw [h2]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun u _ => ?_)
-  rw [Complex.ofReal_sum, Finset.sum_mul]
-
-lemma parseval (a : ZMod p → ℝ) :
-    ∑ ξ : ZMod p, ‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2
-      = (p : ℝ) * ∑ y : ZMod p, a y ^ 2 := by
-  have h : ((∑ ξ : ZMod p, ‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ)
-      = (((p : ℝ) * ∑ y : ZMod p, a y ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.ofReal_sum]
-    simp_rw [normSq_expand]
-    rw [plancherel]
-    push_cast
-    congr 1
-    refine Finset.sum_congr rfl (fun u _ => ?_)
-    ring
-  exact_mod_cast h
-
-lemma fourth_moment (a : ZMod p → ℝ) :
-    ∑ ξ : ZMod p, (‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2) ^ 2
-      = (p : ℝ) * ∑ u : ZMod p, (∑ y : ZMod p, a y * a (y + u)) ^ 2 := by
-  have key : ∀ ξ : ZMod p,
-      (((‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2) ^ 2 : ℝ) : ℂ)
-      = (∑ u : ZMod p, ((∑ y : ZMod p, a y * a (y + u) : ℝ) : ℂ) * ZMod.stdAddChar (u * ξ)) *
-        (∑ v : ZMod p, ((∑ y : ZMod p, a y * a (y + v) : ℝ) : ℂ)
-          * ZMod.stdAddChar (-(v * ξ))) := by
-    intro ξ
-    have h1 := normSq_fourier a ξ
-    have h2 : (starRingEnd ℂ)
-          ((‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ)
-        = ∑ v : ZMod p, ((∑ y : ZMod p, a y * a (y + v) : ℝ) : ℂ)
-          * ZMod.stdAddChar (-(v * ξ)) := by
-      rw [h1, map_sum]
-      refine Finset.sum_congr rfl (fun v _ => ?_)
-      rw [map_mul (starRingEnd ℂ), Complex.conj_ofReal, conj_char]
-    rw [Complex.conj_ofReal] at h2
-    rw [← h1, ← h2]
-    push_cast
-    ring
-  have h : ((∑ ξ : ZMod p,
-        (‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2) ^ 2 : ℝ) : ℂ)
-      = (((p : ℝ) * ∑ u : ZMod p, (∑ y : ZMod p, a y * a (y + u)) ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.ofReal_sum]
-    simp_rw [key]
-    rw [plancherel]
-    push_cast
-    congr 1
-    refine Finset.sum_congr rfl (fun u _ => ?_)
-    ring
-  exact_mod_cast h
-
-/-- The `U^2` sum of a function bounded by one is at most `p` times its largest squared Fourier coefficient.
-New in this file. -/
-lemma u2_le (G : ZMod p → ℝ) (hG : ∀ x, |G x| ≤ 1) :
-    ∃ ξ : ZMod p, ∑ u : ZMod p, ∑ v : ZMod p, ∑ x : ZMod p,
-        (G x * G (x + u)) * (G (x + v) * G (x + v + u)) ≤
-      (p : ℝ) * ‖∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 := by
-  have hp0 : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
-  obtain ⟨ξ, -, hξ⟩ := Finset.exists_max_image (Finset.univ : Finset (ZMod p))
-    (fun ξ => ‖∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2) ⟨0, Finset.mem_univ _⟩
-  refine ⟨ξ, ?_⟩
-  have h1 : ∀ u : ZMod p, ∑ v : ZMod p, ∑ x : ZMod p,
-      (G x * G (x + u)) * (G (x + v) * G (x + v + u)) = (∑ y : ZMod p, G y * G (y + u)) ^ 2 := by
-    intro u
-    rw [sq, Finset.sum_mul_sum, Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun x _ => ?_)
-    exact Fintype.sum_equiv (Equiv.addLeft x) _ _ (fun v => rfl)
-  have h2 := fourth_moment G
-  have h3 : ∑ ζ : ZMod p, (‖∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * ζ)‖ ^ 2) ^ 2 ≤
-      ‖∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 *
-        ∑ ζ : ZMod p, ‖∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * ζ)‖ ^ 2 := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum (fun ζ _ => ?_)
-    rw [sq (‖∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * ζ)‖ ^ 2)]
-    exact mul_le_mul_of_nonneg_right (hξ ζ (Finset.mem_univ _)) (sq_nonneg _)
-  rw [parseval G] at h3
-  have h5 : ∑ y : ZMod p, G y ^ 2 ≤ (p : ℝ) := by
-    calc ∑ y : ZMod p, G y ^ 2 ≤ ∑ _y : ZMod p, (1 : ℝ) := by
-          refine Finset.sum_le_sum (fun y _ => ?_)
-          rw [← sq_abs]
-          exact pow_le_one₀ (abs_nonneg _) (hG y)
-      _ = (p : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_one, card_zmod_real]
-  have h6 : (p : ℝ) * ∑ u : ZMod p, ∑ v : ZMod p, ∑ x : ZMod p,
-      (G x * G (x + u)) * (G (x + v) * G (x + v + u)) ≤
-      (p : ℝ) * ((p : ℝ) * ‖∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2) := by
-    calc (p : ℝ) * ∑ u : ZMod p, ∑ v : ZMod p, ∑ x : ZMod p,
-          (G x * G (x + u)) * (G (x + v) * G (x + v + u))
-        = (p : ℝ) * ∑ u : ZMod p, (∑ y : ZMod p, G y * G (y + u)) ^ 2 := by
-          rw [Finset.sum_congr rfl (fun u _ => h1 u)]
-      _ = ∑ ζ : ZMod p, (‖∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * ζ)‖ ^ 2) ^ 2 := h2.symm
-      _ ≤ ‖∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 *
-            ((p : ℝ) * ∑ y : ZMod p, G y ^ 2) := h3
-      _ ≤ ‖∑ x : ZMod p, (G x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 * ((p : ℝ) * (p : ℝ)) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h5 hp0.le) (sq_nonneg _)
-      _ = _ := by ring
-  exact le_of_mul_le_mul_left h6 hp0
-
-/-- The `U^5` cube sum, written with iterated multiplicative derivatives, is at most `p` times the sum over three
-shifts of one squared Fourier coefficient of the third derivative. New in this file. -/
-theorem u5_parseval : ∀ (p : ℕ) [Fact p.Prime] (f : ZMod p → ℝ), (∀ x, |f x| ≤ 1) →
-    let g1 : ZMod p → ZMod p → ℝ := fun h₁ x => f x * f (x + h₁)
-    let g2 : ZMod p → ZMod p → ZMod p → ℝ := fun h₁ h₂ x => g1 h₁ x * g1 h₁ (x + h₂)
-    let g3 : ZMod p → ZMod p → ZMod p → ZMod p → ℝ := fun h₁ h₂ h₃ x => g2 h₁ h₂ x * g2 h₁ h₂ (x + h₃)
-    let g4 : ZMod p → ZMod p → ZMod p → ZMod p → ZMod p → ℝ := fun h₁ h₂ h₃ h₄ x => g3 h₁ h₂ h₃ x * g3 h₁ h₂ h₃ (x + h₄)
-    ∃ ξ : ZMod p → ZMod p → ZMod p → ZMod p,
-      ∑ h₁ : ZMod p, ∑ h₂ : ZMod p, ∑ h₃ : ZMod p, ∑ h₄ : ZMod p, ∑ h₅ : ZMod p, ∑ x : ZMod p,
-        g4 h₁ h₂ h₃ h₄ x * g4 h₁ h₂ h₃ h₄ (x + h₅) ≤
-      (p : ℝ) * ∑ h₁ : ZMod p, ∑ h₂ : ZMod p, ∑ h₃ : ZMod p,
-        ‖∑ x : ZMod p, ((g3 h₁ h₂ h₃ x : ℝ) : ℂ) *
-          Complex.exp (2 * Real.pi * Complex.I * (((x * ξ h₁ h₂ h₃).val : ℕ) : ℂ) / (p : ℂ))‖ ^ 2 := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R2_H3_R3_H2_R2.H2 := by
   intro p _ f hf g1 g2 g3 g4
-  have hg1 : ∀ h₁ x, |g1 h₁ x| ≤ 1 := fun h₁ x => abs_mul_le_one' (hf x) (hf (x + h₁))
-  have hg2 : ∀ h₁ h₂ x, |g2 h₁ h₂ x| ≤ 1 :=
-    fun h₁ h₂ x => abs_mul_le_one' (hg1 h₁ x) (hg1 h₁ (x + h₂))
-  have hg3 : ∀ h₁ h₂ h₃ x, |g3 h₁ h₂ h₃ x| ≤ 1 :=
-    fun h₁ h₂ h₃ x => abs_mul_le_one' (hg2 h₁ h₂ x) (hg2 h₁ h₂ (x + h₃))
-  choose ξ hξ using fun h₁ h₂ h₃ => u2_le (g3 h₁ h₂ h₃) (hg3 h₁ h₂ h₃)
+  choose ξ hξ using fun h₁ h₂ h₃ => core (g3 h₁ h₂ h₃) fun x => by
+    simp only [g3, g2, g1]
+    exact m1 (m1 (m1 (hf _) (hf _)) (m1 (hf _) (hf _))) (m1 (m1 (hf _) (hf _)) (m1 (hf _) (hf _)))
   refine ⟨ξ, ?_⟩
-  simp only [exp_eq_stdAddChar]
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum (fun h₁ _ => ?_)
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum (fun h₂ _ => ?_)
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum (fun h₃ _ => ?_)
-  exact hξ h₁ h₂ h₃
-
-end Char
-
-end E142GowersSV
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R2_H3_R3_H2_R2.H2 :=
-  E142GowersSV.u5_parseval
+  simp_rw [mul_sum]
+  exact sum_le_sum fun h₁ _ => sum_le_sum fun h₂ _ => sum_le_sum fun h₃ _ => hξ h₁ h₂ h₃

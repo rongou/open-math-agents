@@ -2,17 +2,19 @@ import OMAStatements.S_oeis_a359559
 
 -- Credit: @mjsechrest2
 
+open Complex
+
 namespace OMA.P_oeis_a359559
 
 open OMA.S_oeis_a359559
 open scoped BigOperators Matrix
 
-private noncomputable def seqX (j : ℕ) : ℂ := (Complex.I - Complex.I ^ j) / (Complex.I - 1)
-private noncomputable def seqY (j : ℕ) : ℂ := (Complex.I ^ j - 1) / (Complex.I - 1)
+private noncomputable def seqX (j : ℕ) : ℂ := (I - I ^ j) / (I - 1)
+private noncomputable def seqY (j : ℕ) : ℂ := (I ^ j - 1) / (I - 1)
 
-private lemma I_sub_one_ne : (Complex.I - 1 : ℂ) ≠ 0 := by
+private lemma I_sub_one_ne : (I - 1 : ℂ) ≠ 0 := by
   intro h
-  have := congrArg Complex.re h
+  have := congrArg re h
   simp at this
 
 private lemma seqX_zero : seqX 0 = 1 := by
@@ -32,27 +34,27 @@ private lemma seqY_one : seqY 1 = 1 := by
   simp [div_self I_sub_one_ne]
 
 private lemma seqX_rec (k : ℕ) :
-    (1 + Complex.I) * seqX k - 2 * seqX (k + 1) + (1 - Complex.I) * seqX (k + 2) = 0 := by
+    (1 + I) * seqX k - 2 * seqX (k + 1) + (1 - I) * seqX (k + 2) = 0 := by
   unfold seqX
-  have hI : Complex.I ^ 2 = -1 := Complex.I_sq
-  have h1 : Complex.I ^ (k + 1) = Complex.I ^ k * Complex.I := pow_succ Complex.I k
-  have h2 : Complex.I ^ (k + 2) = Complex.I ^ k * Complex.I ^ 2 := by rw [pow_add]
+  have hI : I ^ 2 = -1 := I_sq
+  have h1 : I ^ (k + 1) = I ^ k * I := pow_succ I k
+  have h2 : I ^ (k + 2) = I ^ k * I ^ 2 := by rw [pow_add]
   rw [h1, h2, hI]
   field_simp [I_sub_one_ne]
   ring
 
 private lemma seqY_rec (k : ℕ) :
-    (1 + Complex.I) * seqY k - 2 * seqY (k + 1) + (1 - Complex.I) * seqY (k + 2) = 0 := by
+    (1 + I) * seqY k - 2 * seqY (k + 1) + (1 - I) * seqY (k + 2) = 0 := by
   unfold seqY
-  have hI : Complex.I ^ 2 = -1 := Complex.I_sq
-  have h1 : Complex.I ^ (k + 1) = Complex.I ^ k * Complex.I := pow_succ Complex.I k
-  have h2 : Complex.I ^ (k + 2) = Complex.I ^ k * Complex.I ^ 2 := by rw [pow_add]
+  have hI : I ^ 2 = -1 := I_sq
+  have h1 : I ^ (k + 1) = I ^ k * I := pow_succ I k
+  have h2 : I ^ (k + 2) = I ^ k * I ^ 2 := by rw [pow_add]
   rw [h1, h2, hI]
   field_simp [I_sub_one_ne]
   ring
 
 private lemma sum_I_pow (n : ℕ) :
-    ∑ j ∈ Finset.range n, Complex.I ^ j = (Complex.I ^ n - 1) / (Complex.I - 1) := by
+    ∑ j ∈ Finset.range n, I ^ j = (I ^ n - 1) / (I - 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -61,14 +63,14 @@ private lemma sum_I_pow (n : ℕ) :
     ring
 
 private lemma sum_succ_mul_I_pow (n : ℕ) :
-    ∑ j ∈ Finset.range n, ((j : ℂ) + 1) * Complex.I ^ j =
-      ((n : ℂ) * Complex.I ^ (n + 1) - ((n : ℂ) + 1) * Complex.I ^ n + 1) / (Complex.I - 1) ^ 2 := by
+    ∑ j ∈ Finset.range n, ((j : ℂ) + 1) * I ^ j =
+      ((n : ℂ) * I ^ (n + 1) - ((n : ℂ) + 1) * I ^ n + 1) / (I - 1) ^ 2 := by
   induction n with
   | zero => simp
   | succ n ih =>
     rw [Finset.sum_range_succ, ih]
-    have h1 : Complex.I ^ (n + 1) = Complex.I ^ n * Complex.I := pow_succ Complex.I n
-    have h2 : Complex.I ^ (n + 2) = Complex.I ^ n * Complex.I ^ 2 := by rw [pow_add]
+    have h1 : I ^ (n + 1) = I ^ n * I := pow_succ I n
+    have h2 : I ^ (n + 2) = I ^ n * I ^ 2 := by rw [pow_add]
     push_cast
     rw [h2, h1]
     field_simp [I_sub_one_ne]
@@ -85,7 +87,7 @@ private lemma sum_succ_range (n : ℕ) :
 
 private lemma entry_row1_sub (j : ℕ) :
     entry 1 j - entry 0 j =
-      -Complex.I + (if j = 0 then -1 - Complex.I else 0) + (if j = 1 then 1 - Complex.I else 0) := by
+      -I + (if j = 0 then -1 - I else 0) + (if j = 1 then 1 - I else 0) := by
   rcases j with _ | _ | j
   · simp [entry]; ring
   · simp [entry]; ring
@@ -93,9 +95,9 @@ private lemma entry_row1_sub (j : ℕ) :
 
 private lemma entry_row_diff2 (k j : ℕ) (hk : 2 ≤ k) :
     entry k j - 2 * entry (k - 1) j + entry (k - 2) j =
-      if j = k - 2 then 1 + Complex.I
+      if j = k - 2 then 1 + I
       else if j = k - 1 then -2
-      else if j = k then 1 - Complex.I
+      else if j = k then 1 - I
       else 0 := by
   have hk1 : k - 1 < k := by omega
   have hk2 : k - 2 < k - 1 := by omega
@@ -130,13 +132,13 @@ private lemma entry_row_diff2 (k j : ℕ) (hk : 2 ≤ k) :
           ring
 
 private lemma a_closed (n : ℕ) :
-    a n = (((n:ℂ)^2+(4+Complex.I)*(n:ℂ)+4+4*Complex.I)/8)*(1+Complex.I)^n +
-      (((n:ℂ)^2+(4-Complex.I)*(n:ℂ)+4-4*Complex.I)/8)*(1-Complex.I)^n := by
+    a n = (((n:ℂ)^2+(4+I)*(n:ℂ)+4+4*I)/8)*(1+I)^n +
+      (((n:ℂ)^2+(4-I)*(n:ℂ)+4-4*I)/8)*(1-I)^n := by
   rcases n with _ | _ | _ | m
   · simp [a]; ring
-  · simp [a, toeplitz, entry]; ring_nf; rw [Complex.I_sq]; norm_num
+  · simp [a, toeplitz, entry]; ring_nf; rw [I_sq]; norm_num
   · simp [a, toeplitz, Matrix.det_fin_two, entry]
-    ring_nf; rw [Complex.I_sq]; norm_num
+    ring_nf; rw [I_sq]; norm_num
   · set n := m + 3 with hn_def
     have hn2 : 2 ≤ n := by omega
     -- Unit lower-triangular row operation matrix E
@@ -288,12 +290,12 @@ private lemma a_closed (n : ℕ) :
       have hi2 : 2 ≤ i.val := by
         dsimp [b] at hij; split_ifs at hij <;> simp at hij <;> omega
       have hMk_simp : ∀ k : Fin n,
-          M i k = if k.val = i.val - 2 then 1 + Complex.I
+          M i k = if k.val = i.val - 2 then 1 + I
             else if k.val = i.val - 1 then -2
-            else if k.val = i.val then 1 - Complex.I else 0 := by
+            else if k.val = i.val then 1 - I else 0 := by
         intro k; rw [hMk i k hi2, entry_row_diff2 i.val k.val hi2]
       have hsum_seq (g : ℕ → ℂ)
-          (hrec : (1 + Complex.I) * g (i.val - 2) - 2 * g (i.val - 1) + (1 - Complex.I) * g i.val = 0) :
+          (hrec : (1 + I) * g (i.val - 2) - 2 * g (i.val - 1) + (1 - I) * g i.val = 0) :
           ∑ k : Fin n, M i k * g k.val = 0 := by
         let k0 : Fin n := i
         let k1 : Fin n := ⟨i.val - 1, by omega⟩
@@ -340,7 +342,7 @@ private lemma a_closed (n : ℕ) :
     rw [himg, Finset.prod_pair (by decide)] at hdet_prod
     -- Block 1 (i.val >= 2) is lower triangular with diagonal 1 - I
     have hblock1 : (W.toSquareBlock b (1 : Fin 2)).det =
-        (1 - Complex.I) ^ (m + 1) := by
+        (1 - I) ^ (m + 1) := by
       let e1 : Fin (m + 1) ≃ {i : Fin n // b i = (1 : Fin 2)} :=
         { toFun := fun k => ⟨⟨k.val + 2, by omega⟩, by simp [b]⟩
           invFun := fun x => ⟨x.1.val - 2, by
@@ -362,9 +364,9 @@ private lemma a_closed (n : ℕ) :
         dsimp
         rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
       rw [Matrix.det_of_isLowerTriangular B1 hB1_low]
-      have hdiag : ∀ x : Fin (m + 1), B1 x x = 1 - Complex.I := by
+      have hdiag : ∀ x : Fin (m + 1), B1 x x = 1 - I := by
         intro x
-        change W ⟨x.val + 2, by omega⟩ ⟨x.val + 2, by omega⟩ = 1 - Complex.I
+        change W ⟨x.val + 2, by omega⟩ ⟨x.val + 2, by omega⟩ = 1 - I
         rw [hW_colge _ _ (by dsimp; omega), hMk _ _ (by dsimp; omega),
           entry_row_diff2 _ _ (by dsimp; omega)]
         dsimp
@@ -386,10 +388,10 @@ private lemma a_closed (n : ℕ) :
       rfl
     -- Compute the 4 entries of Q = block 0
     have hq00 : W ⟨0, by omega⟩ ⟨0, by omega⟩ =
-        (1 - Complex.I) * seqX 0 +
-          Complex.I * (Complex.I * ((n : ℂ) * ((n : ℂ) + 1) / 2) -
-            ((n : ℂ) * Complex.I ^ (n + 1) - ((n : ℂ) + 1) * Complex.I ^ n + 1) / (Complex.I - 1) ^ 2) /
-          (Complex.I - 1) := by
+        (1 - I) * seqX 0 +
+          I * (I * ((n : ℂ) * ((n : ℂ) + 1) / 2) -
+            ((n : ℂ) * I ^ (n + 1) - ((n : ℂ) + 1) * I ^ n + 1) / (I - 1) ^ 2) /
+          (I - 1) := by
       rw [hW_col0]
       have hsum : ∑ j : Fin n, M ⟨0, by omega⟩ j * seqX j.val =
           ∑ j ∈ Finset.range n, entry 0 j * seqX j := by
@@ -398,21 +400,21 @@ private lemma a_closed (n : ℕ) :
       rw [hsum]
       have hsplit : ∀ j ∈ Finset.range n,
           entry 0 j * seqX j =
-            (if j = 0 then (1 - Complex.I) * seqX 0 else 0) +
-            Complex.I * ((j : ℂ) + 1) * seqX j := by
+            (if j = 0 then (1 - I) * seqX 0 else 0) +
+            I * ((j : ℂ) + 1) * seqX j := by
         intro j _
         rcases j with _ | j
         · simp [entry]; ring
         · simp [entry]
       rw [Finset.sum_congr rfl hsplit, Finset.sum_add_distrib]
-      have h0 : ∑ j ∈ Finset.range n, (if j = 0 then (1 - Complex.I) * seqX 0 else 0) =
-          (1 - Complex.I) * seqX 0 := by
+      have h0 : ∑ j ∈ Finset.range n, (if j = 0 then (1 - I) * seqX 0 else 0) =
+          (1 - I) * seqX 0 := by
         rw [Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr (by omega))]
       rw [h0]
       congr 1
-      have htail : ∑ j ∈ Finset.range n, Complex.I * ((j : ℂ) + 1) * seqX j =
-          Complex.I * (Complex.I * (∑ j ∈ Finset.range n, ((j : ℂ) + 1)) -
-            ∑ j ∈ Finset.range n, ((j : ℂ) + 1) * Complex.I ^ j) / (Complex.I - 1) := by
+      have htail : ∑ j ∈ Finset.range n, I * ((j : ℂ) + 1) * seqX j =
+          I * (I * (∑ j ∈ Finset.range n, ((j : ℂ) + 1)) -
+            ∑ j ∈ Finset.range n, ((j : ℂ) + 1) * I ^ j) / (I - 1) := by
         rw [Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.mul_sum, Finset.sum_div]
         apply Finset.sum_congr rfl
         intro j _
@@ -420,8 +422,8 @@ private lemma a_closed (n : ℕ) :
         ring
       rw [htail, sum_succ_range, sum_succ_mul_I_pow]
     have hq01 : W ⟨0, by omega⟩ ⟨1, by omega⟩ =
-        Complex.I * (((n : ℂ) * Complex.I ^ (n + 1) - ((n : ℂ) + 1) * Complex.I ^ n + 1) / (Complex.I - 1) ^ 2 -
-          (n : ℂ) * ((n : ℂ) + 1) / 2) / (Complex.I - 1) := by
+        I * (((n : ℂ) * I ^ (n + 1) - ((n : ℂ) + 1) * I ^ n + 1) / (I - 1) ^ 2 -
+          (n : ℂ) * ((n : ℂ) + 1) / 2) / (I - 1) := by
       rw [hW_col1]
       have hsum : ∑ j : Fin n, M ⟨0, by omega⟩ j * seqY j.val =
           ∑ j ∈ Finset.range n, entry 0 j * seqY j := by
@@ -429,15 +431,15 @@ private lemma a_closed (n : ℕ) :
         apply Finset.sum_congr rfl; intro j _; rw [hM0]
       rw [hsum]
       have hsplit : ∀ j ∈ Finset.range n,
-          entry 0 j * seqY j = Complex.I * ((j : ℂ) + 1) * seqY j := by
+          entry 0 j * seqY j = I * ((j : ℂ) + 1) * seqY j := by
         intro j _
         rcases j with _ | j
         · simp [seqY_zero]
         · simp [entry]
       rw [Finset.sum_congr rfl hsplit]
-      have htail : ∑ j ∈ Finset.range n, Complex.I * ((j : ℂ) + 1) * seqY j =
-          Complex.I * ((∑ j ∈ Finset.range n, ((j : ℂ) + 1) * Complex.I ^ j) -
-            ∑ j ∈ Finset.range n, ((j : ℂ) + 1)) / (Complex.I - 1) := by
+      have htail : ∑ j ∈ Finset.range n, I * ((j : ℂ) + 1) * seqY j =
+          I * ((∑ j ∈ Finset.range n, ((j : ℂ) + 1) * I ^ j) -
+            ∑ j ∈ Finset.range n, ((j : ℂ) + 1)) / (I - 1) := by
         rw [← Finset.sum_sub_distrib, Finset.mul_sum, Finset.sum_div]
         apply Finset.sum_congr rfl
         intro j _
@@ -445,8 +447,8 @@ private lemma a_closed (n : ℕ) :
         ring
       rw [htail, sum_succ_range, sum_succ_mul_I_pow]
     have hq10 : W ⟨1, by omega⟩ ⟨0, by omega⟩ =
-        (-1 - Complex.I) -
-          Complex.I * (Complex.I * (n : ℂ) - (Complex.I ^ n - 1) / (Complex.I - 1)) / (Complex.I - 1) := by
+        (-1 - I) -
+          I * (I * (n : ℂ) - (I ^ n - 1) / (I - 1)) / (I - 1) := by
       rw [hW_col0]
       have hsum : ∑ j : Fin n, M ⟨1, by omega⟩ j * seqX j.val =
           ∑ j ∈ Finset.range n, (entry 1 j - entry 0 j) * seqX j := by
@@ -455,7 +457,7 @@ private lemma a_closed (n : ℕ) :
       rw [hsum]
       have hsplit : ∀ j ∈ Finset.range n,
           (entry 1 j - entry 0 j) * seqX j =
-            (if j = 0 then (-1 - Complex.I) else 0) + (-Complex.I * seqX j) := by
+            (if j = 0 then (-1 - I) else 0) + (-I * seqX j) := by
         intro j _
         rw [entry_row1_sub]
         rcases j with _ | _ | j
@@ -463,12 +465,12 @@ private lemma a_closed (n : ℕ) :
         · simp [seqX_one]
         · simp
       rw [Finset.sum_congr rfl hsplit, Finset.sum_add_distrib]
-      have h0 : ∑ j ∈ Finset.range n, (if j = 0 then (-1 - Complex.I : ℂ) else 0) =
-          -1 - Complex.I := by
+      have h0 : ∑ j ∈ Finset.range n, (if j = 0 then (-1 - I : ℂ) else 0) =
+          -1 - I := by
         rw [Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr (by omega))]
       rw [h0]
-      have htail : ∑ j ∈ Finset.range n, (-Complex.I * seqX j) =
-          -(Complex.I * (Complex.I * (n : ℂ) - ∑ j ∈ Finset.range n, Complex.I ^ j) / (Complex.I - 1)) := by
+      have htail : ∑ j ∈ Finset.range n, (-I * seqX j) =
+          -(I * (I * (n : ℂ) - ∑ j ∈ Finset.range n, I ^ j) / (I - 1)) := by
         have hn_sum : (n : ℂ) = ∑ _j ∈ Finset.range n, (1 : ℂ) := by simp
         rw [hn_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.mul_sum, Finset.sum_div,
           ← Finset.sum_neg_distrib]
@@ -479,8 +481,8 @@ private lemma a_closed (n : ℕ) :
       rw [htail, sum_I_pow]
       ring
     have hq11 : W ⟨1, by omega⟩ ⟨1, by omega⟩ =
-        (1 - Complex.I) -
-          Complex.I * ((Complex.I ^ n - 1) / (Complex.I - 1) - (n : ℂ)) / (Complex.I - 1) := by
+        (1 - I) -
+          I * ((I ^ n - 1) / (I - 1) - (n : ℂ)) / (I - 1) := by
       rw [hW_col1]
       have hsum : ∑ j : Fin n, M ⟨1, by omega⟩ j * seqY j.val =
           ∑ j ∈ Finset.range n, (entry 1 j - entry 0 j) * seqY j := by
@@ -489,7 +491,7 @@ private lemma a_closed (n : ℕ) :
       rw [hsum]
       have hsplit : ∀ j ∈ Finset.range n,
           (entry 1 j - entry 0 j) * seqY j =
-            (if j = 1 then (1 - Complex.I) else 0) + (-Complex.I * seqY j) := by
+            (if j = 1 then (1 - I) else 0) + (-I * seqY j) := by
         intro j _
         rw [entry_row1_sub]
         rcases j with _ | _ | j
@@ -497,12 +499,12 @@ private lemma a_closed (n : ℕ) :
         · simp [seqY_one]; ring
         · simp
       rw [Finset.sum_congr rfl hsplit, Finset.sum_add_distrib]
-      have h1 : ∑ j ∈ Finset.range n, (if j = 1 then (1 - Complex.I : ℂ) else 0) =
-          1 - Complex.I := by
+      have h1 : ∑ j ∈ Finset.range n, (if j = 1 then (1 - I : ℂ) else 0) =
+          1 - I := by
         rw [Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr (by omega))]
       rw [h1]
-      have htail : ∑ j ∈ Finset.range n, (-Complex.I * seqY j) =
-          -(Complex.I * ((∑ j ∈ Finset.range n, Complex.I ^ j) - (n : ℂ)) / (Complex.I - 1)) := by
+      have htail : ∑ j ∈ Finset.range n, (-I * seqY j) =
+          -(I * ((∑ j ∈ Finset.range n, I ^ j) - (n : ℂ)) / (I - 1)) := by
         have hn_sum : (n : ℂ) = ∑ _j ∈ Finset.range n, (1 : ℂ) := by simp
         rw [hn_sum, ← Finset.sum_sub_distrib, Finset.mul_sum, Finset.sum_div,
           ← Finset.sum_neg_distrib]
@@ -514,26 +516,26 @@ private lemma a_closed (n : ℕ) :
       ring
     rw [← hW_det, hdet_prod, hblock0, hblock1, hq00, hq01, hq10, hq11, seqX_zero]
     -- Final algebraic identity in ℂ using I^2 = -1 and (1+I)^n = I^n * (1-I)^n
-    have hpow_rel : (1 + Complex.I) ^ n = Complex.I ^ n * (1 - Complex.I) ^ n := by
+    have hpow_rel : (1 + I) ^ n = I ^ n * (1 - I) ^ n := by
       rw [← mul_pow]
       congr 1
-      have hI : Complex.I ^ 2 = -1 := Complex.I_sq
+      have hI : I ^ 2 = -1 := I_sq
       linear_combination hI
-    have hpow_m : (1 - Complex.I) ^ n = (1 - Complex.I) ^ 2 * (1 - Complex.I) ^ (m + 1) := by
+    have hpow_m : (1 - I) ^ n = (1 - I) ^ 2 * (1 - I) ^ (m + 1) := by
       rw [hn_def, show m + 3 = 2 + (m + 1) by omega, pow_add]
-    have hIpow : Complex.I ^ (n + 1) = Complex.I ^ n * Complex.I := pow_succ Complex.I n
+    have hIpow : I ^ (n + 1) = I ^ n * I := pow_succ I n
     rw [hpow_rel, hpow_m, hIpow]
-    have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
+    have hI2 : I ^ 2 = -1 := I_sq
     field_simp [I_sub_one_ne]
     ring_nf
-    have hI3 : Complex.I ^ 3 = -Complex.I := by linear_combination Complex.I * hI2
-    have hI4 : Complex.I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI2]; norm_num
-    have hI5 : Complex.I ^ 5 = Complex.I := by linear_combination Complex.I * hI4
-    have hI6 : Complex.I ^ 6 = -1 := by rw [show (6 : ℕ) = 2 + 4 by rfl, pow_add, hI2, hI4]; ring
-    have hI7 : Complex.I ^ 7 = -Complex.I := by linear_combination Complex.I * hI6
-    have hI8 : Complex.I ^ 8 = 1 := by rw [show (8 : ℕ) = 4 + 4 by rfl, pow_add, hI4]; norm_num
-    have hI9 : Complex.I ^ 9 = Complex.I := by linear_combination Complex.I * hI8
-    have hI10 : Complex.I ^ 10 = -1 := by rw [show (10 : ℕ) = 2 + 8 by rfl, pow_add, hI2, hI8]; ring
+    have hI3 : I ^ 3 = -I := by linear_combination I * hI2
+    have hI4 : I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI2]; norm_num
+    have hI5 : I ^ 5 = I := by linear_combination I * hI4
+    have hI6 : I ^ 6 = -1 := by rw [show (6 : ℕ) = 2 + 4 by rfl, pow_add, hI2, hI4]; ring
+    have hI7 : I ^ 7 = -I := by linear_combination I * hI6
+    have hI8 : I ^ 8 = 1 := by rw [show (8 : ℕ) = 4 + 4 by rfl, pow_add, hI4]; norm_num
+    have hI9 : I ^ 9 = I := by linear_combination I * hI8
+    have hI10 : I ^ 10 = -1 := by rw [show (10 : ℕ) = 2 + 8 by rfl, pow_add, hI2, hI8]; ring
     simp only [hI10, hI9, hI8, hI7, hI6, hI5, hI4, hI3, hI2]
     ring
 
@@ -551,40 +553,40 @@ private lemma a_rec (n : ℕ) (hn : 5 < n) :
   simp only [a_closed]
   push_cast
   simp only [pow_add]
-  have hI : Complex.I ^ 2 = -1 := Complex.I_sq
+  have hI : I ^ 2 = -1 := I_sq
   ring_nf
-  have hI3 : Complex.I ^ 3 = -Complex.I := by linear_combination Complex.I * hI
-  have hI4 : Complex.I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI]; norm_num
-  have hI5 : Complex.I ^ 5 = Complex.I := by linear_combination Complex.I * hI4
-  have hI6 : Complex.I ^ 6 = -1 := by rw [show (6 : ℕ) = 2 + 4 by rfl, pow_add, hI, hI4]; ring
-  have hI7 : Complex.I ^ 7 = -Complex.I := by linear_combination Complex.I * hI6
+  have hI3 : I ^ 3 = -I := by linear_combination I * hI
+  have hI4 : I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI]; norm_num
+  have hI5 : I ^ 5 = I := by linear_combination I * hI4
+  have hI6 : I ^ 6 = -1 := by rw [show (6 : ℕ) = 2 + 4 by rfl, pow_add, hI, hI4]; ring
+  have hI7 : I ^ 7 = -I := by linear_combination I * hI6
   rw [hI7, hI6, hI5, hI4, hI3, hI]
   ring
 
 private lemma coeff_exp_cos (n : ℕ) :
     PowerSeries.coeff n (PowerSeries.exp ℂ * PowerSeries.cos ℂ) =
-      ((1 + Complex.I) ^ n + (1 - Complex.I) ^ n) / (2 * (n.factorial : ℂ)) := by
+      ((1 + I) ^ n + (1 - I) ^ n) / (2 * (n.factorial : ℂ)) := by
   rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   have hterm : ∀ k ∈ Finset.range (n + 1),
       PowerSeries.coeff k (PowerSeries.exp ℂ) * PowerSeries.coeff (n - k) (PowerSeries.cos ℂ) =
-      (n.choose k : ℂ) * ((Complex.I ^ (n - k) + (-Complex.I) ^ (n - k)) / 2) / (n.factorial : ℂ) := by
+      (n.choose k : ℂ) * ((I ^ (n - k) + (-I) ^ (n - k)) / 2) / (n.factorial : ℂ) := by
     intro k hk
     have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
     rw [PowerSeries.coeff_exp, PowerSeries.cos, PowerSeries.coeff_mk]
     simp only [map_div₀, map_one, map_natCast, map_pow, map_neg]
     have hcos_id :
         (if Even (n - k) then (-1 : ℂ) ^ ((n - k) / 2) / ((n - k).factorial : ℂ) else 0) =
-        ((Complex.I ^ (n - k) + (-Complex.I) ^ (n - k)) / 2) / ((n - k).factorial : ℂ) := by
+        ((I ^ (n - k) + (-I) ^ (n - k)) / 2) / ((n - k).factorial : ℂ) := by
       rcases Nat.even_or_odd (n - k) with ⟨r, hr⟩ | ⟨r, hr⟩
       · rw [if_pos ⟨r, hr⟩, show n - k = 2 * r by omega, show 2 * r / 2 = r by omega]
         rw [pow_mul, pow_mul]
-        have h1 : Complex.I ^ 2 = -1 := Complex.I_sq
-        have h2 : (-Complex.I) ^ 2 = -1 := by rw [neg_sq]; exact Complex.I_sq
+        have h1 : I ^ 2 = -1 := I_sq
+        have h2 : (-I) ^ 2 = -1 := by rw [neg_sq]; exact I_sq
         rw [h1, h2]
         ring
       · rw [if_neg (by rintro ⟨t, ht⟩; omega), hr, pow_add, pow_add, pow_mul, pow_mul]
-        have h1 : Complex.I ^ 2 = -1 := Complex.I_sq
-        have h2 : (-Complex.I) ^ 2 = -1 := by rw [neg_sq]; exact Complex.I_sq
+        have h1 : I ^ 2 = -1 := I_sq
+        have h2 : (-I) ^ 2 = -1 := by rw [neg_sq]; exact I_sq
         rw [h1, h2]
         ring
     rw [hcos_id]
@@ -595,15 +597,15 @@ private lemma coeff_exp_cos (n : ℕ) :
     have hfnk : ((n - k).factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero (n - k)
     have hfn : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
     field_simp [hfk, hfnk, hfn]
-    linear_combination -((Complex.I ^ (n - k) + (-Complex.I) ^ (n - k)) * hch_c)
+    linear_combination -((I ^ (n - k) + (-I) ^ (n - k)) * hch_c)
   rw [Finset.sum_congr rfl hterm, ← Finset.sum_div]
   have hsum :
-      ∑ k ∈ Finset.range (n + 1), (n.choose k : ℂ) * ((Complex.I ^ (n - k) + (-Complex.I) ^ (n - k)) / 2) =
-      ((1 + Complex.I) ^ n + (1 - Complex.I) ^ n) / 2 := by
-    have h1 := add_pow (1 : ℂ) Complex.I n
-    have h2 := add_pow (1 : ℂ) (-Complex.I) n
+      ∑ k ∈ Finset.range (n + 1), (n.choose k : ℂ) * ((I ^ (n - k) + (-I) ^ (n - k)) / 2) =
+      ((1 + I) ^ n + (1 - I) ^ n) / 2 := by
+    have h1 := add_pow (1 : ℂ) I n
+    have h2 := add_pow (1 : ℂ) (-I) n
     simp only [one_pow, one_mul] at h1 h2
-    rw [show (1 - Complex.I : ℂ) = 1 + (-Complex.I) by ring, h1, h2, ← Finset.sum_add_distrib,
+    rw [show (1 - I : ℂ) = 1 + (-I) by ring, h1, h2, ← Finset.sum_add_distrib,
       Finset.sum_div]
     apply Finset.sum_congr rfl
     intro k _
@@ -613,30 +615,30 @@ private lemma coeff_exp_cos (n : ℕ) :
 
 private lemma coeff_exp_sin (n : ℕ) :
     PowerSeries.coeff n (PowerSeries.exp ℂ * PowerSeries.sin ℂ) =
-      ((1 + Complex.I) ^ n - (1 - Complex.I) ^ n) / (2 * Complex.I * (n.factorial : ℂ)) := by
+      ((1 + I) ^ n - (1 - I) ^ n) / (2 * I * (n.factorial : ℂ)) := by
   rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   have hterm : ∀ k ∈ Finset.range (n + 1),
       PowerSeries.coeff k (PowerSeries.exp ℂ) * PowerSeries.coeff (n - k) (PowerSeries.sin ℂ) =
-      (n.choose k : ℂ) * ((Complex.I ^ (n - k) - (-Complex.I) ^ (n - k)) / (2 * Complex.I)) / (n.factorial : ℂ) := by
+      (n.choose k : ℂ) * ((I ^ (n - k) - (-I) ^ (n - k)) / (2 * I)) / (n.factorial : ℂ) := by
     intro k hk
     have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
     rw [PowerSeries.coeff_exp, PowerSeries.sin, PowerSeries.coeff_mk]
     simp only [map_div₀, map_one, map_natCast, map_pow, map_neg]
     have hsin_id :
         (if Even (n - k) then 0 else (-1 : ℂ) ^ ((n - k) / 2) / ((n - k).factorial : ℂ)) =
-        ((Complex.I ^ (n - k) - (-Complex.I) ^ (n - k)) / (2 * Complex.I)) / ((n - k).factorial : ℂ) := by
+        ((I ^ (n - k) - (-I) ^ (n - k)) / (2 * I)) / ((n - k).factorial : ℂ) := by
       rcases Nat.even_or_odd (n - k) with ⟨r, hr⟩ | ⟨r, hr⟩
       · rw [if_pos ⟨r, hr⟩, show n - k = 2 * r by omega, pow_mul, pow_mul]
-        have h1 : Complex.I ^ 2 = -1 := Complex.I_sq
-        have h2 : (-Complex.I) ^ 2 = -1 := by rw [neg_sq]; exact Complex.I_sq
+        have h1 : I ^ 2 = -1 := I_sq
+        have h2 : (-I) ^ 2 = -1 := by rw [neg_sq]; exact I_sq
         rw [h1, h2]
         ring
       · rw [if_neg (by rintro ⟨t, ht⟩; omega), hr, show (2 * r + 1) / 2 = r by omega,
           pow_add, pow_add, pow_mul, pow_mul]
-        have h1 : Complex.I ^ 2 = -1 := Complex.I_sq
-        have h2 : (-Complex.I) ^ 2 = -1 := by rw [neg_sq]; exact Complex.I_sq
+        have h1 : I ^ 2 = -1 := I_sq
+        have h2 : (-I) ^ 2 = -1 := by rw [neg_sq]; exact I_sq
         rw [h1, h2]
-        field_simp [Complex.I_ne_zero]
+        field_simp [I_ne_zero]
         ring
     rw [hsin_id]
     have hch := Nat.choose_mul_factorial_mul_factorial hkn
@@ -645,17 +647,17 @@ private lemma coeff_exp_sin (n : ℕ) :
     have hfk : (k.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
     have hfnk : ((n - k).factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero (n - k)
     have hfn : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-    field_simp [hfk, hfnk, hfn, Complex.I_ne_zero]
-    linear_combination -((Complex.I ^ (n - k) - (-Complex.I) ^ (n - k)) * hch_c)
+    field_simp [hfk, hfnk, hfn, I_ne_zero]
+    linear_combination -((I ^ (n - k) - (-I) ^ (n - k)) * hch_c)
   rw [Finset.sum_congr rfl hterm, ← Finset.sum_div]
   have hsum :
       ∑ k ∈ Finset.range (n + 1),
-        (n.choose k : ℂ) * ((Complex.I ^ (n - k) - (-Complex.I) ^ (n - k)) / (2 * Complex.I)) =
-      ((1 + Complex.I) ^ n - (1 - Complex.I) ^ n) / (2 * Complex.I) := by
-    have h1 := add_pow (1 : ℂ) Complex.I n
-    have h2 := add_pow (1 : ℂ) (-Complex.I) n
+        (n.choose k : ℂ) * ((I ^ (n - k) - (-I) ^ (n - k)) / (2 * I)) =
+      ((1 + I) ^ n - (1 - I) ^ n) / (2 * I) := by
+    have h1 := add_pow (1 : ℂ) I n
+    have h2 := add_pow (1 : ℂ) (-I) n
     simp only [one_pow, one_mul] at h1 h2
-    rw [show (1 - Complex.I : ℂ) = 1 + (-Complex.I) by ring, h1, h2, ← Finset.sum_sub_distrib,
+    rw [show (1 - I : ℂ) = 1 + (-I) by ring, h1, h2, ← Finset.sum_sub_distrib,
       Finset.sum_div]
     apply Finset.sum_congr rfl
     intro k _
@@ -701,28 +703,28 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a359559.main := by
         have hr := a_rec n (by omega)
         linear_combination hr
       · have ha0 : a 0 = 1 := by rw [a_closed]; ring
-        have ha1 : a 1 = 1 := by rw [a_closed]; ring_nf; rw [Complex.I_sq]; norm_num
-        have ha2 : a 2 = -3 := by rw [a_closed]; ring_nf; rw [Complex.I_sq]; norm_num
+        have ha1 : a 1 = 1 := by rw [a_closed]; ring_nf; rw [I_sq]; norm_num
+        have ha2 : a 2 = -3 := by rw [a_closed]; ring_nf; rw [I_sq]; norm_num
         have ha3 : a 3 = -16 := by
           rw [a_closed]; ring_nf
-          have hI : Complex.I ^ 2 = -1 := Complex.I_sq
-          have hI3 : Complex.I ^ 3 = -Complex.I := by linear_combination Complex.I * hI
-          have hI4 : Complex.I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI]; norm_num
+          have hI : I ^ 2 = -1 := I_sq
+          have hI3 : I ^ 3 = -I := by linear_combination I * hI
+          have hI4 : I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI]; norm_num
           simp only [hI4, hI3, hI]; norm_num
         have ha4 : a 4 = -36 := by
           rw [a_closed]; ring_nf
-          have hI : Complex.I ^ 2 = -1 := Complex.I_sq
-          have hI3 : Complex.I ^ 3 = -Complex.I := by linear_combination Complex.I * hI
-          have hI4 : Complex.I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI]; norm_num
-          have hI5 : Complex.I ^ 5 = Complex.I := by linear_combination Complex.I * hI4
+          have hI : I ^ 2 = -1 := I_sq
+          have hI3 : I ^ 3 = -I := by linear_combination I * hI
+          have hI4 : I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI]; norm_num
+          have hI5 : I ^ 5 = I := by linear_combination I * hI4
           simp only [hI5, hI4, hI3, hI]; norm_num
         have ha5 : a 5 = -40 := by
           rw [a_closed]; ring_nf
-          have hI : Complex.I ^ 2 = -1 := Complex.I_sq
-          have hI3 : Complex.I ^ 3 = -Complex.I := by linear_combination Complex.I * hI
-          have hI4 : Complex.I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI]; norm_num
-          have hI5 : Complex.I ^ 5 = Complex.I := by linear_combination Complex.I * hI4
-          have hI6 : Complex.I ^ 6 = -1 := by rw [show (6 : ℕ) = 2 + 4 by rfl, pow_add, hI, hI4]; ring
+          have hI : I ^ 2 = -1 := I_sq
+          have hI3 : I ^ 3 = -I := by linear_combination I * hI
+          have hI4 : I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI]; norm_num
+          have hI5 : I ^ 5 = I := by linear_combination I * hI4
+          have hI6 : I ^ 6 = -1 := by rw [show (6 : ℕ) = 2 + 4 by rfl, pow_add, hI, hI4]; ring
           simp only [hI6, hI5, hI4, hI3, hI]; norm_num
         interval_cases n <;> simp [coeff_one, ha0, ha1, ha2, ha3, ha4, ha5] <;> norm_num
     rw [← hmul, mul_assoc, PowerSeries.mul_inv_cancel D (by rw [hD0]; exact one_ne_zero), mul_one]
@@ -746,9 +748,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a359559.main := by
     · simp [a_closed, coeff_exp_cos, coeff_exp_sin]; ring
     · simp only [Nat.reduceLeDiff, ↓reduceIte, Nat.sub_self, Nat.cast_one,
         coeff_exp_cos, coeff_exp_sin, a_closed, Nat.factorial_zero, pow_zero, mul_one]
-      have hI : Complex.I ^ 2 = -1 := Complex.I_sq
-      have hI3 : Complex.I ^ 3 = -Complex.I := by linear_combination Complex.I * hI
-      field_simp [Complex.I_ne_zero]
+      have hI : I ^ 2 = -1 := I_sq
+      have hI3 : I ^ 3 = -I := by linear_combination I * hI
+      field_simp [I_ne_zero]
       ring_nf
       simp only [hI3, hI]
       ring
@@ -770,20 +772,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a359559.main := by
       have hfm : (m.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero m
       have hm1 : ((m + 1 : ℕ) : ℂ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero m
       have hm2 : ((m + 2 : ℕ) : ℂ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (m + 1)
-      have hp1 : (1 + Complex.I) ^ n = (1 + Complex.I) ^ 2 * (1 + Complex.I) ^ m := by
-        change (1 + Complex.I) ^ (m + 2) = _; rw [pow_add]; ring
-      have hp2 : (1 - Complex.I) ^ n = (1 - Complex.I) ^ 2 * (1 - Complex.I) ^ m := by
-        change (1 - Complex.I) ^ (m + 2) = _; rw [pow_add]; ring
-      have hp1' : (1 + Complex.I) ^ (m + 1) = (1 + Complex.I) * (1 + Complex.I) ^ m := by
+      have hp1 : (1 + I) ^ n = (1 + I) ^ 2 * (1 + I) ^ m := by
+        change (1 + I) ^ (m + 2) = _; rw [pow_add]; ring
+      have hp2 : (1 - I) ^ n = (1 - I) ^ 2 * (1 - I) ^ m := by
+        change (1 - I) ^ (m + 2) = _; rw [pow_add]; ring
+      have hp1' : (1 + I) ^ (m + 1) = (1 + I) * (1 + I) ^ m := by
         rw [pow_succ]; ring
-      have hp2' : (1 - Complex.I) ^ (m + 1) = (1 - Complex.I) * (1 - Complex.I) ^ m := by
+      have hp2' : (1 - I) ^ (m + 1) = (1 - I) * (1 - I) ^ m := by
         rw [pow_succ]; ring
       rw [hfn, hfn1, hp1, hp2, hp1', hp2']
-      have hI : Complex.I ^ 2 = -1 := Complex.I_sq
-      field_simp [hfm, hm1, hm2, Complex.I_ne_zero]
+      have hI : I ^ 2 = -1 := I_sq
+      field_simp [hfm, hm1, hm2, I_ne_zero]
       push_cast [hn_def]
       ring_nf
-      have hI3 : Complex.I ^ 3 = -Complex.I := by linear_combination Complex.I * hI
-      have hI4 : Complex.I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI]; norm_num
+      have hI3 : I ^ 3 = -I := by linear_combination I * hI
+      have hI4 : I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hI]; norm_num
       simp only [hI4, hI3, hI]
       ring

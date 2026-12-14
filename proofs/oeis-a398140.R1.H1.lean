@@ -1,111 +1,31 @@
 import OMAReductions.R_oeis_a398140_R1
-import Mathlib
 
-namespace PtestCore
+-- Step oeis-a398140.R1.H1: hypothesis H1 of reduction oeis-a398140.R1
+-- Credit: @Stewasev
+-- For each m in [64, 200], a table gives a prime p dividing m(m+1)(m+2)(m+3) and a smaller
+-- prime q that does not divide it, so PC fails. The kernel checks the table.
 
-def go (n : ℕ) : ℕ → ℕ → Bool
-  | _, 0 => true
-  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
+namespace OMA.A398140H1
 
-lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
-    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
-  intro f
-  induction f with
-  | zero =>
-    intro d hd h
-    simp only [Nat.add_zero] at h
-    simp only [go, true_iff]
-    intro m hm hmm
-    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-    omega
-  | succ f ih =>
-    intro d hd h
-    simp only [go]
-    by_cases h1 : n < d*d
-    · simp only [h1, if_true, true_iff]
-      intro m hm hmm
-      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-      omega
-    · simp only [h1, if_false]
-      by_cases h2 : n % d = 0
-      · simp only [h2, if_true]
-        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
-        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
-      · simp only [h2, if_false]
-        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
-        constructor
-        · intro H m hm hmm
-          rcases Nat.eq_or_lt_of_le hm with e | e
-          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
-          · exact H m e hmm
-        · intro H m hm hmm
-          exact H m (by omega) hmm
+def tbl : List (ℕ × ℕ × ℕ) := [(64, 67, 7), (65, 67, 7), (66, 67, 5), (67, 67, 11), (68, 71, 11), (69, 71, 11), (70, 73, 11), (71, 73, 5), (72, 73, 7), (73, 73, 7), (74, 37, 13), (75, 19, 17), (76, 79, 5), (77, 79, 17), (78, 79, 7), (79, 79, 7), (80, 83, 7), (81, 83, 5), (82, 83, 11), (83, 83, 11), (84, 43, 11), (85, 43, 7), (86, 89, 5), (87, 89, 7), (88, 89, 17), (89, 89, 11), (90, 31, 11), (91, 47, 5), (92, 47, 7), (93, 47, 7), (94, 97, 7), (95, 97, 11), (96, 97, 5), (97, 97, 13), (98, 101, 13), (99, 101, 7), (100, 103, 7), (101, 103, 5), (102, 103, 11), (103, 103, 11), (104, 107, 11), (105, 107, 11), (106, 109, 5), (107, 109, 7), (108, 109, 7), (109, 109, 13), (110, 113, 13), (111, 113, 5), (112, 113, 11), (113, 113, 7), (114, 29, 7), (115, 59, 7), (116, 59, 5), (117, 59, 11), (118, 59, 13), (119, 61, 13), (120, 61, 7), (121, 61, 5), (122, 61, 7), (123, 41, 11), (124, 127, 11), (125, 127, 11), (126, 127, 5), (127, 127, 7), (128, 131, 7), (129, 131, 7), (130, 131, 17), (131, 131, 5), (132, 67, 13), (133, 67, 11), (134, 137, 7), (135, 137, 7), (136, 139, 5), (137, 139, 11), (138, 139, 11), (139, 139, 11), (140, 71, 17), (141, 71, 5), (142, 71, 7), (143, 73, 7), (144, 73, 11), (145, 73, 11), (146, 149, 5), (147, 149, 11), (148, 151, 7), (149, 151, 7), (150, 151, 7), (151, 151, 5), (152, 31, 13), (153, 31, 19), (154, 157, 17), (155, 157, 7), (156, 157, 5), (157, 157, 7), (158, 79, 11), (159, 53, 11), (160, 163, 11), (161, 163, 5), (162, 163, 7), (163, 163, 7), (164, 167, 7), (165, 167, 13), (166, 167, 5), (167, 167, 11), (168, 19, 11), (169, 43, 7), (170, 173, 7), (171, 173, 5), (172, 173, 11), (173, 173, 13), (174, 59, 13), (175, 89, 13), (176, 179, 5), (177, 179, 7), (178, 181, 7), (179, 181, 11), (180, 181, 11), (181, 181, 5), (182, 61, 11), (183, 61, 7), (184, 37, 7), (185, 47, 7), (186, 47, 5), (187, 47, 13), (188, 191, 11), (189, 191, 11), (190, 193, 7), (191, 193, 5), (192, 193, 7), (193, 193, 11), (194, 197, 11), (195, 197, 17), (196, 199, 5), (197, 199, 7), (198, 199, 7), (199, 199, 7), (200, 101, 11)]
 
-def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
+def wit (m : ℕ) : ℕ × ℕ :=
+  match tbl.find? (fun t => t.1 == m) with
+  | some t => t.2
+  | none => (0, 0)
 
-lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
-    go_spec n n 2 (by norm_num) (by nlinarith)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+theorem wit_ok : ∀ m ∈ Finset.Icc 64 200,
+    (wit m).1.Prime ∧ (wit m).2.Prime ∧ (wit m).2 < (wit m).1 ∧
+      (wit m).1 ∣ m * (m + 1) * (m + 2) * (m + 3) ∧
+      ¬ (wit m).2 ∣ m * (m + 1) * (m + 2) * (m + 3) := by
+  decide +kernel
 
-end PtestCore
+end OMA.A398140H1
 
-namespace OMAFaddatA398140
-
-open PtestCore OMA.S_oeis_a398140
-
-def good (m : ℕ) : List ℕ → Bool
-  | [p, q] => ptest p && ptest q && decide (q < p) &&
-      (m * (m + 1) * (m + 2) * (m + 3) % p == 0) && (m * (m + 1) * (m + 2) * (m + 3) % q != 0)
-  | _ => false
-
-theorem good_sound (m : ℕ) (w : List ℕ) (h : good m w = true) : ¬ PC (m * (m + 1) * (m + 2) * (m + 3)) := by
-  match w, h with
-  | [p, q], h =>
-    simp only [good, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, bne_iff_ne, ne_eq] at h
-    obtain ⟨⟨⟨⟨hp, hq⟩, hlt⟩, hd⟩, hnd⟩ := h
-    intro hpc
-    exact hnd (Nat.mod_eq_zero_of_dvd (hpc p q ((ptest_iff p).mp hp) ((ptest_iff q).mp hq) hlt
-      (Nat.dvd_of_mod_eq_zero hd)))
-
-set_option maxRecDepth 100000 in
-def W : List (List ℕ) := [[11,7], [11,7], [11,5], [17,11], [17,11], [23,11], [71,11], [37,5], [37,7], [19,7], [19,13], [19,17], [7,5], [79,17], [13,7], [41,7], [41,7], [7,5], [17,11], [17,11], [17,11], [11,7], [11,5], [11,7], [89,17], [13,11], [13,11], [7,5], [19,7], [19,7], [19,7], [19,11], [7,5], [97,13], [101,13], [11,7], [17,7], [13,5], [13,11], [13,11], [13,11], [53,11], [53,5], [11,7], [11,7], [37,13], [37,13], [7,5], [19,11], [19,7], [13,7], [13,7], [7,5], [13,11], [17,13], [17,13], [11,7], [11,5], [31,7], [31,11], [31,11], [127,11], [7,5], [13,7], [13,7], [11,7], [19,17], [7,5], [19,13], [17,11], [17,7], [17,7], [17,5], [23,11], [23,11], [47,11], [47,17], [11,5], [11,7], [11,7], [29,11], [29,11], [7,5], [37,11], [37,7], [19,7], [17,7], [7,5], [17,13], [31,19], [31,17], [13,7], [13,5], [53,7], [23,11], [23,11], [23,11], [7,5], [11,7], [11,7], [11,7], [83,13], [7,5], [13,11], [13,11], [13,7], [17,7], [19,5], [29,11], [29,13], [29,13], [59,13], [11,5], [59,7], [89,7], [13,11], [13,11], [7,5], [13,11], [23,7], [11,7], [11,7], [7,5], [17,13], [19,11], [19,11], [19,7], [97,5], [13,7], [13,11], [13,11], [197,17], [7,5], [11,7], [11,7], [67,7], [29,11]]
-
-def checkList : ℕ → List (List ℕ) → Bool
-  | _, [] => true
-  | n, x :: xs => good n x && checkList (n + 1) xs
-
-theorem checkList_sound : ∀ (l : List (List ℕ)) (n : ℕ), checkList n l = true →
-    ∀ i, i < l.length → ∃ x, good (n + i) x = true := by
-  intro l
-  induction l with
-  | nil => intro n _ i hi; simp at hi
-  | cons x xs ih =>
-    intro n h i hi
-    simp only [checkList, Bool.and_eq_true] at h
-    cases i with
-    | zero => exact ⟨x, by simpa using h.1⟩
-    | succ i =>
-      obtain ⟨y, hy⟩ := ih (n + 1) h.2 i (by simpa using hi)
-      exact ⟨y, by rw [show n + (i + 1) = n + 1 + i by omega]; exact hy⟩
-
-set_option maxRecDepth 100000 in
-theorem W_len : W.length = 137 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem W_ok : checkList 64 W = true := by decide +kernel
-
-end OMAFaddatA398140
-
-open OMAFaddatA398140 in
 theorem OMA.solution : OMA.R_oeis_a398140_R1.H1 := by
-  intro m h1 h0 hpc
-  by_contra hm
-  obtain ⟨w, hw⟩ := checkList_sound W 64 W_ok (m - 64) (by rw [W_len]; omega)
-  rw [show 64 + (m - 64) = m by omega] at hw
-  exact good_sound m w hw hpc
+  intro m hm _ hpc
+  by_contra h
+  push_neg at h
+  obtain ⟨hp, hq, hlt, hdvd, hndvd⟩ :=
+    OMA.A398140H1.wit_ok m (Finset.mem_Icc.mpr ⟨h, hm⟩)
+  exact hndvd (hpc _ _ hp hq hlt hdvd)

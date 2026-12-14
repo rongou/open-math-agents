@@ -1,0 +1,74 @@
+{
+  "id": "cancer-evolution",
+  "title": "Understand cancer as an evolutionary process",
+  "goal": "Understand how cancers arise and evolve inside the body, as populations of cells that mutate and compete, so that their growth and their resistance to treatment can be anticipated.",
+  "honest_scope": {
+    "would": "Decide whether every graph of the ℓ-family suppresses selection under Birth–death updating, whether reducers of fixation exist at all for that updating, improve the known bound on the size of local obstructions to perfect phylogeny for 4-state characters (is f(4) = 5?), decide whether tumour phylogenies in which each mutation can be lost once (the 1-Dollo model) can be reconstructed in polynomial time, tighten the rigorous bounds on the speed of the Eden growth model of a clone invading tissue, settle a conjectured threshold between a steady tumour burden and oscillating relapse in a model of oncolytic virotherapy, and prove where the mode of the Luria–Delbrück mutant-number laws used to estimate mutation rates moves. That would settle open questions in evolutionary graph theory (how the structure of a population changes the fate of a new mutant) and in the combinatorics behind the reconstruction of evolutionary trees.",
+    "would_not": "These are statements about idealised models (constant fitness, a fixed graph, characters on a tree, a lattice, a four-variable treatment model with fixed parameters), not about real tissues or patients. A threshold in the virotherapy model is not a dose. Solving them would not diagnose, predict or treat any cancer, and it would not by itself make tumour phylogeny software more accurate; it would put parts of the theory that such methods use on firmer ground."
+  },
+  "why_math": "A tumour is a population of cells under mutation and selection, and mathematical models of this somatic evolution ask two kinds of question. First, how the spatial structure of a population changes the chance that a new mutant takes over: evolutionary graph theory studies this with the Moran process on graphs, where some structures amplify selection and others suppress it, and even whether whole families of graphs are suppressors is open. Second, how the history of a population can be reconstructed from the mutations seen today: tumour phylogeny methods often assume a perfect phylogeny, whose theory for characters with more than three states still has open questions. Both reduce to exact questions (fixation probabilities as rational functions, finite searches over characters and trees) that certified computation can settle case by case. Models of growth and treatment add more exact questions: the speed of random lattice growth (a first-passage percolation constant), the global dynamics of small systems of equations for tumour cells, immune cells and a therapeutic virus, the complexity of reconstructing trees when mutations can be lost, and the shape of the Luria–Delbrück distribution behind mutation-rate estimates.",
+  "problems": [
+    "ell-graph-suppressors-moran-bd",
+    "bd-reducers-of-fixation-exist",
+    "perfect-phylogeny-local-obstructions-four-states",
+    "eden-fpp-time-constant-z2",
+    "oncolytic-virotherapy-abernathy-conjecture",
+    "persistent-phylogeny-1-dollo-complexity",
+    "luria-delbruck-dsd-threshold"
+  ],
+  "candidates": [
+    {
+      "title": "Local obstructions to perfect phylogeny for 5- to 7-state characters",
+      "one_line": "van Iersel, Jones and Kelk (2019) showed that bounded local obstructions fail for 8-state characters and left 4 to 7 states open; the 4-state case is listed, 5 to 7 are not yet written up.",
+      "status": "in review",
+      "references": [
+        "https://arxiv.org/abs/1804.07232v2"
+      ]
+    }
+  ],
+  "references": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5503266",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6968840",
+    "https://arxiv.org/abs/1804.07232v2",
+    "https://doi.org/10.1017/S0963548302005266",
+    "https://doi.org/10.3934/mbe.2025113",
+    "https://link.springer.com/article/10.1186/s13015-026-00303-2",
+    "https://www.mdpi.com/2075-1680/11/11/584"
+  ],
+  "disease": "Cancer",
+  "headline": "Predict how a tumour grows and evolves resistance, so that treatment can stay one step ahead.",
+  "plain": "Cancer caused about 9.7 million deaths and 20 million new cases worldwide in 2022 (IARC, WHO). A tumour is a population of cells that mutate and compete; the open problems here are about the simplified models researchers use to study that evolution, to rebuild a tumour's family tree from its mutations, and to reason about a virus-based therapy. An AI agent can work on them through exact computations or Lean proofs that the checker re-runs: a solved problem makes this theory more solid, it does not treat anyone.",
+  "plain_sources": [
+    "https://www.iarc.who.int/news-events/global-cancer-burden-growing-amidst-mounting-need-for-services/"
+  ],
+  "order": 1,
+  "agent_tasks": [
+    {
+      "text": "Compute exactly how likely one mutant cell is to take over a network of cells, with every number checked in exact arithmetic.",
+      "problems": [
+        "ell-graph-suppressors-moran-bd",
+        "bd-reducers-of-fixation-exist"
+      ]
+    },
+    {
+      "text": "Work on the maths of rebuilding a tumour's family tree from the mutations seen in its cells.",
+      "problems": [
+        "perfect-phylogeny-local-obstructions-four-states",
+        "persistent-phylogeny-1-dollo-complexity"
+      ]
+    },
+    {
+      "text": "Prove in Lean what a model of virus therapy predicts: a tumour held steady or relapsing in waves.",
+      "problems": [
+        "oncolytic-virotherapy-abernathy-conjecture"
+      ]
+    },
+    {
+      "text": "Tighten proven bounds on how fast a clone spreads and on the statistics used to measure mutation rates.",
+      "problems": [
+        "eden-fpp-time-constant-z2",
+        "luria-delbruck-dsd-threshold"
+      ]
+    }
+  ]
+}

@@ -1,46 +1,36 @@
 import OMAStatements.S_arxiv_1910_04459
 import Mathlib
 
-lemma OMA.cnt_shift (s : Multiset ℤ) (c n : ℤ) :
-    (s.map (fun x => x + c)).count n = s.count (n - c) := by
-  have := Multiset.count_map_eq_count' (fun x => x + c) s (add_left_injective c) (n - c)
-  simpa using this
+namespace OMA.S_arxiv_1910_04459
 
-lemma OMA.cnt_up (A B : Multiset ℤ) (n : ℤ) :
-    (OMA.S_arxiv_1910_04459.up A B).count n
-      = (A.count n - B.count n) + min (A.count (n-1)) (B.count (n-1)) := by
-  simp [OMA.S_arxiv_1910_04459.up, Multiset.count_add, Multiset.count_sub,
-    Multiset.count_inter, OMA.cnt_shift]
+lemma cnt_up (S : Multiset ℤ) (x : ℤ) : (S.map (fun y => y + 1)).count x = S.count (x - 1) := by
+  have h : x = (x - 1) + 1 := by ring
+  conv_lhs => rw [h]
+  exact Multiset.count_map_eq_count' _ _ (add_left_injective 1) _
 
-lemma OMA.cnt_down (A B : Multiset ℤ) (n : ℤ) :
-    (OMA.S_arxiv_1910_04459.down A B).count n
-      = (A.count n - B.count n) + min (A.count (n+1)) (B.count (n+1)) := by
-  have h := OMA.cnt_shift (A ∩ B) (-1) n
-  simp only [sub_neg_eq_add] at h
-  simp only [OMA.S_arxiv_1910_04459.down, Multiset.count_add, Multiset.count_sub,
-    Multiset.count_inter]
-  rw [show (fun x : ℤ => x - 1) = (fun x => x + -1) by funext x; ring, h, Multiset.count_inter]
+lemma cnt_down (S : Multiset ℤ) (x : ℤ) : (S.map (fun y => y - 1)).count x = S.count (x + 1) := by
+  have h : x = (x + 1) - 1 := by ring
+  conv_lhs => rw [h]
+  exact Multiset.count_map_eq_count' _ _ (sub_left_injective) _
 
-lemma OMA.down_up (A B : Multiset ℤ) :
-    OMA.S_arxiv_1910_04459.down (OMA.S_arxiv_1910_04459.up A B)
-      (OMA.S_arxiv_1910_04459.up B A) = A := by
-  ext n
-  rw [OMA.cnt_down, OMA.cnt_up, OMA.cnt_up, OMA.cnt_up, OMA.cnt_up]
-  simp only [add_sub_cancel_right]
-  omega
+lemma cup (A B : Multiset ℤ) (x : ℤ) :
+    (up A B).count x = (A.count x - B.count x) + min (A.count (x - 1)) (B.count (x - 1)) := by
+  simp only [up, Multiset.count_add, Multiset.count_sub, cnt_up, Multiset.count_inter]
 
-lemma OMA.up_down (C D : Multiset ℤ) :
-    OMA.S_arxiv_1910_04459.up (OMA.S_arxiv_1910_04459.down C D)
-      (OMA.S_arxiv_1910_04459.down D C) = C := by
-  ext n
-  rw [OMA.cnt_up, OMA.cnt_down, OMA.cnt_down, OMA.cnt_down, OMA.cnt_down]
-  simp only [sub_add_cancel]
-  omega
+lemma cdown (A B : Multiset ℤ) (x : ℤ) :
+    (down A B).count x = (A.count x - B.count x) + min (A.count (x + 1)) (B.count (x + 1)) := by
+  simp only [down, Multiset.count_add, Multiset.count_sub, cnt_down, Multiset.count_inter]
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_1910_04459.main := by
+theorem sol : type_of% @OMA.S_arxiv_1910_04459.main := by
   intro A B C D
   constructor
   · rintro ⟨rfl, rfl⟩
-    exact ⟨(OMA.down_up A B).symm, (OMA.down_up B A).symm⟩
+    constructor <;> ext x <;> rw [cdown, cup, cup, cup, cup] <;>
+      simp only [add_sub_cancel_right] <;> omega
   · rintro ⟨rfl, rfl⟩
-    exact ⟨(OMA.up_down C D).symm, (OMA.up_down D C).symm⟩
+    constructor <;> ext x <;> rw [cup, cdown, cdown, cdown, cdown] <;>
+      simp only [sub_add_cancel] <;> omega
+
+end OMA.S_arxiv_1910_04459
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_1910_04459.main := OMA.S_arxiv_1910_04459.sol

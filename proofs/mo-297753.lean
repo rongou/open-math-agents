@@ -1,17 +1,17 @@
 import OMAStatements.S_mo_297753
 import Mathlib
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry in
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+
 theorem OMA.solution : type_of% @OMA.S_mo_297753.main := by
-  intro X Y Z f g hs hsurj hpb
-  haveI := hs
-  haveI := hsurj
-  haveI : EffectiveEpi f := inferInstance
-  have w : ∀ {W : Scheme} (g1 g2 : W ⟶ X), g1 ≫ f = g2 ≫ f → g1 ≫ g = g2 ≫ g := by
-    intro W g1 g2 hg
-    calc g1 ≫ g = (pullback.lift g1 g2 hg ≫ pullback.fst f f) ≫ g := by rw [pullback.lift_fst]
-      _ = pullback.lift g1 g2 hg ≫ (pullback.fst f f ≫ g) := Category.assoc _ _ _
-      _ = pullback.lift g1 g2 hg ≫ (pullback.snd f f ≫ g) := by rw [hpb]
-      _ = g2 ≫ g := by rw [← Category.assoc, pullback.lift_snd]
-  exact ⟨EffectiveEpi.desc f g w, EffectiveEpi.fac f g w,
-    fun h hh => EffectiveEpi.uniq f g w h hh⟩
+  intro X Y Z f g hs hsurj h
+  letI := hs
+  letI := hsurj
+  haveI : EffectiveEpi f := by infer_instance
+  have hg : ∀ {T : Scheme} (a b : T ⟶ X), a ≫ f = b ≫ f → a ≫ g = b ≫ g := by
+    intro T a b hab
+    simpa only [← Category.assoc, pullback.lift_fst, pullback.lift_snd] using
+      congrArg (fun k => pullback.lift a b hab ≫ k) h
+  refine ⟨EffectiveEpi.desc f g hg, EffectiveEpi.fac f g hg, ?_⟩
+  intro k hk
+  exact (EffectiveEpi.uniq f g hg k hk)

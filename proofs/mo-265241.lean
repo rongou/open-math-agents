@@ -1,67 +1,63 @@
 import OMAStatements.S_mo_265241
-import Mathlib
 
-namespace OMA.P265241
-open Metric Set Complex
+-- Problem: Isotropy symmetric holomorphic functions
+-- Upstream: formal-conjectures statements/mo-265241.lean:0 (declaration OMA.S_mo_265241.main)
+-- Credit: @LocalSymmetry (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-lemma circle_mean (h : ℂ → ℂ) (hd : DifferentiableOn ℂ h (closedBall 0 1))
-    (hc : ∀ a ∈ sphere (0 : ℂ) 1, h a = h 1) : h 0 = h 1 := by
-  have hdc : DiffContOnCl ℂ h (ball (0 : ℂ) 1) := hd.diffContOnCl_ball subset_rfl
-  have H := hdc.circleIntegral_sub_inv_smul (mem_ball_self one_pos)
-  have H2 : (∮ z in C(0, 1), (z - 0)⁻¹ • h z) = ∮ z in C(0, 1), (z - 0)⁻¹ • h 1 :=
-    circleIntegral.integral_congr zero_le_one fun z hz => by rw [hc z hz]
-  rw [H2, circleIntegral.integral_smul_const,
-    circleIntegral.integral_sub_inv_of_mem_ball (mem_ball_self one_pos)] at H
-  have hne : (2 * (Real.pi : ℂ) * I) ≠ 0 := by
-    simp [Real.pi_ne_zero, I_ne_zero]
-  exact (smul_right_injective ℂ hne H).symm
-
-end OMA.P265241
-
-open Metric Set OMA.P265241 OMA.S_mo_265241 in
+open Set Metric in
 theorem OMA.solution : type_of% @OMA.S_mo_265241.main := by
-  intro n G z hG hpre _ hz _ hrot f hf hinv x hx
-  have hbih : ∀ a : ℂ, ‖a‖ = 1 → IsBiholomorphism G (OMA.S_mo_265241.rotation z a) := by
+  intro n G z hG hconn hbdd hz hhom hrot f hf hinv
+  have hbih : ∀ a : ℂ, ‖a‖ = 1 →
+      OMA.S_mo_265241.IsBiholomorphism G (OMA.S_mo_265241.rotation z a) := by
     intro a ha
-    have ha0 : a ≠ 0 := by intro h0; rw [h0, norm_zero] at ha; exact zero_ne_one ha
-    refine ⟨hrot a ha, ?_, OMA.S_mo_265241.rotation z a⁻¹, hrot a⁻¹ (by rw [norm_inv, ha, inv_one]), ?_, ?_, ?_⟩
-    · intro y _
-      unfold OMA.S_mo_265241.rotation
+    have ha0 : a ≠ 0 := by
+      intro h
+      rw [h, norm_zero] at ha
+      exact zero_ne_one ha
+    refine ⟨hrot a ha, ?_, OMA.S_mo_265241.rotation z a⁻¹,
+      hrot a⁻¹ (by rw [norm_inv, ha, inv_one]), ?_, ?_, ?_⟩
+    · show DifferentiableOn ℂ (fun x => z + a • (x - z)) G
       fun_prop
-    · intro y _
-      unfold OMA.S_mo_265241.rotation
+    · show DifferentiableOn ℂ (fun x => z + a⁻¹ • (x - z)) G
       fun_prop
-    · intro y _
+    · intro x _
       simp [OMA.S_mo_265241.rotation, smul_smul, inv_mul_cancel₀ ha0]
-    · intro y _
+    · intro x _
       simp [OMA.S_mo_265241.rotation, smul_smul, mul_inv_cancel₀ ha0]
+  have hfix : ∀ a : ℂ, OMA.S_mo_265241.rotation z a z = z := by
+    intro a
+    simp [OMA.S_mo_265241.rotation]
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hG z hz
-  have hnear : ∀ y ∈ ball z r, f y = f z := by
-    intro y hy
-    let h : ℂ → ℂ := fun l => f (z + l • (y - z))
-    have hmaps : ∀ l ∈ closedBall (0 : ℂ) 1, z + l • (y - z) ∈ ball z r := by
-      intro l hl
-      rw [mem_closedBall, dist_zero_right] at hl
+  have hloc : ∀ x ∈ ball z r, f x = f z := by
+    intro x hx
+    have hmem : ∀ t : ℂ, ‖t‖ ≤ 1 → z + t • (x - z) ∈ ball z r := by
+      intro t ht
       rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul]
-      rw [mem_ball, dist_eq_norm] at hy
-      calc ‖l‖ * ‖y - z‖ ≤ 1 * ‖y - z‖ := by gcongr
-        _ < r := by rw [one_mul]; exact hy
-    have hd : DifferentiableOn ℂ h (closedBall 0 1) := by
-      intro l hl
-      have h1 : DifferentiableAt ℂ f (z + l • (y - z)) :=
-        (hf _ (hball (hmaps l hl))).differentiableAt
-      have h2 : DifferentiableAt ℂ (fun l : ℂ => z + l • (y - z)) l := by fun_prop
-      exact (h1.comp l h2).differentiableWithinAt
-    have hyG : y ∈ G := hball hy
-    have hc : ∀ a ∈ sphere (0 : ℂ) 1, h a = h 1 := by
-      intro a ha
-      rw [mem_sphere, dist_zero_right] at ha
-      have e1 : h a = f (OMA.S_mo_265241.rotation z a y) := rfl
-      have e2 : h 1 = f y := by simp [h]
-      rw [e1, e2]
-      exact hinv _ (hbih a ha) (by simp [OMA.S_mo_265241.rotation]) y hyG
-    have := circle_mean h hd hc
-    simpa [h] using this.symm
-  have hev : f =ᶠ[nhds z] fun _ => f z :=
-    Filter.eventually_of_mem (ball_mem_nhds z hr) hnear
-  exact hf.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_const hpre hz hev hx
+      rw [mem_ball, dist_eq_norm] at hx
+      calc ‖t‖ * ‖x - z‖ ≤ 1 * ‖x - z‖ := by gcongr
+        _ < r := by rw [one_mul]; exact hx
+    have hd : DiffContOnCl ℂ (fun t : ℂ => f (z + t • (x - z)) - f x) (ball (0:ℂ) 1) := by
+      apply DifferentiableOn.diffContOnCl
+      intro t ht
+      rw [closure_ball (0:ℂ) one_ne_zero, mem_closedBall, dist_zero_right] at ht
+      have h1 : DifferentiableAt ℂ f (z + t • (x - z)) :=
+        (hf _ (hball (hmem t ht))).differentiableAt
+      have h2 : DifferentiableAt ℂ (fun t : ℂ => z + t • (x - z)) t := by fun_prop
+      exact ((h1.comp t h2).sub_const (f x)).differentiableWithinAt
+    have hfr : ∀ t ∈ frontier (ball (0:ℂ) 1), ‖f (z + t • (x - z)) - f x‖ ≤ 0 := by
+      intro t ht
+      rw [frontier_ball (0:ℂ) one_ne_zero, mem_sphere, dist_zero_right] at ht
+      have e := hinv _ (hbih t ht) (hfix t) x (hball hx)
+      unfold OMA.S_mo_265241.rotation at e
+      rw [e, sub_self, norm_zero]
+    have key := Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hd hfr
+      (subset_closure (mem_ball_self one_pos))
+    have e : f (z + (0:ℂ) • (x - z)) - f x = 0 := norm_le_zero_iff.mp key
+    rw [zero_smul, add_zero] at e
+    exact (sub_eq_zero.mp e).symm
+  have heq : EqOn f (fun _ => f z) G :=
+    hf.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_const hconn hz
+      (Filter.eventually_of_mem (ball_mem_nhds z hr) hloc)
+  intro x hx
+  exact heq hx

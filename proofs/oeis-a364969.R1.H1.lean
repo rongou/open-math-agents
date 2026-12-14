@@ -1,193 +1,142 @@
 import OMAReductions.R_oeis_a364969_R1
 
-/-!
-# A364969, step H1 of R1
+namespace OMA.A364969H1
 
-`pre m = [a(1), …, a(m)]`. An even-indexed term `a(m+1) = a(a(m))` repeats the earlier term at
-index `a(m) ≤ m`, so an odd-indexed term `a(m+1)` (`m ≥ 2`), the count of `a(m)` in `pre m`, is at
-least `2`. Let `C t` be the number of `1`s in `pre t`; it grows by at most one per step. Given
-`k ≥ 2` and infinitely many `1`s, take the least `t` with `k ≤ C t`: then `a(t) = 1`, `C t = k`,
-`t ≥ 2` is even, and `a(t+1) = C t = k`.
--/
-namespace OMA.P_oeis_a364969_R1_H1
 open OMA.S_oeis_a364969
 
-/-- The term appended at step `m`. -/
-def nx (m : ℕ) : ℕ :=
+private def next (m : ℕ) : ℕ :=
   if m = 0 then 1
   else if (m + 1) % 2 = 0 then (pre m).getD ((pre m).getLastD 0 - 1) 0
   else (pre m).count ((pre m).getLastD 0)
 
-theorem pre_succ (m : ℕ) : pre (m + 1) = pre m ++ [nx m] := by
+private theorem pre_succ (m : ℕ) : pre (m + 1) = pre m ++ [next m] := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp [pre, nx]
-  · have hm0 : m ≠ 0 := by omega
-    simp only [pre, nx, if_neg hm0]
+  · rfl
+  · simp only [pre, next, if_neg hm.ne']
     split_ifs <;> rfl
 
-theorem pre_length (m : ℕ) : (pre m).length = m := by
+private theorem pre_length (m : ℕ) : (pre m).length = m := by
   induction m with
-  | zero => simp [pre]
-  | succ m ih => rw [pre_succ]; simp [ih]
+  | zero => rfl
+  | succ m ih => simp [pre_succ, ih]
 
-theorem a_succ (m : ℕ) : a (m + 1) = nx m := by
+private theorem a_succ (m : ℕ) : a (m + 1) = next m := by
   unfold a
-  rw [pre_succ]
-  rw [List.getD_append_right _ _ _ _ (by rw [pre_length]; omega)]
+  rw [pre_succ, List.getD_append_right _ _ _ _ (by simp [pre_length])]
   simp [pre_length]
 
-theorem pre_eq (m : ℕ) : pre m = (List.range m).map (fun i => a (i + 1)) := by
+private theorem last_pre {m : ℕ} (hm : 1 ≤ m) : (pre m).getLastD 0 = a m := by
+  obtain ⟨i, rfl⟩ : ∃ i, m = i + 1 := ⟨m - 1, by omega⟩
+  simp [pre_succ, a_succ]
+
+private theorem odd_readout {m : ℕ} (hm : 1 ≤ m) (ho : (m + 1) % 2 ≠ 0) :
+    a (m + 1) = (pre m).count (a m) := by
+  rw [a_succ, next, if_neg (by omega : m ≠ 0), if_neg ho, last_pre hm]
+
+/-- A valid even lookup selects an element of the previous prefix. -/
+private theorem even_old {m : ℕ} (hm : 1 ≤ m) (he : (m + 1) % 2 = 0)
+    (hbound : ∀ x ∈ pre m, x ≤ m) : next m ∈ pre m := by
+  obtain ⟨i, hi⟩ : ∃ i, m = i + 1 := ⟨m - 1, by omega⟩
+  have hlast : (pre m).getLastD 0 ∈ pre m := by
+    rw [hi, pre_succ]
+    simp
+  have hi' : (pre m).getLastD 0 - 1 < (pre m).length := by
+    have h := hbound _ hlast
+    rw [pre_length]
+    omega
+  simpa only [next, if_neg (by omega : m ≠ 0), if_pos he, List.getD_eq_getElem?_getD,
+    List.getElem?_eq_getElem hi', Option.getD_some] using List.getElem_mem hi'
+
+/-- The prefix invariant only needs an upper bound on the stored values. -/
+private theorem prefix_bound (m : ℕ) : ∀ x ∈ pre m, x ≤ m := by
   induction m with
   | zero => simp [pre]
-  | succ m ih => rw [pre_succ, ih, List.range_succ, List.map_append]; simp [a_succ]
-
-theorem getLast_pre {m : ℕ} (hm : 1 ≤ m) : (pre m).getLastD 0 = a m := by
-  obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-  rw [pre_succ, a_succ]
-  simp
-
-theorem getD_pre {m j : ℕ} (hj : j < m) : (pre m).getD j 0 = a (j + 1) := by
-  rw [pre_eq]
-  simp [List.getD_eq_getElem?_getD, hj]
-
-theorem a_zero : a 0 = 0 := by
-  simp [a, pre]
-
-theorem a_one : a 1 = 1 := by
-  rw [a_succ]; simp [nx]
-
-theorem even_step {m : ℕ} (hm : 1 ≤ m) (he : (m + 1) % 2 = 0) (h1 : 1 ≤ a m) (h2 : a m ≤ m) :
-    a (m + 1) = a (a m) := by
-  rw [a_succ]
-  unfold nx
-  rw [if_neg (by omega), if_pos he, getLast_pre hm, getD_pre (by omega)]
-  congr 1
-  omega
-
-theorem odd_step {m : ℕ} (hm : 1 ≤ m) (ho : (m + 1) % 2 ≠ 0) :
-    a (m + 1) = (pre m).count (a m) := by
-  rw [a_succ]
-  unfold nx
-  rw [if_neg (by omega), if_neg ho, getLast_pre hm]
-
-theorem cnt_succ (m x : ℕ) :
-    (pre (m + 1)).count x = (pre m).count x + if a (m + 1) = x then 1 else 0 := by
-  rw [pre_succ, List.count_append, a_succ]
-  by_cases h : nx m = x
-  · subst h; simp
-  · simp [h]
-
-theorem mem_pre {m j : ℕ} (h1 : 1 ≤ j) (h2 : j ≤ m) : a j ∈ pre m := by
-  rw [pre_eq]
-  exact List.mem_map.mpr ⟨j - 1, List.mem_range.mpr (by omega), by congr 1; omega⟩
-
-theorem bounds : ∀ n : ℕ, 1 ≤ n → 1 ≤ a n ∧ a n ≤ n := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn
-    rcases (show n = 1 ∨ 2 ≤ n by omega) with rfl | h2
-    · rw [a_one]; omega
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    obtain ⟨b1, b2⟩ := ih m (by omega) (by omega)
+  | succ m ih =>
+    rw [pre_succ]
+    simp only [List.mem_append, List.mem_singleton]
+    rintro x (hx | rfl)
+    · exact (ih x hx).trans (Nat.le_succ m)
+    by_cases hm : m = 0
+    · subst m
+      decide
     by_cases he : (m + 1) % 2 = 0
-    · rw [even_step (by omega) he b1 b2]
-      obtain ⟨c1, c2⟩ := ih (a m) (by omega) b1
-      omega
-    · rw [odd_step (by omega) he]
-      constructor
-      · exact List.count_pos_iff.mpr (mem_pre (by omega) le_rfl)
-      · have := List.count_le_length (a := a m) (l := pre m)
-        rw [pre_length] at this
-        omega
+    · exact (ih _ (even_old (by omega) he ih)).trans (Nat.le_succ m)
+    · have hc := List.count_le_length (l := pre m) (a := (pre m).getLastD 0)
+      simpa [next, if_neg hm, if_neg he, pre_length] using hc.trans
+        (show (pre m).length ≤ m + 1 by simp [pre_length])
 
-theorem odd_ge_two {n : ℕ} (h3 : 3 ≤ n) (ho : n % 2 = 1) : 2 ≤ a n := by
-  obtain ⟨m', rfl⟩ : ∃ m', n = m' + 2 := ⟨n - 2, by omega⟩
-  have hm1 : 1 ≤ m' := by omega
-  obtain ⟨b1, b2⟩ := bounds m' hm1
-  have hx : a (m' + 1) = a (a m') := even_step hm1 (by omega) b1 b2
-  rw [odd_step (m := m' + 1) (by omega) (by omega), cnt_succ, if_pos rfl]
-  have : 1 ≤ (pre m').count (a (m' + 1)) := by
-    rw [hx]
-    exact List.count_pos_iff.mpr (mem_pre b1 b2)
+private theorem count_step (m x : ℕ) :
+    (pre (m + 1)).count x = (pre m).count x + if a (m + 1) = x then 1 else 0 := by
+  rw [pre_succ, a_succ, List.count_append]
+  by_cases h : next m = x <;> simp [h]
+
+private theorem no_odd_one {n : ℕ} (hn : 3 ≤ n) (ho : n % 2 ≠ 0) : a n ≠ 1 := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+  have he : a (m + 1) ∈ pre m := by
+    rw [a_succ]
+    exact even_old (by omega) (by omega) (prefix_bound m)
+  have hp := List.count_pos_iff.mpr he
+  rw [odd_readout (m := m + 1) (by omega) ho, count_step, if_pos rfl]
   omega
 
-theorem count_eq_card (t : ℕ) :
-    (pre t).count 1 = ((Finset.range t).filter (fun i => a (i + 1) = 1)).card := by
-  induction t with
+private theorem count_ones (m : ℕ) :
+    (pre m).count 1 = ((Finset.range m).filter (fun i => a (i + 1) = 1)).card := by
+  induction m with
   | zero => simp [pre]
-  | succ t ih =>
-    rw [cnt_succ, ih, Finset.range_add_one, Finset.filter_insert]
-    by_cases h : a (t + 1) = 1
+  | succ m ih =>
+    rw [count_step, ih, Finset.range_add_one, Finset.filter_insert]
+    by_cases h : a (m + 1) = 1
     · rw [if_pos h, if_pos h, Finset.card_insert_of_notMem (by simp)]
     · rw [if_neg h, if_neg h, add_zero]
 
-end OMA.P_oeis_a364969_R1_H1
+end OMA.A364969H1
 
-open OMA.S_oeis_a364969 OMA.P_oeis_a364969_R1_H1 in
+open OMA.S_oeis_a364969 OMA.A364969H1 in
 theorem OMA.solution : OMA.R_oeis_a364969_R1.H1 := by
-  intro hinf k hk
-  rcases (show k = 1 ∨ 2 ≤ k by omega) with rfl | hk2
-  · exact ⟨1, le_rfl, a_one⟩
-  have hex : ∃ t, k ≤ (pre t).count 1 := by
-    obtain ⟨s, hs, hcard⟩ := hinf.exists_subset_card_eq k
-    refine ⟨s.sup id, ?_⟩
-    rw [count_eq_card, ← hcard]
-    refine Finset.card_le_card_of_injOn (fun n => n - 1) ?_ ?_
-    · intro n hn
-      have h1 : a n = 1 := hs hn
-      have hpos : 1 ≤ n := by
-        rcases Nat.eq_zero_or_pos n with rfl | h
-        · rw [a_zero] at h1; omega
-        · exact h
-      have hle : n ≤ s.sup id := Finset.le_sup (f := id) hn
-      simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq]
-      refine ⟨by omega, ?_⟩
-      have : n - 1 + 1 = n := by omega
-      rw [this]; exact h1
-    · intro x hx y hy hxy
-      have h1 : a x = 1 := hs hx
-      have h2 : a y = 1 := hs hy
-      have px : 1 ≤ x := by
-        rcases Nat.eq_zero_or_pos x with rfl | h
-        · rw [a_zero] at h1; omega
-        · exact h
-      have py : 1 ≤ y := by
-        rcases Nat.eq_zero_or_pos y with rfl | h
-        · rw [a_zero] at h2; omega
-        · exact h
-      simp only at hxy
-      omega
   classical
-  let t0 := Nat.find hex
-  have ht0 : k ≤ (pre t0).count 1 := Nat.find_spec hex
-  have hpos : t0 ≠ 0 := by
-    intro h
-    rw [h] at ht0
-    simp [pre] at ht0
-    omega
-  obtain ⟨t, ht⟩ : ∃ t, t0 = t + 1 := ⟨t0 - 1, by omega⟩
-  have hlt : (pre t).count 1 < k := by
-    have := Nat.find_min hex (show t < t0 by omega)
-    omega
-  rw [ht, cnt_succ] at ht0
-  have hat : a (t + 1) = 1 := by
-    by_contra h
-    rw [if_neg h] at ht0
-    omega
-  rw [if_pos hat] at ht0
-  have hC : (pre (t + 1)).count 1 = k := by
-    rw [cnt_succ, if_pos hat]; omega
-  have ht1 : 1 ≤ t := by
-    rcases Nat.eq_zero_or_pos t with h | h
-    · subst h
-      simp [pre] at hC
+  intro hi k hk
+  by_cases hk1 : k = 1
+  · subst k
+    exact ⟨1, le_rfl, rfl⟩
+  have hex : ∃ m, k ≤ (pre m).count 1 := by
+    obtain ⟨s, hs, hcard⟩ := hi.exists_subset_card_eq k
+    have hpos (i : ℕ) (hi : i ∈ s) : 1 ≤ i := by
+      have he : a i = 1 := hs hi
+      rcases i with _ | i
+      · simp [a, pre] at he
+      · omega
+    refine ⟨s.sup id, ?_⟩
+    rw [count_ones, ← hcard]
+    apply Finset.card_le_card_of_injOn (fun i => i - 1)
+    · intro i hi
+      have hle : i ≤ s.sup id := Finset.le_sup (f := id) hi
+      have hp := hpos i hi
+      simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq]
+      exact ⟨by omega, by rw [show i - 1 + 1 = i by omega]; exact hs hi⟩
+    · intro i hi j hj h
+      have hp := hpos i hi
+      have hq := hpos j hj
+      change i - 1 = j - 1 at h
       omega
-    · exact h
-  have hev : (t + 1) % 2 = 0 := by
-    by_contra h
-    have := odd_ge_two (n := t + 1) (by omega) (by omega)
+  let n := Nat.find hex
+  have hn : k ≤ (pre n).count 1 := Nat.find_spec hex
+  have hn2 : 2 ≤ n := by
+    have hc := List.count_le_length (a := (1 : ℕ)) (l := pre n)
+    rw [pre_length] at hc
     omega
-  refine ⟨t + 2, by omega, ?_⟩
-  rw [odd_step (m := t + 1) (by omega) (by omega), hat, hC]
-
+  obtain ⟨m, hm⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have hl : (pre m).count 1 < k := Nat.lt_of_not_ge (Nat.find_min hex (show m < n by omega))
+  rw [hm, count_step] at hn
+  have ha : a (m + 1) = 1 := by
+    by_contra hn'
+    rw [if_neg hn', add_zero] at hn
+    omega
+  have he : (m + 1) % 2 = 0 := by
+    by_contra ho
+    exact no_odd_one (by omega) ho ha
+  have hcnt : (pre (m + 1)).count 1 = k := by
+    rw [if_pos ha] at hn
+    rw [count_step, if_pos ha]
+    omega
+  exact ⟨m + 2, by omega, (odd_readout (by omega) (by omega)).trans
+    (show (pre (m + 1)).count (a (m + 1)) = k by rw [ha, hcnt])⟩

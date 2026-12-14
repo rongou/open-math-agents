@@ -1,7 +1,7 @@
 import OMAReductions.R_Green91_green_91_R2
+open Real
 
 -- Step Green91.green_91.R2.H2: hypothesis H2 of reduction Green91.green_91.R2
--- Credit: @yongukpark
 -- Proof: union bound over bisections and t-sets of tied vertices; the ties are independent row by row
 -- (rows of edges to the outside of the set), each costing at most C(N, N/2) / 2^N <= 1/sqrt(N+1).
 -- (Same argument as the proof of Green91.green_91.variants.fknss.R1.H1.R1.H4, with eps = 1/400.)
@@ -144,7 +144,6 @@ theorem split_count (D R : Finset α) (hR : R ⊆ D) (P Q : Finset α → Prop)
 
 end split
 
-
 open Finset
 
 variable {n : ℕ}
@@ -286,7 +285,6 @@ theorem row_count (s U : Finset (Fin n)) (u : Fin n) (hu : u ∈ U)
     _ = Uᶜ.card.choose k := card_powersetCard _ _
     _ ≤ Uᶜ.card.choose (Uᶜ.card / 2) := Nat.choose_le_middle _ _
 
-
 /-- All pairs of distinct vertices. -/
 def D (n : ℕ) : Finset (Sym2 (Fin n)) := univ.filter fun e => ¬ e.IsDiag
 
@@ -368,7 +366,6 @@ theorem graph_tie_count (s U : Finset (Fin n)) :
   · intro G _ H _ h
     exact SimpleGraph.edgeFinset_inj.mp h
 
-
 theorem card_D (n : ℕ) : (D n).card = n.choose 2 := by
   have := Sym2.card_subtype_not_diag (α := Fin n)
   rw [Fintype.card_fin] at this
@@ -407,7 +404,6 @@ theorem prob_le_card (P : SimpleGraph (Fin n) → Prop) :
   simp only [binomialRandom_half_singleton, sum_const, nsmul_eq_mul]
   rfl
 
-
 open Filter Topology
 
 theorem lim_aux (ε : ℝ) (hε : 0 < ε) (hε' : ε ≤ 1 / 4) :
@@ -427,7 +423,7 @@ theorem lim_aux (ε : ℝ) (hε : 0 < ε) (hε' : ε ≤ 1 / 4) :
     have hm2 : 2 ≤ m := le_of_max_le_left hm
     have hmK : 2 * 256 ^ K ≤ m := le_of_max_le_right hm
     set t := ⌊ε * ((2 * m : ℕ) : ℝ)⌋₊ + 1 with ht
-    have hmR : (2 : ℝ) ≤ m := by exact_mod_cast hm2
+    have hmR : (2 : ℝ) ≤ m := mod_cast hm2
     have hcast : ((2 * m : ℕ) : ℝ) = 2 * m := by push_cast; ring
     have htgt : ε * (2 * m) < t := by
       rw [ht, ← hcast]; push_cast; exact Nat.lt_floor_add_one _
@@ -462,7 +458,7 @@ theorem lim_aux (ε : ℝ) (hε : 0 < ε) (hε' : ε ≤ 1 / 4) :
       _ ≤ (1 / 2 : ℝ) ^ t := by
           apply pow_le_pow_left₀ (by positivity)
           rw [div_le_iff₀ (by positivity)]
-          have : (2 : ℝ) * 256 ^ K ≤ m := by exact_mod_cast hmK
+          have : (2 : ℝ) * 256 ^ K ≤ m := mod_cast hmK
           linarith
       _ ≤ 1 / (t : ℝ) := by
           rw [one_div_pow, one_div_le_one_div (by positivity) (by positivity)]
@@ -471,10 +467,9 @@ theorem lim_aux (ε : ℝ) (hε : 0 < ε) (hε' : ε ≤ 1 / 4) :
           rw [div_div, one_div_le_one_div (by positivity) (by positivity)]
           linarith
 
-
 open Filter Topology in
 theorem lim_sqrt (ε : ℝ) (hε : 0 < ε) (hε' : ε ≤ 1 / 4) :
-    Tendsto (fun m : ℕ => Real.sqrt ((256 : ℝ) ^ m /
+    Tendsto (fun m : ℕ => sqrt ((256 : ℝ) ^ m /
       (((2 * m - (⌊ε * ((2 * m : ℕ) : ℝ)⌋₊ + 1) + 1 : ℕ) : ℝ)) ^ (⌊ε * ((2 * m : ℕ) : ℝ)⌋₊ + 1)))
       atTop (𝓝 0) := by
   simpa using (lim_aux ε hε hε').sqrt
@@ -509,7 +504,7 @@ open Filter Topology MeasureTheory Classical in
 theorem bad_le (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
     Green91.prob (2 * m) (fun G => ¬ ∀ s : Finset (Fin (2 * m)), s.card = m →
       (((univ.filter fun v => Green91.friendliness G s v = 1).card : ℕ) : ℝ) ≤ ε * ((2 * m : ℕ) : ℝ))
-      ≤ ENNReal.ofReal (Real.sqrt ((256 : ℝ) ^ m /
+      ≤ ENNReal.ofReal (sqrt ((256 : ℝ) ^ m /
       (((2 * m - (⌊ε * ((2 * m : ℕ) : ℝ)⌋₊ + 1) + 1 : ℕ) : ℝ)) ^ (⌊ε * ((2 * m : ℕ) : ℝ)⌋₊ + 1))) := by
   set n := 2 * m with hn
   set t := ⌊ε * ((n : ℕ) : ℝ)⌋₊ + 1 with ht
@@ -534,7 +529,7 @@ theorem bad_le (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
   -- each piece
   have hpiece : ∀ s U : Finset (Fin n), U.card = t →
       SimpleGraph.binomialRandom (Fin n) ⟨1 / 2, by norm_num, by norm_num⟩ (Tset s U) ≤
-        ENNReal.ofReal (Real.sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t)) := by
+        ENNReal.ofReal (sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t)) := by
     intro s U hU
     have hp := prob_le_card (n := n) (fun G => ∀ v ∈ U, Green91.friendliness G s v = 1)
     unfold Green91.prob at hp
@@ -545,7 +540,7 @@ theorem bad_le (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
     have hgc := graph_tie_count s U
     rw [card_compl, Fintype.card_fin, hU, card_D] at hgc
     have hsq := sq_bound (n - t) t T C _ hgc (choose_sq_mul_le _ _)
-    apply Real.le_sqrt_of_sq_le
+    apply le_sqrt_of_sq_le
     have hpos : (0 : ℝ) < ((n - t + 1 : ℕ) : ℝ) ^ t := by positivity
     rw [div_pow, le_div_iff₀ (by positivity), div_mul_eq_mul_div, div_le_one (by positivity)]
     exact_mod_cast hsq
@@ -556,7 +551,7 @@ theorem bad_le (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
       SimpleGraph.binomialRandom (Fin n) ⟨1 / 2, by norm_num, by norm_num⟩
         (⋃ U ∈ (univ : Finset (Fin n)).powersetCard t, Tset s U) ≤
       ((univ : Finset (Fin n)).powersetCard t).card *
-        ENNReal.ofReal (Real.sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t)) := by
+        ENNReal.ofReal (sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t)) := by
     intro s _
     refine (measure_biUnion_finset_le _ _).trans ?_
     rw [← nsmul_eq_mul, ← sum_const]
@@ -575,46 +570,19 @@ theorem bad_le (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
   rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_mul (by positivity)]
   apply ENNReal.ofReal_le_ofReal
-  have hs256 : Real.sqrt ((256 : ℝ) ^ m) = 16 ^ m := by
+  have hs256 : sqrt ((256 : ℝ) ^ m) = 16 ^ m := by
     rw [show (256 : ℝ) ^ m = (16 ^ m) ^ 2 by rw [← pow_mul, show m * 2 = 2 * m by ring, pow_mul]; norm_num]
-    exact Real.sqrt_sq (by positivity)
-  have hsplit : Real.sqrt ((256 : ℝ) ^ m / (((n - t + 1 : ℕ) : ℝ)) ^ t) =
-      16 ^ m * Real.sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t) := by
-    rw [div_eq_mul_one_div, Real.sqrt_mul (by positivity), hs256]
+    exact sqrt_sq (by positivity)
+  have hsplit : sqrt ((256 : ℝ) ^ m / (((n - t + 1 : ℕ) : ℝ)) ^ t) =
+      16 ^ m * sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t) := by
+    rw [div_eq_mul_one_div, sqrt_mul (by positivity), hs256]
   rw [hsplit]
-  have hsq0 : 0 ≤ Real.sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t) := Real.sqrt_nonneg _
-  calc (n.choose m : ℝ) * ((n.choose t : ℝ) * Real.sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t))
-      ≤ 4 ^ m * (4 ^ m * Real.sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t)) := by
+  have hsq0 : 0 ≤ sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t) := sqrt_nonneg _
+  calc (n.choose m : ℝ) * ((n.choose t : ℝ) * sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t))
+      ≤ 4 ^ m * (4 ^ m * sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t)) := by
         gcongr
-    _ = 16 ^ m * Real.sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t) := by
+    _ = 16 ^ m * sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t) := by
         rw [← mul_assoc, ← mul_pow]; norm_num
-
-open Filter Topology MeasureTheory Classical in
-theorem main_small (ε : ℝ) (hε : 0 < ε) (hε' : ε ≤ 1 / 4) :
-    Tendsto (fun m : ℕ => Green91.prob (2 * m) fun G => ∀ s : Finset (Fin (2 * m)), s.card = m →
-      (((univ.filter fun v => Green91.friendliness G s v = 1).card : ℕ) : ℝ) ≤ ε * ((2 * m : ℕ) : ℝ))
-      atTop (𝓝 1) := by
-  have hr := ENNReal.tendsto_ofReal (lim_sqrt ε hε hε')
-  rw [ENNReal.ofReal_zero] at hr
-  have hlow := ENNReal.Tendsto.sub (tendsto_const_nhds (x := (1 : ENNReal))) hr
-    (Or.inl ENNReal.one_ne_top)
-  rw [tsub_zero] at hlow
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlow tendsto_const_nhds ?_ ?_
-  · intro m
-    have hb := bad_le ε hε m
-    unfold Green91.prob at hb ⊢
-    refine (tsub_le_tsub_left hb 1).trans ?_
-    rw [tsub_le_iff_right, ← measure_univ (μ := SimpleGraph.binomialRandom (Fin (2 * m))
-      ⟨1 / 2, by norm_num, by norm_num⟩)]
-    refine (measure_mono ?_).trans (measure_union_le _ _)
-    intro G _
-    by_cases h : G ∈ {G : SimpleGraph (Fin (2 * m)) | ∀ s : Finset (Fin (2 * m)), s.card = m →
-      (((univ.filter fun v => Green91.friendliness G s v = 1).card : ℕ) : ℝ) ≤ ε * ((2 * m : ℕ) : ℝ)}
-    · exact Or.inl h
-    · exact Or.inr h
-  · intro m
-    unfold Green91.prob
-    exact prob_le_one
 
 end OMA.G91H4
 
@@ -635,6 +603,6 @@ theorem OMA.solution : OMA.R_Green91_green_91_R2.H2 := by
   have h := hall s hs
   have h' : ((Finset.univ.filter fun v => Green91.friendliness G s v = 1).card : ℝ) * 400 ≤
       ((2 * k : ℕ) : ℝ) := by linarith
-  have h'' : (Finset.univ.filter fun v => Green91.friendliness G s v = 1).card * 400 ≤ 2 * k := by
-    exact_mod_cast h'
+  have h'' : (Finset.univ.filter fun v => Green91.friendliness G s v = 1).card * 400 ≤ 2 * k :=
+    mod_cast h'
   omega

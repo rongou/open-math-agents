@@ -8,9 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_149073.main := by
   letI : NormedRing (Matrix (Fin 2) (Fin 2) ℝ) := Matrix.linftyOpNormedRing
   letI : NormedAlgebra ℝ (Matrix (Fin 2) (Fin 2) ℝ) := Matrix.linftyOpNormedAlgebra
   set θ : ℝ := (k : ℝ) * Real.pi with hθ
-  have hθpos : 0 < θ := by
-    have : (1 : ℝ) ≤ k := by exact_mod_cast hk
-    positivity
+  have hθpos : 0 < θ := mul_pos (Nat.cast_pos.2 hk) Real.pi_pos
   set M : Matrix (Fin 2) (Fin 2) ℝ :=
     !![a, b; -((k : ℝ) ^ 2 * Real.pi ^ 2 + a ^ 2) / b, -a] with hM
   set J : Matrix (Fin 2) (Fin 2) ℝ := θ⁻¹ • M with hJ
@@ -38,7 +36,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_149073.main := by
     rw [this, Complex.exp_nat_mul, Complex.exp_pi_mul_I]
     push_cast; rfl
   rw [hexp, hc]
-  have : f (((-1 : ℝ) ^ k : ℝ) : ℂ) = ((-1 : ℝ) ^ k) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-    rw [show ((((-1 : ℝ) ^ k : ℝ)) : ℂ) = algebraMap ℝ ℂ ((-1 : ℝ) ^ k) from rfl, f.commutes]
-    simp [Algebra.algebraMap_eq_smul_one]
-  exact this
+  simpa [Algebra.algebraMap_eq_smul_one] using f.commutes ((-1 : ℝ) ^ k)

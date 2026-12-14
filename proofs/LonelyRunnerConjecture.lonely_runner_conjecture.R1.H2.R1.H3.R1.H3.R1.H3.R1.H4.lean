@@ -637,128 +637,6 @@ def liftStep (p : ℕ) (t : List ℕ) (s : List ℕ) : Option (List ℕ) :=
   | [] => none
   | c :: cs => bif liftCheck p t c then some cs else none
 
-/-- Sorted tuples `(1, a1, ..., a6)`, `lo ≤ a1 < lo + n`, `a6 ≤ h = p / 2`: either the vectorized
-level `p` test finds a lonely time `s / p`, or the next certificate proves the lifts. -/
-def mainCheck (p lo n : ℕ) (cs : List ℕ) : Option (List ℕ) :=
-  let h := p / 2
-  let T := TB p
-  let R := RR p
-  let O := OO p
-  let G := GG p
-  let B := h + 1 + 1
-  let M := 2 ^ (h + 1) - 1
-  let m0 := Nat.land (Nat.shiftRight T (Nat.mul B 1)) M
-  forUp (fun a1 s =>
-    let m1 := Nat.land m0 (Nat.land (Nat.shiftRight T (Nat.mul B a1)) M)
-    forUp (fun a2 s =>
-      let m2 := Nat.land m1 (Nat.land (Nat.shiftRight T (Nat.mul B a2)) M)
-      forUp (fun a3 s =>
-        let m3 := Nat.land m2 (Nat.land (Nat.shiftRight T (Nat.mul B a3)) M)
-        forUp (fun a4 s =>
-          let m4 := Nat.land m3 (Nat.land (Nat.shiftRight T (Nat.mul B a4)) M)
-          forUp (fun a5 s =>
-            let K := Nat.shiftRight
-              (zeroBits T R O G (Nat.land m4 (Nat.land (Nat.shiftRight T (Nat.mul B a5)) M)))
-              (Nat.mul B a5)
-            bif Nat.beq K 0 then some s else
-            forUp (fun a6 s =>
-              bif K.testBit ((h + 1 + 1) * (a6 - a5) + (h + 1)) then
-                liftStep p [1, a1, a2, a3, a4, a5, a6] s
-              else some s) (h + 1 - a5) a5 s)
-          (h + 1 - a4) a4 s)
-        (h + 1 - a3) a3 s)
-      (h + 1 - a2) a2 s)
-    (h + 1 - a1) a1 s)
-  n lo cs
-
-theorem Q_of_mask {p a1 a2 a3 a4 a5 a6 : ℕ}
-    (hne : row p (p / 2 + 1) 1 &&& row p (p / 2 + 1) a1 &&& row p (p / 2 + 1) a2 &&&
-      row p (p / 2 + 1) a3 &&& row p (p / 2 + 1) a4 &&& row p (p / 2 + 1) a5 &&&
-      row p (p / 2 + 1) a6 ≠ 0) :
-    Q p [1, a1, a2, a3, a4, a5, a6] := by
-  obtain ⟨s, hs⟩ := Nat.exists_testBit_of_ne_zero hne
-  have hsW : s < p / 2 + 1 := by
-    by_contra h
-    have := Nat.testBit_lt_two_pow (lt_of_lt_of_le (row_lt p (p / 2 + 1) a6)
-      (Nat.pow_le_pow_right (by norm_num) (not_lt.mp h)))
-    simp [Nat.testBit_and, this] at hs
-  simp only [Nat.testBit_and, Bool.and_eq_true, testBit_row hsW] at hs
-  obtain ⟨⟨⟨⟨⟨⟨g0, g1⟩, g2⟩, g3⟩, g4⟩, g5⟩, g6⟩ := hs
-  refine Q_of_good s (fun i hi => ?_)
-  interval_cases i <;> simpa
-
-theorem mainCheck_sound {p lo n : ℕ} {cs cs' : List ℕ} (h : mainCheck p lo n cs = some cs') :
-    ∀ a1 a2 a3 a4 a5 a6, lo ≤ a1 → a1 < lo + n → 1 ≤ a1 → a1 ≤ a2 → a2 ≤ a3 → a3 ≤ a4 →
-      a4 ≤ a5 → a5 ≤ a6 → a6 ≤ p / 2 → Q p [1, a1, a2, a3, a4, a5, a6] := by
-  simp only [mainCheck] at h
-  have hra : ∀ a ≤ p / 2,
-      Nat.land (Nat.shiftRight (TB p) (Nat.mul (p / 2 + 1 + 1) a)) (2 ^ (p / 2 + 1) - 1) =
-        row p (p / 2 + 1) a :=
-    fun a ha => rowAt_eq p a ha
-  intro a1 a2 a3 a4 a5 a6 hlo hhi h1 h12 h23 h34 h45 h56 h6
-  refine forUp_sound (P := fun b1 => 1 ≤ b1 → ∀ b2 b3 b4 b5 b6, b1 ≤ b2 → b2 ≤ b3 → b3 ≤ b4 →
-      b4 ≤ b5 → b5 ≤ b6 → b6 ≤ p / 2 → Q p [1, b1, b2, b3, b4, b5, b6]) ?_ n lo cs cs' h a1 hlo hhi
-      h1 a2 a3 a4 a5 a6 h12 h23 h34 h45 h56 h6
-  intro b1 s1 s1' hs1 hb1 b2 b3 b4 b5 b6 g12 g23 g34 g45 g56 g6
-  refine forUp_sound (P := fun c2 => ∀ c3 c4 c5 c6, c2 ≤ c3 → c3 ≤ c4 → c4 ≤ c5 → c5 ≤ c6 →
-      c6 ≤ p / 2 → Q p [1, b1, c2, c3, c4, c5, c6]) ?_ _ b1 s1 s1' hs1 b2 g12 (by omega)
-      b3 b4 b5 b6 g23 g34 g45 g56 g6
-  intro c2 s2 s2' hs2 c3 c4 c5 c6 k23 k34 k45 k56 k6
-  refine forUp_sound (P := fun d3 => ∀ d4 d5 d6, d3 ≤ d4 → d4 ≤ d5 → d5 ≤ d6 → d6 ≤ p / 2 →
-      Q p [1, b1, c2, d3, d4, d5, d6]) ?_ _ c2 s2 s2' hs2 c3 k23 (by omega) c4 c5 c6 k34 k45 k56 k6
-  intro d3 s3 s3' hs3 d4 d5 d6 l34 l45 l56 l6
-  refine forUp_sound (P := fun e4 => ∀ e5 e6, e4 ≤ e5 → e5 ≤ e6 → e6 ≤ p / 2 →
-      Q p [1, b1, c2, d3, e4, e5, e6]) ?_ _ d3 s3 s3' hs3 d4 l34 (by omega) d5 d6 l45 l56 l6
-  intro e4 s4 s4' hs4 e5 e6 m45 m56 m6
-  refine forUp_sound (P := fun f5 => ∀ f6, f5 ≤ f6 → f6 ≤ p / 2 →
-      Q p [1, b1, c2, d3, e4, f5, f6]) ?_ _ e4 s4 s4' hs4 e5 m45 (by omega) e6 m56 m6
-  intro f5 s5 s5' hs5 f6 n56 n6
-  have hb1h : b1 ≤ p / 2 := by omega
-  have hc2h : c2 ≤ p / 2 := by omega
-  have hd3h : d3 ≤ p / 2 := by omega
-  have he4h : e4 ≤ p / 2 := by omega
-  have hf5h : f5 ≤ p / 2 := by omega
-  rw [hra 1 (by omega), hra b1 hb1h, hra c2 hc2h, hra d3 hd3h, hra e4 he4h, hra f5 hf5h] at hs5
-  set m5 := Nat.land (Nat.land (Nat.land (Nat.land (Nat.land (row p (p / 2 + 1) 1)
-    (row p (p / 2 + 1) b1)) (row p (p / 2 + 1) c2)) (row p (p / 2 + 1) d3))
-    (row p (p / 2 + 1) e4)) (row p (p / 2 + 1) f5) with hm5
-  set K := Nat.shiftRight (zeroBits (TB p) (RR p) (OO p) (GG p) m5) (Nat.mul (p / 2 + 1 + 1) f5)
-    with hKdef
-  have hm5lt : m5 < 2 ^ (p / 2 + 1) := Nat.and_lt_two_pow _ (row_lt _ _ _)
-  have hK : ∀ a6, f5 ≤ a6 → a6 ≤ p / 2 →
-      K.testBit ((p / 2 + 1 + 1) * (a6 - f5) + (p / 2 + 1)) =
-        decide (m5 &&& row p (p / 2 + 1) a6 = 0) := by
-    intro a6 ha6 ha6'
-    show ((zeroBits (TB p) (RR p) (OO p) (GG p) m5) >>> ((p / 2 + 1 + 1) * f5)).testBit _ = _
-    rw [Nat.testBit_shiftRight, ← testBit_zeroBits p m5 a6 hm5lt ha6']
-    congr 1
-    have : (p / 2 + 1 + 1) * a6 = (p / 2 + 1 + 1) * f5 + (p / 2 + 1 + 1) * (a6 - f5) := by
-      rw [← Nat.mul_add, Nat.add_sub_cancel' ha6]
-    omega
-  have hgood : ∀ a6, f5 ≤ a6 → a6 ≤ p / 2 →
-      K.testBit ((p / 2 + 1 + 1) * (a6 - f5) + (p / 2 + 1)) = false →
-        Q p [1, b1, c2, d3, e4, f5, a6] := by
-    intro a6 ha6 ha6' hf
-    rw [hK a6 ha6 ha6'] at hf
-    exact Q_of_mask (of_decide_eq_false hf)
-  cases hk0 : Nat.beq K 0
-  · rw [hk0, cond_false] at hs5
-    refine forUp_sound (P := fun g6 => f5 ≤ g6 → g6 ≤ p / 2 → Q p [1, b1, c2, d3, e4, f5, g6]) ?_ _
-      f5 s5 s5' hs5 f6 n56 (by omega) n56 n6
-    intro g6 s6 s6' hs6 hg6 hg6'
-    cases hbit : K.testBit ((p / 2 + 1 + 1) * (g6 - f5) + (p / 2 + 1))
-    · exact hgood g6 hg6 hg6' hbit
-    · rw [hbit, cond_true] at hs6
-      unfold liftStep at hs6
-      split at hs6
-      · simp at hs6
-      · rename_i c cs
-        cases hl : liftCheck p [1, b1, c2, d3, e4, f5, g6] c
-        · rw [hl] at hs6; simp at hs6
-        · exact Q_of_lift hl
-  · have hk : K = 0 := Nat.eq_of_beq_eq_true hk0
-    exact hgood f6 n56 n6 (by rw [hk]; simp)
-
 /-- `mainCheck` for one value `a1` and `lo2 ≤ a2 < lo2 + n2` (`a1 ≤ lo2`). -/
 def mainCheck2 (p a1 lo2 n2 : ℕ) (cs : List ℕ) : Option (List ℕ) :=
   let h := p / 2
@@ -789,6 +667,27 @@ def mainCheck2 (p a1 lo2 n2 : ℕ) (cs : List ℕ) : Option (List ℕ) :=
       (h + 1 - a3) a3 s)
     (h + 1 - a2) a2 s)
   n2 lo2 cs
+
+/-- Sorted tuples `(1, a1, ..., a6)`, `lo ≤ a1 < lo + n`, `a6 ≤ h = p / 2`: either the vectorized
+level `p` test finds a lonely time `s / p`, or the next certificate proves the lifts. -/
+def mainCheck (p lo n : ℕ) (cs : List ℕ) : Option (List ℕ) :=
+  forUp (fun a1 s => mainCheck2 p a1 a1 (p / 2 + 1 - a1) s) n lo cs
+
+theorem Q_of_mask {p a1 a2 a3 a4 a5 a6 : ℕ}
+    (hne : row p (p / 2 + 1) 1 &&& row p (p / 2 + 1) a1 &&& row p (p / 2 + 1) a2 &&&
+      row p (p / 2 + 1) a3 &&& row p (p / 2 + 1) a4 &&& row p (p / 2 + 1) a5 &&&
+      row p (p / 2 + 1) a6 ≠ 0) :
+    Q p [1, a1, a2, a3, a4, a5, a6] := by
+  obtain ⟨s, hs⟩ := Nat.exists_testBit_of_ne_zero hne
+  have hsW : s < p / 2 + 1 := by
+    by_contra h
+    have := Nat.testBit_lt_two_pow (lt_of_lt_of_le (row_lt p (p / 2 + 1) a6)
+      (Nat.pow_le_pow_right (by norm_num) (not_lt.mp h)))
+    simp [Nat.testBit_and, this] at hs
+  simp only [Nat.testBit_and, Bool.and_eq_true, testBit_row hsW] at hs
+  obtain ⟨⟨⟨⟨⟨⟨g0, g1⟩, g2⟩, g3⟩, g4⟩, g5⟩, g6⟩ := hs
+  refine Q_of_good s (fun i hi => ?_)
+  interval_cases i <;> simpa
 
 theorem mainCheck2_sound {p a1 lo2 n2 : ℕ} {cs cs' : List ℕ} (h : mainCheck2 p a1 lo2 n2 cs = some cs') :
     ∀ a2 a3 a4 a5 a6, lo2 ≤ a2 → a2 < lo2 + n2 → 1 ≤ a1 → a1 ≤ a2 → a2 ≤ a3 → a3 ≤ a4 →
@@ -857,6 +756,17 @@ theorem mainCheck2_sound {p a1 lo2 n2 : ℕ} {cs cs' : List ℕ} (h : mainCheck2
         · exact Q_of_lift hl
   · have hk : K = 0 := Nat.eq_of_beq_eq_true hk0
     exact hgood f6 n56 n6 (by rw [hk]; simp)
+
+theorem mainCheck_sound {p lo n : ℕ} {cs cs' : List ℕ} (h : mainCheck p lo n cs = some cs') :
+    ∀ a1 a2 a3 a4 a5 a6, lo ≤ a1 → a1 < lo + n → 1 ≤ a1 → a1 ≤ a2 → a2 ≤ a3 → a3 ≤ a4 →
+      a4 ≤ a5 → a5 ≤ a6 → a6 ≤ p / 2 → Q p [1, a1, a2, a3, a4, a5, a6] := by
+  simp only [mainCheck] at h
+  intro a1 a2 a3 a4 a5 a6 hlo hhi h1 h12 h23 h34 h45 h56 h6
+  refine forUp_sound (P := fun a1 => 1 ≤ a1 → ∀ a2 a3 a4 a5 a6, a1 ≤ a2 → a2 ≤ a3 → a3 ≤ a4 →
+      a4 ≤ a5 → a5 ≤ a6 → a6 ≤ p / 2 → Q p [1, a1, a2, a3, a4, a5, a6]) ?_ n lo cs cs' h
+    a1 hlo hhi h1 a2 a3 a4 a5 a6 h12 h23 h34 h45 h56 h6
+  intro a1 s s1 hs h1 a2 a3 a4 a5 a6 h12 h23 h34 h45 h56 h6
+  exact mainCheck2_sound hs a2 a3 a4 a5 a6 h12 (by omega) h1 h12 h23 h34 h45 h56 h6
 
 /-- The leaf statement for the sorted tuples with `a 1 = a1` and `lo2 ≤ a 2 < lo2 + n2`. -/
 theorem leaf2 {p a1 lo2 n2 : ℕ} {cs cs' : List ℕ} (h : mainCheck2 p a1 lo2 n2 cs = some cs') :

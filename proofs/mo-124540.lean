@@ -1,96 +1,84 @@
 import OMAStatements.S_mo_124540
-import Mathlib
 
-theorem YR {K P E : Type} [Field K] [Fintype E] [DecidableEq E] [DecidableEq P] {V : P → Type}
-    [∀ v, AddCommGroup (V v)] [∀ v, Module K (V v)] (s t : E → P)
-    (f : ∀ e, V (s e) →ₗ[K] V (t e)) (e : E) (y : V (s e)) :
-    OMA.S_mo_124540.relations s t f (Pi.single e y) =
-      LinearMap.single K V (s e) y - LinearMap.single K V (t e) (f e y) := by
-  unfold OMA.S_mo_124540.relations
-  rw [LinearMap.sum_apply, Finset.sum_eq_single e]
-  · simp
-  · intro e' _ hne
-    simp [Pi.single_eq_of_ne hne]
-  · simp
-
-theorem YB {K P : Type} [Field K] [Fintype P] [DecidableEq P] {V : P → Type}
-    [∀ v, AddCommGroup (V v)] [∀ v, Module K (V v)] {W : Type} [AddCommGroup W] [Module K W]
-    (b : ∀ v, V v →ₗ[K] W) (v : P) (y : V v) :
-    (∑ w, b w ∘ₗ LinearMap.proj w) (LinearMap.single K V v y) = b v y := by
-  rw [LinearMap.sum_apply, Finset.sum_eq_single v]
-  · simp
-  · intro w _ hne
-    simp [Pi.single_eq_of_ne hne]
-  · simp
+open OMA.S_mo_124540 LinearMap
 
 theorem OMA.solution : type_of% @OMA.S_mo_124540.main := by
   intro K P E _ _ _ _ V _ _ s t f W _ _
-  classical
   constructor
   · intro a
-    let A : W →ₗ[K] (∀ v, V v) := LinearMap.pi a
     constructor
-    · intro hcomp
-      have hmem : ∀ w, A w ∈ (OMA.S_mo_124540.constraints s t f).ker := by
-        intro w
-        rw [LinearMap.mem_ker]
-        funext e
-        have := LinearMap.congr_fun (hcomp e) w
-        simp only [LinearMap.comp_apply] at this
-        simp [OMA.S_mo_124540.constraints, A, this]
-      refine ⟨A.codRestrict _ hmem, fun v => ?_, fun u' hu' => ?_⟩
-      · ext w; rfl
-      · apply LinearMap.ext; intro w; apply Subtype.ext; funext v
-        have := LinearMap.congr_fun (hu' v) w
-        simpa [A] using this
+    · intro ha
+      let u : W →ₗ[K] (constraints s t f).ker :=
+        LinearMap.codRestrict (constraints s t f).ker (LinearMap.pi a) (by
+          intro x
+          rw [mem_ker]
+          funext e
+          change f e (a (s e) x) - a (t e) x = 0
+          exact sub_eq_zero.mpr (DFunLike.congr_fun (ha e) x))
+      refine ⟨u, fun _ => LinearMap.ext fun _ => rfl, ?_⟩
+      intro u' hu'
+      apply LinearMap.ext
+      intro x
+      apply Subtype.ext
+      funext v
+      exact DFunLike.congr_fun (hu' v) x
     · rintro ⟨u, hu, _⟩ e
-      ext w
-      have hm := LinearMap.mem_ker.1 (u w).2
-      have he := congrFun hm e
-      have h1 := LinearMap.congr_fun (hu (s e)) w
-      have h2 := LinearMap.congr_fun (hu (t e)) w
-      simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.proj_apply] at h1 h2
-      simp only [OMA.S_mo_124540.constraints, LinearMap.pi_apply, LinearMap.sub_apply,
-        LinearMap.comp_apply, LinearMap.proj_apply, Pi.zero_apply] at he
-      have he' := sub_eq_zero.1 he
-      simp only [LinearMap.comp_apply]
-      convert he' using 1
-      · exact congrArg (f e) h1.symm
-      · exact h2.symm
+      apply LinearMap.ext
+      intro x
+      have hzero := congr_fun (mem_ker.mp (u x).property) e
+      change f e ((u x : ∀ v, V v) (s e)) - (u x : ∀ v, V v) (t e) = 0 at hzero
+      have hs := DFunLike.congr_fun (hu (s e)) x
+      have ht := DFunLike.congr_fun (hu (t e)) x
+      change (u x : ∀ v, V v) (s e) = a (s e) x at hs
+      change (u x : ∀ v, V v) (t e) = a (t e) x at ht
+      rw [hs, ht] at hzero
+      exact sub_eq_zero.mp hzero
   · intro b
-    obtain ⟨B, hB⟩ : ∃ B : (∀ v, V v) →ₗ[K] W, ∀ v y, B (LinearMap.single K V v y) = b v y :=
-      ⟨_, YB b⟩
+    let Q := (relations s t f).range
+    let g := LinearMap.lsum K V K b
+    have hg (v : P) (x : V v) : g (single K V v x) = b v x :=
+      LinearMap.lsum_piSingle K V K b v x
     constructor
-    · intro hcomp
-      have hle : (OMA.S_mo_124540.relations s t f).range ≤ LinearMap.ker B := by
-        rintro _ ⟨x, rfl⟩
-        rw [LinearMap.mem_ker]
-        unfold OMA.S_mo_124540.relations
-        rw [LinearMap.sum_apply, map_sum]
-        apply Finset.sum_eq_zero
-        intro e _
-        simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.proj_apply, map_sub, hB]
-        have := LinearMap.congr_fun (hcomp e) (x e)
-        simp only [LinearMap.comp_apply] at this
-        rw [this, sub_self]
-      refine ⟨(OMA.S_mo_124540.relations s t f).range.liftQ B hle, fun v => ?_, fun u' hu' => ?_⟩
-      · ext y; simpa using hB v y
-      · apply Submodule.linearMap_qext
-        apply LinearMap.pi_ext'
-        intro v
-        rw [LinearMap.comp_assoc, hu' v]
-        ext y; simpa using (hB v y).symm
+    · intro hb
+      have hQ : Q ≤ g.ker := by
+        rintro _ ⟨z, rfl⟩
+        rw [mem_ker]
+        simp only [relations, LinearMap.sum_apply, comp_apply, proj_apply, LinearMap.sub_apply,
+          map_sum, map_sub, hg]
+        exact Finset.sum_eq_zero fun e _ =>
+          sub_eq_zero.mpr (DFunLike.congr_fun (hb e) (z e)).symm
+      let u := Q.liftQ g hQ
+      refine ⟨u, ?_, ?_⟩
+      · intro v
+        change (u.comp Q.mkQ).comp (single K V v) = b v
+        rw [Submodule.liftQ_mkQ]
+        exact LinearMap.ext (hg v)
+      · intro u' hu'
+        apply LinearMap.ext
+        intro y
+        obtain ⟨x, rfl⟩ := Q.mkQ_surjective y
+        have heq : u'.comp Q.mkQ = u.comp Q.mkQ := by
+          apply (LinearMap.lsum K V K).symm.injective
+          funext v
+          change (u'.comp Q.mkQ).comp (single K V v) =
+            (u.comp Q.mkQ).comp (single K V v)
+          rw [Submodule.liftQ_mkQ]
+          exact (hu' v).trans (LinearMap.ext (hg v)).symm
+        exact DFunLike.congr_fun heq x
     · rintro ⟨u, hu, _⟩ e
-      ext y
-      have h1 := LinearMap.congr_fun (hu (s e)) y
-      have h2 := LinearMap.congr_fun (hu (t e)) (f e y)
-      simp only [LinearMap.comp_apply] at h1 h2
-      have h0 : (OMA.S_mo_124540.relations s t f).range.mkQ
-          (OMA.S_mo_124540.relations s t f (Pi.single e y)) = 0 := by
-        rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-        exact LinearMap.mem_range_self _ _
-      rw [YR, map_sub] at h0
-      have h3 := congrArg u h0
-      rw [map_sub, map_zero, h1, h2] at h3
-      simp only [LinearMap.comp_apply]
-      exact (sub_eq_zero.1 h3).symm
+      classical
+      apply LinearMap.ext
+      intro x
+      have hrel : relations s t f (Pi.single e x) =
+          single K V (s e) x - single K V (t e) (f e x) :=
+        LinearMap.lsum_piSingle K (fun i => V (s i)) K
+          (fun i => single K V (s i) - (single K V (t i)).comp (f i)) e x
+      have hmem : single K V (s e) x - single K V (t e) (f e x) ∈ Q :=
+        ⟨Pi.single e x, hrel⟩
+      have hzero : Q.mkQ (single K V (s e) x - single K V (t e) (f e x)) = 0 := by
+        change single K V (s e) x - single K V (t e) (f e x) ∈ Q.mkQ.ker
+        rwa [Submodule.ker_mkQ]
+      rw [map_sub] at hzero
+      have heq := congrArg (fun y => u y) (sub_eq_zero.mp hzero)
+      exact ((DFunLike.congr_fun (hu (s e)) x).symm.trans
+        (heq.trans (DFunLike.congr_fun (hu (t e)) (f e x)))).symm

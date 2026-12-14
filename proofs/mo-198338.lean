@@ -1,36 +1,38 @@
 import OMAStatements.S_mo_198338
 
+open Finset OMA.S_mo_198338
+
 namespace MO198338
 
 open MeasureTheory ProbabilityTheory
 
-lemma measurable_sup' {β ι : Type} [MeasurableSpace β] [Fintype ι] [Nonempty ι]
+lemma C {β ι : Type} [MeasurableSpace β] [Fintype ι] [Nonempty ι]
     (f : ι → β → ℝ) (hf : ∀ j, Measurable (f j)) :
-    Measurable (fun x => Finset.univ.sup' Finset.univ_nonempty fun j => f j x) := by
+    Measurable (fun x => univ.sup' univ_nonempty fun j => f j x) := by
   apply measurable_of_Ioi
   intro r
-  have heq : (fun x => Finset.univ.sup' Finset.univ_nonempty fun j => f j x) ⁻¹' Set.Ioi r =
+  have heq : (fun x => univ.sup' univ_nonempty fun j => f j x) ⁻¹' Set.Ioi r =
       ⋃ j : ι, f j ⁻¹' Set.Ioi r := by
     ext x
-    simp [Finset.lt_sup'_iff]
+    simp [lt_sup'_iff]
   rw [heq]
   exact MeasurableSet.iUnion fun j => (hf j) measurableSet_Ioi
 
-lemma sup'_sub_abs_le {ι : Type} [Fintype ι] [Nonempty ι] (u v : ι → ℝ) {c : ℝ}
+lemma D {ι : Type} [Fintype ι] [Nonempty ι] (u v : ι → ℝ) {c : ℝ}
     (h : ∀ j, |u j - v j| ≤ c) :
-    |Finset.univ.sup' Finset.univ_nonempty u - Finset.univ.sup' Finset.univ_nonempty v| ≤ c := by
+    |univ.sup' univ_nonempty u - univ.sup' univ_nonempty v| ≤ c := by
   have h1 : ∀ a b : ι → ℝ, (∀ j, a j - b j ≤ c) →
-      Finset.univ.sup' Finset.univ_nonempty a - Finset.univ.sup' Finset.univ_nonempty b ≤ c := by
+      univ.sup' univ_nonempty a - univ.sup' univ_nonempty b ≤ c := by
     intro a b hab
     rw [sub_le_iff_le_add]
-    refine Finset.sup'_le _ _ fun j _ => ?_
-    have hj := Finset.le_sup' b (Finset.mem_univ j)
+    refine sup'_le _ _ fun j _ => ?_
+    have hj := le_sup' b (mem_univ j)
     linarith [hab j]
   rw [abs_le]
   exact ⟨by linarith [h1 v u fun j => by linarith [(abs_le.mp (h j)).1]],
     h1 u v fun j => (abs_le.mp (h j)).2⟩
 
-lemma abs_integral_sub_le_of_bounded_diff {α : Type} [MeasurableSpace α] (μ : Measure α)
+lemma I {α : Type} [MeasurableSpace α] (μ : Measure α)
     [IsProbabilityMeasure μ] (u v : α → ℝ) {c : ℝ} (hu : Integrable u μ) (hv : Integrable v μ)
     (h : ∀ x, |u x - v x| ≤ c) :
     |(∫ x, u x ∂μ) - ∫ x, v x ∂μ| ≤ c := by
@@ -40,7 +42,7 @@ lemma abs_integral_sub_le_of_bounded_diff {α : Type} [MeasurableSpace α] (μ :
     _ ≤ ∫ _ : α, c ∂μ := integral_mono_ae (hu.sub hv).abs (integrable_const c) (ae_of_all _ h)
     _ = c := by simp
 
-lemma bounded_of_bounded_diff {α : Type} {n : ℕ} [Nonempty α] (F : (Fin n → α) → ℝ)
+lemma J {α : Type} {n : ℕ} [Nonempty α] (F : (Fin n → α) → ℝ)
     {c : ℝ} (hdiff : ∀ i x y, (∀ j ≠ i, x j = y j) → |F x - F y| ≤ c)
     (x₀ x : Fin n → α) :
     |F x - F x₀| ≤ (n : ℝ) * c := by
@@ -74,7 +76,7 @@ lemma bounded_of_bounded_diff {α : Type} {n : ℕ} [Nonempty α] (F : (Fin n �
         _ = ((k + 1 : ℕ) : ℝ) * c := by push_cast; ring
   exact haux n le_rfl x (fun j hj => absurd hj (not_le_of_gt j.isLt))
 
-lemma hasSubgaussianMGF_bounded_diff {α : Type} [MeasurableSpace α] (μ : Measure α)
+lemma K {α : Type} [MeasurableSpace α] (μ : Measure α)
     [IsProbabilityMeasure μ] :
     ∀ (n : ℕ) (F : (Fin n → α) → ℝ) (c : ℝ), 0 ≤ c → Measurable F →
       (∀ i x y, (∀ j ≠ i, x j = y j) → |F x - F y| ≤ c) →
@@ -104,7 +106,7 @@ lemma hasSubgaussianMGF_bounded_diff {α : Type} [MeasurableSpace α] (μ : Meas
       exact zero_ne_one h1
     let x₀ : Fin (n + 1) → α := fun _ => Classical.arbitrary α
     have hF_bd : ∀ x, |F x - F x₀| ≤ ((n + 1 : ℕ) : ℝ) * c :=
-      bounded_of_bounded_diff F hdiff x₀
+      J F hdiff x₀
     have hF_int : Integrable F (Measure.pi (fun _ : Fin (n + 1) => μ)) :=
       Integrable.of_mem_Icc (F x₀ - ((n + 1 : ℕ) : ℝ) * c) (F x₀ + ((n + 1 : ℕ) : ℝ) * c)
         hF.aemeasurable (ae_of_all _ fun x => by
@@ -145,7 +147,7 @@ lemma hasSubgaussianMGF_bounded_diff {α : Type} [MeasurableSpace α] (μ : Meas
       exact h1k.trans h2k.symm
     have hH_diff : ∀ i v₁ v₂, (∀ j ≠ i, v₁ j = v₂ j) → |H v₁ - H v₂| ≤ c := by
       intro i v₁ v₂ hv
-      apply abs_integral_sub_le_of_bounded_diff μ _ _ (hG_slice_int v₁) (hG_slice_int v₂)
+      apply I μ _ _ (hG_slice_int v₁) (hG_slice_int v₂)
       intro u
       apply hdiff i.succ
       intro k hk
@@ -159,7 +161,7 @@ lemma hasSubgaussianMGF_bounded_diff {α : Type} [MeasurableSpace α] (μ : Meas
         have h2 := congr_fun (congr_arg Prod.snd (e.right_inv (u, v₂))) j
         simp only [e] at h1 h2
         exact h1.trans ((hv j hji).trans h2.symm)
-    have ih := hasSubgaussianMGF_bounded_diff μ n H c hc hH_meas hH_diff
+    have ih := K μ n H c hc hH_meas hH_diff
     have hmean : ∫ y, F y ∂Measure.pi (fun _ : Fin (n + 1) => μ) =
         ∫ v, H v ∂Measure.pi (fun _ : Fin n => μ) := by
       calc
@@ -265,7 +267,7 @@ lemma hasSubgaussianMGF_bounded_diff {α : Type} [MeasurableSpace α] (μ : Meas
         push_cast
         ring
 
-lemma pi_map_inl {α : Type} [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ]
+lemma L {α : Type} [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ]
     (m : ℕ) :
     Measure.map (fun w : Fin m ⊕ Fin m → α => w ∘ Sum.inl)
       (Measure.pi (fun _ : Fin m ⊕ Fin m => μ)) = Measure.pi (fun _ : Fin m => μ) := by
@@ -281,7 +283,7 @@ lemma pi_map_inl {α : Type} [MeasurableSpace α] (μ : Measure α) [IsProbabili
   rw [hpre, Measure.pi_pi]
   simp [Fintype.prod_sum_type]
 
-lemma pi_map_inr {α : Type} [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ]
+lemma N {α : Type} [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ]
     (m : ℕ) :
     Measure.map (fun w : Fin m ⊕ Fin m → α => w ∘ Sum.inr)
       (Measure.pi (fun _ : Fin m ⊕ Fin m => μ)) = Measure.pi (fun _ : Fin m => μ) := by
@@ -297,7 +299,7 @@ lemma pi_map_inr {α : Type} [MeasurableSpace α] (μ : Measure α) [IsProbabili
   rw [hpre, Measure.pi_pi]
   simp [Fintype.prod_sum_type]
 
-lemma pi_sum_map_split {α : Type} [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ]
+lemma O {α : Type} [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ]
     (m : ℕ) :
     Measure.map (fun w : Fin m ⊕ Fin m → α => (w ∘ Sum.inl, w ∘ Sum.inr))
       (Measure.pi (fun _ : Fin m ⊕ Fin m => μ)) =
@@ -317,7 +319,7 @@ lemma pi_sum_map_split {α : Type} [MeasurableSpace α] (μ : Measure α) [IsPro
     let c := μm B
     by_cases hc0 : c = 0
     · have hB0 : π₂ ((fun w => w ∘ Sum.inr) ⁻¹' B) = 0 := by
-        rw [← Measure.map_apply hm_inr (MeasurableSet.univ_pi ht), pi_map_inr]
+        rw [← Measure.map_apply hm_inr (MeasurableSet.univ_pi ht), N]
         exact hc0
       have hc0' : μm (Set.univ.pi t) = 0 := hc0
       rw [hc0', mul_zero]
@@ -357,7 +359,7 @@ lemma pi_sum_map_split {α : Type} [MeasurableSpace α] (μ : Measure α) [IsPro
     let c := μm A
     by_cases hc0 : c = 0
     · have hA0 : π₂ ((fun w => w ∘ Sum.inl) ⁻¹' A) = 0 := by
-        rw [← Measure.map_apply hm_inl hA, pi_map_inl]
+        rw [← Measure.map_apply hm_inl hA, L]
         exact hc0
       have hc0' : μm A = 0 := hc0
       rw [hc0', zero_mul]
@@ -392,13 +394,13 @@ lemma pi_sum_map_split {α : Type} [MeasurableSpace α] (μ : Measure α) [IsPro
   rw [hpre]
   exact h_step2 A B hA hB
 
-noncomputable def swapPair {α : Type} {m : ℕ} (σ : Fin m → Bool) :
+noncomputable def Q {α : Type} {m : ℕ} (σ : Fin m → Bool) :
     (Fin m → α) × (Fin m → α) → (Fin m → α) × (Fin m → α) :=
   fun p => (fun i => if σ i then p.1 i else p.2 i, fun i => if σ i then p.2 i else p.1 i)
 
-lemma measurePreserving_swapPair {α : Type} [MeasurableSpace α] (μ : Measure α)
+lemma R {α : Type} [MeasurableSpace α] (μ : Measure α)
     [IsProbabilityMeasure μ] {m : ℕ} (σ : Fin m → Bool) :
-    MeasurePreserving (swapPair (α := α) σ)
+    MeasurePreserving (Q (α := α) σ)
       ((Measure.pi (fun _ : Fin m => μ)).prod (Measure.pi (fun _ : Fin m => μ)))
       ((Measure.pi (fun _ : Fin m => μ)).prod (Measure.pi (fun _ : Fin m => μ))) := by
   let τ : (Fin m ⊕ Fin m) ≃ (Fin m ⊕ Fin m) :=
@@ -411,7 +413,7 @@ lemma measurePreserving_swapPair {α : Type} [MeasurableSpace α] (μ : Measure 
   have hτ : MeasurePreserving (MeasurableEquiv.piCongrLeft (fun _ : Fin m ⊕ Fin m => α) τ)
       (Measure.pi (fun _ : Fin m ⊕ Fin m => μ)) (Measure.pi (fun _ : Fin m ⊕ Fin m => μ)) :=
     measurePreserving_piCongrLeft (fun _ : Fin m ⊕ Fin m => μ) τ
-  have hm_swap : Measurable (swapPair (α := α) σ) :=
+  have hm_swap : Measurable (Q (α := α) σ) :=
     Measurable.prodMk
       (measurable_pi_lambda _ fun i => by
         by_cases h : σ i <;> simp [h, measurable_fst.eval, measurable_snd.eval])
@@ -424,12 +426,12 @@ lemma measurePreserving_swapPair {α : Type} [MeasurableSpace α] (μ : Measure 
     Measurable.prodMk
       (measurable_pi_lambda _ fun i => measurable_pi_apply (Sum.inl i))
       (measurable_pi_lambda _ fun i => measurable_pi_apply (Sum.inr i))
-  have hcomm : swapPair σ ∘ split =
+  have hcomm : Q σ ∘ split =
       split ∘ (MeasurableEquiv.piCongrLeft (fun _ : Fin m ⊕ Fin m => α) τ).symm := by
     ext w i
-    · by_cases h : σ i <;> simp [swapPair, split, τ, h, MeasurableEquiv.piCongrLeft]
-    · by_cases h : σ i <;> simp [swapPair, split, τ, h, MeasurableEquiv.piCongrLeft]
-  rw [← pi_sum_map_split μ m, Measure.map_map hm_swap hm_split, hcomm,
+    · by_cases h : σ i <;> simp [Q, split, τ, h, MeasurableEquiv.piCongrLeft]
+    · by_cases h : σ i <;> simp [Q, split, τ, h, MeasurableEquiv.piCongrLeft]
+  rw [← O μ m, Measure.map_map hm_swap hm_split, hcomm,
     ← Measure.map_map hm_split (MeasurableEquiv.piCongrLeft _ τ).symm.measurable,
     hτ.symm.map_eq]
 
@@ -441,7 +443,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_198338.main := by
   let μm := Measure.pi (fun _ : Fin m => μ)
   let emp : ι → (Fin m → α) → ℝ := fun j z => (m : ℝ)⁻¹ * ∑ i : Fin m, g j (z i)
   let dev : ι → (Fin m → α) → ℝ := fun j z => (∫ x, g j x ∂μ) - emp j z
-  let Φ : (Fin m → α) → ℝ := fun z => Finset.univ.sup' Finset.univ_nonempty fun j => dev j z
+  let Φ : (Fin m → α) → ℝ := fun z => univ.sup' univ_nonempty fun j => dev j z
   have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr hm
   have hg_int : ∀ j, Integrable (g j) μ := fun j =>
     Integrable.of_mem_Icc a b (hg j).1.aemeasurable (ae_of_all _ (hg j).2)
@@ -449,26 +451,26 @@ theorem OMA.solution : type_of% @OMA.S_mo_198338.main := by
     ⟨by simpa using integral_mono (integrable_const a) (hg_int j) (fun x => ((hg j).2 x).1),
      by simpa using integral_mono (hg_int j) (integrable_const b) (fun x => ((hg j).2 x).2)⟩
   have hemp_meas : ∀ j, Measurable (emp j) := fun j =>
-    (Finset.measurable_sum _ fun i _ => (hg j).1.comp (measurable_pi_apply i)).const_mul _
+    (measurable_sum _ fun i _ => (hg j).1.comp (measurable_pi_apply i)).const_mul _
   have hemp_bd : ∀ j z, emp j z ∈ Set.Icc a b := fun j z => by
     have hs1 : ∑ i : Fin m, a ≤ ∑ i : Fin m, g j (z i) :=
-      Finset.sum_le_sum fun i _ => ((hg j).2 (z i)).1
+      sum_le_sum fun i _ => ((hg j).2 (z i)).1
     have hs2 : ∑ i : Fin m, g j (z i) ≤ ∑ i : Fin m, b :=
-      Finset.sum_le_sum fun i _ => ((hg j).2 (z i)).2
-    simp only [Finset.sum_const, Finset.card_fin, nsmul_eq_mul] at hs1 hs2
+      sum_le_sum fun i _ => ((hg j).2 (z i)).2
+    simp only [sum_const, card_fin, nsmul_eq_mul] at hs1 hs2
     refine ⟨?_, ?_⟩
     · calc a = (m : ℝ)⁻¹ * ((m : ℝ) * a) := by field_simp
         _ ≤ emp j z := mul_le_mul_of_nonneg_left hs1 (by positivity)
     · calc emp j z ≤ (m : ℝ)⁻¹ * ((m : ℝ) * b) := mul_le_mul_of_nonneg_left hs2 (by positivity)
         _ = b := by field_simp
   have hdev_meas : ∀ j, Measurable (dev j) := fun j => measurable_const.sub (hemp_meas j)
-  have hΦ_meas : Measurable Φ := measurable_sup' dev hdev_meas
+  have hΦ_meas : Measurable Φ := C dev hdev_meas
   have hΦ_bd : ∀ z, Φ z ∈ Set.Icc (a - b) (b - a) := fun z => by
     refine ⟨?_, ?_⟩
     · have j0 : ι := Classical.arbitrary ι
-      have h1 := Finset.le_sup' (fun j => dev j z) (Finset.mem_univ j0)
+      have h1 := le_sup' (fun j => dev j z) (mem_univ j0)
       linarith [(hg_mean_bd j0).1, (hemp_bd j0 z).2]
-    · exact Finset.sup'_le _ _ fun j _ => by linarith [(hg_mean_bd j).2, (hemp_bd j z).1]
+    · exact sup'_le _ _ fun j _ => by linarith [(hg_mean_bd j).2, (hemp_bd j z).1]
   have hΦ_int : Integrable Φ μm :=
     Integrable.of_mem_Icc (a - b) (b - a) hΦ_meas.aemeasurable (ae_of_all _ hΦ_bd)
   have h_pi_law : Measure.map (fun ω i => Z i ω) P = μm := by
@@ -493,28 +495,28 @@ theorem OMA.solution : type_of% @OMA.S_mo_198338.main := by
       _ = (m : ℝ)⁻¹ * ∑ i : Fin m, ∫ z, g j (z i) ∂μm := by
         rw [integral_finsetSum _ fun i _ => hterm i]
       _ = (m : ℝ)⁻¹ * ∑ _ : Fin m, ∫ x, g j x ∂μ := by simp_rw [hev]
-      _ = ∫ x, g j x ∂μ := by simp [Finset.sum_const, nsmul_eq_mul]; field_simp
-  have hsymm : ∫ z, Φ z ∂μm ≤ 2 * OMA.S_mo_198338.rademacherAverage μ m g := by
+      _ = ∫ x, g j x ∂μ := by simp [sum_const, nsmul_eq_mul]; field_simp
+  have hsymm : ∫ z, Φ z ∂μm ≤ 2 * rademacherAverage μ m g := by
     let ψ : (Fin m → α) × (Fin m → α) → ℝ := fun p =>
-      Finset.univ.sup' Finset.univ_nonempty fun j => emp j p.2 - emp j p.1
-    have hψ_meas : Measurable ψ := measurable_sup' _ fun j =>
+      univ.sup' univ_nonempty fun j => emp j p.2 - emp j p.1
+    have hψ_meas : Measurable ψ := C _ fun j =>
       (hemp_meas j |>.comp measurable_snd).sub (hemp_meas j |>.comp measurable_fst)
     have hψ_bd : ∀ p, ψ p ∈ Set.Icc (a - b) (b - a) := fun p => by
       refine ⟨?_, ?_⟩
       · have j0 : ι := Classical.arbitrary ι
-        have h1 := Finset.le_sup' (fun j => emp j p.2 - emp j p.1) (Finset.mem_univ j0)
+        have h1 := le_sup' (fun j => emp j p.2 - emp j p.1) (mem_univ j0)
         linarith [(hemp_bd j0 p.2).1, (hemp_bd j0 p.1).2]
-      · exact Finset.sup'_le _ _ fun j _ => by linarith [(hemp_bd j p.2).2, (hemp_bd j p.1).1]
+      · exact sup'_le _ _ fun j _ => by linarith [(hemp_bd j p.2).2, (hemp_bd j p.1).1]
     have hψ_int : Integrable ψ (μm.prod μm) :=
       Integrable.of_mem_Icc (a - b) (b - a) hψ_meas.aemeasurable (ae_of_all _ hψ_bd)
     have h_point : ∀ z, Φ z ≤ ∫ z', ψ (z, z') ∂μm := fun z => by
-      refine Finset.sup'_le _ _ fun j _ => ?_
+      refine sup'_le _ _ fun j _ => ?_
       have hj_eq : dev j z = ∫ z', (emp j z' - emp j z) ∂μm := by
         rw [integral_sub (Integrable.of_mem_Icc a b (hemp_meas j).aemeasurable
           (ae_of_all _ (hemp_bd j))) (integrable_const _)]
         simp [dev, hemp_mean j]
       rw [hj_eq]
-      refine integral_mono ?_ ?_ (fun z' => Finset.le_sup' (fun k => emp k z' - emp k z) (Finset.mem_univ j))
+      refine integral_mono ?_ ?_ (fun z' => le_sup' (fun k => emp k z' - emp k z) (mem_univ j))
       · exact (Integrable.of_mem_Icc a b (hemp_meas j).aemeasurable
           (ae_of_all _ (hemp_bd j))).sub (integrable_const _)
       · exact Integrable.of_mem_Icc (a - b) (b - a)
@@ -527,82 +529,82 @@ theorem OMA.solution : type_of% @OMA.S_mo_198338.main := by
         _ = ∫ p : (Fin m → α) × (Fin m → α), ψ p ∂(μm.prod μm) :=
           (integral_prod ψ hψ_int).symm
     let ψσ : (Fin m → Bool) → (Fin m → α) × (Fin m → α) → ℝ := fun σ p =>
-      Finset.univ.sup' Finset.univ_nonempty fun j =>
+      univ.sup' univ_nonempty fun j =>
         (m : ℝ)⁻¹ * ∑ i : Fin m, (if σ i then (1 : ℝ) else -1) * (g j (p.2 i) - g j (p.1 i))
-    have hψσ_eq : ∀ σ, ψ ∘ swapPair σ = ψσ σ := fun σ => by
+    have hψσ_eq : ∀ σ, ψ ∘ Q σ = ψσ σ := fun σ => by
       ext p
-      simp only [Function.comp_apply, ψ, ψσ, swapPair, emp]
-      refine congr_arg (Finset.univ.sup' Finset.univ_nonempty) (funext fun j => ?_)
-      rw [← mul_sub, ← Finset.sum_sub_distrib]
-      refine congr_arg (fun S => (m : ℝ)⁻¹ * S) (Finset.sum_congr rfl fun i _ => ?_)
+      simp only [Function.comp_apply, ψ, ψσ, Q, emp]
+      refine congr_arg (univ.sup' univ_nonempty) (funext fun j => ?_)
+      rw [← mul_sub, ← sum_sub_distrib]
+      refine congr_arg (fun S => (m : ℝ)⁻¹ * S) (sum_congr rfl fun i _ => ?_)
       by_cases h : σ i <;> simp [h]
     have h_each_σ : ∀ σ, ∫ p, ψ p ∂(μm.prod μm) = ∫ p, ψσ σ p ∂(μm.prod μm) := fun σ => by
       rw [← hψσ_eq σ]
       have h1 := integral_map (μ := μm.prod μm)
-        (measurePreserving_swapPair μ σ).measurable.aemeasurable hψ_meas.aestronglyMeasurable
-      rw [(measurePreserving_swapPair μ σ).map_eq] at h1
+        (R μ σ).measurable.aemeasurable hψ_meas.aestronglyMeasurable
+      rw [(R μ σ).map_eq] at h1
       simpa [μm] using h1
     have h_avg_int : ∫ p, ψ p ∂(μm.prod μm) =
         ∫ p, ((2 : ℝ) ^ m)⁻¹ * ∑ σ : Fin m → Bool, ψσ σ p ∂(μm.prod μm) := by
       have hψσ_int : ∀ σ, Integrable (ψσ σ) (μm.prod μm) := fun σ => by
         rw [← hψσ_eq σ]
-        exact ((measurePreserving_swapPair μ σ).integrable_comp hψ_meas.aestronglyMeasurable).mpr hψ_int
+        exact ((R μ σ).integrable_comp hψ_meas.aestronglyMeasurable).mpr hψ_int
       calc
         ∫ p, ψ p ∂(μm.prod μm)
             = ((2 : ℝ) ^ m)⁻¹ * ∑ _ : Fin m → Bool, ∫ p, ψ p ∂(μm.prod μm) := by
-          simp [Finset.sum_const, nsmul_eq_mul]
+          simp [sum_const, nsmul_eq_mul]
         _ = ((2 : ℝ) ^ m)⁻¹ * ∑ σ : Fin m → Bool, ∫ p, ψσ σ p ∂(μm.prod μm) := by
-          congr 1; exact Finset.sum_congr rfl fun σ _ => h_each_σ σ
+          congr 1; exact sum_congr rfl fun σ _ => h_each_σ σ
         _ = ∫ p, ((2 : ℝ) ^ m)⁻¹ * ∑ σ : Fin m → Bool, ψσ σ p ∂(μm.prod μm) := by
           rw [← integral_finsetSum _ fun σ _ => hψσ_int σ, ← integral_const_mul]
     have h_split_point : ∀ p : (Fin m → α) × (Fin m → α),
         ((2 : ℝ) ^ m)⁻¹ * ∑ σ : Fin m → Bool, ψσ σ p ≤
-          OMA.S_mo_198338.rademacherEmpirical m g p.2 +
-            OMA.S_mo_198338.rademacherEmpirical m g p.1 := fun p => by
+          rademacherEmpirical m g p.2 +
+            rademacherEmpirical m g p.1 := fun p => by
       have h_sup_split : ∀ σ, ψσ σ p ≤
-          (Finset.univ.sup' Finset.univ_nonempty fun j =>
+          (univ.sup' univ_nonempty fun j =>
             (m : ℝ)⁻¹ * ∑ i : Fin m, (if σ i then (1 : ℝ) else -1) * g j (p.2 i)) +
-          (Finset.univ.sup' Finset.univ_nonempty fun j =>
+          (univ.sup' univ_nonempty fun j =>
             (m : ℝ)⁻¹ * ∑ i : Fin m, (if !σ i then (1 : ℝ) else -1) * g j (p.1 i)) := by
         intro σ
-        refine Finset.sup'_le _ _ fun j _ => ?_
+        refine sup'_le _ _ fun j _ => ?_
         have h1 : (m : ℝ)⁻¹ * ∑ i : Fin m, (if σ i then (1 : ℝ) else -1) * g j (p.2 i) ≤ _ :=
-          Finset.le_sup' (fun k => (m : ℝ)⁻¹ * ∑ i : Fin m,
-            (if σ i then (1 : ℝ) else -1) * g k (p.2 i)) (Finset.mem_univ j)
+          le_sup' (fun k => (m : ℝ)⁻¹ * ∑ i : Fin m,
+            (if σ i then (1 : ℝ) else -1) * g k (p.2 i)) (mem_univ j)
         have h2 : (m : ℝ)⁻¹ * ∑ i : Fin m, (if !σ i then (1 : ℝ) else -1) * g j (p.1 i) ≤ _ :=
-          Finset.le_sup' (fun k => (m : ℝ)⁻¹ * ∑ i : Fin m,
-            (if !σ i then (1 : ℝ) else -1) * g k (p.1 i)) (Finset.mem_univ j)
+          le_sup' (fun k => (m : ℝ)⁻¹ * ∑ i : Fin m,
+            (if !σ i then (1 : ℝ) else -1) * g k (p.1 i)) (mem_univ j)
         have heq : (m : ℝ)⁻¹ * ∑ i : Fin m, (if σ i then (1 : ℝ) else -1) *
             (g j (p.2 i) - g j (p.1 i)) =
             ((m : ℝ)⁻¹ * ∑ i : Fin m, (if σ i then (1 : ℝ) else -1) * g j (p.2 i)) +
             ((m : ℝ)⁻¹ * ∑ i : Fin m, (if !σ i then (1 : ℝ) else -1) * g j (p.1 i)) := by
-          rw [← mul_add, ← Finset.sum_add_distrib]
-          refine congr_arg (fun S => (m : ℝ)⁻¹ * S) (Finset.sum_congr rfl fun i _ => ?_)
+          rw [← mul_add, ← sum_add_distrib]
+          refine congr_arg (fun S => (m : ℝ)⁻¹ * S) (sum_congr rfl fun i _ => ?_)
           by_cases h : σ i <;> simp [h] <;> ring
         linarith
-      have hneg_sum : ∑ σ : Fin m → Bool, (Finset.univ.sup' Finset.univ_nonempty fun j =>
+      have hneg_sum : ∑ σ : Fin m → Bool, (univ.sup' univ_nonempty fun j =>
           (m : ℝ)⁻¹ * ∑ i : Fin m, (if !σ i then (1 : ℝ) else -1) * g j (p.1 i)) =
-          ∑ σ : Fin m → Bool, (Finset.univ.sup' Finset.univ_nonempty fun j =>
+          ∑ σ : Fin m → Bool, (univ.sup' univ_nonempty fun j =>
             (m : ℝ)⁻¹ * ∑ i : Fin m, (if σ i then (1 : ℝ) else -1) * g j (p.1 i)) := by
         refine Fintype.sum_equiv (Equiv.piCongrRight fun _ => Equiv.boolNot) _ _ fun σ => ?_
         rfl
       calc
         ((2 : ℝ) ^ m)⁻¹ * ∑ σ : Fin m → Bool, ψσ σ p
             ≤ ((2 : ℝ) ^ m)⁻¹ * ∑ σ : Fin m → Bool,
-              ((Finset.univ.sup' Finset.univ_nonempty fun j =>
+              ((univ.sup' univ_nonempty fun j =>
                 (m : ℝ)⁻¹ * ∑ i : Fin m, (if σ i then (1 : ℝ) else -1) * g j (p.2 i)) +
-              (Finset.univ.sup' Finset.univ_nonempty fun j =>
+              (univ.sup' univ_nonempty fun j =>
                 (m : ℝ)⁻¹ * ∑ i : Fin m, (if !σ i then (1 : ℝ) else -1) * g j (p.1 i))) :=
-          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun σ _ => h_sup_split σ) (by positivity)
-        _ = OMA.S_mo_198338.rademacherEmpirical m g p.2 +
-              OMA.S_mo_198338.rademacherEmpirical m g p.1 := by
-          rw [Finset.sum_add_distrib, hneg_sum, mul_add]
+          mul_le_mul_of_nonneg_left (sum_le_sum fun σ _ => h_sup_split σ) (by positivity)
+        _ = rademacherEmpirical m g p.2 +
+              rademacherEmpirical m g p.1 := by
+          rw [sum_add_distrib, hneg_sum, mul_add]
           rfl
-    have hrad_meas : Measurable (OMA.S_mo_198338.rademacherEmpirical m g) := by
-      refine (Finset.measurable_sum _ fun σ _ => measurable_sup' _ fun j => ?_).const_mul _
-      exact (Finset.measurable_sum _ fun i _ =>
+    have hrad_meas : Measurable (rademacherEmpirical m g) := by
+      refine (measurable_sum _ fun σ _ => C _ fun j => ?_).const_mul _
+      exact (measurable_sum _ fun i _ =>
         ((hg j).1.comp (measurable_pi_apply i)).const_mul _).const_mul _
-    have hrad_bd : ∀ z, OMA.S_mo_198338.rademacherEmpirical m g z ∈
+    have hrad_bd : ∀ z, rademacherEmpirical m g z ∈
         Set.Icc (-max (|a|) (|b|)) (max (|a|) (|b|)) := fun z => by
       let M := max (|a|) (|b|)
       have haM : -M ≤ a := by dsimp [M]; linarith [neg_abs_le a, le_max_left (|a|) (|b|)]
@@ -614,9 +616,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_198338.main := by
               = (m : ℝ)⁻¹ * |∑ i : Fin m, (if σ i then (1 : ℝ) else -1) * g j (z i)| := by
             rw [abs_mul, abs_of_nonneg (by positivity)]
           _ ≤ (m : ℝ)⁻¹ * ∑ i : Fin m, |(if σ i then (1 : ℝ) else -1) * g j (z i)| :=
-            mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (by positivity)
+            mul_le_mul_of_nonneg_left (abs_sum_le_sum_abs _ _) (by positivity)
           _ ≤ (m : ℝ)⁻¹ * ∑ _ : Fin m, M := by
-            refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => ?_) (by positivity)
+            refine mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => ?_) (by positivity)
             rw [abs_mul]
             have h1 : |if σ i then (1 : ℝ) else -1| = 1 := by by_cases h : σ i <;> simp [h]
             have h2 : |g j (z i)| ≤ M := by
@@ -624,68 +626,68 @@ theorem OMA.solution : type_of% @OMA.S_mo_198338.main := by
               rw [abs_le]
               exact ⟨le_trans haM hgz.1, le_trans hgz.2 hbM⟩
             simpa [h1] using h2
-          _ = M := by simp [Finset.sum_const, nsmul_eq_mul]; field_simp
-      have hsup_bd : ∀ (σ : Fin m → Bool), |(Finset.univ.sup' Finset.univ_nonempty fun j =>
+          _ = M := by simp [sum_const, nsmul_eq_mul]; field_simp
+      have hsup_bd : ∀ (σ : Fin m → Bool), |(univ.sup' univ_nonempty fun j =>
           (m : ℝ)⁻¹ * ∑ i : Fin m, (if σ i then (1 : ℝ) else -1) * g j (z i))| ≤ M := fun σ => by
         rw [abs_le]
         refine ⟨?_, ?_⟩
         · have j0 : ι := Classical.arbitrary ι
           linarith [(abs_le.mp (hterm_bd σ j0)).1,
-            Finset.le_sup' (fun j => (m : ℝ)⁻¹ * ∑ i : Fin m,
-              (if σ i then (1 : ℝ) else -1) * g j (z i)) (Finset.mem_univ j0)]
-        · exact Finset.sup'_le _ _ fun j _ => (abs_le.mp (hterm_bd σ j)).2
-      have havg_bd : |OMA.S_mo_198338.rademacherEmpirical m g z| ≤ M := by
-        simp only [OMA.S_mo_198338.rademacherEmpirical]
+            le_sup' (fun j => (m : ℝ)⁻¹ * ∑ i : Fin m,
+              (if σ i then (1 : ℝ) else -1) * g j (z i)) (mem_univ j0)]
+        · exact sup'_le _ _ fun j _ => (abs_le.mp (hterm_bd σ j)).2
+      have havg_bd : |rademacherEmpirical m g z| ≤ M := by
+        simp only [rademacherEmpirical]
         calc
-          |((2 : ℝ) ^ m)⁻¹ * ∑ σ : Fin m → Bool, (Finset.univ.sup' Finset.univ_nonempty fun j =>
+          |((2 : ℝ) ^ m)⁻¹ * ∑ σ : Fin m → Bool, (univ.sup' univ_nonempty fun j =>
               (m : ℝ)⁻¹ * ∑ i : Fin m, (if σ i then (1 : ℝ) else -1) * g j (z i))|
-              = ((2 : ℝ) ^ m)⁻¹ * |∑ σ : Fin m → Bool, (Finset.univ.sup' Finset.univ_nonempty fun j =>
+              = ((2 : ℝ) ^ m)⁻¹ * |∑ σ : Fin m → Bool, (univ.sup' univ_nonempty fun j =>
                   (m : ℝ)⁻¹ * ∑ i : Fin m, (if σ i then (1 : ℝ) else -1) * g j (z i))| := by
             rw [abs_mul, abs_of_nonneg (by positivity)]
           _ ≤ ((2 : ℝ) ^ m)⁻¹ * ∑ _ : Fin m → Bool, M := by
-            refine mul_le_mul_of_nonneg_left (le_trans (Finset.abs_sum_le_sum_abs _ _)
-              (Finset.sum_le_sum fun σ _ => hsup_bd σ)) (by positivity)
-          _ = M := by simp [Finset.sum_const, nsmul_eq_mul]
+            refine mul_le_mul_of_nonneg_left (le_trans (abs_sum_le_sum_abs _ _)
+              (sum_le_sum fun σ _ => hsup_bd σ)) (by positivity)
+          _ = M := by simp [sum_const, nsmul_eq_mul]
       exact abs_le.mp havg_bd
-    have hrad_int : Integrable (OMA.S_mo_198338.rademacherEmpirical m g) μm :=
+    have hrad_int : Integrable (rademacherEmpirical m g) μm :=
       Integrable.of_mem_Icc (-max (|a|) (|b|)) (max (|a|) (|b|)) hrad_meas.aemeasurable
         (ae_of_all _ hrad_bd)
     have hrad_prod_int : Integrable (fun p : (Fin m → α) × (Fin m → α) =>
-        OMA.S_mo_198338.rademacherEmpirical m g p.2 +
-          OMA.S_mo_198338.rademacherEmpirical m g p.1) (μm.prod μm) :=
+        rademacherEmpirical m g p.2 +
+          rademacherEmpirical m g p.1) (μm.prod μm) :=
       (hrad_int.comp_snd μm).add (hrad_int.comp_fst μm)
     have havg_meas_int : Integrable (fun p : (Fin m → α) × (Fin m → α) =>
         ((2 : ℝ) ^ m)⁻¹ * ∑ σ : Fin m → Bool, ψσ σ p) (μm.prod μm) := by
       refine Integrable.const_mul (integrable_finsetSum _ fun σ _ => ?_) _
       rw [← hψσ_eq σ]
-      exact ((measurePreserving_swapPair μ σ).integrable_comp hψ_meas.aestronglyMeasurable).mpr hψ_int
+      exact ((R μ σ).integrable_comp hψ_meas.aestronglyMeasurable).mpr hψ_int
     calc
       ∫ z, Φ z ∂μm ≤ ∫ p, ((2 : ℝ) ^ m)⁻¹ * ∑ σ : Fin m → Bool, ψσ σ p ∂(μm.prod μm) :=
         h_avg_int ▸ h_int_le
       _ ≤ ∫ p : (Fin m → α) × (Fin m → α),
-          OMA.S_mo_198338.rademacherEmpirical m g p.2 +
-            OMA.S_mo_198338.rademacherEmpirical m g p.1 ∂(μm.prod μm) :=
+          rademacherEmpirical m g p.2 +
+            rademacherEmpirical m g p.1 ∂(μm.prod μm) :=
         integral_mono havg_meas_int hrad_prod_int h_split_point
-      _ = 2 * OMA.S_mo_198338.rademacherAverage μ m g := by
+      _ = 2 * rademacherAverage μ m g := by
         have h2 : ∫ p : (Fin m → α) × (Fin m → α),
-            OMA.S_mo_198338.rademacherEmpirical m g p.2 ∂(μm.prod μm) =
-            OMA.S_mo_198338.rademacherAverage μ m g := by
+            rademacherEmpirical m g p.2 ∂(μm.prod μm) =
+            rademacherAverage μ m g := by
           rw [integral_prod _ (hrad_int.comp_snd μm)]
           simp [Measure.real]
           rfl
         have h1 : ∫ p : (Fin m → α) × (Fin m → α),
-            OMA.S_mo_198338.rademacherEmpirical m g p.1 ∂(μm.prod μm) =
-            OMA.S_mo_198338.rademacherAverage μ m g := by
+            rademacherEmpirical m g p.1 ∂(μm.prod μm) =
+            rademacherAverage μ m g := by
           rw [integral_prod _ (hrad_int.comp_fst μm)]
           simp [Measure.real]
           rfl
         rw [integral_add (hrad_int.comp_snd μm) (hrad_int.comp_fst μm), h2, h1, two_mul]
   have hΦ_diff : ∀ i x y, (∀ j ≠ i, x j = y j) → |Φ x - Φ y| ≤ (b - a) / m := by
     intro i x y hxy
-    refine sup'_sub_abs_le (fun j => dev j x) (fun j => dev j y) fun j => ?_
+    refine D (fun j => dev j x) (fun j => dev j y) fun j => ?_
     have hsum : ∑ k : Fin m, g j (y k) - ∑ k : Fin m, g j (x k) = g j (y i) - g j (x i) := by
-      rw [← Finset.sum_sub_distrib]
-      exact Finset.sum_eq_single i (fun k _ hki => by simp [hxy k hki]) (fun hi => absurd (Finset.mem_univ i) hi)
+      rw [← sum_sub_distrib]
+      exact sum_eq_single i (fun k _ hki => by simp [hxy k hki]) (fun hi => absurd (mem_univ i) hi)
     have heq : dev j x - dev j y = (m : ℝ)⁻¹ * (g j (y i) - g j (x i)) := by
       simp only [dev, emp]
       rw [show (∫ x, g j x ∂μ - (m : ℝ)⁻¹ * ∑ i, g j (x i)) -
@@ -696,14 +698,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_198338.main := by
     rw [abs_le]
     exact ⟨by linarith [((hg j).2 (y i)).1, ((hg j).2 (x i)).2],
       by linarith [((hg j).2 (y i)).2, ((hg j).2 (x i)).1]⟩
-  have hΦ_sg := hasSubgaussianMGF_bounded_diff μ m Φ ((b - a) / m)
+  have hΦ_sg := K μ m Φ ((b - a) / m)
     (div_nonneg (sub_nonneg.mpr hab.le) (by positivity)) hΦ_meas hΦ_diff
-  have h_main_tail : ∀ ε : ℝ, 2 * OMA.S_mo_198338.rademacherAverage μ m g ≤ ε →
+  have h_main_tail : ∀ ε : ℝ, 2 * rademacherAverage μ m g ≤ ε →
       P.real {ω | ε ≤ Φ (fun i => Z i ω)} ≤
-        Real.exp (-2 * (m : ℝ) * (ε - 2 * OMA.S_mo_198338.rademacherAverage μ m g) ^ 2 /
+        Real.exp (-2 * (m : ℝ) * (ε - 2 * rademacherAverage μ m g) ^ 2 /
           (b - a) ^ 2) := by
     intro ε hε
-    let t := ε - 2 * OMA.S_mo_198338.rademacherAverage μ m g
+    let t := ε - 2 * rademacherAverage μ m g
     have ht : 0 ≤ t := sub_nonneg.mpr hε
     have hsub : {z : Fin m → α | ε ≤ Φ z} ⊆ {z : Fin m → α | t ≤ Φ z - ∫ y, Φ y ∂μm} := by
       intro z hz
@@ -739,12 +741,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_198338.main := by
     let t := (b - a) * Real.sqrt (Real.log (1 / δ) / (2 * (m : ℝ)))
     have hlog_pos : 0 ≤ Real.log (1 / δ) := Real.log_nonneg (one_le_one_div hδ0 hδ1)
     have ht_nonneg : 0 ≤ t := mul_nonneg (sub_nonneg.mpr hab.le) (Real.sqrt_nonneg _)
-    let ε := 2 * OMA.S_mo_198338.rademacherAverage μ m g + t
-    have hε : 2 * OMA.S_mo_198338.rademacherAverage μ m g ≤ ε := by linarith
+    let ε := 2 * rademacherAverage μ m g + t
+    have hε : 2 * rademacherAverage μ m g ≤ ε := by linarith
     have htail := h_main_tail ε hε
-    have hexp_eq : Real.exp (-2 * (m : ℝ) * (ε - 2 * OMA.S_mo_198338.rademacherAverage μ m g) ^ 2 /
+    have hexp_eq : Real.exp (-2 * (m : ℝ) * (ε - 2 * rademacherAverage μ m g) ^ 2 /
         (b - a) ^ 2) = δ := by
-      have hsub_eq : ε - 2 * OMA.S_mo_198338.rademacherAverage μ m g = t := by ring
+      have hsub_eq : ε - 2 * rademacherAverage μ m g = t := by ring
       rw [hsub_eq]
       have hsq : t ^ 2 = (b - a) ^ 2 * (Real.log (1 / δ) / (2 * (m : ℝ))) := by
         dsimp [t]

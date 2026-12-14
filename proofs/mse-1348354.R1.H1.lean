@@ -1,174 +1,41 @@
 import OMAReductions.R_mse_1348354_R1
 
 -- Step mse-1348354.R1.H1: hypothesis H1 of reduction mse-1348354.R1
--- Credit: @shenxicao
--- Brocard's equation n! + 1 = m ^ 2 for n <= 150. For each n other than 4, 5, 7 a prime q > n
--- (at most 173) is given for which n! + 1 is a quadratic non-residue mod q; both facts are
--- checked by kernel evaluation.
+-- Credit: @MMace31
+-- H1 := ∀ n m, n ≤ 150 → n.factorial + 1 = m ^ 2 → n = 4 ∨ n = 5 ∨ n = 7
+-- For every other n ≤ 150 some modulus q < 200 has n! + 1 a non-square mod q (checked numerically:
+-- q ≤ 173 suffices). The kernel computes n! mod q with facmod, linked to Nat.factorial by facmod_eq.
 
-lemma OMA.brocard_mod (N m q c : ℕ) (hq : 0 < q) (h : N = m ^ 2) (hN : N % q = c)
-    (key : ∀ r < q, r * r % q ≠ c) : False := by
-  apply key (m % q) (Nat.mod_lt _ hq)
-  rw [← Nat.mul_mod, ← Nat.pow_two, ← h, hN]
+namespace OMA.MSE1348354H1
 
--- One kernel certificate per excluded n: q is a modulus for which n! + 1 is a
--- quadratic non-residue, c its residue class; brocard_mod turns this into False.
-private lemma no_brocard {n m : ℕ} (h : n.factorial + 1 = m ^ 2) (q c : ℕ)
-    (hq : 0 < q) (hbc : (n.factorial + 1) % q = c ∧ ∀ r < q, r * r % q ≠ c) :
-    n = 4 ∨ n = 5 ∨ n = 7 :=
-  (OMA.brocard_mod _ m q c hq h hbc.1 hbc.2).elim
+/-- `n! mod q`, computed by reducing mod q at each step. -/
+def facmod (q : ℕ) : ℕ → ℕ
+  | 0 => 1 % q
+  | n + 1 => (n + 1) * facmod q n % q
+
+theorem facmod_eq (q : ℕ) : ∀ n, facmod q n = n.factorial % q := by
+  intro n
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [facmod, ih, Nat.factorial_succ, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
+
+/-- No residue `x < q` has `x * x ≡ n! + 1 (mod q)`. -/
+def nonsq (n q : ℕ) : Bool :=
+  (List.range q).all (fun x => x * x % q != (facmod q n + 1) % q)
+
+theorem witnesses : ∀ n, n < 151 → n ≠ 4 → n ≠ 5 → n ≠ 7 →
+    ∃ q, q < 200 ∧ 0 < q ∧ nonsq n q = true := by
+  decide +kernel
+
+end OMA.MSE1348354H1
 
 theorem OMA.solution : OMA.R_mse_1348354_R1.H1 := by
   intro n m hn h
-  interval_cases n
-  · exact no_brocard h 3 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 3 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 5 3 (by decide) (by decide +kernel)
-  · exact no_brocard h 5 2 (by decide) (by decide +kernel)
-  · exact Or.inl rfl
-  · exact Or.inr (Or.inl rfl)
-  · exact no_brocard h 11 6 (by decide) (by decide +kernel)
-  · exact Or.inr (Or.inr rfl)
-  · exact no_brocard h 11 6 (by decide) (by decide +kernel)
-  · exact no_brocard h 11 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 13 7 (by decide) (by decide +kernel)
-  · exact no_brocard h 13 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 29 17 (by decide) (by decide +kernel)
-  · exact no_brocard h 23 19 (by decide) (by decide +kernel)
-  · exact no_brocard h 31 30 (by decide) (by decide +kernel)
-  · exact no_brocard h 37 19 (by decide) (by decide +kernel)
-  · exact no_brocard h 19 10 (by decide) (by decide +kernel)
-  · exact no_brocard h 19 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 31 30 (by decide) (by decide +kernel)
-  · exact no_brocard h 23 5 (by decide) (by decide +kernel)
-  · exact no_brocard h 29 27 (by decide) (by decide +kernel)
-  · exact no_brocard h 31 6 (by decide) (by decide +kernel)
-  · exact no_brocard h 37 31 (by decide) (by decide +kernel)
-  · exact no_brocard h 59 39 (by decide) (by decide +kernel)
-  · exact no_brocard h 31 23 (by decide) (by decide +kernel)
-  · exact no_brocard h 31 24 (by decide) (by decide +kernel)
-  · exact no_brocard h 29 15 (by decide) (by decide +kernel)
-  · exact no_brocard h 29 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 43 30 (by decide) (by decide +kernel)
-  · exact no_brocard h 37 15 (by decide) (by decide +kernel)
-  · exact no_brocard h 37 14 (by decide) (by decide +kernel)
-  · exact no_brocard h 41 27 (by decide) (by decide +kernel)
-  · exact no_brocard h 41 13 (by decide) (by decide +kernel)
-  · exact no_brocard h 37 32 (by decide) (by decide +kernel)
-  · exact no_brocard h 37 19 (by decide) (by decide +kernel)
-  · exact no_brocard h 37 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 41 30 (by decide) (by decide +kernel)
-  · exact no_brocard h 43 20 (by decide) (by decide +kernel)
-  · exact no_brocard h 53 39 (by decide) (by decide +kernel)
-  · exact no_brocard h 43 37 (by decide) (by decide +kernel)
-  · exact no_brocard h 43 22 (by decide) (by decide +kernel)
-  · exact no_brocard h 43 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 47 46 (by decide) (by decide +kernel)
-  · exact no_brocard h 61 44 (by decide) (by decide +kernel)
-  · exact no_brocard h 53 50 (by decide) (by decide +kernel)
-  · exact no_brocard h 53 33 (by decide) (by decide +kernel)
-  · exact no_brocard h 71 68 (by decide) (by decide +kernel)
-  · exact no_brocard h 53 20 (by decide) (by decide +kernel)
-  · exact no_brocard h 53 12 (by decide) (by decide +kernel)
-  · exact no_brocard h 67 50 (by decide) (by decide +kernel)
-  · exact no_brocard h 53 27 (by decide) (by decide +kernel)
-  · exact no_brocard h 53 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 59 55 (by decide) (by decide +kernel)
-  · exact no_brocard h 59 31 (by decide) (by decide +kernel)
-  · exact no_brocard h 67 50 (by decide) (by decide +kernel)
-  · exact no_brocard h 59 11 (by decide) (by decide +kernel)
-  · exact no_brocard h 59 30 (by decide) (by decide +kernel)
-  · exact no_brocard h 59 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 61 31 (by decide) (by decide +kernel)
-  · exact no_brocard h 61 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 67 5 (by decide) (by decide +kernel)
-  · exact no_brocard h 67 44 (by decide) (by decide +kernel)
-  · exact no_brocard h 89 38 (by decide) (by decide +kernel)
-  · exact no_brocard h 67 57 (by decide) (by decide +kernel)
-  · exact no_brocard h 67 34 (by decide) (by decide +kernel)
-  · exact no_brocard h 67 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 71 69 (by decide) (by decide +kernel)
-  · exact no_brocard h 71 13 (by decide) (by decide +kernel)
-  · exact no_brocard h 79 63 (by decide) (by decide +kernel)
-  · exact no_brocard h 73 62 (by decide) (by decide +kernel)
-  · exact no_brocard h 83 14 (by decide) (by decide +kernel)
-  · exact no_brocard h 79 75 (by decide) (by decide +kernel)
-  · exact no_brocard h 83 57 (by decide) (by decide +kernel)
-  · exact no_brocard h 79 28 (by decide) (by decide +kernel)
-  · exact no_brocard h 79 24 (by decide) (by decide +kernel)
-  · exact no_brocard h 83 19 (by decide) (by decide +kernel)
-  · exact no_brocard h 97 15 (by decide) (by decide +kernel)
-  · exact no_brocard h 89 28 (by decide) (by decide +kernel)
-  · exact no_brocard h 83 39 (by decide) (by decide +kernel)
-  · exact no_brocard h 83 15 (by decide) (by decide +kernel)
-  · exact no_brocard h 83 42 (by decide) (by decide +kernel)
-  · exact no_brocard h 83 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 89 12 (by decide) (by decide +kernel)
-  · exact no_brocard h 89 24 (by decide) (by decide +kernel)
-  · exact no_brocard h 97 41 (by decide) (by decide +kernel)
-  · exact no_brocard h 103 27 (by decide) (by decide +kernel)
-  · exact no_brocard h 101 51 (by decide) (by decide +kernel)
-  · exact no_brocard h 101 8 (by decide) (by decide +kernel)
-  · exact no_brocard h 101 11 (by decide) (by decide +kernel)
-  · exact no_brocard h 101 83 (by decide) (by decide +kernel)
-  · exact no_brocard h 101 8 (by decide) (by decide +kernel)
-  · exact no_brocard h 97 39 (by decide) (by decide +kernel)
-  · exact no_brocard h 97 5 (by decide) (by decide +kernel)
-  · exact no_brocard h 97 82 (by decide) (by decide +kernel)
-  · exact no_brocard h 101 32 (by decide) (by decide +kernel)
-  · exact no_brocard h 103 45 (by decide) (by decide +kernel)
-  · exact no_brocard h 107 54 (by decide) (by decide +kernel)
-  · exact no_brocard h 101 18 (by decide) (by decide +kernel)
-  · exact no_brocard h 101 51 (by decide) (by decide +kernel)
-  · exact no_brocard h 101 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 139 132 (by decide) (by decide +kernel)
-  · exact no_brocard h 113 58 (by decide) (by decide +kernel)
-  · exact no_brocard h 107 50 (by decide) (by decide +kernel)
-  · exact no_brocard h 109 11 (by decide) (by decide +kernel)
-  · exact no_brocard h 107 54 (by decide) (by decide +kernel)
-  · exact no_brocard h 107 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 109 55 (by decide) (by decide +kernel)
-  · exact no_brocard h 109 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 127 77 (by decide) (by decide +kernel)
-  · exact no_brocard h 113 20 (by decide) (by decide +kernel)
-  · exact no_brocard h 137 90 (by decide) (by decide +kernel)
-  · exact no_brocard h 131 8 (by decide) (by decide +kernel)
-  · exact no_brocard h 127 45 (by decide) (by decide +kernel)
-  · exact no_brocard h 127 20 (by decide) (by decide +kernel)
-  · exact no_brocard h 139 128 (by decide) (by decide +kernel)
-  · exact no_brocard h 151 147 (by decide) (by decide +kernel)
-  · exact no_brocard h 131 103 (by decide) (by decide +kernel)
-  · exact no_brocard h 131 14 (by decide) (by decide +kernel)
-  · exact no_brocard h 137 31 (by decide) (by decide +kernel)
-  · exact no_brocard h 149 147 (by decide) (by decide +kernel)
-  · exact no_brocard h 127 125 (by decide) (by decide +kernel)
-  · exact no_brocard h 131 119 (by decide) (by decide +kernel)
-  · exact no_brocard h 131 118 (by decide) (by decide +kernel)
-  · exact no_brocard h 137 66 (by decide) (by decide +kernel)
-  · exact no_brocard h 139 102 (by decide) (by decide +kernel)
-  · exact no_brocard h 131 120 (by decide) (by decide +kernel)
-  · exact no_brocard h 137 116 (by decide) (by decide +kernel)
-  · exact no_brocard h 131 23 (by decide) (by decide +kernel)
-  · exact no_brocard h 131 66 (by decide) (by decide +kernel)
-  · exact no_brocard h 131 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 137 91 (by decide) (by decide +kernel)
-  · exact no_brocard h 149 51 (by decide) (by decide +kernel)
-  · exact no_brocard h 157 69 (by decide) (by decide +kernel)
-  · exact no_brocard h 137 24 (by decide) (by decide +kernel)
-  · exact no_brocard h 139 111 (by decide) (by decide +kernel)
-  · exact no_brocard h 151 130 (by decide) (by decide +kernel)
-  · exact no_brocard h 139 70 (by decide) (by decide +kernel)
-  · exact no_brocard h 139 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 151 114 (by decide) (by decide +kernel)
-  · exact no_brocard h 173 32 (by decide) (by decide +kernel)
-  · exact no_brocard h 151 119 (by decide) (by decide +kernel)
-  · exact no_brocard h 163 112 (by decide) (by decide +kernel)
-  · exact no_brocard h 151 51 (by decide) (by decide +kernel)
-  · exact no_brocard h 151 54 (by decide) (by decide +kernel)
-  · exact no_brocard h 149 32 (by decide) (by decide +kernel)
-  · exact no_brocard h 151 113 (by decide) (by decide +kernel)
-  · exact no_brocard h 149 75 (by decide) (by decide +kernel)
-  · exact no_brocard h 149 2 (by decide) (by decide +kernel)
-  · exact no_brocard h 157 66 (by decide) (by decide +kernel)
-  · exact no_brocard h 163 122 (by decide) (by decide +kernel)
-  · exact no_brocard h 173 105 (by decide) (by decide +kernel)
+  by_contra hne
+  simp only [not_or] at hne
+  obtain ⟨q, -, hq, hs⟩ := OMA.MSE1348354H1.witnesses n (by omega) hne.1 hne.2.1 hne.2.2
+  simp only [OMA.MSE1348354H1.nonsq, List.all_eq_true, List.mem_range, bne_iff_ne, ne_eq,
+    OMA.MSE1348354H1.facmod_eq] at hs
+  apply hs (m % q) (Nat.mod_lt _ hq)
+  rw [← Nat.mul_mod, ← sq, ← h]
+  exact (Nat.mod_add_mod _ _ _).symm

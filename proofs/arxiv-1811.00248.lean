@@ -12,11 +12,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1811_00248.main) := by
   have heval (n : ℕ) : P.eval (n : ℚ) = Q.eval (n : ℚ) := by
     rw [hP, hQ]
     congr 2 <;> omega
-  have heq : P = Q := by
-    apply P.eq_of_infinite_eval_eq Q
-    apply (Set.infinite_range_of_injective (Nat.cast_injective (R := ℚ))).mono
-    rintro _ ⟨n, rfl⟩
-    exact heval n
-  rw [heq] at hdP
+  obtain rfl : P = Q := P.eq_of_infinite_eval_eq Q <| Set.infinite_of_injective_forall_mem Nat.cast_injective heval
   norm_num at hdP hdQ
   exact one_ne_zero (hdP.symm.trans hdQ)

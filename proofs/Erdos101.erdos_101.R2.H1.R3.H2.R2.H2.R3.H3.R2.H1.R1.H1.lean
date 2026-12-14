@@ -6,8 +6,6 @@ import Mathlib
 open Finset
 open scoped EuclideanGeometry
 
-namespace LB1ceva
-
 theorem det_ne {x y z : ℝ²} (h : ¬ Collinear ℝ ({x, y, z} : Set ℝ²)) :
     (y 0 - x 0) * (z 1 - x 1) - (y 1 - x 1) * (z 0 - x 0) ≠ 0 := by
   intro hD
@@ -98,11 +96,7 @@ theorem split (α β Y0 Y1 Z0 Z1 : ℝ) (hD : Y0 * Z1 - Y1 * Z0 ≠ 0)
     · exact h
     · exact absurd h hD
 
-theorem ceva : ∀ x y z w w' w'' : ℝ², ¬ Collinear ℝ ({x, y, z} : Set ℝ²) →
-    (∃ p : ℝ², p ∈ line[ℝ, x, w''] ∧ p ∈ line[ℝ, y, w'] ∧ p ∈ line[ℝ, z, w]) →
-    ∀ a₁ a₂ a₃ : ℝ, w = a₁ • x + (1 - a₁) • y → z = a₂ • x + (1 - a₂) • w' →
-    z = a₃ • w'' + (1 - a₃) • y →
-    a₁ ≠ 0 → a₃ ≠ 1 → a₂ * (1 - a₁) / (a₁ * (1 - a₃)) = 1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R3_H2_R2_H2_R3_H3_R2_H1_R1.H1 := by
   intro x y z w w' w'' hxyz hp a₁ a₂ a₃ h1 h2 h3 ha1 ha3
   have hD := det_ne hxyz
   have ha2 : 1 - a₂ ≠ 0 := by
@@ -156,8 +150,3 @@ theorem ceva : ∀ x y z w w' w'' : ℝ², ¬ Collinear ℝ ({x, y, z} : Set ℝ
   have hden : a₁ * (1 - a₃) ≠ 0 := mul_ne_zero ha1 (sub_ne_zero.mpr (Ne.symm ha3))
   rw [div_eq_iff hden]
   linear_combination (a₁ - a₃) * f1 + (a₂ - a₁) * f2
-
-end LB1ceva
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R3_H2_R2_H2_R3_H3_R2_H1_R1.H1 :=
-  LB1ceva.ceva

@@ -32,7 +32,7 @@ private lemma mem_invSet {n : ℕ} {w : Equiv.Perm (Fin n)} {c : Cell n} :
     c ∈ invSet w ↔ c.1 < c.2 ∧ w c.2 < w c.1 := by
   simp [invSet]
 
-private lemma inversions_eq_card {n : ℕ} (w : Equiv.Perm (Fin n)) :
+private lemma zz0w {n : ℕ} (w : Equiv.Perm (Fin n)) :
     inversions w = (invSet w).card := by
   unfold inversions invSet
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -40,9 +40,9 @@ private lemma inversions_eq_card {n : ℕ} (w : Equiv.Perm (Fin n)) :
 private def lehmer {n : ℕ} (w : Equiv.Perm (Fin n)) (i : Fin n) : ℕ :=
   ((Finset.univ : Finset (Fin n)).filter fun j => i < j ∧ w j < w i).card
 
-private lemma inversions_eq_sum_lehmer {n : ℕ} (w : Equiv.Perm (Fin n)) :
+private lemma zz08 {n : ℕ} (w : Equiv.Perm (Fin n)) :
     inversions w = ∑ i : Fin n, lehmer w i := by
-  rw [inversions_eq_card]
+  rw [zz0w]
   have hcard : (invSet w).card =
       ((Finset.univ : Finset (Fin n)).sigma fun i =>
         (Finset.univ : Finset (Fin n)).filter fun j => i < j ∧ w j < w i).card := by
@@ -58,9 +58,9 @@ private lemma inversions_eq_sum_lehmer {n : ℕ} (w : Equiv.Perm (Fin n)) :
   rw [hcard, Finset.card_sigma]
   rfl
 
-private lemma inversions_eq_zero_iff {n : ℕ} (w : Equiv.Perm (Fin n)) :
+private lemma zz06 {n : ℕ} (w : Equiv.Perm (Fin n)) :
     inversions w = 0 ↔ w = 1 := by
-  rw [inversions_eq_card, Finset.card_eq_zero]
+  rw [zz0w, Finset.card_eq_zero]
   constructor
   · intro h
     have hmono : StrictMono w := by
@@ -106,19 +106,19 @@ private lemma adjSwap_sq {n : ℕ} (k : ℕ) (hk : k + 1 < n) :
     adjSwap k hk * adjSwap k hk = 1 :=
   Equiv.swap_mul_self _ _
 
-private lemma adjSwap_apply_self {n : ℕ} (k : ℕ) (hk : k + 1 < n) (x : Fin n) :
+private lemma zz0q {n : ℕ} (k : ℕ) (hk : k + 1 < n) (x : Fin n) :
     adjSwap k hk (adjSwap k hk x) = x :=
   Equiv.swap_apply_self _ _ x
 
-private lemma adjSwap_apply_left {n : ℕ} (k : ℕ) (hk : k + 1 < n) :
+private lemma zz02 {n : ℕ} (k : ℕ) (hk : k + 1 < n) :
     adjSwap k hk ⟨k, Nat.lt_of_succ_lt hk⟩ = ⟨k + 1, hk⟩ :=
   Equiv.swap_apply_left _ _
 
-private lemma adjSwap_apply_right {n : ℕ} (k : ℕ) (hk : k + 1 < n) :
+private lemma zz01 {n : ℕ} (k : ℕ) (hk : k + 1 < n) :
     adjSwap k hk ⟨k + 1, hk⟩ = ⟨k, Nat.lt_of_succ_lt hk⟩ :=
   Equiv.swap_apply_right _ _
 
-private lemma adjSwap_apply_of_ne {n : ℕ} (k : ℕ) (hk : k + 1 < n) {x : Fin n}
+private lemma zz00 {n : ℕ} (k : ℕ) (hk : k + 1 < n) {x : Fin n}
     (h1 : x.val ≠ k) (h2 : x.val ≠ k + 1) : adjSwap k hk x = x :=
   Equiv.swap_apply_of_ne_of_ne (fun h => h1 (congrArg Fin.val h)) (fun h => h2 (congrArg Fin.val h))
 
@@ -129,41 +129,41 @@ private lemma adjSwap_lt_of_ne {n : ℕ} (k : ℕ) (hk : k + 1 < n) {a b : Fin n
   by_cases ha1 : a.val = k
   · have hne2 : b.val ≠ k + 1 := fun hb => hne (Prod.ext (Fin.ext ha1) (Fin.ext hb))
     have hsa : (adjSwap k hk a).val = k + 1 := by
-      rw [show a = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext ha1, adjSwap_apply_left]
+      rw [show a = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext ha1, zz02]
     have hsb : (adjSwap k hk b).val = b.val := by
-      rw [adjSwap_apply_of_ne k hk (by omega) hne2]
+      rw [zz00 k hk (by omega) hne2]
     exact Fin.lt_def.mpr (by omega)
   · by_cases ha2 : a.val = k + 1
     · have hsa : (adjSwap k hk a).val = k := by
-        rw [show a = ⟨k + 1, hk⟩ from Fin.ext ha2, adjSwap_apply_right]
+        rw [show a = ⟨k + 1, hk⟩ from Fin.ext ha2, zz01]
       have hsb : (adjSwap k hk b).val = b.val := by
-        rw [adjSwap_apply_of_ne k hk (by omega) (by omega)]
+        rw [zz00 k hk (by omega) (by omega)]
       exact Fin.lt_def.mpr (by omega)
     · have hsa : (adjSwap k hk a).val = a.val := by
-        rw [adjSwap_apply_of_ne k hk ha1 ha2]
+        rw [zz00 k hk ha1 ha2]
       by_cases hb1 : b.val = k
       · have hsb : (adjSwap k hk b).val = k + 1 := by
-          rw [show b = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext hb1, adjSwap_apply_left]
+          rw [show b = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext hb1, zz02]
         exact Fin.lt_def.mpr (by omega)
       · by_cases hb2 : b.val = k + 1
         · have hsb : (adjSwap k hk b).val = k := by
-            rw [show b = ⟨k + 1, hk⟩ from Fin.ext hb2, adjSwap_apply_right]
+            rw [show b = ⟨k + 1, hk⟩ from Fin.ext hb2, zz01]
           exact Fin.lt_def.mpr (by omega)
         · have hsb : (adjSwap k hk b).val = b.val := by
-            rw [adjSwap_apply_of_ne k hk hb1 hb2]
+            rw [zz00 k hk hb1 hb2]
           exact Fin.lt_def.mpr (by omega)
 
-private lemma inversions_mul_adjSwap_of_lt {n : ℕ} (w : Equiv.Perm (Fin n)) (k : ℕ) (hk : k + 1 < n)
+private lemma zz0o {n : ℕ} (w : Equiv.Perm (Fin n)) (k : ℕ) (hk : k + 1 < n)
     (hlt : w ⟨k, Nat.lt_of_succ_lt hk⟩ < w ⟨k + 1, hk⟩) :
     inversions (w * adjSwap k hk) = inversions w + 1 := by
-  rw [inversions_eq_card, inversions_eq_card]
+  rw [zz0w, zz0w]
   let s := adjSwap k hk
   let p₀ : Cell n := (⟨k, Nat.lt_of_succ_lt hk⟩, ⟨k + 1, hk⟩)
   have hp₀_mem : p₀ ∈ invSet (w * s) := by
     rw [mem_invSet]
     refine ⟨Fin.lt_def.mpr (Nat.lt_succ_self k), ?_⟩
     show w (s ⟨k + 1, hk⟩) < w (s ⟨k, Nat.lt_of_succ_lt hk⟩)
-    rw [adjSwap_apply_right, adjSwap_apply_left]
+    rw [zz01, zz02]
     exact hlt
   rw [← Finset.card_erase_add_one hp₀_mem]
   congr 1
@@ -181,7 +181,7 @@ private lemma inversions_mul_adjSwap_of_lt {n : ℕ} (w : Equiv.Perm (Fin n)) (k
       have h1 : a = ⟨k, Nat.lt_of_succ_lt hk⟩ := congrArg Prod.fst heq
       have h2 : b = ⟨k + 1, hk⟩ := congrArg Prod.snd heq
       subst h1; subst h2; exact lt_asymm hlt hab.2
-    refine ⟨(s a, s b), ?_, Prod.ext (adjSwap_apply_self k hk a) (adjSwap_apply_self k hk b)⟩
+    refine ⟨(s a, s b), ?_, Prod.ext (zz0q k hk a) (zz0q k hk b)⟩
     rw [Finset.mem_erase, mem_invSet]
     refine ⟨?_, adjSwap_lt_of_ne k hk hab.1 hne, ?_⟩
     · intro heq
@@ -189,33 +189,33 @@ private lemma inversions_mul_adjSwap_of_lt {n : ℕ} (w : Equiv.Perm (Fin n)) (k
       have h2 : s b = ⟨k + 1, hk⟩ := congrArg Prod.snd heq
       have ha' : a = ⟨k + 1, hk⟩ := by
         have := congrArg s h1
-        rw [adjSwap_apply_self, adjSwap_apply_left] at this; exact this
+        rw [zz0q, zz02] at this; exact this
       have hb' : b = ⟨k, Nat.lt_of_succ_lt hk⟩ := by
         have := congrArg s h2
-        rw [adjSwap_apply_self, adjSwap_apply_right] at this; exact this
+        rw [zz0q, zz01] at this; exact this
       have : a.val < b.val := hab.1
       rw [ha', hb'] at this; simp at this
     · show w (s (s b)) < w (s (s a))
-      rw [adjSwap_apply_self, adjSwap_apply_self]
+      rw [zz0q, zz0q]
       exact hab.2
 
-private lemma inversions_mul_adjSwap_of_gt {n : ℕ} (w : Equiv.Perm (Fin n)) (k : ℕ) (hk : k + 1 < n)
+private lemma zz0x {n : ℕ} (w : Equiv.Perm (Fin n)) (k : ℕ) (hk : k + 1 < n)
     (hgt : w ⟨k + 1, hk⟩ < w ⟨k, Nat.lt_of_succ_lt hk⟩) :
     inversions (w * adjSwap k hk) + 1 = inversions w := by
   have hlt : (w * adjSwap k hk) ⟨k, Nat.lt_of_succ_lt hk⟩ < (w * adjSwap k hk) ⟨k + 1, hk⟩ := by
-    simp only [Equiv.Perm.mul_apply, adjSwap_apply_left, adjSwap_apply_right]
+    simp only [Equiv.Perm.mul_apply, zz02, zz01]
     exact hgt
-  have h := inversions_mul_adjSwap_of_lt (w * adjSwap k hk) k hk hlt
+  have h := zz0o (w * adjSwap k hk) k hk hlt
   rw [mul_assoc, adjSwap_sq, mul_one] at h
   exact h.symm
 
 /-- Subadditivity and exact additivity criterion for inversions of a product `u * v`. -/
-private lemma inversions_mul_le_and_iff {n : ℕ} (u v : Equiv.Perm (Fin n)) :
+private lemma zz0b {n : ℕ} (u v : Equiv.Perm (Fin n)) :
     inversions (u * v) ≤ inversions u + inversions v ∧
     (inversions (u * v) = inversions u + inversions v ↔
       (∀ a b : Fin n, a < b → v b < v a → u (v b) < u (v a)) ∧
       (∀ a b : Fin n, a < b → u b < u a → v⁻¹ a < v⁻¹ b)) := by
-  rw [inversions_eq_card, inversions_eq_card, inversions_eq_card]
+  rw [zz0w, zz0w, zz0w]
   let A := (invSet (u * v)).filter fun c => v c.1 < v c.2
   let B := (invSet (u * v)).filter fun c => v c.2 < v c.1
   have hAB_disj : Disjoint A B := by
@@ -298,7 +298,7 @@ private def Cond2 {n : ℕ} (w : Equiv.Perm (Fin n)) : Prop :=
   ∀ i k j : Fin n, i < k → k < j → lehmer w k < lehmer w i → lehmer w k < lehmer w j →
     i.val + lehmer w i < j.val + lehmer w k
 
-private lemma fin4_pattern_iff {n : ℕ} (w : Equiv.Perm (Fin n)) (a b c d : Fin n)
+private lemma zz1d {n : ℕ} (w : Equiv.Perm (Fin n)) (a b c d : Fin n)
     (p : Fin 4 → Fin 4)
     (h01 : w a < w b ↔ p 0 < p 1) (h02 : w a < w c ↔ p 0 < p 2) (h03 : w a < w d ↔ p 0 < p 3)
     (h12 : w b < w c ↔ p 1 < p 2) (h13 : w b < w d ↔ p 1 < p 3) (h23 : w c < w d ↔ p 2 < p 3)
@@ -337,7 +337,7 @@ private lemma fin4_pattern_iff {n : ℕ} (w : Equiv.Perm (Fin n)) (a b c d : Fin
   · exact flip hcd (fun h => by cases hp_inj h) h23
   · simp
 
-private lemma strictMono_vec4 {n : ℕ} {a b c d : Fin n} (h1 : a < b) (h2 : b < c) (h3 : c < d) :
+private lemma zz1f {n : ℕ} {a b c d : Fin n} (h1 : a < b) (h2 : b < c) (h3 : c < d) :
     StrictMono (![a, b, c, d] : Fin 4 → Fin n) := by
   intro x y hxy
   fin_cases x <;> fin_cases y <;> simp at hxy ⊢ <;>
@@ -386,15 +386,15 @@ private lemma avoids14_iff_cond1 {n : ℕ} (w : Equiv.Perm (Fin n)) :
     rcases hpair with ⟨a, b, hja, hab, hia, haj, hib, hbj⟩
     rcases lt_or_gt_of_ne (fun h => hab.ne (w.injective h)) with hwab | hwba
     · apply hav ![0, 3, 1, 2] (by simp)
-      refine ⟨![i, j, a, b], strictMono_vec4 hij hja hab,
-        fin4_pattern_iff w i j a b ![0, 3, 1, 2]
+      refine ⟨![i, j, a, b], zz1f hij hja hab,
+        zz1d w i j a b ![0, 3, 1, 2]
           (by simp [hwi_lt_wj]) (by simp [hia]) (by simp [hib])
           (by simp [not_lt_of_gt haj]) (by simp [not_lt_of_gt hbj]) (by simp [hwab])
           hij.ne (lt_trans hij hja).ne (lt_trans (lt_trans hij hja) hab).ne
           hja.ne (lt_trans hja hab).ne hab.ne (by decide)⟩
     · apply hav ![0, 3, 2, 1] (by simp)
-      refine ⟨![i, j, a, b], strictMono_vec4 hij hja hab,
-        fin4_pattern_iff w i j a b ![0, 3, 2, 1]
+      refine ⟨![i, j, a, b], zz1f hij hja hab,
+        zz1d w i j a b ![0, 3, 2, 1]
           (by simp [hwi_lt_wj]) (by simp [hia]) (by simp [hib])
           (by simp [not_lt_of_gt haj]) (by simp [not_lt_of_gt hbj]) (by simp [not_lt_of_gt hwba])
           hij.ne (lt_trans hij hja).ne (lt_trans (lt_trans hij hja) hab).ne
@@ -439,7 +439,7 @@ private lemma avoids14_iff_cond1 {n : ℕ} (w : Equiv.Perm (Fin n)) :
     have hSj : Sj.card = lehmer w (e 1) := rfl
     omega
 
-private lemma avoidsFour_iff_cond1_cond2 {n : ℕ} (w : Equiv.Perm (Fin n)) :
+private lemma zz0i {n : ℕ} (w : Equiv.Perm (Fin n)) :
     AvoidsFour w ↔ Cond1 w ∧ Cond2 w := by
   have hsplit : AvoidsFour w ↔
       (∀ p ∈ ([![0, 3, 2, 1], ![0, 3, 1, 2]] : List (Fin 4 → Fin 4)),
@@ -527,15 +527,15 @@ private lemma avoidsFour_iff_cond1_cond2 {n : ℕ} (w : Equiv.Perm (Fin n)) :
             rcases hpair with ⟨a, b, hja, hab, hka, haj, hkb, hbj⟩
             rcases lt_or_gt_of_ne (fun h => hab.ne (w.injective h)) with hwab | hwba
             · exfalso; apply hav14 ![0, 3, 1, 2] (by simp)
-              refine ⟨![k, j, a, b], strictMono_vec4 hkj hja hab,
-                fin4_pattern_iff w k j a b ![0, 3, 1, 2]
+              refine ⟨![k, j, a, b], zz1f hkj hja hab,
+                zz1d w k j a b ![0, 3, 1, 2]
                   (by simp [hwk_lt_wj]) (by simp [hka]) (by simp [hkb])
                   (by simp [not_lt_of_gt haj]) (by simp [not_lt_of_gt hbj]) (by simp [hwab])
                   hkj.ne (lt_trans hkj hja).ne (lt_trans (lt_trans hkj hja) hab).ne
                   hja.ne (lt_trans hja hab).ne hab.ne (by decide)⟩
             · exfalso; apply hav14 ![0, 3, 2, 1] (by simp)
-              refine ⟨![k, j, a, b], strictMono_vec4 hkj hja hab,
-                fin4_pattern_iff w k j a b ![0, 3, 2, 1]
+              refine ⟨![k, j, a, b], zz1f hkj hja hab,
+                zz1d w k j a b ![0, 3, 2, 1]
                   (by simp [hwk_lt_wj]) (by simp [hka]) (by simp [hkb])
                   (by simp [not_lt_of_gt haj]) (by simp [not_lt_of_gt hbj]) (by simp [not_lt_of_gt hwba])
                   hkj.ne (lt_trans hkj hja).ne (lt_trans (lt_trans hkj hja) hab).ne
@@ -559,15 +559,15 @@ private lemma avoidsFour_iff_cond1_cond2 {n : ℕ} (w : Equiv.Perm (Fin n)) :
     have hwk_lt_wi : w k < w i := lt_trans hl.2.1 hwl_lt_wi
     rcases lt_or_gt_of_ne (fun h => (lt_trans hik hkj).ne (w.injective h)) with hwij | hwji
     · apply h41 ![2, 0, 3, 1] (by simp)
-      refine ⟨![i, k, j, l], strictMono_vec4 hik hkj hl.1,
-        fin4_pattern_iff w i k j l ![2, 0, 3, 1]
+      refine ⟨![i, k, j, l], zz1f hik hkj hl.1,
+        zz1d w i k j l ![2, 0, 3, 1]
           (by simp [not_lt_of_gt hwk_lt_wi]) (by simp [hwij]) (by simp [not_lt_of_gt hwl_lt_wi])
           (by simp [hwk_lt_wj]) (by simp [hl.2.1]) (by simp [not_lt_of_gt hl.2.2])
           hik.ne (lt_trans hik hkj).ne (lt_trans (lt_trans hik hkj) hl.1).ne
           hkj.ne (lt_trans hkj hl.1).ne hl.1.ne (by decide)⟩
     · apply h41 ![3, 0, 2, 1] (by simp)
-      refine ⟨![i, k, j, l], strictMono_vec4 hik hkj hl.1,
-        fin4_pattern_iff w i k j l ![3, 0, 2, 1]
+      refine ⟨![i, k, j, l], zz1f hik hkj hl.1,
+        zz1d w i k j l ![3, 0, 2, 1]
           (by simp [not_lt_of_gt hwk_lt_wi]) (by simp [not_lt_of_gt hwji]) (by simp [not_lt_of_gt hwl_lt_wi])
           (by simp [hwk_lt_wj]) (by simp [hl.2.1]) (by simp [not_lt_of_gt hl.2.2])
           hik.ne (lt_trans hik hkj).ne (lt_trans (lt_trans hik hkj) hl.1).ne
@@ -682,10 +682,6 @@ private abbrev NC (n : ℕ) := Equiv.Perm (Fin n) → Poly n
 private def actU {n : ℕ} (k : ℕ) (hk : k + 1 < n) (f : NC n) : NC n :=
   fun w => if w ⟨k + 1, hk⟩ < w ⟨k, Nat.lt_of_succ_lt hk⟩ then f (w * adjSwap k hk) else 0
 
-private lemma actU_zero {n : ℕ} (k : ℕ) (hk : k + 1 < n) :
-    actU k hk (0 : NC n) = 0 := by
-  funext w; simp [actU]
-
 private lemma actU_add {n : ℕ} (k : ℕ) (hk : k + 1 < n) (f g : NC n) :
     actU k hk (f + g) = actU k hk f + actU k hk g := by
   funext w; simp only [actU, Pi.add_apply]; split_ifs <;> simp
@@ -699,7 +695,7 @@ private lemma actU_sq {n : ℕ} (k : ℕ) (hk : k + 1 < n) (f : NC n) :
   funext w
   simp only [actU, Pi.zero_apply]
   split_ifs with h1 h2
-  · simp only [Equiv.Perm.mul_apply, adjSwap_apply_left, adjSwap_apply_right] at h2
+  · simp only [Equiv.Perm.mul_apply, zz02, zz01] at h2
     exact absurd h2 (not_lt_of_gt h1)
   · rfl
   · rfl
@@ -710,35 +706,35 @@ private lemma adjSwap_comm {n : ℕ} {k l : ℕ} (hk : k + 1 < n) (hl : l + 1 < 
   simp only [Equiv.Perm.mul_apply]
   by_cases h1 : x.val = k
   · rw [show x = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext h1,
-        adjSwap_apply_of_ne l hl (by dsimp; omega) (by dsimp; omega), adjSwap_apply_left,
-        adjSwap_apply_of_ne l hl (by dsimp; omega) (by dsimp; omega)]
+        zz00 l hl (by dsimp; omega) (by dsimp; omega), zz02,
+        zz00 l hl (by dsimp; omega) (by dsimp; omega)]
   · by_cases h2 : x.val = k + 1
     · rw [show x = ⟨k + 1, hk⟩ from Fin.ext h2,
-          adjSwap_apply_of_ne l hl (by dsimp; omega) (by dsimp; omega), adjSwap_apply_right,
-          adjSwap_apply_of_ne l hl (by dsimp; omega) (by dsimp; omega)]
+          zz00 l hl (by dsimp; omega) (by dsimp; omega), zz01,
+          zz00 l hl (by dsimp; omega) (by dsimp; omega)]
     · by_cases h3 : x.val = l
       · rw [show x = ⟨l, Nat.lt_of_succ_lt hl⟩ from Fin.ext h3,
-            adjSwap_apply_left, adjSwap_apply_of_ne k hk (by dsimp; omega) (by dsimp; omega),
-            adjSwap_apply_of_ne k hk (by dsimp; omega) (by dsimp; omega), adjSwap_apply_left]
+            zz02, zz00 k hk (by dsimp; omega) (by dsimp; omega),
+            zz00 k hk (by dsimp; omega) (by dsimp; omega), zz02]
       · by_cases h4 : x.val = l + 1
         · rw [show x = ⟨l + 1, hl⟩ from Fin.ext h4,
-              adjSwap_apply_right, adjSwap_apply_of_ne k hk (by dsimp; omega) (by dsimp; omega),
-              adjSwap_apply_of_ne k hk (by dsimp; omega) (by dsimp; omega), adjSwap_apply_right]
-        · rw [adjSwap_apply_of_ne l hl h3 h4, adjSwap_apply_of_ne k hk h1 h2,
-              adjSwap_apply_of_ne l hl h3 h4]
+              zz01, zz00 k hk (by dsimp; omega) (by dsimp; omega),
+              zz00 k hk (by dsimp; omega) (by dsimp; omega), zz01]
+        · rw [zz00 l hl h3 h4, zz00 k hk h1 h2,
+              zz00 l hl h3 h4]
 
 private lemma actU_comm {n : ℕ} {k l : ℕ} (hk : k + 1 < n) (hl : l + 1 < n) (hkl : k + 2 ≤ l)
     (f : NC n) : actU k hk (actU l hl f) = actU l hl (actU k hk f) := by
   funext w
   simp only [actU]
   have h1 : (w * adjSwap k hk) ⟨l + 1, hl⟩ = w ⟨l + 1, hl⟩ := by
-    simp only [Equiv.Perm.mul_apply]; rw [adjSwap_apply_of_ne k hk (by dsimp; omega) (by dsimp; omega)]
+    simp only [Equiv.Perm.mul_apply]; rw [zz00 k hk (by dsimp; omega) (by dsimp; omega)]
   have h2 : (w * adjSwap k hk) ⟨l, Nat.lt_of_succ_lt hl⟩ = w ⟨l, Nat.lt_of_succ_lt hl⟩ := by
-    simp only [Equiv.Perm.mul_apply]; rw [adjSwap_apply_of_ne k hk (by dsimp; omega) (by dsimp; omega)]
+    simp only [Equiv.Perm.mul_apply]; rw [zz00 k hk (by dsimp; omega) (by dsimp; omega)]
   have h3 : (w * adjSwap l hl) ⟨k + 1, hk⟩ = w ⟨k + 1, hk⟩ := by
-    simp only [Equiv.Perm.mul_apply]; rw [adjSwap_apply_of_ne l hl (by dsimp; omega) (by dsimp; omega)]
+    simp only [Equiv.Perm.mul_apply]; rw [zz00 l hl (by dsimp; omega) (by dsimp; omega)]
   have h4 : (w * adjSwap l hl) ⟨k, Nat.lt_of_succ_lt hk⟩ = w ⟨k, Nat.lt_of_succ_lt hk⟩ := by
-    simp only [Equiv.Perm.mul_apply]; rw [adjSwap_apply_of_ne l hl (by dsimp; omega) (by dsimp; omega)]
+    simp only [Equiv.Perm.mul_apply]; rw [zz00 l hl (by dsimp; omega) (by dsimp; omega)]
   rw [h1, h2, h3, h4]
   split_ifs
   · rw [mul_assoc, mul_assoc, adjSwap_comm hk hl hkl]
@@ -753,12 +749,12 @@ private lemma adjSwap_braid {n : ℕ} {k : ℕ} (hk : k + 2 < n) :
   let a : Fin n := ⟨k, Nat.lt_of_succ_lt hk1⟩
   let b : Fin n := ⟨k + 1, hk1⟩
   let c : Fin n := ⟨k + 2, hk⟩
-  have hka : adjSwap k hk1 a = b := adjSwap_apply_left k hk1
-  have hkb : adjSwap k hk1 b = a := adjSwap_apply_right k hk1
-  have hkc : adjSwap k hk1 c = c := adjSwap_apply_of_ne k hk1 (by dsimp [c]; omega) (by dsimp [c]; omega)
-  have hla : adjSwap (k + 1) hk a = a := adjSwap_apply_of_ne (k + 1) hk (by dsimp [a]; omega) (by dsimp [a]; omega)
-  have hlb : adjSwap (k + 1) hk b = c := adjSwap_apply_left (k + 1) hk
-  have hlc : adjSwap (k + 1) hk c = b := adjSwap_apply_right (k + 1) hk
+  have hka : adjSwap k hk1 a = b := zz02 k hk1
+  have hkb : adjSwap k hk1 b = a := zz01 k hk1
+  have hkc : adjSwap k hk1 c = c := zz00 k hk1 (by dsimp [c]; omega) (by dsimp [c]; omega)
+  have hla : adjSwap (k + 1) hk a = a := zz00 (k + 1) hk (by dsimp [a]; omega) (by dsimp [a]; omega)
+  have hlb : adjSwap (k + 1) hk b = c := zz02 (k + 1) hk
+  have hlc : adjSwap (k + 1) hk c = b := zz01 (k + 1) hk
   ext x
   simp only [Equiv.Perm.mul_apply]
   by_cases h0 : x.val = k
@@ -767,8 +763,8 @@ private lemma adjSwap_braid {n : ℕ} {k : ℕ} (hk : k + 2 < n) :
     · rw [show x = b from Fin.ext h1, hkb, hla, hka, hlb, hkc, hlc]
     · by_cases h2 : x.val = k + 2
       · rw [show x = c from Fin.ext h2, hkc, hlc, hkb, hla]
-      · rw [adjSwap_apply_of_ne k hk1 h0 h1, adjSwap_apply_of_ne (k + 1) hk h1 h2,
-            adjSwap_apply_of_ne k hk1 h0 h1, adjSwap_apply_of_ne (k + 1) hk h1 h2]
+      · rw [zz00 k hk1 h0 h1, zz00 (k + 1) hk h1 h2,
+            zz00 k hk1 h0 h1, zz00 (k + 1) hk h1 h2]
 
 private lemma actU_braid {n : ℕ} {k : ℕ} (hk : k + 2 < n) (f : NC n) :
     actU k (by omega) (actU (k + 1) hk (actU k (by omega) f)) =
@@ -782,16 +778,16 @@ private lemma actU_braid {n : ℕ} {k : ℕ} (hk : k + 2 < n) (f : NC n) :
       (v * adjSwap k hk1) a = v b ∧
       (v * adjSwap k hk1) b = v a ∧
       (v * adjSwap k hk1) c = v c := fun v =>
-    ⟨by simp only [Equiv.Perm.mul_apply]; exact congrArg v (adjSwap_apply_left k hk1),
-     by simp only [Equiv.Perm.mul_apply]; exact congrArg v (adjSwap_apply_right k hk1),
-     by simp only [Equiv.Perm.mul_apply]; exact congrArg v (adjSwap_apply_of_ne k hk1 (by dsimp [c]; omega) (by dsimp [c]; omega))⟩
+    ⟨by simp only [Equiv.Perm.mul_apply]; exact congrArg v (zz02 k hk1),
+     by simp only [Equiv.Perm.mul_apply]; exact congrArg v (zz01 k hk1),
+     by simp only [Equiv.Perm.mul_apply]; exact congrArg v (zz00 k hk1 (by dsimp [c]; omega) (by dsimp [c]; omega))⟩
   have hsl : ∀ v : Equiv.Perm (Fin n),
       (v * adjSwap (k + 1) hk) a = v a ∧
       (v * adjSwap (k + 1) hk) b = v c ∧
       (v * adjSwap (k + 1) hk) c = v b := fun v =>
-    ⟨by simp only [Equiv.Perm.mul_apply]; exact congrArg v (adjSwap_apply_of_ne (k + 1) hk (by dsimp [a]; omega) (by dsimp [a]; omega)),
-     by simp only [Equiv.Perm.mul_apply]; exact congrArg v (adjSwap_apply_left (k + 1) hk),
-     by simp only [Equiv.Perm.mul_apply]; exact congrArg v (adjSwap_apply_right (k + 1) hk)⟩
+    ⟨by simp only [Equiv.Perm.mul_apply]; exact congrArg v (zz00 (k + 1) hk (by dsimp [a]; omega) (by dsimp [a]; omega)),
+     by simp only [Equiv.Perm.mul_apply]; exact congrArg v (zz02 (k + 1) hk),
+     by simp only [Equiv.Perm.mul_apply]; exact congrArg v (zz01 (k + 1) hk)⟩
   change (if w b < w a then
     if (w * adjSwap k hk1) c < (w * adjSwap k hk1) b then
       if (w * adjSwap k hk1 * adjSwap (k + 1) hk) b <
@@ -854,7 +850,7 @@ private def applySwaps {n : ℕ} (p : Poly n) (ks : List ℕ) (f : NC n) : NC n 
 
 private lemma applySwaps_nil {n : ℕ} (p : Poly n) (f : NC n) : applySwaps p [] f = f := rfl
 
-private lemma applySwaps_cons {n : ℕ} (p : Poly n) (k : ℕ) (ks : List ℕ) (f : NC n) :
+private lemma zz0l {n : ℕ} (p : Poly n) (k : ℕ) (ks : List ℕ) (f : NC n) :
     applySwaps p (k :: ks) f =
       applySwaps p ks (if h : k + 1 < n then actH k h p f else f) := rfl
 
@@ -867,7 +863,7 @@ private lemma applySwaps_add {n : ℕ} (p : Poly n) (ks : List ℕ) (f g : NC n)
   induction ks generalizing f g with
   | nil => rfl
   | cons k rest ih =>
-    simp only [applySwaps_cons]
+    simp only [zz0l]
     split_ifs with hk
     · rw [actH_add, ih]
     · exact ih _ _
@@ -877,7 +873,7 @@ private lemma applySwaps_smul {n : ℕ} (p q : Poly n) (ks : List ℕ) (f : NC n
   induction ks generalizing f with
   | nil => rfl
   | cons k rest ih =>
-    simp only [applySwaps_cons]
+    simp only [zz0l]
     split_ifs with hk
     · rw [actH_smul, ih]
     · exact ih _
@@ -888,7 +884,7 @@ private lemma applySwaps_actH_comm_right {n : ℕ} (p q : Poly n) {m : ℕ} (hm 
   induction ks generalizing f with
   | nil => rfl
   | cons k rest ih =>
-    simp only [applySwaps_cons]
+    simp only [zz0l]
     have hkfar : k + 2 ≤ m := hfar k (by simp)
     have hrest : ∀ x ∈ rest, x + 2 ≤ m := fun x hx => hfar x (by simp [hx])
     split_ifs with hk
@@ -901,7 +897,7 @@ private lemma applySwaps_actU_comm_left {n : ℕ} (p : Poly n) {m : ℕ} (hm : m
   induction ks generalizing f with
   | nil => rfl
   | cons k rest ih =>
-    simp only [applySwaps_cons]
+    simp only [zz0l]
     have hkfar : m + 2 ≤ k := hfar k (by simp)
     have hrest : ∀ x ∈ rest, m + 2 ≤ x := fun x hx => hfar x (by simp [hx])
     split_ifs with hk
@@ -934,7 +930,7 @@ private lemma applySwaps_descList_push {n : ℕ} (p q : Poly n) :
       applySwaps q (descList i (len + 1)) (applySwaps p (descList i len) (actH (i + len) h (p - q) f)) =
       applySwaps p (descList i (len + 1)) (applySwaps q (descList i len) f)
   | 0, i, h, f => by
-    simp only [descList, applySwaps_nil, applySwaps_cons, Nat.add_zero, dif_pos h]
+    simp only [descList, applySwaps_nil, zz0l, Nat.add_zero, dif_pos h]
     rw [actH_add_param, sub_add_cancel]
   | len + 1, i, h, f => by
     have htop : (i + len) + 1 + 1 < n := by omega
@@ -949,13 +945,13 @@ private lemma applySwaps_descList_push {n : ℕ} (p q : Poly n) :
       applySwaps p ((i + (len + 1)) :: descList i (len + 1))
         (applySwaps q ((i + len) :: descList i len) f)
     rw [hact_eq, show i + (len + 1) = (i + len) + 1 by omega]
-    simp only [applySwaps_cons, dif_pos htop, dif_pos hmid]
+    simp only [zz0l, dif_pos htop, dif_pos hmid]
     rw [← applySwaps_actH_comm_right p q htop hfar]
     rw [actH_yangBaxter (k := i + len) htop p q f]
     rw [applySwaps_descList_push p q len i hmid (actH ((i + len) + 1) htop p (actH (i + len) hmid q f))]
     rw [applySwaps_actH_comm_right q p htop hfar]
 
-private lemma descList_succ (i len : ℕ) :
+private lemma zz17 (i len : ℕ) :
     descList i (len + 1) = (i + len) :: descList i len := rfl
 
 private lemma applySwaps_descList_comm {n : ℕ} (p q : Poly n) :
@@ -973,10 +969,10 @@ private lemma applySwaps_descList_comm {n : ℕ} (p q : Poly n) :
     rw [h1] at hstep
     have hinner_p : applySwaps p (descList i (len + 1)) f =
         applySwaps p (descList i len) (actH (i + len) htop p f) := by
-      rw [descList_succ, applySwaps_cons, dif_pos htop]
+      rw [zz17, zz0l, dif_pos htop]
     have hinner_q : applySwaps q (descList i (len + 1)) f =
         applySwaps q (descList i len) (actH (i + len) htop q f) := by
-      rw [descList_succ, applySwaps_cons, dif_pos htop]
+      rw [zz17, zz0l, dif_pos htop]
     rw [hinner_p, hinner_q]
     exact hstep
 
@@ -989,12 +985,12 @@ private lemma applySwaps_twoRow_swap {n : ℕ} (p q : Poly n) {i len : ℕ}
   have hi : i + 1 < n := by omega
   have hcomm := applySwaps_descList_comm p q (len + 1) i (by omega) f
   rw [descList_succ_start i len, applySwaps_append, applySwaps_append,
-      applySwaps_cons, applySwaps_nil, dif_pos hi,
-      applySwaps_cons, applySwaps_nil, dif_pos hi] at hcomm
+      zz0l, applySwaps_nil, dif_pos hi,
+      zz0l, applySwaps_nil, dif_pos hi] at hcomm
   let X := applySwaps q (descList (i + 1) len) (applySwaps p (descList i (len + 1)) f)
   let Y := applySwaps p (descList (i + 1) len) (applySwaps q (descList i (len + 1)) f)
   have hXY : actH i hi q X = actH i hi p Y := by
-    simpa only [X, Y, descList_succ_start, applySwaps_append, applySwaps_cons, applySwaps_nil, dif_pos hi] using hcomm
+    simpa only [X, Y, descList_succ_start, applySwaps_append, zz0l, applySwaps_nil, dif_pos hi] using hcomm
   have hUXY : actU i hi X = actU i hi Y := by
     have h1 := congrArg (actU i hi) hXY
     simpa only [actH, actU_add, actU_smul, actU_sq, smul_zero, add_zero] using h1
@@ -1014,8 +1010,6 @@ private def applyCells {n : ℕ} (cs : List (Cell n)) (f : NC n) : NC n :=
     if h : c.1.val + c.2.val + 1 < n then
       actH (c.1.val + c.2.val) h (MvPolynomial.X c.1) acc
     else acc) f
-
-private lemma applyCells_nil {n : ℕ} (f : NC n) : applyCells [] f = f := rfl
 
 private lemma applyCells_cons {n : ℕ} (c : Cell n) (cs : List (Cell n)) (f : NC n) :
     applyCells (c :: cs) f =
@@ -1060,8 +1054,8 @@ private lemma applyCellU_unitNC {n : ℕ} (cs : List (Cell n)) (hst : ∀ c ∈ 
   | nil =>
     simp only [applyCellU, List.foldl_nil, unitNC, List.length_nil, List.map_nil, List.prod_nil]
     by_cases hw : w = 1
-    · subst hw; simp [(inversions_eq_zero_iff (1 : Equiv.Perm (Fin n))).mpr rfl]
-    · have hne : 0 ≠ inversions w := fun h => hw ((inversions_eq_zero_iff w).mp h.symm)
+    · subst hw; simp [(zz06 (1 : Equiv.Perm (Fin n))).mpr rfl]
+    · have hne : 0 ≠ inversions w := fun h => hw ((zz06 w).mp h.symm)
       simp [hw, hne]
   | append_singleton init c ih =>
     have hc : c.1.val + c.2.val + 1 < n := hst c (by simp)
@@ -1080,7 +1074,7 @@ private lemma applyCellU_unitNC {n : ℕ} (cs : List (Cell n)) (hst : ∀ c ∈ 
     rw [hprod, List.length_append, List.length_singleton]
     by_cases hgt : w ⟨c.1.val + c.2.val + 1, hc⟩ < w ⟨c.1.val + c.2.val, Nat.lt_of_succ_lt hc⟩
     · rw [if_pos hgt, ih hinit (w * adjSwap (c.1.val + c.2.val) hc)]
-      have hinv := inversions_mul_adjSwap_of_gt w (c.1.val + c.2.val) hc hgt
+      have hinv := zz0x w (c.1.val + c.2.val) hc hgt
       have hsq := adjSwap_sq (c.1.val + c.2.val) hc
       have heq_iff :
           (init.length = inversions (w * adjSwap (c.1.val + c.2.val) hc) ∧
@@ -1101,23 +1095,23 @@ private lemma applyCellU_unitNC {n : ℕ} (cs : List (Cell n)) (hst : ∀ c ∈ 
         lt_of_le_of_ne (not_lt.mp hgt) fun heq => by
           have := w.injective heq
           simp [Fin.ext_iff] at this
-      have hinv := inversions_mul_adjSwap_of_lt w (c.1.val + c.2.val) hc hlt
+      have hinv := zz0o w (c.1.val + c.2.val) hc hlt
       have hle : ∀ (l : List (Cell n)), (∀ x ∈ l, InStaircase x) →
           inversions (l.map cellSwap).prod ≤ l.length := by
         intro l
         induction l with
-        | nil => intro _; simp [(inversions_eq_zero_iff (1 : Equiv.Perm (Fin n))).mpr rfl]
+        | nil => intro _; simp [(zz06 (1 : Equiv.Perm (Fin n))).mpr rfl]
         | cons a as iha =>
           intro has
           have ha : a.1.val + a.2.val + 1 < n := has a (by simp)
           have has' : ∀ x ∈ as, InStaircase x := fun x hx => has x (by simp [hx])
           simp only [List.map_cons, List.prod_cons, List.length_cons]
-          have h1 := (inversions_mul_le_and_iff (cellSwap a) (as.map cellSwap).prod).1
+          have h1 := (zz0b (cellSwap a) (as.map cellSwap).prod).1
           have h2 : inversions (cellSwap a) = 1 := by
             have hcsa : cellSwap a = 1 * adjSwap (a.1.val + a.2.val) ha := by
               unfold cellSwap adjSwap; rw [dif_pos ha, one_mul]
-            rw [hcsa, inversions_mul_adjSwap_of_lt 1 _ ha (by simp [Fin.lt_def])]
-            have h0 : inversions (1 : Equiv.Perm (Fin n)) = 0 := (inversions_eq_zero_iff 1).mpr rfl
+            rw [hcsa, zz0o 1 _ ha (by simp [Fin.lt_def])]
+            have h0 : inversions (1 : Equiv.Perm (Fin n)) = 0 := (zz06 1).mpr rfl
             omega
           have h3 := iha has'
           omega
@@ -1250,7 +1244,7 @@ private lemma applyCells_row_eq_applySwaps {n : ℕ} (i : Fin n) (f : NC n) :
       have h1 : r = i := hci (r, j) (by simp)
       subst h1
       have h2 : ∀ x ∈ rest, x.1 = r := fun x hx => hci x (by simp [hx])
-      simp only [applyCells_cons, List.map_cons, applySwaps_cons]
+      simp only [applyCells_cons, List.map_cons, zz0l]
       exact ih h2 _
   rw [hmap]
   · congr 1
@@ -1293,16 +1287,16 @@ private def swapVar {n : ℕ} (k : ℕ) (hk : k + 1 < n) : Poly n →ₐ[ℤ] Po
 
 private lemma swapVar_X_left {n : ℕ} (k : ℕ) (hk : k + 1 < n) :
     swapVar k hk (MvPolynomial.X ⟨k, Nat.lt_of_succ_lt hk⟩) = MvPolynomial.X ⟨k + 1, hk⟩ := by
-  simp [swapVar, adjSwap_apply_left]
+  simp [swapVar, zz02]
 
 private lemma swapVar_X_right {n : ℕ} (k : ℕ) (hk : k + 1 < n) :
     swapVar k hk (MvPolynomial.X ⟨k + 1, hk⟩) = MvPolynomial.X ⟨k, Nat.lt_of_succ_lt hk⟩ := by
-  simp [swapVar, adjSwap_apply_right]
+  simp [swapVar, zz01]
 
 private lemma swapVar_X_ne {n : ℕ} (k : ℕ) (hk : k + 1 < n) {x : Fin n}
     (h1 : x.val ≠ k) (h2 : x.val ≠ k + 1) :
     swapVar k hk (MvPolynomial.X x) = MvPolynomial.X x := by
-  simp [swapVar, adjSwap_apply_of_ne k hk h1 h2]
+  simp [swapVar, zz00 k hk h1 h2]
 
 private def swapNC {n : ℕ} (k : ℕ) (hk : k + 1 < n) (f : NC n) : NC n :=
   fun w => swapVar k hk (f w)
@@ -1325,7 +1319,7 @@ private lemma swapNC_applySwaps {n : ℕ} (k : ℕ) (hk : k + 1 < n)
   induction ks generalizing f with
   | nil => rfl
   | cons l rest ih =>
-    simp only [applySwaps_cons]
+    simp only [zz0l]
     split_ifs with hl
     · rw [ih, swapNC_actH]
     · exact ih _
@@ -1339,14 +1333,14 @@ private def applyRows {n : ℕ} (rs : List (Fin n)) (f : NC n) : NC n :=
 
 private lemma applyRows_nil {n : ℕ} (f : NC n) : applyRows [] f = f := rfl
 
-private lemma applyRows_cons {n : ℕ} (r : Fin n) (rs : List (Fin n)) (f : NC n) :
+private lemma zz0u {n : ℕ} (r : Fin n) (rs : List (Fin n)) (f : NC n) :
     applyRows (r :: rs) f =
       applyRows rs (applySwaps (MvPolynomial.X r) (descList r.val (n - 1 - r.val)) f) := rfl
 
 private lemma applyRows_append {n : ℕ} (rs ts : List (Fin n)) (f : NC n) :
     applyRows (rs ++ ts) f = applyRows ts (applyRows rs f) := List.foldl_append
 
-private lemma schubert_swap_eq {n : ℕ} (k : ℕ) (hk : k + 1 < n) (w : Equiv.Perm (Fin n)) :
+private lemma zz1c {n : ℕ} (k : ℕ) (hk : k + 1 < n) (w : Equiv.Perm (Fin n)) :
     schubert w - swapVar k hk (schubert w) =
       (MvPolynomial.X ⟨k, Nat.lt_of_succ_lt hk⟩ - MvPolynomial.X ⟨k + 1, hk⟩) *
         (if w ⟨k + 1, hk⟩ < w ⟨k, Nat.lt_of_succ_lt hk⟩ then schubert (w * adjSwap k hk) else 0) := by
@@ -1358,7 +1352,7 @@ private lemma schubert_swap_eq {n : ℕ} (k : ℕ) (hk : k + 1 < n) (w : Equiv.P
     | nil => intro _; rfl
     | cons r rest ih =>
       intro f
-      simp only [List.flatMap_cons, List.filter_append, applyCells_append, applyRows_cons]
+      simp only [List.flatMap_cons, List.filter_append, applyCells_append, zz0u]
       rw [applyCells_row_eq_applySwaps r f, ih]
   have hfull : applyRows (List.finRange n) (unitNC n) = applyCells (staircaseList n) (unitNC n) :=
     (hrows_eq (List.finRange n) (unitNC n)).symm
@@ -1394,7 +1388,7 @@ private lemma schubert_swap_eq {n : ℕ} (k : ℕ) (hk : k + 1 < n) (w : Equiv.P
       | nil => intro f hf; exact hf
       | cons r rest ih =>
         intro f hf
-        rw [applyRows_cons]
+        rw [zz0u]
         apply ih (fun x hx => hrs x (by simp [hx]))
         rw [swapNC_applySwaps, hf, swapVar_X_ne k hk (hrs r (by simp)).1 (hrs r (by simp)).2]
     apply haux pref _ (unitNC n) (swapNC_unitNC k hk)
@@ -1418,7 +1412,7 @@ private lemma schubert_swap_eq {n : ℕ} (k : ℕ) (hk : k + 1 < n) (w : Equiv.P
     | cons r rest ih =>
       intro f
       have hr : k + 2 ≤ r.val := hrs r (by simp)
-      rw [applyRows_cons, applyRows_cons, ih (fun x hx => hrs x (by simp [hx])),
+      rw [zz0u, zz0u, ih (fun x hx => hrs x (by simp [hx])),
           swapNC_applySwaps, swapVar_X_ne k hk (by omega) (by omega)]
   have hsuff_actU : ∀ (rs : List (Fin n)), (∀ r ∈ rs, k + 2 ≤ r.val) →
       ∀ f, applyRows rs (actU k hk f) = actU k hk (applyRows rs f) := by
@@ -1430,7 +1424,7 @@ private lemma schubert_swap_eq {n : ℕ} (k : ℕ) (hk : k + 1 < n) (w : Equiv.P
       have hr : k + 2 ≤ r.val := hrs r (by simp)
       have hfar : ∀ m ∈ descList r.val (n - 1 - r.val), k + 2 ≤ m := fun m hm => by
         have := (mem_descList.mp hm).1; omega
-      rw [applyRows_cons, applyRows_cons, applySwaps_actU_comm_left _ hk hfar,
+      rw [zz0u, zz0u, applySwaps_actU_comm_left _ hk hfar,
           ih (fun x hx => hrs x (by simp [hx]))]
   have hsuff_add : ∀ (rs : List (Fin n)) (f g : NC n),
       applyRows rs (f + g) = applyRows rs f + applyRows rs g := by
@@ -1438,7 +1432,7 @@ private lemma schubert_swap_eq {n : ℕ} (k : ℕ) (hk : k + 1 < n) (w : Equiv.P
     induction rs with
     | nil => intro _ _; rfl
     | cons r rest ih =>
-      intro f g; rw [applyRows_cons, applyRows_cons, applyRows_cons, applySwaps_add, ih]
+      intro f g; rw [zz0u, zz0u, zz0u, applySwaps_add, ih]
   have hsuff_sub : ∀ (rs : List (Fin n)) (f g : NC n),
       applyRows rs (f - g) = applyRows rs f - applyRows rs g := by
     intro rs f g
@@ -1451,13 +1445,13 @@ private lemma schubert_swap_eq {n : ℕ} (k : ℕ) (hk : k + 1 < n) (w : Equiv.P
     induction rs with
     | nil => intro _; rfl
     | cons r rest ih =>
-      intro f; rw [applyRows_cons, applyRows_cons, applySwaps_smul, ih]
+      intro f; rw [zz0u, zz0u, applySwaps_smul, ih]
   let F := applyRows (List.finRange n) (unitNC n)
   let base := applyRows pref (unitNC n)
   have hF_eq : F = applyRows suff
       (applySwaps (MvPolynomial.X ⟨k + 1, hk⟩) (descList (k + 1) (n - 1 - (k + 1)))
         (applySwaps (MvPolynomial.X ⟨k, Nat.lt_of_succ_lt hk⟩) (descList k (n - 1 - k)) base)) := by
-    simp only [F, base, hfin_split, applyRows_append, applyRows_cons, applyRows_nil]
+    simp only [F, base, hfin_split, applyRows_append, zz0u, applyRows_nil]
   have hswapF : swapNC k hk F = applyRows suff
       (applySwaps (MvPolynomial.X ⟨k, Nat.lt_of_succ_lt hk⟩) (descList (k + 1) (n - 1 - (k + 1)))
         (applySwaps (MvPolynomial.X ⟨k + 1, hk⟩) (descList k (n - 1 - k)) base)) := by
@@ -1529,7 +1523,7 @@ private lemma mvpoly_eq_of_swap_diff_eq {n : ℕ} (hn : 0 < n) {F G : Poly n}
         have hm'_zero : m' ⟨i.val + 1, hk⟩ = 0 := ih ⟨i.val + 1, hk⟩ (by dsimp; omega) m' hm'_supp
         have hval : m' ⟨i.val + 1, hk⟩ = m i := by
           have hi' : s i = ⟨i.val + 1, hk⟩ := by
-            simpa [s] using adjSwap_apply_left i.val hk
+            simpa [s] using zz02 i.val hk
           rw [← hi']
           exact Finsupp.mapDomain_apply s.injective m i
         omega
@@ -1556,7 +1550,7 @@ private def pdSet {n : ℕ} (w : Equiv.Perm (Fin n)) : Finset (Finset (Cell n)) 
 private def rowCounts {n : ℕ} (D : Finset (Cell n)) : Fin n →₀ ℕ :=
   D.sum fun c => Finsupp.single c.1 1
 
-private lemma rowCounts_apply {n : ℕ} (D : Finset (Cell n)) (i : Fin n) :
+private lemma zz0k {n : ℕ} (D : Finset (Cell n)) (i : Fin n) :
     rowCounts D i = (D.filter fun c => c.1 = i).card := by
   classical
   simp only [rowCounts, Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.card_filter]
@@ -1564,7 +1558,7 @@ private lemma rowCounts_apply {n : ℕ} (D : Finset (Cell n)) (i : Fin n) :
 private lemma sum_rowCounts {n : ℕ} (D : Finset (Cell n)) :
     ∑ i : Fin n, rowCounts D i = D.card := by
   classical
-  simp only [rowCounts_apply, Finset.card_filter]
+  simp only [zz0k, Finset.card_filter]
   rw [Finset.sum_comm]
   simp
 
@@ -1576,7 +1570,7 @@ private lemma rowCounts_eq_zero_iff {n : ℕ} (D : Finset (Cell n)) :
     exact Finset.card_eq_zero.mp hc
   · rintro rfl; simp [rowCounts]
 
-private lemma prod_X_eq_monomial_rowCounts {n : ℕ} (D : Finset (Cell n)) :
+private lemma zz15 {n : ℕ} (D : Finset (Cell n)) :
     (∏ c ∈ D, (MvPolynomial.X c.1 : Poly n)) = MvPolynomial.monomial (rowCounts D) 1 := by
   classical
   induction D using Finset.induction_on with
@@ -1588,22 +1582,22 @@ private lemma prod_X_eq_monomial_rowCounts {n : ℕ} (D : Finset (Cell n)) :
     change MvPolynomial.monomial (Finsupp.single a.1 1) (1 : ℤ) * MvPolynomial.monomial (rowCounts s) 1 = _
     rw [MvPolynomial.monomial_mul, mul_one]
 
-private lemma schubert_eq_sum_pdSet {n : ℕ} (w : Equiv.Perm (Fin n)) :
+private lemma zz13 {n : ℕ} (w : Equiv.Perm (Fin n)) :
     schubert w = ∑ D ∈ pdSet w, MvPolynomial.monomial (rowCounts D) 1 := by
   unfold schubert pdSet staircase
-  refine Finset.sum_congr rfl fun D _ => prod_X_eq_monomial_rowCounts D
+  refine Finset.sum_congr rfl fun D _ => zz15 D
 
-private lemma schubert_coeff {n : ℕ} (w : Equiv.Perm (Fin n)) (m : Fin n →₀ ℕ) :
+private lemma zz09 {n : ℕ} (w : Equiv.Perm (Fin n)) (m : Fin n →₀ ℕ) :
     (schubert w).coeff m = (((pdSet w).filter fun D => rowCounts D = m).card : ℤ) := by
   classical
-  rw [schubert_eq_sum_pdSet, MvPolynomial.coeff_sum]
+  rw [zz13, MvPolynomial.coeff_sum]
   simp only [MvPolynomial.coeff_monomial, Finset.card_filter, Nat.cast_sum]
   refine Finset.sum_congr rfl fun D _ => ?_
   by_cases h : rowCounts D = m <;> simp [h]
 
-private lemma schubert_coeff_nonneg {n : ℕ} (w : Equiv.Perm (Fin n)) (m : Fin n →₀ ℕ) :
+private lemma zz0y {n : ℕ} (w : Equiv.Perm (Fin n)) (m : Fin n →₀ ℕ) :
     0 ≤ (schubert w).coeff m := by
-  rw [schubert_coeff]; exact Nat.cast_nonneg _
+  rw [zz09]; exact Nat.cast_nonneg _
 
 private lemma schubert_one (n : ℕ) : schubert (1 : Equiv.Perm (Fin n)) = 1 := by
   have hpd : pdSet (1 : Equiv.Perm (Fin n)) = {∅} := by
@@ -1611,24 +1605,24 @@ private lemma schubert_one (n : ℕ) : schubert (1 : Equiv.Perm (Fin n)) = 1 := 
     simp only [pdSet, Finset.mem_filter, Finset.mem_powerset, Finset.mem_singleton]
     constructor
     · intro h
-      have h0 : inversions (1 : Equiv.Perm (Fin n)) = 0 := (inversions_eq_zero_iff 1).mpr rfl
+      have h0 : inversions (1 : Equiv.Perm (Fin n)) = 0 := (zz06 1).mpr rfl
       exact Finset.card_eq_zero.mp (h.2.1.trans h0)
     · rintro rfl
       refine ⟨Finset.empty_subset _, ?_, ?_⟩
-      · simp [(inversions_eq_zero_iff 1).mpr rfl]
+      · simp [(zz06 1).mpr rfl]
       · simp
-  rw [schubert_eq_sum_pdSet, hpd, Finset.sum_singleton]
+  rw [zz13, hpd, Finset.sum_singleton]
   simp [rowCounts]
 
 private lemma schubert_last_var_zero {n : ℕ} (hn : 0 < n) (w : Equiv.Perm (Fin n)) :
     ∀ m ∈ (schubert w).support, m ⟨n - 1, by omega⟩ = 0 := by
   intro m hm
-  rw [MvPolynomial.mem_support_iff, schubert_coeff] at hm
+  rw [MvPolynomial.mem_support_iff, zz09] at hm
   have hne : ((pdSet w).filter fun D => rowCounts D = m).Nonempty :=
     Finset.card_pos.mp (by omega)
   obtain ⟨D, hD⟩ := hne
   simp only [Finset.mem_filter, pdSet, Finset.mem_powerset, staircase] at hD
-  rw [← hD.2, rowCounts_apply, Finset.card_eq_zero]
+  rw [← hD.2, zz0k, Finset.card_eq_zero]
   ext c
   simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
   intro hcD hcr
@@ -1641,7 +1635,7 @@ private lemma schubert_const {n : ℕ} (w : Equiv.Perm (Fin n)) :
     (schubert w).coeff 0 = if w = 1 then 1 else 0 := by
   by_cases hw : w = 1
   · subst hw; rw [schubert_one, if_pos rfl]; simp
-  · rw [if_neg hw, schubert_coeff, Nat.cast_eq_zero, Finset.card_eq_zero]
+  · rw [if_neg hw, zz09, Nat.cast_eq_zero, Finset.card_eq_zero]
     ext D
     simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
     intro hD hrc
@@ -1649,25 +1643,11 @@ private lemma schubert_const {n : ℕ} (w : Equiv.Perm (Fin n)) :
     subst hDe
     simp only [pdSet, Finset.mem_filter] at hD
     have h0 : inversions w = 0 := hD.2.1.symm
-    exact hw ((inversions_eq_zero_iff w).mp h0)
+    exact hw ((zz06 w).mp h0)
 
 private lemma elementary_zero (n m : ℕ) : elementary n m 0 = 1 := by
   unfold elementary
   rw [Finset.powersetCard_zero, Finset.sum_singleton, Finset.prod_empty]
-
-private lemma elementary_gt {n m r : ℕ} (hm : m ≤ n) (hr : m < r) : elementary n m r = 0 := by
-  unfold elementary
-  have hcard : ((Finset.univ : Finset (Fin n)).filter fun i => i.val < m).card = m := by
-    have hbij : ((Finset.univ : Finset (Fin n)).filter fun i => i.val < m).card =
-        (Finset.range m).card := by
-      refine Finset.card_bij (fun i _ => i.val) ?_ ?_ ?_
-      · intro i hi; simp at hi ⊢; exact hi
-      · intro a _ b _ h; exact Fin.ext h
-      · intro k hk
-        simp only [Finset.mem_range] at hk
-        exact ⟨⟨k, by omega⟩, by simp [hk], rfl⟩
-    rw [hbij, Finset.card_range]
-  rw [Finset.powersetCard_eq_empty.mpr (by omega), Finset.sum_empty]
 
 private lemma elementary_self {n m : ℕ} (hm : m ≤ n) :
     elementary n m m =
@@ -1691,7 +1671,7 @@ private lemma elementary_self {n m : ℕ} (hm : m ≤ n) :
 private def setExp {n : ℕ} (A : Finset (Fin n)) : Fin n →₀ ℕ :=
   A.sum fun i => Finsupp.single i 1
 
-private lemma setExp_apply {n : ℕ} (A : Finset (Fin n)) (i : Fin n) :
+private lemma zz0r {n : ℕ} (A : Finset (Fin n)) (i : Fin n) :
     setExp A i = if i ∈ A then 1 else 0 := by
   classical
   simp only [setExp, Finsupp.finsetSum_apply, Finsupp.single_apply]
@@ -1705,7 +1685,7 @@ private lemma setExp_apply {n : ℕ} (A : Finset (Fin n)) (i : Fin n) :
     have hbi : b ≠ i := fun h => hi (h ▸ hb)
     simp [hbi]
 
-private lemma prod_X_set_eq_monomial {n : ℕ} (A : Finset (Fin n)) :
+private lemma zz19 {n : ℕ} (A : Finset (Fin n)) :
     (∏ i ∈ A, (MvPolynomial.X i : Poly n)) = MvPolynomial.monomial (setExp A) 1 := by
   classical
   induction A using Finset.induction_on with
@@ -1721,10 +1701,10 @@ private lemma setExp_injective {n : ℕ} : Function.Injective (@setExp n) := by
   intro A B h
   ext i
   have hi := congrFun (congrArg DFunLike.coe h) i
-  simp only [setExp_apply] at hi
+  simp only [zz0r] at hi
   by_cases hA : i ∈ A <;> by_cases hB : i ∈ B <;> simp [hA, hB] at hi ⊢
 
-private lemma elementary_coeff {n m r : ℕ} (e : Fin n →₀ ℕ) :
+private lemma zz0t {n m r : ℕ} (e : Fin n →₀ ℕ) :
     (elementary n m r).coeff e =
       if ∃ A ∈ ((Finset.univ : Finset (Fin n)).filter (fun i => i.val < m)).powersetCard r,
           setExp A = e
@@ -1735,7 +1715,7 @@ private lemma elementary_coeff {n m r : ℕ} (e : Fin n →₀ ℕ) :
         (∏ i ∈ A, (MvPolynomial.X i : Poly n)) =
       ∑ A ∈ ((Finset.univ : Finset (Fin n)).filter (fun i => i.val < m)).powersetCard r,
         MvPolynomial.monomial (setExp A) (1 : ℤ) :=
-    Finset.sum_congr rfl fun A _ => prod_X_set_eq_monomial A
+    Finset.sum_congr rfl fun A _ => zz19 A
   rw [hsum, MvPolynomial.coeff_sum]
   simp only [MvPolynomial.coeff_monomial]
   split_ifs with h
@@ -1751,14 +1731,14 @@ private lemma elementary_coeff {n m r : ℕ} (e : Fin n →₀ ℕ) :
     have hne : setExp A ≠ e := fun heq => h ⟨A, hA, heq⟩
     simp [hne]
 
-private lemma elementary_coeff_nonneg (n m r : ℕ) (e : Fin n →₀ ℕ) :
+private lemma zz04 (n m r : ℕ) (e : Fin n →₀ ℕ) :
     0 ≤ (elementary n m r).coeff e := by
-  rw [elementary_coeff]; split_ifs <;> omega
+  rw [zz0t]; split_ifs <;> omega
 
-private lemma elementary_support_bound {n m r : ℕ} {e : Fin n →₀ ℕ}
+private lemma zz0g {n m r : ℕ} {e : Fin n →₀ ℕ}
     (he : e ∈ (elementary n m r).support) :
     (∀ i : Fin n, m ≤ i.val → e i = 0) ∧ (∀ i : Fin n, e i ≤ 1) ∧ (∑ i : Fin n, e i = r) := by
-  rw [MvPolynomial.mem_support_iff, elementary_coeff] at he
+  rw [MvPolynomial.mem_support_iff, zz0t] at he
   have hex : ∃ A ∈ ((Finset.univ : Finset (Fin n)).filter (fun i => i.val < m)).powersetCard r,
       setExp A = e := by
     by_contra h; rw [if_neg h] at he; exact he rfl
@@ -1766,13 +1746,13 @@ private lemma elementary_support_bound {n m r : ℕ} {e : Fin n →₀ ℕ}
   rw [Finset.mem_powersetCard] at hA
   refine ⟨?_, ?_, ?_⟩
   · intro i him
-    rw [setExp_apply, if_neg]
+    rw [zz0r, if_neg]
     intro hiA
     have := (Finset.mem_filter.mp (hA.1 hiA)).2
     omega
   · intro i
-    rw [setExp_apply]; split_ifs <;> omega
-  · simp only [setExp_apply, Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
+    rw [zz0r]; split_ifs <;> omega
+  · simp only [zz0r, Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
     exact hA.2
 
 private lemma elementary_const {n m r : ℕ} (hr : 1 ≤ r) :
@@ -1780,7 +1760,7 @@ private lemma elementary_const {n m r : ℕ} (hr : 1 ≤ r) :
   by_contra hne
   have hsupp : (0 : Fin n →₀ ℕ) ∈ (elementary n m r).support :=
     MvPolynomial.mem_support_iff.mpr hne
-  have hsum := (elementary_support_bound hsupp).2.2
+  have hsum := (zz0g hsupp).2.2
   simp at hsum; omega
 
 private lemma elementary_pascal {n m r : ℕ} (hm : m < n) (hr : 1 ≤ r) :
@@ -1836,7 +1816,7 @@ private lemma elementary_pascal {n m r : ℕ} (hm : m < n) (hr : 1 ≤ r) :
     simp only [Finset.mem_filter, not_not] at hA
     exact (Finset.mul_prod_erase A (fun i => (MvPolynomial.X i : Poly n)) hA.2).symm
 
-private lemma swapVar_elementary_eq_self {n m r k : ℕ} (hk : k + 1 < n)
+private lemma zz0m {n m r k : ℕ} (hk : k + 1 < n)
     (hkm : k + 1 < m ∨ m ≤ k) :
     swapVar k hk (elementary n m r) = elementary n m r := by
   classical
@@ -1846,12 +1826,12 @@ private lemma swapVar_elementary_eq_self {n m r k : ℕ} (hk : k + 1 < n)
     intro x
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
     by_cases h1 : x.val = k
-    · have : s x = ⟨k + 1, hk⟩ := by rw [show x = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext h1]; exact adjSwap_apply_left k hk
+    · have : s x = ⟨k + 1, hk⟩ := by rw [show x = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext h1]; exact zz02 k hk
       rw [this]; dsimp; omega
     · by_cases h2 : x.val = k + 1
-      · have : s x = ⟨k, Nat.lt_of_succ_lt hk⟩ := by rw [show x = ⟨k + 1, hk⟩ from Fin.ext h2]; exact adjSwap_apply_right k hk
+      · have : s x = ⟨k, Nat.lt_of_succ_lt hk⟩ := by rw [show x = ⟨k + 1, hk⟩ from Fin.ext h2]; exact zz01 k hk
         rw [this]; dsimp; omega
-      · rw [adjSwap_apply_of_ne k hk h1 h2]
+      · rw [zz00 k hk h1 h2]
   unfold elementary
   rw [map_sum]
   refine Finset.sum_bij (fun A _ => A.image s) ?_ ?_ ?_ ?_
@@ -1877,9 +1857,9 @@ private lemma swapVar_elementary_eq_self {n m r k : ℕ} (hk : k + 1 < n)
       simp only [Finset.mem_image]
       constructor
       · rintro ⟨z, ⟨x, hxB, rfl⟩, rfl⟩
-        simpa [s, adjSwap_apply_self] using hxB
+        simpa [s, zz0q] using hxB
       · intro hyB
-        exact ⟨s y, ⟨y, hyB, rfl⟩, adjSwap_apply_self k hk y⟩
+        exact ⟨s y, ⟨y, hyB, rfl⟩, zz0q k hk y⟩
   · intro A _
     rw [map_prod, Finset.prod_image (fun _ _ _ _ h => s.injective h)]
     exact Finset.prod_congr rfl fun x _ => MvPolynomial.rename_X s x
@@ -1891,9 +1871,9 @@ private lemma elementary_swap_boundary {n m r : ℕ} (hm : 1 ≤ m) (hmn : m < n
   have hmeq : (m - 1) + 1 = m := by omega
   have hpas := elementary_pascal (n := n) (m := m - 1) (r := r) (by omega) hr
   rw [hmeq] at hpas
-  have hfix1 := swapVar_elementary_eq_self (n := n) (m := m - 1) (r := r) (k := m - 1)
+  have hfix1 := zz0m (n := n) (m := m - 1) (r := r) (k := m - 1)
     (by omega) (Or.inr le_rfl)
-  have hfix2 := swapVar_elementary_eq_self (n := n) (m := m - 1) (r := r - 1) (k := m - 1)
+  have hfix2 := zz0m (n := n) (m := m - 1) (r := r - 1) (k := m - 1)
     (by omega) (Or.inr le_rfl)
   have hX : swapVar (m - 1) (by omega) (MvPolynomial.X ⟨m - 1, by omega⟩) =
       MvPolynomial.X ⟨m, hmn⟩ := by
@@ -1904,38 +1884,23 @@ private lemma elementary_swap_boundary {n m r : ℕ} (hm : 1 ≤ m) (hmn : m < n
 
 /-! ### Row splitting, decreasing swap products, and cycles -/
 
-private lemma perm_apply_inv {n : ℕ} (g : Equiv.Perm (Fin n)) (x : Fin n) : g (g⁻¹ x) = x :=
+private lemma zz11 {n : ℕ} (g : Equiv.Perm (Fin n)) (x : Fin n) : g (g⁻¹ x) = x :=
   Equiv.apply_symm_apply g x
 
 private lemma perm_inv_apply {n : ℕ} (g : Equiv.Perm (Fin n)) (x : Fin n) : g⁻¹ (g x) = x :=
   Equiv.symm_apply_apply g x
 
-private lemma inversions_inv {n : ℕ} (w : Equiv.Perm (Fin n)) :
-    inversions w⁻¹ = inversions w := by
-  rw [inversions_eq_card, inversions_eq_card]
-  refine Finset.card_bij (fun c _ => (w⁻¹ c.2, w⁻¹ c.1)) ?_ ?_ ?_
-  · intro ⟨a, b⟩ hab
-    rw [mem_invSet] at hab ⊢
-    exact ⟨hab.2, by simpa using hab.1⟩
-  · intro c₁ _ c₂ _ heq
-    exact Prod.ext (w⁻¹.injective (congrArg Prod.snd heq)) (w⁻¹.injective (congrArg Prod.fst heq))
-  · intro ⟨a, b⟩ hab
-    rw [mem_invSet] at hab
-    refine ⟨(w b, w a), ?_, by simp⟩
-    rw [mem_invSet]
-    exact ⟨hab.2, by simpa using hab.1⟩
-
 private lemma inversions_mul_adjSwap_le {n : ℕ} (w : Equiv.Perm (Fin n)) (k : ℕ) (hk : k + 1 < n) :
     inversions (w * adjSwap k hk) ≤ inversions w + 1 := by
   rcases lt_or_gt_of_ne (fun h => (show (⟨k, Nat.lt_of_succ_lt hk⟩ : Fin n) ≠ ⟨k + 1, hk⟩ from by
       intro heq; have := congrArg Fin.val heq; dsimp at this; omega) (w.injective h)) with hlt | hgt
-  · rw [inversions_mul_adjSwap_of_lt w k hk hlt]
-  · have := inversions_mul_adjSwap_of_gt w k hk hgt; omega
+  · rw [zz0o w k hk hlt]
+  · have := zz0x w k hk hgt; omega
 
-private lemma inversions_list_prod_le {n : ℕ} (cs : List (Cell n)) :
+private lemma zz1g {n : ℕ} (cs : List (Cell n)) :
     inversions ((cs.map cellSwap).prod) ≤ cs.length := by
   induction cs using List.reverseRecOn with
-  | nil => simp [(inversions_eq_zero_iff 1).mpr rfl]
+  | nil => simp [(zz06 1).mpr rfl]
   | append_singleton l c ih =>
     rw [List.map_append, List.map_singleton, List.prod_append, List.prod_singleton, List.length_append,
         List.length_singleton]
@@ -1957,11 +1922,11 @@ private def rowsProd {n : ℕ} (D : Finset (Cell n)) (rs : List (Fin n)) : Equiv
 
 private lemma rowsProd_nil {n : ℕ} (D : Finset (Cell n)) : rowsProd D [] = 1 := rfl
 
-private lemma rowsProd_cons {n : ℕ} (D : Finset (Cell n)) (r : Fin n) (rs : List (Fin n)) :
+private lemma zz0d {n : ℕ} (D : Finset (Cell n)) (r : Fin n) (rs : List (Fin n)) :
     rowsProd D (r :: rs) = rowProd D r * rowsProd D rs := by
   simp [rowsProd]
 
-private lemma rowsProd_append {n : ℕ} (D : Finset (Cell n)) (rs ts : List (Fin n)) :
+private lemma zz0p {n : ℕ} (D : Finset (Cell n)) (rs ts : List (Fin n)) :
     rowsProd D (rs ++ ts) = rowsProd D rs * rowsProd D ts := by
   simp [rowsProd]
 
@@ -1970,10 +1935,10 @@ private lemma rowsProd_eq_flatMap {n : ℕ} (D : Finset (Cell n)) (rs : List (Fi
   induction rs with
   | nil => simp [rowsProd]
   | cons r rest ih =>
-    simp only [rowsProd_cons, List.flatMap_cons, List.filter_append, List.map_append, List.prod_append,
+    simp only [zz0d, List.flatMap_cons, List.filter_append, List.map_append, List.prod_append,
       ih, rowProd]
 
-private lemma readingOrder_prod_eq_rowsProd {n : ℕ} (D : Finset (Cell n)) :
+private lemma zz05 {n : ℕ} (D : Finset (Cell n)) :
     (((readingOrder n).filter (· ∈ D)).map cellSwap).prod = rowsProd D (List.finRange n) :=
   (rowsProd_eq_flatMap D (List.finRange n)).symm
 
@@ -1982,7 +1947,7 @@ private lemma filter_rowCells_length {n : ℕ} (D : Finset (Cell n)) (i : Fin n)
   have hnd : ((rowCells n i).filter (· ∈ D)).Nodup := by
     apply List.Nodup.filter
     exact (List.nodup_reverse.mpr (List.nodup_finRange n)).map fun _ _ h => (Prod.mk.inj h).2
-  rw [← List.toFinset_card_of_nodup hnd, rowCounts_apply]
+  rw [← List.toFinset_card_of_nodup hnd, zz0k]
   congr 1
   ext ⟨r, j⟩
   simp only [List.mem_toFinset, List.mem_filter, rowCells, List.mem_map, List.mem_reverse,
@@ -1996,13 +1961,13 @@ private lemma filter_rowCells_length {n : ℕ} (D : Finset (Cell n)) (i : Fin n)
 private lemma inversions_rowsProd_le {n : ℕ} (D : Finset (Cell n)) (rs : List (Fin n)) :
     inversions (rowsProd D rs) ≤ (rs.map (rowCounts D)).sum := by
   induction rs with
-  | nil => simp [rowsProd, (inversions_eq_zero_iff 1).mpr rfl]
+  | nil => simp [rowsProd, (zz06 1).mpr rfl]
   | cons r rest ih =>
-    rw [rowsProd_cons, List.map_cons, List.sum_cons]
-    have h1 := (inversions_mul_le_and_iff (rowProd D r) (rowsProd D rest)).1
+    rw [zz0d, List.map_cons, List.sum_cons]
+    have h1 := (zz0b (rowProd D r) (rowsProd D rest)).1
     have h2 : inversions (rowProd D r) ≤ rowCounts D r := by
       rw [← filter_rowCells_length]
-      exact inversions_list_prod_le _
+      exact zz1g _
     omega
 
 private lemma sum_rowCounts_finRange {n : ℕ} (D : Finset (Cell n)) :
@@ -2011,7 +1976,7 @@ private lemma sum_rowCounts_finRange {n : ℕ} (D : Finset (Cell n)) :
   have h1 : (List.finRange n).toFinset = Finset.univ := by ext i; simp
   rw [← h1, List.sum_toFinset _ (List.nodup_finRange n)]
 
-private lemma pdSet_split_inversions {n : ℕ} {w : Equiv.Perm (Fin n)} {D : Finset (Cell n)}
+private lemma zz1a {n : ℕ} {w : Equiv.Perm (Fin n)} {D : Finset (Cell n)}
     (hD : D ∈ pdSet w) {rs₁ rs₂ : List (Fin n)} (hsplit : List.finRange n = rs₁ ++ rs₂) :
     w = rowsProd D rs₁ * rowsProd D rs₂ ∧
     inversions (rowsProd D rs₁) = (rs₁.map (rowCounts D)).sum ∧
@@ -2019,49 +1984,21 @@ private lemma pdSet_split_inversions {n : ℕ} {w : Equiv.Perm (Fin n)} {D : Fin
     inversions w = inversions (rowsProd D rs₁) + inversions (rowsProd D rs₂) := by
   simp only [pdSet, Finset.mem_filter] at hD
   have hw : w = rowsProd D rs₁ * rowsProd D rs₂ := by
-    rw [← rowsProd_append, ← hsplit, ← readingOrder_prod_eq_rowsProd, hD.2.2]
+    rw [← zz0p, ← hsplit, ← zz05, hD.2.2]
   have hsum : (rs₁.map (rowCounts D)).sum + (rs₂.map (rowCounts D)).sum = inversions w := by
     rw [← List.sum_append, ← List.map_append, ← hsplit, sum_rowCounts_finRange, hD.2.1]
   have hle1 := inversions_rowsProd_le D rs₁
   have hle2 := inversions_rowsProd_le D rs₂
-  have hsub := (inversions_mul_le_and_iff (rowsProd D rs₁) (rowsProd D rs₂)).1
+  have hsub := (zz0b (rowsProd D rs₁) (rowsProd D rs₂)).1
   rw [← hw] at hsub
   exact ⟨hw, by omega, by omega, by omega⟩
-
-private lemma pdSet_row_inversions {n : ℕ} {w : Equiv.Perm (Fin n)} {D : Finset (Cell n)}
-    (hD : D ∈ pdSet w) (i : Fin n) :
-    inversions (rowProd D i) = rowCounts D i := by
-  have hsplit : List.finRange n = (List.finRange n).take i.val ++
-      (i :: (List.finRange n).drop (i.val + 1)) := by
-    apply List.ext_getElem
-    · simp; omega
-    · intro k hk1 hk2
-      simp only [List.getElem_finRange]
-      have hlen : ((List.finRange n).take i.val).length = i.val := by simp
-      by_cases h1 : k < i.val
-      · rw [List.getElem_append_left (by omega)]; simp
-      · by_cases h2 : k = i.val
-        · subst h2; rw [List.getElem_append_right (by omega)]; simp [hlen]
-        · rw [List.getElem_append_right (by omega)]
-          cases hm : k - i.val with
-          | zero => omega
-          | succ m =>
-            simp only [hlen, hm, List.getElem_cons_succ, List.getElem_drop, List.getElem_finRange]
-            exact Fin.ext (by simp only [Fin.val_cast]; omega)
-  rcases pdSet_split_inversions hD hsplit with ⟨_, _, h2, _⟩
-  rw [rowsProd_cons, List.map_cons, List.sum_cons] at h2
-  have hle1 : inversions (rowProd D i) ≤ rowCounts D i := by
-    rw [← filter_rowCells_length]; exact inversions_list_prod_le _
-  have hle2 := inversions_rowsProd_le D ((List.finRange n).drop (i.val + 1))
-  have hsub := (inversions_mul_le_and_iff (rowProd D i) (rowsProd D ((List.finRange n).drop (i.val + 1)))).1
-  omega
 
 private def swapListProd {n : ℕ} (ks : List ℕ) : Equiv.Perm (Fin n) :=
   (ks.map fun k => if h : k + 1 < n then adjSwap k h else 1).prod
 
 private lemma swapListProd_nil (n : ℕ) : swapListProd (n := n) [] = 1 := rfl
 
-private lemma swapListProd_cons {n : ℕ} (k : ℕ) (ks : List ℕ) :
+private lemma zz07 {n : ℕ} (k : ℕ) (ks : List ℕ) :
     swapListProd (n := n) (k :: ks) =
       (if h : k + 1 < n then adjSwap k h else 1) * swapListProd ks := by
   simp [swapListProd]
@@ -2076,56 +2013,23 @@ private lemma swapListProd_fix_lt {n : ℕ} {ks : List ℕ} {r : ℕ}
   induction ks with
   | nil => rfl
   | cons k rest ih =>
-    rw [swapListProd_cons, Equiv.Perm.mul_apply, ih (fun a ha => hks a (by simp [ha]))]
+    rw [zz07, Equiv.Perm.mul_apply, ih (fun a ha => hks a (by simp [ha]))]
     split_ifs with hk
     · have := hks k (by simp)
-      exact adjSwap_apply_of_ne k hk (by omega) (by omega)
+      exact zz00 k hk (by omega) (by omega)
     · rfl
 
-private lemma swapListProd_fix_gt {n : ℕ} {ks : List ℕ} {r : ℕ}
+private lemma zz1h {n : ℕ} {ks : List ℕ} {r : ℕ}
     (hks : ∀ k ∈ ks, k < r) {x : Fin n} (hx : r < x.val) :
     swapListProd ks x = x := by
   induction ks with
   | nil => rfl
   | cons k rest ih =>
-    rw [swapListProd_cons, Equiv.Perm.mul_apply, ih (fun a ha => hks a (by simp [ha]))]
+    rw [zz07, Equiv.Perm.mul_apply, ih (fun a ha => hks a (by simp [ha]))]
     split_ifs with hk
     · have := hks k (by simp)
-      exact adjSwap_apply_of_ne k hk (by omega) (by omega)
+      exact zz00 k hk (by omega) (by omega)
     · rfl
-
-private lemma swapListProd_inversions {n : ℕ} {ks : List ℕ}
-    (hdec : ks.Pairwise (· > ·)) (hlt : ∀ k ∈ ks, k + 1 < n) :
-    inversions (swapListProd (n := n) ks) = ks.length := by
-  induction ks with
-  | nil => simp [swapListProd, (inversions_eq_zero_iff 1).mpr rfl]
-  | cons k rest ih =>
-    rw [List.pairwise_cons] at hdec
-    have hk : k + 1 < n := hlt k (by simp)
-    have hrest_lt : ∀ a ∈ rest, a + 1 < n := fun a ha => hlt a (by simp [ha])
-    rw [swapListProd_cons, dif_pos hk, List.length_cons]
-    have hfix : swapListProd (n := n) rest ⟨k + 1, hk⟩ = ⟨k + 1, hk⟩ :=
-      swapListProd_fix_gt (r := k) (fun a ha => hdec.1 a ha) (by dsimp; omega)
-    have hinv_fix : (swapListProd (n := n) rest)⁻¹ ⟨k + 1, hk⟩ = ⟨k + 1, hk⟩ := by
-      rw [Equiv.Perm.inv_eq_iff_eq]; exact hfix.symm
-    have hinv_le : ((swapListProd (n := n) rest)⁻¹ ⟨k, Nat.lt_of_succ_lt hk⟩).val ≤ k := by
-      by_contra hgt
-      have hgt' : k < ((swapListProd (n := n) rest)⁻¹ ⟨k, Nat.lt_of_succ_lt hk⟩).val := by omega
-      have hfix2 := swapListProd_fix_gt (r := k) (fun a ha => hdec.1 a ha) hgt'
-      rw [perm_apply_inv] at hfix2
-      have hval : ((swapListProd (n := n) rest)⁻¹ ⟨k, Nat.lt_of_succ_lt hk⟩).val = k :=
-        (congrArg Fin.val hfix2).symm
-      omega
-    have hlt_inv : (swapListProd (n := n) rest)⁻¹ ⟨k, Nat.lt_of_succ_lt hk⟩ <
-        (swapListProd (n := n) rest)⁻¹ ⟨k + 1, hk⟩ := by
-      rw [hinv_fix]
-      exact Fin.lt_def.mpr (show ((swapListProd (n := n) rest)⁻¹ ⟨k, Nat.lt_of_succ_lt hk⟩).val < k + 1 by omega)
-    have hinv_eq : inversions (adjSwap k hk * swapListProd (n := n) rest) =
-        inversions ((swapListProd (n := n) rest)⁻¹ * adjSwap k hk) := by
-      rw [← inversions_inv (adjSwap k hk * swapListProd rest), mul_inv_rev]
-      have hs : (adjSwap k hk)⁻¹ = adjSwap k hk := Equiv.symm_swap _ _
-      rw [hs]
-    rw [hinv_eq, inversions_mul_adjSwap_of_lt _ k hk hlt_inv, inversions_inv, ih hdec.2 hrest_lt]
 
 private lemma swapListProd_ge_pred {n : ℕ} {ks : List ℕ}
     (hdec : ks.Pairwise (· > ·)) (hlt : ∀ k ∈ ks, k + 1 < n) (x : Fin n) :
@@ -2138,25 +2042,25 @@ private lemma swapListProd_ge_pred {n : ℕ} {ks : List ℕ}
     have hk : k + 1 < n := hlt k (by simp)
     have hrest_lt : ∀ a ∈ rest, a + 1 < n := fun a ha => hlt a (by simp [ha])
     specialize ih hdec.2 hrest_lt
-    rw [swapListProd_cons, dif_pos hk, Equiv.Perm.mul_apply]
+    rw [zz07, dif_pos hk, Equiv.Perm.mul_apply]
     let y := swapListProd (n := n) rest x
     by_cases hy1 : y.val = k + 1
     · have hfix : swapListProd (n := n) rest ⟨k + 1, hk⟩ = ⟨k + 1, hk⟩ :=
-        swapListProd_fix_gt (r := k) (fun a ha => hdec.1 a ha) (by dsimp; omega)
+        zz1h (r := k) (fun a ha => hdec.1 a ha) (by dsimp; omega)
       have hx : x = ⟨k + 1, hk⟩ := (swapListProd (n := n) rest).injective (by
         rw [hfix]; exact Fin.ext hy1)
       have hsy : adjSwap k hk y = ⟨k, Nat.lt_of_succ_lt hk⟩ := by
-        rw [show y = ⟨k + 1, hk⟩ from Fin.ext hy1]; exact adjSwap_apply_right k hk
+        rw [show y = ⟨k + 1, hk⟩ from Fin.ext hy1]; exact zz01 k hk
       change x.val ≤ (adjSwap k hk y).val + 1 ∧
         (x.val = (adjSwap k hk y).val + 1 → (adjSwap k hk y).val ∈ k :: rest)
       rw [hsy, hx]; simp
     · by_cases hy2 : y.val = k
       · have hsy : adjSwap k hk y = ⟨k + 1, hk⟩ := by
-          rw [show y = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext hy2]; exact adjSwap_apply_left k hk
+          rw [show y = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext hy2]; exact zz02 k hk
         change x.val ≤ (adjSwap k hk y).val + 1 ∧
           (x.val = (adjSwap k hk y).val + 1 → (adjSwap k hk y).val ∈ k :: rest)
         rw [hsy]; dsimp; omega
-      · have hsy : adjSwap k hk y = y := adjSwap_apply_of_ne k hk hy2 hy1
+      · have hsy : adjSwap k hk y = y := zz00 k hk hy2 hy1
         change x.val ≤ (adjSwap k hk y).val + 1 ∧
           (x.val = (adjSwap k hk y).val + 1 → (adjSwap k hk y).val ∈ k :: rest)
         rw [hsy]
@@ -2177,30 +2081,30 @@ private lemma cyc_apply {n r t : ℕ} (hrt : r + t < n) (x : Fin n) :
     split_ifs <;> omega
   | succ t ih =>
     have htop : r + t + 1 < n := by omega
-    rw [cyc, descList_succ, swapListProd_cons, dif_pos htop, Equiv.Perm.mul_apply]
+    rw [cyc, zz17, zz07, dif_pos htop, Equiv.Perm.mul_apply]
     change (adjSwap (r + t) htop (cyc n r t x)).val = _
     have hprev := ih (by omega)
     by_cases h1 : x.val < r
     · rw [if_pos h1] at hprev ⊢
-      rw [adjSwap_apply_of_ne (r + t) htop (by omega) (by omega), hprev]
+      rw [zz00 (r + t) htop (by omega) (by omega), hprev]
     · by_cases h2 : x.val = r
       · rw [if_neg h1, if_pos h2] at hprev ⊢
         have hcy : cyc n r t x = ⟨r + t, Nat.lt_of_succ_lt htop⟩ := Fin.ext hprev
-        rw [hcy, adjSwap_apply_left]; dsimp; omega
+        rw [hcy, zz02]; dsimp; omega
       · by_cases h3 : x.val ≤ r + t
         · rw [if_neg h1, if_neg h2, if_pos h3] at hprev
           rw [if_neg h1, if_neg h2, if_pos (by omega)]
-          rw [adjSwap_apply_of_ne (r + t) htop (by omega) (by omega), hprev]
+          rw [zz00 (r + t) htop (by omega) (by omega), hprev]
         · by_cases h4 : x.val = r + t + 1
           · rw [if_neg h1, if_neg h2, if_neg h3] at hprev
             rw [if_neg h1, if_neg h2, if_pos (by omega)]
             have hcy : cyc n r t x = ⟨r + t + 1, htop⟩ := Fin.ext (by dsimp; omega)
-            rw [hcy, adjSwap_apply_right]; dsimp; omega
+            rw [hcy, zz01]; dsimp; omega
           · rw [if_neg h1, if_neg h2, if_neg h3] at hprev
             rw [if_neg h1, if_neg h2, if_neg (by omega)]
-            rw [adjSwap_apply_of_ne (r + t) htop (by omega) (by omega), hprev]
+            rw [zz00 (r + t) htop (by omega) (by omega), hprev]
 
-private lemma cyc_inv_apply {n r t : ℕ} (hrt : r + t < n) (x : Fin n) :
+private lemma zz0s {n r t : ℕ} (hrt : r + t < n) (x : Fin n) :
     ((cyc n r t)⁻¹ x).val =
       if x.val < r then x.val
       else if x.val < r + t then x.val + 1
@@ -2224,21 +2128,10 @@ private lemma descList_pairwise (r t : ℕ) : (descList r t).Pairwise (· > ·) 
   induction t with
   | zero => simp [descList]
   | succ t ih =>
-    rw [descList_succ, List.pairwise_cons]
+    rw [zz17, List.pairwise_cons]
     exact ⟨fun a ha => by have := (mem_descList.mp ha).2; omega, ih⟩
 
-private lemma descList_length (r t : ℕ) : (descList r t).length = t := by
-  induction t with
-  | zero => rfl
-  | succ t ih => simp [descList_succ, ih]
-
-private lemma cyc_inversions {n r t : ℕ} (hrt : r + t < n) :
-    inversions (cyc n r t) = t := by
-  unfold cyc
-  rw [swapListProd_inversions (descList_pairwise r t)
-    (fun k hk => by have := (mem_descList.mp hk).2; omega), descList_length]
-
-private lemma swapListProd_eq_descList_of_no_tail_inv {n r : ℕ} {ks : List ℕ}
+private lemma zz1l {n r : ℕ} {ks : List ℕ}
     (hdec : ks.Pairwise (· > ·)) (hbd : ∀ k ∈ ks, r ≤ k ∧ k + 1 < n)
     (hnoinv : ∀ a b : Fin n, r < a.val → a < b → swapListProd ks a < swapListProd ks b) :
     ks = descList r ks.length := by
@@ -2251,23 +2144,23 @@ private lemma swapListProd_eq_descList_of_no_tail_inv {n r : ℕ} {ks : List ℕ
     have hrest_bd : ∀ a ∈ rest, r ≤ a ∧ a + 1 < n := fun a ha => hbd a (by simp [ha])
     let q' := swapListProd (n := n) rest
     have hq_eq : swapListProd (n := n) (k :: rest) = adjSwap k hk_lt * q' := by
-      rw [swapListProd_cons, dif_pos hk_lt]
+      rw [zz07, dif_pos hk_lt]
     have hq'_fix_k1 : q' ⟨k + 1, hk_lt⟩ = ⟨k + 1, hk_lt⟩ :=
-      swapListProd_fix_gt (r := k) (fun a ha => hdec.1 a ha) (by dsimp; omega)
+      zz1h (r := k) (fun a ha => hdec.1 a ha) (by dsimp; omega)
     let x := q'⁻¹ ⟨k, Nat.lt_of_succ_lt hk_lt⟩
     have hx_le : x.val ≤ k := by
       by_contra hgt
       have hgt' : k < x.val := by omega
-      have hfix := swapListProd_fix_gt (r := k) (fun a ha => hdec.1 a ha) hgt'
+      have hfix := zz1h (r := k) (fun a ha => hdec.1 a ha) hgt'
       change q' x = x at hfix
-      have hq'x : q' x = ⟨k, Nat.lt_of_succ_lt hk_lt⟩ := perm_apply_inv q' _
+      have hq'x : q' x = ⟨k, Nat.lt_of_succ_lt hk_lt⟩ := zz11 q' _
       rw [hq'x] at hfix
       have := congrArg Fin.val hfix; dsimp at this; omega
     have hx_ge : r ≤ x.val := by
       by_contra hlt
       have hfix := swapListProd_fix_lt (r := r) (fun a ha => (hrest_bd a ha).1) (by omega : x.val < r)
       change q' x = x at hfix
-      have hq'x : q' x = ⟨k, Nat.lt_of_succ_lt hk_lt⟩ := perm_apply_inv q' _
+      have hq'x : q' x = ⟨k, Nat.lt_of_succ_lt hk_lt⟩ := zz11 q' _
       rw [hq'x] at hfix
       have := congrArg Fin.val hfix; dsimp at this; omega
     have hx_eq : x.val = r := by
@@ -2275,9 +2168,9 @@ private lemma swapListProd_eq_descList_of_no_tail_inv {n r : ℕ} {ks : List ℕ
       have hrx : r < x.val := by omega
       have hxk1 : x < ⟨k + 1, hk_lt⟩ := Fin.lt_def.mpr (by dsimp; omega)
       have hinc := hnoinv x ⟨k + 1, hk_lt⟩ hrx hxk1
-      rw [hq_eq, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, hq'_fix_k1, adjSwap_apply_right] at hinc
+      rw [hq_eq, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, hq'_fix_k1, zz01] at hinc
       have hq'x : q' x = ⟨k, Nat.lt_of_succ_lt hk_lt⟩ := Equiv.apply_symm_apply q' _
-      rw [hq'x, adjSwap_apply_left] at hinc
+      rw [hq'x, zz02] at hinc
       exact lt_asymm hinc (Fin.lt_def.mpr (Nat.lt_succ_self k))
     have hq'_r : q' ⟨r, by omega⟩ = ⟨k, Nat.lt_of_succ_lt hk_lt⟩ := by
       have : (⟨r, by omega⟩ : Fin n) = x := Fin.ext hx_eq.symm
@@ -2314,19 +2207,19 @@ private lemma swapListProd_eq_descList_of_no_tail_inv {n r : ℕ} {ks : List ℕ
     have hk_eq : k = r + rest.length := by
       have := congrArg Fin.val hq'_r
       dsimp at this; omega
-    rw [List.length_cons, descList_succ, ← hk_eq, ← hrest_eq]
+    rw [List.length_cons, zz17, ← hk_eq, ← hrest_eq]
 
 private def rowSwapList {n : ℕ} (D : Finset (Cell n)) (i : Fin n) : List ℕ :=
   ((rowCells n i).filter (· ∈ D)).map fun c => c.1.val + c.2.val
 
-private lemma rowProd_eq_swapListProd {n : ℕ} {D : Finset (Cell n)} (_hD : D ⊆ staircase n)
+private lemma zz0c {n : ℕ} {D : Finset (Cell n)} (_hD : D ⊆ staircase n)
     (i : Fin n) :
     rowProd D i = swapListProd (rowSwapList D i) := by
   unfold rowProd swapListProd rowSwapList
   rw [List.map_map]
   rfl
 
-private lemma rowSwapList_spec {n : ℕ} {D : Finset (Cell n)} (hD : D ⊆ staircase n) (i : Fin n) :
+private lemma zz0j {n : ℕ} {D : Finset (Cell n)} (hD : D ⊆ staircase n) (i : Fin n) :
     (rowSwapList D i).Pairwise (· > ·) ∧
     (∀ k ∈ rowSwapList D i, i.val ≤ k ∧ k + 1 < n) ∧
     (rowSwapList D i).length = rowCounts D i ∧
@@ -2366,13 +2259,13 @@ private lemma rowSwapList_spec {n : ℕ} {D : Finset (Cell n)} (hD : D ⊆ stair
     · rintro ⟨j, hjD, rfl⟩
       exact ⟨(i, j), ⟨⟨j, rfl⟩, hjD⟩, rfl⟩
 
-private lemma pd_tail_empty {n M : ℕ} {w : Equiv.Perm (Fin n)} {D : Finset (Cell n)}
+private lemma zz0z {n M : ℕ} {w : Equiv.Perm (Fin n)} {D : Finset (Cell n)}
     (hD : D ∈ pdSet w) (htail : ∀ j : Fin n, M ≤ j.val → lehmer w j = 0) :
     ∀ c ∈ D, c.1.val < M := by
   have hDsub : D ⊆ staircase n := Finset.mem_powerset.mp (Finset.mem_filter.mp hD).1
   have hsplit : List.finRange n = (List.finRange n).take M ++ (List.finRange n).drop M :=
     (List.take_append_drop M (List.finRange n)).symm
-  rcases pdSet_split_inversions hD hsplit with ⟨hw, _, hinv2, hadd⟩
+  rcases zz1a hD hsplit with ⟨hw, _, hinv2, hadd⟩
   let u := rowsProd D ((List.finRange n).take M)
   let v := rowsProd D ((List.finRange n).drop M)
   have hv_fix : ∀ x : Fin n, x.val < M → v x = x := by
@@ -2383,21 +2276,21 @@ private lemma pd_tail_empty {n M : ℕ} {w : Equiv.Perm (Fin n)} {D : Finset (Ce
       | nil => intro x _; rfl
       | cons r rest ih =>
         intro x hx
-        rw [rowsProd_cons, Equiv.Perm.mul_apply, ih (fun a ha => hrs a (by simp [ha])) x hx]
-        rw [rowProd_eq_swapListProd hDsub r]
+        rw [zz0d, Equiv.Perm.mul_apply, ih (fun a ha => hrs a (by simp [ha])) x hx]
+        rw [zz0c hDsub r]
         have hrM : M ≤ r.val := hrs r (by simp)
         exact swapListProd_fix_lt (r := M) (fun k hk => by
-          have := (rowSwapList_spec hDsub r).2.1 k hk; omega) hx
+          have := (zz0j hDsub r).2.1 k hk; omega) hx
     apply haux ((List.finRange n).drop M)
     intro r hr
     rcases List.getElem_of_mem hr with ⟨idx, _, rfl⟩
     simp
   have hv_inv0 : inversions v = 0 := by
-    rw [inversions_eq_card, Finset.card_eq_zero]
+    rw [zz0w, Finset.card_eq_zero]
     ext ⟨a, b⟩
     simp only [mem_invSet, Finset.notMem_empty, iff_false, not_and]
     intro hab hvba
-    have hcond := ((inversions_mul_le_and_iff u v).2.mp (by rw [← hw]; exact hadd)).1
+    have hcond := ((zz0b u v).2.mp (by rw [← hw]; exact hadd)).1
     have hwba : w b < w a := by rw [hw]; exact hcond a b hab hvba
     by_cases haM : a.val < M
     · have hva : v a = a := hv_fix a haM
@@ -2424,14 +2317,14 @@ private lemma pd_tail_empty {n M : ℕ} {w : Equiv.Perm (Fin n)} {D : Finset (Ce
     simp only [List.getElem_drop, List.getElem_finRange]
     exact Fin.ext (by simp only [Fin.val_cast]; omega)
   have hrc_pos : 0 < rowCounts D c.1 := by
-    rw [rowCounts_apply]
+    rw [zz0k]
     exact Finset.card_pos.mpr ⟨c, by simp [hcD]⟩
   have hrc_zero : rowCounts D c.1 = 0 := by
     have hle := List.le_sum_of_mem (List.mem_map_of_mem (f := rowCounts D) hc_mem)
     omega
   omega
 
-private lemma pd_last_row_eq_cyc {n r : ℕ} (hr : r < n) {w : Equiv.Perm (Fin n)}
+private lemma zz0v {n r : ℕ} (hr : r < n) {w : Equiv.Perm (Fin n)}
     {D : Finset (Cell n)} (hD : D ∈ pdSet w)
     (htail : ∀ j : Fin n, r < j.val → lehmer w j = 0) :
     rowSwapList D ⟨r, hr⟩ = descList r (rowCounts D ⟨r, hr⟩) ∧
@@ -2439,10 +2332,10 @@ private lemma pd_last_row_eq_cyc {n r : ℕ} (hr : r < n) {w : Equiv.Perm (Fin n
     rowCounts D ⟨r, hr⟩ ≤ lehmer w ⟨r, hr⟩ ∧
     (∀ j : Fin n, (⟨r, hr⟩, j) ∈ D ↔ j.val < rowCounts D ⟨r, hr⟩) := by
   have hDsub : D ⊆ staircase n := Finset.mem_powerset.mp (Finset.mem_filter.mp hD).1
-  have hspec := rowSwapList_spec hDsub ⟨r, hr⟩
+  have hspec := zz0j hDsub ⟨r, hr⟩
   have hsplit : List.finRange n = (List.finRange n).take r ++ (List.finRange n).drop r :=
     (List.take_append_drop r (List.finRange n)).symm
-  rcases pdSet_split_inversions hD hsplit with ⟨hw, _, _, hadd⟩
+  rcases zz1a hD hsplit with ⟨hw, _, _, hadd⟩
   have hdrop : (List.finRange n).drop r = ⟨r, hr⟩ :: (List.finRange n).drop (r + 1) := by
     apply List.ext_getElem
     · simp; omega
@@ -2453,14 +2346,14 @@ private lemma pd_last_row_eq_cyc {n r : ℕ} (hr : r < n) {w : Equiv.Perm (Fin n
         simp only [List.getElem_drop, List.getElem_finRange, List.getElem_cons_succ]
         exact Fin.ext (by simp only [Fin.val_cast]; omega)
   have htail_empty : ∀ c ∈ D, c.1.val < r + 1 :=
-    pd_tail_empty hD (fun j hj => htail j (by omega))
+    zz0z hD (fun j hj => htail j (by omega))
   have hrest_one : rowsProd D ((List.finRange n).drop (r + 1)) = 1 := by
     have haux : ∀ rs : List (Fin n), (∀ x ∈ rs, r + 1 ≤ x.val) → rowsProd D rs = 1 := by
       intro rs hrs
       induction rs with
       | nil => rfl
       | cons x rest ih =>
-        rw [rowsProd_cons, ih (fun a ha => hrs a (by simp [ha])), mul_one]
+        rw [zz0d, ih (fun a ha => hrs a (by simp [ha])), mul_one]
         have hx : r + 1 ≤ x.val := hrs x (by simp)
         have hf : (rowCells n x).filter (· ∈ D) = [] := by
           rw [List.filter_eq_nil_iff]
@@ -2475,14 +2368,14 @@ private lemma pd_last_row_eq_cyc {n r : ℕ} (hr : r < n) {w : Equiv.Perm (Fin n
     rcases List.getElem_of_mem hx with ⟨idx, _, rfl⟩
     simp
   have hdrop_eq : rowsProd D ((List.finRange n).drop r) = rowProd D ⟨r, hr⟩ := by
-    rw [hdrop, rowsProd_cons, hrest_one, mul_one]
+    rw [hdrop, zz0d, hrest_one, mul_one]
   rw [hdrop_eq] at hw hadd
-  have hcond := ((inversions_mul_le_and_iff (rowsProd D ((List.finRange n).take r))
+  have hcond := ((zz0b (rowsProd D ((List.finRange n).take r))
     (rowProd D ⟨r, hr⟩)).2.mp (by rw [← hw]; exact hadd)).1
   have hnoinv : ∀ a b : Fin n, r < a.val → a < b →
       swapListProd (rowSwapList D ⟨r, hr⟩) a < swapListProd (rowSwapList D ⟨r, hr⟩) b := by
     intro a b hra hab
-    rw [← rowProd_eq_swapListProd hDsub ⟨r, hr⟩]
+    rw [← zz0c hDsub ⟨r, hr⟩]
     by_contra hle
     have hgt : rowProd D ⟨r, hr⟩ b < rowProd D ⟨r, hr⟩ a :=
       lt_of_le_of_ne (not_lt.mp hle) (fun h => hab.ne ((rowProd D ⟨r, hr⟩).injective h).symm)
@@ -2494,10 +2387,10 @@ private lemma pd_last_row_eq_cyc {n r : ℕ} (hr : r < n) {w : Equiv.Perm (Fin n
       simp [hab, hwba]
     rw [h0] at hm; exact Finset.notMem_empty _ hm
   have hlist : rowSwapList D ⟨r, hr⟩ = descList r (rowCounts D ⟨r, hr⟩) := by
-    have := swapListProd_eq_descList_of_no_tail_inv hspec.1 hspec.2.1 hnoinv
+    have := zz1l hspec.1 hspec.2.1 hnoinv
     rwa [hspec.2.2.1] at this
   have hprod : rowProd D ⟨r, hr⟩ = cyc n r (rowCounts D ⟨r, hr⟩) := by
-    rw [rowProd_eq_swapListProd hDsub ⟨r, hr⟩, hlist]; rfl
+    rw [zz0c hDsub ⟨r, hr⟩, hlist]; rfl
   have hrt : r + rowCounts D ⟨r, hr⟩ < n := by
     cases hrc : rowCounts D ⟨r, hr⟩ with
     | zero => omega
@@ -2571,7 +2464,7 @@ private lemma lehmer_lt_sub {n : ℕ} (w : Equiv.Perm (Fin n)) (i : Fin n) :
   unfold lehmer
   omega
 
-private lemma lehmer_mul_cyc_inv {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin n))
+private lemma zz1k {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin n))
     (htail : ∀ j : Fin n, r < j.val → lehmer w j = 0) :
     let k := lehmer w ⟨r, hr⟩
     let v := w * (cyc n r k)⁻¹
@@ -2648,8 +2541,8 @@ private lemma lehmer_mul_cyc_inv {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin n
     intro a b hra hab
     have habv : a.val < b.val := hab
     show w ((cyc n r k)⁻¹ a) < w ((cyc n r k)⁻¹ b)
-    have ha' := cyc_inv_apply hrk a
-    have hb' := cyc_inv_apply hrk b
+    have ha' := zz0s hrk a
+    have hb' := zz0s hrk b
     by_cases ha1 : a.val < r + k
     · by_cases hb1 : b.val < r + k
       · apply hmono_tail _ _ (by rw [ha']; split_ifs <;> omega)
@@ -2682,13 +2575,13 @@ private lemma lehmer_mul_cyc_inv {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin n
     intro i hir
     have hvi : v i = w i := by
       show w ((cyc n r k)⁻¹ i) = w i
-      congr 1; exact Fin.ext (by rw [cyc_inv_apply hrk]; simp [hir])
+      congr 1; exact Fin.ext (by rw [zz0s hrk]; simp [hir])
     unfold lehmer
     refine Finset.card_bij (fun j _ => (cyc n r k)⁻¹ j) ?_ ?_ ?_
     · intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       have hij : i.val < j.val := hj.1
-      have h1 : i.val < ((cyc n r k)⁻¹ j).val := by rw [cyc_inv_apply hrk]; split_ifs <;> omega
+      have h1 : i.val < ((cyc n r k)⁻¹ j).val := by rw [zz0s hrk]; split_ifs <;> omega
       refine ⟨Fin.lt_def.mpr h1, ?_⟩
       rw [← hvi]; exact hj.2
     · intro a _ b _ heq; exact (cyc n r k)⁻¹.injective heq
@@ -2700,7 +2593,7 @@ private lemma lehmer_mul_cyc_inv {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin n
       have h1 : i.val < (cyc n r k t).val := by rw [cyc_apply hrk]; split_ifs <;> omega
       exact ⟨Fin.lt_def.mpr h1, by simpa [v, hvi] using ht.2⟩
   have hinv_eq : inversions w = inversions v + k := by
-    rw [inversions_eq_sum_lehmer, inversions_eq_sum_lehmer]
+    rw [zz08, zz08]
     have hsplit_sum : ∀ f : Fin n → ℕ, (∑ i : Fin n, f i) =
         (∑ i ∈ Finset.univ.filter (fun i : Fin n => i.val < r), f i) +
         f ⟨r, hr⟩ +
@@ -2728,7 +2621,7 @@ private lemma lehmer_mul_cyc_inv {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin n
     rw [hpref_sum, htail_w, htail_v, hvr]; omega
   exact ⟨hrk, hv_leh_pref, hv_leh_tail, hinv_eq⟩
 
-/-! ### Identity 2 (`schubert_lead_coeff`) and bottom pipe dream (`schubert_coeff_lehmer`) -/
+/-! ### Identity 2 (`schubert_lead_coeff`) and bottom pipe dream (`zz0n`) -/
 
 private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin n))
     (htail : ∀ j : Fin n, r < j.val → lehmer w j = 0) (m : Fin n →₀ ℕ) (hmr : m ⟨r, hr⟩ = 0) :
@@ -2737,8 +2630,8 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
   classical
   let k := lehmer w ⟨r, hr⟩
   let v := w * (cyc n r k)⁻¹
-  rcases lehmer_mul_cyc_inv hr w htail with ⟨hrk, _, hv_tail, hinv_eq⟩
-  rw [schubert_coeff, schubert_coeff]
+  rcases zz1k hr w htail with ⟨hrk, _, hv_tail, hinv_eq⟩
+  rw [zz09, zz09]
   congr 1
   let rowR : Finset (Cell n) :=
     (Finset.univ : Finset (Fin n)).filter (fun j => j.val < k) |>.image fun j => (⟨r, hr⟩, j)
@@ -2759,7 +2652,7 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
     rw [hbij, Finset.card_range]
   have hrowR_counts : rowCounts rowR = Finsupp.single ⟨r, hr⟩ k := by
     ext i
-    rw [rowCounts_apply, Finsupp.single_apply]
+    rw [zz0k, Finsupp.single_apply]
     by_cases hi : ⟨r, hr⟩ = i
     · subst hi
       rw [if_pos rfl]
@@ -2779,9 +2672,9 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
     have hDr : rowCounts D ⟨r, hr⟩ = k := by
       have := congrFun (congrArg DFunLike.coe hDrc) ⟨r, hr⟩
       simp [hmr] at this; exact this
-    rcases pd_last_row_eq_cyc hr hDpd htail with ⟨_, hprodR, _, hmemR⟩
+    rcases zz0v hr hDpd htail with ⟨_, hprodR, _, hmemR⟩
     rw [hDr] at hprodR hmemR
-    have hD_tail : ∀ c ∈ D, c.1.val < r + 1 := pd_tail_empty hDpd (fun j hj => htail j (by omega))
+    have hD_tail : ∀ c ∈ D, c.1.val < r + 1 := zz0z hDpd (fun j hj => htail j (by omega))
     let D' := D.filter fun c => c.1 ≠ ⟨r, hr⟩
     have hD_eq : D = D' ∪ rowR := by
       ext ⟨i, j⟩
@@ -2815,10 +2708,10 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
       change inversions w = inversions v + k at hinv_eq
       omega
     have hD'_prod : (((readingOrder n).filter (· ∈ D')).map cellSwap).prod = v := by
-      rw [readingOrder_prod_eq_rowsProd]
+      rw [zz05]
       have hsplit : List.finRange n = (List.finRange n).take r ++ (List.finRange n).drop r :=
         (List.take_append_drop r (List.finRange n)).symm
-      rw [hsplit, rowsProd_append]
+      rw [hsplit, zz0p]
       have htake_eq : rowsProd D' ((List.finRange n).take r) = rowsProd D ((List.finRange n).take r) := by
         unfold rowsProd; congr 1
         refine List.map_congr_left fun i hi => ?_
@@ -2838,7 +2731,7 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
           induction rs with
           | nil => rfl
           | cons x rest ih =>
-            rw [rowsProd_cons, ih (fun a ha => hrs a (by simp [ha])), mul_one]
+            rw [zz0d, ih (fun a ha => hrs a (by simp [ha])), mul_one]
             have hx : r ≤ x.val := hrs x (by simp)
             have hf : (rowCells n x).filter (· ∈ D') = [] := by
               rw [List.filter_eq_nil_iff]
@@ -2855,7 +2748,7 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
       rw [htake_eq, hdrop_one, mul_one]
       have hw_split : w = rowsProd D ((List.finRange n).take r) * cyc n r k := by
         have hw0 : w = rowsProd D ((List.finRange n).take r) * rowsProd D ((List.finRange n).drop r) := by
-          rw [← rowsProd_append, ← hsplit, ← readingOrder_prod_eq_rowsProd]
+          rw [← zz0p, ← hsplit, ← zz05]
           exact (Finset.mem_filter.mp hDpd).2.2.symm
         have hdrop : (List.finRange n).drop r = ⟨r, hr⟩ :: (List.finRange n).drop (r + 1) := by
           apply List.ext_getElem
@@ -2872,7 +2765,7 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
             induction rs with
             | nil => rfl
             | cons x rest ih =>
-              rw [rowsProd_cons, ih (fun a ha => hrs a (by simp [ha])), mul_one]
+              rw [zz0d, ih (fun a ha => hrs a (by simp [ha])), mul_one]
               have hx : r + 1 ≤ x.val := hrs x (by simp)
               have hf : (rowCells n x).filter (· ∈ D) = [] := by
                 rw [List.filter_eq_nil_iff]
@@ -2881,7 +2774,7 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
                 intro hcD; have := hD_tail (x, j) hcD; dsimp at this; omega
               simp [rowProd, hf]
           apply haux; intro x hx; rcases List.getElem_of_mem hx with ⟨idx, _, rfl⟩; simp
-        rw [hw0, hdrop, rowsProd_cons, hrest_one, mul_one, hprodR]
+        rw [hw0, hdrop, zz0d, hrest_one, mul_one, hprodR]
       simp only [v, hw_split, mul_inv_cancel_right]
     change D' ∈ (pdSet v).filter fun E => rowCounts E = m
     simp only [Finset.mem_filter, pdSet, Finset.mem_powerset]
@@ -2893,8 +2786,8 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
       have := congrFun (congrArg DFunLike.coe hD₁.2) ⟨r, hr⟩; simp [hmr] at this; exact this
     have hD₂r : rowCounts D₂ ⟨r, hr⟩ = k := by
       have := congrFun (congrArg DFunLike.coe hD₂.2) ⟨r, hr⟩; simp [hmr] at this; exact this
-    have hm1 := (pd_last_row_eq_cyc hr hD₁.1 htail).2.2.2
-    have hm2 := (pd_last_row_eq_cyc hr hD₂.1 htail).2.2.2
+    have hm1 := (zz0v hr hD₁.1 htail).2.2.2
+    have hm2 := (zz0v hr hD₂.1 htail).2.2.2
     rw [hD₁r] at hm1; rw [hD₂r] at hm2
     ext ⟨i, j⟩
     by_cases hi : i = ⟨r, hr⟩
@@ -2904,7 +2797,7 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
   · intro D' hD'
     simp only [Finset.mem_filter] at hD'
     rcases hD' with ⟨hD'pd, hD'rc⟩
-    have hD'_lt : ∀ c ∈ D', c.1.val < r := pd_tail_empty hD'pd hv_tail
+    have hD'_lt : ∀ c ∈ D', c.1.val < r := zz0z hD'pd hv_tail
     have hdisj : Disjoint D' rowR := by
       rw [Finset.disjoint_left]
       intro c hc1 hc2
@@ -2931,10 +2824,10 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
         unfold rowCounts; exact Finset.sum_union hdisj
       rw [this, hD'rc, hrowR_counts]
     have hD_prod : (((readingOrder n).filter (· ∈ D)).map cellSwap).prod = w := by
-      rw [readingOrder_prod_eq_rowsProd]
+      rw [zz05]
       have hsplit : List.finRange n = (List.finRange n).take r ++ (List.finRange n).drop r :=
         (List.take_append_drop r (List.finRange n)).symm
-      rw [hsplit, rowsProd_append]
+      rw [hsplit, zz0p]
       have htake_eq : rowsProd D ((List.finRange n).take r) = rowsProd D' ((List.finRange n).take r) := by
         unfold rowsProd; congr 1
         refine List.map_congr_left fun i hi => ?_
@@ -2956,7 +2849,7 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
             induction rs with
             | nil => rfl
             | cons x rest ih =>
-              rw [rowsProd_cons, ih (fun a ha => hrs a (by simp [ha])), mul_one]
+              rw [zz0d, ih (fun a ha => hrs a (by simp [ha])), mul_one]
               have hx := hrs x (by simp)
               have hf : (rowCells n x).filter (· ∈ D') = [] := by
                 rw [List.filter_eq_nil_iff]
@@ -2966,7 +2859,7 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
               simp [rowProd, hf]
           apply haux; intro x hx; rcases List.getElem_of_mem hx with ⟨idx, _, rfl⟩; simp
         have hv0 := (Finset.mem_filter.mp hD'pd).2.2
-        rw [readingOrder_prod_eq_rowsProd, hsplit, rowsProd_append, hdrop', mul_one] at hv0
+        rw [zz05, hsplit, zz0p, hdrop', mul_one] at hv0
         exact hv0
       have hdrop : (List.finRange n).drop r = ⟨r, hr⟩ :: (List.finRange n).drop (r + 1) := by
         apply List.ext_getElem
@@ -2983,7 +2876,7 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
           induction rs with
           | nil => rfl
           | cons x rest ih =>
-            rw [rowsProd_cons, ih (fun a ha => hrs a (by simp [ha])), mul_one]
+            rw [zz0d, ih (fun a ha => hrs a (by simp [ha])), mul_one]
             have hx := hrs x (by simp)
             have hf : (rowCells n x).filter (· ∈ D) = [] := by
               rw [List.filter_eq_nil_iff]
@@ -2996,9 +2889,9 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
             simp [rowProd, hf]
         apply haux; intro x hx; rcases List.getElem_of_mem hx with ⟨idx, _, rfl⟩; simp
       have hrowR_prod : rowProd D ⟨r, hr⟩ = cyc n r k := by
-        rw [rowProd_eq_swapListProd hD_sub ⟨r, hr⟩]
+        rw [zz0c hD_sub ⟨r, hr⟩]
         have hlist : rowSwapList D ⟨r, hr⟩ = descList r k := by
-          have hspec := rowSwapList_spec hD_sub ⟨r, hr⟩
+          have hspec := zz0j hD_sub ⟨r, hr⟩
           have hmem_iff : ∀ a : ℕ, a ∈ rowSwapList D ⟨r, hr⟩ ↔ r ≤ a ∧ a < r + k := by
             intro a
             rw [hspec.2.2.2]
@@ -3056,7 +2949,7 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
           exact hnodup_eq _ _ hspec.1 (descList_pairwise r k) fun a => by
             rw [hmem_iff, mem_descList]
         rw [hlist]; rfl
-      rw [htake_eq, hD'_take, hdrop, rowsProd_cons, hrest_one, mul_one, hrowR_prod]
+      rw [htake_eq, hD'_take, hdrop, zz0d, hrest_one, mul_one, hrowR_prod]
       simp [v]
     simp only [Finset.mem_filter, pdSet, Finset.mem_powerset]
     exact ⟨⟨hD_sub, hD_card, hD_prod⟩, hD_rc⟩
@@ -3064,11 +2957,11 @@ private lemma schubert_lead_coeff {n r : ℕ} (hr : r < n) (w : Equiv.Perm (Fin 
 private def lehmerFinsupp {n : ℕ} (w : Equiv.Perm (Fin n)) : Fin n →₀ ℕ :=
   ∑ i : Fin n, Finsupp.single i (lehmer w i)
 
-private lemma lehmerFinsupp_apply {n : ℕ} (w : Equiv.Perm (Fin n)) (i : Fin n) :
+private lemma zz0a {n : ℕ} (w : Equiv.Perm (Fin n)) (i : Fin n) :
     lehmerFinsupp w i = lehmer w i := by
   simp [lehmerFinsupp, Finsupp.finsetSum_apply, Finsupp.single_apply]
 
-private lemma schubert_coeff_lehmer {n : ℕ} (w : Equiv.Perm (Fin n)) :
+private lemma zz0n {n : ℕ} (w : Equiv.Perm (Fin n)) :
     (schubert w).coeff (lehmerFinsupp w) = 1 := by
   have haux : ∀ M : ℕ, ∀ u : Equiv.Perm (Fin n),
       (∀ j : Fin n, M ≤ j.val → lehmer u j = 0) →
@@ -3078,12 +2971,12 @@ private lemma schubert_coeff_lehmer {n : ℕ} (w : Equiv.Perm (Fin n)) :
     | zero =>
       intro u hu
       have h0 : inversions u = 0 := by
-        rw [inversions_eq_sum_lehmer]
+        rw [zz08]
         exact Finset.sum_eq_zero fun i _ => hu i (Nat.zero_le _)
-      have hu1 : u = 1 := (inversions_eq_zero_iff u).mp h0
+      have hu1 : u = 1 := (zz06 u).mp h0
       subst hu1
       have hlf : lehmerFinsupp (1 : Equiv.Perm (Fin n)) = 0 := by
-        ext i; rw [lehmerFinsupp_apply]; simp [hu i (Nat.zero_le _)]
+        ext i; rw [zz0a]; simp [hu i (Nat.zero_le _)]
       rw [hlf, schubert_one]; simp
     | succ M ih =>
       intro u hu
@@ -3091,10 +2984,10 @@ private lemma schubert_coeff_lehmer {n : ℕ} (w : Equiv.Perm (Fin n)) :
       · let k := lehmer u ⟨M, hMn⟩
         let v := u * (cyc n M k)⁻¹
         have htail : ∀ j : Fin n, M < j.val → lehmer u j = 0 := fun j hj => hu j (by omega)
-        rcases lehmer_mul_cyc_inv hMn u htail with ⟨_, hv_pref, hv_tail, _⟩
+        rcases zz1k hMn u htail with ⟨_, hv_pref, hv_tail, _⟩
         have hlf_eq : lehmerFinsupp u = lehmerFinsupp v + Finsupp.single ⟨M, hMn⟩ k := by
           ext i
-          rw [Finsupp.add_apply, lehmerFinsupp_apply, lehmerFinsupp_apply, Finsupp.single_apply]
+          rw [Finsupp.add_apply, zz0a, zz0a, Finsupp.single_apply]
           by_cases h1 : i.val < M
           · have hne : (⟨M, hMn⟩ : Fin n) ≠ i := fun h => by have := congrArg Fin.val h; dsimp at this; omega
             rw [if_neg hne, hv_pref i h1, add_zero]
@@ -3104,13 +2997,13 @@ private lemma schubert_coeff_lehmer {n : ℕ} (w : Equiv.Perm (Fin n)) :
             · have hne : (⟨M, hMn⟩ : Fin n) ≠ i := fun h => by have := congrArg Fin.val h; dsimp at this; omega
               rw [if_neg hne, hv_tail i (by omega), htail i (by omega), add_zero]
         have hvm : lehmerFinsupp v ⟨M, hMn⟩ = 0 := by
-          rw [lehmerFinsupp_apply]; exact hv_tail ⟨M, hMn⟩ le_rfl
+          rw [zz0a]; exact hv_tail ⟨M, hMn⟩ le_rfl
         rw [hlf_eq, schubert_lead_coeff hMn u htail (lehmerFinsupp v) hvm]
         exact ih v hv_tail
       · exact ih u (fun j _ => hu j (by omega))
   exact haux n w (fun j hj => by omega)
 
-/-! ### Identity 1 (`schubert_shift_monomial`) -/
+/-! ### Identity 1 (`zz10`) -/
 
 private lemma cyc0_conj_adjSwap {n k : ℕ} (hk : k + 2 < n) :
     (cyc n 0 (n - 1))⁻¹ * adjSwap k (by omega) * cyc n 0 (n - 1) = adjSwap (k + 1) hk := by
@@ -3120,20 +3013,20 @@ private lemma cyc0_conj_adjSwap {n k : ℕ} (hk : k + 2 < n) :
   have hcx := cyc_apply hn x
   by_cases h1 : x.val = k + 1
   · have hcx_eq : cyc n 0 (n - 1) x = ⟨k, by omega⟩ := Fin.ext (by rw [hcx]; dsimp; split_ifs <;> omega)
-    rw [hcx_eq, adjSwap_apply_left]
-    rw [show x = ⟨k + 1, by omega⟩ from Fin.ext h1, adjSwap_apply_left]
-    rw [cyc_inv_apply hn]; dsimp; split_ifs <;> omega
+    rw [hcx_eq, zz02]
+    rw [show x = ⟨k + 1, by omega⟩ from Fin.ext h1, zz02]
+    rw [zz0s hn]; dsimp; split_ifs <;> omega
   · by_cases h2 : x.val = k + 2
     · have hcx_eq : cyc n 0 (n - 1) x = ⟨k + 1, by omega⟩ := Fin.ext (by rw [hcx]; dsimp; split_ifs <;> omega)
-      rw [hcx_eq, adjSwap_apply_right]
-      rw [show x = ⟨k + 2, hk⟩ from Fin.ext h2, adjSwap_apply_right]
-      rw [cyc_inv_apply hn]; dsimp; split_ifs <;> omega
+      rw [hcx_eq, zz01]
+      rw [show x = ⟨k + 2, hk⟩ from Fin.ext h2, zz01]
+      rw [zz0s hn]; dsimp; split_ifs <;> omega
     · have hne1 : (cyc n 0 (n - 1) x).val ≠ k := by rw [hcx]; split_ifs <;> omega
       have hne2 : (cyc n 0 (n - 1) x).val ≠ k + 1 := by rw [hcx]; split_ifs <;> omega
-      rw [adjSwap_apply_of_ne k (by omega) hne1 hne2, perm_inv_apply]
-      rw [adjSwap_apply_of_ne (k + 1) hk h1 h2]
+      rw [zz00 k (by omega) hne1 hne2, perm_inv_apply]
+      rw [zz00 (k + 1) hk h1 h2]
 
-private lemma no_last_swap_of_fix_last {n : ℕ} (hn : 2 ≤ n) {u : Equiv.Perm (Fin n)}
+private lemma zz14 {n : ℕ} (hn : 2 ≤ n) {u : Equiv.Perm (Fin n)}
     (hfix : u ⟨n - 1, by omega⟩ = ⟨n - 1, by omega⟩) {D' : Finset (Cell n)} (hD' : D' ∈ pdSet u) :
     ∀ c ∈ D', c.1.val + c.2.val + 2 < n := by
   have hD'sub : D' ⊆ staircase n := Finset.mem_powerset.mp (Finset.mem_filter.mp hD').1
@@ -3201,22 +3094,22 @@ private lemma no_last_swap_of_fix_last {n : ℕ} (hn : 2 ≤ n) {u : Equiv.Perm 
         have hb := hl b (by simp)
         unfold cellSwap
         rw [dif_pos (by omega)]
-        exact adjSwap_apply_of_ne _ (by omega) (by dsimp; omega) (by dsimp; omega)
+        exact zz00 _ (by omega) (by dsimp; omega) (by dsimp; omega)
     exact haux suff hsuff
   have hinv_add : inversions u = inversions P + inversions (sn2 * Q) := by
     have hlen_split : inversions u = pref.length + (1 + suff.length) := by
       rw [← hlen]; change cs.length = _
       rw [hcs_eq, List.length_append, List.length_cons]; omega
-    have hP_le : inversions P ≤ pref.length := inversions_list_prod_le pref
+    have hP_le : inversions P ≤ pref.length := zz1g pref
     have hAQ_le : inversions (sn2 * Q) ≤ 1 + suff.length := by
       have : sn2 * Q = ((a :: suff).map cellSwap).prod := by
         rw [List.map_cons, List.prod_cons, ha_swap]
-      rw [this]; simpa [Nat.add_comm] using inversions_list_prod_le (a :: suff)
-    have hsub := (inversions_mul_le_and_iff P (sn2 * Q)).1
+      rw [this]; simpa [Nat.add_comm] using zz1g (a :: suff)
+    have hsub := (zz0b P (sn2 * Q)).1
     rw [← hu_eq] at hsub
     omega
   let x := Q⁻¹ ⟨n - 2, by omega⟩
-  have hQx : Q x = ⟨n - 2, by omega⟩ := perm_apply_inv Q _
+  have hQx : Q x = ⟨n - 2, by omega⟩ := zz11 Q _
   have hx_lt : x < ⟨n - 1, by omega⟩ := by
     have hne : x ≠ ⟨n - 1, by omega⟩ := by
       intro heq
@@ -3228,13 +3121,13 @@ private lemma no_last_swap_of_fix_last {n : ℕ} (hn : 2 ≤ n) {u : Equiv.Perm 
     simp only [Equiv.Perm.mul_apply, hQ_fix, hQx]
     have h1 : sn2 ⟨n - 1, by omega⟩ = ⟨n - 2, by omega⟩ := by
       have heq1 : (⟨n - 1, by omega⟩ : Fin n) = ⟨(n - 2) + 1, by omega⟩ := Fin.ext (by dsimp; omega)
-      rw [heq1]; exact adjSwap_apply_right (n - 2) (by omega)
+      rw [heq1]; exact zz01 (n - 2) (by omega)
     have h2 : sn2 ⟨n - 2, by omega⟩ = ⟨n - 1, by omega⟩ := by
       have heq1 : (⟨n - 1, by omega⟩ : Fin n) = ⟨(n - 2) + 1, by omega⟩ := Fin.ext (by dsimp; omega)
-      rw [heq1]; exact adjSwap_apply_left (n - 2) (by omega)
+      rw [heq1]; exact zz02 (n - 2) (by omega)
     rw [h1, h2]
     exact Fin.lt_def.mpr (by dsimp; omega)
-  have hcond := ((inversions_mul_le_and_iff P (sn2 * Q)).2.mp
+  have hcond := ((zz0b P (sn2 * Q)).2.mp
     (by rw [← hu_eq]; exact hinv_add)).1
   have hu_inv : u ⟨n - 1, by omega⟩ < u x := by
     rw [hu_eq]; exact hcond x ⟨n - 1, by omega⟩ hx_lt hAQ_inv
@@ -3243,7 +3136,7 @@ private lemma no_last_swap_of_fix_last {n : ℕ} (hn : 2 ≤ n) {u : Equiv.Perm 
   have : n - 1 < (u x).val := hu_inv
   omega
 
-private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
+private lemma zz10 {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
     (w : Equiv.Perm (Fin n))
     (hpos : ∀ i : Fin n, i.val < M → 1 ≤ lehmer w i)
     (htail : ∀ j : Fin n, M ≤ j.val → lehmer w j = 0) :
@@ -3296,7 +3189,7 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
       else n - 1 := by
     intro x
     show (c (w (cyc n 0 M (c⁻¹ x)))).val = _
-    have hcinv := cyc_inv_apply h0n x
+    have hcinv := zz0s h0n x
     by_cases hx1 : x.val < M
     · have h1 : c⁻¹ x = ⟨x.val + 1, by omega⟩ := Fin.ext (by rw [hcinv]; dsimp; split_ifs <;> omega)
       have h2 : cyc n 0 M ⟨x.val + 1, by omega⟩ = x := Fin.ext (by
@@ -3417,7 +3310,7 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
       have hutv : (u t).val < (u j).val := hut
       omega
   have hu_inv : inversions u + M = inversions w := by
-    rw [inversions_eq_sum_lehmer, inversions_eq_sum_lehmer]
+    rw [zz08, zz08]
     have hMcard : ((Finset.univ : Finset (Fin n)).filter fun i => i.val < M).card = M := by
       have hbij : ((Finset.univ : Finset (Fin n)).filter fun i => i.val < M).card =
           (Finset.range M).card := by
@@ -3461,11 +3354,11 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
   have hpd_col0 : ∀ D ∈ pdSet w, col0 ⊆ D := by
     intro D hD
     have hDsub : D ⊆ staircase n := Finset.mem_powerset.mp (Finset.mem_filter.mp hD).1
-    have hD_lt : ∀ p ∈ D, p.1.val < M := pd_tail_empty hD htail
+    have hD_lt : ∀ p ∈ D, p.1.val < M := zz0z hD htail
     let pos : ℕ → Fin n := fun r => rowsProd D ((List.finRange n).drop r) ⟨M, hMn⟩
     have hpos0 : (pos 0).val = 0 := by
       have h1 : rowsProd D ((List.finRange n).drop 0) = w := by
-        simp only [List.drop_zero, ← readingOrder_prod_eq_rowsProd]
+        simp only [List.drop_zero, ← zz05]
         exact (Finset.mem_filter.mp hD).2.2
       simp only [pos, h1, hwM0]
     have hposM : (pos M).val = M := by
@@ -3475,7 +3368,7 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
           induction rs with
           | nil => rfl
           | cons x rest ih =>
-            rw [rowsProd_cons, ih (fun a ha => hrs a (by simp [ha])), mul_one]
+            rw [zz0d, ih (fun a ha => hrs a (by simp [ha])), mul_one]
             have hx := hrs x (by simp)
             have hf : (rowCells n x).filter (· ∈ D) = [] := by
               rw [List.filter_eq_nil_iff]
@@ -3499,8 +3392,8 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
             simp only [List.getElem_drop, List.getElem_finRange, List.getElem_cons_succ]
             exact Fin.ext (by simp only [Fin.val_cast]; omega)
       have hpr : pos r = swapListProd (rowSwapList D ⟨r, by omega⟩) (pos (r + 1)) := by
-        simp only [pos, hdrop, rowsProd_cons, Equiv.Perm.mul_apply, rowProd_eq_swapListProd hDsub]
-      have hspec := rowSwapList_spec hDsub ⟨r, by omega⟩
+        simp only [pos, hdrop, zz0d, Equiv.Perm.mul_apply, zz0c hDsub]
+      have hspec := zz0j hDsub ⟨r, by omega⟩
       have hge := swapListProd_ge_pred hspec.1 (fun k hk => (hspec.2.1 k hk).2) (pos (r + 1))
       rwa [← hpr] at hge
     have hle_up : ∀ r ≤ M, (pos r).val ≤ r := by
@@ -3537,7 +3430,7 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
     have hmem_swap : i.val ∈ rowSwapList D i := by
       have h1 := (hstep i.val hi).2 heq_step
       rwa [hpos_eq i.val (by omega)] at h1
-    rcases ((rowSwapList_spec hDsub i).2.2.2 i.val).mp hmem_swap with ⟨j, hjD, hjeq⟩
+    rcases ((zz0j hDsub i).2.2.2 i.val).mp hmem_swap with ⟨j, hjD, hjeq⟩
     have hj0 : j = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
     rwa [← hj0]
   -- Conjugation identity for `D = col0 ∪ D'.image shiftCell`
@@ -3565,10 +3458,10 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
           (c⁻¹ * rowProd D' ⟨r, by omega⟩ * c) * adjSwap r (by omega) := by
       intro r hr
       have hrn : r < n := by omega
-      rw [rowProd_eq_swapListProd hD_sub ⟨r, hrn⟩, rowProd_eq_swapListProd hD'_sub ⟨r, hrn⟩]
+      rw [zz0c hD_sub ⟨r, hrn⟩, zz0c hD'_sub ⟨r, hrn⟩]
       have hlist : rowSwapList D ⟨r, hrn⟩ = (rowSwapList D' ⟨r, hrn⟩).map (· + 1) ++ [r] := by
-        have hspecD := rowSwapList_spec hD_sub ⟨r, hrn⟩
-        have hspecD' := rowSwapList_spec hD'_sub ⟨r, hrn⟩
+        have hspecD := zz0j hD_sub ⟨r, hrn⟩
+        have hspecD' := zz0j hD'_sub ⟨r, hrn⟩
         have hpw_rhs : ((rowSwapList D' ⟨r, hrn⟩).map (· + 1) ++ [r]).Pairwise (· > ·) := by
           rw [List.pairwise_append]
           refine ⟨List.pairwise_map.mpr (hspecD'.1.imp fun {a b} h => by omega), by simp, ?_⟩
@@ -3638,7 +3531,7 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
                 have hne : x ≠ a := fun h => by subst h; have := hp2.1 x hx; omega
                 exact (hxa.mpr (Or.inr hx)).resolve_left hne
         exact hnodup_eq _ _ hspecD.1 hpw_rhs hmem_iff
-      rw [hlist, swapListProd_append, swapListProd_cons, swapListProd_nil, dif_pos (by omega), mul_one]
+      rw [hlist, swapListProd_append, zz07, swapListProd_nil, dif_pos (by omega), mul_one]
       congr 1
       have hconj : ∀ ks : List ℕ, (∀ k ∈ ks, k + 2 < n) →
           swapListProd (n := n) (ks.map (· + 1)) = c⁻¹ * swapListProd (n := n) ks * c := by
@@ -3647,12 +3540,12 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
         | nil => simp [swapListProd]
         | cons k rest ih =>
           have hk := hks k (by simp)
-          rw [List.map_cons, swapListProd_cons, swapListProd_cons, dif_pos (by omega), dif_pos (by omega),
+          rw [List.map_cons, zz07, zz07, dif_pos (by omega), dif_pos (by omega),
               ih (fun a ha => hks a (by simp [ha])), ← cyc0_conj_adjSwap hk]
           simp only [c, mul_assoc, mul_inv_cancel_left]
       apply hconj
       intro k hk
-      rcases ((rowSwapList_spec hD'_sub ⟨r, hrn⟩).2.2.2 k).mp hk with ⟨j', hj'D', rfl⟩
+      rcases ((zz0j hD'_sub ⟨r, hrn⟩).2.2.2 k).mp hk with ⟨j', hj'D', rfl⟩
       exact (hD' (⟨r, hrn⟩, j') hj'D').2
     have htake : ∀ k ≤ M,
         rowsProd D ((List.finRange n).take k) =
@@ -3671,8 +3564,8 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
               have hlen : ((List.finRange n).take k).length = k := by simp; omega
               have hidx : idx = k := by simp at h1; omega
               subst hidx; simp [hlen]
-        rw [htk, rowsProd_append, rowsProd_append, rowsProd_cons, rowsProd_nil, mul_one,
-            rowsProd_cons, rowsProd_nil, mul_one, ih (by omega), hrow_eq k (by omega)]
+        rw [htk, zz0p, zz0p, zz0d, rowsProd_nil, mul_one,
+            zz0d, rowsProd_nil, mul_one, ih (by omega), hrow_eq k (by omega)]
         -- `(cyc n 0 k)⁻¹` commutes with `c⁻¹ * rowProd D' ⟨k, _⟩ * c`!
         let A := c⁻¹ * rowProd D' ⟨k, by omega⟩ * c
         have hcomm : (cyc n 0 k)⁻¹ * A = A * (cyc n 0 k)⁻¹ := by
@@ -3680,7 +3573,7 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
             intro x hxk
             have hA_eq : A = swapListProd (n := n) ((rowSwapList D' ⟨k, by omega⟩).map (· + 1)) := by
               dsimp only [A]
-              rw [rowProd_eq_swapListProd hD'_sub ⟨k, by omega⟩]
+              rw [zz0c hD'_sub ⟨k, by omega⟩]
               have hconj : ∀ ks : List ℕ, (∀ m ∈ ks, m + 2 < n) →
                   swapListProd (n := n) (ks.map (· + 1)) = c⁻¹ * swapListProd (n := n) ks * c := by
                 intro ks hks
@@ -3688,28 +3581,28 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
                 | nil => simp [swapListProd]
                 | cons m rest ih =>
                   have hm := hks m (by simp)
-                  rw [List.map_cons, swapListProd_cons, swapListProd_cons, dif_pos (by omega), dif_pos (by omega),
+                  rw [List.map_cons, zz07, zz07, dif_pos (by omega), dif_pos (by omega),
                       ih (fun a ha => hks a (by simp [ha])), ← cyc0_conj_adjSwap hm]
                   simp only [c, mul_assoc, mul_inv_cancel_left]
               symm; apply hconj
               intro m hm
-              rcases ((rowSwapList_spec hD'_sub ⟨k, by omega⟩).2.2.2 m).mp hm with ⟨j', hj'D', rfl⟩
+              rcases ((zz0j hD'_sub ⟨k, by omega⟩).2.2.2 m).mp hm with ⟨j', hj'D', rfl⟩
               exact (hD' (⟨k, by omega⟩, j') hj'D').2
             rw [hA_eq]
             apply swapListProd_fix_lt (r := k + 1) _ (by omega)
             intro m hm
             rcases List.mem_map.mp hm with ⟨m', hm', rfl⟩
-            have := ((rowSwapList_spec hD'_sub ⟨k, by omega⟩).2.1 m' hm').1
+            have := ((zz0j hD'_sub ⟨k, by omega⟩).2.1 m' hm').1
             dsimp at this; omega
           have hcyc_fix : ∀ x : Fin n, k < x.val → (cyc n 0 k)⁻¹ x = x := by
             intro x hxk
             have h0k : 0 + k < n := by omega
-            exact Fin.ext (by rw [cyc_inv_apply h0k]; split_ifs <;> omega)
+            exact Fin.ext (by rw [zz0s h0k]; split_ifs <;> omega)
           ext x
           simp only [Equiv.Perm.mul_apply]
           by_cases hxk : x.val ≤ k
           · have h0k : 0 + k < n := by omega
-            have hcx_le : ((cyc n 0 k)⁻¹ x).val ≤ k := by rw [cyc_inv_apply h0k]; split_ifs <;> omega
+            have hcx_le : ((cyc n 0 k)⁻¹ x).val ≤ k := by rw [zz0s h0k]; split_ifs <;> omega
             rw [hA_fix x hxk, hA_fix _ hcx_le]
           · have hAx_gt : k < (A x).val := by
               by_contra hle
@@ -3720,7 +3613,7 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
         have hcyc_step : (cyc n 0 k)⁻¹ * adjSwap k (by omega) = (cyc n 0 (k + 1))⁻¹ := by
           have hk1 : k + 1 < n := by omega
           have h1 : cyc n 0 (k + 1) = adjSwap k hk1 * cyc n 0 k := by
-            simp only [cyc, descList_succ, Nat.zero_add, swapListProd_cons, dif_pos hk1]
+            simp only [cyc, zz17, Nat.zero_add, zz07, dif_pos hk1]
           rw [h1, mul_inv_rev]
           have hs : (adjSwap k hk1)⁻¹ = adjSwap k hk1 := Equiv.symm_swap _ _
           rw [hs]
@@ -3743,7 +3636,7 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
         induction rs with
         | nil => rfl
         | cons x rest ih =>
-          rw [rowsProd_cons, ih (fun a ha => hrs a (by simp [ha])), mul_one]
+          rw [zz0d, ih (fun a ha => hrs a (by simp [ha])), mul_one]
           have hx := hrs x (by simp)
           have hf : (rowCells n x).filter (· ∈ E) = [] := by
             rw [List.filter_eq_nil_iff]
@@ -3761,24 +3654,24 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
         exact (hD' q hq).1
     have hsplit : List.finRange n = (List.finRange n).take M ++ (List.finRange n).drop M :=
       (List.take_append_drop M (List.finRange n)).symm
-    rw [readingOrder_prod_eq_rowsProd, readingOrder_prod_eq_rowsProd, hsplit,
-        rowsProd_append, rowsProd_append, hdrop_one D hD_lt,
+    rw [zz05, zz05, hsplit,
+        zz0p, zz0p, hdrop_one D hD_lt,
         hdrop_one D' (fun p hp => (hD' p hp).1), mul_one, mul_one]
     exact htake M le_rfl
   -- Now establish `schubert w = elementary n M M * schubert u`
   have hpoly : schubert w = elementary n M M * schubert u := by
-    rw [elementary_self (by omega), schubert_eq_sum_pdSet, schubert_eq_sum_pdSet, Finset.mul_sum]
+    rw [elementary_self (by omega), zz13, zz13, Finset.mul_sum]
     have helem_mon : (∏ i ∈ (Finset.univ : Finset (Fin n)).filter (fun i => i.val < M),
         (MvPolynomial.X i : Poly n)) = MvPolynomial.monomial (rowCounts col0) 1 := by
-      rw [← prod_X_eq_monomial_rowCounts col0]
+      rw [← zz15 col0]
       symm
       rw [Finset.prod_image (fun _ _ _ _ h => (Prod.mk.inj h).1)]
     rw [helem_mon]
     symm
     refine Finset.sum_bij (fun D' _ => col0 ∪ D'.image shiftCell) ?_ ?_ ?_ ?_
     · intro D' hD'
-      have hD'_lt : ∀ p ∈ D', p.1.val < M := pd_tail_empty hD' hu_leh_tail
-      have hD'_gap : ∀ p ∈ D', p.1.val + p.2.val + 2 < n := no_last_swap_of_fix_last hn2 hu_fix_last hD'
+      have hD'_lt : ∀ p ∈ D', p.1.val < M := zz0z hD' hu_leh_tail
+      have hD'_gap : ∀ p ∈ D', p.1.val + p.2.val + 2 < n := zz14 hn2 hu_fix_last hD'
       have hdisj : Disjoint col0 (D'.image shiftCell) := by
         rw [Finset.disjoint_left]
         intro p hp1 hp2
@@ -3809,8 +3702,8 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
             (Finset.mem_filter.mp hD').2.2]
         simp only [u, c, mul_assoc, inv_mul_cancel_left, mul_inv_cancel, mul_one]
     · intro D₁ hD₁ D₂ hD₂ heq
-      have hgap1 := no_last_swap_of_fix_last hn2 hu_fix_last hD₁
-      have hgap2 := no_last_swap_of_fix_last hn2 hu_fix_last hD₂
+      have hgap1 := zz14 hn2 hu_fix_last hD₁
+      have hgap2 := zz14 hn2 hu_fix_last hD₂
       ext p
       have hiff : ∀ (D' : Finset (Cell n)), (∀ q ∈ D', q.1.val + q.2.val + 2 < n) →
           ∀ q : Cell n, (hq : q.2.val + 1 < n) →
@@ -3835,7 +3728,7 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
         · intro hp2; have := hgap2 p hp2; omega
     · intro D hD
       have hcol_sub : col0 ⊆ D := hpd_col0 D hD
-      have hD_lt : ∀ p ∈ D, p.1.val < M := pd_tail_empty hD htail
+      have hD_lt : ∀ p ∈ D, p.1.val < M := zz0z hD htail
       have hD_sub : D ⊆ staircase n := Finset.mem_powerset.mp (Finset.mem_filter.mp hD).1
       let D' : Finset (Cell n) :=
         (D \ col0).image fun p => (p.1, ⟨p.2.val - 1, by omega⟩)
@@ -3907,7 +3800,7 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
         have h1 := congrArg (fun g => c * (g * cyc n 0 M) * c⁻¹) hDp.symm
         simpa only [u, c, mul_assoc, mul_inv_cancel_left, inv_mul_cancel, mul_inv_cancel, mul_one, one_mul] using h1
     · intro D' hD'
-      have hD'_gap := no_last_swap_of_fix_last hn2 hu_fix_last hD'
+      have hD'_gap := zz14 hn2 hu_fix_last hD'
       have hdisj : Disjoint col0 (D'.image shiftCell) := by
         rw [Finset.disjoint_left]
         intro p hp1 hp2
@@ -3930,7 +3823,7 @@ private lemma schubert_shift_monomial {n M : ℕ} (hM0 : 0 < M) (hMn : M < n)
       rw [MvPolynomial.monomial_mul, mul_one, hrc_union]
   exact ⟨hu_leh_pref, hu_leh_tail, hu_inv, hpoly⟩
 
-/-! ### Block-sum identity (`schubert_block_sum`) and Direction 1 -/
+/-! ### Block-sum identity (`zz1e`) and Direction 1 -/
 
 private lemma mvpoly_mul_last_var_zero {n : ℕ} (hn : 0 < n) {P Q : Poly n}
     (hP : ∀ m ∈ P.support, m ⟨n - 1, by omega⟩ = 0)
@@ -3952,7 +3845,7 @@ private lemma mvpoly_mul_const_eq {n : ℕ} (P Q : Poly n) :
     simp only [Finset.mem_antidiagonal, Finset.mem_singleton, Prod.mk.injEq, add_eq_zero]
   rw [hanti, Finset.sum_singleton]
 
-private lemma schubert_block_sum {n p : ℕ} :
+private lemma zz1e {n p : ℕ} :
     ∀ (N M : ℕ) (u : Equiv.Perm (Fin n)),
       p + 1 < M → M < n →
       (∀ j : Fin n, p < j.val → u j = j) →
@@ -3972,7 +3865,7 @@ private lemma schubert_block_sum {n p : ℕ} :
         else if x.val = M then p + 1
         else x.val := by
       intro x
-      have h := cyc_inv_apply (n := n) (r := p + 1) (t := d) (by omega) x
+      have h := zz0s (n := n) (r := p + 1) (t := d) (by omega) x
       simpa only [γ, hpdM] using h
     have hu_le : ∀ x : Fin n, x.val ≤ p → (u x).val ≤ p := by
       intro x hxp
@@ -3998,7 +3891,7 @@ private lemma schubert_block_sum {n p : ℕ} :
     · exact schubert_last_var_zero (by omega) (u * γ)
     · refine mvpoly_mul_last_var_zero (by omega) (schubert_last_var_zero (by omega) u) ?_
       intro m hm
-      exact (elementary_support_bound hm).1 ⟨n - 1, by omega⟩ (by dsimp; omega)
+      exact (zz0g hm).1 ⟨n - 1, by omega⟩ (by dsimp; omega)
     · have hne1 : u * γ ≠ 1 := by
         intro h
         have := congrArg (fun f : Equiv.Perm (Fin n) => (f ⟨M, hMn⟩).val) h
@@ -4007,11 +3900,11 @@ private lemma schubert_block_sum {n p : ℕ} :
         split_ifs at this <;> omega
       rw [schubert_const, if_neg hne1, mvpoly_mul_const_eq, elementary_const hd_pos, mul_zero]
     · intro k hk
-      rw [schubert_swap_eq k hk (u * γ), map_mul]
+      rw [zz1c k hk (u * γ), map_mul]
       by_cases hk1 : k < p
       · have hsym_e : swapVar k hk (elementary n M d) = elementary n M d :=
-          swapVar_elementary_eq_self hk (Or.inl (by omega))
-        rw [hsym_e, ← sub_mul, schubert_swap_eq k hk u]
+          zz0m hk (Or.inl (by omega))
+        rw [hsym_e, ← sub_mul, zz1c k hk u]
         have hcmp : ((u * γ) ⟨k + 1, hk⟩ < (u * γ) ⟨k, Nat.lt_of_succ_lt hk⟩) ↔
             (u ⟨k + 1, hk⟩ < u ⟨k, Nat.lt_of_succ_lt hk⟩) := by
           simp only [Fin.lt_def, hug_apply]
@@ -4026,22 +3919,22 @@ private lemma schubert_block_sum {n p : ℕ} :
             by_cases hx : x.val ≤ p
             · have hsx : (adjSwap k hk x).val ≤ p := by
                 by_cases hxa : x.val = k
-                · rw [show x = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext hxa, adjSwap_apply_left]; dsimp; omega
+                · rw [show x = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext hxa, zz02]; dsimp; omega
                 · by_cases hxb : x.val = k + 1
-                  · rw [show x = ⟨k + 1, hk⟩ from Fin.ext hxb, adjSwap_apply_right]; dsimp; omega
-                  · rw [adjSwap_apply_of_ne k hk hxa hxb]; exact hx
+                  · rw [show x = ⟨k + 1, hk⟩ from Fin.ext hxb, zz01]; dsimp; omega
+                  · rw [zz00 k hk hxa hxb]; exact hx
               have hg1 : γ x = x := Fin.ext (by rw [hgamma_apply, if_pos (by omega)])
               have hg2 : γ (adjSwap k hk x) = adjSwap k hk x := Fin.ext (by rw [hgamma_apply, if_pos (by omega)])
               rw [hg1, hg2]
             · have hgx : p < (γ x).val := by rw [hgamma_apply]; split_ifs <;> omega
-              rw [adjSwap_apply_of_ne k hk (by omega) (by omega),
-                  adjSwap_apply_of_ne k hk (by omega) (by omega)]
+              rw [zz00 k hk (by omega) (by omega),
+                  zz00 k hk (by omega) (by omega)]
           rw [hcomm]
           have hu'_fix : ∀ j : Fin n, p < j.val → (u * adjSwap k hk) j = j := by
             intro j hj
-            rw [Equiv.Perm.mul_apply, adjSwap_apply_of_ne k hk (by omega) (by omega), hu j hj]
+            rw [Equiv.Perm.mul_apply, zz00 k hk (by omega) (by omega), hu j hj]
           have hinv' : inversions (u * adjSwap k hk) + 1 = inversions u :=
-            inversions_mul_adjSwap_of_gt u k hk hlt
+            zz0x u k hk hlt
           have hIH := ih (inversions (u * adjSwap k hk) + d) (by omega) M (u * adjSwap k hk)
             hpM hMn hu'_fix rfl
           rw [hIH]; ring
@@ -4056,11 +3949,11 @@ private lemma schubert_block_sum {n p : ℕ} :
             rw [Fin.lt_def, hu ⟨k + 1, hk⟩ (by dsimp; omega)]
             have := hu_le ⟨k, Nat.lt_of_succ_lt hk⟩ le_rfl; dsimp at this ⊢; omega
           have hsym_u : swapVar k hk (schubert u) = schubert u := by
-            have := schubert_swap_eq k hk u
+            have := zz1c k hk u
             rw [if_neg h2, mul_zero] at this
             exact (sub_eq_zero.mp this).symm
           have hsym_e : swapVar k hk (elementary n M d) = elementary n M d :=
-            swapVar_elementary_eq_self hk (Or.inl (by omega))
+            zz0m hk (Or.inl (by omega))
           rw [if_neg h1, mul_zero, hsym_u, hsym_e, sub_self]
         · by_cases hk3 : k + 1 < M
           · have h1 : ¬ ((u * γ) ⟨k + 1, hk⟩ < (u * γ) ⟨k, Nat.lt_of_succ_lt hk⟩) := by
@@ -4071,11 +3964,11 @@ private lemma schubert_block_sum {n p : ℕ} :
               rw [Fin.lt_def, hu ⟨k + 1, hk⟩ (by dsimp; omega), hu ⟨k, Nat.lt_of_succ_lt hk⟩ (by dsimp; omega)]
               dsimp; omega
             have hsym_u : swapVar k hk (schubert u) = schubert u := by
-              have := schubert_swap_eq k hk u
+              have := zz1c k hk u
               rw [if_neg h2, mul_zero] at this
               exact (sub_eq_zero.mp this).symm
             have hsym_e : swapVar k hk (elementary n M d) = elementary n M d :=
-              swapVar_elementary_eq_self hk (Or.inl hk3)
+              zz0m hk (Or.inl hk3)
             rw [if_neg h1, mul_zero, hsym_u, hsym_e, sub_self]
           · by_cases hk4 : k + 1 = M
             · have hkM : k = M - 1 := by omega
@@ -4087,7 +3980,7 @@ private lemma schubert_block_sum {n p : ℕ} :
                 rw [Fin.lt_def, hu ⟨k + 1, hk⟩ (by dsimp; omega), hu ⟨k, Nat.lt_of_succ_lt hk⟩ (by dsimp; omega)]
                 dsimp; omega
               have hsym_u : swapVar k hk (schubert u) = schubert u := by
-                have := schubert_swap_eq k hk u
+                have := zz1c k hk u
                 rw [if_neg h2, mul_zero] at this
                 exact (sub_eq_zero.mp this).symm
               rw [if_pos h1, hsym_u, ← mul_sub]
@@ -4106,7 +3999,7 @@ private lemma schubert_block_sum {n p : ℕ} :
                 have hdeq : d = (d - 1) + 1 := by omega
                 have hcyc_s : cyc n (p + 1) d = adjSwap k hk * cyc n (p + 1) (d - 1) := by
                   conv_lhs => rw [hdeq]
-                  simp only [cyc, descList_succ, swapListProd_cons]
+                  simp only [cyc, zz17, zz07]
                   have hpeq : p + 1 + (d - 1) = k := by omega
                   rw [hpeq, dif_pos hk]
                 simp only [γ, hcyc_s, mul_inv_rev]
@@ -4130,14 +4023,14 @@ private lemma schubert_block_sum {n p : ℕ} :
                 rw [Fin.lt_def, hu ⟨k + 1, hk⟩ (by dsimp; omega), hu ⟨k, Nat.lt_of_succ_lt hk⟩ (by dsimp; omega)]
                 dsimp; omega
               have hsym_u : swapVar k hk (schubert u) = schubert u := by
-                have := schubert_swap_eq k hk u
+                have := zz1c k hk u
                 rw [if_neg h2, mul_zero] at this
                 exact (sub_eq_zero.mp this).symm
               have hsym_e : swapVar k hk (elementary n M d) = elementary n M d :=
-                swapVar_elementary_eq_self hk (Or.inr (by omega))
+                zz0m hk (Or.inr (by omega))
               rw [if_neg h1, mul_zero, hsym_u, hsym_e, sub_self]
 
-private lemma perm_block_split_of_lehmer {n p M : ℕ} (hpM : p + 1 < M) (hMn : M < n)
+private lemma zz12 {n p M : ℕ} (hpM : p + 1 < M) (hMn : M < n)
     (w : Equiv.Perm (Fin n))
     (hpref : ∀ i : Fin n, i.val ≤ p → i.val + lehmer w i ≤ p)
     (hmid : ∀ q : Fin n, p < q.val → q.val < M → lehmer w q = 1)
@@ -4169,7 +4062,7 @@ private lemma perm_block_split_of_lehmer {n p M : ℕ} (hpM : p + 1 < M) (hMn : 
         · intro a _ b _ h; exact w.injective (Fin.ext h)
         · intro k hk; simp at hk
           refine ⟨w⁻¹ ⟨k, by omega⟩, ?_, by simp⟩
-          simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, perm_apply_inv]
+          simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, zz11]
           exact Fin.lt_def.mpr (by dsimp; omega)
       rw [hbij, Finset.card_range]
     have hS1_card : S1.card = i.val := by
@@ -4244,8 +4137,8 @@ private lemma perm_block_split_of_lehmer {n p M : ℕ} (hpM : p + 1 < M) (hMn : 
       have hwv_ge : v + 2 ≤ (w ⟨v, hv⟩).val := by omega
       let a := w⁻¹ ⟨p + 1, by omega⟩
       let b := w⁻¹ ⟨v + 1, by omega⟩
-      have hwa : w a = ⟨p + 1, by omega⟩ := perm_apply_inv w _
-      have hwb : w b = ⟨v + 1, by omega⟩ := perm_apply_inv w _
+      have hwa : w a = ⟨p + 1, by omega⟩ := zz11 w _
+      have hwb : w b = ⟨v + 1, by omega⟩ := zz11 w _
       have ha_gt : (⟨v, hv⟩ : Fin n) < a := by
         by_contra hle
         rcases eq_or_lt_of_le (not_lt.mp hle) with heq | hlt
@@ -4297,7 +4190,7 @@ private lemma perm_block_split_of_lehmer {n p M : ℕ} (hpM : p + 1 < M) (hMn : 
         have := congrArg Fin.val (w.injective this); dsimp [x] at this; omega
     have hM_val : (w ⟨M, hMn⟩).val = p + 1 := by
       let a := w⁻¹ ⟨p + 1, by omega⟩
-      have hwa : w a = ⟨p + 1, by omega⟩ := perm_apply_inv w _
+      have hwa : w a = ⟨p + 1, by omega⟩ := zz11 w _
       have haM : M ≤ a.val := by
         by_contra hlt
         by_cases hap : a.val ≤ p
@@ -4392,7 +4285,7 @@ private lemma perm_block_split_of_lehmer {n p M : ℕ} (hpM : p + 1 < M) (hMn : 
     rw [hu_fix j hjp, hu_fix t htp] at hut
     exact lt_asymm hjt hut
   have hinv_eq : inversions u + (M - 1 - p) = inversions w := by
-    rw [inversions_eq_sum_lehmer, inversions_eq_sum_lehmer]
+    rw [zz08, zz08]
     rw [← Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Fin n)) (fun i => i.val ≤ p) (lehmer u),
         ← Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Fin n)) (fun i => i.val ≤ p) (lehmer w)]
     have hpref_sum : ∑ i ∈ Finset.univ.filter (fun i : Fin n => i.val ≤ p), lehmer u i =
@@ -4434,7 +4327,7 @@ private lemma avoidsFour_implies_factorsElementary {n : ℕ} (w : Equiv.Perm (Fi
     | h N ih =>
       intro u hN ⟨hc1, hc2⟩
       by_cases h0 : N = 0
-      · have hu1 : u = 1 := (inversions_eq_zero_iff u).mp (by omega)
+      · have hu1 : u = 1 := (zz06 u).mp (by omega)
         subst hu1
         exact ⟨[], by simp, by simp [schubert_one]⟩
       · let Pos := (Finset.univ : Finset (Fin n)).filter fun i => 0 < lehmer u i
@@ -4442,7 +4335,7 @@ private lemma avoidsFour_implies_factorsElementary {n : ℕ} (w : Equiv.Perm (Fi
           by_contra hemp
           rw [Finset.not_nonempty_iff_eq_empty] at hemp
           have hsum0 : inversions u = 0 := by
-            rw [inversions_eq_sum_lehmer]
+            rw [zz08]
             refine Finset.sum_eq_zero fun i _ => ?_
             by_contra hne
             have : i ∈ Pos := by simp [Pos]; omega
@@ -4460,7 +4353,7 @@ private lemma avoidsFour_implies_factorsElementary {n : ℕ} (w : Equiv.Perm (Fi
           have hjm : j ∈ Pos := by simp [Pos]; omega
           have := hrmax_max j hjm; omega
         by_cases hall : ∀ i : Fin n, i.val < M → 1 ≤ lehmer u i
-        · rcases schubert_shift_monomial hM0 hMn u hall htail with
+        · rcases zz10 hM0 hMn u hall htail with
             ⟨hv_pref, hv_tail, hv_inv, hpoly⟩
           set v := cyc n 0 (n - 1) * (u * cyc n 0 M) * (cyc n 0 (n - 1))⁻¹
           have hvc1 : Cond1 v := by
@@ -4520,7 +4413,7 @@ private lemma avoidsFour_implies_factorsElementary {n : ℕ} (w : Equiv.Perm (Fi
               have h2 := hc2 i pfin q1 hi_lt (Fin.lt_def.mpr (by dsimp [q1]; omega))
                 (by omega) (by omega)
               dsimp [q1] at h2; omega
-          rcases perm_block_split_of_lehmer hpM hMn u hpref hmid htail with
+          rcases zz12 hpM hMn u hpref hmid htail with
             ⟨_, hv_fix, hv_leh_pref, hv_leh_tail, hv_inv⟩
           set v := u * cyc n (p + 1) (M - 1 - p)
           have hvc1 : Cond1 v := by
@@ -4540,7 +4433,7 @@ private lemma avoidsFour_implies_factorsElementary {n : ℕ} (w : Equiv.Perm (Fi
             rw [hv_leh_pref i hip, hv_leh_pref k hkp]
             exact hc2 i k j hik hkj hki hkj_l
           have hpoly : schubert u = schubert v * elementary n M (M - 1 - p) := by
-            have h1 := schubert_block_sum (inversions v + (M - 1 - p)) M v hpM hMn hv_fix rfl
+            have h1 := zz1e (inversions v + (M - 1 - p)) M v hpM hMn hv_fix rfl
             have hvu : v * (cyc n (p + 1) (M - 1 - p))⁻¹ = u := by simp [v]
             rwa [hvu] at h1
           rcases ih (inversions v) (by omega) v rfl ⟨hvc1, hvc2⟩ with ⟨L, hLbd, hLprod⟩
@@ -4550,7 +4443,7 @@ private lemma avoidsFour_implies_factorsElementary {n : ℕ} (w : Equiv.Perm (Fi
             · omega
             · exact hLbd a haL
           · simp only [List.map_cons, List.prod_cons, ← hLprod, hpoly, mul_comm]
-  exact haux (inversions w) w rfl ((avoidsFour_iff_cond1_cond2 w).mp hav)
+  exact haux (inversions w) w rfl ((zz0i w).mp hav)
 
 /-! ### Section 4: Direction 2 (`FactorsElementary (schubert w) → AvoidsFour w`) and `main_proof` -/
 
@@ -4566,19 +4459,19 @@ private lemma swapListProd_apply_succ_of_mem {n : ℕ} {ks : List ℕ}
     rw [List.pairwise_cons] at hdec
     have hm : m + 1 < n := hlt m (by simp)
     have hrest_lt : ∀ a ∈ rest, a + 1 < n := fun a ha => hlt a (by simp [ha])
-    rw [swapListProd_cons, dif_pos hm, Equiv.Perm.mul_apply]
+    rw [zz07, dif_pos hm, Equiv.Perm.mul_apply]
     rcases List.mem_cons.mp hk with rfl | hk_rest
     · have hfix : swapListProd (n := n) rest ⟨k + 1, hm⟩ = ⟨k + 1, hm⟩ :=
-        swapListProd_fix_gt (r := k) (fun a ha => hdec.1 a ha) (by dsimp; omega)
-      rw [hfix, adjSwap_apply_right]
+        zz1h (r := k) (fun a ha => hdec.1 a ha) (by dsimp; omega)
+      rw [hfix, zz01]
     · have hkm : k < m := hdec.1 k hk_rest
       have hprev := ih hdec.2 hrest_lt hk_rest
-      rw [adjSwap_apply_of_ne m hm (by omega) (by omega), hprev]
+      rw [zz00 m hm (by omega) (by omega), hprev]
 
 private lemma deg0_schubert_le_rc {n : ℕ} (hn : 0 < n) (w : Equiv.Perm (Fin n))
     {m : Fin n →₀ ℕ} (hm : m ∈ (schubert w).support) :
     m ⟨0, hn⟩ ≤ rc w := by
-  rw [MvPolynomial.mem_support_iff, schubert_coeff] at hm
+  rw [MvPolynomial.mem_support_iff, zz09] at hm
   obtain ⟨D, hD⟩ := Finset.card_pos.mp (by omega : 0 < ((pdSet w).filter fun D => rowCounts D = m).card)
   simp only [Finset.mem_filter] at hD
   rcases hD with ⟨hDpd, rfl⟩
@@ -4592,15 +4485,15 @@ private lemma deg0_schubert_le_rc {n : ℕ} (hn : 0 < n) (w : Equiv.Perm (Fin n)
       | succ k =>
         simp only [List.singleton_append, List.getElem_cons_succ, List.getElem_drop, List.getElem_finRange]
         exact Fin.ext (by simp only [Fin.val_cast]; omega)
-  rcases pdSet_split_inversions hDpd hsplit with ⟨hw, _, _, hadd⟩
+  rcases zz1a hDpd hsplit with ⟨hw, _, _, hadd⟩
   let u := rowProd D ⟨0, hn⟩
   let v := rowsProd D ((List.finRange n).drop 1)
   have hu_eq : rowsProd D [⟨0, hn⟩] = u := by simp [rowsProd, u]
   rw [hu_eq] at hw hadd
-  have hcond := ((inversions_mul_le_and_iff u v).2.mp (by rw [← hw]; exact hadd)).2
+  have hcond := ((zz0b u v).2.mp (by rw [← hw]; exact hadd)).2
   let ks := rowSwapList D ⟨0, hn⟩
-  have hspec := rowSwapList_spec hDsub ⟨0, hn⟩
-  have hu_swap : u = swapListProd ks := rowProd_eq_swapListProd hDsub ⟨0, hn⟩
+  have hspec := zz0j hDsub ⟨0, hn⟩
+  have hu_swap : u = swapListProd ks := zz0c hDsub ⟨0, hn⟩
   have hks_nd : ks.Nodup := hspec.1.imp fun {a b} h => ne_of_gt h
   have hks_card : ks.toFinset.card = rowCounts D ⟨0, hn⟩ := by
     rw [List.toFinset_card_of_nodup hks_nd, hspec.2.2.1]
@@ -4651,7 +4544,7 @@ private lemma deg0_schubert_le_rc {n : ℕ} (hn : 0 < n) (w : Equiv.Perm (Fin n)
       omega
     rcases hex_i with ⟨i, hik, huik⟩
     refine ⟨v⁻¹ i, hcond i ⟨k + 1, hklt⟩ hik huik, ?_⟩
-    rw [hw, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, perm_apply_inv, perm_apply_inv]
+    rw [hw, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, zz11, zz11]
     exact huik
   have hinj : Set.InjOn f (ks.toFinset : Set ℕ) := by
     intro a ha b hb heq
@@ -4663,20 +4556,20 @@ private lemma deg0_schubert_le_rc {n : ℕ} (hn : 0 < n) (w : Equiv.Perm (Fin n)
   rw [← Finset.card_image_of_injOn hinj]
   exact Finset.card_le_card himg
 
-private lemma coeff_mul_nonneg {n : ℕ} {P Q : Poly n}
+private lemma zz1i {n : ℕ} {P Q : Poly n}
     (hP : ∀ e, 0 ≤ P.coeff e) (hQ : ∀ e, 0 ≤ Q.coeff e) (e : Fin n →₀ ℕ) :
     0 ≤ (P * Q).coeff e := by
   rw [MvPolynomial.coeff_mul]
   exact Finset.sum_nonneg fun x _ => mul_nonneg (hP x.1) (hQ x.2)
 
-private lemma coeff_mul_ge_mul {n : ℕ} {P Q : Poly n}
+private lemma zz0e {n : ℕ} {P Q : Poly n}
     (hP : ∀ e, 0 ≤ P.coeff e) (hQ : ∀ e, 0 ≤ Q.coeff e) (a b : Fin n →₀ ℕ) :
     P.coeff a * Q.coeff b ≤ (P * Q).coeff (a + b) := by
   rw [MvPolynomial.coeff_mul]
   have hmem : (a, b) ∈ Finset.antidiagonal (a + b) := Finset.mem_antidiagonal.mpr rfl
   exact Finset.single_le_sum (fun x _ => mul_nonneg (hP x.1) (hQ x.2)) hmem
 
-private lemma elementary_exists_with_var {n m r : ℕ} (hm : m ≤ n) (hr1 : 1 ≤ r) (hrm : r ≤ m)
+private lemma zz0f {n m r : ℕ} (hm : m ≤ n) (hr1 : 1 ≤ r) (hrm : r ≤ m)
     (i : Fin n) (hi : i.val < m) :
     ∃ e : Fin n →₀ ℕ, (elementary n m r).coeff e = 1 ∧ e i = 1 := by
   let S := (Finset.univ : Finset (Fin n)).filter fun x => x.val < m
@@ -4698,8 +4591,8 @@ private lemma elementary_exists_with_var {n m r : ℕ} (hm : m ≤ n) (hr1 : 1 �
     refine ⟨Finset.insert_subset hiS (hBsub.trans (Finset.erase_subset i S)), ?_⟩
     rw [Finset.card_insert_of_notMem hiB, hBcard]; omega
   refine ⟨setExp A, ?_, ?_⟩
-  · rw [elementary_coeff, if_pos ⟨A, hA_mem, rfl⟩]
-  · rw [setExp_apply, if_pos (Finset.mem_insert_self i B)]
+  · rw [zz0t, if_pos ⟨A, hA_mem, rfl⟩]
+  · rw [zz0r, if_pos (Finset.mem_insert_self i B)]
 
 private lemma elementary_exists_without_var {n m r : ℕ} (hm : m ≤ n) (hr : r < m)
     (i : Fin n) (hi : i.val < m) :
@@ -4721,10 +4614,10 @@ private lemma elementary_exists_without_var {n m r : ℕ} (hm : m ≤ n) (hr : r
     rw [Finset.mem_powersetCard]
     exact ⟨hAsub.trans (Finset.erase_subset i S), hAcard⟩
   refine ⟨setExp A, ?_, ?_⟩
-  · rw [elementary_coeff, if_pos ⟨A, hA_mem, rfl⟩]
-  · rw [setExp_apply, if_neg hiA]
+  · rw [zz0t, if_pos ⟨A, hA_mem, rfl⟩]
+  · rw [zz0r, if_neg hiA]
 
-private lemma prod_elementary_props {n : ℕ} (hn : 0 < n) (L : List (ℕ × ℕ))
+private lemma zz03 {n : ℕ} (hn : 0 < n) (L : List (ℕ × ℕ))
     (hL : ∀ a ∈ L, 1 ≤ a.2 ∧ a.2 ≤ a.1 ∧ a.1 ≤ n) :
     let P := (L.map fun a => elementary n a.1 a.2).prod
     (∀ e, 0 ≤ P.coeff e) ∧
@@ -4744,8 +4637,8 @@ private lemma prod_elementary_props {n : ℕ} (hn : 0 < n) (L : List (ℕ × ℕ
     have hrest := ih (fun x hx => hL x (by simp [hx]))
     rcases hrest with ⟨hnn, hle, ⟨e₂, he₂_supp, he₂_deg⟩⟩
     set Q := (rest.map fun x => elementary n x.1 x.2).prod
-    have hnn_a : ∀ e, 0 ≤ (elementary n a.1 a.2).coeff e := elementary_coeff_nonneg n a.1 a.2
-    refine ⟨coeff_mul_nonneg hnn_a hnn, ?_, ?_⟩
+    have hnn_a : ∀ e, 0 ≤ (elementary n a.1 a.2).coeff e := zz04 n a.1 a.2
+    refine ⟨zz1i hnn_a hnn, ?_, ?_⟩
     · intro e he
       rw [List.map_cons, List.prod_cons, MvPolynomial.mem_support_iff, MvPolynomial.coeff_mul] at he
       obtain ⟨⟨e₁, e₂'⟩, hsum, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero he
@@ -4754,20 +4647,20 @@ private lemma prod_elementary_props {n : ℕ} (hn : 0 < n) (L : List (ℕ × ℕ
         MvPolynomial.mem_support_iff.mpr (left_ne_zero_of_mul hne)
       have h2 : e₂' ∈ Q.support :=
         MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hne)
-      have hd1 := (elementary_support_bound h1).2.1 ⟨0, hn⟩
+      have hd1 := (zz0g h1).2.1 ⟨0, hn⟩
       have hd2 := hle e₂' h2
       rw [← hsum, Finsupp.add_apply, List.length_cons]; omega
-    · obtain ⟨e₁, he₁_c, he₁_0⟩ := elementary_exists_with_var ha.2.2 ha.1 ha.2.1 ⟨0, hn⟩ (by dsimp; omega)
+    · obtain ⟨e₁, he₁_c, he₁_0⟩ := zz0f ha.2.2 ha.1 ha.2.1 ⟨0, hn⟩ (by dsimp; omega)
       refine ⟨e₁ + e₂, ?_, ?_⟩
       · rw [List.map_cons, List.prod_cons, MvPolynomial.mem_support_iff]
         have hpos2 : 0 < Q.coeff e₂ :=
           lt_of_le_of_ne (hnn e₂) (Ne.symm (MvPolynomial.mem_support_iff.mp he₂_supp))
-        have hge := coeff_mul_ge_mul hnn_a hnn e₁ e₂
+        have hge := zz0e hnn_a hnn e₁ e₂
         rw [he₁_c, one_mul] at hge
         exact ne_of_gt (lt_of_lt_of_le hpos2 hge)
       · rw [Finsupp.add_apply, he₁_0, he₂_deg, List.length_cons]; omega
 
-private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w : Equiv.Perm (Fin n))
+private lemma zz1m {n : ℕ} (hn : 0 < n) (w : Equiv.Perm (Fin n))
     (hav : AvoidsFour w) :
     ∃ e ∈ (schubert w).support, e ⟨0, hn⟩ = rc w := by
   have haux : ∀ N : ℕ, ∀ u : Equiv.Perm (Fin n),
@@ -4777,7 +4670,7 @@ private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w 
     | h N ih =>
       intro u hN ⟨hc1, hc2⟩
       by_cases h0 : N = 0
-      · have hu1 : u = 1 := (inversions_eq_zero_iff u).mp (by omega)
+      · have hu1 : u = 1 := (zz06 u).mp (by omega)
         subst hu1
         have hrc0 : rc (1 : Equiv.Perm (Fin n)) = 0 := by
           unfold rc; rw [Finset.card_eq_zero]; ext q
@@ -4789,7 +4682,7 @@ private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w 
           by_contra hemp
           rw [Finset.not_nonempty_iff_eq_empty] at hemp
           have hsum0 : inversions u = 0 := by
-            rw [inversions_eq_sum_lehmer]
+            rw [zz08]
             refine Finset.sum_eq_zero fun i _ => ?_
             by_contra hne
             have : i ∈ Pos := by simp [Pos]; omega
@@ -4805,7 +4698,7 @@ private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w 
           have hjm : j ∈ Pos := by simp [Pos]; omega
           have := hrmax_max j hjm; omega
         by_cases hall : ∀ i : Fin n, i.val < M → 1 ≤ lehmer u i
-        · rcases schubert_shift_monomial hM0 hMn u hall htail with ⟨hv_pref, hv_tail, hv_inv, hpoly⟩
+        · rcases zz10 hM0 hMn u hall htail with ⟨hv_pref, hv_tail, hv_inv, hpoly⟩
           set v := cyc n 0 (n - 1) * (u * cyc n 0 M) * (cyc n 0 (n - 1))⁻¹
           have hvc1 : Cond1 v := by
             intro i j hij
@@ -4821,7 +4714,7 @@ private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w 
             have h1 := hv_pref i hiM; have h2 := hv_pref k hkM; have h3 := hv_pref j hjM
             have := hc2 i k j hik hkj (by omega) (by omega); omega
           obtain ⟨e', he'_supp, he'_0⟩ := ih (inversions v) (by omega) v rfl ⟨hvc1, hvc2⟩
-          obtain ⟨e₁, he₁_c, he₁_0⟩ := elementary_exists_with_var (by omega) hM0 le_rfl ⟨0, hn⟩ (by dsimp; omega)
+          obtain ⟨e₁, he₁_c, he₁_0⟩ := zz0f (by omega) hM0 le_rfl ⟨0, hn⟩ (by dsimp; omega)
           -- Show `rc u = rc v + 1`
           have hrc_eq : rc u = rc v + 1 := by
             have hn2 : 2 ≤ n := by omega
@@ -4829,7 +4722,7 @@ private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w 
             have h0M : 0 + M < n := by omega
             have huM0 : u ⟨M, hMn⟩ = ⟨0, hn⟩ := by
               let x := u⁻¹ ⟨0, hn⟩
-              have hux : u x = ⟨0, hn⟩ := perm_apply_inv u _
+              have hux : u x = ⟨0, hn⟩ := zz11 u _
               have hx_ge : M ≤ x.val := by
                 by_contra hlt
                 have h1 := hall x (by omega)
@@ -4862,7 +4755,7 @@ private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w 
                 else n - 1 := by
               intro x
               show (cyc n 0 (n - 1) (u (cyc n 0 M ((cyc n 0 (n - 1))⁻¹ x)))).val = _
-              have hcinv := cyc_inv_apply h0n x
+              have hcinv := zz0s h0n x
               by_cases hx1 : x.val < M
               · have h1 : (cyc n 0 (n - 1))⁻¹ x = ⟨x.val + 1, by omega⟩ := Fin.ext (by rw [hcinv]; dsimp; split_ifs <;> omega)
                 have h2 : cyc n 0 M ⟨x.val + 1, by omega⟩ = x := Fin.ext (by rw [cyc_apply h0M]; dsimp; split_ifs <;> omega)
@@ -4962,8 +4855,8 @@ private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w 
           refine ⟨e₁ + e', ?_, ?_⟩
           · rw [hpoly, MvPolynomial.mem_support_iff]
             have hpos' : 0 < (schubert v).coeff e' :=
-              lt_of_le_of_ne (schubert_coeff_nonneg v e') (Ne.symm (MvPolynomial.mem_support_iff.mp he'_supp))
-            have hge := coeff_mul_ge_mul (elementary_coeff_nonneg n M M) (schubert_coeff_nonneg v) e₁ e'
+              lt_of_le_of_ne (zz0y v e') (Ne.symm (MvPolynomial.mem_support_iff.mp he'_supp))
+            have hge := zz0e (zz04 n M M) (zz0y v) e₁ e'
             rw [he₁_c, one_mul] at hge; omega
           · rw [Finsupp.add_apply, he₁_0, he'_0, hrc_eq]; omega
         · push Not at hall
@@ -4991,7 +4884,7 @@ private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w 
               have hq1_eq : lehmer u q1 = 1 := hmid q1 (by dsimp [q1]; omega) hpM
               have h2 := hc2 i pfin q1 hi_lt (Fin.lt_def.mpr (by dsimp [q1]; omega)) (by omega) (by omega)
               dsimp [q1] at h2; omega
-          rcases perm_block_split_of_lehmer hpM hMn u hpref hmid htail with
+          rcases zz12 hpM hMn u hpref hmid htail with
             ⟨hu_le, hv_fix, hv_leh_pref, hv_leh_tail, hv_inv⟩
           set v := u * cyc n (p + 1) (M - 1 - p)
           have hvc1 : Cond1 v := by
@@ -5010,11 +4903,11 @@ private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w 
             rw [hv_leh_pref i hip, hv_leh_pref k hkp]
             exact hc2 i k j hik hkj hki hkj_l
           have hpoly : schubert u = schubert v * elementary n M (M - 1 - p) := by
-            have h1 := schubert_block_sum (inversions v + (M - 1 - p)) M v hpM hMn hv_fix rfl
+            have h1 := zz1e (inversions v + (M - 1 - p)) M v hpM hMn hv_fix rfl
             have hvu : v * (cyc n (p + 1) (M - 1 - p))⁻¹ = u := by simp [v]
             rwa [hvu] at h1
           obtain ⟨e', he'_supp, he'_0⟩ := ih (inversions v) (by omega) v rfl ⟨hvc1, hvc2⟩
-          obtain ⟨e₁, he₁_c, he₁_0⟩ := elementary_exists_with_var (n := n) (m := M) (r := M - 1 - p) (by omega) (by omega) (by omega) ⟨0, hn⟩ (by dsimp; omega)
+          obtain ⟨e₁, he₁_c, he₁_0⟩ := zz0f (n := n) (m := M) (r := M - 1 - p) (by omega) (by omega) (by omega) ⟨0, hn⟩ (by dsimp; omega)
           -- Show `rc u = rc v + 1`!
           have hrc_eq : rc u = rc v + 1 := by
             have hu_eq : ∀ x : Fin n, (u x).val =
@@ -5025,7 +4918,7 @@ private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w 
               intro x
               have hvu : u = v * (cyc n (p + 1) (M - 1 - p))⁻¹ := by simp [v]
               rw [hvu, Equiv.Perm.mul_apply]
-              have hc := cyc_inv_apply (n := n) (r := p + 1) (t := M - 1 - p) (by omega) x
+              have hc := zz0s (n := n) (r := p + 1) (t := M - 1 - p) (by omega) x
               have hpd : p + 1 + (M - 1 - p) = M := by omega
               rw [hpd] at hc
               by_cases h1 : x.val ≤ p
@@ -5086,27 +4979,27 @@ private lemma exists_support_deg0_eq_rc_of_avoidsFour {n : ℕ} (hn : 0 < n) (w 
           refine ⟨e' + e₁, ?_, ?_⟩
           · rw [hpoly, MvPolynomial.mem_support_iff]
             have hpos' : 0 < (schubert v).coeff e' :=
-              lt_of_le_of_ne (schubert_coeff_nonneg v e') (Ne.symm (MvPolynomial.mem_support_iff.mp he'_supp))
-            have hge := coeff_mul_ge_mul (schubert_coeff_nonneg v) (elementary_coeff_nonneg n M (M - 1 - p)) e' e₁
+              lt_of_le_of_ne (zz0y v e') (Ne.symm (MvPolynomial.mem_support_iff.mp he'_supp))
+            have hge := zz0e (zz0y v) (zz04 n M (M - 1 - p)) e' e₁
             rw [he₁_c, mul_one] at hge; omega
           · rw [Finsupp.add_apply, he'_0, he₁_0, hrc_eq]
-  exact haux (inversions w) w rfl ((avoidsFour_iff_cond1_cond2 w).mp hav)
+  exact haux (inversions w) w rfl ((zz0i w).mp hav)
 
 private lemma rc_eq_length_of_avoidsFour {n : ℕ} (hn : 0 < n) {w : Equiv.Perm (Fin n)}
     (hav : AvoidsFour w) {L : List (ℕ × ℕ)}
     (hL : ∀ a ∈ L, 1 ≤ a.2 ∧ a.2 ≤ a.1 ∧ a.1 ≤ n)
     (heq : schubert w = (L.map fun a => elementary n a.1 a.2).prod) :
     L.length = rc w := by
-  rcases prod_elementary_props hn L hL with ⟨_, hle, ⟨e₁, he₁_supp, he₁_0⟩⟩
+  rcases zz03 hn L hL with ⟨_, hle, ⟨e₁, he₁_supp, he₁_0⟩⟩
   rw [← heq] at hle he₁_supp
   have h1 : L.length ≤ rc w := by rw [← he₁_0]; exact deg0_schubert_le_rc hn w he₁_supp
-  obtain ⟨e₂, he₂_supp, he₂_0⟩ := exists_support_deg0_eq_rc_of_avoidsFour hn w hav
+  obtain ⟨e₂, he₂_supp, he₂_0⟩ := zz1m hn w hav
   have h2 : rc w ≤ L.length := by rw [← he₂_0]; exact hle e₂ he₂_supp
   omega
 
 /-! ### List-product splitting and top-variable coefficient extraction -/
 
-private lemma list_prod_filter_split {α R : Type*} [CommMonoid R] (p : α → Bool) (f : α → R)
+private lemma zz1j {α R : Type*} [CommMonoid R] (p : α → Bool) (f : α → R)
     (L : List α) :
     (L.map f).prod = ((L.filter p).map f).prod * ((L.filter fun x => !p x).map f).prod := by
   induction L with
@@ -5119,7 +5012,7 @@ private lemma list_prod_filter_split {α R : Type*} [CommMonoid R] (p : α → B
     · simp only [↓reduceIte, Bool.not_true, Bool.false_eq_true, List.map_cons, List.prod_cons, ih]
       ac_rfl
 
-private lemma list_length_filter_add_not {α : Type*} (p : α → Bool) (L : List α) :
+private lemma zz1b {α : Type*} (p : α → Bool) (L : List α) :
     (L.filter p).length + (L.filter fun x => !p x).length = L.length := by
   induction L with
   | nil => simp
@@ -5141,7 +5034,7 @@ private lemma support_prod_coord_zero {n : ℕ} {i : Fin n} (L : List (ℕ × �
     rw [List.map_cons, List.prod_cons, MvPolynomial.mem_support_iff, MvPolynomial.coeff_mul] at he
     obtain ⟨⟨e₁, e₂⟩, hsum, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero he
     rw [Finset.mem_antidiagonal] at hsum; dsimp only at hsum
-    have h1 := (elementary_support_bound (MvPolynomial.mem_support_iff.mpr (left_ne_zero_of_mul hne))).1 i (hL a (by simp))
+    have h1 := (zz0g (MvPolynomial.mem_support_iff.mpr (left_ne_zero_of_mul hne))).1 i (hL a (by simp))
     have h2 := ih (fun x hx => hL x (by simp [hx])) e₂ (MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hne))
     rw [← hsum, Finsupp.add_apply, h1, h2]
 
@@ -5159,7 +5052,7 @@ private lemma support_prod_coord_le {n : ℕ} {i : Fin n} (P : Poly n) (hP : ∀
     rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_mul] at he
     obtain ⟨⟨e₁, e₂⟩, hsum, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero he
     rw [Finset.mem_antidiagonal] at hsum; dsimp only at hsum hne
-    have h1 := (elementary_support_bound (MvPolynomial.mem_support_iff.mpr (left_ne_zero_of_mul hne))).2.1 i
+    have h1 := (zz0g (MvPolynomial.mem_support_iff.mpr (left_ne_zero_of_mul hne))).2.1 i
     have h2 := ih e₂ (MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hne))
     rw [← hsum, Finsupp.add_apply, List.length_cons]; omega
 
@@ -5192,7 +5085,7 @@ private lemma lead_coeff_mul_elementary {n : ℕ} (r : Fin n) (L : List (ℕ × 
       obtain ⟨⟨m₁, m₂⟩, hsum, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm
       rw [Finset.mem_antidiagonal] at hsum
       have h1 := hP m₁ (MvPolynomial.mem_support_iff.mpr (left_ne_zero_of_mul hne))
-      have h2 := (elementary_support_bound (MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hne))).1 r le_rfl
+      have h2 := (zz0g (MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hne))).1 r le_rfl
       rw [← hsum, Finsupp.add_apply, h1, h2]
     have hP2 : ∀ m ∈ (P * elementary n r.val (a.2 - 1)).support, m r = 0 := by
       intro m hm
@@ -5200,7 +5093,7 @@ private lemma lead_coeff_mul_elementary {n : ℕ} (r : Fin n) (L : List (ℕ × 
       obtain ⟨⟨m₁, m₂⟩, hsum, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm
       rw [Finset.mem_antidiagonal] at hsum
       have h1 := hP m₁ (MvPolynomial.mem_support_iff.mpr (left_ne_zero_of_mul hne))
-      have h2 := (elementary_support_bound (MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hne))).1 r le_rfl
+      have h2 := (zz0g (MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hne))).1 r le_rfl
       rw [← hsum, Finsupp.add_apply, h1, h2]
     have hzero1 : ((P * elementary n r.val a.2) * (rest.map fun x => elementary n x.1 x.2).prod).coeff
         (e + Finsupp.single r (rest.length + 1)) = 0 := by
@@ -5293,19 +5186,19 @@ private lemma eval_elementary_special {n m r₁ s : ℕ} (hm : m < n) (hm2 : 2 �
     _ = ((Nat.choose (m - 1) (s - 1) : ℤ) * (m : ℤ) * ((r₁ - 1 : ℤ) ^ (s - 1))) *
           ((r₁ - 1 : ℤ) - (s : ℤ)) := by ring
 
-private lemma pow_e1_coeff_nonneg (n M t : ℕ) (e : Fin n →₀ ℕ) :
+private lemma zz18 (n M t : ℕ) (e : Fin n →₀ ℕ) :
     0 ≤ ((elementary n M 1) ^ t).coeff e := by
   induction t generalizing e with
   | zero =>
     rw [pow_zero, MvPolynomial.coeff_one]; split_ifs <;> omega
   | succ t ih =>
     rw [pow_succ]
-    exact coeff_mul_nonneg ih (elementary_coeff_nonneg n M 1) e
+    exact zz1i ih (zz04 n M 1) e
 
 private lemma pow_e1_coeff_single {n M : ℕ} {a : Fin n} (ha : a.val < M) (t : ℕ) :
     1 ≤ ((elementary n M 1) ^ t).coeff (Finsupp.single a t) := by
   have he1 : (elementary n M 1).coeff (Finsupp.single a 1) = 1 := by
-    rw [elementary_coeff, if_pos]
+    rw [zz0t, if_pos]
     refine ⟨{a}, ?_, by simp [setExp]⟩
     rw [Finset.mem_powersetCard]; exact ⟨by intro x hx; simp at hx; subst hx; simp [ha], Finset.card_singleton a⟩
   induction t with
@@ -5315,7 +5208,7 @@ private lemma pow_e1_coeff_single {n M : ℕ} {a : Fin n} (ha : a.val < M) (t : 
     have hadd : Finsupp.single a (t + 1) = Finsupp.single a t + Finsupp.single a 1 := by
       ext i; simp only [Finsupp.add_apply, Finsupp.single_apply]; split_ifs <;> omega
     rw [hadd]
-    have hge := coeff_mul_ge_mul (pow_e1_coeff_nonneg n M t) (elementary_coeff_nonneg n M 1)
+    have hge := zz0e (zz18 n M t) (zz04 n M 1)
       (Finsupp.single a t) (Finsupp.single a 1)
     rw [he1, mul_one] at hge
     omega
@@ -5324,11 +5217,11 @@ private lemma pow_e1_coeff_step_ge {n M : ℕ} {a b : Fin n} (hab : a ≠ b)
     (ha : a.val < M) (hb : b.val < M) (t : ℕ) (ht : 1 ≤ t) :
     (t : ℤ) ≤ ((elementary n M 1) ^ t).coeff (Finsupp.single a 1 + Finsupp.single b (t - 1)) := by
   have hea : (elementary n M 1).coeff (Finsupp.single a 1) = 1 := by
-    rw [elementary_coeff, if_pos]
+    rw [zz0t, if_pos]
     refine ⟨{a}, ?_, by simp [setExp]⟩
     rw [Finset.mem_powersetCard]; exact ⟨by intro x hx; simp at hx; subst hx; simp [ha], Finset.card_singleton a⟩
   have heb : (elementary n M 1).coeff (Finsupp.single b 1) = 1 := by
-    rw [elementary_coeff, if_pos]
+    rw [zz0t, if_pos]
     refine ⟨{b}, ?_, by simp [setExp]⟩
     rw [Finset.mem_powersetCard]; exact ⟨by intro x hx; simp at hx; subst hx; simp [hb], Finset.card_singleton b⟩
   induction t with
@@ -5352,7 +5245,7 @@ private lemma pow_e1_coeff_step_ge {n M : ℕ} {a b : Fin n} (hab : a ≠ b)
         · ext i; simp only [p₁, Finsupp.add_apply, Finsupp.single_apply]; split_ifs <;> omega
         · ext i; simp only [p₂, Finsupp.add_apply, Finsupp.single_apply]; split_ifs <;> omega
       have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub fun x _ _ =>
-        mul_nonneg (pow_e1_coeff_nonneg n M t x.1) (elementary_coeff_nonneg n M 1 x.2)
+        mul_nonneg (zz18 n M t x.1) (zz04 n M 1 x.2)
       rw [Finset.sum_pair hp12] at hle
       have h1 : (t : ℤ) ≤ ((elementary n M 1) ^ t).coeff p₁.1 * (elementary n M 1).coeff p₁.2 := by
         dsimp only [p₁]; rw [heb, mul_one]; exact ih (by omega)
@@ -5363,7 +5256,7 @@ private lemma pow_e1_coeff_step_ge {n M : ℕ} {a b : Fin n} (hab : a ≠ b)
 
 /-! ### Pipe-dream upper bounds (`pd_step_card_le_one` and `pd_step_card_le`) -/
 
-private lemma pd_single_last_row_descent {n r : ℕ} (hr : r < n) {w : Equiv.Perm (Fin n)}
+private lemma zz0h {n r : ℕ} (hr : r < n) {w : Equiv.Perm (Fin n)}
     {m : Fin n →₀ ℕ} (hmr : m ⟨r, hr⟩ = 1) (hm_gt : ∀ j : Fin n, r < j.val → m j = 0)
     {D : Finset (Cell n)} (hD : D ∈ (pdSet w).filter fun E => rowCounts E = m) :
     ∃ (a : ℕ) (ha : a + 1 < n),
@@ -5379,10 +5272,10 @@ private lemma pd_single_last_row_descent {n r : ℕ} (hr : r < n) {w : Equiv.Per
   have hD_gt : ∀ c ∈ D, c.1.val ≤ r := by
     intro c hcD
     by_contra hgt
-    have hpos : 0 < rowCounts D c.1 := by rw [rowCounts_apply]; exact Finset.card_pos.mpr ⟨c, by simp [hcD]⟩
+    have hpos : 0 < rowCounts D c.1 := by rw [zz0k]; exact Finset.card_pos.mpr ⟨c, by simp [hcD]⟩
     rw [hDrc, hm_gt c.1 (by omega)] at hpos; omega
   have hrow_card : (D.filter fun c => c.1 = ⟨r, hr⟩).card = 1 := by
-    rw [← rowCounts_apply, hDrc, hmr]
+    rw [← zz0k, hDrc, hmr]
   obtain ⟨c₀, hc₀_eq⟩ := Finset.card_eq_one.mp hrow_card
   have hc₀_mem : c₀ ∈ D.filter fun c => c.1 = ⟨r, hr⟩ := by rw [hc₀_eq]; simp
   rw [Finset.mem_filter] at hc₀_mem
@@ -5391,7 +5284,7 @@ private lemma pd_single_last_row_descent {n r : ℕ} (hr : r < n) {w : Equiv.Per
   have ha : a + 1 < n := by have := congrArg Fin.val hc₀_mem.2; dsimp at this; omega
   have hc₀_pair : c₀ = (⟨r, hr⟩, ⟨a - r, by omega⟩) :=
     Prod.ext hc₀_mem.2 (Fin.ext (by dsimp [a]; omega))
-  have hspec := rowSwapList_spec hDsub ⟨r, hr⟩
+  have hspec := zz0j hDsub ⟨r, hr⟩
   have hlist_len : (rowSwapList D ⟨r, hr⟩).length = 1 := by rw [hspec.2.2.1, hDrc, hmr]
   have ha_mem : a ∈ rowSwapList D ⟨r, hr⟩ := by
     rw [hspec.2.2.2]
@@ -5406,11 +5299,11 @@ private lemma pd_single_last_row_descent {n r : ℕ} (hr : r < n) {w : Equiv.Per
       simp only [List.mem_singleton] at ha_mem
       subst ha_mem; rfl
   have hrow_prod : rowProd D ⟨r, hr⟩ = adjSwap a ha := by
-    rw [rowProd_eq_swapListProd hDsub ⟨r, hr⟩, hlist_eq, swapListProd_cons, swapListProd_nil,
+    rw [zz0c hDsub ⟨r, hr⟩, hlist_eq, zz07, swapListProd_nil,
         dif_pos ha, mul_one]
   have hsplit : List.finRange n = (List.finRange n).take r ++ (List.finRange n).drop r :=
     (List.take_append_drop r (List.finRange n)).symm
-  rcases pdSet_split_inversions hDpd hsplit with ⟨hw, _, _, hadd⟩
+  rcases zz1a hDpd hsplit with ⟨hw, _, _, hadd⟩
   have hdrop : (List.finRange n).drop r = ⟨r, hr⟩ :: (List.finRange n).drop (r + 1) := by
     apply List.ext_getElem
     · simp; omega
@@ -5426,7 +5319,7 @@ private lemma pd_single_last_row_descent {n r : ℕ} (hr : r < n) {w : Equiv.Per
       induction rs with
       | nil => rfl
       | cons x rest ih =>
-        rw [rowsProd_cons, ih (fun y hy => hrs y (by simp [hy])), mul_one]
+        rw [zz0d, ih (fun y hy => hrs y (by simp [hy])), mul_one]
         have hx := hrs x (by simp)
         have hf : (rowCells n x).filter (· ∈ D) = [] := by
           rw [List.filter_eq_nil_iff]
@@ -5436,14 +5329,14 @@ private lemma pd_single_last_row_descent {n r : ℕ} (hr : r < n) {w : Equiv.Per
         simp [rowProd, hf]
     apply haux; intro x hx; rcases List.getElem_of_mem hx with ⟨idx, _, rfl⟩; simp
   have hdrop_eq : rowsProd D ((List.finRange n).drop r) = adjSwap a ha := by
-    rw [hdrop, rowsProd_cons, hrest_one, mul_one, hrow_prod]
+    rw [hdrop, zz0d, hrest_one, mul_one, hrow_prod]
   rw [hdrop_eq] at hw hadd
-  have hcond := ((inversions_mul_le_and_iff (rowsProd D ((List.finRange n).take r))
+  have hcond := ((zz0b (rowsProd D ((List.finRange n).take r))
     (adjSwap a ha)).2.mp (by rw [← hw]; exact hadd)).1
   have hdesc : w ⟨a + 1, ha⟩ < w ⟨a, Nat.lt_of_succ_lt ha⟩ := by
     rw [hw]
     apply hcond ⟨a, Nat.lt_of_succ_lt ha⟩ ⟨a + 1, ha⟩ (Fin.lt_def.mpr (Nat.lt_succ_self a))
-    rw [adjSwap_apply_right, adjSwap_apply_left]
+    rw [zz01, zz02]
     exact Fin.lt_def.mpr (Nat.lt_succ_self a)
   let D' := D.filter fun c => c.1 ≠ ⟨r, hr⟩
   have hD_disj : Disjoint D' (D.filter fun c => c.1 = ⟨r, hr⟩) := by
@@ -5455,7 +5348,7 @@ private lemma pd_single_last_row_descent {n r : ℕ} (hr : r < n) {w : Equiv.Per
     have hc : D.card = D'.card + 1 := by
       rw [hD_union, Finset.card_union_of_disjoint hD_disj, hrow_card]
     have hDc : D.card = inversions w := (Finset.mem_filter.mp hDpd).2.1
-    have hinv_s := inversions_mul_adjSwap_of_gt w a ha hdesc
+    have hinv_s := zz0x w a ha hdesc
     omega
   have hD'_rc : rowCounts D' = m - Finsupp.single ⟨r, hr⟩ 1 := by
     have hrc_u : rowCounts D = rowCounts D' + rowCounts (D.filter fun c => c.1 = ⟨r, hr⟩) := by
@@ -5469,7 +5362,7 @@ private lemma pd_single_last_row_descent {n r : ℕ} (hr : r < n) {w : Equiv.Per
     simp only [Finsupp.add_apply, Finsupp.tsub_apply] at hi ⊢
     omega
   have hD'_prod : (((readingOrder n).filter (· ∈ D')).map cellSwap).prod = w * adjSwap a ha := by
-    rw [readingOrder_prod_eq_rowsProd, hsplit, rowsProd_append]
+    rw [zz05, hsplit, zz0p]
     have htake_eq : rowsProd D' ((List.finRange n).take r) = rowsProd D ((List.finRange n).take r) := by
       unfold rowsProd; congr 1
       refine List.map_congr_left fun i hi => ?_
@@ -5487,7 +5380,7 @@ private lemma pd_single_last_row_descent {n r : ℕ} (hr : r < n) {w : Equiv.Per
         induction rs with
         | nil => rfl
         | cons x rest ih =>
-          rw [rowsProd_cons, ih (fun y hy => hrs y (by simp [hy])), mul_one]
+          rw [zz0d, ih (fun y hy => hrs y (by simp [hy])), mul_one]
           have hx := hrs x (by simp)
           have hf : (rowCells n x).filter (· ∈ D') = [] := by
             rw [List.filter_eq_nil_iff]
@@ -5516,11 +5409,11 @@ private lemma pd_step_card_le_one {n p t : ℕ} (hp : p < n) (hpt : p + 2 ≤ t)
   let w' := v * adjSwap t ht
   let m := lehmerFinsupp v + Finsupp.single ⟨p, hp⟩ 1
   have hmp : m ⟨p, hp⟩ = 1 := by
-    simp [m, lehmerFinsupp_apply, hv_tail ⟨p, hp⟩ le_rfl]
+    simp [m, zz0a, hv_tail ⟨p, hp⟩ le_rfl]
   have hm_gt : ∀ j : Fin n, p < j.val → m j = 0 := by
     intro j hjp
     have hne : (⟨p, hp⟩ : Fin n) ≠ j := fun h => by have := congrArg Fin.val h; dsimp at this; omega
-    simp only [m, Finsupp.add_apply, lehmerFinsupp_apply, hv_tail j (by omega), zero_add,
+    simp only [m, Finsupp.add_apply, zz0a, hv_tail j (by omega), zero_add,
       Finsupp.single_apply, if_neg hne]
   have hdesc_uniq : ∀ (a : ℕ) (ha : a + 1 < n), p ≤ a →
       w' ⟨a + 1, ha⟩ < w' ⟨a, Nat.lt_of_succ_lt ha⟩ → a = t := by
@@ -5530,10 +5423,10 @@ private lemma pd_step_card_le_one {n p t : ℕ} (hp : p < n) (hpt : p + 2 ≤ t)
         if x.val = t then t + 1 else if x.val = t + 1 then t else x.val := by
       intro x
       by_cases h1 : x.val = t
-      · rw [if_pos h1, show x = ⟨t, Nat.lt_of_succ_lt ht⟩ from Fin.ext h1, adjSwap_apply_left]
+      · rw [if_pos h1, show x = ⟨t, Nat.lt_of_succ_lt ht⟩ from Fin.ext h1, zz02]
       · by_cases h2 : x.val = t + 1
-        · rw [if_neg h1, if_pos h2, show x = ⟨t + 1, ht⟩ from Fin.ext h2, adjSwap_apply_right]
-        · rw [if_neg h1, if_neg h2, adjSwap_apply_of_ne t ht h1 h2]
+        · rw [if_neg h1, if_pos h2, show x = ⟨t + 1, ht⟩ from Fin.ext h2, zz01]
+        · rw [if_neg h1, if_neg h2, zz00 t ht h1 h2]
     have hlt_idx : adjSwap t ht ⟨a, Nat.lt_of_succ_lt ha⟩ < adjSwap t ht ⟨a + 1, ha⟩ := by
       rw [Fin.lt_def, hs, hs]; dsimp; split_ifs <;> omega
     have hge_p : p ≤ (adjSwap t ht ⟨a, Nat.lt_of_succ_lt ha⟩).val := by
@@ -5541,19 +5434,19 @@ private lemma pd_step_card_le_one {n p t : ℕ} (hp : p < n) (hpt : p + 2 ≤ t)
     exact lt_asymm hlt (hv_mono _ _ hge_p hlt_idx)
   have hm_sub : m - Finsupp.single ⟨p, hp⟩ 1 = lehmerFinsupp v := by
     ext i; simp [m]
-  rw [schubert_coeff]
+  rw [zz09]
   have hle_card : ((pdSet w').filter fun D => rowCounts D = m).card ≤
       ((pdSet v).filter fun E => rowCounts E = lehmerFinsupp v).card := by
     refine Finset.card_le_card_of_injOn (fun D => D.filter fun c => c.1 ≠ ⟨p, hp⟩) ?_ ?_
     · intro D hD
-      rcases pd_single_last_row_descent hp hmp hm_gt hD with ⟨a, ha, hpa, hdesc, _, hD'⟩
+      rcases zz0h hp hmp hm_gt hD with ⟨a, ha, hpa, hdesc, _, hD'⟩
       have hat : a = t := hdesc_uniq a ha hpa hdesc
       subst hat
       rw [show w' * adjSwap a ha = v by simp [w', mul_assoc, adjSwap_sq], hm_sub] at hD'
       exact hD'
     · intro D₁ hD₁ D₂ hD₂ heq
-      rcases pd_single_last_row_descent hp hmp hm_gt hD₁ with ⟨a₁, ha₁, hpa₁, hd₁, hrow₁, _⟩
-      rcases pd_single_last_row_descent hp hmp hm_gt hD₂ with ⟨a₂, ha₂, hpa₂, hd₂, hrow₂, _⟩
+      rcases zz0h hp hmp hm_gt hD₁ with ⟨a₁, ha₁, hpa₁, hd₁, hrow₁, _⟩
+      rcases zz0h hp hmp hm_gt hD₂ with ⟨a₂, ha₂, hpa₂, hd₂, hrow₂, _⟩
       have ha₁t : a₁ = t := hdesc_uniq a₁ ha₁ hpa₁ hd₁
       have ha₂t : a₂ = t := hdesc_uniq a₂ ha₂ hpa₂ hd₂
       subst ha₁t; subst ha₂t
@@ -5565,7 +5458,7 @@ private lemma pd_step_card_le_one {n p t : ℕ} (hp : p < n) (hpt : p + 2 ≤ t)
       · have h := Finset.ext_iff.mp heq c
         simpa [Finset.mem_filter, hc] using h
   have hcoeff_v : (((pdSet v).filter fun E => rowCounts E = lehmerFinsupp v).card : ℤ) = 1 := by
-    rw [← schubert_coeff, schubert_coeff_lehmer]
+    rw [← zz09, zz0n]
   change (((pdSet w').filter fun D => rowCounts D = m).card : ℤ) ≤ 1
   omega
 
@@ -5578,7 +5471,7 @@ private lemma pd_step_S1_coeff {n p d r : ℕ} (u₀ : Equiv.Perm (Fin n))
     (schubert v).coeff (lehmerFinsupp u₀ + setExp A') = 1 := by
   intro v A'
   have hv_poly : schubert v = schubert u₀ * elementary n r d := by
-    have h1 := schubert_block_sum (inversions u₀ + (r - 1 - p)) r u₀ (by omega) hrn hu₀ rfl
+    have h1 := zz1e (inversions u₀ + (r - 1 - p)) r u₀ (by omega) hrn hu₀ rfl
     have hd_eq : r - 1 - p = d := by omega
     rw [hd_eq] at h1; exact h1
   rw [hv_poly, MvPolynomial.coeff_mul]
@@ -5593,7 +5486,7 @@ private lemma pd_step_S1_coeff {n p d r : ℕ} (u₀ : Equiv.Perm (Fin n))
     rw [Finset.mem_powersetCard]
     refine ⟨fun x hx => by simp [A'] at hx ⊢; omega, hA'_card⟩
   rw [Finset.sum_eq_single (lehmerFinsupp u₀, setExp A')]
-  · rw [schubert_coeff_lehmer, elementary_coeff, if_pos ⟨A', hA'_mem, rfl⟩, one_mul]
+  · rw [zz0n, zz0t, if_pos ⟨A', hA'_mem, rfl⟩, one_mul]
   · intro ⟨e₁, e₂⟩ hmem hne
     rw [Finset.mem_antidiagonal] at hmem; dsimp only at hmem
     by_contra hmul0
@@ -5601,18 +5494,18 @@ private lemma pd_step_S1_coeff {n p d r : ℕ} (u₀ : Equiv.Perm (Fin n))
     have he2_supp : e₂ ∈ (elementary n r d).support := MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hmul0)
     have he1_tail : ∀ j : Fin n, p ≤ j.val → e₁ j = 0 := by
       intro j hjp
-      rw [MvPolynomial.mem_support_iff, schubert_coeff] at he1_supp
+      rw [MvPolynomial.mem_support_iff, zz09] at he1_supp
       obtain ⟨D₀, hD₀⟩ := Finset.card_pos.mp (by omega : 0 < ((pdSet u₀).filter fun D => rowCounts D = e₁).card)
       simp only [Finset.mem_filter] at hD₀
-      rw [← hD₀.2, rowCounts_apply, Finset.card_eq_zero]
+      rw [← hD₀.2, zz0k, Finset.card_eq_zero]
       ext c; simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
-      intro hcD hcj; have := pd_tail_empty hD₀.1 hu₀_leh_tail c hcD; rw [hcj] at this; omega
-    have he2_spec := elementary_support_bound he2_supp
+      intro hcD hcj; have := zz0z hD₀.1 hu₀_leh_tail c hcD; rw [hcj] at this; omega
+    have he2_spec := zz0g he2_supp
     have he2_on_A' : ∀ j ∈ A', e₂ j = 1 := by
       intro j hjA'
       have hj := (Finset.mem_filter.mp hjA').2
       have hsumj := congrFun (congrArg DFunLike.coe hmem) j
-      simp only [Finsupp.add_apply, lehmerFinsupp_apply, setExp_apply, hu₀_leh_tail j hj.1,
+      simp only [Finsupp.add_apply, zz0a, zz0r, hu₀_leh_tail j hj.1,
         zero_add, he1_tail j hj.1, if_pos hjA'] at hsumj
       exact hsumj
     have he2_off_A' : ∀ j : Fin n, j ∉ A' → e₂ j = 0 := by
@@ -5628,7 +5521,7 @@ private lemma pd_step_S1_coeff {n p d r : ℕ} (u₀ : Equiv.Perm (Fin n))
         omega
       omega
     have he2_eq : e₂ = setExp A' := by
-      ext j; rw [setExp_apply]
+      ext j; rw [zz0r]
       by_cases hj : j ∈ A'
       · rw [if_pos hj, he2_on_A' j hj]
       · rw [if_neg hj, he2_off_A' j hj]
@@ -5646,33 +5539,33 @@ private lemma pd_step_perm_comm {n p d r t : ℕ} (u₀ : Equiv.Perm (Fin n))
   have hcomm : adjSwap t ht * adjSwap (r - 1) (by omega) = adjSwap (r - 1) (by omega) * adjSwap t ht := by
     ext x; simp only [Equiv.Perm.mul_apply]
     by_cases h1 : x.val = r - 1
-    · rw [show x = ⟨r - 1, by omega⟩ from Fin.ext h1, adjSwap_apply_left,
-          adjSwap_apply_of_ne t ht (by dsimp; omega) (by dsimp; omega),
-          adjSwap_apply_of_ne t ht (by dsimp; omega) (by dsimp; omega), adjSwap_apply_left]
+    · rw [show x = ⟨r - 1, by omega⟩ from Fin.ext h1, zz02,
+          zz00 t ht (by dsimp; omega) (by dsimp; omega),
+          zz00 t ht (by dsimp; omega) (by dsimp; omega), zz02]
     · by_cases h2 : x.val = r
       · have hx : x = ⟨(r - 1) + 1, by omega⟩ := Fin.ext (by dsimp; omega)
-        rw [hx, adjSwap_apply_right,
-            adjSwap_apply_of_ne t ht (by dsimp; omega) (by dsimp; omega),
-            adjSwap_apply_of_ne t ht (by dsimp; omega) (by dsimp; omega), adjSwap_apply_right]
-      · rw [adjSwap_apply_of_ne (r - 1) (by omega) h1 (by omega)]
+        rw [hx, zz01,
+            zz00 t ht (by dsimp; omega) (by dsimp; omega),
+            zz00 t ht (by dsimp; omega) (by dsimp; omega), zz01]
+      · rw [zz00 (r - 1) (by omega) h1 (by omega)]
         have hst1 : (adjSwap t ht x).val ≠ r - 1 := by
           by_cases h3 : x.val = t
-          · rw [show x = ⟨t, Nat.lt_of_succ_lt ht⟩ from Fin.ext h3, adjSwap_apply_left]; dsimp; omega
+          · rw [show x = ⟨t, Nat.lt_of_succ_lt ht⟩ from Fin.ext h3, zz02]; dsimp; omega
           · by_cases h4 : x.val = t + 1
-            · rw [show x = ⟨t + 1, ht⟩ from Fin.ext h4, adjSwap_apply_right]; dsimp; omega
-            · rw [adjSwap_apply_of_ne t ht h3 h4]; exact h1
+            · rw [show x = ⟨t + 1, ht⟩ from Fin.ext h4, zz01]; dsimp; omega
+            · rw [zz00 t ht h3 h4]; exact h1
         have hst2 : (adjSwap t ht x).val ≠ (r - 1) + 1 := by
           by_cases h3 : x.val = t
-          · rw [show x = ⟨t, Nat.lt_of_succ_lt ht⟩ from Fin.ext h3, adjSwap_apply_left]; dsimp; omega
+          · rw [show x = ⟨t, Nat.lt_of_succ_lt ht⟩ from Fin.ext h3, zz02]; dsimp; omega
           · by_cases h4 : x.val = t + 1
-            · rw [show x = ⟨t + 1, ht⟩ from Fin.ext h4, adjSwap_apply_right]; dsimp; omega
-            · rw [adjSwap_apply_of_ne t ht h3 h4]; omega
-        rw [adjSwap_apply_of_ne (r - 1) (by omega) hst1 hst2]
+            · rw [show x = ⟨t + 1, ht⟩ from Fin.ext h4, zz01]; dsimp; omega
+            · rw [zz00 t ht h3 h4]; omega
+        rw [zz00 (r - 1) (by omega) hst1 hst2]
   have hcyc_s : (cyc n (p + 1) d)⁻¹ * adjSwap (r - 1) (by omega) = (cyc n (p + 1) (d - 1))⁻¹ := by
     have hdeq : d = (d - 1) + 1 := by omega
     have h1 : cyc n (p + 1) d = adjSwap (r - 1) (by omega) * cyc n (p + 1) (d - 1) := by
       conv_lhs => rw [hdeq]
-      simp only [cyc, descList_succ, swapListProd_cons]
+      simp only [cyc, zz17, zz07]
       have hpeq : p + 1 + (d - 1) = r - 1 := by omega
       rw [hpeq, dif_pos (show (r - 1) + 1 < n by omega)]
     rw [h1, mul_inv_rev]
@@ -5693,7 +5586,7 @@ private lemma pd_filter_fixed_col_card_le {n r a : ℕ} (hr : r < n) (ha : a + 1
   refine Finset.card_le_card_of_injOn (fun D => D.filter fun c => c.1 ≠ ⟨r, hr⟩) ?_ ?_
   · intro D hD
     have hDf := Finset.mem_filter.mp (Finset.mem_coe.mp hD)
-    rcases pd_single_last_row_descent hr hmr hm_gt hDf.1 with ⟨a', ha', _, _, hrow, hD'⟩
+    rcases zz0h hr hmr hm_gt hDf.1 with ⟨a', ha', _, _, hrow, hD'⟩
     have haeq : a' = a := by
       have h1 : ((⟨r, hr⟩ : Fin n), (⟨a - r, by omega⟩ : Fin n)) ∈ D.filter fun c => c.1 = ⟨r, hr⟩ :=
         Finset.mem_filter.mpr ⟨hDf.2, rfl⟩
@@ -5704,8 +5597,8 @@ private lemma pd_filter_fixed_col_card_le {n r a : ℕ} (hr : r < n) (ha : a + 1
   · intro D₁ hD₁ D₂ hD₂ heq
     have hD₁f := Finset.mem_filter.mp (Finset.mem_coe.mp hD₁)
     have hD₂f := Finset.mem_filter.mp (Finset.mem_coe.mp hD₂)
-    rcases pd_single_last_row_descent hr hmr hm_gt hD₁f.1 with ⟨a₁, _, _, _, hrow₁, _⟩
-    rcases pd_single_last_row_descent hr hmr hm_gt hD₂f.1 with ⟨a₂, _, _, _, hrow₂, _⟩
+    rcases zz0h hr hmr hm_gt hD₁f.1 with ⟨a₁, _, _, _, hrow₁, _⟩
+    rcases zz0h hr hmr hm_gt hD₂f.1 with ⟨a₂, _, _, _, hrow₂, _⟩
     have ha₁ : a₁ = a := by
       have h1 : ((⟨r, hr⟩ : Fin n), (⟨a - r, by omega⟩ : Fin n)) ∈ D₁.filter fun c => c.1 = ⟨r, hr⟩ :=
         Finset.mem_filter.mpr ⟨hD₁f.2, rfl⟩
@@ -5767,13 +5660,13 @@ private lemma pd_step_card_le {n p : ℕ} (u₀ : Equiv.Perm (Fin n))
       let w' := v * adjSwap t ht
       let m := lehmerFinsupp u₀ + setExp A
       have hm_r1 : m r1 = 1 := by
-        simp only [m, Finsupp.add_apply, lehmerFinsupp_apply, setExp_apply,
+        simp only [m, Finsupp.add_apply, zz0a, zz0r,
           hu₀_leh_tail r1 (by dsimp [r1]; omega), zero_add, A, Finset.mem_filter, Finset.mem_univ,
           true_and, r1]
         rw [if_pos (by omega)]
       have hm_gt : ∀ j : Fin n, r - 1 < j.val → m j = 0 := by
         intro j hj
-        simp only [m, Finsupp.add_apply, lehmerFinsupp_apply, setExp_apply,
+        simp only [m, Finsupp.add_apply, zz0a, zz0r,
           hu₀_leh_tail j (by omega), zero_add, A, Finset.mem_filter, Finset.mem_univ, true_and]
         rw [if_neg (by omega)]
       have hv_apply : ∀ x : Fin n, (v x).val =
@@ -5783,7 +5676,7 @@ private lemma pd_step_card_le {n p : ℕ} (u₀ : Equiv.Perm (Fin n))
           else x.val := by
         intro x
         show (u₀ ((cyc n (p + 1) d)⁻¹ x)).val = _
-        have hc := cyc_inv_apply (n := n) (r := p + 1) (t := d) (by omega) x
+        have hc := zz0s (n := n) (r := p + 1) (t := d) (by omega) x
         have hpd : p + 1 + d = r := by omega
         rw [hpd] at hc
         by_cases h1 : x.val ≤ p
@@ -5801,10 +5694,10 @@ private lemma pd_step_card_le {n p : ℕ} (u₀ : Equiv.Perm (Fin n))
             if x.val = t then t + 1 else if x.val = t + 1 then t else x.val := by
           intro x
           by_cases h1 : x.val = t
-          · rw [if_pos h1, show x = ⟨t, Nat.lt_of_succ_lt ht⟩ from Fin.ext h1, adjSwap_apply_left]
+          · rw [if_pos h1, show x = ⟨t, Nat.lt_of_succ_lt ht⟩ from Fin.ext h1, zz02]
           · by_cases h2 : x.val = t + 1
-            · rw [if_neg h1, if_pos h2, show x = ⟨t + 1, ht⟩ from Fin.ext h2, adjSwap_apply_right]
-            · rw [if_neg h1, if_neg h2, adjSwap_apply_of_ne t ht h1 h2]
+            · rw [if_neg h1, if_pos h2, show x = ⟨t + 1, ht⟩ from Fin.ext h2, zz01]
+            · rw [if_neg h1, if_neg h2, zz00 t ht h1 h2]
         have hltv : (w' ⟨a + 1, ha⟩).val < (w' ⟨a, Nat.lt_of_succ_lt ha⟩).val := hlt
         change (v (adjSwap t ht ⟨a + 1, ha⟩)).val < (v (adjSwap t ht ⟨a, Nat.lt_of_succ_lt ha⟩)).val at hltv
         let x := adjSwap t ht ⟨a, Nat.lt_of_succ_lt ha⟩
@@ -5824,7 +5717,7 @@ private lemma pd_step_card_le {n p : ℕ} (u₀ : Equiv.Perm (Fin n))
       let S2 := S.filter fun D => (r1, ⟨0, by omega⟩) ∈ D
       have hS_sub : S ⊆ S1 ∪ S2 := by
         intro D hD
-        rcases pd_single_last_row_descent hrm1 hm_r1 hm_gt hD with ⟨a, ha, hra, hdesc, hrow, _⟩
+        rcases zz0h hrm1 hm_r1 hm_gt hD with ⟨a, ha, hra, hdesc, hrow, _⟩
         have hc_mem : (r1, ⟨a - (r - 1), by omega⟩) ∈ D := by
           have : (r1, ⟨a - (r - 1), by omega⟩) ∈ D.filter fun c => c.1 = r1 := by dsimp only [r1]; rw [hrow]; simp
           exact (Finset.mem_filter.mp this).1
@@ -5835,7 +5728,7 @@ private lemma pd_step_card_le {n p : ℕ} (u₀ : Equiv.Perm (Fin n))
       let A' := (Finset.univ : Finset (Fin n)).filter fun j => p ≤ j.val ∧ j.val < r - 1
       have hm_sub : m - Finsupp.single r1 1 = lehmerFinsupp u₀ + setExp A' := by
         ext i
-        simp only [m, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply, setExp_apply,
+        simp only [m, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply, zz0r,
           A, A', Finset.mem_filter, Finset.mem_univ, true_and, r1]
         by_cases hi : (⟨r - 1, hrm1⟩ : Fin n) = i
         · subst hi
@@ -5849,7 +5742,7 @@ private lemma pd_step_card_le {n p : ℕ} (u₀ : Equiv.Perm (Fin n))
         rw [show w' * adjSwap t ht = v by simp [w', mul_assoc, adjSwap_sq], hm_sub] at hcard1
         have hcoeff_v : (schubert v).coeff (lehmerFinsupp u₀ + setExp A') = 1 :=
           pd_step_S1_coeff u₀ hu₀ hu₀_leh_tail hr hd0 hrn
-        rw [schubert_coeff] at hcoeff_v
+        rw [zz09] at hcoeff_v
         omega
       have hS2_le : (S2.card : ℤ) ≤ d := by
         have hstep_perm : w' * adjSwap (r - 1) (by omega) =
@@ -5861,9 +5754,9 @@ private lemma pd_step_card_le {n p : ℕ} (u₀ : Equiv.Perm (Fin n))
         rw [← hS2_eq, hstep_perm, hm_sub] at hcard2
         have hIH := ih (r - 1) t ht (by omega) (by omega) (by omega)
         dsimp only at hIH
-        rw [schubert_coeff] at hIH
+        rw [zz09] at hIH
         exact le_trans (Int.ofNat_le.mpr hcard2) hIH
-      rw [schubert_coeff]
+      rw [zz09]
       have hcard_S : S.card ≤ S1.card + S2.card :=
         (Finset.card_le_card hS_sub).trans (Finset.card_union_le S1 S2)
       change (S.card : ℤ) ≤ ((d + 1 : ℕ) : ℤ)
@@ -5885,7 +5778,7 @@ private lemma pd_strip_last_row_km1 {n : ℕ} (u : Equiv.Perm (Fin n)) (rmax : F
   let M := rmax.val + 1
   have hrm_eq : (⟨rmax.val, rmax.isLt⟩ : Fin n) = rmax := Fin.eta rmax rmax.isLt
   have htail : ∀ j : Fin n, M ≤ j.val → lehmer u j = 0 := fun j hj => htail_r j (by omega)
-  have hv_spec := lehmer_mul_cyc_inv rmax.isLt u htail_r
+  have hv_spec := zz1k rmax.isLt u htail_r
   have hv_leh_tail : ∀ j : Fin n, rmax.val ≤ j.val → lehmer v j = 0 := by
     simpa [v, k, hrm_eq] using hv_spec.2.2.1
   have hv_inv : inversions u = inversions v + k := by
@@ -5895,7 +5788,7 @@ private lemma pd_strip_last_row_km1 {n : ℕ} (u : Equiv.Perm (Fin n)) (rmax : F
     have hk_eq : k = (k - 1) + 1 := by omega
     have hcyc_s : cyc n rmax.val k = adjSwap (rmax.val + k - 1) ht_lt * cyc n rmax.val (k - 1) := by
       conv_lhs => rw [hk_eq]
-      simp only [cyc, descList_succ, swapListProd_cons]
+      simp only [cyc, zz17, zz07]
       have heq : rmax.val + (k - 1) = rmax.val + k - 1 := by omega
       rw [heq, dif_pos ht_lt]
     calc
@@ -5904,7 +5797,7 @@ private lemma pd_strip_last_row_km1 {n : ℕ} (u : Equiv.Perm (Fin n)) (rmax : F
       _ = v * (adjSwap (rmax.val + k - 1) ht_lt * (cyc n rmax.val (k - 1) * (cyc n rmax.val (k - 1))⁻¹)) := by
           rw [hcyc_s]; simp only [mul_assoc]
       _ = v * adjSwap (rmax.val + k - 1) ht_lt := by rw [mul_inv_cancel, mul_one]
-  rw [schubert_coeff, schubert_coeff]
+  rw [zz09, zz09]
   have hle_card : ((pdSet u).filter fun D => rowCounts D = m₀ + Finsupp.single rmax (k - 1)).card ≤
       ((pdSet (v * adjSwap (rmax.val + k - 1) ht_lt)).filter fun E => rowCounts E = m₀).card := by
     refine Finset.card_le_card_of_injOn (fun D => D.filter fun c => c.1 ≠ rmax) ?_ ?_
@@ -5915,9 +5808,9 @@ private lemma pd_strip_last_row_km1 {n : ℕ} (u : Equiv.Perm (Fin n)) (rmax : F
       have hDr : rowCounts D rmax = k - 1 := by
         have := congrFun (congrArg DFunLike.coe hDrc) rmax
         rw [Finsupp.add_apply, Finsupp.single_eq_same, hm₀r, zero_add] at this; exact this
-      rcases pd_last_row_eq_cyc rmax.isLt hDpd htail_r with ⟨_, hprodR, _, _⟩
+      rcases zz0v rmax.isLt hDpd htail_r with ⟨_, hprodR, _, _⟩
       rw [hrm_eq, hDr] at hprodR
-      have hD_tail : ∀ c ∈ D, c.1.val < M := pd_tail_empty hDpd htail
+      have hD_tail : ∀ c ∈ D, c.1.val < M := zz0z hDpd htail
       let D' := D.filter fun c => c.1 ≠ rmax
       let rowR := D.filter fun c => c.1 = rmax
       have hdisj : Disjoint D' rowR := by
@@ -5926,9 +5819,9 @@ private lemma pd_strip_last_row_km1 {n : ℕ} (u : Equiv.Perm (Fin n)) (rmax : F
       have hunion : D = D' ∪ rowR := by
         ext c; simp only [D', rowR, Finset.mem_union, Finset.mem_filter]
         by_cases h : c.1 = rmax <;> simp [h]
-      have hrowR_card : rowR.card = k - 1 := by rw [← rowCounts_apply, hDr]
+      have hrowR_card : rowR.card = k - 1 := by rw [← zz0k, hDr]
       have hrowR_rc : rowCounts rowR = Finsupp.single rmax (k - 1) := by
-        ext i; rw [rowCounts_apply, Finsupp.single_apply]
+        ext i; rw [zz0k, Finsupp.single_apply]
         by_cases hi : rmax = i
         · subst hi; rw [if_pos rfl]
           have : rowR.filter (fun c => c.1 = rmax) = rowR := by
@@ -5956,17 +5849,17 @@ private lemma pd_strip_last_row_km1 {n : ℕ} (u : Equiv.Perm (Fin n)) (rmax : F
           exact ⟨Fin.lt_def.mpr (by dsimp; omega), hgt⟩
         rw [h0] at hm; exact Finset.notMem_empty _ hm
       have hinv_target : inversions (v * adjSwap (rmax.val + k - 1) ht_lt) = inversions v + 1 :=
-        inversions_mul_adjSwap_of_lt v (rmax.val + k - 1) ht_lt hv_lt_swap
+        zz0o v (rmax.val + k - 1) ht_lt hv_lt_swap
       have hD'_card : D'.card = inversions (v * adjSwap (rmax.val + k - 1) ht_lt) := by
         have hc : D.card = D'.card + rowR.card := by conv_lhs => rw [hunion]; exact Finset.card_union_of_disjoint hdisj
         have hDc : D.card = inversions u := (Finset.mem_filter.mp hDpd).2.1
         omega
       have hD'_prod : (((readingOrder n).filter (· ∈ D')).map cellSwap).prod =
           v * adjSwap (rmax.val + k - 1) ht_lt := by
-        rw [← hu_step, readingOrder_prod_eq_rowsProd]
+        rw [← hu_step, zz05]
         have hsplit : List.finRange n = (List.finRange n).take rmax.val ++ (List.finRange n).drop rmax.val :=
           (List.take_append_drop rmax.val (List.finRange n)).symm
-        rw [hsplit, rowsProd_append]
+        rw [hsplit, zz0p]
         have htake_eq : rowsProd D' ((List.finRange n).take rmax.val) =
             rowsProd D ((List.finRange n).take rmax.val) := by
           unfold rowsProd; congr 1
@@ -5985,7 +5878,7 @@ private lemma pd_strip_last_row_km1 {n : ℕ} (u : Equiv.Perm (Fin n)) (rmax : F
             induction rs with
             | nil => rfl
             | cons x rest ih =>
-              rw [rowsProd_cons, ih (fun y hy => hrs y (by simp [hy])), mul_one]
+              rw [zz0d, ih (fun y hy => hrs y (by simp [hy])), mul_one]
               have hx := hrs x (by simp)
               have hf : (rowCells n x).filter (· ∈ D') = [] := by
                 rw [List.filter_eq_nil_iff]
@@ -5998,7 +5891,7 @@ private lemma pd_strip_last_row_km1 {n : ℕ} (u : Equiv.Perm (Fin n)) (rmax : F
         rw [htake_eq, hdrop_one, mul_one]
         have hu_split : u = rowsProd D ((List.finRange n).take rmax.val) * cyc n rmax.val (k - 1) := by
           have hu0 : u = rowsProd D ((List.finRange n).take rmax.val) * rowsProd D ((List.finRange n).drop rmax.val) := by
-            rw [← rowsProd_append, ← hsplit, ← readingOrder_prod_eq_rowsProd]
+            rw [← zz0p, ← hsplit, ← zz05]
             exact (Finset.mem_filter.mp hDpd).2.2.symm
           have hdrop : (List.finRange n).drop rmax.val = rmax :: (List.finRange n).drop M := by
             apply List.ext_getElem
@@ -6015,7 +5908,7 @@ private lemma pd_strip_last_row_km1 {n : ℕ} (u : Equiv.Perm (Fin n)) (rmax : F
               induction rs with
               | nil => rfl
               | cons x rest ih =>
-                rw [rowsProd_cons, ih (fun y hy => hrs y (by simp [hy])), mul_one]
+                rw [zz0d, ih (fun y hy => hrs y (by simp [hy])), mul_one]
                 have hx := hrs x (by simp)
                 have hf : (rowCells n x).filter (· ∈ D) = [] := by
                   rw [List.filter_eq_nil_iff]
@@ -6024,7 +5917,7 @@ private lemma pd_strip_last_row_km1 {n : ℕ} (u : Equiv.Perm (Fin n)) (rmax : F
                   intro hcD; have := hD_tail (x, j) hcD; dsimp at this; omega
                 simp [rowProd, hf]
             apply haux; intro x hx; rcases List.getElem_of_mem hx with ⟨idx, _, rfl⟩; simp
-          rw [hu0, hdrop, rowsProd_cons, hrest_one, mul_one, hprodR]
+          rw [hu0, hdrop, zz0d, hrest_one, mul_one, hprodR]
         rw [hu_split, mul_inv_cancel_right]
       change D' ∈ (pdSet (v * adjSwap (rmax.val + k - 1) ht_lt)).filter fun E => rowCounts E = m₀
       simp only [Finset.mem_filter, pdSet, Finset.mem_powerset]
@@ -6037,8 +5930,8 @@ private lemma pd_strip_last_row_km1 {n : ℕ} (u : Equiv.Perm (Fin n)) (rmax : F
       have h2r : rowCounts D₂ rmax = k - 1 := by
         have := congrFun (congrArg DFunLike.coe hD₂.2) rmax
         rw [Finsupp.add_apply, Finsupp.single_eq_same, hm₀r, zero_add] at this; exact this
-      have hm1 := (pd_last_row_eq_cyc rmax.isLt hD₁.1 htail_r).2.2.2
-      have hm2 := (pd_last_row_eq_cyc rmax.isLt hD₂.1 htail_r).2.2.2
+      have hm1 := (zz0v rmax.isLt hD₁.1 htail_r).2.2.2
+      have hm2 := (zz0v rmax.isLt hD₂.1 htail_r).2.2.2
       rw [hrm_eq, h1r] at hm1; rw [hrm_eq, h2r] at hm2
       ext ⟨i, j⟩
       by_cases hi : i = rmax
@@ -6083,40 +5976,40 @@ private lemma subcase_B1_cond2_d1 {n : ℕ} (hn0 : 0 < n)
     have hmem_Lv : (rmax.val, b.2 - 1) ∈ L_v := by
       rw [hLv_def]; simp only [List.mem_append, List.mem_map]; exact Or.inr ⟨b, hb_in, rfl⟩
     rcases List.append_of_mem hmem_Lv with ⟨pr, sf, hLv_sp⟩
-    have hnn_pr := (prod_elementary_props hn0 pr (fun x hx => hLv_bd x (by rw [hLv_sp]; simp [hx]))).1
-    have hnn_sf := (prod_elementary_props hn0 sf (fun x hx => hLv_bd x (by rw [hLv_sp]; simp [hx]))).1
-    obtain ⟨epr, hepr, _⟩ := (prod_elementary_props hn0 pr (fun x hx => hLv_bd x (by rw [hLv_sp]; simp [hx]))).2.2
-    obtain ⟨esf, hesf, _⟩ := (prod_elementary_props hn0 sf (fun x hx => hLv_bd x (by rw [hLv_sp]; simp [hx]))).2.2
-    obtain ⟨eb, heb_c, heb_p⟩ := elementary_exists_with_var (n := n) (m := rmax.val) (r := b.2 - 1)
+    have hnn_pr := (zz03 hn0 pr (fun x hx => hLv_bd x (by rw [hLv_sp]; simp [hx]))).1
+    have hnn_sf := (zz03 hn0 sf (fun x hx => hLv_bd x (by rw [hLv_sp]; simp [hx]))).1
+    obtain ⟨epr, hepr, _⟩ := (zz03 hn0 pr (fun x hx => hLv_bd x (by rw [hLv_sp]; simp [hx]))).2.2
+    obtain ⟨esf, hesf, _⟩ := (zz03 hn0 sf (fun x hx => hLv_bd x (by rw [hLv_sp]; simp [hx]))).2.2
+    obtain ⟨eb, heb_c, heb_p⟩ := zz0f (n := n) (m := rmax.val) (r := b.2 - 1)
       (by omega) (by omega) (by omega) pfin (by omega)
     have hpos_pr : 0 < ((pr.map fun x => elementary n x.1 x.2).prod).coeff epr :=
       lt_of_le_of_ne (hnn_pr epr) (Ne.symm (MvPolynomial.mem_support_iff.mp hepr))
     have hpos_sf : 0 < ((sf.map fun x => elementary n x.1 x.2).prod).coeff esf :=
       lt_of_le_of_ne (hnn_sf esf) (Ne.symm (MvPolynomial.mem_support_iff.mp hesf))
     have hpos_bs : 0 < (elementary n rmax.val (b.2 - 1) * (sf.map fun x => elementary n x.1 x.2).prod).coeff (eb + esf) := by
-      have h1 := coeff_mul_ge_mul (elementary_coeff_nonneg n rmax.val (b.2 - 1)) hnn_sf eb esf
+      have h1 := zz0e (zz04 n rmax.val (b.2 - 1)) hnn_sf eb esf
       rw [heb_c, one_mul] at h1; omega
     have hpos_all : 0 < (schubert v).coeff (epr + (eb + esf)) := by
       rw [hLv_prod, hLv_sp, List.map_append, List.map_cons, List.prod_append, List.prod_cons]
       exact lt_of_lt_of_le (mul_pos hpos_pr hpos_bs)
-        (coeff_mul_ge_mul hnn_pr (coeff_mul_nonneg (elementary_coeff_nonneg n rmax.val (b.2 - 1)) hnn_sf) epr (eb + esf))
-    rw [schubert_coeff] at hpos_all
+        (zz0e hnn_pr (zz1i (zz04 n rmax.val (b.2 - 1)) hnn_sf) epr (eb + esf))
+    rw [zz09] at hpos_all
     obtain ⟨D, hD⟩ := Finset.card_pos.mp (by omega : 0 < ((pdSet v).filter fun D => rowCounts D = epr + (eb + esf)).card)
     simp only [Finset.mem_filter] at hD
     have hD_p0 : rowCounts D pfin = 0 := by
-      rw [rowCounts_apply, Finset.card_eq_zero]; ext c
+      rw [zz0k, Finset.card_eq_zero]; ext c
       simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
-      intro hcD hcr; have := pd_tail_empty hD.1 hv_tail_p c hcD; rw [hcr] at this; omega
+      intro hcD hcr; have := zz0z hD.1 hv_tail_p c hcD; rw [hcr] at this; omega
     have hvalp := congrFun (congrArg DFunLike.coe hD.2) pfin
     simp only [Finsupp.add_apply, heb_p] at hvalp; omega
   have hLv_eq : L_v = L_lt := by rw [hLv_def, hLgt_empty]; simp
   have hLlt_len : L_lt.length = rc v := by
     rw [← hLv_eq]; exact rc_eq_length_of_avoidsFour hn0 hav_v hLv_bd hLv_prod
   have hL_len_eq : L.length = L_lt.length + L_M.length := by
-    have := list_length_filter_add_not (fun a => decide (a.1 = rmax.val + 1)) L
+    have := zz1b (fun a => decide (a.1 = rmax.val + 1)) L
     rw [← hLM_def, ← hLlt_def] at this; omega
   have hrc_ge : rc v + 1 ≤ rc u := by
-    obtain ⟨e₀, he₀_supp, he₀_0⟩ := (prod_elementary_props hn0 L hLbd).2.2
+    obtain ⟨e₀, he₀_supp, he₀_0⟩ := (zz03 hn0 L hLbd).2.2
     rw [← hLprod] at he₀_supp
     have := deg0_schubert_le_rc hn0 u he₀_supp
     omega
@@ -6137,11 +6030,11 @@ private lemma subcase_B1_cond2_d1 {n : ℕ} (hn0 : 0 < n)
     let Su := (Finset.univ : Finset (Fin n)).filter fun q => ∃ t : Fin n, t < q ∧ u q < u t
     let Sv := (Finset.univ : Finset (Fin n)).filter fun q => ∃ t : Fin n, t < q ∧ v q < v t
     have hs_rmax : adjSwap rmax.val hMn rmax = ⟨M, hMn⟩ :=
-      Fin.ext (congrArg Fin.val (adjSwap_apply_left (n := n) rmax.val hMn))
+      Fin.ext (congrArg Fin.val (zz02 (n := n) rmax.val hMn))
     have hs_M : adjSwap rmax.val hMn ⟨M, hMn⟩ = rmax :=
-      Fin.ext (congrArg Fin.val (adjSwap_apply_right (n := n) rmax.val hMn))
+      Fin.ext (congrArg Fin.val (zz01 (n := n) rmax.val hMn))
     have hs_ne : ∀ q : Fin n, q.val ≠ rmax.val → q.val ≠ M → adjSwap rmax.val hMn q = q :=
-      fun q h1 h2 => adjSwap_apply_of_ne rmax.val hMn h1 h2
+      fun q h1 h2 => zz00 rmax.val hMn h1 h2
     have hsame_other : ∀ q : Fin n, q ≠ rmax → q ≠ ⟨M, hMn⟩ → (q ∈ Su ↔ q ∈ Sv) := by
       intro q hq1 hq2
       have hq1' : q.val ≠ rmax.val := fun h => hq1 (Fin.ext h)
@@ -6162,7 +6055,7 @@ private lemma subcase_B1_cond2_d1 {n : ℕ} (hn0 : 0 < n)
             · rw [show t = ⟨M, hMn⟩ from Fin.ext h2, hs_M]; omega
             · rw [hs_ne t h1 h2]; exact htq
         · rintro ⟨t, htq, hlt⟩
-          refine ⟨adjSwap rmax.val hMn t, Fin.lt_def.mpr ?_, by rw [adjSwap_apply_self]; exact hlt⟩
+          refine ⟨adjSwap rmax.val hMn t, Fin.lt_def.mpr ?_, by rw [zz0q]; exact hlt⟩
           by_cases h1 : t.val = rmax.val
           · rw [show t = rmax from Fin.ext h1, hs_rmax]; dsimp; omega
           · by_cases h2 : t.val = M
@@ -6288,7 +6181,7 @@ private lemma subcase_B2a_contradiction {n : ℕ} (hn0 : 0 < n)
     have hupper : (schubert u).coeff (m₀ + Finsupp.single rmax (k - 1)) ≤ 1 := by
       have h0r : m₀ rmax = 0 := by
         have hne : pfin ≠ rmax := fun h => by have := congrArg Fin.val h; omega
-        simp only [m₀, Finsupp.add_apply, lehmerFinsupp_apply, hv_leh_tail rmax le_rfl, zero_add,
+        simp only [m₀, Finsupp.add_apply, zz0a, hv_leh_tail rmax le_rfl, zero_add,
           Finsupp.single_apply, if_neg hne]
       have h1 := pd_strip_last_row_km1 u rmax htail_r hk2 hrk_lt m₀ h0r
       dsimp only at h1; rw [← hv_def] at h1
@@ -6302,9 +6195,9 @@ private lemma subcase_B2a_contradiction {n : ℕ} (hn0 : 0 < n)
           lehmerFinsupp v + (Finsupp.single pfin 1 + Finsupp.single rmax (k - 1)) := by
         simp [m₀, add_assoc]
       rw [hadd]
-      have hge := coeff_mul_ge_mul (schubert_coeff_nonneg v) (pow_e1_coeff_nonneg n M k)
+      have hge := zz0e (zz0y v) (zz18 n M k)
         (lehmerFinsupp v) (Finsupp.single pfin 1 + Finsupp.single rmax (k - 1))
-      rw [schubert_coeff_lehmer, one_mul] at hge
+      rw [zz0n, one_mul] at hge
       have hpow := pow_e1_coeff_step_ge (n := n) (M := M) (a := pfin) (b := rmax)
         (fun h => by have := congrArg Fin.val h; omega) (by omega) (by omega) k (by omega)
       omega
@@ -6319,7 +6212,7 @@ private lemma subcase_B2a_contradiction {n : ℕ} (hn0 : 0 < n)
         have hq1_v : lehmer v q1 = 1 := hmid_v q1 (by dsimp [q1]; omega) (by dsimp [q1]; omega)
         have h2 := hvc2 i pfin q1 hi_lt (Fin.lt_def.mpr (by dsimp [q1]; omega)) (by omega) (by omega)
         dsimp [q1] at h2; omega
-    rcases perm_block_split_of_lehmer (p := p) (M := rmax.val) (by omega) rmax.isLt v hpref_v hmid_v hv_leh_tail with
+    rcases zz12 (p := p) (M := rmax.val) (by omega) rmax.isLt v hpref_v hmid_v hv_leh_tail with
       ⟨hv_le, hu0_fix, _, _, _⟩
     set u₀ := v * cyc n (p + 1) (rmax.val - 1 - p)
     have hv_apply : ∀ x : Fin n, (v x).val =
@@ -6330,7 +6223,7 @@ private lemma subcase_B2a_contradiction {n : ℕ} (hn0 : 0 < n)
       intro x
       have hv_eq : v = u₀ * (cyc n (p + 1) (rmax.val - 1 - p))⁻¹ := by simp [u₀]
       rw [hv_eq, Equiv.Perm.mul_apply]
-      have hc := cyc_inv_apply (n := n) (r := p + 1) (t := rmax.val - 1 - p) (by omega) x
+      have hc := zz0s (n := n) (r := p + 1) (t := rmax.val - 1 - p) (by omega) x
       have hpd : p + 1 + (rmax.val - 1 - p) = rmax.val := by omega
       rw [hpd] at hc
       by_cases h1 : x.val ≤ p
@@ -6442,9 +6335,9 @@ private lemma subcase_B2a_contradiction {n : ℕ} (hn0 : 0 < n)
     have hLlt_len : L_lt.length = rc v := by
       rw [← hLv_eq]; exact rc_eq_length_of_avoidsFour hn0 hav_v hLv_bd hLv_prod
     have hL_len_eq : L.length = L_lt.length + L_M.length := by
-      have := list_length_filter_add_not (fun a => decide (a.1 = rmax.val + 1)) L
+      have := zz1b (fun a => decide (a.1 = rmax.val + 1)) L
       rw [← hLM_def, ← hLlt_def] at this; omega
-    obtain ⟨e₀, he₀_supp, he₀_0⟩ := (prod_elementary_props hn0 L hLbd).2.2
+    obtain ⟨e₀, he₀_supp, he₀_0⟩ := (zz03 hn0 L hLbd).2.2
     rw [← hLprod] at he₀_supp
     have hrc_ge := deg0_schubert_le_rc hn0 u he₀_supp
     omega
@@ -6492,11 +6385,11 @@ private lemma subcase_B2b_contradiction {n : ℕ} (hn0 : 0 < n)
   have hb_hi : b.2 < M := hLM_lt b hbM
   let r₁ := b.2
   have hL_eq1_len : L_eq1.length = k - 1 := by
-    have := list_length_filter_add_not (fun a => decide (2 ≤ a.2)) L_M
+    have := zz1b (fun a => decide (2 ≤ a.2)) L_M
     rw [← hLgt_def, ← hLeq1_def] at this; omega
   have hLM_prod_eq : (L_M.map fun a => elementary n a.1 a.2).prod =
       elementary n M r₁ * (elementary n M 1) ^ (k - 1) := by
-    rw [list_prod_filter_split (fun a => decide (2 ≤ a.2)) (fun a => elementary n a.1 a.2) L_M,
+    rw [zz1j (fun a => decide (2 ≤ a.2)) (fun a => elementary n a.1 a.2) L_M,
         ← hLgt_def, ← hLeq1_def]
     have h1 : (L_gt.map fun a => elementary n a.1 a.2).prod = elementary n M r₁ := by
       rw [hb_eq]; simp [hb_1, r₁]
@@ -6528,11 +6421,11 @@ private lemma subcase_B2b_contradiction {n : ℕ} (hn0 : 0 < n)
       have hq1_v : lehmer v q1 = 1 := hmid_v q1 (by dsimp [q1]; omega) (by dsimp [q1]; omega)
       have h2 := hvc2 i pfin q1 hi_lt (Fin.lt_def.mpr (by dsimp [q1]; omega)) (by omega) (by omega)
       dsimp [q1] at h2; omega
-  rcases perm_block_split_of_lehmer (p := p) (M := rmax.val) (by omega) rmax.isLt v hpref_v hmid_v hv_leh_tail with
+  rcases zz12 (p := p) (M := rmax.val) (by omega) rmax.isLt v hpref_v hmid_v hv_leh_tail with
     ⟨_, hu0_fix, hu0_leh_pref, hu0_leh_tail, _⟩
   set u₀ := v * cyc n (p + 1) (rmax.val - 1 - p)
   have hsch_v_d : schubert v = schubert u₀ * elementary n rmax.val (d - 1) := by
-    have h1 := schubert_block_sum (inversions u₀ + (rmax.val - 1 - p)) rmax.val u₀
+    have h1 := zz1e (inversions u₀ + (rmax.val - 1 - p)) rmax.val u₀
       (by omega) rmax.isLt hu0_fix rfl
     have hvu : u₀ * (cyc n (p + 1) (rmax.val - 1 - p))⁻¹ = v := by simp [u₀]
     have hd_eq : rmax.val - 1 - p = d - 1 := by omega
@@ -6557,10 +6450,10 @@ private lemma subcase_B2b_contradiction {n : ℕ} (hn0 : 0 < n)
       exact (mul_eq_zero.mp hsp).resolve_left hne0
     rw [heval_r1, mul_zero] at heq_eval
     have heval_u0_pos : 0 < MvPolynomial.eval val (schubert u₀) := by
-      rw [schubert_eq_sum_pdSet, map_sum]
+      rw [zz13, map_sum]
       have hterm_pos : ∀ D ∈ pdSet u₀, 0 < MvPolynomial.eval val (MvPolynomial.monomial (rowCounts D) (1 : ℤ)) := by
         intro D hD
-        rw [← prod_X_eq_monomial_rowCounts, map_prod]
+        rw [← zz15, map_prod]
         refine Finset.prod_pos fun c hc => ?_
         rw [MvPolynomial.eval_X]
         have hlt_rm1 : c.1.val < rmax.val - 1 := by
@@ -6569,11 +6462,11 @@ private lemma subcase_B2b_contradiction {n : ℕ} (hn0 : 0 < n)
             by_cases hjp' : j.val = p
             · rw [show j = pfin from Fin.ext hjp', hu0_leh_pref pfin le_rfl, hp0_v]
             · exact hu0_leh_tail j (by omega)
-          have := pd_tail_empty hD hu0_p0 c hc; omega
+          have := zz0z hD hu0_p0 c hc; omega
         simp only [val, if_pos hlt_rm1]; omega
       have hne : (pdSet u₀).Nonempty := by
-        have h1 := schubert_coeff_lehmer u₀
-        rw [schubert_coeff] at h1
+        have h1 := zz0n u₀
+        rw [zz09] at h1
         obtain ⟨D, hD⟩ := Finset.card_pos.mp (by omega : 0 < ((pdSet u₀).filter fun D => rowCounts D = lehmerFinsupp u₀).card)
         exact ⟨D, (Finset.mem_filter.mp hD).1⟩
       exact Finset.sum_pos hterm_pos hne
@@ -6595,7 +6488,7 @@ private lemma subcase_B2b_contradiction {n : ℕ} (hn0 : 0 < n)
     rw [Nat.cast_sub (by omega)] at hdiff0; omega
   have hed_ne0 : elementary n rmax.val (d - 1) ≠ 0 := by
     intro h0
-    obtain ⟨e, he_c, _⟩ := elementary_exists_with_var (n := n) (m := rmax.val) (r := d - 1)
+    obtain ⟨e, he_c, _⟩ := zz0f (n := n) (m := rmax.val) (r := d - 1)
       (by omega) (by omega) (by omega) ⟨0, hn0⟩ (by dsimp; omega)
     have h1 := congrArg (fun p : Poly n => p.coeff e) h0
     rw [he_c, MvPolynomial.coeff_zero] at h1; omega
@@ -6616,8 +6509,8 @@ private lemma subcase_B2b_contradiction {n : ℕ} (hn0 : 0 < n)
     rw [hbij, Finset.card_range]
   let m₀ := lehmerFinsupp u₀ + setExp A
   have hm₀_r : m₀ rmax = 0 := by
-    simp only [m₀, Finsupp.add_apply, lehmerFinsupp_apply, hu0_leh_tail rmax (by omega),
-      zero_add, setExp_apply, A, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [m₀, Finsupp.add_apply, zz0a, hu0_leh_tail rmax (by omega),
+      zero_add, zz0r, A, Finset.mem_filter, Finset.mem_univ, true_and]
     rw [if_neg (by omega)]
   have hupper : (schubert u).coeff (m₀ + Finsupp.single rmax (k - 1)) ≤ (d : ℤ) := by
     have h1 := pd_strip_last_row_km1 u rmax htail_r hk2 hrk_lt m₀ hm₀_r
@@ -6640,7 +6533,7 @@ private lemma subcase_B2b_contradiction {n : ℕ} (hn0 : 0 < n)
       intro hm
       rcases Finset.mem_image.mp hm with ⟨q, hqA, heq⟩
       have h1 := congrFun (congrArg DFunLike.coe (Prod.mk.inj heq).1) rmax
-      simp only [setExp_apply, if_pos (Finset.mem_insert_self rmax _), if_neg hrmax_notA] at h1
+      simp only [zz0r, if_pos (Finset.mem_insert_self rmax _), if_neg hrmax_notA] at h1
       omega
     have hfq_inj : Set.InjOn fq (A : Set (Fin n)) := by
       intro q₁ hq₁ q₂ hq₂ heq
@@ -6660,7 +6553,7 @@ private lemma subcase_B2b_contradiction {n : ℕ} (hn0 : 0 < n)
       · rfl
       · have hqr : q ≠ rmax := fun h => hrmax_notA (h ▸ hqA)
         ext i
-        simp only [fq, Finsupp.add_apply, setExp_apply, Finsupp.single_apply, Finset.mem_insert,
+        simp only [fq, Finsupp.add_apply, zz0r, Finsupp.single_apply, Finset.mem_insert,
           Finset.mem_erase]
         by_cases hir : i = rmax
         · rw [hir]; simp [hrmax_notA, hqr]; omega
@@ -6670,13 +6563,13 @@ private lemma subcase_B2b_contradiction {n : ℕ} (hn0 : 0 < n)
             have hne2 : rmax ≠ i := Ne.symm hir
             simp [hir, hiq, hne1, hne2]
     have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub fun x _ _ =>
-      mul_nonneg (elementary_coeff_nonneg n M d x.1) (pow_e1_coeff_nonneg n M (k - 1) x.2)
+      mul_nonneg (zz04 n M d x.1) (zz18 n M (k - 1) x.2)
     rw [Finset.sum_insert hT0_not, Finset.sum_image (fun a ha b hb h => hfq_inj ha hb h)] at hle
     have hT0_ge : 1 ≤ (elementary n M d).coeff T0.1 * ((elementary n M 1) ^ (k - 1)).coeff T0.2 := by
       have hAmem : A ∈ ((Finset.univ : Finset (Fin n)).filter fun i => i.val < M).powersetCard d := by
         rw [Finset.mem_powersetCard]; exact ⟨fun x hx => by simp [A] at hx ⊢; omega, hA_card⟩
       dsimp only [T0]
-      rw [elementary_coeff, if_pos ⟨A, hAmem, rfl⟩, one_mul]
+      rw [zz0t, if_pos ⟨A, hAmem, rfl⟩, one_mul]
       exact pow_e1_coeff_single (by omega) (k - 1)
     have hfq_ge : ∀ q ∈ A, (1 : ℤ) ≤ (elementary n M d).coeff (fq q).1 * ((elementary n M 1) ^ (k - 1)).coeff (fq q).2 := by
       intro q hqA
@@ -6691,7 +6584,7 @@ private lemma subcase_B2b_contradiction {n : ℕ} (hn0 : 0 < n)
           · have := Finset.mem_of_mem_erase hx'; simp [A] at this ⊢; omega
         · rw [Finset.card_insert_of_notMem hrmax_not, Finset.card_erase_of_mem hqA, hA_card]; omega
       dsimp only [fq]
-      rw [elementary_coeff, if_pos ⟨insert rmax (A.erase q), hAq_mem, rfl⟩, one_mul]
+      rw [zz0t, if_pos ⟨insert rmax (A.erase q), hAq_mem, rfl⟩, one_mul]
       have hqM : q.val < M := by simp [A] at hqA; omega
       have hpow := pow_e1_coeff_step_ge (n := n) (M := M) (a := q) (b := rmax)
         hqr hqM (by omega) (k - 1) (by omega)
@@ -6708,16 +6601,16 @@ private lemma subcase_B2b_contradiction {n : ℕ} (hn0 : 0 < n)
     have hadd : m₀ + Finsupp.single rmax (k - 1) = lehmerFinsupp u₀ + (setExp A + Finsupp.single rmax (k - 1)) := by
       simp [m₀, add_assoc]
     rw [hadd]
-    have hge := coeff_mul_ge_mul (schubert_coeff_nonneg u₀)
-      (coeff_mul_nonneg (elementary_coeff_nonneg n M d) (pow_e1_coeff_nonneg n M (k - 1)))
+    have hge := zz0e (zz0y u₀)
+      (zz1i (zz04 n M d) (zz18 n M (k - 1)))
       (lehmerFinsupp u₀) (setExp A + Finsupp.single rmax (k - 1))
-    rw [schubert_coeff_lehmer, one_mul] at hge
+    rw [zz0n, one_mul] at hge
     omega
   omega
 
-/-! ### Direction 2 (`factorsElementary_implies_avoidsFour`) and Main Theorem -/
+/-! ### Direction 2 (`zz16`) and Main Theorem -/
 
-private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fin n))
+private lemma zz16 {n : ℕ} (w : Equiv.Perm (Fin n))
     (hf : FactorsElementary (schubert w)) : AvoidsFour w := by
   have haux : ∀ N : ℕ, ∀ u : Equiv.Perm (Fin n),
       inversions u = N → FactorsElementary (schubert u) → AvoidsFour u := by
@@ -6726,9 +6619,9 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
     | h N ih =>
       intro u hN ⟨L, hLbd, hLprod⟩
       by_cases h0 : N = 0
-      · have hu1 : u = 1 := (inversions_eq_zero_iff u).mp (by omega)
+      · have hu1 : u = 1 := (zz06 u).mp (by omega)
         subst hu1
-        rw [avoidsFour_iff_cond1_cond2]
+        rw [zz0i]
         have hl0 : ∀ i : Fin n, lehmer (1 : Equiv.Perm (Fin n)) i = 0 := by
           intro i; unfold lehmer; rw [Finset.card_eq_zero]; ext j
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false, not_and]
@@ -6738,7 +6631,7 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
         have hPos_ne : Pos.Nonempty := by
           by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
           have hsum0 : inversions u = 0 := by
-            rw [inversions_eq_sum_lehmer]
+            rw [zz08]
             refine Finset.sum_eq_zero fun i _ => ?_
             by_contra hne; have : i ∈ Pos := by simp [Pos]; omega
             rw [hemp] at this; exact Finset.notMem_empty _ this
@@ -6760,30 +6653,30 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
           have hMa : M < a.1 := by omega
           have habd := hLbd a haL
           rcases List.append_of_mem haL with ⟨pref, suff, rfl⟩
-          have hnn_pref := (prod_elementary_props hn0 pref (fun x hx => hLbd x (by simp [hx]))).1
-          have hnn_suff := (prod_elementary_props hn0 suff (fun x hx => hLbd x (by simp [hx]))).1
-          obtain ⟨ep, hep_supp, _⟩ := (prod_elementary_props hn0 pref (fun x hx => hLbd x (by simp [hx]))).2.2
-          obtain ⟨es, hes_supp, _⟩ := (prod_elementary_props hn0 suff (fun x hx => hLbd x (by simp [hx]))).2.2
-          obtain ⟨ea, hea_c, hea_M⟩ := elementary_exists_with_var habd.2.2 habd.1 habd.2.1 ⟨M, hMn⟩ (by dsimp; omega)
+          have hnn_pref := (zz03 hn0 pref (fun x hx => hLbd x (by simp [hx]))).1
+          have hnn_suff := (zz03 hn0 suff (fun x hx => hLbd x (by simp [hx]))).1
+          obtain ⟨ep, hep_supp, _⟩ := (zz03 hn0 pref (fun x hx => hLbd x (by simp [hx]))).2.2
+          obtain ⟨es, hes_supp, _⟩ := (zz03 hn0 suff (fun x hx => hLbd x (by simp [hx]))).2.2
+          obtain ⟨ea, hea_c, hea_M⟩ := zz0f habd.2.2 habd.1 habd.2.1 ⟨M, hMn⟩ (by dsimp; omega)
           have hpos_p : 0 < ((pref.map fun x => elementary n x.1 x.2).prod).coeff ep :=
             lt_of_le_of_ne (hnn_pref ep) (Ne.symm (MvPolynomial.mem_support_iff.mp hep_supp))
           have hpos_s : 0 < ((suff.map fun x => elementary n x.1 x.2).prod).coeff es :=
             lt_of_le_of_ne (hnn_suff es) (Ne.symm (MvPolynomial.mem_support_iff.mp hes_supp))
           have hpos_as : 0 < (elementary n a.1 a.2 * (suff.map fun x => elementary n x.1 x.2).prod).coeff (ea + es) := by
-            have h1 := coeff_mul_ge_mul (elementary_coeff_nonneg n a.1 a.2) hnn_suff ea es
+            have h1 := zz0e (zz04 n a.1 a.2) hnn_suff ea es
             rw [hea_c, one_mul] at h1; omega
           have hpos_all : 0 < (schubert u).coeff (ep + (ea + es)) := by
             rw [hLprod, List.map_append, List.map_cons, List.prod_append, List.prod_cons]
-            have h1 := coeff_mul_ge_mul hnn_pref
-              (coeff_mul_nonneg (elementary_coeff_nonneg n a.1 a.2) hnn_suff) ep (ea + es)
+            have h1 := zz0e hnn_pref
+              (zz1i (zz04 n a.1 a.2) hnn_suff) ep (ea + es)
             exact lt_of_lt_of_le (mul_pos hpos_p hpos_as) h1
-          rw [schubert_coeff] at hpos_all
+          rw [zz09] at hpos_all
           obtain ⟨D, hD⟩ := Finset.card_pos.mp (by omega : 0 < ((pdSet u).filter fun D => rowCounts D = ep + (ea + es)).card)
           simp only [Finset.mem_filter] at hD
           have hD_M0 : rowCounts D ⟨M, hMn⟩ = 0 := by
-            rw [rowCounts_apply, Finset.card_eq_zero]; ext c
+            rw [zz0k, Finset.card_eq_zero]; ext c
             simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
-            intro hcD hcr; have := pd_tail_empty hD.1 htail c hcD; rw [hcr] at this; dsimp at this; omega
+            intro hcD hcr; have := zz0z hD.1 htail c hcD; rw [hcr] at this; dsimp at this; omega
           have hvalM := congrFun (congrArg DFunLike.coe hD.2) ⟨M, hMn⟩
           simp only [Finsupp.add_apply, hea_M] at hvalM; omega
         let L_M := L.filter fun a => decide (a.1 = M)
@@ -6796,17 +6689,17 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
           intro a ha; simp only [L_lt, List.mem_filter, Bool.not_eq_true', decide_eq_false_iff_not] at ha
           have h1 := hL_le_M a ha.1; have h2 := hLbd a ha.1; omega
         have hprod_split : schubert u = Q * (L_M.map fun a => elementary n a.1 a.2).prod := by
-          rw [hLprod, list_prod_filter_split (fun a => decide (a.1 = M)) (fun a => elementary n a.1 a.2) L, mul_comm]
+          rw [hLprod, zz1j (fun a => decide (a.1 = M)) (fun a => elementary n a.1 a.2) L, mul_comm]
         have hQ_r0 : ∀ e ∈ Q.support, e rmax = 0 :=
           support_prod_coord_zero L_lt (fun a ha => (hLlt_spec a ha).1)
         let k := lehmer u rmax
         have hLM_len : L_M.length = k := by
           have hle1 : k ≤ L_M.length := by
             have hsupp : lehmerFinsupp u ∈ (schubert u).support := by
-              rw [MvPolynomial.mem_support_iff, schubert_coeff_lehmer]; omega
+              rw [MvPolynomial.mem_support_iff, zz0n]; omega
             rw [hprod_split] at hsupp
             have := support_prod_coord_le Q hQ_r0 L_M (lehmerFinsupp u) hsupp
-            rwa [lehmerFinsupp_apply] at this
+            rwa [zz0a] at this
           have hle2 : L_M.length ≤ k := by
             have haux_deg : ∀ (ls : List (ℕ × ℕ)), (∀ a ∈ ls, a.1 = M ∧ 1 ≤ a.2 ∧ a.2 ≤ M) →
                 ∃ e ∈ ((ls.map fun a => elementary n a.1 a.2).prod).support, e rmax = ls.length := by
@@ -6817,31 +6710,31 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
                 intro hls
                 have ha := hls a (by simp)
                 obtain ⟨e₂, he₂_supp, he₂_r⟩ := ih (fun x hx => hls x (by simp [hx]))
-                obtain ⟨e₁, he₁_c, he₁_r⟩ := elementary_exists_with_var (n := n) (m := a.1) (r := a.2)
+                obtain ⟨e₁, he₁_c, he₁_r⟩ := zz0f (n := n) (m := a.1) (r := a.2)
                   (by omega) ha.2.1 (by omega) rmax (by omega)
-                have hnn2 := (prod_elementary_props hn0 rest (fun x hx => by have := hls x (by simp [hx]); omega)).1
+                have hnn2 := (zz03 hn0 rest (fun x hx => by have := hls x (by simp [hx]); omega)).1
                 refine ⟨e₁ + e₂, ?_, ?_⟩
                 · rw [List.map_cons, List.prod_cons, MvPolynomial.mem_support_iff]
                   have hpos2 : 0 < ((rest.map fun x => elementary n x.1 x.2).prod).coeff e₂ :=
                     lt_of_le_of_ne (hnn2 e₂) (Ne.symm (MvPolynomial.mem_support_iff.mp he₂_supp))
-                  have hge := coeff_mul_ge_mul (elementary_coeff_nonneg n a.1 a.2) hnn2 e₁ e₂
+                  have hge := zz0e (zz04 n a.1 a.2) hnn2 e₁ e₂
                   rw [he₁_c, one_mul] at hge
                   exact ne_of_gt (lt_of_lt_of_le hpos2 hge)
                 · rw [Finsupp.add_apply, he₁_r, he₂_r, List.length_cons]; omega
-            obtain ⟨eQ, heQ_supp, _⟩ := (prod_elementary_props hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).2.2
+            obtain ⟨eQ, heQ_supp, _⟩ := (zz03 hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).2.2
             obtain ⟨eM, heM_supp, heM_r⟩ := haux_deg L_M hLM_spec
-            have hnnQ := (prod_elementary_props hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).1
-            have hnnM := (prod_elementary_props hn0 L_M (fun a ha => by have := hLM_spec a ha; omega)).1
+            have hnnQ := (zz03 hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).1
+            have hnnM := (zz03 hn0 L_M (fun a ha => by have := hLM_spec a ha; omega)).1
             have hposQ : 0 < Q.coeff eQ := lt_of_le_of_ne (hnnQ eQ) (Ne.symm (MvPolynomial.mem_support_iff.mp heQ_supp))
             have hposM : 0 < ((L_M.map fun a => elementary n a.1 a.2).prod).coeff eM :=
               lt_of_le_of_ne (hnnM eM) (Ne.symm (MvPolynomial.mem_support_iff.mp heM_supp))
             have hpos_sum : 0 < (schubert u).coeff (eQ + eM) := by
               rw [hprod_split]
-              exact lt_of_lt_of_le (mul_pos hposQ hposM) (coeff_mul_ge_mul hnnQ hnnM eQ eM)
-            rw [schubert_coeff] at hpos_sum
+              exact lt_of_lt_of_le (mul_pos hposQ hposM) (zz0e hnnQ hnnM eQ eM)
+            rw [zz09] at hpos_sum
             obtain ⟨D, hD⟩ := Finset.card_pos.mp (by omega : 0 < ((pdSet u).filter fun D => rowCounts D = eQ + eM).card)
             simp only [Finset.mem_filter] at hD
-            have hrc_le := (pd_last_row_eq_cyc rmax.isLt hD.1 htail_r).2.2.1
+            have hrc_le := (zz0v rmax.isLt hD.1 htail_r).2.2.1
             have hval := congrFun (congrArg DFunLike.coe hD.2) rmax
             rw [Finsupp.add_apply, hQ_r0 eQ heQ_supp, zero_add, heM_r] at hval
             have hrmeq : (⟨rmax.val, rmax.isLt⟩ : Fin n) = rmax := Fin.eta rmax rmax.isLt
@@ -6863,33 +6756,33 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
             ring
           have hall_pos : ∀ i : Fin n, i.val < M → 1 ≤ lehmer u i := by
             have hsupp : lehmerFinsupp u ∈ (elementary n M M * (L'.map fun a => elementary n a.1 a.2).prod).support := by
-              rw [← hdiv, MvPolynomial.mem_support_iff, schubert_coeff_lehmer]; omega
+              rw [← hdiv, MvPolynomial.mem_support_iff, zz0n]; omega
             rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_mul] at hsupp
             obtain ⟨⟨e₁, e₂⟩, hsum, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hsupp
             rw [Finset.mem_antidiagonal] at hsum; dsimp only at hsum
             have he1_supp : e₁ ∈ (elementary n M M).support :=
               MvPolynomial.mem_support_iff.mpr (left_ne_zero_of_mul hne)
             have he1_eq : e₁ = setExp ((Finset.univ : Finset (Fin n)).filter fun i => i.val < M) := by
-              rw [elementary_self (by omega), prod_X_set_eq_monomial, MvPolynomial.mem_support_iff,
+              rw [elementary_self (by omega), zz19, MvPolynomial.mem_support_iff,
                   MvPolynomial.coeff_monomial] at he1_supp
               by_contra hne'; rw [if_neg (Ne.symm hne')] at he1_supp; exact he1_supp rfl
             intro i hiM
             have hval := congrFun (congrArg DFunLike.coe hsum) i
-            rw [Finsupp.add_apply, lehmerFinsupp_apply, he1_eq, setExp_apply, if_pos (by simp [hiM])] at hval
+            rw [Finsupp.add_apply, zz0a, he1_eq, zz0r, if_pos (by simp [hiM])] at hval
             omega
-          rcases schubert_shift_monomial hM0 hMn u hall_pos htail with ⟨hv_pref, hv_tail, hv_inv, hpoly⟩
+          rcases zz10 hM0 hMn u hall_pos htail with ⟨hv_pref, hv_tail, hv_inv, hpoly⟩
           set v := cyc n 0 (n - 1) * (u * cyc n 0 M) * (cyc n 0 (n - 1))⁻¹
           have heMM_ne0 : elementary n M M ≠ 0 := by
             intro h0
             have h1 := congrArg (fun p : Poly n => p.coeff (setExp ((Finset.univ : Finset (Fin n)).filter fun i => i.val < M))) h0
-            rw [elementary_self (by omega), prod_X_set_eq_monomial, MvPolynomial.coeff_monomial,
+            rw [elementary_self (by omega), zz19, MvPolynomial.coeff_monomial,
                 if_pos rfl, MvPolynomial.coeff_zero] at h1
             omega
           have hv_eq : schubert v = (L'.map fun a => elementary n a.1 a.2).prod :=
             mul_left_cancel₀ heMM_ne0 (by rw [← hpoly, hdiv])
           have hav_v : AvoidsFour v := ih (inversions v) (by omega) v rfl ⟨L', hL'_bd, hv_eq⟩
-          rcases (avoidsFour_iff_cond1_cond2 v).mp hav_v with ⟨hvc1, hvc2⟩
-          rw [avoidsFour_iff_cond1_cond2]
+          rcases (zz0i v).mp hav_v with ⟨hvc1, hvc2⟩
+          rw [zz0i]
           refine ⟨?_, ?_⟩
           · intro i j hij
             by_cases hjM : j.val < M
@@ -6906,7 +6799,7 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
           have hLM_lt : ∀ a ∈ L_M, a.2 < M := fun a ha =>
             lt_of_le_of_ne (hLM_spec a ha).2.2 (hcaseA a ha)
           let v := u * (cyc n rmax.val k)⁻¹
-          have hv_spec := lehmer_mul_cyc_inv rmax.isLt u htail_r
+          have hv_spec := zz1k rmax.isLt u htail_r
           have hrm_eq : (⟨rmax.val, rmax.isLt⟩ : Fin n) = rmax := Fin.eta rmax rmax.isLt
           have hrk_lt : rmax.val + k < n := by simpa [k, hrm_eq] using hv_spec.1
           have hv_leh_pref : ∀ i : Fin n, i.val < rmax.val → lehmer v i = lehmer u i := by
@@ -6925,13 +6818,13 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
               rw [← h1, h2]
             · have hlhs : (schubert v).coeff e = 0 := by
                 by_contra hne
-                rw [schubert_coeff] at hne
+                rw [zz09] at hne
                 obtain ⟨D, hD⟩ := Finset.card_pos.mp (by omega : 0 < ((pdSet v).filter fun D => rowCounts D = e).card)
                 simp only [Finset.mem_filter] at hD
                 have h0 : rowCounts D rmax = 0 := by
-                  rw [rowCounts_apply, Finset.card_eq_zero]; ext c
+                  rw [zz0k, Finset.card_eq_zero]; ext c
                   simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
-                  intro hcD hcr; have := pd_tail_empty hD.1 hv_leh_tail c hcD; rw [hcr] at this; omega
+                  intro hcD hcr; have := zz0z hD.1 hv_leh_tail c hcD; rw [hcr] at this; omega
                 rw [hD.2] at h0; exact her h0
               have hrhs : (Q * (L_M.map fun a => elementary n rmax.val (a.2 - 1)).prod).coeff e = 0 := by
                 by_contra hne
@@ -6954,7 +6847,7 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
           let L_eq1 := L_M.filter fun a => !decide (2 ≤ a.2)
           have hLM_gt_prod : (L_M.map fun a => elementary n rmax.val (a.2 - 1)).prod =
               (L_gt.map fun a => elementary n rmax.val (a.2 - 1)).prod := by
-            rw [list_prod_filter_split (fun a => decide (2 ≤ a.2)) (fun a => elementary n rmax.val (a.2 - 1)) L_M]
+            rw [zz1j (fun a => decide (2 ≤ a.2)) (fun a => elementary n rmax.val (a.2 - 1)) L_M]
             have hones : ((L_eq1.map fun a => elementary n rmax.val (a.2 - 1)).prod) = 1 := by
               refine List.prod_eq_one fun p hp => ?_
               rcases List.mem_map.mp hp with ⟨a, ha, rfl⟩
@@ -6976,7 +6869,7 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
           have hLv_prod : schubert v = (L_v.map fun a => elementary n a.1 a.2).prod := by
             rw [hsch_v_gt, List.map_append, List.prod_append, List.map_map]; rfl
           have hav_v : AvoidsFour v := ih (inversions v) (by omega) v rfl ⟨L_v, hLv_bd, hLv_prod⟩
-          rcases (avoidsFour_iff_cond1_cond2 v).mp hav_v with ⟨hvc1, hvc2⟩
+          rcases (zz0i v).mp hav_v with ⟨hvc1, hvc2⟩
           have hex_zero : ∃ i : Fin n, i.val < rmax.val ∧ lehmer u i = 0 := by
             by_contra hall_pos
             push Not at hall_pos
@@ -6986,7 +6879,7 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
               · have := hall_pos i hir; omega
               · have : i = rmax := Fin.ext (by omega)
                 rw [this]; exact hrmax_pos
-            rcases schubert_shift_monomial hM0 hMn u hposM htail with ⟨_, _, _, hpolyM⟩
+            rcases zz10 hM0 hMn u hposM htail with ⟨_, _, _, hpolyM⟩
             have hall_r_ge1 : ∀ e ∈ (schubert u).support, 1 ≤ e rmax := by
               intro e he
               rw [hpolyM, MvPolynomial.mem_support_iff, MvPolynomial.coeff_mul] at he
@@ -6994,12 +6887,12 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
               rw [Finset.mem_antidiagonal] at hsum; dsimp only at hsum
               have he1_supp : e₁ ∈ (elementary n M M).support :=
                 MvPolynomial.mem_support_iff.mpr (left_ne_zero_of_mul hne)
-              rw [elementary_self (by omega), prod_X_set_eq_monomial, MvPolynomial.mem_support_iff,
+              rw [elementary_self (by omega), zz19, MvPolynomial.mem_support_iff,
                   MvPolynomial.coeff_monomial] at he1_supp
               have he1_eq : e₁ = setExp ((Finset.univ : Finset (Fin n)).filter fun i => i.val < M) := by
                 by_contra hne'; rw [if_neg (Ne.symm hne')] at he1_supp; exact he1_supp rfl
               have hval := congrFun (congrArg DFunLike.coe hsum) rmax
-              rw [Finsupp.add_apply, he1_eq, setExp_apply, if_pos (by simp [M])] at hval; omega
+              rw [Finsupp.add_apply, he1_eq, zz0r, if_pos (by simp [M])] at hval; omega
             have hex_r0 : ∀ (ls : List (ℕ × ℕ)), (∀ a ∈ ls, a.1 = M ∧ 1 ≤ a.2 ∧ a.2 < M) →
                 ∃ e ∈ ((ls.map fun a => elementary n a.1 a.2).prod).support, e rmax = 0 := by
               intro ls
@@ -7011,25 +6904,25 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
                 obtain ⟨e₂, he₂_supp, he₂_r⟩ := ih (fun x hx => hls x (by simp [hx]))
                 obtain ⟨e₁, he₁_c, he₁_r⟩ := elementary_exists_without_var (n := n) (m := a.1) (r := a.2)
                   (by omega) (by omega) rmax (by omega)
-                have hnn2 := (prod_elementary_props hn0 rest (fun x hx => by have := hls x (by simp [hx]); omega)).1
+                have hnn2 := (zz03 hn0 rest (fun x hx => by have := hls x (by simp [hx]); omega)).1
                 refine ⟨e₁ + e₂, ?_, ?_⟩
                 · rw [List.map_cons, List.prod_cons, MvPolynomial.mem_support_iff]
                   have hpos2 : 0 < ((rest.map fun x => elementary n x.1 x.2).prod).coeff e₂ :=
                     lt_of_le_of_ne (hnn2 e₂) (Ne.symm (MvPolynomial.mem_support_iff.mp he₂_supp))
-                  have hge := coeff_mul_ge_mul (elementary_coeff_nonneg n a.1 a.2) hnn2 e₁ e₂
+                  have hge := zz0e (zz04 n a.1 a.2) hnn2 e₁ e₂
                   rw [he₁_c, one_mul] at hge
                   exact ne_of_gt (lt_of_lt_of_le hpos2 hge)
                 · rw [Finsupp.add_apply, he₁_r, he₂_r]
-            obtain ⟨eQ, heQ_supp, _⟩ := (prod_elementary_props hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).2.2
+            obtain ⟨eQ, heQ_supp, _⟩ := (zz03 hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).2.2
             obtain ⟨eM, heM_supp, heM_r⟩ := hex_r0 L_M (fun a ha => ⟨(hLM_spec a ha).1, (hLM_spec a ha).2.1, hLM_lt a ha⟩)
-            have hnnQ := (prod_elementary_props hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).1
-            have hnnM := (prod_elementary_props hn0 L_M (fun a ha => by have := hLM_spec a ha; omega)).1
+            have hnnQ := (zz03 hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).1
+            have hnnM := (zz03 hn0 L_M (fun a ha => by have := hLM_spec a ha; omega)).1
             have hposQ : 0 < Q.coeff eQ := lt_of_le_of_ne (hnnQ eQ) (Ne.symm (MvPolynomial.mem_support_iff.mp heQ_supp))
             have hposM : 0 < ((L_M.map fun a => elementary n a.1 a.2).prod).coeff eM :=
               lt_of_le_of_ne (hnnM eM) (Ne.symm (MvPolynomial.mem_support_iff.mp heM_supp))
             have hsupp_sum : eQ + eM ∈ (schubert u).support := by
               rw [hprod_split, MvPolynomial.mem_support_iff]
-              have hge := coeff_mul_ge_mul hnnQ hnnM eQ eM
+              have hge := zz0e hnnQ hnnM eQ eM
               exact ne_of_gt (lt_of_lt_of_le (mul_pos hposQ hposM) hge)
             have := hall_r_ge1 (eQ + eM) hsupp_sum
             rw [Finsupp.add_apply, hQ_r0 eQ heQ_supp, heM_r] at this; omega
@@ -7054,7 +6947,7 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
           have hmid_v : ∀ q : Fin n, p < q.val → q.val < rmax.val → lehmer v q = 1 := fun q hpq hqr => by
             rw [hv_leh_pref q hqr]; exact hmid_u q hpq hqr
           by_cases hk1 : k = 1
-          · rw [avoidsFour_iff_cond1_cond2]
+          · rw [zz0i]
             have hc1_u : Cond1 u := by
               intro i j hij
               by_cases hj1 : j.val < rmax.val
@@ -7107,35 +7000,35 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
                   intro hls
                   have ha := hls a (by simp)
                   obtain ⟨e₂, he₂_supp, he₂_r⟩ := ih (fun x hx => hls x (by simp [hx]))
-                  obtain ⟨e₁, he₁_c, he₁_r⟩ := elementary_exists_with_var (n := n) (m := rmax.val) (r := a.2 - 1)
+                  obtain ⟨e₁, he₁_c, he₁_r⟩ := zz0f (n := n) (m := rmax.val) (r := a.2 - 1)
                     (by omega) (by omega) (by omega) ⟨rmax.val - 1, by omega⟩ (by dsimp; omega)
                   have hnn2 : ∀ e, 0 ≤ ((rest.map fun x => elementary n rmax.val (x.2 - 1)).prod).coeff e := by
                     have hmap : (rest.map fun x => elementary n rmax.val (x.2 - 1)) =
                         ((rest.map fun x => (rmax.val, x.2 - 1)).map fun b => elementary n b.1 b.2) := by
                       rw [List.map_map]; rfl
                     rw [hmap]
-                    exact (prod_elementary_props hn0 _ (fun b hb => by
+                    exact (zz03 hn0 _ (fun b hb => by
                       rcases List.mem_map.mp hb with ⟨x, hx, rfl⟩; have := hls x (by simp [hx]); dsimp; omega)).1
                   refine ⟨e₁ + e₂, ?_, ?_⟩
                   · rw [List.map_cons, List.prod_cons, MvPolynomial.mem_support_iff]
                     have hpos2 : 0 < ((rest.map fun x => elementary n rmax.val (x.2 - 1)).prod).coeff e₂ :=
                       lt_of_le_of_ne (hnn2 e₂) (Ne.symm (MvPolynomial.mem_support_iff.mp he₂_supp))
-                    have hge := coeff_mul_ge_mul (elementary_coeff_nonneg n rmax.val (a.2 - 1)) hnn2 e₁ e₂
+                    have hge := zz0e (zz04 n rmax.val (a.2 - 1)) hnn2 e₁ e₂
                     rw [he₁_c, one_mul] at hge
                     exact ne_of_gt (lt_of_lt_of_le hpos2 hge)
                   · rw [Finsupp.add_apply, he₁_r, he₂_r, List.length_cons]; omega
               have hLgt_le_leh : L_gt.length ≤ lehmer v ⟨rmax.val - 1, by omega⟩ := by
-                obtain ⟨eQ, heQ_supp, _⟩ := (prod_elementary_props hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).2.2
+                obtain ⟨eQ, heQ_supp, _⟩ := (zz03 hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).2.2
                 obtain ⟨eG, heG_supp, heG_r⟩ := hLgt_deg L_gt fun a ha => by
                   simp only [L_gt, List.mem_filter, decide_eq_true_eq] at ha
                   exact ⟨(hLM_spec a ha.1).1, ha.2, hLM_lt a ha.1⟩
-                have hnnQ := (prod_elementary_props hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).1
+                have hnnQ := (zz03 hn0 L_lt (fun a ha => (hLlt_spec a ha).2)).1
                 have hnnG : ∀ e, 0 ≤ ((L_gt.map fun x => elementary n rmax.val (x.2 - 1)).prod).coeff e := by
                   have hmap : (L_gt.map fun x => elementary n rmax.val (x.2 - 1)) =
                       ((L_gt.map fun x => (rmax.val, x.2 - 1)).map fun b => elementary n b.1 b.2) := by
                     rw [List.map_map]; rfl
                   rw [hmap]
-                  exact (prod_elementary_props hn0 _ (fun b hb => by
+                  exact (zz03 hn0 _ (fun b hb => by
                     rcases List.mem_map.mp hb with ⟨x, hx, rfl⟩
                     simp only [L_gt, List.mem_filter, decide_eq_true_eq] at hx
                     have := hLM_lt x hx.1; dsimp; omega)).1
@@ -7144,13 +7037,13 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
                   lt_of_le_of_ne (hnnG eG) (Ne.symm (MvPolynomial.mem_support_iff.mp heG_supp))
                 have hpos_v : 0 < (schubert v).coeff (eQ + eG) := by
                   rw [hsch_v_gt]
-                  exact lt_of_lt_of_le (mul_pos hposQ hposG) (coeff_mul_ge_mul hnnQ hnnG eQ eG)
-                rw [schubert_coeff] at hpos_v
+                  exact lt_of_lt_of_le (mul_pos hposQ hposG) (zz0e hnnQ hnnG eQ eG)
+                rw [zz09] at hpos_v
                 obtain ⟨D, hD⟩ := Finset.card_pos.mp (by omega : 0 < ((pdSet v).filter fun D => rowCounts D = eQ + eG).card)
                 simp only [Finset.mem_filter] at hD
                 have hv_tail_rm1 : ∀ j : Fin n, rmax.val - 1 < j.val → lehmer v j = 0 :=
                   fun j hj => hv_leh_tail j (by omega)
-                have hle := (pd_last_row_eq_cyc (by omega : rmax.val - 1 < n) hD.1 hv_tail_rm1).2.2.1
+                have hle := (zz0v (by omega : rmax.val - 1 < n) hD.1 hv_tail_rm1).2.2.1
                 have hval := congrFun (congrArg DFunLike.coe hD.2) ⟨rmax.val - 1, by omega⟩
                 rw [Finsupp.add_apply, heG_r] at hval; omega
               exact subcase_B2b_contradiction hn0 u v rmax pfin hMn htail_r hk2 hrk_lt rfl hv_leh_tail
@@ -7160,7 +7053,7 @@ private lemma factorsElementary_implies_avoidsFour {n : ℕ} (w : Equiv.Perm (Fi
 
 theorem main_proof :
     ∀ (n : ℕ) (w : Equiv.Perm (Fin n)), FactorsElementary (schubert w) ↔ AvoidsFour w :=
-  fun _ w => ⟨factorsElementary_implies_avoidsFour w, avoidsFour_implies_factorsElementary w⟩
+  fun _ w => ⟨zz16 w, avoidsFour_implies_factorsElementary w⟩
 
 end
 

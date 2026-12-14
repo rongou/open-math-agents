@@ -33,7 +33,7 @@ def H (x y : ℕ) : ℕ :=
   else
     (if 2 * x ≤ y then y - x - 2 * ((y - 2 * x) / 4) else y - x + 2 * ((2 * x - y + 2) / 3))
 
-lemma F_eq_H {x y : ℕ} (h : 3 ≤ x ∨ 3 ≤ y) : F x y = H x y := by
+lemma F_eq_H {x y : ℕ} (h : 3 ≤ x ∨ 3 ≤ y := by omega) : F x y = H x y := by
   unfold F G H; split_ifs <;> omega
 
 /-- A knight's move in arithmetic form. -/
@@ -53,11 +53,11 @@ lemma km_iff {x y u v : ℕ} : KnightMove (x, y) (u, v) ↔ KM x y u v := by
 lemma F_symm (x y : ℕ) : F x y = F y x := by
   unfold F; split_ifs <;> first | rfl | (congr 1 <;> omega) | omega
 
-lemma F_outer {x y : ℕ} (h1 : 2 * y ≤ x) (h3 : 3 ≤ x) :
+lemma F_outer {x y : ℕ} (h1 : 2 * y ≤ x := by omega) (h3 : 3 ≤ x := by omega) :
     F x y = x - y - 2 * ((x - 2 * y) / 4) := by
   unfold F G; split_ifs <;> omega
 
-lemma F_mid {x y : ℕ} (h0 : y ≤ x) (h1 : x < 2 * y) (h3 : 3 ≤ x) :
+lemma F_mid {x y : ℕ} (h0 : y ≤ x := by omega) (h1 : x < 2 * y := by omega) (h3 : 3 ≤ x := by omega) :
     F x y = x - y + 2 * ((2 * y - x + 2) / 3) := by
   unfold F G; split_ifs <;> omega
 
@@ -69,7 +69,7 @@ lemma F_lip (x y u v : ℕ) (h : KM x y u v) : F u v ≤ F x y + 1 := by
   by_cases hs : x < 5 ∧ y < 5
   · exact F_lip_small x hs.1 y hs.2 u (by unfold KM at h; omega) v (by unfold KM at h; omega) h
   · unfold KM at h
-    rw [F_eq_H (by omega), F_eq_H (by omega)]
+    rw [F_eq_H, F_eq_H]
     unfold H
     split_ifs <;> omega
 
@@ -78,30 +78,30 @@ lemma F_pred_small : ∀ x < 5, ∀ y < 5, ¬ (x = 0 ∧ y = 0) →
   decide
 
 /-- Every square other than the corner has a predecessor one step closer. -/
-lemma F_pred_aux (x y : ℕ) (hyx : y ≤ x) (h5 : 5 ≤ x) :
+lemma F_pred_aux (x y : ℕ) (hyx : y ≤ x) (h5 : 5 ≤ x := by omega) :
     ∃ u v, KM u v x y ∧ F u v + 1 = F x y := by
   by_cases hA : 2 * y ≤ x
   · have hc : ((x - 2 * y) % 4 = 0 ∧ 1 ≤ y) ∨ ((x - 2 * y) % 4 = 0 ∧ y = 0) ∨
         (x - 2 * y) % 4 = 1 ∨ (x - 2 * y) % 4 = 2 ∨ (x - 2 * y) % 4 = 3 := by omega
     rcases hc with hc | hc | hc | hc | hc
     · refine ⟨x - 2, y - 1, by unfold KM; omega, ?_⟩
-      rw [F_eq_H (by omega), F_eq_H (by omega)]; unfold H; split_ifs <;> omega
+      rw [F_eq_H, F_eq_H]; unfold H; split_ifs <;> omega
     · refine ⟨x - 2, 1, by unfold KM; omega, ?_⟩
-      rw [F_eq_H (by omega), F_eq_H (by omega)]; unfold H; split_ifs <;> omega
+      rw [F_eq_H, F_eq_H]; unfold H; split_ifs <;> omega
     · refine ⟨x - 2, y + 1, by unfold KM; omega, ?_⟩
-      rw [F_eq_H (by omega), F_eq_H (by omega)]; unfold H; split_ifs <;> omega
+      rw [F_eq_H, F_eq_H]; unfold H; split_ifs <;> omega
     · refine ⟨x - 2, y + 1, by unfold KM; omega, ?_⟩
-      rw [F_eq_H (by omega), F_eq_H (by omega)]; unfold H; split_ifs <;> omega
+      rw [F_eq_H, F_eq_H]; unfold H; split_ifs <;> omega
     · refine ⟨x - 1, y + 2, by unfold KM; omega, ?_⟩
-      rw [F_eq_H (by omega), F_eq_H (by omega)]; unfold H; split_ifs <;> omega
+      rw [F_eq_H, F_eq_H]; unfold H; split_ifs <;> omega
   · have hc : (2 * y - x) % 3 = 1 ∨ (2 * y - x) % 3 = 0 ∨ (2 * y - x) % 3 = 2 := by omega
     rcases hc with hc | hc | hc
     · refine ⟨x - 1, y + 2, by unfold KM; omega, ?_⟩
-      rw [F_eq_H (by omega), F_eq_H (by omega)]; unfold H; split_ifs <;> omega
+      rw [F_eq_H, F_eq_H]; unfold H; split_ifs <;> omega
     · refine ⟨x - 1, y - 2, by unfold KM; omega, ?_⟩
-      rw [F_eq_H (by omega), F_eq_H (by omega)]; unfold H; split_ifs <;> omega
+      rw [F_eq_H, F_eq_H]; unfold H; split_ifs <;> omega
     · refine ⟨x - 1, y - 2, by unfold KM; omega, ?_⟩
-      rw [F_eq_H (by omega), F_eq_H (by omega)]; unfold H; split_ifs <;> omega
+      rw [F_eq_H, F_eq_H]; unfold H; split_ifs <;> omega
 
 lemma F_pred (x y : ℕ) (h0 : ¬ (x = 0 ∧ y = 0)) :
     ∃ u v, KM u v x y ∧ F u v + 1 = F x y := by
@@ -109,8 +109,8 @@ lemma F_pred (x y : ℕ) (h0 : ¬ (x = 0 ∧ y = 0)) :
   · obtain ⟨u, -, v, -, h⟩ := F_pred_small x hs.1 y hs.2 h0
     exact ⟨u, v, h⟩
   rcases le_total y x with h | h
-  · exact F_pred_aux x y h (by omega)
-  · obtain ⟨u, v, hm, he⟩ := F_pred_aux y x h (by omega)
+  · exact F_pred_aux x y h
+  · obtain ⟨u, v, hm, he⟩ := F_pred_aux y x h
     exact ⟨v, u, by unfold KM at hm ⊢; omega, by rw [F_symm v u, F_symm x y]; exact he⟩
 
 lemma F_zero_iff (x y : ℕ) : F x y = 0 ↔ x = 0 ∧ y = 0 := by
@@ -199,8 +199,8 @@ lemma Rr_shift (m : ℕ) (hm : 3 ≤ m) : Rr (m + 12) = Rr m + 6 * m + E m := by
     intro k hk
     rw [Finset.mem_range] at hk
     by_cases h : 2 * k ≤ m
-    · rw [F_outer (by omega) (by omega), F_outer (by omega) (by omega)]; omega
-    · rw [F_mid (by omega) (by omega) (by omega), F_mid (by omega) (by omega) (by omega)]; omega
+    · rw [F_outer, F_outer]; omega
+    · rw [F_mid, F_mid]; omega
   rw [this, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul]
   ring
 
@@ -210,20 +210,20 @@ lemma E_shift (m : ℕ) (hm : 3 ≤ m) : E (m + 12) = E m + 84 := by
     apply Finset.sum_congr rfl
     intro k hk
     rw [Finset.mem_range] at hk
-    rw [F_outer (by omega) (by omega), F_outer (by omega) (by omega)]; omega
+    rw [F_outer, F_outer]; omega
   have h2 : ∑ k ∈ Finset.range 6, F (m + 12 + 12) (6 + (m + 12 + k)) =
       ∑ k ∈ Finset.range 6, (F (m + 12) (6 + (m + k)) + 8) := by
     apply Finset.sum_congr rfl
     intro k hk
     rw [Finset.mem_range] at hk
-    rw [F_mid (by omega) (by omega) (by omega), F_mid (by omega) (by omega) (by omega)]; omega
+    rw [F_mid, F_mid]; omega
   rw [h1, h2, Finset.sum_add_distrib, Finset.sum_add_distrib]
   simp only [Finset.sum_const, Finset.card_range, smul_eq_mul]
   ring
 
 lemma F_diag (m : ℕ) (hm : 3 ≤ m) : F (m + 24) (m + 24) + F m m = 2 * F (m + 12) (m + 12) := by
-  rw [F_mid (by omega) (by omega) (by omega), F_mid (by omega) (by omega) (by omega),
-    F_mid (by omega) (by omega) (by omega)]
+  rw [F_mid, F_mid,
+    F_mid]
   omega
 
 lemma Q_lag (m : ℕ) (hm : 3 ≤ m) : (Q (m + 24) : ℤ) = 2 * Q (m + 12) - Q m + 312 := by
@@ -264,7 +264,7 @@ lemma rB_base : ∀ m, 3 ≤ m → m < 3 + 24 → rB m = 0 := by
     Q_vals (m + 2) (by omega), Q_vals m (by omega)]
   interval_cases m <;> decide
 
-lemma rB_zero (m : ℕ) (hm : 3 ≤ m) : rB m = 0 :=
+lemma rB_zero (m : ℕ) (hm : 3 ≤ m := by omega) : rB m = 0 :=
   lag_zero rB 3 rB_rec rB_base m hm
 
 lemma a_eq (n : ℕ) : a n = BF n := by
@@ -274,7 +274,7 @@ theorem conjecture : ∀ n : ℕ, 11 < n →
     (a n : ℤ) = a (n - 1) + a (n - 2) - 2 * a (n - 5) + a (n - 8) + a (n - 9) - a (n - 10) := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 12 := ⟨n - 12, by omega⟩
-  have h := rB_zero (m + 3) (by omega)
+  have h := rB_zero (m + 3)
   unfold rB at h
   have q1 := BF_succ (m + 11)
   have q2 := BF_succ (m + 10)

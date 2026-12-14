@@ -71,128 +71,78 @@ def Vt (i : ℕ) : ℕ := ([2, 9419, 18891, 34039, 38039, 42039, 68383, 72383, 7
 
 lemma Vt_pos : ∀ i < 26, Vt i ≠ 0 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c0 : chk 4000 1 2 = 9419 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c1 : chk 4000 4001 9419 = 18891 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c2 : chk 4000 8001 18891 = 34039 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c3 : chk 4000 12001 34039 = 38039 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c4 : chk 4000 16001 38039 = 42039 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c5 : chk 4000 20001 42039 = 68383 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c6 : chk 4000 24001 68383 = 72383 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c7 : chk 4000 28001 72383 = 76383 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c8 : chk 4000 32001 76383 = 80383 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c9 : chk 4000 36001 80383 = 84383 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c10 : chk 4000 40001 84383 = 88383 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c11 : chk 4000 44001 88383 = 136801 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c12 : chk 4000 48001 136801 = 140801 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c13 : chk 4000 52001 140801 = 144801 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c14 : chk 4000 56001 144801 = 148801 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c15 : chk 4000 60001 148801 = 152801 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c16 : chk 4000 64001 152801 = 156801 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c17 : chk 4000 68001 156801 = 160801 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c18 : chk 4000 72001 160801 = 164801 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c19 : chk 4000 76001 164801 = 168801 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c20 : chk 4000 80001 168801 = 172801 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c21 : chk 4000 84001 172801 = 176801 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c22 : chk 4000 88001 176801 = 269841 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c23 : chk 4000 92001 269841 = 273841 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c24 : chk 4000 96001 273841 = 277841 := by
   decide +kernel
 

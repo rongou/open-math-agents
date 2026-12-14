@@ -7,19 +7,19 @@ namespace OMA.S_oeis_a304315
 open PowerSeries BigOperators
 
 /-- Reachability in a `k`-input finite automaton `δ` on `Fin n`. -/
-private def Reach {k n : ℕ} (δ : Fin n → Fin k → Fin n) : Fin n → Fin n → Prop :=
+def q0 {k n : ℕ} (δ : Fin n → Fin k → Fin n) : Fin n → Fin n → Prop :=
   Relation.ReflTransGen (fun a b => ∃ i : Fin k, δ a i = b)
 
 /-- A nonempty subset `B ⊆ Fin n` is a sink strongly connected component of `δ` if it is
 closed under all transitions and every vertex in `B` can reach every other vertex in `B`. -/
-private def IsSinkSCC {k n : ℕ} (δ : Fin n → Fin k → Fin n) (B : Finset (Fin n)) : Prop :=
+def q1 {k n : ℕ} (δ : Fin n → Fin k → Fin n) (B : Finset (Fin n)) : Prop :=
   B.Nonempty ∧
   (∀ u ∈ B, ∀ i : Fin k, δ u i ∈ B) ∧
-  (∀ u ∈ B, ∀ v ∈ B, Reach δ u v)
+  (∀ u ∈ B, ∀ v ∈ B, q0 δ u v)
 
 /-- If `B` is closed under `δ`, then any vertex reachable from `B` stays in `B`. -/
-private lemma reach_mem_of_closed {k n : ℕ} {δ : Fin n → Fin k → Fin n} {B : Finset (Fin n)}
-    (hB : ∀ x ∈ B, ∀ i : Fin k, δ x i ∈ B) {x y : Fin n} (hx : x ∈ B) (hxy : Reach δ x y) :
+lemma q2 {k n : ℕ} {δ : Fin n → Fin k → Fin n} {B : Finset (Fin n)}
+    (hB : ∀ x ∈ B, ∀ i : Fin k, δ x i ∈ B) {x y : Fin n} (hx : x ∈ B) (hxy : q0 δ x y) :
     y ∈ B := by
   induction hxy with
   | refl => exact hx
@@ -28,53 +28,53 @@ private lemma reach_mem_of_closed {k n : ℕ} {δ : Fin n → Fin k → Fin n} {
       rw [← hi]; exact hB _ ih i
 
 /-- If `δ₁` and `δ₂` agree on a `δ₁`-closed set `B`, then reachability from `B` is preserved. -/
-private lemma reach_congr_on_closed {k n : ℕ} {δ₁ δ₂ : Fin n → Fin k → Fin n} {B : Finset (Fin n)}
+lemma q3 {k n : ℕ} {δ₁ δ₂ : Fin n → Fin k → Fin n} {B : Finset (Fin n)}
     (hB : ∀ x ∈ B, ∀ i : Fin k, δ₁ x i ∈ B)
     (heq : ∀ x ∈ B, ∀ i : Fin k, δ₁ x i = δ₂ x i)
-    {x y : Fin n} (hx : x ∈ B) (hxy : Reach δ₁ x y) : Reach δ₂ x y := by
+    {x y : Fin n} (hx : x ∈ B) (hxy : q0 δ₁ x y) : q0 δ₂ x y := by
   induction hxy with
   | refl => exact Relation.ReflTransGen.refl
   | tail h1 hstep ih =>
-      have hmid : _ ∈ B := reach_mem_of_closed hB hx h1
+      have hmid : _ ∈ B := q2 hB hx h1
       obtain ⟨i, hi⟩ := hstep
       exact Relation.ReflTransGen.tail ih ⟨i, (heq _ hmid i).symm.trans hi⟩
 
-/-- `IsSinkSCC` depends only on the restriction of `δ` to `B`. -/
-private lemma isSinkSCC_congr {k n : ℕ} {δ₁ δ₂ : Fin n → Fin k → Fin n} {B : Finset (Fin n)}
+/-- `q1` depends only on the restriction of `δ` to `B`. -/
+lemma q4 {k n : ℕ} {δ₁ δ₂ : Fin n → Fin k → Fin n} {B : Finset (Fin n)}
     (heq : ∀ x ∈ B, ∀ i : Fin k, δ₁ x i = δ₂ x i) :
-    IsSinkSCC δ₁ B ↔ IsSinkSCC δ₂ B := by
+    q1 δ₁ B ↔ q1 δ₂ B := by
   constructor
   · intro ⟨hne, hcl, hsc⟩
     refine ⟨hne, fun u hu i => by rw [← heq u hu i]; exact hcl u hu i,
-      fun u hu v hv => reach_congr_on_closed hcl heq hu (hsc u hu v hv)⟩
+      fun u hu v hv => q3 hcl heq hu (hsc u hu v hv)⟩
   · intro ⟨hne, hcl, hsc⟩
     refine ⟨hne, fun u hu i => by rw [heq u hu i]; exact hcl u hu i,
-      fun u hu v hv => reach_congr_on_closed hcl (fun x hx i => (heq x hx i).symm) hu (hsc u hu v hv)⟩
+      fun u hu v hv => q3 hcl (fun x hx i => (heq x hx i).symm) hu (hsc u hu v hv)⟩
 
 /-- Any two sink SCCs of `δ` that share a vertex are equal. -/
-private lemma isSinkSCC_eq_of_inter {k n : ℕ} {δ : Fin n → Fin k → Fin n}
-    {B₁ B₂ : Finset (Fin n)} (h₁ : IsSinkSCC δ B₁) (h₂ : IsSinkSCC δ B₂)
+lemma q5 {k n : ℕ} {δ : Fin n → Fin k → Fin n}
+    {B₁ B₂ : Finset (Fin n)} (h₁ : q1 δ B₁) (h₂ : q1 δ B₂)
     {u : Fin n} (hu₁ : u ∈ B₁) (hu₂ : u ∈ B₂) : B₁ = B₂ := by
   ext v
   constructor
-  · intro hv; exact reach_mem_of_closed h₂.2.1 hu₂ (h₁.2.2 u hu₁ v hv)
-  · intro hv; exact reach_mem_of_closed h₁.2.1 hu₁ (h₂.2.2 u hu₂ v hv)
+  · intro hv; exact q2 h₂.2.1 hu₂ (h₁.2.2 u hu₁ v hv)
+  · intro hv; exact q2 h₁.2.1 hu₁ (h₂.2.2 u hu₂ v hv)
 
 /-- Every `k`-input automaton on `Fin n` (`n ≥ 1`) has at least one sink SCC. -/
-private lemma exists_isSinkSCC {k n : ℕ} (hn : 1 ≤ n) (δ : Fin n → Fin k → Fin n) :
-    ∃ B : Finset (Fin n), IsSinkSCC δ B := by
+lemma q6 {k n : ℕ} (hn : 1 ≤ n) (δ : Fin n → Fin k → Fin n) :
+    ∃ B : Finset (Fin n), q1 δ B := by
   classical
-  let R : Fin n → Finset (Fin n) := fun u => univ.filter (fun v => Reach δ u v)
+  let R : Fin n → Finset (Fin n) := fun u => univ.filter (fun v => q0 δ u v)
   have hne : (univ : Finset (Fin n)).Nonempty :=
     ⟨⟨0, by omega⟩, mem_univ _⟩
   obtain ⟨u₀, _, hu₀⟩ := exists_min_image univ (fun u => (R u).card) hne
   refine ⟨R u₀, ?_, ?_, ?_⟩
   · exact ⟨u₀, mem_filter.mpr ⟨mem_univ _, Relation.ReflTransGen.refl⟩⟩
   · intro x hx i
-    have hrx : Reach δ u₀ x := (mem_filter.mp hx).2
+    have hrx : q0 δ u₀ x := (mem_filter.mp hx).2
     exact mem_filter.mpr ⟨mem_univ _, Relation.ReflTransGen.tail hrx ⟨i, rfl⟩⟩
   · intro x hx y hy
-    have hrx : Reach δ u₀ x := (mem_filter.mp hx).2
+    have hrx : q0 δ u₀ x := (mem_filter.mp hx).2
     have hsub : R x ⊆ R u₀ := by
       intro z hz
       exact mem_filter.mpr ⟨mem_univ _, hrx.trans (mem_filter.mp hz).2⟩
@@ -84,35 +84,35 @@ private lemma exists_isSinkSCC {k n : ℕ} (hn : 1 ≤ n) (δ : Fin n → Fin k 
     exact (mem_filter.mp hy).2
 
 /-- The finite set of all sink SCCs of `δ`. -/
-private noncomputable def sinkSCCs {k n : ℕ} (δ : Fin n → Fin k → Fin n) : Finset (Finset (Fin n)) :=
-  by classical exact univ.filter (IsSinkSCC δ)
+noncomputable def q7 {k n : ℕ} (δ : Fin n → Fin k → Fin n) : Finset (Finset (Fin n)) :=
+  by classical exact univ.filter (q1 δ)
 
 /-- A good SCC-partitioned automaton on a subset `U ⊆ Fin n`: a partition `P` of `U` into
 nonempty pairwise-disjoint blocks together with a transition map `f` (canonical outside `U`)
 making every block `B ∈ P` a sink SCC of `f`. -/
-private def IsGoodStruct {k n : ℕ} (U : Finset (Fin n))
+def q8 {k n : ℕ} (U : Finset (Fin n))
     (x : Finset (Finset (Fin n)) × (Fin n → Fin k → Fin n)) : Prop :=
   (∀ B ∈ x.1, B.Nonempty) ∧
   (x.1 : Set (Finset (Fin n))).PairwiseDisjoint id ∧
   x.1.biUnion id = U ∧
   (∀ u, u ∉ U → ∀ i : Fin k, x.2 u i = u) ∧
-  (∀ B ∈ x.1, IsSinkSCC x.2 B)
+  (∀ B ∈ x.1, q1 x.2 B)
 
 /-- Signed count `W U = ∑_{(P, f) ∈ GoodStruct U} (-1)^|P|`. -/
-private noncomputable def W {k n : ℕ} (U : Finset (Fin n)) : ℤ := by
+noncomputable def W {k n : ℕ} (U : Finset (Fin n)) : ℤ := by
   classical
-  exact ∑ x ∈ (univ.filter (IsGoodStruct (k := k) U)), (-1 : ℤ) ^ x.1.card
+  exact ∑ x ∈ (univ.filter (q8 (k := k) U)), (-1 : ℤ) ^ x.1.card
 
 /-- `w k m = W (univ : Finset (Fin m))`. -/
-private noncomputable def w (k m : ℕ) : ℤ :=
+noncomputable def w (k m : ℕ) : ℤ :=
   W (k := k) (univ : Finset (Fin m))
 
 /-- Number of transition maps `f : Fin n → Fin k → Fin n` that are canonical outside `B` and make
 `B` a sink SCC equals `numLabeledSC k B.card`. -/
-private lemma card_sinkSCC_on_subset {k n : ℕ} (B : Finset (Fin n)) (hB : B.Nonempty) :
+lemma q9 {k n : ℕ} (B : Finset (Fin n)) (hB : B.Nonempty) :
     by classical
     exact (univ.filter (fun f : Fin n → Fin k → Fin n =>
-      (∀ u, u ∉ B → ∀ i : Fin k, f u i = u) ∧ IsSinkSCC f B)).card = numLabeledSC k B.card := by
+      (∀ u, u ∉ B → ∀ i : Fin k, f u i = u) ∧ q1 f B)).card = numLabeledSC k B.card := by
   classical
   let e : Fin B.card ≃ B := (Fintype.equivFinOfCardEq (Fintype.card_coe B)).symm
   rw [← Fintype.card_subtype, numLabeledSC]
@@ -125,23 +125,23 @@ private lemma card_sinkSCC_on_subset {k n : ℕ} (B : Finset (Fin n)) (hB : B.No
           ⟨hB, fun u hu i => by simp [hu], fun u hu v hv => ?_⟩⟩
       left_inv := ?_
       right_inv := ?_ }
-  · have hreach : Reach f (e u).1 (e v).1 := hsc.2.2 (e u).1 (e u).2 (e v).1 (e v).2
-    have hgen : ∀ a b : Fin n, Reach f a b → ∀ (ha : a ∈ B) (hb : b ∈ B),
-        Reach (fun x i => e.symm ⟨f (e x).1 i, hsc.2.1 (e x).1 (e x).2 i⟩)
+  · have hreach : q0 f (e u).1 (e v).1 := hsc.2.2 (e u).1 (e u).2 (e v).1 (e v).2
+    have hgen : ∀ a b : Fin n, q0 f a b → ∀ (ha : a ∈ B) (hb : b ∈ B),
+        q0 (fun x i => e.symm ⟨f (e x).1 i, hsc.2.1 (e x).1 (e x).2 i⟩)
           (e.symm ⟨a, ha⟩) (e.symm ⟨b, hb⟩) := by
       intro a b hab
       induction hab with
       | refl => intro ha hb; exact Relation.ReflTransGen.refl
       | tail h1 hstep ih =>
           intro ha hb
-          have hmid : _ ∈ B := reach_mem_of_closed hsc.2.1 ha h1
+          have hmid : _ ∈ B := q2 hsc.2.1 ha h1
           obtain ⟨i, hi⟩ := hstep
           refine Relation.ReflTransGen.tail (ih ha hmid) ⟨i, ?_⟩
           apply e.injective; apply Subtype.ext; simp [hi]
-    simpa [Reach] using hgen (e u).1 (e v).1 hreach (e u).2 (e v).2
-  · have hreach : Reach δ (e.symm ⟨u, hu⟩) (e.symm ⟨v, hv⟩) := hδ _ _
-    have hgen : ∀ a b : Fin B.card, Reach δ a b →
-        Reach (fun x i => if hx : x ∈ B then (e (δ (e.symm ⟨x, hx⟩) i)).1 else x) (e a).1 (e b).1 := by
+    simpa [q0] using hgen (e u).1 (e v).1 hreach (e u).2 (e v).2
+  · have hreach : q0 δ (e.symm ⟨u, hu⟩) (e.symm ⟨v, hv⟩) := hδ _ _
+    have hgen : ∀ a b : Fin B.card, q0 δ a b →
+        q0 (fun x i => if hx : x ∈ B then (e (δ (e.symm ⟨x, hx⟩) i)).1 else x) (e a).1 (e b).1 := by
       intro a b hab
       induction hab with
       | refl => exact Relation.ReflTransGen.refl
@@ -156,7 +156,7 @@ private lemma card_sinkSCC_on_subset {k n : ℕ} (B : Finset (Fin n)) (hB : B.No
     apply Subtype.ext; funext a i; simp
 
 /-- Transporting a `GoodStruct` from `U ⊆ Fin n` to `Fin U.card` along `e : Fin U.card ≃ U`. -/
-private lemma W_eq_w_card {k n : ℕ} (U : Finset (Fin n)) : W (k := k) U = w k U.card := by
+lemma w0 {k n : ℕ} (U : Finset (Fin n)) : W (k := k) U = w k U.card := by
   classical
   let e : Fin U.card ≃ U := (Fintype.equivFinOfCardEq (Fintype.card_coe U)).symm
   let toP : Finset (Finset (Fin n)) → Finset (Finset (Fin U.card)) :=
@@ -229,15 +229,15 @@ private lemma W_eq_w_card {k n : ℕ} (U : Finset (Fin n)) : W (k := k) U = w k 
       · intro a ha b hb
         have haB : (e a).1 ∈ B := (mem_filter.mp ha).2
         have hbB : (e b).1 ∈ B := (mem_filter.mp hb).2
-        have hgen : ∀ x y : Fin n, Reach f x y → ∀ (hx : x ∈ B) (hy : y ∈ B),
-            Reach (toF f) (e.symm ⟨x, hsub_biUnion hbiU B hBP hx⟩)
+        have hgen : ∀ x y : Fin n, q0 f x y → ∀ (hx : x ∈ B) (hy : y ∈ B),
+            q0 (toF f) (e.symm ⟨x, hsub_biUnion hbiU B hBP hx⟩)
               (e.symm ⟨y, hsub_biUnion hbiU B hBP hy⟩) := by
           intro x y hxy
           induction hxy with
           | refl => intro _ _; exact Relation.ReflTransGen.refl
           | @tail b' c' h1 hstep ih =>
               intro hx hy
-              have hmid : b' ∈ B := reach_mem_of_closed hBcl hx h1
+              have hmid : b' ∈ B := q2 hBcl hx h1
               obtain ⟨i, hi⟩ := hstep
               refine Relation.ReflTransGen.tail (ih hx hmid) ⟨i, ?_⟩
               have hUmid : c' ∈ U := hsub_biUnion hbiU B hBP hy
@@ -321,7 +321,7 @@ private lemma W_eq_w_card {k n : ℕ} (U : Finset (Fin n)) : W (k := k) U = w k 
         · intro u hu v hv
           obtain ⟨a, haC, rfl⟩ := mem_image.mp hu
           obtain ⟨b, hbC, rfl⟩ := mem_image.mp hv
-          have hgen : ∀ x y : Fin U.card, Reach g x y → Reach (ofF g) (e x).1 (e y).1 := by
+          have hgen : ∀ x y : Fin U.card, q0 g x y → q0 (ofF g) (e x).1 (e y).1 := by
             intro x y hxy
             induction hxy with
             | refl => exact Relation.ReflTransGen.refl
@@ -346,10 +346,10 @@ private lemma W_eq_w_card {k n : ℕ} (U : Finset (Fin n)) : W (k := k) U = w k 
     simp [hcard]
 
 /-- Base case: `w k 0 = 1`. -/
-private lemma w_zero (k : ℕ) : w k 0 = 1 := by
+lemma w1 (k : ℕ) : w k 0 = 1 := by
   classical
   unfold w W
-  have hsing : univ.filter (IsGoodStruct (k := k) (univ : Finset (Fin 0))) =
+  have hsing : univ.filter (q8 (k := k) (univ : Finset (Fin 0))) =
       {(∅, fun u _ => u)} := by
     ext ⟨P, f⟩
     simp only [mem_filter, mem_univ, true_and, mem_singleton, Prod.mk.injEq]
@@ -365,7 +365,7 @@ private lemma w_zero (k : ℕ) : w k 0 = 1 := by
 
 /-- Recurrence for `w`: for `m ≥ 1`,
 `w k m = - ∑ j ∈ Finset.Icc 1 m, C(m - 1, j - 1) * numLabeledSC k j * w k (m - j)`. -/
-private lemma w_rec (k m : ℕ) (hm : 1 ≤ m) :
+lemma w2 (k m : ℕ) (hm : 1 ≤ m) :
     w k m = - ∑ j ∈ Finset.Icc 1 m,
       ((Nat.choose (m - 1) (j - 1) : ℕ) : ℤ) * ((numLabeledSC k j : ℕ) : ℤ) * w k (m - j) := by
   classical
@@ -375,7 +375,7 @@ private lemma w_rec (k m : ℕ) (hm : 1 ≤ m) :
   let S0 : Finset (Finset (Fin m)) := univ.filter (fun B : Finset (Fin m) => z0 ∈ B)
   have hpart : w k m = ∑ B ∈ S0,
       ∑ x ∈ (univ.filter (fun x : Finset (Finset (Fin m)) × (Fin m → Fin k → Fin m) =>
-        IsGoodStruct (k := k) univ x ∧ B ∈ x.1)), (-1 : ℤ) ^ x.1.card := by
+        q8 (k := k) univ x ∧ B ∈ x.1)), (-1 : ℤ) ^ x.1.card := by
     unfold w W
     rw [← sum_biUnion]
     · congr 1; ext ⟨P, f⟩
@@ -397,17 +397,17 @@ private lemma w_rec (k m : ℕ) (hm : 1 ≤ m) :
   -- For each fixed `B ∈ S0`, the inner sum factors as `- numLabeledSC k B.card * W (univ \ B)`!
   have hinner : ∀ B ∈ S0,
       ∑ x ∈ (univ.filter (fun x : Finset (Finset (Fin m)) × (Fin m → Fin k → Fin m) =>
-        IsGoodStruct (k := k) univ x ∧ B ∈ x.1)), (-1 : ℤ) ^ x.1.card =
+        q8 (k := k) univ x ∧ B ∈ x.1)), (-1 : ℤ) ^ x.1.card =
       -((numLabeledSC k B.card : ℕ) : ℤ) * w k (m - B.card) := by
     intro B hB
     have hzB : z0 ∈ B := (mem_filter.mp hB).2
     have hBne : B.Nonempty := ⟨z0, hzB⟩
     let Fc : Finset (Fin m → Fin k → Fin m) :=
-      univ.filter (fun f => (∀ u, u ∉ B → ∀ i : Fin k, f u i = u) ∧ IsSinkSCC f B)
+      univ.filter (fun f => (∀ u, u ∉ B → ∀ i : Fin k, f u i = u) ∧ q1 f B)
     let Gc : Finset (Finset (Finset (Fin m)) × (Fin m → Fin k → Fin m)) :=
-      univ.filter (IsGoodStruct (k := k) (univ \ B))
+      univ.filter (q8 (k := k) (univ \ B))
     have hbij : ∑ x ∈ (univ.filter (fun x : Finset (Finset (Fin m)) × (Fin m → Fin k → Fin m) =>
-          IsGoodStruct (k := k) univ x ∧ B ∈ x.1)), (-1 : ℤ) ^ x.1.card =
+          q8 (k := k) univ x ∧ B ∈ x.1)), (-1 : ℤ) ^ x.1.card =
         ∑ y ∈ Fc ×ˢ Gc, -((-1 : ℤ) ^ y.2.1.card) := by
       refine sum_nbij (fun x =>
           (fun u i => if u ∈ B then x.2 u i else u,
@@ -419,7 +419,7 @@ private lemma w_rec (k m : ℕ) (hm : 1 ≤ m) :
         constructor
         · simp only [Fc, mem_filter, mem_univ, true_and]
           refine ⟨fun u hu i => by simp [hu], ?_⟩
-          exact (isSinkSCC_congr fun u hu i => by simp [hu]).mpr (hscc B hBP)
+          exact (q4 fun u hu i => by simp [hu]).mpr (hscc B hBP)
         · simp only [Gc, mem_filter, mem_univ, true_and]
           refine ⟨fun B' hB' => hne B' (mem_of_mem_erase hB'),
             hdisj.subset (erase_subset B P), ?_,
@@ -441,7 +441,7 @@ private lemma w_rec (k m : ℕ) (hm : 1 ≤ m) :
           · have hB'ne : B' ≠ B := (mem_erase.mp hB').1
             have hB'P : B' ∈ P := (mem_erase.mp hB').2
             have hdis : Disjoint B' B := hdisj hB'P hBP hB'ne
-            exact (isSinkSCC_congr fun u hu i => by
+            exact (q4 fun u hu i => by
               have huB : u ∉ B := disjoint_left.mp hdis hu
               simp [huB]).mpr (hscc B' hB'P)
       · intro ⟨P₁, f₁⟩ hx₁ ⟨P₂, f₂⟩ hx₂ hEq
@@ -484,8 +484,8 @@ private lemma w_rec (k m : ℕ) (hm : 1 ≤ m) :
           · rw [biUnion_insert, id_eq, hQR.2.2.1, union_sdiff_of_subset (subset_univ B)]
           · intro B' hB'
             rcases mem_insert.mp hB' with rfl | hB'Q
-            · exact (isSinkSCC_congr fun u hu i => by simp [f, hu]).mpr hfB.2
-            · refine (isSinkSCC_congr fun u hu i => ?_).mpr (hQR.2.2.2.2 B' hB'Q)
+            · exact (q4 fun u hu i => by simp [f, hu]).mpr hfB.2
+            · refine (q4 fun u hu i => ?_).mpr (hQR.2.2.2.2 B' hB'Q)
               have huB : u ∉ B := by
                 have : u ∈ univ \ B := by
                   rw [← hQR.2.2.1]; exact mem_biUnion.mpr ⟨B', hB'Q, hu⟩
@@ -505,10 +505,10 @@ private lemma w_rec (k m : ℕ) (hm : 1 ≤ m) :
     rw [hbij, sum_product]
     dsimp only
     rw [sum_const, nsmul_eq_mul]
-    have hFc : Fc.card = numLabeledSC k B.card := card_sinkSCC_on_subset B hBne
+    have hFc : Fc.card = numLabeledSC k B.card := q9 B hBne
     have hGc : ∑ y ∈ Gc, -((-1 : ℤ) ^ y.1.card) = - W (k := k) (univ \ B) := by
       rw [sum_neg_distrib]; rfl
-    rw [hFc, hGc, W_eq_w_card, card_sdiff_of_subset (subset_univ B), card_univ, Fintype.card_fin]
+    rw [hFc, hGc, w0, card_sdiff_of_subset (subset_univ B), card_univ, Fintype.card_fin]
     ring
   rw [hpart]
   trans ∑ B ∈ S0, (-(((numLabeledSC k B.card : ℕ) : ℤ) * w k (m - B.card)))
@@ -567,7 +567,7 @@ private lemma w_rec (k m : ℕ) (hm : 1 ≤ m) :
 
 /-- Robinson's sink-SCC inclusion-exclusion identity:
 for every `n ≥ 1`, `∑_{j=0}^n C(n, j) * w k j * n^(k * (n - j)) = 0`. -/
-private lemma sinkSCC_inclusion_exclusion (k n : ℕ) (hn : 1 ≤ n) :
+lemma w3 (k n : ℕ) (hn : 1 ≤ n) :
     ∑ j ∈ range (n + 1),
       ((Nat.choose n j : ℕ) : ℤ) * w k j * ((n : ℤ) ^ (k * (n - j))) = 0 := by
   classical
@@ -594,7 +594,7 @@ private lemma sinkSCC_inclusion_exclusion (k n : ℕ) (hn : 1 ≤ n) :
           exact hne ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2)
       rw [h1]
       refine sum_congr rfl fun j _ => sum_congr rfl fun U hU => ?_
-      rw [W_eq_w_card, (mem_filter.mp hU).2]
+      rw [w0, (mem_filter.mp hU).2]
     rw [hgroup]
     refine sum_congr rfl fun j _ => ?_
     rw [sum_const, nsmul_eq_mul]
@@ -606,13 +606,13 @@ private lemma sinkSCC_inclusion_exclusion (k n : ℕ) (hn : 1 ≤ n) :
       rw [this, card_powersetCard, card_univ, Fintype.card_fin]
     rw [hcard]; ring
   rw [hstep1]
-  -- Step 2: Expand `W U * n^(k * (n - U.card))` as a sum over `(P, δ)` where `P ⊆ sinkSCCs δ`!
+  -- Step 2: Expand `W U * n^(k * (n - U.card))` as a sum over `(P, δ)` where `P ⊆ q7 δ`!
   have hstep2 : ∑ U : Finset (Fin n), W (k := k) U * ((n : ℤ) ^ (k * (n - U.card))) =
-      ∑ δ : Fin n → Fin k → Fin n, ∑ P ∈ (sinkSCCs δ).powerset, (-1 : ℤ) ^ P.card := by
+      ∑ δ : Fin n → Fin k → Fin n, ∑ P ∈ (q7 δ).powerset, (-1 : ℤ) ^ P.card := by
     -- Express the LHS as a sum over the sigma type `(U, (P, f), g)` where `g : {u // u ∉ U} → Fin k → Fin n`
     have hLHS : ∀ U : Finset (Fin n),
         W (k := k) U * ((n : ℤ) ^ (k * (n - U.card))) =
-        ∑ x ∈ (univ.filter (IsGoodStruct (k := k) U)) ×ˢ
+        ∑ x ∈ (univ.filter (q8 (k := k) U)) ×ˢ
               (univ : Finset ({u : Fin n // u ∉ U} → Fin k → Fin n)),
           (-1 : ℤ) ^ x.1.1.card := by
       intro U
@@ -625,15 +625,15 @@ private lemma sinkSCC_inclusion_exclusion (k n : ℕ) (hn : 1 ≤ n) :
       push_cast; rfl
     simp_rw [hLHS]
     have hsigL : ∑ U : Finset (Fin n),
-        ∑ x ∈ (univ.filter (IsGoodStruct (k := k) U)) ×ˢ
+        ∑ x ∈ (univ.filter (q8 (k := k) U)) ×ˢ
               (univ : Finset ({u : Fin n // u ∉ U} → Fin k → Fin n)),
           (-1 : ℤ) ^ x.1.1.card =
         ∑ s ∈ (univ : Finset (Finset (Fin n))).sigma
-            (fun U => (univ.filter (IsGoodStruct (k := k) U)) ×ˢ
+            (fun U => (univ.filter (q8 (k := k) U)) ×ˢ
               (univ : Finset ({u : Fin n // u ∉ U} → Fin k → Fin n))),
           (-1 : ℤ) ^ s.2.1.1.card := sum_sigma' _ _ _
-    have hsigR : ∑ δ : Fin n → Fin k → Fin n, ∑ P ∈ (sinkSCCs δ).powerset, (-1 : ℤ) ^ P.card =
-        ∑ s ∈ (univ : Finset (Fin n → Fin k → Fin n)).sigma (fun δ => (sinkSCCs δ).powerset),
+    have hsigR : ∑ δ : Fin n → Fin k → Fin n, ∑ P ∈ (q7 δ).powerset, (-1 : ℤ) ^ P.card =
+        ∑ s ∈ (univ : Finset (Fin n → Fin k → Fin n)).sigma (fun δ => (q7 δ).powerset),
           (-1 : ℤ) ^ s.2.card := sum_sigma' _ _ _
     rw [hsigL, hsigR]
     refine sum_nbij
@@ -644,9 +644,9 @@ private lemma sinkSCC_inclusion_exclusion (k n : ℕ) (hn : 1 ≤ n) :
         true_and, and_true] at hs ⊢
       rw [mem_powerset]
       intro B hBP
-      simp only [sinkSCCs, mem_filter, mem_univ, true_and]
+      simp only [q7, mem_filter, mem_univ, true_and]
       have hBU : B ⊆ U := by intro u hu; rw [← hs.2.2.1]; exact mem_biUnion.mpr ⟨B, hBP, hu⟩
-      exact (isSinkSCC_congr fun u hu i => by simp [hBU hu]).mpr (hs.2.2.2.2 B hBP)
+      exact (q4 fun u hu i => by simp [hBU hu]).mpr (hs.2.2.2.2 B hBP)
     · intro ⟨U₁, ⟨⟨P₁, f₁⟩, g₁⟩⟩ hs₁ ⟨U₂, ⟨⟨P₂, f₂⟩, g₂⟩⟩ hs₂ hEq
       simp only [mem_coe, mem_sigma, mem_univ, mem_product,
         mem_filter, true_and, and_true] at hs₁ hs₂
@@ -681,29 +681,29 @@ private lemma sinkSCC_inclusion_exclusion (k n : ℕ) (hn : 1 ≤ n) :
           change Disjoint _ _
           rw [disjoint_left]
           intro u hu₁ hu₂
-          exact hne (isSinkSCC_eq_of_inter (mem_filter.mp (hy hB₁)).2
+          exact hne (q5 (mem_filter.mp (hy hB₁)).2
             (mem_filter.mp (hy hB₂)).2 hu₁ hu₂)
         · intro B hBP
           have hBU : B ⊆ U := fun u hu => mem_biUnion.mpr ⟨B, hBP, hu⟩
-          exact (isSinkSCC_congr fun u hu i => by simp [f, hBU hu]).mpr (mem_filter.mp (hy hBP)).2
+          exact (q4 fun u hu i => by simp [f, hBU hu]).mpr (mem_filter.mp (hy hBP)).2
       · refine Sigma.ext ?_ (by simp)
         funext u i; by_cases hu : u ∈ U <;> simp [f, g, hu]
     · intro _ _; rfl
   rw [hstep2]
-  -- Step 3: For every `δ`, `(sinkSCCs δ).Nonempty`, so `∑ P ∈ (sinkSCCs δ).powerset, (-1)^P.card = 0`!
+  -- Step 3: For every `δ`, `(q7 δ).Nonempty`, so `∑ P ∈ (q7 δ).powerset, (-1)^P.card = 0`!
   refine sum_eq_zero fun δ _ => ?_
-  obtain ⟨B₀, hB₀⟩ := exists_isSinkSCC (k := k) hn δ
-  have hne : (sinkSCCs δ).Nonempty := ⟨B₀, mem_filter.mpr ⟨mem_univ _, hB₀⟩⟩
-  have hpos : 0 < (sinkSCCs δ).card := card_pos.mpr hne
-  have hpow : ∑ P ∈ (sinkSCCs δ).powerset, (-1 : ℤ) ^ P.card =
-      ((-1 : ℤ) + 1) ^ (sinkSCCs δ).card := by
+  obtain ⟨B₀, hB₀⟩ := q6 (k := k) hn δ
+  have hne : (q7 δ).Nonempty := ⟨B₀, mem_filter.mpr ⟨mem_univ _, hB₀⟩⟩
+  have hpos : 0 < (q7 δ).card := card_pos.mpr hne
+  have hpow : ∑ P ∈ (q7 δ).powerset, (-1 : ℤ) ^ P.card =
+      ((-1 : ℤ) + 1) ^ (q7 δ).card := by
     rw [add_pow]
-    have hgroup : ∑ P ∈ (sinkSCCs δ).powerset, (-1 : ℤ) ^ P.card =
-        ∑ j ∈ range ((sinkSCCs δ).card + 1),
-          ∑ P ∈ (sinkSCCs δ).powersetCard j, (-1 : ℤ) ^ j := by
-      have h1 : ∑ P ∈ (sinkSCCs δ).powerset, (-1 : ℤ) ^ P.card =
-          ∑ j ∈ range ((sinkSCCs δ).card + 1),
-            ∑ P ∈ (sinkSCCs δ).powersetCard j, (-1 : ℤ) ^ P.card := by
+    have hgroup : ∑ P ∈ (q7 δ).powerset, (-1 : ℤ) ^ P.card =
+        ∑ j ∈ range ((q7 δ).card + 1),
+          ∑ P ∈ (q7 δ).powersetCard j, (-1 : ℤ) ^ j := by
+      have h1 : ∑ P ∈ (q7 δ).powerset, (-1 : ℤ) ^ P.card =
+          ∑ j ∈ range ((q7 δ).card + 1),
+            ∑ P ∈ (q7 δ).powersetCard j, (-1 : ℤ) ^ P.card := by
         rw [← sum_biUnion]
         · congr 1; ext P; simp only [mem_powerset, mem_biUnion, mem_range,
             mem_powersetCard]
@@ -725,44 +725,44 @@ private lemma sinkSCC_inclusion_exclusion (k n : ℕ) (hn : 1 ≤ n) :
 
 /-- General theorem for any `k ≥ 1`: if `F * invF = 1`, `coeff 0 F = 1`, and
 `[x^n] exp(n^k x) * invF = 0` for all `n ≥ 1`, then `[x^(n-1)] (F' * invF) = numLabeledSC k n / (n-1)!`. -/
-private theorem main_general (k : ℕ) :
+theorem w4 (k : ℕ) :
     ∀ F invF : PowerSeries ℚ,
       F * invF = 1 →
-      PowerSeries.coeff 0 F = 1 →
+      coeff 0 F = 1 →
       (∀ n : ℕ, 1 ≤ n →
-        PowerSeries.coeff n (PowerSeries.rescale ((n ^ k : ℕ) : ℚ) (PowerSeries.exp ℚ) * invF) = 0) →
+        coeff n (rescale ((n ^ k : ℕ) : ℚ) (exp ℚ) * invF) = 0) →
       ∀ n : ℕ, 1 ≤ n →
-        PowerSeries.coeff (n - 1) (PowerSeries.derivative ℚ F * invF) =
+        coeff (n - 1) (derivative ℚ F * invF) =
           (numLabeledSC k n : ℚ) / ((Nat.factorial (n - 1) : ℕ) : ℚ) := by
   intro F invF hFinv hF0 hEq
   -- Step 1: Define `invG = ∑ (w k n / n!) * x^n` and `S = ∑_{n≥1} (numLabeledSC k n / n!) * x^n`.
-  let invG : PowerSeries ℚ := PowerSeries.mk fun n => (w k n : ℚ) / ((Nat.factorial n : ℕ) : ℚ)
-  let S : PowerSeries ℚ := PowerSeries.mk fun n =>
+  let invG : PowerSeries ℚ := mk fun n => (w k n : ℚ) / ((Nat.factorial n : ℕ) : ℚ)
+  let S : PowerSeries ℚ := mk fun n =>
     if n = 0 then 0 else (numLabeledSC k n : ℚ) / ((Nat.factorial n : ℕ) : ℚ)
-  have hinvG0 : PowerSeries.coeff 0 invG = 1 := by
-    simp [invG, w_zero]
-  have hinvF0 : PowerSeries.coeff 0 invF = 1 := by
-    have h0 := congrArg (PowerSeries.coeff 0) hFinv
-    rw [PowerSeries.coeff_mul, Finset.Nat.antidiagonal_zero, sum_singleton,
-        hF0, one_mul, PowerSeries.coeff_one, if_pos rfl] at h0
+  have hinvG0 : coeff 0 invG = 1 := by
+    simp [invG, w1]
+  have hinvF0 : coeff 0 invF = 1 := by
+    have h0 := congrArg (coeff 0) hFinv
+    rw [coeff_mul, Finset.Nat.antidiagonal_zero, sum_singleton,
+        hF0, one_mul, coeff_one, if_pos rfl] at h0
     exact h0
   -- Step 2: Show `invG` satisfies the exact same `[x^n] exp(n^k x) * invG = 0` equation!
   have hinvG_eq : ∀ n : ℕ, 1 ≤ n →
-      PowerSeries.coeff n (PowerSeries.rescale ((n ^ k : ℕ) : ℚ) (PowerSeries.exp ℚ) * invG) = 0 := by
+      coeff n (rescale ((n ^ k : ℕ) : ℚ) (exp ℚ) * invG) = 0 := by
     intro n hn
-    rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun a b => PowerSeries.coeff a (PowerSeries.rescale ((n ^ k : ℕ) : ℚ) (PowerSeries.exp ℚ)) *
-          PowerSeries.coeff b invG)]
+    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+        (fun a b => coeff a (rescale ((n ^ k : ℕ) : ℚ) (exp ℚ)) *
+          coeff b invG)]
     have hrew : ∑ j ∈ range (n + 1),
-        PowerSeries.coeff (n - j) (PowerSeries.rescale ((n ^ k : ℕ) : ℚ) (PowerSeries.exp ℚ)) *
-          PowerSeries.coeff j invG =
+        coeff (n - j) (rescale ((n ^ k : ℕ) : ℚ) (exp ℚ)) *
+          coeff j invG =
         (1 / ((Nat.factorial n : ℕ) : ℚ)) *
           (∑ j ∈ range (n + 1),
             ((Nat.choose n j : ℕ) : ℚ) * (w k j : ℚ) * (((n : ℚ) ^ (k * (n - j))))) := by
       rw [mul_sum]
       refine sum_congr rfl fun j hj => ?_
       have hjn : j ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hj)
-      rw [PowerSeries.coeff_rescale, PowerSeries.coeff_exp, PowerSeries.coeff_mk]
+      rw [coeff_rescale, coeff_exp, coeff_mk]
       have hch := Nat.choose_mul_factorial_mul_factorial hjn
       have hchq : ((Nat.choose n j : ℕ) : ℚ) * ((Nat.factorial j : ℕ) : ℚ) *
           ((Nat.factorial (n - j) : ℕ) : ℚ) = ((Nat.factorial n : ℕ) : ℚ) := by
@@ -775,11 +775,11 @@ private theorem main_general (k : ℕ) :
       field_simp [hfn, hfj, hfnj]
       rw [← hchq]; ring
     have hsum_flip : ∑ a ∈ range (n + 1),
-        PowerSeries.coeff a (PowerSeries.rescale ((n ^ k : ℕ) : ℚ) (PowerSeries.exp ℚ)) *
-          PowerSeries.coeff (n - a) invG =
+        coeff a (rescale ((n ^ k : ℕ) : ℚ) (exp ℚ)) *
+          coeff (n - a) invG =
         ∑ j ∈ range (n + 1),
-        PowerSeries.coeff (n - j) (PowerSeries.rescale ((n ^ k : ℕ) : ℚ) (PowerSeries.exp ℚ)) *
-          PowerSeries.coeff j invG := by
+        coeff (n - j) (rescale ((n ^ k : ℕ) : ℚ) (exp ℚ)) *
+          coeff j invG := by
       refine sum_nbij (fun a => n - a) ?_ ?_ ?_ ?_
       · intro a ha; simp only [mem_range] at ha ⊢; omega
       · intro a ha b hb hab; simp only [mem_coe, mem_range] at ha hb; dsimp only at hab; omega
@@ -789,7 +789,7 @@ private theorem main_general (k : ℕ) :
     rw [hsum_flip, hrew]
     have hIE : (∑ j ∈ range (n + 1),
         ((Nat.choose n j : ℕ) : ℚ) * (w k j : ℚ) * ((n : ℚ) ^ (k * (n - j)))) = 0 := by
-      exact_mod_cast sinkSCC_inclusion_exclusion k n hn
+      exact_mod_cast w3 k n hn
     rw [hIE, mul_zero]
   -- Step 3: Uniqueness -> `invF = invG`!
   have hinv_eq : invF = invG := by
@@ -802,35 +802,35 @@ private theorem main_general (k : ℕ) :
       have hN1 : 1 ≤ N := by omega
       have h1 := hEq N hN1
       have h2 := hinvG_eq N hN1
-      rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-          (fun a b => PowerSeries.coeff a (PowerSeries.rescale ((N ^ k : ℕ) : ℚ) (PowerSeries.exp ℚ)) *
-            PowerSeries.coeff b invF), sum_range_succ'] at h1
-      rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-          (fun a b => PowerSeries.coeff a (PowerSeries.rescale ((N ^ k : ℕ) : ℚ) (PowerSeries.exp ℚ)) *
-            PowerSeries.coeff b invG), sum_range_succ'] at h2
+      rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+          (fun a b => coeff a (rescale ((N ^ k : ℕ) : ℚ) (exp ℚ)) *
+            coeff b invF), sum_range_succ'] at h1
+      rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+          (fun a b => coeff a (rescale ((N ^ k : ℕ) : ℚ) (exp ℚ)) *
+            coeff b invG), sum_range_succ'] at h2
       have hsum : ∑ j ∈ range N,
-          PowerSeries.coeff (j + 1) (PowerSeries.rescale ((N ^ k : ℕ) : ℚ) (PowerSeries.exp ℚ)) *
-            PowerSeries.coeff (N - (j + 1)) invF =
+          coeff (j + 1) (rescale ((N ^ k : ℕ) : ℚ) (exp ℚ)) *
+            coeff (N - (j + 1)) invF =
           ∑ j ∈ range N,
-          PowerSeries.coeff (j + 1) (PowerSeries.rescale ((N ^ k : ℕ) : ℚ) (PowerSeries.exp ℚ)) *
-            PowerSeries.coeff (N - (j + 1)) invG := by
+          coeff (j + 1) (rescale ((N ^ k : ℕ) : ℚ) (exp ℚ)) *
+            coeff (N - (j + 1)) invG := by
         refine sum_congr rfl fun j hj => ?_
         have hjN : j < N := mem_range.mp hj
         rw [ih (N - (j + 1)) (by omega)]
       rw [hsum] at h1
       have halg : ∀ x : ℚ, algebraMap ℚ ℚ x = x := fun _ => rfl
-      simp only [Nat.sub_zero, PowerSeries.coeff_rescale, PowerSeries.coeff_exp, pow_zero,
+      simp only [Nat.sub_zero, coeff_rescale, coeff_exp, pow_zero,
         Nat.factorial_zero, Nat.cast_one, div_one, halg, one_mul] at h1 h2
       linarith
-  -- Step 4: Show `derivative ℚ invG = -(derivative ℚ S) * invG` from `w_rec`!
-  have hderiv_invG : PowerSeries.derivative ℚ invG = -(PowerSeries.derivative ℚ S) * invG := by
+  -- Step 4: Show `derivative ℚ invG = -(derivative ℚ S) * invG` from `w2`!
+  have hderiv_invG : derivative ℚ invG = -(derivative ℚ S) * invG := by
     apply PowerSeries.ext; intro r
-    rw [PowerSeries.coeff_derivative, PowerSeries.coeff_mk, neg_mul, map_neg,
-        PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-          (fun a b => PowerSeries.coeff a (PowerSeries.derivative ℚ S) * PowerSeries.coeff b invG)]
+    rw [coeff_derivative, coeff_mk, neg_mul, map_neg,
+        coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+          (fun a b => coeff a (derivative ℚ S) * coeff b invG)]
     have hw : (w k (r + 1) : ℚ) = - ∑ j ∈ Finset.Icc 1 (r + 1),
         ((Nat.choose r (j - 1) : ℕ) : ℚ) * ((numLabeledSC k j : ℕ) : ℚ) * (w k (r + 1 - j) : ℚ) := by
-      have h := w_rec k (r + 1) (by omega)
+      have h := w2 k (r + 1) (by omega)
       simp only [Nat.add_sub_cancel] at h
       exact_mod_cast h
     rw [hw]
@@ -849,8 +849,8 @@ private theorem main_general (k : ℕ) :
     congr 1
     refine sum_congr rfl fun a ha => ?_
     have har : a ≤ r := Nat.lt_succ_iff.mp (mem_range.mp ha)
-    rw [PowerSeries.coeff_derivative, PowerSeries.coeff_mk, if_neg (Nat.succ_ne_zero a),
-        PowerSeries.coeff_mk]
+    rw [coeff_derivative, coeff_mk, if_neg (Nat.succ_ne_zero a),
+        coeff_mk]
     have hch := Nat.choose_mul_factorial_mul_factorial har
     have hchq : ((Nat.choose r a : ℕ) : ℚ) * ((Nat.factorial a : ℕ) : ℚ) *
         ((Nat.factorial (r - a) : ℕ) : ℚ) = ((Nat.factorial r : ℕ) : ℚ) := by
@@ -868,19 +868,19 @@ private theorem main_general (k : ℕ) :
     field_simp [hr1, ha1, hfr, hfa, hfra]
     linear_combination (numLabeledSC k (a + 1) : ℚ) * (w k (r - a) : ℚ) * hchq
   -- Step 5: From `F * invF = 1`, `F' * invF = - F * invF' = - F * (- S' * invF) = S'`!
-  have hlogderiv : PowerSeries.derivative ℚ F * invF = PowerSeries.derivative ℚ S := by
-    have h0 : PowerSeries.derivative ℚ (F * invF) = 0 := by
+  have hlogderiv : derivative ℚ F * invF = derivative ℚ S := by
+    have h0 : derivative ℚ (F * invF) = 0 := by
       rw [hFinv]; exact Derivation.map_one_eq_zero _
     rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, mul_comm invF] at h0
-    have h1 : PowerSeries.derivative ℚ F * invF = -(F * PowerSeries.derivative ℚ invF) := by
+    have h1 : derivative ℚ F * invF = -(F * derivative ℚ invF) := by
       linear_combination h0
     rw [h1, hinv_eq, hderiv_invG, ← hinv_eq]
-    calc -(F * (-PowerSeries.derivative ℚ S * invF))
-      _ = PowerSeries.derivative ℚ S * (F * invF) := by ring
-      _ = PowerSeries.derivative ℚ S := by rw [hFinv, mul_one]
+    calc -(F * (-derivative ℚ S * invF))
+      _ = derivative ℚ S * (F * invF) := by ring
+      _ = derivative ℚ S := by rw [hFinv, mul_one]
   intro n hn
-  rw [hlogderiv, PowerSeries.coeff_derivative, show n - 1 + 1 = n by omega,
-      PowerSeries.coeff_mk, if_neg (by omega)]
+  rw [hlogderiv, coeff_derivative, show n - 1 + 1 = n by omega,
+      coeff_mk, if_neg (by omega)]
   have hfn : ((Nat.factorial n : ℕ) : ℚ) = (((n - 1 : ℕ) : ℚ) + 1) * ((Nat.factorial (n - 1) : ℕ) : ℚ) := by
     have h : Nat.factorial n = n * Nat.factorial (n - 1) := by
       rw [show n = (n - 1) + 1 by omega, Nat.factorial_succ, show n - 1 + 1 = n by omega]
@@ -896,13 +896,13 @@ private theorem main_general (k : ℕ) :
 theorem main_proof :
     ∀ F invF : PowerSeries ℚ,
       F * invF = 1 →
-      PowerSeries.coeff 0 F = 1 →
+      coeff 0 F = 1 →
       (∀ n : ℕ, 1 ≤ n →
-        PowerSeries.coeff n (PowerSeries.rescale ((n ^ 5 : ℕ) : ℚ) (PowerSeries.exp ℚ) * invF) = 0) →
+        coeff n (rescale ((n ^ 5 : ℕ) : ℚ) (exp ℚ) * invF) = 0) →
       ∀ n : ℕ, 1 ≤ n →
-        PowerSeries.coeff (n - 1) (PowerSeries.derivative ℚ F * invF) =
+        coeff (n - 1) (derivative ℚ F * invF) =
           (numLabeledSC 5 n : ℚ) / ((Nat.factorial (n - 1) : ℕ) : ℚ) :=
-  main_general 5
+  w4 5
 
 end OMA.S_oeis_a304315
 

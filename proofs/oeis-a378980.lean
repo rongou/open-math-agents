@@ -14,12 +14,10 @@ private theorem next_prime {p q : ℕ} (hpq : p < q) (hq : q.Prime)
     Nat.nth Nat.Prime (Nat.primeCounting p) = q := by
   change Nat.nth Nat.Prime (Nat.count Nat.Prime (p + 1)) = q
   rw [Nat.nth_count_eq_sInf]
-  apply IsLeast.csInf_eq
-  refine ⟨⟨hq, hpq⟩, ?_⟩
+  refine IsLeast.csInf_eq ⟨⟨hq, hpq⟩, ?_⟩
   rintro x ⟨hx, hpx⟩
   by_contra! hlt
-  have hi : x - (p + 1) < q - p - 1 := by omega
-  exact gap ⟨x - (p + 1), hi⟩ (by simpa only [Fin.val_mk, Nat.add_sub_of_le hpx] using hx)
+  exact gap ⟨x - (p + 1), by omega⟩ (by simpa [Nat.add_sub_of_le hpx] using hx)
 
 private def Values (n shifted total : ℕ) : Prop :=
   A003961 n = shifted ∧ ArithmeticFunction.sigma 1 n = total
@@ -39,24 +37,22 @@ private theorem add_prime {n a s : ℕ} (p q : ℕ) (v : Values n a s)
         Nat.nth Nat.Prime (Nat.primeCounting r) ^ e) (pow_zero _),
       pow_one, next_prime hpq hq gap]
   · rw [ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hc, hs]
+    congr 1
     simpa [Finset.sum_range_succ] using
-      congrArg (s * ·) (ArithmeticFunction.sigma_one_apply_prime_pow (i := 1) hp)
+      ArithmeticFunction.sigma_one_apply_prime_pow (i := 1) hp
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a378980.main) := by
   intro claim
   have base : Values 1 1 1 := by simp [Values, A003961]
-  have v := add_prime 2 3 base
-  have v := add_prime 31 37 v
-  have v := add_prime 37 41 v
-  have v := add_prime 2161 2179 v
   obtain ⟨hshift, hsum⟩ : Values 25734745255498 51479730046137 40943248386048 :=
-    add_prime 5191247 5191253 v (gap := by
-      intro i
-      fin_cases i <;> norm_num)
+    add_prime 5191247 5191253
+      (add_prime 2161 2179 (add_prime 37 41 (add_prime 31 37 (add_prime 2 3 base))))
+      (gap := by intro i; fin_cases i <;> norm_num)
   have term : IsTerm 25734745255498 := by
-    unfold IsTerm
+    refine ⟨by decide, 1029, ?_⟩
     rw [hshift, hsum]
-    exact ⟨by decide, 1029, by decide⟩
+    decide
   have hg := claim _ term (by decide)
   rw [hshift] at hg
-  exact (by decide : ¬ Nat.gcd 25734745255498 51479730046137 = 1) hg
+  exact absurd hg (by decide)
+

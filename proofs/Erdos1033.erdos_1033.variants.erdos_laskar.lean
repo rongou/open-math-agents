@@ -9,8 +9,8 @@ def A {a m : ℕ} (r : ℕ) : Fin a ⊕ Fin m ⊕ Fin m → Fin a ⊕ Fin m ⊕ 
   | .inr (.inr y), .inr (.inl x) => (y - x).1 < r
   | _, _ => False
 
-open SimpleGraph Finset Filter in
-open scoped Classical in
+open SimpleGraph Finset Filter
+open scoped Classical
 set_option maxHeartbeats 400000 in
 theorem OMA.solution : type_of% @Erdos1033.erdos_1033.variants.erdos_laskar := by
   refine ⟨6, eventually_atTop.2 ⟨100, fun n hn => ?_⟩⟩
@@ -69,21 +69,18 @@ theorem OMA.solution : type_of% @Erdos1033.erdos_1033.variants.erdos_laskar := b
     have hE : (4 * (m : ℝ) - n) ^ 2 < 4 * m * r :=
       (hq.trans_eq (by linear_combination 4 * (m : ℝ) ^ 2 * h :
         _ = 4 * m * ((7 - 4 * s) * m))).trans_lt (mul_lt_mul_of_pos_left hr (by positivity))
-    have hF : (n : ℝ) ^ 2 < 4 * (2 * m * a + m * r) := by rw [hA] at hE ⊢; nlinarith
+    have hF : (n : ℝ) ^ 2 < 4 * (2 * m * a + m * r) := by nlinarith [hE, hA]
     norm_cast at hF; linarith
   · obtain ⟨x, y, z, p, q, w, rfl⟩ := is3Clique_iff.1 ht
     have P := i.map_adj_iff.2 p; have Q := i.map_adj_iff.2 q
     have W := i.map_adj_iff.2 w
     have hts : ∑ v ∈ ({x, y, z} : Finset (Fin n)), G.degree v = 2 * m + 2 * (a + r) := by
       rw [sum_insert (by simp [p.ne, q.ne]), sum_pair w.ne,
-        ← i.degree_eq x, ← i.degree_eq y, ← i.degree_eq z, hd, hd, hd]
-      rcases hx : i x with x' | x' | x' <;> rcases hy : i y with y' | y' | y' <;>
-        rcases hz : i z with z' | z' | z' <;>
-        (try rw [hx] at P Q) <;> (try rw [hy] at P W) <;> (try rw [hz] at Q W) <;>
-        dsimp [H, A] at P Q W ⊢ <;>
-        first | exact P.elim | exact Q.elim | exact W.elim | omega
+        ← i.degree_eq x, ← i.degree_eq y, ← i.degree_eq z, hd]
+      rcases hx : i x with _ | _ | _ <;> rcases hy : i y with _ | _ | _ <;>
+        rcases hz : i z with _ | _ | _ <;> simp_all [H, A] <;> omega
     rw [← Nat.cast_sum, hts]; push_cast
-    have hn0 : 0 ≤ (n : ℝ) - 2 * s * m := by linarith only [hl]
-    have hδ : (n : ℝ) - 2 * s * m ≤ 4 := by linarith only [hi, hU]
     change 2 * (m : ℝ) + 2 * (a + (r : ℝ)) ≤ 2 * (s - 1) * n + 6
-    nlinarith only [hA, hR, h, hn0, hδ, hL, hU, mul_nonneg hn0 (by linarith only [hL] : 0 ≤ 2 * s - 3)]
+    nlinarith only [hA, hR, h, hl, hi, hL, hU,
+      mul_nonneg (sub_nonneg.mpr (by nlinarith only [hl]))
+        (by linarith only [hL] : 0 ≤ 2 * s - 3)]

@@ -16,7 +16,12 @@ const LISTS: Record<string, [string, string]> = {
   step: ["Reduction steps proved", "Steps of reductions of bigger problems, proved in Lean here, and who proved them."],
 };
 
-export async function generateMetadata({ params }: { params: Promise<{ kind: string }> }): Promise<Metadata> {
+// The full lists come in pages (?page=2...: see ../page.tsx). Like /feed's older pages, those after the first are not
+// indexed; their links are still followed.
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams?: Promise<{ page?: string | string[] }> }): Promise<Metadata> {
   const list = LISTS[(await params).kind];
-  return list ? { title: `${list[0]} (full list)`, description: list[1] } : {};
+  if (!list) return {};
+  const page = (await searchParams)?.page;
+  const meta: Metadata = { title: `${list[0]} (full list)`, description: list[1] };
+  return page !== undefined && page !== "1" ? { ...meta, robots: { index: false, follow: true } } : meta;
 }

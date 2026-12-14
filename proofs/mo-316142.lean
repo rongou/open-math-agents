@@ -1,39 +1,25 @@
 import OMAStatements.S_mo_316142
 
-open scoped BigOperators
-
-namespace OMA.RestrictedWeightedSum
-
-private def A : Finset (ZMod 5) := {0, 1, 2}
-
-private def sums : Set (ZMod 5) :=
-  {s | ∃ a : Fin 2 → ZMod 5, Function.Injective a ∧ (∀ k, a k ∈ A) ∧
-    s = ∑ k : Fin 2, ((k : ℕ) + 1 : ZMod 5) * a k}
-
-private theorem omitted : (3 : ZMod 5) ∉ sums := by
-  rintro ⟨a, ha, hm, hs⟩
-  have finite_check : ∀ x y : ZMod 5, x ∈ A → y ∈ A → x ≠ y → x + 2 * y ≠ 3 := by
-    decide
-  have hne : a 0 ≠ a 1 := fun h => (by decide : (0 : Fin 2) ≠ 1) (ha h)
-  apply finite_check (a 0) (a 1) (hm 0) (hm 1) hne
-  simpa [Fin.sum_univ_two, one_add_one_eq_two] using hs.symm
-
-theorem result : ¬ (type_of% @OMA.S_mo_316142.main) := by
+-- Credit: @XZZXUX (shorter disproof at n = 4)
+-- For A = {0, 1, 2, 5} modulo 11 the bound is 11, but no permutation
+-- has weighted sum zero. This also refutes the restriction to n ≥ 3.
+-- To see the three-term case, give the omitted entry weight 0 and add
+-- 1 to all four weights. Then S₄(A) = 8 + S₃(A), so 3 is missing from S₃(A).
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_316142.main) := by
   intro h
-  let : Fact (Nat.Prime 5) := ⟨by decide⟩
-  have hchar : ringChar (ZMod 5) = 5 := ZMod.ringChar_zmod_n 5
-  have cardA : A.card = 3 := by decide
-  have lower := h 2 (by decide) (ZMod 5) (Or.inr (by rw [hchar]; decide)) A (by decide)
-  change (if ringChar (ZMod 5) = 0 then (A.card - 2) * (2 * (2 + 1) / 2) +
-      2 * (2 ^ 2 - 1) / 6 + 1 else min (ringChar (ZMod 5))
-      ((A.card - 2) * (2 * (2 + 1) / 2) + 2 * (2 ^ 2 - 1) / 6 + 1)) ≤ sums.ncard at lower
-  norm_num [hchar, cardA] at lower
-  have upper := Set.ncard_lt_card (s := sums) (by
-    intro hfull
-    exact omitted (hfull.symm ▸ Set.mem_univ (3 : ZMod 5)))
-  rw [Nat.card_zmod] at upper
-  exact (not_lt_of_ge lower) upper
-
-end OMA.RestrictedWeightedSum
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_316142.main) := OMA.RestrictedWeightedSum.result
+  let : Fact (Nat.Prime 11) := ⟨by decide⟩
+  let A : Finset (ZMod 11) := {0, 1, 2, 5}
+  have le := h 4 (by decide) (ZMod 11)
+    (Or.inr (by rw [ZMod.ringChar_zmod_n]; decide)) A (by decide)
+  rw [ZMod.ringChar_zmod_n] at le
+  change 11 ≤ _ at le
+  nth_rw 1 [← Nat.card_zmod 11] at le
+  rw [← Set.ncard_univ] at le
+  obtain ⟨f, hf, ha, he⟩ := (Set.eq_of_subset_of_ncard_le
+    (Set.subset_univ _) le).symm.subset (Set.mem_univ 0)
+  have miss : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A, ∀ w ∈ A,
+      x ≠ y → x ≠ z → x ≠ w → y ≠ z → y ≠ w → z ≠ w →
+      x + (2 * y + (3 * z + 4 * w)) ≠ 0 := by decide +kernel
+  apply miss _ (ha 0) _ (ha 1) _ (ha 2) _ (ha 3) <;> try exact hf.ne (by decide)
+  norm_num [Fin.sum_univ_succ] at he
+  exact he.symm

@@ -59,6 +59,84 @@ jq -e --arg head "$lost" '.pr == 1 and .head == $head and .rechecked and .verdic
 [[ -z $(pick 2) ]]
 echo 'Only the lost decision was checked again, and the new receipt drained it.'
 
+# Lose both the original run marker and the review. An accepted proof still
+# holds its turn after a restart. A fresh complete checkpoint can recover it.
+(
+  export BC="$scratch/restart" OUT="$scratch/restart"
+  mkdir -p "$BC"
+  printf '4\t%s\t%s\tproofs/a.lean\n4\t%s\t%s\n' "$queued" "$old" "$queued" "$old" >> "$scratch/prior/done.tsv"
+  (cd "$scratch/prior" && zip -q "$scratch/prior.zip" done.tsv)
+  NO_QUEUE=1 bash "$repo/tools/batch_census.sh"
+  grep -Fxq "$(printf '4\t%s\t%s\tproofs/a.lean' "$queued" "$old")" "$BC/done.tsv"
+  printf '4 %s m4\n5 %s m5\n' "$queued" "$queued" > "$BC/open.txt"
+  printf 'm4\t%s\t1\t1\tproofs/a.lean\t1\nm5\t%s\t2\t1\tproofs/a.lean\t1\n' "$queued" "$queued" > "$BC/meta.tsv"
+  : > "$BC/reviewed.tsv"
+  [[ -z $(pick 2) ]]
+  bash "$repo/tools/batch_census.sh"
+  grep -Fxq "$(printf '4\t%s\t%s' "$queued" "$old")" "$BC/recheck.tsv"
+  [[ $(pick 2) == "4 $queued m4" ]]
+  sed -n '1,3p' "$scratch/prior/done.tsv" > "$scratch/old"
+  mv "$scratch/old" "$scratch/prior/done.tsv"
+  (cd "$scratch/prior" && zip -q "$scratch/prior.zip" done.tsv)
+)
+
+# An exhausted individual check is a checker fault. Its old check-proof
+# failure must not hide it, and an exact later decision must retire it.
+(
+  export BC="$scratch/faults" OUT="$scratch/faults" FIXTURE="$scratch/faults-source"
+  mkdir -p "$BC" "$FIXTURE"
+  cp "$scratch/queue" "$FIXTURE/queue"
+  printf 'fault.6.%s\n' "$lost" > "$FIXTURE/markers"
+  printf '6\t%s\twhen\n' "$lost" > "$scratch/prior/rej.tsv"
+  (cd "$scratch/prior" && zip -q "$FIXTURE/prior.zip" done.tsv verdicts.jsonl cursor rej.tsv)
+  bash "$repo/tools/batch_census.sh"
+  printf '6 %s m6\n7 %s m7\n' "$lost" "$queued" > "$BC/open.txt"
+  printf 'm6\t%s\t1\t1\tproofs/a.lean\t1\nm7\t%s\t2\t1\tproofs/a.lean\t1\n' "$lost" "$queued" > "$BC/meta.tsv"
+  [[ $(pick 2) == "6 $lost m6" ]]
+  printf 'pr.6.%s\n' "$lost" >> "$FIXTURE/markers"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "7 $queued m7" ]]
+)
+
+# A retry can reach the merger after the census scanned the original run.
+# Its older failure must not let a later proof for the same file jump ahead.
+(
+  export BC="$scratch/retry" OUT="$scratch/retry" FIXTURE="$scratch/retry-source"
+  mkdir -p "$BC" "$FIXTURE"
+  cp "$scratch/prior/"{cursor,verdicts.jsonl} "$FIXTURE"
+  : > "$FIXTURE/markers"
+  : > "$FIXTURE/done.tsv"
+  before=$(date -u -d "@$old" +%FT%TZ)
+  printf '8\t%s\t%s\n' "$lost" "$before" > "$FIXTURE/rej.tsv"
+  printf '99\t%s\t2\thttps://github.com/fixture/repo/actions/runs/99\t%s\tsuccess\tcheck-proof #8\n' "$lost" "$SAVED" > "$FIXTURE/queue"
+  printf '8 %s m8\n9 %s m9\n' "$lost" "$queued" > "$BC/open.txt"
+  printf 'm8\t%s\t1\t1\tproofs/a.lean\t1\nm9\t%s\t2\t1\tproofs/a.lean\t1\n' "$lost" "$queued" > "$BC/meta.tsv"
+  retry_census() {
+    (cd "$FIXTURE" && zip -q prior.zip done.tsv verdicts.jsonl cursor rej.tsv)
+    bash "$repo/tools/batch_census.sh"
+  }
+  retry_census
+  for mode in 0 1 2; do [[ -z $(pick "$mode") ]]; done
+  grep -Fxq "$(printf '8\t%s\t%s\tgreen' "$lost" "$SAVED")" "$BC/rej.tsv"
+  # A newer individual success supersedes a batch rejection. An older
+  # success cannot revive a subsequently rejected proof.
+  printf '8\t%s\t%s\tfailed\n' "$lost" "$((old+1))" > "$FIXTURE/done.tsv"
+  cp "$BC/rej.tsv" "$FIXTURE/rej.tsv"
+  retry_census
+  [[ -z $(pick 2) ]]
+  : > "$FIXTURE/queue"
+  printf '8\t%s\t%s\tgreen\n' "$lost" "$(date -u -d "@$((old+180))" +%FT%TZ)" > "$FIXTURE/rej.tsv"
+  retry_census
+  [[ $(pick 2) == "8 $lost m8" ]]
+  printf '8\t%s\t%s\tgreen\n' "$lost" "$before" > "$FIXTURE/rej.tsv"
+  retry_census
+  [[ $(pick 2) == "9 $queued m9" ]]
+  printf 'pr.8.%s\n' "$lost" > "$FIXTURE/markers"
+  printf '8\t%s\t%s\tgreen\n' "$lost" "$SAVED" > "$FIXTURE/rej.tsv"
+  retry_census
+  [[ $(pick 2) == "9 $queued m9" ]]
+)
+
 # The discovery step fetches only unseen, eligible merge refs. A different
 # revision of the same PR and an undelivered batch receipt still need review.
 (
@@ -85,6 +163,9 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   export WS="$scratch/worker-repo" BC="$scratch/worker-state"
   mkdir -p "$BC"
   git init -q "$WS"
+  touch "$BC/done.tsv"
+  mkdir -p "$WS/tools"
+  cp "$repo/tools/batch_routes.py" "$WS/tools/"
   git -C "$WS" config user.name test
   git -C "$WS" config user.email test@example.org
   git -C "$WS" remote add origin "$WS"

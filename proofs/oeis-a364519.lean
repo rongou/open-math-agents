@@ -78,10 +78,6 @@ lemma D.sum {ι : Type*} {e : ℕ} (s : Finset ι) (f : ι → ℚ) (h : ∀ i �
     D p e (∑ i ∈ s, f i) :=
   Finset.sum_induction f (D p e) (fun _ _ ha hb => ha.add hb) (D.zero e) h
 
-lemma D.prod {ι : Type*} (s : Finset ι) (f : ι → ℚ) (h : ∀ i ∈ s, D p 0 (f i)) :
-    D p 0 (∏ i ∈ s, f i) :=
-  Finset.prod_induction f (D p 0) (fun _ _ ha hb => (ha.mul hb).le (by omega)) D.one h
-
 lemma D.pow {e : ℕ} {x : ℚ} (hx : D p e x) (n : ℕ) : D p (e * n) (x ^ n) := by
   induction n with
   | zero => simpa using (D.one (p := p))
@@ -136,82 +132,13 @@ lemma sum_U_blocks {q : ℕ} (hpq : p ∣ q) (f : ℕ → ℚ) (t : ℕ) :
     have h1 : p ∣ t * q + x ↔ p ∣ x := Nat.dvd_add_right (dvd_mul_of_dvd_right hpq t)
     simp only [h1]
 
-lemma prod_range_mul_split {M : Type*} [CommMonoid M] (m n : ℕ) (hm : 0 < m)
-    (f : ℕ → M) :
-    ∏ k ∈ Finset.range (m * n), f k =
-      (∏ k ∈ (Finset.range (m * n)).filter (fun k => ¬ m ∣ k), f k) *
-        ∏ c ∈ Finset.range n, f (m * c) := by
-  rw [← Finset.prod_filter_mul_prod_filter_not (Finset.range (m * n)) (fun k => m ∣ k), mul_comm]
-  congr 1
-  have h1 : (Finset.range (m * n)).filter (fun k => m ∣ k) =
-      (Finset.range n).image (fun c => m * c) := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
-    constructor
-    · rintro ⟨hk, c, rfl⟩
-      exact ⟨c, lt_of_mul_lt_mul_left hk (Nat.zero_le m), rfl⟩
-    · rintro ⟨c, hc, rfl⟩
-      exact ⟨by nlinarith, dvd_mul_right m c⟩
-  rw [h1, Finset.prod_image]
-  intro x _ y _ h
-  exact Nat.eq_of_mul_eq_mul_left hm h
-
 /-! ### binomials as products -/
 
 /-- `Gp n m = ∏_{0 < i < m} (1 - n / i)` (the factor `i = 0` is `1`). -/
 def Gp (n : ℚ) (m : ℕ) : ℚ := ∏ i ∈ Finset.range m, (1 - n / (i : ℚ))
 
-omit hp in
-lemma choose_mul_eq (n k : ℕ) :
-    (n.choose (k + 1) : ℚ) * ((k : ℚ) + 1) = (n : ℚ) * (-1) ^ k * Gp n (k + 1) := by
-  induction k with
-  | zero => simp [Gp]
-  | succ k ih =>
-    have h1 : (n.choose (k + 1 + 1) : ℚ) * ((k : ℚ) + 1 + 1) =
-        (n.choose (k + 1) : ℚ) * ((n : ℚ) - ((k : ℚ) + 1)) := by
-      rcases le_or_gt (k + 1) n with h | h
-      · have h2 := congrArg (Nat.cast (R := ℚ)) (Nat.choose_succ_right_eq n (k + 1))
-        push_cast [Nat.cast_sub h] at h2
-        linarith
-      · rw [Nat.choose_eq_zero_of_lt (by omega : n < k + 1 + 1), Nat.choose_eq_zero_of_lt h]
-        simp
-    have hG : Gp n (k + 1 + 1) = Gp n (k + 1) * (1 - (n : ℚ) / ((k : ℚ) + 1)) := by
-      unfold Gp
-      rw [Finset.prod_range_succ]
-      push_cast
-      ring
-    have hk : ((k : ℚ) + 1) ≠ 0 := by positivity
-    have h3 : (n : ℚ) * (-1) ^ (k + 1) * (Gp n (k + 1) * (1 - (n : ℚ) / ((k : ℚ) + 1))) =
-        ((n : ℚ) * (-1) ^ k * Gp n (k + 1)) * (((n : ℚ) - ((k : ℚ) + 1)) / ((k : ℚ) + 1)) := by
-      field_simp
-      ring
-    have h4 : ((n.choose (k + 1) : ℚ) * ((k : ℚ) + 1)) * (((n : ℚ) - ((k : ℚ) + 1)) / ((k : ℚ) + 1)) =
-        (n.choose (k + 1) : ℚ) * ((n : ℚ) - ((k : ℚ) + 1)) := by
-      field_simp
-    push_cast
-    rw [hG, h3, ← ih, h4, ← h1]
-
-omit hp in
-lemma choose_mul_eq' (n k : ℕ) (hk : 1 ≤ k) :
-    (n.choose k : ℚ) * (k : ℚ) = -((n : ℚ) * (-1) ^ k * Gp n k) := by
-  obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-  have h := choose_mul_eq n k'
-  push_cast
-  rw [h, pow_succ]
-  ring
-
 /-- `R p x L = ∏_{0 < i < L, p ∤ i} (1 - x / i)` -/
 def R (p : ℕ) (x : ℚ) (L : ℕ) : ℚ := ∏ i ∈ U p L, (1 - x / (i : ℚ))
-
-omit hp in
-lemma Gp_split (hp0 : 0 < p) (x : ℚ) (j : ℕ) :
-    Gp x (p * j) = R p x (p * j) * Gp (x / p) j := by
-  unfold Gp R U
-  rw [prod_range_mul_split p j hp0]
-  congr 1
-  refine Finset.prod_congr rfl fun c _ => ?_
-  push_cast
-  rw [div_div]
 
 /-! ### expansions of `1/(u+a)^j` -/
 
@@ -596,39 +523,6 @@ lemma hs1_blocks (h5 : 5 ≤ p) {ε : ℕ} (hε : Eps p ε) {s : ℕ} (hs : 1 �
     push_cast
     ring
 
-/-- `h_2(t q) = t H_2(q)` to precision `2s` -/
-lemma hs2_blocks (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (t : ℕ) :
-    D p (2 * s) (sg p (t * p ^ s) 2 - (t : ℚ) * sg p (p ^ s) 2) := by
-  have hpq : p ∣ p ^ s := dvd_pow_self p (by omega)
-  have hε : Eps p (if p = 5 then 1 else 0) := by
-    by_cases h : p = 5
-    · right; simp [h]
-    · left
-      refine ⟨by simp [h], ?_⟩
-      intro hd
-      have h15 : (15 : ℕ) = 3 * 5 := by norm_num
-      rw [h15] at hd
-      rcases (Nat.Prime.dvd_mul hp.out).mp hd with h1 | h1
-      · have := Nat.le_of_dvd (by norm_num) h1; omega
-      · have := Nat.le_of_dvd (by norm_num) h1; omega
-  obtain ⟨h3, _⟩ := sg3 h5 hε hs
-  have hb : sg p (t * p ^ s) 2 =
-      ∑ h ∈ Finset.range t, ∑ u ∈ U p (p ^ s), (((h * p ^ s + u : ℕ) : ℚ))⁻¹ ^ 2 := by
-    unfold sg
-    rw [sum_U_blocks hpq]
-  rw [hb]
-  clear hb
-  induction t with
-  | zero => exact (D.zero _).congr (by simp)
-  | succ t ih =>
-    obtain ⟨_, hT, _⟩ := trans_sums (p := p) hs t
-    have h7 := ih.add (hT.sub (D.two.mul0' (((D.nat t).mul0' ((D.ppow s).mul h3)).le
-      (by omega : 2 * s ≤ s + s))))
-    refine h7.congr ?_
-    rw [Finset.sum_range_succ]
-    push_cast
-    ring
-
 /-! ### the non-unit part: auxiliary sums -/
 
 lemma exists_eps (h5 : 5 ≤ p) : ∃ ε, Eps p ε := by
@@ -643,8 +537,6 @@ lemma exists_eps (h5 : 5 ≤ p) : ∃ ε, Eps p ε := by
       omega
     · have := Nat.le_of_dvd (by norm_num) h1
       omega
-
-/-! ### Wolstenholme type sums below `t p^s` -/
 
 lemma S1_D (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (t : ℕ) : D p (2 * s) (sg p (t * p ^ s) 1) := by
   have hp2 : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)

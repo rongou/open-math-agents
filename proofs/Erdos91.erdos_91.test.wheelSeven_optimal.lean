@@ -1,6 +1,7 @@
 import FormalConjectures.ErdosProblems.«91»
 /-! # A polynomial bound for planar two-distance sets -/
--- Credit: @steveDOTdigital
+-- The polynomial lower bound is from the merged proof by @steveDOTdigital.
+-- The wheel certificate counts squared distances directly in the given coordinates.
 open Finset EuclideanGeometry
 namespace OMA.Wheel
 private theorem qb {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -83,51 +84,28 @@ private theorem sl (A : Finset ℝ²) (hc : A.card = 7) : 3 ≤ distinctDistance
       · exact Or.inl hsq.symm
       · exact Or.inr hsq.symm)
 
-private def xy : Fin 7 → ℤ × ℤ
-  | 0 => (2,1) | 1 => (4,1) | 2 => (3,2) | 3 => (1,2) | 4 => (0,1) | 5 => (1,0) | 6 => (3,0)
-private noncomputable def pt (i : Fin 7) : ℝ² :=
-  !₂[(xy i).1 / (2 : ℝ), ((xy i).2 : ℝ) * Real.sqrt 3 / 2]
-private def sq4 (i j : Fin 7) : ℤ :=
-  ((xy i).1 - (xy j).1)^2 + 3 * ((xy i).2 - (xy j).2)^2
-private theorem we : Erdos91.wheelSeven = Finset.univ.image pt := by
-  have hu : (Finset.univ : Finset (Fin 7)) = {0,1,2,3,4,5,6} := by decide
-  rw [hu]
-  simp only [Finset.image_insert, Finset.image_singleton]
-  norm_num [Erdos91.wheelSeven, pt, xy, mul_comm (2 : ℝ)]
-private theorem pi : Function.Injective pt := fun i j e =>
-  (by decide : ∀ i j : Fin 7, xy i = xy j → i = j) i j
-    (Prod.ext (by simpa [pt] using congrArg (· 0) e) (by simpa [pt] using congrArg (· 1) e))
-private theorem sqd (i j : Fin 7) :
-    4 * dist (pt i) (pt j)^2 = ((sq4 i j : ℤ) : ℝ) := by
-  rw [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two]
-  simp [pt, Real.dist_eq, sq_abs, sq4]
-  ring_nf
-  norm_num
-  ring
 private theorem upper : distinctDistances Erdos91.wheelSeven ≤ 3 := by
   classical
-  have hcases : ∀ i j : Fin 7, i ≠ j → sq4 i j = 4 ∨ sq4 i j = 12 ∨ sq4 i j = 16 := by decide
-  have hsub : distanceSet Erdos91.wheelSeven ⊆ {1,Real.sqrt 3,2} := by
-    intro t ht
-    obtain ⟨⟨p,q⟩,hpq,rfl⟩ := Finset.mem_image.mp ht
-    obtain ⟨hp,hq,hne⟩ := Finset.mem_offDiag.mp hpq
-    rw [we] at hp hq
-    obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp hp
-    obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp hq
-    have hs := sqd i j
-    have h₀ := dist_nonneg (x := pt i) (y := pt j)
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    rcases hcases i j (fun h => hne (congrArg pt h)) with h | h | h <;> rw [h] at hs <;> norm_num at hs
-    · left; rcases hs with h | h <;> linarith
-    · right; left; nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num), Real.sqrt_nonneg 3,
-        sq_nonneg (dist (pt i) (pt j) - Real.sqrt 3)]
-    · right; right; nlinarith
-  exact (Finset.card_le_card hsub).trans Finset.card_le_three
+  let S := distanceSet Erdos91.wheelSeven
+  have nn {t : ℝ} (ht : t ∈ S) : 0 ≤ t := by
+    obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp ht
+    exact dist_nonneg
+  refine (Finset.card_le_card_of_injOn (s := S) (t := {1, 3, 4}) (fun d : ℝ => d^2)
+    ?_ (fun x hx y hy => (sq_eq_sq₀ (nn hx) (nn hy)).mp)).trans Finset.card_le_three
+  rintro _ hd
+  obtain ⟨⟨p,q⟩, hpq, rfl⟩ := Finset.mem_image.mp hd
+  obtain ⟨hp,hq,hne⟩ := Finset.mem_offDiag.mp hpq
+  change dist p q ^ 2 ∈ ({1,3,4} : Finset ℝ)
+  rw [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two]
+  simp only [Erdos91.wheelSeven, Finset.mem_insert, Finset.mem_singleton] at hp hq
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    first | contradiction | (norm_num [Real.dist_eq, sq_abs] <;> ring_nf <;> norm_num)
 
 theorem optimal : Erdos91.IsOptimal Erdos91.wheelSeven 7 := by
   classical
   have hc : Erdos91.wheelSeven.card = 7 := by
-    rw [we, Finset.card_image_of_injective _ pi]; simp
+    norm_num [Erdos91.wheelSeven, Finset.card_insert_of_notMem]
   refine ⟨hc, le_antisymm ?_ (Nat.sInf_le ⟨_,hc,rfl⟩)⟩
   refine upper.trans (le_csInf ⟨_, Erdos91.wheelSeven, hc, rfl⟩ ?_)
   rintro _ ⟨A, hA, rfl⟩

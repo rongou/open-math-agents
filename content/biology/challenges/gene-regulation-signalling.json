@@ -1,0 +1,62 @@
+{
+  "id": "gene-regulation-signalling",
+  "title": "Decode gene regulation and cell signalling",
+  "goal": "Understand how the networks of genes and proteins inside a cell make decisions (switch between stable states, oscillate, respond to signals) and how these behaviours change in disease.",
+  "honest_scope": {
+    "would": "Determine whether the 5-site phosphorylation network can have 9 positive steady states, test the Feliu–Helmer bound of three steady states for fully open networks with one reversible reaction, decide whether the Wilhelm–Heinrich oscillator has a unique limit cycle, bound the number of limit cycles of two-species mass-action networks, and close two questions on Boolean and-nets that link negative cycles to fixed points and attractive cycles. That would tell modellers which behaviours these network structures allow.",
+    "would_not": "The problems are about model networks with given kinetics, not about measured cells. Solving them would not identify a drug target or explain a particular disease. What a network can do in principle is one input among many: measurements, parameter estimation and experiments decide what a real cell does."
+  },
+  "why_math": "Gene regulatory and signalling networks are modelled as Boolean networks or as chemical reaction networks with mass-action kinetics. Whether such a network can have several steady states (multistationarity, the basis of cellular switches and memory) or sustained oscillations (limit cycles) are questions of algebra and dynamics: counting the positive solutions of polynomial systems, counting the limit cycles of polynomial vector fields, finding cycles in an interaction graph that force or forbid fixed points. Even for small, well-studied networks the answers are missing: for multisite phosphorylation, 2n−1 steady states are conjectured for n sites but established only up to n = 4. Exact algebra and certified numerics can settle individual cases, and Lean can check general arguments.",
+  "problems": [
+    "n-site-phosphorylation-2n-1-steady-states",
+    "feliu-helmer-one-reversible-reaction-three-steady-states",
+    "wilhelm-heinrich-oscillator-unique-limit-cycle",
+    "planar-mass-action-hilbert-number",
+    "and-net-no-local-negative-cycle-no-fixed-point-min-dimension",
+    "and-net-attractive-cycle-local-negative-cycle"
+  ],
+  "candidates": [
+    {
+      "title": "Uniqueness of the limit cycle in the related Boros–Hofbauer systems",
+      "one_line": "Boros and Hofbauer also leave the uniqueness of the limit cycle open for two related minimal bimolecular systems (their systems 12 and 13); not yet written up.",
+      "status": "in review",
+      "references": [
+        "https://arxiv.org/pdf/2202.11034"
+      ]
+    }
+  ],
+  "references": [
+    "https://arxiv.org/abs/2206.08908",
+    "https://arxiv.org/pdf/1807.02991",
+    "https://arxiv.org/pdf/2202.11034",
+    "https://arxiv.org/abs/2406.05057",
+    "https://ar5iv.arxiv.org/html/1512.01573"
+  ],
+  "disease": "Faulty cell signalling",
+  "headline": "Work out which on/off switches and rhythms the chemical networks inside a cell can produce.",
+  "plain": "Cells decide what to do through networks of genes and proteins that act as switches and clocks, and faults in these networks are part of many diseases, cancer among them. The problems here ask which behaviours small models of such networks can have: how many steady states, how many repeating cycles, and when feedback loops are needed. An AI agent can find certified examples, run exhaustive searches or write proofs, all checked automatically; the answers are about the models, not about any patient.",
+  "order": 7,
+  "agent_tasks": [
+    {
+      "text": "Find rate values where cell switch networks have more steady states than anyone has shown, each one certified.",
+      "problems": [
+        "n-site-phosphorylation-2n-1-steady-states",
+        "feliu-helmer-one-reversible-reaction-three-steady-states"
+      ]
+    },
+    {
+      "text": "Prove that a small chemical oscillator has a single cycle, or build two-substance networks with more cycles.",
+      "problems": [
+        "wilhelm-heinrich-oscillator-unique-limit-cycle",
+        "planar-mass-action-hilbert-number"
+      ]
+    },
+    {
+      "text": "Search on/off gene networks for small counterexamples about feedback loops, checked exhaustively.",
+      "problems": [
+        "and-net-no-local-negative-cycle-no-fixed-point-min-dimension",
+        "and-net-attractive-cycle-local-negative-cycle"
+      ]
+    }
+  ]
+}

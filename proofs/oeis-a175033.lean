@@ -21,7 +21,7 @@ theorem good_iff (n : ℕ) : P n ↔ ∃ y : ℤ, Good n y := by
     change (y : ℝ)^2 - z = 17/2 at h
     have hy1 : (1:ℝ) ≤ y := by
       by_contra! hc
-      nlinarith [mul_nonneg (sub_nonneg.mpr hc.le) (show 0 ≤ (y : ℝ)+1 by linarith)]
+      nlinarith
     have bound := mul_pos (sub_pos.mpr hlt)
       (show 0 < Real.sqrt z + ((y : ℝ)-1) by linarith)
     have hy5 : (4:ℝ) < y := by nlinarith
@@ -88,8 +88,7 @@ theorem complete (n : ℕ) (y : ℤ) (h : Good n y) :
     · have hn' : (n:ℤ) ≤ 54 := by omega
       have hyy : y < 40 := by
         by_contra! hb
-        nlinarith [mul_nonneg (by omega : (0:ℤ) ≤ 54-n) (by omega : (0:ℤ) ≤ 54+n),
-          mul_nonneg (by omega : 0 ≤ y-40) (by omega : 0 ≤ y+40)]
+        nlinarith
       have sy : (y.toNat : ℤ) = y := Int.toNat_of_nonneg (by omega)
       have v := small ⟨n,hn⟩ ⟨y.toNat, by omega⟩ (by change 5 ≤ y.toNat; omega) (by simpa only [sy] using he)
       change (n=9 ∧ y.toNat=7) ∨ (n=15 ∧ y.toNat=11) at v
@@ -102,17 +101,15 @@ theorem complete (n : ℕ) (y : ℤ) (h : Good n y) :
       have hu : 0 ≤ u := by
         dsimp [u]
         by_contra! hb
-        nlinarith [mul_pos (by omega : (0:ℤ) < 4*y-3*n) (by omega : (0:ℤ) < 4*y+3*n),
-          mul_nonneg (by omega : (0:ℤ) ≤ n-55) (by omega : (0:ℤ) ≤ n+55)]
+        nlinarith
       have hv : 5 ≤ v := by
         dsimp [v]
         by_contra! hb
-        nlinarith [mul_nonneg (by omega : (0:ℤ) ≤ 2*n+5-3*y) (by omega : (0:ℤ) ≤ 2*n+5+3*y),
-          mul_nonneg (by omega : (0:ℤ) ≤ n-55) (by omega : (0:ℤ) ≤ n+15)]
+        nlinarith
       have hu' : u < n := by
         dsimp [u]
         by_contra! hb
-        nlinarith [mul_nonneg (by omega : (0:ℤ) ≤ n-2*y) (by omega : (0:ℤ) ≤ n+2*y), sq_nonneg y]
+        nlinarith
       have ue := Int.toNat_of_nonneg hu
       obtain ⟨i,hi⟩ := ih u.toNat (by omega) v
         (by rw [ue]; exact ⟨hu,hv,by dsimp [u,v]; nlinarith only [he]⟩)

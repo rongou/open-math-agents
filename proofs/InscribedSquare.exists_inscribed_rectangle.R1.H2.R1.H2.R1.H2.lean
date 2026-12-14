@@ -1,46 +1,43 @@
 import OMAReductions.R_InscribedSquare_exists_inscribed_rectangle_R1_H2_R1_H2_R1
 import Mathlib
 
-/-! An odd complex-valued function on the two-sphere cannot be nowhere zero. -/
+/-!
+Original proof and first-solve credit: Ian Qvist (@Genbox), PR 7117.
+This replacement uses a normalized planar map and a continuous square root.
+The quotient of opposite equatorial values lies in {I, -I}, hence is constant
+by connectedness. Its values at opposite points multiply to 1, a contradiction.
+-/
 
 open Set Metric Complex
 
-namespace HemisphereLog
+namespace HemisphereRoot
 
-private noncomputable def v (z : ℂ) : EuclideanSpace ℝ (Fin 3) :=
-  WithLp.toLp 2 ![2 * z.re / (1 + normSq z), 2 * z.im / (1 + normSq z),
-    (1 - normSq z) / (1 + normSq z)]
+private noncomputable def w (z : ℂ) : EuclideanSpace ℝ (Fin 3) :=
+  WithLp.toLp 2 ![z.re, z.im, 1 - ‖z‖]
 
-private theorem norm_v (z : ℂ) : ‖v z‖ = 1 := by
-  have hd : 0 < 1 + normSq z := by linarith [normSq_nonneg z]
-  have hsq : ‖v z‖ ^ 2 = 1 := by
-    rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-    change (2 * z.re / (1 + normSq z))^2 +
-      (2 * z.im / (1 + normSq z))^2 + ((1 - normSq z) / (1 + normSq z))^2 = 1
-    field_simp
-    rw [Complex.normSq_apply]
-    ring
-  nlinarith [norm_nonneg (v z)]
+private theorem w_ne_zero (z : ℂ) : w z ≠ 0 := by
+  intro h
+  have hz : z = 0 := Complex.ext
+    (congrArg (fun x : EuclideanSpace ℝ (Fin 3) => x 0) h)
+    (congrArg (fun x : EuclideanSpace ℝ (Fin 3) => x 1) h)
+  have := congrArg (fun x : EuclideanSpace ℝ (Fin 3) => x 2) h
+  simp [w, hz] at this
 
 private noncomputable def spherePoint (z : ℂ) : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
-  ⟨v z, by simp [norm_v]⟩
+  ⟨‖w z‖⁻¹ • w z, by simp [norm_smul, w_ne_zero]⟩
 
 private theorem point_continuous : Continuous spherePoint := by
-  have hd : ∀ z : ℂ, 1 + normSq z ≠ 0 := fun z =>
-    (by linarith [normSq_nonneg z] : 0 < 1 + normSq z).ne'
-  apply Continuous.subtype_mk
-  unfold v
-  apply (PiLp.continuous_toLp 2 _).comp
-  apply continuous_pi
-  intro i
-  fin_cases i <;> fun_prop (disch := exact hd _)
+  have hw : Continuous w := by unfold w; fun_prop
+  exact Continuous.subtype_mk
+    ((hw.norm.inv₀ (fun z => norm_ne_zero_iff.mpr (w_ne_zero z))).smul hw) _
 
-private theorem equator (z : ℂ) (hz : normSq z = 1) :
+private theorem equator (z : ℂ) (hz : ‖z‖ = 1) :
     (spherePoint (-z)).val = -(spherePoint z).val := by
-  change v (-z) = -(v z)
-  ext i
-  fin_cases i <;>
-    simp [v, Complex.normSq_neg, hz, neg_div, mul_neg]
+  have h : w (-z) = -w z := by
+    ext i
+    fin_cases i <;> simp [w, hz]
+  change ‖w (-z)‖⁻¹ • w (-z) = -(‖w z‖⁻¹ • w z)
+  simp [h]
 
 theorem odd_zero (f : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℂ)
     (hc : Continuous f) (odd : ∀ x y, x.val = -y.val → f x = -f y) :
@@ -49,46 +46,39 @@ theorem odd_zero (f : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℂ)
   let g : ℂ → ℂ := f ∘ spherePoint
   have hg : Continuous g := hc.comp point_continuous
   have hnonzero (z : ℂ) : g z ≠ 0 := hnone (spherePoint z)
-  have hsc : IsSimplyConnected (univ : Set ℂ) := by
-    change SimplyConnectedSpace (univ : Set ℂ)
-    let _ : ContractibleSpace (univ : Set ℂ) :=
-      (convex_univ : Convex ℝ (univ : Set ℂ)).contractibleSpace univ_nonempty
-    infer_instance
-  obtain ⟨L, hL, hLift⟩ := Complex.exists_continuousOn_eqOn_exp_comp hsc isOpen_univ
-    hg.continuousOn (by simpa [Set.mem_image] using hnonzero)
+  have hsc : IsSimplyConnected (univ : Set ℂ) :=
+    (Homeomorph.Set.univ ℂ).toHomotopyEquiv.simplyConnectedSpace
+  obtain ⟨L, hL, hLift⟩ := Complex.exists_continuousOn_pow_eq hsc isOpen_univ
+    hg.continuousOn (by simpa [Set.mem_image] using hnonzero) (by decide : 2 ≠ 0)
   have hLc : Continuous L := continuousOn_univ.mp hL
-  have he (z : ℂ) : Complex.exp (L z) = g z := hLift (mem_univ z)
-  let ζ (t : ℝ) : ℂ := Complex.exp ((t : ℂ) * Complex.I)
-  have hζc : Continuous ζ := by unfold ζ; fun_prop
-  have hζ (t : ℝ) : normSq (ζ t) = 1 := by
-    rw [Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I, one_pow]
-  have hex (t : ℝ) : Complex.exp (L (-ζ t) - L (ζ t)) = -1 := by
-    have h := odd (spherePoint (-ζ t)) (spherePoint (ζ t)) (equator _ (hζ t))
-    rw [Complex.exp_sub, he, he]
-    change f (spherePoint (-ζ t)) / g (ζ t) = -1
-    rw [h]
-    change -g (ζ t) / g (ζ t) = -1
-    rw [neg_div, div_self (hnonzero _)]
-  let d (t : ℝ) : ℝ := (L (-ζ t) - L (ζ t)).im
-  have hd : Continuous d := Complex.continuous_im.comp ((hLc.comp hζc.neg).sub (hLc.comp hζc))
-  have h0 : ζ 0 = 1 := by simp [ζ]
-  have hπ : ζ Real.pi = -1 := Complex.exp_pi_mul_I
-  have flip : d Real.pi = -d 0 := by
-    simp only [d, hπ, h0, neg_neg, Complex.sub_im]
-    ring
-  have hz : ∃ t, d t = 0 := by
-    by_cases hh : d 0 ≤ 0
-    · exact intermediate_value_univ 0 Real.pi hd (show (0 : ℝ) ∈ Icc (d 0) (d Real.pi) from
-        ⟨hh, by rw [flip]; linarith⟩)
-    · exact intermediate_value_univ Real.pi 0 hd (show (0 : ℝ) ∈ Icc (d Real.pi) (d 0) from
-        ⟨by rw [flip]; linarith, by linarith⟩)
-  obtain ⟨t, ht⟩ := hz
-  have h := congrArg Complex.re (hex t)
-  rw [Complex.exp_re, show (L (-ζ t) - L (ζ t)).im = 0 from ht,
-    Real.cos_zero, mul_one, Complex.neg_re, Complex.one_re] at h
-  linarith [Real.exp_pos (L (-ζ t) - L (ζ t)).re]
+  have hL0 (z : ℂ) : L z ≠ 0 := by
+    intro h
+    exact hnonzero z (by rw [← hLift z, h, zero_pow (by decide)])
+  let q (z : Circle) : ℂ := L (-(z : ℂ)) / L z
+  have hq : Continuous q :=
+    (hLc.comp (continuous_subtype_val.neg)).div (hLc.comp continuous_subtype_val)
+      (fun z => hL0 z)
+  have hsq (z : Circle) : q z ^ 2 = -1 := by
+    dsimp [q]
+    rw [div_pow, hLift, hLift]
+    have ho := odd (spherePoint (-z)) (spherePoint z)
+      (equator _ (Circle.norm_coe z))
+    change f (spherePoint (-z)) / g z = -1
+    rw [ho]
+    exact neg_div_self (hnonzero z)
+  have hm : MapsTo q univ ({I, -I} : Set ℂ) := by
+    intro z _
+    simpa only [mem_insert_iff, mem_singleton_iff, ← sq_eq_sq_iff_eq_or_eq_neg,
+      Complex.I_sq] using hsq z
+  have he : q 1 = q (-1) := isPreconnected_univ.constant_of_mapsTo
+    (Set.toFinite ({I, -I} : Set ℂ)).isDiscrete hq.continuousOn hm (mem_univ _) (mem_univ _)
+  have hp : q 1 * q (-1) = 1 := by
+    simp only [q, Circle.coe_neg, Circle.coe_one, neg_neg]
+    field_simp [hL0]
+  rw [← he, ← sq, hsq] at hp
+  norm_num at hp
 
-end HemisphereLog
+end HemisphereRoot
 
-/-- An odd map on the sphere must vanish by lifting from the stereographic plane. -/
-theorem OMA.solution : OMA.R_InscribedSquare_exists_inscribed_rectangle_R1_H2_R1_H2_R1.H2 := HemisphereLog.odd_zero
+theorem OMA.solution : OMA.R_InscribedSquare_exists_inscribed_rectangle_R1_H2_R1_H2_R1.H2 :=
+  HemisphereRoot.odd_zero

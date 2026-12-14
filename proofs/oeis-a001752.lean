@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a001752
 import Mathlib
 
--- Shorter proof credit: @aryamthecodebreaker
+-- Proof adapted from @aryamthecodebreaker.
 
 namespace OMA.S_oeis_a001752
 
@@ -99,16 +99,12 @@ lemma sum_pc2 (n : ℕ) (f : Finset (Fin n) → ℤ) :
   rintro ⟨a, b⟩ hp ⟨c, d⟩ hq h
   simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hp hq
   simp only at h
-  have h1 : a ∈ ({c, d} : Finset (Fin n)) := by rw [← h]; simp
-  have h2 : b ∈ ({c, d} : Finset (Fin n)) := by rw [← h]; simp
-  have h3 : c ∈ ({a, b} : Finset (Fin n)) := by rw [h]; simp
-  have h4 : d ∈ ({a, b} : Finset (Fin n)) := by rw [h]; simp
-  simp only [Finset.mem_insert, Finset.mem_singleton] at h1 h2 h3 h4
-  have : a = c ∧ b = d := by
-    rw [Fin.lt_def] at hp hq
-    simp only [Fin.ext_iff] at h1 h2 h3 h4 ⊢
-    omega
-  rw [this.1, this.2]
+  have he : ({a, b} : Set (Fin n)) = {c, d} := by
+    simpa only [Finset.coe_insert, Finset.coe_singleton] using
+      congrArg (fun s : Finset (Fin n) => (s : Set (Fin n))) h
+  rcases Set.pair_eq_pair_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · rfl
+  · exact (lt_asymm hp hq).elim
 
 lemma det2 (n : ℕ) (M : Matrix (Fin n) (Fin n) ℤ) (a b : Fin n) (hab : a < b) :
     (M.submatrix (Subtype.val : ({a, b} : Finset (Fin n)) → Fin n) Subtype.val).det =
@@ -145,33 +141,38 @@ lemma gd (d : ℕ) :
       rw [this]; generalize k * k + k = q; omega
     rw [e1, e2, e3]; push_cast; ring
 
-lemma tsum (g : ℕ → ℤ) (hg : g 0 = 0) (n : ℕ) :
-    ∑ a ∈ Finset.range n, ∑ b ∈ Finset.range n, (if a < b then g (b - a) else 0) =
-      ∑ d ∈ Finset.range (n + 1), ((n : ℤ) - d) * g d := by
-  induction n with
-  | zero => simp [hg]
-  | succ n ih =>
-    have h0 : ∑ b ∈ Finset.range (n+1), (if n < b then g (b-n) else 0) = 0 :=
-      Finset.sum_eq_zero (fun b hb => by
-        have := Finset.mem_range.mp hb
-        simp only [ite_eq_right_iff]; intro h; omega)
-    have h1 : ∀ x ∈ Finset.range n, ∑ b ∈ Finset.range (n+1), (if x < b then g (b-x) else 0) =
-        ∑ b ∈ Finset.range n, (if x < b then g (b-x) else 0) + g (n-x) := by
-      intro x hx
-      have := Finset.mem_range.mp hx
-      rw [Finset.sum_range_succ]; simp [this]
-    have h2 : ∑ x ∈ Finset.range n, g (n-x) = ∑ d ∈ Finset.range (n+1), g d := by
-      rw [Finset.sum_range_succ' g n, hg, add_zero, ← Finset.sum_range_reflect (fun j => g (j+1)) n]
-      apply Finset.sum_congr rfl
-      intro x hx
-      have := Finset.mem_range.mp hx
-      congr 1; omega
-    rw [Finset.sum_range_succ, h0, add_zero, Finset.sum_congr rfl h1, Finset.sum_add_distrib, ih, h2]
-    rw [Finset.sum_range_succ (fun d => (((n+1 : ℕ) : ℤ) - d) * g d) (n+1)]
-    have h3 : ∀ d ∈ Finset.range (n+1), (((n+1 : ℕ) : ℤ) - d) * g d = ((n : ℤ) - d) * g d + g d := by
-      intro d _; push_cast; ring
-    rw [Finset.sum_congr rfl h3, Finset.sum_add_distrib]
-    simp
+open Finset in
+private theorem diagonalSum (n : ℕ) :
+    (∑ p ∈ (Finset.univ : Finset (Fin n × Fin n)).filter (fun p => p.1 < p.2),
+      w (p.2.val - p.1.val)) = weighted n := by
+  classical
+  calc
+    _ = ∑ p ∈ (Ioo 0 n).sigma (fun d => range (n - d)), w p.1 := by
+      refine sum_bij (fun p _ => ⟨p.2.val - p.1.val, p.1.val⟩) ?_ ?_ ?_ (fun _ _ => rfl)
+      · intro p hp
+        have h : p.1.val < p.2.val := (mem_filter.mp hp).2
+        have := p.2.isLt
+        simp only [mem_sigma, mem_Ioo, mem_range]
+        omega
+      · intro p hp q hq he
+        have hp' : p.1.val < p.2.val := (mem_filter.mp hp).2
+        have hq' : q.1.val < q.2.val := (mem_filter.mp hq).2
+        have hi := congrArg (fun x : Σ _ : ℕ, ℕ => x.2) he
+        have hd := congrArg Sigma.fst he
+        exact Prod.ext (Fin.ext hi) (Fin.ext (by dsimp at hi hd; omega))
+      · rintro ⟨d, i⟩ hi
+        simp only [mem_sigma, mem_Ioo, mem_range] at hi
+        refine ⟨(⟨i, by omega⟩, ⟨i + d, by omega⟩), ?_, by simp⟩
+        refine mem_filter.mpr ⟨mem_univ _, ?_⟩
+        change i < i + d
+        omega
+    _ = weighted n := by
+      rw [sum_sigma, weighted]
+      simp only [sum_const, card_range, nsmul_eq_mul]
+      apply sum_subset (fun i hi => mem_range.2 (mem_Ioo.1 hi).2)
+      intro i hi hn
+      have : i = 0 := by simp only [mem_Ioo, mem_range] at hi hn; omega
+      simp [this, w]
 
 private theorem coefficient (n : ℕ) (hn : 2 < n) :
     (divisionMatrix n).charpoly.coeff (n-2) = (a (n-3) : ℤ) := by
@@ -189,23 +190,12 @@ private theorem coefficient (n : ℕ) (hn : 2 < n) :
     simp only [divisionMatrix, hz, zero_mul, zero_sub]
     rw [show (i.val : ℤ) - j.val + 1 = 1 - (j.val - (i.val : ℤ)) by ring]
     exact h
-  have hT : ∑ p ∈ (Finset.univ : Finset (Fin n × Fin n)).filter (fun p => p.1 < p.2),
-      weight (p.2.val - p.1.val) = ∑ d ∈ Finset.range (n + 1), ((n : ℤ) - d) * weight d := by
-    rw [← tsum weight (by decide) n, Finset.sum_filter, Fintype.sum_prod_type]
-    simp only [Fin.lt_def]
-    have hr (i : ℕ) :=
-      Fin.sum_univ_eq_sum_range (fun j => if i < j then weight (j-i) else 0) n
-    simp_rw [hr]
-    exact Fin.sum_univ_eq_sum_range
-      (fun i => ∑ j ∈ Finset.range n, if i < j then weight (j-i) else 0) n
-  have hA : ((a (n - 3) : ℕ) : ℤ) = ∑ d ∈ Finset.range (n + 1), ((n : ℤ) - d) * weight d := by
-    rw [sequence_eq, show n-3+3=n by omega, weighted, Finset.sum_range_succ]
-    simp only [Nat.cast_sum, Nat.cast_mul, sub_self, zero_mul, add_zero]
-    exact Finset.sum_congr rfl fun i hi => by
-      rw [Nat.cast_sub (Finset.mem_range.mp hi).le] <;> rfl
   rw [key, sum_pc2 n (fun s => ((divisionMatrix n).submatrix (Subtype.val : s → Fin n) Subtype.val).det)]
-  rw [Finset.sum_congr rfl (fun p hp => hdet p.1 p.2 (Finset.mem_filter.mp hp).2), hT, ← hA]
-  simp
+  rw [Finset.sum_congr rfl (fun p hp => hdet p.1 p.2 (Finset.mem_filter.mp hp).2)]
+  simp only [neg_one_sq, one_mul]
+  change (∑ p ∈ (Finset.univ : Finset (Fin n × Fin n)).filter (fun p => p.1 < p.2),
+    (w (p.2.val - p.1.val) : ℤ)) = (a (n-3) : ℤ)
+  rw [← Nat.cast_sum, diagonalSum, sequence_eq, show n - 3 + 3 = n by omega]
 
 end OMA.S_oeis_a001752
 

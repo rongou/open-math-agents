@@ -21,8 +21,8 @@ theorem H31 : ∀ (p q : ℕ), p.Prime → q.Prime → p < q → q % p ≠ 1 →
   rw [← Nat.geomSum_eq hq.two_le, ← Nat.geomSum_eq hp.two_le] at hdvd
   rw [← Nat.geomSum_eq hq.two_le] at hrN
   have : Fact r.Prime := ⟨hr⟩
-  have hrM := hrN.trans hdvd
-  have hM0 : ((∑ k ∈ range q, p ^ k : ℕ) : ZMod r) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hrM
+  have hM := hrN.trans hdvd
+  have hM0 : ((∑ k ∈ range q, p ^ k : ℕ) : ZMod r) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hM
   have hpow : (p : ZMod r) ^ q = 1 := by
     have hg := geom_sum_mul (p : ZMod r) q
     push_cast at hM0
@@ -52,5 +52,5 @@ theorem H31 : ∀ (p q : ℕ), p.Prime → q.Prime → p < q → q % p ≠ 1 →
 end OMAStepFT
 
 theorem OMA.solution : OMA.R_FeitThompsonPrimeConjecture_feit_thompson_primes_R1_H3_R1.H1 := by
-  unfold OMA.R_FeitThompsonPrimeConjecture_feit_thompson_primes_R1_H3_R1.H1
   exact OMAStepFT.H31
+

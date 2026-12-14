@@ -10,21 +10,11 @@ and `k+1 ≤ 2n+2`, `gcd(N, 2n+2) = gcd(k+1, 2n+2) = gcd(2n+2 - (k+1), k+1)`.
 open OMA.S_oeis_a266685 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a266685.main := by
   intro n k hk
-  have hN0 : 2 * n + 3 + k ≠ 0 := by omega
-  have hg : (2 * n + 3 + k).gcd (2 * (n + 1)) = gcdAntidiagonal (2 * n + 2) (k + 1) := by
-    unfold gcdAntidiagonal
-    rw [Nat.gcd_sub_self_left (by omega : k + 1 ≤ 2 * n + 2),
-      show 2 * n + 3 + k = (k + 1) + 2 * (n + 1) by ring, Nat.gcd_add_self_left,
-      show 2 * (n + 1) = 2 * n + 2 by ring, Nat.gcd_comm]
   have h1 := (AddSubgroup.zmultiples ((2 * (n + 1) : ℕ) : ZMod (2 * n + 3 + k))).card_mul_index
-  rw [Nat.card_zmultiples, ZMod.addOrderOf_coe _ hN0, Nat.card_zmod] at h1
-  show (AddSubgroup.zmultiples ((2 * (n + 1) : ℕ) : ZMod (2 * n + 3 + k))).index = _
-  rw [← hg]
-  generalize (AddSubgroup.zmultiples ((2 * (n + 1) : ℕ) : ZMod (2 * n + 3 + k))).index = I at h1 ⊢
-  have hdvd : (2 * n + 3 + k).gcd (2 * (n + 1)) ∣ 2 * n + 3 + k := Nat.gcd_dvd_left _ _
-  have hgpos : 0 < (2 * n + 3 + k).gcd (2 * (n + 1)) := Nat.gcd_pos_of_pos_left _ (by omega)
-  have hqpos : 0 < (2 * n + 3 + k) / (2 * n + 3 + k).gcd (2 * (n + 1)) :=
-    Nat.div_pos (Nat.le_of_dvd (by omega) hdvd) hgpos
-  have h2 : (2 * n + 3 + k) / (2 * n + 3 + k).gcd (2 * (n + 1)) *
-      (2 * n + 3 + k).gcd (2 * (n + 1)) = 2 * n + 3 + k := Nat.div_mul_cancel hdvd
-  exact Nat.eq_of_mul_eq_mul_left hqpos (h1.trans h2.symm)
+  rw [Nat.card_zmultiples, ZMod.addOrderOf_coe _ (by omega), Nat.card_zmod] at h1
+  show AddSubgroup.index _ = _
+  rw [gcdAntidiagonal, Nat.gcd_sub_self_left (by omega), Nat.eq_of_mul_eq_mul_left
+    (Nat.div_pos (Nat.gcd_le_left _ (by omega)) (Nat.gcd_pos_of_pos_left _ (by omega)))
+    (h1.trans (Nat.div_mul_cancel (Nat.gcd_dvd_left _ _)).symm),
+    show 2 * n + 3 + k = k + 1 + 2 * (n + 1) by ring, Nat.gcd_add_self_left]
+  exact Nat.gcd_comm _ _

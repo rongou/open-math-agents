@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_312703
 import Mathlib
 
-open Set MeasureTheory
+open Set MeasureTheory intervalIntegral
 open OMA.S_mo_312703
 
 theorem OMA.solution : type_of% @OMA.S_mo_312703.main := by
@@ -14,7 +14,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_312703.main := by
   have rev (t s : ℝ) (hs : s < t) (h : H) :
       HasDerivAt (fun z => U (t-z) h) (-W (t-s) h) s := by
     simpa [Function.comp_def] using
-      (hd (t-s) (sub_pos.mpr hs) h).1.scomp s ((hasDerivAt_id s).const_sub t)
+      (hd (t-s) (sub_pos.2 hs) h).1.scomp s ((hasDerivAt_id s).const_sub t)
   have revCont (b t : ℝ) (h : H) : ContinuousOn (fun s => U (t-s) h) (Icc b t) := by
     apply (hc h).comp (continuous_const.sub continuous_id).continuousOn
     intro s hs
@@ -29,20 +29,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_312703.main := by
     have df : ∀ s ∈ Ioo 0 r, HasDerivAt f 0 s := by
       intro s hs
       have aux := (hd s hs.1 h).1.inner ℝ (rev r s hs.2 k)
-      simpa [f, inner_neg_right, symm (hd s hs.1 h).2 (hd (r-s) (sub_pos.mpr hs.2) k).2] using aux
-    have he := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hr.le cf df
-      (intervalIntegrable_const (c := (0 : ℝ)))
+      simpa [f, symm (hd s hs.1 h).2 (hd (r-s) (sub_pos.2 hs.2) k).2] using aux
+    have he := integral_eq_sub_of_hasDerivAt_of_le hr.le cf df
+      intervalIntegrable_const
     simpa [f, h0, sub_eq_zero] using he.symm
   · intro t s hs h k l hk
     have aux := (rev t s hs h).inner ℝ (hasDerivAt_const s k)
-    simpa [inner_neg_left, symm (hd (t-s) (sub_pos.mpr hs) h).2 hk] using aux
+    simpa [symm (hd (t-s) (sub_pos.2 hs) h).2 hk] using aux
   · intro b t hbt h φ φ' Lφ hb hφ htest hi
     let f := fun s => inner ℝ (U (t-s) h) (φ s)
     have cf : ContinuousOn f (Icc b t) := (revCont b t h).inner hφ
     have df : ∀ s ∈ Ioo b t, HasDerivAt f (-inner ℝ (U (t-s) h) (-φ' s + Lφ s)) s := by
       intro s hs
       have aux := (rev t s hs.2 h).inner ℝ (htest s hs).1
-      simpa [f, inner_add_right, inner_neg_right, inner_neg_left,
-        symm (hd (t-s) (sub_pos.mpr hs.2) h).2 (htest s hs).2, neg_add, add_comm] using aux
-    have he := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hbt.le cf df hi.neg
+      simpa [f, inner_add_right,
+        symm (hd (t-s) (sub_pos.2 hs.2) h).2 (htest s hs).2, neg_add, add_comm] using aux
+    have he := integral_eq_sub_of_hasDerivAt_of_le hbt.le cf df hi.neg
     simpa [f, hb, h0, intervalIntegral.integral_neg] using congrArg Neg.neg he

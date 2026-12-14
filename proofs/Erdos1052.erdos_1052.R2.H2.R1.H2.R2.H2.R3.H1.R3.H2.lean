@@ -1,23 +1,24 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H2_R3_H1_R3
-import Mathlib
+
+-- Proof text reused from proofs/Erdos1052.erdos_1052.R2.H1.R1.H2.R3.H2.R2.H2.lean on main (identical statement); filed by @eltociear
+
+-- Shorter proof. Credit: @mhismail3, porting the merged proof of the identical statement
+-- Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2.
 
 open Finset
 
-lemma oma_three_dvd_one_add_pow (p n : ℕ) (hp : p % 3 = 2) (hn : Odd n) :
-    3 ∣ 1 + p ^ n := by
-  have h1 : 3 ∣ p + 1 := by omega
-  have h2 : p + 1 ∣ p ^ n + 1 ^ n := hn.nat_add_dvd_pow_add_pow p 1
-  rw [one_pow, add_comm (p ^ n) 1] at h2
-  exact dvd_trans h1 h2
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H2_R3_H1_R3.H2 := by
   intro P e
-  have hne : ∀ x ∈ P, (1 + x ^ e x) ≠ 0 := fun x _ => by positivity
-  rw [Nat.factorization_prod hne, Finsupp.finsetSum_apply, Finset.card_filter]
+  classical
+  have hd (p : ℕ) (h : p%3=2 ∧ Odd (e p)) : 3 ∣ 1+p^e p := by
+    obtain ⟨hp,k,hk⟩ := h
+    rw [Nat.dvd_iff_mod_eq_zero,Nat.add_mod,Nat.pow_mod p,hp,hk,pow_succ,Nat.mul_mod,pow_mul,Nat.pow_mod (a:=2^2)]
+    norm_num
+  rw [Nat.factorization_prod (fun p hp => by positivity), Finsupp.finsetSum_apply]
+  rw [Finset.card_eq_sum_ones, Finset.sum_filter]
   apply Finset.sum_le_sum
-  intro p _
+  intro p hp
   split_ifs with h
-  · obtain ⟨hp, hodd⟩ := h
-    have h3 : 3 ∣ 1 + p ^ e p := oma_three_dvd_one_add_pow p (e p) hp hodd
-    exact (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp h3
+  · exact (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp (hd p h)
   · exact Nat.zero_le _

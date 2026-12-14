@@ -1,293 +1,29 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H1_R1_H2_R1_H2_R3
--- adapted from proofs/Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H2.R2.H1.R3.H3.lean by @rgoldman73-dev
 import Mathlib
 
 /-!
-# A set with few three-term progressions is a union of few progression-free sets
+# A set with few three-term progressions is a union of `2k` progression-free sets (step `H3`)
 
-Step H3 of reduction R1.H2.R1.H1.R1.H2.R2.H1.R3 of Erdős 142 (reduction by @DPS0340): if a finite
-set S of naturals contains at most k^3 (k + 1) / 2 three-term progressions, then S is the union
-of 2k subsets with no three-term progression.
+Let `T` be the set of three-term progressions `{a, a + d, a + 2d} ⊆ S` (`d > 0`) and `2 |T| ≤ k^3 (k + 1)`.
 
-Proof.
-* `OMAColour.colour`: averaging over all colourings with k colours (colourings of {0, ..., M}
-  for a bound M on S), some colouring makes at most a 1/k^2 fraction of the progressions
-  monochromatic. For a fixed progression, recolouring its last two points freely is an
-  injection from (monochromatic colourings) × (k^2 pairs of colours) into all colourings
-  (`upd_inj`).
-* So at most k (k + 1) / 2 progressions are monochromatic. Remove the first point of each;
-  the k colour classes of what is left are progression-free.
-* `OMAPart.partition`: at most m (m + 1) / 2 points split into m progression-free sets.
-  Going through a set in increasing order and keeping a point unless it completes a
-  progression with two kept points gives a progression-free subset G that, together with
-  the points 2b - a for a < b in G, covers the set, so the set has at most |G| (|G| + 1) / 2
-  points (`greedy`); induct on m.
-* The removed points are covered by k such sets, giving 2k sets in total (`cover3`).
+* Averaging (`exists_colouring`). For a progression `A` and a colour `j`, exactly `k^(|S| - 3)` of the `k^|S|`
+  colourings `c : S → Fin k` are constantly `j` on `A` (`card_const_on`). So the colourings have on average at
+  most `|T| / k^2` monochromatic progressions, and one colouring `c` has at most `|T| / k^2 ≤ k (k + 1) / 2`.
+* Take one point from each monochromatic progression of `c`: a set `R` with `2 |R| ≤ k (k + 1)`. The `k` colour
+  classes of `S \ R` are progression-free.
+* Greedy (`greedy`): go through a finite set in increasing order and keep `x` unless `x = 2b - a` for kept
+  `a < b`. The kept set `C` is progression-free and every rejected point is `2b - a` for a pair of `C`, so
+  `|R| ≤ |C| + C(|C|, 2)`, that is `2 |R| ≤ |C| (|C| + 1)` (`greedy_card`). By induction on `m`, a set with
+  `2 |R| ≤ m (m + 1)` is a union of `m` progression-free subsets (`cover`): remove `C` and note that
+  `2 |R \ C| ≤ (m - 1) m`.
 
-The lemma apFree_iff is copied from reduction R3 of Erdős 142 (credit @mucoucah).
+Together: `k` colour classes and `k` sets covering `R`.
+
+The lemma `apFree_iff` is taken from the merged proof of
+`Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R1.H2.R3.H1` (credit: @DPS0340).
 -/
 
-namespace OMAPart
-
-/-- No three-term progression of positive step. -/
-def Free (G : Finset ℕ) : Prop :=
-  ¬ ∃ a d : ℕ, 0 < d ∧ a ∈ G ∧ a + d ∈ G ∧ a + 2 * d ∈ G
-
-theorem pairs_le (G : Finset ℕ) :
-    2 * ((G ×ˢ G).filter (fun p => p.1 < p.2)).card ≤ G.card * G.card - G.card := by
-  have hsw : ((G ×ˢ G).filter (fun p => p.1 < p.2)).card
-      ≤ ((G ×ˢ G).filter (fun p => p.2 < p.1)).card := by
-    apply Finset.card_le_card_of_injOn Prod.swap
-    · intro p hp
-      have hp' := Finset.mem_filter.mp (Finset.mem_coe.mp hp)
-      have hm := Finset.mem_product.mp hp'.1
-      exact Finset.mem_coe.mpr
-        (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hm.2, hm.1⟩, hp'.2⟩)
-    · intro p _ p' _ h
-      exact Prod.swap_injective h
-  have hun : ((G ×ˢ G).filter (fun p => p.1 < p.2)).card
-      + ((G ×ˢ G).filter (fun p => p.2 < p.1)).card ≤ G.offDiag.card := by
-    rw [← Finset.card_union_of_disjoint]
-    · apply Finset.card_le_card
-      intro p hp
-      rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter] at hp
-      rw [Finset.mem_offDiag]
-      rcases hp with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · have hm := Finset.mem_product.mp h1
-        exact ⟨hm.1, hm.2, by omega⟩
-      · have hm := Finset.mem_product.mp h1
-        exact ⟨hm.1, hm.2, by omega⟩
-    · rw [Finset.disjoint_left]
-      intro p h1 h2
-      have a := (Finset.mem_filter.mp h1).2
-      have b := (Finset.mem_filter.mp h2).2
-      omega
-  rw [Finset.offDiag_card] at hun
-  omega
-
-/-- Greedy in increasing order: a progression-free subset G with |R| ≤ |G| (|G| + 1) / 2. -/
-theorem greedy (R : Finset ℕ) :
-    ∃ G : Finset ℕ, G ⊆ R ∧ Free G ∧ 2 * R.card ≤ G.card * (G.card + 1) := by
-  have key : ∃ G : Finset ℕ, G ⊆ R ∧ Free G ∧
-      R ⊆ G ∪ ((G ×ˢ G).filter (fun p => p.1 < p.2)).image (fun p => 2 * p.2 - p.1) := by
-    induction R using Finset.induction_on_max with
-    | empty =>
-      refine ⟨∅, Finset.Subset.refl _, ?_, Finset.empty_subset _⟩
-      rintro ⟨a, d, _, h, _⟩
-      exact absurd h (Finset.notMem_empty _)
-    | insert x s hx ih =>
-      obtain ⟨G, hGs, hfree, hcov⟩ := ih
-      have hlt : ∀ y ∈ G, y < x := fun y hy => hx y (hGs hy)
-      by_cases hk : x ∈ ((G ×ˢ G).filter (fun p => p.1 < p.2)).image (fun p => 2 * p.2 - p.1)
-      · refine ⟨G, hGs.trans (Finset.subset_insert _ _), hfree, ?_⟩
-        intro y hy
-        rcases Finset.mem_insert.mp hy with e | hy'
-        · rw [e]
-          exact Finset.mem_union_right _ hk
-        · exact hcov hy'
-      · refine ⟨insert x G, Finset.insert_subset_insert _ hGs, ?_, ?_⟩
-        · rintro ⟨a, d, hd, h1, h2, h3⟩
-          rcases Finset.mem_insert.mp h3 with e3 | g3
-          · have g1 : a ∈ G := by
-              rcases Finset.mem_insert.mp h1 with e | g
-              · omega
-              · exact g
-            have g2 : a + d ∈ G := by
-              rcases Finset.mem_insert.mp h2 with e | g
-              · omega
-              · exact g
-            apply hk
-            rw [Finset.mem_image]
-            exact ⟨(a, a + d), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨g1, g2⟩,
-              show a < a + d by omega⟩, show 2 * (a + d) - a = x by omega⟩
-          · have l3 := hlt _ g3
-            have g1 : a ∈ G := by
-              rcases Finset.mem_insert.mp h1 with e | g
-              · omega
-              · exact g
-            have g2 : a + d ∈ G := by
-              rcases Finset.mem_insert.mp h2 with e | g
-              · omega
-              · exact g
-            exact hfree ⟨a, d, hd, g1, g2, g3⟩
-        · intro y hy
-          rcases Finset.mem_insert.mp hy with e | hy'
-          · rw [e]
-            exact Finset.mem_union_left _ (Finset.mem_insert_self _ _)
-          · rcases Finset.mem_union.mp (hcov hy') with h | h
-            · exact Finset.mem_union_left _ (Finset.mem_insert_of_mem h)
-            · apply Finset.mem_union_right
-              rw [Finset.mem_image] at h ⊢
-              obtain ⟨p, hp, e⟩ := h
-              have hp' := Finset.mem_filter.mp hp
-              have hm := Finset.mem_product.mp hp'.1
-              exact ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
-                ⟨Finset.mem_insert_of_mem hm.1, Finset.mem_insert_of_mem hm.2⟩, hp'.2⟩, e⟩
-  obtain ⟨G, hG, hfree, hcov⟩ := key
-  refine ⟨G, hG, hfree, ?_⟩
-  have h1 := Finset.card_le_card hcov
-  have h2 := Finset.card_union_le G
-    (((G ×ˢ G).filter (fun p => p.1 < p.2)).image (fun p => 2 * p.2 - p.1))
-  have h3 := Finset.card_image_le (s := (G ×ˢ G).filter (fun p => p.1 < p.2))
-    (f := fun p => 2 * p.2 - p.1)
-  have h4 := pairs_le G
-  have h5 : G.card ≤ G.card * G.card := Nat.le_mul_self _
-  have e : G.card * (G.card + 1) = G.card * G.card + G.card := by ring
-  rw [e]
-  omega
-
-/-- At most m (m + 1) / 2 points split into m progression-free sets. -/
-theorem partition : ∀ m : ℕ, ∀ R : Finset ℕ, 2 * R.card ≤ m * (m + 1) →
-    ∃ B : Fin m → Finset ℕ, R ⊆ Finset.univ.biUnion B ∧ ∀ i, B i ⊆ R ∧ Free (B i) := by
-  intro m
-  induction m with
-  | zero =>
-    intro R hR
-    have h : R = ∅ := Finset.card_eq_zero.mp (by omega)
-    exact ⟨Fin.elim0, by rw [h]; exact Finset.empty_subset _, fun i => i.elim0⟩
-  | succ m ih =>
-    intro R hR
-    obtain ⟨G, hG, hfree, hcard⟩ := greedy R
-    have hsd : (R \ G).card + G.card = R.card := Finset.card_sdiff_add_card_eq_card hG
-    have hrest : 2 * (R \ G).card ≤ m * (m + 1) := by
-      rcases Nat.lt_or_ge G.card (m + 1) with h | h
-      · have h' : G.card * (G.card + 1) ≤ m * (m + 1) :=
-          Nat.mul_le_mul (by omega) (by omega)
-        omega
-      · have e : (m + 1) * (m + 1 + 1) = m * (m + 1) + 2 * (m + 1) := by ring
-        rw [e] at hR
-        omega
-    obtain ⟨B, hcov, hB⟩ := ih (R \ G) hrest
-    refine ⟨(Fin.cons G B : Fin (m + 1) → Finset ℕ), ?_, ?_⟩
-    · intro x hx
-      rw [Finset.mem_biUnion]
-      by_cases hxG : x ∈ G
-      · exact ⟨0, Finset.mem_univ _, by rw [Fin.cons_zero]; exact hxG⟩
-      · have h := hcov (Finset.mem_sdiff.mpr ⟨hx, hxG⟩)
-        rw [Finset.mem_biUnion] at h
-        obtain ⟨i, _, hi⟩ := h
-        exact ⟨i.succ, Finset.mem_univ _, by rw [Fin.cons_succ]; exact hi⟩
-    · intro i
-      refine Fin.cases ?_ (fun j => ?_) i
-      · rw [Fin.cons_zero]
-        exact ⟨hG, hfree⟩
-      · rw [Fin.cons_succ]
-        exact ⟨(hB j).1.trans Finset.sdiff_subset, (hB j).2⟩
-
-end OMAPart
-
-namespace OMAColour
-
-theorem upd_inj {n k : ℕ} (ia ib ie : Fin n) (hab : ia ≠ ib) (hae : ia ≠ ie) (hbe : ib ≠ ie)
-    (g g' : Fin n → Fin k) (i j i' j' : Fin k)
-    (hg : g ia = g ib ∧ g ib = g ie) (hg' : g' ia = g' ib ∧ g' ib = g' ie)
-    (h : Function.update (Function.update g ib i) ie j
-      = Function.update (Function.update g' ib i') ie j') :
-    g = g' ∧ i = i' ∧ j = j' := by
-  have hx : ∀ x, Function.update (Function.update g ib i) ie j x
-      = Function.update (Function.update g' ib i') ie j' x := fun x => congrFun h x
-  have hj := hx ie
-  rw [Function.update_self, Function.update_self] at hj
-  have hi := hx ib
-  rw [Function.update_of_ne hbe, Function.update_of_ne hbe, Function.update_self,
-    Function.update_self] at hi
-  have ha := hx ia
-  rw [Function.update_of_ne hae, Function.update_of_ne hae, Function.update_of_ne hab,
-    Function.update_of_ne hab] at ha
-  refine ⟨?_, hi, hj⟩
-  funext x
-  by_cases h1 : x = ie
-  · rw [h1, ← hg.2, ← hg'.2, ← hg.1, ← hg'.1]
-    exact ha
-  · by_cases h2 : x = ib
-    · rw [h2, ← hg.1, ← hg'.1]
-      exact ha
-    · have h3 := hx x
-      rw [Function.update_of_ne h1, Function.update_of_ne h1, Function.update_of_ne h2,
-        Function.update_of_ne h2] at h3
-      exact h3
-
-/-- Averaging over all colourings: some colouring with k colours makes at most a 1/k^2
-fraction of the three-term progressions of S monochromatic. Progressions are indexed by their
-first two terms. -/
-theorem colour (S : Finset ℕ) (k : ℕ) (hk : 0 < k) :
-    ∃ c : ℕ → Fin k,
-      k * k * (((S ×ˢ S).filter (fun p => p.1 < p.2 ∧ 2 * p.2 - p.1 ∈ S)).filter
-        (fun p => c p.1 = c p.2 ∧ c p.2 = c (2 * p.2 - p.1))).card
-      ≤ ((S ×ˢ S).filter (fun p => p.1 < p.2 ∧ 2 * p.2 - p.1 ∈ S)).card := by
-  obtain ⟨M, hM⟩ : ∃ M : ℕ, ∀ x ∈ S, x ≤ M :=
-    ⟨S.sup id, fun x hx => Finset.le_sup (f := id) hx⟩
-  obtain ⟨P, hP⟩ : ∃ P : Finset (ℕ × ℕ),
-      P = (S ×ˢ S).filter (fun p => p.1 < p.2 ∧ 2 * p.2 - p.1 ∈ S) := ⟨_, rfl⟩
-  rw [← hP]
-  obtain ⟨ix, hix⟩ : ∃ ix : ℕ → Fin (M + 1),
-      ix = fun x => ⟨x % (M + 1), Nat.mod_lt x (Nat.succ_pos M)⟩ := ⟨_, rfl⟩
-  have ixinj : ∀ x y : ℕ, x ≤ M → y ≤ M → ix x = ix y → x = y := by
-    intro x y hx hy h
-    rw [hix] at h
-    have h' : x % (M + 1) = y % (M + 1) := congrArg Fin.val h
-    rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h'
-    exact h'
-  by_contra hno
-  push Not at hno
-  haveI : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
-  have hper : ∀ p ∈ P, ((Finset.univ : Finset (Fin (M + 1) → Fin k)).filter
-      (fun g => g (ix p.1) = g (ix p.2) ∧ g (ix p.2) = g (ix (2 * p.2 - p.1)))).card * (k * k)
-      ≤ Fintype.card (Fin (M + 1) → Fin k) := by
-    intro p hp
-    rw [hP, Finset.mem_filter, Finset.mem_product] at hp
-    obtain ⟨⟨ha, hb⟩, hlt, he⟩ := hp
-    have la := hM _ ha
-    have lb := hM _ hb
-    have le := hM _ he
-    have hab : ix p.1 ≠ ix p.2 := fun h => by
-      have := ixinj _ _ la lb h
-      omega
-    have hae : ix p.1 ≠ ix (2 * p.2 - p.1) := fun h => by
-      have := ixinj _ _ la le h
-      omega
-    have hbe : ix p.2 ≠ ix (2 * p.2 - p.1) := fun h => by
-      have := ixinj _ _ lb le h
-      omega
-    have hle : (((Finset.univ : Finset (Fin (M + 1) → Fin k)).filter
-        (fun g => g (ix p.1) = g (ix p.2) ∧ g (ix p.2) = g (ix (2 * p.2 - p.1))))
-        ×ˢ (Finset.univ : Finset (Fin k × Fin k))).card
-        ≤ (Finset.univ : Finset (Fin (M + 1) → Fin k)).card := by
-      apply Finset.card_le_card_of_injOn (fun z =>
-        Function.update (Function.update z.1 (ix p.2) z.2.1) (ix (2 * p.2 - p.1)) z.2.2)
-      · intro z _
-        exact Finset.mem_coe.mpr (Finset.mem_univ _)
-      · intro z hz z' hz' heq
-        have m1 := (Finset.mem_filter.mp (Finset.mem_product.mp (Finset.mem_coe.mp hz)).1).2
-        have m2 := (Finset.mem_filter.mp (Finset.mem_product.mp (Finset.mem_coe.mp hz')).1).2
-        have key := upd_inj (ix p.1) (ix p.2) (ix (2 * p.2 - p.1)) hab hae hbe
-          z.1 z'.1 z.2.1 z.2.2 z'.2.1 z'.2.2 m1 m2 heq
-        exact Prod.ext key.1 (Prod.ext key.2.1 key.2.2)
-    rw [Finset.card_product, Finset.card_univ, Finset.card_univ, Fintype.card_prod,
-      Fintype.card_fin] at hle
-    exact hle
-  have hswap : ∑ g : Fin (M + 1) → Fin k, (P.filter
-      (fun p => g (ix p.1) = g (ix p.2) ∧ g (ix p.2) = g (ix (2 * p.2 - p.1)))).card
-      = ∑ p ∈ P, ((Finset.univ : Finset (Fin (M + 1) → Fin k)).filter
-        (fun g => g (ix p.1) = g (ix p.2) ∧ g (ix p.2) = g (ix (2 * p.2 - p.1)))).card := by
-    simp_rw [Finset.card_filter]
-    exact Finset.sum_comm
-  have hlt : ∑ _g : Fin (M + 1) → Fin k, P.card
-      < ∑ g : Fin (M + 1) → Fin k, k * k * (P.filter
-        (fun p => g (ix p.1) = g (ix p.2) ∧ g (ix p.2) = g (ix (2 * p.2 - p.1)))).card :=
-    Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun g _ => hno (fun x => g (ix x)))
-  rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Finset.mul_sum, hswap] at hlt
-  have hle := Finset.sum_le_sum hper
-  rw [← Finset.sum_mul, Finset.sum_const, smul_eq_mul] at hle
-  have hfin : Fintype.card (Fin (M + 1) → Fin k) * P.card
-      < P.card * Fintype.card (Fin (M + 1) → Fin k) :=
-    lt_of_lt_of_le (lt_of_lt_of_eq hlt (Nat.mul_comm _ _)) hle
-  rw [Nat.mul_comm] at hfin
-  exact lt_irrefl _ hfin
-
-end OMAColour
-
-namespace OMACover3
+namespace E142Cover
 
 open Erdos142
 
@@ -301,8 +37,7 @@ lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
     have hf : Function.Injective f := fun i j hij =>
       Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hij)
     have hT : ((T : Finset ℕ) : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (k : ℕ∞))} := by
-      ext x
-      simp [T, f]
+      ext x; simp [T, f]
     have hcard : T.card = k := by simp [T, Finset.card_image_of_injective _ hf]
     have hsub : (T : Set ℕ) ⊆ A := by
       intro x hx
@@ -312,156 +47,361 @@ lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
   · intro hno T hsub hT
     obtain ⟨a, d, hcard, hterms⟩ := hT
     have hmem (i : ℕ) (hi : i < k) : a + i * d ∈ T := by
-      rw [hterms]
-      exact ⟨i, by exact_mod_cast hi, by simp⟩
+      rw [hterms]; exact ⟨i, by exact_mod_cast hi, by simp⟩
     have hd : 0 < d := by
       by_contra! h
       have he : d = 0 := Nat.eq_zero_of_le_zero h
       have hs : T = {a} := by
         apply Set.Subset.antisymm
-        · rw [hterms, he]
-          rintro _ ⟨i, -, rfl⟩
-          simp
-        · apply Set.singleton_subset_iff.mpr
-          simpa using hmem 0 (by omega)
+        · rw [hterms, he]; rintro _ ⟨i, -, rfl⟩; simp
+        · apply Set.singleton_subset_iff.mpr; simpa using hmem 0 (by omega)
       rw [hs] at hcard
       exact hk'.ne (by simpa using hcard)
     exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
 
-theorem to_ap {G : Finset ℕ} (h : OMAPart.Free G) :
-    (G : Set ℕ).IsAPOfLengthFree (3 : ℕ) := by
+lemma free_to_ap (C : Finset ℕ)
+    (h : ¬ ∃ a d : ℕ, 0 < d ∧ a ∈ C ∧ a + d ∈ C ∧ a + 2 * d ∈ C) :
+    (C : Set ℕ).IsAPOfLengthFree ((3 : ℕ) : ℕ∞) := by
   rw [apFree_iff (by norm_num)]
-  rintro ⟨a, d, hd, hterms⟩
-  have h0 := hterms 0 (by norm_num)
-  have h1 := hterms 1 (by norm_num)
-  have h2 := hterms 2 (by norm_num)
-  rw [Nat.zero_mul, Nat.add_zero] at h0
-  rw [Nat.one_mul] at h1
-  exact h ⟨a, d, hd, Finset.mem_coe.mp h0, Finset.mem_coe.mp h1, Finset.mem_coe.mp h2⟩
+  rintro ⟨a, d, hd, hi⟩
+  refine h ⟨a, d, hd, ?_, ?_, ?_⟩
+  · have h0 := hi 0 (by norm_num)
+    simpa using h0
+  · have h1 := hi 1 (by norm_num)
+    simpa using h1
+  · have h2 := hi 2 (by norm_num)
+    simpa using h2
+
+/-- The increasing-order greedy choice. -/
+lemma greedy (R : Finset ℕ) : ∃ C : Finset ℕ, C ⊆ R ∧
+    (¬ ∃ a d : ℕ, 0 < d ∧ a ∈ C ∧ a + d ∈ C ∧ a + 2 * d ∈ C) ∧
+    ∀ x ∈ R, x ∉ C → ∃ a ∈ C, ∃ b ∈ C, a < b ∧ x + a = 2 * b := by
+  induction R using Finset.induction_on_max with
+  | empty =>
+    refine ⟨∅, Finset.Subset.refl _, ?_, ?_⟩
+    · rintro ⟨a, d, -, ha, -⟩
+      exact absurd ha (Finset.notMem_empty a)
+    · intro x hx
+      exact absurd hx (Finset.notMem_empty x)
+  | insert x R hx ih =>
+    obtain ⟨C, hCR, hfree, hcov⟩ := ih
+    have hlt : ∀ y ∈ C, y < x := fun y hy => hx y (hCR hy)
+    by_cases hrej : ∃ a ∈ C, ∃ b ∈ C, a < b ∧ x + a = 2 * b
+    · refine ⟨C, hCR.trans (Finset.subset_insert _ _), hfree, ?_⟩
+      intro y hy hyC
+      rcases Finset.mem_insert.mp hy with hyx | hyR
+      · rw [hyx]
+        exact hrej
+      · exact hcov y hyR hyC
+    · refine ⟨insert x C, Finset.insert_subset_insert _ hCR, ?_, ?_⟩
+      · rintro ⟨a, d, hd, ha, hb, hc⟩
+        rcases Finset.mem_insert.mp ha with hax | haC
+        · rcases Finset.mem_insert.mp hb with h | h
+          · omega
+          · have h' := hlt _ h
+            omega
+        · rcases Finset.mem_insert.mp hb with hbx | hbC
+          · rcases Finset.mem_insert.mp hc with h | h
+            · omega
+            · have h' := hlt _ h
+              omega
+          · rcases Finset.mem_insert.mp hc with hcx | hcC
+            · exact hrej ⟨a, haC, a + d, hbC, by omega, by omega⟩
+            · exact hfree ⟨a, d, hd, haC, hbC, hcC⟩
+      · intro y hy hyC
+        rcases Finset.mem_insert.mp hy with hyx | hyR
+        · rw [hyx] at hyC
+          exact absurd (Finset.mem_insert_self _ _) hyC
+        · have hyC' : y ∉ C := fun h => hyC (Finset.mem_insert_of_mem h)
+          obtain ⟨a, ha, b, hb, hab, he⟩ := hcov y hyR hyC'
+          exact ⟨a, Finset.mem_insert_of_mem ha, b, Finset.mem_insert_of_mem hb, hab, he⟩
+
+lemma greedy_card (R : Finset ℕ) : ∃ C : Finset ℕ, C ⊆ R ∧
+    (¬ ∃ a d : ℕ, 0 < d ∧ a ∈ C ∧ a + d ∈ C ∧ a + 2 * d ∈ C) ∧
+    2 * R.card ≤ C.card * (C.card + 1) := by
+  obtain ⟨C, hCR, hfree, hcov⟩ := greedy R
+  refine ⟨C, hCR, hfree, ?_⟩
+  have hsub : R \ C ⊆ (C.powersetCard 2).image (fun P => 3 * P.sup id - P.sum id) := by
+    intro x hx
+    obtain ⟨hxR, hxC⟩ := Finset.mem_sdiff.mp hx
+    obtain ⟨a, ha, b, hb, hab, he⟩ := hcov x hxR hxC
+    refine Finset.mem_image.mpr
+      ⟨{a, b}, Finset.mem_powersetCard.mpr ⟨?_, Finset.card_pair hab.ne⟩, ?_⟩
+    · intro y hy
+      rcases Finset.mem_insert.mp hy with hya | hyb
+      · rw [hya]
+        exact ha
+      · rw [Finset.mem_singleton.mp hyb]
+        exact hb
+    · rw [Finset.sum_pair hab.ne, Finset.sup_insert, Finset.sup_singleton]
+      simp only [id_eq]
+      have hmax : a ⊔ b = b := sup_eq_right.mpr hab.le
+      rw [hmax]
+      omega
+  have h1 : (R \ C).card ≤ C.card.choose 2 := by
+    calc (R \ C).card ≤ ((C.powersetCard 2).image (fun P => 3 * P.sup id - P.sum id)).card :=
+          Finset.card_le_card hsub
+      _ ≤ (C.powersetCard 2).card := Finset.card_image_le
+      _ = C.card.choose 2 := Finset.card_powersetCard 2 C
+  have h2 := Finset.card_sdiff_add_card_eq_card hCR
+  have h3 : 2 * C.card.choose 2 ≤ C.card * (C.card - 1) := by
+    rw [Nat.choose_two_right]
+    exact Nat.mul_div_le _ 2
+  have h4 : C.card * (C.card - 1) + 2 * C.card = C.card * (C.card + 1) := by
+    rcases Nat.eq_zero_or_pos C.card with h | h
+    · rw [h]
+    · obtain ⟨n, hn⟩ : ∃ n, C.card = n + 1 := ⟨C.card - 1, by omega⟩
+      rw [hn, Nat.add_sub_cancel]
+      ring
+  omega
+
+lemma cover : ∀ (m : ℕ) (R : Finset ℕ), 2 * R.card ≤ m * (m + 1) →
+    ∃ B : Fin m → Finset ℕ, R ⊆ Finset.univ.biUnion B ∧
+      ∀ i, B i ⊆ R ∧ ¬ ∃ a d : ℕ, 0 < d ∧ a ∈ B i ∧ a + d ∈ B i ∧ a + 2 * d ∈ B i := by
+  intro m
+  induction m with
+  | zero =>
+    intro R hR
+    have hR0 : R = ∅ := Finset.card_eq_zero.mp (by omega)
+    refine ⟨fun _ => ∅, ?_, fun i => i.elim0⟩
+    rw [hR0]
+    exact Finset.empty_subset _
+  | succ m ih =>
+    intro R hR
+    obtain ⟨C, hCR, hfree, hcard⟩ := greedy_card R
+    have h2 := Finset.card_sdiff_add_card_eq_card hCR
+    have hR' : 2 * (R \ C).card ≤ m * (m + 1) := by
+      by_cases hCm : C.card ≤ m
+      · have h3 : C.card * (C.card + 1) ≤ m * (m + 1) := Nat.mul_le_mul hCm (by omega)
+        omega
+      · have h3 : (m + 1) * (m + 1 + 1) = m * (m + 1) + 2 * (m + 1) := by ring
+        omega
+    obtain ⟨B', hcov', hB'⟩ := ih (R \ C) hR'
+    refine ⟨Fin.cons C B', ?_, ?_⟩
+    · intro x hx
+      by_cases hxC : x ∈ C
+      · exact Finset.mem_biUnion.mpr ⟨0, Finset.mem_univ _, by rw [Fin.cons_zero]; exact hxC⟩
+      · obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.mp (hcov' (Finset.mem_sdiff.mpr ⟨hx, hxC⟩))
+        exact Finset.mem_biUnion.mpr
+          ⟨i.succ, Finset.mem_univ _, by rw [Fin.cons_succ]; exact hi⟩
+    · intro i
+      refine Fin.cases ?_ (fun j => ?_) i
+      · rw [Fin.cons_zero]
+        exact ⟨hCR, hfree⟩
+      · rw [Fin.cons_succ]
+        exact ⟨(hB' j).1.trans Finset.sdiff_subset, (hB' j).2⟩
+
+/-- Colourings that are constantly `j` on a three-point subset `A` of `S`. -/
+lemma card_const_on (S : Finset ℕ) (k : ℕ) (A : Finset ℕ) (hA : A ⊆ S) (hA3 : A.card = 3)
+    (j : Fin k) :
+    ((Finset.univ : Finset (↥S → Fin k)).filter
+      (fun c => ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 3 = k ^ S.card := by
+  have hset : (Finset.univ : Finset (↥S → Fin k)).filter
+      (fun c => ∀ i : ↥S, (i : ℕ) ∈ A → c i = j) =
+      Fintype.piFinset
+        (fun i : ↥S => if (i : ℕ) ∈ A then ({j} : Finset (Fin k)) else Finset.univ) := by
+    ext c
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset]
+    refine forall_congr' fun i => ?_
+    by_cases h : (i : ℕ) ∈ A
+    · simp [h]
+    · simp [h]
+  rw [hset, Fintype.card_piFinset]
+  have h1 : ∀ i : ↥S,
+      (if (i : ℕ) ∈ A then ({j} : Finset (Fin k)) else Finset.univ).card =
+      if (i : ℕ) ∈ A then 1 else k := by
+    intro i
+    by_cases h : (i : ℕ) ∈ A
+    · simp [h]
+    · simp [h]
+  simp only [h1]
+  have h2a : ∏ i : ↥S, (if (i : ℕ) ∈ A then k else 1) = ∏ x ∈ S, (if x ∈ A then k else 1) :=
+    Finset.prod_coe_sort S (fun x => if x ∈ A then k else 1)
+  have h2 : ∏ i : ↥S, (if (i : ℕ) ∈ A then k else 1) = k ^ 3 := by
+    rw [h2a, Finset.prod_ite_mem, Finset.inter_eq_right.mpr hA, Finset.prod_const, hA3]
+  rw [← h2, ← Finset.prod_mul_distrib]
+  have h3 : ∀ i : ↥S,
+      (if (i : ℕ) ∈ A then 1 else k) * (if (i : ℕ) ∈ A then k else 1) = k := by
+    intro i
+    by_cases h : (i : ℕ) ∈ A
+    · simp [h]
+    · simp [h]
+  simp only [h3, Finset.prod_const, Finset.card_univ, Fintype.card_coe]
+
+/-- Averaging over all colourings. -/
+lemma exists_colouring (S : Finset ℕ) (k : ℕ) (hk : 0 < k) (T : Finset (Finset ℕ))
+    (hT : ∀ A ∈ T, A ⊆ S ∧ A.card = 3) :
+    ∃ c : ↥S → Fin k,
+      (T.filter (fun A => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 2 ≤ T.card := by
+  have : NeZero k := ⟨Nat.pos_iff_ne_zero.mp hk⟩
+  have hA : ∀ A ∈ T, ((Finset.univ : Finset (↥S → Fin k)).filter
+      (fun c => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 3 ≤ k * k ^ S.card := by
+    intro A hAT
+    obtain ⟨hAS, hA3⟩ := hT A hAT
+    have hsub : (Finset.univ : Finset (↥S → Fin k)).filter
+        (fun c => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j) ⊆
+        (Finset.univ : Finset (Fin k)).biUnion (fun j =>
+          (Finset.univ : Finset (↥S → Fin k)).filter
+            (fun c => ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)) := by
+      intro c hc
+      obtain ⟨j, hj⟩ := (Finset.mem_filter.mp hc).2
+      exact Finset.mem_biUnion.mpr
+        ⟨j, Finset.mem_univ _, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩⟩
+    calc ((Finset.univ : Finset (↥S → Fin k)).filter
+          (fun c => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 3
+        ≤ (∑ j : Fin k, ((Finset.univ : Finset (↥S → Fin k)).filter
+            (fun c => ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card) * k ^ 3 :=
+          Nat.mul_le_mul_right _ ((Finset.card_le_card hsub).trans Finset.card_biUnion_le)
+      _ = ∑ _j : Fin k, k ^ S.card := by
+          rw [Finset.sum_mul]
+          exact Finset.sum_congr rfl fun j _ => card_const_on S k A hAS hA3 j
+      _ = k * k ^ S.card := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  have hswap : ∑ c : ↥S → Fin k,
+        (T.filter (fun A => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card =
+      ∑ A ∈ T, ((Finset.univ : Finset (↥S → Fin k)).filter
+        (fun c => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card := by
+    simp only [Finset.card_filter]
+    exact Finset.sum_comm
+  have htot : ∑ c : ↥S → Fin k,
+        (T.filter (fun A => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 3 ≤
+      ∑ _c : ↥S → Fin k, T.card * k := by
+    have e2 : ∑ _c : ↥S → Fin k, T.card * k = k ^ S.card * (T.card * k) := by
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
+        Fintype.card_coe, smul_eq_mul]
+    rw [← Finset.sum_mul, hswap, Finset.sum_mul, e2]
+    calc ∑ A ∈ T, ((Finset.univ : Finset (↥S → Fin k)).filter
+          (fun c => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 3
+        ≤ ∑ _A ∈ T, k * k ^ S.card := Finset.sum_le_sum hA
+      _ = k ^ S.card * (T.card * k) := by
+          rw [Finset.sum_const, smul_eq_mul]
+          ring
+  obtain ⟨c, -, hc⟩ := Finset.exists_le_of_sum_le Finset.univ_nonempty htot
+  refine ⟨c, ?_⟩
+  have h5 : (T.filter (fun A => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 2 * k ≤
+      T.card * k := by
+    calc (T.filter (fun A => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 2 * k
+        = (T.filter (fun A => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 3 := by
+          ring
+      _ ≤ T.card * k := hc
+  exact Nat.le_of_mul_le_mul_right h5 hk
 
 open scoped Classical in
-/-- A set with at most k^3 (k + 1) / 2 three-term progressions is a union of 2k
-progression-free subsets: k colour classes of a good colouring with one point of each
-monochromatic progression removed, and k sets covering the removed points. -/
-theorem cover3 (S : Finset ℕ) (k : ℕ) (hk : 0 < k)
-    (hT : 2 * ((S.powersetCard 3).filter
-      (fun A => ∃ a d : ℕ, 0 < d ∧ A = {a, a + d, a + 2 * d})).card ≤ k ^ 3 * (k + 1)) :
+theorem h3_main : ∀ (S : Finset ℕ) (k : ℕ), 0 < k →
+    2 * ((S.powersetCard 3).filter (fun A => ∃ a d : ℕ, 0 < d ∧ A = {a, a + d, a + 2 * d})).card ≤ k ^ 3 * (k + 1) →
     ∃ B : Fin (k + k) → Finset ℕ, S ⊆ Finset.univ.biUnion B ∧
-      ∀ i, B i ⊆ S ∧ ((B i : Finset ℕ) : Set ℕ).IsAPOfLengthFree (3 : ℕ) := by
-  obtain ⟨T3, hT3⟩ : ∃ T3 : Finset (Finset ℕ), T3 = (S.powersetCard 3).filter
+      ∀ i, B i ⊆ S ∧ ((B i : Finset ℕ) : Set ℕ).IsAPOfLengthFree 3 := by
+  intro S k hk hcount
+  obtain ⟨T, hTdef⟩ : ∃ T : Finset (Finset ℕ), T = (S.powersetCard 3).filter
       (fun A => ∃ a d : ℕ, 0 < d ∧ A = {a, a + d, a + 2 * d}) := ⟨_, rfl⟩
-  rw [← hT3] at hT
-  obtain ⟨P, hP⟩ : ∃ P : Finset (ℕ × ℕ),
-      P = (S ×ˢ S).filter (fun p => p.1 < p.2 ∧ 2 * p.2 - p.1 ∈ S) := ⟨_, rfl⟩
-  have memP : ∀ p, p ∈ P ↔ (p.1 ∈ S ∧ p.2 ∈ S) ∧ (p.1 < p.2 ∧ 2 * p.2 - p.1 ∈ S) := by
-    intro p
-    rw [hP, Finset.mem_filter, Finset.mem_product]
-  have hPT : P.card ≤ T3.card := by
-    apply Finset.card_le_card_of_injOn (fun p => ({p.1, p.2, 2 * p.2 - p.1} : Finset ℕ))
-    · intro p hp
-      obtain ⟨⟨ha, hb⟩, hlt, he⟩ := (memP p).mp (Finset.mem_coe.mp hp)
-      apply Finset.mem_coe.mpr
-      rw [hT3, Finset.mem_filter, Finset.mem_powersetCard]
-      refine ⟨⟨?_, ?_⟩, p.1, p.2 - p.1, by omega, ?_⟩
-      · intro x hx
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-        rcases hx with h | h | h
-        · rw [h]
-          exact ha
-        · rw [h]
-          exact hb
-        · rw [h]
-          exact he
-      · exact Finset.card_eq_three.mpr
-          ⟨p.1, p.2, 2 * p.2 - p.1, by omega, by omega, by omega, rfl⟩
-      · rw [show p.1 + (p.2 - p.1) = p.2 by omega,
-          show p.1 + 2 * (p.2 - p.1) = 2 * p.2 - p.1 by omega]
-    · intro p hp q hq heq
-      obtain ⟨_, hlt, _⟩ := (memP p).mp (Finset.mem_coe.mp hp)
-      obtain ⟨_, hlt', _⟩ := (memP q).mp (Finset.mem_coe.mp hq)
-      have heq' : ({p.1, p.2, 2 * p.2 - p.1} : Finset ℕ) = {q.1, q.2, 2 * q.2 - q.1} := heq
-      have m1 : p.1 ∈ ({q.1, q.2, 2 * q.2 - q.1} : Finset ℕ) := by
-        rw [← heq']
-        simp
-      have m2 : q.1 ∈ ({p.1, p.2, 2 * p.2 - p.1} : Finset ℕ) := by
-        rw [heq']
-        simp
-      have m3 : 2 * p.2 - p.1 ∈ ({q.1, q.2, 2 * q.2 - q.1} : Finset ℕ) := by
-        rw [← heq']
-        simp
-      have m4 : 2 * q.2 - q.1 ∈ ({p.1, p.2, 2 * p.2 - p.1} : Finset ℕ) := by
-        rw [heq']
-        simp
-      simp only [Finset.mem_insert, Finset.mem_singleton] at m1 m2 m3 m4
-      exact Prod.ext (by omega) (by omega)
-  obtain ⟨c, hc⟩ := OMAColour.colour S k hk
-  rw [← hP] at hc
-  obtain ⟨Mn, hMn⟩ : ∃ Mn : Finset (ℕ × ℕ),
-      Mn = P.filter (fun p => c p.1 = c p.2 ∧ c p.2 = c (2 * p.2 - p.1)) := ⟨_, rfl⟩
-  rw [← hMn] at hc
-  have hM2 : 2 * Mn.card ≤ k * (k + 1) := by
-    have h1 : k * k * (2 * Mn.card) ≤ k * k * (k * (k + 1)) := by
-      calc k * k * (2 * Mn.card) = 2 * (k * k * Mn.card) := by ring
-        _ ≤ 2 * P.card := Nat.mul_le_mul_left 2 hc
-        _ ≤ 2 * T3.card := Nat.mul_le_mul_left 2 hPT
-        _ ≤ k ^ 3 * (k + 1) := hT
-        _ = k * k * (k * (k + 1)) := by ring
-    exact Nat.le_of_mul_le_mul_left h1 (Nat.mul_pos hk hk)
-  obtain ⟨R, hR⟩ : ∃ R : Finset ℕ, R = Mn.image Prod.fst := ⟨_, rfl⟩
-  have hR2 : 2 * R.card ≤ k * (k + 1) := by
-    have h := Finset.card_image_le (s := Mn) (f := Prod.fst)
-    rw [← hR] at h
+  rw [← hTdef] at hcount
+  have hTmem : ∀ A, A ∈ T ↔ (A ⊆ S ∧ A.card = 3) ∧
+      ∃ a d : ℕ, 0 < d ∧ A = {a, a + d, a + 2 * d} := by
+    intro A
+    rw [hTdef, Finset.mem_filter, Finset.mem_powersetCard]
+  obtain ⟨c, hc⟩ := exists_colouring S k hk T (fun A hA => ((hTmem A).mp hA).1)
+  obtain ⟨M, hMdef⟩ : ∃ M : Finset (Finset ℕ), M =
+      T.filter (fun A => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j) := ⟨_, rfl⟩
+  rw [← hMdef] at hc
+  have hM2 : 2 * M.card ≤ k * (k + 1) := by
+    have h1 : 2 * (M.card * k ^ 2) ≤ k ^ 3 * (k + 1) := by omega
+    have h2 : 2 * M.card * k ^ 2 ≤ k * (k + 1) * k ^ 2 := by
+      calc 2 * M.card * k ^ 2 = 2 * (M.card * k ^ 2) := by ring
+        _ ≤ k ^ 3 * (k + 1) := h1
+        _ = k * (k + 1) * k ^ 2 := by ring
+    exact Nat.le_of_mul_le_mul_right h2 (by positivity)
+  obtain ⟨pt, hpt⟩ : ∃ pt : Finset ℕ → ℕ, ∀ A : Finset ℕ, A.Nonempty → pt A ∈ A :=
+    ⟨fun A => if h : A.Nonempty then A.min' h else 0, fun A h => by
+      simp only [dif_pos h]
+      exact Finset.min'_mem A h⟩
+  obtain ⟨R, hRdef⟩ : ∃ R : Finset ℕ, R = M.image pt := ⟨_, rfl⟩
+  have hRcard : 2 * R.card ≤ k * (k + 1) := by
+    have h : R.card ≤ M.card := by
+      rw [hRdef]
+      exact Finset.card_image_le
     omega
+  obtain ⟨B₂, hB₂cov, hB₂⟩ := cover k R hRcard
+  have hMT : ∀ A ∈ M, A ∈ T := fun A hA => by
+    rw [hMdef] at hA
+    exact (Finset.mem_filter.mp hA).1
   have hRS : R ⊆ S := by
     intro x hx
-    rw [hR, Finset.mem_image] at hx
-    obtain ⟨p, hp, rfl⟩ := hx
-    rw [hMn, Finset.mem_filter] at hp
-    exact ((memP p).mp hp.1).1.1
-  obtain ⟨B', hcov', hB'⟩ := OMAPart.partition k R hR2
-  obtain ⟨B0, hB0⟩ : ∃ B0 : Fin k → Finset ℕ,
-      B0 = fun i => (S \ R).filter (fun x => c x = i) := ⟨_, rfl⟩
-  have memB0 : ∀ i x, x ∈ B0 i ↔ (x ∈ S ∧ x ∉ R) ∧ c x = i := by
-    intro i x
-    rw [hB0]
-    simp only [Finset.mem_filter, Finset.mem_sdiff]
-  have hB0free : ∀ i, OMAPart.Free (B0 i) := by
-    intro i
-    rintro ⟨a, d, hd, h1, h2, h3⟩
-    obtain ⟨⟨s1, n1⟩, c1⟩ := (memB0 i a).mp h1
-    obtain ⟨⟨s2, _⟩, c2⟩ := (memB0 i _).mp h2
-    obtain ⟨⟨s3, _⟩, c3⟩ := (memB0 i _).mp h3
-    apply n1
-    rw [hR, Finset.mem_image]
-    refine ⟨(a, a + d), ?_, rfl⟩
-    rw [hMn, Finset.mem_filter, memP]
-    have e : 2 * (a + d) - a = a + 2 * d := by omega
-    refine ⟨⟨⟨s1, s2⟩, show a < a + d by omega, ?_⟩, ?_, ?_⟩
-    · show 2 * (a + d) - a ∈ S
-      rw [e]
-      exact s3
-    · show c a = c (a + d)
-      rw [c1, c2]
-    · show c (a + d) = c (2 * (a + d) - a)
-      rw [e, c2, c3]
-  refine ⟨Fin.append B0 B', ?_, ?_⟩
+    rw [hRdef] at hx
+    obtain ⟨A, hA, rfl⟩ := Finset.mem_image.mp hx
+    have hAT := (hTmem A).mp (hMT A hA)
+    have hne : A.Nonempty := Finset.card_pos.mp (by rw [hAT.1.2]; norm_num)
+    exact hAT.1.1 (hpt A hne)
+  obtain ⟨B₁, hB₁def⟩ : ∃ B₁ : Fin k → Finset ℕ, ∀ j, B₁ j =
+      (S \ R).filter (fun x => ∃ h : x ∈ S, c ⟨x, h⟩ = j) := ⟨_, fun _ => rfl⟩
+  have hB₁free : ∀ j, ¬ ∃ a d : ℕ, 0 < d ∧ a ∈ B₁ j ∧ a + d ∈ B₁ j ∧ a + 2 * d ∈ B₁ j := by
+    rintro j ⟨a, d, hd, h0, h1, h2⟩
+    rw [hB₁def] at h0 h1 h2
+    obtain ⟨h0S, h0', e0⟩ := Finset.mem_filter.mp h0
+    obtain ⟨h1S, h1', e1⟩ := Finset.mem_filter.mp h1
+    obtain ⟨h2S, h2', e2⟩ := Finset.mem_filter.mp h2
+    have h0R := (Finset.mem_sdiff.mp h0S).2
+    have h1R := (Finset.mem_sdiff.mp h1S).2
+    have h2R := (Finset.mem_sdiff.mp h2S).2
+    obtain ⟨A, hAdef⟩ : ∃ A : Finset ℕ, A = {a, a + d, a + 2 * d} := ⟨_, rfl⟩
+    have hAmem : ∀ x, x ∈ A ↔ x = a ∨ x = a + d ∨ x = a + 2 * d := by
+      intro x
+      rw [hAdef]
+      simp
+    have hAS : A ⊆ S := by
+      intro x hx
+      rcases (hAmem x).mp hx with h | h | h
+      · rw [h]
+        exact h0'
+      · rw [h]
+        exact h1'
+      · rw [h]
+        exact h2'
+    have hA3 : A.card = 3 :=
+      Finset.card_eq_three.mpr ⟨a, a + d, a + 2 * d, by omega, by omega, by omega, hAdef⟩
+    have hAT : A ∈ T := (hTmem A).mpr ⟨⟨hAS, hA3⟩, a, d, hd, hAdef⟩
+    have hAM : A ∈ M := by
+      rw [hMdef]
+      refine Finset.mem_filter.mpr ⟨hAT, j, fun i hi => ?_⟩
+      rcases (hAmem _).mp hi with h | h | h
+      · have hi' : i = ⟨a, h0'⟩ := Subtype.ext h
+        rw [hi']
+        exact e0
+      · have hi' : i = ⟨a + d, h1'⟩ := Subtype.ext h
+        rw [hi']
+        exact e1
+      · have hi' : i = ⟨a + 2 * d, h2'⟩ := Subtype.ext h
+        rw [hi']
+        exact e2
+    have hptR : pt A ∈ R := by
+      rw [hRdef]
+      exact Finset.mem_image_of_mem pt hAM
+    have hptA : pt A ∈ A := hpt A (Finset.card_pos.mp (by rw [hA3]; norm_num))
+    rcases (hAmem _).mp hptA with h | h | h
+    · rw [h] at hptR
+      exact h0R hptR
+    · rw [h] at hptR
+      exact h1R hptR
+    · rw [h] at hptR
+      exact h2R hptR
+  refine ⟨Fin.append B₁ B₂, ?_, ?_⟩
   · intro x hx
-    rw [Finset.mem_biUnion]
     by_cases hxR : x ∈ R
-    · have h := hcov' hxR
-      rw [Finset.mem_biUnion] at h
-      obtain ⟨i, _, hi⟩ := h
-      exact ⟨Fin.natAdd k i, Finset.mem_univ _, by rw [Fin.append_right]; exact hi⟩
-    · exact ⟨Fin.castAdd k (c x), Finset.mem_univ _,
-        by rw [Fin.append_left]; exact (memB0 _ _).mpr ⟨⟨hx, hxR⟩, rfl⟩⟩
+    · obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.mp (hB₂cov hxR)
+      exact Finset.mem_biUnion.mpr
+        ⟨Fin.natAdd k i, Finset.mem_univ _, by rw [Fin.append_right]; exact hi⟩
+    · refine Finset.mem_biUnion.mpr ⟨Fin.castAdd k (c ⟨x, hx⟩), Finset.mem_univ _, ?_⟩
+      rw [Fin.append_left, hB₁def]
+      exact Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hx, hxR⟩, hx, rfl⟩
   · intro i
     refine Fin.addCases (fun j => ?_) (fun j => ?_) i
     · rw [Fin.append_left]
-      exact ⟨fun x hx => ((memB0 j x).mp hx).1.1, to_ap (hB0free j)⟩
+      refine ⟨?_, free_to_ap _ (hB₁free j)⟩
+      rw [hB₁def]
+      exact (Finset.filter_subset _ _).trans Finset.sdiff_subset
     · rw [Fin.append_right]
-      exact ⟨(hB' j).1.trans hRS, to_ap (hB' j).2⟩
+      exact ⟨(hB₂ j).1.trans hRS, free_to_ap _ (hB₂ j).2⟩
 
-end OMACover3
+end E142Cover
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H1_R1_H2_R1_H2_R3.H3 :=
-  fun S k hk hT => OMACover3.cover3 S k hk hT
+  E142Cover.h3_main

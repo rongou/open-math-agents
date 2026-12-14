@@ -21,10 +21,6 @@ private def HasRamsey (r n m : ℕ) : Prop :=
     ∃ S : Finset (Fin m), S.card = n ∧
       ∃ color : Bool, ∀ e : Finset (Fin m), e ⊆ S → e.card = r → c e = color
 
-private lemma hypergraphRamsey_le_of_hasRamsey {r n m : ℕ} (h : HasRamsey r n m) :
-    hypergraphRamsey r n ≤ m :=
-  Nat.sInf_le h
-
 private lemma hasRamsey_one (n : ℕ) : HasRamsey 1 n (2 * n) := by
   intro c
   classical
@@ -53,9 +49,6 @@ private lemma hasRamsey_one (n : ℕ) : HasRamsey 1 n (2 * n) := by
     have hxB : x ∈ B := hSB (heS (Finset.mem_singleton_self x))
     exact (Finset.mem_filter.mp hxB).2
 
-private lemma hypergraphRamsey_one_le (n : ℕ) : hypergraphRamsey 1 n ≤ 2 * n :=
-  hypergraphRamsey_le_of_hasRamsey (hasRamsey_one n)
-
 private lemma exists_large_fiber {α β : Type*} [DecidableEq α] [Fintype β] [DecidableEq β]
     (A : Finset α) (f : α → β) (k : ℕ) (hk : Fintype.card β * k < A.card) :
     ∃ b : β, k + 1 ≤ (A.filter fun x => f x = b).card := by
@@ -75,38 +68,6 @@ private def pool (d M : ℕ) : ℕ → ℕ
 
 private lemma pool_pos (d M t : ℕ) : 1 ≤ pool d M t := by
   cases t <;> simp [pool]
-
-private lemma pool_le (d M t : ℕ) : pool d M t ≤ (2 ^ (M ^ d) + 1) ^ t := by
-  induction t with
-  | zero => simp [pool]
-  | succ t ih =>
-    have h1 : 1 ≤ (2 ^ (M ^ d) + 1) ^ t := Nat.one_le_pow _ _ (Nat.succ_pos _)
-    calc
-      pool d M (t + 1) = 1 + 2 ^ (M ^ d) * pool d M t := rfl
-      _ ≤ 1 + 2 ^ (M ^ d) * (2 ^ (M ^ d) + 1) ^ t :=
-        Nat.add_le_add_left (Nat.mul_le_mul_left _ ih) 1
-      _ ≤ (2 ^ (M ^ d) + 1) ^ t + 2 ^ (M ^ d) * (2 ^ (M ^ d) + 1) ^ t :=
-        Nat.add_le_add_right h1 _
-      _ = (2 ^ (M ^ d) + 1) ^ (t + 1) := by ring
-
-private lemma pool_le_two_pow (d M : ℕ) (hM : 1 ≤ M) :
-    pool d M M ≤ 2 ^ (2 * M ^ (d + 1)) := by
-  have hbase : 2 ^ (M ^ d) + 1 ≤ 2 ^ (M ^ d + 1) := by
-    have : 1 ≤ 2 ^ (M ^ d) := Nat.one_le_pow _ _ (by decide)
-    rw [pow_succ]
-    omega
-  have h1 : (2 ^ (M ^ d) + 1) ^ M ≤ (2 ^ (M ^ d + 1)) ^ M := Nat.pow_le_pow_left hbase M
-  have hexp : (M ^ d + 1) * M ≤ 2 * M ^ (d + 1) := by
-    have hMd : 1 ≤ M ^ d := Nat.one_le_pow _ _ (by omega)
-    calc
-      (M ^ d + 1) * M = M ^ (d + 1) + M := by rw [pow_succ]; ring
-      _ ≤ M ^ (d + 1) + M ^ d * M := by nlinarith
-      _ = 2 * M ^ (d + 1) := by rw [pow_succ]; ring
-  calc
-    pool d M M ≤ (2 ^ (M ^ d) + 1) ^ M := pool_le d M M
-    _ ≤ (2 ^ (M ^ d + 1)) ^ M := h1
-    _ = 2 ^ ((M ^ d + 1) * M) := by rw [← pow_mul]
-    _ ≤ 2 ^ (2 * M ^ (d + 1)) := Nat.pow_le_pow_right (by decide) hexp
 
 private lemma finset_card_eq_image_fin {α : Type*} [DecidableEq α] {k d : ℕ}
     (v : Fin k → α) (F : Finset α) (hFsub : F ⊆ Finset.univ.image v) (hFcard : F.card = d) :

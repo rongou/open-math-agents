@@ -1,153 +1,85 @@
 import OMAStatements.S_arxiv_2609_38874
-import Mathlib
-
--- Proposition 3.1, case (1), of arXiv:2609.38874, with (19)-(21). The Jacobian at (1, 1) is
--- [[a, b], [1, -1]] with a = r p - r B q / (1 + B) - r X / Y - r and b = -(s r X / Y), where
--- Y = 1 - (s + 1) X; this is the chain rule with d/dx x^p = p at x = 1. Trace and determinant
--- are then identities of rational functions, and for p ≤ 1 every summand has a sign. A root of
--- the characteristic equation with nonnegative real part is excluded by its real and imaginary
--- parts.
-
-namespace OMA.Proof_arxiv_2609_38874
 
 open OMA.S_arxiv_2609_38874
 
-theorem main_proof : ∀ p q X B s r : ℝ, 0 < p → 0 ≤ q → 0 < X → X < 1 / (s + 1) → 0 ≤ B → 0 < s →
-    s < r → r < s + 1 →
-    field p q X B s r ![1, 1] = 0 ∧
-    ∃ J : Matrix (Fin 2) (Fin 2) ℝ,
-      HasFDerivAt (field p q X B s r) (LinearMap.toContinuousLinearMap (Matrix.toLin' J))
-        ![1, 1] ∧
-      J.trace = -(1 / ((1 + B) * (1 - (s + 1) * X))) *
-        (B * q * r * (1 - (s + 1) * X) +
-          r * (1 + B) * ((1 / r + 1 - p) * (1 - (s + 1) * X) + X)) ∧
-      J.det = r / ((1 + B) * (1 - (s + 1) * X)) *
-        (B * q * (1 - (s + 1) * X) + (B + 1) * (1 - p * (1 - (s + 1) * X))) ∧
-      (p ≤ 1 → J.trace < 0 ∧ 0 < J.det ∧
-        ∀ μ : ℂ, μ ^ 2 - (J.trace : ℂ) * μ + (J.det : ℂ) = 0 → μ.re < 0) := by
-  intro p q X B s r hp hq hX hX1 hB hs hsr hr1
+theorem OMA.solution : type_of% @OMA.S_arxiv_2609_38874.main := by
+  intro p q X B s r hp hq hX hX1 hB hs hsr _
   have hs1 : 0 < s + 1 := by linarith
-  have hY : 0 < 1 - (s + 1) * X := by
-    rw [lt_div_iff₀ hs1] at hX1
-    linarith
+  have hY : 0 < 1 - (s + 1) * X := by rw [lt_div_iff₀ hs1] at hX1; linarith
   have hr : 0 < r := by linarith
   have hB1 : 0 < 1 + B := by linarith
-  generalize hYdef : 1 - (s + 1) * X = Y at hY ⊢
-  have hYX : 1 / X - 1 - s = Y / X := by
-    rw [← hYdef]
-    field_simp
-    ring
-  have hY1 : Y < 1 := by
-    rw [← hYdef]
-    nlinarith
-  refine ⟨?_, ?_⟩
-  · ext i
-    fin_cases i
-    · have : r * (1 + B) * X / Y * (1 : ℝ) ^ p / (1 + B * (1 : ℝ) ^ q) * (1 / X - 1 - s * 1)
-          - r * 1 = 0 := by
-        rw [Real.one_rpow, Real.one_rpow, mul_one s, hYX]
-        field_simp
-        ring
-      simpa [field, hYdef] using this
+  set Y := 1 - (s + 1) * X
+  set K := r * (1 + B) * X / Y
+  set a := r * p - r * B * q / (1 + B) - r * X / Y - r
+  set b := -(r * s * X / Y)
+  set J : Matrix (Fin 2) (Fin 2) ℝ := !![a, b; 1, -1]
+  have hTr : J.trace = -(1 / ((1 + B) * Y)) *
+      (B * q * r * Y + r * (1 + B) * ((1 / r + 1 - p) * Y + X)) := by
+    simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two, J, Matrix.of_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, a]
+    field_simp [hY.ne', hB1.ne', hr.ne']; ring
+  have hDet : J.det = r / ((1 + B) * Y) * (B * q * Y + (B + 1) * (1 - p * Y)) := by
+    simp only [Matrix.det_fin_two, J, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      a, b]
+    field_simp [hY.ne', hB1.ne']
+    dsimp [Y]; ring
+  refine ⟨?_, J, ?_, hTr, hDet, ?_⟩
+  · ext i; fin_cases i
+    · simp only [field, Matrix.cons_val_zero, Matrix.cons_val_one, Real.one_rpow, mul_one,
+        Pi.zero_apply, Fin.zero_eta]
+      rw [show 1 - (s + 1) * X = Y from rfl]
+      field_simp [hX.ne', hY.ne', hB1.ne']; dsimp [Y]; ring
     · simp [field]
-  have htr : Matrix.trace !![r * p - r * B * q / (1 + B) - r * X / Y - r, -(s * r * X / Y); 1, -1]
-      = -(1 / ((1 + B) * Y)) * (B * q * r * Y + r * (1 + B) * ((1 / r + 1 - p) * Y + X)) := by
-    rw [Matrix.trace_fin_two_of]
-    field_simp
-    ring
-  have hdet : Matrix.det !![r * p - r * B * q / (1 + B) - r * X / Y - r, -(s * r * X / Y); 1, -1]
-      = r / ((1 + B) * Y) * (B * q * Y + (B + 1) * (1 - p * Y)) := by
-    rw [Matrix.det_fin_two_of]
-    have : X = (1 - Y) / (s + 1) := by
-      rw [← hYdef]
-      field_simp
-      ring
-    rw [this]
-    field_simp
-    ring
-  refine ⟨!![r * p - r * B * q / (1 + B) - r * X / Y - r, -(s * r * X / Y); 1, -1],
-    ?_, htr, hdet, ?_⟩
-  · have h0 : HasFDerivAt (fun v : Fin 2 → ℝ => v 0)
-        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) 0) ![1, 1] :=
-      hasFDerivAt_apply 0 _
-    have h1 : HasFDerivAt (fun v : Fin 2 → ℝ => v 1)
-        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) 1) ![1, 1] :=
-      hasFDerivAt_apply 1 _
-    have hxp : HasDerivAt (fun x : ℝ => x ^ p) (p * (1 : ℝ) ^ (p - 1)) 1 :=
-      Real.hasDerivAt_rpow_const (Or.inl one_ne_zero)
-    have hxq : HasDerivAt (fun x : ℝ => x ^ q) (q * (1 : ℝ) ^ (q - 1)) 1 :=
-      Real.hasDerivAt_rpow_const (Or.inl one_ne_zero)
-    have hden := (hxq.const_mul B).const_add 1
-    have hnum := hxp.const_mul (r * (1 + B) * X / Y)
-    have hG := hnum.div hden (by simpa using hB1.ne')
-    have hfrac := hG.comp_hasFDerivAt_of_eq (![1, 1] : Fin 2 → ℝ) h0 (by simp)
-    have hlin := ((hasFDerivAt_const (1 / X) (![1, 1] : Fin 2 → ℝ)).sub h0).sub (h1.const_mul s)
-    have hf := (hfrac.mul hlin).sub (h0.const_mul r)
-    have hg := h0.sub h1
-    refine hasFDerivAt_pi'' fun i => ?_
+  · set e0 : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj 0
+    set e1 : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj 1
+    have h0 : HasFDerivAt (fun v : Fin 2 → ℝ => v 0) e0 ![1, 1] := hasFDerivAt_apply 0 _
+    have h1 : HasFDerivAt (fun v : Fin 2 → ℝ => v 1) e1 ![1, 1] := hasFDerivAt_apply 1 _
+    have hgp : HasDerivAt (fun u : ℝ => K * u ^ p) (K * p) 1 := by
+      simpa [Real.one_rpow] using
+        (Real.hasDerivAt_rpow_const (Or.inl (one_ne_zero : (1 : ℝ) ≠ 0)) (p := p)).const_mul K
+    have hgq : HasDerivAt (fun u : ℝ => 1 + B * u ^ q) (B * q) 1 := by
+      simpa [Real.one_rpow] using
+        ((Real.hasDerivAt_rpow_const (Or.inl (one_ne_zero : (1 : ℝ) ≠ 0)) (p := q)).const_mul B).const_add 1
+    have hg :=
+      (hgp.div hgq (by simp [Real.one_rpow]; exact hB1.ne')).comp_hasFDerivAt (![1, 1] : Fin 2 → ℝ) h0
+    have hf0 := (hg.mul ((h0.const_sub (1 / X)).sub (h1.const_mul s))).sub (h0.const_mul r)
+    rw [hasFDerivAt_pi']
+    intro i
     fin_cases i
-    · have e : (fun v : Fin 2 → ℝ => field p q X B s r v 0) = fun v : Fin 2 → ℝ =>
-          r * (1 + B) * X / Y * v 0 ^ p / (1 + B * v 0 ^ q) * (1 / X - v 0 - s * v 1) - r * v 0 := by
-        funext v
-        simp [field, hYdef]
-      simp only [Fin.zero_eta, Fin.isValue]
-      rw [e]
-      refine hf.congr_fderiv ?_
-      ext v
-      simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-      have hs' : s = (1 - Y) / X - 1 := by
-        rw [← hYdef]
-        field_simp
+    · convert hf0 using 1
+      · ext v; simp [field, K, Y]
+      · ext v
+        simp [e0, e1, J, a, b, K, Real.one_rpow, Matrix.toLin'_apply, dotProduct,
+          Fin.sum_univ_two]
+        field_simp [hX.ne', hY.ne', hB1.ne']; dsimp [Y]; ring
+    · convert h0.sub h1 using 1
+      · ext v; simp [field]
+      · ext v
+        simp [e0, e1, J, Matrix.toLin'_apply, dotProduct, Fin.sum_univ_two]
         ring
-      rw [hs']
-      field_simp
-      ring
-    · have e : (fun v : Fin 2 → ℝ => field p q X B s r v 1) = fun v : Fin 2 → ℝ => v 0 - v 1 := by
-        funext v
-        simp [field]
-      simp only [Fin.mk_one, Fin.isValue]
-      rw [e]
-      refine hg.congr_fderiv ?_
-      ext v
-      simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-      ring
   · intro hp1
-    rw [htr, hdet]
-    have hT : -(1 / ((1 + B) * Y)) * (B * q * r * Y + r * (1 + B) * ((1 / r + 1 - p) * Y + X))
-        < 0 := by
+    have hT : J.trace < 0 := by
+      rw [hTr]
       have h1 : 0 < 1 / ((1 + B) * Y) := by positivity
-      have h2 : 0 < 1 / r := by positivity
-      have h3 : 0 ≤ B * q * r * Y := by positivity
-      have h4 : 0 < (1 / r + 1 - p) * Y + X := by
-        have : 0 < (1 / r + 1 - p) * Y := mul_pos (by linarith) hY
-        linarith
-      have h5 : 0 < r * (1 + B) * ((1 / r + 1 - p) * Y + X) := by positivity
+      have h2 : 0 ≤ B * q * r * Y := by positivity
+      have h3 : 0 < 1 / r := by positivity
+      have h4 : 0 < (1 / r + 1 - p) * Y + X := by nlinarith
+      have h5 : 0 < r * (1 + B) * ((1 / r + 1 - p) * Y + X) := mul_pos (mul_pos hr hB1) h4
       nlinarith
-    have hD : 0 < r / ((1 + B) * Y) * (B * q * Y + (B + 1) * (1 - p * Y)) := by
-      have h1 : 0 < r / ((1 + B) * Y) := by positivity
-      have h3 : 0 ≤ B * q * Y := by positivity
-      have h4 : 0 < 1 - p * Y := by nlinarith
-      have h5 : 0 < (B + 1) * (1 - p * Y) := by positivity
-      exact mul_pos h1 (by linarith)
-    refine ⟨hT, hD, ?_⟩
-    generalize -(1 / ((1 + B) * Y)) * (B * q * r * Y + r * (1 + B) * ((1 / r + 1 - p) * Y + X))
-      = T at hT
-    generalize r / ((1 + B) * Y) * (B * q * Y + (B + 1) * (1 - p * Y)) = D at hD
-    intro μ hμ
-    have hre := congrArg Complex.re hμ
-    have him := congrArg Complex.im hμ
-    simp [pow_two] at hre him
-    by_contra hneg
-    rw [not_lt] at hneg
+    have hD : 0 < J.det := by
+      rw [hDet]
+      have hYlt : Y < 1 := by dsimp [Y]; nlinarith
+      have h1p : 0 < 1 - p * Y := by nlinarith
+      have h2 : 0 ≤ B * q * Y := by positivity
+      have h3 : 0 < r / ((1 + B) * Y) := by positivity
+      nlinarith [mul_pos (by linarith : 0 < B + 1) h1p]
+    refine ⟨hT, hD, fun μ hμ => ?_⟩
+    have hre := congr_arg Complex.re hμ
+    have him := congr_arg Complex.im hμ
+    simp only [Complex.sub_re, Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+      sq, Complex.zero_re, zero_mul, sub_zero, Complex.sub_im, Complex.add_im, Complex.mul_im,
+      Complex.zero_im, add_zero] at hre him
     by_cases hi : μ.im = 0
-    · rw [hi] at hre
-      nlinarith [mul_nonneg hneg (neg_pos.mpr hT).le, mul_self_nonneg μ.re]
-    · have : (2 * μ.re - T) * μ.im = 0 := by linarith
-      rcases mul_eq_zero.mp this with h | h
-      · linarith
-      · exact hi h
-
-end OMA.Proof_arxiv_2609_38874
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2609_38874.main := by
-  exact OMA.Proof_arxiv_2609_38874.main_proof
+    · rw [hi] at hre; nlinarith [sq_nonneg μ.re]
+    · have : μ.im * (2 * μ.re - J.trace) = 0 := by linarith
+      linarith [(mul_eq_zero.mp this).resolve_left hi]

@@ -1,852 +1,717 @@
 import OMAStatements.S_oeis_a379753
-/-
-# Reduction of OEIS A379753
 
-The target says every record index belongs to one set and **not** to another:
-
-  `∀ k, IsRecord k → InA126706 k ∧ ¬ InA286708 k`
-
-Membership is positive information (a witness exhibits it), non-membership is negative information (it must be
-excluded for every candidate). These are independent claims about the same `k`:
-
-* `H1 := ∀ k, IsRecord k → InA126706 k` — a **positive** membership statement, proved by exhibiting the
-  characterising property.
-* `H2 := ∀ k, IsRecord k → ¬ InA286708 k` — an **exclusion** statement, proved by contradiction.
-
-Neither implies the other, and `main` pairs them pointwise. Splitting is worthwhile because the exclusion
-direction is typically the harder one and is now a separately attackable target.
--/
-
-namespace OMA.R_oeis_a379753_R1
-
-open OMA.S_oeis_a379753
-
-/-- Every record index lies in `A126706`. -/
-def H1 : Prop := ∀ k : ℕ, IsRecord k → InA126706 k
-
-/-- No record index lies in `A286708`. -/
-def H2 : Prop := ∀ k : ℕ, IsRecord k → ¬ InA286708 k
-
-theorem main : H1 → H2 → type_of% @OMA.S_oeis_a379753.main := by
-  intro h1 h2 k hk
-  exact ⟨h1 k hk, h2 k hk⟩
-
-end OMA.R_oeis_a379753_R1
-namespace Sol_0
--- Step oeis-a379753.R1.H1: hypothesis H1 of reduction oeis-a379753.R1
--- Credit: @circular-reference-101
--- H1 := ∀ k : ℕ, IsRecord k → InA126706 k
-
-open OMA.S_oeis_a379753 in
-theorem solution : OMA.R_oeis_a379753_R1.H1 := by
-  intro k hk
-  obtain ⟨⟨hsq, hcard⟩, -⟩ := hk
-  have hk0 : k ≠ 0 := by
-    rintro rfl
-    simp at hcard
-  refine ⟨Nat.one_le_iff_ne_zero.mpr hk0, hsq, fun hpp => ?_⟩
-  obtain ⟨p, e, hp, he, rfl⟩ := hpp
-  rw [Nat.primeFactors_prime_pow he.ne' hp.nat_prime] at hcard
-  simp at hcard
-end Sol_0
-namespace Sol_1
-/-
-# Powerful numbers cannot set an A379752 record
-
-We count divisor pairs by specifying the split of each prime exponent. An
-admissible split has a prime exclusive to each side and a prime shared by
-both sides. Inclusion-exclusion gives the count from four products.
-
-For a powerful number, Bertrand's postulate supplies a new prime. We move
-prime exponents to obtain a smaller number with at least as many admissible
-pairs. The cases distinguish an exponent at least three from a square of a
-squarefree number. The count rules out a strict record in every case.
-
-Credit: @FahadSirafy
--/
-
-open Finset
 open scoped BigOperators
+open Finset
+open OMA.S_oeis_a379753
+namespace OMA.A379753Work
 
-namespace OMA.DivisorRecords
+def value (s : Finset ℕ) (a : ℕ → ℕ) : ℕ := ∏ p ∈ s, p ^ a p
 
-/-- Count ordered exponent choices with a prime exclusive to each side and a shared prime. -/
-private theorem exponent_count {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
-    (e : ι → ℕ) (he : ∀ i, 0 < e i) :
-    let T := Fintype.piFinset (fun i => Icc 0 (e i))
-    let good := fun x : ι → ℕ => (∃ i, x i = 0) ∧ (∃ i, x i = e i) ∧
-      (∃ i, 0 < x i ∧ x i < e i)
-    ((T.filter good).card : ℤ) =
-      (∏ i, (e i + 1 : ℤ)) - 2 * (∏ i, (e i : ℤ)) + (∏ i, ((e i : ℤ) - 1)) -
-        2 ^ Fintype.card ι + 2 := by
+lemma value_pos {s : Finset ℕ} {a : ℕ → ℕ} (hs : ∀ p ∈ s, Nat.Prime p) : 0 < value s a :=
+  Finset.prod_pos fun p hp => pow_pos (hs p hp).pos _
+
+lemma value_fac {s : Finset ℕ} {a : ℕ → ℕ} (hs : ∀ p ∈ s, Nat.Prime p) (p : ℕ) :
+    (value s a).factorization p = if p ∈ s then a p else 0 := by
   classical
-  let T := Fintype.piFinset (fun i => Icc 0 (e i))
-  let L := Fintype.piFinset (fun i => Icc 1 (e i))
-  let R := Fintype.piFinset (fun i => Ico 0 (e i))
-  let S := Fintype.piFinset (fun i => Ico 1 (e i))
-  let Z := Fintype.piFinset (fun i => {0, e i})
-  let good := fun x : ι → ℕ => (∃ i, x i = 0) ∧ (∃ i, x i = e i) ∧
-    (∃ i, 0 < x i ∧ x i < e i)
-  change ((T.filter good).card : ℤ) = _
-  have hLT : L ⊆ T := by
-    intro x hx
-    simpa [L, T, Fintype.mem_piFinset, mem_Icc] using
-      (show ∀ i, x i ≤ e i from fun i => (mem_Icc.mp (Fintype.mem_piFinset.mp hx i)).2)
-  have hRT : R ⊆ T := by
-    intro x hx
-    exact Fintype.mem_piFinset.mpr fun i => mem_Icc.mpr ⟨Nat.zero_le _,
-      (mem_Ico.mp (Fintype.mem_piFinset.mp hx i)).2.le⟩
-  have hZT : Z ⊆ T := by
-    intro x hx
-    apply Fintype.mem_piFinset.mpr
-    intro i
-    have hi := Fintype.mem_piFinset.mp hx i
-    simp only [mem_insert, mem_singleton] at hi
-    rcases hi with hi | hi <;> simp [hi]
-  have hS : L ∩ R = S := by
-    ext x
-    simp only [L, R, S, mem_inter, Fintype.mem_piFinset, mem_Icc, mem_Ico]
-    constructor
-    · rintro ⟨hl, hr⟩ i
-      exact ⟨(hl i).1, (hr i).2⟩
-    · intro h
-      exact ⟨fun i => ⟨(h i).1, (h i).2.le⟩, fun i => ⟨Nat.zero_le _, (h i).2⟩⟩
-  have hLZ : L ∩ Z = {e} := by
-    ext x
-    constructor
-    · intro hx
-      rw [mem_singleton]
-      funext i
-      obtain ⟨hl, hz⟩ := mem_inter.mp hx
-      have h1 := (mem_Icc.mp (Fintype.mem_piFinset.mp hl i)).1
-      have h2 := Fintype.mem_piFinset.mp hz i
-      simp only [mem_insert, mem_singleton] at h2
+  rw [value, Nat.factorization_prod_apply (fun q hq => pow_ne_zero _ (hs q hq).ne_zero)]
+  have he (q) (hq : q ∈ s) : (q ^ a q).factorization p = if q = p then a q else 0 := by
+    rw [Nat.factorization_pow, (hs q hq).factorization]
+    by_cases h : q = p
+    · subst q; simp
+    · simp [h, Ne.symm h]
+  rw [Finset.sum_congr rfl he]
+  by_cases h : p ∈ s
+  · rw [if_pos h, Finset.sum_eq_single_of_mem p h]
+    · simp
+    · intro q _ hq; simp [hq]
+  · rw [if_neg h]
+    apply Finset.sum_eq_zero
+    intro q hq
+    exact if_neg (by rintro rfl; exact h hq)
+
+lemma mem_factors {n p : ℕ} : p ∈ n.primeFactors ↔ 0 < n.factorization p := by
+  rw [← Nat.support_factorization, Finsupp.mem_support_iff]
+  omega
+
+def Good (d e : ℕ) : Prop :=
+  1 < Nat.gcd d e ∧ (d.primeFactors \ e.primeFactors) ≠ ∅ ∧ (e.primeFactors \ d.primeFactors) ≠ ∅
+
+instance (d e : ℕ) : Decidable (Good d e) := by unfold Good; infer_instance
+
+lemma good_symm {d e : ℕ} (h : Good d e) : Good e d :=
+  ⟨by simpa [Nat.gcd_comm] using h.1, h.2.2, h.2.1⟩
+
+lemma good_ne {d e : ℕ} (h : Good d e) : d ≠ e := by
+  intro he
+  subst e
+  exact h.2.1 (by simp)
+
+lemma complementary {k d : ℕ} (hk : 0 < k) (hd : d ∣ k) :
+    0 < d ∧ 0 < k / d ∧ k / d * d = k ∧ k / (k / d) = d ∧ k / d ∣ k := by
+  have h := Nat.div_mul_cancel hd
+  have hp : 0 < k / d * d := by rwa [h]
+  have hd' : 0 < d := Nat.pos_of_ne_zero (by rintro rfl; simp at hp)
+  have he : 0 < k/d := Nat.pos_of_ne_zero (by intro he; simp [he] at hp)
+  refine ⟨hd', he, h, ?_, ⟨d, h.symm⟩⟩
+  calc
+    k / (k/d) = (k/d*d) / (k/d) := congrArg (fun x => x / (k/d)) h.symm
+    _ = d := Nat.mul_div_cancel_left d he
+
+lemma sdiff_iff {d e : ℕ} (he : e ≠ 0) :
+    (d.primeFactors \ e.primeFactors) ≠ ∅ ↔ ¬ (∀ p ∈ d.primeFactors, p ∣ e) := by
+  rw [← Finset.nonempty_iff_ne_empty]
+  constructor
+  · intro h hh
+    obtain ⟨p,hp⟩ := h
+    obtain ⟨hpd,hpe⟩ := Finset.mem_sdiff.mp hp
+    exact hpe (Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hpd, hh p hpd, he⟩)
+  · intro h
+    push_neg at h
+    obtain ⟨p,hpd,hpe⟩ := h
+    exact ⟨p, Finset.mem_sdiff.mpr ⟨hpd, fun hm => hpe (Nat.mem_primeFactors.mp hm).2.1⟩⟩
+
+lemma pair_double {k : ℕ} (hk : 0 < k) :
+    2 * cnt k = (k.divisors.filter fun d => Good d (k/d)).card := by
+  let S := k.divisors.filter fun d => Good d (k/d)
+  let L := S.filter fun d => d < k/d
+  let H := S.filter fun d => ¬ d < k/d
+  have hL : L.card = cnt k := by
+    unfold cnt
+    congr 1
+    ext d
+    simp only [L, S, Finset.mem_filter]
+    by_cases hd : d ∈ k.divisors
+    · obtain ⟨h1,h2,_,_,_⟩ := complementary hk (Nat.mem_divisors.mp hd).1
+      simp only [Good, sdiff_iff h1.ne', sdiff_iff h2.ne']
+      tauto
+    · simp [hd]
+  have hLH : L.card = H.card := by
+    apply Finset.card_bij (fun d _ => k/d)
+    · intro d hd
+      simp only [L, S, Finset.mem_filter, Nat.mem_divisors] at hd
+      obtain ⟨hdp, hep, heq, hinv, hed⟩ := complementary hk hd.1.1.1
+      simp only [H, S, Finset.mem_filter, Nat.mem_divisors, hinv]
+      exact ⟨⟨⟨hed, hk.ne'⟩, good_symm hd.1.2⟩, not_lt_of_ge hd.2.le⟩
+    · intro d hd e he h
+      simp only [L, S, Finset.mem_filter, Nat.mem_divisors] at hd he
+      rw [← (complementary hk hd.1.1.1).2.2.2.1, ← (complementary hk he.1.1.1).2.2.2.1, h]
+    · intro d hd
+      simp only [H, S, Finset.mem_filter, Nat.mem_divisors] at hd
+      obtain ⟨hdp, hep, heq, hinv, hed⟩ := complementary hk hd.1.1.1
+      refine ⟨k/d, ?_, hinv⟩
+      simp only [L, S, Finset.mem_filter, Nat.mem_divisors, hinv]
+      exact ⟨⟨⟨hed, hk.ne'⟩, good_symm hd.1.2⟩, lt_of_le_of_ne (le_of_not_gt hd.2) (good_ne hd.1.2).symm⟩
+  have hc : L.card + H.card = S.card := Finset.card_filter_add_card_filter_not (fun d => d < k / d)
+  change 2 * cnt k = S.card
+  omega
+
+lemma both_factors {d e : ℕ} (hd : 0 < d) (he : 0 < e) :
+    1 < Nat.gcd d e ↔ ∃ p, 0 < d.factorization p ∧ 0 < e.factorization p := by
+  constructor
+  · intro h
+    obtain ⟨p, hp, hg⟩ := Nat.exists_prime_and_dvd (ne_of_gt h)
+    exact ⟨p, mem_factors.mp (Nat.mem_primeFactors.mpr ⟨hp, hg.trans (Nat.gcd_dvd_left d e), hd.ne'⟩),
+      mem_factors.mp (Nat.mem_primeFactors.mpr ⟨hp, hg.trans (Nat.gcd_dvd_right d e), he.ne'⟩)⟩
+  · rintro ⟨p, hp, hq⟩
+    obtain ⟨hpr, hpd, _⟩ := Nat.mem_primeFactors.mp (mem_factors.mpr hp)
+    have hpe := (Nat.mem_primeFactors.mp (mem_factors.mpr hq)).2.1
+    exact hpr.one_lt.trans_le (Nat.le_of_dvd (Nat.gcd_pos_of_pos_left e hd) (Nat.dvd_gcd hpd hpe))
+
+abbrev Assign (s : Finset ℕ) (a : ℕ → ℕ) := (p : s) → Fin (a p + 1)
+
+def flags {s : Finset ℕ} {a : ℕ → ℕ} (i : Assign s a) : Prop :=
+  (∃ p : s, 0 < (i p).val ∧ (i p).val < a p) ∧ (∃ p : s, (i p).val = a p) ∧ (∃ p : s, (i p).val = 0)
+
+lemma good_flags {s : Finset ℕ} {a : ℕ → ℕ} (ha : ∀ p ∈ s, 0 < a p)
+    {d e : ℕ} (hd : 0 < d) (he : 0 < e) (i : Assign s a)
+    (hf : ∀ p, d.factorization p + e.factorization p = if p ∈ s then a p else 0)
+    (hi : ∀ p : s, d.factorization p = (i p).val) : Good d e ↔ flags i := by
+  unfold Good flags
+  rw [both_factors hd he]
+  simp only [← Finset.nonempty_iff_ne_empty, Finset.Nonempty, Finset.mem_sdiff, mem_factors]
+  have aux (p : s) : (i p).val + e.factorization p = a p := by simpa [p.property, hi p] using hf p
+  have out (p : ℕ) (hp : p ∉ s) : d.factorization p = 0 ∧ e.factorization p = 0 := by simpa [hp] using hf p
+  have ineq (p : ℕ) (hp : p ∈ s) : d.factorization p = (i ⟨p,hp⟩).val := hi ⟨p,hp⟩
+  have sum_eq (p : ℕ) (hp : p ∈ s) : (i ⟨p,hp⟩).val + e.factorization p = a p := aux ⟨p,hp⟩
+  refine and_congr ?_ (and_congr ?_ ?_)
+  · constructor
+    · rintro ⟨p, hp, hq⟩
+      have hps : p ∈ s := by by_contra hn; have := (out p hn).1; omega
+      refine ⟨⟨p,hps⟩, by have := ineq p hps; omega, ?_⟩
+      change (i ⟨p,hps⟩).val < a p
+      have := sum_eq p hps
       omega
-    · rintro hx
-      rw [mem_singleton] at hx
-      subst x
-      exact mem_inter.mpr ⟨Fintype.mem_piFinset.mpr (fun i => mem_Icc.mpr ⟨he i, le_rfl⟩),
-        Fintype.mem_piFinset.mpr (by intro i; simp)⟩
-  have hRZ : R ∩ Z = {fun _ => 0} := by
-    ext x
-    constructor
-    · intro hx
-      rw [mem_singleton]
-      funext i
-      obtain ⟨hr, hz⟩ := mem_inter.mp hx
-      have h1 := (mem_Ico.mp (Fintype.mem_piFinset.mp hr i)).2
-      have h2 := Fintype.mem_piFinset.mp hz i
-      simp only [mem_insert, mem_singleton] at h2
+    · rintro ⟨p, hp, hq⟩
+      refine ⟨p, ?_, ?_⟩ <;> have := aux p <;> have := hi p <;> omega
+  · constructor
+    · rintro ⟨p, hp, hq⟩
+      have hps : p ∈ s := by by_contra hn; have := (out p hn).1; omega
+      refine ⟨⟨p,hps⟩, ?_⟩
+      change (i ⟨p,hps⟩).val = a p
+      have := sum_eq p hps
       omega
-    · rintro hx
-      rw [mem_singleton] at hx
-      subst x
-      exact mem_inter.mpr ⟨Fintype.mem_piFinset.mpr (fun i => mem_Ico.mpr ⟨le_rfl, he i⟩),
-        Fintype.mem_piFinset.mpr (by intro i; simp)⟩
-  have hdis : Disjoint (L ∩ Z) (R ∩ Z) := by
-    rw [hLZ, hRZ, disjoint_singleton]
-    obtain ⟨i⟩ := (inferInstance : Nonempty ι)
+    · rintro ⟨p, hp⟩
+      refine ⟨p, ?_, ?_⟩ <;> have := aux p <;> have := hi p <;> have := ha p p.property <;> omega
+  · constructor
+    · rintro ⟨p, hp, hq⟩
+      have hps : p ∈ s := by by_contra hn; have := (out p hn).2; omega
+      refine ⟨⟨p,hps⟩, ?_⟩
+      have := ineq p hps
+      omega
+    · rintro ⟨p, hp⟩
+      refine ⟨p, ?_, ?_⟩ <;> have := aux p <;> have := hi p <;> have := ha p p.property <;> omega
+
+lemma assignment_card {s : Finset ℕ} {a : ℕ → ℕ} (hs : ∀ p ∈ s, Nat.Prime p) (ha : ∀ p ∈ s, 0 < a p) :
+    by classical exact ((value s a).divisors.filter fun d => Good d (value s a/d)).card =
+      (Finset.univ.filter fun i : Assign s a => flags i).card := by
+  classical
+  let k := value s a
+  have hk : 0 < k := value_pos hs
+  let S := k.divisors.filter fun d => Good d (k/d)
+  let T := Finset.univ.filter fun i : Assign s a => flags i
+  have hd (d : ℕ) (hd : d ∈ S) : d ∣ k := (Nat.mem_divisors.mp (Finset.mem_filter.mp hd).1).1
+  have hsum (d : ℕ) (hd' : d ∣ k) (p : ℕ) :
+      d.factorization p + (k/d).factorization p = if p ∈ s then a p else 0 := by
+    obtain ⟨h1,h2,h3,_,_⟩ := complementary hk hd'
+    rw [← value_fac hs p]
+    change _ = k.factorization p
+    calc
+      _ = (k/d*d).factorization p := by rw [Nat.factorization_mul h2.ne' h1.ne']; simp [add_comm]
+      _ = _ := by rw [h3]
+  let f (d : ℕ) (hd' : d ∈ S) : Assign s a := fun p => ⟨d.factorization p, by
+    have h := hsum d (hd d hd') p
+    rw [if_pos p.property] at h
+    omega⟩
+  change S.card = T.card
+  apply Finset.card_bij f
+  · intro d hd'
+    obtain ⟨h1,h2,_,_,_⟩ := complementary hk (hd d hd')
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (good_flags ha h1 h2 _ (hsum d (hd d hd')) (fun _ => rfl)).mp (Finset.mem_filter.mp hd').2⟩
+  · intro d hd' e he' heq
+    apply Nat.factorization_inj (complementary hk (hd d hd')).1.ne' (complementary hk (hd e he')).1.ne'
+    ext p
+    by_cases hp : p ∈ s
+    · exact congrArg (fun i : Assign s a => (i ⟨p,hp⟩).val) heq
+    · have h1 := hsum d (hd d hd') p
+      have h2 := hsum e (hd e he') p
+      simp [hp] at h1 h2
+      exact h1.1.trans h2.1.symm
+  · intro i hi
+    let b (p : ℕ) : ℕ := if hp : p ∈ s then (i ⟨p,hp⟩).val else 0
+    let d := value s b
+    have hdp : 0 < d := value_pos hs
+    have hb (p : s) : d.factorization p = (i p).val := by
+      rw [value_fac hs, if_pos p.property]
+      simp [b, p.property]
+    have hdvd : d ∣ k := by
+      apply (Nat.factorization_le_iff_dvd hdp.ne' hk.ne').mp
+      intro p
+      by_cases hp : p ∈ s
+      · rw [hb ⟨p,hp⟩, value_fac hs, if_pos hp]
+        exact Nat.le_of_lt_succ (i ⟨p,hp⟩).isLt
+      · rw [value_fac hs, if_neg hp]
+        exact Nat.zero_le _
+    have he := (complementary hk hdvd).2.1
+    have hd' : d ∈ S := Finset.mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨hdvd,hk.ne'⟩,
+      (good_flags ha hdp he i (hsum d hdvd) hb).mpr (Finset.mem_filter.mp hi).2⟩
+    refine ⟨d, hd', ?_⟩
+    funext p
+    exact Fin.ext (hb p)
+
+lemma box_card {s : Finset ℕ} {a : ℕ → ℕ} (w : (p : s) → Finset (Fin (a p + 1))) :
+    by classical exact (∑ i : Assign s a, if ∀ p : s, i p ∈ w p then (1 : ℤ) else 0) = ∏ p : s, ((w p).card : ℤ) := by
+  classical
+  rw [Finset.sum_boole (fun i : Assign s a => ∀ p : s, i p ∈ w p) Finset.univ]
+  have h : (Finset.univ.filter fun i : Assign s a => ∀ p : s, i p ∈ w p).card = ∏ p : s, (w p).card := by
+    let T := Finset.univ.filter fun i : Assign s a => ∀ p : s, i p ∈ w p
+    let e : T ≃ ((p : s) → w p) := {
+      toFun := fun i p => ⟨i.val p, (Finset.mem_filter.mp i.property).2 p⟩
+      invFun := fun i => ⟨fun p => (i p).val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun p => (i p).property⟩⟩
+      left_inv := by intro i; rfl
+      right_inv := by intro i; rfl }
+    change T.card = _
+    rw [← Fintype.card_coe T]
+    exact (Fintype.card_congr e).trans (by rw [Fintype.card_pi]; simp only [Fintype.card_coe])
+  exact_mod_cast h
+
+lemma prod_subtype {s : Finset ℕ} (f : ℕ → ℤ) : (∏ p : s, f p) = ∏ p ∈ s, f p := by
+  simpa only [Finset.univ_eq_attach] using (Finset.prod_attach s f)
+
+lemma flag_formula {s : Finset ℕ} {a : ℕ → ℕ} (hs : s.Nonempty) (ha : ∀ p ∈ s, 0 < a p) :
+    by classical exact ((Finset.univ.filter fun i : Assign s a => flags i).card : ℤ) =
+    (∏ p ∈ s, (a p + 1 : ℤ)) - (2 : ℤ)^s.card - 2 * (∏ p ∈ s, (a p : ℤ)) + 2 + (∏ p ∈ s, ((a p : ℤ) - 1)) := by
+  classical
+  let z (p : s) : Fin (a p + 1) := ⟨0, by omega⟩
+  let t (p : s) : Fin (a p + 1) := ⟨a p, Nat.lt_succ_self _⟩
+  have hzt (p : s) : z p ≠ t p := by
     intro h
-    exact (Nat.ne_of_gt (he i)) (congrFun h i)
-  have hGood : T.filter good = T \ (L ∪ R ∪ Z) := by
-    ext x
-    by_cases hx : x ∈ T
-    · have hb (i) := (mem_Icc.mp (Fintype.mem_piFinset.mp hx i)).2
-      have hxL : x ∈ L ↔ ∀ i, x i ≠ 0 := by
-        simp [L, Fintype.mem_piFinset, mem_Icc, Nat.one_le_iff_ne_zero, hb]
-      have hxR : x ∈ R ↔ ∀ i, x i ≠ e i := by
-        simp [R, Fintype.mem_piFinset, Nat.lt_iff_le_and_ne, hb]
-      have hxZ : x ∈ Z ↔ ∀ i, x i = 0 ∨ x i = e i := by
-        simp [Z, Fintype.mem_piFinset]
-      simp only [mem_filter, mem_sdiff, hx, true_and, mem_union, hxL, hxR, hxZ, good,
-        not_or, not_forall, Classical.not_not]
-      constructor
-      · rintro ⟨hi, hj, k, hk, hk'⟩
-        exact ⟨⟨hi, hj⟩, k, Nat.ne_of_gt hk, Nat.ne_of_lt hk'⟩
-      · rintro ⟨⟨hi, hj⟩, k, hk, hk'⟩
-        exact ⟨hi, hj, k, Nat.pos_of_ne_zero hk, lt_of_le_of_ne (hb k) hk'⟩
-    · simp [hx]
-  have hsT : L ∪ R ∪ Z ⊆ T := union_subset (union_subset hLT hRT) hZT
-  have hm1 := card_union_add_card_inter L R
-  have hm2 := card_union_add_card_inter (L ∪ R) Z
-  have hm3 : ((L ∪ R) ∩ Z).card = 2 := by
-    rw [union_inter_distrib_right, card_union_of_disjoint hdis, hLZ, hRZ]
-    simp
-  have ht : (T.card : ℤ) = ∏ i, (e i + 1 : ℤ) := by
-    simp [T, Fintype.card_piFinset, Nat.card_Icc]
-  have hl : (L.card : ℤ) = ∏ i, (e i : ℤ) := by
-    simp [L, Fintype.card_piFinset, Nat.card_Icc]
-  have hr : (R.card : ℤ) = ∏ i, (e i : ℤ) := by
-    simp [R, Fintype.card_piFinset]
-  have hs : (S.card : ℤ) = ∏ i, ((e i : ℤ) - 1) := by
-    simp [S, Fintype.card_piFinset, Nat.card_Ico, Nat.cast_sub (he _)]
-  have hz : (Z.card : ℤ) = 2 ^ Fintype.card ι := by
-    have hcard (i : ι) : ({0, e i} : Finset ℕ).card = 2 :=
-      card_pair (Ne.symm (ne_of_gt (he i)))
-    simp [Z, Fintype.card_piFinset, hcard]
-  rw [hGood]
-  have hpart := card_sdiff_add_card_eq_card hsT
-  rw [hS] at hm1
-  rw [hm3] at hm2
-  zify at hpart hm1 hm2
+    have hv := congrArg Fin.val h
+    change 0 = a p at hv
+    exact (ha p p.property).ne' hv.symm
+  have terms (i : Assign s a) :
+    (if flags i then (1 : ℤ) else 0) =
+      (if ∀ p : s, i p ∈ (Finset.univ : Finset (Fin (a p + 1))) then 1 else 0) -
+      (if ∀ p : s, i p ∈ ({z p,t p} : Finset _) then 1 else 0) -
+      (if ∀ p : s, i p ∈ Iio (t p) then 1 else 0) -
+      (if ∀ p : s, i p ∈ Ioi (z p) then 1 else 0) +
+      (if ∀ p : s, i p ∈ ({z p} : Finset _) then 1 else 0) +
+      (if ∀ p : s, i p ∈ ({t p} : Finset _) then 1 else 0) +
+      (if ∀ p : s, i p ∈ Ioo (z p) (t p) then 1 else 0) := by
+    let I := ∃ p : s, 0 < (i p).val ∧ (i p).val < a p
+    let T := ∃ p : s, (i p).val = a p
+    let B := ∃ p : s, (i p).val = 0
+    have hI : (∀ p : s, i p ∈ ({z p,t p} : Finset _)) ↔ ¬ I := by
+      simp only [I, not_exists, mem_insert, mem_singleton, Fin.ext_iff]
+      apply forall_congr'
+      intro p
+      change ((i p).val = 0 ∨ (i p).val = a p) ↔ _
+      have := (i p).isLt
+      omega
+    have hT : (∀ p : s, i p ∈ Iio (t p)) ↔ ¬ T := by
+      simp only [T, not_exists, mem_Iio]
+      apply forall_congr'
+      intro p
+      change (i p).val < a p ↔ _
+      have := (i p).isLt
+      omega
+    have hB : (∀ p : s, i p ∈ Ioi (z p)) ↔ ¬ B := by
+      simp only [B, not_exists, mem_Ioi]
+      apply forall_congr'
+      intro p
+      change 0 < (i p).val ↔ _
+      omega
+    have hIT : (∀ p : s, i p ∈ ({z p} : Finset _)) ↔ (¬ I ∧ ¬ T) := by
+      rw [← hI, ← hT, ← forall_and]
+      apply forall_congr'
+      intro p
+      simp only [mem_insert, mem_singleton, mem_Iio, Fin.ext_iff]
+      change (i p).val = 0 ↔ ((i p).val = 0 ∨ (i p).val = a p) ∧ (i p).val < a p
+      have := ha p p.property
+      omega
+    have hIB : (∀ p : s, i p ∈ ({t p} : Finset _)) ↔ (¬ I ∧ ¬ B) := by
+      rw [← hI, ← hB, ← forall_and]
+      apply forall_congr'
+      intro p
+      simp only [mem_insert, mem_singleton, mem_Ioi, Fin.ext_iff]
+      change (i p).val = a p ↔ ((i p).val = 0 ∨ (i p).val = a p) ∧ 0 < (i p).val
+      have := ha p p.property
+      omega
+    have hTB : (∀ p : s, i p ∈ Ioo (z p) (t p)) ↔ (¬ T ∧ ¬ B) := by
+      rw [← hT, ← hB, ← forall_and]
+      simp only [mem_Iio, mem_Ioi, mem_Ioo]
+      exact forall_congr' (fun _ => and_comm)
+    have hall : I ∨ T ∨ B := by
+      obtain ⟨p, hp⟩ := hs
+      let q : s := ⟨p,hp⟩
+      have hv := (i q).isLt
+      by_cases h₁ : (i q).val = 0
+      · exact Or.inr (Or.inr ⟨q,h₁⟩)
+      by_cases h₂ : (i q).val = a q
+      · exact Or.inr (Or.inl ⟨q,h₂⟩)
+      exact Or.inl ⟨q, by omega, by omega⟩
+    change @ite ℤ (I ∧ T ∧ B) (Classical.propDecidable _) 1 0 = _
+    simp only [hI, hT, hB, hIT, hIB, hTB, Finset.mem_univ, implies_true, if_true]
+    by_cases h₁ : I <;> by_cases h₂ : T <;> by_cases h₃ : B
+    all_goals simp [h₁,h₂,h₃] at hall <;> norm_num [h₁,h₂,h₃]
+  rw [← Finset.sum_boole (fun i : Assign s a => flags i) Finset.univ]
+  rw [Finset.sum_congr rfl (fun i _ => terms i)]
+  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
+  rw [box_card (fun _ => Finset.univ), box_card (fun p => {z p,t p}), box_card (fun p => Iio (t p)),
+    box_card (fun p => Ioi (z p)), box_card (fun p => {z p}), box_card (fun p => {t p}), box_card (fun p => Ioo (z p) (t p))]
+  have h2 (p : s) : ({z p,t p} : Finset _).card = 2 := by simp [Finset.card_insert_of_notMem, hzt p]
+  simp only [h2, Finset.card_univ, Fintype.card_fin, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat,
+    Fin.card_Iio, Fin.card_Ioi, Fin.card_Ioo, Finset.card_singleton, Finset.prod_const_one]
+  have ht (p : s) : (t p).val = a p := rfl
+  have hz (p : s) : (z p).val = 0 := rfl
+  simp only [ht, hz, Nat.add_sub_cancel, Nat.sub_zero, Finset.prod_const, Finset.card_univ, Fintype.card_coe]
+  rw [prod_subtype (fun p => (a p : ℤ) + 1), prod_subtype (fun p => (a p : ℤ)),
+    prod_subtype (fun p => ((a p - 1 : ℕ) : ℤ))]
+  have hsub (p : ℕ) (hp : p ∈ s) : ((a p - 1 : ℕ) : ℤ) = (a p : ℤ) - 1 := by
+    rw [Nat.cast_sub (ha p hp)]
+    rfl
+  rw [Finset.prod_congr rfl hsub]
+  ring
+
+structure Profile where
+  s : Finset ℕ
+  a : ℕ → ℕ
+  prime : ∀ p ∈ s, Nat.Prime p
+  pos : ∀ p ∈ s, 0 < a p
+
+abbrev Profile.val (P : Profile) := value P.s P.a
+
+lemma Profile.val_pos (P : Profile) : 0 < P.val := value_pos P.prime
+
+lemma Profile.factors (P : Profile) : P.val.primeFactors = P.s := by
+  ext p
+  rw [mem_factors, value_fac P.prime]
+  by_cases h : p ∈ P.s
+  · simp [h, P.pos p h]
+  · simp [h]
+
+lemma Profile.positive_iff (P : Profile) : 0 < cnt P.val ↔ ∃ i : Assign P.s P.a, flags i := by
+  classical
+  have hc := (pair_double P.val_pos).trans (assignment_card P.prime P.pos)
+  have h : 0 < cnt P.val ↔ 0 < (Finset.univ.filter fun i : Assign P.s P.a => flags i).card := by omega
+  rw [h, Finset.card_pos]
+  simp [Finset.Nonempty]
+
+lemma Profile.eligible_iff (P : Profile) : InA375055 P.val ↔ 0 < cnt P.val := by
+  rw [P.positive_iff]
+  unfold InA375055
+  rw [P.factors, Nat.squarefree_iff_factorization_le_one P.val_pos.ne']
+  constructor
+  · rintro ⟨hn, hc⟩
+    push_neg at hn
+    obtain ⟨p,hp1⟩ := hn
+    rw [value_fac P.prime] at hp1
+    have hp : p ∈ P.s := by by_contra h; simp [h] at hp1
+    rw [if_pos hp] at hp1
+    have h1 := Finset.card_erase_of_mem hp
+    obtain ⟨q,hq⟩ := Finset.card_pos.mp (show 0 < (P.s.erase p).card by omega)
+    have h2 := Finset.card_erase_of_mem hq
+    obtain ⟨r,hr⟩ := Finset.card_pos.mp (show 0 < ((P.s.erase p).erase q).card by omega)
+    obtain ⟨hqp,hqs⟩ := Finset.mem_erase.mp hq
+    obtain ⟨hrq,hr'⟩ := Finset.mem_erase.mp hr
+    obtain ⟨hrp,hrs⟩ := Finset.mem_erase.mp hr'
+    let i : Assign P.s P.a := fun x => ⟨if x.val = p then 1 else if x.val = q then P.a x else 0, by
+      have hx := P.pos x x.property
+      split_ifs <;> omega⟩
+    refine ⟨i, ⟨⟨p,hp⟩, by simp [i], by simpa [i] using hp1⟩,
+      ⟨⟨q,hqs⟩, by simp [i,hqp]⟩, ⟨⟨r,hrs⟩, by simp [i,hrp,hrq]⟩⟩
+  · rintro ⟨i, ⟨r,hr0,hr1⟩, ⟨s,hs1⟩, ⟨t,ht0⟩⟩
+    have hrs : r.val ≠ s.val := by
+      intro h
+      have he : r = s := Subtype.ext h
+      cases he
+      omega
+    have hrt : r.val ≠ t.val := by
+      intro h
+      have he : r = t := Subtype.ext h
+      cases he
+      omega
+    have hst : s.val ≠ t.val := by
+      intro h
+      have he : s = t := Subtype.ext h
+      cases he
+      have := P.pos s.val s.property
+      omega
+    refine ⟨fun h => ?_, ?_⟩
+    · have he := h r
+      rw [value_fac P.prime, if_pos r.property] at he
+      omega
+    · have h1 := Finset.card_erase_of_mem r.property
+      have hsm : s.val ∈ P.s.erase r := Finset.mem_erase.mpr ⟨hrs.symm,s.property⟩
+      have h2 := Finset.card_erase_of_mem hsm
+      have htm : t.val ∈ (P.s.erase r).erase s := Finset.mem_erase.mpr
+        ⟨hst.symm, Finset.mem_erase.mpr ⟨hrt.symm,t.property⟩⟩
+      have h3 := Finset.card_pos.mpr ⟨_,htm⟩
+      omega
+
+structure Stats where
+  x : ℤ
+  y : ℤ
+  z : ℤ
+  w : ℤ
+
+def Profile.stats (P : Profile) : Stats :=
+  ⟨∏ p ∈ P.s, ((P.a p : ℤ) + 1), ∏ p ∈ P.s, (P.a p : ℤ),
+    ∏ p ∈ P.s, ((P.a p : ℤ) - 1), (2 : ℤ)^P.s.card⟩
+
+def Stats.score (D : Stats) : ℤ := D.x - D.w - 2*D.y + 2 + D.z
+
+def Stats.add (D : Stats) (e : ℕ) : Stats :=
+  ⟨((e : ℤ) + 1) * D.x, (e : ℤ) * D.y, ((e : ℤ) - 1) * D.z, 2 * D.w⟩
+
+lemma Profile.count (P : Profile) (h : P.s.Nonempty) : 2*(cnt P.val : ℤ) = P.stats.score := by
+  have hN := (pair_double P.val_pos).trans (assignment_card P.prime P.pos)
+  have hZ := congrArg (fun n : ℕ => (n : ℤ)) hN
+  push_cast at hZ
+  exact hZ.trans (flag_formula h P.pos)
+
+def Profile.erase (P : Profile) (p : ℕ) : Profile :=
+  ⟨P.s.erase p, P.a, fun q hq => P.prime q (Finset.mem_of_mem_erase hq), fun q hq => P.pos q (Finset.mem_of_mem_erase hq)⟩
+
+def Profile.add (P : Profile) (p e : ℕ) (hp : p ∉ P.s) (hpr : Nat.Prime p) (he : 0 < e) : Profile := by
+  refine ⟨insert p P.s, Function.update P.a p e, ?_, ?_⟩
+  · intro q hq
+    rcases Finset.mem_insert.mp hq with rfl | hq'
+    · exact hpr
+    · exact P.prime q hq'
+  · intro q hq
+    rcases Finset.mem_insert.mp hq with rfl | hq'
+    · simpa using he
+    · have hn : q ≠ p := by intro heq; exact hp (heq ▸ hq')
+      simpa [Function.update_of_ne hn] using P.pos q hq'
+
+lemma Profile.erase_not (P : Profile) (p : ℕ) : p ∉ (P.erase p).s := Finset.notMem_erase p P.s
+
+lemma Profile.erase_has (P : Profile) {p q : ℕ} (h : p ≠ q) (hp : p ∈ P.s) : p ∈ (P.erase q).s :=
+  Finset.mem_erase.mpr ⟨h,hp⟩
+
+lemma Profile.eq_of_sa {P Q : Profile} (hs : P.s = Q.s) (ha : P.a = Q.a) : P = Q := by
+  cases P; cases Q; cases hs; cases ha; rfl
+
+lemma Profile.readd (P : Profile) {p : ℕ} (hp : p ∈ P.s) :
+    (P.erase p).add p (P.a p) (P.erase_not p) (P.prime p hp) (P.pos p hp) = P := by
+  apply Profile.eq_of_sa
+  · exact Finset.insert_erase hp
+  · change Function.update P.a p (P.a p) = P.a
+    funext q
+    by_cases hh : q = p
+    · subst q; simp
+    · simp [Function.update_of_ne hh]
+
+lemma prod_update_insert {M : Type} [CommMonoid M] {s : Finset ℕ} {p : ℕ} (hp : p ∉ s)
+    (a : ℕ → ℕ) (e : ℕ) (f : ℕ → ℕ → M) :
+    (∏ q ∈ insert p s, f q (Function.update a p e q)) = f p e * ∏ q ∈ s, f q (a q) := by
+  rw [Finset.prod_insert hp, Function.update_self]
+  congr 1
+  apply Finset.prod_congr rfl
+  intro q hq
+  have hn : q ≠ p := by rintro rfl; exact hp hq
+  rw [Function.update_of_ne hn]
+
+@[simp] lemma Profile.add_val (P : Profile) {p e : ℕ} (hp : p ∉ P.s) (hpr : Nat.Prime p) (he : 0 < e) :
+    (P.add p e hp hpr he).val = p^e * P.val :=
+  prod_update_insert hp _ _ (fun q b => q^b)
+
+@[simp] lemma Profile.add_stats (P : Profile) {p e : ℕ} (hp : p ∉ P.s) (hpr : Nat.Prime p) (he : 0 < e) :
+    (P.add p e hp hpr he).stats = P.stats.add e := by
+  have hx := prod_update_insert hp P.a e (fun _ b => (b : ℤ) + 1)
+  have hy := prod_update_insert hp P.a e (fun _ b => (b : ℤ))
+  have hz := prod_update_insert hp P.a e (fun _ b => (b : ℤ) - 1)
+  have hw : (2 : ℤ)^(insert p P.s).card = 2 * (2 : ℤ)^P.s.card := by
+    rw [Finset.card_insert_of_notMem hp, pow_succ']
+  unfold Profile.stats Stats.add
+  change Stats.mk _ _ _ ((2 : ℤ)^(insert p P.s).card) = _
+  rw [hw]
+  congr 1
+
+lemma Profile.val_one (P : Profile) {p : ℕ} (hp : p ∈ P.s) : P.val = p^P.a p * (P.erase p).val := by
+  simpa only [Profile.add_val] using (congrArg Profile.val (P.readd hp)).symm
+
+lemma Profile.stats_one (P : Profile) {p : ℕ} (hp : p ∈ P.s) : P.stats = (P.erase p).stats.add (P.a p) := by
+  simpa only [Profile.add_stats] using (congrArg Profile.stats (P.readd hp)).symm
+
+lemma Profile.val_two (P : Profile) {p t : ℕ} (hp : p ∈ P.s) (ht : t ∈ (P.erase p).s) :
+    P.val = p^P.a p * (t^P.a t * ((P.erase p).erase t).val) := by
+  rw [P.val_one hp, (P.erase p).val_one ht]
+  rfl
+
+lemma Profile.stats_two (P : Profile) {p t : ℕ} (hp : p ∈ P.s) (ht : t ∈ (P.erase p).s) :
+    P.stats = (((P.erase p).erase t).stats.add (P.a t)).add (P.a p) := by
+  rw [P.stats_one hp, (P.erase p).stats_one ht]
+  rfl
+
+lemma Profile.x_ge_z (P : Profile) : P.stats.z ≤ P.stats.x := by
+  apply Finset.prod_le_prod
+  · intro p hp; have := P.pos p hp; omega
+  · intro _ _; omega
+
+lemma Profile.y_ge_z (P : Profile) : P.stats.z ≤ P.stats.y := by
+  apply Finset.prod_le_prod
+  · intro p hp; have := P.pos p hp; omega
+  · intro _ _; omega
+
+lemma Profile.y_ge_w (P : Profile) (h : ∀ p ∈ P.s, 2 ≤ P.a p) : P.stats.w ≤ P.stats.y := by
+  change (2 : ℤ)^P.s.card ≤ ∏ p ∈ P.s, (P.a p : ℤ)
+  rw [← Finset.prod_const]
+  apply Finset.prod_le_prod
+  · intro _ _; norm_num
+  · intro p hp; exact_mod_cast h p hp
+
+lemma Profile.y_nonneg (P : Profile) : 0 ≤ P.stats.y :=
+  Finset.prod_nonneg (fun _ _ => Int.natCast_nonneg _)
+
+lemma score_square (P : Profile) : (P.stats.add 2 |>.add 2).score ≤ (P.stats.add 4 |>.add 1).score := by
+  have := P.x_ge_z
+  simp only [Stats.add, Stats.score]
+  norm_num
   linarith
 
-private def admissible (n d : ℕ) : Prop :=
-  1 < Nat.gcd d (n / d) ∧
-  ¬ (∀ p ∈ d.primeFactors, p ∣ n / d) ∧
-  ¬ (∀ p ∈ (n / d).primeFactors, p ∣ d)
-
-private instance (n d : ℕ) : Decidable (admissible n d) := by
-  unfold admissible
-  infer_instance
-
-private theorem exp_pos {n p : ℕ} : 0 < n.factorization p ↔ p ∈ n.primeFactors := by
-  rw [← Nat.support_factorization, Finsupp.mem_support_iff, Nat.pos_iff_ne_zero]
-
-set_option maxHeartbeats 1000000 in
-private theorem ordered_divisor_count (n : ℕ) (hn : n ≠ 0) (hcard : 0 < n.primeFactors.card) :
-    (((n.divisors.filter (admissible n)).card : ℕ) : ℤ) =
-      (∏ p ∈ n.primeFactors, (n.factorization p + 1 : ℤ)) -
-      2 * (∏ p ∈ n.primeFactors, (n.factorization p : ℤ)) +
-      (∏ p ∈ n.primeFactors, ((n.factorization p : ℤ) - 1)) -
-      2 ^ n.primeFactors.card + 2 := by
-  classical
-  let ι := ↥n.primeFactors
-  have : Nonempty ι := by
-    obtain ⟨p, hp⟩ := card_pos.mp hcard
-    exact ⟨⟨p, hp⟩⟩
-  let e (p : ι) := n.factorization p.val
-  let ex (d : ℕ) (p : ι) := d.factorization p.val
-  let T := Fintype.piFinset (fun i => Icc 0 (e i))
-  let good := fun x : ι → ℕ => (∃ i, x i = 0) ∧ (∃ i, x i = e i) ∧
-    (∃ i, 0 < x i ∧ x i < e i)
-  have he (p : ι) : 0 < e p := exp_pos.mpr p.property
-  have hex {d : ℕ} (hd : d ∣ n) : ex d ∈ T := by
-    have hd0 := ne_zero_of_dvd_ne_zero hn hd
-    have hle := (Nat.factorization_le_iff_dvd hd0 hn).mpr hd
-    exact Fintype.mem_piFinset.mpr fun p => mem_Icc.mpr ⟨Nat.zero_le _, hle p.val⟩
-  have equivGood {d : ℕ} (hd : d ∣ n) : admissible n d ↔ good (ex d) := by
-    have hd0 := ne_zero_of_dvd_ne_zero hn hd
-    have hq := Nat.div_dvd_of_dvd hd
-    have hq0 := ne_zero_of_dvd_ne_zero hn hq
-    have hle := (Nat.factorization_le_iff_dvd hd0 hn).mpr hd
-    have hdvdD (p : ι) : p.val ∣ d ↔ 0 < ex d p :=
-      (Nat.prime_of_mem_primeFactors p.property).dvd_iff_one_le_factorization hd0
-    have hdvdQ (p : ι) : p.val ∣ n / d ↔ ex d p < e p := by
-      rw [(Nat.prime_of_mem_primeFactors p.property).dvd_iff_one_le_factorization hq0,
-        Nat.factorization_div hd, Finsupp.tsub_apply]
-      dsimp only [ex, e]
-      omega
-    have lift {p : ℕ} (hp : p.Prime) (hpd : p ∣ d ∨ p ∣ n / d) : p ∈ n.primeFactors :=
-      Nat.mem_primeFactors.mpr ⟨hp, hpd.elim (fun h => h.trans hd) (fun h => h.trans hq), hn⟩
-    have hLeft : (¬ (∀ p ∈ d.primeFactors, p ∣ n / d)) ↔ ∃ p : ι, ex d p = e p := by
-      push Not
-      constructor
-      · rintro ⟨p, hp, hnot⟩
-        obtain ⟨hp', hpd, _⟩ := Nat.mem_primeFactors.mp hp
-        let t : ι := ⟨p, lift hp' (Or.inl hpd)⟩
-        exact ⟨t, le_antisymm (hle p) (Nat.le_of_not_lt (mt (hdvdQ t).mpr hnot))⟩
-      · rintro ⟨p, hp⟩
-        have hpos : 0 < ex d p := hp ▸ he p
-        exact ⟨p.val, exp_pos.mp hpos, fun h => (ne_of_lt ((hdvdQ p).mp h)) hp⟩
-    have hRight : (¬ (∀ p ∈ (n / d).primeFactors, p ∣ d)) ↔ ∃ p : ι, ex d p = 0 := by
-      push Not
-      constructor
-      · rintro ⟨p, hp, hnot⟩
-        obtain ⟨hp', hpd, _⟩ := Nat.mem_primeFactors.mp hp
-        let t : ι := ⟨p, lift hp' (Or.inr hpd)⟩
-        exact ⟨t, Nat.eq_zero_of_not_pos (mt (hdvdD t).mpr hnot)⟩
-      · rintro ⟨p, hp⟩
-        have hlt : ex d p < e p := by rw [hp]; exact he p
-        exact ⟨p.val, Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors p.property,
-          (hdvdQ p).mpr hlt, hq0⟩, fun h => (ne_of_gt ((hdvdD p).mp h)) hp⟩
-    have hShared : 1 < Nat.gcd d (n / d) ↔ ∃ p : ι, 0 < ex d p ∧ ex d p < e p := by
-      constructor
-      · intro h
-        obtain ⟨p, hp, hpG⟩ := Nat.exists_prime_and_dvd (by omega : Nat.gcd d (n / d) ≠ 1)
-        have hpd := hpG.trans (Nat.gcd_dvd_left d (n / d))
-        have hpq := hpG.trans (Nat.gcd_dvd_right d (n / d))
-        let t : ι := ⟨p, lift hp (Or.inl hpd)⟩
-        exact ⟨t, (hdvdD t).mp hpd, (hdvdQ t).mp hpq⟩
-      · rintro ⟨p, h1, h2⟩
-        have hdiv := Nat.dvd_gcd ((hdvdD p).mpr h1) ((hdvdQ p).mpr h2)
-        exact lt_of_lt_of_le (Nat.prime_of_mem_primeFactors p.property).one_lt
-          (Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ (Nat.pos_of_ne_zero hd0)) hdiv)
-    simp only [admissible, good, hLeft, hRight, hShared]
-    tauto
-  have hbij : (n.divisors.filter (admissible n)).card = (T.filter good).card := by
-    refine card_bij (fun d _ => ex d) ?_ ?_ ?_
-    · intro d hd
-      obtain ⟨hm, hg⟩ := mem_filter.mp hd
-      have hdiv := Nat.dvd_of_mem_divisors hm
-      exact mem_filter.mpr ⟨hex hdiv, (equivGood hdiv).mp hg⟩
-    · intro d hd f hf h
-      have hd' := Nat.dvd_of_mem_divisors (mem_filter.mp hd).1
-      have hf' := Nat.dvd_of_mem_divisors (mem_filter.mp hf).1
-      have hd0 := ne_zero_of_dvd_ne_zero hn hd'
-      have hf0 := ne_zero_of_dvd_ne_zero hn hf'
-      apply Nat.eq_of_factorization_eq hd0 hf0
-      intro p
-      by_cases hp : p ∈ n.primeFactors
-      · exact congrFun h ⟨p, hp⟩
-      · have hz := (not_congr exp_pos).mpr hp
-        have hl := (Nat.factorization_le_iff_dvd hd0 hn).mpr hd' p
-        have hr := (Nat.factorization_le_iff_dvd hf0 hn).mpr hf' p
-        omega
-    · intro x hx
-      obtain ⟨hT, hg⟩ := mem_filter.mp hx
-      let f : ℕ →₀ ℕ := Finsupp.onFinset n.primeFactors
-        (fun p => if hp : p ∈ n.primeFactors then x ⟨p, hp⟩ else 0) (by
-          intro p h
-          by_contra hp
-          simp [hp] at h)
-      have hle : f ≤ n.factorization := by
-        intro p
-        simp only [f, Finsupp.onFinset_apply]
-        split
-        · rename_i hp
-          exact (mem_Icc.mp (Fintype.mem_piFinset.mp hT ⟨p, hp⟩)).2
-        · exact Nat.zero_le _
-      let d := f.prod (· ^ ·)
-      have hdf : d.factorization = f := Nat.factorization_prod_pow_eq_self_of_le_factorization hle
-      have hd0 : d ≠ 0 := by
-        apply Finsupp.prod_ne_zero_iff.mpr
-        intro p hp
-        have hp' : p ∈ n.primeFactors := exp_pos.mp (lt_of_lt_of_le
-          (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp)) (hle p))
-        exact pow_ne_zero _ (Nat.prime_of_mem_primeFactors hp').ne_zero
-      have hd' := (Nat.factorization_le_iff_dvd hd0 hn).mp (hdf.symm ▸ hle)
-      have hdx : ex d = x := by
-        funext p
-        simp only [ex, hdf, f, Finsupp.onFinset_apply, dif_pos p.property]
-        rfl
-      exact ⟨d, mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨hd', hn⟩,
-        (equivGood hd').mpr (hdx.symm ▸ hg)⟩, hdx⟩
-  rw [hbij]
-  have h := exponent_count e he
-  change ((T.filter good).card : ℤ) =
-    (∏ i : ↥n.primeFactors, (n.factorization i.val + 1 : ℤ)) -
-      2 * (∏ i : ↥n.primeFactors, (n.factorization i.val : ℤ)) +
-      (∏ i : ↥n.primeFactors, ((n.factorization i.val : ℤ) - 1)) -
-      2 ^ Fintype.card ↥n.primeFactors + 2 at h
-  simp only [Finset.univ_eq_attach n.primeFactors, Fintype.card_coe] at h
-  rw [Finset.prod_attach n.primeFactors (fun p => (n.factorization p : ℤ) + 1),
-    Finset.prod_attach n.primeFactors (fun p => (n.factorization p : ℤ)),
-    Finset.prod_attach n.primeFactors (fun p => (n.factorization p : ℤ) - 1)] at h
-  exact h
-
-private theorem half (n : ℕ) (hn : n ≠ 0) :
-    (n.divisors.filter (admissible n)).card =
-      2 * (n.divisors.filter fun d => d < n / d ∧ admissible n d).card := by
-  let A := n.divisors.filter fun d => d < n / d ∧ admissible n d
-  let B := n.divisors.filter fun d => n / d < d ∧ admissible n d
-  have hUnion : n.divisors.filter (admissible n) = A ∪ B := by
-    ext d
-    simp only [A, B, mem_filter, mem_union]
-    constructor
-    · rintro ⟨hd, ha⟩
-      rcases lt_trichotomy d (n / d) with h | h | h
-      · exact Or.inl ⟨hd, h, ha⟩
-      · obtain ⟨_, hnotsub, _⟩ := ha
-        exact (hnotsub fun p hp => h ▸ Nat.dvd_of_mem_primeFactors hp).elim
-      · exact Or.inr ⟨hd, h, ha⟩
-    · rintro (⟨hd, _, ha⟩ | ⟨hd, _, ha⟩) <;> exact ⟨hd, ha⟩
-  have hDis : Disjoint A B := by
-    apply disjoint_left.mpr
-    intro d ha hb
-    exact lt_asymm (mem_filter.mp ha).2.1 (mem_filter.mp hb).2.1
-  have hSwap {d : ℕ} (hd : d ∈ n.divisors) (ha : admissible n d) :
-      n / d ∈ n.divisors ∧ admissible n (n / d) := by
-    have hdvd := Nat.dvd_of_mem_divisors hd
-    refine ⟨Nat.mem_divisors.mpr ⟨Nat.div_dvd_of_dvd hdvd, hn⟩, ?_⟩
-    simpa only [admissible, Nat.div_div_self hdvd hn, Nat.gcd_comm, and_comm, and_left_comm]
-      using ha
-  have hEqual : A.card = B.card := by
-    refine card_bij (fun d _ => n / d) ?_ ?_ ?_
-    · intro d hd
-      obtain ⟨hm, hl, ha⟩ := mem_filter.mp hd
-      obtain ⟨hm', ha'⟩ := hSwap hm ha
-      exact mem_filter.mpr ⟨hm', by rwa [Nat.div_div_self (Nat.dvd_of_mem_divisors hm) hn], ha'⟩
-    · intro d hd f hf heq
-      have h := congrArg (n / ·) heq
-      simpa only [Nat.div_div_self (Nat.dvd_of_mem_divisors (mem_filter.mp hd).1) hn,
-        Nat.div_div_self (Nat.dvd_of_mem_divisors (mem_filter.mp hf).1) hn] using h
-    · intro d hd
-      obtain ⟨hm, hl, ha⟩ := mem_filter.mp hd
-      obtain ⟨hm', ha'⟩ := hSwap hm ha
-      have ht := Nat.div_div_self (Nat.dvd_of_mem_divisors hm) hn
-      exact ⟨n / d, mem_filter.mpr ⟨hm', by rwa [ht], ha'⟩, ht⟩
-  rw [hUnion, card_union_of_disjoint hDis, ← hEqual, two_mul]
-
-private structure Profile where
-  value : ℕ
-  top : ℤ
-  base : ℤ
-  inner : ℤ
-  ends : ℤ
-
-
-private def profile (s : Finset ℕ) (e : ℕ → ℕ) : Profile :=
-  ⟨∏ p ∈ s, p ^ (e p), ∏ p ∈ s, ((e p : ℤ) + 1), ∏ p ∈ s, (e p : ℤ),
-    ∏ p ∈ s, ((e p : ℤ) - 1), 2 ^ s.card⟩
-
-private def Profile.add (P : Profile) (p a : ℕ) : Profile :=
-  ⟨p ^ a * P.value, ((a : ℤ) + 1) * P.top, a * P.base, ((a : ℤ) - 1) * P.inner, 2 * P.ends⟩
-
-private def Profile.score (P : Profile) : ℤ := P.top - 2 * P.base + P.inner - P.ends + 2
-
-private theorem profile_insert {s : Finset ℕ} {p : ℕ} (hp : p ∉ s) (e : ℕ → ℕ) :
-    profile (insert p s) e = (profile s e).add p (e p) := by
-  simp only [profile, Profile.add, prod_insert hp, card_insert_of_notMem hp, pow_succ]
-  rw [mul_comm (2 ^ s.card : ℤ) 2]
-
-private theorem profile_congr {s : Finset ℕ} {e f : ℕ → ℕ} (h : ∀ p ∈ s, e p = f p) :
-    profile s e = profile s f := by
-  simp only [profile, Profile.mk.injEq]
-  refine ⟨prod_congr rfl (fun p hp => by rw [h p hp]), ?_, ?_, ?_, trivial⟩
-  all_goals exact prod_congr rfl (fun p hp => by rw [h p hp])
-
-private theorem profile_eval (s : Finset ℕ) (e : ℕ → ℕ) (hp : ∀ p ∈ s, p.Prime)
-    (he : ∀ p ∈ s, 0 < e p) :
-    let n := (profile s e).value
-    n ≠ 0 ∧ n.primeFactors = s ∧ ∀ p ∈ s, n.factorization p = e p := by
-  classical
-  let n := (profile s e).value
-  have hn : n ≠ 0 := by
-    apply prod_ne_zero_iff.mpr
-    exact fun p hps => pow_ne_zero _ (hp p hps).ne_zero
-  have hex (p : ℕ) : n.factorization p = if p ∈ s then e p else 0 := by
-    change (∏ q ∈ s, q ^ e q).factorization p = _
-    rw [Nat.factorization_prod_apply (fun q hq => pow_ne_zero _ (hp q hq).ne_zero)]
-    rw [Finset.sum_congr rfl (g := fun q => if q = p then e q else 0)]
-    · simp [eq_comm]
-    · intro q hq
-      rw [(hp q hq).factorization_pow]
-      simp [Finsupp.single_apply, eq_comm]
-  have hset : n.primeFactors = s := by
-    ext p
-    rw [← exp_pos, hex]
-    by_cases hs : p ∈ s
-    · simp [hs, he p hs]
-    · simp [hs]
-  exact ⟨hn, hset, fun p hp => (hex p).trans (if_pos hp)⟩
-
-private theorem profile_order {s : Finset ℕ} {e : ℕ → ℕ} (he : ∀ p ∈ s, 2 ≤ e p) :
-    let P := profile s e
-    P.base ≤ P.top ∧ P.inner ≤ P.base ∧ P.ends ≤ P.base ∧ 0 ≤ P.value := by
-  dsimp [profile]
-  have h (p : ℕ) (hp : p ∈ s) : (2 : ℤ) ≤ e p := by exact_mod_cast he p hp
-  refine ⟨prod_le_prod (fun p hp => by positivity) (fun p hp => by omega),
-    prod_le_prod (fun p hp => by have := h p hp; omega) (fun p hp => by omega), ?_, Nat.zero_le _⟩
-  rw [← Finset.prod_const]
-  exact prod_le_prod (fun _ _ => by norm_num) h
-
-private noncomputable def recordCount (n : ℕ) : ℕ :=
-  (n.divisors.filter fun d => d < n / d ∧ admissible n d).card
-
-private theorem twice_count (n : ℕ) (hn : n ≠ 0) (hcard : 0 < n.primeFactors.card) :
-    2 * (recordCount n : ℤ) = (profile n.primeFactors n.factorization).score := by
-  have h := ordered_divisor_count n hn hcard
-  rw [half n hn, Nat.cast_mul, Nat.cast_ofNat] at h
-  exact h
-
-private def Profile.addList (P : Profile) (l : List (ℕ × ℕ)) : Profile :=
-  l.foldr (fun x P => P.add x.1 x.2) P
-
-private theorem profile_list (s : Finset ℕ) (e : ℕ → ℕ) (l : List (ℕ × ℕ))
-    (hp : ∀ p ∈ s, p.Prime) (he : ∀ p ∈ s, 0 < e p)
-    (hkl : (l.map Prod.fst).Nodup) (hnew : ∀ x ∈ l, x.1 ∉ s ∧ x.1.Prime ∧ 0 < x.2) :
-    ∃ f : ℕ → ℕ, let t := (l.map Prod.fst).toFinset ∪ s
-      (profile s e).addList l = profile t f ∧
-      t.card = s.card + l.length ∧ (∀ p ∈ t, p.Prime ∧ 0 < f p) ∧
-      (∀ p ∈ s, f p = e p) ∧ (∀ x ∈ l, f x.1 = x.2) := by
-  classical
-  induction l with
-  | nil => exact ⟨e, by simpa [Profile.addList] using fun p (hm : p ∈ s) => ⟨hp p hm, he p hm⟩⟩
-  | cons x l ih =>
-    obtain ⟨hxl, hll⟩ := List.nodup_cons.mp hkl
-    obtain ⟨hxS, hxP, hxE⟩ := hnew x (by simp)
-    obtain ⟨f, hprof, hsize, ht, hf, hfl⟩ := ih hll (fun y hy => hnew y (by simp [hy]))
-    let t := (l.map Prod.fst).toFinset ∪ s
-    have hxt : x.1 ∉ t := by simpa [t, hxS] using hxl
-    let g := Function.update f x.1 x.2
-    have hgf : ∀ p ∈ t, g p = f p := fun p hp => Function.update_of_ne (ne_of_mem_of_not_mem hp hxt) ..
-    have heq : ((x :: l).map Prod.fst).toFinset ∪ s = insert x.1 t := by
-      simp [t, insert_union]
-    refine ⟨g, ?_⟩
-    dsimp only
-    have hgx : g x.1 = x.2 := by simp [g]
-    rw [heq, profile_insert hxt, profile_congr hgf, hgx, card_insert_of_notMem hxt, hsize]
-    refine ⟨?_, by simp [Nat.add_assoc], ?_, ?_, ?_⟩
-    · simpa only [Profile.addList, List.foldr_cons] using congrArg (fun P : Profile => P.add x.1 x.2) hprof
-    · intro p hp
-      rcases mem_insert.mp hp with rfl | hm
-      · exact ⟨hxP, by simpa [g] using hxE⟩
-      · rw [hgf p hm]
-        exact ht p hm
-    · intro p hp
-      exact (hgf p (mem_union_right _ hp)).trans (hf p hp)
-    · intro y hy
-      rcases List.mem_cons.mp hy with rfl | hy'
-      · simp [g]
-      · exact (hgf y.1 (mem_union_left _ (List.mem_toFinset.mpr (List.mem_map.mpr ⟨y, hy', rfl⟩)))).trans (hfl y hy')
-
-private theorem apply_list (s : Finset ℕ) (e : ℕ → ℕ) (l : List (ℕ × ℕ))
-    (hp : ∀ p ∈ s, p.Prime) (he : ∀ p ∈ s, 0 < e p)
-    (hkl : (l.map Prod.fst).Nodup) (hnew : ∀ x ∈ l, x.1 ∉ s ∧ x.1.Prime ∧ 0 < x.2)
-    (hcards : 3 ≤ s.card + l.length)
-    (hsq : (∃ p ∈ s, 2 ≤ e p) ∨ ∃ x ∈ l, 2 ≤ x.2) :
-    let P := (profile s e).addList l
-    (¬ Squarefree P.value ∧ 3 ≤ P.value.primeFactors.card) ∧
-      2 * (recordCount P.value : ℤ) = P.score := by
-  classical
-  obtain ⟨f, hprof, hsize, ht, hfs, hfl⟩ := profile_list s e l hp he hkl hnew
-  dsimp only
-  rw [hprof]
-  let t := (l.map Prod.fst).toFinset ∪ s
-  obtain ⟨hn, heq, hfactor⟩ := profile_eval t f (fun p hp => (ht p hp).1) (fun p hp => (ht p hp).2)
-  have hcard : 3 ≤ t.card := hsize ▸ hcards
-  have hncard : 3 ≤ (profile t f).value.primeFactors.card :=
-    hcard.trans_eq (congrArg Finset.card heq).symm
-  refine ⟨⟨?_, hncard⟩, ?_⟩
-  · intro hs
-    rcases hsq with ⟨p, hp, h2⟩ | ⟨x, hx, h2⟩
-    · have h := hs.natFactorization_le_one p
-      rw [hfactor p (mem_union_right _ hp), hfs p hp] at h
-      omega
-    · have h := hs.natFactorization_le_one x.1
-      rw [hfactor x.1 (mem_union_left _ (List.mem_toFinset.mpr (List.mem_map.mpr ⟨x, hx, rfl⟩))), hfl x hx] at h
-      omega
-  · rw [twice_count _ hn (by omega), heq, profile_congr hfactor]
-
-private theorem score_split (P : Profile) (p q r a b : ℕ) (ha : 3 ≤ a) (hb : 2 ≤ b)
-    (hAB : P.base ≤ P.top) (hBC : P.inner ≤ P.base) (hBD : P.ends ≤ P.base) (hD : 0 ≤ P.ends) :
-    (P.addList [(p, a), (q, b)]).score ≤ (P.addList [(r, 1), (p, a - 1), (q, b - 1)]).score := by
-  have ha' : (3 : ℤ) ≤ a := by exact_mod_cast ha
-  have hb' : (2 : ℤ) ≤ b := by exact_mod_cast hb
-  have hk : 0 ≤ (a : ℤ) * b - a - b - 1 := by
-    nlinarith only [mul_nonneg (show 0 ≤ (a : ℤ) - 3 by omega)
-      (show 0 ≤ (b : ℤ) - 2 by omega), ha', hb']
-  have hs := mul_nonneg hk (show 0 ≤ P.top - P.inner by omega)
-  have ht := mul_nonneg (show 0 ≤ 2 * ((a : ℤ) + b - 1) - 6 by omega)
-    (show 0 ≤ P.base by omega)
-  norm_num [Profile.addList, Profile.add, Profile.score, Nat.cast_sub (show 1 ≤ a by omega),
-    Nat.cast_sub (show 1 ≤ b by omega)]
-  nlinarith only [hs, ht, hBC, hBD]
-
-private theorem value_split (P : Profile) (p q r a b : ℕ) (ha : 1 ≤ a) (hb : 1 ≤ b)
-    (hp : 0 < p) (hq : 0 < q) (hP : 0 < P.value) (hr : r < p * q) :
-    (P.addList [(r, 1), (p, a - 1), (q, b - 1)]).value < (P.addList [(p, a), (q, b)]).value := by
-  simp only [Profile.addList, List.foldr_cons, List.foldr_nil, Profile.add, pow_one]
-  suffices r * (p ^ (a - 1) * (q ^ (b - 1) * P.value)) <
-      (p ^ (a - 1) * p) * ((q ^ (b - 1) * q) * P.value) by
-    rwa [← pow_succ, ← pow_succ, Nat.sub_add_cancel ha, Nat.sub_add_cancel hb] at this
+lemma score_mixed (P : Profile) (h : ∀ p ∈ P.s, 2 ≤ P.a p) {u v : ℕ}
+    (hu : 1 ≤ u) (hv : 1 ≤ v) (hbig : 2 ≤ u ∨ 2 ≤ v) :
+    (P.stats.add (v+1) |>.add (u+1)).score ≤ (P.stats.add v |>.add u |>.add 1).score := by
+  let D := P.stats
+  have hw : D.w ≤ D.y := P.y_ge_w h
+  have hz : D.z ≤ D.y := P.y_ge_z
+  have hx : D.z ≤ D.x := P.x_ge_z
+  have hy : 0 ≤ D.y := P.y_nonneg
+  have hm : (2 : ℤ) ≤ (u : ℤ)*(v : ℤ) := by
+    rcases hbig with hbig | hbig
+    · have h1 : (0 : ℤ) ≤ (v : ℤ)-1 := by omega
+      have h2 : (0 : ℤ) ≤ (u : ℤ) := by omega
+      nlinarith [mul_nonneg h2 h1]
+    · have h1 : (0 : ℤ) ≤ (u : ℤ)-1 := by omega
+      have h2 : (0 : ℤ) ≤ (v : ℤ) := by omega
+      nlinarith [mul_nonneg h1 h2]
+  have hc : (0 : ℤ) ≤ (u : ℤ)+(v : ℤ)+1-3 := by omega
+  have htail : 0 ≤ ((u : ℤ)+(v : ℤ)+1)*D.y - 2*D.w-D.z := by nlinarith [mul_nonneg hc hy]
+  change (D.add (v+1) |>.add (u+1)).score ≤ (D.add v |>.add u |>.add 1).score
+  apply sub_nonneg.mp
   calc
-    _ = (p ^ (a - 1) * (q ^ (b - 1) * P.value)) * r := by ac_rfl
-    _ < (p ^ (a - 1) * (q ^ (b - 1) * P.value)) * (p * q) :=
-      Nat.mul_lt_mul_of_pos_left hr (by positivity)
-    _ = _ := by ac_rfl
+    _ = ((u : ℤ)*(v : ℤ)-2)*(D.x-D.z) + 2*(((u : ℤ)+(v : ℤ)+1)*D.y-2*D.w-D.z) := by
+      simp only [Stats.add, Stats.score, Nat.cast_add, Nat.cast_one]
+      ring
+    _ ≥ 0 := add_nonneg (mul_nonneg (sub_nonneg.mpr hm) (sub_nonneg.mpr hx)) (mul_nonneg (by norm_num) htail)
 
-private theorem value_four (P : Profile) (p q r : ℕ) (hp : 0 < p) (hq : 0 < q)
-    (hP : 0 < P.value) (hr : 2 * r < p * q) :
-    (P.addList [(r, 1), (p, 1), (q, 1), (2, 1)]).value < (P.addList [(p, 2), (q, 2)]).value := by
-  have h := Nat.mul_lt_mul_of_pos_left hr (show 0 < p * q * P.value by positivity)
-  norm_num [Profile.addList, Profile.add, pow_succ]
-  nlinarith only [h]
+lemma small_prime {n : ℕ} (h : Nat.Prime n) (hn : n < 5) : n = 2 ∨ n = 3 := by
+  have h2 := h.two_le
+  by_contra nh
+  have he : n = 4 := by omega
+  exact (by decide : ¬ Nat.Prime 4) (he ▸ h)
 
-private theorem value_with_two (P : Profile) (p q r : ℕ) (hp : 0 < p) (hq : 0 < q)
-    (hP : 0 < P.value) (hr : 2 * r < p * q) :
-    (P.addList [(r, 1), (p, 1), (q, 1), (2, 3)]).value < (P.addList [(p, 2), (q, 2), (2, 2)]).value := by
-  have h := Nat.mul_lt_mul_of_pos_left hr (show 0 < p * q * P.value by positivity)
-  norm_num [Profile.addList, Profile.add, pow_succ]
-  nlinarith only [h]
-
-private theorem improve {n : ℕ} (hn : n ≠ 0) (hc : 3 ≤ n.primeFactors.card)
-    (l l' : List (ℕ × ℕ))
-    (hold : ∀ x ∈ l, x.1 ∈ n.primeFactors ∧ n.factorization x.1 = x.2)
-    (hk : (l.map Prod.fst).Nodup) (hk' : (l'.map Prod.fst).Nodup) (hlen : l.length ≤ l'.length)
-    (hnew : ∀ x ∈ l', x.1 ∉ n.primeFactors \ (l.map Prod.fst).toFinset ∧ x.1.Prime ∧ 0 < x.2)
-    (hnonsq : (∃ p ∈ n.primeFactors \ (l.map Prod.fst).toFinset, 2 ≤ n.factorization p) ∨
-      ∃ x ∈ l', 2 ≤ x.2)
-    (hbetter : let P := profile (n.primeFactors \ (l.map Prod.fst).toFinset) n.factorization
-      (P.addList l').value < (P.addList l).value ∧ (P.addList l).score ≤ (P.addList l').score) :
-    ∃ m < n, (¬ Squarefree m ∧ 3 ≤ m.primeFactors.card) ∧ recordCount n ≤ recordCount m := by
-  let s := n.primeFactors \ (l.map Prod.fst).toFinset
-  let e := n.factorization
-  have hp (p) (hm : p ∈ s) := Nat.prime_of_mem_primeFactors (mem_sdiff.mp hm).1
-  have he (p) (hm : p ∈ s) := exp_pos.mpr (mem_sdiff.mp hm).1
-  have hsub : (l.map Prod.fst).toFinset ⊆ n.primeFactors := by
-    intro p hp
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hp)
-    exact (hold x hx).1
-  have hlocal (x) (hx : x ∈ l) : x.1 ∉ s ∧ x.1.Prime ∧ 0 < x.2 := by
-    obtain ⟨hm, hxE⟩ := hold x hx
-    refine ⟨fun hf => (mem_sdiff.mp hf).2 (List.mem_toFinset.mpr (List.mem_map_of_mem hx)),
-      Nat.prime_of_mem_primeFactors hm, hxE ▸ exp_pos.mpr hm⟩
-  obtain ⟨f, hprof, hsize, _, hfs, hfl⟩ := profile_list s e l hp he hk hlocal
-  have hs : (l.map Prod.fst).toFinset ∪ s = n.primeFactors := by
-    exact Finset.union_sdiff_of_subset hsub
-  have hfe : ∀ p ∈ n.primeFactors, f p = e p := by
-    intro p hm
-    by_cases hh : p ∈ (l.map Prod.fst).toFinset
-    · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hh)
-      exact (hfl x hx).trans (hold x hx).2.symm
-    · exact hfs p (mem_sdiff.mpr ⟨hm, hh⟩)
-  rw [hs] at hprof hsize
-  rw [profile_congr hfe] at hprof
-  have hnval : ((profile s e).addList l).value = n := by
-    rw [hprof]
-    exact (Nat.prod_primeFactors_pow_factorization hn).symm
-  have hnScore := twice_count n hn (by omega)
-  rw [← hprof] at hnScore
-  obtain ⟨hm, hmScore⟩ := apply_list s e l' hp he hk' hnew (by omega) hnonsq
-  refine ⟨((profile s e).addList l').value, hbetter.1.trans_eq hnval, hm, ?_⟩
-  have hscore : ((profile s e).addList l).score ≤ ((profile s e).addList l').score := hbetter.2
-  rw [← hnScore, ← hmScore] at hscore
+lemma profile_competitor (P : Profile) (hs : P.s.Nonempty)
+    (hrec : IsRecord P.val) (Q : Profile) (hq : Q.s.Nonempty)
+    (hv : Q.val < P.val) (hle : P.stats.score ≤ Q.stats.score) : False := by
+  have hp := P.count hs
+  have hq' := Q.count hq
+  have hP := P.eligible_iff.mp hrec.1
+  have hQ : 0 < cnt Q.val := by omega
+  have h := hrec.2 Q.val hv (Q.eligible_iff.mpr hQ)
   omega
 
-private theorem tail_data {s : Finset ℕ} {e : ℕ → ℕ}
-    (hp : ∀ p ∈ s, p.Prime) (he : ∀ p ∈ s, 2 ≤ e p) :
-    let P := profile s e
-    0 < P.value ∧ P.base ≤ P.top ∧ P.inner ≤ P.base ∧ P.ends ≤ P.base ∧ 0 ≤ P.ends := by
-  have ⟨hab, hbc, hbd, _⟩ := profile_order he
-  refine ⟨prod_pos (fun p hm => pow_pos (hp p hm).pos _), hab, hbc, hbd, ?_⟩
-  change 0 ≤ (2 : ℤ) ^ s.card
-  positivity
-
-private theorem score_four (P : Profile) (p q r : ℕ)
-    (hAB : P.base ≤ P.top) (hBC : P.inner ≤ P.base) (hBD : P.ends ≤ P.base) :
-    (P.addList [(p, 2), (q, 2)]).score ≤ (P.addList [(r, 1), (p, 1), (q, 1), (2, 1)]).score := by
-  norm_num [Profile.addList, Profile.add, Profile.score]
-  omega
-
-private theorem score_with_two (P : Profile) (p q r : ℕ)
-    (hAB : P.base ≤ P.top) (hBC : P.inner ≤ P.base) (hBD : P.ends ≤ P.base) (hD : 0 ≤ P.ends) :
-    (P.addList [(p, 2), (q, 2), (2, 2)]).score ≤ (P.addList [(r, 1), (p, 1), (q, 1), (2, 3)]).score := by
-  norm_num [Profile.addList, Profile.add, Profile.score]
-  omega
-
-private theorem split_large {n p q r : ℕ} (hn : n ≠ 0) (hc : 3 ≤ n.primeFactors.card)
-    (hp : p ∈ n.primeFactors) (hq : q ∈ n.primeFactors) (hpq : p ≠ q)
-    (hr : r ∉ n.primeFactors) (hrp : r.Prime) (hlt : r < p * q)
-    (ha : 3 ≤ n.factorization p) (he : ∀ x ∈ n.primeFactors, 2 ≤ n.factorization x) :
-    ∃ m < n, (¬ Squarefree m ∧ 3 ≤ m.primeFactors.card) ∧ recordCount n ≤ recordCount m := by
-  let a := n.factorization p
-  let b := n.factorization q
-  have hb : 2 ≤ b := he q hq
-  have ha1 : 0 < a - 1 := by omega
-  have hb1 : 0 < b - 1 := by omega
-  have hrp' : r ≠ p := fun h => hr (h.symm ▸ hp)
-  have hrq' : r ≠ q := fun h => hr (h.symm ▸ hq)
-  let old : List (ℕ × ℕ) := [(p, a), (q, b)]
-  let new : List (ℕ × ℕ) := [(r, 1), (p, a - 1), (q, b - 1)]
-  refine improve hn hc old new ?_ ?_ ?_ (by simp [old, new]) ?_ ?_ ?_
-  · simp [-Nat.mem_primeFactors, old, a, b, hp, hq]
-  · simp [old, hpq]
-  · simp [new, hpq, hrp', hrq']
-  · simp [-Nat.mem_primeFactors, old, new, hp, hq, hr, hrp, Nat.prime_of_mem_primeFactors hp,
-      Nat.prime_of_mem_primeFactors hq, ha1, hb1]
-  · right
-    exact ⟨(p, a - 1), by simp [new], by omega⟩
-  · let s := n.primeFactors \ (old.map Prod.fst).toFinset
-    let P := profile s n.factorization
-    obtain ⟨hP, hab, hbc, hbd, hd⟩ := tail_data (s := s)
-      (fun t ht => Nat.prime_of_mem_primeFactors (mem_sdiff.mp ht).1)
-      (fun t ht => he t (mem_sdiff.mp ht).1)
-    exact ⟨value_split P p q r a b (by omega) (by omega)
-      (Nat.prime_of_mem_primeFactors hp).pos (Nat.prime_of_mem_primeFactors hq).pos hP hlt,
-      score_split P p q r a b ha hb hab hbc hbd hd⟩
-
-private theorem split_square {n p q r : ℕ} (hn : n ≠ 0) (hc : 3 ≤ n.primeFactors.card)
-    (hp : p ∈ n.primeFactors) (hq : q ∈ n.primeFactors) (hpq : p ≠ q)
-    (h2 : 2 ∉ n.primeFactors) (hr : r ∉ n.primeFactors) (hrp : r.Prime) (hr2 : r ≠ 2)
-    (hlt : 2 * r < p * q) (he : ∀ x ∈ n.primeFactors, n.factorization x = 2) :
-    ∃ m < n, (¬ Squarefree m ∧ 3 ≤ m.primeFactors.card) ∧ recordCount n ≤ recordCount m := by
-  have hpp := Nat.prime_of_mem_primeFactors hp
-  have hqp := Nat.prime_of_mem_primeFactors hq
-  have hrp' : r ≠ p := fun h => hr (h.symm ▸ hp)
-  have hrq' : r ≠ q := fun h => hr (h.symm ▸ hq)
-  have hp2 : p ≠ 2 := fun h => h2 (h ▸ hp)
-  have hq2 : q ≠ 2 := fun h => h2 (h ▸ hq)
-  let old : List (ℕ × ℕ) := [(p, 2), (q, 2)]
-  let new : List (ℕ × ℕ) := [(r, 1), (p, 1), (q, 1), (2, 1)]
-  let s := n.primeFactors \ (old.map Prod.fst).toFinset
-  have hpair : ({p, q} : Finset ℕ) ⊆ n.primeFactors := by
-    intro x hx
-    rcases mem_insert.mp hx with rfl | hx
-    · exact hp
-    · exact (mem_singleton.mp hx).symm ▸ hq
-  have hs : s = n.primeFactors \ {p, q} := by simp [s, old, List.toFinset_cons]
-  have hns : s.Nonempty := card_pos.mp (by rw [hs, card_sdiff_of_subset hpair, card_pair hpq]; omega)
-  refine improve hn hc old new ?_ ?_ ?_ (by simp [old, new]) ?_ ?_ ?_
-  · simp [-Nat.mem_primeFactors, old, hp, hq, he p hp, he q hq]
-  · simp [old, hpq]
-  · simp [new, hpq, hrp', hrq', hr2, hp2, hq2]
-  · simp [-Nat.mem_primeFactors, old, new, hr, hrp, hp, hq, hpp, hqp, h2, Nat.prime_two]
-  · left
-    obtain ⟨t, ht⟩ := hns
-    exact ⟨t, ht, (he t (mem_sdiff.mp ht).1).ge⟩
-  · let P := profile s n.factorization
-    obtain ⟨hP, hab, hbc, hbd, _⟩ := tail_data (s := s)
-      (fun t ht => Nat.prime_of_mem_primeFactors (mem_sdiff.mp ht).1)
-      (fun t ht => (he t (mem_sdiff.mp ht).1).ge)
-    exact ⟨value_four P p q r hpp.pos hqp.pos hP hlt, score_four P p q r hab hbc hbd⟩
-
-private theorem split_square_with_two {n p q r : ℕ} (hn : n ≠ 0) (hc : 3 ≤ n.primeFactors.card)
-    (hp : p ∈ n.primeFactors) (hq : q ∈ n.primeFactors) (hpq : p ≠ q)
-    (h2 : 2 ∈ n.primeFactors) (hp2 : p ≠ 2) (hq2 : q ≠ 2)
-    (hr : r ∉ n.primeFactors) (hrp : r.Prime)
-    (hlt : 2 * r < p * q) (he : ∀ x ∈ n.primeFactors, n.factorization x = 2) :
-    ∃ m < n, (¬ Squarefree m ∧ 3 ≤ m.primeFactors.card) ∧ recordCount n ≤ recordCount m := by
-  have hpp := Nat.prime_of_mem_primeFactors hp
-  have hqp := Nat.prime_of_mem_primeFactors hq
-  have hrp' : r ≠ p := fun h => hr (h.symm ▸ hp)
-  have hrq' : r ≠ q := fun h => hr (h.symm ▸ hq)
-  have hr2' : r ≠ 2 := fun h => hr (h.symm ▸ h2)
-  let old : List (ℕ × ℕ) := [(p, 2), (q, 2), (2, 2)]
-  let new : List (ℕ × ℕ) := [(r, 1), (p, 1), (q, 1), (2, 3)]
-  refine improve hn hc old new ?_ ?_ ?_ (by simp [old, new]) ?_ ?_ ?_
-  · simp [-Nat.mem_primeFactors, old, hp, hq, h2, he p hp, he q hq, he 2 h2]
-  · simp [old, hpq, hp2, hq2]
-  · simp [new, hpq, hrp', hrq', hr2', hp2, hq2]
-  · simp [-Nat.mem_primeFactors, old, new, hr, hrp, hp, hq, hpp, hqp, h2, Nat.prime_two]
-  · right
-    exact ⟨(2, 3), by simp [new], by decide⟩
-  · let s := n.primeFactors \ (old.map Prod.fst).toFinset
-    let P := profile s n.factorization
-    obtain ⟨hP, hab, hbc, hbd, hd⟩ := tail_data (s := s)
-      (fun t ht => Nat.prime_of_mem_primeFactors (mem_sdiff.mp ht).1)
-      (fun t ht => (he t (mem_sdiff.mp ht).1).ge)
-    exact ⟨value_with_two P p q r hpp.pos hqp.pos hP hlt,
-      score_with_two P p q r hab hbc hbd hd⟩
-
-private theorem split_three {n q r : ℕ} (hn : n ≠ 0) (hc : n.primeFactors.card = 3)
-    (h2 : 2 ∈ n.primeFactors) (hq : q ∈ n.primeFactors) (hq2 : 2 ≠ q)
-    (hr : r ∉ n.primeFactors) (hrp : r.Prime) (hlt : r < 2 * q)
-    (he : ∀ x ∈ n.primeFactors, n.factorization x = 2) :
-    ∃ m < n, (¬ Squarefree m ∧ 3 ≤ m.primeFactors.card) ∧ recordCount n ≤ recordCount m := by
-  have hqp := Nat.prime_of_mem_primeFactors hq
-  have hrq' : r ≠ q := fun h => hr (h.symm ▸ hq)
-  have hr2' : r ≠ 2 := fun h => hr (h.symm ▸ h2)
-  let old : List (ℕ × ℕ) := [(2, 2), (q, 2)]
-  let new : List (ℕ × ℕ) := [(r, 1), (2, 1), (q, 1)]
-  let s := n.primeFactors \ (old.map Prod.fst).toFinset
-  have hpair : ({2, q} : Finset ℕ) ⊆ n.primeFactors := by
-    intro x hx
-    rcases mem_insert.mp hx with rfl | hx
-    · exact h2
-    · exact (mem_singleton.mp hx).symm ▸ hq
-  have hs : s = n.primeFactors \ {2, q} := by simp [s, old, List.toFinset_cons]
-  have hs1 : s.card = 1 := by rw [hs, card_sdiff_of_subset hpair, card_pair hq2, hc]
-  obtain ⟨t, ht⟩ := card_eq_one.mp hs1
-  have htm : t ∈ s := by simp [ht]
-  have hte := he t (mem_sdiff.mp htm).1
-  refine improve hn hc.ge old new ?_ ?_ ?_ (by simp [old, new]) ?_ ?_ ?_
-  · simp [-Nat.mem_primeFactors, old, h2, hq, he 2 h2, he q hq]
-  · simp [old, hq2]
-  · simp [new, hq2, hrq', hr2']
-  · simp [-Nat.mem_primeFactors, old, new, hr, hrp, h2, hq, hqp, Nat.prime_two]
-  · exact Or.inl ⟨t, htm, hte.ge⟩
-  · change ((profile s n.factorization).addList new).value < ((profile s n.factorization).addList old).value ∧ _
-    refine ⟨value_split (profile s n.factorization) 2 q r 2 2 (by decide) (by decide)
-      (by decide) hqp.pos ?_ hlt, ?_⟩
-    · rw [ht]
-      simpa only [profile, prod_singleton] using
-        pow_pos (Nat.prime_of_mem_primeFactors (mem_sdiff.mp htm).1).pos (n.factorization t)
-    · change ((profile s n.factorization).addList old).score ≤ ((profile s n.factorization).addList new).score
-      rw [ht]
-      norm_num [old, new, profile, hte, Profile.addList, Profile.add, Profile.score]
-
-private theorem powerful_improvable {n : ℕ} (hn : n ≠ 0) (hc : 3 ≤ n.primeFactors.card)
-    (he : ∀ p ∈ n.primeFactors, 2 ≤ n.factorization p) :
-    ∃ m < n, (¬ Squarefree m ∧ 3 ≤ m.primeFactors.card) ∧ recordCount n ≤ recordCount m := by
+lemma powerful_not_record (P : Profile) (hrec : IsRecord P.val)
+    (ha : ∀ p ∈ P.s, 2 ≤ P.a p) : False := by
   classical
-  let s := n.primeFactors
-  have hsc : 3 ≤ s.card := hc
-  have hs : s.Nonempty := card_pos.mp (by omega)
-  let q := s.max' hs
-  have hq : q ∈ s := max'_mem s hs
-  have hmax (p : ℕ) (hp : p ∈ s) : p ≤ q := le_max' s p hp
-  have hqp := Nat.prime_of_mem_primeFactors hq
-  obtain ⟨u, hu, hu2⟩ := exists_mem_notMem_of_card_lt_card
-    (s := ({2} : Finset ℕ)) (t := s) (by simpa using (show 1 < s.card by omega))
-  have hu2' : u ≠ 2 := fun h => hu2 (mem_singleton.mpr h)
-  have hq2 : 2 < q := lt_of_lt_of_le (lt_of_le_of_ne (Nat.prime_of_mem_primeFactors hu).two_le hu2'.symm) (hmax u hu)
-  obtain ⟨r, hrp, hqr, hrle⟩ := Nat.exists_prime_lt_and_le_two_mul q hqp.ne_zero
-  have hr : r ∉ s := fun hm => (not_lt_of_ge (hmax r hm)) hqr
-  have hr2 : r ≠ 2 := by omega
-  have hrtwo : r < 2 * q := by
-    have ho := hrp.eq_two_or_odd.resolve_left hr2
+  have hpos := P.eligible_iff.mp hrec.1
+  obtain ⟨i, ⟨r, hr0, hr1⟩, ⟨s, hs1⟩, ⟨t, ht0⟩⟩ := P.positive_iff.mp hpos
+  have hrs : r.val ≠ s.val := by
+    intro h
+    have he : r = s := Subtype.ext h
+    cases he
     omega
-  by_cases hh : ∃ p ∈ s, 3 ≤ n.factorization p
-  · obtain ⟨p, hp, hpa⟩ := hh
-    by_cases hpq : p = q
-    · subst p
-      obtain ⟨b, hb, hbn⟩ := exists_mem_notMem_of_card_lt_card
-        (s := ({q} : Finset ℕ)) (t := s) (by simpa using (show 1 < s.card by omega))
-      have hbq : b ≠ q := fun h => hbn (mem_singleton.mpr h)
-      have hlt : r < q * b := by
-        rw [mul_comm q b]
-        exact hrtwo.trans_le (Nat.mul_le_mul_right q (Nat.prime_of_mem_primeFactors hb).two_le)
-      exact split_large hn hc hq hb hbq.symm hr hrp hlt hpa he
-    · exact split_large hn hc hp hq hpq hr hrp
-        (hrtwo.trans_le (Nat.mul_le_mul_right q (Nat.prime_of_mem_primeFactors hp).two_le)) hpa he
-  have heq (p : ℕ) (hp : p ∈ s) : n.factorization p = 2 := by
-    have h₁ := he p hp
-    have h₂ : ¬ 3 ≤ n.factorization p := fun h => hh ⟨p, hp, h⟩
+  have hrt : r.val ≠ t.val := by
+    intro h
+    have he : r = t := Subtype.ext h
+    cases he
     omega
-  by_cases h2 : 2 ∈ s
-  · by_cases hthree : s.card = 3
-    · exact split_three hn hthree h2 hq hq2.ne hr hrp hrtwo heq
-    · have hsmall : ({q, 2, 3} : Finset ℕ).card ≤ 3 := by
-        have h₁ := card_insert_le q ({2, 3} : Finset ℕ)
-        have h₂ := card_insert_le 2 ({3} : Finset ℕ)
-        rw [card_singleton] at h₂
-        omega
-      obtain ⟨p, hp, hpn⟩ := exists_mem_notMem_of_card_lt_card (t := s)
-        (show ({q, 2, 3} : Finset ℕ).card < s.card by omega)
-      have hpn' : p ≠ q ∧ p ≠ 2 ∧ p ≠ 3 := by
-        simpa only [mem_insert, mem_singleton, not_or] using hpn
-      have hpp := Nat.prime_of_mem_primeFactors hp
-      have hodd := hpp.eq_two_or_odd.resolve_left hpn'.2.1
-      have hpp2 := hpp.two_le
-      have hp4 : 4 ≤ p := by omega
-      have hlt : 2 * r < p * q := by
-        exact (show 2 * r < 4 * q by omega).trans_le (Nat.mul_le_mul_right q hp4)
-      exact split_square_with_two hn hc hp hq hpn'.1 h2 hpn'.2.1 hq2.ne.symm hr hrp hlt heq
-  · have hsmall : ({q, 3} : Finset ℕ).card ≤ 2 := by
-      simpa only [card_singleton] using card_insert_le q ({3} : Finset ℕ)
-    obtain ⟨p, hp, hpn⟩ := exists_mem_notMem_of_card_lt_card (t := s)
-      (show ({q, 3} : Finset ℕ).card < s.card by omega)
-    have hpn' : p ≠ q ∧ p ≠ 3 := by
-      simpa only [mem_insert, mem_singleton, not_or] using hpn
-    have hp2 : p ≠ 2 := fun h => h2 (h ▸ hp)
-    have hpp := Nat.prime_of_mem_primeFactors hp
-    have hpp2 := hpp.two_le
-    have hp4 : 4 ≤ p := by omega
-    have hlt : 2 * r < p * q := by
-      exact (show 2 * r < 4 * q by omega).trans_le (Nat.mul_le_mul_right q hp4)
-    exact split_square hn hc hp hq hpn'.1 h2 hr hrp hr2 hlt heq
+  have hst : s.val ≠ t.val := by
+    intro h
+    have he : s = t := Subtype.ext h
+    cases he
+    have := P.pos s.val s.property
+    omega
+  have hS : P.s.Nonempty := ⟨r.val, r.property⟩
+  let p := P.s.max' hS
+  have hp : p ∈ P.s := Finset.max'_mem _ _
+  have hmax (n : ℕ) (hn : n ∈ P.s) : n ≤ p := Finset.le_max' _ _ hn
+  have hp5 : 5 ≤ p := by
+    by_contra hh
+    have h1 := small_prime (P.prime r.val r.property) (by have := hmax r.val r.property; omega)
+    have h2 := small_prime (P.prime s.val s.property) (by have := hmax s.val s.property; omega)
+    have h3 := small_prime (P.prime t.val t.property) (by have := hmax t.val t.property; omega)
+    omega
+  have pp := P.prime p hp
+  have htwo : 2 ∈ P.s := by
+    by_contra hno
+    let R := P.erase p
+    have hn : 2 ∉ R.s := fun hm => hno (Finset.mem_of_mem_erase hm)
+    let Q := R.add 2 (P.a p) hn Nat.prime_two (P.pos p hp)
+    have hQ : Q.s.Nonempty := ⟨2, Finset.mem_insert_self _ _⟩
+    have hv : Q.val < P.val := by
+      rw [P.val_one hp]
+      simp only [Q, Profile.add_val]
+      exact Nat.mul_lt_mul_of_pos_right (Nat.pow_lt_pow_left (by omega) (P.pos p hp).ne') R.val_pos
+    exact profile_competitor P hS hrec Q hQ hv (by rw [P.stats_one hp]; simp only [Q, Profile.add_stats]; rfl)
+  by_cases hbig : ∃ n ∈ P.s, 3 ≤ P.a n
+  · obtain ⟨n, hn, hna⟩ := hbig
+    have ht : ∃ l ∈ (P.erase p).s, 3 ≤ P.a p ∨ 3 ≤ P.a l := by
+      by_cases h : n = p
+      · subst n
+        exact ⟨2, P.erase_has (by omega) htwo, Or.inl hna⟩
+      · exact ⟨n, P.erase_has h hn, Or.inr hna⟩
+    obtain ⟨l, hl, hex⟩ := ht
+    have hlS : l ∈ P.s := Finset.mem_of_mem_erase hl
+    have hlp : l ≠ p := (Finset.mem_erase.mp hl).1
+    have pl := P.prime l hlS
+    let R := (P.erase p).erase l
+    let u := P.a p - 1
+    let v := P.a l - 1
+    have hu0 := ha p hp
+    have hv0 := ha l hlS
+    have hu : 0 < u := by dsimp [u]; omega
+    have hv : 0 < v := by dsimp [v]; omega
+    have heu : P.a p = u+1 := by dsimp [u]; omega
+    have hev : P.a l = v+1 := by dsimp [v]; omega
+    obtain ⟨q, pq, hpq, hq2⟩ := Nat.exists_prime_lt_and_le_two_mul p pp.ne_zero
+    have hqlt : q < p*l := by
+      have hqne : q ≠ 2*p := by
+        intro heq
+        have hd : 2 ∣ q := ⟨p,heq⟩
+        rcases (Nat.dvd_prime pq).mp hd with h | h <;> omega
+      have hl2 := pl.two_le
+      exact (lt_of_le_of_ne hq2 hqne).trans_le (by simpa [mul_comm] using Nat.mul_le_mul_right p hl2)
+    have hqS : q ∉ P.s := fun hq => (not_lt_of_ge (hmax q hq)) hpq
+    let R1 := R.add l v ((P.erase p).erase_not l) pl hv
+    have hpR1 : p ∉ R1.s := by
+      change p ∉ insert l ((P.s.erase p).erase l)
+      simp [Ne.symm hlp]
+    let R2 := R1.add p u hpR1 pp hu
+    have hqR2 : q ∉ R2.s := by
+      change q ∉ insert p (insert l ((P.s.erase p).erase l))
+      simp [hpq.ne', show q ≠ l from fun he => hqS (he ▸ hlS), hqS]
+    let Q := R2.add q 1 hqR2 pq (by decide)
+    have hQ : Q.s.Nonempty := ⟨q, Finset.mem_insert_self _ _⟩
+    have hval : Q.val < P.val := by
+      rw [P.val_two hp hl, heu, hev]
+      simp only [Q, R2, R1, Profile.add_val, pow_one]
+      have hpos' : 0 < p^u * (l^v * R.val) := mul_pos (pow_pos pp.pos _) (mul_pos (pow_pos pl.pos _) R.val_pos)
+      calc
+        _ < (p*l) * (p^u * (l^v * R.val)) := Nat.mul_lt_mul_of_pos_right hqlt hpos'
+        _ = _ := by rw [pow_succ, pow_succ]; ring
+    have hscore : P.stats.score ≤ Q.stats.score := by
+      rw [P.stats_two hp hl, heu, hev]
+      simp only [Q, R2, R1, Profile.add_stats]
+      apply score_mixed R (fun k hk => ha k (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hk))) hu hv
+      dsimp [u,v]
+      omega
+    exact profile_competitor P hS hrec Q hQ hval hscore
+  · have ha2 (n : ℕ) (hn : n ∈ P.s) : P.a n = 2 := by
+      have := ha n hn
+      by_contra he
+      exact hbig ⟨n, hn, by omega⟩
+    have htwo' : 2 ∈ (P.erase p).s := P.erase_has (by omega) htwo
+    let R := (P.erase p).erase 2
+    let R1 := R.add 2 4 ((P.erase p).erase_not 2) Nat.prime_two (by decide)
+    have hpR1 : p ∉ R1.s := by
+      change p ∉ insert 2 ((P.s.erase p).erase 2)
+      simp [show p ≠ 2 by omega]
+    let Q := R1.add p 1 hpR1 pp (by decide)
+    have hQ : Q.s.Nonempty := ⟨p, Finset.mem_insert_self _ _⟩
+    have hval : Q.val < P.val := by
+      rw [P.val_two hp htwo', ha2 p hp, ha2 2 htwo]
+      simp only [Q, R1, Profile.add_val]
+      calc
+        _ = (4*p)*(4*R.val) := by ring
+        _ < (p*p)*(4*R.val) := Nat.mul_lt_mul_of_pos_right
+          (Nat.mul_lt_mul_of_pos_right (by omega) pp.pos) (Nat.mul_pos (by decide) R.val_pos)
+        _ = _ := by ring
+    have hscore : P.stats.score ≤ Q.stats.score := by
+      rw [P.stats_two hp htwo', ha2 p hp, ha2 2 htwo]
+      simpa only [Q, R1, Profile.add_stats] using score_square R
+    exact profile_competitor P hS hrec Q hQ hval hscore
 
-open OMA.S_oeis_a379753
+end OMA.A379753Work
 
-private theorem cnt_eq (n : ℕ) : cnt n = recordCount n := by
-  unfold cnt recordCount
-  apply congrArg Finset.card
-  ext d
-  exact ⟨fun h => mem_filter.mpr (mem_filter.mp h), fun h => mem_filter.mpr (mem_filter.mp h)⟩
+open OMA.A379753Work
 
-end OMA.DivisorRecords
-
-open OMA.DivisorRecords OMA.S_oeis_a379753
-
-theorem solution : OMA.R_oeis_a379753_R1.H2 := by
-  intro n hrecord hpower
-  have hn : n ≠ 0 := by have := hpower.1.1; omega
-  obtain ⟨m, hmn, hm, hcount⟩ := powerful_improvable hn hrecord.1.2 fun p hp =>
-    ((Nat.prime_of_mem_primeFactors hp).pow_dvd_iff_le_factorization hn).mp (hpower.1.2 p hp)
-  rw [← cnt_eq n, ← cnt_eq m] at hcount
-  exact (not_lt_of_ge hcount) (hrecord.2 m hmn hm)
-end Sol_1
-theorem OMA.solution : type_of% @OMA.S_oeis_a379753.main :=
-  OMA.R_oeis_a379753_R1.main Sol_0.solution Sol_1.solution
+theorem OMA.solution : type_of% @OMA.S_oeis_a379753.main := by
+  intro k hk
+  have h0 : k ≠ 0 := by
+    rintro rfl
+    have h := hk.1.2
+    simp at h
+  have hpp : ¬ IsPrimePow k := by
+    intro h
+    have hc := isPrimePow_iff_card_primeFactors_eq_one.mp h
+    have h3 := hk.1.2
+    omega
+  refine ⟨⟨Nat.pos_of_ne_zero h0, hk.1.1, hpp⟩, ?_⟩
+  intro hp
+  let P : Profile := ⟨k.primeFactors, k.factorization, fun _ => Nat.prime_of_mem_primeFactors, fun _ => mem_factors.mp⟩
+  have he : P.val = k := (Nat.prod_primeFactors_pow_factorization h0).symm
+  apply powerful_not_record P (he ▸ hk)
+  intro p hpm
+  exact (Nat.prime_of_mem_primeFactors hpm).pow_dvd_iff_le_factorization h0 |>.mp (hp.1.2 p hpm)

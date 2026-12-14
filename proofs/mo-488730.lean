@@ -13,7 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_488730.main := by
   have hm (a : ℝ) (ha : 0 < a) (s : ℝ) :
       centroid (a * H) (fun u => a⁻¹ * w u) s = a * centroid H w s := by
     unfold centroid
-    simp_rw [show (fun u : ℝ => u * (a⁻¹ * w u)) = fun u => a⁻¹ * (u * w u) by ext u; ring]
+    simp_rw [show (fun u => u * (a⁻¹ * w u)) = fun u => a⁻¹ * (u * w u) by ext u; ring]
     rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
       mul_div_mul_left _ _ (inv_ne_zero ha.ne')]
     ring
@@ -22,9 +22,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_488730.main := by
       volume (a * H) (fun u => a⁻¹ * w u) t = volume H w t :=
     ⟨mul_pos ha hH, continuous_const.mul hw, fun u => mul_nonneg (inv_nonneg.mpr ha.le) (hn u), hv _ ha _, hv _ ha _⟩
   refine ⟨2 * H, (1/2) * H, fun u => (2 : ℝ)⁻¹ * w u, fun u => (1/2 : ℝ)⁻¹ * w u, ?_, ?_⟩
-  · rintro K v (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-    · exact valid 2 (by norm_num)
-    · exact valid (1/2) (by norm_num)
-  · rw [hm _ (by norm_num) t, hm _ (by norm_num) t, hm _ (by norm_num) 1, hm _ (by norm_num) 1]
+  · rintro K v (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact valid _ (by simp)
+  · rw [hm _ (by simp) t, hm _ (by simp) t, hm _ (by simp) 1, hm _ (by simp) 1]
     norm_num
-    exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> linarith
+

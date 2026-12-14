@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a361047
+open PowerSeries
 
 /-!
 Proof of the OEIS A361047 conjecture (Paul D. Hanna).
@@ -18,7 +19,7 @@ Proof of the OEIS A361047 conjecture (Paul D. Hanna).
    - By the Frobenius identity `(X - X^3)^(3^k) = X^(3^k) - X^(3^(k+1))` in `(ZMod 3)⟦X⟧`,
      the sum `∑_{m=0}^n F.coeff m * ((X - X^3)^m).coeff n` telescopes to `(X : (ZMod 3)⟦X⟧).coeff n`!
    - By uniqueness of the solution to `compPS3 H (G3 H) = X` with `H.coeff 0 = 0, H.coeff 1 = 1`
-     (proved by strong induction on `n`), `PowerSeries.map (Int.castRingHom (ZMod 3)) A = F`!
+     (proved by strong induction on `n`), `map (Int.castRingHom (ZMod 3)) A = F`!
 3. Specializing to `r = 2 * n + 1`: `2 * n + 1 = 3 ^ k ↔ n = (3 ^ k - 1) / 2` (since `3^k` is odd),
    giving the exact mod-3 characterization of `A.coeff (2 * n + 1)`.
 -/
@@ -31,7 +32,7 @@ private lemma coeff_mul_eq_of_prefix {R : Type*} [CommRing R] {F₁ F₂ G₁ G�
     (hF : ∀ j ≤ n, F₁.coeff j = F₂.coeff j) (hG : ∀ j ≤ n, G₁.coeff j = G₂.coeff j) :
     ∀ k ≤ n, (F₁ * G₁).coeff k = (F₂ * G₂).coeff k := by
   intro k hk
-  rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+  rw [coeff_mul, coeff_mul]
   apply Finset.sum_congr rfl
   intro p hp
   rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
@@ -56,7 +57,7 @@ private lemma coeff_pow_eq_zero_of_lt {R : Type*} [CommRing R] {G : PowerSeries 
   | zero => intro k hk; omega
   | succ e ih =>
     intro k hk
-    rw [pow_succ, PowerSeries.coeff_mul]
+    rw [pow_succ, coeff_mul]
     apply Finset.sum_eq_zero
     intro p hp
     rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
@@ -71,7 +72,7 @@ private lemma coeff_pow_self {R : Type*} [CommRing R] {G : PowerSeries R}
   induction e with
   | zero => simp
   | succ e ih =>
-    rw [pow_succ, pow_succ, PowerSeries.coeff_mul]
+    rw [pow_succ, pow_succ, coeff_mul]
     rw [Finset.sum_eq_single (e, 1)]
     · rw [ih]
     · intro p hp hne
@@ -88,16 +89,16 @@ private lemma coeff_pow_self {R : Type*} [CommRing R] {G : PowerSeries R}
       exact (hnot (Finset.HasAntidiagonal.mem_antidiagonal.mpr (by omega))).elim
 
 private noncomputable def gOf (A : PowerSeries ℤ) : PowerSeries ℤ :=
-  PowerSeries.X - PowerSeries.X ^ 3 * (derivPS A) ^ 2
+  X - X ^ 3 * (derivPS A) ^ 2
 
 private lemma gOf_coeff_zero (A : PowerSeries ℤ) : (gOf A).coeff 0 = 0 := by
   unfold gOf
-  rw [map_sub, PowerSeries.coeff_X, if_neg (by decide), PowerSeries.coeff_X_pow_mul',
+  rw [map_sub, coeff_X, if_neg (by decide), coeff_X_pow_mul',
     if_neg (by decide), sub_self]
 
 private lemma gOf_coeff_one (A : PowerSeries ℤ) : (gOf A).coeff 1 = 1 := by
   unfold gOf
-  rw [map_sub, PowerSeries.coeff_X, if_pos rfl, PowerSeries.coeff_X_pow_mul',
+  rw [map_sub, coeff_X, if_pos rfl, coeff_X_pow_mul',
     if_neg (by decide), sub_zero]
 
 private lemma gOf_coeff_eq_of_strict_prefix {A B : PowerSeries ℤ} {n : ℕ}
@@ -105,13 +106,13 @@ private lemma gOf_coeff_eq_of_strict_prefix {A B : PowerSeries ℤ} {n : ℕ}
     ∀ j ≤ n, (gOf A).coeff j = (gOf B).coeff j := by
   intro j hj
   unfold gOf
-  rw [map_sub, map_sub, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow_mul']
+  rw [map_sub, map_sub, coeff_X_pow_mul', coeff_X_pow_mul']
   congr 1
   split_ifs with hle
   · have hd : ∀ i ≤ j - 3, (derivPS A).coeff i = (derivPS B).coeff i := by
       intro i hi
       unfold derivPS
-      rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk, h (i + 1) (by omega)]
+      rw [coeff_mk, coeff_mk, h (i + 1) (by omega)]
     exact coeff_pow_eq_of_prefix hd 2 (j - 3) le_rfl
   · rfl
 
@@ -123,7 +124,7 @@ private noncomputable def buildList : ℕ → List ℤ
       if n = 0 then 0
       else if n = 1 then 1
       else
-        let Aprev : PowerSeries ℤ := PowerSeries.mk fun j => L.getD j 0
+        let Aprev : PowerSeries ℤ := mk fun j => L.getD j 0
         (-(∑ m ∈ Finset.range n, Aprev.coeff m * ((gOf Aprev) ^ m).coeff n))
     L ++ [val]
 
@@ -149,15 +150,15 @@ private noncomputable def buildSeq (n : ℕ) : ℤ :=
   (buildList (n + 1)).getD n 0
 
 private lemma exists_solution : ∃ A : PowerSeries ℤ, SatisfiesA361047 A := by
-  let A : PowerSeries ℤ := PowerSeries.mk buildSeq
+  let A : PowerSeries ℤ := mk buildSeq
   have hA0 : A.coeff 0 = 0 := by
-    rw [PowerSeries.coeff_mk]; unfold buildSeq; simp [buildList]
+    rw [coeff_mk]; unfold buildSeq; simp [buildList]
   have hA1 : A.coeff 1 = 1 := by
-    rw [PowerSeries.coeff_mk]; unfold buildSeq; simp [buildList]
+    rw [coeff_mk]; unfold buildSeq; simp [buildList]
   refine ⟨A, hA0, hA1, ?_⟩
   ext n
   unfold compPS
-  rw [PowerSeries.coeff_mk, PowerSeries.coeff_X]
+  rw [coeff_mk, coeff_X]
   change ∑ m ∈ Finset.range (n + 1), A.coeff m * ((gOf A) ^ m).coeff n = if n = 1 then 1 else 0
   cases n with
   | zero => simp [hA0]
@@ -171,21 +172,21 @@ private lemma exists_solution : ∃ A : PowerSeries ℤ, SatisfiesA361047 A := b
       rw [if_neg (by omega), Finset.sum_range_succ, coeff_pow_self (gOf_coeff_zero A),
         gOf_coeff_one, one_pow, mul_one]
       have hAn : A.coeff n = -(∑ m ∈ Finset.range n, A.coeff m * ((gOf A) ^ m).coeff n) := by
-        rw [PowerSeries.coeff_mk]
+        rw [coeff_mk]
         unfold buildSeq
         have hlen : (buildList n).length = n := buildList_length n
         have hlast : (buildList (n + 1)).getD n 0 =
-            let Aprev : PowerSeries ℤ := PowerSeries.mk fun j => (buildList n).getD j 0
+            let Aprev : PowerSeries ℤ := mk fun j => (buildList n).getD j 0
             (-(∑ m ∈ Finset.range n, Aprev.coeff m * ((gOf Aprev) ^ m).coeff n)) := by
           conv_lhs => unfold buildList
           simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right (by rw [hlen]), hlen,
             Nat.sub_self, List.getElem?_cons_zero, Option.getD_some,
             show n ≠ 0 by omega, show n ≠ 1 by omega, ↓reduceIte]
         rw [hlast]
-        let Aprev : PowerSeries ℤ := PowerSeries.mk fun j => (buildList n).getD j 0
+        let Aprev : PowerSeries ℤ := mk fun j => (buildList n).getD j 0
         have hpre : ∀ j < n, Aprev.coeff j = A.coeff j := by
           intro j hj
-          rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk]
+          rw [coeff_mk, coeff_mk]
           exact buildList_getD_of_lt n j hj
         have hg : ∀ j ≤ n, (gOf Aprev).coeff j = (gOf A).coeff j :=
           gOf_coeff_eq_of_strict_prefix hpre
@@ -200,22 +201,22 @@ private lemma exists_solution : ∃ A : PowerSeries ℤ, SatisfiesA361047 A := b
 /-! ### Modulo 3 reduction and Frobenius telescoping -/
 
 private noncomputable def derivPS3 (H : PowerSeries (ZMod 3)) : PowerSeries (ZMod 3) :=
-  PowerSeries.mk fun m => ((m + 1 : ℕ) : ZMod 3) * H.coeff (m + 1)
+  mk fun m => ((m + 1 : ℕ) : ZMod 3) * H.coeff (m + 1)
 
 private noncomputable def gOf3 (H : PowerSeries (ZMod 3)) : PowerSeries (ZMod 3) :=
-  PowerSeries.X - PowerSeries.X ^ 3 * (derivPS3 H) ^ 2
+  X - X ^ 3 * (derivPS3 H) ^ 2
 
 private noncomputable def compPS3 (H G : PowerSeries (ZMod 3)) : PowerSeries (ZMod 3) :=
-  PowerSeries.mk fun n => ∑ m ∈ Finset.range (n + 1), H.coeff m * (G ^ m).coeff n
+  mk fun n => ∑ m ∈ Finset.range (n + 1), H.coeff m * (G ^ m).coeff n
 
 private lemma gOf3_coeff_zero (H : PowerSeries (ZMod 3)) : (gOf3 H).coeff 0 = 0 := by
   unfold gOf3
-  rw [map_sub, PowerSeries.coeff_X, if_neg (by decide), PowerSeries.coeff_X_pow_mul',
+  rw [map_sub, coeff_X, if_neg (by decide), coeff_X_pow_mul',
     if_neg (by decide), sub_self]
 
 private lemma gOf3_coeff_one (H : PowerSeries (ZMod 3)) : (gOf3 H).coeff 1 = 1 := by
   unfold gOf3
-  rw [map_sub, PowerSeries.coeff_X, if_pos rfl, PowerSeries.coeff_X_pow_mul',
+  rw [map_sub, coeff_X, if_pos rfl, coeff_X_pow_mul',
     if_neg (by decide), sub_zero]
 
 private lemma gOf3_coeff_eq_of_strict_prefix {H₁ H₂ : PowerSeries (ZMod 3)} {n : ℕ}
@@ -223,49 +224,49 @@ private lemma gOf3_coeff_eq_of_strict_prefix {H₁ H₂ : PowerSeries (ZMod 3)} 
     ∀ j ≤ n, (gOf3 H₁).coeff j = (gOf3 H₂).coeff j := by
   intro j hj
   unfold gOf3
-  rw [map_sub, map_sub, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow_mul']
+  rw [map_sub, map_sub, coeff_X_pow_mul', coeff_X_pow_mul']
   congr 1
   split_ifs with hle
   · have hd : ∀ i ≤ j - 3, (derivPS3 H₁).coeff i = (derivPS3 H₂).coeff i := by
       intro i hi
       unfold derivPS3
-      rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk, h (i + 1) (by omega)]
+      rw [coeff_mk, coeff_mk, h (i + 1) (by omega)]
     exact coeff_pow_eq_of_prefix hd 2 (j - 3) le_rfl
   · rfl
 
 private lemma map3_satisfies {A : PowerSeries ℤ} (hA : SatisfiesA361047 A) :
-    let H := PowerSeries.map (Int.castRingHom (ZMod 3)) A
-    H.coeff 0 = 0 ∧ H.coeff 1 = 1 ∧ compPS3 H (gOf3 H) = PowerSeries.X := by
-  let φ : PowerSeries ℤ →+* PowerSeries (ZMod 3) := PowerSeries.map (Int.castRingHom (ZMod 3))
-  have hφX : φ PowerSeries.X = PowerSeries.X := PowerSeries.map_X (Int.castRingHom (ZMod 3))
+    let H := map (Int.castRingHom (ZMod 3)) A
+    H.coeff 0 = 0 ∧ H.coeff 1 = 1 ∧ compPS3 H (gOf3 H) = X := by
+  let φ : PowerSeries ℤ →+* PowerSeries (ZMod 3) := map (Int.castRingHom (ZMod 3))
+  have hφX : φ X = X := map_X (Int.castRingHom (ZMod 3))
   have hderiv : φ (derivPS A) = derivPS3 (φ A) := by
     ext m
-    rw [PowerSeries.coeff_map, derivPS, derivPS3, PowerSeries.coeff_mk, PowerSeries.coeff_mk,
-      PowerSeries.coeff_map]
+    rw [coeff_map, derivPS, derivPS3, coeff_mk, coeff_mk,
+      coeff_map]
     simp
   have hg : φ (gOf A) = gOf3 (φ A) := by
     unfold gOf gOf3
     simp only [map_sub, map_mul, map_pow, hφX, hderiv]
   refine ⟨?_, ?_, ?_⟩
-  · rw [PowerSeries.coeff_map, hA.1]; simp
-  · rw [PowerSeries.coeff_map, hA.2.1]; simp
+  · rw [coeff_map, hA.1]; simp
+  · rw [coeff_map, hA.2.1]; simp
   · ext n
-    have hcomp := congrArg (PowerSeries.coeff n) (congrArg φ hA.2.2)
-    rw [hφX, PowerSeries.coeff_map] at hcomp
+    have hcomp := congrArg (coeff n) (congrArg φ hA.2.2)
+    rw [hφX, coeff_map] at hcomp
     unfold compPS at hcomp
-    rw [PowerSeries.coeff_mk] at hcomp
+    rw [coeff_mk] at hcomp
     unfold compPS3
-    rw [PowerSeries.coeff_mk]
+    rw [coeff_mk]
     rw [← hcomp]
     simp only [Int.coe_castRingHom, Int.cast_sum, Int.cast_mul]
     apply Finset.sum_congr rfl
     intro m _
-    rw [PowerSeries.coeff_map, ← hg, ← map_pow, PowerSeries.coeff_map]
+    rw [coeff_map, ← hg, ← map_pow, coeff_map]
     rfl
 
 private lemma unique_mod3 {H₁ H₂ : PowerSeries (ZMod 3)}
-    (h10 : H₁.coeff 0 = 0) (h11 : H₁.coeff 1 = 1) (h1 : compPS3 H₁ (gOf3 H₁) = PowerSeries.X)
-    (h20 : H₂.coeff 0 = 0) (h21 : H₂.coeff 1 = 1) (h2 : compPS3 H₂ (gOf3 H₂) = PowerSeries.X) :
+    (h10 : H₁.coeff 0 = 0) (h11 : H₁.coeff 1 = 1) (h1 : compPS3 H₁ (gOf3 H₁) = X)
+    (h20 : H₂.coeff 0 = 0) (h21 : H₂.coeff 1 = 1) (h2 : compPS3 H₂ (gOf3 H₂) = X) :
     H₁ = H₂ := by
   ext n
   induction n using Nat.strong_induction_on with
@@ -277,12 +278,12 @@ private lemma unique_mod3 {H₁ H₂ : PowerSeries (ZMod 3)}
       | zero => rw [h11, h21]
       | succ n'' =>
         set n := n'' + 2
-        have hc1 := congrArg (PowerSeries.coeff n) h1
-        have hc2 := congrArg (PowerSeries.coeff n) h2
+        have hc1 := congrArg (coeff n) h1
+        have hc2 := congrArg (coeff n) h2
         unfold compPS3 at hc1 hc2
-        rw [PowerSeries.coeff_mk, PowerSeries.coeff_X, if_neg (by omega),
+        rw [coeff_mk, coeff_X, if_neg (by omega),
           Finset.sum_range_succ, coeff_pow_self (gOf3_coeff_zero H₁), gOf3_coeff_one, one_pow, mul_one] at hc1
-        rw [PowerSeries.coeff_mk, PowerSeries.coeff_X, if_neg (by omega),
+        rw [coeff_mk, coeff_X, if_neg (by omega),
           Finset.sum_range_succ, coeff_pow_self (gOf3_coeff_zero H₂), gOf3_coeff_one, one_pow, mul_one] at hc2
         have hg : ∀ j ≤ n, (gOf3 H₁).coeff j = (gOf3 H₂).coeff j :=
           gOf3_coeff_eq_of_strict_prefix ih
@@ -299,14 +300,14 @@ private lemma frobenius_sub_pow_three (F G : PowerSeries (ZMod 3)) :
     (F - G) ^ 3 = F ^ 3 - G ^ 3 := by
   have h3 : (3 : PowerSeries (ZMod 3)) = 0 := by
     ext k
-    rw [show (3 : PowerSeries (ZMod 3)) = PowerSeries.C (3 : ZMod 3) from rfl,
-      PowerSeries.coeff_C, map_zero]
+    rw [show (3 : PowerSeries (ZMod 3)) = C (3 : ZMod 3) from rfl,
+      coeff_C, map_zero]
     split_ifs <;> decide
   linear_combination (-(F ^ 2 * G) + F * G ^ 2) * h3
 
 private lemma frobenius_X_sub_X3_pow (k : ℕ) :
-    ((PowerSeries.X - PowerSeries.X ^ 3 : PowerSeries (ZMod 3)) ^ (3 ^ k)) =
-    PowerSeries.X ^ (3 ^ k) - PowerSeries.X ^ (3 ^ (k + 1)) := by
+    ((X - X ^ 3 : PowerSeries (ZMod 3)) ^ (3 ^ k)) =
+    X ^ (3 ^ k) - X ^ (3 ^ (k + 1)) := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -315,27 +316,27 @@ private lemma frobenius_X_sub_X3_pow (k : ℕ) :
 
 open Classical in
 private lemma target_mod3_satisfies :
-    let F : PowerSeries (ZMod 3) := PowerSeries.mk fun r => if ∃ k : ℕ, r = 3 ^ k then 1 else 0
-    F.coeff 0 = 0 ∧ F.coeff 1 = 1 ∧ compPS3 F (gOf3 F) = PowerSeries.X := by
-  let F : PowerSeries (ZMod 3) := PowerSeries.mk fun r => if ∃ k : ℕ, r = 3 ^ k then 1 else 0
+    let F : PowerSeries (ZMod 3) := mk fun r => if ∃ k : ℕ, r = 3 ^ k then 1 else 0
+    F.coeff 0 = 0 ∧ F.coeff 1 = 1 ∧ compPS3 F (gOf3 F) = X := by
+  let F : PowerSeries (ZMod 3) := mk fun r => if ∃ k : ℕ, r = 3 ^ k then 1 else 0
   have hF0 : F.coeff 0 = 0 := by
-    simp only [F, PowerSeries.coeff_mk]
+    simp only [F, coeff_mk]
     rw [if_neg]
     rintro ⟨k, hk⟩
     have : 1 ≤ 3 ^ k := Nat.one_le_pow k 3 (by decide)
     omega
   have hF1 : F.coeff 1 = 1 := by
-    simp only [F, PowerSeries.coeff_mk]
+    simp only [F, coeff_mk]
     rw [if_pos ⟨0, by norm_num⟩]
   have hderivF : derivPS3 F = 1 := by
     ext m
     unfold derivPS3
-    rw [PowerSeries.coeff_mk, PowerSeries.coeff_one]
+    rw [coeff_mk, coeff_one]
     cases m with
     | zero => rw [if_pos rfl, hF1]; simp
     | succ m' =>
       rw [if_neg (Nat.succ_ne_zero m')]
-      simp only [F, PowerSeries.coeff_mk]
+      simp only [F, coeff_mk]
       split_ifs with hex
       · obtain ⟨k, hk⟩ := hex
         have hk1 : 1 ≤ k := by
@@ -348,46 +349,46 @@ private lemma target_mod3_satisfies :
         have h0 : ((m' + 1 + 1 : ℕ) : ZMod 3) = 0 := (ZMod.natCast_eq_zero_iff _ 3).mpr h3dvd
         rw [h0, zero_mul]
       · rw [mul_zero]
-  have hgF : gOf3 F = PowerSeries.X - PowerSeries.X ^ 3 := by
+  have hgF : gOf3 F = X - X ^ 3 := by
     unfold gOf3
     rw [hderivF, one_pow, mul_one]
   refine ⟨hF0, hF1, ?_⟩
   rw [hgF]
   ext n
   unfold compPS3
-  rw [PowerSeries.coeff_mk, PowerSeries.coeff_X]
+  rw [coeff_mk, coeff_X]
   -- Evaluate the sum over m ∈ range (n + 1): only m = 3^k contributes, and
   -- ((X - X^3)^(3^k)).coeff n = [n = 3^k] - [n = 3^(k+1)], which telescopes!
   have hpow_le : ∀ k : ℕ, n < 3 ^ (n + 1) := fun _ =>
     lt_of_lt_of_le (Nat.lt_succ_self n) (Nat.le_of_lt (Nat.lt_pow_self (by decide : 1 < 3)))
   have hsum_eq : ∑ m ∈ Finset.range (n + 1),
-      F.coeff m * ((PowerSeries.X - PowerSeries.X ^ 3 : PowerSeries (ZMod 3)) ^ m).coeff n =
+      F.coeff m * ((X - X ^ 3 : PowerSeries (ZMod 3)) ^ m).coeff n =
       ∑ k ∈ Finset.range (n + 1),
-        ((PowerSeries.X ^ (3 ^ k) : PowerSeries (ZMod 3)).coeff n -
-         (PowerSeries.X ^ (3 ^ (k + 1)) : PowerSeries (ZMod 3)).coeff n) := by
+        ((X ^ (3 ^ k) : PowerSeries (ZMod 3)).coeff n -
+         (X ^ (3 ^ (k + 1)) : PowerSeries (ZMod 3)).coeff n) := by
     have hsplit : ∑ m ∈ Finset.range (n + 1),
-        F.coeff m * ((PowerSeries.X - PowerSeries.X ^ 3 : PowerSeries (ZMod 3)) ^ m).coeff n =
+        F.coeff m * ((X - X ^ 3 : PowerSeries (ZMod 3)) ^ m).coeff n =
         ∑ m ∈ (Finset.range (n + 1)).filter (fun m => ∃ k : ℕ, m = 3 ^ k),
-          ((PowerSeries.X - PowerSeries.X ^ 3 : PowerSeries (ZMod 3)) ^ m).coeff n := by
+          ((X - X ^ 3 : PowerSeries (ZMod 3)) ^ m).coeff n := by
       rw [← Finset.sum_filter_add_sum_filter_not (Finset.range (n + 1)) (fun m => ∃ k : ℕ, m = 3 ^ k)]
       have h2 : ∑ m ∈ (Finset.range (n + 1)).filter (fun m => ¬ ∃ k : ℕ, m = 3 ^ k),
-          F.coeff m * ((PowerSeries.X - PowerSeries.X ^ 3 : PowerSeries (ZMod 3)) ^ m).coeff n = 0 := by
+          F.coeff m * ((X - X ^ 3 : PowerSeries (ZMod 3)) ^ m).coeff n = 0 := by
         apply Finset.sum_eq_zero
         intro m hm
         rw [Finset.mem_filter] at hm
-        simp only [F, PowerSeries.coeff_mk, if_neg hm.2, zero_mul]
+        simp only [F, coeff_mk, if_neg hm.2, zero_mul]
       rw [h2, add_zero]
       apply Finset.sum_congr rfl
       intro m hm
       rw [Finset.mem_filter] at hm
-      simp only [F, PowerSeries.coeff_mk, if_pos hm.2, one_mul]
+      simp only [F, coeff_mk, if_pos hm.2, one_mul]
     rw [hsplit]
     have hfilt_eq : ∑ k ∈ Finset.range (n + 1),
-        ((PowerSeries.X ^ (3 ^ k) : PowerSeries (ZMod 3)).coeff n -
-         (PowerSeries.X ^ (3 ^ (k + 1)) : PowerSeries (ZMod 3)).coeff n) =
+        ((X ^ (3 ^ k) : PowerSeries (ZMod 3)).coeff n -
+         (X ^ (3 ^ (k + 1)) : PowerSeries (ZMod 3)).coeff n) =
         ∑ k ∈ (Finset.range (n + 1)).filter (fun k => 3 ^ k ≤ n),
-          ((PowerSeries.X ^ (3 ^ k) : PowerSeries (ZMod 3)).coeff n -
-           (PowerSeries.X ^ (3 ^ (k + 1)) : PowerSeries (ZMod 3)).coeff n) := by
+          ((X ^ (3 ^ k) : PowerSeries (ZMod 3)).coeff n -
+           (X ^ (3 ^ (k + 1)) : PowerSeries (ZMod 3)).coeff n) := by
       symm
       apply Finset.sum_subset (Finset.filter_subset _ _)
       intro k hk hnot
@@ -396,7 +397,7 @@ private lemma target_mod3_satisfies :
       have hgt2 : n < 3 ^ (k + 1) := by
         have : 3 ^ k ≤ 3 ^ (k + 1) := Nat.pow_le_pow_right (by decide) (by omega)
         omega
-      rw [PowerSeries.coeff_X_pow, PowerSeries.coeff_X_pow, if_neg (by omega), if_neg (by omega), sub_self]
+      rw [coeff_X_pow, coeff_X_pow, if_neg (by omega), if_neg (by omega), sub_self]
     rw [hfilt_eq]
     symm
     apply Finset.sum_bij (fun k _ => 3 ^ k)
@@ -416,14 +417,14 @@ private lemma target_mod3_satisfies :
       rw [frobenius_X_sub_X3_pow k, map_sub]
   rw [hsum_eq]
   have htele : ∑ k ∈ Finset.range (n + 1),
-      ((PowerSeries.X ^ (3 ^ k) : PowerSeries (ZMod 3)).coeff n -
-       (PowerSeries.X ^ (3 ^ (k + 1)) : PowerSeries (ZMod 3)).coeff n) =
-      (PowerSeries.X ^ (3 ^ 0) : PowerSeries (ZMod 3)).coeff n -
-      (PowerSeries.X ^ (3 ^ (n + 1)) : PowerSeries (ZMod 3)).coeff n := by
+      ((X ^ (3 ^ k) : PowerSeries (ZMod 3)).coeff n -
+       (X ^ (3 ^ (k + 1)) : PowerSeries (ZMod 3)).coeff n) =
+      (X ^ (3 ^ 0) : PowerSeries (ZMod 3)).coeff n -
+      (X ^ (3 ^ (n + 1)) : PowerSeries (ZMod 3)).coeff n := by
     rw [Finset.sum_sub_distrib, Finset.sum_range_succ', Finset.sum_range_succ]
     ring
   have hne : n ≠ 3 ^ (n + 1) := by have := hpow_le 0; omega
-  rw [htele, pow_zero, pow_one, PowerSeries.coeff_X, PowerSeries.coeff_X_pow,
+  rw [htele, pow_zero, pow_one, coeff_X, coeff_X_pow,
     if_neg hne, sub_zero]
 
 private lemma three_pow_mod_two (k : ℕ) : 3 ^ k % 2 = 1 := by
@@ -449,11 +450,11 @@ theorem solve : type_of% @OMA.S_oeis_a361047.main := by
   refine ⟨exists_solution, fun A hA n => ?_⟩
   obtain ⟨hH0, hH1, hH⟩ := map3_satisfies hA
   obtain ⟨hF0, hF1, hF⟩ := target_mod3_satisfies
-  have hEq : PowerSeries.map (Int.castRingHom (ZMod 3)) A =
-      PowerSeries.mk fun r => if ∃ k : ℕ, r = 3 ^ k then (1 : ZMod 3) else 0 :=
+  have hEq : map (Int.castRingHom (ZMod 3)) A =
+      mk fun r => if ∃ k : ℕ, r = 3 ^ k then (1 : ZMod 3) else 0 :=
     unique_mod3 hH0 hH1 hH hF0 hF1 hF
-  have hcoeff := congrArg (PowerSeries.coeff (2 * n + 1)) hEq
-  rw [PowerSeries.coeff_map, PowerSeries.coeff_mk] at hcoeff
+  have hcoeff := congrArg (coeff (2 * n + 1)) hEq
+  rw [coeff_map, coeff_mk] at hcoeff
   have hiff : (∃ k : ℕ, 2 * n + 1 = 3 ^ k) ↔ (∃ k : ℕ, n = (3 ^ k - 1) / 2) := by
     constructor
     · rintro ⟨k, hk⟩

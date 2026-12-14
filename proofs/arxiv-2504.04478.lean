@@ -1,6 +1,8 @@
 import OMAStatements.S_arxiv_2504_04478
 import Mathlib
 
+open Finset MvPolynomial
+
 open OMA.S_arxiv_2504_04478
 
 /-
@@ -36,7 +38,7 @@ path on `n` vertices. -/
 
 def Pack (n k : ℕ) (x : ℕ → ℕ) : Prop :=
   ∃ t : ℕ → ℕ, t 0 = 0 ∧ (∀ v, n ≤ v → t v = 0) ∧ (∀ v, t v + t (v + 1) ≤ x v) ∧
-    k ≤ ∑ v ∈ Finset.range n, t v
+    k ≤ ∑ v ∈ range n, t v
 
 /-- `T` meets every edge `{v, v+1}` of the path on `n` vertices. -/
 def Cov (n : ℕ) (T : Finset ℕ) : Prop := ∀ v, v + 1 < n → v ∈ T ∨ v + 1 ∈ T
@@ -56,7 +58,7 @@ noncomputable def fs (n : ℕ) (y : ℕ → ℕ) : Fin n →₀ ℕ :=
 
 /-- Exponent vectors that are sums of exactly `k` edges. -/
 def EK (n k : ℕ) : Set (Fin n →₀ ℕ) :=
-  {s | ∃ t : ℕ → ℕ, t 0 = 0 ∧ (∀ v, n ≤ v → t v = 0) ∧ (∑ v ∈ Finset.range n, t v = k) ∧
+  {s | ∃ t : ℕ → ℕ, t 0 = 0 ∧ (∀ v, n ≤ v → t v = 0) ∧ (∑ v ∈ range n, t v = k) ∧
     ∀ v, vec s v = t v + t (v + 1)}
 
 /-- Start of the block in the extremal monomial. -/
@@ -65,12 +67,12 @@ def wa (n k : ℕ) : ℕ := if 2 * k + 2 ≤ n then 2 else 0
 /-- Support of the extremal monomial: a block of `2k-1` consecutive vertices starting at `wa n k`,
 plus every fourth vertex beyond the block. -/
 def wF (n k : ℕ) : Finset ℕ :=
-  (Finset.range n).filter (fun v => (wa n k ≤ v ∧ v + 2 ≤ wa n k + 2 * k) ∨
+  (range n).filter (fun v => (wa n k ≤ v ∧ v + 2 ≤ wa n k + 2 * k) ∨
     (wa n k + 2 * k ≤ v ∧ (v + 2) % 4 = (2 * (n / 2)) % 4))
 
 /-- The variables generating the prime for the squarefree power: odd vertices outside the block. -/
 def wC (n k : ℕ) : Finset ℕ :=
-  (Finset.range n).filter (fun v => v % 2 = 1 ∧ ¬ (wa n k ≤ v ∧ v + 2 ≤ wa n k + 2 * k))
+  (range n).filter (fun v => v % 2 = 1 ∧ ¬ (wa n k ≤ v ∧ v + 2 ≤ wa n k + 2 * k))
 
 /-! ## Basic facts -/
 
@@ -129,7 +131,7 @@ theorem vec_fs (n : ℕ) (y : ℕ → ℕ) (v : ℕ) : vec (fs n y) v = if v < n
   unfold vec
   split_ifs <;> simp [fs_apply]
 
-theorem sum_vec {n : ℕ} (b : Fin n →₀ ℕ) : ∑ v ∈ Finset.range n, vec b v = ∑ i, b i := by
+theorem sum_vec {n : ℕ} (b : Fin n →₀ ℕ) : ∑ v ∈ range n, vec b v = ∑ i, b i := by
   rw [← Fin.sum_univ_eq_sum_range]
   simp [vec_val]
 
@@ -141,7 +143,7 @@ theorem vec_le {n : ℕ} {a b : Fin n →₀ ℕ} (h : a ≤ b) (v : ℕ) : vec 
 
 theorem sum_ind (S T : Finset ℕ) : ∑ v ∈ T, ind S v = (T ∩ S).card := by
   unfold ind
-  rw [Finset.sum_ite_mem, Finset.sum_const, smul_eq_mul, mul_one]
+  rw [sum_ite_mem, sum_const, smul_eq_mul, mul_one]
 
 theorem vec_ext {n : ℕ} {a b : Fin n →₀ ℕ} (h : ∀ v, vec a v = vec b v) : a = b := by
   ext i
@@ -174,21 +176,21 @@ theorem weak_duality {n k : ℕ} {x : ℕ → ℕ} {T : Finset ℕ} (hP : Pack n
     k ≤ ∑ v ∈ T, x v := by
   obtain ⟨t, h0, hn, hc, hs⟩ := hP
   have key : ∀ m, m + 1 ≤ n →
-      ∑ v ∈ Finset.range (m + 1), t v + (if m ∈ T then t (m + 1) else 0) ≤
-      ∑ v ∈ Finset.range (m + 1), (if v ∈ T then t v + t (v + 1) else 0) := by
+      ∑ v ∈ range (m + 1), t v + (if m ∈ T then t (m + 1) else 0) ≤
+      ∑ v ∈ range (m + 1), (if v ∈ T then t v + t (v + 1) else 0) := by
     intro m
     induction m with
     | zero =>
       intro _
-      rw [Finset.sum_range_succ, Finset.sum_range_zero,
-        Finset.sum_range_succ (fun v => if v ∈ T then t v + t (v + 1) else 0),
-        Finset.sum_range_zero, h0]
+      rw [sum_range_succ, sum_range_zero,
+        sum_range_succ (fun v => if v ∈ T then t v + t (v + 1) else 0),
+        sum_range_zero, h0]
       split_ifs <;> omega
     | succ m ih =>
       intro hm
       have ih' := ih (by omega)
-      rw [Finset.sum_range_succ,
-        Finset.sum_range_succ (fun v => if v ∈ T then t v + t (v + 1) else 0)]
+      rw [sum_range_succ,
+        sum_range_succ (fun v => if v ∈ T then t v + t (v + 1) else 0)]
       have hcov := hT m (by omega)
       by_cases h1 : m + 1 ∈ T
       · rw [if_pos h1, if_pos h1]
@@ -201,65 +203,65 @@ theorem weak_duality {n k : ℕ} {x : ℕ → ℕ} {T : Finset ℕ} (hP : Pack n
         have h2 : m ∈ T := by tauto
         rw [if_pos h2] at ih'
         omega
-  have h1 : ∑ v ∈ Finset.range n, t v ≤
-      ∑ v ∈ Finset.range n, (if v ∈ T then t v + t (v + 1) else 0) := by
+  have h1 : ∑ v ∈ range n, t v ≤
+      ∑ v ∈ range n, (if v ∈ T then t v + t (v + 1) else 0) := by
     rcases Nat.eq_zero_or_pos n with h | h
     · subst h
       exact le_refl _
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
       have h4 := key m (le_refl _)
       omega
-  have h2 : ∑ v ∈ Finset.range n, (if v ∈ T then t v + t (v + 1) else 0) ≤
-      ∑ v ∈ Finset.range n, (if v ∈ T then x v else 0) := by
-    apply Finset.sum_le_sum
+  have h2 : ∑ v ∈ range n, (if v ∈ T then t v + t (v + 1) else 0) ≤
+      ∑ v ∈ range n, (if v ∈ T then x v else 0) := by
+    apply sum_le_sum
     intro v _
     split_ifs
     · exact hc v
     · exact le_refl _
-  have h3 : ∑ v ∈ Finset.range n, (if v ∈ T then x v else 0) ≤ ∑ v ∈ T, x v := by
-    rw [Finset.sum_ite_mem]
-    exact Finset.sum_le_sum_of_subset Finset.inter_subset_right
+  have h3 : ∑ v ∈ range n, (if v ∈ T then x v else 0) ≤ ∑ v ∈ T, x v := by
+    rw [sum_ite_mem]
+    exact sum_le_sum_of_subset inter_subset_right
   omega
 
 /-- The path on `n` vertices has `n/2` disjoint edges `{2i, 2i+1}`: take `t v = 1` for odd `v < n`. -/
 theorem pack_ones (n : ℕ) : Pack n (n / 2) (fun _ => 1) := by
-  have hsum : ∀ m : ℕ, ∑ v ∈ Finset.range m, (if v % 2 = 1 then 1 else 0) = m / 2 := by
+  have hsum : ∀ m : ℕ, ∑ v ∈ range m, (if v % 2 = 1 then 1 else 0) = m / 2 := by
     intro m
     induction m with
     | zero => simp
     | succ m ih =>
-      rw [Finset.sum_range_succ, ih]
+      rw [sum_range_succ, ih]
       split_ifs <;> omega
   refine ⟨fun v => if v % 2 = 1 ∧ v < n then 1 else 0, by simp, fun v hv => ?_, fun v => ?_, ?_⟩
   · show (if v % 2 = 1 ∧ v < n then 1 else 0) = 0
     rw [if_neg (by omega)]
   · show (if v % 2 = 1 ∧ v < n then 1 else 0) + (if (v + 1) % 2 = 1 ∧ v + 1 < n then 1 else 0) ≤ 1
     split_ifs <;> omega
-  · have h5 : ∑ v ∈ Finset.range n, (if v % 2 = 1 ∧ v < n then 1 else 0) =
-        ∑ v ∈ Finset.range n, (if v % 2 = 1 then 1 else 0) :=
-      Finset.sum_congr rfl (fun v hv => by
-        have h6 := Finset.mem_range.mp hv
+  · have h5 : ∑ v ∈ range n, (if v % 2 = 1 ∧ v < n then 1 else 0) =
+        ∑ v ∈ range n, (if v % 2 = 1 then 1 else 0) :=
+      sum_congr rfl (fun v hv => by
+        have h6 := mem_range.mp hv
         by_cases h7 : v % 2 = 1
         · rw [if_pos ⟨h7, h6⟩, if_pos h7]
         · rw [if_neg (fun h => h7 h.1), if_neg h7])
-    show n / 2 ≤ ∑ v ∈ Finset.range n, (if v % 2 = 1 ∧ v < n then 1 else 0)
+    show n / 2 ≤ ∑ v ∈ range n, (if v % 2 = 1 ∧ v < n then 1 else 0)
     rw [h5, hsum]
 
 /-- Strong duality on at most one vertex: the empty cover and the empty packing. -/
 theorem sd_base (n : ℕ) (hn : n ≤ 1) (w : ℕ → ℕ) :
-    ∃ T : Finset ℕ, T ⊆ Finset.range n ∧ Cov n T ∧ Pack n (∑ v ∈ T, w v) w := by
-  refine ⟨∅, Finset.empty_subset _, fun v hv => ?_, ?_⟩
+    ∃ T : Finset ℕ, T ⊆ range n ∧ Cov n T ∧ Pack n (∑ v ∈ T, w v) w := by
+  refine ⟨∅, empty_subset _, fun v hv => ?_, ?_⟩
   · omega
-  · rw [Finset.sum_empty]
+  · rw [sum_empty]
     exact pack_zero n w
 
 /-- Step of strong duality when the last weight is at most the one before it: use the last edge
 `w (n+1)` times and recurse on `n+1` vertices with `w n` lowered by `w (n+1)`. -/
 theorem sd_stepA (n : ℕ) (w : ℕ → ℕ) (hw : w (n + 1) ≤ w n)
-    (ih : ∃ T : Finset ℕ, T ⊆ Finset.range (n + 1) ∧ Cov (n + 1) T ∧
+    (ih : ∃ T : Finset ℕ, T ⊆ range (n + 1) ∧ Cov (n + 1) T ∧
       Pack (n + 1) (∑ v ∈ T, (if v = n then w n - w (n + 1) else w v))
         (fun v => if v = n then w n - w (n + 1) else w v)) :
-    ∃ T : Finset ℕ, T ⊆ Finset.range (n + 2) ∧ Cov (n + 2) T ∧
+    ∃ T : Finset ℕ, T ⊆ range (n + 2) ∧ Cov (n + 2) T ∧
       Pack (n + 2) (∑ v ∈ T, w v) w := by
   obtain ⟨T', hT', hcov', t', h0, hn, hc, hs⟩ := ih
   have ht2 : t' (n + 1 + 1) = 0 := hn (n + 1 + 1) (by omega)
@@ -287,20 +289,20 @@ theorem sd_stepA (n : ℕ) (w : ℕ → ℕ) (hw : w (n + 1) ≤ w n)
         rw [if_neg hv2] at hcv
         rw [if_neg hv1, if_neg (by omega)]
         exact hcv
-  have hPs : ∑ v ∈ Finset.range (n + 2), (if v = n + 1 then w (n + 1) else t' v) =
-      ∑ v ∈ Finset.range (n + 1), t' v + w (n + 1) := by
-    rw [Finset.sum_range_succ, if_pos rfl]
+  have hPs : ∑ v ∈ range (n + 2), (if v = n + 1 then w (n + 1) else t' v) =
+      ∑ v ∈ range (n + 1), t' v + w (n + 1) := by
+    rw [sum_range_succ, if_pos rfl]
     congr 1
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro v hv
-    have hv' := Finset.mem_range.mp hv
+    have hv' := mem_range.mp hv
     rw [if_neg (by omega)]
   by_cases hnT : n ∈ T'
   · -- the cover stays
     refine ⟨T', fun v hv => ?_, fun v hv => ?_,
       fun v => if v = n + 1 then w (n + 1) else t' v, hP0, hPn, hPc, ?_⟩
-    · have h1 := Finset.mem_range.mp (hT' hv)
-      exact Finset.mem_range.mpr (by omega)
+    · have h1 := mem_range.mp (hT' hv)
+      exact mem_range.mpr (by omega)
     · by_cases hvn : v = n
       · left
         rw [hvn]
@@ -309,38 +311,38 @@ theorem sd_stepA (n : ℕ) (w : ℕ → ℕ) (hw : w (n + 1) ≤ w n)
     · have h1 : (if n = n then w n - w (n + 1) else w n) +
           ∑ v ∈ T'.erase n, (if v = n then w n - w (n + 1) else w v) =
           ∑ v ∈ T', (if v = n then w n - w (n + 1) else w v) :=
-        Finset.add_sum_erase T' (fun v => if v = n then w n - w (n + 1) else w v) hnT
+        add_sum_erase T' (fun v => if v = n then w n - w (n + 1) else w v) hnT
       have h2 : w n + ∑ v ∈ T'.erase n, w v = ∑ v ∈ T', w v :=
-        Finset.add_sum_erase T' w hnT
+        add_sum_erase T' w hnT
       have h3 : ∑ v ∈ T'.erase n, (if v = n then w n - w (n + 1) else w v) =
           ∑ v ∈ T'.erase n, w v := by
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro v hv
-        rw [if_neg (Finset.ne_of_mem_erase hv)]
+        rw [if_neg (ne_of_mem_erase hv)]
       rw [if_pos rfl] at h1
-      show ∑ v ∈ T', w v ≤ ∑ v ∈ Finset.range (n + 2), (if v = n + 1 then w (n + 1) else t' v)
+      show ∑ v ∈ T', w v ≤ ∑ v ∈ range (n + 2), (if v = n + 1 then w (n + 1) else t' v)
       rw [hPs]
       omega
   · -- add the last vertex to the cover
     have hn1 : n + 1 ∉ T' := by
       intro h
-      have h1 := Finset.mem_range.mp (hT' h)
+      have h1 := mem_range.mp (hT' h)
       omega
     refine ⟨insert (n + 1) T', fun v hv => ?_, fun v hv => ?_,
       fun v => if v = n + 1 then w (n + 1) else t' v, hP0, hPn, hPc, ?_⟩
-    · rcases Finset.mem_insert.mp hv with h | h
-      · exact Finset.mem_range.mpr (by omega)
-      · have h1 := Finset.mem_range.mp (hT' h)
-        exact Finset.mem_range.mpr (by omega)
+    · rcases mem_insert.mp hv with h | h
+      · exact mem_range.mpr (by omega)
+      · have h1 := mem_range.mp (hT' h)
+        exact mem_range.mpr (by omega)
     · by_cases hvn : v = n
       · right
         rw [hvn]
-        exact Finset.mem_insert_self _ _
+        exact mem_insert_self _ _
       · rcases hcov' v (by omega) with h | h
-        · exact Or.inl (Finset.mem_insert_of_mem h)
-        · exact Or.inr (Finset.mem_insert_of_mem h)
+        · exact Or.inl (mem_insert_of_mem h)
+        · exact Or.inr (mem_insert_of_mem h)
     · have h3 : ∑ v ∈ T', (if v = n then w n - w (n + 1) else w v) = ∑ v ∈ T', w v := by
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro v hv
         have hvn : v ≠ n := by
           intro h
@@ -348,15 +350,15 @@ theorem sd_stepA (n : ℕ) (w : ℕ → ℕ) (hw : w (n + 1) ≤ w n)
           exact hnT hv
         rw [if_neg hvn]
       show ∑ v ∈ insert (n + 1) T', w v ≤
-        ∑ v ∈ Finset.range (n + 2), (if v = n + 1 then w (n + 1) else t' v)
-      rw [hPs, Finset.sum_insert hn1]
+        ∑ v ∈ range (n + 2), (if v = n + 1 then w (n + 1) else t' v)
+      rw [hPs, sum_insert hn1]
       omega
 
 /-- Step of strong duality when the last weight is the larger one: use the last edge `w n` times,
 put `n` in the cover and recurse on `n` vertices. -/
 theorem sd_stepB (n : ℕ) (w : ℕ → ℕ) (hw : w n ≤ w (n + 1))
-    (ih : ∃ T : Finset ℕ, T ⊆ Finset.range n ∧ Cov n T ∧ Pack n (∑ v ∈ T, w v) w) :
-    ∃ T : Finset ℕ, T ⊆ Finset.range (n + 2) ∧ Cov (n + 2) T ∧
+    (ih : ∃ T : Finset ℕ, T ⊆ range n ∧ Cov n T ∧ Pack n (∑ v ∈ T, w v) w) :
+    ∃ T : Finset ℕ, T ⊆ range (n + 2) ∧ Cov (n + 2) T ∧
       Pack (n + 2) (∑ v ∈ T, w v) w := by
   obtain ⟨T', hT', hcov', t', h0, hn, hc, hs⟩ := ih
   have ht2 : t' (n + 1 + 1) = 0 := hn (n + 1 + 1) (by omega)
@@ -364,25 +366,25 @@ theorem sd_stepB (n : ℕ) (w : ℕ → ℕ) (hw : w n ≤ w (n + 1))
   have ht0 : t' n = 0 := hn n (le_refl _)
   have hnT : n ∉ T' := by
     intro h
-    have h1 := Finset.mem_range.mp (hT' h)
+    have h1 := mem_range.mp (hT' h)
     omega
   refine ⟨insert n T', fun v hv => ?_, fun v hv => ?_,
     fun v => if v = n + 1 then w n else t' v, ?_, fun v hv => ?_, fun v => ?_, ?_⟩
-  · rcases Finset.mem_insert.mp hv with h | h
-    · exact Finset.mem_range.mpr (by omega)
-    · have h1 := Finset.mem_range.mp (hT' h)
-      exact Finset.mem_range.mpr (by omega)
+  · rcases mem_insert.mp hv with h | h
+    · exact mem_range.mpr (by omega)
+    · have h1 := mem_range.mp (hT' h)
+      exact mem_range.mpr (by omega)
   · by_cases hvn : v = n
     · left
       rw [hvn]
-      exact Finset.mem_insert_self _ _
+      exact mem_insert_self _ _
     · by_cases hvn1 : v + 1 = n
       · right
         rw [hvn1]
-        exact Finset.mem_insert_self _ _
+        exact mem_insert_self _ _
       · rcases hcov' v (by omega) with h | h
-        · exact Or.inl (Finset.mem_insert_of_mem h)
-        · exact Or.inr (Finset.mem_insert_of_mem h)
+        · exact Or.inl (mem_insert_of_mem h)
+        · exact Or.inr (mem_insert_of_mem h)
   · show (if (0 : ℕ) = n + 1 then w n else t' 0) = 0
     rw [if_neg (by omega)]
     exact h0
@@ -398,17 +400,17 @@ theorem sd_stepB (n : ℕ) (w : ℕ → ℕ) (hw : w n ≤ w (n + 1))
         omega
       · rw [if_neg hv1, if_neg (by omega)]
         exact hc v
-  · have hPs : ∑ v ∈ Finset.range (n + 2), (if v = n + 1 then w n else t' v) =
-        ∑ v ∈ Finset.range n, t' v + w n := by
-      rw [Finset.sum_range_succ, Finset.sum_range_succ, if_pos rfl, if_neg (by omega), ht0]
+  · have hPs : ∑ v ∈ range (n + 2), (if v = n + 1 then w n else t' v) =
+        ∑ v ∈ range n, t' v + w n := by
+      rw [sum_range_succ, sum_range_succ, if_pos rfl, if_neg (by omega), ht0]
       congr 1
       rw [Nat.add_zero]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro v hv
-      have hv' := Finset.mem_range.mp hv
+      have hv' := mem_range.mp hv
       rw [if_neg (by omega)]
-    show ∑ v ∈ insert n T', w v ≤ ∑ v ∈ Finset.range (n + 2), (if v = n + 1 then w n else t' v)
-    rw [hPs, Finset.sum_insert hnT]
+    show ∑ v ∈ insert n T', w v ≤ ∑ v ∈ range (n + 2), (if v = n + 1 then w n else t' v)
+    rw [hPs, sum_insert hnT]
     omega
 
 /-- Strong duality on a path (König for weighted paths), by strong induction on `n`,
@@ -417,7 +419,7 @@ Step from `n` and `n-1` to `n+1` (last vertex `n`): if `w n ≤ w (n-1)` use the
 and recurse on `n` vertices with `w (n-1)` lowered by `w n` (add `n` to the cover unless `n-1` is in it);
 otherwise use that edge `w (n-1)` times, put `n-1` in the cover and recurse on `n-1` vertices. -/
 theorem strong_duality (n : ℕ) (w : ℕ → ℕ) :
-    ∃ T : Finset ℕ, T ⊆ Finset.range n ∧ Cov n T ∧ Pack n (∑ v ∈ T, w v) w := by
+    ∃ T : Finset ℕ, T ⊆ range n ∧ Cov n T ∧ Pack n (∑ v ∈ T, w v) w := by
   induction n using Nat.strong_induction_on generalizing w with
   | _ n ih =>
     rcases n with _ | _ | n
@@ -443,26 +445,26 @@ theorem ord_cover (n k : ℕ) (x : ℕ → ℕ) (C : Finset ℕ) (hk : 1 ≤ k) 
     intro v hv
     by_contra hvC
     have h8 : x v + (if v ∈ C then 0 else k) ≤ ∑ u ∈ T, (x u + if u ∈ C then 0 else k) :=
-      Finset.single_le_sum (f := fun u => x u + if u ∈ C then 0 else k)
+      single_le_sum (f := fun u => x u + if u ∈ C then 0 else k)
         (fun _ _ => Nat.zero_le _) hv
     rw [if_neg hvC] at h8
     omega
   have h4 : ∑ v ∈ T, (x v + if v ∈ C then 0 else k) = ∑ v ∈ T, x v :=
-    Finset.sum_congr rfl (fun v hv => by rw [if_pos (hTC hv), Nat.add_zero])
+    sum_congr rfl (fun v hv => by rw [if_pos (hTC hv), Nat.add_zero])
   have h5 : ∀ c ∈ C, c ∈ T ∧ k ≤ ∑ v ∈ T, x v + 1 := by
     intro c hc
     have h6 : k ≤ ∑ v ∈ T, (x v + if v = c then 1 else 0) := weak_duality (h2 c hc) hcov
     have h8 : ∑ v ∈ T, (if v = c then 1 else 0) = if c ∈ T then 1 else 0 :=
-      Finset.sum_ite_eq' T c (fun _ => (1 : ℕ))
-    rw [Finset.sum_add_distrib, h8] at h6
+      sum_ite_eq' T c (fun _ => (1 : ℕ))
+    rw [sum_add_distrib, h8] at h6
     by_cases hcT : c ∈ T
     · rw [if_pos hcT] at h6
       exact ⟨hcT, h6⟩
     · rw [if_neg hcT] at h6
       omega
-  have hEq : T = C := Finset.Subset.antisymm hTC (fun c hc => (h5 c hc).1)
+  have hEq : T = C := Subset.antisymm hTC (fun c hc => (h5 c hc).1)
   have hne : C.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [nonempty_iff_ne_empty]
     intro h
     rw [h] at hEq
     have h9 := hcov 0 (by omega)
@@ -485,10 +487,10 @@ theorem ord_local (n k : ℕ) (x : ℕ → ℕ) (C : Finset ℕ) (hcov : Cov n C
       N = ({c - 1, c + 1} : Finset ℕ).filter (fun v => v ≠ c ∧ v < n ∧ v ∉ C) := ⟨_, rfl⟩
   have hNmem : ∀ v, v ∈ N ↔ (v = c - 1 ∨ v = c + 1) ∧ v ≠ c ∧ v < n ∧ v ∉ C := by
     intro v
-    rw [hN, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+    rw [hN, mem_filter, mem_insert, mem_singleton]
   have hcovT : Cov n (C.erase c ∪ N) := by
     intro v hv
-    rw [Finset.mem_union, Finset.mem_union, Finset.mem_erase, Finset.mem_erase, hNmem, hNmem]
+    rw [mem_union, mem_union, mem_erase, mem_erase, hNmem, hNmem]
     rcases hcov v hv with h | h
     · by_cases hvc : v = c
       · by_cases h1 : v + 1 ∈ C
@@ -514,20 +516,20 @@ theorem ord_local (n k : ℕ) (x : ℕ → ℕ) (C : Finset ℕ) (hcov : Cov n C
         exact ⟨hvc, h⟩
   have h4 : k ≤ ∑ v ∈ C.erase c ∪ N, (x v + if v = c then 1 else 0) := weak_duality h2 hcovT
   have h5 : ∑ v ∈ C.erase c ∪ N, (x v + if v = c then 1 else 0) = ∑ v ∈ C.erase c ∪ N, x v := by
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro v hv
     have hvc : v ≠ c := by
-      rcases Finset.mem_union.mp hv with h | h
-      · exact (Finset.mem_erase.mp h).1
+      rcases mem_union.mp hv with h | h
+      · exact (mem_erase.mp h).1
       · exact ((hNmem v).mp h).2.1
     rw [if_neg hvc, Nat.add_zero]
   have h6 : ∑ v ∈ C.erase c ∪ N, x v ≤ ∑ v ∈ C.erase c, x v + ∑ v ∈ N, x v := by
-    have h := Finset.sum_union_inter (s₁ := C.erase c) (s₂ := N) (f := x)
+    have h := sum_union_inter (s₁ := C.erase c) (s₂ := N) (f := x)
     omega
   have h7 : ∑ v ∈ N, x v = (if (c - 1 ≠ c ∧ c - 1 < n ∧ c - 1 ∉ C) then x (c - 1) else 0) +
       (if (c + 1 ≠ c ∧ c + 1 < n ∧ c + 1 ∉ C) then x (c + 1) else 0) := by
-    rw [hN, Finset.sum_filter, Finset.sum_pair hne]
-  have h8 := Finset.add_sum_erase C x hc
+    rw [hN, sum_filter, sum_pair hne]
+  have h8 := add_sum_erase C x hc
   have h9 : (if (c - 1 ≠ c ∧ c - 1 < n ∧ c - 1 ∉ C) then x (c - 1) else 0) ≤
       (if 1 ≤ c ∧ c - 1 ∉ C then x (c - 1) else 0) := by
     by_cases hP : (c - 1 ≠ c ∧ c - 1 < n ∧ c - 1 ∉ C)
@@ -543,45 +545,45 @@ theorem ord_local (n k : ℕ) (x : ℕ → ℕ) (C : Finset ℕ) (hcov : Cov n C
 
 /-- Double counting: a vertex outside `C` is the left neighbour of at most one `c` and the right
 neighbour of at most one `c`. -/
-theorem ord_count (n : ℕ) (x : ℕ → ℕ) (C : Finset ℕ) (hC : C ⊆ Finset.range n) :
+theorem ord_count (n : ℕ) (x : ℕ → ℕ) (C : Finset ℕ) (hC : C ⊆ range n) :
     ∑ c ∈ C, ((if 1 ≤ c ∧ c - 1 ∉ C then x (c - 1) else 0) +
-      (if c + 1 < n ∧ c + 1 ∉ C then x (c + 1) else 0)) ≤ 2 * ∑ v ∈ Finset.range n \ C, x v := by
+      (if c + 1 < n ∧ c + 1 ∉ C then x (c + 1) else 0)) ≤ 2 * ∑ v ∈ range n \ C, x v := by
   have hA : ∑ c ∈ C, (if 1 ≤ c ∧ c - 1 ∉ C then x (c - 1) else 0) ≤
-      ∑ v ∈ Finset.range n \ C, x v := by
-    rw [← Finset.sum_filter]
+      ∑ v ∈ range n \ C, x v := by
+    rw [← sum_filter]
     have hinj : Set.InjOn (fun c => c - 1)
         ((C.filter (fun c => 1 ≤ c ∧ c - 1 ∉ C) : Finset ℕ) : Set ℕ) := by
       intro a ha b hb hab
-      have ha1 := (Finset.mem_filter.mp (Finset.mem_coe.mp ha)).2.1
-      have hb1 := (Finset.mem_filter.mp (Finset.mem_coe.mp hb)).2.1
+      have ha1 := (mem_filter.mp (mem_coe.mp ha)).2.1
+      have hb1 := (mem_filter.mp (mem_coe.mp hb)).2.1
       simp only at hab
       omega
     have h1 : ∑ v ∈ (C.filter (fun c => 1 ≤ c ∧ c - 1 ∉ C)).image (fun c => c - 1), x v =
-        ∑ c ∈ C.filter (fun c => 1 ≤ c ∧ c - 1 ∉ C), x (c - 1) := Finset.sum_image hinj
+        ∑ c ∈ C.filter (fun c => 1 ≤ c ∧ c - 1 ∉ C), x (c - 1) := sum_image hinj
     rw [← h1]
-    apply Finset.sum_le_sum_of_subset
+    apply sum_le_sum_of_subset
     intro v hv
-    obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp hv
-    obtain ⟨hcC, h2, h3⟩ := Finset.mem_filter.mp hc
-    have h4 := Finset.mem_range.mp (hC hcC)
-    exact Finset.mem_sdiff.mpr ⟨Finset.mem_range.mpr (by omega), h3⟩
+    obtain ⟨c, hc, rfl⟩ := mem_image.mp hv
+    obtain ⟨hcC, h2, h3⟩ := mem_filter.mp hc
+    have h4 := mem_range.mp (hC hcC)
+    exact mem_sdiff.mpr ⟨mem_range.mpr (by omega), h3⟩
   have hB : ∑ c ∈ C, (if c + 1 < n ∧ c + 1 ∉ C then x (c + 1) else 0) ≤
-      ∑ v ∈ Finset.range n \ C, x v := by
-    rw [← Finset.sum_filter]
+      ∑ v ∈ range n \ C, x v := by
+    rw [← sum_filter]
     have hinj : Set.InjOn (fun c => c + 1)
         ((C.filter (fun c => c + 1 < n ∧ c + 1 ∉ C) : Finset ℕ) : Set ℕ) := by
       intro a _ b _ hab
       simp only at hab
       omega
     have h1 : ∑ v ∈ (C.filter (fun c => c + 1 < n ∧ c + 1 ∉ C)).image (fun c => c + 1), x v =
-        ∑ c ∈ C.filter (fun c => c + 1 < n ∧ c + 1 ∉ C), x (c + 1) := Finset.sum_image hinj
+        ∑ c ∈ C.filter (fun c => c + 1 < n ∧ c + 1 ∉ C), x (c + 1) := sum_image hinj
     rw [← h1]
-    apply Finset.sum_le_sum_of_subset
+    apply sum_le_sum_of_subset
     intro v hv
-    obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp hv
-    obtain ⟨_, h2, h3⟩ := Finset.mem_filter.mp hc
-    exact Finset.mem_sdiff.mpr ⟨Finset.mem_range.mpr h2, h3⟩
-  rw [Finset.sum_add_distrib]
+    obtain ⟨c, hc, rfl⟩ := mem_image.mp hv
+    obtain ⟨_, h2, h3⟩ := mem_filter.mp hc
+    exact mem_sdiff.mpr ⟨mem_range.mpr h2, h3⟩
+  rw [sum_add_distrib]
   omega
 
 /-- A cover of the path has at least `n/2` vertices. -/
@@ -591,20 +593,20 @@ theorem cover_card {n : ℕ} {T : Finset ℕ} (hT : Cov n T) : n / 2 ≤ T.card 
 
 /-- Lower bound, ordinary power (combinatorial form). -/
 theorem ord_lower_comb (n k : ℕ) (x : ℕ → ℕ) (C : Finset ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2)
-    (hC : C ⊆ Finset.range n)
+    (hC : C ⊆ range n)
     (h2 : ∀ c ∈ C, Pack n k (fun v => x v + if v = c then 1 else 0))
     (h3 : ¬ Pack n k (fun v => x v + if v ∈ C then 0 else k)) :
-    3 * (k - 1) + n / 2 ≤ 2 * ∑ v ∈ Finset.range n, x v := by
+    3 * (k - 1) + n / 2 ≤ 2 * ∑ v ∈ range n, x v := by
   obtain ⟨hcov, hsum⟩ := ord_cover n k x C hk (by omega) h2 h3
   have h1 : ∑ c ∈ C, (x c + 1) ≤ ∑ c ∈ C, ((if 1 ≤ c ∧ c - 1 ∉ C then x (c - 1) else 0) +
       (if c + 1 < n ∧ c + 1 ∉ C then x (c + 1) else 0)) :=
-    Finset.sum_le_sum (fun c hc => ord_local n k x C hcov hsum hk c hc (h2 c hc))
+    sum_le_sum (fun c hc => ord_local n k x C hcov hsum hk c hc (h2 c hc))
   have h4 := ord_count n x C hC
   have h5 : ∑ c ∈ C, (x c + 1) = (k - 1) + C.card := by
-    rw [Finset.sum_add_distrib, hsum]
+    rw [sum_add_distrib, hsum]
     simp
   have h6 := cover_card hcov
-  have h7 := Finset.sum_sdiff (f := x) hC
+  have h7 := sum_sdiff (f := x) hC
   omega
 
 /-! ## The lower bound for the squarefree power -/
@@ -618,53 +620,53 @@ theorem ind_mono {S T : Finset ℕ} (h : S ⊆ T) (v : ℕ) : ind S v ≤ ind T 
 
 /-- Left-greedy matching of the induced subgraph on `F`: `Q` is the set of right ends of the matched
 pairs `(v-1, v)`, and every edge inside `F` has an end in `Q`. Induction with
-`Finset.induction_on_max`: when the new largest element `M` is added, put `M` into `Q` exactly when
+`induction_on_max`: when the new largest element `M` is added, put `M` into `Q` exactly when
 `1 ≤ M`, `M - 1 ∈ F` and `M - 1 ∉ Q`. -/
 theorem left_struct (F : Finset ℕ) :
     ∃ Q : Finset ℕ, Q ⊆ F ∧ (∀ v ∈ Q, 1 ≤ v ∧ v - 1 ∈ F ∧ v - 1 ∉ Q) ∧
       (∀ v, v ∈ F → v + 1 ∈ F → v ∈ Q ∨ v + 1 ∈ Q) := by
-  induction F using Finset.induction_on_max with
-  | empty => exact ⟨∅, Finset.empty_subset _, by simp, by simp⟩
+  induction F using induction_on_max with
+  | empty => exact ⟨∅, empty_subset _, by simp, by simp⟩
   | insert M F hM ih =>
     obtain ⟨Q, hQ, hm, hc⟩ := ih
     by_cases hcase : 1 ≤ M ∧ M - 1 ∈ F ∧ M - 1 ∉ Q
-    · refine ⟨insert M Q, Finset.insert_subset_insert M hQ, ?_, ?_⟩
+    · refine ⟨insert M Q, insert_subset_insert M hQ, ?_, ?_⟩
       · intro v hv
-        rcases Finset.mem_insert.mp hv with hvM | hvQ
+        rcases mem_insert.mp hv with hvM | hvQ
         · rw [hvM]
-          refine ⟨hcase.1, Finset.mem_insert_of_mem hcase.2.1, ?_⟩
+          refine ⟨hcase.1, mem_insert_of_mem hcase.2.1, ?_⟩
           intro h
-          rcases Finset.mem_insert.mp h with h | h
+          rcases mem_insert.mp h with h | h
           · omega
           · exact hcase.2.2 h
         · obtain ⟨h1, h2, h3⟩ := hm v hvQ
-          refine ⟨h1, Finset.mem_insert_of_mem h2, ?_⟩
+          refine ⟨h1, mem_insert_of_mem h2, ?_⟩
           intro h
-          rcases Finset.mem_insert.mp h with h | h
+          rcases mem_insert.mp h with h | h
           · have h4 := hM v (hQ hvQ)
             omega
           · exact h3 h
       · intro v hv hv1
-        rcases Finset.mem_insert.mp hv1 with h | h
+        rcases mem_insert.mp hv1 with h | h
         · right
           rw [h]
-          exact Finset.mem_insert_self _ _
-        · rcases Finset.mem_insert.mp hv with h' | h'
+          exact mem_insert_self _ _
+        · rcases mem_insert.mp hv with h' | h'
           · have h4 := hM (v + 1) h
             omega
           · rcases hc v h' h with h'' | h''
             · left
-              exact Finset.mem_insert_of_mem h''
+              exact mem_insert_of_mem h''
             · right
-              exact Finset.mem_insert_of_mem h''
-    · refine ⟨Q, hQ.trans (Finset.subset_insert M F), ?_, ?_⟩
+              exact mem_insert_of_mem h''
+    · refine ⟨Q, hQ.trans (subset_insert M F), ?_, ?_⟩
       · intro v hv
         obtain ⟨h1, h2, h3⟩ := hm v hv
-        exact ⟨h1, Finset.mem_insert_of_mem h2, h3⟩
+        exact ⟨h1, mem_insert_of_mem h2, h3⟩
       · intro v hv hv1
-        rcases Finset.mem_insert.mp hv1 with h | h
+        rcases mem_insert.mp hv1 with h | h
         · have hvF : v ∈ F := by
-            rcases Finset.mem_insert.mp hv with h' | h'
+            rcases mem_insert.mp hv with h' | h'
             · omega
             · exact h'
           left
@@ -673,59 +675,59 @@ theorem left_struct (F : Finset ℕ) :
           have h5 : M - 1 = v := by omega
           rw [h5]
           exact ⟨by omega, hvF, hvQ⟩
-        · rcases Finset.mem_insert.mp hv with h' | h'
+        · rcases mem_insert.mp hv with h' | h'
           · have h4 := hM (v + 1) h
             omega
           · exact hc v h' h
 
 /-- Mirror image of `left_struct` (matched pairs `(v, v+1)`, `Q` = left ends), by
-`Finset.induction_on_min`: when the new smallest element `m` is added, put `m` into `Q` exactly when
+`induction_on_min`: when the new smallest element `m` is added, put `m` into `Q` exactly when
 `m + 1 ∈ F` and `m + 1 ∉ Q`. -/
 theorem right_struct (F : Finset ℕ) :
     ∃ Q : Finset ℕ, Q ⊆ F ∧ (∀ v ∈ Q, v + 1 ∈ F ∧ v + 1 ∉ Q) ∧
       (∀ v, v ∈ F → v + 1 ∈ F → v ∈ Q ∨ v + 1 ∈ Q) := by
-  induction F using Finset.induction_on_min with
-  | empty => exact ⟨∅, Finset.empty_subset _, by simp, by simp⟩
+  induction F using induction_on_min with
+  | empty => exact ⟨∅, empty_subset _, by simp, by simp⟩
   | insert m F hmin ih =>
     obtain ⟨Q, hQ, hm, hc⟩ := ih
     by_cases hcase : m + 1 ∈ F ∧ m + 1 ∉ Q
-    · refine ⟨insert m Q, Finset.insert_subset_insert m hQ, ?_, ?_⟩
+    · refine ⟨insert m Q, insert_subset_insert m hQ, ?_, ?_⟩
       · intro v hv
-        rcases Finset.mem_insert.mp hv with hvm | hvQ
+        rcases mem_insert.mp hv with hvm | hvQ
         · rw [hvm]
-          refine ⟨Finset.mem_insert_of_mem hcase.1, ?_⟩
+          refine ⟨mem_insert_of_mem hcase.1, ?_⟩
           intro h
-          rcases Finset.mem_insert.mp h with h | h
+          rcases mem_insert.mp h with h | h
           · omega
           · exact hcase.2 h
         · obtain ⟨h2, h3⟩ := hm v hvQ
-          refine ⟨Finset.mem_insert_of_mem h2, ?_⟩
+          refine ⟨mem_insert_of_mem h2, ?_⟩
           intro h
-          rcases Finset.mem_insert.mp h with h | h
+          rcases mem_insert.mp h with h | h
           · have h4 := hmin v (hQ hvQ)
             omega
           · exact h3 h
       · intro v hv hv1
-        rcases Finset.mem_insert.mp hv with h | h
+        rcases mem_insert.mp hv with h | h
         · left
           rw [h]
-          exact Finset.mem_insert_self _ _
-        · rcases Finset.mem_insert.mp hv1 with h' | h'
+          exact mem_insert_self _ _
+        · rcases mem_insert.mp hv1 with h' | h'
           · have h4 := hmin v h
             omega
           · rcases hc v h h' with h'' | h''
             · left
-              exact Finset.mem_insert_of_mem h''
+              exact mem_insert_of_mem h''
             · right
-              exact Finset.mem_insert_of_mem h''
-    · refine ⟨Q, hQ.trans (Finset.subset_insert m F), ?_, ?_⟩
+              exact mem_insert_of_mem h''
+    · refine ⟨Q, hQ.trans (subset_insert m F), ?_, ?_⟩
       · intro v hv
         obtain ⟨h2, h3⟩ := hm v hv
-        exact ⟨Finset.mem_insert_of_mem h2, h3⟩
+        exact ⟨mem_insert_of_mem h2, h3⟩
       · intro v hv hv1
-        rcases Finset.mem_insert.mp hv with h | h
+        rcases mem_insert.mp hv with h | h
         · have hv1F : v + 1 ∈ F := by
-            rcases Finset.mem_insert.mp hv1 with h' | h'
+            rcases mem_insert.mp hv1 with h' | h'
             · omega
             · exact h'
           right
@@ -733,13 +735,13 @@ theorem right_struct (F : Finset ℕ) :
           apply hcase
           rw [← h]
           exact ⟨hv1F, hvQ⟩
-        · rcases Finset.mem_insert.mp hv1 with h' | h'
+        · rcases mem_insert.mp hv1 with h' | h'
           · have h4 := hmin v h
             omega
           · exact hc v h h'
 
 /-- The pairs `(v-1, v)`, `v ∈ Q`, are disjoint edges inside `F`: take `t = ind Q`. -/
-theorem pack_of_left (n : ℕ) (F Q : Finset ℕ) (hF : F ⊆ Finset.range n) (hQ : Q ⊆ F)
+theorem pack_of_left (n : ℕ) (F Q : Finset ℕ) (hF : F ⊆ range n) (hQ : Q ⊆ F)
     (hm : ∀ v ∈ Q, 1 ≤ v ∧ v - 1 ∈ F ∧ v - 1 ∉ Q) : Pack n Q.card (ind F) := by
   refine ⟨ind Q, ?_, ?_, ?_, ?_⟩
   · apply ind_of_not_mem
@@ -749,7 +751,7 @@ theorem pack_of_left (n : ℕ) (F Q : Finset ℕ) (hF : F ⊆ Finset.range n) (h
   · intro v hv
     apply ind_of_not_mem
     intro h
-    have h1 := Finset.mem_range.mp (hF (hQ h))
+    have h1 := mem_range.mp (hF (hQ h))
     omega
   · intro v
     by_cases h1 : v + 1 ∈ Q
@@ -762,12 +764,12 @@ theorem pack_of_left (n : ℕ) (F Q : Finset ℕ) (hF : F ⊆ Finset.range n) (h
       · rw [ind_of_not_mem h2]
         exact Nat.zero_le _
   · rw [sum_ind]
-    have h1 : Finset.range n ∩ Q = Q := Finset.inter_eq_right.mpr (hQ.trans hF)
+    have h1 : range n ∩ Q = Q := inter_eq_right.mpr (hQ.trans hF)
     rw [h1]
 
 /-- The pairs `(v, v+1)`, `v ∈ Q`, are disjoint edges inside `F`: take
 `t v = if 1 ≤ v ∧ v - 1 ∈ Q then 1 else 0`. -/
-theorem pack_of_right (n : ℕ) (F Q : Finset ℕ) (hF : F ⊆ Finset.range n) (hQ : Q ⊆ F)
+theorem pack_of_right (n : ℕ) (F Q : Finset ℕ) (hF : F ⊆ range n) (hQ : Q ⊆ F)
     (hm : ∀ v ∈ Q, v + 1 ∈ F ∧ v + 1 ∉ Q) : Pack n Q.card (ind F) := by
   refine ⟨fun v => if 1 ≤ v ∧ v - 1 ∈ Q then 1 else 0, ?_, ?_, ?_, ?_⟩
   · show (if 1 ≤ 0 ∧ 0 - 1 ∈ Q then 1 else 0) = 0
@@ -778,7 +780,7 @@ theorem pack_of_right (n : ℕ) (F Q : Finset ℕ) (hF : F ⊆ Finset.range n) (
     rintro ⟨h1, h2⟩
     have h3 := (hm (v - 1) h2).1
     rw [Nat.sub_add_cancel h1] at h3
-    have h4 := Finset.mem_range.mp (hF h3)
+    have h4 := mem_range.mp (hF h3)
     omega
   · intro v
     show (if 1 ≤ v ∧ v - 1 ∈ Q then 1 else 0) +
@@ -793,18 +795,18 @@ theorem pack_of_right (n : ℕ) (F Q : Finset ℕ) (hF : F ⊆ Finset.range n) (
       · rw [if_pos ⟨by omega, h2⟩, ind_of_mem (hQ h2)]
       · rw [if_neg (fun h => h2 h.2)]
         exact Nat.zero_le _
-  · show Q.card ≤ ∑ v ∈ Finset.range n, (if 1 ≤ v ∧ v - 1 ∈ Q then 1 else 0)
-    rw [← Finset.card_filter]
+  · show Q.card ≤ ∑ v ∈ range n, (if 1 ≤ v ∧ v - 1 ∈ Q then 1 else 0)
+    rw [← card_filter]
     have hinj : Set.InjOn (fun v => v + 1) (Q : Set ℕ) := by
       intro a _ b _ hab
       simp only at hab
       omega
-    rw [← Finset.card_image_of_injOn hinj]
-    apply Finset.card_le_card
+    rw [← card_image_of_injOn hinj]
+    apply card_le_card
     intro v hv
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hv
+    obtain ⟨u, hu, rfl⟩ := mem_image.mp hv
     have h1 := (hm u hu).1
-    rw [Finset.mem_filter]
+    rw [mem_filter]
     exact ⟨hF h1, by omega, by rw [Nat.add_sub_cancel]; exact hu⟩
 
 /-- `Q`, `{v - 1 | v ∈ Q}` and the set counted on the left are pairwise disjoint subsets of `F`. -/
@@ -813,24 +815,24 @@ theorem card_of_left (F Q : Finset ℕ) (hQ : Q ⊆ F)
     2 * Q.card + (F.filter (fun v => v ∉ Q ∧ v + 1 ∉ F)).card ≤ F.card := by
   have hinj : Set.InjOn (fun v => v - 1) (Q : Set ℕ) := by
     intro a ha b hb hab
-    have ha1 := (hm a (Finset.mem_coe.mp ha)).1
-    have hb1 := (hm b (Finset.mem_coe.mp hb)).1
+    have ha1 := (hm a (mem_coe.mp ha)).1
+    have hb1 := (hm b (mem_coe.mp hb)).1
     simp only at hab
     omega
-  have h1 : (Q.image (fun v => v - 1)).card = Q.card := Finset.card_image_of_injOn hinj
+  have h1 : (Q.image (fun v => v - 1)).card = Q.card := card_image_of_injOn hinj
   have hd1 : Disjoint Q (Q.image (fun v => v - 1)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro a ha ha'
-    obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp ha'
+    obtain ⟨b, hb, rfl⟩ := mem_image.mp ha'
     exact (hm b hb).2.2 ha
   have hd2 : Disjoint (Q ∪ Q.image (fun v => v - 1))
       (F.filter (fun v => v ∉ Q ∧ v + 1 ∉ F)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro a ha ha'
-    obtain ⟨_, haQ, haF⟩ := Finset.mem_filter.mp ha'
-    rcases Finset.mem_union.mp ha with h | h
+    obtain ⟨_, haQ, haF⟩ := mem_filter.mp ha'
+    rcases mem_union.mp ha with h | h
     · exact haQ h
-    · obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp h
+    · obtain ⟨b, hb, rfl⟩ := mem_image.mp h
       apply haF
       have hb1 := (hm b hb).1
       have h5 : b - 1 + 1 = b := by omega
@@ -838,14 +840,14 @@ theorem card_of_left (F Q : Finset ℕ) (hQ : Q ⊆ F)
       exact hQ hb
   have hsub : (Q ∪ Q.image (fun v => v - 1)) ∪ (F.filter (fun v => v ∉ Q ∧ v + 1 ∉ F)) ⊆ F := by
     intro a ha
-    rcases Finset.mem_union.mp ha with h | h
-    · rcases Finset.mem_union.mp h with h | h
+    rcases mem_union.mp ha with h | h
+    · rcases mem_union.mp h with h | h
       · exact hQ h
-      · obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp h
+      · obtain ⟨b, hb, rfl⟩ := mem_image.mp h
         exact (hm b hb).2.1
-    · exact (Finset.mem_filter.mp h).1
-  have h2 := Finset.card_le_card hsub
-  rw [Finset.card_union_of_disjoint hd2, Finset.card_union_of_disjoint hd1, h1] at h2
+    · exact (mem_filter.mp h).1
+  have h2 := card_le_card hsub
+  rw [card_union_of_disjoint hd2, card_union_of_disjoint hd1, h1] at h2
   omega
 
 /-- `Q`, `{v + 1 | v ∈ Q}` and the set counted on the left are pairwise disjoint subsets of `F`. -/
@@ -855,20 +857,20 @@ theorem card_of_right (F Q : Finset ℕ) (hQ : Q ⊆ F) (hm : ∀ v ∈ Q, v + 1
     intro a _ b _ hab
     simp only at hab
     omega
-  have h1 : (Q.image (fun v => v + 1)).card = Q.card := Finset.card_image_of_injOn hinj
+  have h1 : (Q.image (fun v => v + 1)).card = Q.card := card_image_of_injOn hinj
   have hd1 : Disjoint Q (Q.image (fun v => v + 1)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro a ha ha'
-    obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp ha'
+    obtain ⟨b, hb, rfl⟩ := mem_image.mp ha'
     exact (hm b hb).2 ha
   have hd2 : Disjoint (Q ∪ Q.image (fun v => v + 1))
       (F.filter (fun v => v ∉ Q ∧ (v = 0 ∨ v - 1 ∉ F))) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro a ha ha'
-    obtain ⟨_, haQ, haF⟩ := Finset.mem_filter.mp ha'
-    rcases Finset.mem_union.mp ha with h | h
+    obtain ⟨_, haQ, haF⟩ := mem_filter.mp ha'
+    rcases mem_union.mp ha with h | h
     · exact haQ h
-    · obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp h
+    · obtain ⟨b, hb, rfl⟩ := mem_image.mp h
       rcases haF with h6 | h6
       · omega
       · apply h6
@@ -877,22 +879,22 @@ theorem card_of_right (F Q : Finset ℕ) (hQ : Q ⊆ F) (hm : ∀ v ∈ Q, v + 1
   have hsub : (Q ∪ Q.image (fun v => v + 1)) ∪
       (F.filter (fun v => v ∉ Q ∧ (v = 0 ∨ v - 1 ∉ F))) ⊆ F := by
     intro a ha
-    rcases Finset.mem_union.mp ha with h | h
-    · rcases Finset.mem_union.mp h with h | h
+    rcases mem_union.mp ha with h | h
+    · rcases mem_union.mp h with h | h
       · exact hQ h
-      · obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp h
+      · obtain ⟨b, hb, rfl⟩ := mem_image.mp h
         exact (hm b hb).1
-    · exact (Finset.mem_filter.mp h).1
-  have h2 := Finset.card_le_card hsub
-  rw [Finset.card_union_of_disjoint hd2, Finset.card_union_of_disjoint hd1, h1] at h2
+    · exact (mem_filter.mp h).1
+  have h2 := card_le_card hsub
+  rw [card_union_of_disjoint hd2, card_union_of_disjoint hd1, h1] at h2
   omega
 
 /-- If every edge inside `F` has an end in `Q`, then the complement of `F` together with `Q` is a
 cover. -/
 theorem cov_of_struct (n : ℕ) (F Q : Finset ℕ)
-    (hc : ∀ v, v ∈ F → v + 1 ∈ F → v ∈ Q ∨ v + 1 ∈ Q) : Cov n ((Finset.range n \ F) ∪ Q) := by
+    (hc : ∀ v, v ∈ F → v + 1 ∈ F → v ∈ Q ∨ v + 1 ∈ Q) : Cov n ((range n \ F) ∪ Q) := by
   intro v hv
-  simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_range]
+  simp only [mem_union, mem_sdiff, mem_range]
   by_cases h1 : v ∈ F
   · by_cases h2 : v + 1 ∈ F
     · rcases hc v h1 h2 with h | h
@@ -910,20 +912,20 @@ theorem pack_insert_split (n k : ℕ) (F : Finset ℕ) (c : ℕ) (hc : c ∉ F)
     (c + 1 ∈ F ∧ Pack n (k - 1) (ind (F.erase (c + 1)))) := by
   obtain ⟨t, ht0, htn, htc, hts⟩ := h1
   have hcc := htc c
-  rw [ind_of_mem (Finset.mem_insert_self c F)] at hcc
+  rw [ind_of_mem (mem_insert_self c F)] at hcc
   have hne : ∀ v, v ≠ c → ind (insert c F) v = ind F v := by
     intro v hv
     by_cases h : v ∈ F
-    · rw [ind_of_mem h, ind_of_mem (Finset.mem_insert_of_mem h)]
+    · rw [ind_of_mem h, ind_of_mem (mem_insert_of_mem h)]
     · have h' : v ∉ insert c F := by
-        rw [Finset.mem_insert, not_or]
+        rw [mem_insert, not_or]
         exact ⟨hv, h⟩
       rw [ind_of_not_mem h, ind_of_not_mem h']
   have her : ∀ u v, v ≠ u → ind (F.erase u) v = ind F v := by
     intro u v hv
     by_cases h : v ∈ F
-    · rw [ind_of_mem h, ind_of_mem (Finset.mem_erase.mpr ⟨hv, h⟩)]
-    · rw [ind_of_not_mem h, ind_of_not_mem (fun h' => h (Finset.mem_of_mem_erase h'))]
+    · rw [ind_of_mem h, ind_of_mem (mem_erase.mpr ⟨hv, h⟩)]
+    · rw [ind_of_not_mem h, ind_of_not_mem (fun h' => h (mem_of_mem_erase h'))]
   by_cases hA : t c = 0 ∧ t (c + 1) = 0
   · exfalso
     apply h0
@@ -966,11 +968,11 @@ theorem pack_insert_split (n k : ℕ) (F : Finset ℕ) (c : ℕ) (hc : c ∉ F)
             exact Nat.zero_le _
           · rw [if_neg (by omega), her (c + 1) v hv1, ← hne v hv2]
             exact htc v
-      · have h7 : ∑ v ∈ Finset.range n, t v =
-            t (c + 1) + ∑ v ∈ Finset.range n \ {c + 1}, t v := by
-          rw [Finset.sdiff_singleton_eq_erase,
-            Finset.add_sum_erase _ _ (Finset.mem_range.mpr hcn)]
-        rw [Finset.sum_update_of_mem (Finset.mem_range.mpr hcn)]
+      · have h7 : ∑ v ∈ range n, t v =
+            t (c + 1) + ∑ v ∈ range n \ {c + 1}, t v := by
+          rw [sdiff_singleton_eq_erase,
+            add_sum_erase _ _ (mem_range.mpr hcn)]
+        rw [sum_update_of_mem (mem_range.mpr hcn)]
         omega
     · left
       have h2 : t c = 1 := by omega
@@ -1011,36 +1013,36 @@ theorem pack_insert_split (n k : ℕ) (F : Finset ℕ) (c : ℕ) (hc : c ∉ F)
             exact Nat.zero_le _
           · rw [if_neg hv2, her (c - 1) v (by omega), ← hne v hv1]
             exact htc v
-      · have h7 : ∑ v ∈ Finset.range n, t v = t c + ∑ v ∈ Finset.range n \ {c}, t v := by
-          rw [Finset.sdiff_singleton_eq_erase,
-            Finset.add_sum_erase _ _ (Finset.mem_range.mpr hcn)]
-        rw [Finset.sum_update_of_mem (Finset.mem_range.mpr hcn)]
+      · have h7 : ∑ v ∈ range n, t v = t c + ∑ v ∈ range n \ {c}, t v := by
+          rw [sdiff_singleton_eq_erase,
+            add_sum_erase _ _ (mem_range.mpr hcn)]
+        rw [sum_update_of_mem (mem_range.mpr hcn)]
         omega
 
 /-- `strong_duality` for `ind (range n \ C)` gives a cover `T` with `|T \ C| ≤ k-1`, and
 `n/2 ≤ |T| ≤ |C| + |T \ C|` by `cover_card`. -/
 theorem sqf_card_C (n k : ℕ) (C : Finset ℕ)
-    (h3 : ¬ Pack n k (ind (Finset.range n \ C))) : n / 2 ≤ C.card + (k - 1) := by
-  obtain ⟨T, hT, hcov, hp⟩ := strong_duality n (ind (Finset.range n \ C))
+    (h3 : ¬ Pack n k (ind (range n \ C))) : n / 2 ≤ C.card + (k - 1) := by
+  obtain ⟨T, hT, hcov, hp⟩ := strong_duality n (ind (range n \ C))
   rw [sum_ind] at hp
-  have h1 : (T ∩ (Finset.range n \ C)).card < k := by
+  have h1 : (T ∩ (range n \ C)).card < k := by
     by_contra h
     exact h3 (pack_anti (by omega) hp)
   have h2 := cover_card hcov
-  have h4 : T.card ≤ C.card + (T ∩ (Finset.range n \ C)).card := by
-    have h5 : T ⊆ C ∪ (T ∩ (Finset.range n \ C)) := by
+  have h4 : T.card ≤ C.card + (T ∩ (range n \ C)).card := by
+    have h5 : T ⊆ C ∪ (T ∩ (range n \ C)) := by
       intro v hv
       by_cases hvC : v ∈ C
-      · exact Finset.mem_union_left _ hvC
-      · exact Finset.mem_union_right _
-          (Finset.mem_inter.mpr ⟨hv, Finset.mem_sdiff.mpr ⟨hT hv, hvC⟩⟩)
-    exact (Finset.card_le_card h5).trans (Finset.card_union_le _ _)
+      · exact mem_union_left _ hvC
+      · exact mem_union_right _
+          (mem_inter.mpr ⟨hv, mem_sdiff.mpr ⟨hT hv, hvC⟩⟩)
+    exact (card_le_card h5).trans (card_union_le _ _)
   omega
 
 /-- `|Q| < k` since `F` has no `k`-packing; `weak_duality` for `F ∪ {c}` and the cover
 `(range n \ F) ∪ Q`, which meets `F ∪ {c}` in `Q ∪ {c}`, gives `k ≤ |Q| + 1`. -/
-theorem sqf_Q_card (n k : ℕ) (F Q : Finset ℕ) (hF : F ⊆ Finset.range n) (hQ : Q ⊆ F)
-    (hcov : Cov n ((Finset.range n \ F) ∪ Q)) (hp : Pack n Q.card (ind F))
+theorem sqf_Q_card (n k : ℕ) (F Q : Finset ℕ) (hF : F ⊆ range n) (hQ : Q ⊆ F)
+    (hcov : Cov n ((range n \ F) ∪ Q)) (hp : Pack n Q.card (ind F))
     (h0 : ¬ Pack n k (ind F)) (c : ℕ) (hc : c < n) (hcF : c ∉ F)
     (h2 : Pack n k (ind (insert c F))) : Q.card + 1 = k := by
   have h1 : Q.card < k := by
@@ -1048,36 +1050,36 @@ theorem sqf_Q_card (n k : ℕ) (F Q : Finset ℕ) (hF : F ⊆ Finset.range n) (h
     exact h0 (pack_anti (by omega) hp)
   have h4 := weak_duality h2 hcov
   rw [sum_ind] at h4
-  have h5 : ((Finset.range n \ F) ∪ Q) ∩ insert c F ⊆ insert c Q := by
+  have h5 : ((range n \ F) ∪ Q) ∩ insert c F ⊆ insert c Q := by
     intro v hv
-    rw [Finset.mem_inter, Finset.mem_union, Finset.mem_sdiff, Finset.mem_insert] at hv
-    rw [Finset.mem_insert]
+    rw [mem_inter, mem_union, mem_sdiff, mem_insert] at hv
+    rw [mem_insert]
     rcases hv with ⟨h6 | h6, h7 | h7⟩
     · exact Or.inl h7
     · exact absurd h7 h6.2
     · exact Or.inr h6
     · exact Or.inr h6
-  have h6 := (Finset.card_le_card h5).trans (Finset.card_insert_le c Q)
+  have h6 := (card_le_card h5).trans (card_insert_le c Q)
   omega
 
 /-- `weak_duality` for `F \ {u}` and the cover `(range n \ F) ∪ Q`, which meets `F \ {u}` in
 `Q \ {u}`: if `u ∈ Q` this has only `k - 2` elements. -/
 theorem sqf_not_in_Q (n k : ℕ) (F Q : Finset ℕ) (hQ : Q ⊆ F)
-    (hcov : Cov n ((Finset.range n \ F) ∪ Q)) (hcard : Q.card + 1 = k) (u : ℕ)
+    (hcov : Cov n ((range n \ F) ∪ Q)) (hcard : Q.card + 1 = k) (u : ℕ)
     (hu : Pack n (k - 1) (ind (F.erase u))) : u ∉ Q := by
   intro huQ
   have h4 := weak_duality hu hcov
   rw [sum_ind] at h4
-  have h5 : ((Finset.range n \ F) ∪ Q) ∩ F.erase u ⊆ Q.erase u := by
+  have h5 : ((range n \ F) ∪ Q) ∩ F.erase u ⊆ Q.erase u := by
     intro v hv
-    rw [Finset.mem_inter, Finset.mem_union, Finset.mem_sdiff, Finset.mem_erase] at hv
-    rw [Finset.mem_erase]
+    rw [mem_inter, mem_union, mem_sdiff, mem_erase] at hv
+    rw [mem_erase]
     rcases hv with ⟨h6 | h6, h7, h8⟩
     · exact absurd h8 h6.2
     · exact ⟨h7, h6⟩
-  have h6 := Finset.card_le_card h5
-  rw [Finset.card_erase_of_mem huQ] at h6
-  have h7 : 0 < Q.card := Finset.card_pos.mpr ⟨u, huQ⟩
+  have h6 := card_le_card h5
+  rw [card_erase_of_mem huQ] at h6
+  have h7 : 0 < Q.card := card_pos.mpr ⟨u, huQ⟩
   omega
 
 /-- The heart of the squarefree bound. Take `QL` from `left_struct F` and `QR` from `right_struct F`.
@@ -1085,14 +1087,14 @@ Both have `k-1` elements (`sqf_Q_card`). For `c ∈ C`, `pack_insert_split` and 
 `c - 1 ∈ XL` or `c + 1 ∈ XR`, where `XL = {v ∈ F | v ∉ QL ∧ v + 1 ∉ F}` and
 `XR = {v ∈ F | v ∉ QR ∧ (v = 0 ∨ v - 1 ∉ F)}`. Hence `|C| ≤ |XL| + |XR|`, and
 `2(k-1) + |XL| ≤ |F|`, `2(k-1) + |XR| ≤ |F|` by `card_of_left`, `card_of_right`. -/
-theorem sqf_core (n k : ℕ) (F C : Finset ℕ) (hk : 1 ≤ k) (hF : F ⊆ Finset.range n)
-    (hC : C ⊆ Finset.range n) (hne : C.Nonempty) (hdisj : ∀ c ∈ C, c ∉ F)
+theorem sqf_core (n k : ℕ) (F C : Finset ℕ) (hk : 1 ≤ k) (hF : F ⊆ range n)
+    (hC : C ⊆ range n) (hne : C.Nonempty) (hdisj : ∀ c ∈ C, c ∉ F)
     (h0 : ¬ Pack n k (ind F)) (h2 : ∀ c ∈ C, Pack n k (ind (insert c F))) :
     C.card + 4 * (k - 1) ≤ 2 * F.card := by
   obtain ⟨QL, hQL, hmL, hcL⟩ := left_struct F
   obtain ⟨QR, hQR, hmR, hcR⟩ := right_struct F
   obtain ⟨c0, hc0⟩ := hne
-  have hc0n : c0 < n := Finset.mem_range.mp (hC hc0)
+  have hc0n : c0 < n := mem_range.mp (hC hc0)
   have hcovL := cov_of_struct n F QL hcL
   have hcovR := cov_of_struct n F QR hcR
   have hcardL := sqf_Q_card n k F QL hF hQL hcovL (pack_of_left n F QL hF hQL hmL) h0 c0 hc0n
@@ -1105,43 +1107,43 @@ theorem sqf_core (n k : ℕ) (F C : Finset ℕ) (hk : 1 ≤ k) (hF : F ⊆ Finse
       (F.filter (fun v => v ∉ QR ∧ (v = 0 ∨ v - 1 ∉ F))).image (fun v => v - 1) := by
     intro c hc
     rcases pack_insert_split n k F c (hdisj c hc) (h2 c hc) h0 with ⟨hc1, hcF, hp⟩ | ⟨hcF, hp⟩
-    · apply Finset.mem_union_left
-      rw [Finset.mem_image]
-      refine ⟨c - 1, Finset.mem_filter.mpr
+    · apply mem_union_left
+      rw [mem_image]
+      refine ⟨c - 1, mem_filter.mpr
         ⟨hcF, sqf_not_in_Q n k F QL hQL hcovL hcardL (c - 1) hp, ?_⟩, Nat.sub_add_cancel hc1⟩
       rw [Nat.sub_add_cancel hc1]
       exact hdisj c hc
-    · apply Finset.mem_union_right
-      rw [Finset.mem_image]
-      refine ⟨c + 1, Finset.mem_filter.mpr
+    · apply mem_union_right
+      rw [mem_image]
+      refine ⟨c + 1, mem_filter.mpr
         ⟨hcF, sqf_not_in_Q n k F QR hQR hcovR hcardR (c + 1) hp, Or.inr ?_⟩, by omega⟩
       rw [Nat.add_sub_cancel]
       exact hdisj c hc
-  have h4 := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-  have h5 := Finset.card_image_le (s := F.filter (fun v => v ∉ QL ∧ v + 1 ∉ F))
+  have h4 := (card_le_card hsub).trans (card_union_le _ _)
+  have h5 := card_image_le (s := F.filter (fun v => v ∉ QL ∧ v + 1 ∉ F))
     (f := fun v => v + 1)
-  have h6 := Finset.card_image_le (s := F.filter (fun v => v ∉ QR ∧ (v = 0 ∨ v - 1 ∉ F)))
+  have h6 := card_image_le (s := F.filter (fun v => v ∉ QR ∧ (v = 0 ∨ v - 1 ∉ F)))
     (f := fun v => v - 1)
   omega
 
 /-- Lower bound, squarefree power, in terms of the support `F`. -/
 theorem sqf_lower_set (n k : ℕ) (F C : Finset ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2)
-    (hF : F ⊆ Finset.range n) (hC : C ⊆ Finset.range n)
+    (hF : F ⊆ range n) (hC : C ⊆ range n)
     (h2 : ∀ c ∈ C, Pack n k (ind (insert c F)))
-    (h3 : ¬ Pack n k (ind (F ∪ (Finset.range n \ C)))) :
+    (h3 : ¬ Pack n k (ind (F ∪ (range n \ C)))) :
     3 * (k - 1) + n / 2 ≤ 2 * F.card := by
   have h0 : ¬ Pack n k (ind F) := fun h =>
-    h3 (pack_mono (fun v _ => ind_mono Finset.subset_union_left v) h)
+    h3 (pack_mono (fun v _ => ind_mono subset_union_left v) h)
   have hdisj : ∀ c ∈ C, c ∉ F := by
     intro c hc hcF
     apply h0
     have h := h2 c hc
-    rwa [Finset.insert_eq_of_mem hcF] at h
-  have h3' : ¬ Pack n k (ind (Finset.range n \ C)) := fun h =>
-    h3 (pack_mono (fun v _ => ind_mono Finset.subset_union_right v) h)
+    rwa [insert_eq_of_mem hcF] at h
+  have h3' : ¬ Pack n k (ind (range n \ C)) := fun h =>
+    h3 (pack_mono (fun v _ => ind_mono subset_union_right v) h)
   have hcard := sqf_card_C n k C h3'
   have hne : C.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [nonempty_iff_ne_empty]
     intro h
     rw [h] at hcard
     simp at hcard
@@ -1151,52 +1153,52 @@ theorem sqf_lower_set (n k : ℕ) (F C : Finset ℕ) (hk : 1 ≤ k) (hkn : k ≤
 
 /-- Lower bound, squarefree power (combinatorial form). -/
 theorem sqf_lower_comb (n k : ℕ) (x : ℕ → ℕ) (C : Finset ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2)
-    (hC : C ⊆ Finset.range n)
+    (hC : C ⊆ range n)
     (h2 : ∀ c ∈ C, Pack n k (fun v => min 1 (x v + if v = c then 1 else 0)))
     (h3 : ¬ Pack n k (fun v => min 1 (x v + if v ∈ C then 0 else 1))) :
-    3 * (k - 1) + n / 2 ≤ 2 * ∑ v ∈ Finset.range n, x v := by
-  have hF : (Finset.range n).filter (fun v => x v ≠ 0) ⊆ Finset.range n := Finset.filter_subset _ _
-  have hcardF : ((Finset.range n).filter (fun v => x v ≠ 0)).card ≤ ∑ v ∈ Finset.range n, x v := by
-    rw [Finset.card_eq_sum_ones, Finset.sum_filter]
-    apply Finset.sum_le_sum
+    3 * (k - 1) + n / 2 ≤ 2 * ∑ v ∈ range n, x v := by
+  have hF : (range n).filter (fun v => x v ≠ 0) ⊆ range n := filter_subset _ _
+  have hcardF : ((range n).filter (fun v => x v ≠ 0)).card ≤ ∑ v ∈ range n, x v := by
+    rw [card_eq_sum_ones, sum_filter]
+    apply sum_le_sum
     intro v _
     split_ifs <;> omega
-  have h2' : ∀ c ∈ C, Pack n k (ind (insert c ((Finset.range n).filter (fun v => x v ≠ 0)))) := by
+  have h2' : ∀ c ∈ C, Pack n k (ind (insert c ((range n).filter (fun v => x v ≠ 0)))) := by
     intro c hc
     refine pack_mono (fun v hv => ?_) (h2 c hc)
     show min 1 (x v + if v = c then 1 else 0) ≤
-      ind (insert c ((Finset.range n).filter (fun v => x v ≠ 0))) v
-    have hvin : v ∈ insert c ((Finset.range n).filter (fun v => x v ≠ 0)) ∨ (v ≠ c ∧ x v = 0) := by
+      ind (insert c ((range n).filter (fun v => x v ≠ 0))) v
+    have hvin : v ∈ insert c ((range n).filter (fun v => x v ≠ 0)) ∨ (v ≠ c ∧ x v = 0) := by
       by_cases hvc : v = c
       · left
         rw [hvc]
-        exact Finset.mem_insert_self c _
+        exact mem_insert_self c _
       · by_cases hx : x v = 0
         · right
           exact ⟨hvc, hx⟩
         · left
-          exact Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hv, hx⟩)
+          exact mem_insert_of_mem (mem_filter.mpr ⟨mem_range.mpr hv, hx⟩)
     rcases hvin with h | ⟨h1, h4⟩
     · unfold ind
       rw [if_pos h]
       exact min_le_left _ _
     · rw [if_neg h1, h4]
       simp
-  have h3' : ¬ Pack n k (ind ((Finset.range n).filter (fun v => x v ≠ 0) ∪ (Finset.range n \ C))) := by
+  have h3' : ¬ Pack n k (ind ((range n).filter (fun v => x v ≠ 0) ∪ (range n \ C))) := by
     intro h
     apply h3
     refine pack_mono (fun v hv => ?_) h
-    show ind ((Finset.range n).filter (fun v => x v ≠ 0) ∪ (Finset.range n \ C)) v ≤
+    show ind ((range n).filter (fun v => x v ≠ 0) ∪ (range n \ C)) v ≤
       min 1 (x v + if v ∈ C then 0 else 1)
     unfold ind
-    by_cases h1 : v ∈ (Finset.range n).filter (fun v => x v ≠ 0) ∪ (Finset.range n \ C)
+    by_cases h1 : v ∈ (range n).filter (fun v => x v ≠ 0) ∪ (range n \ C)
     · rw [if_pos h1]
       by_cases h4 : v ∈ C
       · rw [if_pos h4]
         have h5 : x v ≠ 0 := by
-          rcases Finset.mem_union.mp h1 with h | h
-          · exact (Finset.mem_filter.mp h).2
-          · exact absurd h4 (Finset.mem_sdiff.mp h).2
+          rcases mem_union.mp h1 with h | h
+          · exact (mem_filter.mp h).2
+          · exact absurd h4 (mem_sdiff.mp h).2
         omega
       · rw [if_neg h4]
         omega
@@ -1211,11 +1213,11 @@ theorem sqf_lower_comb (n k : ℕ) (x : ℕ → ℕ) (C : Finset ℕ) (hk : 1 �
 one positive `t j` by one (induction on the excess). -/
 theorem pack_exact {n k : ℕ} {x : ℕ → ℕ} (h : Pack n k x) :
     ∃ t : ℕ → ℕ, t 0 = 0 ∧ (∀ v, n ≤ v → t v = 0) ∧ (∀ v, t v + t (v + 1) ≤ x v) ∧
-      ∑ v ∈ Finset.range n, t v = k := by
+      ∑ v ∈ range n, t v = k := by
   have key : ∀ e : ℕ, ∀ t : ℕ → ℕ, t 0 = 0 → (∀ v, n ≤ v → t v = 0) →
-      (∀ v, t v + t (v + 1) ≤ x v) → ∑ v ∈ Finset.range n, t v = k + e →
+      (∀ v, t v + t (v + 1) ≤ x v) → ∑ v ∈ range n, t v = k + e →
       ∃ t' : ℕ → ℕ, t' 0 = 0 ∧ (∀ v, n ≤ v → t' v = 0) ∧ (∀ v, t' v + t' (v + 1) ≤ x v) ∧
-        ∑ v ∈ Finset.range n, t' v = k := by
+        ∑ v ∈ range n, t' v = k := by
     intro e
     induction e with
     | zero =>
@@ -1223,9 +1225,9 @@ theorem pack_exact {n k : ℕ} {x : ℕ → ℕ} (h : Pack n k x) :
       exact ⟨t, h0, hn, hc, hs⟩
     | succ e ih =>
       intro t h0 hn hc hs
-      have hpos : ∑ v ∈ Finset.range n, t v ≠ 0 := by omega
-      obtain ⟨j, hj, htj⟩ := Finset.exists_ne_zero_of_sum_ne_zero hpos
-      have hjn := Finset.mem_range.mp hj
+      have hpos : ∑ v ∈ range n, t v ≠ 0 := by omega
+      obtain ⟨j, hj, htj⟩ := exists_ne_zero_of_sum_ne_zero hpos
+      have hjn := mem_range.mp hj
       have hj0 : j ≠ 0 := by
         intro hj0
         rw [hj0] at htj
@@ -1248,12 +1250,12 @@ theorem pack_exact {n k : ℕ} {x : ℕ → ℕ} (h : Pack n k x) :
         have h2 := hle v
         have h3 := hle (v + 1)
         omega
-      · have h3 : ∑ v ∈ Finset.range n, t v = t j + ∑ v ∈ Finset.range n \ {j}, t v := by
-          rw [Finset.sdiff_singleton_eq_erase, Finset.add_sum_erase _ _ hj]
-        rw [Finset.sum_update_of_mem hj]
+      · have h3 : ∑ v ∈ range n, t v = t j + ∑ v ∈ range n \ {j}, t v := by
+          rw [sdiff_singleton_eq_erase, add_sum_erase _ _ hj]
+        rw [sum_update_of_mem hj]
         omega
   obtain ⟨t, h0, hn, hc, hs⟩ := h
-  exact key (∑ v ∈ Finset.range n, t v - k) t h0 hn hc (by omega)
+  exact key (∑ v ∈ range n, t v - k) t h0 hn hc (by omega)
 
 /-- Raising one value of `t` by one, written with an if-then-else. -/
 theorem upd_add (t : ℕ → ℕ) (j v : ℕ) :
@@ -1276,14 +1278,14 @@ sum of `k` edges. Induction on `k` with `pow_succ` and `Ideal.span_mul_span'`: a
 `monomial s 1 * (X i * X j)` with `i + 1 = j` has exponent `s + e_i + e_j` (add 1 to `t j`), and
 conversely an element of `EK n (k+1)` has some `t j > 0` (`1 ≤ j < n`); lower it by one. -/
 theorem pathIdeal_pow_eq {K : Type*} [Field K] (n k : ℕ) :
-    pathIdeal K n ^ k = Ideal.span ((fun s => MvPolynomial.monomial s (1 : K)) '' EK n k) := by
+    pathIdeal K n ^ k = Ideal.span ((fun s => monomial s (1 : K)) '' EK n k) := by
   induction k with
   | zero =>
     rw [pow_zero, Ideal.one_eq_top]
     symm
     rw [Ideal.eq_top_iff_one]
     apply Ideal.subset_span
-    refine ⟨0, ⟨fun _ => 0, rfl, fun _ _ => rfl, Finset.sum_const_zero, fun v => ?_⟩, rfl⟩
+    refine ⟨0, ⟨fun _ => 0, rfl, fun _ _ => rfl, sum_const_zero, fun v => ?_⟩, rfl⟩
     show vec 0 v = 0 + 0
     unfold vec
     split_ifs <;> rfl
@@ -1296,21 +1298,21 @@ theorem pathIdeal_pow_eq {K : Type*} [Field K] (n k : ℕ) :
       intro f hf
       obtain ⟨a, ⟨s, ⟨t, h0, hn, hs, hv⟩, rfl⟩, b, ⟨i, j, hij, rfl⟩, rfl⟩ := Set.mem_mul.mp hf
       have hjn := j.isLt
-      have hmon : (MvPolynomial.monomial s (1 : K)) * (MvPolynomial.X i * MvPolynomial.X j) =
-          MvPolynomial.monomial (s + Finsupp.single i 1 + Finsupp.single j 1) (1 : K) := by
-        rw [MvPolynomial.monomial_add_single, MvPolynomial.monomial_add_single, pow_one, pow_one,
+      have hmon : (monomial s (1 : K)) * (X i * X j) =
+          monomial (s + Finsupp.single i 1 + Finsupp.single j 1) (1 : K) := by
+        rw [monomial_add_single, monomial_add_single, pow_one, pow_one,
           mul_assoc]
-      show (MvPolynomial.monomial s (1 : K)) * (MvPolynomial.X i * MvPolynomial.X j) ∈ _
+      show (monomial s (1 : K)) * (X i * X j) ∈ _
       rw [hmon]
       apply Ideal.subset_span
       refine ⟨_, ⟨Function.update t j.val (t j.val + 1), ?_, ?_, ?_, ?_⟩, rfl⟩
       · rw [upd_add, h0, if_neg (by omega)]
       · intro v hv'
         rw [upd_add, hn v hv', if_neg (by omega)]
-      · have hj : j.val ∈ Finset.range n := Finset.mem_range.mpr hjn
-        have h3 : ∑ v ∈ Finset.range n, t v = t j.val + ∑ v ∈ Finset.range n \ {j.val}, t v := by
-          rw [Finset.sdiff_singleton_eq_erase, Finset.add_sum_erase _ _ hj]
-        rw [Finset.sum_update_of_mem hj]
+      · have hj : j.val ∈ range n := mem_range.mpr hjn
+        have h3 : ∑ v ∈ range n, t v = t j.val + ∑ v ∈ range n \ {j.val}, t v := by
+          rw [sdiff_singleton_eq_erase, add_sum_erase _ _ hj]
+        rw [sum_update_of_mem hj]
         omega
       · intro v
         rw [vec_add, vec_add, vec_single, vec_single, hv v, upd_add, upd_add]
@@ -1318,9 +1320,9 @@ theorem pathIdeal_pow_eq {K : Type*} [Field K] (n k : ℕ) :
     · rw [Ideal.span_le]
       intro f hf
       obtain ⟨s', ⟨t, h0, hn, hs, hv⟩, rfl⟩ := hf
-      have hpos : ∑ v ∈ Finset.range n, t v ≠ 0 := by omega
-      obtain ⟨j, hj, htj⟩ := Finset.exists_ne_zero_of_sum_ne_zero hpos
-      have hjn := Finset.mem_range.mp hj
+      have hpos : ∑ v ∈ range n, t v ≠ 0 := by omega
+      obtain ⟨j, hj, htj⟩ := exists_ne_zero_of_sum_ne_zero hpos
+      have hjn := mem_range.mp hj
       have hj0 : j ≠ 0 := by
         intro hj0
         rw [hj0] at htj
@@ -1333,9 +1335,9 @@ theorem pathIdeal_pow_eq {K : Type*} [Field K] (n k : ℕ) :
         · intro v hv'
           rw [upd_sub, hn v hv']
           exact Nat.zero_sub _
-        · have h3 : ∑ v ∈ Finset.range n, t v = t j + ∑ v ∈ Finset.range n \ {j}, t v := by
-            rw [Finset.sdiff_singleton_eq_erase, Finset.add_sum_erase _ _ hj]
-          rw [Finset.sum_update_of_mem hj]
+        · have h3 : ∑ v ∈ range n, t v = t j + ∑ v ∈ range n \ {j}, t v := by
+            rw [sdiff_singleton_eq_erase, add_sum_erase _ _ hj]
+          rw [sum_update_of_mem hj]
           omega
         · intro v
           rw [vec_fs]
@@ -1359,8 +1361,8 @@ theorem pathIdeal_pow_eq {K : Type*} [Field K] (n k : ℕ) :
           rw [h]
           exact htj
         split_ifs <;> omega
-      show MvPolynomial.monomial s' (1 : K) ∈ _
-      rw [hsplit, MvPolynomial.monomial_add_single, MvPolynomial.monomial_add_single, pow_one,
+      show monomial s' (1 : K) ∈ _
+      rw [hsplit, monomial_add_single, monomial_add_single, pow_one,
         pow_one, mul_assoc]
       exact Ideal.subset_span (Set.mul_mem_mul ⟨_, hmem, rfl⟩ ⟨⟨j - 1, by omega⟩, ⟨j, hjn⟩, by
         show j - 1 + 1 = j
@@ -1391,14 +1393,14 @@ theorem exists_EK_le_iff (n k : ℕ) (m : Fin n →₀ ℕ) :
 /-- Membership in the ordinary power, monomial by monomial. -/
 theorem mem_pow_iff {K : Type*} [Field K] (n k : ℕ) (f : MvPolynomial (Fin n) K) :
     f ∈ pathIdeal K n ^ k ↔ ∀ m ∈ f.support, Pack n k (vec m) := by
-  rw [pathIdeal_pow_eq, MvPolynomial.mem_ideal_span_monomial_image]
+  rw [pathIdeal_pow_eq, mem_ideal_span_monomial_image]
   simp only [exists_EK_le_iff]
 
 /-- The squarefree part is spanned by the squarefree monomials of the power: unfold `squarefreePart`
 and use `mem_pow_iff` for `monomial a 1`, whose support is `{a}`. -/
 theorem sqf_eq {K : Type*} [Field K] (n k : ℕ) :
     squarefreePart (pathIdeal K n ^ k) =
-      Ideal.span ((fun s => MvPolynomial.monomial s (1 : K)) ''
+      Ideal.span ((fun s => monomial s (1 : K)) ''
         {a : Fin n →₀ ℕ | (∀ i, a i ≤ 1) ∧ Pack n k (vec a)}) := by
   unfold squarefreePart
   congr 1
@@ -1443,13 +1445,13 @@ theorem exists_sqf_le_iff (n k : ℕ) (m : Fin n →₀ ℕ) :
 theorem mem_sqf_iff {K : Type*} [Field K] (n k : ℕ) (f : MvPolynomial (Fin n) K) :
     f ∈ squarefreePart (pathIdeal K n ^ k) ↔
       ∀ m ∈ f.support, Pack n k (fun v => min 1 (vec m v)) := by
-  rw [sqf_eq, MvPolynomial.mem_ideal_span_monomial_image]
+  rw [sqf_eq, mem_ideal_span_monomial_image]
   simp only [exists_sqf_le_iff]
 
 /-- For a monomial ideal with membership predicate `M`: `M a` says `x^a ∈ I`. -/
 theorem mono_iff {K : Type*} [Field K] {n : ℕ} (I : Ideal (MvPolynomial (Fin n) K))
     (M : (Fin n →₀ ℕ) → Prop) (hI : ∀ f : MvPolynomial (Fin n) K, f ∈ I ↔ ∀ m ∈ f.support, M m)
-    (a : Fin n →₀ ℕ) : M a ↔ MvPolynomial.monomial a (1 : K) ∈ I := by
+    (a : Fin n →₀ ℕ) : M a ↔ monomial a (1 : K) ∈ I := by
   rw [hI]
   simp
 
@@ -1458,46 +1460,46 @@ theorem mono_up {K : Type*} [Field K] {n : ℕ} (I : Ideal (MvPolynomial (Fin n)
     (M : (Fin n →₀ ℕ) → Prop) (hI : ∀ f : MvPolynomial (Fin n) K, f ∈ I ↔ ∀ m ∈ f.support, M m)
     (a c : Fin n →₀ ℕ) (h : M a) : M (a + c) := by
   rw [mono_iff I M hI] at h ⊢
-  have h1 : MvPolynomial.monomial (a + c) (1 : K) =
-      MvPolynomial.monomial a 1 * MvPolynomial.monomial c 1 := by
-    rw [MvPolynomial.monomial_mul, one_mul]
+  have h1 : monomial (a + c) (1 : K) =
+      monomial a 1 * monomial c 1 := by
+    rw [monomial_mul, one_mul]
   rw [h1]
   exact I.mul_mem_right _ h
 
 /-- The ideal generated by the variables in `C` is prime, and its elements are the polynomials all
-of whose monomials contain a variable of `C` (`MvPolynomial.mem_ideal_span_X_image`). -/
+of whose monomials contain a variable of `C` (`mem_ideal_span_X_image`). -/
 theorem exists_prime_vars {K : Type*} [Field K] {n : ℕ} (C : Finset (Fin n)) :
     ∃ P : Ideal (MvPolynomial (Fin n) K), P.IsPrime ∧
       ∀ g : MvPolynomial (Fin n) K, g ∈ P ↔ ∀ m ∈ g.support, ∃ c ∈ C, m c ≠ 0 := by
   classical
   have hsub : ∀ g : MvPolynomial (Fin n) K,
-      g - MvPolynomial.aeval (fun i => if i ∈ C then (0 : MvPolynomial (Fin n) K)
-        else MvPolynomial.X i) g ∈
-        Ideal.span ((MvPolynomial.X '' (C : Set (Fin n))) : Set (MvPolynomial (Fin n) K)) := by
+      g - aeval (fun i => if i ∈ C then (0 : MvPolynomial (Fin n) K)
+        else X i) g ∈
+        Ideal.span ((X '' (C : Set (Fin n))) : Set (MvPolynomial (Fin n) K)) := by
     intro g
-    induction g using MvPolynomial.induction_on with
+    induction g using induction_on with
     | C a => simp
     | add p q hp hq =>
       rw [map_add]
-      have h1 : p + q - (MvPolynomial.aeval (fun i => if i ∈ C then (0 : MvPolynomial (Fin n) K)
-          else MvPolynomial.X i) p + MvPolynomial.aeval (fun i => if i ∈ C then
-          (0 : MvPolynomial (Fin n) K) else MvPolynomial.X i) q) =
-          (p - MvPolynomial.aeval (fun i => if i ∈ C then (0 : MvPolynomial (Fin n) K)
-          else MvPolynomial.X i) p) + (q - MvPolynomial.aeval (fun i => if i ∈ C then
-          (0 : MvPolynomial (Fin n) K) else MvPolynomial.X i) q) := by ring
+      have h1 : p + q - (aeval (fun i => if i ∈ C then (0 : MvPolynomial (Fin n) K)
+          else X i) p + aeval (fun i => if i ∈ C then
+          (0 : MvPolynomial (Fin n) K) else X i) q) =
+          (p - aeval (fun i => if i ∈ C then (0 : MvPolynomial (Fin n) K)
+          else X i) p) + (q - aeval (fun i => if i ∈ C then
+          (0 : MvPolynomial (Fin n) K) else X i) q) := by ring
       rw [h1]
       exact Ideal.add_mem _ hp hq
     | mul_X p i hp =>
-      rw [map_mul, MvPolynomial.aeval_X]
+      rw [map_mul, aeval_X]
       by_cases hi : i ∈ C
       · rw [if_pos hi, mul_zero, sub_zero]
         exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, hi, rfl⟩)
       · rw [if_neg hi, ← sub_mul]
         exact Ideal.mul_mem_right _ _ hp
-  have hker : RingHom.ker (MvPolynomial.aeval (fun i => if i ∈ C then
-      (0 : MvPolynomial (Fin n) K) else MvPolynomial.X i) :
+  have hker : RingHom.ker (aeval (fun i => if i ∈ C then
+      (0 : MvPolynomial (Fin n) K) else X i) :
         MvPolynomial (Fin n) K →ₐ[K] MvPolynomial (Fin n) K) =
-      Ideal.span ((MvPolynomial.X '' (C : Set (Fin n))) : Set (MvPolynomial (Fin n) K)) := by
+      Ideal.span ((X '' (C : Set (Fin n))) : Set (MvPolynomial (Fin n) K)) := by
     apply le_antisymm
     · intro g hg
       have h1 := hsub g
@@ -1505,31 +1507,31 @@ theorem exists_prime_vars {K : Type*} [Field K] {n : ℕ} (C : Finset (Fin n)) :
       rwa [hg, sub_zero] at h1
     · rw [Ideal.span_le]
       rintro _ ⟨i, hi, rfl⟩
-      rw [SetLike.mem_coe, RingHom.mem_ker, MvPolynomial.aeval_X, if_pos (Finset.mem_coe.mp hi)]
-  refine ⟨Ideal.span ((MvPolynomial.X '' (C : Set (Fin n))) : Set (MvPolynomial (Fin n) K)), ?_, ?_⟩
+      rw [SetLike.mem_coe, RingHom.mem_ker, aeval_X, if_pos (mem_coe.mp hi)]
+  refine ⟨Ideal.span ((X '' (C : Set (Fin n))) : Set (MvPolynomial (Fin n) K)), ?_, ?_⟩
   · rw [← hker]
     exact RingHom.ker_isPrime _
   · intro g
-    rw [MvPolynomial.mem_ideal_span_X_image]
-    simp only [Finset.mem_coe]
+    rw [mem_ideal_span_X_image]
+    simp only [mem_coe]
 
 /-- The support of `g * x^b` is the support of `g` shifted by `b`. -/
 theorem mul_monomial_mem_iff {K : Type*} [Field K] {n : ℕ} (I : Ideal (MvPolynomial (Fin n) K))
     (M : (Fin n →₀ ℕ) → Prop) (hI : ∀ f : MvPolynomial (Fin n) K, f ∈ I ↔ ∀ m ∈ f.support, M m)
     (b : Fin n →₀ ℕ) (g : MvPolynomial (Fin n) K) :
-    g * MvPolynomial.monomial b (1 : K) ∈ I ↔ ∀ m ∈ g.support, M (b + m) := by
+    g * monomial b (1 : K) ∈ I ↔ ∀ m ∈ g.support, M (b + m) := by
   rw [hI]
   constructor
   · intro h m hm
     apply h
-    rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_mul_monomial', if_pos le_self_add,
+    rw [mem_support_iff, coeff_mul_monomial', if_pos le_self_add,
       add_tsub_cancel_left, mul_one]
-    exact MvPolynomial.mem_support_iff.mp hm
+    exact mem_support_iff.mp hm
   · intro h m hm
-    rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_mul_monomial'] at hm
+    rw [mem_support_iff, coeff_mul_monomial'] at hm
     by_cases hle : b ≤ m
     · rw [if_pos hle, mul_one] at hm
-      have h2 := h (m - b) (MvPolynomial.mem_support_iff.mpr hm)
+      have h2 := h (m - b) (mem_support_iff.mpr hm)
       rwa [add_tsub_cancel_of_le hle] at h2
     · rw [if_neg hle] at hm
       exact absurd rfl hm
@@ -1544,8 +1546,8 @@ theorem witness_upper {K : Type*} [Field K] {n : ℕ} (I : Ideal (MvPolynomial (
     (h3 : ∀ g : Fin n →₀ ℕ, (∀ c ∈ C, g c = 0) → ¬ M (b + g)) :
     (∑ i, b i) ∈ witnessDegrees I := by
   obtain ⟨P, hP, hPmem⟩ := exists_prime_vars (K := K) C
-  refine ⟨hpos, MvPolynomial.monomial b 1, ?_, P, hP, fun g => ?_⟩
-  · exact MvPolynomial.isHomogeneous_monomial _ (Finsupp.degree_eq_sum b)
+  refine ⟨hpos, monomial b 1, ?_, P, hP, fun g => ?_⟩
+  · exact isHomogeneous_monomial _ (Finsupp.degree_eq_sum b)
   · rw [hPmem, mul_monomial_mem_iff I M hI b g]
     constructor
     · intro h m hm
@@ -1569,24 +1571,24 @@ theorem witness_upper {K : Type*} [Field K] {n : ℕ} (I : Ideal (MvPolynomial (
 (`monomial G 1 = ∏ X i ^ G i`, `Ideal.IsPrime.prod_mem_iff`, `Ideal.IsPrime.mem_of_pow_mem`;
 the empty product `1` is not in a prime ideal). -/
 theorem prime_monomial_mem {K : Type*} [Field K] {n : ℕ} (P : Ideal (MvPolynomial (Fin n) K))
-    (hP : P.IsPrime) (G : Fin n →₀ ℕ) (hG : MvPolynomial.monomial G (1 : K) ∈ P) :
-    ∃ i, G i ≠ 0 ∧ (MvPolynomial.X i : MvPolynomial (Fin n) K) ∈ P := by
-  rw [MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod] at hG
+    (hP : P.IsPrime) (G : Fin n →₀ ℕ) (hG : monomial G (1 : K) ∈ P) :
+    ∃ i, G i ≠ 0 ∧ (X i : MvPolynomial (Fin n) K) ∈ P := by
+  rw [monomial_eq, map_one, one_mul, Finsupp.prod] at hG
   have := hP
   rw [Ideal.IsPrime.prod_mem_iff] at hG
   obtain ⟨i, hi, hmem⟩ := hG
   exact ⟨i, Finsupp.mem_support_iff.mp hi, hP.mem_of_pow_mem _ hmem⟩
 
 /-- If `x_c * f ∈ I` then every monomial of `f`, multiplied by `x_c`, lies in `I`
-(`MvPolynomial.support_X_mul` or `MvPolynomial.coeff_X_mul`). -/
+(`support_X_mul` or `coeff_X_mul`). -/
 theorem X_mul_mem_imp {K : Type*} [Field K] {n : ℕ} (I : Ideal (MvPolynomial (Fin n) K))
     (M : (Fin n →₀ ℕ) → Prop) (hI : ∀ f : MvPolynomial (Fin n) K, f ∈ I ↔ ∀ m ∈ f.support, M m)
-    (c : Fin n) (f : MvPolynomial (Fin n) K) (h : MvPolynomial.X c * f ∈ I) :
+    (c : Fin n) (f : MvPolynomial (Fin n) K) (h : X c * f ∈ I) :
     ∀ m ∈ f.support, M (m + Finsupp.single c 1) := by
   intro m hm
   rw [hI] at h
   apply h
-  rw [MvPolynomial.support_X_mul, Finset.mem_map]
+  rw [support_X_mul, mem_map]
   exact ⟨m, hm, by simp [add_comm]⟩
 
 /-- If every monomial of `f`, multiplied by `x^G`, lies in `I`, then `x^G * f ∈ I`
@@ -1594,13 +1596,13 @@ theorem X_mul_mem_imp {K : Type*} [Field K] {n : ℕ} (I : Ideal (MvPolynomial (
 theorem monomial_mul_mem {K : Type*} [Field K] {n : ℕ} (I : Ideal (MvPolynomial (Fin n) K))
     (M : (Fin n →₀ ℕ) → Prop) (hI : ∀ f : MvPolynomial (Fin n) K, f ∈ I ↔ ∀ m ∈ f.support, M m)
     (G : Fin n →₀ ℕ) (f : MvPolynomial (Fin n) K) (h : ∀ m ∈ f.support, M (m + G)) :
-    MvPolynomial.monomial G (1 : K) * f ∈ I := by
+    monomial G (1 : K) * f ∈ I := by
   rw [hI]
   intro m hm
-  rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_monomial_mul'] at hm
+  rw [mem_support_iff, coeff_monomial_mul'] at hm
   by_cases hle : G ≤ m
   · rw [if_pos hle, one_mul] at hm
-    have h2 := h (m - G) (MvPolynomial.mem_support_iff.mpr hm)
+    have h2 := h (m - G) (mem_support_iff.mpr hm)
     rwa [tsub_add_cancel_of_le hle] at h2
   · rw [if_neg hle] at hm
     exact absurd rfl hm
@@ -1609,7 +1611,7 @@ theorem monomial_mul_mem {K : Type*} [Field K] {n : ℕ} (I : Ideal (MvPolynomia
 (`Finsupp.degree_eq_weight_one`, `Finsupp.degree_eq_sum`). -/
 theorem homog_degree {K : Type*} [Field K] {n : ℕ} (f : MvPolynomial (Fin n) K) (d : ℕ)
     (hf : f.IsHomogeneous d) (m : Fin n →₀ ℕ) (hm : m ∈ f.support) : ∑ i, m i = d := by
-  have h1 := hf (MvPolynomial.mem_support_iff.mp hm)
+  have h1 := hf (mem_support_iff.mp hm)
   have h2 : Finsupp.degree m = d := by
     rw [Finsupp.degree_eq_weight_one]
     exact h1
@@ -1631,43 +1633,43 @@ theorem witness_lower {K : Type*} [Field K] {n : ℕ} (I : Ideal (MvPolynomial (
   classical
   obtain ⟨_, f, hf, P, hP, hPf⟩ := hd
   have hex : ∃ b ∈ f.support, ∀ g : Fin n →₀ ℕ,
-      (∀ c, (MvPolynomial.X c : MvPolynomial (Fin n) K) ∈ P → g c = 0) → ¬ M (b + g) := by
+      (∀ c, (X c : MvPolynomial (Fin n) K) ∈ P → g c = 0) → ¬ M (b + g) := by
     by_contra hcon
     have hcon' : ∀ b ∈ f.support, ∃ g : Fin n →₀ ℕ,
-        (∀ c, (MvPolynomial.X c : MvPolynomial (Fin n) K) ∈ P → g c = 0) ∧ M (b + g) := by
+        (∀ c, (X c : MvPolynomial (Fin n) K) ∈ P → g c = 0) ∧ M (b + g) := by
       intro b hb
       by_contra h
       exact hcon ⟨b, hb, fun g hg hM => h ⟨g, hg, hM⟩⟩
     choose gf hgf using hcon'
-    have hGmem : MvPolynomial.monomial (∑ b ∈ f.support.attach, gf b.1 b.2) (1 : K) * f ∈ I := by
+    have hGmem : monomial (∑ b ∈ f.support.attach, gf b.1 b.2) (1 : K) * f ∈ I := by
       apply monomial_mul_mem I M hI
       intro m hm
       have h1 : gf m hm ≤ ∑ b ∈ f.support.attach, gf b.1 b.2 :=
-        Finset.single_le_sum (f := fun b : {x // x ∈ f.support} => gf b.1 b.2)
-          (fun _ _ => zero_le) (Finset.mem_attach _ ⟨m, hm⟩)
+        single_le_sum (f := fun b : {x // x ∈ f.support} => gf b.1 b.2)
+          (fun _ _ => zero_le) (mem_attach _ ⟨m, hm⟩)
       have h2 : m + ∑ b ∈ f.support.attach, gf b.1 b.2 =
           (m + gf m hm) + ((∑ b ∈ f.support.attach, gf b.1 b.2) - gf m hm) := by
         rw [add_assoc, add_tsub_cancel_of_le h1]
       rw [h2]
       exact mono_up I M hI _ _ (hgf m hm).2
-    have hGP : MvPolynomial.monomial (∑ b ∈ f.support.attach, gf b.1 b.2) (1 : K) ∈ P :=
+    have hGP : monomial (∑ b ∈ f.support.attach, gf b.1 b.2) (1 : K) ∈ P :=
       (hPf _).mpr hGmem
     obtain ⟨i, hi, hXi⟩ := prime_monomial_mem P hP _ hGP
     apply hi
     rw [Finsupp.finsetSum_apply]
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro b _
     exact (hgf b.1 b.2).1 i hXi
   obtain ⟨b, hb, hb3⟩ := hex
-  refine ⟨b, Finset.univ.filter (fun c : Fin n =>
-    (MvPolynomial.X c : MvPolynomial (Fin n) K) ∈ P), homog_degree f d hf b hb, ?_, ?_⟩
+  refine ⟨b, univ.filter (fun c : Fin n =>
+    (X c : MvPolynomial (Fin n) K) ∈ P), homog_degree f d hf b hb, ?_, ?_⟩
   · intro c hc
-    have hXc : (MvPolynomial.X c : MvPolynomial (Fin n) K) ∈ P := (Finset.mem_filter.mp hc).2
+    have hXc : (X c : MvPolynomial (Fin n) K) ∈ P := (mem_filter.mp hc).2
     exact X_mul_mem_imp I M hI c f ((hPf _).mp hXc) b hb
   · intro g hg
     apply hb3 g
     intro c hXc
-    exact hg c (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hXc⟩)
+    exact hg c (mem_filter.mpr ⟨mem_univ _, hXc⟩)
 
 /-- The extremal support has `Ubd n k` elements: the block has `2k-1`, and beyond the block there are
 `(n/2 - k)/2` vertices `v` with `(v+2) % 4 = (2*(n/2)) % 4` (none when `wa n k = 0`). -/
@@ -1677,10 +1679,10 @@ theorem wF_card (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) : (wF n k).card =
     split_ifs with h
     · exact Or.inr ⟨rfl, h⟩
     · exact Or.inl ⟨rfl, by omega⟩
-  have hset : wF n k = (Finset.range (2 * k - 1)).image (fun j => wa n k + j) ∪
-      (Finset.range ((n / 2 - k) / 2)).image (fun j => 2 * (n / 2) - 2 - 4 * j) := by
+  have hset : wF n k = (range (2 * k - 1)).image (fun j => wa n k + j) ∪
+      (range ((n / 2 - k) / 2)).image (fun j => 2 * (n / 2) - 2 - 4 * j) := by
     ext v
-    simp only [wF, Finset.mem_filter, Finset.mem_range, Finset.mem_union, Finset.mem_image]
+    simp only [wF, mem_filter, mem_range, mem_union, mem_image]
     constructor
     · rintro ⟨hv, h | h⟩
       · left
@@ -1695,23 +1697,23 @@ theorem wF_card (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) : (wF n k).card =
     simp only at h
     omega
   have hinj2 : Set.InjOn (fun j : ℕ => 2 * (n / 2) - 2 - 4 * j)
-      ((Finset.range ((n / 2 - k) / 2) : Finset ℕ) : Set ℕ) := by
+      ((range ((n / 2 - k) / 2) : Finset ℕ) : Set ℕ) := by
     intro a ha' b hb' h
-    have h1 := Finset.mem_range.mp (Finset.mem_coe.mp ha')
-    have h2 := Finset.mem_range.mp (Finset.mem_coe.mp hb')
+    have h1 := mem_range.mp (mem_coe.mp ha')
+    have h2 := mem_range.mp (mem_coe.mp hb')
     simp only at h
     omega
-  have hdisj : Disjoint ((Finset.range (2 * k - 1)).image (fun j => wa n k + j))
-      ((Finset.range ((n / 2 - k) / 2)).image (fun j => 2 * (n / 2) - 2 - 4 * j)) := by
-    rw [Finset.disjoint_left]
+  have hdisj : Disjoint ((range (2 * k - 1)).image (fun j => wa n k + j))
+      ((range ((n / 2 - k) / 2)).image (fun j => 2 * (n / 2) - 2 - 4 * j)) := by
+    rw [disjoint_left]
     intro v hv1 hv2
-    obtain ⟨j1, hj1, rfl⟩ := Finset.mem_image.mp hv1
-    obtain ⟨j2, hj2, h⟩ := Finset.mem_image.mp hv2
-    have h1 := Finset.mem_range.mp hj1
-    have h2 := Finset.mem_range.mp hj2
+    obtain ⟨j1, hj1, rfl⟩ := mem_image.mp hv1
+    obtain ⟨j2, hj2, h⟩ := mem_image.mp hv2
+    have h1 := mem_range.mp hj1
+    have h2 := mem_range.mp hj2
     omega
-  rw [hset, Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injective _ hinj1,
-    Finset.card_image_of_injOn hinj2, Finset.card_range, Finset.card_range]
+  rw [hset, card_union_of_disjoint hdisj, card_image_of_injective _ hinj1,
+    card_image_of_injOn hinj2, card_range, card_range]
   unfold Ubd
   omega
 
@@ -1724,9 +1726,9 @@ theorem wF_odd_card (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) :
     · exact Or.inr ⟨rfl, h⟩
     · exact Or.inl rfl
   have hset : (wF n k).filter (fun v => v % 2 = 1) =
-      (Finset.range (k - 1)).image (fun j => wa n k + 1 + 2 * j) := by
+      (range (k - 1)).image (fun j => wa n k + 1 + 2 * j) := by
     ext v
-    simp only [wF, Finset.mem_filter, Finset.mem_range, Finset.mem_image]
+    simp only [wF, mem_filter, mem_range, mem_image]
     constructor
     · rintro ⟨⟨hv, h⟩, hodd⟩
       refine ⟨(v - wa n k - 1) / 2, ?_, ?_⟩ <;> omega
@@ -1736,14 +1738,14 @@ theorem wF_odd_card (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) :
     intro a b h
     simp only at h
     omega
-  rw [hset, Finset.card_image_of_injective _ hinj, Finset.card_range]
+  rw [hset, card_image_of_injective _ hinj, card_range]
 
 /-- Doubling an odd vertex `c` next to or inside the block creates a `k`-packing.
 With `a = wa n k` (so `a = 0` or `a = 2`, and `a = 2` forces `2k + 2 ≤ n`), take
 `t v = if (v % 2 = 1 ∧ a + 1 ≤ v ∧ v ≤ c) ∨ (v % 2 = 0 ∧ c + 1 ≤ v ∧ v + 2 ≤ a + 2 * k) then 1 else 0`.
 The sum is at least `k` because `j ↦ if a + 1 + 2 * j ≤ c then a + 1 + 2 * j else a + 2 * j` maps
-`range k` injectively into the set where `t = 1` (`Finset.card_filter`, `Finset.card_le_card`,
-`Finset.card_image_of_injective`). The constraint is a finite case check: unfold `ind`, `wF`,
+`range k` injectively into the set where `t = 1` (`card_filter`, `card_le_card`,
+`card_image_of_injective`). The constraint is a finite case check: unfold `ind`, `wF`,
 simp the memberships, `split_ifs`, `omega`. -/
 theorem wit_ord_pack_near (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) (c : ℕ) (hc : c < n)
     (hodd : c % 2 = 1) (hnear : c + 1 ≤ wa n k + 2 * k) :
@@ -1757,7 +1759,7 @@ theorem wit_ord_pack_near (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) (c : �
       (wa n k + 2 * k ≤ v ∧ (v + 2) % 4 = (2 * (n / 2)) % 4))) then 1 else 0 := by
     intro v
     unfold ind wF
-    simp only [Finset.mem_filter, Finset.mem_range]
+    simp only [mem_filter, mem_range]
   refine ⟨fun v => if (v % 2 = 1 ∧ wa n k + 1 ≤ v ∧ v ≤ c) ∨
       (v % 2 = 0 ∧ c + 1 ≤ v ∧ v + 2 ≤ wa n k + 2 * k) then 1 else 0, ?_, ?_, ?_, ?_⟩
   · show (if (0 % 2 = 1 ∧ wa n k + 1 ≤ 0 ∧ 0 ≤ c) ∨
@@ -1775,24 +1777,24 @@ theorem wit_ord_pack_near (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) (c : �
       ind (wF n k) v + if v = c then 1 else 0
     rw [hind v]
     split_ifs <;> omega
-  · show k ≤ ∑ v ∈ Finset.range n, (if (v % 2 = 1 ∧ wa n k + 1 ≤ v ∧ v ≤ c) ∨
+  · show k ≤ ∑ v ∈ range n, (if (v % 2 = 1 ∧ wa n k + 1 ≤ v ∧ v ≤ c) ∨
       (v % 2 = 0 ∧ c + 1 ≤ v ∧ v + 2 ≤ wa n k + 2 * k) then 1 else 0)
-    rw [← Finset.card_filter]
+    rw [← card_filter]
     have hinj : Function.Injective (fun j : ℕ =>
         if wa n k + 1 + 2 * j ≤ c then wa n k + 1 + 2 * j else wa n k + 2 * j) := by
       intro i j h
       simp only at h
       split_ifs at h <;> omega
-    calc k = (Finset.range k).card := (Finset.card_range k).symm
-      _ = ((Finset.range k).image (fun j : ℕ =>
+    calc k = (range k).card := (card_range k).symm
+      _ = ((range k).image (fun j : ℕ =>
           if wa n k + 1 + 2 * j ≤ c then wa n k + 1 + 2 * j else wa n k + 2 * j)).card :=
-        (Finset.card_image_of_injective _ hinj).symm
+        (card_image_of_injective _ hinj).symm
       _ ≤ _ := by
-        apply Finset.card_le_card
+        apply card_le_card
         intro v hv
-        obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hv
-        have hj' := Finset.mem_range.mp hj
-        simp only [Finset.mem_filter, Finset.mem_range]
+        obtain ⟨j, hj, rfl⟩ := mem_image.mp hv
+        have hj' := mem_range.mp hj
+        simp only [mem_filter, mem_range]
         split_ifs with h <;> omega
 
 /-- Doubling an odd vertex `c` beyond the block creates a `k`-packing: `k - 1` edges inside the
@@ -1815,7 +1817,7 @@ theorem wit_ord_pack_far (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) (c : ℕ
   have hmem : ∀ u, u < n →
       (2 ≤ u ∧ u ≤ 2 * k) ∨ (2 * k + 2 ≤ u ∧ (u + 2) % 4 = (2 * (n / 2)) % 4) → u ∈ wF n k := by
     intro u hu h
-    simp only [wF, Finset.mem_filter, Finset.mem_range, ha2]
+    simp only [wF, mem_filter, mem_range, ha2]
     refine ⟨hu, h.imp (fun h1 => ⟨h1.1, by omega⟩) (fun h1 => ⟨by omega, h1.2⟩)⟩
   have hxb : ∀ u, 2 ≤ u → u ≤ 2 * k → 1 ≤ ind (wF n k) u + if u = c then 1 else 0 := by
     intro u h1 h2
@@ -1866,24 +1868,24 @@ theorem wit_ord_pack_far (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) (c : ℕ
           exact he4
       · rw [if_neg h2]
         exact Nat.zero_le _
-  · show k ≤ ∑ v ∈ Finset.range n, (if (v % 2 = 1 ∧ 3 ≤ v ∧ v + 1 ≤ 2 * k) ∨ v = e then 1 else 0)
-    rw [← Finset.card_filter]
+  · show k ≤ ∑ v ∈ range n, (if (v % 2 = 1 ∧ 3 ≤ v ∧ v + 1 ≤ 2 * k) ∨ v = e then 1 else 0)
+    rw [← card_filter]
     have hinj : Set.InjOn (fun j : ℕ => if j + 1 < k then 3 + 2 * j else e)
-        ((Finset.range k : Finset ℕ) : Set ℕ) := by
+        ((range k : Finset ℕ) : Set ℕ) := by
       intro i hi j hj hij
-      have h1 := Finset.mem_range.mp (Finset.mem_coe.mp hi)
-      have h2 := Finset.mem_range.mp (Finset.mem_coe.mp hj)
+      have h1 := mem_range.mp (mem_coe.mp hi)
+      have h2 := mem_range.mp (mem_coe.mp hj)
       simp only at hij
       split_ifs at hij <;> omega
-    have hcard : ((Finset.range k).image (fun j : ℕ => if j + 1 < k then 3 + 2 * j else e)).card
+    have hcard : ((range k).image (fun j : ℕ => if j + 1 < k then 3 + 2 * j else e)).card
         = k := by
-      rw [Finset.card_image_of_injOn hinj, Finset.card_range]
+      rw [card_image_of_injOn hinj, card_range]
     rw [← hcard]
-    apply Finset.card_le_card
+    apply card_le_card
     intro v hv
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hv
-    have hj' := Finset.mem_range.mp hj
-    simp only [Finset.mem_filter, Finset.mem_range]
+    obtain ⟨j, hj, rfl⟩ := mem_image.mp hv
+    have hj' := mem_range.mp hj
+    simp only [mem_filter, mem_range]
     split_ifs with h <;> omega
 
 /-- Doubling any odd vertex `c` creates a `k`-packing. -/
@@ -1900,27 +1902,27 @@ theorem wit_ord_pack (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) (c : ℕ) (h
 
 /-! ## Assembly -/
 
-theorem cov_odd (n : ℕ) : Cov n ((Finset.range n).filter (fun v => v % 2 = 1)) := by
+theorem cov_odd (n : ℕ) : Cov n ((range n).filter (fun v => v % 2 = 1)) := by
   intro v hv
-  simp only [Finset.mem_filter, Finset.mem_range]
+  simp only [mem_filter, mem_range]
   omega
 
 theorem wC_not_mem_wF (n k c : ℕ) (hc : c ∈ wC n k) : c ∉ wF n k := by
-  simp only [wC, wF, Finset.mem_filter, Finset.mem_range] at hc ⊢
+  simp only [wC, wF, mem_filter, mem_range] at hc ⊢
   omega
 
 theorem wC_lt (n k c : ℕ) (hc : c ∈ wC n k) : c < n := by
-  simp only [wC, Finset.mem_filter, Finset.mem_range] at hc
+  simp only [wC, mem_filter, mem_range] at hc
   exact hc.1
 
 theorem wC_odd (n k c : ℕ) (hc : c ∈ wC n k) : c % 2 = 1 := by
-  simp only [wC, Finset.mem_filter, Finset.mem_range] at hc
+  simp only [wC, mem_filter, mem_range] at hc
   exact hc.2.1
 
 theorem odd_inter_wF (n k : ℕ) :
-    (Finset.range n).filter (fun v => v % 2 = 1) ∩ wF n k = (wF n k).filter (fun v => v % 2 = 1) := by
+    (range n).filter (fun v => v % 2 = 1) ∩ wF n k = (wF n k).filter (fun v => v % 2 = 1) := by
   ext v
-  simp only [wF, Finset.mem_inter, Finset.mem_filter, Finset.mem_range]
+  simp only [wF, mem_inter, mem_filter, mem_range]
   tauto
 
 /-- No packing of size `k` when the odd vertices carry the weights of the extremal monomial. -/
@@ -1928,10 +1930,10 @@ theorem wit_ord_no (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) (y : ℕ → �
     (hy : ∀ c, c < n → c % 2 = 1 → y c = ind (wF n k) c) : ¬ Pack n k y := by
   intro h
   have h1 := weak_duality h (cov_odd n)
-  have h2 : ∑ v ∈ (Finset.range n).filter (fun v => v % 2 = 1), y v =
-      ∑ v ∈ (Finset.range n).filter (fun v => v % 2 = 1), ind (wF n k) v :=
-    Finset.sum_congr rfl (fun v hv =>
-      hy v (Finset.mem_range.mp (Finset.mem_filter.mp hv).1) (Finset.mem_filter.mp hv).2)
+  have h2 : ∑ v ∈ (range n).filter (fun v => v % 2 = 1), y v =
+      ∑ v ∈ (range n).filter (fun v => v % 2 = 1), ind (wF n k) v :=
+    sum_congr rfl (fun v hv =>
+      hy v (mem_range.mp (mem_filter.mp hv).1) (mem_filter.mp hv).2)
   rw [h2, sum_ind, odd_inter_wF, wF_odd_card n k hk hkn] at h1
   omega
 
@@ -1940,16 +1942,16 @@ theorem wit_sqf_no (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) (y : ℕ → �
     (hy : ∀ c ∈ wC n k, y c = 0) : ¬ Pack n k (fun v => min 1 (y v)) := by
   intro h
   have h1 := weak_duality h (cov_odd n)
-  have h2 : ∑ v ∈ (Finset.range n).filter (fun v => v % 2 = 1), min 1 (y v) ≤
-      ∑ v ∈ (Finset.range n).filter (fun v => v % 2 = 1), ind (wF n k) v := by
-    apply Finset.sum_le_sum
+  have h2 : ∑ v ∈ (range n).filter (fun v => v % 2 = 1), min 1 (y v) ≤
+      ∑ v ∈ (range n).filter (fun v => v % 2 = 1), ind (wF n k) v := by
+    apply sum_le_sum
     intro v hv
     by_cases hvF : v ∈ wF n k
     · unfold ind
       rw [if_pos hvF]
       exact min_le_left _ _
     · have hvC : v ∈ wC n k := by
-        simp only [wC, wF, Finset.mem_filter, Finset.mem_range] at hv hvF ⊢
+        simp only [wC, wF, mem_filter, mem_range] at hv hvF ⊢
         tauto
       rw [hy v hvC]
       simp
@@ -1966,31 +1968,31 @@ theorem wit_sqf_pack (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) (c : ℕ) (h
   · have h2 : c ∉ wF n k := wC_not_mem_wF n k c hc
     rw [if_pos h1, h1]
     unfold ind
-    rw [if_neg h2, if_pos (Finset.mem_insert_self c _)]
+    rw [if_neg h2, if_pos (mem_insert_self c _)]
   · rw [if_neg h1, Nat.add_zero]
-    exact ind_mono (Finset.subset_insert c _) v
+    exact ind_mono (subset_insert c _) v
 
 theorem wit_sum (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) :
     ∑ i, fs n (ind (wF n k)) i = Ubd n k := by
   rw [← sum_vec]
-  have h1 : ∑ v ∈ Finset.range n, vec (fs n (ind (wF n k))) v =
-      ∑ v ∈ Finset.range n, ind (wF n k) v :=
-    Finset.sum_congr rfl (fun v hv => by rw [vec_fs, if_pos (Finset.mem_range.mp hv)])
-  have h2 : Finset.range n ∩ wF n k = wF n k :=
-    Finset.inter_eq_right.mpr (Finset.filter_subset _ _)
+  have h1 : ∑ v ∈ range n, vec (fs n (ind (wF n k))) v =
+      ∑ v ∈ range n, ind (wF n k) v :=
+    sum_congr rfl (fun v hv => by rw [vec_fs, if_pos (mem_range.mp hv)])
+  have h2 : range n ∩ wF n k = wF n k :=
+    inter_eq_right.mpr (filter_subset _ _)
   rw [h1, sum_ind, h2, wF_card n k hk hkn]
 
 theorem ord_lower {K : Type*} [Field K] (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) (d : ℕ)
     (hd : d ∈ witnessDegrees (pathIdeal K n ^ k)) : Ubd n k ≤ d := by
   obtain ⟨b, C, hsum, h2, h3⟩ := witness_lower (pathIdeal K n ^ k)
     (fun m => Pack n k (vec m)) (mem_pow_iff n k) d hd
-  have hC : C.image Fin.val ⊆ Finset.range n := by
+  have hC : C.image Fin.val ⊆ range n := by
     intro v hv
-    obtain ⟨c, _, rfl⟩ := Finset.mem_image.mp hv
-    exact Finset.mem_range.mpr c.isLt
+    obtain ⟨c, _, rfl⟩ := mem_image.mp hv
+    exact mem_range.mpr c.isLt
   have h2' : ∀ c ∈ C.image Fin.val, Pack n k (fun v => vec b v + if v = c then 1 else 0) := by
     intro c hc
-    obtain ⟨c0, hc0, rfl⟩ := Finset.mem_image.mp hc
+    obtain ⟨c0, hc0, rfl⟩ := mem_image.mp hc
     refine pack_mono (fun v _ => ?_) (h2 c0 hc0)
     show vec (b + Finsupp.single c0 1) v ≤ vec b v + if v = c0.val then 1 else 0
     rw [vec_add, vec_single]
@@ -1998,7 +2000,7 @@ theorem ord_lower {K : Type*} [Field K] (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ 
     intro hP
     refine h3 (fs n (fun v => if v ∈ C.image Fin.val then 0 else k)) ?_ (pack_mono (fun v hv => ?_) hP)
     · intro c hc
-      rw [fs_apply, if_pos (Finset.mem_image_of_mem _ hc)]
+      rw [fs_apply, if_pos (mem_image_of_mem _ hc)]
     · show vec b v + (if v ∈ C.image Fin.val then 0 else k) ≤
         vec (b + fs n (fun v => if v ∈ C.image Fin.val then 0 else k)) v
       rw [vec_add, vec_fs, if_pos hv]
@@ -2011,14 +2013,14 @@ theorem sqf_lower {K : Type*} [Field K] (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ 
     (hd : d ∈ witnessDegrees (squarefreePart (pathIdeal K n ^ k))) : Ubd n k ≤ d := by
   obtain ⟨b, C, hsum, h2, h3⟩ := witness_lower (squarefreePart (pathIdeal K n ^ k))
     (fun m => Pack n k (fun v => min 1 (vec m v))) (mem_sqf_iff n k) d hd
-  have hC : C.image Fin.val ⊆ Finset.range n := by
+  have hC : C.image Fin.val ⊆ range n := by
     intro v hv
-    obtain ⟨c, _, rfl⟩ := Finset.mem_image.mp hv
-    exact Finset.mem_range.mpr c.isLt
+    obtain ⟨c, _, rfl⟩ := mem_image.mp hv
+    exact mem_range.mpr c.isLt
   have h2' : ∀ c ∈ C.image Fin.val,
       Pack n k (fun v => min 1 (vec b v + if v = c then 1 else 0)) := by
     intro c hc
-    obtain ⟨c0, hc0, rfl⟩ := Finset.mem_image.mp hc
+    obtain ⟨c0, hc0, rfl⟩ := mem_image.mp hc
     refine pack_mono (fun v _ => ?_) (h2 c0 hc0)
     show min 1 (vec (b + Finsupp.single c0 1) v) ≤ min 1 (vec b v + if v = c0.val then 1 else 0)
     rw [vec_add, vec_single]
@@ -2026,7 +2028,7 @@ theorem sqf_lower {K : Type*} [Field K] (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ 
     intro hP
     refine h3 (fs n (fun v => if v ∈ C.image Fin.val then 0 else 1)) ?_ (pack_mono (fun v hv => ?_) hP)
     · intro c hc
-      rw [fs_apply, if_pos (Finset.mem_image_of_mem _ hc)]
+      rw [fs_apply, if_pos (mem_image_of_mem _ hc)]
     · show min 1 (vec b v + (if v ∈ C.image Fin.val then 0 else 1)) ≤
         min 1 (vec (b + fs n (fun v => if v ∈ C.image Fin.val then 0 else 1)) v)
       rw [vec_add, vec_fs, if_pos hv]
@@ -2038,52 +2040,52 @@ theorem sqf_lower {K : Type*} [Field K] (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ 
 theorem ord_upper {K : Type*} [Field K] (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) :
     Ubd n k ∈ witnessDegrees (pathIdeal K n ^ k) := by
   have hsum := wit_sum n k hk hkn
-  have h2 : ∀ c ∈ Finset.univ.filter (fun i : Fin n => i.val % 2 = 1),
+  have h2 : ∀ c ∈ univ.filter (fun i : Fin n => i.val % 2 = 1),
       Pack n k (vec (fs n (ind (wF n k)) + Finsupp.single c 1)) := by
     intro c hc
-    have hodd : c.val % 2 = 1 := (Finset.mem_filter.mp hc).2
+    have hodd : c.val % 2 = 1 := (mem_filter.mp hc).2
     refine pack_mono (fun v hv => ?_) (wit_ord_pack n k hk hkn c.val c.isLt hodd)
     show ind (wF n k) v + (if v = c.val then 1 else 0) ≤
       vec (fs n (ind (wF n k)) + Finsupp.single c 1) v
     rw [vec_add, vec_single, vec_fs, if_pos hv]
-  have h3 : ∀ g : Fin n →₀ ℕ, (∀ c ∈ Finset.univ.filter (fun i : Fin n => i.val % 2 = 1), g c = 0) →
+  have h3 : ∀ g : Fin n →₀ ℕ, (∀ c ∈ univ.filter (fun i : Fin n => i.val % 2 = 1), g c = 0) →
       ¬ Pack n k (vec (fs n (ind (wF n k)) + g)) := by
     intro g hg
     apply wit_ord_no n k hk hkn
     intro c hc hodd
     rw [vec_add, vec_fs, if_pos hc, vec_of_lt g hc,
-      hg ⟨c, hc⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hodd⟩), Nat.add_zero]
+      hg ⟨c, hc⟩ (mem_filter.mpr ⟨mem_univ _, hodd⟩), Nat.add_zero]
   have h := witness_upper (pathIdeal K n ^ k) (fun m => Pack n k (vec m)) (mem_pow_iff n k)
-    (fs n (ind (wF n k))) (Finset.univ.filter (fun i : Fin n => i.val % 2 = 1))
+    (fs n (ind (wF n k))) (univ.filter (fun i : Fin n => i.val % 2 = 1))
     (by rw [hsum]; exact ubd_pos n k hk hkn) h2 h3
   rwa [hsum] at h
 
 theorem sqf_upper {K : Type*} [Field K] (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ n / 2) :
     Ubd n k ∈ witnessDegrees (squarefreePart (pathIdeal K n ^ k)) := by
   have hsum := wit_sum n k hk hkn
-  have h2 : ∀ c ∈ Finset.univ.filter (fun i : Fin n => i.val ∈ wC n k),
+  have h2 : ∀ c ∈ univ.filter (fun i : Fin n => i.val ∈ wC n k),
       Pack n k (fun v => min 1 (vec (fs n (ind (wF n k)) + Finsupp.single c 1) v)) := by
     intro c hc
-    have hc' : c.val ∈ wC n k := (Finset.mem_filter.mp hc).2
+    have hc' : c.val ∈ wC n k := (mem_filter.mp hc).2
     refine pack_mono (fun v hv => ?_) (wit_sqf_pack n k hk hkn c.val hc')
     show ind (insert c.val (wF n k)) v ≤
       min 1 (vec (fs n (ind (wF n k)) + Finsupp.single c 1) v)
     rw [vec_add, vec_single, vec_fs, if_pos hv]
     unfold ind
     by_cases h1 : v = c.val
-    · rw [if_pos h1, if_pos (by rw [h1]; exact Finset.mem_insert_self _ _)]
+    · rw [if_pos h1, if_pos (by rw [h1]; exact mem_insert_self _ _)]
       omega
     · rw [if_neg h1]
       by_cases h4 : v ∈ wF n k
-      · rw [if_pos h4, if_pos (Finset.mem_insert_of_mem h4)]
+      · rw [if_pos h4, if_pos (mem_insert_of_mem h4)]
         omega
       · have h5 : v ∉ insert c.val (wF n k) := by
-          simp only [Finset.mem_insert, not_or]
+          simp only [mem_insert, not_or]
           exact ⟨h1, h4⟩
         rw [if_neg h5]
         exact Nat.zero_le _
   have h3 : ∀ g : Fin n →₀ ℕ,
-      (∀ c ∈ Finset.univ.filter (fun i : Fin n => i.val ∈ wC n k), g c = 0) →
+      (∀ c ∈ univ.filter (fun i : Fin n => i.val ∈ wC n k), g c = 0) →
       ¬ Pack n k (fun v => min 1 (vec (fs n (ind (wF n k)) + g) v)) := by
     intro g hg
     apply wit_sqf_no n k hk hkn (vec (fs n (ind (wF n k)) + g))
@@ -2091,12 +2093,12 @@ theorem sqf_upper {K : Type*} [Field K] (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ 
     have hcn : c < n := wC_lt n k c hc
     have hcF : c ∉ wF n k := wC_not_mem_wF n k c hc
     rw [vec_add, vec_fs, if_pos hcn, vec_of_lt g hcn,
-      hg ⟨c, hcn⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc⟩), Nat.add_zero]
+      hg ⟨c, hcn⟩ (mem_filter.mpr ⟨mem_univ _, hc⟩), Nat.add_zero]
     unfold ind
     rw [if_neg hcF]
   have h := witness_upper (squarefreePart (pathIdeal K n ^ k))
     (fun m => Pack n k (fun v => min 1 (vec m v))) (mem_sqf_iff n k)
-    (fs n (ind (wF n k))) (Finset.univ.filter (fun i : Fin n => i.val ∈ wC n k))
+    (fs n (ind (wF n k))) (univ.filter (fun i : Fin n => i.val ∈ wC n k))
     (by rw [hsum]; exact ubd_pos n k hk hkn) h2 h3
   rwa [hsum] at h
 

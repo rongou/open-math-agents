@@ -15,7 +15,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_171753.main := by
     have hWs : W ⊆ s := Finset.sup_le fun t ht => (mem_filter.1 ht).2.2
     by_cases hsub : s ⊆ W
     · have := h ⟨univ \ s, none⟩ (List.mem_map.2 ⟨(univ \ s, none), by
-        simp only [mem_toList, mem_filter, mem_univ, true_and]
+        simp
         intro t ht
         left
         by_contra hc
@@ -24,7 +24,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_171753.main := by
       simp [SatisfiesCoHorn] at this
     · obtain ⟨i, hi, hiW⟩ := not_subset.1 hsub
       have := h ⟨univ \ s, some i⟩ (List.mem_map.2 ⟨(univ \ s, some i), by
-        simp only [mem_toList, mem_filter, mem_univ, true_and]
+        simp
         intro t ht
         by_cases hts : t ⊆ s
         · exact Or.inr ⟨i, rfl, fun h => hiW (hW t ht hts h)⟩

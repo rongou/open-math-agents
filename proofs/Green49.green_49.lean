@@ -289,122 +289,6 @@ section iIndepFun
 variable {β γ : ι → Type*} {m : ∀ i, MeasurableSpace (β i)} {mγ : ∀ i, MeasurableSpace (γ i)}
   {f : ∀ i, Ω → β i}
 
-lemma iIndepFun.finsets {J : Type*} [Finite J]
-    (S : J → Finset ι) (h_disjoint : Set.PairwiseDisjoint Set.univ S)
-    (hf_Indep : iIndepFun f κ μ) (hf_meas : ∀ i, Measurable (f i)) :
-    iIndepFun (fun (j : J) ↦ fun a (i : S j) ↦ f i a) κ μ := by
-  classical
-  set F := fun (j : J) ↦ fun a (i : S j) ↦ f i a
-  let M (j : J) := pi (m := fun (i : S j) ↦ m i)
-  let πβ (j : J) := Set.pi Set.univ '' Set.pi Set.univ fun (i : S j) => { s | MeasurableSet[m i] s }
-  apply iIndepSets.iIndep
-  · intro j
-    rw [← measurable_iff_comap_le, measurable_pi_iff]
-    intro ω
-    simpa [F] using hf_meas ω
-  · exact fun i ↦ IsPiSystem.comap isPiSystem_pi (F i)
-  · intro j
-    change MeasurableSpace.comap _ (M j) = _
-    have : M j = MeasurableSpace.generateFrom (πβ j) := generateFrom_pi.symm
-    rewrite [this, MeasurableSpace.comap_generateFrom] ; rfl
-  simp only [iIndepSets, Set.mem_image, Set.mem_pi, Set.mem_univ, Set.mem_ofPred_eq, forall_const,
-    Subtype.forall, exists_exists_and_eq_and]
-  intro s E hE
-  obtain ⟨sets, h_sets⟩ := Classical.axiomOfChoice (fun (j:s) ↦ hE j (Finset.coe_mem j))
-  set E' := fun (j:s) (i:S j) ↦ f i ⁻¹' (sets j i)
-  have Ej_eq (j : s) : E j = ⋂ (i : S j), E' j i := by rw [← (h_sets j).2]; ext ω; simp [E', F]
-  suffices ∀ᵐ a ∂μ, κ a (⋂ j : s, ⋂ (i : S j), E' j i) = ∏ j : s, κ a (⋂ (i : S j), E' j i) by
-    convert this with x
-    · rw [Set.iInter_subtype]
-      congr! with j hj
-      exact Ej_eq ⟨j, hj⟩
-    rw [Finset.prod_subtype s (p := fun j ↦ j ∈ s)]
-    · apply Finset.prod_congr rfl
-      intro j _
-      rw [Ej_eq j]
-    simp only [implies_true]
-  set E'' := fun (i:ι) ↦ ⋂ (j:s) (h: i ∈ S j), E' j ⟨i, h⟩
-  set h_disjoint' :
-      (↑s:Set J).PairwiseDisjoint S := Set.PairwiseDisjoint.subset h_disjoint fun ⦃a⦄ _ ↦ trivial
-  set t := Finset.disjiUnion s S h_disjoint'
-  have Einter_eq : ⋂ (j:s), ⋂ (i : S j), E' j i = ⋂ i ∈ t, E'' i := by
-    ext x
-    simp only [Set.mem_iInter, Subtype.forall, E'']
-    constructor
-    · intro h i _ j hj hi
-      exact h j hj i hi
-    intro h j hj i hi
-    have hit : i ∈ t := by simpa [t] using ⟨j, hj, hi⟩
-    exact h i hit j hj hi
-  have Ej_mes (j : s) : ∀ᵐ (a : α) ∂μ, (κ a) (⋂ (i : S j), E' j i) = ∏ i : S j, (κ a) (E' j i) := by
-    convert Kernel.iIndepFun.meas_biInter hf_Indep (S := S j)
-      (s := fun i:ι ↦ if h:i ∈ S j then E' j ⟨i, h⟩ else Set.univ) ?_ with x
-    · simp +contextual [Set.iInter_subtype, E']
-    · simp [Finset.prod_subtype (S j) (p := fun i ↦ i ∈ S j)]
-    · intro i hi
-      simp only [hi, ↓reduceDIte, E']
-      apply MeasurableSet.preimage ((h_sets j).1 i hi) _
-      apply Measurable.of_comap_le le_rfl
-  have Einter_mes :
-      ∀ᵐ a ∂μ, κ a (⋂ j : s, ⋂ i : S j, E' j i) = ∏ j : s, ∏ i : S j, κ a (E' j i) := by
-    rw [Einter_eq]
-    convert Kernel.iIndepFun.meas_biInter hf_Indep (S := t) (s := E'') ?_ with x
-    · rw [Finset.prod_disjiUnion, Finset.prod_subtype s (p := fun j ↦ j ∈ s)]
-      · simp only [Finset.univ_eq_attach, E'']
-        apply Finset.prod_congr rfl
-        intro i _hi
-        rw [← Finset.prod_attach (S i)]
-        apply Finset.prod_congr rfl
-        intro j _hj
-        congr
-        have : E' i j = ⋂ i', if i' = i then E' i j else Set.univ := by
-          rw [Set.iInter_ite]
-          simp
-        rw [this]
-        apply Set.iInter_congr
-        intro i'
-        split_ifs with h
-        · simp only [h, SetLike.coe_mem, subset_refl, Set.coe_inclusion, Set.iInter_true, E']
-          ext x
-          constructor
-          · intro this
-            convert this
-          intro this
-          convert this
-          exact h.symm
-        · have empty : IsEmpty ((j:ι) ∈ S i') := by
-            rw [IsEmpty.prop_iff]
-            contrapose! h
-            ext
-            exact Set.PairwiseDisjoint.elim_finset (f := S) h_disjoint (by trivial) (by trivial) _
-              h j.property
-          exact (Set.iInter_of_empty _).symm
-      · simp only [implies_true]
-      · exact FinsetCoe.fintype s
-    · intro i _
-      simp only [E'', E']
-      apply MeasurableSet.iInter
-      intro j
-      apply MeasurableSet.iInter
-      intro hi
-      apply MeasurableSet.preimage ((h_sets j).1 i hi)
-      apply Measurable.of_comap_le le_rfl
-  rw [← Filter.eventually_all] at Ej_mes
-  apply Filter.Eventually.mono (Filter.eventually_and.mpr ⟨Ej_mes, Einter_mes⟩)
-  intro x ⟨h1, h2⟩
-  rw [h2]
-  apply Finset.prod_congr rfl
-  intro i _
-  rw [h1 i]
-
-lemma iIndepFun.finsets_comp {J : Type*} [Finite J]
-    (S : J → Finset ι) (h_disjoint : Set.PairwiseDisjoint Set.univ S)
-    (hf_Indep : iIndepFun f κ μ) (hf_meas : ∀ i, Measurable (f i))
-    (γ : J → Type*) {mγ : ∀ j, MeasurableSpace (γ j)}
-    (φ : (j : J) → ((i : S j) → β i) → γ j) (hφ : ∀ j, Measurable (φ j)) :
-    iIndepFun (fun (j : J) ↦ fun a ↦ φ j (fun (i : S j) ↦ f i a)) κ μ :=
-  (Kernel.iIndepFun.finsets S h_disjoint hf_Indep hf_meas).comp φ hφ
-
 end ProbabilityTheory.Kernel.iIndepFun
 end
 
@@ -461,81 +345,7 @@ lemma iIndepFun.neg (h : iIndepFun f μ) : iIndepFun (update f i (-(f i))) μ :=
   · subst hj; simp [measurable_neg]
   · simp [hj, measurable_id]
 
-lemma iIndepFun.finsets {f : ∀ i, Ω → β i} {J : Type*} [Finite J]
-    (S : J → Finset ι) (h_disjoint : Set.PairwiseDisjoint Set.univ S)
-    (hf_Indep : iIndepFun f μ) (hf_meas : ∀ i, Measurable (f i)) :
-    iIndepFun (fun (j : J) ↦ fun a (i : S j) ↦ f i a) μ :=
-  Kernel.iIndepFun.finsets S h_disjoint hf_Indep hf_meas
-
-lemma iIndepFun.finsets_comp {f : ∀ i, Ω → β i} {J : Type*} [Finite J]
-    (S : J → Finset ι) (h_disjoint : Set.PairwiseDisjoint Set.univ S)
-    (hf_Indep : iIndepFun f μ) (hf_meas : ∀ i, Measurable (f i))
-    {γ : J → Type*} {mγ : ∀ j, MeasurableSpace (γ j)}
-    (φ : (j : J) → ((i : S j) → β i) → γ j) (hφ : ∀ j, Measurable (φ j)) :
-    iIndepFun (fun (j : J) ↦ fun a ↦ φ j (fun (i : S j) ↦ f i a)) μ :=
-  Kernel.iIndepFun.finsets_comp S h_disjoint hf_Indep hf_meas γ φ hφ
-
-lemma iIndepFun.finsetSum [MeasurableSpace β'] [AddCommMonoid β'] [MeasurableAdd₂ β']
-    {f : ι → Ω → β'} {J : Type*} [Finite J]
-    (S : J → Finset ι) (h_disjoint : Set.PairwiseDisjoint Set.univ S)
-    (hf_Indep : iIndepFun f μ) (hf_meas : ∀ i, Measurable (f i)) :
-    iIndepFun (fun (j : J) ↦ fun a ↦ ∑ i ∈ S j, f i a) μ := by
-  set φ : (j : J) → ((i : S j) → β') → β' := fun j f_j ↦ ∑ i : {i : ι // i ∈ S j}, f_j i with φ_def
-  have hφ (j : J) : Measurable (φ j) := by
-    rw [φ_def]
-    simp only [Finset.univ_eq_attach]
-    measurability
-  have := iIndepFun.finsets_comp S h_disjoint hf_Indep hf_meas φ hφ
-  have φ_simple (j : J) (a : Ω) : (φ j (fun i => f ↑i a)) = ∑ i ∈ S j, f i a := by
-    simp only [φ_def, Finset.univ_eq_attach, ←Finset.sum_attach (S j)]
-  simpa [φ_simple] using this
-
-lemma IndepFun.finsetSum [m : MeasurableSpace β'] [AddCommMonoid β'] [MeasurableAdd₂ β']
-    {f : ι → Ω → β'} {s t : Finset ι} (hf_Indep : iIndepFun f μ) (hf_meas : ∀ i, Measurable (f i))
-    (h_disj : Disjoint s t) : IndepFun (∑ i ∈ s, f i) (∑ i ∈ t, f i) μ := by
-  let S : Bool → Finset ι := fun b => if b then s else t
-  have h_disjoint : Set.PairwiseDisjoint Set.univ S := by
-    intro b _ c _ hbc
-    by_cases hb : b
-    · by_cases hc : c
-      · exfalso; exact hbc (hb ▸ hc.symm)
-      · simpa [hb, hc, Function.onFun, S] using h_disj
-    · by_cases hc : c
-      · simpa [hb, hc, Function.onFun, S] using h_disj.symm
-      · exfalso; exact hbc (eq_false_of_ne_true hb ▸ (eq_false_of_ne_true hc).symm)
-  have hindep := iIndepFun.finsetSum S h_disjoint hf_Indep hf_meas
-  have h_true : S true = s := by simp [S]
-  have h_false : S false = t := by simp [S]
-  rw [← h_true, ← h_false]
-  convert hindep.indepFun Bool.true_eq_false_eq_False
-  all_goals simp
-
 universe u
-
-lemma iIndepFun.finsets_comp' {f : ∀ i, Ω → β i} {S S' : Finset ι} (h_disjoint : Disjoint S S')
-    (hf_Indep : iIndepFun f μ) (hf_meas : ∀ i, Measurable (f i))
-    {γ γ' : Type u} {mγ : MeasurableSpace γ} {mγ' : MeasurableSpace γ'}
-    {φ : (∀ i : S, β i) → γ} {φ' : (∀ i : S', β i) → γ'} (hφ : Measurable φ) (hφ' : Measurable φ') :
-    IndepFun (fun a ↦ φ (fun (i : S) ↦ f i a)) (fun a ↦ φ' (fun (i : S') ↦ f i a)) μ := by
-  set S₂ := ![S,S']
-  set γ₂ := ![γ,γ']
-  set φ₂ : (j:Fin 2) → ((i: S₂ j) → β i) → γ₂ j :=
-    fun j =>
-      match j with
-      | 0 => φ
-      | 1 => φ'
-  have h_disjoint₂ : Set.PairwiseDisjoint Set.univ S₂ := by
-    simp_rw [Set.PairwiseDisjoint, Set.Pairwise, Fin.forall_fin_two, Function.onFun]
-    simp [h_disjoint, h_disjoint.symm, S₂]
-  set mγ₂ : (j:Fin 2) → MeasurableSpace (γ₂ j) := fun j ↦ match j with
-  | 0 => mγ
-  | 1 => mγ'
-  have hφ₂ (j:Fin 2) : Measurable (φ₂ j) := match j with
-  | 0 => hφ
-  | 1 => hφ'
-  have hneq : (0:Fin 2) ≠ (1:Fin 2) := by simp
-  simpa [φ₂, γ₂] using!
-    (iIndepFun.finsets_comp S₂ h_disjoint₂ hf_Indep hf_meas φ₂ hφ₂).indepFun hneq
 
 end iIndepFun
 
@@ -818,12 +628,6 @@ theorem IdentDistrib.pfrProdMk (hff' : IdentDistrib f f' μ ν) (hgg' : IdentDis
     rw [indepFun_iff_map_prod_eq_prod_map_map hff'.aemeasurable_fst hgg'.aemeasurable_fst] at h
     rw [indepFun_iff_map_prod_eq_prod_map_map hff'.aemeasurable_snd hgg'.aemeasurable_snd] at h'
     rw [h, h', hff'.map_eq, hgg'.map_eq]
-
-lemma AEMeasurable.piMk {I : Type*} [Countable I] {F : I → Ω → β} (hF : ∀ i, AEMeasurable (F i) μ) :
-    AEMeasurable (fun x i => F i x) μ := by
-  refine ⟨fun x i => (hF i).mk (F i) x, measurable_pi_lambda _ (fun i => (hF i).measurable_mk), ?_ ⟩
-  filter_upwards [eventually_countable_forall.mpr (fun i ↦ (hF i).ae_eq_mk)] with ω hω
-  ext i; exact hω i
 
 variable [Mul β] [MeasurableMul₂ β] [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
 theorem IdentDistrib.mul
@@ -1259,36 +1063,6 @@ section
 
 variable {Ω α β : Type*} {_ : MeasurableSpace Ω} {_ : MeasurableSpace α} {_ : MeasurableSpace β}
   {μ : Measure Ω} {A : Ω → α} {B : Ω → β}
-
-theorem IndepFun.identDistrib_cond [IsProbabilityMeasure μ]
-    (hi : IndepFun A B μ) {s : Set β}
-    (hs : MeasurableSet s) (hA : Measurable A) (hB : Measurable B)
-    (h : μ (B ⁻¹' s) ≠ 0) :
-    IdentDistrib A A μ (μ[|B ⁻¹' s]) := by
-  refine ⟨hA.aemeasurable, hA.aemeasurable, ?_⟩
-  ext t ht
-  rw [Measure.map_apply hA ht, Measure.map_apply hA ht, cond_apply (hB hs), Set.inter_comm,
-    hi.measure_inter_preimage_eq_mul _ _ ht hs, mul_comm, mul_assoc,
-    ENNReal.mul_inv_cancel h (by finiteness), mul_one]
-
-lemma IndepFun.cond_left (hi : IndepFun A B μ) {s : Set α}
-    (hs : MeasurableSet s) (hA : Measurable A) :
-    IndepFun A B (μ[| A⁻¹' s]) := by
-  apply indepFun_iff_measure_inter_preimage_eq_mul.2 (fun u v hu hv ↦ ?_)
-  have : A ⁻¹' s ∩ (A ⁻¹' u ∩ B ⁻¹' v) = A ⁻¹' (s ∩ u) ∩ B ⁻¹' v := by aesop
-  simp only [cond_apply (hA hs), this]
-  rcases eq_or_ne (μ (A ⁻¹' s)) ∞ with h|h
-  · simp [h]
-  rcases eq_or_ne (μ (A ⁻¹' s)) 0 with h'|h'
-  · have I : μ (A ⁻¹' (s ∩ u) ∩ B ⁻¹' v) = 0 := by
-      apply le_antisymm ((measure_mono _).trans h'.le) bot_le
-      exact inter_subset_left.trans (preimage_mono inter_subset_left)
-    have J : μ (A ⁻¹' s ∩ B ⁻¹' v) = 0 :=
-      le_antisymm ((measure_mono inter_subset_left).trans h'.le) bot_le
-    simp only [I, J, mul_zero]
-  · rw [hi.measure_inter_preimage_eq_mul _ _ (hs.inter hu) hv, Set.preimage_inter,
-      hi.measure_inter_preimage_eq_mul _ _ hs hv, ← mul_assoc (μ (A ⁻¹' s))⁻¹,
-      ← mul_assoc (μ (A ⁻¹' s))⁻¹, ENNReal.inv_mul_cancel h' h, one_mul]
 
 lemma IndepFun.cond (hi : IndepFun A B μ) {s : Set α} {t : Set β}
     (hs : MeasurableSet s) (ht : MeasurableSet t) (hA : Measurable A) (hB : Measurable B) :
@@ -1916,16 +1690,6 @@ lemma condDistrib_const_unit (hX : Measurable X) (hY : Measurable Y)
     Measure.map_apply (hX.prodMk hY) ((measurableSet_singleton _).prod hs)]
   rw [Kernel.prodMkLeft_apply', condDistrib_apply' hY hX _ _ hx hs]
   rfl
-
-lemma condDistrib_unit_right [Nonempty S]
-    (hX : Measurable X) (μ : Measure Ω) [IsProbabilityMeasure μ] :
-    condDistrib X (fun _ ↦ ()) μ = Kernel.const Unit (μ.map X) := by
-  ext x s hs
-  rw [condDistrib_apply' hX measurable_const _ _ _ hs]
-  · simp only [Set.mem_singleton_iff, Set.preimage_const_of_mem, measure_univ, inv_one,
-      Set.univ_inter, one_mul]
-    rw [Kernel.const_apply, Measure.map_apply hX hs]
-  · simp
 
 lemma map_compProd_condDistrib [Nonempty S] (hX : Measurable X) (hZ : Measurable Z)
     (μ : Measure Ω) [IsProbabilityMeasure μ] :
@@ -2785,10 +2549,6 @@ open scoped ProbabilityTheory
 namespace Set
 variable {α : Type*}
 
-lemma ncard_inter_singleton (a : α) (s : Set α) [Decidable (a ∈ s)] :
-    (s ∩ {a}).ncard = if a ∈ s then 1 else 0 := by
-  split_ifs <;> simp [*]
-
 end Set
 end
 
@@ -2801,43 +2561,8 @@ namespace ProbabilityTheory
 variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
   [MeasurableSpace Ω'] [MeasurableSingletonClass Ω'] {s t : Set Ω} {x : Ω}
 
-lemma uniformOn_apply_singleton_of_mem (hx : x ∈ s) (hs : s.Finite) :
-    uniformOn s {x} = 1 / Nat.card s := by
-  have : {x} ∩ s = {x} := by ext y; simp +contextual [hx]
-  simp only [uniformOn, cond, Measure.smul_apply, MeasurableSet.singleton, Measure.restrict_apply,
-    this, Measure.count_singleton', smul_eq_mul, mul_one, one_div, inv_inj]
-  rw [Measure.count_apply_finite _ hs, Nat.card_eq_card_finite_toFinset hs]
-
-lemma uniformOn_apply_singleton_of_not_mem (hx : x ∉ s) : uniformOn s {x} = 0 := by
-  simp [uniformOn, cond, hx]
-
-theorem uniformOn_apply_eq_zero (hst : s ∩ t = ∅) : uniformOn s t = 0 := by
-  rcases Set.finite_or_infinite s with hs | hs
-  · exact (uniformOn_eq_zero_iff hs).mpr hst
-  · simp [uniformOn, cond, Measure.count_apply_infinite hs]
-
-lemma uniformOn_of_infinite (hs : s.Infinite) : uniformOn s = 0 := by simp [hs]
-
-lemma uniformOn_apply (hs : s.Finite) (t : Set Ω) :
-    uniformOn s t = (Nat.card ↑(s ∩ t)) / Nat.card s := by
-  rw [uniformOn, cond_apply hs.measurableSet, count_apply_finite _ hs,
-    count_apply_finite _ (hs.inter_of_left _), ← Nat.card_eq_card_finite_toFinset,
-    ← Nat.card_eq_card_finite_toFinset, ENNReal.div_eq_inv_mul]
-
-lemma uniformOn_real (hs : s.Finite) (t : Set Ω) :
-    (uniformOn s).real t = (Nat.card ↑(s ∩ t)) / Nat.card s := by
-  simp [measureReal_def, uniformOn_apply hs]
-
 instance uniformOn.instIsProbabilityMeasure [Nonempty s] [Finite s] :
     IsProbabilityMeasure (uniformOn s) := isProbabilityMeasure_uniformOn ‹_› .of_subtype
-
-lemma map_uniformOn_apply {f : Ω → Ω'} (hmes : Measurable f) (hf : Injective f) {t : Set Ω'}
-    (ht : MeasurableSet t) :
-    (uniformOn s).map f t = uniformOn (f '' s) t := by
-  obtain hs | hs := s.infinite_or_finite
-  · simp [uniformOn_of_infinite, hs, hs.image hf.injOn]
-  · rw [map_apply hmes ht, uniformOn_apply hs, uniformOn_apply (hs.image _),
-      Nat.card_image_of_injective hf, ← Nat.card_image_of_injective hf, Set.image_inter_preimage]
 
 end ProbabilityTheory
 end
@@ -3116,27 +2841,6 @@ lemma measureEntropy_le_card_aux {μ : Measure S} [IsProbabilityMeasure μ]
   _ = N * negMulLog ((N : ℝ)⁻¹) := by simp [← Finset.mul_sum]; simp [μA, Measure.real]
   _ = log A.card := by simp [negMulLog, ← mul_assoc, mul_inv_cancel₀ N_pos.ne', N]
 
-lemma measureEntropy_eq_card_iff_measureReal_eq_aux [Fintype S]
-    (μ : Measure S) [IsProbabilityMeasure μ] :
-    (ProbabilityTheory.measureEntropy μ) = log (Fintype.card S) ↔ ∀ s, μ.real {s} = (Fintype.card S : ℝ)⁻¹ := by
-  cases isEmpty_or_nonempty S
-  · simp [Fintype.card_eq_zero, Subsingleton.elim μ 0]
-  
-  set N := Fintype.card S
-  have hN : (N:ℝ)⁻¹ ≠ 0 := by positivity
-  rw [← mul_right_inj' hN]
-  
-  let w (_ : S) := (N:ℝ)⁻¹
-  have hw1 : ∀ s ∈ Finset.univ, 0 < w s := by intros; positivity
-  have hw2 : ∑ s : S, w s = 1 := by simp [w, Finset.card_univ, N]
-  let p (s : S) := μ.real {s}
-  have hp : ∀ s ∈ Finset.univ, 0 ≤ p s := by intros; positivity
-  rw [measureEntropy, tsum_fintype, eq_comm]
-  convert strictConcaveOn_negMulLog.map_sum_eq_iff hw1 hw2 hp using 2
-  · simp [w, p, negMulLog, ← Finset.mul_sum]
-  · simp [Finset.mul_sum, w, p]
-  · simp [p, ← Finset.mul_sum, w, p]
-
 lemma measureEntropy_le_log_card_of_mem
     {A : Finset S} (μ : Measure S) (hμA : μ Aᶜ = 0) :
     (ProbabilityTheory.measureEntropy μ) ≤ log A.card := by
@@ -3149,31 +2853,6 @@ lemma measureEntropy_le_log_card_of_mem
     exact measureEntropy_le_card_aux A <| by simp [hμA]
   · rw [measureEntropy_of_not_isFiniteMeasure hμ_fin]
     exact log_natCast_nonneg _
-
-lemma measureEntropy_le_log_card [Fintype S] (μ : Measure S) : (ProbabilityTheory.measureEntropy μ) ≤ log (Fintype.card S) :=
-  measureEntropy_le_log_card_of_mem (A := (Finset.univ : Finset S)) μ (by simp)
-
-lemma measureEntropy_eq_card_iff_measureReal_eq [Fintype S] [IsFiniteMeasure μ] [NeZero μ] :
-    (ProbabilityTheory.measureEntropy μ) = log (Fintype.card S) ↔ ∀ s : S, μ.real {s} = μ.real Set.univ / Fintype.card S := by
-  rw [← measureEntropy_univ_smul]
-  convert measureEntropy_eq_card_iff_measureReal_eq_aux ((μ Set.univ)⁻¹ • μ) using 2 with s
-  simp only [measureReal_ennreal_smul_apply]
-  rw [ENNReal.toReal_inv, inv_mul_eq_iff_eq_mul₀ (by exact measureReal_univ_ne_zero),
-    div_eq_mul_inv]
-  rfl
-
-lemma measureEntropy_eq_card_iff_measure_eq [Fintype S] [IsFiniteMeasure μ] [NeZero μ] :
-    (ProbabilityTheory.measureEntropy μ) = log (Fintype.card S) ↔
-    (∀ s : S, μ {s} = μ Set.univ / Fintype.card S) := by
-  obtain h | h := isEmpty_or_nonempty S
-  · have : μ = 0 := Subsingleton.elim _ _
-    simp [Fintype.card_eq_zero, this]
-  rw [div_eq_mul_inv, measureEntropy_eq_card_iff_measureReal_eq]
-  congr! with s
-  rw [measureReal_def, ← ENNReal.toReal_eq_toReal_iff' (measure_ne_top μ {s})]
-  · rw [ENNReal.toReal_mul, ENNReal.toReal_inv]
-    rfl
-  · finiteness
 
 lemma measureEntropy_map_of_injective
     (μ : Measure T) (f : T → S) (hf_m : Measurable f) (hf : Function.Injective f) :
@@ -3199,25 +2878,6 @@ lemma measureEntropy_map_of_injective
   congr! with s
   ext s'
   simpa using hf.eq_iff
-
-lemma measureEntropy_comap (μ : Measure T) (f : S → T) (hf : MeasurableEmbedding f)
-    (hf_range : Set.range f =ᵐ[μ] Set.univ) :
-    (ProbabilityTheory.measureEntropy (μ.comap f)) = (ProbabilityTheory.measureEntropy μ) := by
-  simp_rw [measureEntropy, Measure.ennreal_smul_real_apply,
-    Measure.comap_real_apply hf.injective hf.measurableSet_image' _ (.singleton _),
-    Measure.comap_apply f hf.injective hf.measurableSet_image' _ MeasurableSet.univ]
-  simp only [Set.image_univ, Set.image_singleton, smul_eq_mul]
-  classical
-  rw [← tsum_range (f := fun x ↦ negMulLog ((μ (Set.range f))⁻¹.toReal * μ.real {x})) (g := f)
-    hf.injective, measure_congr hf_range ]
-  let F (x : T) : ℝ := negMulLog ((μ .univ)⁻¹.toReal * μ.real {x})
-  change ∑' x : (Set.range f), F x = ∑' x : T, F x
-  apply tsum_subtype_eq_of_support_subset
-  intro x hx
-  contrapose hx
-  suffices μ {x} = 0 by simp [F, Measure.real, this]
-  simp only [ae_eq_univ] at hf_range
-  exact measure_mono_null (by simp [*]) hf_range
 
 @[simp]
 lemma measureEntropy_prod {μ : Measure S} {ν : Measure T} [FiniteSupport μ] [FiniteSupport ν]
@@ -3594,15 +3254,6 @@ lemma aefiniteKernelSupport_condDistrib
   filter_upwards [condDistrib_ae_eq hX hY μ] with a ha
   rw [ha]
   exact finiteSupport_of_finiteRange.finite
-
-lemma entropy_le_log_card
-   [MeasurableSingletonClass S]
-   (κ : Kernel T S) (μ : Measure T) [Fintype S] [IsProbabilityMeasure μ] :
-    (Kernel.entropy κ μ) ≤ log (Fintype.card S) := by
-  refine (integral_mono_of_nonneg ?_ (integrable_const (log (Fintype.card S))) ?_).trans ?_
-  · exact ae_of_all _ (fun _ ↦ measureEntropy_nonneg _)
-  · exact ae_of_all _ (fun _ ↦ measureEntropy_le_log_card _)
-  · simp
 
 lemma entropy_snd_compProd_deterministic_of_injective [MeasurableSingletonClass U]
     (κ : Kernel T S) [IsMarkovKernel κ]
@@ -4013,13 +3664,6 @@ variable [Countable S] [Countable T]
 
 variable [Countable U]
 
-lemma mutualInfo_eq_fst_sub [Nonempty S] {κ : Kernel T (S × U)} [IsZeroOrMarkovKernel κ]
-    {μ : Measure T} [IsZeroOrProbabilityMeasure μ] [FiniteSupport μ]
-    (hκ : AEFiniteKernelSupport κ μ) :
-    (Kernel.mutualInfo κ μ) = (Kernel.entropy (fst κ) μ) - (Kernel.entropy (condKernel (swapRight κ)) (μ ⊗ₘ (snd κ))) := by
-  rw [mutualInfo, chain_rule' hκ]
-  ring
-
 @[simp]
 lemma mutualInfo_prod {κ : Kernel T S} {η : Kernel T U}
     [IsZeroOrMarkovKernel κ] [IsZeroOrMarkovKernel η]
@@ -4272,15 +3916,6 @@ structure IsUniform (H : Set S) (X : Ω → S) (μ : Measure Ω := by volume_tac
   eq_of_mem ⦃x⦄ (hx : x ∈ H) ⦃y⦄ (hy : y ∈ H) : μ (X ⁻¹' {x}) = μ (X ⁻¹' {y})
   measure_preimage_compl : μ (X ⁻¹' Hᶜ) = 0
 
-lemma isUniform_uniformOn [MeasurableSingletonClass Ω] {A : Set Ω} :
-    IsUniform A id (uniformOn A) := by
-  constructor
-  · intro x hx y hy
-    have h'x : {x} ∩ A = {x} := by ext y; simp (config := {contextual := true}) [hx]
-    have h'y : {y} ∩ A = {y} := by ext y; simp (config := {contextual := true}) [hy]
-    simp [uniformOn, cond, h'x, h'y]
-  · exact uniformOn_apply_eq_zero (by simp)
-
 lemma exists_isUniform [MeasurableSpace S] [MeasurableSingletonClass S]
     (H : Finset S) (h : H.Nonempty) :
     ∃ (Ω : Type uS) (_ : MeasurableSpace Ω) (X : Ω → S) (μ : Measure Ω),
@@ -4382,21 +4017,6 @@ lemma IsUniform.measureReal_preimage_of_mem' {A : Finset S} [IsProbabilityMeasur
     (μ.map X).real {s} = 1 / A.card := by
   rw [map_measureReal_apply hX (MeasurableSet.singleton s), h.measureReal_preimage_of_mem hX hs]
 
-lemma IsUniform.measure_preimage {H : Finset S} (h : IsUniform H X μ) (hX : Measurable X)
-    (H' : Set S) : μ (X ⁻¹' H') = (μ univ) * (Nat.card (H' ∩ H : Set S)) / Nat.card H := calc
-  _ = μ (X ⁻¹' (H' ∩ H) ∪ X ⁻¹' (H' \ H)) := by simp
-  _ = μ (X ⁻¹' (H' ∩ H)) + μ (X ⁻¹' (H' \ H)) :=
-    measure_union (Disjoint.preimage X disjoint_inf_sdiff) (by measurability)
-  _ = μ (X ⁻¹' (H' ∩ H).toFinite.toFinset) := by
-    simp [Set.sdiff_eq_compl_inter, measure_mono_null inter_subset_left h.measure_preimage_compl,
-      -preimage_compl]
-  _ = μ univ * ∑ __ ∈ (H' ∩ H).toFinite.toFinset, (1 : ENNReal) / Nat.card H := by
-    rewrite [← sum_measure_preimage_singleton _ (by measurability), Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun _ hx ↦ ?_)
-    rw [mul_one_div, h.measure_preimage_of_mem hX ((Finite.mem_toFinset _).mp hx).2]
-  _ = (μ univ) * (Nat.card (H' ∩ H).Elem) / Nat.card H := by
-    rw [Finset.sum_const, Nat.card_eq_card_finite_toFinset, nsmul_eq_mul, ← mul_assoc, mul_one_div]
-
 lemma IsUniform.full_measure (h : IsUniform H X μ) (hX : Measurable X) :
     (μ.map X) H = μ Set.univ := by
     rw [Measure.map_apply hX (by measurability)]
@@ -4415,47 +4035,6 @@ lemma IsUniform.of_identDistrib {Ω' : Type*} [MeasurableSpace Ω'] (h : IsUnifo
   · rw [← h'.measure_mem_eq hH.compl]
     exact h.measure_preimage_compl
 
-lemma IsUniform.restrict {H : Set S} (h : IsUniform H X μ) (hX : Measurable X) (H' : Set S) :
-    IsUniform (H' ∩ H) X (μ[|X ⁻¹' H']) where
-  eq_of_mem := fun x hx y hy ↦ by
-    simp only [cond, Measure.smul_apply, smul_eq_mul]
-    rw [μ.restrict_eq_self (preimage_mono (singleton_subset_iff.mpr hx.1)),
-      μ.restrict_eq_self (preimage_mono (singleton_subset_iff.mpr hy.1)), h.eq_of_mem hx.2 hy.2]
-  measure_preimage_compl := by
-    rewrite [← nonpos_iff_eq_zero, Set.compl_inter, Set.preimage_union]
-    calc
-      _ ≤ (μ[|X ⁻¹' H']) (X ⁻¹' H'ᶜ) + (μ[|X ⁻¹' H']) (X ⁻¹' Hᶜ) := measure_union_le _ _
-      _ = (μ[|X ⁻¹' H']) (X ⁻¹' H'ᶜ) + 0 := congrArg _ <| by
-        simp only [cond, Measure.smul_apply, smul_eq_mul]
-        convert mul_zero _
-        exact eq_bot_mono (Measure.restrict_apply_le _ _) h.measure_preimage_compl
-      _ = 0 := by
-        simp only [cond, Measure.smul_apply, smul_eq_mul]
-        rw [add_zero, Set.preimage_compl, Measure.restrict_apply <|
-          MeasurableSet.compl (measurableSet_preimage hX .of_discrete),
-          compl_inter_self, measure_empty, mul_zero]
-
-lemma IdentDistrib.of_isUniform {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'}
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure μ'] [Finite H] [Countable S]
-    {X : Ω → S} {X' : Ω' → S}
-    (hX : Measurable X) (hX' : Measurable X') (hX_unif : IsUniform H X μ)
-    (hX'_unif : IsUniform H X' μ') : IdentDistrib X X' μ μ' := by
-  refine ⟨hX.aemeasurable, hX'.aemeasurable, ?_⟩
-  ext E hE
-  rw [← MeasureTheory.Measure.tsum_indicator_apply_singleton _ _ hE,
-    ← MeasureTheory.Measure.tsum_indicator_apply_singleton _ _ hE]
-  congr! 4 with _ x
-  rw [Measure.map_apply hX (.singleton x), Measure.map_apply hX' (.singleton x)]
-  set Hf := H.toFinite.toFinset
-  have hX_unif' : IsUniform Hf X μ := by convert hX_unif; simp [Hf]
-  have hX'_unif' : IsUniform Hf X' μ' := by convert hX'_unif; simp [Hf]
-  by_cases h : x ∈ Hf
-  · rw [IsUniform.measure_preimage_of_mem hX_unif' hX h,
-      IsUniform.measure_preimage_of_mem hX'_unif' hX' h]
-    simp
-  · rw [IsUniform.measure_preimage_of_nmem hX_unif' h,
-      IsUniform.measure_preimage_of_nmem hX'_unif' h]
-
 end ProbabilityTheory
 end
 
@@ -4468,10 +4047,6 @@ variable {Ω Ω' α : Type*} {m : MeasurableSpace Ω} {m' : MeasurableSpace Ω'}
   {s t : Set Ω}
 
 namespace ProbabilityTheory
-
-lemma cond_real_apply (hms : MeasurableSet s) (μ : Measure Ω) (t : Set Ω) :
-    μ[|s].real t = (μ.real s)⁻¹ * μ.real (s ∩ t) := by
-  simp [Measure.real, cond_apply hms]
 
 theorem cond_isProbabilityMeasure_of_real {α : Type*} {_ : MeasurableSpace α} {μ : Measure α}
     {s : Set α} (hcs : μ.real s ≠ 0) :
@@ -4517,10 +4092,6 @@ lemma IdentDistrib.entropy_congr {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Meas
     (h : IdentDistrib X X' μ μ') : (ProbabilityTheory.entropy X μ) = (ProbabilityTheory.entropy X' μ') := by
   simp [entropy_def, h.map_eq]
 
-lemma entropy_le_log_card [Fintype S] [MeasurableSingletonClass S]
-    (X : Ω → S) (μ : Measure Ω) : (ProbabilityTheory.entropy X μ) ≤ log (Fintype.card S) :=
-  measureEntropy_le_log_card _
-
 lemma entropy_le_log_card_of_mem [DiscreteMeasurableSpace S]
     {A : Finset S} {μ : Measure Ω} {X : Ω → S}
     (hX : Measurable X) (h : ∀ᵐ ω ∂μ, X ω ∈ A) :
@@ -4555,26 +4126,6 @@ lemma entropy_eq_sum_finset' {μ : Measure Ω} [IsZeroOrProbabilityMeasure μ]
     {A : Finset S} (hA : (μ.map X) Aᶜ = 0) :
     entropy X μ = ∑ x ∈ A, negMulLog ((μ.map X).real {x}) :=
   entropy_eq_sum_finset hA
-
-lemma entropy_eq_sum_finiteRange [MeasurableSingletonClass S]
-    (hX : Measurable X) {μ : Measure Ω} [IsZeroOrProbabilityMeasure μ] [FiniteRange X] :
-    entropy X μ = ∑ x ∈ FiniteRange.toFinset X, negMulLog ((μ.map X).real {x}) :=
-  entropy_eq_sum_finset (A := FiniteRange.toFinset X) (full_measure_of_finiteRange hX)
-
-lemma entropy_cond_eq_sum (μ : Measure Ω) (y : T) :
-    (ProbabilityTheory.entropy X (μ[|Y ← y])) = ∑' x, negMulLog (((μ[|Y ← y]).map X).real {x}) := by
-  by_cases hy : μ (Y ⁻¹' {y}) = 0
-  · rw [entropy_def, cond_eq_zero_of_meas_eq_zero hy]
-    simp
-  · rw [entropy_eq_sum]
-
-lemma entropy_cond_eq_sum_finiteRange [MeasurableSingletonClass S]
-    (hX : Measurable X) (μ : Measure Ω) (y : T) [FiniteRange X] :
-    (ProbabilityTheory.entropy X (μ[|Y ← y])) = ∑ x ∈ FiniteRange.toFinset X, negMulLog (((μ[|Y ← y]).map X).real {x}) := by
-  by_cases hy : μ (Y ⁻¹' {y}) = 0
-  · rw [entropy_def, cond_eq_zero_of_meas_eq_zero hy]
-    simp
-  · rw [entropy_eq_sum_finiteRange hX]
 
 lemma entropy_comp_of_injective [MeasurableSpace T] [Countable S] [MeasurableSingletonClass S]
     [MeasurableSingletonClass T]
@@ -4789,55 +4340,9 @@ lemma condEntropy_eq_sum [MeasurableSingletonClass T] (X : Ω → S) (Y : Ω →
     setIntegral_finset _ .finset]
   simp_rw [smul_eq_mul]
 
-lemma condEntropy_eq_sum_fintype
-    [MeasurableSingletonClass T] (X : Ω → S) (Y : Ω → T) (μ : Measure Ω)
-    [IsFiniteMeasure μ] (hY : Measurable Y) [Fintype T] :
-    (ProbabilityTheory.condEntropy X Y μ) = ∑ y, μ.real (Y ⁻¹' {y}) * (ProbabilityTheory.entropy X (μ[|Y ← y])) := by
-  rw [condEntropy_def, integral_fintype .of_finite]
-  simp_rw [smul_eq_mul, map_measureReal_apply hY (.singleton _)]
-
 variable [MeasurableSingletonClass T]
 
-lemma condEntropy_prod_eq_sum {X : Ω → S} {Y : Ω → T} {Z : Ω → T'} [MeasurableSpace T']
-    [MeasurableSingletonClass T']
-    (μ : Measure Ω) (hY : Measurable Y) (hZ : Measurable Z)
-    [IsFiniteMeasure μ] [Finite T] [Fintype T'] :
-    (ProbabilityTheory.condEntropy X ((_root_.prod Y Z)) μ) = ∑ z, μ.real (Z ⁻¹' {z}) * (ProbabilityTheory.condEntropy X Y (μ[|Z ⁻¹' {z}])) := by
-  cases nonempty_fintype T
-  simp_rw [condEntropy_eq_sum_fintype _ _ _ (hY.prodMk hZ), condEntropy_eq_sum_fintype _ _ _ hY,
-    Fintype.sum_prod_type_right, Finset.mul_sum, ← mul_assoc]
-  congr with y
-  congr with x
-  have A : (fun a ↦ (Y a, Z a)) ⁻¹' {(x, y)} = Z ⁻¹' {y} ∩ Y ⁻¹' {x} := by
-    ext p; simp [and_comm]
-  congr 2
-  · rw [cond_real_apply (hZ (.singleton y)), A]
-    obtain hy | hy := eq_or_ne (μ.real (Z ⁻¹' {y})) 0
-    · have : μ.real (Z ⁻¹' {y} ∩ Y ⁻¹' {x}) = 0 :=
-        measureReal_mono_null Set.inter_subset_left hy (by finiteness)
-      simp [this, hy]
-    · rw [mul_inv_cancel_left₀ hy]
-  · rw [A, cond_cond_eq_cond_inter (hZ (.singleton y)) (hY (.singleton x))]
-
 variable [MeasurableSingletonClass S]
-
-lemma condEntropy_eq_sum_sum (hX : Measurable X) {Y : Ω → T} (hY : Measurable Y)
-    (μ : Measure Ω) [IsProbabilityMeasure μ] [FiniteRange X] [FiniteRange Y] :
-    (ProbabilityTheory.condEntropy X Y μ)
-      = ∑ y ∈ FiniteRange.toFinset Y, ∑ x ∈ FiniteRange.toFinset X,
-        ((μ.map Y).real {y}) * negMulLog (((μ[|Y ← y]).map X).real {x}) := by
-  rw [condEntropy_eq_sum _ _ _ hY]
-  congr with y
-  rw [entropy_cond_eq_sum_finiteRange hX, Finset.mul_sum]
-
-omit [MeasurableSingletonClass S] in
-
-lemma condEntropy_eq_sum_sum_fintype {Y : Ω → T} (hY : Measurable Y)
-    (μ : Measure Ω) [IsProbabilityMeasure μ] [Fintype S] [Fintype T] :
-    (ProbabilityTheory.condEntropy X Y μ) = ∑ y, ∑ x, (μ.map Y).real {y} * negMulLog (((μ[|Y ← y]).map X).real {x}) := by
-  rw [condEntropy_eq_sum_fintype _ _ _ hY]
-  congr with y
-  rw [entropy_cond_eq_sum, tsum_fintype, Finset.mul_sum, map_measureReal_apply hY (.singleton _)]
 
 variable [Countable S]
 
@@ -4914,15 +4419,6 @@ lemma chain_rule'' (μ : Measure Ω) [IsZeroOrProbabilityMeasure μ]
     (hX : Measurable X) (hY : Measurable Y) [FiniteRange X] [FiniteRange Y] :
     (ProbabilityTheory.condEntropy X Y μ) = (ProbabilityTheory.entropy ((_root_.prod X Y)) μ) - (ProbabilityTheory.entropy Y μ) := by
   rw [chain_rule μ hX hY, add_sub_cancel_left]
-
-lemma IdentDistrib.condEntropy_eq {Ω' : Type*} [MeasurableSpace Ω'] {X : Ω → S} {Y : Ω → T}
-    {μ' : Measure Ω'} {X' : Ω' → S} {Y' : Ω' → T} [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
-    (hX : Measurable X) (hY : Measurable Y) (hX' : Measurable X') (hY' : Measurable Y')
-    (h : IdentDistrib ((_root_.prod X Y)) ((_root_.prod X' Y')) μ μ') [FiniteRange X] [FiniteRange Y] [FiniteRange X']
-    [FiniteRange Y'] :
-    (ProbabilityTheory.condEntropy X Y μ) = (ProbabilityTheory.condEntropy X' Y' μ') := by
-  have : IdentDistrib Y Y' μ μ' := h.comp measurable_snd
-  rw [chain_rule'' _ hX hY, chain_rule'' _ hX' hY', h.entropy_congr, this.entropy_congr]
 
 variable [Countable U] [MeasurableSingletonClass U]
 
@@ -5086,20 +4582,10 @@ lemma mutualInfo_eq_entropy_sub_condEntropy
   rw [mutualInfo_def, chain_rule μ hX hY]
   abel
 
-lemma mutualInfo_eq_entropy_sub_condEntropy' (hX : Measurable X) (hY : Measurable Y) (μ : Measure Ω)
-    [IsZeroOrProbabilityMeasure μ] [FiniteRange X] [FiniteRange Y] :
-    (ProbabilityTheory.mutualInfo X Y μ) = (ProbabilityTheory.entropy Y μ) - (ProbabilityTheory.condEntropy Y X μ) := by
-  rw [mutualInfo_comm hX hY, mutualInfo_eq_entropy_sub_condEntropy hY hX]
-
 lemma entropy_sub_mutualInfo_eq_condEntropy (hX : Measurable X) (hY : Measurable Y) (μ : Measure Ω)
     [IsZeroOrProbabilityMeasure μ] [FiniteRange X] [FiniteRange Y] :
     (ProbabilityTheory.entropy X μ) - (ProbabilityTheory.mutualInfo X Y μ) = (ProbabilityTheory.condEntropy X Y μ) := by
   rw [mutualInfo_eq_entropy_sub_condEntropy hX hY, sub_sub_self]
-
-lemma entropy_sub_mutualInfo_eq_condEntropy' (hX : Measurable X) (hY : Measurable Y) (μ : Measure Ω)
-    [IsZeroOrProbabilityMeasure μ] [FiniteRange X] [FiniteRange Y] :
-    (ProbabilityTheory.entropy Y μ) - (ProbabilityTheory.mutualInfo X Y μ) = (ProbabilityTheory.condEntropy Y X μ) := by
-  rw [mutualInfo_eq_entropy_sub_condEntropy' hX hY, sub_sub_self]
 
 lemma IndepFun.condEntropy_eq_entropy {μ : Measure Ω} (h : IndepFun X Y μ)
     (hX : Measurable X) (hY : Measurable Y) [IsZeroOrProbabilityMeasure μ]
@@ -5141,26 +4627,9 @@ lemma condMutualInfo_eq_kernel_mutualInfo
 
 end
 
-lemma condMutualInfo_eq_sum [MeasurableSingletonClass U] [IsFiniteMeasure μ]
-    (hZ : Measurable Z) [FiniteRange Z] :
-    (ProbabilityTheory.condMutualInfo X Y Z μ) = ∑ z ∈ FiniteRange.toFinset Z,
-      μ.real (Z ⁻¹' {z}) * (ProbabilityTheory.mutualInfo X Y (μ[|Z ← z])) := by
-  rw [condMutualInfo_eq_integral_mutualInfo,
-    integral_eq_setIntegral (ae_mem_of_finiteRange hZ),
-    setIntegral_finset _ .finset]
-  congr 1 with z
-  rw [map_measureReal_apply hZ (MeasurableSet.singleton z)]
-  rfl
-
 section
 
 variable [MeasurableSingletonClass S] [MeasurableSingletonClass T]
-
-lemma condMutualInfo_nonneg (hX : Measurable X) (hY : Measurable Y) {Z : Ω → U} {μ : Measure Ω}
-    [FiniteRange X] [FiniteRange Y] :
-    0 ≤ (ProbabilityTheory.condMutualInfo X Y Z μ) := by
-  refine integral_nonneg (fun z ↦ ?_)
-  exact mutualInfo_nonneg hX hY _
 
 variable [Countable S] [Countable T]
 
@@ -5205,17 +4674,6 @@ lemma condMutualInfo_of_inj_map [Countable U] [IsZeroOrProbabilityMeasure μ]
   have hg : ∀ t, Function.Injective (g t) :=
     fun _ _ _ h ↦ Prod.ext_iff.2 ⟨hf _ (Prod.ext_iff.1 h).1, (Prod.ext_iff.1 h).2⟩
   rw [← condEntropy_of_injective μ (hX.prodMk hY) hZ g hg, ← condEntropy_of_injective μ hX hZ _ hf]
-
-lemma condMutualInfo_of_inj [Countable U]
-    (hX : Measurable X) (hY : Measurable Y) (hZ : Measurable Z)
-    (μ : Measure Ω) [IsZeroOrProbabilityMeasure μ] [FiniteRange X] [FiniteRange Y] [FiniteRange Z]
-    {V : Type*} [MeasurableSpace V] [MeasurableSingletonClass V] [Countable V]
-    {f : U → V} (hf : Function.Injective f) :
-    (ProbabilityTheory.condMutualInfo X Y (f ∘ Z) μ) = (ProbabilityTheory.condMutualInfo X Y Z μ) := by
-  have hfZ : Measurable (f ∘ Z) := by fun_prop
-  rw [condMutualInfo_eq hX hY hZ, condMutualInfo_eq hX hY hfZ,
-    condEntropy_of_injective' _ hX hZ _ hf hfZ, condEntropy_of_injective' _ hY hZ _ hf hfZ,
-    condEntropy_of_injective' _ (hX.prodMk hY) hZ _ hf hfZ]
 
 end
 
@@ -5278,20 +4736,6 @@ lemma entropy_submodular (hX : Measurable X) (hY : Measurable Y) (hZ : Measurabl
     all_goals fun_prop
   exact Kernel.entropy_congr (condDistrib_snd_ae_eq hY hX hZ _)
 
-lemma condEntropy_comp_ge
-    [FiniteRange X] [FiniteRange Y] (μ : Measure Ω) [IsZeroOrProbabilityMeasure μ]
-    (hX : Measurable X) (hY : Measurable Y) (f : S → U) : (ProbabilityTheory.condEntropy Y (f ∘ X) μ) ≥ (ProbabilityTheory.condEntropy Y X μ) := by
-  have h_joint : (ProbabilityTheory.entropy ((_root_.prod Y ((_root_.prod X (f ∘ X))))) μ) = (ProbabilityTheory.entropy ((_root_.prod Y X)) μ) := by
-    let g : T × S → T × S × U := fun (y, x) ↦ (y, (x, f x))
-    change (ProbabilityTheory.entropy (g ∘ (_root_.prod Y X)) μ) = (ProbabilityTheory.entropy ((_root_.prod Y X)) μ)
-    refine entropy_comp_of_injective μ (by exact Measurable.prod hY hX) g (fun _ _ h => ?_)
-    repeat rewrite [Prod.mk.injEq] at h
-    exact Prod.ext h.1 h.2.1
-  have hZ : Measurable (f ∘ X) := by fun_prop
-  rewrite [chain_rule'' μ hY hX, ← entropy_prod_comp hX μ f, ← h_joint,
-    ← chain_rule'' μ hY (Measurable.prod (by exact hX) (by exact hZ))]
-  exact entropy_submodular μ hY hX hZ
-
 lemma entropy_triple_add_entropy_le (hX : Measurable X) (hY : Measurable Y) (hZ : Measurable Z)
     [FiniteRange X] [FiniteRange Y] [FiniteRange Z] :
     (ProbabilityTheory.entropy ((_root_.prod X ((_root_.prod Y Z)))) μ) + (ProbabilityTheory.entropy Z μ) ≤ (ProbabilityTheory.entropy ((_root_.prod X Z)) μ) + (ProbabilityTheory.entropy ((_root_.prod Y Z)) μ) := by
@@ -5320,25 +4764,6 @@ variable {Ω : Type uΩ} {S : Type uS} {T : Type uT} {U : Type uU} {V : Type uV}
   [MeasurableSingletonClass V] [MeasurableSingletonClass W]
   {X : Ω → S} {Y : Ω → T} {Z : Ω → U}
   {μ : Measure Ω}
-
-lemma mutual_comp_le [Countable U] (μ : Measure Ω) [IsProbabilityMeasure μ] (hX : Measurable X)
-    (hY : Measurable Y) (f : S → U) [FiniteRange X] [FiniteRange Y] :
-    (ProbabilityTheory.mutualInfo (f ∘ X) Y μ) ≤ (ProbabilityTheory.mutualInfo X Y μ) := by
-  have h_meas : Measurable (f ∘ X) := by fun_prop
-  rw [mutualInfo_comm h_meas hY, mutualInfo_comm hX hY,
-    mutualInfo_eq_entropy_sub_condEntropy hY h_meas, mutualInfo_eq_entropy_sub_condEntropy hY hX]
-  gcongr
-  exact condEntropy_comp_ge μ hX hY f
-
-lemma mutual_comp_comp_le [Countable U] (μ : Measure Ω) [IsProbabilityMeasure μ] (hX : Measurable X)
-    (hY : Measurable Y) (f : S → U) (g : T → V) (hg : Measurable g)
-    [FiniteRange X] [FiniteRange Y] :
-    (ProbabilityTheory.mutualInfo (f ∘ X) (g ∘ Y) μ) ≤ (ProbabilityTheory.mutualInfo X Y μ) :=
-  calc
-    _ ≤ (ProbabilityTheory.mutualInfo X (g ∘ Y) μ) := mutual_comp_le μ hX (Measurable.comp hg hY) f
-    _ = (ProbabilityTheory.mutualInfo (g ∘ Y) X μ) := mutualInfo_comm hX (Measurable.comp hg hY) μ
-    _ ≤ (ProbabilityTheory.mutualInfo Y X μ) := mutual_comp_le μ hY hX g
-    _ = (ProbabilityTheory.mutualInfo X Y μ) := mutualInfo_comm hY hX μ
 
 end ProbabilityTheory
 end dataProcessing
@@ -5386,38 +4811,6 @@ lemma entropy_sub_comm (κ : Kernel T (G × G)) (μ : Measure T) :
 
 variable [Countable T] [MeasurableSingletonClass T]
 
-lemma entropy_snd_sub_mutualInfo_le_entropy_map_add
-    (κ : Kernel T (G × G)) [IsZeroOrMarkovKernel κ] (μ : Measure T) [IsZeroOrProbabilityMeasure μ]
-    [FiniteSupport μ] (hκ : AEFiniteKernelSupport κ μ) :
-    (Kernel.entropy (snd κ) μ) - (Kernel.mutualInfo κ μ) ≤ (Kernel.entropy (map κ (fun p ↦ p.1 + p.2)) μ) :=
-  entropy_snd_sub_mutualInfo_le_entropy_map_of_injective κ μ _ add_right_injective hκ
-
-lemma entropy_snd_sub_mutualInfo_le_entropy_map_add'
-    (κ : Kernel T (G × G)) [IsZeroOrMarkovKernel κ] (μ : Measure T) [IsZeroOrProbabilityMeasure μ]
-    [FiniteSupport μ] (hκ : AEFiniteKernelSupport κ μ) :
-    (Kernel.entropy (snd κ) μ) - (Kernel.mutualInfo κ μ) ≤ (Kernel.entropy (map κ (fun p ↦ p.2 + p.1)) μ) :=
-  entropy_snd_sub_mutualInfo_le_entropy_map_of_injective κ μ _ add_left_injective hκ
-
-lemma entropy_fst_sub_mutualInfo_le_entropy_map_add
-    (κ : Kernel T (G × G)) [IsZeroOrMarkovKernel κ] (μ : Measure T) [IsZeroOrProbabilityMeasure μ]
-    [FiniteSupport μ] (hκ : AEFiniteKernelSupport κ μ) :
-    (Kernel.entropy (fst κ) μ) - (Kernel.mutualInfo κ μ) ≤ (Kernel.entropy (map κ (fun p ↦ p.1 + p.2)) μ) := by
-    have h := entropy_snd_sub_mutualInfo_le_entropy_map_add' (swapRight κ) μ hκ.swapRight
-    simp only [snd_swapRight, mutualInfo_swapRight, map_swapRight] at h
-    refine h.trans_eq ?_
-    have : (fun p : G × G ↦ p.2 + p.1) ∘ Prod.swap = (fun p ↦ p.1 + p.2) := rfl
-    simp_rw [this]
-
-lemma entropy_fst_sub_mutualInfo_le_entropy_map_add'
-    (κ : Kernel T (G × G)) [IsZeroOrMarkovKernel κ] (μ : Measure T) [IsZeroOrProbabilityMeasure μ]
-    [FiniteSupport μ] (hκ : AEFiniteKernelSupport κ μ) :
-    (Kernel.entropy (fst κ) μ) - (Kernel.mutualInfo κ μ) ≤ (Kernel.entropy (map κ (fun p ↦ p.2 + p.1)) μ) := by
-    have h := entropy_snd_sub_mutualInfo_le_entropy_map_add (swapRight κ) μ hκ.swapRight
-    simp only [snd_swapRight, mutualInfo_swapRight, map_swapRight] at h
-    refine h.trans_eq ?_
-    have : (fun p : G × G ↦ p.1 + p.2) ∘ Prod.swap = (fun p ↦ p.2 + p.1) := rfl
-    simp_rw [this]
-
 lemma entropy_snd_sub_mutualInfo_le_entropy_map_sub
     (κ : Kernel T (G × G)) [IsZeroOrMarkovKernel κ] (μ : Measure T) [IsZeroOrProbabilityMeasure μ]
     [FiniteSupport μ] (hκ : AEFiniteKernelSupport κ μ) :
@@ -5434,24 +4827,6 @@ lemma entropy_fst_sub_mutualInfo_le_entropy_map_sub
     have : (fun p : G × G ↦ p.1 - p.2) ∘ Prod.swap = (fun p ↦ p.2 - p.1) := rfl
     simp_rw [this]
     rw [← entropy_sub_comm]
-
-lemma max_entropy_sub_mutualInfo_le_entropy_add
-    (κ : Kernel T (G × G)) [IsZeroOrMarkovKernel κ] (μ : Measure T) [IsZeroOrProbabilityMeasure μ]
-    [FiniteSupport μ] (hκ : AEFiniteKernelSupport κ μ) :
-    max ((Kernel.entropy (fst κ) μ)) ((Kernel.entropy (snd κ) μ)) - (Kernel.mutualInfo κ μ)
-      ≤ (Kernel.entropy (map κ (fun p ↦ p.1 + p.2)) μ) := by
-  rw [← max_sub_sub_right, max_le_iff]
-  exact ⟨entropy_fst_sub_mutualInfo_le_entropy_map_add _ _ hκ,
-    entropy_snd_sub_mutualInfo_le_entropy_map_add _ _ hκ⟩
-
-lemma max_entropy_sub_mutualInfo_le_entropy_add'
-    (κ : Kernel T (G × G)) [IsZeroOrMarkovKernel κ] (μ : Measure T) [IsZeroOrProbabilityMeasure μ]
-    [FiniteSupport μ] (hκ : AEFiniteKernelSupport κ μ) :
-    max ((Kernel.entropy (fst κ) μ)) ((Kernel.entropy (snd κ) μ)) - (Kernel.mutualInfo κ μ)
-      ≤ (Kernel.entropy (map κ (fun p ↦ p.2 + p.1)) μ) := by
-  rw [← max_sub_sub_right, max_le_iff]
-  exact ⟨entropy_fst_sub_mutualInfo_le_entropy_map_add' _ _ hκ,
-    entropy_snd_sub_mutualInfo_le_entropy_map_add' _ _ hκ⟩
 
 lemma max_entropy_sub_mutualInfo_le_entropy_sub
     (κ : Kernel T (G × G)) [IsZeroOrMarkovKernel κ] (μ : Measure T) [IsZeroOrProbabilityMeasure μ]
@@ -5539,14 +4914,6 @@ end entropy
 section condEntropy
 variable [IsFiniteMeasure μ] [FiniteRange Y]
 
-lemma condEntropy_add_left (hX : Measurable X) (hY : Measurable Y) :
-     (ProbabilityTheory.condEntropy (Y + X) Y μ) = (ProbabilityTheory.condEntropy X Y μ) :=
-  condEntropy_of_injective μ hX hY (fun y x ↦ y + x) add_right_injective
-
-lemma condEntropy_add_right (hX : Measurable X) (hY : Measurable Y) :
-    (ProbabilityTheory.condEntropy (X + Y) Y μ) = (ProbabilityTheory.condEntropy X Y μ) :=
-  condEntropy_of_injective μ hX hY (fun y x ↦ x + y) add_left_injective
-
 lemma condEntropy_sub_left (hX : Measurable X) (hY : Measurable Y) :
     (ProbabilityTheory.condEntropy (Y - X) Y μ) = (ProbabilityTheory.condEntropy X Y μ) :=
   condEntropy_of_injective μ hX hY (fun y x ↦ y - x) fun _ ↦ sub_right_injective
@@ -5572,16 +4939,6 @@ end mutualInfo
 section IsProbabilityMeasure
 variable [IsProbabilityMeasure μ] {Y : Ω → G} [FiniteRange X] [FiniteRange Y]
 
-lemma entropy_sub_mutualInfo_le_entropy_add (hX : Measurable X) (hY : Measurable Y) :
-    (ProbabilityTheory.entropy X μ) - (ProbabilityTheory.mutualInfo X Y μ) ≤ (ProbabilityTheory.entropy (X + Y) μ) := by
-  rw [entropy_sub_mutualInfo_eq_condEntropy hX hY, ← condEntropy_add_right hX hY]
-  exact condEntropy_le_entropy _ (hX.add hY) hY
-
-lemma entropy_sub_mutualInfo_le_entropy_add' (hX : Measurable X) (hY : Measurable Y) :
-    (ProbabilityTheory.entropy Y μ) - (ProbabilityTheory.mutualInfo X Y μ) ≤ (ProbabilityTheory.entropy (X + Y) μ) := by
-  rw [entropy_sub_mutualInfo_eq_condEntropy' hX hY, ← condEntropy_add_left hY hX]
-  exact condEntropy_le_entropy _ (hX.add hY) hX
-
 lemma entropy_sub_mutualInfo_le_entropy_sub (hX : Measurable X) (hY : Measurable Y) :
     (ProbabilityTheory.entropy X μ) - (ProbabilityTheory.mutualInfo X Y μ) ≤ (ProbabilityTheory.entropy (X - Y) μ) := by
   rw [entropy_sub_mutualInfo_eq_condEntropy hX hY, ← condEntropy_sub_right hX hY]
@@ -5593,19 +4950,10 @@ lemma entropy_sub_mutualInfo_le_entropy_sub' (hX : Measurable X) (hY : Measurabl
     ← condEntropy_sub_left hY hX]
   exact condEntropy_le_entropy _ (hX.sub hY) hX
 
-lemma max_entropy_sub_mutualInfo_le_entropy_add (hX : Measurable X) (hY : Measurable Y) :
-    max (ProbabilityTheory.entropy X μ) (ProbabilityTheory.entropy Y μ) - (ProbabilityTheory.mutualInfo X Y μ) ≤ (ProbabilityTheory.entropy (X + Y) μ) := by
-  rw [← max_sub_sub_right, max_le_iff]
-  exact ⟨entropy_sub_mutualInfo_le_entropy_add hX hY, entropy_sub_mutualInfo_le_entropy_add' hX hY⟩
-
 lemma max_entropy_sub_mutualInfo_le_entropy_sub (hX : Measurable X) (hY : Measurable Y) :
     max (ProbabilityTheory.entropy X μ) (ProbabilityTheory.entropy Y μ) - (ProbabilityTheory.mutualInfo X Y μ) ≤ (ProbabilityTheory.entropy (X - Y) μ) := by
   rw [← max_sub_sub_right, max_le_iff]
   exact ⟨entropy_sub_mutualInfo_le_entropy_sub hX hY, entropy_sub_mutualInfo_le_entropy_sub' hX hY⟩
-
-lemma max_entropy_le_entropy_add (hX : Measurable X) (hY : Measurable Y) (h : IndepFun X Y μ) :
-    max (ProbabilityTheory.entropy X μ) (ProbabilityTheory.entropy Y μ) ≤ (ProbabilityTheory.entropy (X + Y) μ) := by
-  simpa [h.mutualInfo_eq_zero hX hY] using max_entropy_sub_mutualInfo_le_entropy_add hX hY (μ := μ)
 
 lemma max_entropy_le_entropy_sub (hX : Measurable X) (hY : Measurable Y) (h : IndepFun X Y μ) :
     max (ProbabilityTheory.entropy X μ) (ProbabilityTheory.entropy Y μ) ≤ (ProbabilityTheory.entropy (X - Y) μ) := by
@@ -6109,40 +5457,6 @@ lemma continuous_probabilityMeasure_apply_of_isClopen [OpensMeasurableSpace X]
 
 variable [DiscreteTopology X] [BorelSpace X]
 
-lemma continuous_pmf_apply' (i : X) :
-    Continuous fun μ : ProbabilityMeasure X ↦ (μ : Measure X).real {i} :=
-  continuous_probabilityMeasure_apply_of_isClopen (s := {i}) <| isClopen_discrete _
-
-lemma continuous_pmf_apply (i : X) : Continuous fun μ : ProbabilityMeasure X ↦ μ {i} := by
-  
-  convert continuous_real_toNNReal.comp (continuous_pmf_apply' i)
-  ext
-  simp [Measure.real, Function.comp_apply]
-  rfl
-
-open Filter in
-lemma tendsto_lintegral_of_forall_of_finite [Finite X] {L : Filter ι} (μs : ι → Measure X)
-    (μ : Measure X) (f : X →ᵇ ℝ≥0) (h : ∀ x, Tendsto (fun i ↦ μs i {x}) L (𝓝 (μ {x}))) :
-    Tendsto (fun i ↦ ∫⁻ x, f x ∂(μs i)) L (𝓝 (∫⁻ x, f x ∂μ)) := by
-  cases nonempty_fintype X
-  simp only [lintegral_fintype]
-  refine tendsto_finsetSum Finset.univ ?_
-  exact fun x _ ↦ ENNReal.Tendsto.const_mul (h x) (Or.inr ENNReal.coe_ne_top)
-
-lemma ProbabilityMeasure.tendsto_iff_forall_apply_tendsto {L : Filter ι} [Finite X]
-    (μs : ι → ProbabilityMeasure X) (μ : ProbabilityMeasure X) :
-    Tendsto μs L (𝓝 μ) ↔ ∀ a, Tendsto (μs · {a}) L (𝓝 (μ {a})) := by
-  constructor <;> intro h
-  · exact fun a ↦ ((continuous_pmf_apply a).continuousAt (x := μ)).tendsto.comp h
-  · apply ProbabilityMeasure.tendsto_iff_forall_lintegral_tendsto.mpr
-    intro f
-    apply tendsto_lintegral_of_forall_of_finite
-    intro a
-    
-    convert ENNReal.continuous_coe.continuousAt.tendsto.comp (h a)
-    · simp [Function.comp_apply, ennreal_coeFn_eq_coeFn_toMeasure]
-    · simp [ennreal_coeFn_eq_coeFn_toMeasure]
-
 end
 
 /- PFR.ForMathlib.Entropy.RuzsaDist -/
@@ -6265,16 +5579,6 @@ lemma rdist_symm [IsFiniteMeasure μ] [IsFiniteMeasure μ'] :
   have : (-fun x : G × G ↦ x.1 - x.2) = (fun x ↦ x.1 - x.2) ∘ Prod.swap := by ext ; simp
   rw [this, entropy_def, ← map_map (by fun_prop) measurable_swap, prod_swap]
   rfl
-
-omit [Countable G] in
-
-lemma continuous_rdist_restrict_probabilityMeasure₁_left [Finite G]
-    [TopologicalSpace G] [DiscreteTopology G] [BorelSpace G]
-    (X : Ω → G) (P : Measure Ω := by volume_tac) [IsProbabilityMeasure P] (X_mble : Measurable X) :
-    Continuous
-      (fun (μ : ProbabilityMeasure G) ↦ (rdist id X μ.toMeasure P)) := by
-  convert continuous_rdist_restrict_probabilityMeasure₁' X P X_mble using 2
-  rw [rdist_symm]
 
 variable [FiniteRange X] [FiniteRange Y]
 
@@ -6447,19 +5751,6 @@ lemma condRuzsaDist_symm [Countable T]
   have : IsProbabilityMeasure (μ'.map W) := isProbabilityMeasure_map hW.aemeasurable
   rw [condRuzsaDist_def, condRuzsaDist_def, Kernel.rdist_symm]
 
-lemma condRuzsaDist_nonneg [Countable T] {X : Ω → G} (hX : Measurable X) [FiniteRange X]
-    {Z : Ω → S} (hZ : Measurable Z) [FiniteRange Z]
-    {Y : Ω' → G} (hY : Measurable Y) [FiniteRange Y]
-    {W : Ω' → T} (hW : Measurable W) [FiniteRange W]
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure μ'] :
-    0 ≤ (condRuzsaDist X Z Y W μ μ') := by
-  rw [condRuzsaDist_def]
-  have : IsProbabilityMeasure (μ.map Z) := isProbabilityMeasure_map hZ.aemeasurable
-  have : IsProbabilityMeasure (μ'.map W) := isProbabilityMeasure_map hW.aemeasurable
-  refine Kernel.rdist_nonneg ?_ ?_
-  · exact Kernel.aefiniteKernelSupport_condDistrib _ _ _ hX hZ
-  · exact Kernel.aefiniteKernelSupport_condDistrib _ _ _ hY hW
-
 noncomputable
 def condRuzsaDist' (X : Ω → G) (Y : Ω' → G) (W : Ω' → T)
     (μ : Measure Ω := by volume_tac) (μ' : Measure Ω' := by volume_tac) [IsFiniteMeasure μ'] : ℝ :=
@@ -6501,70 +5792,7 @@ lemma condRuzsaDist'_eq_sum {X : Ω → G} {Y : Ω' → G} {W : Ω' → T} (hY :
   · intro h
     simp [h, measureReal_def] at hw
 
-lemma condRuzsaDist'_eq_sum' {X : Ω → G} {Y : Ω' → G} {W : Ω' → T} (hY : Measurable Y)
-    (hW : Measurable W) (μ : Measure Ω) (μ' : Measure Ω') [IsFiniteMeasure μ'] [Fintype T] :
-    (condRuzsaDist' X Y W μ μ')
-      = ∑ w, μ'.real (W ⁻¹' {w}) * (rdist X Y μ ((μ'[|W ← w]))) := by
-  rw [condRuzsaDist'_eq_sum hY hW μ μ']
-  apply Finset.sum_subset
-  · simp
-  intro w _ hw
-  simp only [FiniteRange.mem_iff, not_exists] at hw
-  have : W⁻¹' {w} = ∅ := by
-    ext ω; simp [hw ω]
-  simp [this]
-
 open scoped ENNReal
-
-lemma condRuzsaDist'_prod_eq_sum {X : Ω → G} {Y : Ω' → G} {W W' : Ω' → T}
-    (μ : Measure Ω) (μ' : Measure Ω') (hY : Measurable Y) (hW' : Measurable W') (hW : Measurable W)
-    [IsFiniteMeasure μ'] [FiniteRange W] [FiniteRange W'] :
-    (condRuzsaDist' X Y ((_root_.prod W' W)) μ μ')
-      = ∑ w ∈ FiniteRange.toFinset W, μ'.real (W ⁻¹' {w}) * (condRuzsaDist' X Y W' μ ((μ'[|W ← w]))) := by
-  have : (condRuzsaDist' X Y ((_root_.prod W' W)) μ μ') = ∑ w ∈ ((FiniteRange.toFinset W') ×ˢ FiniteRange.toFinset W),
-    μ'.real ((fun a => (W' a, W a)) ⁻¹' {w}) * (rdist X Y μ (μ'[|(fun a ↦ (W' a, W a)) ⁻¹' {w}])) := by
-    rw [condRuzsaDist'_eq_sum hY (hW'.prodMk hW)]
-    apply Finset.sum_subset
-    · intro (t, t')
-      simp only [FiniteRange.mem_iff, Prod.mk.injEq, Finset.mem_product, forall_exists_index,
-        and_imp]
-      exact fun ω h1 h2 ↦ ⟨⟨ω, h1⟩, ⟨ω, h2⟩⟩
-    intro (t, t') _ ht
-    simp only [FiniteRange.mem_iff, Prod.mk.injEq, not_exists, not_and] at ht
-    have : (fun a => (W' a, W a)) ⁻¹' {(t, t')} = ∅ := by
-      ext ω
-      simpa using ht ω
-    simp [this]
-  rw [this, Finset.sum_product_right]
-  congr 1 with w
-  rw [condRuzsaDist'_eq_sum hY hW', Finset.mul_sum]
-  congr 1 with w'
-  rw [← mul_assoc]
-  have A : (fun a ↦ (W' a, W a)) ⁻¹' {(w', w)} = W' ⁻¹' {w'} ∩ W⁻¹' {w} := by ext; simp
-  congr 1
-  · simp only [A, ProbabilityTheory.cond_real_apply (hW (.singleton w))]
-    obtain hw | hw := eq_or_ne (μ'.real (W ⁻¹' {w})) 0
-    · have : μ'.real (W' ⁻¹' {w'} ∩ W ⁻¹' {w}) = 0 :=
-        measureReal_mono_null Set.inter_subset_right hw
-      simp [hw, this]
-    · rw [mul_inv_cancel_left₀ hw, Set.inter_comm]
-  · congr 1
-    rw [A, cond_cond_eq_cond_inter' (hW (.singleton _)) (hW' (.singleton _)), Set.inter_comm]
-    finiteness
-
-lemma condRuzsaDist'_prod_eq_sum' {X : Ω → G} {Y : Ω' → G} {W W' : Ω' → T}
-    (μ : Measure Ω) (μ' : Measure Ω') (hY : Measurable Y) (hW' : Measurable W') (hW : Measurable W)
-    [IsFiniteMeasure μ'] [Fintype T] :
-    (condRuzsaDist' X Y ((_root_.prod W' W)) μ μ')
-      = ∑ w, μ'.real (W ⁻¹' {w}) * (condRuzsaDist' X Y W' μ ((μ'[|W ← w]))) := by
-  rw [condRuzsaDist'_prod_eq_sum μ μ' hY hW' hW]
-  apply Finset.sum_subset
-  · simp
-  intro w _ hw
-  simp only [FiniteRange.mem_iff, not_exists] at hw
-  have : W⁻¹' {w} = ∅ := by
-    ext ω; simp [hw ω]
-  simp [this]
 
 lemma condRuzsaDist'_eq_integral (X : Ω → G) {Y : Ω' → G} {W : Ω' → T}
     (hY : Measurable Y) (hW : Measurable W)
@@ -6750,22 +5978,6 @@ lemma condRuzsaDist'_of_copy (X : Ω → G) {Y : Ω' → G} (hY : Measurable Y)
       Measure.map_apply (hY'.prodMk hW') (hs.prod (.singleton _)),
       Set.mk_preimage_prod, Set.mk_preimage_prod, Set.inter_comm,
       Set.inter_comm ((fun a ↦ Y' a) ⁻¹' s)] at this
-
-variable (μ μ') in
-lemma condRuzsaDist_comp_right {T' : Type*} [Finite T] [Finite T'] [MeasurableSpace T']
-    [MeasurableSingletonClass T'] [IsFiniteMeasure μ']
-    (X : Ω → G) (Y : Ω' → G) (W : Ω' → T) (e : T → T')
-    (hY : Measurable Y) (hW : Measurable W) (he : Measurable e)
-    (h'e : Injective e) :
-    (condRuzsaDist' X Y (e ∘ W) μ μ') = (condRuzsaDist' X Y W μ μ') := by
-  cases nonempty_fintype T
-  cases nonempty_fintype T'
-  rw [condRuzsaDist'_eq_sum' hY (he.comp hW), condRuzsaDist'_eq_sum' hY hW]
-  have A i : e ⁻¹' {e i} = {i} := by ext x; simp [h'e.eq_iff]
-  symm
-  refine Fintype.sum_of_injective e h'e _ _ (fun i hi ↦ ?_) (by simp [Set.preimage_comp, A])
-  suffices e ⁻¹' {i} = ∅ by simp [Set.preimage_comp, this]
-  simpa [Set.eq_empty_iff_forall_notMem] using hi
 
 lemma condRuzsaDist_of_inj_map {G' : Type*} [Countable G'] [AddCommGroup G']
   [MeasurableSpace G'] [MeasurableSingletonClass G'] [IsProbabilityMeasure μ]
@@ -7100,22 +6312,6 @@ lemma condRuzsaDist_le' [Countable T] {X : Ω → G} {Y : Ω' → G} {W : Ω' �
   rw [← condRuzsaDist_of_const hX _ _ (0 : Fin 1)]
   refine (condRuzsaDist_le μ μ' hX measurable_const hY hW).trans ?_
   simp [mutualInfo_const hX (0 : Fin 1)]
-
-variable (μ μ') in
-lemma condRuzsaDist_le'_prod [Countable T] {X : Ω → G} {Y : Ω' → G} {W Z : Ω' → T}
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
-    (hX : Measurable X) (hY : Measurable Y) (hW : Measurable W) (hZ : Measurable Z)
-    [FiniteRange X] [FiniteRange Y] [FiniteRange W] [FiniteRange Z] :
-    (condRuzsaDist' X Y ((_root_.prod W Z)) μ μ') ≤ (condRuzsaDist' X Y Z μ μ') + (ProbabilityTheory.condMutualInfo Y W Z μ')/2 := by
-  rw [condRuzsaDist'_prod_eq_sum _ _ hY hW hZ, condRuzsaDist'_eq_sum hY hZ,
-    condMutualInfo_eq_sum hZ, Finset.sum_div, ← Finset.sum_add_distrib]
-  gcongr with z
-  rw [mul_div_assoc, ← mul_add]
-  rcases eq_or_ne (μ' (Z ⁻¹' {z})) 0 with hz | hz
-  · simp [measureReal_def, hz]
-  · have : IsProbabilityMeasure (μ'[|Z ⁻¹' {z}]) := cond_isProbabilityMeasure hz
-    gcongr
-    exact condRuzsaDist_le' _ _ hX hY hW
 
 variable (μ) in
 lemma comparison_of_ruzsa_distances [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
@@ -7640,19 +6836,6 @@ lemma rdist_of_indep_eq_sum_fibre {Z_1 Z_2 : Ω → H} (h : IndepFun Z_1 Z_2 μ)
   rw [step1, condMutualInfo_eq' m1 m2 m3, entroplem,
     condRuzsaDist_of_indep h1 (hπ.comp h1) h2 (hπ.comp h2) μ h']
   ring_nf
-
-lemma rdist_le_sum_fibre {Z_1 : Ω → H} {Z_2 : Ω' → H}
-  (h1 : Measurable Z_1) (h2 : Measurable Z_2) [FiniteRange Z_1] [FiniteRange Z_2] :
-  (rdist (π ∘ Z_1) (π ∘ Z_2) μ μ') + (condRuzsaDist Z_1 (π∘Z_1) Z_2 (π∘Z_2) μ μ') ≤ (rdist Z_1 Z_2 μ μ') := by
-  obtain ⟨ν, W_1, W_2, hν, m1, m2, hi, hi1, hi2, _, _⟩ := independent_copies_finiteRange h1 h2 μ μ'
-  have hπ : Measurable π := .of_discrete
-  have hφ : Measurable (fun x ↦ (x, π x)) := .of_discrete
-  have hπ1 : IdentDistrib ((_root_.prod Z_1 (π ∘ Z_1))) ((_root_.prod W_1 (π ∘ W_1))) μ ν := hi1.symm.comp hφ
-  have hπ2 : IdentDistrib ((_root_.prod Z_2 (π ∘ Z_2))) ((_root_.prod W_2 (π ∘ W_2))) μ' ν := hi2.symm.comp hφ
-  rw [← hi1.rdist_congr hi2, ← (hi1.comp hπ).rdist_congr (hi2.comp hπ),
-    rdist_of_indep_eq_sum_fibre π hi m1 m2,
-    condRuzsaDist_of_copy h1 (hπ.comp h1) h2 (hπ.comp h2) m1 (hπ.comp m1) m2 (hπ.comp m2) hπ1 hπ2]
-  exact le_add_of_nonneg_right (condMutualInfo_nonneg (by fun_prop) (by fun_prop))
 
 end GeneralFibring
 

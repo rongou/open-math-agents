@@ -25,17 +25,9 @@ lemma split (n : ℕ) : n.primeFactors.erase 2 = n.primeFactors.filter (fun p =>
   simp only [mem_erase, mem_union, mem_filter]
   tauto
 
-lemma disj (n : ℕ) : Disjoint (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)) (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1)) := by
-  rw [disjoint_filter]
-  intro p _ h1 h2
-  exact h2.2 h1.2
-
 lemma S_sub (n : ℕ) : n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1) ⊆ n.primeFactors.erase 2 := by
   rw [split n]
   exact subset_union_left
-
-lemma card_SR (n : ℕ) : (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)).card + (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1)).card = (n.primeFactors.erase 2).card := by
-  rw [split n, card_union_of_disjoint (disj n)]
 
 lemma two_mem {n : ℕ} (hn0 : n ≠ 0) (ha : 1 ≤ n.factorization 2) : 2 ∈ n.primeFactors :=
   Nat.mem_primeFactors.mpr
@@ -111,41 +103,6 @@ lemma card_erase_le {n : ℕ} (hn0 : n ≠ 0)
     (n.primeFactors.erase 2).card ≤ n.factorization 2 + 1 := by
   rw [← v2_erase hn0 hprod ha, card_eq_sum_ones]
   exact sum_le_sum (fun p hp => one_le_v2 hp)
-
-lemma prod_S_pow (n : ℕ) : ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), p ^ n.factorization p = ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), p :=
-  prod_congr rfl (fun p hp => by rw [(mem_filter.mp hp).2.2, pow_one])
-
-lemma prod_S_one_add (n : ℕ) :
-    ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), (1 + p ^ n.factorization p) = ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), (1 + p) :=
-  prod_congr rfl (fun p hp => by rw [(mem_filter.mp hp).2.2, pow_one])
-
-lemma n_eq {n : ℕ} (hn0 : n ≠ 0) (h2 : 2 ∈ n.primeFactors) :
-    n = 2 ^ n.factorization 2 *
-      ((∏ q ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1), q ^ n.factorization q) * ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), p) := by
-  have h := OMA.R_Erdos1052_erdos_1052_R2.prod_primeFactors_pow_self hn0
-  rw [← mul_prod_erase _ _ h2, split, prod_union (disj n), prod_S_pow, mul_comm (∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), p)] at h
-  exact h.symm
-
-lemma prodSR {n : ℕ} (h2 : 2 ∈ n.primeFactors) :
-    ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) =
-      (1 + 2 ^ n.factorization 2) * (∏ q ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1), (1 + q ^ n.factorization q)) * ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), (1 + p) := by
-  rw [← mul_prod_erase _ _ h2, split, prod_union (disj n), prod_S_one_add,
-    mul_comm (∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), (1 + p)), mul_assoc]
-
-/-- An odd prime dividing a divisor of `2 n` divides `n` and is an odd prime factor. -/
-lemma mem_erase_of_dvd {n q m : ℕ} (hn0 : n ≠ 0) (hq : q.Prime) (hq2 : q ≠ 2) (hqm : q ∣ m)
-    (hm : m ∣ 2 * n) : q ∈ n.primeFactors.erase 2 := by
-  have hq2n := hqm.trans hm
-  have hqn : q ∣ n := by
-    rcases (Nat.Prime.dvd_mul hq).mp hq2n with h | h
-    · exact absurd ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h) hq2
-    · exact h
-  exact mem_erase.mpr ⟨hq2, Nat.mem_primeFactors.mpr ⟨hq, hqn, hn0⟩⟩
-
-lemma fermat_dvd {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (ha : 1 ≤ n.factorization 2) :
-    1 + 2 ^ n.factorization 2 ∣ 2 * n := by
-  rw [← prod2n hn]
-  exact dvd_prod_of_mem (fun p => 1 + p ^ n.factorization p) (two_mem hn.2.ne' ha)
 
 end Erdos1052R2Lin
 

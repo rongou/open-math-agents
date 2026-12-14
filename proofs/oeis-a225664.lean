@@ -1,114 +1,69 @@
 import OMAStatements.S_oeis_a225664
 import Mathlib
 
-/-!
-# OEIS A225664: infinitely many decimal inputs have odd preperiod
+/- Clark Kimberling's A225664. Statement PR #31211 and first disproof PR
+#37142. The two-step descent on [k, 2] comes from that disproof. Starting
+with two ones and k zeros enters the descent after a single histogram.
+This gives the family 11 * 10^k for every k ≥ 3. -/
 
-Disproof. For every `t`, the number `10 ^ (t + 4)` has odd preperiod.
-Its decimal vector is `1 :: replicate (t + 4) 0`, and writing `H` for `histogram`:
-`H^3` of it is `[t + 3, 2]`; `H (H [n + 3, 2]) = [n + 2, 2]`; so `H^(2t + 3)` gives `[3, 2]`
-and `H^(2 (t + 2))` gives `u = [0, 0, 1, 1]`.  Then `H u = [2, 2]` lies on the 6-cycle,
-while `H^6 u = [1, 0, 0, 1] ≠ u`.
--/
-
-namespace OMA.A225664
-
+namespace TwoOnes
 open OMA.S_oeis_a225664
 
-lemma bump_nil (n : ℕ) : bump n [] = List.replicate n 0 ++ [1] := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [bump, ih, List.replicate_succ]
-
-lemma hist_zeros (n : ℕ) : histogram (List.replicate (n + 1) 0) = [n + 1] := by
+private lemma spike (n : ℕ) : histogram (bump n []) = [n, 1] := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    have : histogram (List.replicate (n + 1 + 1) 0)
-        = bump 0 (histogram (List.replicate (n + 1) 0)) := rfl
-    rw [this, ih]; rfl
+    change bump 0 (histogram (bump n [])) = _
+    rw [ih]
+    rfl
 
-lemma hist_spike (n : ℕ) : histogram (List.replicate n 0 ++ [1]) = [n, 1] := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    have : histogram (List.replicate (n + 1) 0 ++ [1])
-        = bump 0 (histogram (List.replicate n 0 ++ [1])) := rfl
-    rw [this, ih]; rfl
-
-lemma step_one (n : ℕ) : histogram (histogram [n + 2, 1]) = [n + 1, 2] := by
-  have h1 : histogram [n + 2, 1] = 0 :: 1 :: (List.replicate n 0 ++ [1]) := by
-    have : histogram [n + 2, 1] = 0 :: 1 :: bump n [] := rfl
-    rw [this, bump_nil]
-  have h2 : histogram (0 :: 1 :: (List.replicate n 0 ++ [1]))
-      = bump 0 (bump 1 (histogram (List.replicate n 0 ++ [1]))) := rfl
-  rw [h1, h2, hist_spike]; rfl
-
-lemma step_two (n : ℕ) : histogram (histogram [n + 3, 2]) = [n + 2, 2] := by
-  have h1 : histogram [n + 3, 2] = 0 :: 0 :: 1 :: (List.replicate n 0 ++ [1]) := by
-    have : histogram [n + 3, 2] = 0 :: 0 :: 1 :: bump n [] := rfl
-    rw [this, bump_nil]
-  have h2 : histogram (0 :: 0 :: 1 :: (List.replicate n 0 ++ [1]))
-      = bump 0 (bump 0 (bump 1 (histogram (List.replicate n 0 ++ [1])))) := rfl
-  rw [h1, h2, hist_spike]; rfl
-
-lemma iter_two (t m : ℕ) : histogram^[2 * t] [t + m + 3, 2] = [m + 3, 2] := by
-  induction t generalizing m with
-  | zero => simp
-  | succ t ih =>
-    have e : 2 * (t + 1) = 2 * t + 2 := by ring
-    rw [e, Function.iterate_add_apply]
-    have e2 : histogram^[2] [t + 1 + m + 3, 2] = [t + m + 3, 2] := by
-      have := step_two (t + m + 1)
-      have e3 : t + 1 + m + 3 = t + m + 1 + 3 := by ring
-      rw [e3]; exact this
-    rw [e2, ih]
-
-lemma decimal_pow (k : ℕ) : decimal (10 ^ k) = 1 :: List.replicate k 0 := by
-  have h := Nat.digits_base_pow_mul (b := 10) (k := k) (m := 1) (by norm_num) (by norm_num)
-  have hne : (10 : ℕ) ^ k ≠ 0 := by positivity
-  rw [mul_one] at h
-  unfold decimal
-  rw [if_neg hne, h]
-  simp
-
-lemma start (k : ℕ) : histogram^[3] (decimal (10 ^ (k + 2))) = [k + 1, 2] := by
-  rw [decimal_pow]
-  have h1 : histogram (1 :: List.replicate (k + 2) 0)
-      = bump 1 (histogram (List.replicate (k + 1 + 1) 0)) := rfl
-  have h2 : histogram^[3] (1 :: List.replicate (k + 2) 0)
-      = histogram (histogram (histogram (1 :: List.replicate (k + 2) 0))) := rfl
-  rw [h2, h1, hist_zeros]
-  exact step_one k
-
-lemma reach (t : ℕ) : histogram^[2 * (t + 2)] (decimal (10 ^ (t + 4))) = [0, 0, 1, 1] := by
-  have e : 2 * (t + 2) = 1 + (2 * t + 3) := by ring
-  rw [e, Function.iterate_add_apply, Function.iterate_add_apply]
-  have h := start (t + 2)
-  have e2 : t + 2 + 1 = t + 0 + 3 := by ring
-  rw [e2] at h
-  have h3 : histogram^[2 * t] [t + 0 + 3, 2] = [0 + 3, 2] := iter_two t 0
-  rw [h, h3]
+private lemma descend (n : ℕ) : histogram^[2] [n + 3, 2] = [n + 2, 2] := by
+  change bump 0 (bump 0 (bump 1 (histogram (bump n [])))) = _
+  rw [spike]
   rfl
 
-lemma odd (t : ℕ) : oddPreperiod (decimal (10 ^ (t + 4))) := by
-  refine ⟨t + 2, ?_⟩
-  show histogram^[6] (histogram^[2 * (t + 2)] (decimal (10 ^ (t + 4))))
-        ≠ histogram^[2 * (t + 2)] (decimal (10 ^ (t + 4))) ∧
-      histogram^[6] (histogram (histogram^[2 * (t + 2)] (decimal (10 ^ (t + 4)))))
-        = histogram (histogram^[2 * (t + 2)] (decimal (10 ^ (t + 4))))
-  rw [reach]
+private lemma reach (t : ℕ) : histogram^[2*t] [t+3, 2] = [3, 2] := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [Nat.mul_succ, Function.iterate_add_apply, descend, ih]
+
+private lemma enters {v : List ℕ} {t : ℕ} (h : histogram v = [t+3, 2]) :
+    oddPreperiod v := by
+  have hit : histogram^[2*(t+1)] v = [0, 0, 1, 1] := by
+    rw [show 2*(t+1) = 1+(2*t+1) by omega, Function.iterate_add_apply,
+      Function.iterate_add_apply, Function.iterate_one, h, reach]
+    rfl
+  refine ⟨t+1, ?_⟩
+  dsimp only
+  rw [hit]
   decide
 
-end OMA.A225664
+private lemma zeros (n : ℕ) : histogram (List.replicate (n+1) 0) = [n+1] := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change bump 0 (histogram (List.replicate (n+1) 0)) = _
+    rw [ih]
+    rfl
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a225664.main) := by
-  intro hfin
-  have hinf : {n : ℕ | OMA.S_oeis_a225664.oddPreperiod (OMA.S_oeis_a225664.decimal n)}.Infinite := by
-    refine Set.infinite_of_injective_forall_mem (f := fun t : ℕ => 10 ^ (t + 4)) ?_ ?_
-    · intro a b hab
-      have := Nat.pow_right_injective (le_refl 2 |>.trans (by norm_num : 2 ≤ 10)) hab
-      omega
-    · intro t
-      exact OMA.A225664.odd t
-  exact hinf hfin
+private lemma decimal_family (t : ℕ) : oddPreperiod (decimal (10^(t+3)*11)) := by
+  apply enters (t := t)
+  rw [decimal, if_neg (by positivity), Nat.digits_base_pow_mul (by decide) (by decide),
+    show Nat.digits 10 11 = [1, 1] by decide]
+  simp only [List.reverse_append, List.reverse_replicate]
+  change bump 1 (bump 1 (histogram (List.replicate (t+3) 0))) = _
+  rw [zeros]
+  rfl
+
+theorem infinite : {n : ℕ | oddPreperiod (decimal n)}.Infinite := by
+  apply Set.infinite_of_injective_forall_mem (f := fun t : ℕ => 10^(t+3)*11) _ decimal_family
+  intro i j h
+  change 10^(i+3)*11 = 10^(j+3)*11 at h
+  have e : 10^(i+3) = 10^(j+3) := by omega
+  have := Nat.pow_right_injective (by decide : 2 ≤ 10) e
+  omega
+
+end TwoOnes
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a225664.main) := TwoOnes.infinite

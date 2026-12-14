@@ -1,29 +1,28 @@
 import OMAStatements.S_mo_408148
-import Mathlib
-
-namespace OMA.Aux_mo_408148
-open OMA.S_mo_408148
-
-lemma mat_eq {R : Type} [Subsingleton R] (r r' c c' : ℕ) (e : Matrix (Fin r) (Fin c) R)
-    (e' : Matrix (Fin r') (Fin c') R) (h1 : r = r') (h2 : c = c') :
-    (Mat.mk r c e : Mat R) = Mat.mk r' c' e' := by
-  subst h1 h2
-  congr
-  exact Subsingleton.elim _ _
-
-end OMA.Aux_mo_408148
 
 theorem OMA.solution : type_of% @OMA.S_mo_408148.main := by
   intro R _ _
   constructor
   · intro h
     refine ⟨fun a b => ?_⟩
-    have := h ⟨1, 1, Matrix.of fun _ _ => a⟩ ⟨1, 1, Matrix.of fun _ _ => b⟩
-    unfold OMA.S_mo_408148.dsum at this
-    obtain ⟨_, _, h3⟩ := OMA.S_mo_408148.Mat.mk.inj this
-    have h4 := eq_of_heq h3
-    have h5 := congrFun (congrFun h4 0) 0
-    have e0 : finSumFinEquiv.symm (0 : Fin (1 + 1)) = (Sum.inl (0 : Fin 1) : Fin 1 ⊕ Fin 1) := rfl
-    simpa [Matrix.reindex_apply, e0] using h5
+    let A : OMA.S_mo_408148.Mat R := ⟨1, 1, fun _ _ => a⟩
+    let B : OMA.S_mo_408148.Mat R := ⟨1, 1, fun _ _ => b⟩
+    let first (M : OMA.S_mo_408148.Mat R) : R :=
+      if hr : 0 < M.rows then
+        if hc : 0 < M.cols then M.entries ⟨0, hr⟩ ⟨0, hc⟩ else 0
+      else 0
+    have he := congrArg first (h A B)
+    change a = b at he
+    exact he
   · intro h A B
-    exact OMA.Aux_mo_408148.mat_eq _ _ _ _ _ _ (Nat.add_comm _ _) (Nat.add_comm _ _)
+    letI := h
+    have eqMat (m n p q : ℕ) (X : Matrix (Fin m) (Fin n) R) (Y : Matrix (Fin p) (Fin q) R)
+        (hr : m = p) (hc : n = q) :
+        OMA.S_mo_408148.Mat.mk m n X = OMA.S_mo_408148.Mat.mk p q Y := by
+      subst p
+      subst q
+      rw [Subsingleton.elim X Y]
+    unfold OMA.S_mo_408148.dsum
+    apply eqMat
+    · exact Nat.add_comm _ _
+    · exact Nat.add_comm _ _

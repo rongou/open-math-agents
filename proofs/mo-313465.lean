@@ -13,21 +13,21 @@ namespace OMA.S_mo_313465
 
 noncomputable section
 
-private abbrev Uses {G : Type} (S : Finset G) (w : List G) :=
+abbrev q0 {G : Type} (S : Finset G) (w : List G) :=
   ∀ t ∈ w, t ∈ S
 
-private theorem uses_append {G : Type} {S : Finset G} {u v : List G}
-    (hu : Uses S u) (hv : Uses S v) : Uses S (u ++ v) := by
+theorem q1 {G : Type} {S : Finset G} {u v : List G}
+    (hu : q0 S u) (hv : q0 S v) : q0 S (u ++ v) := by
   intro t ht
   exact (List.mem_append.mp ht).elim (hu t) (hv t)
 
-private def wordSubgroup {G : Type} [Group G] (S : Finset G)
+def q2 {G : Type} [Group G] (S : Finset G)
     (hS : ∀ {g}, g ∈ S → g⁻¹ ∈ S) : Subgroup G where
-  carrier := { g | ∃ w, Uses S w ∧ w.prod = g }
-  one_mem' := ⟨[], by simp [Uses], rfl⟩
+  carrier := { g | ∃ w, q0 S w ∧ w.prod = g }
+  one_mem' := ⟨[], by simp [q0], rfl⟩
   mul_mem' := by
     rintro _ _ ⟨u, hu, rfl⟩ ⟨v, hv, rfl⟩
-    exact ⟨u ++ v, uses_append hu hv, List.prod_append⟩
+    exact ⟨u ++ v, q1 hu hv, List.prod_append⟩
   inv_mem' := by
     rintro _ ⟨u, hu, rfl⟩
     refine ⟨(u.map Inv.inv).reverse, ?_, ?_⟩
@@ -36,27 +36,27 @@ private def wordSubgroup {G : Type} [Group G] (S : Finset G)
       exact hS (hu v hv)
     · exact (List.prod_inv_reverse u).symm
 
-private theorem generator_mem_wordSubgroup {G : Type} [Group G] (S : Finset G)
+theorem q3 {G : Type} [Group G] (S : Finset G)
     (hS : ∀ {g}, g ∈ S → g⁻¹ ∈ S) {g : G} (hg : g ∈ S) :
-    g ∈ wordSubgroup S hS :=
-  ⟨[g], by simpa [Uses], by simp⟩
+    g ∈ q2 S hS :=
+  ⟨[g], by simpa [q0], by simp⟩
 
-private theorem near_mono {G : MarkedGroup} {r s : ℕ} {x y : G.carrier}
+theorem q4 {G : MarkedGroup} {r s : ℕ} {x y : G.carrier}
     (hrs : r ≤ s) (h : G.near r x y) : G.near s x y := by
   obtain ⟨w, hw, hr, he⟩ := h
   exact ⟨w, hw, hr.trans hrs, he⟩
 
-private theorem near_refl (G : MarkedGroup) (x : G.carrier) : G.near 0 x x :=
+theorem q5 (G : MarkedGroup) (x : G.carrier) : G.near 0 x x :=
   ⟨[], by simp, by simp, by simp⟩
 
-private theorem near_trans {G : MarkedGroup} {r s : ℕ} {x y z : G.carrier}
+theorem q6 {G : MarkedGroup} {r s : ℕ} {x y z : G.carrier}
     (h : G.near r x y) (k : G.near s y z) : G.near (r + s) x z := by
   obtain ⟨u, hu, hr, rfl⟩ := h
   obtain ⟨v, hv, hs, he⟩ := k
-  exact ⟨u ++ v, uses_append hu hv, by simpa using Nat.add_le_add hr hs,
+  exact ⟨u ++ v, q1 hu hv, by simpa using Nat.add_le_add hr hs,
     by simpa [List.prod_append, mul_assoc] using he⟩
 
-private theorem near_symm {G : MarkedGroup} {r : ℕ} {x y : G.carrier}
+theorem q7 {G : MarkedGroup} {r : ℕ} {x y : G.carrier}
     (h : G.near r x y) : G.near r y x := by
   obtain ⟨w, hw, hr, rfl⟩ := h
   refine ⟨(w.map Inv.inv).reverse, ?_, by simpa using hr, ?_⟩
@@ -66,24 +66,24 @@ private theorem near_symm {G : MarkedGroup} {r : ℕ} {x y : G.carrier}
   · rw [← List.prod_inv_reverse]
     simp
 
-private theorem near_generator {G : MarkedGroup} (x : G.carrier) {s : G.carrier}
+theorem q8 {G : MarkedGroup} (x : G.carrier) {s : G.carrier}
     (hs : s ∈ G.generators) : G.near 1 x (x * s) :=
-  ⟨[s], by simpa [Uses], by simp, by simp⟩
+  ⟨[s], by simpa [q0], by simp, by simp⟩
 
-private theorem map_near {G H : MarkedGroup} (f : G.carrier → H.carrier) (k : ℕ)
+theorem q9 {G H : MarkedGroup} (f : G.carrier → H.carrier) (k : ℕ)
     (step : ∀ x s, s ∈ G.generators → H.near k (f x) (f (x * s)))
     {r x y} (h : G.near r x y) : H.near (k * r) (f x) (f y) := by
   obtain ⟨w, hw, hr, rfl⟩ := h
-  apply near_mono (Nat.mul_le_mul_left k hr)
+  apply q4 (Nat.mul_le_mul_left k hr)
   clear hr r
   induction w generalizing x with
-  | nil => simpa using near_refl H (f x)
+  | nil => simpa using q5 H (f x)
   | cons s w ih =>
     have hs := step x s (hw s (by simp))
     have ht := ih (x := x * s) (fun t ht => hw t (List.mem_cons_of_mem _ ht))
-    simpa [List.prod_cons, mul_assoc, Nat.mul_succ, Nat.add_comm] using near_trans hs ht
+    simpa [List.prod_cons, mul_assoc, Nat.mul_succ, Nat.add_comm] using q6 hs ht
 
-private def shift (A : Type) [AddCommGroup A] :
+def q10 (A : Type) [AddCommGroup A] :
     Multiplicative ℤ →* MulAut (Multiplicative (ℤ →₀ A)) where
   toFun z :=
     { toFun := fun a => Multiplicative.ofAdd (Finsupp.domCongr (Equiv.addLeft z.toAdd) a.toAdd)
@@ -101,500 +101,500 @@ private def shift (A : Type) [AddCommGroup A] :
     simp [Finsupp.domCongr, Finsupp.equivMapDomain_apply, Equiv.addLeft,
       add_assoc, add_comm]
 
-private abbrev Lamp (A : Type) [AddCommGroup A] :=
-  SemidirectProduct (Multiplicative (ℤ →₀ A)) (Multiplicative ℤ) (shift A)
+abbrev q11 (A : Type) [AddCommGroup A] :=
+  SemidirectProduct (Multiplicative (ℤ →₀ A)) (Multiplicative ℤ) (q10 A)
 
-private def cursor {A : Type} [AddCommGroup A] (x : Lamp A) : ℤ := x.right.toAdd
+def q12 {A : Type} [AddCommGroup A] (x : q11 A) : ℤ := x.right.toAdd
 
-private def lamps {A : Type} [AddCommGroup A] (x : Lamp A) : ℤ →₀ A := x.left.toAdd
+def q13 {A : Type} [AddCommGroup A] (x : q11 A) : ℤ →₀ A := x.left.toAdd
 
-private def travel {A : Type} [AddCommGroup A] (i : ℤ) : Lamp A :=
+def q14 {A : Type} [AddCommGroup A] (i : ℤ) : q11 A :=
   SemidirectProduct.inr (Multiplicative.ofAdd i)
 
-private def light {A : Type} [AddCommGroup A] (i : ℤ) (a : A) : Lamp A :=
+def q15 {A : Type} [AddCommGroup A] (i : ℤ) (a : A) : q11 A :=
   SemidirectProduct.inl (Multiplicative.ofAdd (Finsupp.single i a))
 
-private theorem shift_single {A : Type} [AddCommGroup A] (z i : ℤ) (a : A) :
-    shift A (Multiplicative.ofAdd z) (Multiplicative.ofAdd (Finsupp.single i a)) =
+theorem q16 {A : Type} [AddCommGroup A] (z i : ℤ) (a : A) :
+    q10 A (Multiplicative.ofAdd z) (Multiplicative.ofAdd (Finsupp.single i a)) =
       Multiplicative.ofAdd (Finsupp.single (z + i) a) := by
   exact Finsupp.equivMapDomain_single _ _ _
 
-private theorem travel_inv {A : Type} [AddCommGroup A] (i : ℤ) :
-    (travel i : Lamp A)⁻¹ = travel (-i) :=
-  ((SemidirectProduct.inr : Multiplicative ℤ →* Lamp A).map_inv
+theorem q17 {A : Type} [AddCommGroup A] (i : ℤ) :
+    (q14 i : q11 A)⁻¹ = q14 (-i) :=
+  ((SemidirectProduct.inr : Multiplicative ℤ →* q11 A).map_inv
     (Multiplicative.ofAdd i)).symm
 
-private theorem cursor_travel {A : Type} [AddCommGroup A] (x : Lamp A) (i : ℤ) :
-    cursor (x * travel i) = cursor x + i := rfl
+theorem q18 {A : Type} [AddCommGroup A] (x : q11 A) (i : ℤ) :
+    q12 (x * q14 i) = q12 x + i := rfl
 
-private theorem lamps_travel {A : Type} [AddCommGroup A] (x : Lamp A) (i : ℤ) :
-    lamps (x * travel i) = lamps x := by
-  change lamps x + Multiplicative.toAdd (shift A x.right 1) = lamps x
+theorem q19 {A : Type} [AddCommGroup A] (x : q11 A) (i : ℤ) :
+    q13 (x * q14 i) = q13 x := by
+  change q13 x + Multiplicative.toAdd (q10 A x.right 1) = q13 x
   rw [map_one]
   exact add_zero _
 
-private theorem cursor_light {A : Type} [AddCommGroup A] (x : Lamp A) (a : A) :
-    cursor (x * light 0 a) = cursor x := add_zero _
+theorem q20 {A : Type} [AddCommGroup A] (x : q11 A) (a : A) :
+    q12 (x * q15 0 a) = q12 x := add_zero _
 
-private theorem lamps_light {A : Type} [AddCommGroup A] (x : Lamp A) (a : A) :
-    lamps (x * light 0 a) = lamps x + Finsupp.single (cursor x) a := by
-  change lamps x + Multiplicative.toAdd (shift A x.right
+theorem q21 {A : Type} [AddCommGroup A] (x : q11 A) (a : A) :
+    q13 (x * q15 0 a) = q13 x + Finsupp.single (q12 x) a := by
+  change q13 x + Multiplicative.toAdd (q10 A x.right
     (Multiplicative.ofAdd (Finsupp.single 0 a))) = _
-  rw [show x.right = Multiplicative.ofAdd (cursor x) from rfl, shift_single, add_zero]
+  rw [show x.right = Multiplicative.ofAdd (q12 x) from rfl, q16, add_zero]
   rfl
 
-private theorem light_inv {A : Type} [AddCommGroup A] (i : ℤ) (a : A) :
-    (light i a)⁻¹ = light i (-a) := by
-  unfold light
+theorem q22 {A : Type} [AddCommGroup A] (i : ℤ) (a : A) :
+    (q15 i a)⁻¹ = q15 i (-a) := by
+  unfold q15
   rw [← map_inv]
   congr 1
   change -Finsupp.single i a = Finsupp.single i (-a)
   simp
 
-private theorem light_conj {A : Type} [AddCommGroup A] (i : ℤ) (a : A) :
-    light i a = travel i * light 0 a * (travel i)⁻¹ := by
-  unfold travel light
-  rw [← map_inv, ← SemidirectProduct.inl_aut, shift_single, add_zero]
+theorem q23 {A : Type} [AddCommGroup A] (i : ℤ) (a : A) :
+    q15 i a = q14 i * q15 0 a * (q14 i)⁻¹ := by
+  unfold q14 q15
+  rw [← map_inv, ← SemidirectProduct.inl_aut, q16, add_zero]
 
-private theorem lamp_ext {A : Type} [AddCommGroup A] {x y : Lamp A}
-    (hl : lamps x = lamps y) (hc : cursor x = cursor y) : x = y :=
+theorem q24 {A : Type} [AddCommGroup A] {x y : q11 A}
+    (hl : q13 x = q13 y) (hc : q12 x = q12 y) : x = y :=
   SemidirectProduct.ext (congrArg Multiplicative.ofAdd hl) (congrArg Multiplicative.ofAdd hc)
 
-private def lampMoves {A : Type} [AddCommGroup A] (B : Finset A) : Finset (Lamp A) := by
+def q25 {A : Type} [AddCommGroup A] (B : Finset A) : Finset (q11 A) := by
   classical
-  exact {travel 1, travel (-1)} ∪ B.image (light 0)
+  exact {q14 1, q14 (-1)} ∪ B.image (q15 0)
 
-private theorem lampMoves_cases {A : Type} [AddCommGroup A] {B : Finset A}
-    {s : Lamp A} (h : s ∈ lampMoves B) :
-    s = travel 1 ∨ s = travel (-1) ∨ ∃ a ∈ B, s = light 0 a := by
-  simpa [lampMoves, eq_comm, or_assoc] using h
+theorem q26 {A : Type} [AddCommGroup A] {B : Finset A}
+    {s : q11 A} (h : s ∈ q25 B) :
+    s = q14 1 ∨ s = q14 (-1) ∨ ∃ a ∈ B, s = q15 0 a := by
+  simpa [q25, eq_comm, or_assoc] using h
 
-private theorem travel_one_mem {A : Type} [AddCommGroup A] (B : Finset A) :
-    travel 1 ∈ lampMoves B := by simp [lampMoves]
+theorem q27 {A : Type} [AddCommGroup A] (B : Finset A) :
+    q14 1 ∈ q25 B := by simp [q25]
 
-private theorem travel_neg_one_mem {A : Type} [AddCommGroup A] (B : Finset A) :
-    travel (-1) ∈ lampMoves B := by simp [lampMoves]
+theorem q28 {A : Type} [AddCommGroup A] (B : Finset A) :
+    q14 (-1) ∈ q25 B := by simp [q25]
 
-private theorem light_mem {A : Type} [AddCommGroup A] {B : Finset A} {a : A}
-    (h : a ∈ B) : light 0 a ∈ lampMoves B := by
+theorem q29 {A : Type} [AddCommGroup A] {B : Finset A} {a : A}
+    (h : a ∈ B) : q15 0 a ∈ q25 B := by
   classical
-  unfold lampMoves
+  unfold q25
   exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ h)
 
-private theorem lampMoves_symm {A : Type} [AddCommGroup A] {B : Finset A}
-    (hB : ∀ a ∈ B, -a ∈ B) {s : Lamp A} (hs : s ∈ lampMoves B) :
-    s⁻¹ ∈ lampMoves B := by
-  rcases lampMoves_cases hs with rfl | rfl | ⟨a, ha, rfl⟩
-  · rw [travel_inv]
-    exact travel_neg_one_mem B
-  · rw [travel_inv, neg_neg]
-    exact travel_one_mem B
-  · rw [light_inv]
-    exact light_mem (hB a ha)
+theorem q30 {A : Type} [AddCommGroup A] {B : Finset A}
+    (hB : ∀ a ∈ B, -a ∈ B) {s : q11 A} (hs : s ∈ q25 B) :
+    s⁻¹ ∈ q25 B := by
+  rcases q26 hs with rfl | rfl | ⟨a, ha, rfl⟩
+  · rw [q17]
+    exact q28 B
+  · rw [q17, neg_neg]
+    exact q27 B
+  · rw [q22]
+    exact q29 (hB a ha)
 
-private theorem all_travel_mem {A : Type} [AddCommGroup A]
-    (K : Subgroup (Lamp A)) (h : travel 1 ∈ K) (i : ℤ) : travel i ∈ K := by
-  have e : (travel i : Lamp A) = travel 1 ^ i := by
-    simpa [travel, ← map_zpow] using
-      congrArg (SemidirectProduct.inr : Multiplicative ℤ →* Lamp A)
+theorem q31 {A : Type} [AddCommGroup A]
+    (K : Subgroup (q11 A)) (h : q14 1 ∈ K) (i : ℤ) : q14 i ∈ K := by
+  have e : (q14 i : q11 A) = q14 1 ^ i := by
+    simpa [q14, ← map_zpow] using
+      congrArg (SemidirectProduct.inr : Multiplicative ℤ →* q11 A)
         (show Multiplicative.ofAdd i = (Multiplicative.ofAdd (1 : ℤ)) ^ i by
           change i = i * 1
           simp)
   rw [e]
   exact K.zpow_mem h i
 
-private theorem all_lamps_mem {A : Type} [AddCommGroup A]
-    (K : Subgroup (Lamp A)) (ht : travel 1 ∈ K)
-    (hl : ∀ a, light 0 a ∈ K) (x : Lamp A) : x ∈ K := by
+theorem q32 {A : Type} [AddCommGroup A]
+    (K : Subgroup (q11 A)) (ht : q14 1 ∈ K)
+    (hl : ∀ a, q15 0 a ∈ K) (x : q11 A) : x ∈ K := by
   rw [← SemidirectProduct.inl_left_mul_inr_right x]
-  apply K.mul_mem _ (all_travel_mem K ht (cursor x))
-  change SemidirectProduct.inl (Multiplicative.ofAdd (lamps x)) ∈ K
-  induction lamps x using Finsupp.induction with
+  apply K.mul_mem _ (q31 K ht (q12 x))
+  change SemidirectProduct.inl (Multiplicative.ofAdd (q13 x)) ∈ K
+  induction q13 x using Finsupp.induction with
   | zero => simp
   | single_add i a f _ _ ih =>
     change SemidirectProduct.inl
       (Multiplicative.ofAdd (Finsupp.single i a) * Multiplicative.ofAdd f) ∈ K
     rw [map_mul]
     apply K.mul_mem _ ih
-    change light i a ∈ K
-    rw [light_conj]
-    exact K.mul_mem (K.mul_mem (all_travel_mem K ht i) (hl a))
-      (K.inv_mem (all_travel_mem K ht i))
+    change q15 i a ∈ K
+    rw [q23]
+    exact K.mul_mem (K.mul_mem (q31 K ht i) (hl a))
+      (K.inv_mem (q31 K ht i))
 
-private abbrev lampMarked {A : Type} [AddCommGroup A] (B : Finset A)
+abbrev q33 {A : Type} [AddCommGroup A] (B : Finset A)
     (hB : ∀ a ∈ B, -a ∈ B)
-    (hgen : ∀ K : Subgroup (Lamp A), (∀ a ∈ B, light 0 a ∈ K) → ∀ a, light 0 a ∈ K) :
+    (hgen : ∀ K : Subgroup (q11 A), (∀ a ∈ B, q15 0 a ∈ K) → ∀ a, q15 0 a ∈ K) :
     MarkedGroup where
-  carrier := Lamp A
+  carrier := q11 A
   group := inferInstance
-  generators := lampMoves B
-  symmetric := lampMoves_symm hB
+  generators := q25 B
+  symmetric := q30 hB
   generates x :=
-    all_lamps_mem (wordSubgroup _ (lampMoves_symm hB))
-      (generator_mem_wordSubgroup _ _ (travel_one_mem B))
-      (hgen _ (fun _ ha => generator_mem_wordSubgroup _ _ (light_mem ha))) x
+    q32 (q2 _ (q30 hB))
+      (q3 _ _ (q27 B))
+      (hgen _ (fun _ ha => q3 _ _ (q29 ha))) x
 
-private abbrev finiteLampMarked (p : ℕ) [NeZero p] : MarkedGroup :=
-  lampMarked (A := ZMod p) Finset.univ (by simp) (fun _ h a => h a (Finset.mem_univ _))
+abbrev q34 (p : ℕ) [NeZero p] : MarkedGroup :=
+  q33 (A := ZMod p) Finset.univ (by simp) (fun _ h a => h a (Finset.mem_univ _))
 
-private abbrev integerLampMarked : MarkedGroup :=
-  lampMarked (A := ℤ) {1, -1} (by
+abbrev q35 : MarkedGroup :=
+  q33 (A := ℤ) {1, -1} (by
     intro a ha
     simp only [Finset.mem_insert, Finset.mem_singleton] at ha ⊢
     rcases ha with rfl | rfl <;> simp)
     (by
       intro K h a
-      have e : (light 0 a : Lamp ℤ) = light 0 1 ^ a := by
-        rw [light, light, ← map_zpow]
+      have e : (q15 0 a : q11 ℤ) = q15 0 1 ^ a := by
+        rw [q15, q15, ← map_zpow]
         congr 1
         change Finsupp.single 0 a = a • Finsupp.single (M := ℤ) 0 1
         simp [Finsupp.smul_single]
       rw [e]
       exact K.zpow_mem (h 1 (by simp)) a)
 
-private def productMoves (G H : MarkedGroup) : Finset (G.carrier × H.carrier) := by
+def q36 (G H : MarkedGroup) : Finset (G.carrier × H.carrier) := by
   classical
   exact G.generators.image (fun g => (g, 1)) ∪ H.generators.image (fun h => (1, h))
 
-private theorem productMoves_left (G H : MarkedGroup) {g : G.carrier}
-    (hg : g ∈ G.generators) : (g, 1) ∈ productMoves G H := by
-  simp [productMoves, hg]
+theorem q37 (G H : MarkedGroup) {g : G.carrier}
+    (hg : g ∈ G.generators) : (g, 1) ∈ q36 G H := by
+  simp [q36, hg]
 
-private theorem productMoves_right (G H : MarkedGroup) {h : H.carrier}
-    (hh : h ∈ H.generators) : (1, h) ∈ productMoves G H := by
-  simp [productMoves, hh]
+theorem q38 (G H : MarkedGroup) {h : H.carrier}
+    (hh : h ∈ H.generators) : (1, h) ∈ q36 G H := by
+  simp [q36, hh]
 
-private theorem productMoves_cases {G H : MarkedGroup} {s : G.carrier × H.carrier}
-    (hs : s ∈ productMoves G H) :
+theorem q39 {G H : MarkedGroup} {s : G.carrier × H.carrier}
+    (hs : s ∈ q36 G H) :
     (∃ g ∈ G.generators, (g, 1) = s) ∨ (∃ h ∈ H.generators, (1, h) = s) := by
   classical
-  simpa [productMoves] using hs
+  simpa [q36] using hs
 
-private abbrev productMarked (G H : MarkedGroup) : MarkedGroup where
+abbrev q40 (G H : MarkedGroup) : MarkedGroup where
   carrier := G.carrier × H.carrier
   group := inferInstance
-  generators := productMoves G H
+  generators := q36 G H
   symmetric := by
     intro s hs
-    rcases productMoves_cases hs with ⟨g, hg, rfl⟩ | ⟨h, hh, rfl⟩
-    · simpa using productMoves_left G H (G.symmetric hg)
-    · simpa using productMoves_right G H (H.symmetric hh)
+    rcases q39 hs with ⟨g, hg, rfl⟩ | ⟨h, hh, rfl⟩
+    · simpa using q37 G H (G.symmetric hg)
+    · simpa using q38 G H (H.symmetric hh)
   generates := by
     rintro ⟨g, h⟩
     obtain ⟨u, hu, rfl⟩ := G.generates g
     obtain ⟨v, hv, rfl⟩ := H.generates h
     let L := (MonoidHom.inl G.carrier H.carrier)
     let R := (MonoidHom.inr G.carrier H.carrier)
-    refine ⟨u.map L ++ v.map R, uses_append ?_ ?_, ?_⟩
+    refine ⟨u.map L ++ v.map R, q1 ?_ ?_, ?_⟩
     · intro s hs
       obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hs
-      exact productMoves_left G H (hu t ht)
+      exact q37 G H (hu t ht)
     · intro s hs
       obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hs
-      exact productMoves_right G H (hv t ht)
+      exact q38 G H (hv t ht)
     · rw [List.prod_append, ← L.map_list_prod, ← R.map_list_prod]
       simp [L, R]
 
-private theorem near_product_left (G H : MarkedGroup) {r x y} (h : G.near r x y)
-    (z : H.carrier) : (productMarked G H).near r (x, z) (y, z) := by
+theorem q41 (G H : MarkedGroup) {r x y} (h : G.near r x y)
+    (z : H.carrier) : (q40 G H).near r (x, z) (y, z) := by
   obtain ⟨w, hw, hl, he⟩ := h
   let L := MonoidHom.inl G.carrier H.carrier
   refine ⟨w.map L, ?_, by simpa only [List.length_map] using hl, ?_⟩
   · intro s hs
     obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hs
-    exact productMoves_left G H (hw t ht)
+    exact q37 G H (hw t ht)
   · change (x, z) * (List.map L w).prod = (y, z)
     rw [← L.map_list_prod]
     simp [L, he]
 
-private def freeLetter (a : Bool × Bool) : FreeGroup Bool := FreeGroup.mk [a]
+def q42 (a : Bool × Bool) : FreeGroup Bool := FreeGroup.mk [a]
 
-private def freeMoves : Finset (FreeGroup Bool) :=
-  Finset.univ.image freeLetter
+def q43 : Finset (FreeGroup Bool) :=
+  Finset.univ.image q42
 
-private theorem freeLetter_mem (a : Bool × Bool) : freeLetter a ∈ freeMoves := by
+theorem q44 (a : Bool × Bool) : q42 a ∈ q43 := by
   classical
   exact Finset.mem_image.mpr ⟨a, Finset.mem_univ _, rfl⟩
 
-private theorem freeLetter_inv (a : Bool × Bool) :
-    (freeLetter a)⁻¹ = freeLetter (a.1, !a.2) := by
+theorem q45 (a : Bool × Bool) :
+    (q42 a)⁻¹ = q42 (a.1, !a.2) := by
   rcases a with ⟨i, s⟩
-  simp [freeLetter, FreeGroup.inv_mk, FreeGroup.invRev]
+  simp [q42, FreeGroup.inv_mk, FreeGroup.invRev]
 
-private abbrev freeMarked : MarkedGroup where
+abbrev q46 : MarkedGroup where
   carrier := FreeGroup Bool
   group := inferInstance
-  generators := freeMoves
+  generators := q43
   symmetric := by
     intro s hs
     obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hs
-    rw [freeLetter_inv]
-    exact freeLetter_mem _
+    rw [q45]
+    exact q44 _
   generates := by
     rintro ⟨w⟩
-    refine ⟨w.map freeLetter, ?_, ?_⟩
+    refine ⟨w.map q42, ?_, ?_⟩
     · intro s hs
       obtain ⟨a, _, rfl⟩ := List.mem_map.mp hs
-      exact freeLetter_mem a
-    · change (List.map freeLetter w).prod = FreeGroup.mk w
+      exact q44 a
+    · change (List.map q42 w).prod = FreeGroup.mk w
       induction w with
       | nil => rfl
-      | cons a w ih => simp [freeLetter, ih, FreeGroup.mul_mk]
+      | cons a w ih => simp [q42, ih, FreeGroup.mul_mk]
 
-private abbrev host : MarkedGroup := productMarked integerLampMarked freeMarked
+abbrev q47 : MarkedGroup := q40 q35 q46
 
-private def padding (w : List (Bool × Bool)) : Bool :=
+def q48 (w : List (Bool × Bool)) : Bool :=
   match w with
   | [] => false
   | a :: _ => !a.1
 
-private theorem padding_reduced {w : List (Bool × Bool)} (hw : FreeGroup.IsReduced w) :
-    FreeGroup.IsReduced ((padding w, true) :: w) := by
+theorem q49 {w : List (Bool × Bool)} (hw : FreeGroup.IsReduced w) :
+    FreeGroup.IsReduced ((q48 w, true) :: w) := by
   cases w with
   | nil => exact FreeGroup.IsReduced.singleton
   | cons a w =>
     rw [FreeGroup.isReduced_cons_cons]
-    exact ⟨by simp [padding], hw⟩
+    exact ⟨by simp [q48], hw⟩
 
-private def freeBranch (b : Bool) (x : FreeGroup Bool) : FreeGroup Bool :=
-  (FreeGroup.mk ((b, true) :: (padding x⁻¹.toWord, true) :: x⁻¹.toWord))⁻¹
+def q50 (b : Bool) (x : FreeGroup Bool) : FreeGroup Bool :=
+  (FreeGroup.mk ((b, true) :: (q48 x⁻¹.toWord, true) :: x⁻¹.toWord))⁻¹
 
-private theorem freeBranch_injective :
-    Function.Injective (fun a : Bool × FreeGroup Bool => freeBranch a.1 a.2) := by
+theorem q51 :
+    Function.Injective (fun a : Bool × FreeGroup Bool => q50 a.1 a.2) := by
   rintro ⟨b, x⟩ ⟨c, y⟩ h
   have decode (d : Bool) (z : FreeGroup Bool) :
-      (freeBranch d z)⁻¹.toWord = (d, true) :: (padding z⁻¹.toWord, true) :: z⁻¹.toWord := by
-    rw [freeBranch, inv_inv, FreeGroup.toWord_mk]
+      (q50 d z)⁻¹.toWord = (d, true) :: (q48 z⁻¹.toWord, true) :: z⁻¹.toWord := by
+    rw [q50, inv_inv, FreeGroup.toWord_mk]
     apply FreeGroup.IsReduced.reduce_eq
     exact FreeGroup.isReduced_cons_cons.2
-      ⟨fun _ => rfl, padding_reduced FreeGroup.isReduced_toWord⟩
+      ⟨fun _ => rfl, q49 FreeGroup.isReduced_toWord⟩
   have h' := congrArg (fun z : FreeGroup Bool => z⁻¹.toWord) h
   simp only [decode, List.cons.injEq, Prod.mk.injEq] at h'
   exact Prod.ext h'.1.1 (inv_injective (FreeGroup.toWord_injective h'.2.2))
 
-private theorem freeBranch_word (b : Bool) (x : FreeGroup Bool) :
-    freeBranch b x =
-      x * (freeLetter (padding x⁻¹.toWord, true))⁻¹ * (freeLetter (b, true))⁻¹ := by
-  unfold freeBranch freeLetter
-  rw [show (b, true) :: (padding x⁻¹.toWord, true) :: x⁻¹.toWord =
-    [(b, true)] ++ ([(padding x⁻¹.toWord, true)] ++ x⁻¹.toWord) from rfl]
+theorem q52 (b : Bool) (x : FreeGroup Bool) :
+    q50 b x =
+      x * (q42 (q48 x⁻¹.toWord, true))⁻¹ * (q42 (b, true))⁻¹ := by
+  unfold q50 q42
+  rw [show (b, true) :: (q48 x⁻¹.toWord, true) :: x⁻¹.toWord =
+    [(b, true)] ++ ([(q48 x⁻¹.toWord, true)] ++ x⁻¹.toWord) from rfl]
   rw [← FreeGroup.mul_mk, ← FreeGroup.mul_mk, FreeGroup.mk_toWord, mul_inv_rev, mul_inv_rev, inv_inv]
 
-private def branch (b : Bool) (x : host.carrier) : host.carrier :=
-  (x.1, freeBranch b x.2)
+def q53 (b : Bool) (x : q47.carrier) : q47.carrier :=
+  (x.1, q50 b x.2)
 
-private theorem branch_injective :
-    Function.Injective (fun a : Bool × host.carrier => branch a.1 a.2) := by
+theorem q54 :
+    Function.Injective (fun a : Bool × q47.carrier => q53 a.1 a.2) := by
   rintro ⟨b, x, u⟩ ⟨c, y, v⟩ h
-  have h' : (b, u) = (c, v) := freeBranch_injective (congrArg Prod.snd h)
+  have h' : (b, u) = (c, v) := q51 (congrArg Prod.snd h)
   have hb : b = c := congrArg Prod.fst h'
   have hv : u = v := congrArg Prod.snd h'
   have hx : x = y := congrArg Prod.fst h
   exact Prod.ext hb (Prod.ext hx hv)
 
-private theorem branch_near (b : Bool) (x : host.carrier) : host.near 2 x (branch b x) := by
-  let s₁ : host.carrier := (1, (freeLetter (padding x.2⁻¹.toWord, true))⁻¹)
-  let s₂ : host.carrier := (1, (freeLetter (b, true))⁻¹)
-  have hs₁ : s₁ ∈ host.generators :=
-    productMoves_right _ _ (freeMarked.symmetric (freeLetter_mem _))
-  have hs₂ : s₂ ∈ host.generators :=
-    productMoves_right _ _ (freeMarked.symmetric (freeLetter_mem _))
-  have h := near_trans (near_generator x hs₁) (near_generator (x * s₁) hs₂)
-  have he : x * s₁ * s₂ = branch b x := by
+theorem q55 (b : Bool) (x : q47.carrier) : q47.near 2 x (q53 b x) := by
+  let s₁ : q47.carrier := (1, (q42 (q48 x.2⁻¹.toWord, true))⁻¹)
+  let s₂ : q47.carrier := (1, (q42 (b, true))⁻¹)
+  have hs₁ : s₁ ∈ q47.generators :=
+    q38 _ _ (q46.symmetric (q44 _))
+  have hs₂ : s₂ ∈ q47.generators :=
+    q38 _ _ (q46.symmetric (q44 _))
+  have h := q6 (q8 x hs₁) (q8 (x * s₁) hs₂)
+  have he : x * s₁ * s₂ = q53 b x := by
     apply Prod.ext
     · change x.1 * 1 * 1 = x.1
       simp
-    · exact (freeBranch_word b x.2).symm
+    · exact (q52 b x.2).symm
   exact he ▸ h
 
-private def expand : (n : ℕ) → (Fin n → Bool) → host.carrier → host.carrier
+def q56 : (n : ℕ) → (Fin n → Bool) → q47.carrier → q47.carrier
   | 0, _, x => x
-  | n + 1, word, x => branch (word 0) (expand n (Fin.tail word) x)
+  | n + 1, word, x => q53 (word 0) (q56 n (Fin.tail word) x)
 
-private theorem expand_injective (n : ℕ) :
-    Function.Injective (fun a : (Fin n → Bool) × host.carrier => expand n a.1 a.2) := by
+theorem q57 (n : ℕ) :
+    Function.Injective (fun a : (Fin n → Bool) × q47.carrier => q56 n a.1 a.2) := by
   induction n with
   | zero =>
     intro a b h
     exact Prod.ext (Subsingleton.elim _ _) h
   | succ n ih =>
     intro a b h
-    have e : (a.1 0, expand n (Fin.tail a.1) a.2) =
-        (b.1 0, expand n (Fin.tail b.1) b.2) := branch_injective h
+    have e : (a.1 0, q56 n (Fin.tail a.1) a.2) =
+        (b.1 0, q56 n (Fin.tail b.1) b.2) := q54 h
     have e' : (Fin.tail a.1, a.2) = (Fin.tail b.1, b.2) := ih (congrArg Prod.snd e)
-    have he : a.2 = b.2 := congrArg (fun q : (Fin n → Bool) × host.carrier => q.2) e'
+    have he : a.2 = b.2 := congrArg (fun q : (Fin n → Bool) × q47.carrier => q.2) e'
     refine Prod.ext (funext fun i => ?_) he
     exact Fin.cases (congrArg Prod.fst e)
       (fun j => congrFun (congrArg Prod.fst e') j) i
 
-private theorem expand_near (n : ℕ) (w : Fin n → Bool) (x : host.carrier) :
-    host.near (2 * n) x (expand n w x) := by
+theorem q58 (n : ℕ) (w : Fin n → Bool) (x : q47.carrier) :
+    q47.near (2 * n) x (q56 n w x) := by
   induction n with
-  | zero => exact near_refl host x
+  | zero => exact q5 q47 x
   | succ n ih =>
-    simpa [expand, Nat.mul_succ] using
-      near_trans (ih (Fin.tail w)) (branch_near (w 0) (expand n (Fin.tail w) x))
+    simpa [q56, Nat.mul_succ] using
+      q6 (ih (Fin.tail w)) (q55 (w 0) (q56 n (Fin.tail w) x))
 
-private def lampPoint {A : Type} [AddCommGroup A] (a : ℤ →₀ A) (i : ℤ) : Lamp A :=
+def q59 {A : Type} [AddCommGroup A] (a : ℤ →₀ A) (i : ℤ) : q11 A :=
   ⟨Multiplicative.ofAdd a, Multiplicative.ofAdd i⟩
 
-private theorem near_pow {G : MarkedGroup} {s : G.carrier} (hs : s ∈ G.generators)
+theorem q60 {G : MarkedGroup} {s : G.carrier} (hs : s ∈ G.generators)
     (n : ℕ) (x : G.carrier) : G.near n x (x * s ^ n) := by
   refine ⟨List.replicate n s, ?_, by simp, by simp⟩
   intro t ht
   obtain rfl := (List.mem_replicate.mp ht).2
   exact hs
 
-private theorem near_zpow {G : MarkedGroup} {s : G.carrier} (hs : s ∈ G.generators)
+theorem q61 {G : MarkedGroup} {s : G.carrier} (hs : s ∈ G.generators)
     (n : ℤ) (x : G.carrier) : G.near n.natAbs x (x * s ^ n) := by
   cases n with
-  | ofNat n => simpa using near_pow hs n x
-  | negSucc n => simpa [zpow_negSucc, inv_pow] using near_pow (G.symmetric hs) (n + 1) x
+  | ofNat n => simpa using q60 hs n x
+  | negSucc n => simpa [zpow_negSucc, inv_pow] using q60 (G.symmetric hs) (n + 1) x
 
-private theorem light_zero_zpow (a : ℤ) :
-    light 0 (1 : ℤ) ^ a = light 0 a := by
-  rw [light, light, ← map_zpow]
+theorem q62 (a : ℤ) :
+    q15 0 (1 : ℤ) ^ a = q15 0 a := by
+  rw [q15, q15, ← map_zpow]
   congr 1
   change a • Finsupp.single (M := ℤ) 0 1 = Finsupp.single 0 a
   simp [Finsupp.smul_single]
 
-private def sectionConfig (p : ℕ) (a : ℤ →₀ ZMod p) : ℤ →₀ ℤ :=
+def q63 (p : ℕ) (a : ℤ →₀ ZMod p) : ℤ →₀ ℤ :=
   a.mapRange (fun t => (t.val : ℤ)) (by simp)
 
-private def reduceConfig (p : ℕ) (a : ℤ →₀ ℤ) : ℤ →₀ ZMod p :=
+def q64 (p : ℕ) (a : ℤ →₀ ℤ) : ℤ →₀ ZMod p :=
   a.mapRange (fun t : ℤ => (t : ZMod p)) (by simp)
 
-private def sectionLamp (p : ℕ) (x : Lamp (ZMod p)) : Lamp ℤ :=
-  lampPoint (sectionConfig p (lamps x)) (cursor x)
+def q65 (p : ℕ) (x : q11 (ZMod p)) : q11 ℤ :=
+  q59 (q63 p (q13 x)) (q12 x)
 
-private def reduceLamp (p : ℕ) (x : Lamp ℤ) : Lamp (ZMod p) :=
-  lampPoint (reduceConfig p (lamps x)) (cursor x)
+def q66 (p : ℕ) (x : q11 ℤ) : q11 (ZMod p) :=
+  q59 (q64 p (q13 x)) (q12 x)
 
-private theorem reduce_section (p : ℕ) [NeZero p] (x : Lamp (ZMod p)) :
-    reduceLamp p (sectionLamp p x) = x := by
-  refine lamp_ext ?_ (show cursor (reduceLamp p (sectionLamp p x)) = cursor x from rfl)
+theorem q67 (p : ℕ) [NeZero p] (x : q11 (ZMod p)) :
+    q66 p (q65 p x) = x := by
+  refine q24 ?_ (show q12 (q66 p (q65 p x)) = q12 x from rfl)
   ext i
-  change (reduceConfig p (sectionConfig p (lamps x))) i = lamps x i
-  simp [reduceConfig, sectionConfig]
+  change (q64 p (q63 p (q13 x))) i = q13 x i
+  simp [q64, q63]
 
-private theorem section_travel (p : ℕ) (x : Lamp (ZMod p)) (d : ℤ) :
-    sectionLamp p (x * travel d) = sectionLamp p x * travel d := by
-  apply lamp_ext
-  · rw [lamps_travel]
-    change sectionConfig p (lamps (x * travel d)) = sectionConfig p (lamps x)
-    rw [lamps_travel]
-  · exact cursor_travel x d
+theorem q68 (p : ℕ) (x : q11 (ZMod p)) (d : ℤ) :
+    q65 p (x * q14 d) = q65 p x * q14 d := by
+  apply q24
+  · rw [q19]
+    change q63 p (q13 (x * q14 d)) = q63 p (q13 x)
+    rw [q19]
+  · exact q18 x d
 
-private theorem section_light (p : ℕ) [NeZero p] (x : Lamp (ZMod p)) (a : ZMod p) :
-    ∃ d : ℤ, d.natAbs ≤ p ∧ sectionLamp p (x * light 0 a) = sectionLamp p x * light 0 d := by
-  let d : ℤ := ↑((lamps x (cursor x) + a).val) - ↑((lamps x (cursor x)).val)
-  refine ⟨d, ?_, lamp_ext ?_ ?_⟩
-  · have h₁ := ZMod.val_lt (lamps x (cursor x) + a)
-    have h₂ := ZMod.val_lt (lamps x (cursor x))
+theorem q69 (p : ℕ) [NeZero p] (x : q11 (ZMod p)) (a : ZMod p) :
+    ∃ d : ℤ, d.natAbs ≤ p ∧ q65 p (x * q15 0 a) = q65 p x * q15 0 d := by
+  let d : ℤ := ↑((q13 x (q12 x) + a).val) - ↑((q13 x (q12 x)).val)
+  refine ⟨d, ?_, q24 ?_ ?_⟩
+  · have h₁ := ZMod.val_lt (q13 x (q12 x) + a)
+    have h₂ := ZMod.val_lt (q13 x (q12 x))
     dsimp [d]
     omega
-  · rw [lamps_light]
-    change sectionConfig p (lamps (x * light 0 a)) =
-      sectionConfig p (lamps x) + Finsupp.single (cursor x) d
-    rw [lamps_light]
+  · rw [q21]
+    change q63 p (q13 (x * q15 0 a)) =
+      q63 p (q13 x) + Finsupp.single (q12 x) d
+    rw [q21]
     ext i
-    by_cases h : i = cursor x
+    by_cases h : i = q12 x
     · subst i
-      simp [sectionConfig, d]
-    · simp [sectionConfig, Finsupp.single_eq_of_ne h]
-  · rw [cursor_light]
-    exact cursor_light x a
+      simp [q63, d]
+    · simp [q63, Finsupp.single_eq_of_ne h]
+  · rw [q20]
+    exact q20 x a
 
-private theorem reduce_travel (p : ℕ) (x : Lamp ℤ) (d : ℤ) :
-    reduceLamp p (x * travel d) = reduceLamp p x * travel d := by
-  apply lamp_ext
-  · rw [lamps_travel]
-    change reduceConfig p (lamps (x * travel d)) = reduceConfig p (lamps x)
-    rw [lamps_travel]
-  · exact cursor_travel x d
+theorem q70 (p : ℕ) (x : q11 ℤ) (d : ℤ) :
+    q66 p (x * q14 d) = q66 p x * q14 d := by
+  apply q24
+  · rw [q19]
+    change q64 p (q13 (x * q14 d)) = q64 p (q13 x)
+    rw [q19]
+  · exact q18 x d
 
-private theorem reduce_light (p : ℕ) (x : Lamp ℤ) (a : ℤ) :
-    reduceLamp p (x * light 0 a) = reduceLamp p x * light 0 (a : ZMod p) := by
-  apply lamp_ext
-  · rw [lamps_light]
-    change reduceConfig p (lamps (x * light 0 a)) =
-      reduceConfig p (lamps x) + Finsupp.single (cursor x) (a : ZMod p)
-    rw [lamps_light]
+theorem q71 (p : ℕ) (x : q11 ℤ) (a : ℤ) :
+    q66 p (x * q15 0 a) = q66 p x * q15 0 (a : ZMod p) := by
+  apply q24
+  · rw [q21]
+    change q64 p (q13 (x * q15 0 a)) =
+      q64 p (q13 x) + Finsupp.single (q12 x) (a : ZMod p)
+    rw [q21]
     ext i
-    by_cases h : i = cursor x
+    by_cases h : i = q12 x
     · subst i
-      simp [reduceConfig, Int.cast_add]
-    · simp [reduceConfig, Finsupp.single_eq_of_ne h]
-  · rw [cursor_light]
-    exact cursor_light x a
+      simp [q64, Int.cast_add]
+    · simp [q64, Finsupp.single_eq_of_ne h]
+  · rw [q20]
+    exact q20 x a
 
-private theorem section_step (p : ℕ) [NeZero p] (x s : Lamp (ZMod p))
-    (hs : s ∈ (finiteLampMarked p).generators) :
-    integerLampMarked.near p (sectionLamp p x) (sectionLamp p (x * s)) := by
+theorem q72 (p : ℕ) [NeZero p] (x s : q11 (ZMod p))
+    (hs : s ∈ (q34 p).generators) :
+    q35.near p (q65 p x) (q65 p (x * s)) := by
   have hp : 1 ≤ p := Nat.pos_of_ne_zero (NeZero.ne p)
-  rcases lampMoves_cases hs with rfl | rfl | ⟨a, _, rfl⟩
-  · rw [section_travel]
-    exact near_mono hp (near_generator _ (travel_one_mem _))
-  · rw [section_travel]
-    exact near_mono hp (near_generator _ (travel_neg_one_mem _))
-  · obtain ⟨d, hd, he⟩ := section_light p x a
-    rw [he, ← light_zero_zpow]
-    exact near_mono hd (near_zpow (G := integerLampMarked) (light_mem (by simp)) d _)
+  rcases q26 hs with rfl | rfl | ⟨a, _, rfl⟩
+  · rw [q68]
+    exact q4 hp (q8 _ (q27 _))
+  · rw [q68]
+    exact q4 hp (q8 _ (q28 _))
+  · obtain ⟨d, hd, he⟩ := q69 p x a
+    rw [he, ← q62]
+    exact q4 hd (q61 (G := q35) (q29 (by simp)) d _)
 
-private theorem reduce_step (p : ℕ) [NeZero p] (x s : Lamp ℤ)
-    (hs : s ∈ integerLampMarked.generators) :
-    (finiteLampMarked p).near 1 (reduceLamp p x) (reduceLamp p (x * s)) := by
-  rcases lampMoves_cases hs with rfl | rfl | ⟨a, _, rfl⟩
-  · rw [reduce_travel]
-    exact near_generator _ (travel_one_mem _)
-  · rw [reduce_travel]
-    exact near_generator _ (travel_neg_one_mem _)
-  · rw [reduce_light]
-    exact near_generator _ (light_mem (Finset.mem_univ _))
+theorem q73 (p : ℕ) [NeZero p] (x s : q11 ℤ)
+    (hs : s ∈ q35.generators) :
+    (q34 p).near 1 (q66 p x) (q66 p (x * s)) := by
+  rcases q26 hs with rfl | rfl | ⟨a, _, rfl⟩
+  · rw [q70]
+    exact q8 _ (q27 _)
+  · rw [q70]
+    exact q8 _ (q28 _)
+  · rw [q71]
+    exact q8 _ (q29 (Finset.mem_univ _))
 
-private theorem lamp_embedding (p : ℕ) [NeZero p] :
-    ∃ f : (finiteLampMarked p).carrier → host.carrier,
-      QuasiEmbedding (finiteLampMarked p).near host.near f := by
-  let f : (finiteLampMarked p).carrier → host.carrier := fun x => (sectionLamp p x, 1)
-  let g : host.carrier → (finiteLampMarked p).carrier := fun x => reduceLamp p x.1
+theorem q74 (p : ℕ) [NeZero p] :
+    ∃ f : (q34 p).carrier → q47.carrier,
+      QuasiEmbedding (q34 p).near q47.near f := by
+  let f : (q34 p).carrier → q47.carrier := fun x => (q65 p x, 1)
+  let g : q47.carrier → (q34 p).carrier := fun x => q66 p x.1
   refine ⟨f, ⟨p, 0, ?_⟩, 1, 0, ?_⟩
   · intro r x y h
-    simpa only [Nat.add_zero, host, f] using
-      near_product_left integerLampMarked freeMarked
-        (map_near (G := finiteLampMarked p) (H := integerLampMarked)
-          (sectionLamp p) p (section_step p) h) 1
+    simpa only [Nat.add_zero, q47, f] using
+      q41 q35 q46
+        (q9 (G := q34 p) (H := q35)
+          (q65 p) p (q72 p) h) 1
   · intro r x y h
-    have step (z s : host.carrier) (hs : s ∈ host.generators) :
-        (finiteLampMarked p).near 1 (g z) (g (z * s)) := by
-      rcases productMoves_cases hs with ⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩
-      · exact reduce_step p _ _ ht
+    have step (z s : q47.carrier) (hs : s ∈ q47.generators) :
+        (q34 p).near 1 (g z) (g (z * s)) := by
+      rcases q39 hs with ⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩
+      · exact q73 p _ _ ht
       · have he : g (z * (1, t)) = g z := by
-          change reduceLamp p (z.1 * 1) = reduceLamp p z.1
+          change q66 p (z.1 * 1) = q66 p z.1
           rw [mul_one]
         rw [he]
-        exact near_mono (Nat.zero_le _) (near_refl (finiteLampMarked p) (g z))
-    have ex : g (f x) = x := reduce_section p x
-    have ey : g (f y) = y := reduce_section p y
-    have hr := map_near g 1 step h
+        exact q4 (Nat.zero_le _) (q5 (q34 p) (g z))
+    have ex : g (f x) = x := q67 p x
+    have ey : g (f y) = y := q67 p y
+    have hr := q9 g 1 step h
     rw [ex, ey, Nat.one_mul] at hr
     simpa only [Nat.one_mul, Nat.add_zero] using hr
 
-private abbrev Ball (G : MarkedGroup) (r : ℕ) := {x : G.carrier // G.near r 1 x}
+abbrev q75 (G : MarkedGroup) (r : ℕ) := {x : G.carrier // G.near r 1 x}
 
-private def displacement {G : MarkedGroup} {r : ℕ} {x y : G.carrier}
-    (h : G.near r x y) : Ball G r := by
+def q76 {G : MarkedGroup} {r : ℕ} {x y : G.carrier}
+    (h : G.near r x y) : q75 G r := by
   refine ⟨x⁻¹ * y, ?_⟩
   obtain ⟨w, hw, hr, rfl⟩ := h
   exact ⟨w, hw, hr, by simp⟩
 
-private theorem displacement_recovers {G : MarkedGroup} {r : ℕ} {x y : G.carrier}
-    (h : G.near r x y) : x * (displacement h).val = y := by
-  simp [displacement]
+theorem q77 {G : MarkedGroup} {r : ℕ} {x y : G.carrier}
+    (h : G.near r x y) : x * (q76 h).val = y := by
+  simp [q76]
 
-private instance ballFinite (G : MarkedGroup) (r : ℕ) : Finite (Ball G r) := by
+instance q78 (G : MarkedGroup) (r : ℕ) : Finite (q75 G r) := by
   let W := {w : List (↥G.generators) // w.length ≤ r}
   have : Finite W := (List.finite_length_le (↥G.generators) r).to_subtype
-  let value : W → Ball G r := fun w =>
+  let value : W → q75 G r := fun w =>
     ⟨(w.val.map Subtype.val).prod, ⟨w.val.map Subtype.val, by
       intro t ht
       obtain ⟨u, _, rfl⟩ := List.mem_map.mp ht
@@ -608,160 +608,160 @@ private instance ballFinite (G : MarkedGroup) (r : ℕ) : Finite (Ball G r) := b
   refine ⟨⟨u, by simpa [← hmap] using hr⟩, Subtype.ext ?_⟩
   simpa [value, hmap] using he
 
-private abbrev Window (n : ℕ) := ↥(Finset.Icc (-(n : ℤ)) (n : ℤ))
+abbrev q79 (n : ℕ) := ↥(Finset.Icc (-(n : ℤ)) (n : ℤ))
 
-private theorem window_card (n : ℕ) : Nat.card (Window n) = 2 * n + 1 := by
+theorem q80 (n : ℕ) : Nat.card (q79 n) = 2 * n + 1 := by
   rw [Nat.card_eq_fintype_card, Fintype.card_coe, Int.card_Icc]
   omega
 
-private abbrev within (n : ℕ) (i : ℤ) : Prop := i ∈ Finset.Icc (-(n : ℤ)) (n : ℤ)
+abbrev q81 (n : ℕ) (i : ℤ) : Prop := i ∈ Finset.Icc (-(n : ℤ)) (n : ℤ)
 
-private theorem within_iff (n : ℕ) (i : ℤ) : within n i ↔ -(n : ℤ) ≤ i ∧ i ≤ n := by
-  simp [within]
+theorem q82 (n : ℕ) (i : ℤ) : q81 n i ↔ -(n : ℤ) ≤ i ∧ i ≤ n := by
+  simp [q81]
 
-private abbrev Box (A : Type) (m k : ℕ) := (Window m → A) × Window k
+abbrev q83 (A : Type) (m k : ℕ) := (q79 m → A) × q79 k
 
-private def boxLamps {A : Type} [AddCommGroup A] {m : ℕ} (f : Window m → A) : ℤ →₀ A :=
+def q84 {A : Type} [AddCommGroup A] {m : ℕ} (f : q79 m → A) : ℤ →₀ A :=
   Finsupp.onFinset (Finset.Icc (-(m : ℤ)) (m : ℤ))
-    (fun i => if hi : within m i then f ⟨i, hi⟩ else 0)
+    (fun i => if hi : q81 m i then f ⟨i, hi⟩ else 0)
     (fun i hi => by
       by_contra he
       exact hi (dif_neg he))
 
-private def boxPoint {A : Type} [AddCommGroup A] {m k : ℕ} (x : Box A m k) : Lamp A :=
-  lampPoint (boxLamps x.1) x.2.val
+def q85 {A : Type} [AddCommGroup A] {m k : ℕ} (x : q83 A m k) : q11 A :=
+  q59 (q84 x.1) x.2.val
 
-private theorem boxPoint_injective {A : Type} [AddCommGroup A] {m k : ℕ} :
-    Function.Injective (boxPoint : Box A m k → Lamp A) := by
+theorem q86 {A : Type} [AddCommGroup A] {m k : ℕ} :
+    Function.Injective (q85 : q83 A m k → q11 A) := by
   intro x y h
   apply Prod.ext
   · ext i
-    have he := congrArg (fun z : Lamp A => lamps z i.val) h
-    change boxLamps x.1 i.val = boxLamps y.1 i.val at he
-    simp only [boxLamps, Finsupp.onFinset_apply, dif_pos i.property] at he
+    have he := congrArg (fun z : q11 A => q13 z i.val) h
+    change q84 x.1 i.val = q84 y.1 i.val at he
+    simp only [q84, Finsupp.onFinset_apply, dif_pos i.property] at he
     exact he
-  · exact Subtype.ext (congrArg cursor h)
+  · exact Subtype.ext (congrArg q12 h)
 
-private def asBox {A : Type} [AddCommGroup A] {m k : ℕ} (x : Lamp A)
-    (hc : within k (cursor x)) : Box A m k :=
-  (fun i => lamps x i.val, ⟨cursor x, hc⟩)
+def q87 {A : Type} [AddCommGroup A] {m k : ℕ} (x : q11 A)
+    (hc : q81 k (q12 x)) : q83 A m k :=
+  (fun i => q13 x i.val, ⟨q12 x, hc⟩)
 
-private theorem asBox_recovers {A : Type} [AddCommGroup A] {m k : ℕ} (x : Lamp A)
-    (hc : within k (cursor x)) (hl : ∀ i, ¬ within m i → lamps x i = 0) :
-    boxPoint (asBox x hc : Box A m k) = x := by
-  refine lamp_ext ?_ (show cursor (boxPoint (asBox x hc : Box A m k)) = cursor x from rfl)
+theorem q88 {A : Type} [AddCommGroup A] {m k : ℕ} (x : q11 A)
+    (hc : q81 k (q12 x)) (hl : ∀ i, ¬ q81 m i → q13 x i = 0) :
+    q85 (q87 x hc : q83 A m k) = x := by
+  refine q24 ?_ (show q12 (q85 (q87 x hc : q83 A m k)) = q12 x from rfl)
   ext i
-  change boxLamps (fun j : Window m => lamps x j.val) i = lamps x i
-  by_cases hi : within m i
-  · simp only [boxLamps, Finsupp.onFinset_apply, dif_pos hi]
-  · simp only [boxLamps, Finsupp.onFinset_apply, dif_neg hi, hl i hi]
+  change q84 (fun j : q79 m => q13 x j.val) i = q13 x i
+  by_cases hi : q81 m i
+  · simp only [q84, Finsupp.onFinset_apply, dif_pos hi]
+  · simp only [q84, Finsupp.onFinset_apply, dif_neg hi, hl i hi]
 
-private theorem boxPoint_support {A : Type} [AddCommGroup A] {m k : ℕ} (x : Box A m k)
-    (i : ℤ) (hi : ¬ within m i) : lamps (boxPoint x) i = 0 := by
-  change boxLamps x.1 i = 0
-  simp only [boxLamps, Finsupp.onFinset_apply, dif_neg hi]
+theorem q89 {A : Type} [AddCommGroup A] {m k : ℕ} (x : q83 A m k)
+    (i : ℤ) (hi : ¬ q81 m i) : q13 (q85 x) i = 0 := by
+  change q84 x.1 i = 0
+  simp only [q84, Finsupp.onFinset_apply, dif_neg hi]
 
-private theorem move_inside {A : Type} [AddCommGroup A] {B : Finset A} {m k : ℕ}
-    (x s : Lamp A) (hs : s ∈ lampMoves B)
-    (hc : within k (cursor x)) (hk : k ≤ m)
-    (hl : ∀ i, ¬ within m i → lamps x i = 0) :
-    within (k + 1) (cursor (x * s)) ∧
-      ∀ i, ¬ within m i → lamps (x * s) i = 0 := by
-  have hc' := (within_iff _ _).1 hc
-  rcases lampMoves_cases hs with rfl | rfl | ⟨a, _, rfl⟩
-  · refine ⟨(within_iff _ _).2 ?_, by simpa only [lamps_travel] using hl⟩
-    rw [cursor_travel]
+theorem q90 {A : Type} [AddCommGroup A] {B : Finset A} {m k : ℕ}
+    (x s : q11 A) (hs : s ∈ q25 B)
+    (hc : q81 k (q12 x)) (hk : k ≤ m)
+    (hl : ∀ i, ¬ q81 m i → q13 x i = 0) :
+    q81 (k + 1) (q12 (x * s)) ∧
+      ∀ i, ¬ q81 m i → q13 (x * s) i = 0 := by
+  have hc' := (q82 _ _).1 hc
+  rcases q26 hs with rfl | rfl | ⟨a, _, rfl⟩
+  · refine ⟨(q82 _ _).2 ?_, by simpa only [q19] using hl⟩
+    rw [q18]
     omega
-  · refine ⟨(within_iff _ _).2 ?_, by simpa only [lamps_travel] using hl⟩
-    rw [cursor_travel]
+  · refine ⟨(q82 _ _).2 ?_, by simpa only [q19] using hl⟩
+    rw [q18]
     omega
-  · refine ⟨(within_iff _ _).2 ?_, ?_⟩
-    · rw [cursor_light]
+  · refine ⟨(q82 _ _).2 ?_, ?_⟩
+    · rw [q20]
       omega
     · intro i hi
-      have hcm : within m (cursor x) := (within_iff _ _).2 (by omega)
-      have hn : i ≠ cursor x := fun he => hi (he ▸ hcm)
-      simp [lamps_light, hl i hi, Finsupp.single_eq_of_ne hn]
+      have hcm : q81 m (q12 x) := (q82 _ _).2 (by omega)
+      have hn : i ≠ q12 x := fun he => hi (he ▸ hcm)
+      simp [q21, hl i hi, Finsupp.single_eq_of_ne hn]
 
-private theorem word_inside {A : Type} [AddCommGroup A] {B : Finset A} {m : ℕ}
-    (w : List (Lamp A)) (hw : Uses (lampMoves B) w) (x : Lamp A) (k : ℕ)
-    (hk : k + w.length ≤ m) (hc : within k (cursor x))
-    (hl : ∀ i, ¬ within m i → lamps x i = 0) :
-    within (k + w.length) (cursor (x * w.prod)) ∧
-      ∀ i, ¬ within m i → lamps (x * w.prod) i = 0 := by
+theorem q91 {A : Type} [AddCommGroup A] {B : Finset A} {m : ℕ}
+    (w : List (q11 A)) (hw : q0 (q25 B) w) (x : q11 A) (k : ℕ)
+    (hk : k + w.length ≤ m) (hc : q81 k (q12 x))
+    (hl : ∀ i, ¬ q81 m i → q13 x i = 0) :
+    q81 (k + w.length) (q12 (x * w.prod)) ∧
+      ∀ i, ¬ q81 m i → q13 (x * w.prod) i = 0 := by
   induction w generalizing x k with
   | nil => simpa using And.intro hc hl
   | cons s w ih =>
-    obtain ⟨hc', hl'⟩ := move_inside x s (hw s (by simp)) hc (by simpa using
+    obtain ⟨hc', hl'⟩ := q90 x s (hw s (by simp)) hc (by simpa using
       (show k ≤ m by have : (s :: w).length ≥ 0 := Nat.zero_le _; omega)) hl
     have h := ih (x := x * s) (fun t ht => hw t (List.mem_cons_of_mem _ ht)) (k + 1)
       (by simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hk) hc' hl'
     simpa [List.prod_cons, mul_assoc, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using h
 
-private theorem near_box {p : ℕ} [NeZero p] {r k m : ℕ} (hkm : k + r ≤ m)
-    (x : Box (ZMod p) m k) (y : Lamp (ZMod p))
-    (h : (finiteLampMarked p).near r (boxPoint x) y) :
-    ∃ z : Box (ZMod p) m (k + r), boxPoint z = y := by
-  change ∃ w : List (Lamp (ZMod p)), Uses (lampMoves Finset.univ) w ∧
-    w.length ≤ r ∧ boxPoint x * w.prod = y at h
+theorem q92 {p : ℕ} [NeZero p] {r k m : ℕ} (hkm : k + r ≤ m)
+    (x : q83 (ZMod p) m k) (y : q11 (ZMod p))
+    (h : (q34 p).near r (q85 x) y) :
+    ∃ z : q83 (ZMod p) m (k + r), q85 z = y := by
+  change ∃ w : List (q11 (ZMod p)), q0 (q25 Finset.univ) w ∧
+    w.length ≤ r ∧ q85 x * w.prod = y at h
   obtain ⟨w, hw, hr, rfl⟩ := h
-  have hword := word_inside w hw (boxPoint x) k ((Nat.add_le_add_left hr k).trans hkm)
-    x.2.property (boxPoint_support x)
-  have hc := (within_iff _ _).1 hword.1
-  have hb : within (k + r) (cursor (boxPoint x * w.prod)) := (within_iff _ _).2 (by omega)
-  exact ⟨asBox _ hb, asBox_recovers _ hb hword.2⟩
+  have hword := q91 w hw (q85 x) k ((Nat.add_le_add_left hr k).trans hkm)
+    x.2.property (q89 x)
+  have hc := (q82 _ _).1 hword.1
+  have hb : q81 (k + r) (q12 (q85 x * w.prod)) := (q82 _ _).2 (by omega)
+  exact ⟨q87 _ hb, q88 _ hb hword.2⟩
 
-private theorem box_card (A : Type) [Finite A] (m k : ℕ) :
-    Nat.card (Box A m k) = Nat.card (Window m → A) * (2 * k + 1) := by
-  rw [Nat.card_prod, window_card]
+theorem q93 (A : Type) [Finite A] (m k : ℕ) :
+    Nat.card (q83 A m k) = Nat.card (q79 m → A) * (2 * k + 1) := by
+  rw [Nat.card_prod, q80]
 
 /-- A large box in the finite lamplighter stays inside a box with at most
 twice as many points after any prescribed thickening. The free factor of
-the host instead doubles the number of points at each expansion step. -/
-private theorem not_equivalent_host (p : ℕ) [NeZero p] :
-    ¬ QuasiEquivalent (finiteLampMarked p).near host.near := by
+the q47 instead doubles the number of points at each expansion step. -/
+theorem q94 (p : ℕ) [NeZero p] :
+    ¬ QuasiEquivalent (q34 p).near q47.near := by
   rintro ⟨f, g, c, _, ⟨a, b, hg⟩, hgf, hfg⟩
-  let G := finiteLampMarked p
-  let D := Nat.card (Ball host c) * Nat.card (Ball G c)
+  let G := q34 p
+  let D := Nat.card (q75 q47 c) * Nat.card (q75 G c)
   let n := 2 * D + 1
   let r := c + (a * (2 * n) + b)
   let m := r + r
-  let Inner := Box (ZMod p) m r
-  let Outer := Box (ZMod p) m (r + r)
-  let y (w : Fin n → Bool) (x : Inner) := expand n w (f (boxPoint x))
+  let Inner := q83 (ZMod p) m r
+  let Outer := q83 (ZMod p) m (r + r)
+  let y (w : Fin n → Bool) (x : Inner) := q56 n w (f (q85 x))
   have hOut (w : Fin n → Bool) (x : Inner) :
-      ∃ z : Outer, boxPoint z = g (y w x) := by
-    have h := near_trans (near_symm (hgf (boxPoint x))) (hg _ _ _ (expand_near n w (f (boxPoint x))))
-    exact near_box (show r + r ≤ m by rfl) x _ h
-  let encode : (Fin n → Bool) × Inner → Outer × (Ball host c × Ball G c) := fun (w, x) =>
-    ⟨(hOut w x).choose, displacement (hfg (y w x)), displacement (hgf (boxPoint x))⟩
+      ∃ z : Outer, q85 z = g (y w x) := by
+    have h := q6 (q7 (hgf (q85 x))) (hg _ _ _ (q58 n w (f (q85 x))))
+    exact q92 (show r + r ≤ m by rfl) x _ h
+  let encode : (Fin n → Bool) × Inner → Outer × (q75 q47 c × q75 G c) := fun (w, x) =>
+    ⟨(hOut w x).choose, q76 (hfg (y w x)), q76 (hgf (q85 x))⟩
   have henc : Function.Injective encode := by
     rintro ⟨w, x⟩ ⟨v, z⟩ he
-    have h₁ := congrArg (fun t => boxPoint t.1) he
-    change boxPoint (hOut w x).choose = boxPoint (hOut v z).choose at h₁
+    have h₁ := congrArg (fun t => q85 t.1) he
+    change q85 (hOut w x).choose = q85 (hOut v z).choose at h₁
     rw [(hOut w x).choose_spec, (hOut v z).choose_spec] at h₁
-    have h₂ : (displacement (hfg (y w x))).val = (displacement (hfg (y v z))).val :=
+    have h₂ : (q76 (hfg (y w x))).val = (q76 (hfg (y v z))).val :=
       congrArg (fun t => t.2.1.val) he
     have hy : y w x = y v z := calc
-      y w x = f (g (y w x)) * (displacement (hfg (y w x))).val :=
-        (displacement_recovers (hfg (y w x))).symm
-      _ = f (g (y v z)) * (displacement (hfg (y v z))).val :=
+      y w x = f (g (y w x)) * (q76 (hfg (y w x))).val :=
+        (q77 (hfg (y w x))).symm
+      _ = f (g (y v z)) * (q76 (hfg (y v z))).val :=
         congrArg₂ (· * ·) (congrArg f h₁) h₂
-      _ = y v z := displacement_recovers (hfg (y v z))
-    have h₃ : (w, f (boxPoint x)) = (v, f (boxPoint z)) := expand_injective n hy
+      _ = y v z := q77 (hfg (y v z))
+    have h₃ : (w, f (q85 x)) = (v, f (q85 z)) := q57 n hy
     have hw : w = v := congrArg Prod.fst h₃
-    have hf : f (boxPoint x) = f (boxPoint z) := congrArg Prod.snd h₃
-    have hd : (displacement (hgf (boxPoint x))).val = (displacement (hgf (boxPoint z))).val :=
+    have hf : f (q85 x) = f (q85 z) := congrArg Prod.snd h₃
+    have hd : (q76 (hgf (q85 x))).val = (q76 (hgf (q85 z))).val :=
       congrArg (fun t => t.2.2.val) he
-    have hxz : boxPoint x = boxPoint z := calc
-      boxPoint x = g (f (boxPoint x)) * (displacement (hgf (boxPoint x))).val :=
-        (displacement_recovers (hgf (boxPoint x))).symm
-      _ = g (f (boxPoint z)) * (displacement (hgf (boxPoint z))).val :=
+    have hxz : q85 x = q85 z := calc
+      q85 x = g (f (q85 x)) * (q76 (hgf (q85 x))).val :=
+        (q77 (hgf (q85 x))).symm
+      _ = g (f (q85 z)) * (q76 (hgf (q85 z))).val :=
         congrArg₂ (· * ·) (congrArg g hf) hd
-      _ = boxPoint z := displacement_recovers (hgf (boxPoint z))
-    exact Prod.ext hw (boxPoint_injective hxz)
-  have : Finite (Ball host c) := ballFinite host c
-  have : Finite (Ball G c) := ballFinite G c
+      _ = q85 z := q77 (hgf (q85 z))
+    exact Prod.ext hw (q86 hxz)
+  have : Finite (q75 q47 c) := q78 q47 c
+  have : Finite (q75 G c) := q78 G c
   have : Finite Outer := by dsimp only [Outer]; infer_instance
   have hcount := Nat.card_le_card_of_injective encode henc
   have hpow : Nat.card (Fin n → Bool) = 2 ^ n := by
@@ -769,10 +769,10 @@ private theorem not_equivalent_host (p : ℕ) [NeZero p] :
   have hcount' : 2 ^ n * Nat.card Inner ≤ Nat.card Outer * D := by
     simpa only [Nat.card_prod, hpow, D] using hcount
   have hboxes : Nat.card Outer ≤ 2 * Nat.card Inner := by
-    change Nat.card (Box (ZMod p) m (r + r)) ≤ 2 * Nat.card (Box (ZMod p) m r)
-    rw [box_card, box_card, mul_left_comm]
+    change Nat.card (q83 (ZMod p) m (r + r)) ≤ 2 * Nat.card (q83 (ZMod p) m r)
+    rw [q93, q93, mul_left_comm]
     exact Nat.mul_le_mul_left _ (by omega)
-  have : Nonempty Inner := ⟨fun _ => 0, ⟨0, (within_iff _ _).2 (by omega)⟩⟩
+  have : Nonempty Inner := ⟨fun _ => 0, ⟨0, (q82 _ _).2 (by omega)⟩⟩
   have hi : 0 < Nat.card Inner := Nat.card_pos
   have hc : 2 ^ n ≤ 2 * D := by
     refine Nat.le_of_mul_le_mul_right ?_ hi
@@ -783,93 +783,93 @@ private theorem not_equivalent_host (p : ℕ) [NeZero p] :
   have hlt : n < 2 ^ n := Nat.lt_two_pow_self
   omega
 
-private theorem travel_zpow (A : Type) [AddCommGroup A] (a : ℤ) :
-    (travel 1 : Lamp A) ^ a = travel a := by
-  rw [travel, travel, ← map_zpow]
+theorem q95 (A : Type) [AddCommGroup A] (a : ℤ) :
+    (q14 1 : q11 A) ^ a = q14 a := by
+  rw [q14, q14, ← map_zpow]
   congr 1
   change a * 1 = a
   simp
 
-private def testPoint (p : ℕ) {n : ℕ} (i j : Fin n) : Lamp (ZMod p) :=
-  light (i.val : ℤ) 1 * travel (j.val : ℤ)
+def q96 (p : ℕ) {n : ℕ} (i j : Fin n) : q11 (ZMod p) :=
+  q15 (i.val : ℤ) 1 * q14 (j.val : ℤ)
 
-private theorem testPoint_injective (p : ℕ) [Fact p.Prime] (n : ℕ) :
-    Function.Injective (fun a : Fin n × Fin n => testPoint p a.1 a.2) := by
+theorem q97 (p : ℕ) [Fact p.Prime] (n : ℕ) :
+    Function.Injective (fun a : Fin n × Fin n => q96 p a.1 a.2) := by
   rintro ⟨i, j⟩ ⟨k, l⟩ h
-  have hj := congrArg cursor h
-  change cursor (light (i.val : ℤ) (1 : ZMod p) * travel (j.val : ℤ)) =
-    cursor (light (k.val : ℤ) (1 : ZMod p) * travel (l.val : ℤ)) at hj
-  rw [cursor_travel, cursor_travel] at hj
+  have hj := congrArg q12 h
+  change q12 (q15 (i.val : ℤ) (1 : ZMod p) * q14 (j.val : ℤ)) =
+    q12 (q15 (k.val : ℤ) (1 : ZMod p) * q14 (l.val : ℤ)) at hj
+  rw [q18, q18] at hj
   change (0 : ℤ) + j.val = 0 + l.val at hj
   have hj' : (j.val : ℤ) = l.val := by simpa only [zero_add] using hj
   have hi : i = k := by
     by_contra hn
     have hn' : (i.val : ℤ) ≠ k.val := by exact_mod_cast (fun e => hn (Fin.ext e))
-    have he := congrArg (fun x : Lamp (ZMod p) => lamps x i.val) h
-    change lamps (light (i.val : ℤ) (1 : ZMod p) * travel (j.val : ℤ)) i.val =
-      lamps (light (k.val : ℤ) (1 : ZMod p) * travel (l.val : ℤ)) i.val at he
-    rw [lamps_travel, lamps_travel] at he
+    have he := congrArg (fun x : q11 (ZMod p) => q13 x i.val) h
+    change q13 (q15 (i.val : ℤ) (1 : ZMod p) * q14 (j.val : ℤ)) i.val =
+      q13 (q15 (k.val : ℤ) (1 : ZMod p) * q14 (l.val : ℤ)) i.val at he
+    rw [q19, q19] at he
     change Finsupp.single (i.val : ℤ) (1 : ZMod p) i.val =
       Finsupp.single (k.val : ℤ) (1 : ZMod p) i.val at he
     simp [Finsupp.single_eq_of_ne hn'] at he
   exact Prod.ext hi (Fin.ext (by exact_mod_cast hj'))
 
-private theorem testPoint_near (p : ℕ) [NeZero p] {n : ℕ} (i j : Fin n) :
-    (finiteLampMarked p).near (3 * n) 1 (testPoint p i j) := by
-  let G := finiteLampMarked p
-  have h₁ (z : Lamp (ZMod p)) (a : ℤ) : G.near a.natAbs z (z * travel a) := by
-    rw [← travel_zpow (ZMod p)]
-    exact near_zpow (G := G) (travel_one_mem _) a z
-  have h₂ : G.near 1 (travel (i.val : ℤ)) (travel (i.val : ℤ) * light 0 1) :=
-    near_generator _ (light_mem (Finset.mem_univ _))
-  have hx : G.near i.val 1 (travel (i.val : ℤ)) := by
+theorem q98 (p : ℕ) [NeZero p] {n : ℕ} (i j : Fin n) :
+    (q34 p).near (3 * n) 1 (q96 p i j) := by
+  let G := q34 p
+  have h₁ (z : q11 (ZMod p)) (a : ℤ) : G.near a.natAbs z (z * q14 a) := by
+    rw [← q95 (ZMod p)]
+    exact q61 (G := G) (q27 _) a z
+  have h₂ : G.near 1 (q14 (i.val : ℤ)) (q14 (i.val : ℤ) * q15 0 1) :=
+    q8 _ (q29 (Finset.mem_univ _))
+  have hx : G.near i.val 1 (q14 (i.val : ℤ)) := by
     simpa only [one_mul, Int.natAbs_natCast] using h₁ 1 (i.val : ℤ)
-  have h₃ := near_trans hx h₂
-  have h₄ := near_trans h₃ (h₁ (travel (i.val : ℤ) * light 0 1) (-(i.val : ℤ)))
-  have h₅ : G.near (i.val + 1 + i.val) 1 (light (i.val : ℤ) 1) := by
-    rw [light_conj, travel_inv]
+  have h₃ := q6 hx h₂
+  have h₄ := q6 h₃ (h₁ (q14 (i.val : ℤ) * q15 0 1) (-(i.val : ℤ)))
+  have h₅ : G.near (i.val + 1 + i.val) 1 (q15 (i.val : ℤ) 1) := by
+    rw [q23, q17]
     simpa only [Int.natAbs_natCast, Int.natAbs_neg] using h₄
-  have h₆ := near_trans h₅ (h₁ (light (i.val : ℤ) 1) (j.val : ℤ))
-  apply near_mono _ h₆
+  have h₆ := q6 h₅ (h₁ (q15 (i.val : ℤ) 1) (j.val : ℤ))
+  apply q4 _ h₆
   have hi := i.isLt
   have hj := j.isLt
   simp only [Int.natAbs_natCast]
   omega
 
-private theorem not_equivalent_integer (p : ℕ) [Fact p.Prime] [NeZero p] :
-    ¬ QuasiEquivalent (finiteLampMarked p).near integerNear := by
+theorem q99 (p : ℕ) [Fact p.Prime] [NeZero p] :
+    ¬ QuasiEquivalent (q34 p).near integerNear := by
   rintro ⟨f, g, c, ⟨a, b, hf⟩, _, hgf, _⟩
-  let G := finiteLampMarked p
-  let C := Nat.card (Ball G c)
+  let G := q34 p
+  let C := Nat.card (q75 G c)
   let n := (6 * a + 2 * b + 1) * C + 1
   let r := a * (3 * n) + b
   let I := ↥(Finset.Icc (f 1 - (r : ℤ)) (f 1 + (r : ℤ)))
-  let point (t : Fin n × Fin n) : G.carrier := testPoint p t.1 t.2
+  let point (t : Fin n × Fin n) : G.carrier := q96 p t.1 t.2
   have fg (t : Fin n × Fin n) :
       f (point t) ∈ Finset.Icc (f 1 - (r : ℤ)) (f 1 + (r : ℤ)) := by
-    have h := hf (3 * n) 1 (point t) (testPoint_near p t.1 t.2)
+    have h := hf (3 * n) 1 (point t) (q98 p t.1 t.2)
     change (f (point t) - f 1).natAbs ≤ r at h
     rw [Finset.mem_Icc]
     omega
-  let encode (t : Fin n × Fin n) : I × Ball G c :=
-    (⟨f (point t), fg t⟩, displacement (hgf (point t)))
+  let encode (t : Fin n × Fin n) : I × q75 G c :=
+    (⟨f (point t), fg t⟩, q76 (hgf (point t)))
   have he : Function.Injective encode := by
     intro x y h
     have h₁ : f (point x) = f (point y) := congrArg (fun t => t.1.val) h
-    have h₂ : (displacement (hgf (point x))).val = (displacement (hgf (point y))).val :=
+    have h₂ : (q76 (hgf (point x))).val = (q76 (hgf (point y))).val :=
       congrArg (fun t => t.2.val) h
-    apply testPoint_injective p n
+    apply q97 p n
     change point x = point y
     calc
-      point x = g (f (point x)) * (displacement (hgf (point x))).val :=
-        (displacement_recovers (hgf (point x))).symm
-      _ = g (f (point y)) * (displacement (hgf (point y))).val :=
+      point x = g (f (point x)) * (q76 (hgf (point x))).val :=
+        (q77 (hgf (point x))).symm
+      _ = g (f (point y)) * (q76 (hgf (point y))).val :=
         congrArg₂ (· * ·) (congrArg g h₁) h₂
-      _ = point y := displacement_recovers (hgf (point y))
+      _ = point y := q77 (hgf (point y))
   have hcardI : Nat.card I = 2 * r + 1 := by
     rw [Nat.card_eq_fintype_card, Fintype.card_coe, Int.card_Icc]
     omega
-  have : Finite (Ball G c) := ballFinite G c
+  have : Finite (q75 G c) := q78 G c
   have : Finite I := by dsimp only [I]; infer_instance
   have hcount : n * n ≤ (2 * r + 1) * C := by
     simpa only [Nat.card_prod, Nat.card_fin, hcardI] using Nat.card_le_card_of_injective encode he
@@ -887,67 +887,67 @@ private theorem not_equivalent_integer (p : ℕ) [Fact p.Prime] [NeZero p] :
   have hc := Nat.le_of_mul_le_mul_right ht (show 0 < n by simp [n])
   omega
 
-private theorem power_one_data {A : Type} [AddCommGroup A] {n : ℕ}
-    (hn : n ≠ 0) (x : Lamp A) (hx : x ^ n = 1) :
-    cursor x = 0 ∧ ∀ i, n • lamps x i = 0 := by
-  let R : Lamp A →* Multiplicative ℤ := SemidirectProduct.rightHom
+theorem q100 {A : Type} [AddCommGroup A] {n : ℕ}
+    (hn : n ≠ 0) (x : q11 A) (hx : x ^ n = 1) :
+    q12 x = 0 ∧ ∀ i, n • q13 x i = 0 := by
+  let R : q11 A →* Multiplicative ℤ := SemidirectProduct.rightHom
   have hr : R x ^ n = 1 := by
     simpa only [map_pow, map_one] using congrArg R hx
-  have hc : n • cursor x = 0 := congrArg Multiplicative.toAdd hr
-  have hc' : cursor x = 0 := by
+  have hc : n • q12 x = 0 := congrArg Multiplicative.toAdd hr
+  have hc' : q12 x = 0 := by
     rw [nsmul_eq_mul, mul_eq_zero] at hc
     exact hc.resolve_left (by exact_mod_cast hn)
-  have he : x = (SemidirectProduct.inl (Multiplicative.ofAdd (lamps x)) : Lamp A) :=
-    lamp_ext rfl hc'
+  have he : x = (SemidirectProduct.inl (Multiplicative.ofAdd (q13 x)) : q11 A) :=
+    q24 rfl hc'
   refine ⟨hc', fun i => ?_⟩
   have hp := hx
   rw [he, ← map_pow] at hp
-  have hp' : (n • lamps x : ℤ →₀ A) = 0 :=
+  have hp' : (n • q13 x : ℤ →₀ A) = 0 :=
     congrArg Multiplicative.toAdd (SemidirectProduct.inl_injective (hp.trans (map_one _).symm))
   simpa [Finsupp.smul_apply] using DFunLike.congr_fun hp' i
 
-private theorem host_power_one {p : ℕ} (hp : p ≠ 0) (x : host.carrier)
+theorem q101 {p : ℕ} (hp : p ≠ 0) (x : q47.carrier)
     (h : x ^ p = 1) : x = 1 := by
   have hl : x.1 ^ p = 1 := congrArg Prod.fst h
   have hr : x.2 ^ p = 1 := congrArg Prod.snd h
-  obtain ⟨hc, ha⟩ := power_one_data hp x.1 hl
+  obtain ⟨hc, ha⟩ := q100 hp x.1 hl
   apply Prod.ext _ ((pow_eq_one_iff_left hp).1 hr)
-  refine lamp_ext (Finsupp.ext fun i => ?_) hc
+  refine q24 (Finsupp.ext fun i => ?_) hc
   have hi := ha i
   rw [nsmul_eq_mul, mul_eq_zero] at hi
   exact hi.resolve_left (by exact_mod_cast hp)
 
-private theorem distinct_prime_power_one {p q : ℕ} (pp : p.Prime) (qp : q.Prime)
-    (hn : p ≠ q) [Fact q.Prime] (x : Lamp (ZMod q)) (h : x ^ p = 1) : x = 1 := by
-  obtain ⟨hc, ha⟩ := power_one_data pp.ne_zero x h
-  refine lamp_ext (Finsupp.ext fun i => ?_) hc
+theorem q102 {p q : ℕ} (pp : p.Prime) (qp : q.Prime)
+    (hn : p ≠ q) [Fact q.Prime] (x : q11 (ZMod q)) (h : x ^ p = 1) : x = 1 := by
+  obtain ⟨hc, ha⟩ := q100 pp.ne_zero x h
+  refine q24 (Finsupp.ext fun i => ?_) hc
   have hi := ha i
   rw [nsmul_eq_mul, mul_eq_zero] at hi
   exact hi.resolve_left (fun hzero => hn ((Nat.prime_dvd_prime_iff_eq qp pp).1
     ((ZMod.natCast_eq_zero_iff p q).1 hzero)).symm)
 
-private theorem subgroup_has_lamp_torsion (p : ℕ) [Fact p.Prime]
-    (K : Subgroup (Lamp (ZMod p))) [K.FiniteIndex] :
+theorem q103 (p : ℕ) [Fact p.Prime]
+    (K : Subgroup (q11 (ZMod p))) [K.FiniteIndex] :
     ∃ x : K, x ≠ 1 ∧ x ^ p = 1 := by
-  let position (i : ℤ) : Lamp (ZMod p) ⧸ K := (light i 1 : Lamp (ZMod p))
+  let position (i : ℤ) : q11 (ZMod p) ⧸ K := (q15 i 1 : q11 (ZMod p))
   have hni : ¬ Function.Injective position := by
     intro h
     have := Finite.of_injective position h
     exact not_finite ℤ
   obtain ⟨i, j, hij, hn⟩ := Function.not_injective_iff.mp hni
-  have hm : (light i (1 : ZMod p))⁻¹ * light j 1 ∈ K := QuotientGroup.eq.mp hij
+  have hm : (q15 i (1 : ZMod p))⁻¹ * q15 j 1 ∈ K := QuotientGroup.eq.mp hij
   let x : K := ⟨_, hm⟩
   refine ⟨x, ?_, ?_⟩
   · intro he
-    have hval : (light i (1 : ZMod p))⁻¹ * light j 1 = 1 := congrArg Subtype.val he
-    have hlight : light i (1 : ZMod p) = light j 1 := by
-      have e := congrArg (fun z => light i (1 : ZMod p) * z) hval
+    have hval : (q15 i (1 : ZMod p))⁻¹ * q15 j 1 = 1 := congrArg Subtype.val he
+    have hlight : q15 i (1 : ZMod p) = q15 j 1 := by
+      have e := congrArg (fun z => q15 i (1 : ZMod p) * z) hval
       simpa [mul_assoc] using e.symm
-    have heval := congrArg (fun z => lamps z i) hlight
-    simp [lamps, light, Finsupp.single_eq_of_ne hn] at heval
+    have heval := congrArg (fun z => q13 z i) hlight
+    simp [q13, q15, Finsupp.single_eq_of_ne hn] at heval
   · apply Subtype.ext
-    change ((light i (1 : ZMod p))⁻¹ * light j 1) ^ p = 1
-    unfold light
+    change ((q15 i (1 : ZMod p))⁻¹ * q15 j 1) ^ p = 1
+    unfold q15
     rw [← map_inv, ← map_mul, ← map_pow]
     have e : ((Multiplicative.ofAdd (Finsupp.single i (1 : ZMod p)))⁻¹ *
         Multiplicative.ofAdd (Finsupp.single j (1 : ZMod p))) ^ p = 1 := by
@@ -956,33 +956,33 @@ private theorem subgroup_has_lamp_torsion (p : ℕ) [Fact p.Prime]
       simp [nsmul_eq_mul]
     rw [e, map_one]
 
-private theorem no_commensurable_of_power (p : ℕ) [Fact p.Prime] [NeZero p]
+theorem q104 (p : ℕ) [Fact p.Prime] [NeZero p]
     (G : MarkedGroup) (hG : ∀ x : G.carrier, x ^ p = 1 → x = 1) :
-    ¬ HasCommensurableSubgroup G (finiteLampMarked p) := by
+    ¬ HasCommensurableSubgroup G (q34 p) := by
   rintro ⟨K, hK, f, hf⟩
-  obtain ⟨x, hn, he⟩ := @subgroup_has_lamp_torsion p ‹Fact p.Prime› K hK
+  obtain ⟨x, hn, he⟩ := @q103 p ‹Fact p.Prime› K hK
   have hpow : f x ^ p = 1 := by rw [← map_pow, he, map_one]
   have hone : f x = 1 := hG (f x) hpow
   exact hn (hf (hone.trans (f.map_one).symm))
 
-private def primeLamps (p : {p : ℕ // p.Prime}) : MarkedGroup :=
+def q105 (p : {p : ℕ // p.Prime}) : MarkedGroup :=
   letI : NeZero p.val := ⟨p.property.ne_zero⟩
-  finiteLampMarked p.val
+  q34 p.val
 
 end
 end OMA.S_mo_313465
 
 open OMA.S_mo_313465 in
 theorem OMA.solution : type_of% @OMA.S_mo_313465.main := by
-  refine ⟨host, primeLamps, ?_, ?_⟩
+  refine ⟨q47, q105, ?_, ?_⟩
   · intro p
     let : NeZero p.val := ⟨p.property.ne_zero⟩
     let : Fact p.val.Prime := ⟨p.property⟩
-    exact ⟨lamp_embedding p.val, no_commensurable_of_power p.val host
-      (host_power_one p.property.ne_zero), not_equivalent_host p.val, not_equivalent_integer p.val⟩
+    exact ⟨q74 p.val, q104 p.val q47
+      (q101 p.property.ne_zero), q94 p.val, q99 p.val⟩
   · intro p q hpq
     let : NeZero p.val := ⟨p.property.ne_zero⟩
     let : Fact p.val.Prime := ⟨p.property⟩
     let : Fact q.val.Prime := ⟨q.property⟩
-    exact no_commensurable_of_power p.val (primeLamps q)
-      (distinct_prime_power_one p.property q.property (fun h => hpq (Subtype.ext h)))
+    exact q104 p.val (q105 q)
+      (q102 p.property q.property (fun h => hpq (Subtype.ext h)))

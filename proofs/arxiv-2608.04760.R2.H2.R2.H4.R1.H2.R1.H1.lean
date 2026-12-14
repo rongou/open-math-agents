@@ -1,8 +1,6 @@
 import OMAReductions.R_arxiv_2608_04760_R2_H2_R2_H4_R1_H2_R1
 import Mathlib
 
-
-
 -- Local copy of the restricted sumset in the A ×ˢ A form these proofs were written for. It is definitionally equal to
 -- OMA.S_arxiv_2608_04760.restrictedSumset (A ×ˢ A unfolds to A.product A); OMA.solution below meets the
 -- hypothesis of this problem through that definitional equality.
@@ -313,7 +311,6 @@ theorem no_model {n : ℕ} (rows : ℕ → Row n) (limit : ℕ) (x : Row n)
   · obtain ⟨row,hr,rfl⟩ := List.mem_map.mp hh
     exact certifiedClause rows limit x hx external row (hdata row hr)
 
-
 def checkRow {n : ℕ} (rows : ℕ → Row n) (limit : ℕ) (row : Clause × Conflict) : Bool :=
   let (core,w) := row
   let comb := linComb rows w.terms
@@ -345,65 +342,11 @@ end FreimanLevCertified
 
 namespace FreimanLevFastRup
 
-def afterBatch (db : Trie) (i : ℕ) : List Step → Trie
-  | [] => db
-  | (c,_) :: rest => afterBatch (db.put 20 i c) (i+1) rest
-
-def replayBatch (db : Trie) (i : ℕ) : List Step → Bool
-  | [] => true
-  | (c,hints) :: rest =>
-    rupGo (blockedOf c) (hints.map db.get) && replayBatch (db.put 20 i c) (i+1) rest
-
-theorem rup_sound (v : ℕ → Bool) (db : Trie) (c : Clause) (hints : List ℕ)
-    (hd : db.Sound v) (h : rupGo (blockedOf c) (hints.map db.get) = true) :
-    SatClause v c := by
-  classical
-  by_contra hn
-  apply rupGo_sound v (hints.map db.get) (blockedOf c)
-  · apply foldl_block_sound
-    · intro l hl
-      simp at hl
-    · intro l hl ht
-      exact hn ⟨l,hl,ht⟩
-  · intro e he
-    obtain ⟨j,_,rfl⟩ := List.mem_map.mp he
-    exact db.get_sound v hd j
-  · exact h
-
-theorem replayBatch_sound (v : ℕ → Bool) (db : Trie) (i : ℕ) (steps : List Step)
-    (hd : db.Sound v) (h : replayBatch db i steps = true) :
-    (afterBatch db i steps).Sound v ∧ ∀ s ∈ steps, SatClause v s.1 := by
-  induction steps generalizing db i with
-  | nil => exact ⟨hd,by simp⟩
-  | cons step steps ih =>
-    obtain ⟨c,hints⟩ := step
-    simp only [replayBatch, Bool.and_eq_true] at h
-    have hc := rup_sound v db c hints hd h.1
-    obtain ⟨hd',hrest⟩ := ih (db.put 20 i c) (i+1) (db.put_sound v _ hd _ _ hc) h.2
-    refine ⟨hd',?_⟩
-    intro s hs
-    rcases List.mem_cons.mp hs with rfl | hh
-    · exact hc
-    · exact hrest s hh
-
 end FreimanLevFastRup
 
 namespace FreimanLevCertified
 
 open FreimanLevFastRup FreimanLevLinear
-
-theorem model_initial_sound {n : ℕ} (rows : ℕ → Row n) (limit : ℕ) (x : Row n)
-    (hx : ∀ j, 0 < x j) (b : ℕ → Bool) (base : List Clause)
-    (data : List (Clause × Conflict))
-    (hbase : ∀ c ∈ base, SatClause (assignment rows limit x b) c)
-    (hdata : ∀ row ∈ data, certifyRow rows limit row) :
-    (initial .empty 1 (clauses base data)).Sound (assignment rows limit x b) := by
-  apply initial_sound _ .empty 1 _ trivial
-  intro c hc
-  rcases List.mem_append.mp hc with hh | hh
-  · exact hbase c hh
-  · obtain ⟨row,hr,rfl⟩ := List.mem_map.mp hh
-    exact certifiedClause rows limit x hx b row (hdata row hr)
 
 end FreimanLevCertified
 
@@ -604,30 +547,10 @@ lemma sortedFn_last (A : Finset ℕ) (l : ℕ) (hl : l ∈ A) (hle : ∀ x ∈ A
   rw [this]
   exact le_antisymm (hle _ (Finset.max'_mem _ _)) (Finset.le_max' A l hl)
 
-/-- The bridge: the site's restricted sumset of `A` is the pair-sum set of its sorted
-enumeration, and its size is at least `2|A| - 3`. -/
-theorem site_bridge (A : Finset ℕ) :
-    restrictedSumset A = pairSums (sortedFn A) A.card := by
-  conv_lhs => rw [← image_sortedFn A]
-  exact pairs_cover (sortedFn_strictMonoOn A)
-
 theorem site_card_ge (A : Finset ℕ) (hk : 2 ≤ A.card) :
     2 * A.card - 3 ≤ (restrictedSumset A).card := by
   have := card_ge_two_mul_sub_three (sortedFn_strictMonoOn A) hk
   rwa [image_sortedFn] at this
-
-/-- gcd transport: the gcd of the sorted entries is the gcd of `A`. -/
-lemma sortedFn_gcd (A : Finset ℕ) : ((range A.card).image (sortedFn A)).gcd id = A.gcd id := by
-  rw [image_sortedFn]
-
-/-- Every sorted entry lies in `A`, hence in `[0, l]` when `A ⊆ [0, l]`. -/
-lemma sortedFn_mem (A : Finset ℕ) {i : ℕ} (hi : i < A.card) : sortedFn A i ∈ A := by
-  simp only [sortedFn, hi, dif_pos]
-  exact A.orderEmbOfFin_mem rfl _
-
-lemma sortedFn_le (A : Finset ℕ) (l : ℕ) (hle : ∀ x ∈ A, x ≤ l) {i : ℕ} (hi : i < A.card) :
-    sortedFn A i ≤ l :=
-  hle _ (sortedFn_mem A hi)
 
 /-! ## Ordered slots, fresh flags, novelty budget, nested witnesses -/
 
@@ -667,17 +590,6 @@ theorem mem_orderedSlots {k : ℕ} (hk : 2 ≤ k) {p : ℕ × ℕ} :
     mem_filter, Finset.mem_product, mem_range]
   omega
 
-lemma endpointPairs_nodup (k : ℕ) : (endpointPairs k).Nodup := by
-  rw [endpointPairs, List.nodup_append]
-  refine ⟨?_, ?_, ?_⟩
-  · exact (List.nodup_range' (step := 1)).map (fun a b h => by simpa using h)
-  · exact (List.nodup_range' (step := 1)).map (fun a b h => by simpa using h)
-  · intro p hp q hq
-    simp only [List.mem_map, List.mem_range'_1] at hp hq
-    obtain ⟨j, hj, rfl⟩ := hp
-    obtain ⟨i, hi, rfl⟩ := hq
-    intro h; simp only [Prod.mk.injEq] at h; omega
-
 lemma interiorPairsOrdered_nodup (k : ℕ) : (interiorPairsOrdered k).Nodup := by
   rw [interiorPairsOrdered, List.nodup_flatMap]
   refine ⟨fun i _ => (List.nodup_range' (step := 1)).map (fun a b h => by simpa using h), ?_⟩
@@ -690,16 +602,6 @@ lemma interiorPairsOrdered_nodup (k : ℕ) : (interiorPairsOrdered k).Nodup := b
   obtain ⟨_, _, rfl⟩ := hp
   obtain ⟨_, _, h⟩ := hp'
   simp only [Prod.mk.injEq] at h
-  omega
-
-/-- The slots are pairwise distinct (so they are an exact enumeration of `idxPairs k`). -/
-theorem orderedSlots_nodup (k : ℕ) : (orderedSlots k).Nodup := by
-  rw [orderedSlots, List.nodup_append]
-  refine ⟨endpointPairs_nodup k, interiorPairsOrdered_nodup k, ?_⟩
-  intro p hp q hq hpq
-  subst hpq
-  rw [mem_endpointPairs] at hp
-  rw [mem_interiorPairsOrdered] at hq
   omega
 
 /-- Fresh flags: one per element of `rest`, true iff it is not among the earlier values. -/
@@ -913,20 +815,6 @@ lemma gap_pos {a : ℕ → ℕ} {k : ℕ} (ha : StrictMonoOn a (Set.Iio k)) {j :
   have := ha (Set.mem_Iio.mpr (by omega : j < k)) (Set.mem_Iio.mpr hj) (Nat.lt_succ_self j)
   unfold gap; omega
 
-/-- A collision `a i + a j = a x + a y` (all indices below `k`) is a vanishing gap row:
-the tail sums of the coefficient vector `e_i + e_j - e_x - e_y` pair to zero with the gaps. -/
-theorem collision_gap_row (a : ℕ → ℕ) (h0 : a 0 = 0) {k i j x y : ℕ}
-    (hi : i < k) (hj : j < k) (hx : x < k) (hy : y < k) (hsum : a i + a j = a x + a y) :
-    ∑ m ∈ range k, (∑ n ∈ Ico (m + 1) k,
-      ((if n = i then 1 else 0) + (if n = j then 1 else 0) -
-        (if n = x then 1 else 0) - (if n = y then 1 else 0) : ℤ)) * gap a m = 0 := by
-  rw [← linear_form_gaps a h0]
-  simp only [sub_mul, add_mul, ite_mul, one_mul, zero_mul, sum_sub_distrib, sum_add_distrib,
-    sum_ite_eq', mem_range, hi, hj, hx, hy, if_true]
-  have : ((a i + a j : ℕ) : ℤ) = ((a x + a y : ℕ) : ℤ) := by rw [hsum]
-  push_cast at this
-  linarith
-
 end OMA.FLBridge
 
 namespace FreimanLevBaseClause
@@ -1081,7 +969,6 @@ theorem capacityClause_sat {k : ℕ} (hk : 5 ≤ k) (a : ℕ → ℕ)
   exact ⟨(limit+1+t,false), List.mem_map.mpr ⟨t,List.mem_toFinset.mp hm,rfl⟩,
     (assignedFlag a rows limit t hlt).trans hff⟩
 
-
 def PatternOK {k : ℕ} (rows : ℕ → Row (k-1)) (limit : ℕ) (pattern : List Raw)
     (ms : List AtomMatch) : Prop :=
   ∀ raw ∈ pattern, (∀ z ∈ raw, z.1 < k) ∧ ∃ m ∈ ms, MatchOK rows limit raw m
@@ -1171,7 +1058,6 @@ theorem no_seven_pattern (a : ℕ → ℕ) (h : ¬ SevenShape a) :
   apply h
   unfold SevenShape
   omega
-
 
 inductive Source where
   | fresh (t : ℕ) (ms : List AtomMatch)
@@ -2517,7 +2403,6 @@ theorem orderedBase (a : ℕ → ℕ) (ha : StrictMonoOn a (Set.Iio 7))
 
 end FLTrial.K7LAll
 
-
 namespace FreimanLevBase
 
 open OMA.FLBridge
@@ -2605,9 +2490,7 @@ theorem baseFive (A : Finset ℕ) (l : ℕ) (hcard : A.card = 5) (h0 : 0 ∈ A)
   rw [hsets] at hg ⊢
   exact baseFiveList h1 h2 h3 h4 hg (hlast.symm ▸ hlarge)
 
-
 end FreimanLevBase
-
 
 namespace FLTrial
 
@@ -2728,7 +2611,6 @@ end FLTrial.Step
 
 section FBlock
 
-
 -- ===== Common.lean =====
 /-!
 Project Freiman–Lev, FL/Common.lean (lead, interface v0). Shared API for every step file.
@@ -2754,119 +2636,9 @@ theorem R_mono {A B : Finset ℕ} (h : A ⊆ B) : R A ⊆ R B := by
   obtain ⟨a, ha, b, hb, hab, rfl⟩ := mem_R.1 hs
   exact mem_R.2 ⟨a, h ha, b, h hb, hab, rfl⟩
 
-/-- The second largest element is below `t`. -/
-def SecondMaxLt (A : Finset ℕ) (l t : ℕ) : Prop := ∀ a ∈ A, a ≠ l → a < t
-
 /-- Locally dense prefix in counting form: `a_i < 2i` for `1 ≤ i ≤ k − 2`. -/
 def LocallyDense (A : Finset ℕ) : Prop :=
   ∀ i, 1 ≤ i → i + 2 ≤ A.card → i + 1 ≤ (A.filter (· < 2 * i)).card
-
-/-- Translation: shifting by `c` shifts the restricted sumset by `2c`. -/
-theorem R_add_const (A : Finset ℕ) (c : ℕ) :
-    R (A.image (· + c)) = (R A).image (· + 2 * c) := by
-  ext s
-  simp only [mem_R, mem_image]
-  constructor
-  · rintro ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, hab, rfl⟩
-    refine ⟨a + b, ⟨a, ha, b, hb, fun h => hab (by rw [h]), rfl⟩, by ring⟩
-  · rintro ⟨_, ⟨a, ha, b, hb, hab, rfl⟩, rfl⟩
-    exact ⟨a + c, ⟨a, ha, rfl⟩, b + c, ⟨b, hb, rfl⟩, by omega, by ring⟩
-
-/-- Reflection of a normalized set: `a ↦ l − a`. -/
-theorem R_reflect (A : Finset ℕ) (l : ℕ) (hA : ∀ a ∈ A, a ≤ l) :
-    R (A.image (l - ·)) = (R A).image (2 * l - ·) := by
-  ext s
-  simp only [mem_R, mem_image]
-  constructor
-  · rintro ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, hab, rfl⟩
-    have := hA a ha; have := hA b hb
-    exact ⟨a + b, ⟨a, ha, b, hb, fun h => hab (by rw [h]), rfl⟩, by omega⟩
-  · rintro ⟨_, ⟨a, ha, b, hb, hab, rfl⟩, rfl⟩
-    have := hA a ha; have := hA b hb
-    exact ⟨l - a, ⟨a, ha, rfl⟩, l - b, ⟨b, hb, rfl⟩, by omega, by omega⟩
-
-theorem card_R_reflect (A : Finset ℕ) (l : ℕ) (hA : ∀ a ∈ A, a ≤ l) :
-    (R (A.image (l - ·))).card = (R A).card := by
-  rw [R_reflect A l hA]
-  apply card_image_of_injOn
-  intro x hx y hy hxy
-  obtain ⟨a, ha, b, hb, -, rfl⟩ := mem_R.1 hx
-  obtain ⟨c, hc, d, hd, -, rfl⟩ := mem_R.1 hy
-  have := hA a ha; have := hA b hb; have := hA c hc; have := hA d hd
-  simp only at hxy
-  omega
-
-/-- Adding a new maximum `m` to a set with at least two elements adds at least two sums. -/
-theorem card_R_insert_max (A : Finset ℕ) (m : ℕ) (hm : ∀ a ∈ A, a < m) (h : 2 ≤ A.card) :
-    (R A).card + 2 ≤ (R (insert m A)).card := by
-  classical
-  have hne : A.Nonempty := card_pos.1 (by omega)
-  set x := A.max' hne with hx
-  have hxA : x ∈ A := max'_mem A hne
-  have hne' : (A.erase x).Nonempty := by
-    rw [← card_pos, card_erase_of_mem hxA]; omega
-  set y := (A.erase x).max' hne' with hy
-  have hyA' : y ∈ A.erase x := max'_mem _ hne'
-  have hyA : y ∈ A := mem_of_mem_erase hyA'
-  have hyx : y < x := by
-    have h1 : y ≤ x := le_max' A y hyA
-    have h2 : y ≠ x := ne_of_mem_erase hyA'
-    omega
-  -- every old sum is at most x + y
-  have hold : ∀ s ∈ R A, s ≤ x + y := by
-    intro s hs
-    obtain ⟨a, ha, b, hb, hab, rfl⟩ := mem_R.1 hs
-    have hax : a ≤ x := le_max' A a ha
-    have hbx : b ≤ x := le_max' A b hb
-    rcases lt_or_eq_of_le hax with hax' | hax'
-    · have hay : a ≤ y := le_max' _ a (mem_erase.2 ⟨by omega, ha⟩)
-      omega
-    · have hby : b ≤ y := le_max' _ b (mem_erase.2 ⟨by omega, hb⟩)
-      omega
-  have hsub : R A ∪ {m + y, m + x} ⊆ R (insert m A) := by
-    intro s hs
-    rcases mem_union.1 hs with hs | hs
-    · exact R_mono (subset_insert m A) hs
-    · simp only [mem_insert, mem_singleton] at hs
-      rcases hs with rfl | rfl
-      · exact mem_R.2 ⟨m, mem_insert_self m A, y, mem_insert_of_mem hyA, by have := hm y hyA; omega, rfl⟩
-      · exact mem_R.2 ⟨m, mem_insert_self m A, x, mem_insert_of_mem hxA, by have := hm x hxA; omega, rfl⟩
-  have hdisj : Disjoint (R A) {m + y, m + x} := by
-    rw [disjoint_left]
-    intro s hs hs'
-    have := hold s hs
-    have hmx := hm x hxA
-    simp only [mem_insert, mem_singleton] at hs'
-    rcases hs' with rfl | rfl <;> omega
-  have hpair : ({m + y, m + x} : Finset ℕ).card = 2 := by
-    rw [card_pair]; omega
-  calc (R A).card + 2 = (R A ∪ {m + y, m + x}).card := by
-        rw [card_union_of_disjoint hdisj, hpair]
-    _ ≤ _ := card_le_card hsub
-
-/-- The elementary bound `|R A| ≥ 2|A| − 3`. -/
-theorem card_R_ge (A : Finset ℕ) (h : 2 ≤ A.card) : 2 * A.card - 3 ≤ (R A).card := by
-  classical
-  induction hn : A.card generalizing A with
-  | zero => omega
-  | succ n ih =>
-    rcases Nat.lt_or_ge n 2 with hn2 | hn2
-    · -- |A| = 2: one sum
-      have h2 : A.card = 2 := by omega
-      obtain ⟨a, b, hab, rfl⟩ := card_eq_two.1 h2
-      have : a + b ∈ R {a, b} := mem_R.2 ⟨a, by simp, b, by simp, hab, rfl⟩
-      have := card_pos.2 ⟨_, this⟩
-      omega
-    · have hne : A.Nonempty := card_pos.1 (by omega)
-      set m := A.max' hne
-      have hmA : m ∈ A := max'_mem A hne
-      have hcard : (A.erase m).card = n := by rw [card_erase_of_mem hmA]; omega
-      have hlt : ∀ a ∈ A.erase m, a < m := fun a ha =>
-        lt_of_le_of_ne (le_max' A a (mem_of_mem_erase ha)) (ne_of_mem_erase ha)
-      have h1 := ih (A.erase m) (by omega) hcard
-      have h2 := card_R_insert_max (A.erase m) m hlt (by omega)
-      rw [insert_erase hmA] at h2
-      omega
 
 end OMA.FL
 
@@ -2881,33 +2653,6 @@ Wang–Tang 2608.04760v2 §4 (P2, P2-1, P2-2 = Propositions 4.20-4.22; P7-1, P7,
 namespace OMA.FL.S2
 open Finset OMA.FL
 
-/-- Top two elements `2k - 4, 2k - 3` (`k = |A|`). -/
-def Top2 (A : Finset ℕ) : Prop :=
-  2 * A.card - 4 ∈ A ∧ 2 * A.card - 3 ∈ A ∧ ∀ a ∈ A, a ≤ 2 * A.card - 3
-
-/-- `a_{k-3} = 2k - 6`, `a_{k-2} = 2k - 5`, `a_{k-1} = l ∈ {2k - 4, 2k - 3}`. -/
-def Top7 (A : Finset ℕ) (l : ℕ) : Prop :=
-  2 * A.card - 6 ∈ A ∧ 2 * A.card - 5 ∈ A ∧ l ∈ A ∧
-    (l + 4 = 2 * A.card ∨ l + 3 = 2 * A.card) ∧ (∀ a ∈ A, a ≤ l) ∧
-    ∀ a ∈ A, 2 * A.card - 5 < a → a = l
-
-/-- `a₁, a₂` are the two smallest nonzero elements. -/
-def A12 (A : Finset ℕ) (a₁ a₂ : ℕ) : Prop :=
-  0 < a₁ ∧ a₁ < a₂ ∧ a₁ ∈ A ∧ a₂ ∈ A ∧ (∀ a ∈ A, a ≠ 0 → a₁ ≤ a) ∧
-    ∀ a ∈ A, a ≠ 0 → a ≠ a₁ → a₂ ≤ a
-
-/-- `a_s + α ∈ 2^(A + α)` for `s ≥ 2`, i.e. `a_s - α ∈ 2^A`. -/
-def GenA2 (A : Finset ℕ) (a₁ α : ℕ) : Prop :=
-  ∀ a ∈ A, a ≠ 0 → a ≠ a₁ → α ≤ a ∧ a - α ∈ R A
-
-/-- `a_s + α ∈ 2^(A + α)` for `s ≥ 3`. -/
-def GenA3 (A : Finset ℕ) (a₁ a₂ α : ℕ) : Prop :=
-  ∀ a ∈ A, a ≠ 0 → a ≠ a₁ → a ≠ a₂ → α ≤ a ∧ a - α ∈ R A
-
-/-- Internal generation `a_s ∈ 2^(A ∖ {0})` for `s ≥ 3`. -/
-def GenI (A : Finset ℕ) (a₁ a₂ : ℕ) : Prop :=
-  ∀ a ∈ A, a ≠ 0 → a ≠ a₁ → a ≠ a₂ → a ∈ R (A.erase 0)
-
 /-- Sporadic members of LL3-4 (v2 Lemma 4.18) with top two `2k - 4, 2k - 3` (k = 8, 9, 10). -/
 def S2 : Finset (Finset ℕ) :=
   {{0, 1, 2, 6, 7, 8, 12, 13}, {0, 1, 5, 6, 7, 8, 12, 13}, {0, 1, 5, 6, 7, 11, 12, 13},
@@ -2916,78 +2661,7 @@ def S2 : Finset (Finset ℕ) :=
    {0, 1, 5, 6, 7, 10, 11, 12, 16, 17}, {0, 1, 5, 6, 9, 10, 11, 14, 15},
    {0, 1, 4, 5, 6, 9, 10, 14, 15}, {0, 4, 5, 6, 9, 10, 11, 14, 15}}
 
-/-- Sporadic members of LL3-4 (v2 Lemma 4.18) with top three `2k - 6, 2k - 5, 2k - 3`. -/
-def S7a : Finset (Finset ℕ) :=
-  {{0, 2, 3, 5, 8, 10, 11, 13}, {0, 3, 5, 6, 8, 10, 11, 13}, {0, 2, 5, 7, 9, 10, 12, 14, 15, 17},
-   {0, 2, 5, 7, 8, 10, 12, 13, 15}, {0, 3, 5, 7, 8, 10, 12, 13, 15}}
-
-/-- Reflections of the LL3-3 (v2 Proposition 4.19) sporadic sets. -/
-def S7b : Finset (Finset ℕ) :=
-  {{0, 1, 5, 6, 7, 10, 11, 12}, {0, 1, 5, 6, 7, 8, 12, 13, 14}, {0, 1, 6, 7, 8, 9, 13, 14, 15, 16}}
-
-/-- **INV-T2** (from LL3-4, v2 Lemma 4.18): equality with top two `2k - 4, 2k - 3`. -/
-def InvT2 : Prop :=
-  ∀ A : Finset ℕ, 8 ≤ A.card → 0 ∈ A → Top2 A → (R A).card = 3 * A.card - 7 →
-    (∃ m, 1 ≤ m ∧ m + 3 ≤ A.card ∧ A = range (m + 1) ∪ Icc (m + A.card - 1) (2 * A.card - 3)) ∨
-    (A.card % 3 = 2 ∧ A = (range (2 * A.card - 3)).filter (fun x => x % 3 = 0) ∪
-        (Icc (A.card - 1) (2 * A.card - 3)).filter (fun x => x % 3 = (A.card - 1) % 3)) ∨
-    (A.card % 2 = 0 ∧ A = (range (2 * A.card - 3)).filter (fun x => x % 4 = 0) ∪
-        (range (2 * A.card - 2)).filter (fun x => x % 4 = 1)) ∨
-    (A.card % 3 = 0 ∧ A = (range (2 * A.card - 2)).filter (fun x => x % 3 = 0) ∪
-        (Icc (A.card - 1) (2 * A.card - 4)).filter (fun x => x % 3 = (A.card - 1) % 3)) ∨
-    A ∈ S2
-
-/-- **INV-T7a** (from LL3-4, v2 Lemma 4.18): equality with top three `2k - 6, 2k - 5, 2k - 3`. -/
-def InvT7a : Prop :=
-  ∀ A : Finset ℕ, 8 ≤ A.card → 0 ∈ A → Top7 A (2 * A.card - 3) →
-    (R A).card = 3 * A.card - 7 →
-    A = (range (2 * A.card - 5)).filter (fun x => x % 2 = 0) ∪ {2 * A.card - 5, 2 * A.card - 3} ∨
-    (A.card % 3 = 1 ∧ A = (range (2 * A.card - 4)).filter (fun x => x % 3 = 0) ∪
-        (Icc (A.card - 2) (2 * A.card - 3)).filter (fun x => x % 3 = (A.card - 2) % 3)) ∨
-    (A.card % 3 = 0 ∧ A = (range (2 * A.card - 2)).filter (fun x => x % 3 = 0) ∪
-        (Icc (A.card - 2) (2 * A.card - 5)).filter (fun x => x % 3 = (A.card - 2) % 3)) ∨
-    A ∈ S7a
-
-/-- **INV-T7b** (from LL3-3, v2 Proposition 4.19, by reflection): equality with top three `2k - 6, 2k - 5, 2k - 4`. -/
-def InvT7b : Prop :=
-  ∀ A : Finset ℕ, 8 ≤ A.card → 0 ∈ A → Top7 A (2 * A.card - 4) →
-    (R A).card = 3 * A.card - 7 →
-    (∃ b, 1 ≤ b ∧ b + 4 ≤ A.card ∧ A = range (b + 1) ∪ Icc (b + A.card - 2) (2 * A.card - 4)) ∨
-    A ∈ S7b
-
 /-! ### The six forward statements (proofs: B2-style files `S2_P2.lean`, `S2_P7.lean`) -/
-
-def P2 : Prop := ∀ (A : Finset ℕ) (a₁ a₂ α : ℕ), 8 ≤ A.card → 0 ∈ A → Top2 A → A12 A a₁ a₂ →
-  0 < α → GenA2 A a₁ α → 3 * A.card - 6 ≤ (R A).card
-
-def P2_1 : Prop := ∀ (A : Finset ℕ) (a₁ a₂ α : ℕ), 8 ≤ A.card → 0 ∈ A → Top2 A → A12 A a₁ a₂ →
-  a₂ = 2 * a₁ → 0 < α → a₂ ≠ a₁ + α → GenA3 A a₁ a₂ α →
-  3 * A.card - 7 ≤ (R A).card ∧
-    ((R A).card = 3 * A.card - 7 → A = {0, 1, 2, 6, 7, 8, 12, 13} ∧ α = 5)
-
-def P2_2 : Prop := ∀ (A : Finset ℕ) (a₁ a₂ : ℕ), 8 ≤ A.card → 0 ∈ A → Top2 A → A12 A a₁ a₂ →
-  GenI A a₁ a₂ →
-  3 * A.card - 7 ≤ (R A).card ∧
-    ((R A).card = 3 * A.card - 7 →
-      A = {0, 1} ∪ Icc A.card (2 * A.card - 3) ∨ A = {0, 1, 5, 6, 7, 8, 12, 13} ∨
-      A = {0, 1, 5, 6, 7, 11, 12, 13} ∨ A = {0, 1, 4, 5, 6, 9, 10, 14, 15} ∨
-      A = {0, 1, 6, 7, 8, 9, 13, 14, 15})
-
-def P7_1 : Prop := ∀ (A : Finset ℕ) (l a₁ a₂ α : ℕ), 3 ≤ A.card → 0 ∈ A → Top7 A l →
-  A12 A a₁ a₂ → 0 < α → GenA2 A a₁ α → 3 * A.card - 6 ≤ (R A).card
-
-def P7 : Prop := ∀ (A : Finset ℕ) (l a₁ a₂ α : ℕ), 3 ≤ A.card → 0 ∈ A → Top7 A l →
-  A12 A a₁ a₂ → a₂ = 2 * a₁ → 0 < α → a₂ ≠ a₁ + α → GenA3 A a₁ a₂ α →
-  3 * A.card - 7 ≤ (R A).card ∧
-    ((R A).card = 3 * A.card - 7 →
-      (A = {0, 2, 4, 5, 7} ∧ (α = 1 ∨ α = 3)) ∨ (A = {0, 1, 2, 6, 7, 8} ∧ α = 5))
-
-def P7_2 : Prop := ∀ (A : Finset ℕ) (l a₁ a₂ : ℕ), 3 ≤ A.card → 0 ∈ A → Top7 A l →
-  A12 A a₁ a₂ → GenI A a₁ a₂ →
-  3 * A.card - 7 ≤ (R A).card ∧
-    ((R A).card = 3 * A.card - 7 →
-      A = {0, 2, 3, 5} ∨ A = {0, 2, 3, 5, 8, 10, 11, 13} ∨ A = {0, 1, 5, 6, 7, 8, 12, 13, 14} ∨
-      A = {0, 1, 6, 7, 8, 9, 13, 14, 15, 16} ∨ (5 ≤ A.card ∧ A = {0, 1} ∪ Icc (A.card - 1) (2 * A.card - 4)))
 
 end OMA.FL.S2
 
@@ -3015,24 +2689,10 @@ def Normal (A : Finset ℕ) (l : ℕ) : Prop :=
 def LD (A : Finset ℕ) (l : ℕ) : Prop :=
   (∀ a ∈ A, a ≠ 0 → a ≠ l → a < 2 * (A.filter (· < a)).card) ∧ 2 * A.card ≤ l + 2
 
-/-- `l + a_i ∈ 2^(A ∖ {l})` for every `i ≤ k − 4` (at least three elements above `a`). -/
-def HMax (A : Finset ℕ) (l : ℕ) : Prop :=
-  ∀ a ∈ A, 3 ≤ (A.filter (a < ·)).card → l + a ∈ R (A.erase l)
-
 /-- **E** (critical, repaired at `k ≤ 7`). Stage one: R2.H2.R2.H1 for `k ≥ 8`, R2.H2.R2.H2.R1.H1 below. -/
 def E : Prop :=
   ∀ (A : Finset ℕ) (l : ℕ), 3 ≤ A.card → Normal A l → (l + 4 = 2 * A.card ∨ l + 3 = 2 * A.card) →
     3 * A.card - 7 ≤ (R A).card ∨ A = {0, 1, 4, 5, 6, 9, 10} ∨ A = {0, 2, 3, 5, 7, 8, 10}
-
-/-- **G** (Theorem G, `k ≥ 8`; the text of R2.H2.R2.H2). -/
-def G : Prop :=
-  ∀ (A : Finset ℕ) (l : ℕ), 7 < A.card → Normal A l → 2 * A.card ≤ l + 2 →
-    (∀ a ∈ A, a ≠ l → a + 4 < 2 * A.card) → 3 * A.card - 7 ≤ (R A).card
-
-/-- **BF** below `K` (the induction hypothesis of v2 §7). -/
-def BF (K : ℕ) : Prop :=
-  ∀ (B : Finset ℕ) (m : ℕ), 3 ≤ B.card → B.card < K → B.card ≠ 7 → Normal B m →
-    2 * B.card ≤ m + 2 → 3 * B.card - 7 ≤ (R B).card
 
 /-- **F** (Theorem F with the forward equality shapes). -/
 def F : Prop :=
@@ -3043,181 +2703,6 @@ def F : Prop :=
         (Icc 1 (2 * A.card - 2)).filter (· % 3 = 1)) ∨
       (A.card % 3 = 1 ∧ A = (range (2 * A.card - 1)).filter (· % 3 = 0) ∪
         (Icc 1 (A.card - 3)).filter (· % 3 = 1)))
-
-/-- **P4** (locally dense with HMax: `3k − 6`). -/
-def P4 : Prop :=
-  ∀ (A : Finset ℕ) (l : ℕ), 3 ≤ A.card → Normal A l → LD A l → HMax A l →
-    3 * A.card - 6 ≤ (R A).card
-
-/-- **L4** (`c = a_{k−3}`). -/
-def L4 : Prop :=
-  ∀ (A : Finset ℕ) (c : ℕ), 9 ≤ A.card → 0 ∈ A → Top2 A → (R A).card = 3 * A.card - 6 →
-    c ∈ A → (A.filter (c < ·)).card = 2 → c + 7 ≤ 2 * A.card → c - 1 ∉ A → c - 2 ∉ A →
-    c - 1 ∉ R A
-
-/-- **L3** (`a_{k−3} = 2k − 7`, `d = a_{k−4}`). -/
-def L3 : Prop :=
-  ∀ (A : Finset ℕ) (a₁ a₂ α d : ℕ), 9 ≤ A.card → 0 ∈ A → Top2 A → 2 * A.card - 7 ∈ A →
-    2 * A.card - 6 ∉ A → 2 * A.card - 5 ∉ A → (R A).card = 3 * A.card - 6 →
-    2 * A.card - 8 ∉ R A → A12 A a₁ a₂ → 0 < α → GenA2 A a₁ α →
-    d ∈ A → (A.filter (d < ·)).card = 3 → d + 2 * A.card ∉ R A
-
-/-- **L5** (L3 with `a₂ = 2a₁` in place of the α hypotheses). -/
-def L5 : Prop :=
-  ∀ (A : Finset ℕ) (a₁ a₂ d : ℕ), 9 ≤ A.card → 0 ∈ A → Top2 A → 2 * A.card - 7 ∈ A →
-    2 * A.card - 6 ∉ A → 2 * A.card - 5 ∉ A → (R A).card = 3 * A.card - 6 →
-    2 * A.card - 8 ∉ R A → A12 A a₁ a₂ → a₂ = 2 * a₁ →
-    d ∈ A → (A.filter (d < ·)).card = 3 → d + 2 * A.card ∉ R A
-
-/-- **P1**. -/
-def P1 : Prop :=
-  ∀ (A : Finset ℕ) (a₁ a₂ α n : ℕ), 8 ≤ A.card → 0 ∈ A → Top2 A → (R A).card = 3 * A.card - 6 →
-    2 * A.card ≤ n → A12 A a₁ a₂ → 0 < α → GenA2 A a₁ α →
-    3 * A.card - 3 ≤ (R (insert n A)).card
-
-/-- **P6**. -/
-def P6 : Prop :=
-  ∀ (A : Finset ℕ) (a₁ a₂ n : ℕ), 8 ≤ A.card → 0 ∈ A → Top2 A → (R A).card = 3 * A.card - 6 →
-    2 * A.card ≤ n → A12 A a₁ a₂ → a₂ = 2 * a₁ →
-    3 * A.card - 3 ≤ (R (insert n A)).card
-
-/-- **P3** (two-element extension). -/
-def P3 : Prop :=
-  ∀ (A : Finset ℕ) (a₁ a₂ n₁ n₂ : ℕ), 8 ≤ A.card → 0 ∈ A → Top2 A → A12 A a₁ a₂ → GenI A a₁ a₂ →
-    2 * A.card ≤ n₁ → n₁ < n₂ → 2 * A.card + 2 ≤ n₂ →
-    3 * A.card - 1 ≤ (R (insert n₂ (insert n₁ A))).card
-
-/-- **P18** threshold: the missing low sums `M = [1, 2k − 4] ∖ 2^(A ∖ {l})` have `|M| ≥ 3` with
-second element `≥ 12`, or `|M| ≥ 4` with second element `≥ 10`. -/
-def P18 : Prop :=
-  ∀ (A : Finset ℕ) (l : ℕ), 3 ≤ A.card → Normal A l → LD A l →
-    (3 ≤ ((Icc 1 (2 * A.card - 4)).filter (· ∉ R (A.erase l))).card ∧
-        ((Icc 1 11).filter (· ∉ R (A.erase l))).card ≤ 1 ∨
-      4 ≤ ((Icc 1 (2 * A.card - 4)).filter (· ∉ R (A.erase l))).card ∧
-        ((Icc 1 9).filter (· ∉ R (A.erase l))).card ≤ 1) →
-    3 * A.card - 5 ≤ (R A).card
-
-/-- **P16** (v2 Proposition 3.14: first four `0, 1, 3, 5`, `(a₄, a₅) ≠ (6, 8)`). -/
-def P16 : Prop :=
-  ∀ (A : Finset ℕ) (l : ℕ), 7 ≤ A.card → Normal A l → LD A l →
-    A.filter (· ≤ 5) = {0, 1, 3, 5} → ¬ (A.filter (· ≤ 8) = {0, 1, 3, 5, 6, 8}) →
-    3 * A.card - 5 ≤ (R A).card
-
-/-- **P16_1 / P16_3** (v2 Propositions 3.16 / 3.17: first six `(0,1,3,5,6,8)` or `(0,1,2,5,6,9)`, translation hypothesis). -/
-def P16_13 : Prop :=
-  ∀ (A : Finset ℕ) (l n : ℕ), 7 ≤ A.card → Normal A l → LD A l →
-    (A.filter (· ≤ 8) = {0, 1, 3, 5, 6, 8} ∨ A.filter (· ≤ 9) = {0, 1, 2, 5, 6, 9}) →
-    2 * A.card ≤ n → l < n → (∀ a ∈ A, 3 ≤ (A.filter (a < ·)).card → n + a ∈ R A) →
-    3 * A.card - 5 ≤ (R A).card
-
-/-- **P12** (gcd separation; part (i) by reflection and G, so G is a premise). -/
-def P12 : Prop :=
-  G → ∀ (A : Finset ℕ) (l a₁ a₂ : ℕ), 8 ≤ A.card → Normal A l → A12 A a₁ a₂ →
-    (2 * A.card ≤ l + 2 → l + 4 < 2 * A.card + a₁ → 3 * A.card - 7 ≤ (R A).card) ∧
-    (2 ≤ ((A.erase 0).image (· - a₁)).gcd id ∨ 2 ≤ (A.erase l).gcd id →
-      3 * A.card - 6 ≤ (R A).card)
-
-/-- **EngineCtx**: `k ≥ 10`, normalized, second largest `≥ 2k − 4`, `l ≥ 2k − 2`, `a₁ < a₂` the two
-smallest positive elements, internal generation from index 3, HMax. -/
-def EngineCtx (A : Finset ℕ) (l a₁ a₂ : ℕ) : Prop :=
-  10 ≤ A.card ∧ Normal A l ∧ 2 * A.card ≤ l + 2 ∧ (∃ a ∈ A, a ≠ l ∧ 2 * A.card ≤ a + 4) ∧
-    A12 A a₁ a₂ ∧ GenI A a₁ a₂ ∧ HMax A l
-
-/-- **P17** (6.32): `l − a₁ ≥ 2k − 4` and `a_{k−2} − a₁ < 2k − 6`. -/
-def P17 : Prop :=
-  ∀ (A : Finset ℕ) (l a₁ a₂ : ℕ), EngineCtx A l a₁ a₂ → BF A.card →
-    2 * A.card + a₁ ≤ l + 4 → (∀ a ∈ A, a ≠ l → a + 6 < 2 * A.card + a₁) →
-    3 * A.card - 7 ≤ (R A).card
-
-/-- **P10** (6.33). `a₃, a₄` are the next two elements; every `a_i`, `i ≥ 5`, is `a_u + a_v − a₁`
-with `1 < u < v < i`. -/
-def P10 : Prop :=
-  ∀ (A : Finset ℕ) (l a₁ a₂ a₃ a₄ : ℕ), EngineCtx A l a₁ a₂ → BF A.card →
-    a₃ ∈ A → (A.filter (· < a₃)).card = 3 → a₄ ∈ A → (A.filter (· < a₄)).card = 4 →
-    2 * A.card + a₁ ≤ l + 4 → (∃ a ∈ A, a ≠ l ∧ 2 * A.card + a₁ ≤ a + 6) →
-    2 * A.card + a₂ ≤ l + 6 → (∀ a ∈ A, a ≠ l → a + 8 < 2 * A.card + a₂) →
-    a₄ = a₁ + a₃ → a₁ + a₃ + a₁ ≠ a₃ + a₂ →
-    (∀ x ∈ A, 5 ≤ (A.filter (· < x)).card →
-      ∃ u ∈ A, ∃ v ∈ A, a₁ < u ∧ u < v ∧ v < x ∧ x + a₁ = u + v) →
-    3 * A.card - 7 ≤ (R A).card
-
-/-- **Fact A** (v2 §7): the engine context with the two gcd conditions of (7.1) and
-`l − a₁ ≥ 2k − 4`, with `a₁ = 1`, `a₂ < 4`. Fact B is Fact A for the reflection `l − A`
-(`card_R_reflect`), so it has no separate statement. Proof inputs: F, P12, P6_30 (lem2.13), BF. -/
-def FactA : Prop :=
-  ∀ (A : Finset ℕ) (l a₂ : ℕ), EngineCtx A l 1 a₂ → BF A.card → 2 * A.card + 1 ≤ l + 4 →
-    ((A.erase 0).image (· - 1)).gcd id = 1 → (A.erase l).gcd id = 1 → a₂ < 4 →
-    3 * A.card - 7 ≤ (R A).card
-
-/-- **BC** (v2 §7 base case, unbounded coordinates; the text of R2.H2.R2.H4.R1's base hypotheses): the bound at
-`3 ≤ k ≤ 9`, `l ≥ 2k − 2`, except the seven-point family `E(p, q)` at `k = 7`. -/
-def BC : Prop :=
-  ∀ (A : Finset ℕ) (l : ℕ), 3 ≤ A.card → A.card ≤ 9 → Normal A l → 2 * A.card ≤ l + 2 →
-    3 * A.card - 7 ≤ (R A).card ∨
-      (A.card = 7 ∧ ∃ p q : ℕ, 0 < p ∧ p < q ∧ p.Coprime q ∧
-        A = {0, p, q, p + q, 2 * p + q, p + 2 * q, 2 * p + 2 * q})
-
-/-- **P6_30** (v2 Proposition 6.30, `lem2.13`): `a₃, a₄` the next two elements, `a₄ = a₂ + a₃`,
-internal generation from index 3; then `3k − 7` or four sums of `B = (A ∖ {0}) − a₁` that are not
-sums of `B ∖ {0}`. -/
-def P6_30 : Prop :=
-  ∀ (A : Finset ℕ) (l a₁ a₂ a₃ a₄ : ℕ), 6 ≤ A.card → Normal A l → A12 A a₁ a₂ →
-    a₃ ∈ A → (A.filter (· < a₃)).card = 3 → a₄ ∈ A → (A.filter (· < a₄)).card = 4 →
-    (2 ≤ a₁ ∨ a₁ = 1 ∧ 3 ≤ a₂) → a₄ = a₂ + a₃ → GenI A a₁ a₂ →
-    3 * A.card - 7 ≤ (R A).card ∨
-      4 ≤ (R ((A.erase 0).image (· - a₁)) \ R (((A.erase 0).erase a₁).image (· - a₁))).card
-
-/-- Every element from the fifth on is a sum of two distinct nonzero elements (for P6_31). -/
-def Gen5 (X : Finset ℕ) : Prop := ∀ x ∈ X, 4 ≤ (X.filter (· < x)).card → x ∈ R (X.erase 0)
-
-/-- **P6_31** (v2 Proposition 6.31, `lem2.14`), 211925's shape. -/
-def P6_31 : Prop :=
-  ∀ (A : Finset ℕ) (l a₁ a₂ a₃ a₄ a₆ : ℕ), 8 ≤ A.card → Normal A l → A12 A a₁ a₂ →
-    a₃ ∈ A → (A.filter (· < a₃)).card = 3 → a₄ ∈ A → (A.filter (· < a₄)).card = 4 →
-    a₆ ∈ A → (A.filter (· < a₆)).card = 6 → (2 ≤ a₁ ∨ a₁ = 1 ∧ 4 ≤ a₂) →
-    a₃ = a₁ + a₂ → a₄ = a₁ + a₃ → Gen5 A → Gen5 ((A.erase 0).image (· - a₁)) →
-    Gen5 (((A.erase 0).erase a₁).image (· - a₂)) →
-    (a₆ = 3 * a₁ + a₂ ∧ A.filter (fun x => a₁ ≤ x ∧ x ≤ a₆) = {2, 3, 5, 7, 8, 9}) ∨
-      (a₆ = 2 * a₁ + 2 * a₂ ∧ 3 * A.card - 7 ≤ (R A).card)
-
-/-- The §7 context after P12, HMax/GenI, P17 and Claim 1: engine context with `a₃, a₄` the next
-elements, `l − a₁ ≥ 2k − 4`, both gcd conditions, `a_{k−2} − a₁ ≥ 2k − 6` (5.23) and
-`l − a₂ ≥ 2k − 6` (5.17). -/
-def Ctx6 (A : Finset ℕ) (l a₁ a₂ a₃ a₄ : ℕ) : Prop :=
-  EngineCtx A l a₁ a₂ ∧ BF A.card ∧ a₃ ∈ A ∧ (A.filter (· < a₃)).card = 3 ∧ a₄ ∈ A ∧
-    (A.filter (· < a₄)).card = 4 ∧ 2 * A.card + a₁ ≤ l + 4 ∧
-    ((A.erase 0).image (· - a₁)).gcd id = 1 ∧ (A.erase l).gcd id = 1 ∧
-    (∃ a ∈ A, a ≠ l ∧ 2 * A.card + a₁ ≤ a + 6) ∧ 2 * A.card + a₂ ≤ l + 6
-
-/-- **NF**: the normal form left by Claim 2 (211959's shape; `C = (A ∖ {0, a₁}) − a₂`). -/
-def NF (A : Finset ℕ) (l a₁ a₂ a₃ a₄ : ℕ) : Prop :=
-  (((A.erase 0).erase a₁).image (· - a₂)).gcd id = 1 ∧
-    (R (((A.erase 0).erase a₁).image (· - a₂))).card = 3 * A.card - 13 ∧
-    a₄ = a₁ + a₃ ∧ a₁ + a₃ + a₁ ≠ a₃ + a₂ ∧ (∃ a ∈ A, a ≠ l ∧ 2 * A.card + a₂ ≤ a + 8) ∧
-    (∀ x ∈ A, 5 ≤ (A.filter (· < x)).card →
-      ∃ u ∈ A, ∃ v ∈ A, a₁ < u ∧ u < v ∧ v < x ∧ x + a₁ = u + v)
-
-/-- **Claim 2** (211959): the bound, or the normal form. Inputs as Prop premises of the theorem
-(FactA, P6_30, P10, G, P12, …). -/
-def Claim2 : Prop :=
-  ∀ (A : Finset ℕ) (l a₁ a₂ a₃ a₄ : ℕ), Ctx6 A l a₁ a₂ a₃ a₄ →
-    3 * A.card - 7 ≤ (R A).card ∨ NF A l a₁ a₂ a₃ a₄
-
-/-- **Claim 3** (212016): normal form and `a_{k−1} − a₃ ≥ 2k − 8`. -/
-def Claim3 : Prop :=
-  ∀ (A : Finset ℕ) (l a₁ a₂ a₃ a₄ : ℕ), Ctx6 A l a₁ a₂ a₃ a₄ → NF A l a₁ a₂ a₃ a₄ →
-    2 * A.card + a₃ ≤ l + 8 → 3 * A.card - 7 ≤ (R A).card
-
-/-- **Claim 4** at the top (212016, from `claim4_oriented` and the reflection transport): normal form
-and `a_{k−1} − a₃ < 2k − 8`. -/
-def Claim4top : Prop :=
-  ∀ (A : Finset ℕ) (l a₁ a₂ a₃ a₄ : ℕ), Ctx6 A l a₁ a₂ a₃ a₄ → NF A l a₁ a₂ a₃ a₄ →
-    l + 8 < 2 * A.card + a₃ → 3 * A.card - 7 ≤ (R A).card
-
-/-- **CritK8**: the critical bound for `k ≥ 8` (the text of R2.H2.R2.H1, premise of R2.H2.R2.H4). -/
-def CritK8 : Prop :=
-  ∀ (A : Finset ℕ) (l : ℕ), 7 < A.card → 0 ∈ A → l ∈ A → (∀ a ∈ A, a ≤ l) → A.gcd id = 1 →
-    (l + 4 = 2 * A.card ∨ l + 3 = 2 * A.card) → 3 * A.card - 7 ≤ (R A).card
 
 end OMA.FL.S2
 
@@ -3291,7 +2776,6 @@ theorem densePrefix_erase {A : Finset ℕ} {l : ℕ} (hl : l ∈ A)
     · rintro ⟨ha, hx⟩
       exact ⟨⟨by omega, ha⟩, hx⟩
   rwa [heq]
-
 
 theorem missing_even {A : Finset ℕ} (hd : DensePrefix A) {b : ℕ} (hb : b ∉ R A)
     (htop : b + 2 ≤ 2 * A.card) : b % 2 = 0 := by
@@ -3368,7 +2852,6 @@ theorem missing_succ_mem {A : Finset ℕ} (hd : DensePrefix A) {b : ℕ}
     · exact and_congr_right (fun _ => by omega)
   rw [heq, missing_card_eq hd hb hpos (by omega)] at hcount
   omega
-
 
 theorem missing_gap {A : Finset ℕ} (hd : DensePrefix A) {b c : ℕ}
     (hb : b ∉ R A) (hc : c ∉ R A) (hb0 : 0 < b)
@@ -3514,20 +2997,6 @@ theorem local_dense_of_LD {A : Finset ℕ} {l : ℕ} (hA : Normal A l) (hd : LD 
       exact mem_filter.mpr ⟨hx,hx'.trans hh⟩
   have hcard := card_le_card hsub
   rwa [card_insert_of_notMem (by simp),hc] at hcard
-
-theorem dense_data {A : Finset ℕ} {l : ℕ} (hk : 3≤A.card) (hA : Normal A l) (hd : LD A l) :
-    DensePrefix (A.erase l) ∧ 0∈A.erase l ∧ 2*(A.erase l).card≤l ∧
-      (∀ x∈A.erase l, x<2*(A.erase l).card-2) := by
-  have hden := densePrefix_erase hA.2.1 hd.2 (local_dense_of_LD hA hd)
-  have hc := card_erase_of_mem hA.2.1
-  have hpos : 2≤(A.erase l).card := by omega
-  refine ⟨hden,mem_erase.mpr ⟨by have := hd.2; omega,hA.1⟩,by have := hd.2; omega,?_⟩
-  intro x hx
-  have hcnt := hden ((A.erase l).card-1) (by omega) (by omega)
-  have he : (A.erase l).filter (· < 2*((A.erase l).card-1))=A.erase l :=
-    eq_of_subset_of_card_le (filter_subset _ _) (by omega)
-  have hh := (mem_filter.mp (show x∈(A.erase l).filter (· < 2*((A.erase l).card-1)) by rwa [he])).2
-  omega
 
 end OMA.FL.S2
 
@@ -3722,35 +3191,6 @@ def highOffsets (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
 
 def missingOffsets (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
   (Icc 1 b).filter (fun d => 2 * A.card - 2 + d ∉ R A)
-
-theorem highOffsets_lower {A : Finset ℕ} {b : ℕ} (hb : b % 2 = 0)
-    (hgap : ∀ x ∈ missingOffsets A b, ∀ y ∈ missingOffsets A b, x < y → x + 4 ≤ y) :
-    b / 2 + b / 4 ≤ (highOffsets A b).card := by
-  have hinj : Set.InjOn (fun x : ℕ => (x-1)/4) (missingOffsets A b : Set ℕ) := by
-    intro x hx y hy he
-    change (x-1)/4 = (y-1)/4 at he
-    change x ∈ missingOffsets A b at hx
-    change y ∈ missingOffsets A b at hy
-    have hxl := (mem_Icc.mp (mem_filter.mp hx).1).1
-    have hyl := (mem_Icc.mp (mem_filter.mp hy).1).1
-    rcases lt_trichotomy x y with h | h | h
-    · have hh := hgap x hx y hy h
-      omega
-    · exact h
-    · have hh := hgap y hy x hx h
-      omega
-  have hsub : (missingOffsets A b).image (fun x : ℕ => (x-1)/4) ⊆ range ((b+3)/4) := by
-    intro x hx
-    obtain ⟨y,hy,rfl⟩ := mem_image.mp hx
-    have hy' : 1 ≤ y ∧ y ≤ b := mem_Icc.mp (mem_filter.mp hy).1
-    exact mem_range.mpr (by omega)
-  have hc := card_le_card hsub
-  rw [card_range,card_image_of_injOn hinj] at hc
-  have h := card_filter_add_card_filter_not (s := Icc 1 b)
-    (fun d => 2 * A.card - 2 + d ∈ R A)
-  rw [Nat.card_Icc] at h
-  change (highOffsets A b).card + (missingOffsets A b).card = b + 1 - 1 at h
-  omega
 
 theorem missing_middle_step {A : Finset ℕ} {b c d x : ℕ}
     (hd : DensePrefix A) (hb : b ∉ R A) (hc : c ∉ R A) (hd' : c+d ∉ R A)
@@ -5134,32 +4574,6 @@ end OMA.FL
 namespace OMA.FL
 open Finset
 
-theorem period_three {P : ℕ → Prop} {a z : ℕ}
-    (h : ∀ x, a ≤ x → x+3 ≤ z → (P x ↔ P (x+3))) {x : ℕ}
-    (ha : a ≤ x) (hz : x ≤ z) : P x ↔ P (a+(x-a)%3) := by
-  induction x using Nat.strong_induction_on with
-  | h x ih =>
-    by_cases hx : x < a+3
-    · have hm : a+(x-a)%3=x := by omega
-      rw [hm]
-    · have he : x-3+3=x := by omega
-      have hh := h (x-3) (by omega) (by omega)
-      rw [he] at hh
-      have hh' := ih (x-3) (by omega) (by omega) (by omega)
-      have hm : (x-3-a)%3=(x-a)%3 := by omega
-      rw [hm] at hh'
-      exact hh.symm.trans hh'
-
-theorem period_three_same {P : ℕ → Prop} {a z : ℕ}
-    (h : ∀ x, a ≤ x → x+3 ≤ z → (P x ↔ P (x+3))) {x y : ℕ}
-    (hxa : a ≤ x) (hxz : x ≤ z) (hya : a ≤ y) (hyz : y ≤ z)
-    (hm : x%3=y%3) : P x ↔ P y := by
-  have h₁ := period_three h hxa hxz
-  have h₂ := period_three h hya hyz
-  have he : (x-a)%3=(y-a)%3 := by omega
-  rw [he] at h₁
-  exact h₁.trans h₂.symm
-
 theorem high_missing_gap_three_even {A : Finset ℕ} {b r c : ℕ}
     (hd : DensePrefix A) (h0 : 0 ∈ A) (hb : b ∉ R A) (hr : r ∉ R A)
     (hb0 : 0 < b) (hbr : b < r) (hrtop : r+2 ≤ 2*A.card)
@@ -5229,34 +4643,6 @@ theorem high_missing_gap_three_even {A : Finset ℕ} {b r c : ℕ}
     have hbcard := missing_card_eq hd hb hb0 (by omega)
     have htotal := (card_le_card hsub).trans (card_insert_le _ _)
     omega
-
-theorem high_missing_gap_three_local {A : Finset ℕ} {b r c : ℕ}
-    (hd : DensePrefix A) (h0 : 0 ∈ A) (hb : b ∉ R A) (hr : r ∉ R A)
-    (hb0 : 0 < b) (hbr : b < r) (hrtop : r+2 ≤ 2*A.card)
-    (hcmin : 2*A.card-1 ≤ c) (hcmax : c+5 ≤ 2*A.card+b)
-    (hc : c ∉ R A) (hc' : c+3 ∉ R A) :
-    c%2=0 ∧ r≤2*b+6 ∧
-      (∀ x, b+1 ≤ x → x ≤ c/2 → (x ∈ A ↔ b+1+(x-(b+1))%3 ∈ A)) := by
-  have hce := high_missing_gap_three_even hd h0 hb hr hb0 hbr hrtop hcmin hcmax hc hc'
-  have hrt : 2*b+2 ≤ r := missing_gap hd hb hr hb0 hbr hrtop
-  have hre := missing_even hd hr hrtop
-  have hrh := missing_half_mem hd hr (by omega) hrtop
-  let q := c/2
-  have hq : c=2*q := by dsimp [q]; omega
-  have hlow : ∀ x, b+1 ≤ x → x+3 ≤ q+2 → (x ∈ A ↔ x+3 ∈ A) := by
-    intro x hx hxl
-    exact missing_middle_step (d := 3) hd hb hc hc' hb0 (by omega)
-      (by omega) hcmax (by omega) (by omega) (by omega) (by omega)
-  refine ⟨hce,?_,fun x hx hxx => period_three hlow hx (by omega)⟩
-  by_contra h
-  let t := r/2
-  have ht : r=2*t := by dsimp [t]; omega
-  have htl : b+4 ≤ t := by omega
-  have htq : t < q := by omega
-  have hx := period_three_same hlow (x := t-3) (y := t)
-    (by omega) (by omega) (by omega) (by omega) (by omega)
-  have hy := hlow t (by omega) (by omega)
-  exact hr (mem_R.mpr ⟨t-3,hx.mpr hrh,t+3,hy.mp hrh,by omega,by omega⟩)
 
 end OMA.FL
 
@@ -5360,22 +4746,6 @@ theorem offset_complement_card {A : Finset ℕ} {b : ℕ} :
   rw [Nat.card_Icc] at h
   change (highOffsets A b).card+(missingOffsets A b).card=b+1-1 at h
   omega
-
-theorem highOffsets_count_parity {A : Finset ℕ} {b : ℕ}
-    (hgap : ∀ x∈missingOffsets A b, ∀ y∈missingOffsets A b, x<y → x+3≤y)
-    (hpar : ∀ x∈missingOffsets A b, x+3∈missingOffsets A b → x%2=0)
-    (hneed : ∀ d, 0<d → 7*((d-1)/2)+4*((d-1)%2)+1≤b → d≤b/2-2) :
-    b/2+2≤(highOffsets A b).card ∨ (missingOffsets A b).card=0 := by
-  by_cases he : (missingOffsets A b).Nonempty
-  · left
-    have hspan := alternating_span (missingOffsets A b) he
-      (fun _ h => ⟨(missingOffsets_facts h).1,(missingOffsets_facts h).2.1⟩) hgap hpar
-    have hd := hneed _ (card_pos.mpr he) hspan
-    have h := offset_complement_card (A := A) (b := b)
-    have h₂ : 2≤b/2 := by have := card_pos.mpr he; omega
-    omega
-  · right
-    exact card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp he)
 
 end OMA.FL
 
@@ -5963,289 +5333,17 @@ size `k − t`. Everything is in counting form `f i = #(A ∩ [0, 2i))`.
 namespace OMA.FL
 open Finset
 
-/-- `f A i = #(A ∩ [0, 2i))`. -/
-def lowCount (A : Finset ℕ) (i : ℕ) : ℕ := (A.filter (· < 2 * i)).card
-
-lemma lowCount_succ (A : Finset ℕ) (i : ℕ) :
-    lowCount A (i + 1) = lowCount A i + (A.filter (fun a => 2 * i ≤ a ∧ a < 2 * i + 2)).card := by
-  unfold lowCount
-  rw [← card_union_of_disjoint]
-  · congr 1; ext a; simp only [mem_filter, mem_union]; by_cases hA : a ∈ A <;> simp [hA] <;> omega
-  · rw [disjoint_left]; intro a ha hb; simp only [mem_filter] at ha hb; omega
-
-lemma window_card_le (A : Finset ℕ) (i : ℕ) :
-    (A.filter (fun a => 2 * i ≤ a ∧ a < 2 * i + 2)).card ≤ 2 := by
-  calc _ ≤ ({2 * i, 2 * i + 1} : Finset ℕ).card := by
-        apply card_le_card; intro a ha; simp only [mem_filter] at ha
-        simp only [mem_insert, mem_singleton]; omega
-    _ ≤ 2 := card_le_two
-
-lemma window_mem (A : Finset ℕ) (i : ℕ) (h : 2 ≤ (A.filter (fun a => 2 * i ≤ a ∧ a < 2 * i + 2)).card) :
-    2 * i ∈ A ∧ 2 * i + 1 ∈ A := by
-  have hsub : A.filter (fun a => 2 * i ≤ a ∧ a < 2 * i + 2) ⊆ {2 * i, 2 * i + 1} := by
-    intro a ha; simp only [mem_filter] at ha; simp only [mem_insert, mem_singleton]; omega
-  have heq := eq_of_subset_of_card_le hsub (by rw [card_pair (by omega)]; exact h)
-  constructor
-  · have : 2 * i ∈ A.filter (fun a => 2 * i ≤ a ∧ a < 2 * i + 2) := by rw [heq]; simp
-    exact (mem_filter.1 this).1
-  · have : 2 * i + 1 ∈ A.filter (fun a => 2 * i ≤ a ∧ a < 2 * i + 2) := by rw [heq]; simp
-    exact (mem_filter.1 this).1
-
-lemma window_pos (A : Finset ℕ) (i : ℕ) (h : 1 ≤ (A.filter (fun a => 2 * i ≤ a ∧ a < 2 * i + 2)).card) :
-    2 * i ∈ A ∨ 2 * i + 1 ∈ A := by
-  obtain ⟨a, ha⟩ := card_pos.1 h
-  simp only [mem_filter] at ha
-  rcases (show a = 2 * i ∨ a = 2 * i + 1 by omega) with rfl | rfl
-  · exact Or.inl ha.1
-  · exact Or.inr ha.1
-
-/-- Counting below `2(t + j)` versus below `2t` is monotone, and the difference is the window. -/
-lemma lowCount_mono (A : Finset ℕ) {i j : ℕ} (h : i ≤ j) : lowCount A i ≤ lowCount A j := by
-  unfold lowCount; apply card_le_card; intro a ha; simp only [mem_filter] at ha ⊢; exact ⟨ha.1, by omega⟩
-
-/-- **The factored descent.** -/
-theorem descent (A : Finset ℕ) (l : ℕ) (hl : l ∈ A) (hle : ∀ a ∈ A, a ≤ l) (hk : 3 ≤ A.card)
-    (hsec : SecondMaxLt A l (2 * A.card - 4)) (hnd : ¬ LocallyDense A) :
-    ∃ t, 1 ≤ t ∧ t + 3 ≤ A.card ∧ 2 * t ∈ A ∧ 2 * t + 1 ∈ A ∧ lowCount A t = t ∧
-      (t + 3 < A.card → (2 * t + 2 ∈ A ∨ 2 * t + 3 ∈ A)) ∧
-      ((A.filter (2 * t ≤ ·)).card = A.card - t) ∧
-      LocallyDense ((A.filter (2 * t ≤ ·)).image (· - 2 * t)) := by
-  classical
-  set k := A.card with hkdef
-  -- bad indices
-  have hbadex : ∃ i, 1 ≤ i ∧ i + 2 ≤ k ∧ lowCount A i ≤ i := by
-    unfold LocallyDense at hnd; push Not at hnd
-    obtain ⟨i, h1, h2, h3⟩ := hnd; exact ⟨i, h1, h2, by unfold lowCount; omega⟩
-  -- index k - 2 is good: every element but l is below 2k - 4
-  have hgood_top : k - 2 + 1 ≤ lowCount A (k - 2) := by
-    unfold lowCount
-    have hsub : A.erase l ⊆ A.filter (· < 2 * (k - 2)) := by
-      intro a ha
-      have := hsec a (mem_of_mem_erase ha) (ne_of_mem_erase ha)
-      exact mem_filter.2 ⟨mem_of_mem_erase ha, by omega⟩
-    have := card_le_card hsub; rw [card_erase_of_mem hl] at this; omega
-  -- the last bad index
-  let bad := (range (k - 1)).filter (fun i => 1 ≤ i ∧ lowCount A i ≤ i)
-  have hbadne : bad.Nonempty := by
-    obtain ⟨i, h1, h2, h3⟩ := hbadex
-    exact ⟨i, mem_filter.2 ⟨mem_range.2 (by omega), h1, h3⟩⟩
-  set t := bad.max' hbadne with ht
-  have htmem : t ∈ bad := max'_mem bad hbadne
-  simp only [bad, mem_filter, mem_range] at htmem
-  obtain ⟨htk, ht1, htbad⟩ := htmem
-  have hlast : ∀ i, t < i → i + 2 ≤ k → i + 1 ≤ lowCount A i := by
-    intro i hti hik
-    by_contra hc; push Not at hc
-    have : i ∈ bad := mem_filter.2 ⟨mem_range.2 (by omega), by omega, by omega⟩
-    have := le_max' bad i this; omega
-  have htk3 : t + 3 ≤ k := by
-    by_contra hc
-    have : t = k - 2 := by omega
-    rw [this] at htbad; omega
-  -- step t → t+1
-  have hstep := lowCount_succ A t
-  have hgood1 := hlast (t + 1) (by omega) (by omega)
-  have hw := window_card_le A t
-  have htt : lowCount A t = t := by omega
-  obtain ⟨h2t, h2t1⟩ := window_mem A t (by omega)
-  refine ⟨t, ht1, htk3, h2t, h2t1, htt, ?_, ?_, ?_⟩
-  · intro hlt
-    have hgood2 := hlast (t + 2) (by omega) (by omega)
-    have hstep2 := lowCount_succ A (t + 1)
-    rw [show t + 1 + 1 = t + 2 from rfl] at hstep2
-    have := window_pos A (t + 1) (by omega)
-    simpa [show 2 * (t + 1) = 2 * t + 2 by ring] using this
-  · -- the suffix has k - t elements
-    have hsplit : (A.filter (· < 2 * t)).card + (A.filter (2 * t ≤ ·)).card = k := by
-      rw [← card_union_of_disjoint]
-      · congr 1; ext a; simp only [mem_union, mem_filter]; by_cases hA : a ∈ A <;> simp [hA] <;> omega
-      · rw [disjoint_left]; intro a ha hb; simp only [mem_filter] at ha hb; omega
-    unfold lowCount at htt; omega
-  · -- the shifted suffix is locally dense
-    intro i hi1 hi2
-    have hinj : Set.InjOn (· - 2 * t) (A.filter (2 * t ≤ ·) : Set ℕ) := by
-      intro x hx y hy hxy; simp only [coe_filter, Set.mem_setOf_eq] at hx hy; simp only at hxy; omega
-    have hcardS : ((A.filter (2 * t ≤ ·)).image (· - 2 * t)).card = (A.filter (2 * t ≤ ·)).card :=
-      card_image_of_injOn hinj
-    have hsplit : (A.filter (· < 2 * t)).card + (A.filter (2 * t ≤ ·)).card = k := by
-      rw [← card_union_of_disjoint]
-      · congr 1; ext a; simp only [mem_union, mem_filter]; by_cases hA : a ∈ A <;> simp [hA] <;> omega
-      · rw [disjoint_left]; intro a ha hb; simp only [mem_filter] at ha hb; omega
-    have hSk : (A.filter (2 * t ≤ ·)).card = k - t := by unfold lowCount at htt; omega
-    rw [hcardS, hSk] at hi2
-    -- elements of the shifted suffix below 2i ↔ elements of A in [2t, 2(t+i))
-    have heq : ((A.filter (2 * t ≤ ·)).image (· - 2 * t)).filter (· < 2 * i) =
-        ((A.filter (fun a => 2 * t ≤ a ∧ a < 2 * (t + i))).image (· - 2 * t)) := by
-      ext x; simp only [mem_filter, mem_image]
-      constructor
-      · rintro ⟨⟨a, ⟨ha, hta⟩, rfl⟩, hx⟩; exact ⟨a, ⟨ha, hta, by omega⟩, rfl⟩
-      · rintro ⟨a, ⟨ha, hta, hat⟩, rfl⟩; exact ⟨⟨a, ⟨ha, hta⟩, rfl⟩, by omega⟩
-    rw [heq, card_image_of_injOn]
-    · have hgood := hlast (t + i) (by omega) (by omega)
-      have hdiff : lowCount A (t + i) = lowCount A t +
-          (A.filter (fun a => 2 * t ≤ a ∧ a < 2 * (t + i))).card := by
-        unfold lowCount; rw [← card_union_of_disjoint]
-        · congr 1; ext a; simp only [mem_union, mem_filter]; by_cases hA : a ∈ A <;> simp [hA] <;> omega
-        · rw [disjoint_left]; intro a ha hb; simp only [mem_filter] at ha hb; omega
-      omega
-    · intro x hx y hy hxy; simp only [coe_filter, Set.mem_setOf_eq] at hx hy; simp only at hxy; omega
-
 end OMA.FL
 
 -- ===== B3_T1Count.lean =====
 namespace OMA.FL
 open Finset
 
-theorem overlap_bounded {P S O : Finset ℕ} {u w : ℕ}
-    (hP : ∀ p ∈ P, p ≤ w) (hS : ∀ s ∈ S, u ≤ s)
-    (hPoutside : ∀ p ∈ P, p ∉ O → p < u)
-    (hSoutside : ∀ s ∈ S, s ∉ O → w < s) :
-    R P ∩ R S ⊆ R O := by
-  intro n hn
-  by_contra hnO
-  obtain ⟨⟨p,hp,q,hq,hpq,heP⟩, ⟨s,hs,t,ht,hst,heS⟩⟩ :=
-    (mem_inter.mp hn).imp mem_R.mp mem_R.mp
-  have hPsmall : n < u + w := by
-    by_cases ho : p ∈ O
-    · have hqo : q ∉ O := fun hqo => hnO (mem_R.mpr ⟨p,ho,q,hqo,hpq,heP⟩)
-      have := hP p hp
-      have := hPoutside q hq hqo
-      omega
-    · have := hP q hq
-      have := hPoutside p hp ho
-      omega
-  by_cases ho : s ∈ O
-  · have hto : t ∉ O := fun hto => hnO (mem_R.mpr ⟨s,ho,t,hto,hst,heS⟩)
-    have := hS s hs
-    have := hSoutside t ht hto
-    omega
-  · have := hS t ht
-    have := hSoutside s hs ho
-    omega
-
-theorem overlap_three_sums (u v w : ℕ) :
-    (R {u,v,w}).card ≤ 3 := by
-  have hs : R {u,v,w} ⊆ {u+v,u+w,v+w} := by
-    intro n hn
-    obtain ⟨a,ha,b,hb,hab,rfl⟩ := mem_R.mp hn
-    simp only [mem_insert, mem_singleton] at ha hb ⊢
-    rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
-      simp_all [Nat.add_comm]
-  exact (card_le_card hs).trans (card_insert_le _ _ |>.trans (by
-    have h := card_insert_le (u+w) ({v+w} : Finset ℕ)
-    simp only [card_singleton] at h
-    omega))
-
-theorem union_sum_count {A P S : Finset ℕ}
-    (hP : P ⊆ A) (hS : S ⊆ A) (hmax : (R P ∩ R S).card ≤ 3) :
-    (R P).card + (R S).card ≤ (R A).card + 3 := by
-  have h := card_union_add_card_inter (R P) (R S)
-  have hsub := card_le_card (union_subset (R_mono hP) (R_mono hS))
-  omega
-
-theorem union_sum_count_extra {A P S : Finset ℕ}
-    (hP : P ⊆ A) (hS : S ⊆ A) (hmax : (R P ∩ R S).card ≤ 3)
-    {x : ℕ} (hx : x ∈ R A) (hxP : x ∉ R P) (hxS : x ∉ R S) :
-    (R P).card + (R S).card ≤ (R A).card + 2 := by
-  have h := card_union_add_card_inter (R P) (R S)
-  have hsub : insert x (R P ∪ R S) ⊆ R A :=
-    insert_subset hx (union_subset (R_mono hP) (R_mono hS))
-  have hn : x ∉ R P ∪ R S := by simp [hxP,hxS]
-  have hle := card_le_card hsub
-  rw [card_insert_of_notMem hn] at hle
-  omega
-
-theorem cross_sum_not_left {P : Finset ℕ} {u : ℕ}
-    (hP : ∀ a ∈ P, a ≤ u + 3)
-    (hsmall : ∀ a ∈ P, a < u → a + 2 ≤ u)
-    (hno : u + 2 ∉ P) :
-    2 * u + 2 ∉ R P := by
-  intro h
-  obtain ⟨a,ha,b,hb,hn,he⟩ := mem_R.mp h
-  have hla := hP a ha
-  have hlb := hP b hb
-  have hsa := hsmall a ha
-  have hsb := hsmall b hb
-  have hna : a ≠ u + 2 := fun h => hno (h ▸ ha)
-  have hnb : b ≠ u + 2 := fun h => hno (h ▸ hb)
-  omega
-
 end OMA.FL
 
 -- ===== B3_T1Split.lean =====
 namespace OMA.FL
 open Finset
-
-theorem gcd_one_of_consecutive {A : Finset ℕ} {u : ℕ}
-    (hu : u ∈ A) (hv : u + 1 ∈ A) : A.gcd id = 1 := by
-  have h₁ : A.gcd id ∣ u := gcd_dvd (f := id) hu
-  have h₂ : A.gcd id ∣ u + 1 := gcd_dvd (f := id) hv
-  exact Nat.dvd_one.mp (by simpa using Nat.dvd_sub h₂ h₁)
-
-theorem shifted_back_eq {S : Finset ℕ} {u : ℕ} (hu : ∀ s ∈ S, u ≤ s) :
-    (S.image (· - u)).image (· + u) = S := by
-  ext s
-  simp only [image_image, mem_image, Function.comp_apply]
-  constructor
-  · rintro ⟨x,hx,rfl⟩
-    simpa [Nat.sub_add_cancel (hu x hx)] using hx
-  · intro hx
-    exact ⟨s,hx,Nat.sub_add_cancel (hu s hx)⟩
-
-theorem translated_sum_card {S : Finset ℕ} {u : ℕ} (hu : ∀ s ∈ S, u ≤ s) :
-    (R S).card = (R (S.image (· - u))).card := by
-  conv_lhs => rw [← shifted_back_eq hu, R_add_const]
-  exact card_image_of_injective _ (fun _ _ h => Nat.add_right_cancel h)
-
-theorem shifted_sum_not_mem {S : Finset ℕ} {u x : ℕ} (hu : ∀ s ∈ S, u ≤ s)
-    (hx : x ∉ R (S.image (· - u))) : x + 2*u ∉ R S := by
-  intro h
-  rw [← shifted_back_eq hu, R_add_const] at h
-  obtain ⟨y,hy,he⟩ := mem_image.mp h
-  have : y = x := Nat.add_right_cancel he
-  exact hx (this ▸ hy)
-
-theorem T1_prefix_window {A : Finset ℕ} {t w : ℕ}
-    (ht : lowCount A t = t) (hu : 2*t ∈ A) (hv : 2*t+1 ∈ A) (hw : w ∈ A)
-    (hwcase : w = 2*t+2 ∨ w = 2*t+3 ∧ 2*t+2 ∉ A) :
-    (A.filter (· ≤ w)).card = t+3 ∧
-    ∀ p ∈ A, 2*t ≤ p → p ≤ w → p ∈ ({2*t,2*t+1,w} : Finset ℕ) := by
-  have hwlo : 2*t+2 ≤ w := by omega
-  have hclass : ∀ p ∈ A, 2*t ≤ p → p ≤ w → p ∈ ({2*t,2*t+1,w} : Finset ℕ) := by
-    intro p hp hlo hhi
-    simp only [mem_insert, mem_singleton]
-    rcases hwcase with h | ⟨h,hn⟩
-    · omega
-    · have hne : p ≠ 2*t+2 := fun e => hn (e ▸ hp)
-      omega
-  refine ⟨?_,hclass⟩
-  have heq : A.filter (· ≤ w) = A.filter (· < 2*t) ∪ {2*t,2*t+1,w} := by
-    ext p
-    simp only [mem_filter,mem_union]
-    constructor
-    · rintro ⟨hp,hp'⟩
-      by_cases h : p < 2*t
-      · exact Or.inl ⟨hp,h⟩
-      · exact Or.inr (hclass p hp (by omega) hp')
-    · rintro (⟨hp,hp'⟩ | hp)
-      · exact ⟨hp,by omega⟩
-      · simp only [mem_insert,mem_singleton] at hp
-        rcases hp with rfl | rfl | rfl
-        · exact ⟨hu,by omega⟩
-        · exact ⟨hv,by omega⟩
-        · exact ⟨hw,by omega⟩
-  have hdis : Disjoint (A.filter (· < 2*t)) ({2*t,2*t+1,w} : Finset ℕ) := by
-    apply disjoint_left.mpr
-    intro x hx hy
-    have hxl := (mem_filter.mp hx).2
-    simp only [mem_insert,mem_singleton] at hy
-    omega
-  have hcard : ({2*t,2*t+1,w} : Finset ℕ).card = 3 := by
-    rw [card_insert_of_notMem, card_pair (by omega)]
-    simp only [mem_insert,mem_singleton,not_or]
-    omega
-  rw [heq, card_union_of_disjoint hdis, hcard]
-  exact congrArg (· + 3) ht
 
 end OMA.FL
 
@@ -6262,170 +5360,6 @@ def DenseEquality : Prop :=
   ∀ (A : Finset ℕ) (l : ℕ), 3 ≤ A.card → 0 ∈ A → l ∈ A →
     (∀ a ∈ A, a ≤ l) → A.gcd id = 1 → LocallyDense A → 2 * A.card ≤ l + 2 →
     (R A).card = 3 * A.card - 7 → localEqualityShape A
-
-def OneMaxExtension : Prop :=
-  ∀ (A : Finset ℕ) (n : ℕ), 7 ≤ A.card → 0 ∈ A →
-    2 * A.card - 4 ∈ A → 2 * A.card - 3 ∈ A → (∀ a ∈ A, a ≤ 2 * A.card - 3) →
-    2 * A.card ≤ n → 3 * A.card - 4 ≤ (R (insert n A)).card
-
-def PrefixFourthLargest : Prop :=
-  ∀ (A : Finset ℕ), 4 ≤ A.card → 0 ∈ A → A.gcd id = 1 →
-    2 * A.card - 6 ∈ A → 2 * A.card - 5 ∈ A → 2 * A.card - 3 ∈ A → 2 * A.card - 4 ∉ A →
-    (∀ a ∈ A, a ≤ 2 * A.card - 3) → (R A).card = 3 * A.card - 7 →
-    2 * A.card - 8 ∈ A ∧ 2 * A.card - 7 ∉ A
-
-def CriticalBoundWithPair : Prop :=
-  ∀ (A : Finset ℕ) (l : ℕ), 4 ≤ A.card → 0 ∈ A → l ∈ A →
-    (∀ a ∈ A, a ≤ l) → A.gcd id = 1 →
-    2 * A.card - 6 ∈ A → 2 * A.card - 5 ∈ A →
-    (l + 4 = 2 * A.card ∨ l + 3 = 2 * A.card) →
-    3 * A.card - 7 ≤ (R A).card
-
-theorem shape_first_values {A : Finset ℕ} (h : localEqualityShape A) :
-    3 ∈ A ∧ 4 ∈ A ∧ 2 ∉ R A := by
-  obtain ⟨hk, hcases⟩ := h
-  have hmem : 3 ∈ A ∧ 4 ∈ A ∧ 2 ∉ A := by
-    rcases hcases with ⟨hm, he⟩ | ⟨hm, he⟩ <;>
-      rw [he] <;>
-      simp only [mem_union,mem_filter,mem_range,mem_Icc] <;>
-      norm_num <;> omega
-  refine ⟨hmem.1,hmem.2.1,?_⟩
-  intro h2
-  obtain ⟨x,hx,y,hy,hxy,he⟩ := mem_R.mp h2
-  by_cases hx2 : x = 2
-  · exact hmem.2.2 (hx2 ▸ hx)
-  · have hy2 : y ≠ 2 := fun h => hmem.2.2 (h ▸ hy)
-    omega
-
-theorem T1_of_sublemmas (bound : DenseBound) (equality : DenseEquality)
-    (extend : OneMaxExtension) (fourth : PrefixFourthLargest) (critical : CriticalBoundWithPair)
-    (A : Finset ℕ) (l : ℕ) (hk : 7 < A.card) (h0 : 0 ∈ A) (hl : l ∈ A)
-    (hle : ∀ a ∈ A, a ≤ l) (hg : A.gcd id = 1) (hlarge : 2 * A.card ≤ l + 2)
-    (hsec : SecondMaxLt A l (2 * A.card - 4)) : 3 * A.card - 7 ≤ (R A).card := by
-  by_cases hd : LocallyDense A
-  · exact bound A l (by omega) h0 hl hle hg hd hlarge
-  obtain ⟨t,ht,hkt,hu,hv,hlow,hw,hs_card,hdS⟩ := descent A l hl hle (by omega) hsec hd
-  by_cases htop : t+3 = A.card
-  · let P := A.erase l
-    have hp : P.card = A.card-1 := card_erase_of_mem hl
-    have huP : 2*t ∈ P := mem_erase.mpr ⟨by omega,hu⟩
-    have hvP : 2*t+1 ∈ P := mem_erase.mpr ⟨by omega,hv⟩
-    have haP : ∀ a ∈ P, a ≤ 2*P.card-3 := by
-      intro a ha
-      have ha' := hsec a (mem_of_mem_erase ha) (ne_of_mem_erase ha)
-      omega
-    have h0P : 0 ∈ P := mem_erase.mpr ⟨by omega,h0⟩
-    have h := extend P l (by omega) h0P (by convert huP using 1 <;> omega)
-      (by convert hvP using 1 <;> omega) haP (by omega)
-    have hi : insert l P = A := insert_erase hl
-    rw [hi] at h
-    omega
-  · have hh := hw (by omega)
-    let u := 2*t
-    let w := if u+2 ∈ A then u+2 else u+3
-    have hwcase : w = u+2 ∨ w = u+3 ∧ u+2 ∉ A := by
-      by_cases h : u+2 ∈ A <;> simp [w,h]
-    have hwA : w ∈ A := by
-      dsimp [w]
-      split
-      · assumption
-      · exact hh.resolve_left (by assumption)
-    have hwlo : u+2 ≤ w := by omega
-    have hwhi : w ≤ u+3 := by omega
-    let P := A.filter (· ≤ w)
-    let S := A.filter (u ≤ ·)
-    let B := S.image (· - u)
-    have hpFacts := T1_prefix_window hlow hu hv hwA hwcase
-    have hp : P.card = t+3 := hpFacts.1
-    have hPS : P ⊆ A := filter_subset _ _
-    have hSS : S ⊆ A := filter_subset _ _
-    have hlo : ∀ a ∈ S, u ≤ a := fun _ h => (mem_filter.mp h).2
-    have hhi : ∀ a ∈ P, a ≤ w := fun _ h => (mem_filter.mp h).2
-    have hclass := hpFacts.2
-    have hcommon : (R P ∩ R S).card ≤ 3 :=
-      (card_le_card (overlap_bounded hhi hlo
-        (fun p hm hno => by
-          by_contra! h
-          exact hno (hclass p (hPS hm) h (hhi p hm)))
-        (fun s hm hno => by
-          by_contra! h
-          exact hno (hclass s (hSS hm) (hlo s hm) h)))).trans
-        (overlap_three_sums u (u+1) w)
-    have hbcard : B.card = A.card-t := by
-      rw [card_image_of_injOn (show Set.InjOn (· - u) (S : Set ℕ) from by
-        intro a ha b hb he
-        have haa := hlo a ha
-        have hbb := hlo b hb
-        change a-u = b-u at he
-        omega)]
-      exact hs_card
-    have huS : u ∈ S := mem_filter.mpr ⟨hu,by omega⟩
-    have hvS : u+1 ∈ S := mem_filter.mpr ⟨hv,by omega⟩
-    have hlS : l ∈ S := mem_filter.mpr ⟨hl,by dsimp [u]; omega⟩
-    have hb0 : 0 ∈ B := mem_image.mpr ⟨u,huS,by simp⟩
-    have hb1 : 1 ∈ B := mem_image.mpr ⟨u+1,hvS,by omega⟩
-    have hbmax : l-u ∈ B := mem_image.mpr ⟨l,hlS,rfl⟩
-    have hble : ∀ a ∈ B, a ≤ l-u := by
-      intro a ha
-      obtain ⟨a',ha',rfl⟩ := mem_image.mp ha
-      exact Nat.sub_le_sub_right (hle _ (hSS ha')) _
-    have hbg : B.gcd id = 1 := gcd_one_of_consecutive hb0 hb1
-    have hbs : 3 ≤ B.card := by omega
-    have hblarge : 2 * B.card ≤ l-u+2 := by dsimp [u]; omega
-    have hbR := bound B (l-u) hbs hb0 hbmax hble hbg hdS hblarge
-    have hsR : (R S).card = (R B).card := translated_sum_card hlo
-    have h0P : 0 ∈ P := mem_filter.mpr ⟨h0,by omega⟩
-    have huP : u ∈ P := mem_filter.mpr ⟨hu,by omega⟩
-    have hvP : u+1 ∈ P := mem_filter.mpr ⟨hv,by omega⟩
-    have hwP : w ∈ P := mem_filter.mpr ⟨hwA,by omega⟩
-    have hgP := gcd_one_of_consecutive huP hvP
-    have hqp₀ : 2*P.card-6 = u := by dsimp [u]; omega
-    have hqp₁ : 2*P.card-5 = u+1 := by dsimp [u]; omega
-    have hwc : w+4 = 2*P.card ∨ w+3 = 2*P.card := by dsimp [u] at *; omega
-    have hpR := critical P w (by omega) h0P hwP hhi hgP
-      (hqp₀.symm ▸ huP) (hqp₁.symm ▸ hvP) hwc
-    have hc := union_sum_count hPS hSS hcommon
-    by_cases hpe : (R P).card = 3*P.card-7
-    · by_cases hbe : (R B).card = 3*B.card-7
-      · obtain ⟨_,hb4,hbr2⟩ := shape_first_values
-          (equality B (l-u) hbs hb0 hbmax hble hbg hdS hblarge hbe)
-        have hw' : w = u+3 := by
-          rcases hwcase with h | h
-          · exfalso
-            have h2 : u+2 ∈ S := mem_filter.mpr ⟨h ▸ hwA,by omega⟩
-            have hb2 : 2 ∈ B := mem_image.mpr ⟨u+2,h2,by omega⟩
-            exact hbr2 (mem_R.mpr ⟨0,hb0,2,hb2,by omega,by omega⟩)
-          · exact h.1
-        have hnoP : u+2 ∉ P := fun hm => by
-          rcases hwcase with h | h
-          · omega
-          · exact h.2 (hPS hm)
-        have hwidx : 2*P.card-3 = w := by dsimp [u] at *; omega
-        have hmidx : 2*P.card-4 = u+2 := by dsimp [u] at *; omega
-        obtain ⟨hfour,hnfour⟩ := fourth P (by omega) h0P hgP
-          (hqp₀.symm ▸ huP) (hqp₁.symm ▸ hvP) (hwidx.symm ▸ hwP)
-          (hmidx.symm ▸ hnoP) (by simpa [hwidx] using hhi) hpe
-        have hfidx : 2*P.card-8 = u-2 := by dsimp [u] at *; omega
-        have hnidx : 2*P.card-7 = u-1 := by dsimp [u] at *; omega
-        rw [hfidx] at hfour
-        rw [hnidx] at hnfour
-        have hsma : ∀ a ∈ P, a < u → a+2 ≤ u := by
-          intro a ha hua
-          have hn : a ≠ u-1 := fun h => hnfour (h ▸ ha)
-          omega
-        have hlno : 2*u+2 ∉ R P := cross_sum_not_left
-          (by simpa [hw'] using hhi) hsma hnoP
-        have hrno : 2*u+2 ∉ R S := by
-          simpa [Nat.add_comm] using shifted_sum_not_mem hlo hbr2
-        obtain ⟨y,hys,hy⟩ := mem_image.mp hb4
-        have heu := hlo y hys
-        change y-u = 4 at hy
-        have hr : 2*u+2 ∈ R A := mem_R.mpr
-          ⟨u-2,hPS hfour,y,hSS hys,by omega,by dsimp [u]; omega⟩
-        have hcount := union_sum_count_extra hPS hSS hcommon hr hlno hrno
-        omega
-      · omega
-    · omega
 
 end OMA.FL
 

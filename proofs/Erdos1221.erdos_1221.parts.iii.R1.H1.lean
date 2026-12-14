@@ -45,10 +45,8 @@ theorem OMA.solution : OMA.R_Erdos1221_erdos_1221_parts_iii_R1.H1 := by
   intro N
   obtain ⟨n, hnN, hn1, i, j, hi_pos, hratio⟩ := hR r hr b hb_range hainj N
   refine ⟨n, hnN, ?_⟩
-  have hspan_i : Erdos1221.rSpan b n r i = Erdos1221.rSpan a n r i := rSpan_fract_eq a n r i
-  have hspan_j : Erdos1221.rSpan b n r j = Erdos1221.rSpan a n r j := rSpan_fract_eq a n r j
-  rw [hspan_i] at hi_pos hratio
-  rw [hspan_j] at hratio
+  rw [rSpan_fract_eq a n r i] at hi_pos hratio
+  rw [rSpan_fract_eq a n r j] at hratio
   have hle_max : Erdos1221.rSpan a n r i ≤ Erdos1221.maxSpan a n r := by
     unfold Erdos1221.maxSpan
     exact le_ciSup (f := fun t : Fin n => Erdos1221.rSpan a n r t)
@@ -62,18 +60,14 @@ theorem OMA.solution : OMA.R_Erdos1221_erdos_1221_parts_iii_R1.H1 := by
   · have hreal_div : ((r + M + 1 : ℕ) : ℝ) / (r : ℝ) ≤
         Erdos1221.maxSpan a n r / Erdos1221.minSpan a n r := by
       rw [div_le_div_iff₀ hr_pos hmin_pos]
-      have h1 : ((r + M + 1 : ℕ) : ℝ) * Erdos1221.minSpan a n r ≤
-          ((r + M + 1 : ℕ) : ℝ) * Erdos1221.rSpan a n r j :=
-        mul_le_mul_of_nonneg_left hge_min (by positivity)
-      have h2 : (r : ℝ) * Erdos1221.rSpan a n r i ≤ (r : ℝ) * Erdos1221.maxSpan a n r :=
-        mul_le_mul_of_nonneg_left hle_max hr_pos.le
-      linarith
+      linarith [mul_le_mul_of_nonneg_left hge_min (by positivity :
+          (0 : ℝ) ≤ ((r + M + 1 : ℕ) : ℝ)),
+        mul_le_mul_of_nonneg_left hle_max hr_pos.le]
     rw [← ENNReal.ofReal_div_of_pos hmin_pos]
     exact ENNReal.ofReal_le_ofReal hreal_div
   · push Not at hmin_pos
-    have hzero : ENNReal.ofReal (Erdos1221.minSpan a n r) = 0 :=
-      ENNReal.ofReal_eq_zero.mpr hmin_pos
     have hne : ENNReal.ofReal (Erdos1221.maxSpan a n r) ≠ 0 :=
       (ENNReal.ofReal_pos.mpr hmax_pos).ne'
-    rw [hzero, ENNReal.div_zero hne]
+    rw [ENNReal.ofReal_eq_zero.mpr hmin_pos, ENNReal.div_zero hne]
     exact le_top
+

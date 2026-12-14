@@ -1,40 +1,23 @@
 import OMAStatements.S_mo_144853
 import Mathlib
-namespace OMA.P144853
 
-def V : Fin 7 → Fin 3 → Fin 5 :=
-  ![![0,0,1], ![0,2,1], ![0,1,2], ![0,3,1], ![0,1,3], ![0,1,4], ![1,0,4]]
-
-def Ed : Fin 7 → Fin 3 → Fin 11 :=
-  ![![0,1,2], ![5,6,1], ![3,6,5], ![7,8,3], ![4,8,7], ![2,10,9], ![4,9,10]]
-
-def OT : Fin 7 → Fin 3 → Fin 7 :=
-  ![![0,1,5], ![2,2,0], ![3,1,1], ![4,4,2], ![6,3,3], ![0,6,6], ![4,5,5]]
-
-def OI : Fin 7 → Fin 3 → Fin 3 :=
-  ![![0,2,0], ![2,1,1], ![2,1,0], ![2,1,0], ![0,1,0], ![2,2,1], ![0,2,1]]
-
-def Op (d : Fin 7 × Fin 3) : Fin 7 × Fin 3 := (OT d.1 d.2, OI d.1 d.2)
-
-def NC (d : Fin 7 × Fin 3) : Fin 7 × Fin 3 := ((Op d).1, (Op d).2 + 1)
-
-theorem link : ∀ x : Fin 5, (∃ d : Fin 7 × Fin 3, V d.1 d.2 = x) ∧
-    ∀ d₁ d₂ : Fin 7 × Fin 3, V d₁.1 d₁.2 = x → V d₂.1 d₂.2 = x →
-      ∃ k ∈ Finset.range 9, NC^[k] d₁ = d₂ := by
-  decide
-
-theorem adj0 : ∀ u : Fin 5, u ≠ 0 →
-    (∃ t i, V t i = u ∧ V t (i + 1) = 0) ∧ (∃ t i, V t i = 0 ∧ V t (i + 1) = u) := by
-  decide
-
-def Tr : OMA.S_mo_144853.DiskTriangulation 4 where
+open OMA.S_mo_144853
+namespace ExampleDisk
+abbrev D := Fin 7 × Fin 3
+private def V : Fin 7 → Fin 3 → Fin 5 := ![![0,1,2], ![1,0,2], ![0,1,3], ![1,0,3], ![0,1,4], ![1,0,4], ![0,0,1]]
+private def E : Fin 7 → Fin 3 → Fin 11 := ![![0,4,5], ![1,5,4], ![1,6,7], ![2,7,6], ![2,8,9], ![3,9,8], ![10,3,0]]
+private def O (d : D) : D := (![![(6,2),(1,2),(1,1)], ![(2,0),(0,2),(0,1)], ![(1,0),(3,2),(3,1)], ![(4,0),(2,2),(2,1)], ![(3,0),(5,2),(5,1)], ![(6,1),(4,2),(4,1)], ![(6,0),(5,0),(0,0)]] : Fin 7 → Fin 3 → D) d.1 d.2
+private def rot (d : D) : D := ((O d).1, (O d).2 + 1)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+private def disk : DiskTriangulation 4 where
   numEdges := 11
   numFaces := 7
-  eb := 0
+  eb := 10
   vert := V
-  edge := Ed
-  bdry_dart := (0, 0)
-  opp := Op
+  edge := E
+  bdry_dart := (6,0)
+  opp := O
   bdry_unique := by decide
   bdry_loop := by decide
   no_interior_loops := by decide
@@ -47,48 +30,49 @@ def Tr : OMA.S_mo_144853.DiskTriangulation 4 where
   edge_surj := by decide
   no_interior_multiedge := by decide
   vertex_link_single := by
+    have h : ∀ a b : D, V a.1 a.2 = V b.1 b.2 → ∃ k : Fin 9, rot^[k.val] a = b := by decide
+    have j : ∀ x : Fin 5, ∃ a : D, V a.1 a.2 = x := by decide
     intro x
-    refine ⟨(link x).1, fun d₁ d₂ h₁ h₂ => ?_⟩
-    obtain ⟨k, -, hk⟩ := (link x).2 d₁ d₂ h₁ h₂
-    exact ⟨k, hk⟩
+    refine ⟨j x, ?_⟩
+    intro a b ha hb
+    obtain ⟨k,hk⟩ := h a b (ha.trans hb.symm)
+    exact ⟨k.val,hk⟩
   connected := by
-    have key : ∀ u : Fin 5,
-        Relation.ReflTransGen (fun a b => ∃ t i, V t i = a ∧ V t (i + 1) = b) u 0 ∧
-        Relation.ReflTransGen (fun a b => ∃ t i, V t i = a ∧ V t (i + 1) = b) 0 u := by
-      intro u
-      by_cases hu : u = 0
-      · subst hu; exact ⟨Relation.ReflTransGen.refl, Relation.ReflTransGen.refl⟩
-      · exact ⟨Relation.ReflTransGen.single ((adj0 u hu).1),
-          Relation.ReflTransGen.single ((adj0 u hu).2)⟩
+    have h : ∀ x : Fin 5, ∃ t i, V t i = x ∧ V t (i+1) = 0 := by decide
+    have j : ∀ x : Fin 5, ∃ t i, V t i = 0 ∧ V t (i+1) = x := by decide
     intro u v
-    exact (key u).1.trans (key v).2
-  euler_disk := by norm_num
+    exact (Relation.ReflTransGen.single (h u)).tail (j v)
+  euler_disk := by decide
 
-theorem nbrs : ∀ y : Fin 5, 2 ≤ y.val → ∀ z : Fin 5, Tr.Adj y z → z = 0 ∨ z = 1 := by
-  intro y hy z ⟨t, i, h1, h2⟩
-  revert h1 h2
-  revert t i y z
-  decide
+private lemma smallNext : ∀ t i, 2 ≤ V t i → V t (i+1) < 2 := by decide
+end ExampleDisk
 
-end OMA.P144853
-
-open OMA.P144853 in
+open ExampleDisk in
 theorem OMA.solution : type_of% @OMA.S_mo_144853.main := by
   intro h
-  obtain ⟨f, hf⟩ := h 4 Tr
-  have key : ∀ y : Fin 5, 2 ≤ y.val → f (f.symm y + 1) = 0 ∨ f (f.symm y + 1) = 1 := by
-    intro y hy
-    have := hf (f.symm y)
-    rw [Equiv.apply_symm_apply] at this
-    exact nbrs y hy _ this
-  have inj : ∀ a b : Fin 5, f (f.symm a + 1) = f (f.symm b + 1) → a = b := by
+  obtain ⟨f,hf⟩ := h 4 disk
+  let g (a : Fin 3) : Fin 5 := f (f.symm (Fin.natAdd 2 a) + 1)
+  have bound (a : Fin 3) : (g a).val < 2 := by
+    obtain ⟨t,i,ht,hi⟩ := hf (f.symm (Fin.natAdd 2 a))
+    simp only [Equiv.apply_symm_apply] at ht
+    change V t i = _ at ht
+    change V t (i+1) = g a at hi
+    rw [← hi]
+    apply smallNext
+    rw [ht]
+    change 2 ≤ 2 + a.val
+    omega
+  let q (a : Fin 3) : Fin 2 := ⟨(g a).val,bound a⟩
+  have inj : Function.Injective q := by
     intro a b hab
-    have := add_right_cancel (f.injective hab)
-    simpa using congrArg f this
-  rcases key 2 (by decide) with h2 | h2 <;> rcases key 3 (by decide) with h3 | h3 <;>
-    rcases key 4 (by decide) with h4 | h4
-  all_goals first
-    | exact absurd (inj 2 3 (h2.trans h3.symm)) (by decide)
-    | exact absurd (inj 2 4 (h2.trans h4.symm)) (by decide)
-    | exact absurd (inj 3 4 (h3.trans h4.symm)) (by decide)
-
+    have hv : (g a).val = (g b).val := by
+      grind
+    have hh : g a = g b := Fin.ext hv
+    have he := f.injective hh
+    have hj := f.symm.injective (add_right_cancel he)
+    apply Fin.ext
+    have hx := congrArg Fin.val hj
+    change 2 + a.val = 2 + b.val at hx
+    omega
+  have bad := Fintype.card_le_of_injective q inj
+  norm_num at bad

@@ -11,7 +11,7 @@ theorem OMA.solution : OMA.R_oeis_a127441_R1.H1 := by
   intro h n hn
   obtain ⟨p, hp, hnp, hsq⟩ := h n hn
   refine ⟨p, hp, hnp, ?_⟩
-  have hsqR : ((p - n : ℕ) : ℝ) ^ 2 ≤ (n : ℝ) := by exact_mod_cast hsq
-  have hrt : ((p - n : ℕ) : ℝ) ≤ Real.sqrt (n : ℝ) := Real.le_sqrt_of_sq_le hsqR
-  have hcast : ((p - n : ℕ) : ℝ) = (p : ℝ) - (n : ℝ) := Nat.cast_sub hnp.le
+  have := Real.le_sqrt_of_sq_le (show ((p - n : ℕ) : ℝ) ^ 2 ≤ (n : ℝ) by exact_mod_cast hsq)
+  rw [Nat.cast_sub hnp.le] at this
   linarith
+

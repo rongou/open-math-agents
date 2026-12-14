@@ -2,18 +2,10 @@ import OMAStatements.S_oeis_a397349
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic
 
-namespace OMA.P_oeis_a397349
+-- same proof as the merged one, with the restated lemma replaced by the statement itself
 
-open OMA.S_oeis_a397349
-
-private lemma prove_a397349 (a : ℕ → ℤ) (ha1 : a 1 = 1)
-    (harec : ∀ n : ℕ, 2 ≤ n →
-      (a n : ℚ) = ((3 * n ^ 2 - 1 : ℕ) : ℚ) *
-        ((a (n - 1) : ℚ) +
-          ∑ k ∈ Finset.Icc 2 (n - 1),
-            (a (n - k) : ℚ) * (a k : ℚ) * (3 * (k : ℚ)) / ((3 * k ^ 2 - 1 : ℕ) : ℚ)))
-    (n : ℕ) (hn : 1 ≤ n) :
-    a n ≡ (if n % 2 = 1 then 1 else 2) [ZMOD 3] := by
+open OMA.S_oeis_a397349 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a397349.main := fun a ha1 harec n hn => by
   have hmod3 : ∀ m : ℕ, 1 ≤ m → (a m : ZMod 3) = if m % 2 = 1 then 1 else 2 := by
     intro m hm
     induction m with
@@ -100,8 +92,3 @@ private lemma prove_a397349 (a : ℕ → ℤ) (ha1 : a 1 = 1)
     rw [hmod3 n hn]
     split_ifs <;> simp
   exact (ZMod.intCast_eq_intCast_iff (a n) (if n % 2 = 1 then 1 else 2) 3).mp hval
-
-end OMA.P_oeis_a397349
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a397349.main :=
-  OMA.P_oeis_a397349.prove_a397349

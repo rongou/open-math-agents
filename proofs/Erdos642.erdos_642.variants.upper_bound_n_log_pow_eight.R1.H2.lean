@@ -14,7 +14,6 @@ The prior coarse extremal upper bound is from @senamakel's merged proof of the
 three-halves-power variant and is used to justify the floor in the number of stars.
 -/
 
-
 section Erdos642ExtractionFile
 
 /-
@@ -29,7 +28,6 @@ Lemma 2.4, and Bucić et al., arXiv:1809.01468, for the nested-matching argument
 Credit: @justusklocke-cloud
 -/
 
-
 /- A logarithmic density threshold for extracting an expanding induced subgraph. -/
 
 namespace Erdos642DensityIncrement
@@ -41,163 +39,7 @@ variable {V : Type*} [DecidableEq V]
 private noncomputable def threshold (N m : ℕ) : ℝ :=
   (1 + Real.log m / Real.log N) / 2
 
-private theorem threshold_bounds {N m : ℕ} (hN : 0 < Real.log N) (hm : 0 < m) (hmN : m ≤ N) :
-    1 / 2 ≤ threshold N m ∧ threshold N m ≤ 1 := by
-  have hA : (1 : ℝ) ≤ m := by exact_mod_cast hm
-  have hB : (m : ℝ) ≤ N := by exact_mod_cast hmN
-  have h₁ := div_nonneg (Real.log_nonneg hA) hN.le
-  have h₂ : Real.log m / Real.log N ≤ 1 := (div_le_iff₀ hN).mpr
-    (by simpa only [one_mul] using Real.log_le_log (show (0 : ℝ) < m by positivity) hB)
-  exact ⟨by unfold threshold; linarith only [h₁], by unfold threshold; linarith only [h₂]⟩
-
-private theorem threshold_mono {N u s : ℕ} (hN : 0 < Real.log N) (hu : 0 < u) (hus : u ≤ s) :
-    threshold N u ≤ threshold N s := by
-  have hu' : (0 : ℝ) < u := by exact_mod_cast hu
-  have hus' : (u : ℝ) ≤ s := by exact_mod_cast hus
-  have he := div_le_div_of_nonneg_right (Real.log_le_log hu' hus') hN.le
-  unfold threshold
-  linarith only [he]
-
-private theorem threshold_half {N u s : ℕ}
-    (hN : 0 < Real.log N) (hu : 0 < u) (hus : 2 * u ≤ s) (hsN : s ≤ N) :
-    threshold N u ≤ (1 - 2 * (1 / (10 * Real.log N))) * threshold N s := by
-  have hu' : (0 : ℝ) < u := by exact_mod_cast hu
-  have hprod : (2 : ℝ) * u ≤ s := by exact_mod_cast hus
-  have he := Real.log_le_log (show (0 : ℝ) < 2 * u by positivity) hprod
-  rw [Real.log_mul (by norm_num) hu'.ne'] at he
-  have hlog2 : (2 / 5 : ℝ) ≤ Real.log 2 := by
-    have h := Real.one_sub_inv_le_log_of_pos (show (0 : ℝ) < 2 by norm_num)
-    norm_num at h
-    linarith only [h]
-  have hlogDiff : (2 / 5 : ℝ) ≤ Real.log s - Real.log u := by linarith only [he,hlog2]
-  have hd := div_le_div_of_nonneg_right hlogDiff hN.le
-  rw [sub_div] at hd
-  have hgap : 2 * (1 / (10 * Real.log N)) ≤ threshold N s - threshold N u := by
-    have heq : 2 * (1 / (10 * Real.log N)) = ((2 / 5) / Real.log N) / 2 := by
-      field_simp
-      ring
-    rw [heq]
-    unfold threshold
-    linarith only [hd]
-  have hS := (threshold_bounds hN (show 0 < s by omega) hsN).2
-  have hlow := mul_le_mul_of_nonneg_left hS (show 0 ≤ 2 * (1 / (10 * Real.log N)) by positivity)
-  linarith only [hgap,hlow]
-
-/-- A nonempty minimal set satisfying a logarithmic density threshold has
-minimum degree at least half its average and the stated edge expansion. -/
-theorem exists_expanding_subset (A : Finset V) (edges : Finset V → ℝ)
-    (degree : Finset V → V → ℝ) (cut : Finset V → Finset V → ℝ)
-    {N : ℕ} (hN : 1 ≤ Real.log N) (hAN : A.card ≤ N) (hA : A.Nonempty)
-    (hEdges : 0 < edges A)
-    (hOne : ∀ v, edges {v} = 0)
-    (hErase : ∀ S ⊆ A, ∀ v ∈ S, edges S = edges (S.erase v) + degree S v)
-    (hSplit : ∀ S ⊆ A, ∀ U ⊆ S, edges S = edges U + edges (S \ U) + cut S U)
-    (hEmptyCut : ∀ S ⊆ A, cut S ∅ = 0) :
-    ∃ S ⊆ A, S.Nonempty ∧
-      let avg := 2 * edges S / (S.card : ℝ)
-      (2 * edges A / (A.card : ℝ)) / 2 ≤ avg ∧
-      (∀ v ∈ S, avg / 2 ≤ degree S v) ∧
-      (∀ U ⊆ S, 2 * U.card ≤ S.card →
-        (1 / (10 * Real.log N)) * avg * (U.card : ℝ) ≤ cut S U) := by
-  classical
-  let d := 2 * edges A / (A.card : ℝ)
-  let ρ := 1 / (10 * Real.log N)
-  have hL : 0 < Real.log N := by linarith only [hN]
-  have hρ : 0 ≤ ρ := by dsimp [ρ]; positivity
-  have hρ₂ : 0 ≤ 1 - 2 * ρ := by
-    have h := (div_le_iff₀ (show (0 : ℝ) < 10 * Real.log N by positivity)).mpr
-      (show 1 ≤ (1 / 2 : ℝ) * (10 * Real.log N) by linarith only [hN])
-    change ρ ≤ (1 / 2 : ℝ) at h
-    linarith only [h]
-  have hApos : (0 : ℝ) < A.card := by exact_mod_cast hA.card_pos
-  have hd : 0 < d := by dsimp [d]; positivity
-  let D : Finset (Finset V) := A.powerset.filter fun S =>
-    S.Nonempty ∧ ((S.card : ℝ) * (threshold N S.card * d) ≤ 2 * edges S)
-  have hDin : A ∈ D := by
-    refine mem_filter.mpr ⟨mem_powerset.mpr (subset_refl _),hA,?_⟩
-    have h := mul_le_mul_of_nonneg_right (threshold_bounds hL hA.card_pos hAN).2 hd.le
-    calc
-      _ ≤ (A.card : ℝ) * d := mul_le_mul_of_nonneg_left (by simpa only [one_mul] using h) hApos.le
-      _ = _ := by dsimp only [d]; field_simp
-  obtain ⟨S,hSD,hMin⟩ := Finset.exists_min_image D Finset.card ⟨A,hDin⟩
-  obtain ⟨hSA,hS,hST⟩ := mem_filter.mp hSD
-  have hSA' := mem_powerset.mp hSA
-  let avg := 2 * edges S / (S.card : ℝ)
-  have hSc : (0 : ℝ) < S.card := by exact_mod_cast hS.card_pos
-  have hS0 : 1 < S.card := by
-    by_contra! h
-    have hScard : S.card = 1 := Nat.le_antisymm h hS.card_pos
-    obtain ⟨v,hv⟩ := Finset.card_eq_one.mp hScard
-    have hw := (threshold_bounds hL hS.card_pos ((card_le_card hSA').trans hAN)).1
-    have hwPos : 0 < threshold N S.card := by linarith only [hw]
-    have hp : 0 < (S.card : ℝ) * (threshold N S.card * d) := by positivity
-    have hES : edges S = 0 := hv ▸ hOne v
-    rw [hES] at hST
-    linarith only [hp,hST]
-  have hAvgT : threshold N S.card * d ≤ avg :=
-    (le_div_iff₀ hSc).mpr (by simpa only [mul_comm] using hST)
-  have hAvg : d / 2 ≤ avg := by
-    have h := mul_le_mul_of_nonneg_right
-      (threshold_bounds hL hS.card_pos ((card_le_card hSA').trans hAN)).1 hd.le
-    exact (by linarith only [h] : d / 2 ≤ threshold N S.card * d).trans hAvgT
-  have hEq : (S.card : ℝ) * avg = 2 * edges S := by dsimp [avg]; field_simp
-  have hFail (T : Finset V) (hTS : T ⊆ S) (hT : T.Nonempty) (hTlt : T.card < S.card) :
-      2 * edges T < (T.card : ℝ) * (threshold N T.card * d) := by
-    by_contra! hb
-    exact (not_le_of_gt hTlt) (hMin T (mem_filter.mpr
-      ⟨mem_powerset.mpr (hTS.trans hSA'), hT, hb⟩))
-  refine ⟨S,hSA',hS,hAvg,?_,?_⟩
-  · intro v hv
-    by_contra! hdeg
-    let T := S.erase v
-    have hTc : T.card = S.card - 1 := card_erase_of_mem hv
-    have hT : T.Nonempty := card_pos.mp (by omega)
-    have hTlt : T.card < S.card := by omega
-    have hF := hFail T (erase_subset _ _) hT hTlt
-    have hM := mul_le_mul_of_nonneg_left
-      ((mul_le_mul_of_nonneg_right (threshold_mono hL hT.card_pos hTlt.le) hd.le).trans hAvgT)
-      (Nat.cast_nonneg T.card)
-    have hTcR : (T.card : ℝ) = (S.card : ℝ) - 1 := by
-      rw [hTc,Nat.cast_sub (by omega : 1 ≤ S.card),Nat.cast_one]
-    have hE := hErase S hSA' v hv
-    change edges S = edges T + degree S v at hE
-    rw [hTcR] at hM hF
-    linarith only [hF,hM,hE,hEq,hdeg]
-  · intro U hUS hUhalf
-    change ρ * avg * (U.card : ℝ) ≤ cut S U
-    by_cases hU : U.Nonempty
-    swap
-    · have hz : U = ∅ := not_nonempty_iff_eq_empty.mp hU
-      rw [hz,hEmptyCut S hSA']
-      simp
-    by_contra! hbad
-    let W := S \ U
-    have hCardW : W.card = S.card - U.card := card_sdiff_of_subset hUS
-    have hW : W.Nonempty := card_pos.mp (by have := hU.card_pos; omega)
-    have hUlt : U.card < S.card := by have := hU.card_pos; omega
-    have hWlt : W.card < S.card := by have := hU.card_pos; omega
-    have hWc : (W.card : ℝ) = (S.card : ℝ) - (U.card : ℝ) := by
-      rw [hCardW,Nat.cast_sub hUlt.le]
-    have hUF := hFail U hUS hU hUlt
-    have hWF := hFail W sdiff_subset hW hWlt
-    have hWt := (mul_le_mul_of_nonneg_right (threshold_mono hL hW.card_pos hWlt.le) hd.le).trans hAvgT
-    have hUt : threshold N U.card * d ≤ (1 - 2 * ρ) * avg := by
-      calc
-        _ ≤ ((1 - 2 * ρ) * threshold N S.card) * d :=
-          mul_le_mul_of_nonneg_right (threshold_half hL hU.card_pos hUhalf
-            ((card_le_card hSA').trans hAN)) hd.le
-        _ = (1 - 2 * ρ) * (threshold N S.card * d) := by ring
-        _ ≤ _ := mul_le_mul_of_nonneg_left hAvgT hρ₂
-    have hWL := hWF.trans_le (mul_le_mul_of_nonneg_left hWt (Nat.cast_nonneg W.card))
-    have hUL := hUF.trans_le (mul_le_mul_of_nonneg_left hUt (Nat.cast_nonneg U.card))
-    have hSum := hSplit S hSA' U hUS
-    change edges S = edges U + edges W + cut S U at hSum
-    rw [hWc] at hWL
-    linarith only [hWL,hUL,hSum,hEq,hbad]
-
 end Erdos642DensityIncrement
-
-
 
 /- Edge, boundary and degree counts for a finite induced graph. -/
 
@@ -335,8 +177,6 @@ theorem degree_within_le (S : Finset V) (v : V) : degreeWithin G S v ≤ G.degre
 
 end Erdos642InducedCounts
 
-
-
 /- Nested matchings for the regularization lemma of Bucić, Kwan, Pokrovskiy,
 Sudakov, Tran and Wagner. -/
 
@@ -365,13 +205,6 @@ def columns (F : Finset (X × Y)) (S : Finset X) : Finset Y :=
     y ∈ columns F S ↔ ∃ x ∈ S, (x, y) ∈ F := by
   simp [columns]
 
-theorem columns_mono {F G : Finset (X × Y)} {S T : Finset X}
-    (hG : G ⊆ F) (hS : S ⊆ T) : columns G S ⊆ columns F T := by
-  intro y hy
-  obtain ⟨x, hx, hxy⟩ := mem_columns.mp hy
-  exact mem_columns.mpr ⟨x, hS hx, hG hxy⟩
-
-/-- A single matching between its two endpoint sets. -/
 structure MatchingLayer (X Y : Type*) where
   left : Finset X
   right : Finset Y
@@ -379,212 +212,6 @@ structure MatchingLayer (X Y : Type*) where
 
 def MatchingLayer.edges (M : MatchingLayer X Y) : Finset (X × Y) :=
   M.left.attach.image (fun x => (x.1, (M.matching x).1))
-
-theorem MatchingLayer.pair_mem_edges (M : MatchingLayer X Y) (x : M.left) :
-    (x.1, (M.matching x).1) ∈ M.edges := mem_image_of_mem _ (mem_attach _ _)
-
-theorem MatchingLayer.edge_ends (M : MatchingLayer X Y) {x : X} {y : Y} (h : (x, y) ∈ M.edges) :
-    x ∈ M.left ∧ y ∈ M.right := by
-  obtain ⟨a, _, he⟩ := mem_image.mp h
-  have hx : a.1 = x := congrArg Prod.fst he
-  have hy : (M.matching a).1 = y := congrArg Prod.snd he
-  exact ⟨hx ▸ a.2, hy ▸ (M.matching a).2⟩
-
-omit [DecidableEq X] [DecidableEq Y] in
-theorem MatchingLayer.card_eq (M : MatchingLayer X Y) : M.left.card = M.right.card := by
-  simpa only [Fintype.card_coe] using Fintype.card_congr M.matching
-
-theorem MatchingLayer.existsUnique_left (M : MatchingLayer X Y) {x : X} (hx : x ∈ M.left) :
-    ∃! y, (x, y) ∈ M.edges := by
-  refine ⟨(M.matching ⟨x, hx⟩).1, M.pair_mem_edges ⟨x, hx⟩, ?_⟩
-  intro y hy
-  obtain ⟨a, _, ha⟩ := mem_image.mp hy
-  have hax : a = ⟨x, hx⟩ := Subtype.ext (congrArg Prod.fst ha)
-  exact (congrArg Prod.snd ha).symm.trans (congrArg (fun a => (M.matching a).1) hax)
-
-theorem MatchingLayer.existsUnique_right (M : MatchingLayer X Y) {y : Y} (hy : y ∈ M.right) :
-    ∃! x, (x, y) ∈ M.edges := by
-  let b : M.right := ⟨y, hy⟩
-  let a := M.matching.symm b
-  have hab : M.matching a = b := M.matching.apply_symm_apply _
-  have hEdge : (a.1, y) ∈ M.edges := by
-    simpa only [hab] using M.pair_mem_edges a
-  refine ⟨a.1, hEdge, ?_⟩
-  intro x hx
-  obtain ⟨u, _, hu⟩ := mem_image.mp hx
-  have hMa : M.matching u = M.matching a :=
-    (Subtype.ext (congrArg Prod.snd hu)).trans hab.symm
-  exact (congrArg Prod.fst hu).symm.trans (congrArg Subtype.val (M.matching.injective hMa))
-
-private theorem MatchingLayer.right_subset_columns {F : Finset (X × Y)} {S : Finset X}
-    (M : MatchingLayer X Y) (hM : M.edges ⊆ F) (hS : M.left ⊆ S) :
-    M.right ⊆ columns F S := by
-  intro y hy
-  obtain ⟨x, hx, _⟩ := M.existsUnique_right hy
-  exact mem_columns.mpr ⟨x, hS (M.edge_ends hx).1, hM hx⟩
-
-private theorem MatchingLayer.row_card_le_one (M : MatchingLayer X Y) (x : X) :
-    (row M.edges x).card ≤ 1 := by
-  apply card_le_one.mpr
-  intro a ha b hb
-  have hax := mem_row.mp ha
-  have hbx := mem_row.mp hb
-  obtain ⟨y, _, hy⟩ := M.existsUnique_left (M.edge_ends hax).1
-  exact (hy a hax).trans (hy b hbx).symm
-
-private theorem card_row_le_sdiff_add_one (F : Finset (X × Y)) (M : MatchingLayer X Y) (x : X) :
-    (row F x).card ≤ (row (F \ M.edges) x).card + 1 := by
-  classical
-  have hsub : row F x ⊆ row (F \ M.edges) x ∪ row M.edges x := by
-    intro y hy
-    by_cases he : (x, y) ∈ M.edges
-    · exact mem_union_right _ (mem_row.mpr he)
-    · exact mem_union_left _ (mem_row.mpr (mem_sdiff.mpr ⟨mem_row.mp hy, he⟩))
-  exact ((card_le_card hsub).trans (card_union_le _ _)).trans
-    (Nat.add_le_add_left (M.row_card_le_one x) _)
-
-/-- A smallest nonexpanding row family has a perfect matching to its neighborhood. -/
-theorem exists_matching_layer (F : Finset (X × Y)) (S : Finset X)
-    (hS : S.Nonempty) (hpos : ∀ x ∈ S, (row F x).Nonempty)
-    (hbal : (columns F S).card ≤ S.card) :
-    ∃ M : MatchingLayer X Y, M.left ⊆ S ∧ M.left.Nonempty ∧
-      M.right = columns F M.left ∧ M.edges ⊆ F := by
-  classical
-  let family := S.powerset.filter (fun T => T.Nonempty ∧ (columns F T).card ≤ T.card)
-  have hfamily : S ∈ family := mem_filter.mpr ⟨mem_powerset.mpr Subset.rfl, hS, hbal⟩
-  obtain ⟨T, hT, hMin⟩ := exists_min_image family card ⟨S, hfamily⟩
-  obtain ⟨hTS, hTne, hTbal⟩ := mem_filter.mp hT
-  have hTS := mem_powerset.mp hTS
-  obtain ⟨a, ha⟩ := hTne
-  have hNTpos : 0 < (columns F T).card := by
-    obtain ⟨b, hb⟩ := hpos a (hTS ha)
-    exact card_pos.mpr ⟨b, mem_columns.mpr ⟨a, ha, mem_row.mp hb⟩⟩
-  have hTcard : (columns F T).card = T.card := by
-    apply le_antisymm hTbal
-    by_contra! hlt
-    let U := T.erase a
-    have hcard : U.card = T.card - 1 := card_erase_of_mem ha
-    have hUne : U.Nonempty := card_pos.mp (by omega)
-    have hUT : U ⊆ T := erase_subset _ _
-    have hNU := card_le_card (columns_mono (F := F) Subset.rfl hUT)
-    have hUbal : (columns F U).card ≤ U.card := by omega
-    have hUF : U ∈ family := mem_filter.mpr
-      ⟨mem_powerset.mpr (hUT.trans hTS), hUne, hUbal⟩
-    have hmin := hMin U hUF
-    omega
-  have hHall (U : Finset X) (hUT : U ⊆ T) : U.card ≤ (columns F U).card := by
-    by_contra! hcontra
-    have hUne : U.Nonempty := card_pos.mp (by omega)
-    have hUF : U ∈ family := mem_filter.mpr
-      ⟨mem_powerset.mpr (hUT.trans hTS), hUne, hcontra.le⟩
-    have hEq : U = T := eq_of_subset_of_card_le hUT (hMin U hUF)
-    subst U
-    exact (not_lt_of_ge hTcard.ge) hcontra
-  obtain ⟨f, hf, hfr⟩ := (all_card_le_biUnion_card_iff_existsInjective' (fun x : T => row F x.1)).mp
-    (by
-      intro U
-      let I : T ↪ X := Function.Embedding.subtype _
-      have hUT : U.map I ⊆ T := by
-        intro x hx
-        obtain ⟨a, _, rfl⟩ := mem_map.mp hx
-        exact a.2
-      have hC : columns F (U.map I) = U.biUnion (fun x : T => row F x.1) := by
-        ext y
-        simp only [mem_columns, mem_map, mem_biUnion, mem_row]
-        constructor
-        · rintro ⟨x, ⟨a, ha, he⟩, hx⟩
-          change a.1 = x at he
-          subst x
-          exact ⟨a, ha, hx⟩
-        · rintro ⟨a, ha, h⟩
-          exact ⟨a.1, ⟨a, ha, rfl⟩, h⟩
-      simpa only [card_map, hC] using hHall _ hUT)
-  have hfr' (x : T) : f x ∈ columns F T := mem_columns.mpr ⟨x.1, x.2, mem_row.mp (hfr x)⟩
-  let f' (x : T) : columns F T := ⟨f x, hfr' x⟩
-  have hfinj : Function.Injective f' := fun _ _ he => hf (congrArg Subtype.val he)
-  have hfsurj : Function.Surjective f' := by
-    have hCard : Fintype.card T = Fintype.card (columns F T) := by
-      simp only [Fintype.card_coe]
-      exact le_antisymm (hHall T Subset.rfl) hTbal
-    exact (Fintype.bijective_iff_injective_and_card f').mpr ⟨hfinj, hCard⟩ |>.2
-  let M : MatchingLayer X Y := ⟨T, columns F T, Equiv.ofBijective f' ⟨hfinj, hfsurj⟩⟩
-  refine ⟨M, hTS, ⟨a, ha⟩, rfl, ?_⟩
-  intro p hp
-  obtain ⟨x, _, rfl⟩ := mem_image.mp hp
-  exact mem_row.mp (hfr x)
-
-/-- Starting from a nonempty row family whose neighborhood is no larger,
-iterate the Hall step and remove each matching before choosing the next. -/
-theorem exists_nested_matchings (F : Finset (X × Y)) (S : Finset X) (δ : ℕ)
-    (hS : S.Nonempty) (hdeg : ∀ x ∈ S, δ ≤ (row F x).card)
-    (hbal : (columns F S).card ≤ S.card) :
-    ∃ M : Fin δ → MatchingLayer X Y,
-      (∀ i, (M i).left ⊆ S ∧ (M i).left.Nonempty ∧ (M i).edges ⊆ F) ∧
-      ∀ i j, i < j → (M j).left ⊆ (M i).left ∧
-        (M j).right ⊆ (M i).right ∧ Disjoint (M i).edges (M j).edges := by
-  classical
-  induction δ generalizing F S with
-  | zero =>
-    exact ⟨Fin.elim0, fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩
-  | succ k ih =>
-    obtain ⟨M, hMS, hMpos, hMright, hMF⟩ := exists_matching_layer F S hS
-      (fun x hx => card_pos.mp (by have h := hdeg x hx; omega)) hbal
-    have hdegs (x : X) (hx : x ∈ M.left) : k ≤ (row (F \ M.edges) x).card := by
-      have ha := hdeg x (hMS hx)
-      have hb := card_row_le_sdiff_add_one F M x
-      omega
-    have hbal' : (columns (F \ M.edges) M.left).card ≤ M.left.card := by
-      rw [M.card_eq, hMright]
-      exact card_le_card (columns_mono sdiff_subset Subset.rfl)
-    obtain ⟨L, hL, hnest⟩ := ih (F \ M.edges) M.left hMpos hdegs hbal'
-    refine ⟨Fin.cases M L, ?_, ?_⟩
-    · intro i
-      refine Fin.cases ?_ (fun u => ?_) i
-      · simpa only [Fin.cases_zero] using And.intro hMS (And.intro hMpos hMF)
-      · simp only [Fin.cases_succ]
-        exact ⟨(hL u).1.trans hMS, (hL u).2.1, (hL u).2.2.trans sdiff_subset⟩
-    · intro i j hij
-      have casesIndex (i : Fin (k + 1)) : i = 0 ∨ ∃ u : Fin k, i = u.succ :=
-        Fin.cases (Or.inl rfl) (fun u => Or.inr ⟨u, rfl⟩) i
-      rcases casesIndex i with rfl | ⟨u, rfl⟩ <;> rcases casesIndex j with rfl | ⟨v, rfl⟩
-      · exact (lt_irrefl _ hij).elim
-      · simp only [Fin.cases_zero, Fin.cases_succ]
-        have hR := (L v).right_subset_columns (hL v).2.2 (hL v).1
-        rw [hMright]
-        refine ⟨(hL v).1, hR.trans (columns_mono sdiff_subset Subset.rfl), ?_⟩
-        exact disjoint_left.mpr (fun e he hL' => (mem_sdiff.mp ((hL v).2.2 hL')).2 he)
-      · exact (Fin.not_lt_zero _ hij).elim
-      · simpa only [Fin.cases_succ] using hnest u v (Fin.succ_lt_succ_iff.mp hij)
-
-/-- A list of positive neighborhood sizes bounded by N cannot decay by a factor
-of more than two at every one of k prescribed steps when N < 2^k. -/
-theorem exists_dyadic_window {δ N k s : ℕ} (a : Fin δ → ℕ)
-    (hpos : ∀ i, 0 < a i) (hbound : ∀ i, a i ≤ N)
-    (hk : k * s < δ) (hN : N < 2 ^ k) :
-    ∃ p q : Fin δ, q.val = p.val + s ∧ a p ≤ 2 * a q := by
-  classical
-  let b (j : ℕ) : ℕ := if h : j * s < δ then a ⟨j * s, h⟩ else 0
-  have hb (j : ℕ) (hj : j ≤ k) : j * s < δ :=
-    (Nat.mul_le_mul_right s hj).trans_lt hk
-  have h0 : b 0 ≤ N := by simpa only [b, dif_pos (hb 0 (by omega))] using hbound ⟨_, hb 0 (by omega)⟩
-  have h1 : 1 ≤ b k := by simpa only [b, dif_pos hk] using Nat.succ_le_of_lt (hpos ⟨k * s, hk⟩)
-  by_contra! hfail
-  have hdecay (j : ℕ) (hj : j < k) : 2 * b (j + 1) ≤ b j := by
-    have hj' := hb j hj.le
-    have hnext := hb (j + 1) (by omega)
-    have hs : (j + 1) * s = j * s + s := by rw [Nat.add_mul, Nat.one_mul]
-    simpa only [b, dif_pos hj', dif_pos hnext] using
-      (hfail ⟨j * s, hj'⟩ ⟨(j + 1) * s, hnext⟩ hs).le
-  have hind (j : ℕ) (hj : j ≤ k) : 2 ^ j * b j ≤ b 0 := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      rw [pow_succ, Nat.mul_assoc]
-      exact (Nat.mul_le_mul_left _ (hdecay j (by omega))).trans (ih (by omega))
-  have hpow : 2 ^ k ≤ b 0 :=
-    (by simpa only [Nat.mul_one] using Nat.mul_le_mul_left (2 ^ k) h1 : 2 ^ k ≤ 2 ^ k * b k).trans
-      (hind k le_rfl)
-  omega
 
 def column (F : Finset (X × Y)) (y : Y) : Finset X :=
   (F.filter (fun e => e.2 = y)).image Prod.fst
@@ -598,233 +225,7 @@ def column (F : Finset (X × Y)) (y : Y) : Finset X :=
   · intro h
     exact ⟨x, y, ⟨h, rfl⟩, rfl⟩
 
-/-- Form a bounded-degree bipartite graph by retaining the right endpoint set
-of the last matching in a consecutive block. -/
-theorem exists_matching_window_graph {δ : ℕ} {F : Finset (X × Y)} {S : Finset X}
-    (M : Fin δ → MatchingLayer X Y)
-    (hM : ∀ i, (M i).left ⊆ S ∧ (M i).left.Nonempty ∧ (M i).edges ⊆ F)
-    (hnest : ∀ i j, i < j → (M j).left ⊆ (M i).left ∧
-      (M j).right ⊆ (M i).right ∧ Disjoint (M i).edges (M j).edges)
-    (p q : Fin δ) (hpq : p ≤ q) (hsmall : (M p).right.card ≤ 2 * (M q).right.card) :
-    ∃ L : Finset X, ∃ R : Finset Y, ∃ E : Finset (X × Y),
-      L ⊆ S ∧ L.Nonempty ∧ R.Nonempty ∧ E ⊆ F ∧ E ⊆ L ×ˢ R ∧ L.card ≤ 2 * R.card ∧
-      E.card = (q.val + 1 - p.val) * R.card ∧
-      (∀ x, (row E x).card ≤ q.val + 1 - p.val) ∧
-      ∀ y ∈ R, (column E y).card = q.val + 1 - p.val := by
-  classical
-  let L := (M p).left
-  let R := (M q).right
-  let J := Finset.Icc p q
-  let parts (i : Fin δ) := (M i).edges.filter fun e => e.2 ∈ R
-  let E := J.biUnion parts
-  have hJ : J.card = q.val + 1 - p.val := Fin.card_Icc _ _
-  have hleft (i : Fin δ) (hi : i ∈ J) : (M i).left ⊆ L := by
-    rcases lt_or_eq_of_le (mem_Icc.mp hi).1 with h | rfl
-    · exact (hnest _ _ h).1
-    · exact Subset.rfl
-  have hright (i : Fin δ) (hi : i ∈ J) : R ⊆ (M i).right := by
-    rcases lt_or_eq_of_le (mem_Icc.mp hi).2 with h | rfl
-    · exact (hnest _ _ h).2.1
-    · exact Subset.rfl
-  have hR : R.Nonempty := card_pos.mp (by
-    change 0 < (M q).right.card
-    rw [← (M q).card_eq]
-    exact (hM q).2.1.card_pos)
-  have hEF : E ⊆ F := by
-    intro e he
-    obtain ⟨i, _, hi⟩ := mem_biUnion.mp he
-    exact (hM i).2.2 (mem_filter.mp hi).1
-  have hELR : E ⊆ L ×ˢ R := by
-    rintro ⟨x, y⟩ he
-    obtain ⟨i, hI, hi⟩ := mem_biUnion.mp he
-    have h := mem_filter.mp hi
-    exact mem_product.mpr ⟨hleft i hI ((M i).edge_ends h.1).1, h.2⟩
-  have hRows (x : X) : (row E x).card ≤ J.card := by
-    have hE : row E x = J.biUnion (fun i => row (parts i) x) := by
-      ext y
-      simp only [E, mem_row, mem_biUnion]
-    rw [hE]
-    have hsingle (i : Fin δ) (_ : i ∈ J) : (row (parts i) x).card ≤ 1 := by
-      have hsub : row (parts i) x ⊆ row (M i).edges x := by
-        intro y hy
-        exact mem_row.mpr (mem_filter.mp (mem_row.mp hy)).1
-      exact (card_le_card hsub).trans ((M i).row_card_le_one x)
-    simpa only [Nat.mul_one] using card_biUnion_le_card_mul J _ 1 hsingle
-  have hCols (y : Y) (hy : y ∈ R) : (column E y).card = J.card := by
-    have hE : column E y = J.biUnion (fun i => column (parts i) y) := by
-      ext x
-      simp only [E, mem_column, mem_biUnion]
-    have hOne (i : Fin δ) (hi : i ∈ J) : (column (parts i) y).card = 1 := by
-      obtain ⟨x, hx, hUnique⟩ := (M i).existsUnique_right (hright i hi hy)
-      apply card_eq_one.mpr
-      refine ⟨x, ?_⟩
-      ext u
-      constructor
-      · intro hu
-        exact mem_singleton.mpr (hUnique u (mem_filter.mp (mem_column.mp hu)).1)
-      · intro hu
-        have hux := mem_singleton.mp hu
-        subst u
-        exact mem_column.mpr (mem_filter.mpr ⟨hx, hy⟩)
-    have hDis : (J : Set (Fin δ)).PairwiseDisjoint (fun i => column (parts i) y) := by
-      intro i _ j _ hij
-      apply disjoint_left.mpr
-      intro x hx hz
-      have hi := (mem_filter.mp (mem_column.mp hx)).1
-      have hj := (mem_filter.mp (mem_column.mp hz)).1
-      rcases lt_or_gt_of_ne hij with h | h
-      · exact disjoint_left.mp (hnest i j h).2.2 hi hj
-      · exact disjoint_left.mp (hnest j i h).2.2 hj hi
-    rw [hE, card_biUnion hDis]
-    calc
-      (∑ i ∈ J, (column (parts i) y).card) = ∑ _i ∈ J, 1 := sum_congr rfl hOne
-      _ = J.card := by simp
-  have hEdgeCount : E.card = J.card * R.card := by
-    rw [card_eq_sum_card_fiberwise (f := Prod.snd) (s := E) (t := R)
-      (fun e he => (mem_product.mp (hELR he)).2)]
-    calc
-      (∑ y ∈ R, (E.filter (fun e => e.2 = y)).card) = ∑ _y ∈ R, J.card := by
-        apply sum_congr rfl
-        intro y hy
-        rw [← hCols y hy]
-        unfold column
-        symm
-        apply card_image_of_injOn
-        intro e he f hf hef
-        exact Prod.ext hef ((mem_filter.mp he).2.trans (mem_filter.mp hf).2.symm)
-      _ = _ := by simp [Nat.mul_comm]
-  refine ⟨L, R, E, (hM p).1, (hM p).2.1, hR, hEF, hELR, ?_, ?_, ?_, ?_⟩
-  · exact (M p).card_eq.le.trans hsmall
-  · rwa [← hJ]
-  · simpa only [← hJ] using hRows
-  · simpa only [← hJ] using hCols
-
-/-- The number of consecutive matchings kept by the dyadic argument. -/
-def windowWidth (N δ : ℕ) : ℕ :=
-  (δ - 1) / (Nat.log 2 N + 1) + 1
-
-/-- The combinatorial part of regularization. The retained edge set has
-maximum degree at most the block width and average degree at least two thirds
-of the block width. -/
-theorem exists_bounded_degree_block (F : Finset (X × Y)) (S : Finset X) (N δ : ℕ)
-    (hS : S.Nonempty) (hδ : 0 < δ) (hdeg : ∀ x ∈ S, δ ≤ (row F x).card)
-    (hbal : (columns F S).card ≤ S.card) (hN : (columns F S).card ≤ N) :
-    ∃ L : Finset X, ∃ R : Finset Y, ∃ E : Finset (X × Y),
-      L ⊆ S ∧ R ⊆ columns F S ∧ L.Nonempty ∧ R.Nonempty ∧
-      E ⊆ F ∧ E ⊆ L ×ˢ R ∧ L.card ≤ 2 * R.card ∧
-      E.card = windowWidth N δ * R.card ∧
-      (∀ x, (row E x).card ≤ windowWidth N δ) ∧
-      ∀ y ∈ R, (column E y).card = windowWidth N δ := by
-  obtain ⟨M, hM, hnest⟩ := exists_nested_matchings F S δ hS hdeg hbal
-  let k := Nat.log 2 N + 1
-  let s := (δ - 1) / k
-  have hks : k * s < δ := by
-    have h := Nat.div_mul_le_self (δ - 1) k
-    change k * ((δ - 1) / k) < δ
-    rw [Nat.mul_comm]
-    omega
-  have hpow : N < 2 ^ k := Nat.lt_pow_succ_log_self (by decide) N
-  have hR (i : Fin δ) : (M i).right ⊆ columns F S :=
-    (M i).right_subset_columns (hM i).2.2 (hM i).1
-  have hpos (i : Fin δ) : 0 < (M i).right.card := by
-    rw [← (M i).card_eq]
-    exact (hM i).2.1.card_pos
-  obtain ⟨p, q, hq, hRatio⟩ := exists_dyadic_window (fun i => (M i).right.card)
-    hpos (fun i => (card_le_card (hR i)).trans hN) hks hpow
-  have hpq : p ≤ q := by
-    change p.val ≤ q.val
-    rw [hq]
-    exact Nat.le_add_right _ _
-  have hwidth : q.val + 1 - p.val = windowWidth N δ := by
-    change q.val + 1 - p.val = s + 1
-    rw [hq, Nat.add_assoc, Nat.add_sub_cancel_left]
-  -- The explicit witnesses of the matching-window proof are retained
-  -- through its endpoint subset conclusions.
-  obtain ⟨L, R, E, hLS, hLne, hRne, hEF, hELR, hRatio', hCount, hRow, hCol⟩ :=
-    exists_matching_window_graph M hM hnest p q hpq hRatio
-  have hRC : R ⊆ columns F S := by
-    intro y hy
-    have hcol := hCol y hy
-    have hpos : 0 < (column E y).card := by
-      rw [hcol, hwidth]
-      exact Nat.succ_pos _
-    obtain ⟨x, hx⟩ := card_pos.mp hpos
-    have hxy := mem_column.mp hx
-    exact mem_columns.mpr ⟨x, hLS (mem_product.mp (hELR hxy)).1, hEF hxy⟩
-  rw [hwidth] at hCount hRow hCol
-  exact ⟨L, R, E, hLS, hRC, hLne, hRne, hEF, hELR, hRatio', hCount, hRow, hCol⟩
-
-/-- Delete low-degree vertices while preserving density, by taking a
-cardinality-minimal vertex set with the original edge-to-vertex ratio. -/
-theorem exists_min_degree_subset {V : Type*} [DecidableEq V] (A : Finset V)
-    (edges : Finset V → ℝ) (degree : Finset V → V → ℝ) (hA : A.Nonempty)
-    (hZero : edges ∅ = 0)
-    (hErase : ∀ S ⊆ A, ∀ v ∈ S, edges S = edges (S.erase v) + degree S v) :
-    ∃ S ⊆ A, S.Nonempty ∧ edges A / (A.card : ℝ) ≤ edges S / (S.card : ℝ) ∧
-      ∀ v ∈ S, edges A / (A.card : ℝ) ≤ degree S v := by
-  classical
-  let d := edges A / (A.card : ℝ)
-  let family := A.powerset.filter fun S => S.Nonempty ∧ d * (S.card : ℝ) ≤ edges S
-  have hAcard : (0 : ℝ) < A.card := by exact_mod_cast hA.card_pos
-  have hAfam : A ∈ family := mem_filter.mpr
-    ⟨mem_powerset.mpr Subset.rfl, hA, le_of_eq (div_mul_cancel₀ _ hAcard.ne')⟩
-  obtain ⟨S, hS, hmin⟩ := exists_min_image family card ⟨A, hAfam⟩
-  obtain ⟨hSA, hSne, hSd⟩ := mem_filter.mp hS
-  have hsub := mem_powerset.mp hSA
-  have hScard : (0 : ℝ) < S.card := by exact_mod_cast hSne.card_pos
-  refine ⟨S, hsub, hSne, (le_div_iff₀ hScard).mpr hSd, ?_⟩
-  intro v hv
-  let T := S.erase v
-  have hTle : edges T ≤ d * (T.card : ℝ) := by
-    by_cases hT : T.Nonempty
-    · by_contra! hb
-      have hTsub : T ⊆ A := (erase_subset _ _).trans hsub
-      have hTfam : T ∈ family := mem_filter.mpr ⟨mem_powerset.mpr hTsub, hT, hb.le⟩
-      exact (not_le_of_gt (card_erase_lt_of_mem hv)) (hmin T hTfam)
-    · have he : T = ∅ := not_nonempty_iff_eq_empty.mp hT
-      simp [he, hZero]
-  have hc : (S.card : ℝ) = (T.card : ℝ) + 1 := by
-    exact_mod_cast (card_erase_add_one hv).symm
-  have h := hErase S hsub v hv
-  change d ≤ degree S v
-  rw [hc, mul_add, mul_one] at hSd
-  linarith only [h, hSd, hTle]
-
-/-- Convert the dyadic width to the natural logarithm used in DMMS24. -/
-theorem windowWidth_log_bound {N δ : ℕ} (hN : 2 ≤ Real.log N) (hδ : 0 < δ) :
-    (δ : ℝ) / ((5 / 2) * Real.log N) ≤ (windowWidth N δ : ℝ) := by
-  have hNne : N ≠ 0 := by
-    intro he
-    norm_num [he] at hN
-  have hpow : (2 : ℝ) ^ Nat.log 2 N ≤ N := by exact_mod_cast Nat.pow_log_le_self 2 hNne
-  have hln := Real.log_le_log (show (0 : ℝ) < (2 : ℝ) ^ Nat.log 2 N by positivity) hpow
-  rw [Real.log_pow] at hln
-  have hln2 : (1 / 2 : ℝ) ≤ Real.log 2 := by
-    have h := Real.one_sub_inv_le_log_of_pos (show (0 : ℝ) < 2 by norm_num)
-    convert h using 1; norm_num
-  have hNlog : (Nat.log 2 N : ℝ) * (1 / 2) ≤ Real.log N :=
-    (mul_le_mul_of_nonneg_left hln2 (by positivity)).trans hln
-  have hk : ((Nat.log 2 N + 1 : ℕ) : ℝ) ≤ (5 / 2) * Real.log N := by
-    push_cast
-    linarith only [hNlog, hN]
-  let k := Nat.log 2 N + 1
-  have hkpos : 0 < k := Nat.succ_pos _
-  have hDiv : δ - 1 < windowWidth N δ * k := by
-    exact (Nat.div_lt_iff_lt_mul hkpos).mp (Nat.lt_succ_self ((δ - 1) / k))
-  have hNat : δ ≤ k * windowWidth N δ := by
-    rw [Nat.mul_comm]
-    omega
-  have hReal : (δ : ℝ) ≤ ((Nat.log 2 N + 1 : ℕ) : ℝ) * (windowWidth N δ : ℝ) := by
-    exact_mod_cast hNat
-  apply (div_le_iff₀ (show (0 : ℝ) < (5 / 2) * Real.log N by linarith)).mpr
-  calc
-    _ ≤ ((Nat.log 2 N + 1 : ℕ) : ℝ) * (windowWidth N δ : ℝ) := hReal
-    _ ≤ ((5 / 2) * Real.log N) * (windowWidth N δ : ℝ) :=
-      mul_le_mul_of_nonneg_right hk (by positivity)
-    _ = _ := mul_comm _ _
-
 end Erdos642AlmostRegular
-
 
 /- Almost-regular subgraphs of bipartite graphs, using the nested-matching proof. -/
 
@@ -834,275 +235,13 @@ open Finset SimpleGraph Erdos642AlmostRegular Erdos642InducedCounts
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-private def oriented (G : SimpleGraph V) [DecidableRel G.Adj] (L R : Finset V) :
-    Finset (V × V) := (L ×ˢ R).filter (fun p => G.Adj p.1 p.2)
-
-private theorem row_oriented {G : SimpleGraph V} [DecidableRel G.Adj] {L R : Finset V}
-    {x : V} (hx : x ∈ L) : row (oriented G L R) x = G.neighborFinset x ∩ R := by
-  ext y
-  simp [oriented, hx, and_comm]
-
 private def ofOriented (E : Finset (V × V)) : SimpleGraph V :=
   SimpleGraph.fromRel (fun x y => (x, y) ∈ E)
 
 private instance (E : Finset (V × V)) : DecidableRel (ofOriented E).Adj :=
   fun _ _ => inferInstanceAs (Decidable (_ ≠ _ ∧ ((_, _) ∈ E ∨ (_, _) ∈ E)))
 
-omit [Fintype V] [DecidableEq V] in
-private theorem ofOriented_adj {E : Finset (V × V)} {x y : V} :
-    (ofOriented E).Adj x y ↔ x ≠ y ∧ ((x, y) ∈ E ∨ (y, x) ∈ E) := Iff.rfl
-
-omit [Fintype V] [DecidableEq V] in
-private theorem ofOriented_le {E : Finset (V × V)} {G : SimpleGraph V}
-    (h : ∀ p ∈ E, G.Adj p.1 p.2) : ofOriented E ≤ G := by
-  intro x y ha
-  rcases (ofOriented_adj.mp ha).2 with he | he
-  · exact h (x, y) he
-  · exact (h (y, x) he).symm
-
-omit [Fintype V] [DecidableEq V] in
-private theorem ofOriented_isBipartiteWith {E : Finset (V × V)} {L R : Finset V}
-    (hLR : Disjoint L R) (hE : E ⊆ L ×ˢ R) :
-    (ofOriented E).IsBipartiteWith (L : Set V) (R : Set V) := by
-  refine ⟨Finset.disjoint_coe.mpr hLR, ?_⟩
-  intro x y h
-  rcases (ofOriented_adj.mp h).2 with he | he
-  · exact Or.inl (mem_product.mp (hE he))
-  · exact Or.inr ⟨(mem_product.mp (hE he)).2, (mem_product.mp (hE he)).1⟩
-
-private theorem ofOriented_neighbors_left {E : Finset (V × V)} {L R : Finset V}
-    (hLR : Disjoint L R) (hE : E ⊆ L ×ˢ R) {x : V} (hx : x ∈ L) :
-    (ofOriented E).neighborFinset x = row E x := by
-  ext y
-  rw [mem_neighborFinset, mem_row, ofOriented_adj]
-  constructor
-  · rintro ⟨_, he | he⟩
-    · exact he
-    · exact (disjoint_left.mp hLR hx (mem_product.mp (hE he)).2).elim
-  · intro h
-    have hy := (mem_product.mp (hE h)).2
-    exact ⟨fun hxy => disjoint_left.mp hLR hx (hxy.symm ▸ hy), Or.inl h⟩
-
-private theorem ofOriented_neighbors_right {E : Finset (V × V)} {L R : Finset V}
-    (hLR : Disjoint L R) (hE : E ⊆ L ×ˢ R) {y : V} (hy : y ∈ R) :
-    (ofOriented E).neighborFinset y = column E y := by
-  ext x
-  rw [mem_neighborFinset, mem_column, ofOriented_adj]
-  constructor
-  · rintro ⟨_, he | he⟩
-    · exact (disjoint_left.mp hLR (mem_product.mp (hE he)).1 hy).elim
-    · exact he
-  · intro h
-    have hx := (mem_product.mp (hE h)).1
-    exact ⟨fun hyx => disjoint_left.mp hLR hx (hyx ▸ hy), Or.inr h⟩
-
-private theorem ofOriented_internalEdges_card {E : Finset (V × V)} {L R : Finset V}
-    (hLR : Disjoint L R) (hE : E ⊆ L ×ˢ R) :
-    (Erdos642InducedCounts.internalEdges (ofOriented E) (L ∪ R)).card = E.card := by
-  let f (p : V × V) := s(p.1, p.2)
-  have hEq : Erdos642InducedCounts.internalEdges (ofOriented E) (L ∪ R) = E.image f := by
-    ext e
-    induction e using Sym2.inductionOn with
-    | hf x y =>
-      rw [mk_mem_internalEdges, ofOriented_adj]
-      constructor
-      · rintro ⟨⟨_, he | he⟩, _, _⟩
-        · exact mem_image.mpr ⟨(x, y), he, rfl⟩
-        · exact mem_image.mpr ⟨(y, x), he, Sym2.eq_swap⟩
-      · intro h
-        obtain ⟨⟨u, v⟩, huv, he⟩ := mem_image.mp h
-        obtain ⟨hL, hR⟩ := mem_product.mp (hE huv)
-        have hne : u ≠ v := fun he => disjoint_left.mp hLR hL (he.symm ▸ hR)
-        change s(u, v) = s(x, y) at he
-        rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · exact ⟨⟨hne, Or.inl huv⟩, mem_union_left _ hL, mem_union_right _ hR⟩
-        · exact ⟨⟨hne.symm, Or.inr huv⟩, mem_union_right _ hR, mem_union_left _ hL⟩
-  rw [hEq]
-  apply card_image_of_injOn
-  rintro ⟨a, b⟩ hab ⟨x, y⟩ hxy he
-  change s(a, b) = s(x, y) at he
-  rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rfl
-  · exact (disjoint_left.mp hLR (mem_product.mp (hE hab)).1 (mem_product.mp (hE hxy)).2).elim
-
-/-- The density-preserving minimum-degree trim for an induced finite graph. -/
-theorem trim_min_degree (G : SimpleGraph V) [DecidableRel G.Adj] (A : Finset V)
-    (hA : A.Nonempty) :
-    ∃ S ⊆ A, S.Nonempty ∧
-      ((Erdos642InducedCounts.internalEdges G A).card : ℝ) / A.card ≤ ((Erdos642InducedCounts.internalEdges G S).card : ℝ) / S.card ∧
-      ∀ x ∈ S, ((Erdos642InducedCounts.internalEdges G A).card : ℝ) / A.card ≤ degreeWithin G S x := by
-  apply exists_min_degree_subset A (fun S => ((Erdos642InducedCounts.internalEdges G S).card : ℝ))
-    (fun S x => (degreeWithin G S x : ℝ)) hA (by simp)
-  intro S _ x hx
-  exact_mod_cast card_internalEdges_erase G hx
-
-private theorem regular_core_of_parts
-    (G : SimpleGraph V) [DecidableRel G.Adj] (S L R : Finset V) (N δ : ℕ)
-    (hLS : L ⊆ S) (hRS : R ⊆ S) (hLR : Disjoint L R) (hL : L.Nonempty)
-    (hbal : R.card ≤ L.card) (hN : S.card ≤ N) (hδ : 0 < δ)
-    (hNbr : ∀ x ∈ L, G.neighborFinset x ∩ S ⊆ R)
-    (hdeg : ∀ x ∈ S, δ ≤ degreeWithin G S x) :
-    ∃ (K : SimpleGraph V) (_ : DecidableRel K.Adj), ∃ U ⊆ S, U.Nonempty ∧
-      K ≤ G ∧ K.IsBipartite ∧
-      (windowWidth N δ : ℝ) / 3 ≤ ((Erdos642InducedCounts.internalEdges K U).card : ℝ) / U.card ∧
-      (∀ x ∈ U, (windowWidth N δ : ℝ) / 3 ≤ degreeWithin K U x) ∧
-      ∀ x ∈ U, degreeWithin K U x ≤ windowWidth N δ := by
-  classical
-  let F := oriented G L R
-  have hrows (x : V) (hx : x ∈ L) : row F x = G.neighborFinset x ∩ S := by
-    rw [row_oriented hx]
-    apply Subset.antisymm
-    · exact inter_subset_inter Subset.rfl hRS
-    · exact subset_inter inter_subset_left (hNbr x hx)
-  have hcols : columns F L ⊆ R := by
-    intro y hy
-    obtain ⟨x, _, hxy⟩ := mem_columns.mp hy
-    exact (mem_product.mp (mem_filter.mp hxy).1).2
-  obtain ⟨L', R', E, hL', hR', hLne, hRne, hEF, hE, hRatio, hEcard, hxMax, hyReg⟩ :=
-    exists_bounded_degree_block F L N δ hL hδ
-      (fun x hx => by rw [hrows x hx]; exact hdeg x (hLS hx))
-      ((card_le_card hcols).trans hbal) ((card_le_card hcols).trans ((card_le_card hRS).trans hN))
-  have hR'' := hR'.trans hcols
-  have hdisj : Disjoint L' R' := disjoint_of_subset_left hL' (disjoint_of_subset_right hR'' hLR)
-  let K := ofOriented E
-  let U := L' ∪ R'
-  have hUK : U ⊆ S := union_subset (hL'.trans hLS) (hR''.trans hRS)
-  have hU : U.Nonempty := hLne.mono (subset_union_left)
-  have hAvg : (windowWidth N δ : ℝ) / 3 ≤ ((Erdos642InducedCounts.internalEdges K U).card : ℝ) / U.card := by
-    have hcount : (Erdos642InducedCounts.internalEdges K U).card = windowWidth N δ * R'.card :=
-      (ofOriented_internalEdges_card hdisj hE).trans hEcard
-    have hsize : U.card ≤ 3 * R'.card := by
-      change (L' ∪ R').card ≤ _
-      rw [card_union_of_disjoint hdisj]
-      omega
-    have hsizeR : (U.card : ℝ) ≤ 3 * (R'.card : ℝ) := by exact_mod_cast hsize
-    have hUpos : (0 : ℝ) < U.card := by exact_mod_cast hU.card_pos
-    apply (le_div_iff₀ hUpos).mpr
-    rw [hcount, Nat.cast_mul]
-    calc
-      _ ≤ (windowWidth N δ : ℝ) / 3 * (3 * (R'.card : ℝ)) :=
-        mul_le_mul_of_nonneg_left hsizeR (by positivity)
-      _ = _ := by ring
-  have hK : K ≤ G := ofOriented_le (fun e he => (mem_filter.mp (hEF he)).2)
-  have hKbp : K.IsBipartite := (ofOriented_isBipartiteWith hdisj hE).isBipartite
-  obtain ⟨W, hWU, hW, hDense, hMin⟩ := trim_min_degree K U hU
-  refine ⟨K, inferInstance, W, hWU.trans hUK, hW, hK, hKbp, hAvg.trans hDense,
-    fun x hx => hAvg.trans (hMin x hx), ?_⟩
-  intro x hx
-  have hxU : x ∈ L' ∪ R' := hWU hx
-  refine (degree_within_le K W x).trans ?_
-  rw [← card_neighborFinset_eq_degree]
-  rcases mem_union.mp hxU with hxL | hxR
-  · change ((ofOriented E).neighborFinset x).card ≤ _
-    rw [ofOriented_neighbors_left hdisj hE hxL]
-    exact hxMax x
-  · change ((ofOriented E).neighborFinset x).card ≤ _
-    rw [ofOriented_neighbors_right hdisj hE hxR, hyReg x hxR]
-
-/-- An initially bipartite graph with minimum degree at least δ on S
-has an almost-regular subgraph obtained from a block of nested matchings. -/
-theorem regular_core_of_bipartite_min_degree
-    (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) (N δ : ℕ)
-    (hbip : G.IsBipartite) (hS : S.Nonempty) (hN : S.card ≤ N) (hδ : 0 < δ)
-    (hdeg : ∀ x ∈ S, δ ≤ degreeWithin G S x) :
-    ∃ (K : SimpleGraph V) (_ : DecidableRel K.Adj), ∃ U ⊆ S, U.Nonempty ∧
-      K ≤ G ∧ K.IsBipartite ∧
-      (windowWidth N δ : ℝ) / 3 ≤ ((Erdos642InducedCounts.internalEdges K U).card : ℝ) / U.card ∧
-      (∀ x ∈ U, (windowWidth N δ : ℝ) / 3 ≤ degreeWithin K U x) ∧
-      ∀ x ∈ U, degreeWithin K U x ≤ windowWidth N δ := by
-  classical
-  obtain ⟨A, B, hab⟩ := hbip.exists_isBipartiteWith
-  let L := S.filter fun x => x ∈ A
-  let R := S.filter fun x => x ∈ B
-  have hLS : L ⊆ S := filter_subset _ _
-  have hRS : R ⊆ S := filter_subset _ _
-  have hLR : Disjoint L R := disjoint_left.mpr fun _ hL hR =>
-    Set.disjoint_left.mp hab.disjoint (mem_filter.mp hL).2 (mem_filter.mp hR).2
-  have hNbL (x : V) (hx : x ∈ L) : G.neighborFinset x ∩ S ⊆ R := by
-    intro y hy
-    obtain ⟨hxy, hyS⟩ := mem_inter.mp hy
-    exact mem_filter.mpr ⟨hyS, hab.mem_of_mem_adj (mem_filter.mp hx).2 ((mem_neighborFinset _ _ _).mp hxy)⟩
-  have hNbR (x : V) (hx : x ∈ R) : G.neighborFinset x ∩ S ⊆ L := by
-    intro y hy
-    obtain ⟨hxy, hyS⟩ := mem_inter.mp hy
-    exact mem_filter.mpr ⟨hyS, hab.symm.mem_of_mem_adj (mem_filter.mp hx).2 ((mem_neighborFinset _ _ _).mp hxy)⟩
-  have hsome : L.Nonempty ∨ R.Nonempty := by
-    obtain ⟨x, hx⟩ := hS
-    have hxp : 0 < (G.neighborFinset x ∩ S).card := hδ.trans_le (hdeg x hx)
-    obtain ⟨y, hy⟩ := card_pos.mp hxp
-    have hxy := (mem_neighborFinset G x y).mp (mem_inter.mp hy).1
-    rcases hab.mem_of_adj hxy with hl | hr
-    · exact Or.inl ⟨x, mem_filter.mpr ⟨hx, hl.1⟩⟩
-    · exact Or.inr ⟨x, mem_filter.mpr ⟨hx, hr.1⟩⟩
-  by_cases hbal : R.card ≤ L.card
-  · have hL : L.Nonempty := hsome.elim id (fun h => card_pos.mp (h.card_pos.trans_le hbal))
-    exact regular_core_of_parts G S L R N δ hLS hRS hLR hL hbal hN hδ hNbL hdeg
-  · have hbal' : L.card ≤ R.card := Nat.le_of_lt (Nat.lt_of_not_ge hbal)
-    have hR : R.Nonempty := hsome.elim (fun h => card_pos.mp (h.card_pos.trans_le hbal')) id
-    exact regular_core_of_parts G S R L N δ hRS hLS hLR.symm hR hbal' hN hδ hNbR hdeg
-
-/-- A bipartite input has a nonempty 3-almost-regular subgraph, with degree loss
-less than the bound used for the ambient graph in DMMS24. -/
-theorem exists_almost_regular_bipartite
-    (G : SimpleGraph V) [DecidableRel G.Adj] {N : ℕ}
-    (hN : 2 ≤ Real.log N) (hV : Fintype.card V ≤ N) (hbip : G.IsBipartite)
-    (hEdge : 0 < G.edgeFinset.card) :
-    ∃ (U : Finset V) (K : SimpleGraph V), U.Nonempty ∧ K ≤ G ∧
-      let H := K.induce (U : Set V)
-      (2 * (G.edgeSet.ncard : ℝ) / Fintype.card V) / (10 * Real.log N) ≤
-        2 * (H.edgeSet.ncard : ℝ) / U.card ∧
-      ∀ v w : U, (H.neighborSet v).ncard ≤ 3 * (H.neighborSet w).ncard := by
-  classical
-  have hA : (univ : Finset V).Nonempty := by
-    obtain ⟨e, _⟩ := card_pos.mp hEdge
-    induction e using Sym2.inductionOn with
-    | hf x y => exact ⟨x, mem_univ _⟩
-  have hFull : Erdos642InducedCounts.internalEdges G (univ : Finset V) = G.edgeFinset := by
-    simp [Erdos642InducedCounts.internalEdges, Finset.sym2_univ]
-  let a : ℝ := (G.edgeFinset.card : ℝ) / Fintype.card V
-  let δ : ℕ := ⌈a⌉₊
-  have ha : 0 < a := by
-    apply div_pos
-    · exact_mod_cast hEdge
-    · exact_mod_cast (show 0 < Fintype.card V by simpa using hA.card_pos)
-  have hδ : 0 < δ := Nat.ceil_pos.mpr ha
-  obtain ⟨S, hSsub, hS, _, hm⟩ := trim_min_degree G (univ : Finset V) hA
-  have hMin (x : V) (hx : x ∈ S) : δ ≤ degreeWithin G S x :=
-    Nat.ceil_le.mpr (by simpa only [a, hFull, card_univ] using hm x hx)
-  have hSn : S.card ≤ N := (card_le_card hSsub).trans (by simpa using hV)
-  obtain ⟨K, decK, T, _, hT, hKG, _, hRatio, hLow, hHigh⟩ :=
-    regular_core_of_bipartite_min_degree G S N δ hbip hS hSn hδ hMin
-  let _ : DecidableRel K.Adj := decK
-  have hL : 0 < Real.log N := by linarith only [hN]
-  have haWidth : a / ((5 / 2) * Real.log N) ≤ (windowWidth N δ : ℝ) :=
-    (div_le_div_of_nonneg_right (Nat.le_ceil a) (by positivity)).trans (windowWidth_log_bound hN hδ)
-  refine ⟨T, K, hT, hKG, ?_, ?_⟩
-  · rw [Set.ncard_eq_toFinset_card', Set.ncard_eq_toFinset_card']
-    change (2 * (G.edgeFinset.card : ℝ) / Fintype.card V) / (10 * Real.log N) ≤
-      2 * (((K.induce (T : Set V)).edgeFinset).card : ℝ) / T.card
-    rw [card_induced_edges]
-    have heq : (2 * (G.edgeFinset.card : ℝ) / Fintype.card V) / (10 * Real.log N) =
-        (a / ((5 / 2) * Real.log N)) / 2 := by
-      dsimp only [a]
-      field_simp
-      ring
-    rw [heq]
-    have hwidth0 : (0 : ℝ) ≤ windowWidth N δ := Nat.cast_nonneg _
-    rw [mul_div_assoc]
-    linarith only [haWidth, hRatio, hwidth0]
-  · intro v w
-    rw [Set.ncard_eq_toFinset_card', Set.ncard_eq_toFinset_card']
-    change ((K.induce (T : Set V)).neighborFinset v).card ≤
-      3 * ((K.induce (T : Set V)).neighborFinset w).card
-    rw [card_neighborFinset_eq_degree, card_neighborFinset_eq_degree, degree_induced, degree_induced]
-    have hv : (degreeWithin K T v.1 : ℝ) ≤ (windowWidth N δ : ℝ) :=
-      by exact_mod_cast hHigh v.1 v.2
-    have hw := hLow w.1 w.2
-    exact_mod_cast (show (degreeWithin K T v.1 : ℝ) ≤ 3 * (degreeWithin K T w.1 : ℝ) by
-      linarith only [hv, hw])
-
 end Erdos642Regularization
-
 
 /- Expansion and near-regularity after the induced cleaning step. -/
 
@@ -1113,61 +252,7 @@ open scoped BigOperators
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-private theorem internal_edges_univ : Erdos642InducedCounts.internalEdges G (univ : Finset V) = G.edgeFinset := by
-  simp [Erdos642InducedCounts.internalEdges, Finset.sym2_univ]
-
-omit [DecidableEq V] in
-private theorem degree_le_six_average [Nonempty V]
-    (hReg : ∀ v w : V, G.degree v ≤ 6 * G.degree w) (v : V) :
-    (G.degree v : ℝ) ≤ 6 * (2 * (G.edgeFinset.card : ℝ) / (Fintype.card V : ℝ)) := by
-  have hpos : (0 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos
-  rw [← mul_div_assoc]
-  apply (le_div_iff₀ hpos).mpr
-  have hSum : (∑ w : V, (G.degree w : ℝ)) = 2 * (G.edgeFinset.card : ℝ) := by
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
-  calc
-    _ = ∑ _w : V, (G.degree v : ℝ) := by simp [mul_comm]
-    _ ≤ ∑ w : V, 6 * (G.degree w : ℝ) := by
-      exact Finset.sum_le_sum fun w _ => by exact_mod_cast hReg v w
-    _ = 6 * (2 * (G.edgeFinset.card : ℝ)) := by rw [← Finset.mul_sum,hSum]
-
-/-- The induced cleaning step preserves half the average degree and improves
-the absolute bound on the degree ratio to 24. -/
-theorem regular_graph_has_expanding_slice [Nonempty V]
-    {N : ℕ} (hN : 1 ≤ Real.log N) (hV : Fintype.card V ≤ N)
-    (hEdge : 0 < G.edgeFinset.card)
-    (hReg : ∀ v w : V, G.degree v ≤ 6 * G.degree w) :
-    ∃ S : Finset V, S.Nonempty ∧
-      let avg := 2 * ((Erdos642InducedCounts.internalEdges G S).card : ℝ) / (S.card : ℝ)
-      (2 * (G.edgeFinset.card : ℝ) / (Fintype.card V : ℝ)) / 2 ≤ avg ∧
-      (∀ v ∈ S, ∀ w ∈ S, degreeWithin G S v ≤ 24 * degreeWithin G S w) ∧
-      ∀ U ⊆ S, 2 * U.card ≤ S.card →
-        (1 / (10 * Real.log N)) * avg * (U.card : ℝ) ≤ (cutEdges G S U).card := by
-  classical
-  obtain ⟨S,hSU,hS,hAvg,hDegree,hCut⟩ :=
-    Erdos642DensityIncrement.exists_expanding_subset (univ : Finset V)
-      (fun S => ((Erdos642InducedCounts.internalEdges G S).card : ℝ))
-      (fun S v => (degreeWithin G S v : ℝ))
-      (fun S U => ((cutEdges G S U).card : ℝ)) hN
-      (by simpa only [card_univ] using hV) univ_nonempty
-      (by rw [internal_edges_univ]; exact_mod_cast hEdge)
-      (by intro v; rw [internal_edges_singleton,card_empty,Nat.cast_zero])
-      (by intro S _ v hv; exact_mod_cast card_internalEdges_erase G hv)
-      (by intro S _ U hUS; exact_mod_cast card_internalEdges_split G hUS)
-      (by intro S _; rw [cut_edges_empty,card_empty,Nat.cast_zero])
-  simp only [internal_edges_univ,card_univ] at hAvg
-  refine ⟨S,hS,hAvg,?_,hCut⟩
-  intro v hv w hw
-  have hV₀ := degree_le_six_average G hReg v
-  have hV₁ : (degreeWithin G S v : ℝ) ≤ G.degree v := by exact_mod_cast degree_within_le G S v
-  have hW := hDegree w hw
-  have hRatio : (degreeWithin G S v : ℝ) ≤ 24 * (degreeWithin G S w : ℝ) := by
-    linarith only [hV₀,hV₁,hW,hAvg]
-  exact_mod_cast hRatio
-
 end Erdos642ExpandingSlice
-
-
 
 /- Relabeling a finite induced slice preserves the quantities in the expansion lemma. -/
 
@@ -1178,105 +263,7 @@ open Finset SimpleGraph Erdos642InducedCounts
 variable {V : Type*} [Fintype V] [DecidableEq V]
   (G : SimpleGraph V) [DecidableRel G.Adj]
 
-private theorem cut_ncard_eq {W : Type*} {S : Finset V} (e : W ≃ S) (T : Finset W) :
-    let H := (G.induce (S : Set V)).comap e
-    let p : W ↪ V := e.toEmbedding.trans (Function.Embedding.subtype _)
-    {a ∈ H.edgeSet | ∃ u v : W, u ∈ T ∧ v ∉ T ∧ a = s(u,v)}.ncard =
-      (cutEdges G S (T.map p)).card := by
-  classical
-  let H := (G.induce (S : Set V)).comap e
-  let p : W ↪ V := e.toEmbedding.trans (Function.Embedding.subtype _)
-  let B : Set (Sym2 W) := {a ∈ H.edgeSet | ∃ u v : W, u ∈ T ∧ v ∉ T ∧ a = s(u,v)}
-  change B.ncard = (cutEdges G S (T.map p)).card
-  have hmem (x : W) : p x ∈ S := (e x).property
-  have hmap (x : W) : p x ∈ T.map p ↔ x ∈ T := Finset.mem_map' p
-  have himage : Sym2.map p '' B = (cutEdges G S (T.map p) : Set (Sym2 V)) := by
-    ext a
-    constructor
-    · rintro ⟨b, ⟨hb, u, v, hu, hv, rfl⟩, rfl⟩
-      rw [Sym2.map_mk]
-      exact (mk_mem_cutEdges G).mpr
-        ⟨show H.Adj u v from hb, hmem u, hmem v, Or.inl ⟨(hmap _).mpr hu, (hmap _).not.mpr hv⟩⟩
-    · intro ha
-      induction a using Sym2.inductionOn with
-      | hf x y =>
-        obtain ⟨hadj, hx, hy, hcut⟩ := (mk_mem_cutEdges G).mp ha
-        let u := e.symm ⟨x, hx⟩
-        let v := e.symm ⟨y, hy⟩
-        have hux : p u = x := by simp [p, u]
-        have hvy : p v = y := by simp [p, v]
-        have huv : H.Adj u v := by
-          change G.Adj (p u) (p v)
-          simpa only [hux, hvy] using hadj
-        rcases hcut with ⟨hxT, hyT⟩ | ⟨hyT, hxT⟩
-        · have hu : u ∈ T := (hmap u).mp (hux ▸ hxT)
-          have hv : v ∉ T := (hmap v).not.mp (hvy ▸ hyT)
-          refine ⟨s(u,v), ⟨(show s(u,v) ∈ H.edgeSet from huv), u, v, hu, hv, rfl⟩, ?_⟩
-          rw [Sym2.map_mk, hux, hvy]
-        · have hv : v ∈ T := (hmap v).mp (hvy ▸ hyT)
-          have hu : u ∉ T := (hmap u).not.mp (hux ▸ hxT)
-          refine ⟨s(v,u), ⟨(show s(v,u) ∈ H.edgeSet from huv.symm), v, u, hv, hu, rfl⟩, ?_⟩
-          rw [Sym2.map_mk, hux, hvy, Sym2.eq_swap]
-  rw [← Set.ncard_image_of_injective B (Sym2.map.injective p.injective), himage,
-    Set.ncard_coe_finset]
-
-/-- Transfer a slice to the exact finite vertex type and preserve its lower average bound. -/
-theorem transport_expanding_slice
-    {n : ℕ} {K : SimpleGraph (Fin n)} (φ : G →g K) (hφ : Function.Injective φ)
-    (hBip : G.IsBipartite) {S : Finset V} (hS : S.Nonempty) {A : ℝ}
-    (hAvg : A ≤ 2 * ((Erdos642InducedCounts.internalEdges G S).card : ℝ) / (S.card : ℝ))
-    (hReg : ∀ v ∈ S, ∀ w ∈ S, degreeWithin G S v ≤ 24 * degreeWithin G S w)
-    (hCut : ∀ U ⊆ S, 2 * U.card ≤ S.card →
-      (1 / (10 * Real.log n)) * (2 * ((Erdos642InducedCounts.internalEdges G S).card : ℝ) / (S.card : ℝ)) *
-        (U.card : ℝ) ≤ (cutEdges G S U).card) :
-    ∃ m : ℕ, 0 < m ∧ m ≤ n ∧ ∃ H : SimpleGraph (Fin m), ∃ f : H →g K,
-      Function.Injective f ∧ H.IsBipartite ∧
-      (∀ u v : Fin m, (H.neighborSet u).ncard ≤ 100 * (H.neighborSet v).ncard) ∧
-      A ≤ 2 * (H.edgeSet.ncard : ℝ) / m ∧
-      (∀ T : Finset (Fin m), 2 * T.card ≤ m →
-        (1 / (10 * Real.log n)) * (2 * (H.edgeSet.ncard : ℝ) / m) * T.card ≤
-          ({a ∈ H.edgeSet | ∃ u v : Fin m, u ∈ T ∧ v ∉ T ∧ a = s(u,v)}.ncard : ℝ)) := by
-  classical
-  let e : Fin S.card ≃ S := S.equivFin.symm
-  let p : Fin S.card ↪ V := e.toEmbedding.trans (Function.Embedding.subtype _)
-  let J := G.induce (S : Set V)
-  let H := J.comap e
-  let iso : H ≃g J := Iso.comap e J
-  let i : H →g G := ⟨p, fun h => h⟩
-  have hi : Function.Injective i := p.injective
-  let f := φ.comp i
-  have hf : Function.Injective f := hφ.comp hi
-  have hCard : S.card ≤ n := by
-    simpa only [Fintype.card_fin] using Fintype.card_le_of_injective f hf
-  have hEdges : H.edgeSet.ncard = (Erdos642InducedCounts.internalEdges G S).card := by
-    rw [Set.ncard_eq_toFinset_card']
-    exact iso.card_edgeFinset_eq.trans (card_induced_edges G S)
-  have hDeg (v : Fin S.card) : (H.neighborSet v).ncard = degreeWithin G S (p v) := by
-    rw [Set.ncard_eq_toFinset_card']
-    change (H.neighborFinset v).card = _
-    rw [card_neighborFinset_eq_degree, ← iso.degree_eq v]
-    exact degree_induced G S (e v)
-  refine ⟨S.card, hS.card_pos, hCard, H, f, hf, hBip.of_hom i, ?_, ?_, ?_⟩
-  · intro u v
-    rw [hDeg u, hDeg v]
-    exact (hReg (p u) (e u).property (p v) (e v).property).trans (by omega)
-  · simpa only [hEdges] using hAvg
-  · intro T hT
-    let U := T.map p
-    have hUS : U ⊆ S := by
-      intro x hx
-      obtain ⟨v, _, rfl⟩ := mem_map.mp hx
-      exact (e v).property
-    have hU : U.card = T.card := card_map _
-    have hBoundary := cut_ncard_eq G e T
-    change {a ∈ H.edgeSet | ∃ u v : Fin S.card, u ∈ T ∧ v ∉ T ∧ a = s(u,v)}.ncard =
-      (cutEdges G S U).card at hBoundary
-    rw [hEdges, hBoundary]
-    simpa only [hU] using hCut U hUS (by simpa only [hU] using hT)
-
 end Erdos642SliceTransport
-
-
 
 /- A bipartite spanning subgraph retaining at least half the edges. -/
 
@@ -1305,210 +292,18 @@ instance (G : SimpleGraph V) [DecidableRel G.Adj] (χ : V → Bool) :
     DecidableRel (cutGraph G χ).Adj :=
   fun _ _ => decidable_of_iff _ (cut_graph_adj G χ).symm
 
-private def toggle (a : V) (χ : V → Bool) (b : V) : Bool :=
-  if b = a then !χ b else χ b
-
-omit [Fintype V] in
-private theorem toggle_involutive (a : V) : Function.Involutive (toggle a) := by
-  intro χ
-  funext b
-  by_cases hb : b = a <;> simp [toggle,hb]
-
-private theorem not_ne_iff_eq (x y : Bool) : ((!x) ≠ y) ↔ x = y := by
-  cases x <;> cases y <;> decide
-
-private theorem edge_half_colorings (G : SimpleGraph V) [DecidableRel G.Adj]
-    {e : Sym2 V} (he : e ∈ G.edgeFinset) :
-    2 * (((univ : Finset (V → Bool)).filter fun χ => e ∈ (cutGraph G χ).edgeFinset).card) =
-      Fintype.card (V → Bool) := by
-  classical
-  induction e using Sym2.inductionOn with
-  | hf a b =>
-    have hAdj : G.Adj a b := (mem_edgeSet _).mp (mem_edgeFinset.mp he)
-    have hab : a ≠ b := G.ne_of_adj hAdj
-    have hMem (χ : V → Bool) : s(a,b) ∈ (cutGraph G χ).edgeFinset ↔ χ a ≠ χ b := by
-      rw [mem_edgeFinset,mem_edgeSet,cut_graph_adj]
-      exact and_iff_right hAdj
-    let U := (univ : Finset (V → Bool))
-    let C := U.filter (fun χ => s(a,b) ∈ (cutGraph G χ).edgeFinset)
-    let D := U.filter (fun χ => s(a,b) ∉ (cutGraph G χ).edgeFinset)
-    have hToggle (χ : V → Bool) :
-        s(a,b) ∈ (cutGraph G (toggle a χ)).edgeFinset ↔ s(a,b) ∉ (cutGraph G χ).edgeFinset := by
-      simp only [hMem,toggle,if_true,if_neg hab.symm,not_ne_iff_eq,not_ne_iff]
-    have hEq : C.card = D.card := by
-      apply Finset.card_nbij' (toggle a) (toggle a)
-      · intro χ hχ
-        have hm := (mem_filter.mp hχ).2
-        exact mem_filter.mpr ⟨mem_univ _,fun h => ((hToggle χ).mp h) hm⟩
-      · intro χ hχ
-        have hm := (mem_filter.mp hχ).2
-        exact mem_filter.mpr ⟨mem_univ _,(hToggle χ).mpr hm⟩
-      · intro χ _
-        exact toggle_involutive a χ
-      · intro χ _
-        exact toggle_involutive a χ
-    have hCD : C.card + D.card = U.card := Finset.card_filter_add_card_filter_not _
-    rw [← hEq,card_univ] at hCD
-    change 2 * C.card = _
-    omega
-
-theorem exists_half_edge_bipartite (G : SimpleGraph V) [DecidableRel G.Adj] :
-    ∃ H : SimpleGraph V, H ≤ G ∧ H.IsBipartite ∧ G.edgeSet.ncard ≤ 2 * H.edgeSet.ncard := by
-  classical
-  let U := (univ : Finset (V → Bool))
-  let E := G.edgeFinset
-  let C (χ : V → Bool) := (cutGraph G χ).edgeFinset
-  have hC (χ : V → Bool) : C χ ⊆ E :=
-    edgeFinset_mono (show cutGraph G χ ≤ G from inf_le_left)
-  have hSum : (∑ χ ∈ U, 2 * (C χ).card) = U.card * E.card := by
-    calc
-      _ = ∑ χ ∈ U, ∑ e ∈ E, 2 * (if e ∈ C χ then 1 else 0) := by
-        apply Finset.sum_congr rfl
-        intro χ _
-        have hCE : E.filter (fun e => e ∈ C χ) = C χ := by
-          ext e
-          simp only [mem_filter]
-          exact and_iff_right_of_imp (fun h => hC χ h)
-        rw [← Finset.mul_sum,← Finset.card_filter,hCE]
-      _ = ∑ e ∈ E, ∑ χ ∈ U, 2 * (if e ∈ C χ then 1 else 0) := Finset.sum_comm
-      _ = ∑ e ∈ E, U.card := by
-        apply Finset.sum_congr rfl
-        intro e he
-        rw [← Finset.mul_sum,← Finset.card_filter,card_univ]
-        exact edge_half_colorings G he
-      _ = _ := by simp [Nat.mul_comm]
-  have hExists : ∃ χ, E.card ≤ 2 * (C χ).card := by
-    by_contra! h
-    have hlt := Finset.sum_lt_sum_of_nonempty (s := U)
-      (show U.Nonempty from ⟨fun _ => false,mem_univ _⟩) (fun χ _ => h χ)
-    have : (∑ χ ∈ U, E.card) = U.card * E.card := by simp
-    rw [this,hSum] at hlt
-    exact (lt_irrefl _) hlt
-  obtain ⟨χ,hχ⟩ := hExists
-  refine ⟨cutGraph G χ,inf_le_left,?_,?_⟩
-  · let e : Bool ≃ Fin 2 := Fintype.equivFinOfCardEq (by decide)
-    exact ⟨Coloring.mk (fun v => e (χ v))
-      (fun {_ _} h he => ((cut_graph_adj G χ).mp h).2 (e.injective he))⟩
-  · rw [Set.ncard_eq_toFinset_card', Set.ncard_eq_toFinset_card']
-    exact hχ
-
 end Erdos642BipartiteCut
-
 
 namespace Erdos642ExpanderGoal
 
-abbrev H1 : Prop := OMA.R_Erdos642_erdos_642_variants_upper_bound_n_log_pow_eight_R1.H1
-
 end Erdos642ExpanderGoal
-
 
 namespace Erdos642ExpansionH1
 
 open Filter Finset SimpleGraph
 open Erdos642BipartiteCut Erdos642ExpandingSlice Erdos642SliceTransport
 
-/-- The regularization input supplies a dense induced slice of a bipartite subgraph. -/
-def Regularization : Prop :=
-  ∀ n : ℕ, 2 ≤ Real.log n → ∀ B : SimpleGraph (Fin n), B.IsBipartite →
-    Real.log n ^ 2 / 2 ≤ 2 * (B.edgeSet.ncard : ℝ) / n →
-    ∃ (U : Finset (Fin n)) (K : SimpleGraph (Fin n)), U.Nonempty ∧ K ≤ B ∧
-      let H := K.induce (U : Set (Fin n))
-      (2 * (B.edgeSet.ncard : ℝ) / n) / (100 * Real.log n) ≤
-        2 * (H.edgeSet.ncard : ℝ) / U.card ∧
-      ∀ v w : U, (H.neighborSet v).ncard ≤ 6 * (H.neighborSet w).ncard
-
-/-- The bipartite cut, logarithmic cleaning, and transport assemble the exact
-extraction statement once the almost-regular subgraph theorem is provided. -/
-theorem h1_of_regularization (hReg : Regularization) : Erdos642ExpanderGoal.H1 := by
-  have hLarge : ∀ᶠ n : ℕ in atTop, (2 : ℝ) ≤ Real.log n :=
-    (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually (eventually_ge_atTop 2)
-  filter_upwards [hLarge,eventually_ge_atTop (1 : ℕ)] with n hN hn
-  intro G hG
-  classical
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have hLog : 0 < Real.log n := by linarith only [hN]
-  let avg (H : SimpleGraph (Fin n)) : ℝ := 2 * (H.edgeSet.ncard : ℝ) / n
-  have hGpos : 0 < avg G := by
-    have h := sq_pos_of_pos hLog
-    exact h.trans_le hG
-  obtain ⟨B,hBG,hB,hBCount⟩ := exists_half_edge_bipartite G
-  have hHalf : avg G / 2 ≤ avg B := by
-    have h : (G.edgeSet.ncard : ℝ) ≤ 2 * (B.edgeSet.ncard : ℝ) := by exact_mod_cast hBCount
-    have h' := div_le_div_of_nonneg_right h hnR.le
-    calc
-      avg G / 2 = (G.edgeSet.ncard : ℝ) / n := by dsimp only [avg]; ring
-      _ ≤ avg B := h'
-  have hBasis : Real.log n ^ 2 / 2 ≤ avg B := (div_le_div_of_nonneg_right hG (by norm_num)).trans hHalf
-  obtain ⟨U,K,hU,hKB,hDensity,hRatio⟩ := hReg n hN B hB hBasis
-  let J : SimpleGraph U := K.induce (U : Set (Fin n))
-  let j : J →g B := ⟨Subtype.val, fun h => hKB h⟩
-  let φ : J →g G := (Hom.ofLE hBG).comp j
-  have hφ : Function.Injective φ := Subtype.val_injective
-  have hJB : J.IsBipartite := hB.of_hom j
-  let _ : Nonempty U := ⟨⟨hU.choose,hU.choose_spec⟩⟩
-  have hJCard : Fintype.card U ≤ n := by
-    simpa only [Fintype.card_coe, Fintype.card_fin] using U.card_le_univ
-  have hJEdges : J.edgeSet.ncard = J.edgeFinset.card := by
-    rw [← Set.ncard_coe_finset,coe_edgeFinset]
-  change avg B / (100 * Real.log n) ≤ 2 * (J.edgeSet.ncard : ℝ) / U.card at hDensity
-  rw [hJEdges] at hDensity
-  have hJPos : 0 < J.edgeFinset.card := by
-    have hd : 0 < (avg B) / (100 * Real.log n) :=
-      div_pos ((show 0 < avg G / 2 by positivity).trans_le hHalf) (by positivity)
-    have h := hd.trans_le hDensity
-    have hU' : (0 : ℝ) < U.card := by exact_mod_cast hU.card_pos
-    have hp := (lt_div_iff₀ hU').mp h
-    have hp' : (0 : ℝ) < J.edgeFinset.card := by linarith only [hp]
-    exact_mod_cast hp'
-  have hJR (v w : U) : J.degree v ≤ 6 * J.degree w := by
-    have h := hRatio v w
-    rw [Set.ncard_eq_toFinset_card',Set.ncard_eq_toFinset_card'] at h
-    exact h
-  obtain ⟨S,hS,hAvgS,hR,hCut⟩ := regular_graph_has_expanding_slice J
-    (by linarith only [hN]) hJCard hJPos hJR
-  have hAvg : avg G / (600 * Real.log n) ≤
-      2 * ((Erdos642InducedCounts.internalEdges J S).card : ℝ) / (S.card : ℝ) := by
-    have hd : (avg B) / (100 * Real.log n) ≤ 2 * (J.edgeFinset.card : ℝ) / (Fintype.card U : ℝ) := by
-      simpa only [Fintype.card_coe] using hDensity
-    calc
-      _ ≤ avg G / (400 * Real.log n) :=
-        div_le_div_of_nonneg_left hGpos.le (by positivity) (by linarith only [hLog])
-      _ = ((avg G / 2) / (100 * Real.log n)) / 2 := by ring
-      _ ≤ ((avg B) / (100 * Real.log n)) / 2 :=
-        div_le_div_of_nonneg_right (div_le_div_of_nonneg_right hHalf (by positivity)) (by norm_num)
-      _ ≤ (2 * (J.edgeFinset.card : ℝ) / (Fintype.card U : ℝ)) / 2 :=
-        div_le_div_of_nonneg_right hd (by norm_num)
-      _ ≤ _ := hAvgS
-  exact transport_expanding_slice J φ hφ hJB hS hAvg hR hCut
-
-theorem regularization : Regularization := by
-  intro n hN B hB hInput
-  classical
-  have hL : 0 < Real.log n := by linarith only [hN]
-  have hAvg : 0 < 2 * (B.edgeSet.ncard : ℝ) / n := by
-    exact (show 0 < Real.log n ^ 2 / 2 by positivity).trans_le hInput
-  have hCard : B.edgeSet.ncard = B.edgeFinset.card := by
-    rw [← Set.ncard_coe_finset,coe_edgeFinset]
-  rw [hCard] at hAvg
-  have hEdges : 0 < B.edgeFinset.card := by
-    by_contra! h
-    have hz : B.edgeFinset.card = 0 := Nat.eq_zero_of_le_zero h
-    simp [hz] at hAvg
-  obtain ⟨U,K,hU,hKB,hDensity,hDegrees⟩ :=
-    Erdos642Regularization.exists_almost_regular_bipartite B hN
-      (by simp) hB hEdges
-  have hBound : (2 * (B.edgeSet.ncard : ℝ) / n) / (100 * Real.log n) ≤
-      (2 * (B.edgeSet.ncard : ℝ) / n) / (10 * Real.log n) :=
-    div_le_div_of_nonneg_left (by positivity) (by positivity) (by linarith only [hL])
-  refine ⟨U,K,hU,hKB,hBound.trans (by simpa only [Fintype.card_fin] using hDensity),?_⟩
-  intro v w
-  exact (hDegrees v w).trans (by omega)
-
 end Erdos642ExpansionH1
-
-
-theorem Erdos642ExpansionH1.proved_h1 : OMA.R_Erdos642_erdos_642_variants_upper_bound_n_log_pow_eight_R1.H1 :=
-  Erdos642ExpansionH1.h1_of_regularization Erdos642ExpansionH1.regularization
 
 end Erdos642ExtractionFile
 
@@ -1766,20 +561,6 @@ theorem eventMass_union_le {I : Type*} {K : ℕ → α → α → ℝ} {N : ℕ}
       exact sum_nonneg (fun i _ => by unfold f; split <;> positivity)
   exact (future_mono hK hp n t htn x).trans_eq (future_finset_sum K J f n t x)
 
-/-- Evaluation over consecutive time blocks is iterated conditioning. -/
-theorem future_split (K : ℕ → α → α → ℝ) (f : α → ℝ) (m n : ℕ) :
-    ∀ t : ℕ, ∀ x : α, future K f (m + n) t x =
-      future K (fun y => future K f n (t + m) y) m t x := by
-  induction m with
-  | zero => intro t x; simp
-  | succ m ih =>
-    intro t x
-    rw [Nat.succ_add, future_succ, future_succ]
-    apply sum_congr rfl
-    intro y _
-    have hTime : (t + 1) + m = t + (m + 1) := by omega
-    rw [ih (t + 1) y, hTime]
-
 theorem future_one {K : ℕ → α → α → ℝ} {N : ℕ} (hK : IsStochasticThrough K N) :
     ∀ n t : ℕ, t + n ≤ N → ∀ x : α, future K (fun _ => 1) n t x = 1 := by
   intro n
@@ -1914,11 +695,6 @@ theorem walkWeight_balance (hPos : ∀ u, 0 < G.degree u)
     intro x _
     rw [← mul_assoc, step_balance G hPos, mul_right_comm, ih, mul_assoc]
 
-theorem degree_stationary (hPos : ∀ u, 0 < G.degree u) (n : ℕ) (v : V) :
-    (∑ u : V, (G.degree u : ℝ) * walkWeight G n u v) = (G.degree v : ℝ) := by
-  simp only [walkWeight_balance G hPos n _ v, ← mul_sum, sum_walkWeight G hPos, mul_one]
-
-/-- The reversed kernel controls the forward kernel under a degree-ratio bound. -/
 theorem walkWeight_le_mul_reverse (hPos : ∀ u, 0 < G.degree u) (n : ℕ) (u v : V)
     {C : ℝ} (hDegree : (G.degree v : ℝ) ≤ C * (G.degree u : ℝ)) :
     walkWeight G n u v ≤ C * walkWeight G n v u := by
@@ -1941,19 +717,6 @@ theorem step_le_inv_minDegree {δ : ℕ} (hδ : 0 < δ) (hMin : ∀ u, δ ≤ G.
   · exact inv_anti₀ hδ₀ (by exact_mod_cast hMin u)
   · exact inv_nonneg.mpr hδ₀.le
 
-/-- After any positive number of steps, no single vertex has mass above
-the reciprocal minimum degree. -/
-theorem walkWeight_le_inv_minDegree {δ : ℕ} (hδ : 0 < δ) (hMin : ∀ u, δ ≤ G.degree u)
-    {n : ℕ} (hn : 0 < n) (u v : V) :
-    walkWeight G n u v ≤ (δ : ℝ)⁻¹ := by
-  obtain ⟨t,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  rw [walkWeight_succ_right]
-  calc
-    _ ≤ ∑ x : V, walkWeight G t u x * (δ : ℝ)⁻¹ :=
-      sum_le_sum fun x _ => mul_le_mul_of_nonneg_left
-        (step_le_inv_minDegree G hδ hMin x v) (walkWeight_nonneg G t u x)
-    _ = _ := by rw [← sum_mul, sum_walkWeight G (fun x => hδ.trans_le (hMin x)), one_mul]
-
 omit [DecidableEq V] in
 theorem step_pos_iff_adj (u v : V) : 0 < step G u v ↔ G.Adj u v := by
   by_cases hadj : G.Adj u v
@@ -1962,32 +725,6 @@ theorem step_pos_iff_adj (u v : V) : 0 < step G u v ↔ G.Adj u v := by
     simp [step, hadj, hp']
   · simp [step, hadj]
 
-/-- Positive transition weight exactly detects an admissible walk of the
-prescribed length. -/
-theorem walkWeight_pos_iff_exists_walk (n : ℕ) (u v : V) :
-    0 < walkWeight G n u v ↔ ∃ p : G.Walk u v, p.length = n := by
-  induction n generalizing u v with
-  | zero =>
-    rw [Walk.exists_length_eq_zero_iff, walkWeight_zero]
-    by_cases h : u = v <;> simp [h]
-  | succ n ih =>
-    rw [walkWeight_succ, Finset.sum_pos_iff_of_nonneg (fun x _ =>
-      mul_nonneg (step_nonneg G u x) (walkWeight_nonneg G n x v))]
-    simp only [mem_univ, true_and]
-    constructor
-    · rintro ⟨x, hx⟩
-      rcases mul_pos_iff.mp hx with ⟨ha, hp⟩ | ⟨ha, hp⟩
-      · obtain ⟨p, hp'⟩ := (ih x v).mp hp
-        exact ⟨Walk.cons ((step_pos_iff_adj G u x).mp ha) p, by simp [hp']⟩
-      · exact (not_lt_of_ge (step_nonneg G u x) ha).elim
-    · rintro ⟨p, hp⟩
-      cases p with
-      | nil => simp at hp
-      | cons ha p =>
-        have hLen : p.length = n := by simpa using hp
-        exact ⟨_, mul_pos ((step_pos_iff_adj G _ _).mpr ha) ((ih _ _).mpr ⟨p, hLen⟩)⟩
-
-/-- A bipartite walk cannot arrive in the wrong color class for the elapsed parity. -/
 theorem walkWeight_zero_of_wrong_parity (C : G.Coloring (Fin 2))
     (n : ℕ) (u v : V) (h : (C u).val + (C v).val + n ≡ 1 [MOD 2]) :
     walkWeight G n u v = 0 := by
@@ -2020,18 +757,6 @@ gives a stochastic kernel for finite-payoff and seen-set calculations. -/
 theorem stochasticThrough (hPos : ∀ u, 0 < G.degree u) (stride : ℕ → ℕ) (N : ℕ) :
     Erdos642FiniteProbability.IsStochasticThrough (fun t => walkWeight G (stride t)) N :=
   fun t _ u => ⟨walkWeight_nonneg G (stride t) u, sum_walkWeight G hPos (stride t) u⟩
-
-/-- The finite-payoff operator for fixed-stride sampling evaluates the payoff
-against the walk kernel at the elapsed number of graph steps. -/
-theorem future_walkWeight (stride : ℕ) (f : V → ℝ) (n t : ℕ) (u : V) :
-    Erdos642FiniteProbability.future (fun _ => walkWeight G stride) f n t u =
-      ∑ v : V, walkWeight G (n * stride) u v * f v := by
-  induction n generalizing t u with
-  | zero => simp [ite_mul]
-  | succ n ih =>
-    rw [Erdos642FiniteProbability.future_succ, Nat.succ_mul, add_comm (n * stride)]
-    simp only [ih, walkWeight_add, mul_sum, sum_mul, mul_assoc]
-    exact sum_comm
 
 end Erdos642RandomWalkKernel
 
@@ -2686,11 +1411,6 @@ theorem eventMass_nonneg (K : V → V → ℝ) (hK : ∀ v u, 0 ≤ K v u)
   · simpa only [if_pos hp] using traceWeight_nonneg K hK n v p
   · simp only [if_neg hp, le_rfl]
 
-theorem eventMass_true (K : V → V → ℝ) (hRow : ∀ v, ∑ u, K v u = 1)
-    (n : ℕ) (v : V) :
-    eventMass K n v (fun _ => True) = 1 := by
-  simpa only [eventMass, if_true] using sum_traceWeight K hRow n v
-
 theorem eventMass_compl_add (K : V → V → ℝ) (hRow : ∀ v, ∑ u, K v u = 1)
     (n : ℕ) (v : V) (P : (Fin n → V) → Prop) :
     eventMass K n v (fun p => ¬ P p) + eventMass K n v P = 1 := by
@@ -3331,18 +2051,6 @@ theorem eventMass_two_stage_le (K : V → V → ℝ) (hK : ∀ v u, 0 ≤ K v u)
       unfold eventMass
       exact sum_congr rfl fun p _ => by by_cases hg : good p <;> simp [hg]
 
-/-- It suffices to bound continuation mass at endpoints of positive-mass prefixes. -/
-theorem eventMass_back_le_on_support (K : V → V → ℝ) (hK : ∀ v u, 0 ≤ K v u)
-    (hRow : ∀ v, ∑ u, K v u = 1) (m n : ℕ) (v : V) (P : (Fin n → V) → Prop)
-    {ε : ℝ} (hε : 0 ≤ ε)
-    (hBound : ∀ p : Fin m → V, 0 < traceWeight K m v p →
-      eventMass K n (finish m v p) P ≤ ε) :
-    eventMass K (n+m) v (fun p => P (back m n p)) ≤ ε := by
-  have he := eventMass_two_stage_le K hK hRow m n v (fun _ => True)
-    (fun p => P (back m n p)) hε (fun p hp _ => by
-      simpa only [back_appendTrace] using hBound p hp)
-  simpa only [not_true_eq_false, eventMass, if_false, sum_const_zero, zero_add] using he
-
 variable [DecidableEq V]
 
 theorem graph_walkWeight_finish_pos (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -3377,18 +2085,6 @@ theorem graph_finish_parity (G : SimpleGraph V) [DecidableRel G.Adj] (C : G.Colo
     omega
   rw [Erdos642RandomWalkKernel.walkWeight_zero_of_wrong_parity G C n v (finish n v p) hone] at hw
   exact (lt_irrefl _ hw)
-
-theorem graph_finish_color_even (G : SimpleGraph V) [DecidableRel G.Adj] (C : G.Coloring (Fin 2))
-    (n : ℕ) (hn : Even n) (v : V) (p : Fin n → V)
-    (hp : 0 < traceWeight (Erdos642RandomWalkKernel.step G) n v p) :
-    C (finish n v p) = C v := by
-  have hmod := Nat.even_iff.mp hn
-  have h := graph_finish_parity G C n v p hp
-  change ((C v).val + (C (finish n v p)).val + n) % 2 = 0 % 2 at h
-  apply Fin.ext
-  have hv := (C v).isLt
-  have hu := (C (finish n v p)).isLt
-  omega
 
 theorem graph_finish_color_odd (G : SimpleGraph V) [DecidableRel G.Adj] (C : G.Coloring (Fin 2))
     (n : ℕ) (hn : Odd n) (v : V) (p : Fin n → V)
@@ -3572,8 +2268,6 @@ theorem exists_many_stars (E : Finset (X × Y)) (A : Finset X) (B : Finset Y)
   exact Nat.le_of_mul_le_mul_right hnk hkpos
 
 end Erdos642StarForest
-
-
 
 namespace Erdos642StarForest
 
@@ -5367,28 +4061,6 @@ theorem eventually_walk_parameters :
   refine ⟨t,htDiv,htm,htLo,htHi,hdQuad,hLong,hHalves,hQuarter,hLen₁,hLen₂,hChord,?_⟩
   linarith only [hChance,hSelf']
 
-/-- Choose equal halves of the middle window with the same sampling residue.
-The two blocks occupy at most the available window, and rounding to a multiple
-of the odd stride still leaves each block of length at least one fifth of the walk. -/
-theorem exists_aligned_middle_halves {n t k stride i : ℕ}
-    (hL : 1 ≤ Real.log n) (hk : 0 < k) (hi : i ≤ k)
-    (hStride : 0 < stride) (hStrideUpper : stride ≤ k + 1)
-    (hLong : 10 ^ 30 * Real.log n ≤ (t : ℝ) / k) :
-    ∃ s : ℕ, stride ∣ s ∧ 2 * s ≤ t / 2 - i ∧ (t : ℝ) / 5 ≤ (s : ℝ) := by
-  have hk₀ : 0 < (k : ℝ) := by exact_mod_cast hk
-  have h100 : 100 * k ≤ t := by
-    have hc : (100 : ℝ) ≤ 10 ^ 30 * Real.log n := by linarith only [hL]
-    exact_mod_cast (mul_le_mul_of_nonneg_right hc hk₀.le).trans ((le_div_iff₀ hk₀).mp hLong)
-  let w := t / 2 - i
-  let q := w / (2 * stride)
-  let s := stride * q
-  have hr := Nat.mod_lt w (by omega : 0 < 2 * stride)
-  have hw : w = 2 * s + w % (2 * stride) := by
-    simpa only [s, q, ← mul_assoc] using (Nat.div_add_mod w (2 * stride)).symm
-  refine ⟨s, ⟨q,rfl⟩, by omega, ?_⟩
-  apply (div_le_iff₀ (by norm_num : (0 : ℝ) < 5)).mpr
-  exact_mod_cast (show t ≤ s * 5 by dsimp only [w] at hw hr; omega)
-
 end Erdos642DMMSScales
 
 end Erdos642DMMSScalesFile
@@ -5474,7 +4146,6 @@ lemma walkDown_isPath (g : ℕ → V) :
     have := hinj j (by omega) (k + 1) le_rfl hjk
     omega
 
-
 lemma ext_lemma {S : Finset V} {M : ℕ} {f : ℕ → V} (hf : IsP G S M f)
     (hmax : ∀ g, ¬ IsP G S (M + 1) g) :
     ∀ w ∈ S, G.Adj (f 0) w → ∃ k ≤ M, f k = w := by
@@ -5544,7 +4215,6 @@ lemma rot_image {f : ℕ → V} {i M : ℕ} (hiM : i ≤ M) :
   split_ifs
   · exact ⟨i - 1 - k, by omega, rfl⟩
   · exact ⟨k, hk, rfl⟩
-
 
 lemma rot_zero {f : ℕ → V} {i : ℕ} (hi : 1 ≤ i) : rot f i 0 = f (i - 1) := by
   simp [rot, show 0 < i by omega]
@@ -5747,7 +4417,6 @@ theorem core [Fintype V] [DecidableRel G.Adj] (S : Finset V) (δ : ℕ) (hδ2 : 
     rw [← Set.ncard_coe_finset]
     exact Set.ncard_le_ncard hChsub (Set.toFinite _)
   omega
-
 
 theorem edges_le [Fintype V] (G : SimpleGraph V)
     (hG : ∀ (v : V) (c : G.Walk v v), c.IsCycle → {e : Sym2 V | c.IsChord e}.ncard < c.length) :
@@ -6384,11 +5053,6 @@ theorem applyKernel_sub (K : V → V → ℝ) (f g : V → ℝ) (x : V) :
     applyKernel K (fun y => f y - g y) x = applyKernel K f x - applyKernel K g x := by
   simp only [applyKernel, mul_sub, sum_sub_distrib]
 
-theorem scalar_symm (d f g : V → ℝ) : scalar d f g = scalar d g f := by
-  apply sum_congr rfl
-  intro x _
-  ring
-
 theorem scalar_self (d f : V → ℝ) : scalar d f f = squareMass d f := by
   apply sum_congr rfl
   intro x _
@@ -6739,19 +5403,8 @@ def cutCapacity (S : Finset V) : ℝ :=
   ∑ u ∈ S, ∑ v ∈ Sᶜ, adjWeight G u v
 
 omit [Fintype V] [DecidableEq V] in
-theorem adjWeight_nonneg (u v : V) : 0 ≤ adjWeight G u v := by
-  unfold adjWeight
-  split <;> positivity
-
-omit [Fintype V] [DecidableEq V] in
 theorem adjWeight_symm (u v : V) : adjWeight G u v = adjWeight G v u := by
   simp only [adjWeight, adj_comm (G := G) (u := u) (v := v)]
-
-omit [DecidableEq V] in
-theorem sum_adjWeight (u : V) : ∑ v : V, adjWeight G u v = (G.degree u : ℝ) := by
-  unfold adjWeight
-  simp only [← Finset.sum_filter, ← G.neighborFinset_eq_filter,
-    Finset.sum_const, nsmul_eq_mul, G.card_neighborFinset_eq_degree, mul_one]
 
 theorem cutCapacity_compl (S : Finset V) : cutCapacity G Sᶜ = cutCapacity G S := by
   unfold cutCapacity
@@ -7108,22 +5761,6 @@ theorem uniform_walk_bounds_odd [Nonempty V] (C : G.Coloring (Fin 2)) (hPos : �
   change 2 * (j : ℝ) + 1 ≤ 10^10 * L^2 * Real.log M
   change (j : ℝ) ≤ 2 * 10^9 * L^2 * Real.log M at hjBound
   nlinarith only [hjBound, hUnit]
-
-theorem uniform_walk_bounds [Nonempty V] (C : G.Coloring (Fin 2)) (hPos : ∀ u, 0 < G.degree u)
-    (hreg : ∀ u v, (G.degree u : ℝ) ≤ 100 * (G.degree v : ℝ))
-    (hsize : 100 ≤ Fintype.card V) {L av : ℝ} (hL : 1 ≤ L)
-    (hMean : av = (∑ v : V, (G.degree v : ℝ)) / (Fintype.card V : ℝ))
-    (hexp : ∀ S : Finset V, 2 * S.card ≤ Fintype.card V →
-      (1 / (10*L)) * av * S.card ≤
-        ({e ∈ G.edgeSet | ∃ u v : V, u ∈ S ∧ v ∉ S ∧ e = s(u,v)}.ncard : ℝ)) :
-    ∃ k : ℕ, 0 < k ∧ (k : ℝ) ≤ 10^10 * L^2 * Real.log (Fintype.card V : ℝ) ∧
-      ∀ t : ℕ, k ≤ t → ∀ u v : V,
-        Erdos642RandomWalkKernel.walkWeight G t u v ≤ 400 / (Fintype.card V : ℝ) ∧
-        (((C u).val + (C v).val + t) ≡ 0 [MOD 2] →
-          1 / (100 * (Fintype.card V : ℝ)) ≤ Erdos642RandomWalkKernel.walkWeight G t u v) := by
-  obtain ⟨k, hk, _, hBound, hMix⟩ :=
-    uniform_walk_bounds_odd G C hPos hreg hsize hL hMean hexp
-  exact ⟨k, hk, hBound, hMix⟩
 
 end Erdos642WalkMixing
 

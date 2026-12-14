@@ -1,68 +1,52 @@
 import OMAStatements.S_arxiv_2002_03615
 import Mathlib
 
-open Dynamics OMA.S_arxiv_2002_03615
-
-lemma exists_large (b C : ℝ) (hb : b < 1) :
-    ∃ n : ℕ, 2 ≤ n ∧ C * (n : ℝ) ^ b < n := by
-  have h1 : Filter.Tendsto (fun n : ℕ => (n : ℝ) ^ (1 - b)) Filter.atTop Filter.atTop :=
-    (tendsto_rpow_atTop (by linarith)).comp tendsto_natCast_atTop_atTop
-  obtain ⟨n, hn1, hn2⟩ := ((h1.eventually_gt_atTop C).and (Filter.eventually_ge_atTop 2)).exists
-  refine ⟨n, hn2, ?_⟩
-  have hnpos : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  have hbpos : 0 < (n : ℝ) ^ b := Real.rpow_pos_of_pos hnpos b
-  have : (n : ℝ) = (n : ℝ) ^ b * (n : ℝ) ^ (1 - b) := by
-    rw [← Real.rpow_add hnpos]; simp
-  calc C * (n : ℝ) ^ b < (n : ℝ) ^ (1 - b) * (n : ℝ) ^ b := by
-        exact mul_lt_mul_of_pos_right hn1 hbpos
-    _ = (n : ℝ) ^ b * (n : ℝ) ^ (1 - b) := by ring
-    _ = n := this.symm
-
-lemma core {X : Type*} [MetricSpace X] (f : X ≃ₜ X) (ε : ℝ) (n : ℕ) (x : X)
-    (s : X) (a b : ℕ) (hab : a < b) (hbn : b < n)
-    (ha : ∀ t < n, dist ((⇑f)^[t] ((⇑f)^[a] ((⇑f.symm)^[n - 1] x))) ((⇑f)^[t] s) < ε / 2)
-    (hb : ∀ t < n, dist ((⇑f)^[t] ((⇑f)^[b] ((⇑f.symm)^[n - 1] x))) ((⇑f)^[t] s) < ε / 2) :
-    dist x ((⇑f)^[b - a] x) ≤ ε := by
-  have h1 := ha (n - 1 - a) (by omega)
-  have h2 := hb (n - 1 - a) (by omega)
-  have e1 : (⇑f)^[n - 1 - a] ((⇑f)^[a] ((⇑f.symm)^[n - 1] x)) = x := by
-    rw [← Function.iterate_add_apply, show n - 1 - a + a = n - 1 by omega]
-    have : Function.LeftInverse (⇑f) (⇑f.symm) := f.symm_apply_apply |> fun h => fun y => f.apply_symm_apply y
-    exact (this.iterate (n - 1)) x
-  have e2 : (⇑f)^[n - 1 - a] ((⇑f)^[b] ((⇑f.symm)^[n - 1] x)) = (⇑f)^[b - a] x := by
-    rw [← Function.iterate_add_apply, show n - 1 - a + b = (b - a) + (n - 1) by omega,
-      Function.iterate_add_apply]
-    have : Function.LeftInverse (⇑f) (⇑f.symm) := fun y => f.apply_symm_apply y
-    rw [(this.iterate (n - 1)) x]
-  rw [e1] at h1
-  rw [e2] at h2
-  have := dist_triangle_right x ((⇑f)^[b - a] x) ((⇑f)^[n - 1 - a] s)
-  linarith [dist_comm ((⇑f)^[b - a] x) ((⇑f)^[n - 1 - a] s)]
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_2002_03615.main := by
-  intro X _ _ f hf ε hε
-  obtain ⟨b, hb0, hb1, hcov⟩ := hf
-  obtain ⟨C, hC, hS⟩ := hcov (ε / 2) (by positivity)
-  obtain ⟨n, hn2, hn⟩ := exists_large b C hb1
-  obtain ⟨S, hSc, hSle⟩ := hS n (by omega)
-  refine ⟨n - 1, by omega, fun x => ?_⟩
-  have hcard : S.card < (Finset.range n).card := by
-    rw [Finset.card_range]
-    exact_mod_cast lt_of_le_of_lt hSle hn
-  have hcov' : ∀ i : ℕ, ∃ s ∈ S, ∀ t < n,
-      dist ((⇑f)^[t] ((⇑f)^[i] ((⇑f.symm)^[n - 1] x))) ((⇑f)^[t] s) < ε / 2 := by
+  intro X _ _ f ⟨b, hb0, hb1, hcov⟩ ε hε
+  obtain ⟨C, hC, hS⟩ := hcov (ε/2) (by positivity)
+  have hex : ∃ n : ℕ, 0 < n ∧ C * (n:ℝ)^b < n := by
+    have h := tendsto_rpow_atTop (show 0 < 1 - b by linarith)
+    have h2 := h.comp tendsto_natCast_atTop_atTop
+    obtain ⟨n, hn1, hn2⟩ :=
+      ((h2.eventually_gt_atTop C).and (Filter.eventually_gt_atTop 0)).exists
+    refine ⟨n, hn2, ?_⟩
+    have hnpos : (0:ℝ) < n := by exact_mod_cast hn2
+    have e : (n:ℝ) = (n:ℝ)^(1-b) * (n:ℝ)^b := by
+      rw [← Real.rpow_add hnpos]; simp
+    calc C * (n:ℝ)^b < (n:ℝ)^(1-b) * (n:ℝ)^b :=
+          mul_lt_mul_of_pos_right hn1 (Real.rpow_pos_of_pos hnpos b)
+      _ = n := e.symm
+  obtain ⟨n, hn, hCn⟩ := hex
+  obtain ⟨S, hScov, hScard⟩ := hS n hn
+  refine ⟨n, hn, fun x => ?_⟩
+  have hc : ∀ i : Fin n, ∃ s ∈ S, ∀ k < n,
+      dist (f^[k] (f^[i] (f.symm^[n-1] x))) (f^[k] s) < ε/2 := by
     intro i
-    obtain ⟨s, hs, hrel⟩ := hSc (Set.mem_univ ((⇑f)^[i] ((⇑f.symm)^[n - 1] x)))
-    refine ⟨s, by simpa using hs, fun t ht => ?_⟩
-    have := (mem_dynEntourage.mp hrel) t ht
-    simpa using this
-  choose s hsS hsd using hcov'
-  obtain ⟨a, ha, b', hb', hne, heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to hcard
-    (f := s) (fun i _ => hsS i)
-  have han : a < n := by simpa using ha
-  have hbn : b' < n := by simpa using hb'
+    obtain ⟨s, hs, hrel⟩ := hScov (Set.mem_univ (f^[i] (f.symm^[n-1] x)))
+    exact ⟨s, hs, fun k hk => Dynamics.mem_dynEntourage.1 hrel k hk⟩
+  choose c hcS hcd using hc
+  have hx : f^[n-1] (f.symm^[n-1] x) = x :=
+    (Function.RightInverse.iterate f.right_inv (n-1)) x
+  have key : ∀ i i' : Fin n, i < i' → c i = c i' →
+      ∃ j : ℕ, 0 < j ∧ j ≤ n ∧ dist x (f^[j] x) ≤ ε := by
+    intro i i' hlt heq
+    have hi : (i:ℕ) < i' := hlt
+    have hi' : (i':ℕ) < n := i'.2
+    refine ⟨i' - i, by omega, by omega, ?_⟩
+    have d1 := hcd i (n-1-i) (by omega)
+    have d2 := hcd i' (n-1-i) (by omega)
+    rw [← Function.iterate_add_apply] at d1 d2
+    have e1 : n - 1 - (i:ℕ) + i = n - 1 := by omega
+    have e2 : n - 1 - (i:ℕ) + i' = (i' - i) + (n - 1) := by omega
+    rw [e1, hx] at d1
+    rw [e2, Function.iterate_add_apply, hx, ← heq] at d2
+    have := dist_triangle_right x (f^[i' - i] x) (f^[n-1-i] (c i))
+    linarith
+  have hlt : S.card < Fintype.card (Fin n) := by
+    rw [Fintype.card_fin]; exact_mod_cast lt_of_le_of_lt hScard hCn
+  obtain ⟨i, i', hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
+    (fun i : Fin n => (⟨c i, hcS i⟩ : S)) (by simpa using hlt)
+  have heq' : c i = c i' := congrArg Subtype.val heq
   rcases lt_or_gt_of_ne hne with h | h
-  · refine ⟨b' - a, by omega, by omega, core f ε n x (s a) a b' h hbn (hsd a) ?_⟩
-    rw [heq] at *; exact hsd b'
-  · refine ⟨a - b', by omega, by omega, core f ε n x (s b') b' a h han (hsd b') ?_⟩
-    rw [← heq]; exact hsd a
+  · exact key i i' h heq'
+  · exact key i' i h heq'.symm

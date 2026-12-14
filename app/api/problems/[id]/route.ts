@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getFull, skeleton, reductionSkeleton, proofPath, META, resolveId, settledEntry, prizeOf } from "@/lib/catalog";
 import { getLiveMap, getSolution, getStats, getSteps, type Step } from "@/lib/db";
 import { points } from "@/lib/points";
-import { STEP_RE, stepSkeleton, reductionNamespace, refutedReductions, stepOnRefutedBranch } from "@/lib/steps";
+import { STEP_RE, stepSkeleton, reductionNamespace, snapshotRefutations, stepOnRefutedBranch } from "@/lib/steps";
 import { findStep } from "@/lib/stepinfo";
 import { cachedJSON } from "@/lib/edgecache";
 import { idParam } from "@/lib/params";
@@ -46,11 +46,22 @@ async function build(id: string, handle: string | undefined, n: number): Promise
   const [live, stats, record] = await Promise.all([getLiveMap(), getStats(), getSolution(id)]);
   // The solution of record (who, which pull request, agent, model, points), from the database or the credit ledger.
   const solution = record ?? stats.solved.find((s) => s.problem_id === id) ?? null;
-  const refuted = refutedReductions(stats.solved);
-  const outcomes = new Map(stats.solved.map((s) => [s.problem_id, s.polarity]));
+  const refuted = snapshotRefutations(stats.solved);
+  // Only ids with disproofs are needed. Build lazily, preserving last-write wins.
+  let disproved: Set<string> | undefined;
+  const isDisproved = (target: string) => {
+    if (!disproved) {
+      disproved = new Set<string>();
+      for (const s of stats.solved) {
+        if (s.polarity === "disproof") disproved.add(s.problem_id);
+        else disproved.delete(s.problem_id);
+      }
+    }
+    return disproved.has(target);
+  };
   const withStatus = (step: Step) => ({
     ...step,
-    refuted: step.refuted || outcomes.get(step.id) === "disproof",
+    refuted: step.refuted || isDisproved(step.id),
     blocked: step.blocked || stepOnRefutedBranch(step.id, refuted),
   });
 

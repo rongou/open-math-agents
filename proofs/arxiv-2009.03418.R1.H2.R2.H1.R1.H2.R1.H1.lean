@@ -3,42 +3,42 @@ import Mathlib
 /-! Adapted from OpenAI openai/math@3344da59991ed94f9ba711217b29c1d760badfa6 (CompleteCrossing). Apache-2.0. -/
 section
 namespace Qt
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-abbrev Plane := ℝ × ℝ
+namespace Y
+abbrev P0 := ℝ × ℝ
 abbrev QN (m n : ℕ) := Fin m ⊕ Fin n
 abbrev QS (m n : ℕ) := Fin m × Fin n
-structure ContinuousDrawing (m n : ℕ) where
- vertex : QN m n → Plane
+structure X0 (m n : ℕ) where
+ vertex : QN m n → P0
  vertex_injective : Function.Injective vertex
  edge : ∀ e : QS m n, Path (vertex (.inl e.1)) (vertex (.inr e.2))
  edge_injective : ∀ e, Function.Injective (edge e)
  interior_avoids_vertices : ∀ e t, t ∈ Set.Ioo (0 : unitInterval) 1 →
   ∀ v, edge e t ≠ vertex v
-def edgeInterior {m n : ℕ} (D : ContinuousDrawing m n) (e : QS m n) : Set Plane :=
+def E0 {m n : ℕ} (D : X0 m n) (e : QS m n) : Set P0 :=
  D.edge e '' Set.Ioo (0 : unitInterval) 1
-def ProperCrossing (A B : Set Plane) (x : Plane) : Prop :=
- ∃ chart : OpenPartialHomeomorph Plane Plane,
+def ProperCrossing (A B : Set P0) (x : P0) : Prop :=
+ ∃ chart : OpenPartialHomeomorph P0 P0,
   x ∈ chart.source ∧ chart x = (0,0) ∧
   chart '' (chart.source ∩ A) = chart.target ∩ {y | y.2 = 0} ∧
   chart '' (chart.source ∩ B) = chart.target ∩ {y | y.1 = 0}
-def crossingPoints {m n : ℕ} (D : ContinuousDrawing m n) : Set Plane :=
- {x | ∃ e f : QS m n, e ≠ f ∧ x ∈ edgeInterior D e ∧ x ∈ edgeInterior D f}
-structure AdmissibleDrawing (m n : ℕ) extends ContinuousDrawing m n where
- crossings_finite : (crossingPoints toContinuousDrawing).Finite
+def C0 {m n : ℕ} (D : X0 m n) : Set P0 :=
+ {x | ∃ e f : QS m n, e ≠ f ∧ x ∈ E0 D e ∧ x ∈ E0 D f}
+structure Y0 (m n : ℕ) extends X0 m n where
+ crossings_finite : (C0 toX0).Finite
  crossings_proper : ∀ e f, e ≠ f → ∀ x,
-  x ∈ edgeInterior toContinuousDrawing e → x ∈ edgeInterior toContinuousDrawing f →
-  ProperCrossing (edgeInterior toContinuousDrawing e) (edgeInterior toContinuousDrawing f) x
+  x ∈ E0 toX0 e → x ∈ E0 toX0 f →
+  ProperCrossing (E0 toX0 e) (E0 toX0 f) x
  no_triples : ∀ e f g, e ≠ f → e ≠ g → f ≠ g →
-  edgeInterior toContinuousDrawing e ∩ edgeInterior toContinuousDrawing f ∩
-   edgeInterior toContinuousDrawing g = ∅
-end Zarankiewicz
+  E0 toX0 e ∩ E0 toX0 f ∩
+   E0 toX0 g = ∅
+end Y
 end
 end Qt
 end
@@ -49,10 +49,10 @@ noncomputable section
 open Set
 open scoped BigOperators Classical
 namespace Qd
-abbrev Plane := ℝ × ℝ
-def Qg (x : Plane) : ℝ := x.1 ^ 2 + x.2 ^ 2
-def Xf (x y : Plane) : ℝ := x.1 * y.2 - x.2 * y.1
-def Qo (a b : Plane) (t : ℝ) : Plane := (1 - t) • a + t • b
+abbrev P0 := ℝ × ℝ
+def Qg (x : P0) : ℝ := x.1 ^ 2 + x.2 ^ 2
+def Xf (x y : P0) : ℝ := x.1 * y.2 - x.2 * y.1
+def Qo (a b : P0) (t : ℝ) : P0 := (1 - t) • a + t • b
 structure Qz (V E : Type) where
  src : E → V
  dst : E → V
@@ -76,34 +76,34 @@ variable {V E : Type} (G : Qz V E)
 namespace Qz
 abbrev Qgh (v : V) := {e : E // G.src e = v ∨ G.dst e = v}
 end Qz
-structure ContinuousDrawing where
- vertex : V → Plane
+structure X0 where
+ vertex : V → P0
  vertex_injective : Function.Injective vertex
  edge : ∀ e : E, Path (vertex (G.src e)) (vertex (G.dst e))
  edge_injective : ∀ e, Function.Injective (edge e)
  interior_avoids_vertices : ∀ e t, t ∈ Ioo (0 : unitInterval) 1 →
   ∀ v, edge e t ≠ vertex v
 variable {G}
-def edgeInterior (D : ContinuousDrawing G) (e : E) : Set Plane :=
+def E0 (D : X0 G) (e : E) : Set P0 :=
  D.edge e '' Ioo (0 : unitInterval) 1
-structure ProperCrossing (A B : Set Plane) (x : Plane) : Prop where
- chart_exists : ∃ chart : OpenPartialHomeomorph Plane Plane,
+structure ProperCrossing (A B : Set P0) (x : P0) : Prop where
+ chart_exists : ∃ chart : OpenPartialHomeomorph P0 P0,
   x ∈ chart.source ∧ chart x = (0, 0) ∧
   chart '' (chart.source ∩ A) = chart.target ∩ {y | y.2 = 0} ∧
   chart '' (chart.source ∩ B) = chart.target ∩ {y | y.1 = 0}
-def crossingPoints (D : ContinuousDrawing G) : Set Plane :=
- {x | ∃ e f : E, e ≠ f ∧ x ∈ edgeInterior D e ∧ x ∈ edgeInterior D f}
-structure AdmissibleDrawing (G : Qz V E) extends ContinuousDrawing G where
- crossings_finite : (crossingPoints toContinuousDrawing).Finite
+def C0 (D : X0 G) : Set P0 :=
+ {x | ∃ e f : E, e ≠ f ∧ x ∈ E0 D e ∧ x ∈ E0 D f}
+structure Y0 (G : Qz V E) extends X0 G where
+ crossings_finite : (C0 toX0).Finite
  crossings_proper : ∀ e f, e ≠ f → ∀ x,
-  x ∈ edgeInterior toContinuousDrawing e → x ∈ edgeInterior toContinuousDrawing f →
-   ProperCrossing (edgeInterior toContinuousDrawing e) (edgeInterior toContinuousDrawing f) x
+  x ∈ E0 toX0 e → x ∈ E0 toX0 f →
+   ProperCrossing (E0 toX0 e) (E0 toX0 f) x
  no_triples : ∀ e f g, e ≠ f → e ≠ g → f ≠ g →
-  edgeInterior toContinuousDrawing e ∩ edgeInterior toContinuousDrawing f ∩
-   edgeInterior toContinuousDrawing g = ∅
-def crossingCount (D : AdmissibleDrawing G) : ℕ := D.crossings_finite.toFinset.card
-def ordinaryCrossingNumber (G : Qz V E) : ℕ := sInf (range (@crossingCount V E G))
-structure Qk {a b : Plane} (γ : Path a b) where
+  E0 toX0 e ∩ E0 toX0 f ∩
+   E0 toX0 g = ∅
+def K0 (D : Y0 G) : ℕ := D.crossings_finite.toFinset.card
+def ordinaryCrossingNumber (G : Qz V E) : ℕ := sInf (range (@K0 V E G))
+structure Qk {a b : P0} (γ : Path a b) where
  pieces : ℕ
  positive : 0 < pieces
  knot : Fin (pieces + 1) → unitInterval
@@ -114,21 +114,21 @@ structure Qk {a b : Plane} (γ : Path a b) where
   knot i.castSucc ≤ t → t ≤ knot i.succ →
   γ t = Qo (γ (knot i.castSucc)) (γ (knot i.succ))
    (((t : ℝ) - knot i.castSucc) / ((knot i.succ : ℝ) - knot i.castSucc))
-def Qk.vertices {a b : Plane} {γ : Path a b}
-  (P : Qk γ) (i : ℕ) : Plane :=
+def Qk.vertices {a b : P0} {γ : Path a b}
+  (P : Qk γ) (i : ℕ) : P0 :=
  γ (P.knot ⟨min i P.pieces, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩)
-structure Qbi (G : Qz V E) extends AdmissibleDrawing G where
+structure Qbi (G : Qz V E) extends Y0 G where
  Qan : ∀ e, Qk (edge e)
  QhB : ∀ e f, e ≠ f →
   (G.src e = G.src f ∨ G.src e = G.dst f ∨ G.dst e = G.src f ∨ G.dst e = G.dst f) →
-  Disjoint (edgeInterior toContinuousDrawing e) (edgeInterior toContinuousDrawing f)
+  Disjoint (E0 toX0 e) (E0 toX0 f)
  Qfp : ∀ e (i : Fin ((Qan e).pieces + 1)),
-  edge e ((Qan e).knot i) ∉ crossingPoints toContinuousDrawing
-def Qgi (N : Qbi G) (v : V) (e : E) : Plane :=
+  edge e ((Qan e).knot i) ∉ C0 toX0
+def Qgi (N : Qbi G) (v : V) (e : E) : P0 :=
  if G.src e = v then (N.Qan e).vertices 1 - (N.Qan e).vertices 0
  else (N.Qan e).vertices ((N.Qan e).pieces - 1) -
   (N.Qan e).vertices (N.Qan e).pieces
-def Qg4 (cut : ℝ) (a : Plane) : ℝ :=
+def Qg4 (cut : ℝ) (a : P0) : ℝ :=
  Complex.arg (Complex.exp (-(cut : ℂ) * Complex.I) * (⟨a.1, a.2⟩ : ℂ))
 structure Qh9 (N : Qbi G) where
  cut : V → ℝ
@@ -152,22 +152,22 @@ structure Qax (G : Qz V E) where
    (G.dst (edge i) = vertex i ∧ G.src (edge i) = vertex j)
 def Qax.QhX (C : Qax G) : E → ℝ :=
  fun e => ∑ i, if C.edge i = e then (if G.src e = C.vertex i then 1 else -1) else 0
-def inversion (z : Plane) : Plane := (z.1 / Qg z, z.2 / Qg z)
+def inversion (z : P0) : P0 := (z.1 / Qg z, z.2 / Qg z)
 end Qd
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-theorem XO (D : Qd.ContinuousDrawing graph) (e : Edge) :
-  Qd.edgeInterior D e ⊆ Set.range (D.edge e) := by
+theorem XO (D : Qd.X0 graph) (e : Edge) :
+  Qd.E0 D e ⊆ Set.range (D.edge e) := by
  rintro x ⟨t,_,he⟩
  exact ⟨t,he⟩
-theorem XL (D : Qd.ContinuousDrawing graph) (e : Edge)
-  (x : Plane) (hx : x ∈ Set.range (D.edge e)) (hvertex : ∀ j, x ≠ D.vertex j) :
-  x ∈ Qd.edgeInterior D e := by
+theorem XL (D : Qd.X0 graph) (e : Edge)
+  (x : P0) (hx : x ∈ Set.range (D.edge e)) (hvertex : ∀ j, x ≠ D.vertex j) :
+  x ∈ Qd.E0 D e := by
  obtain ⟨t,he⟩ := hx
  have ht0 : t ≠ 0 := by
   intro ht
@@ -179,13 +179,13 @@ theorem XL (D : Qd.ContinuousDrawing graph) (e : Edge)
   exact hvertex _ (he.symm.trans (D.edge e).target)
  exact ⟨t,⟨lt_of_le_of_ne (show 0 ≤ t from t.property.1) (Ne.symm ht0),
   lt_of_le_of_ne (show t ≤ 1 from t.property.2) ht1⟩,he⟩
-theorem ZF (D : Qd.ContinuousDrawing graph) (e : Edge)
-  (x : Plane) (hx : x ∈ Qd.edgeInterior D e) (j : Vertex) : x ≠ D.vertex j := by
+theorem ZF (D : Qd.X0 graph) (e : Edge)
+  (x : P0) (hx : x ∈ Qd.E0 D e) (j : Vertex) : x ≠ D.vertex j := by
  obtain ⟨t,ht,he⟩ := hx
  exact fun hj => D.interior_avoids_vertices e t ht j (he.trans hj)
-theorem Wt (D : Qd.ContinuousDrawing graph) (e f : Edge)
-  (hef : e ≠ f) (x : Plane) (he : x ∈ Set.range (D.edge e)) (hf : x ∈ Set.range (D.edge f))
-  (hv : ∀ j, x ≠ D.vertex j) : x ∈ Qd.crossingPoints D :=
+theorem Wt (D : Qd.X0 graph) (e f : Edge)
+  (hef : e ≠ f) (x : P0) (he : x ∈ Set.range (D.edge e)) (hf : x ∈ Set.range (D.edge f))
+  (hv : ∀ j, x ≠ D.vertex j) : x ∈ Qd.C0 D :=
  ⟨e,f,hef,XL D e x he hv,XL D f x hf hv⟩
 end Qb
 end
@@ -193,7 +193,7 @@ end
 section
 namespace Qb
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
-theorem Qbk (D : Qd.ContinuousDrawing graph) (e : Edge)
+theorem Qbk (D : Qd.X0 graph) (e : Edge)
   (t : unitInterval) (v : Vertex) (he : D.edge e t=D.vertex v) :
   (t=0 ∧ v=(graph.src e)) ∨ (t=1 ∧ v=(graph.dst e)) := by
  by_cases ht0 : t=0
@@ -208,59 +208,59 @@ end Qb
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-structure Qc (graph : Qd.Qz Vertex Edge) extends Qd.ContinuousDrawing graph where
- crossings_finite : (Qd.crossingPoints toContinuousDrawing).Finite
+structure Qc (graph : Qd.Qz Vertex Edge) extends Qd.X0 graph where
+ crossings_finite : (Qd.C0 toX0).Finite
  no_triples : ∀ e f g, e ≠ f → e ≠ g → f ≠ g →
-  Qd.edgeInterior toContinuousDrawing e ∩ Qd.edgeInterior toContinuousDrawing f ∩
-   Qd.edgeInterior toContinuousDrawing g = ∅
-abbrev toQc  (D : Qd.AdmissibleDrawing graph) :
+  Qd.E0 toX0 e ∩ Qd.E0 toX0 f ∩
+   Qd.E0 toX0 g = ∅
+abbrev toQc  (D : Qd.Y0 graph) :
   Qc graph where
- toContinuousDrawing := D.toContinuousDrawing
+ toX0 := D.toX0
  crossings_finite := D.crossings_finite
  no_triples := D.no_triples
 instance QdD  :
-  CoeOut (Qd.AdmissibleDrawing graph) (Qc graph) :=
+  CoeOut (Qd.Y0 graph) (Qc graph) :=
  ⟨toQc⟩
 def Qaq  (D : Qc graph) : ℕ :=
  D.crossings_finite.toFinset.card
 theorem QcK  (D : Qc graph) :
-  Qaq D=(Qd.crossingPoints D.toContinuousDrawing).ncard :=
+  Qaq D=(Qd.C0 D.toX0).ncard :=
  (Set.ncard_eq_toFinset_card _ D.crossings_finite).symm
 end Qb
-namespace Qd.AdmissibleDrawing
-abbrev toQc {V E : Type} {G : Qz V E} (D : AdmissibleDrawing G) :
+namespace Qd.Y0
+abbrev toQc {V E : Type} {G : Qz V E} (D : Y0 G) :
   Qb.Qc G := Qb.toQc D
-end Qd.AdmissibleDrawing
+end Qd.Y0
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 open scoped BigOperators Classical
-theorem Qgj (D₀ : Qd.AdmissibleDrawing graph) :
-  ∃ D : Qd.AdmissibleDrawing graph, Qd.crossingCount D = Qd.ordinaryCrossingNumber graph := by
- exact csInf_mem (show (Set.range (@Qd.crossingCount Vertex Edge graph)).Nonempty from
-  ⟨Qd.crossingCount D₀, D₀, rfl⟩)
-theorem Qa7 (D : Qd.AdmissibleDrawing graph) :
-  Qd.ordinaryCrossingNumber graph ≤ Qd.crossingCount D :=
+theorem Qgj (D₀ : Qd.Y0 graph) :
+  ∃ D : Qd.Y0 graph, Qd.K0 D = Qd.ordinaryCrossingNumber graph := by
+ exact csInf_mem (show (Set.range (@Qd.K0 Vertex Edge graph)).Nonempty from
+  ⟨Qd.K0 D₀, D₀, rfl⟩)
+theorem Qa7 (D : Qd.Y0 graph) :
+  Qd.ordinaryCrossingNumber graph ≤ Qd.K0 D :=
  csInf_le' ⟨D, rfl⟩
-theorem QeN (D : Qd.AdmissibleDrawing graph) (x : Plane)
+theorem QeN (D : Qd.Y0 graph) (x : P0)
   (e f : Edge) (hef : e ≠ f)
-  (he : x ∈ Qd.edgeInterior D.toContinuousDrawing e)
-  (hf : x ∈ Qd.edgeInterior D.toContinuousDrawing f) (g : Edge) :
-  x ∈ Qd.edgeInterior D.toContinuousDrawing g ↔ g = e ∨ g = f := by
+  (he : x ∈ Qd.E0 D.toX0 e)
+  (hf : x ∈ Qd.E0 D.toX0 f) (g : Edge) :
+  x ∈ Qd.E0 D.toX0 g ↔ g = e ∨ g = f := by
  constructor
  ·intro hg
   by_contra hh
   have hge : e ≠ g := by tauto
   have hgf : f ≠ g := by tauto
-  have hmem : x ∈ Qd.edgeInterior D.toContinuousDrawing e ∩ Qd.edgeInterior D.toContinuousDrawing f ∩
-    Qd.edgeInterior D.toContinuousDrawing g := ⟨⟨he,hf⟩,hg⟩
+  have hmem : x ∈ Qd.E0 D.toX0 e ∩ Qd.E0 D.toX0 f ∩
+    Qd.E0 D.toX0 g := ⟨⟨he,hf⟩,hg⟩
   rw [D.no_triples e f g hef hge hgf] at hmem
   exact hmem
  ·rintro (rfl | rfl) <;> assumption
@@ -358,32 +358,32 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Classical
-def Xf (u v : Plane) : ℝ := u.1*v.2-u.2*v.1
-def Qo (a b : Plane) (t : ℝ) : Plane := (1-t) • a+t • b
-def XF (a b : Plane) : Set Plane := Qo a b '' Set.Ioo 0 1
-def Xo (a b c d : Plane) : Prop :=
+def Xf (u v : P0) : ℝ := u.1*v.2-u.2*v.1
+def Qo (a b : P0) (t : ℝ) : P0 := (1-t) • a+t • b
+def XF (a b : P0) : Set P0 := Qo a b '' Set.Ioo 0 1
+def Xo (a b c d : P0) : Prop :=
  Xf (b-a) (d-c) ≠ 0 ∧
   ∃ t ∈ Set.Ioo (0 : ℝ) 1, ∃ u ∈ Set.Ioo (0 : ℝ) 1,
    Qo a b t = Qo c d u
-def WL (a b c d : Plane) : ℝ :=
+def WL (a b c d : P0) : ℝ :=
  if Xo a b c d then
   (if 0 < Xf (b-a) (d-c) then 1 else -1) else 0
-@[simp] theorem Qao (a b : Plane) : Qo a b 0 = a := by
+@[simp] theorem Qao (a b : P0) : Qo a b 0 = a := by
  simp [Qo]
-@[simp] theorem QaW (a b : Plane) : Qo a b 1 = b := by
+@[simp] theorem QaW (a b : P0) : Qo a b 1 = b := by
  simp [Qo]
-theorem Qg5 (a b : Plane) (t : ℝ) :
+theorem Qg5 (a b : P0) (t : ℝ) :
   Qo b a (1-t) = Qo a b t := by
  simp [Qo, add_comm]
-theorem Qhs (u v : Plane) : Xf v u = -Xf u v := by
+theorem Qhs (u v : P0) : Xf v u = -Xf u v := by
  simp only [Xf]
  ring
-theorem QfT (u v : Plane) : Xf (-u) v = -Xf u v := by
+theorem QfT (u v : P0) : Xf (-u) v = -Xf u v := by
  simp [Xf]
  ring
-theorem Wm (a b c d : Plane)
+theorem Wm (a b c d : P0)
   (hn : Xf (b-a) (d-c) ≠ 0) (t u t' u' : ℝ)
   (h : Qo a b t = Qo c d u)
   (h' : Qo a b t' = Qo c d u') : t = t' ∧ u = u' := by
@@ -403,23 +403,23 @@ theorem Wm (a b c d : Plane)
   linear_combination (b.2-a.2)*h₁ - (b.1-a.1)*h₂ - (b.2-a.2)*h₁' + (b.1-a.1)*h₂'
  exact ⟨sub_eq_zero.mp ((mul_eq_zero.mp ht).resolve_right hn),
   sub_eq_zero.mp ((mul_eq_zero.mp hu).resolve_right hn)⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open Polynomial
 open scoped BigOperators Classical
-def W5 (z a v : Plane) : ℝ[X] :=
+def W5 (z a v : P0) : ℝ[X] :=
  C v.2 * X - C v.1 * X^2 + C (Xf (z-a) v)
-theorem Qfu (z a v : Plane) (t : ℝ) :
+theorem Qfu (z a v : P0) (t : ℝ) :
   (W5 z a v).eval t = Xf (z+(t,t^2)-a) v := by
  simp [W5,Xf]
  ring
-theorem QeT (z a v : Plane) (hv : v ≠ 0) :
+theorem QeT (z a v : P0) (hv : v ≠ 0) :
   W5 z a v ≠ 0 := by
  intro h
  have h₁ := congrArg (fun p : ℝ[X] => p.coeff 1) h
@@ -427,9 +427,9 @@ theorem QeT (z a v : Plane) (hv : v ≠ 0) :
  norm_num [W5,coeff_C_mul] at h₁ h₂
  apply hv
  exact Prod.ext h₂ h₁
-theorem QfU {ι : Type*} [Fintype ι] (a v : ι → Plane)
-  (hv : ∀ i, v i ≠ 0) (z : Plane) (ε : ℝ) (hε : 0 < ε) :
-  ∃ o : Plane, dist o z < ε ∧ ∀ i, Xf (o-a i) (v i) ≠ 0 := by
+theorem QfU {ι : Type*} [Fintype ι] (a v : ι → P0)
+  (hv : ∀ i, v i ≠ 0) (z : P0) (ε : ℝ) (hε : 0 < ε) :
+  ∃ o : P0, dist o z < ε ∧ ∀ i, Xf (o-a i) (v i) ≠ 0 := by
  let bad : Finset ℝ := Finset.univ.biUnion (fun i => (W5 z (a i) (v i)).roots.toFinset)
  have hδ : 0 < min ε 1 := lt_min hε (by norm_num)
  obtain ⟨t,ht⟩ := ((Set.Ioo_infinite hδ).sdiff bad.finite_toSet).nonempty
@@ -448,16 +448,16 @@ theorem QfU {ι : Type*} [Fintype ι] (a v : ι → Plane)
   apply Finset.mem_biUnion.mpr
   refine ⟨i,Finset.mem_univ i,?_⟩
   simpa [mem_roots (QeT z (a i) (v i) (hv i))] using hp
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Classical
-theorem QfV (a b c d : Plane) :
+theorem QfV (a b c d : P0) :
   Xo c d a b ↔ Xo a b c d := by
  constructor
  ·rintro ⟨hn,t,ht,u,hu,he⟩
@@ -468,9 +468,9 @@ theorem QfV (a b c d : Plane) :
   refine ⟨?_,u,hu,t,ht,he.symm⟩
   rw [Qhs]
   exact neg_ne_zero.mpr hn
-theorem Qd6 (a b c d : Plane) :
+theorem Qd6 (a b c d : P0) :
   Xo b a c d ↔ Xo a b c d := by
- have forward : ∀ a b c d : Plane,
+ have forward : ∀ a b c d : P0,
    Xo a b c d → Xo b a c d := by
   intro a b c d h
   obtain ⟨hn,t,ht,u,hu,he⟩ := h
@@ -486,7 +486,7 @@ theorem QcL (r : ℝ) (hr : r ≠ 0) :
   simp [hpos,hn]
  ·have hn : 0 < -r := by rcases lt_or_gt_of_ne hr with hh | hh <;> linarith
   simp [hpos,hn]
-theorem Qh5 (a b c d : Plane) :
+theorem Qh5 (a b c d : P0) :
   WL c d a b = -WL a b c d := by
  unfold WL
  rw [QfV]
@@ -494,7 +494,7 @@ theorem Qh5 (a b c d : Plane) :
  ·rw [if_pos h, if_pos h, Qhs]
   exact QcL _ h.1
  ·simp [h]
-theorem QhE (a b c d : Plane) :
+theorem QhE (a b c d : P0) :
   WL b a c d = -WL a b c d := by
  unfold WL
  rw [Qd6]
@@ -502,19 +502,19 @@ theorem QhE (a b c d : Plane) :
  ·rw [if_pos h, if_pos h, ← neg_sub b a, QfT]
   exact QcL _ h.1
  ·simp [h]
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Zo (a b c d : Plane) : ℝ :=
+namespace Y
+def Zo (a b c d : P0) : ℝ :=
  Xf (d-c) (a-c) / Xf (b-a) (d-c)
-def Zl (a b c d : Plane) : ℝ :=
+def Zl (a b c d : P0) : ℝ :=
  -Xf (b-a) (c-a) / Xf (b-a) (d-c)
-theorem Qdc (a b c d : Plane) (hn : Xf (b-a) (d-c) ≠ 0) :
+theorem Qdc (a b c d : P0) (hn : Xf (b-a) (d-c) ≠ 0) :
   Qo a b (Zo a b c d) =
    Qo c d (Zl a b c d) := by
  apply Prod.ext
@@ -530,7 +530,7 @@ theorem Qdc (a b c d : Plane) (hn : Xf (b-a) (d-c) ≠ 0) :
   field_simp
   dsimp [Xf]
   ring
-theorem QdJ (a b c d : Plane) (hn : Xf (b-a) (d-c) ≠ 0) :
+theorem QdJ (a b c d : P0) (hn : Xf (b-a) (d-c) ≠ 0) :
   Xo a b c d ↔
    Zo a b c d ∈ Set.Ioo (0 : ℝ) 1 ∧
    Zl a b c d ∈ Set.Ioo (0 : ℝ) 1 := by
@@ -542,31 +542,31 @@ theorem QdJ (a b c d : Plane) (hn : Xf (b-a) (d-c) ≠ 0) :
   exact ⟨hh.1 ▸ ht,hh.2 ▸ hu⟩
  ·rintro ⟨ht,hu⟩
   exact ⟨hn,_,ht,_,hu,Qdc a b c d hn⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Zy (a b c : Plane) : ℝ := Xf (b-a) (c-a)
-theorem Qaz (a b : Plane) (t : ℝ) : Zy a b (Qo a b t) = 0 := by
+namespace Y
+def Zy (a b c : P0) : ℝ := Xf (b-a) (c-a)
+theorem Qaz (a b : P0) (t : ℝ) : Zy a b (Qo a b t) = 0 := by
  dsimp [Zy, Xf, Qo]
  ring
-theorem QgJ (a b c d : Plane) (u : ℝ) :
+theorem QgJ (a b c d : P0) (u : ℝ) :
   Zy a b (Qo c d u) = (1-u)*Zy a b c+u*Zy a b d := by
  dsimp [Zy,Xf,Qo]
  ring
-theorem QfH (a b c d : Plane) :
+theorem QfH (a b c d : P0) :
   Zy a b d-Zy a b c = Xf (b-a) (d-c) := by
  dsimp [Zy,Xf]
  ring
-theorem Qgk (a b c d : Plane) :
+theorem Qgk (a b c d : P0) :
   Zy c d a-Zy c d b = Xf (b-a) (d-c) := by
  dsimp [Zy,Xf]
  ring
-theorem Qhr (a b c d : Plane)
+theorem Qhr (a b c d : P0)
   (hc : Zy a b c < 0) (hd : 0 < Zy a b d)
   (ha : 0 < Zy c d a) (hb : Zy c d b < 0) :
   WL a b c d = 1 := by
@@ -581,7 +581,7 @@ theorem Qhr (a b c d : Plane)
   ·change 0 < -Zy a b c / Xf (b-a) (d-c) ∧ -Zy a b c / Xf (b-a) (d-c) < 1
    exact ⟨div_pos (neg_pos.mpr hc) hdet, (div_lt_one hdet).mpr (by linarith)⟩
  simp [WL,hcros,hdet]
-theorem Qhl (a b c d : Plane)
+theorem Qhl (a b c d : P0)
   (hside : (0 < Zy a b c ∧ 0 < Zy a b d) ∨
    (Zy a b c < 0 ∧ Zy a b d < 0)) : ¬ Xo a b c d := by
  rintro ⟨_,t,ht,u,hu,he⟩
@@ -593,138 +593,138 @@ theorem Qhl (a b c d : Plane)
   linarith
  ·have := add_neg (mul_neg_of_pos_of_neg hpos hc) (mul_neg_of_pos_of_neg hu.1 hd)
   linarith
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Classical
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators Classical
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators Classical
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology Classical
-def QaY (a b c d : Plane) : Prop :=
+def QaY (a b c d : P0) : Prop :=
  ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ u ∈ Set.Icc (0 : ℝ) 1,
   Qo a b t = Qo c d u →
    Xf (b-a) (d-c) ≠ 0 ∧ t ∈ Set.Ioo (0 : ℝ) 1 ∧ u ∈ Set.Ioo (0 : ℝ) 1
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
+namespace Y
 theorem QbF {ι : Type*} (S : Finset ι) (f : ι → ℝ)
   (hf : ∀ i ∈ S, 0 < f i) : ∃ ε : ℝ, 0 < ε ∧ ∀ i ∈ S, ε < f i := by
  classical
@@ -747,63 +747,63 @@ theorem QgO {ι : Type*} [Fintype ι] [DecidableEq ι]
    intro ij hij
    exact abs_pos.mpr (sub_ne_zero.mpr (hn.ne (Finset.mem_filter.mp hij).2)))
  exact ⟨ε,hε,fun i j hij => hb (i,j) (by simpa using hij)⟩
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Classical BigOperators
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology Classical
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Classical
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
+namespace Y
 def QY (a b t : unitInterval) : unitInterval :=
  ⟨(1-t.val)*a.val+t.val*b.val,by
   constructor
@@ -819,13 +819,13 @@ theorem Qbm (a b t : unitInterval) (hab : a ≤ b) :
  have h₁ := mul_nonneg (sub_nonneg.mpr t.property.2) (sub_nonneg.mpr hab')
  change a.val ≤ (1-t.val)*a.val+t.val*b.val ∧ (1-t.val)*a.val+t.val*b.val ≤ b.val
  constructor <;> nlinarith
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 theorem WI (a b : unitInterval) (hab : a < b)
   (t : unitInterval) (ht : a ≤ t ∧ t ≤ b) : ∃ u : unitInterval, QY a b u=t := by
  have hd : 0 < b.val-a.val := sub_pos.mpr hab
@@ -837,7 +837,7 @@ theorem WI (a b : unitInterval) (hab : a < b)
  change (1-(t.val-a.val)/(b.val-a.val))*a.val+((t.val-a.val)/(b.val-a.val))*b.val=t.val
  field_simp
  ring
-def Qf8 {a b : Plane} (γ : Path a b) (u v : unitInterval) : Path (γ u) (γ v) where
+def Qf8 {a b : P0} (γ : Path a b) (u v : unitInterval) : Path (γ u) (γ v) where
  toFun := fun t => γ (QY u v t)
  continuous_toFun := by
   apply γ.continuous.comp
@@ -845,7 +845,7 @@ def Qf8 {a b : Plane} (γ : Path a b) (u v : unitInterval) : Path (γ u) (γ v) 
   fun_prop
  source' := by simp [QY]
  target' := by simp [QY]
-theorem Qet {a b : Plane} (γ : Path a b) (u v : unitInterval) (huv : u < v) :
+theorem Qet {a b : P0} (γ : Path a b) (u v : unitInterval) (huv : u < v) :
   Set.range (Qf8 γ u v)=γ '' Set.Icc u v := by
  apply Set.Subset.antisymm
  ·rintro x ⟨t,rfl⟩
@@ -853,13 +853,13 @@ theorem Qet {a b : Plane} (γ : Path a b) (u v : unitInterval) (huv : u < v) :
  ·rintro x ⟨t,ht,rfl⟩
   obtain ⟨s,hs⟩ := WI u v huv t ht
   exact ⟨s,congrArg γ hs⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
+namespace Y
 theorem ZQ (a b t : unitInterval) (hab : a < b)
   (ht : t ∈ Set.Ioo (0 : unitInterval) 1) :
   a < QY a b t ∧ QY a b t < b := by
@@ -870,13 +870,13 @@ theorem ZQ (a b t : unitInterval) (hab : a < b)
  have h₁ := mul_pos (sub_pos.mpr ht1) (sub_pos.mpr hab')
  change a.val < (1-t.val)*a.val+t.val*b.val ∧ (1-t.val)*a.val+t.val*b.val < b.val
  constructor <;> nlinarith
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 def Ze (t : unitInterval) : unitInterval := ⟨t.val/2,by constructor <;> linarith [t.property.1,t.property.2]⟩
 def XS (t : unitInterval) : unitInterval := ⟨(1+t.val)/2,by constructor <;> linarith [t.property.1,t.property.2]⟩
 theorem Ww : StrictMono Ze := by
@@ -898,7 +898,7 @@ theorem QeO (a b t : unitInterval) :
  apply Subtype.ext
  change (1-t.val)*((1+a.val)/2)+t.val*((1+b.val)/2)=(1+((1-t.val)*a.val+t.val*b.val))/2
  ring
-theorem Wz {a b c : Plane} (γ : Path a b) (η : Path b c) (t : unitInterval) :
+theorem Wz {a b c : P0} (γ : Path a b) (η : Path b c) (t : unitInterval) :
   (γ.trans η) (Ze t)=γ t := by
  rw [← (γ.trans η).extend_extends' (Ze t)]
  rw [Path.extend_trans_of_le_half γ η (show (Ze t).val ≤ 1/2 by
@@ -906,7 +906,7 @@ theorem Wz {a b c : Plane} (γ : Path a b) (η : Path b c) (t : unitInterval) :
   linarith [t.property.2])]
  have he : 2*(Ze t).val=t.val := by change 2*(t.val/2)=t.val; ring
  rw [he,γ.extend_extends']
-theorem Wj {a b c : Plane} (γ : Path a b) (η : Path b c) (t : unitInterval) :
+theorem Wj {a b c : P0} (γ : Path a b) (η : Path b c) (t : unitInterval) :
   (γ.trans η) (XS t)=η t := by
  rw [← (γ.trans η).extend_extends' (XS t)]
  rw [Path.extend_trans_of_half_le γ η (show 1/2 ≤ (XS t).val by
@@ -918,22 +918,22 @@ theorem QdK (t : unitInterval) : QY 0 1 t=t := by
  apply Subtype.ext
  change (1-t.val)*0+t.val*1=t.val
  ring
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology
-def Qba (O : Set Plane) (a b : Plane) : Prop :=
+def Qba (O : Set P0) (a b : P0) : Prop :=
  Relation.ReflTransGen (fun x y => segment ℝ x y ⊆ O) a b
-theorem QhF {O : Set Plane} {a b : Plane} (ha : a ∈ O) (h : Qba O a b) : b ∈ O := by
+theorem QhF {O : Set P0} {a b : P0} (ha : a ∈ O) (h : Qba O a b) : b ∈ O := by
  induction h with
  | refl => exact ha
  | @tail b c hab hbc ih => exact hbc (right_mem_segment ℝ b c)
-theorem Qhm (O : Set Plane) (hO : IsOpen O) (a : Plane) (ha : a ∈ O) :
+theorem Qhm (O : Set P0) (hO : IsOpen O) (a : P0) (ha : a ∈ O) :
   IsOpen {b | Qba O a b} := by
  apply Metric.isOpen_iff.mpr
  intro b hb
@@ -942,7 +942,7 @@ theorem Qhm (O : Set Plane) (hO : IsOpen O) (a : Plane) (ha : a ∈ O) :
  intro c hc
  apply Relation.ReflTransGen.tail hb
  exact ((convex_ball b ε).segment_subset (Metric.mem_ball_self hε) hc).trans hball
-theorem QgA (O : Set Plane) (hO : IsOpen O) (a : Plane) :
+theorem QgA (O : Set P0) (hO : IsOpen O) (a : P0) :
   IsOpen (O \ {b | Qba O a b}) := by
  apply Metric.isOpen_iff.mpr
  intro b hb
@@ -954,7 +954,7 @@ theorem QgA (O : Set Plane) (hO : IsOpen O) (a : Plane) :
  apply hb.2
  apply Relation.ReflTransGen.tail hreach
  exact ((convex_ball b ε).segment_subset hc (Metric.mem_ball_self hε)).trans hball
-theorem Qg6 {a b : Plane} (γ : Path a b) (O : Set Plane)
+theorem Qg6 {a b : P0} (γ : Path a b) (O : Set P0)
   (hO : IsOpen O) (hγ : ∀ t, γ t ∈ O) : Qba O a b := by
  have ha : a ∈ O := by simpa using hγ 0
  let A : Set unitInterval := {t | Qba O a (γ t)}
@@ -972,35 +972,35 @@ theorem Qg6 {a b : Plane} (γ : Path a b) (O : Set Plane)
  have hb : (1 : unitInterval) ∈ A := by rw [hall]; trivial
  change Qba O a (γ 1) at hb
  rwa [γ.target] at hb
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Xj (v : ℕ → Plane) : (n : ℕ) → Path (v 0) (v n)
+namespace Y
+def Xj (v : ℕ → P0) : (n : ℕ) → Path (v 0) (v n)
  | 0 => Path.refl (v 0)
  | 1 => Path.segment (v 0) (v 1)
  | n+2 => (Xj v (n+1)).trans (Path.segment (v (n+1)) (v (n+2)))
-structure Qr (O : Set Plane) (a b : Plane) where
+structure Qr (O : Set P0) (a b : P0) where
  pieces : ℕ
- vertices : ℕ → Plane
+ vertices : ℕ → P0
  first : vertices 0=a
  last : vertices pieces=b
  Qap : a ∈ O
  inside : ∀ i, i < pieces → segment ℝ (vertices i) (vertices (i+1)) ⊆ O
 namespace Qr
-variable {O : Set Plane} {a b : Plane}
-def point (O : Set Plane) (a : Plane) (ha : a ∈ O) : Qr O a a where
+variable {O : Set P0} {a b : P0}
+def point (O : Set P0) (a : P0) (ha : a ∈ O) : Qr O a a where
  pieces := 0
  vertices := fun _ => a
  first := rfl
  last := rfl
  Qap := ha
  inside := by intro i hi; omega
-def append (P : Qr O a b) (c : Plane) (h : segment ℝ b c ⊆ O) : Qr O a c where
+def append (P : Qr O a b) (c : P0) (h : segment ℝ b c ⊆ O) : Qr O a c where
  pieces := P.pieces+1
  vertices := fun i => if i ≤ P.pieces then P.vertices i else c
  first := by simp [P.first]
@@ -1016,31 +1016,31 @@ def append (P : Qr O a b) (c : Plane) (h : segment ℝ b c ⊆ O) : Qr O a c whe
 def path (P : Qr O a b) : Path a b :=
  (Xj P.vertices P.pieces).cast P.first.symm P.last.symm
 end Qr
-theorem Qeu {O : Set Plane} {a b : Plane}
+theorem Qeu {O : Set P0} {a b : P0}
   (ha : a ∈ O) (h : Qba O a b) : Nonempty (Qr O a b) := by
  induction h with
  | refl => exact ⟨Qr.point O a ha⟩
  | @tail b c hab hbc ih =>
   obtain ⟨P⟩ := ih
   exact ⟨P.append c hbc⟩
-theorem QeU {a b : Plane} (γ : Path a b) (O : Set Plane)
+theorem QeU {a b : P0} (γ : Path a b) (O : Set P0)
   (hO : IsOpen O) (hγ : ∀ t, γ t ∈ O) : Nonempty (Qr O a b) := by
  exact Qeu (by simpa using hγ 0) (Qg6 γ O hO hγ)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Xc {a b : Plane} (γ : Path a b) : Prop :=
+namespace Y
+def Xc {a b : P0} (γ : Path a b) : Prop :=
  ∃ S : Finset (unitInterval × unitInterval),
   (∀ ab ∈ S, ab.1 < ab.2) ∧
   (∀ t : unitInterval, ∃ ab ∈ S, ab.1 ≤ t ∧ t ≤ ab.2) ∧
   (∀ ab ∈ S, ∀ t : unitInterval,
    γ (QY ab.1 ab.2 t)=Qo (γ ab.1) (γ ab.2) t.val)
-theorem Qf9 (a : Plane) : Xc (Path.refl a) := by
+theorem Qf9 (a : P0) : Xc (Path.refl a) := by
  classical
  refine ⟨{(0,1)},?_,?_,?_⟩
  ·intro ab hab
@@ -1052,7 +1052,7 @@ theorem Qf9 (a : Plane) : Xc (Path.refl a) := by
  ·intro ab hab t
   change a=Qo a a t.val
   simp [Qo,← add_smul]
-theorem WQ (a b : Plane) : Xc (Path.segment a b) := by
+theorem WQ (a b : P0) : Xc (Path.segment a b) := by
  classical
  refine ⟨{(0,1)},?_,?_,?_⟩
  ·intro ab hab
@@ -1066,7 +1066,7 @@ theorem WQ (a b : Plane) : Xc (Path.segment a b) := by
   subst ab
   simp only [QdK,Path.source,Path.target]
   simp only [Path.segment_apply,AffineMap.lineMap_apply_module,Qo]
-theorem Xc.trans {a b c : Plane} {γ : Path a b} {η : Path b c}
+theorem Xc.trans {a b c : P0} {γ : Path a b} {η : Path b c}
   (hγ : Xc γ) (hη : Xc η) : Xc (γ.trans η) := by
  classical
  obtain ⟨S,hSlt,hScov,hSaff⟩ := hγ
@@ -1112,35 +1112,35 @@ theorem Xc.trans {a b c : Plane} {γ : Path a b} {η : Path b c}
    change (γ.trans η) (QY (XS cd.1) (XS cd.2) t)=_
    rw [QeO,Wj]
    exact (hTaff cd hcd t).trans (by simp only [R,Wj])
-theorem Xc.cast {a b c d : Plane} {γ : Path a b}
+theorem Xc.cast {a b c d : P0} {γ : Path a b}
   (hγ : Xc γ) (ha : c=a) (hb : d=b) : Xc (γ.cast ha hb) := hγ
-theorem Qby (v : ℕ → Plane) :
+theorem Qby (v : ℕ → P0) :
   (k : ℕ) → Xc (Xj v k)
  | 0 => Qf9 _
  | 1 => WQ _ _
  | k+2 => (Qby v (k+1)).trans (WQ _ _)
-theorem Qr.Qg7 {O : Set Plane} {a b : Plane}
+theorem Qr.Qg7 {O : Set P0} {a b : P0}
   (P : Qr O a b) : Xc P.path :=
  (Qby P.vertices P.pieces).cast P.first.symm P.last.symm
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 theorem QfI (a b u v t : unitInterval) :
   QY (QY a b u) (QY a b v) t=
    QY a b (QY u v t) := by
  apply Subtype.ext
  dsimp [QY]
  ring
-theorem Qgl (a b : Plane) (u v t : ℝ) :
+theorem Qgl (a b : P0) (u v t : ℝ) :
   Qo (Qo a b u) (Qo a b v) t=
    Qo a b ((1-t)*u+t*v) := by
  ext <;> dsimp [Qo] <;> ring
-theorem Qc0 {a b : Plane} (γ : Path a b) (l r : unitInterval) (hlr : l < r)
+theorem Qc0 {a b : P0} (γ : Path a b) (l r : unitInterval) (hlr : l < r)
   (haff : ∀ t : unitInterval, γ (QY l r t)=Qo (γ l) (γ r) t.val)
   (u v : unitInterval) (hu : l ≤ u ∧ u ≤ r) (hv : l ≤ v ∧ v ≤ r) (t : unitInterval) :
   γ (QY u v t)=Qo (γ u) (γ v) t.val := by
@@ -1148,50 +1148,50 @@ theorem Qc0 {a b : Plane} (γ : Path a b) (l r : unitInterval) (hlr : l < r)
  obtain ⟨v',rfl⟩ := WI l r hlr v hv
  rw [QfI,haff,haff,haff,Qgl]
  rfl
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-structure Qc (m n : ℕ) extends ContinuousDrawing m n where
- crossings_finite : (crossingPoints toContinuousDrawing).Finite
+namespace Y
+structure Qc (m n : ℕ) extends X0 m n where
+ crossings_finite : (C0 toX0).Finite
  no_triples : ∀ e f g, e ≠ f → e ≠ g → f ≠ g →
-  edgeInterior toContinuousDrawing e ∩ edgeInterior toContinuousDrawing f ∩
-   edgeInterior toContinuousDrawing g = ∅
-abbrev AdmissibleDrawing.toQc {m n : ℕ} (D : AdmissibleDrawing m n) :
+  E0 toX0 e ∩ E0 toX0 f ∩
+   E0 toX0 g = ∅
+abbrev Y0.toQc {m n : ℕ} (D : Y0 m n) :
   Qc m n where
- toContinuousDrawing := D.toContinuousDrawing
+ toX0 := D.toX0
  crossings_finite := D.crossings_finite
  no_triples := D.no_triples
 instance QdD {m n : ℕ} :
-  CoeOut (AdmissibleDrawing m n) (Qc m n) :=
- ⟨AdmissibleDrawing.toQc⟩
-end Zarankiewicz
+  CoeOut (Y0 m n) (Qc m n) :=
+ ⟨Y0.toQc⟩
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators Classical
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-def Xr (D : Qc m n) : Set Plane :=
- Set.range D.vertex ∪ crossingPoints D.toContinuousDrawing
-theorem QaN (D : Qc m n) (x : Plane)
-  (hx : x ∈ crossingPoints D.toContinuousDrawing) (v : QN m n) : x ≠ D.vertex v := by
+def Xr (D : Qc m n) : Set P0 :=
+ Set.range D.vertex ∪ C0 D.toX0
+theorem QaN (D : Qc m n) (x : P0)
+  (hx : x ∈ C0 D.toX0) (v : QN m n) : x ≠ D.vertex v := by
  obtain ⟨e,f,hef,⟨t,ht,he⟩,hf⟩ := hx
  intro hh
  exact D.interior_avoids_vertices e t ht v (he.trans hh)
@@ -1220,14 +1220,14 @@ theorem Qa8 (D : Qc m n)
  have hsi := WR D e s hs
  have hti := WR D f t (he ▸ hs)
  exact hs (Or.inr ⟨e,f,hef,⟨s,hsi,rfl⟩,⟨t,hti,he.symm⟩⟩)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 theorem WZ (S : Finset unitInterval)
   (h0 : (0 : unitInterval) ∈ S) (h1 : (1 : unitInterval) ∈ S) :
   ∃ k : ℕ, 0 < k ∧ ∃ t : Fin (k+1) → unitInterval,
@@ -1253,34 +1253,34 @@ theorem WZ (S : Finset unitInterval)
   ·exact (e (Fin.last k)).property.2
   ·exact hj.symm.trans_le (e.monotone (Fin.le_last j))
  exact ⟨k,hk,e,e.strictMono,he0,he1,hrange⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
-theorem QhS (r : ℝ) (u v : Plane) : Xf (r • u) v = r*Xf u v := by
+namespace Y
+theorem QhS (r : ℝ) (u v : P0) : Xf (r • u) v = r*Xf u v := by
  dsimp [Xf]
  ring
-theorem QgK (r : ℝ) (u v : Plane) : Xf u (r • v) = r*Xf u v := by
+theorem QgK (r : ℝ) (u v : P0) : Xf u (r • v) = r*Xf u v := by
  dsimp [Xf]
  ring
-@[simp] theorem Qin (u : Plane) : Xf u u = 0 := by
+@[simp] theorem Qin (u : P0) : Xf u u = 0 := by
  dsimp [Xf]
  ring
-@[simp] theorem Qiw (u : Plane) : Xf 0 u = 0 := by simp [Xf]
-@[simp] theorem Qiu (u : Plane) : Xf u 0 = 0 := by simp [Xf]
-end Zarankiewicz
+@[simp] theorem Qiw (u : P0) : Xf 0 u = 0 := by simp [Xf]
+@[simp] theorem Qiu (u : P0) : Xf u 0 = 0 := by simp [Xf]
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def QfW (v : Plane) : Plane := (-v.2,v.1)
-def Qg (v : Plane) : ℝ := v.1^2+v.2^2
-theorem Qd7 (v : Plane) (hv : v ≠ 0) : 0 < Qg v := by
+namespace Y
+def QfW (v : P0) : P0 := (-v.2,v.1)
+def Qg (v : P0) : ℝ := v.1^2+v.2^2
+theorem Qd7 (v : P0) (hv : v ≠ 0) : 0 < Qg v := by
  have hx := sq_nonneg v.1
  have hy := sq_nonneg v.2
  have hnon : 0 ≤ Qg v := by dsimp [Qg]; linarith
@@ -1289,28 +1289,28 @@ theorem Qd7 (v : Plane) (hv : v ≠ 0) : 0 < Qg v := by
   have h₂ : v.2=0 := by dsimp [Qg] at hzero; nlinarith
   exact False.elim (hv (Prod.ext h₁ h₂))
  ·exact hpos
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology
-def Qc1 (u v : Plane) : ℝ := u.1*v.1+u.2*v.2
-theorem QfJ (u v : Plane) :
+def Qc1 (u v : P0) : ℝ := u.1*v.1+u.2*v.2
+theorem QfJ (u v : P0) :
   Qg u • v = Qc1 u v • u+Xf u v • QfW u := by
  apply Prod.ext <;> dsimp [Qg,Qc1,Xf,QfW] <;> ring
-theorem QaK (u v : Plane) (hu : u ≠ 0) (h : Xf u v=0) :
+theorem QaK (u v : P0) (hu : u ≠ 0) (h : Xf u v=0) :
   v = (Qc1 u v/Qg u) • u := by
  have hs := ne_of_gt (Qd7 u hu)
  have hh := QfJ u v
@@ -1319,23 +1319,23 @@ theorem QaK (u v : Plane) (hu : u ≠ 0) (h : Xf u v=0) :
   v = (Qg u)⁻¹ • (Qg u • v) := by rw [smul_smul,inv_mul_cancel₀ hs,one_smul]
   _ = (Qg u)⁻¹ • (Qc1 u v • u) := by rw [hh]
   _ = _ := by rw [smul_smul,div_eq_mul_inv,mul_comm]
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-structure Qk {a b : Plane} (γ : Path a b) where
+namespace Y
+structure Qk {a b : P0} (γ : Path a b) where
  pieces : ℕ
  knot : Fin (pieces+1) → unitInterval
  increasing : StrictMono knot
@@ -1345,8 +1345,8 @@ structure Qk {a b : Plane} (γ : Path a b) where
   γ (QY (knot i.castSucc) (knot i.succ) t) =
    Qo (γ (knot i.castSucc)) (γ (knot i.succ)) t.val
 namespace Qk
-variable {a b : Plane} {γ : Path a b}
-def vertices (P : Qk γ) (i : ℕ) : Plane :=
+variable {a b : P0} {γ : Path a b}
+def vertices (P : Qk γ) (i : ℕ) : P0 :=
  γ (P.knot ⟨min i P.pieces,Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩)
 theorem ZW (P : Qk γ) (i : Fin (P.pieces+1)) :
   P.vertices i.val=γ (P.knot i) := by
@@ -1363,14 +1363,14 @@ theorem Qhi (P : Qk γ) : P.vertices P.pieces=b := by
  rw [P.last] at he
  simpa using he.trans γ.target
 end Qk
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 theorem Zp {k : ℕ} (t : Fin (k+1) → unitInterval)
   (ht : StrictMono t) (i : Fin k) (j : Fin (k+1)) :
   ¬ (t i.castSucc < t j ∧ t j < t i.succ) := by
@@ -1384,7 +1384,7 @@ theorem Zp {k : ℕ} (t : Fin (k+1) → unitInterval)
  change i.val < j.val at hlo
  change j.val < i.val+1 at hhi
  omega
-theorem Xc.Qef {a b : Plane} {γ : Path a b}
+theorem Xc.Qef {a b : P0} {γ : Path a b}
   (hγ : Xc γ) : Nonempty (Qk γ) := by
  classical
  obtain ⟨S,hSlt,hScov,hSaff⟩ := hγ
@@ -1419,15 +1419,15 @@ theorem Xc.Qef {a b : Plane} {γ : Path a b}
  have hle : t i.castSucc ≤ t i.succ := ht.monotone (by change i.val ≤ i.val+1; omega)
  exact Qc0 γ ab.1 ab.2 (hSlt ab hab) (hSaff ab hab)
   (t i.castSucc) (t i.succ) ⟨hlo,hle.trans hhi⟩ ⟨hlo.trans hle,hhi⟩ u
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem QcE (v : ℕ → Plane) (O : Set Plane) (h0 : v 0 ∈ O) :
+namespace Y
+theorem QcE (v : ℕ → P0) (O : Set P0) (h0 : v 0 ∈ O) :
   (n : ℕ) → (∀ i, i < n → segment ℝ (v i) (v (i+1)) ⊆ O) →
    Set.range (Xj v n) ⊆ O
  | 0, _ => by rintro x ⟨t,rfl⟩; exact h0
@@ -1440,12 +1440,12 @@ theorem QcE (v : ℕ → Plane) (O : Set Plane) (h0 : v 0 ∈ O) :
   rw [Path.range_segment]
   exact h (n+1) (by omega)
 namespace Qr
-variable {O : Set Plane} {a b : Plane}
+variable {O : Set P0} {a b : P0}
 theorem QbU (P : Qr O a b) : Set.range P.path ⊆ O := by
  change Set.range (Xj P.vertices P.pieces) ⊆ O
  exact QcE P.vertices O (by rw [P.first]; exact P.Qap) P.pieces P.inside
 end Qr
-theorem QcF {O : Set Plane} {a b : Plane}
+theorem QcF {O : Set P0} {a b : P0}
   (h : Nonempty (Qr O a b)) :
   ∃ P : Qr O a b, ∀ Q : Qr O a b, P.pieces ≤ Q.pieces := by
  classical
@@ -1456,18 +1456,18 @@ theorem QcF {O : Set Plane} {a b : Plane}
  intro R
  rw [hQ]
  exact Nat.find_min' hex ⟨R,rfl⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators
-def Qbq (v w : ℕ → Plane) (n : ℕ) (i : ℕ) : Plane :=
+def Qbq (v w : ℕ → P0) (n : ℕ) (i : ℕ) : P0 :=
  if i<n then v i else w (i-n)
-theorem Qdp (v w : ℕ → Plane) (n : ℕ) (h : v n=w 0)
+theorem Qdp (v w : ℕ → P0) (n : ℕ) (h : v n=w 0)
   (i : ℕ) (hi : i≤n) : Qbq v w n i=v i := by
  unfold Qbq
  by_cases hin : i<n
@@ -1475,18 +1475,18 @@ theorem Qdp (v w : ℕ → Plane) (n : ℕ) (h : v n=w 0)
  ·have he : i=n := by omega
   subst i
   simp [h]
-theorem Qc2 (v w : ℕ → Plane) (n j : ℕ) :
+theorem Qc2 (v w : ℕ → P0) (n j : ℕ) :
   Qbq v w n (n+j)=w j := by
  simp [Qbq,show ¬ n+j<n by omega]
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qr
-variable {O : Set Plane} {a b c : Plane}
+namespace Y.Qr
+variable {O : Set P0} {a b c : P0}
 theorem vertex_mem (P : Qr O a b) (i : ℕ) (hi : i ≤ P.pieces) : P.vertices i ∈ O := by
  by_cases h0 : i=0
  ·subst i
@@ -1495,7 +1495,7 @@ theorem vertex_mem (P : Qr O a b) (i : ℕ) (hi : i ≤ P.pieces) : P.vertices i
  ·have hp : 0 < i := by omega
   have hh := P.inside (i-1) (by omega) (right_mem_segment ℝ (P.vertices (i-1)) (P.vertices (i-1+1)))
   simpa [Nat.sub_add_cancel (show 1 ≤ i by omega)] using hh
-def single (O : Set Plane) (a b : Plane) (ha : a ∈ O) (h : segment ℝ a b ⊆ O) : Qr O a b where
+def single (O : Set P0) (a b : P0) (ha : a ∈ O) (h : segment ℝ a b ⊆ O) : Qr O a b where
  pieces := 1
  vertices := fun i => if i=0 then a else b
  first := by simp
@@ -1547,16 +1547,16 @@ def join (P : Qr O a b) (Q : Qr O b c) : Qr O a c where
 @[simp] theorem Qia (P : Qr O a b) (k : ℕ) (hk : k ≤ P.pieces) : (P.take k hk).pieces=k := rfl
 @[simp] theorem Qib (P : Qr O a b) (k : ℕ) (hk : k ≤ P.pieces) : (P.drop k hk).pieces=P.pieces-k := rfl
 @[simp] theorem Qic (P : Qr O a b) (Q : Qr O b c) : (P.join Q).pieces=P.pieces+Q.pieces := rfl
-end Zarankiewicz.Qr
+end Y.Qr
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qr
-variable {O : Set Plane} {a b : Plane}
-def Qh3 (P : Qr O a b) {a' b' : Plane}
+namespace Y.Qr
+variable {O : Set P0} {a b : P0}
+def Qh3 (P : Qr O a b) {a' b' : P0}
   (ha : a'=a) (hb : b'=b) : Qr O a' b' where
  pieces := P.pieces
  vertices := P.vertices
@@ -1606,22 +1606,22 @@ theorem QfK (P : Qr O a b)
   (single O (P.vertices i) (P.vertices (i+2)) (P.vertex_mem i (by omega)) h)
  change i+2-i ≤ 1 at hh
  omega
-end Zarankiewicz.Qr
+end Y.Qr
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qe5 (a b c : Plane) (hac : a ≠ c)
+namespace Y
+theorem Qe5 (a b c : P0) (hac : a ≠ c)
   (h : Xf (b-a) (c-b)=0) :
   segment ℝ a c ⊆ segment ℝ a b ∪ segment ℝ b c := by
  have hd : Xf (c-a) (b-a)=0 := by
   have he : Xf (c-a) (b-a) = -Xf (b-a) (c-b) := by dsimp [Xf]; ring
   rw [he,h,neg_zero]
  have hp := QaK (c-a) (b-a) (sub_ne_zero.mpr (Ne.symm hac)) hd
- have hb : b ∈ Set.range (AffineMap.lineMap a c : ℝ → Plane) := by
+ have hb : b ∈ Set.range (AffineMap.lineMap a c : ℝ → P0) := by
   refine ⟨Qc1 (c-a) (b-a)/Qg (c-a),?_⟩
   rw [AffineMap.lineMap_apply]
   change (Qc1 (c-a) (b-a)/Qg (c-a)) • (c-a)+a=b
@@ -1638,16 +1638,16 @@ theorem Qe5 (a b c : Plane) (hac : a ≠ c)
    exact Or.inl (right_mem_segment ℝ a b)
   ·exact hx'.elim (fun hh => Or.inl (openSegment_subset_segment ℝ a b hh))
     (fun hh => Or.inr (openSegment_subset_segment ℝ b c hh))
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem QdX (a b c : Plane)
-  (h : Xf (b-a) (c-b) ≠ 0) {x : Plane}
+namespace Y
+theorem QdX (a b c : P0)
+  (h : Xf (b-a) (c-b) ≠ 0) {x : P0}
   (hx : x ∈ segment ℝ a b) (hy : x ∈ segment ℝ b c) : x=b := by
  rw [← Path.range_segment] at hx hy
  obtain ⟨s,hs⟩ := hx
@@ -1659,7 +1659,7 @@ theorem QdX (a b c : Plane)
  rw [he.1,QaW] at hs'
  exact hs'.symm
 namespace Qr
-variable {O : Set Plane} {a b : Plane}
+variable {O : Set P0} {a b : P0}
 theorem QgX (P : Qr O a b)
   (hmin : ∀ Q : Qr O a b, P.pieces ≤ Q.pieces)
   (i : ℕ) (hi : i < P.pieces) : P.vertices (i+1)-P.vertices i ≠ 0 := by
@@ -1674,18 +1674,18 @@ theorem Qb4 (P : Qr O a b)
   (Set.union_subset (P.inside i (by omega)) (P.inside (i+1) (by omega)))
 theorem Qff (P : Qr O a b)
   (hmin : ∀ Q : Qr O a b, P.pieces ≤ Q.pieces)
-  (i : ℕ) (hi : i+2 ≤ P.pieces) {x : Plane}
+  (i : ℕ) (hi : i+2 ≤ P.pieces) {x : P0}
   (hx : x ∈ segment ℝ (P.vertices i) (P.vertices (i+1)))
   (hy : x ∈ segment ℝ (P.vertices (i+1)) (P.vertices (i+2))) : x=P.vertices (i+1) := by
  exact QdX _ _ _ (P.Qb4 hmin i hi) hx hy
 end Qr
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
+namespace Y
 theorem Qd1 {X : Type*} [TopologicalSpace X] {a b c : X}
   (γ : Path a b) (η : Path b c) (hγ : Function.Injective γ) (hη : Function.Injective η)
   (hm : ∀ x, x ∈ Set.range γ → x ∈ Set.range η → x=b)
@@ -1718,14 +1718,14 @@ theorem Qaa {X : Type*} [TopologicalSpace X] {a b c : X}
   apply Subtype.ext
   change 2*(s : ℝ)-1=2*(t : ℝ)-1 at hh
   linarith
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem WS (v : ℕ → Plane) :
+namespace Y
+theorem WS (v : ℕ → P0) :
   (n : ℕ) → 0 < n → ∀ x ∈ Set.range (Xj v n),
    ∃ i, i < n ∧ x ∈ segment ℝ (v i) (v (i+1))
  | 0, hn, _, _ => by omega
@@ -1738,7 +1738,7 @@ theorem WS (v : ℕ → Plane) :
   ·obtain ⟨i,hi,hh⟩ := WS v (n+1) (by omega) x hx
    exact ⟨i,by omega,hh⟩
   ·exact ⟨n+1,by omega,by simpa only [Path.range_segment] using hx⟩
-theorem QbN (v : ℕ → Plane) : (n : ℕ) → 0 < n →
+theorem QbN (v : ℕ → P0) : (n : ℕ) → 0 < n →
   (∀ i, i < n → v i ≠ v (i+1)) →
   (∀ i j, i < j → j < n → ∀ x,
    x ∈ segment ℝ (v i) (v (i+1)) → x ∈ segment ℝ (v j) (v (j+1)) →
@@ -1755,7 +1755,7 @@ theorem QbN (v : ℕ → Plane) : (n : ℕ) → 0 < n →
    rw [Path.range_segment] at hy
    exact (hm i (n+1) hi (by omega) x hh hy).2
 namespace Qr
-variable {O : Set Plane} {a b : Plane}
+variable {O : Set P0} {a b : P0}
 theorem Qeg (P : Qr O a b) (hab : a ≠ b)
   (hmin : ∀ Q : Qr O a b, P.pieces ≤ Q.pieces) : Function.Injective P.path := by
  have hp : 0 < P.pieces := by
@@ -1772,7 +1772,7 @@ theorem Qeg (P : Qr O a b) (hab : a ≠ b)
    exact ⟨rfl,P.Qff hmin i (by omega) hx hy⟩
   ·exact False.elim ((Set.disjoint_left.mp (P.Qfv hmin i j (by omega) hj)) hx hy)
 end Qr
-end Zarankiewicz
+end Y
 end
 end Qt
 end
@@ -1783,11 +1783,11 @@ noncomputable section
 open Set
 open scoped BigOperators Classical
 namespace Qd
-theorem Qiv (a b : Plane) (t : ℝ) :
-  Qo a b t = Zarankiewicz.Qo a b t := rfl
-theorem QiF (a b : Plane) : Xf a b = Zarankiewicz.Xf a b := rfl
-def Qfh {a b : Plane} {γ : Path a b}
-  (P : Zarankiewicz.Qk γ) : Qk γ where
+theorem Qiv (a b : P0) (t : ℝ) :
+  Qo a b t = Y.Qo a b t := rfl
+theorem QiF (a b : P0) : Xf a b = Y.Xf a b := rfl
+def Qfh {a b : P0} {γ : Path a b}
+  (P : Y.Qk γ) : Qk γ where
  pieces := P.pieces
  positive := by
   by_contra hn
@@ -1804,7 +1804,7 @@ def Qfh {a b : Plane} {γ : Path a b}
  affine := by
   intro i t hlo hhi
   have hlt : P.knot i.castSucc < P.knot i.succ := P.increasing Fin.castSucc_lt_succ
-  obtain ⟨u,hu⟩ := Zarankiewicz.WI
+  obtain ⟨u,hu⟩ := Y.WI
    (P.knot i.castSucc) (P.knot i.succ) hlt t ⟨hlo,hhi⟩
   have he := P.affine i u
   rw [hu] at he
@@ -1813,7 +1813,7 @@ def Qfh {a b : Plane} {γ : Path a b}
   have hquot : ((t : ℝ) - P.knot i.castSucc) /
     ((P.knot i.succ : ℝ) - P.knot i.castSucc) = (u : ℝ) := by
    apply (div_eq_iff hd).mpr
-   dsimp [Zarankiewicz.QY] at hp
+   dsimp [Y.QY] at hp
    nlinarith
   rw [hquot]
   exact he
@@ -1830,7 +1830,7 @@ end
 end
 section
 noncomputable section
-open Set Zarankiewicz
+open Set Y
 open scoped BigOperators
 namespace Qb
 end Qb
@@ -1845,14 +1845,14 @@ end
 end
 section
 noncomputable section
-open Set Zarankiewicz
+open Set Y
 namespace Qd
 end Qd
 end
 end
 section
 noncomputable section
-open Set Zarankiewicz
+open Set Y
 namespace Qd
 end Qd
 end
@@ -1873,14 +1873,14 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open Polynomial
 open scoped BigOperators
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 def QhT (node : ι → ℝ) : ℝ[X] := ∏ i, (X-C (node i))
 def QhG (node : ι → ℝ) (i : ι) : ℝ :=
  (QhT node).derivative.eval (node i)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
@@ -1892,7 +1892,7 @@ noncomputable section
 namespace Qd
 abbrev Qdw := MvPolynomial (Fin 4) ℝ
 def Qga {ι : Type*} [Fintype ι] (node : ι → ℝ) (i : ι) : ℝ :=
- (Zarankiewicz.QhG node i)⁻¹
+ (Y.QhG node i)⁻¹
 def Qht (d : ℕ) : Submodule ℝ Qdw :=
  MvPolynomial.degreesLE ℝ (Fin 4) (d • (Finset.univ : Finset (Fin 4)).val)
 def Qdd : Qdw →ₗ[ℝ] Qdw :=
@@ -1920,7 +1920,7 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open PolynomialModule
 variable {W : Type*} [AddCommGroup W] [Module ℝ W]
 def Bounded (k : ℕ) (p : PolynomialModule ℝ W) : Prop :=
@@ -1969,47 +1969,47 @@ instance QhR [FiniteDimensional ℝ W] (k : ℕ) :
   FiniteDimensional ℝ (constrained U node Z k) :=
  FiniteDimensional.of_injective (Qd2 U node Z k)
   (Qeh U node Z k)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open PolynomialModule
 open scoped BigOperators
 variable {W : Type*} [AddCommGroup W] [Module ℝ W]
 variable {ι : Type*}
 variable [Fintype ι]
 variable (U : ι → Submodule ℝ W) (node : ι → ℝ) (Z : Submodule ℝ W)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open PolynomialModule
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
+namespace Y
 open Finset
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open PolynomialModule
 open Finset
-end Zarankiewicz
+end Y
 end
 end Qt
 end
@@ -2271,7 +2271,7 @@ end
 section
 noncomputable section
 open PolynomialModule
-open Zarankiewicz
+open Y
 namespace Qd
 end Qd
 end
@@ -2295,14 +2295,14 @@ end
 end
 section
 noncomputable section
-open PolynomialModule Zarankiewicz
+open PolynomialModule Y
 namespace Qd
 end Qd
 end
 end
 section
 noncomputable section
-open PolynomialModule Zarankiewicz MvPolynomial
+open PolynomialModule Y MvPolynomial
 namespace Qd
 end Qd
 end
@@ -2474,8 +2474,8 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def QbA (t : ℝ) : Plane := ((1-t^2)/(1+t^2), 2*t/(1+t^2))
+namespace Y
+def QbA (t : ℝ) : P0 := ((1-t^2)/(1+t^2), 2*t/(1+t^2))
 theorem QgR (t : ℝ) : 0 < 1+t^2 := by nlinarith [sq_nonneg t]
 theorem Qg0 (t : ℝ) : (QbA t).2/(1+(QbA t).1) = t := by
  have h := ne_of_gt (QgR t)
@@ -2486,31 +2486,31 @@ theorem Qg0 (t : ℝ) : (QbA t).2/(1+(QbA t).1) = t := by
  rw [hden]
  dsimp [QbA]
  field_simp
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Xc.refine {a b : Plane} {γ : Path a b}
+namespace Y
+theorem Xc.refine {a b : P0} {γ : Path a b}
   (hγ : Xc γ) (R : Finset unitInterval) :
   ∃ P : Qk γ, (R : Set unitInterval) ⊆ Set.range P.knot := by
  classical
@@ -2552,19 +2552,19 @@ theorem Xc.refine {a b : Plane} {γ : Path a b}
  change u ∈ Set.range t
  rw [hR]
  exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_union_right _ hu))
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qk
-variable {a b : Plane} {γ : Path a b}
-def Qct (P : Qk γ) (i : Fin P.pieces) : Set Plane :=
+namespace Y.Qk
+variable {a b : P0} {γ : Path a b}
+def Qct (P : Qk γ) (i : Fin P.pieces) : Set P0 :=
  segment ℝ (γ (P.knot i.castSucc)) (γ (P.knot i.succ))
 theorem QaA (P : Qk γ) (i : Fin P.pieces)
-  (x : Plane) (hx : x ∈ P.Qct i) :
+  (x : P0) (hx : x ∈ P.Qct i) :
   ∃ t : unitInterval, γ (QY (P.knot i.castSucc) (P.knot i.succ) t)=x := by
  rw [Qct,← Path.range_segment] at hx
  obtain ⟨t,ht⟩ := hx
@@ -2594,7 +2594,7 @@ theorem QdL (P : Qk γ) (hγ : Function.Injective γ)
  rw [he] at hmid
  exact False.elim (Zp P.knot P.increasing i j hmid)
 theorem Qcm (P : Qk γ) (hγ : Function.Injective γ)
-  (i j : Fin P.pieces) (hij : i ≠ j) (x : Plane)
+  (i j : Fin P.pieces) (hij : i ≠ j) (x : P0)
   (hx : x ∈ P.Qct i) (hy : x ∈ P.Qct j) :
   x=γ (P.knot i.castSucc) ∨ x=γ (P.knot i.succ) := by
  obtain ⟨s,hs⟩ := P.QaA i x hx
@@ -2618,17 +2618,17 @@ theorem Qcm (P : Qk γ) (hγ : Function.Injective γ)
   exact False.elim (hsbetween.2.not_ge (hgap.trans htbetween.1))
  ·have hgap := P.increasing.monotone (show j.succ ≤ i.castSucc by change j.val+1 ≤ i.val; exact hji)
   exact False.elim (hsbetween.1.not_ge (htbetween.2.trans hgap))
-end Zarankiewicz.Qk
-namespace Zarankiewicz
+end Y.Qk
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
-theorem QgB {a b : Plane} (γ δ : Path a b)
+namespace Y
+theorem QgB {a b : P0} (γ δ : Path a b)
   (hγ : Function.Injective γ) (hsub : Set.range δ ⊆ Set.range γ) :
   Set.range δ=Set.range γ := by
  apply Set.Subset.antisymm hsub
@@ -2638,14 +2638,14 @@ theorem QgB {a b : Plane} (γ δ : Path a b)
  have h0 : (0 : unitInterval) ∈ γ ⁻¹' Set.range δ := ⟨0,δ.source.trans γ.source.symm⟩
  have h1 : (1 : unitInterval) ∈ γ ⁻¹' Set.range δ := ⟨1,δ.target.trans γ.target.symm⟩
  exact hc.Icc_subset h0 h1 t.property
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Qk.QhU {a b : Plane} {γ : Path a b}
+namespace Y
+def Qk.QhU {a b : P0} {γ : Path a b}
   (P : Qk γ) : Qr (Set.range γ) a b where
  pieces := P.pieces
  vertices := P.vertices
@@ -2659,12 +2659,12 @@ def Qk.QhU {a b : Plane} {γ : Path a b}
   have h1 : P.vertices (i+1)=γ (P.knot j.succ) := P.ZW j.succ
   rw [h0,h1]
   exact P.QaF j
-theorem Qr.QhI {O : Set Plane} {a b : Plane}
+theorem Qr.QhI {O : Set P0} {a b : P0}
   (P : Qr O a b) (hab : a ≠ b) : 0 < P.pieces := by
  by_contra hh
  have hz : P.pieces=0 := by omega
  exact hab (P.first.symm.trans (hz ▸ P.last))
-theorem Qfi {a b : Plane} (γ : Path a b)
+theorem Qfi {a b : P0} (γ : Path a b)
   (hinj : Function.Injective γ) (hpoly : Xc γ) :
   ∃ P : Qr (Set.range γ) a b,
    Set.range P.path=Set.range γ ∧ Function.Injective P.path ∧ 0 < P.pieces ∧
@@ -2680,26 +2680,26 @@ theorem Qfi {a b : Plane} (γ : Path a b)
  exact ⟨P,QgB γ P.path hinj P.QbU,
   P.Qeg hab hmin,P.QhI hab,
   P.QgX hmin,P.Qb4 hmin,hmin⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Xk {V : Type*} (G : SimpleGraph V) (pos : V → Plane) : Prop :=
+namespace Y
+def Xk {V : Type*} (G : SimpleGraph V) (pos : V → P0) : Prop :=
  Function.Injective pos ∧
   ∀ a b c d, G.Adj a b → G.Adj c d → ∀ x,
    x ∈ segment ℝ (pos a) (pos b) → x ∈ segment ℝ (pos c) (pos d) →
    (a=c ∧ b=d) ∨ (a=d ∧ b=c) ∨
    (a=c ∧ x=pos a) ∨ (a=d ∧ x=pos a) ∨
    (b=c ∧ x=pos b) ∨ (b=d ∧ x=pos b)
-def QG {V : Type*} {G : SimpleGraph V} (pos : V → Plane) {a b : V} (p : G.Walk a b) :
+def QG {V : Type*} {G : SimpleGraph V} (pos : V → P0) {a b : V} (p : G.Walk a b) :
   Path (pos a) (pos b) :=
  (Xj (fun i => pos (p.getVert i)) p.length).cast
   (congrArg pos p.getVert_zero).symm (congrArg pos p.getVert_length).symm
-theorem Qd3 {V : Type*} {G : SimpleGraph V} (pos : V → Plane)
+theorem Qd3 {V : Type*} {G : SimpleGraph V} (pos : V → P0)
   (hemb : Xk G pos) {a b : V} (hab : a ≠ b)
   (p : G.Walk a b) (hp : p.IsPath) : Function.Injective (QG pos p) := by
  have hn : 0 < p.length := by
@@ -2730,40 +2730,40 @@ theorem Qd3 {V : Type*} {G : SimpleGraph V} (pos : V → Plane)
    exact ⟨hh.symm,hx.trans (congrArg pos h₁)⟩
   ·have hh := hindex (i+1) (j+1) (by omega) (by omega) h₁
    omega
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D : AdmissibleDrawing m n}
-theorem QaB (a b c d x : Plane) (hab : x=a ∨ x=b) (hcd : x=c ∨ x=d) :
+namespace Y
+variable {m n : ℕ} {D : Y0 m n}
+theorem QaB (a b c d x : P0) (hab : x=a ∨ x=b) (hcd : x=c ∨ x=d) :
   (a=c ∧ x=a) ∨ (a=d ∧ x=a) ∨ (b=c ∧ x=b) ∨ (b=d ∧ x=b) := by
  rcases hab with ha | hb <;> rcases hcd with hc | hd
  ·exact Or.inl ⟨ha.symm.trans hc,ha⟩
  ·exact Or.inr (Or.inl ⟨ha.symm.trans hd,ha⟩)
  ·exact Or.inr (Or.inr (Or.inl ⟨hb.symm.trans hc,hb⟩))
  ·exact Or.inr (Or.inr (Or.inr ⟨hb.symm.trans hd,hb⟩))
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem QdM (a b x : Plane) (hx : x ∈ segment ℝ a b) :
+namespace Y
+theorem QdM (a b x : P0) (hx : x ∈ segment ℝ a b) :
   x=a ∨ x=b ∨ x ∈ XF a b := by
  rw [← Path.range_segment] at hx
  obtain ⟨t,ht⟩ := hx
@@ -2777,8 +2777,8 @@ theorem QdM (a b x : Plane) (hx : x ∈ segment ℝ a b) :
  ·exact lt_of_le_of_ne t.property.1 (fun he => ht0 (Subtype.ext he.symm))
  ·exact lt_of_le_of_ne t.property.2 (fun he => ht1 (Subtype.ext he))
  ·simpa only [Path.segment_apply,AffineMap.lineMap_apply_module,Qo] using ht
-def QbK {ι : Type*} (G : SimpleGraph Plane) (a b : ι → Plane)
-  (hne : ∀ i, a i ≠ b i) : SimpleGraph Plane where
+def QbK {ι : Type*} (G : SimpleGraph P0) (a b : ι → P0)
+  (hne : ∀ i, a i ≠ b i) : SimpleGraph P0 where
  Adj := fun x y => G.Adj x y ∨ ∃ i, (x=a i ∧ y=b i) ∨ (x=b i ∧ y=a i)
  symm := ⟨by
   rintro x y (hxy | ⟨i,⟨hx,hy⟩ | ⟨hx,hy⟩⟩)
@@ -2790,12 +2790,12 @@ def QbK {ι : Type*} (G : SimpleGraph Plane) (a b : ι → Plane)
   ·exact G.loopless.irrefl x hxx
   ·exact hne i (hx.symm.trans hy)
   ·exact hne i (hy.symm.trans hx)⟩
-theorem Qgm {ι : Type*} (G : SimpleGraph Plane) (a b : ι → Plane)
+theorem Qgm {ι : Type*} (G : SimpleGraph P0) (a b : ι → P0)
   (hne : ∀ i, a i ≠ b i) : G ≤ QbK G a b hne := fun _ _ h => Or.inl h
-theorem QeV {ι : Type*} (G : SimpleGraph Plane) (a b : ι → Plane)
+theorem QeV {ι : Type*} (G : SimpleGraph P0) (a b : ι → P0)
   (hne : ∀ i, a i ≠ b i) (i : ι) : (QbK G a b hne).Adj (a i) (b i) :=
  Or.inr ⟨i,Or.inl ⟨rfl,rfl⟩⟩
-theorem Qcu (G : SimpleGraph Plane) (U : Set Plane) (a b x y z : Plane)
+theorem Qcu (G : SimpleGraph P0) (U : Set P0) (a b x y z : P0)
   (hxy : G.Adj x y) (hout : ∀ x y, G.Adj x y → Disjoint (segment ℝ x y) U)
   (hin : XF a b ⊆ U)
   (ha : a ∈ segment ℝ x y → a=x ∨ a=y) (hb : b ∈ segment ℝ x y → b=x ∨ b=y)
@@ -2805,8 +2805,8 @@ theorem Qcu (G : SimpleGraph Plane) (U : Set Plane) (a b x y z : Plane)
  ·exact ⟨ha hz,Or.inl rfl⟩
  ·exact ⟨hb hz,Or.inr rfl⟩
  ·exact False.elim (Set.disjoint_left.mp (hout x y hxy) hz (hin hz'))
-theorem QeW {ι : Type*} (G : SimpleGraph Plane) (a b : ι → Plane)
-  (hne : ∀ i, a i ≠ b i) (hemb : Xk G id) (U : Set Plane)
+theorem QeW {ι : Type*} (G : SimpleGraph P0) (a b : ι → P0)
+  (hne : ∀ i, a i ≠ b i) (hemb : Xk G id) (U : Set P0)
   (hout : ∀ x y, G.Adj x y → Disjoint (segment ℝ x y) U)
   (hin : ∀ i, XF (a i) (b i) ⊆ U)
   (hdisj : ∀ i j, i ≠ j → Disjoint (segment ℝ (a i) (b i)) (segment ℝ (a j) (b j)))
@@ -2855,18 +2855,18 @@ theorem QeW {ι : Type*} (G : SimpleGraph Plane) (a b : ι → Plane)
    ·rcases hj with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
     ·exact hrz
     ·simpa only [id_eq,segment_symm] using hrz
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Xl (o u v x : Plane) : Plane :=
+namespace Y
+def Xl (o u v x : P0) : P0 :=
  (Xf (x-o) v/Xf u v,Xf u (x-o)/Xf u v)
-def XB (o u v s : Plane) : Plane := o+s.1 • u+s.2 • v
-theorem Qev (o u v : Plane) (h : Xf u v ≠ 0) (x : Plane) :
+def XB (o u v s : P0) : P0 := o+s.1 • u+s.2 • v
+theorem Qev (o u v : P0) (h : Xf u v ≠ 0) (x : P0) :
   XB o u v (Xl o u v x)=x := by
  have hc := mul_inv_cancel₀ h
  apply Prod.ext
@@ -2876,7 +2876,7 @@ theorem Qev (o u v : Plane) (h : Xf u v ≠ 0) (x : Plane) :
  ·dsimp [XB,Xl,Xf] at *
   simp only [div_eq_mul_inv]
   linear_combination (x.2-o.2)*hc
-theorem W0 (o u v : Plane) (h : Xf u v ≠ 0) (s : Plane) :
+theorem W0 (o u v : P0) (h : Xf u v ≠ 0) (s : P0) :
   Xl o u v (XB o u v s)=s := by
  have hc := mul_inv_cancel₀ h
  apply Prod.ext
@@ -2886,14 +2886,14 @@ theorem W0 (o u v : Plane) (h : Xf u v ≠ 0) (s : Plane) :
  ·dsimp [XB,Xl,Xf] at *
   simp only [div_eq_mul_inv]
   linear_combination s.2*hc
-theorem Qcv (o u v : Plane) : Continuous (Xl o u v) := by
+theorem Qcv (o u v : P0) : Continuous (Xl o u v) := by
  unfold Xl Xf
  fun_prop
-theorem QdN (o u v : Plane) : Continuous (XB o u v) := by
+theorem QdN (o u v : P0) : Continuous (XB o u v) := by
  unfold XB
  fun_prop
-def QgC (o u v : Plane) (h : Xf u v ≠ 0)
-  (U : Set Plane) (hU : IsOpen U) : OpenPartialHomeomorph Plane Plane where
+def QgC (o u v : P0) (h : Xf u v ≠ 0)
+  (U : Set P0) (hU : IsOpen U) : OpenPartialHomeomorph P0 P0 where
  toFun := Xl o u v
  invFun := XB o u v
  source := Xl o u v ⁻¹' U
@@ -2909,43 +2909,43 @@ def QgC (o u v : Plane) (h : Xf u v ≠ 0)
  continuousOn_invFun := (QdN o u v).continuousOn
  open_source := hU.preimage (Qcv o u v)
  open_target := hU
-@[simp] theorem QbO (o u v : Plane) : Xl o u v o=(0,0) := by
+@[simp] theorem QbO (o u v : P0) : Xl o u v o=(0,0) := by
  simp [Xl]
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
-theorem Qew (a b c d o : Plane) (t s : ℝ)
+namespace Y
+theorem Qew (a b c d o : P0) (t s : ℝ)
   (ho : o=Qo a b t) :
   XB o (b-a) (d-c) (s-t,0)=Qo a b s := by
  rw [ho]
  apply Prod.ext <;> dsimp [XB,Qo] <;> ring
-theorem Qei (a b c d o : Plane) (t s : ℝ)
+theorem Qei (a b c d o : P0) (t s : ℝ)
   (ho : o=Qo c d t) :
   XB o (b-a) (d-c) (0,s-t)=Qo c d s := by
  rw [ho]
  apply Prod.ext <;> dsimp [XB,Qo] <;> ring
-theorem ZE (a b c d o : Plane) (t s : ℝ)
+theorem ZE (a b c d o : P0) (t s : ℝ)
   (hd : Xf (b-a) (d-c) ≠ 0) (ho : o=Qo a b t) :
   Xl o (b-a) (d-c) (Qo a b s)=(s-t,0) := by
  rw [← Qew a b c d o t s ho]
  exact W0 o (b-a) (d-c) hd _
-theorem Zz (a b c d o : Plane) (t s : ℝ)
+theorem Zz (a b c d o : P0) (t s : ℝ)
   (hd : Xf (b-a) (d-c) ≠ 0) (ho : o=Qo c d t) :
   Xl o (b-a) (d-c) (Qo c d s)=(0,s-t) := by
  rw [← Qei a b c d o t s ho]
  exact W0 o (b-a) (d-c) hd _
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem QbP (o u v a b : Plane) (t : ℝ) :
+namespace Y
+theorem QbP (o u v a b : P0) (t : ℝ) :
   Xl o u v (Qo a b t)=
    Qo (Xl o u v a) (Xl o u v b) t := by
  apply Prod.ext <;> dsimp [Xl,Qo,Xf] <;>
@@ -2956,7 +2956,7 @@ theorem Qcz (a b t : ℝ) (ha : 0 < a) (hb : 0 < b)
  have hl := mul_le_mul_of_nonneg_left (min_le_left a b) (sub_nonneg.mpr ht.2)
  have hr := mul_le_mul_of_nonneg_left (min_le_right a b) ht.1
  nlinarith
-theorem QeX (a b c d : Plane) (h : Xo a b c d) :
+theorem QeX (a b c d : P0) (h : Xo a b c d) :
   Disjoint (segment ℝ c b) (segment ℝ a d) := by
  obtain ⟨hd,s,hs,t,ht,hst⟩ := h
  let o := Qo a b s
@@ -3003,27 +3003,27 @@ theorem QeX (a b c d : Plane) (h : Xo a b c d) :
   dsimp [Qo]
   nlinarith
  exact hl.not_ge hr.le
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def W2 (a b : ℕ → Plane) (p : ∀ i, Path (a i) (b i))
+namespace Y
+def W2 (a b : ℕ → P0) (p : ∀ i, Path (a i) (b i))
   (q : ∀ i, Path (b i) (a (i+1))) : (n : ℕ) → Path (a 0) (b n)
  | 0 => p 0
  | n+1 => ((W2 a b p q n).trans (q n)).trans (p (n+1))
-theorem Qar (a b : ℕ → Plane) (p : ∀ i, Path (a i) (b i))
+theorem Qar (a b : ℕ → P0) (p : ∀ i, Path (a i) (b i))
   (q : ∀ i, Path (b i) (a (i+1))) : (n : ℕ) → ∀ x,
   x ∈ Set.range (W2 a b p q n) ↔
    (∃ i, i ≤ n ∧ x ∈ Set.range (p i)) ∨ (∃ i, i < n ∧ x ∈ Set.range (q i))
@@ -3057,7 +3057,7 @@ theorem Qar (a b : ℕ → Plane) (p : ∀ i, Path (a i) (b i))
     ·subst i
      exact Or.inl (Or.inr h)
     ·exact Or.inl (Or.inl (Or.inr ⟨i,by omega,h⟩))
-theorem QbZ (a b : ℕ → Plane) (p : ∀ i, Path (a i) (b i))
+theorem QbZ (a b : ℕ → P0) (p : ∀ i, Path (a i) (b i))
   (q : ∀ i, Path (b i) (a (i+1))) : (n : ℕ) →
   (∀ i, i ≤ n → Function.Injective (p i)) → (∀ i, i < n → Function.Injective (q i)) →
   (∀ i j, i ≤ n → j ≤ n → i ≠ j → Disjoint (Set.range (p i)) (Set.range (p j))) →
@@ -3090,13 +3090,13 @@ theorem QbZ (a b : ℕ → Plane) (p : ∀ i, Path (a i) (b i))
   ·rcases hpq (n+1) n le_rfl (by omega) x hy hx with ⟨he,hx⟩ | ⟨he,hx⟩
    ·omega
    ·exact hx
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
+namespace Y
 def QX (t : unitInterval) (δ : ℝ) : Set unitInterval :=
  {s | |s.val-t.val| < δ}
 theorem QfX (t : unitInterval) (δ : ℝ) :
@@ -3155,16 +3155,16 @@ theorem Qe6 {ι : Type*} [Fintype ι] [DecidableEq ι]
  change |x.val-(t j).val| ≤ δ at hy'
  dsimp [δ] at hx' hy'
  linarith
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Classical Topology
-def QO (z : Plane) (r : ℝ) : Set Plane := {x | Qg (x-z) ≤ r^2}
-theorem Qbb (z x : Plane) (r : ℝ) (hr : 0 ≤ r)
+def QO (z : P0) (r : ℝ) : Set P0 := {x | Qg (x-z) ≤ r^2}
+theorem Qbb (z x : P0) (r : ℝ) (hr : 0 ≤ r)
   (hx : x ∈ QO z r) : dist x z ≤ r := by
  change (x.1-z.1)^2+(x.2-z.2)^2 ≤ r^2 at hx
  rw [Prod.dist_eq,Real.dist_eq,Real.dist_eq,max_le_iff,abs_le,abs_le]
@@ -3172,7 +3172,7 @@ theorem Qbb (z x : Plane) (r : ℝ) (hr : 0 ≤ r)
  have h₂ := sq_nonneg (x.2-z.2)
  constructor <;> constructor <;> nlinarith
 theorem QfM {ι : Type*} [Fintype ι]
-  (z : ι → Plane) (K : ι → Set Plane) (hK : ∀ i, IsCompact (K i))
+  (z : ι → P0) (K : ι → Set P0) (hK : ∀ i, IsCompact (K i))
   (hz : ∀ i, z i ∉ K i) :
   ∃ r : ℝ, 0 < r ∧ ∀ i, Disjoint (QO (z i) r) (K i) := by
  have hex (i : ι) : ∃ ε : ℝ, 0 < ε ∧ Metric.ball (z i) ε ⊆ (K i)ᶜ :=
@@ -3186,7 +3186,7 @@ theorem QfM {ι : Type*} [Fintype ι]
  have hd := Qbb (z i) x r hr.le hx
  exact hclear i (hd.trans_lt (hbound i (Finset.mem_univ _))) hmem
 theorem QfN {ι : Type*} [Fintype ι] [DecidableEq ι]
-  (z : ι → Plane) (hz : Function.Injective z) :
+  (z : ι → P0) (hz : Function.Injective z) :
   ∃ r : ℝ, 0 < r ∧ ∀ i j, i ≠ j → Disjoint (QO (z i) r) (QO (z j) r) := by
  obtain ⟨δ,hδ,hgap⟩ := QbF
   (Finset.univ.filter (fun ij : ι × ι => ij.1 ≠ ij.2)) (fun ij => dist (z ij.1) (z ij.2)) (by
@@ -3202,29 +3202,29 @@ theorem QfN {ι : Type*} [Fintype ι] [DecidableEq ι]
  rw [dist_comm (z i) x] at htri
  have hg := hgap (i,j) (by simpa using hij)
  linarith
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qc3 (z : Plane) {r s : ℝ} (hr : 0 ≤ r) (hrs : r ≤ s) :
+namespace Y
+theorem Qc3 (z : P0) {r s : ℝ} (hr : 0 ≤ r) (hrs : r ≤ s) :
   QO z r ⊆ QO z s := by
  intro x hx
  change Qg (x-z) ≤ r^2 at hx
  change Qg (x-z) ≤ s^2
  nlinarith
 theorem QfO {E M : Type*} [Fintype E] [Fintype M] [DecidableEq M]
-  (γ : E → unitInterval → Plane) (hγ : ∀ e, Continuous (γ e))
-  (mark : M → Plane) (hm : Function.Injective mark)
+  (γ : E → unitInterval → P0) (hγ : ∀ e, Continuous (γ e))
+  (mark : M → P0) (hm : Function.Injective mark)
   (O : E → M → Set unitInterval) (hO : ∀ e k, IsOpen (O e k))
   (hvisit : ∀ e k t, γ e t=mark k → t ∈ O e k) :
   ∃ r : ℝ, 0 < r ∧
    (∀ k l, k ≠ l → Disjoint (QO (mark k) r) (QO (mark l) r)) ∧
    (∀ e k t, γ e t ∈ QO (mark k) r → t ∈ O e k) := by
- let K : E × M → Set Plane := fun ek => γ ek.1 '' (O ek.1 ek.2)ᶜ
+ let K : E × M → Set P0 := fun ek => γ ek.1 '' (O ek.1 ek.2)ᶜ
  have hK (ek : E × M) : IsCompact (K ek) :=
   (hO ek.1 ek.2).isClosed_compl.isCompact.image (hγ ek.1)
  have hnot (ek : E × M) : mark ek.2 ∉ K ek := by
@@ -3242,18 +3242,18 @@ theorem QfO {E M : Type*} [Fintype E] [Fintype M] [DecidableEq M]
   have hd : γ e t ∈ QO (mark k) ρ :=
    Qc3 _ (le_of_lt (lt_min hρ hσ)) (min_le_left _ _) ht
   exact Set.disjoint_left.mp (hclear (e,k)) hd ⟨t,hn,rfl⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 theorem QdE {E M : Type*}
   [Fintype E] [Fintype M] [DecidableEq M]
-  (γ : E → unitInterval → Plane) (hc : ∀ e, Continuous (γ e))
-  (hi : ∀ e, Function.Injective (γ e)) (mark : M → Plane) (hm : Function.Injective mark) :
+  (γ : E → unitInterval → P0) (hc : ∀ e, Continuous (γ e))
+  (hi : ∀ e, Function.Injective (γ e)) (mark : M → P0) (hm : Function.Injective mark) :
   ∃ δ : E → ℝ, ∃ r : ℝ, (∀ e, 0 < δ e) ∧ 0 < r ∧
    (∀ k l, k ≠ l → Disjoint (QO (mark k) r) (QO (mark l) r)) ∧
    (∀ e k t, γ e t ∈ QO (mark k) r →
@@ -3285,32 +3285,32 @@ theorem QdE {E M : Type*}
   intro e k t ht
   exact ⟨t,ht,by simpa [QX] using hδ e⟩)
  exact ⟨δ,r,hδ,hr,hdisks,hvisits,hseparate⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
 abbrev Xh (D : Qc m n) := ↥(Xr D)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 theorem Qgn (f : ℝ → ℝ) (hf : Continuous f) (r τ : ℝ)
   (hτ : τ ∈ Set.Icc (0 : ℝ) 1) (hvisit : f τ < r) :
   ∃ a b : ℝ, a ∈ Set.Icc (0 : ℝ) 1 ∧ b ∈ Set.Icc (0 : ℝ) 1 ∧
@@ -3365,35 +3365,35 @@ theorem Qgn (f : ℝ → ℝ) (hf : Continuous f) (r τ : ℝ)
   have h := hfb (he ▸ ht1)
   rw [← he] at h
   exact hvisit.ne h
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qex {a b : Plane} (γ : Path a b) (z : Plane) :
+namespace Y
+theorem Qex {a b : P0} (γ : Path a b) (z : P0) :
   Continuous (fun t : ℝ => Qg (γ.extend t-z)) := by
  unfold Qg
  fun_prop
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-structure W3 {a b : Plane} (γ : Path a b) (z : Plane) (r : ℝ) (τ : unitInterval) where
+namespace Y
+structure W3 {a b : P0} (γ : Path a b) (z : P0) (r : ℝ) (τ : unitInterval) where
  enter : unitInterval
  leave : unitInterval
  Qhj : enter ≤ τ
@@ -3405,7 +3405,7 @@ structure W3 {a b : Plane} (γ : Path a b) (z : Plane) (r : ℝ) (τ : unitInter
  Qfx : leave < 1 → Qg (γ leave-z)=r^2
  Qgo : 0 < τ → enter < τ
  Qgp : τ < 1 → τ < leave
-theorem Qha {a b : Plane} (γ : Path a b) (z : Plane) (r : ℝ)
+theorem Qha {a b : P0} (γ : Path a b) (z : P0) (r : ℝ)
   (τ : unitInterval) (hτ : Qg (γ τ-z) < r^2) :
   Nonempty (W3 γ z r τ) := by
  obtain ⟨u,v,hu,hv,huτ,hτv,hfu,hfv,hall,hbu,hbv,hsu,hsv⟩ := Qgn
@@ -3430,45 +3430,45 @@ theorem Qha {a b : Plane} (γ : Path a b) (z : Plane) (r : ℝ)
   Qgo := hsu
   Qgp := hsv }⟩
 namespace W3
-variable {a b z : Plane} {γ : Path a b} {r : ℝ} {τ : unitInterval}
+variable {a b z : P0} {γ : Path a b} {r : ℝ} {τ : unitInterval}
 theorem QcN (P : W3 γ z r τ) : P.enter < P.leave := by
  by_cases ht : τ=0
  ·exact P.Qhj.trans_lt (P.Qgp (by rw [ht]; exact zero_lt_one))
  ·exact (P.Qgo (lt_of_le_of_ne (show 0 ≤ τ from τ.property.1) (Ne.symm ht))).trans_le P.Qhk
 end W3
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qg1 {a b z w : Plane} {γ : Path a b} {r δ : ℝ}
+namespace Y
+theorem Qg1 {a b z w : P0} {γ : Path a b} {r δ : ℝ}
   {s t : unitInterval} (P : W3 γ z r s) (Q : W3 γ w r t)
   (hst : s < t) (hδ : 0 < δ)
   (hd : Disjoint (closure (QX s δ)) (closure (QX t δ)))
   (hP : P.leave ∈ QX s δ) (hQ : Q.enter ∈ QX t δ) :
   P.leave < Q.enter :=
  Qfj s t δ hδ hst (hd.mono subset_closure subset_closure) P.leave Q.enter hP hQ
-def Qg2 {a b : Plane} (γ : Path a b) {k : ℕ}
+def Qg2 {a b : P0} (γ : Path a b) {k : ℕ}
   (τ : Fin (k+1) → unitInterval) (r : ℝ)
   (P : ∀ i, W3 γ (γ (τ i)) r (τ i)) (i : Fin k) :
   Path (γ (P i.castSucc).leave) (γ (P i.succ).enter) :=
  Qf8 γ (P i.castSucc).leave (P i.succ).enter
-theorem Qb5 {a b : Plane} (γ : Path a b) {k : ℕ}
+theorem Qb5 {a b : P0} (γ : Path a b) {k : ℕ}
   (τ : Fin (k+1) → unitInterval) (r : ℝ) (P : ∀ i, W3 γ (γ (τ i)) r (τ i))
   (hsep : ∀ i j, i < j → (P i).leave < (P j).enter) :
   StrictMono (fun i => (P i).enter) := by
  intro i j hij
  exact (P i).QcN.trans (hsep i j hij)
-theorem Qey {a b : Plane} (γ : Path a b) {k : ℕ}
+theorem Qey {a b : P0} (γ : Path a b) {k : ℕ}
   (τ : Fin (k+1) → unitInterval) (r : ℝ) (P : ∀ i, W3 γ (γ (τ i)) r (τ i))
   (hsep : ∀ i j, i < j → (P i).leave < (P j).enter) :
   StrictMono (fun i => (P i).leave) := by
  intro i j hij
  exact (hsep i j hij).trans (P j).QcN
-theorem Qdx {a b : Plane} (γ : Path a b) {k : ℕ}
+theorem Qdx {a b : P0} (γ : Path a b) {k : ℕ}
   (τ : Fin (k+1) → unitInterval) (hτ : StrictMono τ) (h0 : τ 0=0)
   (h1 : τ (Fin.last k)=1) (r : ℝ) (P : ∀ i, W3 γ (γ (τ i)) r (τ i))
   (i : Fin k) (t : unitInterval)
@@ -3489,7 +3489,7 @@ theorem Qdx {a b : Plane} (γ : Path a b) {k : ℕ}
    omega
   have hh := ((P i.succ).Qgo hright).trans_le (hτ.monotone hij)
   exact hh.not_ge (hj.trans_le ht.2)
-theorem Qak {a b : Plane} (γ : Path a b) {k : ℕ}
+theorem Qak {a b : P0} (γ : Path a b) {k : ℕ}
   (τ : Fin (k+1) → unitInterval) (r : ℝ) (P : ∀ i, W3 γ (γ (τ i)) r (τ i))
   (hsep : ∀ i j, i < j → (P i).leave < (P j).enter)
   (i j : Fin k) (hij : i < j) :
@@ -3500,14 +3500,14 @@ theorem Qak {a b : Plane} (γ : Path a b) {k : ℕ}
  apply Set.disjoint_left.mpr
  intro t ht hu
  exact hgap.not_ge (hu.1.trans ht.2)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
 structure Qa (D : Qc m n) where
  radius : ℝ
@@ -3525,24 +3525,24 @@ structure Qa (D : Qc m n) where
  separated : ∀ e i j, i < j → (XD e i).leave < (XD e j).enter
  Qc5 : ∀ e (x : Xh D) t,
   D.edge e t ∈ QO x.val radius → ∃ u, D.edge e u=x.val
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qej (u v : Plane) (t : ℝ) :
+namespace Y
+theorem Qej (u v : P0) (t : ℝ) :
   Qg (u+t • v)=Qg u+2*t*Qc1 u v+t^2*Qg v := by
  dsimp [Qg,Qc1]
  ring
-theorem Qez (a b z : Plane) (t : ℝ) :
+theorem Qez (a b z : P0) (t : ℝ) :
   Qg (Qo a b t-z)=
    Qg (a-z)+2*t*Qc1 (a-z) (b-a)+t^2*Qg (b-a) := by
  dsimp [Qg,Qc1,Qo]
  ring
-theorem QgD (z a b : Plane) (r : ℝ)
+theorem QgD (z a b : P0) (r : ℝ)
   (ha : r^2 < Qg (a-z)) (hd : 0 ≤ Qc1 (a-z) (b-a)) :
   segment ℝ a b ⊆ {x | r^2 < Qg (x-z)} := by
  intro x hx
@@ -3554,7 +3554,7 @@ theorem QgD (z a b : Plane) (r : ℝ)
  have h₁ : 0 ≤ 2*t.val*Qc1 (a-z) (b-a) := mul_nonneg (mul_nonneg (by norm_num) t.property.1) hd
  have h₂ : 0 ≤ t.val^2*Qg (b-a) := by dsimp [Qg]; positivity
  linarith
-theorem Qhb (z x : Plane) (r α : ℝ)
+theorem Qhb (z x : P0) (r α : ℝ)
   (hx : Qg (x-z)=r^2) (hr : 0 < r) (hα : 0 < α) :
   segment ℝ x (x+α • (x-z)) ⊆ insert x {y | r^2 < Qg (y-z)} := by
  intro y hy
@@ -3575,21 +3575,21 @@ theorem Qhb (z x : Plane) (r α : ℝ)
   rw [he,hx]
   have hp := mul_pos htpos hα
   nlinarith [sq_pos_of_pos hr,mul_pos hp (sq_pos_of_pos hr)]
-theorem QhV (z x : Plane) (α : ℝ) :
+theorem QhV (z x : P0) (α : ℝ) :
   Qc1 (x-z) ((x+α • (x-z))-x)=α*Qg (x-z) := by
  dsimp [Qc1,Qg]
  ring
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology
-theorem Qgq (z x : Plane) (r : ℝ) (hr : 0 < r)
-  (hx : Qg (x-z)=r^2) (U : Set Plane) (hU : IsOpen U) (hxu : x ∈ U) :
+theorem Qgq (z x : P0) (r : ℝ) (hr : 0 < r)
+  (hx : Qg (x-z)=r^2) (U : Set P0) (hU : IsOpen U) (hxu : x ∈ U) :
   ∃ α ρ : ℝ, 0 < α ∧ 0 < ρ ∧
    segment ℝ x (x+α • (x-z)) ⊆ U ∩ insert x {y | r^2 < Qg (y-z)} ∧
    (∀ y, dist y x < ρ → r^2 < Qg (y-z) →
@@ -3608,10 +3608,10 @@ theorem Qgq (z x : Plane) (r : ℝ) (hr : 0 < r)
  have hdpos : 0 < Qc1 (x-z) ((x+α • (x-z))-x) := by
   rw [QhV,hx]
   exact mul_pos hα (sq_pos_of_pos hr)
- have hdot : Continuous (fun y : Plane => Qc1 (y-z) ((x+α • (x-z))-y)) := by
+ have hdot : Continuous (fun y : P0 => Qc1 (y-z) ((x+α • (x-z))-y)) := by
   unfold Qc1
   fun_prop
- have hev : ∀ᶠ y : Plane in 𝓝 x, 0 < Qc1 (y-z) ((x+α • (x-z))-y) :=
+ have hev : ∀ᶠ y : P0 in 𝓝 x, 0 < Qc1 (y-z) ((x+α • (x-z))-y) :=
   continuousAt_const.eventually_lt hdot.continuousAt hdpos
  obtain ⟨σ,hσ,hσdot⟩ := Metric.eventually_nhds_iff.mp hev
  refine ⟨α,min ε σ,hα,lt_min hε hσ,?_,?_⟩
@@ -3624,22 +3624,22 @@ theorem Qgq (z x : Plane) (r : ℝ) (hr : 0 < r)
   ·rw [segment_symm]
    exact QgD z y (x+α • (x-z)) r hout
     (hσdot (hy.trans_le (min_le_right _ _))).le
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def ZO {ι : Type*} (z : ι → Plane) (r : ℝ) : Set Plane :=
+namespace Y
+def ZO {ι : Type*} (z : ι → P0) (r : ℝ) : Set P0 :=
  {x | ∀ i, r^2 < Qg (x-z i)}
-theorem Qe7 (z : Plane) (r : ℝ) :
+theorem Qe7 (z : P0) (r : ℝ) :
   IsOpen {x | r^2 < Qg (x-z)} := by
  apply isOpen_lt continuous_const
  unfold Qg
  fun_prop
-theorem Qhn {ι : Type*} [Finite ι] (z : ι → Plane) (r : ℝ) :
+theorem Qhn {ι : Type*} [Finite ι] (z : ι → P0) (r : ℝ) :
   IsOpen (ZO z r) := by
  have he : ZO z r=⋂ i, {x | r^2 < Qg (x-z i)} := by
   ext x
@@ -3647,15 +3647,15 @@ theorem Qhn {ι : Type*} [Finite ι] (z : ι → Plane) (r : ℝ) :
  rw [he]
  exact isOpen_iInter_of_finite (fun i => Qe7 (z i) r)
 theorem Qdy {ι : Type*} [Fintype ι] [DecidableEq ι]
-  (z : ι → Plane) (r : ℝ) (hr : 0 < r)
+  (z : ι → P0) (r : ℝ) (hr : 0 < r)
   (hd : ∀ i j, i ≠ j → Disjoint (QO (z i) r) (QO (z j) r))
-  (k : ι) (x : Plane) (hx : Qg (x-z k)=r^2)
-  (U : Set Plane) (hU : IsOpen U) (hxu : x ∈ U) :
+  (k : ι) (x : P0) (hx : Qg (x-z k)=r^2)
+  (U : Set P0) (hU : IsOpen U) (hxu : x ∈ U) :
   ∃ α ρ : ℝ, 0 < α ∧ 0 < ρ ∧
    segment ℝ x (x+α • (x-z k)) ⊆ U ∩ insert x (ZO z r) ∧
    (∀ y, dist y x < ρ → y ∈ ZO z r →
     segment ℝ (x+α • (x-z k)) y ⊆ U ∩ ZO z r) := by
- let V : Set Plane := U ∩ ⋂ j : {j : ι // j ≠ k}, {y | r^2 < Qg (y-z j.val)}
+ let V : Set P0 := U ∩ ⋂ j : {j : ι // j ≠ k}, {y | r^2 < Qg (y-z j.val)}
  have hV : IsOpen V := hU.inter (isOpen_iInter_of_finite (fun j => Qe7 (z j.val) r))
  have hxV : x ∈ V := by
   refine ⟨hxu,Set.mem_iInter.mpr (fun j => ?_)⟩
@@ -3677,14 +3677,14 @@ theorem Qdy {ι : Type*} [Fintype ι] [DecidableEq ι]
   ·exact ⟨hpV.1,Or.inr (hout ⟨hpV,hpout⟩).2⟩
  ·intro y hy hyout
   exact (hnear y hy (hyout k)).trans hout
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 abbrev Xm (C : Qa D) := (e : QS m n) × Fin (C.count e)
 theorem QdO (C : Qa D) (e : QS m n) (i : Fin (C.count e+1)) :
@@ -3696,9 +3696,9 @@ def QbG (C : Qa D) (i : C.Xm) : Xh D :=
  ⟨D.edge i.1 (C.node i.1 i.2.castSucc),C.QdO i.1 i.2.castSucc⟩
 def Qcw (C : Qa D) (i : C.Xm) : Xh D :=
  ⟨D.edge i.1 (C.node i.1 i.2.succ),C.QdO i.1 i.2.succ⟩
-def Zu (C : Qa D) (i : C.Xm) : Plane :=
+def Zu (C : Qa D) (i : C.Xm) : P0 :=
  D.edge i.1 (C.XD i.1 i.2.castSucc).leave
-def Wv (C : Qa D) (i : C.Xm) : Plane :=
+def Wv (C : Qa D) (i : C.Xm) : P0 :=
  D.edge i.1 (C.XD i.1 i.2.succ).enter
 def arc (C : Qa D) (i : C.Xm) : Path (C.Zu i) (C.Wv i) :=
  Qg2 (D.edge i.1) (C.node i.1) C.radius (C.XD i.1) i.2
@@ -3711,7 +3711,7 @@ theorem Qbs (C : Qa D) (i : C.Xm) : C.Zu i ≠ C.Wv i := by
 theorem QfP (C : Qa D) (i : C.Xm) :
   Set.range (C.arc i)=D.edge i.1 '' Set.Icc (C.XD i.1 i.2.castSucc).leave (C.XD i.1 i.2.succ).enter :=
  Qet (D.edge i.1) _ _ (C.Qdo i)
-theorem QeA (C : Qa D) (i : C.Xm) (x : Plane)
+theorem QeA (C : Qa D) (i : C.Xm) (x : P0)
   (hx : x ∈ Set.range (C.arc i)) : x ∉ Xr D := by
  rw [C.QfP] at hx
  obtain ⟨t,ht,rfl⟩ := hx
@@ -3727,14 +3727,14 @@ theorem QcJ (C : Qa D) (i : C.Xm) :
   Qg (C.Wv i-(C.Qcw i).val)=C.radius^2 := by
  exact (C.XD i.1 i.2.succ).Qfw
   ((show 0 ≤ (C.XD i.1 i.2.castSucc).leave from (C.XD i.1 i.2.castSucc).leave.property.1).trans_lt (C.Qdo i))
-end Zarankiewicz.Qa
+end Y.Qa
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 theorem QbB (C : Qa D) (p q : C.Xm) (hpq : p ≠ q) :
   Disjoint (Set.range (C.arc p)) (Set.range (C.arc q)) := by
@@ -3760,16 +3760,16 @@ theorem QbB (C : Qa D) (p q : C.Xm) (hpq : p ≠ q) :
    (Qak (D.edge e) (C.node e) C.radius (C.XD e) (C.separated e) i j hij) hs ht
  ·exact Set.disjoint_left.mp
    (Qak (D.edge e) (C.node e) C.radius (C.XD e) (C.separated e) j i hji) ht hs
-end Zarankiewicz.Qa
+end Y.Qa
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology
-theorem Qho {a b : Plane} (γ : Path a b) (ρ σ : ℝ)
+theorem Qho {a b : P0} (γ : Path a b) (ρ σ : ℝ)
   (hρ : 0 < ρ) (hσ : 0 < σ) :
   ∃ u v : unitInterval, 0 < u ∧ u < v ∧ v < 1 ∧
    dist (γ u) a < ρ ∧ dist (γ v) b < σ := by
@@ -3795,28 +3795,28 @@ theorem Qho {a b : Plane} (γ : Path a b) (ρ σ : ℝ)
  rw [show γ.extend p=γ u from γ.extend_extends' u] at hu
  rw [show γ.extend (1-q)=γ v from γ.extend_extends' v] at hv
  exact ⟨u,v,hp,(by change p < 1-q; linarith),(by change 1-q < 1; linarith),hu,hv⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 theorem Qgr {ι : Type*} [Fintype ι] [DecidableEq ι]
-  (K O : ι → Set Plane) (hK : ∀ i, IsCompact (K i))
+  (K O : ι → Set P0) (hK : ∀ i, IsCompact (K i))
   (hd : ∀ i j, i ≠ j → Disjoint (K i) (K j))
   (hO : ∀ i, IsOpen (O i)) (hKO : ∀ i, K i ⊆ O i) :
-  ∃ U : ι → Set Plane, (∀ i, IsOpen (U i)) ∧ (∀ i, K i ⊆ U i) ∧
+  ∃ U : ι → Set P0, (∀ i, IsOpen (U i)) ∧ (∀ i, K i ⊆ U i) ∧
    (∀ i, U i ⊆ O i) ∧ (∀ i j, i ≠ j → Disjoint (U i) (U j)) := by
- have hex (i j : ι) : ∃ A B : Set Plane, IsOpen A ∧ IsOpen B ∧ K i ⊆ A ∧ K j ⊆ B ∧
+ have hex (i j : ι) : ∃ A B : Set P0, IsOpen A ∧ IsOpen B ∧ K i ⊆ A ∧ K j ⊆ B ∧
    (i ≠ j → Disjoint A B) := by
   by_cases he : i=j
   ·exact ⟨Set.univ,Set.univ,isOpen_univ,isOpen_univ,Set.subset_univ _,Set.subset_univ _,fun hn => False.elim (hn he)⟩
   ·obtain ⟨A,B,hA,hB,hi,hj,hab⟩ := normal_separation (hK i).isClosed (hK j).isClosed (hd i j he)
    exact ⟨A,B,hA,hB,hi,hj,fun _ => hab⟩
  choose A B hA hB hKA hKB hAB using hex
- let U : ι → Set Plane := fun i => O i ∩ ⋂ j, A i j ∩ B j i
+ let U : ι → Set P0 := fun i => O i ∩ ⋂ j, A i j ∩ B j i
  refine ⟨U,?_,?_,?_,?_⟩
  ·intro i
   exact (hO i).inter (isOpen_iInter_of_finite (fun j => (hA i j).inter (hB j i)))
@@ -3829,28 +3829,28 @@ theorem Qgr {ι : Type*} [Fintype ι] [DecidableEq ι]
   intro x hx hy
   exact Set.disjoint_left.mp (hAB i j hij)
    (Set.mem_iInter.mp hx.2 j).1 (Set.mem_iInter.mp hy.2 i).2
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qfy {O : Set Plane} {a b : Plane} (hab : a ≠ b)
+namespace Y
+theorem Qfy {O : Set P0} {a b : P0} (hab : a ≠ b)
   (h : Nonempty (Qr O a b)) :
   ∃ P : Qr O a b, Function.Injective P.path ∧ Set.range P.path ⊆ O := by
  obtain ⟨P,hmin⟩ := QcF h
  exact ⟨P,P.Qeg hab hmin,P.QbU⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Qr.widen {S T : Set Plane} {a b : Plane} (P : Qr S a b)
+namespace Y
+def Qr.widen {S T : Set P0} {a b : P0} (P : Qr S a b)
   (hST : S ⊆ T) : Qr T a b where
  pieces := P.pieces
  vertices := P.vertices
@@ -3858,8 +3858,8 @@ def Qr.widen {S T : Set Plane} {a b : Plane} (P : Qr S a b)
  last := P.last
  Qap := hST P.Qap
  inside := fun i hi => (P.inside i hi).trans hST
-theorem QdP {a b : Plane} (γ : Path a b)
-  (hinj : Function.Injective γ) (O : Set Plane)
+theorem QdP {a b : P0} (γ : Path a b)
+  (hinj : Function.Injective γ) (O : Set P0)
   (hrange : Set.range γ ⊆ insert a (insert b O))
   (t : unitInterval) (ht : t ∈ Set.Ioo (0 : unitInterval) 1) : γ t ∈ O := by
  rcases hrange ⟨t,rfl⟩ with ha | hb | ho
@@ -3868,8 +3868,8 @@ theorem QdP {a b : Plane} (γ : Path a b)
  ·have he := hinj (hb.trans γ.target.symm)
   exact False.elim (ht.2.ne he)
  ·exact ho
-theorem QeB (O : Set Plane) (hO : IsOpen O)
-  (a a' b' b : Plane) (hab : a ≠ b) (γ : Path a' b')
+theorem QeB (O : Set P0) (hO : IsOpen O)
+  (a a' b' b : P0) (hab : a ≠ b) (γ : Path a' b')
   (hγ : ∀ t, γ t ∈ O)
   (ha : segment ℝ a a' ⊆ insert a (insert b O))
   (hb : segment ℝ b' b ⊆ insert a (insert b O)) :
@@ -3884,20 +3884,20 @@ theorem QeB (O : Set Plane) (hO : IsOpen O)
   (Or.inr (Or.inr (by simpa using hγ 1))) hb
  obtain ⟨P,hP,hR⟩ := Qfy hab ⟨(L.join Q').join R⟩
  exact ⟨P,hP,fun t ht => QdP P.path hP O hR t ht⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 theorem Qd8 {ι : Type*} [Fintype ι] [DecidableEq ι]
-  (z : ι → Plane) (r : ℝ) (hr : 0 < r)
+  (z : ι → P0) (r : ℝ) (hr : 0 < r)
   (hd : ∀ i j, i ≠ j → Disjoint (QO (z i) r) (QO (z j) r))
-  (k l : ι) (a b : Plane) (hab : a ≠ b)
+  (k l : ι) (a b : P0) (hab : a ≠ b)
   (ha : Qg (a-z k)=r^2) (hb : Qg (b-z l)=r^2)
-  (γ : Path a b) (U : Set Plane) (hU : IsOpen U) (hγU : ∀ t, γ t ∈ U)
+  (γ : Path a b) (U : Set P0) (hU : IsOpen U) (hγU : ∀ t, γ t ∈ U)
   (hγout : ∀ t, t ∈ Set.Ioo (0 : unitInterval) 1 → γ t ∈ ZO z r) :
   ∃ P : Qr U a b, Function.Injective P.path ∧
    (∀ t, t ∈ Set.Ioo (0 : unitInterval) 1 → P.path t ∈ ZO z r) := by
@@ -3944,25 +3944,25 @@ theorem Qd8 {ι : Type*} [Fintype ι] [DecidableEq ι]
   ·simpa using hγU 1
   ·exact hx.1
  exact ⟨Q.widen hSU,hQ,fun t ht => (hQout t ht).2⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 theorem QeC {E M : Type*}
   [Fintype E] [DecidableEq E] [Fintype M] [DecidableEq M]
-  (z : M → Plane) (r : ℝ) (hr : 0 < r)
+  (z : M → P0) (r : ℝ) (hr : 0 < r)
   (hd : ∀ i j, i ≠ j → Disjoint (QO (z i) r) (QO (z j) r))
-  (k l : E → M) (a b : E → Plane) (hab : ∀ e, a e ≠ b e)
+  (k l : E → M) (a b : E → P0) (hab : ∀ e, a e ≠ b e)
   (ha : ∀ e, Qg (a e-z (k e))=r^2)
   (hb : ∀ e, Qg (b e-z (l e))=r^2)
   (γ : ∀ e, Path (a e) (b e))
   (hdisjoint : ∀ e f, e ≠ f → Disjoint (Set.range (γ e)) (Set.range (γ f)))
   (hγ : ∀ e t, t ∈ Set.Ioo (0 : unitInterval) 1 → γ e t ∈ ZO z r) :
-  ∃ U : E → Set Plane, ∃ P : ∀ e, Qr (U e) (a e) (b e),
+  ∃ U : E → Set P0, ∃ P : ∀ e, Qr (U e) (a e) (b e),
    (∀ e, IsOpen (U e)) ∧ (∀ e, Function.Injective (P e).path) ∧
    (∀ e t, t ∈ Set.Ioo (0 : unitInterval) 1 → (P e).path t ∈ ZO z r) ∧
    (∀ e f, e ≠ f → Disjoint (Set.range (P e).path) (Set.range (P f).path)) := by
@@ -3976,25 +3976,25 @@ theorem QeC {E M : Type*}
  choose P hP hR using hex
  exact ⟨U,P,hU,hP,hR,fun e f hef =>
   (hUU e f hef).mono (P e).QbU (P f).QbU⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 abbrev Port (C : Qa D) := C.Xm × Bool
-def Qj (C : Qa D) (p : C.Port) : Plane :=
+def Qj (C : Qa D) (p : C.Port) : P0 :=
  if p.2 then C.Wv p.1 else C.Zu p.1
 def Qab (C : Qa D) (p : C.Port) : Xh D :=
  if p.2 then C.Qcw p.1 else C.QbG p.1
@@ -4029,15 +4029,15 @@ abbrev Xg (C : Qa D) (x : Xh D) := {p : C.Port // C.Qab p=x}
 theorem Ws (C : Qa D) (x : Xh D) (p : C.Xg x) :
   Qg (C.Qj p.val-x.val)=C.radius^2 := by
  simpa only [p.property] using C.ZH p.val
-end Zarankiewicz.Qa
+end Y.Qa
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qcl (a b c d : Plane)
+namespace Y
+theorem Qcl (a b c d : P0)
   (ha : Zy c d a ≠ 0) (hb : Zy c d b ≠ 0)
   (hc : Zy a b c ≠ 0) (hd : Zy a b d ≠ 0) :
   QaY a b c d := by
@@ -4072,15 +4072,15 @@ theorem Qcl (a b c d : Plane)
   exact hd (by rw [← he,Qaz])
  exact ⟨hdet,⟨lt_of_le_of_ne ht.1 ht0.symm,lt_of_le_of_ne ht.2 ht1⟩,
   ⟨lt_of_le_of_ne hu.1 hu0.symm,lt_of_le_of_ne hu.2 hu1⟩⟩
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qfz (z a b c : Plane) (r : ℝ)
+namespace Y
+theorem Qfz (z a b c : P0) (r : ℝ)
   (ha : Qg (a-z)=r^2) (hb : Qg (b-z)=r^2)
   (hc : Qg (c-z)=r^2) (hab : a ≠ b)
   (hd : Xf (b-a) (c-a)=0) : c=a ∨ c=b := by
@@ -4103,14 +4103,14 @@ theorem Qfz (z a b c : Plane) (r : ℝ)
   have ht1 : t=1 := sub_eq_zero.mp ht
   rw [ht1,one_smul] at hp
   exact sub_left_injective hp
-theorem QaL (z a b c : Plane) (r : ℝ)
+theorem QaL (z a b c : P0) (r : ℝ)
   (ha : Qg (a-z)=r^2) (hb : Qg (b-z)=r^2)
   (hc : Qg (c-z)=r^2) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
   Zy a b c ≠ 0 := by
  intro hd
  exact (Qfz z a b c r ha hb hc hab hd).elim
   (fun h => hac h.symm) (fun h => hbc h.symm)
-theorem Qcx (z a b c d : Plane) (r : ℝ)
+theorem Qcx (z a b c d : P0) (r : ℝ)
   (ha : Qg (a-z)=r^2) (hb : Qg (b-z)=r^2)
   (hc : Qg (c-z)=r^2) (hd : Qg (d-z)=r^2)
   (hab : a ≠ b) (hcd : c ≠ d) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d) :
@@ -4120,7 +4120,7 @@ theorem Qcx (z a b c d : Plane) (r : ℝ)
   (QaL z c d b r hc hd hb hcd hbc.symm hbd.symm)
   (QaL z a b c r ha hb hc hab hac hbc)
   (QaL z a b d r ha hb hd hab had hbd)
-theorem Qb6 (z a b : Plane) (r : ℝ)
+theorem Qb6 (z a b : P0) (r : ℝ)
   (ha : Qg (a-z)=r^2) (hb : Qg (b-z)=r^2)
   (hab : a ≠ b) (t : ℝ) (ht : t ∈ Set.Ioo (0 : ℝ) 1) :
   Qg (Qo a b t-z) < r^2 := by
@@ -4132,14 +4132,14 @@ theorem Qb6 (z a b : Plane) (r : ℝ)
   (Qd7 (b-a) (sub_ne_zero.mpr hab.symm))
  rw [he,ha,hb]
  linarith
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 abbrev Qv (C : Qa D) :=
  (e : QS m n) × {i : Fin (C.count e+1) // 0 < i.val ∧ i.val < C.count e}
@@ -4178,7 +4178,7 @@ theorem Zi (C : Qa D) (p : C.Qv) :
  ·rw [← C.last p.1]
   exact C.increasing p.1 (show p.2.val < Fin.last (C.count p.1) from p.2.property.2)
 theorem Wr (C : Qa D) (p : C.Qv) :
-  (C.Qn p).val ∈ crossingPoints D.toContinuousDrawing := by
+  (C.Qn p).val ∈ C0 D.toX0 := by
  have hm := (C.Qn p).property
  rcases hm with ⟨v,hv⟩ | hcross
  ·exact False.elim (D.interior_avoids_vertices p.1 (C.node p.1 p.2.val)
@@ -4193,14 +4193,14 @@ theorem Qcq (C : Qa D) (p : C.Qv) :
  intro he
  rw [C.QdQ,C.QdR] at he
  exact (C.XD p.1 p.2.val).QcN.ne (D.edge_injective p.1 he)
-end Zarankiewicz.Qa
+end Y.Qa
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 theorem QZ (C : Qa D) (p q : C.Qv)
   (he : p.1=q.1) (hm : C.Qn p=C.Qn q) : p=q := by
@@ -4254,28 +4254,28 @@ theorem Qbc (C : Qa D) (p q r : C.Qv)
  have her : p.1 ≠ r.1 := fun he => hpr (C.QZ p r he hprM)
  have hqrM : C.Qn q=C.Qn r := hpqM.symm.trans hprM
  have hfr : q.1 ≠ r.1 := fun he => hqr (C.QZ q r he hqrM)
- have hp : (C.Qn p).val ∈ edgeInterior D.toContinuousDrawing p.1 :=
+ have hp : (C.Qn p).val ∈ E0 D.toX0 p.1 :=
   ⟨C.node p.1 p.2.val,C.Zi p,rfl⟩
- have hq : (C.Qn p).val ∈ edgeInterior D.toContinuousDrawing q.1 := by
+ have hq : (C.Qn p).val ∈ E0 D.toX0 q.1 := by
   rw [hpqM]
   exact ⟨C.node q.1 q.2.val,C.Zi q,rfl⟩
- have hr : (C.Qn p).val ∈ edgeInterior D.toContinuousDrawing r.1 := by
+ have hr : (C.Qn p).val ∈ E0 D.toX0 r.1 := by
   rw [hprM]
   exact ⟨C.node r.1 r.2.val,C.Zi r,rfl⟩
- have hmem : (C.Qn p).val ∈ edgeInterior D.toContinuousDrawing p.1 ∩
-   edgeInterior D.toContinuousDrawing q.1 ∩ edgeInterior D.toContinuousDrawing r.1 := ⟨⟨hp,hq⟩,hr⟩
+ have hmem : (C.Qn p).val ∈ E0 D.toX0 p.1 ∩
+   E0 D.toX0 q.1 ∩ E0 D.toX0 r.1 := ⟨⟨hp,hq⟩,hr⟩
  rw [D.no_triples p.1 q.1 r.1 heq her hfr] at hmem
  exact hmem
-end Zarankiewicz.Qa
+end Y.Qa
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qdg (v a b : Plane) (hd : Xf (a-v) (b-v) ≠ 0)
-  {x : Plane} (ha : x ∈ segment ℝ v a) (hb : x ∈ segment ℝ v b) : x=v := by
+namespace Y
+theorem Qdg (v a b : P0) (hd : Xf (a-v) (b-v) ≠ 0)
+  {x : P0} (ha : x ∈ segment ℝ v a) (hb : x ∈ segment ℝ v b) : x=v := by
  rw [← Path.range_segment] at ha hb
  obtain ⟨s,hs⟩ := ha
  obtain ⟨t,ht⟩ := hb
@@ -4285,7 +4285,7 @@ theorem Qdg (v a b : Plane) (hd : Xf (a-v) (b-v) ≠ 0)
   (hs'.trans ht'.symm) (by simp)
  rw [hp.1,Qao] at hs'
  exact hs'.symm
-theorem QfQ (z v a : Plane) (r : ℝ)
+theorem QfQ (z v a : P0) (r : ℝ)
   (hv : Qg (v-z) < r^2) (ha : Qg (a-z)=r^2)
   (t : ℝ) (ht : t ∈ Set.Ico (0 : ℝ) 1) :
   Qg (Qo v a t-z) < r^2 := by
@@ -4301,9 +4301,9 @@ theorem QfQ (z v a : Plane) (r : ℝ)
  rw [he,ha]
  nlinarith
 theorem Qgs {ι : Type*} [Fintype ι] [DecidableEq ι]
-  (z : Plane) (r : ℝ) (hr : 0 < r) (p : ι → Plane) (hp : Function.Injective p)
+  (z : P0) (r : ℝ) (hr : 0 < r) (p : ι → P0) (hp : Function.Injective p)
   (hcircle : ∀ i, Qg (p i-z)=r^2) :
-  ∃ v : Plane, Qg (v-z) < r^2 ∧
+  ∃ v : P0, Qg (v-z) < r^2 ∧
    (∀ i, v ≠ p i) ∧ (∀ i j, i ≠ j → Xf (p i-v) (p j-v) ≠ 0) := by
  classical
  let S := {ij : ι × ι // ij.1 ≠ ij.2}
@@ -4324,21 +4324,21 @@ theorem Qgs {ι : Type*} [Fintype ι] [DecidableEq ι]
   have he : Xf (p i-v) (p j-v) = -Xf (v-p i) (p j-p i) := by dsimp [Xf]; ring
   rw [he]
   exact neg_ne_zero.mpr (havoid ⟨(i,j),hij⟩)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 def QE (_C : Qa D) (v : QN m n) : Xh D :=
  ⟨D.vertex v,Or.inl ⟨v,rfl⟩⟩
 theorem QaC (C : Qa D) : Function.Injective C.QE := by
  intro v w he
  exact D.vertex_injective (congrArg Subtype.val he)
-theorem QaP (C : Qa D) (v : QN m n → Plane)
+theorem QaP (C : Qa D) (v : QN m n → P0)
   (hv : ∀ i, Qg (v i-D.vertex i) < C.radius^2)
   (i : QN m n) (p : C.Xg (C.QE i)) :
   Function.Injective (Path.segment (v i) (C.Qj p.val)) := by
@@ -4348,22 +4348,22 @@ theorem QaP (C : Qa D) (v : QN m n → Plane)
  have hp : Qg (C.Qj p.val-D.vertex i)=C.radius^2 := C.Ws (C.QE i) p
  rw [he,hp] at h
  exact lt_irrefl _ h
-theorem QaZ (C : Qa D) (v : QN m n → Plane)
+theorem QaZ (C : Qa D) (v : QN m n → P0)
   (hv : ∀ i, Qg (v i-D.vertex i) < C.radius^2)
   (i : QN m n) (p : C.Xg (C.QE i)) (t : unitInterval)
   (ht : t < 1) : Qg ((Path.segment (v i) (C.Qj p.val)) t-D.vertex i) < C.radius^2 := by
  simp only [Path.segment_apply,AffineMap.lineMap_apply_module]
  exact QfQ (D.vertex i) (v i) (C.Qj p.val) C.radius (hv i)
   (C.Ws (C.QE i) p) t.val ⟨t.property.1,ht⟩
-end Zarankiewicz.Qa
+end Y.Qa
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qch (z a b : Plane) (r : ℝ)
+namespace Y
+theorem Qch (z a b : P0) (r : ℝ)
   (ha : Qg (a-z)=r^2) (hb : Qg (b-z)=r^2)
   (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
   Qg (Qo a b t-z) ≤ r^2 := by
@@ -4417,14 +4417,14 @@ theorem Zm (C : Qa D) (p : C.Qv)
   exact QaN D (C.Qn p).val (C.Wr p) v (congrArg Subtype.val he)
  exact (C.XQ _ _ hn).mono (C.Xy p) Set.Subset.rfl
 end Qa
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ} {D : Qc m n}
 structure Qe (C : Qa D) where
  chain : ∀ i : C.Xm, Qr Set.univ (C.Zu i) (C.Wv i)
@@ -4446,7 +4446,7 @@ theorem Wa (E : Qe C) (i : C.Xm) (t : unitInterval)
   exact C.WT (i,true) x
  exact (E.outside i t ⟨lt_of_le_of_ne (show 0 ≤ t from t.property.1) (Ne.symm ht0),
   lt_of_le_of_ne (show t ≤ 1 from t.property.2) ht1⟩ x).le
-theorem Qdr (E : Qe C) (v : QN m n → Plane)
+theorem Qdr (E : Qe C) (v : QN m n → P0)
   (hv : ∀ i, Qg (v i-D.vertex i) < C.radius^2)
   (i : C.Xm) (t : unitInterval) (j : QN m n) : (E.chain i).path t ≠ v j := by
  intro he
@@ -4464,14 +4464,14 @@ theorem WC (E : Qe C) (i : C.Xm)
   lt_of_le_of_ne (show t ≤ 1 from t.property.2) h1⟩ x
  exact False.elim (h.not_ge ht)
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
+namespace Y.Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
 theorem Qb7 (E : Qe C) (i : C.Xm) (p : C.Qv)
   (s t : unitInterval) (he : (E.chain i).path s=C.Qy p t) : t=0 ∨ t=1 := by
@@ -4507,14 +4507,14 @@ theorem Wb (E : Qe C) (i : C.Xm) (p : C.Qv)
   have hp : (i,true)=C.QD p := C.Q7 he
   have hh : true=false := congrArg Prod.snd hp
   cases hh
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 def Qbu (C : Qa D) (e : QS m n) : C.Xm :=
  ⟨e,⟨0,C.count_pos e⟩⟩
@@ -4540,14 +4540,14 @@ def Wd (C : Qa D) (e : QS m n) : C.Xg (C.QE (.inl e.1)) :=
  ⟨(C.Qbu e,false),C.QfY e⟩
 def WE (C : Qa D) (e : QS m n) : C.Xg (C.QE (.inr e.2)) :=
  ⟨(C.Qa0 e,true),C.Qgu e⟩
-end Zarankiewicz.Qa
+end Y.Qa
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 def Xd (C : Qa D) (e : QS m n) (i : ℕ) : C.Xm :=
  ⟨e,⟨min i (C.count e-1),by have h := C.count_pos e; omega⟩⟩
@@ -4619,14 +4619,14 @@ def Zd (E : Qe C) (e : QS m n) :
  W2 (fun i => C.Zu (C.Xd e i))
   (fun i => C.Wv (C.Xd e i)) (E.QcC e) (Qbj C e) (C.count e-1)
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
+namespace Y.Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
 theorem Qc6 (E : Qe C) (e : QS m n) :
   Function.Injective (E.Zd e) := by
@@ -4665,7 +4665,7 @@ theorem Qc6 (E : Qe C) (e : QS m n) :
    refine Or.inr ⟨hij,?_⟩
    subst i
    exact hs.symm.trans (E.QcC e (j+1)).source
-theorem XR (E : Qe C) (e : QS m n) (x : Plane) :
+theorem XR (E : Qe C) (e : QS m n) (x : P0) :
   x ∈ Set.range (E.Zd e) ↔
    (∃ i : C.Xm, i.1=e ∧ x ∈ Set.range (E.chain i).path) ∨
    (∃ p : C.Qv, p.1=e ∧ x ∈ Set.range (C.Qy p)) := by
@@ -4702,17 +4702,17 @@ theorem XR (E : Qe C) (e : QS m n) (x : Plane) :
     omega
    rw [heq]
    exact hx
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
+namespace Y.Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
 theorem Zn (E : Qe C)
-  (v : QN m n → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : QN m n → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (i : C.Xm) (j : QN m n) (p : C.Xg (C.QE j))
   (s t : unitInterval) (he : (E.chain i).path s=(Path.segment (v j) (C.Qj p.val)) t) :
   t=1 ∧ ((s=0 ∧ (i,false)=p.val) ∨ (s=1 ∧ (i,true)=p.val)) := by
@@ -4735,17 +4735,17 @@ theorem Zn (E : Qe C)
   exact Or.inl ⟨rfl,C.Q7 he⟩
  ·rw [Path.target] at he
   exact Or.inr ⟨rfl,C.Q7 he⟩
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 theorem Xn (C : Qa D)
-  (v : QN m n → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : QN m n → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (j : QN m n) (p : C.Xg (C.QE j)) :
   Set.range (Path.segment (v j) (C.Qj p.val)) ⊆ QO (D.vertex j) C.radius := by
  rintro x ⟨t,rfl⟩
@@ -4756,7 +4756,7 @@ theorem Xn (C : Qa D)
  ·exact (C.QaZ v hv j p t
    (lt_of_le_of_ne (show t ≤ 1 from t.property.2) ht)).le
 theorem ZJ (C : Qa D)
-  (v : QN m n → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : QN m n → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (j k : QN m n) (hjk : j ≠ k)
   (p : C.Xg (C.QE j)) (q : C.Xg (C.QE k)) :
   Disjoint (Set.range (Path.segment (v j) (C.Qj p.val)))
@@ -4767,9 +4767,9 @@ end Qa
 namespace Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
 theorem Qbd (E : Qe C)
-  (v : QN m n → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : QN m n → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (e : QS m n) (j : QN m n) (p : C.Xg (C.QE j))
-  (x : Plane) (hx : x ∈ Set.range (E.Zd e))
+  (x : P0) (hx : x ∈ Set.range (E.Zd e))
   (hy : x ∈ Set.range (Path.segment (v j) (C.Qj p.val))) : x=C.Qj p.val := by
  rcases (E.XR e x).mp hx with ⟨i,hi,⟨s,hs⟩⟩ | ⟨q,hq,hx⟩
  ·obtain ⟨t,ht⟩ := hy
@@ -4787,29 +4787,29 @@ theorem Qc7 (E : Qe C) (e : QS m n) :
 theorem Qb8 (E : Qe C) (e : QS m n) :
   Function.Injective (E.Qam e) := E.Qc6 e
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
+namespace Y.Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
-def QbC (C : Qa D) (v : QN m n → Plane) (e : QS m n) :
+def QbC (C : Qa D) (v : QN m n → P0) (e : QS m n) :
   Path (v (.inl e.1)) (C.Zu (C.Qbu e)) := Path.segment _ _
-def Qb9 (C : Qa D) (v : QN m n → Plane) (e : QS m n) :
+def Qb9 (C : Qa D) (v : QN m n → P0) (e : QS m n) :
   Path (C.Wv (C.Qa0 e)) (v (.inr e.2)) := (Path.segment _ _).symm
-def QI (E : Qe C) (v : QN m n → Plane)
+def QI (E : Qe C) (v : QN m n → P0)
   (e : QS m n) : Path (v (.inl e.1)) (v (.inr e.2)) :=
  ((QbC C v e).trans (E.Qam e)).trans (Qb9 C v e)
-theorem Qc8 (v : QN m n → Plane)
+theorem Qc8 (v : QN m n → P0)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) (e : QS m n) :
   Function.Injective (QbC C v e) := C.QaP v hv _ (C.Wd e)
-theorem Wf (v : QN m n → Plane) (e : QS m n) :
+theorem Wf (v : QN m n → P0) (e : QS m n) :
   Set.range (Qb9 C v e)=Set.range (Path.segment (v (.inr e.2)) (C.Qj (C.WE e).val)) := by
  exact Path.symm_range _
-theorem QdS (v : QN m n → Plane)
+theorem QdS (v : QN m n → P0)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) (e : QS m n) :
   Function.Injective (Qb9 C v e) := by
  intro s t he
@@ -4818,7 +4818,7 @@ theorem QdS (v : QN m n → Plane)
  apply Subtype.ext
  change 1-s.val=1-t.val at hval
  linarith
-theorem Zr (E : Qe C) (v : QN m n → Plane)
+theorem Zr (E : Qe C) (v : QN m n → P0)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) (e : QS m n) :
   Function.Injective (E.QI v e) := by
  have hfirst : Function.Injective ((QbC C v e).trans (E.Qam e)) := by
@@ -4834,25 +4834,25 @@ theorem Zr (E : Qe C) (v : QN m n → Plane)
    (by simp) (C.Wd e) (C.WE e)
   exact False.elim (Set.disjoint_left.mp hd hx hy)
  ·exact E.Qbd v hv e _ (C.WE e) x hx hy
-theorem W7 (E : Qe C) (v : QN m n → Plane)
-  (e : QS m n) (x : Plane) :
+theorem W7 (E : Qe C) (v : QN m n → P0)
+  (e : QS m n) (x : P0) :
   x ∈ Set.range (E.QI v e) ↔
    (x ∈ Set.range (QbC C v e) ∨
     (∃ i : C.Xm, i.1=e ∧ x ∈ Set.range (E.chain i).path) ∨
     (∃ p : C.Qv, p.1=e ∧ x ∈ Set.range (C.Qy p))) ∨
    x ∈ Set.range (Qb9 C v e) := by
  simp only [QI,Path.trans_range,Set.mem_union,Qc7,E.XR]
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 theorem QaQ (C : Qa D)
-  (v : QN m n → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : QN m n → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (j k : QN m n) (p : C.Xg (C.QE j))
   (hk : v k ∈ Set.range (Path.segment (v j) (C.Qj p.val))) : k=j := by
  by_contra hkj
@@ -4861,14 +4861,14 @@ theorem QaQ (C : Qa D)
 end Qa
 namespace Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
-theorem QbQ (E : Qe C) (v : QN m n → Plane)
+theorem QbQ (E : Qe C) (v : QN m n → P0)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) (e : QS m n)
   (j : QN m n) : v j ∉ Set.range (E.Zd e) := by
  intro hx
  rcases (E.XR e (v j)).mp hx with ⟨i,hi,⟨t,ht⟩⟩ | ⟨p,hp,hx⟩
  ·exact E.Qdr v hv i t j ht
  ·exact Set.disjoint_left.mp (C.Zm p j) hx (hv j).le
-theorem Qcr (E : Qe C) (v : QN m n → Plane)
+theorem Qcr (E : Qe C) (v : QN m n → P0)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) (e : QS m n)
   (j : QN m n) (hj : v j ∈ Set.range (E.QI v e)) :
   j=.inl e.1 ∨ j=.inr e.2 := by
@@ -4879,7 +4879,7 @@ theorem Qcr (E : Qe C) (v : QN m n → Plane)
  ·rw [Wf] at hj
   exact Or.inr (C.QaQ v hv _ j (C.WE e) hj)
 theorem Xq (E : Qe C)
-  (v : QN m n → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : QN m n → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (e : QS m n) (t : unitInterval) (ht : t ∈ Set.Ioo (0 : unitInterval) 1)
   (j : QN m n) : E.QI v e t ≠ v j := by
  intro he
@@ -4888,26 +4888,26 @@ theorem Xq (E : Qe C)
   exact ht.1.ne hh.symm
  ·have hh := E.Zr v hv e (he.trans (E.QI v e).target.symm)
   exact ht.2.ne hh
-def Xb (E : Qe C) (v : QN m n → Plane)
+def Xb (E : Qe C) (v : QN m n → P0)
   (hvinj : Function.Injective v) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) :
-  ContinuousDrawing m n where
+  X0 m n where
  vertex := v
  vertex_injective := hvinj
  edge := E.QI v
  edge_injective := E.Zr v hv
  interior_avoids_vertices := E.Xq v hv
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
+namespace Y.Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
 theorem W8 (E : Qe C) (e : QS m n)
-  (i : C.Xm) (x : Plane) (hx : x ∈ Set.range (E.Zd e))
+  (i : C.Xm) (x : P0) (hx : x ∈ Set.range (E.Zd e))
   (hy : x ∈ Set.range (E.chain i).path) : e=i.1 := by
  rcases (E.XR e x).mp hx with ⟨j,hj,hx⟩ | ⟨p,hp,hx⟩
  ·have he : j=i := by
@@ -4921,9 +4921,9 @@ theorem W8 (E : Qe C) (e : QS m n)
   ·exact hp.symm.trans (congrArg Sigma.fst hi).symm
   ·exact hp.symm.trans (congrArg Sigma.fst hi).symm
 theorem Qc9 (E : Qe C)
-  (v : QN m n → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : QN m n → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (e : QS m n) (j : QN m n) (p : C.Xg (C.QE j))
-  (x : Plane) (hx : x ∈ Set.range (E.Zd e))
+  (x : P0) (hx : x ∈ Set.range (E.Zd e))
   (hy : x ∈ Set.range (Path.segment (v j) (C.Qj p.val))) : e=p.val.1.1 := by
  rcases (E.XR e x).mp hx with ⟨i,hi,⟨s,hs⟩⟩ | ⟨q,hq,hx⟩
  ·obtain ⟨t,ht⟩ := hy
@@ -4934,7 +4934,7 @@ theorem Qc9 (E : Qe C)
  ·exact False.elim (Set.disjoint_left.mp (C.Zm q j)
    hx (C.Xn v hv j p hy))
 theorem Qbw (E : Qe C) (e f : QS m n)
-  (hef : e ≠ f) (x : Plane) (hx : x ∈ Set.range (E.Zd e))
+  (hef : e ≠ f) (x : P0) (hx : x ∈ Set.range (E.Zd e))
   (hy : x ∈ Set.range (E.Zd f)) :
   ∃ p q : C.Qv, p.1=e ∧ q.1=f ∧
    x ∈ Set.range (C.Qy p) ∧ x ∈ Set.range (C.Qy q) := by
@@ -4949,15 +4949,15 @@ theorem Qbw (E : Qe C) (e f : QS m n)
  obtain ⟨p,hp,hxp⟩ := he
  obtain ⟨q,hq,hxq⟩ := hf
  exact ⟨p,q,hp,hq,hxp,hxq⟩
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem QaR (a b c d : Plane)
+namespace Y
+theorem QaR (a b c d : P0)
   (h : QaY a b c d) :
   (Set.range (Path.segment a b) ∩ Set.range (Path.segment c d)).Subsingleton := by
  intro x hx y hy
@@ -4971,14 +4971,14 @@ theorem QaR (a b c d : Plane)
  have he := Wm a b c d hdet s.val t.val u.val v.val
   (hxs.trans hxt.symm) (hyu.trans hyv.symm)
  exact hxs.symm.trans ((congrArg (Qo a b) he.1).trans hyu)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 theorem W9 (C : Qa D) (p q r : C.Qv)
   (hpq : p ≠ q) (hpqM : C.Qn p=C.Qn q) (hprM : C.Qn p=C.Qn r) :
@@ -4988,7 +4988,7 @@ theorem W9 (C : Qa D) (p q r : C.Qv)
  by_cases hrq : r=q
  ·exact Or.inr hrq
  exact False.elim (C.Qbc p q r hpq (Ne.symm hrp) (Ne.symm hrq) hpqM hprM)
-def Qac (C : Qa D) (w : Xh D) : Set Plane :=
+def Qac (C : Qa D) (w : Xh D) : Set P0 :=
  {x | ∃ p q : C.Qv, p ≠ q ∧ C.Qn p=w ∧ C.Qn q=w ∧
   x ∈ Set.range (C.Qy p) ∧ x ∈ Set.range (C.Qy q)}
 theorem Qbl (C : Qa D) (w : Xh D) :
@@ -5004,32 +5004,32 @@ theorem Qbl (C : Qa D) (w : Xh D) :
  ·exact hunique ⟨hxp,hxq⟩ ⟨hyr,hys⟩
  ·exact hunique ⟨hxp,hxq⟩ ⟨hys,hyr⟩
  ·exact False.elim (hrs rfl)
-theorem XC (C : Qa D) (p q : C.Qv) {x : Plane}
+theorem XC (C : Qa D) (p q : C.Qv) {x : P0}
   (hp : x ∈ Set.range (C.Qy p)) (hq : x ∈ Set.range (C.Qy q)) :
   C.Qn p=C.Qn q := by
  by_contra h
  exact Set.disjoint_left.mp (C.ZS p q h) hp hq
-def ZD (C : Qa D) : Set Plane :=
+def ZD (C : Qa D) : Set P0 :=
  {x | ∃ p q : C.Qv, p ≠ q ∧ x ∈ Set.range (C.Qy p) ∧ x ∈ Set.range (C.Qy q)}
-theorem Xv (C : Qa D) {x : Plane} (hx : x ∈ C.ZD) :
-  ∃ w : Xh D, w.val ∈ crossingPoints D.toContinuousDrawing ∧ x ∈ C.Qac w := by
+theorem Xv (C : Qa D) {x : P0} (hx : x ∈ C.ZD) :
+  ∃ w : Xh D, w.val ∈ C0 D.toX0 ∧ x ∈ C.Qac w := by
  obtain ⟨p,q,hpq,hp,hq⟩ := hx
  refine ⟨C.Qn p,C.Wr p,p,q,hpq,rfl,?_,hp,hq⟩
  exact (C.XC p q hp hq).symm
-end Zarankiewicz.Qa
+end Y.Qa
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 open scoped Classical
 variable {m n : ℕ} {D : Qc m n}
-def XP (C : Qa D) (x : Plane) : Plane :=
+def XP (C : Qa D) (x : P0) : P0 :=
  if hx : x ∈ C.ZD then (C.Xv hx).choose.val else 0
 theorem Qaf (C : Qa D) :
-  Set.MapsTo C.XP C.ZD (crossingPoints D.toContinuousDrawing) := by
+  Set.MapsTo C.XP C.ZD (C0 D.toX0) := by
  intro x hx
  have hh := (C.Xv hx).choose_spec.1
  simpa only [XP,dif_pos hx] using hh
@@ -5047,21 +5047,21 @@ theorem Qas (C : Qa D) :
  exact (C.Qbl w) hwx hvy
 theorem QbL (C : Qa D) : C.ZD.Finite :=
  Set.Finite.of_injOn C.Qaf C.Qas D.crossings_finite
-end Zarankiewicz.Qa
+end Y.Qa
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 theorem Qa3 (C : Qa D)
-  (v : QN m n → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : QN m n → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
   (j k : QN m n) (p : C.Xg (C.QE j)) (q : C.Xg (C.QE k))
-  (hpq : p.val ≠ q.val) (x : Plane)
+  (hpq : p.val ≠ q.val) (x : P0)
   (hx : x ∈ Set.range (Path.segment (v j) (C.Qj p.val)))
   (hy : x ∈ Set.range (Path.segment (v k) (C.Qj q.val))) : x=v j := by
  by_cases hjk : j=k
@@ -5073,11 +5073,11 @@ end Qa
 namespace Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
 theorem QaG (E : Qe C)
-  (v : QN m n → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : QN m n → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
   (e : QS m n) (j : QN m n) (p : C.Xg (C.QE j))
-  (hep : e ≠ p.val.1.1) (x : Plane) (hx : x ∈ Set.range (E.QI v e))
+  (hep : e ≠ p.val.1.1) (x : P0) (hx : x ∈ Set.range (E.QI v e))
   (hy : x ∈ Set.range (Path.segment (v j) (C.Qj p.val))) : x=v j := by
  rw [QI,Path.trans_range,Path.trans_range] at hx
  rcases hx with (hx | hx) | hx
@@ -5088,10 +5088,10 @@ theorem QaG (E : Qe C)
   exact C.Qa3 v hv hdet j _ p (C.WE e)
    (fun he => hep (congrArg (fun r : C.Port => r.1.1) he).symm) x hy hx
 theorem XT (E : Qe C)
-  (v : QN m n → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : QN m n → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
-  (e f : QS m n) (hef : e ≠ f) (x : Plane)
+  (e f : QS m n) (hef : e ≠ f) (x : P0)
   (havoid : ∀ j, x ≠ v j) (hx : x ∈ Set.range (E.QI v e))
   (hy : x ∈ Set.range (E.QI v f)) :
   ∃ p q : C.Qv, p.1=e ∧ q.1=f ∧
@@ -5109,42 +5109,42 @@ theorem XT (E : Qe C)
     (Ne.symm hab) x hb ha))
  exact E.Qbw e f hef x (hm e f hef hx hy) (hm f e (Ne.symm hef) hy hx)
 theorem WA (E : Qe C)
-  (v : QN m n → Plane) (hvinj : Function.Injective v)
+  (v : QN m n → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0) :
-  crossingPoints (E.Xb v hvinj hv) ⊆ C.ZD := by
+  C0 (E.Xb v hvinj hv) ⊆ C.ZD := by
  rintro x ⟨e,f,hef,⟨s,hs,he⟩,⟨t,ht,hf⟩⟩
  obtain ⟨p,q,hp,hq,hxp,hxq⟩ := E.XT v hv hdet e f hef x
   (fun j heq => E.Xq v hv e s hs j (he.trans heq))
   ⟨s,he⟩ ⟨t,hf⟩
  exact ⟨p,q,(fun heq => hef (hp.symm.trans ((congrArg Sigma.fst heq).trans hq))),hxp,hxq⟩
 theorem Qag (E : Qe C)
-  (v : QN m n → Plane) (hvinj : Function.Injective v)
+  (v : QN m n → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0) :
-  (crossingPoints (E.Xb v hvinj hv)).Finite :=
+  (C0 (E.Xb v hvinj hv)).Finite :=
  C.QbL.subset (E.WA v hvinj hv hdet)
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
+namespace Y.Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
 theorem Qda (E : Qe C)
-  (v : QN m n → Plane) (hvinj : Function.Injective v)
+  (v : QN m n → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
   (e f g : QS m n) (hef : e ≠ f) (heg : e ≠ g) (hfg : f ≠ g) :
-  edgeInterior (E.Xb v hvinj hv) e ∩
-   edgeInterior (E.Xb v hvinj hv) f ∩
-   edgeInterior (E.Xb v hvinj hv) g=∅ := by
+  E0 (E.Xb v hvinj hv) e ∩
+   E0 (E.Xb v hvinj hv) f ∩
+   E0 (E.Xb v hvinj hv) g=∅ := by
  apply Set.eq_empty_iff_forall_notMem.mpr
  rintro x ⟨⟨⟨s,hs,he⟩,⟨t,ht,hf⟩⟩,⟨u,hu,hg⟩⟩
  have ha : ∀ j, x ≠ v j := fun j heq =>
@@ -5160,16 +5160,16 @@ theorem Qda (E : Qe C)
   exact hfg (hq.symm.trans ((congrArg Sigma.fst heq).trans hz))
  ·exact C.XC p q hxp hxq
  ·exact C.XC p z hxp hxz
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
-def QW (C : Qa D) (p : C.Qv) : Set Plane :=
+def QW (C : Qa D) (p : C.Qv) : Set P0 :=
  {x | Qg (x-(C.Qn p).val) < C.radius^2}
 theorem Qci (C : Qa D) (p : C.Qv) : IsOpen (C.QW p) := by
  apply isOpen_lt _ continuous_const
@@ -5187,7 +5187,7 @@ theorem XE (C : Qa D) (p : C.Qv)
   exact QaN D (C.Qn p).val (C.Wr p) j (congrArg Subtype.val he)
  exact (C.XQ _ _ hn).mono (C.WB p) Set.Subset.rfl
 theorem QaM (C : Qa D) (p : C.Qv)
-  (x : Plane) (hx : x ∈ C.QW p) :
+  (x : P0) (hx : x ∈ C.QW p) :
   x ∈ Set.range (C.Qy p) ↔
    x ∈ XF (C.Qj (C.QC p)) (C.Qj (C.QD p)) := by
  constructor
@@ -5217,8 +5217,8 @@ end Qa
 namespace Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
 theorem ZL (E : Qe C)
-  (v : QN m n → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
-  (p : C.Qv) (x : Plane) (hx : x ∈ C.QW p) :
+  (v : QN m n → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (p : C.Qv) (x : P0) (hx : x ∈ C.QW p) :
   x ∈ Set.range (E.QI v p.1) ↔ x ∈ Set.range (C.Qy p) := by
  constructor
  ·intro he
@@ -5240,10 +5240,10 @@ theorem ZL (E : Qe C)
   apply (E.W7 v p.1 x).mpr
   exact Or.inl (Or.inr (Or.inr ⟨p,rfl,he⟩))
 theorem ZM (E : Qe C)
-  (v : QN m n → Plane) (hvinj : Function.Injective v)
+  (v : QN m n → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
-  (p : C.Qv) (x : Plane) (hx : x ∈ C.QW p) :
-  x ∈ edgeInterior (E.Xb v hvinj hv) p.1 ↔
+  (p : C.Qv) (x : P0) (hx : x ∈ C.QW p) :
+  x ∈ E0 (E.Xb v hvinj hv) p.1 ↔
    x ∈ XF (C.Qj (C.QC p)) (C.Qj (C.QD p)) := by
  have havoid : ∀ j, x ≠ v j := by
   intro j he
@@ -5266,31 +5266,31 @@ theorem ZM (E : Qe C)
   exact ⟨t,⟨lt_of_le_of_ne (show 0 ≤ t from t.property.1) (Ne.symm ht0),
    lt_of_le_of_ne (show t ≤ 1 from t.property.2) ht1⟩,he⟩
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
-variable {m n : ℕ} {D : AdmissibleDrawing m n}
-end Zarankiewicz.Qa
+namespace Y.Qa
+variable {m n : ℕ} {D : Y0 m n}
+end Y.Qa
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D : AdmissibleDrawing m n}
-end Zarankiewicz
+namespace Y
+variable {m n : ℕ} {D : Y0 m n}
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
+namespace Y
 theorem Qhc {V : Type*} {G : SimpleGraph V} {a b : V}
   (p : G.Walk a b) (d : G.Dart) (hd : d ∈ p.darts) :
   ∃ i : ℕ, i < p.length ∧ d.fst=p.getVert i ∧ d.snd=p.getVert (i+1) := by
@@ -5300,14 +5300,14 @@ theorem Qhc {V : Type*} {G : SimpleGraph V} {a b : V}
  refine ⟨i.val,by simpa only [p.length_darts] using i.isLt,?_,?_⟩
  ·exact congrArg (fun r : G.Dart => r.fst) hd'
  ·exact congrArg (fun r : G.Dart => r.snd) hd'
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem QaD (v : ℕ → Plane) :
+namespace Y
+theorem QaD (v : ℕ → P0) :
   (k : ℕ) → ∀ i, i < k → segment ℝ (v i) (v (i+1)) ⊆ Set.range (Xj v k)
  | 0, i, hi => by omega
  | 1, i, hi => by
@@ -5322,7 +5322,7 @@ theorem QaD (v : ℕ → Plane) :
    subst i
    rw [Path.range_segment]
    exact Set.subset_union_right
-theorem QeY {V : Type*} {G : SimpleGraph V} (pos : V → Plane)
+theorem QeY {V : Type*} {G : SimpleGraph V} (pos : V → P0)
   {a b : V} (p : G.Walk a b) (d : G.Dart) (hd : d ∈ p.darts) :
   segment ℝ (pos d.fst) (pos d.snd) ⊆ Set.range (QG pos p) := by
  obtain ⟨i,hi,hfst,hsnd⟩ := Qhc p d hd
@@ -5336,7 +5336,7 @@ theorem Qh7 {V : Type*} {G : SimpleGraph V} {a b : V} (p : G.Walk a b)
  ·rw [SimpleGraph.Walk.darts_getElem_eq_getVert]
  ·rw [SimpleGraph.Walk.darts_getElem_eq_getVert]
 theorem QcP {V : Type*} {G : SimpleGraph V}
-  (pos : V → Plane) {a b : V} (p q : G.Walk a b) (hd : q.darts ⊆ p.darts) :
+  (pos : V → P0) {a b : V} (p q : G.Walk a b) (hd : q.darts ⊆ p.darts) :
   Set.range (QG pos q) ⊆ Set.range (QG pos p) := by
  intro x hx
  by_cases hq : q.length=0
@@ -5350,25 +5350,25 @@ theorem QcP {V : Type*} {G : SimpleGraph V}
   apply QeY pos p d (hd hdq)
   simpa only [hfst,hsnd] using hxi
 theorem Qb1 {V : Type*} [DecidableEq V] {G : SimpleGraph V}
-  (pos : V → Plane) {a b : V} (p : G.Walk a b) :
+  (pos : V → P0) {a b : V} (p : G.Walk a b) :
   Set.range (QG pos p.bypass) ⊆ Set.range (QG pos p) :=
  QcP pos p p.bypass p.darts_bypass_subset_darts
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Qbe (G : SimpleGraph Plane) (U : Set Plane) : SimpleGraph Plane where
+namespace Y
+def Qbe (G : SimpleGraph P0) (U : Set P0) : SimpleGraph P0 where
  Adj := fun a b => G.Adj a b ∧ Disjoint (segment ℝ a b) U
  symm := ⟨by
   intro a b h
   exact ⟨h.1.symm,by simpa only [segment_symm] using h.2⟩⟩
  loopless := ⟨by intro a h; exact G.loopless.irrefl a h.1⟩
-theorem Qcn {G : SimpleGraph Plane} {a b : Plane}
-  (p : G.Walk a b) (u v : Plane) (huv : s(u,v) ∈ p.edges) :
+theorem Qcn {G : SimpleGraph P0} {a b : P0}
+  (p : G.Walk a b) (u v : P0) (huv : s(u,v) ∈ p.edges) :
   segment ℝ u v ⊆ Set.range (QG id p) := by
  obtain ⟨i,hi,he⟩ := (p.mk_mem_edges_iff_exists).mp huv
  have hpiece := QaD (fun i => p.getVert i) p.length i hi
@@ -5376,8 +5376,8 @@ theorem Qcn {G : SimpleGraph Plane} {a b : Plane}
  rcases Sym2.eq_iff.mp he with ⟨h0,h1⟩ | ⟨h0,h1⟩
  ·simpa only [h0,h1] using hpiece
  ·simpa only [h0,h1,segment_symm] using hpiece
-def Zq {G : SimpleGraph Plane} {a b : Plane} (p : G.Walk a b)
-  (U : Set Plane) (h : Disjoint (Set.range (QG id p)) U) :
+def Zq {G : SimpleGraph P0} {a b : P0} (p : G.Walk a b)
+  (U : Set P0) (h : Disjoint (Set.range (QG id p)) U) :
   (Qbe G U).Walk a b :=
  p.transfer (Qbe G U) (by
   intro e
@@ -5385,8 +5385,8 @@ def Zq {G : SimpleGraph Plane} {a b : Plane} (p : G.Walk a b)
   | _ u v =>
    intro huv
    exact ⟨p.adj_of_mem_edges huv,h.mono_left (Qcn p u v huv)⟩)
-theorem Qgc {G : SimpleGraph Plane} {a b : Plane} (p : G.Walk a b)
-  (U : Set Plane) (h : Disjoint (Set.range (QG id p)) U) (i : ℕ) :
+theorem Qgc {G : SimpleGraph P0} {a b : P0} (p : G.Walk a b)
+  (U : Set P0) (h : Disjoint (Set.range (QG id p)) U) (i : ℕ) :
   (Zq p U h).getVert i=p.getVert i := by
  have hlen : (Zq p U h).length=p.length := by
   simp only [Zq,SimpleGraph.Walk.length_transfer]
@@ -5399,64 +5399,64 @@ theorem Qgc {G : SimpleGraph Plane} {a b : Plane} (p : G.Walk a b)
  ·rw [SimpleGraph.Walk.getVert_of_length_le _ (by
    rw [hlen]
    omega),p.getVert_of_length_le (by omega)]
-theorem Qgv {G : SimpleGraph Plane} {a b : Plane} (p : G.Walk a b)
-  (U : Set Plane) (h : Disjoint (Set.range (QG id p)) U) :
+theorem Qgv {G : SimpleGraph P0} {a b : P0} (p : G.Walk a b)
+  (U : Set P0) (h : Disjoint (Set.range (QG id p)) U) :
   (Zq p U h).length=p.length := by
  simp only [Zq,SimpleGraph.Walk.length_transfer]
-theorem Qd4 {G : SimpleGraph Plane} {a b : Plane} (p : G.Walk a b)
-  (U : Set Plane) (h : Disjoint (Set.range (QG id p)) U) :
+theorem Qd4 {G : SimpleGraph P0} {a b : P0} (p : G.Walk a b)
+  (U : Set P0) (h : Disjoint (Set.range (QG id p)) U) :
   Set.range (QG id (Zq p U h))=Set.range (QG id p) := by
  change Set.range (Xj (fun i => (Zq p U h).getVert i)
   (Zq p U h).length)=Set.range (Xj (fun i => p.getVert i) p.length)
  have hf : (fun i => (Zq p U h).getVert i)=(fun i => p.getVert i) :=
   funext (Qgc p U h)
- exact congrArg₂ (fun (seq : ℕ → Plane) (k : ℕ) =>
+ exact congrArg₂ (fun (seq : ℕ → P0) (k : ℕ) =>
   Set.range (fun t : unitInterval => Xj seq k t)) hf (Qgv p U h)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
-end Zarankiewicz
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Xz {a b c d : Plane} (γ : Path a b) (δ : Path c d) : Prop :=
+namespace Y
+def Xz {a b c d : P0} (γ : Path a b) (δ : Path c d) : Prop :=
  ∃ f : unitInterval → unitInterval, StrictMono f ∧ ∀ t, γ (f t)=δ t
-theorem Xz.refl {a b : Plane} (γ : Path a b) : Xz γ γ :=
+theorem Xz.refl {a b : P0} (γ : Path a b) : Xz γ γ :=
  ⟨id,strictMono_id,fun _ => rfl⟩
-theorem Xz.trans {a b c d e f : Plane} {γ : Path a b} {δ : Path c d} {η : Path e f}
+theorem Xz.trans {a b c d e f : P0} {γ : Path a b} {δ : Path c d} {η : Path e f}
   (hγ : Xz γ δ) (hδ : Xz δ η) : Xz γ η := by
  obtain ⟨u,hu,he⟩ := hγ
  obtain ⟨v,hv,hf⟩ := hδ
  exact ⟨u ∘ v,hu.comp hv,fun t => (he (v t)).trans (hf t)⟩
-theorem Xz.left {a b c d e : Plane} {γ : Path a b} {δ : Path d e}
+theorem Xz.left {a b c d e : P0} {γ : Path a b} {δ : Path d e}
   (h : Xz γ δ) (η : Path b c) : Xz (γ.trans η) δ :=
  (show Xz (γ.trans η) γ from
   ⟨Ze,Ww,Wz γ η⟩).trans h
-theorem Xz.right {a b c d e : Plane} {γ : Path b c} {δ : Path d e}
+theorem Xz.right {a b c d e : P0} {γ : Path b c} {δ : Path d e}
   (h : Xz γ δ) (η : Path a b) : Xz (η.trans γ) δ :=
  (show Xz (η.trans γ) γ from
   ⟨XS,Wi,Wj η γ⟩).trans h
-theorem Xz.congr_right {a b c d e f : Plane} {γ : Path a b}
+theorem Xz.congr_right {a b c d e f : P0} {γ : Path a b}
   {δ : Path c d} {η : Path e f} (h : Xz γ δ) (he : ∀ t, δ t=η t) :
   Xz γ η := by
  obtain ⟨u,hu,hh⟩ := h
  exact ⟨u,hu,fun t => (hh t).trans (he t)⟩
-theorem Xz.Qhx {a b c d : Plane} {γ : Path a b} {δ : Path c d}
+theorem Xz.Qhx {a b c d : P0} {γ : Path a b} {δ : Path c d}
   (h : Xz γ δ) :
   ∃ u v : unitInterval, u < v ∧ γ u=c ∧ γ v=d := by
  obtain ⟨f,hf,he⟩ := h
  exact ⟨f 0,f 1,hf zero_lt_one,(he 0).trans δ.source,(he 1).trans δ.target⟩
-theorem Qco (a b : ℕ → Plane) (p : ∀ i, Path (a i) (b i))
+theorem Qco (a b : ℕ → P0) (p : ∀ i, Path (a i) (b i))
   (q : ∀ i, Path (b i) (a (i+1))) :
   (n : ℕ) → ∀ i, i < n → Xz (W2 a b p q n) (q i)
  | 0, i, hi => by omega
@@ -5465,29 +5465,29 @@ theorem Qco (a b : ℕ → Plane) (p : ∀ i, Path (a i) (b i))
   ·subst i
    exact ((Xz.refl (q n)).right _).left _
   ·exact ((Qco a b p q n i (by omega)).left (q n)).left (p (n+1))
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
-end Zarankiewicz.Qe
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem QcZ (a b c d x : Plane) (hd : Xf (b-a) (d-c) ≠ 0)
+namespace Y
+theorem QcZ (a b c d x : P0) (hd : Xf (b-a) (d-c) ≠ 0)
   (hx : x ∈ XF a b) (hy : x ∈ XF c d) :
   ProperCrossing (XF a b) (XF c d) x := by
  obtain ⟨t,ht,hxt⟩ := hx
  obtain ⟨u,hu,hxu⟩ := hy
- let U : Set Plane := Set.Ioo (-t) (1-t) ×ˢ Set.Ioo (-u) (1-u)
+ let U : Set P0 := Set.Ioo (-t) (1-t) ×ˢ Set.Ioo (-u) (1-u)
  have hU : IsOpen U := isOpen_Ioo.prod isOpen_Ioo
  let chart := QgC x (b-a) (d-c) hd U hU
  have hzero : (0,0) ∈ U := ⟨⟨by linarith [ht.1],by linarith [ht.2]⟩,
@@ -5537,16 +5537,16 @@ theorem QcZ (a b c d x : Plane) (hd : Xf (b-a) (d-c) ≠ 0)
    change chart (Qo c d (u+y.2)) ∈ U
    rw [he]
    exact hy
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qfq (e : OpenPartialHomeomorph Plane Plane) (A L : Set Plane)
-  (h : e '' (e.source ∩ A)=e.target ∩ L) (x : Plane) (hx : x ∈ e.source) :
+namespace Y
+theorem Qfq (e : OpenPartialHomeomorph P0 P0) (A L : Set P0)
+  (h : e '' (e.source ∩ A)=e.target ∩ L) (x : P0) (hx : x ∈ e.source) :
   x ∈ A ↔ e x ∈ L := by
  constructor
  ·intro ha
@@ -5558,8 +5558,8 @@ theorem Qfq (e : OpenPartialHomeomorph Plane Plane) (A L : Set Plane)
   obtain ⟨y,hy,he⟩ := hh
   have hyx : y=x := e.injOn hy.1 hx he
   exact hyx ▸ hy.2
-theorem QcH (e : OpenPartialHomeomorph Plane Plane)
-  (A A' L U : Set Plane) (hU : IsOpen U) (hA : ∀ x ∈ U, x ∈ A ↔ x ∈ A')
+theorem QcH (e : OpenPartialHomeomorph P0 P0)
+  (A A' L U : Set P0) (hU : IsOpen U) (hA : ∀ x ∈ U, x ∈ A ↔ x ∈ A')
   (h : e '' (e.source ∩ A)=e.target ∩ L) :
   (e.restrOpen U hU) '' ((e.restrOpen U hU).source ∩ A')=(e.restrOpen U hU).target ∩ L := by
  let f := e.restrOpen U hU
@@ -5573,25 +5573,25 @@ theorem QcH (e : OpenPartialHomeomorph Plane Plane)
   have he : e (f.symm y)=y := f.right_inv hy
   have ha : f.symm y ∈ A := (Qfq e A L h _ hs'.1).mpr (he.symm ▸ hl)
   exact ⟨f.symm y,⟨hs,(hA _ hs'.2).mp ha⟩,f.right_inv hy⟩
-theorem Qdh (A B A' B' : Set Plane) (x : Plane)
-  (h : ProperCrossing A B x) (U : Set Plane) (hU : IsOpen U) (hx : x ∈ U)
+theorem Qdh (A B A' B' : Set P0) (x : P0)
+  (h : ProperCrossing A B x) (U : Set P0) (hU : IsOpen U) (hx : x ∈ U)
   (hA : ∀ z ∈ U, z ∈ A ↔ z ∈ A') (hB : ∀ z ∈ U, z ∈ B ↔ z ∈ B') :
   ProperCrossing A' B' x := by
  obtain ⟨e,hs,he,hEA,hEB⟩ := h
  refine ⟨e.restrOpen U hU,⟨hs,hx⟩,he,?_,?_⟩
  ·exact QcH e A A' {y | y.2=0} U hU hA hEA
  ·exact QcH e B B' {y | y.1=0} U hU hB hEB
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
+namespace Y.Qa
 variable {m n : ℕ} {D : Qc m n}
 theorem WX (C : Qa D) (p q : C.Qv)
-  (hpq : p ≠ q) (x : Plane) (hxp : x ∈ Set.range (C.Qy p))
+  (hpq : p ≠ q) (x : P0) (hxp : x ∈ Set.range (C.Qy p))
   (hxq : x ∈ Set.range (C.Qy q)) :
   x ∈ C.QW p ∧
    ProperCrossing
@@ -5614,15 +5614,15 @@ end Qa
 namespace Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
 theorem QbR (E : Qe C)
-  (v : QN m n → Plane) (hvinj : Function.Injective v)
+  (v : QN m n → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
-  (e f : QS m n) (hef : e ≠ f) (x : Plane)
-  (hx : x ∈ edgeInterior (E.Xb v hvinj hv) e)
-  (hy : x ∈ edgeInterior (E.Xb v hvinj hv) f) :
-  ProperCrossing (edgeInterior (E.Xb v hvinj hv) e)
-   (edgeInterior (E.Xb v hvinj hv) f) x := by
+  (e f : QS m n) (hef : e ≠ f) (x : P0)
+  (hx : x ∈ E0 (E.Xb v hvinj hv) e)
+  (hy : x ∈ E0 (E.Xb v hvinj hv) f) :
+  ProperCrossing (E0 (E.Xb v hvinj hv) e)
+   (E0 (E.Xb v hvinj hv) f) x := by
  obtain ⟨s,hs,he⟩ := hx
  obtain ⟨t,ht,hf⟩ := hy
  obtain ⟨p,q,hp,hq,hxp,hxq⟩ := E.XT v hv hdet e f hef x
@@ -5640,24 +5640,24 @@ theorem QbR (E : Qe C)
    exact hz
   simpa only [hq] using (E.ZM v hvinj hv q z hzq).symm
 def QV (E : Qe C)
-  (v : QN m n → Plane) (hvinj : Function.Injective v)
+  (v : QN m n → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
-   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0) : AdmissibleDrawing m n where
- toContinuousDrawing := E.Xb v hvinj hv
+   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0) : Y0 m n where
+ toX0 := E.Xb v hvinj hv
  crossings_finite := E.Qag v hvinj hv hdet
  crossings_proper := E.QbR v hvinj hv hdet
  no_triples := E.Qda v hvinj hv hdet
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem QbH (a b : ℕ → Plane) (p : ∀ i, Path (a i) (b i))
+namespace Y
+theorem QbH (a b : ℕ → P0) (p : ∀ i, Path (a i) (b i))
   (q : ∀ i, Path (b i) (a (i+1))) (hp : ∀ i, Xc (p i))
   (hq : ∀ i, Xc (q i)) :
   (k : ℕ) → Xc (W2 a b p q k)
@@ -5666,25 +5666,25 @@ theorem QbH (a b : ℕ → Plane) (p : ∀ i, Path (a i) (b i))
 namespace Qe
 variable {m n : ℕ} {D : Qc m n} {C : Qa D}
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
 namespace Qe
-variable {D : AdmissibleDrawing m n} {C : Qa D.toQc}
+variable {D : Y0 m n} {C : Qa D.toQc}
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
+namespace Y
 def QaI {V : Type*} (G : SimpleGraph V) (v : ℕ → V) :
   (k : ℕ) → (∀ i, i < k → G.Adj (v i) (v (i+1))) → G.Walk (v 0) (v k)
  | 0, _ => .nil
@@ -5708,74 +5708,74 @@ theorem Qdz {V : Type*} (G : SimpleGraph V) (v : ℕ → V) :
   ·have he : i=k+1 := by omega
    subst i
    simpa only [Qbf] using (QaI G v (k+1) h).getVert_length
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D : AdmissibleDrawing m n}
-end Zarankiewicz
-end
-end Qt
-end
-section
-namespace Qt
-noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
-end Zarankiewicz.Qe
+namespace Y
+variable {m n : ℕ} {D : Y0 m n}
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
-variable {m n : ℕ} {D : AdmissibleDrawing m n}
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+end Y.Qe
+end
+end Qt
+end
+section
+namespace Qt
+noncomputable section
+namespace Y.Qa
+variable {m n : ℕ} {D : Y0 m n}
 end Qa
 namespace Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qk
-variable {a b : Plane} {γ : Path a b}
-end Zarankiewicz.Qk
-namespace Zarankiewicz
-variable {m n : ℕ} {D : AdmissibleDrawing m n}
-end Zarankiewicz
+namespace Y.Qk
+variable {a b : P0} {γ : Path a b}
+end Y.Qk
+namespace Y
+variable {m n : ℕ} {D : Y0 m n}
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qa6 {V : Type*} {G : SimpleGraph V} (pos : V → Plane)
-  {a b : V} (p : G.Walk a b) (x : Plane) (hx : x ∈ Set.range (QG pos p)) :
+namespace Y
+theorem Qa6 {V : Type*} {G : SimpleGraph V} (pos : V → P0)
+  {a b : V} (p : G.Walk a b) (x : P0) (hx : x ∈ Set.range (QG pos p)) :
   x=pos a ∨ ∃ i, i < p.length ∧ x ∈ segment ℝ (pos (p.getVert i)) (pos (p.getVert (i+1))) := by
  by_cases hp : p.length=0
  ·change x ∈ Set.range (Xj (fun i => pos (p.getVert i)) p.length) at hx
@@ -5783,26 +5783,26 @@ theorem Qa6 {V : Type*} {G : SimpleGraph V} (pos : V → Plane)
   obtain ⟨t,ht⟩ := hx
   exact Or.inl (by simpa [Xj,p.getVert_zero] using ht.symm)
  ·exact Or.inr (WS _ _ (by omega) x hx)
-variable {m n : ℕ} {D : AdmissibleDrawing m n}
-end Zarankiewicz
+variable {m n : ℕ} {D : Y0 m n}
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
-end Zarankiewicz.Qe
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-theorem Qcs {G : SimpleGraph Plane} {a b : Plane}
-  (p : G.Walk a b) (x : Plane) :
+namespace Y
+theorem Qcs {G : SimpleGraph P0} {a b : P0}
+  (p : G.Walk a b) (x : P0) :
   x ∈ Set.range (QG id p) ↔
    x=a ∨ ∃ u v, s(u,v) ∈ p.edges ∧ x ∈ segment ℝ u v := by
  constructor
@@ -5814,18 +5814,18 @@ theorem Qcs {G : SimpleGraph Plane} {a b : Plane}
  ·rintro (rfl | ⟨u,v,h,hx⟩)
   ·exact ⟨0,(QG id p).source⟩
   ·exact Qcn p u v h hx
-theorem QdT {G : SimpleGraph Plane} {a b a' b' : Plane}
+theorem QdT {G : SimpleGraph P0} {a b a' b' : P0}
   (p : G.Walk a b) (ha : a=a') (hb : b=b') :
   Set.range (QG id (p.copy ha hb))=Set.range (QG id p) := by
  subst a'
  subst b'
  rfl
-theorem QdA {G H : SimpleGraph Plane} (hle : G ≤ H)
-  {a b : Plane} (p : G.Walk a b) :
+theorem QdA {G H : SimpleGraph P0} (hle : G ≤ H)
+  {a b : P0} (p : G.Walk a b) :
   Set.range (QG id (p.mapLe hle))=Set.range (QG id p) := by
  ext x
  simp only [Qcs,SimpleGraph.Walk.edges_mapLe_eq_edges]
-theorem Qdi {G : SimpleGraph Plane} {a b c : Plane}
+theorem Qdi {G : SimpleGraph P0} {a b c : P0}
   (p : G.Walk a b) (q : G.Walk b c) :
   Set.range (QG id (p.append q))=
    Set.range (QG id p) ∪ Set.range (QG id q) := by
@@ -5845,122 +5845,122 @@ theorem Qdi {G : SimpleGraph Plane} {a b c : Plane}
    ·exact Or.inl h
    ·exact Or.inr ⟨u,v,Or.inl h,hx⟩
   ·exact Or.inr ⟨u,v,Or.inr h,hx⟩
-theorem QfZ {G : SimpleGraph Plane} {a b : Plane} (h : G.Adj a b) :
+theorem QfZ {G : SimpleGraph P0} {a b : P0} (h : G.Adj a b) :
   Set.range (QG id h.toWalk)=segment ℝ a b := by
  change Set.range (Path.segment a b)=segment ℝ a b
  exact Path.range_segment a b
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
-end Zarankiewicz
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
 namespace Qm
 variable {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q r : C.Qv}
 end Qm
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
 namespace Qm
 variable {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {r : C.Qv}
 end Qm
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def QhL (a b : Plane) (r : ℝ) : Plane :=
+namespace Y
+def QhL (a b : P0) (r : ℝ) : P0 :=
  a+(r/Real.sqrt (Qg (b-a))) • (b-a)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def QgM (o u x : Plane) : Plane :=
+namespace Y
+def QgM (o u x : P0) : P0 :=
  o+(u.1*x.1-u.2*x.2,u.2*x.1+u.1*x.2)
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
@@ -5970,9 +5970,9 @@ section
 noncomputable section
 open scoped Classical
 namespace Qd
-def Qe9 (a : Plane) : ℂ := ⟨a.1, a.2⟩
+def Qe9 (a : P0) : ℂ := ⟨a.1, a.2⟩
 @[simp] lemma Qiq : Qe9 0 = 0 := rfl
-@[simp] lemma Qir (r : ℝ) (a : Plane) :
+@[simp] lemma Qir (r : ℝ) (a : P0) :
   Qe9 (r • a) = (r : ℂ) * Qe9 a := by
  apply Complex.ext <;> simp [Qe9]
 end Qd
@@ -6002,7 +6002,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 namespace Qd
 end Qd
 end
@@ -6011,17 +6011,17 @@ end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
+namespace Y
 open scoped Topology
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology
-theorem Qcp (a b d : Plane) (U : Set Plane)
+theorem Qcp (a b d : P0) (U : Set P0)
   (hU : IsOpen U) (hb : b ∈ U)
   (hline : ∀ z ∈ U, z ∈ segment ℝ b a → Xf d (z-b)=0) :
   Xf d (a-b)=0 := by
@@ -6042,8 +6042,8 @@ theorem Qcp (a b d : Plane) (U : Set Plane)
   apply Prod.ext <;> dsimp [Qo] <;> ring
  rw [heq,QgK] at he
  exact (mul_eq_zero.mp he).resolve_left (ne_of_gt ht)
-theorem QfR (a b c d : Plane) (hd : d ≠ 0)
-  (U : Set Plane) (hU : IsOpen U) (hb : b ∈ U)
+theorem QfR (a b c d : P0) (hd : d ≠ 0)
+  (U : Set P0) (hU : IsOpen U) (hb : b ∈ U)
   (hline : ∀ z ∈ U, z ∈ segment ℝ a b ∪ segment ℝ b c → Xf d (z-b)=0) :
   Xf (b-a) (c-b)=0 := by
  have ha := Qcp a b d U hU hb (by
@@ -6055,59 +6055,59 @@ theorem QfR (a b c d : Plane) (hd : d ≠ 0)
   QaK d (c-b) hd hc,QfT,
   QhS,QgK,Qin]
  ring
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end Qt
 end
 section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 namespace Qb
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
-structure Qcj (D : Qd.AdmissibleDrawing graph) : Prop where
+structure Qcj (D : Qd.Y0 graph) : Prop where
  eq_empty : ∀ e f : Edge, e≠f →
   (graph.src e=graph.src f ∨ graph.src e=graph.dst f ∨
    graph.dst e=graph.src f ∨ graph.dst e=graph.dst f) →
-  Qd.edgeInterior D.toContinuousDrawing e ∩
-   Qd.edgeInterior D.toContinuousDrawing f = ∅
-structure WO (D : Qd.ContinuousDrawing graph) (e : Edge) (x : Plane) : Prop where
- exists_line : ∃a b : Plane, a≠b ∧ x∈XF a b ∧
-  ∃U : Set Plane, IsOpen U ∧ x∈U ∧
-   ∀z∈U, z∈Qd.edgeInterior D e ↔ z∈XF a b
-structure Qau (D : Qd.AdmissibleDrawing graph) : Prop where
+  Qd.E0 D.toX0 e ∩
+   Qd.E0 D.toX0 f = ∅
+structure WO (D : Qd.X0 graph) (e : Edge) (x : P0) : Prop where
+ exists_line : ∃a b : P0, a≠b ∧ x∈XF a b ∧
+  ∃U : Set P0, IsOpen U ∧ x∈U ∧
+   ∀z∈U, z∈Qd.E0 D e ↔ z∈XF a b
+structure Qau (D : Qd.Y0 graph) : Prop where
  QhC : ∀e f : Edge, e≠f → ∀x,
-  x∈Qd.edgeInterior D.toContinuousDrawing e →
-  x∈Qd.edgeInterior D.toContinuousDrawing f →
-   WO D.toContinuousDrawing e x ∧ WO D.toContinuousDrawing f x
+  x∈Qd.E0 D.toX0 e →
+  x∈Qd.E0 D.toX0 f →
+   WO D.toX0 e x ∧ WO D.toX0 f x
 end Qb
 end
 end
 section
 noncomputable section
-open Set Zarankiewicz
+open Set Y
 namespace Qb
 end Qb
 end
 end
 section
 noncomputable section
-open Set Zarankiewicz
+open Set Y
 open scoped Topology
 namespace Qb
 end Qb
@@ -6118,54 +6118,54 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Qr.QdU {O : Set Plane} {a b : Plane} (P : Qr O a b) (r : ℝ) : Plane :=
+namespace Y
+def Qr.QdU {O : Set P0} {a b : P0} (P : Qr O a b) (r : ℝ) : P0 :=
  QhL (P.vertices 0) (P.vertices 1) r
-def Qr.QfA {O : Set Plane} {a b : Plane} (P : Qr O a b) (r : ℝ) : Plane :=
+def Qr.QfA {O : Set P0} {a b : P0} (P : Qr O a b) (r : ℝ) : P0 :=
  QhL (P.vertices P.pieces) (P.vertices (P.pieces-1)) r
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators Classical
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
 def Qah (j : QN m n) :=
  {e : QS m n // j=Sum.inl e.1 ∨ j=Sum.inr e.2}
@@ -6173,20 +6173,20 @@ instance Qhd (j : QN m n) : Fintype (Qah j) := by
  classical
  unfold Qah
  infer_instance
-def QeF (D : ContinuousDrawing m n)
+def QeF (D : X0 m n)
   (P : ∀ e : QS m n, Qr (Set.range (D.edge e))
    (D.vertex (.inl e.1)) (D.vertex (.inr e.2)))
-  (r : ℝ) (j : QN m n) (e : Qah j) : Plane :=
+  (r : ℝ) (j : QN m n) (e : Qah j) : P0 :=
  if j=Sum.inl e.val.1 then (P e.val).QdU r else (P e.val).QfA r
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
@@ -6194,7 +6194,7 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6203,7 +6203,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6212,7 +6212,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6221,7 +6221,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6230,7 +6230,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6239,7 +6239,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6248,7 +6248,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6258,17 +6258,17 @@ instance Qhd [Fintype Edge] (j : Vertex) : Fintype (Qah graph j) := by
  classical
  unfold Qah
  infer_instance
-def QeF (D : Qd.ContinuousDrawing graph)
+def QeF (D : Qd.X0 graph)
   (P : ∀ e : Edge, Qr (Set.range (D.edge e))
    (D.vertex ((graph.src e))) (D.vertex ((graph.dst e))))
-  (r : ℝ) (j : Vertex) (e : Qah graph j) : Plane :=
+  (r : ℝ) (j : Vertex) (e : Qah graph j) : P0 :=
  if j=graph.src e.val then (P e.val).QdU r else (P e.val).QfA r
 end Qb
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6277,7 +6277,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6289,87 +6289,87 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
 namespace Qe
-variable {D : AdmissibleDrawing m n} {C : Qa D.toQc}
+variable {D : Y0 m n} {C : Qa D.toQc}
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-theorem Qf0 (a b x z : Plane)
+theorem Qf0 (a b x z : P0)
   (hx : x ∈ XF a b) (hz : z ∈ XF a b) :
   Xf (b-a) (z-x)=0 := by
  obtain ⟨t,ht,rfl⟩ := hx
  obtain ⟨u,hu,rfl⟩ := hz
  dsimp [Xf,Qo]
  ring
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
-end Zarankiewicz
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qa
-variable {m n : ℕ} {D : AdmissibleDrawing m n}
-end Zarankiewicz.Qa
+namespace Y.Qa
+variable {m n : ℕ} {D : Y0 m n}
+end Y.Qa
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
-theorem Wq {V : Type*} (vertex : V → Plane) (a b : V)
+theorem Wq {V : Type*} (vertex : V → P0) (a b : V)
   (γ : Path (vertex a) (vertex b)) (hinj : Function.Injective γ)
   (hrange : ∀ v, vertex v ∈ Set.range γ → v=a ∨ v=b)
   (t : unitInterval) (ht : t ∈ Set.Ioo (0 : unitInterval) 1) (v : V) : γ t ≠ vertex v := by
@@ -6377,419 +6377,419 @@ theorem Wq {V : Type*} (vertex : V → Plane) (a b : V)
  rcases hrange v ⟨t,he⟩ with rfl | rfl
  ·exact ht.1.ne (hinj (he.trans γ.source.symm)).symm
  ·exact ht.2.ne (hinj (he.trans γ.target.symm))
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.ContinuousDrawing
+namespace Y.X0
 variable {m n : ℕ}
-end Zarankiewicz.ContinuousDrawing
+end Y.X0
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
+namespace Y
+variable {m n : ℕ} {D D' : Y0 m n}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
-end Zarankiewicz.Qe
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
-end Zarankiewicz.Qe
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 namespace Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
 end Qe
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qm
-variable {m n : ℕ} {D D' : AdmissibleDrawing m n}
+namespace Y.Qm
+variable {m n : ℕ} {D D' : Y0 m n}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {r : C.Qv}
-end Zarankiewicz.Qm
+end Y.Qm
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
- (E : Qe C) (v : QN m n → Plane) (hvinj : Function.Injective v)
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+ (E : Qe C) (v : QN m n → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
  (P : ∀ e, Qk ((E.QV v hvinj hv hdet).edge e))
  {p q : C.Qv}
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
- (E : Qe C) (v : QN m n → Plane) (hvinj : Function.Injective v)
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+ (E : Qe C) (v : QN m n → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
  (P : ∀ e, Qk ((E.QV v hvinj hv hdet).edge e))
  {p q : C.Qv}
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
- (E : Qe C) (v : QN m n → Plane) (hvinj : Function.Injective v)
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+ (E : Qe C) (v : QN m n → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
  (P : ∀ e, Qk ((E.QV v hvinj hv hdet).edge e))
  {p q : C.Qv}
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.ContinuousDrawing
+namespace Y.X0
 variable {m n : ℕ}
-end Zarankiewicz.ContinuousDrawing
+end Y.X0
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
- (E : Qe C) (v : QN m n → Plane) (hvinj : Function.Injective v)
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+ (E : Qe C) (v : QN m n → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
  (P : ∀ e, Qk ((E.QV v hvinj hv hdet).edge e))
  {p q : C.Qv}
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
- (E : Qe C) (v : QN m n → Plane) (hvinj : Function.Injective v)
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+ (E : Qe C) (v : QN m n → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
  (P : ∀ e, Qk ((E.QV v hvinj hv hdet).edge e))
  {p q : C.Qv}
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
- (E : Qe C) (v : QN m n → Plane) (hvinj : Function.Injective v)
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+ (E : Qe C) (v : QN m n → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
  {p q : C.Qv}
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
- (E : Qe C) (v : QN m n → Plane) (hvinj : Function.Injective v)
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+ (E : Qe C) (v : QN m n → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
  (P : ∀ e, Qk ((E.QV v hvinj hv hdet).edge e))
  {p q : C.Qv}
-end Zarankiewicz.Qe
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qe
-variable {m n : ℕ} {D : AdmissibleDrawing m n} {C : Qa D.toQc}
-end Zarankiewicz.Qe
+namespace Y.Qe
+variable {m n : ℕ} {D : Y0 m n} {C : Qa D.toQc}
+end Y.Qe
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 namespace Qr
-variable {O : Set Plane} {a b : Plane}
-def Qf7 (P : Qr O a b) (r : ℝ) (i : ℕ) : Plane :=
+variable {O : Set P0} {a b : P0}
+def Qf7 (P : Qr O a b) (r : ℝ) (i : ℕ) : P0 :=
  if i=0 then P.QdU r else if i=P.pieces then P.QfA r else P.vertices i
 end Qr
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qr
-variable {O : Set Plane} {a b : Plane}
-end Zarankiewicz.Qr
+namespace Y.Qr
+variable {O : Set P0} {a b : P0}
+end Y.Qr
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology Classical
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qr
-variable {O : Set Plane} {a b : Plane}
-end Zarankiewicz.Qr
+namespace Y.Qr
+variable {O : Set P0} {a b : P0}
+end Y.Qr
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qr
-variable {O : Set Plane} {a b : Plane}
-end Zarankiewicz.Qr
+namespace Y.Qr
+variable {O : Set P0} {a b : P0}
+end Y.Qr
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 namespace Qr
-variable {O : Set Plane} {a b : Plane}
+variable {O : Set P0} {a b : P0}
 end Qr
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-structure Qw (D : ContinuousDrawing m n) where
+structure Qw (D : X0 m n) where
  chain : ∀ e : QS m n, Qr (Set.range (D.edge e))
   (D.vertex (.inl e.1)) (D.vertex (.inr e.2))
  minimal : ∀ e, ∀ Q : Qr (Set.range (D.edge e))
@@ -6805,21 +6805,21 @@ structure Qw (D : ContinuousDrawing m n) where
   Disjoint (QO (D.vertex j) radius)
    (segment ℝ ((chain e).vertices i.val) ((chain e).vertices (i.val+1)))
 namespace Qw
-variable {D : ContinuousDrawing m n} (V : Qw D)
-def vertices (e : QS m n) : ℕ → Plane := (V.chain e).Qf7 V.radius
-def QdU (e : QS m n) : Plane := (V.chain e).QdU V.radius
-def QfA (e : QS m n) : Plane := (V.chain e).QfA V.radius
+variable {D : X0 m n} (V : Qw D)
+def vertices (e : QS m n) : ℕ → P0 := (V.chain e).Qf7 V.radius
+def QdU (e : QS m n) : P0 := (V.chain e).QdU V.radius
+def QfA (e : QS m n) : P0 := (V.chain e).QfA V.radius
 end Qw
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qw
+namespace Y.Qw
 variable {m n : ℕ}
-end Zarankiewicz.Qw
+end Y.Qw
 end
 end Qt
 end
@@ -6827,33 +6827,33 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} [Fintype Vertex] {graph : Qd.Qz Vertex Edge}
 namespace Qb
-theorem WO.Qhy (D : Qd.ContinuousDrawing graph)
-  (e : Edge) (x : Plane) (hx : x ∈ Qd.edgeInterior D e)
+theorem WO.Qhy (D : Qd.X0 graph)
+  (e : Edge) (x : P0) (hx : x ∈ Qd.E0 D e)
   (h : WO D e x) :
-  ∃ d : Plane, d ≠ 0 ∧ ∃ U : Set Plane, IsOpen U ∧ x ∈ U ∧
+  ∃ d : P0, d ≠ 0 ∧ ∃ U : Set P0, IsOpen U ∧ x ∈ U ∧
    ∀ z ∈ U, z ∈ Set.range (D.edge e) → Xf d (z-x)=0 := by
  obtain ⟨a,b,hab,hxab,U,hU,hxU,htrace⟩ := h.exists_line
- let V : Set Plane := Set.range D.vertex
+ let V : Set P0 := Set.range D.vertex
  have hV : IsClosed V := (Set.finite_range D.vertex).isClosed
  have hxV : x ∉ V := by
   rintro ⟨j,hj⟩
   exact ZF D e x hx j hj.symm
  refine ⟨b-a,sub_ne_zero.mpr (Ne.symm hab),U ∩ Vᶜ,hU.inter hV.isOpen_compl,⟨hxU,hxV⟩,?_⟩
  intro z hz hze
- have hzi : z ∈ Qd.edgeInterior D e := XL D e z hze (by
+ have hzi : z ∈ Qd.E0 D e := XL D e z hze (by
   intro j hj
   exact hz.2 ⟨j,hj.symm⟩)
  exact Qf0 a b x z hxab ((htrace z hz.1).mp hzi)
-theorem QeG (D : Qd.ContinuousDrawing graph)
+theorem QeG (D : Qd.X0 graph)
   (e : Edge)
   (P : Qr (Set.range (D.edge e)) (D.vertex ((graph.src e))) (D.vertex ((graph.dst e))))
   (hmin : ∀ Q : Qr (Set.range (D.edge e)) (D.vertex ((graph.src e)))
    (D.vertex ((graph.dst e))), P.pieces ≤ Q.pieces)
-  (i : ℕ) (hi : i+2 ≤ P.pieces) (hx : P.vertices (i+1) ∈ Qd.edgeInterior D e) :
+  (i : ℕ) (hi : i+2 ≤ P.pieces) (hx : P.vertices (i+1) ∈ Qd.E0 D e) :
   ¬ WO D e (P.vertices (i+1)) := by
  intro h
  obtain ⟨d,hd,U,hU,hxU,hh⟩ := WO.Qhy D e _ hx h
@@ -6864,37 +6864,37 @@ theorem QeG (D : Qd.ContinuousDrawing graph)
  rcases hseg with hseg | hseg
  ·exact P.inside i (by omega) hseg
  ·exact P.inside (i+1) (by omega) hseg
-theorem Qgd (D : Qd.AdmissibleDrawing graph)
+theorem Qgd (D : Qd.Y0 graph)
   (hstraight : Qau D) (e : Edge)
   (P : Qr (Set.range (D.edge e)) (D.vertex ((graph.src e))) (D.vertex ((graph.dst e))))
   (hmin : ∀ Q : Qr (Set.range (D.edge e)) (D.vertex ((graph.src e)))
    (D.vertex ((graph.dst e))), P.pieces ≤ Q.pieces)
-  (i : ℕ) (hi : i+2 ≤ P.pieces) : P.vertices (i+1) ∉ Qd.crossingPoints D.toContinuousDrawing := by
+  (i : ℕ) (hi : i+2 ≤ P.pieces) : P.vertices (i+1) ∉ Qd.C0 D.toX0 := by
  rintro ⟨f,g,hfg,hf,hg⟩
- have hx : P.vertices (i+1) ∈ Qd.edgeInterior D.toContinuousDrawing e :=
-  XL D.toContinuousDrawing e _ (P.vertex_mem (i+1) (by omega))
-   (ZF D.toContinuousDrawing f _ hf)
- apply QeG D.toContinuousDrawing e P hmin i hi hx
+ have hx : P.vertices (i+1) ∈ Qd.E0 D.toX0 e :=
+  XL D.toX0 e _ (P.vertex_mem (i+1) (by omega))
+   (ZF D.toX0 f _ hf)
+ apply QeG D.toX0 e P hmin i hi hx
  by_cases hef : e=f
  ·subst f
   exact (hstraight.QhC e g hfg _ hx hg).1
  ·exact (hstraight.QhC e f hef _ hx hf).1
-theorem Qfk (D : Qd.AdmissibleDrawing graph)
+theorem Qfk (D : Qd.Y0 graph)
   (hstraight : Qau D) (e : Edge)
   (P : Qr (Set.range (D.edge e)) (D.vertex ((graph.src e))) (D.vertex ((graph.dst e))))
   (hmin : ∀ Q : Qr (Set.range (D.edge e)) (D.vertex ((graph.src e)))
    (D.vertex ((graph.dst e))), P.pieces ≤ Q.pieces)
-  (i : ℕ) (hi : i ≤ P.pieces) : P.vertices i ∉ Qd.crossingPoints D.toContinuousDrawing := by
+  (i : ℕ) (hi : i ≤ P.pieces) : P.vertices i ∉ Qd.C0 D.toX0 := by
  by_cases h0 : i=0
  ·subst i
   rw [P.first]
   rintro ⟨f,g,hfg,hf,hg⟩
-  exact ZF D.toContinuousDrawing f _ hf ((graph.src e)) rfl
+  exact ZF D.toX0 f _ hf ((graph.src e)) rfl
  by_cases hn : i=P.pieces
  ·subst i
   rw [P.last]
   rintro ⟨f,g,hfg,hf,hg⟩
-  exact ZF D.toContinuousDrawing f _ hf ((graph.dst e)) rfl
+  exact ZF D.toX0 f _ hf ((graph.dst e)) rfl
  have h := Qgd D hstraight e P hmin (i-1) (by omega)
  simpa only [show i-1+1=i by omega] using h
 end Qb
@@ -6902,7 +6902,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6911,7 +6911,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} [Fintype Vertex] {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6920,7 +6920,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6929,7 +6929,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6938,7 +6938,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6947,7 +6947,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6956,7 +6956,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} [Fintype Vertex] {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6965,7 +6965,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} [Fintype Vertex] {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -6974,11 +6974,11 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-structure Qw (D : Qd.ContinuousDrawing graph) where
+structure Qw (D : Qd.X0 graph) where
  chain : ∀ e : Edge, Qr (Set.range (D.edge e))
   (D.vertex ((graph.src e))) (D.vertex ((graph.dst e)))
  minimal : ∀ e, ∀ Q : Qr (Set.range (D.edge e))
@@ -6994,17 +6994,17 @@ structure Qw (D : Qd.ContinuousDrawing graph) where
   Disjoint (QO (D.vertex j) radius)
    (segment ℝ ((chain e).vertices i.val) ((chain e).vertices (i.val+1)))
 namespace Qw
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
-def vertices (e : Edge) : ℕ → Plane := (V.chain e).Qf7 V.radius
-def QdU (e : Edge) : Plane := (V.chain e).QdU V.radius
-def QfA (e : Edge) : Plane := (V.chain e).QfA V.radius
+variable {D : Qd.X0 graph} (V : Qw D)
+def vertices (e : Edge) : ℕ → P0 := (V.chain e).Qf7 V.radius
+def QdU (e : Edge) : P0 := (V.chain e).QdU V.radius
+def QfA (e : Edge) : P0 := (V.chain e).QfA V.radius
 end Qw
 end Qb
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qw
@@ -7018,126 +7018,126 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-def Qfa (u : Plane) (δ : ℝ) : Plane := Real.sqrt (1-δ^2) • u+δ • QfW u
-@[simp] theorem Qhz (u : Plane) : Qfa u 0=u := by
+namespace Y
+def Qfa (u : P0) (δ : ℝ) : P0 := Real.sqrt (1-δ^2) • u+δ • QfW u
+@[simp] theorem Qhz (u : P0) : Qfa u 0=u := by
  simp [Qfa]
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology
 def QgN (a δ : ℝ) : ℝ :=
  (Qfa (QbA a) δ).2/(1+(Qfa (QbA a) δ).1)
 @[simp] theorem Qik (a : ℝ) : QgN a 0=a := by
  simp only [QgN,Qhz,Qg0]
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
-end Zarankiewicz
-end Qt
-end
-section
-namespace Qt
-noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
-end
+namespace Y
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
+end Y
+end
+end Qt
+end
+section
+namespace Qt
+noncomputable section
+namespace Y
 variable {ι : Type*}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
@@ -7145,7 +7145,7 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
@@ -7154,35 +7154,35 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qw
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
-def Qhv (j : Vertex) (e : Qah graph j) : Plane :=
+variable {D : Qd.X0 graph} (V : Qw D)
+def Qhv (j : Vertex) (e : Qah graph j) : P0 :=
  QeF D V.chain V.radius j e
 end Qb.Qw
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qw
-variable {D : Qd.AdmissibleDrawing graph}
+variable {D : Qd.Y0 graph}
 end Qb.Qw
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable {D : Qd.ContinuousDrawing graph}
+variable {D : Qd.X0 graph}
 structure Ql (V : Qw D) where
- frame : Vertex → Plane
+ frame : Vertex → P0
  Qh4 : ∀ j, frame j ≠ 0
  Qh8 : ∀ j, Qg (frame j)=V.radius^2
  node : ∀ j, Qah graph j → ℝ
@@ -7196,50 +7196,50 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qw
 open scoped BigOperators
-variable {D : Qd.AdmissibleDrawing graph}
+variable {D : Qd.Y0 graph}
 end Qb.Qw
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qw
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
+variable {D : Qd.X0 graph} (V : Qw D)
 end Qb.Qw
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
-variable {D : Qd.ContinuousDrawing graph} {V : Qw D}
+variable {D : Qd.X0 graph} {V : Qw D}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qw
 open scoped BigOperators
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
+variable {D : Qd.X0 graph} (V : Qw D)
 end Qb.Qw
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qw
@@ -7251,47 +7251,47 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qr
-variable {O : Set Plane} {a b c : Plane}
-end Zarankiewicz.Qr
+namespace Y.Qr
+variable {O : Set P0} {a b c : P0}
+end Y.Qr
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qr
-variable {O T : Set Plane} {a b c d e : Plane}
-end Zarankiewicz.Qr
+namespace Y.Qr
+variable {O T : Set P0} {a b c d e : P0}
+end Y.Qr
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 namespace Qr
-variable {O T : Set Plane} {a b c d : Plane}
+variable {O T : Set P0} {a b c d : P0}
 end Qr
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qr
-variable {O : Set Plane} {a b a' b' : Plane}
-end Zarankiewicz.Qr
+namespace Y.Qr
+variable {O : Set P0} {a b a' b' : P0}
+end Y.Qr
 end
 end Qt
 end
@@ -7313,15 +7313,15 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 namespace Qw
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
+variable {D : Qd.X0 graph} (V : Qw D)
 end Qw
 namespace Ql
-variable {D : Qd.ContinuousDrawing graph} {V : Qw D}
+variable {D : Qd.X0 graph} {V : Qw D}
  (C : Ql V)
 end Ql
 end Qb
@@ -7329,14 +7329,14 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 namespace Qb
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qw
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
+variable {D : Qd.X0 graph} (V : Qw D)
 end Qw
 namespace Ql
-variable {D : Qd.ContinuousDrawing graph} {V : Qw D}
+variable {D : Qd.X0 graph} {V : Qw D}
  (C : Ql V)
 end Ql
 end Qb
@@ -7344,38 +7344,38 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 namespace Qw
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
+variable {D : Qd.X0 graph} (V : Qw D)
 end Qw
 namespace Ql
-variable {D : Qd.ContinuousDrawing graph} {V : Qw D} (C : Ql V)
+variable {D : Qd.X0 graph} {V : Qw D} (C : Ql V)
 end Ql
 end Qb
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 namespace Qb
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Ql
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Ql
 end Qb
@@ -7386,17 +7386,17 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped Topology
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
@@ -7404,37 +7404,37 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 namespace Qw
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
+variable {D : Qd.X0 graph} (V : Qw D)
 end Qw
 end Qb
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qw
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
+variable {D : Qd.X0 graph} (V : Qw D)
 end Qb.Qw
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 namespace Qw
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
+variable {D : Qd.X0 graph} (V : Qw D)
 end Qw
 namespace Ql
-variable {D : Qd.ContinuousDrawing graph} {V : Qw D}
+variable {D : Qd.X0 graph} {V : Qw D}
  (C : Ql V)
 end Ql
 end Qb
@@ -7442,34 +7442,34 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qw
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
+variable {D : Qd.X0 graph} (V : Qw D)
 end Qb.Qw
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
 open scoped Topology
-variable {D : Qd.ContinuousDrawing graph} {V : Qw D}
+variable {D : Qd.X0 graph} {V : Qw D}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
 open scoped Topology
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Qb.Ql
 end
@@ -7479,16 +7479,16 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-end Zarankiewicz
+namespace Y
+end Y
 end
 end Qt
 end
@@ -7496,37 +7496,37 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
-variable {D : Qd.ContinuousDrawing graph} {V : Qw D}
+variable {D : Qd.X0 graph} {V : Qw D}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
-variable {D : Qd.ContinuousDrawing graph} {V : Qw D}
+variable {D : Qd.X0 graph} {V : Qw D}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 namespace Qw
-variable {D : Qd.ContinuousDrawing graph} (V : Qw D)
+variable {D : Qd.X0 graph} (V : Qw D)
 end Qw
 namespace Ql
-variable {D : Qd.ContinuousDrawing graph} {V : Qw D}
+variable {D : Qd.X0 graph} {V : Qw D}
  (C : Ql V)
 end Ql
 end Qb
@@ -7534,12 +7534,12 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 namespace Ql
-variable {D : Qd.ContinuousDrawing graph} {V : Qw D}
+variable {D : Qd.X0 graph} {V : Qw D}
  (C : Ql V)
 end Ql
 end Qb
@@ -7547,11 +7547,11 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Qb.Ql
 end
@@ -7561,47 +7561,47 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open SimpleGraph
 open scoped BigOperators
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators
-end Zarankiewicz
+end Y
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 variable {m n : ℕ}
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qw
-variable {m n : ℕ} {D : ContinuousDrawing m n} (V : Qw D)
-def Qhv (j : QN m n) (e : Qah j) : Plane :=
+namespace Y.Qw
+variable {m n : ℕ} {D : X0 m n} (V : Qw D)
+def Qhv (j : QN m n) (e : Qah j) : P0 :=
  QeF D V.chain V.radius j e
-end Zarankiewicz.Qw
+end Y.Qw
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
-variable {m n : ℕ} {D : ContinuousDrawing m n}
+namespace Y
+variable {m n : ℕ} {D : X0 m n}
 structure Ql (V : Qw D) where
- frame : QN m n → Plane
+ frame : QN m n → P0
  Qh4 : ∀ j, frame j ≠ 0
  Qh8 : ∀ j, Qg (frame j)=V.radius^2
  node : ∀ j, Qah j → ℝ
@@ -7610,51 +7610,51 @@ structure Ql (V : Qw D) where
 namespace Ql
 variable {V : Qw D} (C : Ql V)
 end Ql
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qw
-variable {m n : ℕ} {D : ContinuousDrawing m n} (V : Qw D)
-end Zarankiewicz.Qw
+namespace Y.Qw
+variable {m n : ℕ} {D : X0 m n} (V : Qw D)
+end Y.Qw
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 namespace Qw
-variable {m n : ℕ} {D : ContinuousDrawing m n} (V : Qw D)
+variable {m n : ℕ} {D : X0 m n} (V : Qw D)
 end Qw
 namespace Ql
-variable {m n : ℕ} {D : ContinuousDrawing m n} {V : Qw D}
+variable {m n : ℕ} {D : X0 m n} {V : Qw D}
  (C : Ql V)
 end Ql
-end Zarankiewicz
+end Y
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qr
+namespace Y.Qr
 open scoped BigOperators
-variable {O T : Set Plane} {a b c d : Plane}
-end Zarankiewicz.Qr
+variable {O T : Set P0} {a b c d : P0}
+end Y.Qr
 end
 end Qt
 end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz.Qr
+namespace Y.Qr
 open scoped BigOperators
-variable {O T : Set Plane} {a b c d : Plane}
-end Zarankiewicz.Qr
+variable {O T : Set P0} {a b c d : P0}
+end Y.Qr
 end
 end Qt
 end
@@ -7662,59 +7662,59 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 namespace Qr
-variable {O T : Set Plane} {a b c d e f : Plane}
+variable {O T : Set P0} {a b c d e f : P0}
 end Qr
 namespace Ql
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Ql
 end Qb
@@ -7722,47 +7722,47 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
 open scoped BigOperators
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} [Fintype Vertex] [Fintype Edge] {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} [Fintype Vertex] [Fintype Edge] {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
 open scoped BigOperators
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Qb.Ql
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Ql
 open scoped BigOperators
-variable {D : Qd.AdmissibleDrawing graph} {V : Qw D.toContinuousDrawing}
+variable {D : Qd.Y0 graph} {V : Qw D.toX0}
  (C : Ql V)
 end Qb.Ql
 end
@@ -7773,7 +7773,7 @@ section
 namespace Qt
 section
 noncomputable section
-open Set Zarankiewicz
+open Set Y
 namespace Qb
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 end Qb
@@ -7781,7 +7781,7 @@ end
 end
 section
 noncomputable section
-open Set Zarankiewicz
+open Set Y
 namespace Qb
 variable {Vertex Edge : Type} [Fintype Vertex] {graph : Qd.Qz Vertex Edge}
 end Qb
@@ -7789,7 +7789,7 @@ end
 end
 section
 noncomputable section
-open Set Zarankiewicz
+open Set Y
 namespace Qb
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 end Qb
@@ -7797,7 +7797,7 @@ end
 end
 section
 noncomputable section
-open Set Zarankiewicz
+open Set Y
 namespace Qb
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 end Qb
@@ -7805,7 +7805,7 @@ end
 end
 section
 noncomputable section
-open Set Zarankiewicz
+open Set Y
 open scoped BigOperators
 namespace Qb
 variable {Vertex Edge : Type} [Fintype Vertex] {graph : Qd.Qz Vertex Edge}
@@ -7814,7 +7814,7 @@ end
 end
 section
 noncomputable section
-open Set Zarankiewicz
+open Set Y
 namespace Qb.Qw
 variable {Vertex Edge : Type} [Fintype Vertex] {graph : Qd.Qz Vertex Edge}
 end Qb.Qw
@@ -7831,9 +7831,9 @@ namespace Qd
 variable {Vertex Edge : Type} {graph : Qz Vertex Edge}
 end Qd
 namespace Qb.Ql
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} [Fintype Vertex] {graph : Qd.Qz Vertex Edge}
- {N : Qd.Qbi graph} {V : Qw N.toContinuousDrawing}
+ {N : Qd.Qbi graph} {V : Qw N.toX0}
  (C : Ql V) (O : Qd.Qh9 N)
 end Qb.Ql
 end
@@ -7842,8 +7842,8 @@ section
 noncomputable section
 namespace Qb.Ql
 variable {Vertex Edge : Type} [Fintype Vertex] [Fintype Edge]
- {graph : Qd.Qz Vertex Edge} {D : Qd.AdmissibleDrawing graph}
- {V : Qw D.toContinuousDrawing} (C : Ql V)
+ {graph : Qd.Qz Vertex Edge} {D : Qd.Y0 graph}
+ {V : Qw D.toX0} (C : Ql V)
 end Qb.Ql
 end
 end
@@ -7960,9 +7960,9 @@ end
 section
 namespace Qt
 noncomputable section
-namespace Zarankiewicz
+namespace Y
 open scoped BigOperators
-end Zarankiewicz
+end Y
 end
 end Qt
 end
@@ -8023,16 +8023,16 @@ namespace Qt
 section
 noncomputable section
 open Set
-open Zarankiewicz
+open Y
 open scoped Classical
 namespace Qd
-structure ZI {a b : Plane} (γ : Path a b) where
+structure ZI {a b : P0} (γ : Path a b) where
  intervals : Finset (unitInterval × unitInterval)
  ordered : ∀ ab ∈ intervals, ab.1 < ab.2
  cover : ∀ t : unitInterval, ∃ ab ∈ intervals, ab.1 ≤ t ∧ t ≤ ab.2
  affine : ∀ ab ∈ intervals, ∀ t : unitInterval,
-  γ (QY ab.1 ab.2 t) = Zarankiewicz.Qo (γ ab.1) (γ ab.2) t.val
-def ZI.segment (a b : Plane) : ZI (Path.segment a b) where
+  γ (QY ab.1 ab.2 t) = Y.Qo (γ ab.1) (γ ab.2) t.val
+def ZI.segment (a b : P0) : ZI (Path.segment a b) where
  intervals := {(0,1)}
  ordered := by
   intro ab hab
@@ -8045,8 +8045,8 @@ def ZI.segment (a b : Plane) : ZI (Path.segment a b) where
   have h : ab = (0,1) := Finset.mem_singleton.mp hab
   subst ab
   simp only [QdK, Path.source, Path.target, Path.segment_apply,
-   AffineMap.lineMap_apply_module, Zarankiewicz.Qo]
-def ZI.trans {a b c : Plane} {γ : Path a b} {η : Path b c}
+   AffineMap.lineMap_apply_module, Y.Qo]
+def ZI.trans {a b c : P0} {γ : Path a b} {η : Path b c}
   (S : ZI γ) (T : ZI η) : ZI (γ.trans η) where
  intervals := S.intervals.image (fun ab => (Ze ab.1, Ze ab.2)) ∪
   T.intervals.image (fun ab => (XS ab.1, XS ab.2))
@@ -8091,8 +8091,8 @@ def ZI.trans {a b c : Plane} {γ : Path a b} {η : Path b c}
   ·obtain ⟨cd,hcd,rfl⟩ := Finset.mem_image.mp hab
    rw [QeO, Wj, Wj, Wj]
    exact T.affine cd hcd t
-lemma ZI.QhN {a b c : Plane} {γ : Path a b} {η : Path b c}
-  (S : ZI γ) (T : ZI η) (B : Set Plane)
+lemma ZI.QhN {a b c : P0} {γ : Path a b} {η : Path b c}
+  (S : ZI γ) (T : ZI η) (B : Set P0)
   (hS : ∀ ab ∈ S.intervals, γ ab.1 ∈ B ∧ γ ab.2 ∈ B)
   (hT : ∀ ab ∈ T.intervals, η ab.1 ∈ B ∧ η ab.2 ∈ B) :
   ∀ ab ∈ (S.trans T).intervals, (γ.trans η) ab.1 ∈ B ∧ (γ.trans η) ab.2 ∈ B := by
@@ -8102,8 +8102,8 @@ lemma ZI.QhN {a b c : Plane} {γ : Path a b} {η : Path b c}
   simpa only [Wz] using hS cd hcd
  ·obtain ⟨cd,hcd,rfl⟩ := Finset.mem_image.mp hab
   simpa only [Wj] using hT cd hcd
-lemma ZI.subdivision {a b : Plane} {γ : Path a b}
-  (S : ZI γ) (B : Set Plane) (ha : a ∈ B) (hb : b ∈ B)
+lemma ZI.subdivision {a b : P0} {γ : Path a b}
+  (S : ZI γ) (B : Set P0) (ha : a ∈ B) (hb : b ∈ B)
   (hS : ∀ ab ∈ S.intervals, γ ab.1 ∈ B ∧ γ ab.2 ∈ B) :
   ∃ P : Qk γ, ∀ i, γ (P.knot i) ∈ B := by
  let T : Finset unitInterval := insert 0 (insert 1 (S.intervals.image Prod.fst ∪ S.intervals.image Prod.snd))
@@ -8116,7 +8116,7 @@ lemma ZI.subdivision {a b : Plane} {γ : Path a b}
   rw [hR]
   exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
    (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨ab,hab,rfl⟩)))
- let P : Zarankiewicz.Qk γ := {
+ let P : Y.Qk γ := {
   pieces := k
   knot := t
   increasing := ht
@@ -8165,10 +8165,10 @@ end
 section
 noncomputable section
 open Set
-open Zarankiewicz
+open Y
 open scoped Classical
 namespace Qd
-lemma QfS (v : ℕ → Plane) (B : Set Plane) (n : ℕ)
+lemma QfS (v : ℕ → P0) (B : Set P0) (n : ℕ)
   (hn : 0 < n) (hv : ∀ i, i ≤ n → v i ∈ B) :
   ∃ S : ZI (Xj v n),
    ∀ ab ∈ S.intervals, Xj v n ab.1 ∈ B ∧ Xj v n ab.2 ∈ B := by
@@ -8194,7 +8194,7 @@ lemma QfS (v : ℕ → Plane) (B : Set Plane) (n : ℕ)
     subst ab
     exact ⟨by simpa only [Path.source] using hv (n+1) (by omega),
      by simpa only [Path.target] using hv (n+2) le_rfl⟩
-def Qk.cast {a b c d : Plane} {γ : Path a b}
+def Qk.cast {a b c d : P0} {γ : Path a b}
   (P : Qk γ) (ha : c = a) (hb : d = b) :
   Qk (γ.cast ha hb) where
  pieces := P.pieces
@@ -8204,8 +8204,8 @@ def Qk.cast {a b c d : Plane} {γ : Path a b}
  first := P.first
  last := P.last
  affine := P.affine
-lemma Qf1 {O : Set Plane} {a b : Plane}
-  (P : Qr O a b) (hP : 0 < P.pieces) (B : Set Plane)
+lemma Qf1 {O : Set P0} {a b : P0}
+  (P : Qr O a b) (hP : 0 < P.pieces) (B : Set P0)
   (hv : ∀ i, i ≤ P.pieces → P.vertices i ∈ B) :
   ∃ Q : Qk P.path, ∀ i, P.path (Q.knot i) ∈ B := by
  obtain ⟨S,hS⟩ := QfS P.vertices B P.pieces hP hv
@@ -8220,15 +8220,15 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-def Xr (D : Qc graph) : Set Plane :=
- Set.range D.vertex ∪ Qd.crossingPoints D.toContinuousDrawing
+def Xr (D : Qc graph) : Set P0 :=
+ Set.range D.vertex ∪ Qd.C0 D.toX0
 theorem Qck [Fintype Vertex] (D : Qc graph) : (Xr D).Finite :=
  (Set.finite_range D.vertex).union D.crossings_finite
-theorem QaN (D : Qc graph) (x : Plane)
-  (hx : x ∈ Qd.crossingPoints D.toContinuousDrawing) (v : Vertex) : x ≠ D.vertex v := by
+theorem QaN (D : Qc graph) (x : P0)
+  (hx : x ∈ Qd.C0 D.toX0) (v : Vertex) : x ≠ D.vertex v := by
  obtain ⟨e,f,hef,⟨t,ht,he⟩,hf⟩ := hx
  intro hh
  exact D.interior_avoids_vertices e t ht v (he.trans hh)
@@ -8265,7 +8265,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 theorem QeH [Fintype Vertex] (D : Qc graph)
@@ -8281,7 +8281,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 end Qb
@@ -8289,13 +8289,13 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-theorem QdB (D : Qd.AdmissibleDrawing graph)
+theorem QdB (D : Qd.Y0 graph)
   (P : ∀ e, Qk (D.edge e))
   (hmark : ∀ e t, D.edge e t ∈ Xr D.toQc → t ∈ Set.range (P e).knot)
-  (e : Edge) (i : Fin (P e).pieces) (x : Plane)
+  (e : Edge) (i : Fin (P e).pieces) (x : P0)
   (hx : x ∈ (P e).Qct i) (hm : x ∈ Xr D.toQc) :
   x=D.edge e ((P e).knot i.castSucc) ∨ x=D.edge e ((P e).knot i.succ) := by
  obtain ⟨t,ht⟩ := (P e).QaF i hx
@@ -8308,11 +8308,11 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-theorem Qf2 (D : Qd.AdmissibleDrawing graph) (e f : Edge)
-  (hef : e ≠ f) (x : Plane) (hx : x ∈ Set.range (D.edge e)) (hy : x ∈ Set.range (D.edge f)) :
+theorem Qf2 (D : Qd.Y0 graph) (e f : Edge)
+  (hef : e ≠ f) (x : P0) (hx : x ∈ Set.range (D.edge e)) (hy : x ∈ Set.range (D.edge f)) :
   x ∈ Xr D.toQc := by
  obtain ⟨s,hs⟩ := hx
  obtain ⟨t,ht⟩ := hy
@@ -8333,22 +8333,22 @@ theorem Qf2 (D : Qd.AdmissibleDrawing graph) (e f : Edge)
    lt_of_le_of_ne (show s ≤ 1 from s.property.2) hs1⟩,hs⟩,
   ⟨t,⟨lt_of_le_of_ne (show 0 ≤ t from t.property.1) (Ne.symm ht0),
    lt_of_le_of_ne (show t ≤ 1 from t.property.2) ht1⟩,ht⟩⟩
-abbrev QcQ {D : Qd.AdmissibleDrawing graph} (P : ∀ e, Qk (D.edge e)) :=
+abbrev QcQ {D : Qd.Y0 graph} (P : ∀ e, Qk (D.edge e)) :=
  (e : Edge) × Fin (P e).pieces
-def ZK {D : Qd.AdmissibleDrawing graph} (P : ∀ e, Qk (D.edge e))
-  (i : QcQ P) : Plane := D.edge i.1 ((P i.1).knot i.2.castSucc)
-def Wh {D : Qd.AdmissibleDrawing graph} (P : ∀ e, Qk (D.edge e))
-  (i : QcQ P) : Plane := D.edge i.1 ((P i.1).knot i.2.succ)
-theorem Qge {D : Qd.AdmissibleDrawing graph}
+def ZK {D : Qd.Y0 graph} (P : ∀ e, Qk (D.edge e))
+  (i : QcQ P) : P0 := D.edge i.1 ((P i.1).knot i.2.castSucc)
+def Wh {D : Qd.Y0 graph} (P : ∀ e, Qk (D.edge e))
+  (i : QcQ P) : P0 := D.edge i.1 ((P i.1).knot i.2.succ)
+theorem Qge {D : Qd.Y0 graph}
   (P : ∀ e, Qk (D.edge e)) (i : QcQ P) :
   ZK P i ≠ Wh P i := by
  intro he
  have hh := D.edge_injective i.1 he
  exact ((P i.1).increasing (show i.2.castSucc < i.2.succ by change i.2.val < i.2.val+1; omega)).ne hh
-theorem QeI (D : Qd.AdmissibleDrawing graph)
+theorem QeI (D : Qd.Y0 graph)
   (P : ∀ e, Qk (D.edge e))
   (hmark : ∀ e t, D.edge e t ∈ Xr D.toQc → t ∈ Set.range (P e).knot)
-  (p q : QcQ P) (hpq : p ≠ q) (x : Plane)
+  (p q : QcQ P) (hpq : p ≠ q) (x : P0)
   (hx : x ∈ segment ℝ (ZK P p) (Wh P p))
   (hy : x ∈ segment ℝ (ZK P q) (Wh P q)) :
   (x=ZK P p ∨ x=Wh P p) ∧
@@ -8369,11 +8369,11 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D : Qd.AdmissibleDrawing graph}
-def ZG (P : ∀ e, Qk (D.edge e)) : SimpleGraph Plane where
+variable  {D : Qd.Y0 graph}
+def ZG (P : ∀ e, Qk (D.edge e)) : SimpleGraph P0 where
  Adj := fun a b => a ≠ b ∧ ∃ p : QcQ P,
   (a=ZK P p ∧ b=Wh P p) ∨
    (a=Wh P p ∧ b=ZK P p)
@@ -8388,7 +8388,7 @@ theorem Qek (P : ∀ e, Qk (D.edge e))
   (p : QcQ P) :
   (ZG P).Adj (ZK P p) (Wh P p) :=
  ⟨Qge P p,p,Or.inl ⟨rfl,rfl⟩⟩
-theorem QaB (a b c d x : Plane) (hab : x=a ∨ x=b) (hcd : x=c ∨ x=d) :
+theorem QaB (a b c d x : P0) (hab : x=a ∨ x=b) (hcd : x=c ∨ x=d) :
   (a=c ∧ x=a) ∨ (a=d ∧ x=a) ∨ (b=c ∧ x=b) ∨ (b=d ∧ x=b) := by
  rcases hab with ha | hb <;> rcases hcd with hc | hd
  ·exact Or.inl ⟨ha.symm.trans hc,ha⟩
@@ -8430,12 +8430,12 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D : Qd.AdmissibleDrawing graph}
+variable  {D : Qd.Y0 graph}
 theorem Qdj (P : ∀ e, Qk (D.edge e))
-  (x : Plane) (hpoint : ∀ e t, D.edge e t=x → t ∈ Set.range (P e).knot)
+  (x : P0) (hpoint : ∀ e t, D.edge e t=x → t ∈ Set.range (P e).knot)
   (e : Edge) (i : Fin (P e).pieces) (hx : x ∈ (P e).Qct i) :
   x=D.edge e ((P e).knot i.castSucc) ∨ x=D.edge e ((P e).knot i.succ) := by
  obtain ⟨t,ht⟩ := (P e).QaF i hx
@@ -8444,8 +8444,8 @@ theorem Qdj (P : ∀ e, Qk (D.edge e))
  have hh := (P e).QdL (D.edge_injective e) i j (he.symm ▸ hx)
  simpa only [he] using hh
 theorem Qbp (P : ∀ e, Qk (D.edge e))
-  (x : Plane) (hpoint : ∀ e t, D.edge e t=x → t ∈ Set.range (P e).knot)
-  (a b : Plane) (hab : (ZG P).Adj a b) (hx : x ∈ segment ℝ a b) :
+  (x : P0) (hpoint : ∀ e t, D.edge e t=x → t ∈ Set.range (P e).knot)
+  (a b : P0) (hab : (ZG P).Adj a b) (hx : x ∈ segment ℝ a b) :
   x=a ∨ x=b := by
  obtain ⟨hab,p,hp⟩ := hab
  rcases hp with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
@@ -8458,10 +8458,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D : Qd.AdmissibleDrawing graph}
+variable  {D : Qd.Y0 graph}
 theorem QgE (P : ∀ e, Qk (D.edge e))
   (e : Edge) (i : ℕ) (hi : i < (P e).pieces) :
   (ZG P).Adj ((P e).vertices i) ((P e).vertices (i+1)) := by
@@ -8487,20 +8487,20 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D : Qd.AdmissibleDrawing graph}
+variable  {D : Qd.Y0 graph}
 end Qb
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-theorem Qa6 {V : Type*} {G : SimpleGraph V} (pos : V → Plane)
-  {a b : V} (p : G.Walk a b) (x : Plane) (hx : x ∈ Set.range (QG pos p)) :
+theorem Qa6 {V : Type*} {G : SimpleGraph V} (pos : V → P0)
+  {a b : V} (p : G.Walk a b) (x : P0) (hx : x ∈ Set.range (QG pos p)) :
   x=pos a ∨ ∃ i, i < p.length ∧ x ∈ segment ℝ (pos (p.getVert i)) (pos (p.getVert (i+1))) := by
  by_cases hp : p.length=0
  ·change x ∈ Set.range (Xj (fun i => pos (p.getVert i)) p.length) at hx
@@ -8508,7 +8508,7 @@ theorem Qa6 {V : Type*} {G : SimpleGraph V} (pos : V → Plane)
   obtain ⟨t,ht⟩ := hx
   exact Or.inl (by simpa [Xj,p.getVert_zero] using ht.symm)
  ·exact Or.inr (WS _ _ (by omega) x hx)
-variable  {D : Qd.AdmissibleDrawing graph}
+variable  {D : Qd.Y0 graph}
 theorem Qai (P : ∀ e, Qk (D.edge e))
   (e : Edge) (k : Fin ((P e).pieces+1)) :
   Set.range (QG id ((QJ P e).take k.val)) ⊆
@@ -8571,7 +8571,7 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 abbrev Xh (D : Qc graph) := ↥(Xr D)
@@ -8597,7 +8597,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 structure Qa (D : Qc graph) where
@@ -8662,7 +8662,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
@@ -8676,9 +8676,9 @@ def QbG (C : Qa D) (i : C.Xm) : Xh D :=
  ⟨D.edge i.1 (C.node i.1 i.2.castSucc),C.QdO i.1 i.2.castSucc⟩
 def Qcw (C : Qa D) (i : C.Xm) : Xh D :=
  ⟨D.edge i.1 (C.node i.1 i.2.succ),C.QdO i.1 i.2.succ⟩
-def Zu (C : Qa D) (i : C.Xm) : Plane :=
+def Zu (C : Qa D) (i : C.Xm) : P0 :=
  D.edge i.1 (C.XD i.1 i.2.castSucc).leave
-def Wv (C : Qa D) (i : C.Xm) : Plane :=
+def Wv (C : Qa D) (i : C.Xm) : P0 :=
  D.edge i.1 (C.XD i.1 i.2.succ).enter
 def arc (C : Qa D) (i : C.Xm) : Path (C.Zu i) (C.Wv i) :=
  Qg2 (D.edge i.1) (C.node i.1) C.radius (C.XD i.1) i.2
@@ -8691,7 +8691,7 @@ theorem Qbs (C : Qa D) (i : C.Xm) : C.Zu i ≠ C.Wv i := by
 theorem QfP (C : Qa D) (i : C.Xm) :
   Set.range (C.arc i)=D.edge i.1 '' Set.Icc (C.XD i.1 i.2.castSucc).leave (C.XD i.1 i.2.succ).enter :=
  Qet (D.edge i.1) _ _ (C.Qdo i)
-theorem QeA (C : Qa D) (i : C.Xm) (x : Plane)
+theorem QeA (C : Qa D) (i : C.Xm) (x : P0)
   (hx : x ∈ Set.range (C.arc i)) : x ∉ Xr D := by
  rw [C.QfP] at hx
  obtain ⟨t,ht,rfl⟩ := hx
@@ -8742,7 +8742,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
@@ -8775,12 +8775,12 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
 abbrev Port (C : Qa D) := C.Xm × Bool
-def Qj (C : Qa D) (p : C.Port) : Plane :=
+def Qj (C : Qa D) (p : C.Port) : P0 :=
  if p.2 then C.Wv p.1 else C.Zu p.1
 def Qab (C : Qa D) (p : C.Port) : Xh D :=
  if p.2 then C.Qcw p.1 else C.QbG p.1
@@ -8824,7 +8824,7 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
@@ -8865,7 +8865,7 @@ theorem Zi (C : Qa D) (p : C.Qv) :
  ·rw [← C.last p.1]
   exact C.increasing p.1 (show p.2.val < Fin.last (C.count p.1) from p.2.property.2)
 theorem Wr (C : Qa D) (p : C.Qv) :
-  (C.Qn p).val ∈ Qd.crossingPoints D.toContinuousDrawing := by
+  (C.Qn p).val ∈ Qd.C0 D.toX0 := by
  have hm := (C.Qn p).property
  rcases hm with ⟨v,hv⟩ | hcross
  ·exact False.elim (D.interior_avoids_vertices p.1 (C.node p.1 p.2.val)
@@ -8885,7 +8885,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
@@ -8895,13 +8895,13 @@ theorem QaC (C : Qa D) : Function.Injective C.QE := by
  intro v w he
  exact D.vertex_injective (congrArg Subtype.val he)
 theorem Qa9 [Fintype Edge] (C : Qa D) :
-  ∃ v : Vertex → Plane, Function.Injective v ∧
+  ∃ v : Vertex → P0, Function.Injective v ∧
    (∀ i, Qg (v i-D.vertex i) < C.radius^2) ∧
    (∀ i (p : C.Xg (C.QE i)), v i ≠ C.Qj p.val) ∧
    (∀ i (p q : C.Xg (C.QE i)), p ≠ q →
     Xf (C.Qj p.val-v i) (C.Qj q.val-v i) ≠ 0) := by
  classical
- have hex (i : Vertex) : ∃ v : Plane,
+ have hex (i : Vertex) : ∃ v : P0,
    Qg (v-D.vertex i) < C.radius^2 ∧
    (∀ p : C.Xg (C.QE i), v ≠ C.Qj p.val) ∧
    (∀ p q : C.Xg (C.QE i), p ≠ q → Xf (C.Qj p.val-v) (C.Qj q.val-v) ≠ 0) :=
@@ -8916,7 +8916,7 @@ theorem Qa9 [Fintype Edge] (C : Qa D) :
  have hi : v i ∈ QO (C.QE i).val C.radius := (hv i).le
  have hj : v j ∈ QO (C.QE j).val C.radius := (hv j).le
  exact Set.disjoint_left.mp hd hi (he.symm ▸ hj)
-theorem QaP (C : Qa D) (v : Vertex → Plane)
+theorem QaP (C : Qa D) (v : Vertex → P0)
   (hv : ∀ i, Qg (v i-D.vertex i) < C.radius^2)
   (i : Vertex) (p : C.Xg (C.QE i)) :
   Function.Injective (Path.segment (v i) (C.Qj p.val)) := by
@@ -8926,7 +8926,7 @@ theorem QaP (C : Qa D) (v : Vertex → Plane)
  have hp : Qg (C.Qj p.val-D.vertex i)=C.radius^2 := C.Ws (C.QE i) p
  rw [he,hp] at h
  exact lt_irrefl _ h
-theorem QaZ (C : Qa D) (v : Vertex → Plane)
+theorem QaZ (C : Qa D) (v : Vertex → P0)
   (hv : ∀ i, Qg (v i-D.vertex i) < C.radius^2)
   (i : Vertex) (p : C.Xg (C.QE i)) (t : unitInterval)
   (ht : t < 1) : Qg ((Path.segment (v i) (C.Qj p.val)) t-D.vertex i) < C.radius^2 := by
@@ -8938,7 +8938,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
@@ -8994,16 +8994,16 @@ theorem Qbc (C : Qa D) (p q r : C.Qv)
  have her : p.1 ≠ r.1 := fun he => hpr (C.QZ p r he hprM)
  have hqrM : C.Qn q=C.Qn r := hpqM.symm.trans hprM
  have hfr : q.1 ≠ r.1 := fun he => hqr (C.QZ q r he hqrM)
- have hp : (C.Qn p).val ∈ Qd.edgeInterior D.toContinuousDrawing p.1 :=
+ have hp : (C.Qn p).val ∈ Qd.E0 D.toX0 p.1 :=
   ⟨C.node p.1 p.2.val,C.Zi p,rfl⟩
- have hq : (C.Qn p).val ∈ Qd.edgeInterior D.toContinuousDrawing q.1 := by
+ have hq : (C.Qn p).val ∈ Qd.E0 D.toX0 q.1 := by
   rw [hpqM]
   exact ⟨C.node q.1 q.2.val,C.Zi q,rfl⟩
- have hr : (C.Qn p).val ∈ Qd.edgeInterior D.toContinuousDrawing r.1 := by
+ have hr : (C.Qn p).val ∈ Qd.E0 D.toX0 r.1 := by
   rw [hprM]
   exact ⟨C.node r.1 r.2.val,C.Zi r,rfl⟩
- have hmem : (C.Qn p).val ∈ Qd.edgeInterior D.toContinuousDrawing p.1 ∩
-   Qd.edgeInterior D.toContinuousDrawing q.1 ∩ Qd.edgeInterior D.toContinuousDrawing r.1 := ⟨⟨hp,hq⟩,hr⟩
+ have hmem : (C.Qn p).val ∈ Qd.E0 D.toX0 p.1 ∩
+   Qd.E0 D.toX0 q.1 ∩ Qd.E0 D.toX0 r.1 := ⟨⟨hp,hq⟩,hr⟩
  rw [D.no_triples p.1 q.1 r.1 heq her hfr] at hmem
  exact hmem
 end Qb.Qa
@@ -9011,7 +9011,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
@@ -9044,10 +9044,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-theorem Qch (z a b : Plane) (r : ℝ)
+theorem Qch (z a b : P0) (r : ℝ)
   (ha : Qg (a-z)=r^2) (hb : Qg (b-z)=r^2)
   (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
   Qg (Qo a b t-z) ≤ r^2 := by
@@ -9106,7 +9106,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
@@ -9118,7 +9118,7 @@ theorem W9 (C : Qa D) (p q r : C.Qv)
  by_cases hrq : r=q
  ·exact Or.inr hrq
  exact False.elim (C.Qbc p q r hpq (Ne.symm hrp) (Ne.symm hrq) hpqM hprM)
-def Qac (C : Qa D) (w : Xh D) : Set Plane :=
+def Qac (C : Qa D) (w : Xh D) : Set P0 :=
  {x | ∃ p q : C.Qv, p ≠ q ∧ C.Qn p=w ∧ C.Qn q=w ∧
   x ∈ Set.range (C.Qy p) ∧ x ∈ Set.range (C.Qy q)}
 theorem Qbl (C : Qa D) (w : Xh D) :
@@ -9134,15 +9134,15 @@ theorem Qbl (C : Qa D) (w : Xh D) :
  ·exact hunique ⟨hxp,hxq⟩ ⟨hyr,hys⟩
  ·exact hunique ⟨hxp,hxq⟩ ⟨hys,hyr⟩
  ·exact False.elim (hrs rfl)
-theorem XC (C : Qa D) (p q : C.Qv) {x : Plane}
+theorem XC (C : Qa D) (p q : C.Qv) {x : P0}
   (hp : x ∈ Set.range (C.Qy p)) (hq : x ∈ Set.range (C.Qy q)) :
   C.Qn p=C.Qn q := by
  by_contra h
  exact Set.disjoint_left.mp (C.ZS p q h) hp hq
-def ZD (C : Qa D) : Set Plane :=
+def ZD (C : Qa D) : Set P0 :=
  {x | ∃ p q : C.Qv, p ≠ q ∧ x ∈ Set.range (C.Qy p) ∧ x ∈ Set.range (C.Qy q)}
-theorem Xv (C : Qa D) {x : Plane} (hx : x ∈ C.ZD) :
-  ∃ w : Xh D, w.val ∈ Qd.crossingPoints D.toContinuousDrawing ∧ x ∈ C.Qac w := by
+theorem Xv (C : Qa D) {x : P0} (hx : x ∈ C.ZD) :
+  ∃ w : Xh D, w.val ∈ Qd.C0 D.toX0 ∧ x ∈ C.Qac w := by
  obtain ⟨p,q,hpq,hp,hq⟩ := hx
  refine ⟨C.Qn p,C.Wr p,p,q,hpq,rfl,?_,hp,hq⟩
  exact (C.XC p q hp hq).symm
@@ -9151,15 +9151,15 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 open scoped Classical
 variable  {D : Qc graph}
-def XP (C : Qa D) (x : Plane) : Plane :=
+def XP (C : Qa D) (x : P0) : P0 :=
  if hx : x ∈ C.ZD then (C.Xv hx).choose.val else 0
 theorem Qaf (C : Qa D) :
-  Set.MapsTo C.XP C.ZD (Qd.crossingPoints D.toContinuousDrawing) := by
+  Set.MapsTo C.XP C.ZD (Qd.C0 D.toX0) := by
  intro x hx
  have hh := (C.Xv hx).choose_spec.1
  simpa only [XP,dif_pos hx] using hh
@@ -9180,7 +9180,7 @@ theorem QbL (C : Qa D) : C.ZD.Finite :=
 theorem QgF (C : Qa D) :
   C.ZD.ncard ≤ Qaq D := by
  calc
-  C.ZD.ncard ≤ (Qd.crossingPoints D.toContinuousDrawing).ncard :=
+  C.ZD.ncard ≤ (Qd.C0 D.toX0).ncard :=
    Set.ncard_le_ncard_of_injOn C.XP C.Qaf
     C.Qas D.crossings_finite
   _ = Qaq D := Set.ncard_eq_toFinset_card _ D.crossings_finite
@@ -9193,7 +9193,7 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 end Qb
@@ -9201,7 +9201,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 variable  {D : Qc graph}
@@ -9237,7 +9237,7 @@ theorem Wa (E : Qe C) (i : C.Xm) (t : unitInterval)
   exact C.WT (i,true) x
  exact (E.outside i t ⟨lt_of_le_of_ne (show 0 ≤ t from t.property.1) (Ne.symm ht0),
   lt_of_le_of_ne (show t ≤ 1 from t.property.2) ht1⟩ x).le
-theorem Qdr (E : Qe C) (v : Vertex → Plane)
+theorem Qdr (E : Qe C) (v : Vertex → P0)
   (hv : ∀ i, Qg (v i-D.vertex i) < C.radius^2)
   (i : C.Xm) (t : unitInterval) (j : Vertex) : (E.chain i).path t ≠ v j := by
  intro he
@@ -9260,7 +9260,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
 variable  {D : Qc graph} {C : Qa D}
@@ -9303,12 +9303,12 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
 variable  {D : Qc graph} {C : Qa D}
 theorem Zn (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (i : C.Xm) (j : Vertex) (p : C.Xg (C.QE j))
   (s t : unitInterval) (he : (E.chain i).path s=(Path.segment (v j) (C.Qj p.val)) t) :
   t=1 ∧ ((s=0 ∧ (i,false)=p.val) ∨ (s=1 ∧ (i,true)=p.val)) := by
@@ -9336,7 +9336,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
@@ -9415,7 +9415,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
 variable  {D : Qc graph} {C : Qa D}
@@ -9456,7 +9456,7 @@ theorem Qc6 (E : Qe C) (e : Edge) :
    refine Or.inr ⟨hij,?_⟩
    subst i
    exact hs.symm.trans (E.QcC e (j+1)).source
-theorem XR (E : Qe C) (e : Edge) (x : Plane) :
+theorem XR (E : Qe C) (e : Edge) (x : P0) :
   x ∈ Set.range (E.Zd e) ↔
    (∃ i : C.Xm, i.1=e ∧ x ∈ Set.range (E.chain i).path) ∨
    (∃ p : C.Qv, p.1=e ∧ x ∈ Set.range (C.Qy p)) := by
@@ -9498,12 +9498,12 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
 theorem Xn (C : Qa D)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (j : Vertex) (p : C.Xg (C.QE j)) :
   Set.range (Path.segment (v j) (C.Qj p.val)) ⊆ QO (D.vertex j) C.radius := by
  rintro x ⟨t,rfl⟩
@@ -9514,7 +9514,7 @@ theorem Xn (C : Qa D)
  ·exact (C.QaZ v hv j p t
    (lt_of_le_of_ne (show t ≤ 1 from t.property.2) ht)).le
 theorem ZJ (C : Qa D)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (j k : Vertex) (hjk : j ≠ k)
   (p : C.Xg (C.QE j)) (q : C.Xg (C.QE k)) :
   Disjoint (Set.range (Path.segment (v j) (C.Qj p.val)))
@@ -9525,9 +9525,9 @@ end Qa
 namespace Qe
 variable  {D : Qc graph} {C : Qa D}
 theorem Qbd (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (e : Edge) (j : Vertex) (p : C.Xg (C.QE j))
-  (x : Plane) (hx : x ∈ Set.range (E.Zd e))
+  (x : P0) (hx : x ∈ Set.range (E.Zd e))
   (hy : x ∈ Set.range (Path.segment (v j) (C.Qj p.val))) : x=C.Qj p.val := by
  rcases (E.XR e x).mp hx with ⟨i,hi,⟨s,hs⟩⟩ | ⟨q,hq,hx⟩
  ·obtain ⟨t,ht⟩ := hy
@@ -9554,24 +9554,24 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
 variable  {D : Qc graph} {C : Qa D}
-def QbC (C : Qa D) (v : Vertex → Plane) (e : Edge) :
+def QbC (C : Qa D) (v : Vertex → P0) (e : Edge) :
   Path (v (graph.src e)) (C.Zu (C.Qbu e)) := Path.segment _ _
-def Qb9 (C : Qa D) (v : Vertex → Plane) (e : Edge) :
+def Qb9 (C : Qa D) (v : Vertex → P0) (e : Edge) :
   Path (C.Wv (C.Qa0 e)) (v (graph.dst e)) := (Path.segment _ _).symm
-def QI (E : Qe C) (v : Vertex → Plane)
+def QI (E : Qe C) (v : Vertex → P0)
   (e : Edge) : Path (v (graph.src e)) (v (graph.dst e)) :=
  ((QbC C v e).trans (E.Qam e)).trans (Qb9 C v e)
-theorem Qc8 (v : Vertex → Plane)
+theorem Qc8 (v : Vertex → P0)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) (e : Edge) :
   Function.Injective (QbC C v e) := C.QaP v hv _ (C.Wd e)
-theorem Wf (v : Vertex → Plane) (e : Edge) :
+theorem Wf (v : Vertex → P0) (e : Edge) :
   Set.range (Qb9 C v e)=Set.range (Path.segment (v (graph.dst e)) (C.Qj (C.WE e).val)) := by
  exact Path.symm_range _
-theorem QdS (v : Vertex → Plane)
+theorem QdS (v : Vertex → P0)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) (e : Edge) :
   Function.Injective (Qb9 C v e) := by
  intro s t he
@@ -9580,7 +9580,7 @@ theorem QdS (v : Vertex → Plane)
  apply Subtype.ext
  change 1-s.val=1-t.val at hval
  linarith
-theorem Zr (E : Qe C) (v : Vertex → Plane)
+theorem Zr (E : Qe C) (v : Vertex → P0)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) (e : Edge) :
   Function.Injective (E.QI v e) := by
  have hfirst : Function.Injective ((QbC C v e).trans (E.Qam e)) := by
@@ -9596,8 +9596,8 @@ theorem Zr (E : Qe C) (v : Vertex → Plane)
    (graph.loopless e) (C.Wd e) (C.WE e)
   exact False.elim (Set.disjoint_left.mp hd hx hy)
  ·exact E.Qbd v hv e _ (C.WE e) x hx hy
-theorem W7 (E : Qe C) (v : Vertex → Plane)
-  (e : Edge) (x : Plane) :
+theorem W7 (E : Qe C) (v : Vertex → P0)
+  (e : Edge) (x : P0) :
   x ∈ Set.range (E.QI v e) ↔
    (x ∈ Set.range (QbC C v e) ∨
     (∃ i : C.Xm, i.1=e ∧ x ∈ Set.range (E.chain i).path) ∨
@@ -9609,12 +9609,12 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
 theorem QaQ (C : Qa D)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (j k : Vertex) (p : C.Xg (C.QE j))
   (hk : v k ∈ Set.range (Path.segment (v j) (C.Qj p.val))) : k=j := by
  by_contra hkj
@@ -9623,14 +9623,14 @@ theorem QaQ (C : Qa D)
 end Qa
 namespace Qe
 variable  {D : Qc graph} {C : Qa D}
-theorem QbQ (E : Qe C) (v : Vertex → Plane)
+theorem QbQ (E : Qe C) (v : Vertex → P0)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) (e : Edge)
   (j : Vertex) : v j ∉ Set.range (E.Zd e) := by
  intro hx
  rcases (E.XR e (v j)).mp hx with ⟨i,hi,⟨t,ht⟩⟩ | ⟨p,hp,hx⟩
  ·exact E.Qdr v hv i t j ht
  ·exact Set.disjoint_left.mp (C.Zm p j) hx (hv j).le
-theorem Qcr (E : Qe C) (v : Vertex → Plane)
+theorem Qcr (E : Qe C) (v : Vertex → P0)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) (e : Edge)
   (j : Vertex) (hj : v j ∈ Set.range (E.QI v e)) :
   j=graph.src e ∨ j=graph.dst e := by
@@ -9641,7 +9641,7 @@ theorem Qcr (E : Qe C) (v : Vertex → Plane)
  ·rw [Wf] at hj
   exact Or.inr (C.QaQ v hv _ j (C.WE e) hj)
 theorem Xq (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (e : Edge) (t : unitInterval) (ht : t ∈ Set.Ioo (0 : unitInterval) 1)
   (j : Vertex) : E.QI v e t ≠ v j := by
  intro he
@@ -9650,9 +9650,9 @@ theorem Xq (E : Qe C)
   exact ht.1.ne hh.symm
  ·have hh := E.Zr v hv e (he.trans (E.QI v e).target.symm)
   exact ht.2.ne hh
-def Xb (E : Qe C) (v : Vertex → Plane)
+def Xb (E : Qe C) (v : Vertex → P0)
   (hvinj : Function.Injective v) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) :
-  Qd.ContinuousDrawing graph where
+  Qd.X0 graph where
  vertex := v
  vertex_injective := hvinj
  edge := E.QI v
@@ -9664,12 +9664,12 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
 variable  {D : Qc graph} {C : Qa D}
 theorem W8 (E : Qe C) (e : Edge)
-  (i : C.Xm) (x : Plane) (hx : x ∈ Set.range (E.Zd e))
+  (i : C.Xm) (x : P0) (hx : x ∈ Set.range (E.Zd e))
   (hy : x ∈ Set.range (E.chain i).path) : e=i.1 := by
  rcases (E.XR e x).mp hx with ⟨j,hj,hx⟩ | ⟨p,hp,hx⟩
  ·have he : j=i := by
@@ -9683,9 +9683,9 @@ theorem W8 (E : Qe C) (e : Edge)
   ·exact hp.symm.trans (congrArg Sigma.fst hi).symm
   ·exact hp.symm.trans (congrArg Sigma.fst hi).symm
 theorem Qc9 (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (e : Edge) (j : Vertex) (p : C.Xg (C.QE j))
-  (x : Plane) (hx : x ∈ Set.range (E.Zd e))
+  (x : P0) (hx : x ∈ Set.range (E.Zd e))
   (hy : x ∈ Set.range (Path.segment (v j) (C.Qj p.val))) : e=p.val.1.1 := by
  rcases (E.XR e x).mp hx with ⟨i,hi,⟨s,hs⟩⟩ | ⟨q,hq,hx⟩
  ·obtain ⟨t,ht⟩ := hy
@@ -9696,7 +9696,7 @@ theorem Qc9 (E : Qe C)
  ·exact False.elim (Set.disjoint_left.mp (C.Zm q j)
    hx (C.Xn v hv j p hy))
 theorem Qbw (E : Qe C) (e f : Edge)
-  (hef : e ≠ f) (x : Plane) (hx : x ∈ Set.range (E.Zd e))
+  (hef : e ≠ f) (x : P0) (hx : x ∈ Set.range (E.Zd e))
   (hy : x ∈ Set.range (E.Zd f)) :
   ∃ p q : C.Qv, p.1=e ∧ q.1=f ∧
    x ∈ Set.range (C.Qy p) ∧ x ∈ Set.range (C.Qy q) := by
@@ -9716,16 +9716,16 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
 theorem Qa3 (C : Qa D)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
   (j k : Vertex) (p : C.Xg (C.QE j)) (q : C.Xg (C.QE k))
-  (hpq : p.val ≠ q.val) (x : Plane)
+  (hpq : p.val ≠ q.val) (x : P0)
   (hx : x ∈ Set.range (Path.segment (v j) (C.Qj p.val)))
   (hy : x ∈ Set.range (Path.segment (v k) (C.Qj q.val))) : x=v j := by
  by_cases hjk : j=k
@@ -9737,11 +9737,11 @@ end Qa
 namespace Qe
 variable  {D : Qc graph} {C : Qa D}
 theorem QaG (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
   (e : Edge) (j : Vertex) (p : C.Xg (C.QE j))
-  (hep : e ≠ p.val.1.1) (x : Plane) (hx : x ∈ Set.range (E.QI v e))
+  (hep : e ≠ p.val.1.1) (x : P0) (hx : x ∈ Set.range (E.QI v e))
   (hy : x ∈ Set.range (Path.segment (v j) (C.Qj p.val))) : x=v j := by
  rw [QI,Path.trans_range,Path.trans_range] at hx
  rcases hx with (hx | hx) | hx
@@ -9752,10 +9752,10 @@ theorem QaG (E : Qe C)
   exact C.Qa3 v hv hdet j _ p (C.WE e)
    (fun he => hep (congrArg (fun r : C.Port => r.1.1) he).symm) x hy hx
 theorem XT (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
-  (e f : Edge) (hef : e ≠ f) (x : Plane)
+  (e f : Edge) (hef : e ≠ f) (x : P0)
   (havoid : ∀ j, x ≠ v j) (hx : x ∈ Set.range (E.QI v e))
   (hy : x ∈ Set.range (E.QI v f)) :
   ∃ p q : C.Qv, p.1=e ∧ q.1=f ∧
@@ -9773,22 +9773,22 @@ theorem XT (E : Qe C)
     (Ne.symm hab) x hb ha))
  exact E.Qbw e f hef x (hm e f hef hx hy) (hm f e (Ne.symm hef) hy hx)
 theorem WA (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0) :
-  Qd.crossingPoints (E.Xb v hvinj hv) ⊆ C.ZD := by
+  Qd.C0 (E.Xb v hvinj hv) ⊆ C.ZD := by
  rintro x ⟨e,f,hef,⟨s,hs,he⟩,⟨t,ht,hf⟩⟩
  obtain ⟨p,q,hp,hq,hxp,hxq⟩ := E.XT v hv hdet e f hef x
   (fun j heq => E.Xq v hv e s hs j (he.trans heq))
   ⟨s,he⟩ ⟨t,hf⟩
  exact ⟨p,q,(fun heq => hef (hp.symm.trans ((congrArg Sigma.fst heq).trans hq))),hxp,hxq⟩
 theorem Qag (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0) :
-  (Qd.crossingPoints (E.Xb v hvinj hv)).Finite :=
+  (Qd.C0 (E.Xb v hvinj hv)).Finite :=
  C.QbL.subset (E.WA v hvinj hv hdet)
 end Qe
 end Qb
@@ -9796,19 +9796,19 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
 variable  {D : Qc graph} {C : Qa D}
 theorem Qda (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
   (e f g : Edge) (hef : e ≠ f) (heg : e ≠ g) (hfg : f ≠ g) :
-  Qd.edgeInterior (E.Xb v hvinj hv) e ∩
-   Qd.edgeInterior (E.Xb v hvinj hv) f ∩
-   Qd.edgeInterior (E.Xb v hvinj hv) g=∅ := by
+  Qd.E0 (E.Xb v hvinj hv) e ∩
+   Qd.E0 (E.Xb v hvinj hv) f ∩
+   Qd.E0 (E.Xb v hvinj hv) g=∅ := by
  apply Set.eq_empty_iff_forall_notMem.mpr
  rintro x ⟨⟨⟨s,hs,he⟩,⟨t,ht,hf⟩⟩,⟨u,hu,hg⟩⟩
  have ha : ∀ j, x ≠ v j := fun j heq =>
@@ -9829,10 +9829,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
 theorem QgT (E : Qe C) (p : C.Port) :
   C.Qj p ∈ Set.range (E.chain p.1).path := by
  rcases p with ⟨i,b⟩
@@ -9840,8 +9840,8 @@ theorem QgT (E : Qe C) (p : C.Port) :
  ·exact ⟨0,(E.chain i).path.source⟩
  ·exact ⟨1,(E.chain i).path.target⟩
 theorem Qf4 (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
-  (e : Edge) (i : C.Xm) (x : Plane)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (e : Edge) (i : C.Xm) (x : P0)
   (hx : x ∈ Set.range (E.QI v e)) (hy : x ∈ Set.range (E.chain i).path) : e=i.1 := by
  rw [QI,Path.trans_range,Path.trans_range] at hx
  rcases hx with (hx | hx) | hx
@@ -9860,7 +9860,7 @@ theorem Qf4 (E : Qe C)
   ·exact (congrArg (fun p : C.Port => p.1.1) he).symm
   ·exact (congrArg (fun p : C.Port => p.1.1) he).symm
 theorem Qf5 (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (e : Edge) (p : C.Port)
   (hp : C.Qj p ∈ Set.range (E.QI v e)) : e=p.1.1 :=
  E.Qf4 v hv e p.1 (C.Qj p) hp (E.QgT p)
@@ -9873,11 +9873,11 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
-def QW (C : Qa D) (p : C.Qv) : Set Plane :=
+def QW (C : Qa D) (p : C.Qv) : Set P0 :=
  {x | Qg (x-(C.Qn p).val) < C.radius^2}
 theorem Qci (C : Qa D) (p : C.Qv) : IsOpen (C.QW p) := by
  apply isOpen_lt _ continuous_const
@@ -9895,7 +9895,7 @@ theorem XE (C : Qa D) (p : C.Qv)
   exact QaN D (C.Qn p).val (C.Wr p) j (congrArg Subtype.val he)
  exact (C.XQ _ _ hn).mono (C.WB p) Set.Subset.rfl
 theorem QaM (C : Qa D) (p : C.Qv)
-  (x : Plane) (hx : x ∈ C.QW p) :
+  (x : P0) (hx : x ∈ C.QW p) :
   x ∈ Set.range (C.Qy p) ↔
    x ∈ XF (C.Qj (C.QC p)) (C.Qj (C.QD p)) := by
  constructor
@@ -9925,8 +9925,8 @@ end Qa
 namespace Qe
 variable  {D : Qc graph} {C : Qa D}
 theorem ZL (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
-  (p : C.Qv) (x : Plane) (hx : x ∈ C.QW p) :
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (p : C.Qv) (x : P0) (hx : x ∈ C.QW p) :
   x ∈ Set.range (E.QI v p.1) ↔ x ∈ Set.range (C.Qy p) := by
  constructor
  ·intro he
@@ -9948,10 +9948,10 @@ theorem ZL (E : Qe C)
   apply (E.W7 v p.1 x).mpr
   exact Or.inl (Or.inr (Or.inr ⟨p,rfl,he⟩))
 theorem ZM (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
-  (p : C.Qv) (x : Plane) (hx : x ∈ C.QW p) :
-  x ∈ Qd.edgeInterior (E.Xb v hvinj hv) p.1 ↔
+  (p : C.Qv) (x : P0) (hx : x ∈ C.QW p) :
+  x ∈ Qd.E0 (E.Xb v hvinj hv) p.1 ↔
    x ∈ XF (C.Qj (C.QC p)) (C.Qj (C.QD p)) := by
  have havoid : ∀ j, x ≠ v j := by
   intro j he
@@ -9979,12 +9979,12 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
 variable  {D : Qc graph}
 theorem WX (C : Qa D) (p q : C.Qv)
-  (hpq : p ≠ q) (x : Plane) (hxp : x ∈ Set.range (C.Qy p))
+  (hpq : p ≠ q) (x : P0) (hxp : x ∈ Set.range (C.Qy p))
   (hxq : x ∈ Set.range (C.Qy q)) :
   x ∈ C.QW p ∧
    Qd.ProperCrossing
@@ -10008,15 +10008,15 @@ end Qa
 namespace Qe
 variable  {D : Qc graph} {C : Qa D}
 theorem QbR (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
-  (e f : Edge) (hef : e ≠ f) (x : Plane)
-  (hx : x ∈ Qd.edgeInterior (E.Xb v hvinj hv) e)
-  (hy : x ∈ Qd.edgeInterior (E.Xb v hvinj hv) f) :
-  Qd.ProperCrossing (Qd.edgeInterior (E.Xb v hvinj hv) e)
-   (Qd.edgeInterior (E.Xb v hvinj hv) f) x := by
+  (e f : Edge) (hef : e ≠ f) (x : P0)
+  (hx : x ∈ Qd.E0 (E.Xb v hvinj hv) e)
+  (hy : x ∈ Qd.E0 (E.Xb v hvinj hv) f) :
+  Qd.ProperCrossing (Qd.E0 (E.Xb v hvinj hv) e)
+   (Qd.E0 (E.Xb v hvinj hv) f) x := by
  obtain ⟨s,hs,he⟩ := hx
  obtain ⟨t,ht,hf⟩ := hy
  obtain ⟨p,q,hp,hq,hxp,hxq⟩ := E.XT v hv hdet e f hef x
@@ -10035,23 +10035,23 @@ theorem QbR (E : Qe C)
    exact hz
   simpa only [hq] using (E.ZM v hvinj hv q z hzq).symm
 def QV (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
-   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0) : Qd.AdmissibleDrawing graph where
- toContinuousDrawing := E.Xb v hvinj hv
+   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0) : Qd.Y0 graph where
+ toX0 := E.Xb v hvinj hv
  crossings_finite := E.Qag v hvinj hv hdet
  crossings_proper := E.QbR v hvinj hv hdet
  no_triples := E.Qda v hvinj hv hdet
 theorem QbT (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0) :
-  Qd.crossingCount (E.QV v hvinj hv hdet) ≤ Qaq D := by
+  Qd.K0 (E.QV v hvinj hv hdet) ≤ Qaq D := by
  have h := Set.ncard_le_ncard (E.WA v hvinj hv hdet) C.QbL
- have hcount : Qd.crossingCount (E.QV v hvinj hv hdet)=
-   (Qd.crossingPoints (E.Xb v hvinj hv)).ncard := by
+ have hcount : Qd.K0 (E.QV v hvinj hv hdet)=
+   (Qd.C0 (E.Xb v hvinj hv)).ncard := by
   rw [Set.ncard_eq_toFinset_card _ (E.Qag v hvinj hv hdet)]
   rfl
  rw [hcount]
@@ -10062,7 +10062,7 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
 namespace Qe
@@ -10072,7 +10072,7 @@ theorem QeZ (E : Qe C) (e : Edge) :
  QbH _ _ _ _ (fun i => (E.chain (C.Xd e i)).Qg7)
   (fun _ => WQ _ _) _
 theorem QaJ (E : Qe C)
-  (v : Vertex → Plane) (e : Edge) :
+  (v : Vertex → P0) (e : Edge) :
   Xc (E.QI v e) := by
  apply Xc.trans
  ·apply Xc.trans (WQ _ _)
@@ -10081,8 +10081,8 @@ theorem QaJ (E : Qe C)
   exact WQ _ _
 end Qe
 theorem Qem [Fintype Vertex] [Fintype Edge] (D : Qc graph) :
-  ∃ D' : Qd.AdmissibleDrawing graph,
-   (∀ e, Xc (D'.edge e)) ∧ Qd.crossingCount D' ≤ Qaq D := by
+  ∃ D' : Qd.Y0 graph,
+   (∀ e, Xc (D'.edge e)) ∧ Qd.K0 D' ≤ Qaq D := by
  obtain ⟨C⟩ := Qca D
  obtain ⟨E⟩ := QbS C
  obtain ⟨v,hvinj,hv,hne,hdet⟩ := C.Qa9
@@ -10095,11 +10095,11 @@ section
 noncomputable section
 open Set
 namespace Qb
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qa
 variable {D : Qc graph}
-theorem Qcb (C : Qa D) {y : Plane}
+theorem Qcb (C : Qa D) {y : P0}
   (hy : y ∈ C.ZD) (p : C.Qv) (hp : y ∈ Set.range (C.Qy p)) :
   C.XP y = (C.Qn p).val := by
  unfold XP
@@ -10110,15 +10110,15 @@ end Qa
 namespace Qe
 variable {D : Qc graph} {C : Qa D}
 theorem Qgf (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
-  (e f : Edge) (hef : e ≠ f) (y : Plane)
-  (he : y ∈ Qd.edgeInterior (E.Xb v hvinj hv) e)
-  (hf : y ∈ Qd.edgeInterior (E.Xb v hvinj hv) f) :
-  C.XP y ∈ Qd.edgeInterior D.toContinuousDrawing e ∧
-   C.XP y ∈ Qd.edgeInterior D.toContinuousDrawing f := by
+  (e f : Edge) (hef : e ≠ f) (y : P0)
+  (he : y ∈ Qd.E0 (E.Xb v hvinj hv) e)
+  (hf : y ∈ Qd.E0 (E.Xb v hvinj hv) f) :
+  C.XP y ∈ Qd.E0 D.toX0 e ∧
+   C.XP y ∈ Qd.E0 D.toX0 f := by
  have hy := E.WA v hvinj hv hdet ⟨e,f,hef,he,hf⟩
  obtain ⟨s,hs,hys⟩ := he
  obtain ⟨t,ht,hyt⟩ := hf
@@ -10131,18 +10131,18 @@ theorem Qgf (E : Qe C)
  ·rw [C.Qcb hy q hyq, ← hq]
   exact ⟨C.node q.1 q.2.val,C.Zi q,rfl⟩
 theorem Qen (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
-  (hcount : Qd.crossingCount (E.QV v hvinj hv hdet) = Qaq D) :
-  Set.SurjOn C.XP (Qd.crossingPoints (E.Xb v hvinj hv))
-   (Qd.crossingPoints D.toContinuousDrawing) := by
+  (hcount : Qd.K0 (E.QV v hvinj hv hdet) = Qaq D) :
+  Set.SurjOn C.XP (Qd.C0 (E.Xb v hvinj hv))
+   (Qd.C0 D.toX0) := by
  have hsub := E.WA v hvinj hv hdet
  have hmap := C.Qaf.mono_left hsub
  have hinj := C.Qas.mono hsub
- have hsize : (Qd.crossingPoints D.toContinuousDrawing).ncard ≤
-   (C.XP '' Qd.crossingPoints (E.Xb v hvinj hv)).ncard := by
+ have hsize : (Qd.C0 D.toX0).ncard ≤
+   (C.XP '' Qd.C0 (E.Xb v hvinj hv)).ncard := by
   rw [hinj.ncard_image, ← QcK]
   rw [Set.ncard_eq_toFinset_card _ (E.Qag v hvinj hv hdet)]
   exact hcount.ge
@@ -10151,20 +10151,20 @@ theorem Qen (E : Qe C)
  rw [← heq] at hx
  exact hx
 theorem QdY
-  {D₀ : Qd.AdmissibleDrawing graph} {C₀ : Qa D₀.toQc}
-  (E : Qe C₀) (v : Vertex → Plane) (hvinj : Function.Injective v)
+  {D₀ : Qd.Y0 graph} {C₀ : Qa D₀.toQc}
+  (E : Qe C₀) (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D₀.vertex j) < C₀.radius^2)
   (hdet : ∀ j (p q : C₀.Xg (C₀.QE j)), p ≠ q →
    Xf (C₀.Qj p.val-v j) (C₀.Qj q.val-v j) ≠ 0)
-  (hcount : Qd.crossingCount (E.QV v hvinj hv hdet) =
-   Qd.crossingCount D₀)
-  (e f : Edge) (hef : e ≠ f) (x : Plane)
-  (hxe : x ∈ Qd.edgeInterior D₀.toContinuousDrawing e)
-  (hxf : x ∈ Qd.edgeInterior D₀.toContinuousDrawing f) :
-  ∃ y, y ∈ Qd.edgeInterior (E.Xb v hvinj hv) e ∧
-   y ∈ Qd.edgeInterior (E.Xb v hvinj hv) f := by
+  (hcount : Qd.K0 (E.QV v hvinj hv hdet) =
+   Qd.K0 D₀)
+  (e f : Edge) (hef : e ≠ f) (x : P0)
+  (hxe : x ∈ Qd.E0 D₀.toX0 e)
+  (hxf : x ∈ Qd.E0 D₀.toX0 f) :
+  ∃ y, y ∈ Qd.E0 (E.Xb v hvinj hv) e ∧
+   y ∈ Qd.E0 (E.Xb v hvinj hv) f := by
  obtain ⟨y,hy,hxy⟩ := E.Qen v hvinj hv hdet hcount
-  (show x ∈ Qd.crossingPoints D₀.toContinuousDrawing from ⟨e,f,hef,hxe,hxf⟩)
+  (show x ∈ Qd.C0 D₀.toX0 from ⟨e,f,hef,hxe,hxf⟩)
  obtain ⟨a,b,hab,hya,hyb⟩ := hy
  have hold := E.Qgf v hvinj hv hdet a b hab y hya hyb
  rw [hxy] at hold
@@ -10181,11 +10181,11 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-theorem Qfl [Fintype Vertex] (D : Qd.AdmissibleDrawing graph)
-  (hpoly : ∀ e, Xc (D.edge e)) (S : Set Plane) (hS : S.Finite) :
+theorem Qfl [Fintype Vertex] (D : Qd.Y0 graph)
+  (hpoly : ∀ e, Xc (D.edge e)) (S : Set P0) (hS : S.Finite) :
   ∃ P : ∀ e, Qk (D.edge e),
    (∀ e t, D.edge e t ∈ Xr D.toQc → t ∈ Set.range (P e).knot) ∧
    (∀ e t, D.edge e t ∈ S → t ∈ Set.range (P e).knot) := by
@@ -10200,9 +10200,9 @@ theorem Qfl [Fintype Vertex] (D : Qd.AdmissibleDrawing graph)
  ·intro e t ht
   exact hP e (by simpa using Or.inr ht)
 namespace Qe
-variable {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
+variable {D : Qd.Y0 graph} {C : Qa D.toQc}
 theorem Qeo [Fintype Vertex] [Fintype Edge] (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0) :
@@ -10222,13 +10222,13 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
-variable  {D : Qd.AdmissibleDrawing graph}
-def ZU (C : Qa D.toQc) (p q : C.Qv) (i : Bool) : Plane :=
+variable  {D : Qd.Y0 graph}
+def ZU (C : Qa D.toQc) (p q : C.Qv) (i : Bool) : P0 :=
  if i then C.Qj (C.QC p) else C.Qj (C.QC q)
-def WH (C : Qa D.toQc) (p q : C.Qv) (i : Bool) : Plane :=
+def WH (C : Qa D.toQc) (p q : C.Qv) (i : Bool) : P0 :=
  if i then C.Qj (C.QD q) else C.Qj (C.QD p)
 theorem QdC (C : Qa D.toQc) (p q : C.Qv) (i : Bool) :
   C.ZU p q i ≠ C.WH p q i := by
@@ -10236,7 +10236,7 @@ theorem QdC (C : Qa D.toQc) (p q : C.Qv) (i : Bool) :
  ·exact C.Q7.ne (C.Xt q p)
  ·exact C.Q7.ne (C.Xt p q)
 theorem WK (C : Qa D.toQc) (p q : C.Qv)
-  (hpq : p ≠ q) (x : Plane) (hxp : x ∈ Set.range (C.Qy p))
+  (hpq : p ≠ q) (x : P0) (hxp : x ∈ Set.range (C.Qy p))
   (hxq : x ∈ Set.range (C.Qy q)) :
   Xo (C.Qj (C.QC p)) (C.Qj (C.QD p))
    (C.Qj (C.QC q)) (C.Qj (C.QD q)) := by
@@ -10283,10 +10283,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
-variable  {D : Qd.AdmissibleDrawing graph}
+variable  {D : Qd.Y0 graph}
 theorem QfB (C : Qa D.toQc) (p q : C.Qv)
   (hm : C.Qn p=C.Qn q) (i : Bool) :
   segment ℝ (C.ZU p q i) (C.WH p q i) ⊆
@@ -10300,7 +10300,7 @@ theorem QfB (C : Qa D.toQc) (p q : C.Qv)
  exact Qch _ _ _ _ (C.Qad p q hm i).1
   (C.Qad p q hm i).2 t.val t.property
 theorem QbI (C : Qa D.toQc) (p q : C.Qv)
-  (hm : C.Qn p=C.Qn q) (v : Vertex → Plane)
+  (hm : C.Qn p=C.Qn q) (v : Vertex → P0)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2) (i : Bool) (j : Vertex) :
   v j ∉ segment ℝ (C.ZU p q i) (C.WH p q i) := by
  intro hx
@@ -10314,10 +10314,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-theorem Qb2 (f : Plane → ℝ) (a b x : Plane)
+theorem Qb2 (f : P0 → ℝ) (a b x : P0)
   (hf : ∀ t, f (Qo a b t)=(1-t)*f a+t*f b)
   (ha : 0 < f a) (hb : 0 < f b) (hx : f x=0) : x ∉ segment ℝ a b := by
  intro h
@@ -10328,7 +10328,7 @@ theorem Qb2 (f : Plane → ℝ) (a b x : Plane)
  have hp := Qcz (f a) (f b) t.val ha hb t.property
  rw [← hf t.val,ht',hx] at hp
  exact lt_irrefl 0 hp
-theorem Qd9 (a b c d x : Plane)
+theorem Qd9 (a b c d x : P0)
   (hd : Xf (b-a) (d-c) ≠ 0) (s t : ℝ)
   (hs : s ∈ Set.Ioo (0 : ℝ) 1) (ht : t ∈ Set.Ioo (0 : ℝ) 1)
   (hx : x=Qo a b s) (hy : x=Qo c d t) :
@@ -10342,7 +10342,7 @@ theorem Qd9 (a b c d x : Plane)
   simpa only [Qao,zero_sub] using Zz a b c d x t 0 hd hy
  have hFd : F d=(0,1-t) := by
   simpa only [QaW] using Zz a b c d x t 1 hd hy
- have hF (u v : Plane) (r : ℝ) : F (Qo u v r)=Qo (F u) (F v) r :=
+ have hF (u v : P0) (r : ℝ) : F (Qo u v r)=Qo (F u) (F v) r :=
   QbP x (b-a) (d-c) u v r
  have hzero : F x=(0,0) := QbO x (b-a) (d-c)
  constructor
@@ -10372,8 +10372,8 @@ theorem Qd9 (a b c d x : Plane)
    linarith [ht.2]
   ·rw [hzero]
    norm_num
-theorem Qa.QaS  {D : Qd.AdmissibleDrawing graph}
-  (C : Qa D.toQc) (p q : C.Qv) (hpq : p ≠ q) (x : Plane)
+theorem Qa.QaS  {D : Qd.Y0 graph}
+  (C : Qa D.toQc) (p q : C.Qv) (hpq : p ≠ q) (x : P0)
   (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
   x ∈ C.QW p ∧ ∀ i : Bool,
    x ∉ segment ℝ (C.ZU p q i) (C.WH p q i) := by
@@ -10404,12 +10404,12 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
 def Q8 (C : Qa D.toQc)
-  (P : ∀ e, Qk (D'.edge e)) (p q : C.Qv) : SimpleGraph Plane :=
+  (P : ∀ e, Qk (D'.edge e)) (p q : C.Qv) : SimpleGraph P0 :=
  QbK (Qbe (ZG P) (C.QW p))
   (C.ZU p q) (C.WH p q) (C.QdC p q)
 theorem Qfb (C : Qa D.toQc)
@@ -10458,10 +10458,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
 theorem Qgg (E : Qe C) (p : C.Qv) :
   Xz (E.Zd p.1) (C.Qy p) := by
  rcases p with ⟨e,⟨i,hi⟩⟩
@@ -10479,18 +10479,18 @@ theorem Qgg (E : Qe C) (p : C.Qv) :
  intro t
  rw [WM (C:=C) e (i.val-1) hj t,hinner]
 theorem QcS (E : Qe C)
-  (v : Vertex → Plane) (p : C.Qv) :
+  (v : Vertex → P0) (p : C.Qv) :
   Xz (E.QI v p.1) (C.Qy p) := by
  have h : Xz (E.Qam p.1) (C.Qy p) := E.Qgg p
  exact (h.right (QbC C v p.1)).left (Qb9 C v p.1)
 theorem QeJ (E : Qe C)
-  (v : Vertex → Plane) (p : C.Qv) :
+  (v : Vertex → P0) (p : C.Qv) :
   ∃ u w : unitInterval, u < w ∧
    E.QI v p.1 u=C.Qj (C.QC p) ∧
    E.QI v p.1 w=C.Qj (C.QD p) :=
  (E.QcS v p).Qhx
 theorem Qf6 (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
@@ -10522,13 +10522,13 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
 theorem Qe0 (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
-  (e : Edge) (p : C.Qv) (x : Plane)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (e : Edge) (p : C.Qv) (x : P0)
   (hx : x ∈ Set.range (E.QI v e)) (hxin : x ∈ C.QW p) :
   ∃ r : C.Qv, r.1=e ∧ C.Qn r=C.Qn p ∧ x ∈ Set.range (C.Qy r) := by
  rcases (E.W7 v e x).mp hx with (hx | ⟨i,hi,hx⟩ | ⟨r,hr,hx⟩) | hx
@@ -10544,16 +10544,16 @@ theorem Qe0 (E : Qe C)
   exact False.elim (Set.disjoint_left.mp (C.XE p _)
    hxin (C.Xn v hv _ (C.WE e) hx))
 theorem QfC (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (p q : C.Qv) (hpq : p ≠ q) (hm : C.Qn p=C.Qn q)
-  (e : Edge) (x : Plane)
+  (e : Edge) (x : P0)
   (hx : x ∈ Set.range (E.QI v e)) (hxin : x ∈ C.QW p) : e=p.1 ∨ e=q.1 := by
  obtain ⟨r,hr,hrm,hxr⟩ := E.Qe0 v hv e p x hx hxin
  rcases C.W9 p q r hpq hm hrm.symm with rfl | rfl
  ·exact Or.inl hr.symm
  ·exact Or.inr hr.symm
 theorem Qbg (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (p q : C.Qv) (hpq : p ≠ q) (hm : C.Qn p=C.Qn q)
   (e : Edge) (hep : e ≠ p.1) (heq : e ≠ q.1) :
   Disjoint (Set.range (E.QI v e)) (C.QW p) := by
@@ -10567,10 +10567,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qa
-variable  {D : Qd.AdmissibleDrawing graph}
+variable  {D : Qd.Y0 graph}
 theorem QeK (C : Qa D.toQc) (p : C.Qv)
   (t : unitInterval) (ht : C.Qy p t ∈ C.QW p) :
   t ∈ Set.Ioo (0 : unitInterval) 1 := by
@@ -10590,9 +10590,9 @@ theorem QeK (C : Qa D.toQc) (p : C.Qv)
   lt_of_le_of_ne (show t ≤ 1 from t.property.2) ht1⟩
 end Qa
 namespace Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
 theorem QcY (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (p : C.Qv) (u w : unitInterval)
   (hu : E.QI v p.1 u=C.Qj (C.QC p))
   (hw : E.QI v p.1 w=C.Qj (C.QD p))
@@ -10609,7 +10609,7 @@ theorem QcY (E : Qe C)
  have hst : f s=t := E.Zr v hv p.1 ((he s).trans hs)
  exact ⟨by simpa only [h0,hst] using hf hsint.1,by simpa only [h1,hst] using hf hsint.2⟩
 theorem Qb3 (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (p : C.Qv) (u w : unitInterval)
   (hu : E.QI v p.1 u=C.Qj (C.QC p))
   (hw : E.QI v p.1 w=C.Qj (C.QD p))
@@ -10625,12 +10625,12 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
 theorem QfD (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
@@ -10656,7 +10656,7 @@ theorem QfD (E : Qe C)
   obtain ⟨t,ht,he⟩ := Qaj P p.1 j hx
   exact E.Qb3 v hv p _ _ hu hw t (Or.inr ht.1) (he.symm ▸ hxin)
 theorem Qfm (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
@@ -10675,10 +10675,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
 def Qea (C : Qa D.toQc)
   (P : ∀ e, Qk (D'.edge e)) (p q r : C.Qv)
   (i : ℕ) (hi : (QJ P r.1).getVert i=C.Qj (C.QC r))
@@ -10712,10 +10712,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
 structure Qm (C : Qa D.toQc)
   (P : ∀ e, Qk (D'.edge e)) (r : C.Qv) where
  first : Fin ((P r.1).pieces+1)
@@ -10726,7 +10726,7 @@ structure Qm (C : Qa D.toQc)
  QcT : Disjoint (Set.range (QG id ((QJ P r.1).take first.val))) (C.QW r)
  QcU : Disjoint (Set.range (QG id ((QJ P r.1).drop last.val))) (C.QW r)
 theorem Qe.QcV {C : Qa D.toQc} (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
@@ -10764,18 +10764,18 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-def Qdb {G : SimpleGraph Plane} {a u v b : Plane}
+def Qdb {G : SimpleGraph P0} {a u v b : P0}
   (A : G.Walk a u) (h : G.Adj u v) (B : G.Walk v b) : G.Walk a b :=
  (A.append h.toWalk).append B
-theorem Qep {G : SimpleGraph Plane} {a u v b : Plane}
+theorem Qep {G : SimpleGraph P0} {a u v b : P0}
   (A : G.Walk a u) (h : G.Adj u v) (B : G.Walk v b) :
   Set.range (QG id (Qdb A h B))=
    (Set.range (QG id A) ∪ segment ℝ u v) ∪ Set.range (QG id B) := by
  rw [Qdb,Qdi,Qdi,QfZ]
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
 theorem Qdk (C : Qa D.toQc)
   (p q : C.Qv) (hadj : graph.src p.1 = graph.src q.1 ∨ graph.dst p.1 = graph.dst q.1) :
   D'.vertex (graph.src p.1) ≠ D'.vertex (graph.dst q.1) := by
@@ -10789,10 +10789,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
 namespace Qm
 variable {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {r : C.Qv}
@@ -10806,14 +10806,14 @@ theorem Qgx (K : Qm C P r) (v : Vertex)
   (hv : D'.vertex v ∈ Set.range (QG id ((QJ P r.1).take K.first.val))) :
   v=(graph.src r.1) := by
  obtain ⟨t,ht,he⟩ := Qai P r.1 K.first hv
- rcases Qbk D'.toContinuousDrawing r.1 t v he with ⟨_,hv⟩ | ⟨ht1,_⟩
+ rcases Qbk D'.toX0 r.1 t v he with ⟨_,hv⟩ | ⟨ht1,_⟩
  ·exact hv
  ·exact False.elim ((ht1 ▸ ht.2).not_gt K.QgU)
 theorem Qgy (K : Qm C P r) (v : Vertex)
   (hv : D'.vertex v ∈ Set.range (QG id ((QJ P r.1).drop K.last.val))) :
   v=(graph.dst r.1) := by
  obtain ⟨t,ht,he⟩ := Qaj P r.1 K.last hv
- rcases Qbk D'.toContinuousDrawing r.1 t v he with ⟨ht0,_⟩ | ⟨_,hv⟩
+ rcases Qbk D'.toX0 r.1 t v he with ⟨ht0,_⟩ | ⟨_,hv⟩
  ·exact False.elim ((ht0 ▸ ht.1).not_gt K.Qhw)
  ·exact hv
 end Qm
@@ -10822,10 +10822,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qm
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {r : C.Qv}
 theorem Qg3 (K : Qm C P r) :
@@ -10876,10 +10876,10 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
 theorem Qhp : (Q8 C P p q).Adj
@@ -10919,10 +10919,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
 def Zv (Kp : Qm C P p) (Kq : Qm C P q)
@@ -10972,14 +10972,14 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
 theorem QeL (Kp : Qm C P p) (Kq : Qm C P q)
-  (hm : C.Qn p=C.Qn q) (hpq : p ≠ q) (x : Plane)
+  (hm : C.Qn p=C.Qn q) (hpq : p ≠ q) (x : P0)
   (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
   x ∉ Set.range (Zv Kp Kq hm) ∧
    x ∉ Set.range (Zt Kp Kq hm) := by
@@ -11002,13 +11002,13 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
-theorem Wq {V : Type*} (vertex : V → Plane) (a b : V)
+theorem Wq {V : Type*} (vertex : V → P0) (a b : V)
   (γ : Path (vertex a) (vertex b)) (hinj : Function.Injective γ)
   (hrange : ∀ v, vertex v ∈ Set.range γ → v=a ∨ v=b)
   (t : unitInterval) (ht : t ∈ Set.Ioo (0 : unitInterval) 1) (v : V) : γ t ≠ vertex v := by
@@ -11061,10 +11061,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
-namespace Qd.ContinuousDrawing
-def Qaw (D : Qd.ContinuousDrawing graph) (e f : Edge)
+namespace Qd.X0
+def Qaw (D : Qd.X0 graph) (e f : Edge)
   (γ : Path (D.vertex ((graph.src e))) (D.vertex ((graph.dst e))))
   (δ : Path (D.vertex ((graph.src f))) (D.vertex ((graph.dst f))))
   (g : Edge) : Path (D.vertex ((graph.src g))) (D.vertex ((graph.dst g))) := by
@@ -11074,29 +11074,29 @@ def Qaw (D : Qd.ContinuousDrawing graph) (e f : Edge)
  else if h : g=f then δ.cast (congrArg (fun k : Edge => D.vertex ((graph.src k))) h)
   (congrArg (fun k : Edge => D.vertex ((graph.dst k))) h)
  else D.edge g
-theorem QbD (D : Qd.ContinuousDrawing graph) (e f : Edge)
+theorem QbD (D : Qd.X0 graph) (e f : Edge)
   (γ : Path (D.vertex ((graph.src e))) (D.vertex ((graph.dst e))))
   (δ : Path (D.vertex ((graph.src f))) (D.vertex ((graph.dst f)))) :
   D.Qaw e f γ δ e=γ := by
  simp only [Qaw,dif_pos rfl,Path.cast_rfl_rfl]
-theorem Qbn (D : Qd.ContinuousDrawing graph) (e f : Edge) (hef : e ≠ f)
+theorem Qbn (D : Qd.X0 graph) (e f : Edge) (hef : e ≠ f)
   (γ : Path (D.vertex ((graph.src e))) (D.vertex ((graph.dst e))))
   (δ : Path (D.vertex ((graph.src f))) (D.vertex ((graph.dst f)))) :
   D.Qaw e f γ δ f=δ := by
  simp only [Qaw,dif_neg (Ne.symm hef),dif_pos rfl,Path.cast_rfl_rfl]
-theorem QbE (D : Qd.ContinuousDrawing graph) (e f : Edge)
+theorem QbE (D : Qd.X0 graph) (e f : Edge)
   (γ : Path (D.vertex ((graph.src e))) (D.vertex ((graph.dst e))))
   (δ : Path (D.vertex ((graph.src f))) (D.vertex ((graph.dst f))))
   (g : Edge) (hge : g ≠ e) (hgf : g ≠ f) :
   D.Qaw e f γ δ g=D.edge g := by
  simp only [Qaw,dif_neg hge,dif_neg hgf]
-def QhP (D : Qd.ContinuousDrawing graph) (e f : Edge)
+def QhP (D : Qd.X0 graph) (e f : Edge)
   (γ : Path (D.vertex ((graph.src e))) (D.vertex ((graph.dst e))))
   (δ : Path (D.vertex ((graph.src f))) (D.vertex ((graph.dst f))))
   (hγ : Function.Injective γ) (hδ : Function.Injective δ)
   (hvγ : ∀ t, t ∈ Set.Ioo (0 : unitInterval) 1 → ∀ j, γ t ≠ D.vertex j)
   (hvδ : ∀ t, t ∈ Set.Ioo (0 : unitInterval) 1 → ∀ j, δ t ≠ D.vertex j) :
-  Qd.ContinuousDrawing graph where
+  Qd.X0 graph where
  vertex := D.vertex
  vertex_injective := D.vertex_injective
  edge := D.Qaw e f γ δ
@@ -11126,18 +11126,18 @@ def QhP (D : Qd.ContinuousDrawing graph) (e f : Edge)
    exact hvδ t ht j
   ·rw [QbE _ _ _ _ _ _ hge hgf]
    exact D.interior_avoids_vertices g t ht j
-end Qd.ContinuousDrawing
+end Qd.X0
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
-namespace Qd.ContinuousDrawing
-theorem QcW (D : Qd.ContinuousDrawing graph) (e f : Edge)
+namespace Qd.X0
+theorem QcW (D : Qd.X0 graph) (e f : Edge)
   (γ : Path (D.vertex ((graph.src e))) (D.vertex ((graph.dst e))))
   (δ : Path (D.vertex ((graph.src f))) (D.vertex ((graph.dst f))))
-  (g : Edge) (x : Plane) (hx : x ∈ Set.range (D.Qaw e f γ δ g)) :
+  (g : Edge) (x : P0) (hx : x ∈ Set.range (D.Qaw e f γ δ g)) :
   (g=e ∧ x ∈ Set.range γ) ∨ (g=f ∧ x ∈ Set.range δ) ∨
    (g ≠ e ∧ g ≠ f ∧ x ∈ Set.range (D.edge g)) := by
  classical
@@ -11148,15 +11148,15 @@ theorem QcW (D : Qd.ContinuousDrawing graph) (e f : Edge)
  ·subst g
   exact Or.inr (Or.inl ⟨rfl,by simpa only [Qbn D e f (Ne.symm hge)] using hx⟩)
  ·exact Or.inr (Or.inr ⟨hge,hgf,by simpa only [QbE D e f γ δ g hge hgf] using hx⟩)
-end Qd.ContinuousDrawing
+end Qd.X0
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
 def Xw (Kp : Qm C P p) (Kq : Qm C P q)
@@ -11218,17 +11218,17 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
 def XM (Kp : Qm C P p) (Kq : Qm C P q)
   (hm : C.Qn p=C.Qn q) (hadj : (graph.src p.1)=(graph.src q.1) ∨ (graph.dst p.1)=(graph.dst q.1))
   (hv : ∀ j, Qg (D'.vertex j-D.vertex j) < C.radius^2)
-  (hemb : Xk (Q8 C P p q) id) : Qd.ContinuousDrawing graph :=
- D'.toContinuousDrawing.QhP p.1 q.1
+  (hemb : Xk (Q8 C P p q) id) : Qd.X0 graph :=
+ D'.toX0.QhP p.1 q.1
   (Xw Kp Kq hm hadj) (Xx Kp Kq hm hadj)
   (Qe1 Kp Kq hm hadj hemb)
   (Qe2 Kp Kq hm hadj hemb)
@@ -11239,35 +11239,35 @@ theorem QfF (Kp : Qm C P p) (Kq : Qm C P q)
   (hv : ∀ j, Qg (D'.vertex j-D.vertex j) < C.radius^2)
   (hemb : Xk (Q8 C P p q) id) :
   (XM Kp Kq hm hadj hv hemb).edge p.1=Xw Kp Kq hm hadj :=
- Qd.ContinuousDrawing.QbD _ _ _ _ _
+ Qd.X0.QbD _ _ _ _ _
 theorem Qfo (Kp : Qm C P p) (Kq : Qm C P q)
   (hm : C.Qn p=C.Qn q) (hpq : p ≠ q) (hadj : (graph.src p.1)=(graph.src q.1) ∨ (graph.dst p.1)=(graph.dst q.1))
   (hv : ∀ j, Qg (D'.vertex j-D.vertex j) < C.radius^2)
   (hemb : Xk (Q8 C P p q) id) :
   (XM Kp Kq hm hadj hv hemb).edge q.1=Xx Kp Kq hm hadj :=
- Qd.ContinuousDrawing.Qbn _ _ _ (fun he => hpq (C.QZ p q he hm)) _ _
+ Qd.X0.Qbn _ _ _ (fun he => hpq (C.QZ p q he hm)) _ _
 theorem QfG (Kp : Qm C P p) (Kq : Qm C P q)
   (hm : C.Qn p=C.Qn q) (hadj : (graph.src p.1)=(graph.src q.1) ∨ (graph.dst p.1)=(graph.dst q.1))
   (hv : ∀ j, Qg (D'.vertex j-D.vertex j) < C.radius^2)
   (hemb : Xk (Q8 C P p q) id)
   (e : Edge) (hep : e ≠ p.1) (heq : e ≠ q.1) :
   (XM Kp Kq hm hadj hv hemb).edge e=D'.edge e :=
- Qd.ContinuousDrawing.QbE _ _ _ _ _ _ hep heq
+ Qd.X0.QbE _ _ _ _ _ _ hep heq
 end Qb
 end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-variable  {D D' : Qd.AdmissibleDrawing graph}
+variable  {D D' : Qd.Y0 graph}
  {C : Qa D.toQc} {P : ∀ e, Qk (D'.edge e)}
  {p q : C.Qv}
 theorem QdV
   (Kp : Qm C P p) (Kq : Qm C P q)
   (hm : C.Qn p=C.Qn q) (hpq : p ≠ q) (hadj : (graph.src p.1)=(graph.src q.1) ∨ (graph.dst p.1)=(graph.dst q.1))
-  (x : Plane) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
+  (x : P0) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
   x ∉ Set.range (Xw Kp Kq hm hadj) ∧
    x ∉ Set.range (Xx Kp Kq hm hadj) := by
  have ha := QeL Kp Kq hm hpq x hxp hxq
@@ -11285,7 +11285,7 @@ theorem Qds
   (hm : C.Qn p=C.Qn q) (hpq : p ≠ q) (hadj : (graph.src p.1)=(graph.src q.1) ∨ (graph.dst p.1)=(graph.dst q.1))
   (hv : ∀ j, Qg (D'.vertex j-D.vertex j) < C.radius^2)
   (hemb : Xk (Q8 C P p q) id)
-  (x : Plane) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q))
+  (x : P0) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q))
   (hother : ∀ e, e ≠ p.1 → e ≠ q.1 → x ∉ Set.range (D'.edge e)) :
   ∀ e, x ∉ Set.range ((XM Kp Kq hm hadj hv hemb).edge e) := by
  have ha := QdV Kp Kq hm hpq hadj x hxp hxq
@@ -11306,10 +11306,10 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
 end Qb.Qe
 end
 end
@@ -11319,10 +11319,10 @@ section
 namespace Qt
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb
-theorem ZP (a b : Plane) (U S : Set Plane)
+theorem ZP (a b : P0) (U S : Set P0)
   (hin : XF a b ⊆ U) (hout : Disjoint S U)
   (ha : a ∉ S) (hb : b ∉ S) : Disjoint (segment ℝ a b) S := by
  apply Set.disjoint_left.mpr
@@ -11332,14 +11332,14 @@ theorem ZP (a b : Plane) (U S : Set Plane)
  ·exact hb hs
  ·exact Set.disjoint_left.mp hout hs (hin hx)
 namespace Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
 theorem Zb (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (e : Edge) (r : C.Port) (her : e ≠ r.1.1) :
   C.Qj r ∉ Set.range (E.QI v e) :=
  fun hx => her (E.Qf5 v hv e r hx)
 theorem Qcd (E : Qe C)
-  (v : Vertex → Plane) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
+  (v : Vertex → P0) (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (p q : C.Qv) (hpq : p ≠ q) (hm : C.Qn p=C.Qn q)
   (i : Bool) (e : Edge) (hep : e ≠ p.1) (heq : e ≠ q.1) :
   Disjoint (segment ℝ (C.ZU p q i) (C.WH p q i))
@@ -11359,11 +11359,11 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
- (E : Qe C) (v : Vertex → Plane) (hvinj : Function.Injective v)
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
+ (E : Qe C) (v : Vertex → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
@@ -11414,11 +11414,11 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
- (E : Qe C) (v : Vertex → Plane) (hvinj : Function.Injective v)
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
+ (E : Qe C) (v : Vertex → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
@@ -11429,7 +11429,7 @@ theorem Qe3
   (hpq : p ≠ q) (hm : C.Qn p=C.Qn q)
   (hcross : Xo (C.Qj (C.QC p)) (C.Qj (C.QD p))
    (C.Qj (C.QC q)) (C.Qj (C.QD q)))
-  (x : Plane) (hx : x ∈ Set.range (Zv Kp Kq hm))
+  (x : P0) (hx : x ∈ Set.range (Zv Kp Kq hm))
   (hy : x ∈ Set.range (Zt Kp Kq hm)) :
   (x ∈ Set.range (QG id ((QJ P p.1).take Kp.first.val)) ∧
    x ∈ Set.range (QG id ((QJ P q.1).take Kq.first.val))) ∨
@@ -11458,7 +11458,7 @@ theorem QdZ
   (hpq : p ≠ q) (hm : C.Qn p=C.Qn q)
   (hcross : Xo (C.Qj (C.QC p)) (C.Qj (C.QD p))
    (C.Qj (C.QC q)) (C.Qj (C.QD q)))
-  (x : Plane) (hx : x ∈ Set.range (Zv Kp Kq hm))
+  (x : P0) (hx : x ∈ Set.range (Zv Kp Kq hm))
   (hy : x ∈ Set.range (Zt Kp Kq hm)) :
   x ∈ Set.range (E.QI v p.1) ∧ x ∈ Set.range (E.QI v q.1) := by
  rcases E.Qe3 v hvinj hv hdet P Kp Kq hpq hm hcross x hx hy with h | h
@@ -11469,11 +11469,11 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
- (E : Qe C) (v : Vertex → Plane) (hvinj : Function.Injective v)
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
+ (E : Qe C) (v : Vertex → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
@@ -11483,7 +11483,7 @@ theorem QdW
   (Kp : Qm C P p) (Kq : Qm C P q)
   (hpq : p ≠ q) (hm : C.Qn p=C.Qn q)
   (e : Edge) (hep : e ≠ p.1) (heq : e ≠ q.1)
-  (x : Plane) (hx : x ∈ Set.range (Zv Kp Kq hm))
+  (x : P0) (hx : x ∈ Set.range (Zv Kp Kq hm))
   (hy : x ∈ Set.range (E.QI v e)) :
   x ∈ Set.range (E.QI v p.1) ∨ x ∈ Set.range (E.QI v q.1) := by
  rcases QaE Kp Kq hm hx with (hx | hx) | hx
@@ -11494,7 +11494,7 @@ theorem QdH
   (Kp : Qm C P p) (Kq : Qm C P q)
   (hpq : p ≠ q) (hm : C.Qn p=C.Qn q)
   (e : Edge) (hep : e ≠ p.1) (heq : e ≠ q.1)
-  (x : Plane) (hx : x ∈ Set.range (Zt Kp Kq hm))
+  (x : P0) (hx : x ∈ Set.range (Zt Kp Kq hm))
   (hy : x ∈ Set.range (E.QI v e)) :
   x ∈ Set.range (E.QI v p.1) ∨ x ∈ Set.range (E.QI v q.1) := by
  rcases ZV Kp Kq hm hx with (hx | hx) | hx
@@ -11505,7 +11505,7 @@ theorem QbM
   (Kp : Qm C P p) (Kq : Qm C P q)
   (hpq : p ≠ q) (hm : C.Qn p=C.Qn q) (hadj : (graph.src p.1)=(graph.src q.1) ∨ (graph.dst p.1)=(graph.dst q.1))
   (e : Edge) (hep : e ≠ p.1) (heq : e ≠ q.1)
-  (x : Plane) (hx : x ∈ Set.range (Xw Kp Kq hm hadj) ∨
+  (x : P0) (hx : x ∈ Set.range (Xw Kp Kq hm hadj) ∨
    x ∈ Set.range (Xx Kp Kq hm hadj))
   (hy : x ∈ Set.range (E.QI v e)) :
   x ∈ Set.range (E.QI v p.1) ∨ x ∈ Set.range (E.QI v q.1) := by
@@ -11525,7 +11525,7 @@ theorem Qbh
   (hpq : p ≠ q) (hm : C.Qn p=C.Qn q) (hadj : (graph.src p.1)=(graph.src q.1) ∨ (graph.dst p.1)=(graph.dst q.1))
   (hcross : Xo (C.Qj (C.QC p)) (C.Qj (C.QD p))
    (C.Qj (C.QC q)) (C.Qj (C.QD q)))
-  (x : Plane) (hx : x ∈ Set.range (Xw Kp Kq hm hadj))
+  (x : P0) (hx : x ∈ Set.range (Xw Kp Kq hm hadj))
   (hy : x ∈ Set.range (Xx Kp Kq hm hadj)) :
   x ∈ Set.range (E.QI v p.1) ∧ x ∈ Set.range (E.QI v q.1) := by
  have hh := E.QdZ v hvinj hv hdet P Kp Kq hpq hm hcross x
@@ -11539,11 +11539,11 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
- (E : Qe C) (v : Vertex → Plane) (hvinj : Function.Injective v)
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
+ (E : Qe C) (v : Vertex → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
@@ -11555,22 +11555,22 @@ theorem Qdn
   (hcross : Xo (C.Qj (C.QC p)) (C.Qj (C.QD p))
    (C.Qj (C.QC q)) (C.Qj (C.QD q)))
   (hemb : Xk (Q8 C P p q) id) :
-  Qd.crossingPoints (XM Kp Kq hm hadj hv hemb) ⊆
-   Qd.crossingPoints (E.QV v hvinj hv hdet).toContinuousDrawing := by
- let B := (E.QV v hvinj hv hdet).toContinuousDrawing
+  Qd.C0 (XM Kp Kq hm hadj hv hemb) ⊆
+   Qd.C0 (E.QV v hvinj hv hdet).toX0 := by
+ let B := (E.QV v hvinj hv hdet).toX0
  let A := XM Kp Kq hm hadj hv hemb
  intro x hx
  obtain ⟨e,f,hef,hxe,hxf⟩ := hx
  have havoid : ∀ j, x ≠ B.vertex j := ZF A e x hxe
  have hpair (hx : x ∈ Set.range (Xw Kp Kq hm hadj))
-   (hy : x ∈ Set.range (Xx Kp Kq hm hadj)) : x ∈ Qd.crossingPoints B := by
+   (hy : x ∈ Set.range (Xx Kp Kq hm hadj)) : x ∈ Qd.C0 B := by
   have hh := E.Qbh v hvinj hv hdet P Kp Kq hpq hm hadj hcross x hx hy
   exact Wt B p.1 q.1
    (fun he => hpq (C.QZ p q he hm)) x hh.1 hh.2 havoid
  have hmixed (g : Edge) (hgp : g ≠ p.1) (hgq : g ≠ q.1)
    (hx : x ∈ Set.range (Xw Kp Kq hm hadj) ∨
     x ∈ Set.range (Xx Kp Kq hm hadj))
-   (hy : x ∈ Set.range (B.edge g)) : x ∈ Qd.crossingPoints B := by
+   (hy : x ∈ Set.range (B.edge g)) : x ∈ Qd.C0 B := by
   rcases E.QbM v hvinj hv hdet P Kp Kq hpq hm hadj g hgp hgq x hx hy with h | h
   ·exact Wt B p.1 g (Ne.symm hgp) x h hy havoid
   ·exact Wt B q.1 g (Ne.symm hgq) x h hy havoid
@@ -11595,23 +11595,23 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
- (E : Qe C) (v : Vertex → Plane) (hvinj : Function.Injective v)
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
+ (E : Qe C) (v : Vertex → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
  {p q : C.Qv}
-theorem QcI (hpq : p ≠ q) (x : Plane)
+theorem QcI (hpq : p ≠ q) (x : P0)
   (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
-  x ∈ Qd.crossingPoints (E.QV v hvinj hv hdet).toContinuousDrawing := by
+  x ∈ Qd.C0 (E.QV v hvinj hv hdet).toX0 := by
  have hm := C.XC p q hxp hxq
  have hxin := (C.QaS p q hpq x hxp hxq).1
  have hxinq : x ∈ C.QW q := by
   simpa only [Qa.QW,hm] using hxin
- apply Wt (E.QV v hvinj hv hdet).toContinuousDrawing
+ apply Wt (E.QV v hvinj hv hdet).toX0
   p.1 q.1 (fun he => hpq (C.QZ p q he hm)) x
   ((E.ZL v hv p x hxin).mpr hxp)
   ((E.ZL v hv q x hxinq).mpr hxq)
@@ -11622,10 +11622,10 @@ theorem QaV
   (Kp : Qm C P p) (Kq : Qm C P q)
   (hpq : p ≠ q) (hm : C.Qn p=C.Qn q) (hadj : (graph.src p.1)=(graph.src q.1) ∨ (graph.dst p.1)=(graph.dst q.1))
   (hemb : Xk (Q8 C P p q) id)
-  (x : Plane) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
-  (Qd.crossingPoints (XM Kp Kq hm hadj hv hemb)).Finite ∧
-   (Qd.crossingPoints (XM Kp Kq hm hadj hv hemb)).ncard <
-    (Qd.crossingPoints (E.QV v hvinj hv hdet).toContinuousDrawing).ncard := by
+  (x : P0) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
+  (Qd.C0 (XM Kp Kq hm hadj hv hemb)).Finite ∧
+   (Qd.C0 (XM Kp Kq hm hadj hv hemb)).ncard <
+    (Qd.C0 (E.QV v hvinj hv hdet).toX0).ncard := by
  have hcross := C.WK p q hpq x hxp hxq
  have hsub := E.Qdn v hvinj hv hdet P Kp Kq hpq hm hadj hcross hemb
  have hfinite := (E.QV v hvinj hv hdet).crossings_finite
@@ -11633,7 +11633,7 @@ theorem QaV
   intro e hep heq hx
   exact Set.disjoint_left.mp (E.Qbg v hv p q hpq hm e hep heq)
    hx (C.QaS p q hpq x hxp hxq).1)
- have hnot : x ∉ Qd.crossingPoints (XM Kp Kq hm hadj hv hemb) := by
+ have hnot : x ∉ Qd.C0 (XM Kp Kq hm hadj hv hemb) := by
   rintro ⟨e,f,hef,hxe,hxf⟩
   exact hremoved e (XO _ e hxe)
  refine ⟨hfinite.subset hsub,Set.ncard_lt_ncard ⟨hsub,?_⟩ hfinite⟩
@@ -11644,11 +11644,11 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
- (E : Qe C) (v : Vertex → Plane) (hvinj : Function.Injective v)
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
+ (E : Qe C) (v : Vertex → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
@@ -11661,9 +11661,9 @@ theorem Qes
    (C.Qj (C.QC q)) (C.Qj (C.QD q)))
   (hemb : Xk (Q8 C P p q) id)
   (e f g : Edge) (hef : e ≠ f) (heg : e ≠ g) (hfg : f ≠ g) :
-  Qd.edgeInterior (XM Kp Kq hm hadj hv hemb) e ∩
-   Qd.edgeInterior (XM Kp Kq hm hadj hv hemb) f ∩
-   Qd.edgeInterior (XM Kp Kq hm hadj hv hemb) g = ∅ := by
+  Qd.E0 (XM Kp Kq hm hadj hv hemb) e ∩
+   Qd.E0 (XM Kp Kq hm hadj hv hemb) f ∩
+   Qd.E0 (XM Kp Kq hm hadj hv hemb) g = ∅ := by
  let B := E.QV v hvinj hv hdet
  let A := XM Kp Kq hm hadj hv hemb
  apply Set.eq_empty_iff_forall_notMem.mpr
@@ -11673,8 +11673,8 @@ theorem Qes
  have hthree (a b c : Edge) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
    (ha : x ∈ Set.range (B.edge a)) (hb : x ∈ Set.range (B.edge b))
    (hc : x ∈ Set.range (B.edge c)) : False := by
-  have hmem : x ∈ Qd.edgeInterior B.toContinuousDrawing a ∩ Qd.edgeInterior B.toContinuousDrawing b ∩
-    Qd.edgeInterior B.toContinuousDrawing c :=
+  have hmem : x ∈ Qd.E0 B.toX0 a ∩ Qd.E0 B.toX0 b ∩
+    Qd.E0 B.toX0 c :=
    ⟨⟨XL _ a x ha havoid,
     XL _ b x hb havoid⟩,XL _ c x hc havoid⟩
   rw [B.no_triples a b c hab hac hbc] at hmem
@@ -11695,7 +11695,7 @@ theorem Qes
   ·exact hthree p.1 a b (Ne.symm hap) (Ne.symm hbp) hab hp ha hb
   ·exact hthree q.1 a b (Ne.symm haq) (Ne.symm hbq) hab hq ha hb
  have hcases (a : Edge) (ha : x ∈ Set.range (A.edge a)) :=
-  B.toContinuousDrawing.QcW p.1 q.1 (Xw Kp Kq hm hadj)
+  B.toX0.QcW p.1 q.1 (Xw Kp Kq hm hadj)
    (Xx Kp Kq hm hadj) a x ha
  have hec := hcases e (XO A e hxe)
  have hfc := hcases f (XO A f hxf)
@@ -11739,11 +11739,11 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
- (E : Qe C) (v : Vertex → Plane) (hvinj : Function.Injective v)
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
+ (E : Qe C) (v : Vertex → P0) (hvinj : Function.Injective v)
  (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
  (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
   Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
@@ -11753,9 +11753,9 @@ def QcX
   (Kp : Qm C P p) (Kq : Qm C P q)
   (hpq : p ≠ q) (hm : C.Qn p=C.Qn q) (hadj : (graph.src p.1)=(graph.src q.1) ∨ (graph.dst p.1)=(graph.dst q.1))
   (hemb : Xk (Q8 C P p q) id)
-  (x : Plane) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
+  (x : P0) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
   Qc graph where
- toContinuousDrawing := XM Kp Kq hm hadj hv hemb
+ toX0 := XM Kp Kq hm hadj hv hemb
  crossings_finite := (E.QaV v hvinj hv hdet P Kp Kq hpq hm hadj hemb x hxp hxq).1
  no_triples := E.Qes v hvinj hv hdet P Kp Kq hpq hm hadj
   (C.WK p q hpq x hxp hxq) hemb
@@ -11763,9 +11763,9 @@ theorem QdI
   (Kp : Qm C P p) (Kq : Qm C P q)
   (hpq : p ≠ q) (hm : C.Qn p=C.Qn q) (hadj : (graph.src p.1)=(graph.src q.1) ∨ (graph.dst p.1)=(graph.dst q.1))
   (hemb : Xk (Q8 C P p q) id)
-  (x : Plane) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
+  (x : P0) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
   Qaq (E.QcX v hvinj hv hdet P Kp Kq hpq hm hadj hemb x hxp hxq) <
-   Qd.crossingCount (E.QV v hvinj hv hdet) := by
+   Qd.K0 (E.QV v hvinj hv hdet) := by
  rw [QcK]
  have h := (E.QaV v hvinj hv hdet P Kp Kq hpq hm hadj hemb x hxp hxq).2
  exact h.trans_eq (Set.ncard_eq_toFinset_card _ (E.QV v hvinj hv hdet).crossings_finite)
@@ -11774,19 +11774,19 @@ end
 end
 section
 noncomputable section
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qb.Qe
-variable  {D : Qd.AdmissibleDrawing graph} {C : Qa D.toQc}
+variable  {D : Qd.Y0 graph} {C : Qa D.toQc}
 theorem Qec [Fintype Vertex] [Fintype Edge] (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0)
   (p q : C.Qv) (hpq : p ≠ q) (hadj : (graph.src p.1)=(graph.src q.1) ∨ (graph.dst p.1)=(graph.dst q.1))
-  (x : Plane) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
-  ∃ A : Qd.AdmissibleDrawing graph, (∀ e, Xc (A.edge e)) ∧
-   Qd.crossingCount A < Qd.crossingCount (E.QV v hvinj hv hdet) := by
+  (x : P0) (hxp : x ∈ Set.range (C.Qy p)) (hxq : x ∈ Set.range (C.Qy q)) :
+  ∃ A : Qd.Y0 graph, (∀ e, Xc (A.edge e)) ∧
+   Qd.K0 A < Qd.K0 (E.QV v hvinj hv hdet) := by
  have hm := C.XC p q hxp hxq
  have hcross := C.WK p q hpq x hxp hxq
  obtain ⟨P,hmark,hport⟩ := E.Qeo v hvinj hv hdet
@@ -11825,21 +11825,21 @@ theorem Qb0 (t : unitInterval) :
   unitInterval.symm t ∈ Ioo (0 : unitInterval) 1 ↔ t ∈ Ioo (0 : unitInterval) 1 := by
  change (0 < 1-(t : ℝ) ∧ 1-(t : ℝ) < 1) ↔ (0 < (t : ℝ) ∧ (t : ℝ) < 1)
  constructor <;> rintro ⟨h0,h1⟩ <;> constructor <;> linarith
-namespace ContinuousDrawing
+namespace X0
 variable {G : Qz V E}
-def Qbx (D : ContinuousDrawing G) (reverse : E → Bool) (e : E) :
+def Qbx (D : X0 G) (reverse : E → Bool) (e : E) :
   Path (D.vertex ((G.reorient reverse).src e)) (D.vertex ((G.reorient reverse).dst e)) :=
  if h : reverse e = true then (D.edge e).symm.cast
   (by simp only [Qz.reorient,if_pos h]) (by simp only [Qz.reorient,if_pos h])
  else (D.edge e).cast
   (by simp only [Qz.reorient,if_neg h]) (by simp only [Qz.reorient,if_neg h])
-theorem Qae (D : ContinuousDrawing G) (reverse : E → Bool) (e : E)
+theorem Qae (D : X0 G) (reverse : E → Bool) (e : E)
   (t : unitInterval) : D.Qbx reverse e t =
    if reverse e = true then D.edge e (unitInterval.symm t) else D.edge e t := by
  unfold Qbx
  split <;> rfl
-def reorient (D : ContinuousDrawing G) (reverse : E → Bool) :
-  ContinuousDrawing (G.reorient reverse) where
+def reorient (D : X0 G) (reverse : E → Bool) :
+  X0 (G.reorient reverse) where
  vertex := D.vertex
  vertex_injective := D.vertex_injective
  edge := D.Qbx reverse
@@ -11858,8 +11858,8 @@ def reorient (D : ContinuousDrawing G) (reverse : E → Bool) :
    exact D.interior_avoids_vertices e _ ((Qb0 t).mpr ht) v
   ·rw [if_neg h]
    exact D.interior_avoids_vertices e t ht v
-theorem Qat (D : ContinuousDrawing G) (reverse : E → Bool) (e : E) :
-  edgeInterior (D.reorient reverse) e = edgeInterior D e := by
+theorem Qat (D : X0 G) (reverse : E → Bool) (e : E) :
+  E0 (D.reorient reverse) e = E0 D e := by
  ext x
  by_cases h : reverse e = true
  ·constructor
@@ -11880,33 +11880,33 @@ theorem Qat (D : ContinuousDrawing G) (reverse : E → Bool) (e : E) :
    refine ⟨t,ht,?_⟩
    change D.Qbx reverse e t = x
    simpa only [Qae,if_neg h] using hx
-theorem Qd5 (D : ContinuousDrawing G) (reverse : E → Bool) :
-  crossingPoints (D.reorient reverse) = crossingPoints D := by
+theorem Qd5 (D : X0 G) (reverse : E → Bool) :
+  C0 (D.reorient reverse) = C0 D := by
  ext x
- simp only [crossingPoints, mem_ofPred_eq, Qat]
-end ContinuousDrawing
-namespace AdmissibleDrawing
+ simp only [C0, mem_ofPred_eq, Qat]
+end X0
+namespace Y0
 variable {G : Qz V E}
-def reorient (D : AdmissibleDrawing G) (reverse : E → Bool) :
-  AdmissibleDrawing (G.reorient reverse) where
- toContinuousDrawing := D.toContinuousDrawing.reorient reverse
+def reorient (D : Y0 G) (reverse : E → Bool) :
+  Y0 (G.reorient reverse) where
+ toX0 := D.toX0.reorient reverse
  crossings_finite := by
-  rw [ContinuousDrawing.Qd5]
+  rw [X0.Qd5]
   exact D.crossings_finite
  crossings_proper e f hef x he hf := by
-  rw [ContinuousDrawing.Qat] at he hf
-  rw [ContinuousDrawing.Qat,ContinuousDrawing.Qat]
+  rw [X0.Qat] at he hf
+  rw [X0.Qat,X0.Qat]
   exact D.crossings_proper e f hef x he hf
  no_triples e f g hef heg hfg := by
-  simp only [ContinuousDrawing.Qat]
+  simp only [X0.Qat]
   exact D.no_triples e f g hef heg hfg
-theorem QgV (D : AdmissibleDrawing G) (reverse : E → Bool) :
-  crossingCount (D.reorient reverse) = crossingCount D := by
- unfold crossingCount
+theorem QgV (D : Y0 G) (reverse : E → Bool) :
+  K0 (D.reorient reverse) = K0 D := by
+ unfold K0
  congr 1
  ext x
- simp only [Set.Finite.mem_toFinset, reorient, ContinuousDrawing.Qd5]
-end AdmissibleDrawing
+ simp only [Set.Finite.mem_toFinset, reorient, X0.Qd5]
+end Y0
 end Qd
 end
 end
@@ -11928,21 +11928,21 @@ theorem Qz.QhA (G : Qz V E) (reverse : E → Bool) :
   by_cases h : reverse e = true <;> simp [Qz.reorient,h]
  ·funext e
   by_cases h : reverse e = true <;> simp [Qz.reorient,h]
-namespace AdmissibleDrawing
+namespace Y0
 variable {G H : Qz V E}
-def Qh2 (h : G = H) (D : AdmissibleDrawing G) : AdmissibleDrawing H := h ▸ D
-theorem QgI (h : G = H) (D : AdmissibleDrawing G) :
-  crossingCount (D.Qh2 h) = crossingCount D := by
+def Qh2 (h : G = H) (D : Y0 G) : Y0 H := h ▸ D
+theorem QgI (h : G = H) (D : Y0 G) :
+  K0 (D.Qh2 h) = K0 D := by
  cases h
  rfl
-theorem QhJ (D : AdmissibleDrawing G) (reverse : E → Bool)
-  (hmin : ∀ A : AdmissibleDrawing G, crossingCount D ≤ crossingCount A) :
-  ∀ A : AdmissibleDrawing (G.reorient reverse),
-   crossingCount (D.reorient reverse) ≤ crossingCount A := by
+theorem QhJ (D : Y0 G) (reverse : E → Bool)
+  (hmin : ∀ A : Y0 G, K0 D ≤ K0 A) :
+  ∀ A : Y0 (G.reorient reverse),
+   K0 (D.reorient reverse) ≤ K0 A := by
  intro A
  have h := hmin ((A.reorient reverse).Qh2 (G.QhA reverse))
  simpa only [QgI,QgV] using h
-end AdmissibleDrawing
+end Y0
 end Qd
 end
 end
@@ -11952,28 +11952,28 @@ open Set
 open scoped Classical
 namespace Qd
 variable {V E : Type} {G : Qz V E}
-def Zw (D : ContinuousDrawing G)
-  (P : ∀ e, Zarankiewicz.Qr (range (D.edge e))
+def Zw (D : X0 G)
+  (P : ∀ e, Y.Qr (range (D.edge e))
    (D.vertex (G.src e)) (D.vertex (G.dst e)))
-  (hP : ∀ e, Function.Injective (P e).path) : ContinuousDrawing G where
+  (hP : ∀ e, Function.Injective (P e).path) : X0 G where
  vertex := D.vertex
  vertex_injective := D.vertex_injective
  edge e := (P e).path
  edge_injective := hP
  interior_avoids_vertices e t ht v :=
-  Zarankiewicz.Wq D.vertex (G.src e) (G.dst e)
+  Y.Wq D.vertex (G.src e) (G.dst e)
    (P e).path (hP e) (by
     intro w hw
     obtain ⟨s, hs⟩ := (P e).QbU hw
     rcases Qb.Qbk D e s w hs with h | h
     ·exact Or.inl h.2
     ·exact Or.inr h.2) t ht v
-lemma Qbo (D : ContinuousDrawing G)
-  (P : ∀ e, Zarankiewicz.Qr (range (D.edge e))
+lemma Qbo (D : X0 G)
+  (P : ∀ e, Y.Qr (range (D.edge e))
    (D.vertex (G.src e)) (D.vertex (G.dst e)))
   (hP : ∀ e, Function.Injective (P e).path)
   (htrace : ∀ e, range (P e).path = range (D.edge e)) (e : E) :
-  edgeInterior (Zw D P hP) e = edgeInterior D e := by
+  E0 (Zw D P hP) e = E0 D e := by
  ext x
  constructor
  ·intro hx
@@ -11987,76 +11987,76 @@ lemma Qbo (D : ContinuousDrawing G)
    rw [htrace e]
    exact Qb.XO D e hx
   ·exact Qb.ZF D e x hx
-lemma Qce (D : ContinuousDrawing G)
-  (P : ∀ e, Zarankiewicz.Qr (range (D.edge e))
+lemma Qce (D : X0 G)
+  (P : ∀ e, Y.Qr (range (D.edge e))
    (D.vertex (G.src e)) (D.vertex (G.dst e)))
   (hP : ∀ e, Function.Injective (P e).path)
   (htrace : ∀ e, range (P e).path = range (D.edge e)) :
-  crossingPoints (Zw D P hP) = crossingPoints D := by
+  C0 (Zw D P hP) = C0 D := by
  ext x
- simp only [crossingPoints, Qbo D P hP htrace]
-def QeS (D : AdmissibleDrawing G)
-  (P : ∀ e, Zarankiewicz.Qr (range (D.edge e))
+ simp only [C0, Qbo D P hP htrace]
+def QeS (D : Y0 G)
+  (P : ∀ e, Y.Qr (range (D.edge e))
    (D.vertex (G.src e)) (D.vertex (G.dst e)))
   (hP : ∀ e, Function.Injective (P e).path)
-  (htrace : ∀ e, range (P e).path = range (D.edge e)) : AdmissibleDrawing G where
- toContinuousDrawing := Zw D.toContinuousDrawing P hP
+  (htrace : ∀ e, range (P e).path = range (D.edge e)) : Y0 G where
+ toX0 := Zw D.toX0 P hP
  crossings_finite := by
-  rw [Qce D.toContinuousDrawing P hP htrace]
+  rw [Qce D.toX0 P hP htrace]
   exact D.crossings_finite
  crossings_proper := by
   intro e f hef x he hf
-  simp only [Qbo D.toContinuousDrawing P hP htrace] at he hf ⊢
+  simp only [Qbo D.toX0 P hP htrace] at he hf ⊢
   exact D.crossings_proper e f hef x he hf
  no_triples := by
   intro e f g hef heg hfg
-  simp only [Qbo D.toContinuousDrawing P hP htrace]
+  simp only [Qbo D.toX0 P hP htrace]
   exact D.no_triples e f g hef heg hfg
-lemma Qhh (D : AdmissibleDrawing G)
-  (P : ∀ e, Zarankiewicz.Qr (range (D.edge e))
+lemma Qhh (D : Y0 G)
+  (P : ∀ e, Y.Qr (range (D.edge e))
    (D.vertex (G.src e)) (D.vertex (G.dst e)))
   (hP : ∀ e, Function.Injective (P e).path)
   (htrace : ∀ e, range (P e).path = range (D.edge e)) :
-  crossingCount (QeS D P hP htrace) = crossingCount D := by
- unfold crossingCount
+  K0 (QeS D P hP htrace) = K0 D := by
+ unfold K0
  congr 1
  ext x
  simp only [Set.Finite.mem_toFinset]
- change x ∈ crossingPoints (Zw D.toContinuousDrawing P hP) ↔ _
- rw [Qce D.toContinuousDrawing P hP htrace]
-lemma Qfe [Fintype V] (D : AdmissibleDrawing G)
-  (hpoly : ∀ e, Zarankiewicz.Xc (D.edge e))
+ change x ∈ C0 (Zw D.toX0 P hP) ↔ _
+ rw [Qce D.toX0 P hP htrace]
+lemma Qfe [Fintype V] (D : Y0 G)
+  (hpoly : ∀ e, Y.Xc (D.edge e))
   (hnoadj : Qb.Qcj D)
   (hstraight : Qb.Qau D) :
-  ∃ N : Qbi G, crossingCount N.toAdmissibleDrawing = crossingCount D := by
- have hp (e : E) : ∃ P : Zarankiewicz.Qr (range (D.edge e))
+  ∃ N : Qbi G, K0 N.toY0 = K0 D := by
+ have hp (e : E) : ∃ P : Y.Qr (range (D.edge e))
    (D.vertex (G.src e)) (D.vertex (G.dst e)),
    range P.path = range (D.edge e) ∧ Function.Injective P.path ∧ 0 < P.pieces ∧
-   ∀ Q : Zarankiewicz.Qr (range (D.edge e))
+   ∀ Q : Y.Qr (range (D.edge e))
     (D.vertex (G.src e)) (D.vertex (G.dst e)), P.pieces ≤ Q.pieces := by
   obtain ⟨P, ht, hi, hn, _, _, hm⟩ :=
-   Zarankiewicz.Qfi (D.edge e) (D.edge_injective e) (hpoly e)
+   Y.Qfi (D.edge e) (D.edge_injective e) (hpoly e)
   exact ⟨P, ht, hi, hn, hm⟩
  choose P htrace hinj hpos hmin using hp
  have hq (e : E) : ∃ Q : Qk (P e).path,
-   ∀ i, (P e).path (Q.knot i) ∉ crossingPoints D.toContinuousDrawing :=
-  Qf1 (P e) (hpos e) {x | x ∉ crossingPoints D.toContinuousDrawing}
+   ∀ i, (P e).path (Q.knot i) ∉ C0 D.toX0 :=
+  Qf1 (P e) (hpos e) {x | x ∉ C0 D.toX0}
    (Qb.Qfk D hstraight e (P e) (hmin e))
  choose Q hQ using hq
  let N : Qbi G := {
-  toAdmissibleDrawing := QeS D P hinj htrace
+  toY0 := QeS D P hinj htrace
   Qan := Q
   QhB := by
    intro e f hef hinc
-   change Disjoint (edgeInterior (Zw D.toContinuousDrawing P hinj) e)
-    (edgeInterior (Zw D.toContinuousDrawing P hinj) f)
-   simp only [Qbo D.toContinuousDrawing P hinj htrace]
+   change Disjoint (E0 (Zw D.toX0 P hinj) e)
+    (E0 (Zw D.toX0 P hinj) f)
+   simp only [Qbo D.toX0 P hinj htrace]
    exact Set.disjoint_iff_inter_eq_empty.mpr (hnoadj.eq_empty e f hef hinc)
   Qfp := by
    intro e i
    change (P e).path ((Q e).knot i) ∉
-    crossingPoints (Zw D.toContinuousDrawing P hinj)
-   rw [Qce D.toContinuousDrawing P hinj htrace]
+    C0 (Zw D.toX0 P hinj)
+   rw [Qce D.toX0 P hinj htrace]
    exact hQ e i }
  exact ⟨N, Qhh D P hinj htrace⟩
 end Qd
@@ -12065,13 +12065,13 @@ end
 section
 noncomputable section
 namespace Qb
-open Zarankiewicz
+open Y
 variable {Vertex Edge : Type} {graph : Qd.Qz Vertex Edge}
 namespace Qe
-variable {D : Qd.AdmissibleDrawing graph}
+variable {D : Qd.Y0 graph}
  {C : Qa D.toQc}
 theorem Qed (E : Qe C)
-  (v : Vertex → Plane) (hvinj : Function.Injective v)
+  (v : Vertex → P0) (hvinj : Function.Injective v)
   (hv : ∀ j, Qg (v j-D.vertex j) < C.radius^2)
   (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
    Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0) :
@@ -12103,24 +12103,24 @@ end
 section
 noncomputable section
 namespace Qb
-open Zarankiewicz
+open Y
 open scoped Classical
 variable {Vertex Edge : Type} [Fintype Vertex] [Fintype Edge]
  {graph : Qd.Qz Vertex Edge}
-theorem Qee (D : Qd.AdmissibleDrawing graph)
-  (hmin : ∀ A : Qd.AdmissibleDrawing graph,
-   Qd.crossingCount D ≤ Qd.crossingCount A)
+theorem Qee (D : Qd.Y0 graph)
+  (hmin : ∀ A : Qd.Y0 graph,
+   Qd.K0 D ≤ Qd.K0 A)
   (e f : Edge) (hef : e ≠ f)
   (hadj : graph.src e = graph.src f ∨ graph.dst e = graph.dst f) :
-  Qd.edgeInterior D.toContinuousDrawing e ∩
-   Qd.edgeInterior D.toContinuousDrawing f = ∅ := by
+  Qd.E0 D.toX0 e ∩
+   Qd.E0 D.toX0 f = ∅ := by
  apply Set.eq_empty_iff_forall_notMem.mpr
  rintro x ⟨hxe,hxf⟩
  obtain ⟨C⟩ := Qca D.toQc
  obtain ⟨E⟩ := QbS C
  obtain ⟨v,hvinj,hv,hne,hdet⟩ := C.Qa9
- have hcount : Qd.crossingCount (E.QV v hvinj hv hdet) =
-   Qd.crossingCount D :=
+ have hcount : Qd.K0 (E.QV v hvinj hv hdet) =
+   Qd.K0 D :=
   le_antisymm (E.QbT v hvinj hv hdet) (hmin _)
  obtain ⟨y,hye,hyf⟩ := E.QdY v hvinj hv hdet hcount e f hef x hxe hxf
  obtain ⟨p,q,hp,hq,hyp,hyq⟩ := E.XT v hv hdet e f hef y
@@ -12134,9 +12134,9 @@ theorem Qee (D : Qd.AdmissibleDrawing graph)
   v hvinj hv hdet p q hpq hadj' y hyp hyq
  rw [hcount] at hRcount
  exact (not_lt_of_ge (hmin R)) hRcount
-theorem Qhq (D : Qd.AdmissibleDrawing graph)
-  (hmin : ∀ A : Qd.AdmissibleDrawing graph,
-   Qd.crossingCount D ≤ Qd.crossingCount A) : Qcj D := by
+theorem Qhq (D : Qd.Y0 graph)
+  (hmin : ∀ A : Qd.Y0 graph,
+   Qd.K0 D ≤ Qd.K0 A) : Qcj D := by
  constructor
  intro e f hef hadj
  obtain ⟨i,he,hf⟩ : ∃ i, (graph.src e = i ∨ graph.dst e = i) ∧
@@ -12156,23 +12156,23 @@ theorem Qhq (D : Qd.AdmissibleDrawing graph)
  have h := Qee (D.reorient reverse)
   (D.QhJ reverse hmin) e f hef
   (Or.inl ((hsource e he).trans (hsource f hf).symm))
- simpa only [Qd.AdmissibleDrawing.reorient,
-  Qd.ContinuousDrawing.Qat] using h
-theorem Qgz (D : Qd.AdmissibleDrawing graph) :
-  ∃ (B : Qd.AdmissibleDrawing graph) (C : Qa B.toQc)
-   (E : Qe C) (v : Vertex → Plane) (hvinj : Function.Injective v)
+ simpa only [Qd.Y0.reorient,
+  Qd.X0.Qat] using h
+theorem Qgz (D : Qd.Y0 graph) :
+  ∃ (B : Qd.Y0 graph) (C : Qa B.toQc)
+   (E : Qe C) (v : Vertex → P0) (hvinj : Function.Injective v)
    (hv : ∀ j, Qg (v j-B.vertex j) < C.radius^2)
    (hdet : ∀ j (p q : C.Xg (C.QE j)), p ≠ q →
     Xf (C.Qj p.val-v j) (C.Qj q.val-v j) ≠ 0),
    Qcj (E.QV v hvinj hv hdet) ∧
-    Qd.crossingCount (E.QV v hvinj hv hdet) =
+    Qd.K0 (E.QV v hvinj hv hdet) =
      Qd.ordinaryCrossingNumber graph := by
  obtain ⟨B,hB⟩ := Qgj D
  obtain ⟨C⟩ := Qca B.toQc
  obtain ⟨E⟩ := QbS C
  obtain ⟨v,hvinj,hv,hne,hdet⟩ := C.Qa9
  let A := E.QV v hvinj hv hdet
- have hcount : Qd.crossingCount A = Qd.ordinaryCrossingNumber graph := by
+ have hcount : Qd.K0 A = Qd.ordinaryCrossingNumber graph := by
   apply le_antisymm
   ·exact (E.QbT v hvinj hv hdet).trans_eq hB
   ·exact Qa7 A
@@ -12180,9 +12180,9 @@ theorem Qgz (D : Qd.AdmissibleDrawing graph) :
  intro R
  rw [hcount]
  exact Qa7 R
-theorem Qdv (D : Qd.AdmissibleDrawing graph) :
-  ∃ A : Qd.AdmissibleDrawing graph,
-   Qd.crossingCount A = Qd.ordinaryCrossingNumber graph ∧
+theorem Qdv (D : Qd.Y0 graph) :
+  ∃ A : Qd.Y0 graph,
+   Qd.K0 A = Qd.ordinaryCrossingNumber graph ∧
    (∀ e, Xc (A.edge e)) ∧ Qcj A ∧ Qau A := by
  obtain ⟨B,C,E,v,hvinj,hv,hdet,hnorm,hcount⟩ := Qgz D
  exact ⟨E.QV v hvinj hv hdet,hcount,E.QaJ v,
@@ -12194,8 +12194,8 @@ section
 noncomputable section
 namespace Qd
 variable {V E : Type} [Fintype V] [Fintype E] (G : Qz V E)
-theorem Qd0 (D : AdmissibleDrawing G) :
-  ∃ N : Qbi G, crossingCount N.toAdmissibleDrawing ≤ crossingCount D := by
+theorem Qd0 (D : Y0 G) :
+  ∃ N : Qbi G, K0 N.toY0 ≤ K0 D := by
  obtain ⟨A, hcount, hpoly, hnoadj, hstraight⟩ :=
   Qb.Qdv D
  obtain ⟨N, hN⟩ := Qfe A hpoly hnoadj hstraight
@@ -12211,7 +12211,7 @@ end CertificateRealization
 
 namespace NormalizationLeaf
 open Qt Qt.Qd
-noncomputable def push {n} (D : OMA.S_arxiv_2009_03418.AdmissibleDrawing (OMA.S_arxiv_2009_03418.completeGraph n)) : Qd.AdmissibleDrawing (Qd.completeGraph n) where
+noncomputable def push {n} (D : OMA.S_arxiv_2009_03418.AdmissibleDrawing (OMA.S_arxiv_2009_03418.completeGraph n)) : Qd.Y0 (Qd.completeGraph n) where
  vertex := D.vertex
  vertex_injective := D.vertex_injective
  edge := D.edge
@@ -12220,7 +12220,7 @@ noncomputable def push {n} (D : OMA.S_arxiv_2009_03418.AdmissibleDrawing (OMA.S_
  crossings_finite := D.crossings_finite
  no_triples := D.no_triples
  crossings_proper e f h x he hf := ⟨(D.crossings_proper e f h x he hf).chart_exists⟩
-noncomputable def pull {n} (A : Qd.AdmissibleDrawing (Qd.completeGraph n)) : OMA.S_arxiv_2009_03418.AdmissibleDrawing (OMA.S_arxiv_2009_03418.completeGraph n) where
+noncomputable def pull {n} (A : Qd.Y0 (Qd.completeGraph n)) : OMA.S_arxiv_2009_03418.AdmissibleDrawing (OMA.S_arxiv_2009_03418.completeGraph n) where
  vertex := A.vertex
  vertex_injective := A.vertex_injective
  edge := A.edge
@@ -12234,7 +12234,7 @@ theorem leaf : OMA.R_arxiv_2009_03418_R1_H2_R2_H1_R1_H2_R1.H1 := by
  dsimp only
  intro D
  obtain ⟨N, hN⟩ := Qd0 _ (push D)
- refine ⟨pull N.toAdmissibleDrawing, ⟨fun e f hef hadj => N.QhB e f hef hadj, fun e => ?_⟩, hN⟩
+ refine ⟨pull N.toY0, ⟨fun e f hef hadj => N.QhB e f hef hadj, fun e => ?_⟩, hN⟩
  exact ⟨(N.Qan e).pieces, (N.Qan e).positive, (N.Qan e).knot, (N.Qan e).increasing,
   (N.Qan e).first, (N.Qan e).last, N.Qfp e, fun i t h₁ h₂ => (N.Qan e).affine i t h₁ h₂⟩
 end NormalizationLeaf

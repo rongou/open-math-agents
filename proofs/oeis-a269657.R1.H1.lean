@@ -61,11 +61,7 @@ theorem H1p : mk (fun n => (a n : ℤ)) * (1 - X) ^ 5 =
   simp only [mul_sub, mul_add, ← mul_assoc, map_sub, map_add, coeff_mul_X_pow', coeff_mul_C,
     coeff_mk]
   rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ 5 ≤ k by omega) with h|h|h|h|h|h
-  · subst h; simp only [coeff_C, a_int]; norm_num
-  · subst h; simp only [coeff_C, a_int]; norm_num
-  · subst h; simp only [coeff_C, a_int]; norm_num
-  · subst h; simp only [coeff_C, a_int]; norm_num
-  · subst h; simp only [coeff_C, a_int]; norm_num
+  all_goals try (subst h; simp only [coeff_C, a_int]; norm_num)
   · obtain ⟨m, rfl⟩ : ∃ m, k = m + 5 := ⟨k - 5, by omega⟩
     have e1 : m + 5 - 1 = m + 4 := by omega
     have e2 : m + 5 - 2 = m + 3 := by omega

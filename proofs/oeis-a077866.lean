@@ -14,25 +14,8 @@ theorem key {x y : ℕ} {T S : Finset ℕ} (hxy : x < y) (hT : T ⊆ Ioo y (x + 
     (hS : insert x (insert y (insert (x + y) T)) = S) :
     x ∈ S ∧ y ∈ S ∧ (∀ z ∈ S, x ≤ z) ∧ (∀ z ∈ S, z ≠ x → y ≤ z) := by
   subst hS
-  refine ⟨by simp, by simp, ?_, ?_⟩
-  · intro z hz
-    simp only [mem_insert] at hz
-    rcases hz with rfl | rfl | rfl | hz
-    · exact le_refl _
-    · omega
-    · omega
-    · have := hT hz
-      simp only [mem_Ioo] at this
-      omega
-  · intro z hz hzx
-    simp only [mem_insert] at hz
-    rcases hz with rfl | rfl | rfl | hz
-    · exact absurd rfl hzx
-    · exact le_refl _
-    · omega
-    · have := hT hz
-      simp only [mem_Ioo] at this
-      omega
+  have := fun z (hz : z ∈ T) => mem_Ioo.1 (hT hz)
+  refine ⟨by simp, by simp, fun z hz => ?_, fun z hz hzx => ?_⟩ <;> simp only [mem_insert] at hz <;> grind
 
 theorem b_eq_card (n : ℕ) : OMA.S_oeis_a077866.b n = (G n).card := by
   unfold OMA.S_oeis_a077866.b
@@ -70,31 +53,11 @@ theorem b_eq_card (n : ℕ) : OMA.S_oeis_a077866.b n = (G n).card := by
             · exact Or.inr (Or.inr (Or.inl h6))
             · exact Or.inr (Or.inr (Or.inr ⟨hz, h5, h6⟩))
   · rintro ⟨x, ⟨hx1, hxn⟩, y, ⟨hxy, hyn⟩, T, hT, hS⟩
-    refine ⟨?_, ?_⟩
-    · subst hS
-      intro z hz
-      simp only [mem_insert] at hz
-      simp only [mem_Icc]
-      rcases hz with rfl | rfl | rfl | hz
-      · omega
-      · omega
-      · omega
-      · have := hT hz
-        simp only [mem_Ioo] at this
-        omega
-    · obtain ⟨h1, h2, h3, h4⟩ := key hxy hT hS
-      refine ⟨x, y, x + y, h1, h2, ?_, hxy, h3, h4, ?_, rfl⟩
-      · rw [← hS]; simp
-      · subst hS
-        intro z hz
-        simp only [mem_insert] at hz
-        rcases hz with rfl | rfl | rfl | hz
-        · omega
-        · omega
-        · exact le_refl _
-        · have := hT hz
-          simp only [mem_Ioo] at this
-          omega
+    have := fun z (hz : z ∈ T) => mem_Ioo.1 (hT hz)
+    obtain ⟨h1, h2, h3, h4⟩ := key hxy hT hS
+    subst hS
+    refine ⟨fun z hz => ?_, x, y, x + y, h1, h2, by simp, hxy, h3, h4, fun z hz => ?_, rfl⟩ <;>
+      simp only [mem_insert, mem_Icc] at hz ⊢ <;> grind
 
 theorem card_G (n : ℕ) :
     (G n).card = ∑ x ∈ Icc 1 n, ∑ _y ∈ Ioc x (n - x), 2 ^ (x - 1) := by
@@ -109,30 +72,12 @@ theorem card_G (n : ℕ) :
       · intro T1 hT1 T2 hT2 heq
         simp only [coe_powerset, Set.mem_preimage, Set.mem_powerset_iff, coe_subset] at hT1 hT2
         simp only at heq
+        have a1 := fun z (hz : z ∈ T1) => mem_Ioo.1 (hT1 hz)
+        have a2 := fun z (hz : z ∈ T2) => mem_Ioo.1 (hT2 hz)
         ext z
-        constructor
-        · intro hz
-          have hz' := hT1 hz
-          simp only [mem_Ioo] at hz'
-          have : z ∈ insert x (insert y (insert (x + y) T2)) := by
-            rw [← heq]; simp [hz]
-          simp only [mem_insert] at this
-          rcases this with h | h | h | h
-          · omega
-          · omega
-          · omega
-          · exact h
-        · intro hz
-          have hz' := hT2 hz
-          simp only [mem_Ioo] at hz'
-          have : z ∈ insert x (insert y (insert (x + y) T1)) := by
-            rw [heq]; simp [hz]
-          simp only [mem_insert] at this
-          rcases this with h | h | h | h
-          · omega
-          · omega
-          · omega
-          · exact h
+        have := Finset.ext_iff.1 heq z
+        simp only [mem_insert] at this
+        grind
     · intro y1 hy1 y2 hy2 hne
       simp only [coe_Ioc, Set.mem_Ioc] at hy1 hy2
       rw [Function.onFun, disjoint_left]

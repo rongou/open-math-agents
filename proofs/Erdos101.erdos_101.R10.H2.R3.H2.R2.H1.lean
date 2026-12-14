@@ -12,7 +12,6 @@ private theorem cut :
       (∀ a ∈ A, (e a).1 ∈ V ∧ (e a).2 ∈ V ∧ x (e a).1 < x (e a).2) →
       ∃ t : ℝ, δ * (V.card : ℝ)^2 ≤
         (A.filter fun a => x (e a).1 < t ∧ t < x (e a).2).card := by
-  classical
   intro δ hδ
   let m : ℕ := Nat.ceil (8 / δ) + 1
   have hm_pos : 0 < m := Nat.succ_pos _
@@ -21,9 +20,9 @@ private theorem cut :
     have h2 : (Nat.ceil (8 / δ) : ℝ) ≤ (m : ℝ) := by
       dsimp only [m]; push_cast; linarith
     exact h1.trans h2
-  have hm_real_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm_pos
+  have hm_real_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.2 hm_pos
   have h8_le : (8 : ℝ) ≤ δ * (m : ℝ) := by
-    have h := (div_le_iff₀ hδ).mp hm_ge
+    have h := (div_le_iff₀ hδ).1 hm_ge
     linarith
   let ε : ℝ := δ / (2 * (2 : ℝ) ^ m)
   have hε_pos : 0 < ε := by dsimp only [ε]; positivity
@@ -31,30 +30,30 @@ private theorem cut :
   intro P B V u A e hN hu hdense he hEnds
   set n : ℕ := V.card with hn_def
   have hn_pos : 0 < n := by omega
-  have hn_real_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn_pos
+  have hn_real_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.2 hn_pos
   let rk : P → ℕ := fun p => (V.filter (fun q => u q < u p)).card
   have hrk_lt : ∀ p ∈ V, rk p < n := by
     intro p hp
     dsimp only [rk]
     rw [hn_def]
-    refine Finset.card_lt_card ?_
-    rw [Finset.ssubset_iff_subset_ne]
-    refine ⟨Finset.filter_subset _ V, ?_⟩
+    refine card_lt_card ?_
+    rw [ssubset_iff_subset_ne]
+    refine ⟨filter_subset _ V, ?_⟩
     intro heq
     have : p ∈ V.filter (fun q => u q < u p) := by rw [heq]; exact hp
-    exact lt_irrefl (u p) (Finset.mem_filter.mp this).2
+    exact lt_irrefl (u p) (mem_filter.1 this).2
   have hrk_mono : ∀ p ∈ V, ∀ q ∈ V, u p < u q → rk p < rk q := by
     intro p hp q hq hpq
     dsimp only [rk]
-    refine Finset.card_lt_card ?_
-    rw [Finset.ssubset_iff_subset_ne]
+    refine card_lt_card ?_
+    rw [ssubset_iff_subset_ne]
     refine ⟨fun x hx => ?_, ?_⟩
-    · have hxf := Finset.mem_filter.mp hx
-      exact Finset.mem_filter.mpr ⟨hxf.1, hxf.2.trans hpq⟩
+    · have hxf := mem_filter.1 hx
+      exact mem_filter.2 ⟨hxf.1, hxf.2.trans hpq⟩
     · intro heq
-      have hpmem : p ∈ V.filter (fun x => u x < u q) := Finset.mem_filter.mpr ⟨hp, hpq⟩
+      have hpmem : p ∈ V.filter (fun x => u x < u q) := mem_filter.2 ⟨hp, hpq⟩
       rw [← heq] at hpmem
-      exact lt_irrefl (u p) (Finset.mem_filter.mp hpmem).2
+      exact lt_irrefl (u p) (mem_filter.1 hpmem).2
   have hrk_lt_iff : ∀ p ∈ V, ∀ q ∈ V, rk p < rk q ↔ u p < u q := by
     intro p hp q hq
     refine ⟨fun hlt => ?_, hrk_mono p hp q hq⟩
@@ -74,7 +73,7 @@ private theorem cut :
     · exact absurd heq (ne_of_gt (hrk_mono q hq p hp h))
   let blk : P → Fin m := fun p =>
     if hp : p ∈ V then
-      ⟨(rk p * m) / n, (Nat.div_lt_iff_lt_mul hn_pos).mpr
+      ⟨(rk p * m) / n, (Nat.div_lt_iff_lt_mul hn_pos).2
         (by rw [Nat.mul_comm m n]; exact Nat.mul_lt_mul_of_pos_right (hrk_lt p hp) hm_pos)⟩
     else ⟨0, hm_pos⟩
   have hblk_val : ∀ p ∈ V, (blk p).val = (rk p * m) / n := by
@@ -96,18 +95,18 @@ private theorem cut :
     by_cases hne : (blkSet r).Nonempty
     · have himg_ne : ((blkSet r).image rk).Nonempty := hne.image rk
       let k0 : ℕ := ((blkSet r).image rk).min' himg_ne
-      have hk0_mem : k0 ∈ (blkSet r).image rk := Finset.min'_mem _ himg_ne
-      obtain ⟨p0, hp0, hrk0⟩ := Finset.mem_image.mp hk0_mem
-      have hp0V : p0 ∈ V := (Finset.mem_filter.mp hp0).1
+      have hk0_mem : k0 ∈ (blkSet r).image rk := min'_mem _ himg_ne
+      obtain ⟨p0, hp0, hrk0⟩ := mem_image.1 hk0_mem
+      have hp0V : p0 ∈ V := (mem_filter.1 hp0).1
       have hp0b : (rk p0 * m) / n = r.val := by
-        rw [← hblk_val p0 hp0V, (Finset.mem_filter.mp hp0).2]
+        rw [← hblk_val p0 hp0V, (mem_filter.1 hp0).2]
       have hsub : (blkSet r).image rk ⊆ Finset.Icc k0 (k0 + n / m) := by
         intro k hk
-        obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hk
-        have hpV : p ∈ V := (Finset.mem_filter.mp hp).1
+        obtain ⟨p, hp, rfl⟩ := mem_image.1 hk
+        have hpV : p ∈ V := (mem_filter.1 hp).1
         have hpb : (rk p * m) / n = r.val := by
-          rw [← hblk_val p hpV, (Finset.mem_filter.mp hp).2]
-        have hle : k0 ≤ rk p := Finset.min'_le _ _ hk
+          rw [← hblk_val p hpV, (mem_filter.1 hp).2]
+        have hle : k0 ≤ rk p := min'_le _ _ hk
         have hlo : r.val * n ≤ k0 * m := by
           rw [← hrk0]
           have := Nat.div_mul_le_self (rk p0 * m) n
@@ -132,32 +131,32 @@ private theorem cut :
               linarith
             omega
           omega
-        exact Finset.mem_Icc.mpr ⟨hle, by omega⟩
+        exact mem_Icc.2 ⟨hle, by omega⟩
       have hinj_r : Set.InjOn rk (blkSet r : Set P) :=
-        hrk_inj.mono (Finset.coe_subset.mpr (Finset.filter_subset _ V))
+        hrk_inj.mono (coe_subset.2 (filter_subset _ V))
       calc
-        (blkSet r).card = ((blkSet r).image rk).card := (Finset.card_image_of_injOn hinj_r).symm
-        _ ≤ (Finset.Icc k0 (k0 + n / m)).card := Finset.card_le_card hsub
+        (blkSet r).card = ((blkSet r).image rk).card := (card_image_of_injOn hinj_r).symm
+        _ ≤ (Finset.Icc k0 (k0 + n / m)).card := card_le_card hsub
         _ = n / m + 1 := by rw [Nat.card_Icc, Nat.add_assoc]; exact Nat.add_sub_cancel_left k0 (n / m + 1)
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty]
+    · rw [not_nonempty_iff_eq_empty.1 hne, card_empty]
       exact Nat.zero_le _
   let pairs : Finset (P × P) := (V ×ˢ V).filter (fun z => z.1 ≠ z.2 ∧ blk z.1 = blk z.2)
   have hpairs_le : pairs.card ≤ m * (n / m + 1) ^ 2 := by
-    have hsub : pairs ⊆ Finset.univ.biUnion (fun r : Fin m => blkSet r ×ˢ blkSet r) := by
+    have hsub : pairs ⊆ univ.biUnion (fun r : Fin m => blkSet r ×ˢ blkSet r) := by
       intro z hz
-      have hzf := Finset.mem_filter.mp hz
-      have hzp := Finset.mem_product.mp hzf.1
-      refine Finset.mem_biUnion.mpr ⟨blk z.1, Finset.mem_univ _, Finset.mem_product.mpr ⟨?_, ?_⟩⟩
-      · exact Finset.mem_filter.mpr ⟨hzp.1, rfl⟩
-      · exact Finset.mem_filter.mpr ⟨hzp.2, hzf.2.2.symm⟩
+      have hzf := mem_filter.1 hz
+      have hzp := mem_product.1 hzf.1
+      refine mem_biUnion.2 ⟨blk z.1, mem_univ _, mem_product.2 ⟨?_, ?_⟩⟩
+      · exact mem_filter.2 ⟨hzp.1, rfl⟩
+      · exact mem_filter.2 ⟨hzp.2, hzf.2.2.symm⟩
     calc
-      pairs.card ≤ (Finset.univ.biUnion (fun r : Fin m => blkSet r ×ˢ blkSet r)).card :=
-        Finset.card_le_card hsub
-      _ ≤ ∑ r : Fin m, (blkSet r ×ˢ blkSet r).card := Finset.card_biUnion_le
+      pairs.card ≤ (univ.biUnion (fun r : Fin m => blkSet r ×ˢ blkSet r)).card :=
+        card_le_card hsub
+      _ ≤ ∑ r : Fin m, (blkSet r ×ˢ blkSet r).card := card_biUnion_le
       _ = ∑ r : Fin m, (blkSet r).card * (blkSet r).card := by
-        refine Finset.sum_congr rfl fun r _ => Finset.card_product _ _
+        refine sum_congr rfl fun r _ => card_product _ _
       _ ≤ ∑ _r : Fin m, (n / m + 1) ^ 2 := by
-        refine Finset.sum_le_sum fun r _ => ?_
+        refine sum_le_sum fun r _ => ?_
         rw [sq]
         exact Nat.mul_le_mul (hblk_card r) (hblk_card r)
       _ = m * (n / m + 1) ^ 2 := by simp
@@ -165,12 +164,12 @@ private theorem cut :
   let good := A.filter fun a => blk (e a).1 ≠ blk (e a).2
   let bad := A.filter fun a => ¬ blk (e a).1 ≠ blk (e a).2
   have hbad_le_pairs : bad.card ≤ pairs.card := by
-    apply Finset.card_le_card_of_injOn e
+    apply card_le_card_of_injOn e
     · intro a ha
-      obtain ⟨ha,hb⟩ := Finset.mem_filter.mp ha
+      obtain ⟨ha,hb⟩ := mem_filter.1 ha
       obtain ⟨h1,h2,h3⟩ := hEnds a ha
-      exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨h1,h2⟩,fun h => h3.ne (congrArg u h),not_not.mp hb⟩
-    · exact he.mono (Finset.coe_subset.mpr (Finset.filter_subset ..))
+      exact mem_filter.2 ⟨mem_product.2 ⟨h1,h2⟩,fun h => h3.ne (congrArg u h),not_not.1 hb⟩
+    · exact he.mono (coe_subset.2 (filter_subset ..))
   have hbad_real : (bad.card : ℝ) ≤ (δ / 2) * (n : ℝ) ^ 2 := by
     have h1 : (bad.card : ℝ) ≤ (m : ℝ) * ((n / m : ℕ) + 1 : ℝ) ^ 2 := by
       have hnat : bad.card ≤ m * (n / m + 1) ^ 2 := hbad_le_pairs.trans hpairs_le
@@ -206,34 +205,34 @@ private theorem cut :
       nlinarith
     exact h1.trans (h2.trans h3)
   have hgood_real : (δ / 2) * (n : ℝ) ^ 2 ≤ (good.card : ℝ) := by
-    have hsplit : good.card + bad.card = A.card := Finset.card_filter_add_card_filter_not _
+    have hsplit : good.card + bad.card = A.card := card_filter_add_card_filter_not _
     have hsplitR : (good.card : ℝ) + (bad.card : ℝ) = (A.card : ℝ) := by exact_mod_cast hsplit
     linarith
-  have hex_S : ∃ S ∈ (Finset.univ : Finset (Fin m)).powerset,
+  have hex_S : ∃ S ∈ (univ : Finset (Fin m)).powerset,
       ε * (n : ℝ) ^ 2 ≤ ((good.filter (fun L => φ L = S)).card : ℝ) := by
     by_contra hall
     push Not at hall
-    have hsum_eq : ∑ S ∈ (Finset.univ : Finset (Fin m)).powerset,
+    have hsum_eq : ∑ S ∈ (univ : Finset (Fin m)).powerset,
         (good.filter (fun L => φ L = S)).card = good.card :=
-      Finset.sum_card_fiberwise_eq_card_filter _ _ _ |>.trans (by
-        rw [Finset.filter_true_of_mem]
+      sum_card_fiberwise_eq_card_filter _ _ _ |>.trans (by
+        rw [filter_true_of_mem]
         intro L _
-        exact Finset.mem_powerset.mpr (Finset.subset_univ _))
-    have hsumR : ∑ S ∈ (Finset.univ : Finset (Fin m)).powerset,
+        exact mem_powerset.2 (subset_univ _))
+    have hsumR : ∑ S ∈ (univ : Finset (Fin m)).powerset,
         ((good.filter (fun L => φ L = S)).card : ℝ) = (good.card : ℝ) := by
       exact_mod_cast hsum_eq
-    have hneP : ((Finset.univ : Finset (Fin m)).powerset).Nonempty :=
-      ⟨∅, Finset.mem_powerset.mpr (Finset.empty_subset _)⟩
-    have hlt : ∑ S ∈ (Finset.univ : Finset (Fin m)).powerset,
+    have hneP : ((univ : Finset (Fin m)).powerset).Nonempty :=
+      ⟨∅, mem_powerset.2 (empty_subset _)⟩
+    have hlt : ∑ S ∈ (univ : Finset (Fin m)).powerset,
         ((good.filter (fun L => φ L = S)).card : ℝ) <
-        ∑ _S ∈ (Finset.univ : Finset (Fin m)).powerset, ε * (n : ℝ) ^ 2 :=
-      Finset.sum_lt_sum_of_nonempty hneP hall
-    have hcardP : ((Finset.univ : Finset (Fin m)).powerset.card : ℝ) = (2 : ℝ) ^ m := by
-      rw [Finset.card_powerset, Finset.card_univ, Fintype.card_fin]
+        ∑ _S ∈ (univ : Finset (Fin m)).powerset, ε * (n : ℝ) ^ 2 :=
+      sum_lt_sum_of_nonempty hneP hall
+    have hcardP : ((univ : Finset (Fin m)).powerset.card : ℝ) = (2 : ℝ) ^ m := by
+      rw [card_powerset, card_univ, Fintype.card_fin]
       push_cast; rfl
-    have hrhs : ∑ _S ∈ (Finset.univ : Finset (Fin m)).powerset, ε * (n : ℝ) ^ 2 =
+    have hrhs : ∑ _S ∈ (univ : Finset (Fin m)).powerset, ε * (n : ℝ) ^ 2 =
         (δ / 2) * (n : ℝ) ^ 2 := by
-      rw [Finset.sum_const, nsmul_eq_mul, hcardP]
+      rw [sum_const, nsmul_eq_mul, hcardP]
       dsimp only [ε]
       have h2m : (2 : ℝ) ^ m ≠ 0 := by positivity
       field_simp [h2m]
@@ -243,17 +242,17 @@ private theorem cut :
     have hposR : (0 : ℝ) < ((good.filter (fun L => φ L = S)).card : ℝ) :=
       lt_of_lt_of_le (by positivity) hS_card_ge
     exact_mod_cast hposR
-  obtain ⟨L0, hL0⟩ := Finset.card_pos.mp hfib_pos
-  have hL0f := Finset.mem_filter.mp hL0
+  obtain ⟨L0, hL0⟩ := card_pos.1 hfib_pos
+  have hL0f := mem_filter.1 hL0
   have hS_card : S.card = 2 := by
     rw [← hL0f.2]
-    exact Finset.card_pair_eq_two_iff.mpr (Finset.mem_filter.mp hL0f.1).2
+    exact card_pair_eq_two_iff.2 (mem_filter.1 hL0f.1).2
   let r : Fin 2 ↪o Fin m := S.orderEmbOfFin hS_card
   have hr (i : Fin 2) := S.orderEmbOfFin_mem hS_card i
   have edge (a : B) (ha : a ∈ good.filter (fun L => φ L = S)) :
       blk (e a).1 = r 0 ∧ blk (e a).2 = r 1 := by
-    obtain ⟨hg,hφ⟩ := Finset.mem_filter.mp ha
-    obtain ⟨hA,hne⟩ := Finset.mem_filter.mp hg
+    obtain ⟨hg,hφ⟩ := mem_filter.1 ha
+    obtain ⟨hA,hne⟩ := mem_filter.1 hg
     obtain ⟨h1,h2,h3⟩ := hEnds a hA
     have hlt : blk (e a).1 < blk (e a).2 := lt_of_not_ge fun hh =>
       h3.asymm (hblk_lt_u _ h2 _ h1 (lt_of_le_of_ne hh (Ne.symm hne)))
@@ -268,23 +267,23 @@ private theorem cut :
     · exact (rlt.ne (h.trans k.symm)).elim
   let X := (blkSet (r 0)).image u
   let Y := (blkSet (r 1)).image u
-  have ends := hEnds L0 (Finset.mem_filter.mp hL0f.1).1
-  have nzX : X.Nonempty := ⟨_,Finset.mem_image_of_mem u (Finset.mem_filter.mpr ⟨ends.1,(edge L0 hL0).1⟩)⟩
-  have nzY : Y.Nonempty := ⟨_,Finset.mem_image_of_mem u (Finset.mem_filter.mpr ⟨ends.2.1,(edge L0 hL0).2⟩)⟩
+  have ends := hEnds L0 (mem_filter.1 hL0f.1).1
+  have nzX : X.Nonempty := ⟨_,mem_image_of_mem u (mem_filter.2 ⟨ends.1,(edge L0 hL0).1⟩)⟩
+  have nzY : Y.Nonempty := ⟨_,mem_image_of_mem u (mem_filter.2 ⟨ends.2.1,(edge L0 hL0).2⟩)⟩
   have gap : X.max' nzX < Y.min' nzY := by
-    obtain ⟨p,hp,hp'⟩ := Finset.mem_image.mp (X.max'_mem nzX)
-    obtain ⟨q,hq,hq'⟩ := Finset.mem_image.mp (Y.min'_mem nzY)
+    obtain ⟨p,hp,hp'⟩ := mem_image.1 (X.max'_mem nzX)
+    obtain ⟨q,hq,hq'⟩ := mem_image.1 (Y.min'_mem nzY)
     rw [← hp',← hq']
-    apply hblk_lt_u _ (Finset.mem_filter.mp hp).1 _ (Finset.mem_filter.mp hq).1
-    rw [(Finset.mem_filter.mp hp).2,(Finset.mem_filter.mp hq).2]
+    apply hblk_lt_u _ (mem_filter.1 hp).1 _ (mem_filter.1 hq).1
+    rw [(mem_filter.1 hp).2,(mem_filter.1 hq).2]
     exact r.strictMono (by decide)
   refine ⟨(X.max' nzX + Y.min' nzY)/2,hS_card_ge.trans ?_⟩
-  exact_mod_cast Finset.card_le_card (show good.filter (fun L => φ L = S) ⊆ A.filter _ from by
+  exact_mod_cast card_le_card (show good.filter (fun L => φ L = S) ⊆ A.filter _ from by
     intro a ha
-    have hA := (Finset.mem_filter.mp (Finset.mem_filter.mp ha).1).1
-    have h1 := X.le_max' (u (e a).1) (Finset.mem_image_of_mem u (Finset.mem_filter.mpr ⟨(hEnds a hA).1,(edge a ha).1⟩))
-    have h2 := Y.min'_le (u (e a).2) (Finset.mem_image_of_mem u (Finset.mem_filter.mpr ⟨(hEnds a hA).2.1,(edge a ha).2⟩))
-    exact Finset.mem_filter.mpr ⟨hA,by linarith,by linarith⟩)
+    have hA := (mem_filter.1 (mem_filter.1 ha).1).1
+    have h1 := X.le_max' (u (e a).1) (mem_image_of_mem u (mem_filter.2 ⟨(hEnds a hA).1,(edge a ha).1⟩))
+    have h2 := Y.min'_le (u (e a).2) (mem_image_of_mem u (mem_filter.2 ⟨(hEnds a hA).2.1,(edge a ha).2⟩))
+    exact mem_filter.2 ⟨hA,by linarith,by linarith⟩)
 
 private theorem cutFamily :
   ∀ c : ℝ, 0 < c → ∃ d : ℝ, 0 < d ∧ ∃ M : ℕ,
@@ -294,13 +293,12 @@ private theorem cutFamily :
       Set.InjOn (fun q => (a q, b q)) (T : Set β) →
       ∃ u : ℝ, ∃ R ⊆ T, d * (V.card : ℝ)^2 ≤ R.card ∧
         ∀ q ∈ R, x (a q) < u ∧ u < x (b q) := by
-  classical
   intro c hc
   obtain ⟨d, hd, M, sweep⟩ := cut c hc
   refine ⟨d, hd, M, ?_⟩
   intro α β V T x a b hN hx hdense hmem hinj
   obtain ⟨u, hu⟩ := sweep α β V x T (fun q => (a q, b q)) hN hx hdense hinj hmem
-  exact ⟨u, _, Finset.filter_subset _ _, hu, fun q hq => (Finset.mem_filter.mp hq).2⟩
+  exact ⟨u, _, filter_subset _ _, hu, fun q hq => (mem_filter.1 hq).2⟩
 
 private theorem extract :
 ∀ η : ℝ, 0 < η → ∃ δ : ℝ, 0 < δ ∧ ∃ M : ℕ,
@@ -313,7 +311,6 @@ private theorem extract :
       ∃ (D : Finset β) (cut : Fin 3 → ℝ), D ⊆ C ∧ δ * (U.card : ℝ) ^ 2 ≤ D.card ∧
         StrictMono cut ∧ ∀ n ∈ D, ∀ i : Fin 3,
           (U.filter (fun u => I n u ∧ h u < cut i)).card = i.val + 1 := by
-  classical
   intro η hη
   obtain ⟨a, ha, M, first⟩ := cutFamily η hη
   obtain ⟨b, hb, N, second⟩ := cutFamily a ha
@@ -324,7 +321,7 @@ private theorem extract :
   let X (n : β) := (S n).image h
   have cardX (n : β) (hn : n ∈ C) : (X n).card = 4 := by
     unfold X
-    rw [Finset.card_image_of_injOn (hi.mono (by exact_mod_cast (Finset.filter_subset (I n) U)))]
+    rw [card_image_of_injOn (hi.mono (by exact_mod_cast (filter_subset (I n) U)))]
     exact hfour n hn
   let y (n : β) (i : Fin 4) : ℝ :=
     if hn : n ∈ C then (X n).orderEmbOfFin (cardX n hn) i else 0
@@ -333,17 +330,17 @@ private theorem extract :
   have monoY {n : β} (hn : n ∈ C) : StrictMono (y n) := by
     simpa only [y, dif_pos hn] using ((X n).orderEmbOfFin (cardX n hn)).strictMono
   have hit {n : β} {u : α} (hu : u ∈ U) (hx : h u ∈ X n) : I n u := by
-    obtain ⟨v, hv, eq⟩ := Finset.mem_image.mp hx
-    obtain ⟨hv, hv'⟩ := Finset.mem_filter.mp hv
+    obtain ⟨v, hv, eq⟩ := mem_image.1 hx
+    obtain ⟨hv, hv'⟩ := mem_filter.1 hv
     exact hi hv hu eq ▸ hv'
   have pairs (D : Finset β) (sub : D ⊆ C) (i j : Fin 4) (hij : i < j) :
       Set.InjOn (fun n => (y n i, y n j)) (D : Set β) := by
     intro n hn m hm eq
     obtain ⟨ei, ej⟩ := Prod.mk.inj eq
-    obtain ⟨u, hu, eu⟩ := Finset.mem_image.mp (ym (sub hn) i)
-    obtain ⟨v, hv, ev⟩ := Finset.mem_image.mp (ym (sub hn) j)
-    obtain ⟨hu, hnu⟩ := Finset.mem_filter.mp hu
-    obtain ⟨hv, hnv⟩ := Finset.mem_filter.mp hv
+    obtain ⟨u, hu, eu⟩ := mem_image.1 (ym (sub hn) i)
+    obtain ⟨v, hv, ev⟩ := mem_image.1 (ym (sub hn) j)
+    obtain ⟨hu, hnu⟩ := mem_filter.1 hu
+    obtain ⟨hv, hnv⟩ := mem_filter.1 hv
     apply hlin n (sub hn) m (sub hm) u hu v hv _ hnu hnv
     · exact hit hu (by rw [eu, ei]; exact ym (sub hm) i)
     · exact hit hv (by rw [ev, ej]; exact ym (sub hm) j)
@@ -352,9 +349,9 @@ private theorem extract :
   have endpoints (D : Finset β) (sub : D ⊆ C) (i j : Fin 4) (hij : i < j) :
       ∀ n ∈ D, y n i ∈ U.image h ∧ y n j ∈ U.image h ∧ id (y n i) < id (y n j) := by
     intro n hn
-    have incl : X n ⊆ U.image h := Finset.image_subset_image (Finset.filter_subset _ _)
+    have incl : X n ⊆ U.image h := image_subset_image (filter_subset _ _)
     exact ⟨incl (ym (sub hn) i), incl (ym (sub hn) j), monoY (sub hn) hij⟩
-  have hu : (U.image h).card = U.card := Finset.card_image_of_injOn hi
+  have hu : (U.image h).card = U.card := card_image_of_injOn hi
   obtain ⟨t,D,sD,dD,x0⟩ := first ℝ β (U.image h) C id (fun n => y n 0) (fun n => y n 1)
     (by rw [hu]; omega) (fun _ _ _ _ e => e) (by rwa [hu])
     (endpoints _ (fun _ e => e) 0 1 (by decide)) (pairs _ (fun _ e => e) 0 1 (by decide))
@@ -368,7 +365,7 @@ private theorem extract :
   have subsetG := sG.trans (sF.trans sD)
   have posU : 0 < U.card := by omega
   have posG : 0 < (G.card : ℝ) := lt_of_lt_of_le (by positivity) dG
-  obtain ⟨q,hq⟩ := Finset.card_pos.mp (show 0 < G.card by exact_mod_cast posG)
+  obtain ⟨q,hq⟩ := card_pos.1 (show 0 < G.card by exact_mod_cast posG)
   let cut : Fin 3 → ℝ := ![t,v,w]
   have sep {n : β} (hn : n ∈ G) (i : Fin 3) :
       y n i.castSucc < cut i ∧ cut i < y n i.succ := by
@@ -377,14 +374,14 @@ private theorem extract :
     · exact x1 n (sG hn)
     · exact x2 n hn
   refine ⟨G, cut, subsetG, dG, ?_, ?_⟩
-  · apply Fin.strictMono_iff_lt_succ.mpr
+  · apply Fin.strictMono_iff_lt_succ.2
     intro i
     fin_cases i
     · exact (sep hq 0).2.trans (sep hq 1).1
     · exact (sep hq 1).2.trans (sep hq 2).1
   intro n hn i
   have cn := subsetG hn
-  have enumerate : Finset.univ.image (y n) = X n := by
+  have enumerate : univ.image (y n) = X n := by
     simpa only [y, dif_pos cn] using (X n).image_orderEmbOfFin_univ (cardX n cn)
   have index (j : Fin 4) : y n j < cut i ↔ j ≤ i.castSucc := by
     constructor
@@ -400,16 +397,16 @@ private theorem extract :
   have img : (U.filter (fun u => I n u ∧ h u < cut i)).image h =
       (X n).filter (fun z => z < cut i) := by
     unfold X S
-    rw [Finset.filter_image]
-    simp only [Finset.filter_filter]
+    rw [filter_image]
+    simp only [filter_filter]
   calc
     _ = ((U.filter (fun u => I n u ∧ h u < cut i)).image h).card :=
-      (Finset.card_image_of_injOn (hi.mono (by exact_mod_cast Finset.filter_subset _ U))).symm
-    _ = ((Finset.univ.filter (fun j : Fin 4 => j ≤ i.castSucc)).image (y n)).card := by
-      rw [img, ← enumerate, Finset.filter_image]
+      (card_image_of_injOn (hi.mono (by exact_mod_cast filter_subset _ U))).symm
+    _ = ((univ.filter (fun j : Fin 4 => j ≤ i.castSucc)).image (y n)).card := by
+      rw [img, ← enumerate, filter_image]
       simp only [index]
-    _ = (Finset.univ.filter (fun j : Fin 4 => j ≤ i.castSucc)).card :=
-      Finset.card_image_of_injective _ (monoY cn).injective
+    _ = (univ.filter (fun j : Fin 4 => j ≤ i.castSucc)).card :=
+      card_image_of_injective _ (monoY cn).injective
     _ = i.val + 1 := by fin_cases i <;> decide
 
 private theorem project :
@@ -448,7 +445,7 @@ private theorem project :
     have e4 : (1 - u 2) * (1 - v 2) * ((2 - (1 - u 2)) * (1 - v 2) - (2 - (1 - v 2)) * (1 - u 2)) = 0 := by
       nlinarith [e3]
     have hpos : (1 - u 2) * (1 - v 2) ≠ 0 := (mul_pos hs hr).ne'
-    have e5 := (mul_eq_zero.mp e4).resolve_left hpos
+    have e5 := (mul_eq_zero.1 e4).resolve_left hpos
     have h2 : u 2 = v 2 := by linarith
     have hsr : 1 - v 2 = 1 - u 2 := by rw [h2]
     rw [hsr] at ha hb
@@ -461,8 +458,8 @@ private theorem project :
     · exact h2
   · exfalso
     apply ht
-    refine Finset.mem_image.mpr ⟨(u, v), Finset.mem_product.mpr ⟨hu, hv⟩, ?_⟩
-    have hb' : B u - B v ≠ 0 := sub_ne_zero.mpr hb
+    refine mem_image.2 ⟨(u, v), mem_product.2 ⟨hu, hv⟩, ?_⟩
+    have hb' : B u - B v ≠ 0 := sub_ne_zero.2 hb
     show (A v - A u) / (B u - B v) = t
     rw [div_eq_iff hb']
     linarith

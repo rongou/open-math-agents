@@ -1,12 +1,10 @@
 import OMAStatements.S_mo_300704
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_300704.main := by
   intro A _ x y
-  refine ⟨⟨fun h => ?_, fun h => ?_⟩, by simp, fun a b h => ?_⟩
-  · have h2 := congrArg Prod.snd h
-    simp only at h2
-    exact h2.symm
-  · subst h
+  refine ⟨?_, by simp, fun a b h => congrArg Prod.fst h⟩
+  constructor
+  · intro h
+    exact (congrArg Prod.snd h).symm
+  · rintro rfl
     simp
-  · exact congrArg Prod.fst h

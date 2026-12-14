@@ -10,7 +10,6 @@ The attributed building blocks are reproduced from the Left to Solve repository
 at 5c1b834, with the new verified cases incorporated below.
 -/
 
-
 /-
 Reduction `ReconstructionConjecture.reconstruction_conjecture.variants.tree.R1` of Kelly's theorem
 for trees. Proves Kelly's edge-count, degree-sequence, acyclicity, and tree-recognition lemmas
@@ -22,8 +21,6 @@ diameter) non-path trees.
 -- Reduction ReconstructionConjecture.reconstruction_conjecture.variants.tree.R1 of Trees are reconstructible
 -- Credit: @green-notes
 -- Each H becomes its own step once this file is accepted. Proving all of them closes the problem.
-
-
 
 /-
 Reduction `ReconstructionConjecture.reconstruction_conjecture.variants.tree.R1.H3.R1` of the central
@@ -197,7 +194,6 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_ReconstructionConjecture_recons
     exact iso_of_eccent_one G H σ hTG hTH cG cH heccG heccH
 
 end OMA.R_ReconstructionConjecture_reconstruction_conjecture_variants_tree_R1_H3_R1
-
 
 -- Reduction ReconstructionConjecture.reconstruction_conjecture.variants.tree.R1.H4.R1 of step ReconstructionConjecture.reconstruction_conjecture.variants.tree.R1.H4
 -- Credit: @green-notes
@@ -1191,6 +1187,7 @@ theorem result : OMA.R_ReconstructionConjecture_reconstruction_conjecture_varian
 end KellyStep3
 
 namespace KellyStep4
+open KellyStep1
 
 /-
 # Proof of `tree.R1.H3.R1.H2`
@@ -1205,11 +1202,6 @@ open SimpleGraph
 section TreeR1H3R1H2
 
 open Classical
-
-private def pathG (n : ℕ) : SimpleGraph (Fin n) where
-  Adj i j := i.val + 1 = j.val ∨ j.val + 1 = i.val
-  symm := ⟨fun _ _ h => h.symm⟩
-  loopless := ⟨fun _ h => by omega⟩
 
 private lemma isTree_dist_eq_length_of_isPath {U : Type} (T : SimpleGraph U) (hT : T.IsTree)
     {x y : U} (p : T.Walk x y) (hp : p.IsPath) :
@@ -3251,6 +3243,7 @@ Credit: @Deldor14. The tree deletion and distance lemmas are adapted from
 end KellyStep5
 namespace OMA
 namespace TreeArms
+open KellyStep4
 open SimpleGraph
 open Classical
 variable {V : Type*} {G : SimpleGraph V} {c : V} {n : Nat}
@@ -3263,105 +3256,6 @@ structure Arm (G : SimpleGraph V) (c : V) (n : Nat) where
     (G.Adj (vertex i) x ↔ i.val=0 ∧ x=c)
 
 -- Tree deletion and distance lemmas adapted from @green-notes, tree.R1.H3.R1.H2.
-private lemma isTree_dist_eq_length_of_isPath {U : Type} (T : SimpleGraph U) (hT : T.IsTree)
-    {x y : U} (p : T.Walk x y) (hp : p.IsPath) :
-    p.length = T.dist x y := by
-  obtain ⟨q, hq, hqlen⟩ := hT.connected.exists_path_of_dist x y
-  have hsub : (⟨p, hp⟩ : T.Path x y) = ⟨q, hq⟩ := (hT.isAcyclic.subsingleton_path x y).elim _ _
-  have hpq : p = q := congrArg Subtype.val hsub
-  rw [hpq, hqlen]
-
-private lemma ncard_neighborSet_eq_degree {U : Type} [Fintype U] (T : SimpleGraph U) (u : U) :
-    (T.neighborSet u).ncard = T.degree u := by
-  rw [← T.card_neighborSet_eq_degree, Set.ncard_eq_toFinset_card' (T.neighborSet u)]
-  simp [Set.toFinset_card]
-
-private lemma iso_edist_eq {A B : Type*} (GA : SimpleGraph A) (GB : SimpleGraph B)
-    (φ : GA ≃g GB) (a₁ a₂ : A) : GB.edist (φ a₁) (φ a₂) = GA.edist a₁ a₂ := by
-  apply le_antisymm
-  · dsimp only [SimpleGraph.edist]
-    rw [le_iInf_iff]
-    intro w
-    exact (SimpleGraph.edist_le (w.map φ.toHom)).trans (by simp)
-  · dsimp only [SimpleGraph.edist]
-    rw [le_iInf_iff]
-    intro w
-    exact (SimpleGraph.edist_le ((w.map φ.symm.toHom).copy (φ.symm_apply_apply a₁) (φ.symm_apply_apply a₂))).trans
-      (by rw [Nat.cast_le, Walk.length_copy, Walk.length_map])
-
-private lemma degree_induce_compl_singleton_of_adj {U : Type} [Fintype U]
-    (T : SimpleGraph U) {a v : U} (hav : a ∈ ({v}ᶜ : Set U)) (hadj : T.Adj a v) :
-    (T.induce {v}ᶜ).degree ⟨a, hav⟩ + 1 = T.degree a := by
-  let f : ({v}ᶜ : Set U) ↪ U := ⟨Subtype.val, Subtype.val_injective⟩
-  have hmap_not : v ∉ ((T.induce {v}ᶜ).neighborFinset ⟨a, hav⟩).map f := by
-    intro h
-    rw [Finset.mem_map] at h
-    obtain ⟨x, _, hxv⟩ := h
-    exact x.2 hxv
-  have heq : insert v (((T.induce {v}ᶜ).neighborFinset ⟨a, hav⟩).map f) = T.neighborFinset a := by
-    ext y
-    rw [Finset.mem_insert, Finset.mem_map, SimpleGraph.mem_neighborFinset]
-    constructor
-    · rintro (rfl | ⟨x, hx, rfl⟩)
-      · exact hadj
-      · rw [SimpleGraph.mem_neighborFinset] at hx
-        exact hx
-    · intro hay
-      by_cases hyv : y = v
-      · exact Or.inl hyv
-      · refine Or.inr ⟨⟨y, hyv⟩, ?_, rfl⟩
-        rw [SimpleGraph.mem_neighborFinset]
-        exact hay
-  have hcard := congrArg Finset.card heq
-  rw [Finset.card_insert_of_notMem hmap_not, Finset.card_map,
-    (T.induce {v}ᶜ).card_neighborFinset_eq_degree, T.card_neighborFinset_eq_degree] at hcard
-  omega
-
-private lemma degree_induce_compl_singleton_of_not_adj {U : Type} [Fintype U]
-    (T : SimpleGraph U) {a v : U} (hav : a ∈ ({v}ᶜ : Set U)) (hnadj : ¬ T.Adj a v) :
-    (T.induce {v}ᶜ).degree ⟨a, hav⟩ = T.degree a := by
-  let f : ({v}ᶜ : Set U) ↪ U := ⟨Subtype.val, Subtype.val_injective⟩
-  have heq : ((T.induce {v}ᶜ).neighborFinset ⟨a, hav⟩).map f = T.neighborFinset a := by
-    ext y
-    rw [Finset.mem_map, SimpleGraph.mem_neighborFinset]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      rw [SimpleGraph.mem_neighborFinset] at hx
-      exact hx
-    · intro hay
-      have hyv : y ≠ v := fun h => hnadj (h ▸ hay)
-      refine ⟨⟨y, hyv⟩, ?_, rfl⟩
-      rw [SimpleGraph.mem_neighborFinset]
-      exact hay
-  have hcard := congrArg Finset.card heq
-  rw [Finset.card_map, (T.induce {v}ᶜ).card_neighborFinset_eq_degree,
-    T.card_neighborFinset_eq_degree] at hcard
-  exact hcard
-
-private lemma degree_induce_compl_le {U : Type} [Fintype U]
-    (T : SimpleGraph U) {a v : U} (hav : a ∈ ({v}ᶜ : Set U)) :
-    (T.induce {v}ᶜ).degree ⟨a, hav⟩ ≤ T.degree a := by
-  by_cases hadj : T.Adj a v
-  · have := degree_induce_compl_singleton_of_adj T hav hadj
-    omega
-  · rw [degree_induce_compl_singleton_of_not_adj T hav hadj]
-
-private lemma induce_compl_singleton_isTree_of_deg_one {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {v : U} (hdeg1 : T.degree v = 1) :
-    (T.induce {v}ᶜ).IsTree :=
-  ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hdeg1, hT.isAcyclic.induce {v}ᶜ⟩
-
-private lemma induce_compl_singleton_dist_eq {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {v : U} (hT' : (T.induce {v}ᶜ).IsTree)
-    (a b : ({v}ᶜ : Set U)) :
-    (T.induce {v}ᶜ).dist a b = T.dist a.1 b.1 := by
-  obtain ⟨p, hp, hplen⟩ := hT'.connected.exists_path_of_dist a b
-  let g : T.induce {v}ᶜ →g T := (SimpleGraph.Embedding.induce ({v}ᶜ : Set U)).toHom
-  have hmap : (p.map g).IsPath := hp.map Subtype.val_injective
-  have hdist := isTree_dist_eq_length_of_isPath T hT (p.map g) hmap
-  rw [Walk.length_map, hplen] at hdist
-  exact hdist
-
 
 private lemma shortest_induced {V : Type*} {G : SimpleGraph V} {u v : V}
     (p : G.Walk u v) (short : p.length = G.dist u v) :
@@ -3388,7 +3282,6 @@ private lemma shortest_induced {V : Type*} {G : SimpleGraph V} {u v : V}
       exact p.adj_getVert_succ (by omega)
     · rw [← e]
       exact (p.adj_getVert_succ (by omega)).symm
-
 
 private theorem swap_arms (a b : Arm G c n)
     (apart : ∀ i j, a.vertex i ≠ b.vertex j) :
@@ -3944,13 +3837,13 @@ private lemma iso_hubs {V W : Type} [Fintype V] [Fintype W] {G : SimpleGraph V}
     rw [iso_dist]
     exact L.2 x
 
-
 end TreeArms
 end OMA
 namespace KellyStep5
 
 section Solution
 open SimpleGraph OMA.TreeArms Classical
+open KellyStep4
 
 theorem result : OMA.R_ReconstructionConjecture_reconstruction_conjecture_variants_tree_R1_H3_R1.H3 := by
   intro V W _ _ _ G H σ tg th cards deg bg r c d hr dg dh eg eh _ _ _ _ nlG nlH smallG smallH
@@ -4308,7 +4201,6 @@ lemma path_dist {V : Type} {G : SimpleGraph V} (hG : G.IsTree)
   have he := (hG.isAcyclic.subsingleton_path u v).elim (⟨p,hp⟩ : G.Path u v) ⟨q,q.isPath_of_length_eq_dist hq⟩
   exact (congrArg (fun w : G.Path u v => w.1.length) he).trans hq
 
-
 lemma split_dist {V : Type} {G : SimpleGraph V} (ht : G.IsTree)
     {u v c : V} {p : G.Walk u v} (hp : p.IsPath) (hc : c ∈ p.support) :
     G.dist u v = G.dist u c + G.dist c v := by
@@ -4329,7 +4221,6 @@ lemma split_side {V : Type} {G : SimpleGraph V} (ht : G.IsTree)
   rcases (Walk.mem_support_append_iff q s).mp hw with h | h
   · exact Or.inl (split_dist ht hq h)
   · exact Or.inr (split_dist ht hs h)
-
 
 lemma cross_edge {V : Type} {G : SimpleGraph V} (ht : G.IsTree) {c d : V}
     (hcd : G.Adj c d) {x y : V} (hx : G.dist x c < G.dist x d)
@@ -5864,61 +5755,10 @@ are adapted from @green-notes' proof of tree.R1.H3.R1.H2.
 end KellyStep9
 namespace OMA
 namespace TreeArms
+open KellyStep4
 open SimpleGraph
 open Classical
 variable {V : Type*} {G : SimpleGraph V} {c : V} {n : Nat}
-
-private lemma isTree_path_eq {U : Type} (T : SimpleGraph U) (hT : T.IsTree)
-    {x y : U} {p q : T.Walk x y} (hp : p.IsPath) (hq : q.IsPath) :
-    p = q :=
-  congrArg Subtype.val ((hT.isAcyclic.subsingleton_path x y).elim ⟨p, hp⟩ ⟨q, hq⟩)
-
-private lemma start_notMem_tail_support_of_isPath {U : Type} {T : SimpleGraph U} {a b : U}
-    {w : T.Walk a b} (hw : w.IsPath) : a ∉ w.support.tail := by
-  cases w <;> simp_all [Walk.isPath_def]
-
-private lemma existsUnique_root_of_component {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) (c : U)
-    (C : (T.induce {c}ᶜ).ConnectedComponent) :
-    ∃! u : ({c}ᶜ : Set U), u ∈ C.supp ∧ T.Adj c u.1 := by
-  obtain ⟨z, hz⟩ := C.nonempty_supp
-  have hzc : z.1 ≠ c := z.2
-  obtain ⟨p, hp, _⟩ := hT.connected.exists_path_of_dist c z.1
-  have hnp : ¬ p.Nil := Walk.not_nil_of_ne hzc.symm
-  let uVal : U := p.snd
-  have hadj : T.Adj c uVal := p.adj_snd hnp
-  have huc : uVal ∈ ({c}ᶜ : Set U) := Set.mem_compl_singleton_iff.mpr hadj.ne.symm
-  let u : ({c}ᶜ : Set U) := ⟨uVal, huc⟩
-  have hsupp_tail : ∀ x ∈ p.tail.support, x ∈ ({c}ᶜ : Set U) := by
-    intro x hx
-    rw [Walk.support_tail_of_not_nil p hnp] at hx
-    exact Set.mem_compl_singleton_iff.mpr fun hxc =>
-      start_notMem_tail_support_of_isPath hp (hxc ▸ hx)
-  let p' : (T.induce {c}ᶜ).Walk u z :=
-    (p.tail.induce ({c}ᶜ : Set U) hsupp_tail).copy rfl (Subtype.ext rfl)
-  have hreach : (T.induce {c}ᶜ).Reachable u z := ⟨p'⟩
-  have hu_mem : u ∈ C.supp := by
-    rw [ConnectedComponent.mem_supp_iff] at hz ⊢
-    exact (ConnectedComponent.sound hreach).trans hz
-  refine ⟨u, ⟨hu_mem, hadj⟩, fun u' ⟨hu'_mem, hadj'⟩ => ?_⟩
-  by_contra hne
-  have hne_val : uVal ≠ u'.1 := fun h => hne (Subtype.ext h).symm
-  obtain ⟨q⟩ := C.reachable_of_mem_supp hu_mem hu'_mem
-  let q_path := q.toPath
-  let g : T.induce {c}ᶜ →g T := (SimpleGraph.Embedding.induce ({c}ᶜ : Set U)).toHom
-  have hqG : (q_path.val.map g).IsPath := q_path.isPath.map Subtype.val_injective
-  have hc_not_q : c ∉ (q_path.val.map g).support := by
-    rw [Walk.support_map, List.mem_map]
-    rintro ⟨x, _, hxc⟩
-    exact x.2 hxc
-  let two_step : T.Walk uVal u'.1 := Walk.cons hadj.symm (Walk.cons hadj' Walk.nil)
-  have htwo_path : two_step.IsPath := by
-    simp [two_step, Walk.cons_isPath_iff, hne_val, hadj.ne.symm, hadj'.ne]
-  have heq := isTree_path_eq T hT hqG htwo_path
-  have hc_in : c ∈ two_step.support := by simp [two_step]
-  rw [← heq] at hc_in
-  exact hc_not_q hc_in
-
 
 private lemma Arm.first (a : Arm G c (n+1)) (i : Fin (n+1)) :
     G.Adj c (a.vertex i) ↔ i.val=0 := by
@@ -6667,13 +6507,13 @@ private lemma small_either {V : Type} [Fintype V] (G : SimpleGraph V) (tree : G.
     rw [G.dist_comm (u:=y) (v:=x),G.dist_comm (u:=y) (v:=a),G.dist_comm (u:=b) (v:=x)] at k
     omega
 
-
 end TreeArms
 end OMA
 namespace KellyStep9
 
 section Solution
 open SimpleGraph OMA.TreeArms Classical
+open KellyStep4
 
 theorem result : OMA.R_ReconstructionConjecture_reconstruction_conjecture_variants_tree_R1_H4_R1.H4 := by
   intro V W _ _ _ G H σ tg th cards degrees bg r pos dg dh _ a b ab _ neqG lG rG lsG rsG crossG
@@ -6706,7 +6546,6 @@ theorem result : OMA.R_ReconstructionConjecture_reconstruction_conjecture_varian
 end Solution
 
 end KellyStep9
-
 
 /- # Reconstruction at a unique center with a large branch
 
@@ -6844,6 +6683,7 @@ from @green-notes' proof of tree.R1.H3.R1.H2.
 end LargeBranchCase1
 namespace OMA
 namespace TreeArms
+open KellyStep4
 open SimpleGraph Classical
 
 -- Tree deletion and distance lemmas adapted from @green-notes, tree.R1.H3.R1.H2.
@@ -7071,97 +6911,6 @@ private lemma far_pair {V : Type} [Fintype V] {G : SimpleGraph V} (tg : G.IsTree
     omega
   · rintro ⟨la,lb,diff⟩
     rw [dist_through_center G tg c diff,la,lb];omega
-
-private lemma length_walk_induce {U : Type*} (T : SimpleGraph U) (S : Set U) {a b : U}
-    (p : T.Walk a b) (hp : ∀ x ∈ p.support, x ∈ S) :
-    (p.induce S hp).length = p.length := by
-  have h := congrArg Walk.length (Walk.map_induce p hp)
-  rwa [Walk.length_map] at h
-
-private lemma induce_compl_singleton_diam_le {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {v : U} (hdeg1 : T.degree v = 1) :
-    (T.induce {v}ᶜ).diam ≤ T.diam := by
-  have : Nonempty U := hT.connected.nonempty
-  have hT' : (T.induce {v}ᶜ).IsTree := induce_compl_singleton_isTree_of_deg_one T hT hdeg1
-  have : Nonempty ({v}ᶜ : Set U) := hT'.connected.nonempty
-  obtain ⟨a, b, hab⟩ := (T.induce {v}ᶜ).exists_dist_eq_diam
-  rw [← hab, induce_compl_singleton_dist_eq T hT hT']
-  exact dist_le_diam (connected_iff_ediam_ne_top.mp hT.connected)
-
-private lemma good_leaf_of_ne_diam_ends {U : Type} [Fintype U] (T : SimpleGraph U) (hT : T.IsTree)
-    {r : ℕ} (_hr : 2 ≤ r) (hdiam : T.diam = 2 * r) {x0 xd : U} (hxd : T.dist x0 xd = 2 * r)
-    {v : U} (hv1 : T.degree v = 1) (hx0 : v ≠ x0) (hxd_ne : v ≠ xd) :
-    (T.induce {v}ᶜ).diam = 2 * r := by
-  obtain ⟨p, hp, hplen⟩ := hT.connected.exists_path_of_dist x0 xd
-  have hnot : v ∉ p.support := by
-    intro hv_mem
-    obtain ⟨q, s, hq, hs, hp_eq⟩ := hp.mem_support_iff_exists_append.mp hv_mem
-    have hq_nn : ¬ q.Nil := Walk.not_nil_of_ne hx0.symm
-    have hs_nn : ¬ s.Nil := Walk.not_nil_of_ne hxd_ne
-    have hadj1 : T.Adj v q.penultimate := (q.adj_penultimate hq_nn).symm
-    have hadj2 : T.Adj v s.snd := s.adj_snd hs_nn
-    have hne12 : q.penultimate ≠ s.snd := by
-      have hdisj : q.support.Disjoint s.tail.support := by
-        have h1 := (hp_eq ▸ hp).support_nodup
-        rw [Walk.support_append, List.nodup_append', ← Walk.support_tail_of_not_nil s hs_nn] at h1
-        exact h1.2.2
-      have hm1 : q.penultimate ∈ q.support := Walk.getVert_mem_support q (q.length - 1)
-      have hm2 : s.snd ∈ s.tail.support := by
-        rw [Walk.support_tail_of_not_nil s hs_nn]
-        exact s.snd_mem_tail_support hs_nn
-      intro heq
-      rw [heq] at hm1
-      exact hdisj hm1 hm2
-    have h2 : 2 ≤ T.degree v := by
-      rw [← T.card_neighborFinset_eq_degree]
-      have hsub : {q.penultimate, s.snd} ⊆ T.neighborFinset v := by
-        intro z hz
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hz
-        rw [SimpleGraph.mem_neighborFinset]
-        rcases hz with rfl | rfl <;> assumption
-      calc
-        2 = ({q.penultimate, s.snd} : Finset U).card := (Finset.card_pair hne12).symm
-        _ ≤ (T.neighborFinset v).card := Finset.card_le_card hsub
-    omega
-  have hw_supp : ∀ x ∈ p.support, x ∈ ({v}ᶜ : Set U) := fun x hx =>
-    Set.mem_compl_singleton_iff.mpr fun heq => hnot (heq ▸ hx)
-  let p' := p.induce ({v}ᶜ : Set U) hw_supp
-  have hp' : p'.IsPath := by
-    refine Walk.IsPath.of_map (f := (SimpleGraph.Embedding.induce ({v}ᶜ : Set U)).toHom) ?_
-    rw [Walk.map_induce]
-    exact hp
-  have hT' : (T.induce {v}ᶜ).IsTree := induce_compl_singleton_isTree_of_deg_one T hT hv1
-  have : Nonempty ({v}ᶜ : Set U) := hT'.connected.nonempty
-  have hdist : (T.induce {v}ᶜ).dist ⟨x0, hw_supp x0 p.start_mem_support⟩
-      ⟨xd, hw_supp xd p.end_mem_support⟩ = 2 * r := by
-    have h1 := isTree_dist_eq_length_of_isPath (T.induce {v}ᶜ) hT' p' hp'
-    rw [← h1, length_walk_induce, hplen, hxd]
-  have hediam' : (T.induce {v}ᶜ).ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hT'.connected
-  have hge : 2 * r ≤ (T.induce {v}ᶜ).diam := hdist ▸ dist_le_diam hediam'
-  have hle : (T.induce {v}ᶜ).diam ≤ 2 * r := hdiam ▸ induce_compl_singleton_diam_le T hT hv1
-  omega
-
-private lemma component_toSimpleGraph_degree {U : Type} [Fintype U]
-    (T : SimpleGraph U) (c : U) (C : (T.induce {c}ᶜ).ConnectedComponent) (x : C.supp) :
-    C.toSimpleGraph.degree x = (T.induce {c}ᶜ).degree x.1 := by
-  let f : C.supp ↪ ({c}ᶜ : Set U) := ⟨Subtype.val, Subtype.val_injective⟩
-  have heq : (C.toSimpleGraph.neighborFinset x).map f = (T.induce {c}ᶜ).neighborFinset x.1 := by
-    ext y
-    rw [Finset.mem_map, SimpleGraph.mem_neighborFinset]
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      rw [SimpleGraph.mem_neighborFinset] at hz
-      exact hz
-    · intro hxy
-      have hy : y ∈ C.supp := C.mem_supp_of_adj_mem_supp x.2 hxy
-      refine ⟨⟨y, hy⟩, ?_, rfl⟩
-      rw [SimpleGraph.mem_neighborFinset]
-      exact hxy
-  have hcard := congrArg Finset.card heq
-  rw [Finset.card_map, C.toSimpleGraph.card_neighborFinset_eq_degree,
-    (T.induce {c}ᶜ).card_neighborFinset_eq_degree] at hcard
-  exact hcard
-
 
 private def badFlag {V : Type} [Fintype V] (G : SimpleGraph V) (r : Nat) : Prop :=
   ∃ v, G.degree v=1 ∧ (G.induce {v}ᶜ).diam≠2*r
@@ -7680,247 +7429,6 @@ private lemma recover_shapes {V W : Type} [Fintype V] [Fintype W]
     change Fintype.card {i // X i=q}=Fintype.card {j // Y j=q}
     simp [lx,ly]
 
-private lemma split_walk_first_mem {U : Type} (T : SimpleGraph U) (P : Set U)
-    [DecidablePred (· ∈ P)] {y c : U} (q : T.Walk y c) (hc : c ∈ P) :
-    ∃ (z : U) (q₁ : T.Walk y z) (q₂ : T.Walk z c),
-      z ∈ P ∧ q = q₁.append q₂ ∧ (∀ u ∈ q₁.support, u ∈ P → u = z) := by
-  induction q with
-  | nil =>
-    exact ⟨_, Walk.nil, Walk.nil, hc, rfl, fun u hu _ => by simp only [Walk.support_nil, List.mem_singleton] at hu; exact hu⟩
-  | @cons a b c h q' ih =>
-    by_cases ha : a ∈ P
-    · exact ⟨a, Walk.nil, Walk.cons h q', ha, rfl, fun u hu _ => by simp only [Walk.support_nil, List.mem_singleton] at hu; exact hu⟩
-    · obtain ⟨z, q₁, q₂, hz, hq', huniq⟩ := ih hc
-      refine ⟨z, Walk.cons h q₁, q₂, hz, by rw [hq']; rfl, fun u hu huP => ?_⟩
-      simp only [Walk.support_cons, List.mem_cons] at hu
-      rcases hu with rfl | hu
-      · exact False.elim (ha huP)
-      · exact huniq u hu huP
-
-private lemma isPath_append_of_first_meet {U : Type} {T : SimpleGraph U}
-    {y z x : U} {q₁ : T.Walk y z} {s : T.Walk z x}
-    (hq₁ : q₁.IsPath) (hs : s.IsPath)
-    (hmeet : ∀ u ∈ q₁.support, u ∈ s.support.tail → u = z) :
-    (q₁.append s).IsPath := by
-  rw [Walk.isPath_def, Walk.support_append, List.nodup_append']
-  refine ⟨hq₁.support_nodup, hs.support_nodup.tail, fun u huq hus => ?_⟩
-  have huz : u = z := hmeet u huq hus
-  subst huz
-  exact start_notMem_tail_support_of_isPath hs hus
-
-private lemma exists_unique_center_of_diam_eq_two_mul {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {r : ℕ} (hr : 1 ≤ r) (hdiam : T.diam = 2 * r) :
-    ∃ c : U, T.eccent c = r ∧ ∀ v : U, v ≠ c → (r : ℕ∞) < T.eccent v := by
-  have : Nonempty U := hT.connected.nonempty
-  obtain ⟨x0, xd, hxd⟩ := T.exists_dist_eq_diam
-  obtain ⟨p, hp, hplen⟩ := hT.connected.exists_path_of_dist x0 xd
-  have hplen_r : p.length = 2 * r := hplen.trans (hxd.trans hdiam)
-  let c : U := p.getVert r
-  let p₁ : T.Walk x0 c := p.take r
-  let p₂ : T.Walk c xd := p.drop r
-  have hp1 : p₁.IsPath := hp.take r
-  have hp2 : p₂.IsPath := hp.drop r
-  have hp1_len : p₁.length = r := by rw [Walk.take_length]; omega
-  have hp2_len : p₂.length = r := by rw [Walk.drop_length]; omega
-  have hp_app : p₁.append p₂ = p := p.append_take_drop_eq r
-  have hkey : ∀ y : U, (T.dist y xd = T.dist y c + r ∨ T.dist y x0 = T.dist y c + r) := by
-    intro y
-    obtain ⟨q, hq, hqlen⟩ := hT.connected.exists_path_of_dist y c
-    obtain ⟨z, q₁, q₂, hz_mem, hq_eq, hq_first⟩ :=
-      split_walk_first_mem T {u | u ∈ p.support} q (p.getVert_mem_support r)
-    have hq_app : (q₁.append q₂).IsPath := hq_eq ▸ hq
-    have hq1 : q₁.IsPath := hq_app.of_append_left
-    have hq2 : q₂.IsPath := hq_app.of_append_right
-    have hq_len : q.length = q₁.length + q₂.length := by rw [hq_eq, Walk.length_append]
-    have hz12 : z ∈ p₁.support ∨ z ∈ p₂.support :=
-      (Walk.mem_support_append_iff p₁ p₂).mp (hp_app.symm ▸ hz_mem)
-    rcases hz12 with hz1 | hz2
-    · obtain ⟨a, b, ha, hb, hp1_eq⟩ := hp1.mem_support_iff_exists_append.mp hz1
-      let pR : T.Walk z xd := b.append p₂
-      have hp_decomp : p = a.append pR := by rw [← hp_app, hp1_eq, Walk.append_assoc]
-      have hpR : pR.IsPath := (hp_decomp ▸ hp).of_append_right
-      have hb_eq : q₂ = b := isTree_path_eq T hT hq2 hb
-      have hpR_len : pR.length = q₂.length + r := by rw [Walk.length_append, hp2_len, hb_eq]
-      have hmeet : ∀ u ∈ q₁.support, u ∈ pR.support.tail → u = z := by
-        intro u huq hus
-        exact hq_first u huq (hp_decomp ▸ Walk.support_subset_support_append_right a pR (List.mem_of_mem_tail hus))
-      have hqpR : (q₁.append pR).IsPath := isPath_append_of_first_meet hq1 hpR hmeet
-      have hdist : (q₁.append pR).length = T.dist y xd :=
-        isTree_dist_eq_length_of_isPath T hT (q₁.append pR) hqpR
-      left
-      rw [Walk.length_append, hpR_len] at hdist
-      omega
-    · obtain ⟨a, b, ha, hb, hp2_eq⟩ := hp2.mem_support_iff_exists_append.mp hz2
-      let pL : T.Walk x0 z := p₁.append a
-      have hp_decomp : p = pL.append b := by rw [← hp_app, hp2_eq, ← Walk.append_assoc]
-      have hpL : pL.IsPath := (hp_decomp ▸ hp).of_append_left
-      have ha_eq : q₂ = a.reverse := isTree_path_eq T hT hq2 ha.reverse
-      have hpL_len : pL.reverse.length = r + q₂.length := by
-        rw [Walk.length_reverse, Walk.length_append, hp1_len, ha_eq, Walk.length_reverse]
-      have hmeet : ∀ u ∈ q₁.support, u ∈ pL.reverse.support.tail → u = z := by
-        intro u huq hus
-        have hus1 : u ∈ pL.reverse.support := List.mem_of_mem_tail hus
-        rw [Walk.support_reverse, List.mem_reverse] at hus1
-        exact hq_first u huq (hp_decomp ▸ Walk.support_subset_support_append_left pL b hus1)
-      have hqpL : (q₁.append pL.reverse).IsPath := isPath_append_of_first_meet hq1 hpL.reverse hmeet
-      have hdist : (q₁.append pL.reverse).length = T.dist y x0 :=
-        isTree_dist_eq_length_of_isPath T hT (q₁.append pL.reverse) hqpL
-      right
-      rw [Walk.length_append, hpL_len] at hdist
-      omega
-  have hediam : T.ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hT.connected
-  have hle_r : ∀ y : U, T.dist y c ≤ r := by
-    intro y
-    rcases hkey y with hy | hy
-    · have := dist_le_diam hediam (u := y) (v := xd); omega
-    · have := dist_le_diam hediam (u := y) (v := x0); omega
-  have hecc_le : T.eccent c ≤ r := by
-    rw [SimpleGraph.eccent_le_iff]
-    intro y
-    rw [← (hT.connected c y).coe_dist_eq_edist, SimpleGraph.dist_comm]
-    exact Nat.cast_le.mpr (hle_r y)
-  have hecc_ge : (r : ℕ∞) ≤ T.eccent c := by
-    have hcx0 : T.dist c x0 = r := by
-      have h := isTree_dist_eq_length_of_isPath T hT p₁ hp1
-      rw [SimpleGraph.dist_comm, ← h, hp1_len]
-    rw [← hcx0, (hT.connected c x0).coe_dist_eq_edist]
-    exact SimpleGraph.edist_le_eccent
-  refine ⟨c, le_antisymm hecc_le hecc_ge, fun v hvc => ?_⟩
-  have hpos : 0 < T.dist v c := hT.connected.pos_dist_of_ne hvc
-  rcases hkey v with hv | hv
-  · have hlt : (r : ℕ∞) < (T.dist v xd : ℕ∞) := Nat.cast_lt.mpr (by omega)
-    rw [(hT.connected v xd).coe_dist_eq_edist] at hlt
-    exact lt_of_lt_of_le hlt SimpleGraph.edist_le_eccent
-  · have hlt : (r : ℕ∞) < (T.dist v x0 : ℕ∞) := Nat.cast_lt.mpr (by omega)
-    rw [(hT.connected v x0).coe_dist_eq_edist] at hlt
-    exact lt_of_lt_of_le hlt SimpleGraph.edist_le_eccent
-
-private lemma iso_eccent_eq {A B : Type*} (GA : SimpleGraph A) (GB : SimpleGraph B)
-    (φ : GA ≃g GB) (a : A) : GB.eccent (φ a) = GA.eccent a := by
-  simp only [SimpleGraph.eccent_def]
-  apply le_antisymm
-  · rw [iSup_le_iff]
-    intro b
-    rw [← φ.apply_symm_apply b, iso_edist_eq GA GB φ a (φ.symm b)]
-    exact le_iSup (GA.edist a) (φ.symm b)
-  · rw [iSup_le_iff]
-    intro a'
-    rw [← iso_edist_eq GA GB φ a a']
-    exact le_iSup (GB.edist (φ a)) (φ a')
-
-private lemma iso_diam_eq {A B : Type*} (GA : SimpleGraph A) (GB : SimpleGraph B)
-    (φ : GA ≃g GB) : GA.diam = GB.diam := by
-  simp only [SimpleGraph.diam, SimpleGraph.ediam]
-  congr 1
-  apply le_antisymm
-  · rw [iSup_le_iff]
-    intro a
-    rw [← iso_eccent_eq GA GB φ a]
-    exact le_iSup GB.eccent (φ a)
-  · rw [iSup_le_iff]
-    intro b
-    rw [← φ.apply_symm_apply b, iso_eccent_eq GA GB φ (φ.symm b)]
-    exact le_iSup GA.eccent (φ.symm b)
-
-private lemma ne_center_of_deg_one {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {r : ℕ} (hr : 1 ≤ r) (c : U)
-    (hecc : T.eccent c = r) (huniq_c : ∀ z : U, z ≠ c → (r : ℕ∞) < T.eccent z)
-    {v : U} (hdeg1 : T.degree v = 1) : v ≠ c := by
-  rintro rfl
-  obtain ⟨u, huv, huniq⟩ := SimpleGraph.degree_eq_one_iff_existsUnique_adj.mp hdeg1
-  have huc : u ≠ v := huv.ne.symm
-  have hle : T.eccent u ≤ r := by
-    rw [SimpleGraph.eccent_le_iff]
-    intro y
-    rw [← (hT.connected u y).coe_dist_eq_edist]
-    norm_cast
-    by_cases hyv : y = v
-    · subst hyv
-      have hd : T.dist u y = 1 := SimpleGraph.dist_eq_one_iff_adj.mpr huv.symm
-      omega
-    · obtain ⟨p, hp, hplen⟩ := hT.connected.exists_path_of_dist v y
-      have hnp : ¬ p.Nil := Walk.not_nil_of_ne (Ne.symm hyv)
-      have hsnd : p.snd = u := huniq p.snd (p.adj_snd hnp)
-      let p' : T.Walk u y := p.tail.copy hsnd rfl
-      have hp' : p'.IsPath := (Walk.isPath_copy _ _ _).mpr hp.tail
-      have hdist_u : T.dist u y = p'.length :=
-        (isTree_dist_eq_length_of_isPath T hT p' hp').symm
-      have hvy_le : T.dist v y ≤ r := by
-        have h1 : (T.dist v y : ℕ∞) ≤ r := by
-          rw [(hT.connected v y).coe_dist_eq_edist, ← hecc]
-          exact SimpleGraph.edist_le_eccent
-        exact Nat.cast_le.mp h1
-      rw [hdist_u, Walk.length_copy, Walk.length_tail, hplen]
-      omega
-  have hlt := huniq_c u huc
-  exact absurd (lt_of_lt_of_le hlt hle) (lt_irrefl _)
-
-private lemma center_induce_compl_of_good_leaf {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {r : ℕ} (hr : 1 ≤ r)
-    (c : U) (hecc : T.eccent c = r) (huniq_c : ∀ z : U, z ≠ c → (r : ℕ∞) < T.eccent z)
-    {v : U} (hdeg1 : T.degree v = 1) (hdiam' : (T.induce {v}ᶜ).diam = 2 * r) :
-    ∃ hc : c ∈ ({v}ᶜ : Set U),
-      (T.induce {v}ᶜ).eccent ⟨c, hc⟩ = r ∧
-      ∀ z' : ({v}ᶜ : Set U), z' ≠ ⟨c, hc⟩ → (r : ℕ∞) < (T.induce {v}ᶜ).eccent z' := by
-  have hc : c ∈ ({v}ᶜ : Set U) := Set.mem_compl_singleton_iff.mpr (ne_center_of_deg_one T hT hr c hecc huniq_c hdeg1).symm
-  refine ⟨hc, ?_⟩
-  let T' := T.induce ({v}ᶜ : Set U)
-  have hT' : T'.IsTree := induce_compl_singleton_isTree_of_deg_one T hT hdeg1
-  let c' : ({v}ᶜ : Set U) := ⟨c, hc⟩
-  have hle_r : ∀ y' : ({v}ᶜ : Set U), T'.dist c' y' ≤ r := by
-    intro y'
-    rw [induce_compl_singleton_dist_eq T hT hT']
-    have h1 : (T.dist c y'.1 : ℕ∞) ≤ r := by
-      rw [(hT.connected c y'.1).coe_dist_eq_edist, ← hecc]
-      exact SimpleGraph.edist_le_eccent
-    exact Nat.cast_le.mp h1
-  have hecc_le : T'.eccent c' ≤ r := by
-    rw [SimpleGraph.eccent_le_iff]
-    intro y'
-    rw [← (hT'.connected c' y').coe_dist_eq_edist]
-    exact Nat.cast_le.mpr (hle_r y')
-  have : Nonempty ({v}ᶜ : Set U) := hT'.connected.nonempty
-  obtain ⟨a, b, hab⟩ := T'.exists_dist_eq_diam
-  rw [hdiam'] at hab
-  have hda : T'.dist c' a = r := by
-    have htri := hT'.connected.dist_triangle (u := a) (v := c') (w := b)
-    rw [SimpleGraph.dist_comm (u := a) (v := c')] at htri
-    have ha := hle_r a
-    have hb := hle_r b
-    omega
-  have hecc_ge : (r : ℕ∞) ≤ T'.eccent c' := by
-    rw [← hda, (hT'.connected c' a).coe_dist_eq_edist]
-    exact SimpleGraph.edist_le_eccent
-  have hecc_eq : T'.eccent c' = r := le_antisymm hecc_le hecc_ge
-  obtain ⟨c₀, _, huniq₀⟩ := exists_unique_center_of_diam_eq_two_mul T' hT' hr hdiam'
-  have hc₀ : c' = c₀ := by
-    by_contra hne
-    have hlt := huniq₀ c' hne
-    rw [hecc_eq] at hlt
-    exact absurd hlt (lt_irrefl _)
-  subst hc₀
-  exact ⟨hecc_eq, huniq₀⟩
-
-private lemma iso_map_center_of_good_leaf {V W : Type} [Fintype V] [Fintype W]
-    (G : SimpleGraph V) (H : SimpleGraph W) (hTG : G.IsTree) (hTH : H.IsTree)
-    {r : ℕ} (hr : 1 ≤ r) (cG : V) (cH : W)
-    (heccG : G.eccent cG = r) (huG : ∀ v : V, v ≠ cG → (r : ℕ∞) < G.eccent v)
-    (heccH : H.eccent cH = r) (huH : ∀ w : W, w ≠ cH → (r : ℕ∞) < H.eccent w)
-    {v : V} {w : W} (hv1 : G.degree v = 1) (hw1 : H.degree w = 1)
-    (hdiamG' : (G.induce {v}ᶜ).diam = 2 * r)
-    (φ : G.induce {v}ᶜ ≃g H.induce {w}ᶜ) :
-    ∃ (hcG : cG ∈ ({v}ᶜ : Set V)) (hcH : cH ∈ ({w}ᶜ : Set W)), φ ⟨cG, hcG⟩ = ⟨cH, hcH⟩ := by
-  have hdiamH' : (H.induce {w}ᶜ).diam = 2 * r :=
-    (iso_diam_eq _ _ φ).symm.trans hdiamG'
-  obtain ⟨hcG, heccG', _⟩ := center_induce_compl_of_good_leaf G hTG hr cG heccG huG hv1 hdiamG'
-  obtain ⟨hcH, _, huH'⟩ := center_induce_compl_of_good_leaf H hTH hr cH heccH huH hw1 hdiamH'
-  refine ⟨hcG, hcH, ?_⟩
-  by_contra hne
-  have hlt := huH' (φ ⟨cG, hcG⟩) hne
-  rw [iso_eccent_eq _ _ φ ⟨cG, hcG⟩, heccG'] at hlt
-  exact absurd hlt (lt_irrefl _)
-
-
 private lemma make_tree_data {V : Type} [Fintype V] (G : SimpleGraph V) (tg : G.IsTree) {c : V} {r : Nat}
     (hr : 2≤r) (dg : G.diam=2*r) (eg : G.eccent c=r) (unique : ∀ x,x≠c → (r:ℕ∞)<G.eccent x)
     (nol : ∀ v,G.Adj c v → 2≤(G.neighborSet v).ncard) : TreeData G c r := by
@@ -7972,13 +7480,13 @@ private lemma deck_total_eq {V W : Type} [Fintype V] [Fintype W] {G : SimpleGrap
         intro v _
         exact any_card _ _ _
 
-
 end TreeArms
 end OMA
 namespace LargeBranchCase1
 
 section Solution
 open SimpleGraph OMA.TreeArms Classical
+open KellyStep4
 
 set_option maxHeartbeats 1600000 in
 theorem result : OMA.R_ReconstructionConjecture_reconstruction_conjecture_variants_tree_R1_H3_R1_H4_R1.H1 := by
@@ -8014,6 +7522,7 @@ end Solution
 end LargeBranchCase1
 
 namespace LargeBranchCase2
+open KellyStep4
 
 /-
 # A tree with all diameter-preserving leaves in one branch
@@ -8027,593 +7536,19 @@ classification and its remaining auxiliary results are by @Deldor14.
 open SimpleGraph
 
 namespace OMA.GreenNotes
+open KellyStep4
 
 open Classical
-
-lemma isTree_dist_eq_length_of_isPath {U : Type} (T : SimpleGraph U) (hT : T.IsTree)
-    {x y : U} (p : T.Walk x y) (hp : p.IsPath) :
-    p.length = T.dist x y := by
-  obtain ⟨q, hq, hqlen⟩ := hT.connected.exists_path_of_dist x y
-  have hsub : (⟨p, hp⟩ : T.Path x y) = ⟨q, hq⟩ := (hT.isAcyclic.subsingleton_path x y).elim _ _
-  have hpq : p = q := congrArg Subtype.val hsub
-  rw [hpq, hqlen]
-
-lemma isTree_path_eq {U : Type} (T : SimpleGraph U) (hT : T.IsTree)
-    {x y : U} {p q : T.Walk x y} (hp : p.IsPath) (hq : q.IsPath) :
-    p = q :=
-  congrArg Subtype.val ((hT.isAcyclic.subsingleton_path x y).elim ⟨p, hp⟩ ⟨q, hq⟩)
-
-lemma ncard_neighborSet_eq_degree {U : Type} [Fintype U] (T : SimpleGraph U) (u : U) :
-    (T.neighborSet u).ncard = T.degree u := by
-  rw [← T.card_neighborSet_eq_degree, Set.ncard_eq_toFinset_card' (T.neighborSet u)]
-  simp [Set.toFinset_card]
-
-lemma split_walk_first_mem {U : Type} (T : SimpleGraph U) (P : Set U)
-    [DecidablePred (· ∈ P)] {y c : U} (q : T.Walk y c) (hc : c ∈ P) :
-    ∃ (z : U) (q₁ : T.Walk y z) (q₂ : T.Walk z c),
-      z ∈ P ∧ q = q₁.append q₂ ∧ (∀ u ∈ q₁.support, u ∈ P → u = z) := by
-  induction q with
-  | nil =>
-    exact ⟨_, Walk.nil, Walk.nil, hc, rfl, fun u hu _ => by simp only [Walk.support_nil, List.mem_singleton] at hu; exact hu⟩
-  | @cons a b c h q' ih =>
-    by_cases ha : a ∈ P
-    · exact ⟨a, Walk.nil, Walk.cons h q', ha, rfl, fun u hu _ => by simp only [Walk.support_nil, List.mem_singleton] at hu; exact hu⟩
-    · obtain ⟨z, q₁, q₂, hz, hq', huniq⟩ := ih hc
-      refine ⟨z, Walk.cons h q₁, q₂, hz, by rw [hq']; rfl, fun u hu huP => ?_⟩
-      simp only [Walk.support_cons, List.mem_cons] at hu
-      rcases hu with rfl | hu
-      · exact False.elim (ha huP)
-      · exact huniq u hu huP
-
-lemma start_notMem_tail_support_of_isPath {U : Type} {T : SimpleGraph U} {a b : U}
-    {w : T.Walk a b} (hw : w.IsPath) : a ∉ w.support.tail := by
-  cases w <;> simp_all [Walk.isPath_def]
-
-lemma length_walk_induce {U : Type*} (T : SimpleGraph U) (S : Set U) {a b : U}
-    (p : T.Walk a b) (hp : ∀ x ∈ p.support, x ∈ S) :
-    (p.induce S hp).length = p.length := by
-  have h := congrArg Walk.length (Walk.map_induce p hp)
-  rwa [Walk.length_map] at h
-
-lemma degree_induce_compl_singleton_of_adj {U : Type} [Fintype U]
-    (T : SimpleGraph U) {a v : U} (hav : a ∈ ({v}ᶜ : Set U)) (hadj : T.Adj a v) :
-    (T.induce {v}ᶜ).degree ⟨a, hav⟩ + 1 = T.degree a := by
-  let f : ({v}ᶜ : Set U) ↪ U := ⟨Subtype.val, Subtype.val_injective⟩
-  have hmap_not : v ∉ ((T.induce {v}ᶜ).neighborFinset ⟨a, hav⟩).map f := by
-    intro h
-    rw [Finset.mem_map] at h
-    obtain ⟨x, _, hxv⟩ := h
-    exact x.2 hxv
-  have heq : insert v (((T.induce {v}ᶜ).neighborFinset ⟨a, hav⟩).map f) = T.neighborFinset a := by
-    ext y
-    rw [Finset.mem_insert, Finset.mem_map, SimpleGraph.mem_neighborFinset]
-    constructor
-    · rintro (rfl | ⟨x, hx, rfl⟩)
-      · exact hadj
-      · rw [SimpleGraph.mem_neighborFinset] at hx
-        exact hx
-    · intro hay
-      by_cases hyv : y = v
-      · exact Or.inl hyv
-      · refine Or.inr ⟨⟨y, hyv⟩, ?_, rfl⟩
-        rw [SimpleGraph.mem_neighborFinset]
-        exact hay
-  have hcard := congrArg Finset.card heq
-  rw [Finset.card_insert_of_notMem hmap_not, Finset.card_map,
-    (T.induce {v}ᶜ).card_neighborFinset_eq_degree, T.card_neighborFinset_eq_degree] at hcard
-  omega
-
-lemma degree_induce_compl_singleton_of_not_adj {U : Type} [Fintype U]
-    (T : SimpleGraph U) {a v : U} (hav : a ∈ ({v}ᶜ : Set U)) (hnadj : ¬ T.Adj a v) :
-    (T.induce {v}ᶜ).degree ⟨a, hav⟩ = T.degree a := by
-  let f : ({v}ᶜ : Set U) ↪ U := ⟨Subtype.val, Subtype.val_injective⟩
-  have heq : ((T.induce {v}ᶜ).neighborFinset ⟨a, hav⟩).map f = T.neighborFinset a := by
-    ext y
-    rw [Finset.mem_map, SimpleGraph.mem_neighborFinset]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      rw [SimpleGraph.mem_neighborFinset] at hx
-      exact hx
-    · intro hay
-      have hyv : y ≠ v := fun h => hnadj (h ▸ hay)
-      refine ⟨⟨y, hyv⟩, ?_, rfl⟩
-      rw [SimpleGraph.mem_neighborFinset]
-      exact hay
-  have hcard := congrArg Finset.card heq
-  rw [Finset.card_map, (T.induce {v}ᶜ).card_neighborFinset_eq_degree,
-    T.card_neighborFinset_eq_degree] at hcard
-  exact hcard
-
-lemma degree_induce_compl_le {U : Type} [Fintype U]
-    (T : SimpleGraph U) {a v : U} (hav : a ∈ ({v}ᶜ : Set U)) :
-    (T.induce {v}ᶜ).degree ⟨a, hav⟩ ≤ T.degree a := by
-  by_cases hadj : T.Adj a v
-  · have := degree_induce_compl_singleton_of_adj T hav hadj
-    omega
-  · rw [degree_induce_compl_singleton_of_not_adj T hav hadj]
-
-lemma induce_compl_singleton_isTree_of_deg_one {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {v : U} (hdeg1 : T.degree v = 1) :
-    (T.induce {v}ᶜ).IsTree :=
-  ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hdeg1, hT.isAcyclic.induce {v}ᶜ⟩
-
-lemma induce_compl_singleton_dist_eq {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {v : U} (hT' : (T.induce {v}ᶜ).IsTree)
-    (a b : ({v}ᶜ : Set U)) :
-    (T.induce {v}ᶜ).dist a b = T.dist a.1 b.1 := by
-  obtain ⟨p, hp, hplen⟩ := hT'.connected.exists_path_of_dist a b
-  let g : T.induce {v}ᶜ →g T := (SimpleGraph.Embedding.induce ({v}ᶜ : Set U)).toHom
-  have hmap : (p.map g).IsPath := hp.map Subtype.val_injective
-  have hdist := isTree_dist_eq_length_of_isPath T hT (p.map g) hmap
-  rw [Walk.length_map, hplen] at hdist
-  exact hdist
-
-lemma induce_compl_singleton_diam_le {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {v : U} (hdeg1 : T.degree v = 1) :
-    (T.induce {v}ᶜ).diam ≤ T.diam := by
-  have : Nonempty U := hT.connected.nonempty
-  have hT' : (T.induce {v}ᶜ).IsTree := induce_compl_singleton_isTree_of_deg_one T hT hdeg1
-  have : Nonempty ({v}ᶜ : Set U) := hT'.connected.nonempty
-  obtain ⟨a, b, hab⟩ := (T.induce {v}ᶜ).exists_dist_eq_diam
-  rw [← hab, induce_compl_singleton_dist_eq T hT hT']
-  exact dist_le_diam (connected_iff_ediam_ne_top.mp hT.connected)
-
-lemma good_leaf_of_ne_diam_ends {U : Type} [Fintype U] (T : SimpleGraph U) (hT : T.IsTree)
-    {r : ℕ} (_hr : 2 ≤ r) (hdiam : T.diam = 2 * r) {x0 xd : U} (hxd : T.dist x0 xd = 2 * r)
-    {v : U} (hv1 : T.degree v = 1) (hx0 : v ≠ x0) (hxd_ne : v ≠ xd) :
-    (T.induce {v}ᶜ).diam = 2 * r := by
-  obtain ⟨p, hp, hplen⟩ := hT.connected.exists_path_of_dist x0 xd
-  have hnot : v ∉ p.support := by
-    intro hv_mem
-    obtain ⟨q, s, hq, hs, hp_eq⟩ := hp.mem_support_iff_exists_append.mp hv_mem
-    have hq_nn : ¬ q.Nil := Walk.not_nil_of_ne hx0.symm
-    have hs_nn : ¬ s.Nil := Walk.not_nil_of_ne hxd_ne
-    have hadj1 : T.Adj v q.penultimate := (q.adj_penultimate hq_nn).symm
-    have hadj2 : T.Adj v s.snd := s.adj_snd hs_nn
-    have hne12 : q.penultimate ≠ s.snd := by
-      have hdisj : q.support.Disjoint s.tail.support := by
-        have h1 := (hp_eq ▸ hp).support_nodup
-        rw [Walk.support_append, List.nodup_append', ← Walk.support_tail_of_not_nil s hs_nn] at h1
-        exact h1.2.2
-      have hm1 : q.penultimate ∈ q.support := Walk.getVert_mem_support q (q.length - 1)
-      have hm2 : s.snd ∈ s.tail.support := by
-        rw [Walk.support_tail_of_not_nil s hs_nn]
-        exact s.snd_mem_tail_support hs_nn
-      intro heq
-      rw [heq] at hm1
-      exact hdisj hm1 hm2
-    have h2 : 2 ≤ T.degree v := by
-      rw [← T.card_neighborFinset_eq_degree]
-      have hsub : {q.penultimate, s.snd} ⊆ T.neighborFinset v := by
-        intro z hz
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hz
-        rw [SimpleGraph.mem_neighborFinset]
-        rcases hz with rfl | rfl <;> assumption
-      calc
-        2 = ({q.penultimate, s.snd} : Finset U).card := (Finset.card_pair hne12).symm
-        _ ≤ (T.neighborFinset v).card := Finset.card_le_card hsub
-    omega
-  have hw_supp : ∀ x ∈ p.support, x ∈ ({v}ᶜ : Set U) := fun x hx =>
-    Set.mem_compl_singleton_iff.mpr fun heq => hnot (heq ▸ hx)
-  let p' := p.induce ({v}ᶜ : Set U) hw_supp
-  have hp' : p'.IsPath := by
-    refine Walk.IsPath.of_map (f := (SimpleGraph.Embedding.induce ({v}ᶜ : Set U)).toHom) ?_
-    rw [Walk.map_induce]
-    exact hp
-  have hT' : (T.induce {v}ᶜ).IsTree := induce_compl_singleton_isTree_of_deg_one T hT hv1
-  have : Nonempty ({v}ᶜ : Set U) := hT'.connected.nonempty
-  have hdist : (T.induce {v}ᶜ).dist ⟨x0, hw_supp x0 p.start_mem_support⟩
-      ⟨xd, hw_supp xd p.end_mem_support⟩ = 2 * r := by
-    have h1 := isTree_dist_eq_length_of_isPath (T.induce {v}ᶜ) hT' p' hp'
-    rw [← h1, length_walk_induce, hplen, hxd]
-  have hediam' : (T.induce {v}ᶜ).ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hT'.connected
-  have hge : 2 * r ≤ (T.induce {v}ᶜ).diam := hdist ▸ dist_le_diam hediam'
-  have hle : (T.induce {v}ᶜ).diam ≤ 2 * r := hdiam ▸ induce_compl_singleton_diam_le T hT hv1
-  omega
-
-lemma existsUnique_root_of_component {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) (c : U)
-    (C : (T.induce {c}ᶜ).ConnectedComponent) :
-    ∃! u : ({c}ᶜ : Set U), u ∈ C.supp ∧ T.Adj c u.1 := by
-  obtain ⟨z, hz⟩ := C.nonempty_supp
-  have hzc : z.1 ≠ c := z.2
-  obtain ⟨p, hp, _⟩ := hT.connected.exists_path_of_dist c z.1
-  have hnp : ¬ p.Nil := Walk.not_nil_of_ne hzc.symm
-  let uVal : U := p.snd
-  have hadj : T.Adj c uVal := p.adj_snd hnp
-  have huc : uVal ∈ ({c}ᶜ : Set U) := Set.mem_compl_singleton_iff.mpr hadj.ne.symm
-  let u : ({c}ᶜ : Set U) := ⟨uVal, huc⟩
-  have hsupp_tail : ∀ x ∈ p.tail.support, x ∈ ({c}ᶜ : Set U) := by
-    intro x hx
-    rw [Walk.support_tail_of_not_nil p hnp] at hx
-    exact Set.mem_compl_singleton_iff.mpr fun hxc =>
-      start_notMem_tail_support_of_isPath hp (hxc ▸ hx)
-  let p' : (T.induce {c}ᶜ).Walk u z :=
-    (p.tail.induce ({c}ᶜ : Set U) hsupp_tail).copy rfl (Subtype.ext rfl)
-  have hreach : (T.induce {c}ᶜ).Reachable u z := ⟨p'⟩
-  have hu_mem : u ∈ C.supp := by
-    rw [ConnectedComponent.mem_supp_iff] at hz ⊢
-    exact (ConnectedComponent.sound hreach).trans hz
-  refine ⟨u, ⟨hu_mem, hadj⟩, fun u' ⟨hu'_mem, hadj'⟩ => ?_⟩
-  by_contra hne
-  have hne_val : uVal ≠ u'.1 := fun h => hne (Subtype.ext h).symm
-  obtain ⟨q⟩ := C.reachable_of_mem_supp hu_mem hu'_mem
-  let q_path := q.toPath
-  let g : T.induce {c}ᶜ →g T := (SimpleGraph.Embedding.induce ({c}ᶜ : Set U)).toHom
-  have hqG : (q_path.val.map g).IsPath := q_path.isPath.map Subtype.val_injective
-  have hc_not_q : c ∉ (q_path.val.map g).support := by
-    rw [Walk.support_map, List.mem_map]
-    rintro ⟨x, _, hxc⟩
-    exact x.2 hxc
-  let two_step : T.Walk uVal u'.1 := Walk.cons hadj.symm (Walk.cons hadj' Walk.nil)
-  have htwo_path : two_step.IsPath := by
-    simp [two_step, Walk.cons_isPath_iff, hne_val, hadj.ne.symm, hadj'.ne]
-  have heq := isTree_path_eq T hT hqG htwo_path
-  have hc_in : c ∈ two_step.support := by simp [two_step]
-  rw [← heq] at hc_in
-  exact hc_not_q hc_in
-
-lemma component_toSimpleGraph_degree {U : Type} [Fintype U]
-    (T : SimpleGraph U) (c : U) (C : (T.induce {c}ᶜ).ConnectedComponent) (x : C.supp) :
-    C.toSimpleGraph.degree x = (T.induce {c}ᶜ).degree x.1 := by
-  let f : C.supp ↪ ({c}ᶜ : Set U) := ⟨Subtype.val, Subtype.val_injective⟩
-  have heq : (C.toSimpleGraph.neighborFinset x).map f = (T.induce {c}ᶜ).neighborFinset x.1 := by
-    ext y
-    rw [Finset.mem_map, SimpleGraph.mem_neighborFinset]
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      rw [SimpleGraph.mem_neighborFinset] at hz
-      exact hz
-    · intro hxy
-      have hy : y ∈ C.supp := C.mem_supp_of_adj_mem_supp x.2 hxy
-      refine ⟨⟨y, hy⟩, ?_, rfl⟩
-      rw [SimpleGraph.mem_neighborFinset]
-      exact hxy
-  have hcard := congrArg Finset.card heq
-  rw [Finset.card_map, C.toSimpleGraph.card_neighborFinset_eq_degree,
-    (T.induce {c}ᶜ).card_neighborFinset_eq_degree] at hcard
-  exact hcard
-
-lemma component_degree_sum {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) (c : U)
-    (C : (T.induce {c}ᶜ).ConnectedComponent) :
-    ∑ x : C.supp, T.degree x.1.1 = 2 * Fintype.card C.supp - 1 := by
-  obtain ⟨u, ⟨hu_mem, hu_adj⟩, hu_uniq⟩ := existsUnique_root_of_component T hT c C
-  let uC : C.supp := ⟨u, hu_mem⟩
-  have hdeg_eq : ∀ x : C.supp,
-      T.degree x.1.1 = C.toSimpleGraph.degree x + (if x = uC then 1 else 0) := by
-    intro x
-    rw [component_toSimpleGraph_degree T c C x]
-    split_ifs with hxu
-    · subst hxu
-      exact (degree_induce_compl_singleton_of_adj T u.2 hu_adj.symm).symm
-    · have hnadj : ¬ T.Adj x.1.1 c := by
-        intro hadj
-        have hxeq : x.1 = u := hu_uniq x.1 ⟨x.2, hadj.symm⟩
-        exact hxu (Subtype.ext hxeq)
-      exact (degree_induce_compl_singleton_of_not_adj T x.1.2 hnadj).symm
-  have hsum : ∑ x : C.supp, T.degree x.1.1 =
-      (∑ x : C.supp, C.toSimpleGraph.degree x) + ∑ x : C.supp, (if x = uC then 1 else 0) := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun x _ => hdeg_eq x
-  have hC_tree : C.toSimpleGraph.IsTree :=
-    (hT.isAcyclic.induce {c}ᶜ).isTree_connectedComponent C
-  have hdeg_sum : (∑ x : C.supp, C.toSimpleGraph.degree x) = 2 * C.toSimpleGraph.edgeFinset.card := by
-    convert C.toSimpleGraph.sum_degrees_eq_twice_card_edges
-    all_goals exact Iff.rfl
-  rw [hdeg_sum] at hsum
-  simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hsum
-  have hC_edges : C.toSimpleGraph.edgeFinset.card + 1 = Fintype.card C.supp := by
-    convert hC_tree.card_edgeFinset
-    all_goals exact Iff.rfl
-  have hC_pos : 1 ≤ Fintype.card C.supp := Fintype.card_pos_iff.mpr ⟨uC⟩
-  omega
-
-lemma component_leaves_formula {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) (c : U)
-    (C : (T.induce {c}ᶜ).ConnectedComponent) :
-    let LC := Finset.univ.filter fun x : C.supp => T.degree x.1.1 = 1
-    LC.card = 1 + ∑ x ∈ LCᶜ, (T.degree x.1.1 - 2) ∧
-      ∀ x ∈ LCᶜ, 2 ≤ T.degree x.1.1 := by
-  have hT_pos : ∀ v : U, 1 ≤ T.degree v := by
-    intro v
-    obtain ⟨w, _⟩ := C.nonempty_supp
-    have hwc : c ≠ w.1 := fun h => w.2 (h.symm)
-    have : Nontrivial U := ⟨⟨c, w.1, hwc⟩⟩
-    exact hT.preconnected.degree_pos_of_nontrivial v
-  let LC : Finset C.supp := Finset.univ.filter fun x : C.supp => T.degree x.1.1 = 1
-  have hge2 : ∀ x ∈ LCᶜ, 2 ≤ T.degree x.1.1 := by
-    intro x hx
-    simp only [LC, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and] at hx
-    have := hT_pos x.1.1
-    omega
-  have hsum := component_degree_sum T hT c C
-  have hsplit : (∑ x ∈ LC, T.degree x.1.1) + ∑ x ∈ LCᶜ, T.degree x.1.1 = ∑ x : C.supp, T.degree x.1.1 :=
-    Finset.sum_add_sum_compl LC (fun x => T.degree x.1.1)
-  have hsum_L : ∑ x ∈ LC, T.degree x.1.1 = LC.card := by
-    calc
-      ∑ x ∈ LC, T.degree x.1.1 = ∑ _x ∈ LC, 1 := Finset.sum_congr rfl fun x hx => (Finset.mem_filter.mp hx).2
-      _ = LC.card := by simp
-  have hsum_Lc : ∑ x ∈ LCᶜ, T.degree x.1.1 = 2 * LCᶜ.card + ∑ x ∈ LCᶜ, (T.degree x.1.1 - 2) := by
-    calc
-      ∑ x ∈ LCᶜ, T.degree x.1.1 = ∑ x ∈ LCᶜ, (2 + (T.degree x.1.1 - 2)) :=
-        Finset.sum_congr rfl fun x hx => by have := hge2 x hx; omega
-      _ = (∑ _x ∈ LCᶜ, 2) + ∑ x ∈ LCᶜ, (T.degree x.1.1 - 2) := Finset.sum_add_distrib
-      _ = 2 * LCᶜ.card + ∑ x ∈ LCᶜ, (T.degree x.1.1 - 2) := by simp [mul_comm]
-  have hcard_compl : LC.card + LCᶜ.card = Fintype.card C.supp := by
-    rw [Finset.card_compl]
-    have : LC.card ≤ Fintype.card C.supp := Finset.card_le_univ LC
-    omega
-  have hC_pos : 1 ≤ Fintype.card C.supp := by
-    obtain ⟨w, hw⟩ := C.nonempty_supp
-    exact Fintype.card_pos_iff.mpr ⟨⟨w, hw⟩⟩
-  refine ⟨?_, hge2⟩
-  change LC.card = 1 + ∑ x ∈ LCᶜ, (T.degree x.1.1 - 2)
-  omega
-
-lemma diam_path_contains_center {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {r : ℕ} (c : U) (hecc : T.eccent c = r)
-    {x0 xd : U} (p : T.Walk x0 xd) (hp : p.IsPath) (hplen : p.length = 2 * r) :
-    c ∈ p.support ∧ T.dist c x0 = r ∧ T.dist c xd = r := by
-  obtain ⟨q1, hq1, hq1len⟩ := hT.connected.exists_path_of_dist x0 c
-  obtain ⟨q2, hq2, hq2len⟩ := hT.connected.exists_path_of_dist c xd
-  have h1 : T.dist x0 c ≤ r := Nat.cast_le.mp (by
-    rw [(hT.connected x0 c).coe_dist_eq_edist, SimpleGraph.edist_comm, ← hecc]
-    exact SimpleGraph.edist_le_eccent)
-  have h2 : T.dist c xd ≤ r := Nat.cast_le.mp (by
-    rw [(hT.connected c xd).coe_dist_eq_edist, ← hecc]
-    exact SimpleGraph.edist_le_eccent)
-  have hpdist : p.length = T.dist x0 xd := isTree_dist_eq_length_of_isPath T hT p hp
-  have htri := hT.connected.dist_triangle (u := x0) (v := c) (w := xd)
-  have h1eq : T.dist x0 c = r := by omega
-  have h2eq : T.dist c xd = r := by omega
-  have hq12_len : (q1.append q2).length = T.dist x0 xd := by
-    rw [Walk.length_append, hq1len, hq2len, h1eq, h2eq, ← hpdist, hplen]
-    omega
-  have hq12_path : (q1.append q2).IsPath :=
-    (q1.append q2).isPath_of_length_eq_dist hq12_len
-  have heq : q1.append q2 = p := isTree_path_eq T hT hq12_path hp
-  have hc_mem : c ∈ p.support := by
-    rw [← heq, Walk.mem_support_append_iff]
-    exact Or.inl q1.end_mem_support
-  rw [SimpleGraph.dist_comm] at h1eq
-  exact ⟨hc_mem, h1eq, h2eq⟩
-
-lemma card_component_eq_radius_of_unique_leaf {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {r : ℕ} (hr : 2 ≤ r) (c : U)
-    (C : (T.induce {c}ᶜ).ConnectedComponent)
-    {x_end : ({c}ᶜ : Set U)} (hx_mem : x_end ∈ C.supp)
-    (hx_dist : T.dist c x_end.1 = r)
-    (h_all_le2 : ∀ x : C.supp, T.degree x.1.1 ≤ 2)
-    (h_uniq_leaf : ∀ x : C.supp, T.degree x.1.1 = 1 → x.1 = x_end) :
-    Fintype.card C.supp = r := by
-  obtain ⟨u, ⟨hu_mem, hu_adj⟩, hu_uniq⟩ := existsUnique_root_of_component T hT c C
-  let uC : C.supp := ⟨u, hu_mem⟩
-  let xC : C.supp := ⟨x_end, hx_mem⟩
-  have hux_ne : uC ≠ xC := by
-    intro h
-    have hval : u.1 = x_end.1 := congrArg (fun y : C.supp => y.1.1) h
-    have hd : T.dist c u.1 = 1 := SimpleGraph.dist_eq_one_iff_adj.mpr hu_adj
-    rw [hval, hx_dist] at hd
-    omega
-  obtain ⟨p, hp, hplen⟩ := hT.connected.exists_path_of_dist c x_end.1
-  have hp_len : p.length = r := hplen.trans hx_dist
-  have hnp : ¬ p.Nil := Walk.not_nil_of_ne (fun h => by rw [← h, SimpleGraph.dist_self] at hx_dist; omega)
-  have p_tail_supp : ∀ y ∈ p.tail.support, y ∈ ({c}ᶜ : Set U) := by
-    intro y hy
-    rw [Walk.support_tail_of_not_nil p hnp] at hy
-    exact Set.mem_compl_singleton_iff.mpr fun hyc =>
-      start_notMem_tail_support_of_isPath hp (hyc ▸ hy)
-  have hsnd : (⟨p.snd, p_tail_supp p.snd (Walk.start_mem_support _)⟩ : ({c}ᶜ : Set U)) = u := by
-    have hreach : (T.induce {c}ᶜ).Reachable ⟨p.snd, p_tail_supp p.snd (Walk.start_mem_support _)⟩ x_end :=
-      ⟨(p.tail.induce ({c}ᶜ : Set U) p_tail_supp).copy rfl (Subtype.ext rfl)⟩
-    have hsnd_mem : (⟨p.snd, p_tail_supp p.snd (Walk.start_mem_support _)⟩ : ({c}ᶜ : Set U)) ∈ C.supp := by
-      rw [ConnectedComponent.mem_supp_iff] at hx_mem ⊢
-      exact (ConnectedComponent.sound hreach).trans hx_mem
-    exact hu_uniq ⟨p.snd, _⟩ ⟨hsnd_mem, p.adj_snd hnp⟩
-  let p' : (T.induce {c}ᶜ).Walk u x_end :=
-    (p.tail.induce ({c}ᶜ : Set U) p_tail_supp).copy hsnd (Subtype.ext rfl)
-  have hp' : p'.IsPath := by
-    rw [Walk.isPath_copy]
-    refine Walk.IsPath.of_map (f := (SimpleGraph.Embedding.induce ({c}ᶜ : Set U)).toHom) ?_
-    rw [Walk.map_induce]
-    exact hp.tail
-  have hp'_len : p'.length = r - 1 := by
-    rw [Walk.length_copy, length_walk_induce, Walk.length_tail, hp_len]
-  have hC_tree : C.toSimpleGraph.IsTree :=
-    (hT.isAcyclic.induce {c}ᶜ).isTree_connectedComponent C
-  have hp'_mem_C : ∀ z ∈ p'.support, z ∈ C.supp := by
-    intro z hz
-    obtain ⟨q1, _, _, _, _⟩ := hp'.mem_support_iff_exists_append.mp hz
-    have hreach : (T.induce {c}ᶜ).Reachable u z := ⟨q1⟩
-    rw [ConnectedComponent.mem_supp_iff] at hu_mem ⊢
-    exact (ConnectedComponent.sound hreach).symm.trans hu_mem
-  let pC_ind : ((T.induce {c}ᶜ).induce C.supp).Walk uC xC := p'.induce C.supp hp'_mem_C
-  have hpC_ind : pC_ind.IsPath := by
-    refine Walk.IsPath.of_map (f := (SimpleGraph.Embedding.induce C.supp).toHom) ?_
-    rw [Walk.map_induce]
-    exact hp'
-  have hpC_ind_len : pC_ind.length = r - 1 :=
-    (length_walk_induce (T.induce {c}ᶜ) C.supp p' hp'_mem_C).trans hp'_len
-  let pC : C.toSimpleGraph.Walk uC xC := pC_ind
-  have hpC : pC.IsPath := hpC_ind
-  have hpC_len : pC.length = r - 1 := hpC_ind_len
-  have hdeg_uC : C.toSimpleGraph.degree uC = 1 := by
-    rw [component_toSimpleGraph_degree T c C uC]
-    dsimp only [uC]
-    have h1 := degree_induce_compl_singleton_of_adj T u.2 hu_adj.symm
-    rw [Subtype.coe_eta] at h1
-    have hge1 : 1 ≤ (T.induce {c}ᶜ).degree u := by
-      rw [← component_toSimpleGraph_degree T c C uC]
-      have : Nontrivial C.supp := ⟨⟨uC, xC, hux_ne⟩⟩
-      exact hC_tree.preconnected.degree_pos_of_nontrivial uC
-    have hle2 : T.degree u.1 ≤ 2 := h_all_le2 uC
-    omega
-  have hdeg_xC : C.toSimpleGraph.degree xC = 1 := by
-    rw [component_toSimpleGraph_degree T c C xC]
-    have hx_nadj : ¬ T.Adj x_end.1 c := by
-      intro hadj
-      have hd : T.dist c x_end.1 = 1 := SimpleGraph.dist_eq_one_iff_adj.mpr hadj.symm
-      rw [hx_dist] at hd
-      omega
-    rw [degree_induce_compl_singleton_of_not_adj T x_end.2 hx_nadj]
-    have : Nontrivial C.supp := ⟨⟨uC, xC, hux_ne⟩⟩
-    have hge1 : 1 ≤ T.degree x_end.1 := by
-      rw [← degree_induce_compl_singleton_of_not_adj T x_end.2 hx_nadj,
-        ← component_toSimpleGraph_degree T c C xC]
-      exact hC_tree.preconnected.degree_pos_of_nontrivial xC
-    have hle1 : ¬ 2 ≤ T.degree x_end.1 := by
-      intro h2
-      obtain ⟨hLC_eq, _⟩ := component_leaves_formula T hT c C
-      let LC : Finset C.supp := Finset.univ.filter fun x : C.supp => T.degree x.1.1 = 1
-      have hpos : 0 < LC.card := by dsimp [LC] at hLC_eq ⊢; omega
-      obtain ⟨w, hw⟩ := Finset.card_pos.mp hpos
-      simp only [LC, Finset.mem_filter, Finset.mem_univ, true_and] at hw
-      have hwx : w.1 = x_end := h_uniq_leaf w hw
-      rw [hwx] at hw
-      omega
-    omega
-  have hdeg_int : ∀ y : C.supp, y ≠ uC → y ≠ xC → C.toSimpleGraph.degree y ≤ 2 := by
-    intro y _ _
-    rw [component_toSimpleGraph_degree T c C y]
-    exact (degree_induce_compl_le T y.1.2).trans (h_all_le2 y)
-  have hsupp_eq : ∀ y : C.supp, y ∈ pC.support := by
-    intro y
-    by_contra hy
-    obtain ⟨q, hq, _⟩ := hC_tree.connected.exists_path_of_dist y uC
-    obtain ⟨z, q₁, _, hz_mem, hq_eq, hq_first⟩ :=
-      split_walk_first_mem C.toSimpleGraph {w | w ∈ pC.support} q pC.start_mem_support
-    have hq1_nn : ¬ q₁.Nil := Walk.not_nil_of_ne (fun h => hy (h ▸ hz_mem))
-    have hadj_z : C.toSimpleGraph.Adj z q₁.penultimate := (q₁.adj_penultimate hq1_nn).symm
-    have hpen_not : q₁.penultimate ∉ pC.support := by
-      intro hm
-      have hmem1 : q₁.penultimate ∈ q₁.support := Walk.getVert_mem_support q₁ (q₁.length - 1)
-      have heq : q₁.penultimate = z := hq_first q₁.penultimate hmem1 hm
-      exact C.toSimpleGraph.ne_of_adj hadj_z heq.symm
-    by_cases hzu : z = uC
-    · subst hzu
-      have hpC_nn : ¬ pC.Nil := Walk.not_nil_of_ne hux_ne
-      have hadj_p : C.toSimpleGraph.Adj uC pC.snd := pC.adj_snd hpC_nn
-      have hsnd_mem : pC.snd ∈ pC.support := List.mem_of_mem_tail (pC.snd_mem_tail_support hpC_nn)
-      have hne : pC.snd ≠ q₁.penultimate := fun h => hpen_not (h ▸ hsnd_mem)
-      have h2 : 2 ≤ C.toSimpleGraph.degree uC := by
-        rw [← C.toSimpleGraph.card_neighborFinset_eq_degree]
-        have hsub : {pC.snd, q₁.penultimate} ⊆ C.toSimpleGraph.neighborFinset uC := by
-          intro a ha
-          simp only [Finset.mem_insert, Finset.mem_singleton] at ha
-          rw [SimpleGraph.mem_neighborFinset]
-          rcases ha with rfl | rfl <;> assumption
-        calc
-          2 = ({pC.snd, q₁.penultimate} : Finset C.supp).card := (Finset.card_pair hne).symm
-          _ ≤ (C.toSimpleGraph.neighborFinset uC).card := Finset.card_le_card hsub
-      omega
-    · by_cases hzx : z = xC
-      · subst hzx
-        have hpC_nn : ¬ pC.Nil := Walk.not_nil_of_ne hux_ne
-        have hadj_p : C.toSimpleGraph.Adj xC pC.penultimate := (pC.adj_penultimate hpC_nn).symm
-        have hpen_p_mem : pC.penultimate ∈ pC.support := Walk.getVert_mem_support pC (pC.length - 1)
-        have hne : pC.penultimate ≠ q₁.penultimate := fun h => hpen_not (h ▸ hpen_p_mem)
-        have h2 : 2 ≤ C.toSimpleGraph.degree xC := by
-          rw [← C.toSimpleGraph.card_neighborFinset_eq_degree]
-          have hsub : {pC.penultimate, q₁.penultimate} ⊆ C.toSimpleGraph.neighborFinset xC := by
-            intro a ha
-            simp only [Finset.mem_insert, Finset.mem_singleton] at ha
-            rw [SimpleGraph.mem_neighborFinset]
-            rcases ha with rfl | rfl <;> assumption
-          calc
-            2 = ({pC.penultimate, q₁.penultimate} : Finset C.supp).card := (Finset.card_pair hne).symm
-            _ ≤ (C.toSimpleGraph.neighborFinset xC).card := Finset.card_le_card hsub
-        omega
-      · obtain ⟨a, b, ha, hb, hpC_eq⟩ := hpC.mem_support_iff_exists_append.mp hz_mem
-        have ha_nn : ¬ a.Nil := Walk.not_nil_of_ne (fun h => hzu h.symm)
-        have hb_nn : ¬ b.Nil := Walk.not_nil_of_ne hzx
-        have hadj1 : C.toSimpleGraph.Adj z a.penultimate := (a.adj_penultimate ha_nn).symm
-        have hadj2 : C.toSimpleGraph.Adj z b.snd := b.adj_snd hb_nn
-        have ha_pen_mem : a.penultimate ∈ a.support := Walk.getVert_mem_support a (a.length - 1)
-        have hm1 : a.penultimate ∈ pC.support := hpC_eq ▸ Walk.support_subset_support_append_left a b ha_pen_mem
-        have hm2 : b.snd ∈ pC.support := hpC_eq ▸ Walk.support_subset_support_append_right a b (List.mem_of_mem_tail (b.snd_mem_tail_support hb_nn))
-        have hne12 : a.penultimate ≠ b.snd := by
-          have hdisj : a.support.Disjoint b.tail.support := by
-            have h1 := (hpC_eq ▸ hpC).support_nodup
-            rw [Walk.support_append, List.nodup_append', ← Walk.support_tail_of_not_nil b hb_nn] at h1
-            exact h1.2.2
-          have hb_snd : b.snd ∈ b.tail.support := by
-            rw [Walk.support_tail_of_not_nil b hb_nn]
-            exact b.snd_mem_tail_support hb_nn
-          intro heq
-          rw [heq] at ha_pen_mem
-          exact hdisj ha_pen_mem hb_snd
-        have hne13 : a.penultimate ≠ q₁.penultimate := fun h => hpen_not (h ▸ hm1)
-        have hne23 : b.snd ≠ q₁.penultimate := fun h => hpen_not (h ▸ hm2)
-        have h3 : 3 ≤ C.toSimpleGraph.degree z := by
-          rw [← C.toSimpleGraph.card_neighborFinset_eq_degree]
-          have hsub : {a.penultimate, b.snd, q₁.penultimate} ⊆ C.toSimpleGraph.neighborFinset z := by
-            intro w hw
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-            rw [SimpleGraph.mem_neighborFinset]
-            rcases hw with rfl | rfl | rfl <;> assumption
-          have hc3 : ({a.penultimate, b.snd, q₁.penultimate} : Finset C.supp).card = 3 := by
-            rw [Finset.card_insert_of_notMem, Finset.card_pair hne23]
-            simp [hne12, hne13]
-          exact hc3 ▸ Finset.card_le_card hsub
-        have := hdeg_int z hzu hzx
-        omega
-  have hsupp_ind : ∀ y : C.supp, y ∈ pC_ind.support := hsupp_eq
-  have hcard_eq : Fintype.card C.supp = pC_ind.support.toFinset.card := by
-    have huniv : pC_ind.support.toFinset = Finset.univ :=
-      Finset.eq_univ_iff_forall.mpr fun y => List.mem_toFinset.mpr (hsupp_ind y)
-    rw [huniv, Finset.card_univ]
-  rw [hcard_eq, List.toFinset_card_of_nodup hpC_ind.support_nodup, pC_ind.length_support, hpC_ind_len]
-  omega
-
-lemma card_connectedComponent_eq_degree {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) (c : U) :
-    Fintype.card (T.induce {c}ᶜ).ConnectedComponent = T.degree c := by
-  let f : (T.induce {c}ᶜ).ConnectedComponent → T.neighborFinset c := fun C =>
-    let u := (existsUnique_root_of_component T hT c C).choose
-    ⟨u.1, (T.mem_neighborFinset c u.1).mpr (existsUnique_root_of_component T hT c C).choose_spec.1.2⟩
-  let g : T.neighborFinset c → (T.induce {c}ᶜ).ConnectedComponent := fun u =>
-    (T.induce {c}ᶜ).connectedComponentMk ⟨u.1, Set.mem_compl_singleton_iff.mpr ((T.mem_neighborFinset c u.1).mp u.2).ne.symm⟩
-  have hleft : Function.LeftInverse g f := by
-    intro C
-    dsimp only [f, g]
-    have hu := (existsUnique_root_of_component T hT c C).choose_spec.1.1
-    exact (ConnectedComponent.mem_supp_iff C _).mp hu
-  have hright : Function.RightInverse g f := by
-    intro u
-    dsimp only [f, g]
-    apply Subtype.ext
-    have hadj : T.Adj c u.1 := (T.mem_neighborFinset c u.1).mp u.2
-    have huc : u.1 ∈ ({c}ᶜ : Set U) := Set.mem_compl_singleton_iff.mpr hadj.ne.symm
-    let u_sub : ({c}ᶜ : Set U) := ⟨u.1, huc⟩
-    let C := (T.induce {c}ᶜ).connectedComponentMk u_sub
-    have hu_mem : u_sub ∈ C.supp := rfl
-    have h_eq := ((existsUnique_root_of_component T hT c C).choose_spec.2 u_sub ⟨hu_mem, hadj⟩).symm
-    exact congrArg (fun z : ({c}ᶜ : Set U) => z.1) h_eq
-  rw [Fintype.card_congr ⟨f, g, hleft, hright⟩, Fintype.card_coe, T.card_neighborFinset_eq_degree]
 
 end OMA.GreenNotes
 
 namespace OMA.TreeSingle
+open OMA.TreeArms
 
 open SimpleGraph Classical
 
 open OMA.GreenNotes
-
-lemma dist_through_center {V : Type} (T : SimpleGraph V) (hT : T.IsTree)
-    (c : V) {a b : ({c}ᶜ : Set V)}
-    (hne : (T.induce {c}ᶜ).connectedComponentMk a ≠ (T.induce {c}ᶜ).connectedComponentMk b) :
-    T.dist a.val b.val = T.dist c a.val + T.dist c b.val := by
-  obtain ⟨p, hp, hlen⟩ := hT.connected.exists_path_of_dist a.val b.val
-  have hcmem : c ∈ p.support := by
-    by_contra h
-    have hs : ∀ x ∈ p.support, x ∈ ({c}ᶜ : Set V) := by
-      rintro x hx rfl
-      exact h hx
-    exact hne (ConnectedComponent.sound ⟨p.induce _ hs⟩)
-  obtain ⟨q, s, hq, hs, hqs⟩ := hp.mem_support_iff_exists_append.mp hcmem
-  rw [← hlen, hqs, Walk.length_append, isTree_dist_eq_length_of_isPath T hT q hq,
-    isTree_dist_eq_length_of_isPath T hT s hs, (T.dist_comm (u := a.val) (v := c))]
+open KellyStep4
 
 -- The endpoint construction follows @green-notes, tree.R1.H3.R1.H2.
 lemma center_pair {V : Type} [Fintype V] (T : SimpleGraph V) (hT : T.IsTree)
@@ -8676,10 +7611,12 @@ lemma unique_arm_card {V : Type} [Fintype V] (T : SimpleGraph V) (hT : T.IsTree)
 end OMA.TreeSingle
 
 namespace OMA.TreeSingle
+open OMA.TreeArms
 
 open SimpleGraph Classical
 
 open OMA.GreenNotes
+open KellyStep4
 
 def Covers {V : Type} [Fintype V] (r : ℕ) (T : SimpleGraph V) (c : V) : Prop :=
   ∀ C : (T.induce {c}ᶜ).ConnectedComponent, ∃ v : ({c}ᶜ : Set V),
@@ -8757,7 +7694,6 @@ theorem classify_single {V : Type} [Fintype V] (T : SimpleGraph V) (hT : T.IsTre
 
 end OMA.TreeSingle
 
-
 /- Transporting rooted branches across a leaf-deleted card
 
 The lemmas on distances and centers of cards below are adapted from the
@@ -8767,243 +7703,7 @@ injection and transport of the cardinality bound are due to @Deldor14.
 open SimpleGraph
 section
 open Classical OMA.GreenNotes
-private lemma isPath_append_of_first_meet {U : Type} {T : SimpleGraph U}
-    {y z x : U} {q₁ : T.Walk y z} {s : T.Walk z x}
-    (hq₁ : q₁.IsPath) (hs : s.IsPath)
-    (hmeet : ∀ u ∈ q₁.support, u ∈ s.support.tail → u = z) :
-    (q₁.append s).IsPath := by
-  rw [Walk.isPath_def, Walk.support_append, List.nodup_append']
-  refine ⟨hq₁.support_nodup, hs.support_nodup.tail, fun u huq hus => ?_⟩
-  have huz : u = z := hmeet u huq hus
-  subst huz
-  exact start_notMem_tail_support_of_isPath hs hus
-
-private lemma exists_unique_center_of_diam_eq_two_mul {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {r : ℕ} (hr : 1 ≤ r) (hdiam : T.diam = 2 * r) :
-    ∃ c : U, T.eccent c = r ∧ ∀ v : U, v ≠ c → (r : ℕ∞) < T.eccent v := by
-  have : Nonempty U := hT.connected.nonempty
-  obtain ⟨x0, xd, hxd⟩ := T.exists_dist_eq_diam
-  obtain ⟨p, hp, hplen⟩ := hT.connected.exists_path_of_dist x0 xd
-  have hplen_r : p.length = 2 * r := hplen.trans (hxd.trans hdiam)
-  let c : U := p.getVert r
-  let p₁ : T.Walk x0 c := p.take r
-  let p₂ : T.Walk c xd := p.drop r
-  have hp1 : p₁.IsPath := hp.take r
-  have hp2 : p₂.IsPath := hp.drop r
-  have hp1_len : p₁.length = r := by rw [Walk.take_length]; omega
-  have hp2_len : p₂.length = r := by rw [Walk.drop_length]; omega
-  have hp_app : p₁.append p₂ = p := p.append_take_drop_eq r
-  have hkey : ∀ y : U, (T.dist y xd = T.dist y c + r ∨ T.dist y x0 = T.dist y c + r) := by
-    intro y
-    obtain ⟨q, hq, hqlen⟩ := hT.connected.exists_path_of_dist y c
-    obtain ⟨z, q₁, q₂, hz_mem, hq_eq, hq_first⟩ :=
-      split_walk_first_mem T {u | u ∈ p.support} q (p.getVert_mem_support r)
-    have hq_app : (q₁.append q₂).IsPath := hq_eq ▸ hq
-    have hq1 : q₁.IsPath := hq_app.of_append_left
-    have hq2 : q₂.IsPath := hq_app.of_append_right
-    have hq_len : q.length = q₁.length + q₂.length := by rw [hq_eq, Walk.length_append]
-    have hz12 : z ∈ p₁.support ∨ z ∈ p₂.support :=
-      (Walk.mem_support_append_iff p₁ p₂).mp (hp_app.symm ▸ hz_mem)
-    rcases hz12 with hz1 | hz2
-    · obtain ⟨a, b, ha, hb, hp1_eq⟩ := hp1.mem_support_iff_exists_append.mp hz1
-      let pR : T.Walk z xd := b.append p₂
-      have hp_decomp : p = a.append pR := by rw [← hp_app, hp1_eq, Walk.append_assoc]
-      have hpR : pR.IsPath := (hp_decomp ▸ hp).of_append_right
-      have hb_eq : q₂ = b := isTree_path_eq T hT hq2 hb
-      have hpR_len : pR.length = q₂.length + r := by rw [Walk.length_append, hp2_len, hb_eq]
-      have hmeet : ∀ u ∈ q₁.support, u ∈ pR.support.tail → u = z := by
-        intro u huq hus
-        exact hq_first u huq (hp_decomp ▸ Walk.support_subset_support_append_right a pR (List.mem_of_mem_tail hus))
-      have hqpR : (q₁.append pR).IsPath := isPath_append_of_first_meet hq1 hpR hmeet
-      have hdist : (q₁.append pR).length = T.dist y xd :=
-        isTree_dist_eq_length_of_isPath T hT (q₁.append pR) hqpR
-      left
-      rw [Walk.length_append, hpR_len] at hdist
-      omega
-    · obtain ⟨a, b, ha, hb, hp2_eq⟩ := hp2.mem_support_iff_exists_append.mp hz2
-      let pL : T.Walk x0 z := p₁.append a
-      have hp_decomp : p = pL.append b := by rw [← hp_app, hp2_eq, ← Walk.append_assoc]
-      have hpL : pL.IsPath := (hp_decomp ▸ hp).of_append_left
-      have ha_eq : q₂ = a.reverse := isTree_path_eq T hT hq2 ha.reverse
-      have hpL_len : pL.reverse.length = r + q₂.length := by
-        rw [Walk.length_reverse, Walk.length_append, hp1_len, ha_eq, Walk.length_reverse]
-      have hmeet : ∀ u ∈ q₁.support, u ∈ pL.reverse.support.tail → u = z := by
-        intro u huq hus
-        have hus1 : u ∈ pL.reverse.support := List.mem_of_mem_tail hus
-        rw [Walk.support_reverse, List.mem_reverse] at hus1
-        exact hq_first u huq (hp_decomp ▸ Walk.support_subset_support_append_left pL b hus1)
-      have hqpL : (q₁.append pL.reverse).IsPath := isPath_append_of_first_meet hq1 hpL.reverse hmeet
-      have hdist : (q₁.append pL.reverse).length = T.dist y x0 :=
-        isTree_dist_eq_length_of_isPath T hT (q₁.append pL.reverse) hqpL
-      right
-      rw [Walk.length_append, hpL_len] at hdist
-      omega
-  have hediam : T.ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hT.connected
-  have hle_r : ∀ y : U, T.dist y c ≤ r := by
-    intro y
-    rcases hkey y with hy | hy
-    · have := dist_le_diam hediam (u := y) (v := xd); omega
-    · have := dist_le_diam hediam (u := y) (v := x0); omega
-  have hecc_le : T.eccent c ≤ r := by
-    rw [SimpleGraph.eccent_le_iff]
-    intro y
-    rw [← (hT.connected c y).coe_dist_eq_edist, SimpleGraph.dist_comm]
-    exact Nat.cast_le.mpr (hle_r y)
-  have hecc_ge : (r : ℕ∞) ≤ T.eccent c := by
-    have hcx0 : T.dist c x0 = r := by
-      have h := isTree_dist_eq_length_of_isPath T hT p₁ hp1
-      rw [SimpleGraph.dist_comm, ← h, hp1_len]
-    rw [← hcx0, (hT.connected c x0).coe_dist_eq_edist]
-    exact SimpleGraph.edist_le_eccent
-  refine ⟨c, le_antisymm hecc_le hecc_ge, fun v hvc => ?_⟩
-  have hpos : 0 < T.dist v c := hT.connected.pos_dist_of_ne hvc
-  rcases hkey v with hv | hv
-  · have hlt : (r : ℕ∞) < (T.dist v xd : ℕ∞) := Nat.cast_lt.mpr (by omega)
-    rw [(hT.connected v xd).coe_dist_eq_edist] at hlt
-    exact lt_of_lt_of_le hlt SimpleGraph.edist_le_eccent
-  · have hlt : (r : ℕ∞) < (T.dist v x0 : ℕ∞) := Nat.cast_lt.mpr (by omega)
-    rw [(hT.connected v x0).coe_dist_eq_edist] at hlt
-    exact lt_of_lt_of_le hlt SimpleGraph.edist_le_eccent
-
-private lemma iso_edist_eq {A B : Type*} (GA : SimpleGraph A) (GB : SimpleGraph B)
-    (φ : GA ≃g GB) (a₁ a₂ : A) : GB.edist (φ a₁) (φ a₂) = GA.edist a₁ a₂ := by
-  apply le_antisymm
-  · dsimp only [SimpleGraph.edist]
-    rw [le_iInf_iff]
-    intro w
-    exact (SimpleGraph.edist_le (w.map φ.toHom)).trans (by simp)
-  · dsimp only [SimpleGraph.edist]
-    rw [le_iInf_iff]
-    intro w
-    exact (SimpleGraph.edist_le ((w.map φ.symm.toHom).copy (φ.symm_apply_apply a₁) (φ.symm_apply_apply a₂))).trans
-      (by rw [Nat.cast_le, Walk.length_copy, Walk.length_map])
-
-private lemma iso_eccent_eq {A B : Type*} (GA : SimpleGraph A) (GB : SimpleGraph B)
-    (φ : GA ≃g GB) (a : A) : GB.eccent (φ a) = GA.eccent a := by
-  simp only [SimpleGraph.eccent_def]
-  apply le_antisymm
-  · rw [iSup_le_iff]
-    intro b
-    rw [← φ.apply_symm_apply b, iso_edist_eq GA GB φ a (φ.symm b)]
-    exact le_iSup (GA.edist a) (φ.symm b)
-  · rw [iSup_le_iff]
-    intro a'
-    rw [← iso_edist_eq GA GB φ a a']
-    exact le_iSup (GB.edist (φ a)) (φ a')
-
-private lemma iso_diam_eq {A B : Type*} (GA : SimpleGraph A) (GB : SimpleGraph B)
-    (φ : GA ≃g GB) : GA.diam = GB.diam := by
-  simp only [SimpleGraph.diam, SimpleGraph.ediam]
-  congr 1
-  apply le_antisymm
-  · rw [iSup_le_iff]
-    intro a
-    rw [← iso_eccent_eq GA GB φ a]
-    exact le_iSup GB.eccent (φ a)
-  · rw [iSup_le_iff]
-    intro b
-    rw [← φ.apply_symm_apply b, iso_eccent_eq GA GB φ (φ.symm b)]
-    exact le_iSup GA.eccent (φ.symm b)
-
-private lemma ne_center_of_deg_one {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {r : ℕ} (hr : 1 ≤ r) (c : U)
-    (hecc : T.eccent c = r) (huniq_c : ∀ z : U, z ≠ c → (r : ℕ∞) < T.eccent z)
-    {v : U} (hdeg1 : T.degree v = 1) : v ≠ c := by
-  rintro rfl
-  obtain ⟨u, huv, huniq⟩ := SimpleGraph.degree_eq_one_iff_existsUnique_adj.mp hdeg1
-  have huc : u ≠ v := huv.ne.symm
-  have hle : T.eccent u ≤ r := by
-    rw [SimpleGraph.eccent_le_iff]
-    intro y
-    rw [← (hT.connected u y).coe_dist_eq_edist]
-    norm_cast
-    by_cases hyv : y = v
-    · subst hyv
-      have hd : T.dist u y = 1 := SimpleGraph.dist_eq_one_iff_adj.mpr huv.symm
-      omega
-    · obtain ⟨p, hp, hplen⟩ := hT.connected.exists_path_of_dist v y
-      have hnp : ¬ p.Nil := Walk.not_nil_of_ne (Ne.symm hyv)
-      have hsnd : p.snd = u := huniq p.snd (p.adj_snd hnp)
-      let p' : T.Walk u y := p.tail.copy hsnd rfl
-      have hp' : p'.IsPath := (Walk.isPath_copy _ _ _).mpr hp.tail
-      have hdist_u : T.dist u y = p'.length :=
-        (isTree_dist_eq_length_of_isPath T hT p' hp').symm
-      have hvy_le : T.dist v y ≤ r := by
-        have h1 : (T.dist v y : ℕ∞) ≤ r := by
-          rw [(hT.connected v y).coe_dist_eq_edist, ← hecc]
-          exact SimpleGraph.edist_le_eccent
-        exact Nat.cast_le.mp h1
-      rw [hdist_u, Walk.length_copy, Walk.length_tail, hplen]
-      omega
-  have hlt := huniq_c u huc
-  exact absurd (lt_of_lt_of_le hlt hle) (lt_irrefl _)
-
-private lemma center_induce_compl_of_good_leaf {U : Type} [Fintype U]
-    (T : SimpleGraph U) (hT : T.IsTree) {r : ℕ} (hr : 1 ≤ r)
-    (c : U) (hecc : T.eccent c = r) (huniq_c : ∀ z : U, z ≠ c → (r : ℕ∞) < T.eccent z)
-    {v : U} (hdeg1 : T.degree v = 1) (hdiam' : (T.induce {v}ᶜ).diam = 2 * r) :
-    ∃ hc : c ∈ ({v}ᶜ : Set U),
-      (T.induce {v}ᶜ).eccent ⟨c, hc⟩ = r ∧
-      ∀ z' : ({v}ᶜ : Set U), z' ≠ ⟨c, hc⟩ → (r : ℕ∞) < (T.induce {v}ᶜ).eccent z' := by
-  have hc : c ∈ ({v}ᶜ : Set U) := Set.mem_compl_singleton_iff.mpr (ne_center_of_deg_one T hT hr c hecc huniq_c hdeg1).symm
-  refine ⟨hc, ?_⟩
-  let T' := T.induce ({v}ᶜ : Set U)
-  have hT' : T'.IsTree := induce_compl_singleton_isTree_of_deg_one T hT hdeg1
-  let c' : ({v}ᶜ : Set U) := ⟨c, hc⟩
-  have hle_r : ∀ y' : ({v}ᶜ : Set U), T'.dist c' y' ≤ r := by
-    intro y'
-    rw [induce_compl_singleton_dist_eq T hT hT']
-    have h1 : (T.dist c y'.1 : ℕ∞) ≤ r := by
-      rw [(hT.connected c y'.1).coe_dist_eq_edist, ← hecc]
-      exact SimpleGraph.edist_le_eccent
-    exact Nat.cast_le.mp h1
-  have hecc_le : T'.eccent c' ≤ r := by
-    rw [SimpleGraph.eccent_le_iff]
-    intro y'
-    rw [← (hT'.connected c' y').coe_dist_eq_edist]
-    exact Nat.cast_le.mpr (hle_r y')
-  have : Nonempty ({v}ᶜ : Set U) := hT'.connected.nonempty
-  obtain ⟨a, b, hab⟩ := T'.exists_dist_eq_diam
-  rw [hdiam'] at hab
-  have hda : T'.dist c' a = r := by
-    have htri := hT'.connected.dist_triangle (u := a) (v := c') (w := b)
-    rw [SimpleGraph.dist_comm (u := a) (v := c')] at htri
-    have ha := hle_r a
-    have hb := hle_r b
-    omega
-  have hecc_ge : (r : ℕ∞) ≤ T'.eccent c' := by
-    rw [← hda, (hT'.connected c' a).coe_dist_eq_edist]
-    exact SimpleGraph.edist_le_eccent
-  have hecc_eq : T'.eccent c' = r := le_antisymm hecc_le hecc_ge
-  obtain ⟨c₀, _, huniq₀⟩ := exists_unique_center_of_diam_eq_two_mul T' hT' hr hdiam'
-  have hc₀ : c' = c₀ := by
-    by_contra hne
-    have hlt := huniq₀ c' hne
-    rw [hecc_eq] at hlt
-    exact absurd hlt (lt_irrefl _)
-  subst hc₀
-  exact ⟨hecc_eq, huniq₀⟩
-
-private lemma iso_map_center_of_good_leaf {V W : Type} [Fintype V] [Fintype W]
-    (G : SimpleGraph V) (H : SimpleGraph W) (hTG : G.IsTree) (hTH : H.IsTree)
-    {r : ℕ} (hr : 1 ≤ r) (cG : V) (cH : W)
-    (heccG : G.eccent cG = r) (huG : ∀ v : V, v ≠ cG → (r : ℕ∞) < G.eccent v)
-    (heccH : H.eccent cH = r) (huH : ∀ w : W, w ≠ cH → (r : ℕ∞) < H.eccent w)
-    {v : V} {w : W} (hv1 : G.degree v = 1) (hw1 : H.degree w = 1)
-    (hdiamG' : (G.induce {v}ᶜ).diam = 2 * r)
-    (φ : G.induce {v}ᶜ ≃g H.induce {w}ᶜ) :
-    ∃ (hcG : cG ∈ ({v}ᶜ : Set V)) (hcH : cH ∈ ({w}ᶜ : Set W)), φ ⟨cG, hcG⟩ = ⟨cH, hcH⟩ := by
-  have hdiamH' : (H.induce {w}ᶜ).diam = 2 * r :=
-    (iso_diam_eq _ _ φ).symm.trans hdiamG'
-  obtain ⟨hcG, heccG', _⟩ := center_induce_compl_of_good_leaf G hTG hr cG heccG huG hv1 hdiamG'
-  obtain ⟨hcH, _, huH'⟩ := center_induce_compl_of_good_leaf H hTH hr cH heccH huH hw1 hdiamH'
-  refine ⟨hcG, hcH, ?_⟩
-  by_contra hne
-  have hlt := huH' (φ ⟨cG, hcG⟩) hne
-  rw [iso_eccent_eq _ _ φ ⟨cG, hcG⟩, heccG'] at hlt
-  exact absurd hlt (lt_irrefl _)
-
-
+open KellyStep4
 
 private theorem lift_branch {V W : Type} [Fintype V] [Fintype W]
     (T : SimpleGraph V) (S : SimpleGraph W) (treeT : T.IsTree) (treeS : S.IsTree)
@@ -9049,7 +7749,6 @@ private theorem lift_branch {V W : Type} [Fintype V] [Fintype W]
     have same := congrArg ENat.toNat (iso_edist_eq _ _ φ ⟨a,ca⟩ (f x))
     rw [center] at same
     exact dT.symm.trans (same.symm.trans dS)
-
 
 private theorem pure_of_covers {V W : Type} [Fintype V] [Fintype W]
     (T : SimpleGraph V) (S : SimpleGraph W) (σ : V ≃ W) (treeT : T.IsTree) (treeS : S.IsTree)
@@ -9113,6 +7812,7 @@ Credit: @Deldor14. Tree deletion and distance lemmas adapted from @green-notes. 
 end LargeBranchCase3
 namespace OMA
 namespace TreeArms
+open KellyStep4
 open SimpleGraph
 open Classical
 variable {V : Type*} {G : SimpleGraph V} {c : V} {n : Nat}
@@ -9318,7 +8018,6 @@ private lemma max_local_arm {V : Type*} [Fintype V] (G : SimpleGraph V) (conn : 
   change p.getVert (k+1) = x
   rw [←len,p.getVert_length]
 
-
 private lemma component_arm {V : Type} [Fintype V] (G : SimpleGraph V) (tree : G.IsTree) (c : V)
     (k : Nat) (br : ∃ x,3 ≤ (G.neighborSet x).ncard)
     (low : (G.neighborSet c).ncard=2)
@@ -9336,13 +8035,13 @@ private lemma component_arm {V : Type} [Fintype V] (G : SimpleGraph V) (tree : G
   obtain ⟨z,_,b,_,_⟩ := a.extend tree.connected br low.le
   exact ⟨z,⟨b⟩⟩
 
-
 end TreeArms
 end OMA
 namespace LargeBranchCase3
 
 section Solution
 open SimpleGraph OMA.TreeArms Classical
+open KellyStep4
 
 theorem result : OMA.R_ReconstructionConjecture_reconstruction_conjecture_variants_tree_R1_H3_R1_H4_R1.H3 := by
   intro V W _ _ G H σ tg th cards degrees bg r c d hr dG dH _ _
@@ -9380,6 +8079,7 @@ Credit: @Deldor14. Tree deletion and distance lemmas adapted from @green-notes. 
 end LargeBranchCase4
 namespace OMA
 namespace TreeArms
+open KellyStep4
 open SimpleGraph
 open Classical
 variable {V : Type*} {G : SimpleGraph V} {c : V} {n : Nat}
@@ -9428,13 +8128,13 @@ private lemma hub_and_tips_LargeBranchCase4 {V : Type} [Fintype V] (G : SimpleGr
     omega
   · exact ⟨a,by rwa [au],by rwa [au]⟩
 
-
 end TreeArms
 end OMA
 namespace LargeBranchCase4
 
 section Solution
 open SimpleGraph OMA.TreeArms Classical
+open KellyStep4
 
 theorem result : OMA.R_ReconstructionConjecture_reconstruction_conjecture_variants_tree_R1_H3_R1_H4_R1.H4 := by
   intro V W _ _ G H σ tg th cards deg bg r c d hr dg dh eg eh _ _ _ nlG nlH

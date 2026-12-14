@@ -33,16 +33,6 @@ private theorem planar (z w : ℂ) :
 private def obstruction {R : Type*} [CommRing R] (t : R) : R :=
   2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)
 
--- The seven non-constant factors of `obstruction`, spelled once each and reused
--- by every `linear_combination` certificate below.
-private abbrev fA (t : ℝ) := t - 3
-private abbrev fB (t : ℝ) := t - 2
-private abbrev fC (t : ℝ) := t + 1
-private abbrev fD (t : ℝ) := 2*t - 1
-private abbrev fE (t : ℝ) := 3*t - 1
-private abbrev fF (t : ℝ) := t^2 - 4*t + 1
-private abbrev fG (t : ℝ) := t^2 - 3*t + 1
-
 private def edge (t : ℝ) (b : Bool) : ℝ := if b then t else 1
 
 -- Each of the 32 determinants divides the same polynomial over the rationals.
@@ -51,38 +41,7 @@ private theorem cert (t : ℝ) (a b c d e : Bool)
     obstruction t = 0 := by
   cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> simp only [edge, Bool.false_eq_true, ↓reduceIte, gram] at h
   all_goals unfold obstruction
-  · linear_combination (t^2*fA t*fB t*fC t*fD t*fE t*fF t*fG t) * h
-  · linear_combination (-2*t*fB t*fC t*fD t*fE t*fF t*fG t) * h
-  · linear_combination (-2*t*fB t*fC t*fD t*fE t*fF t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (-2*t*fB t*fC t*fD t*fE t*fF t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (-2*fB t*fC t*fD t*fE t*fF t*fG t) * h
-  · linear_combination (-2*t*fB t*fC t*fD t*fE t*fF t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (2*t^2*fA t*fB t*fC t*fD t*fF t*fG t) * h
-  · linear_combination (-fA t*fC t*fD t*fE t*fF t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fD t*fE t*fF t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fD t*fE t*fF t) * h
-  · linear_combination (-2*t*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (-2*t*fB t*fC t*fD t*fE t*fF t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (-fA t*fC t*fD t*fE t*fF t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fD t*fE t*fF t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (2*t^2*fA t*fB t*fC t*fD t*fF t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fD t*fE t*fF t) * h
-  · linear_combination (-2*t*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (-2*fB t*fC t*fD t*fE t*fF t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fD t*fE t*fF t) * h
-  · linear_combination (-2*t*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (-2*t^2*fA t*fB t*fD t*fE t*fF t) * h
-  · linear_combination (-2*t*fA t*fB t*fC t*fD t*fE t*fG t) * h
-  · linear_combination (t^2*fA t*fB t*fC t*fE t*fF t*fG t) * h
-  · linear_combination (2*t*fA t*fB t*fC t*fD t*fF t*fG t) * h
+  all_goals first | (linear_combination (-2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (-2*t^2*(t - 3)*(t - 2)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)) * h) | (linear_combination (-2*t*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (-2*t*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (-2*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (-(t - 3)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (t^2*(t - 3)*(t - 2)*(t + 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (2*t*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h)
 
 private theorem chooseEdge {t v : ℝ} (h : v = 1 ∨ v = t) :
     ∃ b : Bool, v = edge t b := by

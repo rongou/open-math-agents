@@ -19,28 +19,23 @@ theorem ll : ∀ n, (aList n).length = n + 1
 
 theorem lc (n i : ℕ) (h : i ≤ n) : (aList n).getD i 0 = a i := by
   induction n with
-  | zero =>
-    obtain rfl : i = 0 := by omega
-    rfl
+  | zero => interval_cases i; rfl
   | succ n ih =>
     rcases h.eq_or_lt with rfl | h'
     · rfl
     rcases n with _ | n
-    · obtain rfl : i = 0 := by omega
-      rfl
+    · interval_cases i; rfl
     · rw [aList, List.getD_append _ _ _ _ (by rw [ll]; omega)]
       exact ih (by omega)
 
 theorem cv (k : ℕ) : a (k + 1 + 1) - ∑ j ∈ Finset.range (k + 1 + 1), a j * a (k + 1 - j) = 1 := by
-  have e : ∀ p ∈ Finset.range (k + 2), (aList (k + 1)).getD p 0 * (aList (k + 1)).getD (k + 1 - p) 0
-      = a p * a (k + 1 - p) := fun p hp => by
-    rw [Finset.mem_range] at hp
-    rw [lc _ _ (by omega), lc _ _ (by omega)]
   change (aList (k + 2)).getD (k + 2) 0 - _ = _
   rw [aList, List.getD_append_right _ _ _ _ (by rw [ll])]
   simp only [ll, Nat.sub_self, List.getD_cons_zero]
-  rw [Finset.sum_congr rfl e]
-  ring
+  rw [Finset.sum_congr rfl (g := fun p => a p * a (k + 1 - p)) fun p hp => ?_]
+  · ring
+  rw [Finset.mem_range] at hp
+  rw [lc _ _ (by omega), lc _ _ (by omega)]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a177129.main := by
   intro n hn
@@ -57,10 +52,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a177129.main := by
       simp [hF, hB]
   have e2 : (1 - X) * B = 7 - 6 * X := by
     simp only [← map_ofNat (C (R := ℤ))]
-    ext (_ | _ | n)
-    · simp [sub_mul, hB, -eq_intCast]; decide
-    · simp [sub_mul, coeff_succ_X_mul, hB, -eq_intCast]; decide
-    · simp [sub_mul, coeff_succ_X_mul, hB, cv, -eq_intCast]
+    ext (_ | _ | n) <;> simp [sub_mul, coeff_succ_X_mul, hB, cv, -eq_intCast] <;> decide
   have hs : (1 - X) * (1 - 2 * X * F) ^ 2 = 1 - 5 * X - 24 * X ^ 2 + 24 * X ^ 3 := by
     linear_combination (-4 * X) * ((1 - X) * e1 + X * e2)
   have f (i : ℕ) : coeff i F = a i := by simp [hF]

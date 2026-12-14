@@ -1,113 +1,111 @@
 import OMAStatements.S_arxiv_2410_18269
 import Mathlib
 
-open OMA.S_arxiv_2410_18269
+theorem a2410_tan (γ : ℝ) (hγ : 0 ≤ γ) (t : ℝ) (ht : 0 < t) : 1 + γ * (1 - t) ≤ t ^ (-γ) := by
+  rw [Real.rpow_def_of_pos ht]
+  have h1 := Real.add_one_le_exp (Real.log t * -γ)
+  have h2 := Real.log_le_sub_one_of_pos ht
+  nlinarith [mul_le_mul_of_nonneg_left h2 hγ]
 
-private lemma mvt_rpow_neg {γ u v : ℝ} (hγ : 0 < γ) (hv : 0 < v) (hvu : v ≤ u) :
-    (u - v) * (γ * u ^ (-γ - 1)) ≤ v ^ (-γ) - u ^ (-γ) ∧
-    v ^ (-γ) - u ^ (-γ) ≤ (u - v) * (γ * v ^ (-γ - 1)) := by
-  rcases eq_or_lt_of_le hvu with rfl | hlt
-  · simp
-  · have hcont : ContinuousOn (fun x : ℝ => x ^ (-γ)) (Set.Icc v u) := by
-      intro x hx
-      exact (Real.continuousAt_rpow_const x (-γ) (Or.inl (lt_of_lt_of_le hv hx.1).ne')).continuousWithinAt
-    have hderiv : ∀ x ∈ Set.Ioo v u,
-        HasDerivAt (fun t : ℝ => t ^ (-γ)) ((-γ) * x ^ (-γ - 1)) x := by
-      intro x hx
-      exact Real.hasDerivAt_rpow_const (Or.inl (lt_trans hv hx.1).ne')
-    obtain ⟨ξ, hξ, hslope⟩ := exists_hasDerivAt_eq_slope (fun x : ℝ => x ^ (-γ))
-      (fun x => (-γ) * x ^ (-γ - 1)) hlt hcont hderiv
-    have hdiff : v ^ (-γ) - u ^ (-γ) = (u - v) * (γ * ξ ^ (-γ - 1)) := by
-      have huv : u - v ≠ 0 := by linarith
-      field_simp at hslope
-      linarith
-    have hξ_pos : 0 < ξ := lt_trans hv hξ.1
-    have hexp_neg : -γ - 1 < 0 := by linarith
-    have hlow : u ^ (-γ - 1) ≤ ξ ^ (-γ - 1) :=
-      Real.rpow_le_rpow_of_nonpos hξ_pos hξ.2.le hexp_neg.le
-    have hhi : ξ ^ (-γ - 1) ≤ v ^ (-γ - 1) :=
-      Real.rpow_le_rpow_of_nonpos hv hξ.1.le hexp_neg.le
-    rw [hdiff]
-    constructor
-    · exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hlow hγ.le) (by linarith)
-    · exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hhi hγ.le) (by linarith)
+theorem a2410_T (γ : ℝ) (hγ : 0 ≤ γ) (x y : ℝ) (hx : 0 < x) (hy : 0 < y) :
+    y ^ (-γ) * (1 + γ * (1 - x / y)) ≤ x ^ (-γ) := by
+  have h := a2410_tan γ hγ (x / y) (div_pos hx hy)
+  rw [Real.div_rpow hx.le hy.le] at h
+  have hy' : 0 < y ^ (-γ) := Real.rpow_pos_of_pos hy _
+  calc y ^ (-γ) * (1 + γ * (1 - x / y)) ≤ y ^ (-γ) * (x ^ (-γ) / y ^ (-γ)) :=
+        mul_le_mul_of_nonneg_left h hy'.le
+    _ = x ^ (-γ) := by field_simp
+
+theorem a2410_sub1 (y z : ℝ) (hy : 0 < y) : y ^ (z - 1) = y ^ z / y := by
+  rw [Real.rpow_sub hy, Real.rpow_one]
+
+theorem a2410_ratio_fix (γ u v : ℝ) :
+    OMA.S_arxiv_2410_18269.cFix γ u / OMA.S_arxiv_2410_18269.cFix γ v =
+      Real.exp (u ^ (-γ) - v ^ (-γ)) := by
+  simp only [OMA.S_arxiv_2410_18269.cFix, ← Real.exp_sub]
+
+theorem a2410_ratio_run (n : ℕ) (α u v : ℝ) :
+    OMA.S_arxiv_2410_18269.cRun n α u / OMA.S_arxiv_2410_18269.cRun n α v =
+      Real.exp (-((n : ℝ) ^ α) * (u - v)) := by
+  simp only [OMA.S_arxiv_2410_18269.cRun, ← Real.exp_sub]
+  congr 1; ring
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2410_18269.main := by
   constructor
   · intro γ α hα hαγ
     have hγ : 0 < γ := by linarith
-    have hε : 0 < (γ + 1 - α) / (γ + 1) := div_pos (by linarith) (by linarith)
-    have hlo := (isLittleO_log_rpow_atTop hε).bound (show 0 < γ ^ (1 / (γ + 1)) / 2 by positivity)
-    rw [Filter.eventually_atTop] at hlo
-    obtain ⟨R, hR⟩ := hlo
-    refine ⟨max 2 ⌈R⌉₊, fun n hn u v hv hvu hu => ?_⟩
-    have hn2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast le_trans (le_max_left _ _) hn
-    have hnR : R ≤ (n : ℝ) := le_trans (Nat.le_ceil R) (by exact_mod_cast le_trans (le_max_right _ _) hn)
-    have hn_pos : (0 : ℝ) < (n : ℝ) := by linarith
-    have hlog_pos : 0 < Real.log (n : ℝ) := Real.log_pos (by linarith)
-    have hbd := hR (n : ℝ) hnR
-    rw [Real.norm_of_nonneg hlog_pos.le,
-        Real.norm_of_nonneg (Real.rpow_nonneg hn_pos.le _)] at hbd
-    have h2log : 2 * Real.log (n : ℝ) ≤ γ ^ (1 / (γ + 1)) * (n : ℝ) ^ ((γ + 1 - α) / (γ + 1)) := by
-      linarith
-    have hpow_le : (2 * Real.log (n : ℝ)) ^ (γ + 1) ≤ γ * (n : ℝ) ^ (γ + 1 - α) := by
-      calc (2 * Real.log (n : ℝ)) ^ (γ + 1)
-          ≤ (γ ^ (1 / (γ + 1)) * (n : ℝ) ^ ((γ + 1 - α) / (γ + 1))) ^ (γ + 1) :=
-            Real.rpow_le_rpow (by positivity) h2log (by linarith)
-        _ = γ * (n : ℝ) ^ (γ + 1 - α) := by
-            rw [Real.mul_rpow (by positivity) (by positivity),
-                ← Real.rpow_mul hγ.le, ← Real.rpow_mul hn_pos.le,
-                one_div_mul_cancel (by linarith : γ + 1 ≠ 0), Real.rpow_one,
-                div_mul_cancel₀ _ (by linarith : γ + 1 ≠ 0)]
-    have hrate : (n : ℝ) ^ α ≤ γ * u ^ (-γ - 1) := by
-      have hu_pos : 0 < u := lt_of_lt_of_le hv hvu
-      have h1 : (2 * Real.log (n : ℝ) / (n : ℝ)) ^ (-γ - 1) ≤ u ^ (-γ - 1) :=
-        Real.rpow_le_rpow_of_nonpos hu_pos hu (by linarith)
-      have h2 : (n : ℝ) ^ α ≤ γ * (2 * Real.log (n : ℝ) / (n : ℝ)) ^ (-γ - 1) := by
-        rw [show -γ - 1 = -(γ + 1) by ring, Real.rpow_neg (by positivity),
-            Real.div_rpow (by positivity) hn_pos.le, inv_div]
-        rw [← mul_div_assoc, le_div_iff₀ (by positivity)]
-        have hmul : (n : ℝ) ^ α * (2 * Real.log (n : ℝ)) ^ (γ + 1) ≤
-            (n : ℝ) ^ α * (γ * (n : ℝ) ^ (γ + 1 - α)) :=
-          mul_le_mul_of_nonneg_left hpow_le (by positivity)
-        have hexp : (n : ℝ) ^ α * (γ * (n : ℝ) ^ (γ + 1 - α)) = γ * (n : ℝ) ^ (γ + 1) := by
-          rw [mul_left_comm, ← Real.rpow_add hn_pos]
-          congr 2; ring
-        linarith
-      exact le_trans h2 (mul_le_mul_of_nonneg_left h1 hγ.le)
-    have hmvt := (mvt_rpow_neg hγ hv hvu).1
-    refine ⟨by unfold cFix; positivity, ?_, ?_⟩
-    · unfold cFix cRun
-      rw [← Real.exp_sub, ← Real.exp_sub, Real.exp_le_exp]
-      have hmul : (u - v) * (n : ℝ) ^ α ≤ (u - v) * (γ * u ^ (-γ - 1)) :=
-        mul_le_mul_of_nonneg_left hrate (by linarith)
-      linarith
-    · unfold cRun
-      rw [← Real.exp_sub, Real.exp_le_one_iff]
-      have : 0 ≤ (n : ℝ) ^ α * (u - v) := mul_nonneg (by positivity) (by linarith)
-      linarith
+    set r := (γ + 1 - α) / (γ + 1) with hr
+    have hr0 : 0 < r := div_pos (by linarith) (by linarith)
+    set c := γ ^ (1 / (γ + 1)) / 2 with hc
+    have hc0 : 0 < c := by positivity
+    have hev := (isLittleO_log_rpow_atTop hr0).bound hc0
+    obtain ⟨X, hX⟩ := Filter.eventually_atTop.mp hev
+    refine ⟨max 2 ⌈X⌉₊, fun n hn u v hv hvu hu => ?_⟩
+    have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast le_of_max_le_left hn
+    have hnX : X ≤ n := (Nat.le_ceil X).trans (by exact_mod_cast le_of_max_le_right hn)
+    have hn0 : (0 : ℝ) < n := by linarith
+    have hlog : 0 < Real.log n := Real.log_pos (by linarith)
+    have hL := hX n hnX
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hlog,
+      abs_of_nonneg (Real.rpow_nonneg hn0.le _)] at hL
+    -- key asymptotic inequality
+    have hkey : (n : ℝ) ^ α ≤ γ * (2 * Real.log n / n) ^ (-γ - 1) := by
+      have h2L : 2 * Real.log n ≤ γ ^ (1 / (γ + 1)) * (n : ℝ) ^ r := by
+        rw [hc] at hL; linarith
+      have hpow : (2 * Real.log n) ^ (γ + 1) ≤ γ * (n : ℝ) ^ (γ + 1 - α) := by
+        calc (2 * Real.log n) ^ (γ + 1) ≤ (γ ^ (1 / (γ + 1)) * (n : ℝ) ^ r) ^ (γ + 1) :=
+              Real.rpow_le_rpow (by positivity) h2L (by linarith)
+          _ = γ * (n : ℝ) ^ (γ + 1 - α) := by
+              rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul hγ.le,
+                ← Real.rpow_mul hn0.le, hr]
+              congr 1
+              · rw [show 1 / (γ + 1) * (γ + 1) = 1 by field_simp, Real.rpow_one]
+              · congr 1; field_simp
+      have hpos : 0 < (2 * Real.log n) ^ (γ + 1) := by positivity
+      rw [show -γ - 1 = -(γ + 1) by ring, Real.rpow_neg (by positivity),
+        Real.div_rpow (by positivity) hn0.le, inv_div, ← mul_div_assoc, le_div_iff₀ hpos]
+      calc (n : ℝ) ^ α * (2 * Real.log n) ^ (γ + 1) ≤ (n : ℝ) ^ α * (γ * (n : ℝ) ^ (γ + 1 - α)) :=
+            mul_le_mul_of_nonneg_left hpow (by positivity)
+        _ = γ * (n : ℝ) ^ (γ + 1) := by
+            rw [mul_left_comm, ← Real.rpow_add hn0]; congr 2; ring
+    have hu0 : 0 < u := lt_of_lt_of_le hv hvu
+    have hT := a2410_T γ hγ.le v u hv hu0
+    have hupow : (2 * Real.log n / n) ^ (-γ - 1) ≤ u ^ (-γ - 1) :=
+      Real.rpow_le_rpow_of_nonpos hu0 hu (by linarith)
+    have hmain : (n : ℝ) ^ α * (u - v) ≤ v ^ (-γ) - u ^ (-γ) := by
+      have e1 : γ * u ^ (-γ - 1) * (u - v) = u ^ (-γ) * (γ * (1 - v / u)) := by
+        rw [a2410_sub1 u (-γ) hu0]; field_simp
+      have h3 : (n : ℝ) ^ α * (u - v) ≤ γ * u ^ (-γ - 1) * (u - v) :=
+        mul_le_mul_of_nonneg_right (hkey.trans (mul_le_mul_of_nonneg_left hupow hγ.le))
+          (by linarith)
+      nlinarith
+    rw [a2410_ratio_fix, a2410_ratio_run]
+    refine ⟨(Real.exp_pos _).le, Real.exp_le_exp.mpr (by linarith), ?_⟩
+    rw [Real.exp_le_one_iff]
+    have : 0 ≤ (n : ℝ) ^ α := Real.rpow_nonneg hn0.le _
+    nlinarith
   · intro γ hγ
-    refine ⟨γ, hγ, fun n hn u v hv hvu _ => ?_⟩
-    have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-    have hv_pos : 0 < v := lt_of_lt_of_le (by positivity) hv
-    have hmvt := (mvt_rpow_neg hγ hv_pos hvu).2
-    have hrate : γ * v ^ (-γ - 1) ≤ γ * (n : ℝ) ^ (γ + 1) := by
-      have h1 : v ^ (-γ - 1) ≤ (2 / (n : ℝ)) ^ (-γ - 1) :=
+    refine ⟨γ / 2 ^ (γ + 1), by positivity, fun n hn u v hv hvu hu => ?_⟩
+    have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+    have hv0 : 0 < v := lt_of_lt_of_le (by positivity) hv
+    have hu0 : 0 < u := lt_of_lt_of_le hv0 hvu
+    rw [a2410_ratio_fix, a2410_ratio_run, ← Real.exp_mul]
+    refine ⟨(Real.exp_pos _).le, Real.exp_le_exp.mpr ?_, ?_⟩
+    · have hT := a2410_T γ hγ.le u v hu0 hv0
+      have hvpow : v ^ (-γ - 1) ≤ (2 / n) ^ (-γ - 1) :=
         Real.rpow_le_rpow_of_nonpos (by positivity) hv (by linarith)
-      have h2 : (2 / (n : ℝ)) ^ (-γ - 1) ≤ (n : ℝ) ^ (γ + 1) := by
+      have h2n : (2 / (n : ℝ)) ^ (-γ - 1) = (n : ℝ) ^ (γ + 1) / 2 ^ (γ + 1) := by
         rw [show -γ - 1 = -(γ + 1) by ring, Real.rpow_neg (by positivity),
-            Real.div_rpow (by norm_num) hn_pos.le, inv_div]
-        have h2pow : (1 : ℝ) ≤ (2 : ℝ) ^ (γ + 1) :=
-          Real.one_le_rpow (by norm_num) (by linarith)
-        exact div_le_self (by positivity) h2pow
-      exact mul_le_mul_of_nonneg_left (le_trans h1 h2) hγ.le
-    refine ⟨by unfold cRun; positivity, ?_, ?_⟩
-    · unfold cRun cFix
-      rw [← Real.exp_sub, ← Real.exp_sub, ← Real.exp_mul, Real.exp_le_exp]
-      have hmul : (u - v) * (γ * v ^ (-γ - 1)) ≤ (u - v) * (γ * (n : ℝ) ^ (γ + 1)) :=
-        mul_le_mul_of_nonneg_left hrate (by linarith)
-      linarith
-    · unfold cFix
-      rw [← Real.exp_sub, Real.exp_le_one_iff]
-      have hle : u ^ (-γ) ≤ v ^ (-γ) := Real.rpow_le_rpow_of_nonpos hv_pos hvu (by linarith)
+          Real.div_rpow (by norm_num) hn0.le, inv_div]
+      have e1 : γ * v ^ (-γ - 1) * (u - v) = v ^ (-γ) * (γ * (u / v - 1)) := by
+        rw [a2410_sub1 v (-γ) hv0]; field_simp
+      have h3 : γ * v ^ (-γ - 1) * (u - v) ≤ γ / 2 ^ (γ + 1) * (n : ℝ) ^ (γ + 1) * (u - v) := by
+        apply mul_le_mul_of_nonneg_right _ (by linarith)
+        rw [h2n] at hvpow
+        calc γ * v ^ (-γ - 1) ≤ γ * ((n : ℝ) ^ (γ + 1) / 2 ^ (γ + 1)) :=
+              mul_le_mul_of_nonneg_left hvpow hγ.le
+          _ = _ := by ring
+      nlinarith
+    · rw [Real.exp_le_one_iff]
+      have := Real.rpow_le_rpow_of_nonpos hv0 hvu (by linarith : -γ ≤ 0)
       linarith

@@ -5,13 +5,13 @@ open OMA.S_oeis_a068779
 -- A nonzero units digit becomes the leading digit after reversal.
 private theorem quotient_lt_ten (a : ℕ) (ha : 0 < a) (hmod : a % 10 ≠ 0) :
     a / digitReversal a < 10 := by
-  have digits := Nat.digits_def' (b := 10) (by decide) ha
-  have short := Nat.lt_base_pow_length_digits (b := 10) (m := a) (by decide)
-  rw [digits, List.length_cons, pow_succ] at short
-  have bound : 10 ^ (Nat.digits 10 (a / 10)).length ≤ digitReversal a := by
-    rw [digitReversal, digits, Nat.ofDigits_reverse_cons]
+  have d := Nat.digits_def' (b := 10) (by omega) ha
+  have s := Nat.lt_base_pow_length_digits (b := 10) (m := a) (by omega)
+  rw [d, List.length_cons, pow_succ] at s
+  have b : 10 ^ (Nat.digits 10 (a / 10)).length ≤ digitReversal a := by
+    rw [digitReversal, d, Nat.ofDigits_reverse_cons]
     exact (Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero hmod)).trans (Nat.le_add_left _ _)
-  exact Nat.div_lt_of_lt_mul (short.trans_le (Nat.mul_le_mul_right 10 bound))
+  exact Nat.div_lt_of_lt_mul (s.trans_le (Nat.mul_le_mul_right 10 b))
 
 private def candidate : ℕ → ℕ
   | 5 => 120
@@ -31,12 +31,13 @@ private theorem bounded (a : ℕ) (ha : a ≤ 890) :
     10 ∣ k ∨ k / digitReversal k < 5 ∨ candidate (k / digitReversal k) < k) a ha
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a068779.main := by
-  rintro n a hn ⟨⟨ha, hq⟩, least⟩
-  by_contra notDvd
-  have hi := quotient_lt_ten a ha (fun h => notDvd (Nat.dvd_of_mod_eq_zero h))
-  rw [hq] at hi
-  obtain ⟨valid, cap⟩ := candidate_valid n hn hi
-  have le := least valid
-  have test := bounded a (le.trans cap)
-  rw [hq] at test
+  rintro n a e ⟨⟨b, d⟩, m⟩
+  by_contra h
+  have i := quotient_lt_ten a b (fun k => h (Nat.dvd_of_mod_eq_zero k))
+  rw [d] at i
+  obtain ⟨v, c⟩ := candidate_valid n e i
+  have x := m v
+  have t := bounded a (x.trans c)
+  rw [d] at t
   omega
+

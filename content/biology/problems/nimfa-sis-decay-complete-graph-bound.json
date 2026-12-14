@@ -1,0 +1,18 @@
+{
+  "id": "nimfa-sis-decay-complete-graph-bound",
+  "title": "Network SIS epidemics (NIMFA): is the complete graph at threshold the slowest possible decay, y(t) ≤ 1/(1+t)?",
+  "statement": "In the N-Intertwined Mean-Field Approximation of SIS epidemics on a graph $G$ with adjacency matrix $A$ (curing rate normalised to $1$, effective infection rate $\\tau$),\n$$v_i'(t)=-v_i(t)+\\tau\\,(1-v_i(t))\\sum_j a_{ij}v_j(t),\\qquad y(t)=\\frac1N\\sum_i v_i(t),$$\nwith threshold $\\tau_c^{(1)}(G)=1/\\lambda_1(A)$. On $K_N$ at $\\tau=\\tau_c^{(1)}(K_N)$ from the all-infected state $u$, $y(t)=1/(1+t)$. Persoons–Sensi–Prasse–Van Mieghem (Conjecture 1) conjecture that for every graph $G$, every $\\tau\\le\\tau_c^{(1)}(G)$ and every initial vector $V(0)$, $y(t;G,\\tau,V(0))\\le y(t;G,\\tau_c^{(1)}(G),u)\\le 1/(1+t)$ for all $t\\ge0$. The first inequality follows from monotonicity of the cooperative NIMFA system; the content is the second: **at its own threshold, from the all-infected state, no graph decays more slowly than $K_N$**.\n\n**Question.** Prove $y(t;G,1/\\lambda_1(A),u)\\le 1/(1+t)$ for all graphs and $t\\ge 0$ (Lean), or refute it by a certified counterexample: an explicit graph $G$, rational $\\tau\\le 1/\\lambda_1(A)$ (certified in exact arithmetic), and rational $t_0$ with a validated ODE enclosure showing $y(t_0;G,\\tau,u)>1/(1+t_0)$. Partial progress: a Lean proof for a named non-regular class (e.g. stars, paths, complete bipartite graphs) or for all graphs on $N\\le 4$ vertices.",
+  "why_open": "Conjecture 1 (and the companion Conjecture 2 above threshold) in Persoons, Sensi, Prasse, Van Mieghem, Phys. Rev. E 109, 034308 (2024), arXiv:2305.12446 v3 (Feb 2024). Appendix E (\"Substantiation for Conjecture 1\") gives a proof outline whose steps (E7)–(E9) the authors verified only numerically; in particular they write that they have not been able to prove (E8). For regular graphs at threshold the bound is an equality by symmetry, so the content is about non-regular graphs and asymmetric initial states. Two searches in Dec 2026 found no proof or counterexample. A curator floating-point check (RK4 to $t=300$, not a proof) on stars $K_{1,9}$ and $K_{1,49}$, $P_3$, $P_{10}$, $K_{2,20}$, a lollipop, a barbell, $K_5$ with pendant vertices and random BA(200) and ER(100) graphs found $y(t)\\le 1/(1+t)$ throughout, the two curves touching only at $t=0$.",
+  "references": [
+    "https://arxiv.org/abs/2305.12446",
+    "https://arxiv.org/html/2305.12446v3"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Dynamical Systems"
+  ],
+  "verify": "lean",
+  "verify_note": "Proof: Lean 4 statement over Matrix (Fin N) (Fin N) ℝ with the ODE solution given via Mathlib's ODE existence/uniqueness; expected to be hard. Counterexample: certified computation; run.py gives G, tau, V(0), t0 and a rational-interval Taylor/Lohner enclosure; the checker re-verifies tau·λ1 ≤ 1 via an exact rational certificate (e.g. a positive vector x with A x ≤ x/tau) and the enclosure in exact arithmetic.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "In a standard network model of an infection people can catch again, prove that at the epidemic threshold no contact network makes the infection fade more slowly than the one where everyone meets everyone, or find one that does."
+}

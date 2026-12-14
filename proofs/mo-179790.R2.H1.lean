@@ -1,157 +1,110 @@
 import OMAReductions.R_mo_179790_R2
 
--- Step mo-179790.R2.H1: hypothesis H1 of reduction mo-179790.R2
--- Credit: @zepedroc
--- H1 := ∀ (P Q : Type) [PartialOrder P] [PartialOrder Q], Finite P →     OMA.S_mo_179790.FPP P → OMA.S_mo_179790.FPP Q → OMA.S_mo_179790.FPP (P × Q)
+/-!
+Roddy's Fixed points and products (Order 11, 1994, 11–14) considers two finite posets.
+His Fixed points and products: width 3 (Order 19, 2002, 319–326) states the one-finite-factor case.
+A common iterate retracts each first-coordinate map onto its periodic points. We propagate a
+pair of fixed-coordinate conditions across comparable vertices, following the path argument
+in Schröder, The fixed point property for ordered sets, §8. The fixed point property itself
+forces any nonempty set closed under comparability to be the whole poset.
 
-open Function Relation OMA.S_mo_179790
+First merged proof of this step by @zepedroc.
+AI agents by Baris Ari contributed this independent shorter proof.
+-/
 
-private abbrev RoddyComparable {P : Type} [LE P] (a b : P) : Prop := a ≤ b ∨ b ≤ a
+open Function OMA.S_mo_179790
 
--- Pigeonhole applied to the entire family of iterates gives a common eventual period.
-private lemma roddy_iterate_idempotent (P : Type) [Finite P] :
-    ∃ n : ℕ, 0 < n ∧ ∀ (f : P → P) (p : P), f^[n] (f^[n] p) = f^[n] p := by
-  let iterates (k : ℕ) (f : P → P) : P → P := f^[k]
+/-- On a finite type, a common positive iterate is a retraction for every self-map. -/
+private lemma common_iterate (P : Type) [Finite P] :
+    ∃ n : ℕ, 0 < n ∧ ∀ g : P → P, ∀ p : P, g^[n] (g^[n] p) = g^[n] p := by
   obtain ⟨i, j, hij, heq⟩ := Set.finite_univ.exists_lt_map_eq_of_forall_mem
-    (f := iterates) (fun _ => Set.mem_univ _)
+    (f := fun k : ℕ => fun g : P → P => g^[k]) (fun _ => Set.mem_univ _)
+  -- After i steps every orbit has period dividing d. Take a multiple of d beyond i.
   let d := j - i
-  have hd : 0 < d := Nat.sub_pos_of_lt hij
-  have hperiod (f : P → P) : f^[i + d] = f^[i] := by
-    have hijd : i + d = j := Nat.add_sub_of_le hij.le
-    rw [hijd]
-    exact (congrFun heq f).symm
   let n := (i + 1) * d
-  have hn : 0 < n := Nat.mul_pos (Nat.succ_pos i) hd
-  have hin : i ≤ n := (Nat.le_succ i).trans (Nat.le_mul_of_pos_right _ hd)
-  refine ⟨n, hn, fun f p => ?_⟩
-  have hstep (k : ℕ) (hk : i ≤ k) : f^[k + d] = f^[k] := by
-    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hk
-    rw [show i + t + d = i + d + t by ac_rfl, iterate_add f (i + d) t,
-      iterate_add f i t, hperiod f]
-  have hrepeat (k : ℕ) : f^[n + k * d] = f^[n] := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-        rw [Nat.succ_mul, ← Nat.add_assoc, hstep _ (hin.trans (Nat.le_add_right _ _)), ih]
-  rw [← iterate_add_apply]
-  exact congrFun (hrepeat (i + 1)) p
+  have hd : 0 < d := Nat.sub_pos_of_lt hij
+  have hi : i < n := Nat.le_mul_of_pos_right _ hd
+  refine ⟨n, by omega, fun g p => ?_⟩
+  have hp : IsPeriodicPt g d (g^[i] p) := by
+    change g^[j - i] (g^[i] p) = g^[i] p
+    rw [← iterate_add_apply, Nat.sub_add_cancel hij.le, congrFun heq g]
+  have h := (hp.const_mul (i + 1)).apply_iterate (n - i)
+  rwa [← iterate_add_apply, Nat.sub_add_cancel hi.le] at h
 
--- A fixed-point poset is connected by paths of comparable elements.
-private lemma roddy_connected {P : Type} [PartialOrder P] (hP : FPP P) (a b : P) :
-    ReflTransGen RoddyComparable a b := by
+/-- A fixed point can be chosen above a point which the map moves upwards. -/
+private lemma fixed_above {Q : Type} [PartialOrder Q] (hQ : FPP Q)
+    (f : Q →o Q) (x : Q) (hx : x ≤ f x) : ∃ y, x ≤ y ∧ f y = y := by
   classical
-  by_contra hb
-  let flip : P →o P :=
-    ⟨fun p => if ReflTransGen RoddyComparable a p then b else a, by
-      intro p q hpq
-      have hiff : ReflTransGen RoddyComparable a p ↔ ReflTransGen RoddyComparable a q :=
-        ⟨fun h => h.tail (Or.inl hpq), fun h => h.tail (Or.inr hpq)⟩
-      change (if ReflTransGen RoddyComparable a p then b else a) ≤
-        (if ReflTransGen RoddyComparable a q then b else a)
-      rw [hiff]⟩
-  obtain ⟨p, hp⟩ := hP flip
-  change (if ReflTransGen RoddyComparable a p then b else a) = p at hp
-  split at hp
-  · subst p
-    contradiction
-  · subst p
-    exact ‹¬ ReflTransGen RoddyComparable a a› .refl
+  obtain ⟨y, hy⟩ := hQ ⟨fun y => if x ≤ y then f y else x, by
+    intro y z hyz
+    dsimp only
+    have := f.mono hyz
+    have aux : x ≤ z → x ≤ f z := fun h => hx.trans (f.mono h)
+    grind⟩
+  change (if x ≤ y then f y else x) = y at hy
+  exact ⟨y, by grind⟩
 
--- The upper cone at a point below its image inherits a fixed point by clamping to that point.
-private lemma roddy_fixed_above {Q : Type} [PartialOrder Q] (hQ : FPP Q)
-    (k : Q →o Q) (x : Q) (hx : x ≤ k x) : ∃ y, x ≤ y ∧ k y = y := by
+/-- A nonempty set closed under comparability is the whole poset. -/
+private lemma propagate {P : Type} [PartialOrder P] (hP : FPP P) (s : P → Prop)
+    (step : ∀ a b, (a ≤ b ∨ b ≤ a) → s a → s b) (a b : P) (ha : s a) : s b := by
   classical
-  let g : Q →o Q := ⟨fun y => if x ≤ y then k y else x, by
-    intro a b hab
-    change (if x ≤ a then k a else x) ≤ (if x ≤ b then k b else x)
-    by_cases ha : x ≤ a
-    · rw [if_pos ha, if_pos (ha.trans hab)]
-      exact k.monotone hab
-    · rw [if_neg ha]
-      split
-      · exact hx.trans (k.monotone ‹x ≤ b›)
-      · exact le_rfl⟩
-  obtain ⟨y, hy⟩ := hQ g
-  change (if x ≤ y then k y else x) = y at hy
-  split at hy
-  · exact ⟨y, ‹x ≤ y›, hy⟩
-  · subst y
-    exact (‹¬ x ≤ x› le_rfl).elim
+  obtain ⟨x, hx⟩ := hP ⟨fun x => if s x then b else a, by
+    intro x y h
+    have hs : s x ↔ s y := ⟨step x y (.inl h), step y x (.inr h)⟩
+    simp only [hs, le_refl]⟩
+  change (if s x then b else a) = x at hx
+  grind
 
-private lemma roddy_fixed_comparable {Q : Type} [PartialOrder Q] (hQ : FPP Q)
-    (k : Q →o Q) (x : Q) (hx : RoddyComparable x (k x)) :
-    ∃ y, RoddyComparable x y ∧ k y = y := by
-  rcases hx with hx | hx
-  · obtain ⟨y, hxy, hy⟩ := roddy_fixed_above hQ k x hx
-    exact ⟨y, Or.inl hxy, hy⟩
-  · have hdual : FPP Qᵒᵈ := fun g => hQ g.dual
-    obtain ⟨y, hyx, hy⟩ := roddy_fixed_above hdual k.dual x hx
-    exact ⟨y, Or.inr hyx, hy⟩
+/-- Along a periodic orbit of a monotone map, a comparable step is stationary. -/
+private lemma periodic_flat {P : Type} [PartialOrder P] {g : P → P}
+    (hm : Monotone g) {n : ℕ} (hn : 0 < n) {p : P} (hp : g^[n] p = p)
+    (h : p ≤ g p ∨ g p ≤ p) : g p = p := by
+  rcases h with h | h
+  · exact le_antisymm (by simpa [hp] using hm.monotone_iterate_of_le_map h hn) h
+  · exact le_antisymm h (by simpa [hp] using hm.antitone_iterate_of_map_le h hn)
 
-private lemma roddy_periodic_fixed {P : Type} [PartialOrder P] (f : P →o P)
-    {n : ℕ} (hn : 0 < n) {p : P} (hp : (f : P → P)^[n] p = p)
-    (hcomp : RoddyComparable p (f p)) : f p = p := by
-  rcases hcomp with h | h
-  · have hle := f.monotone.monotone_iterate_of_le_map h (show 1 ≤ n from hn)
-    exact le_antisymm (by simpa only [iterate_one, hp] using hle) h
-  · have hle := f.monotone.antitone_iterate_of_map_le h (show 1 ≤ n from hn)
-    exact le_antisymm h (by simpa only [iterate_one, hp] using hle)
-
--- The path argument uses only the comparability of successive vertices, as in
--- Schröder's account of Roddy's theorem (The Fixed Point Property for Ordered Sets, §8).
+/-- The fixed point property survives a product with one finite factor. -/
 theorem OMA.solution : OMA.R_mo_179790_R2.H1 := by
-  intro P Q _ _ hfinite hP hQ f
-  obtain ⟨n, hn, hidem⟩ := @roddy_iterate_idempotent P hfinite
-  let A (q : Q) : P →o P :=
-    ⟨fun p => (f (p, q)).1, fun p p' h =>
-      (f.monotone (show (p, q) ≤ (p', q) from ⟨h, le_rfl⟩)).1⟩
-  let B (p : P) (q : Q) : Q := (f (p, q)).2
-  have hA {x y : Q} (hxy : x ≤ y) (p : P) : A x p ≤ A y p :=
-    (f.monotone (show (p, x) ≤ (p, y) from ⟨le_rfl, hxy⟩)).1
-  have hB {p p' : P} {q q' : Q} (hp : p ≤ p') (hq : q ≤ q') : B p q ≤ B p' q' :=
-    (f.monotone (show (p, q) ≤ (p', q') from ⟨hp, hq⟩)).2
-  let r (q : Q) : P →o P :=
-    ⟨(A q : P → P)^[n], (A q).monotone.iterate n⟩
-  have hr {x y : Q} (hxy : x ≤ y) (p : P) : r x p ≤ r y p :=
-    (A x).monotone.iterate_le_of_le (hA hxy) n p
-  have hrr (q : Q) (p : P) : r q (r q p) = r q p := hidem (A q) p
-  have hmove {x y : Q} (hxy : RoddyComparable x y) {p : P} (hp : A x p = p) :
-      A y (r y p) = r y p := by
-    apply roddy_periodic_fixed (A y) hn (hrr y p)
-    have hcomm : r y (A y p) = A y (r y p) :=
-      Function.Commute.iterate_self (A y : P → P) n p
-    rcases hxy with hxy | hyx
-    · left
-      simpa only [hp, hcomm] using (r y).monotone (hA hxy p)
-    · right
-      simpa only [hp, hcomm] using (r y).monotone (hA hyx p)
-  let K (p : P) : Q →o Q := ⟨fun q => B (r q p) q, fun _ _ h => hB (hr h p) h⟩
-  -- The map g records the retractions applied to the remaining path so far.
-  have walk {a b : P} (path : ReflTransGen RoddyComparable a b) :
-      ∀ (g : P →o P) (x : Q), B (r x (g a)) x = x → A x (r x (g b)) = r x (g b) →
-        ∃ z, f z = z := by
-    induction path using Relation.ReflTransGen.head_induction_on with
-    | refl =>
-        intro g x ha hb
-        exact ⟨(r x (g b), x), Prod.ext hb ha⟩
-    | @head a c hac _ ih =>
-        intro g x ha hb
-        let g' := (r x).comp g
-        have heq : K (g' c) x = B (r x (g c)) x := by
-          change B (r x (r x (g c))) x = B (r x (g c)) x
-          rw [hrr]
-        have hcomp : RoddyComparable x (K (g' c) x) := by
-          rw [heq]
-          have hc : RoddyComparable (B (r x (g a)) x) (B (r x (g c)) x) :=
-            hac.imp (fun h => hB ((r x).monotone (g.monotone h)) le_rfl)
-              (fun h => hB ((r x).monotone (g.monotone h)) le_rfl)
-          simpa only [ha] using hc
-        obtain ⟨y, hxy, hy⟩ := roddy_fixed_comparable hQ (K (g' c)) x hcomp
-        exact ih g' y hy (hmove hxy hb)
-  obtain ⟨a, _⟩ := hP (OrderHom.id : P →o P)
-  obtain ⟨x, hx⟩ := hQ (K a)
-  obtain ⟨b, hb⟩ := hP (A x)
-  have hfix : r x b = b := (show IsFixedPt (A x : P → P) b from hb).iterate n
-  refine walk (roddy_connected hP a b) OrderHom.id x hx ?_
-  change A x (r x b) = r x b
-  simpa only [hfix] using hb
+  intro P Q _ _ hfin hP hQ F
+  obtain ⟨k, hk, retract⟩ := common_iterate P
+  let g : Q →o P →o P :=
+    OrderHom.curry ((OrderHom.fst.comp F).comp (OrderHom.snd.prod OrderHom.fst))
+  let f : P →o Q →o Q := OrderHom.curry (OrderHom.snd.comp F)
+  let r (x : Q) : P →o P := ⟨(g x)^[k], (g x).monotone.iterate k⟩
+  have rx {x y : Q} (h : x ≤ y) : r x ≤ r y := (g x).monotone.iterate_le_of_le (g.mono h) k
+  let t (p : P) : Q →o Q := ⟨fun x => f (r x p) x, fun _ _ h => (F.mono ⟨rx h p, h⟩).2⟩
+  obtain ⟨a, _⟩ := hP OrderHom.id
+  obtain ⟨z, hz⟩ := hQ (t a)
+  obtain ⟨b, hb⟩ := hP (g z)
+  -- The second coordinate is fixed at (d c, x), the first at (d b, x).
+  -- The image of d consists of periodic points of g x. We want c = b.
+  let s (c : P) := ∃ (d : P →o P) (x : Q),
+    f (d c) x = x ∧ g x (d b) = d b ∧ ∀ p, r x (d p) = d p
+  have ha : s a := by
+    refine ⟨r z, z, hz, ?_, retract (g z)⟩
+    have h : r z b = b := IsFixedPt.iterate hb k
+    rwa [h]
+  suffices s b by
+    obtain ⟨d, x, hf, hg, _⟩ := this
+    exact ⟨(d b, x), Prod.ext hg hf⟩
+  refine propagate hP s ?_ a b ha
+  rintro u v huv ⟨d, x, hf, hg, hd⟩
+  -- Move x to a comparable fixed point of the diagonal map at d v.
+  let w := t (d v)
+  have hwx : w x = f (d v) x := congrArg (fun p => f p x) (hd v)
+  obtain ⟨y, hxy, hy⟩ : ∃ y, (x ≤ y ∨ y ≤ x) ∧ w y = y := by
+    have hdir : x ≤ w x ∨ w x ≤ x := by
+      rw [hwx]
+      simpa [hf] using huv.imp ((f.comp d).mono · x) ((f.comp d).mono · x)
+    rcases hdir with h | h
+    · obtain ⟨y, hxy, hy⟩ := fixed_above hQ _ _ h
+      exact ⟨y, Or.inl hxy, hy⟩
+    · have hQd : FPP Qᵒᵈ := fun u => hQ u.dual
+      obtain ⟨y, hyx, hy⟩ := fixed_above hQd w.dual x h
+      exact ⟨y, Or.inr hyx, hy⟩
+  -- Retract the entire image of d. Its endpoint at b stays fixed since x and y compare.
+  refine ⟨(r y).comp d, y, hy, ?_, fun p => retract (g y) (d p)⟩
+  apply periodic_flat (g y).monotone hk (retract (g y) (d b))
+  rw [Commute.self_iterate (g y) k (d b)]
+  apply Or.imp ((r y).mono ·) ((r y).mono ·)
+  simpa only [hg] using hxy.imp (g.mono · (d b)) (g.mono · (d b))

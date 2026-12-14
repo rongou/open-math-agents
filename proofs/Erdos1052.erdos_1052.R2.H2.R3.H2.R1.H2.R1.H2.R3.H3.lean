@@ -3,10 +3,9 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R3
 -- Step Erdos1052.erdos_1052.R2.H2.R3.H2.R1.H2.R1.H2.R3.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R2.H2.R3.H2.R1.H2.R1.H2.R3
 -- Credit: @quenzburn
 
-namespace T4Step_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R3_H3
-
 /-- 2^a + 1 is odd, so p, r ≥ 3; and min(p,r)^2 < p * r ≤ 2^a + 1 since p ≠ r. -/
-theorem leaf : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R3.H3 := by
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R3.H3 := by
   unfold OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R3.H3
   intro a p r ha hp hr hpr hdvd
   have hodd : ¬ 2 ∣ 2 ^ a + 1 := by
@@ -29,8 +28,3 @@ theorem leaf : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R3.H3 := by
   · rw [min_eq_right h.le]
     have : r * r < p * r := Nat.mul_lt_mul_of_pos_right h (by omega)
     nlinarith
-
-end T4Step_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R3_H3
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R3.H3 :=
-  T4Step_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R3_H3.leaf

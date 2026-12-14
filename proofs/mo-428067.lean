@@ -34,13 +34,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_428067.main := by
             rintro rfl
             rw [Subgroup.zpowers_one_eq_bot, Subgroup.mem_bot] at h
             exact ha h
-          have hle : Subgroup.zpowers a ≤ Subgroup.zpowers b := Subgroup.zpowers_le.mpr h
-          have hcard : Nat.card (Subgroup.zpowers b) ≤ Nat.card (Subgroup.zpowers a) := by
-            rw [Nat.card_zpowers, Nat.card_zpowers, hord a ha, hord b hb]
-          have heq : Subgroup.zpowers a = Subgroup.zpowers b := Subgroup.eq_of_le_of_card_ge hle hcard
-          rw [heq]
+          rw [Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr h)
+            (by rw [Nat.card_zpowers, Nat.card_zpowers, hord a ha, hord b hb])]
           exact Subgroup.mem_zpowers b
       · intro h
         exact Or.inl h
     rw [h, ← Nat.card_coe_set_eq]
     exact (Nat.card_zpowers a).trans (hord a ha)
+

@@ -2,50 +2,35 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R3_H2_R1_H2_
 import Mathlib
 
 /-!
-# Erdős 1052, step R41.H3: Graham's lemma on the largest prime factor
-
-Let `n` be a unitary perfect number and `P` its largest prime factor. By the product formula
-`∏ (1 + q ^ e) = 2 n` over the prime powers `q ^ e` exactly dividing `n` (proved in reduction R1),
-the prime `P` divides one factor `1 + q ^ e`. If `q = 2` this is `P ∣ 2 ^ a + 1`; if `q` is odd
-with `e ≥ 2` it is the second alternative. An odd `q` with `e = 1` is impossible: `q + 1` is
-even and `P` is odd (as `3 ≤ q ≤ P`), so `2 P ∣ q + 1 ≤ P + 1`.
+The largest prime divisor of a unitary perfect number divides a factor of the product formula for the unitary divisor sum.
+The argument is adapted from `OMAStepE1052LargestPrime.largest_prime` in
+proofs/Erdos1052.erdos_1052.R3.H2.R14.H1.lean.
 -/
 
-/-- Graham's lemma: the largest prime factor of a unitary perfect number divides `2 ^ a + 1`
-or `1 + r ^ e` for an odd prime power `r ^ e` exactly dividing `n` with `e ≥ 2`. -/
-theorem OMA.solution :
-    OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R3_H2_R1_H2_R1_H2_R41.H3 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R3_H2_R1_H2_R1_H2_R41.H3 := by
   intro n P hn hP hmax
-  have hpos : 0 < n := hn.2
-  have hsum := OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn
-  have hPp : P.Prime := Nat.prime_of_mem_primeFactors hP
-  have hPn : P ∣ n := Nat.dvd_of_mem_primeFactors hP
-  have hdvd : P ∣ ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
-    rw [hsum]
-    exact Dvd.dvd.mul_left hPn 2
-  obtain ⟨q, hq, hPq⟩ := (Prime.dvd_finsetProd_iff hPp.prime _).mp hdvd
-  have hqp : q.Prime := Nat.prime_of_mem_primeFactors hq
-  by_cases hq2 : q = 2
-  · left
-    subst hq2
-    rw [← Nat.factorization_def n Nat.prime_two, add_comm]
-    exact hPq
-  · have hqle : q ≤ P := hmax q hq
-    have he : 1 ≤ n.factorization q :=
-      (hqp.dvd_iff_one_le_factorization hpos.ne').mp (Nat.dvd_of_mem_primeFactors hq)
-    by_cases he2 : 2 ≤ n.factorization q
-    · exact Or.inr ⟨q, hq, hq2, he2, hPq⟩
-    · exfalso
-      have he1 : n.factorization q = 1 := by omega
-      rw [he1, pow_one] at hPq
-      have hq3 : 3 ≤ q := by
-        have := hqp.two_le
-        omega
-      obtain ⟨k, hk⟩ := hqp.odd_of_ne_two hq2
-      have hP2 : P ≠ 2 := by omega
-      have h2 : 2 ∣ 1 + q := ⟨k + 1, by omega⟩
-      have hcop : Nat.Coprime 2 P := (Nat.coprime_primes Nat.prime_two hPp).mpr (Ne.symm hP2)
-      have h2P : 2 * P ∣ 1 + q := hcop.mul_dvd_of_dvd_of_dvd h2 hPq
-      have hle := Nat.le_of_dvd (by omega) h2P
-      have := hPp.two_le
-      omega
+  have hPprime := Nat.prime_of_mem_primeFactors hP
+  have hprod : P ∣ ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
+    rw [OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn]
+    exact (Nat.dvd_of_mem_primeFactors hP).mul_left 2
+  obtain ⟨r, hr, hdiv⟩ := (Prime.dvd_finsetProd_iff hPprime.prime _).mp hprod
+  by_cases hr2 : r = 2
+  · subst r
+    left
+    simpa only [Nat.factorization_def n Nat.prime_two, add_comm] using hdiv
+  by_cases he : 2 ≤ n.factorization r
+  · exact Or.inr ⟨r, hr, hr2, he, hdiv⟩
+  exfalso
+  have hrprime := Nat.prime_of_mem_primeFactors hr
+  have hepos := hrprime.factorization_pos_of_dvd hn.2.ne' (Nat.dvd_of_mem_primeFactors hr)
+  have he1 : n.factorization r = 1 := by omega
+  rw [he1, pow_one] at hdiv
+  have hle := hmax r hr
+  have hPtwo := hPprime.two_le
+  have heq : 1 + r = P :=
+    Nat.eq_of_dvd_of_lt_two_mul (by omega) hdiv (by omega)
+  have hrodd := Nat.odd_iff.mp (hrprime.odd_of_ne_two hr2)
+  have hPeven : 2 ∣ P := by omega
+  have htwo := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hPprime).mp hPeven
+  have hrtwo := hrprime.two_le
+  omega

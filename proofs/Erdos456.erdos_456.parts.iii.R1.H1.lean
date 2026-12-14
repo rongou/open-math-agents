@@ -1,78 +1,28 @@
 import OMAReductions.R_Erdos456_erdos_456_parts_iii_R1
 import Mathlib
 
--- READY step Erdos456.erdos_456.parts.iii.R1.H1 | PR 77659 | by LD (claude-code, claude-opus-5-5)
-
-open Nat Filter
-open scoped Topology Asymptotics
-
-namespace LD456
-
-lemma m_iff (q : ℕ) (hq : q.Prime) (h3 : 3 ≤ q)
-    (hyp : ∀ r : ℕ, r.Prime → r ∣ (q - 1) → ∃ k : ℕ, 0 < k ∧ k < q ∧ ((q - 1) / r) ∣ Nat.totient k)
-    (n : ℕ) : Erdos456.m n = q ↔ n = q - 1 := by
-  constructor
-  · intro hm
-    unfold Erdos456.m at hm
-    have hne : {k : ℕ | 0 < k ∧ n ∣ Nat.totient k}.Nonempty := by
-      by_contra h
-      rw [Set.not_nonempty_iff_eq_empty] at h
-      rw [h, Nat.sInf_empty] at hm
-      omega
-    have hmem : q ∈ {k : ℕ | 0 < k ∧ n ∣ Nat.totient k} := hm ▸ Nat.sInf_mem hne
-    obtain ⟨hq0, hdvd⟩ := hmem
-    rw [Nat.totient_prime hq] at hdvd
+theorem OMA.solution : OMA.R_Erdos456_erdos_456_parts_iii_R1.H1 := by
+  intro h
+  refine Set.infinite_of_forall_exists_gt fun N => ?_
+  obtain ⟨q, hNq, hq, h3, hyp⟩ := h (N + 1)
+  refine ⟨q, ⟨hq, fun n => ⟨fun hm => ?_, ?_⟩⟩, by omega⟩
+  · unfold Erdos456.m at hm
+    have hne : {k | 0 < k ∧ n ∣ k.totient}.Nonempty := Set.nonempty_iff_ne_empty.2 fun e => by simp [e] at hm; omega
+    obtain ⟨-, c, hc⟩ := hm ▸ Nat.sInf_mem hne
+    rw [Nat.totient_prime hq] at hc
     by_contra hne'
-    obtain ⟨c, hc⟩ := hdvd
-    have hc2 : c ≠ 1 := by
-      intro h
-      apply hne'
-      rw [hc, h]
-      simp
-    have hc0 : c ≠ 0 := by
-      rintro rfl
-      simp at hc
-      omega
-    obtain ⟨r, hr, hrc⟩ := Nat.exists_prime_and_dvd hc2
-    obtain ⟨d, hd⟩ := hrc
-    have hrq : r ∣ q - 1 := ⟨n * d, by rw [hc, hd]; ring⟩
-    have hdiv : (q - 1) / r = n * d := by
-      rw [hc, hd]
-      have h1 : n * (r * d) = r * (n * d) := by ring
-      rw [h1]
-      exact Nat.mul_div_cancel_left _ hr.pos
-    obtain ⟨k, hk0, hkq, hk⟩ := hyp r hr hrq
-    rw [hdiv] at hk
-    have hkmem : k ∈ {k : ℕ | 0 < k ∧ n ∣ Nat.totient k} :=
-      ⟨hk0, (Dvd.intro d rfl).trans hk⟩
-    have hle := Nat.sInf_le hkmem
+    obtain ⟨r, hr, d, rfl⟩ := Nat.exists_prime_and_dvd (show c ≠ 1 by rintro rfl; omega)
+    obtain ⟨k, hk0, hkq, hk⟩ := hyp r hr ⟨n * d, by rw [hc]; ring⟩
+    rw [hc, show n * (r * d) = r * (n * d) by ring, Nat.mul_div_cancel_left _ hr.pos] at hk
+    have := Nat.sInf_le (show k ∈ {k | 0 < k ∧ n ∣ k.totient} from ⟨hk0, (Dvd.intro d rfl).trans hk⟩)
     omega
   · rintro rfl
-    unfold Erdos456.m
-    have hqmem : q ∈ {k : ℕ | 0 < k ∧ (q - 1) ∣ Nat.totient k} :=
-      ⟨by omega, by rw [Nat.totient_prime hq]⟩
-    apply le_antisymm (Nat.sInf_le hqmem)
-    apply le_csInf ⟨q, hqmem⟩
-    rintro k ⟨hk0, hk⟩
-    by_contra hlt
-    rw [not_le] at hlt
+    have hm : q ∈ {k | 0 < k ∧ q - 1 ∣ k.totient} := ⟨by omega, by rw [Nat.totient_prime hq]⟩
+    refine le_antisymm (Nat.sInf_le hm) (le_csInf ⟨q, hm⟩ fun k ⟨hk0, hk⟩ => not_lt.1 fun hlt => ?_)
+    have := Nat.le_of_dvd (Nat.totient_pos.2 hk0) hk
     rcases Nat.lt_or_ge k 2 with h | h
-    · have hk1 : k = 1 := by omega
-      subst hk1
-      rw [Nat.totient_one] at hk
-      have := Nat.le_of_dvd one_pos hk
+    · interval_cases k
+      simp at this
       omega
-    · have h1 := Nat.totient_lt k (by omega)
-      have h2 := Nat.le_of_dvd (Nat.totient_pos.2 hk0) hk
+    · have := Nat.totient_lt k (by omega)
       omega
-
-theorem solution : OMA.R_Erdos456_erdos_456_parts_iii_R1.H1 := by
-  intro h
-  apply Set.infinite_of_forall_exists_gt
-  intro N
-  obtain ⟨q, hNq, hq, h3, hyp⟩ := h (N + 1)
-  exact ⟨q, ⟨hq, m_iff q hq h3 hyp⟩, by omega⟩
-
-end LD456
-
-theorem OMA.solution : OMA.R_Erdos456_erdos_456_parts_iii_R1.H1 := LD456.solution

@@ -35,152 +35,6 @@ namespace OMA.Exact
 open Filter
 open Finset
 
-private theorem star_union_matching_free {α : Type*} [DecidableEq α]
-    {S M : Finset (Finset α)} {v : α} {t : ℕ} (ht : 0 < t)
-    (hS : ∀ E ∈ S, v ∈ E) (hM : ∀ E ∈ M, v ∉ E)
-    (hpair : ∀ {E F}, E ∈ M → F ∈ M → E ≠ F → Disjoint E F)
-    (hU : (S ∪ M).IsUniform t) : ¬ (S ∪ M).HasRepeatedDisjointUnion := by
-  rintro ⟨A, hA, B, hB, C, hC, D, hD, hAB, hCD, heq, _, _, hAC, hAD, hBC, hBD⟩
-  have matching_of_avoids {E : Finset α} (hE : E ∈ S ∪ M) (hnv : v ∉ E) : E ∈ M :=
-    (Finset.mem_union.mp hE).resolve_left fun h => hnv (hS E h)
-  have pick_matching {X Y : Finset α} (hX : X ∈ S ∪ M) (hY : Y ∈ S ∪ M)
-      (hXY : Disjoint X Y) : ∃ E ∈ M, E = X ∨ E = Y := by
-    by_cases hvX : v ∈ X
-    · exact ⟨Y, matching_of_avoids hY (Finset.disjoint_left.mp hXY hvX), Or.inr rfl⟩
-    · exact ⟨X, matching_of_avoids hX hvX, Or.inl rfl⟩
-  by_cases hv : v ∈ A ∪ B
-  · obtain ⟨E, hEM, hE⟩ := pick_matching hA hB hAB
-    obtain ⟨F, hFM, hF⟩ := pick_matching hC hD hCD
-    have hne : E ≠ F := by
-      rcases hE with rfl | rfl <;> rcases hF with rfl | rfl <;> assumption
-    have hESub : E ⊆ A ∪ B := by
-      rcases hE with rfl | rfl
-      · exact Finset.subset_union_left
-      · exact Finset.subset_union_right
-    have hFSub : F ⊆ A ∪ B := by
-      rw [heq]
-      rcases hF with rfl | rfl
-      · exact Finset.subset_union_left
-      · exact Finset.subset_union_right
-    have hvEF : v ∉ E ∪ F := by simp [hM E hEM, hM F hFM]
-    have hle := Finset.card_le_card (Finset.insert_subset hv (Finset.union_subset hESub hFSub))
-    rw [Finset.card_insert_of_notMem hvEF, Finset.card_union_of_disjoint (hpair hEM hFM hne),
-      hU _ (Finset.mem_union_right S hEM), hU _ (Finset.mem_union_right S hFM),
-      Finset.card_union_of_disjoint hAB, hU _ hA, hU _ hB] at hle
-    omega
-  · have hv' : v ∉ C ∪ D := heq ▸ hv
-    have hAM := matching_of_avoids hA fun hm => hv (Finset.mem_union_left B hm)
-    have hCM := matching_of_avoids hC fun hm => hv' (Finset.mem_union_left D hm)
-    have hDM := matching_of_avoids hD fun hm => hv' (Finset.mem_union_right C hm)
-    have hApos : 0 < A.card := (hU _ hA).symm ▸ ht
-    obtain ⟨x, hxA⟩ := Finset.card_pos.mp hApos
-    have hx : x ∈ C ∪ D := heq ▸ Finset.mem_union_left B hxA
-    rcases Finset.mem_union.mp hx with hxC | hxD
-    · exact Finset.disjoint_left.mp (hpair hAM hCM hAC) hxA hxC
-    · exact Finset.disjoint_left.mp (hpair hAM hDM hAD) hxA hxD
-
-/-- The explicit Füredi construction attains the predicted extremal quantity from below. -/
-private theorem starPlusBlocksLower (n t : ℕ) (hn : 0 < n) (ht : 0 < t) :
-    (n - 1).choose (t - 1) + (n - 1) / t ≤
-      Hypergraph.extremalNumber n t (fun H ↦ ¬ H.HasRepeatedDisjointUnion) := by
-  classical
-  let v : Fin n := ⟨0, hn⟩
-  let m := (n - 1) / t
-  have hm : m * t ≤ n - 1 := Nat.div_mul_le_self _ _
-  have hbound (i : Fin m) (j : Fin t) : 1 + i.val * t + j.val < n := by
-    have hi := Nat.mul_le_mul_right t (Nat.succ_le_of_lt i.isLt)
-    rw [Nat.succ_eq_add_one, Nat.add_mul, Nat.one_mul] at hi
-    have hj := j.isLt
-    omega
-  let emb (i : Fin m) : Fin t ↪ Fin n := ⟨fun j => ⟨1 + i.val * t + j.val, hbound i j⟩, by
-    intro j k h
-    apply Fin.ext
-    have he := congrArg Fin.val h
-    change 1 + i.val * t + j.val = 1 + i.val * t + k.val at he
-    omega⟩
-  let block (i : Fin m) : Finset (Fin n) := (Finset.univ : Finset (Fin t)).map (emb i)
-  have hcard (i : Fin m) : (block i).card = t := by simp [block]
-  have hav (i : Fin m) : v ∉ block i := by
-    intro hi
-    obtain ⟨j, _, hj⟩ := Finset.mem_map.mp hi
-    have he := congrArg Fin.val hj
-    change 1 + i.val * t + j.val = 0 at he
-    omega
-  have disjoint_of_lt (i j : Fin m) (hij : i.val < j.val) : Disjoint (block i) (block j) := by
-    apply Finset.disjoint_left.mpr
-    intro x hx hy
-    obtain ⟨a, _, ha⟩ := Finset.mem_map.mp hx
-    obtain ⟨b, _, hb⟩ := Finset.mem_map.mp hy
-    have he := congrArg Fin.val (ha.trans hb.symm)
-    change 1 + i.val * t + a.val = 1 + j.val * t + b.val at he
-    have hle := Nat.mul_le_mul_right t (Nat.succ_le_of_lt hij)
-    rw [Nat.succ_eq_add_one, Nat.add_mul, Nat.one_mul] at hle
-    have ha' := a.isLt
-    omega
-  have hblocks {i j : Fin m} (hne : i ≠ j) : Disjoint (block i) (block j) := by
-    rcases lt_or_gt_of_ne (fun h => hne (Fin.ext h)) with h | h
-    · exact disjoint_of_lt i j h
-    · exact (disjoint_of_lt j i h).symm
-  have hinj : Function.Injective block := by
-    intro i j he
-    by_contra! hij
-    have hd := hblocks hij
-    rw [he] at hd
-    obtain ⟨x, hx⟩ := Finset.card_pos.mp (show 0 < (block j).card by rwa [hcard])
-    exact Finset.disjoint_left.mp hd hx hx
-  let S := ((Finset.univ : Finset (Fin n)).powersetCard t).filter fun E => {v} ⊆ E
-  let M := (Finset.univ : Finset (Fin m)).image block
-  have hScard : S.card = (n - 1).choose (t - 1) := by
-    simpa [S] using Finset.card_filter_powersetCard_subset ({v} : Finset (Fin n))
-      Finset.univ t (by simp) (by simpa using Nat.succ_le_of_lt ht)
-  have hMcard : M.card = m := by simp [M, Finset.card_image_of_injective _ hinj]
-  have hS (E : Finset (Fin n)) (hE : E ∈ S) : v ∈ E :=
-    (Finset.mem_filter.mp hE).2 (by simp)
-  have hM (E : Finset (Fin n)) (hE : E ∈ M) : v ∉ E := by
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hE
-    exact hav i
-  have hpair {E F : Finset (Fin n)} (hE : E ∈ M) (hF : F ∈ M) (hne : E ≠ F) : Disjoint E F := by
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hE
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hF
-    exact hblocks (fun h => hne (congrArg block h))
-  have hunif : (S ∪ M).IsUniform t := by
-    intro E hE
-    rcases Finset.mem_union.mp hE with hE | hE
-    · exact (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hE).1).2
-    · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hE
-      exact hcard i
-  have hfree := star_union_matching_free ht hS hM hpair hunif
-  have hd : Disjoint S M := by
-    apply Finset.disjoint_left.mpr
-    intro E hES hEM
-    exact hM E hEM (hS E hES)
-  have htotal : (S ∪ M).card = (n - 1).choose (t - 1) + (n - 1) / t := by
-    rw [Finset.card_union_of_disjoint hd, hScard, hMcard]
-  by_contra! h
-  have hforce : Erdos643.forcingThreshold n t ≤ (S ∪ M).card := by
-    rw [htotal, Erdos643.forcingThreshold]
-    omega
-  exact hfree ((Erdos643.forcingThreshold_le_iff n t _).mp hforce _ hunif le_rfl)
-
-private theorem correction_le_deficit {n c m : ℕ} (hn : 0 < n)
-    (hc : 4 * c ≤ n) (hsmall : 4 * c ^ 2 * m ≤ n ^ 2) :
-    2 * (c * m / n) * (c * m / n + 1) ≤ m := by
-  let k := c * m / n
-  have hk : k * n ≤ c * m := Nat.div_mul_le_self _ _
-  have hkNext : (k + 1) * n ≤ c * m + n := by
-    rw [Nat.add_mul, Nat.one_mul]
-    exact Nat.add_le_add_right hk n
-  have hcn := Nat.mul_le_mul_right n hc
-  have hcoef : 2 * c * (c * m + n) ≤ n * n := by
-    nlinarith only [hsmall, hcn]
-  apply Nat.le_of_mul_le_mul_right _ (Nat.mul_pos hn hn)
-  calc
-    (2 * k * (k + 1)) * (n * n) = 2 * ((k * n) * ((k + 1) * n)) := by ring
-    _ ≤ 2 * ((c * m) * (c * m + n)) :=
-      Nat.mul_le_mul_left 2 (Nat.mul_le_mul hk hkNext)
-    _ = m * (2 * c * (c * m + n)) := by ring
-    _ ≤ m * (n * n) := Nat.mul_le_mul_left m hcoef
-
 private theorem degree_le_star {n t : ℕ} {F : Finset (Finset (Fin n))}
     (ht : 1 ≤ t) (hF : F.IsUniform t) (v : Fin n) :
     (F.filter (fun e => v ∈ e)).card ≤ (n - 1).choose (t - 1) := by
@@ -198,34 +52,6 @@ private theorem degree_le_star {n t : ℕ} {F : Finset (Finset (Fin n))}
       simpa using Finset.card_filter_powersetCard_subset
         ({v} : Finset (Fin n)) Finset.univ t (Finset.subset_univ _) (by simpa using ht)
 
-private theorem edge_bound {n t c : ℕ} {F : Finset (Finset (Fin n))}
-    (hn : 0 < n) (ht : 2 ≤ t) (hc : 4 * c ≤ n) (hF : F.IsUniform t) (v : Fin n)
-    (hsmall : 4 * c ^ 2 * ((n - 1).choose (t - 1) - (F.filter (fun e => v ∈ e)).card) ≤ n ^ 2)
-    (hoff :
-      let m := (n - 1).choose (t - 1) - (F.filter (fun e => v ∈ e)).card
-      let k := c * m / n
-      t * (F.filter (fun e => v ∉ e)).card ≤ m + (n - 1) + 2 * k * (k + 1)) :
-    F.card ≤ (n - 1).choose (t - 1) + (n - 1) / t := by
-  let star := (F.filter (fun e => v ∈ e)).card
-  let off := (F.filter (fun e => v ∉ e)).card
-  let m := (n - 1).choose (t - 1) - star
-  have hcorr := correction_le_deficit hn hc hsmall
-  have hoff' : t * off ≤ (n - 1) + t * m := by
-    have htMul : 2 * m ≤ t * m := Nat.mul_le_mul_right m ht
-    change t * off ≤ m + (n - 1) + 2 * (c * m / n) * (c * m / n + 1) at hoff
-    change 2 * (c * m / n) * (c * m / n + 1) ≤ m at hcorr
-    omega
-  have hdiv : off ≤ ((n - 1) + t * m) / t :=
-    (Nat.le_div_iff_mul_le (by omega)).mpr (by simpa [Nat.mul_comm] using hoff')
-  rw [Nat.add_mul_div_left _ _ (by omega)] at hdiv
-  have hstar : star ≤ (n - 1).choose (t - 1) := degree_le_star (by omega) hF v
-  have hsplit : star + off = F.card := Finset.card_filter_add_card_filter_not (s := F) (fun e => v ∈ e)
-  have hbase : star + m = (n - 1).choose (t - 1) := by
-    dsimp only [m]
-    omega
-  omega
-
-/-- A sufficiently large almost-extremal family has a vertex with small star deficit. -/
 def H1 : Prop :=
   ∀ t : ℕ, 4 ≤ t → ∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in atTop,
     ∀ F : Finset (Finset (Fin n)), F.IsUniform t → ¬ F.HasRepeatedDisjointUnion →
@@ -255,27 +81,6 @@ def H3 : Prop :=
         4 * c ^ 2 * m ≤ n ^ 2 →
           t * (F.filter (fun e => v ∉ e)).card ≤ m + (n - 1) + 2 * k * (k + 1)
 
-theorem main : H1 → H2 → H3 → type_of% @Erdos643.erdos_643.variants.exact_t_ge_four := by
-  intro hstability hsmallDeficit hoffStar t ht
-  obtain ⟨δ, hδ, hdeficit⟩ := hsmallDeficit t ht
-  let c := 4 * t ^ (2 * t)
-  filter_upwards [eventually_ge_atTop (1 : ℕ), eventually_ge_atTop (4 * c),
-    hstability t ht δ hδ, hdeficit, hoffStar t ht] with n hn hc hstab hsmall hoff
-  have hlo := starPlusBlocksLower n t (by omega) (by omega)
-  refine le_antisymm ?_ hlo
-  obtain ⟨F, hF, havoids, hmax⟩ := Erdos643.exists_avoiding_maximizer n t
-  have hcard : F.card = Hypergraph.extremalNumber n t (fun H => ¬ H.HasRepeatedDisjointUnion) := by
-    unfold Erdos643.forcingThreshold at hmax
-    omega
-  have hbase : (n - 1).choose (t - 1) + (n - 1) / t ≤ F.card := by
-    rw [hcard]
-    exact hlo
-  obtain ⟨v, hv⟩ := hstab F hF havoids hbase
-  have hvsmall := hsmall F hF havoids hbase v hv
-  have hvcount := hoff F hF havoids v hvsmall
-  rw [← hcard]
-  exact edge_bound (c := c) (by omega) (by omega) hc hF v hvsmall hvcount
-
 end OMA.Exact
 
 end
@@ -286,142 +91,6 @@ namespace OMA.Stability
 
 open Filter
 open scoped Topology
-
-private theorem power_le_binomial_multiple {n k : ℕ} (hn : 0 < n) (hlarge : 2 * k ≤ n) :
-    (n : ℝ) ^ k ≤ (2 : ℝ) ^ k * (k.factorial : ℝ) * (((n - 1).choose k : ℕ) : ℝ) := by
-  have hbase : n ≤ 2 * (n - k) := by omega
-  have hpow : (n - k) ^ k ≤ (n - 1).descFactorial k := by
-    simpa only [Nat.sub_add_cancel (show 1 ≤ n by omega)] using
-      (n - 1).pow_sub_le_descFactorial k
-  have hnat : n ^ k ≤ 2 ^ k * k.factorial * (n - 1).choose k := by
-    calc
-      n ^ k ≤ (2 * (n - k)) ^ k := Nat.pow_le_pow_left hbase k
-      _ = 2 ^ k * (n - k) ^ k := mul_pow _ _ _
-      _ ≤ 2 ^ k * (n - 1).descFactorial k := Nat.mul_le_mul_left _ hpow
-      _ = _ := by rw [Nat.descFactorial_eq_factorial_mul_choose, mul_assoc]
-  exact_mod_cast hnat
-
-/-- A single small density coefficient controls the exceptional set, the
-density loss and the logarithmic comparison for all large natural orders. -/
-private theorem stability_scales {t : ℕ} (ht : 4 ≤ t) {δ K : ℝ} (hδ : 0 < δ) (hK : 0 < K) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ᶠ n : ℕ in atTop,
-      ∀ {ε u m : ℝ}, ε ≤ ε₀ → 0 ≤ u → u ≤ ε * (n : ℝ) →
-        let S : ℝ := ((n - 1).choose (t - 1) : ℕ)
-        δ * S < m →
-        u ≤ (n : ℝ) / (50 * (t : ℝ) ^ (4 * t + 3)) ∧
-        K * u ^ (t - 1) ≤ m ∧ ε * S ≤ m / (2 * (t : ℝ)) ∧
-        (n : ℝ) * Real.log n < m := by
-  let k := t - 1
-  let D : ℝ := (2 : ℝ) ^ k * (k.factorial : ℝ)
-  let A : ℝ := 50 * (t : ℝ) ^ (4 * t + 3)
-  let B : ℝ := 2 * (t : ℝ)
-  let ε₀ : ℝ := min 1 (min (1 / A) (min (δ / B) (δ / (K * D))))
-  have htreal : (0 : ℝ) < t := by exact_mod_cast (show 0 < t by omega)
-  have hD : 0 < D := by dsimp [D]; positivity
-  have hA : 0 < A := by dsimp [A]; positivity
-  have hB : 0 < B := by dsimp [B]; positivity
-  have hε₀ : 0 < ε₀ := by
-    exact lt_min (by norm_num) (lt_min (one_div_pos.mpr hA)
-      (lt_min (div_pos hδ hB) (div_pos hδ (mul_pos hK hD))))
-  have hεone : ε₀ ≤ 1 := min_le_left _ _
-  have hεA : ε₀ ≤ 1 / A := (min_le_right _ _).trans (min_le_left _ _)
-  have hεinner : ε₀ ≤ min (δ / B) (δ / (K * D)) := (min_le_right _ _).trans (min_le_right _ _)
-  have hεB : ε₀ ≤ δ / B := hεinner.trans (min_le_left _ _)
-  have hεKD : ε₀ ≤ δ / (K * D) := hεinner.trans (min_le_right _ _)
-  have hk : 2 ≤ k := by dsimp [k]; omega
-  have hεpow : ε₀ ^ k ≤ ε₀ := pow_le_of_le_one hε₀.le hεone (by omega)
-  have hlim : Tendsto (fun x : ℝ => Real.log x / x) atTop (𝓝 0) := by
-    simpa only [mul_one, one_mul, add_zero, pow_one] using
-      Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 (by norm_num)
-  have hlog : ∀ᶠ n : ℕ in atTop, Real.log n / (n : ℝ) < δ / D :=
-    (hlim.comp tendsto_natCast_atTop_atTop).eventually (Iio_mem_nhds (div_pos hδ hD))
-  refine ⟨ε₀, hε₀, ?_⟩
-  filter_upwards [eventually_ge_atTop (2 * k), hlog] with n hnlarge hnlog
-  intro ε u m hε hu hUn
-  let S : ℝ := (((n - 1).choose k : ℕ) : ℝ)
-  change δ * S < m → u ≤ (n : ℝ) / A ∧
-    K * u ^ k ≤ m ∧ ε * S ≤ m / B ∧ (n : ℝ) * Real.log n < m
-  intro hdeficit
-  have hn : 0 < n := by omega
-  have hnreal : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hnpos : (0 : ℝ) < n := zero_lt_one.trans_le hnreal
-  have hS : 0 ≤ S := by dsimp [S]; positivity
-  have hUn' : u ≤ ε₀ * (n : ℝ) := hUn.trans (mul_le_mul_of_nonneg_right hε hnpos.le)
-  have hpow := power_le_binomial_multiple hn hnlarge
-  change (n : ℝ) ^ k ≤ D * S at hpow
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · calc
-      u ≤ ε₀ * (n : ℝ) := hUn'
-      _ ≤ (1 / A) * (n : ℝ) := mul_le_mul_of_nonneg_right hεA hnpos.le
-      _ = (n : ℝ) / A := by ring
-  · calc
-      K * u ^ k ≤ K * (ε₀ * (n : ℝ)) ^ k :=
-        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hu hUn' _) hK.le
-      _ = (K * ε₀ ^ k) * (n : ℝ) ^ k := by rw [mul_pow, mul_assoc]
-      _ ≤ (K * ε₀) * (n : ℝ) ^ k :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hεpow hK.le) (by positivity)
-      _ ≤ (K * ε₀) * (D * S) := mul_le_mul_of_nonneg_left hpow (by positivity)
-      _ = (ε₀ * (K * D)) * S := by ring
-      _ ≤ δ * S :=
-        mul_le_mul_of_nonneg_right ((le_div_iff₀ (mul_pos hK hD)).mp hεKD) hS
-      _ ≤ m := hdeficit.le
-  · apply (le_div_iff₀ hB).mpr
-    calc
-      (ε * S) * B ≤ (ε₀ * S) * B :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hε hS) hB.le
-      _ = (ε₀ * B) * S := by ring
-      _ ≤ δ * S := mul_le_mul_of_nonneg_right ((le_div_iff₀ hB).mp hεB) hS
-      _ ≤ m := hdeficit.le
-  · have hlogn := (div_lt_iff₀ hnpos).mp hnlog
-    calc
-      (n : ℝ) * Real.log n < (n : ℝ) * ((δ / D) * (n : ℝ)) :=
-        mul_lt_mul_of_pos_left hlogn hnpos
-      _ = (δ / D) * (n : ℝ) ^ 2 := by ring
-      _ ≤ (δ / D) * (n : ℝ) ^ k :=
-        mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hnreal hk) (div_nonneg hδ.le hD.le)
-      _ ≤ (δ / D) * (D * S) := mul_le_mul_of_nonneg_left hpow (div_nonneg hδ.le hD.le)
-      _ = δ * S := by field_simp
-      _ < m := hdeficit
-
-/-- Outside the exceptional set, an off-star link has at most one completion. -/
-private theorem outside_neighbors_card_le_one {V : Type*} [Fintype V] [DecidableEq V]
-    {G : Finset (Finset V)} {W : Finset V}
-    {v : V} {t : ℕ}
-    (halign : ∀ x ∈ W, ∀ y ∈ W, x ≠ y → ∀ S : Finset V, S.card = t - 1 →
-      x ∉ S → y ∉ S → insert x S ∈ G → insert y S ∈ G → v ∈ S) :
-    let U := Finset.univ.erase v \ W
-    let H := G.filter (fun E => v ∉ E)
-    ∀ S : Finset V, S.card = t - 1 →
-      ((Finset.univ.filter (fun x => x ∉ S ∧ insert x S ∈ H)) \ U).card ≤ 1 := by
-  intro U H S hS
-  let neighbors := (Finset.univ.filter (fun x => x ∉ S ∧ insert x S ∈ H)) \ U
-  change neighbors.card ≤ 1
-  have hmem {x} (hx : x ∈ neighbors) : x ∈ W ∧ x ∉ S ∧ insert x S ∈ G ∧ v ∉ S := by
-    obtain ⟨hfilter, hxU⟩ := Finset.mem_sdiff.mp hx
-    obtain ⟨_, hxS, hxH⟩ := Finset.mem_filter.mp hfilter
-    obtain ⟨hxG, hv⟩ := Finset.mem_filter.mp hxH
-    have hxv : x ≠ v := by
-      rintro rfl
-      exact hv (Finset.mem_insert_self _ _)
-    have hxW : x ∈ W := by
-      by_contra hxnot
-      exact hxU (Finset.mem_sdiff.mpr
-        ⟨Finset.mem_erase.mpr ⟨hxv, Finset.mem_univ _⟩, hxnot⟩)
-    exact ⟨hxW, hxS, hxG, fun hs => hv (Finset.mem_insert_of_mem hs)⟩
-  apply Finset.card_le_one.mpr
-  intro x hx y hy
-  by_contra hne
-  obtain ⟨hxW, hxS, hxG, hvS⟩ := hmem hx
-  obtain ⟨hyW, hyS, hyG, _⟩ := hmem hy
-  exact hvS (halign x hxW y hyW hne S hS hxS hyS hxG hyG)
-
-/-- The exceptional set omits every vertex in `W`, regardless of whether `v` lies in `W`. -/
-private theorem exceptional_card_le {V : Type*} [Fintype V] [DecidableEq V]
-    (v : V) (W : Finset V) :
-    (Finset.univ.erase v \ W).card ≤ Fintype.card V - W.card := by
-  rw [← Finset.card_univ, ← Finset.card_sdiff_of_subset (Finset.subset_univ W)]
-  exact Finset.card_le_card
-    (Finset.sdiff_subset_sdiff_left W (Finset.erase_subset v Finset.univ))
 
 private theorem degree_le_star {n t : ℕ} {F : Finset (Finset (Fin n))}
     (ht : 1 ≤ t) (hF : F.IsUniform t) (v : Fin n) :
@@ -476,72 +145,6 @@ def H3 : Prop :=
           (∀ S : Finset (Fin n), S.card = t - 1 →
             ((Finset.univ.filter (fun x => x ∉ S ∧ insert x S ∈ H)) \ U).card ≤ 1) →
           (m : ℝ) ≤ (n : ℝ) * Real.log n
-
-theorem stability_of_star_size : H1 → H2 → H3 →
-    ∀ t : ℕ, 4 ≤ t → ∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in atTop,
-      ∀ F : Finset (Finset (Fin n)), F.IsUniform t → ¬ F.HasRepeatedDisjointUnion →
-        (n - 1).choose (t - 1) ≤ F.card → ∃ v : Fin n,
-          ((((n - 1).choose (t - 1) - (F.filter fun E => v ∈ E).card : ℕ)) : ℝ) ≤
-            δ * ((n - 1).choose (t - 1) : ℝ) := by
-  intro hdelete halign hdeficit t ht δ hδ
-  obtain ⟨K, hK, hdeficit⟩ := hdeficit
-  have hKreal : (0 : ℝ) < K t := by exact_mod_cast hK t ht
-  obtain ⟨γ, hγ, hscales⟩ := stability_scales ht hδ hKreal
-  obtain ⟨ε, hε, halign⟩ := halign t ht γ hγ
-  let η := min γ ε
-  have hη : 0 < η := lt_min hγ hε
-  have hηγ : η ≤ γ := min_le_left _ _
-  have hηε : η ≤ ε := min_le_right _ _
-  filter_upwards [hdelete t ht η hη, halign, hdeficit t ht, hscales] with n hDel hAlign hDef hScale
-  intro F hF hfree hLarge
-  let S := (n - 1).choose (t - 1)
-  obtain ⟨G, hGF, hGunif, hGfree, hGsize, hGlocal⟩ := hDel F hF hfree hLarge
-  change (1 - η) * (S : ℝ) ≤ (G.card : ℝ) at hGsize
-  have hSnonneg : (0 : ℝ) ≤ S := by positivity
-  have hGsize' : (1 - ε) * (S : ℝ) ≤ (G.card : ℝ) :=
-    (mul_le_mul_of_nonneg_right (sub_le_sub_left hηε 1) hSnonneg).trans hGsize
-  obtain ⟨v, W, hWlarge, hWalign⟩ := hAlign G hGunif hGfree hGsize' hGlocal
-  let U := Finset.univ.erase v \ W
-  let H := G.filter fun E => v ∉ E
-  let d := (G.filter fun E => v ∈ E).card
-  let m := S - d
-  have hdS : d ≤ S := degree_le_star (by omega) hGunif v
-  have hdm : (d : ℝ) + (m : ℝ) = (S : ℝ) := by
-    exact_mod_cast (show d + m = S by dsimp only [m]; omega)
-  have hdH : (d : ℝ) + (H.card : ℝ) = (G.card : ℝ) := by
-    exact_mod_cast (Finset.card_filter_add_card_filter_not (s := G) (fun E => v ∈ E))
-  have hUcover : (U.card : ℝ) ≤ (n : ℝ) - (W.card : ℝ) := by
-    have hWcard : W.card ≤ n := by simpa using Finset.card_le_univ W
-    rw [← Nat.cast_sub hWcard]
-    exact_mod_cast (show U.card ≤ n - W.card by simpa [U] using exceptional_card_le v W)
-  have hnear : (m : ℝ) ≤ δ * (S : ℝ) := by
-    by_contra! hm
-    obtain ⟨hu, huPow, hLoss, hStrict⟩ :=
-      hScale (ε := γ) le_rfl (by positivity) (hUcover.trans hWlarge) hm
-    have htrimLoss : η * (S : ℝ) ≤ (m : ℝ) / (2 * (t : ℝ)) :=
-      (mul_le_mul_of_nonneg_right hηγ hSnonneg).trans hLoss
-    have htpos : 0 < 2 * (t : ℝ) := by positivity
-    have hscaledLoss := (le_div_iff₀ htpos).mp htrimLoss
-    have hmass : (m : ℝ) ≤ (H.card : ℝ) + η * (S : ℝ) := by
-      nlinarith only [hGsize, hdm, hdH]
-    have hscaledMass := mul_le_mul_of_nonneg_left hmass htpos.le
-    have hmassReal : (2 * (t : ℝ) - 1) * (m : ℝ) ≤ 2 * (t : ℝ) * (H.card : ℝ) := by
-      nlinarith only [hscaledLoss, hscaledMass]
-    have hmassNat : (2 * t - 1) * m ≤ 2 * t * H.card := by
-      have hcast : (((2 * t - 1) * m : ℕ) : ℝ) ≤ ((2 * t * H.card : ℕ) : ℝ) := by
-        push_cast [Nat.cast_sub (show 1 ≤ 2 * t by omega)]
-        exact hmassReal
-      exact_mod_cast hcast
-    have hlog : (m : ℝ) ≤ (n : ℝ) * Real.log n :=
-      hDef G hGunif hGfree v U Finset.sdiff_subset hmassNat hu huPow
-        (outside_neighbors_card_le_one hWalign)
-    exact (not_lt_of_ge hlog) hStrict
-  refine ⟨v, ?_⟩
-  have hdegree : d ≤ (F.filter fun E => v ∈ E).card :=
-    Finset.card_le_card (Finset.filter_subset_filter _ hGF)
-  have hdef : S - (F.filter fun E => v ∈ E).card ≤ m := Nat.sub_le_sub_left hdegree S
-  exact (show ((S - (F.filter fun E => v ∈ E).card : ℕ) : ℝ) ≤ (m : ℝ) by
-    exact_mod_cast hdef).trans hnear
 
 end OMA.Stability
 
@@ -1918,9 +1521,6 @@ omit [Fintype Y] in
 
 omit [Fintype X] in
 lemma cdX_comm (x x' : X) : cdX H x x' = cdX H x' x := by simp [cdX, inter_comm]
-omit [Fintype Y] in
-lemma cdY_comm (y y' : Y) : cdY H y y' = cdY H y' y := by simp [cdY, inter_comm]
-
 variable (compat : X → X → Prop)
 
 /-- Every diagonal outside the targets is compatible. -/
@@ -2037,7 +1637,6 @@ lemma mem_sR_diff {a : X} {b : Y} :
   rw [mem_sdiff, mem_sR, mem_union]
   tauto
 
-
 /-- Common neighbours of `x` and a vertex `u` adjacent to `y`: `y` itself, or in `V ∪ V'`. -/
 lemma cn_x {u : X} (hux : u ≠ x) (huy : (u, y) ∈ H) (hxy : (x, y) ∈ H) {w : Y}
     (hxw : (x, w) ∈ H) (huw : (u, w) ∈ H) (hwy : w ≠ y) :
@@ -2047,7 +1646,6 @@ lemma cn_x {u : X} (hux : u ≠ x) (huy : (u, y) ∈ H) (hxy : (x, y) ∈ H) {w 
   by_cases hp : s(y, w) ∈ PY
   · left; simp [sV, hwy, hp, hxw]
   · right; simp [sV', hwy, hp, h2, hxw]
-
 
 lemma cn_y {v : Y} (hvy : v ≠ y) (hxv : (x, v) ∈ H) (hxy : (x, y) ∈ H) {z : X}
     (hzy : (z, y) ∈ H) (hzv : (z, v) ∈ H) (hzx : z ≠ x) :
@@ -3435,17 +3033,6 @@ lemma mem_F0_tri {G : Finset (X × Sym2 (Fin m))} (hg2 : Good2 compat G) (h0 : F
     subst heq
     exact hnot ⟨hτ', hm.1, hm.2.1⟩
 
-lemma mem_F0_off {G : Finset (X × Sym2 (Fin m))} (h0 : Fin m) (x0 : X) {z : X}
-    {e : Sym2 (Fin m)} (he : ∀ τ ∈ BT compat G, e ∉ τ) :
-    (z, e) ∈ G \ Del3 compat G h0 x0 ↔ (z, e) ∈ G := by
-  classical
-  rw [mem_sdiff]
-  refine ⟨fun h => h.1, fun h => ⟨h, fun hD => ?_⟩⟩
-  obtain ⟨τ', hτ', hm⟩ := mem_biUnion.1 hD
-  rw [mem_product, mem_singleton, mem_erase] at hm
-  exact he τ' (mem_filter.1 hτ').1 hm.2.2
-
-/-- Kernel property after the three stages. -/
 def KerProp (compat : X → X → Prop) (G : Finset (X × Sym2 (Fin m))) : Prop :=
   ∀ σ ∈ BT compat G, (∀ a ∈ Ker G σ, ∀ b ∈ Ker G σ, a ≠ b → ¬ compat a b) ∧
     (Ker G σ).card ≤ 3 ∧ ¬ Chainy compat G σ
@@ -3537,25 +3124,6 @@ lemma E0_CNX {G : Finset (X × Sym2 (Fin m))} (hg1 : Good1 compat G) (hg2 : Good
   · have hk := keepE_mem (compat := compat) (G := G) h0 ht
     rw [mem_CNX, mem_F0_tri hg2 h0 x0 hτBT hk, mem_F0_tri hg2 h0 x0 hτBT hk]
     refine ⟨⟨mem_Ker.1 hwk _ hk, fun h => hwx h.2.1⟩, ⟨mem_Ker.1 hxk _ hk, fun h => h.2.2 rfl⟩⟩
-
-/-- `β`-pairs not in `E0s` keep their triangle. -/
-lemma beta_F0 {G : Finset (X × Sym2 (Fin m))} (_hg1 : Good1 compat G) (hg2 : Good2 compat G)
-    (_hKP : KerProp compat G) (_hcs : ∀ a b, compat a b → compat b a) (h0 : Fin m) (x0 : X)
-    {x x' : X} (hb : BetaPair compat G x x') (hE : s(x, x') ∉ E0s compat G x0) :
-    CNX (G \ Del3 compat G h0 x0) x x' = CNX G x x' := by
-  classical
-  have hτBT : CNX G x x' ∈ BT compat G := mem_BT.2 ⟨x, x', hb, rfl⟩
-  obtain ⟨hxk, hx'k⟩ := hb.mem_ker
-  apply Subset.antisymm (CNX_mono sdiff_subset x x')
-  intro e he
-  rw [mem_CNX, mem_F0_tri hg2 h0 x0 hτBT he, mem_F0_tri hg2 h0 x0 hτBT he]
-  rw [mem_CNX] at he
-  refine ⟨⟨he.1, fun ⟨h3, hx, _⟩ => ?_⟩, ⟨he.2, fun ⟨h3, hx, _⟩ => ?_⟩⟩
-  · apply hE; rw [mem_E0s]
-    refine ⟨_, h3, x', mem_erase.2 ⟨fun h => hb.1 (hx.trans h.symm), hx'k⟩, ?_⟩
-    rw [Sym2.eq_swap, ← hx]
-  · apply hE; rw [mem_E0s]
-    exact ⟨_, h3, x, mem_erase.2 ⟨fun h => hb.1 (h.trans hx.symm), hxk⟩, by rw [← hx]⟩
 
 end DL3
 
@@ -4725,29 +4293,10 @@ lemma notmax_card (hnd : ∀ p ∈ Fs, ¬ p.2.IsDiag) (hle : ∀ e, (Nb Fs e).ca
     _ = (t - 2) * n.choose 2 := by
         rw [← mul_sum, ← card_filter, card_nondiag]
 
-include hB hcol in
-/-- A block has at most `n` members. -/
-lemma block_card_le : (univ : Finset ↥B).card * (t - 2) ≤ n * (t - 2) := by
-  classical
-  have h1 : ∑ A : ↥B, A.1.card = (univ : Finset ↥B).card * (t - 2) := by
-    rw [sum_congr rfl (fun A _ => hB A.1 A.2), sum_const, smul_eq_mul]
-  have h2 : ∑ A : ↥B, A.1.card = ∑ z : Fin n, ((univ : Finset ↥B).filter (fun A => z ∈ A.1)).card := by
-    simp_rw [card_filter]
-    rw [sum_comm]
-    apply sum_congr rfl
-    intro A _
-    rw [← card_filter]
-    simp
-  rw [← h1, h2]
-  calc _ ≤ ∑ _z : Fin n, (t - 2) := sum_le_sum (fun z _ =>
-        vertex_deg_le col hcol (fun T hT => (mem_filter.1 hT).2))
-    _ = n * (t - 2) := by simp
-
 open scoped Classical in
 /-- Compatible `(t-2)`-families of a block. -/
 noncomputable def FamC (B : Finset (Finset (Fin n))) (t : ℕ) : Finset (Finset ↥B) :=
   univ.filter (fun S => S.card = t - 2 ∧ CompatSet (cmp B) S)
-
 
 lemma famC_sub_powerset {S : Finset ↥B} (hS : S ∈ FamC B t) {A : ↥B} (hA : A ∈ S) :
     S ⊆ insert A (cnb (cmp B) A) := by
@@ -7690,7 +7239,6 @@ theorem OMA.alignedStars : OMA.Stability.H2 := by
     exact hc
 
 end
-
 
 theorem OMA.solution : OMA.R_Erdos643_erdos_643_variants_exact_t_ge_four_R1_H1_R1.H1 := by
   intro t ht η hη

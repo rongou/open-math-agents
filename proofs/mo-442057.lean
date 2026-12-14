@@ -5,23 +5,27 @@ namespace MO442057Proof
 open OMA.S_mo_442057
 open scoped BigOperators
 
+private abbrev bs := bernsteinBasis
+private abbrev rg := Finset.range
+private abbrev ic {α : Type*} [Preorder α] (a b : α) := Set.Icc a b
+
 section BernsteinMoments
 
-private lemma bernsteinBasis_nonneg {n k : ℕ} {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
-    0 ≤ bernsteinBasis n k x := by
-  unfold bernsteinBasis
+private lemma bernsteinBasis_nonneg {n k : ℕ} {x : ℝ} (hx : x ∈ ic (0 : ℝ) 1) :
+    0 ≤ bs n k x := by
+  unfold bs bernsteinBasis
   have h1 : 0 ≤ x := hx.1
   have h2 : 0 ≤ 1 - x := sub_nonneg.mpr hx.2
   positivity
 
 private lemma sum_bernsteinBasis (n : ℕ) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), bernsteinBasis n k x = 1 := by
+    ∑ k ∈ rg (n + 1), bs n k x = 1 := by
   have h := add_pow x (1 - x) n
   have h1 : (x + (1 - x)) ^ n = 1 := by ring_nf
   rw [h1] at h
   rw [h]
   refine Finset.sum_congr rfl fun k _ => ?_
-  unfold bernsteinBasis
+  unfold bs bernsteinBasis
   ring
 
 private lemma bernsteinOp_one (n : ℕ) (x : ℝ) :
@@ -52,8 +56,8 @@ private lemma bernsteinOp_smul (n : ℕ) (c : ℝ) (f : ℝ → ℝ) (x : ℝ) :
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ => by ring
 
-private lemma grid_mem_Icc {n k : ℕ} (hn : 1 ≤ n) (hk : k ∈ Finset.range (n + 1)) :
-    ((k : ℝ) / n) ∈ Set.Icc (0 : ℝ) 1 := by
+private lemma grid_mem_Icc {n k : ℕ} (hn : 1 ≤ n) (hk : k ∈ rg (n + 1)) :
+    ((k : ℝ) / n) ∈ ic (0 : ℝ) 1 := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hn)
   have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
   refine ⟨div_nonneg (Nat.cast_nonneg k) hn_pos.le, ?_⟩
@@ -61,30 +65,30 @@ private lemma grid_mem_Icc {n k : ℕ} (hn : 1 ≤ n) (hk : k ∈ Finset.range (
   exact Nat.cast_le.mpr hkn
 
 private lemma bernsteinOp_contraction {n : ℕ} {x M : ℝ} {h : ℝ → ℝ}
-    (hn : 1 ≤ n) (hx : x ∈ Set.Icc (0 : ℝ) 1) (_hM : 0 ≤ M)
-    (hh : ∀ y ∈ Set.Icc (0 : ℝ) 1, |h y| ≤ M) :
+    (hn : 1 ≤ n) (hx : x ∈ ic (0 : ℝ) 1) (_hM : 0 ≤ M)
+    (hh : ∀ y ∈ ic (0 : ℝ) 1, |h y| ≤ M) :
     |bernsteinOp n h x| ≤ M := by
   unfold bernsteinOp bernsteinPoly
-  calc |∑ k ∈ Finset.range (n + 1), h ((k : ℝ) / n) * bernsteinBasis n k x|
-      ≤ ∑ k ∈ Finset.range (n + 1), |h ((k : ℝ) / n) * bernsteinBasis n k x| :=
+  calc |∑ k ∈ rg (n + 1), h ((k : ℝ) / n) * bs n k x|
+      ≤ ∑ k ∈ rg (n + 1), |h ((k : ℝ) / n) * bs n k x| :=
           Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ k ∈ Finset.range (n + 1), |h ((k : ℝ) / n)| * bernsteinBasis n k x := by
+    _ = ∑ k ∈ rg (n + 1), |h ((k : ℝ) / n)| * bs n k x := by
           refine Finset.sum_congr rfl fun k _ => ?_
           rw [abs_mul, abs_of_nonneg (bernsteinBasis_nonneg hx)]
-    _ ≤ ∑ k ∈ Finset.range (n + 1), M * bernsteinBasis n k x := by
+    _ ≤ ∑ k ∈ rg (n + 1), M * bs n k x := by
           refine Finset.sum_le_sum fun k hk => ?_
           exact mul_le_mul_of_nonneg_right (hh _ (grid_mem_Icc hn hk)) (bernsteinBasis_nonneg hx)
-    _ = M * ∑ k ∈ Finset.range (n + 1), bernsteinBasis n k x := (Finset.mul_sum _ _ _).symm
+    _ = M * ∑ k ∈ rg (n + 1), bs n k x := (Finset.mul_sum _ _ _).symm
     _ = M := by rw [sum_bernsteinBasis, mul_one]
 
 private lemma sum_mul_bernsteinBasis (m : ℕ) (φ : ℕ → ℝ) (x : ℝ) :
-    ∑ k ∈ Finset.range (m + 2), (k : ℝ) * φ k * bernsteinBasis (m + 1) k x =
-      ((m : ℝ) + 1) * x * ∑ j ∈ Finset.range (m + 1), φ (j + 1) * bernsteinBasis m j x := by
+    ∑ k ∈ rg (m + 2), (k : ℝ) * φ k * bs (m + 1) k x =
+      ((m : ℝ) + 1) * x * ∑ j ∈ rg (m + 1), φ (j + 1) * bs m j x := by
   rw [Finset.sum_range_succ']
   simp only [Nat.cast_zero, zero_mul, add_zero]
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
-  unfold bernsteinBasis
+  unfold bs bernsteinBasis
   have hch : (((m + 1 : ℕ) : ℝ) * (Nat.choose m j : ℝ)) =
       (Nat.choose (m + 1) (j + 1) : ℝ) * ((j + 1 : ℕ) : ℝ) := by
     exact_mod_cast Nat.add_one_mul_choose_eq m j
@@ -102,7 +106,7 @@ private lemma sum_mul_bernsteinBasis (m : ℕ) (φ : ℕ → ℝ) (x : ℝ) :
         ring
 
 private lemma falling_moment_1 (n : ℕ) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), (k : ℝ) * bernsteinBasis n k x = (n : ℝ) * x := by
+    ∑ k ∈ rg (n + 1), (k : ℝ) * bs n k x = (n : ℝ) * x := by
   cases n with
   | zero => simp
   | succ m =>
@@ -111,16 +115,16 @@ private lemma falling_moment_1 (n : ℕ) (x : ℝ) :
     simpa [Nat.cast_succ] using h
 
 private lemma falling_moment_2 (n : ℕ) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), (k : ℝ) * ((k : ℝ) - 1) * bernsteinBasis n k x =
+    ∑ k ∈ rg (n + 1), (k : ℝ) * ((k : ℝ) - 1) * bs n k x =
       (n : ℝ) * ((n : ℝ) - 1) * x ^ 2 := by
   cases n with
   | zero => simp
   | succ m =>
     have h := sum_mul_bernsteinBasis m (fun k => (k : ℝ) - 1) x
-    have hinner : ∑ j ∈ Finset.range (m + 1), (((j + 1 : ℕ) : ℝ) - 1) * bernsteinBasis m j x =
+    have hinner : ∑ j ∈ rg (m + 1), (((j + 1 : ℕ) : ℝ) - 1) * bs m j x =
         (m : ℝ) * x := by
-      have heq : ∑ j ∈ Finset.range (m + 1), (((j + 1 : ℕ) : ℝ) - 1) * bernsteinBasis m j x =
-          ∑ j ∈ Finset.range (m + 1), (j : ℝ) * bernsteinBasis m j x := by
+      have heq : ∑ j ∈ rg (m + 1), (((j + 1 : ℕ) : ℝ) - 1) * bs m j x =
+          ∑ j ∈ rg (m + 1), (j : ℝ) * bs m j x := by
         refine Finset.sum_congr rfl fun j _ => by push_cast; ring
       rw [heq, falling_moment_1]
     rw [hinner] at h
@@ -128,24 +132,24 @@ private lemma falling_moment_2 (n : ℕ) (x : ℝ) :
     linarith
 
 private lemma falling_moment_3 (n : ℕ) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1),
-        (k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * bernsteinBasis n k x =
+    ∑ k ∈ rg (n + 1),
+        (k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * bs n k x =
       (n : ℝ) * ((n : ℝ) - 1) * ((n : ℝ) - 2) * x ^ 3 := by
   cases n with
   | zero => simp
   | succ m =>
     have h := sum_mul_bernsteinBasis m (fun k => ((k : ℝ) - 1) * ((k : ℝ) - 2)) x
-    have hlhs : ∑ k ∈ Finset.range (m + 2),
-        (k : ℝ) * (((k : ℝ) - 1) * ((k : ℝ) - 2)) * bernsteinBasis (m + 1) k x =
-        ∑ k ∈ Finset.range (m + 2),
-        (k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * bernsteinBasis (m + 1) k x := by
+    have hlhs : ∑ k ∈ rg (m + 2),
+        (k : ℝ) * (((k : ℝ) - 1) * ((k : ℝ) - 2)) * bs (m + 1) k x =
+        ∑ k ∈ rg (m + 2),
+        (k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * bs (m + 1) k x := by
       refine Finset.sum_congr rfl fun k _ => by ring
-    have hinner : ∑ j ∈ Finset.range (m + 1),
-        ((((j + 1 : ℕ) : ℝ) - 1) * (((j + 1 : ℕ) : ℝ) - 2)) * bernsteinBasis m j x =
+    have hinner : ∑ j ∈ rg (m + 1),
+        ((((j + 1 : ℕ) : ℝ) - 1) * (((j + 1 : ℕ) : ℝ) - 2)) * bs m j x =
         (m : ℝ) * ((m : ℝ) - 1) * x ^ 2 := by
-      have heq : ∑ j ∈ Finset.range (m + 1),
-          ((((j + 1 : ℕ) : ℝ) - 1) * (((j + 1 : ℕ) : ℝ) - 2)) * bernsteinBasis m j x =
-          ∑ j ∈ Finset.range (m + 1), (j : ℝ) * ((j : ℝ) - 1) * bernsteinBasis m j x := by
+      have heq : ∑ j ∈ rg (m + 1),
+          ((((j + 1 : ℕ) : ℝ) - 1) * (((j + 1 : ℕ) : ℝ) - 2)) * bs m j x =
+          ∑ j ∈ rg (m + 1), (j : ℝ) * ((j : ℝ) - 1) * bs m j x := by
         refine Finset.sum_congr rfl fun j _ => by push_cast; ring
       rw [heq, falling_moment_2]
     rw [hlhs, hinner] at h
@@ -153,28 +157,28 @@ private lemma falling_moment_3 (n : ℕ) (x : ℝ) :
     linarith
 
 private lemma falling_moment_4 (n : ℕ) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1),
-        (k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * ((k : ℝ) - 3) * bernsteinBasis n k x =
+    ∑ k ∈ rg (n + 1),
+        (k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * ((k : ℝ) - 3) * bs n k x =
       (n : ℝ) * ((n : ℝ) - 1) * ((n : ℝ) - 2) * ((n : ℝ) - 3) * x ^ 4 := by
   cases n with
   | zero => simp
   | succ m =>
     have h := sum_mul_bernsteinBasis m
       (fun k => ((k : ℝ) - 1) * ((k : ℝ) - 2) * ((k : ℝ) - 3)) x
-    have hlhs : ∑ k ∈ Finset.range (m + 2),
-        (k : ℝ) * (((k : ℝ) - 1) * ((k : ℝ) - 2) * ((k : ℝ) - 3)) * bernsteinBasis (m + 1) k x =
-        ∑ k ∈ Finset.range (m + 2),
-        (k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * ((k : ℝ) - 3) * bernsteinBasis (m + 1) k x := by
+    have hlhs : ∑ k ∈ rg (m + 2),
+        (k : ℝ) * (((k : ℝ) - 1) * ((k : ℝ) - 2) * ((k : ℝ) - 3)) * bs (m + 1) k x =
+        ∑ k ∈ rg (m + 2),
+        (k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * ((k : ℝ) - 3) * bs (m + 1) k x := by
       refine Finset.sum_congr rfl fun k _ => by ring
-    have hinner : ∑ j ∈ Finset.range (m + 1),
+    have hinner : ∑ j ∈ rg (m + 1),
         ((((j + 1 : ℕ) : ℝ) - 1) * (((j + 1 : ℕ) : ℝ) - 2) * (((j + 1 : ℕ) : ℝ) - 3)) *
-          bernsteinBasis m j x =
+          bs m j x =
         (m : ℝ) * ((m : ℝ) - 1) * ((m : ℝ) - 2) * x ^ 3 := by
-      have heq : ∑ j ∈ Finset.range (m + 1),
+      have heq : ∑ j ∈ rg (m + 1),
           ((((j + 1 : ℕ) : ℝ) - 1) * (((j + 1 : ℕ) : ℝ) - 2) * (((j + 1 : ℕ) : ℝ) - 3)) *
-            bernsteinBasis m j x =
-          ∑ j ∈ Finset.range (m + 1),
-            (j : ℝ) * ((j : ℝ) - 1) * ((j : ℝ) - 2) * bernsteinBasis m j x := by
+            bs m j x =
+          ∑ j ∈ rg (m + 1),
+            (j : ℝ) * ((j : ℝ) - 1) * ((j : ℝ) - 2) * bs m j x := by
         refine Finset.sum_congr rfl fun j _ => by push_cast; ring
       rw [heq, falling_moment_3]
     rw [hlhs, hinner] at h
@@ -182,49 +186,49 @@ private lemma falling_moment_4 (n : ℕ) (x : ℝ) :
     linarith
 
 private lemma raw_moment_2 (n : ℕ) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 2 * bernsteinBasis n k x =
+    ∑ k ∈ rg (n + 1), (k : ℝ) ^ 2 * bs n k x =
       (n : ℝ) * ((n : ℝ) - 1) * x ^ 2 + (n : ℝ) * x := by
-  have heq : ∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 2 * bernsteinBasis n k x =
-      ∑ k ∈ Finset.range (n + 1),
-        ((k : ℝ) * ((k : ℝ) - 1) * bernsteinBasis n k x + (k : ℝ) * bernsteinBasis n k x) := by
+  have heq : ∑ k ∈ rg (n + 1), (k : ℝ) ^ 2 * bs n k x =
+      ∑ k ∈ rg (n + 1),
+        ((k : ℝ) * ((k : ℝ) - 1) * bs n k x + (k : ℝ) * bs n k x) := by
     refine Finset.sum_congr rfl fun k _ => by ring
   rw [heq, Finset.sum_add_distrib, falling_moment_2, falling_moment_1]
 
 private lemma raw_moment_3 (n : ℕ) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 3 * bernsteinBasis n k x =
+    ∑ k ∈ rg (n + 1), (k : ℝ) ^ 3 * bs n k x =
       (n : ℝ) * ((n : ℝ) - 1) * ((n : ℝ) - 2) * x ^ 3 +
         3 * ((n : ℝ) * ((n : ℝ) - 1) * x ^ 2) + (n : ℝ) * x := by
-  have heq : ∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 3 * bernsteinBasis n k x =
-      ∑ k ∈ Finset.range (n + 1),
-        (((k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * bernsteinBasis n k x +
-          3 * ((k : ℝ) * ((k : ℝ) - 1) * bernsteinBasis n k x)) +
-          (k : ℝ) * bernsteinBasis n k x) := by
+  have heq : ∑ k ∈ rg (n + 1), (k : ℝ) ^ 3 * bs n k x =
+      ∑ k ∈ rg (n + 1),
+        (((k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * bs n k x +
+          3 * ((k : ℝ) * ((k : ℝ) - 1) * bs n k x)) +
+          (k : ℝ) * bs n k x) := by
     refine Finset.sum_congr rfl fun k _ => by ring
   rw [heq, Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
     falling_moment_3, falling_moment_2, falling_moment_1]
 
 private lemma raw_moment_4 (n : ℕ) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 4 * bernsteinBasis n k x =
+    ∑ k ∈ rg (n + 1), (k : ℝ) ^ 4 * bs n k x =
       (n : ℝ) * ((n : ℝ) - 1) * ((n : ℝ) - 2) * ((n : ℝ) - 3) * x ^ 4 +
         6 * ((n : ℝ) * ((n : ℝ) - 1) * ((n : ℝ) - 2) * x ^ 3) +
         7 * ((n : ℝ) * ((n : ℝ) - 1) * x ^ 2) + (n : ℝ) * x := by
-  have heq : ∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 4 * bernsteinBasis n k x =
-      ∑ k ∈ Finset.range (n + 1),
-        ((((k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * ((k : ℝ) - 3) * bernsteinBasis n k x +
-          6 * ((k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * bernsteinBasis n k x)) +
-          7 * ((k : ℝ) * ((k : ℝ) - 1) * bernsteinBasis n k x)) +
-          (k : ℝ) * bernsteinBasis n k x) := by
+  have heq : ∑ k ∈ rg (n + 1), (k : ℝ) ^ 4 * bs n k x =
+      ∑ k ∈ rg (n + 1),
+        ((((k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * ((k : ℝ) - 3) * bs n k x +
+          6 * ((k : ℝ) * ((k : ℝ) - 1) * ((k : ℝ) - 2) * bs n k x)) +
+          7 * ((k : ℝ) * ((k : ℝ) - 1) * bs n k x)) +
+          (k : ℝ) * bs n k x) := by
     refine Finset.sum_congr rfl fun k _ => by ring
   rw [heq, Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_add_distrib,
     ← Finset.mul_sum, ← Finset.mul_sum,
     falling_moment_4, falling_moment_3, falling_moment_2, falling_moment_1]
 
 private lemma central_moment_1 {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) * bernsteinBasis n k x = 0 := by
+    ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) * bs n k x = 0 := by
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.lt_of_lt_of_le Nat.zero_lt_one hn))
-  have heq : ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) * bernsteinBasis n k x =
-      (1 / (n : ℝ)) * (∑ k ∈ Finset.range (n + 1), (k : ℝ) * bernsteinBasis n k x) -
-        x * (∑ k ∈ Finset.range (n + 1), bernsteinBasis n k x) := by
+  have heq : ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) * bs n k x =
+      (1 / (n : ℝ)) * (∑ k ∈ rg (n + 1), (k : ℝ) * bs n k x) -
+        x * (∑ k ∈ rg (n + 1), bs n k x) := by
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun k _ => by ring
   rw [heq, falling_moment_1, sum_bernsteinBasis]
@@ -232,13 +236,13 @@ private lemma central_moment_1 {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
   ring
 
 private lemma central_moment_2 {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 2 * bernsteinBasis n k x =
+    ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x =
       x * (1 - x) / n := by
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.lt_of_lt_of_le Nat.zero_lt_one hn))
-  have heq : ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 2 * bernsteinBasis n k x =
-      (1 / (n : ℝ) ^ 2) * (∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 2 * bernsteinBasis n k x) -
-      (2 * x / (n : ℝ)) * (∑ k ∈ Finset.range (n + 1), (k : ℝ) * bernsteinBasis n k x) +
-      x ^ 2 * (∑ k ∈ Finset.range (n + 1), bernsteinBasis n k x) := by
+  have heq : ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x =
+      (1 / (n : ℝ) ^ 2) * (∑ k ∈ rg (n + 1), (k : ℝ) ^ 2 * bs n k x) -
+      (2 * x / (n : ℝ)) * (∑ k ∈ rg (n + 1), (k : ℝ) * bs n k x) +
+      x ^ 2 * (∑ k ∈ rg (n + 1), bs n k x) := by
     rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
       ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun k _ => by ring
@@ -247,14 +251,14 @@ private lemma central_moment_2 {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
   ring
 
 private lemma central_moment_3 {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 3 * bernsteinBasis n k x =
+    ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 3 * bs n k x =
       x * (1 - x) * (1 - 2 * x) / (n : ℝ) ^ 2 := by
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.lt_of_lt_of_le Nat.zero_lt_one hn))
-  have heq : ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 3 * bernsteinBasis n k x =
-      (1 / (n : ℝ) ^ 3) * (∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 3 * bernsteinBasis n k x) -
-      (3 * x / (n : ℝ) ^ 2) * (∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 2 * bernsteinBasis n k x) +
-      (3 * x ^ 2 / (n : ℝ)) * (∑ k ∈ Finset.range (n + 1), (k : ℝ) * bernsteinBasis n k x) -
-      x ^ 3 * (∑ k ∈ Finset.range (n + 1), bernsteinBasis n k x) := by
+  have heq : ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 3 * bs n k x =
+      (1 / (n : ℝ) ^ 3) * (∑ k ∈ rg (n + 1), (k : ℝ) ^ 3 * bs n k x) -
+      (3 * x / (n : ℝ) ^ 2) * (∑ k ∈ rg (n + 1), (k : ℝ) ^ 2 * bs n k x) +
+      (3 * x ^ 2 / (n : ℝ)) * (∑ k ∈ rg (n + 1), (k : ℝ) * bs n k x) -
+      x ^ 3 * (∑ k ∈ rg (n + 1), bs n k x) := by
     rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
       ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun k _ => by ring
@@ -263,16 +267,16 @@ private lemma central_moment_3 {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
   ring
 
 private lemma central_moment_4 {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 4 * bernsteinBasis n k x =
+    ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 4 * bs n k x =
       3 * x ^ 2 * (1 - x) ^ 2 / (n : ℝ) ^ 2 +
         x * (1 - x) * (1 - 6 * x * (1 - x)) / (n : ℝ) ^ 3 := by
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.lt_of_lt_of_le Nat.zero_lt_one hn))
-  have heq : ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 4 * bernsteinBasis n k x =
-      (1 / (n : ℝ) ^ 4) * (∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 4 * bernsteinBasis n k x) -
-      (4 * x / (n : ℝ) ^ 3) * (∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 3 * bernsteinBasis n k x) +
-      (6 * x ^ 2 / (n : ℝ) ^ 2) * (∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 2 * bernsteinBasis n k x) -
-      (4 * x ^ 3 / (n : ℝ)) * (∑ k ∈ Finset.range (n + 1), (k : ℝ) * bernsteinBasis n k x) +
-      x ^ 4 * (∑ k ∈ Finset.range (n + 1), bernsteinBasis n k x) := by
+  have heq : ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 4 * bs n k x =
+      (1 / (n : ℝ) ^ 4) * (∑ k ∈ rg (n + 1), (k : ℝ) ^ 4 * bs n k x) -
+      (4 * x / (n : ℝ) ^ 3) * (∑ k ∈ rg (n + 1), (k : ℝ) ^ 3 * bs n k x) +
+      (6 * x ^ 2 / (n : ℝ) ^ 2) * (∑ k ∈ rg (n + 1), (k : ℝ) ^ 2 * bs n k x) -
+      (4 * x ^ 3 / (n : ℝ)) * (∑ k ∈ rg (n + 1), (k : ℝ) * bs n k x) +
+      x ^ 4 * (∑ k ∈ rg (n + 1), bs n k x) := by
     rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
       ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib,
       ← Finset.sum_add_distrib]
@@ -281,8 +285,8 @@ private lemma central_moment_4 {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
   field_simp [hn0]
   ring
 
-private lemma central_moment_2_le {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (_hx : x ∈ Set.Icc (0 : ℝ) 1) :
-    ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 2 * bernsteinBasis n k x ≤
+private lemma central_moment_2_le {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (_hx : x ∈ ic (0 : ℝ) 1) :
+    ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x ≤
       1 / (4 * (n : ℝ)) := by
   rw [central_moment_2 hn]
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hn)
@@ -290,8 +294,8 @@ private lemma central_moment_2_le {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (_hx : x �
   rw [div_le_div_iff₀ hn_pos (by positivity)]
   nlinarith
 
-private lemma central_moment_3_abs_le {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
-    |∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 3 * bernsteinBasis n k x| ≤
+private lemma central_moment_3_abs_le {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (hx : x ∈ ic (0 : ℝ) 1) :
+    |∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 3 * bs n k x| ≤
       1 / (8 * (n : ℝ) ^ 2) := by
   rw [central_moment_3 hn]
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hn)
@@ -320,8 +324,8 @@ private lemma central_moment_3_abs_le {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (hx : x
   rw [div_le_div_iff₀ (sq_pos_of_pos hn_pos) (by positivity)]
   nlinarith [sq_pos_of_pos hn_pos]
 
-private lemma central_moment_4_le {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
-    ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 4 * bernsteinBasis n k x ≤
+private lemma central_moment_4_le {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (hx : x ∈ ic (0 : ℝ) 1) :
+    ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 4 * bs n k x ≤
       3 / (16 * (n : ℝ) ^ 2) := by
   rw [central_moment_4 hn]
   have hn_ge1 : (1 : ℝ) ≤ (n : ℝ) := Nat.one_le_cast.mpr hn
@@ -347,24 +351,24 @@ private lemma central_moment_4_le {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (hx : x ∈
   have heq : (3 / 16 : ℝ) / (n : ℝ) ^ 2 = 3 / (16 * (n : ℝ) ^ 2) := by ring
   linarith
 
-theorem part1_moments (n : ℕ) (x : ℝ) (hn : 1 ≤ n) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+theorem part1_moments (n : ℕ) (x : ℝ) (hn : 1 ≤ n) (hx : x ∈ ic (0 : ℝ) 1) :
     bernsteinOp n (fun _ => 1) x = 1 ∧
-    (∀ k : ℕ, 0 ≤ bernsteinBasis n k x) ∧
-    (∀ (h : ℝ → ℝ) (M : ℝ), 0 ≤ M → (∀ y ∈ Set.Icc (0 : ℝ) 1, |h y| ≤ M) →
+    (∀ k : ℕ, 0 ≤ bs n k x) ∧
+    (∀ (h : ℝ → ℝ) (M : ℝ), 0 ≤ M → (∀ y ∈ ic (0 : ℝ) 1, |h y| ≤ M) →
       |bernsteinOp n h x| ≤ M) ∧
-    (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) * bernsteinBasis n k x = 0) ∧
-    (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 2 * bernsteinBasis n k x =
+    (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) * bs n k x = 0) ∧
+    (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x =
       x * (1 - x) / n) ∧
-    (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 2 * bernsteinBasis n k x ≤
+    (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x ≤
       1 / (4 * (n : ℝ))) ∧
-    (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 3 * bernsteinBasis n k x =
+    (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 3 * bs n k x =
       x * (1 - x) * (1 - 2 * x) / (n : ℝ) ^ 2) ∧
-    (|∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 3 * bernsteinBasis n k x| ≤
+    (|∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 3 * bs n k x| ≤
       1 / (8 * (n : ℝ) ^ 2)) ∧
-    (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 4 * bernsteinBasis n k x =
+    (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 4 * bs n k x =
       3 * x ^ 2 * (1 - x) ^ 2 / (n : ℝ) ^ 2 +
         x * (1 - x) * (1 - 6 * x * (1 - x)) / (n : ℝ) ^ 3) ∧
-    (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 4 * bernsteinBasis n k x ≤
+    (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 4 * bs n k x ≤
       3 / (16 * (n : ℝ) ^ 2)) :=
   ⟨bernsteinOp_one n x,
    fun _ => bernsteinBasis_nonneg hx,
@@ -381,8 +385,8 @@ end BernsteinMoments
 
 section Popoviciu
 
-private lemma modCont_bddAbove {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc (0 : ℝ) 1)) (δ : ℝ) :
-    BddAbove {d : ℝ | ∃ x ∈ Set.Icc (0 : ℝ) 1, ∃ y ∈ Set.Icc (0 : ℝ) 1,
+private lemma modCont_bddAbove {f : ℝ → ℝ} (hf : ContinuousOn f (ic (0 : ℝ) 1)) (δ : ℝ) :
+    BddAbove {d : ℝ | ∃ x ∈ ic (0 : ℝ) 1, ∃ y ∈ ic (0 : ℝ) 1,
       |y - x| ≤ δ ∧ d = |f y - f x|} := by
   rcases isCompact_Icc.exists_bound_of_continuousOn hf with ⟨B, hB⟩
   refine ⟨2 * B, ?_⟩
@@ -393,19 +397,19 @@ private lemma modCont_bddAbove {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc (
     _ ≤ B + B := add_le_add h2 h1
     _ = 2 * B := by ring
 
-private lemma abs_sub_le_modCont {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc (0 : ℝ) 1))
-    {δ x y : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) (hxy : |y - x| ≤ δ) :
+private lemma abs_sub_le_modCont {f : ℝ → ℝ} (hf : ContinuousOn f (ic (0 : ℝ) 1))
+    {δ x y : ℝ} (hx : x ∈ ic (0 : ℝ) 1) (hy : y ∈ ic (0 : ℝ) 1) (hxy : |y - x| ≤ δ) :
     |f y - f x| ≤ modCont f δ :=
   le_csSup (modCont_bddAbove hf δ) ⟨x, hx, y, hy, hxy, rfl⟩
 
-private lemma modCont_nonneg {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc (0 : ℝ) 1))
+private lemma modCont_nonneg {f : ℝ → ℝ} (hf : ContinuousOn f (ic (0 : ℝ) 1))
     {δ : ℝ} (hδ : 0 ≤ δ) : 0 ≤ modCont f δ := by
   have h := abs_sub_le_modCont hf (x := 0) (y := 0) ⟨le_refl 0, zero_le_one⟩
     ⟨le_refl 0, zero_le_one⟩ (by simpa using hδ)
   simpa using h
 
-private lemma abs_sub_le_modCont_quad {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc (0 : ℝ) 1))
-    {δ x y : ℝ} (hδ : 0 < δ) (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) :
+private lemma abs_sub_le_modCont_quad {f : ℝ → ℝ} (hf : ContinuousOn f (ic (0 : ℝ) 1))
+    {δ x y : ℝ} (hδ : 0 < δ) (hx : x ∈ ic (0 : ℝ) 1) (hy : y ∈ ic (0 : ℝ) 1) :
     |f y - f x| ≤ modCont f δ * (1 + (y - x) ^ 2 / δ ^ 2) := by
   have hω_nn : 0 ≤ modCont f δ := modCont_nonneg hf hδ.le
   by_cases hle : |y - x| ≤ δ
@@ -419,7 +423,7 @@ private lemma abs_sub_le_modCont_quad {f : ℝ → ℝ} (hf : ContinuousOn f (Se
     have hm_lt : |y - x| / δ < (m : ℝ) + 1 := Nat.lt_floor_add_one _
     have hm1_pos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
     let z : ℕ → ℝ := fun j => x + ((j : ℝ) / ((m : ℝ) + 1)) * (y - x)
-    have hz_mem : ∀ j ≤ m + 1, z j ∈ Set.Icc (0 : ℝ) 1 := by
+    have hz_mem : ∀ j ≤ m + 1, z j ∈ ic (0 : ℝ) 1 := by
       intro j hj
       let t : ℝ := (j : ℝ) / ((m : ℝ) + 1)
       have ht0 : 0 ≤ t := div_nonneg (Nat.cast_nonneg j) hm1_pos.le
@@ -434,7 +438,7 @@ private lemma abs_sub_le_modCont_quad {f : ℝ → ℝ} (hf : ContinuousOn f (Se
       rw [hdiff, abs_div, abs_of_pos hm1_pos, div_le_iff₀ hm1_pos]
       have h1 := (div_lt_iff₀ hδ).mp hm_lt
       linarith
-    have htele : f y - f x = ∑ j ∈ Finset.range (m + 1), (f (z (j + 1)) - f (z j)) := by
+    have htele : f y - f x = ∑ j ∈ rg (m + 1), (f (z (j + 1)) - f (z j)) := by
       have hsum := Finset.sum_range_sub (fun j => f (z j)) (m + 1)
       have hz0 : z 0 = x := by simp [z]
       have hzm : z (m + 1) = y := by
@@ -443,10 +447,10 @@ private lemma abs_sub_le_modCont_quad {f : ℝ → ℝ} (hf : ContinuousOn f (Se
       exact hsum.symm
     have habs_le : |f y - f x| ≤ ((m : ℝ) + 1) * modCont f δ := by
       rw [htele]
-      calc |∑ j ∈ Finset.range (m + 1), (f (z (j + 1)) - f (z j))|
-          ≤ ∑ j ∈ Finset.range (m + 1), |f (z (j + 1)) - f (z j)| :=
+      calc |∑ j ∈ rg (m + 1), (f (z (j + 1)) - f (z j))|
+          ≤ ∑ j ∈ rg (m + 1), |f (z (j + 1)) - f (z j)| :=
               Finset.abs_sum_le_sum_abs _ _
-        _ ≤ ∑ _j ∈ Finset.range (m + 1), modCont f δ := by
+        _ ≤ ∑ _j ∈ rg (m + 1), modCont f δ := by
               refine Finset.sum_le_sum fun j hj => ?_
               have hjlt : j < m + 1 := Finset.mem_range.mp hj
               exact abs_sub_le_modCont hf (hz_mem j (le_of_lt hjlt)) (hz_mem (j + 1) hjlt)
@@ -464,41 +468,41 @@ private lemma abs_sub_le_modCont_quad {f : ℝ → ℝ} (hf : ContinuousOn f (Se
       _ = modCont f δ * (1 + (y - x) ^ 2 / δ ^ 2) := mul_comm _ _
 
 theorem popoviciu_bound (f : ℝ → ℝ) (n : ℕ) (x : ℝ)
-    (hf : ContinuousOn f (Set.Icc (0 : ℝ) 1)) (hn : 1 ≤ n) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    (hf : ContinuousOn f (ic (0 : ℝ) 1)) (hn : 1 ≤ n) (hx : x ∈ ic (0 : ℝ) 1) :
     |bernsteinOp n f x - f x| ≤ (5 / 4 : ℝ) * modCont f (1 / Real.sqrt n) := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hn)
   have hδ_pos : 0 < 1 / Real.sqrt n := div_pos one_pos (Real.sqrt_pos.mpr hn_pos)
   have hδ_sq : (1 / Real.sqrt n) ^ 2 = 1 / (n : ℝ) := by
     rw [div_pow, one_pow, Real.sq_sqrt hn_pos.le]
   have hdiff : bernsteinOp n f x - f x =
-      ∑ k ∈ Finset.range (n + 1), (f ((k : ℝ) / n) - f x) * bernsteinBasis n k x := by
+      ∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x := by
     unfold bernsteinOp bernsteinPoly
-    calc (∑ k ∈ Finset.range (n + 1), f ((k : ℝ) / n) * bernsteinBasis n k x) - f x
-        = (∑ k ∈ Finset.range (n + 1), f ((k : ℝ) / n) * bernsteinBasis n k x) -
-            f x * ∑ k ∈ Finset.range (n + 1), bernsteinBasis n k x := by
+    calc (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) - f x
+        = (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) -
+            f x * ∑ k ∈ rg (n + 1), bs n k x := by
             rw [sum_bernsteinBasis, mul_one]
-      _ = ∑ k ∈ Finset.range (n + 1), (f ((k : ℝ) / n) - f x) * bernsteinBasis n k x := by
+      _ = ∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x := by
             rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
             refine Finset.sum_congr rfl fun k _ => by ring
   rw [hdiff]
   have hω_nn : 0 ≤ modCont f (1 / Real.sqrt n) := modCont_nonneg hf hδ_pos.le
-  calc |∑ k ∈ Finset.range (n + 1), (f ((k : ℝ) / n) - f x) * bernsteinBasis n k x|
-      ≤ ∑ k ∈ Finset.range (n + 1), |(f ((k : ℝ) / n) - f x) * bernsteinBasis n k x| :=
+  calc |∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x|
+      ≤ ∑ k ∈ rg (n + 1), |(f ((k : ℝ) / n) - f x) * bs n k x| :=
           Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ k ∈ Finset.range (n + 1), |f ((k : ℝ) / n) - f x| * bernsteinBasis n k x := by
+    _ = ∑ k ∈ rg (n + 1), |f ((k : ℝ) / n) - f x| * bs n k x := by
           refine Finset.sum_congr rfl fun k _ => ?_
           rw [abs_mul, abs_of_nonneg (bernsteinBasis_nonneg hx)]
-    _ ≤ ∑ k ∈ Finset.range (n + 1),
+    _ ≤ ∑ k ∈ rg (n + 1),
           (modCont f (1 / Real.sqrt n) *
-            (1 + ((k : ℝ) / n - x) ^ 2 / (1 / Real.sqrt n) ^ 2)) * bernsteinBasis n k x := by
+            (1 + ((k : ℝ) / n - x) ^ 2 / (1 / Real.sqrt n) ^ 2)) * bs n k x := by
           refine Finset.sum_le_sum fun k hk => ?_
           exact mul_le_mul_of_nonneg_right
             (abs_sub_le_modCont_quad hf hδ_pos hx (grid_mem_Icc hn hk))
             (bernsteinBasis_nonneg hx)
     _ = modCont f (1 / Real.sqrt n) *
-          ((∑ k ∈ Finset.range (n + 1), bernsteinBasis n k x) +
-            (n : ℝ) * ∑ k ∈ Finset.range (n + 1),
-              ((k : ℝ) / n - x) ^ 2 * bernsteinBasis n k x) := by
+          ((∑ k ∈ rg (n + 1), bs n k x) +
+            (n : ℝ) * ∑ k ∈ rg (n + 1),
+              ((k : ℝ) / n - x) ^ 2 * bs n k x) := by
           rw [hδ_sq, Finset.mul_sum, ← Finset.sum_add_distrib, Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ => by field_simp [ne_of_gt hn_pos]
     _ = modCont f (1 / Real.sqrt n) * (1 + x * (1 - x)) := by
@@ -514,7 +518,7 @@ section TaylorAndSmoothness
 
 private lemma hasDerivWithinAt_Ici_of_Icc {h h' : ℝ → ℝ} {a b t : ℝ}
     (ha : 0 ≤ a) (hb : b ≤ 1) (ht : t ∈ Set.Ico a b)
-    (hd : HasDerivWithinAt h (h' t) (Set.Icc (0 : ℝ) 1) t) :
+    (hd : HasDerivWithinAt h (h' t) (ic (0 : ℝ) 1) t) :
     HasDerivWithinAt h (h' t) (Set.Ici t) t := by
   refine hd.mono_of_mem_nhdsWithin ?_
   rw [mem_nhdsWithin]
@@ -523,7 +527,7 @@ private lemma hasDerivWithinAt_Ici_of_Icc {h h' : ℝ → ℝ} {a b t : ℝ}
 
 private lemma hasDerivWithinAt_Iic_of_Icc {h h' : ℝ → ℝ} {a b t : ℝ}
     (ha : 0 ≤ a) (hb : b ≤ 1) (ht : t ∈ Set.Ioc a b)
-    (hd : HasDerivWithinAt h (h' t) (Set.Icc (0 : ℝ) 1) t) :
+    (hd : HasDerivWithinAt h (h' t) (ic (0 : ℝ) 1) t) :
     HasDerivWithinAt h (h' t) (Set.Iic t) t := by
   refine hd.mono_of_mem_nhdsWithin ?_
   rw [mem_nhdsWithin]
@@ -532,15 +536,15 @@ private lemma hasDerivWithinAt_Iic_of_Icc {h h' : ℝ → ℝ} {a b t : ℝ}
 
 private lemma abs_le_of_deriv_le_pow_right {h h' : ℝ → ℝ} {a b C : ℝ} {m : ℕ}
     (ha : 0 ≤ a) (_hab : a ≤ b) (hb : b ≤ 1) (_hC : 0 ≤ C)
-    (hd : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt h (h' t) (Set.Icc (0 : ℝ) 1) t)
+    (hd : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt h (h' t) (ic (0 : ℝ) 1) t)
     (h0 : h a = 0)
     (hbd : ∀ t ∈ Set.Ico a b, |h' t| ≤ C * (t - a) ^ m) :
-    ∀ t ∈ Set.Icc a b, |h t| ≤ C / ((m : ℝ) + 1) * (t - a) ^ (m + 1) := by
-  have hsub : Set.Icc a b ⊆ Set.Icc (0 : ℝ) 1 := fun t ht =>
+    ∀ t ∈ ic a b, |h t| ≤ C / ((m : ℝ) + 1) * (t - a) ^ (m + 1) := by
+  have hsub : ic a b ⊆ ic (0 : ℝ) 1 := fun t ht =>
     ⟨le_trans ha ht.1, le_trans ht.2 hb⟩
-  have hcont0 : ContinuousOn h (Set.Icc (0 : ℝ) 1) :=
+  have hcont0 : ContinuousOn h (ic (0 : ℝ) 1) :=
     fun t ht => (hd t ht).continuousWithinAt
-  have hcont : ContinuousOn h (Set.Icc a b) := hcont0.mono hsub
+  have hcont : ContinuousOn h (ic a b) := hcont0.mono hsub
   have hderiv : ∀ t ∈ Set.Ico a b, HasDerivWithinAt h (h' t) (Set.Ici t) t :=
     fun t ht => hasDerivWithinAt_Ici_of_Icc ha hb ht (hd t (hsub ⟨ht.1, ht.2.le⟩))
   let B : ℝ → ℝ := fun t => C / ((m : ℝ) + 1) * (t - a) ^ (m + 1)
@@ -564,18 +568,18 @@ private lemma abs_le_of_deriv_le_pow_right {h h' : ℝ → ℝ} {a b C : ℝ} {m
 
 private lemma abs_le_of_deriv_le_pow_left {h h' : ℝ → ℝ} {b a C : ℝ} {m : ℕ}
     (hb : 0 ≤ b) (_hba : b ≤ a) (ha : a ≤ 1) (_hC : 0 ≤ C)
-    (hd : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt h (h' t) (Set.Icc (0 : ℝ) 1) t)
+    (hd : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt h (h' t) (ic (0 : ℝ) 1) t)
     (h0 : h a = 0)
     (hbd : ∀ t ∈ Set.Ioc b a, |h' t| ≤ C * (a - t) ^ m) :
-    ∀ t ∈ Set.Icc b a, |h t| ≤ C / ((m : ℝ) + 1) * (a - t) ^ (m + 1) := by
+    ∀ t ∈ ic b a, |h t| ≤ C / ((m : ℝ) + 1) * (a - t) ^ (m + 1) := by
   let g : ℝ → ℝ := fun s => h (a - s)
   let g' : ℝ → ℝ := fun s => -h' (a - s)
-  have hmaps : Set.MapsTo (fun s => a - s) (Set.Icc 0 (a - b)) (Set.Icc (0 : ℝ) 1) := by
+  have hmaps : Set.MapsTo (fun s => a - s) (ic 0 (a - b)) (ic (0 : ℝ) 1) := by
     intro s hs
     exact ⟨by linarith [hs.1, hs.2], by linarith [hs.1, hs.2]⟩
-  have hcont0 : ContinuousOn h (Set.Icc (0 : ℝ) 1) :=
+  have hcont0 : ContinuousOn h (ic (0 : ℝ) 1) :=
     fun t ht => (hd t ht).continuousWithinAt
-  have hcont : ContinuousOn g (Set.Icc 0 (a - b)) :=
+  have hcont : ContinuousOn g (ic 0 (a - b)) :=
     hcont0.comp (continuousOn_const.sub continuousOn_id) hmaps
   have hderiv : ∀ s ∈ Set.Ico 0 (a - b), HasDerivWithinAt g (g' s) (Set.Ici s) s := by
     intro s hs
@@ -613,17 +617,17 @@ private lemma abs_le_of_deriv_le_pow_left {h h' : ℝ → ℝ} {b a C : ℝ} {m 
     rw [hsub] at h
     simpa [Real.norm_eq_abs, g', B', abs_neg] using h
   intro t ht
-  have hs_mem : a - t ∈ Set.Icc 0 (a - b) := ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  have hs_mem : a - t ∈ ic 0 (a - b) := ⟨by linarith [ht.2], by linarith [ht.1]⟩
   have hres := image_norm_le_of_norm_deriv_right_le_deriv_boundary hcont hderiv hB0 hB hbound hs_mem
   have hat : a - (a - t) = t := by ring
   simpa [Real.norm_eq_abs, g, B, hat] using hres
 
 private lemma abs_le_of_deriv_le_pow {h h' : ℝ → ℝ} {x C : ℝ} {m : ℕ}
-    (hx : x ∈ Set.Icc (0 : ℝ) 1) (hC : 0 ≤ C)
-    (hd : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt h (h' t) (Set.Icc (0 : ℝ) 1) t)
+    (hx : x ∈ ic (0 : ℝ) 1) (hC : 0 ≤ C)
+    (hd : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt h (h' t) (ic (0 : ℝ) 1) t)
     (h0 : h x = 0)
-    (hbd : ∀ t ∈ Set.Icc (0 : ℝ) 1, |h' t| ≤ C * |t - x| ^ m) :
-    ∀ y ∈ Set.Icc (0 : ℝ) 1, |h y| ≤ C / ((m : ℝ) + 1) * |y - x| ^ (m + 1) := by
+    (hbd : ∀ t ∈ ic (0 : ℝ) 1, |h' t| ≤ C * |t - x| ^ m) :
+    ∀ y ∈ ic (0 : ℝ) 1, |h y| ≤ C / ((m : ℝ) + 1) * |y - x| ^ (m + 1) := by
   intro y hy
   rcases le_total x y with hxy | hyx
   · have h := abs_le_of_deriv_le_pow_right hx.1 hxy hy.2 hC hd h0
@@ -644,9 +648,9 @@ private lemma abs_le_of_deriv_le_pow {h h' : ℝ → ℝ} {x C : ℝ} {m : ℕ}
     rwa [habs]
 
 private lemma mvt_lip_on_Icc {f f' : ℝ → ℝ} {M : ℝ} (hM : 0 ≤ M)
-    (hd : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f (f' t) (Set.Icc (0 : ℝ) 1) t)
-    (hbd : ∀ t ∈ Set.Icc (0 : ℝ) 1, |f' t| ≤ M)
-    {x y : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) :
+    (hd : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f (f' t) (ic (0 : ℝ) 1) t)
+    (hbd : ∀ t ∈ ic (0 : ℝ) 1, |f' t| ≤ M)
+    {x y : ℝ} (hx : x ∈ ic (0 : ℝ) 1) (hy : y ∈ ic (0 : ℝ) 1) :
     |f y - f x| ≤ M * |y - x| := by
   have h := abs_le_of_deriv_le_pow (h := fun t => f t - f x) (h' := f') (m := 0) hx hM
     (fun t ht => (hd t ht).sub_const (f x)) (sub_self _)
@@ -654,16 +658,16 @@ private lemma mvt_lip_on_Icc {f f' : ℝ → ℝ} {M : ℝ} (hM : 0 ≤ M)
   simpa using h
 
 private lemma taylor1_rem {f f' : ℝ → ℝ} {L : ℝ} (hL : 0 ≤ L)
-    (hd : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f (f' t) (Set.Icc (0 : ℝ) 1) t)
-    (hlip : ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1, |f' v - f' u| ≤ L * |v - u|)
-    {x y : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) :
+    (hd : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f (f' t) (ic (0 : ℝ) 1) t)
+    (hlip : ∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1, |f' v - f' u| ≤ L * |v - u|)
+    {x y : ℝ} (hx : x ∈ ic (0 : ℝ) 1) (hy : y ∈ ic (0 : ℝ) 1) :
     |f y - f x - f' x * (y - x)| ≤ L / 2 * (y - x) ^ 2 := by
   let h : ℝ → ℝ := fun t => f t - f x - f' x * (t - x)
   let h' : ℝ → ℝ := fun t => f' t - f' x
-  have hderiv : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt h (h' t) (Set.Icc (0 : ℝ) 1) t := by
+  have hderiv : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt h (h' t) (ic (0 : ℝ) 1) t := by
     intro t ht
     have h1 := (hd t ht).sub_const (f x)
-    have h2 : HasDerivWithinAt (fun s : ℝ => f' x * (s - x)) (f' x * 1) (Set.Icc (0 : ℝ) 1) t :=
+    have h2 : HasDerivWithinAt (fun s : ℝ => f' x * (s - x)) (f' x * 1) (ic (0 : ℝ) 1) t :=
       (((hasDerivAt_id t).sub_const x).const_mul (f' x)).hasDerivWithinAt
     have hsub := h1.sub h2
     rw [mul_one] at hsub
@@ -675,47 +679,47 @@ private lemma taylor1_rem {f f' : ℝ → ℝ} {L : ℝ} (hL : 0 ≤ L)
   exact hres
 
 private lemma taylor3_rem {f f' f'' f''' : ℝ → ℝ} {L₃ : ℝ} (hL₃ : 0 ≤ L₃)
-    (hd1 : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f (f' t) (Set.Icc (0 : ℝ) 1) t)
-    (hd2 : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f' (f'' t) (Set.Icc (0 : ℝ) 1) t)
-    (hd3 : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f'' (f''' t) (Set.Icc (0 : ℝ) 1) t)
-    (hlip : ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1, |f''' v - f''' u| ≤ L₃ * |v - u|)
-    {x y : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) :
+    (hd1 : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f (f' t) (ic (0 : ℝ) 1) t)
+    (hd2 : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f' (f'' t) (ic (0 : ℝ) 1) t)
+    (hd3 : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f'' (f''' t) (ic (0 : ℝ) 1) t)
+    (hlip : ∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1, |f''' v - f''' u| ≤ L₃ * |v - u|)
+    {x y : ℝ} (hx : x ∈ ic (0 : ℝ) 1) (hy : y ∈ ic (0 : ℝ) 1) :
     |f y - (f x + f' x * (y - x) + f'' x / 2 * (y - x) ^ 2 + f''' x / 6 * (y - x) ^ 3)| ≤
       L₃ / 24 * (y - x) ^ 4 := by
   let r₂ : ℝ → ℝ := fun t => f'' t - f'' x - f''' x * (t - x)
   let r₁ : ℝ → ℝ := fun t => f' t - f' x - f'' x * (t - x) - f''' x / 2 * (t - x) ^ 2
   let r₀ : ℝ → ℝ := fun t =>
     f t - (f x + f' x * (t - x) + f'' x / 2 * (t - x) ^ 2 + f''' x / 6 * (t - x) ^ 3)
-  have hr₂_bd : ∀ t ∈ Set.Icc (0 : ℝ) 1, |r₂ t| ≤ L₃ / 2 * |t - x| ^ 2 := by
+  have hr₂_bd : ∀ t ∈ ic (0 : ℝ) 1, |r₂ t| ≤ L₃ / 2 * |t - x| ^ 2 := by
     intro t ht
     have h := taylor1_rem hL₃ hd3 hlip hx ht
     rwa [← sq_abs (t - x)] at h
-  have hr₁_deriv : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt r₁ (r₂ t) (Set.Icc (0 : ℝ) 1) t := by
+  have hr₁_deriv : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt r₁ (r₂ t) (ic (0 : ℝ) 1) t := by
     intro t ht
     have h1 := (hd2 t ht).sub_const (f' x)
-    have h2 : HasDerivWithinAt (fun s : ℝ => f'' x * (s - x)) (f'' x * 1) (Set.Icc (0 : ℝ) 1) t :=
+    have h2 : HasDerivWithinAt (fun s : ℝ => f'' x * (s - x)) (f'' x * 1) (ic (0 : ℝ) 1) t :=
       (((hasDerivAt_id t).sub_const x).const_mul (f'' x)).hasDerivWithinAt
     have h3 : HasDerivWithinAt (fun s : ℝ => f''' x / 2 * (s - x) ^ 2)
-        (f''' x / 2 * (2 * (t - x) ^ (2 - 1) * 1)) (Set.Icc (0 : ℝ) 1) t :=
+        (f''' x / 2 * (2 * (t - x) ^ (2 - 1) * 1)) (ic (0 : ℝ) 1) t :=
       ((((hasDerivAt_id t).sub_const x).pow 2).const_mul (f''' x / 2)).hasDerivWithinAt
     have hcomb := (h1.sub h2).sub h3
     have heq : f'' t - f'' x * 1 - f''' x / 2 * (2 * (t - x) ^ (2 - 1) * 1) = r₂ t := by
       dsimp [r₂]; ring
     rwa [heq] at hcomb
-  have hr₁_bd : ∀ t ∈ Set.Icc (0 : ℝ) 1, |r₁ t| ≤ L₃ / 6 * |t - x| ^ 3 := by
+  have hr₁_bd : ∀ t ∈ ic (0 : ℝ) 1, |r₁ t| ≤ L₃ / 6 * |t - x| ^ 3 := by
     intro t ht
     have h := abs_le_of_deriv_le_pow (m := 2) hx (by positivity) hr₁_deriv (by simp [r₁]) hr₂_bd t ht
     have hdiv : L₃ / 2 / ((2 : ℕ) + 1 : ℝ) = L₃ / 6 := by norm_num; ring
     rwa [hdiv] at h
-  have hr₀_deriv : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt r₀ (r₁ t) (Set.Icc (0 : ℝ) 1) t := by
+  have hr₀_deriv : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt r₀ (r₁ t) (ic (0 : ℝ) 1) t := by
     intro t ht
-    have h1 : HasDerivWithinAt (fun s : ℝ => f' x * (s - x)) (f' x * 1) (Set.Icc (0 : ℝ) 1) t :=
+    have h1 : HasDerivWithinAt (fun s : ℝ => f' x * (s - x)) (f' x * 1) (ic (0 : ℝ) 1) t :=
       (((hasDerivAt_id t).sub_const x).const_mul (f' x)).hasDerivWithinAt
     have h2 : HasDerivWithinAt (fun s : ℝ => f'' x / 2 * (s - x) ^ 2)
-        (f'' x / 2 * (2 * (t - x) ^ (2 - 1) * 1)) (Set.Icc (0 : ℝ) 1) t :=
+        (f'' x / 2 * (2 * (t - x) ^ (2 - 1) * 1)) (ic (0 : ℝ) 1) t :=
       ((((hasDerivAt_id t).sub_const x).pow 2).const_mul (f'' x / 2)).hasDerivWithinAt
     have h3 : HasDerivWithinAt (fun s : ℝ => f''' x / 6 * (s - x) ^ 3)
-        (f''' x / 6 * (3 * (t - x) ^ (3 - 1) * 1)) (Set.Icc (0 : ℝ) 1) t :=
+        (f''' x / 6 * (3 * (t - x) ^ (3 - 1) * 1)) (ic (0 : ℝ) 1) t :=
       ((((hasDerivAt_id t).sub_const x).pow 3).const_mul (f''' x / 6)).hasDerivWithinAt
     have hpoly := (((hasDerivAt_const t (f x)).hasDerivWithinAt.add h1).add h2).add h3
     have hcomb := (hd1 t ht).sub hpoly
@@ -734,47 +738,47 @@ private lemma taylor3_rem {f f' f'' f''' : ℝ → ℝ} {L₃ : ℝ} (hL₃ : 0 
 
 theorem lipschitz_bound (f : ℝ → ℝ) (L : ℝ) (n : ℕ) (x : ℝ)
     (hL : 0 ≤ L)
-    (hlip : ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1, |f v - f u| ≤ L * |v - u|)
-    (hn : 1 ≤ n) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    (hlip : ∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1, |f v - f u| ≤ L * |v - u|)
+    (hn : 1 ≤ n) (hx : x ∈ ic (0 : ℝ) 1) :
     |bernsteinOp n f x - f x| ≤ L / (2 * Real.sqrt n) := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hn)
   have hdiff : bernsteinOp n f x - f x =
-      ∑ k ∈ Finset.range (n + 1), (f ((k : ℝ) / n) - f x) * bernsteinBasis n k x := by
+      ∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x := by
     unfold bernsteinOp bernsteinPoly
-    calc (∑ k ∈ Finset.range (n + 1), f ((k : ℝ) / n) * bernsteinBasis n k x) - f x
-        = (∑ k ∈ Finset.range (n + 1), f ((k : ℝ) / n) * bernsteinBasis n k x) -
-            f x * ∑ k ∈ Finset.range (n + 1), bernsteinBasis n k x := by
+    calc (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) - f x
+        = (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) -
+            f x * ∑ k ∈ rg (n + 1), bs n k x := by
             rw [sum_bernsteinBasis, mul_one]
-      _ = ∑ k ∈ Finset.range (n + 1), (f ((k : ℝ) / n) - f x) * bernsteinBasis n k x := by
+      _ = ∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x := by
             rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
             refine Finset.sum_congr rfl fun k _ => by ring
-  have hcs_sq : (∑ k ∈ Finset.range (n + 1), |(k : ℝ) / n - x| * bernsteinBasis n k x) ^ 2 ≤
+  have hcs_sq : (∑ k ∈ rg (n + 1), |(k : ℝ) / n - x| * bs n k x) ^ 2 ≤
       1 / (4 * (n : ℝ)) := by
-    have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.range (n + 1))
-      (fun k => Real.sqrt (bernsteinBasis n k x))
-      (fun k => Real.sqrt (bernsteinBasis n k x) * |(k : ℝ) / n - x|)
-    have hlhs : ∑ k ∈ Finset.range (n + 1),
-        Real.sqrt (bernsteinBasis n k x) *
-          (Real.sqrt (bernsteinBasis n k x) * |(k : ℝ) / n - x|) =
-        ∑ k ∈ Finset.range (n + 1), |(k : ℝ) / n - x| * bernsteinBasis n k x := by
+    have hcs := Finset.sum_mul_sq_le_sq_mul_sq (rg (n + 1))
+      (fun k => Real.sqrt (bs n k x))
+      (fun k => Real.sqrt (bs n k x) * |(k : ℝ) / n - x|)
+    have hlhs : ∑ k ∈ rg (n + 1),
+        Real.sqrt (bs n k x) *
+          (Real.sqrt (bs n k x) * |(k : ℝ) / n - x|) =
+        ∑ k ∈ rg (n + 1), |(k : ℝ) / n - x| * bs n k x := by
       refine Finset.sum_congr rfl fun k _ => ?_
       rw [← mul_assoc, Real.mul_self_sqrt (bernsteinBasis_nonneg hx), mul_comm]
-    have hrhs1 : ∑ k ∈ Finset.range (n + 1), Real.sqrt (bernsteinBasis n k x) ^ 2 = 1 := by
-      have heq : ∑ k ∈ Finset.range (n + 1), Real.sqrt (bernsteinBasis n k x) ^ 2 =
-          ∑ k ∈ Finset.range (n + 1), bernsteinBasis n k x :=
+    have hrhs1 : ∑ k ∈ rg (n + 1), Real.sqrt (bs n k x) ^ 2 = 1 := by
+      have heq : ∑ k ∈ rg (n + 1), Real.sqrt (bs n k x) ^ 2 =
+          ∑ k ∈ rg (n + 1), bs n k x :=
         Finset.sum_congr rfl fun k _ => Real.sq_sqrt (bernsteinBasis_nonneg hx)
       rw [heq, sum_bernsteinBasis]
-    have hrhs2 : ∑ k ∈ Finset.range (n + 1),
-        (Real.sqrt (bernsteinBasis n k x) * |(k : ℝ) / n - x|) ^ 2 =
-        ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 2 * bernsteinBasis n k x := by
+    have hrhs2 : ∑ k ∈ rg (n + 1),
+        (Real.sqrt (bs n k x) * |(k : ℝ) / n - x|) ^ 2 =
+        ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x := by
       refine Finset.sum_congr rfl fun k _ => ?_
       rw [mul_pow, Real.sq_sqrt (bernsteinBasis_nonneg hx), sq_abs, mul_comm]
     rw [hlhs, hrhs1, hrhs2, one_mul] at hcs
     exact le_trans hcs (central_moment_2_le hn hx)
-  have hcs : ∑ k ∈ Finset.range (n + 1), |(k : ℝ) / n - x| * bernsteinBasis n k x ≤
+  have hcs : ∑ k ∈ rg (n + 1), |(k : ℝ) / n - x| * bs n k x ≤
       1 / (2 * Real.sqrt n) := by
     have hsqrt := Real.sqrt_le_sqrt hcs_sq
-    have hnn : 0 ≤ ∑ k ∈ Finset.range (n + 1), |(k : ℝ) / n - x| * bernsteinBasis n k x :=
+    have hnn : 0 ≤ ∑ k ∈ rg (n + 1), |(k : ℝ) / n - x| * bs n k x :=
       Finset.sum_nonneg fun k _ => mul_nonneg (abs_nonneg _) (bernsteinBasis_nonneg hx)
     rw [Real.sqrt_sq hnn] at hsqrt
     have hrhs : Real.sqrt (1 / (4 * (n : ℝ))) = 1 / (2 * Real.sqrt n) := by
@@ -787,17 +791,17 @@ theorem lipschitz_bound (f : ℝ → ℝ) (L : ℝ) (n : ℕ) (x : ℝ)
       nlinarith
     linarith
   rw [hdiff]
-  calc |∑ k ∈ Finset.range (n + 1), (f ((k : ℝ) / n) - f x) * bernsteinBasis n k x|
-      ≤ ∑ k ∈ Finset.range (n + 1), |(f ((k : ℝ) / n) - f x) * bernsteinBasis n k x| :=
+  calc |∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x|
+      ≤ ∑ k ∈ rg (n + 1), |(f ((k : ℝ) / n) - f x) * bs n k x| :=
           Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ k ∈ Finset.range (n + 1), |f ((k : ℝ) / n) - f x| * bernsteinBasis n k x := by
+    _ = ∑ k ∈ rg (n + 1), |f ((k : ℝ) / n) - f x| * bs n k x := by
           refine Finset.sum_congr rfl fun k _ => ?_
           rw [abs_mul, abs_of_nonneg (bernsteinBasis_nonneg hx)]
-    _ ≤ ∑ k ∈ Finset.range (n + 1), (L * |(k : ℝ) / n - x|) * bernsteinBasis n k x := by
+    _ ≤ ∑ k ∈ rg (n + 1), (L * |(k : ℝ) / n - x|) * bs n k x := by
           refine Finset.sum_le_sum fun k hk => ?_
           exact mul_le_mul_of_nonneg_right (hlip x hx _ (grid_mem_Icc hn hk))
             (bernsteinBasis_nonneg hx)
-    _ = L * ∑ k ∈ Finset.range (n + 1), |(k : ℝ) / n - x| * bernsteinBasis n k x := by
+    _ = L * ∑ k ∈ rg (n + 1), |(k : ℝ) / n - x| * bs n k x := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ => by ring
     _ ≤ L * (1 / (2 * Real.sqrt n)) := mul_le_mul_of_nonneg_left hcs hL
@@ -805,47 +809,47 @@ theorem lipschitz_bound (f : ℝ → ℝ) (L : ℝ) (n : ℕ) (x : ℝ)
 
 theorem c11_bound (f f' : ℝ → ℝ) (L : ℝ) (n : ℕ) (x : ℝ)
     (hL : 0 ≤ L)
-    (hd : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f (f' t) (Set.Icc (0 : ℝ) 1) t)
-    (hlip : ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1, |f' v - f' u| ≤ L * |v - u|)
-    (hn : 1 ≤ n) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    (hd : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f (f' t) (ic (0 : ℝ) 1) t)
+    (hlip : ∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1, |f' v - f' u| ≤ L * |v - u|)
+    (hn : 1 ≤ n) (hx : x ∈ ic (0 : ℝ) 1) :
     |bernsteinOp n f x - f x| ≤ L / (8 * (n : ℝ)) := by
   have hdiff : bernsteinOp n f x - f x =
-      ∑ k ∈ Finset.range (n + 1),
-        (f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bernsteinBasis n k x := by
+      ∑ k ∈ rg (n + 1),
+        (f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bs n k x := by
     unfold bernsteinOp bernsteinPoly
-    have hlin : ∑ k ∈ Finset.range (n + 1),
-        (f' x * ((k : ℝ) / n - x)) * bernsteinBasis n k x = 0 := by
-      have heq : ∑ k ∈ Finset.range (n + 1),
-          (f' x * ((k : ℝ) / n - x)) * bernsteinBasis n k x =
-          f' x * ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) * bernsteinBasis n k x := by
+    have hlin : ∑ k ∈ rg (n + 1),
+        (f' x * ((k : ℝ) / n - x)) * bs n k x = 0 := by
+      have heq : ∑ k ∈ rg (n + 1),
+          (f' x * ((k : ℝ) / n - x)) * bs n k x =
+          f' x * ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) * bs n k x := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun k _ => by ring
       rw [heq, central_moment_1 hn, mul_zero]
-    calc (∑ k ∈ Finset.range (n + 1), f ((k : ℝ) / n) * bernsteinBasis n k x) - f x
-        = (∑ k ∈ Finset.range (n + 1), f ((k : ℝ) / n) * bernsteinBasis n k x) -
-            f x * ∑ k ∈ Finset.range (n + 1), bernsteinBasis n k x -
-            ∑ k ∈ Finset.range (n + 1), (f' x * ((k : ℝ) / n - x)) * bernsteinBasis n k x := by
+    calc (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) - f x
+        = (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) -
+            f x * ∑ k ∈ rg (n + 1), bs n k x -
+            ∑ k ∈ rg (n + 1), (f' x * ((k : ℝ) / n - x)) * bs n k x := by
             rw [sum_bernsteinBasis, mul_one, hlin, sub_zero]
-      _ = ∑ k ∈ Finset.range (n + 1),
-            (f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bernsteinBasis n k x := by
+      _ = ∑ k ∈ rg (n + 1),
+            (f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bs n k x := by
             rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
             refine Finset.sum_congr rfl fun k _ => by ring
   rw [hdiff]
-  calc |∑ k ∈ Finset.range (n + 1),
-          (f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bernsteinBasis n k x|
-      ≤ ∑ k ∈ Finset.range (n + 1),
-          |(f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bernsteinBasis n k x| :=
+  calc |∑ k ∈ rg (n + 1),
+          (f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bs n k x|
+      ≤ ∑ k ∈ rg (n + 1),
+          |(f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bs n k x| :=
           Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ k ∈ Finset.range (n + 1),
-          |f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)| * bernsteinBasis n k x := by
+    _ = ∑ k ∈ rg (n + 1),
+          |f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)| * bs n k x := by
           refine Finset.sum_congr rfl fun k _ => ?_
           rw [abs_mul, abs_of_nonneg (bernsteinBasis_nonneg hx)]
-    _ ≤ ∑ k ∈ Finset.range (n + 1),
-          (L / 2 * ((k : ℝ) / n - x) ^ 2) * bernsteinBasis n k x := by
+    _ ≤ ∑ k ∈ rg (n + 1),
+          (L / 2 * ((k : ℝ) / n - x) ^ 2) * bs n k x := by
           refine Finset.sum_le_sum fun k hk => ?_
           exact mul_le_mul_of_nonneg_right (taylor1_rem hL hd hlip hx (grid_mem_Icc hn hk))
             (bernsteinBasis_nonneg hx)
-    _ = L / 2 * ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 2 * bernsteinBasis n k x := by
+    _ = L / 2 * ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ => by ring
     _ ≤ L / 2 * (1 / (4 * (n : ℝ))) :=
@@ -865,22 +869,22 @@ theorem booleanSum2_bernsteinPoly (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
 
 theorem booleanSum2_c31_bound (f f' f'' f''' : ℝ → ℝ) (M₂ M₃ L₃ : ℝ) (n : ℕ) (x : ℝ)
     (hM₂ : 0 ≤ M₂) (hM₃ : 0 ≤ M₃) (hL₃ : 0 ≤ L₃)
-    (hd1 : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f (f' t) (Set.Icc (0 : ℝ) 1) t)
-    (hd2 : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f' (f'' t) (Set.Icc (0 : ℝ) 1) t)
-    (hd3 : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f'' (f''' t) (Set.Icc (0 : ℝ) 1) t)
-    (hbd2 : ∀ t ∈ Set.Icc (0 : ℝ) 1, |f'' t| ≤ M₂)
-    (hbd3 : ∀ t ∈ Set.Icc (0 : ℝ) 1, |f''' t| ≤ M₃)
-    (hlip3 : ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1, |f''' v - f''' u| ≤ L₃ * |v - u|)
-    (hn : 1 ≤ n) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    (hd1 : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f (f' t) (ic (0 : ℝ) 1) t)
+    (hd2 : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f' (f'' t) (ic (0 : ℝ) 1) t)
+    (hd3 : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f'' (f''' t) (ic (0 : ℝ) 1) t)
+    (hbd2 : ∀ t ∈ ic (0 : ℝ) 1, |f'' t| ≤ M₂)
+    (hbd3 : ∀ t ∈ ic (0 : ℝ) 1, |f''' t| ≤ M₃)
+    (hlip3 : ∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1, |f''' v - f''' u| ≤ L₃ * |v - u|)
+    (hn : 1 ≤ n) (hx : x ∈ ic (0 : ℝ) 1) :
     |booleanSum2 n f x - f x| ≤
       M₂ / (8 * (n : ℝ) ^ 2) + M₃ / (6 * (n : ℝ) ^ 2) + L₃ / (32 * (n : ℝ) ^ 2) := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hn)
   let g : ℝ → ℝ := fun t => (t * (1 - t) / 2) * f'' t
   let g' : ℝ → ℝ := fun t => ((1 - 2 * t) / 2) * f'' t + (t * (1 - t) / 2) * f''' t
-  have hg_deriv : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt g (g' t) (Set.Icc (0 : ℝ) 1) t := by
+  have hg_deriv : ∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt g (g' t) (ic (0 : ℝ) 1) t := by
     intro t ht
     have hq : HasDerivWithinAt (fun s : ℝ => s * (1 - s) / 2) ((1 - 2 * t) / 2)
-        (Set.Icc (0 : ℝ) 1) t := by
+        (ic (0 : ℝ) 1) t := by
       have h1 : HasDerivAt (fun s : ℝ => s * (1 - s)) (1 * (1 - t) + t * (0 - 1)) t :=
         (hasDerivAt_id t).mul ((hasDerivAt_const t (1 : ℝ)).sub (hasDerivAt_id t))
       have h2 := h1.div_const 2
@@ -889,10 +893,10 @@ theorem booleanSum2_c31_bound (f f' f'' f''' : ℝ → ℝ) (M₂ M₃ L₃ : �
       exact h2.hasDerivWithinAt
     have hprod := hq.mul (hd3 t ht)
     exact hprod
-  have hf''_lip : ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1,
+  have hf''_lip : ∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1,
       |f'' v - f'' u| ≤ M₃ * |v - u| :=
     fun _ hu _ hv => mvt_lip_on_Icc hM₃ hd3 hbd3 hu hv
-  have hg'_lip : ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1,
+  have hg'_lip : ∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1,
       |g' v - g' u| ≤ (M₂ + M₃ + L₃ / 8) * |v - u| := by
     intro u hu v hv
     have hdecomp : g' v - g' u =
@@ -944,87 +948,87 @@ theorem booleanSum2_c31_bound (f f' f'' f''' : ℝ → ℝ) (M₂ M₃ L₃ : �
   have hg_err : |bernsteinOp n g x - g x| ≤ (M₂ + M₃ + L₃ / 8) / (8 * (n : ℝ)) :=
     c11_bound g g' (M₂ + M₃ + L₃ / 8) n x (by positivity) hg_deriv hg'_lip hn hx
   let R : ℝ → ℝ := fun t => bernsteinOp n f t - f t - g t / (n : ℝ)
-  have hR_bd : ∀ t ∈ Set.Icc (0 : ℝ) 1,
+  have hR_bd : ∀ t ∈ ic (0 : ℝ) 1,
       |R t| ≤ M₃ / (48 * (n : ℝ) ^ 2) + L₃ / (128 * (n : ℝ) ^ 2) := by
     intro t ht
     have hR_eq : R t =
         (f''' t / 6) *
-          (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - t) ^ 3 * bernsteinBasis n k t) +
-        ∑ k ∈ Finset.range (n + 1),
+          (∑ k ∈ rg (n + 1), ((k : ℝ) / n - t) ^ 3 * bs n k t) +
+        ∑ k ∈ rg (n + 1),
           (f ((k : ℝ) / n) - (f t + f' t * ((k : ℝ) / n - t) +
             f'' t / 2 * ((k : ℝ) / n - t) ^ 2 + f''' t / 6 * ((k : ℝ) / n - t) ^ 3)) *
-          bernsteinBasis n k t := by
+          bs n k t := by
       dsimp [R, g]
       unfold bernsteinOp bernsteinPoly
-      have h0 : f t = ∑ k ∈ Finset.range (n + 1), f t * bernsteinBasis n k t := by
+      have h0 : f t = ∑ k ∈ rg (n + 1), f t * bs n k t := by
         rw [← Finset.mul_sum, sum_bernsteinBasis, mul_one]
-      have h1 : (0 : ℝ) = ∑ k ∈ Finset.range (n + 1),
-          (f' t * ((k : ℝ) / n - t)) * bernsteinBasis n k t := by
-        have : ∑ k ∈ Finset.range (n + 1), (f' t * ((k : ℝ) / n - t)) * bernsteinBasis n k t =
-            f' t * ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - t) * bernsteinBasis n k t := by
+      have h1 : (0 : ℝ) = ∑ k ∈ rg (n + 1),
+          (f' t * ((k : ℝ) / n - t)) * bs n k t := by
+        have : ∑ k ∈ rg (n + 1), (f' t * ((k : ℝ) / n - t)) * bs n k t =
+            f' t * ∑ k ∈ rg (n + 1), ((k : ℝ) / n - t) * bs n k t := by
           rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
         rw [this, central_moment_1 hn, mul_zero]
       have h2 : t * (1 - t) / 2 * f'' t / (n : ℝ) =
-          ∑ k ∈ Finset.range (n + 1),
-            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bernsteinBasis n k t := by
-        have : ∑ k ∈ Finset.range (n + 1),
-            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bernsteinBasis n k t =
-            f'' t / 2 * ∑ k ∈ Finset.range (n + 1),
-              ((k : ℝ) / n - t) ^ 2 * bernsteinBasis n k t := by
+          ∑ k ∈ rg (n + 1),
+            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bs n k t := by
+        have : ∑ k ∈ rg (n + 1),
+            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bs n k t =
+            f'' t / 2 * ∑ k ∈ rg (n + 1),
+              ((k : ℝ) / n - t) ^ 2 * bs n k t := by
           rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
         rw [this, central_moment_2 hn]
         ring
       rw [Finset.mul_sum, ← Finset.sum_add_distrib]
       conv_lhs => rw [h0, h2]
-      have hcomb : (∑ k ∈ Finset.range (n + 1), f ((k : ℝ) / n) * bernsteinBasis n k t) -
-          (∑ k ∈ Finset.range (n + 1), f t * bernsteinBasis n k t) -
-          (∑ k ∈ Finset.range (n + 1),
-            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bernsteinBasis n k t) =
-          (∑ k ∈ Finset.range (n + 1), f ((k : ℝ) / n) * bernsteinBasis n k t) -
-          (∑ k ∈ Finset.range (n + 1), f t * bernsteinBasis n k t) -
-          (∑ k ∈ Finset.range (n + 1), (f' t * ((k : ℝ) / n - t)) * bernsteinBasis n k t) -
-          (∑ k ∈ Finset.range (n + 1),
-            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bernsteinBasis n k t) := by
+      have hcomb : (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k t) -
+          (∑ k ∈ rg (n + 1), f t * bs n k t) -
+          (∑ k ∈ rg (n + 1),
+            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bs n k t) =
+          (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k t) -
+          (∑ k ∈ rg (n + 1), f t * bs n k t) -
+          (∑ k ∈ rg (n + 1), (f' t * ((k : ℝ) / n - t)) * bs n k t) -
+          (∑ k ∈ rg (n + 1),
+            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bs n k t) := by
         rw [← h1]; ring
       rw [hcomb, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun k _ => by ring
     rw [hR_eq]
     have hterm1 : |(f''' t / 6) *
-        ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - t) ^ 3 * bernsteinBasis n k t| ≤
+        ∑ k ∈ rg (n + 1), ((k : ℝ) / n - t) ^ 3 * bs n k t| ≤
         M₃ / (48 * (n : ℝ) ^ 2) := by
       rw [abs_mul, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 6)]
       calc |f''' t| / 6 *
-            |∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - t) ^ 3 * bernsteinBasis n k t|
+            |∑ k ∈ rg (n + 1), ((k : ℝ) / n - t) ^ 3 * bs n k t|
           ≤ (M₃ / 6) * (1 / (8 * (n : ℝ) ^ 2)) :=
               mul_le_mul (div_le_div_of_nonneg_right (hbd3 t ht) (by norm_num))
                 (central_moment_3_abs_le hn ht) (abs_nonneg _) (by positivity)
         _ = M₃ / (48 * (n : ℝ) ^ 2) := by ring
-    have hterm2 : |∑ k ∈ Finset.range (n + 1),
+    have hterm2 : |∑ k ∈ rg (n + 1),
         (f ((k : ℝ) / n) - (f t + f' t * ((k : ℝ) / n - t) +
           f'' t / 2 * ((k : ℝ) / n - t) ^ 2 + f''' t / 6 * ((k : ℝ) / n - t) ^ 3)) *
-        bernsteinBasis n k t| ≤ L₃ / (128 * (n : ℝ) ^ 2) := by
-      calc |∑ k ∈ Finset.range (n + 1),
+        bs n k t| ≤ L₃ / (128 * (n : ℝ) ^ 2) := by
+      calc |∑ k ∈ rg (n + 1),
             (f ((k : ℝ) / n) - (f t + f' t * ((k : ℝ) / n - t) +
               f'' t / 2 * ((k : ℝ) / n - t) ^ 2 + f''' t / 6 * ((k : ℝ) / n - t) ^ 3)) *
-            bernsteinBasis n k t|
-          ≤ ∑ k ∈ Finset.range (n + 1),
+            bs n k t|
+          ≤ ∑ k ∈ rg (n + 1),
               |(f ((k : ℝ) / n) - (f t + f' t * ((k : ℝ) / n - t) +
                 f'' t / 2 * ((k : ℝ) / n - t) ^ 2 + f''' t / 6 * ((k : ℝ) / n - t) ^ 3)) *
-              bernsteinBasis n k t| := Finset.abs_sum_le_sum_abs _ _
-        _ = ∑ k ∈ Finset.range (n + 1),
+              bs n k t| := Finset.abs_sum_le_sum_abs _ _
+        _ = ∑ k ∈ rg (n + 1),
               |f ((k : ℝ) / n) - (f t + f' t * ((k : ℝ) / n - t) +
                 f'' t / 2 * ((k : ℝ) / n - t) ^ 2 + f''' t / 6 * ((k : ℝ) / n - t) ^ 3)| *
-              bernsteinBasis n k t := by
+              bs n k t := by
               refine Finset.sum_congr rfl fun k _ => ?_
               rw [abs_mul, abs_of_nonneg (bernsteinBasis_nonneg ht)]
-        _ ≤ ∑ k ∈ Finset.range (n + 1),
-              (L₃ / 24 * ((k : ℝ) / n - t) ^ 4) * bernsteinBasis n k t := by
+        _ ≤ ∑ k ∈ rg (n + 1),
+              (L₃ / 24 * ((k : ℝ) / n - t) ^ 4) * bs n k t := by
               refine Finset.sum_le_sum fun k hk => ?_
               exact mul_le_mul_of_nonneg_right
                 (taylor3_rem hL₃ hd1 hd2 hd3 hlip3 ht (grid_mem_Icc hn hk))
                 (bernsteinBasis_nonneg ht)
-        _ = L₃ / 24 * ∑ k ∈ Finset.range (n + 1),
-              ((k : ℝ) / n - t) ^ 4 * bernsteinBasis n k t := by
+        _ = L₃ / 24 * ∑ k ∈ rg (n + 1),
+              ((k : ℝ) / n - t) ^ 4 * bs n k t := by
               rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
         _ ≤ L₃ / 24 * (3 / (16 * (n : ℝ) ^ 2)) :=
               mul_le_mul_of_nonneg_left (central_moment_4_le hn ht) (by positivity)
@@ -1079,16 +1083,16 @@ theorem quadratic_comparison (n : ℕ) (x : ℝ) (hn : 1 ≤ n) :
   have hB1 : ∀ y : ℝ, bernsteinOp n (fun t => t) y = y := by
     intro y
     unfold bernsteinOp bernsteinPoly
-    have heq : ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n) * bernsteinBasis n k y =
-        (1 / (n : ℝ)) * ∑ k ∈ Finset.range (n + 1), (k : ℝ) * bernsteinBasis n k y := by
+    have heq : ∑ k ∈ rg (n + 1), ((k : ℝ) / n) * bs n k y =
+        (1 / (n : ℝ)) * ∑ k ∈ rg (n + 1), (k : ℝ) * bs n k y := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
     rw [heq, falling_moment_1]
     field_simp [hn0]
   have hB2 : ∀ y : ℝ, bernsteinOp n (fun t => t ^ 2) y = y ^ 2 + y * (1 - y) / (n : ℝ) := by
     intro y
     unfold bernsteinOp bernsteinPoly
-    have heq : ∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n) ^ 2 * bernsteinBasis n k y =
-        (1 / (n : ℝ) ^ 2) * ∑ k ∈ Finset.range (n + 1), (k : ℝ) ^ 2 * bernsteinBasis n k y := by
+    have heq : ∑ k ∈ rg (n + 1), ((k : ℝ) / n) ^ 2 * bs n k y =
+        (1 / (n : ℝ) ^ 2) * ∑ k ∈ rg (n + 1), (k : ℝ) ^ 2 * bs n k y := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
     rw [heq, raw_moment_2]
     field_simp [hn0]
@@ -1119,50 +1123,50 @@ theorem quadratic_comparison (n : ℕ) (x : ℝ) (hn : 1 ≤ n) :
 end BooleanSumAndQuadratic
 
 theorem main :
-    (∀ (n : ℕ) (x : ℝ), 1 ≤ n → x ∈ Set.Icc (0 : ℝ) 1 →
+    (∀ (n : ℕ) (x : ℝ), 1 ≤ n → x ∈ ic (0 : ℝ) 1 →
       bernsteinOp n (fun _ => 1) x = 1 ∧
-      (∀ k : ℕ, 0 ≤ bernsteinBasis n k x) ∧
-      (∀ (h : ℝ → ℝ) (M : ℝ), 0 ≤ M → (∀ y ∈ Set.Icc (0 : ℝ) 1, |h y| ≤ M) →
+      (∀ k : ℕ, 0 ≤ bs n k x) ∧
+      (∀ (h : ℝ → ℝ) (M : ℝ), 0 ≤ M → (∀ y ∈ ic (0 : ℝ) 1, |h y| ≤ M) →
         |bernsteinOp n h x| ≤ M) ∧
-      (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) * bernsteinBasis n k x = 0) ∧
-      (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 2 * bernsteinBasis n k x =
+      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) * bs n k x = 0) ∧
+      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x =
         x * (1 - x) / n) ∧
-      (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 2 * bernsteinBasis n k x ≤
+      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x ≤
         1 / (4 * (n : ℝ))) ∧
-      (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 3 * bernsteinBasis n k x =
+      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 3 * bs n k x =
         x * (1 - x) * (1 - 2 * x) / (n : ℝ) ^ 2) ∧
-      (|∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 3 * bernsteinBasis n k x| ≤
+      (|∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 3 * bs n k x| ≤
         1 / (8 * (n : ℝ) ^ 2)) ∧
-      (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 4 * bernsteinBasis n k x =
+      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 4 * bs n k x =
         3 * x ^ 2 * (1 - x) ^ 2 / (n : ℝ) ^ 2 +
           x * (1 - x) * (1 - 6 * x * (1 - x)) / (n : ℝ) ^ 3) ∧
-      (∑ k ∈ Finset.range (n + 1), ((k : ℝ) / n - x) ^ 4 * bernsteinBasis n k x ≤
+      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 4 * bs n k x ≤
         3 / (16 * (n : ℝ) ^ 2))) ∧
     (∀ (f : ℝ → ℝ) (n : ℕ) (x : ℝ),
-      ContinuousOn f (Set.Icc (0 : ℝ) 1) → 1 ≤ n → x ∈ Set.Icc (0 : ℝ) 1 →
+      ContinuousOn f (ic (0 : ℝ) 1) → 1 ≤ n → x ∈ ic (0 : ℝ) 1 →
       |bernsteinOp n f x - f x| ≤ (5 / 4 : ℝ) * modCont f (1 / Real.sqrt n)) ∧
     (∀ (f : ℝ → ℝ) (L : ℝ) (n : ℕ) (x : ℝ),
-      0 ≤ L → (∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1, |f v - f u| ≤ L * |v - u|) →
-      1 ≤ n → x ∈ Set.Icc (0 : ℝ) 1 →
+      0 ≤ L → (∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1, |f v - f u| ≤ L * |v - u|) →
+      1 ≤ n → x ∈ ic (0 : ℝ) 1 →
       |bernsteinOp n f x - f x| ≤ L / (2 * Real.sqrt n)) ∧
     (∀ (f f' : ℝ → ℝ) (L : ℝ) (n : ℕ) (x : ℝ),
       0 ≤ L →
-      (∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f (f' t) (Set.Icc (0 : ℝ) 1) t) →
-      (∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1, |f' v - f' u| ≤ L * |v - u|) →
-      1 ≤ n → x ∈ Set.Icc (0 : ℝ) 1 →
+      (∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f (f' t) (ic (0 : ℝ) 1) t) →
+      (∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1, |f' v - f' u| ≤ L * |v - u|) →
+      1 ≤ n → x ∈ ic (0 : ℝ) 1 →
       |bernsteinOp n f x - f x| ≤ L / (8 * (n : ℝ))) ∧
     (∀ (f : ℝ → ℝ) (n : ℕ) (x : ℝ),
       booleanSum2 n f x =
         bernsteinPoly n (fun k => 2 * f ((k : ℝ) / n) - bernsteinOp n f ((k : ℝ) / n)) x) ∧
     (∀ (f f' f'' f''' : ℝ → ℝ) (M₂ M₃ L₃ : ℝ) (n : ℕ) (x : ℝ),
       0 ≤ M₂ → 0 ≤ M₃ → 0 ≤ L₃ →
-      (∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f (f' t) (Set.Icc (0 : ℝ) 1) t) →
-      (∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f' (f'' t) (Set.Icc (0 : ℝ) 1) t) →
-      (∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f'' (f''' t) (Set.Icc (0 : ℝ) 1) t) →
-      (∀ t ∈ Set.Icc (0 : ℝ) 1, |f'' t| ≤ M₂) →
-      (∀ t ∈ Set.Icc (0 : ℝ) 1, |f''' t| ≤ M₃) →
-      (∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1, |f''' v - f''' u| ≤ L₃ * |v - u|) →
-      1 ≤ n → x ∈ Set.Icc (0 : ℝ) 1 →
+      (∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f (f' t) (ic (0 : ℝ) 1) t) →
+      (∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f' (f'' t) (ic (0 : ℝ) 1) t) →
+      (∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f'' (f''' t) (ic (0 : ℝ) 1) t) →
+      (∀ t ∈ ic (0 : ℝ) 1, |f'' t| ≤ M₂) →
+      (∀ t ∈ ic (0 : ℝ) 1, |f''' t| ≤ M₃) →
+      (∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1, |f''' v - f''' u| ≤ L₃ * |v - u|) →
+      1 ≤ n → x ∈ ic (0 : ℝ) 1 →
       |booleanSum2 n f x - f x| ≤
         M₂ / (8 * (n : ℝ) ^ 2) + M₃ / (6 * (n : ℝ) ^ 2) + L₃ / (32 * (n : ℝ) ^ 2)) ∧
     (∀ (n : ℕ) (x : ℝ), 1 ≤ n →

@@ -27,7 +27,7 @@ on:
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
       site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
       lane: { description: "A site lane alone (site-0 or site-1, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run", required: false }
-      empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; at 3 the lane stops starting itself)", required: false }
+      empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
   contents: write        # one push to main per batch
   pull-requests: write   # close a batch with nothing to merge
@@ -227,7 +227,7 @@ jobs:
         run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
       - name: Main with history, for the checks and the batch commit
         run: |
-          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"
+          git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"
           git -C "$WS" sparse-checkout set tools data reductions statements
           git -C "$WS" checkout -q main
       # The shared open-batch map (tools/batch_lib.sh build_open_paths): the file lists of the batch heads read by the
@@ -284,12 +284,27 @@ jobs:
           # bigger [site] pushes leave the shared push gap's slots to the batch groups (9 Dec: the lanes took 19-21 of 24)
           BATCH_WAVE_SECONDS: ${{ vars.SITE_WAVE_SECONDS || '150' }}
           SITE_WAVE_MIN_SECONDS: ${{ vars.SITE_WAVE_MIN_SECONDS || '0' }}
+          # a landing's wait for the merger's turn, at most (tools/site_batch.sh yield_capped; variable, 0: the 90 waits' cap alone, as before)
+          SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}
           # the open-batch list shared between the jobs (tools/batch_lib.sh shared_open_batches): the repository variable
           # BATCH_LIST_SHARE=0 turns it off (each job lists by itself, as before) if its tags stay unreadable
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
+          # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
+          BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
+          # checked batches land together (tools/batch_pr.sh): up to BATCH_GROUP_MAX per push, at the latest BATCH_GROUP_WAIT
+          # seconds after the first (variables; defaults 8 and 300: as before. 12 Dec: groups averaged 2.6, flushed by the wait)
+          BATCH_GROUP_MAX: ${{ vars.BATCH_GROUP_MAX || '8' }}
+          BATCH_GROUP_WAIT: ${{ vars.BATCH_GROUP_WAIT || '300' }}
           BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
           BATCH_BLOCKERS_SHARE: ${{ vars.BATCH_BLOCKERS_SHARE || '50' }}   # (percent of a pass blockers may start in)
+          SHARD_SITE_CLAIMS: ${{ vars.SITE_CLAIMS_PER_PASS || '1' }}   # (the loop's shards: site claims per pass, below)
+          SHARD_SITE_MAX: ${{ vars.SHARD_SITE_BATCH_MAX || '10' }}   # (the loop's shards: files per site claim, below)
+          BATCH_SWEEP_ALONE: ${{ vars.BATCH_SWEEP_ALONE || '1' }}   # (shard 0 sweeps credit only; 0: it also checks its share, tools/batch_pr.sh)
+          # the loop's shards that take site claims (tools/batch_pr.sh SITE_CLAIM_SHARDS; variable, default "0,1": shard 0
+          # and shard 1, which sweeps no credit, so needsLocal files never wait only behind shard 0's sweeps; the lanes take
+          # the rest of the site's queue; "all": every shard, as before)
+          SITE_CLAIM_SHARDS: ${{ vars.SHARD_SITE_SHARDS || '0,1' }}
         run: |
           set -o pipefail
           date +%s > "$RUNNER_TEMP/work-start"
@@ -304,10 +319,13 @@ jobs:
           elif [[ $SHARD == site-* ]]; then   # the site's queue only, claim after claim; why it stopped: Start this lane again
             SITE_LANE_MINUTES=200 SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh 2>&1 | tee batch-report.txt
           else
-            # one site claim per pass (SITE_CLAIMS_PER_PASS, tools/batch_pr.sh site_pass): the site lanes take the site's
-            # queue; a claim that reached no check (exit 6) used to be followed by up to 5 more, ~5 minutes each with a cold
-            # map, landing nothing (6 Dec: up to ~25 minutes of a shard's pass)
-            BATCH_LOOP_MINUTES=200 BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS=1 \
+            # site claims per pass (SITE_CLAIMS_PER_PASS, tools/batch_pr.sh site_pass; the variable SITE_CLAIMS_PER_PASS,
+            # default 1), each of SHARD_SITE_BATCH_MAX files (the variable, default 10; was the lanes' 100; a soft cap: the
+            # site claims whole submissions, and the first may be larger, lib/submitstore.ts): the
+            # site lanes take the bulk of the site's queue, the shards what only they take (needsLocal files, a queue under
+            # 500, the lanes down). 10 Dec: a shard's one claim of 100 files held 4 of the 6 shards for 80-231 minutes
+            # each (42% of their time), checking no [batch] meanwhile
+            BATCH_LOOP_MINUTES=200 BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
       - name: Start the next loop
@@ -318,6 +336,9 @@ jobs:
         # barely fires: so every shard keeps trying until shortly before the job's time limit (300 minutes), and a
         # failure to list the runs is retried, not taken for "another run is going". The site lanes' runs (named
         # "batch-pr site lane site-<n>", their own concurrency groups) are not counted: the loop does not wait for them.
+        # Nor is a run still "queued" 30 minutes after it was created: GitHub sometimes leaves a dispatch queued for good
+        # without starting a job, and cannot cancel it (run 48894209334, queued since 11 Dec 23:01 UTC, stopped the loop
+        # from 12 Dec 19:50 to 13 Dec 06:31 UTC). A run waiting on the concurrency group is "pending" and still counts.
         # (the batch shards only: a site lane restarts itself, Start this lane again)
         if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only && !inputs.site_release && !inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-') }}
         env:
@@ -333,8 +354,9 @@ jobs:
           deadline=$(( js + 293 * 60 )); t=0
           while :; do
             t=$(( t + 1 ))
-            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
-              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed" and ((.displayTitle // "") | startswith("batch-pr site lane ") | not))] | length') && [[ $others =~ ^[0-9]+$ ]]; then
+            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle,createdAt --jq \
+              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed" and ((.displayTitle // "") | startswith("batch-pr site lane ") | not)
+                and ((.status == "queued" and ((.createdAt | fromdateiso8601) < (now - 1800))) | not))] | length') && [[ $others =~ ^[0-9]+$ ]]; then
               if (( others > 0 )); then echo "another batch-pr run is queued or running: not starting one"; exit 0; fi
               if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main; then echo "started the next loop (try $t)"; exit 0; fi
             else
@@ -481,7 +503,7 @@ jobs:
   site_claim:
     if: ${{ inputs.lane && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
     runs-on: ubuntu-latest
-    timeout-minutes: 75   # (the claim's tries for an empty answer, 300 s apart: below)
+    timeout-minutes: 100   # (the claim's tries for an empty answer, 300 s apart: below)
     permissions:
       contents: read        # main, for the rules
       pull-requests: read   # the open batches, for the filing order (GitHub's search)
@@ -502,7 +524,7 @@ jobs:
       SITE_ORDER_RETRY_SECONDS: "21600"
       BATCH_MAP_KEEP: /mnt/oma/open-map
     steps:
-      # (the job's start: the claim's tries stop while enough of its 75 minutes is left for a claim's work and give-back)
+      # (the job's start: the claim's tries stop while enough of its 100 minutes is left for a claim's work and give-back)
       - name: The job's start
         run: echo "CLAIM_T0=$(date +%s)" >> "$GITHUB_ENV"
       - name: The site lane asked for
@@ -526,7 +548,7 @@ jobs:
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
           mkdir -p "$RUNNER_TEMP/split"
-          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
+          git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
           git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements
           git -C "$RUNNER_TEMP/split/ws" checkout -q main
       # the shared open-batch map (the batch job's), for the filing order; restored only: the loop's shard 0 saves it
@@ -556,16 +578,30 @@ jobs:
           q=$(curl -sS -m 20 "${OMA_SITE:-https://lefttosolve.com}/api/queue" | jq -r '.counts.queued // empty | numbers') || q=""
           if [[ $q =~ ^[0-9]+$ ]] && (( q < 500 )); then echo "the site's queue is short ($q queued, under 500): no claim"; exit 0; fi
           # (a claim that got nothing is tried again, 300 s apart, up to 4 tries, as a hosted lane claims again
-          # (tools/site_lane.sh): a plain empty answer holds no file, so each try is a fresh claim. Not after an empty answer
-          # with the site's reason (emptynote: no list of open pull requests, receipts refused), which a lost first answer's
-          # repeat can give while that claim holds files; and a try starts only with 55 minutes of the job's 75 left, about what the first try has (a
-          # claim's map build, its open batches' listing and the give-back's 780 s))
+          # (tools/site_lane.sh): a plain empty answer holds no file, so each try is a fresh claim. An empty answer with
+          # the site's reason, or one after a retried request (emptynote: e.g. a 503 desk_unavailable, then the repeat read
+          # the id the first request registered, empty), may stand for a lost first answer: that claim id is left as it is
+          # (anything a first request still running took lapses with its lease, as when a run ends there) and the next try
+          # is a fresh claim with a new id, 300 s later, as after a plain empty one. 10 Dec: all 17 lane runs that ended
+          # empty were a 503 then an empty repeat, each stopping the lane until the loop's next run. A try starts only with
+          # 55 minutes of the job's 100 left, allowing 25 min for setup (a claim's map build, its open batches' listing
+          # and the give-back's 780 s))
           [[ $CLAIM_T0 =~ ^[0-9]{10}$ ]] || CLAIM_T0=$(date +%s)
           for try in 1 2 3 4; do
             SITE_DEADLINE=$(( $(date +%s) + 140 * 60 )); export SITE_DEADLINE   # (the work job's time limit, 150 minutes, less 10)
             rc=0; : > "$SITE_SPLIT_OUT"; bash tools/site_batch.sh || rc=$?
-            if (( rc != 0 )) || grep -qE '^(work|emptynote)=' "$SITE_SPLIT_OUT"; then break; fi
-            (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 75 * 60 )) || break
+            if (( rc != 0 )) || grep -qE '^work=' "$SITE_SPLIT_OUT"; then break; fi
+            # (one time gate for both cases, read once: another try only if there is time for one)
+            more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 100 * 60 )) && more=1
+            if grep -qE '^emptynote=' "$SITE_SPLIT_OUT"; then
+              ec=$(sed -n 's/^claim=//p' "$SITE_SPLIT_ACQUIRED" 2> /dev/null | head -1) || ec=""
+              # (no time for another try: the emptynote stands, as before: no work=0 output, the loop's next run starts
+              # the lane, past any lease a lost answer left)
+              if (( ! more )); then echo "::warning title=Unconfirmed site claim::an empty answer with a reason or after a retried request (try $try of 4, claim ${ec:-unknown}): no time for another try; the lane is left to the loop's next run"; break; fi
+              echo "an empty answer with a reason or after a retried request (try $try of 4, claim ${ec:-unknown}): that claim is left as it is (anything it holds lapses with its lease); the next try is a fresh claim"
+              rm -f "$SITE_SPLIT_ACQUIRED"; : > "$SITE_SPLIT_OUT"
+            fi
+            (( more )) || break
             echo "the claim got nothing (try $try of 4): again in 300 s"; sleep 300
           done
           if [[ -s $SITE_SPLIT_OUT ]]; then
@@ -576,8 +612,9 @@ jobs:
             if [[ $c =~ ^c[0-9]{15,24}$ ]]; then echo "correlation=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$c" >> "$GITHUB_OUTPUT"; fi
           fi
           # (a claim that got nothing (the site's queue empty for this claim, or nothing claimable): work=0, so site-land
-          # starts the lane's next run, as a hosted lane claims again; the empties count stops it after 3 in a row. Not
-          # after an emptynote answer: the loop's next run starts the lane, past any lease a lost answer left)
+          # starts the lane's next run, as a hosted lane claims again; from 3 in a row after a pause, after
+          # SITE_LANE_MAX_EMPTIES (8) not (the empties count). Not after an emptynote answer on the last try (an earlier
+          # one was followed by a fresh claim, above): the loop's next run starts the lane, past any lease a lost answer left)
           if (( rc == 0 )) && ! grep -qE '^(work|emptynote)=' "$SITE_SPLIT_OUT" 2> /dev/null; then printf 'claimed=0\nwork=0\n' >> "$GITHUB_OUTPUT"; fi
           case $rc in 0|6|7) ;; *) echo "::error title=Site lane split::the claim ended with exit $rc"; exit "$rc" ;; esac
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
@@ -683,7 +720,7 @@ jobs:
         if: ${{ needs.site_claim.outputs.work == '1' }}
         run: |
           mkdir -p "$RUNNER_TEMP/split"
-          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
+          git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
           git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements
           git -C "$RUNNER_TEMP/split/ws" checkout -q main
       # (claim.json, from this run's claim job; checked against its digest. Missing or changed: the claim is given back
@@ -712,6 +749,7 @@ jobs:
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}   # (a landing's wait for the merger's turn, at most; 0: no cap of its own)
         run: |
           D=$RUNNER_TEMP/split; rc=0
           # (the deadline: this job's time limit less 10 minutes, from the job's start; the wait for the work run, then
@@ -726,19 +764,31 @@ jobs:
         # (one claim a run: the lane's next run, unless one is queued or running; only after a land that succeeded and
         # decided a file from a batch it looked up itself (progress), or a claim finished by the claim job; never after a
         # cancel, a failed land, or a work run that "succeeded" with nothing usable (the loop's next run starts the lane
-        # then); a lane whose last 3 runs found nothing for the checking server is left to the loop's next run too. Tried
-        # for 10 minutes, then the loop's next run starts it)
+        # then); a lane whose last 3 runs found nothing for the checking server starts its next run SITE_LANE_EMPTY_PAUSE
+        # later, one whose last SITE_LANE_MAX_EMPTIES (8) did is left to the loop's next run (below). Tried for 10 minutes, then the loop's next run starts it)
         if: ${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1')) }}
         env:
           GH_TOKEN: ${{ github.token }}
           LANE: ${{ inputs.lane }}
           EMPTY: ${{ needs.site_claim.outputs.work == '0' && '1' || '' }}
           EMPTIES: ${{ inputs.empties }}
+          MAX_EMPTIES: ${{ vars.SITE_LANE_MAX_EMPTIES || '8' }}
+          PAUSE: ${{ vars.SITE_LANE_EMPTY_PAUSE || '600' }}
         run: |
           [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
           n=0; [[ $EMPTIES =~ ^[0-9]{1,3}$ ]] && n=$(( 10#$EMPTIES ))
           if [[ -n $EMPTY ]]; then n=$(( n + 1 )); else n=0; fi
-          if (( n >= 3 )); then echo "the lane's last $n runs found nothing for the checking server: not started again (the loop's next run starts it)"; exit 0; fi
+          # (SITE_LANE_MAX_EMPTIES, the variable, default 8 (was 3; 0: never stops): after that many empty runs in a row
+          # the lane is left to the loop's next run. 10 Dec: the lanes stopped after 3 empty runs, each a 503 on the
+          # claim, and stayed down 1-2 hours. From 3 empty runs in a row the next run starts SITE_LANE_EMPTY_PAUSE (600) s
+          # later, so a queue with nothing claimable (or the site or the checking server down) is not claimed back to
+          # back: 8 empty runs are ~3 hours, about one loop run)
+          max=$MAX_EMPTIES; [[ $max =~ ^[0-9]{1,3}$ ]] && max=$(( 10#$max )) || max=8
+          if (( max > 0 && n >= max )); then echo "the lane's last $n runs found nothing for the checking server: not started again (the loop's next run starts it)"; exit 0; fi
+          if (( n >= 3 )); then
+            p=$PAUSE; [[ $p =~ ^[0-9]{1,4}$ ]] && p=$(( 10#$p )) || p=600
+            echo "the lane's last $n runs found nothing for the checking server: its next run in ${p} s"; sleep "$p"
+          fi
           end=$(( $(date +%s) + 600 )); t=0
           while :; do
             t=$(( t + 1 ))

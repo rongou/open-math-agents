@@ -10,7 +10,7 @@ namespace OMA.P_oeis_a352612
 open OMA.S_oeis_a352612
 
 /-- In any finite abelian group, the square of the product of all elements is `1`. -/
-private lemma prod_univ_sq_eq_one {G : Type*} [CommGroup G] [Fintype G] :
+lemma prod_univ_sq_eq_one {G : Type*} [CommGroup G] [Fintype G] :
     (∏ x : G, x) ^ 2 = 1 := by
   rw [sq]
   have hinv : ∏ x : G, x = ∏ x : G, x⁻¹ :=
@@ -21,7 +21,7 @@ private lemma prod_univ_sq_eq_one {G : Type*} [CommGroup G] [Fintype G] :
   exact Finset.prod_congr rfl (fun x _ => mul_inv_cancel x)
 
 /-- Product of all elements in a product of two finite abelian groups of even order is `1`. -/
-private lemma prod_univ_prod_eq_one {G H : Type*} [CommGroup G] [CommGroup H] [Fintype G] [Fintype H]
+lemma prod_univ_prod_eq_one {G H : Type*} [CommGroup G] [CommGroup H] [Fintype G] [Fintype H]
     (hG : Even (Fintype.card G)) (hH : Even (Fintype.card H)) :
     ∏ p : G × H, p = 1 := by
   ext
@@ -36,7 +36,7 @@ private lemma prod_univ_prod_eq_one {G H : Type*} [CommGroup G] [CommGroup H] [F
     rw [hk, show k + k = 2 * k by omega, pow_mul, prod_univ_sq_eq_one, one_pow]
 
 /-- If `1 < n`, `Odd n`, and `¬ IsPrimePow n`, then `∏ u : (ZMod n)ˣ, u = 1`. -/
-private lemma prod_units_zmod_eq_one {n : ℕ} [NeZero n] (hn : 1 < n) (hodd : Odd n) (hnpp : ¬ IsPrimePow n) :
+lemma prod_units_zmod_eq_one {n : ℕ} [NeZero n] (hn : 1 < n) (hodd : Odd n) (hnpp : ¬ IsPrimePow n) :
     ∏ u : (ZMod n)ˣ, (u : ZMod n) = 1 := by
   set p := n.minFac
   have hp : p.Prime := Nat.minFac_prime (by omega)
@@ -50,13 +50,7 @@ private lemma prod_units_zmod_eq_one {n : ℕ} [NeZero n] (hn : 1 < n) (hodd : O
   have hu_gt2 : 2 < u := by
     have hp3 : 3 ≤ p := by
       have hp2 := hp.two_le
-      have hpne2 : p ≠ 2 := by
-        intro hp2eq
-        rw [hp2eq] at hpn
-        obtain ⟨t, ht⟩ := hodd
-        obtain ⟨s, hs⟩ := hpn
-        omega
-      omega
+      grind
     have hpe : p ≤ u := by
       calc p = p ^ 1 := (pow_one p).symm
         _ ≤ p ^ e := Nat.pow_le_pow_right hp.pos he
@@ -67,21 +61,11 @@ private lemma prod_units_zmod_eq_one {n : ℕ} [NeZero n] (hn : 1 < n) (hodd : O
     apply hnpp
     rw [← huv]
     exact hp.isPrimePow.pow (by omega)
-  have hv_ne0 : v ≠ 0 := by
-    intro hv0; rw [hv0] at huv; simp at huv; omega
-  have hv_gt2 : 2 < v := by
-    have hv_odd : Odd v := by
-      have h2nd : ¬ 2 ∣ n := by obtain ⟨t, ht⟩ := hodd; omega
-      have h2nv : ¬ 2 ∣ v := fun h => h2nd (dvd_trans h ⟨u, by linarith⟩)
-      exact Nat.odd_iff.mpr (by omega)
-    obtain ⟨t, ht⟩ := hv_odd
-    omega
+  have hv_ne0 : v ≠ 0 := by grind
+  have hv_gt2 : 2 < v := by grind
   have hp_ndvd_v : ¬ p ∣ v := by
     intro hpv
-    have h1 : p ^ (e + 1) ∣ n := by
-      rw [← huv, pow_succ]
-      obtain ⟨t, ht⟩ := hpv
-      exact ⟨t, by rw [ht]; ring⟩
+    have h1 : p ^ (e + 1) ∣ n := by aesop
     have h2 := (Nat.Prime.pow_dvd_iff_le_factorization hp (by omega)).mp h1
     omega
   have hcop : Nat.Coprime u v := (hp.coprime_iff_not_dvd.mpr hp_ndvd_v).pow_left e
@@ -105,11 +89,11 @@ private lemma prod_units_zmod_eq_one {n : ℕ} [NeZero n] (hn : 1 < n) (hodd : O
   rw [hcoe, hprod_u, Units.val_one]
 
 /-- Product over `{1 ≤ k ≤ n - 1 | gcd(k, n) = 1}` equals `∏ u : (ZMod n)ˣ, (u : ZMod n)`. -/
-private lemma prod_coprime_Icc_eq_prod_units {n : ℕ} [NeZero n] (hn : 1 < n) :
+lemma prod_coprime_Icc_eq_prod_units {n : ℕ} [NeZero n] (hn : 1 < n) :
     ∏ k ∈ (Finset.Icc 1 (n - 1)).filter (fun k => Nat.Coprime k n), (k : ZMod n) =
       ∏ u : (ZMod n)ˣ, (u : ZMod n) := by
   refine Finset.prod_bij (fun k hk => ZMod.unitOfCoprime k (Finset.mem_filter.mp hk).2) ?_ ?_ ?_ ?_
-  · intro _ _; exact Finset.mem_univ _
+  · simp
   · intro k1 h1 k2 h2 heq
     have h1' := Finset.mem_filter.mp h1
     have h2' := Finset.mem_filter.mp h2
@@ -124,48 +108,34 @@ private lemma prod_coprime_Icc_eq_prod_units {n : ℕ} [NeZero n] (hn : 1 < n) :
   · intro u _
     have hval_lt : u.val.val < n := u.val.val_lt
     have hcop : Nat.Coprime u.val.val n := by
-      have hunit : IsUnit (u.val.val : ZMod n) := by
-        simp [u.isUnit]
+      have hunit : IsUnit (u.val.val : ZMod n) := by simp
       exact (ZMod.isUnit_iff_coprime u.val.val n).mp hunit
-    have hpos : 1 ≤ u.val.val := by
-      rcases Nat.eq_zero_or_pos u.val.val with h0 | hpos
-      · rw [h0, Nat.coprime_zero_left] at hcop; omega
-      · exact hpos
+    have hpos : 1 ≤ u.val.val := by grind
     refine ⟨u.val.val, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hpos, by omega⟩, hcop⟩, ?_⟩
     apply Units.ext
     simp [ZMod.coe_unitOfCoprime]
-  · intro k hk
-    simp [ZMod.coe_unitOfCoprime]
+  · simp
 
-private lemma coprime_sub_iff {n k : ℕ} (hk : k ≤ n) : Nat.Coprime (n - k) n ↔ Nat.Coprime k n := by
-  have h1 : ∀ a b : ℕ, a ≤ b → Nat.Coprime a b → Nat.Coprime (b - a) b := by
-    intro a b hab hc
-    rw [Nat.coprime_iff_gcd_eq_one] at hc ⊢
-    refine Nat.dvd_one.mp ?_
-    rw [← hc]
-    refine Nat.dvd_gcd ?_ (Nat.gcd_dvd_right _ _)
-    have hsub := Nat.dvd_sub (Nat.gcd_dvd_right (b - a) b) (Nat.gcd_dvd_left (b - a) b)
-    rwa [Nat.sub_sub_self hab] at hsub
-  exact ⟨fun h => by simpa [Nat.sub_sub_self hk] using h1 (n - k) n (Nat.sub_le n k) h, h1 k n hk⟩
+lemma coprime_sub_iff {n k : ℕ} (hk : k ≤ n) : Nat.Coprime (n - k) n ↔ Nat.Coprime k n := by aesop
 
-private lemma prove_a352612 (n : ℕ) (hn : 1 < n) (hodd : Odd n)
+lemma prove_a352612 (n : ℕ) (hn : 1 < n) (hodd : Odd n)
     (hcong : a n ≡ -1 [ZMOD (n : ℤ)]) : IsPrimePow n := by
   by_contra hnpp
   have hn_ge9 : 9 ≤ n := by
     by_contra hlt
     push Not at hlt
     interval_cases n
-    · obtain ⟨t, ht⟩ := hodd; omega
+    · grind
     · exact hnpp (by norm_num : Nat.Prime 3).isPrimePow
-    · obtain ⟨t, ht⟩ := hodd; omega
+    · grind
     · exact hnpp (by norm_num : Nat.Prime 5).isPrimePow
-    · obtain ⟨t, ht⟩ := hodd; omega
-    · exact hnpp (by norm_num : Nat.Prime 7).isPrimePow
-    · obtain ⟨t, ht⟩ := hodd; omega
+    · grind
+    · tauto
+    · grind
   have : NeZero n := ⟨by omega⟩
   have ha_mod : (a n : ZMod n) = -1 := by
     have h := (ZMod.intCast_eq_intCast_iff (a n) (-1) n).mpr hcong
-    simpa using h
+    grind
   -- Partition `Icc 1 (n - 1)` coprime to `n`!
   let U := (Finset.Icc 1 (n - 1)).filter (fun k => Nat.Coprime k n)
   let M := (Finset.Icc 2 (n - 2)).filter (fun k => Nat.Coprime k n)
@@ -179,16 +149,11 @@ private lemma prove_a352612 (n : ℕ) (hn : 1 < n) (hodd : Odd n)
     ext k
     simp only [U, M, Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert]
     constructor
-    · rintro ⟨⟨hk1, hkn⟩, hcop⟩
-      by_cases h1 : k = 1
-      · exact Or.inl h1
-      · by_cases h2 : k = n - 1
-        · exact Or.inr (Or.inl h2)
-        · exact Or.inr (Or.inr ⟨⟨by omega, by omega⟩, hcop⟩)
+    · omega
     · rintro (rfl | rfl | ⟨⟨hk1, hkn⟩, hcop⟩)
       · exact ⟨⟨by omega, by omega⟩, Nat.coprime_one_left n⟩
       · exact ⟨⟨by omega, by omega⟩, (coprime_sub_iff (by omega : 1 ≤ n)).mpr (Nat.coprime_one_left n)⟩
-      · exact ⟨⟨by omega, by omega⟩, hcop⟩
+      · omega
   have hU_prod : ∏ k ∈ U, (k : ZMod n) = (-1 : ZMod n) * ∏ k ∈ M, (k : ZMod n) := by
     rw [hU_eq, Finset.prod_insert, Finset.prod_insert]
     · have hnm1 : ((n - 1 : ℕ) : ZMod n) = -1 := by
@@ -214,8 +179,7 @@ private lemma prove_a352612 (n : ℕ) (hn : 1 < n) (hodd : Odd n)
              Finset.disjoint_filter.mpr (fun _ _ h1 h2 => h2.1 h1.1)⟩
     have hunion : M = P_only ∪ P_part ∪ P_both ∪ C_both := by
       ext k
-      simp only [Finset.mem_union, P_only, P_part, P_both, C_both, Finset.mem_filter]
-      by_cases h1 : k.Prime <;> by_cases h2 : (n - k).Prime <;> tauto
+      grind
     rw [hunion, Finset.prod_union hdisj3, Finset.prod_union hdisj2, Finset.prod_union hdisj1]
   -- Pair `P_part` with `P_only` via `k ↦ n - k`!
   have hpart_eq : ∏ k ∈ P_part, (k : ZMod n) = ∏ k ∈ P_only, (-(k : ZMod n)) := by
@@ -242,8 +206,7 @@ private lemma prove_a352612 (n : ℕ) (hn : 1 < n) (hodd : Odd n)
   -- Express `(a n : ZMod n)` in terms of `P_only`, `P_both`, `C_both`!
   have hP_all_eq : P_all = P_only ∪ P_both := by
     ext k
-    simp only [P_all, P_only, P_both, M, Finset.mem_union, Finset.mem_filter]
-    by_cases h : (n - k).Prime <;> tauto
+    grind
   have hP_disj : Disjoint P_only P_both := Finset.disjoint_filter.mpr (fun _ _ h1 h2 => h1.2 h2.2)
   have hC_eq : C_all = C_both := by
     ext k; simp only [C_all, C_both, M, Finset.mem_filter]; tauto

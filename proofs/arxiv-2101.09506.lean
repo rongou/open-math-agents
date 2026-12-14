@@ -148,6 +148,35 @@ private lemma isPrimMonsterHalfAxis_map {F : Type} [Field F] {V : Type} [AddComm
     have h1 := congrArg f heq
     rw [hf, f.apply_symm_apply, f.apply_symm_apply, map_add, map_add, map_smul] at h1; exact h1
 
+private lemma gen_lem {F V : Type} [Field F] [AddCommGroup V] [Module F V] (A : CommAlgMul F V)
+    (a : ℤ → V) (s : ℤ → ℕ → V) (T : Submodule F V) (h3 : ∀ r n, n % 3 ≠ 0 → s r n = s 0 n)
+    (h1 : ∀ i j : ℤ, A.mul (a i) (a j) = (-2 : F) • (a i + a j) + s i (Int.natAbs (i - j)))
+    (h2 : ∀ (i r : ℤ) (n : ℕ), n ≠ 0 → A.mul (a i) (s r n) = (-2 : F) • a i + a (i - n) + a (i + n) - s r n -
+        starCoef (F := F) i r • (s (r - 1) n - s (r + 1) n))
+    (hT : ∀ i, a i ∈ T → ∀ y ∈ T, A.mul (a i) y ∈ T) (h0 : a 0 ∈ T) (h1' : a 1 ∈ T) :
+    (∀ i, a i ∈ T) ∧ ∀ r n, s r n ∈ T := by
+  have key : ∀ r (n : ℕ), a r ∈ T → a (r + n) ∈ T → s r n ∈ T := fun r n hr hn => by
+    have := T.add_mem (hT _ hr _ hn) (T.smul_mem 2 (T.add_mem hr hn))
+    rw [h1] at this; convert this using 1; simp; module
+  have hs := key 0 1 h0 h1'
+  have step : ∀ i, a i ∈ T → a (i - 1) + a (i + 1) ∈ T := fun i hi => by
+    have := T.add_mem (T.add_mem (hT _ hi _ hs) (T.smul_mem 2 hi)) hs
+    rw [h2 i 0 1 one_ne_zero, h3 (0 - 1) 1 (by decide), h3 (0 + 1) 1 (by decide)] at this
+    convert this using 1; simp; module
+  have ha : ∀ i, a i ∈ T ∧ a (i + 1) ∈ T := by
+    intro i; induction i using Int.induction_on with
+    | zero => exact ⟨h0, h1'⟩
+    | succ i ih => exact ⟨ih.2, (T.add_mem_iff_right (by simpa using ih.1)).1 (step _ ih.2)⟩
+    | pred i ih => exact ⟨(T.add_mem_iff_left ih.2).1 (step _ ih.1), by simpa using ih.1⟩
+  exact ⟨fun i => (ha i).1, fun r n => key r n (ha r).1 (ha _).1⟩
+
+private def prodAlg {F V W : Type} [Field F] [AddCommGroup V] [Module F V] [AddCommGroup W] [Module F W]
+    (A : CommAlgMul F V) (B : CommAlgMul F W) : CommAlgMul F (V × W) where
+  mul p q := (A.mul p.1 q.1, B.mul p.2 q.2)
+  mul_comm p q := by rw [A.mul_comm, B.mul_comm]
+  mul_add_left p q r := by simp [A.mul_add_left, B.mul_add_left]
+  smul_mul_left c p q := by simp [A.smul_mul_left, B.smul_mul_left]
+
 -- Linear independence of the four eigenspaces {1, 0, 2, -2} in char 5
 private lemma eig_decomp_unique {F : Type} [Field F] (h5 : CharP F 5)
     {V : Type} [AddCommGroup V] [Module F V] {A : CommAlgMul F V} {a : V}
@@ -233,6 +262,11 @@ private inductive HBasis : Type
 
 private abbrev Hhat (F : Type) [Field F] := HBasis →₀ F
 
+private lemma ext2 {F M : Type} [Field F] [AddCommGroup M] [Module F M] (f g : Hhat F →ₗ[F] Hhat F →ₗ[F] M)
+    (h : ∀ b₁ b₂, f (Finsupp.single b₁ 1) (Finsupp.single b₂ 1) = g (Finsupp.single b₁ 1) (Finsupp.single b₂ 1))
+    (x y) : f x y = g x y := by
+  rw [Finsupp.lhom_ext' fun b₁ => LinearMap.ext_ring (Finsupp.lhom_ext' fun b₂ => LinearMap.ext_ring (h b₁ b₂))]
+
 private noncomputable def ha {F : Type} [Field F] (i : ℤ) : Hhat F :=
   Finsupp.single (HBasis.a i) 1
 
@@ -271,6 +305,19 @@ private lemma hs_s2 {F : Type} [Field F] (k : ℕ) :
   have h1 : 3 * (k + 1) ≠ 0 := by omega
   have h2 : (3 * (k + 1)) % 3 = 0 := by omega
   unfold hs; rw [if_neg h1, if_neg (not_not.mpr h2)]; simp
+
+private lemma hrep {F : Type} [Field F] (b : HBasis) : (∃ i, Finsupp.single b (1 : F) = ha i) ∨
+    ∃ r n, n ≠ 0 ∧ Finsupp.single b (1 : F) = hs r n := by
+  cases b with
+  | a i => exact Or.inl ⟨i, rfl⟩
+  | s0 j => exact Or.inr ⟨0, j + 1, by omega, (hs_s0 j).symm⟩
+  | s1 k => exact Or.inr ⟨1, 3 * (k + 1), by omega, (hs_s1 k).symm⟩
+  | s2 k => exact Or.inr ⟨2, 3 * (k + 1), by omega, (hs_s2 k).symm⟩
+
+private lemma span_top {F : Type} [Field F] (T : Submodule F (Hhat F)) (h : (∀ i, ha i ∈ T) ∧ ∀ r n, hs r n ∈ T) :
+    T = ⊤ := by
+  rw [eq_top_iff, ← Finsupp.basisSingleOne.span_eq, Submodule.span_le, Set.range_subset_iff]
+  intro b; rcases hrep (F := F) b with ⟨i, e⟩ | ⟨r, n, -, e⟩ <;> simp [e, h.1, h.2]
 
 private lemma starCoef_eq_zero {F : Type} [Field F] {i r : ℤ} (h : (i - r) % 3 = 0) :
     starCoef (F := F) i r = 0 := by
@@ -382,17 +429,8 @@ private lemma hmul_single {F : Type} [Field F] (b₁ b₂ : HBasis) :
     hmul (F := F) (Finsupp.single b₁ 1) (Finsupp.single b₂ 1) = hmulBasis b₁ b₂ := by
   simp [hmul, hmulBilin, hmulLin]
 
-private lemma hmul_comm {F : Type} [Field F] (x y : Hhat F) : hmul x y = hmul y x := by
-  induction x using Finsupp.induction_linear with
-  | zero => simp [hmul]
-  | add x₁ x₂ ih₁ ih₂ => simp only [hmul, map_add, LinearMap.add_apply] at ih₁ ih₂ ⊢; rw [ih₁, ih₂]
-  | single b₁ c₁ =>
-    induction y using Finsupp.induction_linear with
-    | zero => simp [hmul]
-    | add y₁ y₂ ih₁ ih₂ => simp only [hmul, map_add, LinearMap.add_apply] at ih₁ ih₂ ⊢; rw [ih₁, ih₂]
-    | single b₂ c₂ =>
-      simp only [hmul, hmulBilin, hmulLin, Finsupp.linearCombination_single, LinearMap.smul_apply]
-      rw [hmulBasis_comm, smul_comm]
+private lemma hmul_comm {F : Type} [Field F] (x y : Hhat F) : hmul x y = hmul y x :=
+  ext2 hmulBilin hmulBilin.flip (fun b₁ b₂ => by simp [hmulBilin, hmulLin, hmulBasis_comm b₁]) x y
 
 private noncomputable def HAlg {F : Type} [Field F] : CommAlgMul F (Hhat F) where
   mul := hmul
@@ -404,12 +442,9 @@ private lemma hmul_ha_ha {F : Type} [Field F] (i j : ℤ) :
     hmul (F := F) (ha i) (ha j) = (-2 : F) • (ha i + ha j) + hs i (Int.natAbs (i - j)) := by
   rw [ha, ha, hmul_single]; rfl
 
-private lemma hmul_ha_hs {F : Type} [Field F] (i r : ℤ) (n : ℕ) :
-    hmul (F := F) (ha i) (hs r n) = if n = 0 then 0 else hmulAS i r n := by
-  by_cases hn : n = 0
-  · subst hn; rw [hs_zero, if_pos rfl]; exact mul_zero_right HAlg _
-  · rw [if_neg hn]
-    unfold hs
+private lemma hmul_ha_hs {F : Type} [Field F] (i r : ℤ) {n : ℕ} (hn : n ≠ 0) :
+    hmul (F := F) (ha i) (hs r n) = hmulAS i r n := by
+  · unfold hs
     rw [if_neg hn]
     by_cases h3 : n % 3 ≠ 0
     · rw [if_pos h3, ha, hmul_single]
@@ -573,18 +608,10 @@ private lemma h_flip_aut {F : Type} [Field F] (φ : Hhat F ≃ₗ[F] Hhat F) (c 
   have hbasis : ∀ b₁ b₂ : HBasis,
       φ (hmul (Finsupp.single b₁ 1) (Finsupp.single b₂ 1)) =
       hmul (φ (Finsupp.single b₁ 1)) (φ (Finsupp.single b₂ 1)) := by
-    have hrep : ∀ b : HBasis,
-        (∃ i : ℤ, Finsupp.single b (1 : F) = ha i) ∨
-        (∃ (r : ℤ) (n : ℕ), n ≠ 0 ∧ Finsupp.single b (1 : F) = hs r n) := by
-      intro b; cases b with
-      | a i => exact Or.inl ⟨i, rfl⟩
-      | s0 j => exact Or.inr ⟨0, j + 1, by omega, (hs_s0 j).symm⟩
-      | s1 k => exact Or.inr ⟨1, 3 * (k + 1), by omega, (hs_s1 k).symm⟩
-      | s2 k => exact Or.inr ⟨2, 3 * (k + 1), by omega, (hs_s2 k).symm⟩
     have hAS : ∀ (i r : ℤ) (n : ℕ), n ≠ 0 →
         φ (hmul (ha i) (hs r n)) = hmul (φ (ha i)) (φ (hs r n)) := by
       intro i r n hn
-      rw [hmul_ha_hs, if_neg hn, hφa, hφs, hmul_ha_hs, if_neg hn]
+      rw [hmul_ha_hs _ _ hn, hφa, hφs, hmul_ha_hs _ _ hn]
       simp only [hmulAS, map_sub, map_add, map_smul, hφa, hφs]
       have h1 : c - (i - ↑n) = c - i + ↑n := by ring
       have h2 : c - (i + ↑n) = c - i - ↑n := by ring
@@ -603,8 +630,8 @@ private lemma h_flip_aut {F : Type} [Field F] (φ : Hhat F ≃ₗ[F] Hhat F) (c 
       rw [h1, h2, h3, h4, hst]
       module
     intro b₁ b₂
-    rcases hrep b₁ with ⟨i₁, hb₁⟩ | ⟨r₁, n₁, hn₁, hb₁⟩ <;>
-      rcases hrep b₂ with ⟨i₂, hb₂⟩ | ⟨r₂, n₂, hn₂, hb₂⟩
+    rcases hrep (F := F) b₁ with ⟨i₁, hb₁⟩ | ⟨r₁, n₁, hn₁, hb₁⟩ <;>
+      rcases hrep (F := F) b₂ with ⟨i₂, hb₂⟩ | ⟨r₂, n₂, hn₂, hb₂⟩
     · rw [hb₁, hb₂, hmul_ha_ha, hφa, hφa, hmul_ha_ha]
       simp only [map_add, map_smul, hφa, hφs]
       have hd : Int.natAbs ((c - i₁) - (c - i₂)) = Int.natAbs (i₁ - i₂) := by
@@ -654,19 +681,7 @@ private lemma h_flip_aut {F : Type} [Field F] (φ : Hhat F ≃ₗ[F] Hhat F) (c 
           have hu : (c - (3 - r₁ % 3 - r₂ % 3)) % 3 =
               (3 - (c - r₁) % 3 - (c - r₂) % 3) % 3 := by omega
           simp only [hs_mod3_eq hu]
-  intro x y
-  induction x using Finsupp.induction_linear with
-  | zero => rw [mul_zero_left, map_zero, mul_zero_left]
-  | add x₁ x₂ ih₁ ih₂ => rw [HAlg.mul_add_left, map_add, map_add, HAlg.mul_add_left, ih₁, ih₂]
-  | single b₁ c₁ =>
-    induction y using Finsupp.induction_linear with
-    | zero => rw [mul_zero_right, map_zero, mul_zero_right]
-    | add y₁ y₂ ih₁ ih₂ => rw [mul_add_right, map_add, map_add, mul_add_right, ih₁, ih₂]
-    | single b₂ c₂ =>
-      have h1 : Finsupp.single b₁ c₁ = c₁ • Finsupp.single b₁ (1 : F) := by rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      have h2 : Finsupp.single b₂ c₂ = c₂ • Finsupp.single b₂ (1 : F) := by rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      rw [h1, h2, HAlg.smul_mul_left, smul_mul_right, map_smul, map_smul, map_smul, map_smul, HAlg.smul_mul_left, smul_mul_right]
-      congr 2; exact hbasis b₁ b₂
+  exact ext2 (hmulBilin.compr₂ φ.toLinearMap) (hmulBilin.compl₁₂ φ.toLinearMap φ.toLinearMap) hbasis
 
 private lemma htau0_aut {F : Type} [Field F] : IsAlgAut (HAlg (F := F)) htau0 :=
   h_flip_aut htau0 0 (fun i => by simpa using htau0_ha i) (fun r n => by simpa using htau0_hs r n)
@@ -675,82 +690,9 @@ private lemma hf_aut {F : Type} [Field F] : IsAlgAut (HAlg (F := F)) hf :=
   h_flip_aut hf 1 hf_ha hf_hs
 
 private lemma Hhat_two_generated {F : Type} [Field F] :
-    IsTwoGenerated (HAlg (F := F)) (ha 0) (ha 1) := by
-  intro S hS h0 h1
-  have hs01 : hs (F := F) 0 1 ∈ S := by
-    have hm := hS _ h0 _ h1
-    rw [show HAlg.mul (ha (F := F) 0) (ha 1) = (-2 : F) • (ha 0 + ha 1) + hs 0 1 by
-      change hmul (ha 0) (ha 1) = _; simpa using hmul_ha_ha (F := F) 0 1] at hm
-    have hsub := S.add_mem hm (S.smul_mem (2 : F) (S.add_mem h0 h1))
-    convert hsub using 1; module
-  have hstep : ∀ i : ℤ, ha (F := F) i ∈ S → ha (i - 1) ∈ S → ha (i + 1) ∈ S := by
-    intro i hi him1
-    have hm := hS _ hi _ hs01
-    have hmul_eq : HAlg.mul (ha (F := F) i) (hs 0 1) = (-2 : F) • ha i + ha (i - 1) + ha (i + 1) - hs 0 1 := by
-      change hmul (ha i) (hs 0 1) = _
-      rw [hmul_ha_hs, if_neg (by decide)]
-      simp [hmulAS, hs_not_div3 _ (by decide : 1 % 3 ≠ 0)]
-    rw [hmul_eq] at hm
-    have hcomb := S.add_mem (S.sub_mem (S.add_mem hm (S.smul_mem (2 : F) hi)) him1) hs01
-    convert hcomb using 1; module
-  have hstep_back : ∀ i : ℤ, ha (F := F) i ∈ S → ha (i + 1) ∈ S → ha (i - 1) ∈ S := by
-    intro i hi hip1
-    have hm := hS _ hi _ hs01
-    have hmul_eq : HAlg.mul (ha (F := F) i) (hs 0 1) = (-2 : F) • ha i + ha (i - 1) + ha (i + 1) - hs 0 1 := by
-      change hmul (ha i) (hs 0 1) = _
-      rw [hmul_ha_hs, if_neg (by decide)]
-      simp [hmulAS, hs_not_div3 _ (by decide : 1 % 3 ≠ 0)]
-    rw [hmul_eq] at hm
-    have hcomb := S.add_mem (S.sub_mem (S.add_mem hm (S.smul_mem (2 : F) hi)) hip1) hs01
-    convert hcomb using 1; module
-  have hm1 : ha (F := F) (-1) ∈ S := by simpa using hstep_back 0 h0 h1
-  have hpos_pair : ∀ n : ℕ, ha (F := F) (n : ℤ) ∈ S ∧ ha (F := F) ((n : ℤ) + 1) ∈ S := by
-    intro n; induction n with
-    | zero => exact ⟨h0, by simpa using h1⟩
-    | succ k ih =>
-      refine ⟨ih.2, ?_⟩
-      have := hstep ((k : ℤ) + 1) ih.2 (by simpa using ih.1)
-      convert this using 2; omega
-  have hneg_pair : ∀ n : ℕ, ha (F := F) (-(n : ℤ)) ∈ S ∧ ha (F := F) (-(n : ℤ) - 1) ∈ S := by
-    intro n; induction n with
-    | zero => exact ⟨by simpa using h0, by simpa using hm1⟩
-    | succ k ih =>
-      refine ⟨by convert ih.2 using 2; omega, ?_⟩
-      have := hstep_back (-(k : ℤ) - 1) ih.2 (by convert ih.1 using 2; omega)
-      convert this using 2; omega
-  have hall_a : ∀ i : ℤ, ha (F := F) i ∈ S := by
-    intro i
-    rcases Int.eq_nat_or_neg i with ⟨n, rfl | rfl⟩
-    · exact (hpos_pair n).1
-    · exact (hneg_pair n).1
-  have hall_s : ∀ (r : ℤ) (n : ℕ), hs (F := F) r n ∈ S := by
-    intro r n
-    by_cases hn : n = 0
-    · subst hn; rw [hs_zero]; exact S.zero_mem
-    · have hm := hS _ (hall_a r) _ (hall_a (r + n))
-      have heq : HAlg.mul (ha (F := F) r) (ha (r + n)) = (-2 : F) • (ha r + ha (r + n)) + hs r n := by
-        change hmul (ha r) (ha (r + n)) = _
-        rw [hmul_ha_ha]
-        have hd : Int.natAbs (r - (r + ↑n)) = n := by
-          rw [show r - (r + ↑n) = -(↑n : ℤ) by ring, Int.natAbs_neg, Int.natAbs_natCast]
-        rw [hd]
-      rw [heq] at hm
-      have hcomb := S.add_mem hm (S.smul_mem (2 : F) (S.add_mem (hall_a r) (hall_a (r + n))))
-      convert hcomb using 1; module
-  have hall : ∀ x : Hhat F, x ∈ S := by
-    intro x
-    induction x using Finsupp.induction_linear with
-  | zero => exact S.zero_mem
-  | add x₁ x₂ ih₁ ih₂ => exact S.add_mem ih₁ ih₂
-  | single b c =>
-    have h1 : Finsupp.single b c = c • Finsupp.single b (1 : F) := by rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [h1]; apply S.smul_mem
-    cases b with
-    | a i => exact hall_a i
-    | s0 j => rw [← hs_s0 j]; exact hall_s 0 (j + 1)
-    | s1 k => rw [← hs_s1 k]; exact hall_s 1 (3 * (k + 1))
-    | s2 k => rw [← hs_s2 k]; exact hall_s 2 (3 * (k + 1))
-  rw [eq_top_iff]; intro x _; exact hall x
+    IsTwoGenerated (HAlg (F := F)) (ha 0) (ha 1) := fun S hS h0 h1 =>
+  span_top S (gen_lem HAlg ha hs S (fun r _ hn => hs_not_div3 r hn) hmul_ha_ha
+    (fun i r _ hn => hmul_ha_hs i r hn) (fun _ hi _ hy => hS _ hi _ hy) h0 h1)
 
 -- Eigenvectors of ad_{ha 0} in Ĥ
 private noncomputable def hC {F : Type} [Field F] (n : ℕ) : Hhat F :=
@@ -791,6 +733,46 @@ private lemma hlam0_hs {F : Type} [Field F] (r : ℤ) (n : ℕ) : hlam0 (F := F)
   · simp [hlam0]
   · split <;> simp [hlam0]
 
+private lemma hlam0_hmul {F : Type} [Field F] (h5 : CharP F 5) (x y : Hhat F) :
+    hlam0 (HAlg.mul x y) = hlam0 x * hlam0 y := by
+  have h0F := char5_zero h5
+  have hbasis : ∀ b₁ b₂ : HBasis,
+      hlam0 (HAlg.mul (Finsupp.single b₁ (1 : F)) (Finsupp.single b₂ 1)) =
+      hlam0 (Finsupp.single b₁ (1 : F)) * hlam0 (Finsupp.single b₂ 1) := by
+    intro b₁ b₂
+    rcases hrep (F := F) b₁ with ⟨i₁, hb₁⟩ | ⟨r₁, n₁, hn₁, hb₁⟩ <;>
+      rcases hrep (F := F) b₂ with ⟨i₂, hb₂⟩ | ⟨r₂, n₂, hn₂, hb₂⟩
+    · rw [hb₁, hb₂]
+      change hlam0 (hmul (ha i₁) (ha i₂)) = _
+      rw [hmul_ha_ha]
+      simp only [map_add, map_smul, hlam0_ha, hlam0_hs, smul_eq_mul, add_zero]
+      linear_combination -h0F
+    · rw [hb₁, hb₂]
+      change hlam0 (hmul (ha i₁) (hs r₂ n₂)) = _
+      rw [hmul_ha_hs _ _ hn₂]
+      simp only [hmulAS, map_sub, map_add, map_smul, hlam0_ha, hlam0_hs, smul_eq_mul, mul_zero,
+        sub_zero, mul_one]; ring
+    · rw [hb₁, hb₂, HAlg.mul_comm]
+      change hlam0 (hmul (ha i₂) (hs r₁ n₁)) = _
+      rw [hmul_ha_hs _ _ hn₁]
+      simp only [hmulAS, map_sub, map_add, map_smul, hlam0_ha, hlam0_hs, smul_eq_mul, mul_zero,
+        sub_zero, mul_one]; ring
+    · rw [hb₁, hb₂]
+      change hlam0 (hmul (hs r₁ n₁) (hs r₂ n₂)) = _
+      rw [hmul_hs_hs r₁ n₁ r₂ n₂ hn₁ hn₂, hlam0_hs, hlam0_hs, mul_zero]
+      dsimp only [hmulSS]
+      split_ifs <;> simp [hlam0_hs]
+  exact ext2 (hmulBilin.compr₂ (hlam0 (F := F))) ((LinearMap.mul F F).compl₁₂ hlam0 hlam0) hbasis x y
+
+private lemma hlam0_eig {F : Type} [Field F] (h5 : CharP F 5) {μ : F} (hμ : μ = 0 ∨ μ = 2 ∨ μ = (2 : F)⁻¹)
+    {v : Hhat F} (hv : v ∈ eigSet HAlg (ha 0) μ) : hlam0 v = 0 := by
+  have := congrArg hlam0 hv
+  rw [hlam0_hmul h5, hlam0_ha, one_mul, map_smul, smul_eq_mul] at this
+  rcases hμ with rfl | rfl | rfl
+  · simpa using this
+  · linear_combination -this
+  · rw [char5_two_inv h5] at this; linear_combination 2 * this - hlam0 v * char5_zero h5
+
 private lemma ha0_idem {F : Type} [Field F] (h5 : CharP F 5) : HAlg.mul (ha (F := F) 0) (ha 0) = ha 0 := by
   change hmul (ha 0) (ha 0) = ha 0
   rw [hmul_ha_ha, sub_self, Int.natAbs_zero, hs_zero, add_zero]
@@ -814,7 +796,7 @@ private lemma ha0_mul_hU {F : Type} [Field F] (h5 : CharP F 5) (n : ℕ) :
       Int.natAbs_natCast, Int.natAbs_neg]
     have hmul_s : HAlg.mul (ha (F := F) 0) (hs 0 n) = (-2 : F) • ha 0 + ha (-↑n) + ha ↑n - hs 0 n := by
       change hmul (ha 0) (hs 0 n) = _
-      rw [hmul_ha_hs, if_neg hn]; simp [hmulAS, starCoef]
+      rw [hmul_ha_hs _ _ hn]; simp [hmulAS, starCoef]
     rw [hmul_s]
     have h5s : ∀ x : Hhat F, (5 : F) • x = 0 := char5_smul_five h5
     have h0 := char5_zero h5
@@ -834,7 +816,7 @@ private lemma ha0_mul_hV {F : Type} [Field F] (h5 : CharP F 5) (n : ℕ) :
       Int.natAbs_natCast, Int.natAbs_neg]
     have hmul_s : HAlg.mul (ha (F := F) 0) (hs 0 n) = (-2 : F) • ha 0 + ha (-↑n) + ha ↑n - hs 0 n := by
       change hmul (ha 0) (hs 0 n) = _
-      rw [hmul_ha_hs, if_neg hn]; simp [hmulAS, starCoef]
+      rw [hmul_ha_hs _ _ hn]; simp [hmulAS, starCoef]
     rw [hmul_s]
     have h5s : ∀ x : Hhat F, (5 : F) • x = 0 := char5_smul_five h5
     have hdiff : ((-2 : F) • ha (F := F) 0 + ((-2 : F) • (ha 0 + ha ↑n) + hs 0 n) +
@@ -860,7 +842,7 @@ private lemma ha0_mul_hD {F : Type} [Field F] (_h5 : CharP F 5) (n : ℕ) :
   · subst hn; rw [hD_zero]; exact mul_zero_right HAlg _
   · simp only [hD, mul_add_right, smul_mul_right]
     change (-2 : F) • hmul (ha 0) (hs 0 n) + hmul (ha 0) (hs 1 n) + hmul (ha 0) (hs 2 n) = 0
-    rw [hmul_ha_hs, hmul_ha_hs, hmul_ha_hs, if_neg hn, if_neg hn, if_neg hn]
+    simp only [hmul_ha_hs _ _ hn]
     simp only [hmulAS]
     rw [starCoef_eq_zero (by omega), starCoef_eq_one (by omega), starCoef_eq_neg_one (by omega)]
     rw [hs_mod3_eq (by omega : (1 - 1 : ℤ) % 3 = (0 : ℤ) % 3),
@@ -877,7 +859,7 @@ private lemma ha0_mul_hWbar {F : Type} [Field F] (h5 : CharP F 5) (n : ℕ) :
   · subst hn; simp [hWbar, hs_zero, mul_zero_right]
   · simp only [hWbar, mul_sub_right]
     change hmul (ha 0) (hs 1 n) - hmul (ha 0) (hs 2 n) = _
-    rw [hmul_ha_hs, hmul_ha_hs, if_neg hn, if_neg hn]
+    simp only [hmul_ha_hs _ _ hn]
     simp only [hmulAS]
     rw [starCoef_eq_one (by omega), starCoef_eq_neg_one (by omega)]
     rw [hs_mod3_eq (by omega : (1 - 1 : ℤ) % 3 = (0 : ℤ) % 3),
@@ -1090,7 +1072,7 @@ private lemma hmul_hC_hs0 {F : Type} [Field F] (h5 : CharP F 5) {i j : ℕ} (hi 
   change HAlg.mul ((-2 : F) • ha 0 + ha ↑i + ha (-↑i)) (hs 0 j) = _
   simp only [HAlg.mul_add_left, HAlg.smul_mul_left]
   change (-2 : F) • hmul (ha 0) (hs 0 j) + hmul (ha ↑i) (hs 0 j) + hmul (ha (-↑i)) (hs 0 j) = _
-  rw [hmul_ha_hs, hmul_ha_hs, hmul_ha_hs, if_neg hj, if_neg hj, if_neg hj]
+  simp only [hmul_ha_hs _ _ hj]
   simp only [hmulAS]
   have hst0 : starCoef (F := F) 0 0 = 0 := by simp [starCoef]
   have hst_sum : starCoef (F := F) ↑i 0 + starCoef (-↑i) 0 = 0 := by
@@ -1146,7 +1128,7 @@ private lemma hmul_hC_hD {F : Type} [Field F] (h5 : CharP F 5) {i j : ℕ} (hi :
     change (-2 : F) • ((-2 : F) • hmul (ha 0) (hs 0 j) + hmul (ha 0) (hs 1 j) + hmul (ha 0) (hs 2 j)) +
         ((-2 : F) • hmul (ha ↑i) (hs 0 j) + hmul (ha ↑i) (hs 1 j) + hmul (ha ↑i) (hs 2 j)) +
         ((-2 : F) • hmul (ha (-↑i)) (hs 0 j) + hmul (ha (-↑i)) (hs 1 j) + hmul (ha (-↑i)) (hs 2 j)) = _
-    simp only [hmul_ha_hs, if_neg hj, hmulAS]
+    simp only [hmul_ha_hs _ _ hj, hmulAS]
     rw [hs_mod3_eq (by omega : (0 - 1 : ℤ) % 3 = (2 : ℤ) % 3),
         hs_mod3_eq (by omega : (0 + 1 : ℤ) % 3 = (1 : ℤ) % 3),
         hs_mod3_eq (by omega : (1 - 1 : ℤ) % 3 = (0 : ℤ) % 3),
@@ -1678,34 +1660,8 @@ private lemma Hhat_axis_a0 {F : Type} [Field F] (h5 : CharP F 5) :
   have heigs := eig_eq_HSub (F := F) h5
   have ha0ne : ha (F := F) 0 ≠ 0 := by
     intro h; have := congrArg (fun f : Hhat F => f (HBasis.a 0)) h; simp [ha] at this
-  have hlam0_H0 : ∀ x ∈ H0Sub F, hlam0 x = 0 := by
-    intro x hx
-    refine Submodule.span_induction (p := fun v _ => hlam0 v = 0) ?_ (map_zero _)
-      (fun _ _ _ _ h1 h2 => by rw [map_add, h1, h2, add_zero]) (fun c _ _ h => by rw [map_smul, h, smul_zero]) hx
-    rintro v (⟨n, rfl⟩ | ⟨n, rfl⟩)
-    · by_cases hn : n = 0
-      · subst hn; rw [hU_zero, map_zero]
-      · simp only [hU, hC, if_neg hn, map_add, map_smul, hlam0_ha, hlam0_hs, smul_eq_mul, mul_zero, add_zero]; ring
-    · simp only [hD, map_add, map_smul, hlam0_hs, smul_eq_mul, mul_zero, add_zero]
-  have hlam0_H2 : ∀ x ∈ H2Sub F, hlam0 x = 0 := by
-    intro x hx
-    refine Submodule.span_induction (p := fun v _ => hlam0 v = 0) ?_ (map_zero _)
-      (fun _ _ _ _ h1 h2 => by rw [map_add, h1, h2, add_zero]) (fun c _ _ h => by rw [map_smul, h, smul_zero]) hx
-    rintro v ⟨n, rfl⟩
-    by_cases hn : n = 0
-    · subst hn; rw [hV_zero, map_zero]
-    · simp only [hV, hC, if_neg hn, map_sub, map_add, map_smul, hlam0_ha, hlam0_hs, smul_eq_mul, sub_zero]; ring
-  have hlam0_Hm2 : ∀ x ∈ Hm2Sub F, hlam0 x = 0 := by
-    intro x hx
-    refine Submodule.span_induction (p := fun v _ => hlam0 v = 0) ?_ (map_zero _)
-      (fun _ _ _ _ h1 h2 => by rw [map_add, h1, h2, add_zero]) (fun c _ _ h => by rw [map_smul, h, smul_zero]) hx
-    rintro v (⟨n, rfl⟩ | ⟨n, rfl⟩)
-    · simp [hW, hlam0_ha]
-    · simp [hWbar, hlam0_hs]
-  refine ⟨ha0ne, ha0_idem h5, ⟨hlam0, hlam0_ha 0,
-      fun v hv => hlam0_H0 v ((heigs.1 v).mp hv),
-      fun v hv => hlam0_H2 v ((heigs.2.1 v).mp hv),
-      fun v hv => hlam0_Hm2 v ((heigs.2.2 v).mp hv), ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨ha0ne, ha0_idem h5, ⟨hlam0, hlam0_ha 0, fun v => hlam0_eig h5 (by simp), fun v => hlam0_eig h5 (by simp),
+      fun v => hlam0_eig h5 (by simp), ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
   · intro x
     rcases Hhat_decomp_sub h5 x with ⟨v₀, hv₀, v₂, hv₂, vh, hvh, heq⟩
     exact ⟨v₀, H0Sub_le_eig h5 hv₀, v₂, H2Sub_le_eig h5 hv₂, vh, Hm2Sub_le_eig h5 hvh, heq⟩
@@ -1846,7 +1802,7 @@ private lemma Hhat_satisfies_relations {F : Type} [Field F] :
     fun _ _ n h => hs_mod3_eq h n, fun i j => hmul_ha_ha i j, ?_, ?_, ?_, ?_⟩
   · intro i r n hn
     change hmul (ha i) (hs r n) = _
-    rw [hmul_ha_hs, if_neg hn]; dsimp only [hmulAS]
+    rw [hmul_ha_hs _ _ hn]; dsimp only [hmulAS]
   · intro r t i j hi hj hor
     change hmul (hs r i) (hs t j) = _
     rw [hmul_hs_hs r i t j hi hj]; simp [hmulSS, hor]
@@ -1864,22 +1820,8 @@ private lemma Hhat_satisfies_relations {F : Type} [Field F] :
 private lemma Hhat_hasLambda12One {F : Type} [Field F] (h5 : CharP F 5) :
     HasLambda12One (HAlg (F := F)) (ha 0) (ha 1) := by
   have heigs := eig_eq_HSub (F := F) h5
-  have hax0 := Hhat_axis_a0 (F := F) h5
-  rcases hax0 with ⟨_, _, ⟨lam, hlam_a, hlam0_0, hlam0_2, hlam0_h, hdec⟩, _⟩
-  have hlam_eq : ∀ x : Hhat F, hlam0 x = lam x := by
-    intro x
-    rcases Hhat_decomp_sub h5 x with ⟨v₀, hv₀, v₂, hv₂, vh, hvh, hx⟩
-    have h1 : hlam0 x = hlam0 x := rfl
-    have hx' : lam x = hlam0 x := by
-      conv_lhs => rw [hx]
-      simp only [map_add, map_smul, hlam_a, hlam0_0 _ (H0Sub_le_eig h5 hv₀),
-        hlam0_2 _ (H2Sub_le_eig h5 hv₂), hlam0_h _ (Hm2Sub_le_eig h5 hvh),
-        smul_eq_mul, mul_one, add_zero]
-    exact hx'.symm
   refine ⟨hlam0, htau0, hf, hlam0_ha 0,
-    fun v hv => by rw [hlam_eq]; exact hlam0_0 v hv,
-    fun v hv => by rw [hlam_eq]; exact hlam0_2 v hv,
-    fun v hv => by rw [hlam_eq]; exact hlam0_h v hv,
+    fun v => hlam0_eig h5 (by simp), fun v => hlam0_eig h5 (by simp), fun v => hlam0_eig h5 (by simp),
     by simp [htau0_ha],
     fun v hv => htau0_on_H0 ((heigs.1 v).mp hv),
     fun v hv => htau0_on_H2 ((heigs.2.1 v).mp hv),
@@ -1890,82 +1832,14 @@ private lemma Hhat_hasLambda12One {F : Type} [Field F] (h5 : CharP F 5) :
 /-! ## Part 3: Counterexample `Ĥ⁺ = Ĥ × F` disproving Theorem 1 of arXiv:2101.09506 -/
 
 private lemma hlam0_htau0 {F : Type} [Field F] (x : Hhat F) : hlam0 (htau0 x) = hlam0 x := by
-  induction x using Finsupp.induction_linear with
-  | zero => simp
-  | add x₁ x₂ ih₁ ih₂ => simp [ih₁, ih₂]
-  | single b c =>
-    have h1 : Finsupp.single b c = c • Finsupp.single b (1 : F) := by rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [h1, map_smul, map_smul, map_smul]
-    congr 1
-    cases b with
-    | a i => simpa [ha] using (by rw [htau0_ha, hlam0_ha, hlam0_ha] : hlam0 (htau0 (ha (F := F) i)) = hlam0 (ha i))
-    | s0 j => rw [← hs_s0 j, htau0_hs, hlam0_hs, hlam0_hs]
-    | s1 k => rw [← hs_s1 k, htau0_hs, hlam0_hs, hlam0_hs]
-    | s2 k => rw [← hs_s2 k, htau0_hs, hlam0_hs, hlam0_hs]
+  have : hlam0 ∘ₗ htau0.toLinearMap = hlam0 (F := F) :=
+    Finsupp.lhom_ext' fun b => LinearMap.ext_ring (by cases b <;> simp [hlam0, htau0, tau0B])
+  exact congr($this x)
 
 private lemma hlam0_hf {F : Type} [Field F] (x : Hhat F) : hlam0 (hf x) = hlam0 x := by
-  induction x using Finsupp.induction_linear with
-  | zero => simp
-  | add x₁ x₂ ih₁ ih₂ => simp [ih₁, ih₂]
-  | single b c =>
-    have h1 : Finsupp.single b c = c • Finsupp.single b (1 : F) := by rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [h1, map_smul, map_smul, map_smul]
-    congr 1
-    cases b with
-    | a i => simpa [ha] using (by rw [hf_ha, hlam0_ha, hlam0_ha] : hlam0 (hf (ha (F := F) i)) = hlam0 (ha i))
-    | s0 j => rw [← hs_s0 j, hf_hs, hlam0_hs, hlam0_hs]
-    | s1 k => rw [← hs_s1 k, hf_hs, hlam0_hs, hlam0_hs]
-    | s2 k => rw [← hs_s2 k, hf_hs, hlam0_hs, hlam0_hs]
-
-private lemma hlam0_hmul {F : Type} [Field F] (h5 : CharP F 5) (x y : Hhat F) :
-    hlam0 (HAlg.mul x y) = hlam0 x * hlam0 y := by
-  have h0F := char5_zero h5
-  have hrep : ∀ b : HBasis,
-      (∃ i : ℤ, Finsupp.single b (1 : F) = ha i) ∨
-      (∃ (r : ℤ) (n : ℕ), n ≠ 0 ∧ Finsupp.single b (1 : F) = hs r n) := by
-    intro b; cases b with
-    | a i => exact Or.inl ⟨i, rfl⟩
-    | s0 j => exact Or.inr ⟨0, j + 1, by omega, (hs_s0 j).symm⟩
-    | s1 k => exact Or.inr ⟨1, 3 * (k + 1), by omega, (hs_s1 k).symm⟩
-    | s2 k => exact Or.inr ⟨2, 3 * (k + 1), by omega, (hs_s2 k).symm⟩
-  have hbasis : ∀ b₁ b₂ : HBasis,
-      hlam0 (HAlg.mul (Finsupp.single b₁ (1 : F)) (Finsupp.single b₂ 1)) =
-      hlam0 (Finsupp.single b₁ (1 : F)) * hlam0 (Finsupp.single b₂ 1) := by
-    intro b₁ b₂
-    rcases hrep b₁ with ⟨i₁, hb₁⟩ | ⟨r₁, n₁, hn₁, hb₁⟩ <;>
-      rcases hrep b₂ with ⟨i₂, hb₂⟩ | ⟨r₂, n₂, hn₂, hb₂⟩
-    · rw [hb₁, hb₂]
-      change hlam0 (hmul (ha i₁) (ha i₂)) = _
-      rw [hmul_ha_ha]
-      simp only [map_add, map_smul, hlam0_ha, hlam0_hs, smul_eq_mul, add_zero]
-      linear_combination -h0F
-    · rw [hb₁, hb₂]
-      change hlam0 (hmul (ha i₁) (hs r₂ n₂)) = _
-      rw [hmul_ha_hs, if_neg hn₂]
-      simp only [hmulAS, map_sub, map_add, map_smul, hlam0_ha, hlam0_hs, smul_eq_mul, mul_zero,
-        sub_zero, mul_one]; ring
-    · rw [hb₁, hb₂, HAlg.mul_comm]
-      change hlam0 (hmul (ha i₂) (hs r₁ n₁)) = _
-      rw [hmul_ha_hs, if_neg hn₁]
-      simp only [hmulAS, map_sub, map_add, map_smul, hlam0_ha, hlam0_hs, smul_eq_mul, mul_zero,
-        sub_zero, mul_one]; ring
-    · rw [hb₁, hb₂]
-      change hlam0 (hmul (hs r₁ n₁) (hs r₂ n₂)) = _
-      rw [hmul_hs_hs r₁ n₁ r₂ n₂ hn₁ hn₂, hlam0_hs, hlam0_hs, mul_zero]
-      dsimp only [hmulSS]
-      split_ifs <;> simp [hlam0_hs]
-  induction x using Finsupp.induction_linear with
-  | zero => rw [mul_zero_left, map_zero, zero_mul]
-  | add x₁ x₂ ih₁ ih₂ => rw [HAlg.mul_add_left, map_add, map_add, add_mul, ih₁, ih₂]
-  | single b₁ c₁ =>
-    induction y using Finsupp.induction_linear with
-    | zero => rw [mul_zero_right, map_zero, mul_zero]
-    | add y₁ y₂ ih₁ ih₂ => rw [mul_add_right, map_add, map_add, mul_add, ih₁, ih₂]
-    | single b₂ c₂ =>
-      have h1 : Finsupp.single b₁ c₁ = c₁ • Finsupp.single b₁ (1 : F) := by rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      have h2 : Finsupp.single b₂ c₂ = c₂ • Finsupp.single b₂ (1 : F) := by rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      rw [h1, h2, HAlg.smul_mul_left, smul_mul_right, map_smul, map_smul, map_smul, map_smul, hbasis b₁ b₂]
-      simp only [smul_eq_mul]; ring
+  have : hlam0 ∘ₗ hf.toLinearMap = hlam0 (F := F) :=
+    Finsupp.lhom_ext' fun b => LinearMap.ext_ring (by cases b <;> simp [hlam0, hf, fB]; split_ifs <;> rfl)
+  exact congr($this x)
 
 private def idx36 : HBasis → Option (Fin 3 × Bool)
   | HBasis.s0 2 => some (0, false)
@@ -2116,18 +1990,8 @@ private lemma omega_single {F : Type} [Field F] (b₁ b₂ : HBasis) :
     omega (F := F) (Finsupp.single b₁ 1) (Finsupp.single b₂ 1) = omegaBasis b₁ b₂ := by
   simp [omega, omegaBilin, omegaLin]
 
-private lemma omega_comm {F : Type} [Field F] (x y : Hhat F) : omega x y = omega y x := by
-  induction x using Finsupp.induction_linear with
-  | zero => simp [omega]
-  | add x₁ x₂ ih₁ ih₂ => simp only [omega, map_add, LinearMap.add_apply] at ih₁ ih₂ ⊢; rw [ih₁, ih₂]
-  | single b₁ c₁ =>
-    induction y using Finsupp.induction_linear with
-    | zero => simp [omega]
-    | add y₁ y₂ ih₁ ih₂ => simp only [omega, map_add, LinearMap.add_apply] at ih₁ ih₂ ⊢; rw [ih₁, ih₂]
-    | single b₂ c₂ =>
-      simp only [omega, omegaBilin, omegaLin, Finsupp.linearCombination_single, LinearMap.smul_apply,
-        smul_eq_mul]
-      rw [omegaBasis_comm]; ring
+private lemma omega_comm {F : Type} [Field F] (x y : Hhat F) : omega x y = omega y x :=
+  ext2 omegaBilin omegaBilin.flip (fun b₁ b₂ => by simp [omegaBilin, omegaLin, omegaBasis_comm b₁]) x y
 
 private lemma omega_ha_left {F : Type} [Field F] (i : ℤ) (y : Hhat F) :
     omega (F := F) (ha i) y = 0 := by
@@ -2142,48 +2006,14 @@ private lemma omega_ha_left {F : Type} [Field F] (i : ℤ) (y : Hhat F) :
     simp [omegaBasis, idx36]
 
 private lemma omega_htau0 {F : Type} [Field F] (x y : Hhat F) :
-    omega (htau0 x) (htau0 y) = -omega x y := by
-  induction x using Finsupp.induction_linear with
-  | zero => simp [omega]
-  | add x₁ x₂ ih₁ ih₂ =>
-    simp only [omega, map_add, LinearMap.add_apply] at ih₁ ih₂ ⊢; rw [ih₁, ih₂]; ring
-  | single b₁ c₁ =>
-    induction y using Finsupp.induction_linear with
-    | zero => simp [omega]
-    | add y₁ y₂ ih₁ ih₂ =>
-      simp only [omega, map_add] at ih₁ ih₂ ⊢; rw [ih₁, ih₂]; ring
-    | single b₂ c₂ =>
-      have h1 : Finsupp.single b₁ c₁ = c₁ • Finsupp.single b₁ (1 : F) := by rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      have h2 : Finsupp.single b₂ c₂ = c₂ • Finsupp.single b₂ (1 : F) := by rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      rw [h1, h2]
-      have ht1 : htau0 (Finsupp.single b₁ (1 : F)) = Finsupp.single (tau0B b₁) 1 := by simp [htau0]
-      have ht2 : htau0 (Finsupp.single b₂ (1 : F)) = Finsupp.single (tau0B b₂) 1 := by simp [htau0]
-      simp only [map_smul, ht1, ht2, omega, LinearMap.smul_apply, smul_eq_mul]
-      change c₂ * (c₁ * omega (Finsupp.single (tau0B b₁) 1) (Finsupp.single (tau0B b₂) 1)) =
-        -(c₂ * (c₁ * omega (Finsupp.single b₁ 1) (Finsupp.single b₂ 1)))
-      rw [omega_single, omega_single, omegaBasis_tau0B]; ring
+    omega (htau0 x) (htau0 y) = -omega x y :=
+  ext2 (omegaBilin.compl₁₂ htau0.toLinearMap htau0.toLinearMap) (-omegaBilin)
+    (fun b₁ b₂ => by simp [htau0, omegaBilin, omegaLin, omegaBasis_tau0B]) x y
 
 private lemma omega_hf {F : Type} [Field F] (x y : Hhat F) :
-    omega (hf x) (hf y) = -omega x y := by
-  induction x using Finsupp.induction_linear with
-  | zero => simp [omega]
-  | add x₁ x₂ ih₁ ih₂ =>
-    simp only [omega, map_add, LinearMap.add_apply] at ih₁ ih₂ ⊢; rw [ih₁, ih₂]; ring
-  | single b₁ c₁ =>
-    induction y using Finsupp.induction_linear with
-    | zero => simp [omega]
-    | add y₁ y₂ ih₁ ih₂ =>
-      simp only [omega, map_add] at ih₁ ih₂ ⊢; rw [ih₁, ih₂]; ring
-    | single b₂ c₂ =>
-      have h1 : Finsupp.single b₁ c₁ = c₁ • Finsupp.single b₁ (1 : F) := by rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      have h2 : Finsupp.single b₂ c₂ = c₂ • Finsupp.single b₂ (1 : F) := by rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      rw [h1, h2]
-      have ht1 : hf (Finsupp.single b₁ (1 : F)) = Finsupp.single (fB b₁) 1 := by simp [hf]
-      have ht2 : hf (Finsupp.single b₂ (1 : F)) = Finsupp.single (fB b₂) 1 := by simp [hf]
-      simp only [map_smul, ht1, ht2, omega, LinearMap.smul_apply, smul_eq_mul]
-      change c₂ * (c₁ * omega (Finsupp.single (fB b₁) 1) (Finsupp.single (fB b₂) 1)) =
-        -(c₂ * (c₁ * omega (Finsupp.single b₁ 1) (Finsupp.single b₂ 1)))
-      rw [omega_single, omega_single, omegaBasis_fB]; ring
+    omega (hf x) (hf y) = -omega x y :=
+  ext2 (omegaBilin.compl₁₂ hf.toLinearMap hf.toLinearMap) (-omegaBilin)
+    (fun b₁ b₂ => by simp [hf, omegaBilin, omegaLin, omegaBasis_fB]) x y
 
 private abbrev HPlus (F : Type) [Field F] := Hhat F × F
 
@@ -2241,7 +2071,7 @@ private lemma HPlus_axis_a0 {F : Type} [Field F] (h5 : CharP F 5) :
   have h2ne := char5_two_ne_zero h5
   have h4ne := char5_four_ne_zero h5
   have heigs := eig_eq_HSub (F := F) h5
-  rcases Hhat_axis_a0 (F := F) h5 with ⟨ha0ne, ha0idem, ⟨lam, hlam_a, hlam_0, hlam_2, hlam_h, hdec⟩,
+  rcases Hhat_axis_a0 (F := F) h5 with ⟨ha0ne, ha0idem, -,
     h00, h02, h22, h02h, hhh⟩
   have heig0 : ∀ p : HPlus F, p ∈ eigSet HPlusAlg (ha 0, 0) 0 ↔ p.1 ∈ eigSet HAlg (ha 0) 0 ∧ p.2 = 0 := by
     intro p; constructor
@@ -2290,24 +2120,15 @@ private lemma HPlus_axis_a0 {F : Type} [Field F] (h5 : CharP F 5) :
       rw [hneg] at h'; exact h'
     have h2 : (2 : F) * omega x y = 0 := by linear_combination h1
     exact (mul_eq_zero.mp h2).resolve_left h2ne
-  have hlam0_eq_lam : ∀ x : Hhat F, hlam0 x = lam x := by
-    intro x
-    rcases Hhat_decomp_sub h5 x with ⟨v₀, hv₀, v₂, hv₂, vh, hvh, hx⟩
-    have hx' : lam x = hlam0 x := by
-      conv_lhs => rw [hx]
-      simp only [map_add, map_smul, hlam_a, hlam_0 _ (H0Sub_le_eig h5 hv₀),
-        hlam_2 _ (H2Sub_le_eig h5 hv₂), hlam_h _ (Hm2Sub_le_eig h5 hvh),
-        smul_eq_mul, mul_one, add_zero]
-    exact hx'.symm
   refine ⟨fun h => ha0ne (congrArg Prod.fst h), by rw [HPlus_mul_a0, ha0idem]; simp,
-    ⟨lam.comp (LinearMap.fst F (Hhat F) F), by simp [hlam_a],
-      fun p hp => by simp [hlam_0 _ ((heig0 p).mp hp).1],
-      fun p hp => by simp [hlam_2 _ ((heig2 p).mp hp).1],
-      fun p hp => by simp [hlam_h _ ((heigh p).mp hp)], ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
+    ⟨hlam0.comp (LinearMap.fst F (Hhat F) F), by simp [hlam0_ha],
+      fun p hp => hlam0_eig h5 (by simp) ((heig0 p).mp hp).1,
+      fun p hp => hlam0_eig h5 (by simp) ((heig2 p).mp hp).1,
+      fun p hp => hlam0_eig h5 (by simp) ((heigh p).mp hp), ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
   · intro p
-    rcases hdec p.1 with ⟨v₀, hv₀, v₂, hv₂, vh, hvh, hsum⟩
-    refine ⟨(v₀, 0), (heig0 _).mpr ⟨hv₀, rfl⟩, (v₂, 0), (heig2 _).mpr ⟨hv₂, rfl⟩,
-            (vh, p.2), (heigh _).mpr hvh, ?_⟩
+    rcases Hhat_decomp_sub h5 p.1 with ⟨v₀, hv₀, v₂, hv₂, vh, hvh, hsum⟩
+    refine ⟨(v₀, 0), (heig0 _).mpr ⟨H0Sub_le_eig h5 hv₀, rfl⟩, (v₂, 0), (heig2 _).mpr ⟨H2Sub_le_eig h5 hv₂, rfl⟩,
+            (vh, p.2), (heigh _).mpr (Hm2Sub_le_eig h5 hvh), ?_⟩
     exact Prod.ext (by simpa using hsum) (by simp)
   · intro p hp q hq
     rcases (heig0 p).mp hp with ⟨hp1, hp2⟩; rcases (heig0 q).mp hq with ⟨hq1, hq2⟩
@@ -2341,8 +2162,8 @@ private lemma HPlus_axis_a0 {F : Type} [Field F] (h5 : CharP F 5) :
     apply Prod.ext
     · exact heq
     · dsimp only [HPlusAlg]
-      have hlp : hlam0 p.1 = 0 := by rw [hlam0_eq_lam]; exact hlam_h _ hp1
-      have hlq : hlam0 q.1 = 0 := by rw [hlam0_eq_lam]; exact hlam_h _ hq1
+      have hlp := hlam0_eig h5 (by simp) hp1
+      have hlq := hlam0_eig h5 (by simp) hq1
       have hom := homega_zero_of_neg p.1 q.1 (htau0_on_Hm2 ((heigs.2.2 _).mp hp1)) (htau0_on_Hm2 ((heigs.2.2 _).mp hq1))
       rw [hlp, hlq, hom]; simp
 
@@ -2351,84 +2172,12 @@ private lemma HPlus_two_generated {F : Type} [Field F] :
   intro S hS h0 h1
   have hmul_a_y : ∀ (i : ℤ) (y : Hhat F), HPlusAlg.mul (ha i, 0) (y, 0) = (HAlg.mul (ha i) y, 0) := by
     intro i y; exact Prod.ext rfl (by dsimp only [HPlusAlg]; rw [omega_ha_left]; ring)
-  have hs01 : (hs (F := F) 0 1, (0 : F)) ∈ S := by
-    have hm := hS _ h0 _ h1
-    rw [hmul_a_y, show HAlg.mul (ha (F := F) 0) (ha 1) = (-2 : F) • (ha 0 + ha 1) + hs 0 1 by
-      change hmul (ha 0) (ha 1) = _; simpa using hmul_ha_ha (F := F) 0 1] at hm
-    have hcomb := S.add_mem hm (S.smul_mem (2 : F) (S.add_mem h0 h1))
-    convert hcomb using 1; exact Prod.ext (by simp; module) (by simp)
-  have hstep : ∀ i : ℤ, (ha (F := F) i, (0 : F)) ∈ S → (ha (i - 1), (0 : F)) ∈ S → (ha (i + 1), (0 : F)) ∈ S := by
-    intro i hi him1
-    have hm := hS _ hi _ hs01
-    rw [hmul_a_y] at hm
-    have hmul_eq : HAlg.mul (ha (F := F) i) (hs 0 1) = (-2 : F) • ha i + ha (i - 1) + ha (i + 1) - hs 0 1 := by
-      change hmul (ha i) (hs 0 1) = _
-      rw [hmul_ha_hs, if_neg (by decide)]
-      simp [hmulAS, hs_not_div3 _ (by decide : 1 % 3 ≠ 0)]
-    rw [hmul_eq] at hm
-    have hcomb := S.add_mem (S.sub_mem (S.add_mem hm (S.smul_mem (2 : F) hi)) him1) hs01
-    convert hcomb using 1; exact Prod.ext (by simp; module) (by simp)
-  have hstep_back : ∀ i : ℤ, (ha (F := F) i, (0 : F)) ∈ S → (ha (i + 1), (0 : F)) ∈ S → (ha (i - 1), (0 : F)) ∈ S := by
-    intro i hi hip1
-    have hm := hS _ hi _ hs01
-    rw [hmul_a_y] at hm
-    have hmul_eq : HAlg.mul (ha (F := F) i) (hs 0 1) = (-2 : F) • ha i + ha (i - 1) + ha (i + 1) - hs 0 1 := by
-      change hmul (ha i) (hs 0 1) = _
-      rw [hmul_ha_hs, if_neg (by decide)]
-      simp [hmulAS, hs_not_div3 _ (by decide : 1 % 3 ≠ 0)]
-    rw [hmul_eq] at hm
-    have hcomb := S.add_mem (S.sub_mem (S.add_mem hm (S.smul_mem (2 : F) hi)) hip1) hs01
-    convert hcomb using 1; exact Prod.ext (by simp; module) (by simp)
-  have hm1 : (ha (F := F) (-1), (0 : F)) ∈ S := by simpa using hstep_back 0 h0 h1
-  have hpos_pair : ∀ n : ℕ, (ha (F := F) (n : ℤ), (0 : F)) ∈ S ∧ (ha (F := F) ((n : ℤ) + 1), (0 : F)) ∈ S := by
-    intro n; induction n with
-    | zero => exact ⟨h0, by simpa using h1⟩
-    | succ k ih =>
-      refine ⟨ih.2, ?_⟩
-      have := hstep ((k : ℤ) + 1) ih.2 (by simpa using ih.1)
-      convert this using 3; omega
-  have hneg_pair : ∀ n : ℕ, (ha (F := F) (-(n : ℤ)), (0 : F)) ∈ S ∧ (ha (F := F) (-(n : ℤ) - 1), (0 : F)) ∈ S := by
-    intro n; induction n with
-    | zero => exact ⟨by simpa using h0, by simpa using hm1⟩
-    | succ k ih =>
-      refine ⟨by convert ih.2 using 3; omega, ?_⟩
-      have := hstep_back (-(k : ℤ) - 1) ih.2 (by convert ih.1 using 3; omega)
-      convert this using 3; omega
-  have hall_a : ∀ i : ℤ, (ha (F := F) i, (0 : F)) ∈ S := by
-    intro i; rcases Int.eq_nat_or_neg i with ⟨n, rfl | rfl⟩
-    · exact (hpos_pair n).1
-    · exact (hneg_pair n).1
-  have hall_s : ∀ (r : ℤ) (n : ℕ), (hs (F := F) r n, (0 : F)) ∈ S := by
-    intro r n
-    by_cases hn : n = 0
-    · subst hn; rw [hs_zero]; exact S.zero_mem
-    · have hm := hS _ (hall_a r) _ (hall_a (r + n))
-      rw [hmul_a_y] at hm
-      have heq : HAlg.mul (ha (F := F) r) (ha (r + n)) = (-2 : F) • (ha r + ha (r + n)) + hs r n := by
-        change hmul (ha r) (ha (r + n)) = _
-        rw [hmul_ha_ha]
-        have hd : Int.natAbs (r - (r + ↑n)) = n := by
-          rw [show r - (r + ↑n) = -(↑n : ℤ) by ring, Int.natAbs_neg, Int.natAbs_natCast]
-        rw [hd]
-      rw [heq] at hm
-      have hcomb := S.add_mem hm (S.smul_mem (2 : F) (S.add_mem (hall_a r) (hall_a (r + n))))
-      convert hcomb using 1; exact Prod.ext (by simp; module) (by simp)
-  have hall_fst : ∀ x : Hhat F, (x, (0 : F)) ∈ S := by
-    intro x
-    induction x using Finsupp.induction_linear with
-    | zero => exact S.zero_mem
-    | add x₁ x₂ ih₁ ih₂ => convert S.add_mem ih₁ ih₂ using 1; exact Prod.ext rfl (by simp)
-    | single b c =>
-      have h1 : (Finsupp.single b c, (0 : F)) = c • (Finsupp.single b (1 : F), (0 : F)) := by
-        exact Prod.ext (by rw [Prod.smul_fst, Finsupp.smul_single, smul_eq_mul, mul_one]) (by simp)
-      rw [h1]; apply S.smul_mem
-      cases b with
-      | a i => exact hall_a i
-      | s0 j => rw [← hs_s0 j]; exact hall_s 0 (j + 1)
-      | s1 k => rw [← hs_s1 k]; exact hall_s 1 (3 * (k + 1))
-      | s2 k => rw [← hs_s2 k]; exact hall_s 2 (3 * (k + 1))
+  have hT := span_top (S.comap (LinearMap.inl F _ F)) (gen_lem HAlg ha hs _ (fun r _ hn => hs_not_div3 r hn)
+    hmul_ha_ha (fun i r _ hn => hmul_ha_hs i r hn) (fun i hi y hy => by
+      simpa [hmul_a_y] using hS _ (Submodule.mem_comap.1 hi) _ (Submodule.mem_comap.1 hy)) h0 h1)
+  have hall : ∀ x : Hhat F, (x, (0 : F)) ∈ S := fun x => by simpa using hT.ge (Submodule.mem_top (x := x))
   have hz : ((0 : Hhat F), (1 : F)) ∈ S := by
-    have hm := hS _ (hall_s 0 3) _ (hall_s 1 6)
+    have hm := hS _ (hall (hs 0 3)) _ (hall (hs 1 6))
     have hom : omega (F := F) (hs 0 3) (hs 1 6) = 1 := by
       have h03 : hs (F := F) 0 3 = Finsupp.single (HBasis.s0 2) 1 := hs_s0 2
       have h16 : hs (F := F) 1 6 = Finsupp.single (HBasis.s1 1) 1 := hs_s1 1
@@ -2437,10 +2186,10 @@ private lemma HPlus_two_generated {F : Type} [Field F] :
         (HAlg.mul (hs 0 3) (hs 1 6), (1 : F)) := by
       exact Prod.ext rfl (by dsimp only [HPlusAlg]; rw [hom]; ring)
     rw [hprod] at hm
-    have hsub := S.sub_mem hm (hall_fst (HAlg.mul (hs 0 3) (hs 1 6)))
+    have hsub := S.sub_mem hm (hall (HAlg.mul (hs 0 3) (hs 1 6)))
     convert hsub using 1; apply Prod.ext <;> simp
   rw [eq_top_iff]; rintro ⟨x, c⟩ _
-  have hcomb := S.add_mem (hall_fst x) (S.smul_mem c hz)
+  have hcomb := S.add_mem (hall x) (S.smul_mem c hz)
   convert hcomb using 1; apply Prod.ext <;> simp
 
 private lemma HPlus_hasLambda12One {F : Type} [Field F] (h5 : CharP F 5) :
@@ -2448,26 +2197,16 @@ private lemma HPlus_hasLambda12One {F : Type} [Field F] (h5 : CharP F 5) :
   have heigs := eig_eq_HSub (F := F) h5
   have h2ne := char5_two_ne_zero h5
   have h4ne := char5_four_ne_zero h5
-  rcases Hhat_hasLambda12One (F := F) h5 with ⟨lam, _, _, hl_a, hl_0, hl_2, hl_h, _, _, _, _, _, _, _, hl_1, hl_2'⟩
-  have hlam_eq : ∀ x : Hhat F, hlam0 x = lam x := by
-    intro x
-    rcases Hhat_decomp_sub h5 x with ⟨v₀, hv₀, v₂, hv₂, vh, hvh, hx⟩
-    have hx' : lam x = hlam0 x := by
-      conv_lhs => rw [hx]
-      simp only [map_add, map_smul, hl_a, hl_0 _ (H0Sub_le_eig h5 hv₀),
-        hl_2 _ (H2Sub_le_eig h5 hv₂), hl_h _ (Hm2Sub_le_eig h5 hvh),
-        smul_eq_mul, mul_one, add_zero]
-    exact hx'.symm
   refine ⟨hlam0.comp (LinearMap.fst F (Hhat F) F), tau0Plus, fPlus, by simp [hlam0_ha],
     fun p hp => by
       have h1 := congrArg Prod.fst hp; rw [HPlus_mul_a0] at h1
-      simp only [LinearMap.comp_apply, LinearMap.fst_apply, hlam_eq]; exact hl_0 _ h1,
+      exact hlam0_eig h5 (by simp) h1,
     fun p hp => by
       have h1 := congrArg Prod.fst hp; rw [HPlus_mul_a0] at h1
-      simp only [LinearMap.comp_apply, LinearMap.fst_apply, hlam_eq]; exact hl_2 _ h1,
+      exact hlam0_eig h5 (by simp) h1,
     fun p hp => by
       have h1 := congrArg Prod.fst hp; rw [HPlus_mul_a0] at h1
-      simp only [LinearMap.comp_apply, LinearMap.fst_apply, hlam_eq]; exact hl_h _ h1,
+      exact hlam0_eig h5 (by simp) h1,
     by exact Prod.ext (by simp [tau0Plus, htau0_ha]) (by simp [tau0Plus]),
     fun p hp => by
       have h1 := congrArg Prod.fst hp; have h2 := congrArg Prod.snd hp; rw [HPlus_mul_a0] at h1 h2
@@ -2505,83 +2244,15 @@ private lemma HPlus_no_hom {F : Type} [Field F] (h5 : CharP F 5)
     (hrel : SatisfiesHhatRelations A a₀ a₁) :
     ¬ ∃ φ : H →ₗ[F] HPlus F, IsAlgHom A HPlusAlg φ ∧ φ a₀ = (ha 0, 0) ∧ φ a₁ = (ha 1, 0) := by
   rintro ⟨φ, hhom, hφ0, hφ1⟩
-  rcases hrel with ⟨a, s, ha0, ha1, hs0, hsn3, hs3, hH1, hH2, hH3, hH4, hH5⟩
-  have hmul_a_y : ∀ (i : ℤ) (y : Hhat F), HPlusAlg.mul (ha i, 0) (y, 0) = (HAlg.mul (ha i) y, 0) := by
-    intro i y; exact Prod.ext rfl (by dsimp only [HPlusAlg]; rw [omega_ha_left]; ring)
-  have hφ_a0 : φ (a 0) = (ha 0, 0) := by rw [ha0]; exact hφ0
-  have hφ_a1 : φ (a 1) = (ha 1, 0) := by rw [ha1]; exact hφ1
-  have hφ_s01 : φ (s 0 1) = (hs 0 1, 0) := by
-    have h1 : s 0 1 = A.mul (a 0) (a 1) + (2 : F) • (a 0 + a 1) := by
-      have := hH1 0 1; rw [show Int.natAbs (0 - 1 : ℤ) = 1 by decide] at this; rw [this]; module
-    rw [h1, map_add, map_smul, map_add, hhom, hφ_a0, hφ_a1, hmul_a_y]
-    apply Prod.ext
-    · change HAlg.mul (ha 0) (ha 1) + (2 : F) • (ha 0 + ha 1) = hs 0 1
-      rw [show HAlg.mul (ha (F := F) 0) (ha 1) = (-2 : F) • (ha 0 + ha 1) + hs 0 1 by
-        change hmul (ha 0) (ha 1) = _; simpa using hmul_ha_ha (F := F) 0 1]; module
-    · simp
-  have hstep : ∀ i : ℤ, φ (a i) = (ha i, 0) → φ (a (i - 1)) = (ha (i - 1), 0) → φ (a (i + 1)) = (ha (i + 1), 0) := by
-    intro i hi him1
-    have h1 : a (i + 1) = A.mul (a i) (s 0 1) + (2 : F) • a i + s 0 1 - a (i - 1) := by
-      have h2 := hH2 i 0 1 (by decide)
-      rw [hsn3 (0 - 1) 1 (by decide), hsn3 (0 + 1) 1 (by decide), sub_self, smul_zero, sub_zero] at h2
-      rw [h2]; module
-    rw [h1, map_sub, map_add, map_add, map_smul, hhom, hi, him1, hφ_s01, hmul_a_y]
-    have hmul_eq : HAlg.mul (ha (F := F) i) (hs 0 1) = (-2 : F) • ha i + ha (i - 1) + ha (i + 1) - hs 0 1 := by
-      change hmul (ha i) (hs 0 1) = _
-      rw [hmul_ha_hs, if_neg (by decide)]
-      simp [hmulAS, hs_not_div3 _ (by decide : 1 % 3 ≠ 0)]
-    rw [hmul_eq]; exact Prod.ext (by simp; module) (by simp)
-  have hstep_back : ∀ i : ℤ, φ (a i) = (ha i, 0) → φ (a (i + 1)) = (ha (i + 1), 0) → φ (a (i - 1)) = (ha (i - 1), 0) := by
-    intro i hi hip1
-    have h1 : a (i - 1) = A.mul (a i) (s 0 1) + (2 : F) • a i + s 0 1 - a (i + 1) := by
-      have h2 := hH2 i 0 1 (by decide)
-      rw [hsn3 (0 - 1) 1 (by decide), hsn3 (0 + 1) 1 (by decide), sub_self, smul_zero, sub_zero] at h2
-      rw [h2]; module
-    rw [h1, map_sub, map_add, map_add, map_smul, hhom, hi, hip1, hφ_s01, hmul_a_y]
-    have hmul_eq : HAlg.mul (ha (F := F) i) (hs 0 1) = (-2 : F) • ha i + ha (i - 1) + ha (i + 1) - hs 0 1 := by
-      change hmul (ha i) (hs 0 1) = _
-      rw [hmul_ha_hs, if_neg (by decide)]
-      simp [hmulAS, hs_not_div3 _ (by decide : 1 % 3 ≠ 0)]
-    rw [hmul_eq]; exact Prod.ext (by simp; module) (by simp)
-  have hm1 : φ (a (-1)) = (ha (-1), 0) := by simpa using hstep_back 0 hφ_a0 hφ_a1
-  have hpos_pair : ∀ n : ℕ, φ (a (n : ℤ)) = (ha (n : ℤ), 0) ∧ φ (a ((n : ℤ) + 1)) = (ha ((n : ℤ) + 1), 0) := by
-    intro n; induction n with
-    | zero => exact ⟨hφ_a0, by simpa using hφ_a1⟩
-    | succ k ih =>
-      refine ⟨ih.2, ?_⟩
-      have := hstep ((k : ℤ) + 1) ih.2 (by simpa using ih.1)
-      have heq1 : ((k : ℤ) + 1) + 1 = ((k + 1 : ℕ) : ℤ) + 1 := by omega
-      rwa [heq1] at this
-  have hneg_pair : ∀ n : ℕ, φ (a (-(n : ℤ))) = (ha (-(n : ℤ)), 0) ∧ φ (a (-(n : ℤ) - 1)) = (ha (-(n : ℤ) - 1), 0) := by
-    intro n; induction n with
-    | zero => exact ⟨by simpa using hφ_a0, by simpa using hm1⟩
-    | succ k ih =>
-      rcases ih with ⟨ih1, ih2⟩
-      have heq1 : -((k : ℤ)) - 1 = -((k + 1 : ℕ) : ℤ) := by omega
-      have heq2 : (-(k : ℤ) - 1) + 1 = -(k : ℤ) := by omega
-      have heq3 : (-(k : ℤ) - 1) - 1 = -((k + 1 : ℕ) : ℤ) - 1 := by omega
-      refine ⟨by rwa [heq1] at ih2, ?_⟩
-      have := hstep_back (-(k : ℤ) - 1) ih2 (by rwa [← heq2] at ih1)
-      rwa [heq3] at this
-  have hφ_a : ∀ i : ℤ, φ (a i) = (ha i, 0) := by
-    intro i; rcases Int.eq_nat_or_neg i with ⟨n, rfl | rfl⟩
-    · exact (hpos_pair n).1
-    · exact (hneg_pair n).1
-  have hφ_s : ∀ (r : ℤ) (n : ℕ), φ (s r n) = (hs r n, 0) := by
-    intro r n
-    by_cases hn : n = 0
-    · subst hn; rw [hs0, hs_zero, map_zero]; rfl
-    · have hd : Int.natAbs (r - (r + ↑n)) = n := by
-        rw [show r - (r + ↑n) = -(↑n : ℤ) by ring, Int.natAbs_neg, Int.natAbs_natCast]
-      have h1 : s r n = A.mul (a r) (a (r + n)) + (2 : F) • (a r + a (r + n)) := by
-        have := hH1 r (r + n); rw [hd] at this; rw [this]; module
-      rw [h1, map_add, map_smul, map_add, hhom, hφ_a, hφ_a, hmul_a_y]
-      apply Prod.ext
-      · change HAlg.mul (ha r) (ha (r + n)) + (2 : F) • (ha r + ha (r + n)) = hs r n
-        have hha : HAlg.mul (ha (F := F) r) (ha (r + n)) = (-2 : F) • (ha r + ha (r + n)) + hs r n := by
-          change hmul (ha r) (ha (r + n)) = _; rw [hmul_ha_ha, hd]
-        rw [hha]; module
-      · simp
+  obtain ⟨a, s, rfl, rfl, -, h3, -, h1, h2, -, -, hH5⟩ := hrel
+  obtain ⟨-, key⟩ := gen_lem (prodAlg A HAlg) (fun i => (a i, ha i)) (fun r n => (s r n, hs r n))
+    ((LinearMap.fst F _ F).comp φ).graph (fun r n hn => Prod.ext (h3 r n hn) (hs_not_div3 r hn))
+    (fun i j => Prod.ext (h1 i j) (hmul_ha_ha i j)) (fun i r n hn => Prod.ext (h2 i r n hn) (hmul_ha_hs i r hn))
+    (fun i hi y hy => by
+      simp only [LinearMap.mem_graph_iff, LinearMap.comp_apply, LinearMap.fst_apply] at *
+      change HAlg.mul _ _ = (φ (A.mul _ _)).1; rw [hhom, hi, hy]; rfl)
+    (by simp [hφ0]) (by simp [hφ1])
+  simp only [LinearMap.mem_graph_iff, LinearMap.comp_apply, LinearMap.fst_apply] at key
   have heq_s : A.mul (s 0 3) (s 1 6) = A.mul (s 1 3) (s 0 6) := by
     have h1 := hH5 0 1 3 6 (by decide) (by decide) (by decide) (by decide) (by decide)
     have h2 := hH5 1 0 3 6 (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -2593,37 +2264,18 @@ private lemma HPlus_no_hom {F : Type} [Field F] (h5 : CharP F 5)
       rw [this, add_comm (s 0 q)]
     simp only [hT]
   have hφ_eq := congrArg (fun x => (φ x).2) heq_s
-  rw [hhom, hhom, hφ_s, hφ_s, hφ_s, hφ_s] at hφ_eq
+  rw [hhom, hhom] at hφ_eq
   dsimp only [HPlusAlg] at hφ_eq
   have hom1 : omega (F := F) (hs 0 3) (hs 1 6) = 1 := by
     rw [hs_s0 2, hs_s1 1, omega_single]; simp [omegaBasis, idx36, epsFin3]
   have hom2 : omega (F := F) (hs 1 3) (hs 0 6) = -1 := by
     rw [hs_s1 0, hs_s0 5, omega_single]; simp [omegaBasis, idx36, epsFin3]
-  simp only [mul_zero, add_zero, hom1, hom2] at hφ_eq
+  simp only [← key, hlam0_hs, zero_mul, add_zero, mul_zero, hom1, hom2] at hφ_eq
   exact char5_two_ne_zero h5 (by linear_combination hφ_eq : (2 : F) = 0)
 
 /-! ## Main Theorem Proof -/
 
-private theorem main_proof :
-    ∀ (F : Type) [Field F], CharP F 5 →
-      (∃ (H : Type) (_ : AddCommGroup H) (_ : Module F H)
-        (A : CommAlgMul F H) (a₀ a₁ : H),
-        IsSym2GenMonsterHalf A a₀ a₁ ∧
-        HasLambda12One A a₀ a₁ ∧
-        SatisfiesHhatRelations A a₀ a₁ ∧
-        ¬ FiniteDimensional F H) ∧
-      (∃ (V : Type) (_ : AddCommGroup V) (_ : Module F V)
-        (B : CommAlgMul F V) (b₀ b₁ : V),
-        IsSym2GenMonsterHalf B b₀ b₁ ∧
-        HasLambda12One B b₀ b₁ ∧
-        (∃ β : V →ₗ[F] V →ₗ[F] F,
-          (∀ x y, β x y = β y x) ∧
-          (∀ x y z, β (B.mul x y) z = β x (B.mul y z)) ∧
-          β b₀ b₀ = 1) ∧
-        ∀ (H : Type) [AddCommGroup H] [Module F H]
-          (A : CommAlgMul F H) (a₀ a₁ : H),
-          SatisfiesHhatRelations A a₀ a₁ →
-          ¬ ∃ φ : H →ₗ[F] V, IsAlgHom A B φ ∧ φ a₀ = b₀ ∧ φ a₁ = b₁) := by
+private theorem main_proof : type_of% @main := by
   intro F _ h5
   refine ⟨⟨Hhat F, inferInstance, inferInstance, HAlg, ha 0, ha 1, ?_, Hhat_hasLambda12One h5,
       Hhat_satisfies_relations, Hhat_inf_dim⟩,

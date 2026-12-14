@@ -1,123 +1,78 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R6_H2_R1_H2_R3
-
-/-!
-Proof of `Erdos101.erdos_101.R1.H1.R6.H2.R1.H2.R3.H1`:
-a maximal independent set in the max-degree-12 anchor-direction conflict graph
-covers `W` by closed neighborhoods of size at most 13.
--/
+/-! Greedy selection of points with distinct lines through each of six anchors. -/
 
 open EuclideanGeometry
-
-private lemma collinear_subset_line {a u : ℝ²} {A : Set ℝ²}
-    (hA : A ⊆ (line[ℝ, a, u] : Set ℝ²)) : Collinear ℝ A := by
-  have hline : Collinear ℝ (line[ℝ, a, u] : Set ℝ²) := by
-    rw [collinear_iff_of_mem (left_mem_affineSpan_pair ℝ a u)]
-    refine ⟨u -ᵥ a, fun p hp => ?_⟩
-    have hv : p -ᵥ a ∈ (line[ℝ, a, u]).direction :=
-      AffineSubspace.vsub_mem_direction hp (left_mem_affineSpan_pair ℝ a u)
-    rw [direction_affineSpan, vectorSpan_pair_rev, Submodule.mem_span_singleton] at hv
-    obtain ⟨r, hr⟩ := hv
-    exact ⟨r, by rw [hr, vsub_vadd]⟩
-  exact hline.subset hA
+open scoped Classical
+private lemma line_card (S : Finset ℝ²) (hcap : NonCollinearFor 5 (S : Set ℝ²)) (a b : ℝ²) :
+    (S.filter (fun p => p ∈ line[ℝ,a,b])).card ≤ 4 := by
+  by_contra! h
+  obtain ⟨U,hs,hn⟩ := Finset.exists_subset_card_eq (show 5 ≤ _ from h)
+  apply hcap (U : Set ℝ²) (Finset.coe_subset.mpr (hs.trans (Finset.filter_subset ..))) U.finite_toSet (by simpa using hn)
+  apply (collinear_iff_exists_forall_eq_smul_vadd _).mpr
+  refine ⟨a,b -ᵥ a,?_⟩
+  intro p hp
+  obtain ⟨u,hu⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp (Finset.mem_filter.mp (hs hp)).2
+  exact ⟨u,hu.symm⟩
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R6_H2_R1_H2_R3.H1 := by
   classical
-  intro S B W hS hBS hB hWS hdisj
-  let Good (U : Finset ℝ²) : Prop :=
-    ∀ a ∈ B, Set.InjOn (fun w : ℝ² => line[ℝ, a, w]) (U : Set ℝ²)
-  let C : Finset (Finset ℝ²) := W.powerset.filter Good
-  have h0 : (∅ : Finset ℝ²) ∈ C := by
-    simp only [C, Finset.mem_filter, Finset.mem_powerset, Finset.empty_subset, true_and]
-    intro a _
-    simp
-  obtain ⟨U, hUC, hUmax⟩ := Finset.exists_max_image C Finset.card ⟨∅, h0⟩
-  have hUW : U ⊆ W := Finset.mem_powerset.mp (Finset.mem_filter.mp hUC).1
-  have hUgood : Good U := (Finset.mem_filter.mp hUC).2
-  let sameDir (a u : ℝ²) : Finset ℝ² :=
-    (W.erase u).filter (fun w => line[ℝ, a, w] = line[ℝ, a, u])
-  have hdir_le : ∀ a ∈ B, ∀ u ∈ W, (sameDir a u).card ≤ 2 := by
-    intro a ha u hu
-    by_contra hgt
-    have hge3 : 3 ≤ (sameDir a u).card := by omega
-    let T : Finset ℝ² := insert a (insert u (sameDir a u))
-    have hu_not : u ∉ sameDir a u := by
-      intro hmem
-      exact (Finset.mem_erase.mp (Finset.mem_filter.mp hmem).1).1 rfl
-    have ha_not : a ∉ insert u (sameDir a u) := by
-      intro hmem
-      have haW : a ∈ W := by
-        rcases Finset.mem_insert.mp hmem with rfl | hmem'
-        · exact hu
-        · exact (Finset.mem_erase.mp (Finset.mem_filter.mp hmem').1).2
-      exact Finset.disjoint_left.mp hdisj ha haW
-    have hTcard : T.card = (sameDir a u).card + 2 := by
-      rw [Finset.card_insert_of_notMem ha_not, Finset.card_insert_of_notMem hu_not]
-    have h5le : 5 ≤ T.card := by omega
-    obtain ⟨A, hAT, hAcard⟩ := Finset.exists_subset_card_eq h5le
-    have hTsubS : (T : Set ℝ²) ⊆ (S : Set ℝ²) := by
-      intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx1
-      · exact hBS ha
-      · rcases Finset.mem_insert.mp hx1 with rfl | hx2
-        · exact hWS hu
-        · exact hWS (Finset.mem_erase.mp (Finset.mem_filter.mp hx2).1).2
-    have hTline : (T : Set ℝ²) ⊆ (line[ℝ, a, u] : Set ℝ²) := by
-      intro x hx
-      rcases Finset.mem_insert.mp hx with hxa | hx1
-      · rw [hxa]
-        exact left_mem_affineSpan_pair ℝ a u
-      · rcases Finset.mem_insert.mp hx1 with hxu | hx2
-        · rw [hxu]
-          exact right_mem_affineSpan_pair ℝ a u
-        · have heq : line[ℝ, a, x] = line[ℝ, a, u] := (Finset.mem_filter.mp hx2).2
-          rw [← heq]
-          exact right_mem_affineSpan_pair ℝ a x
-    have hAsubS : (A : Set ℝ²) ⊆ (S : Set ℝ²) := (Finset.coe_subset.mpr hAT).trans hTsubS
-    have hAcol : Collinear ℝ (A : Set ℝ²) :=
-      collinear_subset_line ((Finset.coe_subset.mpr hAT).trans hTline)
-    have hAncard : (A : Set ℝ²).ncard = 5 := by
-      rw [Set.ncard_coe_finset, hAcard]
-    exact hS (A : Set ℝ²) hAsubS A.finite_toSet hAncard hAcol
-  let nbhd (u : ℝ²) : Finset ℝ² := insert u (B.biUnion (fun a => sameDir a u))
-  have hnbhd_le : ∀ u ∈ W, (nbhd u).card ≤ 13 := by
-    intro u hu
-    calc
-      (nbhd u).card ≤ (B.biUnion (fun a => sameDir a u)).card + 1 := Finset.card_insert_le _ _
-      _ ≤ (∑ a ∈ B, (sameDir a u).card) + 1 :=
-        Nat.add_le_add_right Finset.card_biUnion_le 1
-      _ ≤ (∑ _a ∈ B, 2) + 1 :=
-        Nat.add_le_add_right (Finset.sum_le_sum (fun a ha => hdir_le a ha u hu)) 1
-      _ = 13 := by rw [Finset.sum_const, smul_eq_mul, hB]
-  have hcover : W ⊆ U.biUnion nbhd := by
-    intro w hw
-    by_cases hwU : w ∈ U
-    · exact Finset.mem_biUnion.mpr ⟨w, hwU, Finset.mem_insert_self w _⟩
-    · have hnotC : insert w U ∉ C := by
-        intro hmem
-        have hle := hUmax (insert w U) hmem
-        rw [Finset.card_insert_of_notMem hwU] at hle
-        omega
-      have hnotGood : ¬ Good (insert w U) := by
-        intro hgood
-        apply hnotC
-        exact Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.insert_subset hw hUW), hgood⟩
-      simp only [Good, Set.InjOn, Finset.mem_coe, Finset.mem_insert] at hnotGood
-      push Not at hnotGood
-      obtain ⟨a, haB, x, hx, y, hy, hline, hxy⟩ := hnotGood
-      rcases hx with rfl | hxU
-      · rcases hy with rfl | hyU
-        · exact (hxy rfl).elim
-        · refine Finset.mem_biUnion.mpr ⟨y, hyU, Finset.mem_insert_of_mem ?_⟩
-          exact Finset.mem_biUnion.mpr ⟨a, haB,
-            Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hxy, hw⟩, hline⟩⟩
-      · rcases hy with rfl | hyU
-        · refine Finset.mem_biUnion.mpr ⟨x, hxU, Finset.mem_insert_of_mem ?_⟩
-          exact Finset.mem_biUnion.mpr ⟨a, haB,
-            Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨Ne.symm hxy, hw⟩, hline.symm⟩⟩
-        · exact (hxy (hUgood a haB hxU hyU hline)).elim
-  refine ⟨U, hUW, ?_, hUgood⟩
-  calc
-    W.card ≤ (U.biUnion nbhd).card := Finset.card_le_card hcover
-    _ ≤ ∑ u ∈ U, (nbhd u).card := Finset.card_biUnion_le
-    _ ≤ ∑ _u ∈ U, 13 := Finset.sum_le_sum (fun u hu => hnbhd_le u (hUW hu))
-    _ = 13 * U.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+  intro S B W cap hBS hB
+  induction W using Finset.strongInductionOn with
+  | _ W ih =>
+    intro hWS hd
+    rcases W.eq_empty_or_nonempty with rfl | ⟨w, hw⟩
+    · exact ⟨∅, by simp, by simp, by simp⟩
+    let F := fun a : ℝ² => (W.erase w).filter (fun p => p ∈ line[ℝ,a,w])
+    have bound (a) (ha : a ∈ B) : (F a).card ≤ 2 := by
+      have haw := Finset.disjoint_left.mp hd ha
+      have hwa : w ≠ a := fun e => haw (e ▸ hw)
+      have hs : insert a (insert w (F a)) ⊆ S.filter (fun p => p ∈ line[ℝ,a,w]) := by
+        intro p hp
+        rcases Finset.mem_insert.mp hp with rfl | hp
+        · exact Finset.mem_filter.mpr ⟨hBS ha, left_mem_affineSpan_pair ..⟩
+        rcases Finset.mem_insert.mp hp with rfl | hp
+        · exact Finset.mem_filter.mpr ⟨hWS hw, right_mem_affineSpan_pair ..⟩
+        obtain ⟨hm, hl⟩ := Finset.mem_filter.mp hp
+        exact Finset.mem_filter.mpr ⟨hWS (Finset.mem_of_mem_erase hm), hl⟩
+      have hwF : w ∉ F a := by simp [F]
+      have haF : a ∉ F a := fun h => haw (Finset.mem_of_mem_erase (Finset.mem_filter.mp h).1)
+      have hc := (Finset.card_le_card hs).trans (line_card S cap a w)
+      simp [Finset.card_insert_of_notMem, hwF, haF, Ne.symm hwa] at hc
+      omega
+    let D := insert w (B.biUnion F)
+    have hD : D.card ≤ 13 := by
+      have h := Finset.card_biUnion_le (s := B) (t := F)
+      have hh := Finset.sum_le_sum bound
+      have hh' : (∑ a ∈ B, (F a).card) ≤ 12 := by simpa [hB] using hh
+      have hi := Finset.card_insert_le w (B.biUnion F)
+      dsimp [D]
+      omega
+    let V := W \ D
+    have vsub : V ⊆ W := Finset.sdiff_subset
+    have hwD : w ∈ D := Finset.mem_insert_self ..
+    have hwV : w ∉ V := fun h => (Finset.mem_sdiff.mp h).2 hwD
+    obtain ⟨U, hu, hc, hinj⟩ := ih V (Finset.ssubset_iff_subset_ne.mpr
+      ⟨vsub, fun e => hwV (e ▸ hw)⟩) (vsub.trans hWS) (hd.mono_right vsub)
+    refine ⟨insert w U, Finset.insert_subset hw (hu.trans vsub), ?_, ?_⟩
+    · have hcov : W ⊆ V ∪ D := by intro p hp; by_cases h : p ∈ D <;> simp [V, hp, h]
+      have h := (Finset.card_le_card hcov).trans (Finset.card_union_le ..)
+      rw [Finset.card_insert_of_notMem (fun h => hwV (hu h))]
+      omega
+    · intro a ha
+      have sep (p) (hp : p ∈ U) : line[ℝ,a,p] ≠ line[ℝ,a,w] := by
+        intro eqL
+        have hv := hu hp
+        apply (Finset.mem_sdiff.mp hv).2
+        apply Finset.mem_insert_of_mem
+        apply Finset.mem_biUnion.mpr
+        refine ⟨a, ha, Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨?_, vsub hv⟩, ?_⟩⟩
+        · rintro rfl
+          exact hwV hv
+        · rw [← eqL]
+          exact right_mem_affineSpan_pair ..
+      intro x hx y hy he
+      rcases Finset.mem_insert.mp hx with ex | hx <;> rcases Finset.mem_insert.mp hy with ey | hy
+      · exact ex.trans ey.symm
+      · exact (sep _ hy (ex ▸ he.symm)).elim
+      · exact (sep _ hx (ey ▸ he)).elim
+      · exact hinj a ha hx hy he

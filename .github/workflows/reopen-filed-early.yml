@@ -1,0 +1,109 @@
+# One-shot: reopens the pull requests wrongly closed as "filed early" (owner's approval, 12 Dec; the list is
+# .github/reopen-list.txt on main, the switch the first line of .github/reopen-filed-early: off | dry N | apply N).
+# tools/reopen_filed_early.py has the rules and tests/test_reopen_filed_early.py the tests. Each reopened pull request
+# is labelled filed-early-reopened first, so verdict_one.sh judges it as opened at its reopening and
+# sweep_dead.py / close_rejected.py never close it; the label filed-early is removed after the reopen.
+# Trusted: runs main's code only, reads pull requests as data. Resumable and idempotent: the log (reopen-log.tsv) and the
+# rows for .github/merger-redo.tsv are committed to the branch reopen-state after every run (never to main: the merger
+# pushes main every few seconds). Pacing: WRITE_GAP s between writes, N per run, 120 reopens an hour across runs, a stop
+# on GitHub's rate limits (the next run resumes). The token is the workflow's GITHUB_TOKEN: its reopens start no
+# workflow run (no check-proof run per pull request) and it does not spend the merger's App budget.
+# It never cancels a run (cancel-in-progress: false) and does not touch the merger's state, branches or switches.
+name: reopen-filed-early
+on:
+  push:
+    branches: [main]
+    paths: [".github/reopen-list.txt", ".github/reopen-filed-early"]
+  schedule:
+    - cron: "41 * * * *"   # only while the switch says apply; does nothing once the list is done
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "switch (the file on main), dry (report only) or apply (only while the switch says apply; the limit here)"
+        type: choice
+        options: [switch, dry, apply]
+        default: switch
+      limit: { description: "Pull requests at most (apply: at most 500)", default: "60" }
+      comment: { description: "One comment on each reopened pull request", type: boolean, default: true }
+permissions:
+  contents: write        # the branch reopen-state only
+  pull-requests: write
+  issues: write
+concurrency:
+  group: reopen-filed-early
+  cancel-in-progress: false
+jobs:
+  reopen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Main's tool, list and switch (sparse, no history)
+        run: |
+          git clone -q --depth 1 --filter=blob:none --no-checkout --single-branch --branch main \
+            "https://github.com/${{ github.repository }}" base
+          git -C base sparse-checkout set --no-cone /tools/reopen_filed_early.py /.github/reopen-list.txt /.github/reopen-filed-early
+          git -C base checkout -q main
+      - name: Mode
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_LIMIT: ${{ inputs.limit }}
+        run: |
+          first=$(grep -v '^\s*\(#\|$\)' base/.github/reopen-filed-early 2>/dev/null | head -n 1 | tr -d '\r' || true)
+          mode=${first%% *}; limit=${first#* }
+          [[ $mode == apply || $mode == dry ]] || mode=off
+          # a manual start can ask for a dry run any time, but writes only while the switch itself says apply
+          if [[ $EVENT == workflow_dispatch && $INPUT_MODE == dry ]]; then mode=dry; limit=$INPUT_LIMIT; fi
+          if [[ $EVENT == workflow_dispatch && $INPUT_MODE == apply ]]; then
+            if [[ $mode == apply ]]; then limit=$INPUT_LIMIT; else echo "::warning::apply needs the switch at apply"; mode=off; fi
+          fi
+          # the hourly schedule only applies; a dry run comes from a push of the list or switch, or a manual start
+          if [[ $mode == dry && $EVENT == schedule ]]; then mode=off; fi
+          [[ $limit =~ ^[1-9][0-9]{0,4}$ ]] || limit=60
+          [[ -s base/.github/reopen-list.txt ]] || mode=off
+          printf '%s %s\n' "$mode" "$limit" > control.txt
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "switch: ${first:-missing} -> $mode $limit"
+      - name: State (branch reopen-state)
+        if: steps.mode.outputs.mode != 'off'
+        run: |
+          if git clone -q --depth 1 --single-branch --branch reopen-state "https://github.com/${{ github.repository }}" state 2>/dev/null; then
+            echo "state: $(wc -l < state/reopen-log.tsv 2>/dev/null || echo 0) log lines"
+          else
+            git init -q -b reopen-state state
+          fi
+      - name: Reopen
+        if: steps.mode.outputs.mode != 'off'
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          WRITE_GAP: "2"
+          COMMENT: ${{ github.event_name != 'workflow_dispatch' || inputs.comment }}
+        run: |
+          args=(--list base/.github/reopen-list.txt --state state --control control.txt --run-seconds 1500 --summary "$GITHUB_STEP_SUMMARY")
+          [[ $COMMENT == true ]] && args+=(--comment)
+          python3 -I base/tools/reopen_filed_early.py "${args[@]}"
+      - name: Save the state (also after a failed run; never on main)
+        if: always() && steps.mode.outputs.mode != 'off'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd state
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "reopen-filed-early: run ${{ github.run_id }}" || { echo "nothing to save"; exit 0; }
+          url="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}"
+          for t in 1 2 3; do git push -q "$url" HEAD:refs/heads/reopen-state && exit 0; sleep $(( 10 * t )); done
+          echo "::warning::state not saved to reopen-state (the log is in the artifact)"; exit 1
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.mode.outputs.mode != 'off'
+        with:
+          name: reopen-filed-early-${{ github.run_id }}
+          path: |
+            state/reopen-log.tsv
+            state/dry-log.tsv
+            state/merger-redo.tsv
+          if-no-files-found: ignore
+          retention-days: 30

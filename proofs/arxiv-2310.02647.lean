@@ -39,22 +39,8 @@ private def ddsHomSnd (X Y : DDS) : DDSHom (ddsProd X Y) Y where
   toFun p := p.2
   comm _ := rfl
 
-private def ddsHomProd {W X Y : DDS} (f : DDSHom W X) (g : DDSHom W Y) :
-    DDSHom W (ddsProd X Y) where
-  toFun w := (f.toFun w, g.toFun w)
-  comm w := Prod.ext (f.comm w) (g.comm w)
-
 private def ddsHomInl {I : Type} (F : I → DDS) (i : I) : DDSHom (F i) (ddsCoprod F) where
   toFun x := ⟨i, x⟩
-  comm _ := rfl
-
-private def ddsHomCoprodDesc {I : Type} {F : I → DDS} {Z : DDS}
-    (g : ∀ i, DDSHom (F i) Z) : DDSHom (ddsCoprod F) Z where
-  toFun p := (g p.1).toFun p.2
-  comm p := (g p.1).comm p.2
-
-private def ddsHomStep (X : DDS) : DDSHom X X where
-  toFun := X.step
   comm _ := rfl
 
 private def ddsHomStepIter (X : DDS) (n : ℕ) : DDSHom X X where
@@ -67,13 +53,6 @@ private lemma ddsIso_refl (X : DDS) : DDSIso X X :=
 private lemma ddsIso_symm {X Y : DDS} (h : DDSIso X Y) : DDSIso Y X := by
   rcases h with ⟨f, g, hfg, hgf⟩
   exact ⟨g, f, hgf, hfg⟩
-
-private lemma ddsIso_trans {X Y Z : DDS} (h1 : DDSIso X Y) (h2 : DDSIso Y Z) : DDSIso X Z := by
-  rcases h1 with ⟨f1, g1, hfg1, hgf1⟩
-  rcases h2 with ⟨f2, g2, hfg2, hgf2⟩
-  refine ⟨ddsHomComp f2 f1, ddsHomComp g1 g2, ?_, ?_⟩
-  · intro x; simp [ddsHomComp, hfg2, hfg1]
-  · intro z; simp [ddsHomComp, hgf1, hgf2]
 
 private lemma ddsIso_of_equiv {X Y : DDS} (e : X.carrier ≃ Y.carrier)
     (he : ∀ x, e (X.step x) = Y.step (e x)) : DDSIso X Y := by
@@ -105,19 +84,7 @@ containing `Y` also contains `X`. -/
 private def GenLe (X Y : DDS) : Prop :=
   ∀ P : DDS → Prop, IsPrequotient P → P Y → P X
 
-private def GenEquiv (X Y : DDS) : Prop :=
-  GenLe X Y ∧ GenLe Y X
-
 private lemma genLe_refl (X : DDS) : GenLe X X := fun _ _ h => h
-
-private lemma genLe_trans {X Y Z : DDS} (h1 : GenLe X Y) (h2 : GenLe Y Z) : GenLe X Z :=
-  fun P hP hZ => h1 P hP (h2 P hP hZ)
-
-private lemma genLe_of_iso {X Y : DDS} (h : DDSIso X Y) : GenLe X Y :=
-  fun _ hP hY => hP.1 Y X (ddsIso_symm h) hY
-
-private lemma genEquiv_of_iso {X Y : DDS} (h : DDSIso X Y) : GenEquiv X Y :=
-  ⟨genLe_of_iso h, genLe_of_iso (ddsIso_symm h)⟩
 
 private lemma preq_iso {P : DDS → Prop} (hP : IsPrequotient P) {X Y : DDS}
     (h : DDSIso X Y) (hX : P X) : P Y := hP.1 X Y h hX
@@ -181,18 +148,6 @@ private lemma preq_coprod_mem {P : DDS → Prop} (hP : IsPrequotient P) {I : Typ
     rfl
   · intro x; rfl
 
-private lemma preq_sum_left {P : DDS → Prop} (hP : IsPrequotient P) {X Y : DDS}
-    (h : P (ddsSum X Y)) : P X := by
-  have hC : P (ddsCoprod (fun b : Bool => if b then Y else X)) :=
-    preq_iso hP (ddsIso_symm (ddsSum_iso_coprod X Y)) h
-  exact preq_coprod_mem hP _ hC false
-
-private lemma preq_sum_right {P : DDS → Prop} (hP : IsPrequotient P) {X Y : DDS}
-    (h : P (ddsSum X Y)) : P Y := by
-  have hC : P (ddsCoprod (fun b : Bool => if b then Y else X)) :=
-    preq_iso hP (ddsIso_symm (ddsSum_iso_coprod X Y)) h
-  exact preq_coprod_mem hP _ hC true
-
 /-- Pullbacks are preserved by every prequotient. -/
 private abbrev ddsPullback {X Y Z : DDS} (f : DDSHom X Z) (g : DDSHom Y Z) : DDS where
   carrier := { p : X.carrier × Y.carrier // f.toFun p.1 = g.toFun p.2 }
@@ -250,13 +205,8 @@ private lemma connComp_isConn (X : DDS) (c : Quotient (connSetoid X)) : IsConn (
     have hxy : connRel X x y := Quotient.exact (hx.trans hy.symm)
     rcases hxy with ⟨m, n, h⟩
     refine ⟨m, n, Subtype.ext ?_⟩
-    have hiter : ∀ k (z : (connComp X c).carrier), ((connComp X c).step^[k] z).1 = X.step^[k] z.1 := by
-      intro k
-      induction k with
-      | zero => intro _; rfl
-      | succ k ih =>
-        intro z
-        rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+    have hiter : ∀ k (z : (connComp X c).carrier), ((connComp X c).step^[k] z).1 = X.step^[k] z.1 :=
+      fun n u => ddsHom_iterate (Y := X) ⟨Subtype.val, fun _ => rfl⟩ n u
     change ((connComp X c).step^[m] ⟨x, hx⟩).1 = ((connComp X c).step^[n] ⟨y, hy⟩).1
     rw [hiter, hiter]; exact h
 
@@ -550,63 +500,54 @@ private lemma elemPeriod_dvd_iff {X : DDS} (x : X.carrier) {m n : ℕ}
     (h : X.step^[m] x = X.step^[n] x) :
     ((elemPeriod X x : ℤ) ∣ ((m : ℤ) - (n : ℤ))) := by
   wlog hle : n ≤ m generalizing m n
-  · have := this h.symm (by omega)
-    rw [show (m : ℤ) - (n : ℤ) = -((n : ℤ) - (m : ℤ)) by ring]
-    exact dvd_neg.mpr this
-  by_cases heq : m = n
-  · subst heq; simp
-  have hpos : 0 < m - n := by omega
-  have hex : ∃ b : ℕ, 0 < b ∧ ∃ a : ℕ, X.step^[a + b] x = X.step^[a] x :=
-    ⟨m - n, hpos, n, by rwa [Nat.add_sub_cancel' hle]⟩
-  have hb_eq : elemPeriod X x = Nat.find hex := by unfold elemPeriod; rw [dif_pos hex]
-  set b := elemPeriod X x
-  have hb_spec : 0 < b ∧ ∃ a : ℕ, X.step^[a + b] x = X.step^[a] x := by
-    rw [hb_eq]; exact Nat.find_spec hex
-  rcases hb_spec with ⟨hb_pos, a₀, ha₀⟩
-  -- Let `r = (m - n) % b`. If `r > 0`, show `∃ a, f^[a + r] x = f^[a] x`, contradicting minimality of `b`.
-  set d := m - n
-  set q := d / b
-  set r := d % b
-  have hdiv : d = b * q + r := (Nat.div_add_mod d b).symm
-  have hr_eq : r = 0 := by
-    by_contra hr_ne
-    have hr_pos : 0 < r := Nat.pos_of_ne_zero hr_ne
-    have hr_lt : r < b := Nat.mod_lt d hb_pos
-    have hstep_b : ∀ k : ℕ, ∀ c : ℕ, a₀ ≤ c → X.step^[c + k * b] x = X.step^[c] x := by
-      intro k
-      induction k with
-      | zero => intro c _; simp
-      | succ k ih =>
-        intro c hc
-        have h1 : X.step^[c + b] x = X.step^[c] x := by
-          obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hc
-          rw [show a₀ + t + b = t + (a₀ + b) by omega,
-            Function.iterate_add_apply, ha₀, ← Function.iterate_add_apply, Nat.add_comm t a₀]
-        calc X.step^[c + (k + 1) * b] x
-            = X.step^[(c + k * b) + b] x := by ring_nf
-          _ = X.step^[c + k * b] x := by
-              obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (le_trans hc (Nat.le_add_right c (k * b)))
-              rw [ht, show a₀ + t + b = t + (a₀ + b) by omega,
-                Function.iterate_add_apply, ha₀, ← Function.iterate_add_apply, Nat.add_comm t a₀]
-          _ = X.step^[c] x := ih c hc
-    have hstep_d : ∀ c : ℕ, n ≤ c → X.step^[c + d] x = X.step^[c] x := by
-      intro c hc
-      obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hc
-      rw [show n + t + d = t + m by omega,
-        Function.iterate_add_apply, h, ← Function.iterate_add_apply, Nat.add_comm t n]
-    set C := max a₀ n
-    have hC1 : X.step^[C + r] x = X.step^[C] x := by
-      calc X.step^[C + r] x
-          = X.step^[(C + r) + q * b] x := (hstep_b q (C + r) (le_trans (le_max_left _ _) (Nat.le_add_right _ _))).symm
-        _ = X.step^[C + d] x := by congr 1; linarith [hdiv]
-        _ = X.step^[C] x := hstep_d C (le_max_right _ _)
-    have hmin : b ≤ r := by
-      rw [hb_eq]; exact Nat.find_min' hex ⟨hr_pos, C, hC1⟩
-    omega
-  have hdvd : b ∣ d := Nat.dvd_of_mod_eq_zero hr_eq
-  rcases hdvd with ⟨k, hk⟩
-  refine ⟨(k : ℤ), ?_⟩
-  omega
+  · exact (dvd_sub_comm).1 (this h.symm (by omega))
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle
+  push_cast; simp only [add_sub_cancel_left]
+  unfold elemPeriod
+  split_ifs with hex
+  · obtain ⟨hb, a, ha⟩ := Nat.find_spec hex
+    have h1 := Function.IsPeriodicPt.apply_iterate (f := X.step) (n := Nat.find hex) (x := X.step^[a] x)
+      (by rw [Function.IsPeriodicPt, Function.IsFixedPt, ← Function.iterate_add_apply, add_comm]; exact ha) n
+    have h2 := Function.IsPeriodicPt.apply_iterate (f := X.step) (n := d) (x := X.step^[n] x)
+      (by rw [Function.IsPeriodicPt, Function.IsFixedPt, ← Function.iterate_add_apply, add_comm]; exact h) a
+    rw [← Function.iterate_add_apply] at h1 h2; rw [add_comm] at h1
+    have := Nat.find_min' hex ⟨Nat.gcd_pos_of_pos_left _ hb, a + n, by rw [add_comm, Function.iterate_add_apply]; exact h1.gcd h2⟩
+    exact Int.natCast_dvd_natCast.2 ((Nat.le_antisymm (Nat.gcd_le_left _ hb) this) ▸ Nat.gcd_dvd_right _ _)
+  · by_cases hd : d = 0
+    · simp [hd]
+    · exact absurd ⟨d, Nat.pos_of_ne_zero hd, n, h⟩ hex
+
+private lemma elemPeriod_spec (X : DDS) (x : X.carrier) :
+    ∃ a, X.step^[a + elemPeriod X x] x = X.step^[a] x := by
+  unfold elemPeriod; split_ifs with h
+  · exact (Nat.find_spec h).2
+  · exact ⟨0, rfl⟩
+
+private lemma per_dvd {α : Type*} {F : ℤ → α} {b : ℤ} (h : ∀ k, F (k + b) = F k) {k₁ k₂ : ℤ}
+    (hd : b ∣ k₁ - k₂) : F k₁ = F k₂ := by
+  obtain ⟨t, ht⟩ := hd
+  rw [show k₁ = k₂ + t * b by linarith]; exact Function.Periodic.int_mul h t k₂
+
+private lemma exists_level {X : DDS} (hX : IsConn X) (x₀ : X.carrier) {b : ℕ} (hb : elemPeriod X x₀ = b) :
+    ∃ ℓ : X.carrier → ZMod b, (∀ x m n, X.step^[m] x = X.step^[n] x₀ → ℓ x = n - m) ∧
+      ∀ x t, ℓ (X.step^[t] x) = ℓ x + t := by
+  subst hb
+  choose M N hMN using fun x => hX.2 x x₀
+  have H : ∀ x m n, X.step^[m] x = X.step^[n] x₀ →
+      ((N x : ℕ) : ZMod (elemPeriod X x₀)) - (M x : ℕ) = n - m := fun x m n h => by
+    have := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2 (elemPeriod_dvd_iff x₀ (m := M x + n) (n := m + N x) (by
+      rw [Function.iterate_add_apply, ← h, ← Function.iterate_add_apply, Nat.add_comm,
+        Function.iterate_add_apply, hMN, ← Function.iterate_add_apply]))
+    push_cast at this; linear_combination -this
+  refine ⟨fun x => ((N x : ℕ) : ZMod (elemPeriod X x₀)) - (M x : ℕ), H, fun x t => ?_⟩
+  dsimp only; rw [H _ (M x) (N x + t) (by rw [← Function.iterate_add_apply, add_comm, Function.iterate_add_apply, hMN,
+    ← Function.iterate_add_apply, add_comm])]
+  push_cast; ring
+
+private lemma iter_inj0 {X : DDS} (hX : IsConn X) {x₀ : X.carrier} (hb0 : elemPeriod X x₀ = 0)
+    (x : X.carrier) {m n : ℕ} (h : X.step^[m] x = X.step^[n] x) : m = n := by
+  have := elemPeriod_dvd_iff x h
+  rw [elemPeriod_eq_of_conn hX x x₀, hb0, Nat.cast_zero, zero_dvd_iff] at this; omega
 
 /-- Lemma 5.3 of arXiv:2310.02647: for any connected `X` with period `b`, `canonT 0 b ≤_gen X`. -/
 private lemma genLe_eventual_image {X : DDS} (hX : IsConn X) (x₀ : X.carrier) :
@@ -620,32 +561,11 @@ private lemma genLe_eventual_image {X : DDS} (hX : IsConn X) (x₀ : X.carrier) 
   have hQ : P (ddsCoeq f g) := preq_coeq hP f g hU hU
   refine preq_iso hP ?_ hQ
   -- Map `Q → canonT 0 b` (`ZMod b`): for `(k, x)`, pick `m, n` with `f^m x = f^n x₀`, send to `(k + n - m : ZMod b)`
-  let toZ : U.carrier → (canonT 0 b).carrier := fun p =>
-    open Classical in
-    let h := hX.2 p.2 x₀
-    let m := Classical.choose h
-    let n := Classical.choose (Classical.choose_spec h)
-    Sum.inr ((p.1 + (n : ℤ) - (m : ℤ) : ℤ) : ZMod b)
+  obtain ⟨ℓ, hℓ, -⟩ := exists_level hX x₀ rfl
+  let toZ : U.carrier → (canonT 0 b).carrier := fun p => Sum.inr ((p.1 : ZMod b) + ℓ p.2)
   have htoZ_eq : ∀ (k : ℤ) (x : X.carrier) (m n : ℕ), X.step^[m] x = X.step^[n] x₀ →
-      toZ ⟨k, x⟩ = Sum.inr ((k + (n : ℤ) - (m : ℤ) : ℤ) : ZMod b) := by
-    intro k x m n hmn
-    dsimp only [toZ]
-    set m' := Classical.choose (hX.2 x x₀)
-    set n' := Classical.choose (Classical.choose_spec (hX.2 x x₀))
-    have hm'n' : X.step^[m'] x = X.step^[n'] x₀ :=
-      Classical.choose_spec (Classical.choose_spec (hX.2 x x₀))
-    -- `f^[m + n'] x₀ = f^[m' + n] x₀`
-    have hcomp : X.step^[m' + n] x₀ = X.step^[m + n'] x₀ := by
-      rw [Function.iterate_add_apply, ← hmn, ← Function.iterate_add_apply,
-        Nat.add_comm m' m, Function.iterate_add_apply, hm'n', ← Function.iterate_add_apply]
-    have hdvd : ((b : ℤ) ∣ (((m' + n : ℕ) : ℤ) - ((m + n' : ℕ) : ℤ))) :=
-      elemPeriod_dvd_iff x₀ hcomp
-    congr 1
-    rw [← sub_eq_zero, ← Int.cast_sub, ZMod.intCast_zmod_eq_zero_iff_dvd]
-    have hdiff : (k + (n' : ℤ) - (m' : ℤ)) - (k + (n : ℤ) - (m : ℤ)) =
-        -((((m' + n : ℕ) : ℤ) - ((m + n' : ℕ) : ℤ))) := by push_cast; ring
-    rw [hdiff]
-    exact dvd_neg.mpr hdvd
+      toZ ⟨k, x⟩ = Sum.inr ((k + (n : ℤ) - (m : ℤ) : ℤ) : ZMod b) := fun k x m n h => by
+    simp only [toZ, hℓ x m n h]; push_cast; ring_nf
   have htoZ_resp : ∀ u v : U.carrier, (∃ w, f.toFun w = u ∧ g.toFun w = v) → toZ u = toZ v := by
     rintro _ _ ⟨⟨k, x⟩, rfl, rfl⟩
     rcases hX.2 (X.step x) x₀ with ⟨m, n, hmn⟩
@@ -669,66 +589,10 @@ private lemma genLe_eventual_image {X : DDS} (hX : IsConn X) (x₀ : X.carrier) 
   have hq_mod : ∀ (k₁ k₂ : ℤ), ((b : ℤ) ∣ k₁ - k₂) →
       Quot.mk (fun y₁ y₂ => ∃ w, f.toFun w = y₁ ∧ g.toFun w = y₂) ⟨k₁, x₀⟩ =
       Quot.mk _ ⟨k₂, x₀⟩ := by
-    intro k₁ k₂ hdvd
-    by_cases hb0 : b = 0
-    · rw [hb0, Nat.cast_zero, zero_dvd_iff, sub_eq_zero] at hdvd
-      subst hdvd; rfl
-    · have hb_pos : 0 < b := Nat.pos_of_ne_zero hb0
-      have hex : ∃ b', 0 < b' ∧ ∃ a, X.step^[a + b'] x₀ = X.step^[a] x₀ := by
-        by_contra h
-        have : elemPeriod X x₀ = 0 := by unfold elemPeriod; rw [dif_neg h]
-        exact hb0 this
-      have hb_spec : 0 < b ∧ ∃ a, X.step^[a + b] x₀ = X.step^[a] x₀ := by
-        have : b = Nat.find hex := by unfold b elemPeriod; rw [dif_pos hex]
-        rw [this]; exact Nat.find_spec hex
-      rcases hb_spec with ⟨_, a, ha⟩
-      have hshift_b : ∀ k : ℤ,
-          Quot.mk (fun y₁ y₂ => ∃ w, f.toFun w = y₁ ∧ g.toFun w = y₂) (⟨k + (b : ℤ), x₀⟩ : U.carrier) =
-          Quot.mk _ (⟨k, x₀⟩ : U.carrier) := by
-        intro k
-        let rel := fun y₁ y₂ : U.carrier => ∃ w, f.toFun w = y₁ ∧ g.toFun w = y₂
-        calc Quot.mk rel ⟨k + (b : ℤ), x₀⟩
-            = Quot.mk rel ⟨(k - (a : ℤ)) + ((a + b : ℕ) : ℤ), x₀⟩ := by
-                congr 1; apply Sigma.ext; · push_cast; ring
-                · rfl
-          _ = Quot.mk rel ⟨k - (a : ℤ), X.step^[a + b] x₀⟩ := hq_iter (a + b) (k - a) x₀
-          _ = Quot.mk rel ⟨k - (a : ℤ), X.step^[a] x₀⟩ := by rw [ha]
-          _ = Quot.mk rel ⟨(k - (a : ℤ)) + (a : ℤ), x₀⟩ := (hq_iter a (k - a) x₀).symm
-          _ = Quot.mk rel ⟨k, x₀⟩ := by
-                congr 1; apply Sigma.ext; · ring
-                · rfl
-      rcases hdvd with ⟨t, ht⟩
-      have hk1 : k₁ = k₂ + t * (b : ℤ) := by linarith
-      rw [hk1]
-      let rel := fun y₁ y₂ : U.carrier => ∃ w, f.toFun w = y₁ ∧ g.toFun w = y₂
-      have hpos_t : ∀ n : ℕ, Quot.mk rel ⟨k₂ + (n : ℤ) * (b : ℤ), x₀⟩ = Quot.mk rel ⟨k₂, x₀⟩ := by
-        intro n
-        induction n with
-        | zero => simp
-        | succ n ih =>
-          calc Quot.mk rel ⟨k₂ + ((n + 1 : ℕ) : ℤ) * (b : ℤ), x₀⟩
-              = Quot.mk rel ⟨(k₂ + (n : ℤ) * (b : ℤ)) + (b : ℤ), x₀⟩ := by
-                  congr 1; apply Sigma.ext; · push_cast; ring
-                  · rfl
-            _ = Quot.mk rel ⟨k₂ + (n : ℤ) * (b : ℤ), x₀⟩ := hshift_b _
-            _ = Quot.mk rel ⟨k₂, x₀⟩ := ih
-      have hneg_t : ∀ n : ℕ, Quot.mk rel ⟨k₂ - (n : ℤ) * (b : ℤ), x₀⟩ = Quot.mk rel ⟨k₂, x₀⟩ := by
-        intro n
-        induction n with
-        | zero => simp
-        | succ n ih =>
-          calc Quot.mk rel ⟨k₂ - ((n + 1 : ℕ) : ℤ) * (b : ℤ), x₀⟩
-              = Quot.mk rel ⟨(k₂ - ((n + 1 : ℕ) : ℤ) * (b : ℤ)) + (b : ℤ), x₀⟩ := (hshift_b _).symm
-            _ = Quot.mk rel ⟨k₂ - (n : ℤ) * (b : ℤ), x₀⟩ := by
-                  congr 1; apply Sigma.ext; · push_cast; ring
-                  · rfl
-            _ = Quot.mk rel ⟨k₂, x₀⟩ := ih
-      cases t with
-      | ofNat n => exact hpos_t n
-      | negSucc n =>
-        have h1 : k₂ + Int.negSucc n * (b : ℤ) = k₂ - ((n + 1 : ℕ) : ℤ) * (b : ℤ) := by
-          rw [Int.negSucc_eq]; push_cast; ring
-        rw [h1]; exact hneg_t (n + 1)
+    obtain ⟨a, ha⟩ := elemPeriod_spec X x₀
+    refine fun k₁ k₂ => per_dvd (F := fun k => Quot.mk _ (⟨k, x₀⟩ : U.carrier)) fun k => ?_
+    have h1 := hq_iter (a + b) (k - a) x₀
+    rwa [ha, ← hq_iter a, show k - a + ((a + b : ℕ) : ℤ) = k + b by push_cast; ring, sub_add_cancel] at h1
   let fromT : (canonT 0 b).carrier → (ddsCoeq f g).carrier
     | Sum.inl k => Fin.elim0 k
     | Sum.inr z => Quot.mk _ ⟨ZMod.valMinAbs z, x₀⟩
@@ -1081,46 +945,12 @@ private lemma genLe_canonT_period {b₁ b₂ : ℕ} (hdvd : b₁ ∣ b₂) :
         congr 1
         rw [map_add, map_natCast, ZMod.natCast_self, add_zero]
     let toB1 : (ddsCoeq f g).carrier → (canonT 0 b₁).carrier := Quot.lift π hπ_resp
-    have hq_shift : ∀ z : ZMod b₂,
-        Quot.mk (fun y₁ y₂ => ∃ w, f.toFun w = y₁ ∧ g.toFun w = y₂) (Sum.inr (z + (b₁ : ZMod b₂))) =
-        Quot.mk _ (Sum.inr z) := by
-      intro z
-      refine Quot.sound ⟨Sum.inr z, ?_, rfl⟩
-      dsimp only [f, ddsHomStepIter]
-      rw [canonT_step_iterate_inr]
     have hq_mod : ∀ (k₁ k₂ : ℤ), ((b₁ : ℤ) ∣ k₁ - k₂) →
         Quot.mk (fun y₁ y₂ => ∃ w, f.toFun w = y₁ ∧ g.toFun w = y₂) (Sum.inr (k₁ : ZMod b₂)) =
-        Quot.mk _ (Sum.inr (k₂ : ZMod b₂)) := by
-      intro k₁ k₂ hdiv
-      rcases hdiv with ⟨t, ht⟩
-      have hk1 : k₁ = k₂ + t * (b₁ : ℤ) := by linarith
-      rw [hk1]
-      have hpos_t : ∀ n : ℕ,
-          Quot.mk (fun y₁ y₂ => ∃ w, f.toFun w = y₁ ∧ g.toFun w = y₂) (Sum.inr ((k₂ + (n : ℤ) * (b₁ : ℤ) : ℤ) : ZMod b₂)) =
-          Quot.mk _ (Sum.inr (k₂ : ZMod b₂)) := by
-        intro n
-        induction n with
-        | zero => simp
-        | succ n ih =>
-          have hcast : ((k₂ + ((n + 1 : ℕ) : ℤ) * (b₁ : ℤ) : ℤ) : ZMod b₂) =
-              ((k₂ + (n : ℤ) * (b₁ : ℤ) : ℤ) : ZMod b₂) + (b₁ : ZMod b₂) := by push_cast; ring
-          rw [hcast, hq_shift, ih]
-      have hneg_t : ∀ n : ℕ,
-          Quot.mk (fun y₁ y₂ => ∃ w, f.toFun w = y₁ ∧ g.toFun w = y₂) (Sum.inr ((k₂ - (n : ℤ) * (b₁ : ℤ) : ℤ) : ZMod b₂)) =
-          Quot.mk _ (Sum.inr (k₂ : ZMod b₂)) := by
-        intro n
-        induction n with
-        | zero => simp
-        | succ n ih =>
-          have hcast : ((k₂ - (n : ℤ) * (b₁ : ℤ) : ℤ) : ZMod b₂) =
-              ((k₂ - ((n + 1 : ℕ) : ℤ) * (b₁ : ℤ) : ℤ) : ZMod b₂) + (b₁ : ZMod b₂) := by push_cast; ring
-          rw [← ih, hcast, hq_shift]
-      cases t with
-      | ofNat n => exact hpos_t n
-      | negSucc n =>
-        have h1 : k₂ + Int.negSucc n * (b₁ : ℤ) = k₂ - ((n + 1 : ℕ) : ℤ) * (b₁ : ℤ) := by
-          rw [Int.negSucc_eq]; push_cast; ring
-        rw [h1]; exact hneg_t (n + 1)
+        Quot.mk _ (Sum.inr (k₂ : ZMod b₂)) := fun k₁ k₂ =>
+      per_dvd (F := fun k : ℤ => Quot.mk _ (Sum.inr (k : ZMod b₂))) fun k => by
+        simp only [Int.cast_add, Int.cast_natCast]; exact Quot.sound ⟨Sum.inr k, by
+          dsimp only [f, ddsHomStepIter]; rw [canonT_step_iterate_inr], rfl⟩
     let fromB1 : (canonT 0 b₁).carrier → (ddsCoeq f g).carrier
       | Sum.inl k => Fin.elim0 k
       | Sum.inr z => Quot.mk _ (Sum.inr ((ZMod.valMinAbs z : ℤ) : ZMod b₂))
@@ -1220,11 +1050,8 @@ private lemma genLe_canonT_lcm (b₁ b₂ : ℕ) :
       have : NeZero L := ⟨Nat.ne_of_gt hL_pos⟩
       have hprod_iter : ∀ k (x : (canonT 0 b₁).carrier) (y : (canonT 0 b₂).carrier),
           (ddsProd (canonT 0 b₁) (canonT 0 b₂)).step^[k] (x, y) =
-          ((canonT 0 b₁).step^[k] x, (canonT 0 b₂).step^[k] y) := by
-        intro k
-        induction k with
-        | zero => intro _ _; rfl
-        | succ k ih => intro x y; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+          ((canonT 0 b₁).step^[k] x, (canonT 0 b₂).step^[k] y) := fun k x y =>
+        Prod.ext (ddsHom_iterate (ddsHomFst _ _) k (x, y)) (ddsHom_iterate (ddsHomSnd _ _) k (x, y))
       let emb : (canonT 0 L).carrier → (connComp (ddsProd (canonT 0 b₁) (canonT 0 b₂)) c0).carrier
         | Sum.inl k => Fin.elim0 k
         | Sum.inr z =>
@@ -1795,11 +1622,8 @@ private lemma heightSub_isConn {X : DDS} (hX : IsConn X) {b : ℕ}
   intro x y
   rcases hX.2 x.1 y.1 with ⟨m, k, hmk⟩
   refine ⟨m, k, Subtype.ext ?_⟩
-  have hiter : ∀ t (u : (heightSub hX γ n).carrier), ((heightSub hX γ n).step^[t] u).1 = X.step^[t] u.1 := by
-    intro t
-    induction t with
-    | zero => intro _; rfl
-    | succ t ih => intro u; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+  have hiter : ∀ t (u : (heightSub hX γ n).carrier), ((heightSub hX γ n).step^[t] u).1 = X.step^[t] u.1 :=
+    fun n u => ddsHom_iterate (Y := X) ⟨Subtype.val, fun _ => rfl⟩ n u
   rw [hiter, hiter]; exact hmk
 
 /-- Lemma 5.4 (Height filtration): for a connected `X` with injective core `γ : canonT 0 b → X`
@@ -1909,11 +1733,8 @@ private lemma preq_iff_of_core {X : DDS} (hX : IsConn X) (x₀ : X.carrier)
     unfold heightRel
     apply Nat.find_congr'
     intro k
-    have hiter : ∀ t (u : (heightSub hX γ n).carrier), ((heightSub hX γ n).step^[t] u).1 = X.step^[t] u.1 := by
-      intro t
-      induction t with
-      | zero => intro _; rfl
-      | succ t ih => intro u; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+    have hiter : ∀ t (u : (heightSub hX γ n).carrier), ((heightSub hX γ n).step^[t] u).1 = X.step^[t] u.1 :=
+      fun n u => ddsHom_iterate (Y := X) ⟨Subtype.val, fun _ => rfl⟩ n u
     constructor
     · rintro ⟨z, hz⟩; exact ⟨z, by rw [← hiter]; exact congrArg Subtype.val hz⟩
     · rintro ⟨z, hz⟩; exact ⟨z, Subtype.ext (by rw [hiter]; exact hz)⟩
@@ -2193,23 +2014,16 @@ then `ddsNat ≤_gen X` (via well-founded weight `w`, equalizer trimming, pushou
 private lemma genLe_ddsNat_of_no_Z {X : DDS} (hX : IsConn X) (x₀ : X.carrier)
     (hb0 : elemPeriod X x₀ = 0) (hno : IsEmpty (DDSHom (canonT 0 0) X)) :
     GenLe ddsNat X := by
+  have hinj := iter_inj0 hX hb0
+  obtain ⟨ℓ, -, hℓ⟩ : ∃ ℓ : X.carrier → ℤ, (∀ x m n, X.step^[m] x = X.step^[n] x₀ → ℓ x = n - m) ∧
+      ∀ x t, ℓ (X.step^[t] x) = ℓ x + t := exists_level hX x₀ hb0
+  have hmono : ∀ {x : X.carrier} {a b : ℕ}, (∃ y, X.step^[a] y = x) → b ≤ a → ∃ y, X.step^[b] y = x :=
+    fun {x a b} ⟨y, hy⟩ hba => ⟨X.step^[a - b] y, by rw [← Function.iterate_add_apply, Nat.add_sub_cancel' hba, hy]⟩
   -- Step 1: `fun y x => X.step y = x` is well-founded
-  have hwf : WellFounded (fun y x : X.carrier => X.step y = x) := by
-    rw [WellFounded.wellFounded_iff_has_min]
-    intro s hs
-    by_contra hmin
-    push Not at hmin
-    obtain ⟨s₀, hs₀⟩ := hs
-    let pred : { x : X.carrier // x ∈ s } → { x : X.carrier // x ∈ s } := fun x =>
-      ⟨Classical.choose (hmin x.1 x.2), (Classical.choose_spec (hmin x.1 x.2)).1⟩
-    let seq : ℕ → X.carrier := fun n => (pred^[n] ⟨s₀, hs₀⟩).1
-    have hstep_seq : ∀ n : ℕ, X.step (seq (n + 1)) = seq n := by
-      intro n
-      have hspec := Classical.choose_spec (hmin (pred^[n] ⟨s₀, hs₀⟩).1 (pred^[n] ⟨s₀, hs₀⟩).2)
-      have heq : seq (n + 1) = Classical.choose (hmin (pred^[n] ⟨s₀, hs₀⟩).1 (pred^[n] ⟨s₀, hs₀⟩).2) := by
-        dsimp only [seq]; rw [Function.iterate_succ_apply']
-      rw [heq]; exact hspec.2
-    let α : DDSHom (canonT 0 0) X :=
+  have hwf : WellFounded (fun y x : X.carrier => X.step y = x) := ⟨fun x => by
+    by_contra h
+    obtain ⟨seq, -, hstep_seq⟩ := not_acc_iff_exists_descending_chain.1 h
+    exact hno.false
       { toFun := fun s => match s with
           | Sum.inl k => Fin.elim0 k
           | Sum.inr z =>
@@ -2224,492 +2038,230 @@ private lemma genLe_ddsNat_of_no_Z {X : DDS} (hX : IsConn X) (x₀ : X.carrier)
             change (if 0 ≤ z' + 1 then X.step^[(z' + 1).toNat] (seq 0) else seq (-(z' + 1)).toNat) =
               X.step (if 0 ≤ z' then X.step^[z'.toNat] (seq 0) else seq (-z').toNat)
             by_cases hz : 0 ≤ z'
-            · have hz1 : 0 ≤ z' + 1 := by omega
-              rw [if_pos hz, if_pos hz1, show (z' + 1).toNat = z'.toNat + 1 by omega,
+            · rw [if_pos hz, if_pos (by omega), show (z' + 1).toNat = z'.toNat + 1 by omega,
                 Function.iterate_succ_apply']
             · by_cases hz1 : 0 ≤ z' + 1
-              · have hzeq : z' = -1 := by omega
-                rw [if_neg hz, if_pos hz1, hzeq]
-                simp only [neg_add_cancel, Int.toNat_zero, Function.iterate_zero_apply, neg_neg, Int.toNat_one]
+              · rw [if_neg hz, if_pos hz1, show z' = -1 by omega]
                 exact (hstep_seq 0).symm
-              · rw [if_neg hz, if_neg hz1]
-                have hpos : (-z').toNat = (-(z' + 1)).toNat + 1 := by omega
-                rw [hpos]
-                exact (hstep_seq (-(z' + 1)).toNat).symm }
-    exact hno.false α
-  -- Step 2: Define `w : X.carrier → WithTop ℕ` by well-founded recursion
-  let w : X.carrier → WithTop ℕ :=
-    hwf.fix (fun x rec => ⨆ (y : { y : X.carrier // X.step y = x }), rec y.1 y.2 + 1)
-  have hw_eq : ∀ x : X.carrier, w x = ⨆ (y : { y : X.carrier // X.step y = x }), w y.1 + 1 := fun x =>
-    WellFounded.fix_eq hwf _ x
-  have hw_step_ge : ∀ x : X.carrier, w x + 1 ≤ w (X.step x) := by
-    intro x
-    rw [hw_eq (X.step x)]
-    exact le_iSup (fun y : { y : X.carrier // X.step y = X.step x } => w y.1 + 1) ⟨x, rfl⟩
-  have hw_iter_ge : ∀ (n : ℕ) (x : X.carrier), w x + (n : WithTop ℕ) ≤ w (X.step^[n] x) := by
+              · rw [if_neg hz, if_neg hz1, show (-z').toNat = (-(z' + 1)).toNat + 1 by omega]
+                exact (hstep_seq _).symm }⟩
+  -- Step 2: for each `n` some point has a backward chain of length exactly `n`
+  have hexact : ∀ n, ∃ z, (∃ y, X.step^[n] y = z) ∧ ¬∃ y, X.step^[n + 1] y = z := by
     intro n
-    induction n with
-    | zero => intro x; simp
-    | succ n ih =>
-      intro x
-      rw [Function.iterate_succ_apply']
-      calc w x + ((n + 1 : ℕ) : WithTop ℕ)
-          = (w x + (n : WithTop ℕ)) + 1 := by rw [Nat.cast_add, Nat.cast_one, add_assoc]
-        _ ≤ w (X.step^[n] x) + 1 := add_le_add (ih x) (le_refl 1)
-        _ ≤ w (X.step (X.step^[n] x)) := hw_step_ge _
-  -- If `k < w x` (for `k : ℕ`), there exists a predecessor `y` with `X.step y = x` and `(k : WithTop ℕ) ≤ w y`
-  have hw_pred_ge : ∀ (x : X.carrier) (k : ℕ), (k : WithTop ℕ) < w x →
-      ∃ y : X.carrier, X.step y = x ∧ (k : WithTop ℕ) ≤ w y := by
-    intro x k hk
-    rw [hw_eq x] at hk
-    by_contra hall
-    push Not at hall
-    have hle : (⨆ (y : { y : X.carrier // X.step y = x }), w y.1 + 1) ≤ (k : WithTop ℕ) := by
-      refine iSup_le (fun ⟨y, hy⟩ => ?_)
-      have hlt : w y < (k : WithTop ℕ) := hall y hy
-      cases hwy : w y with
-      | top => rw [hwy] at hlt; exact False.elim (not_top_lt hlt)
-      | coe m =>
-        rw [hwy] at hlt
-        have hmlt : m < k := WithTop.coe_lt_coe.mp hlt
-        change WithTop.some (m + 1) ≤ WithTop.some k
-        exact WithTop.coe_le_coe.mpr (by omega)
-    exact not_lt_of_ge hle hk
-  -- Backwards chain of length `m` whenever `(m : WithTop ℕ) ≤ w x`
-  have hw_chain : ∀ (m : ℕ) (x : X.carrier), (m : WithTop ℕ) ≤ w x →
-      ∃ seq : ℕ → X.carrier, seq 0 = x ∧ ∀ i < m, X.step (seq (i + 1)) = seq i := by
-    intro m
-    induction m with
-    | zero => intro x _; exact ⟨fun _ => x, rfl, fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
-    | succ m ih =>
-      intro x hmx
-      have hlt : (m : WithTop ℕ) < w x :=
-        lt_of_lt_of_le (WithTop.coe_lt_coe.mpr (Nat.lt_succ_self m)) hmx
-      obtain ⟨y, hy, hmy⟩ := hw_pred_ge x m hlt
-      obtain ⟨seq, hseq0, hseq_step⟩ := ih y hmy
-      refine ⟨fun i => match i with | 0 => x | i + 1 => seq i, rfl, ?_⟩
-      intro i hi
-      cases i with
-      | zero => simpa [hseq0] using hy
-      | succ i => exact hseq_step i (Nat.lt_of_succ_lt_succ hi)
-  -- Step 3: `w` takes arbitrarily large finite values
-  have hw_unbounded : ∀ n : ℕ, ∃ x : X.carrier, ∃ m : ℕ, n ≤ m ∧ w x = (m : WithTop ℕ) := by
-    intro n
-    by_cases htop : ∃ x : X.carrier, w x = ⊤
-    · -- Pick minimal `x` with `w x = ⊤` using `hwf`
-      have hmin : ∃ x : X.carrier, w x = ⊤ ∧ ∀ y : X.carrier, X.step y = x → w y ≠ ⊤ := by
-        obtain ⟨x, hx⟩ := htop
-        induction x using hwf.induction with
-        | h x ih =>
-          by_cases hpred : ∃ y : X.carrier, X.step y = x ∧ w y = ⊤
-          · rcases hpred with ⟨y, hy, hwy⟩
-            exact ih y hy hwy
-          · push Not at hpred
-            exact ⟨x, hx, hpred⟩
-      rcases hmin with ⟨x, hwx, hfin⟩
-      have hlt : (n : WithTop ℕ) < w x := by rw [hwx]; exact WithTop.coe_lt_top n
-      obtain ⟨y, hy, hny⟩ := hw_pred_ge x n hlt
-      cases hwy : w y with
-      | top => exact False.elim (hfin y hy hwy)
-      | coe m =>
-        rw [hwy] at hny
-        exact ⟨y, m, WithTop.coe_le_coe.mp hny, hwy⟩
-    · push Not at htop
-      cases hwx0 : w (X.step^[n] x₀) with
-      | top => exact False.elim (htop _ hwx0)
-      | coe m =>
-        have hge : (n : WithTop ℕ) ≤ w (X.step^[n] x₀) := by
-          calc (n : WithTop ℕ) = 0 + (n : WithTop ℕ) := (zero_add _).symm
-            _ ≤ w x₀ + (n : WithTop ℕ) := add_le_add bot_le (le_refl _)
-            _ ≤ w (X.step^[n] x₀) := hw_iter_ge n x₀
-        rw [hwx0] at hge
-        exact ⟨X.step^[n] x₀, m, WithTop.coe_le_coe.mp hge, hwx0⟩
-  -- Step 4: Show `∀ P, IsPrequotient P → P X → P ddsNat`
+    by_contra! H
+    exact (fun x => hwf.induction x (C := fun x => ¬∃ y, X.step^[n] y = x) fun x ih hx => by
+      obtain ⟨y, hy⟩ := H x hx
+      exact ih _ (by rw [← hy, Function.iterate_succ_apply']) ⟨y, rfl⟩) _ ⟨x₀, rfl⟩
   intro P hP hPX
   have hT0 : P (canonT 0 0) := by
     have h := genLe_eventual_image hX x₀ P hP hPX
     rwa [hb0] at h
-  -- Either we get `P ddsNat` directly from a split mono, or we show `∀ n, P (canonT n 0)`!
-  by_cases hdirect : ∃ x : X.carrier, ∃ k : ℕ, ∀ t : ℕ, w (X.step^[t] x) = ((k + t : ℕ) : WithTop ℕ)
-  · rcases hdirect with ⟨x, k, hkx⟩
-    have hkx0 : (k : WithTop ℕ) ≤ w x := by
-      have h0 : w x = (k : WithTop ℕ) := by simpa using hkx 0
-      rw [h0]
-    -- Walk backwards `k` steps from `x` with weight dropping by `1` at each step to reach `z₀` with `w z₀ = 0`
-    have hex_z0 : ∃ z₀ : X.carrier, X.step^[k] z₀ = x ∧ ∀ t : ℕ, w (X.step^[t] z₀) = (t : WithTop ℕ) := by
-      have hback : ∀ d : ℕ, ∀ u : X.carrier, w u = (d : WithTop ℕ) →
-          ∃ z₀ : X.carrier, X.step^[d] z₀ = u ∧ ∀ t ≤ d, w (X.step^[t] z₀) = (t : WithTop ℕ) := by
-        intro d
-        induction d with
-        | zero =>
-          intro u hu
-          refine ⟨u, rfl, fun t ht => ?_⟩
-          have ht0 : t = 0 := Nat.eq_zero_of_le_zero ht
-          subst ht0; simpa using hu
-        | succ d ih =>
-          intro u hu
-          have hlt : (d : WithTop ℕ) < w u := by rw [hu]; exact WithTop.coe_lt_coe.mpr (Nat.lt_succ_self d)
-          obtain ⟨v, hv, hdv⟩ := hw_pred_ge u d hlt
-          have hvu : w v + 1 ≤ ((d + 1 : ℕ) : WithTop ℕ) := by
-            calc w v + 1 ≤ w u := by rw [← hv]; exact hw_step_ge v
-              _ = ((d + 1 : ℕ) : WithTop ℕ) := hu
-          have hwv : w v = (d : WithTop ℕ) := by
-            cases h1 : w v with
-            | top =>
-              rw [h1] at hvu
-              simp at hvu
-            | coe m =>
-              rw [h1] at hdv hvu
-              have hdv' : WithTop.some d ≤ WithTop.some m := hdv
-              have h1' : d ≤ m := WithTop.coe_le_coe.mp hdv'
-              have hvu' : WithTop.some (m + 1) ≤ WithTop.some (d + 1) := hvu
-              have h2' : m + 1 ≤ d + 1 := WithTop.coe_le_coe.mp hvu'
-              have hm_eq : m = d := by omega
-              subst hm_eq; rfl
-          obtain ⟨z₀, hz₀, hwt⟩ := ih v hwv
-          refine ⟨z₀, by rw [Function.iterate_succ_apply', hz₀, hv], ?_⟩
-          intro t ht
-          by_cases htd : t ≤ d
-          · exact hwt t htd
-          · have hteq : t = d + 1 := by omega
-            subst hteq
-            rw [Function.iterate_succ_apply', hz₀, hv, hu]
-      obtain ⟨z₀, hz₀, hwt⟩ := hback k x (by simpa using hkx 0)
-      refine ⟨z₀, hz₀, fun t => ?_⟩
-      by_cases htk : t ≤ k
-      · exact hwt t htk
-      · have ht_eq : t = (t - k) + k := by omega
-        rw [ht_eq, Function.iterate_add_apply, hz₀, hkx (t - k)]
-        congr 1; omega
-    rcases hex_z0 with ⟨z₀, _, hwz₀⟩
-    -- Build retraction `r : X → ddsNat` of `i : ddsNat → X` (`t ↦ f^[t] z₀`)
-    let i : DDSHom ddsNat X := ⟨fun t => X.step^[t] z₀, fun t => Function.iterate_succ_apply' X.step t z₀⟩
-    have hlevel : ∀ u : X.carrier, ∃ m n : ℕ, X.step^[m] u = X.step^[n] z₀ ∧ m ≤ n := by
-      intro u
-      rcases hX.2 u z₀ with ⟨m, n, hmn⟩
-      refine ⟨m, n, hmn, ?_⟩
-      have h1 : (m : WithTop ℕ) ≤ w (X.step^[m] u) := by
-        calc (m : WithTop ℕ) = 0 + (m : WithTop ℕ) := (zero_add _).symm
-          _ ≤ w u + (m : WithTop ℕ) := add_le_add bot_le (le_refl _)
-          _ ≤ w (X.step^[m] u) := hw_iter_ge m u
-      rw [hmn, hwz₀ n] at h1
-      exact WithTop.coe_le_coe.mp h1
-    let level : X.carrier → ℕ := fun u =>
-      open Classical in
-      let h := hlevel u
-      let m := Classical.choose h
-      let n := Classical.choose (Classical.choose_spec h)
-      n - m
-    have hlevel_eq : ∀ (u : X.carrier) (m n : ℕ), X.step^[m] u = X.step^[n] z₀ → level u = n - m := by
-      intro u m n hmn
-      dsimp only [level]
-      set m' := Classical.choose (hlevel u)
-      set n' := Classical.choose (Classical.choose_spec (hlevel u))
-      have hspec := Classical.choose_spec (Classical.choose_spec (hlevel u))
-      have hcomp : X.step^[m' + n] z₀ = X.step^[m + n'] z₀ := by
-        rw [Function.iterate_add_apply, ← hmn, ← Function.iterate_add_apply,
-          Nat.add_comm m' m, Function.iterate_add_apply, hspec.1, ← Function.iterate_add_apply]
-      have hdvd := elemPeriod_dvd_iff z₀ hcomp
-      rw [elemPeriod_eq_of_conn hX z₀ x₀, hb0, Nat.cast_zero, zero_dvd_iff] at hdvd
-      have hle_mn : m ≤ n := by
-        have h1 : (m : WithTop ℕ) ≤ w (X.step^[m] u) := by
-          calc (m : WithTop ℕ) = 0 + (m : WithTop ℕ) := (zero_add _).symm
-            _ ≤ w u + (m : WithTop ℕ) := add_le_add bot_le (le_refl _)
-            _ ≤ w (X.step^[m] u) := hw_iter_ge m u
-        rw [hmn, hwz₀ n] at h1
-        exact WithTop.coe_le_coe.mp h1
-      have hle' := hspec.2
+  by_cases hdirect : ∃ z n, (∃ y, X.step^[n] y = z) ∧ ∀ t, ¬∃ y, X.step^[n + t + 1] y = X.step^[t] z
+  · obtain ⟨z, n, ⟨z₀, rfl⟩, hz⟩ := hdirect
+    have hle : ∀ u, ℓ z₀ ≤ ℓ u := fun u => by
+      obtain ⟨m, k, h⟩ := hX.2 u z₀
+      have h1 := hℓ u m; have h2 := hℓ z₀ k
+      rw [h, h2] at h1
+      have : m ≤ k := by_contra fun hmk => hz k (hmono (a := m + n) ⟨u, by
+        rw [← Function.iterate_add_apply, Nat.add_comm m n, Function.iterate_add_apply, h,
+          ← Function.iterate_add_apply, Nat.add_comm]⟩ (by omega))
       omega
-    let r : DDSHom X ddsNat :=
-      { toFun := level
+    exact preq_retract hP ⟨fun t => X.step^[t] z₀, fun t => Function.iterate_succ_apply' _ t z₀⟩
+      ⟨fun u => (ℓ u - ℓ z₀).toNat, fun u => by
+        have h1 := hle u; have h2 := hℓ u 1
+        change (ℓ (X.step^[1] u) - ℓ z₀).toNat = (ℓ u - ℓ z₀).toNat + 1
+        omega⟩
+      (fun t => by
+        have h2 := hℓ z₀ t
+        change (ℓ (X.step^[t] z₀) - ℓ z₀).toNat = t
+        omega) hPX
+  · push Not at hdirect
+    refine genLe_ddsNat_canonTInf_zero P hP (genLe_canonTInf_of_all hP 0 fun n => ?_)
+    obtain ⟨z, ⟨z', hz'⟩, hzn1⟩ := hexact n
+    have hex := hdirect z n ⟨z', hz'⟩
+    have ht₀ : Nat.find hex ≠ 0 := fun h => hzn1 (by
+      have := Nat.find_spec hex; rwa [h, Nat.add_zero, Function.iterate_zero_apply] at this)
+    obtain ⟨y', hy'⟩ := Nat.find_spec hex
+    obtain ⟨t, ht⟩ := Nat.exists_eq_succ_of_ne_zero ht₀
+    rw [ht] at hy'
+    set x := X.step^[t] z
+    set m := n + t with hm
+    have hxm1 : ¬∃ y, X.step^[m + 1] y = x := Nat.find_min hex (show t < Nat.find hex by omega)
+    obtain ⟨x', hx'⟩ : ∃ y, X.step^[m] y = x :=
+      ⟨z', show X.step^[n + t] z' = X.step^[t] z by rw [Nat.add_comm, Function.iterate_add_apply, hz']⟩
+    let y := X.step^[m + 1] y'
+    have hy_step : X.step y = X.step x := by
+      rw [← Function.iterate_succ_apply' X.step (m + 1), ← Function.iterate_succ_apply' X.step t, ← hy']; rfl
+    have hy_ne_x : y ≠ x := fun h => hxm1 ⟨y', h⟩
+    let ySeq : ℕ → X.carrier := fun d => X.step^[m - d] (X.step y')
+    let xSeq : ℕ → X.carrier := fun d => X.step^[m - d] x'
+    have hySeq0 : ySeq 0 = y := by
+      simp only [ySeq, Nat.sub_zero, y]; rw [Function.iterate_succ_apply]
+    have hxSeq0 : xSeq 0 = x := by simp only [xSeq, Nat.sub_zero, hx']
+    have hySeq_step : ∀ i < m, X.step (ySeq (i + 1)) = ySeq i := fun i hi => by
+      simp only [ySeq]; rw [← Function.iterate_succ_apply' X.step, show (m - (i + 1)).succ = m - i by omega]
+    have hxSeq_step : ∀ i < m, X.step (xSeq (i + 1)) = xSeq i := fun i hi => by
+      simp only [xSeq]; rw [← Function.iterate_succ_apply' X.step, show (m - (i + 1)).succ = m - i by omega]
+    have hSx_bound : ∀ (z : X.carrier) (d : ℕ), X.step^[d] z = x → d ≤ m :=
+      fun z d hd => by_contra fun h => hxm1 (hmono ⟨z, hd⟩ (by omega))
+    have hSx_uniq : ∀ (z : X.carrier) (d₁ d₂ : ℕ), X.step^[d₁] z = x → X.step^[d₂] z = x → d₁ = d₂ :=
+      fun z d₁ d₂ h1 h2 => hinj z (h1.trans h2.symm)
+    have hfx_not_Sx : ∀ d : ℕ, X.step^[d] (X.step x) ≠ x := fun d hd =>
+      absurd (hinj x (m := d + 1) (n := 0) (by rwa [Function.iterate_succ_apply])) (by omega)
+    have hxSeq_iter : ∀ d ≤ m, X.step^[d] (xSeq d) = x := fun d hd => by
+      simp only [xSeq]; rw [← Function.iterate_add_apply, Nat.add_sub_cancel' hd, hx']
+    have hySeq_not_Sx : ∀ d ≤ m, ∀ r : ℕ, X.step^[r] (ySeq d) ≠ x := fun d hd r hr => by
+      simp only [ySeq] at hr
+      rw [← Function.iterate_add_apply] at hr
+      have h2 := hinj _ (show X.step^[m + 1] (X.step y') = X.step^[r + (m - d) + 1] (X.step y') by
+        rw [Function.iterate_succ_apply', Function.iterate_succ_apply', hr, ← hy_step, ← Function.iterate_succ_apply])
+      rw [show r + (m - d) = m by omega, ← Function.iterate_succ_apply] at hr
+      exact hy_ne_x hr
+    -- Define endomorphism `g : X → X` keeping `X'` fixed and mapping `z ∈ S_x` (at depth `d`) to `ySeq d`
+    let g : DDSHom X X :=
+      { toFun := fun z =>
+          open Classical in
+          if h : ∃ d : ℕ, X.step^[d] z = x then ySeq (Classical.choose h) else z
         comm := by
-          intro u
-          rcases hlevel u with ⟨m, n, hmn, hle⟩
-          have h1 : X.step^[m] (X.step u) = X.step^[n + 1] z₀ := by
-            rw [← Function.iterate_succ_apply, Function.iterate_succ_apply', hmn, Function.iterate_succ_apply']
-          rw [hlevel_eq (X.step u) m (n + 1) h1, hlevel_eq u m n hmn]
-          change n + 1 - m = n - m + 1
-          omega }
-    exact preq_retract hP i r (fun t => by
-      dsimp only [i, r]
-      rw [hlevel_eq (X.step^[t] z₀) 0 t rfl, Nat.sub_zero]) hPX
-  · -- Otherwise, prove `∀ n : ℕ, P (canonT n 0)` and apply `genLe_canonTInf_of_all` + `genLe_ddsNat_canonTInf_zero`!
-    push Not at hdirect
-    have hall_n : ∀ n : ℕ, P (canonT n 0) := by
-      intro n
-      obtain ⟨x₁, m₁, hm₁_ge, hwx₁⟩ := hw_unbounded n
-      -- Since `¬ ∀ t, w (f^[t] x₁) = m₁ + t`, pick the LEAST `t` where `w (f^[t] x₁) ≠ m₁ + t`
-      have hex_jump : ∃ t : ℕ, w (X.step^[t] x₁) ≠ ((m₁ + t : ℕ) : WithTop ℕ) := hdirect x₁ m₁
-      set t₀ := Nat.find hex_jump
-      have ht₀_pos : 0 < t₀ := by
-        by_contra h0
-        have ht0 : t₀ = 0 := by omega
-        have hspec : w (X.step^[t₀] x₁) ≠ ((m₁ + t₀ : ℕ) : WithTop ℕ) := Nat.find_spec hex_jump
-        rw [ht0, Function.iterate_zero_apply, Nat.add_zero] at hspec
-        exact hspec hwx₁
-      set t := t₀ - 1
-      have ht_eq : w (X.step^[t] x₁) = ((m₁ + t : ℕ) : WithTop ℕ) := by
-        by_contra hne
-        exact Nat.find_min hex_jump (show t < t₀ by omega) hne
-      have ht_next_ne : w (X.step (X.step^[t] x₁)) ≠ ((m₁ + t + 1 : ℕ) : WithTop ℕ) := by
-        have hspec : w (X.step^[t₀] x₁) ≠ ((m₁ + t₀ : ℕ) : WithTop ℕ) := Nat.find_spec hex_jump
-        have ht1 : t₀ = t + 1 := by omega
-        rw [ht1, Function.iterate_succ_apply', ← Nat.add_assoc] at hspec
-        exact hspec
-      set x := X.step^[t] x₁
-      set m := m₁ + t
-      have hwx : w x = (m : WithTop ℕ) := ht_eq
-      have hm_ge : n ≤ m := by omega
-      have hwfx_gt : ((m + 1 : ℕ) : WithTop ℕ) < w (X.step x) := by
-        have hge : ((m + 1 : ℕ) : WithTop ℕ) ≤ w (X.step x) := by
-          rw [Nat.cast_add, Nat.cast_one, ← hwx]; exact hw_step_ge x
-        exact lt_of_le_of_ne hge ht_next_ne.symm
-      -- Pick sibling `y` with `X.step y = X.step x` and `(m + 1 : WithTop ℕ) ≤ w y`
-      obtain ⟨y, hy_step, hwy_ge⟩ := hw_pred_ge (X.step x) (m + 1) hwfx_gt
-      have hy_ne_x : y ≠ x := by
-        intro hxy; subst hxy
-        rw [hwx] at hwy_ge
-        have : m + 1 ≤ m := WithTop.coe_le_coe.mp hwy_ge
-        omega
-      -- Backwards chains `ySeq` from `y` of length `m` and `xSeq` from `x` of length `m`
-      obtain ⟨ySeq, hySeq0, hySeq_step⟩ := hw_chain m y (le_trans (WithTop.coe_le_coe.mpr (Nat.le_succ m)) hwy_ge)
-      obtain ⟨xSeq, hxSeq0, hxSeq_step⟩ := hw_chain m x (by rw [hwx])
-      -- `S_x := { z | ∃ d, f^[d] z = x }`, and every `z ∈ S_x` has a unique `d ≤ m`
-      have hSx_bound : ∀ (z : X.carrier) (d : ℕ), X.step^[d] z = x → d ≤ m := by
-        intro z d hd
-        have h1 : (d : WithTop ℕ) ≤ w x := by
-          calc (d : WithTop ℕ) = 0 + (d : WithTop ℕ) := (zero_add _).symm
-            _ ≤ w z + (d : WithTop ℕ) := add_le_add bot_le (le_refl _)
-            _ ≤ w (X.step^[d] z) := hw_iter_ge d z
-            _ = w x := by rw [hd]
-        rw [hwx] at h1; exact WithTop.coe_le_coe.mp h1
-      have hSx_uniq : ∀ (z : X.carrier) (d₁ d₂ : ℕ), X.step^[d₁] z = x → X.step^[d₂] z = x → d₁ = d₂ := by
-        intro z d₁ d₂ h1 h2
-        have hdvd := elemPeriod_dvd_iff z (h1.trans h2.symm)
-        rw [elemPeriod_eq_of_conn hX z x₀, hb0, Nat.cast_zero, zero_dvd_iff] at hdvd
-        omega
-      have hfx_not_Sx : ∀ d : ℕ, X.step^[d] (X.step x) ≠ x := by
-        intro d hd
-        rw [← Function.iterate_succ_apply] at hd
-        have hdvd := elemPeriod_dvd_iff x (m := d + 1) (n := 0) hd
-        rw [elemPeriod_eq_of_conn hX x x₀, hb0, Nat.cast_zero, zero_dvd_iff] at hdvd
-        omega
-      have hySeq_iter : ∀ d ≤ m, X.step^[d] (ySeq d) = y := by
-        intro d
-        induction d with
-        | zero => intro _; exact hySeq0
-        | succ d ih =>
-          intro hd
-          rw [Function.iterate_succ_apply, hySeq_step d (by omega), ih (by omega)]
-      have hxSeq_iter : ∀ d ≤ m, X.step^[d] (xSeq d) = x := by
-        intro d
-        induction d with
-        | zero => intro _; exact hxSeq0
-        | succ d ih =>
-          intro hd
-          rw [Function.iterate_succ_apply, hxSeq_step d (by omega), ih (by omega)]
-      have hySeq_not_Sx : ∀ d ≤ m, ∀ r : ℕ, X.step^[r] (ySeq d) ≠ x := by
-        intro d hd r hr
-        by_cases hrd : r ≤ d
-        · have h1 : X.step^[d - r] x = y := by
-            rw [← hr, ← Function.iterate_add_apply, Nat.sub_add_cancel hrd, hySeq_iter d hd]
-          have h2 : X.step^[d - r + 1] x = X.step x := by
-            rw [Function.iterate_succ_apply', h1, hy_step]
-          have hdvd := elemPeriod_dvd_iff x (m := d - r + 1) (n := 1) h2
-          rw [elemPeriod_eq_of_conn hX x x₀, hb0, Nat.cast_zero, zero_dvd_iff] at hdvd
-          have hdr : d - r = 0 := by omega
-          rw [hdr, Function.iterate_zero_apply] at h1
-          exact hy_ne_x h1.symm
-        · have h1 : X.step^[r - (d + 1)] (X.step x) = x := by
-            rw [← hy_step, ← hySeq_iter d hd, ← Function.iterate_succ_apply' X.step,
-              ← Function.iterate_add_apply, show r - (d + 1) + (d + 1) = r by omega]
-            exact hr
-          exact hfx_not_Sx (r - (d + 1)) h1
-      -- Define endomorphism `g : X → X` keeping `X'` fixed and mapping `z ∈ S_x` (at depth `d`) to `ySeq d`
-      let g : DDSHom X X :=
-        { toFun := fun z =>
-            open Classical in
-            if h : ∃ d : ℕ, X.step^[d] z = x then ySeq (Classical.choose h) else z
-          comm := by
-            intro z
+          intro z
+          by_cases hz : ∃ d : ℕ, X.step^[d] z = x
+          · rw [dif_pos hz]
+            generalize hd_eq : Classical.choose hz = d
+            have hd : X.step^[d] z = x := by rw [← hd_eq]; exact Classical.choose_spec hz
+            have hdm : d ≤ m := hSx_bound z d hd
+            cases d with
+            | zero =>
+              have hzx : z = x := hd
+              subst hzx
+              have hnot : ¬ ∃ d' : ℕ, X.step^[d'] (X.step x) = x := fun ⟨d', hd'⟩ => hfx_not_Sx d' hd'
+              rw [dif_neg hnot, hySeq0, hy_step]
+            | succ d =>
+              have hfz : ∃ d' : ℕ, X.step^[d'] (X.step z) = x :=
+                ⟨d, by rwa [← Function.iterate_succ_apply]⟩
+              rw [dif_pos hfz]
+              have hd'_eq : Classical.choose hfz = d :=
+                hSx_uniq (X.step z) _ d (Classical.choose_spec hfz) (by rwa [← Function.iterate_succ_apply])
+              rw [hd'_eq, hySeq_step d (by omega)]
+          · rw [dif_neg hz]
+            have hnot : ¬ ∃ d' : ℕ, X.step^[d'] (X.step z) = x := by
+              rintro ⟨d', hd'⟩
+              exact hz ⟨d' + 1, by rw [Function.iterate_succ_apply]; exact hd'⟩
+            rw [dif_neg hnot] }
+    -- Equalizer `X' := ddsEq g id` consists exactly of `{ z | ¬ ∃ d, f^[d] z = x }`
+    let X' : DDS := ddsEq g (ddsHomId X)
+    have hX'_P : P X' := preq_eq hP g (ddsHomId X) hPX hPX
+    have hX'_mem : ∀ z : X.carrier, g.toFun z = z ↔ ¬ ∃ d : ℕ, X.step^[d] z = x := by
+      intro z; constructor
+      · intro hg hz
+        dsimp only [g] at hg
+        rw [dif_pos hz] at hg
+        set d := Classical.choose hz
+        have hd := Classical.choose_spec hz
+        have hdm : d ≤ m := hSx_bound z d hd
+        exact hySeq_not_Sx d hdm d (by rw [hg]; exact hd)
+      · intro hnot
+        dsimp only [g]; rw [dif_neg hnot]
+    -- Morphism `φ : X' → canonT 0 0` sending `f x` to `0`
+    let φ : DDSHom X' (canonT 0 0) :=
+      ⟨fun u => Sum.inr (ℓ u.1 - ℓ (X.step x)), fun u => by
+        change Sum.inr (ℓ (X.step^[1] u.1) - ℓ (X.step x)) = Sum.inr (ℓ u.1 - ℓ (X.step x) + 1)
+        rw [hℓ]; push_cast; ring_nf⟩
+    have hφfx : ∀ h, φ.toFun ⟨X.step x, h⟩ = Sum.inr (0 : ℤ) := fun _ => congrArg Sum.inr (sub_self _)
+    -- Form pushout `Y := ddsPushout incl φ`
+    let incl : DDSHom X' X := ⟨fun u => u.1, fun _ => rfl⟩
+    let Y : DDS := ddsPushout incl φ
+    have hY_P : P Y := preq_pushout hP incl φ hX'_P hPX hT0
+    -- Retract `canonT (m + 1) 0` from `Y`!
+    let toT : (ddsSum X (canonT 0 0)).carrier → (canonT (m + 1) 0).carrier
+      | Sum.inl z =>
+          open Classical in
+          if h : ∃ d : ℕ, X.step^[d] z = x then
+            Sum.inl ⟨Classical.choose h, Nat.lt_succ_of_le (hSx_bound z _ (Classical.choose_spec h))⟩
+          else
+            match φ.toFun ⟨z, (hX'_mem z).mpr h⟩ with
+            | Sum.inl k => Fin.elim0 k
+            | Sum.inr k => Sum.inr k
+      | Sum.inr (Sum.inl k) => Fin.elim0 k
+      | Sum.inr (Sum.inr k) => Sum.inr k
+    have htoT_resp : ∀ u v, (∃ w : X'.carrier, Sum.inl w.1 = u ∧ Sum.inr (φ.toFun w) = v) → toT u = toT v := by
+      rintro _ _ ⟨w, rfl, rfl⟩
+      have hnot : ¬ ∃ d : ℕ, X.step^[d] w.1 = x := (hX'_mem w.1).mp w.2
+      dsimp only [toT]
+      rw [dif_neg hnot]
+    let rY : DDSHom Y (canonT (m + 1) 0) :=
+      { toFun := Quot.lift toT htoT_resp
+        comm := by
+          intro q
+          refine Quot.inductionOn q (fun s => ?_)
+          cases s with
+          | inr t =>
+            cases t with | inl k => exact Fin.elim0 k | inr k => rfl
+          | inl z =>
+            change toT (Sum.inl (X.step z)) = (canonT (m + 1) 0).step (toT (Sum.inl z))
+            dsimp only [toT]
             by_cases hz : ∃ d : ℕ, X.step^[d] z = x
             · rw [dif_pos hz]
-              generalize hd_eq : Classical.choose hz = d
-              have hd : X.step^[d] z = x := by rw [← hd_eq]; exact Classical.choose_spec hz
-              have hdm : d ≤ m := hSx_bound z d hd
-              cases d with
-              | zero =>
-                have hzx : z = x := hd
+              have hd := Classical.choose_spec hz
+              have hdm : Classical.choose hz ≤ m := hSx_bound z _ hd
+              rcases Nat.eq_zero_or_pos (Classical.choose hz) with hd0 | hdpos
+              · have hzx : z = x := by rwa [hd0, Function.iterate_zero_apply] at hd
                 subst hzx
                 have hnot : ¬ ∃ d' : ℕ, X.step^[d'] (X.step x) = x := fun ⟨d', hd'⟩ => hfx_not_Sx d' hd'
-                rw [dif_neg hnot, hySeq0, hy_step]
-              | succ d =>
+                rw [dif_neg hnot, hφfx ((hX'_mem _).mpr hnot)]
+                have hsub : (⟨Classical.choose hz, Nat.lt_succ_of_le (hSx_bound x _ (Classical.choose_spec hz))⟩ : Fin (m + 1)) =
+                    ⟨0, Nat.zero_lt_succ m⟩ := Fin.ext hd0
+                rw [hsub]; rfl
+              · set d := Classical.choose hz - 1
+                have hds : Classical.choose hz = d.succ := by omega
                 have hfz : ∃ d' : ℕ, X.step^[d'] (X.step z) = x :=
-                  ⟨d, by rwa [← Function.iterate_succ_apply]⟩
+                  ⟨d, by rw [← Function.iterate_succ_apply, ← hds]; exact hd⟩
                 rw [dif_pos hfz]
                 have hd'_eq : Classical.choose hfz = d :=
-                  hSx_uniq (X.step z) _ d (Classical.choose_spec hfz) (by rwa [← Function.iterate_succ_apply])
-                rw [hd'_eq, hySeq_step d (by omega)]
+                  hSx_uniq (X.step z) _ d (Classical.choose_spec hfz) (by rw [← Function.iterate_succ_apply, ← hds]; exact hd)
+                have hsub : (⟨Classical.choose hz, Nat.lt_succ_of_le (hSx_bound z _ (Classical.choose_spec hz))⟩ : Fin (m + 1)) =
+                    ⟨d.succ, by omega⟩ := Fin.ext hds
+                rw [hsub]
+                exact congrArg Sum.inl (Fin.ext hd'_eq)
             · rw [dif_neg hz]
               have hnot : ¬ ∃ d' : ℕ, X.step^[d'] (X.step z) = x := by
-                rintro ⟨d', hd'⟩
-                exact hz ⟨d' + 1, by rw [Function.iterate_succ_apply]; exact hd'⟩
-              rw [dif_neg hnot] }
-      -- Equalizer `X' := ddsEq g id` consists exactly of `{ z | ¬ ∃ d, f^[d] z = x }`
-      let X' : DDS := ddsEq g (ddsHomId X)
-      have hX'_P : P X' := preq_eq hP g (ddsHomId X) hPX hPX
-      have hX'_mem : ∀ z : X.carrier, g.toFun z = z ↔ ¬ ∃ d : ℕ, X.step^[d] z = x := by
-        intro z; constructor
-        · intro hg hz
-          dsimp only [g] at hg
-          rw [dif_pos hz] at hg
-          set d := Classical.choose hz
-          have hd := Classical.choose_spec hz
-          have hdm : d ≤ m := hSx_bound z d hd
-          exact hySeq_not_Sx d hdm d (by rw [hg]; exact hd)
-        · intro hnot
-          dsimp only [g]; rw [dif_neg hnot]
-      -- Morphism `φ : X' → canonT 0 0` sending `f x` to `0`
-      let φ : DDSHom X' (canonT 0 0) :=
-        { toFun := fun u =>
-            open Classical in
-            let h := hX.2 u.1 (X.step x)
-            let a := Classical.choose h
-            let c := Classical.choose (Classical.choose_spec h)
-            Sum.inr ((c : ℤ) - (a : ℤ))
-          comm := by
-            intro u
-            dsimp only [X', ddsEq, canonT]
-            set a1 := Classical.choose (hX.2 (X.step u.1) (X.step x))
-            set c1 := Classical.choose (Classical.choose_spec (hX.2 (X.step u.1) (X.step x)))
-            have h1 : X.step^[a1] (X.step u.1) = X.step^[c1] (X.step x) :=
-              Classical.choose_spec (Classical.choose_spec (hX.2 (X.step u.1) (X.step x)))
-            set a0 := Classical.choose (hX.2 u.1 (X.step x))
-            set c0 := Classical.choose (Classical.choose_spec (hX.2 u.1 (X.step x)))
-            have h0 : X.step^[a0] u.1 = X.step^[c0] (X.step x) :=
-              Classical.choose_spec (Classical.choose_spec (hX.2 u.1 (X.step x)))
-            have hcomp : X.step^[a0 + c1] (X.step x) = X.step^[a1 + 1 + c0] (X.step x) := by
-              rw [Function.iterate_add_apply, ← h1, ← Function.iterate_succ_apply,
-                ← Function.iterate_add_apply, Nat.add_comm a0 (a1 + 1),
-                Function.iterate_add_apply, h0, ← Function.iterate_add_apply]
-            have hdvd := elemPeriod_dvd_iff (X.step x) hcomp
-            rw [elemPeriod_eq_of_conn hX _ x₀, hb0, Nat.cast_zero, zero_dvd_iff] at hdvd
-            congr 1; change (c1 : ℤ) - (a1 : ℤ) = (c0 : ℤ) - (a0 : ℤ) + 1; omega }
-      have hφ_eq : ∀ (u : X'.carrier) (a c : ℕ), X.step^[a] u.1 = X.step^[c] (X.step x) →
-          φ.toFun u = Sum.inr ((c : ℤ) - (a : ℤ)) := by
-        intro u a c hac
-        dsimp only [φ]
-        set a0 := Classical.choose (hX.2 u.1 (X.step x))
-        set c0 := Classical.choose (Classical.choose_spec (hX.2 u.1 (X.step x)))
-        have h0 : X.step^[a0] u.1 = X.step^[c0] (X.step x) :=
-          Classical.choose_spec (Classical.choose_spec (hX.2 u.1 (X.step x)))
-        have hcomp : X.step^[a0 + c] (X.step x) = X.step^[a + c0] (X.step x) := by
-          rw [Function.iterate_add_apply, ← hac, ← Function.iterate_add_apply,
-            Nat.add_comm a0 a, Function.iterate_add_apply, h0, ← Function.iterate_add_apply]
-        have hdvd := elemPeriod_dvd_iff (X.step x) hcomp
-        rw [elemPeriod_eq_of_conn hX _ x₀, hb0, Nat.cast_zero, zero_dvd_iff] at hdvd
-        congr 1; change (c0 : ℤ) - (a0 : ℤ) = (c : ℤ) - (a : ℤ); omega
-      -- Form pushout `Y := ddsPushout incl φ`
-      let incl : DDSHom X' X := ⟨fun u => u.1, fun _ => rfl⟩
-      let Y : DDS := ddsPushout incl φ
-      have hY_P : P Y := preq_pushout hP incl φ hX'_P hPX hT0
-      -- Retract `canonT (m + 1) 0` from `Y`!
-      let toT : (ddsSum X (canonT 0 0)).carrier → (canonT (m + 1) 0).carrier
-        | Sum.inl z =>
-            open Classical in
-            if h : ∃ d : ℕ, X.step^[d] z = x then
-              Sum.inl ⟨Classical.choose h, Nat.lt_succ_of_le (hSx_bound z _ (Classical.choose_spec h))⟩
-            else
-              match φ.toFun ⟨z, (hX'_mem z).mpr h⟩ with
-              | Sum.inl k => Fin.elim0 k
-              | Sum.inr k => Sum.inr k
-        | Sum.inr (Sum.inl k) => Fin.elim0 k
-        | Sum.inr (Sum.inr k) => Sum.inr k
-      have htoT_resp : ∀ u v, (∃ w : X'.carrier, Sum.inl w.1 = u ∧ Sum.inr (φ.toFun w) = v) → toT u = toT v := by
-        rintro _ _ ⟨w, rfl, rfl⟩
-        have hnot : ¬ ∃ d : ℕ, X.step^[d] w.1 = x := (hX'_mem w.1).mp w.2
+                rintro ⟨d', hd'⟩; exact hz ⟨d' + 1, by rw [Function.iterate_succ_apply]; exact hd'⟩
+              rw [dif_neg hnot]
+              have hcomm := φ.comm ⟨z, (hX'_mem z).mpr hz⟩
+              change φ.toFun ⟨X.step z, (hX'_mem _).mpr hnot⟩ = (canonT 0 0).step (φ.toFun ⟨z, (hX'_mem z).mpr hz⟩) at hcomm
+              rw [hcomm] }
+    let iY : DDSHom (canonT (m + 1) 0) Y :=
+      { toFun := fun s => match s with
+          | Sum.inl ⟨k, hk⟩ => Quot.mk _ (Sum.inl (xSeq k))
+          | Sum.inr k => Quot.mk _ (Sum.inr (Sum.inr k))
+        comm := by
+          intro s
+          cases s with
+          | inr k => rfl
+          | inl k =>
+            rcases k with ⟨k, hk⟩
+            cases k with
+            | zero =>
+              dsimp only [canonT]
+              have hnot : ¬ ∃ d' : ℕ, X.step^[d'] (X.step x) = x := fun ⟨d', hd'⟩ => hfx_not_Sx d' hd'
+              let fx' : X'.carrier := ⟨X.step x, (hX'_mem _).mpr hnot⟩
+              change Quot.mk _ (Sum.inr (Sum.inr (0 : ℤ))) = Quot.mk _ (Sum.inl (X.step (xSeq 0)))
+              rw [hxSeq0, ← hφfx fx'.2]
+              exact (Quot.sound ⟨fx', rfl, rfl⟩).symm
+            | succ k =>
+              change Quot.mk _ (Sum.inl (xSeq k)) = Quot.mk _ (Sum.inl (X.step (xSeq (k + 1))))
+              rw [hxSeq_step k (by omega)] }
+    have hPm1 : P (canonT (m + 1) 0) := preq_retract hP iY rY (fun s => by
+      cases s with
+      | inr k => rfl
+      | inl k =>
+        rcases k with ⟨k, hk⟩
+        change toT (Sum.inl (xSeq k)) = Sum.inl ⟨k, hk⟩
         dsimp only [toT]
-        rw [dif_neg hnot]
-      let rY : DDSHom Y (canonT (m + 1) 0) :=
-        { toFun := Quot.lift toT htoT_resp
-          comm := by
-            intro q
-            refine Quot.inductionOn q (fun s => ?_)
-            cases s with
-            | inr t =>
-              cases t with | inl k => exact Fin.elim0 k | inr k => rfl
-            | inl z =>
-              change toT (Sum.inl (X.step z)) = (canonT (m + 1) 0).step (toT (Sum.inl z))
-              dsimp only [toT]
-              by_cases hz : ∃ d : ℕ, X.step^[d] z = x
-              · rw [dif_pos hz]
-                have hd := Classical.choose_spec hz
-                have hdm : Classical.choose hz ≤ m := hSx_bound z _ hd
-                rcases Nat.eq_zero_or_pos (Classical.choose hz) with hd0 | hdpos
-                · have hzx : z = x := by rwa [hd0, Function.iterate_zero_apply] at hd
-                  subst hzx
-                  have hnot : ¬ ∃ d' : ℕ, X.step^[d'] (X.step x) = x := fun ⟨d', hd'⟩ => hfx_not_Sx d' hd'
-                  rw [dif_neg hnot]
-                  have hφfx := hφ_eq ⟨X.step x, (hX'_mem _).mpr hnot⟩ 0 0 rfl
-                  rw [Nat.cast_zero, sub_self] at hφfx
-                  rw [hφfx]
-                  have hsub : (⟨Classical.choose hz, Nat.lt_succ_of_le (hSx_bound x _ (Classical.choose_spec hz))⟩ : Fin (m + 1)) =
-                      ⟨0, Nat.zero_lt_succ m⟩ := Fin.ext hd0
-                  rw [hsub]; rfl
-                · set d := Classical.choose hz - 1
-                  have hds : Classical.choose hz = d.succ := by omega
-                  have hfz : ∃ d' : ℕ, X.step^[d'] (X.step z) = x :=
-                    ⟨d, by rw [← Function.iterate_succ_apply, ← hds]; exact hd⟩
-                  rw [dif_pos hfz]
-                  have hd'_eq : Classical.choose hfz = d :=
-                    hSx_uniq (X.step z) _ d (Classical.choose_spec hfz) (by rw [← Function.iterate_succ_apply, ← hds]; exact hd)
-                  have hsub : (⟨Classical.choose hz, Nat.lt_succ_of_le (hSx_bound z _ (Classical.choose_spec hz))⟩ : Fin (m + 1)) =
-                      ⟨d.succ, by omega⟩ := Fin.ext hds
-                  rw [hsub]
-                  exact congrArg Sum.inl (Fin.ext hd'_eq)
-              · rw [dif_neg hz]
-                have hnot : ¬ ∃ d' : ℕ, X.step^[d'] (X.step z) = x := by
-                  rintro ⟨d', hd'⟩; exact hz ⟨d' + 1, by rw [Function.iterate_succ_apply]; exact hd'⟩
-                rw [dif_neg hnot]
-                have hcomm := φ.comm ⟨z, (hX'_mem z).mpr hz⟩
-                change φ.toFun ⟨X.step z, (hX'_mem _).mpr hnot⟩ = (canonT 0 0).step (φ.toFun ⟨z, (hX'_mem z).mpr hz⟩) at hcomm
-                rw [hcomm] }
-      let iY : DDSHom (canonT (m + 1) 0) Y :=
-        { toFun := fun s => match s with
-            | Sum.inl ⟨k, hk⟩ => Quot.mk _ (Sum.inl (xSeq k))
-            | Sum.inr k => Quot.mk _ (Sum.inr (Sum.inr k))
-          comm := by
-            intro s
-            cases s with
-            | inr k => rfl
-            | inl k =>
-              rcases k with ⟨k, hk⟩
-              cases k with
-              | zero =>
-                dsimp only [canonT]
-                have hnot : ¬ ∃ d' : ℕ, X.step^[d'] (X.step x) = x := fun ⟨d', hd'⟩ => hfx_not_Sx d' hd'
-                let fx' : X'.carrier := ⟨X.step x, (hX'_mem _).mpr hnot⟩
-                have hφfx : φ.toFun fx' = Sum.inr (0 : ℤ) := by
-                  simpa using hφ_eq fx' 0 0 rfl
-                change Quot.mk _ (Sum.inr (Sum.inr (0 : ℤ))) = Quot.mk _ (Sum.inl (X.step (xSeq 0)))
-                rw [hxSeq0, ← hφfx]
-                exact (Quot.sound ⟨fx', rfl, rfl⟩).symm
-              | succ k =>
-                change Quot.mk _ (Sum.inl (xSeq k)) = Quot.mk _ (Sum.inl (X.step (xSeq (k + 1))))
-                rw [hxSeq_step k (by omega)] }
-      have hPm1 : P (canonT (m + 1) 0) := preq_retract hP iY rY (fun s => by
-        cases s with
-        | inr k => rfl
-        | inl k =>
-          rcases k with ⟨k, hk⟩
-          change toT (Sum.inl (xSeq k)) = Sum.inl ⟨k, hk⟩
-          dsimp only [toT]
-          have hmem : ∃ d : ℕ, X.step^[d] (xSeq k) = x := ⟨k, hxSeq_iter k (by omega)⟩
-          rw [dif_pos hmem]
-          congr 1; ext; dsimp
-          exact hSx_uniq (xSeq k) _ k (Classical.choose_spec hmem) (hxSeq_iter k (by omega))) hY_P
-      exact genLe_canonT_mono (by omega : n ≤ m + 1) (dvd_refl 0) P hP hPm1
-    exact genLe_ddsNat_canonTInf_zero P hP (genLe_canonTInf_of_all hP 0 hall_n)
+        have hmem : ∃ d : ℕ, X.step^[d] (xSeq k) = x := ⟨k, hxSeq_iter k (by omega)⟩
+        rw [dif_pos hmem]
+        congr 1; ext; dsimp
+        exact hSx_uniq (xSeq k) _ k (Classical.choose_spec hmem) (hxSeq_iter k (by omega))) hY_P
+    exact genLe_canonT_mono (by omega : n ≤ m + 1) (dvd_refl 0) P hP hPm1
 
 /-! ### Part 4: Concrete Quotients (`primeQuotient` & `eventualBijQuotient`) and Main Theorem -/
 
@@ -2781,11 +2333,8 @@ private lemma primeQuotient_isQuotient (α : Option ℕ → WithTop ℕ) :
         · exact hp₁ p hp k h1
         · exact hp₂ p hp k h2
       · have hpi : ∀ n (u : X.carrier) (v : Y.carrier),
-            (ddsProd X Y).step^[n] (u, v) = (X.step^[n] u, Y.step^[n] v) := by
-          intro n
-          induction n with
-          | zero => intro _ _; rfl
-          | succ n ih => intro u v; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+            (ddsProd X Y).step^[n] (u, v) = (X.step^[n] u, Y.step^[n] v) := fun n u v =>
+          Prod.ext (ddsHom_iterate (ddsHomFst _ _) n (u, v)) (ddsHom_iterate (ddsHomSnd _ _) n (u, v))
         rw [hpi, hpi]
         exact Prod.ext (hiter_add hs₁ (le_max_left _ _) (Nat.dvd_lcm_left _ _))
           (hiter_add hs₂ (le_max_right _ _) (Nat.dvd_lcm_right _ _))
@@ -2793,29 +2342,23 @@ private lemma primeQuotient_isQuotient (α : Option ℕ → WithTop ℕ) :
       rintro X Y f g hX _ ⟨x, hx⟩
       rcases hX x with ⟨a, b, hb, ha, hp, hs⟩
       refine ⟨a, b, hb, ha, hp, Subtype.ext ?_⟩
-      have hiter : ∀ n (u : (ddsEq f g).carrier), ((ddsEq f g).step^[n] u).1 = X.step^[n] u.1 := by
-        intro n; induction n with
-        | zero => intro _; rfl
-        | succ n ih => intro u; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+      have hiter : ∀ n (u : (ddsEq f g).carrier), ((ddsEq f g).step^[n] u).1 = X.step^[n] u.1 :=
+        fun n u => ddsHom_iterate (Y := X) ⟨Subtype.val, fun _ => rfl⟩ n u
       rw [hiter, hiter]; exact hs
     · -- Small coproduct
       rintro I F hF ⟨i, x⟩
       rcases hF i x with ⟨a, b, hb, ha, hp, hs⟩
       refine ⟨a, b, hb, ha, hp, ?_⟩
-      have hiter : ∀ n (u : (F i).carrier), (ddsCoprod F).step^[n] ⟨i, u⟩ = ⟨i, (F i).step^[n] u⟩ := by
-        intro n; induction n with
-        | zero => intro _; rfl
-        | succ n ih => intro u; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+      have hiter : ∀ n (u : (F i).carrier), (ddsCoprod F).step^[n] ⟨i, u⟩ = ⟨i, (F i).step^[n] u⟩ :=
+        fun n u => (ddsHom_iterate (ddsHomInl F i) n u).symm
       rw [hiter, hiter, hs]
     · -- Coequalizer
       rintro X Y f g _ hY q
       refine Quot.inductionOn q (fun y => ?_)
       rcases hY y with ⟨a, b, hb, ha, hp, hs⟩
       refine ⟨a, b, hb, ha, hp, ?_⟩
-      have hiter : ∀ n (u : Y.carrier), (ddsCoeq f g).step^[n] (Quot.mk _ u) = Quot.mk _ (Y.step^[n] u) := by
-        intro n; induction n with
-        | zero => intro _; rfl
-        | succ n ih => intro u; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+      have hiter : ∀ n (u : Y.carrier), (ddsCoeq f g).step^[n] (Quot.mk _ u) = Quot.mk _ (Y.step^[n] u) :=
+        fun n u => (ddsHom_iterate (Y := ddsCoeq f g) ⟨Quot.mk _, fun _ => rfl⟩ n u).symm
       rw [hiter, hiter, hs]
   refine ⟨hPreq, fun X => ?_⟩
   let R : DDS :=
@@ -2831,10 +2374,8 @@ private lemma primeQuotient_isQuotient (α : Option ℕ → WithTop ℕ) :
   have hR : primeQuotient α R := by
     rintro ⟨x, a, b, hb, ha, hp, hs⟩
     refine ⟨a, b, hb, ha, hp, Subtype.ext ?_⟩
-    have hiter : ∀ n (u : R.carrier), (R.step^[n] u).1 = X.step^[n] u.1 := by
-      intro n; induction n with
-      | zero => intro _; rfl
-      | succ n ih => intro u; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+    have hiter : ∀ n (u : R.carrier), (R.step^[n] u).1 = X.step^[n] u.1 :=
+      fun n u => ddsHom_iterate (Y := X) ⟨Subtype.val, fun _ => rfl⟩ n u
     rw [hiter, hiter]; exact hs
   refine ⟨R, ε, hR, fun Y hY φ => ?_⟩
   let ψ : DDSHom Y R :=
@@ -2901,10 +2442,8 @@ private lemma eventualBijQuotient_isQuotient (a : ℕ) :
     · -- Product
       rintro X Y hX hY
       have hpi : ∀ n (u : X.carrier) (v : Y.carrier),
-          (ddsProd X Y).step^[n] (u, v) = (X.step^[n] u, Y.step^[n] v) := by
-        intro n; induction n with
-        | zero => intro _ _; rfl
-        | succ n ih => intro u v; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+          (ddsProd X Y).step^[n] (u, v) = (X.step^[n] u, Y.step^[n] v) := fun n u v =>
+        Prod.ext (ddsHom_iterate (ddsHomFst _ _) n (u, v)) (ddsHom_iterate (ddsHomSnd _ _) n (u, v))
       constructor
       · rintro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ h
         rw [hpi, hpi] at h ⊢
@@ -2915,10 +2454,8 @@ private lemma eventualBijQuotient_isQuotient (a : ℕ) :
         exact ⟨(x', y'), by rw [hpi, hpi, hx', hy']⟩
     · -- Equalizer
       rintro X Y f g hX hY
-      have hiter : ∀ n (u : (ddsEq f g).carrier), ((ddsEq f g).step^[n] u).1 = X.step^[n] u.1 := by
-        intro n; induction n with
-        | zero => intro _; rfl
-        | succ n ih => intro u; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+      have hiter : ∀ n (u : (ddsEq f g).carrier), ((ddsEq f g).step^[n] u).1 = X.step^[n] u.1 :=
+        fun n u => ddsHom_iterate (Y := X) ⟨Subtype.val, fun _ => rfl⟩ n u
       constructor
       · intro u₁ u₂ h
         apply Subtype.ext
@@ -2936,10 +2473,8 @@ private lemma eventualBijQuotient_isQuotient (a : ℕ) :
         exact hw
     · -- Small coproduct
       rintro I F hF
-      have hiter : ∀ n (i : I) (u : (F i).carrier), (ddsCoprod F).step^[n] ⟨i, u⟩ = ⟨i, (F i).step^[n] u⟩ := by
-        intro n; induction n with
-        | zero => intro _ _; rfl
-        | succ n ih => intro i u; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+      have hiter : ∀ n (i : I) (u : (F i).carrier), (ddsCoprod F).step^[n] ⟨i, u⟩ = ⟨i, (F i).step^[n] u⟩ :=
+        fun n i u => (ddsHom_iterate (ddsHomInl F i) n u).symm
       constructor
       · rintro ⟨i₁, x₁⟩ ⟨i₂, x₂⟩ h
         rw [hiter, hiter] at h ⊢
@@ -2952,10 +2487,8 @@ private lemma eventualBijQuotient_isQuotient (a : ℕ) :
     · -- Coequalizer
       rintro X Y f g hX hY
       let rel : Y.carrier → Y.carrier → Prop := fun y₁ y₂ => ∃ x : X.carrier, f.toFun x = y₁ ∧ g.toFun x = y₂
-      have hiter : ∀ n (u : Y.carrier), (ddsCoeq f g).step^[n] (Quot.mk rel u) = Quot.mk rel (Y.step^[n] u) := by
-        intro n; induction n with
-        | zero => intro _; rfl
-        | succ n ih => intro u; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih]
+      have hiter : ∀ n (u : Y.carrier), (ddsCoeq f g).step^[n] (Quot.mk rel u) = Quot.mk rel (Y.step^[n] u) :=
+        fun n u => (ddsHom_iterate (Y := ddsCoeq f g) ⟨Quot.mk _, fun _ => rfl⟩ n u).symm
       constructor
       · intro q₁ q₂ h
         refine Quot.inductionOn q₁ (fun y₁ => Quot.inductionOn q₂ (fun y₂ h => ?_)) h

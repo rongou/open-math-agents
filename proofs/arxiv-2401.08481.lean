@@ -25,6 +25,9 @@ open OMA.S_arxiv_2401_08481
 
 open PowerSeries Matrix
 
+set_option maxHeartbeats 800000 in
+section
+
 namespace D5.S1.Recurrence.Algebraic.KoutschanKrattenthalerSchlosserShiftedG
 
 @[simp] lemma toNat_lit_1 : Int.toNat (1 : ℤ) = 1 := rfl
@@ -60,12 +63,10 @@ def claim : Prop :=
 private noncomputable def invLin (a : ℚ) (d : ℕ) : PowerSeries ℚ :=
   rescale a (invOneSubPow ℚ d).val
 
-set_option maxHeartbeats 800000 in
 private lemma coeff_invLin (a : ℚ) (d i : ℕ) :
     coeff i (invLin a (d+1)) = a^i * (Nat.choose (d+i) d : ℚ) := by
   simp [invLin, coeff_rescale, invOneSubPow_val_succ_eq_mk_add_choose]
 
-set_option maxHeartbeats 800000 in
 private lemma constantCoeff_invLin (a : ℚ) (d : ℕ) : constantCoeff (invLin a d) = 1 := by
   cases d with
   | zero => simp [invLin, invOneSubPow_zero]
@@ -73,7 +74,6 @@ private lemma constantCoeff_invLin (a : ℚ) (d : ℕ) : constantCoeff (invLin a
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_invLin]
     simp
 
-set_option maxHeartbeats 800000 in
 private lemma coeff_scaled_shift (a : ℚ) (ha : a ≠ 0) (b : ℤ) (r k i : ℕ) (hk : k ≤ r) :
     coeff i (C (a^(b+(k:ℤ))) * X^k * invLin a (r+1)) =
       a^((i:ℤ)+b) * (Nat.choose (r+i-k) r : ℚ) := by
@@ -87,12 +87,10 @@ private lemma coeff_scaled_shift (a : ℚ) (ha : a ≠ 0) (b : ℤ) (r k i : ℕ
   · rw [Nat.choose_eq_zero_of_lt (by omega)]
     simp
 
-set_option maxHeartbeats 800000 in
 private lemma coeff_shift_invLin (r k i : ℕ) (hk : k ≤ r) :
     coeff i (X^k * invLin 1 (r+1)) = (Nat.choose (r+i-k) r : ℚ)  := by
   simpa only [_root_.one_zpow, map_one, one_mul] using coeff_scaled_shift 1 (by norm_num) 0 r k i hk
 
-set_option maxHeartbeats 800000 in
 private lemma choose_reflect (x : ℚ) (r : ℕ) :
     Ring.choose x r = (-1 : ℚ)^r * Ring.choose ((r : ℚ)-x-1) r := by
   have h := Ring.choose_neg (-x) r
@@ -102,20 +100,16 @@ private lemma choose_reflect (x : ℚ) (r : ℕ) :
 private noncomputable def D : PowerSeries ℚ := (1-X)*(1-C 2*X)*(1-C 2*X+C 2*X^2)
 private noncomputable def h : PowerSeries ℚ := invOfUnit D 1
 
-set_option maxHeartbeats 800000 in
 private lemma hD : h * D = 1 := by
   exact invOfUnit_mul D 1 (by simp [D])
-set_option maxHeartbeats 800000 in
 private lemma h_constant : constantCoeff h = 1 := by simp [h]
 
-set_option maxHeartbeats 800000 in
 private lemma lin_pow_invLin (a : ℚ) (d e : ℕ) :
     (1-C a*X)^e * invLin a (d+e) = invLin a d := by
   have hi := congrArg (rescale a)
     (one_sub_pow_mul_invOneSubPow_val_add_eq_invOneSubPow_val ℚ d e)
   simpa [invLin, rescale_X] using hi
 
-set_option maxHeartbeats 800000 in
 private lemma difference (a b : ℚ) (r s q : ℕ) :
     h * ((C a * X^s * invLin 2 (r+5) + C b * X^(q+4) * invLin 1 (r+5)) -
       (C a * X^s * invLin 2 (r+1) + C b * X^q * invLin 1 (r+1))) =
@@ -133,7 +127,6 @@ private lemma difference (a b : ℚ) (r s q : ℕ) :
     ring
   rw [← hm, ← mul_assoc, hD, one_mul]
 
-set_option maxHeartbeats 800000 in
 private lemma difference_shifted (j : ℕ) :
     h * ((C 2 * invLin 2 (4*(j+1)+3) + X^(4*(j+1)+1) * invLin 1 (4*(j+1)+3)) -
       (C 2 * invLin 2 (4*j+3) + X^(4*j+1) * invLin 1 (4*j+3))) =
@@ -149,7 +142,6 @@ private noncomputable def toeplitz (w : PowerSeries ℚ) (n : ℕ) : Matrix (Fin
 private noncomputable def diff (f : ℕ → PowerSeries ℚ) (j : ℕ) : PowerSeries ℚ :=
   if j=0 then f 0 else f j - f (j-1)
 
-set_option maxHeartbeats 800000 in
 private lemma toeplitz_mul (w : PowerSeries ℚ) (f : ℕ → PowerSeries ℚ) (n : ℕ) :
     toeplitz w n * smat f n = smat (fun j => w * f j) n := by
   ext i j
@@ -174,7 +166,6 @@ private lemma toeplitz_mul (w : PowerSeries ℚ) (f : ℕ → PowerSeries ℚ) (
       simp only [Finset.mem_range] at hr
       simp [show r ≤ i.val by omega]
 
-set_option maxHeartbeats 800000 in
 private lemma det_toeplitz (w : PowerSeries ℚ) (hw : constantCoeff w = 1) (n : ℕ) :
     (toeplitz w n).det = 1 := by
   have hl : (toeplitz w n).IsLowerTriangular := by
@@ -184,13 +175,11 @@ private lemma det_toeplitz (w : PowerSeries ℚ) (hw : constantCoeff w = 1) (n :
   rw [Matrix.det_of_isLowerTriangular _ hl]
   simp [toeplitz, coeff_zero_eq_constantCoeff_apply, hw]
 
-set_option maxHeartbeats 800000 in
 private lemma det_smat_mul (w : PowerSeries ℚ) (hw : constantCoeff w = 1)
     (f : ℕ → PowerSeries ℚ) (n : ℕ) :
     (smat (fun j => w*f j) n).det = (smat f n).det := by
   rw [← toeplitz_mul, Matrix.det_mul, det_toeplitz _ hw, one_mul]
 
-set_option maxHeartbeats 800000 in
 private lemma det_diff (f : ℕ → PowerSeries ℚ) (n : ℕ) :
     (smat (diff f) n).det = (smat f n).det := by
   cases n with
@@ -206,14 +195,12 @@ private lemma det_diff (f : ℕ → PowerSeries ℚ) (n : ℕ) :
         map_sub, one_mul]
       ring
 
-set_option maxHeartbeats 800000 in
 private lemma det_first_row {n : ℕ} (A : Matrix (Fin (n+1)) (Fin (n+1)) ℚ)
     (hz : ∀ j : Fin n, A 0 j.succ = 0) :
     A.det = A 0 0 * (A.submatrix Fin.succ Fin.succ).det := by
   rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ]
   simp [hz]
 
-set_option maxHeartbeats 800000 in
 private lemma det_shift (f g : ℕ → PowerSeries ℚ) (a : ℚ)
     (hzero : coeff 0 (f 0) = a)
     (hcols : ∀ j, f (j+1) = X*g j) (n : ℕ) :
@@ -228,7 +215,6 @@ private lemma det_shift (f g : ℕ → PowerSeries ℚ) (a : ℚ)
   · intro j
     simp [smat, hcols]
 
-set_option maxHeartbeats 800000 in
 private lemma det_blocks {m n : ℕ} (A : Matrix (Fin (m+n)) (Fin (m+n)) ℚ)
     (hz : ∀ i : Fin m, ∀ j : Fin n, A (i.castAdd n) (j.natAdd m) = 0) :
     A.det = (A.submatrix (Fin.castAdd n) (Fin.castAdd n)).det *
@@ -242,7 +228,6 @@ private lemma det_blocks {m n : ℕ} (A : Matrix (Fin (m+n)) (Fin (m+n)) ℚ)
     rcases i with i | i <;> rcases j with j | j <;> simp [Matrix.submatrix, hz]
   rw [heq, Matrix.det_fromBlocks_zero₁₂]
 
-set_option maxHeartbeats 800000 in
 private lemma shared_columns {m n : ℕ} (A B : Matrix (Fin (m+n)) (Fin (m+n)) ℚ)
     (hzA : ∀ i : Fin m, ∀ j : Fin n, A (i.castAdd n) (j.natAdd m) = 0)
     (hc : ∀ i : Fin (m+n), ∀ j : Fin n, A i (j.natAdd m) = B i (j.natAdd m)) :
@@ -263,7 +248,6 @@ private noncomputable def entry (a b c d : ℤ) (i j : ℕ) : ℚ :=
 private noncomputable def columns (a b c d : ℤ) (j : ℕ) : PowerSeries ℚ :=
   PowerSeries.mk (fun i => entry a b c d i j)
 
-set_option maxHeartbeats 800000 in
 private lemma G_eq_smat (a b c d : ℤ) (n : ℕ) : G a b c d n = (smat (columns a b c d) n).det := by
   unfold G
   congr 1
@@ -274,7 +258,6 @@ private noncomputable def regular (a b g d : ℤ) (j : ℕ) : PowerSeries ℚ :=
   C ((2:ℚ)^(b+a-g)) * X^((a-g).toNat) * invLin 2 ((4*(j:ℤ)+a+1).toNat) +
   C ((-1:ℚ)^a) * X^((4*(j:ℤ)+d+1).toNat) * invLin 1 ((4*(j:ℤ)+a+1).toNat)
 
-set_option maxHeartbeats 800000 in
 private lemma columns_regular (a b g d : ℤ) (j : ℕ)
     (hr : 0 ≤ 4*(j:ℤ)+a) (hc : 0 ≤ 4*(j:ℤ)+g)
     (hs : 0 ≤ a-g) (hq : 0 ≤ 4*(j:ℤ)+d+1) (hc' : 0 ≤ a-d-1) :
@@ -323,7 +306,6 @@ private lemma columns_regular (a b g d : ℤ) (j : ℕ)
     rw [h4, one_mul]
   rw [he]
 
-set_option maxHeartbeats 800000 in
 private lemma source_gf (j : ℕ) : columns 2 1 2 0 j =
     C 2 * invLin 2 (4*j+3) + X^(4*j+1) * invLin 1 (4*j+3)  := by
   rw [columns_regular 2 1 2 0 j (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -333,7 +315,6 @@ private lemma source_gf (j : ℕ) : columns 2 1 2 0 j =
   rw [hd, hq]
   norm_num
 
-set_option maxHeartbeats 800000 in
 private lemma target_gf (j : ℕ) : columns 7 4 7 (-1) j =
     C 16 * invLin 2 (4*j+8) - X^(4*j) * invLin 1 (4*j+8)  := by
   rw [columns_regular 7 4 7 (-1) j (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -343,21 +324,18 @@ private lemma target_gf (j : ℕ) : columns 7 4 7 (-1) j =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma shifted_difference (j : ℕ) :
     h * diff (columns 2 1 2 0) (j+1) = X * columns 7 4 7 (-1) j := by
   simp only [diff, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
     Nat.add_sub_cancel, source_gf, target_gf]
   exact difference_shifted j
 
-set_option maxHeartbeats 800000 in
 private lemma source_head : coeff 0 (h * diff (columns 2 1 2 0) 0) = 2 := by
   simp only [diff, ↓reduceIte, source_gf, coeff_zero_eq_constantCoeff_apply,
     map_mul, map_add, map_pow, constantCoeff_X, constantCoeff_C,
     constantCoeff_invLin, h_constant]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma shiftedG_all (n : ℕ) : G 2 1 2 0 (n+1) = 2 * G 7 4 7 (-1) n := by
   rw [G_eq_smat, G_eq_smat]
   calc
@@ -367,13 +345,11 @@ private lemma shiftedG_all (n : ℕ) : G 2 1 2 0 (n+1) = 2 * G 7 4 7 (-1) n := b
     _ = 2 * (smat (columns 7 4 7 (-1)) n).det :=
       det_shift _ _ _ source_head shifted_difference n
 
-set_option maxHeartbeats 800000 in
 theorem result : claim := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n=m+1 := ⟨n-1, by omega⟩
   simpa using shiftedG_all m
 
-set_option maxHeartbeats 800000 in
 private lemma gf_T (j : ℕ) : columns 8 3 8 2 j =
     C 8 * invLin 2 (4*j+9) + X^(4*j+3) * invLin 1 (4*j+9) := by
   rw [columns_regular 8 3 8 2 j (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -383,7 +359,6 @@ private lemma gf_T (j : ℕ) : columns 8 3 8 2 j =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma gf_B (j : ℕ) : columns 0 1 (-2) (-4) (j+1) =
     C 8 * X^2 * invLin 2 (4*j+5) + X^(4*j+1) * invLin 1 (4*j+5) := by
   rw [columns_regular 0 1 (-2) (-4) (j+1) (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -393,7 +368,6 @@ private lemma gf_B (j : ℕ) : columns 0 1 (-2) (-4) (j+1) =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma gf_C (j : ℕ) : columns 1 3 (-2) (-8) (j+2) =
     C 64 * X^3 * invLin 2 (4*j+10) - X^(4*j+1) * invLin 1 (4*j+10) := by
   rw [columns_regular 1 3 (-2) (-8) (j+2) (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -403,7 +377,6 @@ private lemma gf_C (j : ℕ) : columns 1 3 (-2) (-8) (j+2) =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma gf_D (j : ℕ) : columns 5 4 3 (-5) (j+1) =
     C 64 * X^2 * invLin 2 (4*j+10) - X^(4*j+0) * invLin 1 (4*j+10) := by
   rw [columns_regular 5 4 3 (-5) (j+1) (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -413,7 +386,6 @@ private lemma gf_D (j : ℕ) : columns 5 4 3 (-5) (j+1) =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma gf_E (j : ℕ) : columns 6 6 3 (-9) (j+2) =
     C 512 * X^3 * invLin 2 (4*j+15) + X^(4*j+0) * invLin 1 (4*j+15) := by
   rw [columns_regular 6 6 3 (-9) (j+2) (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -423,7 +395,6 @@ private lemma gf_E (j : ℕ) : columns 6 6 3 (-9) (j+2) =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma gf_F (j : ℕ) : columns 9 5 8 (-2) (j+1) =
     C 64 * X^1 * invLin 2 (4*j+14) - X^(4*j+3) * invLin 1 (4*j+14) := by
   rw [columns_regular 9 5 8 (-2) (j+1) (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -433,7 +404,6 @@ private lemma gf_F (j : ℕ) : columns 9 5 8 (-2) (j+1) =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma gf_H (j : ℕ) : columns 1 1 0 (-2) (j+1) =
     C 4 * X^1 * invLin 2 (4*j+6) - X^(4*j+3) * invLin 1 (4*j+6) := by
   rw [columns_regular 1 1 0 (-2) (j+1) (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -443,7 +413,6 @@ private lemma gf_H (j : ℕ) : columns 1 1 0 (-2) (j+1) =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma gf_I (j : ℕ) : columns 2 3 0 (-6) (j+2) =
     C 32 * X^2 * invLin 2 (4*j+11) + X^(4*j+3) * invLin 1 (4*j+11) := by
   rw [columns_regular 2 3 0 (-6) (j+2) (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -453,7 +422,6 @@ private lemma gf_I (j : ℕ) : columns 2 3 0 (-6) (j+2) =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma gf_V (j : ℕ) : columns 5 2 5 1 j =
     C 4 * invLin 2 (4*j+6) - X^(4*j+2) * invLin 1 (4*j+6) := by
   rw [columns_regular 5 2 5 1 j (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -463,7 +431,6 @@ private lemma gf_V (j : ℕ) : columns 5 2 5 1 j =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma gf_J (j : ℕ) : columns 6 4 5 (-3) (j+1) =
     C 32 * X^1 * invLin 2 (4*j+11) + X^(4*j+2) * invLin 1 (4*j+11) := by
   rw [columns_regular 6 4 5 (-3) (j+1) (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -473,7 +440,6 @@ private lemma gf_J (j : ℕ) : columns 6 4 5 (-3) (j+1) =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma gf_K (j : ℕ) : columns 7 6 5 (-7) (j+2) =
     C 256 * X^2 * invLin 2 (4*j+16) - X^(4*j+2) * invLin 1 (4*j+16) := by
   rw [columns_regular 7 6 5 (-7) (j+2) (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -483,7 +449,6 @@ private lemma gf_K (j : ℕ) : columns 7 6 5 (-7) (j+2) =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma gf_Q (j : ℕ) : columns 4 2 3 (-1) j =
     C 8 * X * invLin 2 (4*j+5) + X^(4*j) * invLin 1 (4*j+5) := by
   rw [columns_regular 4 2 3 (-1) j (by omega) (by omega) (by omega) (by omega) (by omega)]
@@ -493,7 +458,6 @@ private lemma gf_Q (j : ℕ) : columns 4 2 3 (-1) j =
   rw [hd, hq]
   norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma p_gf (j : ℕ) : columns 3 0 3 3 j =
     1 + invLin 2 (4*j+4) - X^(4*j+4) * invLin 1 (4*j+4) := by
   ext i
@@ -534,7 +498,6 @@ private lemma p_gf (j : ℕ) : columns 3 0 3 3 j =
       rw [if_neg hi, hzero]
       norm_num [sub_eq_add_neg]
 
-set_option maxHeartbeats 800000 in
 private lemma p_shifted_difference (j : ℕ) :
     h * diff (columns 3 0 3 3) (j+1) = X * columns 8 3 8 2 j := by
   simp only [diff, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
@@ -544,11 +507,9 @@ private lemma p_shifted_difference (j : ℕ) :
     norm_num only [map_one, map_neg, map_ofNat, pow_zero, pow_one, mul_one, one_mul, neg_mul] <;> ring_nf
 
 private noncomputable def trans (f : ℕ → PowerSeries ℚ) (j : ℕ) : PowerSeries ℚ := h * diff f j
-set_option maxHeartbeats 800000 in
 private lemma det_trans (f : ℕ → PowerSeries ℚ) (n : ℕ) : (smat (trans f) n).det = (smat f n).det := by
   change (smat (fun j => h * diff f j) n).det = _
   rw [det_smat_mul h h_constant, det_diff]
-set_option maxHeartbeats 800000 in
 private lemma det_transN (k : ℕ) (f : ℕ → PowerSeries ℚ) (n : ℕ) :
     (smat ((trans^[k]) f) n).det = (smat f n).det := by
   have hi : (fun f : ℕ → PowerSeries ℚ => (smat f n).det) ∘ trans =
@@ -556,23 +517,19 @@ private lemma det_transN (k : ℕ) (f : ℕ → PowerSeries ℚ) (n : ℕ) :
     funext f
     exact det_trans f n
   exact congrFun (Function.iterate_invariant hi k) f
-set_option maxHeartbeats 800000 in
 private lemma trans_succ (f : ℕ → PowerSeries ℚ) (j : ℕ) : trans f (j+1) = h*(f (j+1)-f j) := by
   exact PowerSeries.ext (congrFun rfl)
 
-set_option maxHeartbeats 800000 in
 private lemma trans_T (j : ℕ) : trans (columns 8 3 8 2) (j+1) = columns 9 5 8 (-2) (j+1) := by
   rw [trans_succ, gf_T (j+1), gf_T j, gf_F j]
   convert difference 8 1 (4*j+8) 0 (4*j+3) using 1 <;>
     norm_num only [map_ofNat, map_one, pow_zero, pow_one, mul_one, one_mul] <;> ring_nf
 
-set_option maxHeartbeats 800000 in
 private lemma trans_V (j : ℕ) : trans (columns 5 2 5 1) (j+1) = columns 6 4 5 (-3) (j+1) := by
   rw [trans_succ, gf_V (j+1), gf_V j, gf_J j]
   convert difference 4 (-1) (4*j+5) 0 (4*j+2) using 1 <;>
     norm_num only [map_ofNat, map_one, map_neg, pow_zero, pow_one, mul_one, one_mul, neg_mul] <;> ring_nf
 
-set_option maxHeartbeats 800000 in
 private lemma trans_H (j : ℕ) : trans (columns 1 1 0 (-2)) (j+2) = columns 2 3 0 (-6) (j+2) := by
   have h1 := gf_H (j+1)
   have h0 := gf_H j
@@ -582,7 +539,6 @@ private lemma trans_H (j : ℕ) : trans (columns 1 1 0 (-2)) (j+2) = columns 2 3
   convert difference 4 (-1) (4*j+5) 1 (4*j+3) using 1 <;>
     norm_num only [map_ofNat, map_one, map_neg, pow_zero, pow_one, mul_one, one_mul, neg_mul] <;> ring_nf
 
-set_option maxHeartbeats 800000 in
 private lemma trans_B (j : ℕ) : trans (columns 0 1 (-2) (-4)) (j+3) = columns 1 3 (-2) (-8) (j+3) := by
   have h1 := gf_B (j+2)
   have h0 := gf_B (j+1)
@@ -593,7 +549,6 @@ private lemma trans_B (j : ℕ) : trans (columns 0 1 (-2) (-4)) (j+3) = columns 
   convert difference 8 1 (4*j+8) 2 (4*j+5) using 1 <;>
     norm_num only [map_ofNat, map_one, pow_zero, pow_one, mul_one, one_mul] <;> ring_nf
 
-set_option maxHeartbeats 800000 in
 private lemma trans2_V (j : ℕ) : (trans^[2]) (columns 5 2 5 1) (j+2) = columns 7 6 5 (-7) (j+2) := by
   change trans (trans (columns 5 2 5 1)) (j+2) = _
   rw [show j+2=(j+1)+1 by omega, trans_succ, trans_V (j+1), trans_V j]
@@ -601,7 +556,6 @@ private lemma trans2_V (j : ℕ) : (trans^[2]) (columns 5 2 5 1) (j+2) = columns
   convert difference 32 1 (4*j+10) 1 (4*j+2) using 1 <;>
     norm_num only [map_ofNat, map_one, pow_zero, pow_one, mul_one, one_mul] <;> ring_nf
 
-set_option maxHeartbeats 800000 in
 private lemma trans2_P (j : ℕ) : (trans^[2]) (columns 3 0 3 3) (j+2) = columns 5 4 3 (-5) (j+2) := by
   change trans (trans (columns 3 0 3 3)) (j+2) = _
   rw [show j+2=(j+1)+1 by omega, trans_succ]
@@ -615,7 +569,6 @@ private lemma trans2_P (j : ℕ) : (trans^[2]) (columns 3 0 3 3) (j+2) = columns
   norm_num only [map_ofNat, pow_succ]
   ring_nf
 
-set_option maxHeartbeats 800000 in
 private lemma trans3_P (j : ℕ) : (trans^[3]) (columns 3 0 3 3) (j+3) = columns 6 6 3 (-9) (j+3) := by
   change trans ((trans^[2]) (columns 3 0 3 3)) (j+3) = _
   rw [show j+3=(j+2)+1 by omega, trans_succ]
@@ -628,7 +581,6 @@ private lemma trans3_P (j : ℕ) : (trans^[3]) (columns 3 0 3 3) (j+3) = columns
   convert difference 64 (-1) (4*j+13) 2 (4*j+4) using 1 <;>
     norm_num only [map_ofNat, map_one, map_neg, pow_zero, pow_one, mul_one, one_mul, neg_mul] <;> ring_nf
 
-set_option maxHeartbeats 800000 in
 private lemma det_comparison (f g : ℕ → PowerSeries ℚ) (k m N : ℕ) (hN : m ≤ N)
     (hc : ∀ j, (trans^[k]) f (j+m) = g (j+m))
     (hz : ∀ i j : ℕ, i < m → m ≤ j → coeff i (g j) = 0) :
@@ -649,7 +601,6 @@ private lemma det_comparison (f g : ℕ → PowerSeries ℚ) (k m N : ℕ) (hN :
     (smat ((trans^[k]) f) m).det * (smat g (m+n)).det at hd
   simpa only [det_transN] using hd
 
-set_option maxHeartbeats 800000 in
 private lemma columns_vanish (a b g d : ℤ) (j i : ℕ)
     (hr : 0 ≤ 4*(j:ℤ)+a) (hc : 0 ≤ 4*(j:ℤ)+g)
     (hs : 0 ≤ a-g) (hq : 0 ≤ 4*(j:ℤ)+d+1) (hc' : 0 ≤ a-d-1)
@@ -660,7 +611,6 @@ private lemma columns_vanish (a b g d : ℤ) (j i : ℕ)
   simp [show ¬ (a-g).toNat ≤ i by omega,
     show ¬ (4*(j:ℤ)+d+1).toNat ≤ i by omega]
 
-set_option maxHeartbeats 800000 in
 lemma link_BC (N : ℕ) (hN : 3 ≤ N) : G 1 3 (-2) (-8) N = -448 * G 0 1 (-2) (-4) N := by
   have boundary_C3 : G 1 3 (-2) (-8) 3 = (-10752) := by
     norm_num [G, binom, Matrix.det_fin_two, Matrix.det_fin_three, Matrix.det_unique,
@@ -683,7 +633,6 @@ lemma link_BC (N : ℕ) (hN : 3 ≤ N) : G 1 3 (-2) (-8) N = -448 * G 0 1 (-2) (
   simp only [← G_eq_smat, boundary_B3, boundary_C3] at hd
   linarith
 
-set_option maxHeartbeats 800000 in
 lemma link_PD (N : ℕ) (hN : 2 ≤ N) : G 5 4 3 (-5) N = 63 * G 3 0 3 3 N := by
   have boundary_D2 : G 5 4 3 (-5) 2 = 1008 := by
     norm_num [G, binom, Matrix.det_fin_two, Matrix.det_fin_three, Matrix.det_unique,
@@ -704,7 +653,6 @@ lemma link_PD (N : ℕ) (hN : 2 ≤ N) : G 5 4 3 (-5) N = 63 * G 3 0 3 3 N := by
   simp only [← G_eq_smat, boundary_P2, boundary_D2] at hd
   linarith
 
-set_option maxHeartbeats 800000 in
 lemma link_PE (N : ℕ) (hN : 3 ≤ N) : G 6 6 3 (-9) N = 1002001 / 4 * G 3 0 3 3 N := by
   have boundary_E3 : G 6 6 3 (-9) 3 = 256512256 := by
     norm_num [G, binom, Matrix.det_fin_two, Matrix.det_fin_three, Matrix.det_unique,
@@ -725,7 +673,6 @@ lemma link_PE (N : ℕ) (hN : 3 ≤ N) : G 6 6 3 (-9) N = 1002001 / 4 * G 3 0 3 
   simp only [← G_eq_smat, boundary_P3, boundary_E3] at hd
   linarith
 
-set_option maxHeartbeats 800000 in
 lemma link_TF (N : ℕ) (hN : 1 ≤ N) : G 8 3 8 2 N = -(4 / 5) * G 9 5 8 (-2) N := by
   have boundary_F1 : G 9 5 8 (-2) 1 = (-10) := by
     norm_num [G, binom, Matrix.det_fin_two, Matrix.det_fin_three, Matrix.det_unique,
@@ -748,7 +695,6 @@ lemma link_TF (N : ℕ) (hN : 1 ≤ N) : G 8 3 8 2 N = -(4 / 5) * G 9 5 8 (-2) N
   simp only [← G_eq_smat, boundary_T1, boundary_F1] at hd
   linarith
 
-set_option maxHeartbeats 800000 in
 lemma link_HI (N : ℕ) (hN : 2 ≤ N) : G 1 1 0 (-2) N = -(1 / 49) * G 2 3 0 (-6) N := by
   have boundary_I2 : G 2 3 0 (-6) 2 = 392 := by
     norm_num [G, binom, Matrix.det_fin_two, Matrix.det_fin_three, Matrix.det_unique,
@@ -771,7 +717,6 @@ lemma link_HI (N : ℕ) (hN : 2 ≤ N) : G 1 1 0 (-2) N = -(1 / 49) * G 2 3 0 (-
   simp only [← G_eq_smat, boundary_H2, boundary_I2] at hd
   linarith
 
-set_option maxHeartbeats 800000 in
 lemma link_VJ (N : ℕ) (hN : 1 ≤ N) : G 5 2 5 1 N = 1 / 7 * G 6 4 5 (-3) N := by
   have boundary_J1 : G 6 4 5 (-3) 1 = 28 := by
     norm_num [G, binom, Matrix.det_fin_two, Matrix.det_fin_three, Matrix.det_unique,
@@ -794,7 +739,6 @@ lemma link_VJ (N : ℕ) (hN : 1 ≤ N) : G 5 2 5 1 N = 1 / 7 * G 6 4 5 (-3) N :=
   simp only [← G_eq_smat, boundary_V1, boundary_J1] at hd
   linarith
 
-set_option maxHeartbeats 800000 in
 lemma link_VK (N : ℕ) (hN : 2 ≤ N) : G 5 2 5 1 N = 2 / 5577 * G 7 6 5 (-7) N := by
   have boundary_K2 : G 7 6 5 (-7) 2 = 356928 := by
     norm_num [G, binom, Matrix.det_fin_two, Matrix.det_fin_three, Matrix.det_unique,
@@ -815,7 +759,6 @@ lemma link_VK (N : ℕ) (hN : 2 ≤ N) : G 5 2 5 1 N = 2 / 5577 * G 7 6 5 (-7) N
   simp only [← G_eq_smat, boundary_V2, boundary_K2] at hd
   linarith
 
-set_option maxHeartbeats 800000 in
 private lemma entry_shift (a b g d : ℤ) (i j : ℕ) :
     entry a b g d (i+1) (j+1) = entry (a+4) (b+1) (g+5) (d+3) i j := by
   have he : ((i+1:ℕ):ℤ)+b=(i:ℤ)+(b+1) := by omega
@@ -824,7 +767,6 @@ private lemma entry_shift (a b g d : ℤ) (i j : ℕ) :
   have ht2 : -((i+1:ℕ):ℚ)+4*((j+1:ℕ):ℚ)+(d:ℚ) = -(i:ℚ)+4*(j:ℚ)+((d+3:ℤ):ℚ) := by push_cast; ring
   simp only [entry, he, hn, ht1, ht2]
 
-set_option maxHeartbeats 800000 in
 private lemma columns_shift (a b g d : ℤ) (j : ℕ) (hz : coeff 0 (columns a b g d (j+1))=0) :
     columns a b g d (j+1) = X * columns (a+4) (b+1) (g+5) (d+3) j := by
   ext i
@@ -834,7 +776,6 @@ private lemma columns_shift (a b g d : ℤ) (j : ℕ) (hz : coeff 0 (columns a b
     rw [coeff_succ_X_mul]
     simpa only [columns, coeff_mk] using entry_shift a b g d i j
 
-set_option maxHeartbeats 800000 in
 lemma prop_H (n : ℕ) : G 1 1 0 (-2) (n+1) = -2 * G 5 2 5 1 n := by
   rw [G_eq_smat, G_eq_smat]
   apply det_shift
@@ -846,7 +787,6 @@ lemma prop_H (n : ℕ) : G 1 1 0 (-2) (n+1) = -2 * G 5 2 5 1 n := by
     rw [gf_H j]
     simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_invLin]
 
-set_option maxHeartbeats 800000 in
 lemma prop_B (n : ℕ) : G 0 1 (-2) (-4) (n+2) = 3 * G 8 3 8 2 n := by
   have hB : ∀ j, columns 0 1 (-2) (-4) (j+1) = X * columns 4 2 3 (-1) j := by
     intro j
@@ -868,7 +808,6 @@ lemma prop_B (n : ℕ) : G 0 1 (-2) (-4) (n+2) = 3 * G 8 3 8 2 n := by
   simp only [← G_eq_smat] at hb hq
   simpa only [Nat.add_assoc, Nat.reduceAdd, hq, mul_one, one_mul] using hb
 
-set_option maxHeartbeats 800000 in
 lemma p_shift_all (n : ℕ) : G 3 0 3 3 (n+1) = 2 * G 8 3 8 2 n := by
   have hphead : coeff 0 (trans (columns 3 0 3 3) 0) = 2 := by
     norm_num [trans, diff, p_gf, coeff_zero_eq_constantCoeff_apply,
@@ -895,7 +834,6 @@ def claim : Prop :=
     1 / 63 * G 5 4 3 (-5) n = 4 / 1002001 * G 6 6 3 (-9) n ∧
     4 / 1002001 * G 6 6 3 (-9) n = -(8 / 5) * G 9 5 8 (-2) (n - 1)
 
-set_option maxHeartbeats 800000 in
 theorem result : claim := by
   intro n hn
   have hp := p_shift_all (n-1)
@@ -935,7 +873,6 @@ def claim : Prop :=
     -(1 / 49) * G 2 3 0 (-6) n = -(2 / 7) * G 6 4 5 (-3) (n - 1) ∧
     -(2 / 7) * G 6 4 5 (-3) (n - 1) = -(4 / 5577) * G 7 6 5 (-7) (n - 1)
 
-set_option maxHeartbeats 800000 in
 theorem result : claim := by
   intro n hn
   have hh := prop_H (n-1)
@@ -952,9 +889,9 @@ theorem result : claim := by
 
 end D5.S1.Recurrence.Algebraic.KoutschanKrattenthalerSchlosserTenEleven
 
-set_option maxHeartbeats 800000 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2401_08481.main := by
   intro n hn
   exact ⟨D5.S1.Recurrence.Algebraic.KoutschanKrattenthalerSchlosserTenTen.result n hn,
     D5.S1.Recurrence.Algebraic.KoutschanKrattenthalerSchlosserTenEleven.result n hn,
     D5.S1.Recurrence.Algebraic.KoutschanKrattenthalerSchlosserShiftedG.result n hn⟩
+end

@@ -1,0 +1,135 @@
+{
+ "about": "Open problems of the catalogue found already settled elsewhere by the verification sweep of 12 Dec 2026 (owner-approved), each checked against its source: Palomar-registered Lean proofs whose Challenge statement matches the catalogue statement, OEIS entries and published papers. scripts/build_data.mjs relabels them known results. Problems proved here (proofs/<id>.lean) are left out. \"from\": work merged on these problems before then keeps the open-problem points (lib/points.ts `was`), so no credit already earned or shown drops; it must not be earlier than the deploy that ships this file.",
+ "entries": {
+  "Erdos643.erdos_643.parts.i": {
+   "reason": "Proved: the asymptotic forcing threshold of part (i) is determined (Mira Leung). A Palomar-registered Lean proof (PALOMAR-2026-12-03-000039) whose Challenge statement matches this one (challenge SHA-256 checked against the registry record).",
+   "source": "https://data.palomar-registry.org/versions/PALOMAR-2026-12-03-000039.json",
+   "evidence": [
+    "https://data.palomar-registry.org/versions/PALOMAR-2026-12-03-000039.json",
+    "https://www.erdosproblems.com/643"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "Erdos725.erdos_725": {
+   "reason": "Proved: the asymptotic formula for the number of k × n Latin rectangles (Daniel Alex Mineev). A Palomar-registered Lean proof (PALOMAR-2026-12-06-000074) whose Challenge statement matches this one (challenge SHA-256 checked against the registry record).",
+   "source": "https://data.palomar-registry.org/versions/PALOMAR-2026-12-06-000074.json",
+   "evidence": [
+    "https://data.palomar-registry.org/versions/PALOMAR-2026-12-06-000074.json",
+    "https://www.erdosproblems.com/725"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "Erdos655.erdos_655.variants.general_position": {
+   "reason": "Proved: the general-position variant (Max Guillabert). A Palomar-registered Lean proof (PALOMAR-2026-12-07-000042) whose Challenge statement matches this one (challenge SHA-256 checked against the registry record).",
+   "source": "https://data.palomar-registry.org/versions/PALOMAR-2026-12-07-000042.json",
+   "evidence": [
+    "https://data.palomar-registry.org/versions/PALOMAR-2026-12-07-000042.json",
+    "https://www.erdosproblems.com/655"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "Erdos424.erdos_424.variants.exact_density": {
+   "reason": "Proved: Hofstadter's set has natural density 2/3, an equivalent form of this statement (Dominik Opwis). A Palomar-registered Lean proof (PALOMAR-2026-12-05-000051) whose Challenge statement matches this one (challenge SHA-256 checked against the registry record).",
+   "source": "https://data.palomar-registry.org/versions/PALOMAR-2026-12-05-000051.json",
+   "evidence": [
+    "https://data.palomar-registry.org/versions/PALOMAR-2026-12-05-000051.json",
+    "https://www.erdosproblems.com/424"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "Erdos1002.erdos_1002": {
+   "reason": "Proved: the sawtooth sum has a Cauchy limit distribution (Sangyoon Kwon; formalized with Ibrahim Mian and Shayaan Siddique). A Palomar-registered Lean proof (PALOMAR-2026-12-03-000022) whose Challenge statement matches this one (challenge SHA-256 checked against the registry record).",
+   "source": "https://data.palomar-registry.org/versions/PALOMAR-2026-12-03-000022.json",
+   "evidence": [
+    "https://data.palomar-registry.org/versions/PALOMAR-2026-12-03-000022.json",
+    "https://www.erdosproblems.com/1002"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "Erdos706.erdos_706": {
+   "reason": "Disproved: the polynomial bound for multi-distance plane graphs fails (Mira Leung). A Palomar-registered Lean proof (PALOMAR-2026-12-09-000020) whose Challenge statement matches this one (challenge SHA-256 checked against the registry record).",
+   "source": "https://data.palomar-registry.org/versions/PALOMAR-2026-12-09-000020.json",
+   "evidence": [
+    "https://data.palomar-registry.org/versions/PALOMAR-2026-12-09-000020.json",
+    "https://www.erdosproblems.com/706"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "Erdos911.erdos_911": {
+   "reason": "Proved: size Ramsey numbers at high average degree (Mira Leung). A Palomar-registered Lean proof (PALOMAR-2026-12-09-000058) whose Challenge statement matches this one (challenge SHA-256 checked against the registry record).",
+   "source": "https://data.palomar-registry.org/versions/PALOMAR-2026-12-09-000058.json",
+   "evidence": [
+    "https://data.palomar-registry.org/versions/PALOMAR-2026-12-09-000058.json",
+    "https://www.erdosproblems.com/911"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "Erdos60.erdos_60": {
+   "reason": "Disproved: the Erdős–Simonovits supersaturation conjecture for 4-cycles above ex(n; C4) fails (Mira Leung). A Palomar-registered Lean proof (PALOMAR-2026-12-09-000059) whose Challenge statement matches this one (challenge SHA-256 checked against the registry record).",
+   "source": "https://data.palomar-registry.org/versions/PALOMAR-2026-12-09-000059.json",
+   "evidence": [
+    "https://data.palomar-registry.org/versions/PALOMAR-2026-12-09-000059.json",
+    "https://www.erdosproblems.com/60"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "Erdos1062.erdos_1062.parts.ii": {
+   "reason": "Proved: the limiting density of fork-free sets exists and is irrational (Mira Leung). A Palomar-registered Lean proof (PALOMAR-2026-12-11-000004) whose Challenge statement matches this one (challenge SHA-256 checked against the registry record).",
+   "source": "https://data.palomar-registry.org/versions/PALOMAR-2026-12-11-000004.json",
+   "evidence": [
+    "https://data.palomar-registry.org/versions/PALOMAR-2026-12-11-000004.json",
+    "https://www.erdosproblems.com/1062"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "Erdos1201.erdos_1201": {
+   "reason": "Proved unconditionally: greatest prime factor of consecutive products (Mira Leung). A Palomar-registered Lean proof (PALOMAR-2026-12-12-000012) whose Challenge statement matches this one (challenge SHA-256 checked against the registry record).",
+   "source": "https://data.palomar-registry.org/versions/PALOMAR-2026-12-12-000012.json",
+   "evidence": [
+    "https://data.palomar-registry.org/versions/PALOMAR-2026-12-12-000012.json",
+    "https://www.erdosproblems.com/1201"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "oeis-a379643": {
+   "reason": "Disproved: the OEIS entry now records a prime on the negative y-axis, prime(187616951628) = 5302221931939 at (0, -3637) (Gallego, Nov 27 2026; see also A380333, an equivalent statement).",
+   "source": "https://oeis.org/A379643",
+   "evidence": [
+    "https://oeis.org/A379643",
+    "https://oeis.org/A380333",
+    "https://doi.org/10.5281/zenodo.24516893"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "oeis-a278837": {
+   "reason": "Chowla's conjecture (class number > 1 for p = 4n² + 1 prime, n > 13) was proved unconditionally by A. Biró, Chowla's conjecture, Acta Arith. 107 (2003), 179-194.",
+   "source": "https://www.impan.pl/en/publishing-house/journals-and-series/acta-arithmetica/all/107/2/82133/chowla-s-conjecture",
+   "evidence": [
+    "https://www.impan.pl/en/publishing-house/journals-and-series/acta-arithmetica/all/107/2/82133/chowla-s-conjecture",
+    "https://oeis.org/A278837"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  },
+  "oeis-a203914": {
+   "reason": "A known theorem: under the Unique Games Conjecture, beating the Goemans-Williamson ratio for Max Cut is NP-hard (Khot-Kindler-Mossel-O'Donnell 2007, with Mossel-O'Donnell-Oleszkiewicz 2010), and if P = NP a maximum cut is found exactly in polynomial time; the OEIS entry states it as a fact.",
+   "source": "https://oeis.org/A203914",
+   "evidence": [
+    "https://oeis.org/A203914"
+   ],
+   "date": "2026-12-12",
+   "from": "2026-12-13T00:00:00Z"
+  }
+ }
+}

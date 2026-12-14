@@ -1,191 +1,112 @@
 import OMAStatements.S_mo_249702
+import Mathlib
 
-/-!
-# Proof for MathOverflow 249702
+open Set in
+theorem M249702small (γ : ℝ → ℝ × ℝ) (hc : ContinuousOn γ (Icc 0 1)) (hi : InjOn γ (Icc 0 1))
+    (h0 : γ 0 = (0, 0)) (h1 : γ 1 = (1, 0)) (ε : ℝ) (hε : 0 < ε) :
+    ∃ d : ℝ, 0 < d ∧ d < ε ∧ ∃ s ∈ Icc (0 : ℝ) 1, ∃ t ∈ Icc (0 : ℝ) 1, γ t - γ s = (d, 0) := by
+  obtain ⟨δ, hδ, hU⟩ := Metric.uniformContinuousOn_iff.1
+    (isCompact_Icc.uniformContinuousOn_of_continuous hc) ε hε
+  obtain ⟨n, hn⟩ := exists_nat_gt (1 / δ)
+  have hnpos : (0 : ℝ) < n := lt_trans (by positivity) hn
+  have hn1 : (1 : ℝ) ≤ n := by
+    have : (0 : ℕ) < n := by exact_mod_cast hnpos
+    exact_mod_cast this
+  have hnδ : 1 / (n : ℝ) < δ := by
+    rw [div_lt_iff₀ hnpos]; rw [div_lt_iff₀ hδ] at hn; linarith
+  set y : ℝ → ℝ := fun t => (γ t).2 with hy
+  set g : ℝ → ℝ := fun s => y (s + 1 / n) - y s with hg
+  have hyc : ContinuousOn y (Icc 0 1) := continuous_snd.comp_continuousOn hc
+  have hgc : ContinuousOn g (Icc 0 (1 - 1 / n)) := by
+    have hinv : (1 : ℝ) / n ≤ 1 := by rw [div_le_one hnpos]; exact hn1
+    apply ContinuousOn.sub
+    · refine hyc.comp (continuous_add_right _).continuousOn ?_
+      intro s hs; constructor <;> simp only [mem_Icc] at hs ⊢ <;> linarith [hs.1, hs.2,
+        (by positivity : (0 : ℝ) ≤ 1 / n)]
+    · refine hyc.mono ?_
+      intro s hs; simp only [mem_Icc] at hs ⊢; constructor <;> linarith [hs.1, hs.2,
+        (by positivity : (0 : ℝ) ≤ 1 / n)]
+  have hsum : ∑ k ∈ Finset.range n, g (k / n) = 0 := by
+    have : ∀ k : ℕ, g (k / n) = y (((k + 1 : ℕ) : ℝ) / n) - y ((k : ℝ) / n) := by
+      intro k; simp only [hg]; congr 2; push_cast; ring
+    simp only [this]
+    rw [Finset.sum_range_sub (fun k : ℕ => y ((k : ℝ) / n))]
+    simp only [Nat.cast_zero, zero_div]
+    rw [div_self hnpos.ne']
+    simp [hy, h0, h1]
+  have hne : (Finset.range n).Nonempty := ⟨0, Finset.mem_range.2 (by exact_mod_cast hnpos)⟩
+  obtain ⟨k, hk, hgk⟩ := Finset.exists_le_of_sum_le hne
+    (f := fun k : ℕ => g (k / n)) (g := fun _ => (0 : ℝ)) (by simp [hsum])
+  obtain ⟨j, hj, hgj⟩ := Finset.exists_le_of_sum_le hne
+    (f := fun _ => (0 : ℝ)) (g := fun k : ℕ => g (k / n)) (by simp [hsum])
+  have hmem : ∀ m ∈ Finset.range n, (m : ℝ) / n ∈ Icc (0 : ℝ) (1 - 1 / n) := by
+    intro m hm
+    have hm' : (m : ℝ) + 1 ≤ n := by
+      have := Finset.mem_range.1 hm; exact_mod_cast this
+    constructor
+    · positivity
+    · rw [div_le_iff₀ hnpos, sub_mul, div_mul_cancel₀ _ hnpos.ne']; linarith
+  have hsub : uIcc ((k : ℝ) / n) ((j : ℝ) / n) ⊆ Icc 0 (1 - 1 / n) :=
+    (ordConnected_Icc).uIcc_subset (hmem k hk) (hmem j hj)
+  obtain ⟨s, hs, hgs⟩ := intermediate_value_uIcc (hgc.mono hsub)
+    (show (0 : ℝ) ∈ uIcc (g (k / n)) (g (j / n)) from
+      mem_uIcc.2 (Or.inl ⟨hgk, hgj⟩))
+  have hs' := hsub hs
+  simp only [mem_Icc] at hs'
+  have hpos : (0 : ℝ) < 1 / n := by positivity
+  have hsI : s ∈ Icc (0 : ℝ) 1 := ⟨hs'.1, by linarith [hs'.2]⟩
+  have htI : s + 1 / n ∈ Icc (0 : ℝ) 1 := ⟨by linarith [hs'.1], by linarith [hs'.2]⟩
+  have hneq : γ (s + 1 / n) ≠ γ s := fun h => by
+    have := hi htI hsI h; linarith
+  have hyeq : (γ (s + 1 / n)).2 = (γ s).2 := by
+    have : g s = 0 := hgs
+    simp only [hg, hy] at this; linarith
+  have hxne : (γ (s + 1 / n)).1 ≠ (γ s).1 := fun h => hneq (Prod.ext h hyeq)
+  have hdist : dist (γ (s + 1 / n)) (γ s) < ε := by
+    apply hU _ htI _ hsI
+    rw [Real.dist_eq, show s + 1 / n - s = 1 / n by ring, abs_of_pos hpos]; exact hnδ
+  have hx1 : |(γ (s + 1 / n)).1 - (γ s).1| < ε := by
+    rw [Prod.dist_eq, Real.dist_eq] at hdist
+    exact lt_of_le_of_lt (le_max_left _ _) hdist
+  rcases lt_or_gt_of_ne hxne with hlt | hgt
+  · refine ⟨(γ s).1 - (γ (s + 1 / n)).1, by linarith, ?_, s + 1 / n, htI, s, hsI, ?_⟩
+    · rw [abs_sub_comm] at hx1; exact lt_of_le_of_lt (le_abs_self _) hx1
+    · exact Prod.ext (by simp) (by rw [Prod.snd_sub, hyeq, sub_self])
+  · refine ⟨(γ (s + 1 / n)).1 - (γ s).1, by linarith, ?_, s, hsI, s + 1 / n, htI, ?_⟩
+    · exact lt_of_le_of_lt (le_abs_self _) hx1
+    · exact Prod.ext (by simp) (by rw [Prod.snd_sub, hyeq, sub_self])
 
-Proves `OMA.S_mo_249702.main`: for any simple continuous plane arc `γ : [0, 1] → ℝ × ℝ` from
-`(0, 0)` to `(1, 0)`, the horizontal chord set `chords` is compact, contains `1`, and has `0` as
-an accumulation point.
--/
-
-open Set
-
-private lemma chord_of_same_y {γ : ℝ → ℝ × ℝ} (hγ_inj : InjOn γ (Icc 0 1))
-    {a b : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) (hb : b ∈ Icc (0 : ℝ) 1) (hab : a ≠ b)
-    (hy : (γ a).2 = (γ b).2) {ε : ℝ} (hdist : |(γ b).1 - (γ a).1| < ε) :
-    ∃ d ∈ {d : ℝ | 0 ≤ d ∧ ∃ s ∈ Icc (0 : ℝ) 1, ∃ t ∈ Icc (0 : ℝ) 1, γ t - γ s = (d, 0)},
-      0 < d ∧ d < ε := by
-  have hne : (γ b).1 ≠ (γ a).1 := by
-    intro hxeq
-    apply hab
-    apply hγ_inj ha hb
-    ext
-    · exact hxeq.symm
-    · exact hy
-  refine ⟨|(γ b).1 - (γ a).1|, ⟨abs_nonneg _, ?_⟩, abs_pos.mpr (sub_ne_zero.mpr hne), hdist⟩
-  rcases le_total (γ a).1 (γ b).1 with h | h
-  · refine ⟨a, ha, b, hb, Prod.ext ?_ (sub_eq_zero.mpr hy.symm)⟩
-    simp [abs_of_nonneg (sub_nonneg.mpr h)]
-  · refine ⟨b, hb, a, ha, Prod.ext ?_ (sub_eq_zero.mpr hy)⟩
-    simp [abs_of_nonpos (sub_nonpos.mpr h)]
-
-private lemma exists_small_chord_of_pos {γ : ℝ → ℝ × ℝ}
-    (hγ : ContinuousOn γ (Icc 0 1)) (hγ_inj : InjOn γ (Icc 0 1))
-    {f : ℝ → ℝ} (hf : ContinuousOn f (Icc 0 1)) (hf0 : f 0 = 0) (hf1 : f 1 = 0)
-    (hfy : ∀ s t, f s = f t → (γ s).2 = (γ t).2)
-    {t₀ : ℝ} (ht₀_mem : t₀ ∈ Icc (0 : ℝ) 1) (ht₀_pos : 0 < f t₀)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ d ∈ {d : ℝ | 0 ≤ d ∧ ∃ s ∈ Icc (0 : ℝ) 1, ∃ t ∈ Icc (0 : ℝ) 1, γ t - γ s = (d, 0)},
-      0 < d ∧ d < ε := by
-  let K : Set ℝ := Icc 0 1
-  obtain ⟨t_max, ht_max_mem, ht_max⟩ :=
-    isCompact_Icc.exists_isMaxOn ⟨0, left_mem_Icc.mpr zero_le_one⟩ hf
-  set M := f t_max
-  have hM_pos : 0 < M := lt_of_lt_of_le ht₀_pos (ht_max ht₀_mem)
-  let S : Set ℝ := K ∩ f ⁻¹' {M}
-  have hS_closed : IsClosed S := hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_singleton
-  have hS_ne : S.Nonempty := ⟨t_max, ht_max_mem, rfl⟩
-  have hS_bdd : BddBelow S := ⟨0, fun _ ht => ht.1.1⟩
-  set t₁ := sInf S
-  have ht₁_mem : t₁ ∈ S := hS_closed.csInf_mem hS_ne hS_bdd
-  have ht₁_pos : 0 < t₁ := lt_of_le_of_ne ht₁_mem.1.1 (by
-    intro h0
-    have : f 0 = M := by simpa [h0] using ht₁_mem.2
-    linarith)
-  have ht₁_lt_one : t₁ < 1 := lt_of_le_of_ne ht₁_mem.1.2 (by
-    intro h1
-    have : f 1 = M := by simpa [h1] using ht₁_mem.2
-    linarith)
-  let x : ℝ → ℝ := fun t => (γ t).1
-  have hx : ContinuousOn x K := continuous_fst.comp_continuousOn hγ
-  have hx_at : ContinuousAt x t₁ := hx.continuousAt (Icc_mem_nhds ht₁_pos ht₁_lt_one)
-  obtain ⟨δ₀, hδ₀_pos, hδ₀⟩ := Metric.continuousAt_iff.mp hx_at (ε / 2) (half_pos hε)
-  set δ := min (δ₀ / 2) (min (t₁ / 2) ((1 - t₁) / 2))
-  have hδ_pos : 0 < δ :=
-    lt_min (half_pos hδ₀_pos) (lt_min (half_pos ht₁_pos) (half_pos (sub_pos.mpr ht₁_lt_one)))
-  have hδ_lt_δ₀ : δ < δ₀ := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hδ₀_pos)
-  have h_sub_pos : 0 < t₁ - δ := by
-    have : δ ≤ t₁ / 2 := le_trans (min_le_right _ _) (min_le_left _ _)
-    linarith
-  have h_add_lt : t₁ + δ < 1 := by
-    have : δ ≤ (1 - t₁) / 2 := le_trans (min_le_right _ _) (min_le_right _ _)
-    linarith
-  have hx_near : ∀ t ∈ Icc (t₁ - δ) (t₁ + δ), |x t - x t₁| < ε / 2 := by
-    intro t ht
-    have hdt : dist t t₁ < δ₀ := by
-      rw [Real.dist_eq, abs_lt]
-      constructor <;> linarith [ht.1, ht.2]
-    simpa [Real.dist_eq] using hδ₀ hdt
-  have h_sub_Icc : Icc (t₁ - δ) (t₁ + δ) ⊆ K := fun t ht => ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  by_cases hflat : ∃ t ∈ Ioc t₁ (t₁ + δ), f t = M
-  · rcases hflat with ⟨t, ht, hft⟩
-    have ht_Icc : t ∈ Icc (t₁ - δ) (t₁ + δ) := ⟨by linarith [ht.1], ht.2⟩
-    refine chord_of_same_y hγ_inj ht₁_mem.1 (h_sub_Icc ht_Icc) ht.1.ne (hfy _ _ ?_) ?_
-    · exact ht₁_mem.2.trans hft.symm
-    · exact lt_trans (hx_near t ht_Icc) (half_lt_self hε)
-  · have hleft_lt : f (t₁ - δ) < M := by
-      have hmem : t₁ - δ ∈ K := h_sub_Icc ⟨le_rfl, by linarith⟩
-      refine lt_of_le_of_ne (ht_max hmem) ?_
-      intro heq
-      have hs : t₁ - δ ∈ S := ⟨hmem, heq⟩
-      have := csInf_le hS_bdd hs
-      linarith
-    have hright_lt : f (t₁ + δ) < M := by
-      have hmem : t₁ + δ ∈ K := h_sub_Icc ⟨by linarith, le_rfl⟩
-      refine lt_of_le_of_ne (ht_max hmem) ?_
-      intro heq
-      exact hflat ⟨t₁ + δ, ⟨by linarith, le_rfl⟩, heq⟩
-    set c := (max (f (t₁ - δ)) (f (t₁ + δ)) + M) / 2
-    have hft₁ : f t₁ = M := ht₁_mem.2
-    have h_max_lt : max (f (t₁ - δ)) (f (t₁ + δ)) < M := max_lt hleft_lt hright_lt
-    have hc_gt_left : f (t₁ - δ) < c := by
-      dsimp [c]; linarith [le_max_left (f (t₁ - δ)) (f (t₁ + δ))]
-    have hc_gt_right : f (t₁ + δ) < c := by
-      dsimp [c]; linarith [le_max_right (f (t₁ - δ)) (f (t₁ + δ))]
-    have hc_lt_M : c < M := by dsimp [c]; linarith
-    have hI₁ : Icc (t₁ - δ) t₁ ⊆ K := fun t ht => h_sub_Icc ⟨ht.1, by linarith [ht.2]⟩
-    have hI₂ : Icc t₁ (t₁ + δ) ⊆ K := fun t ht => h_sub_Icc ⟨by linarith [ht.1], ht.2⟩
-    have hc_left : c ∈ f '' Icc (t₁ - δ) t₁ :=
-      intermediate_value_Icc (by linarith) (hf.mono hI₁) ⟨hc_gt_left.le, (hft₁ ▸ hc_lt_M.le)⟩
-    have hc_right : c ∈ f '' Icc t₁ (t₁ + δ) :=
-      intermediate_value_Icc' (by linarith) (hf.mono hI₂) ⟨hc_gt_right.le, (hft₁ ▸ hc_lt_M.le)⟩
-    rcases hc_left with ⟨a, ha_mem, hfa⟩
-    rcases hc_right with ⟨b, hb_mem, hfb⟩
-    have ha_lt : a < t₁ := lt_of_le_of_ne ha_mem.2 (fun h => by rw [h] at hfa; linarith [hft₁])
-    have hb_gt : t₁ < b := lt_of_le_of_ne hb_mem.1 (fun h => by rw [← h] at hfb; linarith [hft₁])
-    have ha_near := hx_near a ⟨ha_mem.1, by linarith [ha_mem.2]⟩
-    have hb_near := hx_near b ⟨by linarith [hb_mem.1], hb_mem.2⟩
-    have hdist : |x b - x a| < ε := by
-      calc
-        |x b - x a| = |(x b - x t₁) + (x t₁ - x a)| := by ring_nf
-        _ ≤ |x b - x t₁| + |x t₁ - x a| := abs_add_le _ _
-        _ = |x b - x t₁| + |x a - x t₁| := by rw [abs_sub_comm (x t₁) (x a)]
-        _ < ε / 2 + ε / 2 := add_lt_add hb_near ha_near
-        _ = ε := add_halves ε
-    exact chord_of_same_y hγ_inj (hI₁ ha_mem) (hI₂ hb_mem) (ne_of_lt (lt_trans ha_lt hb_gt))
-      (hfy a b (hfa.trans hfb.symm)) hdist
-
-/-- Horizontal chords of a simple arc from `(0, 0)` to `(1, 0)` form a compact set containing
-`1` and accumulating at `0`. -/
+open Set in
 theorem OMA.solution : type_of% @OMA.S_mo_249702.main := by
-  intro γ hγ hγ_inj hγ0 hγ1
-  dsimp only
-  let K : Set ℝ := Icc 0 1
-  let chords : Set ℝ := {d : ℝ | 0 ≤ d ∧ ∃ s ∈ K, ∃ t ∈ K, γ t - γ s = (d, 0)}
-  have h1 : (1 : ℝ) ∈ chords :=
-    ⟨zero_le_one, 0, left_mem_Icc.mpr zero_le_one, 1, right_mem_Icc.mpr zero_le_one, by
-      simp [hγ0, hγ1]⟩
-  have hcompact : IsCompact chords := by
-    let φ : ℝ × ℝ → ℝ × ℝ := fun p => γ p.2 - γ p.1
-    have hφ : ContinuousOn φ (K ×ˢ K) :=
-      (hγ.comp continuous_snd.continuousOn fun _ hp => hp.2).sub
-        (hγ.comp continuous_fst.continuousOn fun _ hp => hp.1)
-    let Q : Set (ℝ × ℝ) := (φ '' (K ×ˢ K)) ∩ (Ici 0 ×ˢ {0})
-    have hQ_cpt : IsCompact Q :=
-      ((isCompact_Icc.prod isCompact_Icc).image_of_continuousOn hφ).inter_right
-        (isClosed_Ici.prod isClosed_singleton)
-    have hchords : chords = Prod.fst '' Q := by
-      ext d
-      constructor
-      · rintro ⟨hd0, s, hs, t, ht, hst⟩
-        exact ⟨(d, 0), ⟨⟨(s, t), ⟨hs, ht⟩, hst⟩, hd0, rfl⟩, rfl⟩
-      · rintro ⟨⟨d', y⟩, ⟨⟨⟨s, t⟩, ⟨hs, ht⟩, hst⟩, hd0, hy⟩, rfl⟩
-        have hy0 : y = 0 := hy
-        subst hy0
-        exact ⟨hd0, s, hs, t, ht, hst⟩
-    rw [hchords]
-    exact hQ_cpt.image continuous_fst
-  have h0_closure : (0 : ℝ) ∈ closure (chords \ {0}) := by
-    rw [Metric.mem_closure_iff]
+  intro γ hc hi h0 h1
+  simp only
+  refine ⟨?_, ⟨le_of_lt one_pos, 0, ⟨le_rfl, zero_le_one⟩, 1, ⟨zero_le_one, le_rfl⟩,
+    by rw [h0, h1]; simp⟩, ?_⟩
+  · set K : Set (ℝ × ℝ) := {p | p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 ∧
+      (γ p.2 - γ p.1).2 = 0 ∧ 0 ≤ (γ p.2 - γ p.1).1} with hK
+    have hF : ContinuousOn (fun p : ℝ × ℝ => γ p.2 - γ p.1) (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := by
+      apply ContinuousOn.sub
+      · exact hc.comp continuous_snd.continuousOn (fun p hp => hp.2)
+      · exact hc.comp continuous_fst.continuousOn (fun p hp => hp.1)
+    have hKc : IsCompact K := by
+      have hcl : IsClosed ({q : ℝ × ℝ | q.2 = 0 ∧ 0 ≤ q.1}) :=
+        (isClosed_eq continuous_snd continuous_const).inter (isClosed_le continuous_const continuous_fst)
+      have := hF.preimage_isClosed_of_isClosed (isCompact_Icc.prod isCompact_Icc).isClosed hcl
+      exact (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset this (fun p hp => hp.1)
+    have hFK : ContinuousOn (fun p : ℝ × ℝ => (γ p.2 - γ p.1).1) K :=
+      continuous_fst.comp_continuousOn (hF.mono (fun p hp => hp.1))
+    convert hKc.image_of_continuousOn hFK using 1
+    ext d
+    constructor
+    · rintro ⟨hd, s, hs, t, ht, hst⟩
+      refine ⟨(s, t), ⟨⟨hs, ht⟩, ?_, ?_⟩, ?_⟩
+      · simp [hst]
+      · simp [hst, hd]
+      · simp [hst]
+    · rintro ⟨⟨s, t⟩, ⟨⟨hs, ht⟩, h2, h3⟩, rfl⟩
+      exact ⟨h3, s, hs, t, ht, Prod.ext rfl h2⟩
+  · rw [Metric.mem_closure_iff]
     intro ε hε
-    by_cases hflat : ∀ t ∈ K, (γ t).2 = 0
-    · set d := min (1 / 2) (ε / 2)
-      have hd_pos : 0 < d := lt_min (by norm_num) (half_pos hε)
-      have hd_le_one : d ≤ 1 := le_trans (min_le_left _ _) (by norm_num)
-      have hd_lt_ε : d < ε := lt_of_le_of_lt (min_le_right _ _) (half_lt_self hε)
-      have hx : ContinuousOn (fun t => (γ t).1) K :=
-        continuous_fst.comp_continuousOn hγ
-      have hd_mem : d ∈ (fun t => (γ t).1) '' K :=
-        intermediate_value_Icc zero_le_one hx ⟨by simp [hγ0, hd_pos.le], by simp [hγ1, hd_le_one]⟩
-      rcases hd_mem with ⟨t, ht, hxt⟩
-      have hdt : γ t - γ 0 = (d, 0) := by
-        ext
-        · simp [hγ0, hxt]
-        · simp [hγ0, hflat t ht]
-      refine ⟨d, ⟨⟨hd_pos.le, 0, left_mem_Icc.mpr zero_le_one, t, ht, hdt⟩, hd_pos.ne'⟩, ?_⟩
-      simpa [Real.dist_eq, abs_of_pos hd_pos] using hd_lt_ε
-    · push Not at hflat
-      rcases hflat with ⟨t₀, ht₀, hy₀⟩
-      have hsub : ∃ d ∈ chords, 0 < d ∧ d < ε := by
-        rcases lt_or_gt_of_ne hy₀ with hy_neg | hy_pos
-        · exact exists_small_chord_of_pos hγ hγ_inj
-            (continuous_snd.comp_continuousOn hγ).neg
-            (by simp [hγ0]) (by simp [hγ1]) (fun _ _ h => by dsimp at h; linarith) ht₀
-            (neg_pos.mpr hy_neg) hε
-        · exact exists_small_chord_of_pos hγ hγ_inj
-            (continuous_snd.comp_continuousOn hγ)
-            (by simp [hγ0]) (by simp [hγ1]) (fun _ _ h => h) ht₀ hy_pos hε
-      rcases hsub with ⟨d, hd, hd_pos, hd_lt⟩
-      refine ⟨d, ⟨hd, hd_pos.ne'⟩, ?_⟩
-      simpa [Real.dist_eq, abs_of_pos hd_pos] using hd_lt
-  exact ⟨hcompact, h1, h0_closure⟩
+    obtain ⟨d, hd, hdε, s, hs, t, ht, hst⟩ := M249702small γ hc hi h0 h1 ε hε
+    refine ⟨d, ⟨⟨hd.le, s, hs, t, ht, hst⟩, ne_of_gt hd⟩, ?_⟩
+    rw [Real.dist_eq, zero_sub, abs_neg, abs_of_pos hd]; exact hdε

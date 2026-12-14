@@ -22,15 +22,17 @@ lemma qD (v : Fin 6 → ℝ) : q (D *ᵥ v) = - q v := by
 
 end OMA.S_mo_362948
 
+open OMA.S_mo_362948
+
 open scoped Matrix in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_362948.main) := by
   intro h
-  have hm : Matrix.ProjGenLinGroup.mk OMA.S_mo_362948.Dg ∈
-      Matrix.ProjGenLinGroup.mk '' OMA.S_mo_362948.preserves := by
-    refine ⟨OMA.S_mo_362948.Dg, ?_, rfl⟩
+  have hm : Matrix.ProjGenLinGroup.mk Dg ∈
+      Matrix.ProjGenLinGroup.mk '' preserves := by
+    refine ⟨Dg, ?_, rfl⟩
     intro v
-    show OMA.S_mo_362948.q (OMA.S_mo_362948.D *ᵥ v) = 0 ↔ _
-    rw [OMA.S_mo_362948.qD]
+    show q (D *ᵥ v) = 0 ↔ _
+    rw [qD]
     simp
   rw [h] at hm
   obtain ⟨B, hB, hBe⟩ := hm
@@ -39,17 +41,18 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_362948.main) := by
   simp only [Units.val_mul, Matrix.GeneralLinearGroup.coe_scalar] at hv
   set v : Fin 6 → ℝ := ![1, 0, 0, 0, 0, 1] with hvdef
   have h1 := hB (((u : ℝ)) • v)
-  have h2 : B.val *ᵥ ((u : ℝ) • v) = OMA.S_mo_362948.D *ᵥ v := by
+  have h2 : B.val *ᵥ ((u : ℝ) • v) = D *ᵥ v := by
     have := congrArg (fun M => M *ᵥ v) hv
-    change _ = (OMA.S_mo_362948.Dg).val *ᵥ v
+    change _ = (Dg).val *ᵥ v
     rw [← this, ← Matrix.mulVec_mulVec]
     congr 1
     ext i
     simp [Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.mulVec, dotProduct]
-  rw [h2, OMA.S_mo_362948.qD] at h1
-  have : OMA.S_mo_362948.q ((u : ℝ) • v) = (u : ℝ)^2 := by
-    simp [OMA.S_mo_362948.q, hvdef]; ring
+  rw [h2, qD] at h1
+  have : q ((u : ℝ) • v) = (u : ℝ)^2 := by
+    simp [q, hvdef]; ring
   rw [this] at h1
-  have h3 : OMA.S_mo_362948.q v = 1 := by simp [OMA.S_mo_362948.q, hvdef]
+  have h3 : q v = 1 := by simp [q, hvdef]
   rw [h3] at h1
   nlinarith [sq_nonneg (u : ℝ)]
+

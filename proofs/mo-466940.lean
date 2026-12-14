@@ -8,13 +8,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_466940.main) := by
   let μ : Measure PUnit := Measure.dirac PUnit.unit
   let F : Filtration ℕ (inferInstance : MeasurableSpace PUnit) := ⊤
   let Z : ℕ → PUnit → ℝ := fun _ _ => -1
-  have hprob : IsProbabilityMeasure μ := inferInstance
-  have hadapted : Adapted F Z := fun i => measurable_const
-  have hbound : ∀ t ∈ Finset.Icc 1 32, ∀ᵐ ω ∂μ, |Z t ω| ≤ (1 : ℝ) := by
-    intro t ht
-    simp [Z]
-  have hineq := h.1 PUnit (inferInstance : MeasurableSpace PUnit) μ hprob F Z 32 1 (1 / 2)
-    hadapted (by norm_num) (by norm_num) (by norm_num) hbound
+  have hineq := h.1 PUnit (inferInstance : MeasurableSpace PUnit) μ inferInstance F Z 32 1 (1 / 2)
+    (fun i => measurable_const) (by norm_num) (by norm_num) (by norm_num) (fun t _ => by simp [Z])
   have hlog : Real.log 4 < 4 := by
     have h := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 4 by norm_num)
     linarith
@@ -36,3 +31,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_466940.main) := by
     nlinarith [hlog]
   rw [hempty, measureReal_empty] at hineq
   norm_num at hineq
+

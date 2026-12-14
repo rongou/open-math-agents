@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a082031
 import Mathlib
+open Finset Nat
 
 -- Problem: A082031: Expansion of e.g.f. exp(2*x)/(1-x)^3.
 -- Upstream: formal-conjectures statements/oeis-a082031.lean:0 (declaration OMA.S_oeis_a082031.main)
@@ -15,30 +16,30 @@ namespace A082031Aux
 
 open OMA.S_oeis_a082031
 
-def u (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), (n.descFactorial k : ℤ) * 2 ^ (n - k)
+def u (n : ℕ) : ℤ := ∑ k ∈ range (n + 1), (n.descFactorial k : ℤ) * 2 ^ (n - k)
 
 def v (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1), ((k : ℤ) + 1) * (n.descFactorial k : ℤ) * 2 ^ (n - k)
+  ∑ k ∈ range (n + 1), ((k : ℤ) + 1) * (n.descFactorial k : ℤ) * 2 ^ (n - k)
 
 def w (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1), ((k + 2).choose 2 : ℤ) * (n.descFactorial k : ℤ) * 2 ^ (n - k)
+  ∑ k ∈ range (n + 1), ((k + 2).choose 2 : ℤ) * (n.descFactorial k : ℤ) * 2 ^ (n - k)
 
 theorem a_eq (n : ℕ) : a n = w n := by
   unfold a w
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k _
-  rw [Nat.descFactorial_eq_factorial_mul_choose]
+  rw [descFactorial_eq_factorial_mul_choose]
   push_cast
   ring
 
 theorem u_succ (n : ℕ) : u (n + 1) = 2 ^ (n + 1) + ((n : ℤ) + 1) * u n := by
   unfold u
-  rw [Finset.sum_range_succ' (fun k => ((n + 1).descFactorial k : ℤ) * 2 ^ (n + 1 - k)),
-    Finset.mul_sum]
-  simp only [Nat.descFactorial_zero, Nat.cast_one, Nat.sub_zero, one_mul]
+  rw [sum_range_succ' (fun k => ((n + 1).descFactorial k : ℤ) * 2 ^ (n + 1 - k)),
+    mul_sum]
+  simp only [descFactorial_zero, cast_one, sub_zero, one_mul]
   rw [add_comm]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k _
   rw [Nat.succ_descFactorial_succ, Nat.add_sub_add_right]
   push_cast
@@ -46,12 +47,12 @@ theorem u_succ (n : ℕ) : u (n + 1) = 2 ^ (n + 1) + ((n : ℤ) + 1) * u n := by
 
 theorem v_succ (n : ℕ) : v (n + 1) = 2 ^ (n + 1) + ((n : ℤ) + 1) * (v n + u n) := by
   unfold u v
-  rw [Finset.sum_range_succ' (fun k => ((k : ℤ) + 1) * ((n + 1).descFactorial k : ℤ) *
-    2 ^ (n + 1 - k)), ← Finset.sum_add_distrib, Finset.mul_sum]
-  simp only [Nat.descFactorial_zero, Nat.cast_one, Nat.sub_zero, Nat.cast_zero, zero_add, one_mul]
+  rw [sum_range_succ' (fun k => ((k : ℤ) + 1) * ((n + 1).descFactorial k : ℤ) *
+    2 ^ (n + 1 - k)), ← sum_add_distrib, mul_sum]
+  simp only [descFactorial_zero, cast_one, sub_zero, cast_zero, zero_add, one_mul]
   rw [add_comm]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k _
   rw [Nat.succ_descFactorial_succ, Nat.add_sub_add_right]
   push_cast
@@ -59,18 +60,18 @@ theorem v_succ (n : ℕ) : v (n + 1) = 2 ^ (n + 1) + ((n : ℤ) + 1) * (v n + u 
 
 theorem w_succ (n : ℕ) : w (n + 1) = 2 ^ (n + 1) + ((n : ℤ) + 1) * (w n + v n + u n) := by
   unfold u v w
-  rw [Finset.sum_range_succ' (fun k => ((k + 2).choose 2 : ℤ) * ((n + 1).descFactorial k : ℤ) *
-    2 ^ (n + 1 - k)), ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.mul_sum]
-  simp only [Nat.descFactorial_zero, Nat.cast_one, Nat.sub_zero, zero_add, Nat.choose_self,
+  rw [sum_range_succ' (fun k => ((k + 2).choose 2 : ℤ) * ((n + 1).descFactorial k : ℤ) *
+    2 ^ (n + 1 - k)), ← sum_add_distrib, ← sum_add_distrib, mul_sum]
+  simp only [descFactorial_zero, cast_one, sub_zero, zero_add, choose_self,
     one_mul]
   rw [add_comm]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k _
   have hc : ((k + 1 + 2).choose 2 : ℤ) = ((k + 2).choose 2 : ℤ) + ((k : ℤ) + 2) := by
     have h : (k + 1 + 2).choose 2 = (k + 2).choose 1 + (k + 2).choose 2 := by
-      rw [show k + 1 + 2 = (k + 2) + 1 from by ring, Nat.choose_succ_succ]
-    rw [h, Nat.choose_one_right]
+      rw [show k + 1 + 2 = (k + 2) + 1 from by ring, choose_succ_succ]
+    rw [h, choose_one_right]
     push_cast
     ring
   rw [Nat.succ_descFactorial_succ, Nat.add_sub_add_right, hc]

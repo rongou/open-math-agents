@@ -1,80 +1,50 @@
 import OMAReductions.R_oeis_a204844_R1_H2_R1
 
-private def decimalRotation (p i : ℕ) : ℕ :=
-  Nat.ofDigits 10 ((Nat.digits 10 p).rotate i)
+-- Step oeis-a204844.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a204844.R1.H2.R1
+-- Credit: @timlantin
+-- Written with Claude Code (AI-assisted).
+-- Finite check. Every number p with 999331 < p < 10 ^ 6 (prime or not) has a digit rotation r
+-- with a divisor d, 1 < d ≤ 100, d < r. The six digits are written out explicitly, and
+-- `decide +kernel` checks all 668 numbers. Primality of p is never used.
 
-private def hints : Array ℕ := #[
-  2, 3, 2, 5, 2, 233, 2, 3, 2, 7, 2, 19, 2, 3, 2, 31,
-  2, 13, 2, 3, 2, 163, 2, 5, 2, 3, 2, 2005, 2, 11, 2, 3,
-  2, 5, 2, 911, 2, 3, 2, 2017, 2, 23, 2, 3, 2, 5067, 2, 17,
-  2, 3, 2, 7, 2, 5, 2, 3, 2, 2002, 2, 97, 2, 3, 2, 5,
-  2, 7, 2, 3, 2, 13, 2, 83, 2, 3, 2, 37, 2, 31, 2, 3,
-  2, 17, 2, 5, 2, 3, 2, 19, 2, 53, 2, 3, 2, 5, 2, 11,
-  2, 3, 2, 3002, 2, 2043, 2, 3, 2, 3002, 2, 7, 2, 3, 2, 73,
-  2, 5, 2, 3, 2, 11, 2, 2005, 2, 3, 2, 5, 2, 19, 2, 3,
-  2, 503, 2, 601, 2, 3, 2, 7, 2, 151, 2, 3, 2, 257, 2, 5,
-  2, 3, 2, 13, 2, 7, 2, 3, 2, 5, 2, 107, 2, 3, 2, 2079,
-  2, 11, 2, 3, 2, 499, 2, 2029, 2, 3, 2, 191, 2, 5, 2, 3,
-  2, 7, 2, 23, 2, 3, 2, 5, 2, 281, 2, 3, 2, 2002, 2, 7,
-  2, 3, 2, 53, 2, 2002, 2, 3, 2, 19, 2, 5, 2, 3, 2, 41,
-  2, 2002, 2, 3, 2, 5, 2, 193, 2, 3, 2, 7, 2, 2005, 2, 3,
-  2, 13, 2, 11, 2, 3, 2, 2002, 2, 5, 2, 3, 2, 83, 2, 19,
-  2, 3, 2, 5, 2, 199, 2, 3, 2, 11, 2, 13, 2, 3, 2, 79,
-  2, 73, 2, 3, 2, 7, 2, 5, 2, 3, 2, 3005, 2, 29, 2, 3,
-  2, 5, 2, 7, 2, 3, 2, 3002, 2, 2059, 2, 3, 2, 17, 2, 157,
-  2, 3, 2, 2002, 2, 5, 2, 3, 2, 37, 2, 3002, 2, 3, 2, 5,
-  2, 59, 2, 3, 2, 149, 2, 47, 2, 3, 2, 11, 2, 7, 2, 3,
-  2, 2005, 2, 5, 2, 3, 2, 29, 2, 13, 2, 3, 2, 5, 2, 2002,
-  2, 3, 2, 3002, 2, 479, 2, 3, 2, 7, 2, 163, 2, 3, 2, 2002,
-  2, 5, 2, 3, 2, 137, 2, 7, 2, 3, 2, 5, 2, 953, 2, 3,
-  2, 107, 2, 37, 2, 3, 2, 43, 2, 223, 2, 3, 2, 11, 2, 5,
-  2, 3, 2, 7, 2, 2002, 2, 3, 2, 5, 2, 2002, 2, 3, 2, 599,
-  2, 7, 2, 3, 2, 47, 2, 13, 2, 3, 2, 653, 2, 5, 2, 3,
-  2, 2002, 2, 71, 2, 3, 2, 5, 2, 11, 2, 3, 2, 7, 2, 2002,
-  2, 3, 2, 173, 2, 2002, 2, 3, 2, 2061, 2, 5, 2, 3, 2, 11,
-  2, 31, 2, 3, 2, 5, 2, 17, 2, 3, 2, 13, 2, 43, 2, 3,
-  2, 433, 2, 19, 2, 3, 2, 7, 2, 5, 2, 3, 2, 2002, 2, 487,
-  2, 3, 2, 5, 2, 7, 2, 3, 2, 17, 2, 11, 2, 3, 2, 139,
-  2, 167, 2, 3, 2, 23, 2, 5, 2, 3, 2, 283, 2, 67, 2, 3,
-  2, 5, 2, 467, 2, 3, 2, 37, 2, 2005, 2, 3, 2, 109, 2, 7,
-  2, 3, 2, 2002, 2, 5, 2, 3, 2, 13, 2, 127, 2, 3, 2, 5,
-  2, 691, 2, 3, 2, 73, 2, 2002, 2, 3, 2, 7, 2, 11, 2, 3,
-  2, 71, 2, 5, 2, 3, 2, 307, 2, 7, 2, 3, 2, 5, 2, 2002,
-  2, 3, 2, 11, 2, 19, 2, 3, 2, 4023, 2, 991, 2, 3, 2, 17,
-  2, 5, 2, 3, 2, 7, 2, 2043, 2, 3, 2, 5, 2, 113, 2, 3,
-  2, 577, 2, 7, 2, 3, 2, 13, 2, 29, 2, 3, 2, 2005, 2, 5,
-  2, 3, 2, 2005, 2, 2002, 2, 3, 2, 5, 2, 31, 2, 3, 2, 7,
-  2, 13, 2, 3, 2, 11, 2, 4017, 2, 3, 2, 2002, 2, 5, 2, 3,
-  2, 19, 2, 17, 2, 3, 2, 5, 2, 757, 2, 3]
+namespace OMA.A204844H2R1H1
 
-private def validHint (p code : ℕ) : Prop :=
-  if code < 1000 then 1 < code ∧ code < p ∧ code ∣ p
-  else
-    let i := code / 1000 - 1
-    let d := code % 1000
-    let r := decimalRotation p i
-    i < (Nat.digits 10 p).length ∧ 1 < d ∧ d ≤ 100 ∧ d < r ∧ d ∣ r
+/-- The little-endian decimal digits of a six-digit number. -/
+def digs (p : ℕ) : List ℕ :=
+  [p % 10, p / 10 % 10, p / 10 / 10 % 10, p / 10 / 10 / 10 % 10,
+    p / 10 / 10 / 10 / 10 % 10, p / 10 / 10 / 10 / 10 / 10 % 10]
 
-private instance (p code : ℕ) : Decidable (validHint p code) := by
-  unfold validHint
-  split <;> infer_instance
+lemma digits_eq (p : ℕ) (h1 : 100000 ≤ p) (h2 : p < 1000000) :
+    Nat.digits 10 p = digs p := by
+  have h0 : p / 10 / 10 / 10 / 10 / 10 / 10 = 0 := by omega
+  rw [Nat.digits_def' (by norm_num) (by omega), Nat.digits_def' (by norm_num) (by omega),
+    Nat.digits_def' (by norm_num) (by omega), Nat.digits_def' (by norm_num) (by omega),
+    Nat.digits_def' (by norm_num) (by omega), Nat.digits_def' (by norm_num) (by omega), h0,
+    Nat.digits_zero]
+  rfl
 
-set_option maxRecDepth 10000 in
-private theorem certificate : ∀ i : Fin 668, validHint (999332 + i.val) (hints[i.val]?.getD 0) := by
-  decide +kernel
+/-- Some rotation of `l` has a divisor `d` with `2 ≤ d ≤ 100` and `d` below the rotation. -/
+def good (l : List ℕ) : Bool :=
+  (List.range 6).any fun i =>
+    let r := Nat.ofDigits 10 (l.rotate i)
+    (List.range' 2 99).any fun d => decide (d < r) && r % d == 0
 
-set_option maxRecDepth 10000 in
-private theorem existsHint (j : Fin 668) : ∃ code, validHint (999332 + j.val) code :=
-  ⟨hints[j.val]?.getD 0, certificate j⟩
+def checkAll : Bool := (List.range 668).all fun k => good (digs (999332 + k))
 
+theorem checkAll_ok : checkAll = true := by decide +kernel
+
+end OMA.A204844H2R1H1
+
+open OMA.A204844H2R1H1 in
 theorem OMA.solution : OMA.R_oeis_a204844_R1_H2_R1.H1 := by
-  intro p hlo hhi hp
-  let j : Fin 668 := ⟨p - 999332, by omega⟩
-  have hj : 999332 + j.val = p := by dsimp [j]; omega
-  obtain ⟨code, h⟩ := existsHint j
-  rw [hj] at h
-  unfold validHint at h
-  split at h
-  · obtain ⟨hd, hlt, hdvd⟩ := h
-    rcases (Nat.dvd_prime hp).mp hdvd with e | e <;> omega
-  · exact ⟨code / 1000 - 1, h.1, code % 1000, h.2⟩
+  intro p hlo hhi _
+  have hall := List.all_eq_true.mp checkAll_ok (p - 999332)
+    (List.mem_range.mpr (by omega))
+  rw [show 999332 + (p - 999332) = p by omega] at hall
+  have hd := digits_eq p (by omega) hhi
+  simp only [good, List.any_eq_true, List.mem_range, List.mem_range', Bool.and_eq_true,
+    decide_eq_true_eq, beq_iff_eq] at hall
+  obtain ⟨i, hi, d, ⟨k, hk, rfl⟩, hlt, hmod⟩ := hall
+  refine ⟨i, by rw [hd]; simpa [digs] using hi, ?_⟩
+  rw [hd]
+  exact ⟨2 + 1 * k, by omega, by omega, hlt, Nat.dvd_of_mod_eq_zero hmod⟩

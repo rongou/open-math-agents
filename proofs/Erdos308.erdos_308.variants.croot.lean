@@ -115,391 +115,35 @@ lemma forced_omission {N k : ℕ} {A : Finset ℕ} (hA : A ⊆ Icc 1 N)
     exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_right _ _) _) _
   exact (not_le_of_gt cu) (Nat.le_of_dvd cpos ((hp.dvd_mul.mp dvd).resolve_left nd))
 
-private lemma harmonic_mono_aux (m n : ℕ) (h : m ≤ n) : harmonic m ≤ harmonic n := by
-  induction n, h using Nat.le_induction with
-  | base => exact le_refl _
-  | succ n _ ih =>
-    rw [harmonic_succ]
-    have h_pos : (0 : ℚ) ≤ ((n + 1 : ℕ) : ℚ)⁻¹ := by positivity
-    linarith
-
-/-- For any rational `R`, there exists a natural `N` with `harmonic N > R`. -/
-private lemma exists_harmonic_gt_aux (R : ℚ) : ∃ N : ℕ, harmonic N > R := by
-  have h : Filter.Tendsto (fun n => ∑ i ∈ Finset.range n, (1 : ℝ) / (↑i + 1))
-      Filter.atTop Filter.atTop := Real.tendsto_sum_range_one_div_nat_succ_atTop
-  rw [Filter.tendsto_atTop_atTop] at h
-  obtain ⟨N, hN⟩ := h ((R : ℝ) + 1)
-  use N
-  have h_eq : (∑ i ∈ Finset.range N, (1 : ℝ) / (↑i + 1)) = (harmonic N : ℝ) := by
-    rw [harmonic_eq_sum_Icc]
-    push_cast
-    rw [show (Finset.Icc 1 N) = (Finset.range N).image (· + 1) from ?_]
-    · rw [Finset.sum_image (fun a _ b _ h => by simp at h; omega)]
-      simp
-    · ext x
-      constructor
-      · intro hx
-        rw [Finset.mem_Icc] at hx
-        rw [Finset.mem_image]
-        refine ⟨x - 1, ?_, by omega⟩
-        rw [Finset.mem_range]
-        omega
-      · intro hx
-        rw [Finset.mem_image] at hx
-        rcases hx with ⟨a, ha, rfl⟩
-        rw [Finset.mem_range] at ha
-        rw [Finset.mem_Icc]
-        omega
-  have h_test : ((R : ℝ) + 1) ≤ (harmonic N : ℝ) := h_eq ▸ hN N le_rfl
-  have h_cast : (R : ℝ) < (harmonic N : ℝ) := by linarith
-  exact_mod_cast h_cast
-
-/-- The harmonic tail `∑_{j=L+1}^N 1/j` equals `harmonic N - harmonic L`. -/
-private lemma harmonicTail_eq_aux (L N : ℕ) (h : L ≤ N) :
-    ∑ j ∈ Finset.Ioc L N, (1 : ℚ) / j = harmonic N - harmonic L := by
-  rw [harmonic_eq_sum_Icc, harmonic_eq_sum_Icc]
-  rw [show Finset.Ioc L N = Finset.Icc (L+1) N from by
-    ext x; simp [Finset.mem_Icc, Finset.mem_Ioc]]
-  have h_split : Finset.Icc 1 N = Finset.Icc 1 L ∪ Finset.Icc (L+1) N := by
-    ext x; simp [Finset.mem_Icc, Finset.mem_union]; omega
-  rw [h_split, Finset.sum_union ?_]
-  · simp [one_div]
-  · rw [Finset.disjoint_left]
-    intro x hx_left hx_right
-    rw [Finset.mem_Icc] at hx_left hx_right
-    omega
-
-/-- For any positive rational `R` and natural `L`, there exists `N ≥ L` such that
-the harmonic tail from `L+1` to `N` is at least `R`. -/
-private lemma exists_harmonicTail_ge_aux (R : ℚ) (L : ℕ) :
-    ∃ N : ℕ, L ≤ N ∧ R ≤ ∑ j ∈ Finset.Ioc L N, (1 : ℚ) / j := by
-  obtain ⟨N₀, hN₀⟩ := exists_harmonic_gt_aux (R + harmonic L)
-  refine ⟨max N₀ L, le_max_right _ _, ?_⟩
-  have hLN : L ≤ max N₀ L := le_max_right _ _
-  rw [harmonicTail_eq_aux _ _ hLN]
-  have h_mono : harmonic N₀ ≤ harmonic (max N₀ L) :=
-    harmonic_mono_aux _ _ (le_max_left _ _)
-  linarith
-
-/-- Algebraic identity: rewrite `R - 1/q` as a `Rat.divInt`. -/
-private lemma sub_one_div_eq_divInt_aux (R : ℚ) (q : ℕ) (hq_pos : 0 < q) :
-    R - 1/(q : ℚ) = ((R.num * q - R.den : ℤ) : ℚ) / ((R.den * q : ℕ) : ℤ) := by
-  have hRd : (R.den : ℚ) ≠ 0 := by exact_mod_cast R.den_pos.ne'
-  have hq_q : (q : ℚ) ≠ 0 := by exact_mod_cast hq_pos.ne'
-  have hR_eq : (R.num : ℚ) = R * R.den := by
-    have h := Rat.num_div_den R
-    field_simp at h
-    linarith
-  push_cast
-  rw [eq_div_iff (by positivity : (R.den : ℚ) * q ≠ 0)]
-  rw [sub_mul]
-  rw [show R * ((R.den : ℚ) * q) = (R * R.den) * q from by ring]
-  rw [← hR_eq]
-  rw [show (1 / (q : ℚ)) * ((R.den : ℚ) * q) = ((q : ℚ) * (q : ℚ)⁻¹) * R.den from by
-    rw [one_div]; ring]
-  rw [mul_inv_cancel₀ hq_q, one_mul]
-
-/-- The greedy step decreases the numerator (in `natAbs`). -/
-private lemma greedy_num_decrease_aux (R : ℚ) (hR : 0 < R)
-    (h_neq : R ≠ 1 / (⌈(R⁻¹ : ℚ)⌉₊ : ℚ)) :
-    (R - 1 / (⌈(R⁻¹ : ℚ)⌉₊ : ℚ)).num.natAbs < R.num.natAbs := by
-  set q : ℕ := ⌈(R⁻¹ : ℚ)⌉₊ with hq_def
-  have hq_pos : 0 < q := by
-    apply Nat.one_le_iff_ne_zero.mpr
-    intro hq
-    have h : (R⁻¹ : ℚ) ≤ 0 := by rw [Nat.ceil_eq_zero] at hq; exact hq
-    have h_pos : (0 : ℚ) < R⁻¹ := inv_pos.mpr hR
-    linarith
-  have ha_pos : 0 < R.num := Rat.num_pos.mpr hR
-  have hb_pos : (0 : ℕ) < R.den := R.den_pos
-  have hR_inv : (R⁻¹ : ℚ) = (R.den : ℚ) / R.num := by
-    rw [show R = (R.num : ℚ) / R.den from (Rat.num_div_den R).symm]
-    rw [inv_div, Rat.num_div_den]
-  have ha_pos_q : (0 : ℚ) < R.num := by exact_mod_cast ha_pos
-  have hb_pos_q : (0 : ℚ) < R.den := by exact_mod_cast hb_pos
-  have h_qa_ge_b : (R.den : ℤ) ≤ R.num * q := by
-    have h1 : (R⁻¹ : ℚ) ≤ q := Nat.le_ceil _
-    rw [hR_inv] at h1
-    rw [div_le_iff₀ ha_pos_q] at h1
-    have h_int : (R.den : ℤ) ≤ (q : ℤ) * R.num := by exact_mod_cast h1
-    linarith
-  have h_qa_lt : (R.num : ℤ) * q < R.den + R.num := by
-    have h2 : ((q : ℚ) : ℚ) < R⁻¹ + 1 :=
-      Nat.ceil_lt_add_one (le_of_lt (inv_pos.mpr hR))
-    rw [hR_inv] at h2
-    have h3 : (q : ℚ) * R.num < R.den + R.num := by
-      have := mul_lt_mul_of_pos_right h2 ha_pos_q
-      rw [add_mul, div_mul_cancel₀ _ ha_pos_q.ne', one_mul] at this
-      exact this
-    have h_int : (q : ℤ) * R.num < R.den + R.num := by exact_mod_cast h3
-    linarith
-  have h_div : (R - 1/(q : ℚ)).num ∣ (R.num * q - R.den : ℤ) := by
-    rw [sub_one_div_eq_divInt_aux R q hq_pos]
-    have h_cast : ((R.den * q : ℕ) : ℤ) = (R.den : ℤ) * q := by push_cast; ring
-    rw [h_cast]
-    rw [show ((R.num * q - R.den : ℤ) : ℚ) / ((R.den : ℤ) * q : ℤ) =
-            Rat.divInt (R.num * q - R.den) ((R.den : ℤ) * q) from
-      (Rat.divInt_eq_div _ _).symm]
-    apply Rat.num_dvd
-    have h1 : 0 < (q : ℤ) := by exact_mod_cast hq_pos
-    have h2 : 0 < (R.den : ℤ) := by exact_mod_cast hb_pos
-    positivity
-  have h_nonneg : 0 ≤ R.num * q - R.den := by linarith
-  have h_lt' : R.num * q - R.den < R.num := by linarith
-  have h_diff_pos : 0 < R.num * q - R.den := by
-    by_contra h_neg
-    push Not at h_neg
-    have h_eq : R.num * q - R.den = 0 := by omega
-    have hq_pos_q : (0 : ℚ) < q := by exact_mod_cast hq_pos
-    have h_R_eq : R = 1/(q : ℚ) := by
-      rw [show R = (R.num : ℚ) / R.den from (Rat.num_div_den R).symm]
-      rw [div_eq_div_iff hb_pos_q.ne' hq_pos_q.ne']
-      have : (R.num * q : ℤ) = R.den := by linarith
-      have hh : (R.num : ℚ) * q = R.den := by exact_mod_cast this
-      linarith
-    exact h_neq h_R_eq
-  have ha_eq : (R.num.natAbs : ℤ) = R.num := Int.natAbs_of_nonneg ha_pos.le
-  have hd_eq : ((R.num * q - R.den).natAbs : ℤ) = R.num * q - R.den :=
-    Int.natAbs_of_nonneg h_nonneg
-  have h_lt_natabs : (R.num * q - R.den).natAbs < R.num.natAbs := by
-    have : ((R.num * q - R.den).natAbs : ℤ) < R.num.natAbs := by
-      rw [hd_eq, ha_eq]; exact h_lt'
-    exact_mod_cast this
-  have h_pos_natabs : 0 < (R.num * q - R.den).natAbs := by
-    have : 0 < ((R.num * q - R.den).natAbs : ℤ) := by rw [hd_eq]; exact h_diff_pos
-    exact_mod_cast this
-  have h_le_natabs : (R - 1/(q : ℚ)).num.natAbs ≤ (R.num * q - R.den).natAbs :=
-    Nat.le_of_dvd h_pos_natabs (Int.natAbs_dvd_natAbs.mpr h_div)
-  omega
-
-/-- For positive rational `R`, `0 ≤ R - 1/⌈R⁻¹⌉₊`. -/
-private lemma greedy_step_nonneg_aux (R : ℚ) (hR : 0 < R) :
-    0 ≤ R - 1/((⌈(R⁻¹ : ℚ)⌉₊ : ℕ) : ℚ) := by
-  set q := ⌈(R⁻¹ : ℚ)⌉₊
-  have hq_pos : 0 < q := by
-    apply Nat.one_le_iff_ne_zero.mpr
-    intro hq
-    have h : (R⁻¹ : ℚ) ≤ 0 := by rw [Nat.ceil_eq_zero] at hq; exact hq
-    have h_pos : (0 : ℚ) < R⁻¹ := inv_pos.mpr hR
-    linarith
-  have hq_pos_q : (0 : ℚ) < q := by exact_mod_cast hq_pos
-  have h1 : (R⁻¹ : ℚ) ≤ q := Nat.le_ceil _
-  rw [sub_nonneg, div_le_iff₀ hq_pos_q, mul_comm, ← div_le_iff₀ hR, one_div]
-  exact h1
-
-/-- Greedy expansion for a residual `S` with the precondition that
-`minDen ≥ 2` and either `S = 0` or `⌈S⁻¹⌉₊ ≥ minDen`.
-This produces a finite set of distinct integers `≥ minDen` whose reciprocals
-sum to `S`.
-
-Proven by strong induction on `S.num.natAbs`. -/
-private lemma greedy_residual_aux (n : ℕ) :
-    ∀ (S : ℚ), 0 ≤ S → S.num.natAbs ≤ n → ∀ (minDen : ℕ), 2 ≤ minDen →
-      (S = 0 ∨ minDen ≤ ⌈(S⁻¹ : ℚ)⌉₊) →
-      ∃ E : Finset ℕ, (∀ e ∈ E, minDen ≤ e) ∧ S = ∑ e ∈ E, (1 : ℚ) / e := by
-  induction n with
-  | zero =>
-    intros S hS_nonneg hS_num minDen _ _
-    have hS_num_zero : S.num.natAbs = 0 := Nat.le_zero.mp hS_num
-    have hS_zero_num : S.num = 0 := Int.natAbs_eq_zero.mp hS_num_zero
-    have hS : S = 0 := Rat.num_eq_zero.mp hS_zero_num
-    refine ⟨∅, by simp, ?_⟩
-    rw [hS]; simp
-  | succ n ih =>
-    intros S hS_nonneg hS_num minDen hminDen_two hS_inv
-    by_cases hS_zero : S = 0
-    · refine ⟨∅, by simp, ?_⟩
-      rw [hS_zero]; simp
-    have hS_pos : 0 < S := lt_of_le_of_ne hS_nonneg (Ne.symm hS_zero)
-    have hq_ge : minDen ≤ ⌈(S⁻¹ : ℚ)⌉₊ := by
-      rcases hS_inv with hS_eq | hq_le
-      · exact (hS_zero hS_eq).elim
-      · exact hq_le
-    set q : ℕ := ⌈(S⁻¹ : ℚ)⌉₊ with hq_def
-    have hq_pos : 0 < q := by
-      apply Nat.one_le_iff_ne_zero.mpr
-      intro hq
-      have h : (S⁻¹ : ℚ) ≤ 0 := by rw [Nat.ceil_eq_zero] at hq; exact hq
-      have h_pos : (0 : ℚ) < S⁻¹ := inv_pos.mpr hS_pos
-      linarith
-    have hq_ge_two : 2 ≤ q := by omega
-    have hq_pos_q : (0 : ℚ) < q := by exact_mod_cast hq_pos
-    -- Case: S = 1/q
-    by_cases h_eq : S = 1/(q : ℚ)
-    · refine ⟨{q}, ?_, ?_⟩
-      · intro e he
-        rw [Finset.mem_singleton] at he
-        rw [he]
-        exact hq_ge
-      · rw [Finset.sum_singleton]; exact h_eq
-    -- S ≠ 1/q: greedy step
-    have h_nonneg' : 0 ≤ S - 1/(q : ℚ) := greedy_step_nonneg_aux S hS_pos
-    have h_num_lt : (S - 1/(q : ℚ)).num.natAbs < S.num.natAbs :=
-      greedy_num_decrease_aux S hS_pos h_eq
-    have h_num_le : (S - 1/(q : ℚ)).num.natAbs ≤ n := by omega
-    -- Need: (S - 1/q) = 0 OR ⌈(S-1/q)⁻¹⌉₊ ≥ q + 1.
-    have h_new_inv : (S - 1/(q : ℚ)) = 0 ∨ q + 1 ≤ ⌈((S - 1/(q : ℚ))⁻¹ : ℚ)⌉₊ := by
-      by_cases h_zero : S - 1/(q : ℚ) = 0
-      · left; exact h_zero
-      right
-      have h_pos' : 0 < S - 1/(q : ℚ) := lt_of_le_of_ne h_nonneg' (Ne.symm h_zero)
-      have hq_minus_one_pos : (0 : ℚ) < (q : ℚ) - 1 := by
-        have : (2 : ℚ) ≤ q := by exact_mod_cast hq_ge_two
-        linarith
-      -- Step 1: S⁻¹ > q - 1 (since q = ⌈S⁻¹⌉₊).
-      have hSinv_gt : (q : ℚ) - 1 < S⁻¹ := by
-        by_contra h_neg
-        push Not at h_neg
-        -- S⁻¹ ≤ q - 1, so ⌈S⁻¹⌉₊ ≤ ⌈q - 1⌉₊ = q - 1, contradicting q = ⌈S⁻¹⌉₊.
-        have h_ceil_le : ⌈(S⁻¹ : ℚ)⌉₊ ≤ ⌈((q : ℚ) - 1)⌉₊ := Nat.ceil_le_ceil h_neg
-        have h_eq_cast : ((q : ℚ) - 1) = ((q - 1 : ℕ) : ℚ) := by
-          have hq_ge : 1 ≤ q := by omega
-          rw [Nat.cast_sub hq_ge]; push_cast; ring
-        rw [h_eq_cast, Nat.ceil_natCast] at h_ceil_le
-        omega
-      -- Step 2: 1/(q-1) ≤ 2/q (since q ≥ 2).
-      have h_two_q_ineq : 1/((q : ℚ) - 1) ≤ 2/(q : ℚ) := by
-        rw [div_le_div_iff₀ hq_minus_one_pos hq_pos_q]
-        have : (2 : ℚ) ≤ q := by exact_mod_cast hq_ge_two
-        nlinarith
-      -- Step 3: S < 1/(q-1)
-      have hS_lt_inv : S < 1/((q : ℚ) - 1) := by
-        have h1 : (q : ℚ) - 1 < S⁻¹ := hSinv_gt
-        rw [lt_div_iff₀ hq_minus_one_pos]
-        have h2 : ((q : ℚ) - 1) * S < S⁻¹ * S := by
-          have := mul_lt_mul_of_pos_right h1 hS_pos
-          linarith
-        rw [inv_mul_cancel₀ hS_pos.ne'] at h2
-        linarith
-      -- Step 4: S - 1/q < 1/q
-      have hS_lt_two_q : S < 2/(q : ℚ) := lt_of_lt_of_le hS_lt_inv h_two_q_ineq
-      have h_diff_lt : S - 1/(q : ℚ) < 1/(q : ℚ) := by
-        have : (2 : ℚ) / q = 1/(q : ℚ) + 1/(q : ℚ) := by ring
-        linarith
-      -- Step 5: (S - 1/q)⁻¹ > q.
-      have h_inv_gt : (q : ℚ) < (S - 1/(q : ℚ))⁻¹ := by
-        rw [lt_inv_comm₀ hq_pos_q h_pos']
-        have : (1 : ℚ) / q = (q : ℚ)⁻¹ := one_div _
-        linarith
-      -- Step 6: ⌈(S-1/q)⁻¹⌉₊ ≥ q + 1.
-      rw [Nat.add_one_le_iff, Nat.lt_ceil]
-      exact h_inv_gt
-    obtain ⟨E', hE'_lb, hE'_sum⟩ := ih (S - 1/(q : ℚ)) h_nonneg' h_num_le (q + 1)
-      (by omega) h_new_inv
-    have hq_notin : q ∉ E' := by
-      intro h
-      have := hE'_lb q h
-      omega
-    refine ⟨insert q E', ?_, ?_⟩
-    · intro e he
-      rw [Finset.mem_insert] at he
-      rcases he with rfl | he
-      · exact hq_ge
-      · have := hE'_lb e he
-        omega
-    · rw [Finset.sum_insert hq_notin, ← hE'_sum]
-      ring
-
-/-- Auxiliary: a single Egyptian expansion exists (greedy).
-
-The proof uses a harmonic-tail prelude to reduce to a small residual `S ≤ 1/N`,
-then applies the greedy step recursion `greedy_residual_aux`. -/
-lemma egyptian_expansion_exists (R : ℚ) (hR : 0 < R) (L : ℕ) :
-    ∃ E : Finset ℕ, (∀ e ∈ E, L < e) ∧ R = ∑ e ∈ E, (1 : ℚ) / e := by
-  classical
-  -- Lift to L' = max L 1 so that minDen ≥ 2.
-  set L' := max L 1 with hL'_def
-  have hL'_ge : 1 ≤ L' := le_max_right _ _
-  have hL_le_L' : L ≤ L' := le_max_left _ _
-  -- Find smallest N ≥ L' with R ≤ harmonicTail L' N. Such N exists by harmonic divergence.
-  set P : ℕ → Prop := fun N => L' ≤ N ∧ R ≤ ∑ j ∈ Finset.Ioc L' N, (1 : ℚ) / j with hP_def
-  have hP_ex : ∃ N, P N := exists_harmonicTail_ge_aux R L'
-  set N := Nat.find hP_ex with hN_def
-  have hN_spec : P N := Nat.find_spec hP_ex
-  obtain ⟨hLN, hRle⟩ := hN_spec
-  have hN_min : ∀ M, M < N → ¬ P M := fun M hM => Nat.find_min hP_ex hM
-  -- Note R > 0, harmonicTail L' L' = 0, so N ≠ L'. Hence N > L'.
-  have hN_gt : L' < N := by
-    rcases lt_or_eq_of_le hLN with h | h
-    · exact h
-    · -- N = L', so harmonicTail L' L' = 0 ≥ R, contradicting R > 0.
-      exfalso
-      rw [← h, Finset.Ioc_self, Finset.sum_empty] at hRle
-      linarith
-  -- The harmonicTail to N-1 is < R (otherwise N is not minimal).
-  have hN_minus_one_lt : ∑ j ∈ Finset.Ioc L' (N - 1), (1 : ℚ) / j < R := by
-    by_contra h_neg
-    push Not at h_neg
-    have hN_minus_pos : N - 1 < N := by omega
-    have hLeN : L' ≤ N - 1 := by omega
-    apply hN_min (N - 1) hN_minus_pos
-    exact ⟨hLeN, h_neg⟩
-  -- Residual S = R - harmonicTail L' (N-1).
-  set S := R - ∑ j ∈ Finset.Ioc L' (N - 1), (1 : ℚ) / j with hS_def
-  have hS_pos : 0 < S := by simp only [hS_def]; linarith
-  -- The harmonic sum to N is harmonic to N-1 plus 1/N (since N > L').
-  have hSplit : (∑ j ∈ Finset.Ioc L' N, (1 : ℚ) / j) =
-                (∑ j ∈ Finset.Ioc L' (N - 1), (1 : ℚ) / j) + 1/(N : ℚ) := by
-    have h_succ : N = (N - 1) + 1 := by omega
-    have hLeN_minus : L' ≤ N - 1 := by omega
-    have hN_minus_le_N : N - 1 ≤ N := by omega
-    rw [show Finset.Ioc L' N = Finset.Ioc L' (N - 1) ∪ Finset.Ioc (N - 1) N from ?_]
-    · rw [Finset.sum_union ?_]
-      · congr 1
-        rw [show Finset.Ioc (N - 1) N = {N} from by
-          ext x; simp [Finset.mem_Ioc]; omega]
-        rw [Finset.sum_singleton]
-      · rw [Finset.disjoint_left]
-        intros a ha hb
-        simp [Finset.mem_Ioc] at ha hb
-        omega
-    · ext x
-      simp [Finset.mem_Ioc, Finset.mem_union]
-      omega
-  -- S ≤ 1/N
-  have hS_le : S ≤ 1/(N : ℚ) := by
-    simp only [hS_def]
-    have := hRle
-    rw [hSplit] at this
-    linarith
-  -- N ≥ 2 (since L' ≥ 1 and N > L')
-  have hN_ge_two : 2 ≤ N := by omega
-  -- Apply greedy on S with minDen = N.
-  have hN_pos : 0 < (N : ℚ) := by exact_mod_cast (by omega : 0 < N)
-  -- Need to show N ≤ ⌈S⁻¹⌉₊.
-  have hSinv_ge : (N : ℚ) ≤ S⁻¹ := by
-    rw [le_inv_comm₀ hN_pos hS_pos]
-    rwa [one_div] at hS_le
-  have h_minDen_le_ceil : N ≤ ⌈(S⁻¹ : ℚ)⌉₊ := by
-    have : (N : ℚ) ≤ ⌈(S⁻¹ : ℚ)⌉₊ := le_trans hSinv_ge (Nat.le_ceil _)
-    exact_mod_cast this
-  obtain ⟨E', hE'_lb, hE'_sum⟩ :=
-    greedy_residual_aux S.num.natAbs S hS_pos.le le_rfl N hN_ge_two
-      (Or.inr h_minDen_le_ceil)
-  -- Combine harmonic-tail with E'.
-  refine ⟨Finset.Ioc L' (N - 1) ∪ E', ?_, ?_⟩
-  · -- All elements > L
-    intros e he
-    rw [Finset.mem_union] at he
-    rcases he with he | he
-    · -- e ∈ Ioc L' (N-1), so e > L' ≥ L
-      simp [Finset.mem_Ioc] at he
-      omega
-    · -- e ∈ E', so e ≥ N > L' ≥ L
-      have := hE'_lb e he
-      omega
-  · -- Sum
-    have h_disj : Disjoint (Finset.Ioc L' (N - 1)) E' := by
-      rw [Finset.disjoint_left]
-      intros a ha hb
-      simp [Finset.mem_Ioc] at ha
-      have := hE'_lb a hb
-      omega
-    rw [Finset.sum_union h_disj]
-    have : R = (∑ j ∈ Finset.Ioc L' (N - 1), (1 : ℚ) / j) + S := by
-      simp only [hS_def]; ring
-    rw [this]
-    rw [← hE'_sum]
+/-- Greedy Egyptian expansion of a rational in [0,1) whose numerator over D is m. -/
+lemma greedy (m : ℕ) : ∀ D : ℕ, 0 < D → ∀ S : ℚ, S*D = m → S < 1 →
+    ∃ E : Finset ℕ, (∀ e ∈ E, 1 ≤ e*S) ∧ ∑ e ∈ E, (1:ℚ)/e = S := by
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+  intro D hD S hS h1
+  have Dp : (0:ℚ) < D := by exact_mod_cast hD
+  rcases m.eq_zero_or_pos with rfl | hm
+  · exact ⟨∅, by simp, by simp [show S = 0 by simpa [Dp.ne'] using hS]⟩
+  have Sp : 0 < S := pos_of_mul_pos_left (hS ▸ (by exact_mod_cast hm : (0:ℚ) < m)) Dp.le
+  set q := ⌈S⁻¹⌉₊
+  have a : 1 ≤ q*S := by simpa [Sp.ne'] using mul_le_mul_of_nonneg_right (Nat.le_ceil S⁻¹) Sp.le
+  have b : q*S < 1+S := by simpa [add_mul, Sp.ne'] using mul_lt_mul_of_pos_right (Nat.ceil_lt_add_one (inv_nonneg.2 Sp.le)) Sp
+  have qp : (0:ℚ) < q := by nlinarith
+  have sq : 1/(q:ℚ) ≤ S := by rw [div_le_iff₀ qp]; linarith
+  have qq : (q:ℚ)*(S-1/q) = q*S - 1 := by field_simp
+  have le : D ≤ m*q := by exact_mod_cast (show (D:ℚ) ≤ m*q by rw [← hS]; nlinarith)
+  obtain ⟨E, hE, hs⟩ := ih (m*q-D) (by
+    have : (m*q:ℚ) < D+m := by rw [← hS]; nlinarith
+    have : m*q < D+m := by exact_mod_cast this
+    omega) (D*q) (by positivity) (S-1/q) (by push_cast [le]; rw [← hS]; field_simp) (by have := one_div_pos.2 qp; linarith)
+  have big (e) (he : e ∈ E) : q < e := by
+    have := hE e he
+    exact_mod_cast (show (q:ℚ) < e by
+      by_contra! h; nlinarith [mul_le_mul_of_nonneg_right h (sub_nonneg.2 sq)])
+  refine ⟨insert q E, ?_, ?_⟩
+  · simp only [mem_insert, forall_eq_or_imp]
+    exact ⟨a, fun e he => (hE e he).trans (by have := big e he; nlinarith)⟩
+  · rw [sum_insert (fun h => (big q h).false), hs]; ring
 
 lemma mass_le {N k : ℕ} (h : IsRepresentable N k) :
     (k:ℝ) ≤ (harmonic N:ℝ) -
@@ -521,11 +165,34 @@ lemma mass_le {N k : ℕ} (h : IsRepresentable N k) :
   exact sum_le_sum_of_subset_of_nonneg (union_subset hA (filter_subset _ _)) fun _ _ _ => by positivity
 
 lemma finite_cover (K : ℕ) : ∀ᶠ N : ℕ in atTop, ∀ k ≤ K, 0 < k → IsRepresentable N k := by
-  have one (k : ℕ) (hk : 0 < k) : ∀ᶠ N : ℕ in atTop, IsRepresentable N k := by
-    obtain ⟨A,hA,hs⟩ := egyptian_expansion_exists (k:ℚ) (by exact_mod_cast hk) 0
-    filter_upwards [eventually_ge_atTop (A.sup id)] with N hn
-    exact ⟨A,fun i hi => mem_Icc.mpr ⟨hA i hi,(le_sup (f := id) hi).trans hn⟩,hs.symm⟩
-  have h := (eventually_all_finite (Set.finite_Icc 1 K)).mpr (fun k hk => one k hk.1)
+  have one (k : ℕ) : ∀ᶠ N : ℕ in atTop, IsRepresentable N k := by
+    have ex : ∃ N, (k:ℚ) < harmonic N := ⟨⌈exp k⌉₊, by
+      have := log_add_one_le_harmonic ⌈exp k⌉₊
+      have := log_lt_log (exp_pos k) ((Nat.le_ceil (exp k)).trans_lt (lt_add_one _))
+      rw [log_exp] at this; exact_mod_cast (show (k:ℝ) < (harmonic ⌈exp k⌉₊ : ℝ) by push_cast at *; linarith)⟩
+    obtain ⟨n, hn⟩ : ∃ n, Nat.find ex = n+1 := Nat.exists_eq_add_one_of_ne_zero fun h => by
+      have := Nat.find_spec ex; rw [h] at this; exact absurd this (by simp)
+    have lo : harmonic n ≤ k := not_lt.mp (Nat.find_min ex (by omega))
+    have hi := Nat.find_spec ex
+    rw [hn, harmonic_succ] at hi
+    set S := (k:ℚ) - harmonic n
+    obtain ⟨E, hE, hs⟩ := greedy S.num.toNat S.den S.den_pos S
+      (by rw [Rat.mul_den_eq_num]; exact_mod_cast (Int.toNat_of_nonneg (Rat.num_nonneg.2 (by linarith))).symm)
+      (by have : ((n+1:ℕ):ℚ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by simp); linarith)
+    have big (e) (he : e ∈ E) : n < e := by
+      have := hE e he
+      by_contra! h
+      push_cast at hi
+      have i : ((n:ℚ)+1)*((n:ℚ)+1)⁻¹ = 1 := by field_simp
+      have s : S < ((n:ℚ)+1)⁻¹ := by linarith
+      nlinarith [mul_le_mul_of_nonneg_right (show (e:ℚ) ≤ n by exact_mod_cast h) (show 0 ≤ S by linarith),
+        mul_lt_mul_of_pos_left s (show (0:ℚ) < n+1 by positivity)]
+    filter_upwards [eventually_ge_atTop (E.sup id + n)] with N hN
+    refine ⟨Icc 1 n ∪ E, union_subset (Icc_subset_Icc_right (by omega)) fun e he =>
+      mem_Icc.2 ⟨by have := big e he; omega, (le_sup (f := id) he).trans (by omega)⟩, ?_⟩
+    rw [sum_union (disjoint_left.2 fun e h1 h2 => by have := big e h2; simp at h1; omega), hs]
+    simp [S, harmonic_eq_sum_Icc]
+  have h := (eventually_all_finite (Set.finite_Icc 1 K)).mpr (fun k _ => one k)
   filter_upwards [h] with N hn
   exact fun k hk hp => hn k ⟨hp,hk⟩
 
@@ -920,32 +587,6 @@ theorem div_le_factorization_factorial {p : ℕ} (hp : p.Prime) (N : ℕ) :
   have := Finset.single_le_sum (f := fun i => N / p ^ i) (fun i _ => Nat.zero_le _) h1
   simpa using this
 
-theorem real_div_sub_one_le_nat_div (N p : ℕ) (hp : 0 < p) :
-    (N : ℝ) / p - 1 ≤ ((N / p : ℕ) : ℝ) := by
-  have h := Nat.lt_div_mul_add (a := N) hp
-  have hp' : (0 : ℝ) < p := by exact_mod_cast hp
-  have h2 : (N : ℝ) < ((N / p : ℕ) : ℝ) * p + p := by exact_mod_cast h
-  rw [div_sub_one hp'.ne', div_le_iff₀ hp']
-  linarith
-
-theorem log_factorial_le (N : ℕ) : Real.log (N.factorial : ℝ) ≤ N * Real.log N := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp
-  rw [← Real.log_pow]
-  apply Real.log_le_log (by exact_mod_cast Nat.factorial_pos N)
-  exact_mod_cast Nat.factorial_le_pow N
-
-theorem log_factorial_ge (N : ℕ) : N * Real.log N - N ≤ Real.log (N.factorial : ℝ) := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp
-  have h := Real.pow_div_factorial_le_exp (N : ℝ) (Nat.cast_nonneg N) N
-  have hf : (0 : ℝ) < N.factorial := by exact_mod_cast Nat.factorial_pos N
-  have hNp : (0 : ℝ) < (N : ℝ) ^ N := by positivity
-  have h2 := Real.log_le_log (by positivity) h
-  rw [Real.log_exp, Real.log_div hNp.ne' hf.ne', Real.log_pow] at h2
-  linarith
-
-
 theorem summable_log_div_mul_sub_one :
     Summable (fun n : ℕ => Real.log n / ((n : ℝ) * ((n : ℝ) - 1))) := by
   have hs : Summable (fun n : ℕ => 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹) :=
@@ -975,38 +616,31 @@ theorem summable_log_div_mul_sub_one :
         _ = 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹ := by
             rw [← hsq]; field_simp; ring
 
-/-- Mertens' first theorem, upper half, over the naturals. -/
-theorem sum_log_div_le_nat (N : ℕ) :
+theorem sum_log_div_le_nat {N : ℕ} (hN : 0 < N) :
     ∑ p ∈ Nat.primesLE N, Real.log p / p ≤ Real.log N + Real.log 4 := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp only [Nat.primesLE_zero, Finset.sum_empty, Nat.cast_zero, Real.log_zero, zero_add]
-    exact Real.log_nonneg (by norm_num)
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have key : ∑ p ∈ Nat.primesLE N, Real.log p * ((N : ℝ) / p - 1) ≤ Real.log (N.factorial : ℝ) := by
     rw [log_factorial_eq_sum]
-    apply Finset.sum_le_sum
-    intro p hp
+    refine sum_le_sum fun p hp => ?_
     have hpp := (Nat.mem_primesLE.mp hp).2
-    have hl : 0 ≤ Real.log p := Real.log_nonneg (by exact_mod_cast hpp.one_lt.le)
+    have hp' : (0 : ℝ) < p := by exact_mod_cast hpp.pos
     rw [mul_comm]
-    apply mul_le_mul_of_nonneg_right _ hl
-    calc (N : ℝ) / p - 1 ≤ ((N / p : ℕ) : ℝ) := real_div_sub_one_le_nat_div N p hpp.pos
-      _ ≤ _ := by exact_mod_cast div_le_factorization_factorial hpp N
+    refine mul_le_mul_of_nonneg_right ?_ (Real.log_nonneg (by exact_mod_cast hpp.one_lt.le))
+    have h2 : (N : ℝ) < ((N / p : ℕ) : ℝ) * p + p := by exact_mod_cast Nat.lt_div_mul_add (a := N) hpp.pos
+    have : (N : ℝ) / p - 1 ≤ ((N / p : ℕ) : ℝ) := by rw [div_sub_one hp'.ne', div_le_iff₀ hp']; linarith
+    exact this.trans (by exact_mod_cast div_le_factorization_factorial hpp N)
   have hsplit : ∑ p ∈ Nat.primesLE N, Real.log p * ((N : ℝ) / p - 1) =
       N * ∑ p ∈ Nat.primesLE N, Real.log p / p - Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log, Finset.mul_sum, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro p _
-    ring
-  have hth := Chebyshev.theta_le_log4_mul_x (Nat.cast_nonneg N : (0 : ℝ) ≤ N)
-  have hf := log_factorial_le N
+    rw [Chebyshev.theta_eq_sum_primesLE_log, mul_sum, ← sum_sub_distrib]
+    exact sum_congr rfl fun p _ => by ring
+  have hth := Chebyshev.theta_le_log4_mul_x hNr.le
+  have hf : Real.log (N.factorial : ℝ) ≤ N * Real.log N := by
+    rw [← Real.log_pow]
+    exact Real.log_le_log (by exact_mod_cast N.factorial_pos) (by exact_mod_cast N.factorial_le_pow)
   rw [hsplit] at key
-  have : (N : ℝ) * ∑ p ∈ Nat.primesLE N, Real.log p / p ≤ N * (Real.log N + Real.log 4) := by
-    nlinarith
-  exact le_of_mul_le_mul_left this hNr
+  exact le_of_mul_le_mul_left (by nlinarith :
+    (N : ℝ) * ∑ p ∈ Nat.primesLE N, Real.log p / p ≤ N * (Real.log N + Real.log 4)) hNr
 
-/-- The convergent sum over primes of `log p / (p (p - 1))`, which bounds the contribution of
-higher prime powers in Legendre's formula. -/
 noncomputable def primePowerConst : ℝ := ∑' n : ℕ, Real.log n / ((n : ℝ) * ((n : ℝ) - 1))
 
 theorem sum_log_div_mul_sub_one_le (s : Finset ℕ) :
@@ -1020,91 +654,51 @@ theorem sum_log_div_mul_sub_one_le (s : Finset ℕ) :
     nlinarith
 
 /-- Mertens' first theorem, lower half, over the naturals. -/
-theorem sum_log_div_ge_nat (N : ℕ) :
+theorem sum_log_div_ge_nat {N : ℕ} (hN : 0 < N) :
     Real.log N - 1 - primePowerConst ≤ ∑ p ∈ Nat.primesLE N, Real.log p / p := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · have := sum_log_div_mul_sub_one_le ∅
-    simp at this ⊢
-    linarith
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have key : Real.log (N.factorial : ℝ) ≤
       ∑ p ∈ Nat.primesLE N, Real.log p * ((N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1))) := by
     rw [log_factorial_eq_sum]
-    apply Finset.sum_le_sum
-    intro p hp
+    refine sum_le_sum fun p hp => ?_
     have hpp := (Nat.mem_primesLE.mp hp).2
-    have hl : 0 ≤ Real.log p := Real.log_nonneg (by exact_mod_cast hpp.one_lt.le)
     have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hpp.two_le
     rw [mul_comm]
-    apply mul_le_mul_of_nonneg_left _ hl
+    refine mul_le_mul_of_nonneg_left ?_ (Real.log_nonneg (by linarith))
     have h1 : ((N.factorial.factorization p : ℕ) : ℝ) ≤ ((N / (p - 1) : ℕ) : ℝ) := by
       exact_mod_cast Nat.factorization_factorial_le_div_pred hpp N
     have h2 : ((N / (p - 1) : ℕ) : ℝ) ≤ (N : ℝ) / ((p - 1 : ℕ) : ℝ) := Nat.cast_div_le
-    have h3 : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by
-      rw [Nat.cast_sub hpp.one_lt.le]; simp
-    rw [h3] at h2
+    rw [Nat.cast_sub hpp.one_lt.le, Nat.cast_one] at h2
     have h4 : (N : ℝ) / ((p : ℝ) - 1) = (N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1)) := by
-      have : (p : ℝ) - 1 ≠ 0 := by linarith
-      have : (p : ℝ) ≠ 0 := by linarith
-      field_simp
-      ring
+      field_simp [show (p : ℝ) - 1 ≠ 0 by linarith]; ring
     linarith
   have hsplit : ∑ p ∈ Nat.primesLE N, Real.log p * ((N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1))) =
       N * (∑ p ∈ Nat.primesLE N, Real.log p / p +
         ∑ p ∈ Nat.primesLE N, Real.log p / ((p : ℝ) * ((p : ℝ) - 1))) := by
-    rw [← Finset.sum_add_distrib, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro p _
-    ring
+    rw [← sum_add_distrib, mul_sum]
+    exact sum_congr rfl fun p _ => by ring
   rw [hsplit] at key
   have hK := sum_log_div_mul_sub_one_le (Nat.primesLE N)
-  have hf := log_factorial_ge N
-  have : (N : ℝ) * (Real.log N - 1 - primePowerConst) ≤ N * ∑ p ∈ Nat.primesLE N, Real.log p / p := by
-    nlinarith
-  exact le_of_mul_le_mul_left this hNr
-
-
-theorem primePowerConst_nonneg : 0 ≤ primePowerConst := by
-  have := sum_log_div_mul_sub_one_le ∅
-  simpa using this
-
-/-- The constant in Mertens' first theorem proved here. -/
-noncomputable def mertens1Const : ℝ := Real.log 4 + 1 + primePowerConst
-
-theorem abs_sum_log_div_sub_log_le_nat (N : ℕ) :
-    |∑ p ∈ Nat.primesLE N, Real.log p / p - Real.log N| ≤ mertens1Const := by
-  have h1 := sum_log_div_le_nat N
-  have h2 := sum_log_div_ge_nat N
-  have h3 := primePowerConst_nonneg
-  have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
-  rw [abs_le]; unfold mertens1Const; constructor <;> linarith
-
-theorem log_le_log_floor_add (x : ℝ) (hx : 1 ≤ x) :
-    Real.log ⌊x⌋₊ ≤ Real.log x ∧ Real.log x ≤ Real.log ⌊x⌋₊ + Real.log 2 := by
-  have hN1 : 1 ≤ ⌊x⌋₊ := Nat.one_le_floor_iff _ |>.mpr hx
-  have hN : (1 : ℝ) ≤ ⌊x⌋₊ := by exact_mod_cast hN1
-  have hle : (⌊x⌋₊ : ℝ) ≤ x := Nat.floor_le (by linarith)
-  have hlt : x < ⌊x⌋₊ + 1 := Nat.lt_floor_add_one x
-  constructor
-  · exact Real.log_le_log (by linarith) hle
-  · rw [← Real.log_mul (by linarith) (by norm_num)]
-    apply Real.log_le_log (by linarith)
+  have hf : N * Real.log N - N ≤ Real.log (N.factorial : ℝ) := by
+    have h2 := Real.log_le_log (by positivity) (Real.pow_div_factorial_le_exp (N : ℝ) hNr.le N)
+    rw [Real.log_exp, Real.log_div (by positivity) (by positivity), Real.log_pow] at h2
     linarith
-
-/-- **Mertens' first theorem.** For real `x ≥ 1`,
-`|∑_{p ≤ x} log p / p - log x| ≤ log 4 + log 2 + 1 + primePowerConst`. -/
-theorem abs_sum_log_div_sub_log_le (x : ℝ) (hx : 1 ≤ x) :
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ mertens1Const + Real.log 2 := by
-  have h := abs_sum_log_div_sub_log_le_nat ⌊x⌋₊
-  obtain ⟨h1, h2⟩ := log_le_log_floor_add x hx
-  have h3 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-  rw [abs_le] at h ⊢
-  constructor <;> linarith [h.1, h.2]
+  exact le_of_mul_le_mul_left (by nlinarith : (N : ℝ) * (Real.log N - 1 - primePowerConst) ≤
+    N * ∑ p ∈ Nat.primesLE N, Real.log p / p) hNr
 
 /-- **Mertens' first theorem**, existential form. -/
 theorem mertens1 : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ C :=
-  ⟨mertens1Const + Real.log 2, fun x hx => abs_sum_log_div_sub_log_le x (by linarith)⟩
+    |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ C := by
+  have h0 := sum_log_div_mul_sub_one_le ∅
+  refine ⟨Real.log 4 + 1 + primePowerConst + Real.log 2, fun x hx => ?_⟩
+  have hN : 0 < ⌊x⌋₊ := Nat.floor_pos.2 (by linarith)
+  have hN' : (1 : ℝ) ≤ ⌊x⌋₊ := by exact_mod_cast hN
+  have a := Real.log_le_log (by linarith) (Nat.floor_le (by linarith : 0 ≤ x))
+  have b := Real.log_le_log (by linarith) (show x ≤ ⌊x⌋₊ * 2 by linarith [Nat.lt_floor_add_one x])
+  rw [Real.log_mul (by linarith) (by norm_num)] at b
+  simp only [sum_empty] at h0
+  have := Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num)
+  rw [abs_le]; constructor <;> linarith [sum_log_div_le_nat hN, sum_log_div_ge_nat hN]
 
 end OMALib.Mertens
 
@@ -1430,22 +1024,22 @@ lemma unique {N n p q : ℕ} (hn : n∈Icc 1 N) (hp : p∈eligible N) (hq : q∈
   have hq' : q≤N/p := (Nat.le_div_iff_mul_le prm.pos).mpr (by simpa [mul_comm] using hb)
   have hh : N/p<p := (Nat.le_mul_of_pos_right _ (Nat.factorial_pos _)).trans_lt (mem_filter.mp hp).2
   omega
-lemma fiber (N p : ℕ) (hp : p.Prime) :
+lemma fiber (N p : ℕ) (hp : 0<p) :
     (∑ n ∈ (Icc 1 N).filter (p∣·), (1:ℝ)/n) = (harmonic (N/p):ℝ)/p := by
   rw [harmonic_eq_sum_Icc,Rat.cast_sum,sum_div]
   apply sum_bij (fun n _ => n/p)
   · intro n hn
     obtain ⟨hn,hp'⟩ := mem_filter.mp hn
     obtain ⟨pos,le⟩ := mem_Icc.mp hn
-    exact mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd pos hp') hp.pos,Nat.div_le_div_right le⟩
+    exact mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd pos hp') hp,Nat.div_le_div_right le⟩
   · intro n hn m hm eq
     have a := Nat.div_mul_cancel (mem_filter.mp hn).2
     have b := Nat.div_mul_cancel (mem_filter.mp hm).2
     grind
   · intro m hm
     obtain ⟨pos,le⟩ := mem_Icc.mp hm
-    refine ⟨m*p, mem_filter.mpr ⟨mem_Icc.mpr ⟨Nat.mul_pos pos hp.pos,(Nat.le_div_iff_mul_le hp.pos).mp le⟩,dvd_mul_left _ _⟩,?_⟩
-    exact Nat.mul_div_cancel _ hp.pos
+    refine ⟨m*p, mem_filter.mpr ⟨mem_Icc.mpr ⟨Nat.mul_pos pos hp,(Nat.le_div_iff_mul_le hp).mp le⟩,dvd_mul_left _ _⟩,?_⟩
+    exact Nat.mul_div_cancel _ hp
   · intro n hn
     have e := Nat.div_mul_cancel (mem_filter.mp hn).2
     have er : (↑(n/p):ℝ)*p=n := by exact_mod_cast e
@@ -1482,7 +1076,7 @@ lemma total (N : ℕ) :
       apply sum_congr rfl
       intro p hp
       rw [←sum_filter]
-      exact fiber N p (Nat.mem_primesLE.mp (mem_filter.mp hp).1).2
+      exact fiber N p (Nat.mem_primesLE.mp (mem_filter.mp hp).1).2.pos
 end Count308
 
 open Real Filter Finset
@@ -1607,28 +1201,6 @@ end Cut308
 open Filter Finset Real
 open scoped Classical Topology
 namespace Cut308
-lemma fiber (N p : ℕ) (hp : 0<p) :
-    (∑ n ∈ (Icc 1 N).filter (p∣·), (1:ℝ)/n) = (harmonic (N/p):ℝ)/p := by
-  rw [harmonic_eq_sum_Icc,Rat.cast_sum,sum_div]
-  apply sum_bij (fun n _ => n/p)
-  · intro n hn
-    obtain ⟨hn,hp'⟩ := mem_filter.mp hn
-    obtain ⟨pos,le⟩ := mem_Icc.mp hn
-    exact mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd pos hp') hp,Nat.div_le_div_right le⟩
-  · intro n hn m hm eq
-    have a := Nat.div_mul_cancel (mem_filter.mp hn).2
-    have b := Nat.div_mul_cancel (mem_filter.mp hm).2
-    grind
-  · intro m hm
-    obtain ⟨pos,le⟩ := mem_Icc.mp hm
-    refine ⟨m*p, mem_filter.mpr ⟨mem_Icc.mpr ⟨Nat.mul_pos pos hp,(Nat.le_div_iff_mul_le hp).mp le⟩,dvd_mul_left _ _⟩,?_⟩
-    exact Nat.mul_div_cancel _ hp
-  · intro n hn
-    have e := Nat.div_mul_cancel (mem_filter.mp hn).2
-    have er : (↑(n/p):ℝ)*p=n := by exact_mod_cast e
-    push_cast
-    rw [←one_div,div_div,er]
-
 lemma dominated (N Q : ℕ) :
     (∑ n ∈ (Icc 1 N).filter (fun n => ¬n∣cap Q),(1:ℝ)/n) ≤
     (∑ p ∈ pr N Q,(harmonic (N/p):ℝ)/p)+(∑ t ∈ pp N Q,(harmonic (N/t):ℝ)/t) := by
@@ -1655,7 +1227,7 @@ lemma dominated (N Q : ℕ) :
          apply sum_congr rfl
          intro t ht
          rw [←sum_filter]
-         exact fiber N t (pos ht)
+         exact Count308.fiber N t (pos ht)
 lemma error (a : ℝ) {N : ℕ} (hN : 1<N) (hl : 1≤log (N:ℝ)) :
     let Q := ⌊(N:ℝ)/(log N)^a⌋₊
     (∑ t ∈ pp N Q,(harmonic (N/t):ℝ)/t) ≤
@@ -2589,26 +2161,12 @@ namespace Croot
 
 open Real Finset Filter
 
-/-- For every `n` and every `ε > 0`, eventually `(log x) ^ n ≤ ε √x`. -/
-lemma eventually_log_pow_le_mul_sqrt (n : ℕ) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ x : ℝ in atTop, Real.log x ^ n ≤ ε * √x := by
-  have h := (isLittleO_log_rpow_rpow_atTop (n : ℝ) (by norm_num : (0 : ℝ) < 1 / 2)).bound hε
-  filter_upwards [h, eventually_ge_atTop (1 : ℝ)] with x hx hx1
-  have hlog : 0 ≤ Real.log x := Real.log_nonneg hx1
-  have e1 : ‖Real.log x ^ (n : ℝ)‖ = Real.log x ^ n := by
-    rw [Real.rpow_natCast, Real.norm_eq_abs, abs_of_nonneg (pow_nonneg hlog n)]
-  have e2 : ‖x ^ (1 / 2 : ℝ)‖ = √x := by
-    rw [Real.sqrt_eq_rpow, Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (by linarith) _)]
-  have hx' : ‖Real.log x ^ (n : ℝ)‖ ≤ ε * ‖x ^ (1 / 2 : ℝ)‖ := hx
-  rw [e1, e2] at hx'
-  exact hx'
-
 /-- For large `x` there are at least `x / (5 log x)` primes in `(x, 2.7 x]`. -/
 theorem eventually_card_primes_Ioc_ge : ∀ᶠ x : ℝ in atTop,
     x / (5 * Real.log x) ≤
       (((Ioc ⌊x⌋₊ ⌊(27 / 10 : ℝ) * x⌋₊).filter Nat.Prime).card : ℝ) := by
   filter_upwards [eventually_ge_atTop (10 : ℝ),
-    eventually_log_pow_le_mul_sqrt 1 (ε := 1 / 2000) (by norm_num),
+    (isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)).bound (by norm_num : (0 : ℝ) < 1 / 2000),
     Real.tendsto_log_atTop.eventually_ge_atTop (2 : ℝ)] with x hx hlogx hL2
   have hx0 : (0 : ℝ) ≤ x := by linarith
   have hl2lo : (693 / 1000 : ℝ) < Real.log 2 := lt_trans (by norm_num) Real.log_two_gt_d9
@@ -2640,7 +2198,9 @@ theorem eventually_card_primes_Ioc_ge : ∀ᶠ x : ℝ in atTop,
   have hs0 : 0 ≤ √x := Real.sqrt_nonneg x
   have hss : √x * √x = x := Real.mul_self_sqrt hx0
   have hs3 : 3 ≤ √x := Real.le_sqrt_of_sq_le (by linarith)
-  have hlogx' : Real.log x ≤ 1 / 2000 * √x := by simpa using hlogx
+  have hlogx' : Real.log x ≤ 1 / 2000 * √x := by
+    rwa [Real.norm_of_nonneg (Real.log_nonneg (by linarith)), Real.norm_of_nonneg (by positivity),
+      ← Real.sqrt_eq_rpow] at hlogx
   have hlog27 : Real.log ((27 / 10 : ℝ) * x) ≤ Real.log x + 17 / 10 := by
     rw [Real.log_mul (by norm_num) (by linarith)]
     have : Real.log (27 / 10 : ℝ) ≤ 27 / 10 - 1 := Real.log_le_sub_one_of_pos (by norm_num)

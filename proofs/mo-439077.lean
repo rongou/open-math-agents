@@ -1,48 +1,28 @@
 import OMAStatements.S_mo_439077
 import Mathlib
 
-namespace OMA.MO439077
-
 open OMA.S_mo_439077
 
-private theorem ratFuncRepresentationSubsingleton (V : Type) [AddCommGroup V] [Module ℂ V]
-    [FiniteDimensional ℂ V] [Module (RatFunc ℂ) V] [IsScalarTower ℂ (RatFunc ℂ) V] :
-    Subsingleton V := by
-  have hzero (v : V) : v = 0 := by
+-- A nonzero v would make a ↦ a • v an injective ℂ-linear map from RatFunc ℂ into a
+-- finite-dimensional space, so X would be algebraic over ℂ.
+private theorem sub (V : Type) [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+    [Module (RatFunc ℂ) V] [IsScalarTower ℂ (RatFunc ℂ) V] : Subsingleton V := by
+  have hz (v : V) : v = 0 := by
     by_contra hv
-    let L : RatFunc ℂ →ₗ[ℂ] V :=
-      { toFun := fun a => a • v
-        map_add' := fun a b => add_smul a b v
-        map_smul' := fun c a => smul_assoc c a v }
-    let : FiniteDimensional ℂ (RatFunc ℂ) :=
-      FiniteDimensional.of_injective L (smul_left_injective (RatFunc ℂ) hv)
-    exact RatFunc.transcendental_X
-      (isIntegral_of_noetherian (inferInstance : IsNoetherian ℂ (RatFunc ℂ)) RatFunc.X).isAlgebraic
-  exact ⟨fun x y => (hzero x).trans (hzero y).symm⟩
+    have := FiniteDimensional.of_injective ((LinearMap.id : RatFunc ℂ →ₗ[ℂ] _).smulRight v)
+      (smul_left_injective _ hv)
+    exact RatFunc.transcendental_X (IsIntegral.of_finite ℂ RatFunc.X).isAlgebraic
+  exact subsingleton_of_forall_eq 0 hz
 
-end OMA.MO439077
-
-open OMA.S_mo_439077 OMA.MO439077 in
 theorem OMA.solution : type_of% @OMA.S_mo_439077.main := by
-  refine ⟨?_, ?_, ratFuncRepresentationSubsingleton, ?_⟩
-  · intro R S _ _ _ _ _ f hclosed
-    let W := f.toLinearMap.range
-    have hR (r : R) (w : S) (hw : w ∈ W) : f r * w ∈ W := by
-      obtain ⟨t, rfl⟩ := hw
-      exact ⟨r * t, f.map_mul r t⟩
-    have h1 : (1 : S) ∈ W := ⟨1, f.map_one⟩
-    intro s
-    have hs : s ∈ W := by simpa using hclosed W hR s 1 h1
-    exact hs
-  · intro hsurj
-    obtain ⟨a, ha⟩ := hsurj (0, 1)
-    have hzero : a = 0 := congrArg Prod.fst ha
-    have hone : a = 1 := congrArg Prod.snd ha
-    exact zero_ne_one (hzero.symm.trans hone)
-  · intro V _ _ _ _ _
-    let : Module (RatFunc ℂ) V := Module.compHom V diagonal.toRingHom
-    let : IsScalarTower ℂ (RatFunc ℂ) V :=
-      IsScalarTower.of_algebraMap_smul fun c v => by
-        change diagonal (algebraMap ℂ (RatFunc ℂ) c) • v = c • v
-        rw [AlgHom.commutes, algebraMap_smul]
-    exact ratFuncRepresentationSubsingleton V
+  refine ⟨fun R S _ _ _ _ _ f h s => ?_, fun h => ?_, sub, fun V _ _ _ _ _ => ?_⟩
+  · simpa using h (f.toLinearMap.range) (fun r _ ⟨t, e⟩ => e ▸ ⟨r * t, f.map_mul r t⟩) s 1
+      ⟨1, f.map_one⟩
+  · obtain ⟨a, ha⟩ := h (0, 1)
+    simp [diagonal] at ha
+    have h1 := ha.1
+    subst h1
+    simp at ha
+  · let : Module (RatFunc ℂ) V := .compHom V diagonal.toRingHom
+    exact @sub V _ _ _ _ (.of_algebraMap_smul fun c v =>
+      show diagonal _ • v = c • v by rw [AlgHom.commutes, algebraMap_smul])

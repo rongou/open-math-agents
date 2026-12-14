@@ -1,188 +1,155 @@
 import OMAReductions.R_ElliottHalberstamConjecture_elliott_halberstam_variants_bombieri_vinogradov_R1
--- Credit: @LordMike. Shortened from the proof by @marcusbuffett.
 import Mathlib
-open Finset Nat Real
 
+-- Step ...R1.H3.R1.H1.R1.H2: from von Mangoldt weighted sums to sums over primes by partial
+-- summation. With the weights w(1) = w(2) = 1/log 2 and w(n) = 1/log n for n >= 2, which are
+-- nonnegative and nonincreasing, Abel summation bounds the sum of w(n) f(n) Lambda(n) over
+-- 1 <= n <= x by M w(1) = M/log 2 when every partial sum of f Lambda is at most M in absolute
+-- value. On primes w(p) f(p) Lambda(p) = f(p); the other terms have absolute value at most
+-- Lambda(n)/log 2, and the sum of Lambda(n) over the non-primes up to x is psi(x) - theta(x).
 
-/-! The three finite Abel summation lemmas below are from Jonas Whidden (@kimihiro64), kimihiro64/bombieri-vinogradov, commit 7a1748306e026825ed6a5555516cc2f28989b2ac. Used under Apache-2.0. The partialBound estimate removes the nonprime prime powers using Chebyshev’s exact remainder. -/
-namespace BombieriVinogradov.RealAnalysis
+namespace OMAStepE687Abel
 
-/-- Finite summation by parts, including an empty interval and signed coefficients. -/
-theorem sum_Ioc_mul_eq_abel (F g : Nat -> Real) {R Q : Nat} (hRQ : R <= Q) :
-    Finset.sum (Ioc R Q) (fun n => F n * g n) =
-      Finset.sum (Icc 1 Q) F * g Q -
-        Finset.sum (Icc 1 R) F * g R +
-          Finset.sum (Ico R Q)
-            (fun k => Finset.sum (Icc 1 k) F * (g k - g (k + 1))) := by
-  induction Q, hRQ using le_induction with
-  | base => simp
-  | succ Q hRQ ih =>
-    rw [sum_Ioc_succ_top hRQ, sum_Ico_succ_top hRQ,
-      sum_Icc_succ_top (succ_pos Q), ih]
+open Finset ArithmeticFunction
+
+/-- The partial summation identity, kept as an inequality along the induction: the error of
+replacing the weighted sum by `w t` times the plain partial sum is at most `M (w 1 - w t)`. -/
+theorem abel_aux (a w : ℕ → ℝ) (M : ℝ) (x : ℕ)
+    (hw : ∀ n, 1 ≤ n → n < x → w (n + 1) ≤ w n)
+    (hA : ∀ t ≤ x, |∑ n ∈ Icc 1 t, a n| ≤ M) :
+    ∀ t, t + 1 ≤ x →
+      |∑ n ∈ Icc 1 (t + 1), w n * a n - w (t + 1) * ∑ n ∈ Icc 1 (t + 1), a n|
+        ≤ M * (w 1 - w (t + 1)) := by
+  intro t
+  induction t with
+  | zero => intro _; simp
+  | succ t ih =>
+    intro ht
+    have h1 := ih (by omega)
+    have hm := hw (t + 1) (by omega) (by omega)
+    have h2 := hA (t + 1) (by omega)
+    rw [sum_Icc_succ_top (by omega : 1 ≤ t + 1 + 1),
+      sum_Icc_succ_top (by omega : 1 ≤ t + 1 + 1)]
+    have h3 : |(w (t + 1) - w (t + 1 + 1)) * ∑ n ∈ Icc 1 (t + 1), a n|
+        ≤ (w (t + 1) - w (t + 1 + 1)) * M := by
+      rw [abs_mul, abs_of_nonneg (by linarith)]
+      exact mul_le_mul_of_nonneg_left h2 (by linarith)
+    calc _ = |(∑ n ∈ Icc 1 (t + 1), w n * a n - w (t + 1) * ∑ n ∈ Icc 1 (t + 1), a n) +
+          (w (t + 1) - w (t + 1 + 1)) * ∑ n ∈ Icc 1 (t + 1), a n| := by
+          congr 1
+          ring
+      _ ≤ _ := abs_add_le _ _
+      _ ≤ M * (w 1 - w (t + 1)) + (w (t + 1) - w (t + 1 + 1)) * M := add_le_add h1 h3
+      _ = M * (w 1 - w (t + 1 + 1)) := by ring
+
+/-- Abel's inequality: nonnegative nonincreasing weights and partial sums bounded by `M`. -/
+theorem abel_bound (a w : ℕ → ℝ) (M : ℝ) (x : ℕ) (hx : 1 ≤ x)
+    (hw : ∀ n, 1 ≤ n → n < x → w (n + 1) ≤ w n) (hwx : 0 ≤ w x)
+    (hA : ∀ t ≤ x, |∑ n ∈ Icc 1 t, a n| ≤ M) :
+    |∑ n ∈ Icc 1 x, w n * a n| ≤ M * w 1 := by
+  obtain ⟨t, rfl⟩ : ∃ t, x = t + 1 := ⟨x - 1, by omega⟩
+  have h1 := abel_aux a w M (t + 1) hw hA t le_rfl
+  have h3 : |w (t + 1) * ∑ n ∈ Icc 1 (t + 1), a n| ≤ w (t + 1) * M := by
+    rw [abs_mul, abs_of_nonneg hwx]
+    exact mul_le_mul_of_nonneg_left (hA (t + 1) le_rfl) hwx
+  calc _ = |(∑ n ∈ Icc 1 (t + 1), w n * a n - w (t + 1) * ∑ n ∈ Icc 1 (t + 1), a n) +
+          w (t + 1) * ∑ n ∈ Icc 1 (t + 1), a n| := by
+        congr 1
+        ring
+    _ ≤ _ := abs_add_le _ _
+    _ ≤ M * (w 1 - w (t + 1)) + w (t + 1) * M := add_le_add h1 h3
+    _ = M * w 1 := by ring
+
+/-- The weights: `1/log 2` at `1`, `1/log n` from `2` on. -/
+noncomputable def wt (n : ℕ) : ℝ := if n = 1 then 1 / Real.log 2 else 1 / Real.log n
+
+theorem log_two_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+
+theorem wt_nonneg (n : ℕ) : 0 ≤ wt n := by
+  unfold wt
+  split_ifs
+  · exact div_nonneg zero_le_one log_two_pos.le
+  · exact div_nonneg zero_le_one (Real.log_natCast_nonneg n)
+
+theorem wt_le (n : ℕ) : wt n ≤ 1 / Real.log 2 := by
+  unfold wt
+  split_ifs with h
+  · exact le_rfl
+  · rcases Nat.lt_or_ge n 2 with h2 | h2
+    · interval_cases n
+      · simp only [Nat.cast_zero, Real.log_zero, div_zero]
+        exact div_nonneg zero_le_one log_two_pos.le
+      · exact absurd rfl h
+    · exact one_div_le_one_div_of_le log_two_pos
+        (Real.log_le_log (by norm_num) (by exact_mod_cast h2))
+
+theorem wt_anti (n : ℕ) (hn : 1 ≤ n) : wt (n + 1) ≤ wt n := by
+  unfold wt
+  rw [if_neg (by omega)]
+  split_ifs with h
+  · subst h
+    exact le_rfl
+  · have hn2 : 2 ≤ n := by omega
+    exact one_div_le_one_div_of_le (Real.log_pos (by exact_mod_cast hn2))
+      (Real.log_le_log (by positivity) (by push_cast; linarith))
+
+theorem psi_sub_theta (x : ℕ) :
+    Chebyshev.psi x - Chebyshev.theta x =
+      ∑ n ∈ (Icc 1 x).filter (fun n => ¬ n.Prime), Λ n := by
+  have hI : Icc 1 x = Ioc 0 x := rfl
+  rw [Chebyshev.theta_eq_sum_primesLE_log, Chebyshev.psi, Nat.floor_natCast,
+    Nat.primesLE_eq_filter_Icc_one, hI,
+    ← sum_filter_add_sum_filter_not (Ioc 0 x) Nat.Prime (fun n => Λ n)]
+  have h : ∑ n ∈ (Ioc 0 x).filter Nat.Prime, Λ n =
+      ∑ p ∈ (Ioc 0 x).filter Nat.Prime, Real.log p :=
+    sum_congr rfl fun p hp => vonMangoldt_apply_prime (mem_filter.mp hp).2
+  rw [h]
+  ring
+
+theorem main (x : ℕ) (f : ℕ → ℝ) (M : ℝ) (hx : 2 ≤ x)
+    (hf : ∀ n ≤ x, |f n| ≤ 1)
+    (hM : ∀ t ≤ x, |∑ n ∈ Icc 1 t, f n * (Λ n : ℝ)| ≤ M) :
+    |∑ p ∈ Nat.primesLE x, f p| ≤
+      (M + (Chebyshev.psi x - Chebyshev.theta x)) / Real.log 2 := by
+  have hA := abel_bound (fun n => f n * (Λ n : ℝ)) wt M x (by omega)
+    (fun n hn _ => wt_anti n hn) (wt_nonneg x) hM
+  have hw : wt 1 = 1 / Real.log 2 := by simp [wt]
+  rw [hw] at hA
+  have hs := sum_filter_add_sum_filter_not (Icc 1 x) Nat.Prime
+    (fun n => wt n * (f n * (Λ n : ℝ)))
+  have hp : ∑ n ∈ (Icc 1 x).filter Nat.Prime, wt n * (f n * (Λ n : ℝ)) =
+      ∑ p ∈ Nat.primesLE x, f p := by
+    rw [Nat.primesLE_eq_filter_Icc_one]
+    refine sum_congr rfl fun p hpp => ?_
+    have hq : p.Prime := (mem_filter.mp hpp).2
+    have h1 : p ≠ 1 := hq.one_lt.ne'
+    have hl : Real.log p ≠ 0 := (Real.log_pos (by exact_mod_cast hq.one_lt)).ne'
+    simp only [wt, if_neg h1, vonMangoldt_apply_prime hq]
+    field_simp
+  have hn : |∑ n ∈ (Icc 1 x).filter (fun n => ¬ n.Prime), wt n * (f n * (Λ n : ℝ))| ≤
+      (Chebyshev.psi x - Chebyshev.theta x) / Real.log 2 := by
+    rw [psi_sub_theta, sum_div]
+    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun n hnx => ?_)
+    have hle : n ≤ x := (mem_Icc.mp (mem_filter.mp hnx).1).2
+    have hL : 0 ≤ (Λ n : ℝ) := vonMangoldt_nonneg
+    rw [abs_mul, abs_mul, abs_of_nonneg (wt_nonneg n), abs_of_nonneg hL]
+    calc wt n * (|f n| * Λ n) ≤ (1 / Real.log 2) * (1 * Λ n) := by
+          apply mul_le_mul (wt_le n) _ (by positivity) (by positivity)
+          exact mul_le_mul_of_nonneg_right (hf n hle) hL
+      _ = Λ n / Real.log 2 := by ring
+  rw [hp] at hs
+  have he : ∑ p ∈ Nat.primesLE x, f p =
+      ∑ n ∈ Icc 1 x, wt n * (f n * (Λ n : ℝ)) -
+        ∑ n ∈ (Icc 1 x).filter (fun n => ¬ n.Prime), wt n * (f n * (Λ n : ℝ)) := by
+    rw [← hs]
     ring
+  rw [he]
+  calc _ ≤ _ := abs_sub _ _
+    _ ≤ M * (1 / Real.log 2) + (Chebyshev.psi x - Chebyshev.theta x) / Real.log 2 :=
+        add_le_add hA hn
+    _ = (M + (Chebyshev.psi x - Chebyshev.theta x)) / Real.log 2 := by ring
 
-end BombieriVinogradov.RealAnalysis
+end OMAStepE687Abel
 
-namespace BombieriVinogradov.RealAnalysis
-
-/-- Exact partial summation for coefficients vanishing at one. -/
-theorem sum_Icc_div_log_eq_abel (F : Nat -> Real) {N : Nat}
-    (hN : 2 <= N) (hOne : F 1 = 0) :
-    Finset.sum (Icc 2 N) (fun n => F n / Real.log (n : Real)) =
-      Finset.sum (Icc 1 N) F / Real.log (N : Real) +
-        Finset.sum (Ico 2 N) (fun k =>
-          Finset.sum (Icc 1 k) F *
-            (1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1))) := by
-  have hAbel := sum_Ioc_mul_eq_abel F (fun n => 1 / Real.log (n : Real)) hN
-  have hInitial : Finset.sum (Icc 1 2) F = F 2 := by
-    norm_num [sum_Icc_succ_top, hOne]
-  have hIntervals : Icc 2 N = insert 2 (Ioc 2 N) :=
-    (Ioc_insert_left hN).symm
-  calc
-    Finset.sum (Icc 2 N) (fun n => F n / Real.log (n : Real)) =
-        F 2 / Real.log ((2 : Nat) : Real) +
-          Finset.sum (Ioc 2 N) (fun n => F n / Real.log (n : Real)) := by
-      rw [hIntervals, sum_insert]
-      simp
-    _ = F 2 / Real.log ((2 : Nat) : Real) +
-        Finset.sum (Ioc 2 N) (fun n => F n * (1 / Real.log (n : Real))) := by
-      apply congrArg (fun z : Real => F 2 / Real.log ((2 : Nat) : Real) + z)
-      apply sum_congr rfl
-      intro n hn
-      ring
-    _ = F 2 / Real.log ((2 : Nat) : Real) +
-        (Finset.sum (Icc 1 N) F * (1 / Real.log (N : Real)) -
-          Finset.sum (Icc 1 2) F * (1 / Real.log ((2 : Nat) : Real)) +
-            Finset.sum (Ico 2 N) (fun k =>
-              Finset.sum (Icc 1 k) F *
-                (1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1)))) := by
-      congr 1
-      simpa only [cast_add, cast_one] using hAbel
-    _ = Finset.sum (Icc 1 N) F / Real.log (N : Real) +
-        Finset.sum (Ico 2 N) (fun k =>
-          Finset.sum (Icc 1 k) F *
-            (1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1))) := by
-      rw [hInitial]
-      ring
-
-end BombieriVinogradov.RealAnalysis
-
-namespace BombieriVinogradov.RealAnalysis
-
-/-- Reciprocal logarithms decrease on natural arguments at least two. -/
-theorem log_reciprocal_difference_nonneg {k : Nat} (hk : 2 <= k) :
-    0 <= 1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1) := by
-  have hkPos : (0 : Real) < (k : Real) := by positivity
-  have hLogPos : 0 < Real.log (k : Real) := log_pos (by
-    have hkCast : (2 : Real) <= (k : Real) := cast_le.mpr hk
-    linarith)
-  have hLogLe : Real.log (k : Real) <= Real.log ((k : Real) + 1) :=
-    log_le_log hkPos (by linarith)
-  exact sub_nonneg.mpr (one_div_le_one_div_of_le hLogPos hLogLe)
-
-/-- The positive reciprocal-log differences telescope. -/
-theorem sum_log_reciprocal_differences {N : Nat} (hN : 2 <= N) :
-    Finset.sum (Ico 2 N) (fun k =>
-      1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1)) =
-        1 / Real.log (2 : Real) - 1 / Real.log (N : Real) := by
-  induction N, hN using le_induction with
-  | base => simp
-  | succ N hN ih =>
-    rw [sum_Ico_succ_top hN, ih]
-    simp only [cast_add, cast_one]
-    ring
-
-/-- A uniform cumulative bound controls the reciprocal-log weighted sum. -/
-theorem abs_sum_Icc_div_log_le (F : Nat -> Real) {N : Nat} {D : Real}
-    (hN : 2 <= N) (hOne : F 1 = 0)
-    (hBound : forall k : Nat, 1 <= k -> k <= N ->
-      abs (Finset.sum (Icc 1 k) F) <= D) :
-    abs (Finset.sum (Icc 2 N) (fun n => F n / Real.log (n : Real))) <=
-      D / Real.log (2 : Real) := by
-  have hLogN : 0 < Real.log (N : Real) := log_pos (by
-    have hNCast : (2 : Real) <= (N : Real) := cast_le.mpr hN
-    linarith)
-  rw [sum_Icc_div_log_eq_abel F hN hOne]
-  calc
-    abs (Finset.sum (Icc 1 N) F / Real.log (N : Real) +
-        Finset.sum (Ico 2 N) (fun k =>
-          Finset.sum (Icc 1 k) F *
-            (1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1)))) <=
-      abs (Finset.sum (Icc 1 N) F / Real.log (N : Real)) +
-        abs (Finset.sum (Ico 2 N) (fun k =>
-          Finset.sum (Icc 1 k) F *
-            (1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1)))) :=
-      abs_add_le _ _
-    _ <= D / Real.log (N : Real) +
-        Finset.sum (Ico 2 N) (fun k =>
-          D * (1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1))) := by
-      exact add_le_add (by
-        rw [abs_div, abs_of_pos hLogN]
-        exact div_le_div_of_nonneg_right
-          (hBound N (by linarith) (le_refl N)) hLogN.le) (by
-        calc
-          abs (Finset.sum (Ico 2 N) (fun k =>
-              Finset.sum (Icc 1 k) F *
-                (1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1)))) <=
-            Finset.sum (Ico 2 N) (fun k =>
-              abs (Finset.sum (Icc 1 k) F *
-                (1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1)))) :=
-              abs_sum_le_sum_abs _ _
-          _ <= Finset.sum (Ico 2 N) (fun k =>
-              D * (1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1))) := by
-            apply sum_le_sum
-            intro k hk
-            have hkData := mem_Ico.mp hk
-            have hDiff := log_reciprocal_difference_nonneg hkData.1
-            rw [abs_mul, abs_of_nonneg hDiff]
-            exact mul_le_mul_of_nonneg_right
-              (hBound k (by linarith) hkData.2.le) hDiff)
-    _ = D / Real.log (2 : Real) := by
-      rw [show Finset.sum (Ico 2 N) (fun k =>
-        D * (1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1))) =
-          D * Finset.sum (Ico 2 N) (fun k =>
-            1 / Real.log (k : Real) - 1 / Real.log ((k : Real) + 1)) by
-              exact (mul_sum _ _ _).symm,
-        sum_log_reciprocal_differences hN]
-      ring
-
-end BombieriVinogradov.RealAnalysis
-
-open Finset Real ArithmeticFunction
-open scoped ArithmeticFunction
-
-theorem OMA.solution : OMA.R_ElliottHalberstamConjecture_elliott_halberstam_variants_bombieri_vinogradov_R1.H2 := by
-  classical
-  intro x f M hx hf hM
-  let F (n : ℕ) := if n.Prime then f n * (Λ n : ℝ) else 0
-  have partialBound (k : ℕ) (_ : 1 ≤ k) (hk : k ≤ x) :
-      |∑ n ∈ Icc 1 k, F n| ≤ M + (Chebyshev.psi x - Chebyshev.theta x) := by
-    let S := (Icc 1 k).filter (fun n => ¬ n.Prime)
-    let G (n : ℕ) := f n * (Λ n : ℝ)
-    have split : (∑ n ∈ Icc 1 k, F n) = (∑ n ∈ Icc 1 k, G n) - ∑ n ∈ S, G n := by
-      rw [eq_sub_iff_add_eq,← sum_filter (s := Icc 1 k) Nat.Prime G]
-      exact sum_filter_add_sum_filter_not ..
-    have rem : |∑ n ∈ S,G n| ≤ Chebyshev.psi x - Chebyshev.theta x := calc
-      _ ≤ ∑ n ∈ S, |G n| := abs_sum_le_sum_abs _ _
-      _ ≤ ∑ n ∈ S, (Λ n : ℝ) := by
-        apply sum_le_sum; intro n hn
-        dsimp [G]; rw [abs_mul,abs_of_nonneg vonMangoldt_nonneg]
-        exact mul_le_of_le_one_left vonMangoldt_nonneg (hf n ((mem_Icc.mp (mem_filter.mp hn).1).2.trans hk))
-      _ ≤ _ := by
-        rw [Chebyshev.psi_sub_theta_eq_sum_not_prime,floor_natCast]
-        apply sum_le_sum_of_subset_of_nonneg _ (fun _ _ _ => vonMangoldt_nonneg)
-        intro n hn
-        obtain ⟨h,hn⟩ := mem_filter.mp hn
-        obtain ⟨hn1,hnk⟩ := mem_Icc.mp h
-        exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨by omega,hnk.trans hk⟩,hn⟩
-    rw [split]
-    exact (abs_sub ..).trans (add_le_add (hM k hk) rem)
-  have transfer := BombieriVinogradov.RealAnalysis.abs_sum_Icc_div_log_le F hx
-    (by simp [F]) partialBound
-  have eq : (∑ n ∈ Icc 2 x, F n / Real.log n) = ∑ p ∈ primesLE x, f p := by
-    rw [primesLE_eq_filter_Icc_two,sum_filter]
-    apply sum_congr rfl; intro n _
-    by_cases hn : n.Prime
-    · simp [F,hn,vonMangoldt_apply_prime hn,(log_pos (by exact_mod_cast hn.one_lt : 1 < (n:ℝ))).ne']
-    · simp [F,hn]
-  rwa [eq] at transfer
+theorem OMA.solution : OMA.R_ElliottHalberstamConjecture_elliott_halberstam_variants_bombieri_vinogradov_R1.H2 :=
+  fun x f M hx hf hM => OMAStepE687Abel.main x f M hx hf hM

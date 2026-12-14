@@ -1,134 +1,66 @@
 import OMAReductions.R_Erdos1029_erdos_1029_R1_H1_R2
-import Mathlib
 
--- Step Erdos1029.erdos_1029.R1.H1.R2.H1: the deletion method for a k-uniform hypergraph.
--- Weight each subset t of Fin N by q^|t| (1 - q)^(N - |t|). By the product expansion of
--- (q + (1 - q))^N with the factors of a fixed set S replaced by q, the total weight of the sets
--- containing S is q^|S|. So the weighted average of |t| minus the number of edges inside t is
--- N q - |H| q^k >= n, and some t has at least n more vertices than edges inside it. Deleting one
--- vertex of each such edge (all edges are nonempty because k >= 1) leaves a set of at least n
--- vertices containing no edge, and any n of its vertices form the set W.
+-- Shorter proof of Erdos1029.erdos_1029.R1.H2.R2.H1 via direct contradiction on expectation and Finset.image hitting set
+-- Credit: @alpofreely
 
-namespace OMAStepE1029Deletion
-
-open Finset
-
-/-- Removing one vertex from each of finitely many nonempty sets. -/
-theorem delete_hits {α : Type*} [DecidableEq α] (F : Finset (Finset α))
-    (hF : ∀ e ∈ F, e.Nonempty) (R : Finset α) :
-    ∃ R' ⊆ R, R.card ≤ R'.card + F.card ∧ ∀ e ∈ F, ¬ e ⊆ R' := by
-  induction F using Finset.induction_on with
-  | empty => exact ⟨R, subset_rfl, by simp, by simp⟩
-  | insert e F he ih =>
-    obtain ⟨R', hR'R, hcard, hav⟩ := ih (fun e' he' => hF e' (mem_insert_of_mem he'))
-    by_cases hsub : e ⊆ R'
-    · obtain ⟨x, hx⟩ := hF e (mem_insert_self e F)
-      refine ⟨R'.erase x, (erase_subset x R').trans hR'R, ?_, ?_⟩
-      · rw [card_insert_of_notMem he]
-        have := card_erase_add_one (hsub hx)
-        omega
-      · intro e' he' hsub'
-        rcases mem_insert.mp he' with rfl | he'
-        · exact notMem_erase x R' (hsub' hx)
-        · exact hav e' he' (hsub'.trans (erase_subset x R'))
-    · refine ⟨R', hR'R, ?_, ?_⟩
-      · rw [card_insert_of_notMem he]
-        omega
-      · intro e' he'
-        rcases mem_insert.mp he' with rfl | he'
-        · exact hsub
-        · exact hav e' he'
-
-/-- The weight of the subsets containing `S` is `q ^ |S|`. -/
-theorem weight_sup (M : ℕ) (q : ℝ) (S : Finset (Fin M)) :
-    ∑ t ∈ (univ : Finset (Fin M)).powerset,
-      (if S ⊆ t then q ^ t.card * (1 - q) ^ (univ \ t).card else 0) = q ^ S.card := by
-  have h := Finset.prod_add (fun _ : Fin M => q) (fun i => if i ∈ S then (0 : ℝ) else 1 - q)
-    (univ : Finset (Fin M))
-  have hl : ∏ i ∈ (univ : Finset (Fin M)), (q + (if i ∈ S then (0 : ℝ) else 1 - q)) =
-      q ^ S.card := by
-    have hi : ∀ i : Fin M, q + (if i ∈ S then (0 : ℝ) else 1 - q) = if i ∈ S then q else 1 := by
-      intro i
-      split_ifs <;> ring
-    simp_rw [hi]
-    rw [Finset.prod_ite_mem, Finset.univ_inter, Finset.prod_const]
-  rw [hl] at h
-  rw [h]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  rw [Finset.prod_const]
-  split_ifs with hst
-  · congr 1
-    rw [← Finset.prod_const]
-    refine Finset.prod_congr rfl fun i hi => ?_
-    have hit : i ∉ t := (Finset.mem_sdiff.mp hi).2
-    rw [if_neg (fun hiS => hit (hst hiS))]
-  · obtain ⟨i, hiS, hit⟩ := Finset.not_subset.mp hst
-    have hz : ∏ j ∈ (univ : Finset (Fin M)) \ t, (if j ∈ S then (0 : ℝ) else 1 - q) = 0 :=
-      Finset.prod_eq_zero (Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hit⟩) (if_pos hiS)
-    rw [hz, mul_zero]
-
-theorem main (N k n : ℕ) (ℋ : Finset (Finset (Fin N))) (q : ℝ)
-    (hk : 1 ≤ k) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hu : ∀ S ∈ ℋ, S.card = k)
-    (hn : (n : ℝ) ≤ (N : ℝ) * q - (ℋ.card : ℝ) * q ^ k) :
-    ∃ W : Finset (Fin N), W.card = n ∧ ∀ S ∈ ℋ, ¬ S ⊆ W := by
-  obtain ⟨R, hR⟩ : ∃ R : Finset (Fin N), n + (ℋ.filter (· ⊆ R)).card ≤ R.card := by
-    by_contra hcon
-    simp only [not_exists, not_le] at hcon
-    set P : Finset (Finset (Fin N)) := (univ : Finset (Fin N)).powerset with hP
-    set w : Finset (Fin N) → ℝ := fun t => q ^ t.card * (1 - q) ^ (univ \ t).card with hw
-    have hw0 : ∀ t, 0 ≤ w t := fun t =>
-      mul_nonneg (pow_nonneg hq0 _) (pow_nonneg (by linarith) _)
-    have hsup : ∀ S : Finset (Fin N), ∑ t ∈ P, (if S ⊆ t then w t else 0) = q ^ S.card :=
-      fun S => weight_sup N q S
-    have htot : ∑ t ∈ P, w t = 1 := by
-      have := hsup ∅
-      simpa using this
-    have hsize : ∑ t ∈ P, w t * (t.card : ℝ) = N * q := by
-      have hc : ∀ t : Finset (Fin N),
-          w t * (t.card : ℝ) = ∑ i : Fin N, (if {i} ⊆ t then w t else 0) := by
-        intro t
-        simp only [Finset.singleton_subset_iff]
-        rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul, mul_comm]
-      rw [Finset.sum_congr rfl fun t _ => hc t, Finset.sum_comm]
-      rw [Finset.sum_congr rfl fun i _ => hsup {i}]
-      simp
-    have hbad : ∑ t ∈ P, w t * ((ℋ.filter (· ⊆ t)).card : ℝ) = ℋ.card * q ^ k := by
-      have hc : ∀ t : Finset (Fin N),
-          w t * ((ℋ.filter (· ⊆ t)).card : ℝ) = ∑ S ∈ ℋ, (if S ⊆ t then w t else 0) := by
-        intro t
-        rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
-      rw [Finset.sum_congr rfl fun t _ => hc t, Finset.sum_comm]
-      rw [Finset.sum_congr rfl fun S hS => (hsup S).trans (by rw [hu S hS])]
-      rw [Finset.sum_const, nsmul_eq_mul]
-    have hle : ∑ t ∈ P, w t * ((t.card : ℝ) + 1) ≤
-        ∑ t ∈ P, w t * ((n : ℝ) + (ℋ.filter (· ⊆ t)).card) := by
-      refine Finset.sum_le_sum fun t _ => mul_le_mul_of_nonneg_left ?_ (hw0 t)
-      have h' : t.card + 1 ≤ n + (ℋ.filter (· ⊆ t)).card := hcon t
-      exact_mod_cast h'
-    have e1 : ∑ t ∈ P, w t * ((t.card : ℝ) + 1) =
-        ∑ t ∈ P, w t * (t.card : ℝ) + ∑ t ∈ P, w t := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun t _ => by ring
-    have e2 : ∑ t ∈ P, w t * ((n : ℝ) + (ℋ.filter (· ⊆ t)).card) =
-        (n : ℝ) * ∑ t ∈ P, w t + ∑ t ∈ P, w t * ((ℋ.filter (· ⊆ t)).card : ℝ) := by
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun t _ => by ring
-    rw [e1, hsize, htot] at hle
-    rw [e2, htot, hbad] at hle
+open Finset in
+theorem OMA.solution : OMA.R_Erdos1029_erdos_1029_R1_H1_R2.H1 := by
+  classical
+  intro N k n ℋ q hk hq0 hq1 hcard hn
+  let ρ (W : Finset (Fin N)) : ℝ := q ^ W.card * (1 - q) ^ (N - W.card)
+  have hρnn : ∀ W, 0 ≤ ρ W := fun W => mul_nonneg (pow_nonneg hq0 _) (pow_nonneg (by linarith) _)
+  have F2 : ∀ S : Finset (Fin N), ∑ W, (if S ⊆ W then ρ W else 0) = q ^ S.card := fun S => by
+    have h := prod_add (fun _ : Fin N => q) (fun i => if i ∈ S then (0 : ℝ) else 1 - q) univ
+    rw [powerset_univ] at h
+    have lhs : ∏ i : Fin N, (q + if i ∈ S then (0 : ℝ) else 1 - q) = q ^ S.card := by
+      have : ∀ i : Fin N, q + (if i ∈ S then (0 : ℝ) else 1 - q) = if i ∈ S then q else 1 := by
+        intro i; split_ifs <;> ring
+      simp_rw [this]; rw [prod_ite_mem, univ_inter, prod_const]
+    rw [← lhs, h]
+    refine sum_congr rfl fun W _ => ?_
+    rw [prod_const]
+    split_ifs with hSW
+    · rw [prod_congr rfl fun i hi => if_neg fun hs => (mem_sdiff.mp hi).2 (hSW hs),
+        prod_const, card_univ_sdiff, Fintype.card_fin]
+    · obtain ⟨i, hiS, hiW⟩ := not_subset.mp hSW
+      exact (mul_eq_zero_of_right _ (prod_eq_zero (i := i) (by simp [hiW]) (by simp [hiS]))).symm
+  have F1 : ∑ W, ρ W = 1 := by simpa using F2 ∅
+  have F3 : ∑ W, ρ W * (W.card : ℝ) = N * q := by
+    calc ∑ W, ρ W * (W.card : ℝ)
+        = ∑ W, ∑ i : Fin N, if ({i} : Finset (Fin N)) ⊆ W then ρ W else 0 := sum_congr rfl fun W _ => by
+            simp only [singleton_subset_iff, ← sum_filter, filter_mem_eq_inter, univ_inter,
+              sum_const, nsmul_eq_mul, mul_comm]
+      _ = ∑ i : Fin N, q ^ ({i} : Finset (Fin N)).card := by rw [sum_comm]; exact sum_congr rfl fun i _ => F2 {i}
+      _ = N * q := by simp
+  have F4 : ∑ W, ρ W * ((ℋ.filter (· ⊆ W)).card : ℝ) = ℋ.card * q ^ k := by
+    calc ∑ W, ρ W * ((ℋ.filter (· ⊆ W)).card : ℝ)
+        = ∑ W, ∑ S ∈ ℋ, if S ⊆ W then ρ W else 0 := sum_congr rfl fun W _ => by
+            rw [← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
+      _ = ∑ S ∈ ℋ, q ^ k := by rw [sum_comm]; exact sum_congr rfl fun S hS => by rw [F2 S, hcard S hS]
+      _ = ℋ.card * q ^ k := by rw [sum_const, nsmul_eq_mul]
+  have hW : ∃ W : Finset (Fin N), (n : ℝ) ≤ (W.card : ℝ) - ((ℋ.filter (· ⊆ W)).card : ℝ) := by
+    by_contra h
+    push Not at h
+    have hlt : ∑ W, ρ W * ((W.card : ℝ) - ((ℋ.filter (· ⊆ W)).card : ℝ)) < ∑ W, ρ W * (n : ℝ) := by
+      have hpos : ∃ W ∈ (univ : Finset (Finset (Fin N))), 0 < ρ W := by
+        by_contra h0; push Not at h0
+        have : ∑ W, ρ W ≤ 0 := sum_nonpos fun W _ => h0 W (mem_univ W)
+        linarith
+      obtain ⟨W₀, hW₀, hρ0⟩ := hpos
+      exact sum_lt_sum (fun W _ => mul_le_mul_of_nonneg_left (h W).le (hρnn W))
+        ⟨W₀, hW₀, mul_lt_mul_of_pos_left (h W₀) hρ0⟩
+    simp_rw [mul_sub] at hlt
+    rw [sum_sub_distrib, F3, F4, ← sum_mul, F1, one_mul] at hlt
     linarith
-  set F := ℋ.filter (· ⊆ R) with hFdef
-  have hFne : ∀ e ∈ F, e.Nonempty := by
-    intro e he
-    apply Finset.card_pos.mp
-    rw [hu e (Finset.mem_filter.mp he).1]
-    omega
-  obtain ⟨R', hR'R, hcard, hav⟩ := delete_hits F hFne R
-  obtain ⟨W, hWR', hWcard⟩ := Finset.exists_subset_card_eq (show n ≤ R'.card by omega)
-  refine ⟨W, hWcard, fun S hS hSW => ?_⟩
-  have hSR' : S ⊆ R' := hSW.trans hWR'
-  exact hav S (Finset.mem_filter.mpr ⟨hS, hSR'.trans hR'R⟩) hSR'
-
-end OMAStepE1029Deletion
-
-theorem OMA.solution : OMA.R_Erdos1029_erdos_1029_R1_H1_R2.H1 :=
-  fun N k n ℋ q hk hq0 hq1 hu hn => OMAStepE1029Deletion.main N k n ℋ q hk hq0 hq1 hu hn
+  obtain ⟨W, hnW⟩ := hW
+  let bad := ℋ.filter (· ⊆ W)
+  have hne : ∀ S ∈ ℋ, S.Nonempty := fun S hS => card_pos.mp (by rw [hcard S hS]; omega)
+  let D := bad.attach.image fun S => (hne S.1 (mem_filter.mp S.2).1).choose
+  have hDcard : D.card ≤ bad.card := card_image_le.trans (by rw [card_attach])
+  have hnat : n + bad.card ≤ W.card := by exact_mod_cast (show (n : ℝ) + (bad.card : ℝ) ≤ W.card by linarith)
+  have hW'card : n ≤ (W \ D).card := by have := le_card_sdiff D W; omega
+  obtain ⟨W'', hW''sub, hW''card⟩ := exists_subset_card_eq hW'card
+  refine ⟨W'', hW''card, fun S hS hsub => ?_⟩
+  have hSbad : S ∈ bad := mem_filter.mpr ⟨hS, hsub.trans (hW''sub.trans sdiff_subset)⟩
+  have hxD : (hne S hS).choose ∈ D := mem_image.mpr ⟨⟨S, hSbad⟩, mem_attach _ _, rfl⟩
+  exact (mem_sdiff.mp (hW''sub (hsub (hne S hS).choose_spec))).2 hxD

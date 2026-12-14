@@ -1,9 +1,8 @@
 import OMAStatements.S_oeis_a237666
-import Mathlib.Tactic
 
 open OMA.S_oeis_a237666 Finset
 
-namespace PartitionConjugation
+namespace Pc
 
 private def transpose {n : ℕ} (p : Code n) : Code n :=
   ⟨p.1, fun i => (p.2 i.rev).swap⟩
@@ -43,32 +42,32 @@ private lemma repeats_transpose {n : ℕ} (p : Code n) :
   constructor
   · intro h
     rintro ⟨i, hi, hz⟩
-    simpa [hz] using h i.rev (by rw [Fin.val_rev]; omega)
+    simpa [hz] using h i.rev (by simp; omega)
   · intro h i hi
     by_contra! hz
-    exact h ⟨i.rev, by rw [Fin.val_rev]; omega, by omega⟩
+    exact h ⟨i.rev, by simp; omega, by omega⟩
 
-end PartitionConjugation
+end Pc
 
-open PartitionConjugation
+open Pc
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a237666.main := by
   classical
   intro n _
-  have complement :
+  have :
       ((partitions n).filter fun p => ¬ hasConsecutive p).card =
       ((partitions n).filter repeats).card := by
     apply card_bij (fun p _ => transpose p)
-    · intro p hp
-      obtain ⟨hpart, hno⟩ := mem_filter.mp hp
-      exact mem_filter.mpr ⟨(by simpa [partitions, weight_transpose] using hpart), (repeats_transpose p).2 hno⟩
-    · intro p _ q _ heq
-      simpa only [twice] using congrArg transpose heq
-    · intro q hq
-      obtain ⟨hpart, hrep⟩ := mem_filter.mp hq
-      refine ⟨transpose q, mem_filter.mpr ⟨(by simpa [partitions, weight_transpose] using hpart), ?_⟩, twice q⟩
+    · intro p h
+      obtain ⟨h1, h2⟩ := mem_filter.mp h
+      exact mem_filter.mpr ⟨(by simpa [partitions, weight_transpose] using h1), (repeats_transpose p).2 h2⟩
+    · intro p _ q _ h
+      simpa only [twice] using congrArg transpose h
+    · intro q h
+      obtain ⟨h1, h2⟩ := mem_filter.mp h
+      refine ⟨transpose q, mem_filter.mpr ⟨(by simpa [partitions, weight_transpose] using h1), ?_⟩, twice q⟩
       apply (repeats_transpose (transpose q)).1
-      simpa only [twice] using hrep
-  have split := card_filter_add_card_filter_not (s := partitions n) hasConsecutive
+      simpa only [twice] using h2
+  have := card_filter_add_card_filter_not (s := partitions n) hasConsecutive
   unfold countWith
   omega

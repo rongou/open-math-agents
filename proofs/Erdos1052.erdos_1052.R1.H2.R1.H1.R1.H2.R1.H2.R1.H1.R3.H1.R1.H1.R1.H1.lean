@@ -7,7 +7,6 @@ Their coprimality forces two different ordinary suppliers of 3.
 This uses the factor splitting from the team's NovemberFiveIndex argument,
 together with the original balance and supplier uniqueness. -/
 
-namespace FiveIndexPair
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (exists_prime_mod3)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1 (setup hK5 mod_of_dvd_two_mod_four)
@@ -56,7 +55,7 @@ private theorem exclude {n q : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   have same := owner 3 (by decide) (by decide) (by decide) p pm r rm p3 r3
   exact (pr p pm).1.ne_one (Nat.eq_one_of_dvd_coprimes cop px (same ▸ ry))
 
-theorem main : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R3_H1_R1_H1_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R3_H1_R1_H1_R1.H1 := by
   refine ⟨0, ?_⟩
   intro n hn core _ ha _ _ _ _ _ sieve witness
   obtain ⟨q,hq,lo,hi,hd⟩ := witness
@@ -65,8 +64,3 @@ theorem main : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R3_H1_R1
     exact sieve q hq lo (by omega) h hd
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
   exact (exclude hn core ha (by omega : q=1871 ∨ q=2557) hd).elim
-
-end FiveIndexPair
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R3_H1_R1_H1_R1.H1 :=
-  FiveIndexPair.main

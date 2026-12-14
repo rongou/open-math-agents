@@ -1,20 +1,17 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R4_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1
-import Mathlib
+open scoped BigOperators Classical NNReal
 
 -- Port of proofs/Erdos142.erdos_142.variants.lower.R3.H2.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H1.lean by its author onto the identical hypothesis statement of this step.
 
 /- Published progression mathematics by OpenAI. Registry port and source extraction
 by Thomas Fredrickson with Codex. Registry reduction R3 by @mucoucah. -/
 
-section
+
+
+
+
 namespace OAI
-
-section
-
-open scoped BigOperators
-
 namespace Erdos3
-
 theorem expect_fin_cons {G M : Type*} [Fintype G] [AddCommMonoid M] [Module ℚ≥0 M]
     {n : ℕ} (F : (Fin (n + 1) → G) → M) :
     (𝔼 x, F x) = 𝔼 a : G, 𝔼 y : Fin n → G, F (Fin.cons a y) := by
@@ -28,15 +25,7 @@ theorem expect_fin_cons {G M : Type*} [Fintype G] [AddCommMonoid M] [Module ℚ�
       simpa using (Finset.expect_product' (Finset.univ : Finset G)
         (Finset.univ : Finset (Fin n → G)) (fun a y ↦ F (Fin.cons a y)))
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem centered_product_mean_expansion {I X : Type*} [DecidableEq I] [Fintype X]
     (S : Finset I) (hS : S.Nonempty) (F : I → X → ℝ) :
@@ -68,29 +57,19 @@ theorem centered_product_mean_abs_le {I X : Type*} [DecidableEq I] [Fintype X]
       exact hmean (S \ U) Finset.sdiff_subset
     _ = _ := by simp
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3
-
-open scoped BigOperators
 
 structure FiniteProbabilityWeights (Ω : Type*) [Fintype Ω] where
   weight : Ω → ℝ
   nonneg : ∀ x, 0 ≤ weight x
   total : ∑ x, weight x = 1
 
-namespace FiniteProbabilityWeights
 
+namespace FiniteProbabilityWeights
 variable {Ω : Type*} [Fintype Ω] (p : FiniteProbabilityWeights Ω)
 
 noncomputable def mean (f : Ω → ℝ) : ℝ := ∑ x, p.weight x * f x
@@ -117,23 +96,12 @@ theorem mean_square_le (f : Ω → ℝ) : (p.mean f) ^ 2 ≤ p.mean (fun x => f 
   have h := p.mean_mul_sq_le f (fun _ => 1)
   simpa only [mul_one, one_pow, p.mean_const] using h
 
-end FiniteProbabilityWeights
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3.FiniteProbabilityWeights
-
-open scoped BigOperators
 
 variable {J : Type*} [Fintype J] [DecidableEq J] {Ω : J → Type*} [∀ j, Fintype (Ω j)]
 
@@ -149,21 +117,11 @@ noncomputable def pi (p : ∀ j, FiniteProbabilityWeights (Ω j)) :
         _ = ∏ _j : J, (1 : ℝ) := Finset.prod_congr rfl (fun j _ => (p j).total)
         _ = 1 := by simp }
 
-end Erdos3.FiniteProbabilityWeights
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3.FiniteProbabilityWeights
-
-open scoped BigOperators
 
 noncomputable def uniform (Ω : Type*) [Fintype Ω] [Nonempty Ω] : FiniteProbabilityWeights Ω where
   weight _ := (Fintype.card Ω : ℝ)⁻¹
@@ -177,15 +135,7 @@ theorem uniform_mean {Ω : Type*} [Fintype Ω] [Nonempty Ω] (f : Ω → ℝ) :
   simp only [mean, uniform, ← Finset.mul_sum, Fintype.expect_eq_sum_div_card, div_eq_mul_inv]
   exact mul_comm _ _
 
-end Erdos3.FiniteProbabilityWeights
 
-end
-
-section
-
-namespace Erdos3.FiniteProbabilityWeights
-
-open scoped BigOperators
 
 theorem mean_pi_product {J : Type*} [Fintype J] [DecidableEq J]
     {Ω : J → Type*} [∀ j, Fintype (Ω j)] (p : ∀ j, FiniteProbabilityWeights (Ω j))
@@ -197,21 +147,11 @@ theorem mean_pi_product {J : Type*} [Fintype J] [DecidableEq J]
   simp_rw [← Finset.prod_mul_distrib]
   exact (Fintype.prod_sum (fun j (x : Ω j) => (p j).weight x * v j x)).symm
 
-end Erdos3.FiniteProbabilityWeights
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3.FiniteProbabilityWeights
-
-open scoped BigOperators
 
 noncomputable def ofPositiveWeights {X : Type*} [Fintype X] (w : X → ℝ)
     (hw : ∀ x, 0 ≤ w x) (hmass : 0 < ∑ x, w x) : FiniteProbabilityWeights X where
@@ -219,44 +159,26 @@ noncomputable def ofPositiveWeights {X : Type*} [Fintype X] (w : X → ℝ)
   nonneg x := div_nonneg (hw x) hmass.le
   total := by rw [← Finset.sum_div, div_self hmass.ne']
 
-end Erdos3.FiniteProbabilityWeights
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3
 
-open scoped BigOperators Classical
-
+end FiniteProbabilityWeights
 theorem expect_prod_split {X Y M : Type*} [Fintype X] [Fintype Y]
     [AddCommMonoid M] [Module ℚ≥0 M] (F : X × Y → M) :
     (𝔼 p, F p) = 𝔼 x, 𝔼 y, F (x,y) := by
   simpa using (Finset.expect_product' (Finset.univ : Finset X)
     (Finset.univ : Finset Y) (fun x y => F (x,y)))
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3.FiniteProbabilityWeights
 
-open scoped BigOperators Classical
-
+namespace FiniteProbabilityWeights
 noncomputable def reweightPositive {X : Type*} [Fintype X] (p : FiniteProbabilityWeights X)
     (w : X → ℝ) (hw : ∀ x, 0 ≤ w x) (hm : 0 < p.mean w) : FiniteProbabilityWeights X :=
   ofPositiveWeights (fun x => p.weight x * w x) (fun x => mul_nonneg (p.nonneg x) (hw x)) hm
@@ -270,23 +192,12 @@ theorem reweightPositive_mean {X : Type*} [Fintype X] (p : FiniteProbabilityWeig
     (p.reweightPositive w hw hm).mean f = p.mean (fun x => w x * f x) / p.mean w := by
   simp only [mean, reweightPositive_weight, div_mul_eq_mul_div, mul_assoc, Finset.sum_div]
 
-end Erdos3.FiniteProbabilityWeights
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3
 
-open scoped BigOperators
-
-namespace FiniteProbabilityWeights
 
 theorem mean_finset_expect {X Z : Type*} [Fintype Z] (p : FiniteProbabilityWeights Z)
     (A : Finset X) (f : Z → X → ℝ) :
@@ -295,35 +206,18 @@ theorem mean_finset_expect {X Z : Type*} [Fintype Z] (p : FiniteProbabilityWeigh
   simp_rw [Finset.mul_expect]
   exact (Finset.expect_sum_comm _ _ _).symm
 
+
+
+
+
+
+
 end FiniteProbabilityWeights
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-namespace OAI
-
-section
-
-namespace Erdos3.FixedDensity
-
-open scoped BigOperators
-
+namespace FixedDensity
 noncomputable def mean {α : Type*} [Fintype α] (f : α → ℝ) : ℝ :=
   𝔼 x, f x
 
-end Erdos3.FixedDensity
 
-end
-
-section
-
-namespace Erdos3.FixedDensity
-
-open scoped BigOperators
 
 theorem prod_mean
     {ι β : Type*} [Fintype ι] [DecidableEq ι]
@@ -336,22 +230,13 @@ theorem prod_mean
   rw [Finset.prod_div_distrib, Fintype.prod_sum]
   simp
 
-end Erdos3.FixedDensity
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3
 
-open scoped BigOperators
-
+end FixedDensity
 noncomputable def countingFeature (b t : ℝ) (sigma : Bool) (u : ℝ) : ℝ :=
   1 + (b + if sigma then t else -t) * (u - 1)
 
@@ -391,15 +276,7 @@ theorem countingKernel_quarter (u v : ℝ) :
   unfold countingKernel
   ring
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 noncomputable def countingFeatureProduct {I X : Type*} [Fintype I] [DecidableEq I]
     (b t : ℝ) (f : I → X → ℝ) (sigma : I → Bool) (x : X) : ℝ :=
@@ -457,15 +334,7 @@ theorem positiveKernelGram_nonneg {I X : Type*} [Fintype I] [DecidableEq I] [Fin
   rw [← countingFeatureProduct_square (Real.sq_sqrt (mul_nonneg hb (sub_nonneg.mpr hb1))) f]
   exact Finset.expect_nonneg (fun _ _ => sq_nonneg _)
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 noncomputable def countingBernoulli {b : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1) :
     FiniteProbabilityWeights Bool where
@@ -485,15 +354,7 @@ theorem countingBernoulli_product {I : Type*} [Fintype I] [DecidableEq I]
     (fun i sigma => if sigma then u i else 1)]
   simp only [countingBernoulli_mean]
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem countingKernelProductAverage_outer_sq_le {I X Y Z : Type*}
     [Fintype I] [DecidableEq I] [Fintype X] [Fintype Y] [Fintype Z]
@@ -553,21 +414,11 @@ theorem countingKernelProductAverage_outer_abs_le {I X Y Z : Type*}
   nlinarith [sq_abs (𝔼 z, countingKernelProductAverage b (f z) (g z)),
     abs_nonneg (𝔼 z, countingKernelProductAverage b (f z) (g z))]
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem prod_dependent_fin_cons {j : ℕ} {X : Fin (j + 1) → Type*} [∀ i, Fintype (X i)]
     {M : Type*} [CommMonoid M] (F : (∀ i, X i) → M) :
@@ -580,21 +431,11 @@ theorem prod_dependent_fin_cons {j : ℕ} {X : Fin (j + 1) → Type*} [∀ i, Fi
       simp
     _ = _ := by rw [Fintype.prod_prod_type, Finset.prod_comm]
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem expect_independent_product {G : Type*} [Fintype G] [Nonempty G]
     (q : ℕ) (f : G → ℝ) :
@@ -641,15 +482,7 @@ theorem pivot_even_moment {R : Type*} [CommRing R] [Fintype R]
     exact expect_common_shift_product q d (fun a => H (w - p * a) a)
   simp only [hpoint, Fintype.expect_const, hq.pow_abs]
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem twoSlopeMap_bijective {R : Type*} [CommRing R] (a b : R) (hab : IsUnit (b - a)) :
     Function.Bijective (fun z : R × R => (z.1 + a * z.2, z.1 + b * z.2)) := by
@@ -692,15 +525,7 @@ theorem expect_two_slopes {R : Type*} [CommRing R] [Fintype R]
     rfl
   simpa only [expect_prod_split] using h
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem FiniteProbabilityWeights.mean_pow_two_pow_le {X : Type*} [Fintype X]
     (p : FiniteProbabilityWeights X) (n : ℕ) (f : X → ℝ) (hf : ∀ x, 0 ≤ f x) :
@@ -765,15 +590,7 @@ theorem weighted_dyadic_holder {X : Type*} [Fintype X] [Nonempty X]
         mul_le_mul_of_nonneg_left hmoment (pow_nonneg hmean _)
       _ = _ := by ring
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem expect_single_slope {R : Type*} [Ring R] [Fintype R] (a : R) (f : R → ℝ) :
     (𝔼 x, 𝔼 d, f (x + a * d)) = 𝔼 x, f x := by
@@ -784,15 +601,7 @@ theorem expect_single_slope {R : Type*} [Ring R] [Fintype R] (a : R) (f : R → 
     rfl
   simp only [h, Fintype.expect_const]
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 noncomputable def pivotCellForm {R : Type*} [CommRing R] {l q : ℕ}
     (v : Fin l → R) (slope : R) (z : Fin l → Fin q → R) (x d : R) (beta : Fin l → Fin q) : R :=
@@ -843,15 +652,7 @@ theorem pivotRootFactor_le_exp {R : Type*} [CommRing R] {l q : ℕ} {p : ℝ}
       rw [Finset.prod_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
         Fintype.card_fin, Real.exp_nat_mul]
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem pivot_weighted_dyadic_step {R Z : Type*} [CommRing R] [Fintype R]
     [Fintype Z] [Nonempty Z] (n : ℕ) (p : R) (D : Z → R → ℝ) (H : Z → R → R → ℝ)
@@ -874,13 +675,6 @@ theorem pivot_weighted_dyadic_step {R Z : Type*} [CommRing R] [Fintype R]
   have hm (z : Z) := pivot_even_moment (2 ^ (n + 1)) heven p (H z)
   simpa only [D', H', expect_prod_split, hchange, hm] using h
 
-end Erdos3
-
-end
-
-section
-
-namespace Erdos3
 
 def PivotCompatible {I R : Type*} [CommRing R] {l : ℕ}
     (v : Fin l → R) (S : Finset I) (slopes : I → R) (a b : R) : Prop :=
@@ -915,15 +709,7 @@ theorem pivotCompatible_zero {I R : Type*} [CommRing R]
     PivotCompatible v S slopes a b :=
   ⟨hab, hends, hpairs, fun j => Fin.elim0 j⟩
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem pivotCellForm_cons {R : Type*} [CommRing R] {l q : ℕ}
     (v : Fin l → R) (pivot slope : R) (z : Fin l → Fin q → R) (t : Fin q → R)
@@ -990,15 +776,7 @@ theorem pivotStageCount_cons {I R : Type*} [CommRing R] [Fintype R] {l q : ℕ}
   intro x _
   rw [Finset.expect_comm]
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem pivotStageCount_step {I R : Type*} [DecidableEq I] [CommRing R] [Fintype R]
     {l : ℕ} (n : ℕ) (v : Fin l → R) (S : Finset I) (slopes : I → R) (mu : I → R → ℝ)
@@ -1031,15 +809,7 @@ theorem pivotStageCount_step {I R : Type*} [DecidableEq I] [CommRing R] [Fintype
   rw [hleft, hright] at h
   exact h
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem pivotGridFactor_zero {R : Type*} [CommRing R] {q : ℕ}
     (v : Fin 0 → R) (slope : R) (f : R → ℝ) (z : Fin 0 → Fin q → R) (x d : R) :
@@ -1078,19 +848,10 @@ theorem pivotStageCount_terminal {I R : Type*} [CommRing R] [Fintype R] {l q : �
     countingKernel parameter (f (u + ∑ j, (a - v j) * z j (beta j)))
       (g (w + ∑ j, (b - v j) * z j (beta j))))
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
-
-namespace Erdos3
 
 noncomputable def pivotIterationBound (q r m : ℕ) (p B : ℝ) : ℝ :=
   Real.exp ((r : ℝ) * p * m / q) * B ^ ((r + 2) * m)
@@ -1133,15 +894,7 @@ theorem pivotIterationBound_step {q : ℕ} (hq : 1 ≤ q) (r m : ℕ) (p : ℝ)
       mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hB hn) (Real.exp_nonneg _)
     _ = _ := by rw [pow_mul]
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem pivotStageCount_terminal_le {I R : Type*} [CommRing R] [Fintype R]
     {l q : ℕ} (v : Fin l → R) (slopes : I → R) (mu : I → R → ℝ)
@@ -1219,21 +972,11 @@ theorem pivotStageCount_iterate {I R : Type*} [DecidableEq I] [CommRing R] [Fint
       exact le_of_pow_le_pow_left₀ (by omega)
         (pivotIterationBound_nonneg _ _ _ _ hB0) hfinal
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3
-
-open scoped BigOperators NNReal
 
 def complexMaskComponent (b : Bool) (z : ℂ) : ℝ := if b then z.re else z.im
 
@@ -1271,21 +1014,11 @@ theorem complexPositiveMask_expansion (z : ℂ) :
     simp [Fintype.sum_prod_type, complexMaskCoefficient,
       complexPositiveMask, complexMaskSign, complexMaskComponent] <;> ring
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3
-
-open scoped BigOperators
 
 noncomputable def countingKernelAverage {X : Type*} [Fintype X]
     (b : ℝ) (w f g : X → ℝ) : ℝ := 𝔼 x, w x * countingKernel b (f x) (g x)
@@ -1329,19 +1062,10 @@ theorem exists_countingKernel_surplus {X : Type*} [Fintype X] {tau : ℝ} (htau 
     rw [countingKernelAverage_quarter]
     exact quarterKernel_deficit_surplus h00 h10 h01 (by linarith)
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
-
-namespace Erdos3
 
 open Filter Topology
 
@@ -1404,21 +1128,11 @@ theorem exists_counting_kernel_parameters (s : ℕ) {tau : ℝ} (htau : 0 < tau)
     exact (mul_le_mul (Real.exp_le_exp.mpr hexp) hpow
       (pow_nonneg (by linarith) _) (Real.exp_nonneg _)).trans_lt hsmall
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem norm_expect_product_sum_le {I J X : Type*}
     [Fintype I] [DecidableEq I] [Fintype J] [Fintype X]
@@ -1439,21 +1153,11 @@ theorem norm_expect_product_sum_le {I J X : Type*}
       simpa only [norm_mul, norm_prod, hc, Finset.prod_const_one, one_mul] using hA choice
     _ = _ := by simp
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem subset_counting_error_scale {m n : ℕ} (hmn : m < n) {delta : ℝ} (hdelta : 0 ≤ delta) :
     (18 : ℝ) ^ m * delta ≤ ((18 : ℝ) ^ n * delta) / 18 := by
@@ -1526,24 +1230,16 @@ theorem finite_products_near_one_of_kernel_bound {I X : Type*}
       (one_le_pow₀ (show (1 : ℝ) ≤ 18 by norm_num)) (le_of_lt hdelta)
   linarith
 
+
+
+
 end Erdos3
-
-end
-
-end OAI
-end
-
-section
-namespace OAI
-
 universe u
 
-section
+
+
 
 namespace Erdos3
-
-open scoped BigOperators
-
 def maskedNormalized {X : Type*} (mu phi : X → ℝ) (x : X) : ℝ :=
   1 + phi x * (mu x - 1)
 
@@ -1556,15 +1252,7 @@ theorem maskedNormalized_bounds {X : Type*} (mu phi : X → ℝ) {B : ℝ} (hB :
   dsimp [maskedNormalized]
   constructor <;> nlinarith [(hphi x).2]
 
-end Erdos3
 
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
 
 theorem consecutive_slopes_unit {N k : ℕ}
     (hunit : ∀ m : ℕ, 1 ≤ m → m < k → IsUnit (m : ZMod N))
@@ -1576,21 +1264,11 @@ theorem consecutive_slopes_unit {N k : ℕ}
   · simpa only [Nat.cast_sub (Nat.le_of_lt hgt)] using
       hunit (i.val - j.val) (by omega) (by omega)
 
-end Erdos3
 
-end
 
-end OAI
-end
 
-section
-namespace OAI
 
-section
 
-namespace Erdos3
-
-open scoped BigOperators
 
 def twoSlopeAddHom {R : Type*} [CommRing R] (a b : R) : (R × R) →+ (R × R) where
   toFun z := (z.1 + a * z.2, z.1 + b * z.2)
@@ -1660,18 +1338,14 @@ theorem exists_single_slope_character_bound {R : Type*} [CommRing R] [Fintype R]
     exact le_rfl
   simpa only [mul_one] using mul_le_mul_of_nonneg_left hrho (norm_nonneg _)
 
+
+
+
 end Erdos3
-
-end
-
 end OAI
-end
-
-section
 /-! OpenAI Progressions, revision 3344da59991e. Thomas Fredrickson with Codex specialized the finite pivot argument and the correlated patch conversion to this registry parent. -/
 namespace Erdos142Pivot
 open OAI.Erdos3 Real Set
-open scoped BigOperators NNReal
 
 def Grid {N : ℕ} [NeZero N] (s : ℕ) (p δ B : ℝ) (F : ZMod N → ℝ) : Prop :=
   |(𝔼 u, F u)-1| ≤ δ ∧ ∀ l ≤ s, ∀ q : ℕ, 1 ≤ q → (q:ℝ) ≤ B*p →
@@ -1919,7 +1593,6 @@ theorem count : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R4_H1_R1_H1_
   simp only [hprod] at h
   simpa only [slopes,expect_prod_split,Complex.ofReal_sub,Complex.ofReal_one] using h
 
-end Erdos142Pivot
-end
 
+end Erdos142Pivot
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R4_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1.H1 := Erdos142Pivot.count

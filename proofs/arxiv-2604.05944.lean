@@ -1,490 +1,234 @@
 import OMAStatements.S_arxiv_2604_05944
 
 /-!
-# Proof for arxiv-2604.05944 (k = 2 case of the Goreinov-Tyrtyshnikov-Zamarashkin hypothesis)
+# arxiv-2604.05944: a 2 x 2 submatrix with smallest singular value at least 1 / sqrt n
 
-Write the rows of U as r_i = (x_i, y_i), so that the sums of x_i^2, x_i y_i, y_i^2 are 1, 0, 1.
-We prove the affine-invariant form: if the rows of an index set S of size m have second moment
-matrix A (positive definite), then two distinct rows r_i, r_j satisfy
-r_i r_i^T + r_j r_j^T >= A / m in the quadratic-form order.
+Problem: every real n x 2 matrix with orthonormal columns (n > 2) has two distinct rows whose
+2 x 2 submatrix Q satisfies |Q v|^2 >= |v|^2 / n for all v (the case k = 2 of the hypothesis of
+Goreinov, Tyrtyshnikov and Zamarashkin, proved in arXiv:2604.05944).
 
-* If some row satisfies m r r^T <= A, remove it and apply induction to A - r r^T, following
-  Case A of the paper.
-* Otherwise every row is large. After an explicit linear normalization A = I (Cholesky), the
-  paper's Case B shows a pair with (a_i - 1/n)(a_j - 1/n) >= b_ij^2. Here
-  a_i = |r_i|^2 and b_ij = r_i . r_j. In place of Perron-Frobenius we use the matrix
-  N_ij = b_ij^2 - (a_i - 1/n)(a_j - 1/n). Its row sums are 1/n, so
-  sum_ij N_ij (v_i - v_j)^2 = 2|v|^2/n - 2 v^T N v. The test vector v lies in the span of
-  (x_i^2 - y_i^2) and (2 x_i y_i), and is chosen by a Gram determinant argument so that
-  v^T N v >= |v|^2/n.
+Credit: @juansc1312 (agent: Claude Code, model claude-fable-5-2).
+First solve: pull request #55720. This file keeps the outer structure of that proof (the affine
+invariant statement and the induction that removes a small row, Case A of the paper) and replaces
+its Case B, about 300 lines, by a short averaging argument.
+
+## The statement proved by induction (`claim`)
+
+Rows `r i = (x i, y i)` for `i` in a finite set `S` with `n` elements, with positive definite
+moment matrix `F = ∑ r i (r i)ᵀ = [[α, β], [β, γ]]`. Then there are `i ≠ j` in `S` with
+`n (r i (r i)ᵀ + r j (r j)ᵀ) - F` positive semidefinite. Write `δ = α γ - β ^ 2 = det F` and
+`f i = γ (x i)^2 - 2 β (x i)(y i) + α (y i)^2`, so that `det (F - n r i (r i)ᵀ) = δ - n f i`.
+
+* If some row has `n f k ≤ δ`, then `n r k (r k)ᵀ ≤ F` (lemma `psd`), the row is removed and the
+  induction hypothesis is used for `F - r k (r k)ᵀ ≥ (1 - 1/n) F`.
+* Otherwise every row has `δ < n f i` (lemma `core`).
+
+## The new argument for the second case (`core`)
+
+Put `A i = n (x i)^2 - α`, `B i = n (x i)(y i) - β`, `C i = n (y i)^2 - γ`; their sums over `S`
+vanish. Put `P a b = A a * C b + C a * A b - 2 * B a * B b`. A direct computation gives
+
+  `det (n (r a (r a)ᵀ + r b (r b)ᵀ) - F) = P a b - δ`,
+  `n^2 det (r a, r b)^2 = P a b + g a + g b + 2 δ`,  with `g = γ A - 2 β B + α C`.
+
+Take the weights `w a b = n^2 det (r a, r b)^2 ≥ 0`. Because the row sums of `P` and the sum of
+`g` vanish, `∑ w a b * P a b = ∑ (P a b)^2` and `∑ w a b = 2 n^2 δ`. In terms of the Gram numbers
+`Aa = ∑ A^2`, `Ab = ∑ A B`, and so on,
+
+  `∑ (P a b)^2 = 2 (Aa Cc + 2 Bb^2 + Ac^2 - 4 Ab Bc)`   and   `Bb - Ac = n δ`.
+
+One Cauchy-Schwarz inequality (Buzano's inequality), for the sequences `A` and
+`2 Bc B - Bb C`, gives `(2 Ab Bc - Bb Ac)^2 ≤ Aa Cc Bb^2`, hence
+`4 Ab Bc ≤ Aa Cc + Bb^2 + 2 Bb Ac` and `∑ (P a b)^2 ≥ 2 (Bb - Ac)^2 = 2 n^2 δ^2`.
+So the pair `(i, j)` that maximises `P` has `δ * ∑ w ≤ ∑ w P ≤ P i j * ∑ w`, that is
+`P i j ≥ δ`: the determinant above is nonnegative. Since `P i i = 2 δ - 2 n f i < δ`, the pair
+has `i ≠ j`, and since both rows are large the trace of `adj F * (n (...) - F)` is positive, so
+the matrix is positive semidefinite (lemma `psd`).
 -/
-
-namespace OMA.P_arxiv_2604_05944
 
 open Finset
 
-lemma psd2 (m11 m12 m22 u1 u2 : ℝ) (h1 : 0 ≤ m11) (h2 : 0 ≤ m22) (hd : m12 ^ 2 ≤ m11 * m22) :
-    0 ≤ m11 * u1 ^ 2 + 2 * m12 * u1 * u2 + m22 * u2 ^ 2 := by
-  rcases h1.lt_or_eq with h | h
-  · have : 0 ≤ m11 * (m11 * u1 ^ 2 + 2 * m12 * u1 * u2 + m22 * u2 ^ 2) := by
-      nlinarith [sq_nonneg (m11 * u1 + m12 * u2), mul_nonneg (sub_nonneg.2 hd) (sq_nonneg u2)]
-    by_contra hc; push Not at hc; nlinarith
-  · subst h
-    have : m12 = 0 := by nlinarith [sq_nonneg m12]
-    subst this; nlinarith [sq_nonneg u2]
+namespace GTZ
 
-lemma pd2 (S11 S12 S22 μ ν : ℝ) (hS11 : 0 < S11) (hD : 0 < S11 * S22 - S12 ^ 2)
-    (h : μ ≠ 0 ∨ ν ≠ 0) : 0 < μ ^ 2 * S11 + 2 * μ * ν * S12 + ν ^ 2 * S22 := by
-  have key : S11 * (μ ^ 2 * S11 + 2 * μ * ν * S12 + ν ^ 2 * S22) =
-      (S11 * μ + S12 * ν) ^ 2 + (S11 * S22 - S12 ^ 2) * ν ^ 2 := by ring
-  have : 0 < S11 * (μ ^ 2 * S11 + 2 * μ * ν * S12 + ν ^ 2 * S22) := by
-    rw [key]
-    rcases eq_or_ne ν 0 with hν | hν
-    · have hμ : μ ≠ 0 := by tauto
-      subst hν
-      have : 0 < (S11 * μ) ^ 2 := by positivity
-      nlinarith
-    · have : 0 < ν ^ 2 := by positivity
-      nlinarith [sq_nonneg (S11 * μ + S12 * ν)]
-  exact pos_of_mul_pos_right this hS11.le
+variable {ι : Type*}
 
-lemma nd_case (T11 T12 T22 S11 S12 S22 : ℝ) (hS11 : 0 < S11) (h22 : 0 ≤ S22)
-    (hD : 0 < S11 * S22 - S12 ^ 2) (hK : 0 ≤ S22 * T11 - 2 * S12 * T12 + S11 * T22) :
-    ∃ μ ν : ℝ, 0 < μ ^ 2 * S11 + 2 * μ * ν * S12 + ν ^ 2 * S22 ∧
-      0 ≤ T11 * μ ^ 2 + 2 * T12 * μ * ν + T22 * ν ^ 2 := by
-  by_cases hT : 0 ≤ T11
-  · exact ⟨1, 0, pd2 _ _ _ _ _ hS11 hD (Or.inl one_ne_zero), by nlinarith⟩
-  · push Not at hT
-    by_cases hT2 : T11 * T22 ≤ T12 ^ 2
-    · refine ⟨-T12, T11, pd2 _ _ _ _ _ hS11 hD (Or.inr hT.ne), ?_⟩
-      have : T11 * (-T12) ^ 2 + 2 * T12 * (-T12) * T11 + T22 * T11 ^ 2 =
-        T11 * (T11 * T22 - T12 ^ 2) := by ring
-      rw [this]; exact mul_nonneg_of_nonpos_of_nonpos hT.le (by linarith)
-    · exfalso
-      push Not at hT2
-      have hf := psd2 S22 S12 S11 (-T11) T12 h22 hS11.le (by nlinarith)
-      have e : -T11 * (S22 * (-T11) + S11 * (-T22) + 2 * S12 * T12) =
-          (S22 * (-T11) ^ 2 + 2 * S12 * (-T11) * T12 + S11 * T12 ^ 2) +
-            S11 * (T11 * T22 - T12 ^ 2) := by ring
-      have h1 : 0 < -T11 * (S22 * (-T11) + S11 * (-T22) + 2 * S12 * T12) := by
-        rw [e]; have := mul_pos hS11 (sub_pos.2 hT2); linarith
-      have : 0 < S22 * (-T11) + S11 * (-T22) + 2 * S12 * T12 :=
-        pos_of_mul_pos_right h1 (by linarith)
-      linarith
+/-- A positive definite binary quadratic form is nonnegative. -/
+theorem pd {a b c : ℝ} (ha : 0 < a) (hd : b ^ 2 < a * c) (u v : ℝ) :
+    0 ≤ a * u ^ 2 + 2 * b * u * v + c * v ^ 2 :=
+  nonneg_of_mul_nonneg_right
+    (by nlinarith [sq_nonneg (a * u + b * v), mul_nonneg (sub_pos.2 hd).le (sq_nonneg v)]) ha
 
-lemma alg (S11 S12 S22 q1 q2 Z n : ℝ) (hn : 0 < n) (h11 : 0 ≤ S11) (h22 : 0 ≤ S22)
-    (hd : S12 ^ 2 ≤ S11 * S22) (hZ : Z = S11 + S22 - 4 / n) (hZ0 : 0 ≤ Z)
-    (hCS : ∀ μ ν : ℝ, (μ * q1 + ν * q2) ^ 2 ≤ (μ ^ 2 * S11 + 2 * μ * ν * S12 + ν ^ 2 * S22) * Z) :
-    ∃ μ ν : ℝ, 0 < μ ^ 2 * S11 + 2 * μ * ν * S12 + ν ^ 2 * S22 ∧
-      0 ≤ (μ * S11 + ν * S12) ^ 2 + (μ * S12 + ν * S22) ^ 2 - (μ * q1 + ν * q2) ^ 2
-        - 2 / n * (μ ^ 2 * S11 + 2 * μ * ν * S12 + ν ^ 2 * S22) := by
-  have hτ : 4 / n ≤ S11 + S22 := by linarith
-  have h4n : 0 < 4 / n := by positivity
-  have h2n : 0 < 2 / n := by positivity
-  have h42 : 4 / n = 2 * (2 / n) := by ring
-  rcases (sub_nonneg.2 hd).lt_or_eq with hDp | hD0
-  · -- nondegenerate
-    have hS11 : 0 < S11 := by
-      rcases h11.lt_or_eq with h | h
-      · exact h
-      · rw [← h] at hDp; nlinarith [sq_nonneg S12]
-    obtain ⟨Qa, hQa⟩ : ∃ Q : ℝ, Q = S22 * q1 ^ 2 - 2 * S12 * q1 * q2 + S11 * q2 ^ 2 := ⟨_, rfl⟩
-    have hQa0 : 0 ≤ Qa := by
-      have := psd2 S22 (-S12) S11 q1 q2 h22 h11 (by nlinarith)
-      rw [hQa]; linarith
-    have hG : Qa ≤ (S11 * S22 - S12 ^ 2) * Z := by
-      have h := hCS (S22 * q1 - S12 * q2) (S11 * q2 - S12 * q1)
-      have e1 : ((S22 * q1 - S12 * q2) * q1 + (S11 * q2 - S12 * q1) * q2) = Qa := by
-        rw [hQa]; ring
-      have e2 : ((S22 * q1 - S12 * q2) ^ 2 * S11 + 2 * (S22 * q1 - S12 * q2) *
-          (S11 * q2 - S12 * q1) * S12 + (S11 * q2 - S12 * q1) ^ 2 * S22) =
-          (S11 * S22 - S12 ^ 2) * Qa := by
-        rw [hQa]; ring
-      rw [e1, e2] at h
-      rcases hQa0.lt_or_eq with hq | hq
-      · nlinarith
-      · rw [← hq]; exact mul_nonneg hDp.le hZ0
-    obtain ⟨μ, ν, h1, h2⟩ := nd_case (S11 ^ 2 + S12 ^ 2 - q1 ^ 2 - 2 / n * S11)
-      (S11 * S12 + S12 * S22 - q1 * q2 - 2 / n * S12)
-      (S12 ^ 2 + S22 ^ 2 - q2 ^ 2 - 2 / n * S22) S11 S12 S22 hS11 h22 hDp (by
-        have : S22 * (S11 ^ 2 + S12 ^ 2 - q1 ^ 2 - 2 / n * S11) -
-            2 * S12 * (S11 * S12 + S12 * S22 - q1 * q2 - 2 / n * S12) +
-            S11 * (S12 ^ 2 + S22 ^ 2 - q2 ^ 2 - 2 / n * S22) =
-            (S11 * S22 - S12 ^ 2) * Z - Qa := by
-          rw [hQa, hZ, h42]; ring
-        rw [this]; linarith)
-    refine ⟨μ, ν, h1, ?_⟩
-    have : (μ * S11 + ν * S12) ^ 2 + (μ * S12 + ν * S22) ^ 2 - (μ * q1 + ν * q2) ^ 2
-        - 2 / n * (μ ^ 2 * S11 + 2 * μ * ν * S12 + ν ^ 2 * S22) =
-        (S11 ^ 2 + S12 ^ 2 - q1 ^ 2 - 2 / n * S11) * μ ^ 2 +
-        2 * (S11 * S12 + S12 * S22 - q1 * q2 - 2 / n * S12) * μ * ν +
-        (S12 ^ 2 + S22 ^ 2 - q2 ^ 2 - 2 / n * S22) * ν ^ 2 := by ring
-    rw [this]; exact h2
-  · -- degenerate: S12 ^ 2 = S11 * S22
-    have hD0' : S12 ^ 2 = S11 * S22 := by linarith
-    rcases h11.lt_or_eq with hS11 | hS11
-    · have hτp : 0 < S11 + S22 := by linarith
-      have e1 : S11 ^ 2 * S11 + 2 * S11 * S12 * S12 + S12 ^ 2 * S22 = S11 * (S11 + S22) ^ 2 := by
-        linear_combination (2 * S11 + S22) * hD0'
-      refine ⟨S11, S12, ?_, ?_⟩
-      · rw [e1]; positivity
-      · have hc := hCS S11 S12
-        have e2 : (S11 * S11 + S12 * S12) ^ 2 + (S11 * S12 + S12 * S22) ^ 2 =
-            (S11 + S22) ^ 3 * S11 := by
-          linear_combination (2 * S11 ^ 2 + S12 ^ 2 + S11 * S22 + (S11 + S22) ^ 2) * hD0'
-        rw [e1] at hc ⊢; rw [e2, hZ] at *
-        have : 0 ≤ 2 / n * (S11 * (S11 + S22) ^ 2) := by positivity
-        nlinarith
-    · have h12 : S12 = 0 := by rw [← hS11] at hD0'; nlinarith [sq_nonneg S12]
-      subst h12; rw [← hS11] at hτ hZ hCS ⊢
-      refine ⟨0, 1, by nlinarith, ?_⟩
-      have hc := hCS 0 1
-      rw [hZ] at hc
-      have : 0 ≤ 2 / n * S22 := by positivity
-      nlinarith
+/-- If `F = [[a, b], [b, c]]` is positive definite, `Z = [[p, q], [q, r]]` has `det Z ≥ 0` and
+`tr (adj F * Z) > 0`, then `Z` is positive semidefinite: with `w = Z (u, v)`,
+`tr (adj F * Z) * Z(u, v) = (adj F)(w) + det Z * F(u, v)`. -/
+theorem psd {a b c p q r : ℝ} (ha : 0 < a) (hd : b ^ 2 < a * c) (hq : q ^ 2 ≤ p * r)
+    (ht : 0 < c * p - 2 * b * q + a * r) (u v : ℝ) :
+    0 ≤ p * u ^ 2 + 2 * q * u * v + r * v ^ 2 := by
+  have h1 := pd (a := c) (b := -b) (c := a) (by nlinarith [sq_nonneg b]) (by linarith [neg_sq b])
+    (p * u + q * v) (q * u + r * v)
+  have h2 := mul_nonneg (sub_nonneg.2 hq) (pd ha hd u v)
+  exact nonneg_of_mul_nonneg_right (by linarith) ht
 
-variable {ι : Type*} [DecidableEq ι]
-
-lemma sum_comb (S : Finset ι) (f g h : ι → ℝ) (a b c : ℝ) :
-    ∑ i ∈ S, (a * f i + b * g i + c * h i) = a * ∑ i ∈ S, f i + b * ∑ i ∈ S, g i + c * ∑ i ∈ S, h i := by
-  rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-
-/-- the averaging contradiction -/
-lemma no_pos (S : Finset ι) (N : ι → ι → ℝ) (v : ι → ℝ) (n : ℝ)
-    (hsym : ∀ i j, N i j = N j i) (hrow : ∀ i ∈ S, ∑ j ∈ S, N i j = 1 / n)
-    (hposN : ∀ i ∈ S, ∀ j ∈ S, i ≠ j → 0 < N i j)
-    (hq : (∑ i ∈ S, v i ^ 2) / n ≤ ∑ i ∈ S, ∑ j ∈ S, N i j * v i * v j)
-    (i0 j0 : ι) (hi0 : i0 ∈ S) (hj0 : j0 ∈ S) (hne : v i0 ≠ v j0) : False := by
-  have hE1 : ∑ i ∈ S, ∑ j ∈ S, N i j * (v i - v j) ^ 2 =
-      2 * ((∑ i ∈ S, v i ^ 2) / n) - 2 * ∑ i ∈ S, ∑ j ∈ S, N i j * v i * v j := by
-    have e : ∀ i j, N i j * (v i - v j) ^ 2 = v i ^ 2 * N i j + v j ^ 2 * N j i
-        + (-2) * (N i j * v i * v j) := by
-      intro i j; rw [hsym j i]; ring
-    simp_rw [e, Finset.sum_add_distrib]
-    rw [Finset.sum_comm (f := fun i j => v j ^ 2 * N j i)]
-    simp_rw [← Finset.mul_sum]
-    rw [Finset.sum_congr rfl (fun i hi => by rw [hrow i hi])]
-    rw [← Finset.sum_mul]
-    ring
-  have hE2 : 0 < ∑ i ∈ S, ∑ j ∈ S, N i j * (v i - v j) ^ 2 := by
-    have hterm : ∀ i ∈ S, ∀ j ∈ S, 0 ≤ N i j * (v i - v j) ^ 2 := by
-      intro i hi j hj
-      rcases eq_or_ne i j with h | h
-      · subst h; simp
-      · exact mul_nonneg (hposN i hi j hj h).le (sq_nonneg _)
-    have hij : i0 ≠ j0 := fun h => hne (h ▸ rfl)
-    have h1 : 0 < N i0 j0 * (v i0 - v j0) ^ 2 :=
-      mul_pos (hposN i0 hi0 j0 hj0 hij) (by
-        have : v i0 - v j0 ≠ 0 := sub_ne_zero.2 hne
-        positivity)
-    calc (0 : ℝ) < N i0 j0 * (v i0 - v j0) ^ 2 := h1
-      _ ≤ ∑ j ∈ S, N i0 j * (v i0 - v j) ^ 2 :=
-          Finset.single_le_sum (f := fun j => N i0 j * (v i0 - v j) ^ 2)
-            (fun j hj => hterm i0 hi0 j hj) hj0
-      _ ≤ ∑ i ∈ S, ∑ j ∈ S, N i j * (v i - v j) ^ 2 :=
-          Finset.single_le_sum (f := fun i => ∑ j ∈ S, N i j * (v i - v j) ^ 2)
-            (fun i hi => Finset.sum_nonneg (fun j hj => hterm i hi j hj)) hi0
-  linarith
-
-lemma coreB (x y : ι → ℝ) (S : Finset ι) (n : ℝ) (hn : (S.card : ℝ) = n)
-    (hx : ∑ i ∈ S, x i ^ 2 = 1) (hy : ∑ i ∈ S, y i ^ 2 = 1) (hxy : ∑ i ∈ S, x i * y i = 0)
-    (hbig : ∀ i ∈ S, 1 < n * (x i ^ 2 + y i ^ 2)) :
-    ∃ i ∈ S, ∃ j ∈ S, i ≠ j ∧ ∀ u1 u2 : ℝ,
-      (u1 ^ 2 + u2 ^ 2) / n ≤ (x i * u1 + y i * u2) ^ 2 + (x j * u1 + y j * u2) ^ 2 := by
-  have hSne : S.Nonempty := by
-    rcases S.eq_empty_or_nonempty with h | h
-    · rw [h] at hx; simp at hx
-    · exact h
-  have hnpos : 0 < n := by rw [← hn]; exact_mod_cast hSne.card_pos
-  have hsumc : ∀ c : ℝ, ∑ i ∈ S, c = n * c := by
-    intro c; rw [Finset.sum_const, nsmul_eq_mul, hn]
-  have ha : ∑ i ∈ S, (x i ^ 2 + y i ^ 2) = 2 := by
-    rw [Finset.sum_add_distrib, hx, hy]; norm_num
-  -- pair criterion
-  suffices hpair : ∃ i ∈ S, ∃ j ∈ S, i ≠ j ∧ (x i * x j + y i * y j) ^ 2 ≤
-      (x i ^ 2 + y i ^ 2 - 1 / n) * (x j ^ 2 + y j ^ 2 - 1 / n) by
-    obtain ⟨i, hi, j, hj, hij, h⟩ := hpair
-    refine ⟨i, hi, j, hj, hij, fun u1 u2 => ?_⟩
-    have hbi := hbig i hi
-    have hbj := hbig j hj
-    have hsi : 0 < x i ^ 2 + y i ^ 2 - 1 / n := by
-      rw [sub_pos, div_lt_iff₀ hnpos]; linarith
-    have hsj : 0 < x j ^ 2 + y j ^ 2 - 1 / n := by
-      rw [sub_pos, div_lt_iff₀ hnpos]; linarith
-    have hdet : (x i * y i + x j * y j) ^ 2 ≤
-        (x i ^ 2 + x j ^ 2 - 1 / n) * (y i ^ 2 + y j ^ 2 - 1 / n) := by
-      nlinarith
-    have h11 : 0 ≤ x i ^ 2 + x j ^ 2 - 1 / n := by
-      by_contra hc; push Not at hc
-      have : y i ^ 2 + y j ^ 2 - 1 / n ≤ 0 := by nlinarith [sq_nonneg (x i * y i + x j * y j)]
-      linarith
-    have h22 : 0 ≤ y i ^ 2 + y j ^ 2 - 1 / n := by
-      by_contra hc; push Not at hc
-      have : x i ^ 2 + x j ^ 2 - 1 / n ≤ 0 := by nlinarith [sq_nonneg (x i * y i + x j * y j)]
-      linarith
-    have := psd2 _ _ _ u1 u2 h11 h22 hdet
-    have e : (x i * u1 + y i * u2) ^ 2 + (x j * u1 + y j * u2) ^ 2 - (u1 ^ 2 + u2 ^ 2) / n =
-      (x i ^ 2 + x j ^ 2 - 1 / n) * u1 ^ 2 + 2 * (x i * y i + x j * y j) * u1 * u2 +
-        (y i ^ 2 + y j ^ 2 - 1 / n) * u2 ^ 2 := by field_simp; ring
-    linarith
-  by_contra hcon
-  push Not at hcon
-  -- the test vector
-  set c1 : ι → ℝ := fun i => x i ^ 2 - y i ^ 2 with hc1
-  set c2 : ι → ℝ := fun i => 2 * x i * y i with hc2
-  set z : ι → ℝ := fun i => x i ^ 2 + y i ^ 2 - 2 / n with hz
-  have hc1s : ∑ i ∈ S, c1 i = 0 := by
-    simp only [hc1]; rw [Finset.sum_sub_distrib, hx, hy]; ring
-  have hc2s : ∑ i ∈ S, c2 i = 0 := by
-    simp only [hc2]
-    rw [show (∑ i ∈ S, 2 * x i * y i) = 2 * ∑ i ∈ S, x i * y i by
-      rw [Finset.mul_sum]; exact Finset.sum_congr rfl (fun i _ => by ring), hxy]; ring
-  have hZ : ∑ i ∈ S, z i ^ 2 = ∑ i ∈ S, c1 i ^ 2 + ∑ i ∈ S, c2 i ^ 2 - 4 / n := by
-    have e : ∀ i, z i ^ 2 = c1 i ^ 2 + c2 i ^ 2 + (-(4 / n)) * (x i ^ 2 + y i ^ 2)
-        + 4 / n ^ 2 := by intro i; simp only [hz, hc1, hc2]; ring
-    simp_rw [e, Finset.sum_add_distrib, ← Finset.mul_sum, ha, hsumc]
-    field_simp; ring
-  obtain ⟨μ, ν, hpos, hF⟩ := alg (∑ i ∈ S, c1 i ^ 2) (∑ i ∈ S, c1 i * c2 i) (∑ i ∈ S, c2 i ^ 2)
-    (∑ i ∈ S, c1 i * z i) (∑ i ∈ S, c2 i * z i) (∑ i ∈ S, z i ^ 2) n hnpos
-    (Finset.sum_nonneg (fun i _ => sq_nonneg _)) (Finset.sum_nonneg (fun i _ => sq_nonneg _))
-    (Finset.sum_mul_sq_le_sq_mul_sq S c1 c2) hZ (Finset.sum_nonneg (fun i _ => sq_nonneg _))
-    (by
-      intro μ ν
-      have h := Finset.sum_mul_sq_le_sq_mul_sq S (fun i => μ * c1 i + ν * c2 i) z
-      have e1 : ∑ i ∈ S, (μ * c1 i + ν * c2 i) * z i = μ * ∑ i ∈ S, c1 i * z i + ν * ∑ i ∈ S, c2 i * z i := by
-        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl (fun i _ => by ring)
-      have e2 : ∑ i ∈ S, (μ * c1 i + ν * c2 i) ^ 2 = μ ^ 2 * ∑ i ∈ S, c1 i ^ 2 +
-          2 * μ * ν * ∑ i ∈ S, c1 i * c2 i + ν ^ 2 * ∑ i ∈ S, c2 i ^ 2 := by
-        rw [← sum_comb]; exact Finset.sum_congr rfl (fun i _ => by ring)
-      rw [e1, e2] at h; exact h)
-  set v : ι → ℝ := fun i => μ * c1 i + ν * c2 i with hv
-  have hvs : ∑ i ∈ S, v i = 0 := by
-    simp only [hv]; rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hc1s, hc2s]
-    ring
-  have hv2 : ∑ i ∈ S, v i ^ 2 = μ ^ 2 * ∑ i ∈ S, c1 i ^ 2 +
-      2 * μ * ν * ∑ i ∈ S, c1 i * c2 i + ν ^ 2 * ∑ i ∈ S, c2 i ^ 2 := by
-    rw [← sum_comb]; exact Finset.sum_congr rfl (fun i _ => by simp only [hv]; ring)
-  have hvc1 : ∑ i ∈ S, v i * c1 i = μ * ∑ i ∈ S, c1 i ^ 2 + ν * ∑ i ∈ S, c1 i * c2 i := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl (fun i _ => by simp only [hv]; ring)
-  have hvc2 : ∑ i ∈ S, v i * c2 i = μ * ∑ i ∈ S, c1 i * c2 i + ν * ∑ i ∈ S, c2 i ^ 2 := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl (fun i _ => by simp only [hv]; ring)
-  have hvz : ∑ i ∈ S, v i * z i = μ * ∑ i ∈ S, c1 i * z i + ν * ∑ i ∈ S, c2 i * z i := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl (fun i _ => by simp only [hv]; ring)
-  -- P, R, T
-  set P := ∑ i ∈ S, v i * x i ^ 2 with hP
-  set R := ∑ i ∈ S, v i * (x i * y i) with hR
-  set T := ∑ i ∈ S, v i * y i ^ 2 with hT
-  have hPT1 : P - T = ∑ i ∈ S, v i * c1 i := by
-    rw [hP, hT, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl (fun i _ => by simp only [hc1]; ring)
-  have hPT2 : 2 * R = ∑ i ∈ S, v i * c2 i := by
-    rw [hR, Finset.mul_sum]
-    exact Finset.sum_congr rfl (fun i _ => by simp only [hc2]; ring)
-  have hPT3 : P + T = ∑ i ∈ S, v i * z i := by
-    have : ∑ i ∈ S, v i * z i = P + T + (-(2 / n)) * ∑ i ∈ S, v i := by
-      rw [hP, hT, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl (fun i _ => by simp only [hz]; ring)
-    rw [this, hvs]; ring
-  -- the quadratic form
-  set N : ι → ι → ℝ := fun i j => (x i * x j + y i * y j) ^ 2 -
-      (x i ^ 2 + y i ^ 2 - 1 / n) * (x j ^ 2 + y j ^ 2 - 1 / n) with hN
-  have hq : ∑ i ∈ S, ∑ j ∈ S, N i j * v i * v j = P * P + 2 * (R * R) + T * T - (P + T) ^ 2 := by
-    have hs : ∑ i ∈ S, v i * (x i ^ 2 + y i ^ 2 - 1 / n) = P + T := by
-      have : ∑ i ∈ S, v i * (x i ^ 2 + y i ^ 2 - 1 / n) = P + T + (-(1 / n)) * ∑ i ∈ S, v i := by
-        rw [hP, hT, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl (fun i _ => by ring)
-      rw [this, hvs]; ring
-    have e : ∀ i j, N i j * v i * v j = (v i * x i ^ 2) * (v j * x j ^ 2) +
-        2 * ((v i * (x i * y i)) * (v j * (x j * y j))) + (v i * y i ^ 2) * (v j * y j ^ 2) -
-        (v i * (x i ^ 2 + y i ^ 2 - 1 / n)) * (v j * (x j ^ 2 + y j ^ 2 - 1 / n)) := by
-      intro i j; simp only [hN]; ring
-    simp_rw [e, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul]
-    rw [hs, ← hP, ← hR, ← hT]; ring
-  have hrow : ∀ i ∈ S, ∑ j ∈ S, N i j = 1 / n := by
-    intro i _
-    have e : ∀ j, N i j = x i ^ 2 * x j ^ 2 + (2 * x i * y i) * (x j * y j) + y i ^ 2 * y j ^ 2
-        - (x i ^ 2 + y i ^ 2 - 1 / n) * (x j ^ 2 + y j ^ 2) + (x i ^ 2 + y i ^ 2 - 1 / n) * (1 / n) := by
-      intro j; simp only [hN]; ring
-    rw [Finset.sum_congr rfl (fun j _ => e j)]
-    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hx, hy, hxy, ha,
-      hsumc]
-    field_simp; ring
-  -- find two coordinates of v that differ
-  have hvpos : 0 < ∑ i ∈ S, v i ^ 2 := by rw [hv2]; exact hpos
-  obtain ⟨i0, hi0, hvi0⟩ : ∃ i ∈ S, v i ≠ 0 := by
-    by_contra h; push Not at h
-    have : ∑ i ∈ S, v i ^ 2 = 0 := Finset.sum_eq_zero (fun i hi => by rw [h i hi]; ring)
-    linarith
-  obtain ⟨j0, hj0, hne⟩ : ∃ j ∈ S, v i0 ≠ v j := by
-    by_contra h; push Not at h
-    have : ∑ i ∈ S, v i = n * v i0 := by
-      rw [← hsumc]; exact Finset.sum_congr rfl (fun j hj => (h j hj).symm)
-    rw [hvs] at this
-    have : v i0 = 0 := by
-      rcases mul_eq_zero.1 this.symm with h | h
-      · linarith
-      · exact h
-    exact hvi0 this
-  refine no_pos S N v n (fun i j => by simp only [hN]; ring) hrow
-    (fun i hi j hj hij => by simp only [hN]; linarith [hcon i hi j hj hij]) ?_ i0 j0 hi0 hj0 hne
-  rw [hq]
-  have := hF
-  rw [← hvc1, ← hvc2, ← hvz, ← hv2, ← hPT1, ← hPT2, ← hPT3] at this
-  have e : P * P + 2 * (R * R) + T * T - (P + T) ^ 2 =
-      ((P - T) ^ 2 + (2 * R) ^ 2 - (P + T) ^ 2) / 2 := by ring
-  rw [e]
-  have : 0 ≤ 2 / n * ∑ i ∈ S, v i ^ 2 := by positivity
-  have e2 : 2 / n * ∑ i ∈ S, v i ^ 2 = 2 * ((∑ i ∈ S, v i ^ 2) / n) := by ring
-  linarith
-
-lemma qpos (α β γ u1 u2 : ℝ) (hα : 0 < α) (hd : β ^ 2 < α * γ) (hu : u2 ≠ 0) :
-    0 < α * u1 ^ 2 + 2 * β * u1 * u2 + γ * u2 ^ 2 := by
-  have e : α * (α * u1 ^ 2 + 2 * β * u1 * u2 + γ * u2 ^ 2) =
-      (α * u1 + β * u2) ^ 2 + (α * γ - β ^ 2) * u2 ^ 2 := by ring
-  have : 0 < u2 ^ 2 := by positivity
-  have : 0 < α * (α * u1 ^ 2 + 2 * β * u1 * u2 + γ * u2 ^ 2) := by
-    rw [e]; nlinarith [sq_nonneg (α * u1 + β * u2), mul_pos (sub_pos.2 hd) this]
-  exact pos_of_mul_pos_right this hα.le
-
-lemma caseB (x y : ι → ℝ) (S : Finset ι) (m : ℕ) (hS : S.card = m + 2) (α β γ : ℝ)
+/-- Case B: every row is large. -/
+theorem core (x y : ι → ℝ) (S : Finset ι) (α β γ : ℝ)
     (hx : ∑ i ∈ S, x i ^ 2 = α) (hxy : ∑ i ∈ S, x i * y i = β) (hy : ∑ i ∈ S, y i ^ 2 = γ)
     (hα : 0 < α) (hd : β ^ 2 < α * γ)
-    (hB : ∀ i ∈ S, ∃ u1 u2 : ℝ, α * u1 ^ 2 + 2 * β * u1 * u2 + γ * u2 ^ 2 <
-      ((m : ℝ) + 2) * (x i * u1 + y i * u2) ^ 2) :
-    ∃ i ∈ S, ∃ j ∈ S, i ≠ j ∧ ∀ u1 u2 : ℝ, (α * u1 ^ 2 + 2 * β * u1 * u2 + γ * u2 ^ 2) / ((m : ℝ) + 2)
-      ≤ (x i * u1 + y i * u2) ^ 2 + (x j * u1 + y j * u2) ^ 2 := by
-  have hγ : 0 < γ := by
-    by_contra h; push Not at h; nlinarith [sq_nonneg β]
-  have hD : 0 < α * γ - β ^ 2 := by linarith
-  set g := Real.sqrt γ with hg
-  set e := Real.sqrt (γ * (α * γ - β ^ 2)) with he
-  have hg0 : 0 < g := Real.sqrt_pos.2 hγ
-  have he0 : 0 < e := Real.sqrt_pos.2 (mul_pos hγ hD)
-  have hg2 : g ^ 2 = γ := Real.sq_sqrt hγ.le
-  have he2 : e ^ 2 = γ * (α * γ - β ^ 2) := Real.sq_sqrt (mul_pos hγ hD).le
-  set x' : ι → ℝ := fun i => (γ * x i - β * y i) / e with hx'
-  set y' : ι → ℝ := fun i => y i / g with hy'
-  have key : ∀ i u1 u2, x i * u1 + y i * u2 =
-      x' i * (e * u1 / γ) + y' i * (g * (β * u1 / γ + u2)) := by
-    intro i u1 u2; simp only [hx', hy']; field_simp; ring
-  have keyQ : ∀ u1 u2 : ℝ, α * u1 ^ 2 + 2 * β * u1 * u2 + γ * u2 ^ 2 =
-      (e * u1 / γ) ^ 2 + (g * (β * u1 / γ + u2)) ^ 2 := by
-    intro u1 u2
-    rw [div_pow, mul_pow, mul_pow, he2, hg2]; field_simp; ring
-  have hx1 : ∑ i ∈ S, x' i ^ 2 = 1 := by
-    have : ∑ i ∈ S, x' i ^ 2 = (γ ^ 2 * ∑ i ∈ S, x i ^ 2 + (-2 * γ * β) * ∑ i ∈ S, x i * y i
-        + β ^ 2 * ∑ i ∈ S, y i ^ 2) / e ^ 2 := by
-      rw [← sum_comb, Finset.sum_div]
-      exact Finset.sum_congr rfl (fun i _ => by simp only [hx']; field_simp; ring)
-    rw [this, hx, hxy, hy, he2, div_eq_one_iff_eq (by positivity)]; ring
-  have hy1 : ∑ i ∈ S, y' i ^ 2 = 1 := by
-    have : ∑ i ∈ S, y' i ^ 2 = (∑ i ∈ S, y i ^ 2) / g ^ 2 := by
-      rw [Finset.sum_div]
-      exact Finset.sum_congr rfl (fun i _ => by simp only [hy']; field_simp)
-    rw [this, hy, hg2, div_self hγ.ne']
-  have hxy1 : ∑ i ∈ S, x' i * y' i = 0 := by
-    have : ∑ i ∈ S, x' i * y' i = (γ * ∑ i ∈ S, x i * y i + (-β) * ∑ i ∈ S, y i ^ 2
-        + 0 * ∑ i ∈ S, x i) / (e * g) := by
-      rw [← sum_comb, Finset.sum_div]
-      exact Finset.sum_congr rfl (fun i _ => by simp only [hx', hy']; field_simp; ring)
-    rw [this, hxy, hy]; ring
-  obtain ⟨i, hi, j, hj, hij, h⟩ := coreB x' y' S ((m : ℝ) + 2) (by rw [hS]; push_cast; ring)
-    hx1 hy1 hxy1 (by
-      intro i hi
-      obtain ⟨u1, u2, hu⟩ := hB i hi
-      rw [keyQ, key] at hu
-      set a := e * u1 / γ
-      set b := g * (β * u1 / γ + u2)
-      have hcs : (x' i * a + y' i * b) ^ 2 ≤ (x' i ^ 2 + y' i ^ 2) * (a ^ 2 + b ^ 2) := by
-        nlinarith [sq_nonneg (x' i * b - y' i * a)]
-      have hm : (0 : ℝ) ≤ (m : ℝ) + 2 := by positivity
-      have := mul_le_mul_of_nonneg_left hcs hm
-      by_contra hc; push Not at hc
-      have : ((m : ℝ) + 2) * (x' i ^ 2 + y' i ^ 2) * (a ^ 2 + b ^ 2) ≤ a ^ 2 + b ^ 2 := by
-        have : 0 ≤ a ^ 2 + b ^ 2 := by positivity
-        nlinarith
-      nlinarith)
-  refine ⟨i, hi, j, hj, hij, fun u1 u2 => ?_⟩
-  rw [keyQ, key i, key j]
-  exact h _ _
+    (hb : ∀ i ∈ S, α * γ - β ^ 2 < S.card * (γ * x i ^ 2 - 2 * β * (x i * y i) + α * y i ^ 2)) :
+    ∃ i ∈ S, ∃ j ∈ S, i ≠ j ∧ ∀ u v : ℝ, α * u ^ 2 + 2 * β * u * v + γ * v ^ 2 ≤
+      S.card * ((x i * u + y i * v) ^ 2 + (x j * u + y j * v) ^ 2) := by
+  have hS : S.Nonempty := nonempty_of_sum_ne_zero (by rw [hx]; exact hα.ne')
+  obtain ⟨n, hn⟩ : ∃ n : ℝ, (S.card : ℝ) = n := ⟨_, rfl⟩
+  have hn0 : 0 < n := hn ▸ Nat.cast_pos.2 hS.card_pos
+  simp only [hn] at hb ⊢
+  have hδ : 0 < α * γ - β ^ 2 := sub_pos.2 hd
+  obtain ⟨A, hA⟩ : ∃ A : ι → ℝ, ∀ i, A i = n * x i ^ 2 - α := ⟨_, fun _ => rfl⟩
+  obtain ⟨B, hB⟩ : ∃ B : ι → ℝ, ∀ i, B i = n * (x i * y i) - β := ⟨_, fun _ => rfl⟩
+  obtain ⟨C, hC⟩ : ∃ C : ι → ℝ, ∀ i, C i = n * y i ^ 2 - γ := ⟨_, fun _ => rfl⟩
+  have sA : ∑ i ∈ S, A i = 0 := by
+    simp only [hA, sum_sub_distrib, ← mul_sum, hx, sum_const, nsmul_eq_mul, hn]; ring
+  have sB : ∑ i ∈ S, B i = 0 := by
+    simp only [hB, sum_sub_distrib, ← mul_sum, hxy, sum_const, nsmul_eq_mul, hn]; ring
+  have sC : ∑ i ∈ S, C i = 0 := by
+    simp only [hC, sum_sub_distrib, ← mul_sum, hy, sum_const, nsmul_eq_mul, hn]; ring
+  obtain ⟨P, hP⟩ : ∃ P : ι → ι → ℝ, ∀ i j, P i j = A i * C j + C i * A j - 2 * B i * B j :=
+    ⟨_, fun _ _ => rfl⟩
+  have hR : ∀ i, ∑ j ∈ S, P i j = 0 := fun i => by
+    simp only [hP, sum_add_distrib, sum_sub_distrib, ← mul_sum, sA, sB, sC]; ring
+  generalize hAa : ∑ i ∈ S, A i ^ 2 = Aa
+  generalize hBb : ∑ i ∈ S, B i ^ 2 = Bb
+  generalize hCc : ∑ i ∈ S, C i ^ 2 = Cc
+  generalize hAb : ∑ i ∈ S, A i * B i = Ab
+  generalize hAc : ∑ i ∈ S, A i * C i = Ac
+  generalize hBc : ∑ i ∈ S, B i * C i = Bc
+  -- the trace identity `Bb - Ac = n δ`
+  have ht : Bb - Ac = n * (α * γ - β ^ 2) := by
+    rw [← hBb, ← hAc, ← sum_sub_distrib]
+    have e : ∀ i, B i ^ 2 - A i * C i = n * γ * x i ^ 2 + n * α * y i ^ 2
+        - 2 * n * β * (x i * y i) - (α * γ - β ^ 2) := fun i => by rw [hA, hB, hC]; ring
+    simp only [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, hx, hy, hxy, sum_const,
+      nsmul_eq_mul, hn]
+    ring
+  -- Buzano's inequality: Cauchy-Schwarz for `A` and `2 Bc B - Bb C`
+  have hz : (2 * Bc * Ab - Bb * Ac) ^ 2 ≤ Aa * (Bb ^ 2 * Cc) := by
+    have h := sum_mul_sq_le_sq_mul_sq S A fun i => 2 * Bc * B i - Bb * C i
+    have e1 : ∑ i ∈ S, A i * (2 * Bc * B i - Bb * C i) = 2 * Bc * Ab - Bb * Ac := by
+      rw [← hAb, ← hAc, mul_sum, mul_sum, ← sum_sub_distrib]
+      exact sum_congr rfl fun i _ => by ring
+    have e2 : ∑ i ∈ S, (2 * Bc * B i - Bb * C i) ^ 2 = Bb ^ 2 * Cc := by
+      have e : ∀ i, (2 * Bc * B i - Bb * C i) ^ 2 = 4 * Bc ^ 2 * B i ^ 2
+          - 4 * Bc * Bb * (B i * C i) + Bb ^ 2 * C i ^ 2 := fun i => by ring
+      simp only [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, hBb, hBc, hCc]
+      ring
+    rwa [e1, e2, hAa] at h
+  have hPP : ∑ a ∈ S, ∑ b ∈ S, P a b ^ 2 =
+      2 * (Aa * Cc + 2 * Bb ^ 2 + Ac ^ 2 - 4 * Ab * Bc) := by
+    have e : ∀ a b, P a b ^ 2 = A a ^ 2 * C b ^ 2 + C a ^ 2 * A b ^ 2 + 4 * (B a ^ 2 * B b ^ 2)
+        + 2 * (A a * C a * (A b * C b)) - 4 * (A a * B a * (B b * C b))
+        - 4 * (B a * C a * (A b * B b)) := fun a b => by rw [hP]; ring
+    simp only [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, ← sum_mul, hAa, hBb, hCc, hAb,
+      hAc, hBc]
+    ring
+  -- the weights `n² det (r a, r b)²`: weighted sum of `P` and total weight
+  have h1 : ∑ a ∈ S, ∑ b ∈ S, n ^ 2 * (x a * y b - x b * y a) ^ 2 * P a b =
+      ∑ a ∈ S, ∑ b ∈ S, P a b ^ 2 := by
+    have e : ∀ a b, n ^ 2 * (x a * y b - x b * y a) ^ 2 * P a b = P a b ^ 2
+        + (γ * A a - 2 * β * B a + α * C a + 2 * (α * γ - β ^ 2)) * P a b
+        + (γ * A b - 2 * β * B b + α * C b) * P b a := fun a b => by
+      simp only [hP, hA, hB, hC]; ring
+    have z : ∑ a ∈ S, ∑ b ∈ S, (γ * A b - 2 * β * B b + α * C b) * P b a = 0 := by
+      rw [sum_comm]; simp only [← mul_sum, hR, mul_zero, sum_const_zero]
+    simp only [e, sum_add_distrib, ← mul_sum, hR, mul_zero, add_zero, z]
+  have h2 : ∑ a ∈ S, ∑ b ∈ S, n ^ 2 * (x a * y b - x b * y a) ^ 2 =
+      2 * n ^ 2 * (α * γ - β ^ 2) := by
+    have e : ∀ a b, n ^ 2 * (x a * y b - x b * y a) ^ 2 = n ^ 2 * (x a ^ 2 * y b ^ 2)
+        - 2 * n ^ 2 * (x a * y a * (x b * y b)) + n ^ 2 * (y a ^ 2 * x b ^ 2) := fun a b => by ring
+    simp only [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, ← sum_mul, hx, hy, hxy]
+    ring
+  -- the pair that maximises `P`
+  obtain ⟨⟨i, j⟩, hij, hm⟩ := exists_max_image (S ×ˢ S) (fun p => P p.1 p.2) (hS.product hS)
+  obtain ⟨hi, hj⟩ := mem_product.1 hij
+  have h3 : ∑ a ∈ S, ∑ b ∈ S, n ^ 2 * (x a * y b - x b * y a) ^ 2 * P a b ≤
+      2 * n ^ 2 * (α * γ - β ^ 2) * P i j := by
+    rw [← h2, sum_mul]
+    refine sum_le_sum fun a ha => ?_
+    rw [sum_mul]
+    exact sum_le_sum fun b hb =>
+      mul_le_mul_of_nonneg_left (hm (a, b) (mem_product.2 ⟨ha, hb⟩)) (by positivity)
+  have h4 : α * γ - β ^ 2 ≤ P i j := by
+    rw [h1, hPP] at h3
+    have hG : 2 * (2 * Bc * Ab - Bb * Ac) ≤ Aa * Cc + Bb ^ 2 :=
+      (abs_le_of_sq_le_sq' (by nlinarith [sq_nonneg (Aa * Cc - Bb ^ 2)])
+        (by rw [← hAa, ← hCc, ← hBb]; positivity)).2
+    have e : (Bb - Ac) ^ 2 = (n * (α * γ - β ^ 2)) ^ 2 := by rw [ht]
+    have : 2 * n ^ 2 * (α * γ - β ^ 2) * (α * γ - β ^ 2) ≤
+        2 * n ^ 2 * (α * γ - β ^ 2) * P i j := by nlinarith
+    exact le_of_mul_le_mul_left this (by positivity)
+  simp only [hP, hA, hB, hC] at h4
+  refine ⟨i, hi, j, hj, ?_, fun u v => ?_⟩
+  · rintro rfl
+    linarith [hb i hi]
+  · have := psd hα hd (p := n * (x i ^ 2 + x j ^ 2) - α) (q := n * (x i * y i + x j * y j) - β)
+      (r := n * (y i ^ 2 + y j ^ 2) - γ) (by linarith) (by linarith [hb i hi, hb j hj]) u v
+    linarith
 
-lemma claim (x y : ι → ℝ) : ∀ (m : ℕ) (S : Finset ι), S.card = m + 1 → ∀ α β γ : ℝ,
-    ∑ i ∈ S, x i ^ 2 = α → ∑ i ∈ S, x i * y i = β → ∑ i ∈ S, y i ^ 2 = γ →
+/-- The affine invariant statement, by induction on the number of rows. -/
+theorem claim [DecidableEq ι] (x y : ι → ℝ) : ∀ (m : ℕ) (S : Finset ι), S.card = m + 1 →
+    ∀ α β γ : ℝ, ∑ i ∈ S, x i ^ 2 = α → ∑ i ∈ S, x i * y i = β → ∑ i ∈ S, y i ^ 2 = γ →
     0 < α → β ^ 2 < α * γ →
-    ∃ i ∈ S, ∃ j ∈ S, i ≠ j ∧ ∀ u1 u2 : ℝ, (α * u1 ^ 2 + 2 * β * u1 * u2 + γ * u2 ^ 2) / ((m : ℝ) + 1)
-      ≤ (x i * u1 + y i * u2) ^ 2 + (x j * u1 + y j * u2) ^ 2 := by
+    ∃ i ∈ S, ∃ j ∈ S, i ≠ j ∧ ∀ u v : ℝ, α * u ^ 2 + 2 * β * u * v + γ * v ^ 2 ≤
+      S.card * ((x i * u + y i * v) ^ 2 + (x j * u + y j * v) ^ 2) := by
   intro m
   induction m with
   | zero =>
-    intro S hS α β γ hx hxy hy hα hd
-    obtain ⟨k, rfl⟩ := Finset.card_eq_one.1 hS
-    simp only [Finset.sum_singleton] at hx hxy hy
-    exfalso; rw [← hx, ← hxy, ← hy] at hd; nlinarith
+    intro S hS α β γ hx hxy hy _ hd
+    obtain ⟨k, rfl⟩ := card_eq_one.1 hS
+    simp only [sum_singleton] at hx hxy hy
+    subst hx hxy hy
+    linarith [mul_pow (x k) (y k) 2]
   | succ m ih =>
     intro S hS α β γ hx hxy hy hα hd
-    have hcast : ((m + 1 : ℕ) : ℝ) + 1 = (m : ℝ) + 2 := by push_cast; ring
-    rw [hcast]
-    by_cases hA : ∃ i ∈ S, ∀ u1 u2 : ℝ, ((m : ℝ) + 2) * (x i * u1 + y i * u2) ^ 2 ≤
-        α * u1 ^ 2 + 2 * β * u1 * u2 + γ * u2 ^ 2
-    · obtain ⟨k, hk, hkA⟩ := hA
-      have hcard : (S.erase k).card = m + 1 := by rw [Finset.card_erase_of_mem hk, hS]; rfl
-      have hx' := Finset.sum_erase_eq_sub (f := fun i => x i ^ 2) hk
-      have hxy' := Finset.sum_erase_eq_sub (f := fun i => x i * y i) hk
-      have hy' := Finset.sum_erase_eq_sub (f := fun i => y i ^ 2) hk
-      rw [hx] at hx'; rw [hxy] at hxy'; rw [hy] at hy'
-      have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-      have hα' : 0 < α - x k ^ 2 := by
-        have := hkA 1 0
-        simp only [mul_one, mul_zero, add_zero, one_pow, zero_pow two_ne_zero] at this
-        nlinarith
-      have hd' : (β - x k * y k) ^ 2 < (α - x k ^ 2) * (γ - y k ^ 2) := by
-        have h1 := hkA (β - x k * y k) (-(α - x k ^ 2))
-        have h2 := qpos α β γ (β - x k * y k) (-(α - x k ^ 2)) hα hd (by linarith)
-        have e : (α - x k ^ 2) * (β - x k * y k) ^ 2 + 2 * (β - x k * y k) * (β - x k * y k) *
-            (-(α - x k ^ 2)) + (γ - y k ^ 2) * (-(α - x k ^ 2)) ^ 2 =
-            (α - x k ^ 2) * ((α - x k ^ 2) * (γ - y k ^ 2) - (β - x k * y k) ^ 2) := by ring
-        have h3 : 0 < (α - x k ^ 2) * ((α - x k ^ 2) * (γ - y k ^ 2) - (β - x k * y k) ^ 2) := by
-          rw [← e]; nlinarith
-        have := pos_of_mul_pos_right h3 hα'.le
+    by_cases hA : ∃ k ∈ S, S.card * (γ * x k ^ 2 - 2 * β * (x k * y k) + α * y k ^ 2) ≤
+        α * γ - β ^ 2
+    · -- Case A: the row `k` is small; remove it
+      obtain ⟨k, hk, hkA⟩ := hA
+      have hc : (S.card : ℝ) = m + 2 := by rw [hS]; push_cast; ring
+      rw [hc] at hkA ⊢
+      have hm : (0 : ℝ) ≤ m := m.cast_nonneg
+      have hδ : 0 < α * γ - β ^ 2 := sub_pos.2 hd
+      have hs : ∀ u v : ℝ, (m + 2) * (x k * u + y k * v) ^ 2 ≤
+          α * u ^ 2 + 2 * β * u * v + γ * v ^ 2 := fun u v => by
+        have := psd hα hd (p := α - (m + 2) * x k ^ 2) (q := β - (m + 2) * (x k * y k))
+          (r := γ - (m + 2) * y k ^ 2) (by linarith) (by linarith) u v
         linarith
-      obtain ⟨i, hi, j, hj, hij, h⟩ := ih (S.erase k) hcard _ _ _ hx' hxy' hy' hα' hd'
-      refine ⟨i, Finset.mem_of_mem_erase hi, j, Finset.mem_of_mem_erase hj, hij, fun u1 u2 => ?_⟩
-      refine le_trans ?_ (h u1 u2)
-      have hku := hkA u1 u2
-      rw [div_le_div_iff₀ (by positivity) hm]
-      nlinarith
+      obtain ⟨i, hi, j, hj, hij, h⟩ := ih (S.erase k) (by rw [card_erase_of_mem hk, hS]; rfl)
+        (α - x k ^ 2) (β - x k * y k) (γ - y k ^ 2) (by rw [sum_erase_eq_sub hk, hx])
+        (by rw [sum_erase_eq_sub hk, hxy]) (by rw [sum_erase_eq_sub hk, hy])
+        (by nlinarith [hs 1 0, mul_nonneg hm (sq_nonneg (x k))]) (by nlinarith [hkA, hm, hδ])
+      refine ⟨i, mem_of_mem_erase hi, j, mem_of_mem_erase hj, hij, fun u v => ?_⟩
+      have h1 := h u v
+      rw [card_erase_of_mem hk, hS, Nat.add_sub_cancel] at h1
+      push_cast at h1
+      refine le_of_mul_le_mul_left (a := (m : ℝ) + 1) ?_ (by positivity)
+      nlinarith [mul_le_mul_of_nonneg_left h1 (by positivity : (0 : ℝ) ≤ m + 2), hs u v]
     · push Not at hA
-      exact caseB x y S m (by rw [hS]) α β γ hx hxy hy hα hd hA
+      exact core x y S α β γ hx hxy hy hα hd hA
 
-open Matrix in
-theorem mainthm : ∀ (n : ℕ) (U : Matrix (Fin n) (Fin 2) ℝ), 2 < n → Uᵀ * U = 1 →
-    ∃ i j : Fin n, i ≠ j ∧ ∀ v : Fin 2 → ℝ,
-      (v ⬝ᵥ v) / n ≤ (U.submatrix ![i, j] id *ᵥ v) ⬝ᵥ (U.submatrix ![i, j] id *ᵥ v) := by
+end GTZ
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2604_05944.main := by
   intro n U hn hU
   have h00 := congrFun (congrFun hU 0) 0
   have h01 := congrFun (congrFun hU 0) 1
   have h11 := congrFun (congrFun hU 1) 1
   simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply] at h00 h01 h11
   simp at h00 h01 h11
-  obtain ⟨i, -, j, -, hij, h⟩ := claim (fun i => U i 0) (fun i => U i 1) (n - 1) Finset.univ
+  obtain ⟨i, -, j, -, hij, h⟩ := GTZ.claim (fun i => U i 0) (fun i => U i 1) (n - 1) Finset.univ
     (by rw [Finset.card_univ, Fintype.card_fin]; omega) 1 0 1
     (by simpa [sq] using h00) (by simpa using h01) (by simpa [sq] using h11) one_pos (by norm_num)
   refine ⟨i, j, hij, fun v => ?_⟩
-  have hc : ((n - 1 : ℕ) : ℝ) + 1 = n := by
-    rw [Nat.cast_sub (by omega)]; push_cast; ring
   have := h (v 0) (v 1)
-  rw [hc] at this
+  rw [Finset.card_univ, Fintype.card_fin] at this
+  rw [div_le_iff₀ (by positivity)]
   simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two, Matrix.submatrix_apply, id,
     Matrix.cons_val_zero, Matrix.cons_val_one]
-  convert this using 2 <;> ring
-
-private lemma main_proof : type_of% @OMA.S_arxiv_2604_05944.main := mainthm
-
-end OMA.P_arxiv_2604_05944
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2604_05944.main :=
-  OMA.P_arxiv_2604_05944.main_proof
+  nlinarith

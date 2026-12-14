@@ -18,63 +18,15 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (kernel_balance_one facts prime_d
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd_mul)
 
 namespace OMA.E1052D4R56
-theorem prime_32871186029052837857 : Nat.Prime 32871186029052837857 := by
-  refine lucas_primality 32871186029052837857 (3 : ZMod 32871186029052837857) ?_ (fun q hq hd => ?_)
-  · rw [show 32871186029052837857 - 1 = 32871186029052837856 from by norm_num]
-    reduce_mod_char
-  · have e : 32871186029052837857 - 1 = [2 ^ 5, 13 ^ 1, 73 ^ 1, 163 ^ 1, 209333 ^ 1, 31722973 ^ 1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 2 = 16435593014526418928 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 16435593014526418928 = ((32871186029052837856 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 13 = 2528552771465602912 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 2528552771465602912 = ((10844240172637385508 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 73 = 450290219576066272 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 450290219576066272 = ((24124097947292484988 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 163 = 201663717969649312 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 201663717969649312 = ((1767697993014478811 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 209333 = 157028208782432 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 157028208782432 = ((28348540624187498680 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 31722973 = 1036195000672 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 1036195000672 = ((25445273139286390166 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
+    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
+  refine lucas_primality p a h1 fun q hq hd => ?_
+  obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
+  rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
+  exact h2 x hx
+
+theorem prime_32871186029052837857 : Nat.Prime 32871186029052837857 :=
+  lcert 3 [2, 2, 2, 2, 2, 13, 73, 163, 209333, 31722973] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
 
 /-- `a` is not an odd multiple of `584` when a power of `3` is the only repeated odd prime power. -/
 theorem k_d584 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)

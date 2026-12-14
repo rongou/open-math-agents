@@ -1,0 +1,23 @@
+{
+  "id": "minc-ryser-design-minimum-permanent",
+  "title": "Ryser's symmetric-design minimum permanent conjecture",
+  "statement": "For integers $0 \\lt \\lambda \\lt k \\lt v$, let $\\Lambda_v^k$ denote the set of all $v \\times v$ matrices with entries in $\\{0, 1\\}$ whose every row sum and every column sum equals $k$. A matrix $D \\in \\Lambda_v^k$ is the incidence matrix of a symmetric $(v, k, \\lambda)$-design if $D D^{\\mathsf{T}} = (k - \\lambda) I_v + \\lambda J_v$, where $I_v$ is the $v \\times v$ identity matrix and $J_v$ is the $v \\times v$ all-ones matrix. For any $v \\times v$ matrix $A$, write $\\operatorname{per}(A) = \\sum_{\\sigma \\in S_v} \\prod_{i=1}^v A_{i, \\sigma(i)}$ for its permanent, where $S_v$ is the symmetric group of all permutations of $\\{1, \\dots, v\\}$.\n\nFor all integers $0 \\lt \\lambda \\lt k \\lt v$, if $\\Lambda_v^k$ contains at least one incidence matrix of a symmetric $(v, k, \\lambda)$-design, does there necessarily exist an incidence matrix $D \\in \\Lambda_v^k$ of a symmetric $(v, k, \\lambda)$-design such that $\\operatorname{per}(D) \\le \\operatorname{per}(A)$ for every $A \\in \\Lambda_v^k$? (The conjecture asserts attainment of the minimum by at least one design incidence matrix, not uniqueness of the minimizer in $\\Lambda_v^k$.)\n\nSource attribution: Suggested by H. J. Ryser (1960) and formulated as a conjecture by Marvin Marcus and Henryk Minc (1965); catalogued as Conjecture 5 in Henryk Minc's monograph *Permanents* (1978) and permanent problem surveys (1983, 1987), reviewed by Gi-Sang Cheon and Ian M. Wanless (2005), and tracked with current partial progress by Yair Lavi on *Minc's list* (2026).",
+  "why_open": "Listed as open Conjecture 5 in Henryk Minc's 1978 monograph and 1983 survey, in Gi-Sang Cheon and Ian M. Wanless (Linear Algebra and its Applications 403, 2005, 314-342), and on Yair Lavi's Minc's list tracker (2026). Exhaustive enumeration by Ian M. Wanless (2007) confirmed all eligible parameter triples with $v \\le 12$ (while the co-singleton family $(v, v - 1, v - 2)$ holds trivially); Lavi (2026) proved local optimality within two $2 \\times 2$ switches at $(13, 4, 1)$ and $(13, 9, 6)$; and Jiayuan Wang and Qirui Zhu (November 2026, Hexagon Math 2611.01332v1) proved $(13, 9, 6)$ globally. The projective plane case $(13, 4, 1)$ and all parameter triples with $v \\ge 15$ and $2 \\le k \\le v - 2$ remain open.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/conjecture-5/",
+    "https://doi.org/10.1090/S0002-9904-1960-10494-6",
+    "https://doi.org/10.1080/00029890.1965.11970575",
+    "https://doi.org/10.1016/j.laa.2005.02.030",
+    "https://doi.org/10.1080/03081080600562670",
+    "https://hexagonmath.org/2611.01332v1"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Herbert John Ryser"
+  ],
+  "year": 1960,
+  "proposer": "rpinho"
+}

@@ -48,7 +48,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_345832.main := by
       _ ≤ _ := by gcongr <;> norm_num
   have hsum : (f k n : ℝ) ≤ b^m * Real.exp 2 := by
     simpa [f,m,L] using sum_bound n m b hb hnb
-  simp only [Real.norm_eq_abs, abs_of_nonneg (show (0 : ℝ) ≤ (f k n : ℝ) by positivity), abs_of_pos (pow_pos (by norm_num : (0:ℝ)<2) _)]
+  simp
   calc
     _ ≤ b^m * Real.exp 2 := hsum
     _ ≤ b^m * (c * (2:ℝ)^m) := by gcongr

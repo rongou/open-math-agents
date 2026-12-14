@@ -9,7 +9,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_48796.main := by
     induction n with
     | zero =>
       intro k
-      simp only [Nat.zero_add, Nat.cast_zero, zero_add, rec 0, init, first]
+      simp [rec 0, init, first]
       split_ifs <;> simp_all <;> ring_nf at * <;> omega
     | succ n ih =>
       intro k

@@ -229,75 +229,31 @@ end SeventeenPratt
 
 
 
-private theorem prime2 : Nat.Prime 2 := by decide +kernel
+private theorem prime2 : Nat.Prime 2 := by norm_num
 
-private theorem prime3 : Nat.Prime 3 := by decide +kernel
+private theorem prime3 : Nat.Prime 3 := by norm_num
 
-private theorem prime5 : Nat.Prime 5 := by decide +kernel
+private theorem prime5 : Nat.Prime 5 := by norm_num
 
-private theorem prime7 : Nat.Prime 7 := by decide +kernel
+private theorem prime7 : Nat.Prime 7 := by norm_num
 
-private theorem prime13 : Nat.Prime 13 := by decide +kernel
+private theorem prime13 : Nat.Prime 13 := by norm_num
 
-private theorem prime17 : Nat.Prime 17 := by decide +kernel
+private theorem prime17 : Nat.Prime 17 := by norm_num
 
-private theorem prime23 : Nat.Prime 23 := by decide +kernel
+private theorem prime23 : Nat.Prime 23 := by norm_num
 
-private theorem prime114689 : Nat.Prime 114689 := by
-  apply SeventeenPratt.certify 114689 3 17 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀r∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,7] : List ℕ), r=2 ∨ r=7 := by decide +kernel
-    rcases hs r hr with rfl|rfl
-    · exact prime2
-    · exact prime7
-  · decide +kernel
+private theorem prime114689 : Nat.Prime 114689 := by norm_num
 
-private theorem prime147457 : Nat.Prime 147457 := by
-  apply SeventeenPratt.certify 147457 10 18 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀r∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3] : List ℕ), r=2 ∨ r=3 := by decide +kernel
-    rcases hs r hr with rfl|rfl
-    · exact prime2
-    · exact prime3
-  · decide +kernel
+private theorem prime147457 : Nat.Prime 147457 := by norm_num
 
-private theorem prime163841 : Nat.Prime 163841 := by
-  apply SeventeenPratt.certify 163841 3 18 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀r∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,5] : List ℕ), r=2 ∨ r=5 := by decide +kernel
-    rcases hs r hr with rfl|rfl
-    · exact prime2
-    · exact prime5
-  · decide +kernel
+private theorem prime163841 : Nat.Prime 163841 := by norm_num
 
-private theorem prime188417 : Nat.Prime 188417 := by
-  apply SeventeenPratt.certify 188417 3 18 [2,2,2,2,2,2,2,2,2,2,2,2,2,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀r∈([2,2,2,2,2,2,2,2,2,2,2,2,2,23] : List ℕ), r=2 ∨ r=23 := by decide +kernel
-    rcases hs r hr with rfl|rfl
-    · exact prime2
-    · exact prime23
-  · decide +kernel
+private theorem prime188417 : Nat.Prime 188417 := by norm_num
 
-private theorem prime319489 : Nat.Prime 319489 := by
-  apply SeventeenPratt.certify 319489 23 19 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀r∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,13] : List ℕ), r=2 ∨ r=3 ∨ r=13 := by decide +kernel
-    rcases hs r hr with rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime13
-  · decide +kernel
+private theorem prime319489 : Nat.Prime 319489 := by norm_num
 
-private theorem prime417793 : Nat.Prime 417793 := by
-  apply SeventeenPratt.certify 417793 5 19 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀r∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,17] : List ℕ), r=2 ∨ r=3 ∨ r=17 := by decide +kernel
-    rcases hs r hr with rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime17
-  · decide +kernel
+private theorem prime417793 : Nat.Prime 417793 := by norm_num
 
 private theorem q_mod3 (e : ℕ) : (Q^e+1)%3=2 := by rw [Nat.add_mod,Nat.pow_mod];norm_num [Q]
 private theorem q_mod5 (e : ℕ) : (Q^e+1)%5=2 := by rw [Nat.add_mod,Nat.pow_mod];norm_num [Q]

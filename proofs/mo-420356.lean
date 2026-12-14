@@ -259,69 +259,65 @@ private def toMask (S : Menu 5) : ℕ :=
   (if (3 : Fin 5) ∈ S then 8 else 0) +
   (if (4 : Fin 5) ∈ S then 16 else 0)
 
-private def ofList (L : List (Option (Fin 5))) : Table 5 :=
-  fun S => L.getD (toMask S) none
+private def entry (v : ℕ) : Option (Fin 5) :=
+  match v with
+  | 0 => none
+  | 1 => some 0
+  | 2 => some 1
+  | 3 => some 2
+  | 4 => some 3
+  | 5 => some 4
+  | _ => none
 
-private def tabA0 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 0, some 3, some 3, some 1, some 0, some 3, some 2, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 4, some 0, some 4, some 0, some 4, some 0]
-private def tabB0 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 3, some 1, some 1, some 4, some 4, some 4, some 1, some 2, some 2, some 1, some 1, some 3, some 0, some 1, some 1, some 2, some 2, some 2, some 1]
-private def tabA1 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 2, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 4, some 4, some 4, some 4, some 4, some 4]
-private def tabB1 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 2, some 1, some 1]
-private def tabA2 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 3, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 1, some 0, some 4, some 4, some 4, some 4]
-private def tabB2 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3]
-private def tabA3 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 3, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 1, some 0, some 4, some 4, some 4, some 0]
-private def tabB3 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3]
-private def tabA4 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 3, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 1, some 0, some 4, some 4, some 4, some 0]
-private def tabB4 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 1]
-private def tabA5 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 3, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 1, some 0, some 4, some 4, some 4, some 4]
-private def tabB5 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 1]
-private def tabA6 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 3, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 1, some 0, some 4, some 4, some 4, some 4]
-private def tabB6 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3]
+private def ofNat (m : ℕ) : Table 5 :=
+  fun S => entry ((m >>> (3 * toMask S)) &&& 7)
 
-private lemma init_A0 : extreme true intScore = ofList tabA0 := by
+private def tabA0 : ℕ := 0x34d36d34d28d71c2a42db288
+private def tabB0 : ℕ := 0x4db48c49b56d4a390c48b488
+private def tabA1 : ℕ := 0xb6db6d34d28d71c2a46db288
+private def tabB1 : ℕ := 0x49b90c49bb6d88b90c48b488
+private def tabA2 : ℕ := 0xb6d2ad34d28d7242a46db288
+private def tabB2 : ℕ := 0x88b90c49bb6d88b90c48b488
+private def tabA3 : ℕ := 0x36d2ad34d28d7242a46db288
+private def tabB3 : ℕ := 0x88b90c49bb6d88b90c48b488
+private def tabA4 : ℕ := 0x36d2ad34d28d7242a46db288
+private def tabB4 : ℕ := 0x48b90c49bb6d88b90c48b488
+private def tabA5 : ℕ := 0xb6d2ad34d28d7242a46db288
+private def tabB5 : ℕ := 0x48b90c49bb6d88b90c48b488
+private def tabA6 : ℕ := 0xb6d2ad34d28d7242a46db288
+private def tabB6 : ℕ := 0x88b90c49bb6d88b90c48b488
+
+private lemma init_A0 : extreme true intScore = ofNat tabA0 := by
   funext S; revert S; decide
-private lemma init_B0 : extreme false intScore = ofList tabB0 := by
+private lemma init_B0 : extreme false intScore = ofNat tabB0 := by
   funext S; revert S; decide
-private lemma step_A1 : survivor (ofList tabB0) = ofList tabA1 := by
+private lemma step_A1 : survivor (ofNat tabB0) = ofNat tabA1 := by
   funext S; revert S; decide
-private lemma step_B1 : survivor (ofList tabA0) = ofList tabB1 := by
+private lemma step_B1 : survivor (ofNat tabA0) = ofNat tabB1 := by
   funext S; revert S; decide
-private lemma step_A2 : survivor (ofList tabB1) = ofList tabA2 := by
+private lemma step_A2 : survivor (ofNat tabB1) = ofNat tabA2 := by
   funext S; revert S; decide
-private lemma step_B2 : survivor (ofList tabA1) = ofList tabB2 := by
+private lemma step_B2 : survivor (ofNat tabA1) = ofNat tabB2 := by
   funext S; revert S; decide
-private lemma step_A3 : survivor (ofList tabB2) = ofList tabA3 := by
+private lemma step_A3 : survivor (ofNat tabB2) = ofNat tabA3 := by
   funext S; revert S; decide
-private lemma step_B3 : survivor (ofList tabA2) = ofList tabB3 := by
+private lemma step_B3 : survivor (ofNat tabA2) = ofNat tabB3 := by
   funext S; revert S; decide
-private lemma step_A4 : survivor (ofList tabB3) = ofList tabA4 := by
+private lemma step_A4 : survivor (ofNat tabB3) = ofNat tabA4 := by
   funext S; revert S; decide
-private lemma step_B4 : survivor (ofList tabA3) = ofList tabB4 := by
+private lemma step_B4 : survivor (ofNat tabA3) = ofNat tabB4 := by
   funext S; revert S; decide
-private lemma step_A5 : survivor (ofList tabB4) = ofList tabA5 := by
+private lemma step_A5 : survivor (ofNat tabB4) = ofNat tabA5 := by
   funext S; revert S; decide
-private lemma step_B5 : survivor (ofList tabA4) = ofList tabB5 := by
+private lemma step_B5 : survivor (ofNat tabA4) = ofNat tabB5 := by
   funext S; revert S; decide
-private lemma step_A6 : survivor (ofList tabB5) = ofList tabA6 := by
+private lemma step_A6 : survivor (ofNat tabB5) = ofNat tabA6 := by
   funext S; revert S; decide
-private lemma step_B6 : survivor (ofList tabA5) = ofList tabB6 := by
+private lemma step_B6 : survivor (ofNat tabA5) = ofNat tabB6 := by
   funext S; revert S; decide
-private lemma step_A7 : survivor (ofList tabB6) = ofList tabA3 := by
+private lemma step_A7 : survivor (ofNat tabB6) = ofNat tabA3 := by
   funext S; revert S; decide
-private lemma step_B7 : survivor (ofList tabA6) = ofList tabB3 := by
+private lemma step_B7 : survivor (ofNat tabA6) = ofNat tabB3 := by
   funext S; revert S; decide
 
 private lemma intScore_unique :
@@ -332,7 +328,7 @@ private lemma intScore_unique :
   revert S hS; decide
 
 private lemma evolve_intScore_3 :
-    evolve (initial intScore) 3 = (ofList tabA3, ofList tabB3) := by
+    evolve (initial intScore) 3 = (ofNat tabA3, ofNat tabB3) := by
   simp only [evolve, step, initial, init_A0, init_B0, step_A1, step_B1, step_A2, step_B2,
     step_A3, step_B3]
 
@@ -357,7 +353,7 @@ private lemma winner_intScore_phases (k : ℕ) :
     winner (initial intScore) (3 + 4 * k + 1) = some 0 ∧
     winner (initial intScore) (3 + 4 * k + 2) = some 4 ∧
     winner (initial intScore) (3 + 4 * k + 3) = some 4 := by
-  have hbase : evolve (initial intScore) (3 + 4 * k) = (ofList tabA3, ofList tabB3) := by
+  have hbase : evolve (initial intScore) (3 + 4 * k) = (ofNat tabA3, ofNat tabB3) := by
     rw [evolve_intScore_period, evolve_intScore_3]
   refine ⟨?_, ?_, ?_, ?_⟩
   · simp only [winner, hbase]; decide

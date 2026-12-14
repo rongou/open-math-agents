@@ -1,198 +1,81 @@
 import OMAStatements.S_arxiv_2507_22011
 import Mathlib
+open Finset OMA.S_arxiv_2507_22011
 
-namespace OMA.P_arxiv_2507_22011
+private lemma ps (q : ℝ) (n : ℕ) : qPoch q (n+1) = qPoch q n * (1-q^(n+1)) := by simp [qPoch, prod_range_succ]
 
-open OMA.S_arxiv_2507_22011
+private def w (q x : ℝ) (b : ℕ) := (-x)^b * q^(b*(b-1)/2)
 
-/-- Gaussian binomial coefficient via the q-Pascal recurrence. -/
-noncomputable def qb (q : ℝ) : ℕ → ℕ → ℝ
-  | 0, 0 => 1
-  | 0, _ + 1 => 0
-  | _ + 1, 0 => 1
-  | n + 1, k + 1 => qb q n k + q ^ (k + 1) * qb q n (k + 1)
+private lemma pn {q : ℝ} (h : 0 < q) (u : q < 1) (n : ℕ) : qPoch q n ≠ 0 := by
+  induction n with
+  | zero => simp [qPoch]
+  | succ n ih => rw [ps]; exact mul_ne_zero ih (sub_ne_zero.mpr (ne_of_gt (pow_lt_one₀ h.le u (Nat.succ_ne_zero n))))
 
-/-- Triangular numbers. -/
-def tri : ℕ → ℕ
-  | 0 => 0
-  | k + 1 => tri k + k
+private lemma termE (a b : ℕ) : (((a:ℤ)-b)^2+a+b)/2 = ((a:ℤ)^2+a)/2 + (1-(a:ℤ))*b + (b*(b-1)/2:ℕ) := by
+  cases b with
+  | zero => simp
+  | succ b =>
+    simp only [Nat.succ_eq_add_one,Nat.add_sub_cancel]; rw [Int.natCast_ediv]; push_cast
+    obtain ⟨k,hk⟩ := Int.even_mul_succ_self (a:ℤ)
+    obtain ⟨l,hl⟩ := Int.even_mul_succ_self (b:ℤ)
+    have e : (a:ℤ)^2+a = k+k := by linarith only [hk]
+    have d : ((b:ℤ)+1)*b = l+l := by linarith only [hl]
+    have t : ((a:ℤ)-(b+1))^2+a+(b+1) = k+k+2*((1-(a:ℤ))*(b+1))+l+l := by linarith only [hk,hl]
+    rw [e,d,t]; omega
 
-lemma tri_spec (k : ℕ) : 2 * tri k + k = k * k := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp only [tri]; nlinarith
+private lemma ws (q x : ℝ) (b : ℕ) : w q x (b+1) = -x * q^b * w q x b := by
+  have h : (b+1)*((b+1)-1)/2 = b + b*(b-1)/2 := by
+    cases b with
+    | zero => decide
+    | succ b =>
+      simp only [Nat.add_sub_cancel]
+      have H : (b+1+1)*(b+1) = 2*(b+1)+(b+1)*b := by ring
+      omega
+  rw [w,h,pow_add,pow_succ]; unfold w; ring
 
-lemma qb_zero_right (q : ℝ) (n : ℕ) : qb q n 0 = 1 := by
-  cases n <;> rfl
+private noncomputable def f (q x : ℝ) (n b : ℕ) := w q x b / (qPoch q (n-b)*qPoch q b)
 
-lemma qb_eq_zero (q : ℝ) : ∀ n k : ℕ, n < k → qb q n k = 0
-  | 0, 0, h => absurd h (lt_irrefl 0)
-  | 0, _ + 1, _ => rfl
-  | _ + 1, 0, h => absurd h (Nat.not_lt_zero _)
-  | n + 1, k + 1, h => by
-      simp only [qb]
-      rw [qb_eq_zero q n k (by omega), qb_eq_zero q n (k + 1) (by omega)]
-      ring
+private lemma gen {q : ℝ} (h : 0 < q) (u : q < 1) (x : ℝ) (n : ℕ) :
+    (∑ b ∈ range (n+1), f q x n b) * qPoch q n = ∏ k ∈ range n, (1-x*q^k) := by
+  induction n with
+  | zero => simp [f,w,qPoch]
+  | succ n ih =>
+    have mid (b : ℕ) (hb : b < n) : f q x (n+1) (b+1) * (1-q^(n+1)) = f q x n (b+1) + (-x*q^n)*f q x n b := by
+      have e : n-b = (n-(b+1))+1 := by omega
+      have p : q^(n+1) = q^(n-b)*q^(b+1) := by rw [←pow_add]; congr 1; omega
+      have r : q^n = q^(n-b)*q^b := by rw [←pow_add]; congr 1; omega
+      unfold f; rw [Nat.add_sub_add_right,ws,p,r,ps q b,e, ps q (n-(b+1))]; field_simp [pn h u, sub_ne_zero.mpr (ne_of_gt (pow_lt_one₀ h.le u (Nat.succ_ne_zero _)))]; ring
+    let A := f q x n
+    let B := fun b => (-x*q^n)*f q x n b
+    let C := fun b => f q x (n+1) b * (1-q^(n+1))
+    have ends : C 0 = A 0 ∧ C (n+1) = B n := by
+      dsimp [C,A,B,f]; simp only [Nat.sub_zero,Nat.sub_self,ps,ws]; constructor <;> field_simp [pn h u, sub_ne_zero.mpr (ne_of_gt (pow_lt_one₀ h.le u (Nat.succ_ne_zero _)))] <;> ring
+    have H : ∑ b ∈ range (n+1+1), C b = (∑ b ∈ range (n+1), A b) + ∑ b ∈ range (n+1), B b := by
+      rw [sum_range_succ C, sum_range_succ' C, sum_range_succ' A, sum_range_succ B, ends.1, ends.2]
+      have M : (∑ k ∈ range n, C (k+1)) = ∑ k ∈ range n, (A (k+1)+B k) := sum_congr rfl (fun k hk => mid k (mem_range.mp hk))
+      rw [M,sum_add_distrib]; ring
+    dsimp [A,B,C] at H
+    rw [←sum_mul, ←mul_sum] at H
+    rw [prod_range_succ, ←ih, ps]; linear_combination (qPoch q n)*H
 
-lemma qPoch_zero (q : ℝ) : qPoch q 0 = 1 := by simp [qPoch]
-
-lemma qPoch_succ (q : ℝ) (n : ℕ) : qPoch q (n + 1) = qPoch q n * (1 - q ^ (n + 1)) := by
-  simp [qPoch, Finset.prod_range_succ]
-
-lemma qPoch_ne_zero (q : ℝ) (h0 : 0 < q) (h1 : q < 1) (n : ℕ) : qPoch q n ≠ 0 := by
-  unfold qPoch
-  rw [Finset.prod_ne_zero_iff]
-  intro r _
-  have : q ^ (r + 1) < 1 := pow_lt_one₀ h0.le h1 (by omega)
-  linarith
-
-lemma qb_spec (q : ℝ) : ∀ n k : ℕ, k ≤ n →
-    qb q n k * qPoch q k * qPoch q (n - k) = qPoch q n
-  | 0, 0, _ => by simp [qb, qPoch_zero]
-  | 0, _ + 1, h => absurd h (by omega)
-  | n + 1, 0, _ => by simp [qb, qPoch_zero]
-  | n + 1, k + 1, h => by
-      simp only [qb]
-      rcases Nat.lt_or_ge k n with hk | hk
-      · obtain ⟨m, rfl⟩ : ∃ m, n = k + 1 + m := ⟨n - (k + 1), by omega⟩
-        have h1 := qb_spec q (k + 1 + m) k (by omega)
-        have h2 := qb_spec q (k + 1 + m) (k + 1) (by omega)
-        have e1 : k + 1 + m + 1 - (k + 1) = m + 1 := by omega
-        have e2 : k + 1 + m - k = m + 1 := by omega
-        have e3 : k + 1 + m - (k + 1) = m := by omega
-        rw [e1]
-        rw [e2] at h1
-        rw [e3] at h2
-        rw [qPoch_succ q m] at h1 ⊢
-        rw [qPoch_succ q k] at h2 ⊢
-        rw [qPoch_succ q (k + 1 + m)]
-        linear_combination (1 - q ^ (k + 1)) * h1 + q ^ (k + 1) * (1 - q ^ (m + 1)) * h2
-      · have hkn : k = n := by omega
-        subst hkn
-        have h1 := qb_spec q k k le_rfl
-        rw [qb_eq_zero q k (k + 1) (by omega)]
-        simp only [Nat.sub_self, qPoch_zero] at *
-        rw [qPoch_succ]
-        linear_combination (1 - q ^ (k + 1)) * h1
-
-/-- Signed q-binomial sum. -/
-noncomputable def S (q : ℝ) (n : ℕ) (z : ℝ) : ℝ :=
-  ∑ k ∈ Finset.range (n + 1), qb q n k * (-1) ^ k * q ^ tri k * z ^ k
-
-lemma S_succ (q : ℝ) (n : ℕ) (z : ℝ) : S q (n + 1) z = S q n (z * q) * (1 - z) := by
-  have hext : S q n (z * q) = ∑ k ∈ Finset.range (n + 2),
-      qb q n k * (-1) ^ k * q ^ tri k * (z * q) ^ k := by
-    unfold S
-    rw [Finset.sum_range_succ _ (n + 1), qb_eq_zero q n (n + 1) (by omega)]
-    ring
-  have h2 : S q n (z * q) * (1 - z) = S q n (z * q) - ∑ k ∈ Finset.range (n + 1),
-      z * (qb q n k * (-1) ^ k * q ^ tri k * (z * q) ^ k) := by
-    rw [← Finset.mul_sum]
-    unfold S
-    ring
-  calc S q (n + 1) z = ∑ k ∈ Finset.range (n + 1),
-        (qb q n (k + 1) * (-1) ^ (k + 1) * q ^ tri (k + 1) * (z * q) ^ (k + 1)
-          - z * (qb q n k * (-1) ^ k * q ^ tri k * (z * q) ^ k)) + 1 := by
-        unfold S
-        rw [Finset.sum_range_succ']
-        congr 1
-        · apply Finset.sum_congr rfl
-          intro k _
-          simp only [qb, tri]
-          ring
-        · rw [qb_zero_right]
-          simp [tri]
-    _ = S q n (z * q) * (1 - z) := by
-        have e := Finset.sum_range_succ'
-          (fun k => qb q n k * (-1) ^ k * q ^ tri k * (z * q) ^ k) (n + 1)
-        beta_reduce at e
-        rw [h2, hext, e, Finset.sum_sub_distrib, qb_zero_right]
-        simp only [tri, pow_zero]
-        ring
-
-lemma qbinom (q : ℝ) : ∀ (n : ℕ) (z : ℝ),
-    S q n z = ∏ i ∈ Finset.range n, (1 - z * q ^ i)
-  | 0, z => by simp [S, qb, tri]
-  | n + 1, z => by
-      rw [S_succ, qbinom q n (z * q), Finset.prod_range_succ']
-      congr 1
-      · apply Finset.prod_congr rfl
-        intro i _
-        ring
-      · simp
-
-lemma expo (a b : ℕ) : (((a : ℤ) - b) ^ 2 + a + b) / 2
-    = ((tri (a + 1) : ℕ) : ℤ) + ((tri b : ℕ) : ℤ) + (1 - (a : ℤ)) * (b : ℤ) := by
-  have t1 := tri_spec (a + 1)
-  have t2 := tri_spec b
-  have c1 : (2 : ℤ) * (tri (a + 1) : ℤ) + ((a : ℤ) + 1) = ((a : ℤ) + 1) * ((a : ℤ) + 1) := by
-    exact_mod_cast t1
-  have c2 : (2 : ℤ) * (tri b : ℤ) + (b : ℤ) = (b : ℤ) * (b : ℤ) := by exact_mod_cast t2
-  have hnum : ((a : ℤ) - b) ^ 2 + a + b
-      = 2 * (((tri (a + 1) : ℕ) : ℤ) + ((tri b : ℕ) : ℤ) + (1 - (a : ℤ)) * (b : ℤ)) := by
-    linear_combination (-1 : ℤ) * c1 - c2
-  rw [hnum, Int.mul_ediv_cancel_left _ two_ne_zero]
-
-lemma term_eq (q : ℝ) (h0 : 0 < q) (h1 : q < 1) (N a b : ℕ) (hb : b ≤ N) :
-    (-1) ^ (a + b) * q ^ ((((a : ℤ) - b) ^ 2 + a + b) / 2) /
-        (qPoch q (N - a) * qPoch q a * qPoch q (N - b) * qPoch q b)
-      = ((-1) ^ a * q ^ tri (a + 1) / (qPoch q (N - a) * qPoch q a * qPoch q N)) *
-        (qb q N b * (-1) ^ b * q ^ tri b * (q ^ ((1 : ℤ) - a)) ^ b) := by
-  have hq0 : q ≠ 0 := h0.ne'
-  have hP := qPoch_ne_zero q h0 h1
-  rw [expo, zpow_add₀ hq0, zpow_add₀ hq0, zpow_mul, zpow_natCast, zpow_natCast, zpow_natCast]
-  have hs := qb_spec q N b hb
-  have hqb : qb q N b = qPoch q N / (qPoch q b * qPoch q (N - b)) := by
-    rw [eq_div_iff (mul_ne_zero (hP b) (hP (N - b))), ← mul_assoc]
-    exact hs
-  rw [hqb]
-  have := hP N
-  have := hP a
-  have := hP b
-  have := hP (N - a)
-  have := hP (N - b)
-  field_simp
-  ring
-
-lemma inner_eq (q : ℝ) (h0 : 0 < q) (h1 : q < 1) (N a : ℕ) (ha : a ≤ N) :
-    ∑ b ∈ Finset.range (N + 1), (-1) ^ (a + b) * q ^ ((((a : ℤ) - b) ^ 2 + a + b) / 2) /
-        (qPoch q (N - a) * qPoch q a * qPoch q (N - b) * qPoch q b)
-      = if a = 0 then 1 / qPoch q N else 0 := by
-  have hq0 : q ≠ 0 := h0.ne'
-  have hP := qPoch_ne_zero q h0 h1
-  rw [Finset.sum_congr rfl (fun b hb => term_eq q h0 h1 N a b
-    (Nat.lt_succ_iff.mp (Finset.mem_range.mp hb))), ← Finset.mul_sum]
-  have hS : ∑ b ∈ Finset.range (N + 1), qb q N b * (-1) ^ b * q ^ tri b * (q ^ ((1 : ℤ) - a)) ^ b
-      = S q N (q ^ ((1 : ℤ) - a)) := rfl
-  rw [hS, qbinom]
-  split_ifs with h
-  · subst h
-    have hprod : ∏ i ∈ Finset.range N, (1 - q ^ ((1 : ℤ) - ((0 : ℕ) : ℤ)) * q ^ i) = qPoch q N := by
-      unfold qPoch
-      apply Finset.prod_congr rfl
-      intro i _
-      simp only [Nat.cast_zero, sub_zero, zpow_one]
-      ring
-    rw [hprod]
-    have := hP N
-    simp only [Nat.sub_zero, qPoch_zero, tri, pow_zero, zero_add]
-    field_simp
-  · have hz : ∏ i ∈ Finset.range N, (1 - q ^ ((1 : ℤ) - a) * q ^ i) = 0 := by
-      apply Finset.prod_eq_zero (i := a - 1)
-      · rw [Finset.mem_range]; omega
-      · rw [← zpow_natCast, ← zpow_add₀ hq0]
-        have : (1 : ℤ) - a + ((a - 1 : ℕ) : ℤ) = 0 := by omega
-        rw [this, zpow_zero, sub_self]
-    rw [hz, mul_zero]
-
-theorem solution_main : type_of% @OMA.S_arxiv_2507_22011.main := by
-  intro N q h0 h1
-  rw [Finset.sum_congr rfl (fun a ha => inner_eq q h0 h1 N a
-    (Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)))]
-  rw [Finset.sum_ite_eq' (Finset.range (N + 1)) 0]
-  simp
-
-end OMA.P_arxiv_2507_22011
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2507_22011.main :=
-  OMA.P_arxiv_2507_22011.solution_main
+theorem OMA.solution : type_of% @OMA.S_arxiv_2507_22011.main := by
+  intro n q h u
+  let x := fun a : ℕ => q^(1-(a:ℤ))
+  let c := fun a : ℕ => (-1:ℝ)^a*q^(((a:ℤ)^2+a)/2)/(qPoch q (n-a)*qPoch q a)
+  have T (a b : ℕ) : (-1:ℝ)^(a+b)*q^((((a:ℤ)-b)^2+a+b)/2)/(qPoch q (n-a)*qPoch q a*qPoch q (n-b)*qPoch q b) = c a * f q (x a) n b := by
+    dsimp [c,f,x,w]; rw [termE,pow_add,zpow_add₀ h.ne',zpow_add₀ h.ne',zpow_mul]; simp only [zpow_natCast]; rw [show -(q^(1-(a:ℤ))) = (-1:ℝ)*q^(1-(a:ℤ)) by ring, mul_pow]; ring
+  simp_rw [T, ←mul_sum]
+  rw [sum_eq_single 0]
+  · have G := gen h u (x 0) n
+    have E : (∏ k ∈ range n, (1-x 0*q^k)) = qPoch q n := by simp [x,qPoch,pow_succ,mul_comm]
+    rw [E] at G
+    have S := (mul_right_cancel₀ (pn h u n) (G.trans (one_mul _).symm))
+    rw [S]; simp [c,qPoch]
+  · intro a ha ha0
+    have G := gen h u (x a) n
+    have Z : (∏ k ∈ range n, (1-x a*q^k)) = 0 := by
+      apply prod_eq_zero (mem_range.mpr (show a-1<n by have := mem_range.mp ha; omega))
+      dsimp [x]; rw [←zpow_natCast q (a-1), ←zpow_add₀ h.ne']; have E : 1-(a:ℤ)+((a-1:ℕ):ℤ)=0 := by omega
+      rw [E]; simp
+    rw [Z] at G; rw [(mul_eq_zero.mp G).resolve_right (pn h u n),mul_zero]
+  · simp

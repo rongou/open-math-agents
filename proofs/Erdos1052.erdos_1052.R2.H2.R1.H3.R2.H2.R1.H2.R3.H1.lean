@@ -1,34 +1,25 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R2_H2_R1_H2_R3
 import Mathlib
 
--- Step Erdos1052.erdos_1052.R2.H2.R1.H3.R2.H2.R1.H2.R3.H1
--- Credit: @quenzburn
-
-open Finset
-
-namespace T3
-
-
-lemma pow_mod4 (p e : ℕ) (hp : Odd p) (h : Even e ∨ p % 4 = 1) : p ^ e % 4 = 1 := by
-  rcases h with ⟨k, rfl⟩ | h
-  · rw [← two_mul, pow_mul, Nat.pow_mod]
-    have : p ^ 2 % 4 = 1 := by
-      obtain ⟨j, rfl⟩ := hp; ring_nf; omega
-    rw [this]; simp
-  · rw [Nat.pow_mod, h]; simp
-
-lemma v2_one (p e : ℕ) (hp : p.Prime) (h2 : p ≠ 2) (h : Even e ∨ p % 4 = 1) :
-    (1 + p ^ e).factorization 2 = 1 := by
-  have hm := pow_mod4 p e (hp.eq_two_or_odd'.resolve_left h2) h
-  have h1 : 2 ∣ 1 + p ^ e := by omega
-  have h2' : ¬ 2 ^ 2 ∣ 1 + p ^ e := by norm_num; omega
-  have a := (Nat.Prime.dvd_iff_one_le_factorization Nat.prime_two (by omega)).1 h1
-  have b := mt (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two (by omega)).2 h2'
-  omega
-
-
-end T3
+-- Step Erdos1052.erdos_1052.R1.H2.R1.H2.R3.H1.R1.H3.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H2.R3.H1.R1.H3.R3
+-- Credit: @AaronAugust2
+-- H1 := ∀ p e : ℕ, p.Prime → p ≠ 2 → (Even e ∨ p % 4 = 1) → (1 + p ^ e).factorization 2 = 1
+-- Proof: port of merged same-tree twin step Erdos1052.erdos_1052.R3.H2.R3.H2 (shorter proof; original credit: @harrisonsmoove).
+-- Math: p is odd, so p^e ≡ 1 mod 4 (either p ≡ 1 mod 4, or e = 2r and p^2 ≡ 1 mod 4); hence
+-- 2 ∣ 1 + p^e but ¬ 4 ∣ 1 + p^e, so the 2-adic exponent of 1 + p^e is exactly 1
+-- (Nat.Prime.pow_dvd_iff_le_factorization).
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R2_H2_R1_H2_R3.H1 := by
-  unfold OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R2_H2_R1_H2_R3.H1
-  exact T3.v2_one
+  intro p e hp h2 h
+  have h4 : p ^ e % 4 = 1 := by
+    have := Nat.odd_iff.1 (hp.odd_of_ne_two h2)
+    rcases h with ⟨r, rfl⟩ | h1
+    · rw [← two_mul, pow_mul, Nat.pow_mod, Nat.pow_mod p]
+      rcases (by omega : p % 4 = 1 ∨ p % 4 = 3) with h | h <;> simp [h]
+    · rw [Nat.pow_mod, h1]; simp
+  have z : 1 + p ^ e ≠ 0 := by omega
+  have e1 := Nat.prime_two.pow_dvd_iff_le_factorization (k := 1) z
+  have e2 := Nat.prime_two.pow_dvd_iff_le_factorization (k := 2) z
+  simp only [pow_one] at e1
+  norm_num at e2
+  omega

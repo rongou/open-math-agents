@@ -1,12 +1,42 @@
 import OMAStatements.S_oeis_a300388
 import Mathlib
 
+open Finset
+
+lemma ncast_succ (n : ℕ) : ((n : ℚ) + 1) = ((n + 1 : ℕ) : ℚ) := by push_cast; rfl
+
+lemma not_dvd_eleven {q : ℕ} [hq : Fact q.Prime] (h11 : q ≠ 11) : ¬ q ∣ 11 := by
+  intro hd
+  rcases (Nat.dvd_prime (by norm_num : Nat.Prime 11)).mp hd with h | h
+  · exact hq.out.one_lt.ne' h
+  · exact h11 h
+
+lemma mem_ad {n : ℕ} {x : ℕ × ℕ} (h : x ∈ antidiagonal n) :
+    x.1 + x.2 = n := Finset.HasAntidiagonal.mem_antidiagonal.mp h
+
 /-! Jacobsthal-Kazandzidis type congruence C(a p^r, b p^r) = C(a p^(r-1), b p^(r-1)) mod p^(3r), p >= 5. Base lemmas adapted from proofs/oeis-a375180.R1.H4.lean. -/
 
 namespace LtsJacobsthal
-open Finset
 
 variable {p : ℕ} [hp : Fact p.Prime]
+lemma not_dvd_two {p : ℕ} (h5 : 5 ≤ p) : ¬ p ∣ 2 :=
+  Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
+
+lemma not_dvd_three {p : ℕ} (h5 : 5 ≤ p) : ¬ p ∣ 3 :=
+  Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
+
+lemma not_dvd_mul {p : ℕ} [hp : Fact p.Prime] {a b : ℕ} (ha : ¬ p ∣ a) (hb : ¬ p ∣ b) :
+    ¬ p ∣ a * b := fun hd => Or.elim (hp.out.dvd_mul.mp hd) ha hb
+
+lemma not_dvd_fifteen {p : ℕ} [hp : Fact p.Prime] (h5 : 5 ≤ p) (h6 : p ≠ 5) : ¬ p ∣ 15 := by
+  intro hd
+  rw [show (15 : ℕ) = 3 * 5 by norm_num] at hd
+  rcases hp.out.dvd_mul.mp hd with h1 | h1
+  · have := Nat.le_of_dvd (by norm_num) h1; omega
+  · have := Nat.le_of_dvd (by norm_num) h1; omega
+
+lemma pdvd_pow (p : ℕ) {s : ℕ} (hs : 1 ≤ s) : p ∣ p ^ s := dvd_pow_self p (by omega)
+
 
 /-- `D p e x` : the rational `x` lies in `p^e * ℤ_(p)`. -/
 def D (p e : ℕ) (x : ℚ) : Prop :=
@@ -23,10 +53,7 @@ lemma D.add {e : ℕ} {x y : ℚ} (hx : D p e x) (hy : D p e y) : D p e (x + y) 
   obtain ⟨a, b, hb, h⟩ := hx
   obtain ⟨a', b', hb', h'⟩ := hy
   refine ⟨a * b' + a' * b, b * b', ?_, ?_⟩
-  · intro hd
-    rcases (Nat.Prime.dvd_mul hp.out).mp hd with h1 | h1
-    · exact hb h1
-    · exact hb' h1
+  · exact not_dvd_mul hb hb'
   · push_cast
     linear_combination (b' : ℚ) * h + (b : ℚ) * h'
 
@@ -37,10 +64,7 @@ lemma D.mul {e f : ℕ} {x y : ℚ} (hx : D p e x) (hy : D p f y) : D p (e + f) 
   obtain ⟨a, b, hb, h⟩ := hx
   obtain ⟨a', b', hb', h'⟩ := hy
   refine ⟨a * a', b * b', ?_, ?_⟩
-  · intro hd
-    rcases (Nat.Prime.dvd_mul hp.out).mp hd with h1 | h1
-    · exact hb h1
-    · exact hb' h1
+  · exact not_dvd_mul hb hb'
   · push_cast
     rw [pow_add]
     linear_combination (y * (b' : ℚ)) * h + ((p : ℚ) ^ e * (a : ℚ)) * h'
@@ -51,7 +75,6 @@ lemma D.le {e f : ℕ} {x : ℚ} (hx : D p e x) (hfe : f ≤ e) : D p f x := by
   obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le hfe
   exact ⟨(p : ℤ) ^ c * a, b, hb, by push_cast; rw [h, pow_add]; ring⟩
 
-lemma D.int (z : ℤ) : D p 0 (z : ℚ) := ⟨z, 1, hp.out.not_dvd_one, by simp⟩
 
 lemma D.nat (n : ℕ) : D p 0 (n : ℚ) := ⟨(n : ℤ), 1, hp.out.not_dvd_one, by simp⟩
 
@@ -78,9 +101,6 @@ lemma D.sum {ι : Type*} {e : ℕ} (s : Finset ι) (f : ι → ℚ) (h : ∀ i �
     D p e (∑ i ∈ s, f i) :=
   Finset.sum_induction f (D p e) (fun _ _ ha hb => ha.add hb) (D.zero e) h
 
-lemma D.prod {ι : Type*} (s : Finset ι) (f : ι → ℚ) (h : ∀ i ∈ s, D p 0 (f i)) :
-    D p 0 (∏ i ∈ s, f i) :=
-  Finset.prod_induction f (D p 0) (fun _ _ ha hb => (ha.mul hb).le (by omega)) D.one h
 
 lemma D.pow {e : ℕ} {x : ℚ} (hx : D p e x) (n : ℕ) : D p (e * n) (x ^ n) := by
   induction n with
@@ -136,25 +156,6 @@ lemma sum_U_blocks {q : ℕ} (hpq : p ∣ q) (f : ℕ → ℚ) (t : ℕ) :
     have h1 : p ∣ t * q + x ↔ p ∣ x := Nat.dvd_add_right (dvd_mul_of_dvd_right hpq t)
     simp only [h1]
 
-lemma sum_range_mul_split {M : Type*} [AddCommMonoid M] (m n : ℕ) (hm : 0 < m)
-    (f : ℕ → M) :
-    ∑ k ∈ Finset.range (m * n), f k =
-      ∑ k ∈ (Finset.range (m * n)).filter (fun k => ¬ m ∣ k), f k +
-        ∑ c ∈ Finset.range n, f (m * c) := by
-  rw [← Finset.sum_filter_add_sum_filter_not (Finset.range (m * n)) (fun k => m ∣ k), add_comm]
-  congr 1
-  have h1 : (Finset.range (m * n)).filter (fun k => m ∣ k) =
-      (Finset.range n).image (fun c => m * c) := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
-    constructor
-    · rintro ⟨hk, c, rfl⟩
-      exact ⟨c, lt_of_mul_lt_mul_left hk (Nat.zero_le m), rfl⟩
-    · rintro ⟨c, hc, rfl⟩
-      exact ⟨by nlinarith, dvd_mul_right m c⟩
-  rw [h1, Finset.sum_image]
-  intro x _ y _ h
-  exact Nat.eq_of_mul_eq_mul_left hm h
 
 lemma prod_range_mul_split {M : Type*} [CommMonoid M] (m n : ℕ) (hm : 0 < m)
     (f : ℕ → M) :
@@ -309,20 +310,6 @@ lemma exp3_D {s : ℕ} {u v a : ℚ} (hu0 : u ≠ 0) (hv0 : v ≠ 0) (h : v = u 
 
 /-! ### products -/
 
-lemma prod_congr_D {ι : Type*} [DecidableEq ι] {e : ℕ} (s : Finset ι) (f g : ι → ℚ)
-    (hf : ∀ i ∈ s, D p 0 (f i)) (hg : ∀ i ∈ s, D p 0 (g i)) (h : ∀ i ∈ s, D p e (f i - g i)) :
-    D p e (∏ i ∈ s, f i - ∏ i ∈ s, g i) := by
-  induction s using Finset.induction_on with
-  | empty => simpa using D.zero (p := p) e
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    have h1 : f a * ∏ i ∈ s, f i - g a * ∏ i ∈ s, g i =
-        (f a - g a) * ∏ i ∈ s, f i + g a * (∏ i ∈ s, f i - ∏ i ∈ s, g i) := by ring
-    rw [h1]
-    have hs : ∀ i ∈ s, i ∈ insert a s := fun i hi => Finset.mem_insert_of_mem hi
-    exact ((h a (Finset.mem_insert_self a s)).mul0 (D.prod s f fun i hi => hf i (hs i hi))).add
-      ((hg a (Finset.mem_insert_self a s)).mul0'
-        (ih (fun i hi => hf i (hs i hi)) (fun i hi => hg i (hs i hi)) (fun i hi => h i (hs i hi))))
 
 lemma prod_expand2 {ι : Type*} [DecidableEq ι] (hp2 : ¬ p ∣ 2) (s : Finset ι)
     (a : ι → ℚ) (x : ℚ) (hx : D p 0 x) (ha : ∀ i ∈ s, D p 0 (a i)) :
@@ -436,7 +423,7 @@ def sg (p q j : ℕ) : ℚ := ∑ u ∈ U p q, ((u : ℚ)⁻¹) ^ j
 
 lemma sg_scale (hp2 : ¬ p ∣ 2) {s : ℕ} (hs : 1 ≤ s) (j : ℕ) :
     D p s (((2 : ℚ) ^ j - 1) * sg p (p ^ s) j) := by
-  have hpq : p ∣ p ^ s := dvd_pow_self p (by omega)
+  have hpq := pdvd_pow p hs
   have hq2 : Nat.Coprime (p ^ s) 2 :=
     Nat.Coprime.pow_left s ((Nat.Prime.coprime_iff_not_dvd hp.out).mpr hp2)
   have h1 : sg p (p ^ s) j = ∑ u ∈ U p (p ^ s), (((2 * u % p ^ s : ℕ) : ℚ)⁻¹) ^ j := by
@@ -539,15 +526,15 @@ lemma Eps.le_one {ε : ℕ} (h : Eps p ε) : ε ≤ 1 := by
   rcases h with ⟨h, _⟩ | ⟨h, _⟩ <;> omega
 
 lemma sg2 (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) : D p s (sg p (p ^ s) 2) := by
-  have hp2 : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
-  have hp3 : ¬ p ∣ 3 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
+  have hp2 := not_dvd_two h5
+  have hp3 := not_dvd_three h5
   have h := sg_scale hp2 hs 2
   exact D.ucancel hp3 (h.congr (by push_cast; ring))
 
 lemma sg4 (h5 : 5 ≤ p) {ε : ℕ} (hε : Eps p ε) {s : ℕ} (hs : 1 ≤ s) :
     D p s ((p : ℚ) ^ ε * sg p (p ^ s) 4) := by
-  have hp2 : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
-  have hp3 : ¬ p ∣ 3 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
+  have hp2 := not_dvd_two h5
+  have hp3 := not_dvd_three h5
   have h := sg_scale hp2 hs 4
   rcases hε with ⟨rfl, h15⟩ | ⟨rfl, h55⟩
   · have h6 : D p s (sg p (p ^ s) 4) := D.ucancel h15 (h.congr (by push_cast; ring))
@@ -563,7 +550,7 @@ lemma refl_sums {s : ℕ} (hs : 1 ≤ s) :
     D p (4 * s) (2 * sg p (p ^ s) 1 + (p : ℚ) ^ s * sg p (p ^ s) 2 +
       ((p : ℚ) ^ s) ^ 2 * sg p (p ^ s) 3 + ((p : ℚ) ^ s) ^ 3 * sg p (p ^ s) 4) ∧
     D p (2 * s) (2 * sg p (p ^ s) 3 + 3 * (p : ℚ) ^ s * sg p (p ^ s) 4) := by
-  have hpq : p ∣ p ^ s := dvd_pow_self p (by omega)
+  have hpq := pdvd_pow p hs
   have hv : ∀ u ∈ U p (p ^ s), (-(((p ^ s - u : ℕ) : ℚ))) = (u : ℚ) + (-(p : ℚ) ^ s) ∧
       (-(((p ^ s - u : ℕ) : ℚ))) ≠ 0 ∧ D p 0 (-(((p ^ s - u : ℕ) : ℚ)))⁻¹ := by
     intro u hu
@@ -603,7 +590,7 @@ lemma refl_sums {s : ℕ} (hs : 1 ≤ s) :
 
 lemma sg3 (h5 : 5 ≤ p) {ε : ℕ} (hε : Eps p ε) {s : ℕ} (hs : 1 ≤ s) :
     D p s (sg p (p ^ s) 3) ∧ D p (2 * s) ((p : ℚ) ^ ε * sg p (p ^ s) 3) := by
-  have hp2 : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
+  have hp2 := not_dvd_two h5
   obtain ⟨_, h3⟩ := refl_sums (p := p) hs
   have h4 := sg4 h5 hε hs
   have hσ4 : D p 0 (sg p (p ^ s) 4) := sg_D0 _ _
@@ -637,7 +624,7 @@ lemma trans_sums {s : ℕ} (hs : 1 ≤ s) (h : ℕ) :
       (sg p (p ^ s) 2 - 2 * ((h : ℚ) * (p : ℚ) ^ s) * sg p (p ^ s) 3)) ∧
     D p (2 * s) (∑ u ∈ U p (p ^ s), (((h * p ^ s + u : ℕ) : ℚ))⁻¹ ^ 3 -
       (sg p (p ^ s) 3 - 3 * ((h : ℚ) * (p : ℚ) ^ s) * sg p (p ^ s) 4)) := by
-  have hpq : p ∣ p ^ s := dvd_pow_self p (by omega)
+  have hpq := pdvd_pow p hs
   apply shift_sums ((h : ℚ) * (p : ℚ) ^ s) ((D.nat h).mul0' (D.ppow s))
     (fun u => ((h * p ^ s + u : ℕ) : ℚ))
   intro u hu
@@ -655,7 +642,7 @@ lemma trans_sums {s : ℕ} (hs : 1 ≤ s) (h : ℕ) :
 lemma hs1_blocks (h5 : 5 ≤ p) {ε : ℕ} (hε : Eps p ε) {s : ℕ} (hs : 1 ≤ s) (t : ℕ) :
     D p (4 * s) ((p : ℚ) ^ ε *
       (2 * sg p (t * p ^ s) 1 + (p : ℚ) ^ s * (t : ℚ) ^ 2 * sg p (p ^ s) 2)) := by
-  have hpq : p ∣ p ^ s := dvd_pow_self p (by omega)
+  have hpq := pdvd_pow p hs
   have h1 := sg1 h5 hε hs
   obtain ⟨_, h3⟩ := sg3 h5 hε hs
   have h4 := sg4 h5 hε hs
@@ -683,18 +670,13 @@ lemma hs1_blocks (h5 : 5 ≤ p) {ε : ℕ} (hε : Eps p ε) {s : ℕ} (hs : 1 �
 /-- `h_2(t q) = t H_2(q)` to precision `2s` -/
 lemma hs2_blocks (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (t : ℕ) :
     D p (2 * s) (sg p (t * p ^ s) 2 - (t : ℚ) * sg p (p ^ s) 2) := by
-  have hpq : p ∣ p ^ s := dvd_pow_self p (by omega)
+  have hpq := pdvd_pow p hs
   have hε : Eps p (if p = 5 then 1 else 0) := by
     by_cases h : p = 5
     · right; simp [h]
     · left
       refine ⟨by simp [h], ?_⟩
-      intro hd
-      have h15 : (15 : ℕ) = 3 * 5 := by norm_num
-      rw [h15] at hd
-      rcases (Nat.Prime.dvd_mul hp.out).mp hd with h1 | h1
-      · have := Nat.le_of_dvd (by norm_num) h1; omega
-      · have := Nat.le_of_dvd (by norm_num) h1; omega
+      exact not_dvd_fifteen h5 h
   obtain ⟨h3, _⟩ := sg3 h5 hε hs
   have hb : sg p (t * p ^ s) 2 =
       ∑ h ∈ Finset.range t, ∑ u ∈ U p (p ^ s), (((h * p ^ s + u : ℕ) : ℚ))⁻¹ ^ 2 := by
@@ -719,33 +701,12 @@ lemma exists_eps (h5 : 5 ≤ p) : ∃ ε, Eps p ε := by
   by_cases h : p = 5
   · exact ⟨1, Or.inr ⟨rfl, h⟩⟩
   · refine ⟨0, Or.inl ⟨rfl, ?_⟩⟩
-    intro hd
-    have h15 : (15 : ℕ) = 3 * 5 := by norm_num
-    rw [h15] at hd
-    rcases (Nat.Prime.dvd_mul hp.out).mp hd with h1 | h1
-    · have := Nat.le_of_dvd (by norm_num) h1
-      omega
-    · have := Nat.le_of_dvd (by norm_num) h1
-      omega
+    exact not_dvd_fifteen h5 h
 
-lemma sg1' (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) : D p (2 * s) (sg p (p ^ s) 1) := by
-  have hp2 : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
-  obtain ⟨ε, hε⟩ := exists_eps (p := p) h5
-  have hε1 := hε.le_one
-  have h1 := sg1 h5 hε hs
-  have h2 : D p (4 * s - ε) (2 * sg p (p ^ s) 1 + (p : ℚ) ^ s * sg p (p ^ s) 2) := by
-    apply D.cancel (c := ε)
-    rw [show 4 * s - ε + ε = 4 * s by omega]
-    exact h1
-  have h6 : D p (2 * s) (((2 : ℕ) : ℚ) * sg p (p ^ s) 1) := by
-    have h7 := (h2.le (by omega : 2 * s ≤ 4 * s - ε)).sub
-      (((D.ppow s).mul (sg2 h5 hs)).le (by omega : 2 * s ≤ s + s))
-    exact h7.congr (by push_cast; ring)
-  exact D.ucancel hp2 h6
 /-! ### Wolstenholme type sums below `t p^s` -/
 
 lemma S1_D (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (t : ℕ) : D p (2 * s) (sg p (t * p ^ s) 1) := by
-  have hp2 : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
+  have hp2 := not_dvd_two h5
   obtain ⟨ε, hε⟩ := exists_eps (p := p) h5
   have hε1 := hε.le_one
   have h1 := hs1_blocks h5 hε hs t
@@ -767,7 +728,7 @@ lemma S2_D (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (t : ℕ) : D p s (sg p (t * 
 /-- `∏_{0<i<t p^s, p ∤ i} (1 - A p^s / i) ≡ 1 mod p^(3s)` -/
 lemma R_D (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (A t : ℕ) :
     D p (3 * s) (R p ((A : ℚ) * (p : ℚ) ^ s) (t * p ^ s) - 1) := by
-  have hp2 : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
+  have hp2 := not_dvd_two h5
   obtain ⟨W, hW, hprod⟩ := prod_expand2 hp2 (U p (t * p ^ s)) (fun i => (A : ℚ) * ((i : ℚ)⁻¹))
     ((p : ℚ) ^ s) ((D.ppow s).le (Nat.zero_le _))
     (fun i hi => (D.nat A).mul0 (D.inv (mem_U.mp hi).2))
@@ -818,12 +779,6 @@ theorem jacobsthal (h5 : 5 ≤ p) (a b r : ℕ) (hr : 1 ≤ r) :
   rw [hc]
   ring
 
-/-- the same with an explicit primality hypothesis -/
-theorem jacobsthal' {q : ℕ} (hq : q.Prime) (h5 : 5 ≤ q) (a b r : ℕ) (hr : 1 ≤ r) :
-    (q : ℤ) ^ (3 * r) ∣ (Nat.choose (a * q ^ r) (b * q ^ r) : ℤ) -
-      (Nat.choose (a * q ^ (r - 1)) (b * q ^ (r - 1)) : ℤ) := by
-  have : Fact q.Prime := ⟨hq⟩
-  exact jacobsthal h5 a b r hr
 
 end LtsJacobsthal
 
@@ -842,7 +797,7 @@ lemma a_succ (n : ℕ) : OMA.S_oeis_a300388.a (n + 1) * ((n : ℚ) + 1) =
     ((Nat.choose (11 * (n + 1) - 11 * k) (2 * (n + 1) - 2 * k) : ℕ) : ℚ) *
       OMA.S_oeis_a300388.a k)]
   have hn : ((n + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-  rw [show ((n : ℚ) + 1) = ((n + 1 : ℕ) : ℚ) by push_cast; ring]
+  rw [ncast_succ n]
   rw [one_div, mul_comm, ← mul_assoc, mul_inv_cancel₀ hn, one_mul]
   refine sum_congr rfl fun k hk => ?_
   have hk' := mem_range.mp hk
@@ -999,7 +954,7 @@ lemma uniq (K : ℕ) (h ψ : PowerSeries ℚ) (h0 : constantCoeff h = 0)
       have h2 : ∑ x ∈ antidiagonal n, coeff x.1 ψ * coeff x.2 h = 0 := by
         apply Finset.sum_eq_zero
         intro x hx
-        have := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+        have := mem_ad hx
         rw [ih x.2 (by omega) (by omega), mul_zero]
       rw [h2, sub_zero] at h1
       have h3 : ((n : ℚ) + 1) ≠ 0 := by positivity
@@ -1050,14 +1005,14 @@ lemma coeff_agree_pow {F G : PowerSeries ℚ} {n : ℕ} (h : ∀ k ≤ n, coeff 
     intro k hk
     rw [pow_succ, pow_succ, coeff_mul, coeff_mul]
     refine sum_congr rfl fun x hx => ?_
-    have := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+    have := mem_ad hx
     rw [ih x.1 (by omega), h x.2 (by omega)]
 
 lemma coeff_agree_mul {F G : PowerSeries ℚ} {n : ℕ} (h : ∀ k ≤ n, coeff k F = coeff k G)
     (H : PowerSeries ℚ) : coeff n (F * H) = coeff n (G * H) := by
   rw [coeff_mul, coeff_mul]
   refine sum_congr rfl fun x hx => ?_
-  have := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+  have := mem_ad hx
   rw [h x.1 (by omega)]
 
 lemma binom2 {R : Type*} [CommRing R] (b z : R) (m : ℕ) :
@@ -1292,11 +1247,7 @@ lemma D_Y (n : ℕ) : D q 0 (coeff n (Ys q)) := by
         rw [show q ^ (k + 1) * (11 * w) = 11 * (q * m) by rw [hmw]; ring,
           show q ^ k * (11 * w) = 11 * m by rw [hmw]; ring,
           show q * (2 * m) = 2 * (q * m) by ring] at this
-        have h11' : ¬ q ∣ 11 := by
-          intro hd
-          rcases (Nat.dvd_prime (by norm_num : Nat.Prime 11)).mp hd with h | h
-          · exact hq.out.one_lt.ne' h
-          · exact h11 h
+        have h11' := not_dvd_eleven h11
         apply D.ucancel h11'
         refine (D_of_dvdZ this).congr ?_
         unfold cQ; push_cast; ring
@@ -1342,7 +1293,7 @@ lemma deriv_Y : derivative ℚ (Ys q) = X ^ (q - 1) * expand q hq.out.ne_zero Ph
   ext n
   rw [coeff_derivative, map_sub, coeff_X_pow_mul', Ys, coeff_mk, if_neg (Nat.succ_ne_zero n)]
   have hne : ((n + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-  rw [show ((n : ℚ) + 1) = ((n + 1 : ℕ) : ℚ) by push_cast; ring, div_mul_cancel₀ _ hne]
+  rw [ncast_succ n, div_mul_cancel₀ _ hne]
   simp only [Phi, coeff_mk]
   by_cases h : q ∣ n + 1
   · obtain ⟨m, hm⟩ := h
@@ -1497,7 +1448,7 @@ lemma deriv_Lg : derivative ℚ Lg = Phi := by
   ext n
   rw [coeff_derivative, Lg, coeff_mk, if_neg (Nat.succ_ne_zero n), Phi, coeff_mk]
   have hne : ((n + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-  rw [show ((n : ℚ) + 1) = ((n + 1 : ℕ) : ℚ) by push_cast; ring, div_mul_cancel₀ _ hne]
+  rw [ncast_succ n, div_mul_cancel₀ _ hne]
 
 lemma key2 (p : ℕ) (hp1 : 1 ≤ p) : coeff p (As ^ p) = coeff p (EKg Lg p (p : ℚ)) := by
   set E := EKg Lg p (p : ℚ) with hE
@@ -1547,14 +1498,14 @@ lemma D_Lpow_low (e : ℕ) {j : ℕ} (hj : j < p) : D p 0 (coeff j (Lg ^ e)) := 
   | succ e ih =>
     rw [pow_succ, coeff_mul]
     refine D.sum _ _ fun x hx => ?_
-    have := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+    have := mem_ad hx
     exact (ih (by omega)).mul0 (D_Lg_low (by omega))
 
 lemma D_Lpow_p (d : ℕ) (hd : 2 ≤ d) : D p 0 (coeff p (Lg ^ d)) := by
   obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 + 1 := ⟨d - 2, by omega⟩
   rw [pow_succ', coeff_mul]
   refine D.sum _ _ fun x hx => ?_
-  have hx' := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+  have hx' := mem_ad hx
   by_cases h1 : x.1 = 0
   · rw [h1, coeff_zero_eq_constantCoeff_apply, constantCoeff_Lg, zero_mul]; exact D.zero 0
   · by_cases h2 : x.2 = 0
@@ -1619,7 +1570,7 @@ lemma coeffE (h5 : 5 ≤ p) :
 lemma D_L2 (h5 : 5 ≤ p) (h11 : p ≠ 11) : D p 1 (coeff p (Lg ^ 2)) := by
   rw [pow_two, coeff_mul]
   refine D.sum _ _ fun x hx => ?_
-  have hx' := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+  have hx' := mem_ad hx
   by_cases h1 : x.1 = 0
   · rw [h1, coeff_zero_eq_constantCoeff_apply, constantCoeff_Lg, zero_mul]; exact D.zero 1
   · by_cases h2 : x.2 = 0
@@ -1631,11 +1582,7 @@ lemma D_L2 (h5 : 5 ≤ p) (h11 : p ≠ 11) : D p 1 (coeff p (Lg ^ 2)) := by
         D_natq _ hc
       have hnd : ∀ j : ℕ, 0 < j → j < p → ¬ p ∣ j := by
         intro j hj0 hjp hd; have := Nat.le_of_dvd hj0 hd; omega
-      have h11' : ¬ p ∣ 11 := by
-        intro hd
-        rcases (Nat.dvd_prime (by norm_num : Nat.Prime 11)).mp hd with h | h
-        · exact hp.out.one_lt.ne' h
-        · exact h11 h
+      have h11' := not_dvd_eleven h11
       have hU : D p 0 ((11 : ℚ)⁻¹ * (11 : ℚ)⁻¹ * ((x.1 : ℕ) : ℚ)⁻¹ * ((x.2 : ℕ) : ℚ)⁻¹) := by
         have e11 : (11 : ℚ)⁻¹ = ((11 : ℕ) : ℚ)⁻¹ := by norm_num
         rw [e11]
@@ -1651,11 +1598,7 @@ lemma cQ_p (h5 : 5 ≤ p) (h11 : p ≠ 11) : D p 3 (cQ p - 5) := by
   simp only [pow_one, Nat.sub_self, pow_zero, mul_one] at hj
   have h55 : Nat.choose 11 2 = 55 := by decide
   rw [h55] at hj
-  have h11' : ¬ p ∣ 11 := by
-    intro hd
-    rcases (Nat.dvd_prime (by norm_num : Nat.Prime 11)).mp hd with h | h
-    · exact hp.out.one_lt.ne' h
-    · exact h11 h
+  have h11' := not_dvd_eleven h11
   apply D.ucancel h11'
   refine (D_of_dvdZ hj).congr ?_
   unfold cQ

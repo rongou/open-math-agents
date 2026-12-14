@@ -15,39 +15,6 @@ namespace H3ElekesSzabo
 open AffineSubspace MvPolynomial
 open scoped Affine Classical
 
-def RealSample (S : Finset (Fin 2 → ℂ)) : Prop :=
-  ∀ p ∈ S, ∀ i, (p i).im = 0
-
-theorem realSample_image {α : Type*} (S : Finset α) (f : α → Fin 2 → ℝ) :
-    RealSample (S.image (fun p i => (f p i : ℂ))) := by
-  intro p hp i
-  obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hp
-  exact Complex.ofReal_im _
-
-theorem realSample_of_lift {S : Finset (Fin 2 → ℂ)}
-    (h : ∀ z ∈ S, ∃ f : Fin 2 → ℝ, z = fun i => (f i : ℂ)) :
-    RealSample S := by
-  intro z hz i
-  obtain ⟨f, rfl⟩ := h z hz
-  exact Complex.ofReal_im (f i)
-
-/-- The polynomials stay complex. The samples lie in the embedded real plane. -/
-def H3Real : Prop :=
-  ∀ (d : ℕ) (ε : ℝ), 0 < ε → ∃ N : ℕ, ∀ n ≥ N,
-    ∀ (G H I : MvPolynomial (Fin 2) ℂ),
-      Irreducible G → Irreducible H → Irreducible I →
-      2 ≤ G.totalDegree → 2 ≤ H.totalDegree → 2 ≤ I.totalDegree →
-      G.totalDegree ≤ d → H.totalDegree ≤ d → I.totalDegree ≤ d →
-      (¬ Associated G H ∨ 4 ≤ G.totalDegree) →
-      ∀ (U V W : Finset (Fin 2 → ℂ)),
-        U.card ≤ n → V.card ≤ n → W.card ≤ n →
-        (∀ p ∈ U, eval p G = 0) → (∀ p ∈ V, eval p H = 0) →
-        (∀ p ∈ W, eval p I = 0) →
-        RealSample U → RealSample V → RealSample W →
-        (((U ×ˢ (V ×ˢ W)).filter (fun t =>
-          t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2 ∧ t.2.1 ≠ t.2.2 ∧
-          t.2.2 ∈ line[ℂ, t.1, t.2.1])).card : ℝ) ≤ ε * (n : ℝ) ^ 2
-
 end H3ElekesSzabo
 
 /- A crude affine Bézout bound, using only Sylvester determinants and univariate roots. -/
@@ -602,15 +569,6 @@ noncomputable def shearLeadingPolynomial {K : Type*} [Field K] (f : MvPolynomial
   ∑ m ∈ f.support.filter (fun m => exponentDegree m = f.totalDegree),
     Polynomial.monomial (m 0) (f.coeff m * (-1) ^ m 0)
 
-theorem eval_shearLeadingPolynomial {K : Type*} [Field K] (f : MvPolynomial (Fin 2) K)
-    (a : Fin 2 → K) (s : K) :
-    (shearLeadingPolynomial f).eval s = (restrictAffineLine f a ![-s, 1]).coeff f.totalDegree := by
-  rw [shearLeadingPolynomial, Polynomial.eval_finsetSum, coeff_restrictAffineLine_top]
-  apply Finset.sum_congr rfl
-  intro m _
-  simp only [Polynomial.eval_monomial, Matrix.cons_val_zero, Matrix.cons_val_one, one_pow, mul_one]
-  rw [← neg_one_mul s, mul_pow, mul_assoc]
-
 theorem shearLeadingPolynomial_ne_zero {K : Type*} [Field K]
     {f : MvPolynomial (Fin 2) K} (hn : f ≠ 0) :
     shearLeadingPolynomial f ≠ 0 := by
@@ -927,11 +885,6 @@ theorem exists_separating_shear_avoiding [Infinite K] (S : Finset (Fin 2 → K))
   refine Finset.mem_image.mpr ⟨(p, q), Finset.mem_product.mpr ⟨hp, hq⟩, ?_⟩
   apply (div_eq_iff hy).2
   linear_combination -e
-
-theorem exists_separating_shear [Infinite K] (S : Finset (Fin 2 → K)) :
-    ∃ s : K, Set.InjOn (fun p : Fin 2 → K => p 0 + s * p 1) (S : Set (Fin 2 → K)) := by
-  obtain ⟨s, _, hs⟩ := exists_separating_shear_avoiding S ∅
-  exact ⟨s, hs⟩
 
 end H3ElekesSzabo
 
@@ -1898,30 +1851,6 @@ theorem cubic_of_additive_chart {d n : ℕ} (hlarge : (d + 3) * max d 3 * d < n)
   have hm := max_le_max (hd i) hf₃
   exact hlarge.not_ge (hc.trans (Nat.mul_le_mul (Nat.mul_le_mul hb hm) (hd i)))
 
-/-- In the eligibility cases of H3, a sufficiently long additive chart is impossible. -/
-theorem no_additive_chart_of_eligible_curves {d n : ℕ} (hlarge : (d + 3) * max d 3 * d < n)
-    (p : (Fin 3 × ℤ) → Fin 2 → K)
-    (hchart : AdditiveCollinearityOn p (LabelWindow n))
-    (hsep : Set.InjOn (fun a => p a 0) (LabelWindow n))
-    (G : Fin 3 → MvPolynomial (Fin 2) K)
-    (hirr : ∀ i, Irreducible (G i)) (hd : ∀ i, (G i).totalDegree ≤ d)
-    (hmin : ∀ i, 2 ≤ (G i).totalDegree)
-    (hcurve : ∀ a ∈ LabelWindow n, MvPolynomial.eval (p a) (G a.1) = 0)
-    (heligible : ¬ Associated (G 0) (G 1) ∨ 4 ≤ (G 0).totalDegree) : False := by
-  obtain ⟨f, hf₀, hf₃, hdiv⟩ := cubic_of_additive_chart hlarge p hchart hsep G hirr hd hcurve
-  rcases heligible with hn | h₄
-  · obtain ⟨q, hq⟩ := hdiv 0
-    have hndvd : ¬ G 1 ∣ G 0 := fun e => hn ((hirr 1).associated_of_dvd (hirr 0) e).symm
-    obtain ⟨r, hr⟩ := ((hirr 1).prime.dvd_mul.mp (hq ▸ hdiv 1)).resolve_left hndvd
-    have hprod : G 0 * G 1 ∣ f := ⟨r, by rw [hq, hr, mul_assoc]⟩
-    have h := MvPolynomial.totalDegree_le_of_dvd_of_isDomain hprod hf₀
-    rw [MvPolynomial.totalDegree_mul_of_isDomain (hirr 0).ne_zero (hirr 1).ne_zero] at h
-    have h₀ := hmin 0
-    have h₁ := hmin 1
-    omega
-  · have h := MvPolynomial.totalDegree_le_of_dvd_of_isDomain (hdiv 0) hf₀
-    omega
-
 end H3ElekesSzabo
 
 /- Triangle removal for a family of triangles with bounded edge multiplicity. -/
@@ -1931,74 +1860,6 @@ namespace Erdos101.Hypergraph
 open Finset SimpleGraph
 
 variable {α : Type*} [Fintype α] [DecidableEq α]
-
-/-- A triangle-free spanning subgraph deletes enough edges to hit a family
-in which each edge is covered by at most `D` of the chosen triangles. -/
-theorem card_le_mul_card_deleted {G H : SimpleGraph α}
-    [DecidableRel G.Adj] [DecidableRel H.Adj] {T : Finset (Finset α)} {D : ℕ}
-    (hT : T ⊆ G.cliqueFinset 3) (hH : H ≤ G) (hfree : H.CliqueFree 3)
-    (hcover : ∀ e ∈ G.edgeFinset, (T.filter fun t => e ∈ t.sym2).card ≤ D) :
-    T.card ≤ (G.edgeFinset.card - H.edgeFinset.card) * D := by
-  let E := G.edgeFinset \ H.edgeFinset
-  have hhit (t : Finset α) (ht : t ∈ T) : ∃ e ∈ E, e ∈ t.sym2 := by
-    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ :=
-      is3Clique_iff.mp (mem_cliqueFinset_iff.mp (hT ht))
-    by_contra! h
-    have adj {x y : α} (hxy : G.Adj x y) (hx : x ∈ ({a, b, c} : Finset α))
-        (hy : y ∈ ({a, b, c} : Finset α)) : H.Adj x y := by
-      have hg : s(x, y) ∈ G.edgeFinset := mem_edgeFinset.mpr hxy
-      have hm : s(x, y) ∈ ({a, b, c} : Finset α).sym2 := by
-        apply mem_sym2_iff.mpr
-        intro z hz
-        rcases Sym2.mem_iff.mp hz with rfl | rfl
-        · exact hx
-        · exact hy
-      by_contra hn
-      exact h _ (mem_sdiff.mpr ⟨hg, fun he => hn (mem_edgeFinset.mp he)⟩) hm
-    exact hfree _ (is3Clique_triple_iff.mpr
-      ⟨adj hab (by simp) (by simp), adj hac (by simp) (by simp), adj hbc (by simp) (by simp)⟩)
-  have hcount : T.card * 1 ≤ E.card * D := by
-    refine card_mul_le_card_mul (fun t e => e ∈ (t : Finset α).sym2) ?_ ?_
-    · intro t ht
-      obtain ⟨e, he, hm⟩ := hhit t ht
-      exact Finset.card_pos.mpr ⟨e, Finset.mem_filter.mpr ⟨he, hm⟩⟩
-    · intro e he
-      exact hcover e (Finset.mem_sdiff.mp he).1
-  rw [Nat.mul_one] at hcount
-  simpa only [E, card_sdiff_of_subset (edgeFinset_mono hH)] using hcount
-
-/-- A padded graph with subcubic triangle count has a subquadratic chosen triangle family,
-provided the chosen triangles have bounded edge multiplicity. -/
-theorem card_le_sq_of_few_cliques {G : SimpleGraph α} [DecidableRel G.Adj]
-    {T : Finset (Finset α)} {D n : ℕ} {ε : ℝ} (hε : 0 < ε)
-    (hT : T ⊆ G.cliqueFinset 3)
-    (hcover : ∀ e ∈ G.edgeFinset, (T.filter fun t => e ∈ t.sym2).card ≤ D)
-    (hn : n ≤ Fintype.card α) (hm : Fintype.card α ≤ 4 * n)
-    (hfew : (G.cliqueFinset 3).card <
-      triangleRemovalBound (ε / (((D : ℝ) + 1) * 16)) * (n : ℝ)^3) :
-    (T.card : ℝ) ≤ ε * (n : ℝ)^2 := by
-  let η := ε / (((D : ℝ) + 1) * 16)
-  have hη : 0 < η := by dsimp [η]; positivity
-  obtain ⟨H, hH, hdec, hdel, hfree⟩ :=
-    G.triangle_removal (ε := η) (hfew.trans_le (by gcongr))
-  let _ := hdec
-  have hcard := card_le_mul_card_deleted hT hH hfree hcover
-  have hsub := Finset.card_le_card (edgeFinset_mono hH)
-  have hcard' : (T.card : ℝ) ≤
-      ((G.edgeFinset.card : ℝ) - (H.edgeFinset.card : ℝ)) * (D : ℝ) := by
-    exact_mod_cast hcard
-  have hdel' : (G.edgeFinset.card : ℝ) - (H.edgeFinset.card : ℝ) ≤
-      η * (Fintype.card α : ℝ)^2 := by
-    exact_mod_cast hdel.le
-  have hm' : (Fintype.card α : ℝ) ≤ 4 * (n : ℝ) := by exact_mod_cast hm
-  calc
-    _ ≤ _ := hcard'
-    _ ≤ η * (Fintype.card α : ℝ)^2 * (D : ℝ) := by gcongr
-    _ ≤ η * (4 * (n : ℝ))^2 * ((D : ℝ) + 1) := by gcongr; linarith
-    _ = _ := by
-      dsimp [η]
-      field_simp
-      ring
 
 end Erdos101.Hypergraph
 
@@ -2011,148 +1872,14 @@ open scoped Classical
 
 variable {A B C P : Type*}
 
-/-- The final summand supplies isolated vertices for padding. -/
-abbrev Vertex (A B C P : Type*) := A ⊕ B ⊕ C ⊕ P
-
-def tagA (a : A) : Vertex A B C P := .inl a
-def tagB (b : B) : Vertex A B C P := .inr (.inl b)
-def tagC (c : C) : Vertex A B C P := .inr (.inr (.inl c))
-
 variable [DecidableEq A] [DecidableEq B] [DecidableEq C] [DecidableEq P]
-
-noncomputable def tagged (t : A × B × C) : Finset (Vertex A B C P) :=
-  {tagA t.1, tagB t.2.1, tagC t.2.2}
-
-theorem tagged_injective : Function.Injective (tagged (A := A) (B := B) (C := C) (P := P)) := by
-  rintro ⟨a, b, c⟩ ⟨a', b', c'⟩ h
-  have ha : tagA a ∈ tagged (P := P) (a', b', c') := h ▸ (by simp [tagged])
-  have hb : tagB b ∈ tagged (P := P) (a', b', c') := h ▸ (by simp [tagged])
-  have hc : tagC c ∈ tagged (P := P) (a', b', c') := h ▸ (by simp [tagged])
-  simp [tagged, tagA, tagB, tagC] at ha hb hc
-  simp [ha, hb, hc]
-
-/-- Join two roles when the given triples contain a completion in the third role. -/
-def shadowGraph (T : Finset (A × B × C)) : SimpleGraph (Vertex A B C P) where
-  Adj
-    | .inl a, .inr (.inl b) | .inr (.inl b), .inl a => ∃ c, (a, b, c) ∈ T
-    | .inl a, .inr (.inr (.inl c)) | .inr (.inr (.inl c)), .inl a => ∃ b, (a, b, c) ∈ T
-    | .inr (.inl b), .inr (.inr (.inl c)) | .inr (.inr (.inl c)), .inr (.inl b) =>
-      ∃ a, (a, b, c) ∈ T
-    | _, _ => False
-  symm := by
-    constructor
-    rintro (a | b | c | p) (a' | b' | c' | p') <;> exact id
-  loopless := by
-    constructor
-    rintro (a | b | c | p) <;> exact id
 
 variable [Fintype A] [Fintype B] [Fintype C]
 
-/-- Ordered representatives of the graph triangles, including spurious completions. -/
-noncomputable def shadowTriples (T : Finset (A × B × C)) : Finset (A × B × C) :=
-  univ.filter fun t =>
-    (∃ c, (t.1, t.2.1, c) ∈ T) ∧ (∃ b, (t.1, b, t.2.2) ∈ T) ∧ (∃ a, (a, t.2.1, t.2.2) ∈ T)
-
-theorem subset_shadowTriples (T : Finset (A × B × C)) : T ⊆ shadowTriples T := by
-  rintro ⟨a, b, c⟩ ht
-  exact mem_filter.mpr ⟨mem_univ _, ⟨c, ht⟩, ⟨b, ht⟩, ⟨a, ht⟩⟩
-
-theorem shadowGraph_cliqueFinset [Fintype P] (T : Finset (A × B × C)) :
-    (shadowGraph (P := P) T).cliqueFinset 3 = (shadowTriples T).image tagged := by
-  ext t
-  rw [mem_cliqueFinset_iff]
-  constructor
-  · intro ht
-    have add {s : Finset (Vertex A B C P)} (a : A) (b : B) (c : C)
-        (hab : ∃ c', (a, b, c') ∈ T) (hac : ∃ b', (a, b', c) ∈ T)
-        (hbc : ∃ a', (a', b, c) ∈ T) (hs : tagged (a, b, c) = s) :
-        s ∈ (shadowTriples T).image tagged :=
-      mem_image.mpr ⟨(a, b, c), mem_filter.mpr ⟨mem_univ _, hab, hac, hbc⟩, hs⟩
-    obtain ⟨u, v, w, huv, huw, hvw, rfl⟩ := is3Clique_iff.mp ht
-    rcases u with a | b | c | p <;> rcases v with a' | b' | c' | p' <;>
-      rcases w with a'' | b'' | c'' | p'' <;> simp only [shadowGraph] at huv huw hvw
-    · exact add a b' c'' huv huw hvw rfl
-    all_goals
-      (first
-      | refine add a b'' c' huw huv hvw ?_
-      | refine add a' b c'' huv hvw huw ?_
-      | refine add a'' b c' huw hvw huv ?_
-      | refine add a' b'' c hvw huv huw ?_
-      | refine add a'' b' c hvw huw huv ?_)
-      ext x
-      simp [tagged, tagA, tagB, tagC, or_comm, or_left_comm, or_assoc]
-  · rintro ht
-    obtain ⟨⟨a, b, c⟩, h, rfl⟩ := mem_image.mp ht
-    exact is3Clique_triple_iff.mpr (mem_filter.mp h).2
-
-/-- Each triangle in the pair graph can be charged to a pair from a genuine triple
-and one vertex of the remaining role. -/
-theorem card_shadowTriples_le (T : Finset (A × B × C)) :
-    (shadowTriples T).card ≤ T.card * Fintype.card C := by
-  let pr (t : A × B × C) : A × B := (t.1, t.2.1)
-  have hcount : (shadowTriples T).card ≤ ((T.image pr) ×ˢ (univ : Finset C)).card := by
-    apply Finset.card_le_card_of_injOn (fun t => (pr t, t.2.2))
-    · rintro ⟨a, b, c⟩ ht
-      obtain ⟨c', hc'⟩ := (mem_filter.mp ht).2.1
-      exact mem_product.mpr ⟨mem_image.mpr ⟨(a, b, c'), hc', rfl⟩, mem_univ c⟩
-    · rintro ⟨a, b, c⟩ _ ⟨a', b', c'⟩ _ h
-      simpa [pr, and_assoc] using h
-  rw [card_product, card_univ] at hcount
-  exact hcount.trans (Nat.mul_le_mul_right _ card_image_le)
-
-/-- Codegree is a bound on every genuine pair fibre, tracked by the missing role. -/
 def BoundedPairFibres (T : Finset (A × B × C)) (D : ℕ) : Prop :=
   (∀ a b, (T.filter fun t => t.1 = a ∧ t.2.1 = b).card ≤ D) ∧
   (∀ a c, (T.filter fun t => t.1 = a ∧ t.2.2 = c).card ≤ D) ∧
   (∀ b c, (T.filter fun t => t.2.1 = b ∧ t.2.2 = c).card ≤ D)
-
-theorem BoundedPairFibres.card_edge_cover [Fintype P]
-    {T : Finset (A × B × C)} {D : ℕ}
-    (hT : BoundedPairFibres T D) {e : Sym2 (Vertex A B C P)}
-    (he : e ∈ (shadowGraph T).edgeFinset) :
-    ((T.image tagged).filter fun t => e ∈ t.sym2).card ≤ D := by
-  induction e using Sym2.ind with
-  | h u v =>
-    have ha := mem_edgeFinset.mp he
-    change (shadowGraph T).Adj u v at ha
-    rcases u with a | b | c | p <;> rcases v with a' | b' | c' | p' <;>
-      simp only [shadowGraph] at ha
-    all_goals
-      rw [filter_image]
-      refine card_image_le.trans ?_
-      simp only [mem_sym2_iff, Sym2.mem_iff, forall_eq_or_imp, forall_eq,
-        tagged, tagA, tagB, tagC, mem_insert, mem_singleton, Sum.inl.injEq, Sum.inr.injEq,
-        reduceCtorEq, or_false, false_or]
-      first
-      | simpa [eq_comm, and_comm] using hT.1 a b'
-      | simpa [eq_comm, and_comm] using hT.2.1 a c'
-      | simpa [eq_comm, and_comm] using hT.1 a' b
-      | simpa [eq_comm, and_comm] using hT.2.2 b c'
-      | simpa [eq_comm, and_comm] using hT.2.1 a' c
-      | simpa [eq_comm, and_comm] using hT.2.2 b' c
-
-set_option maxHeartbeats 600000 in
-/-- The removal-lemma implication specialized to tripartite pair graphs. -/
-theorem card_le_sq_of_few_shadowTriples {T : Finset (A × B × C)} {D n : ℕ} {ε : ℝ}
-    (hε : 0 < ε) (hT : BoundedPairFibres T D)
-    (hA : Fintype.card A ≤ n) (hB : Fintype.card B ≤ n) (hC : Fintype.card C ≤ n)
-    (hfew : (shadowTriples T).card <
-      triangleRemovalBound (ε / (((D : ℝ) + 1) * 16)) * (n : ℝ)^3) :
-    (T.card : ℝ) ≤ ε * (n : ℝ)^2 := by
-  have hc : (shadowGraph (P := Fin n) T).cliqueFinset 3 =
-      (shadowTriples T).image (tagged (P := Fin n)) := shadowGraph_cliqueFinset (P := Fin n) T
-  have hm : Fintype.card (Vertex A B C (Fin n)) = Fintype.card A + Fintype.card B +
-      Fintype.card C + n := by simp [Vertex, Fintype.card_sum, Nat.add_assoc]
-  have hp : n ≤ Fintype.card (Vertex A B C (Fin n)) := by omega
-  have hq : Fintype.card (Vertex A B C (Fin n)) ≤ 4 * n := by omega
-  have hsub : T.image tagged ⊆ (shadowGraph (P := Fin n) T).cliqueFinset 3 := by
-    rw [hc]
-    exact image_subset_image (subset_shadowTriples T)
-  have bound := card_le_sq_of_few_cliques hε hsub
-    (fun _ => hT.card_edge_cover (P := Fin n)) hp hq (by
-    rw [hc, card_image_of_injective _ tagged_injective]
-    exact hfew)
-  rwa [card_image_of_injective _ tagged_injective] at bound
 
 end Erdos101.Hypergraph
 
@@ -2165,130 +1892,6 @@ open scoped Classical
 
 abbrev Point := Fin 2 → ℂ
 
-def Proper (p q r : Point) : Prop :=
-  p ≠ q ∧ p ≠ r ∧ q ≠ r ∧ r ∈ line[ℂ, p, q]
-
-theorem Proper.rotate {p q r : Point} (h : Proper p q r) : Proper q r p := by
-  obtain ⟨hpq, hpr, hqr, hr⟩ := h
-  have hline := affineSpan_pair_eq_of_mem_of_mem_of_ne
-    (right_mem_affineSpan_pair (k := ℂ) p q) hr hqr
-  exact ⟨hqr, hpq.symm, hpr.symm, hline ▸ left_mem_affineSpan_pair (k := ℂ) p q⟩
-
-theorem Proper.swapLast {p q r : Point} (h : Proper p q r) : Proper p r q := by
-  obtain ⟨hpq, hpr, hqr, hr⟩ := h
-  have hline := affineSpan_pair_eq_of_mem_of_mem_of_ne
-    (left_mem_affineSpan_pair (k := ℂ) p q) hr hpr
-  exact ⟨hpr, hpq, hqr.symm, hline ▸ right_mem_affineSpan_pair (k := ℂ) p q⟩
-
-/-- Each role is a subtype of the corresponding sample, even when the samples overlap. -/
-noncomputable def properTriples (U V W : Finset Point) : Finset (U × V × W) :=
-  univ.filter fun t => Proper t.1 t.2.1 t.2.2
-
-theorem mem_properTriples {U V W : Finset Point} {t : U × V × W} :
-    t ∈ properTriples U V W ↔ Proper t.1 t.2.1 t.2.2 := by
-  simp [properTriples]
-
-theorem card_properTriples (U V W : Finset Point) :
-    (properTriples U V W).card =
-      ((U ×ˢ (V ×ˢ W)).filter fun t => Proper t.1 t.2.1 t.2.2).card := by
-  let f (t : U × V × W) : Point × Point × Point := (t.1, t.2.1, t.2.2)
-  have hf : Function.Injective f := by
-    rintro ⟨a, b, c⟩ ⟨a', b', c'⟩ h
-    exact Prod.ext (Subtype.ext (congrArg Prod.fst h)) (Prod.ext
-      (Subtype.ext (congrArg (fun t => t.2.1) h)) (Subtype.ext (congrArg (fun t => t.2.2) h)))
-  have himage : (properTriples U V W).image f =
-      (U ×ˢ (V ×ˢ W)).filter (fun t => Proper t.1 t.2.1 t.2.2) := by
-    ext t
-    constructor
-    · rintro ht
-      obtain ⟨⟨a, b, c⟩, htr, rfl⟩ := mem_image.mp ht
-      exact mem_filter.mpr ⟨mem_product.mpr ⟨a.2, mem_product.mpr ⟨b.2, c.2⟩⟩,
-        mem_properTriples.mp htr⟩
-    · rintro ht
-      obtain ⟨⟨ha, hbc⟩, hz⟩ := (mem_filter.mp ht).imp_left mem_product.mp
-      obtain ⟨hb, hc⟩ := mem_product.mp hbc
-      exact mem_image.mpr ⟨(⟨t.1, ha⟩, ⟨t.2.1, hb⟩, ⟨t.2.2, hc⟩),
-        mem_properTriples.mpr hz, rfl⟩
-  rw [← himage, card_image_of_injective _ hf]
-
-def LineBound (U : Finset Point) (d : ℕ) : Prop :=
-  ∀ p q : Point, p ≠ q → (U.filter fun r => r ∈ line[ℂ, p, q]).card ≤ d
-
-/-- The three line-section bounds give bounded codegree of proper triples. -/
-theorem properTriples_boundedPairFibres {U V W : Finset Point} {d : ℕ}
-    (hU : LineBound U d) (hV : LineBound V d) (hW : LineBound W d) :
-    BoundedPairFibres (properTriples U V W) d := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro a b
-    by_cases hab : (a : Point) = b
-    · have he : ((properTriples U V W).filter fun t => t.1 = a ∧ t.2.1 = b) = ∅ := by
-        apply eq_empty_iff_forall_notMem.mpr
-        intro t ht
-        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
-        have h := (mem_properTriples.mp htr).1
-        exact h (by simpa only [h₁, h₂] using hab)
-      simp [he]
-    · refine le_trans ?_ (hW a b hab)
-      apply card_le_card_of_injOn (fun t : U × V × W => (t.2.2 : Point))
-      · intro t ht
-        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
-        exact mem_filter.mpr ⟨t.2.2.2, by
-          simpa only [h₁, h₂] using (mem_properTriples.mp htr).2.2.2⟩
-      · intro t ht t' ht' he
-        obtain ⟨_, rfl, rfl⟩ := mem_filter.mp ht
-        obtain ⟨_, h₁, h₂⟩ := mem_filter.mp ht'
-        exact Prod.ext h₁.symm (Prod.ext h₂.symm (Subtype.ext he))
-  · intro a c
-    by_cases hac : (a : Point) = c
-    · have he : ((properTriples U V W).filter fun t => t.1 = a ∧ t.2.2 = c) = ∅ := by
-        apply eq_empty_iff_forall_notMem.mpr
-        intro t ht
-        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
-        have h := (mem_properTriples.mp htr).2.1
-        exact h (by simpa only [h₁, h₂] using hac)
-      simp [he]
-    · refine le_trans ?_ (hV a c hac)
-      apply card_le_card_of_injOn (fun t : U × V × W => (t.2.1 : Point))
-      · intro t ht
-        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
-        exact mem_filter.mpr ⟨t.2.1.2, by
-          simpa only [h₁, h₂] using (mem_properTriples.mp htr).swapLast.2.2.2⟩
-      · intro t ht t' ht' he
-        obtain ⟨_, rfl, rfl⟩ := mem_filter.mp ht
-        obtain ⟨_, h₁, h₂⟩ := mem_filter.mp ht'
-        exact Prod.ext h₁.symm (Prod.ext (Subtype.ext he) h₂.symm)
-  · intro b c
-    by_cases hbc : (b : Point) = c
-    · have he : ((properTriples U V W).filter fun t => t.2.1 = b ∧ t.2.2 = c) = ∅ := by
-        apply eq_empty_iff_forall_notMem.mpr
-        intro t ht
-        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
-        have h := (mem_properTriples.mp htr).2.2.1
-        exact h (by simpa only [h₁, h₂] using hbc)
-      simp [he]
-    · refine le_trans ?_ (hU b c hbc)
-      apply card_le_card_of_injOn (fun t : U × V × W => (t.1 : Point))
-      · intro t ht
-        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
-        exact mem_filter.mpr ⟨t.1.2, by
-          simpa only [h₁, h₂] using (mem_properTriples.mp htr).rotate.2.2.2⟩
-      · intro t ht t' ht' he
-        obtain ⟨_, rfl, rfl⟩ := mem_filter.mp ht
-        obtain ⟨_, h₁, h₂⟩ := mem_filter.mp ht'
-        exact Prod.ext (Subtype.ext he) (Prod.ext h₁.symm h₂.symm)
-
-/-- Conditional H3 counting step, with precisely the filtered product in H3. -/
-theorem card_proper_le_sq_of_few_shadowTriples {U V W : Finset Point} {d n : ℕ} {ε : ℝ}
-    (hε : 0 < ε) (hU : U.card ≤ n) (hV : V.card ≤ n) (hW : W.card ≤ n)
-    (hUl : LineBound U d) (hVl : LineBound V d) (hWl : LineBound W d)
-    (hshadow : (shadowTriples (properTriples U V W)).card <
-      SimpleGraph.triangleRemovalBound (ε / (((d : ℝ) + 1) * 16)) * (n : ℝ)^3) :
-    (((U ×ˢ (V ×ˢ W)).filter fun t => Proper t.1 t.2.1 t.2.2).card : ℝ) ≤
-      ε * (n : ℝ)^2 := by
-  rw [← card_properTriples]
-  exact card_le_sq_of_few_shadowTriples hε (properTriples_boundedPairFibres hUl hVl hWl)
-    (by simpa using hU) (by simpa using hV) (by simpa using hW) hshadow
-
 end Erdos101.Hypergraph
 
 /- Finite energy and the qualitative counting step for Cartesian grid incidences. -/
@@ -2299,209 +1902,6 @@ open scoped BigOperators Classical
 open Finset
 
 variable {α β κ : Type*}
-
-/-- Cauchy–Schwarz with the number of rows as its first factor. -/
-theorem sum_sq_le_card_mul_energy (s : Finset α) (f : α → ℝ) :
-    (∑ a ∈ s, f a) ^ 2 ≤ (s.card : ℝ) * ∑ a ∈ s, (f a) ^ 2 := by
-  simpa using (Finset.sum_mul_sq_le_sq_mul_sq s (fun _ => (1 : ℝ)) f)
-
-/-- Count pairs of row entries by their support, using a bound on the first entry's multiplicity. -/
-theorem energy_count_le (s : Finset α) (row : α → Finset β) (d : ℕ)
-    (hfiber : ∀ b, (s.filter (fun a => b ∈ row a)).card ≤ d) :
-    let E := s.sigma (fun a => row a ×ˢ row a)
-    let Q := E.image Sigma.snd
-    (∑ a ∈ s, (row a).card) ^ 2 ≤ s.card * d * Q.card := by
-  classical
-  let E : Finset (Σ _ : α, β × β) := s.sigma (fun a => row a ×ˢ row a)
-  let Q := E.image Sigma.snd
-  change (∑ a ∈ s, (row a).card) ^ 2 ≤ s.card * d * Q.card
-  have hE : E.card = ∑ a ∈ s, (row a).card ^ 2 := by
-    simp [E, Finset.card_sigma, Finset.card_product, pow_two]
-  have hf (b : β × β) : (E.filter (fun t => t.2 = b)).card ≤ d := by
-    refine (Finset.card_le_card_of_injOn (fun t : Σ _ : α, β × β => t.1) ?_ ?_).trans
-      (hfiber b.1)
-    · intro t ht
-      obtain ⟨ht, he⟩ := Finset.mem_filter.mp ht
-      obtain ⟨ha, hrow⟩ := Finset.mem_sigma.mp ht
-      exact Finset.mem_filter.mpr ⟨ha, he ▸ (Finset.mem_product.mp hrow).1⟩
-    · intro t ht r hr he
-      exact Sigma.ext he (heq_of_eq ((Finset.mem_filter.mp ht).2.trans
-        (Finset.mem_filter.mp hr).2.symm))
-  have hQ : E.card ≤ d * Q.card := by
-    rw [Finset.card_eq_sum_card_fiberwise
-      (fun t ht => Finset.mem_image_of_mem (f := Sigma.snd) ht)]
-    simpa [Nat.mul_comm] using (Finset.sum_le_sum (s := Q) (fun b _ => hf b))
-  have hcs := sum_sq_le_card_mul_energy s (fun a => ((row a).card : ℝ))
-  have hnat : (∑ a ∈ s, (row a).card) ^ 2 ≤
-      s.card * ∑ a ∈ s, (row a).card ^ 2 := by
-    exact_mod_cast hcs
-  rw [← hE] at hnat
-  exact hnat.trans (by simpa only [Nat.mul_assoc] using Nat.mul_le_mul_left s.card hQ)
-
-/-- Double-count ordered pairs of incident points. Each point is allowed a bounded set
-of exceptions, including itself. The curve indices may represent repeated curves. -/
-theorem ordered_pair_moment_le (P : Finset α) (Q : Finset β) (row : β → Finset α)
-    (bad : α → Finset α) (μ a : ℕ)
-    (hrow : ∀ b ∈ Q, row b ⊆ P) (hbad : ∀ x ∈ P, (bad x).card ≤ a)
-    (hgood : ∀ x ∈ P, ∀ y ∈ P, y ∉ bad x →
-      (Q.filter (fun b => x ∈ row b ∧ y ∈ row b)).card ≤ μ) :
-    (∑ b ∈ Q, (row b).card ^ 2) ≤ a * (∑ b ∈ Q, (row b).card) + μ * P.card ^ 2 := by
-  classical
-  let E : Finset (Σ _ : β, α × α) := Q.sigma (fun b => row b ×ˢ row b)
-  let Ebad := E.filter (fun t => t.2.2 ∈ bad t.2.1)
-  let Egood := E.filter (fun t => t.2.2 ∉ bad t.2.1)
-  have he : E.card = ∑ b ∈ Q, (row b).card ^ 2 := by
-    simp [E, Finset.card_sigma, Finset.card_product, pow_two]
-  have hbad_fiber (b : β) (hb : b ∈ Q) :
-      (Ebad.filter (fun t => t.1 = b)).card ≤ (row b).card * a := by
-    let B := (row b).sigma bad
-    have hmap : (Ebad.filter (fun t => t.1 = b)).card ≤ B.card := by
-      apply Finset.card_le_card_of_injOn (fun t : Σ _ : β, α × α => ⟨t.2.1, t.2.2⟩)
-      · intro t ht
-        obtain ⟨ht, heq⟩ := Finset.mem_filter.mp ht
-        obtain ⟨ht, hbad⟩ := Finset.mem_filter.mp ht
-        have hfirst := (Finset.mem_product.mp (Finset.mem_sigma.mp ht).2).1
-        exact Finset.mem_sigma.mpr ⟨heq ▸ hfirst, hbad⟩
-      · intro t ht r hr heq
-        have htr := (Finset.mem_filter.mp ht).2.trans (Finset.mem_filter.mp hr).2.symm
-        have hfst : t.2.1 = r.2.1 := congrArg Sigma.fst heq
-        have hsnd : t.2.2 = r.2.2 := congrArg Sigma.snd heq
-        exact Sigma.ext htr (heq_of_eq (Prod.ext hfst hsnd))
-    refine hmap.trans ?_
-    rw [Finset.card_sigma]
-    simpa only [Finset.sum_const, Nat.nsmul_eq_mul] using
-      (Finset.sum_le_sum (s := row b) (fun x hx => hbad x (hrow b hb hx)))
-  have hb : Ebad.card ≤ a * ∑ b ∈ Q, (row b).card := by
-    rw [Finset.card_eq_sum_card_fiberwise (f := Sigma.fst)
-      (fun _ ht => (Finset.mem_sigma.mp (Finset.mem_filter.mp ht).1).1)]
-    simpa only [Finset.sum_mul, Nat.mul_comm a] using
-      (Finset.sum_le_sum (s := Q) hbad_fiber)
-  have hgood_fiber (p : α × α) (hp : p ∈ P ×ˢ P) :
-      (Egood.filter (fun t => t.2 = p)).card ≤ μ := by
-    by_cases hgood' : p.2 ∈ bad p.1
-    · have hzero : Egood.filter (fun t => t.2 = p) = ∅ := by
-        apply Finset.eq_empty_iff_forall_notMem.mpr
-        intro t ht
-        obtain ⟨ht, heq⟩ := Finset.mem_filter.mp ht
-        exact (Finset.mem_filter.mp ht).2 (heq.symm ▸ hgood')
-      simp [hzero]
-    · obtain ⟨hx, hy⟩ := Finset.mem_product.mp hp
-      refine (Finset.card_le_card_of_injOn (fun t : Σ _ : β, α × α => t.1) ?_ ?_).trans
-        (hgood p.1 hx p.2 hy hgood')
-      · intro t ht
-        obtain ⟨ht, heq⟩ := Finset.mem_filter.mp ht
-        obtain ⟨hb, hp⟩ := Finset.mem_sigma.mp (Finset.mem_filter.mp ht).1
-        exact Finset.mem_filter.mpr ⟨hb, heq ▸ Finset.mem_product.mp hp⟩
-      · intro t ht r hr htr
-        exact Sigma.ext htr (heq_of_eq
-          ((Finset.mem_filter.mp ht).2.trans (Finset.mem_filter.mp hr).2.symm))
-  have hg : Egood.card ≤ μ * P.card ^ 2 := by
-    rw [Finset.card_eq_sum_card_fiberwise (f := Sigma.snd) (t := P ×ˢ P) (s := Egood) (by
-      intro t ht
-      obtain ⟨hb, hp⟩ := Finset.mem_sigma.mp (Finset.mem_filter.mp ht).1
-      obtain ⟨hx, hy⟩ := Finset.mem_product.mp hp
-      exact Finset.mem_product.mpr ⟨hrow _ hb hx, hrow _ hb hy⟩)]
-    simpa [Finset.card_product, pow_two, Nat.mul_comm μ] using
-      (Finset.sum_le_sum (s := P ×ˢ P) hgood_fiber)
-  rw [← he, ← Finset.card_filter_add_card_filter_not (p := fun t => t.2.2 ∈ bad t.2.1)]
-  exact Nat.add_le_add hb hg
-
-/-- A quadratic second-moment estimate bounds the excess above the linear term. -/
-theorem le_add_sqrt_of_sq_le_mul_add {m a b : ℝ}
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (h : m ^ 2 ≤ a * m + b) :
-    m ≤ a + Real.sqrt b := by
-  by_contra! hbad
-  have hd : Real.sqrt b < m - a := by linarith
-  have hm : 0 ≤ m - a := (Real.sqrt_nonneg b).trans hd.le
-  have hsq : b < (m - a) ^ 2 := by
-    rw [← Real.sq_sqrt hb]
-    exact pow_lt_pow_left₀ hd (Real.sqrt_nonneg _) (by decide)
-  nlinarith [mul_nonneg ha hm]
-
-/-- The incidence bound in a single cell from the ordered-pair second moment. -/
-theorem cell_incidence_bound (q : Finset β) (f : β → ℝ) (a B : ℝ)
-    (ha : 0 ≤ a) (hB : 0 ≤ B)
-    (hpair : ∑ b ∈ q, (f b) ^ 2 ≤ a * (∑ b ∈ q, f b) + B) :
-    (∑ b ∈ q, f b) ≤ a * q.card + Real.sqrt (B * q.card) := by
-  apply le_add_sqrt_of_sq_le_mul_add (by positivity) (by positivity)
-  calc
-    _ ≤ (q.card : ℝ) * ∑ b ∈ q, (f b) ^ 2 := sum_sq_le_card_mul_energy q f
-    _ ≤ (q.card : ℝ) * (a * (∑ b ∈ q, f b) + B) :=
-      mul_le_mul_of_nonneg_left hpair (by positivity)
-    _ = _ := by ring
-
-/-- Combine cell estimates. The square root depends on total curve–cell memberships. -/
-theorem grid_incidence_bound (cells : Finset κ) (m q : κ → ℝ) (a b : ℝ)
-    (hq : ∀ c ∈ cells, 0 ≤ q c) (hb : 0 ≤ b)
-    (hcell : ∀ c ∈ cells, m c ≤ a * q c + b * Real.sqrt (q c)) :
-    (∑ c ∈ cells, m c) ≤
-      a * (∑ c ∈ cells, q c) + b * Real.sqrt ((cells.card : ℝ) * ∑ c ∈ cells, q c) := by
-  have hsqrt : (∑ c ∈ cells, Real.sqrt (q c)) ≤
-      Real.sqrt ((cells.card : ℝ) * ∑ c ∈ cells, q c) := by
-    apply Real.le_sqrt_of_sq_le
-    have heq : (∑ c ∈ cells, Real.sqrt (q c) ^ 2) = ∑ c ∈ cells, q c :=
-      Finset.sum_congr rfl (fun c hc => Real.sq_sqrt (hq c hc))
-    rw [← heq]
-    exact sum_sq_le_card_mul_energy cells (fun c => Real.sqrt (q c))
-  calc
-    _ ≤ ∑ c ∈ cells, (a * q c + b * Real.sqrt (q c)) := Finset.sum_le_sum hcell
-    _ = a * (∑ c ∈ cells, q c) + b * (∑ c ∈ cells, Real.sqrt (q c)) := by
-      rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum]
-    _ ≤ _ := add_le_add_right (mul_le_mul_of_nonneg_left hsqrt hb) _
-
-/-- Fix the granularity of the grid before taking the sample size large. -/
-theorem eventually_small_energy_of_grid_bound (A B ε : ℝ) (hε : 0 < ε) :
-    ∃ N : ℕ, ∀ n ≥ N, ∀ Q : ℝ,
-      (∀ s : ℕ, 1 ≤ s → s ≤ n →
-        Q ≤ A * s * (n : ℝ) ^ 2 + B * (n : ℝ) ^ 3 / Real.sqrt s) →
-      Q ≤ ε * (n : ℝ) ^ 3 := by
-  obtain ⟨k, hk⟩ := exists_nat_gt (max 1 (2 * B / ε))
-  have hk₁ : (1 : ℝ) < k := (le_max_left ..).trans_lt hk
-  have hk₀ : (0 : ℝ) < k := zero_lt_one.trans hk₁
-  let s := k ^ 2
-  have hs₁ : 1 ≤ s := by
-    have hk' : 1 ≤ k := by exact_mod_cast hk₁.le
-    simpa only [s, one_pow] using Nat.pow_le_pow_left hk' 2
-  have hsqrt : Real.sqrt (s : ℝ) = k := by
-    simp only [s, Nat.cast_pow, Real.sqrt_sq (Nat.cast_nonneg k)]
-  obtain ⟨m, hm⟩ := exists_nat_gt (2 * A * s / ε)
-  refine ⟨max s m, ?_⟩
-  intro n hn Q hQ
-  have hsn : s ≤ n := (le_max_left ..).trans hn
-  have hmn : (m : ℝ) ≤ n := by exact_mod_cast (le_max_right s m).trans hn
-  have hB : B / (k : ℝ) ≤ ε / 2 := by
-    apply (div_le_iff₀ hk₀).mpr
-    have h := (div_lt_iff₀ hε).mp ((le_max_right (1 : ℝ) _).trans_lt hk)
-    linarith
-  have hA : A * (s : ℝ) ≤ ε / 2 * n := by
-    have h := (div_lt_iff₀ hε).mp hm
-    linarith [mul_le_mul_of_nonneg_right hmn hε.le]
-  calc
-    Q ≤ A * s * (n : ℝ)^2 + B * (n : ℝ)^3 / Real.sqrt s := hQ s hs₁ hsn
-    _ = (A * s) * (n : ℝ)^2 + (B / (k : ℝ)) * (n : ℝ)^3 := by rw [hsqrt]; ring
-    _ ≤ (ε / 2 * n) * (n : ℝ)^2 + (ε / 2) * (n : ℝ)^3 :=
-      add_le_add (mul_le_mul_of_nonneg_right hA (by positivity))
-        (mul_le_mul_of_nonneg_right hB (by positivity))
-    _ = _ := by ring
-
-/-- A subcubic energy estimate with the grid bound implies subquadratic triples. -/
-theorem eventually_small_triples_of_grid_bound (d A B ε : ℝ) (hd : 0 < d) (hε : 0 < ε) :
-    ∃ N : ℕ, ∀ n ≥ N, ∀ M Q : ℝ, M ^ 2 ≤ d * n * Q →
-      (∀ s : ℕ, 1 ≤ s → s ≤ n →
-        Q ≤ A * s * (n : ℝ) ^ 2 + B * (n : ℝ) ^ 3 / Real.sqrt s) →
-      M ≤ ε * (n : ℝ) ^ 2 := by
-  obtain ⟨N, hN⟩ := eventually_small_energy_of_grid_bound A B (ε ^ 2 / d) (by positivity)
-  refine ⟨N, ?_⟩
-  intro n hn M Q hMQ hQ
-  have hsq : M ^ 2 ≤ (ε * (n : ℝ) ^ 2) ^ 2 := by
-    calc
-      _ ≤ d * n * Q := hMQ
-      _ ≤ d * n * (ε ^ 2 / d * (n : ℝ) ^ 3) :=
-        mul_le_mul_of_nonneg_left (hN n hn Q hQ) (by positivity)
-      _ = _ := by field_simp
-  simpa only [Real.sqrt_sq (by positivity : 0 ≤ ε * (n : ℝ) ^ 2)] using
-    Real.le_sqrt_of_sq_le hsq
-
 
 end Erdos101Incidence
 
@@ -2844,12 +2244,6 @@ structure RectangleData (F : Tripoly) (J : FourPoly) (K : ℕ) where
     eval4 J a b = 0 → ∃ w, FourRoots F a b w ∧ SingularRectangle F a b w
   slice : J ≠ 0 → ∃ a E, E ≠ 0 ∧ E.totalDegree ≤ K ∧ Slice J a E
 
-/-- T02. Four successive resultant eliminations of the cleared Jacobian. -/
-def RectangleConstruction : Prop :=
-  ∀ D : ℕ, ∃ K : ℕ, ∀ F : Tripoly, FullSupport F → F.totalDegree ≤ D →
-    ∃ J : FourPoly, J.totalDegree ≤ K ∧ Nonempty (RectangleData F J K)
-
-/-- Three separately parametrized complex discs with the additive zero test. -/
 structure AdditiveChart (F : Tripoly) where
   radius : ℝ
   positive : 0 < radius
@@ -2860,12 +2254,6 @@ structure AdditiveChart (F : Tripoly) where
     ∀ w ∈ Metric.ball (0 : ℂ) radius,
     eval3 F (coord 0 u) (coord 1 v) (coord 2 w) = 0 ↔ u + v + w = 0
 
-/-- T03. Rectangle degeneracy gives a locally additive chart of the projection factor. -/
-def AdditiveFromRectangle : Prop :=
-  ∀ (F : Tripoly) (J : FourPoly) (K : ℕ),
-    FullSupport F → RectangleData F J K → J = 0 → Nonempty (AdditiveChart F)
-
-/-- T04. Lift to finite integer windows on the three sheared source curves. -/
 def LiftAdditiveChart : Prop :=
   ∀ (d n : ℕ) (p : ProjectedInput d n) (F : Tripoly), FullSupport F → F ∣ p.projection →
     AdditiveChart F → ∀ m : ℕ, ∃ q : (Fin 3 × ℤ) → Point,
@@ -2895,19 +2283,6 @@ structure CollisionData (F : Tripoly) (K : ℕ) where
   dual_degree : ∀ c, (dual c).totalDegree ≤ K
   dual_ne : ∀ c : ℂ × ℂ, c.1 ∉ badZ → c.2 ∉ badZ → dual c ≠ 0
 
-def Admissible {F : Tripoly} {K : ℕ} (w : CollisionData F K) (T : Finset Triple) : Prop :=
-  ∀ t ∈ T, vanishesOnTriple F t ∧ (t.2.1 : ℂ) ∉ w.badY ∧ (t.2.2 : ℂ) ∉ w.badZ ∧
-    eval2 w.guard (t.2.1, t.2.2) ≠ 0
-
-/-- T05. Algebraic collision equations and the uniform cost of their exceptional fibers. -/
-def CollisionConstruction : Prop :=
-  ∀ D : ℕ, ∃ K : ℕ, ∀ F : Tripoly, FullSupport F → F.totalDegree ≤ D →
-    ∃ w : CollisionData F K,
-      ∀ (d n : ℕ) (A B C : Finset ℝ) (T : Finset Triple),
-        A.card ≤ n → B.card ≤ n → C.card ≤ n → T ⊆ A ×ˢ (B ×ˢ C) →
-        BoundedPairFibres T d → (∀ t ∈ T, vanishesOnTriple F t) →
-        ∃ S ⊆ T, T.card ≤ K * d * n + S.card ∧ Admissible w S
-
 def NonAxis (P : PlanePoly) : Prop :=
   Irreducible P ∧ 0 < degreeOf 0 P ∧ 0 < degreeOf 1 P
 
@@ -2916,230 +2291,11 @@ def ComponentSeparation {F : Tripoly} {K : ℕ} (w : CollisionData F K)
   ∀ γ δ : PlanePoly, NonAxis γ → NonAxis δ →
     (∀ b c, eval2 γ b = 0 → eval2 δ c = 0 → eval4 w.equation b c = 0) → γ ∣ E
 
-/-- T06. A product of two non-axis components forces every Jacobian slice to vanish on the first. -/
-def SharedComponentsForceException : Prop :=
-  ∀ (F : Tripoly) (K : ℕ) (w : CollisionData F K) (J : FourPoly),
-    FullSupport F → RectangleForward F J → ∀ a E, Slice J a E → ComponentSeparation w E
-
-noncomputable def collisionRows (A C : Finset ℝ) (T : Finset Triple) (b : Pair) : Finset Pair :=
-  (C ×ˢ C).filter fun c => ∃ x ∈ A, (x, b.1, c.1) ∈ T ∧ (x, b.2, c.2) ∈ T
-
-def incidences (B : Finset Pair) (row : Pair → Finset Pair) : ℕ :=
-  ∑ b ∈ B, (row b).card
-
-def keptIndices (B : Finset ℝ) (E : PlanePoly) : Finset Pair :=
-  (B ×ˢ B).filter fun b => eval2 E (complexPair b) ≠ 0
-
 def BoundedCodegrees (B P : Finset Pair) (row : Pair → Finset Pair) (a μ : ℕ) : Prop :=
   ∃ bad : Pair → Finset Pair,
     (∀ c ∈ P, (bad c).card ≤ a) ∧
     ∀ c ∈ P, ∀ c' ∈ P, c' ∉ bad c →
       (B.filter fun b => c ∈ row b ∧ c' ∈ row b).card ≤ μ
-
-/-- T07. A bounded exceptional codegree set per point, plus the cost of deleting E-indices. -/
-def PopularMultiplicity : Prop :=
-  ∀ d K L : ℕ, ∃ a μ loss : ℕ,
-    ∀ (F : Tripoly) (w : CollisionData F K) (E : PlanePoly),
-      E ≠ 0 → E.totalDegree ≤ L → ComponentSeparation w E →
-      ∀ (n : ℕ) (A B C : Finset ℝ) (T : Finset Triple),
-        A.card ≤ n → B.card ≤ n → C.card ≤ n → T ⊆ A ×ˢ (B ×ˢ C) →
-        BoundedPairFibres T d → Admissible w T →
-        let row := collisionRows A C T
-        BoundedCodegrees (keptIndices B E) (C ×ˢ C) row a μ ∧
-          incidences (B ×ˢ B) row ≤ loss * n ^ 2 + incidences (keptIndices B E) row
-
-/-- T08. Uniform real grid count for finite incidence rows in algebraic curves. -/
-def GridIncidences : Prop :=
-  ∀ K a μ : ℕ, ∃ u v : ℝ, 0 ≤ u ∧ 0 ≤ v ∧
-    ∀ (n s : ℕ) (B C : Finset ℝ) (I : Finset Pair) (row : Pair → Finset Pair),
-      1 ≤ s → s ≤ n → B.card ≤ n → C.card ≤ n → I ⊆ B ×ˢ B →
-      (∀ b ∈ I, row b ⊆ C ×ˢ C) →
-      (∀ b ∈ I, ∃ P : PlanePoly, P ≠ 0 ∧ P.totalDegree ≤ K ∧
-        ∀ c ∈ row b, eval2 P (complexPair c) = 0) →
-      BoundedCodegrees I (C ×ˢ C) row a μ →
-      (incidences I row : ℝ) ≤ u * s * (n : ℝ)^2 + v * (n : ℝ)^3 / Real.sqrt s
-
-/-- A uniform bound for a single active projection factor. -/
-def SmallComponents : Prop :=
-  ∀ (d : ℕ) (ε : ℝ), 0 < ε → ∃ N : ℕ, ∀ n ≥ N,
-    ∀ (p : ProjectedInput d n) (F : Tripoly) (T : Finset Triple),
-      Active p F T → (T.card : ℝ) ≤ ε * (n : ℝ)^2
-
-/-- A uniform bound for the projected proper triples before factoring. -/
-def SmallProjected : Prop :=
-  ∀ (d : ℕ) (ε : ℝ), 0 < ε → ∃ N : ℕ, ∀ n ≥ N,
-    ∀ p : ProjectedInput d n, (p.triples.card : ℝ) ≤ ε * (n : ℝ)^2
-
-private theorem pairFibres_mono {α β γ : Type*} {S T : Finset (α × β × γ)} {d : ℕ}
-    (hS : S ⊆ T) (hT : BoundedPairFibres T d) : BoundedPairFibres S d := by
-  exact ⟨fun a b => (card_le_card (filter_subset_filter _ hS)).trans (hT.1 a b),
-    fun a c => (card_le_card (filter_subset_filter _ hS)).trans (hT.2.1 a c),
-    fun b c => (card_le_card (filter_subset_filter _ hS)).trans (hT.2.2 b c)⟩
-
-set_option maxHeartbeats 1200000 in
-private theorem card_filter_le_transfer {α : Type*} (s : Finset α) {p q : α → Prop}
-    [DecidablePred p] [DecidablePred q] {d : ℕ} (h : ∀ t ∈ s, p t ↔ q t)
-    (hq : (s.filter q).card ≤ d) : (s.filter p).card ≤ d := by
-  rw [filter_congr h]
-  exact hq
-
-def CollisionEnergy : Prop :=
-  ∀ {A B C : Finset ℝ} {T : Finset Triple} {d : ℕ},
-    T ⊆ A ×ˢ (B ×ˢ C) → BoundedPairFibres T d →
-    T.card ^ 2 ≤ A.card * d * incidences (B ×ˢ B) (collisionRows A C T)
-
-set_option maxHeartbeats 1200000 in
-theorem collision_energy : CollisionEnergy := by
-  classical
-  intro A B C T d hT hf
-  let row (x : ℝ) : Finset Pair := (B ×ˢ C).filter fun p => (x, p.1, p.2) ∈ T
-  have hrow (p : Pair) : (A.filter (fun x => p ∈ row x)).card ≤ d := by
-    apply le_trans _ (hf.2.2 p.1 p.2)
-    apply card_le_card_of_injOn (fun x => (x, p.1, p.2))
-    · intro x hx
-      have hm := (mem_filter.mp (mem_filter.mp hx).2).2
-      simp [hm]
-    · intro x _ y _ h
-      exact congrArg Prod.fst h
-  have hsum : ∑ x ∈ A, (row x).card = T.card := by
-    let f : (Σ _ : ℝ, Pair) → Triple := fun t => (t.1, t.2)
-    have hi : Function.Injective f := by
-      rintro ⟨a, p⟩ ⟨a', p'⟩ h
-      cases h
-      rfl
-    have he : (A.sigma row).image f = T := by
-      ext t
-      constructor
-      · intro ht
-        obtain ⟨p, hp, rfl⟩ := mem_image.mp ht
-        exact (mem_filter.mp (mem_sigma.mp hp).2).2
-      · intro ht
-        obtain ⟨ha, hp⟩ := mem_product.mp (hT ht)
-        exact mem_image.mpr ⟨⟨t.1, t.2⟩, mem_sigma.mpr ⟨ha, mem_filter.mpr ⟨hp, ht⟩⟩, rfl⟩
-    rw [← card_sigma, ← card_image_of_injective _ hi, he]
-  let Q := @Finset.image _ (Pair × Pair)
-    (@instDecidableEqProd Pair Pair (fun _ _ => Classical.propDecidable _)
-      (fun _ _ => Classical.propDecidable _))
-    Sigma.snd (A.sigma fun x => row x ×ˢ row x)
-  have hQ : Q.card ≤ incidences (B ×ˢ B) (collisionRows A C T) := by
-    rw [incidences, ← card_sigma]
-    apply card_le_card_of_injOn
-      (fun p : Pair × Pair => (⟨(p.1.1, p.2.1), (p.1.2, p.2.2)⟩ : Σ _ : Pair, Pair))
-    · intro p hp
-      obtain ⟨⟨x, q⟩, hq, rfl⟩ :=
-        (@mem_image _ _ (@instDecidableEqProd Pair Pair (fun _ _ => Classical.propDecidable _)
-          (fun _ _ => Classical.propDecidable _)) _ _ _).mp hp
-      obtain ⟨hx, hq⟩ := mem_sigma.mp hq
-      obtain ⟨h₁, h₂⟩ := mem_product.mp hq
-      obtain ⟨h₁, ht₁⟩ := mem_filter.mp h₁
-      obtain ⟨h₂, ht₂⟩ := mem_filter.mp h₂
-      exact mem_sigma.mpr ⟨mem_product.mpr ⟨(mem_product.mp h₁).1, (mem_product.mp h₂).1⟩,
-        mem_filter.mpr ⟨mem_product.mpr ⟨(mem_product.mp h₁).2, (mem_product.mp h₂).2⟩,
-          x, hx, ht₁, ht₂⟩⟩
-    · rintro ⟨⟨a, b⟩, ⟨c, e⟩⟩ _ ⟨⟨a', b'⟩, ⟨c', e'⟩⟩ _ h
-      cases h
-      rfl
-  have henergy : (∑ x ∈ A, (row x).card) ^ 2 ≤ A.card * d * Q.card := by
-    apply Erdos101Incidence.energy_count_le A row d
-    exact fun p => @card_filter_le_transfer ℝ A _ _
-      (fun x => @Finset.decidableMem Pair (fun _ _ => Classical.propDecidable _) p (row x))
-      _ d (fun _ _ => Iff.rfl) (hrow p)
-  rw [hsum] at henergy
-  exact henergy.trans (Nat.mul_le_mul_left _ hQ)
-
-set_option maxHeartbeats 1200000 in
-theorem mem_collisionRows {A C : Finset ℝ} {T : Finset Triple} {b c : Pair} :
-    c ∈ collisionRows A C T b ↔
-      c ∈ C ×ˢ C ∧ ∃ x ∈ A, (x, b.1, c.1) ∈ T ∧ (x, b.2, c.2) ∈ T := by
-  exact mem_filter
-
-set_option maxHeartbeats 1200000 in
-theorem collision_primal_cover {F : Tripoly} {K : ℕ} (w : CollisionData F K)
-    {A C : Finset ℝ} {T : Finset Triple} (hT : Admissible w T) {b : Pair}
-    (hb : (collisionRows A C T b).Nonempty) :
-    ∃ P : PlanePoly, P ≠ 0 ∧ P.totalDegree ≤ K ∧
-      ∀ c ∈ collisionRows A C T b, eval2 P (complexPair c) = 0 := by
-  obtain ⟨c, hc⟩ := hb
-  obtain ⟨_, x, _, h₁, h₂⟩ := mem_collisionRows.mp hc
-  refine ⟨w.primal (complexPair b),
-    w.primal_ne _ (hT (x, b.1, c.1) h₁).2.1 (hT (x, b.2, c.2) h₂).2.1,
-    w.primal_degree _, ?_⟩
-  intro c hc
-  obtain ⟨_, x, _, h₁, h₂⟩ := mem_collisionRows.mp hc
-  have h₁' := hT (x, b.1, c.1) h₁
-  have h₂' := hT (x, b.2, c.2) h₂
-  rw [w.primal_eval]
-  exact (w.exact (complexPair b) (complexPair c) h₁'.2.2.2 h₂'.2.2.2).mpr
-    ⟨(x : ℂ), w.regular x b.1 c.1 h₁'.2.2.2 h₁'.1,
-      w.regular x b.2 c.2 h₂'.2.2.2 h₂'.1⟩
-
-set_option maxHeartbeats 1200000 in
-private theorem image_pair_fibre_le {α β ι κ : Type*}
-    [DecidableEq β] [DecidableEq ι] [DecidableEq κ] (S : Finset α) (f : α → β)
-    (q : β → κ) (key : α → ι) (g : ι → κ) (hg : Function.Injective g)
-    (hcomp : ∀ x, q (f x) = g (key x)) (d : ℕ)
-    (hS : ∀ i, (S.filter (fun x => key x = i)).card ≤ d) (k : κ) :
-    ((S.image f).filter (fun y => q y = k)).card ≤ d := by
-  classical
-  have hf : (S.image f).filter (fun y => q y = k) =
-      (S.filter (fun x => q (f x) = k)).image f := by
-    ext y
-    simp only [mem_filter, mem_image]
-    constructor
-    · rintro ⟨⟨x, hx, rfl⟩, hk⟩
-      exact ⟨x, ⟨hx, hk⟩, rfl⟩
-    · rintro ⟨x, ⟨hx, hk⟩, rfl⟩
-      exact ⟨⟨x, hx, rfl⟩, hk⟩
-  rw [hf]
-  apply card_image_le.trans
-  by_cases h : ∃ x ∈ S, q (f x) = k
-  · obtain ⟨x, _, hx⟩ := h
-    apply le_trans (card_le_card ?_) (hS (key x))
-    intro y hy
-    obtain ⟨hy, hky⟩ := mem_filter.mp hy
-    exact mem_filter.mpr ⟨hy, hg ((hcomp y).symm.trans (hky.trans (hx.symm.trans (hcomp x))))⟩
-  · have he : S.filter (fun x => q (f x) = k) = ∅ :=
-      eq_empty_iff_forall_notMem.mpr (fun x hx => h ⟨x, (mem_filter.mp hx).1, (mem_filter.mp hx).2⟩)
-    simp [he]
-
-set_option maxHeartbeats 1200000 in
-private theorem image_pairFibres {α β γ α' β' γ' : Type*}
-    [DecidableEq α] [DecidableEq β] [DecidableEq γ]
-    [DecidableEq α'] [DecidableEq β'] [DecidableEq γ'] (S : Finset (α × β × γ))
-    (f : α → α') (g : β → β') (h : γ → γ')
-    (hf : Function.Injective f) (hg : Function.Injective g) (hh : Function.Injective h)
-    {d : ℕ} (hS : BoundedPairFibres S d) :
-    BoundedPairFibres (S.image (fun t => (f t.1, g t.2.1, h t.2.2))) d := by
-  classical
-  let mapTriple (t : α × β × γ) : α' × β' × γ' := (f t.1, g t.2.1, h t.2.2)
-  refine ⟨?_, ?_, ?_⟩
-  · intro a b
-    refine card_filter_le_transfer _ (q := fun t => (t.1, t.2.1) = (a, b))
-      (fun _ _ => by rw [Prod.mk.injEq]) ?_
-    exact image_pair_fibre_le S mapTriple
-      (fun t => (t.1, t.2.1)) (fun t => (t.1, t.2.1)) (Prod.map f g)
-      (fun _ _ e => Prod.ext (hf (congrArg Prod.fst e)) (hg (congrArg Prod.snd e)))
-      (fun _ => rfl) d
-      (fun ⟨a, b⟩ => card_filter_le_transfer S (fun _ _ => by rw [Prod.mk.injEq]) (hS.1 a b)) (a, b)
-  · intro a c
-    refine card_filter_le_transfer _ (q := fun t => (t.1, t.2.2) = (a, c))
-      (fun _ _ => by rw [Prod.mk.injEq]) ?_
-    exact image_pair_fibre_le S mapTriple
-      (fun t => (t.1, t.2.2)) (fun t => (t.1, t.2.2)) (Prod.map f h)
-      (fun _ _ e => Prod.ext (hf (congrArg Prod.fst e)) (hh (congrArg Prod.snd e)))
-      (fun _ => rfl) d
-      (fun ⟨a, c⟩ => card_filter_le_transfer S (fun _ _ => by rw [Prod.mk.injEq]) (hS.2.1 a c)) (a, c)
-  · intro b c
-    refine card_filter_le_transfer _ (q := fun t => t.2 = (b, c))
-      (fun _ _ => ⟨fun e => Prod.ext e.1 e.2, fun e => ⟨congrArg Prod.fst e, congrArg Prod.snd e⟩⟩) ?_
-    exact image_pair_fibre_le S mapTriple
-      Prod.snd Prod.snd (Prod.map g h)
-      (fun _ _ e => Prod.ext (hg (congrArg Prod.fst e)) (hh (congrArg Prod.snd e)))
-      (fun _ => rfl) d
-      (fun ⟨b, c⟩ => card_filter_le_transfer S
-        (fun _ _ => ⟨fun e => ⟨congrArg Prod.fst e, congrArg Prod.snd e⟩, fun e => Prod.ext e.1 e.2⟩)
-        (hS.2.2 b c))
-      (b, c)
 
 set_option maxHeartbeats 1200000 in
 
@@ -3402,7 +2558,6 @@ theorem proof : ComponentCover := by
     Nat.mul_le_mul_right _ (Nat.le_add_left _ _)
   exact hcover.trans ((Nat.add_le_add_left (hbad.trans hloss) _).trans_eq (Nat.add_comm _ _))
 
-
 end H3Campaign.T01
 
 namespace H3Campaign
@@ -3574,17 +2729,6 @@ open MvPolynomial H3ElekesSzabo
 open scoped Classical BigOperators
 
 noncomputable section
-
-private theorem pderiv_ne_zero_of_degree_pos {F : Tripoly} {i : Fin 3}
-    (hi : 0 < F.degreeOf i) : pderiv i F ≠ 0 := by
-  rw [degreeOf_eq_sup, Finset.lt_sup_iff] at hi
-  obtain ⟨s, hs, hsi⟩ := hi
-  let t := s - Finsupp.single i 1
-  have ht : t + Finsupp.single i 1 = s := Finsupp.sub_add_single_one_cancel hsi.ne'
-  intro h
-  have hz := coeff_pderiv (i := i) F t
-  rw [h, coeff_zero, ht] at hz
-  exact (mul_ne_zero (mem_support_iff.mp hs) (by exact_mod_cast Nat.succ_ne_zero (t i))) hz.symm
 
 private theorem pderiv_degree_lt {F : Tripoly} {i : Fin 3} (hi : 0 < F.degreeOf i) :
     (pderiv i F).totalDegree < F.totalDegree := by
@@ -4865,7 +4009,6 @@ theorem product_additive :
   obtain ⟨patch⟩ := freeze_opposite_corner rect family select hV hne hsingular
   exact straighten patch
 
-
 end
 
 end H3Campaign.T03
@@ -5781,7 +4924,6 @@ theorem proof : H3Campaign.LiftAdditiveChart := by
     b.point_continuous (b.determinant_cover hk hfactor)
   exact windows_of_patch b hk hfactor j hU hne hpatch m
 
-
 end
 end H3Campaign.T04
 
@@ -5816,18 +4958,6 @@ private theorem sectionPolynomial_degree {n : ℕ} {P : MvPolynomial (Fin (n + 1
   apply le_antisymm (Polynomial.natDegree_map_le.trans_eq (natDegree_finSuccEquiv P))
   apply Polynomial.le_natDegree_of_ne_zero
   simpa only [sectionPolynomial, Polynomial.coeff_map] using ha
-
-private theorem pderiv_ne {F : Tripoly} {i : Fin 3} (hi : 0 < F.degreeOf i) :
-    pderiv i F ≠ 0 := by
-  obtain ⟨m, hm, hmi⟩ := (mem_vars_iff_mem_support i).mp
-    (mem_vars_iff_degreeOf_ne_zero.mpr hi.ne')
-  have hmi' := Finsupp.mem_support_iff.mp hmi
-  intro he
-  have h := congrArg (coeff (m - Finsupp.single i 1)) he
-  rw [coeff_pderiv, Finsupp.sub_add_single_one_cancel hmi', coeff_zero] at h
-  let m' : Fin 3 →₀ ℕ := m - Finsupp.single i 1
-  have hfactor : (m' i : ℂ) + 1 ≠ 0 := by exact_mod_cast (Nat.succ_ne_zero (m' i))
-  exact (mul_ne_zero (mem_support_iff.mp hm) hfactor) h
 
 private theorem totalDegree_pderiv_lt {F : Tripoly} {i : Fin 3} (hi : 0 < F.degreeOf i) :
     (pderiv i F).totalDegree < F.totalDegree := by
@@ -6042,7 +5172,6 @@ private theorem exists_product_cylinderExceptions {P : Tripoly} {D : ℕ}
     exact prod_ne_zero_iff.mpr hf
   obtain ⟨t, ht⟩ := exists_eval_ne_zero hprod
   exact ⟨t, (eval_sectionPolynomial P a t).symm.trans_ne ht⟩
-
 
 private theorem degree_singleVariable (P : MvPolynomial (Fin 1) ℂ) :
     (sectionPolynomial P Fin.elim0).natDegree ≤ P.totalDegree :=
@@ -6289,83 +5418,6 @@ private theorem dualSlice_ne {F : Tripoly} (hF : SupportedProduct F) (c : ℂ ×
 private def deletionBound (D : ℕ) : ℕ :=
   badAxisBound D + badAxisBound D + (guardBound D + guardBound D)
 
-private def pairKey (t : Triple) : ℂ × ℂ :=
-  (t.2.1, t.2.2)
-
-private theorem card_pairKey_fibre {T U : Finset Triple} {d : ℕ}
-    (hUT : U ⊆ T) (hfib : BoundedPairFibres T d) (p : ℂ × ℂ) :
-    (U.filter fun t => pairKey t = p).card ≤ d := by
-  by_cases h : ∃ t ∈ U, pairKey t = p
-  · obtain ⟨t, _, ht⟩ := h
-    refine (card_le_card ?_).trans (hfib.2.2 t.2.1 t.2.2)
-    intro s hs
-    obtain ⟨hsU, hsp⟩ := mem_filter.mp hs
-    have e := hsp.trans ht.symm
-    exact mem_filter.mpr ⟨hUT hsU, Complex.ofReal_injective (congrArg Prod.fst e),
-      Complex.ofReal_injective (congrArg Prod.snd e)⟩
-  · have he : (U.filter fun t => pairKey t = p) = ∅ := by
-      apply eq_empty_iff_forall_notMem.mpr
-      intro t ht
-      exact h ⟨t, (mem_filter.mp ht).1, (mem_filter.mp ht).2⟩
-    simp [he]
-
-/-- Count deleted rows by mapping them to the union of the exceptional sets of pairs. -/
-private theorem filter_admissible {F : Tripoly} {K D : ℕ} (w : CollisionData F K)
-    (hY : w.badY.card ≤ badAxisBound D) (hZ : w.badZ.card ≤ badAxisBound D)
-    (hG : w.guard.totalDegree ≤ guardBound D) (hK : deletionBound D ≤ K)
-    (d n : ℕ) (A B C : Finset ℝ) (T : Finset Triple)
-    (hB : B.card ≤ n) (hC : C.card ≤ n) (hprod : T ⊆ A ×ˢ (B ×ˢ C))
-    (hfib : BoundedPairFibres T d) (hF : ∀ t ∈ T, vanishesOnTriple F t) :
-    ∃ S ⊆ T, T.card ≤ K * d * n + S.card ∧ Admissible w S := by
-  let good (t : Triple) : Prop := (t.2.1 : ℂ) ∉ w.badY ∧ (t.2.2 : ℂ) ∉ w.badZ ∧
-    eval2 w.guard (pairKey t) ≠ 0
-  let S := T.filter good
-  let U := T.filter fun t => ¬ good t
-  let Bc := B.image ((↑) : ℝ → ℂ)
-  let Cc := C.image ((↑) : ℝ → ℂ)
-  let Z := (Bc ×ˢ Cc).filter fun p => eval2 w.guard p = 0
-  let V := ((w.badY ×ˢ Cc) ∪ (Bc ×ˢ w.badZ)) ∪ Z
-  have hBc : Bc.card ≤ n := card_image_le.trans hB
-  have hCc : Cc.card ≤ n := card_image_le.trans hC
-  have hZc : Z.card ≤ (guardBound D + guardBound D) * n := by
-    refine (H3Polynomial.two_axis_zeros_le w.guard_ne Bc Cc).trans ?_
-    calc
-      _ ≤ guardBound D * (n + n) :=
-        Nat.mul_le_mul hG (Nat.add_le_add hBc hCc)
-      _ = _ := by ring
-  have hV : V.card ≤ deletionBound D * n := by
-    refine (card_union_le _ _).trans (Nat.add_le_add (card_union_le _ _) le_rfl) |>.trans ?_
-    rw [card_product, card_product, deletionBound, Nat.add_mul, Nat.add_mul (badAxisBound D)]
-    exact Nat.add_le_add (Nat.add_le_add (Nat.mul_le_mul hY hCc) (by
-      rw [Nat.mul_comm Bc.card]
-      exact Nat.mul_le_mul hZ hBc)) hZc
-  have hmap (t : Triple) (ht : t ∈ U) : pairKey t ∈ V := by
-    obtain ⟨htT, hbad⟩ := mem_filter.mp ht
-    obtain ⟨hy, hz⟩ := mem_product.mp (mem_product.mp (hprod htT)).2
-    have hyc : (t.2.1 : ℂ) ∈ Bc := mem_image_of_mem _ hy
-    have hzc : (t.2.2 : ℂ) ∈ Cc := mem_image_of_mem _ hz
-    change ¬ ((t.2.1 : ℂ) ∉ w.badY ∧ (t.2.2 : ℂ) ∉ w.badZ ∧
-      eval2 w.guard (pairKey t) ≠ 0) at hbad
-    by_cases hybad : (t.2.1 : ℂ) ∈ w.badY
-    · exact mem_union_left _ (mem_union_left _ (mem_product.mpr ⟨hybad, hzc⟩))
-    by_cases hzbad : (t.2.2 : ℂ) ∈ w.badZ
-    · exact mem_union_left _ (mem_union_right _ (mem_product.mpr ⟨hyc, hzbad⟩))
-    have hguard : eval2 w.guard (pairKey t) = 0 := by
-      by_contra hn
-      exact hbad ⟨hybad, hzbad, hn⟩
-    exact mem_union_right _ (mem_filter.mpr ⟨mem_product.mpr ⟨hyc, hzc⟩, hguard⟩)
-  have hU : U.card ≤ K * d * n := by
-    refine (card_le_mul_card_image_of_maps_to hmap d (fun p _ =>
-      card_pairKey_fibre (filter_subset _ _) hfib p)).trans ?_
-    calc
-      _ ≤ d * (K * n) := Nat.mul_le_mul_left _ (hV.trans (Nat.mul_le_mul_right _ hK))
-      _ = _ := by ring
-  refine ⟨S, filter_subset _ _, ?_, fun t ht => ?_⟩
-  · have hc : S.card + U.card = T.card := card_filter_add_card_filter_not good
-    omega
-  · obtain ⟨htT, htgood⟩ := mem_filter.mp ht
-    exact ⟨hF t htT, htgood⟩
-
 theorem ambient_collision :
     ∀ D : ℕ, ∃ K : ℕ, ∀ F : Tripoly, SupportedProduct F → F.totalDegree ≤ D →
       ∃ w : CollisionData F K, w.badZ.card ≤ K ∧ w.guard.totalDegree ≤ K := by
@@ -6476,7 +5528,6 @@ private theorem exists_implicit_patch {E : Type*} [NormedAddCommGroup E] [Normed
   refine ⟨g, U, hUopen, hu, hs, fun p hp => ?_⟩
   exact ⟨(hU hp).2, (hU hp).1⟩
 
-
 private def firstSection {n : ℕ} (P : MvPolynomial (Fin (n + 1)) ℂ)
     (a : Fin n → ℂ) : Polynomial ℂ :=
   (finSuccEquiv ℂ n P).map (eval a)
@@ -6547,7 +5598,6 @@ private theorem infinite_image_of_derivative {f : ℂ → ℂ} {x d : ℂ} {U : 
   have hu : ∀ᶠ t in 𝓝[≠] x, t ∈ U := nhdsWithin_le_nhds hU
   obtain ⟨t, ht, hn⟩ := (hu.and hn).exists
   exact hn ⟨t, ht, rfl⟩
-
 
 private theorem continuous_eval2 (P : PlanePoly) : Continuous (eval2 P) := by
   apply (polynomial_contDiff (n := 1) P (fun i (p : ℂ × ℂ) => ![p.1, p.2] i) ?_).continuous
@@ -6695,7 +5745,6 @@ private theorem exists_plane_chart {P : PlanePoly} (hP : NonAxis P) :
   intro hz
   exact (hsub hy).2.1 (by simpa [hz] using he)
 
-
 private theorem simple_roots_card (p : Polynomial ℂ) (hp : p ≠ 0)
     (hs : ∀ x, p.IsRoot x → p.derivative.eval x ≠ 0) :
     p.roots.toFinset.card = p.natDegree := by
@@ -6790,7 +5839,6 @@ private theorem xSection_derivative (F : Tripoly) (p : ℂ × ℂ) (x : ℂ) :
       simpa using hasDerivAt_eval3 F (hasDerivAt_id x) (hasDerivAt_const x p.1)
         (hasDerivAt_const x p.2)
   exact h₁.unique h₂
-
 
 /-- Choose a point where both collisions are guarded and the x-degree is preserved. -/
 private theorem exists_guarded_point {F : Tripoly} {K : ℕ} (w : CollisionData F K)
@@ -6910,8 +5958,6 @@ private theorem exists_common_root_patch {F : Tripoly} {K : ℕ} (w : CollisionD
   refine ⟨hcont, w.regular _ _ _ hqA.1.2 ?_, w.regular _ _ _ hqA.2 (htest q hq)⟩
   exact (xSection_eval F q (g i q)).symm.trans hz
 
-
-
 private theorem derivative_of_local_zero {f : ℂ → ℂ} {d x : ℂ}
     (hf : HasDerivAt f d x) (hz : f =ᶠ[𝓝 x] fun _ => 0) : d = 0 :=
   hf.unique ((hasDerivAt_const x (0 : ℂ)).congr_of_eventuallyEq hz)
@@ -7017,8 +6063,6 @@ private theorem arc_dvd {P E : PlanePoly} {U : Set ℂ} {ρ : ℂ → ℂ}
   change S.card ≤ m at hb
   omega
 
-
-
 /-- Varying the third coordinate gives enough first coordinates for polynomial identity. -/
 private theorem slice_zero_on_root_box {F : Tripoly} {J : FourPoly} {E : PlanePoly}
     {a : ℂ × ℂ} (hforward : RectangleForward F J) (hslice : Slice J a E)
@@ -7073,7 +6117,6 @@ theorem product_separation :
     (fun y hy z hz => hg (y, z) (hsub (show (y, z) ∈ U' ×ˢ V' from ⟨hy, hz⟩)))
   exact arc_dvd hγ.1 (open_infinite hU' hU'n)
     (fun y hy => ⟨(hρ y (hy_mem y hy)).1, hEg y hy⟩)
-
 
 end
 
@@ -7258,53 +6301,6 @@ theorem resultant_ne_zero_of_distinct_monic_irreducible {f g : Polynomial (K[X])
   apply hn
   simp [hz]
 
-/-- A monic equation bounds the vertical fibres, and its nonzero resultant with the
-other equation bounds the number of possible first coordinates. -/
-theorem card_common_points_le_resultant {f g : Polynomial (K[X])} {S : Finset (K × K)}
-    (hf : f.Monic) (hdeg : f.natDegree ≠ 0 ∨ g.natDegree ≠ 0)
-    (hR : f.resultant g ≠ 0)
-    (hS : ∀ p ∈ S, f.evalEval p.1 p.2 = 0 ∧ g.evalEval p.1 p.2 = 0) :
-    S.card ≤ (f.resultant g).natDegree * f.natDegree := by
-  let R := (f.resultant g).roots.toFinset
-  have hcard : S.card * 1 ≤ R.card * f.natDegree := by
-    apply card_mul_le_card_mul (fun p x => p.1 = x)
-    · intro p hp
-      obtain ⟨hfz, hgz⟩ := hS p hp
-      have hr : p.1 ∈ R := Multiset.mem_toFinset.mpr
-        ((mem_roots hR).mpr (eval_resultant_eq_zero_of_common_root hdeg hfz hgz))
-      exact Finset.card_pos.mpr ⟨p.1, mem_filter.mpr ⟨hr, rfl⟩⟩
-    · intro x _
-      let fx := f.map (evalRingHom x)
-      have hfx : fx.Monic := hf.map _
-      refine le_trans ?_ (Multiset.toFinset_card_le fx.roots)
-        |>.trans ((card_roots' fx).trans (natDegree_map_le))
-      apply card_le_card_of_injOn Prod.snd
-      · intro p hp
-        obtain ⟨hpS, hx⟩ := mem_filter.mp hp
-        have hroot : IsRoot fx p.2 := by
-          change (f.map (evalRingHom x)).eval p.2 = 0
-          rw [← hx, map_evalRingHom_eval]
-          exact (hS p hpS).1
-        exact Multiset.mem_toFinset.mpr ((mem_roots hfx.ne_zero).mpr hroot)
-      · intro p hp q hq h
-        exact Prod.ext ((mem_filter.mp hp).2.trans (mem_filter.mp hq).2.symm) h
-  rw [Nat.mul_one] at hcard
-  exact hcard.trans (Nat.mul_le_mul_right _
-    ((Multiset.toFinset_card_le _).trans (card_roots' _)))
-
-/-- A product-of-degrees bound with a coarse coefficient degree estimate. -/
-theorem card_common_points_le_of_monic {f g : Polynomial (K[X])} {S : Finset (K × K)} {D : ℕ}
-    (hf : f.Monic) (hg : g.Monic) (hfi : Irreducible f) (hgi : Irreducible g) (hne : f ≠ g)
-    (hfc : ∀ i, (f.coeff i).natDegree ≤ D) (hgc : ∀ i, (g.coeff i).natDegree ≤ D)
-    (hS : ∀ p ∈ S, f.evalEval p.1 p.2 = 0 ∧ g.evalEval p.1 p.2 = 0) :
-    S.card ≤ ((f.natDegree + g.natDegree) * D) * f.natDegree := by
-  have hn : f.natDegree ≠ 0 := fun h => hfi.not_isUnit (by simp [eq_one_of_monic_natDegree_zero hf h])
-  exact (card_common_points_le_resultant hf (Or.inl hn)
-    (resultant_ne_zero_of_distinct_monic_irreducible hf hg hfi hgi hne) hS).trans
-      (Nat.mul_le_mul_right _ (natDegree_resultant_le hfc hgc))
-
-/-- For a projection injective on the finite set, the weighted coefficient bounds
-give the product of total degrees without a vertical-fibre factor. -/
 theorem card_common_points_le_mul {f g : Polynomial (K[X])} {S : Finset (K × K)}
     (hf : f.Monic) (hg : g.Monic) (hfi : Irreducible f) (hgi : Irreducible g) (hne : f ≠ g)
     (hfc : ∀ i, f.coeff i ≠ 0 → (f.coeff i).natDegree + i ≤ f.natDegree)
@@ -7535,34 +6531,6 @@ private theorem shear_leadingCoeff {p : Plane K} (t : K) (h : (topSlope p).eval 
   change q.leadingCoeff = _
   rw [Polynomial.leadingCoeff, hd, Polynomial.eq_C_of_natDegree_eq_zero hz, topCoeff_eq]
 
-/-- Restrict a plane polynomial to the line with vertical coordinate `v` and
-horizontal coordinate `u + t*v`. -/
-noncomputable def affineSection (p : Plane K) (t u : K) : Polynomial K :=
-  (verticalBivariate K (planeShear t p)).map (Polynomial.evalRingHom u)
-
-theorem eval_affineSection (p : Plane K) (t u v : K) :
-    (affineSection p t u).eval v = eval ![v, u + t * v] p := by
-  rw [affineSection, Polynomial.map_evalRingHom_eval, eval_verticalBivariate, eval_planeShear]
-
-/-- A polynomial with low-degree line restrictions in infinitely many directions
-has low total degree. Each direction needs only one line of that direction. -/
-theorem totalDegree_le_of_infinite_low_degree_sections {p : Plane K} {d : ℕ}
-    (h : Set.Infinite {t : K | ∃ u, (affineSection p t u).natDegree ≤ d}) :
-    p.totalDegree ≤ d := by
-  by_contra! hd
-  have hp : p ≠ 0 := fun he => by simp [he] at hd
-  apply h ((Polynomial.finite_setOfPred_isRoot (topSlope_ne_zero hp)).subset ?_)
-  rintro t ⟨u, hu⟩
-  by_contra ht
-  have ht' : (topSlope p).eval t ≠ 0 := ht
-  obtain ⟨hn, hc⟩ := shear_leadingCoeff t ht'
-  have hi : IsUnit (verticalBivariate K (planeShear t p)).leadingCoeff := by
-    rw [hc]
-    exact (isUnit_iff_ne_zero.mpr ht').map Polynomial.C
-  have he : (affineSection p t u).natDegree = p.totalDegree :=
-    (Polynomial.natDegree_map_eq_of_isUnit_leadingCoeff _ hi).trans hn
-  exact hd.not_ge (he ▸ hu)
-
 private theorem exists_good_shear [Infinite K] {f g : Plane K} (hf : f ≠ 0) (hg : g ≠ 0)
     (S : Finset (Fin 2 → K)) :
     ∃ t : K, (topSlope f).eval t ≠ 0 ∧ (topSlope g).eval t ≠ 0 ∧
@@ -7703,102 +6671,6 @@ private theorem card_real_grid_zeros {P : PlanePoly} (hP : P ≠ 0)
   have hb' := mem_product.mp (hS hb)
   exact mem_filter.mpr
     ⟨mem_product.mpr ⟨mem_image_of_mem _ hb'.1, mem_image_of_mem _ hb'.2⟩, hz b hb⟩
-
-theorem deletion_bound {F : Tripoly} {K L n : ℕ} (w : CollisionData F K)
-    (E : PlanePoly) (hE : E ≠ 0) (hEL : E.totalDegree ≤ L)
-    {A B C : Finset ℝ} {T : Finset Triple} (hB : B.card ≤ n) (hC : C.card ≤ n)
-    (hT : Admissible w T) :
-    incidences (B ×ˢ B) (collisionRows A C T) ≤
-      (4 * L * K) * n ^ 2 + incidences (keptIndices B E) (collisionRows A C T) := by
-  classical
-  let row := collisionRows A C T
-  let deleted := (B ×ˢ B).filter fun b => eval2 E (complexPair b) = 0
-  have hcount : deleted.card ≤ L * (n + n) :=
-    (card_real_grid_zeros hE B deleted (filter_subset ..)
-      (fun _ hb => (mem_filter.mp hb).2)).trans
-      (Nat.mul_le_mul hEL (Nat.add_le_add hB hB))
-  have hrow (b : Pair) : (row b).card ≤ K * (n + n) := by
-    rcases (row b).eq_empty_or_nonempty with he | hn
-    · simp [he]
-    obtain ⟨P, hP, hPd, hz⟩ := collision_primal_cover w hT hn
-    exact (card_real_grid_zeros hP C (row b)
-      (fun _ hc => (mem_collisionRows.mp hc).1) hz).trans
-      (Nat.mul_le_mul hPd (Nat.add_le_add hC hC))
-  have hsplit : incidences deleted row + incidences (keptIndices B E) row =
-      incidences (B ×ˢ B) row := by
-    exact sum_filter_add_sum_filter_not (B ×ˢ B)
-      (fun b => eval2 E (complexPair b) = 0) (fun b => (row b).card)
-  rw [← hsplit]
-  apply Nat.add_le_add_right
-  calc
-    incidences deleted row ≤ ∑ _b ∈ deleted, K * (n + n) :=
-      sum_le_sum (fun b _ => hrow b)
-    _ = deleted.card * (K * (n + n)) := by simp
-    _ ≤ (L * (n + n)) * (K * (n + n)) := Nat.mul_le_mul_right _ hcount
-    _ = (4 * L * K) * n ^ 2 := by ring
-
-private theorem card_axis_witnesses {T : Finset Triple} {d : ℕ}
-    (hf : BoundedPairFibres T d) (S : Finset ℝ) (y z zp : ℝ)
-    (hS : ∀ yp ∈ S, ∃ x, (x, y, z) ∈ T ∧ (x, yp, zp) ∈ T) :
-    S.card ≤ d ^ 2 := by
-  classical
-  let X := (T.filter fun t => t.2.1 = y ∧ t.2.2 = z).image Prod.fst
-  let fibre (x : ℝ) := (T.filter fun t => t.1 = x ∧ t.2.2 = zp).image fun t => t.2.1
-  have hX : X.card ≤ d := card_image_le.trans (hf.2.2 y z)
-  have hsub : S ⊆ X.biUnion fibre := by
-    intro yp hyp
-    obtain ⟨x, hx, hxp⟩ := hS yp hyp
-    exact mem_biUnion.mpr ⟨x, mem_image_of_mem _ (mem_filter.mpr ⟨hx, rfl, rfl⟩),
-      mem_image_of_mem _ (mem_filter.mpr ⟨hxp, rfl, rfl⟩)⟩
-  calc
-    S.card ≤ (X.biUnion fibre).card := card_le_card hsub
-    _ ≤ X.card * d := card_biUnion_le_card_mul _ _ _ (fun x _ =>
-      card_image_le.trans (hf.2.1 x zp))
-    _ ≤ d ^ 2 := by simpa only [pow_two] using Nat.mul_le_mul_right d hX
-
-theorem card_axis_hits {A C : Finset ℝ} {T : Finset Triple} {d : ℕ}
-    (hf : BoundedPairFibres T d) (S : Finset Pair) (c : Pair)
-    (hrow : ∀ b ∈ S, c ∈ collisionRows A C T b) :
-    (∀ y : ℂ, (∀ b ∈ S, (b.1 : ℂ) = y) → S.card ≤ d ^ 2) ∧
-      (∀ y : ℂ, (∀ b ∈ S, (b.2 : ℂ) = y) → S.card ≤ d ^ 2) := by
-  classical
-  rcases S.eq_empty_or_nonempty with he | ⟨b₀, hb₀⟩
-  · simp [he]
-  constructor
-  · intro y hy
-    have hfix (b : Pair) (hb : b ∈ S) : b.1 = b₀.1 :=
-      Complex.ofReal_injective ((hy b hb).trans (hy b₀ hb₀).symm)
-    rw [← card_image_of_injOn (f := Prod.snd) (s := S)
-      (fun b hb b' hb' e => Prod.ext ((hfix b hb).trans (hfix b' hb').symm) e)]
-    apply card_axis_witnesses hf _ b₀.1 c.1 c.2
-    intro yp hyp
-    obtain ⟨b, hb, rfl⟩ := mem_image.mp hyp
-    obtain ⟨_, x, _, h₁, h₂⟩ := mem_collisionRows.mp (hrow b hb)
-    exact ⟨x, hfix b hb ▸ h₁, h₂⟩
-  · intro y hy
-    have hfix (b : Pair) (hb : b ∈ S) : b.2 = b₀.2 :=
-      Complex.ofReal_injective ((hy b hb).trans (hy b₀ hb₀).symm)
-    rw [← card_image_of_injOn (f := Prod.fst) (s := S)
-      (fun b hb b' hb' e => Prod.ext e ((hfix b hb).trans (hfix b' hb').symm))]
-    apply card_axis_witnesses hf _ b₀.2 c.2 c.1
-    intro yp hyp
-    obtain ⟨b, hb, rfl⟩ := mem_image.mp hyp
-    obtain ⟨_, x, _, h₁, h₂⟩ := mem_collisionRows.mp (hrow b hb)
-    exact ⟨x, hfix b hb ▸ h₂, h₁⟩
-
-private theorem collision_dual_hit {F : Tripoly} {K : ℕ} (w : CollisionData F K)
-    {A C : Finset ℝ} {T : Finset Triple} (hT : Admissible w T) {b c : Pair}
-    (hc : c ∈ collisionRows A C T b) :
-    (complexPair c).1 ∉ w.badZ ∧ (complexPair c).2 ∉ w.badZ ∧
-      eval2 (w.dual (complexPair c)) (complexPair b) = 0 := by
-  obtain ⟨_, x, _, h₁, h₂⟩ := mem_collisionRows.mp hc
-  have h₁' := hT (x, b.1, c.1) h₁
-  have h₂' := hT (x, b.2, c.2) h₂
-  refine ⟨h₁'.2.2.1, h₂'.2.2.1, ?_⟩
-  rw [w.dual_eval]
-  exact (w.exact (complexPair b) (complexPair c) h₁'.2.2.2 h₂'.2.2.2).mpr
-    ⟨(x : ℂ), w.regular x b.1 c.1 h₁'.2.2.2 h₁'.1,
-      w.regular x b.2 c.2 h₂'.2.2.2 h₂'.1⟩
 
 private def swapPlane : PlanePoly ≃ₐ[ℂ] PlanePoly :=
   renameEquiv ℂ (Equiv.swap 0 1)
@@ -8078,48 +6950,6 @@ theorem axis_product_avoided {F : Tripoly} {K : ℕ} (w : CollisionData F K)
     obtain ⟨x, hxp, hx⟩ := (w.exact (b.2, b.1) (zp, z) hgp hg).mp he
     exact ⟨x, hx.1, hxp.1⟩
 
-private theorem avoid_common_scalar_factor {F : Tripoly} {K : ℕ} (w : CollisionData F K)
-    {E γ δ : PlanePoly} (hsep : ComponentSeparation w E) (hγ : NonAxis γ) (hne : ¬ γ ∣ E)
-    {Q : Finset PlanePoly} (hQ : ∀ c, (γ ∣ w.dual c) ↔ ∀ q ∈ Q, eval2 q c = 0)
-    (hi : Irreducible δ) (hδ : ∀ q ∈ Q, δ ∣ q) (c : ℂ × ℂ)
-    (hc₁ : c.1 ∉ w.badZ) (hc₂ : c.2 ∉ w.badZ) :
-    eval2 δ c ≠ 0 := by
-  intro hc
-  have hprod := zero_on_product w hQ hδ
-  by_cases hδa : NonAxis δ
-  · exact hne (hsep γ δ hγ hδa hprod)
-  rcases classify_axis hi hδa with ⟨z, hz⟩ | ⟨z, hz⟩
-  · have hzgood : z ∉ w.badZ := (hz c).mp hc ▸ hc₁
-    obtain ⟨b, zp, hb, he⟩ := (axis_product_avoided w hγ z hzgood).1
-    exact he (hprod b (z, zp) hb ((hz (z, zp)).mpr rfl))
-  · have hzgood : z ∉ w.badZ := (hz c).mp hc ▸ hc₂
-    obtain ⟨b, zp, hb, he⟩ := (axis_product_avoided w hγ z hzgood).2
-    exact he (hprod b (zp, z) hb ((hz (zp, z)).mpr rfl))
-
-theorem card_admissible_duals_with_factor {F : Tripoly} {K : ℕ} (w : CollisionData F K)
-    {E γ : PlanePoly} (hsep : ComponentSeparation w E) (hγ : NonAxis γ) (hne : ¬ γ ∣ E)
-    (S : Finset Pair)
-    (hS : ∀ c ∈ S, (complexPair c).1 ∉ w.badZ ∧ (complexPair c).2 ∉ w.badZ ∧
-      γ ∣ w.dual (complexPair c)) :
-    S.card ≤ K * (2 * K ^ 3) := by
-  classical
-  obtain ⟨Q, hd, hQ⟩ := dual_divisibility_equations w γ
-  obtain ⟨q, hq, hqn⟩ := exists_nonzero_scalar w hγ Q hQ
-  let f := coords ∘ complexPair
-  let V := S.image f
-  have hzero (g : PlanePoly) (hg : g ∈ Q) (v : Fin 2 → ℂ) (hv : v ∈ V) : eval v g = 0 := by
-    obtain ⟨c, hc, rfl⟩ := mem_image.mp hv
-    exact ((hQ _).mp (hS c hc).2.2) g hg
-  have hbound := card_common_zeros_outside_shared_components_le q K hqn (hd q hq) Q hd V
-    (hzero q hq) hzero (by
-      intro δ hi _ hdiv v hv
-      obtain ⟨c, hc, rfl⟩ := mem_image.mp hv
-      exact avoid_common_scalar_factor w hsep hγ hne hQ hi hdiv (complexPair c)
-        (hS c hc).1 (hS c hc).2.1)
-  rw [show V.card = S.card from
-    card_image_of_injective _ (coords_injective.comp complexPair_injective)] at hbound
-  exact hbound.trans (Nat.mul_le_mul_right _ (hd q hq))
-
 private theorem exists_irreducible_cover (P : PlanePoly) (hP : P ≠ 0) :
     ∃ fs : Finset PlanePoly, fs.card ≤ P.totalDegree ∧
       (∀ q ∈ fs, Irreducible q ∧ q ∣ P) ∧
@@ -8211,7 +7041,6 @@ private theorem dual_factor_cover {F : Tripoly} {K : ℕ} (w : CollisionData F K
   intro γ hγ
   obtain ⟨hi, hd⟩ := hfs γ hγ
   exact ⟨hi, (totalDegree_le_of_dvd_of_isDomain hd h).trans (w.dual_degree _)⟩
-
 
 end
 end H3Campaign.T07
@@ -8348,16 +7177,12 @@ theorem product_rectangle_ne {d n K : ℕ} (p : ProjectedInput d n) {F : Tripoly
 end
 end H3Campaign
 
-
 namespace H3Campaign
 
 open Finset Erdos101.Hypergraph
 open scoped Classical Finset
 
 noncomputable section
-
-def witnessRel (A : Finset ℝ) (T : Finset Triple) (b c : Pair) : Prop :=
-  ∃ x ∈ A, (x,b.1,c.1) ∈ T ∧ (x,b.2,c.2) ∈ T
 
 theorem filter_card_imp {α : Type*} {s t : Finset α} {p q : α → Prop}
     {dp : DecidablePred p} {dq : DecidablePred q}
@@ -8368,10 +7193,8 @@ theorem filter_card_imp {α : Type*} {s t : Finset α} {p q : α → Prop}
   obtain ⟨hs, hp⟩ := (@Finset.mem_filter α p dp s a).mp ha
   exact (@Finset.mem_filter α q dq t a).mpr (h a hs hp)
 
-
 end
 end H3Campaign
-
 
 /- Restrict a collision certificate and absorb the cost of deleting incidences. -/
 
@@ -8386,16 +7209,6 @@ noncomputable def commonCount (sample : Finset U) (R : U → V → Prop) (v w : 
 
 def certificate (sample : Finset U) (domain bad : Finset V) (R : U → V → Prop) (M : ℕ) : Prop :=
   ∀ v ∈ domain \ bad, ((domain \ bad).filter (fun w => M < commonCount sample R v w)).card ≤ M
-
-theorem restrict {sample : Finset U} {domain domain' bad : Finset V} {R : U → V → Prop} {M : ℕ}
-    (hdom : domain' ⊆ domain) (h : certificate sample domain bad R M) :
-    certificate sample domain' (domain' ∩ bad) R M := by
-  have hsub : domain' \ (domain' ∩ bad) ⊆ domain \ bad := by
-    intro v hv
-    obtain ⟨hvp, hvb⟩ := Finset.mem_sdiff.mp hv
-    exact Finset.mem_sdiff.mpr ⟨hdom hvp, fun hb => hvb (Finset.mem_inter.mpr ⟨hvp, hb⟩)⟩
-  intro v hv
-  exact (Finset.card_le_card (Finset.filter_subset_filter _ hsub)).trans (h v (hsub hv))
 
 theorem uniform_certificate_after_errors
     {sample : Finset U} {domain bad : Finset V} {R R' : U → V → Prop} {M K : ℕ}
@@ -8433,7 +7246,6 @@ theorem uniform_certificate_after_errors
     omega
   exact (Finset.card_le_card hsub).trans ((h v hv).trans (Nat.le_add_right _ _))
 
-
 end Round5Collision
 
 namespace Round5Collision
@@ -8452,18 +7264,6 @@ theorem raise_threshold {U V : Type*} {S : Finset U} {D B : Finset V}
   intro w hw
   obtain ⟨hm, hl⟩ := mem_filter.mp hw
   exact mem_filter.mpr ⟨hm, hM.trans_lt hl⟩
-
-theorem no_heavy {U V : Type*} {S : Finset U} {D : Finset V} {R : U → V → Prop}
-    {M : ℕ} (h : ∀ v w, commonCount S R v w ≤ M) :
-    certificate S D ∅ R M := by
-  intro v hv
-  have hzero : ((D \ (∅ : Finset V)).filter (fun w => M < commonCount S R v w)) = ∅ := by
-    apply eq_empty_iff_forall_notMem.mpr
-    intro w hw
-    exact (not_lt_of_ge (h v w)) (mem_filter.mp hw).2
-  rw [hzero, card_empty]
-  exact Nat.zero_le _
-
 
 end
 end Round5Collision
@@ -8630,7 +7430,6 @@ theorem ambient_project_product {d n : ℕ} (p : ProjectedInput d n) :
 end
 end H3Campaign
 
-
 namespace H3Campaign.T07
 
 open Finset MvPolynomial H3ElekesSzabo Erdos101.Hypergraph
@@ -8744,7 +7543,6 @@ theorem bounded_dual_codegrees {F : Tripoly} {K d : ℕ} (w : CollisionData F K)
 end
 end H3Campaign.T07
 
-
 namespace H3Campaign
 
 open Finset MvPolynomial H3ElekesSzabo Erdos101.Hypergraph
@@ -8848,7 +7646,6 @@ theorem dual_separation_of_transpose {F : Tripoly} {K : ℕ} (w : CollisionData 
 
 end
 end H3Campaign
-
 
 namespace H3Campaign
 
@@ -8968,7 +7765,6 @@ theorem ambient_dual_separation (d : ℕ) :
 end
 end H3Campaign
 
-
 namespace RSDZDescent
 open MvPolynomial
 open scoped ComplexConjugate
@@ -9008,7 +7804,6 @@ lemma dvd_of_complexification_dvd {A B : MvPolynomial (Fin 2) ℝ}
       rw [← two_mul, ← map_ofNat C, ← mul_assoc, ← map_mul]
       norm_num
     _ = A * (C ((2 : ℝ)⁻¹) * S) := by rw [hsum]; ring
-
 
 end RSDZDescent
 
@@ -9194,7 +7989,6 @@ theorem complex_associated_imp {F G : RealPoly} (hF : Irreducible F) (hG : Irred
 
 end
 end H3Campaign.Ambient
-
 
 namespace H3Campaign.Ambient
 
@@ -9565,7 +8359,6 @@ theorem display_certificate {U V : Type*} {S : Finset U} {D Bad : Finset V}
 
 end
 end H3Campaign.Ambient
-
 
 open EuclideanGeometry Finset H3Campaign H3Campaign.Ambient
 open scoped Classical Finset

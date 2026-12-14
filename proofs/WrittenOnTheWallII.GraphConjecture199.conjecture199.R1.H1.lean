@@ -943,38 +943,6 @@ lemma low_misses_index {i j : J} (ij : i ≠ j) {z : V} (lz : IsLow G J i z) :
   · exact ⟨fun e => f.2.1 e.symm,f.1⟩
   · exact ⟨f.2.2 z iz,fun e => f.2.1 (e ▸ iz)⟩
 
-include hc ht far three in
-lemma each_high (i : J) : ∃ h, IsHigh G J i h := by
-  obtain ⟨j,ji,_⟩ := index_third three i i
-  obtain ⟨x,y,ix,xy,jy⟩ := remote_edge hc ht (far i j ji.symm)
-  exact ⟨x,ix,j,ji.symm,y,jy,xy⟩
-
-include hc ht far three in
-lemma low_clique (i : J) {z w : V} (lz : IsLow G J i z) (lw : IsLow G J i w) (zw : z ≠ w) :
-    G.Adj z w := by
-  obtain ⟨j,ji,_⟩ := index_third three i i
-  obtain ⟨x,hx⟩ := each_high hc ht far three i
-  obtain ⟨y,hy⟩ := each_high hc ht far three j
-  have yx := high_join hc ht far three ji hy hx
-  have xz := low_high ht far hx lz
-  have xw := low_high ht far hx lw
-  have zy := low_away far ji.symm lz hy.1
-  have wy := low_away far ji.symm lw hy.1
-  have ⟨jz,zj'⟩ := low_misses_index far ji.symm lz
-  have ⟨jw,wj'⟩ := low_misses_index far ji.symm lw
-  have jx : ¬G.Adj j.val x := (far i j ji.symm).2.2 x hx.1
-  have jx' : j.val ≠ x := fun e => (far i j ji.symm).2.1 (e ▸ hx.1)
-  have yz' : y ≠ z := fun e => jz (e ▸ hy.1)
-  by_contra no
-  apply p4_single ht hy.1 yx xz jx (fun e => zy e.symm) jz jx' yz' zj'.symm
-    ⟨wj',fun e => jw (e ▸ hy.1),xw.ne.symm,zw.symm⟩
-  refine ⟨x,⟨by tauto,xw.symm⟩,?_⟩
-  rintro t ⟨h,e⟩
-  rcases h with rfl | rfl | rfl | rfl
-  · exact (jw e.symm).elim
-  · exact (wy e).elim
-  · rfl
-  · exact (no e.symm).elim
 end PackClass
 
 lemma no_induced_five_path (ht : G.largestInducedTreeSize ≤ 4) {a b c d e : V}
@@ -991,54 +959,6 @@ lemma no_induced_five_path (ht : G.largestInducedTreeSize ≤ 4) {a b c d e : V}
   · exact (be et.symm).elim
   · exact (ce et.symm).elim
   · rfl
-
-section RestClass
-variable [Nontrivial V] {J : Finset V} (hc : G.Connected) (ht : G.largestInducedTreeSize ≤ 4)
-variable (far : ∀ i j : J, i ≠ j → Remote G i.val j.val) (three : 3 ≤ Fintype.card J)
-
-include hc ht far three in
-lemma rest_high_iff {i j : J} {x y z : V} (hx : IsHigh G J i x) (hy : IsHigh G J j y)
-    (hz : IsRest G J z) : G.Adj z x ↔ G.Adj z y := by
-  have move {i j : J} (ij : i ≠ j) {x y : V} (hx : IsHigh G J i x) (hy : IsHigh G J j y) :
-      G.Adj z x ↔ G.Adj z y := by
-    exact cross_parallel ht (far i j ij) hx.1 (high_join hc ht far three ij hx hy) hy.1 (hz i).1 (hz j).1
-      (fun e => (hz i).2 e.symm) (fun e => (hz j).2 e.symm)
-  obtain ⟨k,ki,kj⟩ := index_third three i j
-  obtain ⟨w,hw⟩ := each_high hc ht far three k
-  exact (move ki.symm hx hw).trans (move kj hw hy)
-
-include hc ht far three in
-lemma rest_low_disjoint {i : J} {z l : V} (hz : IsRest G J z) (hl : IsLow G J i l) :
-    ¬G.Adj z l := by
-  intro zl
-  have il : G.Adj i.val l := by
-    rcases hl with rfl | h
-    · exact ((hz i).2 zl.symm).elim
-    · exact h.1
-  obtain ⟨j,ji,_⟩ := index_third three i i
-  obtain ⟨x,hx⟩ := each_high hc ht far three i
-  obtain ⟨y,hy⟩ := each_high hc ht far three j
-  have xy := high_join hc ht far three ji.symm hx hy
-  have xl := low_high ht far hx hl
-  have ly := low_away far ji.symm hl hy.1
-  have jl := (low_misses_index far ji.symm hl).1
-  have jx := (far i j ji.symm).2.2 x hx.1
-  have zy : G.Adj z y := by
-    by_contra zy
-    have zx : ¬G.Adj z x := fun e => zy ((rest_high_iff hc ht far three hx hy hz).mp e)
-    exact no_induced_five_path ht zl xl.symm xy hy.1.symm zx zy (fun e => (hz j).2 e.symm)
-      ly (fun e => jl e.symm) (fun e => jx e.symm)
-  exact no_induced_five_path ht il zl.symm zy hy.1.symm (hz i).2 ((far j i ji).2.2 y hy.1)
-    (far i j ji.symm).2.1 ly (fun e => jl e.symm) (fun e => (hz j).2 e.symm)
-
-include hc ht far three in
-lemma rest_high_join (maximal : ∀ z, IsRest G J z → ∃ i : J, ∃ x, G.Adj i.val x ∧ G.Adj z x)
-    {i : J} {z x : V} (hz : IsRest G J z) (hx : IsHigh G J i x) : G.Adj z x := by
-  obtain ⟨j,y,jy,zy⟩ := maximal z hz
-  by_cases hy : IsHigh G J j y
-  · exact (rest_high_iff hc ht far three hy hx hz).mp zy
-  · exact (rest_low_disjoint hc ht far three hz (Or.inr ⟨jy,hy⟩) zy).elim
-end RestClass
 
 section BoundClass
 variable [Nontrivial V] {J : Finset V} (hc : G.Connected) (ht : G.largestInducedTreeSize ≤ 4)
@@ -1058,42 +978,6 @@ lemma branch_cases (J : Finset V) (w : V) :
   by_cases high : IsHigh G J i w
   · exact ⟨i,Or.inr high⟩
   · exact ⟨i,Or.inl (Or.inr ⟨hi eq,high⟩)⟩
-
-include hc ht far three in
-lemma low_boundary {i : J} {x y : V} (lx : IsLow G J i x) (xy : G.Adj x y) (ly : ¬IsLow G J i y) :
-    IsHigh G J i y := by
-  rcases branch_cases (G:=G) J y with h | ⟨j,lj | hj⟩
-  · exact (rest_low_disjoint hc ht far three h lx xy.symm).elim
-  · by_cases ij : i=j
-    · exact (ly (ij ▸ lj)).elim
-    rcases lj with eq | ⟨jy,_⟩
-    · exact ((low_misses_index far ij lx).1 (eq ▸ xy.symm)).elim
-    · exact (low_away far ij lx jy xy).elim
-  · by_cases ij : i=j
-    · exact ij ▸ hj
-    · exact (low_away far ij lx hj.1 xy).elim
-
-include hc ht far three in
-lemma high_size [DecidableRel G.Adj] (i : J) (S : Finset V) (hs : ∀ y, y ∈ S ↔ IsHigh G J i y) :
-    G.vertexConnectivity ≤ S.card := by
-  classical
-  obtain ⟨j,ji,_⟩ := index_third three i i
-  have ij := far i j ji.symm
-  have ni : i.val ∉ S := fun e => ((hs _).mp e).1.ne rfl
-  have nj : j.val ∉ S := fun e => ij.2.1 ((hs _).mp e).1
-  rw [vertexConnectivity,if_neg (by have := Fintype.one_lt_card (α := V); omega)]
-  refine csInf_le' ⟨S,rfl,Or.inl ?_⟩
-  intro hconn
-  let a : ↥((S : Set V)ᶜ) := ⟨i.val,ni⟩
-  let b : ↥((S : Set V)ᶜ) := ⟨j.val,nj⟩
-  obtain ⟨p⟩ := hconn a b
-  have ha : IsLow G J i a.val := Or.inl rfl
-  have hb : ¬IsLow G J i b.val := by
-    rintro (h | ⟨e,_⟩)
-    · exact ij.1 h.symm
-    · exact ij.2.1 e
-  obtain ⟨ed,_,h1,h2⟩ := p.exists_boundary_dart {w | IsLow G J i w.val} ha hb
-  exact ed.snd.property ((hs _).mpr (low_boundary hc ht far three h1 ed.adj h2))
 
 def SmallTriple (G : SimpleGraph V) (T : Finset V) : Prop :=
   ∀ a ∈ T, ∀ b ∈ T, ∀ c ∈ T, a ≠ b → a ≠ c → b ≠ c → G.Adj a b ∨ G.Adj a c ∨ G.Adj b c
@@ -1125,26 +1009,6 @@ lemma smalltriple_of_star (T : Finset V) {o r : V} (ro : G.Adj r o)
   have co : I.card=4 := by simp [I,ar.symm,br.symm,cr.symm,ab,ac,bc]
   omega
 
-include hc ht far three in
-lemma high_small (i : J) (S : Finset V) (hs : ∀ y ∈ S, IsHigh G J i y) : SmallTriple G S := by
-  obtain ⟨j,ji,_⟩ := index_third three i i
-  obtain ⟨o,ho⟩ := each_high hc ht far three j
-  apply smalltriple_of_star ht S ho.1
-  intro x hx
-  have ix := hs x hx
-  have ij := far i j ji.symm
-  exact ⟨fun e => ij.2.1 (e ▸ ix.1),ij.2.2 x ix.1,high_join hc ht far three ji ho ix⟩
-
-include hc ht far three in
-lemma rest_small (maximal : ∀ z, IsRest G J z → ∃ i : J, ∃ x, G.Adj i.val x ∧ G.Adj z x)
-    (S : Finset V) (hs : ∀ y ∈ S, IsRest G J y) : SmallTriple G S := by
-  have nonempty : Nonempty J := Fintype.card_pos_iff.mp (by omega)
-  obtain ⟨i⟩ := nonempty
-  obtain ⟨o,ho⟩ := each_high hc ht far three i
-  apply smalltriple_of_star ht S ho.1
-  intro x hx
-  obtain ⟨xni,nx⟩ := hs x hx i
-  exact ⟨xni,nx,(rest_high_join hc ht far three maximal (hs x hx) ho).symm⟩
 end BoundClass
 
 structure PathPair (G : SimpleGraph V) (T : Finset V) where
@@ -1160,70 +1024,6 @@ lemma clique_list_chain {T : Finset V} (c : G.IsClique (T : Set V)) : T.toList.I
   apply List.Pairwise.isChain
   exact (Finset.nodup_toList T).imp_of_mem (fun hx hy ne =>
     c (Finset.mem_toList.mp hx) (Finset.mem_toList.mp hy) ne)
-
-lemma small_two_cover (T : Finset V) (st : SmallTriple G T) : Nonempty (PathPair G T) := by
-  classical
-  by_cases emp : T=∅
-  · subst T
-    exact ⟨⟨[],[],by simp,by simp,by simp,by simp,by simp⟩⟩
-  obtain ⟨w,hw⟩ := Finset.nonempty_iff_ne_empty.mpr emp
-  let good (p : List V) := p.Nodup ∧ p.IsChain G.Adj ∧ ∀ x ∈ p, x ∈ T
-  let P (n : ℕ) := ∃ p : List V, p.length=n ∧ good p
-  have one : P 1 := ⟨[w],rfl,by simp,by simp,by simpa using hw⟩
-  have size : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨w⟩
-  obtain ⟨p,len,nd,pc,sub⟩ := Nat.findGreatest_spec size one
-  have atLeast := Nat.le_findGreatest (P:=P) size one
-  cases p with
-  | nil => simp at len; omega
-  | cons a p =>
-    let Q := T \ (a::p).toFinset
-    have aT : a ∈ T := sub a (by simp)
-    have nonneighbor (x : V) (hx : x ∈ Q) : ¬G.Adj x a := by
-      intro e
-      obtain ⟨xt,nx⟩ := Finset.mem_sdiff.mp hx
-      have out : x ∉ a::p := fun h => nx (List.mem_toFinset.mpr h)
-      let l := x::a::p
-      have ln : l.Nodup := List.nodup_cons.mpr ⟨out,nd⟩
-      have g : good l := ⟨ln,List.isChain_cons_cons.mpr ⟨e,pc⟩,by
-        intro v hv
-        rcases List.mem_cons.mp hv with rfl | hv
-        · exact xt
-        · exact sub v hv⟩
-      have larger := Nat.le_findGreatest (P:=P) ln.length_le_card (show P l.length from ⟨l,rfl,g⟩)
-      change (a::p).length+1 ≤ _ at larger
-      omega
-    by_cases qe : Q=∅
-    · have exact_mem (x : V) : x ∈ a::p ↔ x ∈ T := by
-        refine ⟨sub x,fun ht => ?_⟩
-        by_contra no
-        have : x ∈ Q := Finset.mem_sdiff.mpr ⟨ht,fun h => no (List.mem_toFinset.mp h)⟩
-        simp [qe] at this
-      refine ⟨⟨[a],p,nd,by simp,pc.tail,exact_mem,?_⟩⟩
-      intro many
-      refine ⟨by simp,?_⟩
-      rintro rfl
-      have sub : T ⊆ {a} := fun x hx => by simpa using (exact_mem x).mpr hx
-      have le := Finset.card_le_card sub
-      simp at le
-      omega
-    · have clique : G.IsClique (Q : Set V) := by
-        intro x hx y hy xy
-        have hxa := nonneighbor x hx
-        have hya := nonneighbor y hy
-        have ax : a ≠ x := fun e => (Finset.mem_sdiff.mp hx).2 (List.mem_toFinset.mpr (by simp [e]))
-        have ay : a ≠ y := fun e => (Finset.mem_sdiff.mp hy).2 (List.mem_toFinset.mpr (by simp [e]))
-        rcases st a aT x (Finset.mem_sdiff.mp hx).1 y (Finset.mem_sdiff.mp hy).1 ax ay xy with e | e | e
-        · exact (hxa e.symm).elim
-        · exact (hya e.symm).elim
-        · exact e
-      refine ⟨⟨a::p,Q.toList,List.nodup_append.mpr ⟨nd,Finset.nodup_toList _,?_⟩,pc,clique_list_chain clique,?_,?_⟩⟩
-      · intro x hx y hy eq
-        exact (Finset.mem_sdiff.mp (Finset.mem_toList.mp hy)).2 (List.mem_toFinset.mpr (eq ▸ hx))
-      · intro x
-        simp only [List.mem_append,Finset.mem_toList,Q,Finset.mem_sdiff,List.mem_toFinset]
-        tauto
-      · intro _
-        exact ⟨by simp,fun no => qe (by simpa using congrArg List.toFinset no)⟩
 
 lemma low_not_high {J : Finset V} {i : J} {x : V} (h : IsLow G J i x) : ¬IsHigh G J i x := by
   rcases h with rfl | h
@@ -1246,56 +1046,6 @@ structure BranchPath (G : SimpleGraph V) (J : Finset V) (i : J) where
   startHigh : ∀ x ∈ vertices.head?, IsHigh G J i x
   endHigh : ∀ x ∈ vertices.getLast?, IsHigh G J i x
 
-lemma branch_path [Nontrivial V] [DecidableRel G.Adj] {J : Finset V}
-    (hc : G.Connected) (ht : G.largestInducedTreeSize ≤ 4) (far : ∀ i j : J, i ≠ j → Remote G i.val j.val)
-    (three : 3 ≤ Fintype.card J) (hk : 2 ≤ G.vertexConnectivity) (i : J) : Nonempty (BranchPath G J i) := by
-  classical
-  let H := Finset.univ.filter (IsHigh G J i)
-  let L := Finset.univ.filter (IsLow G J i)
-  have high (y : V) : y ∈ H ↔ IsHigh G J i y := by simp [H]
-  have low (y : V) : y ∈ L.toList ↔ IsLow G J i y := by simp [L]
-  obtain ⟨C⟩ := small_two_cover H (high_small hc ht far three i H (fun y h => (high y).mp h))
-  have highMem (y : V) : y ∈ C.first ∨ y ∈ C.second ↔ IsHigh G J i y := by
-    rw [← List.mem_append,C.covers,high]
-  obtain ⟨fne,sne⟩ := C.nonempty (hk.trans (high_size hc ht far three i H high))
-  have lne : L.toList ≠ [] := List.ne_nil_of_mem ((low _).mpr (Or.inl rfl : IsLow G J i i.val))
-  have lc : L.toList.IsChain G.Adj := clique_list_chain (by
-    intro x hx y hy ne
-    exact low_clique hc ht far three i ((Finset.mem_filter.mp hx).2) ((Finset.mem_filter.mp hy).2) ne)
-  have fHigh (x : V) (hx : x ∈ C.first) := (highMem x).mp (Or.inl hx)
-  have sHigh (x : V) (hx : x ∈ C.second) := (highMem x).mp (Or.inr hx)
-  let m := C.first ++ L.toList
-  have p₁ : m.IsChain G.Adj := C.path₁.append lc (fun x hx y hy =>
-    low_high ht far (fHigh x (List.mem_of_mem_getLast? hx)) ((low y).mp (List.mem_of_mem_head? hy)))
-  have mne : m ≠ [] := by simp [m,lne]
-  have last : m.getLast?=L.toList.getLast? := List.getLast?_append_of_ne_nil _ lne
-  have first : m.head?=C.first.head? := List.head?_append_of_ne_nil _ fne
-  let l := m++C.second
-  have ch : l.IsChain G.Adj := p₁.append C.path₂ (by
-    intro x hx y hy
-    rw [last] at hx
-    exact (low_high ht far (sHigh y (List.mem_of_mem_head? hy)) ((low x).mp (List.mem_of_mem_getLast? hx))).symm)
-  have separate (x : V) (hx : x ∈ L.toList) {y : V} (hy : IsHigh G J i y) : x ≠ y :=
-    fun e => low_not_high ((low x).mp hx) (e ▸ hy)
-  obtain ⟨nf,ns,between⟩ := List.nodup_append.mp C.nodup
-  have mn : m.Nodup := List.nodup_append.mpr ⟨nf,Finset.nodup_toList _,fun x hx y hy =>
-    (separate y hy (fHigh x hx)).symm⟩
-  have ln : l.Nodup := List.nodup_append.mpr ⟨mn,ns,by
-    intro x hx y hy
-    rcases List.mem_append.mp hx with hx | hx
-    · exact between _ hx _ hy
-    · exact separate x hx (sHigh y hy)⟩
-  refine ⟨⟨l,by simp [l,sne],ln,ch,?_,?_,?_⟩⟩
-  · intro x
-    simp only [l,m,List.mem_append,low,←highMem]
-    tauto
-  · intro x hx
-    rw [show l.head?=m.head? from List.head?_append_of_ne_nil _ mne,first] at hx
-    exact fHigh x (List.mem_of_mem_head? hx)
-  · intro x hx
-    rw [show l.getLast?=C.second.getLast? from List.getLast?_append_of_ne_nil _ sne] at hx
-    exact sHigh x (List.mem_of_mem_getLast? hx)
-
 lemma first_in_block {W : Type*} (F : W → List V) (ord : List W) (hne : ∀ i, F i ≠ [])
     {v : V} (hv : v ∈ (ord.flatMap F).head?) : ∃ i ∈ ord, v ∈ (F i).head? := by
   cases ord with
@@ -1304,101 +1054,8 @@ lemma first_in_block {W : Type*} (F : W → List V) (ord : List W) (hne : ∀ i,
     rw [List.flatMap_cons,List.head?_append_of_ne_nil _ (hne i)] at hv
     exact ⟨i,by simp,hv⟩
 
-lemma trace_remote_packing [Nontrivial V] [DecidableRel G.Adj] {J : Finset V}
-    (hc : G.Connected) (ht : G.largestInducedTreeSize ≤ 4) (far : ∀ i j : J, i ≠ j → Remote G i.val j.val)
-    (three : 3 ≤ Fintype.card J) (hk : 2 ≤ G.vertexConnectivity)
-    (maximal : ∀ z, IsRest G J z → ∃ i : J, ∃ x, G.Adj i.val x ∧ G.Adj z x) :
-    ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
-  classical
-  let F (i : J) := (branch_path hc ht far three hk i).some
-  let ord := (Finset.univ : Finset J).toList
-  let m := ord.flatMap (fun i => (F i).vertices)
-  have om (i : J) : i ∈ ord := by simp [ord]
-  have sep (i j : J) (ne : i ≠ j) : (F i).vertices.Disjoint (F j).vertices := by
-    apply List.disjoint_left.mpr
-    intro x hx hy
-    have a := branch_in_closed_neighborhood ((F i).covers x |>.mp hx)
-    have b := branch_in_closed_neighborhood ((F j).covers x |>.mp hy)
-    have ij := far i j ne
-    rcases a with a | a <;> rcases b with b | b
-    · exact ij.1 (a.symm.trans b)
-    · exact ij.2.1 (a ▸ b.symm)
-    · exact ij.2.1 (b ▸ a)
-    · exact ij.2.2 x a b
-  have ⟨mn,mc⟩ := chain_blocks (fun i => (F i).vertices) ord (Finset.nodup_toList _)
-    (fun i => (F i).nonempty) (fun i => (F i).nodup) (fun i => (F i).chain) sep
-    (fun _ _ ij u hu v hv => high_join hc ht far three ij ((F _).endHigh u hu) ((F _).startHigh v hv))
-  have mcover (x : V) : x ∈ m ↔ ∃ i : J, IsLow G J i x ∨ IsHigh G J i x := by
-    simp only [m,List.mem_flatMap,om,true_and]
-    exact exists_congr (fun i => (F i).covers x)
-  have mne : m ≠ [] := by
-    obtain ⟨i⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card J)
-    exact List.ne_nil_of_mem ((mcover _).mpr ⟨i,Or.inl (Or.inl rfl)⟩)
-  let Z := Finset.univ.filter (IsRest G J)
-  have zm (v : V) : v ∈ Z ↔ IsRest G J v := by simp [Z]
-  obtain ⟨C⟩ := small_two_cover Z (rest_small hc ht far three maximal Z (fun x h => (zm _).mp h))
-  have zcover (x : V) : x ∈ C.first ∨ x ∈ C.second ↔ IsRest G J x := by rw [←List.mem_append,C.covers,zm]
-  have exc (z : V) (hz : IsRest G J z) {x : V} (hx : x ∈ m) : z ≠ x := by
-    rintro rfl
-    obtain ⟨i,hi⟩ := (mcover z).mp hx
-    rcases branch_in_closed_neighborhood hi with e | e
-    · exact (hz i).1 e
-    · exact (hz i).2 e
-  let mid := C.first++m
-  have mc' : mid.IsChain G.Adj := C.path₁.append mc (by
-    intro x hx y hy
-    obtain ⟨j,_,hj⟩ := first_in_block _ ord (fun i => (F i).nonempty) hy
-    exact rest_high_join hc ht far three maximal ((zcover x).mp (Or.inl (List.mem_of_mem_getLast? hx))) ((F j).startHigh y hj))
-  let l := mid++C.second
-  have ch : l.IsChain G.Adj := mc'.append C.path₂ (by
-    intro x hx y hy
-    rw [show mid.getLast?=m.getLast? from List.getLast?_append_of_ne_nil _ mne] at hx
-    obtain ⟨j,_,hj⟩ := last_in_block _ ord _ hx
-    exact (rest_high_join hc ht far three maximal ((zcover y).mp (Or.inr (List.mem_of_mem_head? hy))) ((F j).endHigh x hj)).symm)
-  obtain ⟨nf,ns,dis⟩ := List.nodup_append.mp C.nodup
-  have midn : mid.Nodup := List.nodup_append.mpr ⟨nf,mn,fun x hx _ hy => exc x ((zcover x).mp (Or.inl hx)) hy⟩
-  have nd : l.Nodup := List.nodup_append.mpr ⟨midn,ns,by
-    intro x hx y hy
-    rcases List.mem_append.mp hx with hx | hx
-    · exact dis x hx y hy
-    · exact (exc y ((zcover y).mp (Or.inr hy)) hx).symm⟩
-  apply path_from_spanning_list l (by simp [l,mid,mne]) nd ch
-  intro v
-  have h := branch_cases (G:=G) J v
-  rw [←zcover,←mcover] at h
-  simp only [l,mid,List.mem_append]
-  tauto
-
-
 def RemoteSet (G : SimpleGraph V) (S : Finset V) : Prop :=
   ∀ i ∈ S, ∀ j ∈ S, i ≠ j → Remote G i j
-
-lemma trace_remote_set [Nontrivial V] [DecidableRel G.Adj] (hc : G.Connected) (ht : G.largestInducedTreeSize ≤ 4)
-    (hk : 2 ≤ G.vertexConnectivity) (T : Finset V) (rt : RemoteSet G T) (three : 3 ≤ T.card) :
-    ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
-  classical
-  let F := Finset.univ.filter (RemoteSet G)
-  have mem (U : Finset V) : U ∈ F ↔ RemoteSet G U := by simp [F]
-  obtain ⟨J,hJ,max⟩ := Finset.exists_max_image F Finset.card ⟨T,(mem T).mpr rt⟩
-  have far := (mem J).mp hJ
-  apply trace_remote_packing (J:=J) hc ht (fun i j ne => far _ i.property _ j.property (fun e => ne (Subtype.ext e)))
-    (by simpa using three.trans (max T ((mem T).mpr rt))) hk
-  intro z hz
-  by_contra! no
-  have out : z ∉ J := fun h => (hz ⟨z,h⟩).1 rfl
-  have extra (i : V) (hi : i ∈ J) : Remote G i z := by
-    let j : J := ⟨i,hi⟩
-    exact ⟨(hz j).1.symm,(hz j).2,no j⟩
-  have extended : RemoteSet G (insert z J) := by
-    intro i hi j hj ij
-    rcases Finset.mem_insert.mp hi with ei | hI <;> rcases Finset.mem_insert.mp hj with ej | hJ
-    · exact (ij (ei.trans ej.symm)).elim
-    · rw [ei]; exact remote_flip (extra _ hJ)
-    · rw [ej]; exact extra _ hI
-    · exact far _ hI _ hJ ij
-  have bound := max _ ((mem _).mpr extended)
-  rw [Finset.card_insert_of_notMem out] at bound
-  omega
 
 lemma adjacent_rows_four [DecidableRel G.Adj]
     (ht : G.largestInducedTreeSize ≤ 4) (I : Finset V)
@@ -1851,6 +1508,13 @@ lemma rooted_two_cover (T : Finset V) (st : SmallTriple G T) (many : 2 ≤ T.car
       · intro _
         exact ⟨by simp,fun no => qe (by simpa using congrArg List.toFinset no)⟩
 
+lemma small_two_cover (T : Finset V) (st : SmallTriple G T) : Nonempty (PathPair G T) := by
+  by_cases many : 2 ≤ T.card
+  · obtain ⟨w,hw⟩ := Finset.card_pos.mp (by omega : 0 < T.card)
+    exact ⟨(rooted_two_cover T st many w hw).choose⟩
+  · exact ⟨⟨T.toList,[],by simpa using T.nodup_toList,clique_list_chain (fun x hx y hy xy => (xy (Finset.card_le_one.mp (by omega) x hx y hy)).elim),
+      by simp,by simp,fun h => (many h).elim⟩⟩
+
 lemma rooted_branch [Nontrivial V] [DecidableRel G.Adj] {J : Finset V}
     (hc : G.Connected) (ht : G.largestInducedTreeSize ≤ 4) (far : ∀ i j : J, i ≠ j → Remote G i.val j.val)
     (two : 2 ≤ Fintype.card J) (hk : 2 ≤ G.vertexConnectivity) (i : J) (r : V) (hr : IsHigh G J i r) : ∃ B : BranchPath G J i, B.vertices.head?=some r := by
@@ -1947,6 +1611,47 @@ lemma finish_with_rest [Nontrivial V] {J : Finset V} (hc : G.Connected) (ht : G.
   rw [←zcover,←mcover] at h
   simp only [l,mid,List.mem_append]
   tauto
+
+lemma trace_remote_packing [Nontrivial V] [DecidableRel G.Adj] {J : Finset V}
+    (hc : G.Connected) (ht : G.largestInducedTreeSize ≤ 4) (far : ∀ i j : J, i ≠ j → Remote G i.val j.val)
+    (three : 3 ≤ Fintype.card J) (hk : 2 ≤ G.vertexConnectivity)
+    (maximal : ∀ z, IsRest G J z → ∃ i : J, ∃ x, G.Adj i.val x ∧ G.Adj z x) :
+    ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
+  classical
+  have two : 2 ≤ Fintype.card J := by omega
+  have bp (i : J) : Nonempty (BranchPath G J i) := by
+    obtain ⟨j,ji⟩ := another_of_two two i
+    obtain ⟨x,_,hx,_⟩ := cross_representatives hc ht far ji.symm
+    exact ⟨(rooted_branch hc ht far two hk i x hx).choose⟩
+  let F (i : J) := (bp i).some
+  let ord := (Finset.univ : Finset J).toList
+  let m := ord.flatMap (fun i => (F i).vertices)
+  have om (i : J) : i ∈ ord := by simp [ord]
+  have sep (i j : J) (ne : i ≠ j) : (F i).vertices.Disjoint (F j).vertices := by
+    apply List.disjoint_left.mpr
+    intro x hx hy
+    have a := branch_in_closed_neighborhood ((F i).covers x |>.mp hx)
+    have b := branch_in_closed_neighborhood ((F j).covers x |>.mp hy)
+    have ij := far i j ne
+    rcases a with a | a <;> rcases b with b | b
+    · exact ij.1 (a.symm.trans b)
+    · exact ij.2.1 (a ▸ b.symm)
+    · exact ij.2.1 (b ▸ a)
+    · exact ij.2.2 x a b
+  have ⟨mn,mc⟩ := chain_blocks (fun i => (F i).vertices) ord (Finset.nodup_toList _)
+    (fun i => (F i).nonempty) (fun i => (F i).nodup) (fun i => (F i).chain) sep
+    (fun _ _ ij u hu v hv => high_join hc ht far three ij ((F _).endHigh u hu) ((F _).startHigh v hv))
+  have mcover (x : V) : x ∈ m ↔ ∃ i : J, IsLow G J i x ∨ IsHigh G J i x := by
+    simp only [m,List.mem_flatMap,om,true_and]
+    exact exists_congr (fun i => (F i).covers x)
+  obtain ⟨i⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card J)
+  apply finish_with_rest hc ht far two maximal m (List.ne_nil_of_mem ((mcover _).mpr ⟨i,Or.inl (Or.inl rfl)⟩)) mn mc mcover
+  · intro y hy
+    obtain ⟨j,_,hj⟩ := first_in_block _ ord (fun i => (F i).nonempty) hy
+    exact ⟨j,(F j).startHigh y hj⟩
+  · intro x hx
+    obtain ⟨j,_,hj⟩ := last_in_block _ ord _ hx
+    exact ⟨j,(F j).endHigh x hj⟩
 
 lemma trace_two_packing [Nontrivial V] [DecidableRel G.Adj] {J : Finset V} (hc : G.Connected)
     (ht : G.largestInducedTreeSize ≤ 4) (far : ∀ i j : J, i ≠ j → Remote G i.val j.val)
@@ -2405,7 +2110,7 @@ lemma trace_tree_four [Nontrivial V] [DecidableRel G.Adj] (hc : G.Connected)
   have noBig (T : Finset V) (hT : G.IsIndepSet (T : Set V)) : T.card ≤ 4 := by
     by_contra! big
     obtain ⟨J,three,remote⟩ := remote_of_five_independent hc ht T hT big
-    exact path (trace_remote_set hc ht hk J remote three)
+    exact path (trace_remote_pair_set hc ht hk J remote (by omega))
   obtain ⟨I,hi,isize⟩ := independent_of_nontrace path
   have sz : I.card=4 := by have := noBig I hi; omega
   have dom (v : V) : v ∈ I ∨ ∃ z ∈ I, G.Adj v z := by

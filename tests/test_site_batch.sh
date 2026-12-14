@@ -120,6 +120,8 @@ grep -q ' proofs/s2.lean (receipt 3): accepted' "$fx/err" &&
   ! grep -q '(receipt 5) times' "$fx/err" || fail "times: $(grep receipt "$fx/err")"
 jq -e 'select(.receipt == 1 and .status == "added")' "$MOCK_SITE/verdicts.log" > /dev/null && jq -e 'select(.receipt == 3)' "$MOCK_SITE/verdicts.log" > /dev/null || fail "credit not sent: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 ! jq -e 'select(.receipt == 2)' "$MOCK_SITE/verdicts.log" > /dev/null || fail "a proof of a fresh statement was credited at once"
+# the landing commit's time goes with the credit (the site scores it at that time: lib/points.ts pointsAtMerge)
+jq -e 'select(.receipt == 1) | .mergedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "credit sent without the landing time: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 jq -e 'select(.seq == 2 and .credit == "held" and (.due | length > 0))' "$MOCK_SITE/credits.log" > /dev/null &&
   jq -e 'select(.seq == 1 and .credit == "ok")' "$MOCK_SITE/credits.log" > /dev/null || fail "credit states: $(cat "$MOCK_SITE/credits.log")"
 tip2=$tip
@@ -392,25 +394,27 @@ rm -rf "$fx/b80" "$fx/b81" "$fx/b82" "$fx/mbog"
 # from the head and replaced; an entry is out of date once main has taken any of the head's commits: the head itself
 # (#86), or one side of a merge in it (#87 merges another batch's commit A1, which then lands on main): read again
 # (both then hold nothing). prune_open_map keeps only the entries of the heads listed last.
-setup
-for n in 84 85 86; do
-  rm -rf "$fx/b$n"; git clone -q "file://$fx/origin.git" "$fx/b$n"
-  echo "batch $n" > "$fx/b$n/statements/k$n.lean"; git -C "$fx/b$n" add -A && git -C "$fx/b$n" commit -qm "b$n" && git -C "$fx/b$n" push -q origin "HEAD:refs/pull/$n/head"
-done
-git -C "$fx/b86" push -q origin HEAD:main   # main takes #86's commit after its entry was kept
-rm -rf "$fx/b87"; git clone -q "file://$fx/origin.git" "$fx/b87"
-echo a1 > "$fx/b87/statements/a1x.lean"; git -C "$fx/b87" add -A && git -C "$fx/b87" commit -qm A1; a1=$(git -C "$fx/b87" rev-parse HEAD)
-git -C "$fx/b87" checkout -q -b b87 HEAD~1; echo "batch 87" > "$fx/b87/statements/k87.lean"; git -C "$fx/b87" add -A && git -C "$fx/b87" commit -qm B1
-git -C "$fx/b87" merge -q --no-edit "$a1" && git -C "$fx/b87" push -q origin "HEAD:refs/pull/87/head"
-# #89 has no kept entry and its head sorts after every other (the check must not stop at a head without an entry)
-rm -rf "$fx/b89"; git clone -q "file://$fx/origin.git" "$fx/b89"; echo "batch 89" > "$fx/b89/statements/k89.lean"; git -C "$fx/b89" add -A
-git -C "$fx/b89" commit -qm "b89 0"
-for i in $(seq 1 200); do
-  git -C "$fx/b89" commit -q --amend -m "b89 $i"
-  h=$(git -C "$fx/b89" rev-parse HEAD)
-  [[ $h > $(git --git-dir="$fx/origin.git" for-each-ref --format='%(objectname)' refs/pull | sort | tail -1) && $h > $a1 ]] && break
-done
-git -C "$fx/b89" push -q origin "HEAD:refs/pull/89/head"
+# Fixed identities, dates and merge subject keep the test graph reproducible.
+# The message for #89 puts its real Git commit after all four fixture heads.
+# Scope dates to graph creation so receipt ages still use the current clock.
+make_kept_heads() {
+  local -x GIT_AUTHOR_DATE=2026-11-02T00:00:00Z GIT_COMMITTER_DATE=2026-11-02T00:00:00Z
+  setup
+  for n in 84 85 86; do
+    rm -rf "$fx/b$n"; git clone -q "file://$fx/origin.git" "$fx/b$n"
+    echo "batch $n" > "$fx/b$n/statements/k$n.lean"; git -C "$fx/b$n" add -A && git -C "$fx/b$n" commit -qm "b$n" && git -C "$fx/b$n" push -q origin "HEAD:refs/pull/$n/head"
+  done
+  git -C "$fx/b86" push -q origin HEAD:main   # main takes #86's commit after its entry was kept
+  rm -rf "$fx/b87"; git clone -q "file://$fx/origin.git" "$fx/b87"
+  echo a1 > "$fx/b87/statements/a1x.lean"; git -C "$fx/b87" add -A && git -C "$fx/b87" commit -qm A1; a1=$(git -C "$fx/b87" rev-parse HEAD)
+  git -C "$fx/b87" checkout -q -b b87 HEAD~1; echo "batch 87" > "$fx/b87/statements/k87.lean"; git -C "$fx/b87" add -A && git -C "$fx/b87" commit -qm B1
+  git -C "$fx/b87" merge -q -m "merge A1" "$a1" && git -C "$fx/b87" push -q origin "HEAD:refs/pull/87/head"
+  # #89 has no kept entry and its head sorts after every other (the check must not stop at a head without an entry)
+  rm -rf "$fx/b89"; git clone -q "file://$fx/origin.git" "$fx/b89"; echo "batch 89" > "$fx/b89/statements/k89.lean"; git -C "$fx/b89" add -A
+  git -C "$fx/b89" commit -qm "b89 85"
+  git -C "$fx/b89" push -q origin "HEAD:refs/pull/89/head"
+}
+make_kept_heads
 jq -n --arg t0 "$(date -u -d "@$(( $(date +%s) - 9000 ))" +%Y-%m-%dT%H:%M:%SZ)" --arg t1 "$(date -u -d "@$(( $(date +%s) - 8000 ))" +%Y-%m-%dT%H:%M:%SZ)" \
   '{total_count: 5, incomplete_results: false, items: [
     {number: 84, title: "[batch] k84", user: {login: "frank"}, created_at: $t0},
@@ -422,7 +426,7 @@ keep="$fx/open-map"; rm -rf "$keep"; mkdir -p "$keep"
 h84=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/84/head); h85=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/85/head)
 h86=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/86/head); h87=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/87/head)
 h89=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/89/head)
-[[ $h89 == "$(printf '%s\n' "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tail -1)" ]] || fail "kept map: test setup: the head of #89 does not sort last"
+[[ $h89 > $a1 && $h89 == "$(printf '%s\n' "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tail -1)" ]] || fail "kept map: test setup: the head of #89 does not sort last"
 b1=$(git -C "$fx/b87" rev-parse HEAD^1)
 printf 'oma-open-map 3 %s 1 1\nroots %s\nstatements/z2.lean\noma-open-map end\n' "$main0" "$h84" > "$keep/$h84"
 printf 'oma-open-map 2 %s\ncommits %s\nstatements/k85.lean\noma-open-map end\n' "$main0" "$h85" > "$keep/$h85"

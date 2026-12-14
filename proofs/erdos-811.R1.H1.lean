@@ -31,9 +31,10 @@ theorem OMA.solution : OMA.R_erdos_811_R1.H1 := by
     rw [SimpleGraph.mem_neighborFinset, Finset.mem_filter]
     simp [G, colourGraph, ne_comm]
   have hsum := G.sum_degrees_eq_twice_card_edges
-  simp only [hdeg, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hsum
+  simp [hdeg] at hsum
   obtain ⟨a, rfl⟩ : ∃ a, n = 12 * a + 7 := ⟨n / 12, by omega⟩
   have hq : (12 * a + 7) / 6 = 2 * a + 1 := by omega
   rw [hq] at hsum
   have hodd : (12 * a + 7) * (2 * a + 1) = 2 * (12 * a ^ 2 + 13 * a + 3) + 1 := by ring
   omega
+

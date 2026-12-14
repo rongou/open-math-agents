@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R3_H1_R4
+open Finset
 
 namespace OMA.S142pd
 
@@ -7,16 +8,16 @@ theorem sum_filter_card {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
     ∑ s : G, (U.filter (fun x => x + s ∈ A)).card = U.card * A.card := by
   have h : ∀ x ∈ U, (∑ s : G, if x + s ∈ A then 1 else 0) = A.card := by
     intro x _
-    rw [← Finset.card_filter]
-    apply Finset.card_bij (fun s _ => x + s)
+    rw [← card_filter]
+    apply card_bij (fun s _ => x + s)
     · intro s hs
       simpa using hs
     · intro a _ b _ hab
       exact add_left_cancel hab
     · intro b hb
       exact ⟨b - x, by simp [hb], by simp⟩
-  simp_rw [Finset.card_filter]
-  rw [Finset.sum_comm, Finset.sum_congr rfl h]
+  simp_rw [card_filter]
+  rw [sum_comm, sum_congr rfl h]
   simp
 
 theorem exists_pop {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
@@ -26,31 +27,31 @@ theorem exists_pop {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
   have hsum := sum_filter_card A A
   have h0 : (A.filter (fun x => x + (0 : G) ∈ A)).card = A.card := by
     congr 1
-    apply Finset.filter_true_of_mem
+    apply filter_true_of_mem
     intro x hx
     simpa using hx
   have hsplit : (A.filter (fun x => x + (0 : G) ∈ A)).card
-      + ∑ s ∈ (Finset.univ : Finset G).erase 0, (A.filter (fun x => x + s ∈ A)).card
+      + ∑ s ∈ (univ : Finset G).erase 0, (A.filter (fun x => x + s ∈ A)).card
       = ∑ s : G, (A.filter (fun x => x + s ∈ A)).card :=
-    Finset.add_sum_erase Finset.univ (fun s : G => (A.filter (fun x => x + s ∈ A)).card)
-      (Finset.mem_univ 0)
+    add_sum_erase univ (fun s : G => (A.filter (fun x => x + s ∈ A)).card)
+      (mem_univ 0)
   rw [h0, hsum] at hsplit
-  have hS : ∑ s ∈ (Finset.univ : Finset G).erase 0, (A.filter (fun x => x + s ∈ A)).card
+  have hS : ∑ s ∈ (univ : Finset G).erase 0, (A.filter (fun x => x + s ∈ A)).card
       = A.card * (A.card - 1) := by
     rw [Nat.mul_sub_one]
     omega
-  have hcard : ((Finset.univ : Finset G).erase 0).card = Fintype.card G - 1 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ 0), Finset.card_univ]
-  have hne : ((Finset.univ : Finset G).erase 0).Nonempty := by
-    rw [← Finset.card_pos, hcard]
+  have hcard : ((univ : Finset G).erase 0).card = Fintype.card G - 1 := by
+    rw [card_erase_of_mem (mem_univ 0), card_univ]
+  have hne : ((univ : Finset G).erase 0).Nonempty := by
+    rw [← card_pos, hcard]
     omega
-  have hle : ∑ _s ∈ (Finset.univ : Finset G).erase 0, A.card * (A.card - 1)
-      ≤ ∑ s ∈ (Finset.univ : Finset G).erase 0,
+  have hle : ∑ _s ∈ (univ : Finset G).erase 0, A.card * (A.card - 1)
+      ≤ ∑ s ∈ (univ : Finset G).erase 0,
         Fintype.card G * (A.filter (fun x => x + s ∈ A)).card := by
-    rw [Finset.sum_const, hcard, smul_eq_mul, ← Finset.mul_sum, hS]
+    rw [sum_const, hcard, smul_eq_mul, ← mul_sum, hS]
     exact Nat.mul_le_mul_right _ (Nat.sub_le _ _)
-  obtain ⟨d, hd, hdle⟩ := Finset.exists_le_of_sum_le hne hle
-  exact ⟨d, Finset.ne_of_mem_erase hd, hdle⟩
+  obtain ⟨d, hd, hdle⟩ := exists_le_of_sum_le hne hle
+  exact ⟨d, ne_of_mem_erase hd, hdle⟩
 
 end OMA.S142pd
 
@@ -61,7 +62,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R3_H1
   obtain ⟨d, hd, hpop⟩ := OMA.S142pd.exists_pop A (by rw [ZMod.card]; omega)
   rw [ZMod.card] at hpop
   have hkey := OMA.S142pd.sum_filter_card (A.filter (fun x => x + d ∈ A)) A
-  simp only [Finset.filter_filter] at hkey
+  simp only [filter_filter] at hkey
   refine ⟨d, hd, ?_, ?_⟩
   · convert hpop using 2
   · have hgoal : (A.card * (A.card - 1)) ^ 2

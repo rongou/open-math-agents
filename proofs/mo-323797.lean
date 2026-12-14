@@ -12,16 +12,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_323797.main := by
     have emb := e.toMeasurableEquiv.measurableEmbedding
     have eig (a : X) : T μ k (fun b => f (e b)) a = l * f (e a) := by
       rw [← he]
-      unfold T
       calc
-        _ = ∫ b, k (e a) (e b) * f (e b) ∂μ := by simp only [hk]
+        _ = ∫ b, k (e a) (e b) * f (e b) ∂μ := by simp [T, hk]
         _ = _ := hm.integral_comp emb (fun b => k (e a) b * f b)
     obtain ⟨c, hc⟩ := simple l hl f (fun b => f (e b)) hf (hf.comp e.continuous) nz he eig
     change ∀ b, f (e b) = c * f b at hc
     have h := hm.integral_comp emb (fun b => f b ^ 2)
-    change (∫ b, f (e b) ^ 2 ∂μ) = ∫ b, f b ^ 2 ∂μ at h
     simp only [hc, mul_pow, integral_const_mul, hn, mul_one] at h
-    rw [← ex, hc, mul_pow, h, one_mul]
+    simp [← ex, hc, mul_pow, h]
   intro x
   have h : f x ^ 2 = 1 := by
     calc
@@ -29,3 +27,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_323797.main := by
       _ = ∫ b, f b ^ 2 ∂μ := integral_congr_ae (Filter.Eventually.of_forall fun b => (same x b).symm)
       _ = 1 := hn
   exact abs_le.mpr ⟨by nlinarith, by nlinarith⟩
+

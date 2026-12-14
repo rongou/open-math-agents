@@ -316,7 +316,7 @@ theorem rescale {F : ℝ → ℝ} {K c : ℝ} (hc : 0 < c)
         ne_of_gt (Real.sqrt_pos.2 hlx)]
 
 /-- The two analytic number-theory inputs suffice for the precise leading constant. -/
-theorem limit_of_scaled_inputs {K : ℝ} (hK : 0 < K)
+theorem zz2c {K : ℝ} (hK : 0 < K)
     (landau : Tendsto (fun x : ℝ => ((represented x).card : ℝ) / (x / √(log x)))
       atTop (𝓝 K))
     (angular : ∀ c : ℝ, 0 < c → c < 2 →
@@ -374,7 +374,7 @@ open Filter Topology Real
 
 abbrev TwoSquares (m : ℕ) := ∃ i j : ℕ, m = i^2 + j^2
 
-theorem twoSquares_iff_inert_even (m : ℕ) :
+theorem zz0p (m : ℕ) :
     TwoSquares m ↔ ∀ p : ℕ, p.Prime → p % 4 = 3 → Even (m.factorization p) := by
   rw [TwoSquares, Nat.eq_sq_add_sq_iff]
   constructor
@@ -389,12 +389,12 @@ theorem twoSquares_iff_inert_even (m : ℕ) :
     have hprime := Nat.prime_of_mem_primeFactors hp
     simpa [Nat.factorization_def m hprime] using h p hprime h3
 
-theorem twoSquares_mul_iff {d : ℕ} (hd : 0 < d) (hrep : TwoSquares d) (m : ℕ) :
+theorem zz10 {d : ℕ} (hd : 0 < d) (hrep : TwoSquares d) (m : ℕ) :
     TwoSquares (d*m) ↔ TwoSquares m := by
   obtain rfl | hm := m.eq_zero_or_pos
   · simp
-  rw [twoSquares_iff_inert_even] at hrep ⊢
-  rw [twoSquares_iff_inert_even]
+  rw [zz0p] at hrep ⊢
+  rw [zz0p]
   simp only [Nat.factorization_mul hd.ne' hm.ne', Finsupp.add_apply, Nat.even_add]
   constructor
   · intro h p hp hp3
@@ -406,7 +406,7 @@ theorem twoSquares_mul_iff {d : ℕ} (hd : 0 < d) (hrep : TwoSquares d) (m : ℕ
 noncomputable def multiples (x : ℝ) (d : ℕ) : Finset ℕ :=
   (represented x).filter fun m => d ∣ m
 
-private theorem mem_represented {x : ℝ} (hx : 0 ≤ x) {m : ℕ} :
+private theorem zz1k {x : ℝ} (hx : 0 ≤ x) {m : ℕ} :
     m ∈ represented x ↔ (m:ℝ) ≤ x ∧ TwoSquares m := by
   classical
   unfold represented
@@ -417,16 +417,16 @@ theorem multiples_eq_image {d : ℕ} (hd : 0 < d) (hrep : TwoSquares d)
     multiples x d = (represented (x/d)).image (fun r => d*r) := by
   have hd' : 0 < (d:ℝ) := by exact_mod_cast hd
   ext m
-  rw [multiples, Finset.mem_filter, mem_represented hx, Finset.mem_image]
+  rw [multiples, Finset.mem_filter, zz1k hx, Finset.mem_image]
   constructor
   · rintro ⟨⟨hm,hr⟩,t,rfl⟩
-    refine ⟨t,(mem_represented (div_nonneg hx hd'.le)).mpr ⟨?_,(twoSquares_mul_iff hd hrep t).mp hr⟩,rfl⟩
+    refine ⟨t,(zz1k (div_nonneg hx hd'.le)).mpr ⟨?_,(zz10 hd hrep t).mp hr⟩,rfl⟩
     apply (le_div_iff₀ hd').mpr
     simpa [mul_comm] using hm
   · rintro ⟨t,ht,rfl⟩
-    obtain ⟨ht,hr⟩ := (mem_represented (div_nonneg hx hd'.le)).mp ht
+    obtain ⟨ht,hr⟩ := (zz1k (div_nonneg hx hd'.le)).mp ht
     exact ⟨⟨by simpa [mul_comm] using (le_div_iff₀ hd').mp ht,
-        (twoSquares_mul_iff hd hrep t).mpr hr⟩, dvd_mul_right d t⟩
+        (zz10 hd hrep t).mpr hr⟩, dvd_mul_right d t⟩
  
 end SquareGrid
 end
@@ -455,7 +455,7 @@ private theorem sum_multiples {d : ℕ} (hd : 0 < d) (hr : TwoSquares d) {x : �
   · simp [hf]
   · exact fun i _ j _ h => mul_left_cancel₀ hd.ne' h
 
-private theorem weight_mul_invariant {d : ℕ} {P : Finset ℕ} (w : ℕ → ℝ)
+private theorem zz1c {d : ℕ} {P : Finset ℕ} (w : ℕ → ℝ)
     (hcop : ∀ q ∈ P, q.Coprime d) (m : ℕ) :
     sieveWeight P w (d*m) = sieveWeight P w m := by
   apply Finset.prod_congr rfl
@@ -468,9 +468,9 @@ private theorem sieve_step {p : ℕ} {P : Finset ℕ} (w : ℕ → ℝ) (hp : p 
     sieveSum (insert p P) w x = sieveSum P w x -
       (1-w p) * (sieveSum P w (x/p) - sieveSum P w (x/(p:ℝ)^2)) := by
   have hr2 : TwoSquares (p^2) := ⟨p,0,by simp⟩
-  have h1 := sum_multiples hP hr hx (sieveWeight P w) (weight_mul_invariant w hc)
+  have h1 := sum_multiples hP hr hx (sieveWeight P w) (zz1c w hc)
   have h2 := sum_multiples (pow_pos hP 2) hr2 hx (sieveWeight P w)
-    (weight_mul_invariant w (fun q hq => (hc q hq).pow_right 2))
+    (zz1c w (fun q hq => (hc q hq).pow_right 2))
   push_cast at h2
   unfold sieveSum
   rw [← h1, ← h2, ← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_sub_distrib]
@@ -484,7 +484,7 @@ private theorem sieve_step {p : ℕ} {P : Finset ℕ} (w : ℕ → ℝ) (hp : p 
 
 /-- Each prime has its exact-first-power density 1/p − 1/p². The finite family
 is asymptotically independent inside the represented integers. -/
-theorem finite_prime_local_factors {K : ℝ} (hK : 0 < K)
+theorem zz1n {K : ℝ} (hK : 0 < K)
     (landau : Tendsto (fun x : ℝ => ((represented x).card : ℝ) / (x / √(log x)))
       atTop (𝓝 K)) (P : Finset ℕ) (w : ℕ → ℝ)
     (hP : ∀ p ∈ P, p.Prime ∧ TwoSquares p) {c : ℝ} (hc : 0 < c) :
@@ -548,7 +548,7 @@ private theorem sieveWeight_nonneg (P : Finset ℕ) {w : ℕ → ℝ} (hw : ∀ 
 
 /-- A small limiting Euler product for each of finitely many harmonics forces
 the exceptional set to have relative density zero. -/
-theorem scaled_sector_density {K c D : ℝ} (hK : 0 < K) (hc : 0 < c) (hD : 0 < D)
+theorem zz2h {K c D : ℝ} (hK : 0 < K) (hc : 0 < c) (hD : 0 < D)
     (landau : Tendsto (fun x : ℝ => ((represented x).card : ℝ) / (x / √(log x)))
       atTop (𝓝 K)) (H : Finset ℕ) (w : ℕ → ℕ → ℝ) (hw : ∀ h p, 0 ≤ w h p)
     (allow : ℕ → Prop) (hrep : ∀ p, allow p → p.Prime ∧ TwoSquares p)
@@ -569,7 +569,7 @@ theorem scaled_sector_density {K c D : ℝ} (hK : 0 < K) (hc : 0 < c) (hD : 0 < 
   constructor
   · intro b hb
     obtain ⟨P,hP,hε⟩ := hsmall ((1-b)/D) (div_pos (sub_pos.mpr hb) hD)
-    have hv := (tendsto_finsetSum H (fun h _ => finite_prime_local_factors hK landau P (w h)
+    have hv := (tendsto_finsetSum H (fun h _ => zz1n hK landau P (w h)
       (fun p hp => hrep p (hP p hp)) hc)).const_mul D
     have hlim : D * (∑ h ∈ H, primeFactorMean P (w h)) < 1-b := by
       simpa [mul_comm] using (lt_div_iff₀ hD).mp hε
@@ -682,7 +682,7 @@ private def squareRadius : GaussianInt →* ℕ :=
     rw [Zsqrtd.norm_conj]
   · rfl
 
-theorem candidate_mem_circlePoints (base : GaussianInt) (factors : ι → GaussianInt) (s : ι → Bool) :
+theorem zz1p (base : GaussianInt) (factors : ι → GaussianInt) (s : ι → Bool) :
     ((candidate base factors s).re, (candidate base factors s).im) ∈
       circlePoints (base.norm.natAbs * ∏ i, (factors i).norm.natAbs) := by
   rw [mem_circlePoints_iff]
@@ -741,7 +741,7 @@ theorem candidate_mean (k : ℕ) (base : GaussianInt) (factors : ι → Gaussian
   field_simp
 
 /-- The exact norm of the kth angular Fourier coefficient on this candidate family. -/
-theorem candidate_fourier_norm (k : ℕ) {base : GaussianInt} (hb : base ≠ 0)
+theorem zz2e (k : ℕ) {base : GaussianInt} (hb : base ≠ 0)
     (factors : ι → GaussianInt) (hf : ∀ i, factors i ≠ 0) :
     ‖(∑ s : ι → Bool, harmonic k (candidate base factors s)) / (2:ℂ)^(Fintype.card ι)‖ =
       ∏ i, |Real.cos ((k:ℝ)*(factors i:ℂ).arg)| := by
@@ -751,7 +751,7 @@ theorem candidate_fourier_norm (k : ℕ) {base : GaussianInt} (hb : base ≠ 0)
 /-- The phase with the diagonal mapped to 1, as used in a finite Fourier hitting test. -/
 noncomputable def diagonalPhase (v : GaussianInt) : ℂ := -harmonic 4 v
 
-theorem diagonalPhase_fourier_norm (h : ℕ) {base : GaussianInt} (hb : base ≠ 0)
+theorem zz1o (h : ℕ) {base : GaussianInt} (hb : base ≠ 0)
     (factors : ι → GaussianInt) (hf : ∀ i, factors i ≠ 0) :
     ‖(∑ s : ι → Bool, (diagonalPhase (candidate base factors s))^h) / (2:ℂ)^(Fintype.card ι)‖ =
       ∏ i, |Real.cos (((4*h:ℕ):ℝ)*(factors i:ℂ).arg)| := by
@@ -760,7 +760,7 @@ theorem diagonalPhase_fourier_norm (h : ℕ) {base : GaussianInt} (hb : base ≠
     congr 1
     exact (pow_mul _ 4 h).symm
   simp_rw [hm]
-  rw [← Finset.mul_sum, mul_div_assoc, norm_mul, candidate_fourier_norm _ hb factors hf]
+  rw [← Finset.mul_sum, mul_div_assoc, norm_mul, zz2e _ hb factors hf]
   simp
 
 end SquareGrid
@@ -798,7 +798,7 @@ theorem diagonalPhase_dist {v : GaussianInt} {m : ℕ} (hm : 0 < m)
   simp [abs_of_nonneg (Nat.cast_nonneg (α:=ℝ) m), mul_div_assoc]
 
 /-- The radius of the accepted phase arc is explicit for each cutoff below the diagonal. -/
-theorem mem_sector_of_diagonalPhase {c x : ℝ} (hc : 0 < c) (_hc2 : c < 2)
+theorem zz1f {c x : ℝ} (hc : 0 < c) (_hc2 : c < 2)
     {m : ℕ} (hm : 0 < m) (hmx : (m:ℝ) ≤ x) {v : GaussianInt} (hv : v.norm.natAbs = m)
     (hphase : ‖1-diagonalPhase v‖ < 2*(2-c)/c) : m ∈ sector x c := by
   classical
@@ -933,7 +933,7 @@ section
 on representations of one fixed positive integer. -/
 namespace SquareGrid
 
-private theorem represented_gaussian (m : ℕ) :
+private theorem zz1d (m : ℕ) :
     TwoSquares m ↔ ∃ z : GaussianInt, z.norm.natAbs = m := by
   constructor
   · rintro ⟨i,j,rfl⟩
@@ -942,7 +942,7 @@ private theorem represented_gaussian (m : ℕ) :
   · rintro ⟨z,rfl⟩
     exact ⟨z.re.natAbs,z.im.natAbs, by simp [GaussianInt.natAbs_norm_eq,sq]⟩
 
-theorem sieve_candidate_family (P : Finset ℕ) (f : ℕ → GaussianInt)
+theorem zz26 (P : Finset ℕ) (f : ℕ → GaussianInt)
     (hp : ∀ p ∈ P, p.Prime ∧ (f p).norm.natAbs = p) {m : ℕ} (hm : m ≠ 0) (hs : TwoSquares m) :
     ∃ v : (↥P → Bool) → GaussianInt,
       (∀ s, (v s).norm.natAbs = m ∧ v s ≠ 0) ∧
@@ -969,27 +969,27 @@ theorem sieve_candidate_family (P : Finset ℕ) (f : ℕ → GaussianInt)
     exact Finset.prod_primes_dvd m (fun p hp' => (hp p (Finset.mem_filter.mp hp').1).1.prime)
       (fun _ hp' => (Finset.mem_filter.mp hp').2.1)
   have hradRep : TwoSquares rad := by
-    apply (represented_gaussian _).mpr
+    apply (zz1d _).mpr
     refine ⟨∏ p : P, fac p, ?_⟩
     exact map_prod (Int.natAbsHom.toMonoidHom.comp
       (Zsqrtd.normMonoidHom : GaussianInt →* ℤ)) _ _
   obtain ⟨b,hmb⟩ := hdiv
   have hr0 : rad ≠ 0 := fun hr => hm (by simp [hmb, hr])
-  have hb : TwoSquares b := (twoSquares_mul_iff hr0.bot_lt hradRep _).mp (hmb ▸ hs)
-  obtain ⟨base,hbase⟩ := (represented_gaussian _).mp hb
+  have hb : TwoSquares b := (zz10 hr0.bot_lt hradRep _).mp (hmb ▸ hs)
+  obtain ⟨base,hbase⟩ := (zz1d _).mp hb
   have hb0 : base ≠ 0 := by
     rintro rfl
     simp [Zsqrtd.norm_zero] at hbase
     exact hm (by simp [hmb, ← hbase])
   refine ⟨candidate base (fun p : P => fac p), ?_, ?_⟩
   · intro s
-    have hc := mem_circlePoints_iff.mp (candidate_mem_circlePoints base (fun p : P => fac p) s)
+    have hc := mem_circlePoints_iff.mp (zz1p base (fun p : P => fac p) s)
     have hn : (candidate base (fun p : P => fac p) s).norm.natAbs = m := by
       rw [GaussianInt.natAbs_norm_eq, ← sq, ← sq, ← hc, hbase, hmb]
       exact mul_comm _ _
     exact ⟨hn, fun hz => hm (by simpa [hz, Zsqrtd.norm_zero] using hn.symm)⟩
   · intro h
-    rw [← Fintype.card_coe, diagonalPhase_fourier_norm h hb0 (fun p : P => fac p) hf]
+    rw [← Fintype.card_coe, zz1o h hb0 (fun p : P => fac p) hf]
     rw [Finset.prod_coe_sort P (fun p => |Real.cos (((4*h:ℕ):ℝ)*(fac p:ℂ).arg)|)]
     apply Finset.prod_congr rfl
     intro p _
@@ -1012,7 +1012,7 @@ noncomputable def primeCosWeight (f : ℕ → GaussianInt) (h p : ℕ) : ℝ :=
 
 /-- The remaining input on angles is a statement solely about split prime
 representatives. The finite-prime estimate implies the full grid asymptotic. -/
-theorem target_of_prime_products {K : ℝ} (hK : 0 < K)
+theorem zz1w {K : ℝ} (hK : 0 < K)
     (landau : Tendsto (fun x : ℝ => ((represented x).card : ℝ) / (x / √(log x)))
       atTop (𝓝 K)) (f : ℕ → GaussianInt)
     (small : ∀ H : Finset ℕ, (∀ h ∈ H, 0 < h) → ∀ ε : ℝ, 0 < ε →
@@ -1020,7 +1020,7 @@ theorem target_of_prime_products {K : ℝ} (hK : 0 < K)
         (∑ h ∈ H, primeFactorMean P (primeCosWeight f h)) < ε) :
     type_of% @OMA.S_oeis_a047800.main := by
   classical
-  refine ⟨K*2/√2, by positivity, limit_of_scaled_inputs hK landau ?_⟩
+  refine ⟨K*2/√2, by positivity, zz2c hK landau ?_⟩
   intro c hc hc2
   let δ := 2*(2-c)/c
   have hd : 0 < δ := div_pos (mul_pos (by norm_num) (sub_pos.mpr hc2)) hc
@@ -1030,7 +1030,7 @@ theorem target_of_prime_products {K : ℝ} (hK : 0 < K)
   have hn0 : 0 < (N:ℝ) := (sq_nonneg _).trans_lt hN
   have hden : 0 < (N:ℝ)-(2/δ)^2 := sub_pos.mpr hN
   have hD : 0 < D := div_pos (sq_pos_of_pos hn0) hden
-  apply scaled_sector_density hK hc hD landau H (primeCosWeight f) (fun _ _ => abs_nonneg _)
+  apply zz2h hK hc hD landau H (primeCosWeight f) (fun _ _ => abs_nonneg _)
     (fun p => p.Prime ∧ (f p).norm.natAbs = p)
   · rintro p ⟨hp,hv⟩
     refine ⟨hp,(f p).re.natAbs,(f p).im.natAbs,?_⟩
@@ -1045,7 +1045,7 @@ theorem target_of_prime_products {K : ℝ} (hK : 0 < K)
   obtain ⟨hle,hs⟩ := Finset.mem_filter.mp hm
   have hmx : (m:ℝ) ≤ x :=
     (Nat.le_floor_iff' hm0).mp (Nat.lt_succ_iff.mp (Finset.mem_range.mp hle))
-  obtain ⟨v,hv,hcoeff⟩ := sieve_candidate_family P f hP hm0 hs
+  obtain ⟨v,hv,hcoeff⟩ := zz26 P f hP hm0 hs
   let z (s : ↥P → Bool) := diagonalPhase (v s)
   have hz : ∀ s, ‖z s‖ = 1 := by
     intro s
@@ -1053,7 +1053,7 @@ theorem target_of_prime_products {K : ℝ} (hK : 0 < K)
     simp [z,diagonalPhase,harmonic,norm_pow,norm_ne_zero_iff.mpr hz']
   have hfar : ∀ s, δ ≤ ‖1-z s‖ := by
     intro s
-    exact le_of_not_gt fun h => hmiss (mem_sector_of_diagonalPhase hc hc2
+    exact le_of_not_gt fun h => hmiss (zz1f hc hc2
       (Nat.pos_of_ne_zero hm0) hmx (hv s).1 h)
   have hs0 (h : ℕ) : 0 ≤ sieveWeight P (primeCosWeight f h) m := by
     change 0 ≤ sieveWeight P (fun p => |Real.cos (((4*h:ℕ):ℝ)*(f p:ℂ).arg)|) m
@@ -1086,7 +1086,7 @@ def chosenPrimes (f : ℕ → GaussianInt) (n : ℕ) : Finset ℕ :=
 noncomputable def angularPrimeSum (f : ℕ → GaussianInt) (h n : ℕ) : ℝ :=
   ∑ p ∈ chosenPrimes f n, (1-cos (((8*h:ℕ):ℝ)*(f p:ℂ).arg))/(p:ℝ)
 
-private theorem local_factor_exp {p : ℝ} (hp : 2 ≤ p) (t : ℝ) :
+private theorem zz1b {p : ℝ} (hp : 2 ≤ p) (t : ℝ) :
     let g := 1 - (1-|cos t|)*(1/p-1/p^2)
     0 ≤ g ∧ g ≤ exp (-(1-cos (2*t))/(8*p)) := by
   dsimp only
@@ -1123,12 +1123,12 @@ private theorem local_factor_exp {p : ℝ} (hp : 2 ≤ p) (t : ℝ) :
       _ ≤ _ := by linarith [Real.add_one_le_exp (-(1-cos (2*t))/(8*p))]
 
 /-- Divergence of the positive reciprocal-prime angular sum suffices. -/
-theorem target_of_prime_divergence {K : ℝ} (hK : 0 < K)
+theorem zz1m {K : ℝ} (hK : 0 < K)
     (landau : Tendsto (fun x : ℝ => ((represented x).card : ℝ) / (x / √(log x)))
       atTop (𝓝 K)) (f : ℕ → GaussianInt)
     (diverges : ∀ h : ℕ, 0 < h → Tendsto (angularPrimeSum f h) atTop atTop) :
     type_of% @OMA.S_oeis_a047800.main := by
-  apply target_of_prime_products hK landau f
+  apply zz1w hK landau f
   intro H hH ε hε
   have single (h : ℕ) (hh : 0 < h) :
       Tendsto (fun n => primeFactorMean (chosenPrimes f n) (primeCosWeight f h)) atTop (𝓝 0) := by
@@ -1138,7 +1138,7 @@ theorem target_of_prime_divergence {K : ℝ} (hK : 0 < K)
     · intro n
       apply Finset.prod_nonneg
       intro p hp
-      exact (local_factor_exp (by exact_mod_cast (Finset.mem_filter.mp hp).2.1.two_le)
+      exact (zz1b (by exact_mod_cast (Finset.mem_filter.mp hp).2.1.two_le)
         (((4*h:ℕ):ℝ)*(f p:ℂ).arg)).1
     · intro n
       unfold primeFactorMean
@@ -1146,10 +1146,10 @@ theorem target_of_prime_divergence {K : ℝ} (hK : 0 < K)
       rw [angularPrimeSum, Finset.mul_sum, ← Finset.sum_neg_distrib, exp_sum]
       apply Finset.prod_le_prod
       · intro p hp
-        exact (local_factor_exp (by exact_mod_cast (Finset.mem_filter.mp hp).2.1.two_le)
+        exact (zz1b (by exact_mod_cast (Finset.mem_filter.mp hp).2.1.two_le)
           (((4*h:ℕ):ℝ)*(f p:ℂ).arg)).1
       · intro p hp
-        have hl := (local_factor_exp (p := (p:ℝ))
+        have hl := (zz1b (p := (p:ℝ))
           (by exact_mod_cast (Finset.mem_filter.mp hp).2.1.two_le) (((4*h:ℕ):ℝ)*(f p:ℂ).arg)).2
         have ha : ((8*h:ℕ):ℝ)*(f p:ℂ).arg = 2*(((4*h:ℕ):ℝ)*(f p:ℂ).arg) := by
           push_cast
@@ -1164,7 +1164,7 @@ theorem target_of_prime_divergence {K : ℝ} (hK : 0 < K)
   exact ⟨chosenPrimes f n, fun _ hp => (Finset.mem_filter.mp hp).2,hn⟩
 
 /-- A bound-independent finite set can be enlarged to every sufficiently late prime cutoff. -/
-theorem angularPrimeSum_tendsto_of_unbounded (f : ℕ → GaussianInt) (h : ℕ)
+theorem zz0o (f : ℕ → GaussianInt) (h : ℕ)
     (unbounded : ∀ b : ℝ, ∃ P : Finset ℕ,
       (∀ p ∈ P, p.Prime ∧ (f p).norm.natAbs = p) ∧
       b < ∑ p ∈ P, (1-cos (((8*h:ℕ):ℝ)*(f p:ℂ).arg))/(p:ℝ)) :
@@ -1202,12 +1202,12 @@ noncomputable def splitFactor (p : ℕ) : GaussianInt := by
   classical
   exact if h : ∃ z : GaussianInt, z.norm.natAbs = p then h.choose else 1
 
-theorem splitFactor_norm {p : ℕ} (hp : p.Prime) (h4 : p%4 ≠ 3) :
+theorem zz1a {p : ℕ} (hp : p.Prime) (h4 : p%4 ≠ 3) :
     (splitFactor p).norm.natAbs = p := by
   rw [splitFactor, dif_pos (split_exists hp h4)]
   exact (split_exists hp h4).choose_spec
 
-private theorem gauss_irreducible_of_norm_prime {z : GaussianInt} (h : z.norm.natAbs.Prime) :
+private theorem zz0a {z : GaussianInt} (h : z.norm.natAbs.Prime) :
     Irreducible z := by
   rw [irreducible_iff]
   refine ⟨fun hu => h.ne_one (Zsqrtd.norm_eq_one_iff.mpr hu), ?_⟩
@@ -1241,16 +1241,16 @@ theorem gaussian_prime_cover {z : GaussianInt} (hz : Prime z) :
   by_cases h4 : p%4 = 3
   · exact Or.inl ⟨p,hp,h4,hz.associated_of_dvd
       ((GaussianInt.prime_iff_mod_four_eq_three_of_nat_prime p).mpr h4) hd⟩
-  · have hN := splitFactor_norm hp h4
+  · have hN := zz1a hp h4
     have hcast : (p:GaussianInt) = (splitFactor p) * star (splitFactor p) := by
       calc
         _ = ((splitFactor p).norm.natAbs:GaussianInt) := by rw [hN]
         _ = _ := by rw [GaussianInt.natCast_natAbs_norm,Zsqrtd.norm_eq_mul_conj]
     rw [hcast] at hd
     refine Or.inr ⟨p,hp,h4,(hz.dvd_or_dvd hd).imp ?_ ?_⟩
-    · exact hz.irreducible.associated_of_dvd (gauss_irreducible_of_norm_prime (by rwa [hN]))
+    · exact hz.irreducible.associated_of_dvd (zz0a (by rwa [hN]))
     · apply hz.irreducible.associated_of_dvd
-      apply gauss_irreducible_of_norm_prime
+      apply zz0a
       rwa [Zsqrtd.norm_conj, hN]
 
 theorem gaussian_unit_four {z : GaussianInt} (h : IsUnit z) : z^4 = 1 := by
@@ -1269,7 +1269,7 @@ theorem harmonic_of_unit (k : ℕ) {z : GaussianInt} (h : IsUnit z) : harmonic (
     rw [← pow_mul, Nat.mul_comm k 4]
   rw [hpow, ← map_pow, gaussian_unit_four h, map_one]
 
-theorem harmonic_of_associated (k : ℕ) {z w : GaussianInt} (h : Associated z w) :
+theorem zz2d (k : ℕ) {z w : GaussianInt} (h : Associated z w) :
     harmonic (4*k) z = harmonic (4*k) w := by
   obtain ⟨u,rfl⟩ := h
   rw [map_mul,harmonic_of_unit k u.isUnit,mul_one]
@@ -1343,7 +1343,7 @@ abbrev P := {p : A // Irreducible p}
 private noncomputable def removed (f : A →*₀ ℂ) (S : Finset P) (n : A) : ℂ :=
   if ∀ p ∈ S, ¬ p.val ∣ n then f n else 0
 
-private lemma norm_removed (f : A →*₀ ℂ) (S : Finset P) (n : A) :
+private lemma zz2n (f : A →*₀ ℂ) (S : Finset P) (n : A) :
     ‖removed f S n‖ ≤ ‖f n‖ := by unfold removed; split <;> simp
 
 private lemma removed_mul (f : A →*₀ ℂ) (S : Finset P) {p : P} (hp : p ∉ S) (n : A) :
@@ -1366,10 +1366,10 @@ private lemma finite_removal (f : A →*₀ ℂ) (hf : Summable fun n ↦ ‖f n
   | empty => simp [removed]
   | @insert p S hp ih =>
     let g : A → ℂ := fun n ↦ if p.val ∣ n then removed f S n else 0
-    have hRs : Summable (removed f S) := hf.of_norm_bounded (norm_removed f S)
+    have hRs : Summable (removed f S) := hf.of_norm_bounded (zz2n f S)
     have hg : Summable g := hf.of_norm_bounded fun n ↦ by
       dsimp [g]; split
-      · exact norm_removed f S n
+      · exact zz2n f S n
       · simp
     have hrem : ∀ n, removed f (insert p S) n = removed f S n - g n := by
       intro n
@@ -1390,7 +1390,7 @@ private lemma finite_removal (f : A →*₀ ℂ) (hf : Summable fun n ↦ ‖f n
 
 /-- Removing a finite set of Gaussian primes leaves precisely the terms coprime to that set.
 As the set increases, only the unit contributes to the limiting series. -/
-theorem reciprocal_product_limit (f : A →*₀ ℂ) (hf : Summable fun n ↦ ‖f n‖) :
+theorem zz0s (f : A →*₀ ℂ) (hf : Summable fun n ↦ ‖f n‖) :
     Tendsto (fun S : Finset P ↦ (∏ p ∈ S, (1-f p.val)) * (∑' n, f n)) atTop (𝓝 1) := by
   classical
   let g : A → ℂ := fun n ↦ if n = 1 then 1 else 0
@@ -1416,18 +1416,18 @@ theorem reciprocal_product_limit (f : A →*₀ ℂ) (hf : Summable fun n ↦ �
         have hn : ¬ ∀ p ∈ S, ¬p.val ∣ n := fun H ↦ H ⟨q,hq⟩ hh hqn
         simp only [removed,g,if_neg hn,if_neg h1]
       exact tendsto_const_nhds.congr' (he.mono fun _ h ↦ h.symm)
-  · exact .of_forall fun S n ↦ norm_removed f S n
+  · exact .of_forall fun S n ↦ zz2n f S n
 
-theorem series_ne_zero (f : A →*₀ ℂ) (hf : Summable fun n ↦ ‖f n‖) :
+theorem zz1v (f : A →*₀ ℂ) (hf : Summable fun n ↦ ‖f n‖) :
     ∑' n, f n ≠ 0 := by
   intro h
-  have ht := reciprocal_product_limit f hf
+  have ht := zz0s f hf
   simp [h] at ht
 
-theorem reciprocal_product (f : A →*₀ ℂ) (hf : Summable fun n ↦ ‖f n‖) :
+theorem zz1q (f : A →*₀ ℂ) (hf : Summable fun n ↦ ‖f n‖) :
     HasProd (fun p : P ↦ 1-f p.val) (∑' n, f n)⁻¹ := by
-  have ht := (reciprocal_product_limit f hf).mul_const (∑' n, f n)⁻¹
-  simpa [HasProd, mul_assoc,series_ne_zero f hf] using ht
+  have ht := (zz0s f hf).mul_const (∑' n, f n)⁻¹
+  simpa [HasProd, mul_assoc,zz1v f hf] using ht
 
 end GaussianEuler
 end
@@ -1448,7 +1448,7 @@ private theorem defect_mk (k : ℕ) (z : GaussianInt) :
   have hn {v w : GaussianInt} (ha : Associated v w) : v.norm.natAbs = w.norm.natAbs := by
     obtain ⟨u,rfl⟩ := ha
     rw [Zsqrtd.norm_mul,Int.natAbs_mul,Zsqrtd.norm_eq_one_iff.mpr u.isUnit,mul_one]
-  rw [defect,harmonic_of_associated k h,hn h]
+  rw [defect,zz2d k h,hn h]
 
 private theorem defect_nonneg (k : ℕ) (a : Associates GaussianInt) : 0 ≤ defect k a := by
   obtain ⟨z,rfl⟩ := Associates.mk_surjective a
@@ -1472,7 +1472,7 @@ private theorem defect_star (k : ℕ) (z : GaussianInt) :
 /-- The Gaussian Euler argument supplies unbounded finite sums over all Gaussian
 prime classes. This transfers the conclusion to finite sets of split or ramified
 rational primes for the arbitrarily chosen representative above each prime. -/
-theorem rational_angular_defect_unbounded
+theorem zz0w
     (hu : ∀ k : ℕ, 0 < k → ∀ B : ℝ, ∃ S : Finset GaussianEuler.P,
       B < ∑ p ∈ S, (1-(harmonic (4*k) (Quot.out p.val)).re) /
         ((Quot.out p.val).norm.natAbs:ℝ))
@@ -1491,14 +1491,14 @@ theorem rational_angular_defect_unbounded
   have hl : 2*B < ∑ a ∈ S, defect (2*h) (e a) := hs
   have hr (p : ℕ) (hp : p ∈ P) : defect (2*h) (Associates.mk (splitFactor p)) =
       (1-Real.cos (((8*h:ℕ):ℝ)*(splitFactor p:ℂ).arg)) / (p:ℝ) := by
-    have hn := splitFactor_norm (hP p hp).1 (hP p hp).2
+    have hn := zz1a (hP p hp).1 (hP p hp).2
     have hz : splitFactor p ≠ 0 := by
       intro h0
       have := (hP p hp).1.ne_zero
       simp [h0,Zsqrtd.norm_zero] at hn
       exact this hn.symm
     rw [defect_mk,hn,harmonic_re _ hz, show 4*(2*h) = 8*h by omega]
-  refine ⟨P,fun p hp => ⟨(hP p hp).1, splitFactor_norm (hP p hp).1 (hP p hp).2⟩, ?_⟩
+  refine ⟨P,fun p hp => ⟨(hP p hp).1, zz1a (hP p hp).1 (hP p hp).2⟩, ?_⟩
   rw [Finset.sum_congr rfl hr] at hbound
   linarith
 
@@ -1556,13 +1556,13 @@ theorem ratio_lower (f g : A →*₀ ℂ) (hf : Summable fun n ↦ ‖f n‖) (h
         rw [Finset.prod_mul_distrib,←Real.exp_sum,Finset.mul_sum]
       _ ≤ _ := mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr <| by linarith [hM S])
         (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
-  have hf' := (reciprocal_product f hf).norm
-  have hg' := (reciprocal_product g hg).norm
+  have hf' := (zz1q f hf).norm
+  have hg' := (zz1q g hg).norm
   have hi := le_of_tendsto_of_tendsto hf' ((tendsto_const_nhds (x:=Real.exp (8*M))).mul hg')
     (.of_forall hS)
   rw [norm_inv,norm_inv] at hi
-  have hn1 := norm_pos_iff.mpr (series_ne_zero f hf)
-  have hn2 := norm_pos_iff.mpr (series_ne_zero g hg)
+  have hn1 := norm_pos_iff.mpr (zz1v f hf)
+  have hn2 := norm_pos_iff.mpr (zz1v g hg)
   rw [norm_div]
   have he := Real.exp_pos (8*M)
   rw [inv_eq_one_div,div_le_div_iff₀ he hn2]
@@ -1641,13 +1641,13 @@ theorem term_mul (k : ℕ) (s : ℝ) (z w : ℂ) :
   rw [mul_div_mul_comm, mul_pow]
   ring
 
-theorem norm_term_le (k : ℕ) (s : ℝ) (z : ℂ) :
+theorem zz0z (k : ℕ) (s : ℝ) (z : ℂ) :
     ‖term k s z‖ ≤ ‖z‖ ^ (-2*s) := by
   rw [term,norm_mul,norm_pow,norm_div,Complex.norm_real,Real.norm_of_nonneg (norm_nonneg _),
     Complex.norm_real,Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
   exact mul_le_of_le_one_left (by positivity) (pow_le_one₀ (by positivity) (div_self_le_one _))
 
-theorem gaussian_mass_le_one {s : ℝ} (hs : 1 < s) (z : GaussianInt) :
+theorem zz0n {s : ℝ} (hs : 1 < s) (z : GaussianInt) :
     ‖(z:ℂ)‖ ^ (-2*s) ≤ 1 := by
   by_cases hz : z = 0
   · subst z
@@ -1711,9 +1711,9 @@ theorem translate_relative {k : ℕ} (r : Fin 5)
   rw [eq,GaussianInt.toComplex_mul,term_mul,← mul_sub_one,norm_mul]
   have cap : ‖term k s ((d:ℂ)*(z:ℂ))‖ ≤ ‖(z:ℂ)‖ ^ (-2*s) := by
     rw [term_mul,norm_mul]
-    exact (mul_le_mul (norm_term_le ..) (norm_term_le ..) (norm_nonneg _)
+    exact (mul_le_mul (zz0z ..) (zz0z ..) (norm_nonneg _)
       (Real.rpow_nonneg (norm_nonneg _) _)).trans (mul_le_of_le_one_left (by positivity)
-      (gaussian_mass_le_one hs1 d))
+      (zz0n hs1 d))
   exact (mul_le_mul cap h (norm_nonneg _) (by positivity)).trans_eq (mul_comm ..)
 
 end GaussianRotation
@@ -1728,21 +1728,21 @@ open SquareGrid
 noncomputable abbrev generator (p : P) : GaussianInt := Quot.out p.val
 noncomputable abbrev primeNorm (p : P) : ℝ := ((generator p).norm.natAbs : ℝ)
 
-theorem generator_irreducible (p : P) : Irreducible (generator p) :=
+theorem zz0l (p : P) : Irreducible (generator p) :=
   Associates.irreducible_mk.mp ((Associates.quot_out p.val).symm ▸ p.prop)
 
 private lemma norm_ge_two (p : P) : 2 ≤ primeNorm p := by
   have h0 : (generator p).norm.natAbs ≠ 0 := by
-    simpa using (generator_irreducible p).ne_zero
+    simpa using (zz0l p).ne_zero
   have h1 : (generator p).norm.natAbs ≠ 1 := fun h ↦
-    (generator_irreducible p).not_isUnit (Zsqrtd.norm_eq_one_iff.mp h)
+    (zz0l p).not_isUnit (Zsqrtd.norm_eq_one_iff.mp h)
   exact_mod_cast (show 2 ≤ (generator p).norm.natAbs by omega)
 
-theorem harmonic_unit_norm (k : ℕ) (p : P) : ‖harmonic k (generator p)‖ = 1 := by
-  have hz : ((generator p):ℂ) ≠ 0 := GaussianInt.toComplex_eq_zero.not.mpr (generator_irreducible p).ne_zero
+theorem zz1t (k : ℕ) (p : P) : ‖harmonic k (generator p)‖ = 1 := by
+  have hz : ((generator p):ℂ) ≠ 0 := GaussianInt.toComplex_eq_zero.not.mpr (zz0l p).ne_zero
   simp [SquareGrid.harmonic, norm_pow, norm_ne_zero_iff.mpr hz]
 
-theorem angular_term_formula (k : ℕ) (s : ℝ) (p : P) :
+theorem zz1e (k : ℕ) (s : ℝ) (p : P) :
     GaussianRotation.term k s (generator p : ℂ) =
       ((primeNorm p ^ (-s) : ℝ) : ℂ) * harmonic k (generator p) := by
   have hn : primeNorm p = ‖(generator p : ℂ)‖^2 := by
@@ -1765,18 +1765,18 @@ theorem ratio_lower_gaussian (k : ℕ) (s : ℝ) (hs : 1 < s)
   · exact fun p ↦ Real.rpow_nonneg (by linarith [norm_ge_two p]) _
   · intro p
     exact (hr p).trans <| by rw [←one_div]; exact one_div_le_one_div_of_le (by norm_num) (norm_ge_two p)
-  · exact harmonic_unit_norm k
+  · exact zz1t k
   · intro p
-    exact (hfv p).trans (angular_term_formula k s p)
+    exact (hfv p).trans (zz1e k s p)
   · intro p
-    simpa only [angular_term_formula,SquareGrid.harmonic,MonoidHom.coe_mk,OneHom.coe_mk,pow_zero,mul_one] using hgv p
+    simpa only [zz1e,SquareGrid.harmonic,MonoidHom.coe_mk,OneHom.coe_mk,pow_zero,mul_one] using hgv p
   · intro S
     apply le_trans _ (hB S)
     apply Finset.sum_le_sum
     intro p _
     rw [div_eq_mul_inv,mul_comm]
     exact mul_le_mul_of_nonneg_left (hr p) (sub_nonneg.mpr <|
-      (harmonic k (generator p)).re_le_norm.trans_eq (harmonic_unit_norm k p))
+      (harmonic k (generator p)).re_le_norm.trans_eq (zz1t k p))
 
 end GaussianEuler
 end
@@ -1848,7 +1848,7 @@ private theorem coords_norm_le (z : GaussianInt) : ‖coords z‖ ≤ ‖(z : �
   rw [eqabs, eqabs, GaussianInt.intCast_re, GaussianInt.intCast_im]
   exact max_le (Complex.abs_re_le_norm _) (Complex.abs_im_le_norm _)
 
-theorem summable_mass {s : ℝ} (hs : 1 < s) : Summable (mass s) := by
+theorem zz1g {s : ℝ} (hs : 1 < s) : Summable (mass s) := by
   have sum := (EisensteinSeries.summable_one_div_norm_rpow (k := 2*s) (by linarith)).comp_injective coords_injective
   apply sum.of_nonneg_of_le (mass_nonneg s)
   intro z
@@ -1892,7 +1892,7 @@ private theorem triangle_estimate (p : Σ n : ℕ, Fin (n+1)) :
   norm_num [Real.rpow_neg (norm_nonneg _)] 
   simpa only [one_div] using one_div_le_one_div_of_le (sq_pos_of_pos hp') (pow_le_pow_left₀ (norm_nonneg _) hz 2)
 
-theorem not_summable_mass_one : ¬Summable (mass 1) := by
+theorem zz2i : ¬Summable (mass 1) := by
   intro h
   let low (p : Σ n : ℕ, Fin (n+1)) : ℝ := 1 / (2 * ((p.1:ℝ)+1))^2
   have hn (p) : 0 ≤ low p := by dsimp [low]; positivity
@@ -1911,7 +1911,7 @@ theorem tendsto_tsum_mass : Tendsto (fun s : ℝ => ∑' z, mass s z) (𝓝[>] 1
   intro B
   have exists_big : ∃ T : Finset GaussianInt, B < ∑ z ∈ T, mass 1 z := by
     by_contra! h
-    exact not_summable_mass_one (summable_of_sum_le (mass_nonneg 1) h)
+    exact zz2i (summable_of_sum_le (mass_nonneg 1) h)
   obtain ⟨T,hT⟩ := exists_big
   have hc (z : GaussianInt) : ContinuousAt (fun s : ℝ => mass s z) 1 := by
     apply (Real.continuousAt_const_rpow' (by norm_num : (-2:ℝ)*1 ≠ 0)).comp
@@ -1920,7 +1920,7 @@ theorem tendsto_tsum_mass : Tendsto (fun s : ℝ => ∑' z, mass s z) (𝓝[>] 1
     tendsto_finsetSum _ (fun z _ => (hc z).tendsto)
   filter_upwards [self_mem_nhdsWithin,
     mem_nhdsWithin_of_mem_nhds (hcT.tendsto.eventually (eventually_gt_nhds hT))] with s hs hb
-  exact hb.le.trans ((summable_mass hs).sum_le_tsum T (fun z _ => mass_nonneg s z))
+  exact hb.le.trans ((zz1g hs).sum_le_tsum T (fun z _ => mass_nonneg s z))
 
 theorem finite_norm_le (B : ℝ) : {z : GaussianInt | ‖(z : ℂ)‖ ≤ B}.Finite := by
   have h : (Metric.closedBall (0 : Fin 2 → ℤ) B).Finite :=
@@ -1929,7 +1929,7 @@ theorem finite_norm_le (B : ℝ) : {z : GaussianInt | ‖(z : ℂ)‖ ≤ B}.Fin
   intro z hz
   simpa [Metric.mem_closedBall, dist_zero_right] using (coords_norm_le z).trans hz
 
-theorem tendsto_norm_cofinite : Tendsto (fun z : GaussianInt => ‖(z : ℂ)‖) cofinite atTop := by
+theorem zz2g : Tendsto (fun z : GaussianInt => ‖(z : ℂ)‖) cofinite atTop := by
   apply tendsto_atTop.2
   intro B
   apply Filter.mem_cofinite.2
@@ -1952,19 +1952,19 @@ noncomputable abbrev angularSum (k : ℕ) (s : ℝ) : ℂ := ∑' z : GaussianIn
 
 theorem summable_term (k : ℕ) {s : ℝ} (hs : 1 < s) :
     Summable (fun z : GaussianInt => term k s z) :=
-  (summable_mass hs).of_norm_bounded (fun z => norm_term_le k s z)
+  (zz1g hs).of_norm_bounded (fun z => zz0z k s z)
 
 private noncomputable def changeOnCoset (k : ℕ) (r : Fin 5) (s : ℝ) (z : GaussianInt) : ℂ :=
   term k s (cosets (r,z) : GaussianInt) - term k s (d*z : GaussianInt)
 
 private theorem coset_limit (k : ℕ) (r : Fin 5) :
     Tendsto (fun s : ℝ => (∑' z, changeOnCoset k r s z) / (totalMass s : ℂ)) (𝓝[>] 1) (𝓝 0) := by
-  apply negligible_average mass _ mass_nonneg (fun _ => summable_mass) tendsto_tsum_mass
+  apply negligible_average mass _ mass_nonneg (fun _ => zz1g) tendsto_tsum_mass
   · intro s hs z
     exact (norm_sub_le ..).trans (by
-      linarith [(norm_term_le k s (cosets (r,z) : GaussianInt)).trans (gaussian_mass_le_one hs _),
-        (norm_term_le k s (d*z : GaussianInt)).trans (gaussian_mass_le_one hs _)])
-  · exact fun _ he => translate_relative r tendsto_norm_cofinite he
+      linarith [(zz0z k s (cosets (r,z) : GaussianInt)).trans (zz0n hs _),
+        (zz0z k s (d*z : GaussianInt)).trans (zz0n hs _)])
+  · exact fun _ he => translate_relative r zz2g he
 
 private theorem identity_sum (k : ℕ) {s : ℝ} (hs : 1 < s) :
     (∑ r : Fin 5, (∑' z, changeOnCoset k r s z) / (totalMass s:ℂ)) =
@@ -1986,7 +1986,7 @@ private theorem identity_sum (k : ℕ) {s : ℝ} (hs : 1 < s) :
 
 /-- Every nonconstant angular Fourier coefficient of the norm-weighted lattice
 measure tends to zero as its Dirichlet exponent decreases to one. -/
-theorem normalized_angular_sum {k : ℕ} (hk : k ≠ 0) :
+theorem zz27 {k : ℕ} (hk : k ≠ 0) :
     Tendsto (fun s : ℝ => angularSum k s / (totalMass s:ℂ)) (𝓝[>] 1) (𝓝 0) := by
   let D (s : ℝ) : ℂ := 1-5*term k s d
   have step : Tendsto (fun s => D s * (angularSum k s / (totalMass s:ℂ))) (𝓝[>] 1) (𝓝 0) := by
@@ -2115,33 +2115,33 @@ noncomputable def angularHom (k : ℕ) (s : ℝ) (hs : 1 < s) : Associates Gauss
 theorem angularHom_mk (k : ℕ) (s : ℝ) (hs : 1 < s) (z : GaussianInt) :
     angularHom k s hs (Associates.mk z) = GaussianRotation.term (4*k) s (z:ℂ) := rfl
 
-theorem angularHom_summable_norm (k : ℕ) (s : ℝ) (hs : 1 < s) :
+theorem zz0t (k : ℕ) (s : ℝ) (hs : 1 < s) :
     Summable (fun a => ‖angularHom k s hs a‖) := by
   apply summable_mk_descend
-  exact (SquareGrid.Gaussian.summable_mass hs).of_nonneg_of_le (fun _ => norm_nonneg _)
-    (fun z => GaussianRotation.norm_term_le (4*k) s (z:ℂ))
+  exact (SquareGrid.Gaussian.zz1g hs).of_nonneg_of_le (fun _ => norm_nonneg _)
+    (fun z => GaussianRotation.zz0z (4*k) s (z:ℂ))
 
-theorem angular_sum_classes (k : ℕ) (s : ℝ) (hs : 1 < s) :
+theorem zz1j (k : ℕ) (s : ℝ) (hs : 1 < s) :
     GaussianRotation.angularSum (4*k) s = 4*∑' a, angularHom k s hs a :=
   tsum_mk_eq_four_mul (f := (angularHom k s hs : Associates GaussianInt → ℂ))
     (angularHom k s hs).map_zero (GaussianRotation.summable_term (4*k) hs)
 
-theorem untwisted_sum_classes (s : ℝ) (hs : 1 < s) :
+theorem zz2f (s : ℝ) (hs : 1 < s) :
     (GaussianRotation.totalMass s : ℂ) = 4*∑' a, angularHom 0 s hs a := by
-  convert angular_sum_classes 0 s hs using 1
+  convert zz1j 0 s hs using 1
   simp only [GaussianRotation.totalMass, GaussianRotation.angularSum, GaussianRotation.term,
     Nat.mul_zero, pow_zero, one_mul, SquareGrid.Gaussian.mass, Complex.ofReal_tsum]
 
 theorem angular_ratio (k : ℕ) (s : ℝ) (hs : 1 < s) :
     (∑' a, angularHom k s hs a) / (∑' a, angularHom 0 s hs a) =
       GaussianRotation.angularSum (4*k) s / (GaussianRotation.totalMass s : ℂ) := by
-  rw [angular_sum_classes k s hs, untwisted_sum_classes s hs]
+  rw [zz1j k s hs, zz2f s hs]
   exact (mul_div_mul_left _ _ (by norm_num : (4:ℂ) ≠ 0)).symm
 
-theorem normalized_angularHom {k : ℕ} (hk : k ≠ 0) :
+theorem zz2j {k : ℕ} (hk : k ≠ 0) :
     Tendsto (fun s : ℝ => if hs : 1 < s then
       (∑' a, angularHom k s hs a) / (∑' a, angularHom 0 s hs a) else 0) (𝓝[>] 1) (𝓝 0) := by
-  apply (GaussianRotation.normalized_angular_sum (k := 4*k) (by positivity)).congr'
+  apply (GaussianRotation.zz27 (k := 4*k) (by positivity)).congr'
   filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
   rw [dif_pos hs, angular_ratio k s hs]
 
@@ -2159,7 +2159,7 @@ theorem unbounded_defect (k : ℕ) (hk : 0 < k) (B : ℝ) :
       (1-(SquareGrid.harmonic (4*k) (Quot.out p.val)).re) / ((Quot.out p.val).norm.natAbs : ℝ) := by
   classical
   by_contra! hB
-  have hlim := (normalized_angularHom hk.ne').norm
+  have hlim := (zz2j hk.ne').norm
   have he : (0:ℝ) < (Real.exp (8*B))⁻¹ := inv_pos.mpr (Real.exp_pos _)
   have hev := hlim.eventually_lt_const (show ‖(0:ℂ)‖ < (Real.exp (8*B))⁻¹ by rwa [norm_zero])
   have hs1 : ∀ᶠ s in 𝓝[>] (1 : ℝ), 1 < s := self_mem_nhdsWithin
@@ -2168,7 +2168,7 @@ theorem unbounded_defect (k : ℕ) (hk : 0 < k) (B : ℝ) :
   simp only [dif_pos hs] at hl
   apply (not_lt_of_ge ?_) hl
   apply ratio_lower_gaussian (4*k) s hs (angularHom k s hs) (angularHom 0 s hs)
-    (angularHom_summable_norm k s hs) (angularHom_summable_norm 0 s hs) _ _ hB
+    (zz0t k s hs) (zz0t 0 s hs) _ _ hB
   · intro p
     simpa only [Associates.quot_out] using angularHom_mk k s hs (Quot.out p.val)
   · intro p
@@ -2221,7 +2221,7 @@ namespace Asymptotics
 open _root_.Filter MeasureTheory Set Topology
 
 /-- Cauchy-tail reformulation of convergence, used to control integral tails. -/
-private lemma cauchy_of_tendsto {F : ℝ → ℝ} {L : ℝ}
+private lemma zz1z {F : ℝ → ℝ} {L : ℝ}
     (hF : Tendsto F atTop (𝓝 L)) :
     ∀ c > 0, ∀ᶠ x in atTop, ∀ y, x ≤ y → |F y - F x| < c := by
   intro c hc
@@ -2235,7 +2235,7 @@ private lemma cauchy_of_tendsto {F : ℝ → ℝ} {L : ℝ}
 
 /-- The integrand `(f t - t) / t ^ 2` is integrable over `Ioc a b` whenever
 `1 ≤ a`, using monotonicity of `f` restricted to `[1, ∞)`. -/
-private lemma integrableOn_g_Ioc (f : ℝ → ℝ) (hf : MonotoneOn f (Ici 1))
+private lemma zz0i (f : ℝ → ℝ) (hf : MonotoneOn f (Ici 1))
     (a b : ℝ) (ha : 1 ≤ a) :
     IntegrableOn (fun t => (f t - t) / t ^ 2) (Ioc a b) := by
   have ha0 : 0 < a := lt_of_lt_of_le one_pos ha
@@ -2264,14 +2264,14 @@ private lemma integral_Ioc_split' {g : ℝ → ℝ} {a b c : ℝ} (hab : a ≤ b
     measurableSet_Ioc hg1 hg2
 
 /-- Integral of a constant over an `Ioc` interval. -/
-private lemma integral_const_Ioc {a b : ℝ} (hab : a ≤ b) (c : ℝ) :
+private lemma zz1s {a b : ℝ} (hab : a ≤ b) (c : ℝ) :
     ∫ _ in Ioc a b, c = c * (b - a) := by
   simp only [setIntegral_const, smul_eq_mul, mul_comm]
   congr 1
   simp [Measure.real, Real.volume_Ioc, ENNReal.toReal_ofReal (by linarith : 0 ≤ b - a)]
 
 /-- Upper one-sided bound: eventually `f x < lam * x` for every `lam > 1`. -/
-private lemma upper_bound_of_convergent_integral (f : ℝ → ℝ)
+private lemma zz0u (f : ℝ → ℝ)
     (hf : MonotoneOn f (Ici 1)) {L : ℝ}
     (hL : Tendsto (fun x => ∫ t in Ioc 1 x, (f t - t) / t ^ 2) atTop (𝓝 L))
     {lam : ℝ} (hlam : 1 < lam) :
@@ -2286,7 +2286,7 @@ private lemma upper_bound_of_convergent_integral (f : ℝ → ℝ)
   have hlam'_lt_lam : lam' < lam := by linarith
   set g := fun t => (f t - t) / t ^ 2 with hg_def
   set F := fun x => ∫ t in Ioc 1 x, g t with hF_def
-  have hcauchy := cauchy_of_tendsto hL c₀ hc₀_pos
+  have hcauchy := zz1z hL c₀ hc₀_pos
   by_contra hcon
   rw [Filter.not_eventually] at hcon
   have hfreq : ∃ᶠ x in atTop, lam * x ≤ f x :=
@@ -2299,7 +2299,7 @@ private lemma upper_bound_of_convergent_integral (f : ℝ → ℝ)
   have hlam'b_ge_b : b ≤ lam' * b :=
     le_mul_of_one_le_left (le_of_lt hb_pos) (le_of_lt hlam'_gt1)
   have hint : IntegrableOn g (Ioc b (lam' * b)) :=
-    integrableOn_g_Ioc f hf b (lam' * b) hb1
+    zz0i f hf b (lam' * b) hb1
   have hconst_int :
       IntegrableOn (fun _ => (lam - 1) / (2 * lam' ^ 2 * b)) (Ioc b (lam' * b)) := by
     apply integrableOn_const (hs := ?_)
@@ -2330,7 +2330,7 @@ private lemma upper_bound_of_convergent_integral (f : ℝ → ℝ)
         ∫ t in Ioc b (lam' * b), g t := by
     calc (lam - 1) / (2 * lam' ^ 2 * b) * ((lam' - 1) * b)
         = ∫ _ in Ioc b (lam' * b), (lam - 1) / (2 * lam' ^ 2 * b) := by
-            rw [integral_const_Ioc hlam'b_ge_b]; ring
+            rw [zz1s hlam'b_ge_b]; ring
       _ ≤ ∫ t in Ioc b (lam' * b), g t :=
             setIntegral_mono_on hconst_int hint measurableSet_Ioc hpw
   have h_product : (lam - 1) / (2 * lam' ^ 2 * b) * ((lam' - 1) * b) = c₀ := by
@@ -2340,7 +2340,7 @@ private lemma upper_bound_of_convergent_integral (f : ℝ → ℝ)
     change ∫ t in Ioc 1 (lam' * b), g t =
       (∫ t in Ioc 1 b, g t) + ∫ t in Ioc b (lam' * b), g t
     exact integral_Ioc_split' hb1 hlam'b_ge_b
-      (integrableOn_g_Ioc f hf 1 b le_rfl) hint
+      (zz0i f hf 1 b le_rfl) hint
   have hcauchy_b := hb_cauchy (lam' * b) hlam'b_ge_b
   have h_tail_small : |∫ t in Ioc b (lam' * b), g t| < c₀ := by
     have heq : ∫ t in Ioc b (lam' * b), g t = F (lam' * b) - F b := by linarith
@@ -2350,7 +2350,7 @@ private lemma upper_bound_of_convergent_integral (f : ℝ → ℝ)
   linarith [abs_of_nonneg h_integral_nonneg]
 
 /-- Lower one-sided bound: eventually `x / lam < f x` for every `lam > 1`. -/
-private lemma lower_bound_of_convergent_integral (f : ℝ → ℝ)
+private lemma zz08 (f : ℝ → ℝ)
     (hf : MonotoneOn f (Ici 1)) {L : ℝ}
     (hL : Tendsto (fun x => ∫ t in Ioc 1 x, (f t - t) / t ^ 2) atTop (𝓝 L))
     {lam : ℝ} (hlam : 1 < lam) :
@@ -2364,7 +2364,7 @@ private lemma lower_bound_of_convergent_integral (f : ℝ → ℝ)
     rw [hmu_def]; rw [div_lt_one (by positivity)]; linarith
   set g := fun t => (f t - t) / t ^ 2 with hg_def
   set F := fun x => ∫ t in Ioc 1 x, g t with hF_def
-  have hcauchy := cauchy_of_tendsto hL c₀ hc₀_pos
+  have hcauchy := zz1z hL c₀ hc₀_pos
   by_contra hcon
   rw [Filter.not_eventually] at hcon
   have hfreq : ∃ᶠ x in atTop, f x ≤ x / lam :=
@@ -2390,7 +2390,7 @@ private lemma lower_bound_of_convergent_integral (f : ℝ → ℝ)
     calc (1 : ℝ) ≤ mu * lam := by linarith
       _ ≤ mu * b := mul_le_mul_of_nonneg_left hb_lam (le_of_lt hmu_pos)
   have hint : IntegrableOn g (Ioc (mu * b) b) :=
-    integrableOn_g_Ioc f hf (mu * b) b hmub_ge1
+    zz0i f hf (mu * b) b hmub_ge1
   have hconst_int :
       IntegrableOn (fun _ => -((lam - 1) / (2 * lam * b))) (Ioc (mu * b) b) := by
     apply integrableOn_const (hs := ?_)
@@ -2423,7 +2423,7 @@ private lemma lower_bound_of_convergent_integral (f : ℝ → ℝ)
       setIntegral_mono_on hint hconst_int measurableSet_Ioc hpw
     have h2 : ∫ _ in Ioc (mu * b) b, -((lam - 1) / (2 * lam * b)) =
         -((lam - 1) / (2 * lam * b)) * (b - mu * b) :=
-      integral_const_Ioc hmub_le_b _
+      zz1s hmub_le_b _
     have h3 : -((lam - 1) / (2 * lam * b)) * (b - mu * b) = -c₀ := by
       rw [hmu_def, hc₀_def]; field_simp; ring
     linarith
@@ -2431,7 +2431,7 @@ private lemma lower_bound_of_convergent_integral (f : ℝ → ℝ)
     change ∫ t in Ioc 1 b, g t =
       (∫ t in Ioc 1 (mu * b), g t) + ∫ t in Ioc (mu * b) b, g t
     exact integral_Ioc_split' hmub_ge1 hmub_le_b
-      (integrableOn_g_Ioc f hf 1 (mu * b) le_rfl) hint
+      (zz0i f hf 1 (mu * b) le_rfl) hint
   have hcauchy_b := hb_cauchy_mu b hmub_le_b
   have h_eq : ∫ t in Ioc (mu * b) b, g t = F b - F (mu * b) := by linarith
   have h_tail : |∫ t in Ioc (mu * b) b, g t| < c₀ := by rw [h_eq]; exact hcauchy_b
@@ -2443,7 +2443,7 @@ private lemma lower_bound_of_convergent_integral (f : ℝ → ℝ)
 `NumberTheoryI` Lemma 16.8): a function nondecreasing on `[1, ∞)` whose
 normalized deviation `(f t - t) / t ^ 2` has convergent integral over
 `[1, x]` satisfies `f x ~ x`. Monotonicity below `1` is not needed. -/
-theorem isEquivalent_id_of_monotoneOn_of_tendsto_integral_sub_div_sq
+theorem zz04
     (f : ℝ → ℝ) (hf : MonotoneOn f (Ici 1))
     (hconv : ∃ L : ℝ,
       Tendsto (fun x => ∫ t in Ioc 1 x, (f t - t) / t ^ 2)
@@ -2456,7 +2456,7 @@ theorem isEquivalent_id_of_monotoneOn_of_tendsto_integral_sub_div_sq
   constructor
   · intro a ha
     by_cases ha0 : a ≤ 0
-    · have h := lower_bound_of_convergent_integral f hf hL
+    · have h := zz08 f hf hL
         (show (1 : ℝ) < 2 by norm_num)
       filter_upwards [h, eventually_gt_atTop 0] with x hfx hx
       have hfx_pos : 0 < f x := by linarith [show (0 : ℝ) < x / 2 by linarith]
@@ -2465,14 +2465,14 @@ theorem isEquivalent_id_of_monotoneOn_of_tendsto_integral_sub_div_sq
         _ < f x / x := div_pos hfx_pos hx
     · push Not at ha0
       have hlam : 1 < 1 / a := by rw [lt_div_iff₀ ha0]; linarith
-      have h := lower_bound_of_convergent_integral f hf hL hlam
+      have h := zz08 f hf hL hlam
       filter_upwards [h, eventually_gt_atTop 0] with x hfx hx
       change a < f x / x
       rw [lt_div_iff₀ hx]
       have hxx : x / (1 / a) = a * x := by field_simp
       linarith
   · intro a ha
-    have h := upper_bound_of_convergent_integral f hf hL ha
+    have h := zz0u f hf hL ha
     filter_upwards [h, eventually_gt_atTop 0] with x hfx hx
     change f x / x < a
     rw [div_lt_iff₀ hx]
@@ -2564,9 +2564,9 @@ wording.
 
 The public theorems below isolate and strengthen precisely that analytic step.
 
-* `laplaceConvergent_of_norm_le_exp` replaces big-O notation by an explicit bound
+* `zz03` replaces big-O notation by an explicit bound
   `‖f t‖ ≤ C exp(a t)` for `t ≥ 0` and proves convergence whenever `a < s.re`.
-* `differentiableOn_laplace_of_norm_le_exp` proves holomorphy on the full half-plane
+* `zz06` proves holomorphy on the full half-plane
   `{s | a < s.re}` by dominated differentiation.
 * `laplaceConvergent_of_isBigO_exp` and `differentiableOn_laplace_of_isBigO_exp`
   are the source-shaped endpoints: from `LocallyIntegrableOn f (Set.Ici 0)` and an
@@ -2629,7 +2629,7 @@ private lemma integrableOn_mul_exp_neg_Ioi' {r : ℝ} (hr : 0 < r) :
           ring
 
 /-- Laplace convergence from an exponential norm bound. -/
-theorem laplaceConvergent_of_norm_le_exp
+theorem zz03
     (f : ℝ → E) (a C : ℝ)
     (hf : AEStronglyMeasurable f (volume.restrict (Set.Ioi 0)))
     (hC : 0 ≤ C)
@@ -2673,63 +2673,8 @@ theorem laplaceConvergent_of_norm_le_exp
         rw [Real.norm_of_nonneg
           (mul_nonneg hC (Real.exp_nonneg _))]
 
-/-- Laplace convergence from a source-shaped eventual exponential Big-O bound.
-
-This is the first half of a corrected, strengthened-premise formalization of the
-ATLAS N320 intended convergence claim: a locally integrable function with
-`f =O[atTop] exp (a * t)` has a convergent Laplace transform for `a < s.re`.
-The `LocallyIntegrableOn f (Set.Ici 0)` premise explicitly repairs the missing
-endpoint condition: ATLAS's piecewise continuity on `ℝ_{>0}` does not supply
-near-zero integrability (counterexample `f(t) = 1/t`); the tail is handled by the
-asymptotic integrability API. This is not a literal proof of the under-specified
-source wording. -/
-theorem laplaceConvergent_of_isBigO_exp
-    (f : ℝ → E) (a : ℝ)
-    (hloc : LocallyIntegrableOn f (Set.Ici 0))
-    (ho : f =O[Filter.atTop] (fun t : ℝ => Real.exp (a * t)))
-    {s : ℂ} (hs : a < s.re) :
-    LaplaceConvergent f s := by
-  unfold LaplaceConvergent
-  set r : ℝ := s.re - a with hr_def
-  have hr : 0 < r := sub_pos.mpr hs
-  have hcont_exp : Continuous (fun t : ℝ => Complex.exp (-s * (t : ℂ))) :=
-    Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal)
-  have hF_loc : LocallyIntegrableOn
-      (fun t : ℝ => Complex.exp (-s * (t : ℂ)) • f t) (Set.Ici 0) :=
-    hloc.continuousOn_smul isClosed_Ici.isLocallyClosed hcont_exp.continuousOn
-  have hg_ioi : IntegrableOn (fun t : ℝ => Real.exp (-r * t))
-      (Set.Ioi (0 : ℝ)) :=
-    exp_neg_integrableOn_Ioi 0 hr
-  have htail : IntegrableAtFilter (fun t : ℝ => Real.exp (-r * t))
-      Filter.atTop volume :=
-    (integrableOn_Ioi_iff_integrableAtFilter_atTop_nhdsWithin.mp hg_ioi).1
-  have hbig : (fun t : ℝ => Complex.exp (-s * (t : ℂ)) • f t)
-      =O[Filter.atTop] (fun t : ℝ => Real.exp (-r * t)) := by
-    rw [Asymptotics.isBigO_iff] at ho ⊢
-    obtain ⟨C, hC⟩ := ho
-    refine ⟨C, ?_⟩
-    filter_upwards [hC] with t ht
-    rw [norm_smul, Complex.norm_exp]
-    have hre : (-s * (t : ℂ)).re = -s.re * t := by
-      simp [Complex.neg_re, Complex.mul_re, Complex.ofReal_re,
-        Complex.ofReal_im]
-    rw [hre]
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] at ht
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    calc Real.exp (-s.re * t) * ‖f t‖
-        ≤ Real.exp (-s.re * t) * (C * Real.exp (a * t)) :=
-          mul_le_mul_of_nonneg_left ht (Real.exp_nonneg _)
-      _ = C * Real.exp (-r * t) := by
-          rw [hr_def, show -((s.re - a)) * t = -s.re * t + a * t from by ring]
-          rw [Real.exp_add]
-          ring
-  have hIci : IntegrableOn (fun t : ℝ => Complex.exp (-s * (t : ℂ)) • f t)
-      (Set.Ici (0 : ℝ)) :=
-    hF_loc.integrableOn_of_isBigO_atTop hbig htail
-  exact hIci.mono_set Set.Ioi_subset_Ici_self
-
 /-- Holomorphy of the Laplace transform from an exponential bound. -/
-theorem differentiableOn_laplace_of_norm_le_exp
+theorem zz06
     (f : ℝ → E) (a C : ℝ)
     (hf : AEStronglyMeasurable f (volume.restrict (Set.Ioi 0)))
     (hC : 0 ≤ C)
@@ -2770,7 +2715,7 @@ theorem differentiableOn_laplace_of_norm_le_exp
     exact hexp.smul hf
   have hF_int : Integrable
       (fun t : ℝ => Complex.exp (-s₀ * (t : ℂ)) • f t) μ := by
-    have hconv := laplaceConvergent_of_norm_le_exp f a C hf hC hbound
+    have hconv := zz03 f a C hf hC hbound
       (show a < s₀.re from hs₀)
     unfold LaplaceConvergent at hconv
     rw [hμ_def]
@@ -2855,160 +2800,6 @@ theorem differentiableOn_laplace_of_norm_le_exp
     rw [heq] at h2
     exact h2
 
-/-- Holomorphy of the Laplace transform from an eventual exponential Big-O bound.
-
-This completes the source-shaped endpoint as a corrected, strengthened-premise
-formalization of the ATLAS N320 intended holomorphy claim: with
-`LocallyIntegrableOn f (Set.Ici 0)` explicitly repairing the missing endpoint
-condition, an eventual bound `f =O[atTop] exp (a * t)` gives holomorphy on
-`{s | a < s.re}`. ATLAS's piecewise continuity on `ℝ_{>0}` does not supply
-near-zero integrability (counterexample `f(t) = 1/t`). The `Ici 0` hypothesis is
-load-bearing: local integrability on the open ray plus an `atTop` bound would not
-suffice. This is not a literal proof of the under-specified source wording. -/
-theorem differentiableOn_laplace_of_isBigO_exp
-    (f : ℝ → E) (a : ℝ)
-    (hf : LocallyIntegrableOn f (Set.Ici 0))
-    (hO : f =O[Filter.atTop] (fun t : ℝ => Real.exp (a * t)))
-    [CompleteSpace E] :
-    DifferentiableOn ℂ (laplace f) {s | a < s.re} := by
-  intro s₀ hs₀
-  simp only [Set.mem_ofPred_eq] at hs₀
-  set μ := volume.restrict (Set.Ioi (0 : ℝ)) with hμ_def
-  set δ := (s₀.re - a) / 2 with hδ_def
-  set b := (s₀.re + a) / 2 with hb_def
-  have hδ : 0 < δ := by
-    simp only [hδ_def]
-    linarith
-  have hab : a < b := by
-    simp only [hb_def]
-    linarith
-  have hba : 0 < b - a := sub_pos.mpr hab
-  have hball_re : ∀ z ∈ Metric.ball s₀ δ, b ≤ z.re := by
-    intro z hz
-    rw [Metric.mem_ball, Complex.dist_eq] at hz
-    have habs_re : |z.re - s₀.re| ≤ ‖z - s₀‖ := by
-      rw [← Complex.sub_re]
-      exact Complex.abs_re_le_norm _
-    have hlt : |z.re - s₀.re| < δ := lt_of_le_of_lt habs_re hz
-    have hmem := abs_lt.mp hlt
-    simp only [hb_def, hδ_def] at hmem ⊢
-    linarith [hmem.1, hmem.2]
-  have hfIoi : LocallyIntegrableOn f (Set.Ioi (0 : ℝ)) :=
-    hf.mono_set Set.Ioi_subset_Ici_self
-  have hmeas_F : ∀ z : ℂ, AEStronglyMeasurable
-      (fun t : ℝ => Complex.exp (-z * (t : ℂ)) • f t) μ := by
-    intro z
-    have hexp : AEStronglyMeasurable
-        (fun t : ℝ => Complex.exp (-z * (t : ℂ)))
-        (volume.restrict (Set.Ioi (0 : ℝ))) := by
-      apply Continuous.aestronglyMeasurable
-      exact Complex.continuous_exp.comp
-        (continuous_const.mul Complex.continuous_ofReal)
-    rw [hμ_def]
-    exact hexp.smul hfIoi.aestronglyMeasurable
-  have hF_int : Integrable
-      (fun t : ℝ => Complex.exp (-s₀ * (t : ℂ)) • f t) μ := by
-    have hconv := laplaceConvergent_of_isBigO_exp f a hf hO
-      (show a < s₀.re from hs₀)
-    unfold LaplaceConvergent at hconv
-    rw [hμ_def]
-    exact hconv
-  have hmeas_deriv : AEStronglyMeasurable
-      (fun t : ℝ => (-(t : ℂ) * Complex.exp (-s₀ * (t : ℂ))) • f t)
-      μ := by
-    have hcont : Continuous
-        (fun t : ℝ => (-(t : ℂ) * Complex.exp (-s₀ * (t : ℂ))) :
-          ℝ → ℂ) := by
-      apply Continuous.mul
-      · exact Complex.continuous_ofReal.neg
-      · exact Complex.continuous_exp.comp
-          (continuous_const.mul Complex.continuous_ofReal)
-    rw [hμ_def]
-    exact hcont.aestronglyMeasurable.smul hfIoi.aestronglyMeasurable
-  have hB_loc : LocallyIntegrableOn
-      (fun t : ℝ => |t| * Real.exp (-b * t) * ‖f t‖) (Set.Ici 0) := by
-    have hcont : ContinuousOn (fun t : ℝ => |t| * Real.exp (-b * t))
-        (Set.Ici (0 : ℝ)) :=
-      (continuous_abs.mul (Real.continuous_exp.comp
-        (continuous_const.mul continuous_id'))).continuousOn
-    exact hf.norm.continuousOn_mul hcont isClosed_Ici.isLocallyClosed
-  have hcomp_int : IntegrableAtFilter
-      (fun t : ℝ => t * Real.exp (-(b - a) * t)) Filter.atTop volume :=
-    (integrableOn_Ioi_iff_integrableAtFilter_atTop_nhdsWithin.mp
-      (integrableOn_mul_exp_neg_Ioi' hba)).1
-  have hbig : (fun t : ℝ => |t| * Real.exp (-b * t) * ‖f t‖)
-      =O[Filter.atTop]
-      (fun t : ℝ => t * Real.exp (-(b - a) * t)) := by
-    rw [Asymptotics.isBigO_iff] at hO ⊢
-    obtain ⟨C, hC⟩ := hO
-    refine ⟨C, ?_⟩
-    filter_upwards [hC, Filter.eventually_ge_atTop (0 : ℝ)] with t ht ht0
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] at ht
-    show ‖|t| * Real.exp (-b * t) * ‖f t‖‖ ≤
-      C * ‖t * Real.exp (-(b - a) * t)‖
-    have hnn : 0 ≤ |t| * Real.exp (-b * t) * ‖f t‖ :=
-      mul_nonneg (mul_nonneg (abs_nonneg _) (Real.exp_nonneg _))
-        (norm_nonneg _)
-    have hnn2 : 0 ≤ t * Real.exp (-(b - a) * t) :=
-      mul_nonneg ht0 (Real.exp_nonneg _)
-    rw [Real.norm_eq_abs, abs_of_nonneg hnn,
-      Real.norm_eq_abs, abs_of_nonneg hnn2, abs_of_nonneg ht0]
-    calc t * Real.exp (-b * t) * ‖f t‖
-        ≤ t * Real.exp (-b * t) * (C * Real.exp (a * t)) :=
-          mul_le_mul_of_nonneg_left ht
-            (mul_nonneg ht0 (Real.exp_nonneg _))
-      _ = C * (t * Real.exp (-(b - a) * t)) := by
-          rw [show -(b - a) * t = -b * t + a * t from by ring]
-          rw [Real.exp_add]
-          ring
-  have hbound_int : Integrable
-      (fun t : ℝ => |t| * Real.exp (-b * t) * ‖f t‖) μ := by
-    rw [hμ_def]
-    exact (hB_loc.integrableOn_of_isBigO_atTop hbig hcomp_int).mono_set
-      Set.Ioi_subset_Ici_self
-  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (μ := μ)
-    (F := fun (s : ℂ) (t : ℝ) => Complex.exp (-s * (t : ℂ)) • f t)
-    (F' := fun (s : ℂ) (t : ℝ) =>
-      (-(t : ℂ) * Complex.exp (-s * (t : ℂ))) • f t)
-    (bound := fun t : ℝ => |t| * Real.exp (-b * t) * ‖f t‖)
-    (s := Metric.ball s₀ δ)
-    (x₀ := s₀)
-    (Metric.ball_mem_nhds s₀ hδ)
-    (Filter.Eventually.of_forall (fun z => hmeas_F z))
-    hF_int
-    hmeas_deriv
-    ?_ ?_ ?_
-  · exact key.2.differentiableAt.differentiableWithinAt
-  · rw [ae_restrict_iff' measurableSet_Ioi]
-    apply ae_of_all
-    intro t ht z hz
-    simp only [Set.mem_Ioi] at ht
-    rw [norm_smul, norm_mul, norm_neg, Complex.norm_real,
-      Real.norm_eq_abs, Complex.norm_exp]
-    have hre : (-z * (t : ℂ)).re = -z.re * t := by
-      simp [Complex.neg_re, Complex.mul_re, Complex.ofReal_re,
-        Complex.ofReal_im]
-    rw [hre]
-    have hb : b ≤ z.re := hball_re z hz
-    exact mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left
-        (Real.exp_le_exp_of_le
-          (mul_le_mul_of_nonneg_right (neg_le_neg hb) (le_of_lt ht)))
-        (abs_nonneg t))
-      (norm_nonneg _)
-  · exact hbound_int
-  · apply ae_of_all
-    intro t z _
-    have h1 : HasDerivAt (fun s : ℂ => -s * (t : ℂ)) (-(t : ℂ)) z := by
-      have hder := (hasDerivAt_neg (𝕜 := ℂ) z).mul_const (t : ℂ)
-      simp only [neg_one_mul] at hder
-      exact hder
-    have h2 := h1.cexp.smul_const (f t)
-    have heq : Complex.exp (-z * (t : ℂ)) * (-(t : ℂ)) =
-        -(t : ℂ) * Complex.exp (-z * (t : ℂ)) := mul_comm _ _
-    rw [heq] at h2
-    exact h2
 end
 end
 
@@ -3058,7 +2849,7 @@ noncomputable def perronKernel (y c T : ℝ) : ℂ :=
 
 open Real in
 /-- Scaled Real.arctan integral, via FTC on `Real.arctan (x / d)`. -/
-theorem integral_div_add_sq {d a b : ℝ} (hc : d ≠ 0) :
+theorem zz1i {d a b : ℝ} (hc : d ≠ 0) :
     ∫ x : ℝ in a..b, d / (x ^ 2 + d ^ 2) = Real.arctan (b / d) - Real.arctan (a / d) := by
   have hsq : (0 : ℝ) < d ^ 2 := sq_pos_iff.mpr hc
   have hderiv : ∀ x : ℝ, HasDerivAt (fun x => Real.arctan (x / d)) (d / (x ^ 2 + d ^ 2)) x := by
@@ -3096,7 +2887,7 @@ theorem odd_integral_eq_zero {f : ℝ → ℝ} (hodd : ∀ x, f (-x) = -f x) (T 
 
 open Real in
 /-- Vertical side integral of `1/s`: `2 * Real.arctan (T / c)`. -/
-theorem vertical_side_one_div {c T : ℝ} (hc : c ≠ 0) (hT : 0 ≤ T) :
+theorem zz15 {c T : ℝ} (hc : c ≠ 0) (hT : 0 ≤ T) :
     ∫ y : ℝ in (-T)..T, (1 : ℂ) / (c + y * Complex.I) = 2 * Real.arctan (T / c) := by
   have hab : -T ≤ T := by linarith
   have hcont : Continuous (fun y : ℝ => (1 : ℂ) / (c + y * Complex.I)) := by
@@ -3136,7 +2927,7 @@ theorem vertical_side_one_div {c T : ℝ} (hc : c ≠ 0) (hT : 0 ≤ T) :
     ring
   apply Complex.ext
   · rw [hre_integral]
-    simp only [hre, integral_div_add_sq hc]
+    simp only [hre, zz1i hc]
     rw [show (-T) / c = -(T / c) by ring, arctan_neg]
     have h2re : (2 : ℂ).re = 2 := rfl
     have h2im : (2 : ℂ).im = 0 := rfl
@@ -3251,7 +3042,7 @@ theorem horiz_diff_one_div {a b T : ℝ} (hT : T ≠ 0) (hab : a ≤ b) :
     have hneg : ∀ x : ℝ, -T / (x ^ 2 + T ^ 2) = -(T / (x ^ 2 + T ^ 2)) := by
       intro x
       ring
-    simp_rw [hneg, intervalIntegral.integral_neg, integral_div_add_sq hT]
+    simp_rw [hneg, intervalIntegral.integral_neg, zz1i hT]
     simp only [Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
       h2re, h2im, Complex.ofReal_re, Complex.ofReal_im,
       Complex.sub_re, Complex.sub_im, mul_zero, sub_self, mul_one]
@@ -3259,7 +3050,7 @@ theorem horiz_diff_one_div {a b T : ℝ} (hT : T ≠ 0) (hab : a ≤ b) :
 
 open Real in
 /-- Boundary integral of `1/s` over a rectangle containing `0`: `2πi`. -/
-theorem boundary_rect_one_div {a b T : ℝ} (ha : a < 0) (hb : 0 < b) (hT : 0 < T) :
+theorem zz2m {a b T : ℝ} (ha : a < 0) (hb : 0 < b) (hT : 0 < T) :
     (∫ x : ℝ in a..b, (1 : ℂ) / (x + -T * Complex.I))
       - (∫ x : ℝ in a..b, (1 : ℂ) / (x + T * Complex.I))
       + Complex.I * ((∫ y : ℝ in (-T)..T, (1 : ℂ) / (b + y * Complex.I))
@@ -3269,8 +3060,8 @@ theorem boundary_rect_one_div {a b T : ℝ} (ha : a < 0) (hb : 0 < b) (hT : 0 < 
   have hbt : 0 < b / T := div_pos hb hT
   have hat : a / T < 0 := div_neg_of_neg_of_pos ha hT
   rw [horiz_diff_one_div (ne_of_gt hT) hab,
-    vertical_side_one_div (ne_of_gt hb) hT.le,
-    vertical_side_one_div (ne_of_lt ha) hT.le,
+    zz15 (ne_of_gt hb) hT.le,
+    zz15 (ne_of_lt ha) hT.le,
     show T / b = (b / T)⁻¹ by rw [inv_div],
     show T / a = (a / T)⁻¹ by rw [inv_div],
     arctan_inv_of_pos hbt, arctan_inv_of_neg hat]
@@ -3336,7 +3127,7 @@ private noncomputable def newman_JF (Φ : ℂ → ℂ) (R : ℝ) : ℂ :=
     - Complex.I • (∫ y : ℝ in (-R)..R, Φ (((-R : ℝ) : ℂ) + (y : ℂ) * Complex.I))
 
 /-- Kernel bound on horizontal sides. -/
-private lemma newman_kernel_norm_horizontal (R x : ℝ) (hR : 0 < R) (s : ℝ)
+private lemma zz0e (R x : ℝ) (hR : 0 < R) (s : ℝ)
     (hs : s = R ∨ s = -R) :
     ‖newman_kernel R ((x : ℂ) + (s : ℂ) * Complex.I)‖ ≤ 2 * |x| / R ^ 2 := by
   have hss : s ^ 2 = R ^ 2 := by
@@ -3404,7 +3195,7 @@ private lemma newman_kernel_norm_horizontal (R x : ℝ) (hR : 0 < R) (s : ℝ)
   exact mul_le_mul_of_nonneg_left hle (abs_nonneg x)
 
 /-- Kernel bound on vertical sides. -/
-private lemma newman_kernel_norm_vertical (R : ℝ) (hR : 0 < R) (z : ℂ)
+private lemma zz0j (R : ℝ) (hR : 0 < R) (z : ℂ)
     (hlo : R ≤ ‖z‖) (hhi : ‖z‖ ≤ 2 * R) :
     ‖newman_kernel R z‖ ≤ 3 / R := by
   have hRne : R ≠ 0 := ne_of_gt hR
@@ -3438,7 +3229,7 @@ private lemma newman_kernel_norm_vertical (R : ℝ) (hR : 0 < R) (z : ℂ)
     _ = 3 / R := by ring
 
 /-- The partial transform is entire. -/
-private lemma newman_partial_differentiable (f : ℝ → ℂ) (B : ℝ)
+private lemma zz19 (f : ℝ → ℂ) (B : ℝ)
     (hfmeas : AEStronglyMeasurable f (MeasureTheory.volume.restrict (Set.Ioi 0)))
     (hB : 0 ≤ B) (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (T : ℝ) (hT : 0 ≤ T) :
@@ -3498,7 +3289,7 @@ private lemma newman_partial_differentiable (f : ℝ → ℂ) (B : ℝ)
     simp_rw [smul_eq_mul]
   rw [← heq]
   intro z
-  have hkey := differentiableOn_laplace_of_norm_le_exp fT (z.re - 1)
+  have hkey := zz06 fT (z.re - 1)
     (B * Real.exp (|z.re - 1| * T)) hfTmeas
     (mul_nonneg hB (Real.exp_nonneg _)) (hbnd (z.re - 1))
   have hopen : IsOpen {s : ℂ | z.re - 1 < s.re} :=
@@ -3509,7 +3300,7 @@ private lemma newman_partial_differentiable (f : ℝ → ℂ) (B : ℝ)
   exact hkey.differentiableAt (hopen.mem_nhds hmem)
 
 /-- Laplace minus partial equals the tail integral. -/
-private lemma newman_laplace_sub_partial_eq_tail (f : ℝ → ℂ)
+private lemma zz0v (f : ℝ → ℂ)
     (G : ℂ → ℂ)
     (hG : ∀ s : ℂ, 0 < s.re → HasLaplace f s (G s))
     (T : ℝ) (hT : 0 ≤ T) (z : ℂ) (hz : 0 < z.re) :
@@ -3547,13 +3338,13 @@ private lemma newman_laplace_sub_partial_eq_tail (f : ℝ → ℂ)
   · simpa only [smul_eq_mul] using hIoi
 
 /-- Tail bound for `Re z > 0`. -/
-private lemma newman_tail_bound (f : ℝ → ℂ) (B : ℝ)
+private lemma zz1x (f : ℝ → ℂ) (B : ℝ)
     (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (G : ℂ → ℂ)
     (hG : ∀ s : ℂ, 0 < s.re → HasLaplace f s (G s))
     (T : ℝ) (hT : 0 ≤ T) (z : ℂ) (hz : 0 < z.re) :
     ‖(G z - newman_partial f T z) * Complex.exp (z * (T : ℂ))‖ ≤ B / z.re := by
-  obtain ⟨htail_eq, _⟩ := newman_laplace_sub_partial_eq_tail f G hG T hT z hz
+  obtain ⟨htail_eq, _⟩ := zz0v f G hG T hT z hz
   have hneg : -z.re < 0 := by linarith
   have hg_int : IntegrableOn (fun t : ℝ => B * Real.exp (-z.re * t)) (Set.Ioi T) :=
     (integrableOn_exp_mul_Ioi hneg T).const_mul B
@@ -3604,7 +3395,7 @@ private lemma newman_tail_bound (f : ℝ → ℂ) (B : ℝ)
         rw [hrw, hcancel, mul_one]
 
 /-- Partial bound for `Re z < 0`. -/
-private lemma newman_partial_bound_left (f : ℝ → ℂ) (B : ℝ)
+private lemma zz0q (f : ℝ → ℂ) (B : ℝ)
     (hB : 0 ≤ B) (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (T : ℝ) (hT : 0 ≤ T) (z : ℂ) (hz : z.re < 0) :
     ‖newman_partial f T z * Complex.exp (z * (T : ℂ))‖ ≤ B / (-z.re) := by
@@ -3724,7 +3515,7 @@ private lemma newman_exists_delta (G : ℂ → ℂ)
 
 /-- Helper: a continuous function on an open set is interval-integrable
 along a segment landing in that set. -/
-private lemma newman_comp_line_integrable (Ψ : ℂ → ℂ) (U : Set ℂ)
+private lemma zz00 (Ψ : ℂ → ℂ) (U : Set ℂ)
     (hΨ : ContinuousOn Ψ U) (L : ℝ → ℂ) (hL : Continuous L)
     (p q : ℝ) (hLU : ∀ t ∈ Set.uIcc p q, L t ∈ U) :
     IntervalIntegrable (fun t => Ψ (L t)) volume p q :=
@@ -3732,13 +3523,13 @@ private lemma newman_comp_line_integrable (Ψ : ℂ → ℂ) (U : Set ℂ)
     (fun t ht => hLU t ht)).intervalIntegrable
 
 /-- Helper: `c * (1 / L t)` is interval-integrable along a never-vanishing line. -/
-private lemma newman_const_mul_line_integrable (c : ℂ) (L : ℝ → ℂ) (hL : Continuous L)
+private lemma zz02 (c : ℂ) (L : ℝ → ℂ) (hL : Continuous L)
     (hL0 : ∀ t, L t ≠ 0) (p q : ℝ) :
     IntervalIntegrable (fun t => c * ((1 : ℂ) / L t)) volume p q :=
   ((continuous_const.mul (continuous_const.div hL hL0))).intervalIntegrable p q
 
 /-- Rectangle Cauchy formula at the origin. -/
-private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
+private lemma zz22 (Φ : ℂ → ℂ) (a b R : ℝ)
     (ha : a < 0) (hb : 0 < b) (hR : 0 < R)
     (U : Set ℂ) (hU : IsOpen U) (hΦ : DifferentiableOn ℂ Φ U)
     (hmem : ∀ z : ℂ, a ≤ z.re → z.re ≤ b → |z.im| ≤ R → z ∈ U) :
@@ -3865,12 +3656,12 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
   have hintΨlo : IntervalIntegrable
       (fun x : ℝ => dslope Φ 0 ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
       volume a b :=
-    newman_comp_line_integrable _ _ hΨcont _ (hhor_cont (-R)) a b
+    zz00 _ _ hΨcont _ (hhor_cont (-R)) a b
       (hhorU (-R) habsR)
   have hintklo : IntervalIntegrable
       (fun x : ℝ => Φ 0 * ((1 : ℂ) / ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I)))
       volume a b :=
-    newman_const_mul_line_integrable _ _ (hhor_cont (-R)) (hhor0 (-R) hRne) a b
+    zz02 _ _ (hhor_cont (-R)) (hhor0 (-R) hRne) a b
   have eLo : (∫ x : ℝ in a..b,
         (fun z => Φ z / z) ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
       = (∫ x : ℝ in a..b, dslope Φ 0 ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
@@ -3884,12 +3675,12 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
   have hintΨhi : IntervalIntegrable
       (fun x : ℝ => dslope Φ 0 ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
       volume a b :=
-    newman_comp_line_integrable _ _ hΨcont _ (hhor_cont R) a b
+    zz00 _ _ hΨcont _ (hhor_cont R) a b
       (hhorU R habsR')
   have hintkhi : IntervalIntegrable
       (fun x : ℝ => Φ 0 * ((1 : ℂ) / ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I)))
       volume a b :=
-    newman_const_mul_line_integrable _ _ (hhor_cont R) (hhor0 R hRne') a b
+    zz02 _ _ (hhor_cont R) (hhor0 R hRne') a b
   have eHi : (∫ x : ℝ in a..b,
         (fun z => Φ z / z) ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
       = (∫ x : ℝ in a..b, dslope Φ 0 ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
@@ -3903,12 +3694,12 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
   have hintΨrt : IntervalIntegrable
       (fun y : ℝ => dslope Φ 0 ((b : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
       volume (-R) R :=
-    newman_comp_line_integrable _ _ hΨcont _ (hver_cont b) (-R) R
+    zz00 _ _ hΨcont _ (hver_cont b) (-R) R
       (hverU b hab le_rfl)
   have hintkrt : IntervalIntegrable
       (fun y : ℝ => Φ 0 * ((1 : ℂ) / ((b : ℂ) + ((y : ℝ) : ℂ) * Complex.I)))
       volume (-R) R :=
-    newman_const_mul_line_integrable _ _ (hver_cont b) (hver0 b hbne) (-R) R
+    zz02 _ _ (hver_cont b) (hver0 b hbne) (-R) R
   have eRt : (∫ y : ℝ in (-R)..R,
         (fun z => Φ z / z) ((b : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
       = (∫ y : ℝ in (-R)..R, dslope Φ 0 ((b : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
@@ -3922,12 +3713,12 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
   have hintΨlf : IntervalIntegrable
       (fun y : ℝ => dslope Φ 0 ((a : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
       volume (-R) R :=
-    newman_comp_line_integrable _ _ hΨcont _ (hver_cont a) (-R) R
+    zz00 _ _ hΨcont _ (hver_cont a) (-R) R
       (hverU a le_rfl hab)
   have hintklf : IntervalIntegrable
       (fun y : ℝ => Φ 0 * ((1 : ℂ) / ((a : ℂ) + ((y : ℝ) : ℂ) * Complex.I)))
       volume (-R) R :=
-    newman_const_mul_line_integrable _ _ (hver_cont a) (hver0 a hane) (-R) R
+    zz02 _ _ (hver_cont a) (hver0 a hane) (-R) R
   have eLf : (∫ y : ℝ in (-R)..R,
         (fun z => Φ z / z) ((a : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
       = (∫ y : ℝ in (-R)..R, dslope Φ 0 ((a : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
@@ -3939,7 +3730,7 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
     filter_upwards with y _
     exact hdecomp _ (hver0 a hane y)
   -- The `1 / z` rectangle is `2πi` (bridge to `PerronKernel`).
-  have hperron := PerronKernel.boundary_rect_one_div ha hb hR
+  have hperron := PerronKernel.zz2m ha hb hR
   rw [mul_sub] at hperron
   have hE : (∫ x : ℝ in a..b,
           (1 : ℂ) / ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
@@ -3970,19 +3761,19 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
   linear_combination hΨeq + Φ 0 * hE
 
 /-- Helper: continuity of horizontal lines. -/
-private lemma newman_hor_cont (s : ℝ) :
+private lemma zz01 (s : ℝ) :
     Continuous (fun t : ℝ => (t : ℂ) + ((s : ℝ) : ℂ) * Complex.I) := by
   apply Continuous.add Complex.continuous_ofReal
   exact continuous_const.mul continuous_const
 
 /-- Helper: continuity of vertical lines. -/
-private lemma newman_ver_cont (c : ℝ) :
+private lemma zz11 (c : ℝ) :
     Continuous (fun t : ℝ => (c : ℂ) + ((t : ℝ) : ℂ) * Complex.I) := by
   apply Continuous.add continuous_const
   exact Complex.continuous_ofReal.mul continuous_const
 
 /-- Helper: horizontal lines with nonzero imaginary part avoid `0`. -/
-private lemma newman_hor_ne (s : ℝ) (hs : s ≠ 0) (t : ℝ) :
+private lemma zz0f (s : ℝ) (hs : s ≠ 0) (t : ℝ) :
     (t : ℂ) + ((s : ℝ) : ℂ) * Complex.I ≠ 0 := by
   intro ht
   apply hs
@@ -4058,23 +3849,23 @@ private lemma newman_left_shift (Ψ : ℂ → ℂ) (δ R : ℝ)
   have i1 : IntervalIntegrable
       (fun x : ℝ => Ψ ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
       volume (-R) (-δ) :=
-    newman_comp_line_integrable _ _ hΨcont _ (newman_hor_cont _)
-      (-R) (-δ) (fun t _ => newman_hor_ne _ hRne t)
+    zz00 _ _ hΨcont _ (zz01 _)
+      (-R) (-δ) (fun t _ => zz0f _ hRne t)
   have i2 : IntervalIntegrable
       (fun x : ℝ => Ψ ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
       volume (-δ) 0 :=
-    newman_comp_line_integrable _ _ hΨcont _ (newman_hor_cont _)
-      (-δ) 0 (fun t _ => newman_hor_ne _ hRne t)
+    zz00 _ _ hΨcont _ (zz01 _)
+      (-δ) 0 (fun t _ => zz0f _ hRne t)
   have j1 : IntervalIntegrable
       (fun x : ℝ => Ψ ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
       volume (-R) (-δ) :=
-    newman_comp_line_integrable _ _ hΨcont _ (newman_hor_cont _)
-      (-R) (-δ) (fun t _ => newman_hor_ne _ hRne' t)
+    zz00 _ _ hΨcont _ (zz01 _)
+      (-R) (-δ) (fun t _ => zz0f _ hRne' t)
   have j2 : IntervalIntegrable
       (fun x : ℝ => Ψ ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
       volume (-δ) 0 :=
-    newman_comp_line_integrable _ _ hΨcont _ (newman_hor_cont _)
-      (-δ) 0 (fun t _ => newman_hor_ne _ hRne' t)
+    zz00 _ _ hΨcont _ (zz01 _)
+      (-δ) 0 (fun t _ => zz0f _ hRne' t)
   simp only [smul_eq_mul] at hCG
   unfold newman_JL newman_JF
   simp only [smul_eq_mul]
@@ -4083,7 +3874,7 @@ private lemma newman_left_shift (Ψ : ℂ → ℂ) (δ R : ℝ)
   linear_combination -hCG
 
 /-- The contour identity. -/
-private lemma newman_contour_identity (f : ℝ → ℂ) (B : ℝ)
+private lemma zz23 (f : ℝ → ℂ) (B : ℝ)
     (hfmeas : AEStronglyMeasurable f (MeasureTheory.volume.restrict (Set.Ioi 0)))
     (hB : 0 ≤ B) (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (G : ℂ → ℂ)
@@ -4103,7 +3894,7 @@ private lemma newman_contour_identity (f : ℝ → ℂ) (B : ℝ)
     fun z h1 h2 h3 => hmem z h1 h2 h3
   -- Differentiability of the pieces.
   have hgT : Differentiable ℂ (newman_partial f T) :=
-    newman_partial_differentiable f B hfmeas hB hbound T hT
+    zz19 f B hfmeas hB hbound T hT
   have hexp : Differentiable ℂ (fun z : ℂ => Complex.exp (z * (T : ℂ))) :=
     Complex.differentiable_exp.comp (differentiable_id.mul_const _)
   have hpoly : Differentiable ℂ (fun z : ℂ => 1 + z ^ 2 / ((R : ℝ) : ℂ) ^ 2) :=
@@ -4156,7 +3947,7 @@ private lemma newman_contour_identity (f : ℝ → ℂ) (B : ℝ)
       = G 0 - newman_partial f T 0 := by
     rw [zero_mul, Complex.exp_zero]
     simp
-  have hN8 := newman_rect_cauchy_zero
+  have hN8 := zz22
     (fun z => (G z - newman_partial f T z) * Complex.exp (z * (T : ℂ)) *
       (1 + z ^ 2 / ((R : ℝ) : ℂ) ^ 2)) (-δ) R R
     (by linarith) hR0 hR0 U hUopen hΦdiff hmemU
@@ -4182,7 +3973,7 @@ private lemma newman_contour_identity (f : ℝ → ℂ) (B : ℝ)
         rw [him, hs]
       exact hmemU _ e1 e2 e3
     · change ((x : ℂ) + (s : ℂ) * Complex.I) ≠ 0
-      exact newman_hor_ne s hs0 x
+      exact zz0f s hs0 x
   have hver_seg : ∀ y : ℝ, |y| ≤ R →
       (((-δ : ℝ) : ℂ) + (y : ℂ) * Complex.I) ∈ U ∩ {z | z ≠ 0} := by
     intro y hy
@@ -4222,68 +4013,68 @@ private lemma newman_contour_identity (f : ℝ → ℂ) (B : ℝ)
   have intFlo1 : IntervalIntegrable
       (fun x => newman_F f G T R ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
       volume (-δ) 0 :=
-    newman_comp_line_integrable _ _ hFcont _ (newman_hor_cont _)
+    zz00 _ _ hFcont _ (zz01 _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact hhor_seg t (-R) h1 h2 habsRm)
   have intFlo2 : IntervalIntegrable
       (fun x => newman_F f G T R ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
       volume 0 R :=
-    newman_comp_line_integrable _ _ hFcont _ (newman_hor_cont _)
+    zz00 _ _ hFcont _ (zz01 _)
       0 R (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo2 t ht
         exact hhor_seg t (-R) h1 h2 habsRm)
   have intFhi1 : IntervalIntegrable
       (fun x => newman_F f G T R ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
       volume (-δ) 0 :=
-    newman_comp_line_integrable _ _ hFcont _ (newman_hor_cont _)
+    zz00 _ _ hFcont _ (zz01 _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact hhor_seg t R h1 h2 habsRp)
   have intFhi2 : IntervalIntegrable
       (fun x => newman_F f G T R ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
       volume 0 R :=
-    newman_comp_line_integrable _ _ hFcont _ (newman_hor_cont _)
+    zz00 _ _ hFcont _ (zz01 _)
       0 R (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo2 t ht
         exact hhor_seg t R h1 h2 habsRp)
   have intFGlo : IntervalIntegrable
       (fun x => newman_FG G T R ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
       volume (-δ) 0 :=
-    newman_comp_line_integrable _ _ hFGcont _ (newman_hor_cont _)
+    zz00 _ _ hFGcont _ (zz01 _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact hhor_seg t (-R) h1 h2 habsRm)
   have intFGhi : IntervalIntegrable
       (fun x => newman_FG G T R ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
       volume (-δ) 0 :=
-    newman_comp_line_integrable _ _ hFGcont _ (newman_hor_cont _)
+    zz00 _ _ hFGcont _ (zz01 _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact hhor_seg t R h1 h2 habsRp)
   have intFGv : IntervalIntegrable
       (fun y => newman_FG G T R (((-δ : ℝ) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
       volume (-R) R :=
-    newman_comp_line_integrable _ _ hFGcont _ (newman_ver_cont _)
+    zz00 _ _ hFGcont _ (zz11 _)
       (-R) R (fun t ht => hver_seg t (hu_v t ht))
   have intFTlo : IntervalIntegrable
       (fun x => newman_FT f T R ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
       volume (-δ) 0 :=
-    newman_comp_line_integrable _ _ hFTcont _ (newman_hor_cont _)
+    zz00 _ _ hFTcont _ (zz01 _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact (hhor_seg t (-R) h1 h2 habsRm).2)
   have intFThi : IntervalIntegrable
       (fun x => newman_FT f T R ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
       volume (-δ) 0 :=
-    newman_comp_line_integrable _ _ hFTcont _ (newman_hor_cont _)
+    zz00 _ _ hFTcont _ (zz01 _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact (hhor_seg t R h1 h2 habsRp).2)
   have intFTv : IntervalIntegrable
       (fun y => newman_FT f T R (((-δ : ℝ) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
       volume (-R) R :=
-    newman_comp_line_integrable _ _ hFTcont _ (newman_ver_cont _)
+    zz00 _ _ hFTcont _ (zz11 _)
       (-R) R (fun t ht => (hver_seg t (hu_v t ht)).2)
   -- Split the rectangle, then `F = F_G - F_T` on the left part.
   have hN9 := newman_rect_split (newman_F f G T R) δ R
@@ -4314,7 +4105,7 @@ private lemma newman_contour_identity (f : ℝ → ℂ) (B : ℝ)
   linear_combination -hN8
 
 /-- Bound for the right part `J_R(F)`. -/
-private lemma newman_right_part_bound (f : ℝ → ℂ) (B : ℝ)
+private lemma zz21 (f : ℝ → ℂ) (B : ℝ)
     (hB : 0 ≤ B) (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (G : ℂ → ℂ)
     (hG : ∀ s : ℂ, 0 < s.re → HasLaplace f s (G s))
@@ -4330,9 +4121,9 @@ private lemma newman_right_part_bound (f : ℝ → ℂ) (B : ℝ)
     have hx0' : x ≠ 0 := ne_of_gt hx0
     set z : ℂ := (x : ℂ) + ((s : ℝ) : ℂ) * Complex.I with hz
     have hre : z.re = x := by simp [hz]
-    have hN5 := newman_tail_bound f B hbound G hG T hT z (by rw [hre]; exact hx0)
+    have hN5 := zz1x f B hbound G hG T hT z (by rw [hre]; exact hx0)
     rw [hre] at hN5
-    have hN1 := newman_kernel_norm_horizontal R x hR s hs
+    have hN1 := zz0e R x hR s hs
     have hxabs : |x| = x := abs_of_pos hx0
     have hprod : B / x * (2 * |x| / R ^ 2) = 2 * B / R ^ 2 := by
       rw [hxabs]
@@ -4356,7 +4147,7 @@ private lemma newman_right_part_bound (f : ℝ → ℂ) (B : ℝ)
     have hyR : |y| ≤ R := abs_le.mpr ⟨(Set.mem_Ioc.mp hy).1.le, (Set.mem_Ioc.mp hy).2⟩
     set z : ℂ := ((R : ℝ) : ℂ) + ((y : ℝ) : ℂ) * Complex.I with hz
     have hre : z.re = R := by simp [hz]
-    have hN5 := newman_tail_bound f B hbound G hG T hT z (by rw [hre]; exact hR)
+    have hN5 := zz1x f B hbound G hG T hT z (by rw [hre]; exact hR)
     rw [hre] at hN5
     have hlo : R ≤ ‖z‖ := by
       calc R = |R| := (abs_of_pos hR).symm
@@ -4372,7 +4163,7 @@ private lemma newman_right_part_bound (f : ℝ → ℂ) (B : ℝ)
             rw [abs_of_pos hR]
             exact add_le_add le_rfl hyR
         _ = 2 * R := by ring
-    have hN2 := newman_kernel_norm_vertical R hR z hlo hhi
+    have hN2 := zz0j R hR z hlo hhi
     have hprod : B / R * (3 / R) = 3 * B / R ^ 2 := by
       field_simp
     have hF : ‖newman_F f G T R z‖
@@ -4445,7 +4236,7 @@ private lemma newman_right_part_bound (f : ℝ → ℂ) (B : ℝ)
       _ = 10 * B / R := by ring
 
 /-- Bound for the far-left part `J_F(F_T)`. -/
-private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
+private lemma zz2k (f : ℝ → ℂ) (B : ℝ)
     (hB : 0 ≤ B) (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (R T : ℝ) (hR : 0 < R) (hT : 0 ≤ T) :
     ‖newman_JF (newman_FT f T R) R‖ ≤ 10 * B / R := by
@@ -4466,7 +4257,7 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
           * ‖newman_kernel R z‖ := by
       unfold newman_FT
       rw [norm_mul]
-    have hN1 := newman_kernel_norm_horizontal R x hR s hs
+    have hN1 := zz0e R x hR s hs
     by_cases hx0 : x = 0
     · subst hx0
       rw [abs_zero] at hN1
@@ -4478,7 +4269,7 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
       exact hC
     · have hxneg : x < 0 := lt_of_le_of_ne hxhi hx0
       have hx0' : x ≠ 0 := ne_of_lt hxneg
-      have hN6 := newman_partial_bound_left f B hB hbound T hT z
+      have hN6 := zz0q f B hB hbound T hT z
         (by rw [hre]; exact hxneg)
       rw [hre] at hN6
       have hxabs : |x| = -x := abs_of_neg hxneg
@@ -4500,7 +4291,7 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
     set z : ℂ := (((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I with hz
     have hre : z.re = -R := by simp [hz]
     have hnegR : z.re < 0 := by rw [hre]; linarith
-    have hN6 := newman_partial_bound_left f B hB hbound T hT z hnegR
+    have hN6 := zz0q f B hB hbound T hT z hnegR
     have hRneg : -z.re = R := by rw [hre]; ring
     rw [hRneg] at hN6
     have hlo : R ≤ ‖z‖ := by
@@ -4518,7 +4309,7 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
             rw [abs_neg, abs_of_pos hR]
             exact add_le_add le_rfl hyR
         _ = 2 * R := by ring
-    have hN2 := newman_kernel_norm_vertical R hR z hlo hhi
+    have hN2 := zz0j R hR z hlo hhi
     have hprod : B / R * (3 / R) = 3 * B / R ^ 2 := by
       field_simp
     have hF : ‖newman_FT f T R z‖
@@ -4600,7 +4391,7 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
 
 /-- Auxiliary: the `J_L(F_G)` estimate for fixed `T`, given a uniform
 bound `M` for `‖G * k_R‖` on the three short segments. -/
-private lemma newman_JL_FG_bound_aux (G : ℂ → ℂ) (R δ M T : ℝ)
+private lemma zz2a (G : ℂ → ℂ) (R δ M T : ℝ)
     (hδ : 0 < δ) (hδR : δ < R) (hT : 0 < T) (hM0 : 0 ≤ M)
     (hseg1 : ∀ x ∈ Set.Icc (-δ) 0,
       ‖G (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I)
@@ -4730,7 +4521,7 @@ private lemma newman_JL_FG_bound_aux (G : ℂ → ℂ) (R δ M T : ℝ)
       _ = 2 * M / T + 2 * R * M * Real.exp (-δ * T) := by ring
 
 /-- The uniform bound `M` for the left part, from compactness. -/
-private lemma newman_left_part_bound (G : ℂ → ℂ) (R δ : ℝ) (hδ : 0 < δ) (hδR : δ < R)
+private lemma zz29 (G : ℂ → ℂ) (R δ : ℝ) (hδ : 0 < δ) (hδR : δ < R)
     (hmem : ∀ z : ℂ, -δ ≤ z.re → z.re ≤ R → |z.im| ≤ R → AnalyticAt ℂ G z) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ T : ℝ, 0 < T →
       ‖newman_JL (newman_FG G T R) δ R‖
@@ -4789,25 +4580,25 @@ private lemma newman_left_part_bound (G : ℂ → ℂ) (R δ : ℝ) (hδ : 0 < �
       G (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I)
         * newman_kernel R (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I))
       (Set.Icc (-δ) 0) := by
-    exact ((hGcont.comp ((newman_hor_cont (-R)).continuousOn.mono (Set.subset_univ _))
+    exact ((hGcont.comp ((zz01 (-R)).continuousOn.mono (Set.subset_univ _))
       (fun x hx => hsegU x hx (-R) habsRm)).mul
-      (hk_cont.comp ((newman_hor_cont (-R)).continuousOn.mono (Set.subset_univ _))
-        (fun x _ => newman_hor_ne (-R) hRne x)))
+      (hk_cont.comp ((zz01 (-R)).continuousOn.mono (Set.subset_univ _))
+        (fun x _ => zz0f (-R) hRne x)))
   have hc2 : ContinuousOn (fun x : ℝ =>
       G (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * Complex.I)
         * newman_kernel R (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * Complex.I))
       (Set.Icc (-δ) 0) := by
-    exact ((hGcont.comp ((newman_hor_cont R).continuousOn.mono (Set.subset_univ _))
+    exact ((hGcont.comp ((zz01 R).continuousOn.mono (Set.subset_univ _))
       (fun x hx => hsegU x hx R habsRp)).mul
-      (hk_cont.comp ((newman_hor_cont R).continuousOn.mono (Set.subset_univ _))
-        (fun x _ => newman_hor_ne R hR.ne' x)))
+      (hk_cont.comp ((zz01 R).continuousOn.mono (Set.subset_univ _))
+        (fun x _ => zz0f R hR.ne' x)))
   have hc3 : ContinuousOn (fun y : ℝ =>
       G ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)
         * newman_kernel R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
       (Set.Icc (-R) R) := by
-    exact ((hGcont.comp ((newman_ver_cont (-δ)).continuousOn.mono (Set.subset_univ _))
+    exact ((hGcont.comp ((zz11 (-δ)).continuousOn.mono (Set.subset_univ _))
       (fun y hy => hvsegU y hy)).mul
-      (hk_cont.comp ((newman_ver_cont (-δ)).continuousOn.mono (Set.subset_univ _))
+      (hk_cont.comp ((zz11 (-δ)).continuousOn.mono (Set.subset_univ _))
         (fun y _ => newman_ver_ne (-δ) hδne y)))
   obtain ⟨C₁, hC₁⟩ := isCompact_Icc.exists_bound_of_continuousOn hc1
   obtain ⟨C₂, hC₂⟩ := isCompact_Icc.exists_bound_of_continuousOn hc2
@@ -4824,13 +4615,13 @@ private lemma newman_left_part_bound (G : ℂ → ℂ) (R δ : ℝ) (hδ : 0 < �
   have hC₃M : C₃ ≤ max C₁ (max C₂ (max C₃ 0)) :=
     le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_max_right _ _))
   refine ⟨max C₁ (max C₂ (max C₃ 0)), hM0, fun T hT => ?_⟩
-  exact newman_JL_FG_bound_aux G R δ _ T hδ hδR hT hM0
+  exact zz2a G R δ _ T hδ hδR hT hM0
     (fun x hx => le_trans (hC₁ x hx) hC₁M)
     (fun x hx => le_trans (hC₂ x hx) hC₂M)
     (fun y hy => le_trans (hC₃ y hy) hC₃M)
 
 /-- The Newman estimate. -/
-private lemma newman_newman_estimate (f : ℝ → ℂ) (B : ℝ)
+private lemma zz28 (f : ℝ → ℂ) (B : ℝ)
     (hfmeas : AEStronglyMeasurable f (MeasureTheory.volume.restrict (Set.Ioi 0)))
     (hB : 0 ≤ B) (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (G : ℂ → ℂ)
@@ -4841,12 +4632,12 @@ private lemma newman_newman_estimate (f : ℝ → ℂ) (B : ℝ)
       2 * Real.pi * ‖G 0 - newman_partial f T 0‖
         ≤ 20 * B / R + 2 * M / T + 2 * R * M * Real.exp (-δ * T) := by
   obtain ⟨δ, hδ, hδR, hmem⟩ := newman_exists_delta G hG_analytic R hR
-  obtain ⟨M, hM0, hM⟩ := newman_left_part_bound G R δ hδ hδR hmem
+  obtain ⟨M, hM0, hM⟩ := zz29 G R δ hδ hδR hmem
   refine ⟨δ, M, hδ, hδR, hM0, fun T hT => ?_⟩
   have hT0 : (0 : ℝ) ≤ T := hT.le
-  have hN11 := newman_contour_identity f B hfmeas hB hbound G R δ T hδ hδR hT0 hmem
-  have h12 := newman_right_part_bound f B hB hbound G hG R T hR hT0
-  have h13 := newman_far_left_bound f B hB hbound R T hR hT0
+  have hN11 := zz23 f B hfmeas hB hbound G R δ T hδ hδR hT0 hmem
+  have h12 := zz21 f B hB hbound G hG R T hR hT0
+  have h13 := zz2k f B hB hbound R T hR hT0
   have h14 := hM T hT
   have h2 : ‖(2 : ℂ)‖ = 2 := RCLike.norm_two
   have hnorm : ‖2 * Real.pi * Complex.I * (G 0 - newman_partial f T 0)‖
@@ -4902,7 +4693,7 @@ theorem newman_tauberian (f : ℝ → ℂ) (B : ℝ)
       mul_le_mul_of_nonneg_left hRge hπε.le
     linarith
   obtain ⟨δ, M, hδ, hδR, hM0, hest⟩ :=
-    newman_newman_estimate f B hfmeas hB hbound G hG_analytic hG R hR0
+    zz28 f B hfmeas hB hbound G hG_analytic hG R hR0
   -- The `M`-terms tend to `0`.
   have hlim1 : Filter.Tendsto (fun T : ℝ => 2 * M / T) Filter.atTop (𝓝 0) := by
     have h : Filter.Tendsto (fun T : ℝ => (2 * M) * T⁻¹) Filter.atTop
@@ -4974,21 +4765,21 @@ open scoped Asymptotics
 namespace Chebyshev
 
 /-- Nonnegativity of the residue-class psi function. -/
-private lemma wpa_psiResidueClass_nonneg {q : ℕ} (b : ZMod q) (x : ℝ) :
+private lemma zz0m {q : ℕ} (b : ZMod q) (x : ℝ) :
     0 ≤ psiResidueClass b x := by
   unfold psiResidueClass
   exact Finset.sum_nonneg fun n _ =>
     ArithmeticFunction.vonMangoldt.residueClass_nonneg b n
 
 /-- The residue-class psi function is bounded by the full psi function. -/
-private lemma wpa_psiResidueClass_le_psi {q : ℕ} (b : ZMod q) (x : ℝ) :
+private lemma zz1l {q : ℕ} (b : ZMod q) (x : ℝ) :
     psiResidueClass b x ≤ psi x := by
   simp only [psiResidueClass, psi]
   exact Finset.sum_le_sum fun n _ =>
     ArithmeticFunction.vonMangoldt.residueClass_le b n
 
 /-- Monotonicity of the residue-class psi function. -/
-private lemma wpa_psiResidueClass_mono {q : ℕ} (b : ZMod q) :
+private lemma zz0b {q : ℕ} (b : ZMod q) :
     Monotone (psiResidueClass b) := by
   intro x y hxy
   simp only [psiResidueClass]
@@ -4998,57 +4789,19 @@ private lemma wpa_psiResidueClass_mono {q : ℕ} (b : ZMod q) :
     exact ArithmeticFunction.vonMangoldt.residueClass_nonneg b n
 
 /-- Linear upper bound for the residue-class psi function. -/
-private lemma wpa_psiResidueClass_le_mul_self {q : ℕ} (b : ZMod q) {x : ℝ}
+private lemma zz05 {q : ℕ} (b : ZMod q) {x : ℝ}
     (hx : 0 ≤ x) :
     psiResidueClass b x ≤ (Real.log 4 + 4) * x :=
-  le_trans (wpa_psiResidueClass_le_psi b x) (psi_le_const_mul_self hx)
+  le_trans (zz1l b x) (psi_le_const_mul_self hx)
 
 /-- The residue-class psi function at a natural number is a sum over `Icc 1 n`. -/
-private lemma wpa_psiResidueClass_natCast_eq {q : ℕ} (b : ZMod q) (n : ℕ) :
+private lemma zz12 {q : ℕ} (b : ZMod q) (n : ℕ) :
     psiResidueClass b (n : ℝ)
       = ∑ k ∈ Finset.Icc 1 n,
         ArithmeticFunction.vonMangoldt.residueClass b k := by
   simp only [psiResidueClass, Nat.floor_natCast,
     ← Finset.Icc_add_one_left_eq_Ioc]
   rfl
-
-/-- The `Finset.range` sum in the Wanted statement equals `psiResidueClass`. -/
-private lemma wpa_sum_range_ite_mod_eq {q a : ℕ} (ha_lt : a < q) (M : ℕ) :
-    (∑ n ∈ Finset.range (M + 1),
-      if n % q = a then ArithmeticFunction.vonMangoldt n else 0)
-      = psiResidueClass (a : ZMod q) (M : ℝ) := by
-  have key : ∀ n : ℕ, (if n % q = a then ArithmeticFunction.vonMangoldt n else 0)
-      = ArithmeticFunction.vonMangoldt.residueClass (a : ZMod q) n := by
-    intro n
-    have hiff : ((n : ZMod q) = (a : ZMod q)) ↔ (n % q = a) := by
-      rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt ha_lt]
-    by_cases h : n % q = a
-    · have hmem : n ∈ {n : ℕ | ((n : ZMod q) = (a : ZMod q))} := hiff.mpr h
-      rw [if_pos h]
-      exact (Set.indicator_of_mem hmem _).symm
-    · have hmem : n ∉ {n : ℕ | ((n : ZMod q) = (a : ZMod q))} :=
-        fun hm => h (hiff.mp hm)
-      rw [if_neg h]
-      exact (Set.indicator_of_notMem hmem _).symm
-  have h0 : (if 0 % q = a then ArithmeticFunction.vonMangoldt 0 else 0) = 0 := by
-    split_ifs with h
-    · exact ArithmeticFunction.map_zero
-    · rfl
-  calc (∑ n ∈ Finset.range (M + 1),
-          if n % q = a then ArithmeticFunction.vonMangoldt n else 0)
-      = ∑ n ∈ Finset.Icc 0 M,
-          (if n % q = a then ArithmeticFunction.vonMangoldt n else 0) := by
-        rw [Finset.range_eq_Ico, Finset.Ico_add_one_right_eq_Icc]
-    _ = (if 0 % q = a then ArithmeticFunction.vonMangoldt 0 else 0)
-          + ∑ n ∈ Finset.Ioc 0 M,
-            (if n % q = a then ArithmeticFunction.vonMangoldt n else 0) := by
-        rw [Finset.Icc_eq_cons_Ioc (Nat.zero_le M), Finset.sum_cons]
-    _ = ∑ n ∈ Finset.Ioc 0 M,
-          ArithmeticFunction.vonMangoldt.residueClass (a : ZMod q) n := by
-        rw [h0, zero_add]
-        exact Finset.sum_congr rfl (fun n _ => key n)
-    _ = psiResidueClass (a : ZMod q) (M : ℝ) := by
-        rw [psiResidueClass, Nat.floor_natCast]
 
 /-- `LFunctionTrivChar₁` does not vanish on `re s ≥ 1`. -/
 private lemma wpa_LFunctionTrivChar₁_ne_zero {q : ℕ} [NeZero q] {s : ℂ}
@@ -5062,7 +4815,7 @@ private lemma wpa_LFunctionTrivChar₁_ne_zero {q : ℕ} [NeZero q] {s : ℂ}
       (DirichletCharacter.LFunction_ne_zero_of_one_le_re _ (.inr hs1) hs)
 
 /-- Laplace transform of a partial-sum function in exponential time. -/
-private lemma wpa_hasLaplace_partialSum_exp (f : ℕ → ℝ) (hf : ∀ n, 0 ≤ f n)
+private lemma zz18 (f : ℕ → ℝ) (hf : ∀ n, 0 ≤ f n)
     (C : ℝ) (hC : 0 ≤ C)
     (hbound : ∀ n : ℕ, ∑ k ∈ Finset.Icc 1 n, f k ≤ C * (n : ℝ))
     (s : ℂ) (hs : 1 < s.re) :
@@ -5098,7 +4851,7 @@ private lemma wpa_hasLaplace_partialSum_exp (f : ℕ → ℝ) (hf : ∀ n, 0 ≤
       hmono.measurable).aestronglyMeasurable
   have hconv : LaplaceConvergent
       (fun t : ℝ => ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, f k : ℝ) : ℂ)) s :=
-    laplaceConvergent_of_norm_le_exp _ 1 C hmeas hC hb hs
+    zz03 _ 1 C hmeas hC hb hs
   have hO : (fun n => ∑ k ∈ Finset.Icc 1 n, f k) =O[atTop]
       fun n => (n : ℝ) ^ (1 : ℝ) := by
     apply Asymptotics.IsBigO.of_bound C
@@ -5155,7 +4908,7 @@ private lemma wpa_hasLaplace_partialSum_exp (f : ℕ → ℝ) (hf : ∀ n, 0 ≤
   exact ⟨hconv, hval⟩
 
 /-- The residue-class auxiliary function is analytic on `re s ≥ 1`. -/
-private lemma wpa_analyticOnNhd_LFunctionResidueClassAux {q : ℕ} [NeZero q]
+private lemma zz0c {q : ℕ} [NeZero q]
     (b : ZMod q) :
     AnalyticOnNhd ℂ (ArithmeticFunction.vonMangoldt.LFunctionResidueClassAux b)
       {s | 1 ≤ s.re} := by
@@ -5241,9 +4994,9 @@ private noncomputable def wpaPsiErrorCont {q : ℕ} [NeZero q] (b : ZMod q)
     (s + 1)
 
 /-- Analyticity of the error continuation on `re s ≥ 0`. -/
-private lemma wpa_analyticOnNhd_psiErrorCont {q : ℕ} [NeZero q] (b : ZMod q) :
+private lemma zz14 {q : ℕ} [NeZero q] (b : ZMod q) :
     AnalyticOnNhd ℂ (wpaPsiErrorCont b) {s | 0 ≤ s.re} := by
-  have hbase := wpa_analyticOnNhd_LFunctionResidueClassAux (q := q) b
+  have hbase := zz0c (q := q) b
   have hAnalytic : AnalyticOnNhd ℂ (fun s : ℂ => s + 1) {s | 0 ≤ s.re} :=
     analyticOnNhd_id.add analyticOnNhd_const
   have hMaps : Set.MapsTo (fun s : ℂ => s + 1) {s | 0 ≤ s.re}
@@ -5277,21 +5030,21 @@ private noncomputable def wpaPsiError {q : ℕ} (b : ZMod q) (t : ℝ) : ℝ :=
   (q.totient : ℝ) * psiResidueClass b (Real.exp t) * Real.exp (-t) - 1
 
 /-- Measurability of the normalized error function. -/
-private lemma wpa_measurable_psiError {q : ℕ} (b : ZMod q) :
+private lemma zz0x {q : ℕ} (b : ZMod q) :
     Measurable (wpaPsiError b) := by
   unfold wpaPsiError
-  exact ((measurable_const.mul ((wpa_psiResidueClass_mono b).measurable.comp
+  exact ((measurable_const.mul ((zz0b b).measurable.comp
     Real.measurable_exp)).mul
     (Real.measurable_exp.comp measurable_neg)).sub_const 1
 
 /-- Uniform bound for the normalized error function. -/
-private lemma wpa_abs_psiError_le {q : ℕ} (b : ZMod q) (t : ℝ) :
+private lemma zz1h {q : ℕ} (b : ZMod q) (t : ℝ) :
     |wpaPsiError b t| ≤ (q.totient : ℝ) * (Real.log 4 + 4) + 1 := by
   have hnn : (0 : ℝ) ≤ psiResidueClass b (Real.exp t) :=
-    wpa_psiResidueClass_nonneg b _
+    zz0m b _
   have hle : psiResidueClass b (Real.exp t)
       ≤ (Real.log 4 + 4) * Real.exp t :=
-    wpa_psiResidueClass_le_mul_self b (le_of_lt (Real.exp_pos t))
+    zz05 b (le_of_lt (Real.exp_pos t))
   have hphi_nn : (0 : ℝ) ≤ (q.totient : ℝ) := Nat.cast_nonneg _
   have hexp : Real.exp t * Real.exp (-t) = 1 := by
     rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
@@ -5318,7 +5071,7 @@ private lemma wpa_abs_psiError_le {q : ℕ} (b : ZMod q) (t : ℝ) :
   constructor <;> linarith
 
 /-- Laplace transform of the normalized error function. -/
-private lemma wpa_hasLaplace_psiError {q : ℕ} [NeZero q] (b : ZMod q)
+private lemma zz20 {q : ℕ} [NeZero q] (b : ZMod q)
     (hb : IsUnit b) (s : ℂ) (hs : 0 < s.re) :
     HasLaplace (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ)) s
       (wpaPsiErrorCont b s) := by
@@ -5327,15 +5080,15 @@ private lemma wpa_hasLaplace_psiError {q : ℕ} [NeZero q] (b : ZMod q)
     linarith
   have hlog_nn : (0 : ℝ) ≤ Real.log 4 :=
     Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num)
-  have hS := wpa_hasLaplace_partialSum_exp
+  have hS := zz18
     (ArithmeticFunction.vonMangoldt.residueClass b)
     (fun n => ArithmeticFunction.vonMangoldt.residueClass_nonneg b n)
     (Real.log 4 + 4) (by
       have hlog := Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num)
       linarith)
     (fun n => by
-      rw [← wpa_psiResidueClass_natCast_eq b n]
-      exact wpa_psiResidueClass_le_mul_self b (Nat.cast_nonneg n))
+      rw [← zz12 b n]
+      exact zz05 b (Nat.cast_nonneg n))
     (s + 1) hs1
   obtain ⟨hSconv, hSval⟩ := hS
   have hs0 : s ≠ 0 := by
@@ -5438,15 +5191,15 @@ private lemma wpa_hasLaplace_psiError {q : ℕ} [NeZero q] (b : ZMod q)
         ≤ ((q.totient : ℝ) * (Real.log 4 + 4) + 1) * Real.exp (0 * t) := by
     intro t _
     rw [Complex.norm_real, Real.norm_eq_abs, zero_mul, Real.exp_zero, mul_one]
-    exact wpa_abs_psiError_le b t
+    exact zz1h b t
   have hmeasC : AEStronglyMeasurable
       (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ))
       (MeasureTheory.volume.restrict (Set.Ioi 0)) :=
     (Complex.measurable_ofReal.comp
-      (wpa_measurable_psiError b)).aestronglyMeasurable
+      (zz0x b)).aestronglyMeasurable
   have hconv0 : LaplaceConvergent
       (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ)) s :=
-    laplaceConvergent_of_norm_le_exp _ 0 _ hmeasC hB hbound hs
+    zz03 _ 0 _ hmeasC hB hbound hs
   have hIntEq : (∫ t : ℝ in Set.Ioi 0,
         Complex.exp (-s * (t : ℂ)) • ((wpaPsiError b t : ℝ) : ℂ))
       = (∫ t : ℝ in Set.Ioi 0,
@@ -5516,13 +5269,13 @@ private lemma wpa_hasLaplace_psiError {q : ℕ} [NeZero q] (b : ZMod q)
   exact ⟨hconv0, hFinal⟩
 
 /-- Convergence of the integral of the error function. -/
-private lemma wpa_tendsto_integral_psiError {q : ℕ} [NeZero q] (b : ZMod q)
+private lemma zz17 {q : ℕ} [NeZero q] (b : ZMod q)
     (hb : IsUnit b) :
     ∃ L : ℝ, Filter.Tendsto
       (fun U : ℝ => ∫ u : ℝ in (0 : ℝ)..U, wpaPsiError b u)
       Filter.atTop (nhds L) := by
   have hmeas : Measurable (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ)) :=
-    Complex.measurable_ofReal.comp (wpa_measurable_psiError b)
+    Complex.measurable_ofReal.comp (zz0x b)
   have hfmeas : AEStronglyMeasurable
       (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ))
       (MeasureTheory.volume.restrict (Set.Ioi 0)) :=
@@ -5539,12 +5292,12 @@ private lemma wpa_tendsto_integral_psiError {q : ℕ} [NeZero q] (b : ZMod q)
         ≤ (q.totient : ℝ) * (Real.log 4 + 4) + 1 := by
     intro t _
     rw [Complex.norm_real, Real.norm_eq_abs]
-    exact wpa_abs_psiError_le b t
+    exact zz1h b t
   have hmain := newman_tauberian (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ))
     ((q.totient : ℝ) * (Real.log 4 + 4) + 1) hfmeas hB hbound
     (wpaPsiErrorCont b)
-    (wpa_analyticOnNhd_psiErrorCont b)
-    (fun s hs => wpa_hasLaplace_psiError b hb s hs)
+    (zz14 b)
+    (fun s hs => zz20 b hb s hs)
   refine ⟨(wpaPsiErrorCont b 0).re, ?_⟩
   have hcast : ∀ U : ℝ,
       ((∫ u : ℝ in (0 : ℝ)..U, ((wpaPsiError b u : ℝ) : ℂ)).re)
@@ -5561,7 +5314,7 @@ private lemma wpa_tendsto_integral_psiError {q : ℕ} [NeZero q] (b : ZMod q)
   exact h2
 
 /-- Substitution `t = e^u` turns the Chebyshev-style integral into `∫ H`. -/
-private lemma wpa_integral_psi_sub_div_sq_eq {q : ℕ} (b : ZMod q) (x : ℝ)
+private lemma zz13 {q : ℕ} (b : ZMod q) (x : ℝ)
     (hx : 1 ≤ x) :
     ∫ t : ℝ in Set.Ioc 1 x,
         ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2
@@ -5609,13 +5362,13 @@ private lemma wpa_integral_psi_sub_div_sq_eq {q : ℕ} (b : ZMod q) (x : ℝ)
   exact step1.trans (step2.trans step3)
 
 /-- Convergence of the Chebyshev-style integral. -/
-private lemma wpa_tendsto_integral_psi_sub_div_sq {q : ℕ} [NeZero q]
+private lemma zz07 {q : ℕ} [NeZero q]
     (b : ZMod q) (hb : IsUnit b) :
     ∃ L : ℝ, Filter.Tendsto
       (fun x => ∫ t : ℝ in Set.Ioc 1 x,
         ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2)
       Filter.atTop (𝓝 L) := by
-  obtain ⟨L, hL⟩ := wpa_tendsto_integral_psiError b hb
+  obtain ⟨L, hL⟩ := zz17 b hb
   refine ⟨L, ?_⟩
   have hcomp : Filter.Tendsto
       (fun x : ℝ => ∫ u : ℝ in (0 : ℝ)..Real.log x, wpaPsiError b u)
@@ -5623,11 +5376,11 @@ private lemma wpa_tendsto_integral_psi_sub_div_sq {q : ℕ} [NeZero q]
     hL.comp Real.tendsto_log_atTop
   have h1 : ∀ᶠ x : ℝ in Filter.atTop, 1 ≤ x := Filter.eventually_ge_atTop 1
   have hev := h1.mono
-    (fun x hx => (wpa_integral_psi_sub_div_sq_eq b x hx).symm)
+    (fun x hx => (zz13 b x hx).symm)
   exact Filter.Tendsto.congr' hev hcomp
 
 /-- The real-variable prime number theorem in a residue class for `ψ`. -/
-lemma tendsto_psiResidueClass_div_self {q : ℕ} [NeZero q]
+lemma zz09 {q : ℕ} [NeZero q]
     (b : ZMod q) (hb : IsUnit b) :
     Filter.Tendsto (fun x : ℝ => psiResidueClass b x / x) Filter.atTop
       (nhds ((q.totient : ℝ)⁻¹)) := by
@@ -5635,15 +5388,15 @@ lemma tendsto_psiResidueClass_div_self {q : ℕ} [NeZero q]
     Nat.cast_pos.mpr
       (Nat.totient_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne q)))
   have hphi_ne : (q.totient : ℝ) ≠ 0 := ne_of_gt hphi_pos
-  obtain ⟨L, hL⟩ := wpa_tendsto_integral_psi_sub_div_sq b hb
+  obtain ⟨L, hL⟩ := zz07 b hb
   have hmono : MonotoneOn (fun x : ℝ => (q.totient : ℝ) * psiResidueClass b x)
       (Set.Ici 1) := by
     intro x _ y _ hxy
     exact mul_le_mul_of_nonneg_left
-      (wpa_psiResidueClass_mono b hxy) (le_of_lt hphi_pos)
+      (zz0b b hxy) (le_of_lt hphi_pos)
   have hisEq : (fun x : ℝ => (q.totient : ℝ) * psiResidueClass b x)
       ~[Filter.atTop] (fun x : ℝ => x) :=
-    Asymptotics.isEquivalent_id_of_monotoneOn_of_tendsto_integral_sub_div_sq _
+    Asymptotics.zz04 _
       hmono ⟨L, hL⟩
   have hlim1 : Filter.Tendsto
       (fun x : ℝ => ((q.totient : ℝ) * psiResidueClass b x) / x)
@@ -5664,7 +5417,7 @@ lemma tendsto_psiResidueClass_div_self {q : ℕ} [NeZero q]
 /-- Mertens' theorem in arithmetic progressions: the reciprocal sum of the
 von Mangoldt function over a reduced residue class equals `(log x) / φ(q)` up to
 a bounded error. -/
-lemma exists_abs_sum_residueClass_div_sub_log_le {q : ℕ} [NeZero q]
+lemma zz0d {q : ℕ} [NeZero q]
     (b : ZMod q) (hb : IsUnit b) :
     ∃ C : ℝ, ∀ x : ℝ, 1 ≤ x →
       |(∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
@@ -5739,7 +5492,7 @@ lemma exists_abs_sum_residueClass_div_sub_log_le {q : ℕ} [NeZero q]
     refine MeasureTheory.IntegrableOn.of_bound hfin ?_
       ((q.totient : ℝ) * (Real.log 4 + 4) + 1) ?_
     · have hψ : Measurable (fun t : ℝ => psiResidueClass b t) :=
-        (wpa_psiResidueClass_mono b).measurable
+        (zz0b b).measurable
       exact (((measurable_const.mul hψ).sub measurable_id).div
         (measurable_id.pow_const 2)).aestronglyMeasurable
     · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
@@ -5747,9 +5500,9 @@ lemma exists_abs_sum_residueClass_div_sub_log_le {q : ℕ} [NeZero q]
       have ht1 : (1 : ℝ) ≤ t := le_of_lt ht.1
       have ht0 : t ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one ht1)
       have htnn : (0 : ℝ) ≤ t := le_trans zero_le_one ht1
-      have hψnn : 0 ≤ psiResidueClass b t := wpa_psiResidueClass_nonneg b t
+      have hψnn : 0 ≤ psiResidueClass b t := zz0m b t
       have hψle : psiResidueClass b t ≤ (Real.log 4 + 4) * t :=
-        wpa_psiResidueClass_le_mul_self b htnn
+        zz05 b htnn
       have hKnn : (0 : ℝ) ≤ Real.log 4 + 4 := by
         have hlog := Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num)
         linarith
@@ -5844,8 +5597,8 @@ lemma exists_abs_sum_residueClass_div_sub_log_le {q : ℕ} [NeZero q]
               ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2)
           + ((q.totient : ℝ))⁻¹ * Real.log x := by
           rw [hval, hlog x hx]
-  obtain ⟨L, hL⟩ := wpa_tendsto_integral_psi_sub_div_sq b hb
-  have hPNT := tendsto_psiResidueClass_div_self b hb
+  obtain ⟨L, hL⟩ := zz07 b hb
+  have hPNT := zz09 b hb
   have hI : Filter.Tendsto
       (fun x => ((q.totient : ℝ))⁻¹ * ∫ t in Set.Ioc 1 x,
         ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2)
@@ -5929,60 +5682,6 @@ end Chebyshev
 
 section
 namespace Chebyshev
-
-/--
-For a reduced residue class `a` modulo `q`, the average of the von Mangoldt function over
-`n ≡ a (mod q)` tends to `1 / φ(q)`. Source: the proved theorem
-`PrimeNumberTheoremAnd.WeakPNT_AP` in
-[PrimeNumberTheoremAnd](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd), revision
-`be5e07e04cde20c5ceabf63759bd097a9c88173f`, and its use in
-[arXiv:2608.24035](https://arxiv.org/abs/2608.24035). Lean preserves the source's natural
-representative and half-open `Finset.range` normalization, while omitting the redundant assumption
-`1 ≤ q`, which follows from `a < q`.
-
-Proves `Wanted` entry `weakPNT_arithmeticProgression`.
--/
-theorem weakPNT_arithmeticProgression {q a : ℕ}
-    (ha : Nat.Coprime a q) (ha_lt : a < q) :
-    Filter.Tendsto
-      (fun N : ℕ =>
-        (∑ n ∈ Finset.range N,
-            if n % q = a then ArithmeticFunction.vonMangoldt n else 0) / (N : ℝ))
-      Filter.atTop (nhds (1 / (Nat.totient q : ℝ))) := by
-  have hqpos : 0 < q := lt_of_le_of_lt (Nat.zero_le a) ha_lt
-  have : NeZero q := ⟨by omega⟩
-  have hphi_pos : (0 : ℝ) < (Nat.totient q : ℝ) :=
-    Nat.cast_pos.mpr (Nat.totient_pos.mpr hqpos)
-  have hb : IsUnit (a : ZMod q) := (ZMod.isUnit_iff_coprime a q).mpr ha
-  have hpsi_div := tendsto_psiResidueClass_div_self (q := q) (a : ZMod q) hb
-  have hseq : Filter.Tendsto
-      (fun M : ℕ => psiResidueClass (a : ZMod q) (M : ℝ) / (M : ℝ))
-      Filter.atTop (nhds (((Nat.totient q : ℝ))⁻¹)) :=
-    hpsi_div.comp tendsto_natCast_atTop_atTop
-  have hfrac : Filter.Tendsto (fun M : ℕ => ((M : ℝ) / ((M : ℝ) + 1)))
-      Filter.atTop (nhds 1) :=
-    tendsto_natCast_div_add_atTop (1 : ℝ)
-  have hmul := hseq.mul hfrac
-  have hlim : Filter.Tendsto
-      (fun M : ℕ => (psiResidueClass (a : ZMod q) (M : ℝ) / (M : ℝ)) *
-        ((M : ℝ) / ((M : ℝ) + 1)))
-      Filter.atTop (nhds (1 / (Nat.totient q : ℝ))) := by
-    rw [one_div]
-    simpa using hmul
-  rw [← Filter.tendsto_add_atTop_iff_nat 1]
-  refine Filter.Tendsto.congr' ?_ hlim
-  filter_upwards [Filter.eventually_ge_atTop 1] with M hM
-  show (psiResidueClass (a : ZMod q) ↑M / ↑M) * (↑M / (↑M + 1))
-    = (∑ n ∈ Finset.range (M + 1),
-      if n % q = a then ArithmeticFunction.vonMangoldt n else 0) / (↑(M + 1))
-  rw [wpa_sum_range_ite_mod_eq ha_lt M]
-  have hM0 : ((M : ℝ)) ≠ 0 := by
-    exact_mod_cast (by omega : M ≠ 0)
-  have hM1 : ((M : ℝ) + 1) ≠ 0 := by
-    have : (0 : ℝ) < (M : ℝ) + 1 := by positivity
-    exact ne_of_gt this
-  push_cast
-  field_simp
 
 end Chebyshev
 end
@@ -6204,7 +5903,7 @@ private lemma lr_logA_eq (x : ℝ) :
         intro m _
         rw [lrMert]
 
-private lemma lrCount_nonneg (x : ℝ) : 0 ≤ lrCount x :=
+private lemma zz16 (x : ℝ) : 0 ≤ lrCount x :=
   Finset.sum_nonneg fun n _ => lrH_nonneg n
 
 private lemma lrA_nonneg (x : ℝ) : 0 ≤ lrA x := by
@@ -6276,7 +5975,7 @@ private lemma lrH_prime_eq {p : ℕ} (hp : p.Prime) :
     exact ⟨hp.ne_zero, fun q hq => by rw [(hmem q).mp hq]; exact h⟩
 
 /-- The residue-class von Mangoldt function as an `if`. -/
-private lemma lr_residueClass_eq (d : ℕ) :
+private lemma zz1r (d : ℕ) :
     ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d
       = if (d : ZMod 4) = 1 then ArithmeticFunction.vonMangoldt d else 0 := by
   change Set.indicator {n : ℕ | (n : ZMod 4) = (1 : ZMod 4)} _ _ = _
@@ -6287,7 +5986,7 @@ private lemma lr_residueClass_eq (d : ℕ) :
     exact Set.indicator_of_notMem hm _
 
 /-- Pointwise comparison of `Λ · lrH ·` with the residue class of `1 mod 4`. -/
-private lemma lr_resid_diff_le (d : ℕ) :
+private lemma zz25 (d : ℕ) :
     |ArithmeticFunction.vonMangoldt d * lrH d -
       ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d|
       ≤ (if d = 2 then Real.log 2 else 0) +
@@ -6299,7 +5998,7 @@ private lemma lr_resid_diff_le (d : ℕ) :
     have hH : lrH 2 = 1 := by
       rw [lrH_prime_eq Nat.prime_two, if_neg (by decide)]
     have hr : ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) 2 = 0 := by
-      rw [lr_residueClass_eq, if_neg (by decide)]
+      rw [zz1r, if_neg (by decide)]
     rw [hΛ, hH, hr, if_pos rfl, if_pos Nat.prime_two, mul_one, sub_zero,
       abs_of_nonneg (Real.log_nonneg (by norm_num))]
     exact le_add_of_nonneg_right le_rfl
@@ -6315,7 +6014,7 @@ private lemma lr_resid_diff_le (d : ℕ) :
           (ZMod.natCast_mod d 4).symm
         have hΛr : ArithmeticFunction.vonMangoldt d * lrH d
             = ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d := by
-          rw [lr_residueClass_eq, lrH_prime_eq hp]
+          rw [zz1r, lrH_prime_eq hp]
           rcases hmod with h1 | h3
           · have hc : (d : ZMod 4) = 1 := by
               rw [hcast, h1]
@@ -6359,7 +6058,7 @@ private lemma lr_log_le_four_rpow (t : ℝ) (ht : 1 ≤ t) :
   linarith
 
 /-- For `t ≥ 1`, `2 * √t * log t` is at most `8 * t ^ (3/4 : ℝ)`. -/
-private lemma lr_two_sqrt_mul_log_le (t : ℝ) (ht : 1 ≤ t) :
+private lemma zz0g (t : ℝ) (ht : 1 ≤ t) :
     2 * Real.sqrt t * Real.log t ≤ 8 * t ^ (3/4 : ℝ) := by
   have htpos : (0 : ℝ) < t := lt_of_lt_of_le zero_lt_one ht
   have hlog := lr_log_le_four_rpow t ht
@@ -6376,13 +6075,13 @@ private lemma lr_two_sqrt_mul_log_le (t : ℝ) (ht : 1 ≤ t) :
     _ = 8 * t ^ (3/4 : ℝ) := by rw [← e_add]; ring
 
 /-- Pointwise bound for the non-prime Abel integrand. -/
-private lemma lr_psi_sub_theta_div_le (t : ℝ) (ht : 1 ≤ t) :
+private lemma zz0y (t : ℝ) (ht : 1 ≤ t) :
     (Chebyshev.psi t - Chebyshev.theta t) / t ^ 2 ≤ 8 * t ^ (-5/4 : ℝ) := by
   have hnn : 0 ≤ Chebyshev.psi t - Chebyshev.theta t := by
     rw [Chebyshev.psi_sub_theta_eq_sum_not_prime]
     exact Finset.sum_nonneg fun n _ => ArithmeticFunction.vonMangoldt_nonneg
   have hle := Chebyshev.psi_sub_theta_le ht
-  have hnum := lr_two_sqrt_mul_log_le t ht
+  have hnum := zz0g t ht
   calc (Chebyshev.psi t - Chebyshev.theta t) / t ^ 2
       ≤ (8 * t ^ (3/4 : ℝ)) / t ^ 2 :=
         div_le_div_of_nonneg_right (le_trans hle hnum) (sq_nonneg t)
@@ -6476,7 +6175,7 @@ private lemma lr_sum_not_prime_le :
   rw [hLHS, hint2, sub_neg_eq_add] at hA
   have hB : y⁻¹ * (Chebyshev.psi y - Chebyshev.theta y) ≤ 8 := by
     have hle := Chebyshev.psi_sub_theta_le hy
-    have hnum := lr_two_sqrt_mul_log_le y hy
+    have hnum := zz0g y hy
     have hypos : (0 : ℝ) < y := lt_of_lt_of_le zero_lt_one hy
     have hle1 : y ^ (3/4 : ℝ) ≤ y := by
       calc y ^ (3/4 : ℝ) ≤ y ^ (1 : ℝ) :=
@@ -6506,7 +6205,7 @@ private lemma lr_sum_not_prime_le :
         apply div_nonneg _ (sq_nonneg t)
         rw [Chebyshev.psi_sub_theta_eq_sum_not_prime]
         exact Finset.sum_nonneg fun n _ => ArithmeticFunction.vonMangoldt_nonneg
-      have hle := lr_psi_sub_theta_div_le t ht1
+      have hle := zz0y t ht1
       have h54 : t ^ (-5/4 : ℝ) ≤ 1 := by
         calc t ^ (-5/4 : ℝ) ≤ t ^ (0 : ℝ) :=
               Real.rpow_le_rpow_of_exponent_le ht1 (by norm_num)
@@ -6527,7 +6226,7 @@ private lemma lr_sum_not_prime_le :
       (Chebyshev.psi t - Chebyshev.theta t) / t ^ 2)
       ≤ ∫ t in Set.Ioc (1 : ℝ) y, 8 * t ^ (-5/4 : ℝ) :=
     MeasureTheory.setIntegral_mono_on h_int h_major measurableSet_Ioc
-      (fun t ht => lr_psi_sub_theta_div_le t (le_of_lt (Set.mem_Ioc.mp ht).1))
+      (fun t ht => zz0y t (le_of_lt (Set.mem_Ioc.mp ht).1))
   have hIoi_val : (∫ t in Set.Ioi (1 : ℝ), 8 * t ^ (-5/4 : ℝ)) = 32 := by
     have e : (-5/4 : ℝ) + 1 = -1/4 := by norm_num
     have hval : (∫ t in Set.Ioi (1 : ℝ), t ^ (-5/4 : ℝ)) = 4 := by
@@ -6569,7 +6268,7 @@ private lemma lr_sum_not_prime_le :
 private lemma lr_mertens :
     ∃ C : ℝ, ∀ y : ℝ, 1 ≤ y → |lrMert y - 1 / 2 * Real.log y| ≤ C := by
   have hne : NeZero 4 := ⟨by norm_num⟩
-  obtain ⟨C₁, hC₁⟩ := Chebyshev.exists_abs_sum_residueClass_div_sub_log_le
+  obtain ⟨C₁, hC₁⟩ := Chebyshev.zz0d
     (q := 4) (1 : ZMod 4) isUnit_one
   obtain ⟨C₂, hC₂⟩ := lr_sum_not_prime_le
   have hφ : Nat.totient 4 = 2 := by decide
@@ -6583,7 +6282,7 @@ private lemma lr_mertens :
     intro d hd
     have hd1 : 1 ≤ d := (Finset.mem_Ioc.mp hd).1
     have hdpos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd1
-    have h := lr_resid_diff_le d
+    have h := zz25 d
     have hdiv : |(ArithmeticFunction.vonMangoldt d * lrH d -
           ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d) / (d : ℝ)|
         = |ArithmeticFunction.vonMangoldt d * lrH d -
@@ -6702,7 +6401,7 @@ private lemma lr_psi_diff_le (y : ℝ) :
         Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ d ∈ Finset.Ioc 0 ⌊y⌋₊, ((if d = 2 then Real.log 2 else 0) +
         (if d.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt d)) :=
-        Finset.sum_le_sum fun d _ => lr_resid_diff_le d
+        Finset.sum_le_sum fun d _ => zz25 d
     _ = (∑ d ∈ Finset.Ioc 0 ⌊y⌋₊, (if d = 2 then Real.log 2 else 0)) +
         (∑ d ∈ Finset.Ioc 0 ⌊y⌋₊,
           (if d.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt d)) :=
@@ -6722,7 +6421,7 @@ private lemma lr_psi_err_tendsto :
     have hypos : (0 : ℝ) < y := lt_of_lt_of_le zero_lt_one hy
     have h1 := lr_psi_diff_le y
     have h2 := Chebyshev.psi_sub_theta_le hy
-    have h3 := lr_two_sqrt_mul_log_le y hy
+    have h3 := zz0g y hy
     have e1 : y ^ (3/4 : ℝ) / y = y ^ (-1/4 : ℝ) := by
       have h3 : (3/4 : ℝ) - 1 = -1/4 := by norm_num
       rw [← h3, Real.rpow_sub hypos, Real.rpow_one]
@@ -6752,7 +6451,7 @@ private lemma lr_psi_err_tendsto :
 private lemma lr_psi_tendsto :
     Filter.Tendsto (fun y => lrPsi y / y) Filter.atTop (nhds (1 / 2 : ℝ)) := by
   have hne : NeZero 4 := ⟨by norm_num⟩
-  have hPNT := Chebyshev.tendsto_psiResidueClass_div_self (1 : ZMod 4) isUnit_one
+  have hPNT := Chebyshev.zz09 (1 : ZMod 4) isUnit_one
   have hφ : Nat.totient 4 = 2 := by decide
   have eφ : ((Nat.totient 4 : ℝ))⁻¹ = 1 / 2 := by
     rw [hφ]
@@ -6868,7 +6567,7 @@ private lemma lr_J_near :
     _ = 2 / 3 * C * lrA x := by ring
 
 /-- Increment bounds for `J`: splitting the sum at `⌊x⌋₊`. -/
-private lemma lr_J_increment {x y : ℝ} (hx : 1 ≤ x) (hxy : x ≤ y) :
+private lemma zz0r {x y : ℝ} (hx : 1 ≤ x) (hxy : x ≤ y) :
     lrA x * Real.log (y / x) ≤ lrJ y - lrJ x ∧
       lrJ y - lrJ x ≤ lrA y * Real.log (y / x) := by
   have hy : 1 ≤ y := le_trans hx hxy
@@ -6986,7 +6685,7 @@ private lemma lr_J_increment {x y : ℝ} (hx : 1 ≤ x) (hxy : x ≤ y) :
       _ = lrA y * Real.log (y / x) := by ring
 
 /-- For `|t| ≤ 1/2`, `|log (1 + t) - t| ≤ 2 t²`. -/
-private lemma lr_log_one_add_le (t : ℝ) (ht : |t| ≤ 1 / 2) :
+private lemma zz1y (t : ℝ) (ht : |t| ≤ 1 / 2) :
     |Real.log (1 + t) - t| ≤ 2 * t ^ 2 := by
   have h1 : |(-t)| < 1 := by
     rw [abs_neg]
@@ -7263,12 +6962,12 @@ private lemma lr_growth (u : ℕ → ℝ) (hpos : ∀ k : ℕ, 1 ≤ k → 0 < u
       ring
     have hA : |Real.log (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1)|
         ≤ 2 * (u (k + 1) / u k - 1) ^ 2 :=
-      lr_log_one_add_le _ (htbound k hk)
+      zz1y _ (htbound k hk)
     have hB : |u (k + 1) / u k - 1 - 3 / (2 * (k : ℝ))| ≤ K / (k : ℝ) ^ 2 :=
       hudev k hk
     have hC : |Real.log (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)|
         ≤ 2 * (1 / (k : ℝ)) ^ 2 :=
-      lr_log_one_add_le _ (hinvbound k hk)
+      zz1y _ (hinvbound k hk)
     have hC2 : (1 / (k : ℝ)) ^ 2 = 1 / (k : ℝ) ^ 2 := by
       rw [div_pow, one_pow]
     have htsqk := htsq k hk
@@ -7755,7 +7454,7 @@ private lemma lr_J_ratio :
     have h1e : (1 : ℝ) ≤ Real.exp 1 := by
       have h := Real.add_one_le_exp (1 : ℝ)
       linarith
-    obtain ⟨lo, _⟩ := lr_J_increment (le_rfl : (1 : ℝ) ≤ 1) h1e
+    obtain ⟨lo, _⟩ := zz0r (le_rfl : (1 : ℝ) ≤ 1) h1e
     have hlog : Real.log (Real.exp 1 / 1) = 1 := by
       rw [div_one, Real.log_exp]
     rw [hA1, hJ1zero, hlog] at lo
@@ -7768,7 +7467,7 @@ private lemma lr_J_ratio :
     have h1e : (1 : ℝ) ≤ Real.exp 1 := by
       have h := Real.add_one_le_exp (1 : ℝ)
       linarith
-    obtain ⟨lo, _⟩ := lr_J_increment h1e h1k
+    obtain ⟨lo, _⟩ := zz0r h1e h1k
     have hnn : 0 ≤ lrA (Real.exp 1)
         * Real.log (Real.exp (k : ℝ) / Real.exp 1) := by
       apply mul_nonneg (lrA_nonneg _)
@@ -7794,7 +7493,7 @@ private lemma lr_J_ratio :
   have hlogk1 : Real.log (Real.exp (((k + 1 : ℕ)) : ℝ)) = ((k + 1 : ℕ) : ℝ) :=
     Real.log_exp _
   rw [hlogk1] at hN6k1
-  obtain ⟨hN7lo, hN7hi⟩ := lr_J_increment (hE k) (hEmono k)
+  obtain ⟨hN7lo, hN7hi⟩ := zz0r (hE k) (hEmono k)
   rw [hlogR k, mul_one] at hN7lo hN7hi
   have hposSD : (0 : ℝ) < (k : ℝ) + D := add_pos_of_pos_of_nonneg hsk hD
   have hposT : (0 : ℝ) < ((k : ℝ) + 1) - D := by linarith [hsk2, hD]
@@ -7992,7 +7691,7 @@ private lemma lr_J_exp_pos : ∀ k : ℕ, 1 ≤ k → 0 < lrJ (Real.exp (k : ℝ
     have h := Real.add_one_le_exp (1 : ℝ)
     linarith
   have hJ1 : 1 ≤ lrJ (Real.exp 1) := by
-    obtain ⟨lo, _⟩ := lr_J_increment (le_rfl : (1 : ℝ) ≤ 1) h1e
+    obtain ⟨lo, _⟩ := zz0r (le_rfl : (1 : ℝ) ≤ 1) h1e
     have hlog : Real.log (Real.exp 1 / 1) = 1 := by
       rw [div_one, Real.log_exp]
     rw [hA1, hJ1zero, hlog] at lo
@@ -8005,7 +7704,7 @@ private lemma lr_J_exp_pos : ∀ k : ℕ, 1 ≤ k → 0 < lrJ (Real.exp (k : ℝ
     have h := Real.add_one_le_exp (k : ℝ)
     have hnn : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
     linarith
-  obtain ⟨lo, _⟩ := lr_J_increment h1e h1k
+  obtain ⟨lo, _⟩ := zz0r h1e h1k
   have hnn : 0 ≤ lrA (Real.exp 1)
       * Real.log (Real.exp (k : ℝ) / Real.exp 1) := by
     apply mul_nonneg (lrA_nonneg _)
@@ -8015,7 +7714,7 @@ private lemma lr_J_exp_pos : ∀ k : ℕ, 1 ≤ k → 0 < lrJ (Real.exp (k : ℝ
   linarith [lo, hnn, hJ1]
 
 /-- `k / (k + c) → 1` along naturals. -/
-private lemma lr_nat_div_add_tendsto (c : ℝ) :
+private lemma zz0h (c : ℝ) :
     Filter.Tendsto (fun k : ℕ => (k : ℝ) / ((k : ℝ) + c))
       Filter.atTop (nhds 1) := by
   have h0 : Filter.Tendsto (fun k : ℕ => c / (k : ℝ))
@@ -8110,7 +7809,7 @@ private lemma lr_A_seq_tendsto :
       (fun k : ℕ => (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
         * ((k : ℝ) / ((k : ℝ) + C))))
       Filter.atTop (nhds ((3 / 2) * L)) := by
-    have hmul := hL.mul (lr_nat_div_add_tendsto C)
+    have hmul := hL.mul (zz0h C)
     have hmul2 : Filter.Tendsto
         (fun k : ℕ => (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
           * ((k : ℝ) / ((k : ℝ) + C))))
@@ -8121,7 +7820,7 @@ private lemma lr_A_seq_tendsto :
       (fun k : ℕ => (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
         * ((k : ℝ) / ((k : ℝ) - C))))
       Filter.atTop (nhds ((3 / 2) * L)) := by
-    have hmul := hL.mul (lr_nat_div_add_tendsto (-C))
+    have hmul := hL.mul (zz0h (-C))
     have hmul2 : Filter.Tendsto
         (fun k : ℕ => (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
           * ((k : ℝ) / ((k : ℝ) + (-C)))))
@@ -8207,7 +7906,7 @@ private lemma lr_A_seq_low (α : ℝ)
       Filter.atTop (nhds 1) := by
     have hbase : Filter.Tendsto (fun k : ℕ => (k : ℝ) / (((k + 1 : ℕ)) : ℝ))
         Filter.atTop (nhds 1) := by
-      have h := lr_nat_div_add_tendsto (1 : ℝ)
+      have h := zz0h (1 : ℝ)
       refine h.congr' ?_
       filter_upwards with k
       have hcast : (((k + 1 : ℕ)) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
@@ -8285,7 +7984,7 @@ private lemma lr_A_seq_high (α : ℝ)
   simpa [mul_one] using h2
 
 /-- `A(x) / √(log x)` converges to a positive limit. -/
-private lemma lr_A_tendsto :
+private lemma zz2o :
     ∃ α : ℝ, 0 < α ∧
       Filter.Tendsto (fun x => lrA x / Real.sqrt (Real.log x))
         Filter.atTop (nhds α) := by
@@ -8412,7 +8111,7 @@ private lemma lr_L_tendsto :
       (fun x => (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n : ℝ))
         / (x * lrA x))
       Filter.atTop (nhds (1 / 2 : ℝ)) := by
-  obtain ⟨α, hαpos, hA⟩ := lr_A_tendsto
+  obtain ⟨α, hαpos, hA⟩ := zz2o
   have hAinf := lr_A_atTop α hαpos hA
   have hKpos : (0:ℝ) < Real.log 4 + 4 := by
     have h := Real.log_pos (by norm_num : (1:ℝ) < 4)
@@ -8681,7 +8380,7 @@ private lemma lr_count_tendsto (α : ℝ)
       Filter.atTop (nhds α)) :
     Filter.Tendsto (fun x => lrCount x * Real.sqrt (Real.log x) / x)
       Filter.atTop (nhds (α / 2)) := by
-  obtain ⟨α', hα'pos, hA'⟩ := lr_A_tendsto
+  obtain ⟨α', hα'pos, hA'⟩ := zz2o
   have hAinf := lr_A_atTop α' hα'pos hA'
   -- The `J₂` sum and its bounds.
   have hJ2eq : ∀ x : ℝ, 1 ≤ x →
@@ -8815,12 +8514,12 @@ private lemma lr_count_tendsto (α : ℝ)
   exact hprod'.congr' heq2
 
 /-- `lrCount` vanishes below `1`. -/
-private lemma lrCount_eq_zero_of_lt_one {y : ℝ} (hy : y < 1) : lrCount y = 0 := by
+private lemma zz1u {y : ℝ} (hy : y < 1) : lrCount y = 0 := by
   have hfl : ⌊y⌋₊ = 0 := Nat.floor_eq_zero.mpr hy
   simp [lrCount, hfl]
 
 /-- The square-root log ratio `√(log x) / √(log (x / c))` tends to `1`. -/
-private lemma lr_sqrt_ratio_tendsto (c : ℝ) (hc : 1 ≤ c) :
+private lemma zz2l (c : ℝ) (hc : 1 ≤ c) :
     Filter.Tendsto
       (fun x : ℝ => Real.sqrt (Real.log x) / Real.sqrt (Real.log (x / c)))
       Filter.atTop (nhds 1) := by
@@ -8893,7 +8592,7 @@ private lemma lr_f_tendsto (k : ℕ) (hk : 1 ≤ k) (α : ℝ)
       (fun x : ℝ => lrCount (x / c) * Real.sqrt (Real.log (x / c)) / (x / c))
       Filter.atTop (nhds (α / 2)) :=
     hH.comp (Filter.Tendsto.atTop_div_const hcc tendsto_id)
-  have h2 := lr_sqrt_ratio_tendsto c hc1
+  have h2 := zz2l c hc1
   have hmul : Filter.Tendsto
       (fun x : ℝ => (lrCount (x / c) * Real.sqrt (Real.log (x / c)) / (x / c)) *
         (Real.sqrt (Real.log x) / Real.sqrt (Real.log (x / c))))
@@ -8926,7 +8625,7 @@ private lemma lr_f_tendsto (k : ℕ) (hk : 1 ≤ k) (α : ℝ)
   field_simp
 
 /-- Uniform bound for `lrCount y · √(log y) / y` over `y ≥ 2`. -/
-private lemma lr_count_uniform_bound (α : ℝ) (hα : 0 < α)
+private lemma zz2b (α : ℝ) (hα : 0 < α)
     (hH : Filter.Tendsto
       (fun x => lrCount x * Real.sqrt (Real.log x) / x)
       Filter.atTop (nhds (α / 2))) :
@@ -9038,7 +8737,7 @@ private lemma lr_B_dominated (D : ℝ)
     have h2 := hDb 2 le_rfl
     have hnn : (0 : ℝ) ≤ lrCount 2 * Real.sqrt (Real.log 2) / 2 := by
       apply div_nonneg _ (by norm_num)
-      exact mul_nonneg (lrCount_nonneg _) (Real.sqrt_nonneg _)
+      exact mul_nonneg (zz16 _) (Real.sqrt_nonneg _)
     linarith
   filter_upwards [Filter.eventually_ge_atTop 16] with x hx
   intro k
@@ -9057,7 +8756,7 @@ private lemma lr_B_dominated (D : ℝ)
         ≤ lrG k * lrCount (x / (k : ℝ) ^ 2) * Real.sqrt (Real.log x) / x := by
       apply div_nonneg _ hxpos.le
       apply mul_nonneg _ (Real.sqrt_nonneg _)
-      exact mul_nonneg (lrG_nonneg k) (lrCount_nonneg _)
+      exact mul_nonneg (lrG_nonneg k) (zz16 _)
     rw [Real.norm_eq_abs, abs_of_nonneg hnn]
     have hlogk_nn : (0 : ℝ) ≤ Real.log k := Real.log_nonneg hkR
     have hb_extra : (0 : ℝ) ≤ 2 * Real.sqrt (Real.log k) :=
@@ -9120,7 +8819,7 @@ private lemma lr_B_dominated (D : ℝ)
             / Real.sqrt (Real.log (x / (k : ℝ) ^ 2)) := by
         calc lrG k * lrCount (x / (k : ℝ) ^ 2)
             ≤ 1 * lrCount (x / (k : ℝ) ^ 2) :=
-              mul_le_mul_of_nonneg_right (lrG_le_one k) (lrCount_nonneg _)
+              mul_le_mul_of_nonneg_right (lrG_le_one k) (zz16 _)
           _ = lrCount (x / (k : ℝ) ^ 2) := one_mul _
           _ ≤ _ := hHle
       have hspos : (0 : ℝ) < Real.sqrt (Real.log (x / (k : ℝ) ^ 2)) :=
@@ -9177,7 +8876,7 @@ private lemma lr_B_dominated (D : ℝ)
                 ≤ 1 * (x / (k : ℝ) ^ 2) := by
               calc lrG k * lrCount (x / (k : ℝ) ^ 2)
                   ≤ 1 * lrCount (x / (k : ℝ) ^ 2) :=
-                    mul_le_mul_of_nonneg_right (lrG_le_one k) (lrCount_nonneg _)
+                    mul_le_mul_of_nonneg_right (lrG_le_one k) (zz16 _)
                 _ ≤ 1 * (x / (k : ℝ) ^ 2) :=
                     mul_le_mul_of_nonneg_left hHle (by norm_num)
             exact mul_le_mul g1 hsq_le (Real.sqrt_nonneg _)
@@ -9218,7 +8917,7 @@ private lemma lr_B_tsum (x : ℝ) :
       have hlt : x / (k : ℝ) ^ 2 < 1 := by
         rw [div_lt_one hc0]
         exact lt_of_lt_of_le hkx hkk2
-      have h0 : lrCount (x / (k : ℝ) ^ 2) = 0 := lrCount_eq_zero_of_lt_one hlt
+      have h0 : lrCount (x / (k : ℝ) ^ 2) = 0 := zz1u hlt
       simp [h0]
   have e : (∑' k : ℕ, lrG k * lrCount (x / (k : ℝ) ^ 2)
       * Real.sqrt (Real.log x) / x)
@@ -9254,7 +8953,7 @@ private lemma lr_B_tendsto (α : ℝ) (hα : 0 < α)
     ∃ c₀ : ℝ, 0 < c₀ ∧
       Filter.Tendsto (fun x => lrB x * Real.sqrt (Real.log x) / x)
         Filter.atTop (nhds c₀) := by
-  obtain ⟨D, hDpos, hDb⟩ := lr_count_uniform_bound α hα hH
+  obtain ⟨D, hDpos, hDb⟩ := zz2b α hα hH
   have hBsum := lr_bnd_summable D
   have hpt : ∀ k : ℕ, Filter.Tendsto
       (fun x => lrG k * lrCount (x / (k : ℝ) ^ 2) * Real.sqrt (Real.log x) / x)
@@ -9290,7 +8989,7 @@ private lemma lr_B_tendsto (α : ℝ) (hα : 0 < α)
   exact hlimB
 
 /-- `√(log x) / x` tends to `0`. -/
-private lemma lr_sqrt_log_div_tendsto :
+private lemma zz24 :
     Filter.Tendsto (fun x : ℝ => Real.sqrt (Real.log x) / x)
       Filter.atTop (nhds 0) := by
   have hbound : ∀ᶠ x : ℝ in Filter.atTop,
@@ -9341,14 +9040,14 @@ section
     grounded candidate: jis_grounded_b8d7333e5ca6cb47b348367c;
     corrected mentions/papers/proof-uses: 2/1/1.
 
-Proves `Wanted` entry `landau_ramanujan_asymptotic`. -/
-theorem landau_ramanujan_asymptotic :
+Proves `Wanted` entry `zz0k`. -/
+theorem zz0k :
     ∃ c₀ : ℝ, 0 < c₀ ∧
       Asymptotics.IsEquivalent (Filter.atTop : Filter ℝ)
         (fun x : ℝ =>
           ((Set.ncard {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2} : ℕ) : ℝ))
         (fun x : ℝ => c₀ * x / Real.sqrt (Real.log x)) := by
-  obtain ⟨α, hαpos, hA⟩ := lr_A_tendsto
+  obtain ⟨α, hαpos, hA⟩ := zz2o
   have hH := lr_count_tendsto α hA
   obtain ⟨c₀, hc₀pos, hB⟩ := lr_B_tendsto α hαpos hH
   have hcount : ∀ᶠ x : ℝ in Filter.atTop,
@@ -9381,7 +9080,7 @@ theorem landau_ramanujan_asymptotic :
         (fun x : ℝ => lrB x * Real.sqrt (Real.log x) / x
           + Real.sqrt (Real.log x) / x)
         Filter.atTop (nhds (c₀ + 0)) :=
-      hB.add lr_sqrt_log_div_tendsto
+      hB.add zz24
     rw [add_zero] at hB'
     have hdiv : Filter.Tendsto
         (fun x : ℝ => (lrB x * Real.sqrt (Real.log x) / x
@@ -9434,7 +9133,7 @@ theorem landau_normalize {K : ℝ} (hK : 0 < K)
 theorem represented_landau :
     ∃ K : ℝ, 0 < K ∧
       Tendsto (fun x : ℝ => ((represented x).card : ℝ) / (x / √(log x))) atTop (𝓝 K) := by
-  obtain ⟨K, hK, asymptotic⟩ := MetaMathlibExt.landau_ramanujan_asymptotic
+  obtain ⟨K, hK, asymptotic⟩ := MetaMathlibExt.zz0k
   exact ⟨K, hK, landau_normalize hK asymptotic⟩
 
 end SquareGrid
@@ -9444,7 +9143,7 @@ end
 section
 theorem OMA.solution : type_of% @OMA.S_oeis_a047800.main := by
   obtain ⟨K, hK, landau⟩ := SquareGrid.represented_landau
-  exact SquareGrid.target_of_prime_divergence hK landau SquareGrid.splitFactor
-    fun h hh => SquareGrid.angularPrimeSum_tendsto_of_unbounded _ _
-      (SquareGrid.rational_angular_defect_unbounded GaussianEuler.unbounded_defect h hh)
+  exact SquareGrid.zz1m hK landau SquareGrid.splitFactor
+    fun h hh => SquareGrid.zz0o _ _
+      (SquareGrid.zz0w GaussianEuler.unbounded_defect h hh)
 end

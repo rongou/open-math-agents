@@ -1618,81 +1618,12 @@ lemma delta_n3_formula {P : Matrix (Fin 2) (Fin 3) ℝ} (hP : IsOrthoProj 3 P) (
       (-3 * s0 * (w1 + w2)) * (-3 * (s0 * w1 + s0 * w2 - s1 * w2 - s2 * w1)) +
       (-3 * s1 * (w0 + w2)) * (3 * (s0 * w2 - s1 * w0 - s1 * w2 + s2 * w0)) +
       (-3 * s2 * (w0 + w1)) * (3 * (s0 * w1 + s1 * w0 - s2 * w0 - s2 * w1)) := by
-  have hdet_fn : ∀ θ' : Fin 3 → ℝ,
-      detRed P θ' γ =
-        3 * (γ 1 * Real.cos (θ' 2 - θ' 1) * (γ 2 * Real.cos (θ' 0 - θ' 2)) +
-             γ 0 * Real.cos (θ' 1 - θ' 0) * (γ 2 * Real.cos (θ' 0 - θ' 2)) +
-             γ 0 * Real.cos (θ' 1 - θ' 0) * (γ 1 * Real.cos (θ' 2 - θ' 1))) := by
-    intro θ'; rw [detRed_n3 hP θ' γ]; rfl
   let w0 := γ 0 * Real.cos (eta θ 0)
   let w1 := γ 1 * Real.cos (eta θ 1)
   let w2 := γ 2 * Real.cos (eta θ 2)
   let s0 := γ 0 * Real.sin (eta θ 0)
   let s1 := γ 1 * Real.sin (eta θ 1)
   let s2 := γ 2 * Real.sin (eta θ 2)
-  have hη0 : eta θ 0 = θ 1 - θ 0 := rfl
-  have hη1 : eta θ 1 = θ 2 - θ 1 := rfl
-  have hη2 : eta θ 2 = θ 0 - θ 2 := rfl
-  have hn0 : nVec P θ γ 0 = -3 * s2 * (w0 + w1) - (-3 * s0 * (w1 + w2)) := by
-    unfold nVec
-    have hfn : (fun t => detRed P (Function.update θ 0 t) γ) =
-        fun t => 3 * (w1 * (γ 2 * Real.cos (t - θ 2)) +
-          (γ 0 * Real.cos (θ 1 - t)) * (γ 2 * Real.cos (t - θ 2)) +
-          (γ 0 * Real.cos (θ 1 - t)) * w1) := by
-      ext t; rw [hdet_fn]; simp [w1, hη1]
-    rw [hfn]
-    have hd1 : HasDerivAt (fun t : ℝ => γ 0 * Real.cos (θ 1 - t)) s0 (θ 0) := by
-      simpa [s0, hη0] using (((hasDerivAt_id (θ 0)).const_sub (θ 1)).cos).const_mul (γ 0)
-    have hd2 : HasDerivAt (fun t : ℝ => γ 2 * Real.cos (t - θ 2)) (-s2) (θ 0) := by
-      simpa [s2, hη2] using (((hasDerivAt_id (θ 0)).sub_const (θ 2)).cos).const_mul (γ 2)
-    have hmul : HasDerivAt
-        (fun t : ℝ => 3 * (w1 * (γ 2 * Real.cos (t - θ 2)) +
-          (γ 0 * Real.cos (θ 1 - t)) * (γ 2 * Real.cos (t - θ 2)) +
-          (γ 0 * Real.cos (θ 1 - t)) * w1))
-        (3 * (w1 * (-s2) + (s0 * (γ 2 * Real.cos (θ 0 - θ 2)) +
-          (γ 0 * Real.cos (θ 1 - θ 0)) * (-s2)) + s0 * w1)) (θ 0) :=
-      (((hd2.const_mul w1).add (hd1.mul hd2)).add (hd1.mul_const w1)).const_mul (3 : ℝ)
-    rw [hmul.deriv]; simp only [w0, w1, w2, s0, s2, hη0, hη1, hη2]; ring
-  have hn1 : nVec P θ γ 1 = -3 * s0 * (w1 + w2) - (-3 * s1 * (w0 + w2)) := by
-    unfold nVec
-    have hfn : (fun t => detRed P (Function.update θ 1 t) γ) =
-        fun t => 3 * ((γ 1 * Real.cos (θ 2 - t)) * w2 +
-          (γ 0 * Real.cos (t - θ 0)) * w2 +
-          (γ 0 * Real.cos (t - θ 0)) * (γ 1 * Real.cos (θ 2 - t))) := by
-      ext t; rw [hdet_fn]; simp [w2, hη2]
-    rw [hfn]
-    have hd0 : HasDerivAt (fun t : ℝ => γ 0 * Real.cos (t - θ 0)) (-s0) (θ 1) := by
-      simpa [s0, hη0] using (((hasDerivAt_id (θ 1)).sub_const (θ 0)).cos).const_mul (γ 0)
-    have hd1 : HasDerivAt (fun t : ℝ => γ 1 * Real.cos (θ 2 - t)) s1 (θ 1) := by
-      simpa [s1, hη1] using (((hasDerivAt_id (θ 1)).const_sub (θ 2)).cos).const_mul (γ 1)
-    have hmul : HasDerivAt
-        (fun t : ℝ => 3 * ((γ 1 * Real.cos (θ 2 - t)) * w2 +
-          (γ 0 * Real.cos (t - θ 0)) * w2 +
-          (γ 0 * Real.cos (t - θ 0)) * (γ 1 * Real.cos (θ 2 - t))))
-        (3 * (s1 * w2 + (-s0) * w2 +
-          ((-s0) * (γ 1 * Real.cos (θ 2 - θ 1)) + (γ 0 * Real.cos (θ 1 - θ 0)) * s1))) (θ 1) :=
-      (((hd1.mul_const w2).add (hd0.mul_const w2)).add (hd0.mul hd1)).const_mul (3 : ℝ)
-    rw [hmul.deriv]; simp only [w0, w1, w2, s0, s1, hη0, hη1, hη2]; ring
-  have hn2 : nVec P θ γ 2 = -3 * s1 * (w0 + w2) - (-3 * s2 * (w0 + w1)) := by
-    unfold nVec
-    have hfn : (fun t => detRed P (Function.update θ 2 t) γ) =
-        fun t => 3 * ((γ 1 * Real.cos (t - θ 1)) * (γ 2 * Real.cos (θ 0 - t)) +
-          w0 * (γ 2 * Real.cos (θ 0 - t)) +
-          w0 * (γ 1 * Real.cos (t - θ 1))) := by
-      ext t; rw [hdet_fn]; simp [w0, hη0]
-    rw [hfn]
-    have hd1 : HasDerivAt (fun t : ℝ => γ 1 * Real.cos (t - θ 1)) (-s1) (θ 2) := by
-      simpa [s1, hη1] using (((hasDerivAt_id (θ 2)).sub_const (θ 1)).cos).const_mul (γ 1)
-    have hd2 : HasDerivAt (fun t : ℝ => γ 2 * Real.cos (θ 0 - t)) s2 (θ 2) := by
-      simpa [s2, hη2] using (((hasDerivAt_id (θ 2)).const_sub (θ 0)).cos).const_mul (γ 2)
-    have hmul : HasDerivAt
-        (fun t : ℝ => 3 * ((γ 1 * Real.cos (t - θ 1)) * (γ 2 * Real.cos (θ 0 - t)) +
-          w0 * (γ 2 * Real.cos (θ 0 - t)) +
-          w0 * (γ 1 * Real.cos (t - θ 1))))
-        (3 * (((-s1) * (γ 2 * Real.cos (θ 0 - θ 2)) + (γ 1 * Real.cos (θ 2 - θ 1)) * s2) +
-          w0 * s2 + w0 * (-s1))) (θ 2) :=
-      (((hd1.mul hd2).add (hd2.const_mul w0)).add (hd1.const_mul w0)).const_mul (3 : ℝ)
-    rw [hmul.deriv]; simp only [w0, w1, w2, s1, s2, hη0, hη1, hη2]; ring
   have hM0g : (matM0 3).mulVec (gVec θ γ) = ![2 * s0 - s1 - s2, -s0 + 2 * s1 - s2] := by
     ext r; fin_cases r <;>
       simp [matM0, gVec, Matrix.mulVec, dotProduct, Fin.sum_univ_three, prevIdx, s0, s1, s2] <;> ring
@@ -1708,8 +1639,14 @@ lemma delta_n3_formula {P : Matrix (Fin 2) (Fin 3) ℝ} (hP : IsOrthoProj 3 P) (
   have hv2 : vVec P θ γ 2 = -(1 / 3 : ℝ) *
       (-(-2 * w0 - 2 * w1 + w2) * (2 * s0 - s1 - s2) + (4 * w0 + w1 + w2) * (-s0 + 2 * s1 - s2)) := by
     rw [hv]; simp [Matrix.adjugate_fin_two, matM0, Matrix.mulVec, dotProduct, Fin.sum_univ_two]; ring
-  unfold delta
-  rw [Fin.sum_univ_three, hn0, hn1, hn2, hv0, hv1, hv2]
+  have H := fun j k => (hasDerivAt_cos_eta_update (by norm_num) θ j k).const_mul (γ k)
+  have hd := fun j => (((((H j 1).mul (H j 2)).add ((H j 0).mul (H j 2))).add
+    ((H j 0).mul (H j 1))).const_mul 3).deriv
+  unfold delta nVec
+  simp only [detRed_n3 hP]
+  erw [Fin.sum_univ_three, hd 0, hd 1, hd 2]
+  rw [hv0, hv1, hv2]
+  simp [prevIdx]
   ring
 
 -- === 3. Fast exact algebraic formulas for n = 4 ===
@@ -1813,13 +1750,6 @@ lemma delta_n4_formula {P : Matrix (Fin 3) (Fin 4) ℝ} (hP : IsOrthoProj 4 P) (
         (4 * (s0 * w1 * w3 + s1 * w0 * w3 - s2 * w0 * w1 - s2 * w0 * w3 - s2 * w1 * w3 + s3 * w0 * w1)) +
       (-4 * s3 * (w0 * w1 + w0 * w2 + w1 * w2)) *
         (4 * (s0 * w1 * w2 + s1 * w0 * w2 + s2 * w0 * w1 - s3 * w0 * w1 - s3 * w0 * w2 - s3 * w1 * w2)) := by
-  have hdet_fn : ∀ θ' : Fin 4 → ℝ,
-      detRed P θ' γ =
-        4 * (γ 1 * Real.cos (θ' 2 - θ' 1) * (γ 2 * Real.cos (θ' 3 - θ' 2)) * (γ 3 * Real.cos (θ' 0 - θ' 3)) +
-             γ 0 * Real.cos (θ' 1 - θ' 0) * (γ 2 * Real.cos (θ' 3 - θ' 2)) * (γ 3 * Real.cos (θ' 0 - θ' 3)) +
-             γ 0 * Real.cos (θ' 1 - θ' 0) * (γ 1 * Real.cos (θ' 2 - θ' 1)) * (γ 3 * Real.cos (θ' 0 - θ' 3)) +
-             γ 0 * Real.cos (θ' 1 - θ' 0) * (γ 1 * Real.cos (θ' 2 - θ' 1)) * (γ 2 * Real.cos (θ' 3 - θ' 2))) := by
-    intro θ'; rw [detRed_n4 hP θ' γ]; rfl
   let w0 := γ 0 * Real.cos (eta θ 0)
   let w1 := γ 1 * Real.cos (eta θ 1)
   let w2 := γ 2 * Real.cos (eta θ 2)
@@ -1828,111 +1758,6 @@ lemma delta_n4_formula {P : Matrix (Fin 3) (Fin 4) ℝ} (hP : IsOrthoProj 4 P) (
   let s1 := γ 1 * Real.sin (eta θ 1)
   let s2 := γ 2 * Real.sin (eta θ 2)
   let s3 := γ 3 * Real.sin (eta θ 3)
-  have hη0 : eta θ 0 = θ 1 - θ 0 := rfl
-  have hη1 : eta θ 1 = θ 2 - θ 1 := rfl
-  have hη2 : eta θ 2 = θ 3 - θ 2 := rfl
-  have hη3 : eta θ 3 = θ 0 - θ 3 := rfl
-  have hn0 : nVec P θ γ 0 =
-      -4 * s3 * (w0 * w1 + w0 * w2 + w1 * w2) - (-4 * s0 * (w1 * w2 + w1 * w3 + w2 * w3)) := by
-    unfold nVec
-    have hfn : (fun t => detRed P (Function.update θ 0 t) γ) =
-        fun t => 4 * (w1 * w2 * (γ 3 * Real.cos (t - θ 3)) +
-          (γ 0 * Real.cos (θ 1 - t)) * w2 * (γ 3 * Real.cos (t - θ 3)) +
-          (γ 0 * Real.cos (θ 1 - t)) * w1 * (γ 3 * Real.cos (t - θ 3)) +
-          (γ 0 * Real.cos (θ 1 - t)) * w1 * w2) := by
-      ext t; rw [hdet_fn]; simp [w1, w2, hη1, hη2]
-    rw [hfn]
-    have hd0 : HasDerivAt (fun t : ℝ => γ 0 * Real.cos (θ 1 - t)) s0 (θ 0) := by
-      simpa [s0, hη0] using (((hasDerivAt_id (θ 0)).const_sub (θ 1)).cos).const_mul (γ 0)
-    have hd3 : HasDerivAt (fun t : ℝ => γ 3 * Real.cos (t - θ 3)) (-s3) (θ 0) := by
-      simpa [s3, hη3] using (((hasDerivAt_id (θ 0)).sub_const (θ 3)).cos).const_mul (γ 3)
-    have hmul : HasDerivAt
-        (fun t : ℝ => 4 * (w1 * w2 * (γ 3 * Real.cos (t - θ 3)) +
-          (γ 0 * Real.cos (θ 1 - t)) * w2 * (γ 3 * Real.cos (t - θ 3)) +
-          (γ 0 * Real.cos (θ 1 - t)) * w1 * (γ 3 * Real.cos (t - θ 3)) +
-          (γ 0 * Real.cos (θ 1 - t)) * w1 * w2))
-        (4 * (w1 * w2 * (-s3) +
-          (s0 * w2 * (γ 3 * Real.cos (θ 0 - θ 3)) + (γ 0 * Real.cos (θ 1 - θ 0)) * w2 * (-s3)) +
-          (s0 * w1 * (γ 3 * Real.cos (θ 0 - θ 3)) + (γ 0 * Real.cos (θ 1 - θ 0)) * w1 * (-s3)) +
-          s0 * w1 * w2)) (θ 0) :=
-      ((((hd3.const_mul (w1 * w2)).add ((hd0.mul_const w2).mul hd3)).add
-        ((hd0.mul_const w1).mul hd3)).add ((hd0.mul_const w1).mul_const w2)).const_mul (4 : ℝ)
-    rw [hmul.deriv]; simp only [w0, w1, w2, w3, s0, s3, hη0, hη1, hη2, hη3]; ring
-  have hn1 : nVec P θ γ 1 =
-      -4 * s0 * (w1 * w2 + w1 * w3 + w2 * w3) - (-4 * s1 * (w0 * w2 + w0 * w3 + w2 * w3)) := by
-    unfold nVec
-    have hfn : (fun t => detRed P (Function.update θ 1 t) γ) =
-        fun t => 4 * ((γ 1 * Real.cos (θ 2 - t)) * w2 * w3 +
-          (γ 0 * Real.cos (t - θ 0)) * w2 * w3 +
-          (γ 0 * Real.cos (t - θ 0)) * (γ 1 * Real.cos (θ 2 - t)) * w3 +
-          (γ 0 * Real.cos (t - θ 0)) * (γ 1 * Real.cos (θ 2 - t)) * w2) := by
-      ext t; rw [hdet_fn]; simp [w2, w3, hη2, hη3]
-    rw [hfn]
-    have hd0 : HasDerivAt (fun t : ℝ => γ 0 * Real.cos (t - θ 0)) (-s0) (θ 1) := by
-      simpa [s0, hη0] using (((hasDerivAt_id (θ 1)).sub_const (θ 0)).cos).const_mul (γ 0)
-    have hd1 : HasDerivAt (fun t : ℝ => γ 1 * Real.cos (θ 2 - t)) s1 (θ 1) := by
-      simpa [s1, hη1] using (((hasDerivAt_id (θ 1)).const_sub (θ 2)).cos).const_mul (γ 1)
-    have hmul : HasDerivAt
-        (fun t : ℝ => 4 * ((γ 1 * Real.cos (θ 2 - t)) * w2 * w3 +
-          (γ 0 * Real.cos (t - θ 0)) * w2 * w3 +
-          (γ 0 * Real.cos (t - θ 0)) * (γ 1 * Real.cos (θ 2 - t)) * w3 +
-          (γ 0 * Real.cos (t - θ 0)) * (γ 1 * Real.cos (θ 2 - t)) * w2))
-        (4 * (s1 * w2 * w3 + (-s0) * w2 * w3 +
-          ((-s0) * (γ 1 * Real.cos (θ 2 - θ 1)) + (γ 0 * Real.cos (θ 1 - θ 0)) * s1) * w3 +
-          ((-s0) * (γ 1 * Real.cos (θ 2 - θ 1)) + (γ 0 * Real.cos (θ 1 - θ 0)) * s1) * w2)) (θ 1) :=
-      (((((hd1.mul_const w2).mul_const w3).add ((hd0.mul_const w2).mul_const w3)).add
-        ((hd0.mul hd1).mul_const w3)).add ((hd0.mul hd1).mul_const w2)).const_mul (4 : ℝ)
-    rw [hmul.deriv]; simp only [w0, w1, w2, w3, s0, s1, hη0, hη1, hη2, hη3]; ring
-  have hn2 : nVec P θ γ 2 =
-      -4 * s1 * (w0 * w2 + w0 * w3 + w2 * w3) - (-4 * s2 * (w0 * w1 + w0 * w3 + w1 * w3)) := by
-    unfold nVec
-    have hfn : (fun t => detRed P (Function.update θ 2 t) γ) =
-        fun t => 4 * ((γ 1 * Real.cos (t - θ 1)) * (γ 2 * Real.cos (θ 3 - t)) * w3 +
-          w0 * (γ 2 * Real.cos (θ 3 - t)) * w3 +
-          w0 * (γ 1 * Real.cos (t - θ 1)) * w3 +
-          w0 * (γ 1 * Real.cos (t - θ 1)) * (γ 2 * Real.cos (θ 3 - t))) := by
-      ext t; rw [hdet_fn]; simp [w0, w3, hη0, hη3]
-    rw [hfn]
-    have hd1 : HasDerivAt (fun t : ℝ => γ 1 * Real.cos (t - θ 1)) (-s1) (θ 2) := by
-      simpa [s1, hη1] using (((hasDerivAt_id (θ 2)).sub_const (θ 1)).cos).const_mul (γ 1)
-    have hd2 : HasDerivAt (fun t : ℝ => γ 2 * Real.cos (θ 3 - t)) s2 (θ 2) := by
-      simpa [s2, hη2] using (((hasDerivAt_id (θ 2)).const_sub (θ 3)).cos).const_mul (γ 2)
-    have hmul : HasDerivAt
-        (fun t : ℝ => 4 * ((γ 1 * Real.cos (t - θ 1)) * (γ 2 * Real.cos (θ 3 - t)) * w3 +
-          w0 * (γ 2 * Real.cos (θ 3 - t)) * w3 +
-          w0 * (γ 1 * Real.cos (t - θ 1)) * w3 +
-          w0 * (γ 1 * Real.cos (t - θ 1)) * (γ 2 * Real.cos (θ 3 - t))))
-        (4 * (((-s1) * (γ 2 * Real.cos (θ 3 - θ 2)) + (γ 1 * Real.cos (θ 2 - θ 1)) * s2) * w3 +
-          w0 * s2 * w3 + w0 * (-s1) * w3 +
-          (w0 * (-s1) * (γ 2 * Real.cos (θ 3 - θ 2)) + w0 * (γ 1 * Real.cos (θ 2 - θ 1)) * s2))) (θ 2) :=
-      (((((hd1.mul hd2).mul_const w3).add ((hd2.const_mul w0).mul_const w3)).add
-        ((hd1.const_mul w0).mul_const w3)).add ((hd1.const_mul w0).mul hd2)).const_mul (4 : ℝ)
-    rw [hmul.deriv]; simp only [w0, w1, w2, w3, s1, s2, hη0, hη1, hη2, hη3]; ring
-  have hn3 : nVec P θ γ 3 =
-      -4 * s2 * (w0 * w1 + w0 * w3 + w1 * w3) - (-4 * s3 * (w0 * w1 + w0 * w2 + w1 * w2)) := by
-    unfold nVec
-    have hfn : (fun t => detRed P (Function.update θ 3 t) γ) =
-        fun t => 4 * (w1 * (γ 2 * Real.cos (t - θ 2)) * (γ 3 * Real.cos (θ 0 - t)) +
-          w0 * (γ 2 * Real.cos (t - θ 2)) * (γ 3 * Real.cos (θ 0 - t)) +
-          w0 * w1 * (γ 3 * Real.cos (θ 0 - t)) +
-          w0 * w1 * (γ 2 * Real.cos (t - θ 2))) := by
-      ext t; rw [hdet_fn]; simp [w0, w1, hη0, hη1]
-    rw [hfn]
-    have hd2 : HasDerivAt (fun t : ℝ => γ 2 * Real.cos (t - θ 2)) (-s2) (θ 3) := by
-      simpa [s2, hη2] using (((hasDerivAt_id (θ 3)).sub_const (θ 2)).cos).const_mul (γ 2)
-    have hd3 : HasDerivAt (fun t : ℝ => γ 3 * Real.cos (θ 0 - t)) s3 (θ 3) := by
-      simpa [s3, hη3] using (((hasDerivAt_id (θ 3)).const_sub (θ 0)).cos).const_mul (γ 3)
-    have hmul : HasDerivAt
-        (fun t : ℝ => 4 * (w1 * (γ 2 * Real.cos (t - θ 2)) * (γ 3 * Real.cos (θ 0 - t)) +
-          w0 * (γ 2 * Real.cos (t - θ 2)) * (γ 3 * Real.cos (θ 0 - t)) +
-          w0 * w1 * (γ 3 * Real.cos (θ 0 - t)) +
-          w0 * w1 * (γ 2 * Real.cos (t - θ 2))))
-        (4 * ((w1 * (-s2) * (γ 3 * Real.cos (θ 0 - θ 3)) + w1 * (γ 2 * Real.cos (θ 3 - θ 2)) * s3) +
-          (w0 * (-s2) * (γ 3 * Real.cos (θ 0 - θ 3)) + w0 * (γ 2 * Real.cos (θ 3 - θ 2)) * s3) +
-          w0 * w1 * s3 + w0 * w1 * (-s2))) (θ 3) :=
-      (((((hd2.const_mul w1).mul hd3).add ((hd2.const_mul w0).mul hd3)).add
-        (hd3.const_mul (w0 * w1))).add (hd2.const_mul (w0 * w1))).const_mul (4 : ℝ)
-    rw [hmul.deriv]; simp only [w0, w1, w2, w3, s2, s3, hη0, hη1, hη2, hη3]; ring
   have hM0g : (matM0 4).mulVec (gVec θ γ) = ![2 * s0 - s1 - s3, -s0 + 2 * s1 - s2, -s1 + 2 * s2 - s3] := by
     ext r; fin_cases r <;>
       simp [matM0, gVec, Matrix.mulVec, dotProduct, Fin.sum_univ_four, prevIdx, s0, s1, s2, s3] <;> ring
@@ -1951,8 +1776,13 @@ lemma delta_n4_formula {P : Matrix (Fin 3) (Fin 4) ℝ} (hP : IsOrthoProj 4 P) (
         (-4 * s1 * (w0 * w2 + w0 * w3 + w2 * w3)) * (vVec P θ γ 2 - vVec P θ γ 1) +
         (-4 * s2 * (w0 * w1 + w0 * w3 + w1 * w3)) * (vVec P θ γ 3 - vVec P θ γ 2) +
         (-4 * s3 * (w0 * w1 + w0 * w2 + w1 * w2)) * (vVec P θ γ 0 - vVec P θ γ 3) := by
-    unfold delta
-    rw [Fin.sum_univ_four, hn0, hn1, hn2, hn3]
+    have H := fun j k => (hasDerivAt_cos_eta_update (by norm_num) θ j k).const_mul (γ k)
+    have hd := fun j => (((((((H j 1).mul (H j 2)).mul (H j 3)).add (((H j 0).mul (H j 2)).mul (H j 3))).add
+      (((H j 0).mul (H j 1)).mul (H j 3))).add (((H j 0).mul (H j 1)).mul (H j 2))).const_mul 4).deriv
+    unfold delta nVec
+    simp only [detRed_n4 hP]
+    erw [Fin.sum_univ_four, hd 0, hd 1, hd 2, hd 3]
+    simp [prevIdx]
     ring
   rw [hsum_parts, hv', hd0, hd1, hd2, hd3]
 
@@ -2416,32 +2246,11 @@ lemma delta3_nonneg_all_nonneg {w0 w1 w2 s0 s1 s2 : ℝ}
     0 ≤ (-3 * s0 * (w1 + w2)) * (-3 * (s0 * w1 + s0 * w2 - s1 * w2 - s2 * w1)) +
         (-3 * s1 * (w0 + w2)) * (3 * (s0 * w2 - s1 * w0 - s1 * w2 + s2 * w0)) +
         (-3 * s2 * (w0 + w1)) * (3 * (s0 * w1 + s1 * w0 - s2 * w0 - s2 * w1)) := by
-  have h01 : w0 * w1 = 0 := by nlinarith
-  have h02 : w0 * w2 = 0 := by nlinarith
-  have h12 : w1 * w2 = 0 := by nlinarith
-  rcases mul_eq_zero.mp h01 with hz0 | hz1
-  · rcases mul_eq_zero.mp h12 with hz1 | hz2
-    · rw [hz0, hz1]; have : (-3 * s0 * (0 + w2)) * (-3 * (s0 * 0 + s0 * w2 - s1 * w2 - s2 * 0)) +
-        (-3 * s1 * (0 + w2)) * (3 * (s0 * w2 - s1 * 0 - s1 * w2 + s2 * 0)) +
-        (-3 * s2 * (0 + 0)) * (3 * (s0 * 0 + s1 * 0 - s2 * 0 - s2 * 0)) =
-        9 * w2 ^ 2 * (s0 - s1) ^ 2 := by ring
-      rw [this]; positivity
-    · rw [hz0, hz2]; have : (-3 * s0 * (w1 + 0)) * (-3 * (s0 * w1 + s0 * 0 - s1 * 0 - s2 * w1)) +
-        (-3 * s1 * (0 + 0)) * (3 * (s0 * 0 - s1 * 0 - s1 * 0 + s2 * 0)) +
-        (-3 * s2 * (0 + w1)) * (3 * (s0 * w1 + s1 * 0 - s2 * 0 - s2 * w1)) =
-        9 * w1 ^ 2 * (s0 - s2) ^ 2 := by ring
-      rw [this]; positivity
-  · rcases mul_eq_zero.mp h02 with hz0 | hz2
-    · rw [hz0, hz1]; have : (-3 * s0 * (0 + w2)) * (-3 * (s0 * 0 + s0 * w2 - s1 * w2 - s2 * 0)) +
-        (-3 * s1 * (0 + w2)) * (3 * (s0 * w2 - s1 * 0 - s1 * w2 + s2 * 0)) +
-        (-3 * s2 * (0 + 0)) * (3 * (s0 * 0 + s1 * 0 - s2 * 0 - s2 * 0)) =
-        9 * w2 ^ 2 * (s0 - s1) ^ 2 := by ring
-      rw [this]; positivity
-    · rw [hz1, hz2]; have : (-3 * s0 * (0 + 0)) * (-3 * (s0 * 0 + s0 * 0 - s1 * 0 - s2 * 0)) +
-        (-3 * s1 * (w0 + 0)) * (3 * (s0 * 0 - s1 * w0 - s1 * 0 + s2 * w0)) +
-        (-3 * s2 * (w0 + 0)) * (3 * (s0 * 0 + s1 * w0 - s2 * w0 - s2 * 0)) =
-        9 * w0 ^ 2 * (s1 - s2) ^ 2 := by ring
-      rw [this]; positivity
+  have := sq_nonneg (w2 * (s0 - s1)); have := sq_nonneg (w1 * (s0 - s2))
+  have := sq_nonneg (w0 * (s1 - s2))
+  rcases h0.eq_or_lt with rfl | h0 <;> rcases h1.eq_or_lt with rfl | h1 <;>
+    rcases h2.eq_or_lt with rfl | h2 <;>
+    first | exact absurd hdet (ne_of_gt (by positivity)) | linarith
 
 lemma delta4_nonneg_all_nonneg {w0 w1 w2 w3 s0 s1 s2 s3 : ℝ}
     (h0 : 0 ≤ w0) (h1 : 0 ≤ w1) (h2 : 0 ≤ w2) (h3 : 0 ≤ w3)
@@ -2454,121 +2263,12 @@ lemma delta4_nonneg_all_nonneg {w0 w1 w2 w3 s0 s1 s2 s3 : ℝ}
           (4 * (s0 * w1 * w3 + s1 * w0 * w3 - s2 * w0 * w1 - s2 * w0 * w3 - s2 * w1 * w3 + s3 * w0 * w1)) +
         (-4 * s3 * (w0 * w1 + w0 * w2 + w1 * w2)) *
           (4 * (s0 * w1 * w2 + s1 * w0 * w2 + s2 * w0 * w1 - s3 * w0 * w1 - s3 * w0 * w2 - s3 * w1 * w2)) := by
-  have p123 : 0 ≤ w1 * w2 * w3 := by positivity
-  have p023 : 0 ≤ w0 * w2 * w3 := by positivity
-  have p013 : 0 ≤ w0 * w1 * w3 := by positivity
-  have p012 : 0 ≤ w0 * w1 * w2 := by positivity
-  have h123 : w1 * w2 * w3 = 0 := by linarith
-  have h023 : w0 * w2 * w3 = 0 := by linarith
-  have h013 : w0 * w1 * w3 = 0 := by linarith
-  have h012 : w0 * w1 * w2 = 0 := by linarith
-  rcases mul_eq_zero.mp h012 with h01 | hz2
-  · rcases mul_eq_zero.mp h01 with hz0 | hz1
-    · rcases mul_eq_zero.mp h123 with h12 | hz3
-      · rcases mul_eq_zero.mp h12 with hz1 | hz2
-        · subst hz0; subst hz1
-          have : (-4 * s0 * (0 * w2 + 0 * w3 + w2 * w3)) *
-              (-4 * (s0 * 0 * w2 + s0 * 0 * w3 + s0 * w2 * w3 - s1 * w2 * w3 - s2 * 0 * w3 - s3 * 0 * w2)) +
-            (-4 * s1 * (0 * w2 + 0 * w3 + w2 * w3)) *
-              (4 * (s0 * w2 * w3 - s1 * 0 * w2 - s1 * 0 * w3 - s1 * w2 * w3 + s2 * 0 * w3 + s3 * 0 * w2)) +
-            (-4 * s2 * (0 * 0 + 0 * w3 + 0 * w3)) *
-              (4 * (s0 * 0 * w3 + s1 * 0 * w3 - s2 * 0 * 0 - s2 * 0 * w3 - s2 * 0 * w3 + s3 * 0 * 0)) +
-            (-4 * s3 * (0 * 0 + 0 * w2 + 0 * w2)) *
-              (4 * (s0 * 0 * w2 + s1 * 0 * w2 + s2 * 0 * 0 - s3 * 0 * 0 - s3 * 0 * w2 - s3 * 0 * w2)) =
-            16 * w2 ^ 2 * w3 ^ 2 * (s0 - s1) ^ 2 := by ring
-          rw [this]; positivity
-        · subst hz0; subst hz2
-          have : (-4 * s0 * (w1 * 0 + w1 * w3 + 0 * w3)) *
-              (-4 * (s0 * w1 * 0 + s0 * w1 * w3 + s0 * 0 * w3 - s1 * 0 * w3 - s2 * w1 * w3 - s3 * w1 * 0)) +
-            (-4 * s1 * (0 * 0 + 0 * w3 + 0 * w3)) *
-              (4 * (s0 * 0 * w3 - s1 * 0 * 0 - s1 * 0 * w3 - s1 * 0 * w3 + s2 * 0 * w3 + s3 * 0 * 0)) +
-            (-4 * s2 * (0 * w1 + 0 * w3 + w1 * w3)) *
-              (4 * (s0 * w1 * w3 + s1 * 0 * w3 - s2 * 0 * w1 - s2 * 0 * w3 - s2 * w1 * w3 + s3 * 0 * w1)) +
-            (-4 * s3 * (0 * w1 + 0 * 0 + w1 * 0)) *
-              (4 * (s0 * w1 * 0 + s1 * 0 * 0 + s2 * 0 * w1 - s3 * 0 * w1 - s3 * 0 * 0 - s3 * w1 * 0)) =
-            16 * w1 ^ 2 * w3 ^ 2 * (s0 - s2) ^ 2 := by ring
-          rw [this]; positivity
-      · subst hz0; subst hz3
-        have : (-4 * s0 * (w1 * w2 + w1 * 0 + w2 * 0)) *
-            (-4 * (s0 * w1 * w2 + s0 * w1 * 0 + s0 * w2 * 0 - s1 * w2 * 0 - s2 * w1 * 0 - s3 * w1 * w2)) +
-          (-4 * s1 * (0 * w2 + 0 * 0 + w2 * 0)) *
-            (4 * (s0 * w2 * 0 - s1 * 0 * w2 - s1 * 0 * 0 - s1 * w2 * 0 + s2 * 0 * 0 + s3 * 0 * w2)) +
-          (-4 * s2 * (0 * w1 + 0 * 0 + w1 * 0)) *
-            (4 * (s0 * w1 * 0 + s1 * 0 * 0 - s2 * 0 * w1 - s2 * 0 * 0 - s2 * w1 * 0 + s3 * 0 * w1)) +
-          (-4 * s3 * (0 * w1 + 0 * w2 + w1 * w2)) *
-            (4 * (s0 * w1 * w2 + s1 * 0 * w2 + s2 * 0 * w1 - s3 * 0 * w1 - s3 * 0 * w2 - s3 * w1 * w2)) =
-          16 * w1 ^ 2 * w2 ^ 2 * (s0 - s3) ^ 2 := by ring
-        rw [this]; positivity
-    · rcases mul_eq_zero.mp h023 with h02 | hz3
-      · rcases mul_eq_zero.mp h02 with hz0 | hz2
-        · subst hz0; subst hz1
-          have : (-4 * s0 * (0 * w2 + 0 * w3 + w2 * w3)) *
-              (-4 * (s0 * 0 * w2 + s0 * 0 * w3 + s0 * w2 * w3 - s1 * w2 * w3 - s2 * 0 * w3 - s3 * 0 * w2)) +
-            (-4 * s1 * (0 * w2 + 0 * w3 + w2 * w3)) *
-              (4 * (s0 * w2 * w3 - s1 * 0 * w2 - s1 * 0 * w3 - s1 * w2 * w3 + s2 * 0 * w3 + s3 * 0 * w2)) +
-            (-4 * s2 * (0 * 0 + 0 * w3 + 0 * w3)) *
-              (4 * (s0 * 0 * w3 + s1 * 0 * w3 - s2 * 0 * 0 - s2 * 0 * w3 - s2 * 0 * w3 + s3 * 0 * 0)) +
-            (-4 * s3 * (0 * 0 + 0 * w2 + 0 * w2)) *
-              (4 * (s0 * 0 * w2 + s1 * 0 * w2 + s2 * 0 * 0 - s3 * 0 * 0 - s3 * 0 * w2 - s3 * 0 * w2)) =
-            16 * w2 ^ 2 * w3 ^ 2 * (s0 - s1) ^ 2 := by ring
-          rw [this]; positivity
-        · subst hz1; subst hz2
-          have : (-4 * s0 * (0 * 0 + 0 * w3 + 0 * w3)) *
-              (-4 * (s0 * 0 * 0 + s0 * 0 * w3 + s0 * 0 * w3 - s1 * 0 * w3 - s2 * 0 * w3 - s3 * 0 * 0)) +
-            (-4 * s1 * (w0 * 0 + w0 * w3 + 0 * w3)) *
-              (4 * (s0 * 0 * w3 - s1 * w0 * 0 - s1 * w0 * w3 - s1 * 0 * w3 + s2 * w0 * w3 + s3 * w0 * 0)) +
-            (-4 * s2 * (w0 * 0 + w0 * w3 + 0 * w3)) *
-              (4 * (s0 * 0 * w3 + s1 * w0 * w3 - s2 * w0 * 0 - s2 * w0 * w3 - s2 * 0 * w3 + s3 * w0 * 0)) +
-            (-4 * s3 * (w0 * 0 + w0 * 0 + 0 * 0)) *
-              (4 * (s0 * 0 * 0 + s1 * w0 * 0 + s2 * w0 * 0 - s3 * w0 * 0 - s3 * w0 * 0 - s3 * 0 * 0)) =
-            16 * w0 ^ 2 * w3 ^ 2 * (s1 - s2) ^ 2 := by ring
-          rw [this]; positivity
-      · subst hz1; subst hz3
-        have : (-4 * s0 * (0 * w2 + 0 * 0 + w2 * 0)) *
-            (-4 * (s0 * 0 * w2 + s0 * 0 * 0 + s0 * w2 * 0 - s1 * w2 * 0 - s2 * 0 * 0 - s3 * 0 * w2)) +
-          (-4 * s1 * (w0 * w2 + w0 * 0 + w2 * 0)) *
-            (4 * (s0 * w2 * 0 - s1 * w0 * w2 - s1 * w0 * 0 - s1 * w2 * 0 + s2 * w0 * 0 + s3 * w0 * w2)) +
-          (-4 * s2 * (w0 * 0 + w0 * 0 + 0 * 0)) *
-            (4 * (s0 * 0 * 0 + s1 * w0 * 0 - s2 * w0 * 0 - s2 * w0 * 0 - s2 * 0 * 0 + s3 * w0 * 0)) +
-          (-4 * s3 * (w0 * 0 + w0 * w2 + 0 * w2)) *
-            (4 * (s0 * 0 * w2 + s1 * w0 * w2 + s2 * w0 * 0 - s3 * w0 * 0 - s3 * w0 * w2 - s3 * 0 * w2)) =
-          16 * w0 ^ 2 * w2 ^ 2 * (s1 - s3) ^ 2 := by ring
-        rw [this]; positivity
-  · rcases mul_eq_zero.mp h013 with h01 | hz3
-    · rcases mul_eq_zero.mp h01 with hz0 | hz1
-      · subst hz0; subst hz2
-        have : (-4 * s0 * (w1 * 0 + w1 * w3 + 0 * w3)) *
-            (-4 * (s0 * w1 * 0 + s0 * w1 * w3 + s0 * 0 * w3 - s1 * 0 * w3 - s2 * w1 * w3 - s3 * w1 * 0)) +
-          (-4 * s1 * (0 * 0 + 0 * w3 + 0 * w3)) *
-            (4 * (s0 * 0 * w3 - s1 * 0 * 0 - s1 * 0 * w3 - s1 * 0 * w3 + s2 * 0 * w3 + s3 * 0 * 0)) +
-          (-4 * s2 * (0 * w1 + 0 * w3 + w1 * w3)) *
-            (4 * (s0 * w1 * w3 + s1 * 0 * w3 - s2 * 0 * w1 - s2 * 0 * w3 - s2 * w1 * w3 + s3 * 0 * w1)) +
-          (-4 * s3 * (0 * w1 + 0 * 0 + w1 * 0)) *
-            (4 * (s0 * w1 * 0 + s1 * 0 * 0 + s2 * 0 * w1 - s3 * 0 * w1 - s3 * 0 * 0 - s3 * w1 * 0)) =
-          16 * w1 ^ 2 * w3 ^ 2 * (s0 - s2) ^ 2 := by ring
-        rw [this]; positivity
-      · subst hz1; subst hz2
-        have : (-4 * s0 * (0 * 0 + 0 * w3 + 0 * w3)) *
-            (-4 * (s0 * 0 * 0 + s0 * 0 * w3 + s0 * 0 * w3 - s1 * 0 * w3 - s2 * 0 * w3 - s3 * 0 * 0)) +
-          (-4 * s1 * (w0 * 0 + w0 * w3 + 0 * w3)) *
-            (4 * (s0 * 0 * w3 - s1 * w0 * 0 - s1 * w0 * w3 - s1 * 0 * w3 + s2 * w0 * w3 + s3 * w0 * 0)) +
-          (-4 * s2 * (w0 * 0 + w0 * w3 + 0 * w3)) *
-            (4 * (s0 * 0 * w3 + s1 * w0 * w3 - s2 * w0 * 0 - s2 * w0 * w3 - s2 * 0 * w3 + s3 * w0 * 0)) +
-          (-4 * s3 * (w0 * 0 + w0 * 0 + 0 * 0)) *
-            (4 * (s0 * 0 * 0 + s1 * w0 * 0 + s2 * w0 * 0 - s3 * w0 * 0 - s3 * w0 * 0 - s3 * 0 * 0)) =
-          16 * w0 ^ 2 * w3 ^ 2 * (s1 - s2) ^ 2 := by ring
-        rw [this]; positivity
-    · subst hz2; subst hz3
-      have : (-4 * s0 * (w1 * 0 + w1 * 0 + 0 * 0)) *
-          (-4 * (s0 * w1 * 0 + s0 * w1 * 0 + s0 * 0 * 0 - s1 * 0 * 0 - s2 * w1 * 0 - s3 * w1 * 0)) +
-        (-4 * s1 * (w0 * 0 + w0 * 0 + 0 * 0)) *
-          (4 * (s0 * 0 * 0 - s1 * w0 * 0 - s1 * w0 * 0 - s1 * 0 * 0 + s2 * w0 * 0 + s3 * w0 * 0)) +
-        (-4 * s2 * (w0 * w1 + w0 * 0 + w1 * 0)) *
-          (4 * (s0 * w1 * 0 + s1 * w0 * 0 - s2 * w0 * w1 - s2 * w0 * 0 - s2 * w1 * 0 + s3 * w0 * w1)) +
-        (-4 * s3 * (w0 * w1 + w0 * 0 + w1 * 0)) *
-          (4 * (s0 * w1 * 0 + s1 * w0 * 0 + s2 * w0 * w1 - s3 * w0 * w1 - s3 * w0 * 0 - s3 * w1 * 0)) =
-        16 * w0 ^ 2 * w1 ^ 2 * (s2 - s3) ^ 2 := by ring
-      rw [this]; positivity
+  have := sq_nonneg (w2 * w3 * (s0 - s1)); have := sq_nonneg (w1 * w3 * (s0 - s2))
+  have := sq_nonneg (w1 * w2 * (s0 - s3)); have := sq_nonneg (w0 * w3 * (s1 - s2))
+  have := sq_nonneg (w0 * w2 * (s1 - s3)); have := sq_nonneg (w0 * w1 * (s2 - s3))
+  rcases h0.eq_or_lt with rfl | h0 <;> rcases h1.eq_or_lt with rfl | h1 <;>
+    rcases h2.eq_or_lt with rfl | h2 <;> rcases h3.eq_or_lt with rfl | h3 <;>
+    first | exact absurd hdet (ne_of_gt (by positivity)) | linarith
 
 lemma sharpness_n3 {P : Matrix (Fin 2) (Fin 3) ℝ} (hP : IsOrthoProj 3 P)
     (θ γ : Fin 3 → ℝ) (hγ : ∀ i, 0 < γ i)

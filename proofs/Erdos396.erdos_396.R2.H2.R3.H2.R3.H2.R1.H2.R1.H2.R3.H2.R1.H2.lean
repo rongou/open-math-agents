@@ -1,41 +1,33 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R1_H2_R1_H2_R3_H2_R1
 
--- Adapted from the merged proof of Erdos396.erdos_396.R1.H2.R1.H2.R3.H2.R1.H2.R2.H1.R1.H2 (54 * c replaced by A).
-
-namespace ODStepA6de_R2H2
-
-open EuclideanGeometry 
-open scoped BigOperators Classical
-
-theorem leaf : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R1_H2_R1_H2_R3_H2_R1.H2 := by
-  unfold OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R1_H2_R1_H2_R3_H2_R1.H2
+open Filter Real in
+/-- The primes have density zero: `A · #{p < X prime} ≤ X` for all large `X`. -/
+theorem primes_density_zero : ∀ A : ℕ, 1 ≤ A → ∃ X₀ : ℕ, ∀ X ≥ X₀,
+    A * ((Finset.range X).filter Nat.Prime).card ≤ X := by
   intro A hA
   have h1 := Chebyshev.eventually_primeCounting_le (ε := 1) one_pos
-  have h2 : ∀ᶠ x : ℝ in Filter.atTop, (A : ℝ) * (Real.log 4 + 1) ≤ Real.log x :=
+  have h2 : ∀ᶠ x : ℝ in atTop, (A : ℝ) * (Real.log 4 + 1) ≤ Real.log x :=
     Real.tendsto_log_atTop.eventually_ge_atTop _
-  have h3 : ∀ᶠ x : ℝ in Filter.atTop, (1 : ℝ) < x := Filter.eventually_gt_atTop 1
-  obtain ⟨x0, hx0⟩ := Filter.eventually_atTop.mp (h1.and (h2.and h3))
+  obtain ⟨x0, hx0⟩ := Filter.eventually_atTop.1 (h1.and (h2.and (eventually_ge_atTop (2 : ℝ))))
   refine ⟨⌈x0⌉₊, fun X hX => ?_⟩
-  have hXr : x0 ≤ (X : ℝ) := Nat.ceil_le.mp hX
-  obtain ⟨hpi, hlog, hgt⟩ := hx0 X hXr
+  have hXx : x0 ≤ (X : ℝ) := (Nat.le_ceil x0).trans (by exact_mod_cast hX)
+  obtain ⟨hpi, hlog, h2le⟩ := hx0 X hXx
   rw [Nat.floor_natCast] at hpi
   have hcard : ((Finset.range X).filter Nat.Prime).card ≤ Nat.primeCounting X := by
     rw [← Nat.count_eq_card_filter_range]
-    exact Nat.monotone_primeCounting' (Nat.le_succ X)
-  have hlogpos : 0 < Real.log X := Real.log_pos hgt
-  have hXpos : (0 : ℝ) ≤ X := by positivity
+    exact Nat.count_monotone _ (Nat.le_succ X)
+  have hlogpos : 0 < Real.log X := Real.log_pos (by linarith)
+  have hA0 : (0 : ℝ) ≤ A := Nat.cast_nonneg A
   have key : (A : ℝ) * (Nat.primeCounting X : ℝ) ≤ X := by
-    have e1 : (A : ℝ) * (Nat.primeCounting X : ℝ) ≤ A * ((Real.log 4 + 1) * X / Real.log X) :=
-      mul_le_mul_of_nonneg_left hpi (by positivity)
-    have e2 : (A : ℝ) * ((Real.log 4 + 1) * X / Real.log X) ≤ X := by
-      rw [← mul_div_assoc, div_le_iff₀ hlogpos]
-      nlinarith [mul_le_mul_of_nonneg_left hlog hXpos]
-    linarith
-  have key' : A * Nat.primeCounting X ≤ X := by exact_mod_cast key
-  calc A * ((Finset.range X).filter Nat.Prime).card ≤ A * Nat.primeCounting X :=
-        Nat.mul_le_mul_left _ hcard
-    _ ≤ X := key'
+    calc (A : ℝ) * (Nat.primeCounting X : ℝ)
+        ≤ A * ((Real.log 4 + 1) * X / Real.log X) := mul_le_mul_of_nonneg_left hpi hA0
+      _ = (A * (Real.log 4 + 1)) * X / Real.log X := by ring
+      _ ≤ Real.log X * X / Real.log X := by
+          apply div_le_div_of_nonneg_right _ hlogpos.le
+          exact mul_le_mul_of_nonneg_right hlog (by linarith)
+      _ = X := by field_simp
+  have : (A * ((Finset.range X).filter Nat.Prime).card : ℝ) ≤ X :=
+    le_trans (by exact_mod_cast Nat.mul_le_mul_left A hcard) key
+  exact_mod_cast this
 
-end ODStepA6de_R2H2
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R1_H2_R1_H2_R3_H2_R1.H2 := ODStepA6de_R2H2.leaf
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R1_H2_R1_H2_R3_H2_R1.H2 := primes_density_zero

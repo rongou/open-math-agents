@@ -1,122 +1,97 @@
 import OMAReductions.R_mo_512692_R1
 
+/-! Completing the square via the invertible change of the weighted coordinate
+Y′ = 2Y + H. The two chart derivatives are checked over the algebraic closure. -/
+
 open OMA.S_mo_512692
 
-private def halfForm {K : Type*} [Field K] (h : BinaryForm K 3) : BinaryForm K 3 :=
-  fun i => (2 : K)⁻¹ * h i
+private lemma normalized_form {K L : Type*} [Field K] [Field L] (ι : K →+* L)
+    (M : Model K) : ∃ f : BinaryForm K 6, ∀ x z : L,
+    evalForm ι f x z = 4 * evalForm ι M.f x z + (evalForm ι M.h x z)^2 ∧
+    derivativeX ι f x z = 4 * derivativeX ι M.f x z +
+        2 * evalForm ι M.h x z * derivativeX ι M.h x z ∧
+    derivativeZ ι f x z = 4 * derivativeZ ι M.f x z +
+        2 * evalForm ι M.h x z * derivativeZ ι M.h x z := by
+  have m2 : ι 2 = 2 := map_ofNat ι 2
+  have m4 : ι 4 = 4 := map_ofNat ι 4
+  have idx : Fin.succ (2 : Fin 3) = 3 := rfl
+  let h := M.h
+  let g : BinaryForm K 6 := ![h 0 ^ 2, 2 * h 0 * h 1, 2 * h 0 * h 2 + h 1 ^ 2,
+    2 * h 0 * h 3 + 2 * h 1 * h 2, 2 * h 1 * h 3 + h 2 ^ 2, 2 * h 2 * h 3, h 3 ^ 2]
+  refine ⟨fun i => 4 * M.f i + g i, ?_⟩
+  intro x z
+  constructor
+  · norm_num [evalForm, Fin.sum_univ_succ, g, h, m2, m4, idx]
+    ring
+  constructor
+  · norm_num [derivativeX, evalForm, Fin.sum_univ_succ, g, h, m2, m4, idx]
+    ring
+  · norm_num [derivativeZ, evalForm, Fin.sum_univ_succ, g, h, m2, m4, idx]
+    ring
 
-private def completed {K : Type*} [Field K] (M : Model K) : BinaryForm K 6 :=
-  let r := halfForm M.h
-  fun i => M.f i + (![r 0^2, 2*r 0*r 1, r 1^2+2*r 0*r 2,
-    2*r 0*r 3+2*r 1*r 2, r 2^2+2*r 1*r 3, 2*r 2*r 3, r 3^2] : Fin 7 → K) i
-
-private theorem eval_completed {K L : Type*} [Field K] [Field L] (ι : K →+* L)
-    (M : Model K) (x z : L) :
-    evalForm ι (completed M) x z = evalForm ι M.f x z + (evalForm ι (halfForm M.h) x z)^2 := by
-  simp [evalForm, completed, Fin.sum_univ_succ, map_ofNat]
-  ring
-
-private theorem derivX_completed {K L : Type*} [Field K] [Field L] (ι : K →+* L)
-    (M : Model K) (x z : L) :
-    derivativeX ι (completed M) x z = derivativeX ι M.f x z +
-      2 * evalForm ι (halfForm M.h) x z * derivativeX ι (halfForm M.h) x z := by
-  simp [derivativeX, evalForm, completed, Fin.sum_univ_succ, map_ofNat]
-  ring
-
-private theorem derivZ_completed {K L : Type*} [Field K] [Field L] (ι : K →+* L)
-    (M : Model K) (x z : L) :
-    derivativeZ ι (completed M) x z = derivativeZ ι M.f x z +
-      2 * evalForm ι (halfForm M.h) x z * derivativeZ ι (halfForm M.h) x z := by
-  simp [derivativeZ, evalForm, completed, Fin.sum_univ_succ, map_ofNat]
-  ring
+private lemma normalize_chart {K : Type*} [Field K] (two : (2 : K) ≠ 0)
+    (h f dh df y : K) (eqn : y ^ 2 = 4 * f + h ^ 2)
+    (old : ∀ s : K, s ^ 2 + h * s - f = 0 → 2 * s + h ≠ 0 ∨ dh * s - df ≠ 0) :
+    2 * y ≠ 0 ∨ 0 - (4 * df + 2 * h * dh) ≠ 0 := by
+  by_cases hy : y = 0
+  · subst y
+    right
+    have hg : (-h / 2) ^ 2 + h * (-h / 2) - f = 0 := by
+      field_simp
+      linear_combination eqn
+    rcases old _ hg with hv | hx
+    · exfalso
+      apply hv
+      field_simp
+      ring
+    · intro he
+      apply hx
+      field_simp
+      linear_combination (norm := (field_simp; ring)) he / 2
+  · exact Or.inl (mul_ne_zero two hy)
 
 theorem OMA.solution : OMA.R_mo_512692_R1.H1 := by
-  intro p hp hp2 M hM
-  let K := ZMod p
-  let L := AlgebraicClosure K
-  let ι := algebraMap K L
-  have ht : (2 : K) ≠ 0 := by
-    intro hz
-    have hd : p ∣ 2 := (CharP.cast_eq_zero_iff K p 2).mp hz
-    have := Nat.le_of_dvd (by decide : 0 < 2) hd
-    exact hp2 (by have := hp.out.two_le; omega)
-  have mapTwo : ι (2 : K) = (2 : L) := map_ofNat ι 2
-  have ht' : (2 : L) ≠ 0 := mapTwo ▸ (map_ne_zero ι).mpr ht
-  have scale : ι ((2 : K)⁻¹) = (2 : L)⁻¹ := by rw [map_inv₀, mapTwo]
-  let r := halfForm M.h
-  have hEval (x z : L) : 2 * evalForm ι r x z = evalForm ι M.h x z := by
-    unfold r evalForm halfForm
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [map_mul, scale]
-    calc
-      _ = (2 * (2 : L)⁻¹) * (ι (M.h j) * x ^ j.val * z ^ (3-j.val)) := by ring
-      _ = _ := by rw [mul_inv_cancel₀ ht', one_mul]
-  have hX (x z : L) : 2 * derivativeX ι r x z = derivativeX ι M.h x z := by
-    unfold r derivativeX halfForm
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [map_mul, scale]
-    calc
-      _ = (2 * (2 : L)⁻¹) * ((j.val : L) * ι (M.h j) * x ^ (j.val-1) * z ^ (3-j.val)) := by ring
-      _ = _ := by rw [mul_inv_cancel₀ ht', one_mul]
-  have hZ (x z : L) : 2 * derivativeZ ι r x z = derivativeZ ι M.h x z := by
-    unfold r derivativeZ halfForm
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [map_mul, scale]
-    calc
-      _ = (2 * (2 : L)⁻¹) * (((3-j.val : ℕ) : L) * ι (M.h j) * x ^ j.val * z ^ (3-j.val-1)) := by ring
-      _ = _ := by rw [mul_inv_cancel₀ ht', one_mul]
-  have hz (x z : L) : evalForm ι (0 : BinaryForm K 3) x z = 0 := by simp [evalForm]
-  have hxz (x z : L) : derivativeX ι (0 : BinaryForm K 3) x z = 0 := by simp [derivativeX]
-  have hzz (x z : L) : derivativeZ ι (0 : BinaryForm K 3) x z = 0 := by simp [derivativeZ]
-  have shift (x z y : L) : equation ι M x z (y - evalForm ι r x z) =
-      equation ι (⟨0, completed M⟩ : Model K) x z y := by
-    simp only [equation, hz, zero_mul, add_zero, eval_completed, ← hEval]
-    ring
-  simp only [ι] at hEval hX hZ hz hxz hzz shift
-  refine ⟨completed M, ?_, ?_⟩
-  · rcases hM with ⟨mx,mz⟩
+  intro p hp ho M hs
+  let ι := algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+  have two : (2 : ZMod p) ≠ 0 := by
+    intro ht
+    have hdiv : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp (by exact_mod_cast ht)
+    exact ho ((Nat.dvd_prime Nat.prime_two).mp hdiv |>.resolve_left (Nat.Prime.ne_one (Fact.out : Nat.Prime p)))
+  have two' : (2 : AlgebraicClosure (ZMod p)) ≠ 0 := by
+    rw [← map_ofNat ι 2]
+    exact (map_ne_zero ι).mpr two
+  obtain ⟨f, specs⟩ := normalized_form ι M
+  refine ⟨f, ?_, ?_⟩
+  · have zeroForm {d : ℕ} (x z : AlgebraicClosure (ZMod p)) :
+        evalForm ι (0 : BinaryForm (ZMod p) d) x z = 0 := by simp [evalForm]
     constructor
     · intro x y he
-      change 2 * y + evalForm (algebraMap K L) (0 : BinaryForm K 3) x 1 ≠ 0 ∨
-        derivativeX (algebraMap K L) 0 x 1 * y - derivativeX (algebraMap K L) (completed M) x 1 ≠ 0
-      rw [hz, hxz, add_zero, zero_mul, zero_sub]
-      have h := mx x (y - evalForm ι r x 1) ((shift x 1 y).trans he)
-      rcases h with h | h
-      · left
-        convert h using 1
-        rw [← hEval]
-        ring
-      · by_cases hy : y = 0
-        · right
-          rw [hy, zero_sub, ← hX] at h
-          rw [derivX_completed]
-          convert h using 1 <;> ring
-        · exact Or.inl (mul_ne_zero ht' hy)
+      obtain ⟨hval, hd, _⟩ := specs x 1
+      have hh := hs.1 x
+      simp only [equation] at hh he
+      change y ^ 2 + evalForm ι 0 x 1 * y - evalForm ι f x 1 = 0 at he
+      rw [zeroForm, zero_mul, add_zero, sub_eq_zero, hval] at he
+      have hc := normalize_chart two' _ _ _ _ y he hh
+      change 2 * y + evalForm ι 0 x 1 ≠ 0 ∨ derivativeX ι 0 x 1 * y - derivativeX ι f x 1 ≠ 0
+      have hzero : derivativeX ι (0 : BinaryForm (ZMod p) 3) x 1 = 0 := by simp [derivativeX]
+      rwa [zeroForm, add_zero, hzero, zero_mul, hd]
     · intro z y he
-      change 2 * y + evalForm (algebraMap K L) (0 : BinaryForm K 3) 1 z ≠ 0 ∨
-        derivativeZ (algebraMap K L) 0 1 z * y - derivativeZ (algebraMap K L) (completed M) 1 z ≠ 0
-      rw [hz, hzz, add_zero, zero_mul, zero_sub]
-      have h := mz z (y - evalForm ι r 1 z) ((shift 1 z y).trans he)
-      rcases h with h | h
-      · left
-        convert h using 1
-        rw [← hEval]
-        ring
-      · by_cases hy : y = 0
-        · right
-          rw [hy, zero_sub, ← hZ] at h
-          rw [derivZ_completed]
-          convert h using 1 <;> ring
-        · exact Or.inl (mul_ne_zero ht' hy)
-  · refine ⟨1,0,0,1,1,by simp,one_ne_zero,r,fun x z => ?_⟩
-    change _ = _ ∧ _ = _
-    simp only [map_one, map_zero, one_mul, zero_mul, add_zero, zero_add, hz, one_pow, eval_completed]
-    constructor
-    · rw [hz, ← hEval, sub_self]
-    · rw [hz, zero_mul, add_zero]
+      obtain ⟨hval, _, hd⟩ := specs 1 z
+      have hh := hs.2 z
+      simp only [equation] at hh he
+      change y ^ 2 + evalForm ι 0 1 z * y - evalForm ι f 1 z = 0 at he
+      rw [zeroForm, zero_mul, add_zero, sub_eq_zero, hval] at he
+      have hc := normalize_chart two' _ _ _ _ y he hh
+      change 2 * y + evalForm ι 0 1 z ≠ 0 ∨ derivativeZ ι 0 1 z * y - derivativeZ ι f 1 z ≠ 0
+      have hzero : derivativeZ ι (0 : BinaryForm (ZMod p) 3) 1 z = 0 := by simp [derivativeZ]
+      rwa [zeroForm, add_zero, hzero, zero_mul, hd]
+  · refine ⟨1, 0, 0, 1, 2, by simp, two, M.h, ?_⟩
+    intro x z
+    obtain ⟨hf, _, _⟩ := specs x z
+    dsimp only
+    simp only [map_one, map_zero, one_mul, zero_mul, add_zero, zero_add]
+    change evalForm ι 0 x z = ι 2 * evalForm ι M.h x z - 2 * evalForm ι M.h x z ∧ _
+    have hz : evalForm ι (0 : BinaryForm (ZMod p) 3) x z = 0 := by simp [evalForm]
+    change _ ∧ evalForm ι f x z = (ι 2)^2 * evalForm ι M.f x z + (evalForm ι M.h x z)^2 + evalForm ι 0 x z * evalForm ι M.h x z
+    rw [hz, hf, map_ofNat ι 2]
+    constructor <;> ring

@@ -1,176 +1,129 @@
 import OMAStatements.S_arxiv_2403_03754
 import Mathlib
 
-namespace OMA.P2403
-open Polynomial Finset
+namespace OMA.S_arxiv_2403_03754
+open Polynomial Matrix
+open scoped Matrix
+private noncomputable def cycleM (n k : ℕ) := ((List.range k).map (fun a => sigma n (a+1))).prod
+private noncomputable def wt {n : ℕ} : Fin n → ℤ[X] := fun j => X ^ (j : ℕ) * (1-X)
+private lemma cycle_succ (n k : ℕ) : cycleM n (k+1) = cycleM n k * sigma n (k+1) := by
+  simp [cycleM, List.range_succ]
+private noncomputable def unitRow {n : ℕ} (i : Fin n) : Fin n → ℤ[X] := fun j => if i = j then 1 else 0
+private lemma single_act {n : ℕ} (i : Fin n) (A : Matrix (Fin n) (Fin n) ℤ[X]) : unitRow i ᵥ* A = A i := by
+  classical
+  funext j
+  simp [vecMul, dotProduct, unitRow, ite_mul]
 
-noncomputable def qe (k i j : ℕ) : ℤ[X] :=
-  if i = 0 then (if j < k then (1 - X) * X ^ j else if j = k then X ^ k else 0)
-  else if i ≤ k then (if j + 1 = i then 1 else 0) else (if i = j then 1 else 0)
+private lemma column_rule {n k : ℕ} (hk : k+1 < n) (v : Fin n → ℤ[X]) (j : Fin n) :
+    (v ᵥ* sigma n (k+1)) j = if j.val = k then v ⟨k, by omega⟩ * (1-X) + v ⟨k+1,hk⟩ else if j.val = k+1 then v ⟨k,by omega⟩ * X else v j := by
+  classical
+  let a : Fin n := ⟨k,by omega⟩
+  let b : Fin n := ⟨k+1,hk⟩
+  by_cases h : j.val = k
+  · have he : ∀ i : Fin n, sigma n (k+1) i j = (if i = a then 1-X else 0) + (if i = b then 1 else 0) := by
+      intro i
+      simp [sigma, h, a, b, Fin.ext_iff]
+      split_ifs <;> first | (exfalso; omega) | ring
+    simp [vecMul, dotProduct, he, mul_add, Finset.sum_add_distrib, mul_ite, h, a, b]
+  · by_cases h' : j.val = k+1
+    · have he : ∀ i : Fin n, sigma n (k+1) i j = if i = a then X else 0 := by
+        intro i
+        simp [sigma, h', a, Fin.ext_iff]
+        split_ifs <;> first | (exfalso; omega) | rfl
+      simp [vecMul, dotProduct, he, mul_ite, h, h', a]
+    · have he : ∀ i : Fin n, sigma n (k+1) i j = if i = j then 1 else 0 := by
+        intro i
+        simp [sigma, Fin.ext_iff, h, h'] <;> split_ifs <;> first | (exfalso; omega) | rfl
+      simp [vecMul, dotProduct, he, mul_ite, h, h']
 
-noncomputable def pe (n i j : ℕ) : ℤ[X] :=
-  if i = 0 then (if j + 1 < n then (1 - X) * X ^ j else X ^ j)
-  else (if j + 1 = i then 1 else 0)
-
-noncomputable def re (n m i j : ℕ) : ℤ[X] :=
-  if m ≤ i then (if j + m = i then 1 else 0)
-  else (1 - X) * X ^ j + (if j + (m - i) = n then X ^ n else 0)
-
-noncomputable def Qm (n k : ℕ) : Matrix (Fin n) (Fin n) ℤ[X] := Matrix.of fun i j => qe k i j
-noncomputable def Pm (n : ℕ) : Matrix (Fin n) (Fin n) ℤ[X] := Matrix.of fun i j => pe n i j
-noncomputable def Rm (n m : ℕ) : Matrix (Fin n) (Fin n) ℤ[X] := Matrix.of fun i j => re n m i j
-
-noncomputable def A (k j : ℕ) : ℤ[X] := if j = k then 1 - X else if j = k + 1 then X else 0
-noncomputable def B (k j : ℕ) : ℤ[X] := if j = k then 1 else 0
-noncomputable def C (k j : ℕ) : ℤ[X] := if j ≠ k ∧ j ≠ k + 1 then 1 else 0
-
-lemma sigma_eq (n k : ℕ) (t j : Fin n) :
-    OMA.S_arxiv_2403_03754.sigma n (k + 1) t j =
-      (if (t : ℕ) = k then A k j else 0) + (if (t : ℕ) = k + 1 then B k j else 0) +
-        (if (t : ℕ) = (j : ℕ) then C k j else 0) := by
-  unfold OMA.S_arxiv_2403_03754.sigma A B C
-  split_ifs <;> first | (exfalso; omega) | (simp_all; done) | ring1
-
-lemma sum_ind (n a : ℕ) (ha : a < n) (f : ℕ → ℤ[X]) :
-    ∑ t : Fin n, (if (t : ℕ) = a then f t else 0) = f a := by
-  rw [Fin.sum_univ_eq_sum_range (fun t => if t = a then f t else 0) n, sum_ite_eq',
-    if_pos (mem_range.mpr ha)]
-
-lemma step (n k : ℕ) (hk : k + 1 < n) :
-    Qm n (k + 1) = Qm n k * OMA.S_arxiv_2403_03754.sigma n (k + 1) := by
-  refine Matrix.ext fun i j => ?_
-  rw [Matrix.mul_apply]
-  simp only [Qm, Matrix.of_apply]
-  simp_rw [sigma_eq, mul_add, sum_add_distrib, mul_ite, mul_zero]
-  rw [sum_ind n k (by omega) (fun t => qe k i t * A k j),
-    sum_ind n (k + 1) hk (fun t => qe k i t * B k j),
-    sum_ind n j j.isLt (fun t => qe k i t * C k j)]
-  have hj := j.isLt
-  have hi := i.isLt
-  unfold qe A B C
-  split_ifs <;> first | (exfalso; omega) | (simp_all; done) | ring1 | (subst_vars; ring1) | (rw [show (j : ℕ) = k by omega]; ring1)
-
-lemma prodQ (n : ℕ) : ∀ k, k ≤ n - 1 →
-    ((List.range k).map (fun k => OMA.S_arxiv_2403_03754.sigma n (k + 1))).prod =
-      Qm n k := by
-  intro k
+private lemma wt_cycle {n k : ℕ} (hk : k < n) : (wt ᵥ* cycleM n k) = wt := by
   induction k with
-  | zero =>
-    intro _
-    refine Matrix.ext fun i j => ?_
-    simp only [List.range_zero, List.map_nil, List.prod_nil, Qm, Matrix.of_apply, qe]
-    rw [Matrix.one_apply]
-    split_ifs <;> first | (exfalso; omega) | simp_all | (exfalso; apply_assumption; ext; omega)
+  | zero => simp [cycleM]
   | succ k ih =>
-    intro hk
-    rw [List.range_succ, List.map_append, List.prod_append, ih (by omega)]
-    simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
-    exact (step n k (by omega)).symm
+    rw [cycle_succ, ← vecMul_vecMul, ih (by omega)]
+    funext j
+    rw [column_rule hk]
+    split_ifs with h h' <;> simp [wt, *, pow_succ] <;> ring
 
-lemma QP (n : ℕ) (hn : 2 ≤ n) :
-    Qm n (n - 1) = Pm n := by
-  refine Matrix.ext fun i j => ?_
-  simp only [Qm, Pm, Matrix.of_apply]
-  have hj := j.isLt
-  have hi := i.isLt
-  unfold qe pe
-  split_ifs <;> first | (exfalso; omega) | (simp_all; done) | ring_nf | (subst_vars; ring1)
-
-lemma rowsum (n j : ℕ) (hn : 1 ≤ n) (hj : j < n) :
-    ∑ t ∈ range n, X ^ t * pe n t j = X ^ j := by
-  obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
-  rw [sum_range_succ']
-  have : ∀ t ∈ range n', X ^ (t + 1) * pe (n' + 1) (t + 1) j =
-      if t = j then X ^ (j + 1) else 0 := by
-    intro t _
-    unfold pe
-    split_ifs <;> first | (exfalso; omega) | (simp_all; done) | (subst_vars; simp)
-  rw [sum_congr rfl this, sum_ite_eq']
-  unfold pe
-  split_ifs with h1 h2 h3 <;> first | (exfalso; omega) | (exfalso; simp only [mem_range] at *; omega) | (simp_all; done) | ring1 | skip
-
-lemma powP (n : ℕ) (hn : 2 ≤ n) : ∀ m, m ≤ n →
-    Pm n ^ m = Rm n m := by
-  intro m
-  induction m with
+set_option maxHeartbeats 4000000 in
+private lemma cycle_entry {n k : ℕ} (hk : k < n) (i j : Fin n) : cycleM n k i j =
+    if i.val = 0 then (if j.val < k then wt j else if j.val = k then X^k else 0)
+    else if i.val ≤ k then (if j.val + 1 = i.val then 1 else 0) else unitRow i j := by
+  induction k generalizing j with
   | zero =>
-    intro _
-    refine Matrix.ext fun i j => ?_
-    rw [pow_zero, Matrix.one_apply]
-    simp only [Rm, Matrix.of_apply]
-    unfold re
-    simp only [zero_le, if_true, add_zero]
-    split_ifs with h1 h2 h2 <;> first | rfl | (exfalso; apply h1; ext; omega) | (exfalso; omega)
-  | succ m ih =>
-    intro hm
-    rw [pow_succ, ih (by omega)]
-    refine Matrix.ext fun i j => ?_
-    rw [Matrix.mul_apply]
-    simp only [Rm, Pm, Matrix.of_apply]
-    have hi := i.isLt
-    have hj := j.isLt
-    rw [Fin.sum_univ_eq_sum_range (fun t => re n m i t * pe n t j) n]
-    rcases (show m + 1 ≤ (i : ℕ) ∨ m = (i : ℕ) ∨ (i : ℕ) < m by omega) with h | h | h
-    · have : ∀ t ∈ range n, re n m i t * pe n t j = if t = (i : ℕ) - m then pe n t j else 0 := by
-        intro t _
-        unfold re
-        rw [if_pos (by omega)]
-        split_ifs <;> first | (exfalso; omega) | (simp_all; done)
-      rw [sum_congr rfl this, sum_ite_eq', if_pos (mem_range.mpr (by omega))]
-      unfold pe re
-      split_ifs <;> first | (exfalso; omega) | rfl
-    · have : ∀ t ∈ range n, re n m i t * pe n t j = if t = 0 then pe n t j else 0 := by
-        intro t _
-        unfold re
-        rw [if_pos (by omega)]
-        split_ifs <;> first | (exfalso; omega) | (simp_all; done)
-      rw [sum_congr rfl this, sum_ite_eq', if_pos (mem_range.mpr (by omega))]
-      unfold pe re
-      rw [if_pos (show (0 : ℕ) = 0 from rfl), if_neg (show ¬ (m + 1 ≤ (i : ℕ)) by omega)]
-      by_cases h1 : (j : ℕ) + 1 < n
-      · rw [if_pos h1, if_neg (by omega)]
-        ring
-      · rw [if_neg h1, if_pos (by omega)]
-        have : (X : ℤ[X]) ^ n = X ^ (j : ℕ) * X := by
-          rw [← pow_succ]
-          congr 1
-          omega
-        rw [this]
-        ring
-    · have : ∀ t ∈ range n, re n m i t * pe n t j =
-          (1 - X) * (X ^ t * pe n t j) +
-            (if t = n - (m - (i : ℕ)) then X ^ n * pe n t j else 0) := by
-        intro t _
-        unfold re
-        rw [if_neg (by omega)]
-        split_ifs <;> first | (exfalso; omega) | ring1
-      rw [sum_congr rfl this, sum_add_distrib, ← mul_sum, rowsum n j (by omega) hj, sum_ite_eq',
-        if_pos (mem_range.mpr (by omega))]
-      unfold pe re
-      rw [if_neg (show ¬ (n - (m - (i : ℕ)) = 0) by omega),
-        if_neg (show ¬ (m + 1 ≤ (i : ℕ)) by omega)]
-      split_ifs <;> first | (exfalso; omega) | ring1
+    simp only [cycleM, List.range_zero, List.map_nil, List.prod_nil, Matrix.one_apply, unitRow, Fin.ext_iff, not_lt_zero, if_false, pow_zero]
+    split_ifs <;> first | (exfalso; omega) | rfl
+  | succ k ih =>
+    rw [cycle_succ]
+    change ((cycleM n k i) ᵥ* sigma n (k+1)) j = _
+    rw [column_rule hk]
+    simp only [ih (by omega), unitRow, Fin.ext_iff, wt, Fin.val_mk]
+    split_ifs <;> first | (exfalso; omega) | rfl | (try simp_all only [pow_succ]; ring)
 
-end OMA.P2403
+private lemma step_pos {n : ℕ} (i : Fin n) (hi : 0 < i.val) :
+    unitRow i ᵥ* cycleM n (n-1) = unitRow ⟨i.val-1, by omega⟩ := by
+  rw [single_act]
+  funext j
+  rw [cycle_entry (by omega)]
+  simp only [if_neg (by omega : ¬i.val = 0), if_pos (by omega : i.val ≤ n-1), unitRow, Fin.ext_iff, Fin.val_mk]
+  split_ifs <;> first | rfl | (exfalso; omega)
 
-open Polynomial in
+set_option maxRecDepth 10000 in
+private lemma step_zero {n : ℕ} (i : Fin n) (hi : i.val = 0) :
+    unitRow i ᵥ* cycleM n (n-1) = wt + (X^n : ℤ[X]) • unitRow ⟨n-1, by omega⟩ := by
+  rw [single_act]
+  funext j
+  rw [cycle_entry (by omega)]
+  simp only [hi, if_true, Pi.add_apply, Pi.smul_apply, smul_eq_mul, unitRow, Fin.ext_iff, Fin.val_mk, wt]
+  have hn : n = n-1+1 := by omega
+  have hp : (X:ℤ[X])^n = X^(n-1)*X := by conv_lhs => rw [hn, pow_succ]
+  by_cases hj : j.val = n-1
+  · rw [hj, if_neg (lt_irrefl _), if_pos rfl, if_pos rfl, hp]; ring
+  · rw [if_pos (by omega : j.val < n-1), if_neg (by omega : ¬ n-1 = j.val)]; ring
+
+private lemma iterate_row {n : ℕ} (i : Fin n) (k : ℕ) (hk : k ≤ n) :
+    unitRow i ᵥ* (cycleM n (n-1))^k = if h : k ≤ i.val then unitRow ⟨i.val-k,by omega⟩ else wt + (X^n : ℤ[X]) • unitRow ⟨n+i.val-k,by omega⟩ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, ← vecMul_vecMul, ih (by omega)]
+    by_cases h : k ≤ i.val
+    · rw [dif_pos h]
+      by_cases hh : k+1 ≤ i.val
+      · rw [dif_pos hh, step_pos _ (by dsimp; omega)]
+        congr 1
+      · rw [dif_neg hh, step_zero _ (by dsimp; omega)]
+        have he : n-1 = n+i.val-(k+1) := by omega
+        simp only [he]
+    · rw [dif_neg h, dif_neg (by omega : ¬ k+1 ≤ i.val), add_vecMul, smul_vecMul, wt_cycle (by omega), step_pos _ (by dsimp; omega)]
+      rfl
+
+end OMA.S_arxiv_2403_03754
+
+open OMA.S_arxiv_2403_03754 Polynomial Matrix in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2403_03754.main := by
   intro n hn i j
-  unfold OMA.S_arxiv_2403_03754.fullTwist
-  rw [OMA.P2403.prodQ n (n - 1) le_rfl, OMA.P2403.QP n hn, OMA.P2403.powP n hn n le_rfl]
-  simp only [OMA.P2403.Rm, Matrix.of_apply]
-  have hi := i.isLt
-  have hj := j.isLt
-  unfold OMA.P2403.re
-  rw [if_neg (by omega)]
-  have hgeom : (∑ m : Fin n, (X : ℤ[X]) ^ (m : ℕ)) * (1 - X) = 1 - X ^ n := by
-    rw [Fin.sum_univ_eq_sum_range (fun m => (X : ℤ[X]) ^ m) n]
-    exact geom_sum_mul_neg X n
+  have h := iterate_row i n (le_refl _)
+  rw [dif_neg (by omega : ¬ n ≤ i.val), single_act] at h
+  have he : n+i.val-n = i.val := by omega
+  have hh := congrFun h j
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, unitRow, Fin.ext_iff, Fin.val_mk, he, wt] at hh
+  change (cycleM n (n-1)^n) i j = _
+  rw [hh]
   by_cases hij : i = j
-  · subst hij
-    rw [if_pos rfl, if_pos (by omega)]
-    have he := Finset.add_sum_erase (Finset.univ : Finset (Fin n)) (fun m => (X : ℤ[X]) ^ (m : ℕ))
-      (Finset.mem_univ i)
-    linear_combination (1 - (X : ℤ[X])) * he + hgeom
-  · rw [if_neg hij, if_neg (by intro h; apply hij; ext; omega)]
-    ring
+  · subst j
+    simp only [if_true]
+    have hs0 := Finset.sum_erase_add Finset.univ (fun m : Fin n => (X:ℤ[X])^m.val) (Finset.mem_univ i)
+    have hs : (∑ m ∈ Finset.univ.erase i, (X:ℤ[X])^m.val) + X^i.val =
+        ∑ k ∈ Finset.range n, (X:ℤ[X])^k := by
+      simpa [Fin.sum_univ_eq_sum_range] using hs0
+    have hg0 := mul_geom_sum (X:ℤ[X]) n
+    have hg : (1-X) * (∑ k ∈ Finset.range n, (X:ℤ[X])^k) = 1-X^n := by
+      linear_combination -hg0
+    rw [← hs] at hg
+    linear_combination hg
+  ·
+    have hv : ¬ i.val = j.val := by
+      intro e
+      exact hij (Fin.ext e)
+    simp [hv, hij]

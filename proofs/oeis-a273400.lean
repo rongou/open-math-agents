@@ -4,10 +4,10 @@ open OMA.S_oeis_a273400
 
 private lemma L (n : ℕ) : 2 ^ n ≤ catalan (n + 1) := by
   induction n with
-  | zero => simp [catalan_one]
+  | zero => simp
   | succ n ih =>
     rw [catalan_succ, Fin.sum_univ_succ, Fin.sum_univ_castSucc, pow_succ]
-    simp [catalan_zero]
+    simp
     omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a273400.main := by
@@ -17,7 +17,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273400.main := by
     | succ m ih => rw [pow_succ]; omega
   refine (Set.finite_lt_nat 4).subset fun n hn => ?_
   by_contra h
-  simp only [Set.mem_ofPred_eq, not_lt] at h hn
+  simp at h hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
   obtain ⟨m, hm⟩ : ∃ m, catalan (k + 4) = m + 6 :=
     ⟨_, (Nat.sub_add_cancel (le_trans (by norm_num) ((Nat.pow_le_pow_right two_pos

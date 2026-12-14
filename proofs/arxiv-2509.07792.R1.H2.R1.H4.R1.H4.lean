@@ -1,7 +1,8 @@
 import OMAReductions.R_arxiv_2509_07792_R1_H2_R1_H4_R1
+open Real
+open Finset
 
 -- Step arxiv-2509.07792.R1.H2.R1.H4.R1.H4: hypothesis H4 of reduction arxiv-2509.07792.R1.H2.R1.H4.R1
--- Credit: @sonyafarmer54-art
 -- H4 := ∀ n : ℕ, (fun X : ℝ => ∑ N ∈ Finset.Icc 1 ⌊X⌋₊, ∑ d ∈ N.divisors, ArithmeticFunction.vonMangoldt d * Real.log d ^ n) ~[atTop] (fun X : ℝ => X * Real.log X ^ (n + 1) / (n + 1))
 
 /-!
@@ -25,7 +26,7 @@ open scoped Asymptotics
 theorem OMA.vm_divisors (M : ℕ) (hM : 0 < M) :
     M.divisors = (Finset.Icc 1 M).filter (fun d => d ∣ M) := by
   ext d
-  simp only [Nat.mem_divisors, Finset.mem_filter, Finset.mem_Icc]
+  simp only [Nat.mem_divisors, mem_filter, mem_Icc]
   constructor
   · rintro ⟨h, _⟩
     exact ⟨⟨Nat.pos_of_dvd_of_pos h hM, Nat.le_of_dvd hM h⟩, h⟩
@@ -40,21 +41,21 @@ theorem OMA.vm_swap (f : ℕ → ℝ) (N : ℕ) :
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [Finset.sum_Icc_succ_top (by omega : 1 ≤ N + 1), ih]
+    rw [sum_Icc_succ_top (by omega : 1 ≤ N + 1), ih]
     have h1 : ∀ d ∈ Finset.Icc 1 (N + 1), f d * (((N + 1) / d : ℕ) : ℝ) =
         f d * ((N / d : ℕ) : ℝ) + (if d ∣ N + 1 then f d else 0) := by
       intro d _
       rw [Nat.succ_div]
       by_cases h : d ∣ N + 1 <;> simp [h, mul_add]
-    rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, ← Finset.sum_filter,
-      ← OMA.vm_divisors (N + 1) (by omega), Finset.sum_Icc_succ_top (by omega : 1 ≤ N + 1),
+    rw [sum_congr rfl h1, sum_add_distrib, ← sum_filter,
+      ← OMA.vm_divisors (N + 1) (by omega), sum_Icc_succ_top (by omega : 1 ≤ N + 1),
       Nat.div_eq_of_lt (by omega : N < N + 1)]
     simp
 
 theorem OMA.vm_div_lower (N d : ℕ) (hd : 0 < d) : (N : ℝ) / d - 1 ≤ ((N / d : ℕ) : ℝ) := by
   have h := Nat.lt_mul_div_succ N hd
-  have h' : (N : ℝ) < (d : ℝ) * (((N / d : ℕ) : ℝ) + 1) := by exact_mod_cast h
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+  have h' : (N : ℝ) < (d : ℝ) * (((N / d : ℕ) : ℝ) + 1) := mod_cast h
+  have hd' : (0 : ℝ) < d := mod_cast hd
   rw [sub_le_iff_le_add, div_le_iff₀ hd']
   linarith
 
@@ -62,17 +63,17 @@ theorem OMA.vm_sandwich (f : ℕ → ℝ) (hf : ∀ d, 0 ≤ f d) (N : ℕ) :
     (N : ℝ) * (∑ d ∈ Finset.Icc 1 N, f d / d) - ∑ d ∈ Finset.Icc 1 N, f d ≤
         ∑ m ∈ Finset.Icc 1 N, ∑ d ∈ m.divisors, f d ∧
       ∑ m ∈ Finset.Icc 1 N, ∑ d ∈ m.divisors, f d ≤ (N : ℝ) * ∑ d ∈ Finset.Icc 1 N, f d / d := by
-  rw [OMA.vm_swap, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  rw [OMA.vm_swap, mul_sum, ← sum_sub_distrib]
   constructor
-  · apply Finset.sum_le_sum
+  · apply sum_le_sum
     intro d hd
     have hd1 : 0 < d := by
-      have := (Finset.mem_Icc.mp hd).1
+      have := (mem_Icc.mp hd).1
       omega
     have h := mul_le_mul_of_nonneg_left (OMA.vm_div_lower N d hd1) (hf d)
     calc (N : ℝ) * (f d / d) - f d = f d * ((N : ℝ) / d - 1) := by ring
       _ ≤ f d * ((N / d : ℕ) : ℝ) := h
-  · apply Finset.sum_le_sum
+  · apply sum_le_sum
     intro d _
     have h : ((N / d : ℕ) : ℝ) ≤ (N : ℝ) / d := Nat.cast_div_le
     calc f d * ((N / d : ℕ) : ℝ) ≤ f d * ((N : ℝ) / d) := mul_le_mul_of_nonneg_left h (hf d)
@@ -80,11 +81,11 @@ theorem OMA.vm_sandwich (f : ℕ → ℝ) (hf : ∀ d, 0 ≤ f d) (N : ℕ) :
 
 /-- Chebyshev's bound for the summatory von Mangoldt function. -/
 theorem OMA.vm_psi (N : ℕ) :
-    ∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d ≤ (Real.log 4 + 4) * N := by
+    ∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d ≤ (log 4 + 4) * N := by
   have h := Chebyshev.psi_le_const_mul_self (x := (N : ℝ)) (Nat.cast_nonneg N)
   have e : Finset.Icc 1 N = Finset.Ioc 0 N := by
     ext d
-    simp only [Finset.mem_Icc, Finset.mem_Ioc]
+    simp only [mem_Icc, mem_Ioc]
     omega
   rw [e]
   unfold Chebyshev.psi at h
@@ -92,34 +93,34 @@ theorem OMA.vm_psi (N : ℕ) :
   exact h
 
 theorem OMA.vm_logsum_le (N : ℕ) :
-    ∑ m ∈ Finset.Icc 1 N, Real.log (m : ℝ) ≤ N * Real.log N := by
-  calc ∑ m ∈ Finset.Icc 1 N, Real.log (m : ℝ) ≤ ∑ m ∈ Finset.Icc 1 N, Real.log (N : ℝ) := by
-        apply Finset.sum_le_sum
+    ∑ m ∈ Finset.Icc 1 N, log (m : ℝ) ≤ N * log N := by
+  calc ∑ m ∈ Finset.Icc 1 N, log (m : ℝ) ≤ ∑ m ∈ Finset.Icc 1 N, log (N : ℝ) := by
+        apply sum_le_sum
         intro m hm
-        have hm' := Finset.mem_Icc.mp hm
-        exact Real.log_le_log (by exact_mod_cast hm'.1) (by exact_mod_cast hm'.2)
-    _ = N * Real.log N := by simp
+        have hm' := mem_Icc.mp hm
+        exact log_le_log (by exact_mod_cast hm'.1) (by exact_mod_cast hm'.2)
+    _ = N * log N := by simp
 
 theorem OMA.vm_logsum_ge (N : ℕ) :
-    N * Real.log N - N ≤ ∑ m ∈ Finset.Icc 1 N, Real.log (m : ℝ) := by
+    N * log N - N ≤ ∑ m ∈ Finset.Icc 1 N, log (m : ℝ) := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [Finset.sum_Icc_succ_top (by omega : 1 ≤ N + 1)]
+    rw [sum_Icc_succ_top (by omega : 1 ≤ N + 1)]
     rcases Nat.eq_zero_or_pos N with h0 | hpos
     · subst h0
       simp
-    · have hN : (0 : ℝ) < N := by exact_mod_cast hpos
+    · have hN : (0 : ℝ) < N := mod_cast hpos
       have hN1 : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := by positivity
-      have hlog : Real.log ((N + 1 : ℕ) : ℝ) - Real.log N ≤ 1 / N := by
-        rw [← Real.log_div hN1.ne' hN.ne']
-        have h := Real.log_le_sub_one_of_pos (x := ((N + 1 : ℕ) : ℝ) / N) (by positivity)
+      have hlog : log ((N + 1 : ℕ) : ℝ) - log N ≤ 1 / N := by
+        rw [← log_div hN1.ne' hN.ne']
+        have h := log_le_sub_one_of_pos (x := ((N + 1 : ℕ) : ℝ) / N) (by positivity)
         have e : ((N + 1 : ℕ) : ℝ) / N - 1 = 1 / N := by
           push_cast
           field_simp
           ring
         linarith
-      have h2 : (N : ℝ) * (Real.log ((N + 1 : ℕ) : ℝ) - Real.log N) ≤ 1 := by
+      have h2 : (N : ℝ) * (log ((N + 1 : ℕ) : ℝ) - log N) ≤ 1 := by
         have h3 := mul_le_mul_of_nonneg_left hlog hN.le
         have e : (N : ℝ) * (1 / N) = 1 := by field_simp
         linarith
@@ -129,27 +130,27 @@ theorem OMA.vm_logsum_ge (N : ℕ) :
 
 /-- Mertens' first theorem at integers, with the Chebyshev constant. -/
 theorem OMA.vm_mertens (N : ℕ) (hN : 1 ≤ N) :
-    |∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d / d - Real.log N| ≤
-      Real.log 4 + 4 := by
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
+    |∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d / d - log N| ≤
+      log 4 + 4 := by
+  have hN0 : (0 : ℝ) < N := mod_cast hN
   obtain ⟨hlo, hhi⟩ := OMA.vm_sandwich (ArithmeticFunction.vonMangoldt : ℕ → ℝ)
     (fun d => ArithmeticFunction.vonMangoldt_nonneg) N
   have hT : ∑ m ∈ Finset.Icc 1 N, ∑ d ∈ m.divisors, ArithmeticFunction.vonMangoldt d =
-      ∑ m ∈ Finset.Icc 1 N, Real.log (m : ℝ) :=
-    Finset.sum_congr rfl fun m _ => ArithmeticFunction.vonMangoldt_sum
+      ∑ m ∈ Finset.Icc 1 N, log (m : ℝ) :=
+    sum_congr rfl fun m _ => ArithmeticFunction.vonMangoldt_sum
   rw [hT] at hlo hhi
   have h1 := OMA.vm_logsum_le N
   have h2 := OMA.vm_logsum_ge N
   have h3 := OMA.vm_psi N
-  have hc : (0 : ℝ) ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+  have hc : (0 : ℝ) ≤ log 4 := log_nonneg (by norm_num)
   rw [abs_le]
   constructor
-  · have h4 : (N : ℝ) * (Real.log N - 1) ≤
+  · have h4 : (N : ℝ) * (log N - 1) ≤
         N * ∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d / d := by linarith
     have h5 := le_of_mul_le_mul_left h4 hN0
     linarith
   · have h4 : (N : ℝ) * ∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d / d ≤
-        N * (Real.log N + (Real.log 4 + 4)) := by linarith
+        N * (log N + (log 4 + 4)) := by linarith
     have h5 := le_of_mul_le_mul_left h4 hN0
     linarith
 
@@ -189,189 +190,189 @@ theorem OMA.vm_pow_lower (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (n : ℕ) :
     linarith
 
 theorem OMA.vm_logstep (j : ℕ) :
-    0 ≤ Real.log (j : ℝ) ∧ Real.log (j : ℝ) ≤ Real.log ((j + 1 : ℕ) : ℝ) ∧
-      Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ) ≤ 1 := by
-  refine ⟨Real.log_natCast_nonneg j, ?_, ?_⟩
+    0 ≤ log (j : ℝ) ∧ log (j : ℝ) ≤ log ((j + 1 : ℕ) : ℝ) ∧
+      log ((j + 1 : ℕ) : ℝ) - log (j : ℝ) ≤ 1 := by
+  refine ⟨log_natCast_nonneg j, ?_, ?_⟩
   · rcases Nat.eq_zero_or_pos j with h0 | hpos
     · subst h0
       simp
-    · exact Real.log_le_log (by exact_mod_cast hpos) (by exact_mod_cast Nat.le_succ j)
+    · exact log_le_log (by exact_mod_cast hpos) (by exact_mod_cast Nat.le_succ j)
   · rcases Nat.eq_zero_or_pos j with h0 | hpos
     · subst h0
       simp
-    · have hj : (0 : ℝ) < j := by exact_mod_cast hpos
-      have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast hpos
+    · have hj : (0 : ℝ) < j := mod_cast hpos
+      have hj1 : (1 : ℝ) ≤ j := mod_cast hpos
       have h1 : ((j + 1 : ℕ) : ℝ) ≤ 2 * j := by
         push_cast
         linarith
-      have h2 := Real.log_le_log (by positivity) h1
-      rw [Real.log_mul (by norm_num) hj.ne'] at h2
-      have h3 := Real.log_two_lt_d9
+      have h2 := log_le_log (by positivity) h1
+      rw [log_mul (by norm_num) hj.ne'] at h2
+      have h3 := log_two_lt_d9
       linarith
 
 /-- The Riemann sum of `log ^ n` against the increments of `log` is `log ^ (n + 1) / (n + 1)` up to
 `log ^ n`. -/
 theorem OMA.vm_riemann (n N : ℕ) :
-    Real.log N ^ (n + 1) / (n + 1) ≤
-        ∑ j ∈ Finset.range N, Real.log ((j + 1 : ℕ) : ℝ) ^ n *
-          (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)) ∧
-      ∑ j ∈ Finset.range N, Real.log ((j + 1 : ℕ) : ℝ) ^ n *
-          (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)) ≤
-        Real.log N ^ (n + 1) / (n + 1) + Real.log N ^ n := by
-  have htel1 : ∑ j ∈ Finset.range N,
-      (Real.log ((j + 1 : ℕ) : ℝ) ^ (n + 1) - Real.log (j : ℝ) ^ (n + 1)) =
-        Real.log N ^ (n + 1) := by
-    have h : ∑ j ∈ Finset.range N,
-        (Real.log ((j + 1 : ℕ) : ℝ) ^ (n + 1) - Real.log (j : ℝ) ^ (n + 1)) =
-          Real.log (N : ℝ) ^ (n + 1) - Real.log ((0 : ℕ) : ℝ) ^ (n + 1) :=
-      Finset.sum_range_sub (fun j : ℕ => Real.log (j : ℝ) ^ (n + 1)) N
+    log N ^ (n + 1) / (n + 1) ≤
+        ∑ j ∈ range N, log ((j + 1 : ℕ) : ℝ) ^ n *
+          (log ((j + 1 : ℕ) : ℝ) - log (j : ℝ)) ∧
+      ∑ j ∈ range N, log ((j + 1 : ℕ) : ℝ) ^ n *
+          (log ((j + 1 : ℕ) : ℝ) - log (j : ℝ)) ≤
+        log N ^ (n + 1) / (n + 1) + log N ^ n := by
+  have htel1 : ∑ j ∈ range N,
+      (log ((j + 1 : ℕ) : ℝ) ^ (n + 1) - log (j : ℝ) ^ (n + 1)) =
+        log N ^ (n + 1) := by
+    have h : ∑ j ∈ range N,
+        (log ((j + 1 : ℕ) : ℝ) ^ (n + 1) - log (j : ℝ) ^ (n + 1)) =
+          log (N : ℝ) ^ (n + 1) - log ((0 : ℕ) : ℝ) ^ (n + 1) :=
+      sum_range_sub (fun j : ℕ => log (j : ℝ) ^ (n + 1)) N
     rw [h]
     simp
-  have htel2 : ∑ j ∈ Finset.range N,
-      (Real.log ((j + 1 : ℕ) : ℝ) ^ n - Real.log (j : ℝ) ^ n) ≤ Real.log N ^ n := by
-    have h : ∑ j ∈ Finset.range N,
-        (Real.log ((j + 1 : ℕ) : ℝ) ^ n - Real.log (j : ℝ) ^ n) =
-          Real.log (N : ℝ) ^ n - Real.log ((0 : ℕ) : ℝ) ^ n :=
-      Finset.sum_range_sub (fun j : ℕ => Real.log (j : ℝ) ^ n) N
+  have htel2 : ∑ j ∈ range N,
+      (log ((j + 1 : ℕ) : ℝ) ^ n - log (j : ℝ) ^ n) ≤ log N ^ n := by
+    have h : ∑ j ∈ range N,
+        (log ((j + 1 : ℕ) : ℝ) ^ n - log (j : ℝ) ^ n) =
+          log (N : ℝ) ^ n - log ((0 : ℕ) : ℝ) ^ n :=
+      sum_range_sub (fun j : ℕ => log (j : ℝ) ^ n) N
     rw [h]
-    have h0 : 0 ≤ Real.log ((0 : ℕ) : ℝ) ^ n := pow_nonneg (Real.log_natCast_nonneg 0) n
+    have h0 : 0 ≤ log ((0 : ℕ) : ℝ) ^ n := pow_nonneg (log_natCast_nonneg 0) n
     linarith
   have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   constructor
-  · rw [← htel1, Finset.sum_div]
-    apply Finset.sum_le_sum
+  · rw [← htel1, sum_div]
+    apply sum_le_sum
     intro j _
     obtain ⟨ha, hab, _⟩ := OMA.vm_logstep j
     rw [div_le_iff₀ hn1]
     have h := OMA.vm_pow_upper _ _ ha hab n
     linarith
-  · calc ∑ j ∈ Finset.range N, Real.log ((j + 1 : ℕ) : ℝ) ^ n *
-          (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ))
-        ≤ ∑ j ∈ Finset.range N,
-            ((Real.log ((j + 1 : ℕ) : ℝ) ^ (n + 1) - Real.log (j : ℝ) ^ (n + 1)) / (n + 1) +
-              (Real.log ((j + 1 : ℕ) : ℝ) ^ n - Real.log (j : ℝ) ^ n)) := by
-          apply Finset.sum_le_sum
+  · calc ∑ j ∈ range N, log ((j + 1 : ℕ) : ℝ) ^ n *
+          (log ((j + 1 : ℕ) : ℝ) - log (j : ℝ))
+        ≤ ∑ j ∈ range N,
+            ((log ((j + 1 : ℕ) : ℝ) ^ (n + 1) - log (j : ℝ) ^ (n + 1)) / (n + 1) +
+              (log ((j + 1 : ℕ) : ℝ) ^ n - log (j : ℝ) ^ n)) := by
+          apply sum_le_sum
           intro j _
           obtain ⟨ha, hab, h1⟩ := OMA.vm_logstep j
           have hlow := OMA.vm_pow_lower _ _ ha hab n
-          have hpow : Real.log (j : ℝ) ^ n ≤ Real.log ((j + 1 : ℕ) : ℝ) ^ n :=
+          have hpow : log (j : ℝ) ^ n ≤ log ((j + 1 : ℕ) : ℝ) ^ n :=
             pow_le_pow_left₀ ha hab n
           have h3 := mul_le_mul_of_nonneg_left h1 (sub_nonneg.mpr hpow)
-          have h4 : Real.log (j : ℝ) ^ n * (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)) ≤
-              (Real.log ((j + 1 : ℕ) : ℝ) ^ (n + 1) - Real.log (j : ℝ) ^ (n + 1)) / (n + 1) := by
+          have h4 : log (j : ℝ) ^ n * (log ((j + 1 : ℕ) : ℝ) - log (j : ℝ)) ≤
+              (log ((j + 1 : ℕ) : ℝ) ^ (n + 1) - log (j : ℝ) ^ (n + 1)) / (n + 1) := by
             rw [le_div_iff₀ hn1]
             linarith
           linarith
-      _ = Real.log N ^ (n + 1) / (n + 1) + ∑ j ∈ Finset.range N,
-            (Real.log ((j + 1 : ℕ) : ℝ) ^ n - Real.log (j : ℝ) ^ n) := by
-          rw [Finset.sum_add_distrib, ← Finset.sum_div, htel1]
-      _ ≤ Real.log N ^ (n + 1) / (n + 1) + Real.log N ^ n := by linarith
+      _ = log N ^ (n + 1) / (n + 1) + ∑ j ∈ range N,
+            (log ((j + 1 : ℕ) : ℝ) ^ n - log (j : ℝ) ^ n) := by
+          rw [sum_add_distrib, ← sum_div, htel1]
+      _ ≤ log N ^ (n + 1) / (n + 1) + log N ^ n := by linarith
 
 theorem OMA.vm_Icc_range (F : ℕ → ℝ) (N : ℕ) :
-    ∑ d ∈ Finset.Icc 1 N, F d = ∑ j ∈ Finset.range N, F (j + 1) := by
+    ∑ d ∈ Finset.Icc 1 N, F d = ∑ j ∈ range N, F (j + 1) := by
   induction N with
   | zero => simp
-  | succ N ih => rw [Finset.sum_Icc_succ_top (by omega : 1 ≤ N + 1), ih, Finset.sum_range_succ]
+  | succ N ih => rw [sum_Icc_succ_top (by omega : 1 ≤ N + 1), ih, Finset.sum_range_succ]
 
 /-- Summation by parts. -/
 theorem OMA.vm_abel (u v : ℕ → ℝ) (N : ℕ) :
-    ∑ j ∈ Finset.range N, u j * v j =
-      u N * (∑ j ∈ Finset.range N, v j) -
-        ∑ j ∈ Finset.range N, (u (j + 1) - u j) * (∑ i ∈ Finset.range (j + 1), v i) := by
+    ∑ j ∈ range N, u j * v j =
+      u N * (∑ j ∈ range N, v j) -
+        ∑ j ∈ range N, (u (j + 1) - u j) * (∑ i ∈ range (j + 1), v i) := by
   induction N with
   | zero => simp
   | succ N ih =>
     rw [Finset.sum_range_succ (fun j => u j * v j), ih,
-      Finset.sum_range_succ (fun j => (u (j + 1) - u j) * ∑ i ∈ Finset.range (j + 1), v i),
+      Finset.sum_range_succ (fun j => (u (j + 1) - u j) * ∑ i ∈ range (j + 1), v i),
       Finset.sum_range_succ v N]
     ring
 
 /-- Abel's inequality for a nonnegative nondecreasing weight. -/
 theorem OMA.vm_abel_bound (u v : ℕ → ℝ) (C : ℝ) (hu0 : 0 ≤ u 0) (hu : ∀ j, u j ≤ u (j + 1))
-    (hv : ∀ m, |∑ j ∈ Finset.range m, v j| ≤ C) (N : ℕ) :
-    |∑ j ∈ Finset.range (N + 1), u j * v j| ≤ 2 * C * u N := by
+    (hv : ∀ m, |∑ j ∈ range m, v j| ≤ C) (N : ℕ) :
+    |∑ j ∈ range (N + 1), u j * v j| ≤ 2 * C * u N := by
   have hC : 0 ≤ C := (abs_nonneg _).trans (hv 0)
   have huN : ∀ m, 0 ≤ u m := by
     intro m
     induction m with
     | zero => exact hu0
     | succ m ih => exact ih.trans (hu m)
-  have key : ∑ j ∈ Finset.range (N + 1), u j * v j =
-      u N * (∑ j ∈ Finset.range (N + 1), v j) -
-        ∑ j ∈ Finset.range N, (u (j + 1) - u j) * (∑ i ∈ Finset.range (j + 1), v i) := by
+  have key : ∑ j ∈ range (N + 1), u j * v j =
+      u N * (∑ j ∈ range (N + 1), v j) -
+        ∑ j ∈ range N, (u (j + 1) - u j) * (∑ i ∈ range (j + 1), v i) := by
     rw [Finset.sum_range_succ (fun j => u j * v j), OMA.vm_abel u v N, Finset.sum_range_succ v N]
     ring
   rw [key]
-  have h1 : |u N * ∑ j ∈ Finset.range (N + 1), v j| ≤ u N * C := by
+  have h1 : |u N * ∑ j ∈ range (N + 1), v j| ≤ u N * C := by
     rw [abs_mul, abs_of_nonneg (huN N)]
     exact mul_le_mul_of_nonneg_left (hv (N + 1)) (huN N)
-  have h2 : |∑ j ∈ Finset.range N, (u (j + 1) - u j) * ∑ i ∈ Finset.range (j + 1), v i| ≤
+  have h2 : |∑ j ∈ range N, (u (j + 1) - u j) * ∑ i ∈ range (j + 1), v i| ≤
       (u N - u 0) * C := by
-    calc |∑ j ∈ Finset.range N, (u (j + 1) - u j) * ∑ i ∈ Finset.range (j + 1), v i|
-        ≤ ∑ j ∈ Finset.range N, |(u (j + 1) - u j) * ∑ i ∈ Finset.range (j + 1), v i| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ j ∈ Finset.range N, (u (j + 1) - u j) * C := by
-          apply Finset.sum_le_sum
+    calc |∑ j ∈ range N, (u (j + 1) - u j) * ∑ i ∈ range (j + 1), v i|
+        ≤ ∑ j ∈ range N, |(u (j + 1) - u j) * ∑ i ∈ range (j + 1), v i| :=
+          abs_sum_le_sum_abs _ _
+      _ ≤ ∑ j ∈ range N, (u (j + 1) - u j) * C := by
+          apply sum_le_sum
           intro j _
           rw [abs_mul, abs_of_nonneg (sub_nonneg.mpr (hu j))]
           exact mul_le_mul_of_nonneg_left (hv (j + 1)) (sub_nonneg.mpr (hu j))
-      _ = (u N - u 0) * C := by rw [← Finset.sum_mul, Finset.sum_range_sub]
-  have h3 := abs_sub (u N * ∑ j ∈ Finset.range (N + 1), v j)
-    (∑ j ∈ Finset.range N, (u (j + 1) - u j) * ∑ i ∈ Finset.range (j + 1), v i)
+      _ = (u N - u 0) * C := by rw [← sum_mul, sum_range_sub]
+  have h3 := abs_sub (u N * ∑ j ∈ range (N + 1), v j)
+    (∑ j ∈ range N, (u (j + 1) - u j) * ∑ i ∈ range (j + 1), v i)
   have h4 := mul_nonneg hu0 hC
   linarith
 
 /-- Weighted Mertens: `∑ Λ(d) log^n d / d = log^(n+1) N / (n+1) + O(log^n N)`. -/
 theorem OMA.vm_Bn (n N : ℕ) (hN : 1 ≤ N) :
-    |∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d * Real.log (d : ℝ) ^ n / d -
-        Real.log N ^ (n + 1) / (n + 1)| ≤ (2 * (Real.log 4 + 4) + 1) * Real.log N ^ n := by
+    |∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d * log (d : ℝ) ^ n / d -
+        log N ^ (n + 1) / (n + 1)| ≤ (2 * (log 4 + 4) + 1) * log N ^ n := by
   obtain ⟨K, rfl⟩ : ∃ K, N = K + 1 := ⟨N - 1, by omega⟩
-  rw [OMA.vm_Icc_range (fun d => ArithmeticFunction.vonMangoldt d * Real.log (d : ℝ) ^ n / d)]
-  have hV : ∀ m, |∑ j ∈ Finset.range m,
+  rw [OMA.vm_Icc_range (fun d => ArithmeticFunction.vonMangoldt d * log (d : ℝ) ^ n / d)]
+  have hV : ∀ m, |∑ j ∈ range m,
       (ArithmeticFunction.vonMangoldt (j + 1) / ((j + 1 : ℕ) : ℝ) -
-        (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)))| ≤ Real.log 4 + 4 := by
+        (log ((j + 1 : ℕ) : ℝ) - log (j : ℝ)))| ≤ log 4 + 4 := by
     intro m
-    have htel : ∑ j ∈ Finset.range m, (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)) =
-        Real.log (m : ℝ) - Real.log ((0 : ℕ) : ℝ) :=
-      Finset.sum_range_sub (fun j : ℕ => Real.log (j : ℝ)) m
-    have e : ∑ j ∈ Finset.range m,
+    have htel : ∑ j ∈ range m, (log ((j + 1 : ℕ) : ℝ) - log (j : ℝ)) =
+        log (m : ℝ) - log ((0 : ℕ) : ℝ) :=
+      sum_range_sub (fun j : ℕ => log (j : ℝ)) m
+    have e : ∑ j ∈ range m,
         (ArithmeticFunction.vonMangoldt (j + 1) / ((j + 1 : ℕ) : ℝ) -
-          (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ))) =
-        ∑ d ∈ Finset.Icc 1 m, ArithmeticFunction.vonMangoldt d / d - Real.log m := by
-      rw [OMA.vm_Icc_range (fun d => ArithmeticFunction.vonMangoldt d / d), Finset.sum_sub_distrib,
+          (log ((j + 1 : ℕ) : ℝ) - log (j : ℝ))) =
+        ∑ d ∈ Finset.Icc 1 m, ArithmeticFunction.vonMangoldt d / d - log m := by
+      rw [OMA.vm_Icc_range (fun d => ArithmeticFunction.vonMangoldt d / d), sum_sub_distrib,
         htel]
       simp
     rw [e]
     rcases Nat.eq_zero_or_pos m with h0 | hpos
     · subst h0
-      have hc : (0 : ℝ) ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+      have hc : (0 : ℝ) ≤ log 4 := log_nonneg (by norm_num)
       simp
       linarith
     · exact OMA.vm_mertens m hpos
-  have hu0 : (0 : ℝ) ≤ Real.log (((0 : ℕ) + 1 : ℕ) : ℝ) ^ n :=
-    pow_nonneg (Real.log_natCast_nonneg _) n
-  have hu : ∀ j : ℕ, Real.log ((j + 1 : ℕ) : ℝ) ^ n ≤ Real.log ((j + 1 + 1 : ℕ) : ℝ) ^ n := by
+  have hu0 : (0 : ℝ) ≤ log (((0 : ℕ) + 1 : ℕ) : ℝ) ^ n :=
+    pow_nonneg (log_natCast_nonneg _) n
+  have hu : ∀ j : ℕ, log ((j + 1 : ℕ) : ℝ) ^ n ≤ log ((j + 1 + 1 : ℕ) : ℝ) ^ n := by
     intro j
-    exact pow_le_pow_left₀ (Real.log_natCast_nonneg _)
-      (Real.log_le_log (by positivity) (by exact_mod_cast Nat.le_succ (j + 1))) n
-  have habel := OMA.vm_abel_bound (fun j : ℕ => Real.log ((j + 1 : ℕ) : ℝ) ^ n)
+    exact pow_le_pow_left₀ (log_natCast_nonneg _)
+      (log_le_log (by positivity) (by exact_mod_cast Nat.le_succ (j + 1))) n
+  have habel := OMA.vm_abel_bound (fun j : ℕ => log ((j + 1 : ℕ) : ℝ) ^ n)
     (fun j : ℕ => ArithmeticFunction.vonMangoldt (j + 1) / ((j + 1 : ℕ) : ℝ) -
-      (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ))) (Real.log 4 + 4) hu0 hu hV K
+      (log ((j + 1 : ℕ) : ℝ) - log (j : ℝ))) (log 4 + 4) hu0 hu hV K
   obtain ⟨hr1, hr2⟩ := OMA.vm_riemann n (K + 1)
-  have hsplit : ∑ j ∈ Finset.range (K + 1),
-      ArithmeticFunction.vonMangoldt (j + 1) * Real.log ((j + 1 : ℕ) : ℝ) ^ n / ((j + 1 : ℕ) : ℝ) =
-      ∑ j ∈ Finset.range (K + 1), Real.log ((j + 1 : ℕ) : ℝ) ^ n *
+  have hsplit : ∑ j ∈ range (K + 1),
+      ArithmeticFunction.vonMangoldt (j + 1) * log ((j + 1 : ℕ) : ℝ) ^ n / ((j + 1 : ℕ) : ℝ) =
+      ∑ j ∈ range (K + 1), log ((j + 1 : ℕ) : ℝ) ^ n *
         (ArithmeticFunction.vonMangoldt (j + 1) / ((j + 1 : ℕ) : ℝ) -
-          (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ))) +
-      ∑ j ∈ Finset.range (K + 1), Real.log ((j + 1 : ℕ) : ℝ) ^ n *
-        (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)) := by
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+          (log ((j + 1 : ℕ) : ℝ) - log (j : ℝ))) +
+      ∑ j ∈ range (K + 1), log ((j + 1 : ℕ) : ℝ) ^ n *
+        (log ((j + 1 : ℕ) : ℝ) - log (j : ℝ)) := by
+    rw [← sum_add_distrib]
+    apply sum_congr rfl
     intro j _
     ring
   rw [hsplit]
   rw [abs_le] at habel ⊢
-  have hP : 0 ≤ Real.log ((K + 1 : ℕ) : ℝ) ^ n := pow_nonneg (Real.log_natCast_nonneg _) n
+  have hP : 0 ≤ log ((K + 1 : ℕ) : ℝ) ^ n := pow_nonneg (log_natCast_nonneg _) n
   constructor
   · linarith [habel.1]
   · linarith [habel.2]
@@ -379,35 +380,35 @@ theorem OMA.vm_Bn (n N : ℕ) (hN : 1 ≤ N) :
 /-- The asymptotic at integers with an explicit error term. -/
 theorem OMA.vm_int (n : ℕ) : ∃ K : ℝ, 0 ≤ K ∧ ∀ N : ℕ, 1 ≤ N →
     |∑ m ∈ Finset.Icc 1 N, ∑ d ∈ m.divisors,
-        ArithmeticFunction.vonMangoldt d * Real.log (d : ℝ) ^ n -
-      N * (Real.log N ^ (n + 1) / (n + 1))| ≤ K * (N * Real.log N ^ n) := by
-  have hc : (0 : ℝ) ≤ Real.log 4 := Real.log_nonneg (by norm_num)
-  refine ⟨(2 * (Real.log 4 + 4) + 1) + (Real.log 4 + 4), by linarith, ?_⟩
+        ArithmeticFunction.vonMangoldt d * log (d : ℝ) ^ n -
+      N * (log N ^ (n + 1) / (n + 1))| ≤ K * (N * log N ^ n) := by
+  have hc : (0 : ℝ) ≤ log 4 := log_nonneg (by norm_num)
+  refine ⟨(2 * (log 4 + 4) + 1) + (log 4 + 4), by linarith, ?_⟩
   intro N hN
   have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg N
-  have hP : 0 ≤ Real.log (N : ℝ) ^ n := pow_nonneg (Real.log_natCast_nonneg N) n
-  have hNP : 0 ≤ (N : ℝ) * Real.log (N : ℝ) ^ n := mul_nonneg hN0 hP
+  have hP : 0 ≤ log (N : ℝ) ^ n := pow_nonneg (log_natCast_nonneg N) n
+  have hNP : 0 ≤ (N : ℝ) * log (N : ℝ) ^ n := mul_nonneg hN0 hP
   obtain ⟨hlo, hhi⟩ := OMA.vm_sandwich
-    (fun d : ℕ => ArithmeticFunction.vonMangoldt d * Real.log (d : ℝ) ^ n)
+    (fun d : ℕ => ArithmeticFunction.vonMangoldt d * log (d : ℝ) ^ n)
     (fun d => mul_nonneg ArithmeticFunction.vonMangoldt_nonneg
-      (pow_nonneg (Real.log_natCast_nonneg d) n)) N
+      (pow_nonneg (log_natCast_nonneg d) n)) N
   have hB := OMA.vm_Bn n N hN
-  have hG : ∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d * Real.log (d : ℝ) ^ n ≤
-      (Real.log 4 + 4) * (N * Real.log (N : ℝ) ^ n) := by
-    calc ∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d * Real.log (d : ℝ) ^ n
-        ≤ ∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d * Real.log (N : ℝ) ^ n := by
-          apply Finset.sum_le_sum
+  have hG : ∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d * log (d : ℝ) ^ n ≤
+      (log 4 + 4) * (N * log (N : ℝ) ^ n) := by
+    calc ∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d * log (d : ℝ) ^ n
+        ≤ ∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d * log (N : ℝ) ^ n := by
+          apply sum_le_sum
           intro d hd
-          have hd' := Finset.mem_Icc.mp hd
+          have hd' := mem_Icc.mp hd
           exact mul_le_mul_of_nonneg_left
-            (pow_le_pow_left₀ (Real.log_natCast_nonneg d)
-              (Real.log_le_log (by exact_mod_cast hd'.1) (by exact_mod_cast hd'.2)) n)
+            (pow_le_pow_left₀ (log_natCast_nonneg d)
+              (log_le_log (by exact_mod_cast hd'.1) (by exact_mod_cast hd'.2)) n)
             ArithmeticFunction.vonMangoldt_nonneg
-      _ = (∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d) * Real.log (N : ℝ) ^ n := by
-          rw [Finset.sum_mul]
-      _ ≤ ((Real.log 4 + 4) * N) * Real.log (N : ℝ) ^ n :=
+      _ = (∑ d ∈ Finset.Icc 1 N, ArithmeticFunction.vonMangoldt d) * log (N : ℝ) ^ n := by
+          rw [sum_mul]
+      _ ≤ ((log 4 + 4) * N) * log (N : ℝ) ^ n :=
           mul_le_mul_of_nonneg_right (OMA.vm_psi N) hP
-      _ = (Real.log 4 + 4) * (N * Real.log (N : ℝ) ^ n) := by ring
+      _ = (log 4 + 4) * (N * log (N : ℝ) ^ n) := by ring
   rw [abs_le] at hB ⊢
   have h5 := mul_le_mul_of_nonneg_left hB.2 hN0
   have h6 := mul_le_mul_of_nonneg_left hB.1 hN0
@@ -417,12 +418,12 @@ theorem OMA.vm_int (n : ℕ) : ∃ K : ℝ, 0 ≤ K ∧ ∀ N : ℕ, 1 ≤ N →
 
 theorem OMA.vm_main (n : ℕ) :
     (fun X : ℝ => ∑ N ∈ Finset.Icc 1 ⌊X⌋₊, ∑ d ∈ N.divisors,
-      ArithmeticFunction.vonMangoldt d * Real.log d ^ n) ~[Filter.atTop]
-    (fun X : ℝ => X * Real.log X ^ (n + 1) / (n + 1)) := by
+      ArithmeticFunction.vonMangoldt d * log d ^ n) ~[Filter.atTop]
+    (fun X : ℝ => X * log X ^ (n + 1) / (n + 1)) := by
   obtain ⟨K, hK0, hK⟩ := OMA.vm_int n
   rw [Asymptotics.IsEquivalent, Asymptotics.isLittleO_iff]
   intro ε hε
-  have hlog := Real.tendsto_log_atTop.eventually_ge_atTop ((K + 2) * (n + 1) / ε)
+  have hlog := tendsto_log_atTop.eventually_ge_atTop ((K + 2) * (n + 1) / ε)
   filter_upwards [hlog, Filter.eventually_ge_atTop (3 : ℝ)] with X hX1 hX3
   have hX0 : 0 < X := by linarith
   have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
@@ -436,27 +437,27 @@ theorem OMA.vm_main (n : ℕ) :
   have hXN : X < N + 1 := by
     rw [hNdef]
     exact Nat.lt_floor_add_one X
-  have hNpos : (0 : ℝ) < N := by exact_mod_cast hN1
-  obtain ⟨a, ha⟩ : ∃ a : ℝ, a = Real.log (N : ℝ) := ⟨_, rfl⟩
-  obtain ⟨b, hb⟩ : ∃ b : ℝ, b = Real.log X := ⟨_, rfl⟩
+  have hNpos : (0 : ℝ) < N := mod_cast hN1
+  obtain ⟨a, ha⟩ : ∃ a : ℝ, a = log (N : ℝ) := ⟨_, rfl⟩
+  obtain ⟨b, hb⟩ : ∃ b : ℝ, b = log X := ⟨_, rfl⟩
   have ha0 : 0 ≤ a := by
     rw [ha]
-    exact Real.log_natCast_nonneg N
+    exact log_natCast_nonneg N
   have hab : a ≤ b := by
     rw [ha, hb]
-    exact Real.log_le_log hNpos hNX
+    exact log_le_log hNpos hNX
   have hb1 : 1 ≤ b := by
-    rw [hb, Real.le_log_iff_exp_le hX0]
-    have := Real.exp_one_lt_d9
+    rw [hb, le_log_iff_exp_le hX0]
+    have := exp_one_lt_d9
     linarith
   have hb0 : 0 ≤ b := by linarith
   have hbX : b ≤ X := by
-    have := Real.log_le_sub_one_of_pos hX0
+    have := log_le_sub_one_of_pos hX0
     rw [hb]
     linarith
   have hNba : (N : ℝ) * (b - a) ≤ 1 := by
-    have h := Real.log_le_sub_one_of_pos (x := X / N) (by positivity)
-    rw [Real.log_div hX0.ne' hNpos.ne'] at h
+    have h := log_le_sub_one_of_pos (x := X / N) (by positivity)
+    rw [log_div hX0.ne' hNpos.ne'] at h
     have h2 := mul_le_mul_of_nonneg_left h hNpos.le
     have e : (N : ℝ) * (X / N - 1) = X - N := by field_simp
     rw [ha, hb]
@@ -470,10 +471,10 @@ theorem OMA.vm_main (n : ℕ) :
   have hXP : 0 ≤ X * b ^ n := mul_nonneg hX0.le hP
   have hI := hK N hN1
   rw [← ha] at hI
-  simp only [Pi.sub_apply, Real.norm_eq_abs]
+  simp only [Pi.sub_apply, norm_eq_abs]
   rw [← hNdef, ← hb]
   obtain ⟨S, hS⟩ : ∃ S : ℝ, S = ∑ m ∈ Finset.Icc 1 N, ∑ d ∈ m.divisors,
-      ArithmeticFunction.vonMangoldt d * Real.log (d : ℝ) ^ n := ⟨_, rfl⟩
+      ArithmeticFunction.vonMangoldt d * log (d : ℝ) ^ n := ⟨_, rfl⟩
   rw [← hS] at hI ⊢
   -- first part: the integer estimate
   have h_first : |S - N * (a ^ (n + 1) / (n + 1))| ≤ K * (X * b ^ n) := by

@@ -1,9 +1,15 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_272626
 
+namespace OMA.Work
+
+end OMA.Work
+
 theorem OMA.solution : type_of% @OMA.S_mo_272626.main := by
-  refine ⟨fun V _ H e => Set.ext fun v => Iff.rfl, ?_⟩
-  refine ⟨{{0, 1, 2}}, {{0, 1}, {1, 2}, {0, 2}}, by decide, ?_⟩
-  ext a b
-  simp only [OMA.S_mo_272626.twoSection]
-  revert a b
-  decide
+  constructor
+  · intro V _ H e
+    rfl
+  · refine ⟨∅, {∅}, ?_, ?_⟩
+    · simp
+    · ext a b
+      simp [OMA.S_mo_272626.twoSection]

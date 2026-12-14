@@ -16,15 +16,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_454704.main := by
       Finset.sum_erase_eq_sub (Finset.mem_univ (p i))]
     rw [Equiv.sum_comp p (fun j => |A i j|)]
   have hdist : ‖z - (A i (p i) : ℂ)‖ ≤ A i (p i) := by
-    have h := Metric.mem_closedBall.mp hi
-    rw [dist_eq_norm] at h
-    exact (by simpa [B, Real.norm_eq_abs, hsum] using h :
-      ‖z - (A i (p i) : ℂ)‖ ≤ ∑ j ∈ Finset.univ.erase (p i), |A i j|).trans
-      (hrows i)
+    exact (by simpa [B, hsum, dist_eq_norm] using Metric.mem_closedBall.mp hi :
+      ‖z - (A i (p i) : ℂ)‖ ≤ ∑ j ∈ Finset.univ.erase (p i), |A i j|).trans (hrows i)
   have hre : A i (p i) - z.re ≤ ‖z - (A i (p i) : ℂ)‖ := by
     calc
       A i (p i) - z.re = -(z - (A i (p i) : ℂ)).re := by
-        simp [Complex.sub_re]
+        simp
       _ ≤ |(z - (A i (p i) : ℂ)).re| := neg_le_abs _
       _ ≤ _ := Complex.abs_re_le_norm _
   linarith [hre.trans hdist]
+

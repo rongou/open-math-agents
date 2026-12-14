@@ -1,191 +1,160 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R3_H1_R1_H2_R1_H2_R1
-/- References:
-AlfredMelson, successor-factor rules and abundance tail, 2026, https://github.com/lefttosolve2/open-math-agents/pull/42452
-CodeWhale44, bounded multiplier cover, 2026, https://github.com/lefttosolve2/open-math-agents/pull/71475
-JinhyeokYun, compulsory fourth supplier reduction, 2026, https://github.com/lefttosolve2/open-math-agents/pull/125634
--/
 
+-- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H2.R1.H2.R3.H1.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H2.R1.H2.R3.H1.R1.H2.R1.H2.R1
+-- Credit: @Casper015
+-- H1 := ∀ (P : Finset ℕ) (a b : ℕ), (∀ p∈P, p.Prime ∧ p≠2) →   11∉P → 13∉P → 223∈P → 20≤a → 6≤b → a%4=2 → b%4=2 →   (2^a+1)*(1+11^b)*(∏p∈P,(p+1))=2^(a+1)*11^b*(∏p∈P,p) → 1783∈P ∨ 1933∈P
+
+
+/- Given the two exclusions, the short list below 43999 extends by strong
+induction to 250000. For a larger prime p, all prime factors of p+1 come
+from the earlier list, 2, or 11. The balance equation rules out 3, 5, 7,
+31 and 61 as factors of p+1 in this range. Enumerating the remaining
+smooth numbers leaves 26 primes. Their product and the ancestor's upper
+tail estimate give a strict upper bound below two. -/
 open Finset
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
-  (facts prime_dvd_prime_pow two_mul_le)
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R3
-  (source_rules upper_tail balance_q)
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R3_H1_R1_H2_R1
-  (cover)
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts prime_dvd_prime_pow two_mul_le)
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R3 (balance_q upper_tail source_rules)
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R3_H1_R1 (shortlist)
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R3_H1_R1_H2_R1 (cover)
 
-namespace Erdos1052FourthSupplier
+private def smallPrimes : List ℕ :=
+  [3, 5, 7, 31, 43, 61, 127, 223, 241, 967, 5323, 5503, 8191, 9811, 16381, 30271, 58321, 59167, 78487,
+    82903, 117127, 131071, 159013, 215863, 234211, 240283]
 
-private def candidates : List ℕ :=
-  [3, 5, 7, 31, 43, 61, 127, 223, 241, 967, 5323, 5503, 8191, 9811, 16381,
-    30271, 58321, 78487, 82903, 117127, 131071]
+private def multipliers : List ℕ :=
+  [2, 11, 43, 127, 223, 241, 967, 5323, 5503, 8191, 9811, 16381, 30271, 58321, 59167, 78487, 82903,
+    117127, 131071, 159013, 215863, 234211, 240283]
 
-private def exceptional : List ℕ := [3, 5, 7, 31, 61]
+private def smoothValues : List ℕ :=
+  [1, 2, 4, 8, 11, 16, 22, 32, 43, 44, 64, 86, 88, 121, 127, 128, 172, 176, 223, 241, 242, 254, 256,
+    344, 352, 446, 473, 482, 484, 508, 512, 688, 704, 892, 946, 964, 967, 968, 1016, 1024, 1331, 1376,
+    1397, 1408, 1784, 1849, 1892, 1928, 1934, 1936, 2032, 2048, 2453, 2651, 2662, 2752, 2794, 2816,
+    3568, 3698, 3784, 3856, 3868, 3872, 4064, 4096, 4906, 5203, 5302, 5323, 5324, 5461, 5503, 5504,
+    5588, 5632, 7136, 7396, 7568, 7712, 7736, 7744, 8128, 8191, 8192, 9589, 9811, 9812, 10363, 10406,
+    10604, 10637, 10646, 10648, 10922, 11006, 11008, 11176, 11264, 14272, 14641, 14792, 15136, 15367,
+    15424, 15472, 15488, 16129, 16256, 16381, 16382, 16384, 19178, 19622, 19624, 20339, 20726, 20812,
+    21208, 21274, 21292, 21296, 21844, 22012, 22016, 22352, 22528, 26983, 28321, 28544, 29161, 29282,
+    29584, 30271, 30272, 30607, 30734, 30848, 30944, 30976, 32258, 32512, 32762, 32764, 32768, 38356,
+    39244, 39248, 40678, 41452, 41581, 41624, 42416, 42548, 42584, 42592, 43688, 44024, 44032, 44704,
+    45056, 49729, 53743, 53966, 56642, 57088, 57233, 58081, 58321, 58322, 58553, 58564, 59167, 59168,
+    60071, 60533, 60542, 60544, 61214, 61468, 61696, 61888, 61952, 64516, 65024, 65524, 65528, 65536,
+    76712, 78487, 78488, 78496, 79507, 81356, 82903, 82904, 83162, 83248, 84832, 85096, 85168, 85184,
+    87376, 88048, 88064, 89408, 90101, 90112, 99458, 105479, 107486, 107921, 107932, 113284, 113993,
+    114176, 114466, 116162, 116642, 116644, 117007, 117106, 117127, 117128, 118334, 118336, 120142,
+    121066, 121084, 121088, 122428, 122809, 122936, 123392, 123776, 123904, 129032, 130048, 131048,
+    131056, 131071, 131072, 153424, 156974, 156976, 156992, 159013, 159014, 161051, 162712, 165806,
+    165808, 166324, 166496, 169037, 169664, 170192, 170336, 170368, 174752, 176096, 176128, 177419,
+    178816, 180191, 180202, 180224, 198916, 210958, 214972, 215641, 215842, 215863, 215864, 223729,
+    226568, 227986, 228352, 228889, 228932, 232324, 233047, 233284, 233288, 234014, 234211, 234212,
+    234254, 234256, 234823, 236629, 236668, 236672, 240283, 240284, 242132, 242168, 242176, 244856,
+    245618, 245872, 246784, 247552, 247808]
 
-private def support : List ℕ :=
-  2 :: 11 :: candidates.filter (fun q => decide (q ∉ exceptional))
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 2500000 in
+private theorem smoothCover {k : ℕ} (hk : 0 < k) (hl : k < 250001)
+    (h : ∀ q, q.Prime → q ∣ k → q ∈ multipliers) : k ∈ smoothValues :=
+  cover multipliers smoothValues 250001 (by decide) (by decide +kernel) k hk hl h
 
-/- Each row records a possible successor k and a proper divisor of k-1.
-   A zero witness marks a row discharged by a different test. -/
-private def rows : List (ℕ × ℕ) :=
-  [(1, 0), (2, 0), (4, 0), (8, 0), (11, 0), (16, 3), (22, 3), (32, 0),
-   (43, 0), (44, 0), (64, 3), (86, 5), (88, 3), (121, 0), (127, 0), (128, 0),
-   (172, 3), (176, 5), (223, 0), (241, 0), (242, 0), (254, 11), (256, 3), (344, 7),
-   (352, 3), (446, 5), (473, 0), (482, 13), (484, 3), (508, 3), (512, 7), (688, 3),
-   (704, 19), (892, 3), (946, 3), (964, 3), (967, 0), (968, 0), (1016, 5), (1024, 3),
-   (1331, 0), (1376, 5), (1397, 0), (1408, 3), (1784, 0), (1849, 0), (1892, 31), (1928, 41),
-   (1934, 0), (1936, 3), (2032, 3), (2048, 23), (2453, 0), (2651, 0), (2662, 3), (2752, 3),
-   (2794, 3), (2816, 5), (3568, 3), (3698, 0), (3784, 3), (3856, 3), (3868, 3), (3872, 7),
-   (4064, 17), (4096, 3), (4906, 3), (5203, 0), (5302, 3), (5323, 0), (5324, 0), (5461, 0),
-   (5503, 0), (5504, 0), (5588, 37), (5632, 3), (7136, 5), (7396, 3), (7568, 7), (7712, 11),
-   (7736, 5), (7744, 3), (8128, 3), (8191, 0), (8192, 0), (9589, 0), (9811, 0), (9812, 0),
-   (10363, 0), (10406, 5), (10604, 23), (10637, 0), (10646, 5), (10648, 3), (10922, 67), (11006, 5),
-   (11008, 3), (11176, 3), (11264, 7), (14272, 3), (14641, 0), (14792, 7), (15136, 3), (15367, 0),
-   (15424, 3), (15472, 3), (15488, 17), (16129, 0), (16256, 5), (16381, 0), (16382, 0), (16384, 3),
-   (19178, 127), (19622, 7), (19624, 3), (20339, 0), (20726, 5), (20812, 3), (21208, 3), (21274, 3),
-   (21292, 3), (21296, 5), (21844, 3), (22012, 3), (22016, 5), (22352, 7), (22528, 3), (26983, 0),
-   (28321, 0), (28544, 17), (29161, 0), (29282, 7), (29584, 3), (30271, 0), (30272, 0), (30607, 0),
-   (30734, 73), (30848, 109), (30944, 11), (30976, 3), (32258, 0), (32512, 3), (32762, 181), (32764, 3),
-   (32768, 7), (38356, 3), (39244, 3), (39248, 13), (40678, 3), (41452, 3), (41581, 0), (41624, 107),
-   (42416, 5), (42548, 157), (42584, 97), (42592, 3), (43688, 7), (44024, 7), (44032, 3), (44704, 3),
-   (45056, 5), (49729, 0), (53743, 0), (53966, 5), (56642, 13), (57088, 3), (57233, 0), (58081, 0),
-   (58321, 0), (58322, 0), (58553, 0), (58564, 3), (59168, 0), (60071, 0), (60533, 0), (60542, 13),
-   (60544, 3), (61214, 41), (61468, 3), (61696, 3), (61888, 3), (61952, 41), (64516, 3), (65024, 7),
-   (65524, 3), (65528, 7), (65536, 3), (76712, 41), (78487, 0), (78488, 0), (78496, 3), (79507, 0),
-   (81356, 5), (82903, 0), (82904, 0), (83162, 13), (83248, 3), (84832, 3), (85096, 3), (85168, 3),
-   (85184, 7), (87376, 3), (88048, 3), (88064, 83), (89408, 29), (90101, 0), (90112, 3), (99458, 271),
-   (105479, 0), (107486, 5), (107921, 0), (107932, 3), (113284, 3), (113993, 0), (114176, 5), (114466, 3),
-   (116162, 17), (116642, 7), (116644, 3), (117007, 0), (117106, 3), (117127, 0), (117128, 0), (118336, 3),
-   (120142, 3), (121066, 3), (121084, 3), (121088, 19), (122428, 3), (122809, 0), (122936, 5), (123392, 163),
-   (123776, 5), (123904, 3), (129032, 7), (130048, 3), (131048, 7), (131056, 3), (131071, 0), (131072, 0),
-   (153424, 3), (156974, 79), (156976, 3), (156992, 37), (159014, 0), (161051, 0), (162712, 3), (165806, 5),
-   (165808, 3), (166324, 3), (166496, 5), (169037, 0), (169664, 13), (170192, 7), (170336, 5), (170368, 3),
-   (174752, 37), (176096, 5), (176128, 3), (177419, 0), (178816, 3), (180191, 0), (180202, 3), (180224, 229),
-   (198916, 3)]
 
-private def values : List ℕ := rows.map Prod.fst
+/-- A proper factor of v-1 for each surviving large composite, in smoothValues order. -/
+private def divisibilityRows : List (ℕ × ℕ) := smoothValues.zip
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 3, 3, 5, 2, 2, 5, 13,
+    3, 2, 2, 2, 0, 2, 3, 2, 0, 2, 2, 13, 3, 41, 3, 3, 3, 41, 3, 7, 3, 7, 3, 41, 2, 0, 3, 2, 5, 2, 0, 13,
+    3, 3, 3, 3, 7, 3, 3, 83, 29, 2, 3, 271, 2, 5, 2, 3, 3, 2, 5, 3, 17, 7, 3, 2, 3, 2, 0, 73, 3, 3, 3,
+    3, 19, 3, 2, 5, 163, 5, 3, 7, 3, 7, 3, 2, 0, 3, 79, 3, 37, 2, 0, 2, 3, 5, 3, 3, 5, 2, 13, 7, 5, 3,
+    37, 5, 3, 2, 3, 2, 3, 229, 3, 3, 3, 2, 3, 2, 0, 2, 11, 3, 3, 2, 19, 3, 2, 3, 79, 13, 2, 0, 433, 3,
+    2, 2, 3, 311, 2, 0, 17, 23, 3, 5, 23, 3, 3, 3, 7]
 
-set_option maxRecDepth 8000 in
-private theorem values_closed :
-    (support.all fun q => values.all fun k =>
-      decide (200001 ≤ k*q) || values.contains (k*q)) = true := by
-  decide +kernel
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 2500000 in
+private theorem largeRow {v : ℕ} (hv : v ∈ smoothValues) (hlo : 43999 ≤ v-1)
+    (hp : (v-1).Prime) : v-1 ∈ smallPrimes := by
+  have keys : divisibilityRows.map Prod.fst = smoothValues := by decide +kernel
+  rw [← keys, List.mem_map] at hv
+  obtain ⟨⟨w,d⟩, hrow, rfl⟩ := hv
+  have check : divisibilityRows.all (fun x => decide (x.1 - 1 < 43999) ||
+      smallPrimes.contains (x.1 - 1) ||
+      decide (1 < x.2 ∧ x.2 < x.1 - 1 ∧ x.2 ∣ x.1 - 1)) = true := by decide +kernel
+  have h := List.all_eq_true.mp check _ hrow
+  simp only [Bool.or_eq_true, List.contains_iff_mem, decide_eq_true_eq] at h
+  rcases h with (low | yes) | ⟨hd, hlt, dvd⟩
+  · omega
+  · exact yes
+  · rcases (Nat.dvd_prime hp).mp dvd with he | he <;> omega
 
-set_option maxRecDepth 8000 in
-private theorem row_certificate :
-    (rows.all fun (k,d) => decide
-       (¬ 2 ∣ k ∨ k ≤ 2 ∨ k-1 ∈ candidates ∨ k = 1784 ∨ k = 1934 ∨
-        43*43 ∣ k ∨ 127*127 ∣ k ∨ (1 < d ∧ d < k-1 ∧ d ∣ k-1))) = true := by
-  decide +kernel
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 2500000 in
+private theorem numericBound :
+    (1+1/(2:ℚ)^20)*(1+1/(11:ℚ)^6)*((∏ p ∈ smallPrimes.toFinset, (1+1/(p:ℚ))) *
+      ((((250000:ℚ)+1)/(250000-1))^smallPrimes.length *
+       ((((250000:ℚ)+1)/(250000-3))^5*((11:ℚ)^5/(11^5-5))))) < 2 := by decide +kernel
 
-private theorem small_candidates {P : Finset ℕ} {a b : ℕ}
-    (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (h223 : 223 ∈ P) (ha : a%4=2) (hb : b%4=2)
-    (E : (2^a+1)*(1+11^b)*∏ p ∈ P,(p+1) = 2^(a+1)*11^b*∏ p ∈ P,p)
-    (no1783 : 1783 ∉ P) (no1933 : 1933 ∉ P) :
-    ∀ p ∈ P, p < 200000 → p ∈ candidates := by
-  have rules := source_rules hP E ha hb
-  obtain ⟨_, _, unique, _, _, square, _, _⟩ :=
-    facts hP (prime_dvd_prime_pow (z:=11) (e:=b) (by decide)) E
-  intro p
-  induction p using Nat.strong_induction_on with
-  | h p ih =>
-    intro hp hlt
-    by_cases special : p = 5 ∨ p = 61 ∨ p = 223
-    · rcases special with rfl | rfl | rfl <;> decide
-    obtain ⟨pp, p2⟩ := hP p hp
-    have allowed (q : ℕ) (qp : q.Prime) (qd : q ∣ p+1) : q ∈ support := by
-      by_cases q2 : q = 2
-      · subst q
-        exact List.mem_cons_self
-      by_cases q11 : q = 11
-      · subst q
-        exact List.mem_cons_of_mem _ List.mem_cons_self
-      have ⟨hq, ⟨r3, r31, n5, n61⟩, _⟩ := rules p hp q qp q2 q11 qd
-      have qlt : q < p := by
-        have := two_mul_le qp q2 pp p2 qd
-        have := qp.two_le
-        omega
-      have n3 : q ≠ 3 := fun eq => special (Or.inl (r3 eq))
-      have n31 : q ≠ 31 := fun eq => special (Or.inr (Or.inl (r31 eq)))
-      have n7 : q ≠ 7 := by
-        rintro rfl
-        exact special (Or.inr (Or.inr
-          (unique 7 (by decide) (by decide) (by decide) p hp 223 h223 qd (by decide))))
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_filter.mpr
-        ⟨ih q qlt hq (qlt.trans hlt), by
-          simp [exceptional, n3, n5, n7, n31, n61]⟩))
-    have kMem : p+1 ∈ values :=
-      cover support values 200001 (by decide) values_closed (p+1) (by omega) (by omega) allowed
-    obtain ⟨⟨k,d⟩, hrow, hk⟩ := List.mem_map.mp kMem
-    change k = p+1 at hk
-    subst k
-    have row := of_decide_eq_true (List.all_eq_true.mp row_certificate (p+1,d) hrow)
-    change ¬2 ∣ p+1 ∨ p+1 ≤ 2 ∨ p+1-1 ∈ candidates ∨ p+1=1784 ∨ p+1=1934 ∨
-      43*43∣p+1 ∨ 127*127∣p+1 ∨ (1<d ∧ d<p+1-1 ∧ d∣p+1-1) at row
-    simp only [Nat.add_sub_cancel] at row
-    rcases row with odd | tiny | mem | e1783 | e1933 | d43 | d127 | ⟨d1, dp, dd⟩
-    · exact (odd (even_iff_two_dvd.mp ((pp.odd_of_ne_two p2).add_odd odd_one))).elim
-    · have := pp.two_le
-      omega
-    · exact mem
-    · have eq : p = 1783 := by omega
-      exact (no1783 (eq ▸ hp)).elim
-    · have eq : p = 1933 := by omega
-      exact (no1933 (eq ▸ hp)).elim
-    · exact (square 43 (by decide) (by decide) (by decide) p hp d43).elim
-    · exact (square 127 (by decide) (by decide) (by decide) p hp d127).elim
-    · rcases (Nat.dvd_prime pp).mp dd with eq | eq <;> omega
-
-private theorem bound :
-    (1+1/(2:ℚ)^20)*(1+1/(11:ℚ)^6) *
-      ((∏ p ∈ candidates.toFinset, (1+1/(p:ℚ))) *
-       (((200001:ℚ)/199999)^candidates.length *
-        (((200001:ℚ)/199997)^5 * ((11:ℚ)^5/(11^5-5))))) < 2 := by
-  rw [List.prod_toFinset _ (by decide : candidates.Nodup)]
-  norm_num [candidates, List.prod_cons]
-
-end Erdos1052FourthSupplier
-
-open Erdos1052FourthSupplier in
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 2500000 in
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R3_H1_R1_H2_R1_H2_R1.H1 := by
-  classical
-  intro P a b hP _ _ h223 a20 b6 ha hb E
-  by_contra absent
-  push_neg at absent
-  have small := small_candidates hP h223 ha hb E absent.1 absent.2
-  have rules := source_rules hP E ha hb
-  obtain ⟨_, _, unique, _⟩ :=
-    facts hP (prime_dvd_prime_pow (z:=11) (e:=b) (by decide)) E
-  let W : ℕ → ℚ := fun p => 1+1/(p:ℚ)
-  have W_nonneg (p : ℕ) : 0 ≤ W p := by dsimp [W]; positivity
-  have W_one (p : ℕ) : 1 ≤ W p := by
-    dsimp [W]
-    exact le_add_of_nonneg_right (by positivity)
-  have head_bound :
-      ∏ p ∈ P.filter (fun p => p ∈ candidates), W p ≤ ∏ p ∈ candidates.toFinset, W p :=
+  intro P a b hP no11 no13 h223 ha hb ha4 hb4 E
+  by_contra! hno
+  obtain ⟨n1783, n1933⟩ := hno
+  have rules := source_rules hP E ha4 hb4
+  obtain ⟨_, _, uniq, _⟩ := facts hP (prime_dvd_prime_pow (z:=11) (e:=b) (by decide)) E
+  have short := shortlist hP no11 no13 (by omega) hb ha4 hb4 h223 E
+  have prefixBound : ∀ p ∈ P, p < 250000 → p ∈ smallPrimes := by
+    intro p
+    induction p using Nat.strong_induction_on with
+    | h p ih =>
+      intro hp hlt
+      by_cases hs : p < 43999
+      · have row : ∀ q ∈ ([3, 5, 7, 31, 43, 61, 127, 223, 241, 967, 1783, 1933, 5323, 5503, 8191, 9811, 16381, 30271] : List ℕ),
+            q ≠ 1783 → q ≠ 1933 → q ∈ smallPrimes := by decide +kernel
+        exact row p (short p hp hs) (fun eq => n1783 (eq ▸ hp)) (fun eq => n1933 (eq ▸ hp))
+      have hprime := (hP p hp).1
+      have allowed : ∀ q, q.Prime → q ∣ p+1 → q ∈ multipliers := by
+        intro q hq hd
+        by_cases h2 : q = 2
+        · subst q; decide
+        by_cases h11 : q = 11
+        · subst q; decide
+        obtain ⟨hqP, restr, _⟩ := rules p hp q hq h2 h11 hd
+        have size := two_mul_le hq h2 hprime (hP p hp).2 hd
+        have hmem := ih q (by omega) hqP (by omega)
+        have no7 : q ≠ 7 := by
+          rintro rfl
+          have eq := uniq 7 (by decide) (by decide) (by decide) p hp 223 h223 hd (by decide)
+          omega
+        have row : ∀ r ∈ smallPrimes, r ≠ 3 → r ≠ 5 → r ≠ 7 → r ≠ 31 → r ≠ 61 →
+            r ∈ multipliers := by decide +kernel
+        exact row q hmem (fun h => hs (by have := restr.1 h; omega)) restr.2.2.1 no7
+          (fun h => hs (by have := restr.2.1 h; omega)) restr.2.2.2
+      have val := smoothCover (Nat.succ_pos p) (by omega) allowed
+      simpa using largeRow (v := p+1) val (by omega) (by simpa using hprime)
+  let W := fun p : ℕ => 1+1/(p:ℚ)
+  have nonnegW (p : ℕ) : 0 ≤ W p := by dsimp [W]; positivity
+  have small : ∏ p ∈ P.filter (fun p => p ∈ smallPrimes), W p ≤ ∏ p ∈ smallPrimes.toFinset, W p :=
     Finset.prod_le_prod_of_subset_of_one_le
-      (fun _ hp => List.mem_toFinset.mpr (Finset.mem_filter.mp hp).2)
-      (fun p _ => W_nonneg p) (fun p _ _ => W_one p)
-  have tail := upper_tail (P:=P) (X:=candidates) (N:=200000) (J:=5) (by decide) (by decide) hP
-    (fun q hq h2 h11 p hp hd => (rules p hp q hq h2 h11 hd).1)
-    (fun q hq h2 h11 => unique q hq h2 (by simpa using h11)) small
-  have tail_bound : ∏ p ∈ P.filter (fun p => p ∉ candidates), W p ≤
-      ((200001:ℚ)/199999)^candidates.length *
-        (((200001:ℚ)/199997)^5*((11:ℚ)^5/(11^5-5))) := by
-    convert tail using 1 <;> norm_num [W]
-  have aCap : 1/(2:ℚ)^a ≤ 1/2^20 := one_div_le_one_div_of_le (by positivity)
-    (pow_le_pow_right₀ (by norm_num) a20)
-  have bCap : 1/(11:ℚ)^b ≤ 1/11^6 := one_div_le_one_div_of_le (by positivity)
-    (pow_le_pow_right₀ (by norm_num) b6)
-  have seeds := mul_le_mul (add_le_add_right aCap 1) (add_le_add_right bCap 1)
-    (by positivity : (0:ℚ) ≤ 1+1/11^b) (by norm_num : (0:ℚ) ≤ 1+1/2^20)
-  have bal := balance_q hP E
-  change (1+1/(2:ℚ)^a)*(1+1/(11:ℚ)^b)*(∏ p ∈ P, W p) = 2 at bal
-  rw [← Finset.prod_filter_mul_prod_filter_not P (fun p => p ∈ candidates) W] at bal
-  have total := mul_le_mul seeds
-    (mul_le_mul head_bound tail_bound (Finset.prod_nonneg fun p _ => W_nonneg p)
-      (Finset.prod_nonneg fun p _ => W_nonneg p))
-    (mul_nonneg (Finset.prod_nonneg fun p _ => W_nonneg p)
-      (Finset.prod_nonneg fun p _ => W_nonneg p)) (by norm_num)
-  rw [bal] at total
-  exact (not_lt_of_ge total) bound
+      (fun _ h => List.mem_toFinset.mpr (Finset.mem_filter.mp h).2)
+      (fun p _ => by dsimp [W]; positivity)
+      (fun p _ _ => le_add_of_nonneg_right (show (0 : ℚ) ≤ 1/(p:ℚ) by positivity))
+  have tail := upper_tail (P:=P) (X:=smallPrimes) (N:=250000) (J:=5) (by decide) (by decide)
+    hP (fun q hq h2 h11 p hp hd => (rules p hp q hq h2 h11 hd).1)
+    (fun q hq h2 h11 => uniq q hq h2 (by simpa using h11)) prefixBound
+  have hseed : (1+1/(2:ℚ)^a)*(1+1/(11:ℚ)^b) ≤
+      (1+1/(2:ℚ)^20)*(1+1/(11:ℚ)^6) := by
+    have u : 1/(2:ℚ)^a ≤ 1/2^20 :=
+      one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) ha)
+    have v : 1/(11:ℚ)^b ≤ 1/11^6 :=
+      one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) hb)
+    exact mul_le_mul (add_le_add_right u 1) (add_le_add_right v 1) (by positivity) (by norm_num)
+  have balance := balance_q hP E
+  change (1+1/(2:ℚ)^a)*(1+1/(11:ℚ)^b)*(∏ p ∈ P, W p) = 2 at balance
+  rw [← Finset.prod_filter_mul_prod_filter_not P (fun p => p ∈ smallPrimes) W] at balance
+  have bound := mul_le_mul hseed
+    (mul_le_mul small tail (Finset.prod_nonneg fun p _ => nonnegW p)
+      (Finset.prod_nonneg fun p _ => nonnegW p))
+    (mul_nonneg (Finset.prod_nonneg fun p _ => nonnegW p)
+      (Finset.prod_nonneg fun p _ => nonnegW p)) (by norm_num)
+  rw [balance] at bound
+  exact (not_lt_of_ge bound) numericBound

@@ -1,202 +1,183 @@
 import OMAStatements.S_mo_470760
-import Mathlib.Analysis.Calculus.BumpFunction.Normed
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib
 
+namespace OMA.W227
 open MeasureTheory ProbabilityTheory Set
-open scoped ContDiff
 
-namespace OMA.Mollification470760
+noncomputable def bmp : ContDiffBump (0 : ℝ) := ⟨1/2, 1, by norm_num, by norm_num⟩
 
-open OMA.S_mo_470760
+noncomputable def rho : ℝ → ℝ := bmp.normed volume
 
-private noncomputable def bump : ContDiffBump (0 : ℝ) :=
-  ⟨1 / 2, 1, by norm_num, by norm_num⟩
+lemma rho_cont : Continuous rho := (bmp.contDiff_normed (n := 0)).continuous
 
-private noncomputable def rho : ℝ → ℝ := bump.normed volume
+lemma rho_supp : Function.support rho = Metric.ball 0 1 := bmp.support_normed_eq
 
-private theorem rho_supp : Function.support rho = Ioo (-1 : ℝ) 1 := by
-  rw [rho, bump.support_normed_eq, Real.ball_eq_Ioo]
-  norm_num [bump]
+lemma rho_nonneg (z : ℝ) : 0 ≤ rho z := bmp.nonneg_normed z
 
-private theorem rho_mollifier : IsMollifier rho := by
-  refine ⟨bump.contDiff_normed, bump.hasCompactSupport_normed, bump.nonneg_normed,
-    bump.normed_neg, ?_, bump.integral_normed⟩
-  exact rho_supp ▸ Ioo_subset_Icc_self
+lemma rho_int : ∫ z, rho z = 1 := bmp.integral_normed
 
-private theorem rho_integrable (f : ℝ → ℝ) (hf : Continuous f) :
-    Integrable (fun z => rho z * f z) := by
-  have hρ := rho_mollifier.1.continuous
-  exact (hρ.mul hf).integrable_of_hasCompactSupport
-    (HasCompactSupport.mul_right (f' := f) rho_mollifier.2.1)
+lemma rho_neg (z : ℝ) : rho (-z) = rho z := bmp.normed_neg z
 
-private noncomputable def amplitude (δ : ℝ) : ℝ := ∫ z, rho z * Real.cos (δ * z)
+lemma rho_hcs : HasCompactSupport rho := bmp.hasCompactSupport_normed
 
-private theorem amplitude_abs_le_one (δ : ℝ) : |amplitude δ| ≤ 1 := by
-  have hρ := bump.integrable_normed (μ := volume)
-  change Integrable rho at hρ
-  have hmass := rho_mollifier.2.2.2.2.2
-  have h := norm_integral_le_of_norm_le (f := fun z => rho z * Real.cos (δ * z)) hρ
-    (Filter.Eventually.of_forall fun z => by
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (rho_mollifier.2.2.1 z)]
-      exact mul_le_of_le_one_right (rho_mollifier.2.2.1 z) (Real.abs_cos_le_one _))
-  simpa only [Real.norm_eq_abs, hmass, amplitude] using h
+lemma rho_moll : OMA.S_mo_470760.IsMollifier rho := by
+  refine ⟨bmp.contDiff_normed, rho_hcs, rho_nonneg, rho_neg, ?_, rho_int⟩
+  rw [rho_supp]
+  intro z hz
+  rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hz
+  exact ⟨by linarith [neg_abs_le z], by linarith [le_abs_self z]⟩
 
-private theorem mollify_cos (δ x : ℝ) :
-    mollify rho Real.cos δ x = amplitude δ * Real.cos x := by
-  let f : ℝ → ℝ := fun z => rho z * Real.sin (δ * z)
-  have hodd : (∫ z, f z) = 0 := by
-    have h := integral_neg_eq_self f (volume : Measure ℝ)
-    have heq : (fun z => f (-z)) = fun z => -(f z) := by
-      funext z
-      simp only [f, rho_mollifier.2.2.2.1, mul_neg, Real.sin_neg]
-    rw [heq, integral_neg] at h
+lemma int_mul {g : ℝ → ℝ} (hg : Continuous g) : Integrable (fun z => rho z * g z) :=
+  (rho_cont.mul hg).integrable_of_hasCompactSupport (rho_hcs.mul_right)
+
+noncomputable def m (δ : ℝ) : ℝ := ∫ z, rho z * Real.cos (δ * z)
+
+lemma mollify_cos (δ x : ℝ) :
+    OMA.S_mo_470760.mollify rho Real.cos δ x = m δ * Real.cos x := by
+  unfold OMA.S_mo_470760.mollify m
+  have hs : ∫ z, rho z * Real.sin (δ * z) = 0 := by
+    have h := integral_neg_eq_self (fun z => rho z * Real.sin (δ * z)) volume
+    simp only [rho_neg, mul_neg, Real.sin_neg, integral_neg] at h
     linarith
-  have hc := rho_integrable (fun z => Real.cos (δ * z)) (by fun_prop)
-  have hs : Integrable f := rho_integrable (fun z => Real.sin (δ * z)) (by fun_prop)
-  unfold mollify
-  simp_rw [Real.cos_sub, mul_add]
-  have heq (z : ℝ) : rho z * (Real.cos x * Real.cos (δ * z)) +
-      rho z * (Real.sin x * Real.sin (δ * z)) =
-      Real.cos x * (rho z * Real.cos (δ * z)) + Real.sin x * f z := by
-    dsimp [f]
-    ring
-  simp_rw [heq]
-  rw [integral_add (hc.const_mul _) (hs.const_mul _), integral_const_mul, integral_const_mul,
-    hodd, mul_zero, add_zero, mul_comm]
-  rfl
+  have : (fun z => rho z * Real.cos (x - δ * z)) =
+      fun z => Real.cos x * (rho z * Real.cos (δ * z)) + Real.sin x * (rho z * Real.sin (δ * z)) := by
+    funext z; rw [Real.cos_sub]; ring
+  rw [this, integral_add, integral_const_mul, integral_const_mul, hs]
+  · ring
+  · exact (int_mul (by fun_prop)).const_mul _
+  · exact (int_mul (by fun_prop)).const_mul _
 
-private theorem moment_pos : 0 < ∫ z, rho z * z ^ 2 := by
-  have hρ := rho_mollifier.1.continuous
-  refine integral_pos_of_integrable_nonneg_nonzero (x := (1 / 2 : ℝ))
-    (hρ.mul (by fun_prop)) (rho_integrable (fun z => z ^ 2) (by fun_prop))
-    (fun z => mul_nonneg (rho_mollifier.2.2.1 z) (sq_nonneg z)) ?_
-  have hz : (1 / 2 : ℝ) ∈ Function.support rho := by
-    rw [rho_supp]
-    norm_num
-  exact mul_ne_zero (Function.mem_support.mp hz) (by norm_num)
+lemma heat_bound {v : ℝ → ℝ} (B : ℝ) (hv : ∀ x, |v x| ≤ B) (t x : ℝ) :
+    |OMA.S_mo_470760.heat v t x| ≤ B := by
+  unfold OMA.S_mo_470760.heat
+  have := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 (2 * t.toNNReal))
+    (f := fun y => v (x + y)) (C := B) (Filter.Eventually.of_forall (fun y => hv (x + y)))
+  simpa using this
 
-private theorem amplitude_gap (δ : ℝ) (hδ : 0 ≤ δ) (hδ₁ : δ ≤ 1) :
-    (2 / Real.pi ^ 2 * (∫ z, rho z * z ^ 2)) * δ ^ 2 ≤ 1 - amplitude δ := by
-  have hρ := bump.integrable_normed (μ := volume)
-  change Integrable rho at hρ
-  have hc := rho_integrable (fun z => Real.cos (δ * z)) (by fun_prop)
-  have hs := rho_integrable (fun z => z ^ 2) (by fun_prop)
-  have hmass := rho_mollifier.2.2.2.2.2
-  calc
-    _ = ∫ z, (2 / Real.pi ^ 2 * δ ^ 2) * (rho z * z ^ 2) := by
-      rw [integral_const_mul]
-      ring
-    _ ≤ ∫ z, rho z - rho z * Real.cos (δ * z) := by
-      apply integral_mono (hs.const_mul _) (hρ.sub hc)
-      intro z
-      by_cases hz : z ∈ Function.support rho
-      · have hzr : |z| ≤ 1 := by
-          rw [rho_supp] at hz
-          exact abs_le.mpr ⟨hz.1.le, hz.2.le⟩
-        have harg : |δ * z| ≤ Real.pi := by
-          rw [abs_mul, abs_of_nonneg hδ]
-          calc
-            δ * |z| ≤ 1 * 1 := mul_le_mul hδ₁ hzr (abs_nonneg _) zero_le_one
-            _ ≤ Real.pi := by linarith [Real.pi_gt_three]
-        have h := Real.cos_le_one_sub_mul_cos_sq harg
-        calc
-          _ = rho z * ((2 / Real.pi ^ 2) * (δ * z) ^ 2) := by ring
-          _ ≤ rho z * (1 - Real.cos (δ * z)) :=
-            mul_le_mul_of_nonneg_left (by linarith) (rho_mollifier.2.2.1 z)
-          _ = _ := by change _ = rho z - rho z * Real.cos (δ * z); ring
-      · have hz0 : rho z = 0 := by simpa only [Function.mem_support, not_not] using hz
-        simp [hz0]
-    _ = _ := by rw [integral_sub hρ hc, hmass, amplitude]
+lemma heatValues_bdd {v : ℝ → ℝ} (B : ℝ) (hv : ∀ x, |v x| ≤ B) (k : ℕ) :
+    ∀ a ∈ OMA.S_mo_470760.heatValues k v, a ≤ B := by
+  rintro a ⟨t, x, ht, ht1, rfl⟩
+  have h1 : t ^ k ≤ 1 := pow_le_one₀ ht.le ht1
+  have h2 := heat_bound B hv t x
+  have h3 : 0 ≤ |OMA.S_mo_470760.heat v t x| := abs_nonneg _
+  nlinarith [pow_nonneg ht.le k]
 
-private theorem gaussian_cos :
-    (∫ y, Real.cos y ∂gaussianReal 0 2) = Real.exp (-1) := by
-  have h := congrArg Complex.re (charFun_gaussianReal (μ := 0) (v := 2) 1)
+lemma K_val : ∫ y, Real.cos (0 + y) ∂gaussianReal 0 (2 * (1:ℝ).toNNReal) = Real.exp (-1) := by
+  have h := charFun_gaussianReal (μ := 0) (v := 2) 1
   rw [charFun_apply_real] at h
-  have hint : Integrable (fun y : ℝ => Complex.exp ((y : ℂ) * Complex.I))
-      (gaussianReal 0 2) := by
-    apply Integrable.of_bound (by fun_prop) 1
-    exact Filter.Eventually.of_forall fun y => (Complex.norm_exp_ofReal_mul_I y).le
-  have hre := integral_re hint
-  change (∫ y, (Complex.exp ((y : ℂ) * Complex.I)).re ∂gaussianReal 0 2) =
-    (∫ y, Complex.exp ((y : ℂ) * Complex.I) ∂gaussianReal 0 2).re at hre
-  simp only [Complex.ofReal_one, one_mul] at h
-  change (∫ y, Complex.exp ((y : ℂ) * Complex.I) ∂gaussianReal 0 2).re = _ at h
-  rw [← hre] at h
-  simpa [Complex.exp_ofReal_mul_I_re, Complex.exp_re] using h
+  have hi : Integrable (fun x : ℝ => Complex.exp (((1:ℝ):ℂ) * (x:ℂ) * Complex.I)) (gaussianReal 0 2) := by
+    refine Integrable.mono' (integrable_const (1:ℝ)) (by fun_prop) (Filter.Eventually.of_forall ?_)
+    intro x
+    rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I]
+  have h3 := integral_re (𝕜 := ℂ) hi
+  rw [h] at h3
+  simp only [zero_add, Real.toNNReal_one, mul_one]
+  have e1 : (fun x : ℝ => RCLike.re (Complex.exp (((1:ℝ):ℂ) * (x:ℂ) * Complex.I))) = Real.cos := by
+    funext x
+    rw [← Complex.ofReal_mul, one_mul]
+    exact Complex.exp_ofReal_mul_I_re x
+  rw [e1] at h3
+  have e2 : (((1:ℝ):ℂ) * ((0:ℝ):ℂ) * Complex.I - ((2:NNReal):ℝ) * ((1:ℝ):ℂ) ^ 2 / 2) = ((-1:ℝ):ℂ) := by
+    push_cast; ring
+  rw [e2] at h3
+  have e3 : RCLike.re (Complex.exp ((-1:ℝ):ℂ)) = Real.exp (-1) := Complex.exp_ofReal_re _
+  rw [e3] at h3
+  exact h3
 
-private theorem heatValues_upper (k : ℕ) (u : ℝ → ℝ) {M : ℝ} (hM : ∀ x, |u x| ≤ M) :
-    M ∈ upperBounds (heatValues k u) := by
-  rintro a ⟨t, x, ht, ht₁, rfl⟩
-  have hheat : |heat u t x| ≤ M := by
-    have h := norm_integral_le_of_norm_le_const
-      (μ := gaussianReal 0 (2 * t.toNNReal)) (f := fun y => u (x + y))
-      (Filter.Eventually.of_forall fun y => by simpa only [Real.norm_eq_abs] using hM (x + y))
-    simpa [heat, Real.norm_eq_abs, Measure.real] using h
-  calc
-    t ^ k * |heat u t x| ≤ 1 * |heat u t x| :=
-      mul_le_mul_of_nonneg_right (pow_le_one₀ ht.le ht₁) (abs_nonneg _)
-    _ ≤ M := by rwa [one_mul]
+lemma rho_integrable : Integrable rho := rho_cont.integrable_of_hasCompactSupport rho_hcs
 
-private theorem cos_error_bdd (δ : ℝ) :
-    BddAbove (heatValues 3 (fun x => Real.cos x - mollify rho Real.cos δ x)) := by
-  refine ⟨2, heatValues_upper _ _ fun x => ?_⟩
-  rw [mollify_cos, ← one_sub_mul, abs_mul]
-  have ha : |1 - amplitude δ| ≤ 2 := by
-    calc
-      |1 - amplitude δ| ≤ |(1 : ℝ)| + |amplitude δ| := abs_sub _ _
-      _ ≤ 2 := by simp only [abs_one]; linarith [amplitude_abs_le_one δ]
-  exact (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one x)).trans ha
+lemma one_sub_cos_ge (y : ℝ) (hy : |y| ≤ 1) : y ^ 2 / 4 ≤ 1 - Real.cos y := by
+  have h := Real.cos_bound hy
+  have h1 : |y| ^ 4 ≤ |y| ^ 2 := pow_le_pow_of_le_one (abs_nonneg y) hy (by norm_num)
+  have h2 : |y| ^ 2 = y ^ 2 := sq_abs y
+  have h3 := le_abs_self (Real.cos y - (1 - y ^ 2 / 2))
+  nlinarith
 
-private theorem cos_error_lower (δ : ℝ) :
-    Real.exp (-1) * (1 - amplitude δ) ≤
-      heatNorm 3 (fun x => Real.cos x - mollify rho Real.cos δ x) := by
-  have hheat : heat (fun x => Real.cos x - mollify rho Real.cos δ x) 1 0 =
-      Real.exp (-1) * (1 - amplitude δ) := by
-    unfold heat
-    simp_rw [zero_add, mollify_cos, ← one_sub_mul]
-    rw [integral_const_mul, mul_comm]
-    norm_num [gaussian_cos]
-  have hmem : |Real.exp (-1) * (1 - amplitude δ)| ∈
-      heatValues 3 (fun x => Real.cos x - mollify rho Real.cos δ x) :=
-    ⟨1, 0, zero_lt_one, le_rfl, by rw [hheat, one_pow, one_mul]⟩
-  exact (le_abs_self _).trans (le_csSup (cos_error_bdd δ) hmem)
+noncomputable def c0 : ℝ := ∫ z, rho z * z ^ 2
 
-end OMA.Mollification470760
+lemma c0_pos : 0 < c0 := by
+  unfold c0
+  have hint : Integrable (fun z => rho z * z ^ 2) := int_mul (by fun_prop)
+  rw [integral_pos_iff_support_of_nonneg (fun z => mul_nonneg (rho_nonneg z) (sq_nonneg z)) hint]
+  have hsub : Ioo (0:ℝ) 1 ⊆ Function.support (fun z => rho z * z ^ 2) := by
+    intro z hz
+    have hz' : z ∈ Function.support rho := by
+      rw [rho_supp, Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hz.1]; exact hz.2
+    simp only [Function.mem_support, ne_eq, mul_eq_zero, not_or] at hz' ⊢
+    exact ⟨hz', (pow_pos hz.1 2).ne'⟩
+  refine lt_of_lt_of_le ?_ (measure_mono hsub)
+  simp
 
-open OMA.S_mo_470760 OMA.Mollification470760 in
+lemma m_bound (δ : ℝ) (h0 : 0 ≤ δ) (h1 : δ ≤ 1) : δ ^ 2 / 4 * c0 ≤ 1 - m δ := by
+  have e : 1 - m δ = ∫ z, (rho z - rho z * Real.cos (δ * z)) := by
+    rw [integral_sub rho_integrable (int_mul (by fun_prop)), rho_int]; rfl
+  rw [e, c0, ← integral_const_mul]
+  apply integral_mono ((int_mul (by fun_prop)).const_mul _)
+    (rho_integrable.sub (int_mul (by fun_prop)))
+  intro z
+  by_cases hz : rho z = 0
+  · simp [hz]
+  · have hz' : z ∈ Function.support rho := hz
+    rw [rho_supp, Metric.mem_ball, Real.dist_eq, sub_zero] at hz'
+    have hy : |δ * z| ≤ 1 := by
+      rw [abs_mul, abs_of_nonneg h0]
+      nlinarith [abs_nonneg z]
+    have := one_sub_cos_ge (δ * z) hy
+    have hr := rho_nonneg z
+    show δ ^ 2 / 4 * (rho z * z ^ 2) ≤ rho z - rho z * Real.cos (δ * z)
+    nlinarith
+
+end OMA.W227
+
+open OMA.W227 MeasureTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_470760.main := by
-  have hcos := heatValues_upper 1 Real.cos Real.abs_cos_le_one
-  refine ⟨rho, Real.cos, rho_mollifier, Real.contDiff_cos, Real.abs_cos_le_one,
-    ⟨1, hcos⟩, fun δ _ => cos_error_bdd δ, ?_⟩
-  have hnorm : heatNorm 1 Real.cos ≤ 1 := by
-    exact csSup_le ⟨_, 1, 0, zero_lt_one, le_rfl, rfl⟩ hcos
+  have hv : ∀ δ x, Real.cos x - OMA.S_mo_470760.mollify rho Real.cos δ x
+      = (1 - m δ) * Real.cos x := by
+    intro δ x; rw [mollify_cos]; ring
+  have hvb : ∀ δ x, |Real.cos x - OMA.S_mo_470760.mollify rho Real.cos δ x| ≤ |1 - m δ| := by
+    intro δ x
+    rw [hv, abs_mul]
+    exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one x)
+  have bdd1 : BddAbove (OMA.S_mo_470760.heatValues 1 Real.cos) :=
+    ⟨1, heatValues_bdd 1 Real.abs_cos_le_one 1⟩
+  refine ⟨rho, Real.cos, rho_moll, Real.contDiff_cos, Real.abs_cos_le_one, bdd1,
+    fun δ _ => ⟨_, heatValues_bdd _ (hvb δ) 3⟩, ?_⟩
   intro C η hC hη
-  let K := Real.exp (-1) * (2 / Real.pi ^ 2 * (∫ z, rho z * z ^ 2))
-  have hK : 0 < K := by
-    dsimp [K]
-    have h := moment_pos
+  have hK : 0 < c0 * Real.exp (-1) := mul_pos c0_pos (Real.exp_pos _)
+  set δ := min (min (η / 2) 1) (c0 * Real.exp (-1) / 8 / C) with hδ
+  have hδ0 : 0 < δ := lt_min (lt_min (by linarith) one_pos) (by positivity)
+  have hδη : δ < η := lt_of_le_of_lt ((min_le_left _ _).trans (min_le_left _ _)) (by linarith)
+  have hδ1 : δ ≤ 1 := (min_le_left _ _).trans (min_le_right _ _)
+  have hδc : δ ≤ c0 * Real.exp (-1) / 8 / C := min_le_right _ _
+  refine ⟨δ, hδ0, hδη, ?_⟩
+  have hn1 : OMA.S_mo_470760.heatNorm 1 Real.cos ≤ 1 := by
+    apply csSup_le (⟨1 ^ 1 * |OMA.S_mo_470760.heat Real.cos 1 0|, 1, 0, one_pos, le_rfl, rfl⟩ :
+      (OMA.S_mo_470760.heatValues 1 Real.cos).Nonempty)
+    exact heatValues_bdd 1 Real.abs_cos_le_one 1
+  have hn0 : 0 ≤ OMA.S_mo_470760.heatNorm 1 Real.cos := by
+    apply le_csSup_of_le bdd1 ⟨1, 0, one_pos, le_rfl, rfl⟩
     positivity
-  let δ := min (η / 2) (min 1 (K / (2 * C)))
-  have hδ : 0 < δ := by dsimp [δ]; positivity
-  have hδη : δ ≤ η / 2 := min_le_left _ _
-  have hδ₁ : δ ≤ 1 := (min_le_right _ _).trans (min_le_left _ _)
-  have hδK : δ ≤ K / (2 * C) := (min_le_right _ _).trans (min_le_right _ _)
-  have hCδ : C * δ < K := by
-    have h := (le_div_iff₀ (show 0 < 2 * C by positivity)).mp hδK
-    linarith
-  have hδsq : δ ^ 2 ≤ δ := by nlinarith [mul_nonneg hδ.le (sub_nonneg.mpr hδ₁)]
-  refine ⟨δ, hδ, by linarith, ?_⟩
-  calc
-    C * δ ^ 4 * heatNorm 1 Real.cos ≤ C * δ ^ 4 :=
-      mul_le_of_le_one_right (by positivity) hnorm
-    _ = (C * δ ^ 2) * δ ^ 2 := by ring
-    _ < K * δ ^ 2 :=
-      mul_lt_mul_of_pos_right
-        ((mul_le_mul_of_nonneg_left hδsq hC.le).trans_lt hCδ) (by positivity)
-    _ ≤ Real.exp (-1) * (1 - amplitude δ) := by
-      dsimp [K]
-      rw [mul_assoc]
-      exact mul_le_mul_of_nonneg_left (amplitude_gap δ hδ.le hδ₁) (Real.exp_pos _).le
-    _ ≤ _ := cos_error_lower δ
+  have hheat : OMA.S_mo_470760.heat
+      (fun x => Real.cos x - OMA.S_mo_470760.mollify rho Real.cos δ x) 1 0
+      = (1 - m δ) * Real.exp (-1) := by
+    unfold OMA.S_mo_470760.heat
+    simp_rw [hv]
+    rw [integral_const_mul, K_val]
+  have hn3 : (1 - m δ) * Real.exp (-1) ≤ OMA.S_mo_470760.heatNorm 3
+      (fun x => Real.cos x - OMA.S_mo_470760.mollify rho Real.cos δ x) := by
+    refine le_trans (le_abs_self _) (le_csSup ⟨_, heatValues_bdd _ (hvb δ) 3⟩ ?_)
+    refine ⟨1, 0, one_pos, le_rfl, ?_⟩
+    rw [hheat, one_pow, one_mul]
+  have hm := m_bound δ hδ0.le hδ1
+  have key1 : C * δ ^ 4 * OMA.S_mo_470760.heatNorm 1 Real.cos ≤ C * δ ^ 4 :=
+    mul_le_of_le_one_right (by positivity) hn1
+  have key2 : C * δ ≤ c0 * Real.exp (-1) / 8 := by
+    rw [le_div_iff₀ hC] at hδc; linarith
+  have key3 : C * δ ^ 4 ≤ δ ^ 2 * (c0 * Real.exp (-1) / 8) := by
+    have : δ ^ 4 ≤ δ ^ 3 := pow_le_pow_of_le_one hδ0.le hδ1 (by norm_num)
+    have h3 : C * δ ^ 3 = δ ^ 2 * (C * δ) := by ring
+    nlinarith [sq_nonneg δ]
+  have key4 : δ ^ 2 / 4 * c0 * Real.exp (-1) ≤ (1 - m δ) * Real.exp (-1) :=
+    mul_le_mul_of_nonneg_right hm (Real.exp_pos _).le
+  have hd2 : 0 < δ ^ 2 := by positivity
+  nlinarith

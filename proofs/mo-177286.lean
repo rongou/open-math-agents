@@ -1,352 +1,323 @@
 import OMAStatements.S_mo_177286
 
-namespace OMA.P_mo_177286
+namespace MO177286Proof
 
 open OMA.S_mo_177286
 
-private def X0 : Matrix (Fin 5) (Fin 4) ℝ :=
-  Matrix.of fun i j => if i.1 = j.1 then 1 else 0
+private def M4 : Matrix (Fin 4) (Fin 4) ℝ :=
+  ![![1, 1, 0, 0], ![0, 1, 1, 0], ![0, 0, 1, 1], ![1, 0, 0, 1]]
 
-private def Y0 : Matrix (Fin 4) (Fin 5) ℝ :=
-  Matrix.of fun i j =>
-    if j.1 = i.1 then 1 else if j.1 = (i.1 + 1) % 4 then -1 else 0
+private def X54 : Matrix (Fin 5) (Fin 4) ℝ :=
+  ![![1, 0, 0, 0], ![0, 1, 0, 0], ![0, 0, 1, 0], ![0, 0, 0, 1], ![0, 0, 0, 0]]
 
-private def M0 : Matrix (Fin 4) (Fin 4) ℝ :=
-  Matrix.of fun i j =>
-    if j.1 = i.1 then 1 else if j.1 = (i.1 + 1) % 4 then -1 else 0
+private def Y45 : Matrix (Fin 4) (Fin 5) ℝ :=
+  ![![1, 1, 0, 0, 0], ![0, 1, 1, 0, 0], ![0, 0, 1, 1, 0], ![1, 0, 0, 1, 0]]
 
-private def W8 : Matrix (Fin 4) (Fin 4) ℝ :=
-  !![3, 1, -1, -3; -3, 3, 1, -1; -1, -3, 3, 1; 1, -1, -3, 3]
+private def U3 : Matrix (Fin 3) (Fin 3) ℝ :=
+  ![![1, -1, 1], ![0, 1, -1], ![0, 0, 1]]
 
 private def M3 : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![1, -1, 0; 0, 1, -1; 0, 0, 1]
+  ![![1, 1, 0], ![0, 1, 1], ![0, 0, 1]]
 
-private def M3Inv : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![1, 1, 1; 0, 1, 1; 0, 0, 1]
+private noncomputable def N4 : Matrix (Fin 4) (Fin 4) ℝ :=
+  ![![3 / 8, -1 / 8, -1 / 8, 3 / 8], ![3 / 8, 3 / 8, -1 / 8, -1 / 8],
+    ![-1 / 8, 3 / 8, 3 / 8, -1 / 8], ![-1 / 8, -1 / 8, 3 / 8, 3 / 8]]
 
-private lemma entryL1Norm_X0 : entryL1Norm X0 = 4 := by
-  unfold entryL1Norm X0
-  simp [Fin.sum_univ_five, Fin.sum_univ_four]
-  norm_num
-
-private lemma entryL1Norm_Y0 : entryL1Norm Y0 = 8 := by
-  unfold entryL1Norm Y0
-  simp [Fin.sum_univ_four, Fin.sum_univ_five]
-  norm_num
-
-private lemma rank_Y0_lt_four : Y0.rank < 4 := by
-  unfold Matrix.rank
-  have hne : LinearMap.range Y0.mulVecLin ≠ (⊤ : Submodule ℝ (Fin 4 → ℝ)) := by
+private lemma Y45_rank_lt : Y45.rank < 4 := by
+  let φ : (Fin 4 → ℝ) →ₗ[ℝ] ℝ :=
+    { toFun := fun u => u 0 - u 1 + u 2 - u 3
+      map_add' := fun u v => by simp; ring
+      map_smul' := fun c u => by simp; ring }
+  have hle : LinearMap.range Y45.mulVecLin ≤ LinearMap.ker φ := by
+    rintro _ ⟨v, rfl⟩
+    change (Y45.mulVec v) 0 - (Y45.mulVec v) 1 + (Y45.mulVec v) 2 - (Y45.mulVec v) 3 = 0
+    simp [Matrix.mulVec, dotProduct, Y45, Fin.sum_univ_five]
+    ring
+  have hne : LinearMap.ker φ ≠ ⊤ := by
     intro htop
-    have hmem : (fun i : Fin 4 => if i = 0 then (1 : ℝ) else 0) ∈ LinearMap.range Y0.mulVecLin := by
-      rw [htop]
-      trivial
-    rcases hmem with ⟨v, hv⟩
-    have hsum1 : ∑ i : Fin 4, (Y0.mulVecLin v) i = 0 := by
-      simp [Matrix.mulVec, dotProduct, Y0, Fin.sum_univ_four, Fin.sum_univ_five]
-      ring
-    have hsum2 : ∑ i : Fin 4, (if i = (0 : Fin 4) then (1 : ℝ) else 0) = 1 := by
-      simp
-    rw [hv] at hsum1
-    linarith
-  have hfin := Submodule.finrank_lt hne
-  simpa [Module.finrank_fin_fun] using hfin
+    have hmem : (![1, 0, 0, 0] : Fin 4 → ℝ) ∈ LinearMap.ker φ := by
+      rw [htop]; trivial
+    change (1 : ℝ) - 0 + 0 - 0 = 0 at hmem
+    norm_num at hmem
+  calc Y45.rank = Module.finrank ℝ (LinearMap.range Y45.mulVecLin) := rfl
+    _ ≤ Module.finrank ℝ (LinearMap.ker φ) := Submodule.finrank_mono hle
+    _ < Module.finrank ℝ (Fin 4 → ℝ) := Submodule.finrank_lt hne
+    _ = 4 := by simp
 
-private lemma X0_mul_Y0_topLeft (i j : Fin 4) :
-    (X0 * Y0) i.castSucc j.castSucc = M0 i j := by
-  simp only [Matrix.mul_apply, X0, Y0, M0, Matrix.of_apply, Fin.val_castSucc]
-  fin_cases i <;> fin_cases j <;> simp [Fin.sum_univ_four]
+private lemma norm_X54 : entryL1Norm X54 = 4 := by
+  simp [entryL1Norm, X54, Fin.sum_univ_five, Fin.sum_univ_four]
+  norm_num
 
-private lemma M3_mul_M3Inv : M3 * M3Inv = 1 := by
+private lemma norm_Y45 : entryL1Norm Y45 = 8 := by
+  simp [entryL1Norm, Y45, Fin.sum_univ_five, Fin.sum_univ_four]
+  norm_num
+
+private lemma M3_mul_U3 : M3 * U3 = 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, M3, M3Inv, Fin.sum_univ_three]
+  simp only [Matrix.mul_apply, Fin.sum_univ_three]
+  fin_cases i <;> fin_cases j <;> simp [M3, U3]
 
-private lemma M3Inv_mul_M3 : M3Inv * M3 = 1 := by
+private lemma U3_mul_M3 : U3 * M3 = 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, M3, M3Inv, Fin.sum_univ_three]
+  simp only [Matrix.mul_apply, Fin.sum_univ_three]
+  fin_cases i <;> fin_cases j <;> simp [M3, U3]
 
-private lemma M0_topLeft (i j : Fin 3) :
-    M0 i.castSucc j.castSucc = M3 i j := by
-  fin_cases i <;> fin_cases j <;> simp [M0, M3]
+private lemma M4_mul_N4_mul_M4 : M4 * N4 * M4 = M4 := by
+  ext i j
+  simp only [Matrix.mul_apply, Fin.sum_univ_four]
+  fin_cases i <;> fin_cases j <;> simp [M4, N4] <;> norm_num
 
-private lemma sum_M0_col (j : Fin 4) : ∑ i : Fin 4, M0 i j = 0 := by
-  fin_cases j <;> simp [M0, Fin.sum_univ_four]
-
-private lemma sum_M0_row (i : Fin 4) : ∑ j : Fin 4, M0 i j = 0 := by
-  fin_cases i <;> simp [M0, Fin.sum_univ_four]
-
-private lemma M0_mul_W8 (i j : Fin 4) :
-    (M0 * W8) i j = (if i = j then 8 else 0) - 2 := by
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, M0, W8, Fin.sum_univ_four] <;> norm_num
-
-private lemma abs_le_half_l1_of_sum_zero {v : Fin 4 → ℝ} (hv : ∑ i : Fin 4, v i = 0) (k : Fin 4) :
-    2 * |v k| ≤ ∑ i : Fin 4, |v i| := by
-  rw [Fin.sum_univ_four] at hv ⊢
-  have habs0 : -|v 0| ≤ v 0 ∧ v 0 ≤ |v 0| := ⟨neg_abs_le _, le_abs_self _⟩
-  have habs1 : -|v 1| ≤ v 1 ∧ v 1 ≤ |v 1| := ⟨neg_abs_le _, le_abs_self _⟩
-  have habs2 : -|v 2| ≤ v 2 ∧ v 2 ≤ |v 2| := ⟨neg_abs_le _, le_abs_self _⟩
-  have habs3 : -|v 3| ≤ v 3 ∧ v 3 ≤ |v 3| := ⟨neg_abs_le _, le_abs_self _⟩
-  fin_cases k <;> dsimp only <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk]
-  · have : |v 0| ≤ |v 1| + |v 2| + |v 3| := abs_le.mpr ⟨by linarith, by linarith⟩
+private lemma bilin_W_le (u0 u1 u2 u3 v0 v1 v2 v3 : ℝ)
+    (hu : u0 - u1 + u2 - u3 = 0) (hv : v0 - v1 + v2 - v3 = 0) :
+    u0 * (3 * v0 + 3 * v1 - v2 - v3) +
+    u1 * (-v0 + 3 * v1 + 3 * v2 - v3) +
+    u2 * (-v0 - v1 + 3 * v2 + 3 * v3) +
+    u3 * (3 * v0 - v1 - v2 + 3 * v3)
+      ≤ 2 * (|u0| + |u1| + |u2| + |u3|) * (|v0| + |v1| + |v2| + |v3|) := by
+  set nv := |v0| + |v1| + |v2| + |v3|
+  have hnv0 : 0 ≤ nv := by positivity
+  have hv0_le : 2 * |v0| ≤ nv := by
+    have h1 : |v0| ≤ |v1| + |v2| + |v3| := by
+      have : v0 = v1 - v2 + v3 := by linarith
+      rw [this]
+      linarith [abs_add_le (v1 - v2) v3, abs_sub v1 v2]
     linarith
-  · have : |v 1| ≤ |v 0| + |v 2| + |v 3| := abs_le.mpr ⟨by linarith, by linarith⟩
+  have hv1_le : 2 * |v1| ≤ nv := by
+    have h1 : |v1| ≤ |v0| + |v2| + |v3| := by
+      have : v1 = v0 + v2 - v3 := by linarith
+      rw [this]
+      linarith [abs_sub (v0 + v2) v3, abs_add_le v0 v2]
     linarith
-  · have : |v 2| ≤ |v 0| + |v 1| + |v 3| := abs_le.mpr ⟨by linarith, by linarith⟩
+  have hv2_le : 2 * |v2| ≤ nv := by
+    have h1 : |v2| ≤ |v0| + |v1| + |v3| := by
+      have : v2 = v1 - v0 + v3 := by linarith
+      rw [this]
+      linarith [abs_add_le (v1 - v0) v3, abs_sub v1 v0]
     linarith
-  · have : |v 3| ≤ |v 0| + |v 1| + |v 2| := abs_le.mpr ⟨by linarith, by linarith⟩
+  have hv3_le : 2 * |v3| ≤ nv := by
+    have h1 : |v3| ≤ |v0| + |v1| + |v2| := by
+      have : v3 = v0 - v1 + v2 := by linarith
+      rw [this]
+      linarith [abs_add_le (v0 - v1) v2, abs_sub v0 v1]
     linarith
+  have habs0 : -|v0| ≤ v0 ∧ v0 ≤ |v0| := abs_le.mp le_rfl
+  have habs1 : -|v1| ≤ v1 ∧ v1 ≤ |v1| := abs_le.mp le_rfl
+  have habs2 : -|v2| ≤ v2 ∧ v2 ≤ |v2| := abs_le.mp le_rfl
+  have habs3 : -|v3| ≤ v3 ∧ v3 ≤ |v3| := abs_le.mp le_rfl
+  set z0 := 3 * v0 + 3 * v1 - v2 - v3
+  set z1 := -(-v0 + 3 * v1 + 3 * v2 - v3)
+  set z2 := -v0 - v1 + 3 * v2 + 3 * v3
+  set z3 := -(3 * v0 - v1 - v2 + 3 * v3)
+  set mx := max (max z0 z1) (max z2 z3)
+  set mn := min (min z0 z1) (min z2 z3)
+  set lam := (mx + mn) / 2
+  have hdiff : mx - mn ≤ 4 * nv := by
+    have h01 : z0 - z1 = 8 * v1 := by linarith
+    have h21 : z2 - z1 = 8 * v2 := by linarith
+    have h23 : z2 - z3 = 8 * v3 := by linarith
+    have h03 : z0 - z3 = 8 * v0 := by linarith
+    have h02 : z0 - z2 = 4 * (v0 + v1 - v2 - v3) := by linarith
+    have h31 : z3 - z1 = 4 * (-v0 + v1 + v2 - v3) := by linarith
+    have hbound_le : ∀ a : ℝ, (a = z0 ∨ a = z1 ∨ a = z2 ∨ a = z3) → a - 4 * nv ≤ mn := by
+      intro a ha
+      refine le_min (le_min ?_ ?_) (le_min ?_ ?_) <;>
+        rcases ha with rfl | rfl | rfl | rfl <;> linarith
+    have hmx : mx ≤ mn + 4 * nv := max_le
+      (max_le (by linarith [hbound_le z0 (Or.inl rfl)])
+              (by linarith [hbound_le z1 (Or.inr (Or.inl rfl))]))
+      (max_le (by linarith [hbound_le z2 (Or.inr (Or.inr (Or.inl rfl)))])
+              (by linarith [hbound_le z3 (Or.inr (Or.inr (Or.inr rfl)))]))
+    linarith
+  have hlam_def : 2 * lam = mx + mn := by simp only [lam]; ring
+  have hz0 : |z0 - lam| ≤ 2 * nv := by
+    have h1 : mn ≤ z0 := le_trans (min_le_left _ _) (min_le_left _ _)
+    have h2 : z0 ≤ mx := le_trans (le_max_left _ _) (le_max_left _ _)
+    rw [abs_le]; constructor <;> linarith
+  have hz1 : |z1 - lam| ≤ 2 * nv := by
+    have h1 : mn ≤ z1 := le_trans (min_le_left _ _) (min_le_right _ _)
+    have h2 : z1 ≤ mx := le_trans (le_max_right _ _) (le_max_left _ _)
+    rw [abs_le]; constructor <;> linarith
+  have hz2 : |z2 - lam| ≤ 2 * nv := by
+    have h1 : mn ≤ z2 := le_trans (min_le_right _ _) (min_le_left _ _)
+    have h2 : z2 ≤ mx := le_trans (le_max_left _ _) (le_max_right _ _)
+    rw [abs_le]; constructor <;> linarith
+  have hz3 : |z3 - lam| ≤ 2 * nv := by
+    have h1 : mn ≤ z3 := le_trans (min_le_right _ _) (min_le_right _ _)
+    have h2 : z3 ≤ mx := le_trans (le_max_right _ _) (le_max_right _ _)
+    rw [abs_le]; constructor <;> linarith
+  have hshift :
+      u0 * (3 * v0 + 3 * v1 - v2 - v3) +
+      u1 * (-v0 + 3 * v1 + 3 * v2 - v3) +
+      u2 * (-v0 - v1 + 3 * v2 + 3 * v3) +
+      u3 * (3 * v0 - v1 - v2 + 3 * v3) =
+      u0 * (z0 - lam) - u1 * (z1 - lam) + u2 * (z2 - lam) - u3 * (z3 - lam) := by
+    have hlam : (u0 - u1 + u2 - u3) * lam = 0 := by rw [hu, zero_mul]
+    simp only [z0, z1, z2, z3]
+    linarith
+  rw [hshift]
+  have hb0 : u0 * (z0 - lam) ≤ |u0| * (2 * nv) :=
+    le_trans (le_abs_self _) (by rw [abs_mul]; exact mul_le_mul_of_nonneg_left hz0 (abs_nonneg _))
+  have hb1 : -(u1 * (z1 - lam)) ≤ |u1| * (2 * nv) :=
+    le_trans (neg_le_abs _) (by rw [abs_mul]; exact mul_le_mul_of_nonneg_left hz1 (abs_nonneg _))
+  have hb2 : u2 * (z2 - lam) ≤ |u2| * (2 * nv) :=
+    le_trans (le_abs_self _) (by rw [abs_mul]; exact mul_le_mul_of_nonneg_left hz2 (abs_nonneg _))
+  have hb3 : -(u3 * (z3 - lam)) ≤ |u3| * (2 * nv) :=
+    le_trans (neg_le_abs _) (by rw [abs_mul]; exact mul_le_mul_of_nonneg_left hz3 (abs_nonneg _))
+  linarith
 
-private lemma bilinear_W8_bound {u v : Fin 4 → ℝ}
-    (hu : ∑ i : Fin 4, u i = 0) (hv : ∑ i : Fin 4, v i = 0) :
-    |∑ i : Fin 4, ∑ j : Fin 4, v i * W8 i j * u j| ≤
-      2 * (∑ i : Fin 4, |v i|) * (∑ j : Fin 4, |u j|) := by
-  let z : Fin 4 → ℝ := fun j => ∑ i : Fin 4, W8 i j * v i
-  have hv4 : v 0 + v 1 + v 2 + v 3 = 0 := by simpa [Fin.sum_univ_four] using hv
-  have hS : ∑ i : Fin 4, |v i| = |v 0| + |v 1| + |v 2| + |v 3| := Fin.sum_univ_four _
-  have hhalf : ∀ k : Fin 4, 2 * |v k| ≤ |v 0| + |v 1| + |v 2| + |v 3| := by
-    intro k
-    simpa [hS] using abs_le_half_l1_of_sum_zero hv k
-  have hdiff : ∀ a b : Fin 4, |z a - z b| ≤ 4 * (∑ i : Fin 4, |v i|) := by
-    intro a b
-    rw [hS]
-    have h0 : z 0 = 3 * v 0 - 3 * v 1 - v 2 + v 3 := by
-      simp [z, W8, Fin.sum_univ_four]; ring
-    have h1 : z 1 = v 0 + 3 * v 1 - 3 * v 2 - v 3 := by
-      simp [z, W8, Fin.sum_univ_four]; ring
-    have h2 : z 2 = -v 0 + v 1 + 3 * v 2 - 3 * v 3 := by
-      simp [z, W8, Fin.sum_univ_four]; ring
-    have h3 : z 3 = -3 * v 0 - v 1 + v 2 + 3 * v 3 := by
-      simp [z, W8, Fin.sum_univ_four]; ring
-    have hv0 := hhalf 0
-    have hv1 := hhalf 1
-    have hv2 := hhalf 2
-    have hv3 := hhalf 3
-    have habs0 : -|v 0| ≤ v 0 ∧ v 0 ≤ |v 0| := ⟨neg_abs_le _, le_abs_self _⟩
-    have habs1 : -|v 1| ≤ v 1 ∧ v 1 ≤ |v 1| := ⟨neg_abs_le _, le_abs_self _⟩
-    have habs2 : -|v 2| ≤ v 2 ∧ v 2 ≤ |v 2| := ⟨neg_abs_le _, le_abs_self _⟩
-    have habs3 : -|v 3| ≤ v 3 ∧ v 3 ≤ |v 3| := ⟨neg_abs_le _, le_abs_self _⟩
-    fin_cases a <;> fin_cases b <;>
-      dsimp only <;>
-      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
-      rw [abs_le] <;> constructor <;> linarith
-  have hne : (Finset.univ.image z).Nonempty :=
-    (Finset.univ_nonempty : (Finset.univ : Finset (Fin 4)).Nonempty).image z
-  let Mz : ℝ := (Finset.univ.image z).max' hne
-  let mz : ℝ := (Finset.univ.image z).min' hne
-  let c : ℝ := (Mz + mz) / 2
-  have hMz_mem : Mz ∈ Finset.univ.image z := Finset.max'_mem _ hne
-  have hmz_mem : mz ∈ Finset.univ.image z := Finset.min'_mem _ hne
-  rcases Finset.mem_image.mp hMz_mem with ⟨aMax, _, haMax⟩
-  rcases Finset.mem_image.mp hmz_mem with ⟨aMin, _, haMin⟩
-  have hrange : Mz - mz ≤ 4 * (∑ i : Fin 4, |v i|) := by
-    have h1 := hdiff aMax aMin
-    rw [haMax, haMin] at h1
-    exact le_trans (le_abs_self _) h1
-  have hz_bound : ∀ j : Fin 4, |z j - c| ≤ 2 * (∑ i : Fin 4, |v i|) := by
-    intro j
-    have hle : z j ≤ Mz := Finset.le_max' _ _ (Finset.mem_image_of_mem z (Finset.mem_univ j))
-    have hge : mz ≤ z j := Finset.min'_le _ _ (Finset.mem_image_of_mem z (Finset.mem_univ j))
-    rw [abs_le]
-    constructor <;> dsimp only [c] <;> linarith
-  have hsum_eq : ∑ i : Fin 4, ∑ j : Fin 4, v i * W8 i j * u j =
-      ∑ j : Fin 4, (z j - c) * u j := by
-    calc
-      ∑ i : Fin 4, ∑ j : Fin 4, v i * W8 i j * u j
-          = ∑ j : Fin 4, ∑ i : Fin 4, v i * W8 i j * u j := Finset.sum_comm
-      _ = ∑ j : Fin 4, (∑ i : Fin 4, W8 i j * v i) * u j := by
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [Finset.sum_mul]
-            refine Finset.sum_congr rfl fun i _ => by ring
-      _ = ∑ j : Fin 4, z j * u j := rfl
-      _ = ∑ j : Fin 4, z j * u j - c * (∑ j : Fin 4, u j) := by rw [hu, mul_zero, sub_zero]
-      _ = ∑ j : Fin 4, (z j - c) * u j := by
-            rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-            refine Finset.sum_congr rfl fun j _ => by ring
-  rw [hsum_eq]
-  calc
-    |∑ j : Fin 4, (z j - c) * u j|
-        ≤ ∑ j : Fin 4, |(z j - c) * u j| := Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ j : Fin 4, |z j - c| * |u j| := by
-          refine Finset.sum_congr rfl fun j _ => abs_mul _ _
-    _ ≤ ∑ j : Fin 4, (2 * ∑ i : Fin 4, |v i|) * |u j| := by
-          refine Finset.sum_le_sum fun j _ =>
-            mul_le_mul_of_nonneg_right (hz_bound j) (abs_nonneg _)
-    _ = 2 * (∑ i : Fin 4, |v i|) * (∑ j : Fin 4, |u j|) := by
-          rw [← Finset.mul_sum]
+private lemma am_gm_four {x y z w : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) (hw : 0 ≤ w)
+    (h1 : 4 ≤ x * y) (h2 : 4 ≤ z * w) : 8 ≤ x * w + z * y := by
+  have hsq : (8 : ℝ) ^ 2 ≤ (x * w + z * y) ^ 2 := by
+    nlinarith [sq_nonneg (x * w - z * y)]
+  nlinarith [mul_nonneg hx hw, mul_nonneg hz hy]
 
-private lemma pair_amgm {a1 b1 a2 b2 : ℝ}
-    (ha1 : 0 ≤ a1) (hb1 : 0 ≤ b1) (ha2 : 0 ≤ a2) (hb2 : 0 ≤ b2)
-    (h1 : 4 ≤ a1 * b1) (h2 : 4 ≤ a2 * b2) :
-    8 ≤ a1 * b2 + a2 * b1 := by
-  have hsq : 64 ≤ (a1 * b2 + a2 * b1) ^ 2 := by
-    have hprod : 16 ≤ (a1 * b1) * (a2 * b2) := by nlinarith
-    have hid : (a1 * b2 + a2 * b1) ^ 2 = (a1 * b2 - a2 * b1) ^ 2 + 4 * ((a1 * b1) * (a2 * b2)) := by
-      ring
-    nlinarith [sq_nonneg (a1 * b2 - a2 * b1)]
-  have hnn : 0 ≤ a1 * b2 + a2 * b1 := by positivity
-  nlinarith
+end MO177286Proof
 
-lemma main_aux : type_of% @OMA.S_mo_177286.main := by
-  intro hall
-  obtain ⟨X', Y', hmul, hX', hY'⟩ := hall 5 5 4 (by omega) (by omega) (by omega) X0 Y0 rank_Y0_lt_four
-  let U : Matrix (Fin 4) (Fin 3) ℝ := Matrix.of fun i k => X' i.castSucc k
-  let V : Matrix (Fin 3) (Fin 4) ℝ := Matrix.of fun k j => Y' k j.castSucc
-  have hUV : U * V = M0 := by
+theorem OMA.solution : type_of% @OMA.S_mo_177286.main := by
+  open MO177286Proof OMA.S_mo_177286 in
+  intro h
+  obtain ⟨X', Y', hmul, hX'le, hY'le⟩ :=
+    h 5 5 4 (by omega) (by omega) (by omega) X54 Y45 Y45_rank_lt
+  rw [norm_X54] at hX'le
+  rw [norm_Y45] at hY'le
+  let A : Matrix (Fin 4) (Fin 3) ℝ := fun i k => X' i.castSucc k
+  let B : Matrix (Fin 3) (Fin 4) ℝ := fun k j => Y' k j.castSucc
+  have hAB : A * B = M4 := by
     ext i j
-    have h1 : (X' * Y') i.castSucc j.castSucc = (X0 * Y0) i.castSucc j.castSucc := by
-      rw [hmul]
-    rw [X0_mul_Y0_topLeft] at h1
-    simpa [U, V, Matrix.mul_apply] using h1
-  let U0 : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i k => U i.castSucc k
-  let V0 : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun k j => V k j.castSucc
-  have hU0V0 : U0 * V0 = M3 := by
-    ext i j
-    have h1 : (U * V) i.castSucc j.castSucc = M0 i.castSucc j.castSucc := by rw [hUV]
-    rw [M0_topLeft] at h1
-    simpa [U0, V0, Matrix.mul_apply] using h1
-  have hU0_right : U0 * (V0 * M3Inv) = 1 := by
-    rw [← Matrix.mul_assoc, hU0V0, M3_mul_M3Inv]
-  have hU0_left : (V0 * M3Inv) * U0 = 1 := mul_eq_one_comm.mp hU0_right
-  have hV0_left : (M3Inv * U0) * V0 = 1 := by
-    rw [Matrix.mul_assoc, hU0V0, M3Inv_mul_M3]
-  have hV0_right : V0 * (M3Inv * U0) = 1 := mul_eq_one_comm.mp hV0_left
-  -- Every column of U sums to 0
-  have hU_col_sum : ∀ k : Fin 3, ∑ i : Fin 4, U i k = 0 := by
-    let sU : Fin 3 → ℝ := fun k => ∑ i : Fin 4, U i k
-    have hsUV0 : Matrix.vecMul sU V0 = 0 := by
-      ext j
-      change ∑ k : Fin 3, (∑ i : Fin 4, U i k) * V k j.castSucc = 0
-      calc
-        ∑ k : Fin 3, (∑ i : Fin 4, U i k) * V k j.castSucc
-            = ∑ k : Fin 3, ∑ i : Fin 4, U i k * V k j.castSucc := by
-                refine Finset.sum_congr rfl fun k _ => Finset.sum_mul _ _ _
-        _ = ∑ i : Fin 4, ∑ k : Fin 3, U i k * V k j.castSucc := Finset.sum_comm
-        _ = ∑ i : Fin 4, (U * V) i j.castSucc := rfl
-        _ = ∑ i : Fin 4, M0 i j.castSucc := by rw [hUV]
-        _ = 0 := sum_M0_col j.castSucc
-    have hsU : sU = 0 := by
-      calc
-        sU = Matrix.vecMul sU (1 : Matrix (Fin 3) (Fin 3) ℝ) := (Matrix.vecMul_one sU).symm
-        _ = Matrix.vecMul sU (V0 * (M3Inv * U0)) := by rw [hV0_right]
-        _ = Matrix.vecMul (Matrix.vecMul sU V0) (M3Inv * U0) := by rw [Matrix.vecMul_vecMul]
-        _ = Matrix.vecMul 0 (M3Inv * U0) := by rw [hsUV0]
-        _ = 0 := Matrix.zero_vecMul _
-    intro k
-    exact congrFun hsU k
-  -- Every row of V sums to 0
-  have hV_row_sum : ∀ k : Fin 3, ∑ j : Fin 4, V k j = 0 := by
-    let sV : Fin 3 → ℝ := fun k => ∑ j : Fin 4, V k j
-    have hU0sV : Matrix.mulVec U0 sV = 0 := by
-      ext i
-      change ∑ k : Fin 3, U i.castSucc k * ∑ j : Fin 4, V k j = 0
-      calc
-        ∑ k : Fin 3, U i.castSucc k * ∑ j : Fin 4, V k j
-            = ∑ k : Fin 3, ∑ j : Fin 4, U i.castSucc k * V k j := by
-                refine Finset.sum_congr rfl fun k _ => Finset.mul_sum _ _ _
-        _ = ∑ j : Fin 4, ∑ k : Fin 3, U i.castSucc k * V k j := Finset.sum_comm
-        _ = ∑ j : Fin 4, (U * V) i.castSucc j := rfl
-        _ = ∑ j : Fin 4, M0 i.castSucc j := by rw [hUV]
-        _ = 0 := sum_M0_row i.castSucc
-    have hsV : sV = 0 := by
-      calc
-        sV = Matrix.mulVec (1 : Matrix (Fin 3) (Fin 3) ℝ) sV := (Matrix.one_mulVec sV).symm
-        _ = Matrix.mulVec ((V0 * M3Inv) * U0) sV := by rw [hU0_left]
-        _ = Matrix.mulVec (V0 * M3Inv) (Matrix.mulVec U0 sV) := by rw [← Matrix.mulVec_mulVec]
-        _ = Matrix.mulVec (V0 * M3Inv) 0 := by rw [hU0sV]
-        _ = 0 := Matrix.mulVec_zero _
-    intro k
-    exact congrFun hsV k
-  -- V * W8 * U = 8 • 1
-  have hVW8U : V * W8 * U = (8 : ℝ) • (1 : Matrix (Fin 3) (Fin 3) ℝ) := by
-    have hUVW8U : U * (V * W8 * U) = (8 : ℝ) • U := by
-      rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hUV]
-      ext i k
-      simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul]
-      calc
-        ∑ j : Fin 4, (M0 * W8) i j * U j k
-            = ∑ j : Fin 4, ((if i = j then (8 : ℝ) else 0) - 2) * U j k := by
-                refine Finset.sum_congr rfl fun j _ => by rw [M0_mul_W8]
-        _ = (∑ j : Fin 4, (if i = j then (8 : ℝ) else 0) * U j k) -
-              2 * ∑ j : Fin 4, U j k := by
-                simp only [sub_mul, Finset.sum_sub_distrib, Finset.mul_sum]
-        _ = 8 * U i k - 2 * 0 := by
-                rw [hU_col_sum k]
-                simp
-        _ = 8 * U i k := by ring
-    have hU0_eq : U0 * (V * W8 * U) = U0 * ((8 : ℝ) • (1 : Matrix (Fin 3) (Fin 3) ℝ)) := by
-      rw [Matrix.mul_smul, Matrix.mul_one]
-      ext i k
-      have h1 : (U * (V * W8 * U)) i.castSucc k = ((8 : ℝ) • U) i.castSucc k := by
-        rw [hUVW8U]
-      simpa [U0, Matrix.mul_apply] using h1
-    calc
-      V * W8 * U = 1 * (V * W8 * U) := (Matrix.one_mul _).symm
-      _ = ((V0 * M3Inv) * U0) * (V * W8 * U) := by rw [hU0_left]
-      _ = (V0 * M3Inv) * (U0 * (V * W8 * U)) := by rw [Matrix.mul_assoc]
-      _ = (V0 * M3Inv) * (U0 * ((8 : ℝ) • (1 : Matrix (Fin 3) (Fin 3) ℝ))) := by rw [hU0_eq]
-      _ = ((V0 * M3Inv) * U0) * ((8 : ℝ) • (1 : Matrix (Fin 3) (Fin 3) ℝ)) := by
-            rw [← Matrix.mul_assoc]
-      _ = 1 * ((8 : ℝ) • (1 : Matrix (Fin 3) (Fin 3) ℝ)) := by rw [hU0_left]
-      _ = (8 : ℝ) • (1 : Matrix (Fin 3) (Fin 3) ℝ) := Matrix.one_mul _
-  -- Lower bound 4 ≤ a_k * b_k for each k : Fin 3
-  let a : Fin 3 → ℝ := fun k => ∑ i : Fin 4, |U i k|
-  let b : Fin 3 → ℝ := fun k => ∑ j : Fin 4, |V k j|
-  have hab : ∀ k : Fin 3, 4 ≤ a k * b k := by
-    intro k
-    have hdiag : (V * W8 * U) k k = 8 := by
-      rw [hVW8U]
-      simp
-    have hform : (V * W8 * U) k k = ∑ i : Fin 4, ∑ j : Fin 4, V k i * W8 i j * U j k := by
-      simp only [Matrix.mul_apply, Finset.sum_mul]
-      exact Finset.sum_comm
-    have hbd := bilinear_W8_bound (u := fun j => U j k) (v := fun i => V k i)
-      (hU_col_sum k) (hV_row_sum k)
-    rw [← hform, hdiag] at hbd
-    have h8 : |(8 : ℝ)| = 8 := by norm_num
-    rw [h8] at hbd
-    have hba : b k * a k = a k * b k := mul_comm _ _
-    dsimp only [a, b]
+    have hij := congrFun (congrFun hmul i.castSucc) j.castSucc
+    have hXY : (X54 * Y45) i.castSucc j.castSucc = M4 i j := by
+      simp only [Matrix.mul_apply, Fin.sum_univ_four]
+      fin_cases i <;> fin_cases j <;> simp [X54, Y45, M4]
+    rw [Matrix.mul_apply]
+    simp only [Matrix.mul_apply, hXY] at hij
+    exact hij
+  have hA_le : entryL1Norm A ≤ 4 := by
+    have hsub : entryL1Norm A ≤ entryL1Norm X' := by
+      rw [entryL1Norm, entryL1Norm, Fin.sum_univ_castSucc (n := 4)]
+      have h0 : 0 ≤ ∑ j : Fin 3, |X' (Fin.last 4) j| := Finset.sum_nonneg fun _ _ => abs_nonneg _
+      change (∑ i : Fin 4, ∑ j : Fin 3, |X' i.castSucc j|) ≤ _
+      linarith
     linarith
-  have ha_nn : ∀ k : Fin 3, 0 ≤ a k := fun k => Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hb_nn : ∀ k : Fin 3, 0 ≤ b k := fun k => Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hprod_ge : 36 ≤ (∑ k : Fin 3, a k) * (∑ k : Fin 3, b k) := by
-    simp only [Fin.sum_univ_three]
-    have h00 := hab 0
-    have h11 := hab 1
-    have h22 := hab 2
-    have h01 := pair_amgm (ha_nn 0) (hb_nn 0) (ha_nn 1) (hb_nn 1) h00 h11
-    have h02 := pair_amgm (ha_nn 0) (hb_nn 0) (ha_nn 2) (hb_nn 2) h00 h22
-    have h12 := pair_amgm (ha_nn 1) (hb_nn 1) (ha_nn 2) (hb_nn 2) h11 h22
+  have hB_le : entryL1Norm B ≤ 8 := by
+    have hsub : entryL1Norm B ≤ entryL1Norm Y' := by
+      rw [entryL1Norm, entryL1Norm]
+      refine Finset.sum_le_sum fun k _ => ?_
+      rw [Fin.sum_univ_castSucc (n := 4)]
+      change (∑ j : Fin 4, |Y' k j.castSucc|) ≤ _
+      linarith [abs_nonneg (Y' k (Fin.last 4))]
+    linarith
+  let A0 : Matrix (Fin 3) (Fin 3) ℝ := fun i k => A i.castSucc k
+  let B0 : Matrix (Fin 3) (Fin 3) ℝ := fun k j => B k j.castSucc
+  have hA0B0 : A0 * B0 = M3 := by
+    ext i j
+    have hij := congrFun (congrFun hAB i.castSucc) j.castSucc
+    have hM : M4 i.castSucc j.castSucc = M3 i j := by
+      fin_cases i <;> fin_cases j <;> simp [M4, M3]
+    rw [Matrix.mul_apply]
+    simp only [Matrix.mul_apply, hM] at hij
+    exact hij
+  have hA0_right : A0 * (B0 * U3) = 1 := by
+    rw [← Matrix.mul_assoc, hA0B0, M3_mul_U3]
+  have hA0_left : (B0 * U3) * A0 = 1 := mul_eq_one_comm.mp hA0_right
+  have hB0_left : (U3 * A0) * B0 = 1 := by
+    rw [Matrix.mul_assoc, hA0B0, U3_mul_M3]
+  have hB0_right : B0 * (U3 * A0) = 1 := mul_eq_one_comm.mp hB0_left
+  have hcA : ∀ k : Fin 3, A 0 k - A 1 k + A 2 k - A 3 k = 0 := by
+    let r : Matrix (Fin 1) (Fin 3) ℝ := fun _ k => A 0 k - A 1 k + A 2 k - A 3 k
+    have hrB0 : r * B0 = 0 := by
+      ext i j
+      fin_cases i
+      have h0 := congrFun (congrFun hAB 0) j.castSucc
+      have h1 := congrFun (congrFun hAB 1) j.castSucc
+      have h2 := congrFun (congrFun hAB 2) j.castSucc
+      have h3 := congrFun (congrFun hAB 3) j.castSucc
+      have hM : M4 0 j.castSucc - M4 1 j.castSucc + M4 2 j.castSucc - M4 3 j.castSucc = 0 := by
+        fin_cases j <;> simp [M4]
+      simp only [Matrix.mul_apply, Matrix.zero_apply, Fin.sum_univ_three] at h0 h1 h2 h3 ⊢
+      simp only [r, B0]
+      linarith
+    have hr0 : r = 0 := by
+      calc r = r * 1 := (Matrix.mul_one r).symm
+        _ = r * (B0 * (U3 * A0)) := by rw [hB0_right]
+        _ = (r * B0) * (U3 * A0) := (Matrix.mul_assoc _ _ _).symm
+        _ = 0 := by rw [hrB0, Matrix.zero_mul]
+    intro k
+    exact congrFun (congrFun hr0 0) k
+  have hBc : ∀ k : Fin 3, B k 0 - B k 1 + B k 2 - B k 3 = 0 := by
+    let s : Matrix (Fin 3) (Fin 1) ℝ := fun k _ => B k 0 - B k 1 + B k 2 - B k 3
+    have hA0s : A0 * s = 0 := by
+      ext i j
+      fin_cases j
+      have h0 := congrFun (congrFun hAB i.castSucc) 0
+      have h1 := congrFun (congrFun hAB i.castSucc) 1
+      have h2 := congrFun (congrFun hAB i.castSucc) 2
+      have h3 := congrFun (congrFun hAB i.castSucc) 3
+      have hM : M4 i.castSucc 0 - M4 i.castSucc 1 + M4 i.castSucc 2 - M4 i.castSucc 3 = 0 := by
+        fin_cases i <;> simp [M4]
+      simp only [Matrix.mul_apply, Matrix.zero_apply, Fin.sum_univ_three] at h0 h1 h2 h3 ⊢
+      simp only [s, A0]
+      linarith
+    have hs0 : s = 0 := by
+      calc s = 1 * s := (Matrix.one_mul s).symm
+        _ = ((B0 * U3) * A0) * s := by rw [hA0_left]
+        _ = (B0 * U3) * (A0 * s) := Matrix.mul_assoc _ _ _
+        _ = 0 := by rw [hA0s, Matrix.mul_zero]
+    intro k
+    exact congrFun (congrFun hs0 k) 0
+  have hBNA : B * N4 * A = 1 := by
+    have hfull : A * (B * N4 * A) * B = A * B := by
+      calc A * (B * N4 * A) * B = (A * B) * N4 * (A * B) := by simp [Matrix.mul_assoc]
+        _ = M4 * N4 * M4 := by rw [hAB]
+        _ = M4 := M4_mul_N4_mul_M4
+        _ = A * B := hAB.symm
+    have hsub : A0 * (B * N4 * A) * B0 = A0 * B0 := by
+      ext i j
+      have hij := congrFun (congrFun hfull i.castSucc) j.castSucc
+      simp only [Matrix.mul_apply] at hij ⊢
+      exact hij
+    calc B * N4 * A = 1 * (B * N4 * A) * 1 := by simp
+      _ = ((B0 * U3) * A0) * (B * N4 * A) * (B0 * (U3 * A0)) := by rw [hA0_left, hB0_right]
+      _ = (B0 * U3) * (A0 * (B * N4 * A) * B0) * (U3 * A0) := by simp [Matrix.mul_assoc]
+      _ = (B0 * U3) * (A0 * B0) * (U3 * A0) := by rw [hsub]
+      _ = ((B0 * U3) * A0) * (B0 * (U3 * A0)) := by simp [Matrix.mul_assoc]
+      _ = 1 * 1 := by rw [hA0_left, hB0_right]
+      _ = 1 := by simp
+  let a : Fin 3 → ℝ := fun k => |A 0 k| + |A 1 k| + |A 2 k| + |A 3 k|
+  let b : Fin 3 → ℝ := fun k => |B k 0| + |B k 1| + |B k 2| + |B k 3|
+  have ha_nn : ∀ k, 0 ≤ a k := fun k => by positivity
+  have hb_nn : ∀ k, 0 ≤ b k := fun k => by positivity
+  have hab_ge : ∀ k : Fin 3, 4 ≤ a k * b k := by
+    intro k
+    have hdiag : (B * N4 * A) k k = 1 := by rw [hBNA]; simp
+    have hexpand :
+        A 0 k * (3 * B k 0 + 3 * B k 1 - B k 2 - B k 3) +
+        A 1 k * (-B k 0 + 3 * B k 1 + 3 * B k 2 - B k 3) +
+        A 2 k * (-B k 0 - B k 1 + 3 * B k 2 + 3 * B k 3) +
+        A 3 k * (3 * B k 0 - B k 1 - B k 2 + 3 * B k 3) = 8 := by
+      simp only [Matrix.mul_apply, Fin.sum_univ_four] at hdiag
+      simp only [N4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hdiag
+      linarith
+    have hbound := bilin_W_le (A 0 k) (A 1 k) (A 2 k) (A 3 k)
+      (B k 0) (B k 1) (B k 2) (B k 3) (hcA k) (hBc k)
+    change _ ≤ 2 * a k * b k at hbound
+    linarith
+  have hsumA : entryL1Norm A = a 0 + a 1 + a 2 := by
+    simp only [entryL1Norm, a, Fin.sum_univ_four, Fin.sum_univ_three]
+    ring
+  have hsumB : entryL1Norm B = b 0 + b 1 + b 2 := by
+    simp only [entryL1Norm, b, Fin.sum_univ_four, Fin.sum_univ_three]
+  have h01 := am_gm_four (ha_nn 0) (hb_nn 0) (ha_nn 1) (hb_nn 1) (hab_ge 0) (hab_ge 1)
+  have h02 := am_gm_four (ha_nn 0) (hb_nn 0) (ha_nn 2) (hb_nn 2) (hab_ge 0) (hab_ge 2)
+  have h12 := am_gm_four (ha_nn 1) (hb_nn 1) (ha_nn 2) (hb_nn 2) (hab_ge 1) (hab_ge 2)
+  have hprod_ge : 36 ≤ entryL1Norm A * entryL1Norm B := by
+    rw [hsumA, hsumB]
+    have h00 := hab_ge 0
+    have h11 := hab_ge 1
+    have h22 := hab_ge 2
     nlinarith
-  have hU_le : ∑ k : Fin 3, a k ≤ entryL1Norm X' := by
-    calc
-      ∑ k : Fin 3, a k = ∑ i : Fin 4, ∑ k : Fin 3, |U i k| := Finset.sum_comm
-      _ = ∑ i : Fin 4, ∑ k : Fin 3, |X' i.castSucc k| := rfl
-      _ ≤ ∑ i : Fin 5, ∑ k : Fin 3, |X' i k| := by
-            conv_rhs => rw [Fin.sum_univ_castSucc]
-            have hlast : 0 ≤ ∑ k : Fin 3, |X' (Fin.last 4) k| :=
-              Finset.sum_nonneg fun _ _ => abs_nonneg _
-            linarith
-      _ = entryL1Norm X' := rfl
-  have hV_le : ∑ k : Fin 3, b k ≤ entryL1Norm Y' := by
-    unfold entryL1Norm
-    refine Finset.sum_le_sum fun k _ => ?_
-    dsimp only [b, V, Matrix.of_apply]
-    conv_rhs => rw [Fin.sum_univ_castSucc]
-    have hlast : 0 ≤ |Y' k (Fin.last 4)| := abs_nonneg _
-    linarith
-  rw [entryL1Norm_X0] at hX'
-  rw [entryL1Norm_Y0] at hY'
-  have hsum_a_le : ∑ k : Fin 3, a k ≤ 4 := le_trans hU_le hX'
-  have hsum_b_le : ∑ k : Fin 3, b k ≤ 8 := le_trans hV_le hY'
-  have hsum_a_nn : 0 ≤ ∑ k : Fin 3, a k := Finset.sum_nonneg fun k _ => ha_nn k
-  have hsum_b_nn : 0 ≤ ∑ k : Fin 3, b k := Finset.sum_nonneg fun k _ => hb_nn k
-  nlinarith
-
-end OMA.P_mo_177286
-
-theorem OMA.solution : type_of% @OMA.S_mo_177286.main :=
-  OMA.P_mo_177286.main_aux
+  have hA_nn : 0 ≤ entryL1Norm A :=
+    Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have hB_nn : 0 ≤ entryL1Norm B :=
+    Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have hprod_le : entryL1Norm A * entryL1Norm B ≤ 32 := by nlinarith
+  linarith

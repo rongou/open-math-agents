@@ -1,38 +1,22 @@
 import OMAStatements.S_mo_63910
 
-namespace OMA.Aux_mo63910
-
-universe u v
-
-lemma proj_of_flat (R : Type u) (N : Type v) [CommRing R] [IsNoetherianRing R]
+theorem OMA.flat_dual_aux (R N : Type*) [CommRing R] [IsNoetherianRing R]
     [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Flat R N] :
-    Module.Projective R N := by
-  have := Module.finitePresentation_of_finite R N
-  exact Module.Flat.projective_of_finitePresentation
+    Module.Flat R (Module.Dual R N) := by
+  haveI : Module.FinitePresentation R N := Module.finitePresentation_of_finite R N
+  haveI : Module.Projective R N := Module.Flat.projective_of_finitePresentation
+  infer_instance
 
-lemma dual_fin (R : Type u) (N : Type v) [CommRing R] [IsNoetherianRing R]
-    [AddCommGroup N] [Module R N] [Module.Finite R N] :
-    Module.Finite R (Module.Dual R N) := inferInstance
-
-end OMA.Aux_mo63910
-
-open OMA.Aux_mo63910 in
 theorem OMA.solution : type_of% @OMA.S_mo_63910.main := by
   intro R M _ _ _ _ _
+  haveI : Module.Finite R (Module.Dual R M) := inferInstance
+  haveI : Module.Finite R (Module.Dual R (Module.Dual R M)) := inferInstance
   constructor
   · intro h
-    have := dual_fin R M
-    have h1 : Module.Projective R (Module.Dual R M) := proj_of_flat R _
-    have : Module.Projective R (Module.Dual R (Module.Dual R M)) := inferInstance
-    infer_instance
+    exact OMA.flat_dual_aux R (Module.Dual R M)
   · intro h
-    have := dual_fin R M
-    have := dual_fin R (Module.Dual R M)
-    have h2 : Module.Projective R (Module.Dual R (Module.Dual R M)) := proj_of_flat R _
-    have := dual_fin R (Module.Dual R (Module.Dual R M))
-    have h3 : Module.Projective R (Module.Dual R (Module.Dual R (Module.Dual R M))) :=
-      inferInstance
-    have h4 : Module.Projective R (Module.Dual R M) :=
-      Module.Projective.of_split (Module.Dual.eval R (Module.Dual R M))
-        (Module.Dual.eval R M).dualMap (by ext f x; rfl)
-    infer_instance
+    haveI := OMA.flat_dual_aux R (Module.Dual R (Module.Dual R M))
+    refine Module.Flat.of_retract (Module.Dual.eval R (Module.Dual R M))
+      (Module.Dual.eval R M).dualMap ?_
+    ext f m
+    rfl

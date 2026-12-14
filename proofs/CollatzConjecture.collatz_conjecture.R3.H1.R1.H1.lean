@@ -5,79 +5,46 @@ import OMAReductions.R_CollatzConjecture_collatz_conjecture_R3_H1_R1
 
 open CollatzConjecture
 
-def cstep (x : ℕ) : ℕ :=
-  if Nat.beq (x % 2) 0 then x / 2 else 3 * x + 1
+private def drops (n : ℕ) : ℕ → ℕ → Bool
+  | 0, x => decide (x < n)
+  | k + 1, x => decide (x < n) || drops n k (collatzStep x)
 
-lemma cstep_eq (x : ℕ) : cstep x = collatzStep x := by
-  unfold cstep collatzStep
-  cases h : Nat.beq (x % 2) 0
-  · have hne : x % 2 ≠ 0 := by intro he; rw [he] at h; simp at h
-    have ho : ¬ Even x := by rw [Nat.even_iff]; omega
-    simp [ho]
-  · have he : Even x := Nat.even_iff.mpr (Nat.beq_eq.mp h)
-    simp [he]
+private lemma drops_spec (n : ℕ) : ∀ k x, drops n k x = true →
+    ∃ i, collatzStep^[i] x < n
+  | 0, x, h => ⟨0, of_decide_eq_true h⟩
+  | k + 1, x, h => by
+    simp only [drops, Bool.or_eq_true, decide_eq_true_eq] at h
+    rcases h with h | h
+    · exact ⟨0, h⟩
+    · obtain ⟨i, hi⟩ := drops_spec n k (collatzStep x) h
+      exact ⟨i + 1, hi⟩
 
-def dropsBelow (target : ℕ) : ℕ → ℕ → Bool
-  | 0, x => Nat.blt x target
-  | fuel + 1, x => if Nat.blt x target then true else dropsBelow target fuel (cstep x)
-
-lemma dropsBelow_sound (target : ℕ) : ∀ fuel x : ℕ,
-    dropsBelow target fuel x = true → ∃ i : ℕ, collatzStep^[i] x < target
-  | 0, x, h => by
-    simp only [dropsBelow, Nat.blt_eq] at h
-    exact ⟨0, h⟩
-  | fuel + 1, x, h => by
-    simp only [dropsBelow] at h
-    cases hx : Nat.blt x target
-    · simp only [hx, Bool.false_eq_true, ↓reduceIte] at h
-      obtain ⟨i, hi⟩ := dropsBelow_sound target fuel (cstep x) h
-      refine ⟨i + 1, ?_⟩
-      rw [Function.iterate_succ_apply, ← cstep_eq]
-      exact hi
-    · exact ⟨0, Nat.blt_eq.mp hx⟩
-
-def checkBlock (f : ℕ → Bool) : ℕ → ℕ → Bool
-  | lo, 0 => f lo
-  | lo, d + 1 => checkBlock f lo d && checkBlock f (lo + 2 ^ d) d
-
-lemma checkBlock_sound {f : ℕ → Bool} : ∀ d lo q : ℕ,
-    checkBlock f lo d = true → lo ≤ q → q < lo + 2 ^ d → f q = true
-  | 0, lo, q, h, h1, h2 => by
-    have hq : q = lo := by omega
-    simpa [checkBlock, hq] using h
-  | d + 1, lo, q, h, h1, h2 => by
-    simp only [checkBlock, Bool.and_eq_true] at h
-    by_cases hlt : q < lo + 2 ^ d
-    · exact checkBlock_sound d lo q h.1 h1 hlt
-    · exact checkBlock_sound d (lo + 2 ^ d) q h.2 (by omega) (by rw [pow_succ'] at h2; omega)
-
-lemma checkAll_ok : checkBlock (fun n => dropsBelow n 220 n) 2 16 = true := by
-  decide +kernel
-
-lemma collatz_pos {x : ℕ} (hx : 1 ≤ x) : 1 ≤ collatzStep x := by
-  unfold collatzStep
-  by_cases he : Even x
-  · rw [if_pos he]
-    have hm : x % 2 = 0 := Nat.even_iff.mp he
-    omega
-  · rw [if_neg he]
-    omega
-
-lemma collatz_iter_pos {x : ℕ} (hx : 1 ≤ x) : ∀ i : ℕ, 1 ≤ collatzStep^[i] x
+private lemma positive {x : ℕ} (hx : 0 < x) : ∀ i, 0 < collatzStep^[i] x
   | 0 => hx
   | i + 1 => by
-    rw [Function.iterate_succ_apply']
-    exact collatz_pos (collatz_iter_pos hx i)
+    rw [Function.iterate_succ_apply', collatzStep]
+    have h := positive hx i
+    split
+    · rename_i even
+      have := Nat.even_iff.mp even
+      omega
+    · omega
 
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R1.H1 := by
+  have cert : ∀ q : Fin 50, ∀ r : Fin 1000,
+      2 ≤ q.val * 1000 + r.val → drops (q.val * 1000 + r.val) 220 (q.val * 1000 + r.val) = true := by
+    decide +kernel
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    intro h1 hhi
-    by_cases hn1 : n = 1
-    · exact ⟨0, by simp [hn1]⟩
-    · obtain ⟨i, hi⟩ := dropsBelow_sound n 220 n
-        (checkBlock_sound (f := fun m => dropsBelow m 220 m) 16 2 n checkAll_ok (by omega) (by omega))
-      have hpos : 1 ≤ collatzStep^[i] n := collatz_iter_pos h1 i
-      obtain ⟨t, ht⟩ := ih (collatzStep^[i] n) hi hpos (lt_trans hi hhi)
-      exact ⟨t + i, by rw [Function.iterate_add_apply, ht]⟩
+    intro hp hn
+    by_cases h1 : n = 1
+    · exact ⟨0, h1⟩
+    have h := cert ⟨n / 1000, by omega⟩ ⟨n % 1000, Nat.mod_lt _ (by decide)⟩
+    dsimp only at h
+    rw [Nat.mul_comm, Nat.div_add_mod] at h
+    obtain ⟨i, hi⟩ := drops_spec n 220 n (h (by omega))
+    obtain ⟨t, ht⟩ := ih _ hi (positive hp i) (hi.trans hn)
+    exact ⟨t + i, by rw [Function.iterate_add_apply, ht]⟩

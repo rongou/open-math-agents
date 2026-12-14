@@ -12,7 +12,6 @@ number of divisors is at most that of the latter; divide by `d(n!) > 0`.
 -/
 
 theorem OMA.solution : OMA.R_Erdos420_erdos_420_variants_log_frequently_lt_two_R1.H2 := by
-  unfold OMA.R_Erdos420_erdos_420_variants_log_frequently_lt_two_R1.H2
   intro f g n hfg
   unfold Erdos420.F
   have hfl : ⌊f n⌋₊ ≤ ⌊g n⌋₊ := Nat.floor_le_floor hfg
@@ -26,3 +25,4 @@ theorem OMA.solution : OMA.R_Erdos420_erdos_420_variants_log_frequently_lt_two_R
     exact_mod_cast sigma_pos 0 _ (Nat.factorial_ne_zero n)
   apply div_le_div_of_nonneg_right _ hpos.le
   exact_mod_cast hle
+

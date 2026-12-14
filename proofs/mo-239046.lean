@@ -1,35 +1,24 @@
 import OMAStatements.S_mo_239046
 import Mathlib
-
-/-!
-For r > 0, sinh r = 2 sinh(r/2) cosh(r/2) with sinh(r/2) > 0, so the base equals
-1/cosh(r/2). Since cosh(r/2) ≥ exp(r/2)/2 ≥ r/4, it tends to infinity, so its
-inverse tends to 0, and so does the fourth power.
--/
-
-open Filter Topology in
+open Filter
+open scoped Topology
 theorem OMA.solution : type_of% @OMA.S_mo_239046.main := by
-  have hb : ∀ r : ℝ, r / 4 ≤ Real.cosh (r / 2) := by
-    intro r
+  have hc : Tendsto (fun r : ℝ => Real.cosh (r/2)) atTop atTop := by
+    refine tendsto_atTop_mono (f := fun r : ℝ => r/4) (fun r => ?_) (tendsto_id.atTop_div_const (by norm_num : (0:ℝ) < 4))
     rw [Real.cosh_eq]
-    have h1 := Real.add_one_le_exp (r / 2)
-    have h2 := Real.exp_pos (-(r / 2))
+    have := Real.add_one_le_exp (r/2)
+    have := Real.exp_pos (-(r/2))
     linarith
-  have hc : Tendsto (fun r : ℝ => Real.cosh (r / 2)) atTop atTop :=
-    tendsto_atTop_mono hb (tendsto_id.atTop_div_const (by norm_num))
-  have hi : Tendsto (fun r : ℝ => (Real.cosh (r / 2))⁻¹) atTop (𝓝 0) := hc.inv_tendsto_atTop
-  have hp : Tendsto (fun r : ℝ => ((Real.cosh (r / 2))⁻¹) ^ 4) atTop (𝓝 0) := by
-    have := hi.pow 4
-    rwa [zero_pow (by norm_num)] at this
-  refine hp.congr' ?_
+  have h1 : Tendsto (fun r : ℝ => (Real.cosh (r/2))⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp hc
+  have h2 := h1.pow 4
+  rw [zero_pow (by norm_num)] at h2
+  refine h2.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with r hr
-  have hs : 0 < Real.sinh (r / 2) := Real.sinh_pos_iff.2 (by linarith)
-  have hc0 := Real.cosh_pos (r / 2)
-  have he : Real.sinh r = 2 * Real.sinh (r / 2) * Real.cosh (r / 2) := by
-    rw [← Real.sinh_two_mul]
-    congr 1
-    ring
-  have hq : (Real.cosh (r / 2))⁻¹ = 2 * Real.sinh (r / 2) / Real.sinh r := by
-    rw [he, eq_div_iff (by positivity)]
-    linear_combination (2 * Real.sinh (r / 2)) * (mul_inv_cancel₀ hc0.ne')
-  rw [hq]
+  have hs : 0 < Real.sinh (r/2) := Real.sinh_pos_iff.mpr (by linarith)
+  have hc := Real.cosh_pos (r/2)
+  have : Real.sinh r = 2 * Real.sinh (r/2) * Real.cosh (r/2) := by
+    rw [← Real.sinh_two_mul]; ring_nf
+  rw [this]
+  congr 1
+  field_simp

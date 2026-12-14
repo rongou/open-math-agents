@@ -41,51 +41,51 @@ open scoped BigOperators
 
 theorem saturated_column {R P : Type} [Fintype R] [Fintype P] [DecidableEq R] [DecidableEq P]
     (M : R → P → Bool) (pointCount : Fintype.card P = 111)
-    (rowSize : ∀ l, (Finset.univ.filter fun q => M l q = true).card = 11)
+    (rowSize : ∀ l, (univ.filter fun q => M l q = true).card = 11)
     (columnPairs : ∀ p q, p ≠ q → ∀ l m, M l p = true → M l q = true →
       M m p = true → M m q = true → l = m)
-    (p : P) (onSize : (Finset.univ.filter fun l => M l p = true).card = 11) :
+    (p : P) (onSize : (univ.filter fun l => M l p = true).card = 11) :
     ∀ q, p ≠ q → ∃! l, M l p = true ∧ M l q = true := by
-  let on := Finset.univ.filter fun l => M l p = true
-  let ray (l : R) := (Finset.univ.filter fun q => M l q = true).erase p
+  let on := univ.filter fun l => M l p = true
+  let ray (l : R) := (univ.filter fun q => M l q = true).erase p
   let covered := on.biUnion ray
-  let other : Finset P := Finset.univ.erase p
+  let other : Finset P := univ.erase p
   have rays_disjoint : (on : Set R).PairwiseDisjoint ray := by
     intro a ha b hb different
     change Disjoint (ray a) (ray b)
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro q qa qb
-    obtain ⟨ne,in_a⟩ := Finset.mem_erase.mp qa
-    obtain ⟨_,in_b⟩ := Finset.mem_erase.mp qb
+    obtain ⟨ne,in_a⟩ := mem_erase.1 qa
+    obtain ⟨_,in_b⟩ := mem_erase.1 qb
     exact different (columnPairs p q ne.symm a b
-      (Finset.mem_filter.mp (Finset.mem_coe.mp ha)).2 (Finset.mem_filter.mp in_a).2
-      (Finset.mem_filter.mp (Finset.mem_coe.mp hb)).2 (Finset.mem_filter.mp in_b).2)
+      (mem_filter.1 (mem_coe.1 ha)).2 (mem_filter.1 in_a).2
+      (mem_filter.1 (mem_coe.1 hb)).2 (mem_filter.1 in_b).2)
   have ray_size (l : R) (hl : l ∈ on) : (ray l).card = 10 := by
-    change ((Finset.univ.filter fun q => M l q = true).erase p).card = 10
-    have on_l : p ∈ Finset.univ.filter (fun q => M l q = true) :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _,(Finset.mem_filter.mp hl).2⟩
-    rw [Finset.card_erase_of_mem on_l,rowSize]
+    change ((univ.filter fun q => M l q = true).erase p).card = 10
+    have on_l : p ∈ univ.filter (fun q => M l q = true) :=
+      mem_filter.2 ⟨mem_univ _,(mem_filter.1 hl).2⟩
+    rw [card_erase_of_mem on_l,rowSize]
   have matched : covered.card = 110 := by
     change (on.biUnion ray).card = 110
-    rw [Finset.card_biUnion rays_disjoint,Finset.sum_congr rfl ray_size,Finset.sum_const,Nat.nsmul_eq_mul]
-    change (Finset.univ.filter fun l => M l p = true).card * 10 = 110
+    rw [card_biUnion rays_disjoint,sum_congr rfl ray_size,sum_const,Nat.nsmul_eq_mul]
+    change (univ.filter fun l => M l p = true).card * 10 = 110
     rw [onSize]
   have other_size : other.card = 110 := by
-    change ((Finset.univ : Finset P).erase p).card = 110
-    rw [Finset.card_erase_of_mem (Finset.mem_univ p),Finset.card_univ,pointCount]
+    change ((univ : Finset P).erase p).card = 110
+    rw [card_erase_of_mem (mem_univ p),card_univ,pointCount]
   have subset : covered ⊆ other := by
     intro q hq
-    obtain ⟨l,_,loc⟩ := Finset.mem_biUnion.mp hq
-    exact Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp loc).1,Finset.mem_univ _⟩
+    obtain ⟨l,_,loc⟩ := mem_biUnion.1 hq
+    exact mem_erase.2 ⟨(mem_erase.1 loc).1,mem_univ _⟩
   have full : covered = other := by
-    apply Finset.eq_of_subset_of_card_le subset
+    apply eq_of_subset_of_card_le subset
     rw [other_size,matched]
   intro q ne
-  have elsewhere : q ∈ other := Finset.mem_erase.mpr ⟨ne.symm,Finset.mem_univ _⟩
+  have elsewhere : q ∈ other := mem_erase.2 ⟨ne.symm,mem_univ _⟩
   have some_ray : q ∈ covered := full.symm ▸ elsewhere
-  obtain ⟨l,hl,present⟩ := Finset.mem_biUnion.mp some_ray
-  have lp := (Finset.mem_filter.mp hl).2
-  have lq := (Finset.mem_filter.mp (Finset.mem_erase.mp present).2).2
+  obtain ⟨l,hl,present⟩ := mem_biUnion.1 some_ray
+  have lp := (mem_filter.1 hl).2
+  have lq := (mem_filter.1 (mem_erase.1 present).2).2
   exact ⟨l,⟨lp,lq⟩,fun m hm => columnPairs p q ne m l hm.1 hm.2 lp lq⟩
 
 end WeightSixteenSaturatedColumn
@@ -98,14 +98,13 @@ open Finset
 abbrev Grid := Fin 4 × Fin 4
 
 def allowedPairs : Finset (Finset Grid) :=
-  ((Finset.univ : Finset Grid).powersetCard 2).filter fun T =>
+  ((univ : Finset Grid).powersetCard 2).filter fun T =>
     ∀ x ∈ T, ∀ y ∈ T, x ≠ y → x.1 ≠ y.1 ∧ x.2 ≠ y.2
 
-set_option maxHeartbeats 10000000 in
 theorem allowed_pairs_card : allowedPairs.card = 72 := by decide +kernel
 
 def codePair (M : HRow ⊕ Fin 72 → Column → Bool) (b : Fin 72) : Finset Grid :=
-  Finset.univ.filter fun p => M (.inr b) (.inl (.inl p)) = true
+  univ.filter fun p => M (.inr b) (.inl (.inl p)) = true
 
 theorem index_two_secants (M : HRow ⊕ Fin 72 → Column → Bool)
     (both : ∀ b, (codePair M b).card = 2)
@@ -119,11 +118,11 @@ theorem index_two_secants (M : HRow ⊕ Fin 72 → Column → Bool)
   have on_pair (x : Grid) (b : Fin 72) :
       x ∈ codePair M b ↔ M (.inr b) (point x) = true := by simp [codePair,point]
   have inAllowed (b : Fin 72) : codePair M b ∈ allowedPairs := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _,both b⟩,?_⟩
+    refine mem_filter.2 ⟨mem_powersetCard.2 ⟨subset_univ _,both b⟩,?_⟩
     intro x hx y hy different
     have y_ne := fun eq : point x = point y => different (p_inj eq)
-    have onX := (on_pair x b).mp hx
-    have onY := (on_pair y b).mp hy
+    have onX := (on_pair x b).1 hx
+    have onY := (on_pair y b).1 hy
     constructor
     · intro same
       have atX : M (.inl (.inl x.1)) (point x) = true := by simp [point,horizontal]
@@ -139,16 +138,16 @@ theorem index_two_secants (M : HRow ⊕ Fin 72 → Column → Bool)
   have inj : Function.Injective f := by
     intro b c equal
     have eq : codePair M b = codePair M c := congrArg Subtype.val equal
-    obtain ⟨x,y,ne,land⟩ := Finset.card_eq_two.mp (both b)
-    have hx : x ∈ codePair M b := land ▸ Finset.mem_insert_self _ _
-    have hy : y ∈ codePair M b := land ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
+    obtain ⟨x,y,ne,land⟩ := card_eq_two.1 (both b)
+    have hx : x ∈ codePair M b := land ▸ mem_insert_self _ _
+    have hy : y ∈ codePair M b := land ▸ mem_insert_of_mem (mem_singleton_self _)
     have same := columnPairs _ _ (fun h => ne (p_inj h)) (.inr b) (.inr c)
-      ((on_pair x b).mp hx) ((on_pair y b).mp hy)
-      ((on_pair x c).mp (eq ▸ hx)) ((on_pair y c).mp (eq ▸ hy))
+      ((on_pair x b).1 hx) ((on_pair y b).1 hy)
+      ((on_pair x c).1 (eq ▸ hx)) ((on_pair y c).1 (eq ▸ hy))
     exact Sum.inr.inj same
   have counts : Fintype.card (Fin 72) = Fintype.card ↥allowedPairs := by
     rw [Fintype.card_fin,Fintype.card_coe,allowed_pairs_card]
-  exact ⟨Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card _).mpr ⟨inj,counts⟩),fun _ => rfl⟩
+  exact ⟨Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card _).2 ⟨inj,counts⟩),fun _ => rfl⟩
 
 end WeightSixteenDoubleCenters
 
@@ -159,30 +158,29 @@ open Finset
 
 lemma card_filter_disjSum {X Y : Type} [Fintype X] [Fintype Y]
     (P : X ⊕ Y → Prop) [DecidablePred P] :
-    (Finset.univ.filter P).card = (Finset.univ.filter fun x => P (.inl x)).card +
-      (Finset.univ.filter fun y => P (.inr y)).card := by
-  have same : Finset.univ.filter P = (Finset.univ.filter fun x => P (.inl x)).disjSum
-      (Finset.univ.filter fun y => P (.inr y)) := by
+    (univ.filter P).card = (univ.filter fun x => P (.inl x)).card +
+      (univ.filter fun y => P (.inr y)).card := by
+  have same : univ.filter P = (univ.filter fun x => P (.inl x)).disjSum
+      (univ.filter fun y => P (.inr y)) := by
     ext l
-    cases l <;> simp [Finset.mem_filter]
-  rw [same,Finset.card_disjSum]
+    cases l <;> simp [mem_filter]
+  rw [same,card_disjSum]
 
 theorem five_hidden_points (M : HRow ⊕ Fin 72 → Column → Bool)
     (rowPairs : ∀ l m, l ≠ m → ∃! p, M l p = true ∧ M m p = true)
-    (rows : ∀ l, (Finset.univ.filter fun p => M l p = true).card = 11)
+    (rows : ∀ l, (univ.filter fun p => M l p = true).card = 11)
     (horizontal : ∀ a b j, M (.inl (.inl a)) (.inl (.inl (b,j))) = decide (a = b))
     (vertical : ∀ a b j, M (.inl (.inr a)) (.inl (.inl (j,b))) = decide (a = b))
     (block : ∀ a b i, M (.inl a) (.inl (.inr (.inr (b,i)))) = decide (a = b))
     (hidden : ∀ a i, M (.inl a) (.inr i) = false)
     (centers_off : ∀ b i, M (.inr b) (.inl (.inr (.inl i))) = false)
     (b : Fin 72) (legal : codePair M b ∈ allowedPairs) :
-    (Finset.univ.filter fun q : Fin 45 => M (.inr b) (.inr q) = true).card = 5 := by
-  classical
-  obtain ⟨size,compat⟩ := Finset.mem_filter.mp legal
-  have inside_size := (Finset.mem_powersetCard.mp size).2
-  obtain ⟨x,y,ne,direct⟩ := Finset.card_eq_two.mp inside_size
-  have mem_x : x ∈ codePair M b := direct ▸ Finset.mem_insert_self _ _
-  have mem_y : y ∈ codePair M b := direct ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
+    (univ.filter fun q : Fin 45 => M (.inr b) (.inr q) = true).card = 5 := by
+  obtain ⟨size,compat⟩ := mem_filter.1 legal
+  have inside_size := (mem_powersetCard.1 size).2
+  obtain ⟨x,y,ne,direct⟩ := card_eq_two.1 inside_size
+  have mem_x : x ∈ codePair M b := direct ▸ mem_insert_self _ _
+  have mem_y : y ∈ codePair M b := direct ▸ mem_insert_of_mem (mem_singleton_self _)
   obtain ⟨differentL,differentR⟩ := compat x mem_x y mem_y ne
   let L := (.inl x.1 : HRow)
   let L' := (.inl y.1 : HRow)
@@ -191,8 +189,8 @@ theorem five_hidden_points (M : HRow ⊕ Fin 72 → Column → Bool)
   let heavyMeet : Finset HRow := {L,L',R,R'}
   have cover_count : heavyMeet.card = 4 := by
     simp [heavyMeet,L,L',R,R',differentL,differentR]
-  let privateHits := Finset.univ.filter (fun p : HRow × Fin 6 => M (.inr b) (.inl (.inr (.inr p))) = true)
-  let otherHeavy := Finset.univ \ heavyMeet
+  let privateHits := univ.filter (fun p : HRow × Fin 6 => M (.inr b) (.inl (.inr (.inr p))) = true)
+  let otherHeavy := univ \ heavyMeet
   have member_iff (a : HRow) :
       a ∈ heavyMeet ↔ ∃ s ∈ codePair M b, M (.inl a) (.inl (.inl s)) = true := by
     rw [direct]
@@ -207,23 +205,23 @@ theorem five_hidden_points (M : HRow ⊕ Fin 72 → Column → Bool)
   have share (a : HRow) : ∃! p, M (.inl a) p = true ∧ M (.inr b) p = true :=
     rowPairs (.inl a) (.inr b) (by simp)
   have card_private : privateHits.card = otherHeavy.card := by
-    apply Finset.card_bij (fun p _ => p.1)
+    apply card_bij (fun p _ => p.1)
     · intro p present
-      refine Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,?_⟩
+      refine mem_sdiff.2 ⟨mem_univ _,?_⟩
       intro conflict
-      obtain ⟨s,hs,heavy⟩ := (member_iff p.1).mp conflict
+      obtain ⟨s,hs,heavy⟩ := (member_iff p.1).1 conflict
       obtain ⟨_,_,unique⟩ := share p.1
-      have one := unique (.inl (.inl s)) ⟨heavy,(b_mem s).mp hs⟩
-      have two := unique (.inl (.inr (.inr p))) ⟨(block_iff p.1 p).mpr rfl,(Finset.mem_filter.mp present).2⟩
+      have one := unique (.inl (.inl s)) ⟨heavy,(b_mem s).1 hs⟩
+      have two := unique (.inl (.inr (.inr p))) ⟨(block_iff p.1 p).2 rfl,(mem_filter.1 present).2⟩
       have bad := Sum.inl.inj (one.trans two.symm)
       cases bad
     · intro p hp q hq same
       obtain ⟨_,_,unique⟩ := share p.1
-      have here := unique (.inl (.inr (.inr p))) ⟨(block_iff p.1 p).mpr rfl,(Finset.mem_filter.mp hp).2⟩
-      have there := unique (.inl (.inr (.inr q))) ⟨(block_iff p.1 q).mpr same,(Finset.mem_filter.mp hq).2⟩
+      have here := unique (.inl (.inr (.inr p))) ⟨(block_iff p.1 p).2 rfl,(mem_filter.1 hp).2⟩
+      have there := unique (.inl (.inr (.inr q))) ⟨(block_iff p.1 q).2 same,(mem_filter.1 hq).2⟩
       exact Sum.inr.inj (Sum.inr.inj (Sum.inl.inj (here.trans there.symm)))
     · intro a ha
-      have missing := (Finset.mem_sdiff.mp ha).2
+      have missing := (mem_sdiff.1 ha).2
       obtain ⟨p,⟨heavy,light⟩,_⟩ := share a
       cases p with
       | inr i =>
@@ -232,19 +230,19 @@ theorem five_hidden_points (M : HRow ⊕ Fin 72 → Column → Bool)
       | inl v =>
         cases v with
         | inl s =>
-          exact False.elim (missing ((member_iff a).mpr ⟨s,(b_mem s).mpr light,heavy⟩))
+          exact False.elim (missing ((member_iff a).2 ⟨s,(b_mem s).2 light,heavy⟩))
         | inr w =>
           cases w with
           | inl i =>
             rw [centers_off] at light
             contradiction
           | inr pair =>
-            exact ⟨pair,Finset.mem_filter.mpr ⟨Finset.mem_univ _,light⟩,((block_iff a pair).mp heavy).symm⟩
+            exact ⟨pair,mem_filter.2 ⟨mem_univ _,light⟩,((block_iff a pair).1 heavy).symm⟩
   have countOther : otherHeavy.card = 4 := by
-    change (Finset.univ \ heavyMeet).card = 4
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ heavyMeet),Finset.card_univ,
+    change (univ \ heavyMeet).card = 4
+    rw [card_sdiff_of_subset (subset_univ heavyMeet),card_univ,
       Fintype.card_sum,Fintype.card_fin,cover_count]
-  have count_centers : (Finset.univ.filter fun i : Fin 2 => M (.inr b) (.inl (.inr (.inl i))) = true).card = 0 := by
+  have count_centers : (univ.filter fun i : Fin 2 => M (.inr b) (.inl (.inr (.inl i))) = true).card = 0 := by
     simp [centers_off]
   have row := rows (.inr b)
   rw [card_filter_disjSum,card_filter_disjSum,card_filter_disjSum] at row
@@ -268,26 +266,25 @@ def oldCode (p : Grid) : Column := .inl (.inl p)
 def newCode (p : Grid) : SmallColumn := .inl (.inl p)
 
 theorem five_hidden_projection (M : Incidence)
-    (rows : ∀ l, (Finset.univ.filter fun p => M l p = true).card = 11)
+    (rows : ∀ l, (univ.filter fun p => M l p = true).card = 11)
     (rowPairs : ∀ l m, l ≠ m → ∃! p, M l p = true ∧ M m p = true)
     (columnPairs : ∀ p q, p ≠ q → ∀ l m, M l p = true → M l q = true →
       M m p = true → M m q = true → l = m)
-    (codeDegree : ∀ p : Grid, (Finset.univ.filter fun l => M l (oldCode p) = true).card = 11)
+    (codeDegree : ∀ p : Grid, (univ.filter fun l => M l (oldCode p) = true).card = 11)
     (invisible : ∀ a i, M (.inl a) (.inr i) = false)
     (b : Fin 72)
-    (five : (Finset.univ.filter fun q : Fin 45 => M (.inr b) (.inr q) = true).card = 5) :
+    (five : (univ.filter fun q : Fin 45 => M (.inr b) (.inr q) = true).card = 5) :
     ∃ f : SmallColumn ↪ Column,
       (∀ v : Visible, f (.inl v) = .inl v) ∧
       (∀ h : Fin 5, ∃ h' : Fin 45, f (.inr h) = .inr h' ∧ M (.inr b) (.inr h') = true) ∧
-      (∀ a : HRow, (Finset.univ.filter fun x => M (.inl a) (f x) = true).card = 11) ∧
+      (∀ a : HRow, (univ.filter fun x => M (.inl a) (f x) = true).card = 11) ∧
       (∀ a : HRow, ∀ l : Rows, .inl a ≠ l → ∃! x, M (.inl a) (f x) = true ∧ M l (f x) = true) ∧
       (∀ l : Rows, .inr b ≠ l → ∃! x, M (.inr b) (f x) = true ∧ M l (f x) = true) ∧
       (∀ p : Grid, ∀ x : SmallColumn, newCode p ≠ x →
         ∃! l, M l (f (newCode p)) = true ∧ M l (f x) = true) ∧
       (∀ x y : SmallColumn, x ≠ y → ∀ l m, M l (f x) = true → M l (f y) = true →
         M m (f x) = true → M m (f y) = true → l = m) := by
-  classical
-  let seen := Finset.univ.filter fun q : Fin 45 => M (.inr b) (.inr q) = true
+  let seen := univ.filter fun q : Fin 45 => M (.inr b) (.inr q) = true
   let pick : Fin 5 ≃ ↥seen := (Fintype.equivFinOfCardEq (by
     rw [Fintype.card_coe]
     exact five)).symm
@@ -303,13 +300,13 @@ theorem five_hidden_projection (M : Incidence)
     rw [hid,invisible]
   refine ⟨f,vis,?_,?_,?_,?_,?_,?_⟩
   · intro i
-    exact ⟨(pick i).val,hid i,(Finset.mem_filter.mp (pick i).property).2⟩
+    exact ⟨(pick i).val,hid i,(mem_filter.1 (pick i).property).2⟩
   · intro a
     have entire := rows (.inl a)
     rw [card_filter_disjSum] at entire ⊢
-    have onlyVisibleOld : (Finset.univ.filter fun h : Fin 45 => M (.inl a) (.inr h) = true).card = 0 := by
+    have onlyVisibleOld : (univ.filter fun h : Fin 45 => M (.inl a) (.inr h) = true).card = 0 := by
       simp [invisible]
-    have onlyVisibleNew : (Finset.univ.filter fun h : Fin 5 => M (.inl a) (f (.inr h)) = true).card = 0 := by
+    have onlyVisibleNew : (univ.filter fun h : Fin 5 => M (.inl a) (f (.inr h)) = true).card = 0 := by
       simp [staysOff]
     rw [onlyVisibleNew]
     rw [onlyVisibleOld] at entire
@@ -333,7 +330,7 @@ theorem five_hidden_projection (M : Incidence)
       cases x with
       | inl v => exact ⟨.inl v,vis v⟩
       | inr j =>
-        let z : ↥seen := ⟨j,Finset.mem_filter.mpr ⟨Finset.mem_univ _,at_b⟩⟩
+        let z : ↥seen := ⟨j,mem_filter.2 ⟨mem_univ _,at_b⟩⟩
         refine ⟨.inr (pick.symm z),?_⟩
         rw [hid,pick.apply_symm_apply]
     obtain ⟨y,aligned⟩ := kept
@@ -360,18 +357,18 @@ namespace WeightSixteenDoubleCenters
 open Finset
 
 def onCode : Finset Column :=
-  Finset.univ.filter fun c => ∃ a b : Fin 4, c = oldCode (a,b)
+  univ.filter fun c => ∃ a b : Fin 4, c = oldCode (a,b)
 
 theorem select_hidden_projection (M : Incidence)
     (rowPairs : ∀ l m, l ≠ m → ∃! p, M l p = true ∧ M m p = true)
     (columnPairs : ∀ p q, p ≠ q → ∀ l m, M l p = true → M l q = true →
       M m p = true → M m q = true → l = m)
-    (rows : ∀ l, (Finset.univ.filter fun p => M l p = true).card = 11)
+    (rows : ∀ l, (univ.filter fun p => M l p = true).card = 11)
     (twos : ∀ b, (onCode.filter fun p => M (.inr b) p = true).card = 2)
-    (interior : ∀ p ∈ onCode, (Finset.univ.filter fun a : HRow => M (.inl a) p = true).card = 2 ∧
-      (Finset.univ.filter fun b : Fin 72 => M (.inr b) p = true).card = 9)
-    (exterior : ∀ p ∉ onCode, 2*(Finset.univ.filter fun a : HRow => M (.inl a) p = true).card +
-      (Finset.univ.filter fun b : Fin 72 => M (.inr b) p = true).card = 8)
+    (interior : ∀ p ∈ onCode, (univ.filter fun a : HRow => M (.inl a) p = true).card = 2 ∧
+      (univ.filter fun b : Fin 72 => M (.inr b) p = true).card = 9)
+    (exterior : ∀ p ∉ onCode, 2*(univ.filter fun a : HRow => M (.inl a) p = true).card +
+      (univ.filter fun b : Fin 72 => M (.inr b) p = true).card = 8)
     (horizontal : ∀ a b j, M (.inl (.inl a)) (.inl (.inl (b,j))) = decide (a = b))
     (vertical : ∀ a b j, M (.inl (.inr a)) (.inl (.inl (j,b))) = decide (a = b))
     (centers : ∀ a : Fin 4, ∀ i : Fin 2,
@@ -382,7 +379,7 @@ theorem select_hidden_projection (M : Incidence)
     ∃ f : SmallColumn ↪ Column,
       (∀ v : Visible, f (.inl v) = .inl v) ∧
       (∀ h : Fin 5, ∃ h' : Fin 45, f (.inr h) = .inr h' ∧ M (.inr 0) (.inr h') = true) ∧
-      (∀ a : HRow, (Finset.univ.filter fun x => M (.inl a) (f x) = true).card = 11) ∧
+      (∀ a : HRow, (univ.filter fun x => M (.inl a) (f x) = true).card = 11) ∧
       (∀ a : HRow, ∀ l : Rows, .inl a ≠ l → ∃! x, M (.inl a) (f x) = true ∧ M l (f x) = true) ∧
       (∀ l : Rows, .inr 0 ≠ l → ∃! x, M (.inr 0) (f x) = true ∧ M l (f x) = true) ∧
       (∀ p : Grid, ∀ x : SmallColumn, newCode p ≠ x →
@@ -391,42 +388,42 @@ theorem select_hidden_projection (M : Incidence)
   have index_injective : Function.Injective oldCode := fun _ _ eq => Sum.inl.inj (Sum.inl.inj eq)
   have twos' (b : Fin 72) : (codePair M b).card = 2 := by
     refine (show (codePair M b).card = (onCode.filter fun p => M (.inr b) p = true).card from ?_).trans (twos b)
-    apply Finset.card_bij (fun z _ => oldCode z)
+    apply card_bij (fun z _ => oldCode z)
     · intro z hz
-      refine Finset.mem_filter.mpr ⟨(inside_eq _).mpr ⟨z.1,z.2,rfl⟩,?_⟩
-      exact (Finset.mem_filter.mp hz).2
+      refine mem_filter.2 ⟨(inside_eq _).2 ⟨z.1,z.2,rfl⟩,?_⟩
+      exact (mem_filter.1 hz).2
     · intro x _ y _ equal
       exact index_injective equal
     · intro p hp
-      obtain ⟨isInside,onB⟩ := Finset.mem_filter.mp hp
-      obtain ⟨a,c,rfl⟩ := (inside_eq p).mp isInside
-      exact ⟨(a,c),Finset.mem_filter.mpr ⟨Finset.mem_univ _,onB⟩,rfl⟩
-  have degree (p : Grid) : (Finset.univ.filter fun l => M l (oldCode p) = true).card = 11 := by
-    have code : oldCode p ∈ onCode := (inside_eq _).mpr ⟨p.1,p.2,rfl⟩
+      obtain ⟨isInside,onB⟩ := mem_filter.1 hp
+      obtain ⟨a,c,rfl⟩ := (inside_eq p).1 isInside
+      exact ⟨(a,c),mem_filter.2 ⟨mem_univ _,onB⟩,rfl⟩
+  have degree (p : Grid) : (univ.filter fun l => M l (oldCode p) = true).card = 11 := by
+    have code : oldCode p ∈ onCode := (inside_eq _).2 ⟨p.1,p.2,rfl⟩
     have census := interior _ code
     rw [card_filter_disjSum,census.1,census.2]
   have centers_off (b : Fin 72) (i : Fin 2) : M (.inr b) (.inl (.inr (.inl i))) = false := by
     let c : Column := .inl (.inr (.inl i))
     have ext : c ∉ onCode := by
       intro hit
-      obtain ⟨a,v,eq⟩ := (inside_eq c).mp hit
+      obtain ⟨a,v,eq⟩ := (inside_eq c).1 hit
       have impossible := Sum.inl.inj eq
       cases impossible
-    have card_upper : (Finset.univ.filter fun a : HRow => M (.inl a) c = true).card = 4 := by
+    have card_upper : (univ.filter fun a : HRow => M (.inl a) c = true).card = 4 := by
       rw [card_filter_disjSum]
       have left (a : Fin 4) : M (.inl (.inl a)) c = decide (i = 0) := (centers a i).1
       have right (a : Fin 4) : M (.inl (.inr a)) c = decide (i = 1) := (centers a i).2
       fin_cases i <;> simp only [left,right] <;> decide +kernel
-    have Bdegree : (Finset.univ.filter fun u : Fin 72 => M (.inr u) c = true).card = 0 := by
+    have Bdegree : (univ.filter fun u : Fin 72 => M (.inr u) c = true).card = 0 := by
       have bounds := exterior c ext
       rw [card_upper] at bounds
       omega
     change M (.inr b) c = false
     cases hit : M (.inr b) c
     · rfl
-    · have found : b ∈ Finset.univ.filter fun u : Fin 72 => M (.inr u) c = true :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _,hit⟩
-      have impossible := Finset.card_pos.mpr ⟨b,found⟩
+    · have found : b ∈ univ.filter fun u : Fin 72 => M (.inr u) c = true :=
+        mem_filter.2 ⟨mem_univ _,hit⟩
+      have impossible := card_pos.2 ⟨b,found⟩
       omega
   obtain ⟨e,eCode⟩ := index_two_secants M twos' columnPairs horizontal vertical
   have lawful : codePair M 0 ∈ allowedPairs := eCode 0 ▸ (e 0).property

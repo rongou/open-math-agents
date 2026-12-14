@@ -1004,14 +1004,6 @@ theorem sumR (F : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ → ℕ) : ∑ x
   simp only [sumR']
   simp only [sum_range_succ, sum_range_zero, zero_add]
 
-/-- The sum over all patterns from the five sums cut by the first count. Stated with the five
-values as variables, so that no closed term has to be evaluated when it is used. -/
-theorem sumR5 (F : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ → ℕ) (v0 v1 v2 v3 v4 : ℕ)
-    (h0 : nsum' (fun y => F (0, y)) = v0) (h1 : nsum' (fun y => F (1, y)) = v1)
-    (h2 : nsum' (fun y => F (2, y)) = v2) (h3 : nsum' (fun y => F (3, y)) = v3)
-    (h4 : nsum' (fun y => F (4, y)) = v4) : ∑ x ∈ R, F x = v0 + v1 + v2 + v3 + v4 := by
-  rw [sumR, h0, h1, h2, h3, h4]
-
 /-- The sum over the patterns of all counts but the first two, as nested structural sums. -/
 def nsum'' (H : ℕ × ℕ × ℕ × ℕ × ℕ → ℕ) : ℕ :=
   sumTo 5 (fun x2 => sumTo 5 (fun x3 => sumTo 5 (fun x4 => sumTo 5 (fun x5 => sumTo 5 (fun x6 => H (x2, x3, x4, x5, x6))))))
@@ -1027,6 +1019,62 @@ theorem nsum'_cut (G : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ → ℕ) : nsum' G
 /-- The sum over the patterns of all counts but the first three, as nested structural sums. -/
 def nsum''' (K : ℕ × ℕ × ℕ × ℕ → ℕ) : ℕ :=
   sumTo 5 (fun x3 => sumTo 5 (fun x4 => sumTo 5 (fun x5 => sumTo 5 (fun x6 => K (x3, x4, x5, x6)))))
+
+/-- Bad-pattern count with the first three counts fixed. -/
+def nB (a b c : ℕ) : ℕ :=
+  nsum''' (fun u => if BF (a, b, c, u) then 0 else 1)
+
+/-- `FT`-sum with the first three counts fixed. -/
+def nT (a b c k : ℕ) : ℕ :=
+  nsum''' (fun u => if Pt (a, b, c, u) then 0 else FT (a, b, c, u) k)
+
+/-- `q2`-sum with the first three counts fixed. -/
+def nQ2 (a b c : ℕ) : ℕ :=
+  nsum''' (fun u => if Pt (a, b, c, u) then 0 else q2 (a, b, c, u))
+
+/-- `q1`-sum with the first three counts fixed. -/
+def nQ1 (a b c : ℕ) : ℕ :=
+  nsum''' (fun u => if Pt (a, b, c, u) then 0 else q1 (a, b, c, u))
+
+/-- `q0`-sum with the first three counts fixed. -/
+def nQ0 (a b c : ℕ) : ℕ :=
+  nsum''' (fun u => if Pt (a, b, c, u) then 0 else q0 (a, b, c, u))
+
+/-- `r1`-sum with the first three counts fixed. -/
+def nR1 (a b c : ℕ) : ℕ :=
+  nsum''' (fun u => if Pt (a, b, c, u) then 0 else r1 (a, b, c, u))
+
+/-- `r0`-sum with the first three counts fixed. -/
+def nR0 (a b c : ℕ) : ℕ :=
+  nsum''' (fun u => if Pt (a, b, c, u) then 0 else r0 (a, b, c, u))
+
+/-- The `k`-th conjunct of a thirteen-fold conjunction under `PLift`. -/
+theorem sel1 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : a := s.down.1
+theorem sel2 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : b := s.down.2.1
+theorem sel3 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : c := s.down.2.2.1
+theorem sel4 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : d := s.down.2.2.2.1
+theorem sel5 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : e := s.down.2.2.2.2.1
+theorem sel6 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : f := s.down.2.2.2.2.2.1
+theorem sel7 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : g := s.down.2.2.2.2.2.2.1
+theorem sel8 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : h := s.down.2.2.2.2.2.2.2.1
+theorem sel9 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : i := s.down.2.2.2.2.2.2.2.2.1
+theorem sel10 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : j := s.down.2.2.2.2.2.2.2.2.2.1
+theorem sel11 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : k := s.down.2.2.2.2.2.2.2.2.2.2.1
+theorem sel12 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : l := s.down.2.2.2.2.2.2.2.2.2.2.2.1
+theorem sel13 {a b c d e f g h i j k l m : Prop}
+    (s : PLift (a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i ∧ j ∧ k ∧ l ∧ m)) : m := s.down.2.2.2.2.2.2.2.2.2.2.2.2
 
 theorem nsum''_cut (H : ℕ × ℕ × ℕ × ℕ × ℕ → ℕ) : nsum'' H = nsum''' (fun u => H (0, u)) + nsum''' (fun u => H (1, u)) + nsum''' (fun u => H (2, u)) + nsum''' (fun u => H (3, u)) + nsum''' (fun u => H (4, u)) := by
   have h : nsum'' H = sumTo 5 (fun x2 => nsum''' (fun u => H (x2, u))) := rfl
@@ -1084,2628 +1132,2628 @@ theorem sumR125 (F : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ → ℕ)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 0 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice000 : PLift (
-    nsum''' (fun u => if BF (0, 0, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else FT (0, 0, 0, u) 4) = 35 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else FT (0, 0, 0, u) 5) = 56 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else FT (0, 0, 0, u) 6) = 80 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else FT (0, 0, 0, u) 7) = 101 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else FT (0, 0, 0, u) 8) = 120 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else FT (0, 0, 0, u) 9) = 139 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else FT (0, 0, 0, u) 10) = 158 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else q2 (0, 0, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else q1 (0, 0, 0, u)) = 38 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else q0 (0, 0, 0, u)) = 282 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else r1 (0, 0, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 0, u) then 0 else r0 (0, 0, 0, u)) = 346) :=
+def slice000 : PLift (
+    nB 0 0 0 = 0 ∧
+    nT 0 0 0 4 = 35 ∧
+    nT 0 0 0 5 = 56 ∧
+    nT 0 0 0 6 = 80 ∧
+    nT 0 0 0 7 = 101 ∧
+    nT 0 0 0 8 = 120 ∧
+    nT 0 0 0 9 = 139 ∧
+    nT 0 0 0 10 = 158 ∧
+    nQ2 0 0 0 = 0 ∧
+    nQ1 0 0 0 = 38 ∧
+    nQ0 0 0 0 = 282 ∧
+    nR1 0 0 0 = 0 ∧
+    nR0 0 0 0 = 346) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count000 : nsum''' (fun u => if BF (0, 0, 0, u) then 0 else 1) = 0 :=
-  slice000.down.1
+theorem bad_count000 : nB 0 0 0 = 0 :=
+  (sel1 slice000)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 0 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice001 : PLift (
-    nsum''' (fun u => if BF (0, 0, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else FT (0, 0, 1, u) 4) = 20 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else FT (0, 0, 1, u) 5) = 35 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else FT (0, 0, 1, u) 6) = 49 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else FT (0, 0, 1, u) 7) = 57 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else FT (0, 0, 1, u) 8) = 63 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else FT (0, 0, 1, u) 9) = 69 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else FT (0, 0, 1, u) 10) = 75 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else q2 (0, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else q1 (0, 0, 1, u)) = 12 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else q0 (0, 0, 1, u)) = 146 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else r1 (0, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 1, u) then 0 else r0 (0, 0, 1, u)) = 116) :=
+def slice001 : PLift (
+    nB 0 0 1 = 0 ∧
+    nT 0 0 1 4 = 20 ∧
+    nT 0 0 1 5 = 35 ∧
+    nT 0 0 1 6 = 49 ∧
+    nT 0 0 1 7 = 57 ∧
+    nT 0 0 1 8 = 63 ∧
+    nT 0 0 1 9 = 69 ∧
+    nT 0 0 1 10 = 75 ∧
+    nQ2 0 0 1 = 0 ∧
+    nQ1 0 0 1 = 12 ∧
+    nQ0 0 0 1 = 146 ∧
+    nR1 0 0 1 = 0 ∧
+    nR0 0 0 1 = 116) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count001 : nsum''' (fun u => if BF (0, 0, 1, u) then 0 else 1) = 0 :=
-  slice001.down.1
+theorem bad_count001 : nB 0 0 1 = 0 :=
+  (sel1 slice001)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 0 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice002 : PLift (
-    nsum''' (fun u => if BF (0, 0, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else FT (0, 0, 2, u) 4) = 10 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else FT (0, 0, 2, u) 5) = 20 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else FT (0, 0, 2, u) 6) = 33 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else FT (0, 0, 2, u) 7) = 39 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else FT (0, 0, 2, u) 8) = 43 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else FT (0, 0, 2, u) 9) = 47 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else FT (0, 0, 2, u) 10) = 51 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else q2 (0, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else q1 (0, 0, 2, u)) = 8 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else q0 (0, 0, 2, u)) = 104 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else r1 (0, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 2, u) then 0 else r0 (0, 0, 2, u)) = 82) :=
+def slice002 : PLift (
+    nB 0 0 2 = 0 ∧
+    nT 0 0 2 4 = 10 ∧
+    nT 0 0 2 5 = 20 ∧
+    nT 0 0 2 6 = 33 ∧
+    nT 0 0 2 7 = 39 ∧
+    nT 0 0 2 8 = 43 ∧
+    nT 0 0 2 9 = 47 ∧
+    nT 0 0 2 10 = 51 ∧
+    nQ2 0 0 2 = 0 ∧
+    nQ1 0 0 2 = 8 ∧
+    nQ0 0 0 2 = 104 ∧
+    nR1 0 0 2 = 0 ∧
+    nR0 0 0 2 = 82) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count002 : nsum''' (fun u => if BF (0, 0, 2, u) then 0 else 1) = 0 :=
-  slice002.down.1
+theorem bad_count002 : nB 0 0 2 = 0 :=
+  (sel1 slice002)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 0 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice003 : PLift (
-    nsum''' (fun u => if BF (0, 0, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else FT (0, 0, 3, u) 4) = 4 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else FT (0, 0, 3, u) 5) = 10 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else FT (0, 0, 3, u) 6) = 18 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else FT (0, 0, 3, u) 7) = 23 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else FT (0, 0, 3, u) 8) = 22 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else FT (0, 0, 3, u) 9) = 22 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else FT (0, 0, 3, u) 10) = 22 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else q2 (0, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else q1 (0, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else q0 (0, 0, 3, u)) = 44 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else r1 (0, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 3, u) then 0 else r0 (0, 0, 3, u)) = 0) :=
+def slice003 : PLift (
+    nB 0 0 3 = 0 ∧
+    nT 0 0 3 4 = 4 ∧
+    nT 0 0 3 5 = 10 ∧
+    nT 0 0 3 6 = 18 ∧
+    nT 0 0 3 7 = 23 ∧
+    nT 0 0 3 8 = 22 ∧
+    nT 0 0 3 9 = 22 ∧
+    nT 0 0 3 10 = 22 ∧
+    nQ2 0 0 3 = 0 ∧
+    nQ1 0 0 3 = 0 ∧
+    nQ0 0 0 3 = 44 ∧
+    nR1 0 0 3 = 0 ∧
+    nR0 0 0 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count003 : nsum''' (fun u => if BF (0, 0, 3, u) then 0 else 1) = 0 :=
-  slice003.down.1
+theorem bad_count003 : nB 0 0 3 = 0 :=
+  (sel1 slice003)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 0 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice004 : PLift (
-    nsum''' (fun u => if BF (0, 0, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else FT (0, 0, 4, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else FT (0, 0, 4, u) 5) = 5 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else FT (0, 0, 4, u) 6) = 15 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else FT (0, 0, 4, u) 7) = 33 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else FT (0, 0, 4, u) 8) = 56 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else FT (0, 0, 4, u) 9) = 78 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else FT (0, 0, 4, u) 10) = 100 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else q2 (0, 0, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else q1 (0, 0, 4, u)) = 44 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else q0 (0, 0, 4, u)) = 180 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else r1 (0, 0, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 0, 4, u) then 0 else r0 (0, 0, 4, u)) = 420) :=
+def slice004 : PLift (
+    nB 0 0 4 = 0 ∧
+    nT 0 0 4 4 = 1 ∧
+    nT 0 0 4 5 = 5 ∧
+    nT 0 0 4 6 = 15 ∧
+    nT 0 0 4 7 = 33 ∧
+    nT 0 0 4 8 = 56 ∧
+    nT 0 0 4 9 = 78 ∧
+    nT 0 0 4 10 = 100 ∧
+    nQ2 0 0 4 = 0 ∧
+    nQ1 0 0 4 = 44 ∧
+    nQ0 0 0 4 = 180 ∧
+    nR1 0 0 4 = 0 ∧
+    nR0 0 0 4 = 420) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count004 : nsum''' (fun u => if BF (0, 0, 4, u) then 0 else 1) = 0 :=
-  slice004.down.1
+theorem bad_count004 : nB 0 0 4 = 0 :=
+  (sel1 slice004)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 1 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice010 : PLift (
-    nsum''' (fun u => if BF (0, 1, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else FT (0, 1, 0, u) 4) = 20 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else FT (0, 1, 0, u) 5) = 35 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else FT (0, 1, 0, u) 6) = 50 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else FT (0, 1, 0, u) 7) = 57 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else FT (0, 1, 0, u) 8) = 64 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else FT (0, 1, 0, u) 9) = 71 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else FT (0, 1, 0, u) 10) = 78 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else q2 (0, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else q1 (0, 1, 0, u)) = 14 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else q0 (0, 1, 0, u)) = 152 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else r1 (0, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 0, u) then 0 else r0 (0, 1, 0, u)) = 136) :=
+def slice010 : PLift (
+    nB 0 1 0 = 0 ∧
+    nT 0 1 0 4 = 20 ∧
+    nT 0 1 0 5 = 35 ∧
+    nT 0 1 0 6 = 50 ∧
+    nT 0 1 0 7 = 57 ∧
+    nT 0 1 0 8 = 64 ∧
+    nT 0 1 0 9 = 71 ∧
+    nT 0 1 0 10 = 78 ∧
+    nQ2 0 1 0 = 0 ∧
+    nQ1 0 1 0 = 14 ∧
+    nQ0 0 1 0 = 152 ∧
+    nR1 0 1 0 = 0 ∧
+    nR0 0 1 0 = 136) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count010 : nsum''' (fun u => if BF (0, 1, 0, u) then 0 else 1) = 0 :=
-  slice010.down.1
+theorem bad_count010 : nB 0 1 0 = 0 :=
+  (sel1 slice010)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 1 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice011 : PLift (
-    nsum''' (fun u => if BF (0, 1, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else FT (0, 1, 1, u) 4) = 10 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else FT (0, 1, 1, u) 5) = 20 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else FT (0, 1, 1, u) 6) = 31 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else FT (0, 1, 1, u) 7) = 31 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else FT (0, 1, 1, u) 8) = 32 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else FT (0, 1, 1, u) 9) = 33 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else FT (0, 1, 1, u) 10) = 34 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else q2 (0, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else q1 (0, 1, 1, u)) = 2 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else q0 (0, 1, 1, u)) = 68 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else r1 (0, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 1, u) then 0 else r0 (0, 1, 1, u)) = 20) :=
+def slice011 : PLift (
+    nB 0 1 1 = 0 ∧
+    nT 0 1 1 4 = 10 ∧
+    nT 0 1 1 5 = 20 ∧
+    nT 0 1 1 6 = 31 ∧
+    nT 0 1 1 7 = 31 ∧
+    nT 0 1 1 8 = 32 ∧
+    nT 0 1 1 9 = 33 ∧
+    nT 0 1 1 10 = 34 ∧
+    nQ2 0 1 1 = 0 ∧
+    nQ1 0 1 1 = 2 ∧
+    nQ0 0 1 1 = 68 ∧
+    nR1 0 1 1 = 0 ∧
+    nR0 0 1 1 = 20) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count011 : nsum''' (fun u => if BF (0, 1, 1, u) then 0 else 1) = 0 :=
-  slice011.down.1
+theorem bad_count011 : nB 0 1 1 = 0 :=
+  (sel1 slice011)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 1 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice012 : PLift (
-    nsum''' (fun u => if BF (0, 1, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else FT (0, 1, 2, u) 4) = 4 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else FT (0, 1, 2, u) 5) = 10 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else FT (0, 1, 2, u) 6) = 15 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else FT (0, 1, 2, u) 7) = 16 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else FT (0, 1, 2, u) 8) = 14 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else FT (0, 1, 2, u) 9) = 14 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else FT (0, 1, 2, u) 10) = 14 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else q2 (0, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else q1 (0, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else q0 (0, 1, 2, u)) = 28 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else r1 (0, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 2, u) then 0 else r0 (0, 1, 2, u)) = 0) :=
+def slice012 : PLift (
+    nB 0 1 2 = 0 ∧
+    nT 0 1 2 4 = 4 ∧
+    nT 0 1 2 5 = 10 ∧
+    nT 0 1 2 6 = 15 ∧
+    nT 0 1 2 7 = 16 ∧
+    nT 0 1 2 8 = 14 ∧
+    nT 0 1 2 9 = 14 ∧
+    nT 0 1 2 10 = 14 ∧
+    nQ2 0 1 2 = 0 ∧
+    nQ1 0 1 2 = 0 ∧
+    nQ0 0 1 2 = 28 ∧
+    nR1 0 1 2 = 0 ∧
+    nR0 0 1 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count012 : nsum''' (fun u => if BF (0, 1, 2, u) then 0 else 1) = 0 :=
-  slice012.down.1
+theorem bad_count012 : nB 0 1 2 = 0 :=
+  (sel1 slice012)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 1 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice013 : PLift (
-    nsum''' (fun u => if BF (0, 1, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else FT (0, 1, 3, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else FT (0, 1, 3, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else FT (0, 1, 3, u) 6) = 10 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else FT (0, 1, 3, u) 7) = 12 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else FT (0, 1, 3, u) 8) = 10 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else FT (0, 1, 3, u) 9) = 8 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else FT (0, 1, 3, u) 10) = 8 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else q2 (0, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else q1 (0, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else q0 (0, 1, 3, u)) = 16 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else r1 (0, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 3, u) then 0 else r0 (0, 1, 3, u)) = 0) :=
+def slice013 : PLift (
+    nB 0 1 3 = 0 ∧
+    nT 0 1 3 4 = 1 ∧
+    nT 0 1 3 5 = 4 ∧
+    nT 0 1 3 6 = 10 ∧
+    nT 0 1 3 7 = 12 ∧
+    nT 0 1 3 8 = 10 ∧
+    nT 0 1 3 9 = 8 ∧
+    nT 0 1 3 10 = 8 ∧
+    nQ2 0 1 3 = 0 ∧
+    nQ1 0 1 3 = 0 ∧
+    nQ0 0 1 3 = 16 ∧
+    nR1 0 1 3 = 0 ∧
+    nR0 0 1 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count013 : nsum''' (fun u => if BF (0, 1, 3, u) then 0 else 1) = 0 :=
-  slice013.down.1
+theorem bad_count013 : nB 0 1 3 = 0 :=
+  (sel1 slice013)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 1 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice014 : PLift (
-    nsum''' (fun u => if BF (0, 1, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else FT (0, 1, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else FT (0, 1, 4, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else FT (0, 1, 4, u) 6) = 5 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else FT (0, 1, 4, u) 7) = 15 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else FT (0, 1, 4, u) 8) = 27 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else FT (0, 1, 4, u) 9) = 37 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else FT (0, 1, 4, u) 10) = 45 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else q2 (0, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else q1 (0, 1, 4, u)) = 16 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else q0 (0, 1, 4, u)) = 88 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else r1 (0, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 1, 4, u) then 0 else r0 (0, 1, 4, u)) = 158) :=
+def slice014 : PLift (
+    nB 0 1 4 = 0 ∧
+    nT 0 1 4 4 = 0 ∧
+    nT 0 1 4 5 = 1 ∧
+    nT 0 1 4 6 = 5 ∧
+    nT 0 1 4 7 = 15 ∧
+    nT 0 1 4 8 = 27 ∧
+    nT 0 1 4 9 = 37 ∧
+    nT 0 1 4 10 = 45 ∧
+    nQ2 0 1 4 = 0 ∧
+    nQ1 0 1 4 = 16 ∧
+    nQ0 0 1 4 = 88 ∧
+    nR1 0 1 4 = 0 ∧
+    nR0 0 1 4 = 158) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count014 : nsum''' (fun u => if BF (0, 1, 4, u) then 0 else 1) = 0 :=
-  slice014.down.1
+theorem bad_count014 : nB 0 1 4 = 0 :=
+  (sel1 slice014)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 2 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice020 : PLift (
-    nsum''' (fun u => if BF (0, 2, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else FT (0, 2, 0, u) 4) = 10 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else FT (0, 2, 0, u) 5) = 20 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else FT (0, 2, 0, u) 6) = 32 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else FT (0, 2, 0, u) 7) = 39 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else FT (0, 2, 0, u) 8) = 41 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else FT (0, 2, 0, u) 9) = 44 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else FT (0, 2, 0, u) 10) = 47 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else q2 (0, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else q1 (0, 2, 0, u)) = 6 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else q0 (0, 2, 0, u)) = 96 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else r1 (0, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 0, u) then 0 else r0 (0, 2, 0, u)) = 62) :=
+def slice020 : PLift (
+    nB 0 2 0 = 0 ∧
+    nT 0 2 0 4 = 10 ∧
+    nT 0 2 0 5 = 20 ∧
+    nT 0 2 0 6 = 32 ∧
+    nT 0 2 0 7 = 39 ∧
+    nT 0 2 0 8 = 41 ∧
+    nT 0 2 0 9 = 44 ∧
+    nT 0 2 0 10 = 47 ∧
+    nQ2 0 2 0 = 0 ∧
+    nQ1 0 2 0 = 6 ∧
+    nQ0 0 2 0 = 96 ∧
+    nR1 0 2 0 = 0 ∧
+    nR0 0 2 0 = 62) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count020 : nsum''' (fun u => if BF (0, 2, 0, u) then 0 else 1) = 0 :=
-  slice020.down.1
+theorem bad_count020 : nB 0 2 0 = 0 :=
+  (sel1 slice020)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 2 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice021 : PLift (
-    nsum''' (fun u => if BF (0, 2, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else FT (0, 2, 1, u) 4) = 4 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else FT (0, 2, 1, u) 5) = 10 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else FT (0, 2, 1, u) 6) = 17 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else FT (0, 2, 1, u) 7) = 17 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else FT (0, 2, 1, u) 8) = 16 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else FT (0, 2, 1, u) 9) = 17 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else FT (0, 2, 1, u) 10) = 18 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else q2 (0, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else q1 (0, 2, 1, u)) = 2 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else q0 (0, 2, 1, u)) = 38 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else r1 (0, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 1, u) then 0 else r0 (0, 2, 1, u)) = 22) :=
+def slice021 : PLift (
+    nB 0 2 1 = 0 ∧
+    nT 0 2 1 4 = 4 ∧
+    nT 0 2 1 5 = 10 ∧
+    nT 0 2 1 6 = 17 ∧
+    nT 0 2 1 7 = 17 ∧
+    nT 0 2 1 8 = 16 ∧
+    nT 0 2 1 9 = 17 ∧
+    nT 0 2 1 10 = 18 ∧
+    nQ2 0 2 1 = 0 ∧
+    nQ1 0 2 1 = 2 ∧
+    nQ0 0 2 1 = 38 ∧
+    nR1 0 2 1 = 0 ∧
+    nR0 0 2 1 = 22) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count021 : nsum''' (fun u => if BF (0, 2, 1, u) then 0 else 1) = 0 :=
-  slice021.down.1
+theorem bad_count021 : nB 0 2 1 = 0 :=
+  (sel1 slice021)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 2 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice022 : PLift (
-    nsum''' (fun u => if BF (0, 2, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else FT (0, 2, 2, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else FT (0, 2, 2, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else FT (0, 2, 2, u) 6) = 8 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else FT (0, 2, 2, u) 7) = 7 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else FT (0, 2, 2, u) 8) = 6 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else FT (0, 2, 2, u) 9) = 6 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else FT (0, 2, 2, u) 10) = 6 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else q2 (0, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else q1 (0, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else q0 (0, 2, 2, u)) = 12 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else r1 (0, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 2, u) then 0 else r0 (0, 2, 2, u)) = 0) :=
+def slice022 : PLift (
+    nB 0 2 2 = 0 ∧
+    nT 0 2 2 4 = 1 ∧
+    nT 0 2 2 5 = 4 ∧
+    nT 0 2 2 6 = 8 ∧
+    nT 0 2 2 7 = 7 ∧
+    nT 0 2 2 8 = 6 ∧
+    nT 0 2 2 9 = 6 ∧
+    nT 0 2 2 10 = 6 ∧
+    nQ2 0 2 2 = 0 ∧
+    nQ1 0 2 2 = 0 ∧
+    nQ0 0 2 2 = 12 ∧
+    nR1 0 2 2 = 0 ∧
+    nR0 0 2 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count022 : nsum''' (fun u => if BF (0, 2, 2, u) then 0 else 1) = 0 :=
-  slice022.down.1
+theorem bad_count022 : nB 0 2 2 = 0 :=
+  (sel1 slice022)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 2 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice023 : PLift (
-    nsum''' (fun u => if BF (0, 2, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else FT (0, 2, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else FT (0, 2, 3, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else FT (0, 2, 3, u) 6) = 3 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else FT (0, 2, 3, u) 7) = 5 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else FT (0, 2, 3, u) 8) = 4 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else FT (0, 2, 3, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else FT (0, 2, 3, u) 10) = 3 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else q2 (0, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else q1 (0, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else q0 (0, 2, 3, u)) = 6 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else r1 (0, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 3, u) then 0 else r0 (0, 2, 3, u)) = 0) :=
+def slice023 : PLift (
+    nB 0 2 3 = 0 ∧
+    nT 0 2 3 4 = 0 ∧
+    nT 0 2 3 5 = 1 ∧
+    nT 0 2 3 6 = 3 ∧
+    nT 0 2 3 7 = 5 ∧
+    nT 0 2 3 8 = 4 ∧
+    nT 0 2 3 9 = 3 ∧
+    nT 0 2 3 10 = 3 ∧
+    nQ2 0 2 3 = 0 ∧
+    nQ1 0 2 3 = 0 ∧
+    nQ0 0 2 3 = 6 ∧
+    nR1 0 2 3 = 0 ∧
+    nR0 0 2 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count023 : nsum''' (fun u => if BF (0, 2, 3, u) then 0 else 1) = 0 :=
-  slice023.down.1
+theorem bad_count023 : nB 0 2 3 = 0 :=
+  (sel1 slice023)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 2 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice024 : PLift (
-    nsum''' (fun u => if BF (0, 2, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else FT (0, 2, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else FT (0, 2, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else FT (0, 2, 4, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else FT (0, 2, 4, u) 7) = 4 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else FT (0, 2, 4, u) 8) = 9 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else FT (0, 2, 4, u) 9) = 13 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else FT (0, 2, 4, u) 10) = 16 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else q2 (0, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else q1 (0, 2, 4, u)) = 6 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else q0 (0, 2, 4, u)) = 34 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else r1 (0, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 2, 4, u) then 0 else r0 (0, 2, 4, u)) = 62) :=
+def slice024 : PLift (
+    nB 0 2 4 = 0 ∧
+    nT 0 2 4 4 = 0 ∧
+    nT 0 2 4 5 = 0 ∧
+    nT 0 2 4 6 = 1 ∧
+    nT 0 2 4 7 = 4 ∧
+    nT 0 2 4 8 = 9 ∧
+    nT 0 2 4 9 = 13 ∧
+    nT 0 2 4 10 = 16 ∧
+    nQ2 0 2 4 = 0 ∧
+    nQ1 0 2 4 = 6 ∧
+    nQ0 0 2 4 = 34 ∧
+    nR1 0 2 4 = 0 ∧
+    nR0 0 2 4 = 62) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count024 : nsum''' (fun u => if BF (0, 2, 4, u) then 0 else 1) = 0 :=
-  slice024.down.1
+theorem bad_count024 : nB 0 2 4 = 0 :=
+  (sel1 slice024)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 3 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice030 : PLift (
-    nsum''' (fun u => if BF (0, 3, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else FT (0, 3, 0, u) 4) = 4 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else FT (0, 3, 0, u) 5) = 10 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else FT (0, 3, 0, u) 6) = 18 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else FT (0, 3, 0, u) 7) = 23 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else FT (0, 3, 0, u) 8) = 23 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else FT (0, 3, 0, u) 9) = 22 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else FT (0, 3, 0, u) 10) = 22 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else q2 (0, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else q1 (0, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else q0 (0, 3, 0, u)) = 44 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else r1 (0, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 0, u) then 0 else r0 (0, 3, 0, u)) = 0) :=
+def slice030 : PLift (
+    nB 0 3 0 = 0 ∧
+    nT 0 3 0 4 = 4 ∧
+    nT 0 3 0 5 = 10 ∧
+    nT 0 3 0 6 = 18 ∧
+    nT 0 3 0 7 = 23 ∧
+    nT 0 3 0 8 = 23 ∧
+    nT 0 3 0 9 = 22 ∧
+    nT 0 3 0 10 = 22 ∧
+    nQ2 0 3 0 = 0 ∧
+    nQ1 0 3 0 = 0 ∧
+    nQ0 0 3 0 = 44 ∧
+    nR1 0 3 0 = 0 ∧
+    nR0 0 3 0 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count030 : nsum''' (fun u => if BF (0, 3, 0, u) then 0 else 1) = 0 :=
-  slice030.down.1
+theorem bad_count030 : nB 0 3 0 = 0 :=
+  (sel1 slice030)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 3 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice031 : PLift (
-    nsum''' (fun u => if BF (0, 3, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else FT (0, 3, 1, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else FT (0, 3, 1, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else FT (0, 3, 1, u) 6) = 9 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else FT (0, 3, 1, u) 7) = 12 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else FT (0, 3, 1, u) 8) = 10 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else FT (0, 3, 1, u) 9) = 8 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else FT (0, 3, 1, u) 10) = 8 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else q2 (0, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else q1 (0, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else q0 (0, 3, 1, u)) = 16 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else r1 (0, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 1, u) then 0 else r0 (0, 3, 1, u)) = 0) :=
+def slice031 : PLift (
+    nB 0 3 1 = 0 ∧
+    nT 0 3 1 4 = 1 ∧
+    nT 0 3 1 5 = 4 ∧
+    nT 0 3 1 6 = 9 ∧
+    nT 0 3 1 7 = 12 ∧
+    nT 0 3 1 8 = 10 ∧
+    nT 0 3 1 9 = 8 ∧
+    nT 0 3 1 10 = 8 ∧
+    nQ2 0 3 1 = 0 ∧
+    nQ1 0 3 1 = 0 ∧
+    nQ0 0 3 1 = 16 ∧
+    nR1 0 3 1 = 0 ∧
+    nR0 0 3 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count031 : nsum''' (fun u => if BF (0, 3, 1, u) then 0 else 1) = 0 :=
-  slice031.down.1
+theorem bad_count031 : nB 0 3 1 = 0 :=
+  (sel1 slice031)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 3 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice032 : PLift (
-    nsum''' (fun u => if BF (0, 3, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else FT (0, 3, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else FT (0, 3, 2, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else FT (0, 3, 2, u) 6) = 4 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else FT (0, 3, 2, u) 7) = 5 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else FT (0, 3, 2, u) 8) = 3 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else FT (0, 3, 2, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else FT (0, 3, 2, u) 10) = 3 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else q2 (0, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else q1 (0, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else q0 (0, 3, 2, u)) = 6 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else r1 (0, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 2, u) then 0 else r0 (0, 3, 2, u)) = 0) :=
+def slice032 : PLift (
+    nB 0 3 2 = 0 ∧
+    nT 0 3 2 4 = 0 ∧
+    nT 0 3 2 5 = 1 ∧
+    nT 0 3 2 6 = 4 ∧
+    nT 0 3 2 7 = 5 ∧
+    nT 0 3 2 8 = 3 ∧
+    nT 0 3 2 9 = 3 ∧
+    nT 0 3 2 10 = 3 ∧
+    nQ2 0 3 2 = 0 ∧
+    nQ1 0 3 2 = 0 ∧
+    nQ0 0 3 2 = 6 ∧
+    nR1 0 3 2 = 0 ∧
+    nR0 0 3 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count032 : nsum''' (fun u => if BF (0, 3, 2, u) then 0 else 1) = 0 :=
-  slice032.down.1
+theorem bad_count032 : nB 0 3 2 = 0 :=
+  (sel1 slice032)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 3 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice033 : PLift (
-    nsum''' (fun u => if BF (0, 3, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else FT (0, 3, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else FT (0, 3, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else FT (0, 3, 3, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else FT (0, 3, 3, u) 7) = 2 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else FT (0, 3, 3, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else FT (0, 3, 3, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else FT (0, 3, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else q2 (0, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else q1 (0, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else q0 (0, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else r1 (0, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 3, u) then 0 else r0 (0, 3, 3, u)) = 0) :=
+def slice033 : PLift (
+    nB 0 3 3 = 0 ∧
+    nT 0 3 3 4 = 0 ∧
+    nT 0 3 3 5 = 0 ∧
+    nT 0 3 3 6 = 1 ∧
+    nT 0 3 3 7 = 2 ∧
+    nT 0 3 3 8 = 1 ∧
+    nT 0 3 3 9 = 0 ∧
+    nT 0 3 3 10 = 0 ∧
+    nQ2 0 3 3 = 0 ∧
+    nQ1 0 3 3 = 0 ∧
+    nQ0 0 3 3 = 0 ∧
+    nR1 0 3 3 = 0 ∧
+    nR0 0 3 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count033 : nsum''' (fun u => if BF (0, 3, 3, u) then 0 else 1) = 0 :=
-  slice033.down.1
+theorem bad_count033 : nB 0 3 3 = 0 :=
+  (sel1 slice033)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 3 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice034 : PLift (
-    nsum''' (fun u => if BF (0, 3, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else FT (0, 3, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else FT (0, 3, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else FT (0, 3, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else FT (0, 3, 4, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else FT (0, 3, 4, u) 8) = 3 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else FT (0, 3, 4, u) 9) = 4 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else FT (0, 3, 4, u) 10) = 4 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else q2 (0, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else q1 (0, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else q0 (0, 3, 4, u)) = 8 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else r1 (0, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 3, 4, u) then 0 else r0 (0, 3, 4, u)) = 0) :=
+def slice034 : PLift (
+    nB 0 3 4 = 0 ∧
+    nT 0 3 4 4 = 0 ∧
+    nT 0 3 4 5 = 0 ∧
+    nT 0 3 4 6 = 0 ∧
+    nT 0 3 4 7 = 1 ∧
+    nT 0 3 4 8 = 3 ∧
+    nT 0 3 4 9 = 4 ∧
+    nT 0 3 4 10 = 4 ∧
+    nQ2 0 3 4 = 0 ∧
+    nQ1 0 3 4 = 0 ∧
+    nQ0 0 3 4 = 8 ∧
+    nR1 0 3 4 = 0 ∧
+    nR0 0 3 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count034 : nsum''' (fun u => if BF (0, 3, 4, u) then 0 else 1) = 0 :=
-  slice034.down.1
+theorem bad_count034 : nB 0 3 4 = 0 :=
+  (sel1 slice034)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 4 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice040 : PLift (
-    nsum''' (fun u => if BF (0, 4, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else FT (0, 4, 0, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else FT (0, 4, 0, u) 5) = 5 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else FT (0, 4, 0, u) 6) = 15 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else FT (0, 4, 0, u) 7) = 33 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else FT (0, 4, 0, u) 8) = 56 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else FT (0, 4, 0, u) 9) = 79 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else FT (0, 4, 0, u) 10) = 101 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else q2 (0, 4, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else q1 (0, 4, 0, u)) = 44 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else q0 (0, 4, 0, u)) = 182 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else r1 (0, 4, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 0, u) then 0 else r0 (0, 4, 0, u)) = 420) :=
+def slice040 : PLift (
+    nB 0 4 0 = 0 ∧
+    nT 0 4 0 4 = 1 ∧
+    nT 0 4 0 5 = 5 ∧
+    nT 0 4 0 6 = 15 ∧
+    nT 0 4 0 7 = 33 ∧
+    nT 0 4 0 8 = 56 ∧
+    nT 0 4 0 9 = 79 ∧
+    nT 0 4 0 10 = 101 ∧
+    nQ2 0 4 0 = 0 ∧
+    nQ1 0 4 0 = 44 ∧
+    nQ0 0 4 0 = 182 ∧
+    nR1 0 4 0 = 0 ∧
+    nR0 0 4 0 = 420) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count040 : nsum''' (fun u => if BF (0, 4, 0, u) then 0 else 1) = 0 :=
-  slice040.down.1
+theorem bad_count040 : nB 0 4 0 = 0 :=
+  (sel1 slice040)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 4 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice041 : PLift (
-    nsum''' (fun u => if BF (0, 4, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else FT (0, 4, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else FT (0, 4, 1, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else FT (0, 4, 1, u) 6) = 5 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else FT (0, 4, 1, u) 7) = 14 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else FT (0, 4, 1, u) 8) = 26 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else FT (0, 4, 1, u) 9) = 36 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else FT (0, 4, 1, u) 10) = 44 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else q2 (0, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else q1 (0, 4, 1, u)) = 16 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else q0 (0, 4, 1, u)) = 84 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else r1 (0, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 1, u) then 0 else r0 (0, 4, 1, u)) = 156) :=
+def slice041 : PLift (
+    nB 0 4 1 = 0 ∧
+    nT 0 4 1 4 = 0 ∧
+    nT 0 4 1 5 = 1 ∧
+    nT 0 4 1 6 = 5 ∧
+    nT 0 4 1 7 = 14 ∧
+    nT 0 4 1 8 = 26 ∧
+    nT 0 4 1 9 = 36 ∧
+    nT 0 4 1 10 = 44 ∧
+    nQ2 0 4 1 = 0 ∧
+    nQ1 0 4 1 = 16 ∧
+    nQ0 0 4 1 = 84 ∧
+    nR1 0 4 1 = 0 ∧
+    nR0 0 4 1 = 156) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count041 : nsum''' (fun u => if BF (0, 4, 1, u) then 0 else 1) = 0 :=
-  slice041.down.1
+theorem bad_count041 : nB 0 4 1 = 0 :=
+  (sel1 slice041)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 4 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice042 : PLift (
-    nsum''' (fun u => if BF (0, 4, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else FT (0, 4, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else FT (0, 4, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else FT (0, 4, 2, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else FT (0, 4, 2, u) 7) = 5 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else FT (0, 4, 2, u) 8) = 10 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else FT (0, 4, 2, u) 9) = 13 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else FT (0, 4, 2, u) 10) = 16 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else q2 (0, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else q1 (0, 4, 2, u)) = 6 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else q0 (0, 4, 2, u)) = 36 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else r1 (0, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 2, u) then 0 else r0 (0, 4, 2, u)) = 64) :=
+def slice042 : PLift (
+    nB 0 4 2 = 0 ∧
+    nT 0 4 2 4 = 0 ∧
+    nT 0 4 2 5 = 0 ∧
+    nT 0 4 2 6 = 1 ∧
+    nT 0 4 2 7 = 5 ∧
+    nT 0 4 2 8 = 10 ∧
+    nT 0 4 2 9 = 13 ∧
+    nT 0 4 2 10 = 16 ∧
+    nQ2 0 4 2 = 0 ∧
+    nQ1 0 4 2 = 6 ∧
+    nQ0 0 4 2 = 36 ∧
+    nR1 0 4 2 = 0 ∧
+    nR0 0 4 2 = 64) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count042 : nsum''' (fun u => if BF (0, 4, 2, u) then 0 else 1) = 0 :=
-  slice042.down.1
+theorem bad_count042 : nB 0 4 2 = 0 :=
+  (sel1 slice042)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 4 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice043 : PLift (
-    nsum''' (fun u => if BF (0, 4, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else FT (0, 4, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else FT (0, 4, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else FT (0, 4, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else FT (0, 4, 3, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else FT (0, 4, 3, u) 8) = 3 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else FT (0, 4, 3, u) 9) = 4 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else FT (0, 4, 3, u) 10) = 4 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else q2 (0, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else q1 (0, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else q0 (0, 4, 3, u)) = 8 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else r1 (0, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 3, u) then 0 else r0 (0, 4, 3, u)) = 0) :=
+def slice043 : PLift (
+    nB 0 4 3 = 0 ∧
+    nT 0 4 3 4 = 0 ∧
+    nT 0 4 3 5 = 0 ∧
+    nT 0 4 3 6 = 0 ∧
+    nT 0 4 3 7 = 1 ∧
+    nT 0 4 3 8 = 3 ∧
+    nT 0 4 3 9 = 4 ∧
+    nT 0 4 3 10 = 4 ∧
+    nQ2 0 4 3 = 0 ∧
+    nQ1 0 4 3 = 0 ∧
+    nQ0 0 4 3 = 8 ∧
+    nR1 0 4 3 = 0 ∧
+    nR0 0 4 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count043 : nsum''' (fun u => if BF (0, 4, 3, u) then 0 else 1) = 0 :=
-  slice043.down.1
+theorem bad_count043 : nB 0 4 3 = 0 :=
+  (sel1 slice043)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 4 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice044 : PLift (
-    nsum''' (fun u => if BF (0, 4, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else FT (0, 4, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else FT (0, 4, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else FT (0, 4, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else FT (0, 4, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else FT (0, 4, 4, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else FT (0, 4, 4, u) 9) = 4 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else FT (0, 4, 4, u) 10) = 8 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else q2 (0, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else q1 (0, 4, 4, u)) = 8 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else q0 (0, 4, 4, u)) = 8 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else r1 (0, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (0, 4, 4, u) then 0 else r0 (0, 4, 4, u)) = 72) :=
+def slice044 : PLift (
+    nB 0 4 4 = 0 ∧
+    nT 0 4 4 4 = 0 ∧
+    nT 0 4 4 5 = 0 ∧
+    nT 0 4 4 6 = 0 ∧
+    nT 0 4 4 7 = 0 ∧
+    nT 0 4 4 8 = 1 ∧
+    nT 0 4 4 9 = 4 ∧
+    nT 0 4 4 10 = 8 ∧
+    nQ2 0 4 4 = 0 ∧
+    nQ1 0 4 4 = 8 ∧
+    nQ0 0 4 4 = 8 ∧
+    nR1 0 4 4 = 0 ∧
+    nR0 0 4 4 = 72) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count044 : nsum''' (fun u => if BF (0, 4, 4, u) then 0 else 1) = 0 :=
-  slice044.down.1
+theorem bad_count044 : nB 0 4 4 = 0 :=
+  (sel1 slice044)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 0 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice100 : PLift (
-    nsum''' (fun u => if BF (1, 0, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else FT (1, 0, 0, u) 4) = 20 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else FT (1, 0, 0, u) 5) = 35 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else FT (1, 0, 0, u) 6) = 47 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else FT (1, 0, 0, u) 7) = 55 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else FT (1, 0, 0, u) 8) = 64 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else FT (1, 0, 0, u) 9) = 73 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else FT (1, 0, 0, u) 10) = 82 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else q2 (1, 0, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else q1 (1, 0, 0, u)) = 18 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else q0 (1, 0, 0, u)) = 152 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else r1 (1, 0, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 0, u) then 0 else r0 (1, 0, 0, u)) = 168) :=
+def slice100 : PLift (
+    nB 1 0 0 = 0 ∧
+    nT 1 0 0 4 = 20 ∧
+    nT 1 0 0 5 = 35 ∧
+    nT 1 0 0 6 = 47 ∧
+    nT 1 0 0 7 = 55 ∧
+    nT 1 0 0 8 = 64 ∧
+    nT 1 0 0 9 = 73 ∧
+    nT 1 0 0 10 = 82 ∧
+    nQ2 1 0 0 = 0 ∧
+    nQ1 1 0 0 = 18 ∧
+    nQ0 1 0 0 = 152 ∧
+    nR1 1 0 0 = 0 ∧
+    nR0 1 0 0 = 168) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count100 : nsum''' (fun u => if BF (1, 0, 0, u) then 0 else 1) = 0 :=
-  slice100.down.1
+theorem bad_count100 : nB 1 0 0 = 0 :=
+  (sel1 slice100)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 0 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice101 : PLift (
-    nsum''' (fun u => if BF (1, 0, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else FT (1, 0, 1, u) 4) = 10 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else FT (1, 0, 1, u) 5) = 20 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else FT (1, 0, 1, u) 6) = 24 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else FT (1, 0, 1, u) 7) = 27 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else FT (1, 0, 1, u) 8) = 31 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else FT (1, 0, 1, u) 9) = 35 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else FT (1, 0, 1, u) 10) = 39 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else q2 (1, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else q1 (1, 0, 1, u)) = 8 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else q0 (1, 0, 1, u)) = 80 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else r1 (1, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 1, u) then 0 else r0 (1, 0, 1, u)) = 82) :=
+def slice101 : PLift (
+    nB 1 0 1 = 0 ∧
+    nT 1 0 1 4 = 10 ∧
+    nT 1 0 1 5 = 20 ∧
+    nT 1 0 1 6 = 24 ∧
+    nT 1 0 1 7 = 27 ∧
+    nT 1 0 1 8 = 31 ∧
+    nT 1 0 1 9 = 35 ∧
+    nT 1 0 1 10 = 39 ∧
+    nQ2 1 0 1 = 0 ∧
+    nQ1 1 0 1 = 8 ∧
+    nQ0 1 0 1 = 80 ∧
+    nR1 1 0 1 = 0 ∧
+    nR0 1 0 1 = 82) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count101 : nsum''' (fun u => if BF (1, 0, 1, u) then 0 else 1) = 0 :=
-  slice101.down.1
+theorem bad_count101 : nB 1 0 1 = 0 :=
+  (sel1 slice101)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 0 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice102 : PLift (
-    nsum''' (fun u => if BF (1, 0, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else FT (1, 0, 2, u) 4) = 4 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else FT (1, 0, 2, u) 5) = 10 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else FT (1, 0, 2, u) 6) = 16 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else FT (1, 0, 2, u) 7) = 12 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else FT (1, 0, 2, u) 8) = 11 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else FT (1, 0, 2, u) 9) = 11 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else FT (1, 0, 2, u) 10) = 11 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else q2 (1, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else q1 (1, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else q0 (1, 0, 2, u)) = 22 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else r1 (1, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 2, u) then 0 else r0 (1, 0, 2, u)) = 0) :=
+def slice102 : PLift (
+    nB 1 0 2 = 0 ∧
+    nT 1 0 2 4 = 4 ∧
+    nT 1 0 2 5 = 10 ∧
+    nT 1 0 2 6 = 16 ∧
+    nT 1 0 2 7 = 12 ∧
+    nT 1 0 2 8 = 11 ∧
+    nT 1 0 2 9 = 11 ∧
+    nT 1 0 2 10 = 11 ∧
+    nQ2 1 0 2 = 0 ∧
+    nQ1 1 0 2 = 0 ∧
+    nQ0 1 0 2 = 22 ∧
+    nR1 1 0 2 = 0 ∧
+    nR0 1 0 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count102 : nsum''' (fun u => if BF (1, 0, 2, u) then 0 else 1) = 0 :=
-  slice102.down.1
+theorem bad_count102 : nB 1 0 2 = 0 :=
+  (sel1 slice102)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 0 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice103 : PLift (
-    nsum''' (fun u => if BF (1, 0, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else FT (1, 0, 3, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else FT (1, 0, 3, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else FT (1, 0, 3, u) 6) = 9 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else FT (1, 0, 3, u) 7) = 11 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else FT (1, 0, 3, u) 8) = 8 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else FT (1, 0, 3, u) 9) = 7 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else FT (1, 0, 3, u) 10) = 7 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else q2 (1, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else q1 (1, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else q0 (1, 0, 3, u)) = 14 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else r1 (1, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 3, u) then 0 else r0 (1, 0, 3, u)) = 0) :=
+def slice103 : PLift (
+    nB 1 0 3 = 0 ∧
+    nT 1 0 3 4 = 1 ∧
+    nT 1 0 3 5 = 4 ∧
+    nT 1 0 3 6 = 9 ∧
+    nT 1 0 3 7 = 11 ∧
+    nT 1 0 3 8 = 8 ∧
+    nT 1 0 3 9 = 7 ∧
+    nT 1 0 3 10 = 7 ∧
+    nQ2 1 0 3 = 0 ∧
+    nQ1 1 0 3 = 0 ∧
+    nQ0 1 0 3 = 14 ∧
+    nR1 1 0 3 = 0 ∧
+    nR0 1 0 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count103 : nsum''' (fun u => if BF (1, 0, 3, u) then 0 else 1) = 0 :=
-  slice103.down.1
+theorem bad_count103 : nB 1 0 3 = 0 :=
+  (sel1 slice103)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 0 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice104 : PLift (
-    nsum''' (fun u => if BF (1, 0, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else FT (1, 0, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else FT (1, 0, 4, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else FT (1, 0, 4, u) 6) = 5 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else FT (1, 0, 4, u) 7) = 14 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else FT (1, 0, 4, u) 8) = 25 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else FT (1, 0, 4, u) 9) = 33 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else FT (1, 0, 4, u) 10) = 40 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else q2 (1, 0, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else q1 (1, 0, 4, u)) = 14 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else q0 (1, 0, 4, u)) = 72 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else r1 (1, 0, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 0, 4, u) then 0 else r0 (1, 0, 4, u)) = 132) :=
+def slice104 : PLift (
+    nB 1 0 4 = 0 ∧
+    nT 1 0 4 4 = 0 ∧
+    nT 1 0 4 5 = 1 ∧
+    nT 1 0 4 6 = 5 ∧
+    nT 1 0 4 7 = 14 ∧
+    nT 1 0 4 8 = 25 ∧
+    nT 1 0 4 9 = 33 ∧
+    nT 1 0 4 10 = 40 ∧
+    nQ2 1 0 4 = 0 ∧
+    nQ1 1 0 4 = 14 ∧
+    nQ0 1 0 4 = 72 ∧
+    nR1 1 0 4 = 0 ∧
+    nR0 1 0 4 = 132) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count104 : nsum''' (fun u => if BF (1, 0, 4, u) then 0 else 1) = 0 :=
-  slice104.down.1
+theorem bad_count104 : nB 1 0 4 = 0 :=
+  (sel1 slice104)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 1 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice110 : PLift (
-    nsum''' (fun u => if BF (1, 1, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else FT (1, 1, 0, u) 4) = 10 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else FT (1, 1, 0, u) 5) = 20 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else FT (1, 1, 0, u) 6) = 24 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else FT (1, 1, 0, u) 7) = 26 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else FT (1, 1, 0, u) 8) = 28 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else FT (1, 1, 0, u) 9) = 30 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else FT (1, 1, 0, u) 10) = 32 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else q2 (1, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else q1 (1, 1, 0, u)) = 4 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else q0 (1, 1, 0, u)) = 64 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else r1 (1, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 0, u) then 0 else r0 (1, 1, 0, u)) = 40) :=
+def slice110 : PLift (
+    nB 1 1 0 = 0 ∧
+    nT 1 1 0 4 = 10 ∧
+    nT 1 1 0 5 = 20 ∧
+    nT 1 1 0 6 = 24 ∧
+    nT 1 1 0 7 = 26 ∧
+    nT 1 1 0 8 = 28 ∧
+    nT 1 1 0 9 = 30 ∧
+    nT 1 1 0 10 = 32 ∧
+    nQ2 1 1 0 = 0 ∧
+    nQ1 1 1 0 = 4 ∧
+    nQ0 1 1 0 = 64 ∧
+    nR1 1 1 0 = 0 ∧
+    nR0 1 1 0 = 40) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count110 : nsum''' (fun u => if BF (1, 1, 0, u) then 0 else 1) = 0 :=
-  slice110.down.1
+theorem bad_count110 : nB 1 1 0 = 0 :=
+  (sel1 slice110)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 1 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice111 : PLift (
-    nsum''' (fun u => if BF (1, 1, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else FT (1, 1, 1, u) 4) = 4 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else FT (1, 1, 1, u) 5) = 10 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else FT (1, 1, 1, u) 6) = 9 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else FT (1, 1, 1, u) 7) = 6 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else FT (1, 1, 1, u) 8) = 6 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else FT (1, 1, 1, u) 9) = 6 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else FT (1, 1, 1, u) 10) = 6 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else q2 (1, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else q1 (1, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else q0 (1, 1, 1, u)) = 12 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else r1 (1, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 1, u) then 0 else r0 (1, 1, 1, u)) = 0) :=
+def slice111 : PLift (
+    nB 1 1 1 = 0 ∧
+    nT 1 1 1 4 = 4 ∧
+    nT 1 1 1 5 = 10 ∧
+    nT 1 1 1 6 = 9 ∧
+    nT 1 1 1 7 = 6 ∧
+    nT 1 1 1 8 = 6 ∧
+    nT 1 1 1 9 = 6 ∧
+    nT 1 1 1 10 = 6 ∧
+    nQ2 1 1 1 = 0 ∧
+    nQ1 1 1 1 = 0 ∧
+    nQ0 1 1 1 = 12 ∧
+    nR1 1 1 1 = 0 ∧
+    nR0 1 1 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count111 : nsum''' (fun u => if BF (1, 1, 1, u) then 0 else 1) = 0 :=
-  slice111.down.1
+theorem bad_count111 : nB 1 1 1 = 0 :=
+  (sel1 slice111)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 1 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice112 : PLift (
-    nsum''' (fun u => if BF (1, 1, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else FT (1, 1, 2, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else FT (1, 1, 2, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else FT (1, 1, 2, u) 6) = 4 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else FT (1, 1, 2, u) 7) = 2 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else FT (1, 1, 2, u) 8) = 2 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else FT (1, 1, 2, u) 9) = 2 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else FT (1, 1, 2, u) 10) = 2 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else q2 (1, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else q1 (1, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else q0 (1, 1, 2, u)) = 4 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else r1 (1, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 2, u) then 0 else r0 (1, 1, 2, u)) = 0) :=
+def slice112 : PLift (
+    nB 1 1 2 = 0 ∧
+    nT 1 1 2 4 = 1 ∧
+    nT 1 1 2 5 = 4 ∧
+    nT 1 1 2 6 = 4 ∧
+    nT 1 1 2 7 = 2 ∧
+    nT 1 1 2 8 = 2 ∧
+    nT 1 1 2 9 = 2 ∧
+    nT 1 1 2 10 = 2 ∧
+    nQ2 1 1 2 = 0 ∧
+    nQ1 1 1 2 = 0 ∧
+    nQ0 1 1 2 = 4 ∧
+    nR1 1 1 2 = 0 ∧
+    nR0 1 1 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count112 : nsum''' (fun u => if BF (1, 1, 2, u) then 0 else 1) = 0 :=
-  slice112.down.1
+theorem bad_count112 : nB 1 1 2 = 0 :=
+  (sel1 slice112)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 1 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice113 : PLift (
-    nsum''' (fun u => if BF (1, 1, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else FT (1, 1, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else FT (1, 1, 3, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else FT (1, 1, 3, u) 6) = 4 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else FT (1, 1, 3, u) 7) = 3 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else FT (1, 1, 3, u) 8) = 2 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else FT (1, 1, 3, u) 9) = 2 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else FT (1, 1, 3, u) 10) = 2 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else q2 (1, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else q1 (1, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else q0 (1, 1, 3, u)) = 4 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else r1 (1, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 3, u) then 0 else r0 (1, 1, 3, u)) = 0) :=
+def slice113 : PLift (
+    nB 1 1 3 = 0 ∧
+    nT 1 1 3 4 = 0 ∧
+    nT 1 1 3 5 = 1 ∧
+    nT 1 1 3 6 = 4 ∧
+    nT 1 1 3 7 = 3 ∧
+    nT 1 1 3 8 = 2 ∧
+    nT 1 1 3 9 = 2 ∧
+    nT 1 1 3 10 = 2 ∧
+    nQ2 1 1 3 = 0 ∧
+    nQ1 1 1 3 = 0 ∧
+    nQ0 1 1 3 = 4 ∧
+    nR1 1 1 3 = 0 ∧
+    nR0 1 1 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count113 : nsum''' (fun u => if BF (1, 1, 3, u) then 0 else 1) = 0 :=
-  slice113.down.1
+theorem bad_count113 : nB 1 1 3 = 0 :=
+  (sel1 slice113)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 1 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice114 : PLift (
-    nsum''' (fun u => if BF (1, 1, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else FT (1, 1, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else FT (1, 1, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else FT (1, 1, 4, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else FT (1, 1, 4, u) 7) = 5 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else FT (1, 1, 4, u) 8) = 8 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else FT (1, 1, 4, u) 9) = 10 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else FT (1, 1, 4, u) 10) = 12 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else q2 (1, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else q1 (1, 1, 4, u)) = 4 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else q0 (1, 1, 4, u)) = 26 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else r1 (1, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 1, 4, u) then 0 else r0 (1, 1, 4, u)) = 42) :=
+def slice114 : PLift (
+    nB 1 1 4 = 0 ∧
+    nT 1 1 4 4 = 0 ∧
+    nT 1 1 4 5 = 0 ∧
+    nT 1 1 4 6 = 1 ∧
+    nT 1 1 4 7 = 5 ∧
+    nT 1 1 4 8 = 8 ∧
+    nT 1 1 4 9 = 10 ∧
+    nT 1 1 4 10 = 12 ∧
+    nQ2 1 1 4 = 0 ∧
+    nQ1 1 1 4 = 4 ∧
+    nQ0 1 1 4 = 26 ∧
+    nR1 1 1 4 = 0 ∧
+    nR0 1 1 4 = 42) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count114 : nsum''' (fun u => if BF (1, 1, 4, u) then 0 else 1) = 0 :=
-  slice114.down.1
+theorem bad_count114 : nB 1 1 4 = 0 :=
+  (sel1 slice114)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 2 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice120 : PLift (
-    nsum''' (fun u => if BF (1, 2, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else FT (1, 2, 0, u) 4) = 4 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else FT (1, 2, 0, u) 5) = 10 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else FT (1, 2, 0, u) 6) = 16 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else FT (1, 2, 0, u) 7) = 14 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else FT (1, 2, 0, u) 8) = 14 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else FT (1, 2, 0, u) 9) = 14 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else FT (1, 2, 0, u) 10) = 14 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else q2 (1, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else q1 (1, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else q0 (1, 2, 0, u)) = 28 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else r1 (1, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 0, u) then 0 else r0 (1, 2, 0, u)) = 0) :=
+def slice120 : PLift (
+    nB 1 2 0 = 0 ∧
+    nT 1 2 0 4 = 4 ∧
+    nT 1 2 0 5 = 10 ∧
+    nT 1 2 0 6 = 16 ∧
+    nT 1 2 0 7 = 14 ∧
+    nT 1 2 0 8 = 14 ∧
+    nT 1 2 0 9 = 14 ∧
+    nT 1 2 0 10 = 14 ∧
+    nQ2 1 2 0 = 0 ∧
+    nQ1 1 2 0 = 0 ∧
+    nQ0 1 2 0 = 28 ∧
+    nR1 1 2 0 = 0 ∧
+    nR0 1 2 0 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count120 : nsum''' (fun u => if BF (1, 2, 0, u) then 0 else 1) = 0 :=
-  slice120.down.1
+theorem bad_count120 : nB 1 2 0 = 0 :=
+  (sel1 slice120)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 2 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice121 : PLift (
-    nsum''' (fun u => if BF (1, 2, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else FT (1, 2, 1, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else FT (1, 2, 1, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else FT (1, 2, 1, u) 6) = 4 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else FT (1, 2, 1, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else FT (1, 2, 1, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else FT (1, 2, 1, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else FT (1, 2, 1, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else q2 (1, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else q1 (1, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else q0 (1, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else r1 (1, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 1, u) then 0 else r0 (1, 2, 1, u)) = 0) :=
+def slice121 : PLift (
+    nB 1 2 1 = 0 ∧
+    nT 1 2 1 4 = 1 ∧
+    nT 1 2 1 5 = 4 ∧
+    nT 1 2 1 6 = 4 ∧
+    nT 1 2 1 7 = 0 ∧
+    nT 1 2 1 8 = 0 ∧
+    nT 1 2 1 9 = 0 ∧
+    nT 1 2 1 10 = 0 ∧
+    nQ2 1 2 1 = 0 ∧
+    nQ1 1 2 1 = 0 ∧
+    nQ0 1 2 1 = 0 ∧
+    nR1 1 2 1 = 0 ∧
+    nR0 1 2 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count121 : nsum''' (fun u => if BF (1, 2, 1, u) then 0 else 1) = 0 :=
-  slice121.down.1
+theorem bad_count121 : nB 1 2 1 = 0 :=
+  (sel1 slice121)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 2 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice122 : PLift (
-    nsum''' (fun u => if BF (1, 2, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else FT (1, 2, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else FT (1, 2, 2, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else FT (1, 2, 2, u) 6) = 2 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else FT (1, 2, 2, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else FT (1, 2, 2, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else FT (1, 2, 2, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else FT (1, 2, 2, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else q2 (1, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else q1 (1, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else q0 (1, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else r1 (1, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 2, u) then 0 else r0 (1, 2, 2, u)) = 0) :=
+def slice122 : PLift (
+    nB 1 2 2 = 0 ∧
+    nT 1 2 2 4 = 0 ∧
+    nT 1 2 2 5 = 1 ∧
+    nT 1 2 2 6 = 2 ∧
+    nT 1 2 2 7 = 1 ∧
+    nT 1 2 2 8 = 0 ∧
+    nT 1 2 2 9 = 0 ∧
+    nT 1 2 2 10 = 0 ∧
+    nQ2 1 2 2 = 0 ∧
+    nQ1 1 2 2 = 0 ∧
+    nQ0 1 2 2 = 0 ∧
+    nR1 1 2 2 = 0 ∧
+    nR0 1 2 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count122 : nsum''' (fun u => if BF (1, 2, 2, u) then 0 else 1) = 0 :=
-  slice122.down.1
+theorem bad_count122 : nB 1 2 2 = 0 :=
+  (sel1 slice122)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 2 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice123 : PLift (
-    nsum''' (fun u => if BF (1, 2, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else FT (1, 2, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else FT (1, 2, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else FT (1, 2, 3, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else FT (1, 2, 3, u) 7) = 2 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else FT (1, 2, 3, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else FT (1, 2, 3, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else FT (1, 2, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else q2 (1, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else q1 (1, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else q0 (1, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else r1 (1, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 3, u) then 0 else r0 (1, 2, 3, u)) = 0) :=
+def slice123 : PLift (
+    nB 1 2 3 = 0 ∧
+    nT 1 2 3 4 = 0 ∧
+    nT 1 2 3 5 = 0 ∧
+    nT 1 2 3 6 = 1 ∧
+    nT 1 2 3 7 = 2 ∧
+    nT 1 2 3 8 = 0 ∧
+    nT 1 2 3 9 = 0 ∧
+    nT 1 2 3 10 = 0 ∧
+    nQ2 1 2 3 = 0 ∧
+    nQ1 1 2 3 = 0 ∧
+    nQ0 1 2 3 = 0 ∧
+    nR1 1 2 3 = 0 ∧
+    nR0 1 2 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count123 : nsum''' (fun u => if BF (1, 2, 3, u) then 0 else 1) = 0 :=
-  slice123.down.1
+theorem bad_count123 : nB 1 2 3 = 0 :=
+  (sel1 slice123)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 2 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice124 : PLift (
-    nsum''' (fun u => if BF (1, 2, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else FT (1, 2, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else FT (1, 2, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else FT (1, 2, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else FT (1, 2, 4, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else FT (1, 2, 4, u) 8) = 3 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else FT (1, 2, 4, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else FT (1, 2, 4, u) 10) = 3 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else q2 (1, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else q1 (1, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else q0 (1, 2, 4, u)) = 6 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else r1 (1, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 2, 4, u) then 0 else r0 (1, 2, 4, u)) = 0) :=
+def slice124 : PLift (
+    nB 1 2 4 = 0 ∧
+    nT 1 2 4 4 = 0 ∧
+    nT 1 2 4 5 = 0 ∧
+    nT 1 2 4 6 = 0 ∧
+    nT 1 2 4 7 = 1 ∧
+    nT 1 2 4 8 = 3 ∧
+    nT 1 2 4 9 = 3 ∧
+    nT 1 2 4 10 = 3 ∧
+    nQ2 1 2 4 = 0 ∧
+    nQ1 1 2 4 = 0 ∧
+    nQ0 1 2 4 = 6 ∧
+    nR1 1 2 4 = 0 ∧
+    nR0 1 2 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count124 : nsum''' (fun u => if BF (1, 2, 4, u) then 0 else 1) = 0 :=
-  slice124.down.1
+theorem bad_count124 : nB 1 2 4 = 0 :=
+  (sel1 slice124)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 3 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice130 : PLift (
-    nsum''' (fun u => if BF (1, 3, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else FT (1, 3, 0, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else FT (1, 3, 0, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else FT (1, 3, 0, u) 6) = 9 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else FT (1, 3, 0, u) 7) = 10 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else FT (1, 3, 0, u) 8) = 9 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else FT (1, 3, 0, u) 9) = 9 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else FT (1, 3, 0, u) 10) = 9 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else q2 (1, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else q1 (1, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else q0 (1, 3, 0, u)) = 18 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else r1 (1, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 0, u) then 0 else r0 (1, 3, 0, u)) = 0) :=
+def slice130 : PLift (
+    nB 1 3 0 = 0 ∧
+    nT 1 3 0 4 = 1 ∧
+    nT 1 3 0 5 = 4 ∧
+    nT 1 3 0 6 = 9 ∧
+    nT 1 3 0 7 = 10 ∧
+    nT 1 3 0 8 = 9 ∧
+    nT 1 3 0 9 = 9 ∧
+    nT 1 3 0 10 = 9 ∧
+    nQ2 1 3 0 = 0 ∧
+    nQ1 1 3 0 = 0 ∧
+    nQ0 1 3 0 = 18 ∧
+    nR1 1 3 0 = 0 ∧
+    nR0 1 3 0 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count130 : nsum''' (fun u => if BF (1, 3, 0, u) then 0 else 1) = 0 :=
-  slice130.down.1
+theorem bad_count130 : nB 1 3 0 = 0 :=
+  (sel1 slice130)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 3 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice131 : PLift (
-    nsum''' (fun u => if BF (1, 3, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else FT (1, 3, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else FT (1, 3, 1, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else FT (1, 3, 1, u) 6) = 4 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else FT (1, 3, 1, u) 7) = 4 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else FT (1, 3, 1, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else FT (1, 3, 1, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else FT (1, 3, 1, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else q2 (1, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else q1 (1, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else q0 (1, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else r1 (1, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 1, u) then 0 else r0 (1, 3, 1, u)) = 0) :=
+def slice131 : PLift (
+    nB 1 3 1 = 0 ∧
+    nT 1 3 1 4 = 0 ∧
+    nT 1 3 1 5 = 1 ∧
+    nT 1 3 1 6 = 4 ∧
+    nT 1 3 1 7 = 4 ∧
+    nT 1 3 1 8 = 0 ∧
+    nT 1 3 1 9 = 0 ∧
+    nT 1 3 1 10 = 0 ∧
+    nQ2 1 3 1 = 0 ∧
+    nQ1 1 3 1 = 0 ∧
+    nQ0 1 3 1 = 0 ∧
+    nR1 1 3 1 = 0 ∧
+    nR0 1 3 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count131 : nsum''' (fun u => if BF (1, 3, 1, u) then 0 else 1) = 0 :=
-  slice131.down.1
+theorem bad_count131 : nB 1 3 1 = 0 :=
+  (sel1 slice131)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 3 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice132 : PLift (
-    nsum''' (fun u => if BF (1, 3, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else FT (1, 3, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else FT (1, 3, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else FT (1, 3, 2, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else FT (1, 3, 2, u) 7) = 2 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else FT (1, 3, 2, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else FT (1, 3, 2, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else FT (1, 3, 2, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else q2 (1, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else q1 (1, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else q0 (1, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else r1 (1, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 2, u) then 0 else r0 (1, 3, 2, u)) = 0) :=
+def slice132 : PLift (
+    nB 1 3 2 = 0 ∧
+    nT 1 3 2 4 = 0 ∧
+    nT 1 3 2 5 = 0 ∧
+    nT 1 3 2 6 = 1 ∧
+    nT 1 3 2 7 = 2 ∧
+    nT 1 3 2 8 = 1 ∧
+    nT 1 3 2 9 = 0 ∧
+    nT 1 3 2 10 = 0 ∧
+    nQ2 1 3 2 = 0 ∧
+    nQ1 1 3 2 = 0 ∧
+    nQ0 1 3 2 = 0 ∧
+    nR1 1 3 2 = 0 ∧
+    nR0 1 3 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count132 : nsum''' (fun u => if BF (1, 3, 2, u) then 0 else 1) = 0 :=
-  slice132.down.1
+theorem bad_count132 : nB 1 3 2 = 0 :=
+  (sel1 slice132)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 3 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice133 : PLift (
-    nsum''' (fun u => if BF (1, 3, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else FT (1, 3, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else FT (1, 3, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else FT (1, 3, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else FT (1, 3, 3, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else FT (1, 3, 3, u) 8) = 2 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else FT (1, 3, 3, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else FT (1, 3, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else q2 (1, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else q1 (1, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else q0 (1, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else r1 (1, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 3, u) then 0 else r0 (1, 3, 3, u)) = 0) :=
+def slice133 : PLift (
+    nB 1 3 3 = 0 ∧
+    nT 1 3 3 4 = 0 ∧
+    nT 1 3 3 5 = 0 ∧
+    nT 1 3 3 6 = 0 ∧
+    nT 1 3 3 7 = 1 ∧
+    nT 1 3 3 8 = 2 ∧
+    nT 1 3 3 9 = 0 ∧
+    nT 1 3 3 10 = 0 ∧
+    nQ2 1 3 3 = 0 ∧
+    nQ1 1 3 3 = 0 ∧
+    nQ0 1 3 3 = 0 ∧
+    nR1 1 3 3 = 0 ∧
+    nR0 1 3 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count133 : nsum''' (fun u => if BF (1, 3, 3, u) then 0 else 1) = 0 :=
-  slice133.down.1
+theorem bad_count133 : nB 1 3 3 = 0 :=
+  (sel1 slice133)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 3 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice134 : PLift (
-    nsum''' (fun u => if BF (1, 3, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else FT (1, 3, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else FT (1, 3, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else FT (1, 3, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else FT (1, 3, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else FT (1, 3, 4, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else FT (1, 3, 4, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else FT (1, 3, 4, u) 10) = 3 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else q2 (1, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else q1 (1, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else q0 (1, 3, 4, u)) = 6 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else r1 (1, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 3, 4, u) then 0 else r0 (1, 3, 4, u)) = 0) :=
+def slice134 : PLift (
+    nB 1 3 4 = 0 ∧
+    nT 1 3 4 4 = 0 ∧
+    nT 1 3 4 5 = 0 ∧
+    nT 1 3 4 6 = 0 ∧
+    nT 1 3 4 7 = 0 ∧
+    nT 1 3 4 8 = 1 ∧
+    nT 1 3 4 9 = 3 ∧
+    nT 1 3 4 10 = 3 ∧
+    nQ2 1 3 4 = 0 ∧
+    nQ1 1 3 4 = 0 ∧
+    nQ0 1 3 4 = 6 ∧
+    nR1 1 3 4 = 0 ∧
+    nR0 1 3 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count134 : nsum''' (fun u => if BF (1, 3, 4, u) then 0 else 1) = 0 :=
-  slice134.down.1
+theorem bad_count134 : nB 1 3 4 = 0 :=
+  (sel1 slice134)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 4 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice140 : PLift (
-    nsum''' (fun u => if BF (1, 4, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else FT (1, 4, 0, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else FT (1, 4, 0, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else FT (1, 4, 0, u) 6) = 5 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else FT (1, 4, 0, u) 7) = 14 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else FT (1, 4, 0, u) 8) = 24 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else FT (1, 4, 0, u) 9) = 33 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else FT (1, 4, 0, u) 10) = 42 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else q2 (1, 4, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else q1 (1, 4, 0, u)) = 18 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else q0 (1, 4, 0, u)) = 78 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else r1 (1, 4, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 0, u) then 0 else r0 (1, 4, 0, u)) = 174) :=
+def slice140 : PLift (
+    nB 1 4 0 = 0 ∧
+    nT 1 4 0 4 = 0 ∧
+    nT 1 4 0 5 = 1 ∧
+    nT 1 4 0 6 = 5 ∧
+    nT 1 4 0 7 = 14 ∧
+    nT 1 4 0 8 = 24 ∧
+    nT 1 4 0 9 = 33 ∧
+    nT 1 4 0 10 = 42 ∧
+    nQ2 1 4 0 = 0 ∧
+    nQ1 1 4 0 = 18 ∧
+    nQ0 1 4 0 = 78 ∧
+    nR1 1 4 0 = 0 ∧
+    nR0 1 4 0 = 174) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count140 : nsum''' (fun u => if BF (1, 4, 0, u) then 0 else 1) = 0 :=
-  slice140.down.1
+theorem bad_count140 : nB 1 4 0 = 0 :=
+  (sel1 slice140)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 4 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice141 : PLift (
-    nsum''' (fun u => if BF (1, 4, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else FT (1, 4, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else FT (1, 4, 1, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else FT (1, 4, 1, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else FT (1, 4, 1, u) 7) = 5 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else FT (1, 4, 1, u) 8) = 9 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else FT (1, 4, 1, u) 9) = 9 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else FT (1, 4, 1, u) 10) = 9 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else q2 (1, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else q1 (1, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else q0 (1, 4, 1, u)) = 18 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else r1 (1, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 1, u) then 0 else r0 (1, 4, 1, u)) = 0) :=
+def slice141 : PLift (
+    nB 1 4 1 = 0 ∧
+    nT 1 4 1 4 = 0 ∧
+    nT 1 4 1 5 = 0 ∧
+    nT 1 4 1 6 = 1 ∧
+    nT 1 4 1 7 = 5 ∧
+    nT 1 4 1 8 = 9 ∧
+    nT 1 4 1 9 = 9 ∧
+    nT 1 4 1 10 = 9 ∧
+    nQ2 1 4 1 = 0 ∧
+    nQ1 1 4 1 = 0 ∧
+    nQ0 1 4 1 = 18 ∧
+    nR1 1 4 1 = 0 ∧
+    nR0 1 4 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count141 : nsum''' (fun u => if BF (1, 4, 1, u) then 0 else 1) = 0 :=
-  slice141.down.1
+theorem bad_count141 : nB 1 4 1 = 0 :=
+  (sel1 slice141)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 4 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice142 : PLift (
-    nsum''' (fun u => if BF (1, 4, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else FT (1, 4, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else FT (1, 4, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else FT (1, 4, 2, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else FT (1, 4, 2, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else FT (1, 4, 2, u) 8) = 3 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else FT (1, 4, 2, u) 9) = 4 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else FT (1, 4, 2, u) 10) = 4 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else q2 (1, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else q1 (1, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else q0 (1, 4, 2, u)) = 8 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else r1 (1, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 2, u) then 0 else r0 (1, 4, 2, u)) = 0) :=
+def slice142 : PLift (
+    nB 1 4 2 = 0 ∧
+    nT 1 4 2 4 = 0 ∧
+    nT 1 4 2 5 = 0 ∧
+    nT 1 4 2 6 = 0 ∧
+    nT 1 4 2 7 = 1 ∧
+    nT 1 4 2 8 = 3 ∧
+    nT 1 4 2 9 = 4 ∧
+    nT 1 4 2 10 = 4 ∧
+    nQ2 1 4 2 = 0 ∧
+    nQ1 1 4 2 = 0 ∧
+    nQ0 1 4 2 = 8 ∧
+    nR1 1 4 2 = 0 ∧
+    nR0 1 4 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count142 : nsum''' (fun u => if BF (1, 4, 2, u) then 0 else 1) = 0 :=
-  slice142.down.1
+theorem bad_count142 : nB 1 4 2 = 0 :=
+  (sel1 slice142)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 4 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice143 : PLift (
-    nsum''' (fun u => if BF (1, 4, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else FT (1, 4, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else FT (1, 4, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else FT (1, 4, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else FT (1, 4, 3, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else FT (1, 4, 3, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else FT (1, 4, 3, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else FT (1, 4, 3, u) 10) = 3 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else q2 (1, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else q1 (1, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else q0 (1, 4, 3, u)) = 6 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else r1 (1, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 3, u) then 0 else r0 (1, 4, 3, u)) = 0) :=
+def slice143 : PLift (
+    nB 1 4 3 = 0 ∧
+    nT 1 4 3 4 = 0 ∧
+    nT 1 4 3 5 = 0 ∧
+    nT 1 4 3 6 = 0 ∧
+    nT 1 4 3 7 = 0 ∧
+    nT 1 4 3 8 = 1 ∧
+    nT 1 4 3 9 = 3 ∧
+    nT 1 4 3 10 = 3 ∧
+    nQ2 1 4 3 = 0 ∧
+    nQ1 1 4 3 = 0 ∧
+    nQ0 1 4 3 = 6 ∧
+    nR1 1 4 3 = 0 ∧
+    nR0 1 4 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count143 : nsum''' (fun u => if BF (1, 4, 3, u) then 0 else 1) = 0 :=
-  slice143.down.1
+theorem bad_count143 : nB 1 4 3 = 0 :=
+  (sel1 slice143)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 4 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice144 : PLift (
-    nsum''' (fun u => if BF (1, 4, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else FT (1, 4, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else FT (1, 4, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else FT (1, 4, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else FT (1, 4, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else FT (1, 4, 4, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else FT (1, 4, 4, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else FT (1, 4, 4, u) 10) = 4 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else q2 (1, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else q1 (1, 4, 4, u)) = 6 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else q0 (1, 4, 4, u)) = 6 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else r1 (1, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (1, 4, 4, u) then 0 else r0 (1, 4, 4, u)) = 58) :=
+def slice144 : PLift (
+    nB 1 4 4 = 0 ∧
+    nT 1 4 4 4 = 0 ∧
+    nT 1 4 4 5 = 0 ∧
+    nT 1 4 4 6 = 0 ∧
+    nT 1 4 4 7 = 0 ∧
+    nT 1 4 4 8 = 0 ∧
+    nT 1 4 4 9 = 1 ∧
+    nT 1 4 4 10 = 4 ∧
+    nQ2 1 4 4 = 0 ∧
+    nQ1 1 4 4 = 6 ∧
+    nQ0 1 4 4 = 6 ∧
+    nR1 1 4 4 = 0 ∧
+    nR0 1 4 4 = 58) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count144 : nsum''' (fun u => if BF (1, 4, 4, u) then 0 else 1) = 0 :=
-  slice144.down.1
+theorem bad_count144 : nB 1 4 4 = 0 :=
+  (sel1 slice144)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 0 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice200 : PLift (
-    nsum''' (fun u => if BF (2, 0, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else FT (2, 0, 0, u) 4) = 10 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else FT (2, 0, 0, u) 5) = 20 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else FT (2, 0, 0, u) 6) = 29 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else FT (2, 0, 0, u) 7) = 32 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else FT (2, 0, 0, u) 8) = 34 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else FT (2, 0, 0, u) 9) = 37 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else FT (2, 0, 0, u) 10) = 40 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else q2 (2, 0, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else q1 (2, 0, 0, u)) = 6 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else q0 (2, 0, 0, u)) = 80 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else r1 (2, 0, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 0, u) then 0 else r0 (2, 0, 0, u)) = 60) :=
+def slice200 : PLift (
+    nB 2 0 0 = 0 ∧
+    nT 2 0 0 4 = 10 ∧
+    nT 2 0 0 5 = 20 ∧
+    nT 2 0 0 6 = 29 ∧
+    nT 2 0 0 7 = 32 ∧
+    nT 2 0 0 8 = 34 ∧
+    nT 2 0 0 9 = 37 ∧
+    nT 2 0 0 10 = 40 ∧
+    nQ2 2 0 0 = 0 ∧
+    nQ1 2 0 0 = 6 ∧
+    nQ0 2 0 0 = 80 ∧
+    nR1 2 0 0 = 0 ∧
+    nR0 2 0 0 = 60) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count200 : nsum''' (fun u => if BF (2, 0, 0, u) then 0 else 1) = 0 :=
-  slice200.down.1
+theorem bad_count200 : nB 2 0 0 = 0 :=
+  (sel1 slice200)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 0 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice201 : PLift (
-    nsum''' (fun u => if BF (2, 0, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else FT (2, 0, 1, u) 4) = 4 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else FT (2, 0, 1, u) 5) = 10 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else FT (2, 0, 1, u) 6) = 18 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else FT (2, 0, 1, u) 7) = 16 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else FT (2, 0, 1, u) 8) = 16 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else FT (2, 0, 1, u) 9) = 16 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else FT (2, 0, 1, u) 10) = 16 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else q2 (2, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else q1 (2, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else q0 (2, 0, 1, u)) = 32 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else r1 (2, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 1, u) then 0 else r0 (2, 0, 1, u)) = 0) :=
+def slice201 : PLift (
+    nB 2 0 1 = 0 ∧
+    nT 2 0 1 4 = 4 ∧
+    nT 2 0 1 5 = 10 ∧
+    nT 2 0 1 6 = 18 ∧
+    nT 2 0 1 7 = 16 ∧
+    nT 2 0 1 8 = 16 ∧
+    nT 2 0 1 9 = 16 ∧
+    nT 2 0 1 10 = 16 ∧
+    nQ2 2 0 1 = 0 ∧
+    nQ1 2 0 1 = 0 ∧
+    nQ0 2 0 1 = 32 ∧
+    nR1 2 0 1 = 0 ∧
+    nR0 2 0 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count201 : nsum''' (fun u => if BF (2, 0, 1, u) then 0 else 1) = 0 :=
-  slice201.down.1
+theorem bad_count201 : nB 2 0 1 = 0 :=
+  (sel1 slice201)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 0 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice202 : PLift (
-    nsum''' (fun u => if BF (2, 0, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else FT (2, 0, 2, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else FT (2, 0, 2, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else FT (2, 0, 2, u) 6) = 7 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else FT (2, 0, 2, u) 7) = 5 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else FT (2, 0, 2, u) 8) = 2 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else FT (2, 0, 2, u) 9) = 2 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else FT (2, 0, 2, u) 10) = 2 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else q2 (2, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else q1 (2, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else q0 (2, 0, 2, u)) = 4 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else r1 (2, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 2, u) then 0 else r0 (2, 0, 2, u)) = 0) :=
+def slice202 : PLift (
+    nB 2 0 2 = 0 ∧
+    nT 2 0 2 4 = 1 ∧
+    nT 2 0 2 5 = 4 ∧
+    nT 2 0 2 6 = 7 ∧
+    nT 2 0 2 7 = 5 ∧
+    nT 2 0 2 8 = 2 ∧
+    nT 2 0 2 9 = 2 ∧
+    nT 2 0 2 10 = 2 ∧
+    nQ2 2 0 2 = 0 ∧
+    nQ1 2 0 2 = 0 ∧
+    nQ0 2 0 2 = 4 ∧
+    nR1 2 0 2 = 0 ∧
+    nR0 2 0 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count202 : nsum''' (fun u => if BF (2, 0, 2, u) then 0 else 1) = 0 :=
-  slice202.down.1
+theorem bad_count202 : nB 2 0 2 = 0 :=
+  (sel1 slice202)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 0 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice203 : PLift (
-    nsum''' (fun u => if BF (2, 0, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else FT (2, 0, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else FT (2, 0, 3, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else FT (2, 0, 3, u) 6) = 4 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else FT (2, 0, 3, u) 7) = 6 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else FT (2, 0, 3, u) 8) = 3 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else FT (2, 0, 3, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else FT (2, 0, 3, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else q2 (2, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else q1 (2, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else q0 (2, 0, 3, u)) = 2 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else r1 (2, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 3, u) then 0 else r0 (2, 0, 3, u)) = 0) :=
+def slice203 : PLift (
+    nB 2 0 3 = 0 ∧
+    nT 2 0 3 4 = 0 ∧
+    nT 2 0 3 5 = 1 ∧
+    nT 2 0 3 6 = 4 ∧
+    nT 2 0 3 7 = 6 ∧
+    nT 2 0 3 8 = 3 ∧
+    nT 2 0 3 9 = 1 ∧
+    nT 2 0 3 10 = 1 ∧
+    nQ2 2 0 3 = 0 ∧
+    nQ1 2 0 3 = 0 ∧
+    nQ0 2 0 3 = 2 ∧
+    nR1 2 0 3 = 0 ∧
+    nR0 2 0 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count203 : nsum''' (fun u => if BF (2, 0, 3, u) then 0 else 1) = 0 :=
-  slice203.down.1
+theorem bad_count203 : nB 2 0 3 = 0 :=
+  (sel1 slice203)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 0 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice204 : PLift (
-    nsum''' (fun u => if BF (2, 0, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else FT (2, 0, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else FT (2, 0, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else FT (2, 0, 4, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else FT (2, 0, 4, u) 7) = 5 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else FT (2, 0, 4, u) 8) = 11 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else FT (2, 0, 4, u) 9) = 14 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else FT (2, 0, 4, u) 10) = 15 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else q2 (2, 0, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else q1 (2, 0, 4, u)) = 2 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else q0 (2, 0, 4, u)) = 30 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else r1 (2, 0, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 0, 4, u) then 0 else r0 (2, 0, 4, u)) = 20) :=
+def slice204 : PLift (
+    nB 2 0 4 = 0 ∧
+    nT 2 0 4 4 = 0 ∧
+    nT 2 0 4 5 = 0 ∧
+    nT 2 0 4 6 = 1 ∧
+    nT 2 0 4 7 = 5 ∧
+    nT 2 0 4 8 = 11 ∧
+    nT 2 0 4 9 = 14 ∧
+    nT 2 0 4 10 = 15 ∧
+    nQ2 2 0 4 = 0 ∧
+    nQ1 2 0 4 = 2 ∧
+    nQ0 2 0 4 = 30 ∧
+    nR1 2 0 4 = 0 ∧
+    nR0 2 0 4 = 20) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count204 : nsum''' (fun u => if BF (2, 0, 4, u) then 0 else 1) = 0 :=
-  slice204.down.1
+theorem bad_count204 : nB 2 0 4 = 0 :=
+  (sel1 slice204)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 1 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice210 : PLift (
-    nsum''' (fun u => if BF (2, 1, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else FT (2, 1, 0, u) 4) = 4 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else FT (2, 1, 0, u) 5) = 10 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else FT (2, 1, 0, u) 6) = 18 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else FT (2, 1, 0, u) 7) = 17 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else FT (2, 1, 0, u) 8) = 17 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else FT (2, 1, 0, u) 9) = 17 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else FT (2, 1, 0, u) 10) = 17 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else q2 (2, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else q1 (2, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else q0 (2, 1, 0, u)) = 34 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else r1 (2, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 0, u) then 0 else r0 (2, 1, 0, u)) = 0) :=
+def slice210 : PLift (
+    nB 2 1 0 = 0 ∧
+    nT 2 1 0 4 = 4 ∧
+    nT 2 1 0 5 = 10 ∧
+    nT 2 1 0 6 = 18 ∧
+    nT 2 1 0 7 = 17 ∧
+    nT 2 1 0 8 = 17 ∧
+    nT 2 1 0 9 = 17 ∧
+    nT 2 1 0 10 = 17 ∧
+    nQ2 2 1 0 = 0 ∧
+    nQ1 2 1 0 = 0 ∧
+    nQ0 2 1 0 = 34 ∧
+    nR1 2 1 0 = 0 ∧
+    nR0 2 1 0 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count210 : nsum''' (fun u => if BF (2, 1, 0, u) then 0 else 1) = 0 :=
-  slice210.down.1
+theorem bad_count210 : nB 2 1 0 = 0 :=
+  (sel1 slice210)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 1 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice211 : PLift (
-    nsum''' (fun u => if BF (2, 1, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else FT (2, 1, 1, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else FT (2, 1, 1, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else FT (2, 1, 1, u) 6) = 7 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else FT (2, 1, 1, u) 7) = 6 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else FT (2, 1, 1, u) 8) = 3 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else FT (2, 1, 1, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else FT (2, 1, 1, u) 10) = 3 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else q2 (2, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else q1 (2, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else q0 (2, 1, 1, u)) = 6 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else r1 (2, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 1, u) then 0 else r0 (2, 1, 1, u)) = 0) :=
+def slice211 : PLift (
+    nB 2 1 1 = 0 ∧
+    nT 2 1 1 4 = 1 ∧
+    nT 2 1 1 5 = 4 ∧
+    nT 2 1 1 6 = 7 ∧
+    nT 2 1 1 7 = 6 ∧
+    nT 2 1 1 8 = 3 ∧
+    nT 2 1 1 9 = 3 ∧
+    nT 2 1 1 10 = 3 ∧
+    nQ2 2 1 1 = 0 ∧
+    nQ1 2 1 1 = 0 ∧
+    nQ0 2 1 1 = 6 ∧
+    nR1 2 1 1 = 0 ∧
+    nR0 2 1 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count211 : nsum''' (fun u => if BF (2, 1, 1, u) then 0 else 1) = 0 :=
-  slice211.down.1
+theorem bad_count211 : nB 2 1 1 = 0 :=
+  (sel1 slice211)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 1 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice212 : PLift (
-    nsum''' (fun u => if BF (2, 1, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else FT (2, 1, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else FT (2, 1, 2, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else FT (2, 1, 2, u) 6) = 3 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else FT (2, 1, 2, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else FT (2, 1, 2, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else FT (2, 1, 2, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else FT (2, 1, 2, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else q2 (2, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else q1 (2, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else q0 (2, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else r1 (2, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 2, u) then 0 else r0 (2, 1, 2, u)) = 0) :=
+def slice212 : PLift (
+    nB 2 1 2 = 0 ∧
+    nT 2 1 2 4 = 0 ∧
+    nT 2 1 2 5 = 1 ∧
+    nT 2 1 2 6 = 3 ∧
+    nT 2 1 2 7 = 1 ∧
+    nT 2 1 2 8 = 0 ∧
+    nT 2 1 2 9 = 0 ∧
+    nT 2 1 2 10 = 0 ∧
+    nQ2 2 1 2 = 0 ∧
+    nQ1 2 1 2 = 0 ∧
+    nQ0 2 1 2 = 0 ∧
+    nR1 2 1 2 = 0 ∧
+    nR0 2 1 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count212 : nsum''' (fun u => if BF (2, 1, 2, u) then 0 else 1) = 0 :=
-  slice212.down.1
+theorem bad_count212 : nB 2 1 2 = 0 :=
+  (sel1 slice212)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 1 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice213 : PLift (
-    nsum''' (fun u => if BF (2, 1, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else FT (2, 1, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else FT (2, 1, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else FT (2, 1, 3, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else FT (2, 1, 3, u) 7) = 2 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else FT (2, 1, 3, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else FT (2, 1, 3, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else FT (2, 1, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else q2 (2, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else q1 (2, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else q0 (2, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else r1 (2, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 3, u) then 0 else r0 (2, 1, 3, u)) = 0) :=
+def slice213 : PLift (
+    nB 2 1 3 = 0 ∧
+    nT 2 1 3 4 = 0 ∧
+    nT 2 1 3 5 = 0 ∧
+    nT 2 1 3 6 = 1 ∧
+    nT 2 1 3 7 = 2 ∧
+    nT 2 1 3 8 = 1 ∧
+    nT 2 1 3 9 = 0 ∧
+    nT 2 1 3 10 = 0 ∧
+    nQ2 2 1 3 = 0 ∧
+    nQ1 2 1 3 = 0 ∧
+    nQ0 2 1 3 = 0 ∧
+    nR1 2 1 3 = 0 ∧
+    nR0 2 1 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count213 : nsum''' (fun u => if BF (2, 1, 3, u) then 0 else 1) = 0 :=
-  slice213.down.1
+theorem bad_count213 : nB 2 1 3 = 0 :=
+  (sel1 slice213)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 1 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice214 : PLift (
-    nsum''' (fun u => if BF (2, 1, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else FT (2, 1, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else FT (2, 1, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else FT (2, 1, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else FT (2, 1, 4, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else FT (2, 1, 4, u) 8) = 3 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else FT (2, 1, 4, u) 9) = 4 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else FT (2, 1, 4, u) 10) = 4 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else q2 (2, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else q1 (2, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else q0 (2, 1, 4, u)) = 8 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else r1 (2, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 1, 4, u) then 0 else r0 (2, 1, 4, u)) = 0) :=
+def slice214 : PLift (
+    nB 2 1 4 = 0 ∧
+    nT 2 1 4 4 = 0 ∧
+    nT 2 1 4 5 = 0 ∧
+    nT 2 1 4 6 = 0 ∧
+    nT 2 1 4 7 = 1 ∧
+    nT 2 1 4 8 = 3 ∧
+    nT 2 1 4 9 = 4 ∧
+    nT 2 1 4 10 = 4 ∧
+    nQ2 2 1 4 = 0 ∧
+    nQ1 2 1 4 = 0 ∧
+    nQ0 2 1 4 = 8 ∧
+    nR1 2 1 4 = 0 ∧
+    nR0 2 1 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count214 : nsum''' (fun u => if BF (2, 1, 4, u) then 0 else 1) = 0 :=
-  slice214.down.1
+theorem bad_count214 : nB 2 1 4 = 0 :=
+  (sel1 slice214)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 2 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice220 : PLift (
-    nsum''' (fun u => if BF (2, 2, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else FT (2, 2, 0, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else FT (2, 2, 0, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else FT (2, 2, 0, u) 6) = 7 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else FT (2, 2, 0, u) 7) = 5 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else FT (2, 2, 0, u) 8) = 3 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else FT (2, 2, 0, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else FT (2, 2, 0, u) 10) = 3 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else q2 (2, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else q1 (2, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else q0 (2, 2, 0, u)) = 6 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else r1 (2, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 0, u) then 0 else r0 (2, 2, 0, u)) = 0) :=
+def slice220 : PLift (
+    nB 2 2 0 = 0 ∧
+    nT 2 2 0 4 = 1 ∧
+    nT 2 2 0 5 = 4 ∧
+    nT 2 2 0 6 = 7 ∧
+    nT 2 2 0 7 = 5 ∧
+    nT 2 2 0 8 = 3 ∧
+    nT 2 2 0 9 = 3 ∧
+    nT 2 2 0 10 = 3 ∧
+    nQ2 2 2 0 = 0 ∧
+    nQ1 2 2 0 = 0 ∧
+    nQ0 2 2 0 = 6 ∧
+    nR1 2 2 0 = 0 ∧
+    nR0 2 2 0 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count220 : nsum''' (fun u => if BF (2, 2, 0, u) then 0 else 1) = 0 :=
-  slice220.down.1
+theorem bad_count220 : nB 2 2 0 = 0 :=
+  (sel1 slice220)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 2 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice221 : PLift (
-    nsum''' (fun u => if BF (2, 2, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else FT (2, 2, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else FT (2, 2, 1, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else FT (2, 2, 1, u) 6) = 3 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else FT (2, 2, 1, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else FT (2, 2, 1, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else FT (2, 2, 1, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else FT (2, 2, 1, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else q2 (2, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else q1 (2, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else q0 (2, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else r1 (2, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 1, u) then 0 else r0 (2, 2, 1, u)) = 0) :=
+def slice221 : PLift (
+    nB 2 2 1 = 0 ∧
+    nT 2 2 1 4 = 0 ∧
+    nT 2 2 1 5 = 1 ∧
+    nT 2 2 1 6 = 3 ∧
+    nT 2 2 1 7 = 1 ∧
+    nT 2 2 1 8 = 0 ∧
+    nT 2 2 1 9 = 0 ∧
+    nT 2 2 1 10 = 0 ∧
+    nQ2 2 2 1 = 0 ∧
+    nQ1 2 2 1 = 0 ∧
+    nQ0 2 2 1 = 0 ∧
+    nR1 2 2 1 = 0 ∧
+    nR0 2 2 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count221 : nsum''' (fun u => if BF (2, 2, 1, u) then 0 else 1) = 0 :=
-  slice221.down.1
+theorem bad_count221 : nB 2 2 1 = 0 :=
+  (sel1 slice221)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 2 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice222 : PLift (
-    nsum''' (fun u => if BF (2, 2, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else FT (2, 2, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else FT (2, 2, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else FT (2, 2, 2, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else FT (2, 2, 2, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else FT (2, 2, 2, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else FT (2, 2, 2, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else FT (2, 2, 2, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else q2 (2, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else q1 (2, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else q0 (2, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else r1 (2, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 2, u) then 0 else r0 (2, 2, 2, u)) = 0) :=
+def slice222 : PLift (
+    nB 2 2 2 = 0 ∧
+    nT 2 2 2 4 = 0 ∧
+    nT 2 2 2 5 = 0 ∧
+    nT 2 2 2 6 = 1 ∧
+    nT 2 2 2 7 = 1 ∧
+    nT 2 2 2 8 = 0 ∧
+    nT 2 2 2 9 = 0 ∧
+    nT 2 2 2 10 = 0 ∧
+    nQ2 2 2 2 = 0 ∧
+    nQ1 2 2 2 = 0 ∧
+    nQ0 2 2 2 = 0 ∧
+    nR1 2 2 2 = 0 ∧
+    nR0 2 2 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count222 : nsum''' (fun u => if BF (2, 2, 2, u) then 0 else 1) = 0 :=
-  slice222.down.1
+theorem bad_count222 : nB 2 2 2 = 0 :=
+  (sel1 slice222)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 2 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice223 : PLift (
-    nsum''' (fun u => if BF (2, 2, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else FT (2, 2, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else FT (2, 2, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else FT (2, 2, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else FT (2, 2, 3, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else FT (2, 2, 3, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else FT (2, 2, 3, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else FT (2, 2, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else q2 (2, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else q1 (2, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else q0 (2, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else r1 (2, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 3, u) then 0 else r0 (2, 2, 3, u)) = 0) :=
+def slice223 : PLift (
+    nB 2 2 3 = 0 ∧
+    nT 2 2 3 4 = 0 ∧
+    nT 2 2 3 5 = 0 ∧
+    nT 2 2 3 6 = 0 ∧
+    nT 2 2 3 7 = 1 ∧
+    nT 2 2 3 8 = 0 ∧
+    nT 2 2 3 9 = 0 ∧
+    nT 2 2 3 10 = 0 ∧
+    nQ2 2 2 3 = 0 ∧
+    nQ1 2 2 3 = 0 ∧
+    nQ0 2 2 3 = 0 ∧
+    nR1 2 2 3 = 0 ∧
+    nR0 2 2 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count223 : nsum''' (fun u => if BF (2, 2, 3, u) then 0 else 1) = 0 :=
-  slice223.down.1
+theorem bad_count223 : nB 2 2 3 = 0 :=
+  (sel1 slice223)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 2 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice224 : PLift (
-    nsum''' (fun u => if BF (2, 2, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else FT (2, 2, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else FT (2, 2, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else FT (2, 2, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else FT (2, 2, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else FT (2, 2, 4, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else FT (2, 2, 4, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else FT (2, 2, 4, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else q2 (2, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else q1 (2, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else q0 (2, 2, 4, u)) = 2 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else r1 (2, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 2, 4, u) then 0 else r0 (2, 2, 4, u)) = 0) :=
+def slice224 : PLift (
+    nB 2 2 4 = 0 ∧
+    nT 2 2 4 4 = 0 ∧
+    nT 2 2 4 5 = 0 ∧
+    nT 2 2 4 6 = 0 ∧
+    nT 2 2 4 7 = 0 ∧
+    nT 2 2 4 8 = 1 ∧
+    nT 2 2 4 9 = 1 ∧
+    nT 2 2 4 10 = 1 ∧
+    nQ2 2 2 4 = 0 ∧
+    nQ1 2 2 4 = 0 ∧
+    nQ0 2 2 4 = 2 ∧
+    nR1 2 2 4 = 0 ∧
+    nR0 2 2 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count224 : nsum''' (fun u => if BF (2, 2, 4, u) then 0 else 1) = 0 :=
-  slice224.down.1
+theorem bad_count224 : nB 2 2 4 = 0 :=
+  (sel1 slice224)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 3 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice230 : PLift (
-    nsum''' (fun u => if BF (2, 3, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else FT (2, 3, 0, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else FT (2, 3, 0, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else FT (2, 3, 0, u) 6) = 4 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else FT (2, 3, 0, u) 7) = 5 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else FT (2, 3, 0, u) 8) = 2 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else FT (2, 3, 0, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else FT (2, 3, 0, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else q2 (2, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else q1 (2, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else q0 (2, 3, 0, u)) = 2 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else r1 (2, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 0, u) then 0 else r0 (2, 3, 0, u)) = 0) :=
+def slice230 : PLift (
+    nB 2 3 0 = 0 ∧
+    nT 2 3 0 4 = 0 ∧
+    nT 2 3 0 5 = 1 ∧
+    nT 2 3 0 6 = 4 ∧
+    nT 2 3 0 7 = 5 ∧
+    nT 2 3 0 8 = 2 ∧
+    nT 2 3 0 9 = 1 ∧
+    nT 2 3 0 10 = 1 ∧
+    nQ2 2 3 0 = 0 ∧
+    nQ1 2 3 0 = 0 ∧
+    nQ0 2 3 0 = 2 ∧
+    nR1 2 3 0 = 0 ∧
+    nR0 2 3 0 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count230 : nsum''' (fun u => if BF (2, 3, 0, u) then 0 else 1) = 0 :=
-  slice230.down.1
+theorem bad_count230 : nB 2 3 0 = 0 :=
+  (sel1 slice230)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 3 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice231 : PLift (
-    nsum''' (fun u => if BF (2, 3, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else FT (2, 3, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else FT (2, 3, 1, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else FT (2, 3, 1, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else FT (2, 3, 1, u) 7) = 3 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else FT (2, 3, 1, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else FT (2, 3, 1, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else FT (2, 3, 1, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else q2 (2, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else q1 (2, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else q0 (2, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else r1 (2, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 1, u) then 0 else r0 (2, 3, 1, u)) = 0) :=
+def slice231 : PLift (
+    nB 2 3 1 = 0 ∧
+    nT 2 3 1 4 = 0 ∧
+    nT 2 3 1 5 = 0 ∧
+    nT 2 3 1 6 = 1 ∧
+    nT 2 3 1 7 = 3 ∧
+    nT 2 3 1 8 = 1 ∧
+    nT 2 3 1 9 = 0 ∧
+    nT 2 3 1 10 = 0 ∧
+    nQ2 2 3 1 = 0 ∧
+    nQ1 2 3 1 = 0 ∧
+    nQ0 2 3 1 = 0 ∧
+    nR1 2 3 1 = 0 ∧
+    nR0 2 3 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count231 : nsum''' (fun u => if BF (2, 3, 1, u) then 0 else 1) = 0 :=
-  slice231.down.1
+theorem bad_count231 : nB 2 3 1 = 0 :=
+  (sel1 slice231)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 3 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice232 : PLift (
-    nsum''' (fun u => if BF (2, 3, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else FT (2, 3, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else FT (2, 3, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else FT (2, 3, 2, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else FT (2, 3, 2, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else FT (2, 3, 2, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else FT (2, 3, 2, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else FT (2, 3, 2, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else q2 (2, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else q1 (2, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else q0 (2, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else r1 (2, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 2, u) then 0 else r0 (2, 3, 2, u)) = 0) :=
+def slice232 : PLift (
+    nB 2 3 2 = 0 ∧
+    nT 2 3 2 4 = 0 ∧
+    nT 2 3 2 5 = 0 ∧
+    nT 2 3 2 6 = 0 ∧
+    nT 2 3 2 7 = 1 ∧
+    nT 2 3 2 8 = 1 ∧
+    nT 2 3 2 9 = 0 ∧
+    nT 2 3 2 10 = 0 ∧
+    nQ2 2 3 2 = 0 ∧
+    nQ1 2 3 2 = 0 ∧
+    nQ0 2 3 2 = 0 ∧
+    nR1 2 3 2 = 0 ∧
+    nR0 2 3 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count232 : nsum''' (fun u => if BF (2, 3, 2, u) then 0 else 1) = 0 :=
-  slice232.down.1
+theorem bad_count232 : nB 2 3 2 = 0 :=
+  (sel1 slice232)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 3 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice233 : PLift (
-    nsum''' (fun u => if BF (2, 3, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else FT (2, 3, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else FT (2, 3, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else FT (2, 3, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else FT (2, 3, 3, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else FT (2, 3, 3, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else FT (2, 3, 3, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else FT (2, 3, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else q2 (2, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else q1 (2, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else q0 (2, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else r1 (2, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 3, u) then 0 else r0 (2, 3, 3, u)) = 0) :=
+def slice233 : PLift (
+    nB 2 3 3 = 0 ∧
+    nT 2 3 3 4 = 0 ∧
+    nT 2 3 3 5 = 0 ∧
+    nT 2 3 3 6 = 0 ∧
+    nT 2 3 3 7 = 0 ∧
+    nT 2 3 3 8 = 1 ∧
+    nT 2 3 3 9 = 0 ∧
+    nT 2 3 3 10 = 0 ∧
+    nQ2 2 3 3 = 0 ∧
+    nQ1 2 3 3 = 0 ∧
+    nQ0 2 3 3 = 0 ∧
+    nR1 2 3 3 = 0 ∧
+    nR0 2 3 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count233 : nsum''' (fun u => if BF (2, 3, 3, u) then 0 else 1) = 0 :=
-  slice233.down.1
+theorem bad_count233 : nB 2 3 3 = 0 :=
+  (sel1 slice233)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 3 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice234 : PLift (
-    nsum''' (fun u => if BF (2, 3, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else FT (2, 3, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else FT (2, 3, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else FT (2, 3, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else FT (2, 3, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else FT (2, 3, 4, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else FT (2, 3, 4, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else FT (2, 3, 4, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else q2 (2, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else q1 (2, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else q0 (2, 3, 4, u)) = 2 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else r1 (2, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 3, 4, u) then 0 else r0 (2, 3, 4, u)) = 0) :=
+def slice234 : PLift (
+    nB 2 3 4 = 0 ∧
+    nT 2 3 4 4 = 0 ∧
+    nT 2 3 4 5 = 0 ∧
+    nT 2 3 4 6 = 0 ∧
+    nT 2 3 4 7 = 0 ∧
+    nT 2 3 4 8 = 0 ∧
+    nT 2 3 4 9 = 1 ∧
+    nT 2 3 4 10 = 1 ∧
+    nQ2 2 3 4 = 0 ∧
+    nQ1 2 3 4 = 0 ∧
+    nQ0 2 3 4 = 2 ∧
+    nR1 2 3 4 = 0 ∧
+    nR0 2 3 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count234 : nsum''' (fun u => if BF (2, 3, 4, u) then 0 else 1) = 0 :=
-  slice234.down.1
+theorem bad_count234 : nB 2 3 4 = 0 :=
+  (sel1 slice234)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 4 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice240 : PLift (
-    nsum''' (fun u => if BF (2, 4, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else FT (2, 4, 0, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else FT (2, 4, 0, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else FT (2, 4, 0, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else FT (2, 4, 0, u) 7) = 5 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else FT (2, 4, 0, u) 8) = 10 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else FT (2, 4, 0, u) 9) = 12 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else FT (2, 4, 0, u) 10) = 13 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else q2 (2, 4, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else q1 (2, 4, 0, u)) = 2 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else q0 (2, 4, 0, u)) = 26 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else r1 (2, 4, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 0, u) then 0 else r0 (2, 4, 0, u)) = 20) :=
+def slice240 : PLift (
+    nB 2 4 0 = 0 ∧
+    nT 2 4 0 4 = 0 ∧
+    nT 2 4 0 5 = 0 ∧
+    nT 2 4 0 6 = 1 ∧
+    nT 2 4 0 7 = 5 ∧
+    nT 2 4 0 8 = 10 ∧
+    nT 2 4 0 9 = 12 ∧
+    nT 2 4 0 10 = 13 ∧
+    nQ2 2 4 0 = 0 ∧
+    nQ1 2 4 0 = 2 ∧
+    nQ0 2 4 0 = 26 ∧
+    nR1 2 4 0 = 0 ∧
+    nR0 2 4 0 = 20) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count240 : nsum''' (fun u => if BF (2, 4, 0, u) then 0 else 1) = 0 :=
-  slice240.down.1
+theorem bad_count240 : nB 2 4 0 = 0 :=
+  (sel1 slice240)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 4 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice241 : PLift (
-    nsum''' (fun u => if BF (2, 4, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else FT (2, 4, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else FT (2, 4, 1, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else FT (2, 4, 1, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else FT (2, 4, 1, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else FT (2, 4, 1, u) 8) = 4 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else FT (2, 4, 1, u) 9) = 5 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else FT (2, 4, 1, u) 10) = 5 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else q2 (2, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else q1 (2, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else q0 (2, 4, 1, u)) = 10 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else r1 (2, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 1, u) then 0 else r0 (2, 4, 1, u)) = 0) :=
+def slice241 : PLift (
+    nB 2 4 1 = 0 ∧
+    nT 2 4 1 4 = 0 ∧
+    nT 2 4 1 5 = 0 ∧
+    nT 2 4 1 6 = 0 ∧
+    nT 2 4 1 7 = 1 ∧
+    nT 2 4 1 8 = 4 ∧
+    nT 2 4 1 9 = 5 ∧
+    nT 2 4 1 10 = 5 ∧
+    nQ2 2 4 1 = 0 ∧
+    nQ1 2 4 1 = 0 ∧
+    nQ0 2 4 1 = 10 ∧
+    nR1 2 4 1 = 0 ∧
+    nR0 2 4 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count241 : nsum''' (fun u => if BF (2, 4, 1, u) then 0 else 1) = 0 :=
-  slice241.down.1
+theorem bad_count241 : nB 2 4 1 = 0 :=
+  (sel1 slice241)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 4 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice242 : PLift (
-    nsum''' (fun u => if BF (2, 4, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else FT (2, 4, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else FT (2, 4, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else FT (2, 4, 2, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else FT (2, 4, 2, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else FT (2, 4, 2, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else FT (2, 4, 2, u) 9) = 2 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else FT (2, 4, 2, u) 10) = 2 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else q2 (2, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else q1 (2, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else q0 (2, 4, 2, u)) = 4 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else r1 (2, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 2, u) then 0 else r0 (2, 4, 2, u)) = 0) :=
+def slice242 : PLift (
+    nB 2 4 2 = 0 ∧
+    nT 2 4 2 4 = 0 ∧
+    nT 2 4 2 5 = 0 ∧
+    nT 2 4 2 6 = 0 ∧
+    nT 2 4 2 7 = 0 ∧
+    nT 2 4 2 8 = 1 ∧
+    nT 2 4 2 9 = 2 ∧
+    nT 2 4 2 10 = 2 ∧
+    nQ2 2 4 2 = 0 ∧
+    nQ1 2 4 2 = 0 ∧
+    nQ0 2 4 2 = 4 ∧
+    nR1 2 4 2 = 0 ∧
+    nR0 2 4 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count242 : nsum''' (fun u => if BF (2, 4, 2, u) then 0 else 1) = 0 :=
-  slice242.down.1
+theorem bad_count242 : nB 2 4 2 = 0 :=
+  (sel1 slice242)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 4 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice243 : PLift (
-    nsum''' (fun u => if BF (2, 4, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else FT (2, 4, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else FT (2, 4, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else FT (2, 4, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else FT (2, 4, 3, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else FT (2, 4, 3, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else FT (2, 4, 3, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else FT (2, 4, 3, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else q2 (2, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else q1 (2, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else q0 (2, 4, 3, u)) = 2 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else r1 (2, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 3, u) then 0 else r0 (2, 4, 3, u)) = 0) :=
+def slice243 : PLift (
+    nB 2 4 3 = 0 ∧
+    nT 2 4 3 4 = 0 ∧
+    nT 2 4 3 5 = 0 ∧
+    nT 2 4 3 6 = 0 ∧
+    nT 2 4 3 7 = 0 ∧
+    nT 2 4 3 8 = 0 ∧
+    nT 2 4 3 9 = 1 ∧
+    nT 2 4 3 10 = 1 ∧
+    nQ2 2 4 3 = 0 ∧
+    nQ1 2 4 3 = 0 ∧
+    nQ0 2 4 3 = 2 ∧
+    nR1 2 4 3 = 0 ∧
+    nR0 2 4 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count243 : nsum''' (fun u => if BF (2, 4, 3, u) then 0 else 1) = 0 :=
-  slice243.down.1
+theorem bad_count243 : nB 2 4 3 = 0 :=
+  (sel1 slice243)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 4 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice244 : PLift (
-    nsum''' (fun u => if BF (2, 4, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else FT (2, 4, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else FT (2, 4, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else FT (2, 4, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else FT (2, 4, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else FT (2, 4, 4, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else FT (2, 4, 4, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else FT (2, 4, 4, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else q2 (2, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else q1 (2, 4, 4, u)) = 2 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else q0 (2, 4, 4, u)) = 2 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else r1 (2, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (2, 4, 4, u) then 0 else r0 (2, 4, 4, u)) = 20) :=
+def slice244 : PLift (
+    nB 2 4 4 = 0 ∧
+    nT 2 4 4 4 = 0 ∧
+    nT 2 4 4 5 = 0 ∧
+    nT 2 4 4 6 = 0 ∧
+    nT 2 4 4 7 = 0 ∧
+    nT 2 4 4 8 = 0 ∧
+    nT 2 4 4 9 = 0 ∧
+    nT 2 4 4 10 = 1 ∧
+    nQ2 2 4 4 = 0 ∧
+    nQ1 2 4 4 = 2 ∧
+    nQ0 2 4 4 = 2 ∧
+    nR1 2 4 4 = 0 ∧
+    nR0 2 4 4 = 20) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count244 : nsum''' (fun u => if BF (2, 4, 4, u) then 0 else 1) = 0 :=
-  slice244.down.1
+theorem bad_count244 : nB 2 4 4 = 0 :=
+  (sel1 slice244)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 0 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice300 : PLift (
-    nsum''' (fun u => if BF (3, 0, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else FT (3, 0, 0, u) 4) = 4 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else FT (3, 0, 0, u) 5) = 10 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else FT (3, 0, 0, u) 6) = 20 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else FT (3, 0, 0, u) 7) = 29 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else FT (3, 0, 0, u) 8) = 32 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else FT (3, 0, 0, u) 9) = 34 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else FT (3, 0, 0, u) 10) = 37 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else q2 (3, 0, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else q1 (3, 0, 0, u)) = 6 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else q0 (3, 0, 0, u)) = 80 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else r1 (3, 0, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 0, u) then 0 else r0 (3, 0, 0, u)) = 66) :=
+def slice300 : PLift (
+    nB 3 0 0 = 0 ∧
+    nT 3 0 0 4 = 4 ∧
+    nT 3 0 0 5 = 10 ∧
+    nT 3 0 0 6 = 20 ∧
+    nT 3 0 0 7 = 29 ∧
+    nT 3 0 0 8 = 32 ∧
+    nT 3 0 0 9 = 34 ∧
+    nT 3 0 0 10 = 37 ∧
+    nQ2 3 0 0 = 0 ∧
+    nQ1 3 0 0 = 6 ∧
+    nQ0 3 0 0 = 80 ∧
+    nR1 3 0 0 = 0 ∧
+    nR0 3 0 0 = 66) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count300 : nsum''' (fun u => if BF (3, 0, 0, u) then 0 else 1) = 0 :=
-  slice300.down.1
+theorem bad_count300 : nB 3 0 0 = 0 :=
+  (sel1 slice300)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 0 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice301 : PLift (
-    nsum''' (fun u => if BF (3, 0, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else FT (3, 0, 1, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else FT (3, 0, 1, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else FT (3, 0, 1, u) 6) = 10 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else FT (3, 0, 1, u) 7) = 18 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else FT (3, 0, 1, u) 8) = 16 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else FT (3, 0, 1, u) 9) = 16 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else FT (3, 0, 1, u) 10) = 16 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else q2 (3, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else q1 (3, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else q0 (3, 0, 1, u)) = 32 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else r1 (3, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 1, u) then 0 else r0 (3, 0, 1, u)) = 0) :=
+def slice301 : PLift (
+    nB 3 0 1 = 0 ∧
+    nT 3 0 1 4 = 1 ∧
+    nT 3 0 1 5 = 4 ∧
+    nT 3 0 1 6 = 10 ∧
+    nT 3 0 1 7 = 18 ∧
+    nT 3 0 1 8 = 16 ∧
+    nT 3 0 1 9 = 16 ∧
+    nT 3 0 1 10 = 16 ∧
+    nQ2 3 0 1 = 0 ∧
+    nQ1 3 0 1 = 0 ∧
+    nQ0 3 0 1 = 32 ∧
+    nR1 3 0 1 = 0 ∧
+    nR0 3 0 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count301 : nsum''' (fun u => if BF (3, 0, 1, u) then 0 else 1) = 0 :=
-  slice301.down.1
+theorem bad_count301 : nB 3 0 1 = 0 :=
+  (sel1 slice301)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 0 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice302 : PLift (
-    nsum''' (fun u => if BF (3, 0, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else FT (3, 0, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else FT (3, 0, 2, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else FT (3, 0, 2, u) 6) = 4 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else FT (3, 0, 2, u) 7) = 7 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else FT (3, 0, 2, u) 8) = 5 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else FT (3, 0, 2, u) 9) = 2 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else FT (3, 0, 2, u) 10) = 2 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else q2 (3, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else q1 (3, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else q0 (3, 0, 2, u)) = 4 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else r1 (3, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 2, u) then 0 else r0 (3, 0, 2, u)) = 0) :=
+def slice302 : PLift (
+    nB 3 0 2 = 0 ∧
+    nT 3 0 2 4 = 0 ∧
+    nT 3 0 2 5 = 1 ∧
+    nT 3 0 2 6 = 4 ∧
+    nT 3 0 2 7 = 7 ∧
+    nT 3 0 2 8 = 5 ∧
+    nT 3 0 2 9 = 2 ∧
+    nT 3 0 2 10 = 2 ∧
+    nQ2 3 0 2 = 0 ∧
+    nQ1 3 0 2 = 0 ∧
+    nQ0 3 0 2 = 4 ∧
+    nR1 3 0 2 = 0 ∧
+    nR0 3 0 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count302 : nsum''' (fun u => if BF (3, 0, 2, u) then 0 else 1) = 0 :=
-  slice302.down.1
+theorem bad_count302 : nB 3 0 2 = 0 :=
+  (sel1 slice302)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 0 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice303 : PLift (
-    nsum''' (fun u => if BF (3, 0, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else FT (3, 0, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else FT (3, 0, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else FT (3, 0, 3, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else FT (3, 0, 3, u) 7) = 4 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else FT (3, 0, 3, u) 8) = 6 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else FT (3, 0, 3, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else FT (3, 0, 3, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else q2 (3, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else q1 (3, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else q0 (3, 0, 3, u)) = 2 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else r1 (3, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 3, u) then 0 else r0 (3, 0, 3, u)) = 0) :=
+def slice303 : PLift (
+    nB 3 0 3 = 0 ∧
+    nT 3 0 3 4 = 0 ∧
+    nT 3 0 3 5 = 0 ∧
+    nT 3 0 3 6 = 1 ∧
+    nT 3 0 3 7 = 4 ∧
+    nT 3 0 3 8 = 6 ∧
+    nT 3 0 3 9 = 3 ∧
+    nT 3 0 3 10 = 1 ∧
+    nQ2 3 0 3 = 0 ∧
+    nQ1 3 0 3 = 0 ∧
+    nQ0 3 0 3 = 2 ∧
+    nR1 3 0 3 = 0 ∧
+    nR0 3 0 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count303 : nsum''' (fun u => if BF (3, 0, 3, u) then 0 else 1) = 0 :=
-  slice303.down.1
+theorem bad_count303 : nB 3 0 3 = 0 :=
+  (sel1 slice303)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 0 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice304 : PLift (
-    nsum''' (fun u => if BF (3, 0, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else FT (3, 0, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else FT (3, 0, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else FT (3, 0, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else FT (3, 0, 4, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else FT (3, 0, 4, u) 8) = 5 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else FT (3, 0, 4, u) 9) = 11 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else FT (3, 0, 4, u) 10) = 14 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else q2 (3, 0, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else q1 (3, 0, 4, u)) = 2 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else q0 (3, 0, 4, u)) = 30 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else r1 (3, 0, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 0, 4, u) then 0 else r0 (3, 0, 4, u)) = 22) :=
+def slice304 : PLift (
+    nB 3 0 4 = 0 ∧
+    nT 3 0 4 4 = 0 ∧
+    nT 3 0 4 5 = 0 ∧
+    nT 3 0 4 6 = 0 ∧
+    nT 3 0 4 7 = 1 ∧
+    nT 3 0 4 8 = 5 ∧
+    nT 3 0 4 9 = 11 ∧
+    nT 3 0 4 10 = 14 ∧
+    nQ2 3 0 4 = 0 ∧
+    nQ1 3 0 4 = 2 ∧
+    nQ0 3 0 4 = 30 ∧
+    nR1 3 0 4 = 0 ∧
+    nR0 3 0 4 = 22) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count304 : nsum''' (fun u => if BF (3, 0, 4, u) then 0 else 1) = 0 :=
-  slice304.down.1
+theorem bad_count304 : nB 3 0 4 = 0 :=
+  (sel1 slice304)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 1 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice310 : PLift (
-    nsum''' (fun u => if BF (3, 1, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else FT (3, 1, 0, u) 4) = 1 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else FT (3, 1, 0, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else FT (3, 1, 0, u) 6) = 10 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else FT (3, 1, 0, u) 7) = 18 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else FT (3, 1, 0, u) 8) = 17 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else FT (3, 1, 0, u) 9) = 17 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else FT (3, 1, 0, u) 10) = 17 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else q2 (3, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else q1 (3, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else q0 (3, 1, 0, u)) = 34 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else r1 (3, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 0, u) then 0 else r0 (3, 1, 0, u)) = 0) :=
+def slice310 : PLift (
+    nB 3 1 0 = 0 ∧
+    nT 3 1 0 4 = 1 ∧
+    nT 3 1 0 5 = 4 ∧
+    nT 3 1 0 6 = 10 ∧
+    nT 3 1 0 7 = 18 ∧
+    nT 3 1 0 8 = 17 ∧
+    nT 3 1 0 9 = 17 ∧
+    nT 3 1 0 10 = 17 ∧
+    nQ2 3 1 0 = 0 ∧
+    nQ1 3 1 0 = 0 ∧
+    nQ0 3 1 0 = 34 ∧
+    nR1 3 1 0 = 0 ∧
+    nR0 3 1 0 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count310 : nsum''' (fun u => if BF (3, 1, 0, u) then 0 else 1) = 0 :=
-  slice310.down.1
+theorem bad_count310 : nB 3 1 0 = 0 :=
+  (sel1 slice310)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 1 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice311 : PLift (
-    nsum''' (fun u => if BF (3, 1, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else FT (3, 1, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else FT (3, 1, 1, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else FT (3, 1, 1, u) 6) = 4 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else FT (3, 1, 1, u) 7) = 7 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else FT (3, 1, 1, u) 8) = 6 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else FT (3, 1, 1, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else FT (3, 1, 1, u) 10) = 3 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else q2 (3, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else q1 (3, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else q0 (3, 1, 1, u)) = 6 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else r1 (3, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 1, u) then 0 else r0 (3, 1, 1, u)) = 0) :=
+def slice311 : PLift (
+    nB 3 1 1 = 0 ∧
+    nT 3 1 1 4 = 0 ∧
+    nT 3 1 1 5 = 1 ∧
+    nT 3 1 1 6 = 4 ∧
+    nT 3 1 1 7 = 7 ∧
+    nT 3 1 1 8 = 6 ∧
+    nT 3 1 1 9 = 3 ∧
+    nT 3 1 1 10 = 3 ∧
+    nQ2 3 1 1 = 0 ∧
+    nQ1 3 1 1 = 0 ∧
+    nQ0 3 1 1 = 6 ∧
+    nR1 3 1 1 = 0 ∧
+    nR0 3 1 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count311 : nsum''' (fun u => if BF (3, 1, 1, u) then 0 else 1) = 0 :=
-  slice311.down.1
+theorem bad_count311 : nB 3 1 1 = 0 :=
+  (sel1 slice311)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 1 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice312 : PLift (
-    nsum''' (fun u => if BF (3, 1, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else FT (3, 1, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else FT (3, 1, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else FT (3, 1, 2, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else FT (3, 1, 2, u) 7) = 3 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else FT (3, 1, 2, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else FT (3, 1, 2, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else FT (3, 1, 2, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else q2 (3, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else q1 (3, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else q0 (3, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else r1 (3, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 2, u) then 0 else r0 (3, 1, 2, u)) = 0) :=
+def slice312 : PLift (
+    nB 3 1 2 = 0 ∧
+    nT 3 1 2 4 = 0 ∧
+    nT 3 1 2 5 = 0 ∧
+    nT 3 1 2 6 = 1 ∧
+    nT 3 1 2 7 = 3 ∧
+    nT 3 1 2 8 = 1 ∧
+    nT 3 1 2 9 = 0 ∧
+    nT 3 1 2 10 = 0 ∧
+    nQ2 3 1 2 = 0 ∧
+    nQ1 3 1 2 = 0 ∧
+    nQ0 3 1 2 = 0 ∧
+    nR1 3 1 2 = 0 ∧
+    nR0 3 1 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count312 : nsum''' (fun u => if BF (3, 1, 2, u) then 0 else 1) = 0 :=
-  slice312.down.1
+theorem bad_count312 : nB 3 1 2 = 0 :=
+  (sel1 slice312)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 1 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice313 : PLift (
-    nsum''' (fun u => if BF (3, 1, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else FT (3, 1, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else FT (3, 1, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else FT (3, 1, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else FT (3, 1, 3, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else FT (3, 1, 3, u) 8) = 2 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else FT (3, 1, 3, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else FT (3, 1, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else q2 (3, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else q1 (3, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else q0 (3, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else r1 (3, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 3, u) then 0 else r0 (3, 1, 3, u)) = 0) :=
+def slice313 : PLift (
+    nB 3 1 3 = 0 ∧
+    nT 3 1 3 4 = 0 ∧
+    nT 3 1 3 5 = 0 ∧
+    nT 3 1 3 6 = 0 ∧
+    nT 3 1 3 7 = 1 ∧
+    nT 3 1 3 8 = 2 ∧
+    nT 3 1 3 9 = 1 ∧
+    nT 3 1 3 10 = 0 ∧
+    nQ2 3 1 3 = 0 ∧
+    nQ1 3 1 3 = 0 ∧
+    nQ0 3 1 3 = 0 ∧
+    nR1 3 1 3 = 0 ∧
+    nR0 3 1 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count313 : nsum''' (fun u => if BF (3, 1, 3, u) then 0 else 1) = 0 :=
-  slice313.down.1
+theorem bad_count313 : nB 3 1 3 = 0 :=
+  (sel1 slice313)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 1 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice314 : PLift (
-    nsum''' (fun u => if BF (3, 1, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else FT (3, 1, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else FT (3, 1, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else FT (3, 1, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else FT (3, 1, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else FT (3, 1, 4, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else FT (3, 1, 4, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else FT (3, 1, 4, u) 10) = 4 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else q2 (3, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else q1 (3, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else q0 (3, 1, 4, u)) = 8 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else r1 (3, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 1, 4, u) then 0 else r0 (3, 1, 4, u)) = 0) :=
+def slice314 : PLift (
+    nB 3 1 4 = 0 ∧
+    nT 3 1 4 4 = 0 ∧
+    nT 3 1 4 5 = 0 ∧
+    nT 3 1 4 6 = 0 ∧
+    nT 3 1 4 7 = 0 ∧
+    nT 3 1 4 8 = 1 ∧
+    nT 3 1 4 9 = 3 ∧
+    nT 3 1 4 10 = 4 ∧
+    nQ2 3 1 4 = 0 ∧
+    nQ1 3 1 4 = 0 ∧
+    nQ0 3 1 4 = 8 ∧
+    nR1 3 1 4 = 0 ∧
+    nR0 3 1 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count314 : nsum''' (fun u => if BF (3, 1, 4, u) then 0 else 1) = 0 :=
-  slice314.down.1
+theorem bad_count314 : nB 3 1 4 = 0 :=
+  (sel1 slice314)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 2 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice320 : PLift (
-    nsum''' (fun u => if BF (3, 2, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else FT (3, 2, 0, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else FT (3, 2, 0, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else FT (3, 2, 0, u) 6) = 4 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else FT (3, 2, 0, u) 7) = 7 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else FT (3, 2, 0, u) 8) = 5 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else FT (3, 2, 0, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else FT (3, 2, 0, u) 10) = 3 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else q2 (3, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else q1 (3, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else q0 (3, 2, 0, u)) = 6 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else r1 (3, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 0, u) then 0 else r0 (3, 2, 0, u)) = 0) :=
+def slice320 : PLift (
+    nB 3 2 0 = 0 ∧
+    nT 3 2 0 4 = 0 ∧
+    nT 3 2 0 5 = 1 ∧
+    nT 3 2 0 6 = 4 ∧
+    nT 3 2 0 7 = 7 ∧
+    nT 3 2 0 8 = 5 ∧
+    nT 3 2 0 9 = 3 ∧
+    nT 3 2 0 10 = 3 ∧
+    nQ2 3 2 0 = 0 ∧
+    nQ1 3 2 0 = 0 ∧
+    nQ0 3 2 0 = 6 ∧
+    nR1 3 2 0 = 0 ∧
+    nR0 3 2 0 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count320 : nsum''' (fun u => if BF (3, 2, 0, u) then 0 else 1) = 0 :=
-  slice320.down.1
+theorem bad_count320 : nB 3 2 0 = 0 :=
+  (sel1 slice320)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 2 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice321 : PLift (
-    nsum''' (fun u => if BF (3, 2, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else FT (3, 2, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else FT (3, 2, 1, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else FT (3, 2, 1, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else FT (3, 2, 1, u) 7) = 3 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else FT (3, 2, 1, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else FT (3, 2, 1, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else FT (3, 2, 1, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else q2 (3, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else q1 (3, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else q0 (3, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else r1 (3, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 1, u) then 0 else r0 (3, 2, 1, u)) = 0) :=
+def slice321 : PLift (
+    nB 3 2 1 = 0 ∧
+    nT 3 2 1 4 = 0 ∧
+    nT 3 2 1 5 = 0 ∧
+    nT 3 2 1 6 = 1 ∧
+    nT 3 2 1 7 = 3 ∧
+    nT 3 2 1 8 = 1 ∧
+    nT 3 2 1 9 = 0 ∧
+    nT 3 2 1 10 = 0 ∧
+    nQ2 3 2 1 = 0 ∧
+    nQ1 3 2 1 = 0 ∧
+    nQ0 3 2 1 = 0 ∧
+    nR1 3 2 1 = 0 ∧
+    nR0 3 2 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count321 : nsum''' (fun u => if BF (3, 2, 1, u) then 0 else 1) = 0 :=
-  slice321.down.1
+theorem bad_count321 : nB 3 2 1 = 0 :=
+  (sel1 slice321)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 2 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice322 : PLift (
-    nsum''' (fun u => if BF (3, 2, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else FT (3, 2, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else FT (3, 2, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else FT (3, 2, 2, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else FT (3, 2, 2, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else FT (3, 2, 2, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else FT (3, 2, 2, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else FT (3, 2, 2, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else q2 (3, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else q1 (3, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else q0 (3, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else r1 (3, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 2, u) then 0 else r0 (3, 2, 2, u)) = 0) :=
+def slice322 : PLift (
+    nB 3 2 2 = 0 ∧
+    nT 3 2 2 4 = 0 ∧
+    nT 3 2 2 5 = 0 ∧
+    nT 3 2 2 6 = 0 ∧
+    nT 3 2 2 7 = 1 ∧
+    nT 3 2 2 8 = 1 ∧
+    nT 3 2 2 9 = 0 ∧
+    nT 3 2 2 10 = 0 ∧
+    nQ2 3 2 2 = 0 ∧
+    nQ1 3 2 2 = 0 ∧
+    nQ0 3 2 2 = 0 ∧
+    nR1 3 2 2 = 0 ∧
+    nR0 3 2 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count322 : nsum''' (fun u => if BF (3, 2, 2, u) then 0 else 1) = 0 :=
-  slice322.down.1
+theorem bad_count322 : nB 3 2 2 = 0 :=
+  (sel1 slice322)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 2 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice323 : PLift (
-    nsum''' (fun u => if BF (3, 2, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else FT (3, 2, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else FT (3, 2, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else FT (3, 2, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else FT (3, 2, 3, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else FT (3, 2, 3, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else FT (3, 2, 3, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else FT (3, 2, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else q2 (3, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else q1 (3, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else q0 (3, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else r1 (3, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 3, u) then 0 else r0 (3, 2, 3, u)) = 0) :=
+def slice323 : PLift (
+    nB 3 2 3 = 0 ∧
+    nT 3 2 3 4 = 0 ∧
+    nT 3 2 3 5 = 0 ∧
+    nT 3 2 3 6 = 0 ∧
+    nT 3 2 3 7 = 0 ∧
+    nT 3 2 3 8 = 1 ∧
+    nT 3 2 3 9 = 0 ∧
+    nT 3 2 3 10 = 0 ∧
+    nQ2 3 2 3 = 0 ∧
+    nQ1 3 2 3 = 0 ∧
+    nQ0 3 2 3 = 0 ∧
+    nR1 3 2 3 = 0 ∧
+    nR0 3 2 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count323 : nsum''' (fun u => if BF (3, 2, 3, u) then 0 else 1) = 0 :=
-  slice323.down.1
+theorem bad_count323 : nB 3 2 3 = 0 :=
+  (sel1 slice323)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 2 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice324 : PLift (
-    nsum''' (fun u => if BF (3, 2, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else FT (3, 2, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else FT (3, 2, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else FT (3, 2, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else FT (3, 2, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else FT (3, 2, 4, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else FT (3, 2, 4, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else FT (3, 2, 4, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else q2 (3, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else q1 (3, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else q0 (3, 2, 4, u)) = 2 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else r1 (3, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 2, 4, u) then 0 else r0 (3, 2, 4, u)) = 0) :=
+def slice324 : PLift (
+    nB 3 2 4 = 0 ∧
+    nT 3 2 4 4 = 0 ∧
+    nT 3 2 4 5 = 0 ∧
+    nT 3 2 4 6 = 0 ∧
+    nT 3 2 4 7 = 0 ∧
+    nT 3 2 4 8 = 0 ∧
+    nT 3 2 4 9 = 1 ∧
+    nT 3 2 4 10 = 1 ∧
+    nQ2 3 2 4 = 0 ∧
+    nQ1 3 2 4 = 0 ∧
+    nQ0 3 2 4 = 2 ∧
+    nR1 3 2 4 = 0 ∧
+    nR0 3 2 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count324 : nsum''' (fun u => if BF (3, 2, 4, u) then 0 else 1) = 0 :=
-  slice324.down.1
+theorem bad_count324 : nB 3 2 4 = 0 :=
+  (sel1 slice324)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 3 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice330 : PLift (
-    nsum''' (fun u => if BF (3, 3, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else FT (3, 3, 0, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else FT (3, 3, 0, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else FT (3, 3, 0, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else FT (3, 3, 0, u) 7) = 4 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else FT (3, 3, 0, u) 8) = 5 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else FT (3, 3, 0, u) 9) = 2 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else FT (3, 3, 0, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else q2 (3, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else q1 (3, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else q0 (3, 3, 0, u)) = 2 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else r1 (3, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 0, u) then 0 else r0 (3, 3, 0, u)) = 0) :=
+def slice330 : PLift (
+    nB 3 3 0 = 0 ∧
+    nT 3 3 0 4 = 0 ∧
+    nT 3 3 0 5 = 0 ∧
+    nT 3 3 0 6 = 1 ∧
+    nT 3 3 0 7 = 4 ∧
+    nT 3 3 0 8 = 5 ∧
+    nT 3 3 0 9 = 2 ∧
+    nT 3 3 0 10 = 1 ∧
+    nQ2 3 3 0 = 0 ∧
+    nQ1 3 3 0 = 0 ∧
+    nQ0 3 3 0 = 2 ∧
+    nR1 3 3 0 = 0 ∧
+    nR0 3 3 0 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count330 : nsum''' (fun u => if BF (3, 3, 0, u) then 0 else 1) = 0 :=
-  slice330.down.1
+theorem bad_count330 : nB 3 3 0 = 0 :=
+  (sel1 slice330)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 3 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice331 : PLift (
-    nsum''' (fun u => if BF (3, 3, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else FT (3, 3, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else FT (3, 3, 1, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else FT (3, 3, 1, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else FT (3, 3, 1, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else FT (3, 3, 1, u) 8) = 3 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else FT (3, 3, 1, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else FT (3, 3, 1, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else q2 (3, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else q1 (3, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else q0 (3, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else r1 (3, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 1, u) then 0 else r0 (3, 3, 1, u)) = 0) :=
+def slice331 : PLift (
+    nB 3 3 1 = 0 ∧
+    nT 3 3 1 4 = 0 ∧
+    nT 3 3 1 5 = 0 ∧
+    nT 3 3 1 6 = 0 ∧
+    nT 3 3 1 7 = 1 ∧
+    nT 3 3 1 8 = 3 ∧
+    nT 3 3 1 9 = 1 ∧
+    nT 3 3 1 10 = 0 ∧
+    nQ2 3 3 1 = 0 ∧
+    nQ1 3 3 1 = 0 ∧
+    nQ0 3 3 1 = 0 ∧
+    nR1 3 3 1 = 0 ∧
+    nR0 3 3 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count331 : nsum''' (fun u => if BF (3, 3, 1, u) then 0 else 1) = 0 :=
-  slice331.down.1
+theorem bad_count331 : nB 3 3 1 = 0 :=
+  (sel1 slice331)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 3 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice332 : PLift (
-    nsum''' (fun u => if BF (3, 3, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else FT (3, 3, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else FT (3, 3, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else FT (3, 3, 2, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else FT (3, 3, 2, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else FT (3, 3, 2, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else FT (3, 3, 2, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else FT (3, 3, 2, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else q2 (3, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else q1 (3, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else q0 (3, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else r1 (3, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 2, u) then 0 else r0 (3, 3, 2, u)) = 0) :=
+def slice332 : PLift (
+    nB 3 3 2 = 0 ∧
+    nT 3 3 2 4 = 0 ∧
+    nT 3 3 2 5 = 0 ∧
+    nT 3 3 2 6 = 0 ∧
+    nT 3 3 2 7 = 0 ∧
+    nT 3 3 2 8 = 1 ∧
+    nT 3 3 2 9 = 1 ∧
+    nT 3 3 2 10 = 0 ∧
+    nQ2 3 3 2 = 0 ∧
+    nQ1 3 3 2 = 0 ∧
+    nQ0 3 3 2 = 0 ∧
+    nR1 3 3 2 = 0 ∧
+    nR0 3 3 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count332 : nsum''' (fun u => if BF (3, 3, 2, u) then 0 else 1) = 0 :=
-  slice332.down.1
+theorem bad_count332 : nB 3 3 2 = 0 :=
+  (sel1 slice332)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 3 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice333 : PLift (
-    nsum''' (fun u => if BF (3, 3, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else FT (3, 3, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else FT (3, 3, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else FT (3, 3, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else FT (3, 3, 3, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else FT (3, 3, 3, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else FT (3, 3, 3, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else FT (3, 3, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else q2 (3, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else q1 (3, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else q0 (3, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else r1 (3, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 3, u) then 0 else r0 (3, 3, 3, u)) = 0) :=
+def slice333 : PLift (
+    nB 3 3 3 = 0 ∧
+    nT 3 3 3 4 = 0 ∧
+    nT 3 3 3 5 = 0 ∧
+    nT 3 3 3 6 = 0 ∧
+    nT 3 3 3 7 = 0 ∧
+    nT 3 3 3 8 = 0 ∧
+    nT 3 3 3 9 = 1 ∧
+    nT 3 3 3 10 = 0 ∧
+    nQ2 3 3 3 = 0 ∧
+    nQ1 3 3 3 = 0 ∧
+    nQ0 3 3 3 = 0 ∧
+    nR1 3 3 3 = 0 ∧
+    nR0 3 3 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count333 : nsum''' (fun u => if BF (3, 3, 3, u) then 0 else 1) = 0 :=
-  slice333.down.1
+theorem bad_count333 : nB 3 3 3 = 0 :=
+  (sel1 slice333)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 3 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice334 : PLift (
-    nsum''' (fun u => if BF (3, 3, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else FT (3, 3, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else FT (3, 3, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else FT (3, 3, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else FT (3, 3, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else FT (3, 3, 4, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else FT (3, 3, 4, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else FT (3, 3, 4, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else q2 (3, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else q1 (3, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else q0 (3, 3, 4, u)) = 2 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else r1 (3, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 3, 4, u) then 0 else r0 (3, 3, 4, u)) = 0) :=
+def slice334 : PLift (
+    nB 3 3 4 = 0 ∧
+    nT 3 3 4 4 = 0 ∧
+    nT 3 3 4 5 = 0 ∧
+    nT 3 3 4 6 = 0 ∧
+    nT 3 3 4 7 = 0 ∧
+    nT 3 3 4 8 = 0 ∧
+    nT 3 3 4 9 = 0 ∧
+    nT 3 3 4 10 = 1 ∧
+    nQ2 3 3 4 = 0 ∧
+    nQ1 3 3 4 = 0 ∧
+    nQ0 3 3 4 = 2 ∧
+    nR1 3 3 4 = 0 ∧
+    nR0 3 3 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count334 : nsum''' (fun u => if BF (3, 3, 4, u) then 0 else 1) = 0 :=
-  slice334.down.1
+theorem bad_count334 : nB 3 3 4 = 0 :=
+  (sel1 slice334)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 4 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice340 : PLift (
-    nsum''' (fun u => if BF (3, 4, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else FT (3, 4, 0, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else FT (3, 4, 0, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else FT (3, 4, 0, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else FT (3, 4, 0, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else FT (3, 4, 0, u) 8) = 5 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else FT (3, 4, 0, u) 9) = 10 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else FT (3, 4, 0, u) 10) = 12 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else q2 (3, 4, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else q1 (3, 4, 0, u)) = 2 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else q0 (3, 4, 0, u)) = 26 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else r1 (3, 4, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 0, u) then 0 else r0 (3, 4, 0, u)) = 22) :=
+def slice340 : PLift (
+    nB 3 4 0 = 0 ∧
+    nT 3 4 0 4 = 0 ∧
+    nT 3 4 0 5 = 0 ∧
+    nT 3 4 0 6 = 0 ∧
+    nT 3 4 0 7 = 1 ∧
+    nT 3 4 0 8 = 5 ∧
+    nT 3 4 0 9 = 10 ∧
+    nT 3 4 0 10 = 12 ∧
+    nQ2 3 4 0 = 0 ∧
+    nQ1 3 4 0 = 2 ∧
+    nQ0 3 4 0 = 26 ∧
+    nR1 3 4 0 = 0 ∧
+    nR0 3 4 0 = 22) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count340 : nsum''' (fun u => if BF (3, 4, 0, u) then 0 else 1) = 0 :=
-  slice340.down.1
+theorem bad_count340 : nB 3 4 0 = 0 :=
+  (sel1 slice340)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 4 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice341 : PLift (
-    nsum''' (fun u => if BF (3, 4, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else FT (3, 4, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else FT (3, 4, 1, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else FT (3, 4, 1, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else FT (3, 4, 1, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else FT (3, 4, 1, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else FT (3, 4, 1, u) 9) = 4 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else FT (3, 4, 1, u) 10) = 5 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else q2 (3, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else q1 (3, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else q0 (3, 4, 1, u)) = 10 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else r1 (3, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 1, u) then 0 else r0 (3, 4, 1, u)) = 0) :=
+def slice341 : PLift (
+    nB 3 4 1 = 0 ∧
+    nT 3 4 1 4 = 0 ∧
+    nT 3 4 1 5 = 0 ∧
+    nT 3 4 1 6 = 0 ∧
+    nT 3 4 1 7 = 0 ∧
+    nT 3 4 1 8 = 1 ∧
+    nT 3 4 1 9 = 4 ∧
+    nT 3 4 1 10 = 5 ∧
+    nQ2 3 4 1 = 0 ∧
+    nQ1 3 4 1 = 0 ∧
+    nQ0 3 4 1 = 10 ∧
+    nR1 3 4 1 = 0 ∧
+    nR0 3 4 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count341 : nsum''' (fun u => if BF (3, 4, 1, u) then 0 else 1) = 0 :=
-  slice341.down.1
+theorem bad_count341 : nB 3 4 1 = 0 :=
+  (sel1 slice341)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 4 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice342 : PLift (
-    nsum''' (fun u => if BF (3, 4, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else FT (3, 4, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else FT (3, 4, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else FT (3, 4, 2, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else FT (3, 4, 2, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else FT (3, 4, 2, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else FT (3, 4, 2, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else FT (3, 4, 2, u) 10) = 2 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else q2 (3, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else q1 (3, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else q0 (3, 4, 2, u)) = 4 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else r1 (3, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 2, u) then 0 else r0 (3, 4, 2, u)) = 0) :=
+def slice342 : PLift (
+    nB 3 4 2 = 0 ∧
+    nT 3 4 2 4 = 0 ∧
+    nT 3 4 2 5 = 0 ∧
+    nT 3 4 2 6 = 0 ∧
+    nT 3 4 2 7 = 0 ∧
+    nT 3 4 2 8 = 0 ∧
+    nT 3 4 2 9 = 1 ∧
+    nT 3 4 2 10 = 2 ∧
+    nQ2 3 4 2 = 0 ∧
+    nQ1 3 4 2 = 0 ∧
+    nQ0 3 4 2 = 4 ∧
+    nR1 3 4 2 = 0 ∧
+    nR0 3 4 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count342 : nsum''' (fun u => if BF (3, 4, 2, u) then 0 else 1) = 0 :=
-  slice342.down.1
+theorem bad_count342 : nB 3 4 2 = 0 :=
+  (sel1 slice342)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 4 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice343 : PLift (
-    nsum''' (fun u => if BF (3, 4, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else FT (3, 4, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else FT (3, 4, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else FT (3, 4, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else FT (3, 4, 3, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else FT (3, 4, 3, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else FT (3, 4, 3, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else FT (3, 4, 3, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else q2 (3, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else q1 (3, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else q0 (3, 4, 3, u)) = 2 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else r1 (3, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 3, u) then 0 else r0 (3, 4, 3, u)) = 0) :=
+def slice343 : PLift (
+    nB 3 4 3 = 0 ∧
+    nT 3 4 3 4 = 0 ∧
+    nT 3 4 3 5 = 0 ∧
+    nT 3 4 3 6 = 0 ∧
+    nT 3 4 3 7 = 0 ∧
+    nT 3 4 3 8 = 0 ∧
+    nT 3 4 3 9 = 0 ∧
+    nT 3 4 3 10 = 1 ∧
+    nQ2 3 4 3 = 0 ∧
+    nQ1 3 4 3 = 0 ∧
+    nQ0 3 4 3 = 2 ∧
+    nR1 3 4 3 = 0 ∧
+    nR0 3 4 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count343 : nsum''' (fun u => if BF (3, 4, 3, u) then 0 else 1) = 0 :=
-  slice343.down.1
+theorem bad_count343 : nB 3 4 3 = 0 :=
+  (sel1 slice343)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 4 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice344 : PLift (
-    nsum''' (fun u => if BF (3, 4, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else FT (3, 4, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else FT (3, 4, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else FT (3, 4, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else FT (3, 4, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else FT (3, 4, 4, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else FT (3, 4, 4, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else FT (3, 4, 4, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else q2 (3, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else q1 (3, 4, 4, u)) = 2 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else q0 (3, 4, 4, u)) = 2 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else r1 (3, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (3, 4, 4, u) then 0 else r0 (3, 4, 4, u)) = 22) :=
+def slice344 : PLift (
+    nB 3 4 4 = 0 ∧
+    nT 3 4 4 4 = 0 ∧
+    nT 3 4 4 5 = 0 ∧
+    nT 3 4 4 6 = 0 ∧
+    nT 3 4 4 7 = 0 ∧
+    nT 3 4 4 8 = 0 ∧
+    nT 3 4 4 9 = 0 ∧
+    nT 3 4 4 10 = 0 ∧
+    nQ2 3 4 4 = 0 ∧
+    nQ1 3 4 4 = 2 ∧
+    nQ0 3 4 4 = 2 ∧
+    nR1 3 4 4 = 0 ∧
+    nR0 3 4 4 = 22) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count344 : nsum''' (fun u => if BF (3, 4, 4, u) then 0 else 1) = 0 :=
-  slice344.down.1
+theorem bad_count344 : nB 3 4 4 = 0 :=
+  (sel1 slice344)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 0 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice400 : PLift (
-    nsum''' (fun u => if BF (4, 0, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else FT (4, 0, 0, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else FT (4, 0, 0, u) 5) = 4 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else FT (4, 0, 0, u) 6) = 10 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else FT (4, 0, 0, u) 7) = 23 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else FT (4, 0, 0, u) 8) = 39 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else FT (4, 0, 0, u) 9) = 55 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else FT (4, 0, 0, u) 10) = 70 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else q2 (4, 0, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else q1 (4, 0, 0, u)) = 30 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else q0 (4, 0, 0, u)) = 130 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else r1 (4, 0, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 0, u) then 0 else r0 (4, 0, 0, u)) = 290) :=
+def slice400 : PLift (
+    nB 4 0 0 = 0 ∧
+    nT 4 0 0 4 = 0 ∧
+    nT 4 0 0 5 = 4 ∧
+    nT 4 0 0 6 = 10 ∧
+    nT 4 0 0 7 = 23 ∧
+    nT 4 0 0 8 = 39 ∧
+    nT 4 0 0 9 = 55 ∧
+    nT 4 0 0 10 = 70 ∧
+    nQ2 4 0 0 = 0 ∧
+    nQ1 4 0 0 = 30 ∧
+    nQ0 4 0 0 = 130 ∧
+    nR1 4 0 0 = 0 ∧
+    nR0 4 0 0 = 290) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count400 : nsum''' (fun u => if BF (4, 0, 0, u) then 0 else 1) = 0 :=
-  slice400.down.1
+theorem bad_count400 : nB 4 0 0 = 0 :=
+  (sel1 slice400)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 0 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice401 : PLift (
-    nsum''' (fun u => if BF (4, 0, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else FT (4, 0, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else FT (4, 0, 1, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else FT (4, 0, 1, u) 6) = 5 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else FT (4, 0, 1, u) 7) = 15 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else FT (4, 0, 1, u) 8) = 31 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else FT (4, 0, 1, u) 9) = 45 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else FT (4, 0, 1, u) 10) = 59 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else q2 (4, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else q1 (4, 0, 1, u)) = 28 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else q0 (4, 0, 1, u)) = 118 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else r1 (4, 0, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 1, u) then 0 else r0 (4, 0, 1, u)) = 280) :=
+def slice401 : PLift (
+    nB 4 0 1 = 0 ∧
+    nT 4 0 1 4 = 0 ∧
+    nT 4 0 1 5 = 1 ∧
+    nT 4 0 1 6 = 5 ∧
+    nT 4 0 1 7 = 15 ∧
+    nT 4 0 1 8 = 31 ∧
+    nT 4 0 1 9 = 45 ∧
+    nT 4 0 1 10 = 59 ∧
+    nQ2 4 0 1 = 0 ∧
+    nQ1 4 0 1 = 28 ∧
+    nQ0 4 0 1 = 118 ∧
+    nR1 4 0 1 = 0 ∧
+    nR0 4 0 1 = 280) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count401 : nsum''' (fun u => if BF (4, 0, 1, u) then 0 else 1) = 0 :=
-  slice401.down.1
+theorem bad_count401 : nB 4 0 1 = 0 :=
+  (sel1 slice401)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 0 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice402 : PLift (
-    nsum''' (fun u => if BF (4, 0, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else FT (4, 0, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else FT (4, 0, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else FT (4, 0, 2, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else FT (4, 0, 2, u) 7) = 3 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else FT (4, 0, 2, u) 8) = 8 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else FT (4, 0, 2, u) 9) = 12 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else FT (4, 0, 2, u) 10) = 13 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else q2 (4, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else q1 (4, 0, 2, u)) = 2 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else q0 (4, 0, 2, u)) = 28 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else r1 (4, 0, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 2, u) then 0 else r0 (4, 0, 2, u)) = 22) :=
+def slice402 : PLift (
+    nB 4 0 2 = 0 ∧
+    nT 4 0 2 4 = 0 ∧
+    nT 4 0 2 5 = 0 ∧
+    nT 4 0 2 6 = 0 ∧
+    nT 4 0 2 7 = 3 ∧
+    nT 4 0 2 8 = 8 ∧
+    nT 4 0 2 9 = 12 ∧
+    nT 4 0 2 10 = 13 ∧
+    nQ2 4 0 2 = 0 ∧
+    nQ1 4 0 2 = 2 ∧
+    nQ0 4 0 2 = 28 ∧
+    nR1 4 0 2 = 0 ∧
+    nR0 4 0 2 = 22) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count402 : nsum''' (fun u => if BF (4, 0, 2, u) then 0 else 1) = 0 :=
-  slice402.down.1
+theorem bad_count402 : nB 4 0 2 = 0 :=
+  (sel1 slice402)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 0 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice403 : PLift (
-    nsum''' (fun u => if BF (4, 0, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else FT (4, 0, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else FT (4, 0, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else FT (4, 0, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else FT (4, 0, 3, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else FT (4, 0, 3, u) 8) = 2 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else FT (4, 0, 3, u) 9) = 6 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else FT (4, 0, 3, u) 10) = 8 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else q2 (4, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else q1 (4, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else q0 (4, 0, 3, u)) = 16 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else r1 (4, 0, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 3, u) then 0 else r0 (4, 0, 3, u)) = 0) :=
+def slice403 : PLift (
+    nB 4 0 3 = 0 ∧
+    nT 4 0 3 4 = 0 ∧
+    nT 4 0 3 5 = 0 ∧
+    nT 4 0 3 6 = 0 ∧
+    nT 4 0 3 7 = 0 ∧
+    nT 4 0 3 8 = 2 ∧
+    nT 4 0 3 9 = 6 ∧
+    nT 4 0 3 10 = 8 ∧
+    nQ2 4 0 3 = 0 ∧
+    nQ1 4 0 3 = 0 ∧
+    nQ0 4 0 3 = 16 ∧
+    nR1 4 0 3 = 0 ∧
+    nR0 4 0 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count403 : nsum''' (fun u => if BF (4, 0, 3, u) then 0 else 1) = 0 :=
-  slice403.down.1
+theorem bad_count403 : nB 4 0 3 = 0 :=
+  (sel1 slice403)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 0 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice404 : PLift (
-    nsum''' (fun u => if BF (4, 0, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else FT (4, 0, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else FT (4, 0, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else FT (4, 0, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else FT (4, 0, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else FT (4, 0, 4, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else FT (4, 0, 4, u) 9) = 2 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else FT (4, 0, 4, u) 10) = 8 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else q2 (4, 0, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else q1 (4, 0, 4, u)) = 16 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else q0 (4, 0, 4, u)) = 16 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else r1 (4, 0, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 0, 4, u) then 0 else r0 (4, 0, 4, u)) = 160) :=
+def slice404 : PLift (
+    nB 4 0 4 = 0 ∧
+    nT 4 0 4 4 = 0 ∧
+    nT 4 0 4 5 = 0 ∧
+    nT 4 0 4 6 = 0 ∧
+    nT 4 0 4 7 = 0 ∧
+    nT 4 0 4 8 = 0 ∧
+    nT 4 0 4 9 = 2 ∧
+    nT 4 0 4 10 = 8 ∧
+    nQ2 4 0 4 = 0 ∧
+    nQ1 4 0 4 = 16 ∧
+    nQ0 4 0 4 = 16 ∧
+    nR1 4 0 4 = 0 ∧
+    nR0 4 0 4 = 160) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count404 : nsum''' (fun u => if BF (4, 0, 4, u) then 0 else 1) = 0 :=
-  slice404.down.1
+theorem bad_count404 : nB 4 0 4 = 0 :=
+  (sel1 slice404)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 1 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice410 : PLift (
-    nsum''' (fun u => if BF (4, 1, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else FT (4, 1, 0, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else FT (4, 1, 0, u) 5) = 1 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else FT (4, 1, 0, u) 6) = 5 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else FT (4, 1, 0, u) 7) = 14 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else FT (4, 1, 0, u) 8) = 28 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else FT (4, 1, 0, u) 9) = 41 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else FT (4, 1, 0, u) 10) = 54 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else q2 (4, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else q1 (4, 1, 0, u)) = 26 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else q0 (4, 1, 0, u)) = 110 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else r1 (4, 1, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 0, u) then 0 else r0 (4, 1, 0, u)) = 262) :=
+def slice410 : PLift (
+    nB 4 1 0 = 0 ∧
+    nT 4 1 0 4 = 0 ∧
+    nT 4 1 0 5 = 1 ∧
+    nT 4 1 0 6 = 5 ∧
+    nT 4 1 0 7 = 14 ∧
+    nT 4 1 0 8 = 28 ∧
+    nT 4 1 0 9 = 41 ∧
+    nT 4 1 0 10 = 54 ∧
+    nQ2 4 1 0 = 0 ∧
+    nQ1 4 1 0 = 26 ∧
+    nQ0 4 1 0 = 110 ∧
+    nR1 4 1 0 = 0 ∧
+    nR0 4 1 0 = 262) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count410 : nsum''' (fun u => if BF (4, 1, 0, u) then 0 else 1) = 0 :=
-  slice410.down.1
+theorem bad_count410 : nB 4 1 0 = 0 :=
+  (sel1 slice410)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 1 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice411 : PLift (
-    nsum''' (fun u => if BF (4, 1, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else FT (4, 1, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else FT (4, 1, 1, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else FT (4, 1, 1, u) 6) = 1 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else FT (4, 1, 1, u) 7) = 5 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else FT (4, 1, 1, u) 8) = 12 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else FT (4, 1, 1, u) 9) = 18 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else FT (4, 1, 1, u) 10) = 21 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else q2 (4, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else q1 (4, 1, 1, u)) = 6 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else q0 (4, 1, 1, u)) = 44 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else r1 (4, 1, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 1, u) then 0 else r0 (4, 1, 1, u)) = 62) :=
+def slice411 : PLift (
+    nB 4 1 1 = 0 ∧
+    nT 4 1 1 4 = 0 ∧
+    nT 4 1 1 5 = 0 ∧
+    nT 4 1 1 6 = 1 ∧
+    nT 4 1 1 7 = 5 ∧
+    nT 4 1 1 8 = 12 ∧
+    nT 4 1 1 9 = 18 ∧
+    nT 4 1 1 10 = 21 ∧
+    nQ2 4 1 1 = 0 ∧
+    nQ1 4 1 1 = 6 ∧
+    nQ0 4 1 1 = 44 ∧
+    nR1 4 1 1 = 0 ∧
+    nR0 4 1 1 = 62) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count411 : nsum''' (fun u => if BF (4, 1, 1, u) then 0 else 1) = 0 :=
-  slice411.down.1
+theorem bad_count411 : nB 4 1 1 = 0 :=
+  (sel1 slice411)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 1 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice412 : PLift (
-    nsum''' (fun u => if BF (4, 1, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else FT (4, 1, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else FT (4, 1, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else FT (4, 1, 2, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else FT (4, 1, 2, u) 7) = 1 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else FT (4, 1, 2, u) 8) = 4 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else FT (4, 1, 2, u) 9) = 5 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else FT (4, 1, 2, u) 10) = 5 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else q2 (4, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else q1 (4, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else q0 (4, 1, 2, u)) = 10 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else r1 (4, 1, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 2, u) then 0 else r0 (4, 1, 2, u)) = 0) :=
+def slice412 : PLift (
+    nB 4 1 2 = 0 ∧
+    nT 4 1 2 4 = 0 ∧
+    nT 4 1 2 5 = 0 ∧
+    nT 4 1 2 6 = 0 ∧
+    nT 4 1 2 7 = 1 ∧
+    nT 4 1 2 8 = 4 ∧
+    nT 4 1 2 9 = 5 ∧
+    nT 4 1 2 10 = 5 ∧
+    nQ2 4 1 2 = 0 ∧
+    nQ1 4 1 2 = 0 ∧
+    nQ0 4 1 2 = 10 ∧
+    nR1 4 1 2 = 0 ∧
+    nR0 4 1 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count412 : nsum''' (fun u => if BF (4, 1, 2, u) then 0 else 1) = 0 :=
-  slice412.down.1
+theorem bad_count412 : nB 4 1 2 = 0 :=
+  (sel1 slice412)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 1 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice413 : PLift (
-    nsum''' (fun u => if BF (4, 1, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else FT (4, 1, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else FT (4, 1, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else FT (4, 1, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else FT (4, 1, 3, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else FT (4, 1, 3, u) 8) = 1 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else FT (4, 1, 3, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else FT (4, 1, 3, u) 10) = 4 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else q2 (4, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else q1 (4, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else q0 (4, 1, 3, u)) = 8 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else r1 (4, 1, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 3, u) then 0 else r0 (4, 1, 3, u)) = 0) :=
+def slice413 : PLift (
+    nB 4 1 3 = 0 ∧
+    nT 4 1 3 4 = 0 ∧
+    nT 4 1 3 5 = 0 ∧
+    nT 4 1 3 6 = 0 ∧
+    nT 4 1 3 7 = 0 ∧
+    nT 4 1 3 8 = 1 ∧
+    nT 4 1 3 9 = 3 ∧
+    nT 4 1 3 10 = 4 ∧
+    nQ2 4 1 3 = 0 ∧
+    nQ1 4 1 3 = 0 ∧
+    nQ0 4 1 3 = 8 ∧
+    nR1 4 1 3 = 0 ∧
+    nR0 4 1 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count413 : nsum''' (fun u => if BF (4, 1, 3, u) then 0 else 1) = 0 :=
-  slice413.down.1
+theorem bad_count413 : nB 4 1 3 = 0 :=
+  (sel1 slice413)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 1 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice414 : PLift (
-    nsum''' (fun u => if BF (4, 1, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else FT (4, 1, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else FT (4, 1, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else FT (4, 1, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else FT (4, 1, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else FT (4, 1, 4, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else FT (4, 1, 4, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else FT (4, 1, 4, u) 10) = 4 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else q2 (4, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else q1 (4, 1, 4, u)) = 8 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else q0 (4, 1, 4, u)) = 8 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else r1 (4, 1, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 1, 4, u) then 0 else r0 (4, 1, 4, u)) = 80) :=
+def slice414 : PLift (
+    nB 4 1 4 = 0 ∧
+    nT 4 1 4 4 = 0 ∧
+    nT 4 1 4 5 = 0 ∧
+    nT 4 1 4 6 = 0 ∧
+    nT 4 1 4 7 = 0 ∧
+    nT 4 1 4 8 = 0 ∧
+    nT 4 1 4 9 = 1 ∧
+    nT 4 1 4 10 = 4 ∧
+    nQ2 4 1 4 = 0 ∧
+    nQ1 4 1 4 = 8 ∧
+    nQ0 4 1 4 = 8 ∧
+    nR1 4 1 4 = 0 ∧
+    nR0 4 1 4 = 80) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count414 : nsum''' (fun u => if BF (4, 1, 4, u) then 0 else 1) = 0 :=
-  slice414.down.1
+theorem bad_count414 : nB 4 1 4 = 0 :=
+  (sel1 slice414)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 2 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice420 : PLift (
-    nsum''' (fun u => if BF (4, 2, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else FT (4, 2, 0, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else FT (4, 2, 0, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else FT (4, 2, 0, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else FT (4, 2, 0, u) 7) = 4 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else FT (4, 2, 0, u) 8) = 10 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else FT (4, 2, 0, u) 9) = 14 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else FT (4, 2, 0, u) 10) = 16 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else q2 (4, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else q1 (4, 2, 0, u)) = 4 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else q0 (4, 2, 0, u)) = 36 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else r1 (4, 2, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 0, u) then 0 else r0 (4, 2, 0, u)) = 44) :=
+def slice420 : PLift (
+    nB 4 2 0 = 0 ∧
+    nT 4 2 0 4 = 0 ∧
+    nT 4 2 0 5 = 0 ∧
+    nT 4 2 0 6 = 0 ∧
+    nT 4 2 0 7 = 4 ∧
+    nT 4 2 0 8 = 10 ∧
+    nT 4 2 0 9 = 14 ∧
+    nT 4 2 0 10 = 16 ∧
+    nQ2 4 2 0 = 0 ∧
+    nQ1 4 2 0 = 4 ∧
+    nQ0 4 2 0 = 36 ∧
+    nR1 4 2 0 = 0 ∧
+    nR0 4 2 0 = 44) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count420 : nsum''' (fun u => if BF (4, 2, 0, u) then 0 else 1) = 0 :=
-  slice420.down.1
+theorem bad_count420 : nB 4 2 0 = 0 :=
+  (sel1 slice420)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 2 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice421 : PLift (
-    nsum''' (fun u => if BF (4, 2, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else FT (4, 2, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else FT (4, 2, 1, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else FT (4, 2, 1, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else FT (4, 2, 1, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else FT (4, 2, 1, u) 8) = 2 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else FT (4, 2, 1, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else FT (4, 2, 1, u) 10) = 3 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else q2 (4, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else q1 (4, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else q0 (4, 2, 1, u)) = 6 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else r1 (4, 2, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 1, u) then 0 else r0 (4, 2, 1, u)) = 0) :=
+def slice421 : PLift (
+    nB 4 2 1 = 0 ∧
+    nT 4 2 1 4 = 0 ∧
+    nT 4 2 1 5 = 0 ∧
+    nT 4 2 1 6 = 0 ∧
+    nT 4 2 1 7 = 0 ∧
+    nT 4 2 1 8 = 2 ∧
+    nT 4 2 1 9 = 3 ∧
+    nT 4 2 1 10 = 3 ∧
+    nQ2 4 2 1 = 0 ∧
+    nQ1 4 2 1 = 0 ∧
+    nQ0 4 2 1 = 6 ∧
+    nR1 4 2 1 = 0 ∧
+    nR0 4 2 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count421 : nsum''' (fun u => if BF (4, 2, 1, u) then 0 else 1) = 0 :=
-  slice421.down.1
+theorem bad_count421 : nB 4 2 1 = 0 :=
+  (sel1 slice421)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 2 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice422 : PLift (
-    nsum''' (fun u => if BF (4, 2, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else FT (4, 2, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else FT (4, 2, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else FT (4, 2, 2, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else FT (4, 2, 2, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else FT (4, 2, 2, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else FT (4, 2, 2, u) 9) = 1 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else FT (4, 2, 2, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else q2 (4, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else q1 (4, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else q0 (4, 2, 2, u)) = 2 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else r1 (4, 2, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 2, u) then 0 else r0 (4, 2, 2, u)) = 0) :=
+def slice422 : PLift (
+    nB 4 2 2 = 0 ∧
+    nT 4 2 2 4 = 0 ∧
+    nT 4 2 2 5 = 0 ∧
+    nT 4 2 2 6 = 0 ∧
+    nT 4 2 2 7 = 0 ∧
+    nT 4 2 2 8 = 0 ∧
+    nT 4 2 2 9 = 1 ∧
+    nT 4 2 2 10 = 1 ∧
+    nQ2 4 2 2 = 0 ∧
+    nQ1 4 2 2 = 0 ∧
+    nQ0 4 2 2 = 2 ∧
+    nR1 4 2 2 = 0 ∧
+    nR0 4 2 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count422 : nsum''' (fun u => if BF (4, 2, 2, u) then 0 else 1) = 0 :=
-  slice422.down.1
+theorem bad_count422 : nB 4 2 2 = 0 :=
+  (sel1 slice422)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 2 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice423 : PLift (
-    nsum''' (fun u => if BF (4, 2, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else FT (4, 2, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else FT (4, 2, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else FT (4, 2, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else FT (4, 2, 3, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else FT (4, 2, 3, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else FT (4, 2, 3, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else FT (4, 2, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else q2 (4, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else q1 (4, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else q0 (4, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else r1 (4, 2, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 3, u) then 0 else r0 (4, 2, 3, u)) = 0) :=
+def slice423 : PLift (
+    nB 4 2 3 = 0 ∧
+    nT 4 2 3 4 = 0 ∧
+    nT 4 2 3 5 = 0 ∧
+    nT 4 2 3 6 = 0 ∧
+    nT 4 2 3 7 = 0 ∧
+    nT 4 2 3 8 = 0 ∧
+    nT 4 2 3 9 = 0 ∧
+    nT 4 2 3 10 = 0 ∧
+    nQ2 4 2 3 = 0 ∧
+    nQ1 4 2 3 = 0 ∧
+    nQ0 4 2 3 = 0 ∧
+    nR1 4 2 3 = 0 ∧
+    nR0 4 2 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count423 : nsum''' (fun u => if BF (4, 2, 3, u) then 0 else 1) = 0 :=
-  slice423.down.1
+theorem bad_count423 : nB 4 2 3 = 0 :=
+  (sel1 slice423)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 2 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice424 : PLift (
-    nsum''' (fun u => if BF (4, 2, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else FT (4, 2, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else FT (4, 2, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else FT (4, 2, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else FT (4, 2, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else FT (4, 2, 4, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else FT (4, 2, 4, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else FT (4, 2, 4, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else q2 (4, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else q1 (4, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else q0 (4, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else r1 (4, 2, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 2, 4, u) then 0 else r0 (4, 2, 4, u)) = 0) :=
+def slice424 : PLift (
+    nB 4 2 4 = 0 ∧
+    nT 4 2 4 4 = 0 ∧
+    nT 4 2 4 5 = 0 ∧
+    nT 4 2 4 6 = 0 ∧
+    nT 4 2 4 7 = 0 ∧
+    nT 4 2 4 8 = 0 ∧
+    nT 4 2 4 9 = 0 ∧
+    nT 4 2 4 10 = 0 ∧
+    nQ2 4 2 4 = 0 ∧
+    nQ1 4 2 4 = 0 ∧
+    nQ0 4 2 4 = 0 ∧
+    nR1 4 2 4 = 0 ∧
+    nR0 4 2 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count424 : nsum''' (fun u => if BF (4, 2, 4, u) then 0 else 1) = 0 :=
-  slice424.down.1
+theorem bad_count424 : nB 4 2 4 = 0 :=
+  (sel1 slice424)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 3 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice430 : PLift (
-    nsum''' (fun u => if BF (4, 3, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else FT (4, 3, 0, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else FT (4, 3, 0, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else FT (4, 3, 0, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else FT (4, 3, 0, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else FT (4, 3, 0, u) 8) = 3 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else FT (4, 3, 0, u) 9) = 7 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else FT (4, 3, 0, u) 10) = 8 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else q2 (4, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else q1 (4, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else q0 (4, 3, 0, u)) = 16 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else r1 (4, 3, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 0, u) then 0 else r0 (4, 3, 0, u)) = 0) :=
+def slice430 : PLift (
+    nB 4 3 0 = 0 ∧
+    nT 4 3 0 4 = 0 ∧
+    nT 4 3 0 5 = 0 ∧
+    nT 4 3 0 6 = 0 ∧
+    nT 4 3 0 7 = 0 ∧
+    nT 4 3 0 8 = 3 ∧
+    nT 4 3 0 9 = 7 ∧
+    nT 4 3 0 10 = 8 ∧
+    nQ2 4 3 0 = 0 ∧
+    nQ1 4 3 0 = 0 ∧
+    nQ0 4 3 0 = 16 ∧
+    nR1 4 3 0 = 0 ∧
+    nR0 4 3 0 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count430 : nsum''' (fun u => if BF (4, 3, 0, u) then 0 else 1) = 0 :=
-  slice430.down.1
+theorem bad_count430 : nB 4 3 0 = 0 :=
+  (sel1 slice430)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 3 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice431 : PLift (
-    nsum''' (fun u => if BF (4, 3, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else FT (4, 3, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else FT (4, 3, 1, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else FT (4, 3, 1, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else FT (4, 3, 1, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else FT (4, 3, 1, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else FT (4, 3, 1, u) 9) = 2 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else FT (4, 3, 1, u) 10) = 3 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else q2 (4, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else q1 (4, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else q0 (4, 3, 1, u)) = 6 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else r1 (4, 3, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 1, u) then 0 else r0 (4, 3, 1, u)) = 0) :=
+def slice431 : PLift (
+    nB 4 3 1 = 0 ∧
+    nT 4 3 1 4 = 0 ∧
+    nT 4 3 1 5 = 0 ∧
+    nT 4 3 1 6 = 0 ∧
+    nT 4 3 1 7 = 0 ∧
+    nT 4 3 1 8 = 0 ∧
+    nT 4 3 1 9 = 2 ∧
+    nT 4 3 1 10 = 3 ∧
+    nQ2 4 3 1 = 0 ∧
+    nQ1 4 3 1 = 0 ∧
+    nQ0 4 3 1 = 6 ∧
+    nR1 4 3 1 = 0 ∧
+    nR0 4 3 1 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count431 : nsum''' (fun u => if BF (4, 3, 1, u) then 0 else 1) = 0 :=
-  slice431.down.1
+theorem bad_count431 : nB 4 3 1 = 0 :=
+  (sel1 slice431)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 3 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice432 : PLift (
-    nsum''' (fun u => if BF (4, 3, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else FT (4, 3, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else FT (4, 3, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else FT (4, 3, 2, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else FT (4, 3, 2, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else FT (4, 3, 2, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else FT (4, 3, 2, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else FT (4, 3, 2, u) 10) = 1 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else q2 (4, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else q1 (4, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else q0 (4, 3, 2, u)) = 2 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else r1 (4, 3, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 2, u) then 0 else r0 (4, 3, 2, u)) = 0) :=
+def slice432 : PLift (
+    nB 4 3 2 = 0 ∧
+    nT 4 3 2 4 = 0 ∧
+    nT 4 3 2 5 = 0 ∧
+    nT 4 3 2 6 = 0 ∧
+    nT 4 3 2 7 = 0 ∧
+    nT 4 3 2 8 = 0 ∧
+    nT 4 3 2 9 = 0 ∧
+    nT 4 3 2 10 = 1 ∧
+    nQ2 4 3 2 = 0 ∧
+    nQ1 4 3 2 = 0 ∧
+    nQ0 4 3 2 = 2 ∧
+    nR1 4 3 2 = 0 ∧
+    nR0 4 3 2 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count432 : nsum''' (fun u => if BF (4, 3, 2, u) then 0 else 1) = 0 :=
-  slice432.down.1
+theorem bad_count432 : nB 4 3 2 = 0 :=
+  (sel1 slice432)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 3 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice433 : PLift (
-    nsum''' (fun u => if BF (4, 3, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else FT (4, 3, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else FT (4, 3, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else FT (4, 3, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else FT (4, 3, 3, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else FT (4, 3, 3, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else FT (4, 3, 3, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else FT (4, 3, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else q2 (4, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else q1 (4, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else q0 (4, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else r1 (4, 3, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 3, u) then 0 else r0 (4, 3, 3, u)) = 0) :=
+def slice433 : PLift (
+    nB 4 3 3 = 0 ∧
+    nT 4 3 3 4 = 0 ∧
+    nT 4 3 3 5 = 0 ∧
+    nT 4 3 3 6 = 0 ∧
+    nT 4 3 3 7 = 0 ∧
+    nT 4 3 3 8 = 0 ∧
+    nT 4 3 3 9 = 0 ∧
+    nT 4 3 3 10 = 0 ∧
+    nQ2 4 3 3 = 0 ∧
+    nQ1 4 3 3 = 0 ∧
+    nQ0 4 3 3 = 0 ∧
+    nR1 4 3 3 = 0 ∧
+    nR0 4 3 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count433 : nsum''' (fun u => if BF (4, 3, 3, u) then 0 else 1) = 0 :=
-  slice433.down.1
+theorem bad_count433 : nB 4 3 3 = 0 :=
+  (sel1 slice433)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 3 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice434 : PLift (
-    nsum''' (fun u => if BF (4, 3, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else FT (4, 3, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else FT (4, 3, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else FT (4, 3, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else FT (4, 3, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else FT (4, 3, 4, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else FT (4, 3, 4, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else FT (4, 3, 4, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else q2 (4, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else q1 (4, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else q0 (4, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else r1 (4, 3, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 3, 4, u) then 0 else r0 (4, 3, 4, u)) = 0) :=
+def slice434 : PLift (
+    nB 4 3 4 = 0 ∧
+    nT 4 3 4 4 = 0 ∧
+    nT 4 3 4 5 = 0 ∧
+    nT 4 3 4 6 = 0 ∧
+    nT 4 3 4 7 = 0 ∧
+    nT 4 3 4 8 = 0 ∧
+    nT 4 3 4 9 = 0 ∧
+    nT 4 3 4 10 = 0 ∧
+    nQ2 4 3 4 = 0 ∧
+    nQ1 4 3 4 = 0 ∧
+    nQ0 4 3 4 = 0 ∧
+    nR1 4 3 4 = 0 ∧
+    nR0 4 3 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count434 : nsum''' (fun u => if BF (4, 3, 4, u) then 0 else 1) = 0 :=
-  slice434.down.1
+theorem bad_count434 : nB 4 3 4 = 0 :=
+  (sel1 slice434)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 4 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice440 : PLift (
-    nsum''' (fun u => if BF (4, 4, 0, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else FT (4, 4, 0, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else FT (4, 4, 0, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else FT (4, 4, 0, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else FT (4, 4, 0, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else FT (4, 4, 0, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else FT (4, 4, 0, u) 9) = 3 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else FT (4, 4, 0, u) 10) = 10 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else q2 (4, 4, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else q1 (4, 4, 0, u)) = 16 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else q0 (4, 4, 0, u)) = 16 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else r1 (4, 4, 0, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 0, u) then 0 else r0 (4, 4, 0, u)) = 156) :=
+def slice440 : PLift (
+    nB 4 4 0 = 0 ∧
+    nT 4 4 0 4 = 0 ∧
+    nT 4 4 0 5 = 0 ∧
+    nT 4 4 0 6 = 0 ∧
+    nT 4 4 0 7 = 0 ∧
+    nT 4 4 0 8 = 0 ∧
+    nT 4 4 0 9 = 3 ∧
+    nT 4 4 0 10 = 10 ∧
+    nQ2 4 4 0 = 0 ∧
+    nQ1 4 4 0 = 16 ∧
+    nQ0 4 4 0 = 16 ∧
+    nR1 4 4 0 = 0 ∧
+    nR0 4 4 0 = 156) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count440 : nsum''' (fun u => if BF (4, 4, 0, u) then 0 else 1) = 0 :=
-  slice440.down.1
+theorem bad_count440 : nB 4 4 0 = 0 :=
+  (sel1 slice440)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 4 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice441 : PLift (
-    nsum''' (fun u => if BF (4, 4, 1, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else FT (4, 4, 1, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else FT (4, 4, 1, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else FT (4, 4, 1, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else FT (4, 4, 1, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else FT (4, 4, 1, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else FT (4, 4, 1, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else FT (4, 4, 1, u) 10) = 2 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else q2 (4, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else q1 (4, 4, 1, u)) = 6 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else q0 (4, 4, 1, u)) = 6 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else r1 (4, 4, 1, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 1, u) then 0 else r0 (4, 4, 1, u)) = 62) :=
+def slice441 : PLift (
+    nB 4 4 1 = 0 ∧
+    nT 4 4 1 4 = 0 ∧
+    nT 4 4 1 5 = 0 ∧
+    nT 4 4 1 6 = 0 ∧
+    nT 4 4 1 7 = 0 ∧
+    nT 4 4 1 8 = 0 ∧
+    nT 4 4 1 9 = 0 ∧
+    nT 4 4 1 10 = 2 ∧
+    nQ2 4 4 1 = 0 ∧
+    nQ1 4 4 1 = 6 ∧
+    nQ0 4 4 1 = 6 ∧
+    nR1 4 4 1 = 0 ∧
+    nR0 4 4 1 = 62) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count441 : nsum''' (fun u => if BF (4, 4, 1, u) then 0 else 1) = 0 :=
-  slice441.down.1
+theorem bad_count441 : nB 4 4 1 = 0 :=
+  (sel1 slice441)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 4 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice442 : PLift (
-    nsum''' (fun u => if BF (4, 4, 2, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else FT (4, 4, 2, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else FT (4, 4, 2, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else FT (4, 4, 2, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else FT (4, 4, 2, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else FT (4, 4, 2, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else FT (4, 4, 2, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else FT (4, 4, 2, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else q2 (4, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else q1 (4, 4, 2, u)) = 2 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else q0 (4, 4, 2, u)) = 2 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else r1 (4, 4, 2, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 2, u) then 0 else r0 (4, 4, 2, u)) = 22) :=
+def slice442 : PLift (
+    nB 4 4 2 = 0 ∧
+    nT 4 4 2 4 = 0 ∧
+    nT 4 4 2 5 = 0 ∧
+    nT 4 4 2 6 = 0 ∧
+    nT 4 4 2 7 = 0 ∧
+    nT 4 4 2 8 = 0 ∧
+    nT 4 4 2 9 = 0 ∧
+    nT 4 4 2 10 = 0 ∧
+    nQ2 4 4 2 = 0 ∧
+    nQ1 4 4 2 = 2 ∧
+    nQ0 4 4 2 = 2 ∧
+    nR1 4 4 2 = 0 ∧
+    nR0 4 4 2 = 22) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count442 : nsum''' (fun u => if BF (4, 4, 2, u) then 0 else 1) = 0 :=
-  slice442.down.1
+theorem bad_count442 : nB 4 4 2 = 0 :=
+  (sel1 slice442)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 4 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice443 : PLift (
-    nsum''' (fun u => if BF (4, 4, 3, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else FT (4, 4, 3, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else FT (4, 4, 3, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else FT (4, 4, 3, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else FT (4, 4, 3, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else FT (4, 4, 3, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else FT (4, 4, 3, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else FT (4, 4, 3, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else q2 (4, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else q1 (4, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else q0 (4, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else r1 (4, 4, 3, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 3, u) then 0 else r0 (4, 4, 3, u)) = 0) :=
+def slice443 : PLift (
+    nB 4 4 3 = 0 ∧
+    nT 4 4 3 4 = 0 ∧
+    nT 4 4 3 5 = 0 ∧
+    nT 4 4 3 6 = 0 ∧
+    nT 4 4 3 7 = 0 ∧
+    nT 4 4 3 8 = 0 ∧
+    nT 4 4 3 9 = 0 ∧
+    nT 4 4 3 10 = 0 ∧
+    nQ2 4 4 3 = 0 ∧
+    nQ1 4 4 3 = 0 ∧
+    nQ0 4 4 3 = 0 ∧
+    nR1 4 4 3 = 0 ∧
+    nR0 4 4 3 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count443 : nsum''' (fun u => if BF (4, 4, 3, u) then 0 else 1) = 0 :=
-  slice443.down.1
+theorem bad_count443 : nB 4 4 3 = 0 :=
+  (sel1 slice443)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 4 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-noncomputable def slice444 : PLift (
-    nsum''' (fun u => if BF (4, 4, 4, u) then 0 else 1) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else FT (4, 4, 4, u) 4) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else FT (4, 4, 4, u) 5) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else FT (4, 4, 4, u) 6) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else FT (4, 4, 4, u) 7) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else FT (4, 4, 4, u) 8) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else FT (4, 4, 4, u) 9) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else FT (4, 4, 4, u) 10) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else q2 (4, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else q1 (4, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else q0 (4, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else r1 (4, 4, 4, u)) = 0 ∧
-    nsum''' (fun u => if Pt (4, 4, 4, u) then 0 else r0 (4, 4, 4, u)) = 0) :=
+def slice444 : PLift (
+    nB 4 4 4 = 0 ∧
+    nT 4 4 4 4 = 0 ∧
+    nT 4 4 4 5 = 0 ∧
+    nT 4 4 4 6 = 0 ∧
+    nT 4 4 4 7 = 0 ∧
+    nT 4 4 4 8 = 0 ∧
+    nT 4 4 4 9 = 0 ∧
+    nT 4 4 4 10 = 0 ∧
+    nQ2 4 4 4 = 0 ∧
+    nQ1 4 4 4 = 0 ∧
+    nQ0 4 4 4 = 0 ∧
+    nR1 4 4 4 = 0 ∧
+    nR0 4 4 4 = 0) :=
   ⟨by decide +kernel⟩
 
-theorem bad_count444 : nsum''' (fun u => if BF (4, 4, 4, u) then 0 else 1) = 0 :=
-  slice444.down.1
+theorem bad_count444 : nB 4 4 4 = 0 :=
+  (sel1 slice444)
 
 
 theorem bad_facts : ∀ x ∈ R, BF x := by
@@ -3795,11 +3843,11 @@ theorem S4 : (∑ x ∈ R, if Pt x then 0 else FT x 4) =
     10 4 1 0 0 4 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
     4 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
     0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
-    slice000.down.2.1 slice001.down.2.1 slice002.down.2.1 slice003.down.2.1 slice004.down.2.1 slice010.down.2.1 slice011.down.2.1 slice012.down.2.1 slice013.down.2.1 slice014.down.2.1 slice020.down.2.1 slice021.down.2.1 slice022.down.2.1 slice023.down.2.1 slice024.down.2.1 slice030.down.2.1 slice031.down.2.1 slice032.down.2.1 slice033.down.2.1 slice034.down.2.1 slice040.down.2.1 slice041.down.2.1 slice042.down.2.1 slice043.down.2.1 slice044.down.2.1
-    slice100.down.2.1 slice101.down.2.1 slice102.down.2.1 slice103.down.2.1 slice104.down.2.1 slice110.down.2.1 slice111.down.2.1 slice112.down.2.1 slice113.down.2.1 slice114.down.2.1 slice120.down.2.1 slice121.down.2.1 slice122.down.2.1 slice123.down.2.1 slice124.down.2.1 slice130.down.2.1 slice131.down.2.1 slice132.down.2.1 slice133.down.2.1 slice134.down.2.1 slice140.down.2.1 slice141.down.2.1 slice142.down.2.1 slice143.down.2.1 slice144.down.2.1
-    slice200.down.2.1 slice201.down.2.1 slice202.down.2.1 slice203.down.2.1 slice204.down.2.1 slice210.down.2.1 slice211.down.2.1 slice212.down.2.1 slice213.down.2.1 slice214.down.2.1 slice220.down.2.1 slice221.down.2.1 slice222.down.2.1 slice223.down.2.1 slice224.down.2.1 slice230.down.2.1 slice231.down.2.1 slice232.down.2.1 slice233.down.2.1 slice234.down.2.1 slice240.down.2.1 slice241.down.2.1 slice242.down.2.1 slice243.down.2.1 slice244.down.2.1
-    slice300.down.2.1 slice301.down.2.1 slice302.down.2.1 slice303.down.2.1 slice304.down.2.1 slice310.down.2.1 slice311.down.2.1 slice312.down.2.1 slice313.down.2.1 slice314.down.2.1 slice320.down.2.1 slice321.down.2.1 slice322.down.2.1 slice323.down.2.1 slice324.down.2.1 slice330.down.2.1 slice331.down.2.1 slice332.down.2.1 slice333.down.2.1 slice334.down.2.1 slice340.down.2.1 slice341.down.2.1 slice342.down.2.1 slice343.down.2.1 slice344.down.2.1
-    slice400.down.2.1 slice401.down.2.1 slice402.down.2.1 slice403.down.2.1 slice404.down.2.1 slice410.down.2.1 slice411.down.2.1 slice412.down.2.1 slice413.down.2.1 slice414.down.2.1 slice420.down.2.1 slice421.down.2.1 slice422.down.2.1 slice423.down.2.1 slice424.down.2.1 slice430.down.2.1 slice431.down.2.1 slice432.down.2.1 slice433.down.2.1 slice434.down.2.1 slice440.down.2.1 slice441.down.2.1 slice442.down.2.1 slice443.down.2.1 slice444.down.2.1
+    (sel2 slice000) (sel2 slice001) (sel2 slice002) (sel2 slice003) (sel2 slice004) (sel2 slice010) (sel2 slice011) (sel2 slice012) (sel2 slice013) (sel2 slice014) (sel2 slice020) (sel2 slice021) (sel2 slice022) (sel2 slice023) (sel2 slice024) (sel2 slice030) (sel2 slice031) (sel2 slice032) (sel2 slice033) (sel2 slice034) (sel2 slice040) (sel2 slice041) (sel2 slice042) (sel2 slice043) (sel2 slice044)
+    (sel2 slice100) (sel2 slice101) (sel2 slice102) (sel2 slice103) (sel2 slice104) (sel2 slice110) (sel2 slice111) (sel2 slice112) (sel2 slice113) (sel2 slice114) (sel2 slice120) (sel2 slice121) (sel2 slice122) (sel2 slice123) (sel2 slice124) (sel2 slice130) (sel2 slice131) (sel2 slice132) (sel2 slice133) (sel2 slice134) (sel2 slice140) (sel2 slice141) (sel2 slice142) (sel2 slice143) (sel2 slice144)
+    (sel2 slice200) (sel2 slice201) (sel2 slice202) (sel2 slice203) (sel2 slice204) (sel2 slice210) (sel2 slice211) (sel2 slice212) (sel2 slice213) (sel2 slice214) (sel2 slice220) (sel2 slice221) (sel2 slice222) (sel2 slice223) (sel2 slice224) (sel2 slice230) (sel2 slice231) (sel2 slice232) (sel2 slice233) (sel2 slice234) (sel2 slice240) (sel2 slice241) (sel2 slice242) (sel2 slice243) (sel2 slice244)
+    (sel2 slice300) (sel2 slice301) (sel2 slice302) (sel2 slice303) (sel2 slice304) (sel2 slice310) (sel2 slice311) (sel2 slice312) (sel2 slice313) (sel2 slice314) (sel2 slice320) (sel2 slice321) (sel2 slice322) (sel2 slice323) (sel2 slice324) (sel2 slice330) (sel2 slice331) (sel2 slice332) (sel2 slice333) (sel2 slice334) (sel2 slice340) (sel2 slice341) (sel2 slice342) (sel2 slice343) (sel2 slice344)
+    (sel2 slice400) (sel2 slice401) (sel2 slice402) (sel2 slice403) (sel2 slice404) (sel2 slice410) (sel2 slice411) (sel2 slice412) (sel2 slice413) (sel2 slice414) (sel2 slice420) (sel2 slice421) (sel2 slice422) (sel2 slice423) (sel2 slice424) (sel2 slice430) (sel2 slice431) (sel2 slice432) (sel2 slice433) (sel2 slice434) (sel2 slice440) (sel2 slice441) (sel2 slice442) (sel2 slice443) (sel2 slice444)
 
 theorem S5 : (∑ x ∈ R, if Pt x then 0 else FT x 5) =
     ((56 + 35 + 20 + 10 + 5) + (35 + 20 + 10 + 4 + 1) + (20 + 10 + 4 + 1 + 0) + (10 + 4 + 1 + 0 + 0) + (5 + 1 + 0 + 0 + 0)) +
@@ -3813,11 +3861,11 @@ theorem S5 : (∑ x ∈ R, if Pt x then 0 else FT x 5) =
     20 10 4 1 0 10 4 1 0 0 4 1 0 0 0 1 0 0 0 0 0 0 0 0 0
     10 4 1 0 0 4 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
     4 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
-    slice000.down.2.2.1 slice001.down.2.2.1 slice002.down.2.2.1 slice003.down.2.2.1 slice004.down.2.2.1 slice010.down.2.2.1 slice011.down.2.2.1 slice012.down.2.2.1 slice013.down.2.2.1 slice014.down.2.2.1 slice020.down.2.2.1 slice021.down.2.2.1 slice022.down.2.2.1 slice023.down.2.2.1 slice024.down.2.2.1 slice030.down.2.2.1 slice031.down.2.2.1 slice032.down.2.2.1 slice033.down.2.2.1 slice034.down.2.2.1 slice040.down.2.2.1 slice041.down.2.2.1 slice042.down.2.2.1 slice043.down.2.2.1 slice044.down.2.2.1
-    slice100.down.2.2.1 slice101.down.2.2.1 slice102.down.2.2.1 slice103.down.2.2.1 slice104.down.2.2.1 slice110.down.2.2.1 slice111.down.2.2.1 slice112.down.2.2.1 slice113.down.2.2.1 slice114.down.2.2.1 slice120.down.2.2.1 slice121.down.2.2.1 slice122.down.2.2.1 slice123.down.2.2.1 slice124.down.2.2.1 slice130.down.2.2.1 slice131.down.2.2.1 slice132.down.2.2.1 slice133.down.2.2.1 slice134.down.2.2.1 slice140.down.2.2.1 slice141.down.2.2.1 slice142.down.2.2.1 slice143.down.2.2.1 slice144.down.2.2.1
-    slice200.down.2.2.1 slice201.down.2.2.1 slice202.down.2.2.1 slice203.down.2.2.1 slice204.down.2.2.1 slice210.down.2.2.1 slice211.down.2.2.1 slice212.down.2.2.1 slice213.down.2.2.1 slice214.down.2.2.1 slice220.down.2.2.1 slice221.down.2.2.1 slice222.down.2.2.1 slice223.down.2.2.1 slice224.down.2.2.1 slice230.down.2.2.1 slice231.down.2.2.1 slice232.down.2.2.1 slice233.down.2.2.1 slice234.down.2.2.1 slice240.down.2.2.1 slice241.down.2.2.1 slice242.down.2.2.1 slice243.down.2.2.1 slice244.down.2.2.1
-    slice300.down.2.2.1 slice301.down.2.2.1 slice302.down.2.2.1 slice303.down.2.2.1 slice304.down.2.2.1 slice310.down.2.2.1 slice311.down.2.2.1 slice312.down.2.2.1 slice313.down.2.2.1 slice314.down.2.2.1 slice320.down.2.2.1 slice321.down.2.2.1 slice322.down.2.2.1 slice323.down.2.2.1 slice324.down.2.2.1 slice330.down.2.2.1 slice331.down.2.2.1 slice332.down.2.2.1 slice333.down.2.2.1 slice334.down.2.2.1 slice340.down.2.2.1 slice341.down.2.2.1 slice342.down.2.2.1 slice343.down.2.2.1 slice344.down.2.2.1
-    slice400.down.2.2.1 slice401.down.2.2.1 slice402.down.2.2.1 slice403.down.2.2.1 slice404.down.2.2.1 slice410.down.2.2.1 slice411.down.2.2.1 slice412.down.2.2.1 slice413.down.2.2.1 slice414.down.2.2.1 slice420.down.2.2.1 slice421.down.2.2.1 slice422.down.2.2.1 slice423.down.2.2.1 slice424.down.2.2.1 slice430.down.2.2.1 slice431.down.2.2.1 slice432.down.2.2.1 slice433.down.2.2.1 slice434.down.2.2.1 slice440.down.2.2.1 slice441.down.2.2.1 slice442.down.2.2.1 slice443.down.2.2.1 slice444.down.2.2.1
+    (sel3 slice000) (sel3 slice001) (sel3 slice002) (sel3 slice003) (sel3 slice004) (sel3 slice010) (sel3 slice011) (sel3 slice012) (sel3 slice013) (sel3 slice014) (sel3 slice020) (sel3 slice021) (sel3 slice022) (sel3 slice023) (sel3 slice024) (sel3 slice030) (sel3 slice031) (sel3 slice032) (sel3 slice033) (sel3 slice034) (sel3 slice040) (sel3 slice041) (sel3 slice042) (sel3 slice043) (sel3 slice044)
+    (sel3 slice100) (sel3 slice101) (sel3 slice102) (sel3 slice103) (sel3 slice104) (sel3 slice110) (sel3 slice111) (sel3 slice112) (sel3 slice113) (sel3 slice114) (sel3 slice120) (sel3 slice121) (sel3 slice122) (sel3 slice123) (sel3 slice124) (sel3 slice130) (sel3 slice131) (sel3 slice132) (sel3 slice133) (sel3 slice134) (sel3 slice140) (sel3 slice141) (sel3 slice142) (sel3 slice143) (sel3 slice144)
+    (sel3 slice200) (sel3 slice201) (sel3 slice202) (sel3 slice203) (sel3 slice204) (sel3 slice210) (sel3 slice211) (sel3 slice212) (sel3 slice213) (sel3 slice214) (sel3 slice220) (sel3 slice221) (sel3 slice222) (sel3 slice223) (sel3 slice224) (sel3 slice230) (sel3 slice231) (sel3 slice232) (sel3 slice233) (sel3 slice234) (sel3 slice240) (sel3 slice241) (sel3 slice242) (sel3 slice243) (sel3 slice244)
+    (sel3 slice300) (sel3 slice301) (sel3 slice302) (sel3 slice303) (sel3 slice304) (sel3 slice310) (sel3 slice311) (sel3 slice312) (sel3 slice313) (sel3 slice314) (sel3 slice320) (sel3 slice321) (sel3 slice322) (sel3 slice323) (sel3 slice324) (sel3 slice330) (sel3 slice331) (sel3 slice332) (sel3 slice333) (sel3 slice334) (sel3 slice340) (sel3 slice341) (sel3 slice342) (sel3 slice343) (sel3 slice344)
+    (sel3 slice400) (sel3 slice401) (sel3 slice402) (sel3 slice403) (sel3 slice404) (sel3 slice410) (sel3 slice411) (sel3 slice412) (sel3 slice413) (sel3 slice414) (sel3 slice420) (sel3 slice421) (sel3 slice422) (sel3 slice423) (sel3 slice424) (sel3 slice430) (sel3 slice431) (sel3 slice432) (sel3 slice433) (sel3 slice434) (sel3 slice440) (sel3 slice441) (sel3 slice442) (sel3 slice443) (sel3 slice444)
 
 theorem S6 : (∑ x ∈ R, if Pt x then 0 else FT x 6) =
     ((80 + 49 + 33 + 18 + 15) + (50 + 31 + 15 + 10 + 5) + (32 + 17 + 8 + 3 + 1) + (18 + 9 + 4 + 1 + 0) + (15 + 5 + 1 + 0 + 0)) +
@@ -3831,11 +3879,11 @@ theorem S6 : (∑ x ∈ R, if Pt x then 0 else FT x 6) =
     29 18 7 4 1 18 7 3 1 0 7 3 1 0 0 4 1 0 0 0 1 0 0 0 0
     20 10 4 1 0 10 4 1 0 0 4 1 0 0 0 1 0 0 0 0 0 0 0 0 0
     10 5 0 0 0 5 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
-    slice000.down.2.2.2.1 slice001.down.2.2.2.1 slice002.down.2.2.2.1 slice003.down.2.2.2.1 slice004.down.2.2.2.1 slice010.down.2.2.2.1 slice011.down.2.2.2.1 slice012.down.2.2.2.1 slice013.down.2.2.2.1 slice014.down.2.2.2.1 slice020.down.2.2.2.1 slice021.down.2.2.2.1 slice022.down.2.2.2.1 slice023.down.2.2.2.1 slice024.down.2.2.2.1 slice030.down.2.2.2.1 slice031.down.2.2.2.1 slice032.down.2.2.2.1 slice033.down.2.2.2.1 slice034.down.2.2.2.1 slice040.down.2.2.2.1 slice041.down.2.2.2.1 slice042.down.2.2.2.1 slice043.down.2.2.2.1 slice044.down.2.2.2.1
-    slice100.down.2.2.2.1 slice101.down.2.2.2.1 slice102.down.2.2.2.1 slice103.down.2.2.2.1 slice104.down.2.2.2.1 slice110.down.2.2.2.1 slice111.down.2.2.2.1 slice112.down.2.2.2.1 slice113.down.2.2.2.1 slice114.down.2.2.2.1 slice120.down.2.2.2.1 slice121.down.2.2.2.1 slice122.down.2.2.2.1 slice123.down.2.2.2.1 slice124.down.2.2.2.1 slice130.down.2.2.2.1 slice131.down.2.2.2.1 slice132.down.2.2.2.1 slice133.down.2.2.2.1 slice134.down.2.2.2.1 slice140.down.2.2.2.1 slice141.down.2.2.2.1 slice142.down.2.2.2.1 slice143.down.2.2.2.1 slice144.down.2.2.2.1
-    slice200.down.2.2.2.1 slice201.down.2.2.2.1 slice202.down.2.2.2.1 slice203.down.2.2.2.1 slice204.down.2.2.2.1 slice210.down.2.2.2.1 slice211.down.2.2.2.1 slice212.down.2.2.2.1 slice213.down.2.2.2.1 slice214.down.2.2.2.1 slice220.down.2.2.2.1 slice221.down.2.2.2.1 slice222.down.2.2.2.1 slice223.down.2.2.2.1 slice224.down.2.2.2.1 slice230.down.2.2.2.1 slice231.down.2.2.2.1 slice232.down.2.2.2.1 slice233.down.2.2.2.1 slice234.down.2.2.2.1 slice240.down.2.2.2.1 slice241.down.2.2.2.1 slice242.down.2.2.2.1 slice243.down.2.2.2.1 slice244.down.2.2.2.1
-    slice300.down.2.2.2.1 slice301.down.2.2.2.1 slice302.down.2.2.2.1 slice303.down.2.2.2.1 slice304.down.2.2.2.1 slice310.down.2.2.2.1 slice311.down.2.2.2.1 slice312.down.2.2.2.1 slice313.down.2.2.2.1 slice314.down.2.2.2.1 slice320.down.2.2.2.1 slice321.down.2.2.2.1 slice322.down.2.2.2.1 slice323.down.2.2.2.1 slice324.down.2.2.2.1 slice330.down.2.2.2.1 slice331.down.2.2.2.1 slice332.down.2.2.2.1 slice333.down.2.2.2.1 slice334.down.2.2.2.1 slice340.down.2.2.2.1 slice341.down.2.2.2.1 slice342.down.2.2.2.1 slice343.down.2.2.2.1 slice344.down.2.2.2.1
-    slice400.down.2.2.2.1 slice401.down.2.2.2.1 slice402.down.2.2.2.1 slice403.down.2.2.2.1 slice404.down.2.2.2.1 slice410.down.2.2.2.1 slice411.down.2.2.2.1 slice412.down.2.2.2.1 slice413.down.2.2.2.1 slice414.down.2.2.2.1 slice420.down.2.2.2.1 slice421.down.2.2.2.1 slice422.down.2.2.2.1 slice423.down.2.2.2.1 slice424.down.2.2.2.1 slice430.down.2.2.2.1 slice431.down.2.2.2.1 slice432.down.2.2.2.1 slice433.down.2.2.2.1 slice434.down.2.2.2.1 slice440.down.2.2.2.1 slice441.down.2.2.2.1 slice442.down.2.2.2.1 slice443.down.2.2.2.1 slice444.down.2.2.2.1
+    (sel4 slice000) (sel4 slice001) (sel4 slice002) (sel4 slice003) (sel4 slice004) (sel4 slice010) (sel4 slice011) (sel4 slice012) (sel4 slice013) (sel4 slice014) (sel4 slice020) (sel4 slice021) (sel4 slice022) (sel4 slice023) (sel4 slice024) (sel4 slice030) (sel4 slice031) (sel4 slice032) (sel4 slice033) (sel4 slice034) (sel4 slice040) (sel4 slice041) (sel4 slice042) (sel4 slice043) (sel4 slice044)
+    (sel4 slice100) (sel4 slice101) (sel4 slice102) (sel4 slice103) (sel4 slice104) (sel4 slice110) (sel4 slice111) (sel4 slice112) (sel4 slice113) (sel4 slice114) (sel4 slice120) (sel4 slice121) (sel4 slice122) (sel4 slice123) (sel4 slice124) (sel4 slice130) (sel4 slice131) (sel4 slice132) (sel4 slice133) (sel4 slice134) (sel4 slice140) (sel4 slice141) (sel4 slice142) (sel4 slice143) (sel4 slice144)
+    (sel4 slice200) (sel4 slice201) (sel4 slice202) (sel4 slice203) (sel4 slice204) (sel4 slice210) (sel4 slice211) (sel4 slice212) (sel4 slice213) (sel4 slice214) (sel4 slice220) (sel4 slice221) (sel4 slice222) (sel4 slice223) (sel4 slice224) (sel4 slice230) (sel4 slice231) (sel4 slice232) (sel4 slice233) (sel4 slice234) (sel4 slice240) (sel4 slice241) (sel4 slice242) (sel4 slice243) (sel4 slice244)
+    (sel4 slice300) (sel4 slice301) (sel4 slice302) (sel4 slice303) (sel4 slice304) (sel4 slice310) (sel4 slice311) (sel4 slice312) (sel4 slice313) (sel4 slice314) (sel4 slice320) (sel4 slice321) (sel4 slice322) (sel4 slice323) (sel4 slice324) (sel4 slice330) (sel4 slice331) (sel4 slice332) (sel4 slice333) (sel4 slice334) (sel4 slice340) (sel4 slice341) (sel4 slice342) (sel4 slice343) (sel4 slice344)
+    (sel4 slice400) (sel4 slice401) (sel4 slice402) (sel4 slice403) (sel4 slice404) (sel4 slice410) (sel4 slice411) (sel4 slice412) (sel4 slice413) (sel4 slice414) (sel4 slice420) (sel4 slice421) (sel4 slice422) (sel4 slice423) (sel4 slice424) (sel4 slice430) (sel4 slice431) (sel4 slice432) (sel4 slice433) (sel4 slice434) (sel4 slice440) (sel4 slice441) (sel4 slice442) (sel4 slice443) (sel4 slice444)
 
 theorem S7 : (∑ x ∈ R, if Pt x then 0 else FT x 7) =
     ((101 + 57 + 39 + 23 + 33) + (57 + 31 + 16 + 12 + 15) + (39 + 17 + 7 + 5 + 4) + (23 + 12 + 5 + 2 + 1) + (33 + 14 + 5 + 1 + 0)) +
@@ -3849,11 +3897,11 @@ theorem S7 : (∑ x ∈ R, if Pt x then 0 else FT x 7) =
     32 16 5 6 5 17 6 1 2 1 5 1 1 1 0 5 3 1 0 0 5 1 0 0 0
     29 18 7 4 1 18 7 3 1 0 7 3 1 0 0 4 1 0 0 0 1 0 0 0 0
     23 15 3 0 0 14 5 1 0 0 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0
-    slice000.down.2.2.2.2.1 slice001.down.2.2.2.2.1 slice002.down.2.2.2.2.1 slice003.down.2.2.2.2.1 slice004.down.2.2.2.2.1 slice010.down.2.2.2.2.1 slice011.down.2.2.2.2.1 slice012.down.2.2.2.2.1 slice013.down.2.2.2.2.1 slice014.down.2.2.2.2.1 slice020.down.2.2.2.2.1 slice021.down.2.2.2.2.1 slice022.down.2.2.2.2.1 slice023.down.2.2.2.2.1 slice024.down.2.2.2.2.1 slice030.down.2.2.2.2.1 slice031.down.2.2.2.2.1 slice032.down.2.2.2.2.1 slice033.down.2.2.2.2.1 slice034.down.2.2.2.2.1 slice040.down.2.2.2.2.1 slice041.down.2.2.2.2.1 slice042.down.2.2.2.2.1 slice043.down.2.2.2.2.1 slice044.down.2.2.2.2.1
-    slice100.down.2.2.2.2.1 slice101.down.2.2.2.2.1 slice102.down.2.2.2.2.1 slice103.down.2.2.2.2.1 slice104.down.2.2.2.2.1 slice110.down.2.2.2.2.1 slice111.down.2.2.2.2.1 slice112.down.2.2.2.2.1 slice113.down.2.2.2.2.1 slice114.down.2.2.2.2.1 slice120.down.2.2.2.2.1 slice121.down.2.2.2.2.1 slice122.down.2.2.2.2.1 slice123.down.2.2.2.2.1 slice124.down.2.2.2.2.1 slice130.down.2.2.2.2.1 slice131.down.2.2.2.2.1 slice132.down.2.2.2.2.1 slice133.down.2.2.2.2.1 slice134.down.2.2.2.2.1 slice140.down.2.2.2.2.1 slice141.down.2.2.2.2.1 slice142.down.2.2.2.2.1 slice143.down.2.2.2.2.1 slice144.down.2.2.2.2.1
-    slice200.down.2.2.2.2.1 slice201.down.2.2.2.2.1 slice202.down.2.2.2.2.1 slice203.down.2.2.2.2.1 slice204.down.2.2.2.2.1 slice210.down.2.2.2.2.1 slice211.down.2.2.2.2.1 slice212.down.2.2.2.2.1 slice213.down.2.2.2.2.1 slice214.down.2.2.2.2.1 slice220.down.2.2.2.2.1 slice221.down.2.2.2.2.1 slice222.down.2.2.2.2.1 slice223.down.2.2.2.2.1 slice224.down.2.2.2.2.1 slice230.down.2.2.2.2.1 slice231.down.2.2.2.2.1 slice232.down.2.2.2.2.1 slice233.down.2.2.2.2.1 slice234.down.2.2.2.2.1 slice240.down.2.2.2.2.1 slice241.down.2.2.2.2.1 slice242.down.2.2.2.2.1 slice243.down.2.2.2.2.1 slice244.down.2.2.2.2.1
-    slice300.down.2.2.2.2.1 slice301.down.2.2.2.2.1 slice302.down.2.2.2.2.1 slice303.down.2.2.2.2.1 slice304.down.2.2.2.2.1 slice310.down.2.2.2.2.1 slice311.down.2.2.2.2.1 slice312.down.2.2.2.2.1 slice313.down.2.2.2.2.1 slice314.down.2.2.2.2.1 slice320.down.2.2.2.2.1 slice321.down.2.2.2.2.1 slice322.down.2.2.2.2.1 slice323.down.2.2.2.2.1 slice324.down.2.2.2.2.1 slice330.down.2.2.2.2.1 slice331.down.2.2.2.2.1 slice332.down.2.2.2.2.1 slice333.down.2.2.2.2.1 slice334.down.2.2.2.2.1 slice340.down.2.2.2.2.1 slice341.down.2.2.2.2.1 slice342.down.2.2.2.2.1 slice343.down.2.2.2.2.1 slice344.down.2.2.2.2.1
-    slice400.down.2.2.2.2.1 slice401.down.2.2.2.2.1 slice402.down.2.2.2.2.1 slice403.down.2.2.2.2.1 slice404.down.2.2.2.2.1 slice410.down.2.2.2.2.1 slice411.down.2.2.2.2.1 slice412.down.2.2.2.2.1 slice413.down.2.2.2.2.1 slice414.down.2.2.2.2.1 slice420.down.2.2.2.2.1 slice421.down.2.2.2.2.1 slice422.down.2.2.2.2.1 slice423.down.2.2.2.2.1 slice424.down.2.2.2.2.1 slice430.down.2.2.2.2.1 slice431.down.2.2.2.2.1 slice432.down.2.2.2.2.1 slice433.down.2.2.2.2.1 slice434.down.2.2.2.2.1 slice440.down.2.2.2.2.1 slice441.down.2.2.2.2.1 slice442.down.2.2.2.2.1 slice443.down.2.2.2.2.1 slice444.down.2.2.2.2.1
+    (sel5 slice000) (sel5 slice001) (sel5 slice002) (sel5 slice003) (sel5 slice004) (sel5 slice010) (sel5 slice011) (sel5 slice012) (sel5 slice013) (sel5 slice014) (sel5 slice020) (sel5 slice021) (sel5 slice022) (sel5 slice023) (sel5 slice024) (sel5 slice030) (sel5 slice031) (sel5 slice032) (sel5 slice033) (sel5 slice034) (sel5 slice040) (sel5 slice041) (sel5 slice042) (sel5 slice043) (sel5 slice044)
+    (sel5 slice100) (sel5 slice101) (sel5 slice102) (sel5 slice103) (sel5 slice104) (sel5 slice110) (sel5 slice111) (sel5 slice112) (sel5 slice113) (sel5 slice114) (sel5 slice120) (sel5 slice121) (sel5 slice122) (sel5 slice123) (sel5 slice124) (sel5 slice130) (sel5 slice131) (sel5 slice132) (sel5 slice133) (sel5 slice134) (sel5 slice140) (sel5 slice141) (sel5 slice142) (sel5 slice143) (sel5 slice144)
+    (sel5 slice200) (sel5 slice201) (sel5 slice202) (sel5 slice203) (sel5 slice204) (sel5 slice210) (sel5 slice211) (sel5 slice212) (sel5 slice213) (sel5 slice214) (sel5 slice220) (sel5 slice221) (sel5 slice222) (sel5 slice223) (sel5 slice224) (sel5 slice230) (sel5 slice231) (sel5 slice232) (sel5 slice233) (sel5 slice234) (sel5 slice240) (sel5 slice241) (sel5 slice242) (sel5 slice243) (sel5 slice244)
+    (sel5 slice300) (sel5 slice301) (sel5 slice302) (sel5 slice303) (sel5 slice304) (sel5 slice310) (sel5 slice311) (sel5 slice312) (sel5 slice313) (sel5 slice314) (sel5 slice320) (sel5 slice321) (sel5 slice322) (sel5 slice323) (sel5 slice324) (sel5 slice330) (sel5 slice331) (sel5 slice332) (sel5 slice333) (sel5 slice334) (sel5 slice340) (sel5 slice341) (sel5 slice342) (sel5 slice343) (sel5 slice344)
+    (sel5 slice400) (sel5 slice401) (sel5 slice402) (sel5 slice403) (sel5 slice404) (sel5 slice410) (sel5 slice411) (sel5 slice412) (sel5 slice413) (sel5 slice414) (sel5 slice420) (sel5 slice421) (sel5 slice422) (sel5 slice423) (sel5 slice424) (sel5 slice430) (sel5 slice431) (sel5 slice432) (sel5 slice433) (sel5 slice434) (sel5 slice440) (sel5 slice441) (sel5 slice442) (sel5 slice443) (sel5 slice444)
 
 theorem S8 : (∑ x ∈ R, if Pt x then 0 else FT x 8) =
     ((120 + 63 + 43 + 22 + 56) + (64 + 32 + 14 + 10 + 27) + (41 + 16 + 6 + 4 + 9) + (23 + 10 + 3 + 1 + 3) + (56 + 26 + 10 + 3 + 1)) +
@@ -3867,11 +3915,11 @@ theorem S8 : (∑ x ∈ R, if Pt x then 0 else FT x 8) =
     34 16 2 3 11 17 3 0 1 3 3 0 0 0 1 2 1 1 1 0 10 4 1 0 0
     32 16 5 6 5 17 6 1 2 1 5 1 1 1 0 5 3 1 0 0 5 1 0 0 0
     39 31 8 2 0 28 12 4 1 0 10 2 0 0 0 3 0 0 0 0 0 0 0 0 0
-    slice000.down.2.2.2.2.2.1 slice001.down.2.2.2.2.2.1 slice002.down.2.2.2.2.2.1 slice003.down.2.2.2.2.2.1 slice004.down.2.2.2.2.2.1 slice010.down.2.2.2.2.2.1 slice011.down.2.2.2.2.2.1 slice012.down.2.2.2.2.2.1 slice013.down.2.2.2.2.2.1 slice014.down.2.2.2.2.2.1 slice020.down.2.2.2.2.2.1 slice021.down.2.2.2.2.2.1 slice022.down.2.2.2.2.2.1 slice023.down.2.2.2.2.2.1 slice024.down.2.2.2.2.2.1 slice030.down.2.2.2.2.2.1 slice031.down.2.2.2.2.2.1 slice032.down.2.2.2.2.2.1 slice033.down.2.2.2.2.2.1 slice034.down.2.2.2.2.2.1 slice040.down.2.2.2.2.2.1 slice041.down.2.2.2.2.2.1 slice042.down.2.2.2.2.2.1 slice043.down.2.2.2.2.2.1 slice044.down.2.2.2.2.2.1
-    slice100.down.2.2.2.2.2.1 slice101.down.2.2.2.2.2.1 slice102.down.2.2.2.2.2.1 slice103.down.2.2.2.2.2.1 slice104.down.2.2.2.2.2.1 slice110.down.2.2.2.2.2.1 slice111.down.2.2.2.2.2.1 slice112.down.2.2.2.2.2.1 slice113.down.2.2.2.2.2.1 slice114.down.2.2.2.2.2.1 slice120.down.2.2.2.2.2.1 slice121.down.2.2.2.2.2.1 slice122.down.2.2.2.2.2.1 slice123.down.2.2.2.2.2.1 slice124.down.2.2.2.2.2.1 slice130.down.2.2.2.2.2.1 slice131.down.2.2.2.2.2.1 slice132.down.2.2.2.2.2.1 slice133.down.2.2.2.2.2.1 slice134.down.2.2.2.2.2.1 slice140.down.2.2.2.2.2.1 slice141.down.2.2.2.2.2.1 slice142.down.2.2.2.2.2.1 slice143.down.2.2.2.2.2.1 slice144.down.2.2.2.2.2.1
-    slice200.down.2.2.2.2.2.1 slice201.down.2.2.2.2.2.1 slice202.down.2.2.2.2.2.1 slice203.down.2.2.2.2.2.1 slice204.down.2.2.2.2.2.1 slice210.down.2.2.2.2.2.1 slice211.down.2.2.2.2.2.1 slice212.down.2.2.2.2.2.1 slice213.down.2.2.2.2.2.1 slice214.down.2.2.2.2.2.1 slice220.down.2.2.2.2.2.1 slice221.down.2.2.2.2.2.1 slice222.down.2.2.2.2.2.1 slice223.down.2.2.2.2.2.1 slice224.down.2.2.2.2.2.1 slice230.down.2.2.2.2.2.1 slice231.down.2.2.2.2.2.1 slice232.down.2.2.2.2.2.1 slice233.down.2.2.2.2.2.1 slice234.down.2.2.2.2.2.1 slice240.down.2.2.2.2.2.1 slice241.down.2.2.2.2.2.1 slice242.down.2.2.2.2.2.1 slice243.down.2.2.2.2.2.1 slice244.down.2.2.2.2.2.1
-    slice300.down.2.2.2.2.2.1 slice301.down.2.2.2.2.2.1 slice302.down.2.2.2.2.2.1 slice303.down.2.2.2.2.2.1 slice304.down.2.2.2.2.2.1 slice310.down.2.2.2.2.2.1 slice311.down.2.2.2.2.2.1 slice312.down.2.2.2.2.2.1 slice313.down.2.2.2.2.2.1 slice314.down.2.2.2.2.2.1 slice320.down.2.2.2.2.2.1 slice321.down.2.2.2.2.2.1 slice322.down.2.2.2.2.2.1 slice323.down.2.2.2.2.2.1 slice324.down.2.2.2.2.2.1 slice330.down.2.2.2.2.2.1 slice331.down.2.2.2.2.2.1 slice332.down.2.2.2.2.2.1 slice333.down.2.2.2.2.2.1 slice334.down.2.2.2.2.2.1 slice340.down.2.2.2.2.2.1 slice341.down.2.2.2.2.2.1 slice342.down.2.2.2.2.2.1 slice343.down.2.2.2.2.2.1 slice344.down.2.2.2.2.2.1
-    slice400.down.2.2.2.2.2.1 slice401.down.2.2.2.2.2.1 slice402.down.2.2.2.2.2.1 slice403.down.2.2.2.2.2.1 slice404.down.2.2.2.2.2.1 slice410.down.2.2.2.2.2.1 slice411.down.2.2.2.2.2.1 slice412.down.2.2.2.2.2.1 slice413.down.2.2.2.2.2.1 slice414.down.2.2.2.2.2.1 slice420.down.2.2.2.2.2.1 slice421.down.2.2.2.2.2.1 slice422.down.2.2.2.2.2.1 slice423.down.2.2.2.2.2.1 slice424.down.2.2.2.2.2.1 slice430.down.2.2.2.2.2.1 slice431.down.2.2.2.2.2.1 slice432.down.2.2.2.2.2.1 slice433.down.2.2.2.2.2.1 slice434.down.2.2.2.2.2.1 slice440.down.2.2.2.2.2.1 slice441.down.2.2.2.2.2.1 slice442.down.2.2.2.2.2.1 slice443.down.2.2.2.2.2.1 slice444.down.2.2.2.2.2.1
+    (sel6 slice000) (sel6 slice001) (sel6 slice002) (sel6 slice003) (sel6 slice004) (sel6 slice010) (sel6 slice011) (sel6 slice012) (sel6 slice013) (sel6 slice014) (sel6 slice020) (sel6 slice021) (sel6 slice022) (sel6 slice023) (sel6 slice024) (sel6 slice030) (sel6 slice031) (sel6 slice032) (sel6 slice033) (sel6 slice034) (sel6 slice040) (sel6 slice041) (sel6 slice042) (sel6 slice043) (sel6 slice044)
+    (sel6 slice100) (sel6 slice101) (sel6 slice102) (sel6 slice103) (sel6 slice104) (sel6 slice110) (sel6 slice111) (sel6 slice112) (sel6 slice113) (sel6 slice114) (sel6 slice120) (sel6 slice121) (sel6 slice122) (sel6 slice123) (sel6 slice124) (sel6 slice130) (sel6 slice131) (sel6 slice132) (sel6 slice133) (sel6 slice134) (sel6 slice140) (sel6 slice141) (sel6 slice142) (sel6 slice143) (sel6 slice144)
+    (sel6 slice200) (sel6 slice201) (sel6 slice202) (sel6 slice203) (sel6 slice204) (sel6 slice210) (sel6 slice211) (sel6 slice212) (sel6 slice213) (sel6 slice214) (sel6 slice220) (sel6 slice221) (sel6 slice222) (sel6 slice223) (sel6 slice224) (sel6 slice230) (sel6 slice231) (sel6 slice232) (sel6 slice233) (sel6 slice234) (sel6 slice240) (sel6 slice241) (sel6 slice242) (sel6 slice243) (sel6 slice244)
+    (sel6 slice300) (sel6 slice301) (sel6 slice302) (sel6 slice303) (sel6 slice304) (sel6 slice310) (sel6 slice311) (sel6 slice312) (sel6 slice313) (sel6 slice314) (sel6 slice320) (sel6 slice321) (sel6 slice322) (sel6 slice323) (sel6 slice324) (sel6 slice330) (sel6 slice331) (sel6 slice332) (sel6 slice333) (sel6 slice334) (sel6 slice340) (sel6 slice341) (sel6 slice342) (sel6 slice343) (sel6 slice344)
+    (sel6 slice400) (sel6 slice401) (sel6 slice402) (sel6 slice403) (sel6 slice404) (sel6 slice410) (sel6 slice411) (sel6 slice412) (sel6 slice413) (sel6 slice414) (sel6 slice420) (sel6 slice421) (sel6 slice422) (sel6 slice423) (sel6 slice424) (sel6 slice430) (sel6 slice431) (sel6 slice432) (sel6 slice433) (sel6 slice434) (sel6 slice440) (sel6 slice441) (sel6 slice442) (sel6 slice443) (sel6 slice444)
 
 theorem S9 : (∑ x ∈ R, if Pt x then 0 else FT x 9) =
     ((139 + 69 + 47 + 22 + 78) + (71 + 33 + 14 + 8 + 37) + (44 + 17 + 6 + 3 + 13) + (22 + 8 + 3 + 0 + 4) + (79 + 36 + 13 + 4 + 4)) +
@@ -3885,11 +3933,11 @@ theorem S9 : (∑ x ∈ R, if Pt x then 0 else FT x 9) =
     37 16 2 1 14 17 3 0 0 4 3 0 0 0 1 1 0 0 0 1 12 5 2 1 0
     34 16 2 3 11 17 3 0 1 3 3 0 0 0 1 2 1 1 1 0 10 4 1 0 0
     55 45 12 6 2 41 18 5 3 1 14 3 1 0 0 7 2 0 0 0 3 0 0 0 0
-    slice000.down.2.2.2.2.2.2.1 slice001.down.2.2.2.2.2.2.1 slice002.down.2.2.2.2.2.2.1 slice003.down.2.2.2.2.2.2.1 slice004.down.2.2.2.2.2.2.1 slice010.down.2.2.2.2.2.2.1 slice011.down.2.2.2.2.2.2.1 slice012.down.2.2.2.2.2.2.1 slice013.down.2.2.2.2.2.2.1 slice014.down.2.2.2.2.2.2.1 slice020.down.2.2.2.2.2.2.1 slice021.down.2.2.2.2.2.2.1 slice022.down.2.2.2.2.2.2.1 slice023.down.2.2.2.2.2.2.1 slice024.down.2.2.2.2.2.2.1 slice030.down.2.2.2.2.2.2.1 slice031.down.2.2.2.2.2.2.1 slice032.down.2.2.2.2.2.2.1 slice033.down.2.2.2.2.2.2.1 slice034.down.2.2.2.2.2.2.1 slice040.down.2.2.2.2.2.2.1 slice041.down.2.2.2.2.2.2.1 slice042.down.2.2.2.2.2.2.1 slice043.down.2.2.2.2.2.2.1 slice044.down.2.2.2.2.2.2.1
-    slice100.down.2.2.2.2.2.2.1 slice101.down.2.2.2.2.2.2.1 slice102.down.2.2.2.2.2.2.1 slice103.down.2.2.2.2.2.2.1 slice104.down.2.2.2.2.2.2.1 slice110.down.2.2.2.2.2.2.1 slice111.down.2.2.2.2.2.2.1 slice112.down.2.2.2.2.2.2.1 slice113.down.2.2.2.2.2.2.1 slice114.down.2.2.2.2.2.2.1 slice120.down.2.2.2.2.2.2.1 slice121.down.2.2.2.2.2.2.1 slice122.down.2.2.2.2.2.2.1 slice123.down.2.2.2.2.2.2.1 slice124.down.2.2.2.2.2.2.1 slice130.down.2.2.2.2.2.2.1 slice131.down.2.2.2.2.2.2.1 slice132.down.2.2.2.2.2.2.1 slice133.down.2.2.2.2.2.2.1 slice134.down.2.2.2.2.2.2.1 slice140.down.2.2.2.2.2.2.1 slice141.down.2.2.2.2.2.2.1 slice142.down.2.2.2.2.2.2.1 slice143.down.2.2.2.2.2.2.1 slice144.down.2.2.2.2.2.2.1
-    slice200.down.2.2.2.2.2.2.1 slice201.down.2.2.2.2.2.2.1 slice202.down.2.2.2.2.2.2.1 slice203.down.2.2.2.2.2.2.1 slice204.down.2.2.2.2.2.2.1 slice210.down.2.2.2.2.2.2.1 slice211.down.2.2.2.2.2.2.1 slice212.down.2.2.2.2.2.2.1 slice213.down.2.2.2.2.2.2.1 slice214.down.2.2.2.2.2.2.1 slice220.down.2.2.2.2.2.2.1 slice221.down.2.2.2.2.2.2.1 slice222.down.2.2.2.2.2.2.1 slice223.down.2.2.2.2.2.2.1 slice224.down.2.2.2.2.2.2.1 slice230.down.2.2.2.2.2.2.1 slice231.down.2.2.2.2.2.2.1 slice232.down.2.2.2.2.2.2.1 slice233.down.2.2.2.2.2.2.1 slice234.down.2.2.2.2.2.2.1 slice240.down.2.2.2.2.2.2.1 slice241.down.2.2.2.2.2.2.1 slice242.down.2.2.2.2.2.2.1 slice243.down.2.2.2.2.2.2.1 slice244.down.2.2.2.2.2.2.1
-    slice300.down.2.2.2.2.2.2.1 slice301.down.2.2.2.2.2.2.1 slice302.down.2.2.2.2.2.2.1 slice303.down.2.2.2.2.2.2.1 slice304.down.2.2.2.2.2.2.1 slice310.down.2.2.2.2.2.2.1 slice311.down.2.2.2.2.2.2.1 slice312.down.2.2.2.2.2.2.1 slice313.down.2.2.2.2.2.2.1 slice314.down.2.2.2.2.2.2.1 slice320.down.2.2.2.2.2.2.1 slice321.down.2.2.2.2.2.2.1 slice322.down.2.2.2.2.2.2.1 slice323.down.2.2.2.2.2.2.1 slice324.down.2.2.2.2.2.2.1 slice330.down.2.2.2.2.2.2.1 slice331.down.2.2.2.2.2.2.1 slice332.down.2.2.2.2.2.2.1 slice333.down.2.2.2.2.2.2.1 slice334.down.2.2.2.2.2.2.1 slice340.down.2.2.2.2.2.2.1 slice341.down.2.2.2.2.2.2.1 slice342.down.2.2.2.2.2.2.1 slice343.down.2.2.2.2.2.2.1 slice344.down.2.2.2.2.2.2.1
-    slice400.down.2.2.2.2.2.2.1 slice401.down.2.2.2.2.2.2.1 slice402.down.2.2.2.2.2.2.1 slice403.down.2.2.2.2.2.2.1 slice404.down.2.2.2.2.2.2.1 slice410.down.2.2.2.2.2.2.1 slice411.down.2.2.2.2.2.2.1 slice412.down.2.2.2.2.2.2.1 slice413.down.2.2.2.2.2.2.1 slice414.down.2.2.2.2.2.2.1 slice420.down.2.2.2.2.2.2.1 slice421.down.2.2.2.2.2.2.1 slice422.down.2.2.2.2.2.2.1 slice423.down.2.2.2.2.2.2.1 slice424.down.2.2.2.2.2.2.1 slice430.down.2.2.2.2.2.2.1 slice431.down.2.2.2.2.2.2.1 slice432.down.2.2.2.2.2.2.1 slice433.down.2.2.2.2.2.2.1 slice434.down.2.2.2.2.2.2.1 slice440.down.2.2.2.2.2.2.1 slice441.down.2.2.2.2.2.2.1 slice442.down.2.2.2.2.2.2.1 slice443.down.2.2.2.2.2.2.1 slice444.down.2.2.2.2.2.2.1
+    (sel7 slice000) (sel7 slice001) (sel7 slice002) (sel7 slice003) (sel7 slice004) (sel7 slice010) (sel7 slice011) (sel7 slice012) (sel7 slice013) (sel7 slice014) (sel7 slice020) (sel7 slice021) (sel7 slice022) (sel7 slice023) (sel7 slice024) (sel7 slice030) (sel7 slice031) (sel7 slice032) (sel7 slice033) (sel7 slice034) (sel7 slice040) (sel7 slice041) (sel7 slice042) (sel7 slice043) (sel7 slice044)
+    (sel7 slice100) (sel7 slice101) (sel7 slice102) (sel7 slice103) (sel7 slice104) (sel7 slice110) (sel7 slice111) (sel7 slice112) (sel7 slice113) (sel7 slice114) (sel7 slice120) (sel7 slice121) (sel7 slice122) (sel7 slice123) (sel7 slice124) (sel7 slice130) (sel7 slice131) (sel7 slice132) (sel7 slice133) (sel7 slice134) (sel7 slice140) (sel7 slice141) (sel7 slice142) (sel7 slice143) (sel7 slice144)
+    (sel7 slice200) (sel7 slice201) (sel7 slice202) (sel7 slice203) (sel7 slice204) (sel7 slice210) (sel7 slice211) (sel7 slice212) (sel7 slice213) (sel7 slice214) (sel7 slice220) (sel7 slice221) (sel7 slice222) (sel7 slice223) (sel7 slice224) (sel7 slice230) (sel7 slice231) (sel7 slice232) (sel7 slice233) (sel7 slice234) (sel7 slice240) (sel7 slice241) (sel7 slice242) (sel7 slice243) (sel7 slice244)
+    (sel7 slice300) (sel7 slice301) (sel7 slice302) (sel7 slice303) (sel7 slice304) (sel7 slice310) (sel7 slice311) (sel7 slice312) (sel7 slice313) (sel7 slice314) (sel7 slice320) (sel7 slice321) (sel7 slice322) (sel7 slice323) (sel7 slice324) (sel7 slice330) (sel7 slice331) (sel7 slice332) (sel7 slice333) (sel7 slice334) (sel7 slice340) (sel7 slice341) (sel7 slice342) (sel7 slice343) (sel7 slice344)
+    (sel7 slice400) (sel7 slice401) (sel7 slice402) (sel7 slice403) (sel7 slice404) (sel7 slice410) (sel7 slice411) (sel7 slice412) (sel7 slice413) (sel7 slice414) (sel7 slice420) (sel7 slice421) (sel7 slice422) (sel7 slice423) (sel7 slice424) (sel7 slice430) (sel7 slice431) (sel7 slice432) (sel7 slice433) (sel7 slice434) (sel7 slice440) (sel7 slice441) (sel7 slice442) (sel7 slice443) (sel7 slice444)
 
 theorem S10 : (∑ x ∈ R, if Pt x then 0 else FT x 10) =
     ((158 + 75 + 51 + 22 + 100) + (78 + 34 + 14 + 8 + 45) + (47 + 18 + 6 + 3 + 16) + (22 + 8 + 3 + 0 + 4) + (101 + 44 + 16 + 4 + 8)) +
@@ -3903,11 +3951,11 @@ theorem S10 : (∑ x ∈ R, if Pt x then 0 else FT x 10) =
     40 16 2 1 15 17 3 0 0 4 3 0 0 0 1 1 0 0 0 1 13 5 2 1 1
     37 16 2 1 14 17 3 0 0 4 3 0 0 0 1 1 0 0 0 1 12 5 2 1 0
     70 59 13 8 8 54 21 5 4 4 16 3 1 0 0 8 3 1 0 0 10 2 0 0 0
-    slice000.down.2.2.2.2.2.2.2.1 slice001.down.2.2.2.2.2.2.2.1 slice002.down.2.2.2.2.2.2.2.1 slice003.down.2.2.2.2.2.2.2.1 slice004.down.2.2.2.2.2.2.2.1 slice010.down.2.2.2.2.2.2.2.1 slice011.down.2.2.2.2.2.2.2.1 slice012.down.2.2.2.2.2.2.2.1 slice013.down.2.2.2.2.2.2.2.1 slice014.down.2.2.2.2.2.2.2.1 slice020.down.2.2.2.2.2.2.2.1 slice021.down.2.2.2.2.2.2.2.1 slice022.down.2.2.2.2.2.2.2.1 slice023.down.2.2.2.2.2.2.2.1 slice024.down.2.2.2.2.2.2.2.1 slice030.down.2.2.2.2.2.2.2.1 slice031.down.2.2.2.2.2.2.2.1 slice032.down.2.2.2.2.2.2.2.1 slice033.down.2.2.2.2.2.2.2.1 slice034.down.2.2.2.2.2.2.2.1 slice040.down.2.2.2.2.2.2.2.1 slice041.down.2.2.2.2.2.2.2.1 slice042.down.2.2.2.2.2.2.2.1 slice043.down.2.2.2.2.2.2.2.1 slice044.down.2.2.2.2.2.2.2.1
-    slice100.down.2.2.2.2.2.2.2.1 slice101.down.2.2.2.2.2.2.2.1 slice102.down.2.2.2.2.2.2.2.1 slice103.down.2.2.2.2.2.2.2.1 slice104.down.2.2.2.2.2.2.2.1 slice110.down.2.2.2.2.2.2.2.1 slice111.down.2.2.2.2.2.2.2.1 slice112.down.2.2.2.2.2.2.2.1 slice113.down.2.2.2.2.2.2.2.1 slice114.down.2.2.2.2.2.2.2.1 slice120.down.2.2.2.2.2.2.2.1 slice121.down.2.2.2.2.2.2.2.1 slice122.down.2.2.2.2.2.2.2.1 slice123.down.2.2.2.2.2.2.2.1 slice124.down.2.2.2.2.2.2.2.1 slice130.down.2.2.2.2.2.2.2.1 slice131.down.2.2.2.2.2.2.2.1 slice132.down.2.2.2.2.2.2.2.1 slice133.down.2.2.2.2.2.2.2.1 slice134.down.2.2.2.2.2.2.2.1 slice140.down.2.2.2.2.2.2.2.1 slice141.down.2.2.2.2.2.2.2.1 slice142.down.2.2.2.2.2.2.2.1 slice143.down.2.2.2.2.2.2.2.1 slice144.down.2.2.2.2.2.2.2.1
-    slice200.down.2.2.2.2.2.2.2.1 slice201.down.2.2.2.2.2.2.2.1 slice202.down.2.2.2.2.2.2.2.1 slice203.down.2.2.2.2.2.2.2.1 slice204.down.2.2.2.2.2.2.2.1 slice210.down.2.2.2.2.2.2.2.1 slice211.down.2.2.2.2.2.2.2.1 slice212.down.2.2.2.2.2.2.2.1 slice213.down.2.2.2.2.2.2.2.1 slice214.down.2.2.2.2.2.2.2.1 slice220.down.2.2.2.2.2.2.2.1 slice221.down.2.2.2.2.2.2.2.1 slice222.down.2.2.2.2.2.2.2.1 slice223.down.2.2.2.2.2.2.2.1 slice224.down.2.2.2.2.2.2.2.1 slice230.down.2.2.2.2.2.2.2.1 slice231.down.2.2.2.2.2.2.2.1 slice232.down.2.2.2.2.2.2.2.1 slice233.down.2.2.2.2.2.2.2.1 slice234.down.2.2.2.2.2.2.2.1 slice240.down.2.2.2.2.2.2.2.1 slice241.down.2.2.2.2.2.2.2.1 slice242.down.2.2.2.2.2.2.2.1 slice243.down.2.2.2.2.2.2.2.1 slice244.down.2.2.2.2.2.2.2.1
-    slice300.down.2.2.2.2.2.2.2.1 slice301.down.2.2.2.2.2.2.2.1 slice302.down.2.2.2.2.2.2.2.1 slice303.down.2.2.2.2.2.2.2.1 slice304.down.2.2.2.2.2.2.2.1 slice310.down.2.2.2.2.2.2.2.1 slice311.down.2.2.2.2.2.2.2.1 slice312.down.2.2.2.2.2.2.2.1 slice313.down.2.2.2.2.2.2.2.1 slice314.down.2.2.2.2.2.2.2.1 slice320.down.2.2.2.2.2.2.2.1 slice321.down.2.2.2.2.2.2.2.1 slice322.down.2.2.2.2.2.2.2.1 slice323.down.2.2.2.2.2.2.2.1 slice324.down.2.2.2.2.2.2.2.1 slice330.down.2.2.2.2.2.2.2.1 slice331.down.2.2.2.2.2.2.2.1 slice332.down.2.2.2.2.2.2.2.1 slice333.down.2.2.2.2.2.2.2.1 slice334.down.2.2.2.2.2.2.2.1 slice340.down.2.2.2.2.2.2.2.1 slice341.down.2.2.2.2.2.2.2.1 slice342.down.2.2.2.2.2.2.2.1 slice343.down.2.2.2.2.2.2.2.1 slice344.down.2.2.2.2.2.2.2.1
-    slice400.down.2.2.2.2.2.2.2.1 slice401.down.2.2.2.2.2.2.2.1 slice402.down.2.2.2.2.2.2.2.1 slice403.down.2.2.2.2.2.2.2.1 slice404.down.2.2.2.2.2.2.2.1 slice410.down.2.2.2.2.2.2.2.1 slice411.down.2.2.2.2.2.2.2.1 slice412.down.2.2.2.2.2.2.2.1 slice413.down.2.2.2.2.2.2.2.1 slice414.down.2.2.2.2.2.2.2.1 slice420.down.2.2.2.2.2.2.2.1 slice421.down.2.2.2.2.2.2.2.1 slice422.down.2.2.2.2.2.2.2.1 slice423.down.2.2.2.2.2.2.2.1 slice424.down.2.2.2.2.2.2.2.1 slice430.down.2.2.2.2.2.2.2.1 slice431.down.2.2.2.2.2.2.2.1 slice432.down.2.2.2.2.2.2.2.1 slice433.down.2.2.2.2.2.2.2.1 slice434.down.2.2.2.2.2.2.2.1 slice440.down.2.2.2.2.2.2.2.1 slice441.down.2.2.2.2.2.2.2.1 slice442.down.2.2.2.2.2.2.2.1 slice443.down.2.2.2.2.2.2.2.1 slice444.down.2.2.2.2.2.2.2.1
+    (sel8 slice000) (sel8 slice001) (sel8 slice002) (sel8 slice003) (sel8 slice004) (sel8 slice010) (sel8 slice011) (sel8 slice012) (sel8 slice013) (sel8 slice014) (sel8 slice020) (sel8 slice021) (sel8 slice022) (sel8 slice023) (sel8 slice024) (sel8 slice030) (sel8 slice031) (sel8 slice032) (sel8 slice033) (sel8 slice034) (sel8 slice040) (sel8 slice041) (sel8 slice042) (sel8 slice043) (sel8 slice044)
+    (sel8 slice100) (sel8 slice101) (sel8 slice102) (sel8 slice103) (sel8 slice104) (sel8 slice110) (sel8 slice111) (sel8 slice112) (sel8 slice113) (sel8 slice114) (sel8 slice120) (sel8 slice121) (sel8 slice122) (sel8 slice123) (sel8 slice124) (sel8 slice130) (sel8 slice131) (sel8 slice132) (sel8 slice133) (sel8 slice134) (sel8 slice140) (sel8 slice141) (sel8 slice142) (sel8 slice143) (sel8 slice144)
+    (sel8 slice200) (sel8 slice201) (sel8 slice202) (sel8 slice203) (sel8 slice204) (sel8 slice210) (sel8 slice211) (sel8 slice212) (sel8 slice213) (sel8 slice214) (sel8 slice220) (sel8 slice221) (sel8 slice222) (sel8 slice223) (sel8 slice224) (sel8 slice230) (sel8 slice231) (sel8 slice232) (sel8 slice233) (sel8 slice234) (sel8 slice240) (sel8 slice241) (sel8 slice242) (sel8 slice243) (sel8 slice244)
+    (sel8 slice300) (sel8 slice301) (sel8 slice302) (sel8 slice303) (sel8 slice304) (sel8 slice310) (sel8 slice311) (sel8 slice312) (sel8 slice313) (sel8 slice314) (sel8 slice320) (sel8 slice321) (sel8 slice322) (sel8 slice323) (sel8 slice324) (sel8 slice330) (sel8 slice331) (sel8 slice332) (sel8 slice333) (sel8 slice334) (sel8 slice340) (sel8 slice341) (sel8 slice342) (sel8 slice343) (sel8 slice344)
+    (sel8 slice400) (sel8 slice401) (sel8 slice402) (sel8 slice403) (sel8 slice404) (sel8 slice410) (sel8 slice411) (sel8 slice412) (sel8 slice413) (sel8 slice414) (sel8 slice420) (sel8 slice421) (sel8 slice422) (sel8 slice423) (sel8 slice424) (sel8 slice430) (sel8 slice431) (sel8 slice432) (sel8 slice433) (sel8 slice434) (sel8 slice440) (sel8 slice441) (sel8 slice442) (sel8 slice443) (sel8 slice444)
 
 theorem Sq2 : (∑ x ∈ R, if Pt x then 0 else q2 x) =
     ((0 + 0 + 0 + 0 + 0) + (0 + 0 + 0 + 0 + 0) + (0 + 0 + 0 + 0 + 0) + (0 + 0 + 0 + 0 + 0) + (0 + 0 + 0 + 0 + 0)) +
@@ -3921,11 +3969,11 @@ theorem Sq2 : (∑ x ∈ R, if Pt x then 0 else q2 x) =
     0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
     0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
     0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
-    slice000.down.2.2.2.2.2.2.2.2.1 slice001.down.2.2.2.2.2.2.2.2.1 slice002.down.2.2.2.2.2.2.2.2.1 slice003.down.2.2.2.2.2.2.2.2.1 slice004.down.2.2.2.2.2.2.2.2.1 slice010.down.2.2.2.2.2.2.2.2.1 slice011.down.2.2.2.2.2.2.2.2.1 slice012.down.2.2.2.2.2.2.2.2.1 slice013.down.2.2.2.2.2.2.2.2.1 slice014.down.2.2.2.2.2.2.2.2.1 slice020.down.2.2.2.2.2.2.2.2.1 slice021.down.2.2.2.2.2.2.2.2.1 slice022.down.2.2.2.2.2.2.2.2.1 slice023.down.2.2.2.2.2.2.2.2.1 slice024.down.2.2.2.2.2.2.2.2.1 slice030.down.2.2.2.2.2.2.2.2.1 slice031.down.2.2.2.2.2.2.2.2.1 slice032.down.2.2.2.2.2.2.2.2.1 slice033.down.2.2.2.2.2.2.2.2.1 slice034.down.2.2.2.2.2.2.2.2.1 slice040.down.2.2.2.2.2.2.2.2.1 slice041.down.2.2.2.2.2.2.2.2.1 slice042.down.2.2.2.2.2.2.2.2.1 slice043.down.2.2.2.2.2.2.2.2.1 slice044.down.2.2.2.2.2.2.2.2.1
-    slice100.down.2.2.2.2.2.2.2.2.1 slice101.down.2.2.2.2.2.2.2.2.1 slice102.down.2.2.2.2.2.2.2.2.1 slice103.down.2.2.2.2.2.2.2.2.1 slice104.down.2.2.2.2.2.2.2.2.1 slice110.down.2.2.2.2.2.2.2.2.1 slice111.down.2.2.2.2.2.2.2.2.1 slice112.down.2.2.2.2.2.2.2.2.1 slice113.down.2.2.2.2.2.2.2.2.1 slice114.down.2.2.2.2.2.2.2.2.1 slice120.down.2.2.2.2.2.2.2.2.1 slice121.down.2.2.2.2.2.2.2.2.1 slice122.down.2.2.2.2.2.2.2.2.1 slice123.down.2.2.2.2.2.2.2.2.1 slice124.down.2.2.2.2.2.2.2.2.1 slice130.down.2.2.2.2.2.2.2.2.1 slice131.down.2.2.2.2.2.2.2.2.1 slice132.down.2.2.2.2.2.2.2.2.1 slice133.down.2.2.2.2.2.2.2.2.1 slice134.down.2.2.2.2.2.2.2.2.1 slice140.down.2.2.2.2.2.2.2.2.1 slice141.down.2.2.2.2.2.2.2.2.1 slice142.down.2.2.2.2.2.2.2.2.1 slice143.down.2.2.2.2.2.2.2.2.1 slice144.down.2.2.2.2.2.2.2.2.1
-    slice200.down.2.2.2.2.2.2.2.2.1 slice201.down.2.2.2.2.2.2.2.2.1 slice202.down.2.2.2.2.2.2.2.2.1 slice203.down.2.2.2.2.2.2.2.2.1 slice204.down.2.2.2.2.2.2.2.2.1 slice210.down.2.2.2.2.2.2.2.2.1 slice211.down.2.2.2.2.2.2.2.2.1 slice212.down.2.2.2.2.2.2.2.2.1 slice213.down.2.2.2.2.2.2.2.2.1 slice214.down.2.2.2.2.2.2.2.2.1 slice220.down.2.2.2.2.2.2.2.2.1 slice221.down.2.2.2.2.2.2.2.2.1 slice222.down.2.2.2.2.2.2.2.2.1 slice223.down.2.2.2.2.2.2.2.2.1 slice224.down.2.2.2.2.2.2.2.2.1 slice230.down.2.2.2.2.2.2.2.2.1 slice231.down.2.2.2.2.2.2.2.2.1 slice232.down.2.2.2.2.2.2.2.2.1 slice233.down.2.2.2.2.2.2.2.2.1 slice234.down.2.2.2.2.2.2.2.2.1 slice240.down.2.2.2.2.2.2.2.2.1 slice241.down.2.2.2.2.2.2.2.2.1 slice242.down.2.2.2.2.2.2.2.2.1 slice243.down.2.2.2.2.2.2.2.2.1 slice244.down.2.2.2.2.2.2.2.2.1
-    slice300.down.2.2.2.2.2.2.2.2.1 slice301.down.2.2.2.2.2.2.2.2.1 slice302.down.2.2.2.2.2.2.2.2.1 slice303.down.2.2.2.2.2.2.2.2.1 slice304.down.2.2.2.2.2.2.2.2.1 slice310.down.2.2.2.2.2.2.2.2.1 slice311.down.2.2.2.2.2.2.2.2.1 slice312.down.2.2.2.2.2.2.2.2.1 slice313.down.2.2.2.2.2.2.2.2.1 slice314.down.2.2.2.2.2.2.2.2.1 slice320.down.2.2.2.2.2.2.2.2.1 slice321.down.2.2.2.2.2.2.2.2.1 slice322.down.2.2.2.2.2.2.2.2.1 slice323.down.2.2.2.2.2.2.2.2.1 slice324.down.2.2.2.2.2.2.2.2.1 slice330.down.2.2.2.2.2.2.2.2.1 slice331.down.2.2.2.2.2.2.2.2.1 slice332.down.2.2.2.2.2.2.2.2.1 slice333.down.2.2.2.2.2.2.2.2.1 slice334.down.2.2.2.2.2.2.2.2.1 slice340.down.2.2.2.2.2.2.2.2.1 slice341.down.2.2.2.2.2.2.2.2.1 slice342.down.2.2.2.2.2.2.2.2.1 slice343.down.2.2.2.2.2.2.2.2.1 slice344.down.2.2.2.2.2.2.2.2.1
-    slice400.down.2.2.2.2.2.2.2.2.1 slice401.down.2.2.2.2.2.2.2.2.1 slice402.down.2.2.2.2.2.2.2.2.1 slice403.down.2.2.2.2.2.2.2.2.1 slice404.down.2.2.2.2.2.2.2.2.1 slice410.down.2.2.2.2.2.2.2.2.1 slice411.down.2.2.2.2.2.2.2.2.1 slice412.down.2.2.2.2.2.2.2.2.1 slice413.down.2.2.2.2.2.2.2.2.1 slice414.down.2.2.2.2.2.2.2.2.1 slice420.down.2.2.2.2.2.2.2.2.1 slice421.down.2.2.2.2.2.2.2.2.1 slice422.down.2.2.2.2.2.2.2.2.1 slice423.down.2.2.2.2.2.2.2.2.1 slice424.down.2.2.2.2.2.2.2.2.1 slice430.down.2.2.2.2.2.2.2.2.1 slice431.down.2.2.2.2.2.2.2.2.1 slice432.down.2.2.2.2.2.2.2.2.1 slice433.down.2.2.2.2.2.2.2.2.1 slice434.down.2.2.2.2.2.2.2.2.1 slice440.down.2.2.2.2.2.2.2.2.1 slice441.down.2.2.2.2.2.2.2.2.1 slice442.down.2.2.2.2.2.2.2.2.1 slice443.down.2.2.2.2.2.2.2.2.1 slice444.down.2.2.2.2.2.2.2.2.1
+    (sel9 slice000) (sel9 slice001) (sel9 slice002) (sel9 slice003) (sel9 slice004) (sel9 slice010) (sel9 slice011) (sel9 slice012) (sel9 slice013) (sel9 slice014) (sel9 slice020) (sel9 slice021) (sel9 slice022) (sel9 slice023) (sel9 slice024) (sel9 slice030) (sel9 slice031) (sel9 slice032) (sel9 slice033) (sel9 slice034) (sel9 slice040) (sel9 slice041) (sel9 slice042) (sel9 slice043) (sel9 slice044)
+    (sel9 slice100) (sel9 slice101) (sel9 slice102) (sel9 slice103) (sel9 slice104) (sel9 slice110) (sel9 slice111) (sel9 slice112) (sel9 slice113) (sel9 slice114) (sel9 slice120) (sel9 slice121) (sel9 slice122) (sel9 slice123) (sel9 slice124) (sel9 slice130) (sel9 slice131) (sel9 slice132) (sel9 slice133) (sel9 slice134) (sel9 slice140) (sel9 slice141) (sel9 slice142) (sel9 slice143) (sel9 slice144)
+    (sel9 slice200) (sel9 slice201) (sel9 slice202) (sel9 slice203) (sel9 slice204) (sel9 slice210) (sel9 slice211) (sel9 slice212) (sel9 slice213) (sel9 slice214) (sel9 slice220) (sel9 slice221) (sel9 slice222) (sel9 slice223) (sel9 slice224) (sel9 slice230) (sel9 slice231) (sel9 slice232) (sel9 slice233) (sel9 slice234) (sel9 slice240) (sel9 slice241) (sel9 slice242) (sel9 slice243) (sel9 slice244)
+    (sel9 slice300) (sel9 slice301) (sel9 slice302) (sel9 slice303) (sel9 slice304) (sel9 slice310) (sel9 slice311) (sel9 slice312) (sel9 slice313) (sel9 slice314) (sel9 slice320) (sel9 slice321) (sel9 slice322) (sel9 slice323) (sel9 slice324) (sel9 slice330) (sel9 slice331) (sel9 slice332) (sel9 slice333) (sel9 slice334) (sel9 slice340) (sel9 slice341) (sel9 slice342) (sel9 slice343) (sel9 slice344)
+    (sel9 slice400) (sel9 slice401) (sel9 slice402) (sel9 slice403) (sel9 slice404) (sel9 slice410) (sel9 slice411) (sel9 slice412) (sel9 slice413) (sel9 slice414) (sel9 slice420) (sel9 slice421) (sel9 slice422) (sel9 slice423) (sel9 slice424) (sel9 slice430) (sel9 slice431) (sel9 slice432) (sel9 slice433) (sel9 slice434) (sel9 slice440) (sel9 slice441) (sel9 slice442) (sel9 slice443) (sel9 slice444)
 
 theorem Sq1 : (∑ x ∈ R, if Pt x then 0 else q1 x) =
     ((38 + 12 + 8 + 0 + 44) + (14 + 2 + 0 + 0 + 16) + (6 + 2 + 0 + 0 + 6) + (0 + 0 + 0 + 0 + 0) + (44 + 16 + 6 + 0 + 8)) +
@@ -3939,11 +3987,11 @@ theorem Sq1 : (∑ x ∈ R, if Pt x then 0 else q1 x) =
     6 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 2
     6 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 2
     30 28 2 0 16 26 6 0 0 8 4 0 0 0 0 0 0 0 0 0 16 6 2 0 0
-    slice000.down.2.2.2.2.2.2.2.2.2.1 slice001.down.2.2.2.2.2.2.2.2.2.1 slice002.down.2.2.2.2.2.2.2.2.2.1 slice003.down.2.2.2.2.2.2.2.2.2.1 slice004.down.2.2.2.2.2.2.2.2.2.1 slice010.down.2.2.2.2.2.2.2.2.2.1 slice011.down.2.2.2.2.2.2.2.2.2.1 slice012.down.2.2.2.2.2.2.2.2.2.1 slice013.down.2.2.2.2.2.2.2.2.2.1 slice014.down.2.2.2.2.2.2.2.2.2.1 slice020.down.2.2.2.2.2.2.2.2.2.1 slice021.down.2.2.2.2.2.2.2.2.2.1 slice022.down.2.2.2.2.2.2.2.2.2.1 slice023.down.2.2.2.2.2.2.2.2.2.1 slice024.down.2.2.2.2.2.2.2.2.2.1 slice030.down.2.2.2.2.2.2.2.2.2.1 slice031.down.2.2.2.2.2.2.2.2.2.1 slice032.down.2.2.2.2.2.2.2.2.2.1 slice033.down.2.2.2.2.2.2.2.2.2.1 slice034.down.2.2.2.2.2.2.2.2.2.1 slice040.down.2.2.2.2.2.2.2.2.2.1 slice041.down.2.2.2.2.2.2.2.2.2.1 slice042.down.2.2.2.2.2.2.2.2.2.1 slice043.down.2.2.2.2.2.2.2.2.2.1 slice044.down.2.2.2.2.2.2.2.2.2.1
-    slice100.down.2.2.2.2.2.2.2.2.2.1 slice101.down.2.2.2.2.2.2.2.2.2.1 slice102.down.2.2.2.2.2.2.2.2.2.1 slice103.down.2.2.2.2.2.2.2.2.2.1 slice104.down.2.2.2.2.2.2.2.2.2.1 slice110.down.2.2.2.2.2.2.2.2.2.1 slice111.down.2.2.2.2.2.2.2.2.2.1 slice112.down.2.2.2.2.2.2.2.2.2.1 slice113.down.2.2.2.2.2.2.2.2.2.1 slice114.down.2.2.2.2.2.2.2.2.2.1 slice120.down.2.2.2.2.2.2.2.2.2.1 slice121.down.2.2.2.2.2.2.2.2.2.1 slice122.down.2.2.2.2.2.2.2.2.2.1 slice123.down.2.2.2.2.2.2.2.2.2.1 slice124.down.2.2.2.2.2.2.2.2.2.1 slice130.down.2.2.2.2.2.2.2.2.2.1 slice131.down.2.2.2.2.2.2.2.2.2.1 slice132.down.2.2.2.2.2.2.2.2.2.1 slice133.down.2.2.2.2.2.2.2.2.2.1 slice134.down.2.2.2.2.2.2.2.2.2.1 slice140.down.2.2.2.2.2.2.2.2.2.1 slice141.down.2.2.2.2.2.2.2.2.2.1 slice142.down.2.2.2.2.2.2.2.2.2.1 slice143.down.2.2.2.2.2.2.2.2.2.1 slice144.down.2.2.2.2.2.2.2.2.2.1
-    slice200.down.2.2.2.2.2.2.2.2.2.1 slice201.down.2.2.2.2.2.2.2.2.2.1 slice202.down.2.2.2.2.2.2.2.2.2.1 slice203.down.2.2.2.2.2.2.2.2.2.1 slice204.down.2.2.2.2.2.2.2.2.2.1 slice210.down.2.2.2.2.2.2.2.2.2.1 slice211.down.2.2.2.2.2.2.2.2.2.1 slice212.down.2.2.2.2.2.2.2.2.2.1 slice213.down.2.2.2.2.2.2.2.2.2.1 slice214.down.2.2.2.2.2.2.2.2.2.1 slice220.down.2.2.2.2.2.2.2.2.2.1 slice221.down.2.2.2.2.2.2.2.2.2.1 slice222.down.2.2.2.2.2.2.2.2.2.1 slice223.down.2.2.2.2.2.2.2.2.2.1 slice224.down.2.2.2.2.2.2.2.2.2.1 slice230.down.2.2.2.2.2.2.2.2.2.1 slice231.down.2.2.2.2.2.2.2.2.2.1 slice232.down.2.2.2.2.2.2.2.2.2.1 slice233.down.2.2.2.2.2.2.2.2.2.1 slice234.down.2.2.2.2.2.2.2.2.2.1 slice240.down.2.2.2.2.2.2.2.2.2.1 slice241.down.2.2.2.2.2.2.2.2.2.1 slice242.down.2.2.2.2.2.2.2.2.2.1 slice243.down.2.2.2.2.2.2.2.2.2.1 slice244.down.2.2.2.2.2.2.2.2.2.1
-    slice300.down.2.2.2.2.2.2.2.2.2.1 slice301.down.2.2.2.2.2.2.2.2.2.1 slice302.down.2.2.2.2.2.2.2.2.2.1 slice303.down.2.2.2.2.2.2.2.2.2.1 slice304.down.2.2.2.2.2.2.2.2.2.1 slice310.down.2.2.2.2.2.2.2.2.2.1 slice311.down.2.2.2.2.2.2.2.2.2.1 slice312.down.2.2.2.2.2.2.2.2.2.1 slice313.down.2.2.2.2.2.2.2.2.2.1 slice314.down.2.2.2.2.2.2.2.2.2.1 slice320.down.2.2.2.2.2.2.2.2.2.1 slice321.down.2.2.2.2.2.2.2.2.2.1 slice322.down.2.2.2.2.2.2.2.2.2.1 slice323.down.2.2.2.2.2.2.2.2.2.1 slice324.down.2.2.2.2.2.2.2.2.2.1 slice330.down.2.2.2.2.2.2.2.2.2.1 slice331.down.2.2.2.2.2.2.2.2.2.1 slice332.down.2.2.2.2.2.2.2.2.2.1 slice333.down.2.2.2.2.2.2.2.2.2.1 slice334.down.2.2.2.2.2.2.2.2.2.1 slice340.down.2.2.2.2.2.2.2.2.2.1 slice341.down.2.2.2.2.2.2.2.2.2.1 slice342.down.2.2.2.2.2.2.2.2.2.1 slice343.down.2.2.2.2.2.2.2.2.2.1 slice344.down.2.2.2.2.2.2.2.2.2.1
-    slice400.down.2.2.2.2.2.2.2.2.2.1 slice401.down.2.2.2.2.2.2.2.2.2.1 slice402.down.2.2.2.2.2.2.2.2.2.1 slice403.down.2.2.2.2.2.2.2.2.2.1 slice404.down.2.2.2.2.2.2.2.2.2.1 slice410.down.2.2.2.2.2.2.2.2.2.1 slice411.down.2.2.2.2.2.2.2.2.2.1 slice412.down.2.2.2.2.2.2.2.2.2.1 slice413.down.2.2.2.2.2.2.2.2.2.1 slice414.down.2.2.2.2.2.2.2.2.2.1 slice420.down.2.2.2.2.2.2.2.2.2.1 slice421.down.2.2.2.2.2.2.2.2.2.1 slice422.down.2.2.2.2.2.2.2.2.2.1 slice423.down.2.2.2.2.2.2.2.2.2.1 slice424.down.2.2.2.2.2.2.2.2.2.1 slice430.down.2.2.2.2.2.2.2.2.2.1 slice431.down.2.2.2.2.2.2.2.2.2.1 slice432.down.2.2.2.2.2.2.2.2.2.1 slice433.down.2.2.2.2.2.2.2.2.2.1 slice434.down.2.2.2.2.2.2.2.2.2.1 slice440.down.2.2.2.2.2.2.2.2.2.1 slice441.down.2.2.2.2.2.2.2.2.2.1 slice442.down.2.2.2.2.2.2.2.2.2.1 slice443.down.2.2.2.2.2.2.2.2.2.1 slice444.down.2.2.2.2.2.2.2.2.2.1
+    (sel10 slice000) (sel10 slice001) (sel10 slice002) (sel10 slice003) (sel10 slice004) (sel10 slice010) (sel10 slice011) (sel10 slice012) (sel10 slice013) (sel10 slice014) (sel10 slice020) (sel10 slice021) (sel10 slice022) (sel10 slice023) (sel10 slice024) (sel10 slice030) (sel10 slice031) (sel10 slice032) (sel10 slice033) (sel10 slice034) (sel10 slice040) (sel10 slice041) (sel10 slice042) (sel10 slice043) (sel10 slice044)
+    (sel10 slice100) (sel10 slice101) (sel10 slice102) (sel10 slice103) (sel10 slice104) (sel10 slice110) (sel10 slice111) (sel10 slice112) (sel10 slice113) (sel10 slice114) (sel10 slice120) (sel10 slice121) (sel10 slice122) (sel10 slice123) (sel10 slice124) (sel10 slice130) (sel10 slice131) (sel10 slice132) (sel10 slice133) (sel10 slice134) (sel10 slice140) (sel10 slice141) (sel10 slice142) (sel10 slice143) (sel10 slice144)
+    (sel10 slice200) (sel10 slice201) (sel10 slice202) (sel10 slice203) (sel10 slice204) (sel10 slice210) (sel10 slice211) (sel10 slice212) (sel10 slice213) (sel10 slice214) (sel10 slice220) (sel10 slice221) (sel10 slice222) (sel10 slice223) (sel10 slice224) (sel10 slice230) (sel10 slice231) (sel10 slice232) (sel10 slice233) (sel10 slice234) (sel10 slice240) (sel10 slice241) (sel10 slice242) (sel10 slice243) (sel10 slice244)
+    (sel10 slice300) (sel10 slice301) (sel10 slice302) (sel10 slice303) (sel10 slice304) (sel10 slice310) (sel10 slice311) (sel10 slice312) (sel10 slice313) (sel10 slice314) (sel10 slice320) (sel10 slice321) (sel10 slice322) (sel10 slice323) (sel10 slice324) (sel10 slice330) (sel10 slice331) (sel10 slice332) (sel10 slice333) (sel10 slice334) (sel10 slice340) (sel10 slice341) (sel10 slice342) (sel10 slice343) (sel10 slice344)
+    (sel10 slice400) (sel10 slice401) (sel10 slice402) (sel10 slice403) (sel10 slice404) (sel10 slice410) (sel10 slice411) (sel10 slice412) (sel10 slice413) (sel10 slice414) (sel10 slice420) (sel10 slice421) (sel10 slice422) (sel10 slice423) (sel10 slice424) (sel10 slice430) (sel10 slice431) (sel10 slice432) (sel10 slice433) (sel10 slice434) (sel10 slice440) (sel10 slice441) (sel10 slice442) (sel10 slice443) (sel10 slice444)
 
 theorem Sq0 : (∑ x ∈ R, if Pt x then 0 else q0 x) =
     ((282 + 146 + 104 + 44 + 180) + (152 + 68 + 28 + 16 + 88) + (96 + 38 + 12 + 6 + 34) + (44 + 16 + 6 + 0 + 8) + (182 + 84 + 36 + 8 + 8)) +
@@ -3957,11 +4005,11 @@ theorem Sq0 : (∑ x ∈ R, if Pt x then 0 else q0 x) =
     80 32 4 2 30 34 6 0 0 8 6 0 0 0 2 2 0 0 0 2 26 10 4 2 2
     80 32 4 2 30 34 6 0 0 8 6 0 0 0 2 2 0 0 0 2 26 10 4 2 2
     130 118 28 16 16 110 44 10 8 8 36 6 2 0 0 16 6 2 0 0 16 6 2 0 0
-    slice000.down.2.2.2.2.2.2.2.2.2.2.1 slice001.down.2.2.2.2.2.2.2.2.2.2.1 slice002.down.2.2.2.2.2.2.2.2.2.2.1 slice003.down.2.2.2.2.2.2.2.2.2.2.1 slice004.down.2.2.2.2.2.2.2.2.2.2.1 slice010.down.2.2.2.2.2.2.2.2.2.2.1 slice011.down.2.2.2.2.2.2.2.2.2.2.1 slice012.down.2.2.2.2.2.2.2.2.2.2.1 slice013.down.2.2.2.2.2.2.2.2.2.2.1 slice014.down.2.2.2.2.2.2.2.2.2.2.1 slice020.down.2.2.2.2.2.2.2.2.2.2.1 slice021.down.2.2.2.2.2.2.2.2.2.2.1 slice022.down.2.2.2.2.2.2.2.2.2.2.1 slice023.down.2.2.2.2.2.2.2.2.2.2.1 slice024.down.2.2.2.2.2.2.2.2.2.2.1 slice030.down.2.2.2.2.2.2.2.2.2.2.1 slice031.down.2.2.2.2.2.2.2.2.2.2.1 slice032.down.2.2.2.2.2.2.2.2.2.2.1 slice033.down.2.2.2.2.2.2.2.2.2.2.1 slice034.down.2.2.2.2.2.2.2.2.2.2.1 slice040.down.2.2.2.2.2.2.2.2.2.2.1 slice041.down.2.2.2.2.2.2.2.2.2.2.1 slice042.down.2.2.2.2.2.2.2.2.2.2.1 slice043.down.2.2.2.2.2.2.2.2.2.2.1 slice044.down.2.2.2.2.2.2.2.2.2.2.1
-    slice100.down.2.2.2.2.2.2.2.2.2.2.1 slice101.down.2.2.2.2.2.2.2.2.2.2.1 slice102.down.2.2.2.2.2.2.2.2.2.2.1 slice103.down.2.2.2.2.2.2.2.2.2.2.1 slice104.down.2.2.2.2.2.2.2.2.2.2.1 slice110.down.2.2.2.2.2.2.2.2.2.2.1 slice111.down.2.2.2.2.2.2.2.2.2.2.1 slice112.down.2.2.2.2.2.2.2.2.2.2.1 slice113.down.2.2.2.2.2.2.2.2.2.2.1 slice114.down.2.2.2.2.2.2.2.2.2.2.1 slice120.down.2.2.2.2.2.2.2.2.2.2.1 slice121.down.2.2.2.2.2.2.2.2.2.2.1 slice122.down.2.2.2.2.2.2.2.2.2.2.1 slice123.down.2.2.2.2.2.2.2.2.2.2.1 slice124.down.2.2.2.2.2.2.2.2.2.2.1 slice130.down.2.2.2.2.2.2.2.2.2.2.1 slice131.down.2.2.2.2.2.2.2.2.2.2.1 slice132.down.2.2.2.2.2.2.2.2.2.2.1 slice133.down.2.2.2.2.2.2.2.2.2.2.1 slice134.down.2.2.2.2.2.2.2.2.2.2.1 slice140.down.2.2.2.2.2.2.2.2.2.2.1 slice141.down.2.2.2.2.2.2.2.2.2.2.1 slice142.down.2.2.2.2.2.2.2.2.2.2.1 slice143.down.2.2.2.2.2.2.2.2.2.2.1 slice144.down.2.2.2.2.2.2.2.2.2.2.1
-    slice200.down.2.2.2.2.2.2.2.2.2.2.1 slice201.down.2.2.2.2.2.2.2.2.2.2.1 slice202.down.2.2.2.2.2.2.2.2.2.2.1 slice203.down.2.2.2.2.2.2.2.2.2.2.1 slice204.down.2.2.2.2.2.2.2.2.2.2.1 slice210.down.2.2.2.2.2.2.2.2.2.2.1 slice211.down.2.2.2.2.2.2.2.2.2.2.1 slice212.down.2.2.2.2.2.2.2.2.2.2.1 slice213.down.2.2.2.2.2.2.2.2.2.2.1 slice214.down.2.2.2.2.2.2.2.2.2.2.1 slice220.down.2.2.2.2.2.2.2.2.2.2.1 slice221.down.2.2.2.2.2.2.2.2.2.2.1 slice222.down.2.2.2.2.2.2.2.2.2.2.1 slice223.down.2.2.2.2.2.2.2.2.2.2.1 slice224.down.2.2.2.2.2.2.2.2.2.2.1 slice230.down.2.2.2.2.2.2.2.2.2.2.1 slice231.down.2.2.2.2.2.2.2.2.2.2.1 slice232.down.2.2.2.2.2.2.2.2.2.2.1 slice233.down.2.2.2.2.2.2.2.2.2.2.1 slice234.down.2.2.2.2.2.2.2.2.2.2.1 slice240.down.2.2.2.2.2.2.2.2.2.2.1 slice241.down.2.2.2.2.2.2.2.2.2.2.1 slice242.down.2.2.2.2.2.2.2.2.2.2.1 slice243.down.2.2.2.2.2.2.2.2.2.2.1 slice244.down.2.2.2.2.2.2.2.2.2.2.1
-    slice300.down.2.2.2.2.2.2.2.2.2.2.1 slice301.down.2.2.2.2.2.2.2.2.2.2.1 slice302.down.2.2.2.2.2.2.2.2.2.2.1 slice303.down.2.2.2.2.2.2.2.2.2.2.1 slice304.down.2.2.2.2.2.2.2.2.2.2.1 slice310.down.2.2.2.2.2.2.2.2.2.2.1 slice311.down.2.2.2.2.2.2.2.2.2.2.1 slice312.down.2.2.2.2.2.2.2.2.2.2.1 slice313.down.2.2.2.2.2.2.2.2.2.2.1 slice314.down.2.2.2.2.2.2.2.2.2.2.1 slice320.down.2.2.2.2.2.2.2.2.2.2.1 slice321.down.2.2.2.2.2.2.2.2.2.2.1 slice322.down.2.2.2.2.2.2.2.2.2.2.1 slice323.down.2.2.2.2.2.2.2.2.2.2.1 slice324.down.2.2.2.2.2.2.2.2.2.2.1 slice330.down.2.2.2.2.2.2.2.2.2.2.1 slice331.down.2.2.2.2.2.2.2.2.2.2.1 slice332.down.2.2.2.2.2.2.2.2.2.2.1 slice333.down.2.2.2.2.2.2.2.2.2.2.1 slice334.down.2.2.2.2.2.2.2.2.2.2.1 slice340.down.2.2.2.2.2.2.2.2.2.2.1 slice341.down.2.2.2.2.2.2.2.2.2.2.1 slice342.down.2.2.2.2.2.2.2.2.2.2.1 slice343.down.2.2.2.2.2.2.2.2.2.2.1 slice344.down.2.2.2.2.2.2.2.2.2.2.1
-    slice400.down.2.2.2.2.2.2.2.2.2.2.1 slice401.down.2.2.2.2.2.2.2.2.2.2.1 slice402.down.2.2.2.2.2.2.2.2.2.2.1 slice403.down.2.2.2.2.2.2.2.2.2.2.1 slice404.down.2.2.2.2.2.2.2.2.2.2.1 slice410.down.2.2.2.2.2.2.2.2.2.2.1 slice411.down.2.2.2.2.2.2.2.2.2.2.1 slice412.down.2.2.2.2.2.2.2.2.2.2.1 slice413.down.2.2.2.2.2.2.2.2.2.2.1 slice414.down.2.2.2.2.2.2.2.2.2.2.1 slice420.down.2.2.2.2.2.2.2.2.2.2.1 slice421.down.2.2.2.2.2.2.2.2.2.2.1 slice422.down.2.2.2.2.2.2.2.2.2.2.1 slice423.down.2.2.2.2.2.2.2.2.2.2.1 slice424.down.2.2.2.2.2.2.2.2.2.2.1 slice430.down.2.2.2.2.2.2.2.2.2.2.1 slice431.down.2.2.2.2.2.2.2.2.2.2.1 slice432.down.2.2.2.2.2.2.2.2.2.2.1 slice433.down.2.2.2.2.2.2.2.2.2.2.1 slice434.down.2.2.2.2.2.2.2.2.2.2.1 slice440.down.2.2.2.2.2.2.2.2.2.2.1 slice441.down.2.2.2.2.2.2.2.2.2.2.1 slice442.down.2.2.2.2.2.2.2.2.2.2.1 slice443.down.2.2.2.2.2.2.2.2.2.2.1 slice444.down.2.2.2.2.2.2.2.2.2.2.1
+    (sel11 slice000) (sel11 slice001) (sel11 slice002) (sel11 slice003) (sel11 slice004) (sel11 slice010) (sel11 slice011) (sel11 slice012) (sel11 slice013) (sel11 slice014) (sel11 slice020) (sel11 slice021) (sel11 slice022) (sel11 slice023) (sel11 slice024) (sel11 slice030) (sel11 slice031) (sel11 slice032) (sel11 slice033) (sel11 slice034) (sel11 slice040) (sel11 slice041) (sel11 slice042) (sel11 slice043) (sel11 slice044)
+    (sel11 slice100) (sel11 slice101) (sel11 slice102) (sel11 slice103) (sel11 slice104) (sel11 slice110) (sel11 slice111) (sel11 slice112) (sel11 slice113) (sel11 slice114) (sel11 slice120) (sel11 slice121) (sel11 slice122) (sel11 slice123) (sel11 slice124) (sel11 slice130) (sel11 slice131) (sel11 slice132) (sel11 slice133) (sel11 slice134) (sel11 slice140) (sel11 slice141) (sel11 slice142) (sel11 slice143) (sel11 slice144)
+    (sel11 slice200) (sel11 slice201) (sel11 slice202) (sel11 slice203) (sel11 slice204) (sel11 slice210) (sel11 slice211) (sel11 slice212) (sel11 slice213) (sel11 slice214) (sel11 slice220) (sel11 slice221) (sel11 slice222) (sel11 slice223) (sel11 slice224) (sel11 slice230) (sel11 slice231) (sel11 slice232) (sel11 slice233) (sel11 slice234) (sel11 slice240) (sel11 slice241) (sel11 slice242) (sel11 slice243) (sel11 slice244)
+    (sel11 slice300) (sel11 slice301) (sel11 slice302) (sel11 slice303) (sel11 slice304) (sel11 slice310) (sel11 slice311) (sel11 slice312) (sel11 slice313) (sel11 slice314) (sel11 slice320) (sel11 slice321) (sel11 slice322) (sel11 slice323) (sel11 slice324) (sel11 slice330) (sel11 slice331) (sel11 slice332) (sel11 slice333) (sel11 slice334) (sel11 slice340) (sel11 slice341) (sel11 slice342) (sel11 slice343) (sel11 slice344)
+    (sel11 slice400) (sel11 slice401) (sel11 slice402) (sel11 slice403) (sel11 slice404) (sel11 slice410) (sel11 slice411) (sel11 slice412) (sel11 slice413) (sel11 slice414) (sel11 slice420) (sel11 slice421) (sel11 slice422) (sel11 slice423) (sel11 slice424) (sel11 slice430) (sel11 slice431) (sel11 slice432) (sel11 slice433) (sel11 slice434) (sel11 slice440) (sel11 slice441) (sel11 slice442) (sel11 slice443) (sel11 slice444)
 
 theorem Sr1 : (∑ x ∈ R, if Pt x then 0 else r1 x) =
     ((0 + 0 + 0 + 0 + 0) + (0 + 0 + 0 + 0 + 0) + (0 + 0 + 0 + 0 + 0) + (0 + 0 + 0 + 0 + 0) + (0 + 0 + 0 + 0 + 0)) +
@@ -3975,11 +4023,11 @@ theorem Sr1 : (∑ x ∈ R, if Pt x then 0 else r1 x) =
     0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
     0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
     0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
-    slice000.down.2.2.2.2.2.2.2.2.2.2.2.1 slice001.down.2.2.2.2.2.2.2.2.2.2.2.1 slice002.down.2.2.2.2.2.2.2.2.2.2.2.1 slice003.down.2.2.2.2.2.2.2.2.2.2.2.1 slice004.down.2.2.2.2.2.2.2.2.2.2.2.1 slice010.down.2.2.2.2.2.2.2.2.2.2.2.1 slice011.down.2.2.2.2.2.2.2.2.2.2.2.1 slice012.down.2.2.2.2.2.2.2.2.2.2.2.1 slice013.down.2.2.2.2.2.2.2.2.2.2.2.1 slice014.down.2.2.2.2.2.2.2.2.2.2.2.1 slice020.down.2.2.2.2.2.2.2.2.2.2.2.1 slice021.down.2.2.2.2.2.2.2.2.2.2.2.1 slice022.down.2.2.2.2.2.2.2.2.2.2.2.1 slice023.down.2.2.2.2.2.2.2.2.2.2.2.1 slice024.down.2.2.2.2.2.2.2.2.2.2.2.1 slice030.down.2.2.2.2.2.2.2.2.2.2.2.1 slice031.down.2.2.2.2.2.2.2.2.2.2.2.1 slice032.down.2.2.2.2.2.2.2.2.2.2.2.1 slice033.down.2.2.2.2.2.2.2.2.2.2.2.1 slice034.down.2.2.2.2.2.2.2.2.2.2.2.1 slice040.down.2.2.2.2.2.2.2.2.2.2.2.1 slice041.down.2.2.2.2.2.2.2.2.2.2.2.1 slice042.down.2.2.2.2.2.2.2.2.2.2.2.1 slice043.down.2.2.2.2.2.2.2.2.2.2.2.1 slice044.down.2.2.2.2.2.2.2.2.2.2.2.1
-    slice100.down.2.2.2.2.2.2.2.2.2.2.2.1 slice101.down.2.2.2.2.2.2.2.2.2.2.2.1 slice102.down.2.2.2.2.2.2.2.2.2.2.2.1 slice103.down.2.2.2.2.2.2.2.2.2.2.2.1 slice104.down.2.2.2.2.2.2.2.2.2.2.2.1 slice110.down.2.2.2.2.2.2.2.2.2.2.2.1 slice111.down.2.2.2.2.2.2.2.2.2.2.2.1 slice112.down.2.2.2.2.2.2.2.2.2.2.2.1 slice113.down.2.2.2.2.2.2.2.2.2.2.2.1 slice114.down.2.2.2.2.2.2.2.2.2.2.2.1 slice120.down.2.2.2.2.2.2.2.2.2.2.2.1 slice121.down.2.2.2.2.2.2.2.2.2.2.2.1 slice122.down.2.2.2.2.2.2.2.2.2.2.2.1 slice123.down.2.2.2.2.2.2.2.2.2.2.2.1 slice124.down.2.2.2.2.2.2.2.2.2.2.2.1 slice130.down.2.2.2.2.2.2.2.2.2.2.2.1 slice131.down.2.2.2.2.2.2.2.2.2.2.2.1 slice132.down.2.2.2.2.2.2.2.2.2.2.2.1 slice133.down.2.2.2.2.2.2.2.2.2.2.2.1 slice134.down.2.2.2.2.2.2.2.2.2.2.2.1 slice140.down.2.2.2.2.2.2.2.2.2.2.2.1 slice141.down.2.2.2.2.2.2.2.2.2.2.2.1 slice142.down.2.2.2.2.2.2.2.2.2.2.2.1 slice143.down.2.2.2.2.2.2.2.2.2.2.2.1 slice144.down.2.2.2.2.2.2.2.2.2.2.2.1
-    slice200.down.2.2.2.2.2.2.2.2.2.2.2.1 slice201.down.2.2.2.2.2.2.2.2.2.2.2.1 slice202.down.2.2.2.2.2.2.2.2.2.2.2.1 slice203.down.2.2.2.2.2.2.2.2.2.2.2.1 slice204.down.2.2.2.2.2.2.2.2.2.2.2.1 slice210.down.2.2.2.2.2.2.2.2.2.2.2.1 slice211.down.2.2.2.2.2.2.2.2.2.2.2.1 slice212.down.2.2.2.2.2.2.2.2.2.2.2.1 slice213.down.2.2.2.2.2.2.2.2.2.2.2.1 slice214.down.2.2.2.2.2.2.2.2.2.2.2.1 slice220.down.2.2.2.2.2.2.2.2.2.2.2.1 slice221.down.2.2.2.2.2.2.2.2.2.2.2.1 slice222.down.2.2.2.2.2.2.2.2.2.2.2.1 slice223.down.2.2.2.2.2.2.2.2.2.2.2.1 slice224.down.2.2.2.2.2.2.2.2.2.2.2.1 slice230.down.2.2.2.2.2.2.2.2.2.2.2.1 slice231.down.2.2.2.2.2.2.2.2.2.2.2.1 slice232.down.2.2.2.2.2.2.2.2.2.2.2.1 slice233.down.2.2.2.2.2.2.2.2.2.2.2.1 slice234.down.2.2.2.2.2.2.2.2.2.2.2.1 slice240.down.2.2.2.2.2.2.2.2.2.2.2.1 slice241.down.2.2.2.2.2.2.2.2.2.2.2.1 slice242.down.2.2.2.2.2.2.2.2.2.2.2.1 slice243.down.2.2.2.2.2.2.2.2.2.2.2.1 slice244.down.2.2.2.2.2.2.2.2.2.2.2.1
-    slice300.down.2.2.2.2.2.2.2.2.2.2.2.1 slice301.down.2.2.2.2.2.2.2.2.2.2.2.1 slice302.down.2.2.2.2.2.2.2.2.2.2.2.1 slice303.down.2.2.2.2.2.2.2.2.2.2.2.1 slice304.down.2.2.2.2.2.2.2.2.2.2.2.1 slice310.down.2.2.2.2.2.2.2.2.2.2.2.1 slice311.down.2.2.2.2.2.2.2.2.2.2.2.1 slice312.down.2.2.2.2.2.2.2.2.2.2.2.1 slice313.down.2.2.2.2.2.2.2.2.2.2.2.1 slice314.down.2.2.2.2.2.2.2.2.2.2.2.1 slice320.down.2.2.2.2.2.2.2.2.2.2.2.1 slice321.down.2.2.2.2.2.2.2.2.2.2.2.1 slice322.down.2.2.2.2.2.2.2.2.2.2.2.1 slice323.down.2.2.2.2.2.2.2.2.2.2.2.1 slice324.down.2.2.2.2.2.2.2.2.2.2.2.1 slice330.down.2.2.2.2.2.2.2.2.2.2.2.1 slice331.down.2.2.2.2.2.2.2.2.2.2.2.1 slice332.down.2.2.2.2.2.2.2.2.2.2.2.1 slice333.down.2.2.2.2.2.2.2.2.2.2.2.1 slice334.down.2.2.2.2.2.2.2.2.2.2.2.1 slice340.down.2.2.2.2.2.2.2.2.2.2.2.1 slice341.down.2.2.2.2.2.2.2.2.2.2.2.1 slice342.down.2.2.2.2.2.2.2.2.2.2.2.1 slice343.down.2.2.2.2.2.2.2.2.2.2.2.1 slice344.down.2.2.2.2.2.2.2.2.2.2.2.1
-    slice400.down.2.2.2.2.2.2.2.2.2.2.2.1 slice401.down.2.2.2.2.2.2.2.2.2.2.2.1 slice402.down.2.2.2.2.2.2.2.2.2.2.2.1 slice403.down.2.2.2.2.2.2.2.2.2.2.2.1 slice404.down.2.2.2.2.2.2.2.2.2.2.2.1 slice410.down.2.2.2.2.2.2.2.2.2.2.2.1 slice411.down.2.2.2.2.2.2.2.2.2.2.2.1 slice412.down.2.2.2.2.2.2.2.2.2.2.2.1 slice413.down.2.2.2.2.2.2.2.2.2.2.2.1 slice414.down.2.2.2.2.2.2.2.2.2.2.2.1 slice420.down.2.2.2.2.2.2.2.2.2.2.2.1 slice421.down.2.2.2.2.2.2.2.2.2.2.2.1 slice422.down.2.2.2.2.2.2.2.2.2.2.2.1 slice423.down.2.2.2.2.2.2.2.2.2.2.2.1 slice424.down.2.2.2.2.2.2.2.2.2.2.2.1 slice430.down.2.2.2.2.2.2.2.2.2.2.2.1 slice431.down.2.2.2.2.2.2.2.2.2.2.2.1 slice432.down.2.2.2.2.2.2.2.2.2.2.2.1 slice433.down.2.2.2.2.2.2.2.2.2.2.2.1 slice434.down.2.2.2.2.2.2.2.2.2.2.2.1 slice440.down.2.2.2.2.2.2.2.2.2.2.2.1 slice441.down.2.2.2.2.2.2.2.2.2.2.2.1 slice442.down.2.2.2.2.2.2.2.2.2.2.2.1 slice443.down.2.2.2.2.2.2.2.2.2.2.2.1 slice444.down.2.2.2.2.2.2.2.2.2.2.2.1
+    (sel12 slice000) (sel12 slice001) (sel12 slice002) (sel12 slice003) (sel12 slice004) (sel12 slice010) (sel12 slice011) (sel12 slice012) (sel12 slice013) (sel12 slice014) (sel12 slice020) (sel12 slice021) (sel12 slice022) (sel12 slice023) (sel12 slice024) (sel12 slice030) (sel12 slice031) (sel12 slice032) (sel12 slice033) (sel12 slice034) (sel12 slice040) (sel12 slice041) (sel12 slice042) (sel12 slice043) (sel12 slice044)
+    (sel12 slice100) (sel12 slice101) (sel12 slice102) (sel12 slice103) (sel12 slice104) (sel12 slice110) (sel12 slice111) (sel12 slice112) (sel12 slice113) (sel12 slice114) (sel12 slice120) (sel12 slice121) (sel12 slice122) (sel12 slice123) (sel12 slice124) (sel12 slice130) (sel12 slice131) (sel12 slice132) (sel12 slice133) (sel12 slice134) (sel12 slice140) (sel12 slice141) (sel12 slice142) (sel12 slice143) (sel12 slice144)
+    (sel12 slice200) (sel12 slice201) (sel12 slice202) (sel12 slice203) (sel12 slice204) (sel12 slice210) (sel12 slice211) (sel12 slice212) (sel12 slice213) (sel12 slice214) (sel12 slice220) (sel12 slice221) (sel12 slice222) (sel12 slice223) (sel12 slice224) (sel12 slice230) (sel12 slice231) (sel12 slice232) (sel12 slice233) (sel12 slice234) (sel12 slice240) (sel12 slice241) (sel12 slice242) (sel12 slice243) (sel12 slice244)
+    (sel12 slice300) (sel12 slice301) (sel12 slice302) (sel12 slice303) (sel12 slice304) (sel12 slice310) (sel12 slice311) (sel12 slice312) (sel12 slice313) (sel12 slice314) (sel12 slice320) (sel12 slice321) (sel12 slice322) (sel12 slice323) (sel12 slice324) (sel12 slice330) (sel12 slice331) (sel12 slice332) (sel12 slice333) (sel12 slice334) (sel12 slice340) (sel12 slice341) (sel12 slice342) (sel12 slice343) (sel12 slice344)
+    (sel12 slice400) (sel12 slice401) (sel12 slice402) (sel12 slice403) (sel12 slice404) (sel12 slice410) (sel12 slice411) (sel12 slice412) (sel12 slice413) (sel12 slice414) (sel12 slice420) (sel12 slice421) (sel12 slice422) (sel12 slice423) (sel12 slice424) (sel12 slice430) (sel12 slice431) (sel12 slice432) (sel12 slice433) (sel12 slice434) (sel12 slice440) (sel12 slice441) (sel12 slice442) (sel12 slice443) (sel12 slice444)
 
 theorem Sr0 : (∑ x ∈ R, if Pt x then 0 else r0 x) =
     ((346 + 116 + 82 + 0 + 420) + (136 + 20 + 0 + 0 + 158) + (62 + 22 + 0 + 0 + 62) + (0 + 0 + 0 + 0 + 0) + (420 + 156 + 64 + 0 + 72)) +
@@ -3993,11 +4041,11 @@ theorem Sr0 : (∑ x ∈ R, if Pt x then 0 else r0 x) =
     60 0 0 0 20 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 20 0 0 0 20
     66 0 0 0 22 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 22 0 0 0 22
     290 280 22 0 160 262 62 0 0 80 44 0 0 0 0 0 0 0 0 0 156 62 22 0 0
-    slice000.down.2.2.2.2.2.2.2.2.2.2.2.2 slice001.down.2.2.2.2.2.2.2.2.2.2.2.2 slice002.down.2.2.2.2.2.2.2.2.2.2.2.2 slice003.down.2.2.2.2.2.2.2.2.2.2.2.2 slice004.down.2.2.2.2.2.2.2.2.2.2.2.2 slice010.down.2.2.2.2.2.2.2.2.2.2.2.2 slice011.down.2.2.2.2.2.2.2.2.2.2.2.2 slice012.down.2.2.2.2.2.2.2.2.2.2.2.2 slice013.down.2.2.2.2.2.2.2.2.2.2.2.2 slice014.down.2.2.2.2.2.2.2.2.2.2.2.2 slice020.down.2.2.2.2.2.2.2.2.2.2.2.2 slice021.down.2.2.2.2.2.2.2.2.2.2.2.2 slice022.down.2.2.2.2.2.2.2.2.2.2.2.2 slice023.down.2.2.2.2.2.2.2.2.2.2.2.2 slice024.down.2.2.2.2.2.2.2.2.2.2.2.2 slice030.down.2.2.2.2.2.2.2.2.2.2.2.2 slice031.down.2.2.2.2.2.2.2.2.2.2.2.2 slice032.down.2.2.2.2.2.2.2.2.2.2.2.2 slice033.down.2.2.2.2.2.2.2.2.2.2.2.2 slice034.down.2.2.2.2.2.2.2.2.2.2.2.2 slice040.down.2.2.2.2.2.2.2.2.2.2.2.2 slice041.down.2.2.2.2.2.2.2.2.2.2.2.2 slice042.down.2.2.2.2.2.2.2.2.2.2.2.2 slice043.down.2.2.2.2.2.2.2.2.2.2.2.2 slice044.down.2.2.2.2.2.2.2.2.2.2.2.2
-    slice100.down.2.2.2.2.2.2.2.2.2.2.2.2 slice101.down.2.2.2.2.2.2.2.2.2.2.2.2 slice102.down.2.2.2.2.2.2.2.2.2.2.2.2 slice103.down.2.2.2.2.2.2.2.2.2.2.2.2 slice104.down.2.2.2.2.2.2.2.2.2.2.2.2 slice110.down.2.2.2.2.2.2.2.2.2.2.2.2 slice111.down.2.2.2.2.2.2.2.2.2.2.2.2 slice112.down.2.2.2.2.2.2.2.2.2.2.2.2 slice113.down.2.2.2.2.2.2.2.2.2.2.2.2 slice114.down.2.2.2.2.2.2.2.2.2.2.2.2 slice120.down.2.2.2.2.2.2.2.2.2.2.2.2 slice121.down.2.2.2.2.2.2.2.2.2.2.2.2 slice122.down.2.2.2.2.2.2.2.2.2.2.2.2 slice123.down.2.2.2.2.2.2.2.2.2.2.2.2 slice124.down.2.2.2.2.2.2.2.2.2.2.2.2 slice130.down.2.2.2.2.2.2.2.2.2.2.2.2 slice131.down.2.2.2.2.2.2.2.2.2.2.2.2 slice132.down.2.2.2.2.2.2.2.2.2.2.2.2 slice133.down.2.2.2.2.2.2.2.2.2.2.2.2 slice134.down.2.2.2.2.2.2.2.2.2.2.2.2 slice140.down.2.2.2.2.2.2.2.2.2.2.2.2 slice141.down.2.2.2.2.2.2.2.2.2.2.2.2 slice142.down.2.2.2.2.2.2.2.2.2.2.2.2 slice143.down.2.2.2.2.2.2.2.2.2.2.2.2 slice144.down.2.2.2.2.2.2.2.2.2.2.2.2
-    slice200.down.2.2.2.2.2.2.2.2.2.2.2.2 slice201.down.2.2.2.2.2.2.2.2.2.2.2.2 slice202.down.2.2.2.2.2.2.2.2.2.2.2.2 slice203.down.2.2.2.2.2.2.2.2.2.2.2.2 slice204.down.2.2.2.2.2.2.2.2.2.2.2.2 slice210.down.2.2.2.2.2.2.2.2.2.2.2.2 slice211.down.2.2.2.2.2.2.2.2.2.2.2.2 slice212.down.2.2.2.2.2.2.2.2.2.2.2.2 slice213.down.2.2.2.2.2.2.2.2.2.2.2.2 slice214.down.2.2.2.2.2.2.2.2.2.2.2.2 slice220.down.2.2.2.2.2.2.2.2.2.2.2.2 slice221.down.2.2.2.2.2.2.2.2.2.2.2.2 slice222.down.2.2.2.2.2.2.2.2.2.2.2.2 slice223.down.2.2.2.2.2.2.2.2.2.2.2.2 slice224.down.2.2.2.2.2.2.2.2.2.2.2.2 slice230.down.2.2.2.2.2.2.2.2.2.2.2.2 slice231.down.2.2.2.2.2.2.2.2.2.2.2.2 slice232.down.2.2.2.2.2.2.2.2.2.2.2.2 slice233.down.2.2.2.2.2.2.2.2.2.2.2.2 slice234.down.2.2.2.2.2.2.2.2.2.2.2.2 slice240.down.2.2.2.2.2.2.2.2.2.2.2.2 slice241.down.2.2.2.2.2.2.2.2.2.2.2.2 slice242.down.2.2.2.2.2.2.2.2.2.2.2.2 slice243.down.2.2.2.2.2.2.2.2.2.2.2.2 slice244.down.2.2.2.2.2.2.2.2.2.2.2.2
-    slice300.down.2.2.2.2.2.2.2.2.2.2.2.2 slice301.down.2.2.2.2.2.2.2.2.2.2.2.2 slice302.down.2.2.2.2.2.2.2.2.2.2.2.2 slice303.down.2.2.2.2.2.2.2.2.2.2.2.2 slice304.down.2.2.2.2.2.2.2.2.2.2.2.2 slice310.down.2.2.2.2.2.2.2.2.2.2.2.2 slice311.down.2.2.2.2.2.2.2.2.2.2.2.2 slice312.down.2.2.2.2.2.2.2.2.2.2.2.2 slice313.down.2.2.2.2.2.2.2.2.2.2.2.2 slice314.down.2.2.2.2.2.2.2.2.2.2.2.2 slice320.down.2.2.2.2.2.2.2.2.2.2.2.2 slice321.down.2.2.2.2.2.2.2.2.2.2.2.2 slice322.down.2.2.2.2.2.2.2.2.2.2.2.2 slice323.down.2.2.2.2.2.2.2.2.2.2.2.2 slice324.down.2.2.2.2.2.2.2.2.2.2.2.2 slice330.down.2.2.2.2.2.2.2.2.2.2.2.2 slice331.down.2.2.2.2.2.2.2.2.2.2.2.2 slice332.down.2.2.2.2.2.2.2.2.2.2.2.2 slice333.down.2.2.2.2.2.2.2.2.2.2.2.2 slice334.down.2.2.2.2.2.2.2.2.2.2.2.2 slice340.down.2.2.2.2.2.2.2.2.2.2.2.2 slice341.down.2.2.2.2.2.2.2.2.2.2.2.2 slice342.down.2.2.2.2.2.2.2.2.2.2.2.2 slice343.down.2.2.2.2.2.2.2.2.2.2.2.2 slice344.down.2.2.2.2.2.2.2.2.2.2.2.2
-    slice400.down.2.2.2.2.2.2.2.2.2.2.2.2 slice401.down.2.2.2.2.2.2.2.2.2.2.2.2 slice402.down.2.2.2.2.2.2.2.2.2.2.2.2 slice403.down.2.2.2.2.2.2.2.2.2.2.2.2 slice404.down.2.2.2.2.2.2.2.2.2.2.2.2 slice410.down.2.2.2.2.2.2.2.2.2.2.2.2 slice411.down.2.2.2.2.2.2.2.2.2.2.2.2 slice412.down.2.2.2.2.2.2.2.2.2.2.2.2 slice413.down.2.2.2.2.2.2.2.2.2.2.2.2 slice414.down.2.2.2.2.2.2.2.2.2.2.2.2 slice420.down.2.2.2.2.2.2.2.2.2.2.2.2 slice421.down.2.2.2.2.2.2.2.2.2.2.2.2 slice422.down.2.2.2.2.2.2.2.2.2.2.2.2 slice423.down.2.2.2.2.2.2.2.2.2.2.2.2 slice424.down.2.2.2.2.2.2.2.2.2.2.2.2 slice430.down.2.2.2.2.2.2.2.2.2.2.2.2 slice431.down.2.2.2.2.2.2.2.2.2.2.2.2 slice432.down.2.2.2.2.2.2.2.2.2.2.2.2 slice433.down.2.2.2.2.2.2.2.2.2.2.2.2 slice434.down.2.2.2.2.2.2.2.2.2.2.2.2 slice440.down.2.2.2.2.2.2.2.2.2.2.2.2 slice441.down.2.2.2.2.2.2.2.2.2.2.2.2 slice442.down.2.2.2.2.2.2.2.2.2.2.2.2 slice443.down.2.2.2.2.2.2.2.2.2.2.2.2 slice444.down.2.2.2.2.2.2.2.2.2.2.2.2
+    (sel13 slice000) (sel13 slice001) (sel13 slice002) (sel13 slice003) (sel13 slice004) (sel13 slice010) (sel13 slice011) (sel13 slice012) (sel13 slice013) (sel13 slice014) (sel13 slice020) (sel13 slice021) (sel13 slice022) (sel13 slice023) (sel13 slice024) (sel13 slice030) (sel13 slice031) (sel13 slice032) (sel13 slice033) (sel13 slice034) (sel13 slice040) (sel13 slice041) (sel13 slice042) (sel13 slice043) (sel13 slice044)
+    (sel13 slice100) (sel13 slice101) (sel13 slice102) (sel13 slice103) (sel13 slice104) (sel13 slice110) (sel13 slice111) (sel13 slice112) (sel13 slice113) (sel13 slice114) (sel13 slice120) (sel13 slice121) (sel13 slice122) (sel13 slice123) (sel13 slice124) (sel13 slice130) (sel13 slice131) (sel13 slice132) (sel13 slice133) (sel13 slice134) (sel13 slice140) (sel13 slice141) (sel13 slice142) (sel13 slice143) (sel13 slice144)
+    (sel13 slice200) (sel13 slice201) (sel13 slice202) (sel13 slice203) (sel13 slice204) (sel13 slice210) (sel13 slice211) (sel13 slice212) (sel13 slice213) (sel13 slice214) (sel13 slice220) (sel13 slice221) (sel13 slice222) (sel13 slice223) (sel13 slice224) (sel13 slice230) (sel13 slice231) (sel13 slice232) (sel13 slice233) (sel13 slice234) (sel13 slice240) (sel13 slice241) (sel13 slice242) (sel13 slice243) (sel13 slice244)
+    (sel13 slice300) (sel13 slice301) (sel13 slice302) (sel13 slice303) (sel13 slice304) (sel13 slice310) (sel13 slice311) (sel13 slice312) (sel13 slice313) (sel13 slice314) (sel13 slice320) (sel13 slice321) (sel13 slice322) (sel13 slice323) (sel13 slice324) (sel13 slice330) (sel13 slice331) (sel13 slice332) (sel13 slice333) (sel13 slice334) (sel13 slice340) (sel13 slice341) (sel13 slice342) (sel13 slice343) (sel13 slice344)
+    (sel13 slice400) (sel13 slice401) (sel13 slice402) (sel13 slice403) (sel13 slice404) (sel13 slice410) (sel13 slice411) (sel13 slice412) (sel13 slice413) (sel13 slice414) (sel13 slice420) (sel13 slice421) (sel13 slice422) (sel13 slice423) (sel13 slice424) (sel13 slice430) (sel13 slice431) (sel13 slice432) (sel13 slice433) (sel13 slice434) (sel13 slice440) (sel13 slice441) (sel13 slice442) (sel13 slice443) (sel13 slice444)
 
 /-- From the six pointwise identities to the identity between the sums, for any finite set. -/
 theorem sum_lin {α : Type} (s : Finset α) (f r1' r0' q2' q1' q0' : α → ℕ) (N : ℕ)

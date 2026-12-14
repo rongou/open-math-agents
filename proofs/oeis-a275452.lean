@@ -1,419 +1,439 @@
 import OMAStatements.S_oeis_a275452
+open OMA.S_oeis_a275452
+open scoped BigOperators
 
-/-!
-Diagonale rationnelle pour A275452, énoncé de @ColeBallard.
-Le résultat d'existence a été établi par Abdelaziz, Koutschan et Maillard
-puis étudié par Bostan et Yurkevich. Ici W=x+y ; le coefficient diagonal
-de H(W) se déduit d'un seul coefficient univarié et d'un facteur binomial.
--/
-namespace ChristolDiagonal
-open MvPowerSeries Finset
-noncomputable section
+namespace A275452
 
-abbrev B := MvPowerSeries (Fin 2) ℚ
-def W : B := X 0 + X 1
-def basis (i j : ℕ) : Fin 2 →₀ ℕ := Finsupp.single 0 i + Finsupp.single 1 j
+open PowerSeries
 
-theorem basis_inj {i j k l : ℕ} : basis i j = basis k l ↔ i=k ∧ j=l := by
+abbrev S := PowerSeries ℚ
+
+noncomputable def A : S := 1 - X
+noncomputable def U : S := 3 - 3 * X + X ^ 2
+noncomputable def I : S := A⁻¹
+noncomputable def J : S := U⁻¹
+
+lemma cc_nat (n : ℕ) : constantCoeff (n : S) = n := map_natCast _ _
+
+lemma AI : A * I = 1 := by
+  rw [mul_comm]
+  apply PowerSeries.inv_mul_cancel
+  simp [A]
+
+lemma UJ : U * J = 1 := by
+  rw [mul_comm]
+  apply PowerSeries.inv_mul_cancel
+  simp [U, show constantCoeff (3 : S) = 3 from cc_nat 3]
+
+lemma dnat (n : ℕ) : derivative ℚ (n : S) = 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [Nat.cast_succ, map_add, ih]
+
+lemma deriv_mul (f g : S) :
+    derivative ℚ (f * g) = f * derivative ℚ g + g * derivative ℚ f :=
+  (derivative ℚ).leibniz f g
+
+lemma deriv_inv_pow (g v : S) (h : g * v = 1) (n : ℕ) :
+    derivative ℚ (v ^ n) = -(n : S) * v ^ (n + 1) * derivative ℚ g := by
+  have hh : g * derivative ℚ v + v * derivative ℚ g = 0 := by
+    rw [← deriv_mul, h]
+    simp
+  have hv : derivative ℚ v = -v ^ 2 * derivative ℚ g := by
+    linear_combination v * hh - derivative ℚ v * h
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ v n, deriv_mul, ih, hv, Nat.cast_succ]
+    simp only [pow_succ v (n + 1), pow_succ v n]
+    ring
+
+lemma deriv_A : derivative ℚ A = -1 := by
+  simp [A, map_sub, derivative_X]
+
+lemma deriv_U : derivative ℚ U = -3 + 2 * X := by
+  have h3 : derivative ℚ (3 : S) = 0 := dnat 3
+  simp only [U, map_add, map_sub, deriv_mul, pow_two, h3, derivative_X]
+  ring
+
+noncomputable def F (m k : ℕ) : S := 3 * A ^ 2 * I ^ m * J ^ (k + 1)
+
+lemma coeff_nat_mul (n k : ℕ) (f : S) :
+    coeff k ((n : S) * f) = (n : ℚ) * coeff k f := by
+  rw [← map_natCast (PowerSeries.C : ℚ →+* S), coeff_C_mul]
+
+lemma core_step (m k : ℕ) :
+    ((k : ℚ) + 1) * coeff (k + 1) (F m (k + 1)) =
+      (m / 3 : ℚ) * coeff k (F (m + 3) k) := by
+  let G : S := I ^ m * J ^ (k + 1)
+  have hU : U + X * derivative ℚ U = 3 * A ^ 2 := by
+    rw [deriv_U]
+    unfold U A
+    ring
+  have hA : A ^ 2 * I ^ 3 = I := by
+    calc
+      A ^ 2 * I ^ 3 = (A * I) ^ 2 * I := by ring
+      _ = I := by rw [AI]; simp
+  have hleft : 3 * I ^ m * J ^ (k + 1) * I = F (m + 3) k := by
+    unfold F
+    rw [pow_add]
+    calc
+      _ = 3 * (A ^ 2 * I ^ 3) * I ^ m * J ^ (k + 1) := by rw [hA]; ring
+      _ = _ := by ring
+  have hright : G + X * G * J * derivative ℚ U = F m (k + 1) := by
+    calc
+      _ = G * J * (U + X * derivative ℚ U) := by
+        linear_combination -G * UJ
+      _ = _ := by rw [hU]; unfold F G; rw [pow_succ J (k + 1)]; ring
+  have he : 3 * (X * derivative ℚ G - ((k + 1 : ℕ) : S) * G) =
+      (m : S) * (X * F (m + 3) k) -
+        3 * ((k + 1 : ℕ) : S) * F m (k + 1) := by
+    rw [← hleft, ← hright]
+    dsimp only [G]
+    rw [deriv_mul, deriv_inv_pow A I AI, deriv_inv_pow U J UJ, deriv_A]
+    rw [pow_succ I m, pow_succ J (k + 1)]
+    ring
+  have hx (f : S) : coeff (k + 1) (X * f) = coeff k f := by
+    simpa only [pow_one] using coeff_X_pow_mul f 1 k
+  rw [mul_assoc (3 : S) (↑(k + 1))] at he
+  have hc := congrArg (coeff (k + 1)) he
+  change coeff (k + 1) _ = coeff (k + 1) _ at hc
+  change coeff (k + 1) ((↑(3 : ℕ) : S) * _) =
+    coeff (k + 1) ((m : S) * _ - (↑(3 : ℕ) : S) * ((↑(k + 1) : S) * _)) at hc
+  rw [coeff_nat_mul 3, map_sub, map_sub, coeff_nat_mul m, coeff_nat_mul 3, hx, hx,
+    coeff_nat_mul (k+1), coeff_nat_mul (k+1), coeff_derivative, Nat.cast_succ] at hc
+  push_cast at hc
+  norm_num at hc
+  linarith only [hc]
+
+lemma core (m k : ℕ) :
+    coeff k (F m k) = (ascPochhammer ℚ k).eval ((m : ℚ) / 3) / k.factorial := by
+  induction k generalizing m with
+  | zero =>
+    simp only [F, coeff_zero_eq_constantCoeff, map_mul, map_pow, ascPochhammer_zero,
+      Polynomial.eval_one, Nat.factorial_zero, Nat.cast_one, div_one, zero_add]
+    have hi : constantCoeff I = 1 := by
+      have h := congrArg (constantCoeff : S →+* ℚ) AI
+      simpa [A] using h
+    have hj : constantCoeff J = 1 / 3 := by
+      have h := congrArg (constantCoeff : S →+* ℚ) UJ
+      simp only [map_mul, map_one] at h
+      have hu : constantCoeff U = 3 := by
+        simp [U, show constantCoeff (3 : S) = 3 from cc_nat 3]
+      rw [hu] at h
+      linarith
+    have h3 : constantCoeff (3 : S) = 3 := cc_nat 3
+    rw [hi, hj, h3]
+    norm_num [A]
+  | succ k ih =>
+    have h := core_step m k
+    rw [ih] at h
+    rw [ascPochhammer_succ_eval, Nat.factorial_succ]
+    have shift (x : ℚ) (j : ℕ) :
+        (ascPochhammer ℚ (j+1)).eval x =
+          x * (ascPochhammer ℚ j).eval (x+1) := by
+      induction j with
+      | zero => simp
+      | succ j ih =>
+        rw [ascPochhammer_succ_eval (j+1), ih, ascPochhammer_succ_eval j]
+        push_cast
+        ring
+    rw [← ascPochhammer_succ_eval, shift]
+    push_cast
+    have hm : ((m : ℚ) + 3) / 3 = (m : ℚ) / 3 + 1 := by ring
+    push_cast at h
+    rw [hm] at h
+    have hk : (k : ℚ) + 1 ≠ 0 := by positivity
+    apply (eq_div_iff (by positivity : ((k : ℚ) + 1) * (k.factorial : ℚ) ≠ 0)).2
+    rw [← mul_assoc, mul_comm (coeff (k+1) (F m (k+1))), h, mul_assoc,
+      div_mul_cancel₀ _ (by positivity)]
+
+open scoped MvPowerSeries.WithPiTopology
+
+abbrev M := MvPowerSeries (Fin 3) ℚ
+abbrev E := Fin 3 →₀ ℕ
+abbrev mc := MvPowerSeries.coeff (R := ℚ) (σ := Fin 3)
+
+noncomputable def T : M := MvPowerSeries.X 0 + MvPowerSeries.X 1
+noncomputable def Z : M := MvPowerSeries.X 2
+
+lemma xpow (i : Fin 3) (k : ℕ) :
+    (MvPowerSeries.X i : M)^k = MvPowerSeries.monomial (Finsupp.single i k) 1 := by
+  rw [MvPowerSeries.X_def, MvPowerSeries.monomial_pow]
+  have h : k • Finsupp.single i (1 : ℕ) = Finsupp.single i k := by
+    apply Finsupp.ext
+    intro j
+    by_cases h : j = i <;> simp [h]
+  rw [h, one_pow]
+
+lemma term_coeff (e : E) (i j b : ℕ) :
+    mc e (MvPowerSeries.X 0 ^ i * MvPowerSeries.X 1 ^ j * (b : M)) =
+      if e = Finsupp.single 0 i + Finsupp.single 1 j then (b : ℚ) else 0 := by
+  rw [← map_natCast (MvPowerSeries.C : ℚ →+* M), MvPowerSeries.coeff_mul_C,
+    xpow, xpow, MvPowerSeries.monomial_mul_monomial, MvPowerSeries.coeff_monomial]
+  split <;> simp_all
+
+lemma term_eq (e : E) (i j : ℕ) :
+    e = Finsupp.single 0 i + Finsupp.single 1 j ↔ e 0 = i ∧ e 1 = j ∧ e 2 = 0 := by
   constructor
   · intro h
-    have h₀ := DFunLike.congr_fun h (0 : Fin 2)
-    have h₁ := DFunLike.congr_fun h (1 : Fin 2)
-    simpa [basis] using And.intro h₀ h₁
-  · rintro ⟨rfl,rfl⟩
-    rfl
+    subst e
+    simp
+  · rintro ⟨h0,h1,h2⟩
+    ext x
+    fin_cases x <;> simp [Finsupp.single_apply, h0, h1, h2]
 
-theorem coeff_term (i j n c : ℕ) :
-    coeff (basis n n) ((X 0 : B)^i * X 1^j * (c : B)) =
-    if i=n ∧ j=n then (c : ℚ) else 0 := by
-  rw [← map_natCast (C : ℚ →+* B) c, coeff_mul_C, X_pow_eq, X_pow_eq,
-    monomial_mul_monomial, coeff_monomial]
-  change (if basis n n = basis i j then (1:ℚ)*1 else 0) * (c:ℚ) = _
-  by_cases hh : basis n n = basis i j
-  · obtain ⟨h₁,h₂⟩ := basis_inj.mp hh
-    simp [hh, h₁.symm, h₂.symm]
-  · have hh' : ¬ (i=n ∧ j=n) := fun h => hh (basis_inj.mpr ⟨h.1.symm,h.2.symm⟩)
-    simp [hh,hh']
-
-theorem coeff_pow_W (m n : ℕ) :
-    coeff (basis n n) (W^m) = if m=2*n then (m.choose n : ℚ) else 0 := by
+lemma tpow_coeff (e : E) (d : ℕ) :
+    mc e (T ^ d) = if e 2 = 0 ∧ e 0 + e 1 = d then (d.choose (e 0) : ℚ) else 0 := by
   classical
-  rw [W,add_pow,map_sum]
-  simp_rw [coeff_term]
-  by_cases hm : m=2*n
-  · subst m
-    rw [if_pos rfl,Finset.sum_eq_single n]
-    · simp [show 2*n-n=n by omega]
-    · intro k _ hne
-      simp [hne]
-    · intro h
-      exact (h (mem_range.mpr (by omega))).elim
-  · rw [if_neg hm]
-    apply Finset.sum_eq_zero
-    intro k hk
-    rw [if_neg]
-    have hk' := mem_range.mp hk
-    omega
+  rw [T, add_pow, map_sum]
+  simp only [term_coeff, term_eq]
+  rw [Finset.sum_eq_single (e 0)]
+  · by_cases h : e 0 ≤ d
+    · have he : (e 1 = d - e 0 ∧ e 2 = 0) ↔
+          e 2 = 0 ∧ e 0 + e 1 = d := by omega
+      simp only [true_and, he]
+    · have hz := Nat.choose_eq_zero_of_lt (by omega : d < e 0)
+      simp [hz]
+  · intro j _ hj
+    simp [Ne.symm hj]
+  · intro h
+    have hz := Nat.choose_eq_zero_of_lt (by simpa using h : d < e 0)
+    simp [hz]
 
-theorem subst_W : PowerSeries.HasSubst W := by
-  apply PowerSeries.HasSubst.of_constantCoeff_zero
-  simp [W]
+noncomputable def lift : S →ₐ[ℚ] M :=
+  PowerSeries.substAlgHom (PowerSeries.HasSubst.of_constantCoeff_zero (a := T) (by simp [T]))
 
-theorem coeff_subst_W (f : PowerSeries ℚ) (n : ℕ) :
-    coeff (basis n n) (PowerSeries.subst W f) = (2*n).choose n * PowerSeries.coeff (2*n) f := by
-  rw [PowerSeries.coeff_subst subst_W]
-  simp_rw [coeff_pow_W]
-  rw [finsum_eq_single _ (2*n)]
-  · simp [mul_comm]
-  · intro k hk
-    simp [hk]
+lemma lift_X : lift X = T := PowerSeries.substAlgHom_X _
 
-/-- Dénominateur du changement de variable cubique. -/
-def cubic {A : Type*} [Ring A] (w : A) : A := 3+3*w+w^2
+lemma lift_coeff (e : E) (f : S) :
+    mc e (lift f) =
+      if e 2 = 0 then (Nat.choose (e 0 + e 1) (e 0) : ℚ) * coeff (e 0 + e 1) f else 0 := by
+  classical
+  have hl : lift f = PowerSeries.subst T f := by
+    unfold lift
+    rw [PowerSeries.coe_substAlgHom]
+  rw [hl]
+  rw [PowerSeries.coeff_subst (PowerSeries.HasSubst.of_constantCoeff_zero (by simp [T]))]
+  rw [finsum_eq_single _ (e 0 + e 1)]
+  · rw [tpow_coeff]
+    by_cases h : e 2 = 0 <;> simp [h, mul_comm]
+  · intro j hj
+    rw [tpow_coeff, if_neg (by exact fun h => hj h.2.symm), smul_zero]
 
-abbrev P₃ := MvPolynomial (Fin 3) ℚ
-abbrev T₃ := MvPowerSeries (Fin 3) ℚ
-def W₃ : P₃ := MvPolynomial.X (0 : Fin 2).succ + MvPolynomial.X (1 : Fin 2).succ
-def numerator : P₃ := 3*cubic W₃
-def denominator : P₃ := (cubic W₃)^2 - MvPolynomial.X 0 * (27*(1+W₃)^9)
+noncomputable def D : S := A^3 * U^2
+noncomputable def W : S := I^3 * J^2
+noncomputable def B : S := 3 * A * J
 
-theorem denom_zero : MvPolynomial.constantCoeff denominator = 9 := by
-  norm_num [denominator,W₃,cubic,map_ofNat]
+lemma DW : D * W = 1 := by
+  unfold D W
+  calc
+    _ = (A * I)^3 * (U * J)^2 := by ring
+    _ = _ := by simp [AI, UJ]
 
-def geom (v y : B) : PowerSeries B := PowerSeries.mk fun n => 3*v*(y*v^2)^n
+lemma Bpow (n : ℕ) : B * W^n = F (3*n+1) (2*n) := by
+  have ha : A^2 * I = A := by linear_combination A * AI
+  unfold B W F
+  rw [mul_pow, pow_succ I (3*n), pow_succ J (2*n), pow_mul I, pow_mul J]
+  calc
+    _ = 3 * (A^2 * I) * (I^3)^n * ((J^2)^n * J) := by rw [ha]; ring
+    _ = _ := by ring
 
-theorem geom_equation (d v y : B) (hd : d*v=1) :
-    geom v y * (PowerSeries.C (d^2) - PowerSeries.X * PowerSeries.C y) =
-      PowerSeries.C (3*d) := by
-  have hv : v*d^2=d := by linear_combination d*hd
-  have hv2 : v^2*d^2=1 := by
-    rw [← mul_pow, mul_comm v d,hd,one_pow]
-  apply PowerSeries.ext
-  intro n
-  rw [mul_sub,←mul_assoc,map_sub,PowerSeries.coeff_mul_C,PowerSeries.coeff_mul_C]
+noncomputable def Y : M := Z * ((27 : M) * lift W)
+noncomputable def geo : S := PowerSeries.mk (fun _ => 1)
+noncomputable def geomap : S →ₐ[ℚ] M :=
+  PowerSeries.substAlgHom (PowerSeries.HasSubst.of_constantCoeff_zero (a := Y) (by simp [Y,Z]))
+noncomputable def result : M := lift B * geomap geo
+
+lemma geo_id : (1 - X) * geo = 1 := by
+  ext n
   cases n with
-  | zero =>
-    simp [geom,PowerSeries.coeff_zero_mul_X]
-    linear_combination (3:B)*hv
-  | succ n =>
-    rw [PowerSeries.coeff_succ_mul_X]
-    simp only [geom,PowerSeries.coeff_mk,PowerSeries.coeff_C, Nat.succ_ne_zero,if_false,pow_succ]
-    linear_combination (3*v*(y*v^2)^n*y)*hv2
+  | zero => simp [coeff_zero_eq_constantCoeff_apply, geo]
+  | succ k =>
+    rw [sub_mul, one_mul, map_sub, coeff_one]
+    simp [geo]
 
-def liftW : PowerSeries ℚ →ₐ[ℚ] B := PowerSeries.substAlgHom subst_W
-def d₁ : PowerSeries ℚ := cubic PowerSeries.X
+lemma ypow (n : ℕ) :
+    Y^n = MvPowerSeries.monomial (Finsupp.single 2 n) 1 *
+      ((↑(27^n : ℕ) : M) * lift (W^n)) := by
+  unfold Y Z
+  rw [mul_pow, xpow, mul_pow, map_pow]
+  push_cast
+  norm_num
 
-theorem lift_X : liftW PowerSeries.X = W := by
-  simpa [liftW,PowerSeries.coe_substAlgHom] using PowerSeries.subst_X subst_W
+lemma yzero (e : E) (n : ℕ) (h : e 2 < n) :
+    mc e (Y^n) = 0 := by
+  rw [ypow, MvPowerSeries.coeff_monomial_mul, if_neg]
+  simpa [Finsupp.single_le_iff] using (not_le_of_gt h)
 
-theorem lift_d : liftW d₁ = cubic W := by simp [d₁,cubic,lift_X,map_ofNat]
+lemma geo_sum : HasSum (fun n : ℕ => Y^n) (geomap geo) := by
+  classical
+  apply MvPowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff.mpr
+  intro e
+  have hg : geomap geo = PowerSeries.subst Y geo := by
+    unfold geomap
+    rw [PowerSeries.coe_substAlgHom]
+  rw [hg]
+  rw [PowerSeries.coeff_subst (PowerSeries.HasSubst.of_constantCoeff_zero (by simp [Y,Z]))]
+  simp only [geo, coeff_mk, one_smul]
+  rw [finsum_eq_sum_of_support_subset (s := Finset.range (e 2 + 1))]
+  · exact hasSum_sum_of_ne_finset_zero fun n hn => yzero e n (by simpa using hn)
+  · intro n hn
+    simp only [Finset.mem_coe, Finset.mem_range]
+    by_contra! h
+    exact hn (yzero e n (by omega))
 
-theorem coeffZ (n : ℕ) :
-    PowerSeries.coeff n ((finSuccEquiv ℚ 2)
-      ((numerator : T₃) * (denominator : T₃)⁻¹)) =
-      liftW (3*d₁⁻¹*((27*(1+PowerSeries.X)^9)*(d₁⁻¹)^2)^n) := by
-  let e := finSuccEquiv ℚ 2
-  let v := liftW d₁⁻¹
-  let d := cubic W
-  let y := (27:B)*(1+W)^9
-  have hcc : PowerSeries.constantCoeff d₁ ≠ 0 := by norm_num [d₁,cubic,map_ofNat]
-  have hd : d*v=1 := by
-    have h := congrArg liftW (PowerSeries.mul_inv_cancel _ hcc)
-    simpa [d,v,map_mul,lift_d] using h
-  let φ : P₃ →+* PowerSeries B := e.toRingHom.comp MvPolynomial.coeToMvPowerSeries.ringHom
-  have phi0 : φ (MvPolynomial.X 0) = PowerSeries.X := by
-    change e ((MvPolynomial.X 0 : P₃) : T₃) = _
-    rw [MvPolynomial.coe_X]
-    exact finSuccEquiv_X_zero
-  have phiS (j : Fin 2) : φ (MvPolynomial.X j.succ) = PowerSeries.C (X j) := by
-    change e ((MvPolynomial.X j.succ : P₃) : T₃) = _
-    rw [MvPolynomial.coe_X]
-    exact finSuccEquiv_X_succ j
-  have hW : φ W₃ = PowerSeries.C W := by
-    rw [W₃,map_add,phiS,phiS,W,map_add]
-  have hp : e (numerator : T₃) = PowerSeries.C (3*d) := by
-    change φ numerator = _
-    simp only [numerator,cubic,d,map_mul,map_add,map_pow,map_ofNat,hW]
-  have hq : e (denominator : T₃) =
-      PowerSeries.C (d^2) - PowerSeries.X * PowerSeries.C y := by
-    change φ denominator = _
-    simp only [denominator,cubic,d,y,map_pow,map_sub,map_mul,map_add,map_one,map_ofNat,hW,phi0]
-  have hprod : e.symm (geom v y) * (denominator : T₃) = numerator := by
-    apply e.injective
-    rw [map_mul,AlgEquiv.apply_symm_apply,hp,hq]
-    exact geom_equation d v y hd
-  have hden : constantCoeff (denominator : T₃) ≠ 0 := by
-    change MvPolynomial.constantCoeff denominator ≠ 0
-    rw [denom_zero]
-    norm_num
-  have heq : (numerator : T₃)*(denominator : T₃)⁻¹ = e.symm (geom v y) := by
-    rw [← hprod,mul_assoc,MvPowerSeries.mul_inv_cancel _ hden,mul_one]
-  change PowerSeries.coeff n (e _) = _
-  rw [heq,AlgEquiv.apply_symm_apply]
-  simp [geom,v,y,lift_X,map_ofNat]
+noncomputable def diag (n : ℕ) : E := Finsupp.equivFunOnFinite.symm (fun _ => n)
 
-def univariate (n : ℕ) : PowerSeries ℚ := 3*(1+PowerSeries.X)^(9*n)*(d₁⁻¹)^(2*n+1)
+lemma diag_at (n : ℕ) (i : Fin 3) : diag n i = n := by simp [diag]
 
-theorem diagonal_univariate (n : ℕ) :
-    coeff (Finsupp.equivFunOnFinite.symm fun _ : Fin 3 => n)
-      ((numerator : T₃)*(denominator : T₃)⁻¹) =
-      (2*n).choose n * (27:ℚ)^n * PowerSeries.coeff (2*n) (univariate n) := by
-  have hie : (Finsupp.equivFunOnFinite.symm fun _ : Fin 3 => n) = (basis n n).cons n := by
-    ext j
-    refine Fin.cases ?_ (fun i => ?_) j
-    · rfl
-    · change n = basis n n i
-      fin_cases i <;> simp [basis]
-  rw [hie,← coeff_coeff_finSuccEquiv,coeffZ]
-  simp only [liftW, PowerSeries.coe_substAlgHom]
-  rw [coeff_subst_W]
-  have hp : (3*d₁⁻¹*((27*(1+PowerSeries.X)^9)*(d₁⁻¹)^2)^n) =
-      PowerSeries.C ((27:ℚ)^n) * univariate n := by
-    simp only [univariate,map_pow,map_ofNat,mul_pow,←pow_mul,pow_succ]
+lemma output_term (n k : ℕ) :
+    mc (diag n) (lift B * Y^k) =
+      if k = n then (27 : ℚ)^n * ((2*n).choose n : ℚ) *
+        coeff (2*n) (F (3*n+1) (2*n)) else 0 := by
+  rw [ypow]
+  have hs : lift B * (MvPowerSeries.monomial (Finsupp.single 2 k) 1 *
+        ((↑(27^k : ℕ) : M) * lift (W^k))) =
+      MvPowerSeries.monomial (Finsupp.single 2 k) 1 *
+        ((↑(27^k : ℕ) : M) * lift (B * W^k)) := by
+    rw [map_mul]
     ring
-  rw [hp,PowerSeries.coeff_C_mul]
-  ring
+  rw [hs, MvPowerSeries.coeff_monomial_mul, Bpow]
+  simp only [Finsupp.single_le_iff, diag_at]
+  split_ifs with hle heq heq
+  · subst k
+    rw [← map_natCast (MvPowerSeries.C : ℚ →+* M), MvPowerSeries.coeff_C_mul, lift_coeff]
+    simp [Finsupp.tsub_apply, diag_at, two_mul, mul_assoc]
+  · have hh : (diag n - (Finsupp.single (2 : Fin 3) k) : E) (2 : Fin 3) ≠ 0 := by
+      simp [Finsupp.tsub_apply, diag_at]
+      omega
+    rw [← map_natCast (MvPowerSeries.C : ℚ →+* M), MvPowerSeries.coeff_C_mul, lift_coeff,
+        if_neg hh]
+    simp
+  · omega
+  · rfl
 
-def poch (x : ℚ) (n : ℕ) := (ascPochhammer ℚ n).eval x
+lemma result_coeff (n : ℕ) :
+    mc (diag n) result = (27 : ℚ)^n * ((2*n).choose n : ℚ) *
+      coeff (2*n) (F (3*n+1) (2*n)) := by
+  have hs := MvPowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff.mp
+      (geo_sum.mul_left (lift B)) (diag n)
+  have ht := hasSum_single (f := fun k : ℕ => mc (diag n) (lift B * Y^k)) n
+    (by intro k hk; rw [output_term, if_neg hk])
+  simpa [output_term, result] using hs.unique ht
 
-theorem poch_succ (x : ℚ) (n : ℕ) : poch x (n+1) = poch x n * (x+n) :=
-  ascPochhammer_succ_eval n x
+abbrev P3 := MvPolynomial (Fin 3) ℚ
 
-theorem triplication (n : ℕ) :
-    poch (1/3) (3*n) = 27^n*poch (1/9) n*poch (4/9) n*poch (7/9) n := by
-  induction n with
-  | zero => norm_num [poch]
-  | succ n ih =>
-    rw [show 3*(n+1)=3*n+1+1+1 by omega,poch_succ,poch_succ,poch_succ,ih,pow_succ]
-    rw [poch_succ,poch_succ,poch_succ]
-    push_cast
-    ring
+noncomputable def pT : P3 := MvPolynomial.X 0 + MvPolynomial.X 1
+noncomputable def pA : P3 := 1 - pT
+noncomputable def pU : P3 := 3 - 3*pT + pT^2
+noncomputable def p : P3 := 3*pA^4*pU
+noncomputable def q : P3 := pA^3*pU^2 - 27*MvPolynomial.X 2
 
-theorem poch_add (x : ℚ) (n m : ℕ) :
-    poch x n * poch (x+n) m = poch x (n+m) := by
-  induction m with
+lemma q_nonzero : MvPolynomial.constantCoeff q ≠ 0 := by
+  have h : MvPolynomial.constantCoeff (3 : P3) = 3 :=
+    map_ofNat _ _
+  norm_num [q, pA, pT, pU, h]
+
+lemma p_var (i : Fin 3) :
+    MvPolynomial.coeToMvPowerSeries.ringHom (MvPolynomial.X i : P3) = MvPowerSeries.X i :=
+  MvPolynomial.coe_X i
+
+lemma p_coe : (p : M) = lift (3*A^4*U) := by
+  change MvPolynomial.coeToMvPowerSeries.ringHom p = _
+  simp only [p, pA, pU, pT, A, U, map_mul, map_pow, map_sub, map_add, map_one,
+    map_ofNat, lift_X, p_var, T]
+
+lemma q_coe : (q : M) = lift D - 27*Z := by
+  change MvPolynomial.coeToMvPowerSeries.ringHom q = _
+  simp only [q, pA, pU, pT, D, A, U, map_mul, map_pow, map_sub, map_add, map_one,
+    map_ofNat, lift_X, p_var, T, Z]
+
+lemma rational_result : (p : M) * (q : M)⁻¹ = result := by
+  have hD : lift D * lift W = 1 := by rw [← map_mul, DW, map_one]
+  have hQ : (q : M) = lift D * (1 - Y) := by
+    rw [q_coe]
+    unfold Y
+    linear_combination 27 * Z * hD
+  have hg : (1-Y) * geomap geo = 1 := by
+    have hX : geomap X = Y := PowerSeries.substAlgHom_X _
+    rw [← hX, ← map_one geomap, ← map_sub, ← map_mul, geo_id]
+  have hp : (p : M) = lift D * lift B := by
+    rw [p_coe, ← map_mul]
+    congr 1
+    unfold B D
+    linear_combination -3*A^4*U*UJ
+  have hr : (q : M) * result = p := by
+    rw [hQ, result, hp]
+    linear_combination lift D * lift B * hg
+  have hcc : MvPowerSeries.constantCoeff (q : M) ≠ 0 := by
+    exact q_nonzero
+  calc
+    (p : M) * (q : M)⁻¹ = ((q : M) * result) * (q : M)⁻¹ := by rw [hr]
+    _ = ((q : M)⁻¹ * (q : M)) * result := by ring
+    _ = result := by rw [MvPowerSeries.inv_mul_cancel _ hcc, one_mul]
+
+noncomputable abbrev poch (x : ℚ) (n : ℕ) := (ascPochhammer ℚ n).eval x
+
+lemma poch_add (x : ℚ) (n k : ℕ) :
+    poch x (n+k) = poch x n * poch (x+n) k := by
+  induction k with
   | zero => simp [poch]
-  | succ m ih =>
-    rw [poch_succ,show n+(m+1)=n+m+1 by omega, poch_succ,←ih]
+  | succ k ih =>
+    unfold poch at *
+    rw [show n+(k+1)=(n+k)+1 by omega, ascPochhammer_succ_eval,
+      ih, ascPochhammer_succ_eval]
     push_cast
     ring
 
-theorem coefficient_identity (n : ℕ) :
-    (2*n).choose n * (27:ℚ)^n * Ring.choose (3*(n:ℚ)-2/3) (2*n) =
-      OMA.S_oeis_a275452.a n := by
-  have hbin := Ring.factorial_nsmul_multichoose_eq_ascPochhammer ((1/3:ℚ)+n) (2*n)
-  rw [Polynomial.ascPochhammer_smeval_eq_eval,nsmul_eq_mul] at hbin
-  change ((2*n).factorial : ℚ)*Ring.multichoose (1/3+n : ℚ) (2*n) = poch _ _ at hbin
-  have harg : 3*(n:ℚ)-2/3-(2*n : ℕ)+1 = 1/3+n := by push_cast; ring
-  rw [Ring.choose,harg]
-  have hn := Nat.add_choose_mul_factorial_mul_factorial n n
-  have hfact : ((2*n).choose n:ℚ)*(n.factorial:ℚ)^2=(2*n).factorial := by
-    rw [two_mul,pow_two,←mul_assoc]
-    exact_mod_cast hn
-  have hpos : ∀ k : ℕ, 0 < poch (1/3) k := by
-    intro k
-    induction k with
-    | zero => norm_num [poch]
-    | succ k ih => rw [poch_succ]; positivity
-  have hstep := poch_add (1/3) n (2*n)
-  rw [show n+2*n=3*n by omega,triplication] at hstep
-  change _ = 729^n*poch (1/9) n*poch (4/9) n*poch (7/9) n /
-    (poch (1/3) n*(n.factorial:ℚ)^2)
-  apply (eq_div_iff (mul_ne_zero (hpos n).ne' (by positivity))).mpr
-  have hpow : (729:ℚ)^n = 27^n*27^n := by rw [←mul_pow]; norm_num
-  rw [hpow]
-  calc
-    _ = (27:ℚ)^n * poch (1/3) n *
-        (((2*n).choose n * (n.factorial:ℚ)^2) * Ring.multichoose (1/3+n:ℚ) (2*n)) := by ring
-    _ = 27^n * (poch (1/3) n * poch (1/3+n) (2*n)) := by rw [hfact,hbin]; ring
-    _ = _ := by rw [hstep]; ring
-
-end
-end ChristolDiagonal
-
-namespace A275452Residue
-
-open PowerSeries Finset
-noncomputable section
-
-abbrev PS := PowerSeries ℚ
-
-
-lemma coeff_X_derivative (f : PS) (n : ℕ) :
-    coeff n (X * (PowerSeries.derivative ℚ) f) = (n:ℚ) * coeff n f := by
-  cases n with
-  | zero => simp [coeff_zero_eq_constantCoeff]
-  | succ n =>
-    rw [show (X : PS) = X^1 by simp, coeff_X_pow_mul, coeff_derivative]
+lemma poch_triple (n : ℕ) :
+    poch (1/3) (3*n) = 27^n * poch (1/9) n * poch (4/9) n * poch (7/9) n := by
+  induction n with
+  | zero => simp [poch]
+  | succ n ih =>
+    unfold poch at *
+    rw [show 3*(n+1)=((3*n+1)+1)+1 by omega,
+      ascPochhammer_succ_eval, ascPochhammer_succ_eval, ascPochhammer_succ_eval, ih]
+    simp only [ascPochhammer_succ_eval, pow_succ]
     push_cast
     ring
 
-lemma residue_kernel (D : PS) (m : ℕ) :
-    coeff m ((D⁻¹)^m + X * (PowerSeries.derivative ℚ) D * (D⁻¹)^(m+1)) = if m = 0 then 1 else 0 := by
-  cases m with
-  | zero => simp [coeff_zero_eq_constantCoeff]
-  | succ m =>
-    have hd : X * (PowerSeries.derivative ℚ) ((D⁻¹)^(m+1)) =
-        -C ((m+1:ℕ):ℚ) * (X * (PowerSeries.derivative ℚ) D * (D⁻¹)^(m+2)) := by
-      rw [derivative_pow,derivative_inv']
-      simp only [Nat.add_sub_cancel]
-      rw [show ((m+1:ℕ):PS) = C ((m+1:ℕ):ℚ) by simp]
-      rw [show m+2 = m+1+1 by omega, pow_succ, pow_succ]
-      ring
-    have he := congrArg (coeff (m+1)) hd
-    rw [coeff_X_derivative] at he
-    simp only [neg_mul, map_neg, coeff_C_mul] at he
-    have hm : ((m+1:ℕ):ℚ) ≠ 0 := by positivity
-    have hz : coeff (m+1) ((D⁻¹)^(m+1)) +
-        coeff (m+1) (X * (PowerSeries.derivative ℚ) D * (D⁻¹)^(m+2)) = 0 := by
-      apply (mul_eq_zero.mp (show ((m+1:ℕ):ℚ) *
-        (coeff (m+1) ((D⁻¹)^(m+1)) +
-         coeff (m+1) (X * (PowerSeries.derivative ℚ) D * (D⁻¹)^(m+2))) = 0 by linarith)).resolve_left hm
-    simpa only [map_add, Nat.succ_eq_add_one, Nat.add_assoc, Nat.reduceAdd,
-      Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, if_false] using hz
+lemma poch_pos (n : ℕ) : 0 < poch (1/3) n := by
+  induction n with
+  | zero => simp [poch]
+  | succ n ih =>
+    unfold poch at *
+    rw [ascPochhammer_succ_eval]
+    positivity
 
-lemma residue_monomial (D : PS) (hD : constantCoeff D ≠ 0) (k l : ℕ) :
-    coeff (k+l) ((X*D)^k * (PowerSeries.derivative ℚ) (X*D) * (D⁻¹)^(k+l+1)) =
-      if l = 0 then 1 else 0 := by
-  have hDE := PowerSeries.mul_inv_cancel D hD
-  have hp : D^k * (D⁻¹)^k = 1 := by rw [←mul_pow,hDE,one_pow]
-  have he : (X*D)^k * (PowerSeries.derivative ℚ) (X*D) * (D⁻¹)^(k+l+1) =
-      X^k * ((D⁻¹)^l + X * (PowerSeries.derivative ℚ) D * (D⁻¹)^(l+1)) := by
-    simp only [Derivation.leibniz, derivative_X, smul_eq_mul, mul_one]
-    rw [mul_pow, show k+l+1 = k+(l+1) by omega, pow_add]
-    calc
-      _ = X^k * ((D^k*(D⁻¹)^k)*(D*D⁻¹)*(D⁻¹)^l +
-          (D^k*(D⁻¹)^k)*X*(PowerSeries.derivative ℚ) D*(D⁻¹)^(l+1)) := by rw [pow_succ]; ring
-      _ = _ := by rw [hp,hDE]; ring
-  rw [he, Nat.add_comm k l, coeff_X_pow_mul]
-  exact residue_kernel D l
-
-theorem coefficient_change (f D : PS) (hD : constantCoeff D ≠ 0) (n : ℕ) :
-    coeff n (f.subst (X*D) * (PowerSeries.derivative ℚ) (X*D) * (D⁻¹)^(n+1)) = coeff n f := by
-  let U : PS := X*D
-  have hU : HasSubst U := HasSubst.of_constantCoeff_zero' (by simp [U])
-  let J : PS := (PowerSeries.derivative ℚ) U * (D⁻¹)^(n+1)
-  rw [mul_assoc]
-  change coeff n (f.subst U * J) = coeff n f
-  conv_lhs => rw [f.eq_X_pow_mul_shift_add_trunc (n+1)]
-  rw [subst_add hU,subst_mul hU,
-    subst_pow hU,subst_X hU,add_mul,map_add]
-  have hhigh (g : PS) : coeff n (U^(n+1)*g*J) = 0 := by
-    have he : U^(n+1)*g*J = X^(n+1)*(D^(n+1)*g*J) := by dsimp [U]; rw [mul_pow]; ring
-    rw [he,coeff_X_pow_mul',if_neg (by omega)]
-  rw [hhigh,zero_add]
-  have ht : (trunc (n+1) f : PS).subst U =
-      ∑ k ∈ range (n+1), C (coeff k f) * U^k := by
-    rw [subst_coe hU]
-    exact eval₂_trunc_eq_sum_range U C (n+1) f
-  rw [ht,Finset.sum_mul,map_sum]
-  rw [Finset.sum_eq_single n]
-  · rw [mul_assoc,coeff_C_mul]
-    have he : coeff n (U^n*J) = 1 := by
-      simpa [U,J,mul_assoc] using residue_monomial D hD n 0
-    rw [he,mul_one]
-  · intro k hk hkn
-    have hk' : k ≤ n := Nat.le_of_lt_succ (mem_range.mp hk)
-    rw [mul_assoc,coeff_C_mul]
-    have he : coeff n (U^k*J) = 0 := by
-      have hl : n-k ≠ 0 := by omega
-      have h := residue_monomial D hD k (n-k)
-      simpa [U,J,Nat.add_sub_of_le hk',hl,mul_assoc] using h
-    rw [he,mul_zero]
-  · intro hn
-    exact False.elim (hn (mem_range.mpr (Nat.lt_succ_self n)))
-
-lemma cube_injective_at_one {f g : PS} (hf : constantCoeff f = 1)
-    (hg : constantCoeff g = 1) (hpow : f^3 = g^3) : f = g := by
-  have hprod : (f-g)*(f^2+f*g+g^2) = 0 := by
-    calc
-      _ = f^3-g^3 := by ring
-      _ = 0 := sub_eq_zero.mpr hpow
-  have hnonzero : f^2+f*g+g^2 ≠ 0 := by
-    intro h
-    have hc := congrArg constantCoeff h
-    norm_num [hf,hg] at hc
-  exact sub_eq_zero.mp ((mul_eq_zero.mp hprod).resolve_right hnonzero)
-
-lemma binomial_cube (r : ℚ) :
-    (PowerSeries.binomialSeries ℚ r)^3 = PowerSeries.binomialSeries ℚ (3*r) := by
-  rw [show 3*r = (r+r)+r by ring,binomialSeries_add,binomialSeries_add]
-  ring
-
-def cubicD : PS := 3+3*X+X^2
-
-lemma cubic_substitution (n : ℕ) (hn : 1 ≤ n) :
-    (PowerSeries.binomialSeries ℚ (3*(n:ℚ)-2/3)).subst (X*cubicD) =
-      (1+(X:PS))^(9*n-2) := by
-  let U : PS := X*cubicD
-  have hU0 : constantCoeff U = 0 := by simp [U]
-  have hU : HasSubst U := HasSubst.of_constantCoeff_zero' hU0
-  let f : PS := PowerSeries.binomialSeries ℚ (3*(n:ℚ)-2/3)
-  have hf : constantCoeff (f.subst U) = 1 := by
-    have h := constantCoeff_subst_eq_zero hU0 (f-1) (by simp [f])
-    rw [subst_sub hU] at h
-    have hone : (1:PS).subst U = 1 := by
-      rw [←coe_substAlgHom hU,map_one]
-    have h' : constantCoeff (f.subst U - (1:PS).subst U) = 0 := h
-    rw [map_sub,hone,map_one] at h'
-    exact sub_eq_zero.mp h'
-  change f.subst U = (1+(X:PS))^(9*n-2)
-  apply cube_injective_at_one hf (by simp)
-  have hnat : 3*(3*(n:ℚ)-2/3) = ((9*n-2:ℕ):ℚ) := by
-    rw [Nat.cast_sub (by omega)]
-    push_cast
-    ring
-  have hc : f^3 = (1+(X:PS))^(9*n-2) := by
-    dsimp [f]
-    rw [binomial_cube,hnat,binomialSeries_nat]
-  have hbase : 1+U = (1+(X:PS))^3 := by dsimp [U,cubicD]; ring
-  calc
-    (f.subst U)^3 = (f^3).subst U := (subst_pow hU f 3).symm
-    _ = ((1+(X:PS))^(9*n-2)).subst U := by rw [hc]
-    _ = (1+U)^(9*n-2) := by
-      rw [subst_pow hU,subst_add hU,subst_X hU]
-      congr 2
-      rw [←coe_substAlgHom hU,map_one]
-    _ = ((1+(X:PS))^(9*n-2))^3 := by rw [hbase,←pow_mul,←pow_mul]; congr 1; omega
-
-theorem rational_coefficient (n : ℕ) :
-    coeff (2*n) (3*(1+(X:PS))^(9*n)*(cubicD⁻¹)^(2*n+1)) =
-      Ring.choose (3*(n:ℚ)-2/3) (2*n) := by
-  by_cases hn : n = 0
-  · subst n
-    norm_num [coeff_zero_eq_constantCoeff,cubicD,Ring.choose_zero_right,map_ofNat]
-  have hn1 : 1 ≤ n := by omega
-  have hD : constantCoeff cubicD ≠ 0 := by norm_num [cubicD,map_ofNat]
-  have h := coefficient_change (PowerSeries.binomialSeries ℚ (3*(n:ℚ)-2/3)) cubicD hD (2*n)
-  rw [cubic_substitution n hn1] at h
-  have hd3 : (PowerSeries.derivative ℚ) (3:PS) = 0 := ((PowerSeries.derivative ℚ)).map_natCast 3
-  have hd : (PowerSeries.derivative ℚ) (X*cubicD) = 3*(1+(X:PS))^2 := by
-    simp only [cubicD,Derivation.leibniz,derivative_X,derivative_pow,map_add,
-      hd3,smul_eq_mul]
+lemma identify (n : ℕ) :
+    (27 : ℚ)^n * ((2*n).choose n : ℚ) * coeff (2*n) (F (3*n+1) (2*n)) = a n := by
+  rw [core, Nat.cast_choose ℚ (by omega : n ≤ 2*n), show 2*n - n = n by omega]
+  have h := poch_add (1/3) n (2*n)
+  rw [show n+2*n=3*n by omega, poch_triple] at h
+  have hx : (↑(3*n+1 : ℕ) : ℚ)/3 = 1/3 + ↑n := by push_cast; ring
+  rw [hx]
+  change 27^n * (((2*n).factorial : ℚ) / ((n.factorial : ℚ) * n.factorial)) *
+    (poch (1/3 + ↑n) (2*n) / ((2*n).factorial : ℚ)) =
+      729^n * poch (1/9) n * poch (4/9) n * poch (7/9) n /
+        (poch (1/3) n * (n.factorial : ℚ)^2)
+  have he : (729 : ℚ)^n = 27^n * 27^n := by
+    rw [← mul_pow]
     norm_num
-    ring
-  rw [hd] at h
-  have he : (1+(X:PS))^(9*n-2)*(3*(1+(X:PS))^2) = (3:PS)*(1+(X:PS))^(9*n) := by
-    calc
-      _ = 3*((1+(X:PS))^(9*n-2)*(1+(X:PS))^2) := by ring
-      _ = _ := by rw [←pow_add,Nat.sub_add_cancel (by omega)]
-  simpa only [he,binomialSeries_coeff,smul_eq_mul,mul_one] using h
+  rw [he]
+  have hn := poch_pos n
+  have hf : (n.factorial : ℚ) ≠ 0 := by positivity
+  have hg : ((2*n).factorial : ℚ) ≠ 0 := by positivity
+  have ht : poch (1/3 + ↑n) (2*n) =
+      (27^n * poch (1/9) n * poch (4/9) n * poch (7/9) n) / poch (1/3) n :=
+    (eq_div_iff hn.ne').2 (by rw [mul_comm, ← h])
+  rw [ht]
+  field_simp
 
-end
-end A275452Residue
+end A275452
 
-/-!
-La fraction explicitement construite vaut 3D/(D²−27z(1+W)^9) pour
-W=x+y et D=3+3W+W². Le jacobien de u=(1+v)^3−1 donne le coefficient
-restant. Références et crédits des notes du Desk : @rantech-za, @sturdy4days,
-https://arxiv.org/abs/1912.10259 et https://arxiv.org/abs/2008.12809.
--/
 theorem OMA.solution : type_of% @OMA.S_oeis_a275452.main := by
-  refine ⟨3, ChristolDiagonal.numerator, ChristolDiagonal.denominator, ?_, ?_⟩
-  · rw [ChristolDiagonal.denom_zero]
-    norm_num
-  · intro n
-    rw [ChristolDiagonal.diagonal_univariate]
-    have h : PowerSeries.coeff (2*n) (ChristolDiagonal.univariate n) =
-        Ring.choose (3*(n:ℚ)-2/3) (2*n) := A275452Residue.rational_coefficient n
-    rw [h,ChristolDiagonal.coefficient_identity]
+  refine ⟨3, A275452.p, A275452.q, A275452.q_nonzero, ?_⟩
+  intro n
+  rw [A275452.rational_result]
+  exact (A275452.result_coeff n).trans (A275452.identify n)

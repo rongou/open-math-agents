@@ -16,21 +16,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_450324.main := by
     intro i
     exact (continuous_apply (A := fun _ : ℕ => Bool) (i : ℕ)).isOpen_preimage _
       (isOpen_discrete ({a i} : Set Bool))
-  have hc : univ ⊆ ⋃ a, U a := by
-    intro a _
-    exact mem_iUnion.mpr ⟨a, mem_iInter.mpr (fun _ => rfl)⟩
+  have hc : univ ⊆ ⋃ a, U a := fun a _ => mem_iUnion.mpr ⟨a, mem_iInter.mpr fun _ => rfl⟩
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U ho hc
-  refine ⟨⊤, GrothendieckTopology.top_mem _ _, ?_⟩
+  refine ⟨⊤, by simp, ?_⟩
   intro d f _
   refine ⟨t.sup k, ?_⟩
   intro e g a
   obtain ⟨b, hb⟩ := mem_iUnion.mp (ht (mem_univ a))
   obtain ⟨hbt, hab⟩ := mem_iUnion.mp hb
   change a ∈ ⋂ i : Fin (k b), {x : ℕ → Bool | x i = b i} at hab
-  have eqw : (fun i : Fin (k b) => a i) = (fun i : Fin (k b) => b i) := by
-    funext i
-    exact mem_iInter.mp hab i
-  refine ⟨⊤, GrothendieckTopology.top_mem _ _, ?_⟩
+  have eqw : (fun i : Fin (k b) => a i) = (fun i : Fin (k b) => b i) :=
+    funext fun i => mem_iInter.mp hab i
+  refine ⟨⊤, by simp, ?_⟩
   intro z h _
   refine ⟨k b, Finset.le_sup hbt, ?_⟩
   rw [eqw]

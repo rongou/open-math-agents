@@ -1,61 +1,36 @@
 import OMAStatements.S_wp_what_is_the_largest_possible_pathwidth_of_an_vertex_cubic_graph
-import Mathlib
+open OMA.S_wp_what_is_the_largest_possible_pathwidth_of_an_vertex_cubic_graph
+open Finset
 
-/-!
-The statement asks only for the existence of a maximum function, so we take the
-supremum of the set of attained widths. The set is bounded above by `n` (one bag
-containing every vertex) and nonempty because a cubic graph exists on `Fin (m + m)`
-for `m ≥ 2`: the Moebius ladder, `i ~ i ± 1` and `i ~ i + m` modulo `m + m`.
--/
+def rel (m) (u v : Fin (m + m)) : Prop :=
+  u.val + 1 = v.val ∨ (u.val = 0 ∧ v.val + 1 = m + m) ∨ v.val = u.val + m
 
-namespace OMA.S_wp_what_is_the_largest_possible_pathwidth_of_an_vertex_cubic_graph
+def cub (m) : SimpleGraph (Fin (m + m)) := SimpleGraph.fromRel (rel m)
 
-/-- The Moebius ladder on `m + m` vertices, written without modular arithmetic. -/
-def cub (m : ℕ) : SimpleGraph (Fin (m + m)) :=
-  SimpleGraph.mk
-    (fun u v => u.val + 1 = v.val ∨ v.val + 1 = u.val ∨ (u.val = 0 ∧ v.val + 1 = m + m) ∨
-      (v.val = 0 ∧ u.val + 1 = m + m) ∨ v.val = u.val + m ∨ u.val = v.val + m)
-    (by refine ⟨fun u v h => ?_⟩; omega)
-    (by
-      refine ⟨fun u h => ?_⟩
-      have := u.isLt
-      omega)
+theorem cub_adj (m) (u v : Fin (m + m)) : (cub m).Adj u v ↔ u ≠ v ∧ (rel m u v ∨ rel m v u) :=
+  SimpleGraph.fromRel_adj (rel m) u v
 
-theorem cub_adj (m : ℕ) (u v : Fin (m + m)) :
-    (cub m).Adj u v ↔ (u.val + 1 = v.val ∨ v.val + 1 = u.val ∨ (u.val = 0 ∧ v.val + 1 = m + m) ∨
-      (v.val = 0 ∧ u.val + 1 = m + m) ∨ v.val = u.val + m ∨ u.val = v.val + m) := Iff.rfl
+abbrev S n := {width | IsCubicPathwidth n width}
 
-theorem cub_regular (m : ℕ) (hm : 2 ≤ m) [(cub m).LocallyFinite] :
-    (cub m).IsRegularOfDegree 3 := by
+theorem univ_bag (G : SimpleGraph (Fin n)) : HasPathwidthAtMost G n :=
+  ⟨0, fun _ => univ, fun _ => ⟨0, mem_univ _⟩, fun _ _ _ => ⟨0, mem_univ _, mem_univ _⟩,
+    fun _ _ _ _ _ _ _ _ => mem_univ _, fun _ => by simp⟩
+
+theorem OMA.solution : type_of% @OMA.S_wp_what_is_the_largest_possible_pathwidth_of_an_vertex_cubic_graph.main := by
+  classical
+  refine ⟨fun n => sSup (S n), fun n hn he => ?_⟩
+  have hbdd : BddAbove (S n) := ⟨n, by rintro w ⟨G, -, hG⟩; exact hG.2 (univ_bag G)⟩
+  refine ⟨Nat.sSup_mem ?_ hbdd, fun w hw => le_csSup hbdd hw⟩
+  obtain ⟨m, rfl⟩ := he
+  have hex : ∃ w, HasPathwidthAtMost (cub m) w := ⟨m + m, univ_bag _⟩
+  refine ⟨Nat.find hex, cub m, ?_, Nat.isLeast_find hex⟩
   intro u
-  have hu := u.isLt
-  rw [← SimpleGraph.card_neighborFinset_eq_degree, Finset.card_eq_three]
+  have hu := u.2
+  rw [← SimpleGraph.card_neighborFinset_eq_degree, card_eq_three]
   refine ⟨⟨if u.val + 1 < m + m then u.val + 1 else 0, by split_ifs <;> omega⟩,
     ⟨if u.val = 0 then m + m - 1 else u.val - 1, by split_ifs <;> omega⟩,
     ⟨if u.val < m then u.val + m else u.val - m, by split_ifs <;> omega⟩, ?_, ?_, ?_, ?_⟩
-  · rw [Ne, Fin.ext_iff]; dsimp only; split_ifs <;> omega
-  · rw [Ne, Fin.ext_iff]; dsimp only; split_ifs <;> omega
-  · rw [Ne, Fin.ext_iff]; dsimp only; split_ifs <;> omega
-  · ext w
-    simp only [SimpleGraph.mem_neighborFinset, Finset.mem_insert, Finset.mem_singleton,
-      cub_adj, Fin.ext_iff]
-    split_ifs <;> omega
-
-theorem univ_bag {n : ℕ} (G : SimpleGraph (Fin n)) : HasPathwidthAtMost G n := by
-  refine ⟨0, fun _ => Finset.univ, fun v => ⟨0, by simp⟩,
-    fun u v _ => ⟨0, by simp⟩, by simp, by simp⟩
-
-end OMA.S_wp_what_is_the_largest_possible_pathwidth_of_an_vertex_cubic_graph
-
-open OMA.S_wp_what_is_the_largest_possible_pathwidth_of_an_vertex_cubic_graph in
-theorem OMA.solution :
-    type_of% @OMA.S_wp_what_is_the_largest_possible_pathwidth_of_an_vertex_cubic_graph.main := by
-  classical
-  refine ⟨fun n => sSup {width : ℕ | IsCubicPathwidth n width}, fun n hn he => ?_⟩
-  have hbdd : BddAbove {width : ℕ | IsCubicPathwidth n width} :=
-    ⟨n, fun w ⟨G, _, hG⟩ => hG.2 (univ_bag G)⟩
-  have hne : {width : ℕ | IsCubicPathwidth n width}.Nonempty := by
-    obtain ⟨m, rfl⟩ := he
-    have hex : ∃ w, HasPathwidthAtMost (cub m) w := ⟨m + m, univ_bag _⟩
-    refine ⟨Nat.find hex, cub m, cub_regular m (by omega), Nat.find_spec hex, fun w hw => Nat.find_min' hex hw⟩
-  exact ⟨Nat.sSup_mem hne hbdd, fun w hw => le_csSup hbdd hw⟩
+  all_goals first
+    | rw [Ne, Fin.ext_iff]; dsimp only; split_ifs <;> omega
+    | ext w; have hw := w.2; simp only [SimpleGraph.mem_neighborFinset, mem_insert, mem_singleton,
+        cub_adj, rel, Ne, Fin.ext_iff]; split_ifs <;> omega

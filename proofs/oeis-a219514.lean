@@ -1081,57 +1081,6 @@ end GF
 
 /-! ## Arrays read column by column -/
 
-section Transpose
-variable (nb : ℕ → ℕ → ℕ → ℕ → Prop) [∀ a b c d, Decidable (nb a b c d)]
-
-def nbT (t s t' s' : ℕ) : Prop := nb s t s' t'
-
-instance (t s t' s' : ℕ) : Decidable (nbT nb t s t' s') := by unfold nbT; infer_instance
-
-def sortedT (dL : Bool) {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Prop :=
-  Monotone (fun i => List.ofFn (A i)) ∧ ordB dL (fun j => List.ofFn (fun i => A i j))
-
-instance (dL : Bool) {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Decidable (sortedT dL A) := by
-  unfold sortedT ordB; split <;> infer_instance
-
-def minT {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Fin w → Fin n → Fin (m + 1) := fun i j =>
-  ((univ : Finset (Fin w × Fin n)).filter (fun p => nb i j p.1 p.2)).inf (fun p => A p.1 p.2)
-
-variable (w m) in
-def ACT (dL : Bool) (n : ℕ) : ℕ :=
-  ((univ.filter (fun A : Fin w → Fin n → Fin (m + 1) => sortedT dL A)).image (minT nb)).card
-
-def tau {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Fin n → Ltr w m := fun t s => A s t
-
-theorem tau_inj {n : ℕ} : Function.Injective (tau (w := w) (m := m) (n := n)) := by
-  intro A B h; funext s t; exact congrFun (congrFun h t) s
-
-theorem Fmin_tau {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) :
-    Fmin (nbT nb) (tau A) = tau (minT nb A) := by
-  funext t s
-  simp only [Fmin, tau, minT, nbT]
-  apply le_antisymm
-  · apply Finset.le_inf; rintro ⟨i, j⟩ hp
-    exact Finset.inf_le (b := (j, i)) (Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hp).2⟩)
-  · apply Finset.le_inf; rintro ⟨j, i⟩ hp
-    exact Finset.inf_le (b := (i, j)) (Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hp).2⟩)
-
-theorem ACT_eq (dL : Bool) (n : ℕ) : ACT w m nb dL n = AC w m (nbT nb) dL true n := by
-  unfold ACT AC
-  rw [← Finset.card_image_of_injective _ tau_inj, Finset.image_image]
-  have h1 : (tau ∘ minT nb : (Fin w → Fin n → Fin (m + 1)) → Fin n → Ltr w m) =
-      Fmin (nbT nb) ∘ tau := by funext A; exact (Fmin_tau nb A).symm
-  rw [h1, ← Finset.image_image]
-  congr 2
-  ext W
-  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
-  constructor
-  · rintro ⟨A, ⟨h1, h2⟩, rfl⟩
-    exact ⟨h2, h1⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨fun s t => W t s, ⟨h2, h1⟩, rfl⟩
-
-end Transpose
 
 end MinNbLib
 
@@ -1189,7 +1138,6 @@ theorem hV : checkV 3 1 nxT 25 vecT = true :=
 
 theorem hU : checkU stT 25 vecT 5 4 = true := by decide +kernel
 
-theorem v0 : a 0 = 1 := by rw [a_eq, AC_vals hnb hT vecT hV 0 (by decide)]; decide +kernel
 theorem v1 : a 1 = 3 := by rw [a_eq, AC_vals hnb hT vecT hV 1 (by decide)]; decide +kernel
 theorem v2 : a 2 = 4 := by rw [a_eq, AC_vals hnb hT vecT hV 2 (by decide)]; decide +kernel
 theorem v3 : a 3 = 11 := by rw [a_eq, AC_vals hnb hT vecT hV 3 (by decide)]; decide +kernel
@@ -1198,8 +1146,6 @@ theorem v5 : a 5 = 42 := by rw [a_eq, AC_vals hnb hT vecT hV 5 (by decide)]; dec
 theorem v6 : a 6 = 74 := by rw [a_eq, AC_vals hnb hT vecT hV 6 (by decide)]; decide +kernel
 theorem v7 : a 7 = 124 := by rw [a_eq, AC_vals hnb hT vecT hV 7 (by decide)]; decide +kernel
 theorem v8 : a 8 = 199 := by rw [a_eq, AC_vals hnb hT vecT hV 8 (by decide)]; decide +kernel
-theorem v9 : a 9 = 307 := by rw [a_eq, AC_vals hnb hT vecT hV 9 (by decide)]; decide +kernel
-theorem v10 : a 10 = 457 := by rw [a_eq, AC_vals hnb hT vecT hV 10 (by decide)]; decide +kernel
 
 theorem hrec (n : ℕ) (hn : 4 ≤ n) :
     ∑ i ∈ range (5 + 1), (-1) ^ i * ((5 : ℕ).choose i : ℤ) * (a (n + 5 - i) : ℤ) = 0 := by

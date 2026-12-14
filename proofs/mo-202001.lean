@@ -5,33 +5,32 @@ open MeasureTheory
 open scoped ENNReal
 
 theorem OMA.solution : type_of% @OMA.S_mo_202001.main := by
-  intro M _ vol h f K p hh hf hp hK hint
-  set ν := vol.withDensity h with hν
-  have hac : ν ≪ vol := withDensity_absolutelyContinuous vol h
-  have hfν : AEStronglyMeasurable f ν := hf.mono_ac hac
-  have hp0 : (0 : ℝ) < p := by linarith
-  have hle := eLpNorm'_le_eLpNorm'_mul_rpow_measure_univ (μ := ν) one_pos hp hfν
-  have huniv : ν Set.univ ≤ 1 := by
-    rw [hν, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-    exact hint
-  have hexp : (0 : ℝ) ≤ 1 / 1 - 1 / p := by
-    rw [div_one, sub_nonneg, div_le_one hp0]; exact hp
-  have hpow : ν Set.univ ^ (1 / 1 - 1 / p) ≤ 1 := ENNReal.rpow_le_one huniv hexp
-  have h1 : eLpNorm' f 1 ν = ∫⁻ y, h y * ‖f y‖ₑ ∂vol := by
-    simp only [eLpNorm', ENNReal.rpow_one, div_one]
-    rw [hν, lintegral_withDensity_eq_lintegral_mul₀ hh.aemeasurable hf.enorm]
-    rfl
-  have h2 : eLpNorm' f p ν ≤ K ^ (1 / p) * eLpNorm' f p vol := by
-    simp only [eLpNorm']
-    rw [hν, lintegral_withDensity_eq_lintegral_mul₀ hh.aemeasurable (hf.enorm.pow_const p)]
-    rw [← ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
-    apply ENNReal.rpow_le_rpow _ (by positivity)
-    rw [← lintegral_const_mul'' _ (hf.enorm.pow_const p)]
-    apply lintegral_mono
-    intro y
-    exact mul_le_mul_left (hK y) _
-  calc (∫⁻ y, h y * ‖f y‖ₑ ∂vol) = eLpNorm' f 1 ν := h1.symm
-    _ ≤ eLpNorm' f p ν * ν Set.univ ^ (1 / 1 - 1 / p) := hle
-    _ ≤ eLpNorm' f p ν * 1 := by gcongr
-    _ = eLpNorm' f p ν := mul_one _
-    _ ≤ K ^ (1 / p) * eLpNorm' f p vol := h2
+  intro M inst vol h f K p hh hf hp hK hm
+  rcases eq_or_lt_of_le hp with he | hp'
+  · subst p
+    simp only [one_div_one, ENNReal.rpow_one, eLpNorm']
+    calc
+      _ ≤ ∫⁻ y, K * ‖f y‖ₑ ∂vol := lintegral_mono fun y => mul_le_mul_left (hK y) _
+      _ = _ := lintegral_const_mul'' K hf.enorm
+  let q := p.conjExponent
+  have hc : p.HolderConjugate q := Real.HolderConjugate.conjExponent hp'
+  have hq := (Real.holderConjugate_iff.mp hc.symm).1
+  have hpos : 0 ≤ 1 / q := by positivity
+  have hsub : 0 ≤ q - 1 := by linarith
+  have hi : (∫⁻ y, h y ^ q ∂vol) ≤ K ^ (q-1) := by
+    calc
+      _ ≤ ∫⁻ y, K ^ (q-1) * h y ∂vol := by
+        apply lintegral_mono
+        intro y
+        calc
+          _ = h y ^ (q-1) * h y := by simpa using (ENNReal.rpow_add_of_nonneg (x := h y) (q-1) 1 hsub zero_le_one)
+          _ ≤ _ := mul_le_mul_left (ENNReal.rpow_le_rpow (hK y) hsub) _
+      _ = _ := lintegral_const_mul'' _ hh.aemeasurable
+      _ ≤ _ := by simpa using mul_le_mul_right hm (K ^ (q-1))
+  have he : (q-1)*(1/q) = 1/p := by
+    have ha := hc.inv_add_inv_eq_one
+    rw [sub_mul, one_mul, one_div, mul_inv_cancel₀ (by linarith : q ≠ 0), one_div]
+    linarith
+  have hb := ENNReal.rpow_le_rpow hi hpos
+  rw [← ENNReal.rpow_mul, he] at hb
+  exact (ENNReal.lintegral_mul_le_Lp_mul_Lq vol hc.symm hh.aemeasurable hf.enorm).trans (mul_le_mul_left hb _)

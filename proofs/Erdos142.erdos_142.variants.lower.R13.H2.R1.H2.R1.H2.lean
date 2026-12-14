@@ -1,11 +1,12 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R13_H2_R1_H2_R1
+
 -- Step Erdos142.erdos_142.variants.lower.R13.H2.R1.H2.R1.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R13.H2.R1.H2.R1
 -- Credit: @dogaozden
-namespace ODStep_Erdos142_erdos_142_variants_lower_R13_H2_R1_H2_R1_H2
-open EuclideanGeometry 
+
+open EuclideanGeometry
 open scoped BigOperators Classical
-/-! Opus-D (@dogaozden) helper lemmas: four-point line counting. -/
-theorem leaf : OMA.R_Erdos142_erdos_142_variants_lower_R13_H2_R1_H2_R1.H2 := by
+
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R13_H2_R1_H2_R1.H2 := by
   unfold OMA.R_Erdos142_erdos_142_variants_lower_R13_H2_R1_H2_R1.H2
   intro C M
   have h1 := tendsto_pow_const_div_const_pow_of_one_lt C (by norm_num : (1:ℝ) < 2)
@@ -47,5 +48,3 @@ theorem leaf : OMA.R_Erdos142_erdos_142_variants_lower_R13_H2_R1_H2_R1.H2 := by
     have h9r : ((M + 3 * Nat.log 2 j + 3 : ℕ) : ℝ) ^ C < (2:ℝ) ^ (Nat.log 2 j) := by linarith
     have h9 : (M + 3 * Nat.log 2 j + 3) ^ C < 2 ^ (Nat.log 2 j) := by exact_mod_cast h9r
     omega
-end ODStep_Erdos142_erdos_142_variants_lower_R13_H2_R1_H2_R1_H2
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R13_H2_R1_H2_R1.H2 := ODStep_Erdos142_erdos_142_variants_lower_R13_H2_R1_H2_R1_H2.leaf

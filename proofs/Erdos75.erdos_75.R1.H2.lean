@@ -1,13 +1,4 @@
 import OMAReductions.R_Erdos75_erdos_75_R1
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
-import Mathlib.SetTheory.Cardinal.Aleph
-import Mathlib.SetTheory.Cardinal.Cofinality.Club
-import Mathlib.SetTheory.Cardinal.Regular
-import Mathlib.Combinatorics.SimpleGraph.Clique
-import Mathlib.Data.Finset.Sort
-import Mathlib.Combinatorics.Pigeonhole
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 -- Step Erdos75.erdos_75.R1.H2: hypothesis H2 of reduction Erdos75.erdos_75.R1
 -- Credit: @YevhenDiachenko0 for this wrapper. The mathematics is the merged proof file
@@ -46,14 +37,14 @@ theorem isClub_diag [IsRegularCardinalOrder α] {f : α → Set α} (hα : cof �
       obtain ⟨b', hb'⟩ := exists_gt b
       have ⟨c, hc, hbc⟩ :=
         (IsClub.sInter (s := f '' Set.Iio b) hα.ne' (mk_image_le.trans_lt ?_) ?_).isCofinal b'
-      · exact ⟨c, hc, hb'.trans_le hbc⟩
+      · grind
       · simpa using mk_Iio_lt b Cardinal.ord_cardinalMk
       · simp [hf]
     choose g hg using this
     have hgm : StrictMono fun n ↦ g^[n] a := by
       apply strictMono_of_lt_add_one fun n _ ↦ ?_
       rw [← n.succ_eq_add_one, g.iterate_succ_apply']
-      exact (hg _).2
+      grind
     have hg' : IsLUB (.range fun n ↦ g^[n] a) (⨆ n, g^[n] a) := by
       refine isLUB_ciSup (.of_not_isCofinal fun h ↦ ?_)
       apply (Order.cof_le h).not_gt (hα.trans_le' _)
@@ -92,13 +83,9 @@ namespace DS
 
 noncomputable abbrev Ω := (ℵ_ 1 : Cardinal.{0}).ord.ToType
 
-local instance : IsRegularCardinalOrder Ω := by
-  constructor
-  rw [type_toType, cof_toType, ord_aleph, cof_omega_one, ord_aleph]
+local instance : IsRegularCardinalOrder Ω := by constructor <;> simp
 
-theorem cof_Omega_ne : cof Ω ≠ ℵ₀ := by
-  rw [cof_toType, ord_aleph, cof_omega_one]
-  exact aleph0_lt_aleph_one.ne'
+theorem cof_Omega_ne : cof Ω ≠ ℵ₀ := by simp [aleph0_lt_aleph_one.ne']
 
 structure Triple where
   a : Ω
@@ -136,7 +123,7 @@ lemma isClub_limitPts {D : Set Ω} (hD : ¬ BddAbove D) : IsClub (LimitPts D) :=
       by_contra h
       push_neg at h
       have hya : a ≤ y := ha.2 h
-      exact not_le_of_gt hy hya
+      grind
     obtain ⟨t, htd, hyt⟩ := hnot
     obtain ⟨δ, hδD, hyδ, hδt⟩ := hd htd y hyt
     exact ⟨δ, hδD, hyδ, hδt.trans_le (ha.1 htd)⟩
@@ -195,14 +182,9 @@ lemma stationary_vertical {F : Set Triple} (hF : TStationary F) :
   refine ⟨a, b, D1 ∩ bfun ⁻¹' {b}, hb, ?_⟩
   intro d hd
   have hd1 : d ∈ D1 := hd.1
-  have hd0 : d ∈ D0 := hD1D0 hd1
   refine ⟨f d (hD1D0 hd1), (hf d (hD1D0 hd1)).1, ?_, ?_, (hf d (hD1D0 hd1)).2⟩
-  · have := hd1.2
-    simp only [afun, dif_pos hd0, Set.mem_preimage, Set.mem_singleton_iff] at this
-    exact this
-  · have := hd.2
-    simp only [bfun, dif_pos hd1, Set.mem_preimage, Set.mem_singleton_iff] at this
-    exact this
+  · grind
+  · grind
 
 lemma isClub_Ioi (x : Ω) : IsClub {y | x < y} := by
   letI : Nonempty Ω := nonempty_toType_iff.2 (fun h ↦ (aleph_pos _).ne' (ord_eq_zero.1 h))
@@ -227,7 +209,6 @@ lemma stationary_pair {F : Set Triple} (hF : TStationary F) : ∃ s ∈ F, ∃ t
   have hC : IsClub C := IsClub.inter cof_Omega_ne (isClub_limitPts hDunb) (isClub_Ioi b)
   obtain ⟨t, htF, hct, het, hft⟩ := hF C hC
   have hce : t.a < t.b := t.hab
-  have hbe : b < t.b := het.2
   obtain ⟨d, hdD, hcd, hde⟩ := het.1 t.a hce
   obtain ⟨s, hsF, hsa, hsb, hsc⟩ := hV d hdD
   refine ⟨s, hsF, t, htF, ?_⟩
@@ -247,7 +228,7 @@ lemma stationary_pair {F : Set Triple} (hF : TStationary F) : ∃ s ∈ F, ∃ t
 lemma independent_not_stationary {F : Set Triple} (hF : ∀ s ∈ F, ∀ t ∈ F, ¬ Rel s t) : ¬ TStationary F := by
   intro h
   obtain ⟨s, hs, t, ht, hst⟩ := stationary_pair h
-  exact hF s hs t ht hst
+  grind
 
 /-- No countable coloring of the double-shift graph avoids an edge. -/
 lemma no_countable_coloring (c : Triple → ℕ) : ∃ s t, G.Adj s t ∧ c s = c t := by
@@ -289,8 +270,8 @@ lemma card_triple : #Triple = ℵ_ 1 := by
         simpa using h)
     calc
       #Triple ≤ #(Ω × Ω × Ω) := h1
-      _ = #Ω * (#Ω * #Ω) := by simp only [mk_prod, Cardinal.lift_id]
-      _ = ℵ_ 1 := by rw [mk_ord_toType, mul_eq_self (aleph0_le_aleph 1), mul_eq_self (aleph0_le_aleph 1)]
+      _ = #Ω * (#Ω * #Ω) := by simp
+      _ = ℵ_ 1 := by simp
   · let f : Ω → Triple := fun a ↦
       ⟨a, Classical.choose (exists_gt a),
         Classical.choose (exists_gt (Classical.choose (exists_gt a))),
@@ -358,7 +339,7 @@ lemma rankIn_injOn {U : Finset Ω} : Set.InjOn (rankIn U) U := by
     have := h
     rwa [rankIn_mem hx, rankIn_mem hy] at this
   have := (U.orderIsoOfFin rfl).symm.injective h'
-  exact Subtype.ext_iff.1 this
+  grind
 
 lemma rankIn_le_iff {U : Finset Ω} {x y : Ω} (hx : x ∈ U) (hy : y ∈ U) :
     rankIn U x ≤ rankIn U y ↔ x ≤ y := by
@@ -392,7 +373,7 @@ lemma block_card_le {U : Finset Ω} {q : ℕ} (hq : 0 < q) (i : ℕ) :
     have hdiv : rankIn U x / q = i := hblock
     have h1 : i * q ≤ rankIn U x := by
       have := Nat.mul_div_le (rankIn U x) q
-      rwa [hdiv, mul_comm] at this
+      grind
     have h2 : rankIn U x / q < i + 1 := hdiv ▸ lt_add_one i
     have h3 : rankIn U x < (i + 1) * q := (Nat.div_lt_iff_lt_mul hq).1 h2
     rw [Nat.add_mul, one_mul] at h3
@@ -409,10 +390,7 @@ lemma block_card_le {U : Finset Ω} {q : ℕ} (hq : 0 < q) (i : ℕ) :
     obtain ⟨hyU, hby⟩ := hy
     obtain ⟨h1x, _⟩ := key x (mem_filter.2 ⟨hxU, hbx⟩)
     obtain ⟨h1y, _⟩ := key y (mem_filter.2 ⟨hyU, hby⟩)
-    have hr : rankIn U x = rankIn U y := by
-      have h := congrArg (· + i * q) hxy
-      simp only [Nat.sub_add_cancel h1x, Nat.sub_add_cancel h1y] at h
-      exact h
+    have hr : rankIn U x = rankIn U y := by grind
     exact rankIn_injOn hxU hyU hr
 
 lemma rpow_neg_one_div_nonpos {r : ℕ} (hr : 1 ≤ r) : -(1:ℝ) / r ≤ 0 :=
@@ -428,7 +406,7 @@ lemma rpow_neg_one_div_one_le {x : ℝ} {r : ℕ} (hr : 1 ≤ r) (hx : 1 ≤ x) 
 
 lemma rpow_neg_one_div_div_two_pow {x : ℝ} {r : ℕ} (hr : 1 ≤ r) (hx : 0 < x) :
     (x / (2:ℝ) ^ r) ^ (-(1:ℝ) / r) = 2 * x ^ (-(1:ℝ) / r) := by
-  have hr0 : (r:ℝ) ≠ 0 := by exact_mod_cast (Nat.one_le_iff_ne_zero.1 hr)
+  have hr0 : (r:ℝ) ≠ 0 := by positivity
   have h2r : (0:ℝ) < (2:ℝ) ^ r := by positivity
   rw [Real.div_rpow hx.le h2r.le]
   have h2 : ((2:ℝ) ^ r) ^ ((1:ℝ) / r) = 2 := by
@@ -443,9 +421,7 @@ noncomputable def patOf (U : Finset Ω) (q : ℕ) (s : Triple) : ℕ × ℕ × �
 
 def patTarget (k : ℕ) : Finset (ℕ × ℕ × ℕ) := (range k) ×ˢ (range k) ×ˢ (range k)
 
-lemma card_patTarget (k : ℕ) : (patTarget k).card = k ^ 3 := by
-  simp only [patTarget, Finset.card_product, Finset.card_range]
-  ring
+lemma card_patTarget (k : ℕ) : (patTarget k).card = k ^ 3 := by grind [patTarget, Finset.card_product, Finset.card_range]
 
 def constPat (U : Finset Ω) (q : ℕ) (s : Triple) : Prop :=
   blockIn U q s.a = blockIn U q s.b ∧ blockIn U q s.b = blockIn U q s.c
@@ -469,9 +445,7 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
   intro H hHm
   classical
   set U := supp H
-  have hkpos : 0 < k := by
-    rw [hk]
-    positivity
+  have hkpos : 0 < k := by grind
   by_cases hmk : m < k
   · -- Base case: `m < k`, so `H.card ≤ m³ < k³` and a single vertex works.
     by_cases hne : H.Nonempty
@@ -485,7 +459,7 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
           have hinj : Set.InjOn (fun s : Triple ↦ (s.a, s.b, s.c)) H := by
             intro x _ y _ h
             cases x; cases y
-            simpa using h
+            grind
           have hsub : Set.MapsTo (fun s : Triple ↦ (s.a, s.b, s.c)) ↑H ↑(U ×ˢ U ×ˢ U) := by
             intro x hx
             simp only [Finset.mem_coe, Finset.mem_product]
@@ -495,7 +469,7 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
         have hm1 : (1:ℝ) ≤ m := by
           have : 0 < m := by
             rw [← hHm]
-            exact Finset.card_pos.2 ⟨s.a, mem_supp_a hs⟩
+            grind
           exact_mod_cast this
         have hpow := rpow_neg_one_div_one_le hr hm1
         have hnn : (0:ℝ) ≤ (H.card:ℝ) := Nat.cast_nonneg _
@@ -508,7 +482,7 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
           _ ≤ (k^3:ℝ) := by exact_mod_cast Nat.pow_le_pow_left (Nat.le_of_lt hmk) 3
           _ ≤ 2 * (k:ℝ)^3 := by
               have : (0:ℝ) ≤ (k:ℝ)^3 := by positivity
-              linarith
+              grind
           _ = 2 * (k:ℝ)^3 * (({s}:Finset Triple).card : ℝ) := by simp
     · have hHe : H = ∅ := Finset.not_nonempty_iff_eq_empty.1 hne
       subst hHe
@@ -517,7 +491,6 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
     set q := (m + k - 1) / k with hqdef
     have hqpos : 0 < q := by
       apply Nat.div_pos _ hkpos
-      have : k ≤ m := hmk
       omega
     have hqle : q ≤ m / 2 ^ r := by
       have h1 : m + k - 1 ≤ 2 * m := by
@@ -525,7 +498,7 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
         omega
       calc q ≤ (2 * m) / k := Nat.div_le_div_right h1
         _ = m / 2 ^ r := by
-          have hk2 : k = 2 * 2 ^ r := by rw [hk, pow_succ]; ring
+          have hk2 : k = 2 * 2 ^ r := by omega
           rw [hk2]
           exact Nat.mul_div_mul_left m (2^r) (by norm_num)
     have hcardkq : U.card ≤ k * q := by
@@ -540,8 +513,7 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
         blockIn_lt_of_card_le hcardkq (mem_supp_c hs)⟩
     have hcardt : ((patTarget k).card : ℝ) = (k:ℝ) ^ 3 := by
       rw [card_patTarget]
-      push_cast
-      ring
+      simp
     have hsplit : (H.filter (constPat U q)).card + (H.filter (fun s ↦ ¬ constPat U q s)).card = H.card :=
       Finset.card_filter_add_card_filter_not (constPat U q)
     by_cases hcase : H.card ≤ 2 * (H.filter (fun s ↦ ¬ constPat U q s)).card
@@ -554,7 +526,7 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
         push_neg at hcon
         have htne : (patTarget k).Nonempty := by
           refine ⟨(0, 0, 0), ?_⟩
-          simp [patTarget, Finset.mem_product, hkpos]
+          simp [patTarget, hkpos]
         have hsum : ((H.filter (fun s ↦ ¬ constPat U q s)).card : ℝ) = ∑ p ∈ patTarget k, (((H.filter (fun s ↦ ¬ constPat U q s)).filter (fun s ↦ patOf U q s = p)).card : ℝ) := by
           have := Finset.card_eq_sum_card_fiberwise hmaps'
           exact_mod_cast this
@@ -609,9 +581,8 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
           _ = 2 * (k:ℝ)^3 * (((H.filter (fun s ↦ ¬ constPat U q s)).card:ℝ) / (k:ℝ)^3) := by ring
           _ ≤ 2 * (k:ℝ)^3 * (((H.filter (fun s ↦ ¬ constPat U q s)).filter (fun s ↦ patOf U q s = p)).card : ℝ) := by
               apply mul_le_mul_of_nonneg_left hpbound
-              positivity
+              simp
     · -- Constant case: split into blocks and use the induction hypothesis.
-      have hnc : 2 * (H.filter (fun s ↦ ¬ constPat U q s)).card < H.card := lt_of_not_ge hcase
       have hconstge : H.card ≤ 2 * (H.filter (constPat U q)).card := by omega
       have hmpos : 0 < m := lt_of_lt_of_le hkpos hmk
       have h2r : 1 < 2 ^ r := Nat.one_lt_two_pow (Nat.one_le_iff_ne_zero.1 hr)
@@ -651,9 +622,7 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
         intro i hi j hj hij s hs t ht hst
         obtain ⟨hsH, hsc, hbi⟩ := mem_blockFiber.1 ((hIsub i hi) hs)
         obtain ⟨htH, htc, hbj⟩ := mem_blockFiber.1 ((hIsub j hj) ht)
-        have hsc1 : blockIn U q s.b = i := hsc.1.symm.trans hbi
         have hsc2 : blockIn U q s.c = i := (hsc.1.trans hsc.2).symm.trans hbi
-        have htc1 : blockIn U q t.b = j := htc.1.symm.trans hbj
         have htc2 : blockIn U q t.c = j := (htc.1.trans htc.2).symm.trans hbj
         have hrank : ∀ (s : Triple) (i : ℕ), s ∈ H → blockIn U q s.c = i →
             rankIn U s.c < (i + 1) * q := by
@@ -685,13 +654,7 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
           exact not_lt_of_gt this hst.1
       have hIindUnion : ∀ s ∈ (range k).biUnion I, ∀ t ∈ (range k).biUnion I, ¬ Rel s t := by
         intro s hs t ht hst
-        simp only [Finset.mem_biUnion] at hs ht
-        obtain ⟨i, hi, hsi⟩ := hs
-        obtain ⟨j, hj, htj⟩ := ht
-        by_cases hij : i = j
-        · subst hij
-          exact hIind i hi s hsi t htj hst
-        · exact hsep i hi j hj hij s hsi t htj hst
+        grind
       have hdisj : (↑(range k) : Set ℕ).PairwiseDisjoint I := by
         intro i hi j hj hij
         have hi' := Finset.mem_coe.1 hi
@@ -700,7 +663,7 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
         intro s hsi hsj
         have h1 := (mem_blockFiber.1 ((hIsub i hi') hsi)).2.2
         have h2 := (mem_blockFiber.1 ((hIsub j hj') hsj)).2.2
-        exact hij (h1.symm.trans h2)
+        omega
       have hmi : ∀ i ∈ range k, ((blockFiber H U q i).card : ℝ) * (2 * (m:ℝ)^(-(1:ℝ)/r)) ≤
           (blockFiber H U q i).card * ((supp (blockFiber H U q i)).card : ℝ)^(-(1:ℝ)/r) := by
         intro i hi
@@ -714,13 +677,13 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
             have h2 : q ≤ m / 2^r := hqle
             have h3 : ((m / 2^r : ℕ) : ℝ) ≤ (m:ℝ) / ((2:ℝ)^r) := by
               have := Nat.cast_div_le (m := m) (n := 2^r) (α := ℝ)
-              rwa [Nat.cast_pow, Nat.cast_ofNat] at this
+              grind
             have h1' : ((supp (blockFiber H U q i)).card : ℝ) ≤ (q:ℝ) := by exact_mod_cast h1
             have h2' : (q:ℝ) ≤ ((m / 2^r : ℕ) : ℝ) := by exact_mod_cast h2
-            exact le_trans h1' (le_trans h2' h3)
+            grind
           have hpos : (0:ℝ) < (supp (blockFiber H U q i)).card := by linarith
           have hanti := rpow_neg_one_div_antitone hr hpos hmle
-          have hmposR : (0:ℝ) < (m:ℝ) := by exact_mod_cast hmpos
+          have hmposR : (0:ℝ) < (m:ℝ) := by grind
           have hdiv := rpow_neg_one_div_div_two_pow hr hmposR
           rw [hdiv] at hanti
           exact mul_le_mul_of_nonneg_left hanti (Nat.cast_nonneg _)
@@ -741,7 +704,7 @@ theorem finite_aux (r : ℕ) (hr : 1 ≤ r) (k : ℕ) (hk : k = 2 ^ (r + 1)) :
           intro s hsi hsj
           have h1 := (mem_blockFiber.1 hsi).2.2
           have h2 := (mem_blockFiber.1 hsj).2.2
-          exact hij (h1.symm.trans h2)
+          omega
         have hunion : (range k).biUnion (blockFiber H U q) = H.filter (constPat U q) := by
           ext s
           simp only [Finset.mem_biUnion, Finset.mem_range, mem_blockFiber, Finset.mem_filter]
@@ -779,8 +742,7 @@ lemma card_support_triple (s : Triple) : ({s.a, s.b, s.c} : Finset Ω).card = 3 
   have hab : s.a ≠ s.b := ne_of_lt s.hab
   have hbc : s.b ≠ s.c := ne_of_lt s.hbc
   have hac : s.a ≠ s.c := ne_of_lt (s.hab.trans s.hbc)
-  rw [Finset.card_insert_of_notMem (by simp [hab, hac]),
-    Finset.card_insert_of_notMem (by simp [hbc]), Finset.card_singleton]
+  grind
 
 /-- The finite property: for every `ε > 0`, all sufficiently large finite subgraphs have an
 independent set of size `> n^(1-ε)`. -/
@@ -794,12 +756,8 @@ theorem finite_property :
   obtain ⟨r0, hr0⟩ := exists_nat_one_div_lt hε
   set r := r0 + 1 with hrdef
   have hr : 1 ≤ r := by omega
-  have hrinv : (1:ℝ) / r < ε := by
-    have hcast : ((r:ℝ)) = (r0:ℝ) + 1 := by rw [hrdef]; push_cast; ring
-    rw [hcast]
-    exact hr0
+  have hrinv : (1:ℝ) / r < ε := by grind
   set k := 2 ^ (r + 1) with hkdef
-  have hkpos : 0 < k := by positivity
   set C0 : ℝ := (3:ℝ)^(-(1:ℝ)/r) / (2 * (k:ℝ)^3) with hC0def
   have h3pos : (0:ℝ) < (3:ℝ)^(-(1:ℝ)/r) := Real.rpow_pos_of_pos (by norm_num) _
   have hk3pos : (0:ℝ) < 2 * (k:ℝ)^3 := by positivity
@@ -810,13 +768,12 @@ theorem finite_property :
   filter_upwards [Filter.eventually_ge_atTop 1, htend.eventually (eventually_lt_nhds hC0)] with n hn1 hsmall
   intro H hHn
   classical
-  have hnpos : (0:ℝ) < (n:ℝ) := by exact_mod_cast (lt_of_lt_of_le zero_lt_one hn1)
+  have hnpos : (0:ℝ) < (n:ℝ) := by positivity
   have hfin : H.verts.Finite := Set.finite_of_ncard_pos (hHn.symm ▸ lt_of_lt_of_le zero_lt_one hn1)
   set T := hfin.toFinset with hTdef
   have hTcard : T.card = n := by
     have h := Set.ncard_eq_toFinset_card H.verts hfin
-    rw [← hHn]
-    exact h.symm
+    grind
   have hmle : (supp T).card ≤ 3 * n := by
     have h := Finset.card_biUnion_le (s := T) (t := fun s : Triple ↦ ({s.a, s.b, s.c} : Finset Ω))
     have h3 : ∀ s ∈ T, ({s.a, s.b, s.c} : Finset Ω).card = 3 := fun s _ ↦ card_support_triple s
@@ -833,7 +790,7 @@ theorem finite_property :
     apply Finset.card_pos.2
     obtain ⟨s, hs⟩ := Finset.card_pos.1 (hTcard.symm ▸ lt_of_lt_of_le zero_lt_one hn1)
     exact ⟨s.a, mem_supp_a hs⟩
-  have hmposR : (0:ℝ) < (m:ℝ) := by exact_mod_cast hmpos
+  have hmposR : (0:ℝ) < (m:ℝ) := by positivity
   have hanti : ((3 * n : ℕ) : ℝ)^(-(1:ℝ)/r) ≤ (m:ℝ)^(-(1:ℝ)/r) := by
     apply rpow_neg_one_div_antitone hr hmposR
     have : ((3 * n : ℕ) : ℝ) = 3 * (n:ℝ) := by push_cast; ring
@@ -848,26 +805,20 @@ theorem finite_property :
   have hnp : (n:ℝ) * (n:ℝ)^(-(1:ℝ)/r) = (n:ℝ)^(1-(1:ℝ)/r) := by
     have h := Real.rpow_add hnpos (1:ℝ) (-(1:ℝ)/r)
     rw [Real.rpow_one] at h
-    rw [← h]
-    congr 1
-    ring
-  have hnn' : (n:ℝ) * ((3:ℝ)^(-(1:ℝ)/r) * (n:ℝ)^(-(1:ℝ)/r)) = (3:ℝ)^(-(1:ℝ)/r) * (n:ℝ)^(1-(1:ℝ)/r) := by
-    rw [← hnp]
-    ring
+    grind
+  have hnn' : (n:ℝ) * ((3:ℝ)^(-(1:ℝ)/r) * (n:ℝ)^(-(1:ℝ)/r)) = (3:ℝ)^(-(1:ℝ)/r) * (n:ℝ)^(1-(1:ℝ)/r) := by grind
   rw [h3r, hnn'] at hbound
   have hIlower : C0 * (n:ℝ)^(1-(1:ℝ)/r) ≤ (I.card : ℝ) := by
     rw [hC0def, div_mul_eq_mul_div, div_le_iff₀ hk3pos]
-    exact le_trans hbound (le_of_eq (mul_comm _ _))
+    grind
   have hsplit : (n:ℝ)^(1-ε) = (n:ℝ)^(1-(1:ℝ)/r) * (n:ℝ)^(-(ε-1/r)) := by
     rw [← Real.rpow_add hnpos]
-    congr 1
     ring
   have hlt : (n:ℝ)^(1-ε) < C0 * (n:ℝ)^(1-(1:ℝ)/r) := by
     rw [hsplit, mul_comm C0]
     exact mul_lt_mul_of_pos_left hsmall (Real.rpow_pos_of_pos hnpos _)
   refine ⟨I, ?_, ?_, lt_of_lt_of_le hlt hIlower⟩
-  · intro x hx
-    exact (Set.Finite.mem_toFinset hfin).1 (hIsub (Finset.mem_coe.1 hx))
+  · aesop
   · rw [SimpleGraph.isIndepSet_iff]
     intro s hs t ht hst hadj
     have hRel : ¬ Rel s t := hIind s (Finset.mem_coe.1 hs) t (Finset.mem_coe.1 ht)

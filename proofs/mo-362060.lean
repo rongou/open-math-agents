@@ -1,112 +1,66 @@
 import OMAStatements.S_mo_362060
-import Mathlib
 
+-- Problem: mo-362060 (statement written in this run, statements/mo-362060.lean)
+-- Credit: @julianibarz
 
-open Polynomial in
-theorem Y362060_Fmonic (m : ℕ) (v : Fin m → ℂ) : (OMA.S_mo_362060.factors m v).Monic :=
-  monic_prod_of_monic _ _ (fun i _ => monic_X_sub_C (v i))
+open Polynomial OMA.S_mo_362060
 
-open Polynomial in
-theorem Y362060_Fdeg (m : ℕ) (v : Fin m → ℂ) : (OMA.S_mo_362060.factors m v).natDegree = m := by
-  unfold OMA.S_mo_362060.factors
-  rw [natDegree_prod_of_monic _ _ (fun i _ => monic_X_sub_C (v i))]
-  simp [natDegree_X_sub_C]
+lemma mo362060_derivative_factor (n m : ℕ) (v : Fin m → ℂ) (hmn : m < n) :
+    (basePoly n m v).derivative = X ^ (n - m - 1) * criticalPart n m v := by
+  have hpow : (X : ℂ[X]) ^ (n - m) = X ^ (n - m - 1) * X := by
+    rw [← pow_succ, show n - m - 1 + 1 = n - m by omega]
+  rw [basePoly, derivative_mul, derivative_X_pow, criticalPart, hpow]
+  ring
 
-open Polynomial in
-theorem Y362060_cpdeg (n m : ℕ) (v : Fin m → ℂ) (hm : 0 < m) (hmn : m < n) :
-    (OMA.S_mo_362060.criticalPart n m v).natDegree = m := by
-  have hF := Y362060_Fmonic m v
-  have hFd := Y362060_Fdeg m v
-  have hle : (OMA.S_mo_362060.criticalPart n m v).natDegree ≤ m := by
-    unfold OMA.S_mo_362060.criticalPart
-    apply natDegree_add_le_of_degree_le
-    · exact natDegree_C_mul_le _ _ |>.trans hFd.le
-    · apply (natDegree_mul_le).trans
-      have h1 := natDegree_derivative_le (OMA.S_mo_362060.factors m v)
-      rw [natDegree_X]
-      rw [hFd] at h1
-      omega
-  apply natDegree_eq_of_le_of_coeff_ne_zero hle
-  unfold OMA.S_mo_362060.criticalPart
-  obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
-  rw [coeff_add, coeff_C_mul, coeff_X_mul, coeff_derivative]
-  have hc : (OMA.S_mo_362060.factors (j + 1) v).coeff (j + 1) = 1 := by
-    have := hF.coeff_natDegree; rw [hFd] at this; exact this
-  rw [hc]
-  have : ((n - (j + 1) : ℕ) : ℂ) * 1 + 1 * ((j : ℂ) + 1) = (n : ℂ) := by
-    rw [Nat.cast_sub hmn.le]; push_cast; ring
-  rw [this]
-  exact_mod_cast (by omega : n ≠ 0)
-
-open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_362060.main := by
   intro n m v hm hmn
-  have hcpd := Y362060_cpdeg n m v hm hmn
-  have hcp0 : OMA.S_mo_362060.criticalPart n m v ≠ 0 := by
-    intro h; rw [h, natDegree_zero] at hcpd; omega
-  refine ⟨?_, ?_, ?_⟩
-  · exact monic_multiset_prod_of_monic _ _ (fun w _ => monic_X_sub_C _)
-  · unfold OMA.S_mo_362060.criticalValues
-    rw [natDegree_multiset_prod_of_monic _ (by
-      intro f hf
-      obtain ⟨w, _, rfl⟩ := Multiset.mem_map.1 hf
-      exact monic_X_sub_C _)]
-    rw [Multiset.map_map]
-    simp only [Function.comp_def, natDegree_X_sub_C, Multiset.map_const', Multiset.sum_replicate,
-      smul_eq_mul, mul_one]
-    rw [IsAlgClosed.card_roots_eq_natDegree, hcpd]
-  · intro z hz
-    obtain ⟨k, hk⟩ : ∃ k, n - m = k + 1 := ⟨n - m - 1, by omega⟩
-    set F := OMA.S_mo_362060.factors m v
-    set P := OMA.S_mo_362060.basePoly n m v
-    set cp := OMA.S_mo_362060.criticalPart n m v
-    have hP : P = X ^ (k + 1) * F := by
-      simp only [P, OMA.S_mo_362060.basePoly, hk]; rfl
-    have hcp : cp = C (((k + 1 : ℕ)) : ℂ) * F + X * derivative F := by
-      simp only [cp, OMA.S_mo_362060.criticalPart, hk]; rfl
-    have hdP : derivative P = X ^ k * cp := by
-      rw [hP, hcp, derivative_mul, derivative_X_pow]
-      simp only [Nat.add_sub_cancel]
-      rw [C_eq_natCast]
-      ring
-    have hzn : z ^ n ≠ 0 := pow_ne_zero _ hz
-    have hroot : ∀ w, (OMA.S_mo_362060.shiftedPoly n m v z).IsRoot w ↔ P.eval w = z ^ n := by
-      intro w
-      simp only [OMA.S_mo_362060.shiftedPoly, IsRoot, eval_sub, eval_C, sub_eq_zero, P]
-    have hder : ∀ w, (OMA.S_mo_362060.shiftedPoly n m v z).derivative.IsRoot w ↔
-        (derivative P).IsRoot w := by
-      intro w
-      simp only [OMA.S_mo_362060.shiftedPoly, derivative_sub, derivative_C, sub_zero, P]
-    have hval : (OMA.S_mo_362060.criticalValues n m v).eval (z ^ n) =
-        ((cp.roots.map fun w => z ^ n - P.eval w)).prod := by
-      unfold OMA.S_mo_362060.criticalValues
-      rw [eval_multiset_prod, Multiset.map_map]
-      congr 1
-      apply Multiset.map_congr rfl
-      intro w _
-      simp [P, cp]
-    rw [hval]
-    constructor
-    · intro H h0
-      rw [Multiset.prod_eq_zero_iff, Multiset.mem_map] at h0
-      obtain ⟨w, hw, hw0⟩ := h0
-      rw [mem_roots hcp0] at hw
-      apply H w ((hroot w).2 (by linear_combination -hw0))
-      rw [hder w, IsRoot, hdP, eval_mul]
-      rw [IsRoot] at hw
-      rw [hw, mul_zero]
-    · intro H w hw hd
-      rw [hroot w] at hw
-      rw [hder w, IsRoot, hdP, eval_mul] at hd
-      have hw0 : w ≠ 0 := by
-        rintro rfl
-        rw [hP] at hw
-        simp at hw
-        exact hzn hw.symm
-      have hcpw : cp.eval w = 0 := by
-        rcases mul_eq_zero.1 hd with h | h
-        · exact absurd (pow_eq_zero_iff'.1 (by simpa using h)).1 hw0
-        · exact h
-      apply H
-      rw [Multiset.prod_eq_zero_iff, Multiset.mem_map]
-      exact ⟨w, (mem_roots hcp0).2 hcpw, by rw [hw, sub_self]⟩
+  have hf : (factors m v).natDegree = m := by simp [factors]
+  have hb : (basePoly n m v).natDegree = n := by
+    have hmonic : (factors m v).Monic := monic_prod_X_sub_C v Finset.univ
+    rw [basePoly, natDegree_X_pow_mul _ hmonic.ne_zero, hf]
+    omega
+  have hd := mo362060_derivative_factor n m v hmn
+  have hc : criticalPart n m v ≠ 0 := by
+    intro he
+    have hz : (basePoly n m v).derivative = 0 := by simp only [hd, he, mul_zero]
+    rw [derivative_eq_zero, hb] at hz
+    omega
+  have hcd : (criticalPart n m v).natDegree = m := by
+    have hdeg := congrArg natDegree hd
+    rw [natDegree_derivative, hb, natDegree_X_pow_mul _ hc] at hdeg
+    omega
+  have hcard : (criticalPart n m v).roots.card = m :=
+    (IsAlgClosed.card_roots_eq_natDegree).trans hcd
+  let values := (criticalPart n m v).roots.map (basePoly n m v).eval
+  have hvalues : criticalValues n m v = (values.map fun a => X - C a).prod := by
+    simp only [criticalValues, values, Multiset.map_map, Function.comp_def]
+  refine ⟨hvalues ▸ monic_multisetProd_X_sub_C values, ?_, ?_⟩
+  · rw [hvalues, natDegree_multiset_prod_X_sub_C_eq_card, Multiset.card_map, hcard]
+  intro z hz
+  have hshift (w : ℂ) : (shiftedPoly n m v z).IsRoot w ↔
+      (basePoly n m v).eval w = z ^ n := by
+    simp [IsRoot, shiftedPoly, sub_eq_zero]
+  have hcrit (w : ℂ) (hw : (shiftedPoly n m v z).IsRoot w) :
+      (shiftedPoly n m v z).derivative.IsRoot w ↔ w ∈ (criticalPart n m v).roots := by
+    have hw0 : w ≠ 0 := by
+      rintro rfl
+      have he := (hshift 0).mp hw
+      have hk : n - m ≠ 0 := by omega
+      simp [basePoly, zero_pow hk] at he
+      exact pow_ne_zero n hz he.symm
+    have hder : (shiftedPoly n m v z).derivative = (basePoly n m v).derivative := by
+      simp only [shiftedPoly, map_sub, derivative_C, sub_zero]
+    rw [hder, hd, mem_roots hc]
+    simp [IsRoot, pow_ne_zero _ hw0]
+  have hvalue : (criticalValues n m v).eval (z ^ n) = 0 ↔
+      ∃ w ∈ (criticalPart n m v).roots, (basePoly n m v).eval w = z ^ n := by
+    simp only [criticalValues, eval_multiset_prod, Multiset.map_map, Function.comp_def,
+      eval_sub, eval_X, eval_C, Multiset.prod_eq_zero_iff, Multiset.mem_map, sub_eq_zero]
+    exact exists_congr fun w => and_congr_right fun _ => eq_comm
+  constructor
+  · intro h he
+    obtain ⟨w, hw, hv⟩ := hvalue.mp he
+    have hroot := (hshift w).mpr hv
+    exact h w hroot ((hcrit w hroot).mpr hw)
+  · intro h w hw hl
+    exact h (hvalue.mpr ⟨w, (hcrit w hw).mp hl, (hshift w).mp hw⟩)

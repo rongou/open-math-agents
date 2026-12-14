@@ -132,44 +132,39 @@ lemma eq_top_of_finiteIndex (H : Subgroup G) [H.FiniteIndex] (A : G) : A ∈ H :
 
 lemma eq_one_or_negOne_of_finite_conj (A : G)
     (hfin : (ConjClasses.mk A).carrier.Finite) : A = 1 ∨ A = negOne := by
-  have h12_mem : ∀ q : ℚ, E12 q * A * E12 (-q) ∈ (ConjClasses.mk A).carrier := by
-    intro q
+  have noinj (f : ℚ → G)
+      (hf : ∀ q, f q ∈ (ConjClasses.mk A).carrier) : ¬ Function.Injective f :=
+    fun hi => Set.infinite_range_of_injective hi
+      (hfin.subset (by rintro _ ⟨q, rfl⟩; exact hf q))
+  have mem (g : G) : g * A * g⁻¹ ∈ (ConjClasses.mk A).carrier := by
     rw [ConjClasses.mem_carrier_iff_mk_eq]
-    rw [E12_neg]
-    exact ConjClasses.mk_eq_mk_iff_isConj.mpr (isConj_iff.mpr ⟨(E12 q)⁻¹, by group⟩)
-  have h21_mem : ∀ q : ℚ, E21 q * A * E21 (-q) ∈ (ConjClasses.mk A).carrier := by
-    intro q
-    rw [ConjClasses.mem_carrier_iff_mk_eq]
-    rw [E21_neg]
-    exact ConjClasses.mk_eq_mk_iff_isConj.mpr (isConj_iff.mpr ⟨(E21 q)⁻¹, by group⟩)
+    exact ConjClasses.mk_eq_mk_iff_isConj.mpr (isConj_iff.mpr ⟨g⁻¹, by group⟩)
+  have e12 := noinj (fun q => E12 q * A * E12 (-q))
+    (fun q => by simpa only [E12_neg] using mem (E12 q))
+  have e21 := noinj (fun q => E21 q * A * E21 (-q))
+    (fun q => by simpa only [E21_neg] using mem (E21 q))
   have hc : A.1 1 0 = 0 := by
     by_contra hc
-    have hinj : Function.Injective (fun q : ℚ => E12 q * A * E12 (-q)) := by
-      intro q₁ q₂ hq
-      have h00 := congr_arg (fun M : G => M.1 0 0) hq
-      simp [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two] at h00
-      exact h00.resolve_right hc
-    have hinf := Set.infinite_range_of_injective hinj
-    exact hinf (hfin.subset (by rintro _ ⟨q, rfl⟩; exact h12_mem q))
+    apply e12
+    intro p q h
+    have h00 := congr_arg (fun M : G => M.1 0 0) h
+    simp [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two] at h00
+    exact h00.resolve_right hc
   have hda : A.1 1 1 = A.1 0 0 := by
     by_contra hda
-    have hinj : Function.Injective (fun q : ℚ => E12 q * A * E12 (-q)) := by
-      intro q₁ q₂ hq
-      have h01 := congr_arg (fun M : G => M.1 0 1) hq
-      simp [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two, hc] at h01
-      have hsub : (q₁ - q₂) * (A.1 1 1 - A.1 0 0) = 0 := by linarith
-      exact sub_eq_zero.mp ((mul_eq_zero.mp hsub).resolve_right (sub_ne_zero.mpr hda))
-    have hinf := Set.infinite_range_of_injective hinj
-    exact hinf (hfin.subset (by rintro _ ⟨q, rfl⟩; exact h12_mem q))
+    apply e12
+    intro p q h
+    have h01 := congr_arg (fun M : G => M.1 0 1) h
+    simp [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two, hc] at h01
+    have hs : (p - q) * (A.1 1 1 - A.1 0 0) = 0 := by linarith
+    exact sub_eq_zero.mp ((mul_eq_zero.mp hs).resolve_right (sub_ne_zero.mpr hda))
   have hb : A.1 0 1 = 0 := by
     by_contra hb
-    have hinj : Function.Injective (fun q : ℚ => E21 q * A * E21 (-q)) := by
-      intro q₁ q₂ hq
-      have h00 := congr_arg (fun M : G => M.1 0 0) hq
-      simp [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two] at h00
-      exact h00.resolve_right hb
-    have hinf := Set.infinite_range_of_injective hinj
-    exact hinf (hfin.subset (by rintro _ ⟨q, rfl⟩; exact h21_mem q))
+    apply e21
+    intro p q h
+    have h00 := congr_arg (fun M : G => M.1 0 0) h
+    simp [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two] at h00
+    exact h00.resolve_right hb
   have hdet := A.2
   rw [Matrix.det_fin_two, hc, hda] at hdet
   have ha2 : A.1 0 0 * A.1 0 0 = 1 := by linarith

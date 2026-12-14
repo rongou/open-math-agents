@@ -1,1424 +1,1016 @@
 import OMAStatements.S_oeis_a118767
 
--- Credit: @i-qedaudit
-
-/-!
-# A fixed point of the greedy decimal edit sequence above 10^8
-
-At index 100000207 the value of OEIS A118763 is 100000207. The proof
-certifies each greedy choice in a finite prefix. It reuses a suffix run
-when every smaller prefix has been visited and the chosen neighbor stays
-within the current prefix. The 128 rows below cover nine digit lengths.
-At each change of length the proof checks insertion, deletion, and
-substitution directly against the ordinary decimal representation.
-
-The sequence and the fixed-point question are recorded at
-https://oeis.org/A118763 and https://oeis.org/A118767.
--/
-namespace GreedyDecimal
 open OMA.S_oeis_a118767
 
-private def original (x y : ℕ) := OneEdit (decimalDigits x) (decimalDigits y)
+namespace A118767Proof
 
-/-- A run remembers the set visited before the first move as well as its endpoint. -/
-private inductive Run (edge : ℕ → ℕ → Prop) :
-    ℕ → Set ℕ → ℕ → ℕ → Set ℕ → Prop
-  | nil (x S) : Run edge x S 0 x S
-  | snoc {x S n y T z} : Run edge x S n y T →
-      edge y z → z∉T → (∀ w<z, edge y w → w∈T) →
-      Run edge x S (n+1) z (insert z T)
+def p (j : ℕ) : ℕ := 10 ^ j
 
-private theorem Run.join {edge x S n y T m z U}
-    (r : Run edge x S n y T) (t : Run edge y T m z U) : Run edge x S (n+m) z U := by
-  induction t with
-  | nil => exact r
-  | snoc _ e f l ih => exact .snoc ih e f l
+lemma p_pos (j : ℕ) : 0 < p j := by
+  unfold p
+  positivity
 
-private theorem Run.grows {edge x S n y T} (r : Run edge x S n y T) : S⊆T := by
-  induction r with
-  | nil => exact Set.Subset.rfl
-  | snoc _ _ _ _ ih => exact ih.trans (Set.subset_insert ..)
+lemma p_succ (j : ℕ) : p (j + 1) = 10 * p j := by
+  unfold p
+  rw [pow_succ, Nat.mul_comm]
 
-/-- All single-coordinate changes in a word of width k, ordered from its
-most significant digit when the resulting numbers are compared. -/
-private def neighbors : ℕ → ℕ → List ℕ
+lemma p_dvd {i j : ℕ} (h : i ≤ j) : p i ∣ p j :=
+  Nat.pow_dvd_pow 10 h
+
+def word (n : ℕ) : List ℕ := (decimalDigits n).reverse
+
+def low : ℕ → ℕ → List ℕ
   | 0, _ => []
-  | k+1, x =>
-    let B := 10^k
-    let d := x/B
-    let u := x%B
-    (neighbors k u).map (fun w => d*B+w) ++
-      (((List.range 10).filter (fun a => a≠d)).map (fun a => a*B+u))
+  | j + 1, n => n % 10 :: low j (n / 10)
 
-private def H (k x y : ℕ) := y∈neighbors k x
-
-private theorem bounded {k x y : ℕ} (hx : x<10^k) (h : H k x y) : y<10^k := by
-  induction k generalizing x y with
-  | zero => simp [H,neighbors] at h
-  | succ k ih =>
-    have bp : 0<10^k := by positivity
-    have digit : x/10^k<10 := (Nat.div_lt_iff_lt_mul bp).mpr (by simpa [pow_succ,mul_comm] using hx)
-    have ux := Nat.mod_lt x bp
-    simp only [H,neighbors,List.mem_append,List.mem_map,List.mem_filter,List.mem_range,
-      decide_eq_true_eq] at h
-    rcases h with ⟨w,hw,rfl⟩|⟨w,⟨hw,_⟩,rfl⟩
-    · have small := ih ux hw
-      rw [pow_succ]
-      nlinarith [Nat.mul_le_mul_right (10^k) (Nat.succ_le_of_lt digit)]
-    · rw [pow_succ]
-      nlinarith [Nat.mul_le_mul_right (10^k) (Nat.succ_le_of_lt hw)]
-
-private theorem end_bounded {k x S n y T} (r : Run (H k) x S n y T) (hx : x<10^k) : y<10^k := by
-  induction r with
-  | nil => exact hx
-  | snoc _ e _ _ ih => exact bounded ih e
-
-private theorem split_digits {B u : ℕ} (hu : u<B) (d : ℕ) :
-    (d*B+u)/B=d ∧ (d*B+u)%B=u := by
-  have bp : 0<B := Nat.zero_lt_of_lt hu
-  constructor
-  · rw [Nat.mul_comm d B,Nat.mul_add_div bp,Nat.div_eq_of_lt hu,Nat.add_zero]
-  · simp [Nat.add_mod,Nat.mod_eq_of_lt hu]
-
-private theorem H_same {k d u v : ℕ} (hu : u<10^k) (hv : v<10^k) :
-    H (k+1) (d*10^k+u) (d*10^k+v) ↔ H k u v := by
-  have a := split_digits hu d
-  unfold H
-  simp only [neighbors,a.1,a.2,List.mem_append,List.mem_map,List.mem_filter,List.mem_range,
-    decide_eq_true_eq]
-  constructor
-  · rintro (⟨w,hw,eq⟩|⟨e,⟨_,ne⟩,eq⟩)
-    · simpa [Nat.add_left_cancel eq] using hw
-    · have id := congrArg (·/10^k) eq
-      rw [(split_digits hu e).1,(split_digits hv d).1] at id
-      exact (ne id).elim
-  · intro h
-    exact Or.inl ⟨v,h,rfl⟩
-
-private def liftSet (base : ℕ) (outside A : Set ℕ) : Set ℕ :=
-  {v | v<base ∨ v∈outside ∨ (base≤v ∧ v-base∈A)}
-
-private theorem lift_insert (base z : ℕ) (out A : Set ℕ) :
-    liftSet base out (insert z A) = insert (base+z) (liftSet base out A) := by
-  ext v
-  simp only [liftSet,Set.mem_ofPred_eq,Set.mem_insert_iff]
-  constructor
-  · rintro (lo|o|⟨ge,eq|inA⟩)
-    · exact Or.inr (Or.inl lo)
-    · exact Or.inr (Or.inr (Or.inl o))
-    · exact Or.inl (by omega)
-    · exact Or.inr (Or.inr (Or.inr ⟨ge,inA⟩))
-  · rintro (rfl|lo|o|⟨ge,inA⟩)
-    · exact Or.inr (Or.inr ⟨by omega,Or.inl (by omega)⟩)
-    · exact Or.inl lo
-    · exact Or.inr (Or.inl o)
-    · exact Or.inr (Or.inr ⟨ge,Or.inr inA⟩)
-
-/-- Prefixing a digit preserves a run if all smaller numbers have been visited
-and the remembered outside values are disjoint from the translated block. -/
-private theorem lift_run {k x A n y C} (r : Run (H k) x A n y C) (hx : x<10^k)
-    (d : ℕ) (out : Set ℕ) (away : ∀ v<10^k, d*10^k+v∉out) :
-    Run (H (k+1)) (d*10^k+x) (liftSet (d*10^k) out A) n
-      (d*10^k+y) (liftSet (d*10^k) out C) := by
-  induction r with
-  | nil => exact .nil _ _
-  | @snoc _ t T z pre adj fresh least ih =>
-    have ht := end_bounded pre hx
-    have hz := bounded ht adj
-    rw [lift_insert]
-    apply Run.snoc ih ((H_same ht hz).mpr adj)
-    · intro bad
-      rcases bad with low|hit|⟨_,inside⟩
-      · omega
-      · exact away z hz hit
-      · exact fresh (by simpa using inside)
-    · intro w lt e
-      by_cases early : w<d*10^k
-      · exact Or.inl early
-      · have add : d*10^k+(w-d*10^k)=w := by omega
-        have small : w-d*10^k<z := by omega
-        have edge := (H_same ht (small.trans hz) (d:=d)).mp (by simpa only [add] using e)
-        exact Or.inr (Or.inr ⟨by omega,least _ small edge⟩)
-
-
-/-- The visited set is the interval below lo together with a short list
-of points visited ahead of that interval. -/
-private structure Frame where
-  x : ℕ
-  lo : ℕ
-  extra : List ℕ
-  deriving DecidableEq
-
-private def Frame.seen (s : Frame) : Set ℕ := {v | v<s.lo ∨ v∈s.extra}
-
-private def tidy (x lo : ℕ) : List ℕ → Frame
-  | [] => ⟨x,lo,[]⟩
-  | a::t => if a≤lo then tidy x (max lo (a+1)) t else ⟨x,lo,a::t⟩
-
-private def insertExtra (a : ℕ) : List ℕ → List ℕ
-  | [] => [a]
-  | b::t => if a≤b then a::b::t else b::insertExtra a t
-
-private def orderExtras : List ℕ → List ℕ
-  | [] => []
-  | a::t => insertExtra a (orderExtras t)
-
-private theorem mem_insertExtra (a v : ℕ) (ex : List ℕ) :
-    v∈insertExtra a ex ↔ v=a ∨ v∈ex := by
-  induction ex with
-  | nil => simp [insertExtra]
-  | cons b t ih =>
-    simp only [insertExtra]
-    split <;> simp only [List.mem_cons,ih]
-    tauto
-
-private theorem mem_orderExtras (v : ℕ) (ex : List ℕ) : v∈orderExtras ex ↔ v∈ex := by
-  induction ex with
-  | nil => rfl
-  | cons a t ih => simp only [orderExtras,mem_insertExtra,ih,List.mem_cons]
-
-private def pack (x lo : ℕ) (ex : List ℕ) := tidy x lo (orderExtras ex)
-
-private theorem tidy_x (x lo : ℕ) (ex : List ℕ) : (tidy x lo ex).x=x := by
-  induction ex generalizing lo with
-  | nil => rfl
-  | cons a t ih => simp only [tidy]; split <;> simp [ih]
-
-private theorem tidy_seen (x lo v : ℕ) (ex : List ℕ) :
-    v∈(tidy x lo ex).seen ↔ v<lo ∨ v∈ex := by
-  induction ex generalizing lo with
-  | nil => rfl
-  | cons a t ih =>
-    simp only [tidy,List.mem_cons]
-    split
-    · rw [ih,lt_max_iff]
-      by_cases mem : v∈t <;> simp [mem]
-      omega
-    · simp [Frame.seen]
-
-private theorem pack_x (x lo : ℕ) (ex : List ℕ) : (pack x lo ex).x=x := tidy_x ..
-private theorem pack_seen (x lo v : ℕ) (ex : List ℕ) :
-    v∈(pack x lo ex).seen ↔ v<lo ∨ v∈ex := by simp [pack,tidy_seen,mem_orderExtras]
-
-private def cropExtra (b B : ℕ) (ex : List ℕ) : List ℕ :=
-  (ex.filter (fun z => decide (b≤z ∧ z<b+B))).map (·-b)
-private def outExtra (b B : ℕ) (ex : List ℕ) : List ℕ :=
-  ex.filter (fun z => decide (¬(b≤z ∧ z<b+B)))
-private def crop (s : Frame) (b B : ℕ) : Frame := ⟨s.x-b,s.lo-b,cropExtra b B s.extra⟩
-private def embed (s child : Frame) (b B : ℕ) : Frame :=
-  pack (b+child.x) (b+child.lo) (outExtra b B s.extra ++ child.extra.map (b+·))
-
-private theorem mem_crop (b B v : ℕ) (ex : List ℕ) :
-    v∈cropExtra b B ex ↔ v<B ∧ b+v∈ex := by
-  simp only [cropExtra,List.mem_map,List.mem_filter,decide_eq_true_eq]
-  constructor
-  · rintro ⟨z,⟨hz,l,r⟩,eq⟩
-    exact ⟨by omega,by simpa only [show b+v=z by omega] using hz⟩
-  · rintro ⟨l,h⟩
-    exact ⟨b+v,⟨h,by omega,by omega⟩,by omega⟩
-
-private theorem crop_seen (s : Frame) (b B : ℕ) (low : b ≤ s.lo) (top : s.lo≤b+B) :
-    s.seen=liftSet b {z | z∈outExtra b B s.extra} (crop s b B).seen := by
-  ext v
-  simp only [Frame.seen,liftSet,crop,Set.mem_ofPred_eq,outExtra,List.mem_filter,decide_eq_true_eq,
-    mem_crop]
-  by_cases early : v<b
-  · omega
-  · rw [show b+(v-b)=v by omega]
-    have ge : b≤v := by omega
-    by_cases mem : v∈s.extra <;> by_cases small : v<b+B <;> simp [mem,small,early,ge] <;> omega
-
-private theorem embed_seen (s child : Frame) (b B : ℕ) :
-    (embed s child b B).seen=liftSet b {z | z∈outExtra b B s.extra} child.seen := by
-  ext v
-  have mapv : v∈child.extra.map (b+·) ↔ b≤v ∧ v-b∈child.extra := by
-    simp only [List.mem_map]
-    constructor
-    · rintro ⟨z,h,rfl⟩
-      exact ⟨by omega,by simpa using h⟩
-    · rintro ⟨ge,h⟩
-      exact ⟨v-b,h,by omega⟩
-  unfold embed
-  rw [pack_seen]
-  simp only [List.mem_append,mapv,liftSet,Frame.seen,Set.mem_ofPred_eq]
-  by_cases ex : v∈outExtra b B s.extra <;> by_cases inner : v-b∈child.extra <;>
-    by_cases ge : b≤v <;> simp [ex,inner,ge] <;> omega
-
-private structure Row where
-  k : ℕ
-  first : Frame
-  moves : ℕ
-  last : Frame
-
-private def Row.valid (r : Row) := Run (H r.k) r.first.x r.first.seen r.moves r.last.x r.last.seen
-
-private inductive Op where
-  | step (v : ℕ)
-  | block (r : Row) (proof : r.valid)
-
-/-- Check a single substitution or match the current frame to an earlier row. -/
-private def perform (k : ℕ) (s : Frame) : Op → Option (ℕ × Frame)
-  | .step v =>
-    let ns := neighbors k s.x
-    if v∈ns ∧ ¬(v<s.lo ∨ v∈s.extra) ∧
-        ns.all (fun z => decide (v≤z ∨ z<s.lo ∨ z∈s.extra)) then
-      some (1,pack v s.lo (v::s.extra))
-    else none
-  | .block r _ =>
-    let B := 10^r.k
-    let b := s.x/B*B
-    if k=r.k+1 ∧ b ≤ s.x ∧ s.x<b+B ∧ b ≤ s.lo ∧ s.lo<b+B ∧ r.first=crop s b B then
-      some (r.moves,embed s r.last b B)
-    else none
-
-private theorem perform_ok {k s op n t} (h : perform k s op=some (n,t)) :
-    Run (H k) s.x s.seen n t.x t.seen := by
-  cases op with
-  | step v =>
-    simp only [perform] at h
-    split at h
-    next hg =>
-      obtain ⟨adj,fresh,least⟩ := hg
-      obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj h)
-      rw [pack_x]
-      have up : (pack v s.lo (v::s.extra)).seen=insert v s.seen := by
-        ext w
-        rw [pack_seen]
-        simp only [List.mem_cons,Set.mem_insert_iff,Frame.seen,Set.mem_ofPred_eq]
-        tauto
-      rw [up]
-      apply Run.snoc (.nil _ _) adj fresh
-      intro w lt adjw
-      have avail := of_decide_eq_true ((List.all_eq_true.mp least) w adjw)
-      exact avail.resolve_left lt.not_ge
-    next => contradiction
-  | block r proof =>
-    simp only [perform] at h
-    split at h
-    next hg =>
-      obtain ⟨dim,bx,xb,lo,hi,eq⟩ := hg
-      obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj h)
-      let B := 10^r.k
-      let d := s.x/B
-      let b := d*B
-      change r.first=crop s b B at eq
-      have fst : r.first.x=s.x-b := congrArg Frame.x eq
-      have hx : r.first.x<B := by dsimp [b,d,B] at *; omega
-      have away (v : ℕ) (hv : v<B) : b+v ∉ outExtra b B s.extra := by
-        simp [outExtra,hv]
-      have run := lift_run proof hx d {z | z∈outExtra b B s.extra} away
-      have start : b+r.first.x=s.x := by rw [fst]; exact Nat.add_sub_of_le bx
-      have start_seen : liftSet b {z | z∈outExtra b B s.extra} r.first.seen=s.seen := by
-        rw [eq,←crop_seen s b B lo hi.le]
-      change Run (H (r.k+1)) (b+r.first.x) _ _ (b+r.last.x) _ at run
-      rw [start,start_seen] at run
-      rw [dim,embed_seen]
-      simpa only [embed,pack_x] using run
-    next => contradiction
-
-private def execute (k : ℕ) (s : Frame) : List Op → Option (ℕ × Frame)
-  | [] => some (0,s)
-  | op::ops => do
-    let (n,t) ← perform k s op
-    let (m,u) ← execute k t ops
-    return (n+m,u)
-
-private theorem execute_ok {k s ops n t} (h : execute k s ops=some (n,t)) :
-    Run (H k) s.x s.seen n t.x t.seen := by
-  induction ops generalizing s n t with
-  | nil =>
-    obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj h)
-    exact .nil _ _
-  | cons op ops ih =>
-    cases v : perform k s op with
-    | none => simp [execute,v] at h
-    | some q =>
-      obtain ⟨a,m⟩ := q
-      cases w : execute k m ops with
-      | none => simp [execute,v,w] at h
-      | some result =>
-        obtain ⟨b,z⟩ := result
-        simp [execute,v,w] at h
-        obtain ⟨rfl,rfl⟩ := h
-        exact (perform_ok v).join (ih w)
-
-private theorem certify (r : Row) (ops : List Op)
-    (check : execute r.k r.first ops=some (r.moves,r.last)) : r.valid := execute_ok check
-
-
-
-private def pad : ℕ → ℕ → List ℕ
-  | 0, _ => []
-  | k+1,x => x/10^k :: pad k (x%10^k)
-
-private def value (l : List ℕ) := Nat.ofDigits 10 l.reverse
-
-private theorem pad_length (k x : ℕ) : (pad k x).length=k := by
-  induction k generalizing x with
+@[simp] lemma low_len (j n : ℕ) : (low j n).length = j := by
+  induction j generalizing n with
   | zero => rfl
-  | succ k ih => simp [pad,ih]
+  | succ j ih => simp [low, ih]
 
-private theorem value_cons (a : ℕ) (xs : List ℕ) :
-    value (a::xs)=a*10^xs.length+value xs := by
-  simp [value,Nat.ofDigits_append,mul_comm,add_comm]
+lemma word_pos {n : ℕ} (h : n ≠ 0) : word n = Nat.digits 10 n := by
+  simp [word, decimalDigits, h]
 
-private theorem value_pad {k x : ℕ} (h : x<10^k) : value (pad k x)=x := by
-  induction k generalizing x with
+lemma word_value (n : ℕ) : Nat.ofDigits 10 (word n) = n := by
+  by_cases h : n = 0
+  · subst n
+    rfl
+  · rw [word_pos h, Nat.ofDigits_digits]
+
+lemma word_inj {x y : ℕ} (h : word x = word y) : x = y := by
+  calc
+    x = Nat.ofDigits 10 (word x) := (word_value x).symm
+    _ = Nat.ofDigits 10 (word y) := congrArg (Nat.ofDigits 10) h
+    _ = y := word_value y
+
+lemma digits_pad (j : ℕ) {r q : ℕ} (hr : r < p j) (hq : 0 < q) :
+    Nat.digits 10 (r + p j * q) = low j r ++ Nat.digits 10 q := by
+  induction j generalizing r with
   | zero =>
-    have eq : x=0 := by simpa using h
-    simp [pad,value,eq]
-  | succ k ih =>
-    rw [pad,value_cons,pad_length,ih (Nat.mod_lt _ (by positivity))]
-    simpa only [Nat.mul_comm] using Nat.div_add_mod x (10^k)
+    change r < 1 at hr
+    have h : r = 0 := by omega
+    subst r
+    simp [p, low]
+  | succ j ih =>
+    have hr' : r / 10 < p j := by
+      rw [p_succ] at hr
+      omega
+    have hq' : 0 < r / 10 + p j * q := by
+      have := Nat.mul_pos (p_pos j) hq
+      omega
+    have h : r + p (j + 1) * q = r % 10 + 10 * (r / 10 + p j * q) := by
+      rw [p_succ, Nat.mul_add, ← Nat.add_assoc, Nat.mod_add_div, Nat.mul_assoc]
+    rw [h, Nat.digits_add 10 (by decide) _ _ (Nat.mod_lt _ (by decide))
+      (Or.inr (Nat.ne_of_gt hq')), ih hr'] <;> rfl
 
-private theorem pad_value (l : List ℕ) (digits : ∀ d∈l, d<10) : pad l.length (value l)=l := by
+lemma word_pad (j : ℕ) {r q : ℕ} (hr : r < p j) (hq : 0 < q) :
+    word (r + p j * q) = low j r ++ Nat.digits 10 q := by
+  have hn : r + p j * q ≠ 0 := by
+    have := Nat.mul_pos (p_pos j) hq
+    omega
+  rw [word_pos hn, digits_pad j hr hq]
+
+lemma low_inj {j r t : ℕ} (hr : r < p j) (ht : t < p j)
+    (h : low j r = low j t) : r = t := by
+  have h' : word (r + p j * 1) = word (t + p j * 1) := by
+    rw [word_pad j hr (by decide), word_pad j ht (by decide), h]
+  have := word_inj h'
+  omega
+
+lemma word_units (t d : ℕ) (hd : d < 10) :
+    word (d + 10 * t) = d :: Nat.digits 10 t := by
+  by_cases h : d = 0 ∧ t = 0
+  · obtain ⟨rfl, rfl⟩ := h
+    rfl
+  · rw [word_pos (by omega), Nat.digits_add 10 (by decide) d t hd (by omega)]
+
+lemma replace_edit {x y d e : ℕ} {l w : List ℕ}
+    (hx : word x = l ++ (d :: w)) (hy : word y = l ++ (e :: w)) (hde : d ≠ e) :
+    OneEdit (decimalDigits x) (decimalDigits y) := by
+  refine ⟨w.reverse, l.reverse, d, Or.inr (Or.inr ⟨e, hde, ?_, ?_⟩)⟩
+  · simpa [word, List.reverse_append, List.reverse_cons, List.append_assoc] using
+      congrArg List.reverse hx
+  · simpa [word, List.reverse_append, List.reverse_cons, List.append_assoc] using
+      congrArg List.reverse hy
+
+lemma block_edit {t d e : ℕ} (hd : d < 10) (he : e < 10) (hne : d ≠ e) :
+    OneEdit (decimalDigits (10 * t + d)) (decimalDigits (10 * t + e)) := by
+  apply replace_edit (l := []) (w := Nat.digits 10 t) (d := d) (e := e)
+  · simpa [Nat.add_comm] using word_units t d hd
+  · simpa [Nat.add_comm] using word_units t e he
+  · exact hne
+
+def substWord : List ℕ → List ℕ → Prop
+  | a :: l, b :: r => (a ≠ b ∧ l = r) ∨ (a = b ∧ substWord l r)
+  | _, _ => False
+
+lemma subst_here (l w : List ℕ) {d e : ℕ} (h : d ≠ e) :
+    substWord (l ++ (d :: w)) (l ++ (e :: w)) := by
   induction l with
-  | nil => rfl
-  | cons a t ih =>
-    have dt : ∀ d∈t, d<10 := fun d h => digits d (by simp [h])
-    have bound : value t < 10^t.length := by
-      simpa [value] using Nat.ofDigits_lt_base_pow_length (l:=t.reverse) (b:=10) (by decide)
-        (by simpa using dt)
-    have cut := split_digits bound a
-    simp only [List.length_cons,pad,value_cons,cut.1,cut.2,ih dt]
+  | nil => exact Or.inl ⟨h, rfl⟩
+  | cons a l ih => exact Or.inr ⟨rfl, ih⟩
 
-private theorem digit_value (n : ℕ) : value (decimalDigits n)=n := by
-  by_cases h : n=0 <;> simp [decimalDigits,h,value,Nat.ofDigits_digits]
+lemma subst_of_edit {x y : ℕ} (hlen : (word x).length = (word y).length)
+    (h : OneEdit (decimalDigits x) (decimalDigits y)) : substWord (word x) (word y) := by
+  have hlen' : (decimalDigits x).length = (decimalDigits y).length := by
+    simpa [word] using hlen
+  obtain ⟨stem, tail, d, h⟩ := h
+  rcases h with h | h | ⟨e, hne, hx, hy⟩
+  · simp [h.1, h.2] at hlen'
+  · simp [h.1, h.2] at hlen'
+  · simpa [word, hx, hy, List.reverse_append, List.reverse_cons, List.append_assoc] using
+      subst_here tail.reverse stem.reverse hne
 
-private theorem digit_bound (n : ℕ) : ∀ d∈decimalDigits n, d<10 := by
-  by_cases h : n=0
-  · simp [h,decimalDigits]
-  · simpa [decimalDigits,h] using
-      (fun d (hd : d∈Nat.digits 10 n) => Nat.digits_lt_base (by decide : 1<10) hd)
+lemma append_parts {l r u v : List ℕ} (h : l.length = r.length)
+    (he : l ++ u = r ++ v) : l = r ∧ u = v := by
+  induction l generalizing r with
+  | nil => cases r <;> simp_all
+  | cons a l ih =>
+    cases r with
+    | nil => simp at h
+    | cons b r =>
+      simp only [List.length_cons, Nat.succ.injEq] at h
+      simp only [List.cons_append, List.cons.injEq] at he
+      obtain ⟨rfl, he⟩ := he
+      obtain ⟨rfl, rfl⟩ := ih h he
+      exact ⟨rfl, rfl⟩
 
-private def bottom (k : ℕ) := if k=1 then 0 else 10^(k-1)
+lemma subst_split {l r u v : List ℕ} (h : l.length = r.length)
+    (he : substWord (l ++ u) (r ++ v)) : l = r ∨ u = v := by
+  induction l generalizing r with
+  | nil =>
+    cases r with
+    | nil => exact Or.inl rfl
+    | cons b r => simp at h
+  | cons a l ih =>
+    cases r with
+    | nil => simp at h
+    | cons b r =>
+      simp only [List.length_cons, Nat.succ.injEq] at h
+      change (a ≠ b ∧ l ++ u = r ++ v) ∨
+        (a = b ∧ substWord (l ++ u) (r ++ v)) at he
+      rcases he with ⟨_, he⟩ | ⟨rfl, he⟩
+      · exact Or.inr (append_parts h he).2
+      · rcases ih h he with h' | h'
+        · exact Or.inl (congrArg (List.cons a) h')
+        · exact Or.inr h'
 
-private theorem layer_length {k n : ℕ} (kp : 0<k) (low : bottom k≤n) (high : n<10^k) :
-    (decimalDigits n).length=k := by
-  by_cases zero : n=0
-  · have one : k=1 := by
-      by_contra ne
-      have p : 0<10^(k-1) := by positivity
-      simp [bottom,ne,zero] at low
-    simp [zero,one,decimalDigits]
-  · have upper := (Nat.digits_length_le_iff (by decide : 1<10) n).mpr high
-    have bot : 10^(k-1)≤n := by
-      by_cases one : k=1
-      · simp [one]; omega
-      · simpa [bottom,one] using low
-    have lower := (Nat.lt_digits_length_iff (by decide : 1<10) n).mpr bot
-    simp [decimalDigits,zero]
+def Best (x m y : ℕ) : Prop :=
+  OneEdit (decimalDigits x) (decimalDigits y) ∧
+    ∀ z, m ≤ z → z < y → ¬ OneEdit (decimalDigits x) (decimalDigits z)
+
+lemma best_replace {j r a d e : ℕ} (hr : r < p j) (hd : d < 10) (he : e < 10)
+    (hne : d ≠ e) (hxd : 0 < d + 10 * a) (hye : 0 < e + 10 * a) :
+    Best (r + p j * (d + 10 * a)) (p j * (e + 10 * a))
+      (r + p j * (e + 10 * a)) := by
+  have hx : word (r + p j * (d + 10 * a)) = low j r ++ (d :: Nat.digits 10 a) := by
+    rw [word_pad j hr hxd, Nat.digits_add 10 (by decide) d a hd (by omega)]
+  have hy : word (r + p j * (e + 10 * a)) = low j r ++ (e :: Nat.digits 10 a) := by
+    rw [word_pad j hr hye, Nat.digits_add 10 (by decide) e a he (by omega)]
+  refine ⟨replace_edit hx hy hne, ?_⟩
+  intro z hz hzy hzedit
+  let t := z - p j * (e + 10 * a)
+  have ht : t < r := by dsimp [t]; omega
+  have htz : z = t + p j * (e + 10 * a) := by dsimp [t]; omega
+  have hzw : word z = low j t ++ (e :: Nat.digits 10 a) := by
+    rw [htz, word_pad j (ht.trans hr) hye,
+      Nat.digits_add 10 (by decide) e a he (by omega)]
+  have hlen : (word (r + p j * (d + 10 * a))).length = (word z).length := by
+    simp [hx, hzw]
+  have hsub := subst_of_edit hlen hzedit
+  rw [hx, hzw] at hsub
+  rcases subst_split (by simp) hsub with h | h
+  · have := low_inj hr (ht.trans hr) h
+    omega
+  · exact hne (List.cons.inj h).1
+
+lemma best_insert {j r : ℕ} (hr : r < p j) :
+    Best (r + p j * 9) (p (j + 1)) (p (j + 1) + (r + p j * 9)) := by
+  let x := r + p j * 9
+  change Best x (p (j + 1)) (p (j + 1) + x)
+  have hxpos : 0 < x := by
+    have := p_pos j
+    dsimp [x]
+    omega
+  have hxlt : x < p (j + 1) := by
+    dsimp [x]
+    rw [p_succ]
+    omega
+  have hpow := p_pos (j + 1)
+  have hd9 : Nat.digits 10 9 = [9] := Nat.digits_of_lt 10 9 (by decide) (by decide)
+  have hd1 : Nat.digits 10 1 = [1] := Nat.digits_of_lt 10 1 (by decide) (by decide)
+  have wx : word x = low j r ++ [9] := by
+    simpa only [hd9] using word_pad j hr (show 0 < (9 : ℕ) by decide)
+  have rx : decimalDigits x = 9 :: (low j r).reverse := by
+    simpa [word, List.reverse_append] using congrArg List.reverse wx
+  have hxlen : (Nat.digits 10 x).length = j + 1 := by
+    rw [← word_pos (Nat.ne_of_gt hxpos), wx]
+    simp
+  have wy : word (p (j + 1) + x) = word x ++ [1] := by
+    rw [word_pos (by omega), word_pos (Nat.ne_of_gt hxpos), Nat.add_comm (p (j + 1)) x]
+    have h := Nat.digits_append_digits (b := 10) (m := 1) (n := x) (by decide)
+    simpa only [hxlen, hd1, p, Nat.mul_one] using h.symm
+  have ry : decimalDigits (p (j + 1) + x) = 1 :: decimalDigits x := by
+    simpa [word, List.reverse_append] using congrArg List.reverse wy
+  refine ⟨⟨[], decimalDigits x, 1, Or.inl ⟨rfl, ry⟩⟩, ?_⟩
+  intro z hz hzy h
+  let t := z - p (j + 1)
+  have ht : t < p (j + 1) := by
+    have htx : t < x := by
+      dsimp [t]
+      omega
+    exact htx.trans hxlt
+  have hz' : z = t + p (j + 1) * 1 := by dsimp [t]; omega
+  have wz : word z = low (j + 1) t ++ [1] := by
+    rw [hz']
+    simpa only [hd1] using word_pad (j + 1) ht (show 0 < (1 : ℕ) by decide)
+  have rz : decimalDigits z = 1 :: (low (j + 1) t).reverse := by
+    simpa [word, List.reverse_append] using congrArg List.reverse wz
+  have lx : (decimalDigits x).length = j + 1 := by simp [rx]
+  have lz : (decimalDigits z).length = j + 2 := by simp [rz]
+  obtain ⟨stem, tail, d, h⟩ := h
+  rcases h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨e, _, h₁, h₂⟩
+  · cases stem with
+    | nil =>
+      simp only [List.nil_append] at h₁ h₂
+      have hd : 1 = d := (List.cons.inj (rz.symm.trans h₂)).1
+      have he : decimalDigits z = decimalDigits (p (j + 1) + x) := by
+        rw [h₂, ← h₁, ← hd, ry]
+      have he' : word z = word (p (j + 1) + x) := congrArg List.reverse he
+      have := word_inj he'
+      omega
+    | cons c stem =>
+      rw [rx, List.cons_append] at h₁
+      rw [rz, List.cons_append] at h₂
+      have h₁' := (List.cons.inj h₁).1
+      have h₂' := (List.cons.inj h₂).1
+      omega
+  · simp only [h₁, List.length_append, List.length_cons] at lx
+    simp only [h₂, List.length_append] at lz
+    omega
+  · simp only [h₁, List.length_append, List.length_cons] at lx
+    simp only [h₂, List.length_append, List.length_cons] at lz
     omega
 
-private theorem pad_decimal {k n : ℕ} (kp : 0<k) (lo : bottom k≤n) (hi : n<10^k) :
-    pad k n=decimalDigits n := by
-  have eq := pad_value (decimalDigits n) (digit_bound n)
-  rwa [digit_value,layer_length kp lo hi] at eq
+def ord (s : ℕ) : ℕ :=
+  if s % 10000000 = 0 then 7 else
+  if s % 1000000 = 0 then 6 else
+  if s % 100000 = 0 then 5 else
+  if s % 10000 = 0 then 4 else
+  if s % 1000 = 0 then 3 else
+  if s % 100 = 0 then 2 else
+  if s % 10 = 0 then 1 else 0
 
-private inductive Subst : List ℕ → List ℕ → Prop
-  | here {a b t} : a≠b → Subst (a::t) (b::t)
-  | later {s t} (d : ℕ) : Subst s t → Subst (d::s) (d::t)
+def lastDigit (s : ℕ) : ℕ :=
+  9 - ord s - (if (s / p (ord s)) % 2 = 0 then 1 else 0)
 
-private theorem Subst.prepend {s t} (p : List ℕ) (h : Subst s t) : Subst (p++s) (p++t) := by
-  induction p with
-  | nil => exact h
-  | cons d _ ih => exact .later d ih
+def landing (s j : ℕ) : ℕ :=
+  10 * (s + p j - 1) + lastDigit s
 
-private theorem subst_edit {s t : List ℕ} (h : Subst s t) : OneEdit s t := by
-  induction h with
-  | @here a b t ne => exact ⟨[],t,a,Or.inr (Or.inr ⟨b,ne,rfl,rfl⟩)⟩
-  | later d _ ih =>
-    obtain ⟨p,u,a,case⟩ := ih
-    refine ⟨d::p,u,a,?_⟩
-    rcases case with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨b,ne,rfl,rfl⟩
-    · exact Or.inl ⟨rfl,rfl⟩
-    · exact Or.inr (Or.inl ⟨rfl,rfl⟩)
-    · exact Or.inr (Or.inr ⟨b,ne,rfl,rfl⟩)
+lemma ord_le (s : ℕ) : ord s ≤ 7 := by
+  unfold ord
+  split_ifs <;> decide
 
-private theorem equal_edit {s t : List ℕ} (same : s.length=t.length) :
-    OneEdit s t ↔ Subst s t := by
-  refine ⟨?_,subst_edit⟩
-  rintro ⟨p,u,a,⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨b,ne,rfl,rfl⟩⟩
-  · simp at same
-  · simp at same
-  · exact Subst.prepend p (.here ne)
+lemma digit_lt (s : ℕ) : lastDigit s < 10 := by
+  unfold lastDigit
+  omega
 
-private theorem subst_cons {a b : ℕ} {u v : List ℕ} :
-    Subst (a::u) (b::v) ↔ (a=b ∧ Subst u v) ∨ (a≠b ∧ u=v) := by
+set_option maxHeartbeats 2000000 in
+lemma ord_info {s : ℕ} (hs : 0 < s) (hb : s < 100000000) :
+    p (ord s) ∣ s ∧ ¬ p (ord s + 1) ∣ s := by
+  unfold ord
+  split_ifs <;> simp only [Nat.dvd_iff_mod_eq_zero] <;> norm_num [p] <;> omega
+
+lemma ord_dvd {s j : ℕ} (hs : 0 < s) (hb : s < 100000000) :
+    p j ∣ s ↔ j ≤ ord s := by
+  have h := ord_info hs hb
   constructor
-  · intro h
-    cases h with
-    | here ne => exact Or.inr ⟨ne,rfl⟩
-    | later d e => exact Or.inl ⟨rfl,e⟩
-  · rintro (⟨rfl,e⟩|⟨ne,rfl⟩)
-    · exact .later _ e
-    · exact .here ne
+  · intro hd
+    by_contra! hlt
+    exact h.2 ((p_dvd (show ord s + 1 ≤ j by omega)).trans hd)
+  · intro hj
+    exact (p_dvd hj).trans h.1
 
-private theorem H_parts {k x y : ℕ} (hy : y<10^(k+1)) :
-    H (k+1) x y ↔
-      (x/10^k=y/10^k ∧ H k (x%10^k) (y%10^k)) ∨
-      (x/10^k≠y/10^k ∧ x%10^k=y%10^k) := by
-  let B := 10^k
-  have bp : 0<B := by dsimp [B]; positivity
-  have ux := Nat.mod_lt x bp
-  have top : y/B<10 := (Nat.div_lt_iff_lt_mul bp).mpr (by simpa [B,pow_succ,mul_comm] using hy)
-  have restore : y/B*B+y%B=y := by rw [Nat.mul_comm (y/B),Nat.div_add_mod]
-  change y∈(neighbors k (x%B)).map (fun w => x/B*B+w) ++
-    (((List.range 10).filter (fun a => a≠x/B)).map (fun a => a*B+x%B)) ↔
-    (x/B=y/B ∧ H k (x%B) (y%B)) ∨ (x/B≠y/B ∧ x%B=y%B)
-  simp only [List.mem_append,List.mem_map,List.mem_filter,List.mem_range,decide_eq_true_eq]
+lemma ord_repr {s : ℕ} (hs : 0 < s) (hb : s < 100000000) :
+    s = p (ord s) * (s / p (ord s)) :=
+  (Nat.mul_div_cancel' (ord_info hs hb).1).symm
+
+lemma ord_quot {s : ℕ} (hs : 0 < s) (hb : s < 100000000) :
+    (s / p (ord s)) % 10 ≠ 0 := by
+  let k := ord s
+  let q := s / p k
+  change q % 10 ≠ 0
+  intro he
+  have hr : s = p k * q := ord_repr hs hb
+  have hd : p (k + 1) ∣ s := by
+    rw [hr, p_succ, Nat.mul_comm 10 (p k)]
+    exact Nat.mul_dvd_mul_left _ (Nat.dvd_of_mod_eq_zero he)
+  exact (ord_info hs hb).2 hd
+
+lemma pos_of_mod_ne_zero {q : ℕ} (h : q % 10 ≠ 0) : 0 < q :=
+  Nat.pos_of_ne_zero (fun e => h (congrArg (fun n : ℕ => n % 10) e))
+
+lemma ord_of_repr {s j q : ℕ} (hs : 0 < s) (hb : s < 100000000)
+    (hr : s = p j * q) (hq : q % 10 ≠ 0) : ord s = j := by
+  have hj : j ≤ ord s := (ord_dvd hs hb).1 ⟨q, hr⟩
+  apply Nat.le_antisymm ?_ hj
+  by_contra! hlt
+  have hd := (ord_dvd hs hb).2 (show j + 1 ≤ ord s by omega)
+  rw [hr, p_succ, Nat.mul_comm 10 (p j)] at hd
+  exact hq (Nat.mod_eq_zero_of_dvd ((Nat.mul_dvd_mul_iff_left (p_pos j)).1 hd))
+
+lemma digit_of_repr {s j q : ℕ} (hs : 0 < s) (hb : s < 100000000)
+    (hr : s = p j * q) (hq : q % 10 ≠ 0) :
+    lastDigit s = 9 - j - (if q % 2 = 0 then 1 else 0) := by
+  have hdiv : s / p j = q :=
+    ((Nat.div_mod_unique (a := s) (d := q) (c := 0) (p_pos j)).2
+      ⟨by simpa only [Nat.zero_add] using hr.symm, p_pos j⟩).1
+  unfold lastDigit
+  rw [ord_of_repr hs hb hr hq, hdiv]
+
+lemma previous_repr {s j q : ℕ} (hr : s = p j * q) (hq : 0 < q) :
+    s - p j = p j * (q - 1) := by
+  have h : p j * (q - 1) + p j = s := by
+    calc
+      p j * (q - 1) + p j = p j * (q - 1 + 1) := by rw [Nat.mul_add, Nat.mul_one]
+      _ = s := by rw [show q - 1 + 1 = q by omega, ← hr]
+  omega
+
+lemma digit_lower {s j : ℕ} (hs : 0 < s) (hb : s < 100000000) (hj : j < ord s) :
+    p j < s ∧ lastDigit (s - p j) = 9 - j := by
+  have hd := (ord_dvd hs hb).2 (show j + 1 ≤ ord s by omega)
+  have hle := Nat.le_of_dvd hs hd
+  rw [p_succ] at hle
+  have hp := p_pos j
+  have hlt : p j < s := by omega
+  obtain ⟨u, hu⟩ := hd
+  have hu' : 0 < u := by
+    by_contra! h
+    have he : u = 0 := by omega
+    simp [he] at hu
+    omega
+  have hr : s = p j * (10 * u) := by rw [hu, p_succ]; ring
+  have h := digit_of_repr (show 0 < s - p j by omega) (show s - p j < 100000000 by omega)
+    (previous_repr hr (by omega)) (show (10 * u - 1) % 10 ≠ 0 by omega)
+  have hodd : (10 * u - 1) % 2 ≠ 0 := by omega
+  exact ⟨hlt, by simpa [hodd] using h⟩
+
+lemma digit_top {s : ℕ} (hs : 0 < s) (hb : s < 100000000) (hp : p (ord s) < s) :
+    lastDigit (s - p (ord s)) ≤ 9 - ord s ∧
+    (lastDigit (s - p (ord s)) = 9 - ord s ↔ (s / p (ord s)) % 2 = 0) := by
+  let k := ord s
+  let q := s / p k
+  change lastDigit (s - p k) ≤ 9 - k ∧
+    (lastDigit (s - p k) = 9 - k ↔ q % 2 = 0)
+  have hk : k ≤ 7 := ord_le s
+  have hr : s = p k * q := ord_repr hs hb
+  have hqmod : q % 10 ≠ 0 := ord_quot hs hb
+  have hq : 0 < q := pos_of_mod_ne_zero hqmod
+  have he := previous_repr hr hq
+  have hs' : 0 < s - p k := Nat.sub_pos_of_lt hp
+  have hb' : s - p k < 100000000 := (Nat.sub_le s (p k)).trans_lt hb
+  by_cases h : (q - 1) % 10 = 0
+  · have hd : p (k + 1) ∣ s - p k := by
+      rw [he, p_succ, Nat.mul_comm 10 (p k)]
+      exact Nat.mul_dvd_mul_left _ (Nat.dvd_of_mod_eq_zero h)
+    have hle := (ord_dvd hs' hb').1 hd
+    have hodd : q % 2 ≠ 0 := by omega
+    unfold lastDigit
+    split_ifs <;> omega
+  · rw [digit_of_repr hs' hb' he h]
+    split_ifs <;> omega
+
+lemma prior_lt {s i j : ℕ} (hs : 0 < s) (hb : s < 100000000)
+    (hij : i < j) (hj : j ≤ ord s) (hp : p j < s) :
+    lastDigit (s - p j) < lastDigit (s - p i) := by
+  rw [(digit_lower hs hb (show i < ord s by omega)).2]
+  by_cases h : j < ord s
+  · rw [(digit_lower hs hb h).2]
+    have := ord_le s
+    omega
+  · have he : j = ord s := by omega
+    subst j
+    have := (digit_top hs hb hp).1
+    have := ord_le s
+    omega
+
+lemma not_last_prior {s j : ℕ} (hs : 0 < s) (hb : s < 100000000)
+    (hj : j ≤ ord s) (hp : p j < s) :
+    lastDigit (s - p j) ≠ lastDigit s := by
+  have hk := ord_le s
+  by_cases hlt : j < ord s
+  · rw [(digit_lower hs hb hlt).2]
+    unfold lastDigit
+    split_ifs <;> omega
+  · have he : j = ord s := by omega
+    subst j
+    have ht := digit_top hs hb hp
+    intro he
+    have hf : lastDigit s =
+        9 - ord s - (if (s / p (ord s)) % 2 = 0 then 1 else 0) := rfl
+    by_cases h : (s / p (ord s)) % 2 = 0
+    · have h' := ht.2.mpr h
+      simp [h] at hf
+      omega
+    · have h' : lastDigit (s - p (ord s)) ≠ 9 - ord s := fun hh => h (ht.2.mp hh)
+      simp [h] at hf
+      omega
+
+lemma greater_prior {s d : ℕ} (hs : 0 < s) (hb : s < 100000000)
+    (hd : d < 10) (hgt : lastDigit s < d) :
+    ∃ j, j ≤ ord s ∧ p j < s ∧ lastDigit (s - p j) = d := by
+  let j := 9 - d
+  have hk := ord_le s
+  have hf : lastDigit s =
+      9 - ord s - (if (s / p (ord s)) % 2 = 0 then 1 else 0) := rfl
+  by_cases h : j < ord s
+  · obtain ⟨hp, he⟩ := digit_lower hs hb h
+    refine ⟨j, Nat.le_of_lt h, hp, he.trans ?_⟩
+    change 9 - (9 - d) = d
+    omega
+  · have hq : (s / p (ord s)) % 2 = 0 := by
+      by_contra hn
+      simp [hn] at hf
+      dsimp [j] at h
+      omega
+    simp [hq] at hf
+    have hd' : d = 9 - ord s := by dsimp [j] at h; omega
+    have hqpos : 0 < s / p (ord s) := pos_of_mod_ne_zero (ord_quot hs hb)
+    have hq' : 1 < s / p (ord s) := by omega
+    have hp : p (ord s) < s := by
+      calc
+        p (ord s) = p (ord s) * 1 := (Nat.mul_one _).symm
+        _ < p (ord s) * (s / p (ord s)) := Nat.mul_lt_mul_of_pos_left hq' (p_pos _)
+        _ = s := (ord_repr hs hb).symm
+    exact ⟨ord s, le_rfl, hp, ((digit_top hs hb hp).2.mpr hq).trans hd'.symm⟩
+
+lemma landing_eq {s j t d : ℕ} (hd : d < 10) (h : 10 * t + d = landing s j) :
+    s + p j = t + 1 ∧ lastDigit s = d := by
+  have := digit_lt s
+  have := p_pos j
+  unfold landing at h
+  omega
+
+set_option maxHeartbeats 2000000 in
+lemma landing_inj {s r i j : ℕ} (hs : 0 < s) (hr : 0 < r)
+    (hsb : s ≤ 10000020) (hrb : r ≤ 10000020) (hi : i ≤ ord s) (hj : j ≤ ord r)
+    (h : landing s i = landing r j) : s = r ∧ i = j := by
+  have hpi := p_pos i
+  have hpj := p_pos j
+  have hsi := digit_lt s
+  have hrj := digit_lt r
+  have he : s + p i = r + p j ∧ lastDigit s = lastDigit r := by
+    unfold landing at h
+    omega
+  let u := s + p i
+  have hup : p i ≤ 10000000 := by
+    have hh := Nat.le_of_dvd (p_pos 7) (p_dvd (hi.trans (ord_le s)))
+    exact hh
+  have hu : 0 < u := by dsimp [u]; omega
+  have hub : u < 100000000 := by dsimp [u]; omega
+  have hui : p i ∣ u :=
+    Nat.dvd_add ((ord_dvd hs (by omega)).2 hi) (dvd_refl _)
+  have huj : p j ∣ u := by
+    change p j ∣ s + p i
+    rw [he.1]
+    exact Nat.dvd_add ((ord_dvd hr (by omega)).2 hj) (dvd_refl _)
+  have hi' := (ord_dvd hu hub).1 hui
+  have hj' := (ord_dvd hu hub).1 huj
+  have esi : u - p i = s := by dsimp [u]; omega
+  have erj : u - p j = r := by dsimp [u]; omega
+  have hij : i = j := by
+    rcases lt_trichotomy i j with hh | hh | hh
+    · have hh' := prior_lt hu hub hh hj' (show p j < u by dsimp [u]; omega)
+      rw [esi, erj] at hh'
+      omega
+    · exact hh
+    · have hh' := prior_lt hu hub hh hi' (show p i < u by dsimp [u]; omega)
+      rw [esi, erj] at hh'
+      omega
+  refine ⟨?_, hij⟩
+  rw [hij] at he
+  omega
+
+set_option maxHeartbeats 2000000 in
+lemma best_first {s : ℕ} (hs : 0 < s) (hb : s < 100000000) :
+    Best (10 * (s - 1) + lastDigit s) (10 * s) (landing s (ord s)) := by
+  let j := ord s
+  let q := s / p j
+  let r := 10 * (p j - 1) + lastDigit s
+  have hp := p_pos j
+  have hd := digit_lt s
+  have hqmod : q % 10 ≠ 0 := ord_quot hs hb
+  have hq : 0 < q := pos_of_mod_ne_zero hqmod
+  have hrep : s = p j * q := ord_repr hs hb
+  have hps : p j ≤ s := Nat.le_of_dvd hs ⟨q, hrep⟩
+  have hr : r < p (j + 1) := by
+    dsimp [r]
+    rw [p_succ]
+    omega
+  have hm : 10 * s = p (j + 1) * q := by rw [hrep, p_succ]; ring
+  have hx : 10 * (s - 1) + lastDigit s = r + p (j + 1) * (q - 1) := by
+    have hh := previous_repr hrep hq
+    have hsplit : p j - 1 + (s - p j) = s - 1 := by omega
+    rw [p_succ, Nat.mul_assoc, ← hh]
+    change 10 * (s - 1) + lastDigit s =
+      (10 * (p j - 1) + lastDigit s) + 10 * (s - p j)
+    rw [← hsplit, Nat.mul_add]
+    ac_rfl
+  have hy : landing s j = r + p (j + 1) * q := by
+    unfold landing
+    rw [← hm]
+    dsimp [r]
+    omega
+  change Best (10 * (s - 1) + lastDigit s) (10 * s) (landing s j)
+  by_cases hq1 : q = 1
+  · have hlead : ∃ t, t < p j ∧ r = t + p j * 9 := by
+      by_cases hj : j = 0
+      · have hs1 : s = 1 := by simpa [hj, hq1, p] using hrep
+        have h9 : lastDigit s = 9 := by rw [hs1] <;> decide
+        exact ⟨0, by simp [hj, p], by simp [r, hj, p, h9]⟩
+      · have hp' : 10 ≤ p j := by
+          exact Nat.le_of_dvd hp (p_dvd (show 1 ≤ j by omega))
+        refine ⟨p j - 10 + lastDigit s, by omega, ?_⟩
+        dsimp [r]
+        omega
+    obtain ⟨t, ht, he⟩ := hlead
+    have h := best_insert ht
+    rw [← he] at h
+    rw [hx, hm, hy, hq1]
+    simpa [Nat.add_comm] using h
+  · have he : q % 10 + 10 * (q / 10) = q := Nat.mod_add_div q 10
+    have he' : q % 10 - 1 + 10 * (q / 10) = q - 1 := by omega
+    have h := best_replace (a := q / 10) (d := q % 10 - 1) (e := q % 10) hr
+      (by omega) (Nat.mod_lt _ (by decide)) (by omega) (by omega) (by omega)
+    rw [he, he'] at h
+    rw [hx, hm, hy]
+    exact h
+
+lemma best_down {s j : ℕ} (hs : 0 < s) (hb : s < 100000000) (hj : j < ord s) :
+    Best (landing s (j + 1)) (10 * s) (landing s j) := by
+  obtain ⟨a, ha⟩ := (ord_dvd hs hb).2 (show j + 1 ≤ ord s by omega)
+  have ha' : 0 < a := by
+    by_contra! h
+    have h0 : a = 0 := by omega
+    simp [h0] at ha
+    omega
+  let r := 10 * (p j - 1) + lastDigit s
+  have hp := p_pos j
+  have hd := digit_lt s
+  have hr : r < p (j + 1) := by
+    dsimp [r]
+    rw [p_succ]
+    omega
+  have hm : 10 * s = p (j + 1) * (0 + 10 * a) := by rw [ha]; ring
+  have hy : landing s j = r + p (j + 1) * (0 + 10 * a) := by
+    rw [← hm]
+    unfold landing
+    dsimp [r]
+    omega
+  have hx : landing s (j + 1) = r + p (j + 1) * (9 + 10 * a) := by
+    have hh : p (j + 1) * (9 + 10 * a) = 10 * s + 9 * p (j + 1) := by
+      rw [ha]
+      ring
+    rw [hh]
+    unfold landing
+    rw [p_succ]
+    dsimp [r]
+    omega
+  rw [hx, hm, hy]
+  exact best_replace hr (by decide) (by decide) (by decide) (by omega) (by omega)
+
+def Seen (a : ℕ → ℕ) (n x : ℕ) : Prop :=
+  ∃ i ≤ n, a i = x
+
+def Run (y : ℕ) (V : ℕ → Prop) : Prop :=
+  ∃ n a, GreedyPrefix a n ∧ a n = y ∧ ∀ x, Seen a n x ↔ V x
+
+lemma append_step {n y : ℕ} {a : ℕ → ℕ} (h : GreedyPrefix a n)
+    (hnew : ¬ Seen a n y) (hedit : OneEdit (decimalDigits (a n)) (decimalDigits y))
+    (hmin : ∀ z < y, OneEdit (decimalDigits (a n)) (decimalDigits z) → Seen a n z) :
+    ∃ b, GreedyPrefix b (n + 1) ∧ b (n + 1) = y ∧
+      ∀ z, Seen b (n + 1) z ↔ Seen a n z ∨ z = y := by
+  let b : ℕ → ℕ := fun i => if i = n + 1 then y else a i
+  have same (i : ℕ) (hi : i ≤ n) : b i = a i := if_neg (by omega)
+  have hb : b (n + 1) = y := if_pos rfl
+  refine ⟨b, ⟨?_, ?_⟩, hb, ?_⟩
+  · rw [same 0 (Nat.zero_le n)]
+    exact h.1
+  · intro j hj
+    by_cases hjn : j < n
+    · have old := h.2 j hjn
+      have ho : (∀ i ≤ j, a i ≠ a (j + 1)) ∧
+          OneEdit (decimalDigits (a j)) (decimalDigits (a (j + 1))) := old.1
+      refine ⟨⟨?_, ?_⟩, ?_⟩
+      · intro i hi
+        rw [same i (by omega), same (j + 1) (by omega)]
+        exact ho.1 i hi
+      · rw [same j (by omega), same (j + 1) (by omega)]
+        exact ho.2
+      · intro z hz
+        have hz' : (∀ i ≤ j, b i ≠ z) ∧
+            OneEdit (decimalDigits (b j)) (decimalDigits z) := hz
+        change b (j + 1) ≤ z
+        rw [same (j + 1) (by omega)]
+        apply old.2
+        refine ⟨?_, ?_⟩
+        · intro i hi
+          rw [← same i (by omega)]
+          exact hz'.1 i hi
+        · simpa only [same j (by omega)] using hz'.2
+    · have he : j = n := by omega
+      subst j
+      rw [hb]
+      refine ⟨⟨?_, ?_⟩, ?_⟩
+      · intro i hi he
+        exact hnew ⟨i, hi, (same i hi).symm.trans he⟩
+      · simpa only [same n le_rfl] using hedit
+      · intro z hz
+        have hz' : (∀ i ≤ n, b i ≠ z) ∧
+            OneEdit (decimalDigits (b n)) (decimalDigits z) := hz
+        change y ≤ z
+        by_contra! hlt
+        have hE : OneEdit (decimalDigits (a n)) (decimalDigits z) := by
+          simpa only [same n le_rfl] using hz'.2
+        obtain ⟨i, hi, he⟩ := hmin z hlt hE
+        exact hz'.1 i hi ((same i hi).trans he)
+  · intro z
+    constructor
+    · rintro ⟨i, hi, he⟩
+      by_cases hi' : i ≤ n
+      · exact Or.inl ⟨i, hi', (same i hi').symm.trans he⟩
+      · have he' : i = n + 1 := by omega
+        subst i
+        exact Or.inr (he.symm.trans hb)
+    · rintro (⟨i, hi, he⟩ | he)
+      · exact ⟨i, by omega, (same i hi).trans he⟩
+      · exact ⟨n + 1, le_rfl, hb.trans he.symm⟩
+
+lemma run_congr {x : ℕ} {V W : ℕ → Prop} (h : Run x V) (he : ∀ z, W z ↔ V z) :
+    Run x W := by
+  obtain ⟨n, a, hn, hx, hv⟩ := h
+  exact ⟨n, a, hn, hx, fun z => (hv z).trans (he z).symm⟩
+
+lemma grow {x y : ℕ} {V W : ℕ → Prop} (h : Run x V) (hnew : ¬ V y)
+    (hedit : OneEdit (decimalDigits x) (decimalDigits y))
+    (hmin : ∀ z < y, OneEdit (decimalDigits x) (decimalDigits z) → V z)
+    (hw : ∀ z, W z ↔ V z ∨ z = y) : Run y W := by
+  obtain ⟨n, a, hn, hx, hv⟩ := h
+  obtain ⟨b, hb, hy, hvb⟩ := append_step hn
+    (fun h => hnew ((hv y).mp h)) (by simpa only [hx] using hedit)
+    (fun z hz he => (hv z).mpr (hmin z hz (by simpa only [hx] using he)))
+  exact ⟨n + 1, b, hb, hy, fun z => (hvb z).trans
+    ((or_congr (hv z) Iff.rfl).trans (hw z).symm)⟩
+
+lemma grow_best {x m y : ℕ} {V W : ℕ → Prop} (h : Run x V) (hnew : ¬ V y)
+    (hbest : Best x m y) (hsmall : ∀ z < m, V z) (hw : ∀ z, W z ↔ V z ∨ z = y) :
+    Run y W := by
+  apply grow h hnew hbest.1 ?_ hw
+  intro z hz he
+  by_cases hlt : z < m
+  · exact hsmall z hlt
+  · exact False.elim (hbest.2 z (by omega) hz he)
+
+def Covered (s x : ℕ) : Prop :=
+  x < 10 * s ∨ ∃ r j, 0 < r ∧ r < s ∧ j ≤ ord r ∧ x = landing r j
+
+def Reached (s j x : ℕ) : Prop :=
+  Covered s x ∨ ∃ i, j ≤ i ∧ i ≤ ord s ∧ x = landing s i
+
+def Filled (s d x : ℕ) : Prop :=
+  Reached s 0 x ∨ (10 * s ≤ x ∧ x < 10 * s + d)
+
+lemma landing_new {s j : ℕ} (hs : 0 < s) (hb : s ≤ 10000020) (hj : j ≤ ord s) :
+    ¬ Covered s (landing s j) := by
+  rintro (h | ⟨r, i, hr, hrs, hi, he⟩)
+  · have := p_pos j
+    unfold landing at h
+    omega
+  · have := (landing_inj hs hr hb (by omega) hj hi he).1
+    omega
+
+set_option maxHeartbeats 2000000 in
+lemma run_chain {s j : ℕ} (hs : 0 < s) (hb : s ≤ 10000020)
+    (h : Run (10 * (s - 1) + lastDigit s) (Covered s)) (hj : j ≤ ord s) :
+    Run (landing s j) (Reached s j) := by
+  refine Nat.decreasingInduction (motive := fun i _ => Run (landing s i) (Reached s i))
+    ?_ ?_ hj
+  · intro i hi hp
+    refine grow_best hp ?_ (best_down hs (by omega) hi)
+      (fun z hz => Or.inl (Or.inl hz)) ?_
+    · rintro (hc | ⟨k, hk, hk', he⟩)
+      · exact landing_new hs hb (by omega) hc
+      · have := (landing_inj hs hs hb hb (by omega) hk' he).2
+        omega
+    · intro z
+      constructor
+      · rintro (hc | ⟨k, hk, hk', he⟩)
+        · exact Or.inl (Or.inl hc)
+        · by_cases hki : k = i
+          · subst k
+            exact Or.inr he
+          · exact Or.inl (Or.inr ⟨k, by omega, hk', he⟩)
+      · rintro ((hc | ⟨k, hk, hk', he⟩) | he)
+        · exact Or.inl hc
+        · exact Or.inr ⟨k, by omega, hk', he⟩
+        · exact Or.inr ⟨i, le_rfl, by omega, he⟩
+  · refine grow_best h (landing_new hs hb le_rfl) (best_first hs (by omega))
+      (fun z hz => Or.inl hz) ?_
+    intro z
+    constructor
+    · rintro (hc | ⟨i, hi, hi', he⟩)
+      · exact Or.inl hc
+      · have hh : i = ord s := by omega
+        subst i
+        exact Or.inr he
+    · rintro (hc | he)
+      · exact Or.inl hc
+      · exact Or.inr ⟨ord s, le_rfl, le_rfl, he⟩
+
+lemma reached_digit {s d : ℕ} (hs : 0 < s) (hb : s ≤ 10000020) (hd : d < 10) :
+    Reached s 0 (10 * s + d) ↔
+      ∃ j, j ≤ ord (s + 1) ∧ p j < s + 1 ∧ lastDigit (s + 1 - p j) = d := by
   constructor
-  · rintro (⟨w,hw,rfl⟩|⟨d,⟨_,ne⟩,rfl⟩)
-    · have cut : (x/B*B+w)/B=x/B ∧ (x/B*B+w)%B=w := split_digits (bounded ux hw) (x/B)
-      exact Or.inl ⟨cut.1.symm,by simpa only [cut.2,H] using hw⟩
-    · have cut := split_digits ux d
-      exact Or.inr ⟨fun e => ne (e.trans cut.1).symm,cut.2.symm⟩
-  · rintro (⟨topEq,c⟩|⟨ne,modEq⟩)
-    · exact Or.inl ⟨y%B,c,by simpa only [←topEq] using restore⟩
-    · exact Or.inr ⟨y/B,⟨top,Ne.symm ne⟩,by simpa only [←modEq] using restore⟩
+  · have aux (r j : ℕ) (hr : 0 < r) (hrs : r ≤ s) (hj : j ≤ ord r)
+        (he : 10 * s + d = landing r j) :
+        ∃ i, i ≤ ord (s + 1) ∧ p i < s + 1 ∧ lastDigit (s + 1 - p i) = d := by
+      obtain ⟨he', hD⟩ := landing_eq hd he
+      have hdiv : p j ∣ s + 1 := by
+        rw [← he']
+        exact Nat.dvd_add ((ord_dvd hr (by omega)).2 hj) (dvd_refl _)
+      refine ⟨j, (ord_dvd (by omega) (by omega)).1 hdiv, by omega, ?_⟩
+      rw [show s + 1 - p j = r by omega, hD]
+    rintro ((h | ⟨r, j, hr, hrs, hj, he⟩) | ⟨j, _, hj, he⟩)
+    · omega
+    · exact aux r j hr (by omega) hj he
+    · exact aux s j hs le_rfl hj he
+  · rintro ⟨j, hj, hp, he⟩
+    let r := s + 1 - p j
+    have hpos := p_pos j
+    have hr : 0 < r := by dsimp [r]; omega
+    have hrs : r ≤ s := by dsimp [r]; omega
+    have hdvd : p j ∣ r :=
+      Nat.dvd_sub ((ord_dvd (by omega) (by omega)).2 hj) (dvd_refl _)
+    have hjr := (ord_dvd hr (by omega)).1 hdvd
+    have he' : 10 * s + d = landing r j := by
+      change lastDigit r = d at he
+      unfold landing
+      rw [he]
+      have hh : r + p j = s + 1 := by dsimp [r]; omega
+      omega
+    by_cases hlt : r < s
+    · exact Or.inl (Or.inr ⟨r, j, hr, hlt, hjr, he'⟩)
+    · have eq : r = s := by omega
+      rw [eq] at hjr he'
+      exact Or.inr ⟨j, Nat.zero_le _, hjr, he'⟩
 
-private theorem subst_pad {k x y : ℕ} (hx : x<10^k) (hy : y<10^k) :
-    Subst (pad k x) (pad k y) ↔ H k x y := by
-  induction k generalizing x y with
+lemma filled_succ (s d z : ℕ) :
+    Filled s (d + 1) z ↔ Filled s d z ∨ z = 10 * s + d := by
+  constructor
+  · rintro (h | ⟨h₁, h₂⟩)
+    · exact Or.inl (Or.inl h)
+    · by_cases h : z < 10 * s + d
+      · exact Or.inl (Or.inr ⟨h₁, h⟩)
+      · exact Or.inr (by omega)
+  · rintro ((h | ⟨h₁, h₂⟩) | rfl)
+    · exact Or.inl h
+    · exact Or.inr ⟨h₁, by omega⟩
+    · exact Or.inr ⟨by omega, by omega⟩
+
+lemma grow_block {s d x : ℕ} (hd : d < 10) (hx : 10 * s ≤ x) (hx' : x < 10 * s + 10)
+    (h : Run x (Filled s d)) (hnew : ¬ Filled s d (10 * s + d)) :
+    Run (10 * s + d) (Filled s (d + 1)) := by
+  have hne : x ≠ 10 * s + d := by
+    intro he
+    obtain ⟨n, a, _, ha, hv⟩ := h
+    exact hnew ((hv _).1 ⟨n, le_rfl, ha.trans he⟩)
+  have hedit : OneEdit (decimalDigits x) (decimalDigits (10 * s + d)) := by
+    have he : x = 10 * s + (x - 10 * s) := by omega
+    have hh := block_edit (t := s) (d := x - 10 * s) (e := d)
+      (by omega) hd (by omega)
+    rwa [← he] at hh
+  refine grow h hnew hedit ?_ (filled_succ s d)
+  intro z hz _
+  by_cases hlt : z < 10 * s
+  · exact Or.inl (Or.inl (Or.inl hlt))
+  · exact Or.inr ⟨by omega, hz⟩
+
+lemma run_fill {s : ℕ} (h : Run (landing s 0) (Reached s 0)) {d : ℕ} (hd : d ≤ 10) :
+    ∃ x, 10 * s ≤ x ∧ x < 10 * s + 10 ∧ Run x (Filled s d) := by
+  induction d with
   | zero =>
+    have he : landing s 0 = 10 * s + lastDigit s := by simp [landing, p]
+    have := digit_lt s
+    refine ⟨landing s 0, by omega, by omega, run_congr h ?_⟩
+    intro z
+    unfold Filled
     constructor
-    · intro e; cases e
-    · simp [H,neighbors]
-  | succ k ih =>
-    have bp : 0<10^k := by positivity
-    have ux := Nat.mod_lt x bp
-    have vy := Nat.mod_lt y bp
-    have inj : pad k (x%10^k)=pad k (y%10^k) ↔ x%10^k=y%10^k := by
-      refine ⟨fun e => ?_,fun e => congrArg (pad k) e⟩
-      simpa only [value_pad ux,value_pad vy] using congrArg value e
-    rw [pad,pad,subst_cons,H_parts hy,ih ux vy,inj]
+    · rintro (h' | ⟨h₁, h₂⟩)
+      · exact h'
+      · omega
+    · exact Or.inl
+  | succ d ih =>
+    obtain ⟨x, hx, hx', hp⟩ := ih (by omega)
+    by_cases hh : Filled s d (10 * s + d)
+    · refine ⟨x, hx, hx', run_congr hp ?_⟩
+      intro z
+      rw [filled_succ]
+      constructor
+      · rintro (h' | rfl)
+        · exact h'
+        · exact hh
+      · exact Or.inl
+    · exact ⟨10 * s + d, by omega, by omega, grow_block (by omega) hx hx' hp hh⟩
 
-private theorem layer_edit {k x y : ℕ} (kp : 0<k)
-    (xl : bottom k≤x) (xh : x<10^k) (yl : bottom k≤y) (yh : y<10^k) :
-    original x y ↔ H k x y := by
-  unfold original
-  rw [←pad_decimal kp xl xh,←pad_decimal kp yl yh,equal_edit (by simp [pad_length]),subst_pad xh yh]
+set_option maxHeartbeats 2000000 in
+lemma advance {s : ℕ} (hs : 0 < s) (hb : s < 10000020)
+    (h : Run (10 * (s - 1) + lastDigit s) (Covered s)) :
+    Run (10 * (s + 1 - 1) + lastDigit (s + 1)) (Covered (s + 1)) := by
+  let d := lastDigit (s + 1)
+  have hd : d < 10 := digit_lt _
+  have hc := run_chain hs (by omega) h (Nat.zero_le _)
+  obtain ⟨x, hx, hx', hp⟩ := run_fill hc (d := d) (by omega)
+  have hnew : ¬ Filled s d (10 * s + d) := by
+    rintro (h' | h')
+    · obtain ⟨j, hj, hj', he⟩ := (reached_digit hs (by omega) hd).1 h'
+      exact not_last_prior (by omega) (by omega) hj hj' he
+    · omega
+  have hrun := grow_block hd hx hx' hp hnew
+  have he : 10 * (s + 1 - 1) + lastDigit (s + 1) = 10 * s + d := by
+    simp [d]
+  rw [he]
+  refine run_congr hrun ?_
+  intro z
+  constructor
+  · rintro (hsmall | ⟨r, j, hr, hrs, hj, hz⟩)
+    · by_cases hh : z < 10 * s
+      · exact Or.inl (Or.inl (Or.inl hh))
+      · let e := z - 10 * s
+        have he' : z = 10 * s + e := by dsimp [e]; omega
+        have he10 : e < 10 := by omega
+        by_cases hle : e ≤ d
+        · exact Or.inr ⟨by omega, by omega⟩
+        · apply Or.inl
+          rw [he']
+          exact (reached_digit hs (by omega) he10).2
+            (greater_prior (by omega) (by omega) he10 (show d < e by omega))
+    · by_cases hlt : r < s
+      · exact Or.inl (Or.inl (Or.inr ⟨r, j, hr, hlt, hj, hz⟩))
+      · have hrs' : r = s := by omega
+        subst r
+        exact Or.inl (Or.inr ⟨j, Nat.zero_le _, hj, hz⟩)
+  · rintro (((hsmall | ⟨r, j, hr, hrs, hj, hz⟩) | ⟨i, _, hi, hz⟩) | ⟨hlo, hhi⟩)
+    · exact Or.inl (by omega)
+    · exact Or.inr ⟨r, j, hr, by omega, hj, hz⟩
+    · exact Or.inr ⟨s, i, hs, by omega, hi, hz⟩
+    · exact Or.inl (by omega)
 
-/-- With all shorter numbers visited, a least substitution of the same length
-is also the least available one-edit neighbor in the full decimal sequence. -/
-private theorem layer_run {k x A n y C} (r : Run (H k) x A n y C)
-    (kp : 0<k) (xl : bottom k≤x) (xh : x<10^k) (used : ∀ w<bottom k, w∈A) :
-    Run original x A n y C := by
-  have bounds {a S t b T} (q : Run (H k) a S t b T) (low : bottom k≤a)
-      (sup : ∀ w<bottom k, w∈S) : bottom k≤b := by
-    induction q with
-    | nil => exact low
-    | snoc pre _ fresh _ _ =>
-      by_contra! bad
-      exact fresh (pre.grows (sup _ bad))
-  induction r with
-  | nil => exact .nil _ _
-  | @snoc _ b T c pre e fresh least ih =>
-    have bl := bounds pre xl used
-    have bh := end_bounded pre xh
-    have cl : bottom k≤c := by
-      by_contra! bad
-      exact fresh (pre.grows (used _ bad))
-    have ch := bounded bh e
-    refine .snoc ih ((layer_edit kp bl bh cl ch).mpr e) fresh ?_
-    intro w lt adj
-    by_cases small : w<bottom k
-    · exact pre.grows (used _ small)
-    · exact least w lt ((layer_edit kp bl bh (by omega) (lt.trans ch)).mp adj)
-
-
-/-- Every decimal one-edit neighbor is represented here. Words whose leading
-digit is zero may also occur in this list. -/
-private def edits : List ℕ → List (List ℕ)
-  | [] => (List.range 10).map (fun d => [d])
-  | a::t => (List.range 10).map (fun d => d::a::t) ++ [t] ++
-      (List.range 10).map (fun d => d::t) ++ (edits t).map (a::·)
-
-private theorem edits_prepend {d : ℕ} (lt : d<10) (l : List ℕ) : d::l∈edits l := by
-  cases l <;> simp [edits,lt]
-
-private theorem edits_prefix (p : List ℕ) {u v : List ℕ} (h : v∈edits u) :
-    p++v ∈ edits (p++u) := by
-  induction p with
-  | nil => exact h
-  | cons a p ih =>
-    change a::(p++v)∈edits (a::(p++u))
-    simp [edits,ih]
-
-private theorem edits_complete {u v : List ℕ} (h : OneEdit u v) (hd : ∀ d∈v, d<10) :
-    v∈edits u := by
-  obtain ⟨p,t,a,⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨b,_,rfl,rfl⟩⟩ := h
-  · exact edits_prefix p (edits_prepend (hd a (by simp)) t)
-  · apply edits_prefix p
-    simp [edits]
-  · apply edits_prefix p
-    have small := hd b (by simp)
-    simp [edits,small]
-
-/-- Certify the move between consecutive digit lengths. -/
-private theorem seam (x lo y : ℕ) (digits : decimalDigits y=1::decimalDigits x) (fresh : lo ≤ y)
-    (check : (edits (decimalDigits x)).all (fun ws => decide (value ws<lo ∨ y ≤ value ws))=true) :
-    Run original x (Frame.seen ⟨x,lo,[]⟩) 1 y (Frame.seen ⟨y,lo,[y]⟩) := by
-  have up : Frame.seen ⟨y,lo,[y]⟩=insert y (Frame.seen ⟨x,lo,[]⟩) := by
-    ext z
-    simp [Frame.seen,or_comm]
-  rw [up]
-  apply Run.snoc (.nil _ _)
-  · exact ⟨[],decimalDigits x,1,Or.inl ⟨rfl,digits⟩⟩
-  · simpa [Frame.seen] using fresh
-  · intro z lt hz
-    have good := edits_complete hz (digit_bound z)
-    have v := of_decide_eq_true ((List.all_eq_true.mp check) _ good)
-    rw [digit_value] at v
-    exact Or.inl (v.resolve_right lt.not_ge)
-
-private theorem global_row (r : Row) (v : r.valid)
-    (bounds : 0<r.k ∧ bottom r.k ≤ r.first.x ∧ r.first.x<10^r.k ∧ bottom r.k ≤ r.first.lo) :
-    Run original r.first.x r.first.seen r.moves r.last.x r.last.seen :=
-  layer_run v bounds.1 bounds.2.1 bounds.2.2.1 (fun _ hw => Or.inl (hw.trans_le bounds.2.2.2))
-
-private def Realized (j x : ℕ) (S : Set ℕ) :=
-  ∃ a : ℕ → ℕ, GreedyPrefix a j ∧ a j=x ∧ (∀ v, v∈S ↔ ∃ i ≤ j, a i=v)
-
-private theorem realize_step {j x S z} (init : Realized j x S) (edge : original x z)
-    (fresh : z∉S) (least : ∀ w<z, original x w → w∈S) : Realized (j+1) z (insert z S) := by
-  obtain ⟨a,⟨zero,old⟩,ax,visited⟩ := init
-  let f (i : ℕ) := if i ≤ j then a i else z
-  have keep {i : ℕ} (le : i ≤ j) : f i=a i := if_pos le
-  have last : f (j+1)=z := if_neg (by omega)
-  refine ⟨f,⟨by rw [keep (Nat.zero_le _),zero],?_⟩,last,?_⟩
-  · intro i hi
-    change IsLeast {v : ℕ | (∀ k ≤ i, f k≠v) ∧ original (f i) v} (f (i+1))
-    rw [keep (show i ≤ j by omega)]
-    have same (v : ℕ) : (∀ k ≤ i, f k≠v) ↔ ∀ k ≤ i, a k≠v := by
-      constructor <;> intro rule k le
-      · simpa only [keep (show k ≤ j by omega)] using rule k le
-      · simpa only [keep (show k ≤ j by omega)] using rule k le
-    by_cases early : i<j
-    · have sets : {v : ℕ | (∀ k ≤ i, f k≠v) ∧ original (a i) v} =
-          {v : ℕ | (∀ k ≤ i, a k≠v) ∧ original (a i) v} := by ext v; simp only [Set.mem_ofPred_eq,same]
-      rw [sets,keep (show i+1 ≤ j by omega)]
-      exact old i early
-    · have eq : i=j := by omega
-      subst i
-      rw [ax,last]
-      refine ⟨⟨(same z).mpr (fun k hk equal => fresh ((visited z).mpr ⟨k,hk,equal⟩)),edge⟩,?_⟩
-      intro v good
-      by_contra! smaller
-      obtain ⟨k,hk,hit⟩ := (visited v).mp (least v smaller good.2)
-      exact ((same v).mp good.1 k hk) hit
-  · intro v
+lemma run_start : Run (10 * (1 - 1) + lastDigit 1) (Covered 1) := by
+  refine ⟨9, id, ⟨rfl, ?_⟩, by decide, ?_⟩
+  · intro j hj
+    refine ⟨⟨?_, ?_⟩, ?_⟩
+    · intro i hi
+      change i ≠ j + 1
+      omega
+    · simpa using block_edit (t := 0) (d := j) (e := j + 1)
+        (by omega) (by omega) (by omega)
+    · intro k hk
+      have hh : ∀ i ≤ j, (id i : ℕ) ≠ k := hk.1
+      change j + 1 ≤ k
+      by_contra! hlt
+      exact hh k (by omega) rfl
+  · intro z
     constructor
-    · rintro (rfl|was)
-      · exact ⟨j+1,le_rfl,last⟩
-      · obtain ⟨k,hk,hit⟩ := (visited v).mp was
-        exact ⟨k,by omega,(keep hk).trans hit⟩
-    · rintro ⟨k,hk,hit⟩
-      by_cases prev : k ≤ j
-      · exact Or.inr ((visited v).mpr ⟨k,prev,(keep prev).symm.trans hit⟩)
-      · have eq : k=j+1 := by omega
-        exact Or.inl (by simpa only [eq,last] using hit.symm)
-
-private theorem realize_run {x S n y T} (r : Run original x S n y T) {j : ℕ}
-    (init : Realized j x S) : Realized (j+n) y T := by
-  induction r with
-  | nil => exact init
-  | snoc _ e f l ih => exact realize_step ih e f l
-
-
-/- Each row records a suffix width, the initial frame, the number of moves,
-and the final frame. Each block operation invokes an earlier verified row. -/
-
-private def r000 : Row := ⟨1,⟨0,1,[]⟩,9,⟨9,10,[]⟩⟩
-private theorem r000_ok : r000.valid := certify r000
-  [.step 1,.step 2,.step 3,.step 4,.step 5,.step 6,.step 7,.step 8,.step 9] (by decide +kernel)
-
-private def r001 : Row := ⟨1,⟨9,0,[9]⟩,9,⟨8,10,[]⟩⟩
-private theorem r001_ok : r001.valid := certify r001
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 5,.step 6,.step 7,.step 8] (by decide +kernel)
-
-private def r002 : Row := ⟨1,⟨8,0,[8]⟩,9,⟨9,10,[]⟩⟩
-private theorem r002_ok : r002.valid := certify r002
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 5,.step 6,.step 7,.step 9] (by decide +kernel)
-
-private def r003 : Row := ⟨2,⟨19,10,[19]⟩,89,⟨98,100,[]⟩⟩
-private theorem r003_ok : r003.valid := certify r003
-  [.block r001 r001_ok,.step 28,.block r002 r002_ok,.step 39,.block r001 r001_ok,.step 48,
-   .block r002 r002_ok,.step 59,.block r001 r001_ok,.step 68,.block r002 r002_ok,.step 79,
-   .block r001 r001_ok,.step 88,.block r002 r002_ok,.step 99,.block r001 r001_ok] (by decide +kernel)
-
-private def r004 : Row := ⟨1,⟨9,0,[8,9]⟩,8,⟨7,10,[]⟩⟩
-private theorem r004_ok : r004.valid := certify r004
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 5,.step 6,.step 7] (by decide +kernel)
-
-private def r005 : Row := ⟨2,⟨98,0,[98]⟩,99,⟨97,100,[]⟩⟩
-private theorem r005_ok : r005.valid := certify r005
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r004 r004_ok] (by decide +kernel)
-
-private def r006 : Row := ⟨1,⟨7,0,[7]⟩,9,⟨9,10,[]⟩⟩
-private theorem r006_ok : r006.valid := certify r006
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 5,.step 6,.step 8,.step 9] (by decide +kernel)
-
-private def r007 : Row := ⟨1,⟨9,0,[7,9]⟩,8,⟨8,10,[]⟩⟩
-private theorem r007_ok : r007.valid := certify r007
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 5,.step 6,.step 8] (by decide +kernel)
-
-private def r008 : Row := ⟨2,⟨97,0,[97]⟩,99,⟨98,100,[]⟩⟩
-private theorem r008_ok : r008.valid := certify r008
-  [.step 7,.block r006 r006_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r007 r007_ok] (by decide +kernel)
-
-private def r009 : Row := ⟨3,⟨198,100,[198]⟩,899,⟨997,1000,[]⟩⟩
-private theorem r009_ok : r009.valid := certify r009
-  [.block r005 r005_ok,.step 297,.block r008 r008_ok,.step 398,.block r005 r005_ok,.step 497,
-   .block r008 r008_ok,.step 598,.block r005 r005_ok,.step 697,.block r008 r008_ok,.step 798,
-   .block r005 r005_ok,.step 897,.block r008 r008_ok,.step 998,.block r005 r005_ok] (by decide +kernel)
-
-private def r010 : Row := ⟨1,⟨9,0,[7,8,9]⟩,7,⟨6,10,[]⟩⟩
-private theorem r010_ok : r010.valid := certify r010
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 5,.step 6] (by decide +kernel)
-
-private def r011 : Row := ⟨2,⟨98,0,[97,98]⟩,98,⟨96,100,[]⟩⟩
-private theorem r011_ok : r011.valid := certify r011
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r010 r010_ok] (by decide +kernel)
-
-private def r012 : Row := ⟨3,⟨997,0,[997]⟩,999,⟨996,1000,[]⟩⟩
-private theorem r012_ok : r012.valid := certify r012
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r011 r011_ok] (by decide +kernel)
-
-private def r013 : Row := ⟨1,⟨6,0,[6]⟩,9,⟨9,10,[]⟩⟩
-private theorem r013_ok : r013.valid := certify r013
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 5,.step 7,.step 8,.step 9] (by decide +kernel)
-
-private def r014 : Row := ⟨1,⟨9,0,[6,9]⟩,8,⟨8,10,[]⟩⟩
-private theorem r014_ok : r014.valid := certify r014
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 5,.step 7,.step 8] (by decide +kernel)
-
-private def r015 : Row := ⟨2,⟨96,0,[96]⟩,99,⟨98,100,[]⟩⟩
-private theorem r015_ok : r015.valid := certify r015
-  [.step 6,.block r013 r013_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r014 r014_ok] (by decide +kernel)
-
-private def r016 : Row := ⟨1,⟨9,0,[6,8,9]⟩,7,⟨7,10,[]⟩⟩
-private theorem r016_ok : r016.valid := certify r016
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 5,.step 7] (by decide +kernel)
-
-private def r017 : Row := ⟨2,⟨98,0,[96,98]⟩,98,⟨97,100,[]⟩⟩
-private theorem r017_ok : r017.valid := certify r017
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r016 r016_ok] (by decide +kernel)
-
-private def r018 : Row := ⟨3,⟨996,0,[996]⟩,999,⟨997,1000,[]⟩⟩
-private theorem r018_ok : r018.valid := certify r018
-  [.step 96,.block r015 r015_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r017 r017_ok] (by decide +kernel)
-
-private def r019 : Row := ⟨4,⟨1997,1000,[1997]⟩,8999,⟨9996,10000,[]⟩⟩
-private theorem r019_ok : r019.valid := certify r019
-  [.block r012 r012_ok,.step 2996,.block r018 r018_ok,.step 3997,.block r012 r012_ok,.step 4996,
-   .block r018 r018_ok,.step 5997,.block r012 r012_ok,.step 6996,.block r018 r018_ok,.step 7997,
-   .block r012 r012_ok,.step 8996,.block r018 r018_ok,.step 9997,.block r012 r012_ok] (by decide +kernel)
-
-private def r020 : Row := ⟨1,⟨9,0,[6,7,8,9]⟩,6,⟨5,10,[]⟩⟩
-private theorem r020_ok : r020.valid := certify r020
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 5] (by decide +kernel)
-
-private def r021 : Row := ⟨2,⟨98,0,[96,97,98]⟩,97,⟨95,100,[]⟩⟩
-private theorem r021_ok : r021.valid := certify r021
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r020 r020_ok] (by decide +kernel)
-
-private def r022 : Row := ⟨3,⟨997,0,[996,997]⟩,998,⟨995,1000,[]⟩⟩
-private theorem r022_ok : r022.valid := certify r022
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r021 r021_ok] (by decide +kernel)
-
-private def r023 : Row := ⟨4,⟨9996,0,[9996]⟩,9999,⟨9995,10000,[]⟩⟩
-private theorem r023_ok : r023.valid := certify r023
-  [.step 996,.block r018 r018_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r022 r022_ok] (by decide +kernel)
-
-private def r024 : Row := ⟨1,⟨5,0,[5]⟩,9,⟨9,10,[]⟩⟩
-private theorem r024_ok : r024.valid := certify r024
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 6,.step 7,.step 8,.step 9] (by decide +kernel)
-
-private def r025 : Row := ⟨1,⟨9,0,[5,9]⟩,8,⟨8,10,[]⟩⟩
-private theorem r025_ok : r025.valid := certify r025
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 6,.step 7,.step 8] (by decide +kernel)
-
-private def r026 : Row := ⟨2,⟨95,0,[95]⟩,99,⟨98,100,[]⟩⟩
-private theorem r026_ok : r026.valid := certify r026
-  [.step 5,.block r024 r024_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r025 r025_ok] (by decide +kernel)
-
-private def r027 : Row := ⟨1,⟨9,0,[5,8,9]⟩,7,⟨7,10,[]⟩⟩
-private theorem r027_ok : r027.valid := certify r027
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 6,.step 7] (by decide +kernel)
-
-private def r028 : Row := ⟨2,⟨98,0,[95,98]⟩,98,⟨97,100,[]⟩⟩
-private theorem r028_ok : r028.valid := certify r028
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r027 r027_ok] (by decide +kernel)
-
-private def r029 : Row := ⟨3,⟨995,0,[995]⟩,999,⟨997,1000,[]⟩⟩
-private theorem r029_ok : r029.valid := certify r029
-  [.step 95,.block r026 r026_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r028 r028_ok] (by decide +kernel)
-
-private def r030 : Row := ⟨1,⟨9,0,[5,7,8,9]⟩,6,⟨6,10,[]⟩⟩
-private theorem r030_ok : r030.valid := certify r030
-  [.step 0,.step 1,.step 2,.step 3,.step 4,.step 6] (by decide +kernel)
-
-private def r031 : Row := ⟨2,⟨98,0,[95,97,98]⟩,97,⟨96,100,[]⟩⟩
-private theorem r031_ok : r031.valid := certify r031
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r030 r030_ok] (by decide +kernel)
-
-private def r032 : Row := ⟨3,⟨997,0,[995,997]⟩,998,⟨996,1000,[]⟩⟩
-private theorem r032_ok : r032.valid := certify r032
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r031 r031_ok] (by decide +kernel)
-
-private def r033 : Row := ⟨4,⟨9995,0,[9995]⟩,9999,⟨9996,10000,[]⟩⟩
-private theorem r033_ok : r033.valid := certify r033
-  [.step 995,.block r029 r029_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r032 r032_ok] (by decide +kernel)
-
-private def r034 : Row := ⟨5,⟨19996,10000,[19996]⟩,89999,⟨99995,100000,[]⟩⟩
-private theorem r034_ok : r034.valid := certify r034
-  [.block r023 r023_ok,.step 29995,.block r033 r033_ok,.step 39996,.block r023 r023_ok,
-   .step 49995,.block r033 r033_ok,.step 59996,.block r023 r023_ok,.step 69995,
-   .block r033 r033_ok,.step 79996,.block r023 r023_ok,.step 89995,.block r033 r033_ok,
-   .step 99996,.block r023 r023_ok] (by decide +kernel)
-
-private def r035 : Row := ⟨1,⟨9,0,[5,6,7,8,9]⟩,5,⟨4,10,[]⟩⟩
-private theorem r035_ok : r035.valid := certify r035
-  [.step 0,.step 1,.step 2,.step 3,.step 4] (by decide +kernel)
-
-private def r036 : Row := ⟨2,⟨98,0,[95,96,97,98]⟩,96,⟨94,100,[]⟩⟩
-private theorem r036_ok : r036.valid := certify r036
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r035 r035_ok] (by decide +kernel)
-
-private def r037 : Row := ⟨3,⟨997,0,[995,996,997]⟩,997,⟨994,1000,[]⟩⟩
-private theorem r037_ok : r037.valid := certify r037
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r036 r036_ok] (by decide +kernel)
-
-private def r038 : Row := ⟨4,⟨9996,0,[9995,9996]⟩,9998,⟨9994,10000,[]⟩⟩
-private theorem r038_ok : r038.valid := certify r038
-  [.step 996,.block r018 r018_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r037 r037_ok] (by decide +kernel)
-
-private def r039 : Row := ⟨5,⟨99995,0,[99995]⟩,99999,⟨99994,100000,[]⟩⟩
-private theorem r039_ok : r039.valid := certify r039
-  [.step 9995,.block r033 r033_ok,.step 19996,.block r023 r023_ok,.step 29995,
-   .block r033 r033_ok,.step 39996,.block r023 r023_ok,.step 49995,.block r033 r033_ok,
-   .step 59996,.block r023 r023_ok,.step 69995,.block r033 r033_ok,.step 79996,
-   .block r023 r023_ok,.step 89995,.block r033 r033_ok,.step 99996,.block r038 r038_ok] (by decide +kernel)
-
-private def r040 : Row := ⟨1,⟨4,0,[4]⟩,9,⟨9,10,[]⟩⟩
-private theorem r040_ok : r040.valid := certify r040
-  [.step 0,.step 1,.step 2,.step 3,.step 5,.step 6,.step 7,.step 8,.step 9] (by decide +kernel)
-
-private def r041 : Row := ⟨1,⟨9,0,[4,9]⟩,8,⟨8,10,[]⟩⟩
-private theorem r041_ok : r041.valid := certify r041
-  [.step 0,.step 1,.step 2,.step 3,.step 5,.step 6,.step 7,.step 8] (by decide +kernel)
-
-private def r042 : Row := ⟨2,⟨94,0,[94]⟩,99,⟨98,100,[]⟩⟩
-private theorem r042_ok : r042.valid := certify r042
-  [.step 4,.block r040 r040_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r041 r041_ok] (by decide +kernel)
-
-private def r043 : Row := ⟨1,⟨9,0,[4,8,9]⟩,7,⟨7,10,[]⟩⟩
-private theorem r043_ok : r043.valid := certify r043
-  [.step 0,.step 1,.step 2,.step 3,.step 5,.step 6,.step 7] (by decide +kernel)
-
-private def r044 : Row := ⟨2,⟨98,0,[94,98]⟩,98,⟨97,100,[]⟩⟩
-private theorem r044_ok : r044.valid := certify r044
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r043 r043_ok] (by decide +kernel)
-
-private def r045 : Row := ⟨3,⟨994,0,[994]⟩,999,⟨997,1000,[]⟩⟩
-private theorem r045_ok : r045.valid := certify r045
-  [.step 94,.block r042 r042_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r044 r044_ok] (by decide +kernel)
-
-private def r046 : Row := ⟨1,⟨9,0,[4,7,8,9]⟩,6,⟨6,10,[]⟩⟩
-private theorem r046_ok : r046.valid := certify r046
-  [.step 0,.step 1,.step 2,.step 3,.step 5,.step 6] (by decide +kernel)
-
-private def r047 : Row := ⟨2,⟨98,0,[94,97,98]⟩,97,⟨96,100,[]⟩⟩
-private theorem r047_ok : r047.valid := certify r047
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r046 r046_ok] (by decide +kernel)
-
-private def r048 : Row := ⟨3,⟨997,0,[994,997]⟩,998,⟨996,1000,[]⟩⟩
-private theorem r048_ok : r048.valid := certify r048
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r047 r047_ok] (by decide +kernel)
-
-private def r049 : Row := ⟨4,⟨9994,0,[9994]⟩,9999,⟨9996,10000,[]⟩⟩
-private theorem r049_ok : r049.valid := certify r049
-  [.step 994,.block r045 r045_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r048 r048_ok] (by decide +kernel)
-
-private def r050 : Row := ⟨1,⟨9,0,[4,6,7,8,9]⟩,5,⟨5,10,[]⟩⟩
-private theorem r050_ok : r050.valid := certify r050
-  [.step 0,.step 1,.step 2,.step 3,.step 5] (by decide +kernel)
-
-private def r051 : Row := ⟨2,⟨98,0,[94,96,97,98]⟩,96,⟨95,100,[]⟩⟩
-private theorem r051_ok : r051.valid := certify r051
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r050 r050_ok] (by decide +kernel)
-
-private def r052 : Row := ⟨3,⟨997,0,[994,996,997]⟩,997,⟨995,1000,[]⟩⟩
-private theorem r052_ok : r052.valid := certify r052
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r051 r051_ok] (by decide +kernel)
-
-private def r053 : Row := ⟨4,⟨9996,0,[9994,9996]⟩,9998,⟨9995,10000,[]⟩⟩
-private theorem r053_ok : r053.valid := certify r053
-  [.step 996,.block r018 r018_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r052 r052_ok] (by decide +kernel)
-
-private def r054 : Row := ⟨5,⟨99994,0,[99994]⟩,99999,⟨99995,100000,[]⟩⟩
-private theorem r054_ok : r054.valid := certify r054
-  [.step 9994,.block r049 r049_ok,.step 19996,.block r023 r023_ok,.step 29995,
-   .block r033 r033_ok,.step 39996,.block r023 r023_ok,.step 49995,.block r033 r033_ok,
-   .step 59996,.block r023 r023_ok,.step 69995,.block r033 r033_ok,.step 79996,
-   .block r023 r023_ok,.step 89995,.block r033 r033_ok,.step 99996,.block r053 r053_ok] (by decide +kernel)
-
-private def r055 : Row := ⟨6,⟨199995,100000,[199995]⟩,899999,⟨999994,1000000,[]⟩⟩
-private theorem r055_ok : r055.valid := certify r055
-  [.block r039 r039_ok,.step 299994,.block r054 r054_ok,.step 399995,.block r039 r039_ok,
-   .step 499994,.block r054 r054_ok,.step 599995,.block r039 r039_ok,.step 699994,
-   .block r054 r054_ok,.step 799995,.block r039 r039_ok,.step 899994,.block r054 r054_ok,
-   .step 999995,.block r039 r039_ok] (by decide +kernel)
-
-private def r056 : Row := ⟨1,⟨9,0,[4,5,6,7,8,9]⟩,4,⟨3,10,[]⟩⟩
-private theorem r056_ok : r056.valid := certify r056
-  [.step 0,.step 1,.step 2,.step 3] (by decide +kernel)
-
-private def r057 : Row := ⟨2,⟨98,0,[94,95,96,97,98]⟩,95,⟨93,100,[]⟩⟩
-private theorem r057_ok : r057.valid := certify r057
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r056 r056_ok] (by decide +kernel)
-
-private def r058 : Row := ⟨3,⟨997,0,[994,995,996,997]⟩,996,⟨993,1000,[]⟩⟩
-private theorem r058_ok : r058.valid := certify r058
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r057 r057_ok] (by decide +kernel)
-
-private def r059 : Row := ⟨4,⟨9996,0,[9994,9995,9996]⟩,9997,⟨9993,10000,[]⟩⟩
-private theorem r059_ok : r059.valid := certify r059
-  [.step 996,.block r018 r018_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r058 r058_ok] (by decide +kernel)
-
-private def r060 : Row := ⟨5,⟨99995,0,[99994,99995]⟩,99998,⟨99993,100000,[]⟩⟩
-private theorem r060_ok : r060.valid := certify r060
-  [.step 9995,.block r033 r033_ok,.step 19996,.block r023 r023_ok,.step 29995,
-   .block r033 r033_ok,.step 39996,.block r023 r023_ok,.step 49995,.block r033 r033_ok,
-   .step 59996,.block r023 r023_ok,.step 69995,.block r033 r033_ok,.step 79996,
-   .block r023 r023_ok,.step 89995,.block r033 r033_ok,.step 99996,.block r059 r059_ok] (by decide +kernel)
-
-private def r061 : Row := ⟨6,⟨999994,0,[999994]⟩,999999,⟨999993,1000000,[]⟩⟩
-private theorem r061_ok : r061.valid := certify r061
-  [.step 99994,.block r054 r054_ok,.step 199995,.block r039 r039_ok,.step 299994,
-   .block r054 r054_ok,.step 399995,.block r039 r039_ok,.step 499994,.block r054 r054_ok,
-   .step 599995,.block r039 r039_ok,.step 699994,.block r054 r054_ok,.step 799995,
-   .block r039 r039_ok,.step 899994,.block r054 r054_ok,.step 999995,.block r060 r060_ok] (by decide +kernel)
-
-private def r062 : Row := ⟨1,⟨3,0,[3]⟩,9,⟨9,10,[]⟩⟩
-private theorem r062_ok : r062.valid := certify r062
-  [.step 0,.step 1,.step 2,.step 4,.step 5,.step 6,.step 7,.step 8,.step 9] (by decide +kernel)
-
-private def r063 : Row := ⟨1,⟨9,0,[3,9]⟩,8,⟨8,10,[]⟩⟩
-private theorem r063_ok : r063.valid := certify r063
-  [.step 0,.step 1,.step 2,.step 4,.step 5,.step 6,.step 7,.step 8] (by decide +kernel)
-
-private def r064 : Row := ⟨2,⟨93,0,[93]⟩,99,⟨98,100,[]⟩⟩
-private theorem r064_ok : r064.valid := certify r064
-  [.step 3,.block r062 r062_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r063 r063_ok] (by decide +kernel)
-
-private def r065 : Row := ⟨1,⟨9,0,[3,8,9]⟩,7,⟨7,10,[]⟩⟩
-private theorem r065_ok : r065.valid := certify r065
-  [.step 0,.step 1,.step 2,.step 4,.step 5,.step 6,.step 7] (by decide +kernel)
-
-private def r066 : Row := ⟨2,⟨98,0,[93,98]⟩,98,⟨97,100,[]⟩⟩
-private theorem r066_ok : r066.valid := certify r066
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r065 r065_ok] (by decide +kernel)
-
-private def r067 : Row := ⟨3,⟨993,0,[993]⟩,999,⟨997,1000,[]⟩⟩
-private theorem r067_ok : r067.valid := certify r067
-  [.step 93,.block r064 r064_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r066 r066_ok] (by decide +kernel)
-
-private def r068 : Row := ⟨1,⟨9,0,[3,7,8,9]⟩,6,⟨6,10,[]⟩⟩
-private theorem r068_ok : r068.valid := certify r068
-  [.step 0,.step 1,.step 2,.step 4,.step 5,.step 6] (by decide +kernel)
-
-private def r069 : Row := ⟨2,⟨98,0,[93,97,98]⟩,97,⟨96,100,[]⟩⟩
-private theorem r069_ok : r069.valid := certify r069
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r068 r068_ok] (by decide +kernel)
-
-private def r070 : Row := ⟨3,⟨997,0,[993,997]⟩,998,⟨996,1000,[]⟩⟩
-private theorem r070_ok : r070.valid := certify r070
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r069 r069_ok] (by decide +kernel)
-
-private def r071 : Row := ⟨4,⟨9993,0,[9993]⟩,9999,⟨9996,10000,[]⟩⟩
-private theorem r071_ok : r071.valid := certify r071
-  [.step 993,.block r067 r067_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r070 r070_ok] (by decide +kernel)
-
-private def r072 : Row := ⟨1,⟨9,0,[3,6,7,8,9]⟩,5,⟨5,10,[]⟩⟩
-private theorem r072_ok : r072.valid := certify r072
-  [.step 0,.step 1,.step 2,.step 4,.step 5] (by decide +kernel)
-
-private def r073 : Row := ⟨2,⟨98,0,[93,96,97,98]⟩,96,⟨95,100,[]⟩⟩
-private theorem r073_ok : r073.valid := certify r073
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r072 r072_ok] (by decide +kernel)
-
-private def r074 : Row := ⟨3,⟨997,0,[993,996,997]⟩,997,⟨995,1000,[]⟩⟩
-private theorem r074_ok : r074.valid := certify r074
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r073 r073_ok] (by decide +kernel)
-
-private def r075 : Row := ⟨4,⟨9996,0,[9993,9996]⟩,9998,⟨9995,10000,[]⟩⟩
-private theorem r075_ok : r075.valid := certify r075
-  [.step 996,.block r018 r018_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r074 r074_ok] (by decide +kernel)
-
-private def r076 : Row := ⟨5,⟨99993,0,[99993]⟩,99999,⟨99995,100000,[]⟩⟩
-private theorem r076_ok : r076.valid := certify r076
-  [.step 9993,.block r071 r071_ok,.step 19996,.block r023 r023_ok,.step 29995,
-   .block r033 r033_ok,.step 39996,.block r023 r023_ok,.step 49995,.block r033 r033_ok,
-   .step 59996,.block r023 r023_ok,.step 69995,.block r033 r033_ok,.step 79996,
-   .block r023 r023_ok,.step 89995,.block r033 r033_ok,.step 99996,.block r075 r075_ok] (by decide +kernel)
-
-private def r077 : Row := ⟨1,⟨9,0,[3,5,6,7,8,9]⟩,4,⟨4,10,[]⟩⟩
-private theorem r077_ok : r077.valid := certify r077
-  [.step 0,.step 1,.step 2,.step 4] (by decide +kernel)
-
-private def r078 : Row := ⟨2,⟨98,0,[93,95,96,97,98]⟩,95,⟨94,100,[]⟩⟩
-private theorem r078_ok : r078.valid := certify r078
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r077 r077_ok] (by decide +kernel)
-
-private def r079 : Row := ⟨3,⟨997,0,[993,995,996,997]⟩,996,⟨994,1000,[]⟩⟩
-private theorem r079_ok : r079.valid := certify r079
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r078 r078_ok] (by decide +kernel)
-
-private def r080 : Row := ⟨4,⟨9996,0,[9993,9995,9996]⟩,9997,⟨9994,10000,[]⟩⟩
-private theorem r080_ok : r080.valid := certify r080
-  [.step 996,.block r018 r018_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r079 r079_ok] (by decide +kernel)
-
-private def r081 : Row := ⟨5,⟨99995,0,[99993,99995]⟩,99998,⟨99994,100000,[]⟩⟩
-private theorem r081_ok : r081.valid := certify r081
-  [.step 9995,.block r033 r033_ok,.step 19996,.block r023 r023_ok,.step 29995,
-   .block r033 r033_ok,.step 39996,.block r023 r023_ok,.step 49995,.block r033 r033_ok,
-   .step 59996,.block r023 r023_ok,.step 69995,.block r033 r033_ok,.step 79996,
-   .block r023 r023_ok,.step 89995,.block r033 r033_ok,.step 99996,.block r080 r080_ok] (by decide +kernel)
-
-private def r082 : Row := ⟨6,⟨999993,0,[999993]⟩,999999,⟨999994,1000000,[]⟩⟩
-private theorem r082_ok : r082.valid := certify r082
-  [.step 99993,.block r076 r076_ok,.step 199995,.block r039 r039_ok,.step 299994,
-   .block r054 r054_ok,.step 399995,.block r039 r039_ok,.step 499994,.block r054 r054_ok,
-   .step 599995,.block r039 r039_ok,.step 699994,.block r054 r054_ok,.step 799995,
-   .block r039 r039_ok,.step 899994,.block r054 r054_ok,.step 999995,.block r081 r081_ok] (by decide +kernel)
-
-private def r083 : Row := ⟨7,⟨1999994,1000000,[1999994]⟩,8999999,⟨9999993,10000000,[]⟩⟩
-private theorem r083_ok : r083.valid := certify r083
-  [.block r061 r061_ok,.step 2999993,.block r082 r082_ok,.step 3999994,.block r061 r061_ok,
-   .step 4999993,.block r082 r082_ok,.step 5999994,.block r061 r061_ok,.step 6999993,
-   .block r082 r082_ok,.step 7999994,.block r061 r061_ok,.step 8999993,.block r082 r082_ok,
-   .step 9999994,.block r061 r061_ok] (by decide +kernel)
-
-private def r084 : Row := ⟨1,⟨9,0,[3,4,5,6,7,8,9]⟩,3,⟨2,10,[]⟩⟩
-private theorem r084_ok : r084.valid := certify r084
-  [.step 0,.step 1,.step 2] (by decide +kernel)
-
-private def r085 : Row := ⟨2,⟨98,0,[93,94,95,96,97,98]⟩,94,⟨92,100,[]⟩⟩
-private theorem r085_ok : r085.valid := certify r085
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r084 r084_ok] (by decide +kernel)
-
-private def r086 : Row := ⟨3,⟨997,0,[993,994,995,996,997]⟩,995,⟨992,1000,[]⟩⟩
-private theorem r086_ok : r086.valid := certify r086
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r085 r085_ok] (by decide +kernel)
-
-private def r087 : Row := ⟨4,⟨9996,0,[9993,9994,9995,9996]⟩,9996,⟨9992,10000,[]⟩⟩
-private theorem r087_ok : r087.valid := certify r087
-  [.step 996,.block r018 r018_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r086 r086_ok] (by decide +kernel)
-
-private def r088 : Row := ⟨5,⟨99995,0,[99993,99994,99995]⟩,99997,⟨99992,100000,[]⟩⟩
-private theorem r088_ok : r088.valid := certify r088
-  [.step 9995,.block r033 r033_ok,.step 19996,.block r023 r023_ok,.step 29995,
-   .block r033 r033_ok,.step 39996,.block r023 r023_ok,.step 49995,.block r033 r033_ok,
-   .step 59996,.block r023 r023_ok,.step 69995,.block r033 r033_ok,.step 79996,
-   .block r023 r023_ok,.step 89995,.block r033 r033_ok,.step 99996,.block r087 r087_ok] (by decide +kernel)
-
-private def r089 : Row := ⟨6,⟨999994,0,[999993,999994]⟩,999998,⟨999992,1000000,[]⟩⟩
-private theorem r089_ok : r089.valid := certify r089
-  [.step 99994,.block r054 r054_ok,.step 199995,.block r039 r039_ok,.step 299994,
-   .block r054 r054_ok,.step 399995,.block r039 r039_ok,.step 499994,.block r054 r054_ok,
-   .step 599995,.block r039 r039_ok,.step 699994,.block r054 r054_ok,.step 799995,
-   .block r039 r039_ok,.step 899994,.block r054 r054_ok,.step 999995,.block r088 r088_ok] (by decide +kernel)
-
-private def r090 : Row := ⟨7,⟨9999993,0,[9999993]⟩,9999999,⟨9999992,10000000,[]⟩⟩
-private theorem r090_ok : r090.valid := certify r090
-  [.step 999993,.block r082 r082_ok,.step 1999994,.block r061 r061_ok,.step 2999993,
-   .block r082 r082_ok,.step 3999994,.block r061 r061_ok,.step 4999993,.block r082 r082_ok,
-   .step 5999994,.block r061 r061_ok,.step 6999993,.block r082 r082_ok,.step 7999994,
-   .block r061 r061_ok,.step 8999993,.block r082 r082_ok,.step 9999994,.block r089 r089_ok] (by decide +kernel)
-
-private def r091 : Row := ⟨1,⟨2,0,[2]⟩,9,⟨9,10,[]⟩⟩
-private theorem r091_ok : r091.valid := certify r091
-  [.step 0,.step 1,.step 3,.step 4,.step 5,.step 6,.step 7,.step 8,.step 9] (by decide +kernel)
-
-private def r092 : Row := ⟨1,⟨9,0,[2,9]⟩,8,⟨8,10,[]⟩⟩
-private theorem r092_ok : r092.valid := certify r092
-  [.step 0,.step 1,.step 3,.step 4,.step 5,.step 6,.step 7,.step 8] (by decide +kernel)
-
-private def r093 : Row := ⟨2,⟨92,0,[92]⟩,99,⟨98,100,[]⟩⟩
-private theorem r093_ok : r093.valid := certify r093
-  [.step 2,.block r091 r091_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r092 r092_ok] (by decide +kernel)
-
-private def r094 : Row := ⟨1,⟨9,0,[2,8,9]⟩,7,⟨7,10,[]⟩⟩
-private theorem r094_ok : r094.valid := certify r094
-  [.step 0,.step 1,.step 3,.step 4,.step 5,.step 6,.step 7] (by decide +kernel)
-
-private def r095 : Row := ⟨2,⟨98,0,[92,98]⟩,98,⟨97,100,[]⟩⟩
-private theorem r095_ok : r095.valid := certify r095
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r094 r094_ok] (by decide +kernel)
-
-private def r096 : Row := ⟨3,⟨992,0,[992]⟩,999,⟨997,1000,[]⟩⟩
-private theorem r096_ok : r096.valid := certify r096
-  [.step 92,.block r093 r093_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r095 r095_ok] (by decide +kernel)
-
-private def r097 : Row := ⟨1,⟨9,0,[2,7,8,9]⟩,6,⟨6,10,[]⟩⟩
-private theorem r097_ok : r097.valid := certify r097
-  [.step 0,.step 1,.step 3,.step 4,.step 5,.step 6] (by decide +kernel)
-
-private def r098 : Row := ⟨2,⟨98,0,[92,97,98]⟩,97,⟨96,100,[]⟩⟩
-private theorem r098_ok : r098.valid := certify r098
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r097 r097_ok] (by decide +kernel)
-
-private def r099 : Row := ⟨3,⟨997,0,[992,997]⟩,998,⟨996,1000,[]⟩⟩
-private theorem r099_ok : r099.valid := certify r099
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r098 r098_ok] (by decide +kernel)
-
-private def r100 : Row := ⟨4,⟨9992,0,[9992]⟩,9999,⟨9996,10000,[]⟩⟩
-private theorem r100_ok : r100.valid := certify r100
-  [.step 992,.block r096 r096_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r099 r099_ok] (by decide +kernel)
-
-private def r101 : Row := ⟨1,⟨9,0,[2,6,7,8,9]⟩,5,⟨5,10,[]⟩⟩
-private theorem r101_ok : r101.valid := certify r101
-  [.step 0,.step 1,.step 3,.step 4,.step 5] (by decide +kernel)
-
-private def r102 : Row := ⟨2,⟨98,0,[92,96,97,98]⟩,96,⟨95,100,[]⟩⟩
-private theorem r102_ok : r102.valid := certify r102
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r101 r101_ok] (by decide +kernel)
-
-private def r103 : Row := ⟨3,⟨997,0,[992,996,997]⟩,997,⟨995,1000,[]⟩⟩
-private theorem r103_ok : r103.valid := certify r103
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r102 r102_ok] (by decide +kernel)
-
-private def r104 : Row := ⟨4,⟨9996,0,[9992,9996]⟩,9998,⟨9995,10000,[]⟩⟩
-private theorem r104_ok : r104.valid := certify r104
-  [.step 996,.block r018 r018_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r103 r103_ok] (by decide +kernel)
-
-private def r105 : Row := ⟨5,⟨99992,0,[99992]⟩,99999,⟨99995,100000,[]⟩⟩
-private theorem r105_ok : r105.valid := certify r105
-  [.step 9992,.block r100 r100_ok,.step 19996,.block r023 r023_ok,.step 29995,
-   .block r033 r033_ok,.step 39996,.block r023 r023_ok,.step 49995,.block r033 r033_ok,
-   .step 59996,.block r023 r023_ok,.step 69995,.block r033 r033_ok,.step 79996,
-   .block r023 r023_ok,.step 89995,.block r033 r033_ok,.step 99996,.block r104 r104_ok] (by decide +kernel)
-
-private def r106 : Row := ⟨1,⟨9,0,[2,5,6,7,8,9]⟩,4,⟨4,10,[]⟩⟩
-private theorem r106_ok : r106.valid := certify r106
-  [.step 0,.step 1,.step 3,.step 4] (by decide +kernel)
-
-private def r107 : Row := ⟨2,⟨98,0,[92,95,96,97,98]⟩,95,⟨94,100,[]⟩⟩
-private theorem r107_ok : r107.valid := certify r107
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r106 r106_ok] (by decide +kernel)
-
-private def r108 : Row := ⟨3,⟨997,0,[992,995,996,997]⟩,996,⟨994,1000,[]⟩⟩
-private theorem r108_ok : r108.valid := certify r108
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r107 r107_ok] (by decide +kernel)
-
-private def r109 : Row := ⟨4,⟨9996,0,[9992,9995,9996]⟩,9997,⟨9994,10000,[]⟩⟩
-private theorem r109_ok : r109.valid := certify r109
-  [.step 996,.block r018 r018_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r108 r108_ok] (by decide +kernel)
-
-private def r110 : Row := ⟨5,⟨99995,0,[99992,99995]⟩,99998,⟨99994,100000,[]⟩⟩
-private theorem r110_ok : r110.valid := certify r110
-  [.step 9995,.block r033 r033_ok,.step 19996,.block r023 r023_ok,.step 29995,
-   .block r033 r033_ok,.step 39996,.block r023 r023_ok,.step 49995,.block r033 r033_ok,
-   .step 59996,.block r023 r023_ok,.step 69995,.block r033 r033_ok,.step 79996,
-   .block r023 r023_ok,.step 89995,.block r033 r033_ok,.step 99996,.block r109 r109_ok] (by decide +kernel)
-
-private def r111 : Row := ⟨6,⟨999992,0,[999992]⟩,999999,⟨999994,1000000,[]⟩⟩
-private theorem r111_ok : r111.valid := certify r111
-  [.step 99992,.block r105 r105_ok,.step 199995,.block r039 r039_ok,.step 299994,
-   .block r054 r054_ok,.step 399995,.block r039 r039_ok,.step 499994,.block r054 r054_ok,
-   .step 599995,.block r039 r039_ok,.step 699994,.block r054 r054_ok,.step 799995,
-   .block r039 r039_ok,.step 899994,.block r054 r054_ok,.step 999995,.block r110 r110_ok] (by decide +kernel)
-
-private def r112 : Row := ⟨1,⟨9,0,[2,4,5,6,7,8,9]⟩,3,⟨3,10,[]⟩⟩
-private theorem r112_ok : r112.valid := certify r112
-  [.step 0,.step 1,.step 3] (by decide +kernel)
-
-private def r113 : Row := ⟨2,⟨98,0,[92,94,95,96,97,98]⟩,94,⟨93,100,[]⟩⟩
-private theorem r113_ok : r113.valid := certify r113
-  [.step 8,.block r002 r002_ok,.step 19,.block r001 r001_ok,.step 28,.block r002 r002_ok,
-   .step 39,.block r001 r001_ok,.step 48,.block r002 r002_ok,.step 59,.block r001 r001_ok,
-   .step 68,.block r002 r002_ok,.step 79,.block r001 r001_ok,.step 88,.block r002 r002_ok,
-   .step 99,.block r112 r112_ok] (by decide +kernel)
-
-private def r114 : Row := ⟨3,⟨997,0,[992,994,995,996,997]⟩,995,⟨993,1000,[]⟩⟩
-private theorem r114_ok : r114.valid := certify r114
-  [.step 97,.block r008 r008_ok,.step 198,.block r005 r005_ok,.step 297,.block r008 r008_ok,
-   .step 398,.block r005 r005_ok,.step 497,.block r008 r008_ok,.step 598,.block r005 r005_ok,
-   .step 697,.block r008 r008_ok,.step 798,.block r005 r005_ok,.step 897,.block r008 r008_ok,
-   .step 998,.block r113 r113_ok] (by decide +kernel)
-
-private def r115 : Row := ⟨4,⟨9996,0,[9992,9994,9995,9996]⟩,9996,⟨9993,10000,[]⟩⟩
-private theorem r115_ok : r115.valid := certify r115
-  [.step 996,.block r018 r018_ok,.step 1997,.block r012 r012_ok,.step 2996,.block r018 r018_ok,
-   .step 3997,.block r012 r012_ok,.step 4996,.block r018 r018_ok,.step 5997,.block r012 r012_ok,
-   .step 6996,.block r018 r018_ok,.step 7997,.block r012 r012_ok,.step 8996,.block r018 r018_ok,
-   .step 9997,.block r114 r114_ok] (by decide +kernel)
-
-private def r116 : Row := ⟨5,⟨99995,0,[99992,99994,99995]⟩,99997,⟨99993,100000,[]⟩⟩
-private theorem r116_ok : r116.valid := certify r116
-  [.step 9995,.block r033 r033_ok,.step 19996,.block r023 r023_ok,.step 29995,
-   .block r033 r033_ok,.step 39996,.block r023 r023_ok,.step 49995,.block r033 r033_ok,
-   .step 59996,.block r023 r023_ok,.step 69995,.block r033 r033_ok,.step 79996,
-   .block r023 r023_ok,.step 89995,.block r033 r033_ok,.step 99996,.block r115 r115_ok] (by decide +kernel)
-
-private def r117 : Row := ⟨6,⟨999994,0,[999992,999994]⟩,999998,⟨999993,1000000,[]⟩⟩
-private theorem r117_ok : r117.valid := certify r117
-  [.step 99994,.block r054 r054_ok,.step 199995,.block r039 r039_ok,.step 299994,
-   .block r054 r054_ok,.step 399995,.block r039 r039_ok,.step 499994,.block r054 r054_ok,
-   .step 599995,.block r039 r039_ok,.step 699994,.block r054 r054_ok,.step 799995,
-   .block r039 r039_ok,.step 899994,.block r054 r054_ok,.step 999995,.block r116 r116_ok] (by decide +kernel)
-
-private def r118 : Row := ⟨7,⟨9999992,0,[9999992]⟩,9999999,⟨9999993,10000000,[]⟩⟩
-private theorem r118_ok : r118.valid := certify r118
-  [.step 999992,.block r111 r111_ok,.step 1999994,.block r061 r061_ok,.step 2999993,
-   .block r082 r082_ok,.step 3999994,.block r061 r061_ok,.step 4999993,.block r082 r082_ok,
-   .step 5999994,.block r061 r061_ok,.step 6999993,.block r082 r082_ok,.step 7999994,
-   .block r061 r061_ok,.step 8999993,.block r082 r082_ok,.step 9999994,.block r117 r117_ok] (by decide +kernel)
-
-private def r119 : Row := ⟨8,⟨19999993,10000000,[19999993]⟩,89999999,⟨99999992,100000000,[]⟩⟩
-private theorem r119_ok : r119.valid := certify r119
-  [.block r090 r090_ok,.step 29999992,.block r118 r118_ok,.step 39999993,.block r090 r090_ok,
-   .step 49999992,.block r118 r118_ok,.step 59999993,.block r090 r090_ok,.step 69999992,
-   .block r118 r118_ok,.step 79999993,.block r090 r090_ok,.step 89999992,.block r118 r118_ok,
-   .step 99999993,.block r090 r090_ok] (by decide +kernel)
-
-private def r120 : Row := ⟨2,⟨97,0,[97]⟩,1,⟨7,0,[7,97]⟩⟩
-private theorem r120_ok : r120.valid := certify r120
-  [.step 7] (by decide +kernel)
-
-private def r121 : Row := ⟨3,⟨992,0,[992]⟩,202,⟨207,200,[207,297,992]⟩⟩
-private theorem r121_ok : r121.valid := certify r121
-  [.step 92,.block r093 r093_ok,.step 198,.block r005 r005_ok,.step 297,.block r120 r120_ok] (by decide +kernel)
-
-private def r122 : Row := ⟨4,⟨9992,0,[9992]⟩,203,⟨207,200,[207,297,992,9992]⟩⟩
-private theorem r122_ok : r122.valid := certify r122
-  [.step 992,.block r121 r121_ok] (by decide +kernel)
-
-private def r123 : Row := ⟨5,⟨99992,0,[99992]⟩,204,⟨207,200,[207,297,992,9992,99992]⟩⟩
-private theorem r123_ok : r123.valid := certify r123
-  [.step 9992,.block r122 r122_ok] (by decide +kernel)
-
-private def r124 : Row := ⟨6,⟨999992,0,[999992]⟩,205,⟨207,200,[207,297,992,9992,99992,999992]⟩⟩
-private theorem r124_ok : r124.valid := certify r124
-  [.step 99992,.block r123 r123_ok] (by decide +kernel)
-
-private def r125 : Row := ⟨7,⟨9999992,0,[9999992]⟩,206,⟨207,200,[207,297,992,9992,99992,999992,9999992]⟩⟩
-private theorem r125_ok : r125.valid := certify r125
-  [.step 999992,.block r124 r124_ok] (by decide +kernel)
-
-private def r126 : Row := ⟨8,⟨99999992,0,[99999992]⟩,207,⟨207,200,[207,297,992,9992,99992,999992,9999992,99999992]⟩⟩
-private theorem r126_ok : r126.valid := certify r126
-  [.step 9999992,.block r125 r125_ok] (by decide +kernel)
-
-private def r127 : Row := ⟨9,⟨199999992,100000000,[199999992]⟩,207,⟨100000207,100000200,[100000207,100000297,100000992,100009992,100099992,100999992,109999992,199999992]⟩⟩
-private theorem r127_ok : r127.valid := certify r127
-  [.block r126 r126_ok] (by decide +kernel)
-
-
-/-- The nine digit-length runs meet at the certified minimum insertions. -/
-private theorem found : ∃ a : ℕ → ℕ, GreedyPrefix a 100000207 ∧ a 100000207 = 100000207 := by
-  have t0 := global_row r000 r000_ok (by decide +kernel)
-  have t1 := (t0.join (seam 9 10 19 (by decide +kernel) (by decide) (by decide +kernel))).join
-    (global_row r003 r003_ok (by decide +kernel))
-  have t2 := (t1.join (seam 98 100 198 (by decide +kernel) (by decide) (by decide +kernel))).join
-    (global_row r009 r009_ok (by decide +kernel))
-  have t3 := (t2.join (seam 997 1000 1997 (by decide +kernel) (by decide) (by decide +kernel))).join
-    (global_row r019 r019_ok (by decide +kernel))
-  have t4 := (t3.join (seam 9996 10000 19996 (by decide +kernel) (by decide) (by decide +kernel))).join
-    (global_row r034 r034_ok (by decide +kernel))
-  have t5 := (t4.join (seam 99995 100000 199995 (by decide +kernel) (by decide) (by decide +kernel))).join
-    (global_row r055 r055_ok (by decide +kernel))
-  have t6 := (t5.join (seam 999994 1000000 1999994 (by decide +kernel) (by decide) (by decide +kernel))).join
-    (global_row r083 r083_ok (by decide +kernel))
-  have t7 := (t6.join (seam 9999993 10000000 19999993 (by decide +kernel) (by decide) (by decide +kernel))).join
-    (global_row r119 r119_ok (by decide +kernel))
-  have t8 := (t7.join (seam 99999992 100000000 199999992 (by decide +kernel) (by decide) (by decide +kernel))).join
-    (global_row r127 r127_ok (by decide +kernel))
-  have init : Realized 0 r000.first.x r000.first.seen := by
-    refine ⟨fun _ => 0, ⟨rfl, by intro j hj; omega⟩, rfl, ?_⟩
-    intro v
-    change (v < 1 ∨ v ∈ ([] : List ℕ)) ↔ ∃ i ≤ 0, (0 : ℕ) = v
-    simp [eq_comm]
-  obtain ⟨a, p, last, _⟩ := realize_run t8 init
-  exact ⟨a, p, last⟩
-
-end GreedyDecimal
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a118767.main :=
-  ⟨100000207, by decide, GreedyDecimal.found⟩
+    · rintro ⟨i, hi, rfl⟩
+      exact Or.inl (by change i < 10 * 1; omega)
+    · rintro (h | ⟨r, j, hr, hrs, hj, he⟩)
+      · exact ⟨z, by omega, rfl⟩
+      · omega
+
+lemma run_stages (s : ℕ) (hs : 0 < s) (hb : s ≤ 10000020) :
+    Run (10 * (s - 1) + lastDigit s) (Covered s) := by
+  induction s with
+  | zero => omega
+  | succ s ih =>
+    by_cases h : s = 0
+    · subst s
+      exact run_start
+    · exact advance (by omega) (by omega) (ih (by omega) (by omega))
+
+def extras : Finset ℕ :=
+  {100000992, 100009992, 100099992, 100999992, 109999992, 199999992}
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 4000000 in
+lemma far_landing {r j : ℕ} (hr : 0 < r) (hrs : r < 10000020)
+    (hj : j ≤ ord r) (hfar : 100000200 ≤ landing r j) :
+    r = 10000000 ∧ 2 ≤ j ∧ j ≤ 7 := by
+  have hj7 : j ≤ 7 := hj.trans (ord_le r)
+  have hm := Nat.mod_eq_zero_of_dvd ((ord_dvd hr (by omega)).2 hj)
+  have hnear : 10000021 ≤ r + p j := by
+    have hd := digit_lt r
+    unfold landing at hfar
+    omega
+  interval_cases j <;> norm_num [p] at hm hnear ⊢ <;> omega
+
+set_option maxRecDepth 16384 in
+lemma extras_landing {j : ℕ} (hj : 2 ≤ j) (hj' : j ≤ 7) :
+    landing 10000000 j ∈ extras := by
+  interval_cases j <;> decide
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 4000000 in
+lemma final_covered (x : ℕ) :
+    Covered 10000020 x ↔ x < 100000200 ∨ x ∈ extras := by
+  constructor
+  · rintro (hx | ⟨r, j, hr, hrs, hj, he⟩)
+    · exact Or.inl hx
+    · by_cases hx : x < 100000200
+      · exact Or.inl hx
+      · have hfar : 100000200 ≤ landing r j := by omega
+        obtain ⟨rfl, hjlo, hjhi⟩ := far_landing hr hrs hj hfar
+        right
+        rw [he]
+        exact extras_landing hjlo hjhi
+  · rintro (hx | hx)
+    · exact Or.inl hx
+    · right
+      simp only [extras, Finset.mem_insert, Finset.mem_singleton] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
+      · exact ⟨10000000, 2, by decide, by decide, by decide, by decide⟩
+      · exact ⟨10000000, 3, by decide, by decide, by decide, by decide⟩
+      · exact ⟨10000000, 4, by decide, by decide, by decide, by decide⟩
+      · exact ⟨10000000, 5, by decide, by decide, by decide, by decide⟩
+      · exact ⟨10000000, 6, by decide, by decide, by decide, by decide⟩
+      · exact ⟨10000000, 7, by decide, by decide, by decide, by decide⟩
+
+def finalExtras : Finset ℕ := insert 100000207 (insert 100000297 extras)
+
+lemma final_reached (x : ℕ) :
+    Reached 10000020 0 x ↔ x ∈ Finset.range 100000200 ∪ finalExtras := by
+  have ho : ord 10000020 = 1 := by decide
+  have h0 : landing 10000020 0 = 100000207 := by decide
+  have h1 : landing 10000020 1 = 100000297 := by decide
+  unfold Reached
+  rw [final_covered]
+  simp only [ho, finalExtras, Finset.mem_union, Finset.mem_range, Finset.mem_insert]
+  constructor
+  · rintro ((h | h) | ⟨i, _, hi, h⟩)
+    · exact Or.inl h
+    · exact Or.inr (Or.inr (Or.inr h))
+    · have hh : i = 0 ∨ i = 1 := by omega
+      rcases hh with rfl | rfl
+      · exact Or.inr (Or.inl (h.trans h0))
+      · exact Or.inr (Or.inr (Or.inl (h.trans h1)))
+  · rintro (h | h | h | h)
+    · exact Or.inl (Or.inl h)
+    · exact Or.inr ⟨0, by omega, by omega, h.trans h0.symm⟩
+    · exact Or.inr ⟨1, by omega, by omega, h.trans h1.symm⟩
+    · exact Or.inl (Or.inr h)
+
+lemma prefix_inj {a : ℕ → ℕ} {n i j : ℕ} (h : GreedyPrefix a n)
+    (hi : i ≤ n) (hj : j ≤ n) (he : a i = a j) : i = j := by
+  have neq (u v : ℕ) (huv : u < v) (hv : v ≤ n) : a u ≠ a v := by
+    obtain ⟨k, rfl⟩ : ∃ k, v = k + 1 := ⟨v - 1, by omega⟩
+    have hm : (∀ l ≤ k, a l ≠ a (k + 1)) ∧
+        OneEdit (decimalDigits (a k)) (decimalDigits (a (k + 1))) :=
+      (h.2 k (by omega)).1
+    exact hm.1 u (by omega)
+  rcases lt_trichotomy i j with hlt | hEq | hgt
+  · exact False.elim (neq i j hlt hj he)
+  · exact hEq
+  · exact False.elim (neq j i hgt hi he.symm)
+
+lemma final_index {a : ℕ → ℕ} {n : ℕ} (h : GreedyPrefix a n)
+    (hs : ∀ x, Seen a n x ↔ Reached 10000020 0 x) : n = 100000207 := by
+  have he : (Finset.range (n + 1)).image a = Finset.range 100000200 ∪ finalExtras := by
+    ext x
+    rw [← final_reached, ← hs]
+    simp only [Finset.mem_image, Finset.mem_range, Seen]
+    constructor <;> rintro ⟨i, hi, hE⟩ <;> exact ⟨i, by omega, hE⟩
+  have hcard := Finset.card_image_of_injOn (s := Finset.range (n + 1)) (f := a)
+    (by
+      intro i hi j hj hij
+      have hi' := Finset.mem_range.mp hi
+      have hj' := Finset.mem_range.mp hj
+      exact prefix_inj h (by omega) (by omega) hij)
+  have hdis : Disjoint (Finset.range 100000200) finalExtras := by
+    rw [Finset.disjoint_left]
+    intro x hx hx'
+    simp only [Finset.mem_range] at hx
+    simp only [finalExtras, extras, Finset.mem_insert, Finset.mem_singleton] at hx'
+    omega
+  have hcount : finalExtras.card = 8 := by decide
+  rw [he, Finset.card_union_of_disjoint hdis, Finset.card_range, Finset.card_range, hcount] at hcard
+  omega
+
+end A118767Proof
+
+open A118767Proof
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a118767.main := by
+  have h := run_stages 10000020 (by decide) (by decide)
+  obtain ⟨n, a, hp, ha, hs⟩ := run_chain (j := 0) (by decide) (by decide) h (Nat.zero_le _)
+  have hn := final_index hp hs
+  have ha' : landing 10000020 0 = 100000207 := by decide
+  exact ⟨n, by rw [hn]; decide, a, hp, ha.trans (ha'.trans hn.symm)⟩

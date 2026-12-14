@@ -2,13 +2,13 @@ import OMAStatements.S_arxiv_2003_10072
 
 open OMA.S_arxiv_2003_10072 Polynomial
 
-private def denominators : Fin 5 → Fin 4 → ZMod 2 :=
+def denominators : Fin 5 → Fin 4 → ZMod 2 :=
   ![![0,0,0,0], ![0,1,1,0], ![0,1,0,1], ![0,0,1,1], ![1,0,0,0]]
 
-private def candidates (i : Fin 5) : Coeffs (ZMod 2) 4 4 :=
+def candidates (i : Fin 5) : Coeffs (ZMod 2) 4 4 :=
   (1, fun j => if j = 0 then denominators i j + 1 else denominators i j, denominators i)
 
-private theorem validCandidate (i : Fin 5) : Valid (candidates i) := by
+theorem validCandidate (i : Fin 5) : Valid (candidates i) := by
   refine ⟨one_ne_zero, ?_, ?_⟩
   · refine ⟨1, -1, ?_⟩
     simp [candidates, poly, Fin.sum_univ_four] <;> ring
@@ -39,13 +39,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2003_10072.main) := by
   rw [ZMod.card] at he
   let f (i : Fin 5) : {r : Coeffs (ZMod 2) 4 4 // Valid r} :=
     ⟨candidates i, validCandidate i⟩
-  have hf : Function.Injective f := by
-    intro i j hij
-    have eq := congrArg (fun r : {r : Coeffs (ZMod 2) 4 4 // Valid r} => r.val.2.2) hij
-    change denominators i = denominators j at eq
-    have hinj : Function.Injective denominators := by decide
-    exact hinj eq
+  have hf : Function.Injective f := fun i j hij =>
+    (show Function.Injective denominators by decide)
+      (congrArg (fun r : {r : Coeffs (ZMod 2) 4 4 // Valid r} => r.val.2.2) hij)
   have lb := Nat.card_le_card_of_injective f hf
   rw [Nat.card_fin] at lb
   change 5 ≤ count (ZMod 2) 4 4 at lb
   omega
+

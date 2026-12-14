@@ -24,39 +24,39 @@ namespace Erdos326
 
 noncomputable section
 
-def primeBase (s : Fin 2) (i : ℕ) : ℕ :=
+def bo (s : Fin 2) (i : ℕ) : ℕ :=
   (if s = 0 then 3 else 6) * 4 ^ (i + 1)
 
-lemma primeBase_ne_zero (s : Fin 2) (i : ℕ) : primeBase s i ≠ 0 := by
-  unfold primeBase
+lemma bg (s : Fin 2) (i : ℕ) : bo s i ≠ 0 := by
+  unfold bo
   split <;> positivity
 
-noncomputable def qSeq (s : Fin 2) : ℕ → ℕ
+noncomputable def au (s : Fin 2) : ℕ → ℕ
   | 0 => 1
-  | i + 1 => Classical.choose (Nat.bertrand (primeBase s i) (primeBase_ne_zero s i))
+  | i + 1 => Classical.choose (Nat.bertrand (bo s i) (bg s i))
 
-lemma qSeq_prime (s : Fin 2) (i : ℕ) : Nat.Prime (qSeq s (i + 1)) :=
-  (Classical.choose_spec (Nat.bertrand (primeBase s i) (primeBase_ne_zero s i))).1
+lemma be (s : Fin 2) (i : ℕ) : Nat.Prime (au s (i + 1)) :=
+  (Classical.choose_spec (Nat.bertrand (bo s i) (bg s i))).1
 
-lemma qSeq_bounds (s : Fin 2) (i : ℕ) :
-    (if s = 0 then 3 else 6) * 4 ^ (i + 1) < qSeq s (i + 1) ∧
-    qSeq s (i + 1) ≤ 2 * ((if s = 0 then 3 else 6) * 4 ^ (i + 1)) :=
-  (Classical.choose_spec (Nat.bertrand (primeBase s i) (primeBase_ne_zero s i))).2
+lemma b0 (s : Fin 2) (i : ℕ) :
+    (if s = 0 then 3 else 6) * 4 ^ (i + 1) < au s (i + 1) ∧
+    au s (i + 1) ≤ 2 * ((if s = 0 then 3 else 6) * 4 ^ (i + 1)) :=
+  (Classical.choose_spec (Nat.bertrand (bo s i) (bg s i))).2
 
 /-- All prime steps across both sequences `qSeq 0` and `qSeq 1` are pairwise distinct,
     hence pairwise coprime. -/
-lemma qSeq_coprime_cross (i j : ℕ) : Nat.Coprime (qSeq 0 i) (qSeq 1 j) := by
+lemma cw (i j : ℕ) : Nat.Coprime (au 0 i) (au 1 j) := by
   cases i with
-  | zero => simp [qSeq]
+  | zero => simp [au]
   | succ i =>
     cases j with
-    | zero => simp [qSeq]
+    | zero => simp [au]
     | succ j =>
-      have hp0 := qSeq_prime 0 i
-      have hp1 := qSeq_prime 1 j
-      have hne : qSeq 0 (i + 1) ≠ qSeq 1 (j + 1) := by
-        have hb0 := qSeq_bounds 0 i
-        have hb1 := qSeq_bounds 1 j
+      have hp0 := be 0 i
+      have hp1 := be 1 j
+      have hne : au 0 (i + 1) ≠ au 1 (j + 1) := by
+        have hb0 := b0 0 i
+        have hb1 := b0 1 j
         simp only [ite_true] at hb0
         simp only [if_neg (by decide : ¬ ((1 : Fin 2) = 0))] at hb1
         rcases lt_trichotomy i j with hij | rfl | hji
@@ -76,84 +76,84 @@ lemma qSeq_coprime_cross (i j : ℕ) : Nat.Coprime (qSeq 0 i) (qSeq 1 j) := by
 /-- The prime step of either sequence lies in a short interval at each scale. -/
 def scale (s : Fin 2) : ℕ := if s = 0 then 3 else 6
 
-lemma scale_cases (s : Fin 2) : scale s = 3 ∨ scale s = 6 := by
+lemma a9 (s : Fin 2) : scale s = 3 ∨ scale s = 6 := by
   unfold scale
   split <;> simp
 
 lemma scale_pos (s : Fin 2) : 0 < scale s := by
-  rcases scale_cases s with h | h <;> omega
+  rcases a9 s with h | h <;> omega
 
-lemma qSeq_bounds_of_pos (s : Fin 2) {i : ℕ} (hi : 0 < i) :
-    scale s * 4 ^ i < qSeq s i ∧ qSeq s i ≤ 2 * (scale s * 4 ^ i) := by
+lemma av (s : Fin 2) {i : ℕ} (hi : 0 < i) :
+    scale s * 4 ^ i < au s i ∧ au s i ≤ 2 * (scale s * 4 ^ i) := by
   cases i with
   | zero => omega
-  | succ i => simpa only [scale] using qSeq_bounds s i
+  | succ i => simpa only [scale] using b0 s i
 
-lemma qSeq_pos (s : Fin 2) (i : ℕ) : 0 < qSeq s i := by
+lemma bi (s : Fin 2) (i : ℕ) : 0 < au s i := by
   cases i with
   | zero =>
     change 0 < 1
     decide
-  | succ i => exact (qSeq_prime s i).pos
+  | succ i => exact (be s i).pos
 
-lemma qSeq_strictMono (s : Fin 2) : StrictMono (qSeq s) := by
+lemma c6 (s : Fin 2) : StrictMono (au s) := by
   apply strictMono_nat_of_lt_succ
   intro i
   cases i with
-  | zero => exact (qSeq_prime s 0).one_lt
+  | zero => exact (be s 0).one_lt
   | succ i =>
-    have h := (qSeq_bounds_of_pos s (i := i + 1) (by omega)).2
-    have h' := (qSeq_bounds_of_pos s (i := i + 1 + 1) (by omega)).1
+    have h := (av s (i := i + 1) (by omega)).2
+    have h' := (av s (i := i + 1 + 1) (by omega)).1
     rw [pow_succ (4 : ℕ) (i + 1), ← mul_assoc] at h'
     omega
 
-lemma qSeq_coprime (s : Fin 2) {i j : ℕ} (hij : i ≠ j) :
-    (qSeq s i).Coprime (qSeq s j) := by
+lemma ch (s : Fin 2) {i j : ℕ} (hij : i ≠ j) :
+    (au s i).Coprime (au s j) := by
   cases i with
-  | zero => simp [qSeq]
+  | zero => simp [au]
   | succ i =>
     cases j with
-    | zero => simp [qSeq]
+    | zero => simp [au]
     | succ j =>
-      exact (Nat.coprime_primes (qSeq_prime s i) (qSeq_prime s j)).2
-        (fun h => hij ((qSeq_strictMono s).injective h))
+      exact (Nat.coprime_primes (be s i) (be s j)).2
+        (fun h => hij ((c6 s).injective h))
 
 /-- Highest coefficient in block `i`. -/
-def blockSize (s : Fin 2) (i : ℕ) : ℕ := qSeq s (i + 1) + qSeq s (i + 2)
+def ah (s : Fin 2) (i : ℕ) : ℕ := au s (i + 1) + au s (i + 2)
 
-def blockWidth (s : Fin 2) (i : ℕ) : ℕ := blockSize s i * qSeq s i
+def ap (s : Fin 2) (i : ℕ) : ℕ := ah s i * au s i
 
 /-- The first and last terms of block `i` are `blockStart s i` and `blockStart s (i + 1)`. -/
 def blockStart (s : Fin 2) : ℕ → ℕ
   | 0 => 0
-  | i + 1 => blockStart s i + blockWidth s i
+  | i + 1 => blockStart s i + ap s i
 
-lemma blockStart_zero (s : Fin 2) : blockStart s 0 = 0 := rfl
+lemma c7 (s : Fin 2) : blockStart s 0 = 0 := rfl
 
-lemma blockStart_succ (s : Fin 2) (i : ℕ) :
-    blockStart s (i + 1) = blockStart s i + blockWidth s i := rfl
+lemma ax (s : Fin 2) (i : ℕ) :
+    blockStart s (i + 1) = blockStart s i + ap s i := rfl
 
-lemma blockWidth_pos (s : Fin 2) (i : ℕ) : 0 < blockWidth s i := by
-  unfold blockWidth blockSize
-  exact Nat.mul_pos (Nat.add_pos_left (qSeq_pos s _) _) (qSeq_pos s _)
+lemma dd (s : Fin 2) (i : ℕ) : 0 < ap s i := by
+  unfold ap ah
+  exact Nat.mul_pos (Nat.add_pos_left (bi s _) _) (bi s _)
 
-lemma blockStart_strictMono (s : Fin 2) : StrictMono (blockStart s) :=
+lemma ak (s : Fin 2) : StrictMono (blockStart s) :=
   strictMono_nat_of_lt_succ fun i => by
-    rw [blockStart_succ]
-    exact Nat.lt_add_of_pos_right (blockWidth_pos s i)
+    rw [ax]
+    exact Nat.lt_add_of_pos_right (dd s i)
 
-lemma blockSize_bounds (s : Fin 2) (i : ℕ) :
-    20 * scale s * 4 ^ i < blockSize s i ∧
-    blockSize s i ≤ 40 * scale s * 4 ^ i := by
-  have h1 := qSeq_bounds_of_pos s (i := i + 1) (by omega)
-  have h2 := qSeq_bounds_of_pos s (i := i + 2) (by omega)
+lemma a3 (s : Fin 2) (i : ℕ) :
+    20 * scale s * 4 ^ i < ah s i ∧
+    ah s i ≤ 40 * scale s * 4 ^ i := by
+  have h1 := av s (i := i + 1) (by omega)
+  have h2 := av s (i := i + 2) (by omega)
   have hr1 : (4 : ℕ) ^ (i + 1) = 4 ^ i * 4 := pow_succ 4 i
   have hr2 : (4 : ℕ) ^ (i + 2) = 4 ^ i * 16 := by
     rw [pow_add]
     norm_num
   rw [hr1, ← mul_assoc] at h1
   rw [hr2, ← mul_assoc] at h2
-  unfold blockSize
+  unfold ah
   constructor
   · calc
       _ = scale s * 4 ^ i * 4 + scale s * 4 ^ i * 16 := by ring
@@ -163,18 +163,18 @@ lemma blockSize_bounds (s : Fin 2) (i : ℕ) :
         Nat.add_le_add h1.2 h2.2
       _ = _ := by ring
 
-lemma blockWidth_bounds (s : Fin 2) {i : ℕ} (hi : 0 < i) :
-    20 * scale s ^ 2 * 16 ^ i < blockWidth s i ∧
-    blockWidth s i ≤ 80 * scale s ^ 2 * 16 ^ i := by
-  have hq := qSeq_bounds_of_pos s hi
-  have hm := blockSize_bounds s i
-  unfold blockWidth
+lemma a2 (s : Fin 2) {i : ℕ} (hi : 0 < i) :
+    20 * scale s ^ 2 * 16 ^ i < ap s i ∧
+    ap s i ≤ 80 * scale s ^ 2 * 16 ^ i := by
+  have hq := av s hi
+  have hm := a3 s i
+  unfold ap
   constructor
   · calc
       _ = (20 * scale s * 4 ^ i) * (scale s * 4 ^ i) := by
         rw [show (16 : ℕ) = 4 * 4 by decide, mul_pow]
         ring
-      _ < _ := Nat.mul_lt_mul_of_lt_of_le hm.1 hq.1.le (qSeq_pos s i)
+      _ < _ := Nat.mul_lt_mul_of_lt_of_le hm.1 hq.1.le (bi s i)
   · calc
       _ ≤ (40 * scale s * 4 ^ i) * (2 * (scale s * 4 ^ i)) :=
         Nat.mul_le_mul hm.2 hq.2
@@ -182,48 +182,48 @@ lemma blockWidth_bounds (s : Fin 2) {i : ℕ} (hi : 0 < i) :
         rw [show (16 : ℕ) = 4 * 4 by decide, mul_pow]
         ring
 
-lemma blockWidth_growth (s : Fin 2) (i : ℕ) :
-    4 * blockWidth s i ≤ blockWidth s (i + 1) := by
+lemma bu (s : Fin 2) (i : ℕ) :
+    4 * ap s i ≤ ap s (i + 1) := by
   cases i with
   | zero =>
-    have h0 := (blockSize_bounds s 0).2
-    have h1 := (blockWidth_bounds s (i := 1) (by decide)).1
-    change 4 * (blockSize s 0 * 1) ≤ blockWidth s 1
-    rcases scale_cases s with h | h <;> rw [h] at h0 h1 <;> norm_num at h0 h1 <;> omega
+    have h0 := (a3 s 0).2
+    have h1 := (a2 s (i := 1) (by decide)).1
+    change 4 * (ah s 0 * 1) ≤ ap s 1
+    rcases a9 s with h | h <;> rw [h] at h0 h1 <;> norm_num at h0 h1 <;> omega
   | succ i =>
-    have h := (blockWidth_bounds s (i := i + 1) (by omega)).2
-    have h' := (blockWidth_bounds s (i := i + 1 + 1) (by omega)).1
+    have h := (a2 s (i := i + 1) (by omega)).2
+    have h' := (a2 s (i := i + 1 + 1) (by omega)).1
     rw [pow_succ (16 : ℕ) (i + 1), ← mul_assoc] at h'
     calc
       _ ≤ 4 * (80 * scale s ^ 2 * 16 ^ (i + 1)) := Nat.mul_le_mul_left 4 h
       _ = 20 * scale s ^ 2 * 16 ^ (i + 1) * 16 := by ring
       _ ≤ _ := h'.le
 
-lemma blockStart_le (s : Fin 2) (i : ℕ) : blockStart s i ≤ 6 * scale s ^ 2 * 16 ^ i := by
+lemma bs (s : Fin 2) (i : ℕ) : blockStart s i ≤ 6 * scale s ^ 2 * 16 ^ i := by
   induction i with
-  | zero => simp [blockStart_zero]
+  | zero => simp [c7]
   | succ i ih =>
-    have hw : blockWidth s i ≤ 80 * scale s ^ 2 * 16 ^ i := by
+    have hw : ap s i ≤ 80 * scale s ^ 2 * 16 ^ i := by
       by_cases hi : 0 < i
-      · exact (blockWidth_bounds s hi).2
+      · exact (a2 s hi).2
       · have hi' : i = 0 := by omega
         subst i
-        have hs := (blockSize_bounds s 0).2
-        change blockSize s 0 * 1 ≤ 80 * scale s ^ 2 * 16 ^ 0
-        rcases scale_cases s with h | h <;> rw [h] at hs ⊢ <;> norm_num at hs ⊢ <;> omega
-    rw [blockStart_succ, pow_succ]
+        have hs := (a3 s 0).2
+        change ah s 0 * 1 ≤ 80 * scale s ^ 2 * 16 ^ 0
+        rcases a9 s with h | h <;> rw [h] at hs ⊢ <;> norm_num at hs ⊢ <;> omega
+    rw [ax, pow_succ]
     calc
       _ ≤ 6 * scale s ^ 2 * 16 ^ i + 80 * scale s ^ 2 * 16 ^ i := Nat.add_le_add ih hw
       _ = 86 * (scale s ^ 2 * 16 ^ i) := by ring
       _ ≤ 96 * (scale s ^ 2 * 16 ^ i) := Nat.mul_le_mul_right _ (by decide)
       _ = _ := by ring
 
-lemma le_blockStart (s : Fin 2) {i : ℕ} (hi : 2 ≤ i) :
+lemma cd (s : Fin 2) {i : ℕ} (hi : 2 ≤ i) :
     scale s ^ 2 * 16 ^ i ≤ blockStart s i := by
   obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show i ≠ 0 by omega)
-  have h := (blockWidth_bounds s (i := i) (by omega)).1
+  have h := (a2 s (i := i) (by omega)).1
   change scale s ^ 2 * 16 ^ (i + 1) ≤ blockStart s (i + 1)
-  rw [blockStart_succ, pow_succ]
+  rw [ax, pow_succ]
   calc
     _ = 16 * (scale s ^ 2 * 16 ^ i) := by ring
     _ ≤ 20 * (scale s ^ 2 * 16 ^ i) := Nat.mul_le_mul_right _ (by decide)
@@ -231,24 +231,24 @@ lemma le_blockStart (s : Fin 2) {i : ℕ} (hi : 2 ≤ i) :
     _ ≤ _ := h.le.trans (Nat.le_add_left _ _)
 
 /-- A Cassels block, including its shared endpoint with the next block. -/
-def casselsBlock (s : Fin 2) (i : ℕ) : Set ℕ :=
-  {x | ∃ t ≤ blockSize s i, x = blockStart s i + t * qSeq s i}
+def af (s : Fin 2) (i : ℕ) : Set ℕ :=
+  {x | ∃ t ≤ ah s i, x = blockStart s i + t * au s i}
 
-def casselsBasis (s : Fin 2) : Set ℕ := ⋃ i, casselsBlock s i
+def al (s : Fin 2) : Set ℕ := ⋃ i, af s i
 
 lemma mem_casselsBasis {s : Fin 2} {x : ℕ} :
-    x ∈ casselsBasis s ↔ ∃ i, x ∈ casselsBlock s i :=
+    x ∈ al s ↔ ∃ i, x ∈ af s i :=
   Set.mem_iUnion
 
-lemma mem_casselsBlock_bounds {s : Fin 2} {i x : ℕ} (hx : x ∈ casselsBlock s i) :
+lemma ao {s : Fin 2} {i x : ℕ} (hx : x ∈ af s i) :
     blockStart s i ≤ x ∧ x ≤ blockStart s (i + 1) := by
   obtain ⟨t, ht, rfl⟩ := hx
   refine ⟨Nat.le_add_right _ _, ?_⟩
-  rw [blockStart_succ, blockWidth]
+  rw [ax, ap]
   exact Nat.add_le_add_left (Nat.mul_le_mul_right _ ht) _
 
 /-- An interval of exactly `q` coefficient choices can realize any residue. -/
-private lemma residue_window (p q b n lo : ℕ) (hpq : p.Coprime q) (hq : 0 < q) :
+private lemma de (p q b n lo : ℕ) (hpq : p.Coprime q) (hq : 0 < q) :
     ∃ t, lo ≤ t ∧ t < lo + q ∧ b + t * p ≡ n [MOD q] := by
   let _ : NeZero q := ⟨hq.ne'⟩
   let u := ZMod.unitOfCoprime p hpq
@@ -266,96 +266,96 @@ private lemma residue_window (p q b n lo : ℕ) (hpq : p.Coprime q) (hq : 0 < q)
     _ = _ := by rw [hz]; ring
 
 /-- Fill the second progression after matching the residue with the first. -/
-private lemma block_sum_of_window (s : Fin 2) (i j lo n : ℕ)
-    (hc : (qSeq s i).Coprime (qSeq s j))
-    (hwin : ∀ t, lo ≤ t → t < lo + qSeq s j →
-      t ≤ blockSize s i ∧
-      blockStart s i + blockStart s j + t * qSeq s i ≤ n ∧
-      n ≤ blockStart s i + blockStart s j + t * qSeq s i + blockWidth s j) :
-    ∃ x ∈ casselsBlock s i, ∃ y ∈ casselsBlock s j, x + y = n := by
-  obtain ⟨t, htl, htu, htmod⟩ := residue_window
-    (qSeq s i) (qSeq s j) (blockStart s i + blockStart s j) n lo hc (qSeq_pos s j)
+private lemma bp (s : Fin 2) (i j lo n : ℕ)
+    (hc : (au s i).Coprime (au s j))
+    (hwin : ∀ t, lo ≤ t → t < lo + au s j →
+      t ≤ ah s i ∧
+      blockStart s i + blockStart s j + t * au s i ≤ n ∧
+      n ≤ blockStart s i + blockStart s j + t * au s i + ap s j) :
+    ∃ x ∈ af s i, ∃ y ∈ af s j, x + y = n := by
+  obtain ⟨t, htl, htu, htmod⟩ := de
+    (au s i) (au s j) (blockStart s i + blockStart s j) n lo hc (bi s j)
   obtain ⟨ht, hl, hu⟩ := hwin t htl htu
   obtain ⟨v, hv⟩ := (Nat.modEq_iff_dvd' hl).1 htmod
-  have hpv : v * qSeq s j ≤ blockSize s j * qSeq s j := by
-    rw [mul_comm v, ← hv, ← blockWidth]
+  have hpv : v * au s j ≤ ah s j * au s j := by
+    rw [mul_comm v, ← hv, ← ap]
     omega
-  refine ⟨blockStart s i + t * qSeq s i, ⟨t, ht, rfl⟩,
-    blockStart s j + v * qSeq s j,
-    ⟨v, Nat.le_of_mul_le_mul_right hpv (qSeq_pos s j), rfl⟩, ?_⟩
+  refine ⟨blockStart s i + t * au s i, ⟨t, ht, rfl⟩,
+    blockStart s j + v * au s j,
+    ⟨v, Nat.le_of_mul_le_mul_right hpv (bi s j), rfl⟩, ?_⟩
   rw [mul_comm v]
   omega
 
 /-- The two coverage intervals used at each Cassels scale overlap. -/
-lemma cassels_cover_interval (s : Fin 2) (i n : ℕ)
+lemma ci (s : Fin 2) (i n : ℕ)
     (hlo : 2 * blockStart s (i + 1) ≤ n)
     (hhi : n ≤ 2 * blockStart s (i + 2)) :
     ∃ j, i ≤ j ∧ j ≤ i + 2 ∧
-      ∃ x ∈ casselsBlock s i, ∃ y ∈ casselsBlock s j, x + y = n := by
-  have hsize : blockSize s i = qSeq s (i + 1) + qSeq s (i + 2) := rfl
-  have hstart₁ := blockStart_succ s i
-  have hstart₂ : blockStart s (i + 2) = blockStart s (i + 1) + blockWidth s (i + 1) :=
-    blockStart_succ s (i + 1)
+      ∃ x ∈ af s i, ∃ y ∈ af s j, x + y = n := by
+  have hsize : ah s i = au s (i + 1) + au s (i + 2) := rfl
+  have hstart₁ := ax s i
+  have hstart₂ : blockStart s (i + 2) = blockStart s (i + 1) + ap s (i + 1) :=
+    ax s (i + 1)
   by_cases hn : n ≤ blockStart s i + blockStart s (i + 2) +
-      (qSeq s (i + 2) + 1) * qSeq s i
+      (au s (i + 2) + 1) * au s i
   · refine ⟨i + 1, by omega, by omega, ?_⟩
-    apply block_sum_of_window s i (i + 1) (qSeq s (i + 2) + 1) n
-      (qSeq_coprime s (by omega))
+    apply bp s i (i + 1) (au s (i + 2) + 1) n
+      (ch s (by omega))
     intro t htlo hthi
-    have ht : t ≤ blockSize s i := by omega
-    have hmul₁ := Nat.mul_le_mul_right (qSeq s i) ht
-    have hmul₂ := Nat.mul_le_mul_right (qSeq s i) htlo
-    rw [← blockWidth] at hmul₁
+    have ht : t ≤ ah s i := by omega
+    have hmul₁ := Nat.mul_le_mul_right (au s i) ht
+    have hmul₂ := Nat.mul_le_mul_right (au s i) htlo
+    rw [← ap] at hmul₁
     exact ⟨ht, by omega, by omega⟩
   · refine ⟨i + 2, by omega, by omega, ?_⟩
-    apply block_sum_of_window s i (i + 2) 0 n (qSeq_coprime s (by omega))
+    apply bp s i (i + 2) 0 n (ch s (by omega))
     intro t _ hthi
-    have ht : t ≤ blockSize s i := by omega
-    have hmul := Nat.mul_le_mul_right (qSeq s i)
-      (show t ≤ qSeq s (i + 2) + 1 by omega)
-    have hg₁ := blockWidth_growth s i
-    have hg₂ : 4 * blockWidth s (i + 1) ≤ blockWidth s (i + 2) :=
-      blockWidth_growth s (i + 1)
+    have ht : t ≤ ah s i := by omega
+    have hmul := Nat.mul_le_mul_right (au s i)
+      (show t ≤ au s (i + 2) + 1 by omega)
+    have hg₁ := bu s i
+    have hg₂ : 4 * ap s (i + 1) ≤ ap s (i + 2) :=
+      bu s (i + 1)
     exact ⟨ht, by omega, by omega⟩
 
 /-- Every integer is a sum of two terms in blocks at distance at most two. -/
-theorem cassels_nearby_representation (s : Fin 2) (n : ℕ) :
+theorem ba (s : Fin 2) (n : ℕ) :
     ∃ i j, i ≤ j ∧ j ≤ i + 2 ∧
-      ∃ x ∈ casselsBlock s i, ∃ y ∈ casselsBlock s j, x + y = n := by
+      ∃ x ∈ af s i, ∃ y ∈ af s j, x + y = n := by
   by_cases hn : n ≤ 2 * blockStart s 1
-  · have hstart : blockStart s 1 = blockSize s 0 := by
-      change 0 + blockSize s 0 * 1 = _
+  · have hstart : blockStart s 1 = ah s 0 := by
+      change 0 + ah s 0 * 1 = _
       omega
     rw [hstart] at hn
-    refine ⟨0, 0, le_rfl, by decide, min n (blockSize s 0), ?_,
-      n - min n (blockSize s 0), ?_, ?_⟩
-    · refine ⟨min n (blockSize s 0), min_le_right _ _, ?_⟩
+    refine ⟨0, 0, le_rfl, by decide, min n (ah s 0), ?_,
+      n - min n (ah s 0), ?_, ?_⟩
+    · refine ⟨min n (ah s 0), min_le_right _ _, ?_⟩
       change _ = 0 + _ * 1
       omega
-    · refine ⟨n - min n (blockSize s 0), ?_, ?_⟩
+    · refine ⟨n - min n (ah s 0), ?_, ?_⟩
       · omega
       · change _ = 0 + _ * 1
         omega
     · omega
   · have hex : ∃ j, n < 2 * blockStart s j := by
-      have h : n + 1 ≤ blockStart s (n + 1) := (blockStart_strictMono s).id_le (n + 1)
+      have h : n + 1 ≤ blockStart s (n + 1) := (ak s).id_le (n + 1)
       exact ⟨n + 1, by omega⟩
     let j := Nat.find hex
     have hj : n < 2 * blockStart s j := Nat.find_spec hex
     have h2 : 2 ≤ j := by
       by_contra! hl
-      have h := (blockStart_strictMono s).monotone (show j ≤ 1 by omega)
+      have h := (ak s).monotone (show j ≤ 1 by omega)
       omega
     let i := j - 2
     have hir : i + 2 = j := by dsimp [i]; omega
     have hlt := Nat.find_min hex (show i + 1 < j by omega)
     obtain ⟨k, hik, hki, x, hx, y, hy, hxy⟩ :=
-      cassels_cover_interval s i n (Nat.le_of_not_gt hlt) (by simpa only [hir] using hj.le)
+      ci s i n (Nat.le_of_not_gt hlt) (by simpa only [hir] using hj.le)
     exact ⟨i, k, hik, hki, x, hx, y, hy, hxy⟩
 
-theorem cassels_basis_covers (s : Fin 2) (n : ℕ) :
-    ∃ x ∈ casselsBasis s, ∃ y ∈ casselsBasis s, x + y = n := by
-  obtain ⟨i, j, _, _, x, hx, y, hy, hxy⟩ := cassels_nearby_representation s n
+theorem cn (s : Fin 2) (n : ℕ) :
+    ∃ x ∈ al s, ∃ y ∈ al s, x + y = n := by
+  obtain ⟨i, j, _, _, x, hx, y, hy, hxy⟩ := ba s n
   exact ⟨x, mem_casselsBasis.2 ⟨i, hx⟩, y, mem_casselsBasis.2 ⟨j, hy⟩, hxy⟩
 
 end
@@ -375,21 +375,21 @@ namespace Erdos326
 
 /-- A set `S ⊆ ℕ` is an asymptotic additive basis of order 2 if every sufficiently large
     natural number is the sum of two (not necessarily distinct) elements of `S`. -/
-def IsAsymptoticBasisOrder2 (S : Set ℕ) : Prop :=
+def ac (S : Set ℕ) : Prop :=
   ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ a ∈ S, ∃ b ∈ S, a + b = n
 
 /-- Minimality: `S` is an asymptotic basis of order 2, and no proper subset of `S` is. -/
-def IsMinimalAsymptoticBasisOrder2 (S : Set ℕ) : Prop :=
-  IsAsymptoticBasisOrder2 S ∧
-    ∀ a ∈ S, ¬ IsAsymptoticBasisOrder2 (S \ {a})
+def a0 (S : Set ℕ) : Prop :=
+  ac S ∧
+    ∀ a ∈ S, ¬ ac (S \ {a})
 
 /-- Equivalent witness characterization of minimality: every element `a ∈ S` has infinitely
     many sums `N ∈ S + S` with no representation in `(S \ {a}) + (S \ {a})`. -/
-lemma minimal_of_infinitely_many_witnesses (S : Set ℕ)
-    (hbasis : IsAsymptoticBasisOrder2 S)
+lemma bq (S : Set ℕ)
+    (hbasis : ac S)
     (hwit : ∀ a ∈ S, ∀ M : ℕ, ∃ N ≥ M,
       (∀ x ∈ S, ∀ y ∈ S, x + y = N → x = a ∨ y = a)) :
-    IsMinimalAsymptoticBasisOrder2 S := by
+    a0 S := by
   refine ⟨hbasis, ?_⟩
   intro a ha hsub
   rcases hsub with ⟨N₀, hN₀⟩
@@ -401,14 +401,14 @@ lemma minimal_of_infinitely_many_witnesses (S : Set ℕ)
 
 /-- Shifting a minimal asymptotic basis of order 2 in `ℕ` by `+1` yields a minimal
     asymptotic basis of order 2 consisting strictly of positive integers. -/
-def shiftOne (S : Set ℕ) : Set ℕ := (· + 1) '' S
+def df (S : Set ℕ) : Set ℕ := (· + 1) '' S
 
-lemma shiftOne_pos (S : Set ℕ) : ∀ x ∈ shiftOne S, 0 < x := by
+lemma shiftOne_pos (S : Set ℕ) : ∀ x ∈ df S, 0 < x := by
   rintro x ⟨a, _, rfl⟩
   exact Nat.succ_pos a
 
-lemma shiftOne_minimal (S : Set ℕ) (hS : IsMinimalAsymptoticBasisOrder2 S) :
-    IsMinimalAsymptoticBasisOrder2 (shiftOne S) := by
+lemma shiftOne_minimal (S : Set ℕ) (hS : a0 S) :
+    a0 (df S) := by
   rcases hS with ⟨⟨N₀, hbasis⟩, hmin⟩
   refine ⟨⟨N₀ + 2, ?_⟩, ?_⟩
   · intro n hn
@@ -429,22 +429,22 @@ lemma shiftOne_minimal (S : Set ℕ) (hS : IsMinimalAsymptoticBasisOrder2 S) :
       omega
 
 /-- Quadratic bin boundary `b m = ⌊m^2 / 10000⌋`. -/
-def quadBin (m : ℕ) : ℕ := m ^ 2 / 10000
+def ab (m : ℕ) : ℕ := m ^ 2 / 10000
 
-private lemma quadBin_bounds (m : ℕ) :
-    (m : ℝ) ^ 2 / 10000 - 1 ≤ (quadBin m : ℝ) ∧
-    (quadBin m : ℝ) ≤ (m : ℝ) ^ 2 / 10000 := by
-  have hlo : m ^ 2 < 10000 * (quadBin m + 1) :=
+private lemma b7 (m : ℕ) :
+    (m : ℝ) ^ 2 / 10000 - 1 ≤ (ab m : ℝ) ∧
+    (ab m : ℝ) ≤ (m : ℝ) ^ 2 / 10000 := by
+  have hlo : m ^ 2 < 10000 * (ab m + 1) :=
     Nat.lt_mul_div_succ _ (by decide)
-  have hhi : quadBin m * 10000 ≤ m ^ 2 :=
+  have hhi : ab m * 10000 ≤ m ^ 2 :=
     Nat.div_mul_le_self _ _
   constructor
-  · have h : (m : ℝ) ^ 2 < 10000 * ((quadBin m : ℝ) + 1) := by exact_mod_cast hlo
+  · have h : (m : ℝ) ^ 2 < 10000 * ((ab m : ℝ) + 1) := by exact_mod_cast hlo
     linarith
-  · have h : (quadBin m : ℝ) * 10000 ≤ (m : ℝ) ^ 2 := by exact_mod_cast hhi
+  · have h : (ab m : ℝ) * 10000 ≤ (m : ℝ) ^ 2 := by exact_mod_cast hhi
     linarith
 
-private lemma tendsto_ratio (d : ℝ) :
+private lemma ce (d : ℝ) :
     Tendsto (fun k : ℕ => ((k : ℝ) + d) / (k : ℝ)) atTop (𝓝 1) := by
   have hcast : Tendsto (fun k : ℕ => (k : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   have h := (tendsto_const_nhds (x := (1 : ℝ))).add
@@ -456,31 +456,31 @@ private lemma tendsto_ratio (d : ℝ) :
   field_simp
 
 /-- A bounded error in the running count implies the normalized enumeration has a limit. -/
-lemma quadratic_limit_of_bin_count (C : Set ℕ) (hinf : C.Infinite)
+lemma b1 (C : Set ℕ) (hinf : C.Infinite)
     [DecidablePred (· ∈ C)] (m₀ E : ℕ)
     (hcount : ∀ m ≥ m₀,
-      m ≤ Nat.count (· ∈ C) (quadBin m + 1) ∧
-      Nat.count (· ∈ C) (quadBin m + 1) ≤ m + E) :
+      m ≤ Nat.count (· ∈ C) (ab m + 1) ∧
+      Nat.count (· ∈ C) (ab m + 1) ≤ m + E) :
     Tendsto (fun k : ℕ => (Nat.nth (· ∈ C) k : ℝ) / (k : ℝ) ^ 2)
       atTop (𝓝 ((1 : ℝ) / 10000)) := by
   have hcast : Tendsto (fun k : ℕ => (k : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   have herror : Tendsto (fun k : ℕ => 1 / (k : ℝ) ^ 2) atTop (𝓝 0) :=
     (tendsto_const_nhds (x := (1 : ℝ))).div_atTop ((tendsto_pow_atTop (by decide : (2 : ℕ) ≠ 0)).comp hcast)
-  have hlo := (((tendsto_ratio (-(E : ℝ) - 1)).pow 2).div_const 10000).sub herror
-  have hhi := ((tendsto_ratio 1).pow 2).div_const 10000
+  have hlo := (((ce (-(E : ℝ) - 1)).pow 2).div_const 10000).sub herror
+  have hhi := ((ce 1).pow 2).div_const 10000
   simp only [one_pow, sub_zero] at hlo hhi
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi ?_ ?_
   · filter_upwards [eventually_ge_atTop (m₀ + E + 2)] with k hk
     have hpos : (0 : ℝ) < k := by exact_mod_cast (show 0 < k by omega)
     have hp := (hcount (k - (E + 1)) (by omega)).2
-    have hindex : quadBin (k - (E + 1)) + 1 ≤ Nat.nth (· ∈ C) k :=
+    have hindex : ab (k - (E + 1)) + 1 ≤ Nat.nth (· ∈ C) k :=
       (Nat.count_le_iff_le_nth (p := (· ∈ C)) hinf).mp (by omega)
     have hcastSub : ((k - (E + 1) : ℕ) : ℝ) = (k : ℝ) + (-(E : ℝ) - 1) := by
       rw [Nat.cast_sub (show E + 1 ≤ k by omega), Nat.cast_add, Nat.cast_one]
       ring
-    have hb := (quadBin_bounds (k - (E + 1))).1
+    have hb := (b7 (k - (E + 1))).1
     rw [hcastSub] at hb
-    have hindex' : (quadBin (k - (E + 1)) : ℝ) ≤ (Nat.nth (· ∈ C) k : ℝ) := by
+    have hindex' : (ab (k - (E + 1)) : ℝ) ≤ (Nat.nth (· ∈ C) k : ℝ) := by
       exact_mod_cast (Nat.le_of_succ_le hindex)
     calc
       _ = (((k : ℝ) + (-(E : ℝ) - 1)) ^ 2 / 10000 - 1) / (k : ℝ) ^ 2 := by
@@ -489,19 +489,19 @@ lemma quadratic_limit_of_bin_count (C : Set ℕ) (hinf : C.Infinite)
   · filter_upwards [eventually_ge_atTop (m₀ + 1)] with k hk
     have hpos : (0 : ℝ) < k := by exact_mod_cast (show 0 < k by omega)
     have hp := (hcount (k + 1) (by omega)).1
-    have hindex : Nat.nth (· ∈ C) k < quadBin (k + 1) + 1 :=
+    have hindex : Nat.nth (· ∈ C) k < ab (k + 1) + 1 :=
       (Nat.lt_nth_iff_count_lt (p := (· ∈ C)) hinf).mp (by omega)
-    have hindex' : (Nat.nth (· ∈ C) k : ℝ) ≤ (quadBin (k + 1) : ℝ) := by
+    have hindex' : (Nat.nth (· ∈ C) k : ℝ) ≤ (ab (k + 1) : ℝ) := by
       exact_mod_cast (Nat.lt_succ_iff.mp hindex)
-    have hb := (quadBin_bounds (k + 1)).2
+    have hb := (b7 (k + 1)).2
     push_cast at hb
     calc
       _ ≤ (((k : ℝ) + 1) ^ 2 / 10000) / (k : ℝ) ^ 2 :=
         div_le_div_of_nonneg_right (hindex'.trans hb) (by positivity)
       _ = _ := by field_simp
 
-private lemma basis_mono {S T : Set ℕ} (h : S ⊆ T) :
-    IsAsymptoticBasisOrder2 S → IsAsymptoticBasisOrder2 T := by
+private lemma dp {S T : Set ℕ} (h : S ⊆ T) :
+    ac S → ac T := by
   rintro ⟨N, hN⟩
   refine ⟨N, fun n hn => ?_⟩
   rcases hN n hn with ⟨a, ha, b, hb, hab⟩
@@ -509,20 +509,20 @@ private lemma basis_mono {S T : Set ℕ} (h : S ⊆ T) :
 
 /-- A basis with unbounded indispensable sums and the stated bin counts gives
     an affirmative answer. The construction supplying these hypotheses is separate. -/
-theorem exists_of_stage_properties (C : Set ℕ) (hinf : C.Infinite)
+theorem b8 (C : Set ℕ) (hinf : C.Infinite)
     [DecidablePred (· ∈ C)] (m₀ E : ℕ)
-    (hbasis : IsAsymptoticBasisOrder2 C)
+    (hbasis : ac C)
     (hwit : ∀ a ∈ C, ∀ M : ℕ, ∃ N ≥ M,
       ∀ x ∈ C, ∀ y ∈ C, x + y = N → x = a ∨ y = a)
     (hcount : ∀ m ≥ m₀,
-      m ≤ Nat.count (· ∈ C) (quadBin m + 1) ∧
-      Nat.count (· ∈ C) (quadBin m + 1) ≤ m + E) :
+      m ≤ Nat.count (· ∈ C) (ab m + 1) ∧
+      Nat.count (· ∈ C) (ab m + 1) ≤ m + E) :
     ∃ a : ℕ → ℕ, StrictMono a ∧
-      Minimal IsAsymptoticBasisOrder2 (Set.range a) ∧
+      Minimal ac (Set.range a) ∧
       Tendsto (fun k : ℕ => (a k : ℝ) / (k : ℝ) ^ 2) atTop (𝓝 (1 / 10000 : ℝ)) := by
   have hrange : Set.range (Nat.nth (· ∈ C)) = C := Nat.range_nth_of_infinite hinf
   refine ⟨Nat.nth (· ∈ C), Nat.nth_strictMono hinf, ?_,
-    quadratic_limit_of_bin_count C hinf m₀ E hcount⟩
+    b1 C hinf m₀ E hcount⟩
   rw [hrange]
   refine ⟨hbasis, ?_⟩
   intro T hT hTC a ha
@@ -532,7 +532,7 @@ theorem exists_of_stage_properties (C : Set ℕ) (hinf : C.Infinite)
     refine ⟨hTC ht, ?_⟩
     rw [Set.mem_singleton_iff]
     exact fun heq => haT (heq ▸ ht)
-  exact (minimal_of_infinitely_many_witnesses C hbasis hwit).2 a ha (basis_mono hsub hT)
+  exact (bq C hbasis hwit).2 a ha (dp hsub hT)
 
 end Erdos326
 
@@ -550,20 +550,20 @@ structure FinitePrefix (m₀ E : ℕ) where
   index : ℕ
   points : Finset ℕ
   index_ge : m₀ ≤ index
-  bounded : ∀ x ∈ points, x ≤ quadBin index
-  coverage : ∀ n ≤ quadBin index, ∃ x ∈ points, ∃ y ∈ points, x + y = n
+  bounded : ∀ x ∈ points, x ≤ ab index
+  coverage : ∀ n ≤ ab index, ∃ x ∈ points, ∃ y ∈ points, x + y = n
   counts : ∀ j, m₀ ≤ j → j ≤ index →
-    j ≤ (points.filter (· ≤ quadBin j)).card ∧
-    (points.filter (· ≤ quadBin j)).card ≤ j + E
+    j ≤ (points.filter (· ≤ ab j)).card ∧
+    (points.filter (· ≤ ab j)).card ≤ j + E
 
 variable {m₀ E : ℕ}
 
 def FinitePrefix.Extends (p q : FinitePrefix m₀ E) : Prop :=
   p.index < q.index ∧
-  ∀ x ≤ quadBin p.index, x ∈ q.points ↔ x ∈ p.points
+  ∀ x ≤ ab p.index, x ∈ q.points ↔ x ∈ p.points
 
 def FinitePrefix.HasWitness (p : FinitePrefix m₀ E) (a lower : ℕ) : Prop :=
-  ∃ n, lower ≤ n ∧ n ≤ quadBin p.index ∧
+  ∃ n, lower ≤ n ∧ n ≤ ab p.index ∧
     ∀ x ∈ p.points, ∀ y ∈ p.points, x + y = n → x = a ∨ y = a
 
 lemma FinitePrefix.zero_mem (p : FinitePrefix m₀ E) : 0 ∈ p.points := by
@@ -575,15 +575,15 @@ lemma FinitePrefix.Extends.subset {p q : FinitePrefix m₀ E} (h : p.Extends q) 
   intro x hx
   exact (h.2 x (p.bounded x hx)).2 hx
 
-lemma quadBin_monotone : Monotone quadBin := by
+lemma quadBin_monotone : Monotone ab := by
   intro i j hij
   exact Nat.div_le_div_right (Nat.pow_le_pow_left hij 2)
 
-lemma quadBin_cofinal (x : ℕ) : x ≤ quadBin (10000 * (x + 1)) := by
+lemma bc (x : ℕ) : x ≤ ab (10000 * (x + 1)) := by
   apply (Nat.le_div_iff_mul_le (by decide : 0 < 10000)).2
   nlinarith
 
-private lemma infinite_of_basis {C : Set ℕ} (h : IsAsymptoticBasisOrder2 C) : C.Infinite := by
+private lemma cz {C : Set ℕ} (h : ac C) : C.Infinite := by
   intro hfinite
   obtain ⟨B, hB⟩ := Set.finite_iff_bddAbove.mp hfinite
   obtain ⟨N, hN⟩ := h
@@ -594,17 +594,17 @@ private lemma infinite_of_basis {C : Set ℕ} (h : IsAsymptoticBasisOrder2 C) : 
 
 /-- A valid finite extension at every stage suffices to construct the desired infinite set.
     The validity predicate can carry auxiliary invariants specific to the extension proof. -/
-theorem exists_of_prefix_extensions (Valid : FinitePrefix m₀ E → Prop)
+theorem b6 (Valid : FinitePrefix m₀ E → Prop)
     (initial : FinitePrefix m₀ E) (hinit : Valid initial)
     (advance : ∀ p, Valid p → ∀ a ∈ p.points, ∃ q, Valid q ∧
-      p.Extends q ∧ q.HasWitness a (quadBin p.index + 1)) :
-    ∃ a : ℕ → ℕ, StrictMono a ∧ Minimal IsAsymptoticBasisOrder2 (Set.range a) ∧
+      p.Extends q ∧ q.HasWitness a (ab p.index + 1)) :
+    ∃ a : ℕ → ℕ, StrictMono a ∧ Minimal ac (Set.range a) ∧
       Tendsto (fun k : ℕ => (a k : ℝ) / (k : ℝ) ^ 2) atTop (𝓝 (1 / 10000 : ℝ)) := by
   classical
   let Active := {p : FinitePrefix m₀ E // Valid p}
   have chooseStep (p : Active) (a : ℕ) :
       ∃ q : Active, p.val.Extends q.val ∧
-        (a ∈ p.val.points → q.val.HasWitness a (quadBin p.val.index + 1)) := by
+        (a ∈ p.val.points → q.val.HasWitness a (ab p.val.index + 1)) := by
     by_cases ha : a ∈ p.val.points
     · obtain ⟨q, hq, he, hw⟩ := advance p.val p.property a ha
       exact ⟨⟨q, hq⟩, he, fun _ => hw⟩
@@ -614,7 +614,7 @@ theorem exists_of_prefix_extensions (Valid : FinitePrefix m₀ E → Prop)
     Nat.rec ⟨initial, hinit⟩
       (fun j p => (chooseStep p (Nat.unpair j).1).choose) k
   let p (k : ℕ) : FinitePrefix m₀ E := (stages k).val
-  let cutoff (k : ℕ) : ℕ := quadBin (p k).index
+  let cutoff (k : ℕ) : ℕ := ab (p k).index
   have hstep (k : ℕ) : (p k).Extends (p (k + 1)) ∧
       ((Nat.unpair k).1 ∈ (p k).points →
         (p (k + 1)).HasWitness (Nat.unpair k).1 (cutoff k + 1)) :=
@@ -623,7 +623,7 @@ theorem exists_of_prefix_extensions (Valid : FinitePrefix m₀ E → Prop)
     strictMono_nat_of_lt_succ fun k => (hstep k).1.1
   have hcut : Monotone cutoff := quadBin_monotone.comp hindex.monotone
   have hlarge (x : ℕ) : x ≤ cutoff (10000 * (x + 1)) :=
-    (quadBin_cofinal x).trans (quadBin_monotone (hindex.id_le _))
+    (bc x).trans (quadBin_monotone (hindex.id_le _))
   have hmono : Monotone (fun k => (p k).points) :=
     monotone_nat_of_le_succ fun k => (hstep k).1.subset
   have hfreeze (i j : ℕ) (hij : i ≤ j) (x : ℕ) (hx : x ≤ cutoff i)
@@ -642,13 +642,13 @@ theorem exists_of_prefix_extensions (Valid : FinitePrefix m₀ E → Prop)
       · exact hfreeze k i (by omega) x hx hi
     · intro hxP
       exact Set.mem_iUnion.mpr ⟨k, hxP⟩
-  have hb : IsAsymptoticBasisOrder2 C := by
+  have hb : ac C := by
     refine ⟨0, fun n _ => ?_⟩
     let k := 10000 * (n + 1)
     obtain ⟨x, hx, y, hy, hxy⟩ := (p k).coverage n (hlarge n)
     exact ⟨x, (hmem x k ((p k).bounded x hx)).2 hx,
       y, (hmem y k ((p k).bounded y hy)).2 hy, hxy⟩
-  have hi : C.Infinite := infinite_of_basis hb
+  have hi : C.Infinite := cz hb
   have hw : ∀ a ∈ C, ∀ M : ℕ, ∃ n ≥ M,
       ∀ x ∈ C, ∀ y ∈ C, x + y = n → x = a ∨ y = a := by
     intro a ha M
@@ -671,11 +671,11 @@ theorem exists_of_prefix_extensions (Valid : FinitePrefix m₀ E → Prop)
       omega
     exact hn x ((hmem x (k + 1) hxc).1 hx) y ((hmem y (k + 1) hyc).1 hy) hxy
   have hcount (j : ℕ) (hj : m₀ ≤ j) :
-      j ≤ Nat.count (· ∈ C) (quadBin j + 1) ∧
-      Nat.count (· ∈ C) (quadBin j + 1) ≤ j + E := by
+      j ≤ Nat.count (· ∈ C) (ab j + 1) ∧
+      Nat.count (· ∈ C) (ab j + 1) ≤ j + E := by
     have hjp : j ≤ (p j).index := hindex.id_le j
-    have hf : (Finset.range (quadBin j + 1)).filter (· ∈ C) =
-        (p j).points.filter (· ≤ quadBin j) := by
+    have hf : (Finset.range (ab j + 1)).filter (· ∈ C) =
+        (p j).points.filter (· ≤ ab j) := by
       ext x
       simp only [Finset.mem_filter, Finset.mem_range]
       rw [Nat.lt_succ_iff]
@@ -686,7 +686,7 @@ theorem exists_of_prefix_extensions (Valid : FinitePrefix m₀ E → Prop)
         exact ⟨hx, (hmem x j (hx.trans (quadBin_monotone hjp))).2 hxP⟩
     rw [Nat.count_eq_card_filter_range, hf]
     exact (p j).counts j hj hjp
-  exact exists_of_stage_properties C hi m₀ E hb hw hcount
+  exact b8 C hi m₀ E hb hw hcount
 
 end Erdos326
 
@@ -696,33 +696,33 @@ end Erdos326
 
 namespace Erdos326
 
-private lemma half_open_block {s : Fin 2} {x : ℕ} (hx : x ∈ casselsBasis s) :
-    ∃ i, x ∈ casselsBlock s i ∧ x < blockStart s (i + 1) := by
+private lemma b2 {s : Fin 2} {x : ℕ} (hx : x ∈ al s) :
+    ∃ i, x ∈ af s i ∧ x < blockStart s (i + 1) := by
   obtain ⟨i, hi⟩ := mem_casselsBasis.1 hx
-  have hle := (mem_casselsBlock_bounds hi).2
+  have hle := (ao hi).2
   rcases lt_or_eq_of_le hle with hlt | heq
   · exact ⟨i, hi, hlt⟩
   · refine ⟨i + 1, ⟨0, Nat.zero_le _, by simpa using heq⟩, ?_⟩
     rw [heq]
-    exact blockStart_strictMono s (by omega)
+    exact ak s (by omega)
 
-private lemma blockStart_le_step_squared (s : Fin 2) {i : ℕ} (hi : 0 < i) :
-    blockStart s (i + 1) ≤ 96 * qSeq s i ^ 2 := by
-  have h := (qSeq_bounds_of_pos s hi).1.le
+private lemma b9 (s : Fin 2) {i : ℕ} (hi : 0 < i) :
+    blockStart s (i + 1) ≤ 96 * au s i ^ 2 := by
+  have h := (av s hi).1.le
   calc
-    _ ≤ 6 * scale s ^ 2 * 16 ^ (i + 1) := blockStart_le s _
+    _ ≤ 6 * scale s ^ 2 * 16 ^ (i + 1) := bs s _
     _ = 96 * (scale s * 4 ^ i) ^ 2 := by
       rw [pow_succ, show (16 : ℕ) = 4 * 4 by decide, mul_pow]
       ring
     _ ≤ _ := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h 2)
 
 /-- Distinct terms of the same Cassels basis are separated at the square-root scale. -/
-theorem cassels_gap {s : Fin 2} {x y : ℕ}
-    (hx : x ∈ casselsBasis s) (hy : y ∈ casselsBasis s)
+theorem dm {s : Fin 2} {x y : ℕ}
+    (hx : x ∈ al s) (hy : y ∈ al s)
     (hx₀ : blockStart s 1 ≤ x) (hxy : x < y) :
     x < 96 * (y - x) ^ 2 := by
-  obtain ⟨i, hix, hxi⟩ := half_open_block hx
-  obtain ⟨j, hjy, hyj⟩ := half_open_block hy
+  obtain ⟨i, hix, hxi⟩ := b2 hx
+  obtain ⟨j, hjy, hyj⟩ := b2 hy
   have hi : 0 < i := by
     by_contra! h
     have hi0 : i = 0 := by omega
@@ -730,41 +730,41 @@ theorem cassels_gap {s : Fin 2} {x y : ℕ}
     exact (not_lt_of_ge hx₀) (show x < blockStart s 1 from hxi)
   have hij : i ≤ j := by
     by_contra! h
-    have hstart := (blockStart_strictMono s).monotone (show j + 1 ≤ i by omega)
-    exact (not_lt_of_ge ((mem_casselsBlock_bounds hix).1.trans' (hyj.le.trans hstart))) hxy
-  have hgap : qSeq s i ≤ y - x := by
+    have hstart := (ak s).monotone (show j + 1 ≤ i by omega)
+    exact (not_lt_of_ge ((ao hix).1.trans' (hyj.le.trans hstart))) hxy
+  have hgap : au s i ≤ y - x := by
     rcases lt_or_eq_of_le hij with hlt | rfl
     · obtain ⟨t, ht, hxt⟩ := hix
-      have htt : t < blockSize s i := by
+      have htt : t < ah s i := by
         by_contra! h
-        have heq : t = blockSize s i := by omega
-        rw [heq, ← blockWidth, ← blockStart_succ] at hxt
+        have heq : t = ah s i := by omega
+        rw [heq, ← ap, ← ax] at hxt
         omega
-      have hm := Nat.mul_le_mul_right (qSeq s i) (Nat.succ_le_of_lt htt)
-      rw [Nat.succ_mul, ← blockWidth] at hm
+      have hm := Nat.mul_le_mul_right (au s i) (Nat.succ_le_of_lt htt)
+      rw [Nat.succ_mul, ← ap] at hm
       have hs : blockStart s (i + 1) ≤ blockStart s j :=
-        (blockStart_strictMono s).monotone (Nat.succ_le_of_lt hlt)
-      have hs' := (mem_casselsBlock_bounds hjy).1
-      have he := blockStart_succ s i
+        (ak s).monotone (Nat.succ_le_of_lt hlt)
+      have hs' := (ao hjy).1
+      have he := ax s i
       omega
     · obtain ⟨t, _, hxt⟩ := hix
       obtain ⟨u, _, hyu⟩ := hjy
       have htu : t + 1 ≤ u := by
         by_contra! h
-        have hm := Nat.mul_le_mul_right (qSeq s i) (show u ≤ t by omega)
+        have hm := Nat.mul_le_mul_right (au s i) (show u ≤ t by omega)
         omega
-      have hm := Nat.mul_le_mul_right (qSeq s i) htu
+      have hm := Nat.mul_le_mul_right (au s i) htu
       rw [Nat.add_mul, Nat.one_mul] at hm
       omega
-  exact hxi.trans_le ((blockStart_le_step_squared s hi).trans
+  exact hxi.trans_le ((b9 s hi).trans
     (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hgap 2)))
 
-private lemma close_within_three_bins {m x y : ℕ} (hm : 10009 ≤ m)
-    (hx : quadBin m < x) (hy : y ≤ quadBin (m + 3)) :
+private lemma cf {m x y : ℕ} (hm : 10009 ≤ m)
+    (hx : ab m < x) (hy : y ≤ ab (m + 3)) :
     100 * (y - x) ^ 2 ≤ x := by
-  have hlo : m ^ 2 < 10000 * (quadBin m + 1) := Nat.lt_mul_div_succ _ (by decide)
-  have hhi : 10000 * quadBin (m + 3) ≤ (m + 3) ^ 2 := by
-    rw [Nat.mul_comm, quadBin]
+  have hlo : m ^ 2 < 10000 * (ab m + 1) := Nat.lt_mul_div_succ _ (by decide)
+  have hhi : 10000 * ab (m + 3) ≤ (m + 3) ^ 2 := by
+    rw [Nat.mul_comm, ab]
     exact Nat.div_mul_le_self _ _
   by_cases hxy : x ≤ y
   · have hquad : (m + 3) ^ 2 = m ^ 2 + 6 * m + 9 := by ring
@@ -777,24 +777,24 @@ private lemma close_within_three_bins {m x y : ℕ} (hm : 10009 ≤ m)
 
 /-- After the initial bins, three consecutive quadratic bins contain at most one
     element of either individual Cassels basis. -/
-theorem card_basis_in_three_bins_le_one (s : Fin 2) (m : ℕ) (hm : 10009 ≤ m)
+theorem bx (s : Fin 2) (m : ℕ) (hm : 10009 ≤ m)
     (F : Finset ℕ)
-    (hF : ∀ x ∈ F, x ∈ casselsBasis s ∧ quadBin m < x ∧ x ≤ quadBin (m + 3)) :
+    (hF : ∀ x ∈ F, x ∈ al s ∧ ab m < x ∧ x ≤ ab (m + 3)) :
     F.card ≤ 1 := by
-  have hstart : blockStart s 1 ≤ quadBin m := by
-    have h := (blockSize_bounds s 0).2
-    have hs : blockStart s 1 = blockSize s 0 := by
-      change 0 + blockSize s 0 * 1 = _
+  have hstart : blockStart s 1 ≤ ab m := by
+    have h := (a3 s 0).2
+    have hs : blockStart s 1 = ah s 0 := by
+      change 0 + ah s 0 * 1 = _
       omega
-    have hb : 10000 ≤ quadBin m :=
-      (show 10000 ≤ quadBin 10000 by decide).trans (quadBin_monotone (by omega))
+    have hb : 10000 ≤ ab m :=
+      (show 10000 ≤ ab 10000 by decide).trans (quadBin_monotone (by omega))
     rw [hs]
-    rcases scale_cases s with h₀ | h₀ <;> rw [h₀] at h <;> norm_num at h <;> omega
+    rcases a9 s with h₀ | h₀ <;> rw [h₀] at h <;> norm_num at h <;> omega
   have impossible (x y : ℕ) (hx : x ∈ F) (hy : y ∈ F) (hxy : x < y) : False := by
     obtain ⟨hxB, hxlo, _⟩ := hF x hx
     obtain ⟨hyB, _, hyhi⟩ := hF y hy
-    have hgap := cassels_gap hxB hyB (hstart.trans hxlo.le) hxy
-    have hclose := close_within_three_bins hm hxlo hyhi
+    have hgap := dm hxB hyB (hstart.trans hxlo.le) hxy
+    have hclose := cf hm hxlo hyhi
     omega
   apply Finset.card_le_one.2
   intro x hx y hy
@@ -804,16 +804,16 @@ theorem card_basis_in_three_bins_le_one (s : Fin 2) (m : ℕ) (hm : 10009 ≤ m)
   · exact (impossible y x hy hx h).elim
 
 /-- Both bases together contribute at most two points per group of three bins. -/
-theorem card_union_in_three_bins_le_two (m : ℕ) (hm : 10009 ≤ m)
+theorem a7 (m : ℕ) (hm : 10009 ≤ m)
     (F : Finset ℕ)
-    (hF : ∀ x ∈ F, x ∈ casselsBasis 0 ∪ casselsBasis 1 ∧
-      quadBin m < x ∧ x ≤ quadBin (m + 3)) :
+    (hF : ∀ x ∈ F, x ∈ al 0 ∪ al 1 ∧
+      ab m < x ∧ x ≤ ab (m + 3)) :
     F.card ≤ 2 := by
   classical
-  let F₀ := F.filter (· ∈ casselsBasis 0)
-  let F₁ := F.filter (· ∈ casselsBasis 1)
-  have hc (s : Fin 2) : (F.filter (· ∈ casselsBasis s)).card ≤ 1 := by
-    apply card_basis_in_three_bins_le_one s m hm
+  let F₀ := F.filter (· ∈ al 0)
+  let F₁ := F.filter (· ∈ al 1)
+  have hc (s : Fin 2) : (F.filter (· ∈ al s)).card ≤ 1 := by
+    apply bx s m hm
     intro x hx
     obtain ⟨hxF, hxB⟩ := Finset.mem_filter.1 hx
     exact ⟨hxB, (hF x hxF).2⟩
@@ -843,55 +843,55 @@ structure CasselsPair (s : Fin 2) (n : ℕ) where
   y : ℕ
   idx_le : i ≤ j
   idx_close : j ≤ i + 2
-  left_mem : x ∈ casselsBlock s i
-  right_mem : y ∈ casselsBlock s j
+  left_mem : x ∈ af s i
+  right_mem : y ∈ af s j
   sum_eq : x + y = n
 
-theorem nonempty_casselsPair (s : Fin 2) (n : ℕ) : Nonempty (CasselsPair s n) := by
-  obtain ⟨i, j, hi, hj, x, hx, y, hy, hxy⟩ := cassels_nearby_representation s n
+theorem co (s : Fin 2) (n : ℕ) : Nonempty (CasselsPair s n) := by
+  obtain ⟨i, j, hi, hj, x, hx, y, hy, hxy⟩ := ba s n
   exact ⟨⟨i, j, x, y, hi, hj, hx, hy, hxy⟩⟩
 
-noncomputable def casselsPair (s : Fin 2) (n : ℕ) : CasselsPair s n :=
-  Classical.choice (nonempty_casselsPair s n)
+noncomputable def ai (s : Fin 2) (n : ℕ) : CasselsPair s n :=
+  Classical.choice (co s n)
 
-def Hits (D : Finset ℕ) (s : Fin 2) (n : ℕ) : Prop :=
-  (casselsPair s n).x ∈ D ∨ (casselsPair s n).y ∈ D
+def ca (D : Finset ℕ) (s : Fin 2) (n : ℕ) : Prop :=
+  (ai s n).x ∈ D ∨ (ai s n).y ∈ D
 
-private lemma hit_witness {D : Finset ℕ} {s : Fin 2} {n : ℕ}
-    (h : Hits D s n) :
-    ∃ d ∈ D, ∃ i j, ∃ z ∈ casselsBlock s j,
-      d ∈ casselsBlock s i ∧ j ≤ i + 2 ∧ i ≤ j + 2 ∧ d + z = n := by
-  let r := casselsPair s n
+private lemma bn {D : Finset ℕ} {s : Fin 2} {n : ℕ}
+    (h : ca D s n) :
+    ∃ d ∈ D, ∃ i j, ∃ z ∈ af s j,
+      d ∈ af s i ∧ j ≤ i + 2 ∧ i ≤ j + 2 ∧ d + z = n := by
+  let r := ai s n
   rcases h with hx | hy
   · exact ⟨r.x, hx, r.i, r.j, r.y, r.right_mem, r.left_mem, r.idx_close,
       r.idx_le.trans (Nat.le_add_right _ _), r.sum_eq⟩
   · exact ⟨r.y, hy, r.j, r.i, r.x, r.left_mem, r.right_mem,
       r.idx_le.trans (Nat.le_add_right _ _), r.idx_close, (Nat.add_comm _ _).trans r.sum_eq⟩
 
-private lemma ge_index_of_mem_above {s : Fin 2} {i d k : ℕ}
-    (hd : d ∈ casselsBlock s i) (hk : blockStart s k < d) : k ≤ i := by
+private lemma a8 {s : Fin 2} {i d k : ℕ}
+    (hd : d ∈ af s i) (hk : blockStart s k < d) : k ≤ i := by
   by_contra! h
-  exact (not_lt_of_ge ((mem_casselsBlock_bounds hd).2.trans
-    ((blockStart_strictMono s).monotone (Nat.succ_le_of_lt h)))) hk
+  exact (not_lt_of_ge ((ao hd).2.trans
+    ((ak s).monotone (Nat.succ_le_of_lt h)))) hk
 
 /-- A deletion in `(L,U]` can only destroy the chosen representation in a bounded larger range. -/
-theorem hit_sum_bounds {D : Finset ℕ} {s : Fin 2} {n L U : ℕ}
+theorem cb {D : Finset ℕ} {s : Fin 2} {n L U : ℕ}
     (hL : blockStart s 2 ≤ L) (hD : ∀ d ∈ D, L < d ∧ d ≤ U)
-    (h : Hits D s n) : L < n ∧ n ≤ 24577 * U := by
-  obtain ⟨d, hdD, i, j, z, hz, hd, hj, _, hsum⟩ := hit_witness h
+    (h : ca D s n) : L < n ∧ n ≤ 24577 * U := by
+  obtain ⟨d, hdD, i, j, z, hz, hd, hj, _, hsum⟩ := bn h
   obtain ⟨hdl, hdu⟩ := hD d hdD
-  have hi := ge_index_of_mem_above hd (hL.trans_lt hdl)
-  have hscale := (le_blockStart s hi).trans (mem_casselsBlock_bounds hd).1
+  have hi := a8 hd (hL.trans_lt hdl)
+  have hscale := (cd s hi).trans (ao hd).1
   have hzle : z ≤ 24576 * d := calc
-    z ≤ blockStart s (j + 1) := (mem_casselsBlock_bounds hz).2
-    _ ≤ blockStart s (i + 3) := (blockStart_strictMono s).monotone (by omega)
-    _ ≤ 6 * scale s ^ 2 * 16 ^ (i + 3) := blockStart_le s _
+    z ≤ blockStart s (j + 1) := (ao hz).2
+    _ ≤ blockStart s (i + 3) := (ak s).monotone (by omega)
+    _ ≤ 6 * scale s ^ 2 * 16 ^ (i + 3) := bs s _
     _ = 24576 * (scale s ^ 2 * 16 ^ i) := by rw [pow_add]; ring
     _ ≤ _ := Nat.mul_le_mul_left _ hscale
   omega
 
 /-- The intersection of two translated bounded progressions with coprime steps. -/
-theorem card_of_coprime_progressions {F : Finset ℕ} {a b p q M N : ℕ}
+theorem b3 {F : Finset ℕ} {a b p q M N : ℕ}
     (hp : 0 < p) (hc : p.Coprime q)
     (hF : ∀ n ∈ F, ∃ t ≤ M, ∃ u ≤ N, n = a + t * p ∧ n = b + u * q) :
     F.card ≤ M / q + 1 := by
@@ -927,14 +927,14 @@ theorem card_of_coprime_progressions {F : Finset ℕ} {a b p q M N : ℕ}
         _ = coord m := Nat.mod_add_div _ _
     rw [hna, hma, hcEq]
 
-private lemma block_indices_close {s t : Fin 2} {i j d e : ℕ}
-    (hi : 2 ≤ i) (hd : d ∈ casselsBlock s i) (he : e ∈ casselsBlock t j)
+private lemma ct {s t : Fin 2} {i j d e : ℕ}
+    (hi : 2 ≤ i) (hd : d ∈ af s i) (he : e ∈ af t j)
     (hratio : d ≤ 3 * e) : i ≤ j + 2 := by
   by_contra! hlarge
-  have hlo := (le_blockStart s hi).trans (mem_casselsBlock_bounds hd).1
-  have hhi := (mem_casselsBlock_bounds he).2.trans (blockStart_le t (j + 1))
-  have hs : 9 ≤ scale s ^ 2 := by rcases scale_cases s with h | h <;> rw [h] <;> decide
-  have ht : scale t ^ 2 ≤ 36 := by rcases scale_cases t with h | h <;> rw [h] <;> decide
+  have hlo := (cd s hi).trans (ao hd).1
+  have hhi := (ao he).2.trans (bs t (j + 1))
+  have hs : 9 ≤ scale s ^ 2 := by rcases a9 s with h | h <;> rw [h] <;> decide
+  have ht : scale t ^ 2 ≤ 36 := by rcases a9 t with h | h <;> rw [h] <;> decide
   have hpow : (16 : ℕ) ^ (j + 1) * 256 ≤ 16 ^ i := by
     rw [show (256 : ℕ) = 16 ^ 2 by decide, ← pow_add]
     exact Nat.pow_le_pow_right (by decide) (by omega)
@@ -948,51 +948,51 @@ private lemma block_indices_close {s t : Fin 2} {i j d e : ℕ}
   have hpos : 0 < (16 : ℕ) ^ (j + 1) := by positivity
   omega
 
-private lemma blockSize_div_le {i j : ℕ} (hj : 0 < j) (hij : i ≤ j + 6) :
-    blockSize 0 i / qSeq 1 j ≤ 81920 := by
-  have hi := (blockSize_bounds 0 i).2
-  have hq := (qSeq_bounds_of_pos 1 hj).1
+private lemma c5 {i j : ℕ} (hj : 0 < j) (hij : i ≤ j + 6) :
+    ah 0 i / au 1 j ≤ 81920 := by
+  have hi := (a3 0 i).2
+  have hq := (av 1 hj).1
   have hz : scale 0 = 3 := by decide
   have ho : scale 1 = 6 := by decide
   rw [hz] at hi
   rw [ho] at hq
-  have hm : blockSize 0 i ≤ 81920 * qSeq 1 j := calc
+  have hm : ah 0 i ≤ 81920 * au 1 j := calc
     _ ≤ 120 * 4 ^ i := hi
     _ ≤ 120 * 4 ^ (j + 6) := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) hij)
     _ = 81920 * (6 * 4 ^ j) := by rw [pow_add]; ring
     _ ≤ _ := Nat.mul_le_mul_left _ hq.le
   calc
-    _ ≤ (81920 * qSeq 1 j) / qSeq 1 j := Nat.div_le_div_right hm
-    _ = _ := Nat.mul_div_cancel _ (qSeq_pos 1 j)
+    _ ≤ (81920 * au 1 j) / au 1 j := Nat.div_le_div_right hm
+    _ = _ := Nat.mul_div_cancel _ (bi 1 j)
 
 /-- A bounded deletion set disables both selected representations at only a bounded
     number of integers. The bound is uniform in the numerical location of the stage. -/
-theorem collateral_card_le {D H : Finset ℕ} {L U : ℕ}
+theorem cx {D H : Finset ℕ} {L U : ℕ}
     (hL : ∀ s : Fin 2, blockStart s 4 ≤ L) (hU : U ≤ 3 * L)
     (hD : ∀ d ∈ D, L < d ∧ d ≤ U)
-    (hH : ∀ n ∈ H, Hits D 0 n ∧ Hits D 1 n) :
+    (hH : ∀ n ∈ H, ca D 0 n ∧ ca D 1 n) :
     H.card ≤ 49 * 81921 * D.card ^ 2 := by
   classical
-  let active (i : ℕ) := ∃ s : Fin 2, ∃ d, L < d ∧ d ≤ U ∧ d ∈ casselsBlock s i
+  let active (i : ℕ) := ∃ s : Fin 2, ∃ d, L < d ∧ d ≤ U ∧ d ∈ af s i
   by_cases hex : ∃ i, active i
   · let lo := Nat.find hex
     obtain ⟨s₀, d₀, hd₀l, _, hd₀⟩ := Nat.find_spec hex
-    have hlo : 4 ≤ lo := ge_index_of_mem_above hd₀ ((hL s₀).trans_lt hd₀l)
+    have hlo : 4 ≤ lo := a8 hd₀ ((hL s₀).trans_lt hd₀l)
     have active_bounds {i : ℕ} (hi : active i) : lo ≤ i ∧ i ≤ lo + 2 := by
       have hl := Nat.find_min' hex hi
       obtain ⟨s, d, hdl, hdu, hd⟩ := hi
-      have hi4 : 4 ≤ i := ge_index_of_mem_above hd ((hL s).trans_lt hdl)
-      exact ⟨hl, block_indices_close (by omega) hd hd₀ (by omega)⟩
+      have hi4 : 4 ≤ i := a8 hd ((hL s).trans_lt hdl)
+      exact ⟨hl, ct (by omega) hd hd₀ (by omega)⟩
     let I : Finset ℕ := Finset.Icc (lo - 2) (lo + 4)
     let keys := (D ×ˢ D) ×ˢ (I ×ˢ I)
     let slice (key : (ℕ × ℕ) × (ℕ × ℕ)) := H.filter fun n =>
-      (∃ x ∈ casselsBlock 0 key.2.1, key.1.1 + x = n) ∧
-      (∃ y ∈ casselsBlock 1 key.2.2, key.1.2 + y = n)
+      (∃ x ∈ af 0 key.2.1, key.1.1 + x = n) ∧
+      (∃ y ∈ af 1 key.2.2, key.1.2 + y = n)
     have hcover : H ⊆ keys.biUnion slice := by
       intro n hn
       obtain ⟨h₀, h₁⟩ := hH n hn
-      obtain ⟨d, hdd, i, j, x, hx, hd, hj, hi, hdx⟩ := hit_witness h₀
-      obtain ⟨e, hee, k, l, y, hy, he, hl, hk, hey⟩ := hit_witness h₁
+      obtain ⟨d, hdd, i, j, x, hx, hd, hj, hi, hdx⟩ := bn h₀
+      obtain ⟨e, hee, k, l, y, hy, he, hl, hk, hey⟩ := bn h₁
       obtain ⟨hdi, hid⟩ := active_bounds ⟨0, d, (hD d hdd).1, (hD d hdd).2, hd⟩
       obtain ⟨hek, hke⟩ := active_bounds ⟨1, e, (hD e hee).1, (hD e hee).2, he⟩
       have hjI : j ∈ I := Finset.mem_Icc.2 ⟨by omega, by omega⟩
@@ -1006,17 +1006,17 @@ theorem collateral_card_le {D H : Finset ℕ} {L U : ℕ}
       have hi : lo - 2 ≤ i ∧ i ≤ lo + 4 := Finset.mem_Icc.1 hiI
       have hj : lo - 2 ≤ j ∧ j ≤ lo + 4 := Finset.mem_Icc.1 hjI
       have hlocal (n : ℕ) (hn : n ∈ slice ((d, e), (i, j))) :
-          ∃ t ≤ blockSize 0 i, ∃ u ≤ blockSize 1 j,
-            n = (d + blockStart 0 i) + t * qSeq 0 i ∧
-            n = (e + blockStart 1 j) + u * qSeq 1 j := by
+          ∃ t ≤ ah 0 i, ∃ u ≤ ah 1 j,
+            n = (d + blockStart 0 i) + t * au 0 i ∧
+            n = (e + blockStart 1 j) + u * au 1 j := by
         obtain ⟨⟨x, ⟨t, ht, rfl⟩, hx⟩, ⟨y, ⟨u, hu, rfl⟩, hy⟩⟩ :=
           (Finset.mem_filter.1 hn).2
-        change d + (blockStart 0 i + t * qSeq 0 i) = n at hx
-        change e + (blockStart 1 j + u * qSeq 1 j) = n at hy
+        change d + (blockStart 0 i + t * au 0 i) = n at hx
+        change e + (blockStart 1 j + u * au 1 j) = n at hy
         exact ⟨t, ht, u, hu, by omega, by omega⟩
-      have h := card_of_coprime_progressions (qSeq_pos 0 i)
-        (qSeq_coprime_cross i j) hlocal
-      have hr := blockSize_div_le (i := i) (j := j) (by omega) (by omega)
+      have h := b3 (bi 0 i)
+        (cw i j) hlocal
+      have hr := c5 (i := i) (j := j) (by omega) (by omega)
       omega
     have hI : I.card = 7 := by
       change (Finset.Icc (lo - 2) (lo + 4)).card = 7
@@ -1033,7 +1033,7 @@ theorem collateral_card_le {D H : Finset ℕ} {L U : ℕ}
   · have hempty : H = ∅ := by
       apply Finset.eq_empty_iff_forall_notMem.2
       intro n hn
-      obtain ⟨d, hdd, i, _, _, _, hd, _, _, _⟩ := hit_witness (hH n hn).1
+      obtain ⟨d, hdd, i, _, _, _, hd, _, _, _⟩ := bn (hH n hn).1
       exact hex ⟨i, 0, d, (hD d hdd).1, (hD d hdd).2, hd⟩
     simp [hempty]
 
@@ -1050,7 +1050,7 @@ namespace Erdos326
 def Represented (S : Finset ℕ) (n : ℕ) : Prop :=
   ∃ x ∈ S, ∃ y ∈ S, x + y = n
 
-def AllRepresentationsUse (S : Finset ℕ) (a n : ℕ) : Prop :=
+def ag (S : Finset ℕ) (a n : ℕ) : Prop :=
   ∀ x ∈ S, ∀ y ∈ S, x + y = n → x = a ∨ y = a
 
 lemma Represented.mono {S T : Finset ℕ} {n : ℕ} (h : Represented S n) (hST : S ⊆ T) :
@@ -1059,20 +1059,20 @@ lemma Represented.mono {S T : Finset ℕ} {n : ℕ} (h : Represented S n) (hST :
   exact ⟨x, hST hx, y, hST hy, he⟩
 
 /-- Each unordered non-diagonal representation contributes its larger summand. -/
-def upperEndpoints (S : Finset ℕ) (n : ℕ) : Finset ℕ :=
+def aw (S : Finset ℕ) (n : ℕ) : Finset ℕ :=
   S.filter fun y => y ≤ n ∧ n - y < y ∧ n - y ∈ S
 
-lemma upperEndpoints_above {S : Finset ℕ} {L n y : ℕ}
-    (h : 2 * L < n) (hy : y ∈ upperEndpoints S n) : L < y := by
+lemma cp {S : Finset ℕ} {L n y : ℕ}
+    (h : 2 * L < n) (hy : y ∈ aw S n) : L < y := by
   obtain ⟨_, hle, hlt, _⟩ := Finset.mem_filter.1 hy
   omega
 
 /-- Averaging over a finite set of targets bounds the number of deletions
     needed to annihilate the representations of at least one target. -/
-theorem exists_target_with_few_endpoints (S targets : Finset ℕ) (budget : ℕ)
+theorem bv (S targets : Finset ℕ) (budget : ℕ)
     (hbudget : S.card ^ 2 < targets.card * budget) :
-    ∃ n ∈ targets, (upperEndpoints S n).card < budget := by
-  let family := targets.sigma (upperEndpoints S)
+    ∃ n ∈ targets, (aw S n).card < budget := by
+  let family := targets.sigma (aw S)
   have hcard : family.card ≤ (S ×ˢ S).card := by
     apply Finset.card_le_card_of_injOn
       (fun z : Σ _ : ℕ, ℕ => (z.1 - z.2, z.2))
@@ -1095,14 +1095,14 @@ theorem exists_target_with_few_endpoints (S targets : Finset ℕ) (budget : ℕ)
   by_contra! h
   have hsum : targets.card * budget ≤ family.card := calc
     _ = ∑ n ∈ targets, budget := by simp [Finset.sum_const]
-    _ ≤ ∑ n ∈ targets, (upperEndpoints S n).card := Finset.sum_le_sum h
+    _ ≤ ∑ n ∈ targets, (aw S n).card := Finset.sum_le_sum h
     _ = _ := (Finset.card_sigma _ _).symm
   rw [Finset.card_product, ← sq] at hcard
   omega
 
 /-- For an odd target the larger summands suffice, since there are no diagonal sums. -/
-theorem not_represented_after_deleting_endpoints (S : Finset ℕ) {n : ℕ} (hn : Odd n) :
-    ¬ Represented (S \ upperEndpoints S n) n := by
+theorem bl (S : Finset ℕ) {n : ℕ} (hn : Odd n) :
+    ¬ Represented (S \ aw S n) n := by
   have hpar := Nat.odd_iff.1 hn
   rintro ⟨x, hx, y, hy, hxy⟩
   obtain ⟨hxS, hxD⟩ := Finset.mem_sdiff.1 hx
@@ -1111,9 +1111,9 @@ theorem not_represented_after_deleting_endpoints (S : Finset ℕ) {n : ℕ} (hn 
   · exact hyD (Finset.mem_filter.2 ⟨hyS, by omega, by omega, by rwa [show n - y = x by omega]⟩)
   · exact hxD (Finset.mem_filter.2 ⟨hxS, by omega, by omega, by rwa [show n - x = y by omega]⟩)
 
-theorem install_witness {S : Finset ℕ} {a n : ℕ} (ha : a ∈ S) (han : a ≤ n)
+theorem c8 {S : Finset ℕ} {a n : ℕ} (ha : a ∈ S) (han : a ≤ n)
     (hs : ¬ Represented S n) :
-    Represented (insert (n - a) S) n ∧ AllRepresentationsUse (insert (n - a) S) a n := by
+    Represented (insert (n - a) S) n ∧ ag (insert (n - a) S) a n := by
   refine ⟨⟨a, Finset.mem_insert_of_mem ha, n - a, Finset.mem_insert_self _ _, by omega⟩, ?_⟩
   intro x hx y hy he
   rcases Finset.mem_insert.1 hx with h | hx
@@ -1123,9 +1123,9 @@ theorem install_witness {S : Finset ℕ} {a n : ℕ} (ha : a ∈ S) (han : a ≤
   · exact (hs ⟨x, hx, y, hy, he⟩).elim
 
 /-- A non-diagonal new summand whose complement is absent preserves a witness. -/
-lemma retain_witness_after_insert {S : Finset ℕ} {a N w : ℕ} (hodd : Odd N)
-    (h : AllRepresentationsUse S a N) (hmiss : ∀ x ∈ S, w + x ≠ N) :
-    AllRepresentationsUse (insert w S) a N := by
+lemma bd {S : Finset ℕ} {a N w : ℕ} (hodd : Odd N)
+    (h : ag S a N) (hmiss : ∀ x ∈ S, w + x ≠ N) :
+    ag (insert w S) a N := by
   have hpar := Nat.odd_iff.1 hodd
   intro x hx y hy hsum
   rcases Finset.mem_insert.1 hx with hxe | hx
@@ -1137,39 +1137,39 @@ lemma retain_witness_after_insert {S : Finset ℕ} {a N w : ℕ} (hodd : Odd N)
     · exact h x hx y hy hsum
 
 /-- Repair one hole by inserting a point above the previously frozen prefix. -/
-theorem repair_one_hole (S : Finset ℕ) {a N n X : ℕ} (hodd : Odd N) (h0 : 0 ∈ S)
-    (hforced : AllRepresentationsUse S a N) (hn : 2 * X < n) (hne : n ≠ N)
+theorem c9 (S : Finset ℕ) {a N n X : ℕ} (hodd : Odd N) (h0 : 0 ∈ S)
+    (hforced : ag S a N) (hn : 2 * X < n) (hne : n ≠ N)
     (havoid : n < N → ∃ u ∈ S, u ≤ X ∧ u + (N - n) ∉ S) :
     ∃ w, X < w ∧ w ≤ n ∧
-      Represented (insert w S) n ∧ AllRepresentationsUse (insert w S) a N := by
+      Represented (insert w S) n ∧ ag (insert w S) a N := by
   by_cases h : n < N
   · obtain ⟨u, hu, hux, hum⟩ := havoid h
     let w := n - u
     refine ⟨w, by dsimp [w]; omega, Nat.sub_le _ _,
       ⟨u, Finset.mem_insert_of_mem hu, w, Finset.mem_insert_self _ _, by dsimp [w]; omega⟩, ?_⟩
-    apply retain_witness_after_insert hodd hforced
+    apply bd hodd hforced
     intro x hx he
     have hxe : x = u + (N - n) := by dsimp [w] at he; omega
     exact hum (hxe ▸ hx)
   · refine ⟨n, by omega, le_rfl,
       ⟨0, Finset.mem_insert_of_mem h0, n, Finset.mem_insert_self _ _, by simp⟩, ?_⟩
-    apply retain_witness_after_insert hodd hforced
+    apply bd hodd hforced
     intro x _
     omega
 
 /-- Repair a finite family of holes using at most one new point per hole.
     It suffices to have an available shift for each hole below the witness target,
     uniformly over the additions already made. -/
-theorem repair_holes (S H : Finset ℕ) {a N X Y : ℕ}
-    (hodd : Odd N) (h0 : 0 ∈ S) (hforced : AllRepresentationsUse S a N)
+theorem dj (S H : Finset ℕ) {a N X Y : ℕ}
+    (hodd : Odd N) (h0 : 0 ∈ S) (hforced : ag S a N)
     (hH : ∀ n ∈ H, 2 * X < n ∧ n ≤ Y ∧ n ≠ N)
     (havoid : ∀ P : Finset ℕ, P.card < H.card → (∀ w ∈ P, X < w ∧ w ≤ Y) →
       ∀ n ∈ H, n < N → ∃ u ∈ S ∪ P, u ≤ X ∧ u + (N - n) ∉ S ∪ P) :
     ∃ P : Finset ℕ, P.card ≤ H.card ∧ (∀ w ∈ P, X < w ∧ w ≤ Y) ∧
-      (∀ n ∈ H, Represented (S ∪ P) n) ∧ AllRepresentationsUse (S ∪ P) a N := by
+      (∀ n ∈ H, Represented (S ∪ P) n) ∧ ag (S ∪ P) a N := by
   suffices h : ∀ G ⊆ H, ∃ P : Finset ℕ,
       P.card ≤ G.card ∧ (∀ w ∈ P, X < w ∧ w ≤ Y) ∧
-      (∀ n ∈ G, Represented (S ∪ P) n) ∧ AllRepresentationsUse (S ∪ P) a N from
+      (∀ n ∈ G, Represented (S ∪ P) n) ∧ ag (S ∪ P) a N from
     h H (fun _ hx => hx)
   intro G
   induction G using Finset.induction_on with
@@ -1185,7 +1185,7 @@ theorem repair_holes (S H : Finset ℕ) {a N X Y : ℕ}
       rw [← Finset.card_insert_of_notMem hnG]
       exact Finset.card_le_card hGH
     have hPlt : P.card < H.card := by omega
-    obtain ⟨w, hwX, hwn, hRep, hForce⟩ := repair_one_hole (S ∪ P) hodd
+    obtain ⟨w, hwX, hwn, hRep, hForce⟩ := c9 (S ∪ P) hodd
       (Finset.mem_union_left _ h0) hpForce (hH n hnH).1 (hH n hnH).2.2
       (havoid P hPlt hpB n hnH)
     have he : insert w (S ∪ P) = S ∪ insert w P := by
@@ -1217,8 +1217,8 @@ end Erdos326
 
 namespace Erdos326
 
-private lemma upperEndpoints_filter {S : Finset ℕ} {n B : ℕ} (hn : n ≤ B) :
-    upperEndpoints (S.filter (· ≤ B)) n = upperEndpoints S n := by
+private lemma cj {S : Finset ℕ} {n B : ℕ} (hn : n ≤ B) :
+    aw (S.filter (· ≤ B)) n = aw S n := by
   ext y
   constructor
   · intro hy
@@ -1230,11 +1230,11 @@ private lemma upperEndpoints_filter {S : Finset ℕ} {n B : ℕ} (hn : n ≤ B) 
       Finset.mem_filter.2 ⟨hxS, (Nat.sub_le _ _).trans hn⟩⟩
 
 /-- In a quadratic-scale window, a bounded number of deletions isolates some odd target. -/
-theorem exists_odd_target (S : Finset ℕ) (m : ℕ) (hm : 200 ≤ m)
-    (hS : (S.filter (· ≤ 3 * quadBin m)).card ≤ 3 * m) :
-    ∃ n, 2 * quadBin m < n ∧ n ≤ 3 * quadBin m ∧ Odd n ∧
-      (upperEndpoints S n).card < 400000 := by
-  let L := quadBin m
+theorem c0 (S : Finset ℕ) (m : ℕ) (hm : 200 ≤ m)
+    (hS : (S.filter (· ≤ 3 * ab m)).card ≤ 3 * m) :
+    ∃ n, 2 * ab m < n ∧ n ≤ 3 * ab m ∧ Odd n ∧
+      (aw S n).card < 400000 := by
+  let L := ab m
   let f (k : ℕ) := 2 * L + 2 * k + 1
   let targets := (Finset.range (L / 2)).image f
   have hcard : targets.card = L / 2 := by
@@ -1245,26 +1245,26 @@ theorem exists_odd_target (S : Finset ℕ) (m : ℕ) (hm : 200 ≤ m)
   have hsq : m ^ 2 < 10000 * (L + 1) := Nat.lt_mul_div_succ _ (by decide)
   have hlarge : 4 ≤ L := by
     calc
-      4 = quadBin 200 := by decide
-      _ ≤ quadBin m := quadBin_monotone hm
+      4 = ab 200 := by decide
+      _ ≤ ab m := quadBin_monotone hm
   change (S.filter (· ≤ 3 * L)).card ≤ 3 * m at hS
   have hbudget : (S.filter (· ≤ 3 * L)).card ^ 2 < targets.card * 400000 := by
     rw [hcard]
     have hsq' := Nat.pow_le_pow_left hS 2
     rw [show (3 * m) ^ 2 = 9 * m ^ 2 by ring] at hsq'
     omega
-  obtain ⟨n, hn, hde⟩ := exists_target_with_few_endpoints _ targets _ hbudget
+  obtain ⟨n, hn, hde⟩ := bv _ targets _ hbudget
   obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hn
   have hk' : k < L / 2 := Finset.mem_range.1 hk
   have hlo : 2 * L < f k := by dsimp [f]; omega
   have hhi : f k ≤ 3 * L := by dsimp [f]; omega
   have hodd : Odd (f k) := Nat.odd_iff.2 (by dsimp [f]; omega)
-  rw [upperEndpoints_filter hhi] at hde
+  rw [cj hhi] at hde
   exact ⟨f k, hlo, hhi, hodd, hde⟩
 
 /-- For a small positive shift, a missing successor follows from a finite count.
     The point and its tested successor both lie in the frozen interval. -/
-theorem shift_avoided_in_prefix (S : Finset ℕ) {X d : ℕ}
+theorem cg (S : Finset ℕ) {X d : ℕ}
     (h0 : 0 ∈ S) (hd : 0 < d)
     (hspace : (S.filter (· ≤ X)).card * d ≤ X) :
     ∃ u ∈ S, u + d ≤ X ∧ u + d ∉ S := by
@@ -1301,7 +1301,7 @@ theorem shift_avoided_in_prefix (S : Finset ℕ) {X d : ℕ}
     by rwa [hn]⟩
 
 /-- If the shifted interval contains fewer points than the palette, some shift is absent. -/
-theorem shift_avoided_by_card (S palette : Finset ℕ) {X d : ℕ} (hsub : palette ⊆ S)
+theorem ck (S palette : Finset ℕ) {X d : ℕ} (hsub : palette ⊆ S)
     (hsmall : ∀ u ∈ palette, u ≤ X)
     (hcard : (S.filter (fun z => d ≤ z ∧ z ≤ d + X)).card < palette.card) :
     ∃ u ∈ S, u ≤ X ∧ u + d ∉ S := by
@@ -1319,7 +1319,7 @@ theorem shift_avoided_by_card (S palette : Finset ℕ) {X d : ℕ} (hsub : palet
 
 /-- Replace each removed point with a distinct admissible point in the same bin.
     The resulting set has the same bin counts and still omits the target. -/
-theorem replace_endpoints (S D : Finset ℕ) (bin : ℕ → ℕ) {N : ℕ}
+theorem c1 (S D : Finset ℕ) (bin : ℕ → ℕ) {N : ℕ}
     (hodd : Odd N) (hempty : ¬ Represented (S \ D) N)
     (available : ∀ P : Finset ℕ, P.card < D.card → ∀ d ∈ D,
       ∃ w, w ∉ S ∪ P ∧ bin w = bin d ∧ ∀ z ∈ (S \ D) ∪ P, w + z ≠ N) :
@@ -1378,22 +1378,22 @@ theorem replace_endpoints (S D : Finset ℕ) (bin : ℕ → ℕ) {N : ℕ}
         · exact hn ⟨x, hx, y, hy, hxy⟩
 
 /-- The selected representation of `n` is present in the finite set. -/
-def HasSelectedPair (B : Finset ℕ) (s : Fin 2) (n : ℕ) : Prop :=
-  (casselsPair s n).x ∈ B ∧ (casselsPair s n).y ∈ B
+def bk (B : Finset ℕ) (s : Fin 2) (n : ℕ) : Prop :=
+  (ai s n).x ∈ B ∧ (ai s n).y ∈ B
 
-theorem represented_after_deletion {B D : Finset ℕ} {s : Fin 2} {n : ℕ}
-    (hp : HasSelectedPair B s n) (hd : ¬ Hits D s n) :
+theorem cc {B D : Finset ℕ} {s : Fin 2} {n : ℕ}
+    (hp : bk B s n) (hd : ¬ ca D s n) :
     Represented (B \ D) n := by
-  refine ⟨(casselsPair s n).x, Finset.mem_sdiff.2 ⟨hp.1, fun h => hd (.inl h)⟩,
-    (casselsPair s n).y, Finset.mem_sdiff.2 ⟨hp.2, fun h => hd (.inr h)⟩, (casselsPair s n).sum_eq⟩
+  refine ⟨(ai s n).x, Finset.mem_sdiff.2 ⟨hp.1, fun h => hd (.inl h)⟩,
+    (ai s n).y, Finset.mem_sdiff.2 ⟨hp.2, fun h => hd (.inr h)⟩, (ai s n).sum_eq⟩
 
 /-- The installed witness and the set retained after the endpoint replacement. -/
-def witnessCore (B D R : Finset ℕ) (a N : ℕ) : Finset ℕ :=
+def a5 (B D R : Finset ℕ) (a N : ℕ) : Finset ℕ :=
   insert (N - a) ((B \ D) ∪ R)
 
 /-- Once the finite background and admissible shifts are supplied, the completed
     stage covers its full range and preserves the chosen witness. -/
-theorem finish_finite_stage (B D R : Finset ℕ) {Y₀ X L N Y a : ℕ}
+theorem cu (B D R : Finset ℕ) {Y₀ X L N Y a : ℕ}
     (hYX : Y₀ ≤ X) (hXL : 2 * X ≤ L) (hN₀ : 2 * L < N) (hN₁ : N ≤ 3 * L)
     (horizon : 24577 * N ≤ Y) (hL : ∀ s : Fin 2, blockStart s 4 ≤ L)
     (hB : ∀ z ∈ B, z ≤ Y) (hD : ∀ d ∈ D, L < d ∧ d ≤ N)
@@ -1401,16 +1401,16 @@ theorem finish_finite_stage (B D R : Finset ℕ) {Y₀ X L N Y a : ℕ}
     (h0 : 0 ∈ B) (ha : a ∈ B) (haX : a ≤ X) (hodd : Odd N)
     (hNfree : ¬ Represented ((B \ D) ∪ R) N)
     (hPrefix : ∀ n ≤ Y₀, Represented B n)
-    (hBackground : ∀ n, Y₀ < n → n ≤ Y → ∀ s, HasSelectedPair B s n)
+    (hBackground : ∀ n, Y₀ < n → n ≤ Y → ∀ s, bk B s n)
     (hShift : ∀ P : Finset ℕ, P.card < 49 * 81921 * D.card ^ 2 →
       (∀ w ∈ P, X < w ∧ w ≤ Y) → ∀ n, 2 * X < n → n < N →
-      ∃ u ∈ witnessCore B D R a N ∪ P, u ≤ X ∧ u + (N - n) ∉ witnessCore B D R a N ∪ P) :
+      ∃ u ∈ a5 B D R a N ∪ P, u ≤ X ∧ u + (N - n) ∉ a5 B D R a N ∪ P) :
     ∃ P : Finset ℕ, P.card ≤ 49 * 81921 * D.card ^ 2 ∧ (∀ w ∈ P, X < w ∧ w ≤ Y) ∧
-      let T := witnessCore B D R a N ∪ P
-      (∀ n ≤ Y, Represented T n) ∧ AllRepresentationsUse T a N ∧
+      let T := a5 B D R a N ∪ P
+      (∀ n ≤ Y, Represented T n) ∧ ag T a N ∧
       (∀ z ∈ T, z ≤ Y) ∧ (∀ z ≤ X, z ∈ T ↔ z ∈ B) := by
   classical
-  let S := witnessCore B D R a N
+  let S := a5 B D R a N
   have hsafe (z : ℕ) (hz : z ≤ X) (hzB : z ∈ B) : z ∈ B \ D :=
     Finset.mem_sdiff.2 ⟨hzB, fun hd => by have hl := (hD z hd).1; omega⟩
   have hsub : B \ D ⊆ S :=
@@ -1418,17 +1418,17 @@ theorem finish_finite_stage (B D R : Finset ℕ) {Y₀ X L N Y a : ℕ}
   have h₀ : 0 ∈ S := hsub (hsafe 0 (Nat.zero_le _) h0)
   have hN : N ≤ Y := by omega
   have hbW : X < N - a := by omega
-  have hW := install_witness (Finset.mem_union_left R (hsafe a haX ha)) (by omega : a ≤ N) hNfree
-  let H := (Finset.range (Y + 1)).filter fun n => n ≠ N ∧ Hits D 0 n ∧ Hits D 1 n
+  have hW := c8 (Finset.mem_union_left R (hsafe a haX ha)) (by omega : a ≤ N) hNfree
+  let H := (Finset.range (Y + 1)).filter fun n => n ≠ N ∧ ca D 0 n ∧ ca D 1 n
   have hHcard : H.card ≤ 49 * 81921 * D.card ^ 2 :=
-    collateral_card_le hL hN₁ hD fun n hn => (Finset.mem_filter.1 hn).2.2
+    cx hL hN₁ hD fun n hn => (Finset.mem_filter.1 hn).2.2
   have hH (n : ℕ) (hn : n ∈ H) : 2 * X < n ∧ n ≤ Y ∧ n ≠ N := by
     obtain ⟨hnY, hnN, hhit, _⟩ := Finset.mem_filter.1 hn
     have hm : blockStart 0 2 ≤ L :=
-      ((blockStart_strictMono 0).monotone (by decide : 2 ≤ 4)).trans (hL 0)
-    have hl := (hit_sum_bounds hm hD hhit).1
+      ((ak 0).monotone (by decide : 2 ≤ 4)).trans (hL 0)
+    have hl := (cb hm hD hhit).1
     exact ⟨hXL.trans_lt hl, Nat.lt_succ_iff.1 (Finset.mem_range.1 hnY), hnN⟩
-  obtain ⟨P, hPc, hPb, hholes, hforced⟩ := repair_holes S H hodd h₀ hW.2 hH
+  obtain ⟨P, hPc, hPb, hholes, hforced⟩ := dj S H hodd h₀ hW.2 hH
     (fun P hp hb n hn hlt => hShift P (hp.trans_le hHcard) hb n (hH n hn).1 hlt)
   refine ⟨P, hPc.trans hHcard, hPb, ?_, hforced, ?_, ?_⟩
   · intro n hn
@@ -1439,12 +1439,12 @@ theorem finish_finite_stage (B D R : Finset ℕ) {Y₀ X L N Y a : ℕ}
     by_cases hnN : n = N
     · subst n
       exact hW.1.mono fun _ hx => Finset.mem_union_left _ hx
-    by_cases hh : Hits D 0 n ∧ Hits D 1 n
+    by_cases hh : ca D 0 n ∧ ca D 1 n
     · exact hholes n (Finset.mem_filter.2 ⟨Finset.mem_range.2 (by omega), hnN, hh⟩)
-    have survive (s : Fin 2) (hs : ¬ Hits D s n) : Represented (S ∪ P) n :=
-      (represented_after_deletion (hBackground n (by omega) hn s) hs).mono
+    have survive (s : Fin 2) (hs : ¬ ca D s n) : Represented (S ∪ P) n :=
+      (cc (hBackground n (by omega) hn s) hs).mono
         (fun _ hx => Finset.mem_union_left _ (hsub hx))
-    by_cases hz : Hits D 0 n
+    by_cases hz : ca D 0 n
     · exact survive 1 (fun ho => hh ⟨hz, ho⟩)
     · exact survive 0 hz
   · intro z hz
@@ -1476,151 +1476,151 @@ end Erdos326
 namespace Erdos326
 
 /-- Group three consecutive quadratic bins, so at most two points are mandatory. -/
-def coarseEdge (i : ℕ) : ℕ := quadBin (3 * i)
+def aa (i : ℕ) : ℕ := ab (3 * i)
 
-def countThrough (S : Finset ℕ) (i : ℕ) : ℕ := (S.filter (· ≤ coarseEdge i)).card
+def ad (S : Finset ℕ) (i : ℕ) : ℕ := (S.filter (· ≤ aa i)).card
 
-lemma coarseEdge_monotone : Monotone coarseEdge :=
+lemma am : Monotone aa :=
   fun _ _ hij => quadBin_monotone (Nat.mul_le_mul_left 3 hij)
 
-lemma coarseEdge_cofinal (x : ℕ) : ∃ i, x ≤ coarseEdge i := by
+lemma bf (x : ℕ) : ∃ i, x ≤ aa i := by
   let i := 10000 * (x + 1)
-  exact ⟨i, (quadBin_cofinal x).trans (quadBin_monotone (show i ≤ 3 * i by omega))⟩
+  exact ⟨i, (bc x).trans (quadBin_monotone (show i ≤ 3 * i by omega))⟩
 
-noncomputable def binIndex (x : ℕ) : ℕ := Nat.find (coarseEdge_cofinal x)
+noncomputable def ae (x : ℕ) : ℕ := Nat.find (bf x)
 
-lemma binIndex_le_iff {x i : ℕ} : binIndex x ≤ i ↔ x ≤ coarseEdge i := by
-  refine ⟨fun h => (Nat.find_spec (coarseEdge_cofinal x)).trans (coarseEdge_monotone h),
-    fun h => Nat.find_min' (coarseEdge_cofinal x) h⟩
+lemma binIndex_le_iff {x i : ℕ} : ae x ≤ i ↔ x ≤ aa i := by
+  refine ⟨fun h => (Nat.find_spec (bf x)).trans (am h),
+    fun h => Nat.find_min' (bf x) h⟩
 
 lemma binIndex_succ_iff {x i : ℕ} :
-    binIndex x = i + 1 ↔ coarseEdge i < x ∧ x ≤ coarseEdge (i + 1) := by
+    ae x = i + 1 ↔ aa i < x ∧ x ≤ aa (i + 1) := by
   have hlo := not_congr (binIndex_le_iff (x := x) (i := i))
   have hhi := binIndex_le_iff (x := x) (i := i + 1)
   omega
 
-private lemma coarseEdge_width_ge_of {i d : ℕ} (hi : 10000 * (d + 1) ≤ 18 * i + 9) :
-    coarseEdge i + d ≤ coarseEdge (i + 1) := by
-  have hlo : 10000 * quadBin (3 * i) ≤ (3 * i) ^ 2 := by
-    rw [Nat.mul_comm, quadBin]
+private lemma bj {i d : ℕ} (hi : 10000 * (d + 1) ≤ 18 * i + 9) :
+    aa i + d ≤ aa (i + 1) := by
+  have hlo : 10000 * ab (3 * i) ≤ (3 * i) ^ 2 := by
+    rw [Nat.mul_comm, ab]
     exact Nat.div_mul_le_self _ _
-  have hhi : (3 * (i + 1)) ^ 2 < 10000 * (quadBin (3 * (i + 1)) + 1) :=
+  have hhi : (3 * (i + 1)) ^ 2 < 10000 * (ab (3 * (i + 1)) + 1) :=
     Nat.lt_mul_div_succ _ (by decide)
   rw [show (3 * (i + 1)) ^ 2 = (3 * i) ^ 2 + 18 * i + 9 by ring] at hhi
-  change quadBin (3 * i) + d ≤ quadBin (3 * (i + 1))
+  change ab (3 * i) + d ≤ ab (3 * (i + 1))
   omega
 
-lemma coarseEdge_width_ge {i d : ℕ} (hi : 1000 * (d + 1) ≤ i) :
-    coarseEdge i + d ≤ coarseEdge (i + 1) :=
-  coarseEdge_width_ge_of (by omega)
+lemma br {i d : ℕ} (hi : 1000 * (d + 1) ≤ i) :
+    aa i + d ≤ aa (i + 1) :=
+  bj (by omega)
 
-lemma quadBin_mul_ge (d m : ℕ) : d ^ 2 * quadBin m ≤ quadBin (d * m) := by
-  have h : 10000 * quadBin m ≤ m ^ 2 := by
-    rw [Nat.mul_comm, quadBin]
+lemma dg (d m : ℕ) : d ^ 2 * ab m ≤ ab (d * m) := by
+  have h : 10000 * ab m ≤ m ^ 2 := by
+    rw [Nat.mul_comm, ab]
     exact Nat.div_mul_le_self _ _
   apply (Nat.le_div_iff_mul_le (by decide : 0 < 10000)).2
   calc
-    _ = d ^ 2 * (10000 * quadBin m) := by ring
+    _ = d ^ 2 * (10000 * ab m) := by ring
     _ ≤ d ^ 2 * m ^ 2 := Nat.mul_le_mul_left _ h
     _ = (d * m) ^ 2 := by rw [mul_pow]
 
-lemma coarseEdge_mul_ge (d i : ℕ) : d ^ 2 * coarseEdge i ≤ coarseEdge (d * i) := by
-  unfold coarseEdge
+lemma bh (d i : ℕ) : d ^ 2 * aa i ≤ aa (d * i) := by
+  unfold aa
   rw [show 3 * (d * i) = d * (3 * i) by ring]
-  exact quadBin_mul_ge d (3 * i)
+  exact dg d (3 * i)
 
-lemma countThrough_eq_card {S : Finset ℕ} {i : ℕ}
-    (h : ∀ x ∈ S, x ≤ coarseEdge i) : countThrough S i = S.card := by
-  unfold countThrough
+lemma az {S : Finset ℕ} {i : ℕ}
+    (h : ∀ x ∈ S, x ≤ aa i) : ad S i = S.card := by
+  unfold ad
   rw [Finset.filter_eq_self.2 h]
 
-lemma countThrough_of_agree {S T : Finset ℕ} {i : ℕ}
-    (h : ∀ x ≤ coarseEdge i, x ∈ S ↔ x ∈ T) : countThrough S i = countThrough T i := by
-  unfold countThrough
+lemma a1 {S T : Finset ℕ} {i : ℕ}
+    (h : ∀ x ≤ aa i, x ∈ S ↔ x ∈ T) : ad S i = ad T i := by
+  unfold ad
   congr 1
   ext x
   simp only [Finset.mem_filter]
-  by_cases hx : x ≤ coarseEdge i
+  by_cases hx : x ≤ aa i
   · simp [hx, h x hx]
   · simp [hx]
 
-lemma countThrough_succ (S : Finset ℕ) (i : ℕ) :
-    countThrough S (i + 1) =
-      countThrough S i + (S.filter (fun x => binIndex x = i + 1)).card := by
-  let P := S.filter (· ≤ coarseEdge i)
-  let Q := S.filter (fun x => binIndex x = i + 1)
+lemma bw (S : Finset ℕ) (i : ℕ) :
+    ad S (i + 1) =
+      ad S i + (S.filter (fun x => ae x = i + 1)).card := by
+  let P := S.filter (· ≤ aa i)
+  let Q := S.filter (fun x => ae x = i + 1)
   have hdis : Disjoint P Q := by
     apply Finset.disjoint_left.2
     intro x hx hy
     have hx₁ := (Finset.mem_filter.1 hx).2
     have hy₁ := (binIndex_succ_iff.1 (Finset.mem_filter.1 hy).2).1
     omega
-  have he : S.filter (· ≤ coarseEdge (i + 1)) = P ∪ Q := by
+  have he : S.filter (· ≤ aa (i + 1)) = P ∪ Q := by
     ext x
     simp only [P, Q, Finset.mem_union, Finset.mem_filter, binIndex_succ_iff]
-    have hlo : coarseEdge i ≤ coarseEdge (i + 1) := coarseEdge_monotone (by omega)
-    by_cases hx : x ≤ coarseEdge i
-    · have hy : x ≤ coarseEdge (i + 1) := hx.trans hlo
+    have hlo : aa i ≤ aa (i + 1) := am (by omega)
+    by_cases hx : x ≤ aa i
+    · have hy : x ≤ aa (i + 1) := hx.trans hlo
       simp [hx, hy]
-    · have hx' : coarseEdge i < x := by omega
+    · have hx' : aa i < x := by omega
       simp [hx, hx']
-  change (S.filter (· ≤ coarseEdge (i + 1))).card = P.card + Q.card
+  change (S.filter (· ≤ aa (i + 1))).card = P.card + Q.card
   rw [he, Finset.card_union_of_disjoint hdis]
 
-def skeleton : Set ℕ := casselsBasis 0 ∪ casselsBasis 1
+def a4 : Set ℕ := al 0 ∪ al 1
 
 /-- If a future representation uses a point in a frozen range, that point survived. -/
 def IntactAfter (S : Finset ℕ) (Y : ℕ) : Prop :=
   ∀ s : Fin 2, ∀ n > Y,
-    ((casselsPair s n).x ≤ Y → (casselsPair s n).x ∈ S) ∧
-    ((casselsPair s n).y ≤ Y → (casselsPair s n).y ∈ S)
+    ((ai s n).x ≤ Y → (ai s n).x ∈ S) ∧
+    ((ai s n).y ≤ Y → (ai s n).y ∈ S)
 
-private lemma casselsBasis_subset_skeleton (s : Fin 2) :
-    casselsBasis s ⊆ skeleton := by
+private lemma b4 (s : Fin 2) :
+    al s ⊆ a4 := by
   fin_cases s
   · exact Set.subset_union_left
   · exact Set.subset_union_right
 
-lemma pair_bounds (s : Fin 2) (n : ℕ) :
-    (casselsPair s n).x ≤ n ∧ (casselsPair s n).y ≤ n := by
-  have h := (casselsPair s n).sum_eq
+lemma cq (s : Fin 2) (n : ℕ) :
+    (ai s n).x ≤ n ∧ (ai s n).y ≤ n := by
+  have h := (ai s n).sum_eq
   omega
 
 lemma IntactAfter.extend {S B : Finset ℕ} {lo hi : ℕ} (h : IntactAfter S lo)
-    (hsub : S ⊆ B) (hnew : ∀ x, lo < x → x ≤ hi → x ∈ skeleton → x ∈ B)
+    (hsub : S ⊆ B) (hnew : ∀ x, lo < x → x ≤ hi → x ∈ a4 → x ∈ B)
     (s : Fin 2) (n : ℕ) (hn : lo < n) :
-    ((casselsPair s n).x ≤ hi → (casselsPair s n).x ∈ B) ∧
-    ((casselsPair s n).y ≤ hi → (casselsPair s n).y ∈ B) := by
-  have hcopy (x : ℕ) (hx : x ∈ casselsBasis s) (hOld : x ≤ lo → x ∈ S) (hhi : x ≤ hi) : x ∈ B := by
+    ((ai s n).x ≤ hi → (ai s n).x ∈ B) ∧
+    ((ai s n).y ≤ hi → (ai s n).y ∈ B) := by
+  have hcopy (x : ℕ) (hx : x ∈ al s) (hOld : x ≤ lo → x ∈ S) (hhi : x ≤ hi) : x ∈ B := by
     by_cases hlo : x ≤ lo
     · exact hsub (hOld hlo)
-    · exact hnew x (by omega) hhi (casselsBasis_subset_skeleton s hx)
-  let r := casselsPair s n
+    · exact hnew x (by omega) hhi (b4 s hx)
+  let r := ai s n
   exact ⟨hcopy r.x (mem_casselsBasis.2 ⟨r.i, r.left_mem⟩) (h s n hn).1,
     hcopy r.y (mem_casselsBasis.2 ⟨r.j, r.right_mem⟩) (h s n hn).2⟩
 
-private lemma fill_one_bin (B : Finset ℕ) (i : ℕ) (hi : 4000 ≤ i)
-    (hB : ∀ x ∈ B, x ≤ coarseEdge i) (hcount : 3 * i + 2 ≤ B.card) :
+private lemma dk (B : Finset ℕ) (i : ℕ) (hi : 4000 ≤ i)
+    (hB : ∀ x ∈ B, x ≤ aa i) (hcount : 3 * i + 2 ≤ B.card) :
     ∃ T : Finset ℕ,
-      (∀ x ∈ T, x ≤ coarseEdge (i + 1)) ∧
-      (∀ x ≤ coarseEdge i, x ∈ T ↔ x ∈ B) ∧
-      (∀ x, coarseEdge i < x → x ≤ coarseEdge (i + 1) → x ∈ skeleton → x ∈ T) ∧
+      (∀ x ∈ T, x ≤ aa (i + 1)) ∧
+      (∀ x ≤ aa i, x ∈ T ↔ x ∈ B) ∧
+      (∀ x, aa i < x → x ≤ aa (i + 1) → x ∈ a4 → x ∈ T) ∧
       T.card ≤ max (3 * (i + 1) + 2) (B.card + 2) ∧
       3 * (i + 1) + 2 ≤ T.card := by
   classical
-  let I := Finset.Ioc (coarseEdge i) (coarseEdge (i + 1))
-  let G := I.filter (· ∈ skeleton)
+  let I := Finset.Ioc (aa i) (aa (i + 1))
+  let G := I.filter (· ∈ a4)
   have hG : G.card ≤ 2 := by
-    apply card_union_in_three_bins_le_two (3 * i) (by omega)
+    apply a7 (3 * i) (by omega)
     intro x hx
     obtain ⟨hix, hs⟩ := Finset.mem_filter.1 hx
     obtain ⟨hlo, hhi⟩ := Finset.mem_Ioc.1 hix
     have he : 3 * (i + 1) = 3 * i + 3 := by omega
-    exact ⟨hs, hlo, by simpa only [coarseEdge, he] using hhi⟩
+    exact ⟨hs, hlo, by simpa only [aa, he] using hhi⟩
   have hI : 5 ≤ I.card := by
-    change 5 ≤ (Finset.Ioc (coarseEdge i) (coarseEdge (i + 1))).card
+    change 5 ≤ (Finset.Ioc (aa i) (aa (i + 1))).card
     rw [Nat.card_Ioc]
-    have hbig := coarseEdge_width_ge_of (i := i) (d := 5) (by omega)
+    have hbig := bj (i := i) (d := 5) (by omega)
     omega
   let need := (3 * (i + 1) + 2) - (B.card + G.card)
   have haveRoom : need ≤ (I \ G).card := by
@@ -1648,7 +1648,7 @@ private lemma fill_one_bin (B : Finset ℕ) (i : ℕ) (hi : 4000 ≤ i)
   refine ⟨T, ?_, ?_, ?_, ?_, ?_⟩
   · intro x hx
     rcases Finset.mem_union.1 hx with hx | hx
-    · exact (hB x hx).trans (coarseEdge_monotone (by omega))
+    · exact (hB x hx).trans (am (by omega))
     · exact (Finset.mem_Ioc.1 (hinside hx)).2
   · intro x hx
     refine ⟨fun hm => ?_, fun hm => Finset.mem_union_left _ hm⟩
@@ -1670,22 +1670,22 @@ structure StagePrefix (start E : ℕ) where
   index : ℕ
   points : Finset ℕ
   index_ge : start ≤ index
-  bounded : ∀ x ∈ points, x ≤ coarseEdge index
-  covered : ∀ n ≤ coarseEdge index, Represented points n
-  intact : IntactAfter points (coarseEdge index)
+  bounded : ∀ x ∈ points, x ≤ aa index
+  covered : ∀ n ≤ aa index, Represented points n
+  intact : IntactAfter points (aa index)
   counts : ∀ i, start ≤ i → i ≤ index →
-    3 * i + 2 ≤ countThrough points i ∧ countThrough points i ≤ 3 * i + 2 + E
+    3 * i + 2 ≤ ad points i ∧ ad points i ≤ 3 * i + 2 + E
 
 /-- Normal filling keeps the prior prefix, includes the skeleton in the new
     range, and reduces any counting surplus by at least one per coarse bin. -/
-theorem extend_normally {start E : ℕ} (hstart : 4000 ≤ start)
+theorem da {start E : ℕ} (hstart : 4000 ≤ start)
     (p : StagePrefix start E) {j : ℕ} (hj : p.index ≤ j) :
     ∃ B : Finset ℕ,
-      (∀ x ∈ B, x ≤ coarseEdge j) ∧
-      (∀ x ≤ coarseEdge p.index, x ∈ B ↔ x ∈ p.points) ∧
-      (∀ x, coarseEdge p.index < x → x ≤ coarseEdge j → x ∈ skeleton → x ∈ B) ∧
+      (∀ x ∈ B, x ≤ aa j) ∧
+      (∀ x ≤ aa p.index, x ∈ B ↔ x ∈ p.points) ∧
+      (∀ x, aa p.index < x → x ≤ aa j → x ∈ a4 → x ∈ B) ∧
       (∀ i, start ≤ i → i ≤ j →
-        3 * i + 2 ≤ countThrough B i ∧ countThrough B i ≤ 3 * i + 2 + (E - (i - p.index))) := by
+        3 * i + 2 ≤ ad B i ∧ ad B i ≤ 3 * i + 2 + (E - (i - p.index))) := by
   induction j, hj using Nat.le_induction with
   | base =>
     refine ⟨p.points, p.bounded, fun _ _ => Iff.rfl, ?_, ?_⟩
@@ -1698,23 +1698,23 @@ theorem extend_normally {start E : ℕ} (hstart : 4000 ≤ start)
     obtain ⟨B, hb, hagree, hnew, hc⟩ := ih
     have hj : 4000 ≤ j := hstart.trans (p.index_ge.trans h_j)
     have hjstart := p.index_ge.trans h_j
-    have heq := countThrough_eq_card hb
+    have heq := az hb
     have hlo : 3 * j + 2 ≤ B.card := heq ▸ (hc j hjstart le_rfl).1
     have hhi : B.card ≤ 3 * j + 2 + (E - (j - p.index)) := heq ▸ (hc j hjstart le_rfl).2
-    obtain ⟨T, hTb, hTagree, hTnew, hThi, hTlo⟩ := fill_one_bin B j hj hb hlo
-    have hcut := coarseEdge_monotone h_j
+    obtain ⟨T, hTb, hTagree, hTnew, hThi, hTlo⟩ := dk B j hj hb hlo
+    have hcut := am h_j
     refine ⟨T, hTb, fun x hx => (hTagree x (hx.trans hcut)).trans (hagree x hx), ?_, ?_⟩
     · intro x hx hy hs
-      by_cases h : x ≤ coarseEdge j
+      by_cases h : x ≤ aa j
       · exact (hTagree x h).2 (hnew x hx h hs)
       · exact hTnew x (by omega) hy hs
     · intro i hi hij
       by_cases h : i ≤ j
-      · rw [countThrough_of_agree (fun x hx => hTagree x (hx.trans (coarseEdge_monotone h)))]
+      · rw [a1 (fun x hx => hTagree x (hx.trans (am h)))]
         exact hc i hi h
       · have h' : i = j + 1 := by omega
         subst i
-        rw [countThrough_eq_card hTb]
+        rw [az hTb]
         exact ⟨hTlo, by omega⟩
 
 end Erdos326
@@ -1725,92 +1725,92 @@ end Erdos326
 
 namespace Erdos326
 
-def firstBin : ℕ := 20000
+def aj : ℕ := 20000
 
-private noncomputable def skeletonPrefix (i : ℕ) : Finset ℕ := by
+private noncomputable def ar (i : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.Iic (coarseEdge i)).filter (· ∈ skeleton)
+  exact (Finset.Iic (aa i)).filter (· ∈ a4)
 
 private lemma mem_skeletonPrefix {i x : ℕ} :
-    x ∈ skeletonPrefix i ↔ x ≤ coarseEdge i ∧ x ∈ skeleton := by
+    x ∈ ar i ↔ x ≤ aa i ∧ x ∈ a4 := by
   classical
-  simp [skeletonPrefix]
+  simp [ar]
 
-private lemma skeletonPrefix_card (i : ℕ) (hi : 4000 ≤ i) :
-    (skeletonPrefix i).card ≤ coarseEdge 4000 + 1 + 2 * (i - 4000) := by
+private lemma cv (i : ℕ) (hi : 4000 ≤ i) :
+    (ar i).card ≤ aa 4000 + 1 + 2 * (i - 4000) := by
   induction i, hi using Nat.le_induction with
   | base =>
     classical
-    simpa [skeletonPrefix] using Finset.card_filter_le (s := Finset.Iic (coarseEdge 4000))
-      (· ∈ skeleton)
+    simpa [ar] using Finset.card_filter_le (s := Finset.Iic (aa 4000))
+      (· ∈ a4)
   | succ i hi ih =>
-    let B := skeletonPrefix (i + 1)
-    have he : B.card = (skeletonPrefix i).card +
-        (B.filter (fun x => binIndex x = i + 1)).card := by
-      rw [← countThrough_eq_card (show ∀ x ∈ B, x ≤ coarseEdge (i + 1)
-        from fun _ hx => (mem_skeletonPrefix.1 hx).1), countThrough_succ]
-      rw [countThrough_of_agree (T := skeletonPrefix i)]
-      · rw [countThrough_eq_card (fun _ hx => (mem_skeletonPrefix.1 hx).1)]
+    let B := ar (i + 1)
+    have he : B.card = (ar i).card +
+        (B.filter (fun x => ae x = i + 1)).card := by
+      rw [← az (show ∀ x ∈ B, x ≤ aa (i + 1)
+        from fun _ hx => (mem_skeletonPrefix.1 hx).1), bw]
+      rw [a1 (T := ar i)]
+      · rw [az (fun _ hx => (mem_skeletonPrefix.1 hx).1)]
       · intro x hx
-        change x ∈ skeletonPrefix (i + 1) ↔ x ∈ skeletonPrefix i
+        change x ∈ ar (i + 1) ↔ x ∈ ar i
         rw [mem_skeletonPrefix, mem_skeletonPrefix]
-        have h := hx.trans (coarseEdge_monotone (Nat.le_succ _))
+        have h := hx.trans (am (Nat.le_succ _))
         simp [hx, h]
-    have hbin : (B.filter (fun x => binIndex x = i + 1)).card ≤ 2 := by
-      apply card_union_in_three_bins_le_two (3 * i) (by omega)
+    have hbin : (B.filter (fun x => ae x = i + 1)).card ≤ 2 := by
+      apply a7 (3 * i) (by omega)
       intro x hx
       obtain ⟨hxB, hxj⟩ := Finset.mem_filter.1 hx
       obtain ⟨hxLo, hxHi⟩ := binIndex_succ_iff.1 hxj
       have hi' : 3 * (i + 1) = 3 * i + 3 := by omega
-      exact ⟨(mem_skeletonPrefix.1 hxB).2, hxLo, by simpa only [coarseEdge, hi'] using hxHi⟩
+      exact ⟨(mem_skeletonPrefix.1 hxB).2, hxLo, by simpa only [aa, hi'] using hxHi⟩
     change B.card ≤ _
     rw [he]
     omega
 
 /-- Start with both skeletons up to a large bin boundary and pad the initial count. -/
-theorem initial_prefix (E : ℕ) : Nonempty (StagePrefix firstBin E) := by
+theorem dh (E : ℕ) : Nonempty (StagePrefix aj E) := by
   classical
-  let A := skeletonPrefix firstBin
-  let I := Finset.Iic (coarseEdge firstBin)
-  have hA : A.card ≤ 3 * firstBin + 2 := by
-    exact (skeletonPrefix_card firstBin (by decide)).trans (by decide)
-  have hI : 3 * firstBin + 2 ≤ I.card := by
-    change 3 * firstBin + 2 ≤ (Finset.Iic (coarseEdge firstBin)).card
+  let A := ar aj
+  let I := Finset.Iic (aa aj)
+  have hA : A.card ≤ 3 * aj + 2 := by
+    exact (cv aj (by decide)).trans (by decide)
+  have hI : 3 * aj + 2 ≤ I.card := by
+    change 3 * aj + 2 ≤ (Finset.Iic (aa aj)).card
     rw [Nat.card_Iic]
     decide
   have hsub : A ⊆ I := fun _ hx => Finset.mem_Iic.2 (mem_skeletonPrefix.1 hx).1
-  have hroom : 3 * firstBin + 2 - A.card ≤ (I \ A).card := by
+  have hroom : 3 * aj + 2 - A.card ≤ (I \ A).card := by
     have h := Finset.card_sdiff_add_card_eq_card hsub
     omega
   obtain ⟨F, hF, hf⟩ := Finset.exists_subset_card_eq hroom
   have hdisj : Disjoint A F := Finset.disjoint_left.2
     (fun _ hx hy => (Finset.mem_sdiff.1 (hF hy)).2 hx)
   let S := A ∪ F
-  have hS : ∀ x ∈ S, x ≤ coarseEdge firstBin := by
+  have hS : ∀ x ∈ S, x ≤ aa aj := by
     intro x hx
     rcases Finset.mem_union.1 hx with hx | hx
     · exact (mem_skeletonPrefix.1 hx).1
     · exact Finset.mem_Iic.1 (Finset.mem_sdiff.1 (hF hx)).1
-  have hsk : ∀ x ≤ coarseEdge firstBin, x ∈ skeleton → x ∈ S :=
+  have hsk : ∀ x ≤ aa aj, x ∈ a4 → x ∈ S :=
     fun _ h₁ h₂ => Finset.mem_union_left _ (mem_skeletonPrefix.2 ⟨h₁, h₂⟩)
-  have hcard : S.card = 3 * firstBin + 2 := by
+  have hcard : S.card = 3 * aj + 2 := by
     change (A ∪ F).card = _
     rw [Finset.card_union_of_disjoint hdisj, hf]
     omega
-  refine ⟨⟨firstBin, S, le_rfl, hS, ?_, ?_, ?_⟩⟩
+  refine ⟨⟨aj, S, le_rfl, hS, ?_, ?_, ?_⟩⟩
   · intro n hn
-    obtain ⟨x, hx, y, hy, he⟩ := cassels_basis_covers 0 n
+    obtain ⟨x, hx, y, hy, he⟩ := cn 0 n
     exact ⟨x, hsk x (by omega) (.inl hx), y, hsk y (by omega) (.inl hy), he⟩
   · intro s n _
-    let r := casselsPair s n
-    have hs : casselsBasis s ⊆ skeleton := by
+    let r := ai s n
+    have hs : al s ⊆ a4 := by
       fin_cases s
       · exact Set.subset_union_left
       · exact Set.subset_union_right
     exact ⟨fun h => hsk r.x h (hs (mem_casselsBasis.2 ⟨r.i, r.left_mem⟩)),
       fun h => hsk r.y h (hs (mem_casselsBasis.2 ⟨r.j, r.right_mem⟩))⟩
   · intro i hi hij
-    rw [le_antisymm hij hi, countThrough_eq_card hS, hcard]
+    rw [le_antisymm hij hi, az hS, hcard]
     exact ⟨le_rfl, Nat.le_add_right _ _⟩
 
 end Erdos326
@@ -1823,61 +1823,61 @@ open scoped BigOperators
 
 namespace Erdos326
 
-def windowCount (S : Finset ℕ) (u w : ℕ) : ℕ :=
+def aq (S : Finset ℕ) (u w : ℕ) : ℕ :=
   (S.filter (fun x => u ≤ x ∧ x ≤ u + w)).card
 
-lemma binIndex_monotone : Monotone binIndex := by
+lemma c2 : Monotone ae := by
   intro u v huv
   apply binIndex_le_iff.2
   exact huv.trans (binIndex_le_iff.1 le_rfl)
 
-private lemma coarseEdge_jump {i j d : ℕ} (hi : 1000 * (d + 1) ≤ i) (hij : i ≤ j) :
-    coarseEdge i + (j - i) * d ≤ coarseEdge j := by
+private lemma db {i j d : ℕ} (hi : 1000 * (d + 1) ≤ i) (hij : i ≤ j) :
+    aa i + (j - i) * d ≤ aa j := by
   induction j, hij using Nat.le_induction with
   | base => simp
   | succ j hj ih =>
-    have h := coarseEdge_width_ge (i := j) (d := d) (hi.trans hj)
+    have h := br (i := j) (d := d) (hi.trans hj)
     have hr : (j + 1 - i) * d = (j - i) * d + d := by
       rw [show j + 1 - i = j - i + 1 by omega, Nat.add_mul, Nat.one_mul]
     rw [hr]
     omega
 
-private lemma window_bins {u w x J d : ℕ} (hd : 0 < d) (hj : 1000 * (d + 1) ≤ J)
-    (hu : u ≤ x) (hw : x ≤ u + w) (hx : coarseEdge J < x) :
-    let i := max (binIndex u) (J + 1)
-    i ≤ binIndex x ∧ binIndex x ≤ i + w / d + 1 := by
-  let i := max (binIndex u) (J + 1)
-  have hlo₁ : binIndex u ≤ binIndex x := binIndex_monotone hu
-  have hlo₂ : J + 1 ≤ binIndex x := by
+private lemma dn {u w x J d : ℕ} (hd : 0 < d) (hj : 1000 * (d + 1) ≤ J)
+    (hu : u ≤ x) (hw : x ≤ u + w) (hx : aa J < x) :
+    let i := max (ae u) (J + 1)
+    i ≤ ae x ∧ ae x ≤ i + w / d + 1 := by
+  let i := max (ae u) (J + 1)
+  have hlo₁ : ae u ≤ ae x := c2 hu
+  have hlo₂ : J + 1 ≤ ae x := by
     by_contra! h
-    exact (not_lt_of_ge (binIndex_le_iff.1 (show binIndex x ≤ J by omega))) hx
-  have hlo : i ≤ binIndex x := max_le hlo₁ hlo₂
+    exact (not_lt_of_ge (binIndex_le_iff.1 (show ae x ≤ J by omega))) hx
+  have hlo : i ≤ ae x := max_le hlo₁ hlo₂
   refine ⟨hlo, ?_⟩
-  by_cases hix : binIndex x ≤ i
+  by_cases hix : ae x ≤ i
   · exact hix.trans ((Nat.le_add_right i (w / d)).trans (Nat.le_add_right _ 1))
-  let k := binIndex x - 1
+  let k := ae x - 1
   have hki : i ≤ k := by dsimp [k]; omega
-  have hk : binIndex x = k + 1 := by dsimp [k]; omega
+  have hk : ae x = k + 1 := by dsimp [k]; omega
   have hstart : 1000 * (d + 1) ≤ i := hj.trans (by dsimp [i]; omega)
-  have hlow := coarseEdge_jump hstart hki
+  have hlow := db hstart hki
   have hxe := (binIndex_succ_iff.1 hk).1
-  have he : u ≤ coarseEdge i := binIndex_le_iff.1 (le_max_left _ _)
+  have he : u ≤ aa i := binIndex_le_iff.1 (le_max_left _ _)
   have hprod : (k - i) * d ≤ w := by omega
   have hle := (Nat.le_div_iff_mul_le hd).2 hprod
   omega
 
-private lemma tail_window_card {S : Finset ℕ} {J d p u w : ℕ}
+private lemma bz {S : Finset ℕ} {J d p u w : ℕ}
     (hd : 0 < d) (hJ : 1000 * (d + 1) ≤ J)
-    (hcap : ∀ i > J, (S.filter (fun x => binIndex x = i)).card ≤ p) :
-    (S.filter (fun x => u ≤ x ∧ x ≤ u + w ∧ coarseEdge J < x)).card ≤ p * (w / d + 2) := by
-  let Tail := S.filter (fun x => u ≤ x ∧ x ≤ u + w ∧ coarseEdge J < x)
-  let lo := max (binIndex u) (J + 1)
+    (hcap : ∀ i > J, (S.filter (fun x => ae x = i)).card ≤ p) :
+    (S.filter (fun x => u ≤ x ∧ x ≤ u + w ∧ aa J < x)).card ≤ p * (w / d + 2) := by
+  let Tail := S.filter (fun x => u ≤ x ∧ x ≤ u + w ∧ aa J < x)
+  let lo := max (ae u) (J + 1)
   let I := Finset.Icc lo (lo + w / d + 1)
-  let part (i : ℕ) := S.filter (fun x => binIndex x = i)
+  let part (i : ℕ) := S.filter (fun x => ae x = i)
   have hsub : Tail ⊆ I.biUnion part := by
     intro x hx
     obtain ⟨hxS, hu, hw, hj⟩ := Finset.mem_filter.1 hx
-    exact Finset.mem_biUnion.2 ⟨binIndex x, Finset.mem_Icc.2 (window_bins hd hJ hu hw hj),
+    exact Finset.mem_biUnion.2 ⟨ae x, Finset.mem_Icc.2 (dn hd hJ hu hw hj),
       Finset.mem_filter.2 ⟨hxS, rfl⟩⟩
   have hI : I.card = w / d + 2 := by
     change (Finset.Icc lo (lo + w / d + 1)).card = w / d + 2
@@ -1895,42 +1895,42 @@ private lemma tail_window_card {S : Finset ℕ} {J d p u w : ℕ}
     _ = _ := by simp [Finset.sum_const, hI, Nat.mul_comm]
 
 /-- A fixed initial prefix and bounded occupancy of long bins give a uniform local count. -/
-theorem window_count_le {S : Finset ℕ} {J d p u w : ℕ}
+theorem dc {S : Finset ℕ} {J d p u w : ℕ}
     (hd : 0 < d) (hJ : 1000 * (d + 1) ≤ J)
-    (hcap : ∀ i > J, (S.filter (fun x => binIndex x = i)).card ≤ p) :
-    windowCount S u w ≤ countThrough S J + p * (w / d + 2) := by
-  let H := S.filter (· ≤ coarseEdge J)
-  let T := S.filter (fun x => u ≤ x ∧ x ≤ u + w ∧ coarseEdge J < x)
+    (hcap : ∀ i > J, (S.filter (fun x => ae x = i)).card ≤ p) :
+    aq S u w ≤ ad S J + p * (w / d + 2) := by
+  let H := S.filter (· ≤ aa J)
+  let T := S.filter (fun x => u ≤ x ∧ x ≤ u + w ∧ aa J < x)
   have hsub : S.filter (fun x => u ≤ x ∧ x ≤ u + w) ⊆ H ∪ T := by
     intro x hx
     obtain ⟨hxS, hu, hw⟩ := Finset.mem_filter.1 hx
-    by_cases h : x ≤ coarseEdge J
+    by_cases h : x ≤ aa J
     · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨hxS, h⟩)
     · exact Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hxS, hu, hw, by omega⟩)
   exact (Finset.card_le_card hsub).trans ((Finset.card_union_le H T).trans
-    (Nat.add_le_add_left (tail_window_card (u := u) (w := w) hd hJ hcap) _))
+    (Nat.add_le_add_left (bz (u := u) (w := w) hd hJ hcap) _))
 
 /-- A late interval shorter than the guaranteed bin width touches at most two bins. -/
-theorem late_window_count_le {S : Finset ℕ} {J d p u w : ℕ}
-    (hJ : 1000 * (d + 1) ≤ J) (hcap : ∀ i > J, (S.filter (fun x => binIndex x = i)).card ≤ p)
-    (hu : coarseEdge J < u) (hw : w < d) : windowCount S u w ≤ 2 * p := by
+theorem cr {S : Finset ℕ} {J d p u w : ℕ}
+    (hJ : 1000 * (d + 1) ≤ J) (hcap : ∀ i > J, (S.filter (fun x => ae x = i)).card ≤ p)
+    (hu : aa J < u) (hw : w < d) : aq S u w ≤ 2 * p := by
   have he : S.filter (fun x => u ≤ x ∧ x ≤ u + w) =
-      S.filter (fun x => u ≤ x ∧ x ≤ u + w ∧ coarseEdge J < x) := by
+      S.filter (fun x => u ≤ x ∧ x ≤ u + w ∧ aa J < x) := by
     ext x
     simp only [Finset.mem_filter]
     exact ⟨fun ⟨hx, hux, hxu⟩ => ⟨hx, hux, hxu, hu.trans_le hux⟩,
       fun ⟨hx, hux, hxu, _⟩ => ⟨hx, hux, hxu⟩⟩
-  unfold windowCount
+  unfold aq
   rw [he]
   simpa [Nat.div_eq_of_lt hw, Nat.mul_comm] using
-    tail_window_card (u := u) (w := w) (by omega : 0 < d) hJ hcap
+    bz (u := u) (w := w) (by omega : 0 < d) hJ hcap
 
-private lemma card_reflected_points {S : Finset ℕ} {l W N Q : ℕ}
-    (localCount : ∀ u, windowCount S u W ≤ Q) :
+private lemma bm {S : Finset ℕ} {l W N Q : ℕ}
+    (localCount : ∀ u, aq S u W ≤ Q) :
     ((Finset.Ico l (l + W)).filter (fun x => x ≤ N ∧ N - x ∈ S)).card ≤ Q := by
   let lower := N - (l + W)
   let src := (Finset.Ico l (l + W)).filter (fun x => x ≤ N ∧ N - x ∈ S)
-  have h : src.card ≤ windowCount S lower W := by
+  have h : src.card ≤ aq S lower W := by
     apply Finset.card_le_card_of_injOn (fun x => N - x)
     · intro x hx
       obtain ⟨hb, hxN, hxS⟩ := Finset.mem_filter.1 hx
@@ -1946,8 +1946,8 @@ private lemma card_reflected_points {S : Finset ℕ} {l W N Q : ℕ}
 
 /-- A long interval contains a fresh replacement avoiding the chosen sum.
     Both the occupied points and their reflected copies are excluded. -/
-theorem replacement_in_window (B P : Finset ℕ) (l W N Q : ℕ)
-    (localCount : ∀ u, windowCount B u W ≤ Q)
+theorem cl (B P : Finset ℕ) (l W N Q : ℕ)
+    (localCount : ∀ u, aq B u W ≤ Q)
     (hW : 2 * Q + 2 * P.card < W) :
     ∃ w, l ≤ w ∧ w < l + W ∧ w ∉ B ∪ P ∧ ∀ z ∈ B ∪ P, w + z ≠ N := by
   let I := Finset.Ico l (l + W)
@@ -1963,9 +1963,9 @@ theorem replacement_in_window (B P : Finset ℕ) (l W N Q : ℕ)
     exact Finset.mem_filter.2 ⟨hxB, (Finset.mem_Ico.1 hxI).1, (Finset.mem_Ico.1 hxI).2.le⟩
   have hp : occP.card ≤ P.card :=
     Finset.card_le_card (fun _ hx => (Finset.mem_filter.1 hx).2)
-  have hpb (u : ℕ) : windowCount P u W ≤ P.card := Finset.card_filter_le _ _
-  have hbr : refB.card ≤ Q := card_reflected_points localCount
-  have hpr : refP.card ≤ P.card := card_reflected_points hpb
+  have hpb (u : ℕ) : aq P u W ≤ P.card := Finset.card_filter_le _ _
+  have hbr : refB.card ≤ Q := bm localCount
+  have hpr : refP.card ≤ P.card := bm hpb
   have hblocked : blocked.card ≤ 2 * Q + 2 * P.card := by
     have h₁ := (Finset.card_union_le occB occP).trans (Nat.add_le_add hb hp)
     have h₂ := (Finset.card_union_le refB refP).trans (Nat.add_le_add hbr hpr)
@@ -2001,25 +2001,25 @@ open Filter Topology
 
 namespace Erdos326
 
-private lemma card_filter_union_le {B P : Finset ℕ} (test : ℕ → Prop) [DecidablePred test] :
+private lemma bb {B P : Finset ℕ} (test : ℕ → Prop) [DecidablePred test] :
     ((B ∪ P).filter test).card ≤ (B.filter test).card + P.card := by
   rw [Finset.filter_union]
   exact (Finset.card_union_le _ _).trans (Nat.add_le_add_left (Finset.card_filter_le _ _) _)
 
-private lemma count_window_mono {S T : Finset ℕ} (h : S ⊆ T) (u w : ℕ) :
-    windowCount S u w ≤ windowCount T u w :=
+private lemma c3 {S T : Finset ℕ} (h : S ⊆ T) (u w : ℕ) :
+    aq S u w ≤ aq T u w :=
   Finset.card_le_card (Finset.filter_subset_filter _ h)
 
-private lemma countThrough_mono {S T : Finset ℕ} (h : S ⊆ T) (i : ℕ) :
-    countThrough S i ≤ countThrough T i :=
+private lemma c4 {S T : Finset ℕ} (h : S ⊆ T) (i : ℕ) :
+    ad S i ≤ ad T i :=
   Finset.card_le_card (Finset.filter_subset_filter _ h)
 
-private lemma count_profile_of_replacement {B D R : Finset ℕ}
+private lemma b5 {B D R : Finset ℕ}
     (hD : D ⊆ B) (hR : Disjoint R B)
     (profile : ∀ test : ℕ → Prop, ∀ [DecidablePred test],
-      (R.filter (fun x => test (binIndex x))).card = (D.filter (fun x => test (binIndex x))).card)
-    (i : ℕ) : countThrough ((B \ D) ∪ R) i = countThrough B i := by
-  let test (x : ℕ) := x ≤ coarseEdge i
+      (R.filter (fun x => test (ae x))).card = (D.filter (fun x => test (ae x))).card)
+    (i : ℕ) : ad ((B \ D) ∪ R) i = ad B i := by
+  let test (x : ℕ) := x ≤ aa i
   have hc := profile (· ≤ i)
   simp only [binIndex_le_iff] at hc
   have he : (B \ D).filter test = B.filter test \ D.filter test := by
@@ -2033,25 +2033,25 @@ private lemma count_profile_of_replacement {B D R : Finset ℕ}
       (Finset.mem_sdiff.1 (Finset.mem_filter.1 hx).1).1
   change (((B \ D) ∪ R).filter test).card = (B.filter test).card
   rw [Finset.filter_union, Finset.card_union_of_disjoint hdis, he]
-  change _ + (R.filter (· ≤ coarseEdge i)).card = _
+  change _ + (R.filter (· ≤ aa i)).card = _
   rw [hc]
   exact Finset.card_sdiff_add_card_eq_card (Finset.filter_subset_filter _ hD)
 
-private lemma bin_cap {B : Finset ℕ} {j E : ℕ}
-    (hB : ∀ x ∈ B, x ≤ coarseEdge j)
-    (hcount : ∀ i, firstBin ≤ i → i ≤ j →
-      3 * i + 2 ≤ countThrough B i ∧ countThrough B i ≤ 3 * i + 2 + E)
-    (i : ℕ) (hi : firstBin < i) :
-    (B.filter (fun x => binIndex x = i)).card ≤ E + 3 := by
+private lemma dq {B : Finset ℕ} {j E : ℕ}
+    (hB : ∀ x ∈ B, x ≤ aa j)
+    (hcount : ∀ i, aj ≤ i → i ≤ j →
+      3 * i + 2 ≤ ad B i ∧ ad B i ≤ 3 * i + 2 + E)
+    (i : ℕ) (hi : aj < i) :
+    (B.filter (fun x => ae x = i)).card ≤ E + 3 := by
   by_cases h : i ≤ j
   · let k := i - 1
     have hk : k + 1 = i := by dsimp [k]; omega
-    have he := countThrough_succ B k
+    have he := bw B k
     rw [hk] at he
     have lo := (hcount k (by dsimp [k]; omega) (by dsimp [k]; omega)).1
     have up := (hcount i (by omega) h).2
     omega
-  · have he : B.filter (fun x => binIndex x = i) = ∅ := by
+  · have he : B.filter (fun x => ae x = i) = ∅ := by
       apply Finset.eq_empty_iff_forall_notMem.2
       intro x hx
       obtain ⟨hxB, hxi⟩ := Finset.mem_filter.1 hx
@@ -2059,17 +2059,17 @@ private lemma bin_cap {B : Finset ℕ} {j E : ℕ}
       omega
     simp [he]
 
-private lemma frozen_under_witness {B D R P : Finset ℕ} {X a N : ℕ}
+private lemma cs {B D R P : Finset ℕ} {X a N : ℕ}
     (hD : ∀ d ∈ D, X < d) (hR : ∀ w ∈ R, X < w)
     (hP : ∀ w ∈ P, X < w) (hW : X < N - a) :
-    ∀ x ≤ X, x ∈ witnessCore B D R a N ∪ P ↔ x ∈ B := by
+    ∀ x ≤ X, x ∈ a5 B D R a N ∪ P ↔ x ∈ B := by
   intro x hx
   have hd : x ∉ D := fun h => (not_lt_of_ge hx) (hD x h)
   have hr : x ∉ R := fun h => (not_lt_of_ge hx) (hR x h)
   have hp : x ∉ P := fun h => (not_lt_of_ge hx) (hP x h)
-  simp [witnessCore, hd, hr, hp, show x ≠ N - a by omega]
+  simp [a5, hd, hr, hp, show x ≠ N - a by omega]
 
-private lemma width_enough (p c K : ℕ) :
+private lemma dl (p c K : ℕ) :
     let d := 16 * (p + 1)
     let W := d * (4 * (c + 2 * p + K + 1))
     2 * (c + p * (W / d + 2)) + 2 * K < W := by
@@ -2078,64 +2078,64 @@ private lemma width_enough (p c K : ℕ) :
   nlinarith only [show 0 ≤ p * (c + 2 * p + K + 1) by positivity]
 
 /-- The number of repairs permitted after choosing the odd target. -/
-def repairBudget : ℕ := 49 * 81921 * 400000 ^ 2
+def a6 : ℕ := 49 * 81921 * 400000 ^ 2
 
-def maxExcess : ℕ := repairBudget + 1
+def ay : ℕ := a6 + 1
 
-private lemma choose_stage_index (i E J q W H h₀ h₁ : ℕ) :
+private lemma cy (i E J q W H h₀ h₁ : ℕ) :
     ∃ t, i < t ∧ i + E ≤ t ∧ J ≤ t ∧ q ≤ t ∧ 1000 * (W + 1) ≤ t ∧
       10000 * H ≤ t ∧ 10000 * (h₀ + 1) ≤ t ∧ 10000 * (h₁ + 1) ≤ t := by
   refine ⟨i + E + J + q + 1000 * (W + 1) + 10000 * (H + h₀ + h₁ + 1) + 1,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
 
 /-- Construct and certify a complete new stage, including its counting bounds. -/
-theorem advance_stage (p : StagePrefix firstBin maxExcess) (a : ℕ) (ha : a ∈ p.points) :
-    ∃ q : StagePrefix firstBin maxExcess, ∃ N,
+theorem di (p : StagePrefix aj ay) (a : ℕ) (ha : a ∈ p.points) :
+    ∃ q : StagePrefix aj ay, ∃ N,
       p.index < q.index ∧
-      (∀ x ≤ coarseEdge p.index, x ∈ q.points ↔ x ∈ p.points) ∧
-      coarseEdge p.index < N ∧ N ≤ coarseEdge q.index ∧
-      AllRepresentationsUse q.points a N := by
+      (∀ x ≤ aa p.index, x ∈ q.points ↔ x ∈ p.points) ∧
+      aa p.index < N ∧ N ≤ aa q.index ∧
+      ag q.points a N := by
   classical
-  let cap := maxExcess + 3
+  let cap := ay + 3
   let spacing := 16 * (cap + 1)
-  let J := max firstBin (1000 * (spacing + 1))
-  let prefixCap := 3 * J + 2 + maxExcess
+  let J := max aj (1000 * (spacing + 1))
+  let prefixCap := 3 * J + 2 + ay
   let W := spacing * (4 * (prefixCap + 2 * cap + 400000 + 1))
   let Q := prefixCap + cap * (W / spacing + 2)
-  let paletteBin := max firstBin (2 * cap + 400000 + repairBudget + 1) + 1
-  let paletteWidth := coarseEdge paletteBin
-  let shiftStart := 1000 * (paletteWidth + 2) + firstBin
-  let shiftCut := coarseEdge shiftStart
+  let paletteBin := max aj (2 * cap + 400000 + a6 + 1) + 1
+  let paletteWidth := aa paletteBin
+  let shiftStart := 1000 * (paletteWidth + 2) + aj
+  let shiftCut := aa shiftStart
   obtain ⟨t, ht₀, htE, hJt, hqt, htW, hshiftT, hscale₀, hscale₁⟩ :=
-    choose_stage_index p.index maxExcess J paletteBin W shiftCut (blockStart 0 4) (blockStart 1 4)
+    cy p.index ay J paletteBin W shiftCut (blockStart 0 4) (blockStart 1 4)
   let j := 1000 * t
-  let X := coarseEdge t
-  let L := coarseEdge (2 * t)
-  let Y := coarseEdge j
+  let X := aa t
+  let L := aa (2 * t)
+  let Y := aa j
   have htpos : 0 < t := (Nat.zero_le _).trans_lt ht₀
   have hj : t ≤ j := Nat.le_mul_of_pos_left _ (by decide)
   have htL : t ≤ 2 * t := Nat.le_mul_of_pos_left _ (by decide)
-  have hY₀ : coarseEdge p.index ≤ X := coarseEdge_monotone ht₀.le
-  have hXLle : X ≤ L := coarseEdge_monotone htL
+  have hY₀ : aa p.index ≤ X := am ht₀.le
+  have hXLle : X ≤ L := am htL
   have hXL : 2 * X ≤ L := (Nat.mul_le_mul_right X (by decide : 2 ≤ 4)).trans
-    (coarseEdge_mul_ge 2 t)
+    (bh 2 t)
   have hLY : 250000 * L ≤ Y := by
-    have he := coarseEdge_mul_ge 500 (2 * t)
-    change 250000 * L ≤ coarseEdge (500 * (2 * t)) at he
+    have he := bh 500 (2 * t)
+    change 250000 * L ≤ aa (500 * (2 * t)) at he
     rwa [show 500 * (2 * t) = j from (Nat.mul_assoc 500 2 t).symm] at he
   have hL : ∀ s : Fin 2, blockStart s 4 ≤ L := by
     have hb : t ≤ 3 * (2 * t) := htL.trans (Nat.le_mul_of_pos_left _ (by decide))
     intro s
     fin_cases s
-    · exact (quadBin_cofinal _).trans (quadBin_monotone (hscale₀.trans hb))
-    · exact (quadBin_cofinal _).trans (quadBin_monotone (hscale₁.trans hb))
-  obtain ⟨B, hB, hAgree, hNew, hCount⟩ := extend_normally
-    (by decide : 4000 ≤ firstBin) p (ht₀.le.trans hj)
-  have hCounts (i : ℕ) (hi : firstBin ≤ i) (hij : i ≤ j) :
-      3 * i + 2 ≤ countThrough B i ∧ countThrough B i ≤ 3 * i + 2 + maxExcess := by
+    · exact (bc _).trans (quadBin_monotone (hscale₀.trans hb))
+    · exact (bc _).trans (quadBin_monotone (hscale₁.trans hb))
+  obtain ⟨B, hB, hAgree, hNew, hCount⟩ := da
+    (by decide : 4000 ≤ aj) p (ht₀.le.trans hj)
+  have hCounts (i : ℕ) (hi : aj ≤ i) (hij : i ≤ j) :
+      3 * i + 2 ≤ ad B i ∧ ad B i ≤ 3 * i + 2 + ay := by
     obtain ⟨hl, hu⟩ := hCount i hi hij
     exact ⟨hl, hu.trans (Nat.add_le_add_left (Nat.sub_le _ _) _)⟩
-  have hExact (i : ℕ) (hi : t ≤ i) (hij : i ≤ j) : countThrough B i = 3 * i + 2 := by
+  have hExact (i : ℕ) (hi : t ≤ i) (hij : i ≤ j) : ad B i = 3 * i + 2 := by
     obtain ⟨hl, hu⟩ := hCount i (p.index_ge.trans (ht₀.le.trans hi)) hij
     omega
   have hold : p.points ⊆ B := fun x hx => (hAgree x (p.bounded x hx)).2 hx
@@ -2145,57 +2145,57 @@ theorem advance_stage (p : StagePrefix firstBin maxExcess) (a : ℕ) (ha : a ∈
     rw [show x = 0 by omega] at hx
     exact hold hx
   have hTargetCount : (B.filter (· ≤ 3 * L)).card ≤ 3 * (6 * t) := by
-    have h4 : 4 * L ≤ coarseEdge (4 * t) := by
-      have he := coarseEdge_mul_ge 2 (2 * t)
+    have h4 : 4 * L ≤ aa (4 * t) := by
+      have he := bh 2 (2 * t)
       rwa [show 2 * (2 * t) = 4 * t by omega] at he
     have he := hExact (4 * t) (Nat.le_mul_of_pos_left t (by decide))
       (Nat.mul_le_mul_right t (by decide : 4 ≤ 1000))
-    have hcard : (B.filter (· ≤ 3 * L)).card ≤ countThrough B (4 * t) := by
+    have hcard : (B.filter (· ≤ 3 * L)).card ≤ ad B (4 * t) := by
       apply Finset.card_le_card
       intro x hx
       obtain ⟨hxB, hxL⟩ := Finset.mem_filter.1 hx
       exact Finset.mem_filter.2 ⟨hxB, hxL.trans (by omega)⟩
     omega
-  have hL' : L = quadBin (6 * t) := by
-    change quadBin (3 * (2 * t)) = _
+  have hL' : L = ab (6 * t) := by
+    change ab (3 * (2 * t)) = _
     rw [show 3 * (2 * t) = 6 * t by omega]
   have hmin : 200 ≤ 6 * t := by
     have hfirst := p.index_ge
-    unfold firstBin at hfirst
+    unfold aj at hfirst
     omega
   rw [hL'] at hTargetCount
-  obtain ⟨N, hN₀, hN₁, hodd, _hNd⟩ := exists_odd_target B (6 * t) hmin hTargetCount
+  obtain ⟨N, hN₀, hN₁, hodd, _hNd⟩ := c0 B (6 * t) hmin hTargetCount
   rw [← hL'] at hN₀ hN₁
-  let D := upperEndpoints B N
+  let D := aw B N
   have hNd : D.card < 400000 := _hNd
   have hDsub : D ⊆ B := Finset.filter_subset _ _
   have hD (d : ℕ) (hd : d ∈ D) : L < d ∧ d ≤ N :=
-    ⟨upperEndpoints_above hN₀ hd, (Finset.mem_filter.1 hd).2.1⟩
+    ⟨cp hN₀ hd, (Finset.mem_filter.1 hd).2.1⟩
   have hHorizon : 24577 * N ≤ Y := by omega
   have h0D (d : ℕ) (hd : d ∈ D) : X < d := hXLle.trans_lt (hD d hd).1
-  have hWcard : 2 * Q + 2 * 400000 < W := width_enough cap prefixCap 400000
-  have hCap (i : ℕ) (hi : firstBin < i) :
-      (B.filter (fun x => binIndex x = i)).card ≤ cap :=
-    bin_cap hB hCounts i hi
-  have localCount (u : ℕ) : windowCount B u W ≤ Q := by
+  have hWcard : 2 * Q + 2 * 400000 < W := dl cap prefixCap 400000
+  have hCap (i : ℕ) (hi : aj < i) :
+      (B.filter (fun x => ae x = i)).card ≤ cap :=
+    dq hB hCounts i hi
+  have localCount (u : ℕ) : aq B u W ≤ Q := by
     have hlo : 1000 * (spacing + 1) ≤ J := le_max_right _ _
-    have hj' : firstBin ≤ J := le_max_left _ _
-    have h := window_count_le (u := u) (w := W) (d := spacing)
+    have hj' : aj ≤ J := le_max_left _ _
+    have h := dc (u := u) (w := W) (d := spacing)
       (show 0 < spacing by dsimp [spacing]; omega) hlo
       (fun i hi => hCap i (hj'.trans_lt hi))
     exact h.trans (Nat.add_le_add_right (hCounts J hj' (hJt.trans hj)).2 _)
   have available (P : Finset ℕ) (hp : P.card < D.card) (d : ℕ) (hd : d ∈ D) :
-      ∃ w, w ∉ B ∪ P ∧ binIndex w = binIndex d ∧ ∀ z ∈ (B \ D) ∪ P, w + z ≠ N := by
-    let k := binIndex d - 1
-    have hkd : 2 * t < binIndex d := by
+      ∃ w, w ∉ B ∪ P ∧ ae w = ae d ∧ ∀ z ∈ (B \ D) ∪ P, w + z ≠ N := by
+    let k := ae d - 1
+    have hkd : 2 * t < ae d := by
       by_contra! he
       exact (not_lt_of_ge (binIndex_le_iff.1 he)) (hD d hd).1
     have hk : 2 * t ≤ k := by dsimp [k]; omega
-    have hkEq : binIndex d = k + 1 := by dsimp [k]; omega
-    have hw : coarseEdge k + W ≤ coarseEdge (k + 1) :=
-      coarseEdge_width_ge (htW.trans (htL.trans hk))
+    have hkEq : ae d = k + 1 := by dsimp [k]; omega
+    have hw : aa k + W ≤ aa (k + 1) :=
+      br (htW.trans (htL.trans hk))
     obtain ⟨w, hlo, hhi, hfree, hsafe⟩ :=
-      replacement_in_window B P (coarseEdge k + 1) W N Q localCount (by omega)
+      cl B P (aa k + 1) W N Q localCount (by omega)
     refine ⟨w, hfree, ?_, ?_⟩
     · rw [hkEq, binIndex_succ_iff]
       omega
@@ -2204,31 +2204,31 @@ theorem advance_stage (p : StagePrefix firstBin maxExcess) (a : ℕ) (ha : a ∈
       · exact hsafe z (Finset.mem_union_left _ (Finset.mem_sdiff.1 hz).1)
       · exact hsafe z (Finset.mem_union_right _ hz)
   obtain ⟨R, hRdis, hRcard, profile, hRfree⟩ :=
-    replace_endpoints B D binIndex hodd (not_represented_after_deleting_endpoints B hodd) available
+    c1 B D ae hodd (bl B hodd) available
   have hR (w : ℕ) (hw : w ∈ R) : X < w ∧ w ≤ Y := by
-    have hpos : 0 < (R.filter (fun x => binIndex x = binIndex w)).card :=
+    have hpos : 0 < (R.filter (fun x => ae x = ae w)).card :=
       Finset.card_pos.2 ⟨w, Finset.mem_filter.2 ⟨hw, rfl⟩⟩
-    have he := profile (· = binIndex w)
+    have he := profile (· = ae w)
     rw [he] at hpos
     obtain ⟨d, hd'⟩ := Finset.card_pos.1 hpos
     obtain ⟨hd, heq⟩ := Finset.mem_filter.1 hd'
-    have hlow : 2 * t < binIndex w := by
+    have hlow : 2 * t < ae w := by
       rw [← heq]
       by_contra! hh
       exact (not_lt_of_ge (binIndex_le_iff.1 hh)) (hD d hd).1
-    have hhigh : binIndex w ≤ j := heq ▸ (binIndex_le_iff.2 (hB d (hDsub hd)))
+    have hhigh : ae w ≤ j := heq ▸ (binIndex_le_iff.2 (hB d (hDsub hd)))
     have h' : L < w := by
       by_contra! hh
       exact (not_le_of_gt hlow) (binIndex_le_iff.2 hh)
     exact ⟨hXLle.trans_lt h', binIndex_le_iff.1 hhigh⟩
-  have hM : 49 * 81921 * D.card ^ 2 ≤ repairBudget := by
-    unfold repairBudget
+  have hM : 49 * 81921 * D.card ^ 2 ≤ a6 := by
+    unfold a6
     exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hNd.le 2)
   have hbW : X < N - a := by omega
-  let S := witnessCore B D R a N
+  let S := a5 B D R a N
   have hzB (P : Finset ℕ) (hPb : ∀ w ∈ P, X < w ∧ w ≤ Y) :
       ∀ x ≤ X, x ∈ S ∪ P ↔ x ∈ B :=
-    frozen_under_witness h0D (fun x hx => (hR x hx).1) (fun x hx => (hPb x hx).1) hbW
+    cs h0D (fun x hx => (hR x hx).1) (fun x hx => (hPb x hx).1) hbW
   have hspace : (3 * t + 2) * shiftCut ≤ X := by
     change (3 * t + 2) * shiftCut ≤ (3 * t) ^ 2 / 10000
     apply (Nat.le_div_iff_mul_le (by decide : 0 < 10000)).2
@@ -2242,23 +2242,23 @@ theorem advance_stage (p : StagePrefix firstBin maxExcess) (a : ℕ) (ha : a ∈
     let d := N - n
     have hd : 0 < d := Nat.sub_pos_of_lt hn
     by_cases hs : d ≤ shiftCut
-    · have hc : countThrough (S ∪ P) t = 3 * t + 2 := by
-        rw [countThrough_of_agree (hzB P hPb), hExact t le_rfl hj]
+    · have hc : ad (S ∪ P) t = 3 * t + 2 := by
+        rw [a1 (hzB P hPb), hExact t le_rfl hj]
       have hc' : ((S ∪ P).filter (· ≤ X)).card * d ≤ X := by
-        change countThrough (S ∪ P) t * d ≤ X
+        change ad (S ∪ P) t * d ≤ X
         rw [hc]
         exact (Nat.mul_le_mul_left _ hs).trans hspace
-      obtain ⟨u, hu, hux, hum⟩ := shift_avoided_in_prefix (S ∪ P)
+      obtain ⟨u, hu, hux, hum⟩ := cg (S ∪ P)
         ((hzB P hPb 0 (Nat.zero_le _)).2 h0) hd hc'
       exact ⟨u, hu, by omega, hum⟩
     · let palette := B.filter (· ≤ paletteWidth)
-      have hpX : paletteWidth ≤ X := coarseEdge_monotone hqt
+      have hpX : paletteWidth ≤ X := am hqt
       have hpS : palette ⊆ S ∪ P := by
         intro u hu
         obtain ⟨huB, hux⟩ := Finset.mem_filter.1 hu
         exact (hzB P hPb u (hux.trans hpX)).2 huB
-      have hlc : windowCount B d paletteWidth ≤ 2 * cap :=
-        late_window_count_le (J := shiftStart) (d := paletteWidth + 1)
+      have hlc : aq B d paletteWidth ≤ 2 * cap :=
+        cr (J := shiftStart) (d := paletteWidth + 1)
           (by dsimp [shiftStart]; omega)
           (fun i hi => hCap i (by dsimp [shiftStart] at hi; omega))
           (by omega : shiftCut < d) (by omega)
@@ -2271,40 +2271,40 @@ theorem advance_stage (p : StagePrefix firstBin maxExcess) (a : ℕ) (ha : a ∈
             · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_sdiff.1 hu).1)
             · exact Finset.mem_union_left _ (Finset.mem_union_right _ hu)
         · exact Finset.mem_union_right _ (Finset.mem_insert_of_mem hu)
-      have hcomp : windowCount (S ∪ P) d paletteWidth ≤
+      have hcomp : aq (S ∪ P) d paletteWidth ≤
           2 * cap + R.card + (P.card + 1) := calc
-        _ ≤ windowCount (B ∪ R ∪ insert (N - a) P) d paletteWidth :=
-          count_window_mono hsub _ _
-        _ ≤ windowCount (B ∪ R) d paletteWidth + (insert (N - a) P).card :=
-          card_filter_union_le _
+        _ ≤ aq (B ∪ R ∪ insert (N - a) P) d paletteWidth :=
+          c3 hsub _ _
+        _ ≤ aq (B ∪ R) d paletteWidth + (insert (N - a) P).card :=
+          bb _
         _ ≤ _ := Nat.add_le_add
-          ((card_filter_union_le (B := B) (P := R) _).trans (Nat.add_le_add_right hlc _))
+          ((bb (B := B) (P := R) _).trans (Nat.add_le_add_right hlc _))
           (Finset.card_insert_le _ _)
       have hpCard : 3 * paletteBin + 2 ≤ palette.card :=
         (hCounts paletteBin ((le_max_left _ _).trans (Nat.le_succ _)) (hqt.trans hj)).1
       have hrlt : R.card < 400000 := hRcard ▸ hNd
-      have hpless : P.card < repairBudget := hPc.trans_le hM
-      have hcard : windowCount (S ∪ P) d paletteWidth < palette.card := calc
+      have hpless : P.card < a6 := hPc.trans_le hM
+      have hcard : aq (S ∪ P) d paletteWidth < palette.card := calc
         _ ≤ 2 * cap + R.card + (P.card + 1) := hcomp
-        _ ≤ 2 * cap + 400000 + (repairBudget + 1) :=
+        _ ≤ 2 * cap + 400000 + (a6 + 1) :=
           Nat.add_le_add (Nat.add_le_add_left hrlt.le _) (Nat.add_le_add_right hpless.le 1)
         _ < paletteBin := by
           rw [← Nat.add_assoc]
           exact Nat.lt_succ_of_le (le_max_right _ _)
         _ ≤ 3 * paletteBin + 2 := (Nat.le_mul_of_pos_left _ (by decide)).trans (Nat.le_add_right _ _)
         _ ≤ palette.card := hpCard
-      obtain ⟨u, hu, hux, hum⟩ := shift_avoided_by_card (S ∪ P) palette hpS
+      obtain ⟨u, hu, hux, hum⟩ := ck (S ∪ P) palette hpS
         (fun _ hu => (Finset.mem_filter.1 hu).2) hcard
       exact ⟨u, hu, hux.trans hpX, hum⟩
-  have hBg (n : ℕ) (hn : coarseEdge p.index < n) (hnY : n ≤ Y)
-      (s : Fin 2) : HasSelectedPair B s n :=
+  have hBg (n : ℕ) (hn : aa p.index < n) (hnY : n ≤ Y)
+      (s : Fin 2) : bk B s n :=
     let h := p.intact.extend hold hNew s n hn
-    ⟨h.1 ((pair_bounds s n).1.trans hnY), h.2 ((pair_bounds s n).2.trans hnY)⟩
+    ⟨h.1 ((cq s n).1.trans hnY), h.2 ((cq s n).2.trans hnY)⟩
   obtain ⟨P, hPc, _hPb, hCover, hForced, hBound, hFreeze⟩ :=
-    finish_finite_stage B D R hY₀ hXL hN₀ hN₁ hHorizon hL hB hD hR h0 (hold ha) haX
+    cu B D R hY₀ hXL hN₀ hN₁ hHorizon hL hB hD hR h0 (hold ha) haX
       hodd hRfree (fun n hn => (p.covered n hn).mono hold) hBg hShift
   let T := S ∪ P
-  have hAdded : (insert (N - a) P).card ≤ maxExcess :=
+  have hAdded : (insert (N - a) P).card ≤ ay :=
     (Finset.card_insert_le _ _).trans (Nat.add_le_add_right (hPc.trans hM) 1)
   have hT : T = ((B \ D) ∪ R) ∪ insert (N - a) P := by
     ext x
@@ -2320,42 +2320,42 @@ theorem advance_stage (p : StagePrefix firstBin maxExcess) (a : ℕ) (ha : a ∈
       · exact .inl (.inr hx)
       · exact .inl (.inl hx)
       · exact .inr hx
-  have hLive (i : ℕ) : countThrough ((B \ D) ∪ R) i = countThrough B i :=
-    count_profile_of_replacement hDsub hRdis profile i
-  have hTC (i : ℕ) (hi : firstBin ≤ i) (hij : i ≤ j) :
-      3 * i + 2 ≤ countThrough T i ∧ countThrough T i ≤ 3 * i + 2 + maxExcess := by
+  have hLive (i : ℕ) : ad ((B \ D) ∪ R) i = ad B i :=
+    b5 hDsub hRdis profile i
+  have hTC (i : ℕ) (hi : aj ≤ i) (hij : i ≤ j) :
+      3 * i + 2 ≤ ad T i ∧ ad T i ≤ 3 * i + 2 + ay := by
     by_cases hh : i ≤ t
-    · rw [countThrough_of_agree (T := B)
-        (fun x hx => hFreeze x (hx.trans (coarseEdge_monotone hh)))]
+    · rw [a1 (T := B)
+        (fun x hx => hFreeze x (hx.trans (am hh)))]
       exact hCounts i hi hij
     · have he := hExact i (not_le.mp hh).le hij
-      have he' : countThrough ((B \ D) ∪ R) i = 3 * i + 2 := (hLive i).trans he
+      have he' : ad ((B \ D) ∪ R) i = 3 * i + 2 := (hLive i).trans he
       constructor
       · rw [hT, ← he']
-        exact countThrough_mono (fun _ hx => Finset.mem_union_left _ hx) i
+        exact c4 (fun _ hx => Finset.mem_union_left _ hx) i
       · rw [hT]
-        exact (card_filter_union_le _).trans (Nat.add_le_add he'.le hAdded)
+        exact (bb _).trans (Nat.add_le_add he'.le hAdded)
   have hIntact : IntactAfter T Y := by
     intro s n hn
-    have hpair := p.intact.extend hold hNew s n (by omega : coarseEdge p.index < n)
-    have htD : ¬ Hits D s n := by
+    have hpair := p.intact.extend hold hNew s n (by omega : aa p.index < n)
+    have htD : ¬ ca D s n := by
       intro hg
-      have hstart := ((blockStart_strictMono s).monotone (by decide : 2 ≤ 4)).trans (hL s)
-      exact (not_lt_of_ge ((hit_sum_bounds hstart hD hg).2.trans hHorizon)) hn
+      have hstart := ((ak s).monotone (by decide : 2 ≤ 4)).trans (hL s)
+      exact (not_lt_of_ge ((cb hstart hD hg).2.trans hHorizon)) hn
     have add (x : ℕ) (hx : x ∈ B) (hnD : x ∉ D) : x ∈ T := by
       rw [hT]
       exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_sdiff.2 ⟨hx, hnD⟩))
     exact ⟨fun h => add _ (hpair.1 h) (fun hx => htD (.inl hx)),
       fun h => add _ (hpair.2 h) (fun hx => htD (.inr hx))⟩
-  have hBefore : coarseEdge p.index < N := by omega
+  have hBefore : aa p.index < N := by omega
   have hAfter : N ≤ Y := by omega
   refine ⟨⟨j, T, p.index_ge.trans (ht₀.le.trans hj), hBound, hCover, hIntact, hTC⟩,
     N, ht₀.trans_le hj, ?_, hBefore, hAfter, hForced⟩
   intro x hx
   exact (hFreeze x (hx.trans hY₀)).trans (hAgree x hx)
 
-private def StagePrefix.toFinePrefix (p : StagePrefix firstBin maxExcess) :
-    FinitePrefix (3 * firstBin) (maxExcess + 4) where
+private def StagePrefix.toFinePrefix (p : StagePrefix aj ay) :
+    FinitePrefix (3 * aj) (ay + 4) where
   index := 3 * p.index
   points := p.points
   index_ge := Nat.mul_le_mul_left _ p.index_ge
@@ -2371,35 +2371,35 @@ private def StagePrefix.toFinePrefix (p : StagePrefix firstBin maxExcess) :
     have hlo := (p.counts l (by dsimp [l]; omega) (by dsimp [l]; omega)).1
     have hhi := (p.counts u (by dsimp [u]; omega) (by dsimp [u]; omega)).2
     have hcard (a b : ℕ) (h : a ≤ b) :
-        (p.points.filter (· ≤ quadBin a)).card ≤ (p.points.filter (· ≤ quadBin b)).card := by
+        (p.points.filter (· ≤ ab a)).card ≤ (p.points.filter (· ≤ ab b)).card := by
       apply Finset.card_le_card
       intro x hx
       obtain ⟨hxP, hxb⟩ := Finset.mem_filter.1 hx
       exact Finset.mem_filter.2 ⟨hxP, hxb.trans (quadBin_monotone h)⟩
-    change 3 * l + 2 ≤ (p.points.filter (· ≤ quadBin (3 * l))).card at hlo
-    change (p.points.filter (· ≤ quadBin (3 * u))).card ≤ 3 * u + 2 + maxExcess at hhi
+    change 3 * l + 2 ≤ (p.points.filter (· ≤ ab (3 * l))).card at hlo
+    change (p.points.filter (· ≤ ab (3 * u))).card ≤ 3 * u + 2 + ay at hhi
     exact ⟨hl'.trans (hlo.trans (hcard _ _ hl)),
       (hcard _ _ hu).trans (hhi.trans (by omega))⟩
 
 /-- An affirmative solution to Erdős Problem 326, with limiting constant `1/10000`. -/
-theorem erdos_326_fixed_limit :
-    ∃ a : ℕ → ℕ, StrictMono a ∧ Minimal IsAsymptoticBasisOrder2 (Set.range a) ∧
+theorem cm :
+    ∃ a : ℕ → ℕ, StrictMono a ∧ Minimal ac (Set.range a) ∧
       Tendsto (fun k : ℕ => (a k : ℝ) / (k : ℝ) ^ 2) atTop (𝓝 (1 / 10000 : ℝ)) := by
-  obtain ⟨initial⟩ := initial_prefix maxExcess
-  let Valid (p : FinitePrefix (3 * firstBin) (maxExcess + 4)) :=
-    ∃ q : StagePrefix firstBin maxExcess, q.toFinePrefix = p
-  apply exists_of_prefix_extensions Valid initial.toFinePrefix ⟨initial, rfl⟩
+  obtain ⟨initial⟩ := dh ay
+  let Valid (p : FinitePrefix (3 * aj) (ay + 4)) :=
+    ∃ q : StagePrefix aj ay, q.toFinePrefix = p
+  apply b6 Valid initial.toFinePrefix ⟨initial, rfl⟩
   intro p hp a ha
   obtain ⟨p', rfl⟩ := hp
-  obtain ⟨q, N, hidx, hagree, hN₀, hN₁, hw⟩ := advance_stage p' a ha
+  obtain ⟨q, N, hidx, hagree, hN₀, hN₁, hw⟩ := di p' a ha
   exact ⟨q.toFinePrefix, ⟨q, rfl⟩, ⟨Nat.mul_lt_mul_of_pos_left hidx (by decide), hagree⟩,
     ⟨N, hN₀, hN₁, hw⟩⟩
 
 /-- The original problem statement, using an explicit sum-of-two definition of basis. -/
 theorem erdos_326 :
-    ∃ a : ℕ → ℕ, StrictMono a ∧ Minimal IsAsymptoticBasisOrder2 (Set.range a) ∧
+    ∃ a : ℕ → ℕ, StrictMono a ∧ Minimal ac (Set.range a) ∧
       ∃ c : ℝ, c ≠ 0 ∧ Tendsto (fun k : ℕ => (a k : ℝ) / (k : ℝ) ^ 2) atTop (𝓝 c) := by
-  obtain ⟨a, ha, hm, ht⟩ := erdos_326_fixed_limit
+  obtain ⟨a, ha, hm, ht⟩ := cm
   exact ⟨a, ha, hm, 1 / 10000, by norm_num, ht⟩
 
 end Erdos326
@@ -2415,19 +2415,19 @@ namespace Erdos326
 
 /-- Equivalence with the order-two specialization of the definition used by
     Formal Conjectures, expressed with the cofinite filter and pointwise sums. -/
-theorem asymptotic_basis_iff_cofinite_sum (A : Set ℕ) :
-    IsAsymptoticBasisOrder2 A ↔ ∀ᶠ n in cofinite, n ∈ (2 : ℕ) • A := by
+theorem bt (A : Set ℕ) :
+    ac A ↔ ∀ᶠ n in cofinite, n ∈ (2 : ℕ) • A := by
   rw [Nat.cofinite_eq_atTop, eventually_atTop]
-  simp only [IsAsymptoticBasisOrder2, two_nsmul, Set.mem_add]
+  simp only [ac, two_nsmul, Set.mem_add]
 
 /-- Erdős #326 with the Formal Conjectures predicate unfolded. -/
 theorem erdos_326_cofinite :
     ∃ a : ℕ → ℕ, StrictMono a ∧
       Minimal (fun A : Set ℕ => ∀ᶠ n in cofinite, n ∈ (2 : ℕ) • A) (Set.range a) ∧
       ∃ c : ℝ, c ≠ 0 ∧ Tendsto (fun k : ℕ => (a k : ℝ) / (k : ℝ) ^ 2) atTop (𝓝 c) := by
-  have h : IsAsymptoticBasisOrder2 =
+  have h : ac =
       (fun A : Set ℕ => ∀ᶠ n in cofinite, n ∈ (2 : ℕ) • A) :=
-    funext fun A => propext (asymptotic_basis_iff_cofinite_sum A)
+    funext fun A => propext (bt A)
   rw [← h]
   exact erdos_326
 

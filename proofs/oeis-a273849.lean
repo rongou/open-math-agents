@@ -1,9 +1,9 @@
 import OMAStatements.S_oeis_a273849
-import Mathlib
+
+open OMA.S_oeis_a273849 PowerSeries
 
 namespace A273849Aux
 
-open OMA.S_oeis_a273849 in
 lemma step_gen (code t : ℕ) (f g : ℤ → ℤ → Bool)
     (hf : ∀ i j, cell code t i j = f i j)
     (h : ∀ (i j : ℤ) (c n1 n2 n3 n4 : Bool), f i j = c → f (i + 1) j = n1 → f (i - 1) j = n2 →
@@ -25,45 +25,38 @@ def p3 (i j : ℤ) : Bool :=
 def p4 (i j : ℤ) : Bool := decide (¬((i = 0 ∧ j = 0) ∨ ((i = 1 ∨ i = -1) ∧ (j = 1 ∨ j = -1))))
 def p5 (_ _ : ℤ) : Bool := true
 
-open OMA.S_oeis_a273849 in
 lemma c0 (i j : ℤ) : cell 969 0 i j = p0 i j := rfl
 
-open OMA.S_oeis_a273849 in
 lemma c1 : ∀ i j, cell 969 1 i j = p1 i j := by
   refine step_gen 969 0 p0 p1 c0 ?_
   intro i j c n1 n2 n3 n4 h0 h1 h2 h3 h4
   cases c <;> cases n1 <;> cases n2 <;> cases n3 <;> cases n4 <;>
     simp [p0, p1, Nat.testBit_eq_decide_div_mod_eq] at * <;> omega
 
-open OMA.S_oeis_a273849 in
 lemma c2 : ∀ i j, cell 969 2 i j = p2 i j := by
   refine step_gen 969 1 p1 p2 c1 ?_
   intro i j c n1 n2 n3 n4 h0 h1 h2 h3 h4
   cases c <;> cases n1 <;> cases n2 <;> cases n3 <;> cases n4 <;>
     simp [p1, p2, Nat.testBit_eq_decide_div_mod_eq] at * <;> omega
 
-open OMA.S_oeis_a273849 in
 lemma c3 : ∀ i j, cell 969 3 i j = p3 i j := by
   refine step_gen 969 2 p2 p3 c2 ?_
   intro i j c n1 n2 n3 n4 h0 h1 h2 h3 h4
   cases c <;> cases n1 <;> cases n2 <;> cases n3 <;> cases n4 <;>
     simp [p2, p3, Nat.testBit_eq_decide_div_mod_eq] at * <;> omega
 
-open OMA.S_oeis_a273849 in
 lemma c4 : ∀ i j, cell 969 4 i j = p4 i j := by
   refine step_gen 969 3 p3 p4 c3 ?_
   intro i j c n1 n2 n3 n4 h0 h1 h2 h3 h4
   cases c <;> cases n1 <;> cases n2 <;> cases n3 <;> cases n4 <;>
     simp [p3, p4, Nat.testBit_eq_decide_div_mod_eq] at * <;> omega
 
-open OMA.S_oeis_a273849 in
 lemma c5 : ∀ i j, cell 969 5 i j = p5 i j := by
   refine step_gen 969 4 p4 p5 c4 ?_
   intro i j c n1 n2 n3 n4 h0 h1 h2 h3 h4
   cases c <;> cases n1 <;> cases n2 <;> cases n3 <;> cases n4 <;>
     simp [p4, p5, Nat.testBit_eq_decide_div_mod_eq] at * <;> omega
 
-open OMA.S_oeis_a273849 in
 lemma cN (n : ℕ) : ∀ i j, cell 969 (n + 5) i j = p5 i j := by
   induction n with
   | zero => exact c5
@@ -73,59 +66,46 @@ lemma cN (n : ℕ) : ∀ i j, cell 969 (n + 5) i j = p5 i j := by
     cases c <;> cases n1 <;> cases n2 <;> cases n3 <;> cases n4 <;>
       simp [p5, Nat.testBit_eq_decide_div_mod_eq] at *
 
-open OMA.S_oeis_a273849 in
 lemma on0 : onCount 969 0 = 1 := by
   unfold onCount; simp only [c0]; decide
 
-open OMA.S_oeis_a273849 in
 lemma on1 : onCount 969 1 = 4 := by
   unfold onCount; simp only [c1]; decide
 
-open OMA.S_oeis_a273849 in
 lemma on2 : onCount 969 2 = 21 := by
   unfold onCount; simp only [c2]; decide
 
-open OMA.S_oeis_a273849 in
 lemma on3 : onCount 969 3 = 45 := by
   unfold onCount; simp only [c3]; decide
 
-open OMA.S_oeis_a273849 in
 lemma on4 : onCount 969 4 = 76 := by
   unfold onCount; simp only [c4]; decide
 
-open OMA.S_oeis_a273849 in
 lemma onN (n : ℕ) : onCount 969 (n + 5) = (2 * (n + 5) + 1) ^ 2 := by
   unfold onCount
   simp only [cN, p5]
   simp
   ring
 
-open OMA.S_oeis_a273849 in
 lemma a_succ (n : ℕ) : a (n + 1) = a n + (onCount 969 (n + 1) : ℤ) := by
   unfold a
   rw [Finset.sum_range_succ]
 
-open OMA.S_oeis_a273849 in
 lemma a0 : a 0 = 1 := by
   unfold a; simp [on0]
 
-open OMA.S_oeis_a273849 in
 lemma a1 : a 1 = 5 := by
   rw [a_succ, a0, on1]; norm_num
 
-open OMA.S_oeis_a273849 in
 lemma a2 : a 2 = 26 := by
   rw [a_succ, a1, on2]; norm_num
 
-open OMA.S_oeis_a273849 in
 lemma a3 : a 3 = 71 := by
   rw [a_succ, a2, on3]; norm_num
 
-open OMA.S_oeis_a273849 in
 lemma a4 : a 4 = 147 := by
   rw [a_succ, a3, on4]; norm_num
 
-open OMA.S_oeis_a273849 in
 lemma a_cl (n : ℕ) : 3 * a (n + 4) =
     4 * ((n : ℤ) + 4) ^ 3 + 12 * ((n : ℤ) + 4) ^ 2 + 11 * ((n : ℤ) + 4) - 51 := by
   induction n with
@@ -135,7 +115,6 @@ lemma a_cl (n : ℕ) : 3 * a (n + 4) =
     push_cast
     linarith
 
-open OMA.S_oeis_a273849 in
 lemma aQ (n : ℕ) : (a (n + 4) : ℚ) =
     (4 * ((n : ℚ) + 4) ^ 3 + 12 * ((n : ℚ) + 4) ^ 2 + 11 * ((n : ℚ) + 4) - 51) / 3 := by
   have h := a_cl n
@@ -144,16 +123,15 @@ lemma aQ (n : ℕ) : (a (n + 4) : ℚ) =
     exact_mod_cast h
   linarith
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
 end A273849Aux
+open A273849Aux
 
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a273849 A273849Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a273849.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
@@ -177,22 +155,22 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273849.main := by
     rw [f8, f7, f6, f5, f4]
     push_cast
     ring
-  · have hD : ((1 : PowerSeries ℚ) - PowerSeries.X) ^ 4 =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-4) * PowerSeries.X ^ 1 +
-        PowerSeries.C 6 * PowerSeries.X ^ 2 + PowerSeries.C (-4) * PowerSeries.X ^ 3 +
-        PowerSeries.C 1 * PowerSeries.X ^ 4 := by
+  · have hD : ((1 : PowerSeries ℚ) - X) ^ 4 =
+        C 1 * X ^ 0 + C (-4) * X ^ 1 +
+        C 6 * X ^ 2 + C (-4) * X ^ 3 +
+        C 1 * X ^ 4 := by
       simp only [map_one, map_ofNat, map_neg]; ring
-    have hN : (1 + PowerSeries.X + 12 * PowerSeries.X ^ 2 - 7 * PowerSeries.X ^ 3
-        + 7 * PowerSeries.X ^ 5 - 11 * PowerSeries.X ^ 6 + 5 * PowerSeries.X ^ 7 :
+    have hN : (1 + X + 12 * X ^ 2 - 7 * X ^ 3
+        + 7 * X ^ 5 - 11 * X ^ 6 + 5 * X ^ 7 :
         PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 1 * PowerSeries.X ^ 1 +
-        PowerSeries.C 12 * PowerSeries.X ^ 2 + PowerSeries.C (-7) * PowerSeries.X ^ 3 +
-        PowerSeries.C 7 * PowerSeries.X ^ 5 + PowerSeries.C (-11) * PowerSeries.X ^ 6 +
-        PowerSeries.C 5 * PowerSeries.X ^ 7 := by
+        C 1 * X ^ 0 + C 1 * X ^ 1 +
+        C 12 * X ^ 2 + C (-7) * X ^ 3 +
+        C 7 * X ^ 5 + C (-11) * X ^ 6 +
+        C 5 * X ^ 7 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     have e0 : (a 0 : ℚ) = 1 := by rw [a0]; norm_num
     have e1 : (a 1 : ℚ) = 5 := by rw [a1]; norm_num
     have e2 : (a 2 : ℚ) = 26 := by rw [a2]; norm_num

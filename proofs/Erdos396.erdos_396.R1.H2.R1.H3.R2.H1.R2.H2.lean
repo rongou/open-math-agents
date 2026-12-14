@@ -1,12 +1,11 @@
 import OMAReductions.R_Erdos396_erdos_396_R1_H2_R1_H3_R2_H1_R2
-import Mathlib
+
+/-! Previous proof credited @harrisonsmoove; shortened by @P46V using Codex.
+Nat.add_div identifies each carry with the correction to the quotient. -/
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1_H3_R2_H1_R2.H2 := by
   intro p n hp
-  have ht : ∀ j, (2 * n) / p ^ j - 2 * (n / p ^ j) = if p ^ j ≤ 2 * (n % p ^ j) then 1 else 0 :=
-    fun j => by
-      have h := Nat.div_add_mod n (p ^ j)
-      have h2 := Nat.mod_lt n (pow_pos hp.pos j)
-      rw [mul_comm] at h
-      split_ifs <;> exact Nat.sub_eq_of_eq_add (Nat.div_eq_of_lt_le (by rw [add_mul, mul_assoc]; omega) (by rw [add_mul, add_mul, mul_assoc]; omega))
-  simp [ht]
+  rw [Finset.card_filter]
+  apply Finset.sum_le_sum
+  intro j _
+  simp [two_mul, Nat.add_div (pow_pos hp.pos j)]

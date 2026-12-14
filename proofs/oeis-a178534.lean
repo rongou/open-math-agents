@@ -3,8 +3,8 @@ import Mathlib
 
 open Finset PowerSeries OMA.S_oeis_a178534
 
-lemma cpos {m k : ℕ} (hm : 0 < m) : coeff m (column k) = T m k := by
-  rw [column, coeff_mk]; split_ifs; rfl; rw [T]; simp [show k ≠ 1 by omega, show m < k by omega]
+lemma c {m k : ℕ} (hm : 0 < m) : coeff m (column k) = T m k := by
+  rw [column, coeff_mk, T]; split_ifs <;> omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a178534.main := by
   intro k hk
@@ -14,20 +14,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a178534.main := by
       ext (_ | _ | _ | n) <;> simp [column, T, mul_sub, coeff_mul_X_pow', coeff_X_pow, coeff_X, Nat.fib_add_two]
     linear_combination (1 - X) * this
   | succ n hn ih =>
-    have hs : column (n + 1) = (∑ i ∈ range n, X ^ (i + 1)) * (column n - column (n + 1)) := by
+    have h : column (n + 1) = (∑ i ∈ range n, X ^ (i + 1)) * (column n - column (n + 1)) := by
       ext m
       simp only [sum_mul, map_sum, coeff_X_pow_mul']
       by_cases n + 1 ≤ m
-      · rw [cpos (by omega), T, if_neg (by omega), dif_neg (by omega), Nat.add_sub_cancel,
-          Fin.sum_univ_eq_sum_range (fun i => T (m - (i + 1)) n - T (m - (i + 1)) (n + 1))]
-        refine sum_congr rfl fun i hi => ?_
-        simp at hi
-        rw [if_pos (by omega), map_sub, cpos (by omega), cpos (by omega)]
+      · rw [c (by omega), T, if_neg (by omega), dif_neg (by omega), Nat.add_sub_cancel, sum_range]
+        exact sum_congr rfl fun i _ => by rw [if_pos (by omega), map_sub, c (by omega), c (by omega)]
       · rw [show coeff m (column (n + 1)) = 0 by simp [column]; omega]
-        refine (sum_eq_zero fun i hi => ?_).symm
-        simp at hi
-        split_ifs <;> simp [column, show ¬ n ≤ m - (i + 1) by omega, show ¬ n < m - (i + 1) by omega]
+        exact (sum_eq_zero fun i _ => by simp [column, show ¬ n ≤ m - (i + 1) by omega, show ¬ n < m - (i + 1) by omega]).symm
     have g : (∑ i ∈ range n, (X : PowerSeries ℤ) ^ (i + 1)) * (1 - X) = X * (1 - X ^ n) := by
       simp only [pow_succ, ← sum_mul]
       linear_combination X * geom_sum_mul_neg (X : PowerSeries ℤ) n
-    linear_combination (1 - X - X ^ 2) * ((1 - X) * hs + (column n - column (n + 1)) * g) + X * ih
+    linear_combination (1 - X - X ^ 2) * ((1 - X) * h + (column n - column (n + 1)) * g) + X * ih

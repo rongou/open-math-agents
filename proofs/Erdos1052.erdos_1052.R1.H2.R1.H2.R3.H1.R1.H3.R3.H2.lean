@@ -1,27 +1,24 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R3_H1_R1_H3_R3
-import Mathlib
 
-open scoped BigOperators
+-- Proof text reused from proofs/Erdos1052.erdos_1052.R2.H1.R1.H2.R3.H2.R2.H2.lean on main (identical statement); filed by @eltociear
+
+-- Shorter proof. Credit: @mhismail3, porting the merged proof of the identical statement
+-- Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2.
+
+open Finset
+
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R3_H1_R1_H3_R3.H2 := by
-  classical
   intro P e
-  induction P using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    have ha_ne : 1 + a ^ e a ≠ 0 := by positivity
-    have hs_ne : ∏ p ∈ s, (1 + p ^ e p) ≠ 0 :=
-      (Finset.prod_pos fun p _ => by positivity).ne'
-    rw [Finset.prod_insert ha, Nat.factorization_mul ha_ne hs_ne, Finsupp.add_apply,
-      Finset.filter_insert]
-    split_ifs with h
-    · rw [Finset.card_insert_of_notMem (by simp [ha])]
-      rcases h with ⟨ha3, k, hk⟩
-      have hdvd : 3 ∣ 1 + a ^ e a := by
-        rw [hk, Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod, ha3, pow_add, pow_mul,
-          show 2 ^ 2 = 4 by rfl, pow_one, Nat.mul_mod, Nat.pow_mod]
-        norm_num
-      have h1 : 1 ≤ (1 + a ^ e a).factorization 3 :=
-        (Nat.prime_three.dvd_iff_one_le_factorization ha_ne).mp hdvd
-      omega
-    · omega
+  classical
+  have hd (p : ℕ) (h : p%3=2 ∧ Odd (e p)) : 3 ∣ 1+p^e p := by
+    obtain ⟨hp,k,hk⟩ := h
+    rw [Nat.dvd_iff_mod_eq_zero,Nat.add_mod,Nat.pow_mod p,hp,hk,pow_succ,Nat.mul_mod,pow_mul,Nat.pow_mod (a:=2^2)]
+    norm_num
+  rw [Nat.factorization_prod (fun p hp => by positivity), Finsupp.finsetSum_apply]
+  rw [Finset.card_eq_sum_ones, Finset.sum_filter]
+  apply Finset.sum_le_sum
+  intro p hp
+  split_ifs with h
+  · exact (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp (hd p h)
+  · exact Nat.zero_le _

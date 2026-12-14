@@ -1,14 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R2_H1_R3_H2_R2_H2_R3
 import Mathlib
 
-/-! Generalized von Neumann inequality for the five-term progression-free case.
-This exact reduction hypothesis is a credited transfer of the previously accepted proof. -/
-
--- Credit follows the pull request author.
--- Prior proof and mathematical argument: merged PR #90508.
--- Source: https://github.com/lefttosolve2/open-math-agents/pull/90508
--- No new mathematical theorem is claimed.
-
 namespace GenVN5
 
 open Finset Real
@@ -109,12 +101,7 @@ lemma gvN_5 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ u₄ : ZMod q)
             g₃ (x + u₃ * d) * f (x + u₄ * d))).symm
         rw [hsh]
         refine Finset.sum_congr rfl fun x _ => ?_
-        have a0 : (Equiv.subRight (u₀ * d)) x + u₀ * d = x := by change x - _ + _ = x; ring
-        have a1 : (Equiv.subRight (u₀ * d)) x + u₁ * d = x + (u₁ - u₀) * d := by change x - _ + _ = _; ring
-        have a2 : (Equiv.subRight (u₀ * d)) x + u₂ * d = x + (u₂ - u₀) * d := by change x - _ + _ = _; ring
-        have a3 : (Equiv.subRight (u₀ * d)) x + u₃ * d = x + (u₃ - u₀) * d := by change x - _ + _ = _; ring
-        have a4 : (Equiv.subRight (u₀ * d)) x + u₄ * d = x + (u₄ - u₀) * d := by change x - _ + _ = _; ring
-        rw [a0, a1, a2, a3, a4]; ring
+        simp only [Equiv.subRight_apply]; ring_nf
       · exact Finset.sum_comm
     have hel := elim_one_factor (ι := Unit) (fun _ x => g₀ x)
       (fun _ x d => g₁ (x + (u₁ - u₀) * d) * g₂ (x + (u₂ - u₀) * d) *
@@ -128,11 +115,7 @@ lemma gvN_5 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ u₄ : ZMod q)
             g₃ (x + (u₃ - u₀) * (d + h₁)) * f (x + (u₄ - u₀) * (d + h₁)))) = S₁ := by
       refine Finset.sum_congr rfl fun h₁ _ => Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun d _ => ?_
       dsimp only [G₁, G₂, G₃, F₁]
-      have b1 : x + (u₁ - u₀) * (d + h₁) = x + (u₁ - u₀) * d + (u₁ - u₀) * h₁ := by ring
-      have b2 : x + (u₂ - u₀) * (d + h₁) = x + (u₂ - u₀) * d + (u₂ - u₀) * h₁ := by ring
-      have b3 : x + (u₃ - u₀) * (d + h₁) = x + (u₃ - u₀) * d + (u₃ - u₀) * h₁ := by ring
-      have b4 : x + (u₄ - u₀) * (d + h₁) = x + (u₄ - u₀) * d + (u₄ - u₀) * h₁ := by ring
-      rw [b1, b2, b3, b4]; ring
+      ring_nf
     rwa [hEq] at hel
   -- Step 2: eliminate G₁
   let G₂' (h₁ h₂ x : ZMod q) : ℝ := G₂ h₁ x * G₂ h₁ (x + (u₂ - u₁) * h₂)
@@ -153,11 +136,7 @@ lemma gvN_5 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ u₄ : ZMod q)
             G₃ h₁ (x + (u₃ - u₀) * d) * F₁ h₁ (x + (u₄ - u₀) * d))).symm
         rw [hsh]
         refine Finset.sum_congr rfl fun x _ => ?_
-        have a1 : (Equiv.subRight ((u₁ - u₀) * d)) x + (u₁ - u₀) * d = x := by change x - _ + _ = x; ring
-        have a2 : (Equiv.subRight ((u₁ - u₀) * d)) x + (u₂ - u₀) * d = x + (u₂ - u₁) * d := by change x - _ + _ = _; ring
-        have a3 : (Equiv.subRight ((u₁ - u₀) * d)) x + (u₃ - u₀) * d = x + (u₃ - u₁) * d := by change x - _ + _ = _; ring
-        have a4 : (Equiv.subRight ((u₁ - u₀) * d)) x + (u₄ - u₀) * d = x + (u₄ - u₁) * d := by change x - _ + _ = _; ring
-        rw [a1, a2, a3, a4]; ring
+        simp only [Equiv.subRight_apply]; ring_nf
       · exact Finset.sum_comm
     have hel := elim_one_factor (ι := ZMod q) G₁
       (fun h₁ x d => G₂ h₁ (x + (u₂ - u₁) * d) * G₃ h₁ (x + (u₃ - u₁) * d) * F₁ h₁ (x + (u₄ - u₁) * d))
@@ -170,10 +149,7 @@ lemma gvN_5 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ u₄ : ZMod q)
       refine Finset.sum_congr rfl fun h₁ _ => Finset.sum_congr rfl fun h₂ _ =>
         Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun d _ => ?_
       dsimp only [G₂', G₃', F₂]
-      have b2 : x + (u₂ - u₁) * (d + h₂) = x + (u₂ - u₁) * d + (u₂ - u₁) * h₂ := by ring
-      have b3 : x + (u₃ - u₁) * (d + h₂) = x + (u₃ - u₁) * d + (u₃ - u₁) * h₂ := by ring
-      have b4 : x + (u₄ - u₁) * (d + h₂) = x + (u₄ - u₁) * d + (u₄ - u₁) * h₂ := by ring
-      rw [b2, b3, b4]; ring
+      ring_nf
     rwa [hEq] at hel
   -- Step 3: eliminate G₂'
   let G₃'' (h₁ h₂ h₃ x : ZMod q) : ℝ := G₃' h₁ h₂ x * G₃' h₁ h₂ (x + (u₃ - u₂) * h₃)
@@ -194,10 +170,7 @@ lemma gvN_5 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ u₄ : ZMod q)
             F₂ h₁ h₂ (x + (u₄ - u₁) * d))).symm
         rw [hsh]
         refine Finset.sum_congr rfl fun x _ => ?_
-        have a2 : (Equiv.subRight ((u₂ - u₁) * d)) x + (u₂ - u₁) * d = x := by change x - _ + _ = x; ring
-        have a3 : (Equiv.subRight ((u₂ - u₁) * d)) x + (u₃ - u₁) * d = x + (u₃ - u₂) * d := by change x - _ + _ = _; ring
-        have a4 : (Equiv.subRight ((u₂ - u₁) * d)) x + (u₄ - u₁) * d = x + (u₄ - u₂) * d := by change x - _ + _ = _; ring
-        rw [a2, a3, a4]; ring
+        simp only [Equiv.subRight_apply]; ring_nf
       · exact Finset.sum_comm
     have hel := elim_one_factor (ι := ZMod q × ZMod q) (fun p x => G₂' p.1 p.2 x)
       (fun p x d => G₃' p.1 p.2 (x + (u₃ - u₂) * d) * F₂ p.1 p.2 (x + (u₄ - u₂) * d))
@@ -212,9 +185,7 @@ lemma gvN_5 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ u₄ : ZMod q)
       refine Finset.sum_congr rfl fun h₁ _ => Finset.sum_congr rfl fun h₂ _ =>
         Finset.sum_congr rfl fun h₃ _ => Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun d _ => ?_
       dsimp only [G₃'', F₃]
-      have b3 : x + (u₃ - u₂) * (d + h₃) = x + (u₃ - u₂) * d + (u₃ - u₂) * h₃ := by ring
-      have b4 : x + (u₄ - u₂) * (d + h₃) = x + (u₄ - u₂) * d + (u₄ - u₂) * h₃ := by ring
-      rw [b3, b4]; ring
+      ring_nf
     rwa [hEq] at hel
   -- Step 4: eliminate G₃''
   let F₄ (h₁ h₂ h₃ h₄ x : ZMod q) : ℝ := F₃ h₁ h₂ h₃ x * F₃ h₁ h₂ h₃ (x + (u₄ - u₃) * h₄)
@@ -234,9 +205,7 @@ lemma gvN_5 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ u₄ : ZMod q)
           (fun x => G₃'' h₁ h₂ h₃ (x + (u₃ - u₂) * d) * F₃ h₁ h₂ h₃ (x + (u₄ - u₂) * d))).symm
         rw [hsh]
         refine Finset.sum_congr rfl fun x _ => ?_
-        have a3 : (Equiv.subRight ((u₃ - u₂) * d)) x + (u₃ - u₂) * d = x := by change x - _ + _ = x; ring
-        have a4 : (Equiv.subRight ((u₃ - u₂) * d)) x + (u₄ - u₂) * d = x + (u₄ - u₃) * d := by change x - _ + _ = _; ring
-        rw [a3, a4]
+        simp only [Equiv.subRight_apply]; ring_nf
       · exact Finset.sum_comm
     have hG3'' : ∀ p : ZMod q × ZMod q × ZMod q, ∀ x : ZMod q, |G₃'' p.1 p.2.1 p.2.2 x| ≤ 1 := fun p x =>
       abs_mul_le_one
@@ -257,8 +226,7 @@ lemma gvN_5 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ u₄ : ZMod q)
       refine Finset.sum_congr rfl fun h₂ _ => Finset.sum_congr rfl fun h₃ _ =>
         Finset.sum_congr rfl fun h₄ _ => Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun d _ => ?_
       dsimp only [F₄]
-      have b4 : x + (u₄ - u₃) * (d + h₄) = x + (u₄ - u₃) * d + (u₄ - u₃) * h₄ := by ring
-      rw [b4]
+      ring_nf
     rwa [hsplit] at hel
   -- Step 5: S₄ = q * U^4(f)
   let U4 : ℝ := ∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q, ∑ h₄ : ZMod q, ∑ x : ZMod q,
@@ -305,19 +273,7 @@ lemma gvN_5 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ u₄ : ZMod q)
     generalize (u₄ - u₁) * h₂ = k₂
     generalize (u₄ - u₂) * h₃ = k₃
     generalize (u₄ - u₃) * h₄ = k₄
-    have r15 : x + k₄ + k₃ + k₂ + k₁ = x + k₁ + k₂ + k₃ + k₄ := by ring
-    have r14 : x + k₄ + k₃ + k₂ = x + k₂ + k₃ + k₄ := by ring
-    have r13 : x + k₄ + k₃ + k₁ = x + k₁ + k₃ + k₄ := by ring
-    have r12 : x + k₄ + k₃ = x + k₃ + k₄ := by ring
-    have r11 : x + k₄ + k₂ + k₁ = x + k₁ + k₂ + k₄ := by ring
-    have r10 : x + k₄ + k₂ = x + k₂ + k₄ := by ring
-    have r9 : x + k₄ + k₁ = x + k₁ + k₄ := by ring
-    have r8 : x + k₃ + k₂ + k₁ = x + k₁ + k₂ + k₃ := by ring
-    have r7 : x + k₃ + k₂ = x + k₂ + k₃ := by ring
-    have r6 : x + k₃ + k₁ = x + k₁ + k₃ := by ring
-    have r5 : x + k₂ + k₁ = x + k₁ + k₂ := by ring
-    rw [r15, r14, r13, r12, r11, r10, r9, r8, r7, r6, r5]
-    ring
+    ring_nf
   -- Combine Steps 1..5
   have hT4 : T ^ 4 ≤ (q : ℝ) ^ 4 * S₂ := by
     have h1 := pow_le_pow_left₀ (sq_nonneg T) hStep1 2
@@ -455,10 +411,7 @@ lemma u4_gen_von_neumann_poly (q : ℕ) [Fact q.Prime] (hq7 : 7 ≤ q) (E : Fins
     (f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃)) *
     ((f (x + h₄) * f (x + h₁ + h₄) * f (x + h₂ + h₄) * f (x + h₁ + h₂ + h₄)) *
     (f (x + h₃ + h₄) * f (x + h₁ + h₃ + h₄) * f (x + h₂ + h₃ + h₄) * f (x + h₁ + h₂ + h₃ + h₄)))
-  have h1ne : (1 : ZMod q) ≠ 0 := by
-    have h := zmod_nat_ne_zero (q := q) (m := 1) (by omega) (by omega)
-    rw [Nat.cast_one] at h
-    exact h
+  have h1ne : (1 : ZMod q) ≠ 0 := by simpa using zmod_nat_ne_zero (q := q) (m := 1) (by omega) (by omega)
   have h2ne : (2 : ZMod q) ≠ 0 := by simpa using zmod_nat_ne_zero (q := q) (m := 2) (by omega) (by omega)
   have h3ne : (3 : ZMod q) ≠ 0 := by simpa using zmod_nat_ne_zero (q := q) (m := 3) (by omega) (by omega)
   have h4ne : (4 : ZMod q) ≠ 0 := by simpa using zmod_nat_ne_zero (q := q) (m := 4) (by omega) (by omega)

@@ -11,12 +11,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_460644.main := by
   intro n
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [WS, a]
-  have h0 : Nat.digits 2 (2 * n) = 0 :: Nat.digits 2 n := by
-    rw [Nat.digits_def' (by norm_num) (by omega), show 2 * n % 2 = 0 by omega,
-      show 2 * n / 2 = n by omega]
+  have h0 : Nat.digits 2 (2 * n) = 0 :: Nat.digits 2 n :=
+    Nat.digits_base_mul (by decide) hn
   have h1 : Nat.digits 2 (2 * n + 1) = 1 :: Nat.digits 2 n := by
-    rw [Nat.digits_def' (by norm_num) (by omega), show (2 * n + 1) % 2 = 1 by omega,
-      show (2 * n + 1) / 2 = n by omega]
+    simpa [Nat.add_comm] using Nat.digits_add 2 (by decide) 1 n (by decide) (Or.inl one_ne_zero)
   have hd : (Nat.digits 2 n).headD 0 = n % 2 := by
     rw [Nat.digits_def' (by norm_num) hn]; rfl
   refine ⟨?_, ?_⟩

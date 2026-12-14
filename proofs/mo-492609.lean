@@ -13,7 +13,6 @@ import Mathlib.Tactic.LinearCombination
 `T_{i+1}' = T_i''`, and since `T_0 = A`, `T_i' = A^{(i+1)}`. Taking constant terms
 (`T_{i+1}(0) = 0`) gives `row i 0 = A^{(i+1)}(0) = (i+1)! [x^{i+1}] A`. -/
 
-namespace MO492609Aux
 
 open PowerSeries OMA.S_mo_492609
 
@@ -56,9 +55,7 @@ theorem factP (i : ℕ) :
   rw [map_natCast] at hB
   linear_combination (1 - 2 * X) * hB + X * hA
 
-theorem solve : ∀ A : PowerSeries ℚ, constantCoeff A = 0 →
-    (1 - 2 * A) * derivative ℚ A = 1 - A →
-    ∀ i : ℕ, (row i 0 : ℚ) = (i + 1).factorial * coeff (i + 1) A := by
+theorem OMA.solution : type_of% @OMA.S_mo_492609.main := by
   intro A hA0 hode
   have hA : HasSubst A := HasSubst.of_constantCoeff_zero' hA0
   have hne : (1 - 2 * A : ℚ⟦X⟧) ≠ 0 := by
@@ -97,6 +94,3 @@ theorem solve : ∀ A : PowerSeries ℚ, constantCoeff A = 0 →
   rw [map_add, h0, map_natCast, zero_add, hD i, constantCoeff_iterate_derivative] at h1
   rw [← h1]
 
-end MO492609Aux
-
-theorem OMA.solution : type_of% @OMA.S_mo_492609.main := MO492609Aux.solve

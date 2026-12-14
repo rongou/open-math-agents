@@ -137,7 +137,7 @@ def productCoefficients (xs ys : List Int) : List Int :=
   let value := pack base xs * pack base ys + (bias : Int)
   readDigits base offset count value.toNat
 
-theorem productCoefficients_length (xs ys : List Int) :
+theorem zz29 (xs ys : List Int) :
     (productCoefficients xs ys).length = xs.length + ys.length - 1 := by
   rw [productCoefficients, readDigits_length]
 
@@ -198,7 +198,7 @@ noncomputable def polyList : List ℤ → ℤ[X]
   | [] => 0
   | a :: rest => C a + X * polyList rest
 
-theorem coeff_polyList (xs : List ℤ) (i : ℕ) : (polyList xs).coeff i = xs.getD i 0 := by
+theorem zz1z (xs : List ℤ) (i : ℕ) : (polyList xs).coeff i = xs.getD i 0 := by
   induction xs generalizing i with
   | nil => simp [polyList]
   | cons a xs ih =>
@@ -207,7 +207,7 @@ theorem coeff_polyList (xs : List ℤ) (i : ℕ) : (polyList xs).coeff i = xs.ge
     | succ i => simp only [polyList, coeff_add, coeff_C_succ, coeff_X_mul, ih,
         zero_add, List.getD_cons_succ]
 
-theorem maxMagnitude_getD (xs : List ℤ) (i : ℕ) : (xs.getD i 0).natAbs ≤ maxMagnitude xs := by
+theorem zz3j (xs : List ℤ) (i : ℕ) : (xs.getD i 0).natAbs ≤ maxMagnitude xs := by
   induction xs generalizing i with
   | nil => simp [maxMagnitude]
   | cons a xs ih =>
@@ -215,9 +215,9 @@ theorem maxMagnitude_getD (xs : List ℤ) (i : ℕ) : (xs.getD i 0).natAbs ≤ m
     | zero => exact le_max_left _ _
     | succ i => exact (ih i).trans (le_max_right _ _)
 
-theorem natDegree_polyList_le (xs : List ℤ) : (polyList xs).natDegree ≤ xs.length := by
+theorem zz3y (xs : List ℤ) : (polyList xs).natDegree ≤ xs.length := by
   refine natDegree_le_iff_coeff_eq_zero.mpr fun i hi => ?_
-  rw [coeff_polyList, List.getD_eq_default xs 0 hi.le]
+  rw [zz1z, List.getD_eq_default xs 0 hi.le]
 
 theorem natAbs_coeff_mul_le (p q : ℤ[X]) (a b : ℕ)
     (hp : ∀ i, (p.coeff i).natAbs ≤ a) (hq : ∀ i, (q.coeff i).natAbs ≤ b) (i : ℕ) :
@@ -260,7 +260,7 @@ private theorem coeff_zero_of_eval (base : ℕ) (hb : 0 < base) (p : ℤ[X])
     exact ih p.divX (radix_zero_step base hb p hval (hsmall 0)).2
       (fun j => by rw [coeff_divX]; exact hsmall (j + 1))
 
-private theorem polynomial_eq_of_radix_eq {base offset : ℕ} (hb : 2 * offset < base)
+private theorem zz5u {base offset : ℕ} (hb : 2 * offset < base)
     (p q : ℤ[X]) (hp : ∀ i, (p.coeff i).natAbs ≤ offset)
     (hq : ∀ i, (q.coeff i).natAbs ≤ offset) (he : p.eval (base : ℤ) = q.eval (base : ℤ)) :
     p = q := by
@@ -276,20 +276,20 @@ private theorem polynomial_eq_of_radix_eq {base offset : ℕ} (hb : 2 * offset <
     have h2 := hq j
     exact (Int.natAbs_sub_le _ _).trans_lt (by omega)
 
-private theorem horner_combinePairs (base : ℕ) (xs : List ℤ) :
+private theorem zz50 (base : ℕ) (xs : List ℤ) :
     horner (base * base) (combinePairs base xs) = horner base xs := by
   match xs with
   | [] => rfl
   | [a] => simp [combinePairs, horner]
   | a :: b :: rest =>
-    simp only [combinePairs, horner, Nat.cast_mul, horner_combinePairs base rest]
+    simp only [combinePairs, horner, Nat.cast_mul, zz50 base rest]
     ring
 
 private theorem packRounds_eq_horner (fuel base : ℕ) (xs : List ℤ) :
     packRounds fuel base xs = horner base xs := by
   induction fuel generalizing base xs with
   | zero => rfl
-  | succ fuel ih => simp only [packRounds, ih, horner_combinePairs]
+  | succ fuel ih => simp only [packRounds, ih, zz50]
 
 private theorem eval_polyList_pack (base : ℕ) (xs : List ℤ) :
     (polyList xs).eval (base : ℤ) = pack base xs := by
@@ -299,27 +299,27 @@ private theorem eval_polyList_pack (base : ℕ) (xs : List ℤ) :
   | cons a xs ih => simp [polyList, horner, ih]
 
 /-- A successful Boolean check certifies the complete mathematical integer polynomial product. -/
-theorem checkListProduct_sound (xs ys zs : List ℤ) (h : checkFull xs ys zs = true) :
+theorem zz7w (xs ys zs : List ℤ) (h : checkFull xs ys zs = true) :
     polyList xs * polyList ys = polyList zs := by
   let n := certificateSize xs ys zs
   let m := certificateOffset xs ys zs
   have hdeg : (polyList xs * polyList ys).natDegree < n := by
-    have hle := natDegree_mul_le_of_le (natDegree_polyList_le xs) (natDegree_polyList_le ys)
+    have hle := natDegree_mul_le_of_le (zz3y xs) (zz3y ys)
     unfold n certificateSize
     omega
   have hbz (i : ℕ) : ((polyList zs).coeff i).natAbs ≤ m := by
-    rw [coeff_polyList]
-    exact (maxMagnitude_getD zs i).trans (le_max_right _ _)
+    rw [zz1z]
+    exact (zz3j zs i).trans (le_max_right _ _)
   have hbxy (i : ℕ) : ((polyList xs * polyList ys).coeff i).natAbs ≤ m := by
     by_cases hi : i < n
     · have hle := natAbs_coeff_mul_le (polyList xs) (polyList ys) (maxMagnitude xs) (maxMagnitude ys)
-        (fun j => by simpa only [coeff_polyList] using maxMagnitude_getD xs j)
-        (fun j => by simpa only [coeff_polyList] using maxMagnitude_getD ys j) i
+        (fun j => by simpa only [zz1z] using zz3j xs j)
+        (fun j => by simpa only [zz1z] using zz3j ys j) i
       exact hle.trans ((Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by omega : i+1 ≤ n))).trans
         (le_max_left _ _))
     · rw [coeff_eq_zero_of_natDegree_lt (by omega)]
       exact Nat.zero_le _
-  apply polynomial_eq_of_radix_eq (base := 2*m+2) (offset := m) (by omega) _ _ hbxy hbz
+  apply zz5u (base := 2*m+2) (offset := m) (by omega) _ _ hbxy hbz
   simp only [eval_mul, eval_polyList_pack]
   simpa only [checkFull, beq_iff_eq, radix, m, n, certificateOffset, certificateSize] using h
 
@@ -365,7 +365,7 @@ theorem prefix_mul_le (P Q : R⟦X⟧) (hP : ∀ n, 0 ≤ coeff n P)
     _ = _ := (Finset.sum_product (range N) (range N) weight).trans
       (Finset.sum_mul_sum (range N) (range N) (fun i => coeff i P) (fun j => coeff j Q)).symm
 
-theorem coeff_pow_nonnegative (P : R⟦X⟧) (hP : ∀ n, 0 ≤ coeff n P) (k : ℕ) :
+theorem zz04 (P : R⟦X⟧) (hP : ∀ n, 0 ≤ coeff n P) (k : ℕ) :
     ∀ n, 0 ≤ coeff n (P ^ k) := by
   induction k with
   | zero =>
@@ -388,7 +388,7 @@ theorem prefix_pow_le (P : R⟦X⟧) (hP : ∀ n, 0 ≤ coeff n P) {M : R} (hM :
       simp [hN']
   | succ k ih =>
     rw [pow_succ, pow_succ]
-    have hp := coeff_pow_nonnegative P hP k
+    have hp := zz04 P hP k
     exact (prefix_mul_le (P ^ k) P hp hP N).trans
       (mul_le_mul ih hm (sum_nonneg fun n _ => hP n) (pow_nonneg hM k))
 
@@ -407,39 +407,39 @@ noncomputable def prefixNorm (q : R) (f : R⟦X⟧) (N : ℕ) : R :=
 noncomputable def absoluteSeries (f : R⟦X⟧) : R⟦X⟧ := mk fun n => |coeff n f|
 
 omit [IsStrictOrderedRing R] in
-theorem absoluteSeries_coeff (f : R⟦X⟧) (n : ℕ) :
+theorem zz1d (f : R⟦X⟧) (n : ℕ) :
     coeff n (absoluteSeries f) = |coeff n f| := coeff_mk _ _
 
-theorem prefixNorm_nonneg {q : R} (hq : 0 ≤ q) (f : R⟦X⟧) (N : ℕ) :
+theorem zz02 {q : R} (hq : 0 ≤ q) (f : R⟦X⟧) (N : ℕ) :
     0 ≤ prefixNorm q f N := sum_nonneg fun _ _ => mul_nonneg (abs_nonneg _) (pow_nonneg hq _)
 
-theorem prefixNorm_add_le {q : R} (hq : 0 ≤ q) (p f : R⟦X⟧) (N : ℕ) :
+theorem zz03 {q : R} (hq : 0 ≤ q) (p f : R⟦X⟧) (N : ℕ) :
     prefixNorm q (p+f) N ≤ prefixNorm q p N + prefixNorm q f N := by
   simp only [prefixNorm, ← sum_add_distrib, map_add, ← add_mul]
   exact sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (abs_add_le _ _) (pow_nonneg hq i)
 
 omit [IsStrictOrderedRing R] in
-theorem prefixNorm_neg (q : R) (p : R⟦X⟧) (N : ℕ) :
+theorem zz1b (q : R) (p : R⟦X⟧) (N : ℕ) :
     prefixNorm q (-p) N = prefixNorm q p N := by
   simp only [prefixNorm, map_neg, abs_neg]
 
-theorem prefixNorm_sub_le {q : R} (hq : 0 ≤ q) (p f : R⟦X⟧) (N : ℕ) :
+theorem zz2h {q : R} (hq : 0 ≤ q) (p f : R⟦X⟧) (N : ℕ) :
     prefixNorm q (p-f) N ≤ prefixNorm q p N + prefixNorm q f N := by
-  simpa only [← sub_eq_add_neg, prefixNorm_neg] using prefixNorm_add_le hq p (-f) N
+  simpa only [← sub_eq_add_neg, zz1b] using zz03 hq p (-f) N
 
 theorem abs_coeff_mul_le (p f : R⟦X⟧) (n : ℕ) :
     |coeff n (p*f)| ≤ coeff n (absoluteSeries p * absoluteSeries f) := by
   rw [coeff_mul, coeff_mul]
   refine (abs_sum_le_sum_abs _ _).trans_eq ?_
-  simp only [abs_mul, absoluteSeries_coeff]
+  simp only [abs_mul, zz1d]
 
-theorem prefixNorm_mul_le {q : R} (hq : 0 ≤ q) (p f : R⟦X⟧) (N : ℕ) :
+theorem zz1j {q : R} (hq : 0 ≤ q) (p f : R⟦X⟧) (N : ℕ) :
     prefixNorm q (p*f) N ≤ prefixNorm q p N * prefixNorm q f N := by
   have hp (n : ℕ) : 0 ≤ coeff n (rescale q (absoluteSeries p)) := by
-    rw [coeff_rescale, absoluteSeries_coeff]
+    rw [coeff_rescale, zz1d]
     exact mul_nonneg (pow_nonneg hq _) (abs_nonneg _)
   have hf (n : ℕ) : 0 ≤ coeff n (rescale q (absoluteSeries f)) := by
-    rw [coeff_rescale, absoluteSeries_coeff]
+    rw [coeff_rescale, zz1d]
     exact mul_nonneg (pow_nonneg hq _) (abs_nonneg _)
   calc
     _ ≤ ∑ n ∈ range N, coeff n (absoluteSeries p * absoluteSeries f) * q^n :=
@@ -447,13 +447,13 @@ theorem prefixNorm_mul_le {q : R} (hq : 0 ≤ q) (p f : R⟦X⟧) (N : ℕ) :
     _ = ∑ n ∈ range N, coeff n ((rescale q (absoluteSeries p)) * (rescale q (absoluteSeries f))) := by
       simp only [← map_mul, coeff_rescale, mul_comm (q ^ _)]
     _ ≤ _ := by
-      simpa only [prefixNorm, coeff_rescale, absoluteSeries_coeff, mul_comm (q ^ _)] using
+      simpa only [prefixNorm, coeff_rescale, zz1d, mul_comm (q ^ _)] using
         A262395RenewalMoment.prefix_mul_le (rescale q (absoluteSeries p)) (rescale q (absoluteSeries f)) hp hf N
 
-theorem prefixNorm_mul_bounds {q a b : R} (hq : 0 ≤ q) (ha : 0 ≤ a)
+theorem zz00 {q a b : R} (hq : 0 ≤ q) (ha : 0 ≤ a)
     {p f : R⟦X⟧} {N : ℕ} (hp : prefixNorm q p N ≤ a) (hf : prefixNorm q f N ≤ b) :
     prefixNorm q (p*f) N ≤ a*b :=
-  (prefixNorm_mul_le hq p f N).trans (mul_le_mul hp hf (prefixNorm_nonneg hq f N) ha)
+  (zz1j hq p f N).trans (mul_le_mul hp hf (zz02 hq f N) ha)
 
 end A262395PrefixNorm
 
@@ -468,9 +468,9 @@ private abbrev Series := ℚ⟦X⟧
 noncomputable def values (den : ℚ) (xs : List ℤ) : Series :=
   C den⁻¹ * (((polyList xs : Polynomial ℤ) : ℤ⟦X⟧).map (Int.castRingHom ℚ))
 
-@[simp] theorem coeff_values (den : ℚ) (xs : List ℤ) (i : ℕ) :
+@[simp] theorem zz01 (den : ℚ) (xs : List ℤ) (i : ℕ) :
     coeff i (values den xs) = (xs.getD i 0 : ℚ) / den := by
-  rw [values, coeff_C_mul, coeff_map, Polynomial.coeff_coe, coeff_polyList]
+  rw [values, coeff_C_mul, coeff_map, Polynomial.coeff_coe, zz1z]
   simp only [Int.coe_castRingHom, div_eq_mul_inv, mul_comm]
 
 private theorem getD_of_length_le (xs : List ℤ) {i : ℕ} (hi : xs.length ≤ i) :
@@ -481,11 +481,11 @@ theorem values_mul {x y : ℚ} {xs ys zs : List ℤ}
     (h : A262395NewtonIntKernel.checkFull xs ys zs = true) :
     values x xs * values y ys = values (x*y) zs := by
   ext n
-  have hp := congrArg (fun f : Polynomial ℤ => f.coeff n) (checkListProduct_sound xs ys zs h)
-  simp only [Polynomial.coeff_mul, coeff_polyList] at hp
+  have hp := congrArg (fun f : Polynomial ℤ => f.coeff n) (zz7w xs ys zs h)
+  simp only [Polynomial.coeff_mul, zz1z] at hp
   have hc := congrArg (fun b : ℤ => (b : ℚ)) hp
   simp only [Int.cast_sum, Int.cast_mul] at hc
-  simp only [PowerSeries.coeff_mul, coeff_values, div_mul_div_comm, ← sum_div, hc]
+  simp only [PowerSeries.coeff_mul, zz01, div_mul_div_comm, ← sum_div, hc]
 
 /-- The prefix norm at radius one uses absolute integer numerators. -/
 theorem norm_of_values (den : ℚ) (hd : 0 < den) (xs : List ℤ) (N : ℕ) :
@@ -494,7 +494,7 @@ theorem norm_of_values (den : ℚ) (hd : 0 < den) (xs : List ℤ) (N : ℕ) :
   rw [prefixNorm, sum_div]
   apply sum_congr rfl
   intro i _
-  rw [one_pow, mul_one, coeff_values, abs_div, abs_of_pos hd]
+  rw [one_pow, mul_one, zz01, abs_div, abs_of_pos hd]
   congr 1
   rw [Nat.cast_natAbs, Int.cast_abs]
 
@@ -523,7 +523,7 @@ theorem norm_sum (xs : List ℤ) :
     simp only [List.getD_cons_zero, List.getD_cons_succ, List.map_cons, List.sum_cons, Nat.cast_add, ih]
     exact add_comm _ _
 
-theorem norm_values_le_cert (den : ℚ) (hd : 0 < den) (xs : List ℤ) (N : ℕ) :
+theorem zz09 (den : ℚ) (hd : 0 < den) (xs : List ℤ) (N : ℕ) :
     prefixNorm (1 : ℚ) (values den xs) N ≤ (A262395NewtonIntKernel.norm xs : ℚ) / den := by
   exact (norm_of_values_le den hd xs N).trans_eq (by rw [norm_sum])
 
@@ -644,7 +644,7 @@ private theorem reachable_projection {G : SimpleGraph V} {H : SimpleGraph W} {v 
   | nil => exact .refl _
   | cons h _ ih => exact (step _ _ h).trans ih
 
-theorem isTree_left_of_glue {G : SimpleGraph V} {H : SimpleGraph W} {v : V} {w : W}
+theorem zz4z {G : SimpleGraph V} {H : SimpleGraph W} {v : V} {w : W}
     (h : (glue G H v w).IsTree) : G.IsTree := by
   constructor
   · let _ : Nonempty V := ⟨v⟩
@@ -654,7 +654,7 @@ theorem isTree_left_of_glue {G : SimpleGraph V} {H : SimpleGraph W} {v : V} {w :
 
 theorem isTree_right_of_glue {G : SimpleGraph V} {H : SimpleGraph W} {v : V} {w : W}
     (h : (glue G H v w).IsTree) : H.IsTree :=
-  isTree_left_of_glue ((glueComm G H v w).isTree_iff.mp h)
+  zz4z ((glueComm G H v w).isTree_iff.mp h)
 
 theorem glue_isTree [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
     (hG : G.IsTree) (hH : H.IsTree) (v : V) (w : W) : (glue G H v w).IsTree := by
@@ -758,22 +758,22 @@ variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 noncomputable def treeWalk (h : G.IsTree) (u v : V) : G.Walk u v :=
   Classical.choose (h.existsUnique_path u v).exists
 
-theorem treeWalk_isPath (h : G.IsTree) (u v : V) : (treeWalk h u v).IsPath :=
+theorem zz0j (h : G.IsTree) (u v : V) : (treeWalk h u v).IsPath :=
   Classical.choose_spec (h.existsUnique_path u v).exists
 
 theorem treeWalk_eq (h : G.IsTree) {u v : V} (p : G.Walk u v) (hp : p.IsPath) :
     treeWalk h u v = p :=
-  (h.existsUnique_path u v).unique (treeWalk_isPath h u v) hp
+  (h.existsUnique_path u v).unique (zz0j h u v) hp
 
 theorem treeWalk_map (hG : G.IsTree) (hH : H.IsTree) (e : G ≃g H) (u v : V) :
     (treeWalk hG u v).map e.toHom = treeWalk hH (e u) (e v) :=
-  (treeWalk_eq hH _ ((treeWalk_isPath hG u v).map e.injective)).symm
+  (treeWalk_eq hH _ ((zz0j hG u v).map e.injective)).symm
 
 /-- The first step towards the root, remaining at the root when already there. -/
 noncomputable def rootward (h : G.IsTree) (r u : V) : V :=
   (treeWalk h u r).snd
 
-theorem rootward_self (h : G.IsTree) (r : V) : rootward h r r = r := by
+theorem zz4u (h : G.IsTree) (r : V) : rootward h r r = r := by
   rw [rootward, treeWalk_eq h .nil .nil]
   rfl
 
@@ -788,13 +788,13 @@ theorem rootward_map (hG : G.IsTree) (hH : H.IsTree) (e : G ≃g H) (r u : V) :
     (congrArg (fun p : H.Walk (e u) (e r) => p.snd) (treeWalk_map hG hH e u r)).symm
 
 /-- Every edge has exactly one orientation towards the chosen root. -/
-theorem rootward_adj_iff (h : G.IsTree) {r u v : V} (hAdj : G.Adj u v) :
+theorem zz7d (h : G.IsTree) {r u v : V} (hAdj : G.Adj u v) :
     rootward h r u = v ↔ rootward h r v ≠ u := by
   classical
   let p := treeWalk h u r
   let q := treeWalk h v r
-  have hp : p.IsPath := treeWalk_isPath h u r
-  have hq : q.IsPath := treeWalk_isPath h v r
+  have hp : p.IsPath := zz0j h u r
+  have hq : q.IsPath := zz0j h v r
   change p.snd = v ↔ q.snd ≠ u
   by_cases hv : v ∈ p.support
   · have hfirst : v = p.snd := h.isAcyclic.eq_snd_of_adj_start hp hAdj hv
@@ -814,9 +814,9 @@ def side (h : G.IsTree) (u v : V) : Set V := {r | rootward h r u = v}
 theorem side_compl (h : G.IsTree) {u v : V} (hAdj : G.Adj u v) :
     (side h u v)ᶜ = side h v u := by
   ext r
-  exact (rootward_adj_iff h (r := r) hAdj.symm).symm
+  exact (zz7d h (r := r) hAdj.symm).symm
 
-theorem far_mem_side (h : G.IsTree) {u v : V} (hAdj : G.Adj u v) : v ∈ side h u v := by
+theorem zz45 (h : G.IsTree) {u v : V} (hAdj : G.Adj u v) : v ∈ side h u v := by
   change rootward h v u = v
   rw [rootward, treeWalk_eq h _ (.cons .nil (by simpa using hAdj.ne) :
     (Walk.cons hAdj Walk.nil).IsPath)]
@@ -825,12 +825,12 @@ theorem far_mem_side (h : G.IsTree) {u v : V} (hAdj : G.Adj u v) : v ∈ side h 
 theorem side_strict_nested (h : G.IsTree) {u v w : V} (huv : G.Adj u v)
     (hvw : G.Adj v w) (huw : u ≠ w) : side h v w ⊂ side h u v := by
   apply Set.ssubset_iff_exists.mpr
-  refine ⟨?_, v, far_mem_side h huv, ?_⟩
+  refine ⟨?_, v, zz45 h huv, ?_⟩
   · intro r hr
     change rootward h r v = w at hr
-    exact (rootward_adj_iff h huv).2 (fun heq => huw (heq.symm.trans hr))
+    exact (zz7d h huv).2 (fun heq => huw (heq.symm.trans hr))
   · change rootward h v v ≠ w
-    rw [rootward_self]
+    rw [zz4u]
     exact hvw.ne
 
 theorem side_card_add [Finite V] (h : G.IsTree) {u v : V} (hAdj : G.Adj u v) :
@@ -845,7 +845,7 @@ theorem side_card_map (hG : G.IsTree) (hH : H.IsTree) (e : G ≃g H) (u v : V) :
     rw [rootward_map]
     exact e.injective.eq_iff.symm)
 
-theorem snd_concat_of_ne {u r s : V} (p : G.Walk u r) (hadj : G.Adj r s) (hne : u ≠ r) :
+theorem zz7b {u r s : V} (p : G.Walk u r) (hadj : G.Adj r s) (hne : u ≠ r) :
     (p.concat hadj).snd = p.snd := by
   have hlen : 1 ≤ p.length := by
     have hpos := Walk.not_nil_iff_lt_length.mp (p.not_nil_of_ne hne)
@@ -854,36 +854,36 @@ theorem snd_concat_of_ne {u r s : V} (p : G.Walk u r) (hadj : G.Adj r s) (hne : 
   rw [Walk.concat_eq_append, Walk.getVert_append', if_pos hlen]
 
 /-- Moving the root by an edge away from `u` does not change the first step from `u`. -/
-theorem rootward_eq_of_adjacent_roots (h : G.IsTree) {u r s : V} (hrs : G.Adj r s)
+theorem zz42 (h : G.IsTree) {u r s : V} (hrs : G.Adj r s)
     (hur : u ≠ r) (hus : u ≠ s) : rootward h r u = rootward h s u := by
   classical
   let p := treeWalk h u r
   let q := treeWalk h u s
-  have hp : p.IsPath := treeWalk_isPath h u r
-  have hq : q.IsPath := treeWalk_isPath h u s
+  have hp : p.IsPath := zz0j h u r
+  have hq : q.IsPath := zz0j h u s
   change p.snd = q.snd
   by_cases hmem : r ∈ q.support
   · have hq' := h.isAcyclic.path_concat hp hq hrs hmem
-    rw [hq', snd_concat_of_ne p hrs hur]
+    rw [hq', zz7b p hrs hur]
   · have hp' : p = q.concat hrs.symm := treeWalk_eq h _ (hq.concat hmem hrs.symm)
-    rw [hp', snd_concat_of_ne q hrs.symm hus]
+    rw [hp', zz7b q hrs.symm hus]
 
-theorem crossing_side_only_edge (h : G.IsTree) {u v r s : V} (huv : G.Adj u v)
+theorem zz1o (h : G.IsTree) {u v r s : V} (huv : G.Adj u v)
     (hrs : G.Adj r s) (hr : r ∈ side h u v) (hs : s ∉ side h u v) : r = v ∧ s = u := by
   change rootward h r u = v at hr
   change rootward h s u ≠ v at hs
   have hru : u ≠ r := by
     intro hEq
     subst r
-    rw [rootward_self] at hr
+    rw [zz4u] at hr
     exact huv.ne hr
   by_cases hsu : s = u
   · subst s
-    have hstep : rootward h r u = r := far_mem_side h hrs.symm
+    have hstep : rootward h r u = r := zz45 h hrs.symm
     exact ⟨hstep.symm.trans hr, rfl⟩
-  · exact (hs ((rootward_eq_of_adjacent_roots h hrs hru (Ne.symm hsu)).symm.trans hr)).elim
+  · exact (hs ((zz42 h hrs hru (Ne.symm hsu)).symm.trans hr)).elim
 
-theorem dart_exists_of_edge (e : G.edgeSet) : ∃ d : G.Dart, d.edge = e.val := by
+theorem zz1s (e : G.edgeSet) : ∃ d : G.Dart, d.edge = e.val := by
   obtain ⟨ed, hed⟩ := e
   induction ed using Sym2.inductionOn with
   | _ a b => exact ⟨⟨(a, b), hed⟩, rfl⟩
@@ -892,7 +892,7 @@ theorem dart_exists_of_edge (e : G.edgeSet) : ∃ d : G.Dart, d.edge = e.val := 
 def TowardCenter (h : G.IsTree) (d : G.Dart) : Prop :=
   Nat.card V ≤ 2 * (side h d.fst d.snd).ncard
 
-theorem towardCenter_unique_from [Finite V] (h : G.IsTree) {a b : G.Dart}
+theorem zz65 [Finite V] (h : G.IsTree) {a b : G.Dart}
     (ha : TowardCenter h a) (hb : TowardCenter h b) (hf : a.fst = b.fst) : a = b := by
   apply Dart.ext _ _
   refine Prod.ext hf ?_
@@ -905,7 +905,7 @@ theorem towardCenter_unique_from [Finite V] (h : G.IsTree) {a b : G.Dart}
   have hadd := side_card_add h hAdj
   omega
 
-theorem towardCenter_or_reverse [Finite V] (h : G.IsTree) (d : G.Dart) :
+theorem zz6y [Finite V] (h : G.IsTree) (d : G.Dart) :
     TowardCenter h d ∨ TowardCenter h d.symm := by
   change Nat.card V ≤ 2 * (side h d.fst d.snd).ncard ∨
     Nat.card V ≤ 2 * (side h d.snd d.fst).ncard
@@ -917,21 +917,21 @@ noncomputable def dartMark (h : G.IsTree) (d : G.Dart) : V ⊕ G.edgeSet := by
   classical
   exact if TowardCenter h d then .inl d.fst else .inr ⟨d.edge, d.edge_mem⟩
 
-theorem dartMark_injective [Finite V] (h : G.IsTree) : Function.Injective (dartMark h) := by
+theorem zz5n [Finite V] (h : G.IsTree) : Function.Injective (dartMark h) := by
   classical
   intro d f heq
   by_cases hd : TowardCenter h d <;> by_cases hf : TowardCenter h f <;>
     simp [dartMark, hd, hf] at heq
-  · exact towardCenter_unique_from h hd hf heq
+  · exact zz65 h hd hf heq
   · rcases (dart_edge_eq_iff d f).mp heq with hEq | hRev
     · exact hEq
     · subst d
-      exact ((towardCenter_or_reverse h f).elim hf hd).elim
+      exact ((zz6y h f).elim hf hd).elim
 
-private theorem finiteEdgeSet [Finite V] : Finite G.edgeSet := by
+private theorem zz79 [Finite V] : Finite G.edgeSet := by
   let : Finite G.Dart := Finite.of_injective _ Dart.toProd_injective
   exact Finite.of_surjective (fun d : G.Dart => ⟨d.edge, d.edge_mem⟩) (fun ed =>
-    ⟨(dart_exists_of_edge ed).choose, Subtype.ext (dart_exists_of_edge ed).choose_spec⟩)
+    ⟨(zz1s ed).choose, Subtype.ext (zz1s ed).choose_spec⟩)
 
 private theorem card_marks [Finite V] (h : G.IsTree) :
     Nat.card (V ⊕ G.edgeSet) = Nat.card (Option G.Dart) := by
@@ -943,43 +943,43 @@ private theorem card_marks [Finite V] (h : G.IsTree) :
   omega
 
 /-- The single mark outside the range of the dart marking is the central feature. -/
-theorem exists_centerMark [Finite V] (h : G.IsTree) :
+theorem zz6t [Finite V] (h : G.IsTree) :
     ∃ m : V ⊕ G.edgeSet, (Set.range (dartMark h))ᶜ = {m} := by
-  let := finiteEdgeSet (G := G)
+  let := zz79 (G := G)
   let : Finite G.Dart := Finite.of_injective _ Dart.toProd_injective
   let := Fintype.ofFinite G.Dart
   apply Set.ncard_eq_one.mp
   apply Set.ncard_compl_of_ncard_eq_add
-  rw [Set.ncard_range_of_injective (dartMark_injective h), card_marks h]
+  rw [Set.ncard_range_of_injective (zz5n h), card_marks h]
   simp only [Nat.card_eq_fintype_card, Fintype.card_option, Nat.add_comm 1]
 
 noncomputable def centerMark [Finite V] (h : G.IsTree) : V ⊕ G.edgeSet :=
-  (exists_centerMark h).choose
+  (zz6t h).choose
 
-theorem eq_centerMark_iff [Finite V] (h : G.IsTree) {m : V ⊕ G.edgeSet} :
+theorem zz3k [Finite V] (h : G.IsTree) {m : V ⊕ G.edgeSet} :
     m = centerMark h ↔ m ∉ Set.range (dartMark h) := by
   change m ∈ ({centerMark h} : Set _) ↔ m ∈ (Set.range (dartMark h))ᶜ
   have hcenter : (Set.range (dartMark h))ᶜ = ({centerMark h} : Set _) :=
-    (exists_centerMark h).choose_spec
+    (zz6t h).choose_spec
   exact Iff.of_eq (congrArg (fun s : Set (V ⊕ G.edgeSet) => m ∈ s) hcenter.symm)
 
 noncomputable def expandMark [Finite V] (h : G.IsTree) : Option G.Dart → V ⊕ G.edgeSet
   | none => centerMark h
   | some d => dartMark h d
 
-theorem expandMark_injective [Finite V] (h : G.IsTree) : Function.Injective (expandMark h) := by
+theorem zz4g [Finite V] (h : G.IsTree) : Function.Injective (expandMark h) := by
   have hn (d : G.Dart) : dartMark h d ≠ centerMark h := fun he =>
-    (eq_centerMark_iff h).mp he (Set.mem_range_self d)
+    (zz3k h).mp he (Set.mem_range_self d)
   rintro (_ | d) (_ | e) he
   · rfl
   · exact (hn e he.symm).elim
   · exact (hn d he).elim
-  · exact congrArg some (dartMark_injective h he)
+  · exact congrArg some (zz5n h he)
 
 noncomputable def markedTreeEquiv [Finite V] (h : G.IsTree) : Option G.Dart ≃ V ⊕ G.edgeSet := by
-  letI := finiteEdgeSet (G := G)
+  letI := zz79 (G := G)
   exact Equiv.ofBijective (expandMark h)
-    ((Nat.bijective_iff_injective_and_card _).mpr ⟨expandMark_injective h, (card_marks h).symm⟩)
+    ((Nat.bijective_iff_injective_and_card _).mpr ⟨zz4g h, (card_marks h).symm⟩)
 
 def isoMark (e : G ≃g H) : V ⊕ G.edgeSet → W ⊕ H.edgeSet
   | .inl v => .inl (e v)
@@ -1004,7 +1004,7 @@ theorem dartMark_map (hG : G.IsTree) (hH : H.IsTree) (e : G ≃g H) (d : G.Dart)
 theorem centerMark_map [Finite V] [Finite W] (hG : G.IsTree) (hH : H.IsTree) (e : G ≃g H) :
     centerMark hH = isoMark e (centerMark hG) := by
   symm
-  apply (eq_centerMark_iff hH).mpr
+  apply (zz3k hH).mpr
   rintro ⟨d, hd⟩
   have heq : isoDart e (isoDart e.symm d) = d :=
     Dart.ext _ _ (Prod.ext (e.apply_symm_apply d.fst) (e.apply_symm_apply d.snd))
@@ -1015,7 +1015,7 @@ theorem centerMark_map [Finite V] [Finite W] (hG : G.IsTree) (hH : H.IsTree) (e 
       cases m <;> rfl
     rw [he]
     exact Equiv.injective _
-  exact (eq_centerMark_iff hG).mp rfl ⟨_, hinj hd⟩
+  exact (zz3k hG).mp rfl ⟨_, hinj hd⟩
 
 /-- The marked-tree correspondence commutes with graph isomorphisms. -/
 theorem expandMark_map [Finite V] [Finite W] (hG : G.IsTree) (hH : H.IsTree) (e : G ≃g H)
@@ -1052,7 +1052,7 @@ noncomputable def markedTreesQuotEquiv [Finite V] (P : SimpleGraph V → Prop) :
       refine ⟨e, ?_⟩
       rw [← expandMark_map x.1.property.1 y.1.property.1 e, he]
     · rintro ⟨e, he⟩
-      exact ⟨e, expandMark_injective y.1.property.1
+      exact ⟨e, zz4g y.1.property.1
         ((expandMark_map x.1.property.1 y.1.property.1 e x.2).trans he)⟩)
 
 abbrev DartFamily {V : Type*} (P : SimpleGraph V → Prop) :=
@@ -1126,7 +1126,7 @@ theorem markedTrees_count [Finite V] (P : SimpleGraph V → Prop) :
     Nat.card (Quot (@graphIso V P)) + Nat.card (Quot (@dartIso V P)) =
       Nat.card (Quot (@vertexIso V P)) + Nat.card (Quot (@edgeIso V P)) := by
   have (G : GraphFamily P) : Finite G.val.Dart := Finite.of_injective _ Dart.toProd_injective
-  have (G : GraphFamily P) : Finite G.val.edgeSet := finiteEdgeSet
+  have (G : GraphFamily P) : Finite G.val.edgeSet := zz79
   rw [← Nat.card_sum, ← Nat.card_sum]
   exact Nat.card_congr ((freeAndDartQuot P).symm.trans
     ((markedTreesQuotEquiv P).trans (vertexAndEdgeQuot P)))
@@ -1139,17 +1139,17 @@ open SimpleGraph A262395Glue A262395Dissymmetry
 
 variable {V : Type*} {G : SimpleGraph V}
 
-theorem near_not_mem_side (h : G.IsTree) {u v : V} (huv : G.Adj u v) :
+theorem zz6r (h : G.IsTree) {u v : V} (huv : G.Adj u v) :
     u ∉ side h u v := by
   change rootward h u u ≠ v
-  rw [rootward_self]
+  rw [zz4u]
   exact huv.ne
 
 abbrev farRoot (h : G.IsTree) {u v : V} (huv : G.Adj u v) : side h u v :=
-  ⟨v, far_mem_side h huv⟩
+  ⟨v, zz45 h huv⟩
 
 abbrev nearRoot (h : G.IsTree) {u v : V} (huv : G.Adj u v) : ↥((side h u v)ᶜ) :=
-  ⟨u, near_not_mem_side h huv⟩
+  ⟨u, zz6r h huv⟩
 
 /-- Reattach the two induced sides of an edge using only that edge. -/
 noncomputable def splitEdgeIso (h : G.IsTree) {u v : V} (huv : G.Adj u v) :
@@ -1165,7 +1165,7 @@ noncomputable def splitEdgeIso (h : G.IsTree) {u v : V} (huv : G.Adj u v) :
       simpa [glue, SimpleGraph.edge] using this
     constructor
     · intro hab
-      obtain ⟨ha, hb⟩ := crossing_side_only_edge h huv hab a.property b.property
+      obtain ⟨ha, hb⟩ := zz1o h huv hab a.property b.property
       exact ⟨Subtype.ext ha, Subtype.ext hb⟩
     · rintro ⟨ha, hb⟩
       rw [ha, hb]
@@ -1175,7 +1175,7 @@ noncomputable def splitEdgeIso (h : G.IsTree) {u v : V} (huv : G.Adj u v) :
       simpa [glue, SimpleGraph.edge] using this
     constructor
     · intro hab
-      obtain ⟨hb, ha⟩ := crossing_side_only_edge h huv hab.symm b.property a.property
+      obtain ⟨hb, ha⟩ := zz1o h huv hab.symm b.property a.property
       exact ⟨Subtype.ext ha, Subtype.ext hb⟩
     · rintro ⟨ha, hb⟩
       rw [ha, hb]
@@ -1183,12 +1183,12 @@ noncomputable def splitEdgeIso (h : G.IsTree) {u v : V} (huv : G.Adj u v) :
   · change G.Adj a b ↔ _
     simp [glue, SimpleGraph.edge]
 
-theorem edgeSplit_isTree (h : G.IsTree) {u v : V} (huv : G.Adj u v) :
+theorem zz49 (h : G.IsTree) {u v : V} (huv : G.Adj u v) :
     (G.induce (side h u v)).IsTree ∧ (G.induce (side h u v)ᶜ).IsTree := by
   have ht := (splitEdgeIso h huv).isTree_iff.mpr h
-  exact ⟨isTree_left_of_glue ht, isTree_right_of_glue ht⟩
+  exact ⟨zz4z ht, isTree_right_of_glue ht⟩
 
-theorem freeLeafCount_iso {W : Type*} {H : SimpleGraph W} (f : G ≃g H) :
+theorem zz1k {W : Type*} {H : SimpleGraph W} (f : G ≃g H) :
     freeLeafCount G = freeLeafCount H := by
   apply Set.ncard_congr'
   exact f.toEquiv.subtypeEquiv fun x => by
@@ -1204,10 +1204,10 @@ theorem plantedLeafCount_iso {W : Type*} {H : SimpleGraph W} (f : G ≃g H) (r :
       ((H.neighborSet (f x)).ncard = if f x = f r then 0 else 1)
     rw [Set.ncard_congr' (f.mapNeighborSet x), f.injective.eq_iff]
 
-theorem freeLeafCount_split_edge [Finite V] (h : G.IsTree) {u v : V} (huv : G.Adj u v) :
+theorem zz6f [Finite V] (h : G.IsTree) {u v : V} (huv : G.Adj u v) :
     freeLeafCount G = plantedLeafCount (G.induce (side h u v)) (farRoot h huv) +
       plantedLeafCount (G.induce (side h u v)ᶜ) (nearRoot h huv) :=
-  (freeLeafCount_iso (splitEdgeIso h huv)).symm.trans (freeLeafCount_glue _ _ _ _)
+  (zz1k (splitEdgeIso h huv)).symm.trans (freeLeafCount_glue _ _ _ _)
 
 end A262395Split
 
@@ -1311,7 +1311,7 @@ theorem glue_side_left (hG : G.IsTree) (ht : (glue G H v w).IsTree) (a : V) :
   let f : G →g glue G H v w := leftHom
   let p := treeWalk hG v a
   let p' := p.map f
-  have hp' : p'.IsPath := (treeWalk_isPath hG v a).map Sum.inl_injective
+  have hp' : p'.IsPath := (zz0j hG v a).map Sum.inl_injective
   change (treeWalk ht (f v) (f a)).snd ≠ .inr w
   rw [treeWalk_eq ht p' hp']
   change (p.map f).getVert 1 ≠ .inr w
@@ -1323,7 +1323,7 @@ theorem glue_side_right (hH : H.IsTree) (ht : (glue G H v w).IsTree) (a : W) :
   let f : H →g glue G H v w := rightHom
   let p := treeWalk hH w a
   let p' := p.map f
-  have hp' : p'.IsPath := (treeWalk_isPath hH w a).map Sum.inr_injective
+  have hp' : p'.IsPath := (zz0j hH w a).map Sum.inr_injective
   have he : (glue G H v w).Adj (.inl v) (.inr w) := by simp [glue, SimpleGraph.edge]
   have hnot : (Sum.inl v : V ⊕ W) ∉ p'.support := by
     change (Sum.inl v : V ⊕ W) ∉ (p.map f).support
@@ -1380,16 +1380,16 @@ noncomputable def dartSize : DartedClass → ℕ :=
   Quotient.lift (fun d => Nat.card d.carrier) (fun _ _ ⟨f⟩ => Nat.card_congr f.iso.toEquiv)
 
 noncomputable def dartLeaves : DartedClass → ℕ :=
-  Quotient.lift (fun d => freeLeafCount d.graph) (fun _ _ ⟨f⟩ => freeLeafCount_iso f.iso)
+  Quotient.lift (fun d => freeLeafCount d.graph) (fun _ _ ⟨f⟩ => zz1k f.iso)
 
 def farSide (d : Darted) : Set d.carrier := side d.tree d.dart.fst d.dart.snd
 
 def near (d : Darted) : Planted :=
-  onFinite ⟨d.graph.induce (farSide d)ᶜ, (edgeSplit_isTree d.tree d.dart.adj).2,
+  onFinite ⟨d.graph.induce (farSide d)ᶜ, (zz49 d.tree d.dart.adj).2,
     nearRoot d.tree d.dart.adj⟩
 
 def far (d : Darted) : Planted :=
-  onFinite ⟨d.graph.induce (farSide d), (edgeSplit_isTree d.tree d.dart.adj).1,
+  onFinite ⟨d.graph.induce (farSide d), (zz49 d.tree d.dart.adj).1,
     farRoot d.tree d.dart.adj⟩
 
 theorem side_iso {d e : Darted} (f : DartIso d e) (x : d.carrier) :
@@ -1414,7 +1414,7 @@ theorem split_leaf_count (d : DartedClass) :
     dartLeaves d = classLeaves (split d).1 + classLeaves (split d).2 := by
   refine Quotient.inductionOn d ?_
   intro d
-  exact (freeLeafCount_split_edge d.tree d.dart.adj).trans (Nat.add_comm _ _)
+  exact (zz6f d.tree d.dart.adj).trans (Nat.add_comm _ _)
 
 theorem split_size (d : DartedClass) :
     classSize (split d).1 + classSize (split d).2 = dartSize d := by
@@ -1595,7 +1595,7 @@ theorem gradeOfFin_surjective (n : ℕ) (e : Bool) : Function.Surjective (gradeO
   let G := d.graph.comap v.symm
   let f := SimpleGraph.Iso.comap v.symm d.graph
   have hG : G.IsTree := f.isTree_iff.mpr d.tree
-  have hl : freeLeafCount G = freeLeafCount d.graph := freeLeafCount_iso f
+  have hl : freeLeafCount G = freeLeafCount d.graph := zz1k f
   have hpar : LeafParity e G := by
     change Even (freeLeafCount G) ↔ e = true
     rw [hl]
@@ -1619,7 +1619,7 @@ noncomputable def markedDartsPairEquiv (n : ℕ) (e : Bool) :
       (Even (classLeaves (split d).1 + classLeaves (split d).2) ↔ e = true))
     rw [split_size, split_leaf_count])
 
-theorem dartCount_eq_pair (n : ℕ) (e : Bool) : dartCount n e = Nat.card (PairGrade n e) :=
+theorem zz3l (n : ℕ) (e : Bool) : dartCount n e = Nat.card (PairGrade n e) :=
   Nat.card_congr (markedDartsPairEquiv n e)
 
 end A262395DartGrade
@@ -1629,7 +1629,7 @@ namespace A262395PlantedSeries
 open SimpleGraph A262395Planted PowerSeries
 open scoped PowerSeries
 
-theorem classSize_pos (p : PlantedClass) : 0 < classSize p := by
+theorem zz3b (p : PlantedClass) : 0 < classSize p := by
   refine Quotient.inductionOn p ?_
   intro p
   let _ : Nonempty p.carrier := ⟨p.rooted.root⟩
@@ -1668,9 +1668,9 @@ noncomputable def ordinarySeries : ℚ⟦X⟧ := PowerSeries.mk ordinary
 noncomputable def signedSeries : ℚ⟦X⟧ := PowerSeries.mk signed
 
 instance no_grade_zero : IsEmpty (Grade 0) :=
-  ⟨fun p => (classSize_pos p.val).ne' p.property⟩
+  ⟨fun p => (zz3b p.val).ne' p.property⟩
 
-theorem ordinary_zero : ordinary 0 = 0 := by simp [ordinary]
+theorem zz2r : ordinary 0 = 0 := by simp [ordinary]
 
 theorem signed_zero : signed 0 = 0 := by simp [signed]
 
@@ -1689,10 +1689,10 @@ def branchVertexOrRoot (h : G.IsTree) (root : V) : BranchVertex h root ⊕ Unit 
   | .inl p => p.2.val
   | .inr _ => root
 
-theorem branchVertex_ne_root (h : G.IsTree) (root : V) (w : G.neighborSet root)
+theorem zz2p (h : G.IsTree) (root : V) (w : G.neighborSet root)
     (x : side h root w.val) : x.val ≠ root := by
   intro he
-  apply near_not_mem_side h w.property
+  apply zz6r h w.property
   exact (congrArg (fun v => v ∈ side h root w.val) he).mp x.property
 
 theorem branch_index_eq (h : G.IsTree) (root : V) {w z : G.neighborSet root}
@@ -1715,8 +1715,8 @@ noncomputable def branchPartition (h : G.IsTree) (root : V) : BranchVertex h roo
         have hxy : x = y := Subtype.ext hab
         subst y
         rfl
-      · exact (branchVertex_ne_root h root w x hab).elim
-      · exact (branchVertex_ne_root h root z y hab.symm).elim
+      · exact (zz2p h root w x hab).elim
+      · exact (zz2p h root z y hab.symm).elim
       · rfl
     · intro x
       by_cases hx : x = root
@@ -1724,26 +1724,26 @@ noncomputable def branchPartition (h : G.IsTree) (root : V) : BranchVertex h roo
       · let w : G.neighborSet root := ⟨rootward h x root, adj_rootward h (Ne.symm hx)⟩
         exact ⟨.inl ⟨w, ⟨x, rfl⟩⟩, rfl⟩)
 
-theorem neighbor_branch_iff (h : G.IsTree) (root : V) (w : G.neighborSet root)
+theorem zz1r (h : G.IsTree) (root : V) (w : G.neighborSet root)
     (x : side h root w.val) : G.Adj root x.val ↔ x.val = w.val := by
   constructor
   · intro hx
-    exact (far_mem_side h hx : rootward h x.val root = x.val).symm.trans x.property
+    exact (zz45 h hx : rootward h x.val root = x.val).symm.trans x.property
   · intro hx
     rw [hx]
     exact w.property
 
-theorem no_edges_across_branches (h : G.IsTree) (root : V) {w z : G.neighborSet root}
+theorem zz2z (h : G.IsTree) (root : V) {w z : G.neighborSet root}
     (hwz : w ≠ z) (x : side h root w.val) (y : side h root z.val) : ¬G.Adj x.val y.val := by
   intro hxy
   have hy : y.val ∉ side h root w.val := by
     intro hmem
     exact hwz (branch_index_eq h root (x := ⟨y.val, hmem⟩) (y := y) rfl)
-  exact branchVertex_ne_root h root z y (crossing_side_only_edge h w.property hxy x.property hy).2
+  exact zz2p h root z y (zz1o h w.property hxy x.property hy).2
 
 theorem branch_isTree (h : G.IsTree) (root : V) (w : G.neighborSet root) :
     (G.induce (side h root w.val)).IsTree :=
-  (edgeSplit_isTree h w.property).1
+  (zz49 h w.property).1
 
 end A262395Branches
 
@@ -1754,7 +1754,7 @@ open SimpleGraph A262395Dissymmetry A262395Branches
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 def branchRoot (h : G.IsTree) (r : V) (w : G.neighborSet r) : side h r w.val :=
-  ⟨w.val, far_mem_side h w.property⟩
+  ⟨w.val, zz45 h w.property⟩
 
 def neighborEquiv (e : G ≃g H) {r : V} {s : W} (er : e r = s) :
     G.neighborSet r ≃ H.neighborSet s :=
@@ -1786,12 +1786,12 @@ noncomputable def combineEquiv : V ≃ W :=
     ((Equiv.sumCongr (Equiv.sigmaCongr b (fun w => (f w).toEquiv)) (Equiv.refl Unit)).trans
       (branchPartition hH s))
 
-@[simp] theorem combineEquiv_root : combineEquiv hG hH r s b f r = s := by
+@[simp] theorem zz3n : combineEquiv hG hH r s b f r = s := by
   change combineEquiv hG hH r s b f (branchPartition hG r (.inr ())) = s
   simp [combineEquiv]
   rfl
 
-@[simp] theorem combineEquiv_branch (w) (x : side hG r w.val) :
+@[simp] theorem zz1t (w) (x : side hG r w.val) :
     combineEquiv hG hH r s b f x.val = (f w x).val := by
   change combineEquiv hG hH r s b f (branchPartition hG r (.inl ⟨w, x⟩)) = (f w x).val
   simp [combineEquiv]
@@ -1800,7 +1800,7 @@ noncomputable def combineEquiv : V ≃ W :=
 variable (hf : ∀ w, f w (branchRoot hG r w) = branchRoot hH s (b w))
 
 include hf in
-theorem branchRoot_eq_iff (w) (x : side hG r w.val) :
+theorem zz6w (w) (x : side hG r w.val) :
     (f w x).val = (b w).val ↔ x.val = w.val := by
   change (f w x).val = (branchRoot hH s (b w)).val ↔ x.val = (branchRoot hG r w).val
   rw [← hf w, ← Subtype.ext_iff]
@@ -1817,24 +1817,24 @@ noncomputable def combineIso : G ≃g H where
     rcases a with ⟨w, x⟩ | ⟨⟩ <;> rcases c with ⟨z, y⟩ | ⟨⟩
     · change H.Adj (combineEquiv hG hH r s b f x.val) (combineEquiv hG hH r s b f y.val) ↔
         G.Adj x.val y.val
-      rw [combineEquiv_branch, combineEquiv_branch]
+      rw [zz1t, zz1t]
       by_cases h : w = z
       · subst z
         exact (f w).map_adj_iff
-      · exact iff_of_false (no_edges_across_branches hH s (b.injective.ne h) _ _)
-          (no_edges_across_branches hG r h _ _)
+      · exact iff_of_false (zz2z hH s (b.injective.ne h) _ _)
+          (zz2z hG r h _ _)
     · change H.Adj (combineEquiv hG hH r s b f x.val) (combineEquiv hG hH r s b f r) ↔ G.Adj x.val r
-      rw [combineEquiv_branch, combineEquiv_root, H.adj_comm, G.adj_comm,
-        neighbor_branch_iff hH s (b w), neighbor_branch_iff hG r w]
-      exact branchRoot_eq_iff hG hH r s b f hf w x
+      rw [zz1t, zz3n, H.adj_comm, G.adj_comm,
+        zz1r hH s (b w), zz1r hG r w]
+      exact zz6w hG hH r s b f hf w x
     · change H.Adj (combineEquiv hG hH r s b f r) (combineEquiv hG hH r s b f y.val) ↔ G.Adj r y.val
-      rw [combineEquiv_branch, combineEquiv_root, neighbor_branch_iff hH s (b z), neighbor_branch_iff hG r z]
-      exact branchRoot_eq_iff hG hH r s b f hf z y
+      rw [zz1t, zz3n, zz1r hH s (b z), zz1r hG r z]
+      exact zz6w hG hH r s b f hf z y
     · change H.Adj (combineEquiv hG hH r s b f r) (combineEquiv hG hH r s b f r) ↔ G.Adj r r
       simp
 
 theorem combineIso_root : combineIso hG hH r s b f hf r = s :=
-  combineEquiv_root hG hH r s b f
+  zz3n hG hH r s b f
 
 /-- A rooted isomorphism is equivalent to a matching of the rooted branches. -/
 theorem rootedIso_iff_match : (∃ e : G ≃g H, e r = s) ↔
@@ -1850,7 +1850,7 @@ theorem rootedIso_iff_match : (∃ e : G ≃g H, e r = s) ↔
     exact ⟨combineIso hG hH r s b f hf, combineIso_root hG hH r s b f hf⟩
 
 /-- Two finite families give the same multiset exactly when an index bijection matches their entries. -/
-theorem multiset_eq_iff_match {α β γ : Type*} [Fintype α] [Fintype β] (f : α → γ) (g : β → γ) :
+theorem zz26 {α β γ : Type*} [Fintype α] [Fintype β] (f : α → γ) (g : β → γ) :
     ((Finset.univ : Finset α).val.map f = (Finset.univ : Finset β).val.map g) ↔
       ∃ b : α ≃ β, ∀ a, f a = g (b a) := by
   classical
@@ -1886,14 +1886,14 @@ noncomputable def branchesOn (p : Planted) : Multiset PlantedClass := by
   letI := Fintype.ofFinite (BranchIndex p)
   exact (Finset.univ : Finset (BranchIndex p)).val.map (fun w => classOf (branch p w))
 
-theorem branchesOn_eq_iff (p q : Planted) :
+theorem zz6v (p q : Planted) :
     branchesOn p = branchesOn q ↔ Nonempty (RootIso p.rooted q.rooted) := by
   classical
   let := Fintype.ofFinite (BranchIndex p)
   let := Fintype.ofFinite (BranchIndex q)
   change (Finset.univ : Finset (BranchIndex p)).val.map (fun w => classOf (branch p w)) =
     (Finset.univ : Finset (BranchIndex q)).val.map (fun w => classOf (branch q w)) ↔ _
-  rw [multiset_eq_iff_match]
+  rw [zz26]
   constructor
   · rintro ⟨b, hb⟩
     have hc (w) : Nonempty (RootIso (branch p w).rooted (branch q (b w)).rooted) :=
@@ -1908,11 +1908,11 @@ theorem branchesOn_eq_iff (p q : Planted) :
 
 /-- The multiset of rooted branch classes of a planted tree. -/
 noncomputable def branches : PlantedClass → Multiset PlantedClass :=
-  Quotient.lift branchesOn (fun p q h => (branchesOn_eq_iff p q).mpr h)
+  Quotient.lift branchesOn (fun p q h => (zz6v p q).mpr h)
 
-theorem branches_injective : Function.Injective branches := by
+theorem zz22 : Function.Injective branches := by
   rintro ⟨p⟩ ⟨q⟩ h
-  exact Quotient.sound ((branchesOn_eq_iff p q).mp h)
+  exact Quotient.sound ((zz6v p q).mp h)
 
 end A262395BranchClass
 
@@ -1960,10 +1960,10 @@ def graft : SimpleGraph (Carrier V) where
 @[simp] theorem center_adj (i : I) (x : V i) :
     (graft G r).Adj center (embed i x) ↔ x = r i := Iff.rfl
 
-@[simp] theorem embed_adj_center (i : I) (x : V i) :
+@[simp] theorem zz7i (i : I) (x : V i) :
     (graft G r).Adj (embed i x) center ↔ x = r i := Iff.rfl
 
-theorem embed_injective (i : I) : Function.Injective (embed (V := V) i) := by
+theorem zz27 (i : I) : Function.Injective (embed (V := V) i) := by
   intro x y h
   exact eq_of_heq (Sigma.mk.inj (Sum.inl.inj h)).2
 
@@ -1993,7 +1993,7 @@ noncomputable def graftNeighborEquiv : I ≃ (graft G r).neighborSet center :=
 
 @[simp] theorem graftNeighborEquiv_val (i : I) : (graftNeighborEquiv G r i).val = embed i (r i) := rfl
 
-theorem embed_adj_iff_mem_image (i j : I) (x : V i) (y : V j) :
+theorem zz38 (i j : I) (x : V i) (y : V j) :
     (graft G r).Adj (embed i x) (embed j y) ↔ embed j y ∈ embed i '' (G i).neighborSet x := by
   constructor
   · rintro ⟨hij, h⟩
@@ -2002,7 +2002,7 @@ theorem embed_adj_iff_mem_image (i j : I) (x : V i) (y : V j) :
   · rintro ⟨z, hz, he⟩
     have hij := (Sigma.mk.inj (Sum.inl.inj he)).1
     subst j
-    have hzy := embed_injective i he
+    have hzy := zz27 i he
     subst y
     exact ⟨rfl, hz⟩
 
@@ -2014,27 +2014,27 @@ theorem neighborSet_embed (i : I) (x : V i) [DecidableEq (V i)] :
   by_cases hx : x = r i <;> rcases z with ⟨j, y⟩ | ⟨⟩
   · change (graft G r).Adj (embed i x) (embed j y) ↔ embed j y ∈ _
     rw [if_pos hx, Set.mem_insert_iff, or_iff_right (show embed j y ≠ A262395Graft.center from Sum.inl_ne_inr)]
-    exact embed_adj_iff_mem_image G r i j x y
+    exact zz38 G r i j x y
   · change (graft G r).Adj (embed i x) A262395Graft.center ↔ A262395Graft.center ∈ _
-    rw [embed_adj_center, if_pos hx]
+    rw [zz7i, if_pos hx]
     simp [hx]
   · change (graft G r).Adj (embed i x) (embed j y) ↔ embed j y ∈ _
     rw [if_neg hx]
-    exact embed_adj_iff_mem_image G r i j x y
+    exact zz38 G r i j x y
   · change (graft G r).Adj (embed i x) A262395Graft.center ↔ A262395Graft.center ∈ _
-    rw [embed_adj_center, if_neg hx]
+    rw [zz7i, if_neg hx]
     simp [hx, A262395Graft.center, embed]
 
-theorem ncard_neighbor_embed (i : I) (x : V i) [DecidableEq (V i)] [Finite (V i)] :
+theorem zz4f (i : I) (x : V i) [DecidableEq (V i)] [Finite (V i)] :
     ((graft G r).neighborSet (embed i x)).ncard =
       ((G i).neighborSet x).ncard + if x = r i then 1 else 0 := by
   rw [neighborSet_embed]
   by_cases hx : x = r i
   · rw [if_pos hx, if_pos hx, Set.ncard_insert_of_notMem (by simp [A262395Graft.center, embed]),
-      Set.ncard_image_of_injective _ (embed_injective i)]
-  · simp [hx, Set.ncard_image_of_injective _ (embed_injective i)]
+      Set.ncard_image_of_injective _ (zz27 i)]
+  · simp [hx, Set.ncard_image_of_injective _ (zz27 i)]
 
-theorem ncard_neighbor_center : ((graft G r).neighborSet A262395Graft.center).ncard = Nat.card I :=
+theorem zz3x : ((graft G r).neighborSet A262395Graft.center).ncard = Nat.card I :=
   Nat.card_congr (graftNeighborEquiv G r).symm
 
 private theorem total_neighbors {A : Type*} [Fintype A] (X : SimpleGraph A) :
@@ -2055,7 +2055,7 @@ theorem graft_isTree [Fintype I] [∀ i, Finite (V i)] (h : ∀ i, (G i).IsTree)
     ∑ _ : Unit, ((graft G r).neighborSet center).ncard) = _ at hg
   have hi (i : I) : (∑ x : V i, ((graft G r).neighborSet (embed i x)).ncard) + 1 =
       2 * Nat.card (V i) := by
-    simp_rw [ncard_neighbor_embed]
+    simp_rw [zz4f]
     rw [Finset.sum_add_distrib, total_neighbors]
     simp only [Finset.sum_ite_eq', Finset.mem_univ, if_true]
     have hc := (isTree_iff_connected_and_card.mp (h i)).2
@@ -2064,7 +2064,7 @@ theorem graft_isTree [Fintype I] [∀ i, Finite (V i)] (h : ∀ i, (G i).IsTree)
   rw [Finset.sum_add_distrib, ← Finset.mul_sum] at he
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one,
     ← Nat.card_eq_fintype_card] at he
-  rw [ncard_neighbor_center] at hg
+  rw [zz3x] at hg
   simp only [Fintype.sum_unique] at hg
   rw [Nat.card_sum, Nat.card_sigma]
   have hu : Nat.card Unit = 1 := by simp
@@ -2076,7 +2076,7 @@ include h in
 theorem rootward_graft (i : I) (x : V i) : rootward t (embed i x) center = embed i (r i) := by
   let p : (graft G r).Walk (embed i (r i)) (embed i x) :=
     (treeWalk (h i) (r i) x).map (embedHom G r i)
-  have hp : p.IsPath := (treeWalk_isPath (h i) _ _).map (embed_injective i)
+  have hp : p.IsPath := (zz0j (h i) _ _).map (zz27 i)
   have hn : center ∉ p.support := by
     have hs : p.support = (treeWalk (h i) (r i) x).support.map (embedHom G r i) :=
       Walk.support_map (embedHom G r i) (treeWalk (h i) (r i) x)
@@ -2093,7 +2093,7 @@ noncomputable def graftBranchEquiv (i : I) : V i ≃ side t center (embed i (r i
   Equiv.ofBijective (fun x => ⟨embed i x, rootward_graft G r h t i x⟩) (by
     constructor
     · intro x y he
-      exact embed_injective i (congrArg Subtype.val he)
+      exact zz27 i (congrArg Subtype.val he)
     · rintro ⟨(⟨j, x⟩ | ⟨⟩), hx⟩
       · change rootward t (embed j x) center = embed i (r i) at hx
         rw [rootward_graft G r h t] at hx
@@ -2101,7 +2101,7 @@ noncomputable def graftBranchEquiv (i : I) : V i ≃ side t center (embed i (r i
         subst j
         exact ⟨x, rfl⟩
       · change rootward t center center = embed i (r i) at hx
-        rw [rootward_self] at hx
+        rw [zz4u] at hx
         exact (Sum.inr_ne_inl hx).elim)
 
 noncomputable def graftBranchIso (i : I) :
@@ -2137,12 +2137,12 @@ theorem graftBranchClass (p : I → Planted) (i : I) :
     graftBranchIso_root (fun i => (p i).rooted.graph) (fun i => (p i).rooted.root)
       (fun i => (p i).rooted.tree) (ofFamily p).rooted.tree i⟩⟩
 
-theorem branches_ofFamily (p : I → Planted) :
+theorem zz3o (p : I → Planted) :
     branches (classOf (ofFamily p)) = (Finset.univ : Finset I).val.map (fun i => classOf (p i)) := by
   classical
   let := Fintype.ofFinite (BranchIndex (ofFamily p))
   change (Finset.univ : Finset (BranchIndex (ofFamily p))).val.map (fun i => classOf (branch (ofFamily p) i)) = _
-  apply (multiset_eq_iff_match _ _).mpr
+  apply (zz26 _ _).mpr
   refine ⟨(graftIndex p).symm, fun w => ?_⟩
   calc
     classOf (branch (ofFamily p) w) =
@@ -2156,11 +2156,11 @@ theorem branches_surjective : Function.Surjective branches := by
   let e := (Fintype.equivFin m.toEnumFinset).symm
   let p : Fin (Fintype.card m.toEnumFinset) → Planted := fun i => Quotient.out (e i).val.1
   refine ⟨classOf (ofFamily p), ?_⟩
-  rw [branches_ofFamily]
+  rw [zz3o]
   calc
     (Finset.univ : Finset (Fin (Fintype.card m.toEnumFinset))).val.map (fun i => classOf (p i)) =
         (Finset.univ : Finset m.toEnumFinset).val.map (fun i => i.val.1) :=
-      (multiset_eq_iff_match _ _).mpr ⟨e, fun i => Quotient.out_eq (e i).val.1⟩
+      (zz26 _ _).mpr ⟨e, fun i => Quotient.out_eq (e i).val.1⟩
     _ = m := by
       rw [Finset.univ_eq_attach, Finset.attach_val]
       change m.toEnumFinset.val.attach.map (Prod.fst ∘ Subtype.val) = m
@@ -2168,7 +2168,7 @@ theorem branches_surjective : Function.Surjective branches := by
 
 /-- A planted tree up to root-preserving isomorphism is a multiset of planted branches. -/
 noncomputable def branchesEquiv : PlantedClass ≃ Multiset PlantedClass :=
-  Equiv.ofBijective branches ⟨branches_injective, branches_surjective⟩
+  Equiv.ofBijective branches ⟨zz22, branches_surjective⟩
 
 end A262395Multiset
 
@@ -2196,7 +2196,7 @@ noncomputable def leafAt {A : Type*} (X : SimpleGraph A) (root : A) (k : ℕ) : 
   exact {x | (X.neighborSet x).ncard = if x = root then k else 1}.ncard
 
 /-- When the graft root is counted at prescribed degree k, all other leaves come from the branches. -/
-theorem graft_leaf_count [Fintype I] [∀ i, Finite (V i)] (k : ℕ) :
+theorem zz7g [Fintype I] [∀ i, Finite (V i)] (k : ℕ) :
     leafAt (graft G r) A262395Graft.center k =
       (∑ i, plantedLeafCount (G i) (r i)) + if Nat.card I = k then 1 else 0 := by
   classical
@@ -2205,12 +2205,12 @@ theorem graft_leaf_count [Fintype I] [∀ i, Finite (V i)] (k : ℕ) :
   have hL (x : Σ i, V i) : M (.inl x) ↔ L x.1 x.2 := by
     rcases x with ⟨i, x⟩
     change (((graft G r).neighborSet (embed i x)).ncard = if embed i x = A262395Graft.center then k else 1) ↔ L i x
-    rw [if_neg (show embed i x ≠ A262395Graft.center from Sum.inl_ne_inr), ncard_neighbor_embed]
+    rw [if_neg (show embed i x ≠ A262395Graft.center from Sum.inl_ne_inr), zz4f]
     by_cases hx : x = r i <;> simp [L, hx]
   have hM (u : Unit) : M (.inr u) ↔ Nat.card I = k := by
     cases u
     change (((graft G r).neighborSet A262395Graft.center).ncard = if (A262395Graft.center : Carrier V) = A262395Graft.center then k else 1) ↔ _
-    rw [if_pos rfl, ncard_neighbor_center]
+    rw [if_pos rfl, zz3x]
   let e : {x // M x} ≃ (Σ i, {x // L i x}) ⊕ {u : Unit // Nat.card I = k} :=
     Equiv.subtypeSum.trans (Equiv.sumCongr ((Equiv.subtypeEquivRight hL).trans (unfoldSubtypeSigma L))
       (Equiv.subtypeEquivRight hM))
@@ -2238,16 +2238,16 @@ theorem graft_leaf_count [Fintype I] [∀ i, Finite (V i)] (k : ℕ) :
         by_cases hx : x = r i <;> simp [L, hx]
   simp only [hu, hw]
 
-theorem graft_plantedLeafCount [Fintype I] [∀ i, Finite (V i)] :
+theorem zz7s [Fintype I] [∀ i, Finite (V i)] :
     plantedLeafCount (graft G r) A262395Graft.center =
       (∑ i, plantedLeafCount (G i) (r i)) + if Nat.card I = 0 then 1 else 0 :=
-  graft_leaf_count G r 0
+  zz7g G r 0
 
 theorem graft_freeLeafCount [Fintype I] [∀ i, Finite (V i)] :
     freeLeafCount (graft G r) =
       (∑ i, plantedLeafCount (G i) (r i)) + if Nat.card I = 1 then 1 else 0 := by
   classical
-  simpa [freeLeafCount, leafAt] using graft_leaf_count G r 1
+  simpa [freeLeafCount, leafAt] using zz7g G r 1
 
 end A262395GraftWeight
 
@@ -2258,20 +2258,20 @@ open SimpleGraph A262395Planted A262395BranchClass A262395Multiset A262395Graft
 open scoped BigOperators
 
 noncomputable def classFreeLeaves : PlantedClass → ℕ :=
-  Quotient.lift (fun p => freeLeafCount p.rooted.graph) (fun _ _ ⟨e⟩ => A262395Split.freeLeafCount_iso e.val)
+  Quotient.lift (fun p => freeLeafCount p.rooted.graph) (fun _ _ ⟨e⟩ => A262395Split.zz1k e.val)
 
 theorem every_class_graft (q : PlantedClass) :
     ∃ (I : Type) (hI : Fintype I) (p : I → Planted), q = classOf (@ofFamily I hI p) := by
   let p := Quotient.out q
   let := Fintype.ofFinite (BranchIndex p)
   refine ⟨BranchIndex p, inferInstance, branch p, ?_⟩
-  apply branches_injective
+  apply zz22
   calc
     branches q = branches (classOf p) := congrArg branches (Quotient.out_eq q).symm
-    _ = branches (classOf (ofFamily (branch p))) := by rw [branches_ofFamily]; rfl
+    _ = branches (classOf (ofFamily (branch p))) := by rw [zz3o]; rfl
 
 /-- Rooting adds one vertex. Summing the branch leaf counts omits only the root. -/
-theorem weighted_branches (q : PlantedClass) :
+theorem zz06 (q : PlantedClass) :
     classSize q = ((branches q).map classSize).sum + 1 ∧
     classLeaves q = ((branches q).map classLeaves).sum + (if (branches q).card = 0 then 1 else 0) ∧
     classFreeLeaves q = ((branches q).map classLeaves).sum + (if (branches q).card = 1 then 1 else 0) := by
@@ -2280,14 +2280,14 @@ theorem weighted_branches (q : PlantedClass) :
   let G (i : I) := (p i).rooted.graph
   let r (i : I) := (p i).rooted.root
   let _ : ∀ i, Finite (p i).carrier := fun i => inferInstance
-  rw [branches_ofFamily]
+  rw [zz3o]
   simp only [Multiset.map_map, Multiset.card_map]
   refine ⟨?_, ?_, ?_⟩
   · exact graft_size (V := fun i => (p i).carrier)
   · change plantedLeafCount (graft G r) center =
       (∑ i, plantedLeafCount (G i) (r i)) + if Fintype.card I = 0 then 1 else 0
     rw [← Nat.card_eq_fintype_card]
-    exact graft_plantedLeafCount G r
+    exact zz7s G r
   · change freeLeafCount (graft G r) =
       (∑ i, plantedLeafCount (G i) (r i)) + if Fintype.card I = 1 then 1 else 0
     rw [← Nat.card_eq_fintype_card]
@@ -2326,7 +2326,7 @@ theorem gradeOfFin_surjective (n : ℕ) (e : Bool) : Function.Surjective (gradeO
   let q := pullback p.rooted f.symm
   have hq : LeafParity e q.graph := by
     change Even (freeLeafCount q.graph) ↔ e = true
-    rw [freeLeafCount_iso (pullbackIso p.rooted f.symm).val]
+    rw [zz1k (pullbackIso p.rooted f.symm).val]
     exact hp
   refine ⟨Quot.mk _ ⟨⟨q.graph, q.tree, hq⟩, q.root⟩, Subtype.ext ?_⟩
   exact Quotient.sound ⟨pullbackIso p.rooted f.symm⟩
@@ -2342,7 +2342,7 @@ abbrev PlantedForestGrade (n : ℕ) := {m : Forest // forestSize m + 1 = n}
 noncomputable def plantedForestEquiv (n : ℕ) : A262395Planted.Grade n ≃ PlantedForestGrade n :=
   branchesEquiv.subtypeEquiv fun p => by
     change classSize p = n ↔ forestSize (branches p) + 1 = n
-    simp only [forestSize, (weighted_branches p).1]
+    simp only [forestSize, (zz06 p).1]
 
 end A262395VertexGrade
 
@@ -2352,7 +2352,7 @@ open A262395Planted A262395PlantedSeries A262395VertexGrade
 
 abbrev ForestAt (n : ℕ) := {m : Forest // forestSize m = n}
 
-theorem branchSize_le_of_mem (m : Forest) {p : PlantedClass} (hp : p ∈ m) :
+theorem zz4i (m : Forest) {p : PlantedClass} (hp : p ∈ m) :
     classSize p ≤ forestSize m := by
   induction m using Multiset.induction_on with
   | empty => simp at hp
@@ -2396,18 +2396,18 @@ theorem ordinary_succ (n : ℕ) : ordinary (n + 1) = forestOrdinary n := by
   unfold ordinary forestOrdinary
   rw [Nat.card_congr (plantedForestSuccEquiv n)]
 
-theorem signed_succ_of_pos (n : ℕ) (hn : 0 < n) : signed (n + 1) = forestSigned n := by
+theorem zz5g (n : ℕ) (hn : 0 < n) : signed (n + 1) = forestSigned n := by
   classical
   let _ : Fintype (A262395Planted.Grade (n + 1)) := Fintype.ofFinite _
   let _ : Fintype (ForestAt n) := Fintype.ofFinite _
   unfold signed forestSigned
   apply Fintype.sum_equiv (plantedForestSuccEquiv n)
   intro p
-  have hleaf := (A262395BranchWeight.weighted_branches p.val).2.1
+  have hleaf := (A262395BranchWeight.zz06 p.val).2.1
   have hn0 : (A262395BranchClass.branches p.val).card ≠ 0 := by
     intro h
     have he := Multiset.card_eq_zero.mp h
-    have hsize := (A262395BranchWeight.weighted_branches p.val).1
+    have hsize := (A262395BranchWeight.zz06 p.val).1
     rw [p.property, he] at hsize
     simp at hsize
     omega
@@ -2436,7 +2436,7 @@ noncomputable def sizeIndexFiber {n : ℕ} (d : Fin (n + 1)) :
   left_inv := by intro c; rfl
   right_inv := by intro c; rfl
 
-theorem sumThrough_eq_sumGrade {R : Type*} [AddCommMonoid R] (n : ℕ) (f : PlantedClass → R) :
+theorem zz7n {R : Type*} [AddCommMonoid R] (n : ℕ) (f : PlantedClass → R) :
     sumThrough n f = ∑ d : Fin (n + 1), sumGrade d f := by
   classical
   let _ : Fintype (Through n) := Fintype.ofFinite _
@@ -2558,7 +2558,7 @@ theorem signedVertex_succ (n : ℕ) : (signedVertex (n + 1) : ℚ) = forestSigne
         (-1 : ℚ) ^ (forestLeaves m.val + if m.val.card = 1 then 1 else 0) := by
       apply Fintype.sum_equiv (plantedForestSuccEquiv n)
       intro p
-      exact congrArg (fun n : ℕ => (-1 : ℚ) ^ n) (weighted_branches p.val).2.2
+      exact congrArg (fun n : ℕ => (-1 : ℚ) ^ n) (zz06 p.val).2.2
     _ = ∑ m : A262395ForestProduct.ForestAt n, ((-1 : ℚ) ^ forestLeaves m.val -
         2 * (if m.val.card = 1 then (-1 : ℚ) ^ forestLeaves m.val else 0)) := by
       refine Finset.sum_congr rfl fun m _ => ?_
@@ -2617,16 +2617,16 @@ noncomputable def markedPairAtEquiv (n : ℕ) (e : Bool) : PairGrade n e ≃
   left_inv _ := rfl
   right_inv _ := rfl
 
-theorem signedDart_eq_pair_sum (n : ℕ) : (signedDart n : ℚ) =
+theorem zz7o (n : ℕ) : (signedDart n : ℚ) =
     @Finset.sum (PairAt n) ℚ _ (@Finset.univ _ (Fintype.ofFinite _)) (fun p =>
       plantedSign p.val.1 * plantedSign p.val.2) := by
   classical
   let _ : Fintype (PairAt n) := Fintype.ofFinite _
   have ht : dartCount n true = Nat.card {p : PairAt n // Even (classLeaves p.val.1 + classLeaves p.val.2)} := by
-    refine (dartCount_eq_pair n true).trans ((Nat.card_congr (markedPairAtEquiv n true)).trans ?_)
+    refine (zz3l n true).trans ((Nat.card_congr (markedPairAtEquiv n true)).trans ?_)
     exact Nat.card_congr ((Equiv.refl _).subtypeEquiv fun _ => by simp)
   have hf : dartCount n false = Nat.card {p : PairAt n // ¬Even (classLeaves p.val.1 + classLeaves p.val.2)} := by
-    refine (dartCount_eq_pair n false).trans ((Nat.card_congr (markedPairAtEquiv n false)).trans ?_)
+    refine (zz3l n false).trans ((Nat.card_congr (markedPairAtEquiv n false)).trans ?_)
     exact Nat.card_congr ((Equiv.refl _).subtypeEquiv fun _ => by simp)
   rw [signedDart, Int.cast_sub, Int.cast_natCast, Int.cast_natCast, ht, hf]
   simpa only [plantedSign, pow_add] using
@@ -2636,7 +2636,7 @@ theorem signedDart_coeff (n : ℕ) : (signedDart n : ℚ) = coeff n (signedSerie
   classical
   let _ (k : ℕ) : Fintype (A262395Planted.Grade k) := Fintype.ofFinite _
   let _ : Fintype (PairAt n) := Fintype.ofFinite _
-  rw [signedDart_eq_pair_sum n]
+  rw [zz7o n]
   calc
     _ = ∑ d : (Σ i : Fin (n + 1), A262395Planted.Grade i × A262395Planted.Grade (n - i)),
         plantedSign d.2.1.val * plantedSign d.2.2.val :=
@@ -2717,7 +2717,7 @@ abbrev PairGrade (n : ℕ) (e : Bool) :=
 def undirect {n : ℕ} {e : Bool} (p : A262395DartGrade.PairGrade n e) : PairGrade n e :=
   ⟨s(p.val.1, p.val.2), p.property⟩
 
-theorem undirect_surjective {n : ℕ} {e : Bool} :
+theorem zz2t {n : ℕ} {e : Bool} :
     Function.Surjective (undirect (n := n) (e := e)) := by
   rintro ⟨s, hs⟩
   revert hs
@@ -2728,7 +2728,7 @@ theorem undirect_surjective {n : ℕ} {e : Bool} :
 private def unorderedPair (d : Darted) : Sym2 PlantedClass :=
   s((split (dartClass d)).1, (split (dartClass d)).2)
 
-private theorem unorderedPair_eq_iff (d e : Darted) :
+private theorem zz4b (d e : Darted) :
     unorderedPair d = unorderedPair e ↔ undirected d e := by
   rw [undirected_iff]
   constructor
@@ -2749,10 +2749,10 @@ private theorem unorderedPair_eq_iff (d e : Darted) :
       exact Sym2.eq_swap
 
 private noncomputable def finDart {n : ℕ} {e : Bool} (ed : EdgeFamily (LeafParity (n := n) e)) :
-    ed.1.val.Dart := (dart_exists_of_edge ed.2).choose
+    ed.1.val.Dart := (zz1s ed.2).choose
 
 private theorem finDart_edge {n : ℕ} {e : Bool} (ed : EdgeFamily (LeafParity (n := n) e)) :
-    (finDart ed).edge = ed.2.val := (dart_exists_of_edge ed.2).choose_spec
+    (finDart ed).edge = ed.2.val := (zz1s ed.2).choose_spec
 
 private noncomputable def toPair {n : ℕ} {e : Bool} (ed : EdgeFamily (LeafParity (n := n) e)) :
     PairGrade n e := undirect (markedDartsPairEquiv n e (Quot.mk _ ⟨ed.1, finDart ed⟩))
@@ -2762,7 +2762,7 @@ private theorem toPair_eq_iff {n : ℕ} {e : Bool} (d f : EdgeFamily (LeafParity
   rw [Subtype.ext_iff]
   change unorderedPair (A262395DartGrade.finRep ⟨d.1, finDart d⟩) =
     unorderedPair (A262395DartGrade.finRep ⟨f.1, finDart f⟩) ↔ edgeIso d f
-  rw [unorderedPair_eq_iff]
+  rw [zz4b]
   change (∃ i : d.1.val ≃g f.1.val, (finDart d).edge.map i = (finDart f).edge) ↔ edgeIso d f
   simp only [finDart_edge, edgeIso]
 
@@ -2773,7 +2773,7 @@ noncomputable def markedEdgesPairEquiv (n : ℕ) (e : Bool) :
     · rintro ⟨d⟩ ⟨f⟩ hh
       exact Quot.sound ((toPair_eq_iff d f).mp hh)
     · intro p
-      obtain ⟨q, rfl⟩ := undirect_surjective p
+      obtain ⟨q, rfl⟩ := zz2t p
       obtain ⟨q, rfl⟩ := (markedDartsPairEquiv n e).surjective q
       refine Quot.inductionOn q ?_
       intro d
@@ -2781,7 +2781,7 @@ noncomputable def markedEdgesPairEquiv (n : ℕ) (e : Bool) :
       refine ⟨Quot.mk _ ed, Subtype.ext ?_⟩
       change unorderedPair (A262395DartGrade.finRep ⟨ed.1, finDart ed⟩) =
         unorderedPair (A262395DartGrade.finRep d)
-      apply (unorderedPair_eq_iff _ _).mpr
+      apply (zz4b _ _).mpr
       refine ⟨SimpleGraph.Iso.refl, ?_⟩
       change (finDart ed).edge.map id = d.2.edge
       rw [finDart_edge, Sym2.map_id]
@@ -2825,7 +2825,7 @@ private theorem undirect_fiber [DecidableEq PlantedClass] {n : ℕ} {e : Bool}
     (q : A262395EdgeGrade.PairGrade n e) :
     Nat.card {p : A262395DartGrade.PairGrade n e // undirect p = q} =
       if q.val.IsDiag then 1 else 2 := by
-  obtain ⟨p, rfl⟩ := undirect_surjective q
+  obtain ⟨p, rfl⟩ := zz2t q
   have he : {x | undirect x = undirect p} = ({p, swapPair p} : Set _) := by
     ext x
     change undirect x = undirect p ↔ _
@@ -2878,8 +2878,8 @@ private theorem marked_count (n : ℕ) (e : Bool) :
   let toPair : A262395DartGrade.PairGrade n e → PairAt n := fun p => ⟨p.val, p.property.1⟩
   let _ : Finite (A262395DartGrade.PairGrade n e) := Finite.of_injective toPair
     (fun _ _ h => Subtype.ext (congrArg (fun p : PairAt n => p.val) h))
-  let _ : Finite (A262395EdgeGrade.PairGrade n e) := Finite.of_surjective _ undirect_surjective
-  rw [dartCount_eq_pair, edgeCount_eq_pair]
+  let _ : Finite (A262395EdgeGrade.PairGrade n e) := Finite.of_surjective _ zz2t
+  rw [zz3l, edgeCount_eq_pair]
   exact double_card_of_fibers undirect (fun q => q.val.IsDiag) undirect_fiber
 
 theorem signedEdge_relation (n : ℕ) : (signedDart n : ℚ) +
@@ -2942,11 +2942,11 @@ open A262395Euler (Series)
 
 noncomputable def formalExp (p : Series) : Series := (exp ℚ).subst p
 
-theorem deriv_formalExp {p : Series} (hp : constantCoeff p = 0) :
+theorem zz28 {p : Series} (hp : constantCoeff p = 0) :
     derivative ℚ (formalExp p) = formalExp p * derivative ℚ p := by
   rw [formalExp, derivative_subst (HasSubst.of_constantCoeff_zero' hp), derivative_exp]
 
-theorem const_formalExp {p : Series} (hp : constantCoeff p = 0) :
+theorem zz10 {p : Series} (hp : constantCoeff p = 0) :
     constantCoeff (formalExp p) = 1 := by
   rw [formalExp, ← coeff_zero_eq_constantCoeff,
     coeff_subst' (HasSubst.of_constantCoeff_zero' hp), finsum_eq_single _ 0]
@@ -2954,7 +2954,7 @@ theorem const_formalExp {p : Series} (hp : constantCoeff p = 0) :
   · intro d hd
     simp [coeff_zero_eq_constantCoeff, hp, zero_pow hd]
 
-theorem derivative_solution_unique {f g A : Series}
+theorem zz2c {f g A : Series}
     (hf : derivative ℚ f = f * A) (hg : derivative ℚ g = g * A)
     (h0 : constantCoeff f = constantCoeff g) : f = g := by
   ext n
@@ -2973,15 +2973,15 @@ theorem derivative_solution_unique {f g A : Series}
       rw [coeff_derivative, hmul, ← he', coeff_derivative] at he
       exact mul_right_cancel₀ (by positivity) he
 
-theorem formalExp_add {p q : Series} (hp : constantCoeff p = 0) (hq : constantCoeff q = 0) :
+theorem zz1v {p q : Series} (hp : constantCoeff p = 0) (hq : constantCoeff q = 0) :
     formalExp (p + q) = formalExp p * formalExp q := by
   have hpq : constantCoeff (p + q) = 0 := by simp [hp, hq]
-  apply derivative_solution_unique (A := derivative ℚ p + derivative ℚ q)
-  · rw [deriv_formalExp hpq, map_add]
-  · rw [Derivation.leibniz, deriv_formalExp hp, deriv_formalExp hq]
+  apply zz2c (A := derivative ℚ p + derivative ℚ q)
+  · rw [zz28 hpq, map_add]
+  · rw [Derivation.leibniz, zz28 hp, zz28 hq]
     simp only [smul_eq_mul]
     ring
-  · simp [const_formalExp hpq, const_formalExp hp, const_formalExp hq]
+  · simp [zz10 hpq, zz10 hp, zz10 hq]
 
 noncomputable def geom : Series := PowerSeries.mk fun _ => 1
 
@@ -2989,7 +2989,7 @@ theorem geom_identity : (1 - (X : Series)) * geom = 1 := by
   ext n
   cases n <;> simp [geom, sub_mul, coeff_succ_X_mul]
 
-theorem formalExp_zero : formalExp 0 = 1 := by
+theorem zz63 : formalExp 0 = 1 := by
   simp [formalExp, subst_zero_eq_C_constantCoeff]
 
 end A262395FormalExp
@@ -3023,66 +3023,66 @@ namespace A262395TreeGrowth
 
 open A262395Planted A262395PlantedSeries A262395BranchClass A262395Multiset A262395BranchWeight
 
-theorem branches_from_multiset (m : Multiset PlantedClass) :
+theorem zz0e (m : Multiset PlantedClass) :
     branches (branchesEquiv.symm m) = m :=
   branchesEquiv.apply_symm_apply m
 
-theorem size_from_multiset (m : Multiset PlantedClass) :
+theorem zz17 (m : Multiset PlantedClass) :
     classSize (branchesEquiv.symm m) = (m.map classSize).sum + 1 := by
-  rw [(weighted_branches (branchesEquiv.symm m)).1, branches_from_multiset]
+  rw [(zz06 (branchesEquiv.symm m)).1, zz0e]
 
 noncomputable def singleVertex : PlantedClass := branchesEquiv.symm 0
 
-theorem singleVertex_size : classSize singleVertex = 1 := by
-  simp [singleVertex, size_from_multiset]
+theorem zz6l : classSize singleVertex = 1 := by
+  simp [singleVertex, zz17]
 
 theorem singleVertex_leaves : classLeaves singleVertex = 1 := by
-  rw [(weighted_branches singleVertex).2.1]
-  simp [singleVertex, branches_from_multiset]
+  rw [(zz06 singleVertex).2.1]
+  simp [singleVertex, zz0e]
 
 theorem size_one_unique (p : PlantedClass) (h : classSize p = 1) : p = singleVertex := by
   have hs : ((branches p).map classSize).sum = 0 := by
-    have hsize := (weighted_branches p).1
+    have hsize := (zz06 p).1
     omega
   have hm : branches p = 0 := by
     refine Multiset.eq_zero_of_forall_notMem ?_
     intro q hq
     obtain ⟨rest, hrest⟩ := Multiset.exists_cons_of_mem hq
     rw [hrest, Multiset.map_cons, Multiset.sum_cons] at hs
-    have hpos := classSize_pos q
+    have hpos := zz3b q
     omega
-  apply branches_injective
-  simpa [singleVertex, branches_from_multiset] using hm
+  apply zz22
+  simpa [singleVertex, zz0e] using hm
 
 noncomputable def addRoot {n : ℕ} (p : Grade n) : Grade (n + 1) :=
-  ⟨branchesEquiv.symm {p.val}, by simpa [size_from_multiset] using p.property⟩
+  ⟨branchesEquiv.symm {p.val}, by simpa [zz17] using p.property⟩
 
 noncomputable def addLeaf {n : ℕ} (p : Grade n) : Grade (n + 1) :=
   ⟨branchesEquiv.symm (singleVertex ::ₘ branches p.val), by
-    rw [size_from_multiset, Multiset.map_cons, Multiset.sum_cons, singleVertex_size]
-    have hsize := (weighted_branches p.val).1
+    rw [zz17, Multiset.map_cons, Multiset.sum_cons, zz6l]
+    have hsize := (zz06 p.val).1
     have hp := p.property
     omega⟩
 
 theorem addRoot_injective (n : ℕ) : Function.Injective (@addRoot n) := by
   intro p q h
   have hm := congrArg (fun x : Grade (n + 1) => branches x.val) h
-  exact Subtype.ext (Multiset.singleton_inj.mp (by simpa only [addRoot, branches_from_multiset] using hm))
+  exact Subtype.ext (Multiset.singleton_inj.mp (by simpa only [addRoot, zz0e] using hm))
 
 theorem addLeaf_injective (n : ℕ) : Function.Injective (@addLeaf n) := by
   intro p q h
   have hm := congrArg (fun x : Grade (n + 1) => branches x.val) h
   apply Subtype.ext
-  apply branches_injective
-  exact (Multiset.cons_inj_right singleVertex).mp (by simpa only [addLeaf, branches_from_multiset] using hm)
+  apply zz22
+  exact (Multiset.cons_inj_right singleVertex).mp (by simpa only [addLeaf, zz0e] using hm)
 
-theorem addRoot_ne_addLeaf {n : ℕ} (hn : 2 ≤ n) (p q : Grade n) : addRoot p ≠ addLeaf q := by
+theorem zz5p {n : ℕ} (hn : 2 ≤ n) (p q : Grade n) : addRoot p ≠ addLeaf q := by
   intro h
   have he := congrArg (fun x : Grade (n + 1) => (branches x.val).card) h
   have hq : 1 = (branches q.val).card + 1 := by
-    simpa only [addRoot, addLeaf, branches_from_multiset, Multiset.card_singleton, Multiset.card_cons] using he
+    simpa only [addRoot, addLeaf, zz0e, Multiset.card_singleton, Multiset.card_cons] using he
   have hzero : branches q.val = 0 := Multiset.card_eq_zero.mp (by omega)
-  have hsize : classSize q.val = 1 := by simpa [hzero] using (weighted_branches q.val).1
+  have hsize : classSize q.val = 1 := by simpa [hzero] using (zz06 q.val).1
   have hp := q.property
   omega
 
@@ -3092,8 +3092,8 @@ theorem card_double {n : ℕ} (hn : 2 ≤ n) :
   have hi : Function.Injective (Sum.elim (@addRoot n) (@addLeaf n)) := by
     rintro (p | p) (q | q) h
     · exact congrArg Sum.inl (addRoot_injective n h)
-    · exact (addRoot_ne_addLeaf hn p q h).elim
-    · exact (addRoot_ne_addLeaf hn q p h.symm).elim
+    · exact (zz5p hn p q h).elim
+    · exact (zz5p hn q p h.symm).elim
     · exact congrArg Sum.inr (addLeaf_injective n h)
   have hcard := Nat.card_le_card_of_injective _ hi
   simpa only [Nat.card_sum, two_mul] using hcard
@@ -3111,7 +3111,7 @@ theorem ordinary_growth {n : ℕ} (hn : 2 ≤ n) (d : ℕ) :
   unfold ordinary
   exact_mod_cast card_growth hn d
 
-noncomputable def singletonGrade : Grade 1 := ⟨singleVertex, singleVertex_size⟩
+noncomputable def singletonGrade : Grade 1 := ⟨singleVertex, zz6l⟩
 
 theorem grade_one_eq (p : Grade 1) : p = singletonGrade :=
   Subtype.ext (size_one_unique p.val p.property)
@@ -3179,7 +3179,7 @@ open scoped Classical
 private theorem size_add (m k : Forest) : forestSize (m + k) = forestSize m + forestSize k := by
   simp only [forestSize, Multiset.map_add, Multiset.sum_add]
 
-private theorem size_replicate (p : PlantedClass) (k : ℕ) :
+private theorem zz62 (p : PlantedClass) (k : ℕ) :
     forestSize (Multiset.replicate k p) = k * classSize p := by
   simp only [forestSize, Multiset.map_replicate, Multiset.sum_replicate, Nat.nsmul_eq_mul]
 
@@ -3188,10 +3188,10 @@ private noncomputable def copiesEquiv (p : PlantedClass) (n k : ℕ) (h : k * cl
   toFun m := ⟨m.val.val - Multiset.replicate k p, by
     have hm := congrArg forestSize
       (Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp m.property))
-    rw [size_add, size_replicate, m.val.property] at hm
+    rw [size_add, zz62, m.val.property] at hm
     exact Nat.eq_sub_of_add_eq hm⟩
   invFun m := ⟨⟨m.val + Multiset.replicate k p, by
-    rw [size_add, size_replicate, m.property, Nat.sub_add_cancel h]⟩, by simp⟩
+    rw [size_add, zz62, m.property, Nat.sub_add_cancel h]⟩, by simp⟩
   left_inv m := Subtype.ext <| Subtype.ext <|
     Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp m.property)
   right_inv _ := Subtype.ext Multiset.add_sub_cancel_right
@@ -3237,7 +3237,7 @@ private theorem sum_counts {n : ℕ} (m : ForestAt n) :
       _ = ∑ p : {p // p ∈ m.val}, m.val.count p.val * classSize p.val := by
         refine Fintype.sum_equiv ((Equiv.subtypeSubtypeEquivSubtypeInter _ _).trans
           (Equiv.subtypeEquivRight fun p => and_iff_right_of_imp fun hp =>
-            (branchSize_le_of_mem m.val hp).trans_eq m.property)) _ _ ?_
+            (zz4i m.val hp).trans_eq m.property)) _ _ ?_
         intro p
         rfl
       _ = _ := (Finset.sum_subtype _ (F := support) (fun _ => Multiset.mem_toFinset)
@@ -3253,7 +3253,7 @@ private theorem copies_le_size {n : ℕ} (m : ForestAt n) (p : PlantedClass) :
   have le : Multiset.replicate (m.val.count p) p ≤ m.val :=
     Multiset.le_count_iff_replicate_le.mp le_rfl
   have hm := congrArg forestSize (Multiset.sub_add_cancel le)
-  rw [size_add, size_replicate, m.property] at hm
+  rw [size_add, zz62, m.property] at hm
   omega
 
 private theorem count_multiples {d c n : ℕ} (hd : 0 < d) (hn : c * d ≤ n) :
@@ -3280,7 +3280,7 @@ private noncomputable def logWeight (w : PlantedClass → ℚ) (n : ℕ) : ℚ :
 noncomputable def globalLog (w : PlantedClass → ℚ) : Series :=
   PowerSeries.mk fun n => logWeight w n / n
 
-theorem globalLog_const (w : PlantedClass → ℚ) : constantCoeff (globalLog w) = 0 := by
+theorem zz0o (w : PlantedClass → ℚ) : constantCoeff (globalLog w) = 0 := by
   rw [← coeff_zero_eq_constantCoeff, globalLog, coeff_mk]
   simp [logWeight]
 
@@ -3320,7 +3320,7 @@ private theorem weighted_recurrence (w : PlantedClass → ℚ) (n : ℕ) :
   have hm (m : ForestAt n) (p : Through n) :
       ∑ j ∈ Finset.range (n + 1), term m p j =
         ((m.val.count p.val : ℚ) * classSize p.val) * weight w m.val := by
-    rw [← count_multiples (classSize_pos p.val) (copies_le_size m p.val), Finset.sum_mul,
+    rw [← count_multiples (zz3b p.val) (copies_le_size m p.val), Finset.sum_mul,
       Finset.sum_mul]
     exact Finset.sum_congr rfl (fun j _ => by dsimp [term]; split_ifs <;> simp)
   have hj (j : ℕ) (hjn : j ≤ n) :
@@ -3356,8 +3356,8 @@ private noncomputable def weightedSeries (w : PlantedClass → ℚ) : Series :=
 private theorem weighted_zero (w : PlantedClass → ℚ) : weighted w 0 = 1 := by
   let _ : Fintype (ForestAt 0) := Fintype.ofFinite _
   let _ : Unique (ForestAt 0) := ⟨⟨0, by simp [forestSize]⟩, fun m => Subtype.ext
-    (Multiset.eq_zero_of_forall_notMem fun p hp => (not_le_of_gt (classSize_pos p))
-      ((branchSize_le_of_mem m.val hp).trans_eq m.property))⟩
+    (Multiset.eq_zero_of_forall_notMem fun p hp => (not_le_of_gt (zz3b p))
+      ((zz4i m.val hp).trans_eq m.property))⟩
   rw [weighted, Fintype.sum_unique]
   change weight w 0 = 1
   simp [weight]
@@ -3370,20 +3370,20 @@ private theorem weighted_exp (w : PlantedClass → ℚ) :
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
     simp_rw [coeff_mk, euler_logWeight]
     exact weighted_recurrence w n
-  apply derivative_solution_unique (A := derivative ℚ (globalLog w))
+  apply zz2c (A := derivative ℚ (globalLog w))
   · unfold euler at he
     rw [mul_assoc, mul_comm (derivative ℚ (globalLog w))] at he
     exact mul_left_cancel₀ X_ne_zero he
-  · exact deriv_formalExp (globalLog_const w)
-  · rw [const_formalExp (globalLog_const w), ← coeff_zero_eq_constantCoeff, weightedSeries, coeff_mk]
+  · exact zz28 (zz0o w)
+  · rw [zz10 (zz0o w), ← coeff_zero_eq_constantCoeff, weightedSeries, coeff_mk]
     exact weighted_zero w
 
-private theorem coeff_global_forest_signed (n : ℕ) :
+private theorem zz5e (n : ℕ) :
     coeff n (formalExp (globalLog plantedSign)) = forestSigned n := by
   rw [← weighted_exp, weightedSeries, coeff_mk]
   simp only [weighted, forestSigned, weight, forest_sign]
 
-private theorem coeff_global_forest_ordinary (n : ℕ) :
+private theorem zz4n (n : ℕ) :
     coeff n (formalExp (globalLog fun _ => 1)) = forestOrdinary n := by
   rw [← weighted_exp, weightedSeries, coeff_mk]
   simp [weighted, weight, forestOrdinary, Multiset.map_const']
@@ -3394,8 +3394,8 @@ end
 theorem ordinary_rooted : ordinarySeries = X * formalExp (globalLog fun _ => 1) := by
   ext n
   cases n with
-  | zero => simp [ordinarySeries, ordinary_zero]
-  | succ n => rw [coeff_succ_X_mul, ordinarySeries, coeff_mk, ordinary_succ, coeff_global_forest_ordinary]
+  | zero => simp [ordinarySeries, zz2r]
+  | succ n => rw [coeff_succ_X_mul, ordinarySeries, coeff_mk, ordinary_succ, zz4n]
 
 noncomputable def shiftedSeries : Series := signedSeries + C 2 * X
 
@@ -3409,9 +3409,9 @@ theorem signed_rooted : shiftedSeries = X * formalExp (globalLog plantedSign) :=
     by_cases hn : n = 0
     · subst n
       rw [if_pos rfl, A262395TreeGrowth.signed_one, coeff_zero_eq_constantCoeff,
-        const_formalExp (globalLog_const plantedSign)]
+        zz10 (zz0o plantedSign)]
       norm_num
-    · rw [if_neg hn, add_zero, signed_succ_of_pos n (Nat.pos_of_ne_zero hn), coeff_global_forest_signed]
+    · rw [if_neg hn, add_zero, zz5g n (Nat.pos_of_ne_zero hn), zz5e]
 
 end A262395ForestLog
 
@@ -3423,17 +3423,17 @@ open A262395GradeSums
 open A262395Prefix
 open scoped PowerSeries
 
-theorem euler_rooted_of_log {t g : Series} (hg : constantCoeff g = 0)
+theorem zz52 {t g : Series} (hg : constantCoeff g = 0)
     (ht : t = X * formalExp g) : euler t - t = t * euler g := by
   have he : t + (g - t) = g := by ring
   have hs : HasSubst (t + (g - t)) := by rw [he]; exact HasSubst.of_constantCoeff_zero' hg
   have h := euler_rooted hs (by rw [he]; exact ht)
   simpa only [he] using h
 
-theorem euler_log_graded (w : PlantedClass → ℚ) {n : ℕ} (hn : 0 < n) :
+theorem zz7h (w : PlantedClass → ℚ) {n : ℕ} (hn : 0 < n) :
     coeff n (euler (globalLog w)) = ∑ d : Fin (n + 1),
       if (d : ℕ) ∣ n then (d : ℚ) * sumGrade d (fun p => w p ^ (n / (d : ℕ))) else 0 := by
-  rw [euler_log_coeff w hn, sumThrough_eq_sumGrade]
+  rw [euler_log_coeff w hn, zz7n]
   refine Finset.sum_congr rfl fun d _ => ?_
   by_cases h : (d : ℕ) ∣ n
   · rw [if_pos h]
@@ -3449,7 +3449,7 @@ theorem euler_log_graded (w : PlantedClass → ℚ) {n : ℕ} (hn : 0 < n) :
     change (if classSize p.val ∣ n then (classSize p.val : ℚ) * w p.val ^ (n / classSize p.val) else 0) = 0
     rw [p.property, if_neg h]
 
-private theorem sum_positive_indices (f : ℕ → ℚ) (n : ℕ) (h0 : f 0 = 0) :
+private theorem zz4c (f : ℕ → ℚ) (n : ℕ) (h0 : f 0 = 0) :
     (∑ d : Fin (n + 1), f d) = ∑ d ∈ Finset.Icc 1 n, f d := by
   let shift : ℕ ↪ ℕ := ⟨Nat.succ, Nat.succ_injective⟩
   have hs : (Finset.range n).map shift = Finset.Icc 1 n := by
@@ -3466,28 +3466,28 @@ private theorem sum_positive_indices (f : ℕ → ℚ) (n : ℕ) (h0 : f 0 = 0) 
   rw [Fin.sum_univ_eq_sum_range, Finset.sum_range_succ', h0, add_zero, ← hs, Finset.sum_map]
   rfl
 
-theorem ordinary_log_weight {n : ℕ} (hn : 0 < n) :
+theorem zz4y {n : ℕ} (hn : 0 < n) :
     coeff n (euler (globalLog fun _ => 1)) = ordinaryWeight ordinary n := by
-  rw [euler_log_graded _ hn]
+  rw [zz7h _ hn]
   simp only [one_pow, sumGrade_ones]
-  refine (sum_positive_indices (fun d => if d ∣ n then (d : ℚ) * ordinary d else 0) n (by simp)).trans ?_
+  refine (zz4c (fun d => if d ∣ n then (d : ℚ) * ordinary d else 0) n (by simp)).trans ?_
   unfold ordinaryWeight
   exact Finset.sum_congr rfl fun d _ => by simp [Nat.dvd_iff_mod_eq_zero]
 
-theorem unshifted_coeff (d : ℕ) : (if d = 1 then (-1 : ℚ) else coeff d shiftedSeries) = signed d := by
+theorem zz56 (d : ℕ) : (if d = 1 then (-1 : ℚ) else coeff d shiftedSeries) = signed d := by
   rcases d with _ | _ | d
   · simp [shiftedSeries, signedSeries]
   · simp [A262395TreeGrowth.signed_one]
   · simp [shiftedSeries, signedSeries, coeff_succ_mul_X]
 
-theorem signed_log_weight {n : ℕ} (hn : 0 < n) :
+theorem zz6m {n : ℕ} (hn : 0 < n) :
     coeff n (euler (globalLog plantedSign)) = signedWeight ordinary (fun n => coeff n shiftedSeries) n := by
-  rw [euler_log_graded _ hn]
+  rw [zz7h _ hn]
   simp only [sumGrade_sign_pow]
-  refine (sum_positive_indices (fun d => if d ∣ n then (d : ℚ) *
+  refine (zz4c (fun d => if d ∣ n then (d : ℚ) *
     (if (n / d) % 2 = 0 then ordinary d else signed d) else 0) n (by simp)).trans ?_
   unfold signedWeight
-  exact Finset.sum_congr rfl fun d _ => by simp [Nat.dvd_iff_mod_eq_zero, unshifted_coeff]
+  exact Finset.sum_congr rfl fun d _ => by simp [Nat.dvd_iff_mod_eq_zero, zz56]
 
 end A262395LogDeriv
 
@@ -3497,14 +3497,14 @@ open OMA.S_oeis_a262395 PowerSeries A262395Euler A262395PlantedSeries
 open A262395ForestLog A262395MarkedCount A262395VertexSign A262395ForestCoeff
 open A262395PairSigned A262395EdgeSigned A262395LogDeriv
 
-theorem shifted_square_expansion : shiftedSeries ^ 2 = signedSeries ^ 2 +
+theorem zz68 : shiftedSeries ^ 2 = signedSeries ^ 2 +
     C 4 * (X * signedSeries) + C 4 * X ^ 2 := by
   have h₂ : (C (2 : ℚ) : Series) = 2 := map_natCast (C : ℚ →+* Series) 2
   have h₄ : (C (4 : ℚ) : Series) = 4 := map_natCast (C : ℚ →+* Series) 4
   rw [shiftedSeries, h₂, h₄]
   ring
 
-theorem doubled_free_coeff (n : ℕ) (hn : 2 ≤ n) :
+theorem zz5m (n : ℕ) (hn : 2 ≤ n) :
     2 * ((count n true : ℚ) - count n false) =
       2 * coeff n shiftedSeries - coeff n (shiftedSeries ^ 2) +
         (if n % 2 = 0 then ordinary (n / 2) else 0) + (if n = 2 then 4 else 0) := by
@@ -3515,9 +3515,9 @@ theorem doubled_free_coeff (n : ℕ) (hn : 2 ≤ n) :
   have hv := signedVertex_succ m
   have hd := signedDart_coeff (m + 1)
   have he := signedEdge_relation (m + 1)
-  have hu := unshifted_coeff (m + 1)
-  rw [if_neg (show m + 1 ≠ 1 by omega), signed_succ_of_pos m hm] at hu
-  have hsq := congrArg (coeff (m + 1)) shifted_square_expansion
+  have hu := zz56 (m + 1)
+  rw [if_neg (show m + 1 ≠ 1 by omega), zz5g m hm] at hu
+  have hsq := congrArg (coeff (m + 1)) zz68
   rw [map_add, map_add, coeff_C_mul, coeff_succ_X_mul, coeff_C_mul_X_pow, signedSeries, coeff_mk] at hsq
   simp only [pow_two] at hsq ⊢
   unfold signedSeries at hd
@@ -3531,7 +3531,7 @@ open PowerSeries A262395Euler A262395LogDeriv A262395ForestLog A262395PlantedSer
 open A262395Prefix
 open scoped PowerSeries
 
-theorem coeff_recurrence {f g : Series} (hf : coeff 0 f = 0)
+theorem zz7k {f g : Series} (hf : coeff 0 f = 0)
     (he : euler f - f = f * euler g) {n : ℕ} (hn : 2 ≤ n) :
     ((n : ℚ) - 1) * coeff n f =
       ∑ j ∈ Finset.Icc 1 (n - 1), coeff j f * coeff (n - j) (euler g) := by
@@ -3557,24 +3557,24 @@ theorem coeff_recurrence {f g : Series} (hf : coeff 0 f = 0)
 
 theorem ordinary_recurrence (N : ℕ) : ordinaryRecurrence ordinary N := by
   intro n hn _
-  have hf : coeff 0 ordinarySeries = 0 := by simpa only [ordinarySeries, coeff_mk] using ordinary_zero
-  have he := euler_rooted_of_log (globalLog_const fun _ => 1) ordinary_rooted
-  have hh := coeff_recurrence hf he hn
+  have hf : coeff 0 ordinarySeries = 0 := by simpa only [ordinarySeries, coeff_mk] using zz2r
+  have he := zz52 (zz0o fun _ => 1) ordinary_rooted
+  have hh := zz7k hf he hn
   simp only [ordinarySeries, coeff_mk] at hh
   rw [hh]
   refine Finset.sum_congr rfl fun j hj => ?_
   have hj' := Finset.mem_Icc.mp hj
-  exact congrArg (fun x => ordinary j * x) (ordinary_log_weight (by omega : 0 < n - j))
+  exact congrArg (fun x => ordinary j * x) (zz4y (by omega : 0 < n - j))
 
 theorem signed_recurrence (N : ℕ) :
     signedRecurrence ordinary (fun n => coeff n shiftedSeries) N := by
   intro n hn _
   have hf : coeff 0 shiftedSeries = 0 := by simp [shiftedSeries, signedSeries, signed_zero]
-  have he := euler_rooted_of_log (globalLog_const plantedSign) signed_rooted
-  rw [coeff_recurrence hf he hn]
+  have he := zz52 (zz0o plantedSign) signed_rooted
+  rw [zz7k hf he hn]
   refine Finset.sum_congr rfl fun j hj => ?_
   have hj' := Finset.mem_Icc.mp hj
-  rw [signed_log_weight (by omega : 0 < n - j)]
+  rw [zz6m (by omega : 0 < n - j)]
 
 end A262395RootRecurrences
 
@@ -3584,7 +3584,7 @@ open OMA.S_oeis_a262395 PowerSeries A262395FreeFormula A262395RootRecurrences
 open A262395ForestLog A262395PlantedSeries A262395TreeGrowth A262395Prefix A262395Packed
 open scoped PowerSeries
 
-theorem rooted_coeff_of_certificate (N : ℕ) (t b : ℕ → ℤ)
+theorem zz4o (N : ℕ) (t b : ℕ → ℤ)
     (ht0 : t 0 = 0) (hb0 : b 0 = 0) (ht1 : t 1 = 1) (hb1 : b 1 = 1)
     (ht : ordinaryRecurrence (fun n => (t n : ℚ)) N)
     (hb : signedRecurrence (fun n => (t n : ℚ)) (fun n => (b n : ℚ)) N)
@@ -3594,7 +3594,7 @@ theorem rooted_coeff_of_certificate (N : ℕ) (t b : ℕ → ℤ)
     norm_num [shiftedSeries, signedSeries, signed_one, hb1, coeff_C_mul]
   by_cases h0 : n = 0
   · subst n
-    simp [ht0, hb0, ordinary_zero, shiftedSeries, signedSeries, signed_zero]
+    simp [ht0, hb0, zz2r, shiftedSeries, signedSeries, signed_zero]
   · exact prefix_unique htBase hbBase (ordinary_recurrence N) ht (signed_recurrence N) hb
       n (by omega) hn
 
@@ -3612,14 +3612,14 @@ open A262395RoundedLogInt A262395RoundedLogData
 open A262395FiniteBridge A262395ForestLog A262395PlantedSeries
 
 set_option maxRecDepth 5000 in
-theorem listSum_eq_range {R : Type*} [AddCommMonoid R] (f : ℕ → R) (n : ℕ) :
+theorem zz1w {R : Type*} [AddCommMonoid R] (f : ℕ → R) (n : ℕ) :
     ((List.range n).map f).sum = ∑ i ∈ range n, f i := by
   induction n with
   | zero => simp
   | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih, sum_range_succ]; simp
 
 set_option maxRecDepth 5000 in
-theorem sum_range_succ_eq_Icc {R : Type*} [AddCommMonoid R] (f : ℕ → R) (n : ℕ) (h0 : f 0 = 0) :
+theorem zz25 {R : Type*} [AddCommMonoid R] (f : ℕ → R) (n : ℕ) (h0 : f 0 = 0) :
     (∑ d ∈ range (n+1), f d) = ∑ d ∈ Icc 1 n, f d := by
   symm
   apply sum_subset
@@ -3634,7 +3634,7 @@ set_option maxRecDepth 5000 in
 theorem castOrdinaryWeight (xs : List ℤ) (n : ℕ) :
     (A262395RoundedLogInt.ordinaryWeight xs n : ℚ) =
       A262395Prefix.ordinaryWeight (fun d => (entry xs d : ℚ)) n := by
-  rw [A262395RoundedLogInt.ordinaryWeight, listSum_eq_range, sum_range_succ_eq_Icc _ _
+  rw [A262395RoundedLogInt.ordinaryWeight, zz1w, zz25 _ _
     (by split <;> simp)]
   simp only [A262395Prefix.ordinaryWeight, Int.cast_sum, Int.cast_ite, Int.cast_mul,
     Int.cast_natCast, Int.cast_zero]
@@ -3643,7 +3643,7 @@ set_option maxRecDepth 5000 in
 theorem castSignedWeight (xs ys : List ℤ) (n : ℕ) :
     (A262395RoundedLogInt.signedWeight xs ys n : ℚ) =
       A262395Prefix.signedWeight (fun d => (entry xs d : ℚ)) (fun d => (entry ys d : ℚ)) n := by
-  rw [A262395RoundedLogInt.signedWeight, listSum_eq_range, sum_range_succ_eq_Icc _ _
+  rw [A262395RoundedLogInt.signedWeight, zz1w, zz25 _ _
     (by split <;> simp)]
   simp only [A262395Prefix.signedWeight, signedWeightPart, Int.cast_sum, Int.cast_ite,
     Int.cast_mul, Int.cast_natCast, Int.cast_zero, Int.cast_neg, Int.cast_one]
@@ -3683,7 +3683,7 @@ private theorem recurrenceRow_sound {xs ws : List ℤ} {n : ℕ}
     (h : recurrenceRow xs ws n = true) :
     ((n : ℚ) - 1) * (entry xs n : ℚ) =
       ∑ i ∈ Icc 1 (n - 1), (entry xs i : ℚ) * (entry ws (n - i) : ℚ) := by
-  rw [recurrenceRow, decide_eq_true_eq, productsAt_eq xs ws hxs hws, listSum_eq_range] at h
+  rw [recurrenceRow, decide_eq_true_eq, productsAt_eq xs ws hxs hws, zz1w] at h
   have hc := congrArg (fun x : ℤ => (x : ℚ)) h
   push_cast at hc
   refine hc.trans (Finset.sum_subset (fun i hi => ?_) (fun i hi hnot => ?_)).symm
@@ -3779,7 +3779,7 @@ private theorem signedRows : checkRows b (A262395RoundedLogInt.signedWeight t b)
     (joinBlocks (a := 48) (b := 16) (c := 16) signedBlock48
     (signedBlock64))))
 
-private theorem checkedRecurrence {xs : List ℤ} {f : ℕ → ℤ}
+private theorem zz6u {xs : List ℤ} {f : ℕ → ℤ}
     (hxs : xs.length = 80) (hx : entry xs 0 = 0) (hw : f 0 = 0) (h : checkRows xs f = true)
     {n : ℕ} (hn : 2 ≤ n) (hN : n ≤ 79) :
     ((n : ℚ) - 1) * (entry xs n : ℚ) =
@@ -3793,15 +3793,15 @@ private theorem checkedRecurrence {xs : List ℤ} {f : ℕ → ℤ}
   exact Finset.sum_congr rfl fun i _ => by rw [entry_weights _ _ (by omega)]
 
 set_option maxRecDepth 5000 in
-theorem rootedCounts (n : ℕ) (hn : n ≤ 79) :
+theorem zz1a (n : ℕ) (hn : n ≤ 79) :
     ordinary n = (entry t n : ℚ) ∧ coeff n shiftedSeries = (entry b n : ℚ) := by
-  apply rooted_coeff_of_certificate 79 (entry t) (entry b) rfl rfl rfl rfl _ _ n hn
+  apply zz4o 79 (entry t) (entry b) rfl rfl rfl rfl _ _ n hn
   · intro i hi hN
-    refine (checkedRecurrence (f := A262395RoundedLogInt.ordinaryWeight t)
+    refine (zz6u (f := A262395RoundedLogInt.ordinaryWeight t)
       (by decide) rfl rfl ordinaryRows hi hN).trans ?_
     exact Finset.sum_congr rfl fun j _ => by rw [castOrdinaryWeight]
   · intro i hi hN
-    refine (checkedRecurrence (f := A262395RoundedLogInt.signedWeight t b)
+    refine (zz6u (f := A262395RoundedLogInt.signedWeight t b)
       (by decide) rfl rfl signedRows hi hN).trans ?_
     exact Finset.sum_congr rfl fun j _ => by rw [castSignedWeight]
 
@@ -3825,15 +3825,15 @@ private theorem finiteCounts58 : ∀ i : Fin 56,
 
 theorem registered_finite58 (n : ℕ) (hn : 2 ≤ n) (hN : n < 58) :
     OMA.S_oeis_a262395.count n false ≤ OMA.S_oeis_a262395.count n true := by
-  have h := doubled_free_coeff n hn
+  have h := zz5m n hn
   have hSquare : coeff n (shiftedSeries^2) = (finiteSquare58 n : ℚ) := by
     rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-      finiteSquare58, listSum_eq_range, Int.cast_sum]
+      finiteSquare58, zz1w, Int.cast_sum]
     refine sum_congr rfl fun i hi => ?_
     simp only [Int.cast_mul]
-    rw [(rootedCounts i (by have := mem_range.mp hi; omega)).2,
-      (rootedCounts (n-i) (by omega)).2]
-  rw [(rootedCounts n (by omega)).2, hSquare, (rootedCounts (n/2) (by omega)).1] at h
+    rw [(zz1a i (by have := mem_range.mp hi; omega)).2,
+      (zz1a (n-i) (by omega)).2]
+  rw [(zz1a n (by omega)).2, hSquare, (zz1a (n/2) (by omega)).1] at h
   have hFin := finiteCounts58 ⟨n-2, by omega⟩
   change 0 ≤ candidateFree (entry t) (entry b) finiteSquare58 (n-2+2) at hFin
   rw [show n-2+2 = n by omega] at hFin
@@ -3925,11 +3925,11 @@ private theorem even_sum_term {n : ℕ} (hn : 0 < n) :
   · rw [coeff_C_mul, evenOrdinary, coeff_expand_of_not_dvd _ _ _ h, mul_zero, mul_zero]
     exact sum_eq_zero fun d _ => if_neg fun he => h ⟨d,he⟩
 
-theorem higherSignedLog_coeff {n : ℕ} (hn : 0 < n) :
+theorem zz40 {n : ℕ} (hn : 0 < n) :
     coeff n higherSignedLog = (∑ d ∈ Icc 1 n, higherTerm n d)/(n : ℚ) := by
-  have hw := signed_log_weight hn
+  have hw := zz6m hn
   rw [euler_coeff, signedWeight] at hw
-  simp only [unshifted_coeff] at hw
+  simp only [zz56] at hw
   change (n : ℚ)*coeff n (globalLog plantedSign) =
     ∑ d ∈ Icc 1 n, if n % d = 0 then signedTerm n d else 0 at hw
   have hs : (∑ d ∈ Icc 1 n, if n % d = 0 then signedTerm n d else 0) =
@@ -3949,7 +3949,7 @@ theorem higherSignedLog_coeff {n : ℕ} (hn : 0 < n) :
         (n : ℚ)*coeff n (C (1/2)*evenOrdinary) := by ring
     _ = _ := by rw [hw,hs]; ring
 
-theorem signed_rooted_decomposed : shiftedSeries = X * formalExp
+theorem zz67 : shiftedSeries = X * formalExp
     (shiftedSeries - C 2*X + C (1/2)*evenOrdinary + higherSignedLog) := by
   have h : shiftedSeries - C 2*X + C (1/2)*evenOrdinary + higherSignedLog = globalLog plantedSign := by
     unfold shiftedSeries higherSignedLog
@@ -3972,15 +3972,15 @@ noncomputable def forestOf : BinaryTree Unit → Multiset PlantedClass
   | .nil => 0
   | .node _ left right => branchesEquiv.symm (forestOf left) ::ₘ forestOf right
 
-theorem forestWeight_cons (p : PlantedClass) (m : Multiset PlantedClass) :
+theorem zz6s (p : PlantedClass) (m : Multiset PlantedClass) :
     forestWeight (p ::ₘ m) = classSize p + forestWeight m := by
   simp [forestWeight]
 
-theorem forestWeight_forestOf (t : BinaryTree Unit) : forestWeight (forestOf t) = t.numNodes := by
+theorem zz41 (t : BinaryTree Unit) : forestWeight (forestOf t) = t.numNodes := by
   induction t with
   | nil => simp [forestOf, forestWeight]
   | node _ left right hl hr =>
-    rw [forestOf, forestWeight_cons, size_from_multiset, ← forestWeight, hl, hr]
+    rw [forestOf, zz6s, zz17, ← forestWeight, hl, hr]
     simp only [BinaryTree.numNodes]
     omega
 
@@ -3993,9 +3993,9 @@ theorem forestOf_surjective : Function.Surjective forestOf := by
       · intro _
         exact ⟨.nil, rfl⟩
       · intro p rest _ hsize
-        rw [forestWeight_cons] at hsize
-        have hbranch : forestWeight (branches p) + 1 = classSize p := (weighted_branches p).1.symm
-        have hpos := classSize_pos p
+        rw [zz6s] at hsize
+        have hbranch : forestWeight (branches p) + 1 = classSize p := (zz06 p).1.symm
+        have hpos := zz3b p
         have hleft : forestWeight (branches p) < n := by omega
         have hright : forestWeight rest < n := by omega
         obtain ⟨left, hl⟩ := ih _ hleft (branches p) rfl
@@ -4008,15 +4008,15 @@ theorem forestOf_surjective : Function.Surjective forestOf := by
 
 noncomputable def treeGrade (n : ℕ) : BinaryTree.treesOfNumNodesEq n → Grade (n + 1) :=
   fun t => ⟨branchesEquiv.symm (forestOf t.val), by
-    rw [size_from_multiset, ← forestWeight, forestWeight_forestOf, BinaryTree.mem_treesOfNumNodesEq.mp t.property]⟩
+    rw [zz17, ← forestWeight, zz41, BinaryTree.mem_treesOfNumNodesEq.mp t.property]⟩
 
 theorem treeGrade_surjective (n : ℕ) : Function.Surjective (treeGrade n) := by
   intro p
   obtain ⟨t, ht⟩ := forestOf_surjective (branches p.val)
   have hnodes : t.numNodes = n := by
-    have hs := (weighted_branches p.val).1
+    have hs := (zz06 p.val).1
     have hw : forestWeight (forestOf t) = forestWeight (branches p.val) := congrArg forestWeight ht
-    rw [forestWeight_forestOf] at hw
+    rw [zz41] at hw
     have hp := p.property
     change classSize p.val = forestWeight (branches p.val) + 1 at hs
     omega
@@ -4035,7 +4035,7 @@ theorem card_le_four_pow (n : ℕ) : Nat.card (Grade (n + 1)) ≤ 4 ^ n := by
   rw [catalan_eq_centralBinom_div]
   exact (Nat.div_le_self _ _).trans (Nat.centralBinom_le_four_pow n)
 
-theorem ordinary_le_four_pow (n : ℕ) : ordinary (n + 1) ≤ (4 : ℚ) ^ n := by
+theorem zz4e (n : ℕ) : ordinary (n + 1) ≤ (4 : ℚ) ^ n := by
   unfold ordinary
   exact_mod_cast card_le_four_pow n
 
@@ -4048,18 +4048,18 @@ open PowerSeries Finset A262395ForestLog A262395PlantedSeries A262395TreeCatalan
 def higherIndices (n : ℕ) : Finset ℕ :=
   (Icc 1 n).filter fun d => n % d = 0 ∧ 3 ≤ n/d
 
-theorem higherSignedLog_const : constantCoeff higherSignedLog = 0 := by
-  simp [higherSignedLog, globalLog_const, evenOrdinary, signedSeries, ordinarySeries,
-    ordinary_zero, signed_zero]
+theorem zz3z : constantCoeff higherSignedLog = 0 := by
+  simp [higherSignedLog, zz0o, evenOrdinary, signedSeries, ordinarySeries,
+    zz2r, signed_zero]
 
-theorem higherSignedLog_abs_coeff (n : ℕ) :
+theorem zz5v (n : ℕ) :
     |coeff n higherSignedLog| ≤ ∑ d ∈ higherIndices n, (4 : ℚ)^(d-1)/3 := by
   by_cases hz : n = 0
   · subst n
-    simp [higherIndices, higherSignedLog_const, coeff_zero_eq_constantCoeff]
+    simp [higherIndices, zz3z, coeff_zero_eq_constantCoeff]
   have hn := Nat.pos_of_ne_zero hz
   have hCoeffs : coeff n higherSignedLog = ∑ d ∈ higherIndices n, signedTerm n d * (n : ℚ)⁻¹ := by
-    rw [higherSignedLog_coeff hn]
+    rw [zz40 hn]
     simp only [higherTerm]
     rw [← sum_filter, div_eq_mul_inv, sum_mul]
     rfl
@@ -4079,7 +4079,7 @@ theorem higherSignedLog_abs_coeff (n : ℕ) :
     · exact abs_signed_le_ordinary d
   have hGrowth : ordinary d ≤ (4 : ℚ)^(d-1) := by
     obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd₀.ne'
-    exact ordinary_le_four_pow j
+    exact zz4e j
   calc
     _ = ((d : ℚ)/(n : ℚ)) * |a| := by
       change |(d : ℚ)*a*(n : ℚ)⁻¹| = _
@@ -4115,11 +4115,11 @@ theorem newtonStep_expand (J G P v : Series)
       J*W*(formalExp v-1-v) := by
   dsimp only
   unfold newtonStep
-  rw [show P+v+G = (P+G)+v by ring, formalExp_add (by simp [hP,hG]) hv]
+  rw [show P+v+G = (P+G)+v by ring, zz1v (by simp [hP,hG]) hv]
   ring
 
 /-- Multiplication by the approximate inverse improves agreement by one degree. -/
-theorem newtonStep_agree {J G b c : Series} {n : ℕ}
+theorem zz48 {J G b c : Series} {n : ℕ}
     (hJ : constantCoeff J = 1) (hG : constantCoeff G = 0)
     (hb : constantCoeff b = 0) (hc : constantCoeff c = 0) (h : Agree n b c) :
     Agree (n+1) (newtonStep J G b) (newtonStep J G c) := by
@@ -4157,7 +4157,7 @@ noncomputable def newtonOrbit (J G P : Series) : ℕ → Series
   | 0 => P
   | n+1 => newtonStep J G (newtonOrbit J G P n)
 
-theorem newtonOrbit_const {J G P : Series} (hP : constantCoeff P = 0) (n : ℕ) :
+theorem zz0y {J G P : Series} (hP : constantCoeff P = 0) (n : ℕ) :
     constantCoeff (newtonOrbit J G P n) = 0 := by
   induction n with
   | zero => exact hP
@@ -4174,7 +4174,7 @@ theorem newtonOrbit_agrees {J G P exactRoot : Series}
   induction n with
   | zero => intro i hi; omega
   | succ n ih =>
-    have h := newtonStep_agree hJ hG (newtonOrbit_const hP n) hC ih
+    have h := zz48 hJ hG (zz0y hP n) hC ih
     rw [hf'] at h
     exact h
 
@@ -4183,8 +4183,8 @@ private theorem zeroOrbit_adjacent {G : Series} (hG : constantCoeff G = 0) (n : 
   induction n with
   | zero => intro i hi; omega
   | succ n ih =>
-    exact newtonStep_agree (by simp) hG (newtonOrbit_const (by simp) n)
-      (newtonOrbit_const (by simp) (n+1)) ih
+    exact zz48 (by simp) hG (zz0y (by simp) n)
+      (zz0y (by simp) (n+1)) ih
 
 private theorem zeroOrbit_agrees_from {G : Series} (hG : constantCoeff G = 0) {i n : ℕ}
     (hi : i < n) (k : ℕ) :
@@ -4197,24 +4197,24 @@ private theorem zeroOrbit_agrees_from {G : Series} (hG : constantCoeff G = 0) {i
 noncomputable def zeroFixed (G : Series) : Series :=
   PowerSeries.mk fun i => coeff i (newtonOrbit 1 G 0 (i+1))
 
-theorem zeroFixed_agrees {G : Series} (hG : constantCoeff G = 0) (n : ℕ) :
+theorem zz7a {G : Series} (hG : constantCoeff G = 0) (n : ℕ) :
     Agree n (zeroFixed G) (newtonOrbit 1 G 0 n) := by
   intro i hi
   rw [zeroFixed, coeff_mk]
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (show i+1 ≤ n by omega)
   exact zeroOrbit_agrees_from hG (by omega) k
 
-theorem zeroFixed_const (G : Series) : constantCoeff (zeroFixed G) = 0 := by
+theorem zz55 (G : Series) : constantCoeff (zeroFixed G) = 0 := by
   rw [← coeff_zero_eq_constantCoeff, zeroFixed, coeff_mk, coeff_zero_eq_constantCoeff]
-  exact newtonOrbit_const (by simp) 1
+  exact zz0y (by simp) 1
 
 theorem zeroFixed_eq {G : Series} (hG : constantCoeff G = 0) :
     zeroFixed G = X * formalExp (zeroFixed G + G) := by
   have hs : newtonStep 1 G (zeroFixed G) = zeroFixed G := by
     ext i
-    have h := newtonStep_agree (by simp : constantCoeff (1 : Series) = 1) hG
-      (zeroFixed_const G) (newtonOrbit_const (by simp) i) (zeroFixed_agrees hG i)
-    exact (h i (by omega)).trans ((zeroFixed_agrees hG (i+1) i (by omega)).symm)
+    have h := zz48 (by simp : constantCoeff (1 : Series) = 1) hG
+      (zz55 G) (zz0y (by simp) i) (zz7a hG i)
+    exact (h i (by omega)).trans ((zz7a hG (i+1) i (by omega)).symm)
   simpa [newtonStep] using hs.symm
 
 end A262395NewtonPrefix
@@ -4227,7 +4227,7 @@ open scoped PowerSeries
 
 noncomputable def expTerm (v : Series) (k : ℕ) : Series := C ((k.factorial : ℚ)⁻¹) * v^k
 
-theorem formalExp_agrees_truncation {v : Series} (hv : constantCoeff v = 0) (N : ℕ) :
+theorem zz0w {v : Series} (hv : constantCoeff v = 0) (N : ℕ) :
     Agree N (formalExp v) (∑ k ∈ range N, expTerm v k) := by
   intro i hi
   have hx : (X : Series) ∣ v := X_dvd_iff.mpr hv
@@ -4243,12 +4243,12 @@ theorem formalExp_agrees_truncation {v : Series} (hv : constantCoeff v = 0) (N :
     have hc : coeff i (v^j) = 0 := X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd hx j) i (by omega)
     exact hj (by simp [hc])
 
-theorem prefixNorm_C_mul (q a : ℚ) (p : Series) (N : ℕ) :
+theorem zz0l (q a : ℚ) (p : Series) (N : ℕ) :
     prefixNorm q (C a * p) N = |a| * prefixNorm q p N := by
   simp only [prefixNorm, mul_sum, coeff_C_mul, abs_mul, mul_assoc]
 
 set_option maxHeartbeats 600000 in
-theorem prefixNorm_sum_le {q : ℚ} (hq : 0 ≤ q) {ι : Type*}
+theorem zz2g {q : ℚ} (hq : 0 ≤ q) {ι : Type*}
     (s : Finset ι) (p : ι → Series) (N : ℕ) :
     prefixNorm q (∑ i ∈ s, p i) N ≤ ∑ i ∈ s, prefixNorm q (p i) N := by
   classical
@@ -4256,10 +4256,10 @@ theorem prefixNorm_sum_le {q : ℚ} (hq : 0 ≤ q) {ι : Type*}
   | empty => simp [prefixNorm]
   | @insert a s ha ih =>
     rw [sum_insert ha, sum_insert ha]
-    have hadd := prefixNorm_add_le hq (p a) (∑ i ∈ s, p i) N
+    have hadd := zz03 hq (p a) (∑ i ∈ s, p i) N
     exact hadd.trans (add_le_add le_rfl ih)
 
-theorem prefixNorm_pow_le {q e : ℚ} (hq : 0 ≤ q) (he : 0 ≤ e)
+theorem zz1i {q e : ℚ} (hq : 0 ≤ q) (he : 0 ≤ e)
     (p : Series) (N k : ℕ) (hp : prefixNorm q p N ≤ e) :
     prefixNorm q (p^k) N ≤ e^k := by
   induction k with
@@ -4270,9 +4270,9 @@ theorem prefixNorm_pow_le {q e : ℚ} (hq : 0 ≤ q) (he : 0 ≤ e)
     | succ N => rw [prefixNorm, sum_range_succ']; simp [coeff_one]
   | succ k ih =>
     rw [pow_succ, pow_succ]
-    exact (prefixNorm_mul_le hq _ _ N).trans (mul_le_mul ih hp (prefixNorm_nonneg hq p N) (pow_nonneg he k))
+    exact (zz1j hq _ _ N).trans (mul_le_mul ih hp (zz02 hq p N) (pow_nonneg he k))
 
-theorem geometric_prefix_le_two {e : ℚ} (he : 0 ≤ e) (he' : e ≤ 1/2) (N : ℕ) :
+theorem zz1n {e : ℚ} (he : 0 ≤ e) (he' : e ≤ 1/2) (N : ℕ) :
     (∑ k ∈ range N, e^k) ≤ 2 := by
   have hgeom := geom_sum_mul_neg e N
   have hnon : 0 ≤ ∑ k ∈ range N, e^k := sum_nonneg fun _ _ => pow_nonneg he _
@@ -4282,7 +4282,7 @@ theorem geometric_prefix_le_two {e : ℚ} (he : 0 ≤ e) (he' : e ≤ 1/2) (N : 
 
 /-- A rational quadratic upper bound for the exponential remainder in the
 finite weighted coefficient norm, uniform in the prefix length. -/
-theorem prefixNorm_exp_remainder {q e : ℚ} (hq : 0 ≤ q) (he : 0 ≤ e) (he' : e ≤ 1/2)
+theorem zz1e {q e : ℚ} (hq : 0 ≤ q) (he : 0 ≤ e) (he' : e ≤ 1/2)
     {v : Series} (hv : constantCoeff v = 0) (N : ℕ) (hNorm : prefixNorm q v N ≤ e) :
     prefixNorm q (formalExp v-1-v) N ≤ e^2 := by
   have hr : (∑ k ∈ range (N+2), expTerm v k) = 1+v+∑ k ∈ range N, expTerm v (k+2) := by
@@ -4290,7 +4290,7 @@ theorem prefixNorm_exp_remainder {q e : ℚ} (hq : 0 ≤ q) (he : 0 ≤ e) (he' 
     simp only [expTerm, pow_zero, zero_add, Nat.factorial_zero, Nat.factorial_one,
       Nat.cast_one, inv_one, map_one, one_mul, pow_one]
     ring
-  have ht := formalExp_agrees_truncation hv (N+2)
+  have ht := zz0w hv (N+2)
   rw [hr] at ht
   have hn : prefixNorm q (formalExp v-1-v) N = prefixNorm q (∑ k ∈ range N, expTerm v (k+2)) N := by
     apply sum_congr rfl
@@ -4302,7 +4302,7 @@ theorem prefixNorm_exp_remainder {q e : ℚ} (hq : 0 ≤ q) (he : 0 ≤ e) (he' 
     rw [heq]
   rw [hn]
   calc
-    _ ≤ ∑ k ∈ range N, prefixNorm q (expTerm v (k+2)) N := prefixNorm_sum_le hq _ _ _
+    _ ≤ ∑ k ∈ range N, prefixNorm q (expTerm v (k+2)) N := zz2g hq _ _ _
     _ ≤ ∑ k ∈ range N, (1/2) * (e^2 * e^k) := by
       refine sum_le_sum fun k _ => ?_
       have hk : 2 ≤ (k+2).factorial := by
@@ -4313,12 +4313,12 @@ theorem prefixNorm_exp_remainder {q e : ℚ} (hq : 0 ≤ q) (he : 0 ≤ e) (he' 
       have hh : |((k+2).factorial : ℚ)⁻¹| ≤ 1/2 := by
         rw [abs_of_nonneg (inv_nonneg.mpr hf.le)]
         simpa only [one_div] using (inv_le_inv₀ hf (by norm_num : (0 : ℚ) < 2)).2 hkp
-      rw [expTerm, prefixNorm_C_mul, ← pow_add, Nat.add_comm 2 k]
-      exact mul_le_mul hh (prefixNorm_pow_le hq he v N (k+2) hNorm)
-        (prefixNorm_nonneg hq _ N) (by norm_num)
+      rw [expTerm, zz0l, ← pow_add, Nat.add_comm 2 k]
+      exact mul_le_mul hh (zz1i hq he v N (k+2) hNorm)
+        (zz02 hq _ N) (by norm_num)
     _ ≤ e^2 := by
       simp_rw [← mul_assoc, ← mul_sum]
-      have h := mul_le_mul_of_nonneg_left (geometric_prefix_le_two he he' N)
+      have h := mul_le_mul_of_nonneg_left (zz1n he he' N)
         (by positivity : 0 ≤ (1/2 : ℚ)*e^2)
       linarith only [h]
 
@@ -4331,7 +4331,7 @@ open A262395Euler (Series)
 open scoped PowerSeries
 
 /-- Sufficient finite norm bounds for one step of the certified Newton orbit. -/
-theorem newtonStep_stays_in_ball {J G P v : Series} {q e j d f w : ℚ} {N : ℕ}
+theorem zz6c {J G P v : Series} {q e j d f w : ℚ} {N : ℕ}
     (hq : 0 ≤ q) (he : 0 ≤ e) (heMax : e ≤ 1/2) (hj : 0 ≤ j) (hd : 0 ≤ d) (hf : 0 ≤ f)
     (hG : constantCoeff G = 0) (hP : constantCoeff P = 0) (hv : constantCoeff v = 0)
     (hJ : prefixNorm q J N ≤ j) (hD : prefixNorm q (1-J*(1-P)) N ≤ d)
@@ -4343,22 +4343,22 @@ theorem newtonStep_stays_in_ball {J G P v : Series} {q e j d f w : ℚ} {N : ℕ
   let F := P-W
   let D := 1-J*(1-P)
   let E := formalExp v-1-v
-  have hw : 0 ≤ w := (prefixNorm_nonneg hq W N).trans hW
+  have hw : 0 ≤ w := (zz02 hq W N).trans hW
   have ha : prefixNorm q (-(J*F)) N ≤ j*f := by
-    rw [prefixNorm_neg]
-    exact prefixNorm_mul_bounds hq hj hJ hF
-  have hb : prefixNorm q (D*v) N ≤ d*e := prefixNorm_mul_bounds hq hd hD hV
+    rw [zz1b]
+    exact zz00 hq hj hJ hF
+  have hb : prefixNorm q (D*v) N ≤ d*e := zz00 hq hd hD hV
   have hc : prefixNorm q (J*F*v) N ≤ (j*f)*e :=
-    prefixNorm_mul_bounds hq (mul_nonneg hj hf) (prefixNorm_mul_bounds hq hj hJ hF) hV
+    zz00 hq (mul_nonneg hj hf) (zz00 hq hj hJ hF) hV
   have hδ : prefixNorm q (J*W*E) N ≤ (j*w)*e^2 :=
-    prefixNorm_mul_bounds hq (mul_nonneg hj hw) (prefixNorm_mul_bounds hq hj hJ hW)
-      (prefixNorm_exp_remainder hq he heMax hv N hV)
+    zz00 hq (mul_nonneg hj hw) (zz00 hq hj hJ hW)
+      (zz1e hq he heMax hv N hV)
   have hstep : newtonStep J G (P+v)-P = -(J*F)+(D*v)-(J*F*v)+(J*W*E) := by
     simpa only [W, F, D, E, neg_mul] using newtonStep_expand J G P v hG hP hv
   rw [hstep]
-  have h₁ := prefixNorm_add_le hq (-(J*F)+(D*v)-(J*F*v)) (J*W*E) N
-  have h₂ := prefixNorm_sub_le hq (-(J*F)+(D*v)) (J*F*v) N
-  have h₃ := prefixNorm_add_le hq (-(J*F)) (D*v) N
+  have h₁ := zz03 hq (-(J*F)+(D*v)-(J*F*v)) (J*W*E) N
+  have h₂ := zz2h hq (-(J*F)+(D*v)) (J*F*v) N
+  have h₃ := zz03 hq (-(J*F)) (D*v) N
   linarith only [h₁,h₂,h₃,ha,hb,hc,hδ,hball]
 
 /-- Bound every finite prefix of the exact formal rooted solution using a
@@ -4376,12 +4376,12 @@ theorem zeroFixed_prefix_ball {J G P : Series} {q e j d f w : ℚ} {N : ℕ}
     | zero => change prefixNorm q (P-P) N ≤ e; simpa [prefixNorm] using he
     | succ k ih =>
       let v := newtonOrbit J G P k-P
-      have hv : constantCoeff v = 0 := by simp [v, newtonOrbit_const hP, hP]
+      have hv : constantCoeff v = 0 := by simp [v, zz0y hP, hP]
       have had : P+v = newtonOrbit J G P k := by unfold v; ring
-      have hh := newtonStep_stays_in_ball hq he heMax hj hd hf hG hP hv hJ hD hF hW ih hball
+      have hh := zz6c hq he heMax hj hd hf hG hP hv hJ hD hF hW ih hball
       rw [had] at hh
       exact hh
-  have ha := newtonOrbit_agrees hJ₀ hG hP (zeroFixed_const G) (zeroFixed_eq hG) N
+  have ha := newtonOrbit_agrees hJ₀ hG hP (zz55 G) (zeroFixed_eq hG) N
   refine le_trans ?_ (hOrbitBall N)
   apply le_of_eq
   refine Finset.sum_congr rfl fun i hi => ?_
@@ -4395,7 +4395,7 @@ open Finset PowerSeries A262395FormalExp A262395SeriesPrefix A262395PrefixNorm A
 open A262395Euler (Series)
 open scoped PowerSeries
 
-theorem geometric_subst_identity {v : Series} (hv : constantCoeff v = 0) :
+theorem zz6e {v : Series} (hv : constantCoeff v = 0) :
     (1-v)*geom.subst v = 1 := by
   let hs := HasSubst.of_constantCoeff_zero' hv
   have hh := congrArg (substAlgHom hs) geom_identity
@@ -4414,7 +4414,7 @@ private theorem geometric_subst_agree {v : Series} (hv : constantCoeff v = 0) (N
   by_contra! hj'
   exact hj (X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd hx j) i (by omega))
 
-theorem geometric_subst_remainder_norm {q d : ℚ} (hq : 0 ≤ q) (hd : 0 ≤ d) (h₁ : d < 1)
+theorem zz3r {q d : ℚ} (hq : 0 ≤ q) (hd : 0 ≤ d) (h₁ : d < 1)
     {v : Series} (hv : constantCoeff v = 0) (N : ℕ) (hNorm : prefixNorm q v N ≤ d) :
     prefixNorm q (geom.subst v-1) N ≤ d/(1-d) := by
   have he := geometric_subst_agree hv (N+1)
@@ -4430,8 +4430,8 @@ theorem geometric_subst_remainder_norm {q d : ℚ} (hq : 0 ≤ q) (hd : 0 ≤ d)
     linarith only [pow_nonneg hd N]
   rw [hEq]
   calc
-    _ ≤ ∑ k ∈ range N, prefixNorm q (v^(k+1)) N := prefixNorm_sum_le hq _ _ _
-    _ ≤ ∑ k ∈ range N, d^(k+1) := sum_le_sum fun k _ => prefixNorm_pow_le hq hd v N (k+1) hNorm
+    _ ≤ ∑ k ∈ range N, prefixNorm q (v^(k+1)) N := zz2g hq _ _ _
+    _ ≤ ∑ k ∈ range N, d^(k+1) := sum_le_sum fun k _ => zz1i hq hd v N (k+1) hNorm
     _ = d*(∑ k ∈ range N, d^k) := by
       rw [mul_sum]
       exact sum_congr rfl fun k _ => pow_succ' d k
@@ -4439,11 +4439,11 @@ theorem geometric_subst_remainder_norm {q d : ℚ} (hq : 0 ≤ q) (hd : 0 ≤ d)
 
 noncomputable def invApprox (J B : Series) : Series := J * geom.subst (1-J*(1-B))
 
-theorem invApprox_is_inverse {J B : Series} (hJ : constantCoeff J = 1) (hB : constantCoeff B = 0) :
+theorem zz1c {J B : Series} (hJ : constantCoeff J = 1) (hB : constantCoeff B = 0) :
     (1-B) * invApprox J B = 1 := by
   have hD : constantCoeff (1-J*(1-B)) = 0 := by simp [hJ,hB]
   unfold invApprox
-  have he := geometric_subst_identity hD
+  have he := zz6e hD
   rw [sub_sub_cancel] at he
   simpa only [mul_assoc, mul_left_comm (1-B) J] using he
 
@@ -4452,7 +4452,7 @@ theorem norm_inverse_defect {J B P : Series} {q j d e : ℚ} (hq : 0 ≤ q) (hj 
     (hE : prefixNorm q (B-P) N ≤ e) : prefixNorm q (1-J*(1-B)) N ≤ d+j*e := by
   have h : 1-J*(1-B) = (1-J*(1-P))+J*(B-P) := by ring
   rw [h]
-  exact (prefixNorm_add_le hq _ _ N).trans (add_le_add hP (prefixNorm_mul_bounds hq hj hJ hE))
+  exact (zz03 hq _ _ N).trans (add_le_add hP (zz00 hq hj hJ hE))
 
 
 end A262395NewtonPrefix
@@ -4469,26 +4469,26 @@ noncomputable def evenTrunc28 : Series := expand 2 (by decide) ordinaryTrunc28
 
 noncomputable def baseLog58 : Series := -C 2 * X + C (1/2) * evenTrunc28 + higherSignedLog
 
-theorem baseLog58_const : constantCoeff baseLog58 = 0 := by
-  simp [baseLog58, evenTrunc28, ordinaryTrunc28, ordinary_zero, higherSignedLog_const]
+theorem zz1l : constantCoeff baseLog58 = 0 := by
+  simp [baseLog58, evenTrunc28, ordinaryTrunc28, zz2r, zz3z]
 
 noncomputable def baseRoot58 : Series := zeroFixed baseLog58
 
-theorem baseRoot58_const : constantCoeff baseRoot58 = 0 := zeroFixed_const _
+theorem zz07 : constantCoeff baseRoot58 = 0 := zz55 _
 
 theorem baseRoot58_eq : baseRoot58 = X * formalExp (baseRoot58 + baseLog58) :=
-  zeroFixed_eq baseLog58_const
+  zeroFixed_eq zz1l
 
 noncomputable def inverse58 : Series := invApprox 1 baseRoot58 - 1
 
-theorem inverse58_eq : (1 - baseRoot58) * inverse58 = baseRoot58 := by
-  have hI := invApprox_is_inverse (J := (1 : Series)) (by simp) baseRoot58_const
+theorem zz60 : (1 - baseRoot58) * inverse58 = baseRoot58 := by
+  have hI := zz1c (J := (1 : Series)) (by simp) zz07
   unfold inverse58
   linear_combination hI
 
 theorem inverse58_const : constantCoeff inverse58 = 0 := by
-  have h := congrArg (fun f : Series => constantCoeff f) inverse58_eq
-  simpa [baseRoot58_const] using h
+  have h := congrArg (fun f : Series => constantCoeff f) zz60
+  simpa [zz07] using h
 
 noncomputable def basePolynomial58 (P : Series) : Series :=
   P - C (1/2)*P^2 + C (1/2)*evenTrunc28 - C 2*X + C 2*X^2
@@ -4521,10 +4521,10 @@ theorem euler_linearTerm (a : ℚ) : euler (linearTerm a) = linearTerm a := by
 
 theorem euler_formalExp {H : Series} (hH : constantCoeff H = 0) :
     euler (formalExp H) = formalExp H * euler H := by
-  simp only [euler, deriv_formalExp hH]
+  simp only [euler, zz28 hH]
   ring
 
-theorem residual_differential_identity {P H : Series} (hH : constantCoeff H = 0) (a : ℚ) :
+theorem zz3q {P H : Series} (hH : constantCoeff H = 0) (a : ℚ) :
     euler (conjugatedResidual P H a) - conjugatedResidual P H a =
       differentialDefect P H * formalExp (-H) := by
   have hn : constantCoeff (-H) = 0 := by simp [hH]
@@ -4540,13 +4540,13 @@ theorem residual_one {P H : Series} {a : ℚ} (hP : constantCoeff P = 0)
     (hH : constantCoeff H = 0) (hPa : coeff 1 P = a) :
     coeff 1 (conjugatedResidual P H a) = 0 := by
   have hn : constantCoeff (-H) = 0 := by simp [hH]
-  simp [conjugatedResidual, linearTerm, coeff_one_mul, hP, hPa, const_formalExp hn]
+  simp [conjugatedResidual, linearTerm, coeff_one_mul, hP, hPa, zz10 hn]
 
 theorem residual_unconjugate {P H : Series} (hH : constantCoeff H = 0) (a : ℚ) :
     conjugatedResidual P H a * formalExp H = P - linearTerm a * formalExp H := by
   have hn : constantCoeff (-H) = 0 := by simp [hH]
-  have hprod := formalExp_add hn hH
-  rw [neg_add_cancel, formalExp_zero] at hprod
+  have hprod := zz1v hn hH
+  rw [neg_add_cancel, zz63] at hprod
   simp only [conjugatedResidual, sub_mul, mul_assoc, ← hprod, mul_one]
 
 
@@ -4563,20 +4563,20 @@ noncomputable def eulerInverse (F : Series) : Series :=
 noncomputable def throughDegree (F : Series) (L : ℕ) : Series :=
   PowerSeries.mk fun n => if n ≤ L then coeff n F else 0
 
-theorem throughDegree_coeff (F : Series) (L n : ℕ) :
+theorem zz0g (F : Series) (L n : ℕ) :
     coeff n (throughDegree F L) = if n ≤ L then coeff n F else 0 :=
   coeff_mk _ _
 
-theorem aboveDegree_coeff (F : Series) (L n : ℕ) :
+theorem zz3p (F : Series) (L n : ℕ) :
     coeff n (F-throughDegree F L) = if n ≤ L then 0 else coeff n F := by
-  rw [map_sub, throughDegree_coeff]
+  rw [map_sub, zz0g]
   by_cases hn : n ≤ L <;> simp [hn]
 
 theorem aboveDegree_support (F : Series) (L : ℕ) :
     (X : Series)^(L+1) ∣ F-throughDegree F L := by
   apply X_pow_dvd_iff.mpr
   intro n hn
-  rw [aboveDegree_coeff, if_pos (by omega)]
+  rw [zz3p, if_pos (by omega)]
 
 private theorem one_lt_cast {n : ℕ} (hn : 2 ≤ n) : (1 : ℚ) < n := by
   exact_mod_cast (show 1 < n by omega)
@@ -4615,7 +4615,7 @@ theorem eulerInverse_norm_le {q : ℚ} (hq : 0 ≤ q) (F : Series) (N : ℕ) :
   · rw [if_neg hn, abs_zero, zero_mul]
     exact mul_nonneg (abs_nonneg _) (pow_nonneg hq _)
 
-theorem eulerInverse_high_norm_le {q : ℚ} (hq : 0 ≤ q) {L : ℕ} (hL : 0 < L)
+theorem zz5x {q : ℚ} (hq : 0 ≤ q) {L : ℕ} (hL : 0 < L)
     {F : Series} (hF : (X : Series)^(L+1) ∣ F) (N : ℕ) :
     prefixNorm q (eulerInverse F) N ≤ (L : ℚ)⁻¹ * prefixNorm q F N := by
   have hLp : (0 : ℚ) < L := by exact_mod_cast hL
@@ -4637,7 +4637,7 @@ theorem eulerInverse_high_norm_le {q : ℚ} (hq : 0 ≤ q) {L : ℕ} (hL : 0 < L
 
 /-- Dividing the high residual by degree minus one saves a factor `L`,
 because a formal product retains its initial zero coefficients. -/
-theorem conjugated_norm_from_defect {q : ℚ} (hq : 0 ≤ q) {L : ℕ} (hL : 0 < L)
+theorem zz4t {q : ℚ} (hq : 0 ≤ q) {L : ℕ} (hL : 0 < L)
     {A E V : Series} (hA0 : coeff 0 A = 0) (hA1 : coeff 1 A = 0)
     (hAE : euler A-A = E*V) (N : ℕ) :
     prefixNorm q A N ≤
@@ -4657,15 +4657,15 @@ theorem conjugated_norm_from_defect {q : ℚ} (hq : 0 ≤ q) {L : ℕ} (hL : 0 <
   rw [hinv]
   calc
     _ ≤ prefixNorm q (eulerInverse (lo*V)) N + prefixNorm q (eulerInverse (hi*V)) N :=
-      prefixNorm_add_le hq _ _ _
+      zz03 hq _ _ _
     _ ≤ prefixNorm q lo N * prefixNorm q V N +
         (L : ℚ)⁻¹ * (prefixNorm q hi N * prefixNorm q V N) :=
-      add_le_add ((eulerInverse_norm_le hq _ _).trans (prefixNorm_mul_le hq _ _ _))
-        ((eulerInverse_high_norm_le hq hL hiV _).trans
-          (mul_le_mul_of_nonneg_left (prefixNorm_mul_le hq _ _ _) hLinv))
+      add_le_add ((eulerInverse_norm_le hq _ _).trans (zz1j hq _ _ _))
+        ((zz5x hq hL hiV _).trans
+          (mul_le_mul_of_nonneg_left (zz1j hq _ _ _) hLinv))
     _ = _ := by change _ = (prefixNorm q lo N + (L : ℚ)⁻¹ * prefixNorm q hi N) * _; ring
 
-theorem residual_norm_from_defect {q a : ℚ} (hq : 0 ≤ q) {L : ℕ} (hL : 0 < L)
+theorem zz5r {q a : ℚ} (hq : 0 ≤ q) {L : ℕ} (hL : 0 < L)
     {P H : Series} (hP : constantCoeff P = 0) (hPa : coeff 1 P = a)
     (hH : constantCoeff H = 0) (N : ℕ) :
     prefixNorm q (P - linearTerm a * formalExp H) N ≤
@@ -4674,10 +4674,10 @@ theorem residual_norm_from_defect {q a : ℚ} (hq : 0 ≤ q) {L : ℕ} (hL : 0 <
           throughDegree (differentialDefect P H) L) N) *
       prefixNorm q (formalExp (-H)) N * prefixNorm q (formalExp H) N := by
   rw [← residual_unconjugate hH a]
-  have hr := conjugated_norm_from_defect hq hL (residual_zero (H := H) hP a)
-    (residual_one hP hH hPa) (residual_differential_identity hH a) N
-  exact (prefixNorm_mul_le hq _ _ _).trans
-    (mul_le_mul_of_nonneg_right hr (prefixNorm_nonneg hq _ _))
+  have hr := zz4t hq hL (residual_zero (H := H) hP a)
+    (residual_one hP hH hPa) (zz3q hH a) N
+  exact (zz1j hq _ _ _).trans
+    (mul_le_mul_of_nonneg_right hr (zz02 hq _ _))
 
 
 end A262395Dres
@@ -4730,35 +4730,35 @@ private theorem scalarExp_partial_le {x : ℚ} (hx : 0 ≤ x) {K : ℕ}
       sum_le_sum fun j _ => scalarExpTerm_tail hx hxK j
     _ ≤ _ := by
       rw [← mul_sum, mul_comm 2]
-      exact mul_le_mul_of_nonneg_left (geometric_prefix_le_two (by norm_num) (by norm_num) N)
+      exact mul_le_mul_of_nonneg_left (zz1n (by norm_num) (by norm_num) N)
         (by unfold scalarExpTerm; positivity)
 
-theorem prefixNorm_formalExp_le {q x : ℚ} (hq : 0 ≤ q) (hx : 0 ≤ x) {K : ℕ}
+theorem zz1m {q x : ℚ} (hq : 0 ≤ q) (hx : 0 ≤ x) {K : ℕ}
     (hxK : 2*x ≤ (K : ℚ)+1) {v : Series} (hv : constantCoeff v = 0)
     (N : ℕ) (hN : prefixNorm q v N ≤ x) : prefixNorm q (formalExp v) N ≤ expMajorant K x := by
   have heq : prefixNorm q (formalExp v) N =
       prefixNorm q (∑ k ∈ range N, expTerm v k) N := by
     apply sum_congr rfl
     intro i hi
-    rw [formalExp_agrees_truncation hv N i (mem_range.mp hi)]
+    rw [zz0w hv N i (mem_range.mp hi)]
   rw [heq]
   calc
-    _ ≤ ∑ k ∈ range N, prefixNorm q (expTerm v k) N := prefixNorm_sum_le hq _ _ _
+    _ ≤ ∑ k ∈ range N, prefixNorm q (expTerm v k) N := zz2g hq _ _ _
     _ ≤ ∑ k ∈ range N, scalarExpTerm x k := by
       refine sum_le_sum fun k _ => ?_
       have hfac : (0 : ℚ) ≤ k.factorial := by positivity
-      rw [expTerm, prefixNorm_C_mul, abs_of_nonneg (inv_nonneg.mpr hfac),
+      rw [expTerm, zz0l, abs_of_nonneg (inv_nonneg.mpr hfac),
         scalarExpTerm, div_eq_mul_inv, mul_comm (x^k)]
-      exact mul_le_mul_of_nonneg_left (prefixNorm_pow_le hq hx _ _ _ hN) (inv_nonneg.mpr hfac)
+      exact mul_le_mul_of_nonneg_left (zz1i hq hx _ _ _ hN) (inv_nonneg.mpr hfac)
     _ ≤ _ := scalarExp_partial_le hx hxK N
 
 /-- A simple exact bound for replacing a truncated logarithm by the full one. -/
-theorem prefixNorm_exp_minus_one {q e : ℚ} (hq : 0 ≤ q) (he : 0 ≤ e) (he' : e ≤ 1/2)
+theorem zz6a {q e : ℚ} (hq : 0 ≤ q) (he : 0 ≤ e) (he' : e ≤ 1/2)
     {G : Series} (hG : constantCoeff G = 0) (N : ℕ)
     (hN : prefixNorm q G N ≤ e) : prefixNorm q (formalExp G-1) N ≤ e+e^2 := by
-  have hr := prefixNorm_exp_remainder hq he he' hG N hN
+  have hr := zz1e hq he he' hG N hN
   rw [show formalExp G-1 = G+(formalExp G-1-G) by ring]
-  exact (prefixNorm_add_le hq _ _ _).trans (add_le_add hN hr)
+  exact (zz03 hq _ _ _).trans (add_le_add hN hr)
 
 
 end A262395Dres
@@ -4768,14 +4768,14 @@ namespace A262395Dres
 open PowerSeries Finset A262395Euler A262395FormalExp A262395PrefixNorm A262395ExpRemainder
 open scoped PowerSeries
 
-theorem rescale_formalExp {p : Series} (hp : constantCoeff p = 0) (q : ℚ) :
+theorem zz6p {p : Series} (hp : constantCoeff p = 0) (q : ℚ) :
     rescale q (formalExp p) = formalExp (rescale q p) := by
   unfold formalExp
   rw [rescale_eq_subst q ((exp ℚ).subst p),
     subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hp) (HasSubst.smul_X' q),
     ← rescale_eq_subst]
 
-theorem prefixNorm_rescale_one {q : ℚ} (hq : 0 ≤ q) (f : Series) (N : ℕ) :
+theorem zz0d {q : ℚ} (hq : 0 ≤ q) (f : Series) (N : ℕ) :
     prefixNorm 1 (rescale q f) N = prefixNorm q f N := by
   unfold prefixNorm
   apply sum_congr rfl
@@ -4784,11 +4784,11 @@ theorem prefixNorm_rescale_one {q : ℚ} (hq : 0 ≤ q) (f : Series) (N : ℕ) :
 
 theorem rescale_residual {P H : Series} (hH : constantCoeff H = 0) (q : ℚ) :
     rescale q (P-X*formalExp H) = rescale q P-linearTerm q*formalExp (rescale q H) := by
-  simp only [map_sub, map_mul, rescale_X, rescale_formalExp hH, linearTerm]
+  simp only [map_sub, map_mul, rescale_X, zz6p hH, linearTerm]
 
-theorem prefixNorm_linearTerm_le {q : ℚ} (hq : 0 ≤ q) (a : ℚ) (N : ℕ) :
+theorem zz2x {q : ℚ} (hq : 0 ≤ q) (a : ℚ) (N : ℕ) :
     prefixNorm q (linearTerm a) N ≤ |a| * q := by
-  rw [linearTerm, prefixNorm_C_mul]
+  rw [linearTerm, zz0l]
   apply mul_le_mul_of_nonneg_left _ (abs_nonneg a)
   unfold prefixNorm
   by_cases h : 1 ∈ range N
@@ -4804,7 +4804,7 @@ theorem prefixNorm_linearTerm_le {q : ℚ} (hq : 0 ≤ q) (a : ℚ) (N : ℕ) :
 
 /-- The concrete polynomial certificate needs two differential defect norms,
 both exponential majorants, and a bound for the omitted logarithm. -/
-theorem residual_bound_from_certificate {q a elo ehi mNeg mPos hErr : ℚ} (hq : 0 ≤ q)
+theorem zz3g {q a elo ehi mNeg mPos hErr : ℚ} (hq : 0 ≤ q)
     {L : ℕ} (hL : 0 < L) {P H Gtail : Series} (hP : constantCoeff P = 0) (hPa : coeff 1 P = a)
     (hH : constantCoeff H = 0) (hG : constantCoeff Gtail = 0)
     (hErr0 : 0 ≤ hErr) (hErr1 : hErr ≤ 1/2) (N : ℕ)
@@ -4816,25 +4816,25 @@ theorem residual_bound_from_certificate {q a elo ehi mNeg mPos hErr : ℚ} (hq :
     prefixNorm q (P-linearTerm a*formalExp (H+Gtail)) N ≤
       (elo+(L : ℚ)⁻¹*ehi)*mNeg*mPos + |a| * q*mPos*(hErr+hErr^2) := by
   let e := elo+(L : ℚ)⁻¹*ehi
-  have helo : 0 ≤ elo := (prefixNorm_nonneg hq _ _).trans hlo
-  have hehi : 0 ≤ ehi := (prefixNorm_nonneg hq _ _).trans hhi
-  have hmneg : 0 ≤ mNeg := (prefixNorm_nonneg hq _ _).trans hNeg
+  have helo : 0 ≤ elo := (zz02 hq _ _).trans hlo
+  have hehi : 0 ≤ ehi := (zz02 hq _ _).trans hhi
+  have hmneg : 0 ≤ mNeg := (zz02 hq _ _).trans hNeg
   have hL' : (0 : ℚ) ≤ (L : ℚ)⁻¹ := by positivity
   have he : 0 ≤ e := by unfold e; positivity
   have hbase : prefixNorm q (P-linearTerm a*formalExp H) N ≤ e*mNeg*mPos := by
-    apply (residual_norm_from_defect hq hL hP hPa hH N).trans
+    apply (zz5r hq hL hP hPa hH N).trans
     exact mul_le_mul (mul_le_mul (add_le_add hlo (mul_le_mul_of_nonneg_left hhi hL'))
-      hNeg (prefixNorm_nonneg hq _ _) he) hPos (prefixNorm_nonneg hq _ _) (mul_nonneg he hmneg)
+      hNeg (zz02 hq _ _) he) hPos (zz02 hq _ _) (mul_nonneg he hmneg)
   have hchange : prefixNorm q (linearTerm a*formalExp H*(formalExp Gtail-1)) N ≤
       |a| * q*mPos*(hErr+hErr^2) := by
     have ha : 0 ≤ |a| * q := mul_nonneg (abs_nonneg a) hq
-    have hm : 0 ≤ mPos := (prefixNorm_nonneg hq _ _).trans hPos
-    exact prefixNorm_mul_bounds hq (mul_nonneg ha hm)
-      (prefixNorm_mul_bounds hq ha (prefixNorm_linearTerm_le hq a N) hPos)
-      (prefixNorm_exp_minus_one hq hErr0 hErr1 hG N hTail)
-  rw [formalExp_add hH hG, show P-linearTerm a*(formalExp H*formalExp Gtail) =
+    have hm : 0 ≤ mPos := (zz02 hq _ _).trans hPos
+    exact zz00 hq (mul_nonneg ha hm)
+      (zz00 hq ha (zz2x hq a N) hPos)
+      (zz6a hq hErr0 hErr1 hG N hTail)
+  rw [zz1v hH hG, show P-linearTerm a*(formalExp H*formalExp Gtail) =
     (P-linearTerm a*formalExp H)-linearTerm a*formalExp H*(formalExp Gtail-1) by ring]
-  exact (prefixNorm_sub_le hq _ _ _).trans (add_le_add hbase hchange)
+  exact (zz2h hq _ _ _).trans (add_le_add hbase hchange)
 
 
 end A262395Dres
@@ -4846,7 +4846,7 @@ open scoped PowerSeries
 
 /-- A finite coefficientwise enclosure plus an explicit truncation tail
 certifies the whole rounded logarithm, uniformly in the prefix length. -/
-theorem approximation_norm_from_coefficients {q e b : ℚ} (hq : 0 ≤ q)
+theorem zz2q {q e b : ℚ} (hq : 0 ≤ q)
     {F P : Series} {L : ℕ} (N : ℕ)
     (hCoeffs : ∀ n ≤ L, |coeff n F - coeff n P| * q^n ≤ e)
     (hP : ∀ n > L, coeff n P = 0)
@@ -4862,7 +4862,7 @@ theorem approximation_norm_from_coefficients {q e b : ℚ} (hq : 0 ≤ q)
     calc
       _ ≤ ∑ n ∈ range N, if n ≤ L then e else 0 := by
         refine sum_le_sum fun n _ => ?_
-        rw [map_sub, throughDegree_coeff]
+        rw [map_sub, zz0g]
         by_cases hn : n ≤ L
         · simpa only [if_pos hn] using hCoeffs n hn
         · simp [hn, hP n (by omega)]
@@ -4870,7 +4870,7 @@ theorem approximation_norm_from_coefficients {q e b : ℚ} (hq : 0 ≤ q)
       _ ≤ ∑ _n ∈ range (L+1), e := sum_le_sum_of_subset_of_nonneg hcap (fun _ _ _ => he)
       _ = _ := by simp
   rw [show F-P = (throughDegree F L-P)+(F-throughDegree F L) by ring]
-  exact (prefixNorm_add_le hq _ _ _).trans (add_le_add hlow hTail)
+  exact (zz03 hq _ _ _).trans (add_le_add hlow hTail)
 
 
 end A262395Dres
@@ -4880,7 +4880,7 @@ namespace A262395PrefixNorm
 open Finset PowerSeries A262395HigherSignedLog
 open scoped PowerSeries
 
-private theorem higherLog_geometric_coeff (n : ℕ) :
+private theorem zz5w (n : ℕ) :
     |coeff n higherSignedLog| ≤ (127/80 : ℚ)^n / 9 := by
   let m := n / 3
   have hsub : higherIndices n ⊆ Ico 1 (m + 1) := by
@@ -4896,7 +4896,7 @@ private theorem higherLog_geometric_coeff (n : ℕ) :
       _ ≤ _ := pow_le_pow_right₀ (by norm_num) (by dsimp [m]; omega)
   calc
     _ ≤ ∑ d ∈ Ico 1 (m + 1), (4 : ℚ)^(d-1)/3 :=
-      (higherSignedLog_abs_coeff n).trans (sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => by positivity)
+      (zz5v n).trans (sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => by positivity)
     _ = (∑ k ∈ range m, (4 : ℚ)^k)/3 := by
       rw [sum_Ico_eq_sum_range, ← sum_div, show m+1-1 = m by omega]
       exact congrArg (fun x : ℚ => x/3) (sum_congr rfl fun k _ => by rw [show 1+k-1=k by omega])
@@ -4926,7 +4926,7 @@ theorem higherLog_tail_norm (L N : ℕ) :
       · rw [if_pos hn, if_pos hn]
         calc
           _ ≤ ((127/80 : ℚ)^n/9)*(1473/2500 : ℚ)^n :=
-            mul_le_mul_of_nonneg_right (higherLog_geometric_coeff n) (by positivity)
+            mul_le_mul_of_nonneg_right (zz5w n) (by positivity)
           _ = ((127/80 : ℚ)^n*(1473/2500 : ℚ)^n)/9 := by ring
           _ = _ := by rw [← mul_pow]; norm_num [r]
       · simp [hn]
@@ -4975,9 +4975,9 @@ private theorem higherNumerator58 {n : ℕ} (hN : n ≤ 239) :
     have hlarge : n / 3 + 1 ≤ d := Nat.le_of_not_gt (fun hlt => hd (mem_range.mpr hlt))
     have hmul := (Nat.le_div_iff_mul_le (by omega : 0 < d)).mp hh.2
     omega
-  rw [higherWeight, listSum_eq_range]
+  rw [higherWeight, zz1w]
   change ((∑ d ∈ range (n/3+1), f d : ℤ) : ℚ) = _
-  rw [hr, sum_range_succ_eq_Icc _ _ (by simp [f])]
+  rw [hr, zz25 _ _ (by simp [f])]
   dsimp only [f]
   rw [Int.cast_sum]
   apply sum_congr rfl
@@ -4990,9 +4990,9 @@ private theorem higherNumerator58 {n : ℕ} (hN : n ≤ 239) :
     have hb : signed d = if d = 1 then -1 else (entry b d : ℚ) := by
       by_cases h1 : d = 1
       · simp [h1, A262395TreeGrowth.signed_one]
-      · have he := (rootedCounts d hD).2
+      · have he := (zz1a d hD).2
         simpa [shiftedSeries, signedSeries, coeff_C_mul, coeff_X, h1] using he
-    rw [if_pos h, if_pos h, signedTerm, (rootedCounts d hD).1, hb]
+    rw [if_pos h, if_pos h, signedTerm, (zz1a d hD).1, hb]
     simp only [signedWeightPart, Int.cast_mul, Int.cast_natCast, Int.cast_ite, Int.cast_neg, Int.cast_one]
   · simp only [if_neg h, Int.cast_zero]
 
@@ -5006,17 +5006,17 @@ private theorem evenNumerator58 (n : ℕ) :
     have hm : (2*k) % 2 = 0 := by omega
     rw [coeff_expand_mul, ordinaryTrunc28, coeff_mk, hd]
     by_cases hk : k ≤ 28
-    · rw [if_pos hk, (rootedCounts k (by omega)).1, if_pos ⟨hm,hk⟩]
+    · rw [if_pos hk, (zz1a k (by omega)).1, if_pos ⟨hm,hk⟩]
       push_cast
       ring
     · rw [if_neg hk, if_neg (fun h => hk h.2), mul_zero, mul_zero, Int.cast_zero]
   · have hm : n % 2 ≠ 0 := fun he => h (Nat.dvd_of_mod_eq_zero he)
     rw [coeff_expand_of_not_dvd _ _ _ h, mul_zero, mul_zero, if_neg (fun he => hm he.1), Int.cast_zero]
 
-theorem logNumerator28_matches {n : ℕ} (hn : 0 < n) (hN : n ≤ 239) :
+theorem zz7r {n : ℕ} (hn : 0 < n) (hN : n ≤ 239) :
     (n : ℚ) * coeff n baseLog58 = (logNumerator28 n : ℚ) := by
   have hHigh : (n : ℚ)*coeff n higherSignedLog = (higherWeight t b n : ℚ) := by
-    rw [higherSignedLog_coeff hn, higherNumerator58 hN]
+    rw [zz40 hn, higherNumerator58 hN]
     field_simp
   have hX : (n : ℚ) * coeff n (-C 2 * (X : A262395Euler.Series)) =
       ((if n = 1 then -2 else 0 : ℤ) : ℚ) := by
@@ -5041,11 +5041,11 @@ theorem rounding28_sound {n : ℕ} {g : List ℤ} (hn : 0 < n) (hN : n ≤ 239)
   have ha : |(entry g n : ℚ)*((n : ℚ)*v^n)-s*(logNumerator28 n : ℚ)*u^n| ≤ (n : ℚ)*v^n := by
     dsimp [s,v,u]
     exact_mod_cast hi
-  rw [coeff_rescale, coeff_values, ← abs_sub_comm]
+  rw [coeff_rescale, zz01, ← abs_sub_comm]
   change |(entry g n : ℚ)/s-(u/v)^n*coeff n baseLog58| ≤ 1/s
   have hc : coeff n baseLog58 = (logNumerator28 n : ℚ)/(n : ℚ) := by
     apply (eq_div_iff (by positivity : (n : ℚ) ≠ 0)).2
-    rw [mul_comm, logNumerator28_matches hn hN]
+    rw [mul_comm, zz7r hn hN]
   rw [hc]
   have hp : 0 < s*((n : ℚ)*v^n) := by dsimp [s,v]; positivity
   apply (le_of_mul_le_mul_right _ hp)
@@ -5068,7 +5068,7 @@ theorem rounding28_sound {n : ℕ} {g : List ℤ} (hn : 0 < n) (hN : n ≤ 239)
 private theorem log58_tail_identity :
     baseLog58-throughDegree baseLog58 239 = keepFrom higherSignedLog 240 := by
   ext n
-  rw [aboveDegree_coeff, keepFrom, coeff_mk]
+  rw [zz3p, keepFrom, coeff_mk]
   by_cases hn : n ≤ 239
   · rw [if_pos hn, if_neg (by omega)]
   · rw [if_neg hn, if_pos (by omega)]
@@ -5094,22 +5094,22 @@ theorem rounding_norm58 {g : List ℤ} (hZero : ∀ n, 239 < n → entry g n = 0
     · subst n
       have hz : entry g 0 = 0 := by simpa [rounding28] using hRound 0 (by decide)
       rw [coeff_rescale, pow_zero, one_mul, coeff_zero_eq_constantCoeff_apply baseLog58,
-        baseLog58_const, coeff_values]
+        zz1l, zz01]
       change |0-(entry g 0 : ℚ)/1000000000000| ≤ _
       norm_num [hz]
     · exact rounding28_sound (Nat.pos_of_ne_zero h0) hn (hRound n hn)
   have hs (n : ℕ) (hn : 239 < n) : coeff n (values 1000000000000 g) = 0 := by
-    rw [coeff_values, List.getD_eq_getElem?_getD,
+    rw [zz01, List.getD_eq_getElem?_getD,
       show g[n]?.getD 0 = 0 from hZero n hn, Int.cast_zero, zero_div]
   have ht : prefixNorm 1 (rescale q baseLog58-throughDegree (rescale q baseLog58) 239) N ≤
       (187071/200000 : ℚ)^240 / (9*(1-187071/200000)) := by
     have he : throughDegree (rescale q baseLog58) 239 = rescale q (throughDegree baseLog58 239) := by
       ext n
-      rw [throughDegree_coeff, coeff_rescale, coeff_rescale, throughDegree_coeff]
+      rw [zz0g, coeff_rescale, coeff_rescale, zz0g]
       split <;> simp
-    rw [he, ← map_sub, prefixNorm_rescale_one (by norm_num [q]), log58_tail_identity]
+    rw [he, ← map_sub, zz0d (by norm_num [q]), log58_tail_identity]
     exact higherLog_tail_norm 240 N
-  exact (approximation_norm_from_coefficients (by norm_num) N hcf hs ht).trans (by decide +kernel)
+  exact (zz2q (by norm_num) N hcf hs ht).trans (by decide +kernel)
 
 
 end A262395Cutoff58
@@ -5354,7 +5354,7 @@ open A262395Cutoff58MajorantKernelPilot
 private def roundBlock (start length : Nat) : Bool :=
   (List.range length).all fun i => rounding28 g (start + i)
 
-private theorem roundBlock_sound {start length n : Nat} (hc : roundBlock start length = true)
+private theorem zz47 {start length n : Nat} (hc : roundBlock start length = true)
     (hl : start ≤ n) (hu : n < start + length) : rounding28 g n = true := by
   have hm : n - start ∈ List.range length := List.mem_range.mpr (by omega)
   have h := List.all_eq_true.mp (show (List.range length).all _ = true from hc) (n - start) hm
@@ -5375,9 +5375,9 @@ private theorem round2 : roundBlock 161 79 = true := by decide +kernel
 theorem rounding_checked58 (n : ℕ) (hn : n ≤ 239) : rounding28 g n = true := by
   rcases (show n < 81 ∨ (81 ≤ n ∧ n < 161) ∨ (161 ≤ n ∧ n < 240) by omega)
     with h | ⟨lo, hi⟩ | ⟨lo, hi⟩
-  · exact roundBlock_sound round0 (Nat.zero_le n) h
-  · exact roundBlock_sound round1 lo hi
-  · exact roundBlock_sound round2 lo hi
+  · exact zz47 round0 (Nat.zero_le n) h
+  · exact zz47 round1 lo hi
+  · exact zz47 round2 lo hi
 
 theorem base_checked58 (n : ℕ) (hlo : 58 ≤ n) (_hhi : n ≤ 640) : baseOK n = true :=
   baseScan_sound n hlo
@@ -5398,7 +5398,7 @@ private theorem getD_pad (xs : List ℤ) (n i : ℕ) :
   · rw [List.getD_append_right _ _ _ _ (Nat.le_of_not_gt hi), List.getD_eq_default _ _ (Nat.le_of_not_gt hi)]
     simp [List.getD_eq_getElem?_getD]
 
-private theorem getD_zip_pad (f : ℤ → ℤ → ℤ) (hf : f 0 0 = 0)
+private theorem zz61 (f : ℤ → ℤ → ℤ) (hf : f 0 0 = 0)
     (xs ys : List ℤ) (h : ys.length ≤ xs.length) (i : ℕ) :
     (xs.zipWith f (A262395NewtonIntKernel.pad xs.length ys)).getD i 0 =
       f (xs.getD i 0) (ys.getD i 0) := by
@@ -5416,7 +5416,7 @@ private theorem getD_zip_pad (f : ℤ → ℤ → ℤ) (hf : f 0 0 = 0)
     simp only [List.getD_eq_getElem?_getD, List.getElem?_zipWith,
       getElem?_neg xs i hi, getElem?_neg zs i hz, Option.getD_none, hf]
 
-private theorem getD_zipIdx_map (f : ℤ → ℕ → ℤ) (xs : List ℤ) (i : ℕ)
+private theorem zz57 (f : ℤ → ℕ → ℤ) (xs : List ℤ) (i : ℕ)
     (hz : xs.length ≤ i → f 0 i = 0) :
     (xs.zipIdx.map fun (a,j) => f a j).getD i 0 = f (xs.getD i 0) i := by
   by_cases hi : i < xs.length
@@ -5429,15 +5429,15 @@ private theorem getD_zipIdx_map (f : ℤ → ℕ → ℤ) (xs : List ℤ) (i : �
 theorem values_add_zip (s : ℚ) (p g : List ℤ) (h : g.length ≤ p.length) :
     values s (p.zipWith (·+·) (A262395NewtonIntKernel.pad p.length g)) = values s p+values s g := by
   ext n
-  rw [map_add, coeff_values, coeff_values, coeff_values, getD_zip_pad _ (by simp) _ _ h, Int.cast_add, add_div]
+  rw [map_add, zz01, zz01, zz01, zz61 _ (by simp) _ _ h, Int.cast_add, add_div]
 
 theorem derivative_values (s : ℚ) (p g : List ℤ) (h : g.length ≤ p.length) :
     values s (A262395NewtonIntKernel.derivative p g) = euler (values s p+values s g) := by
   ext n
   unfold A262395NewtonIntKernel.derivative
-  rw [coeff_values, getD_zipIdx_map (fun x i => x * (i : ℤ)) _ _ (by simp),
-    getD_zip_pad _ (by simp) _ _ h,
-    euler_coeff, map_add, coeff_values, coeff_values, Int.cast_mul, Int.cast_add, Int.cast_natCast]
+  rw [zz01, zz57 (fun x i => x * (i : ℤ)) _ _ (by simp),
+    zz61 _ (by simp) _ _ h,
+    euler_coeff, map_add, zz01, zz01, Int.cast_mul, Int.cast_add, Int.cast_natCast]
   ring
 
 theorem differential_values {s : ℕ} (hs : 0 < s) {p g der product : List ℤ} (hg : g.length ≤ p.length)
@@ -5448,10 +5448,10 @@ theorem differential_values {s : ℕ} (hs : 0 < s) {p g der product : List ℤ} 
   have he : values s p * euler (values s p+values s g) = values ((s : ℚ)^2) product := by
     rw [← derivative_values s p g hg, ← hd, pow_two, values_mul hproduct]
   ext n
-  rw [differentialDefect, he, map_sub, map_sub, map_neg, euler_coeff, coeff_values,
-    coeff_values, coeff_values, A262395NewtonIntKernel.differentialNumerators,
-    getD_zip_pad _ (by simp) _ _ (by simpa using hp),
-    getD_zipIdx_map (fun x i => ((i : ℤ)-1)*x*s) _ _ (by simp)]
+  rw [differentialDefect, he, map_sub, map_sub, map_neg, euler_coeff, zz01,
+    zz01, zz01, A262395NewtonIntKernel.differentialNumerators,
+    zz61 _ (by simp) _ _ (by simpa using hp),
+    zz57 (fun x i => ((i : ℤ)-1)*x*s) _ _ (by simp)]
   push_cast
   field_simp
   ring
@@ -5466,9 +5466,9 @@ theorem inverse_values {s : ℕ} (hs : 0 < s) {p j product : List ℤ}
   rw [show (1 : Series)-values s j*(1-values s p) =
     1-values s j+values s j*values s p by ring, he]
   ext n
-  rw [map_add, map_sub, coeff_one, coeff_values, coeff_values, coeff_values,
-    A262395NewtonIntKernel.inverseNumerators, getD_zip_pad _ (by simp) _ _ (by simpa using hjp),
-    getD_zipIdx_map (fun x i => (x-if i=0 then (s : ℤ) else 0)*s) _ _
+  rw [map_add, map_sub, coeff_one, zz01, zz01, zz01,
+    A262395NewtonIntKernel.inverseNumerators, zz61 _ (by simp) _ _ (by simpa using hjp),
+    zz57 (fun x i => (x-if i=0 then (s : ℤ) else 0)*s) _ _
       (fun hi => by
         have hn : n ≠ 0 := by omega
         simp [hn])]
@@ -5485,26 +5485,26 @@ open scoped PowerSeries
 theorem throughDegree_values (s : ℚ) (xs : List ℤ) (L : ℕ) :
     throughDegree (values s xs) L = values s (xs.take (L+1)) := by
   ext n
-  simp only [throughDegree_coeff, coeff_values, List.getD_eq_getElem?_getD, List.getElem?_take]
+  simp only [zz0g, zz01, List.getD_eq_getElem?_getD, List.getElem?_take]
   by_cases hn : n ≤ L
   · simp [hn, Nat.lt_succ_of_le hn]
   · have hn' : ¬n < L+1 := by omega
     simp [hn, hn']
 
-theorem throughDegree_neg (p : Series) (L : ℕ) :
+theorem zz6k (p : Series) (L : ℕ) :
     throughDegree (-p) L = -(throughDegree p L) := by
   ext n
-  rw [map_neg, throughDegree_coeff, throughDegree_coeff, map_neg]
+  rw [map_neg, zz0g, zz0g, map_neg]
   split <;> simp
 
 theorem aboveDegree_values (s : ℚ) (xs : List ℤ) (L : ℕ) :
     values s xs-throughDegree (values s xs) L = X^(L+1)*values s (xs.drop (L+1)) := by
   ext n
-  rw [aboveDegree_coeff, coeff_X_pow_mul']
+  rw [zz3p, coeff_X_pow_mul']
   by_cases hn : n ≤ L
   · rw [if_pos hn, if_neg (by omega)]
   · have hm : L+1 ≤ n := by omega
-    rw [if_neg hn, if_pos hm, coeff_values, coeff_values]
+    rw [if_neg hn, if_pos hm, zz01, zz01]
     simp only [List.getD_eq_getElem?_getD, List.getElem?_drop, Nat.add_sub_of_le hm]
 
 theorem prefixNorm_Xpow_le (k N : ℕ) : prefixNorm (1 : ℚ) ((X : Series)^k) N ≤ 1 := by
@@ -5514,18 +5514,18 @@ theorem prefixNorm_Xpow_le (k N : ℕ) : prefixNorm (1 : ℚ) ((X : Series)^k) N
 theorem smallDegree_norm (s : ℚ) (hs : 0 < s) (xs : List ℤ) (L N : ℕ) :
     prefixNorm (1 : ℚ) (throughDegree (-values s xs) L) N ≤
       (A262395NewtonIntKernel.norm (xs.take (L+1)) : ℚ)/s := by
-  rw [throughDegree_neg, throughDegree_values, prefixNorm_neg]
-  exact norm_values_le_cert s hs _ N
+  rw [zz6k, throughDegree_values, zz1b]
+  exact zz09 s hs _ N
 
 theorem largeDegree_norm (s : ℚ) (hs : 0 < s) (xs : List ℤ) (L N : ℕ) :
     prefixNorm (1 : ℚ) ((-values s xs)-throughDegree (-values s xs) L) N ≤
       (A262395NewtonIntKernel.norm (xs.drop (L+1)) : ℚ)/s := by
-  rw [throughDegree_neg,
+  rw [zz6k,
     show -values s xs - -throughDegree (values s xs) L =
       -(values s xs-throughDegree (values s xs) L) by ring,
-    prefixNorm_neg, aboveDegree_values]
-  simpa only [one_mul] using prefixNorm_mul_bounds (by norm_num : (0 : ℚ) ≤ 1)
-    (by norm_num : (0 : ℚ) ≤ 1) (prefixNorm_Xpow_le (L+1) N) (norm_values_le_cert s hs _ N)
+    zz1b, aboveDegree_values]
+  simpa only [one_mul] using zz00 (by norm_num : (0 : ℚ) ≤ 1)
+    (by norm_num : (0 : ℚ) ≤ 1) (prefixNorm_Xpow_le (L+1) N) (zz09 s hs _ N)
 
 
 end A262395FixedPointData
@@ -5537,45 +5537,45 @@ open scoped PowerSeries
 
 noncomputable def unscale (q : ℚ) (p : Series) : Series := rescale q⁻¹ p
 
-theorem rescale_unscale {q : ℚ} (hq : q ≠ 0) (p : Series) :
+theorem zz39 {q : ℚ} (hq : q ≠ 0) (p : Series) :
     rescale q (unscale q p) = p := by
   ext n
   rw [unscale, coeff_rescale, coeff_rescale, ← mul_assoc, ← mul_pow, mul_inv_cancel₀ hq, one_pow, one_mul]
 
-theorem constantCoeff_unscale (q : ℚ) (p : Series) :
+theorem zz14 (q : ℚ) (p : Series) :
     constantCoeff (unscale q p) = constantCoeff p := by
   rw [← coeff_zero_eq_constantCoeff,
     unscale, coeff_rescale, pow_zero, one_mul]
 
-theorem prefixNorm_unscale {q : ℚ} (hq : 0 < q) (p : Series) (N : ℕ) :
+theorem zz5h {q : ℚ} (hq : 0 < q) (p : Series) (N : ℕ) :
     prefixNorm q (unscale q p) N = prefixNorm 1 p N := by
-  rw [← prefixNorm_rescale_one hq.le, rescale_unscale hq.ne']
+  rw [← zz0d hq.le, zz39 hq.ne']
 
-theorem prefixNorm_unscale_defect {q : ℚ} (hq : 0 < q) (p j : Series) (N : ℕ) :
+theorem zz5s {q : ℚ} (hq : 0 < q) (p j : Series) (N : ℕ) :
     prefixNorm q (1-unscale q j*(1-unscale q p)) N = prefixNorm 1 (1-j*(1-p)) N := by
-  rw [← prefixNorm_rescale_one hq.le]
-  simp only [map_sub, map_one, map_mul, rescale_unscale hq.ne']
+  rw [← zz0d hq.le]
+  simp only [map_sub, map_one, map_mul, zz39 hq.ne']
 
 /-- The finite polynomial defect is in the rescaled coordinate, but the
 Newton fixed point itself uses the actual formal series. -/
-theorem prefixNorm_unscale_residual {q : ℚ} (hq : 0 < q) {G p : Series}
+theorem zz4p {q : ℚ} (hq : 0 < q) {G p : Series}
     (hG : constantCoeff G = 0) (hP : constantCoeff p = 0) (N : ℕ) :
     prefixNorm q (unscale q p-X*formalExp (unscale q p+G)) N =
       prefixNorm 1 (p-linearTerm q*formalExp (p+rescale q G)) N := by
-  rw [← prefixNorm_rescale_one hq.le, rescale_residual (by simp [constantCoeff_unscale,hG,hP]),
-    map_add, rescale_unscale hq.ne']
+  rw [← zz0d hq.le, rescale_residual (by simp [zz14,hG,hP]),
+    map_add, zz39 hq.ne']
 
 theorem prefixNorm_unscale_W {q : ℚ} (hq : 0 < q) {G p : Series}
     (hG : constantCoeff G = 0) (hP : constantCoeff p = 0) (N : ℕ) :
     prefixNorm q (X*formalExp (unscale q p+G)) N =
       prefixNorm 1 (linearTerm q*formalExp (p+rescale q G)) N := by
   have hH : constantCoeff (unscale q p+G) = 0 := by
-    rw [map_add, constantCoeff_unscale, hP, hG, add_zero]
-  rw [← prefixNorm_rescale_one hq.le, map_mul, rescale_X, rescale_formalExp hH, map_add,
-    rescale_unscale hq.ne', linearTerm]
+    rw [map_add, zz14, hP, hG, add_zero]
+  rw [← zz0d hq.le, map_mul, rescale_X, zz6p hH, map_add,
+    zz39 hq.ne', linearTerm]
 
 /-- Reuse the same concrete certificate estimate for either radius. -/
-theorem unscaled_bounds_of_scaled_certificate {q : ℚ} (hq : 0 < q) {G p g : Series}
+theorem zz2e {q : ℚ} (hq : 0 < q) {G p g : Series}
     (hG : constantCoeff G = 0) (hp : constantCoeff p = 0) (hg : constantCoeff g = 0)
     (hp1 : coeff 1 p = q) {L : ℕ} (hL : 0 < L) (N : ℕ)
     {elo ehi h δ M : ℚ} (hh : 0 ≤ h) (hδ : 0 ≤ δ) (hδ' : δ ≤ 1/2)
@@ -5596,24 +5596,24 @@ theorem unscaled_bounds_of_scaled_certificate {q : ℚ} (hq : 0 < q) {G p g : Se
     simp [E,hRG,hg]
   have hSum : p+rescale q G = H+E := by dsimp [H,E]; ring
   have hplus : prefixNorm 1 (formalExp H) N ≤ M := by
-    exact (prefixNorm_formalExp_le (by norm_num) hh (K := 16) (by norm_num; exact hs) hH0 N hH).trans hM
+    exact (zz1m (by norm_num) hh (K := 16) (by norm_num; exact hs) hH0 N hH).trans hM
   have hminus : prefixNorm 1 (formalExp (-H)) N ≤ M := by
-    refine (prefixNorm_formalExp_le (by norm_num) hh (K := 16) (by norm_num; exact hs) (by simp [hH0]) N ?_).trans hM
-    simpa only [prefixNorm_neg] using hH
+    refine (zz1m (by norm_num) hh (K := 16) (by norm_num; exact hs) (by simp [hH0]) N ?_).trans hM
+    simpa only [zz1b] using hH
   have hn : prefixNorm 1 (H+E) N ≤ h+δ :=
-    (prefixNorm_add_le (by norm_num) _ _ N).trans (add_le_add hH hTail)
+    (zz03 (by norm_num) _ _ N).trans (add_le_add hH hTail)
   have hTotal : prefixNorm 1 (formalExp (H+E)) N ≤ M := by
-    exact (prefixNorm_formalExp_le (by norm_num) (add_nonneg hh hδ) (K := 16)
+    exact (zz1m (by norm_num) (add_nonneg hh hδ) (K := 16)
       (by norm_num; exact hs') (by simp [hH0,hE0]) N hn).trans hM'
   constructor
-  · rw [prefixNorm_unscale_residual hq hG hp, hSum]
-    have hR := residual_bound_from_certificate (by norm_num : (0 : ℚ) ≤ 1) hL hp hp1 hH0 hE0
+  · rw [zz4p hq hG hp, hSum]
+    have hR := zz3g (by norm_num : (0 : ℚ) ≤ 1) hL hp hp1 hH0 hE0
       hδ hδ' N hlo hhi hminus hplus hTail
     simpa [abs_of_pos hq] using hR
   · rw [prefixNorm_unscale_W hq hG hp, hSum]
     have hL' : prefixNorm 1 (linearTerm q) N ≤ q := by
-      simpa [abs_of_pos hq] using prefixNorm_linearTerm_le (by norm_num : (0 : ℚ) ≤ 1) q N
-    exact prefixNorm_mul_bounds (by norm_num) hq.le hL' hTotal
+      simpa [abs_of_pos hq] using zz2x (by norm_num : (0 : ℚ) ≤ 1) q N
+    exact zz00 (by norm_num) hq.le hL' hTotal
 
 
 end A262395FixedPointData
@@ -5667,19 +5667,19 @@ def Witness.logNorm (w : Witness) : ℚ :=
   (A262395NewtonIntKernel.norm (w.p.zipWith (·+·) (A262395NewtonIntKernel.pad w.p.length w.g)) : ℚ)/w.scale
 
 theorem Witness.P_const {w : Witness} (hw : ValidWitness w) : constantCoeff w.P = 0 := by
-  rw [← coeff_zero_eq_constantCoeff, Witness.P, coeff_values, hw.p_zero, Int.cast_zero, zero_div]
+  rw [← coeff_zero_eq_constantCoeff, Witness.P, zz01, hw.p_zero, Int.cast_zero, zero_div]
 
 theorem Witness.G_const {w : Witness} (hw : ValidWitness w) : constantCoeff w.G = 0 := by
-  rw [← coeff_zero_eq_constantCoeff, Witness.G, coeff_values, hw.g_zero, Int.cast_zero, zero_div]
+  rw [← coeff_zero_eq_constantCoeff, Witness.G, zz01, hw.g_zero, Int.cast_zero, zero_div]
 
 theorem Witness.J_const {w : Witness} (hw : ValidWitness w) : constantCoeff w.J = 1 := by
-  rw [← coeff_zero_eq_constantCoeff, Witness.J, coeff_values, hw.j_one, Int.cast_natCast,
+  rw [← coeff_zero_eq_constantCoeff, Witness.J, zz01, hw.j_one, Int.cast_natCast,
     div_self (by have := hw.scale_pos; positivity)]
 
 theorem Witness.log_small {w : Witness} (hw : ValidWitness w) (N : ℕ) :
     prefixNorm 1 (w.P+w.G) N ≤ w.logNorm := by
   rw [Witness.P, Witness.G, ← values_add_zip _ _ _ hw.g_fits, Witness.logNorm]
-  exact norm_values_le_cert _ (by have := hw.scale_pos; positivity) _ N
+  exact zz09 _ (by have := hw.scale_pos; positivity) _ N
 
 theorem Witness.residual_parts {w : Witness} (hw : ValidWitness w) (N : ℕ) :
     prefixNorm 1 (throughDegree (differentialDefect w.P (w.P+w.G)) w.cutoff) N ≤ w.headNorm ∧
@@ -5694,8 +5694,8 @@ theorem Witness.residual_parts {w : Witness} (hw : ValidWitness w) (N : ℕ) :
 theorem Witness.inverse_defect_norm {w : Witness} (hw : ValidWitness w) {q : ℚ} (hq : 0 < q) (N : ℕ) :
     prefixNorm q (1-unscale q w.J*(1-unscale q w.P)) N ≤
       (A262395NewtonIntKernel.norm w.inverseDefect : ℚ)/(w.scale : ℚ)^2 := by
-  rw [prefixNorm_unscale_defect hq, Witness.J, Witness.P, inverse_values hw.scale_pos hw.j_nonempty hw.j_fits hw.inverse_ok]
-  exact norm_values_le_cert _ (by have := hw.scale_pos; positivity) _ N
+  rw [zz5s hq, Witness.J, Witness.P, inverse_values hw.scale_pos hw.j_nonempty hw.j_fits hw.inverse_ok]
+  exact zz09 _ (by have := hw.scale_pos; positivity) _ N
 
 
 end A262395FixedPointData
@@ -5719,7 +5719,7 @@ private theorem newtonInput58_valid : ValidWitness newtonInput58 := {
   scale_pos := by decide, cutoff_pos := by decide, g_fits := by decide +kernel,
   p_fits := by decide +kernel, j_nonempty := by decide, j_fits := by
     change j.length ≤ pJ.length
-    rw [pJ, A262395NewtonIntKernel.productCoefficients_length]
+    rw [pJ, A262395NewtonIntKernel.zz29]
     decide +kernel,
   p_zero := rfl, g_zero := rfl, j_one := rfl, derivative_eq := rfl,
   product_ok := derivativeProduct, inverse_ok := inverseProduct
@@ -5728,46 +5728,46 @@ private theorem newtonInput58_valid : ValidWitness newtonInput58 := {
 noncomputable def polynomial58 : A262395Euler.Series := unscale (1473/2500 : ℚ) newtonInput58.P
 noncomputable def inversePolynomial58 : A262395Euler.Series := unscale (1473/2500 : ℚ) newtonInput58.J
 
-theorem polynomial58_const : constantCoeff polynomial58 = 0 := by
-  rw [polynomial58, constantCoeff_unscale, newtonInput58.P_const newtonInput58_valid]
+theorem zz5i : constantCoeff polynomial58 = 0 := by
+  rw [polynomial58, zz14, newtonInput58.P_const newtonInput58_valid]
 
-theorem inversePolynomial58_const : constantCoeff inversePolynomial58 = 1 := by
-  rw [inversePolynomial58, constantCoeff_unscale, newtonInput58.J_const newtonInput58_valid]
+theorem zz19 : constantCoeff inversePolynomial58 = 1 := by
+  rw [inversePolynomial58, zz14, newtonInput58.J_const newtonInput58_valid]
 
 private theorem normFraction_le {a den : ℕ} {B : ℚ} (hD : 0 < den)
     (h : (a : ℚ) ≤ B*(den : ℚ)) : (a : ℚ)/den ≤ B :=
   (div_le_iff₀ (by exact_mod_cast hD)).2 h
 
 theorem polynomial58_norm (N : ℕ) : prefixNorm (1473/2500 : ℚ) polynomial58 N ≤ 2 := by
-  rw [polynomial58, prefixNorm_unscale (by norm_num), Witness.P]
-  apply (norm_values_le_cert _ (by decide) _ N).trans
+  rw [polynomial58, zz5h (by norm_num), Witness.P]
+  apply (zz09 _ (by decide) _ N).trans
   change (A262395NewtonIntKernel.norm p : ℚ)/A262395Cutoff58MajorantKernelPilot.denominator ≤ 2
   apply normFraction_le (by decide)
   exact_mod_cast polynomialBound
 
-theorem inversePolynomial58_norm (N : ℕ) : prefixNorm (1473/2500 : ℚ) inversePolynomial58 N ≤ 2581694/1000000 := by
-  rw [inversePolynomial58, prefixNorm_unscale (by norm_num), Witness.J]
-  apply (norm_values_le_cert _ (by decide) _ N).trans
+theorem zz1g (N : ℕ) : prefixNorm (1473/2500 : ℚ) inversePolynomial58 N ≤ 2581694/1000000 := by
+  rw [inversePolynomial58, zz5h (by norm_num), Witness.J]
+  apply (zz09 _ (by decide) _ N).trans
   change (A262395NewtonIntKernel.norm j : ℚ)/A262395Cutoff58MajorantKernelPilot.denominator ≤ 2581694/1000000
   rw [div_le_div_iff₀ (by decide : (0 : ℚ) < A262395Cutoff58MajorantKernelPilot.denominator) (by norm_num : (0 : ℚ) < 1000000)]
   exact_mod_cast inverseBound
 
-private theorem normFractionSq_le {a d k b : ℕ} (hd : 0 < d) (hk : 0 < k)
+private theorem zz3i {a d k b : ℕ} (hd : 0 < d) (hk : 0 < k)
     (h : a*k ≤ b*d^2) : (a : ℚ)/(d : ℚ)^2 ≤ (b : ℚ)/k := by
   apply (div_le_div_iff₀ (by positivity) (by positivity)).2
   exact_mod_cast h
 
 set_option maxRecDepth 2400 in
-theorem inversePolynomial58_defect (N : ℕ) :
+theorem zz2b (N : ℕ) :
     prefixNorm (1473/2500 : ℚ) (1-inversePolynomial58*(1-polynomial58)) N ≤ 204627/1000000000 := by
   apply (newtonInput58.inverse_defect_norm newtonInput58_valid (by norm_num) N).trans
-  have hc := normFractionSq_le (by decide : 0 < A262395Cutoff58MajorantKernelPilot.denominator)
+  have hc := zz3i (by decide : 0 < A262395Cutoff58MajorantKernelPilot.denominator)
     (by decide : 0 < 1000000000) inverseDefectBound
   simpa only [Witness.inverseDefect, newtonInput58, Nat.cast_ofNat] using hc
 
 set_option maxRecDepth 2400 in
 set_option maxHeartbeats 1200000 in
-theorem polynomial58_residual (hRound : ∀ n ≤ 239, rounding28 g n = true) (N : ℕ) :
+theorem zz3v (hRound : ∀ n ≤ 239, rounding28 g n = true) (N : ℕ) :
     prefixNorm (1473/2500 : ℚ) (baseResidual58 polynomial58) N ≤ 33/10000000 ∧
     prefixNorm (1473/2500 : ℚ) (X*formalExp (polynomial58+baseLog58)) N ≤ 3 := by
   have logSize : prefixNorm 1 (newtonInput58.P+newtonInput58.G) N ≤ 29/20 := by
@@ -5777,22 +5777,22 @@ theorem polynomial58_residual (hRound : ∀ n ≤ 239, rounding28 g n = true) (N
     rw [hp, div_le_div_iff₀ (by decide : (0 : ℚ) < A262395Cutoff58MajorantKernelPilot.denominator) (by norm_num : (0 : ℚ) < 20)]
     exact_mod_cast logBound
   have headSmall : newtonInput58.headNorm ≤ 2672/100000000000 := by
-    have hc := normFractionSq_le (by decide : 0 < A262395Cutoff58MajorantKernelPilot.denominator)
+    have hc := zz3i (by decide : 0 < A262395Cutoff58MajorantKernelPilot.denominator)
       (by decide : 0 < 100000000000) headBound
     simpa only [Witness.headNorm, Witness.defect, newtonInput58, residualData, Nat.cast_ofNat,
       show (320 + 1 : ℕ) = 321 by rfl] using hc
   have tailSmall : newtonInput58.tailNorm ≤ 34891/1000000000 := by
-    have hc := normFractionSq_le (by decide : 0 < A262395Cutoff58MajorantKernelPilot.denominator)
+    have hc := zz3i (by decide : 0 < A262395Cutoff58MajorantKernelPilot.denominator)
       (by decide : 0 < 1000000000) tailBound
     simpa only [Witness.tailNorm, Witness.defect, newtonInput58, residualData, Nat.cast_ofNat,
       show (320 + 1 : ℕ) = 321 by rfl] using hc
   have hRound' : prefixNorm 1 (rescale (1473/2500 : ℚ) baseLog58-newtonInput58.G) N ≤ 200/1000000000 :=
     rounding_norm58 g_tail_zero hRound N
   have hOne : coeff 1 newtonInput58.P = (1473/2500 : ℚ) := by
-    rw [Witness.P, coeff_values]
+    rw [Witness.P, zz01]
     decide +kernel
   have hlog := newtonInput58.residual_parts newtonInput58_valid N
-  have hBounds := unscaled_bounds_of_scaled_certificate (by norm_num : 0 < (1473/2500 : ℚ)) baseLog58_const
+  have hBounds := zz2e (by norm_num : 0 < (1473/2500 : ℚ)) zz1l
     (newtonInput58.P_const newtonInput58_valid) (newtonInput58.G_const newtonInput58_valid)
     hOne newtonInput58_valid.cutoff_pos N (M := 44817/10000)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
@@ -5804,12 +5804,12 @@ theorem polynomial58_residual (hRound : ∀ n ≤ 239, rounding28 g n = true) (N
     hBounds.2.trans (by norm_num)⟩
 
 set_option maxHeartbeats 1200000 in
-theorem polynomial58_near_root (hRound : ∀ n ≤ 239, rounding28 g n = true) (N : ℕ) :
+theorem zz3e (hRound : ∀ n ≤ 239, rounding28 g n = true) (N : ℕ) :
     prefixNorm (1473/2500 : ℚ) (baseRoot58-polynomial58) N ≤ 1/100000 := by
-  have hR := polynomial58_residual hRound N
+  have hR := zz3v hRound N
   exact zeroFixed_prefix_ball (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) baseLog58_const polynomial58_const inversePolynomial58_const
-    (inversePolynomial58_norm N) (inversePolynomial58_defect N) hR.1 hR.2 (by norm_num)
+    (by norm_num) (by norm_num) zz1l zz5i zz19
+    (zz1g N) (zz2b N) hR.1 hR.2 (by norm_num)
 
 
 end A262395Cutoff58
@@ -5818,7 +5818,7 @@ namespace A262395RenewalScalar
 
 noncomputable def scale (n : ℕ) : ℝ := (n : ℝ)*Real.sqrt n
 
-theorem scale_nonneg (n : ℕ) : 0 ≤ scale n := by unfold scale; positivity
+theorem zz0z (n : ℕ) : 0 ≤ scale n := by unfold scale; positivity
 
 theorem scale_sq (n : ℕ) : scale n ^ 2 = (n : ℝ)^3 := by
   rw [scale, mul_pow, Real.sq_sqrt (by positivity)]
@@ -5834,8 +5834,8 @@ theorem scale_two_pos : 0 < scale 2 := by unfold scale; positivity
 
 noncomputable def weight (n : ℕ) : ℝ := scale n / scale 2
 
-theorem weight_nonneg (n : ℕ) : 0 ≤ weight n :=
-  div_nonneg (scale_nonneg n) scale_two_pos.le
+theorem zz0m (n : ℕ) : 0 ≤ weight n :=
+  div_nonneg (zz0z n) scale_two_pos.le
 
 theorem scale_mul (a b : ℕ) : scale (a*b) = scale a*scale b := by
   simp only [scale, Nat.cast_mul, Real.sqrt_mul (by positivity : (0 : ℝ) ≤ a)]
@@ -5869,15 +5869,15 @@ noncomputable def weightedCoefficient (r : ℝ) (n : ℕ) (p : Series) : ℝ :=
 noncomputable def baseAllowance (n : ℕ) : ℝ :=
   if n = 58 then 83/1000 else if n < 116 then 3/1000 else 1/10000
 
-theorem weightedCoefficient_add (r : ℝ) (n : ℕ) (a b : Series) :
+theorem zz36 (r : ℝ) (n : ℕ) (a b : Series) :
     weightedCoefficient r n (a+b) = weightedCoefficient r n a + weightedCoefficient r n b := by
   simp only [weightedCoefficient, map_add, Rat.cast_add, add_mul]
 
-theorem weightedCoefficient_sub (r : ℝ) (n : ℕ) (a b : Series) :
+theorem zz6x (r : ℝ) (n : ℕ) (a b : Series) :
     weightedCoefficient r n (a-b) = weightedCoefficient r n a - weightedCoefficient r n b := by
   simp only [weightedCoefficient, map_sub, Rat.cast_sub, sub_mul]
 
-theorem weightedCoefficient_nonzero_weight {r : ℝ} (hr : 0 < r) {n : ℕ} (hn : 0 < n) :
+theorem zz31 {r : ℝ} (hr : 0 < r) {n : ℕ} (hn : 0 < n) :
     0 < r^n * weight n := by
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have hw : 0 < weight n := by
@@ -5894,7 +5894,7 @@ open A262395CertBridge A262395FixedPointData A262395Cutoff58MajorantKernelPilot
 open scoped PowerSeries
 
 
-private theorem baseAllowance_pos58 (n : ℕ) : 0 < baseAllowance n := by
+private theorem zz2w (n : ℕ) : 0 < baseAllowance n := by
   by_cases h58 : n = 58 <;> by_cases h116 : n < 116 <;> norm_num [baseAllowance, h58, h116]
 
 private theorem weight_sq58 (n : ℕ) : weight n ^ 2 = (n : ℝ)^3/8 := by
@@ -5924,15 +5924,15 @@ private theorem basePolynomial_coeff58 (n : ℕ) (hn : 58 ≤ n) :
     hEven, mul_zero, add_zero, coeff_C_mul, coeff_C_mul_X_pow, coeff_X,
     if_neg (by omega : n ≠ 1), if_neg (by omega : n ≠ 2), mul_zero, add_zero, sub_zero]
   unfold polynomial58 Witness.P unscale
-  rw [coeff_rescale, coeff_rescale, coeff_values, coeff_values]
+  rw [coeff_rescale, coeff_rescale, zz01, zz01]
   simp only [newtonInput58, List.getD_eq_getElem?_getD, Int.cast_sub, Int.cast_mul, Int.cast_natCast,
     Int.cast_ofNat]
   have hD : (A262395Cutoff58MajorantKernelPilot.denominator : ℚ) ≠ 0 := by decide
   field_simp [hD]
 
-theorem polynomial58_late_nonnegative {n : ℕ} (hn : 25 ≤ n) : 0 ≤ coeff n polynomial58 := by
+theorem zz43 {n : ℕ} (hn : 25 ≤ n) : 0 ≤ coeff n polynomial58 := by
   unfold polynomial58 Witness.P unscale
-  rw [coeff_rescale, coeff_values]
+  rw [coeff_rescale, zz01]
   apply mul_nonneg (by positivity)
   change 0 ≤ ((p.getD n 0 : ℤ) : ℚ)/A262395Cutoff58MajorantKernelPilot.denominator
   apply div_nonneg _ (by decide)
@@ -5957,7 +5957,7 @@ private theorem baseCriterion_weighted {n a : ℕ} (h : baseCriterion n a = true
   have ha : 0 ≤ w := by unfold w weight scale; positivity
   change w ≤ _
   by_cases h0 : a = 0
-  · simpa [w,h0] using (baseAllowance_pos58 n).le
+  · simpa [w,h0] using (zz2w n).le
   have hRaw : a^2 * 38777^(2*n) * n^3 * T.2^2 <
        32 * A262395Cutoff58MajorantKernelPilot.denominator^4 * 39280^(2*n) * T.1^2 := by
     change (if a = 0 then true else decide _) = true at h
@@ -5985,14 +5985,14 @@ private theorem baseCriterion_weighted {n a : ℕ} (h : baseCriterion n a = true
     apply lt_of_mul_lt_mul_right _ hf.le
     rw [hleft,hright]
     exact hR
-  exact (sq_lt_sq₀ ha (baseAllowance_pos58 n).le).mp hsq |>.le
+  exact (sq_lt_sq₀ ha (zz2w n).le).mp hsq |>.le
 
 private theorem baseOK_weighted {n : ℕ} (h : baseOK n = true) :
     (basePenalty n : ℝ)/(2*(A262395Cutoff58MajorantKernelPilot.denominator : ℝ)^2) * (38777/39280 : ℝ)^n * weight n ≤ baseAllowance n :=
   baseCriterion_weighted (a := basePenalty n) h
 
 
-theorem basePolynomial58_weighted (hBase : ∀ n, 58 ≤ n → n ≤ 640 → baseOK n = true)
+theorem zz5z (hBase : ∀ n, 58 ≤ n → n ≤ 640 → baseOK n = true)
     {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000) (n : ℕ) (hn : 58 ≤ n) :
     -baseAllowance n ≤ weightedCoefficient r n (basePolynomial58 polynomial58) := by
   have hcast : (basePenalty n : ℤ) = max 0 (pSquare[n]?.getD 0-2*(A262395Cutoff58MajorantKernelPilot.denominator : ℤ)*p[n]?.getD 0) := by
@@ -6026,11 +6026,11 @@ theorem basePolynomial58_weighted (hBase : ∀ n, 58 ≤ n → n ≤ 640 → bas
     · exact baseOK_weighted (hBase n hn hi)
     · have hp : p.length ≤ n := (by decide +kernel : p.length ≤ 641).trans (by omega)
       have hs : pSquare.length ≤ n := (by
-        rw [pSquare, A262395NewtonIntKernel.productCoefficients_length]
+        rw [pSquare, A262395NewtonIntKernel.zz29]
         decide +kernel : pSquare.length ≤ 641).trans (by omega)
       have h0 : basePenalty n = 0 := by
         rw [basePenalty, List.getElem?_eq_none_iff.mpr hp, List.getElem?_eq_none_iff.mpr hs]; rfl
-      simpa [h0] using (baseAllowance_pos58 n).le
+      simpa [h0] using (zz2w n).le
   have hfrac : 0 ≤ (basePenalty n : ℝ)/(2*(A262395Cutoff58MajorantKernelPilot.denominator : ℝ)^2) :=
     div_nonneg (Nat.cast_nonneg _) (by positivity)
   have hSmall := (mul_le_mul_of_nonneg_right
@@ -6052,32 +6052,32 @@ open scoped PowerSeries
 
 
 private theorem comparisonInverse58 : invApprox inversePolynomial58 baseRoot58 = invApprox 1 baseRoot58 := by
-  have hJ := invApprox_is_inverse inversePolynomial58_const baseRoot58_const
-  have hOne := invApprox_is_inverse (by simp : constantCoeff (1 : Series) = 1) baseRoot58_const
+  have hJ := zz1c zz19 zz07
+  have hOne := zz1c (by simp : constantCoeff (1 : Series) = 1) zz07
   calc
     _ = ((1-baseRoot58)*invApprox 1 baseRoot58)*invApprox inversePolynomial58 baseRoot58 := by rw [hOne, one_mul]
     _ = invApprox 1 baseRoot58*((1-baseRoot58)*invApprox inversePolynomial58 baseRoot58) := by ring
     _ = _ := by rw [hJ, mul_one]
 
-private theorem inversePolynomial58_actual_defect (hRound : ∀ n ≤ 239, rounding28 g n = true) (N : ℕ) :
+private theorem zz35 (hRound : ∀ n ≤ 239, rounding28 g n = true) (N : ℕ) :
     prefixNorm (1473/2500 : ℚ) (1-inversePolynomial58*(1-baseRoot58)) N ≤ 230444/1000000000 := by
-  exact (norm_inverse_defect (by norm_num) (by norm_num) N (inversePolynomial58_norm N)
-    (inversePolynomial58_defect N) (polynomial58_near_root hRound N)).trans (by norm_num)
+  exact (norm_inverse_defect (by norm_num) (by norm_num) N (zz1g N)
+    (zz2b N) (zz3e hRound N)).trans (by norm_num)
 
 theorem inverse58_error (hRound : ∀ n ≤ 239, rounding28 g n = true) (N : ℕ) :
     prefixNorm (1473/2500 : ℚ) (inverse58-(inversePolynomial58-1)) N ≤ 596/1000000 := by
   let E := 1-inversePolynomial58*(1-baseRoot58)
-  have hE : constantCoeff E = 0 := by simp [E, inversePolynomial58_const, baseRoot58_const]
-  have hNorm := geometric_subst_remainder_norm (by norm_num : 0 ≤ (1473/2500 : ℚ))
+  have hE : constantCoeff E = 0 := by simp [E, zz19, zz07]
+  have hNorm := zz3r (by norm_num : 0 ≤ (1473/2500 : ℚ))
     (by norm_num : (0 : ℚ) ≤ 230444/1000000000) (by norm_num) hE N
-    (inversePolynomial58_actual_defect hRound N)
+    (zz35 hRound N)
   have he : inverse58-(inversePolynomial58-1) = inversePolynomial58*(A262395FormalExp.geom.subst E-1) := by
     unfold inverse58
     rw [← comparisonInverse58]
     unfold invApprox E
     ring
   rw [he]
-  exact (prefixNorm_mul_bounds (by norm_num) (by norm_num) (inversePolynomial58_norm N) hNorm).trans
+  exact (zz00 (by norm_num) (by norm_num) (zz1g N) hNorm).trans
     (by norm_num)
 
 end A262395Cutoff58
@@ -6103,14 +6103,14 @@ noncomputable def responseCore (k : R) : R⟦X⟧ := X - C k*(exp R-1-X)
 private theorem responseCore_linear (k : R) : coeff 1 (responseCore k) = 1 := by
   norm_num [responseCore, coeff_X, coeff_C_mul, coeff_one]
 
-private theorem responseCore_unit (k : R) : IsUnit (coeff 1 (responseCore k)) := by
+private theorem zz6o (k : R) : IsUnit (coeff 1 (responseCore k)) := by
   rw [responseCore_linear]
   exact isUnit_one
 
 noncomputable def responseInverse (k : R) : R⟦X⟧ :=
-  (responseCore k).substInvOfIsUnit (responseCore_unit k)
+  (responseCore k).substInvOfIsUnit (zz6o k)
 
-@[simp] theorem responseInverse_const (k : R) : constantCoeff (responseInverse k) = 0 := by
+@[simp] theorem zz3s (k : R) : constantCoeff (responseInverse k) = 0 := by
   simp [responseInverse]
 
 private theorem responseCore_subst {w : R⟦X⟧} (h : HasSubst w) (k : R) :
@@ -6122,16 +6122,16 @@ private theorem responseCore_subst {w : R⟦X⟧} (h : HasSubst w) (k : R) :
 
 noncomputable def response (a k : R) : R⟦X⟧ := (responseInverse k).subst (C a * X)
 
-@[simp] theorem response_const (a k : R) : constantCoeff (response a k) = 0 := by
+@[simp] theorem zz0b (a k : R) : constantCoeff (response a k) = 0 := by
   exact constantCoeff_subst_eq_zero (by simp : constantCoeff (C a*X : R⟦X⟧) = 0) _
-    (responseInverse_const k)
+    (zz3s k)
 
 theorem response_eq (a k : R) : response a k = C a*X + C k*(expAt (response a k)-1-response a k) := by
-  have hI : HasSubst (responseInverse k) := HasSubst.of_constantCoeff_zero' (responseInverse_const k)
+  have hI : HasSubst (responseInverse k) := HasSubst.of_constantCoeff_zero' (zz3s k)
   have hQ : HasSubst (C a*X : R⟦X⟧) := HasSubst.of_constantCoeff_zero' (by simp)
-  have hR : HasSubst (response a k) := HasSubst.of_constantCoeff_zero' (response_const a k)
+  have hR : HasSubst (response a k) := HasSubst.of_constantCoeff_zero' (zz0b a k)
   have he : (responseCore k).subst (responseInverse k) = X :=
-    subst_substInvOfIsUnit_right _ (responseCore_const k) (responseCore_unit k)
+    subst_substInvOfIsUnit_right _ (responseCore_const k) (zz6o k)
   have he' : (responseCore k).subst (response a k) = C a*X := by
     rw [response, ← subst_comp_subst_apply hI hQ, he, subst_X hQ]
   rw [responseCore_subst hR] at he'
@@ -6147,7 +6147,7 @@ noncomputable def perturbationSeries (k : R) : R⟦X⟧ := response ((1+k)*half 
 
 noncomputable def rootSeries (b k : R) : R⟦X⟧ := C b * expAt (perturbationSeries k)
 
-theorem perturbationSeries_eq {b k : R} (hk : (1-b)*k=b) :
+theorem zz3w {b k : R} (hk : (1-b)*k=b) :
     perturbationSeries k = rootSeries b k - C b + C (half R)*X := by
   let V := perturbationSeries k
   have hk' : (1-C b)*C k = C b := by
@@ -6170,17 +6170,17 @@ noncomputable def freeResponse (b k : R) : R⟦X⟧ :=
 
 /-- Differentiate before taking absolute values. This cancels the quadratic
 terms of the implicit equation and retains the useful constant in the tail. -/
-theorem freeResponse_deriv {b k : R} (hk : (1-b)*k=b) :
+theorem zz5l {b k : R} (hk : (1-b)*k=b) :
     derivative R (freeResponse b k) = C (half R)*(1+rootSeries b k) := by
   let B := rootSeries b k
   let V := perturbationSeries k
-  have hv : constantCoeff V = 0 := response_const _ _
+  have hv : constantCoeff V = 0 := zz0b _ _
   have hB : derivative R B = B*derivative R V := by
     change derivative R (C b*expAt V) = (C b*expAt V)*derivative R V
     rw [Derivation.leibniz, expAt_deriv hv, derivative_C]
     simp only [smul_eq_mul, mul_zero, add_zero, mul_assoc]
   have hV : derivative R V = derivative R B + C (half R) := by
-    have hh := congrArg (fun t : R⟦X⟧ => derivative R t) (perturbationSeries_eq hk)
+    have hh := congrArg (fun t : R⟦X⟧ => derivative R t) (zz3w hk)
     simpa only [map_add, map_sub, derivative_C, Derivation.leibniz, derivative_X, smul_eq_mul,
       sub_zero, mul_zero, add_zero, mul_one] using hh
   rw [hV] at hB
@@ -6207,7 +6207,7 @@ variable {R : Type*} [CommRing R] [Algebra ℚ R]
 noncomputable def expMonom (w : R⟦X⟧) (j : ℕ) : R⟦X⟧ :=
   C (algebraMap ℚ R (1/(j.factorial : ℚ)))*w^j
 
-theorem expAt_coeff_trunc {w : R⟦X⟧} (hw : constantCoeff w = 0)
+theorem zz2i {w : R⟦X⟧} (hw : constantCoeff w = 0)
     {n N : ℕ} (hn : n < N) :
     coeff n (expAt w) = coeff n (∑ j ∈ range N, expMonom w j) := by
   have hx : (X : R⟦X⟧) ∣ w := X_dvd_iff.mpr hw
@@ -6244,7 +6244,7 @@ noncomputable def evalOuter {d : Inner} (hd : constantCoeff d = 0) : Outer →+*
   simp [evalOuter, coe_eval₂Hom]
 
 /-- Each coefficient of substitution uses just a finite prefix of the outer series. -/
-theorem evalOuter_coeff {d : Inner} (hd : constantCoeff d = 0) (f : Outer) (n : ℕ) :
+theorem zz3a {d : Inner} (hd : constantCoeff d = 0) (f : Outer) (n : ℕ) :
     coeff n (evalOuter hd f) = ∑ j ∈ range (n+1), coeff n (coeff j f*d^j) := by
   have hs := hasSum_eval₂ (show Continuous (RingHom.id Inner) from continuous_id) (inner_hasEval hd) f
   have hcoeff := (PowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff ℚ).mp hs n
@@ -6259,7 +6259,7 @@ theorem evalOuter_coeff {d : Inner} (hd : constantCoeff d = 0) (f : Outer) (n : 
 
 theorem evalOuter_const {d : Inner} (hd : constantCoeff d = 0) (f : Outer) :
     constantCoeff (evalOuter hd f) = constantCoeff (constantCoeff f) := by
-  rw [← coeff_zero_eq_constantCoeff_apply (evalOuter hd f), evalOuter_coeff]
+  rw [← coeff_zero_eq_constantCoeff_apply (evalOuter hd f), zz3a]
   simp [coeff_zero_eq_constantCoeff_apply]
 
 theorem evalOuter_expAt {d : Inner} (hd : constantCoeff d = 0) {f : Outer} (hf : constantCoeff f = 0) :
@@ -6274,11 +6274,11 @@ theorem evalOuter_expAt {d : Inner} (hd : constantCoeff d = 0) {f : Outer} (hf :
     simp [expMonom, Algebra.algebraMap_self]
   calc
     _ = coeff n (evalOuter hd T) := by
-      rw [evalOuter_coeff, evalOuter_coeff]
+      rw [zz3a, zz3a]
       refine sum_congr rfl fun j hj => ?_
-      rw [expAt_coeff_trunc hf (mem_range.mp hj)]
+      rw [zz2i hf (mem_range.mp hj)]
     _ = coeff n (∑ j ∈ range (n+1), expMonom (evalOuter hd f) j) := by rw [hEq]
-    _ = _ := (expAt_coeff_trunc he n.lt_succ_self).symm
+    _ = _ := (zz2i he n.lt_succ_self).symm
 
 
 end A262395Bivar
@@ -6288,10 +6288,10 @@ namespace A262395Bivar
 open PowerSeries Finset A262395PrefixNorm A262395ExpRemainder
 open scoped PowerSeries
 
-theorem remainder_coeff {R : Type*} [CommRing R] [Algebra ℚ R] {w : R⟦X⟧}
+theorem zz0n {R : Type*} [CommRing R] [Algebra ℚ R] {w : R⟦X⟧}
     (hw : constantCoeff w = 0) (n : ℕ) :
     coeff n (expAt w-1-w) = coeff n (∑ j ∈ range (n+1), expMonom w (j+2)) := by
-  have ht := expAt_coeff_trunc hw (show n < n+1+2 by omega)
+  have ht := zz2i hw (show n < n+1+2 by omega)
   have hsum : (∑ j ∈ range (n+1+2), expMonom w j) =
       1+w+∑ j ∈ range (n+1), expMonom w (j+2) := by
     rw [sum_range_succ', sum_range_succ']
@@ -6302,7 +6302,7 @@ theorem remainder_coeff {R : Type*} [CommRing R] [Algebra ℚ R] {w : R⟦X⟧}
   rw [ht]
   ring
 
-theorem prefixNorm_one_le (q : ℚ) (N : ℕ) : prefixNorm q (1 : Inner) N ≤ 1 := by
+theorem zz6q (q : ℚ) (N : ℕ) : prefixNorm q (1 : Inner) N ≤ 1 := by
   cases N with
   | zero => simp [prefixNorm]
   | succ _ => rw [prefixNorm, sum_range_succ']; simp [coeff_one]
@@ -6345,7 +6345,7 @@ theorem response_support {K delta v : Series} {L : ℕ} (hK : constantCoeff K = 
     (hv : constantCoeff v = 0) (heq : v = step K delta v) (hd : X^L ∣ delta) :
     X^L ∣ v := by
   have hd' : (X : Series)^L ∣ step K delta 0 := by
-    simp only [step, formalExp_zero, sub_self, mul_zero, add_zero]
+    simp only [step, zz63, sub_self, mul_zero, add_zero]
     exact dvd_mul_of_dvd_right (dvd_mul_of_dvd_right hd _) _
   have h (n : ℕ) (hn : n ≤ L) : Agree n v 0 := by
     induction n with
@@ -6370,19 +6370,19 @@ theorem half_inner : half Inner = C (1/2) := by
 
 theorem expAt_const {R : Type*} [CommRing R] [Algebra ℚ R] {w : R⟦X⟧}
     (hw : constantCoeff w = 0) : constantCoeff (expAt w) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, expAt_coeff_trunc hw (show 0 < 1 by decide)]
+  rw [← coeff_zero_eq_constantCoeff_apply, zz2i hw (show 0 < 1 by decide)]
   simp [expMonom]
 
-theorem rootSeries_const {R : Type*} [CommRing R] [Algebra ℚ R] (b k : R) :
+theorem zz7e {R : Type*} [CommRing R] [Algebra ℚ R] (b k : R) :
     constantCoeff (rootSeries b k) = b := by
-  simp [rootSeries, perturbationSeries, expAt_const (response_const _ _)]
+  simp [rootSeries, perturbationSeries, expAt_const (zz0b _ _)]
 
-theorem response_coeff_one {R : Type*} [CommRing R] [Algebra ℚ R] (a k : R) :
+theorem zz20 {R : Type*} [CommRing R] [Algebra ℚ R] (a k : R) :
     coeff 1 (response a k) = a := by
-  have hc := response_const a k
+  have hc := zz0b a k
   have hp : (X : R⟦X⟧) ∣ response a k := X_dvd_iff.mpr hc
   have hR : coeff 1 (expAt (response a k)-1-response a k) = 0 := by
-    rw [remainder_coeff hc, map_sum]
+    rw [zz0n hc, map_sum]
     refine sum_eq_zero fun j _ => ?_
     have hz := X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd hp (j+2)) 1 (by omega)
     rw [expMonom, coeff_C_mul, hz, mul_zero]
@@ -6392,13 +6392,13 @@ theorem response_coeff_one {R : Type*} [CommRing R] [Algebra ℚ R] (a k : R) :
 noncomputable def higherResponse (b k : Inner) : Outer :=
   freeResponse b k - C (b-C (1/2)*b^2) - C (C (1/2)*(1+b))*X
 
-theorem higherResponse_zero (b k : Inner) : coeff 0 (higherResponse b k) = 0 := by
-  simp [higherResponse, freeResponse, coeff_zero_eq_constantCoeff_apply, rootSeries_const, half_inner]
+theorem zz51 (b k : Inner) : coeff 0 (higherResponse b k) = 0 := by
+  simp [higherResponse, freeResponse, coeff_zero_eq_constantCoeff_apply, zz7e, half_inner]
 
-theorem higherResponse_one {b k : Inner} (hk : (1-b)*k=b) : coeff 1 (higherResponse b k) = 0 := by
-  have h := congrArg (coeff 0) (freeResponse_deriv hk)
+theorem zz5k {b k : Inner} (hk : (1-b)*k=b) : coeff 1 (higherResponse b k) = 0 := by
+  have h := congrArg (coeff 0) (zz5l hk)
   simp only [coeff_derivative, Nat.cast_zero, zero_add, mul_one, coeff_C_mul, map_add,
-    coeff_zero_eq_constantCoeff_apply, constantCoeff_one, rootSeries_const, half_inner] at h
+    coeff_zero_eq_constantCoeff_apply, constantCoeff_one, zz7e, half_inner] at h
   rw [higherResponse, map_sub, map_sub, h, coeff_C, coeff_C_mul, coeff_one_X]
   simp only [if_neg (by decide : (1 : ℕ) ≠ 0), mul_one, sub_zero, sub_self]
 
@@ -6414,10 +6414,10 @@ theorem freeResponse_coeff {b k : Inner} (hk : (1-b)*k=b) (j : ℕ) :
       coeff (j+1) (perturbationSeries k - C (half Inner)*X) := by
   have hb : coeff (j+1) (rootSeries b k) =
       coeff (j+1) (perturbationSeries k - C (half Inner)*X) := by
-    have h := congrArg (coeff (j+1)) (perturbationSeries_eq hk)
+    have h := congrArg (coeff (j+1)) (zz3w hk)
     simp only [map_add, map_sub, coeff_C, if_neg (Nat.succ_ne_zero j), sub_zero] at h
     rw [map_sub, h, add_sub_cancel_right]
-  have h := congrArg (coeff (j+1)) (freeResponse_deriv hk)
+  have h := congrArg (coeff (j+1)) (zz5l hk)
   simp only [coeff_derivative, coeff_C_mul, map_add, coeff_one, if_neg (Nat.succ_ne_zero j),
     zero_add, hb, half_inner] at h
   let s := ((j+2:ℕ):ℚ)
@@ -6437,12 +6437,12 @@ theorem freeResponse_coeff {b k : Inner} (hk : (1-b)*k=b) (j : ℕ) :
       change 1/s*(1/2) = 1/(2*s)
       field_simp [hs]
 
-theorem higherResponse_expansion {b k d : Inner} (hd : constantCoeff d = 0)
+theorem zz6d {b k d : Inner} (hd : constantCoeff d = 0)
     (hk : (1-b)*k=b) {n : ℕ} (hn : 2 ≤ n) :
     coeff n (evalOuter hd (higherResponse b k)) =
       ∑ j ∈ range (n-1), coeff n (coeff (j+2) (higherResponse b k)*d^(j+2)) := by
-  rw [evalOuter_coeff, show n+1 = n-1+2 by omega, sum_range_succ', sum_range_succ']
-  simp [higherResponse_zero, higherResponse_one hk]
+  rw [zz3a, show n+1 = n-1+2 by omega, sum_range_succ', sum_range_succ']
+  simp [zz51, zz5k hk]
 
 
 end A262395Bivar
@@ -6461,7 +6461,7 @@ theorem coeff_evenOrdinary (n : ℕ) : coeff n evenOrdinary =
   simp [evenOrdinary, coeff_expand, ordinarySeries, Nat.dvd_iff_mod_eq_zero]
 
 theorem freeSeries_coeff {n : ℕ} (hn : 2 ≤ n) : coeff n freeSeries = (count n true : ℚ) - count n false := by
-  have h := doubled_free_coeff n hn
+  have h := zz5m n hn
   have hx : coeff n (X : Series) = 0 := by simp [coeff_X, show n ≠ 1 by omega]
   rw [freeSeries, map_add, map_sub, map_add, map_sub, coeff_C_mul, coeff_C_mul,
     coeff_C_mul, hx, mul_zero, sub_zero, coeff_evenOrdinary, coeff_C_mul_X_pow]
@@ -6480,17 +6480,17 @@ open scoped PowerSeries
 noncomputable def negativeTail (p : Series) (L : ℕ) : Series :=
   PowerSeries.mk fun n => if L ≤ n then max 0 (-coeff n p) else 0
 
-theorem negativeTail_coeff (p : Series) (L n : ℕ) : coeff n (negativeTail p L) =
+theorem zz0c (p : Series) (L n : ℕ) : coeff n (negativeTail p L) =
     if L ≤ n then max 0 (-coeff n p) else 0 := coeff_mk _ _
 
-theorem negativeTail_norm_bound {q : ℚ} (hq : 0 ≤ q) {B P : Series} {L N : ℕ}
+theorem zz71 {q : ℚ} (hq : 0 ≤ q) {B P : Series} {L N : ℕ}
     (hP : ∀ n, L ≤ n → 0 ≤ coeff n P) :
     prefixNorm q (negativeTail B L) N ≤ prefixNorm q (B-P) N := by
   unfold prefixNorm
   apply sum_le_sum
   intro n _
   apply mul_le_mul_of_nonneg_right _ (pow_nonneg hq n)
-  rw [negativeTail_coeff, map_sub]
+  rw [zz0c, map_sub]
   by_cases hn : L ≤ n
   · rw [if_pos hn, abs_of_nonneg (le_max_left _ _)]
     apply max_le (abs_nonneg _)
@@ -6524,22 +6524,22 @@ open scoped PowerSeries
 /- Bounds by the even and odd parts of the nonnegative expansion in the inverse. -/
 noncomputable def positivePart (f : Inner) : Inner := PowerSeries.mk fun i => max 0 (coeff i f)
 
-@[simp] theorem positivePart_coeff (f : Inner) (i : ℕ) :
+@[simp] theorem zz0i (f : Inner) (i : ℕ) :
     coeff i (positivePart f) = max 0 (coeff i f) := coeff_mk _ _
 
 private def nonnegative (f : Inner) : Prop := ∀ i, 0 ≤ coeff i f
 
-private theorem pos_nonnegative (f : Inner) : nonnegative (positivePart f) :=
-  fun i => by rw [positivePart_coeff]; exact le_max_left _ _
+private theorem zz0f (f : Inner) : nonnegative (positivePart f) :=
+  fun i => by rw [zz0i]; exact le_max_left _ _
 
-private theorem pos_mul_nonnegative {f g : Inner} (hf : nonnegative f) (hg : nonnegative g) :
+private theorem zz1q {f g : Inner} (hf : nonnegative f) (hg : nonnegative g) :
     nonnegative (f*g) := fun i => by
   rw [coeff_mul]
   exact sum_nonneg fun j _ => mul_nonneg (hf j.1) (hg j.2)
 
-private theorem split_response_sign (f : Inner) : f = positivePart f-positivePart (-f) := by
+private theorem zz4v (f : Inner) : f = positivePart f-positivePart (-f) := by
   ext i
-  simp only [map_sub, map_neg, positivePart_coeff]
+  simp only [map_sub, map_neg, zz0i]
   by_cases h : 0 ≤ coeff i f
   · rw [max_eq_right h, max_eq_left (neg_nonpos.mpr h), sub_zero]
   · have h' := le_of_not_ge h
@@ -6551,7 +6551,7 @@ private theorem norm_pos_le {q : ℚ} (hq : 0 ≤ q) (N : ℕ) {f g : Inner}
   unfold prefixNorm
   apply sum_le_sum
   intro i _
-  rw [positivePart_coeff, abs_of_nonneg (le_max_left _ _), abs_of_nonneg (hg i)]
+  rw [zz0i, abs_of_nonneg (le_max_left _ _), abs_of_nonneg (hg i)]
   exact mul_le_mul_of_nonneg_right (max_le (hg i) (h i)) (pow_nonneg hq i)
 
 private structure Enclosed (q : ℚ) (N : ℕ) (f : Inner) (a b : ℚ) : Prop where
@@ -6562,15 +6562,15 @@ private theorem enclosed_C {q : ℚ} {N : ℕ} {c : ℚ} (hc : 0 ≤ c) :
     Enclosed q N (C c) c c := by
   have hpos : positivePart (C c) = C c := by
     ext i
-    simp only [positivePart_coeff, coeff_C]
+    simp only [zz0i, coeff_C]
     split_ifs <;> simp [max_eq_right hc]
   have hneg : positivePart (-(C c : Inner)) = 0 := by
     ext i
-    simp only [positivePart_coeff, map_neg, map_zero, coeff_C]
+    simp only [zz0i, map_neg, map_zero, coeff_C]
     split_ifs <;> simp [max_eq_left (neg_nonpos.mpr hc)]
   constructor
-  · rw [hpos, show (c+c)/2 = c by ring, ← mul_one (C c : Inner), prefixNorm_C_mul, abs_of_nonneg hc]
-    simpa only [mul_one] using mul_le_mul_of_nonneg_left (prefixNorm_one_le q N) hc
+  · rw [hpos, show (c+c)/2 = c by ring, ← mul_one (C c : Inner), zz0l, abs_of_nonneg hc]
+    simpa only [mul_one] using mul_le_mul_of_nonneg_left (zz6q q N) hc
   · rw [hneg, sub_self, zero_div]
     simp [prefixNorm]
 
@@ -6578,10 +6578,10 @@ private theorem norm_pos_add {q : ℚ} (hq : 0 ≤ q) (N : ℕ) (f g : Inner) :
     prefixNorm q (positivePart (f+g)) N ≤
       prefixNorm q (positivePart f) N + prefixNorm q (positivePart g) N := by
   refine (norm_pos_le hq N (g := positivePart f+positivePart g)
-    (fun i => by rw [map_add]; exact add_nonneg (pos_nonnegative f i) (pos_nonnegative g i)) ?_).trans
-    (prefixNorm_add_le hq _ _ _)
+    (fun i => by rw [map_add]; exact add_nonneg (zz0f f i) (zz0f g i)) ?_).trans
+    (zz03 hq _ _ _)
   intro i
-  simp only [map_add, positivePart_coeff]
+  simp only [map_add, zz0i]
   exact add_le_add (le_max_right _ _) (le_max_right _ _)
 
 private theorem enclosed_add {q : ℚ} (hq : 0 ≤ q) {N : ℕ}
@@ -6594,7 +6594,7 @@ private theorem enclosed_add {q : ℚ} (hq : 0 ≤ q) {N : ℕ}
     have hh := norm_pos_add hq N (-f) (-g)
     linarith only [hh, h.odd, h'.odd]
 
-private theorem enclosed_mul {q : ℚ} (hq : 0 ≤ q) {N : ℕ}
+private theorem zz2j {q : ℚ} (hq : 0 ≤ q) {N : ℕ}
     {f g : Inner} {a b c d : ℚ} (h : Enclosed q N f a b) (h' : Enclosed q N g c d) :
     Enclosed q N (f*g) (a*c) (b*d) := by
   let fp := positivePart f
@@ -6605,30 +6605,30 @@ private theorem enclosed_mul {q : ℚ} (hq : 0 ≤ q) {N : ℕ}
   let m := fp*gm+fm*gp
   have hp (i : ℕ) : 0 ≤ coeff i p := by
     rw [show p = fp*gp+fm*gm from rfl, map_add]
-    exact add_nonneg (pos_mul_nonnegative (pos_nonnegative f) (pos_nonnegative g) i)
-      (pos_mul_nonnegative (pos_nonnegative (-f)) (pos_nonnegative (-g)) i)
+    exact add_nonneg (zz1q (zz0f f) (zz0f g) i)
+      (zz1q (zz0f (-f)) (zz0f (-g)) i)
   have hm (i : ℕ) : 0 ≤ coeff i m := by
     rw [show m = fp*gm+fm*gp from rfl, map_add]
-    exact add_nonneg (pos_mul_nonnegative (pos_nonnegative f) (pos_nonnegative (-g)) i)
-      (pos_mul_nonnegative (pos_nonnegative (-f)) (pos_nonnegative g) i)
+    exact add_nonneg (zz1q (zz0f f) (zz0f (-g)) i)
+      (zz1q (zz0f (-f)) (zz0f g) i)
   have he : f*g = p-m := by
     calc
-      _ = (fp-fm)*(gp-gm) := congrArg₂ (·*·) (split_response_sign f) (split_response_sign g)
+      _ = (fp-fm)*(gp-gm) := congrArg₂ (·*·) (zz4v f) (zz4v g)
       _ = _ := by dsimp [p, m]; ring
-  have ha := (prefixNorm_nonneg hq fp N).trans h.even
-  have hb := (prefixNorm_nonneg hq fm N).trans h.odd
+  have ha := (zz02 hq fp N).trans h.even
+  have hb := (zz02 hq fm N).trans h.odd
   constructor
   · have h0 := norm_pos_le hq N hp (f := f*g) (fun i => by
       rw [he, map_sub]
       linarith only [hm i])
-    have hbnd := (prefixNorm_add_le hq (fp*gp) (fm*gm) N).trans (add_le_add
-      (prefixNorm_mul_bounds hq ha h.even h'.even) (prefixNorm_mul_bounds hq hb h.odd h'.odd))
+    have hbnd := (zz03 hq (fp*gp) (fm*gm) N).trans (add_le_add
+      (zz00 hq ha h.even h'.even) (zz00 hq hb h.odd h'.odd))
     exact (h0.trans hbnd).trans_eq (by ring)
   · have h0 := norm_pos_le hq N hm (f := -(f*g)) (fun i => by
       rw [he, map_neg, map_sub]
       linarith only [hp i])
-    have hbnd := (prefixNorm_add_le hq (fp*gm) (fm*gp) N).trans (add_le_add
-      (prefixNorm_mul_bounds hq ha h.even h'.odd) (prefixNorm_mul_bounds hq hb h.odd h'.even))
+    have hbnd := (zz03 hq (fp*gm) (fm*gp) N).trans (add_le_add
+      (zz00 hq ha h.even h'.odd) (zz00 hq hb h.odd h'.even))
     exact (h0.trans hbnd).trans_eq (by ring)
 
 private theorem enclosed_sum {q : ℚ} (hq : 0 ≤ q) {N : ℕ} {ι : Type*} (s : Finset ι)
@@ -6658,19 +6658,19 @@ private theorem enclosed_pow {q : ℚ} (hq : 0 ≤ q) {N n : ℕ}
     apply enclosed_sum hq
     intro j hj
     have hij := Finset.HasAntidiagonal.mem_antidiagonal.mp hj
-    exact enclosed_mul hq (ih _ (by omega)) (h _ (by omega))
+    exact zz2j hq (ih _ (by omega)) (h _ (by omega))
 
 private theorem enclosed_remainder {q : ℚ} (hq : 0 ≤ q) {N n : ℕ}
     {f : Outer} {a b : Inner} (hf : constantCoeff f = 0)
     (ha : constantCoeff a = 0) (hb : constantCoeff b = 0)
     (h : ∀ i < n, Enclosed q N (coeff i f) (coeff i a) (coeff i b)) :
     Enclosed q N (coeff n (expAt f-1-f)) (coeff n (expAt a-1-a)) (coeff n (expAt b-1-b)) := by
-  rw [remainder_coeff hf, remainder_coeff ha, remainder_coeff hb]
+  rw [zz0n hf, zz0n ha, zz0n hb]
   simp only [map_sum]
   apply enclosed_sum hq
   intro k _
   simp only [expMonom, coeff_C_mul, PowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
-  apply enclosed_mul hq (enclosed_C (by positivity))
+  apply zz2j hq (enclosed_C (by positivity))
   simp only [pow_succ _ (k+1), coeff_mul]
   apply enclosed_sum hq
   intro i hi
@@ -6684,9 +6684,9 @@ private theorem enclosed_remainder {q : ℚ} (hq : 0 ≤ q) {N n : ℕ}
   by_cases hi₂ : i.2 = 0
   · simpa only [hi₂, coeff_zero_eq_constantCoeff_apply, hf, ha, hb, mul_zero, map_zero]
       using (enclosed_C (q := q) (N := N) (c := 0) le_rfl)
-  exact enclosed_mul hq (enclosed_pow hq h (k+1) _ (by omega)) (h _ (by omega))
+  exact zz2j hq (enclosed_pow hq h (k+1) _ (by omega)) (h _ (by omega))
 
-private theorem response_enclosed {q : ℚ} (hq : 0 ≤ q) {N : ℕ} {f p : Inner}
+private theorem zz6n {q : ℚ} (hq : 0 ≤ q) {N : ℕ} {f p : Inner}
     {A B K L : ℚ} (ha : Enclosed q N f A B) (hk : Enclosed q N p K L) (n : ℕ) :
     Enclosed q N (coeff n (response f p)) (coeff n (response A K)) (coeff n (response B L)) := by
   induction n using Nat.strong_induction_on with
@@ -6699,17 +6699,17 @@ private theorem response_enclosed {q : ℚ} (hq : 0 ≤ q) {N : ℕ} {f p : Inne
       split_ifs
       · simpa only [mul_one] using ha
       · simpa only [mul_zero, map_zero] using (enclosed_C (q := q) (N := N) (c := 0) le_rfl)
-    · exact enclosed_mul hq hk (enclosed_remainder hq (response_const _ _)
-        (response_const _ _) (response_const _ _) ih)
+    · exact zz2j hq hk (enclosed_remainder hq (zz0b _ _)
+        (zz0b _ _) (zz0b _ _) ih)
 
-theorem scalar_response_nonneg {A K : ℚ} (hA : 0 ≤ A) (hK : 0 ≤ K) (n : ℕ) :
+theorem zz7p {A K : ℚ} (hA : 0 ≤ A) (hK : 0 ≤ K) (n : ℕ) :
     0 ≤ coeff n (response A K) := by
   have h0 {c : ℚ} (hc : 0 ≤ c) : Enclosed 0 0 (0 : Inner) c c := by
     constructor
     · rw [show (c+c)/2 = c by ring]
       simpa only [prefixNorm, sum_range_zero] using hc
     · simp [prefixNorm]
-  have h := (response_enclosed le_rfl (h0 hA) (h0 hK) n).even
+  have h := (zz6n le_rfl (h0 hA) (h0 hK) n).even
   simp [prefixNorm] at h
   linarith only [h]
 
@@ -6718,11 +6718,11 @@ noncomputable def scalarPositiveResponse (k : ℚ) : Inner :=
 
 private theorem beta_coeff_one {R : Type*} [CommRing R] [Algebra ℚ R] (k : R) :
     coeff 1 (perturbationSeries k - C (half R)*X) = k*half R := by
-  rw [perturbationSeries, map_sub, response_coeff_one, coeff_C_mul, coeff_one_X, mul_one]
+  rw [perturbationSeries, map_sub, zz20, coeff_C_mul, coeff_one_X, mul_one]
   ring
 
 /-- Only products with an odd number of negative factors can contribute to a negative term. -/
-theorem negative_higherResponse_le {q : ℚ} (hq : 0 ≤ q) (N j : ℕ) {b k : Inner}
+theorem zz2a {q : ℚ} (hq : 0 ≤ q) (N j : ℕ) {b k : Inner}
     (hk : (1-b)*k=b) {P T : ℚ}
     (hP : prefixNorm q (positivePart k) N ≤ P)
     (hT : prefixNorm q (positivePart (-k)) N ≤ T) :
@@ -6752,13 +6752,13 @@ theorem negative_higherResponse_le {q : ℚ} (hq : 0 ≤ q) (N j : ℕ) {b k : I
         change coeff 1 (perturbationSeries k - C (half Inner)*X) = _
         rw [beta_coeff_one, half_inner]
       rw [hf, hScalar (P+T), hScalar (P-T)]
-      exact enclosed_mul hq hK hHalf
+      exact zz2j hq hK hHalf
     · simp only [f, scalarPositiveResponse, perturbationSeries, half,
         Algebra.algebraMap_self, RingHom.id_apply, map_sub, coeff_C_mul, coeff_X,
         if_neg (show j+1 ≠ 1 by omega), mul_zero, sub_zero]
-      exact response_enclosed hq (enclosed_mul hq (enclosed_add hq hOne hK) hHalf) hK (j+1)
+      exact zz6n hq (zz2j hq (enclosed_add hq hOne hK) hHalf) hK (j+1)
   let c : ℚ := 1/(2*((j+2:ℕ):ℚ))
-  have hβ' := enclosed_mul hq (enclosed_C (q := q) (N := N) (c := c) (by dsimp [c]; positivity)) hβ
+  have hβ' := zz2j hq (enclosed_C (q := q) (N := N) (c := c) (by dsimp [c]; positivity)) hβ
   rw [higherResponse_coeff, freeResponse_coeff hk]
   exact hβ'.odd.trans_eq (by unfold c; ring)
 
@@ -6770,38 +6770,38 @@ namespace A262395Bivar
 open PowerSeries Finset A262395PrefixNorm
 open scoped PowerSeries
 
-private theorem discriminant_pos {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (j : ℕ) :
+private theorem zz7j {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (j : ℕ) :
     0 ≤ coeff (j+1) (scalarPositiveResponse (a+b)) -
       coeff (j+1) (scalarPositiveResponse a) := by
-  have h := negative_higherResponse_le (q := 0) le_rfl 0 j
+  have h := zz2a (q := 0) le_rfl 0 j
     (b := 0) (k := 0) (by simp) (P := a+b/2) (T := b/2)
     (by simp only [prefixNorm, sum_range_zero]; positivity)
     (by simp only [prefixNorm, sum_range_zero]; positivity)
   rw [show a+b/2+b/2 = a+b by ring, show a+b/2-b/2 = a by ring] at h
   have hDen : (0 : ℚ) < 4*((j+2:ℕ):ℚ) := by positivity
   simpa only [zero_mul] using
-    (le_div_iff₀ hDen).mp ((prefixNorm_nonneg (q := 0) le_rfl _ _).trans h)
+    (le_div_iff₀ hDen).mp ((zz02 (q := 0) le_rfl _ _).trans h)
 
 private theorem scalar_coeff_one (k : ℚ) :
     coeff 1 (scalarPositiveResponse k) = k/2 := by
-  rw [scalarPositiveResponse, perturbationSeries, map_sub, response_coeff_one,
+  rw [scalarPositiveResponse, perturbationSeries, map_sub, zz20,
     coeff_C_mul, coeff_one_X, mul_one]
   norm_num [half]
   ring
 
-private theorem small_power_zero {w : Inner} (hw : constantCoeff w = 0)
+private theorem zz46 {w : Inner} (hw : constantCoeff w = 0)
     {n k : ℕ} (hn : n < k) : coeff n (w^k) = 0 :=
   X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd (X_dvd_iff.mpr hw) k) n hn
 
-private theorem scalar_coeff_two (k : ℚ) :
+private theorem zz7c (k : ℚ) :
     coeff 2 (scalarPositiveResponse k) = k*((1+k)/2)^2/2 := by
   let a := (1+k)/2
   change coeff 2 (scalarPositiveResponse k) = k*a^2/2
   let w := perturbationSeries k
-  have hw : constantCoeff w = 0 := response_const _ _
+  have hw : constantCoeff w = 0 := zz0b _ _
   have h1 : coeff 1 w = a := by
     dsimp [w, perturbationSeries, a, half]
-    rw [response_coeff_one]
+    rw [zz20]
     simp [div_eq_mul_inv]
   have h2 : coeff 2 (w^2) = a^2 := by
     rw [pow_two, coeff_mul,
@@ -6810,7 +6810,7 @@ private theorem scalar_coeff_two (k : ℚ) :
   have hW := congrArg (coeff 2) (response_eq ((1+k)*half ℚ) k)
   change coeff 2 w = coeff 2 (C ((1+k)*half ℚ)*X+C k*(expAt w-1-w)) at hW
   rw [map_add, coeff_C_mul, coeff_C_mul, coeff_X, if_neg (by decide : (2:ℕ) ≠ 1),
-    mul_zero, zero_add, remainder_coeff hw, map_sum, sum_eq_single 0] at hW
+    mul_zero, zero_add, zz0n hw, map_sum, sum_eq_single 0] at hW
   · rw [scalarPositiveResponse, map_sub, coeff_C_mul, coeff_X, if_neg (by decide : (2:ℕ) ≠ 1),
       mul_zero, sub_zero]
     change coeff 2 w = _
@@ -6818,7 +6818,7 @@ private theorem scalar_coeff_two (k : ℚ) :
     norm_num [h2]
     ring
   · intro i _ hi
-    rw [expMonom, coeff_C_mul, small_power_zero hw (by omega : 2 < i+2), mul_zero]
+    rw [expMonom, coeff_C_mul, zz46 hw (by omega : 2 < i+2), mul_zero]
   · simp
 
 private theorem scalar_coeff_three (k : ℚ) :
@@ -6827,13 +6827,13 @@ private theorem scalar_coeff_three (k : ℚ) :
   let a := (1+k)/2
   change coeff 3 (scalarPositiveResponse k) = k*(a*(k*a^2/2)+a^3/6)
   let w := perturbationSeries k
-  have hw : constantCoeff w = 0 := response_const _ _
+  have hw : constantCoeff w = 0 := zz0b _ _
   have h1 : coeff 1 w = a := by
     dsimp [w, perturbationSeries, a, half]
-    rw [response_coeff_one]
+    rw [zz20]
     simp [div_eq_mul_inv]
   have h2 : coeff 2 w = k*a^2/2 := by
-    simpa [scalarPositiveResponse, w, coeff_C_mul, coeff_X] using scalar_coeff_two k
+    simpa [scalarPositiveResponse, w, coeff_C_mul, coeff_X] using zz7c k
   have h22 : coeff 2 (w^2) = a^2 := by
     rw [pow_two, coeff_mul,
       show Finset.HasAntidiagonal.antidiagonal (2 : ℕ) = {(0, 2), (1, 1), (2, 0)} by decide]
@@ -6846,15 +6846,15 @@ private theorem scalar_coeff_three (k : ℚ) :
   have h3cube : coeff 3 (w^3) = a^3 := by
     rw [show w^3 = w^2*w from pow_succ w 2, coeff_mul,
       show Finset.HasAntidiagonal.antidiagonal (3 : ℕ) = {(0, 3), (1, 2), (2, 1), (3, 0)} by decide]
-    simp [hw, h1, h22, small_power_zero hw (by decide : 1 < 2)]
+    simp [hw, h1, h22, zz46 hw (by decide : 1 < 2)]
     ring
   have hW := congrArg (coeff 3) (response_eq ((1+k)*half ℚ) k)
   change coeff 3 w = coeff 3 (C ((1+k)*half ℚ)*X+C k*(expAt w-1-w)) at hW
   rw [map_add, coeff_C_mul, coeff_C_mul, coeff_X, if_neg (by decide : (3:ℕ) ≠ 1),
-    mul_zero, zero_add, remainder_coeff hw, map_sum, show 3+1=2+2 by decide, sum_range_add] at hW
+    mul_zero, zero_add, zz0n hw, map_sum, show 3+1=2+2 by decide, sum_range_add] at hW
   have hz : (∑ i ∈ range 2, coeff 3 (expMonom w (2+i+2))) = 0 :=
     sum_eq_zero fun i _ => by
-      rw [expMonom, coeff_C_mul, small_power_zero hw (by omega : 3 < 2+i+2), mul_zero]
+      rw [expMonom, coeff_C_mul, zz46 hw (by omega : 3 < 2+i+2), mul_zero]
   rw [hz, add_zero] at hW
   rw [scalarPositiveResponse, map_sub, coeff_C_mul, coeff_X, if_neg (by decide : (3:ℕ) ≠ 1),
     mul_zero, sub_zero]
@@ -6876,10 +6876,10 @@ private noncomputable def scalarMass (k : ℚ) (j : ℕ) : ℚ :=
   coeff (j+1) (scalarPositiveResponse k) * responseY^(j+1)
 
 private theorem scalar_lower : (777/10000 : ℚ) ≤ ∑ j ∈ range 3, scalarMass responseLow j := by
-  norm_num [sum_range_succ, scalarMass, scalar_coeff_one, scalar_coeff_two, scalar_coeff_three]
+  norm_num [sum_range_succ, scalarMass, scalar_coeff_one, zz7c, scalar_coeff_three]
 
 /-- Bound the odd portion using a single tilted value and three lower terms. -/
-theorem weighted_response_difference
+theorem zz4j
     (hMass : ∀ N > 1, (∑ j ∈ range N,
       coeff j (scalarPositiveResponse responseHigh)*responseY^j) ≤ 348/1000-responseY/2)
     (K : ℕ) :
@@ -6888,13 +6888,13 @@ theorem weighted_response_difference
        348/1000-responseY/2-777/10000 := by
   let F j := scalarMass responseHigh j - scalarMass responseLow j
   have hF (j : ℕ) : 0 ≤ F j := by
-    have h := discriminant_pos (a := 721/1000) (b := 862/1000) (by norm_num) (by norm_num) j
+    have h := zz7j (a := 721/1000) (b := 862/1000) (by norm_num) (by norm_num) j
     rw [show (721/1000 : ℚ)+862/1000 = responseHigh by norm_num] at h
     dsimp only [F, scalarMass]
     rw [← sub_mul]
     exact mul_nonneg h (by positivity)
   have hL (j : ℕ) : 0 ≤ scalarMass responseLow j := by
-    have h := discriminant_pos (a := 0) (b := responseLow) le_rfl (by norm_num) j
+    have h := zz7j (a := 0) (b := responseLow) le_rfl (by norm_num) j
     have hzero : scalarPositiveResponse 0 = 0 := by
       have hz := response_eq ((1+(0:ℚ))*half ℚ) 0
       unfold scalarPositiveResponse perturbationSeries
@@ -6931,14 +6931,14 @@ open PowerSeries Finset A262395Euler A262395PrefixNorm A262395CertBridge A262395
 open scoped PowerSeries
 
 
-private theorem negativeNorm_add_error (B J : Series) (N : ℕ) :
+private theorem zz3f (B J : Series) (N : ℕ) :
     prefixNorm (1473/2500 : ℚ) (negativeTail B 0) N ≤
       prefixNorm (1473/2500 : ℚ) (negativeTail J 0) N + prefixNorm (1473/2500 : ℚ) (B-J) N := by
   unfold prefixNorm
   rw [← sum_add_distrib]
   apply sum_le_sum
   intro i _
-  rw [negativeTail_coeff, negativeTail_coeff, if_pos (Nat.zero_le i), if_pos (Nat.zero_le i),
+  rw [zz0c, zz0c, if_pos (Nat.zero_le i), if_pos (Nat.zero_le i),
     abs_of_nonneg (le_max_left _ _), abs_of_nonneg (le_max_left _ _), map_sub, ← add_mul]
   apply mul_le_mul_of_nonneg_right _ (pow_nonneg (by norm_num) _)
   apply max_le
@@ -6947,10 +6947,10 @@ private theorem negativeNorm_add_error (B J : Series) (N : ℕ) :
     have h2 := neg_le_abs (coeff i B-coeff i J)
     linarith only [h1,h2]
 
-private theorem positivePart_eq_negativeTail (f : Series) :
+private theorem zz08 (f : Series) :
     positivePart f = negativeTail (-f) 0 := by
   ext i
-  simp only [positivePart_coeff, negativeTail_coeff, Nat.zero_le, if_true, map_neg, neg_neg]
+  simp only [zz0i, zz0c, Nat.zero_le, if_true, map_neg, neg_neg]
 
 end A262395Cutoff58
 
@@ -6961,22 +6961,22 @@ open A262395FixedPointData A262395Cutoff58MajorantKernelPilot
 open scoped PowerSeries
 
 
-private theorem negative_unscale (p : A262395Euler.Series) (N : ℕ) :
+private theorem zz7f (p : A262395Euler.Series) (N : ℕ) :
     prefixNorm (1473/2500 : ℚ) (negativeTail (unscale (1473/2500 : ℚ) p) 0) N = prefixNorm 1 (negativeTail p 0) N := by
   have he : rescale (1473/2500 : ℚ) (negativeTail (unscale (1473/2500 : ℚ) p) 0) = negativeTail p 0 := by
     ext n
-    simp only [coeff_rescale, negativeTail_coeff, Nat.zero_le, if_true, unscale]
+    simp only [coeff_rescale, zz0c, Nat.zero_le, if_true, unscale]
     have hq : 0 ≤ (1473/2500 : ℚ)^n := by positivity
     rw [mul_max_of_nonneg _ _ hq, mul_zero, ← mul_neg, ← mul_assoc, ← mul_pow]
     norm_num
-  rw [← prefixNorm_rescale_one (by norm_num : 0 ≤ (1473/2500 : ℚ)), he]
+  rw [← zz0d (by norm_num : 0 ≤ (1473/2500 : ℚ)), he]
 
 private theorem negative_values {s : ℚ} (hs : 0 < s) (xs : List ℤ) :
     negativeTail (values s xs) 0 = values s (negativeList xs) := by
   ext i
   have hm : (negativeList xs).getD i 0 = max 0 (-xs.getD i 0) := by
     simpa [negativeList] using (List.getD_map xs (0 : ℤ) (fun x => max 0 (-x)) (n := i))
-  rw [negativeTail_coeff, if_pos (Nat.zero_le i), coeff_values, coeff_values, hm]
+  rw [zz0c, if_pos (Nat.zero_le i), zz01, zz01, hm]
   let x := xs.getD i 0
   change max 0 (-((x : ℚ)/s)) = (max 0 (-x) : ℤ)/s
   by_cases hx : 0 ≤ x
@@ -6990,7 +6990,7 @@ private theorem negative_values {s : ℚ} (hs : 0 < s) (xs : List ℤ) :
 
 private theorem values_jMinus : values A262395Cutoff58MajorantKernelPilot.denominator jMinus = values A262395Cutoff58MajorantKernelPilot.denominator j-1 := by
   ext i
-  rw [map_sub, coeff_values, coeff_values, coeff_one]
+  rw [map_sub, zz01, zz01, coeff_one]
   cases i with
   | zero =>
       rw [show jMinus.getD 0 0 = 0 by rfl, show j.getD 0 0 = (A262395Cutoff58MajorantKernelPilot.denominator : ℤ) by rfl]
@@ -7004,50 +7004,50 @@ private theorem values_jMinus : values A262395Cutoff58MajorantKernelPilot.denomi
       simp only [List.getD_eq_getElem?_getD] at hi
       simp only [List.getD_eq_getElem?_getD, h, if_false, sub_zero, hi]
 
-private theorem inversePolynomial58_sub_one : inversePolynomial58-1 = unscale (1473/2500 : ℚ) (values A262395Cutoff58MajorantKernelPilot.denominator jMinus) := by
+private theorem zz24 : inversePolynomial58-1 = unscale (1473/2500 : ℚ) (values A262395Cutoff58MajorantKernelPilot.denominator jMinus) := by
   rw [values_jMinus]
   unfold inversePolynomial58 Witness.J
   change unscale (1473/2500 : ℚ) (values A262395Cutoff58MajorantKernelPilot.denominator j)-1 = unscale (1473/2500 : ℚ) (values A262395Cutoff58MajorantKernelPilot.denominator j-1)
   rw [unscale, unscale, map_sub, map_one]
 
-theorem inversePolynomial58_negative_bound (N : ℕ) :
+theorem zz33 (N : ℕ) :
     prefixNorm (1473/2500 : ℚ) (negativeTail (inversePolynomial58-1) 0) N ≤ 43032/100000 := by
-  rw [inversePolynomial58_sub_one, negative_unscale, negative_values (by decide)]
-  apply (norm_values_le_cert _ (by decide) _ N).trans
+  rw [zz24, zz7f, negative_values (by decide)]
+  apply (zz09 _ (by decide) _ N).trans
   rw [div_le_div_iff₀ (by decide : (0 : ℚ) < A262395Cutoff58MajorantKernelPilot.denominator) (by norm_num : (0 : ℚ) < 100000)]
   exact_mod_cast negativeInverseBound
 
-private theorem inversePolynomial58_positive_bound (N : ℕ) :
+private theorem zz32 (N : ℕ) :
     prefixNorm (1473/2500 : ℚ) (A262395Bivar.positivePart (inversePolynomial58-1)) N ≤
       1151374/1000000 := by
   have hn : -(values A262395Cutoff58MajorantKernelPilot.denominator jMinus) =
       values A262395Cutoff58MajorantKernelPilot.denominator (jMinus.map fun x => -x) := by
     ext i
-    rw [map_neg, coeff_values, coeff_values]
+    rw [map_neg, zz01, zz01]
     have h := List.getD_map jMinus (0 : ℤ) (fun x => -x) (n := i)
     rw [show (jMinus.map fun x => -x).getD i 0 = -jMinus.getD i 0 by simpa using h, Int.cast_neg, neg_div]
-  rw [positivePart_eq_negativeTail, inversePolynomial58_sub_one]
+  rw [zz08, zz24]
   rw [show -(unscale (1473/2500 : ℚ) (values A262395Cutoff58MajorantKernelPilot.denominator jMinus)) =
       unscale (1473/2500 : ℚ) (-(values A262395Cutoff58MajorantKernelPilot.denominator jMinus)) by
-        simp [unscale], hn, negative_unscale, negative_values (by decide)]
-  apply (norm_values_le_cert _ (by decide) _ N).trans
+        simp [unscale], hn, zz7f, negative_values (by decide)]
+  apply (zz09 _ (by decide) _ N).trans
   rw [div_le_div_iff₀ (by decide : (0 : ℚ) < A262395Cutoff58MajorantKernelPilot.denominator)
     (by norm_num : (0 : ℚ) < 1000000)]
   exact_mod_cast positiveInverseBound
 
-theorem concrete_inverse_parts58 (hRound : ∀ n ≤ 239, rounding28 g n = true) (N : ℕ) :
+theorem zz30 (hRound : ∀ n ≤ 239, rounding28 g n = true) (N : ℕ) :
     prefixNorm (1473/2500 : ℚ) (A262395Bivar.positivePart inverse58) N ≤ 1152/1000 ∧
     prefixNorm (1473/2500 : ℚ) (A262395Bivar.positivePart (-inverse58)) N ≤ 431/1000 := by
   let J := inversePolynomial58-1
   have he := inverse58_error hRound N
   change prefixNorm (1473/2500 : ℚ) (inverse58-J) N ≤ 596/1000000 at he
-  have hp := negativeNorm_add_error (-inverse58) (-J) N
-  rw [← positivePart_eq_negativeTail, ← positivePart_eq_negativeTail,
-    show -inverse58- -J = -(inverse58-J) by ring, prefixNorm_neg] at hp
-  rw [positivePart_eq_negativeTail (-inverse58), neg_neg]
-  exact ⟨hp.trans ((add_le_add (inversePolynomial58_positive_bound N) he).trans (by norm_num)),
-    (negativeNorm_add_error inverse58 J N).trans
-      ((add_le_add (inversePolynomial58_negative_bound N) he).trans (by norm_num))⟩
+  have hp := zz3f (-inverse58) (-J) N
+  rw [← zz08, ← zz08,
+    show -inverse58- -J = -(inverse58-J) by ring, zz1b] at hp
+  rw [zz08 (-inverse58), neg_neg]
+  exact ⟨hp.trans ((add_le_add (zz32 N) he).trans (by norm_num)),
+    (zz3f inverse58 J N).trans
+      ((add_le_add (zz33 N) he).trans (by norm_num))⟩
 
 end A262395Cutoff58
 
@@ -7105,11 +7105,11 @@ private theorem scalarExp_remainder5 {x : ℚ} (hx : 0 ≤ x) (hx' : x ≤ 1) (N
       sum_le_sum fun j _ => scalarExp_tail5 hx hx' j
     _ ≤ _ := by
       rw [← mul_sum, mul_comm 2]
-      exact mul_le_mul_of_nonneg_left (geometric_prefix_le_two (by norm_num) (by norm_num) N)
+      exact mul_le_mul_of_nonneg_left (zz1n (by norm_num) (by norm_num) N)
         (by unfold scalarExpTerm; positivity)
 
 /-- Five exponential terms suffice for the scalar supersolution at .348. -/
-theorem prefixNorm_exp_remainder5 {q x : ℚ} (hq : 0 ≤ q) (hx : 0 ≤ x) (hx' : x ≤ 1)
+theorem zz5t {q x : ℚ} (hq : 0 ≤ q) (hx : 0 ≤ x) (hx' : x ≤ 1)
     {v : Series} (hv : constantCoeff v = 0) (N : ℕ) (hNorm : prefixNorm q v N ≤ x) :
     prefixNorm q (formalExp v-1-v) N ≤ expRemainderCap x := by
   have hS : (∑ k ∈ range (N+2), expTerm v k) = 1+v+∑ k ∈ range N, expTerm v (k+2) := by
@@ -7117,7 +7117,7 @@ theorem prefixNorm_exp_remainder5 {q x : ℚ} (hq : 0 ≤ q) (hx : 0 ≤ x) (hx'
     simp only [expTerm, pow_zero, zero_add, Nat.factorial_zero, Nat.factorial_one,
       Nat.cast_one, inv_one, map_one, one_mul, pow_one]
     ring
-  have hT := formalExp_agrees_truncation hv (N+2)
+  have hT := zz0w hv (N+2)
   rw [hS] at hT
   have hEq : prefixNorm q (formalExp v-1-v) N = prefixNorm q (∑ k ∈ range N, expTerm v (k+2)) N := by
     apply sum_congr rfl
@@ -7128,12 +7128,12 @@ theorem prefixNorm_exp_remainder5 {q x : ℚ} (hq : 0 ≤ q) (hx : 0 ≤ x) (hx'
         coeff i (∑ k ∈ range N, expTerm v (k+2)) := by linarith only [hh]
     rw [he]
   rw [hEq]
-  refine (prefixNorm_sum_le hq _ _ _).trans ?_
+  refine (zz2g hq _ _ _).trans ?_
   refine (sum_le_sum fun k _ => ?_).trans (scalarExp_remainder5 hx hx' N)
   have hxk : (0 : ℚ) ≤ (k+2).factorial := by positivity
-  rw [expTerm, prefixNorm_C_mul, abs_of_nonneg (inv_nonneg.mpr hxk),
+  rw [expTerm, zz0l, abs_of_nonneg (inv_nonneg.mpr hxk),
     scalarExpTerm, div_eq_mul_inv, mul_comm (x^(k+2))]
-  exact mul_le_mul_of_nonneg_left (prefixNorm_pow_le hq hx v N (k+2) hNorm) (inv_nonneg.mpr hxk)
+  exact mul_le_mul_of_nonneg_left (zz1i hq hx v N (k+2) hNorm) (inv_nonneg.mpr hxk)
 
 
 end A262395Cutoff58
@@ -7155,13 +7155,13 @@ private noncomputable def scalarBeta58 : Series := scalar58 - C (1/2)*X
 private noncomputable def step58 (v : Series) : Series :=
   C majorA*X + C majorK*(formalExp v-1-v)
 
-private theorem majorY_nonneg : 0 ≤ majorY := by norm_num [majorY]
+private theorem zz76 : 0 ≤ majorY := by norm_num [majorY]
 private theorem majorV_nonneg : 0 ≤ majorV := by norm_num [majorV]
 private theorem majorV_le_one : majorV ≤ 1 := by norm_num [majorV]
-private theorem majorA_nonneg : 0 ≤ majorA := by norm_num [majorA]
-private theorem majorK_nonneg : 0 ≤ majorK := by norm_num [majorK]
+private theorem zz78 : 0 ≤ majorA := by norm_num [majorA]
+private theorem zz77 : 0 ≤ majorK := by norm_num [majorK]
 
-private theorem scalar58_const : constantCoeff scalar58 = 0 := response_const _ _
+private theorem scalar58_const : constantCoeff scalar58 = 0 := zz0b _ _
 private theorem scalar58_eq : scalar58 = step58 scalar58 := response_eq _ _
 
 private theorem exp_remainder_agree {u v : Series} {n : ℕ}
@@ -7169,7 +7169,7 @@ private theorem exp_remainder_agree {u v : Series} {n : ℕ}
     Agree (n+1) (formalExp u-1-u) (formalExp v-1-v) := by
   intro i hi
   change coeff i (expAt u-1-u) = coeff i (expAt v-1-v)
-  rw [remainder_coeff hu, remainder_coeff hv, map_sum, map_sum]
+  rw [zz0n hu, zz0n hv, map_sum, map_sum]
   refine sum_congr rfl fun j _ => ?_
   have hGeom : (X : Series) ∣ ∑ k ∈ range (j+2), u^k*v^(j+2-1-k) := by
     apply X_dvd_iff.mpr
@@ -7203,14 +7203,14 @@ private theorem X_norm_le {q : ℚ} (hq : 0 ≤ q) (N : ℕ) : prefixNorm q (X :
 
 private theorem step58_norm {v : Series} (hv : constantCoeff v = 0) (N : ℕ)
     (hN : prefixNorm majorY v N ≤ majorV) : prefixNorm majorY (step58 v) N ≤ majorV := by
-  have h := prefixNorm_exp_remainder5 majorY_nonneg majorV_nonneg majorV_le_one hv N hN
-  have hX := X_norm_le majorY_nonneg N
+  have h := zz5t zz76 majorV_nonneg majorV_le_one hv N hN
+  have hX := X_norm_le zz76 N
   unfold step58
-  apply (prefixNorm_add_le majorY_nonneg _ _ N).trans
-  rw [prefixNorm_C_mul, prefixNorm_C_mul, abs_of_nonneg majorA_nonneg, abs_of_nonneg majorK_nonneg]
+  apply (zz03 zz76 _ _ N).trans
+  rw [zz0l, zz0l, abs_of_nonneg zz78, abs_of_nonneg zz77]
   calc
     _ ≤ majorA*majorY+majorK*expRemainderCap majorV :=
-      add_le_add (mul_le_mul_of_nonneg_left hX majorA_nonneg) (mul_le_mul_of_nonneg_left h majorK_nonneg)
+      add_le_add (mul_le_mul_of_nonneg_left hX zz78) (mul_le_mul_of_nonneg_left h zz77)
     _ ≤ _ := by decide +kernel
 
 private theorem scalar58_norm (N : ℕ) : prefixNorm majorY scalar58 N ≤ majorV := by
@@ -7219,7 +7219,7 @@ private theorem scalar58_norm (N : ℕ) : prefixNorm majorY scalar58 N ≤ major
   have hc (j : ℕ) : constantCoeff (orbit j) = 0 := by
     induction j with
     | zero => simp [orbit]
-    | succ j hj => rw [hs]; simp [step58, hj, const_formalExp hj]
+    | succ j hj => rw [hs]; simp [step58, hj, zz10 hj]
   have hN (j : ℕ) : prefixNorm majorY (orbit j) N ≤ majorV := by
     induction j with
     | zero => simpa [orbit, prefixNorm] using majorV_nonneg
@@ -7239,9 +7239,9 @@ private theorem scalar58_norm (N : ℕ) : prefixNorm majorY scalar58 N ≤ major
   rw [hAg N i (mem_range.mp hi)]
 
 private theorem scalar58_nonneg (n : ℕ) : 0 ≤ coeff n scalar58 :=
-  scalar_response_nonneg majorA_nonneg majorK_nonneg n
+  zz7p zz78 zz77 n
 
-private theorem prefix_nonneg_coeff (q : ℚ) (f : Series) (hf : ∀ n, 0 ≤ coeff n f) (N : ℕ) :
+private theorem zz4x (q : ℚ) (f : Series) (hf : ∀ n, 0 ≤ coeff n f) (N : ℕ) :
     prefixNorm q f N = ∑ n ∈ range N, coeff n f*q^n := by
   simp only [prefixNorm, abs_of_nonneg (hf _)]
 
@@ -7249,9 +7249,9 @@ private theorem beta_mass58 {N : ℕ} (hN : 1 < N) :
     (∑ j ∈ range N, coeff j scalarBeta58*majorY^j) ≤ majorV-majorY/2 := by
   have hX := X_norm_exact majorY hN
   have hNX (n : ℕ) : 0 ≤ coeff n (X : Series) := by rw [coeff_X]; split_ifs <;> norm_num
-  rw [prefix_nonneg_coeff _ _ hNX] at hX
+  rw [zz4x _ _ hNX] at hX
   have hV := scalar58_norm N
-  rw [prefix_nonneg_coeff _ _ scalar58_nonneg] at hV
+  rw [zz4x _ _ scalar58_nonneg] at hV
   simp only [scalarBeta58, map_sub, coeff_C_mul, sub_mul, sum_sub_distrib]
   simp_rw [mul_assoc]
   rw [← mul_sum, hX]
@@ -7285,7 +7285,7 @@ private theorem tilted_sqrt (j : ℕ) :
   exact hSquare j
 
 /-- A single bound for the weighted negative norms from the quadratic term onwards. -/
-theorem negative_response_majorant58
+theorem zz4l
     (hP : ∀ N, prefixNorm (1473/2500 : ℚ) (positivePart inverse58) N ≤ 1152/1000)
     (hT : ∀ N, prefixNorm (1473/2500 : ℚ) (positivePart (-inverse58)) N ≤ 431/1000) (N K : ℕ) :
     (∑ j ∈ range K, negativeResponseNorm58 (j+2) N *
@@ -7298,7 +7298,7 @@ theorem negative_response_majorant58
   have hY : 0 ≤ Y := by norm_num [Y]
   have hHigh : scalarPositiveResponse (1583/1000) = scalarBeta58 := by
     norm_num [scalarPositiveResponse, perturbationSeries, half, scalarBeta58, scalar58, majorK, majorA]
-  have hN := weighted_response_difference (fun L hL => by rw [hHigh]; exact beta_mass58 hL) K
+  have hN := zz4j (fun L hL => by rw [hHigh]; exact beta_mass58 hL) K
   have hSum : (∑ j ∈ range K, B j*Z^(j+1)) ≤ 348/1000-Z/2-777/10000 := by
     change (∑ j ∈ range K, (coeff (j+1) (scalarPositiveResponse (1583/1000)) -
       coeff (j+1) (scalarPositiveResponse (721/1000))) * ((9/8 : ℚ)*(1651/10000))^(j+1)) ≤
@@ -7313,21 +7313,21 @@ theorem negative_response_majorant58
     linarith only [hSum]
   refine (sum_le_sum fun j _ => ?_).trans hSum'
   have hTerm : negativeResponseNorm58 (j+2) N ≤ B j/(4*((j+2:ℕ):ℝ)) := by
-    have h := negative_higherResponse_le (by norm_num) N j inverse58_eq (hP N) (hT N)
-    rw [positivePart_eq_negativeTail, neg_neg,
+    have h := zz2a (by norm_num) N j zz60 (hP N) (hT N)
+    rw [zz08, neg_neg,
       show (1152/1000:ℚ)+431/1000 = 1583/1000 by norm_num,
       show (1152/1000:ℚ)-431/1000 = 721/1000 by norm_num] at h
     simpa only [negativeResponseNorm58, responseCoeff58, B, Rat.cast_div, Rat.cast_mul,
       Rat.cast_ofNat, Rat.cast_natCast] using (Rat.cast_le (K := ℝ)).mpr h
   have hNorm : 0 ≤ negativeResponseNorm58 (j+2) N := by
     unfold negativeResponseNorm58
-    exact_mod_cast prefixNorm_nonneg (by norm_num : (0:ℚ) ≤ 1473/2500)
+    exact_mod_cast zz02 (by norm_num : (0:ℚ) ≤ 1473/2500)
       (negativeTail (responseCoeff58 (j+2)) 0) N
   have hDen : (0:ℝ) < 4*((j+2:ℕ):ℝ) := by positivity
   have hPos : 0 ≤ B j := (mul_nonneg hNorm hDen.le).trans ((le_div_iff₀ hDen).mp hTerm)
   calc
     _ ≤ (B j/(4*((j+2:ℕ):ℝ)))*(scale (j+2)*Y^(j+1)) :=
-      mul_le_mul_of_nonneg_right hTerm (mul_nonneg (scale_nonneg _) (pow_nonneg hY _))
+      mul_le_mul_of_nonneg_right hTerm (mul_nonneg (zz0z _) (pow_nonneg hY _))
     _ = (Real.sqrt (j+2:ℕ)/2)*(B j/2)*Y^(j+1) := by
       unfold scale
       have hj : (0:ℝ) < (j+2:ℕ) := by positivity
@@ -7371,7 +7371,7 @@ noncomputable def treeForward : Series := X * E (-1)
 theorem treeForward_pow (m : ℕ) : treeForward ^ m = E (-(m : ℚ)) * X ^ m := by
   simp [treeForward, mul_pow, E_pow, mul_comm]
 
-theorem treeForward_hasSubst : HasSubst treeForward :=
+theorem zz0r : HasSubst treeForward :=
   HasSubst.of_constantCoeff_zero' (by simp [treeForward])
 
 private theorem coeff_kernel_zero (k : ℕ) :
@@ -7387,7 +7387,7 @@ private theorem coeff_kernel_zero (k : ℕ) :
     ring
 
 /-- On degree `n`, substitution by `x exp(-x)` has the indicated left inverse. -/
-theorem treeForward_kernel_column (n m : ℕ) :
+theorem zz5q (n m : ℕ) :
     coeff n ((1 - X) * E (n : ℚ) * treeForward ^ m) = if n = m then 1 else 0 := by
   rw [treeForward_pow, ← mul_assoc, mul_assoc (1 - X), ← E_add, coeff_mul_X_pow']
   by_cases hm : m ≤ n
@@ -7415,8 +7415,8 @@ theorem treeForward_coeff (f : Series) (n : ℕ) :
   obtain ⟨q, hq⟩ := hdiv
   have hq' : f.subst treeForward - polynomial.subst treeForward =
       treeForward ^ (n + 1) * q.subst treeForward := by
-    have hc := congrArg (substAlgHom treeForward_hasSubst) hq
-    simpa only [map_sub, map_mul, map_pow, coe_substAlgHom, subst_X treeForward_hasSubst] using hc
+    have hc := congrArg (substAlgHom zz0r) hq
+    simpa only [map_sub, map_mul, map_pow, coe_substAlgHom, subst_X zz0r] using hc
   have hmul : (X ^ (n + 1) : Series) ∣
       (1 - X) * E (n : ℚ) * (f.subst treeForward - polynomial.subst treeForward) := by
     rw [hq', treeForward_pow]
@@ -7425,16 +7425,16 @@ theorem treeForward_coeff (f : Series) (n : ℕ) :
   have hzero := (X_pow_dvd_iff.mp hmul) n (Nat.lt_succ_self n)
   rw [mul_sub, map_sub, sub_eq_zero] at hzero
   rw [hzero]
-  rw [← coe_substAlgHom treeForward_hasSubst]
+  rw [← coe_substAlgHom zz0r]
   simp only [polynomial, map_sum, Finset.mul_sum, map_mul, map_pow, coe_substAlgHom,
-    subst_X treeForward_hasSubst, subst_C]
+    subst_X zz0r, subst_C]
   calc
     _ = ∑ m ∈ Finset.range (n + 1), coeff m f * (if n = m then 1 else 0) := by
       refine Finset.sum_congr rfl fun m _ => ?_
       change coeff n ((1 - X) * E (n : ℚ) * (C (coeff m f) * treeForward ^ m)) = _
       rw [show (1 - X) * E (n : ℚ) * (C (coeff m f) * treeForward ^ m) =
             C (coeff m f) * ((1 - X) * E (n : ℚ) * treeForward ^ m) by ring,
-        coeff_C_mul, treeForward_kernel_column]
+        coeff_C_mul, zz5q]
     _ = _ := by simp [Finset.mem_range]
 
 theorem treeForward_one : coeff 1 treeForward = 1 := by
@@ -7472,7 +7472,7 @@ open PowerSeries A262395TreeFunction A262395FormalExp
 open A262395Euler (Series)
 open scoped PowerSeries
 
-theorem treeSeries_const : constantCoeff treeSeries = 0 := by simp [treeSeries]
+theorem zz15 : constantCoeff treeSeries = 0 := by simp [treeSeries]
 
 theorem exp_neg_subst {p : Series} (hp : HasSubst p) :
     (E (-1)).subst p = formalExp (-p) := by
@@ -7480,17 +7480,17 @@ theorem exp_neg_subst {p : Series} (hp : HasSubst p) :
     subst_comp_subst_apply (HasSubst.smul_X' (-1 : ℚ)) hp, subst_smul hp, subst_X hp]
   simp
 
-theorem treeForward_subst {p : Series} (hp : HasSubst p) :
+theorem zz6j {p : Series} (hp : HasSubst p) :
     treeForward.subst p = p * formalExp (-p) := by
   rw [treeForward, ← coe_substAlgHom hp, map_mul, coe_substAlgHom, subst_X hp, exp_neg_subst hp]
 
 theorem treeSeries_fixed : treeSeries = X * formalExp treeSeries := by
-  have hRoot := HasSubst.of_constantCoeff_zero' treeSeries_const
+  have hRoot := HasSubst.of_constantCoeff_zero' zz15
   have hf : treeForward.subst treeSeries = X :=
     subst_substInvOfIsUnit_right _ (by simp [treeForward]) _
-  rw [treeForward_subst hRoot] at hf
-  have he := formalExp_add (p := -treeSeries) (q := treeSeries) (by simp [treeSeries_const]) treeSeries_const
-  rw [neg_add_cancel, formalExp_zero] at he
+  rw [zz6j hRoot] at hf
+  have he := zz1v (p := -treeSeries) (q := treeSeries) (by simp [zz15]) zz15
+  rw [neg_add_cancel, zz63] at he
   calc
     treeSeries = treeSeries * (formalExp (-treeSeries) * formalExp treeSeries) := by rw [← he, mul_one]
     _ = (treeSeries * formalExp (-treeSeries)) * formalExp treeSeries := (mul_assoc _ _ _).symm
@@ -7506,20 +7506,20 @@ open scoped PowerSeries
 
 noncomputable def ordinaryCorrection : Series := globalLog (fun _ => 1) - ordinarySeries
 
-theorem ordinarySeries_const : constantCoeff ordinarySeries = 0 := by
-  simp [ordinarySeries, ordinary_zero]
+theorem zz2n : constantCoeff ordinarySeries = 0 := by
+  simp [ordinarySeries, zz2r]
 
-theorem ordinaryCorrection_const : constantCoeff ordinaryCorrection = 0 := by
-  simp [ordinaryCorrection, globalLog_const, ordinarySeries_const]
+theorem zz05 : constantCoeff ordinaryCorrection = 0 := by
+  simp [ordinaryCorrection, zz0o, zz2n]
 
 noncomputable def renewalSeed : Series := X * formalExp ordinaryCorrection
 
-theorem renewalSeed_const : constantCoeff renewalSeed = 0 := by simp [renewalSeed]
+theorem zz3h : constantCoeff renewalSeed = 0 := by simp [renewalSeed]
 
-theorem ordinaryCorrection_coeff {n : ℕ} (hn : 0 < n) :
+theorem zz1f {n : ℕ} (hn : 0 < n) :
     coeff n ordinaryCorrection =
       (∑ d ∈ (Finset.Icc 1 n).erase n, if n % d = 0 then (d : ℚ) * ordinary d else 0)/(n : ℚ) := by
-  have h := ordinary_log_weight hn
+  have h := zz4y hn
   rw [euler_coeff] at h
   let term (d : ℕ) : ℚ := if n % d = 0 then (d : ℚ) * ordinary d else 0
   have hmem : n ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩
@@ -7533,11 +7533,11 @@ theorem ordinaryCorrection_coeff {n : ℕ} (hn : 0 < n) :
     _ = (n : ℚ)*coeff n (globalLog fun _ => 1) - (n : ℚ)*ordinary n := by ring
     _ = _ := by rw [h, hs]; ring
 
-theorem ordinaryCorrection_nonneg (n : ℕ) : 0 ≤ coeff n ordinaryCorrection := by
+theorem zz18 (n : ℕ) : 0 ≤ coeff n ordinaryCorrection := by
   cases n with
-  | zero => simp [coeff_zero_eq_constantCoeff, ordinaryCorrection_const]
+  | zero => simp [coeff_zero_eq_constantCoeff, zz05]
   | succ n =>
-    rw [ordinaryCorrection_coeff (Nat.succ_pos _)]
+    rw [zz1f (Nat.succ_pos _)]
     apply div_nonneg _ (by positivity)
     apply Finset.sum_nonneg
     intro d _
@@ -7546,15 +7546,15 @@ theorem ordinaryCorrection_nonneg (n : ℕ) : 0 ≤ coeff n ordinaryCorrection :
     · exact le_rfl
 
 /-- The ordinary planted tree counts are a formal substitution of the Cayley series. -/
-theorem ordinarySeries_composition : ordinarySeries = treeSeries.subst renewalSeed := by
-  have hT := HasSubst.of_constantCoeff_zero' ordinarySeries_const
+theorem zz59 : ordinarySeries = treeSeries.subst renewalSeed := by
+  have hT := HasSubst.of_constantCoeff_zero' zz2n
   have hseed : treeForward.subst ordinarySeries = renewalSeed := by
-    rw [treeForward_subst hT, renewalSeed, ordinaryCorrection, sub_eq_add_neg,
-      formalExp_add (globalLog_const _) (by simp [ordinarySeries_const]), ← mul_assoc]
+    rw [zz6j hT, renewalSeed, ordinaryCorrection, sub_eq_add_neg,
+      zz1v (zz0o _) (by simp [zz2n]), ← mul_assoc]
     nth_rewrite 1 [ordinary_rooted]
     rfl
   have h := congrArg (fun p : Series => p.subst ordinarySeries) treeSeries_inv
-  rw [subst_comp_subst_apply treeForward_hasSubst hT, hseed, subst_X hT] at h
+  rw [subst_comp_subst_apply zz0r hT, hseed, subst_X hT] at h
   exact h.symm
 
 end A262395OrdinaryComposition
@@ -7564,7 +7564,7 @@ namespace A262395CayleyMass
 noncomputable def cayleyMass (n : ℕ) : ℝ :=
   (n : ℝ) ^ (n - 1) * Real.exp (-(n : ℝ)) / n.factorial
 
-private theorem normalizedMass_stirling {n : ℕ} (hn : 0 < n) :
+private theorem zz70 {n : ℕ} (hn : 0 < n) :
     (n : ℝ) * Real.sqrt n * cayleyMass n = (Real.sqrt 2 * Stirling.stirlingSeq n)⁻¹ := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hN : (n : ℝ) ^ (n-1) * n = (n : ℝ)^n := by
@@ -7580,10 +7580,10 @@ private theorem normalizedMass_stirling {n : ℕ} (hn : 0 < n) :
       rw [Stirling.stirlingSeq, Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2), ← mul_div_assoc, inv_div]
       rw [mul_assoc, mul_div_mul_left _ _ (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne']
 
-theorem normalizedCayleyMass_bounds {n : ℕ} (hn : 0 < n) :
+theorem zz23 {n : ℕ} (hn : 0 < n) :
     9/25 < (n : ℝ) * Real.sqrt n * cayleyMass n ∧
       (n : ℝ) * Real.sqrt n * cayleyMass n < 2/5 := by
-  rw [normalizedMass_stirling hn]
+  rw [zz70 hn]
   have hRoot : 0 < Real.sqrt (2 : ℝ) := by positivity
   have hLow := Stirling.sqrt_pi_le_stirlingSeq hn.ne'
   have hUp : Stirling.stirlingSeq n ≤ Real.exp 1 / Real.sqrt 2 := by
@@ -7616,7 +7616,7 @@ theorem cayleyMass_summable : Summable (fun n : ℕ => cayleyMass (n+1)) := by
   change cayleyMass (n+1) ≤ (2/5) * (((n+1 : ℕ) : ℝ) ^ (3/2 : ℝ))⁻¹
   rw [he, ← div_eq_mul_inv]
   exact (le_div_iff₀ (mul_pos hn (Real.sqrt_pos.2 hn))).2
-    ((mul_comm _ _).trans_le (normalizedCayleyMass_bounds (Nat.succ_pos n)).2.le)
+    ((mul_comm _ _).trans_le (zz23 (Nat.succ_pos n)).2.le)
 
 end A262395CayleyMass
 
@@ -7628,7 +7628,7 @@ open scoped PowerSeries
 
 noncomputable def realFormalExp (p : ℝ⟦X⟧) : ℝ⟦X⟧ := (exp ℝ).subst p
 
-theorem map_formalExp {p : Series} (hp : constantCoeff p = 0) :
+theorem zz75 {p : Series} (hp : constantCoeff p = 0) :
     (formalExp p).map (Rat.castHom ℝ) = realFormalExp (p.map (Rat.castHom ℝ)) := by
   have he := PowerSeries.map_subst (h := Rat.castHom ℝ) (HasSubst.of_constantCoeff_zero' hp) (exp ℚ)
   change (map (Rat.castHom ℝ)) ((exp ℚ).subst p) =
@@ -7636,7 +7636,7 @@ theorem map_formalExp {p : Series} (hp : constantCoeff p = 0) :
   rw [map_exp] at he
   exact he
 
-theorem rescale_realFormalExp (r : ℝ) {p : ℝ⟦X⟧} (hp : constantCoeff p = 0) :
+theorem zz3t (r : ℝ) {p : ℝ⟦X⟧} (hp : constantCoeff p = 0) :
     rescale r (realFormalExp p) = realFormalExp (rescale r p) := by
   unfold realFormalExp
   rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hp) (HasSubst.smul_X' r)]
@@ -7645,11 +7645,11 @@ theorem rescale_realFormalExp (r : ℝ) {p : ℝ⟦X⟧} (hp : constantCoeff p =
 noncomputable def cayleySeries : ℝ⟦X⟧ :=
   rescale (Real.exp (-1)) (treeSeries.map (Rat.castHom ℝ))
 
-theorem cayleySeries_const : constantCoeff cayleySeries = 0 := by
+theorem zz21 : constantCoeff cayleySeries = 0 := by
   rw [← coeff_zero_eq_constantCoeff, cayleySeries, coeff_rescale, coeff_map, coeff_zero_eq_constantCoeff,
-    treeSeries_const, map_zero, mul_zero]
+    zz15, map_zero, mul_zero]
 
-theorem cayleySeries_coeff_succ (n : ℕ) : coeff (n+1) cayleySeries = cayleyMass (n+1) := by
+theorem zz1p (n : ℕ) : coeff (n+1) cayleySeries = cayleyMass (n+1) := by
   rw [cayleySeries, coeff_rescale, coeff_map, coeff_treeSeries _ (by omega), cayleyMass,
     ← Real.exp_nat_mul]
   change Real.exp (((n+1 : ℕ) : ℝ) * (-1)) *
@@ -7658,23 +7658,23 @@ theorem cayleySeries_coeff_succ (n : ℕ) : coeff (n+1) cayleySeries = cayleyMas
   rw [mul_neg_one]
   ring
 
-theorem cayleySeries_nonneg (n : ℕ) : 0 ≤ coeff n cayleySeries := by
+theorem zz1u (n : ℕ) : 0 ≤ coeff n cayleySeries := by
   cases n with
-  | zero => simp [coeff_zero_eq_constantCoeff, cayleySeries_const]
-  | succ n => rw [cayleySeries_coeff_succ]; unfold cayleyMass; positivity
+  | zero => simp [coeff_zero_eq_constantCoeff, zz21]
+  | succ n => rw [zz1p]; unfold cayleyMass; positivity
 
 theorem cayleySeries_summable : Summable (fun n => coeff n cayleySeries) := by
   apply (summable_nat_add_iff 1).mp
-  simpa only [cayleySeries_coeff_succ] using cayleyMass_summable
+  simpa only [zz1p] using cayleyMass_summable
 
 theorem cayleySeries_fixed :
     cayleySeries = C (Real.exp (-1)) * (X * realFormalExp cayleySeries) := by
   have hcast := congrArg (map (Rat.castHom ℝ)) treeSeries_fixed
-  rw [map_mul, map_X, map_formalExp treeSeries_const] at hcast
+  rw [map_mul, map_X, zz75 zz15] at hcast
   have h := congrArg (rescale (Real.exp (-1))) hcast
   have hc : constantCoeff (treeSeries.map (Rat.castHom ℝ)) = 0 := by
-    rw [← coeff_zero_eq_constantCoeff, coeff_map, coeff_zero_eq_constantCoeff, treeSeries_const, map_zero]
-  rw [map_mul, rescale_X, rescale_realFormalExp _ hc] at h
+    rw [← coeff_zero_eq_constantCoeff, coeff_map, coeff_zero_eq_constantCoeff, zz15, map_zero]
+  rw [map_mul, rescale_X, zz3t _ hc] at h
   exact h.trans (mul_assoc _ _ _)
 
 end A262395CayleySeries
@@ -7714,10 +7714,10 @@ theorem coeff_pow_hasSum (p : ℝ⟦X⟧) (hp : ∀ n, 0 ≤ coeff n p)
   | succ k ih =>
     rw [pow_succ, pow_succ]
     have h := coeff_mul_hasSum (p^k) p
-      (A262395RenewalMoment.coeff_pow_nonnegative p hp k) hp ih.summable hps
+      (A262395RenewalMoment.zz04 p hp k) hp ih.summable hps
     rwa [ih.tsum_eq] at h
 
-theorem coeff_subst_eq_tsum (p : ℝ⟦X⟧) (hp₀ : constantCoeff p = 0) (a : ℕ → ℝ) (n : ℕ) :
+theorem zz54 (p : ℝ⟦X⟧) (hp₀ : constantCoeff p = 0) (a : ℕ → ℝ) (n : ℕ) :
     coeff n ((PowerSeries.mk a).subst p) = ∑' k, a k * coeff n (p^k) := by
   have hsub := HasSubst.of_constantCoeff_zero' hp₀
   have hfin := coeff_subst_finite' hsub (PowerSeries.mk a) n
@@ -7727,12 +7727,12 @@ theorem coeff_subst_eq_tsum (p : ℝ⟦X⟧) (hp₀ : constantCoeff p = 0) (a : 
 theorem coeff_subst_nonneg (p : ℝ⟦X⟧) (hp₀ : constantCoeff p = 0)
     (hp : ∀ n, 0 ≤ coeff n p) (a : ℕ → ℝ) (ha : ∀ k, 0 ≤ a k) (n : ℕ) :
     0 ≤ coeff n ((PowerSeries.mk a).subst p) := by
-  rw [coeff_subst_eq_tsum p hp₀ a n]
-  exact tsum_nonneg fun k => mul_nonneg (ha k) (A262395RenewalMoment.coeff_pow_nonnegative p hp k n)
+  rw [zz54 p hp₀ a n]
+  exact tsum_nonneg fun k => mul_nonneg (ha k) (A262395RenewalMoment.zz04 p hp k n)
 
 /-- The total mass of a nonnegative formal substitution is the scalar
 evaluation at the mass of its inner series. -/
-theorem coeff_subst_hasSum (p : ℝ⟦X⟧) (hp₀ : constantCoeff p = 0)
+theorem zz5o (p : ℝ⟦X⟧) (hp₀ : constantCoeff p = 0)
     (hp : ∀ n, 0 ≤ coeff n p) (hps : Summable fun n => coeff n p)
     (a : ℕ → ℝ) (ha : ∀ k, 0 ≤ a k)
     (has : Summable fun k => a k * (∑' n, coeff n p)^k) :
@@ -7745,11 +7745,11 @@ theorem coeff_subst_hasSum (p : ℝ⟦X⟧) (hp₀ : constantCoeff p = 0)
     funext fun k => (hrow k).tsum_eq
   have hprod : Summable (Function.uncurry f) :=
     (summable_prod_of_nonneg fun x => mul_nonneg (ha x.1)
-      (A262395RenewalMoment.coeff_pow_nonnegative p hp x.1 x.2)).2
+      (A262395RenewalMoment.zz04 p hp x.1 x.2)).2
       ⟨fun k => (hrow k).summable, hrowValue.symm ▸ has⟩
   have hcolumns : Summable fun n => ∑' k, f k n := hprod.prod_symm.prod
   have hcolumnValue : (fun n => coeff n ((PowerSeries.mk a).subst p)) = fun n => ∑' k, f k n :=
-    funext fun n => coeff_subst_eq_tsum p hp₀ a n
+    funext fun n => zz54 p hp₀ a n
   have htotal : (∑' n, ∑' k, f k n) = ∑' k, a k * (∑' n, coeff n p)^k :=
     (Summable.tsum_comm (f := f) hprod).trans (congrArg (fun g : ℕ → ℝ => ∑' k, g k) hrowValue)
   rw [hcolumnValue, ← htotal]
@@ -7791,23 +7791,23 @@ theorem exp_mass (p : ℝ⟦X⟧) (hp0 : constantCoeff p = 0)
     rw [hcoef]
     exact scalarExp_hasSum hs
   have hc (k : ℕ) : 0 ≤ coeff k (exp ℝ) := by rw [coeff_exp]; positivity
-  have hh := coeff_subst_hasSum p hp0 hp hps (fun k => coeff k (exp ℝ)) hc he.summable
+  have hh := zz5o p hp0 hp hps (fun k => coeff k (exp ℝ)) hc he.summable
   have heq : (PowerSeries.mk (fun k => coeff k (exp ℝ))) = exp ℝ := by
     ext k
     rw [coeff_mk]
   rw [heq, he.tsum_eq] at hh
   exact hh
 
-theorem cayleySeries_total_mass : (∑' n, coeff n cayleySeries) = 1 := by
+theorem zz74 : (∑' n, coeff n cayleySeries) = 1 := by
   let s := ∑' n, coeff n cayleySeries
-  have he := exp_mass cayleySeries cayleySeries_const cayleySeries_nonneg cayleySeries_summable
+  have he := exp_mass cayleySeries zz21 zz1u cayleySeries_summable
   have htail (n : ℕ) : coeff (n+1) cayleySeries =
       Real.exp (-1) * coeff n (realFormalExp cayleySeries) := by
     have h := congrArg (coeff (n+1)) cayleySeries_fixed
     rwa [coeff_C_mul, coeff_succ_X_mul] at h
   have heq : s = Real.exp (-1) * Real.exp s := by
     change (∑' n, coeff n cayleySeries) = _
-    rw [cayleySeries_summable.tsum_eq_zero_add, coeff_zero_eq_constantCoeff, cayleySeries_const, zero_add]
+    rw [cayleySeries_summable.tsum_eq_zero_add, coeff_zero_eq_constantCoeff, zz21, zero_add]
     simp_rw [htail]
     exact (he.mul_left _).tsum_eq
   rw [← Real.exp_add] at heq
@@ -7834,25 +7834,25 @@ noncomputable def normalizedOrdinary (r : ℝ) : ℝ⟦X⟧ :=
 noncomputable def renewalLaw (r : ℝ) : ℝ⟦X⟧ :=
   Real.exp 1 • rescale r (renewalSeed.map (Rat.castHom ℝ))
 
-theorem renewalLaw_const (r : ℝ) : constantCoeff (renewalLaw r) = 0 := by
+theorem zz0k (r : ℝ) : constantCoeff (renewalLaw r) = 0 := by
   rw [← coeff_zero_eq_constantCoeff, renewalLaw, map_smul, coeff_rescale, coeff_map,
-    coeff_zero_eq_constantCoeff, renewalSeed_const, map_zero, mul_zero, smul_zero]
+    coeff_zero_eq_constantCoeff, zz3h, map_zero, mul_zero, smul_zero]
 
-theorem normalizedOrdinary_coeff (r : ℝ) (n : ℕ) :
+theorem zz0h (r : ℝ) (n : ℕ) :
     coeff n (normalizedOrdinary r) = r^n * (ordinary n : ℝ) := by
   rw [normalizedOrdinary, coeff_rescale, coeff_map, ordinarySeries, coeff_mk]
   rfl
 
-theorem normalizedOrdinary_subst (r : ℝ) :
+theorem zz2y (r : ℝ) :
     normalizedOrdinary r = cayleySeries.subst (renewalLaw r) := by
   let f := Rat.castHom ℝ
   let W := treeSeries.map f
   let D := renewalSeed.map f
   have hD : constantCoeff D = 0 := by
     change constantCoeff (renewalSeed.map f) = 0
-    rw [← coeff_zero_eq_constantCoeff, coeff_map, coeff_zero_eq_constantCoeff, renewalSeed_const, map_zero]
-  have hC := congrArg (map f) ordinarySeries_composition
-  have hm := PowerSeries.map_subst (h := f) (HasSubst.of_constantCoeff_zero' renewalSeed_const) treeSeries
+    rw [← coeff_zero_eq_constantCoeff, coeff_map, coeff_zero_eq_constantCoeff, zz3h, map_zero]
+  have hC := congrArg (map f) zz59
+  have hm := PowerSeries.map_subst (h := f) (HasSubst.of_constantCoeff_zero' zz3h) treeSeries
   have hM : (ordinarySeries.map f) = W.subst D := hC.trans hm
   have hscale : rescale r (W.subst D) = W.subst (rescale r D) := by
     rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hD) (HasSubst.smul_X' r)]
@@ -7860,20 +7860,20 @@ theorem normalizedOrdinary_subst (r : ℝ) :
   have hscaled : Real.exp (-1) • renewalLaw r = rescale r D := by
     rw [renewalLaw, smul_smul, ← Real.exp_add]
     norm_num [D, f]
-  have hP := HasSubst.of_constantCoeff_zero' (renewalLaw_const r)
+  have hP := HasSubst.of_constantCoeff_zero' (zz0k r)
   rw [normalizedOrdinary, hM, hscale, cayleySeries, rescale_eq_subst (Real.exp (-1)) (treeSeries.map f),
     subst_comp_subst_apply (HasSubst.smul_X' (Real.exp (-1))) hP, subst_smul hP, subst_X hP, hscaled]
 
-theorem renewalLaw_nonneg {r : ℝ} (hr : 0 ≤ r) (n : ℕ) : 0 ≤ coeff n (renewalLaw r) := by
+theorem zz1h {r : ℝ} (hr : 0 ≤ r) (n : ℕ) : 0 ≤ coeff n (renewalLaw r) := by
   let H := ordinaryCorrection.map (Rat.castHom ℝ)
   have hH : constantCoeff H = 0 := by
     change constantCoeff (ordinaryCorrection.map (Rat.castHom ℝ)) = 0
-    rw [← coeff_zero_eq_constantCoeff, coeff_map, coeff_zero_eq_constantCoeff, ordinaryCorrection_const, map_zero]
+    rw [← coeff_zero_eq_constantCoeff, coeff_map, coeff_zero_eq_constantCoeff, zz05, map_zero]
   have hpos (j : ℕ) : 0 ≤ coeff j H := by
     change 0 ≤ coeff j (ordinaryCorrection.map (Rat.castHom ℝ))
     rw [coeff_map]
     change (0 : ℝ) ≤ ((coeff j ordinaryCorrection : ℚ) : ℝ)
-    exact_mod_cast ordinaryCorrection_nonneg j
+    exact_mod_cast zz18 j
   have hexp : (PowerSeries.mk (fun k => coeff k (exp ℝ))) = exp ℝ := by
     ext k
     rw [coeff_mk]
@@ -7881,7 +7881,7 @@ theorem renewalLaw_nonneg {r : ℝ} (hr : 0 ≤ r) (n : ℕ) : 0 ≤ coeff n (re
     rw [realFormalExp, ← hexp]
     exact coeff_subst_nonneg H hH hpos _ (by intro k; rw [coeff_exp]; positivity) j
   have hseed : (renewalSeed.map (Rat.castHom ℝ)) = X * realFormalExp H := by
-    rw [renewalSeed, map_mul, map_X, map_formalExp ordinaryCorrection_const]
+    rw [renewalSeed, map_mul, map_X, zz75 zz05]
   rw [renewalLaw, map_smul, smul_eq_mul, coeff_rescale, hseed]
   apply mul_nonneg (Real.exp_nonneg _)
   apply mul_nonneg (pow_nonneg hr _)
@@ -7890,17 +7890,17 @@ theorem renewalLaw_nonneg {r : ℝ} (hr : 0 ≤ r) (n : ℕ) : 0 ≤ coeff n (re
   | succ n => simpa only [coeff_succ_X_mul] using hp n
 
 /-- A normalized renewal law has exactly the full ordinary tree mass. -/
-theorem normalizedOrdinary_mass_one {r : ℝ} (hr : 0 ≤ r)
+theorem zz0v {r : ℝ} (hr : 0 ≤ r)
     (hLaw : HasSum (fun n => coeff n (renewalLaw r)) 1) :
     HasSum (fun n => coeff n (normalizedOrdinary r)) 1 := by
   have hw : Summable (fun k => coeff k cayleySeries * (∑' n, coeff n (renewalLaw r))^k) := by
     rw [hLaw.tsum_eq]
     simpa only [one_pow, mul_one] using cayleySeries_summable
-  have hh := coeff_subst_hasSum (renewalLaw r) (renewalLaw_const r) (renewalLaw_nonneg hr)
-    hLaw.summable (fun k => coeff k cayleySeries) cayleySeries_nonneg hw
+  have hh := zz5o (renewalLaw r) (zz0k r) (zz1h hr)
+    hLaw.summable (fun k => coeff k cayleySeries) zz1u hw
   have hc : (PowerSeries.mk (fun k => coeff k cayleySeries)) = cayleySeries := by ext k; rw [coeff_mk]
-  rw [hLaw.tsum_eq, hc, ← normalizedOrdinary_subst] at hh
-  simpa only [one_pow, mul_one, cayleySeries_total_mass] using hh
+  rw [hLaw.tsum_eq, hc, ← zz2y] at hh
+  simpa only [one_pow, mul_one, zz74] using hh
 
 end A262395OrdinaryComposition
 
@@ -7939,7 +7939,7 @@ variable {R : Type*} [CommRing R]
 noncomputable def prefixTail (P : R⟦X⟧) : R⟦X⟧ :=
   PowerSeries.mk fun n => 1 - ∑ i ∈ Finset.range (n + 1), coeff i P
 
-theorem coeff_prefixTail (P : R⟦X⟧) (n : ℕ) :
+theorem zz16 (P : R⟦X⟧) (n : ℕ) :
     coeff n (prefixTail P) = 1 - ∑ i ∈ Finset.range (n + 1), coeff i P :=
   coeff_mk _ _
 
@@ -7947,13 +7947,13 @@ theorem prefixTail_eq (P : R⟦X⟧) : (1 - X) * prefixTail P = 1 - P := by
   ext n
   rw [sub_mul, one_mul, map_sub, map_sub]
   cases n with
-  | zero => rw [coeff_zero_X_mul, coeff_prefixTail]; simp
+  | zero => rw [coeff_zero_X_mul, zz16]; simp
   | succ n =>
-    rw [coeff_succ_X_mul, coeff_prefixTail, coeff_prefixTail, Finset.sum_range_succ, coeff_one]
+    rw [coeff_succ_X_mul, zz16, zz16, Finset.sum_range_succ, coeff_one]
     simp only [Nat.succ_ne_zero, if_false, zero_sub]
     ring
 
-theorem coeff_eq_one_of_geometric {V : R⟦X⟧} (hv : (1 - X) * V = 1) (n : ℕ) : coeff n V = 1 := by
+theorem zz5y {V : R⟦X⟧} (hv : (1 - X) * V = 1) (n : ℕ) : coeff n V = 1 := by
   induction n with
   | zero =>
     have he := congrArg (coeff 0) hv
@@ -7967,7 +7967,7 @@ theorem coeff_eq_one_of_geometric {V : R⟦X⟧} (hv : (1 - X) * V = 1) (n : ℕ
 theorem renewal_convolution {P V : R⟦X⟧} (hv : (1 - P) * V = 1) (n : ℕ) :
     ∑ i ∈ Finset.range (n + 1), coeff (n - i) V * coeff i (prefixTail P) = 1 := by
   have hg : (1 - X) * (prefixTail P * V) = 1 := by rw [← mul_assoc, prefixTail_eq, hv]
-  have hc := coeff_eq_one_of_geometric hg n
+  have hc := zz5y hg n
   rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at hc
   simpa only [mul_comm] using hc
 
@@ -7977,8 +7977,8 @@ theorem renewal_mass_bounds [LinearOrder R] [IsStrictOrderedRing R] {P V : R⟦X
     (n : ℕ) :
     1 - (∑ i ∈ Finset.range n, coeff (i + 1) (prefixTail P)) ≤ coeff n V ∧ coeff n V ≤ 1 :=
   A262395Renewal.renewal_bounds (fun i => coeff i V) (fun i => coeff i (prefixTail P)) hV0
-    (fun i => (coeff_prefixTail P i).symm ▸ sub_nonneg.mpr (hP1 i))
-    (by simp [coeff_prefixTail, h0]) (renewal_convolution hv) n
+    (fun i => (zz16 P i).symm ▸ sub_nonneg.mpr (hP1 i))
+    (by simp [zz16, h0]) (renewal_convolution hv) n
 
 end A262395RenewalSeries
 
@@ -7987,7 +7987,7 @@ namespace A262395RadiusData
 open PowerSeries Finset A262395OrdinaryComposition A262395CayleySeries
 open scoped PowerSeries
 
-theorem coeff_subst_finite_renewal {p f : ℝ⟦X⟧} (hp0 : constantCoeff p = 0) (n : ℕ) :
+theorem zz2d {p f : ℝ⟦X⟧} (hp0 : constantCoeff p = 0) (n : ℕ) :
     coeff n (f.subst p) = ∑ k ∈ range (n+1), coeff k f * coeff n (p^k) := by
   have hx : (X : ℝ⟦X⟧) ∣ p := X_dvd_iff.mpr hp0
   rw [coeff_subst' (HasSubst.of_constantCoeff_zero' hp0)]
@@ -8003,7 +8003,7 @@ theorem coeff_subst_finite_renewal {p f : ℝ⟦X⟧} (hp0 : constantCoeff p = 0
 noncomputable def renewalInverse (p : ℝ⟦X⟧) : ℝ⟦X⟧ :=
   (PowerSeries.mk fun _ => (1 : ℝ)).subst p
 
-theorem renewalInverse_identity {p : ℝ⟦X⟧} (hp0 : constantCoeff p = 0) :
+theorem zz37 {p : ℝ⟦X⟧} (hp0 : constantCoeff p = 0) :
     (1-p) * renewalInverse p = 1 := by
   let g : ℝ⟦X⟧ := PowerSeries.mk fun _ => (1 : ℝ)
   have hg : (1-X)*g = 1 := by
@@ -8013,15 +8013,15 @@ theorem renewalInverse_identity {p : ℝ⟦X⟧} (hp0 : constantCoeff p = 0) :
   have hh := congrArg (substAlgHom hs) hg
   simpa only [map_mul, map_sub, map_one, coe_substAlgHom, subst_X hs, renewalInverse, g] using hh
 
-theorem renewalInverse_coeff {p : ℝ⟦X⟧} (hp0 : constantCoeff p = 0) (n : ℕ) :
+theorem zz2l {p : ℝ⟦X⟧} (hp0 : constantCoeff p = 0) (n : ℕ) :
     coeff n (renewalInverse p) = ∑ k ∈ range (n+1), coeff n (p^k) := by
-  rw [renewalInverse, coeff_subst_finite_renewal hp0]
+  rw [renewalInverse, zz2d hp0]
   simp only [coeff_mk, one_mul]
 
-theorem normalizedOrdinary_expansion (r : ℝ) (n : ℕ) :
+theorem zz1y (r : ℝ) (n : ℕ) :
     coeff n (normalizedOrdinary r) =
       ∑ k ∈ range (n+1), coeff k cayleySeries * coeff n (renewalLaw r ^ k) := by
-  rw [normalizedOrdinary_subst, coeff_subst_finite_renewal (renewalLaw_const r)]
+  rw [zz2y, zz2d (zz0k r)]
 
 end A262395RadiusData
 
@@ -8088,9 +8088,9 @@ set_option maxHeartbeats 8000000 in
 private theorem ordinarySmallCheck : ∀ i : Fin 64, (smallOrdinary i.val : ℤ) = entry t i.val := by
   decide +kernel
 
-theorem ordinarySmallExact {i : ℕ} (hi : i < 64) : ordinary i = smallOrdinary i := by
+theorem zz5j {i : ℕ} (hi : i < 64) : ordinary i = smallOrdinary i := by
   have hInt : (smallOrdinary i : ℤ) = entry t i := ordinarySmallCheck ⟨i, hi⟩
-  have hOrd := (rootedCounts i (by omega)).1
+  have hOrd := (zz1a i (by omega)).1
   calc
     ordinary i = (entry t i : ℚ) := hOrd
     _ = ((smallOrdinary i : ℤ) : ℚ) := congrArg (fun z : ℤ => (z : ℚ)) hInt.symm
@@ -8098,12 +8098,12 @@ theorem ordinarySmallExact {i : ℕ} (hi : i < 64) : ordinary i = smallOrdinary 
 
 theorem correctionDataExact {n : ℕ} (hn : n < 64) : coeff n ordinaryCorrection = correctionData n := by
   rcases n with _ | n
-  · simp [correctionData, coeff_zero_eq_constantCoeff, ordinaryCorrection_const]
-  · rw [ordinaryCorrection_coeff (Nat.succ_pos _), correctionData]
+  · simp [correctionData, coeff_zero_eq_constantCoeff, zz05]
+  · rw [zz1f (Nat.succ_pos _), correctionData]
     congr 1
     refine Finset.sum_congr rfl fun d hd => ?_
     have hmem := Finset.mem_Icc.mp (Finset.mem_erase.mp hd).2
-    rw [ordinarySmallExact (by omega : d < 64)]
+    rw [zz5j (by omega : d < 64)]
 
 
 end A262395RadiusData
@@ -8130,9 +8130,9 @@ private theorem geometric_upper (m : ℕ) : (∑ i ∈ range m, (4 : ℚ)^i) ≤
 
 /-- The ordinary logarithmic correction is uniformly dominated by a geometric
 series, since every contributing proper divisor is at most half the index. -/
-theorem ordinaryCorrection_upper (n : ℕ) : coeff n ordinaryCorrection ≤ (2 : ℚ)^n := by
+theorem zz6b (n : ℕ) : coeff n ordinaryCorrection ≤ (2 : ℚ)^n := by
   by_cases hzero : n = 0
-  · simp [hzero, coeff_zero_eq_constantCoeff, ordinaryCorrection_const]
+  · simp [hzero, coeff_zero_eq_constantCoeff, zz05]
   have hn : 0 < n := Nat.pos_of_ne_zero hzero
   let divs := ((Icc 1 n).erase n).filter (fun d => n % d = 0)
   have hdivs (d : ℕ) (hd : d ∈ divs) : 0 < d ∧ d ≤ n/2 := by
@@ -8149,7 +8149,7 @@ theorem ordinaryCorrection_upper (n : ℕ) : coeff n ordinaryCorrection ≤ (2 :
       exact ⟨by change 1 ≤ i+1; omega, by have := mem_range.mp hi; change i+1 ≤ n/2; omega⟩
     · rintro ⟨h1, h2⟩
       exact ⟨d-1, mem_range.mpr (by omega), by change d-1+1=d; omega⟩
-  rw [ordinaryCorrection_coeff hn, ← sum_filter]
+  rw [zz1f hn, ← sum_filter]
   calc
     _ = ∑ d ∈ divs, (d : ℚ) * ordinary d / (n : ℚ) := by simp only [divs, div_eq_mul_inv, sum_mul]
     _ ≤ ∑ d ∈ divs, (4 : ℚ)^(d-1) := by
@@ -8157,7 +8157,7 @@ theorem ordinaryCorrection_upper (n : ℕ) : coeff n ordinaryCorrection ≤ (2 :
       obtain ⟨hd0, hd1⟩ := hdivs d hd
       have hc : ordinary d ≤ (4:ℚ)^(d-1) := by
         obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : d ≠ 0)
-        exact ordinary_le_four_pow j
+        exact zz4e j
       apply le_trans _ hc
       apply (div_le_iff₀ (by positivity)).2
       rw [mul_comm (ordinary d)]
@@ -8184,24 +8184,24 @@ open PowerSeries
 noncomputable def correctionTerm (r : ℝ) (n : ℕ) : ℝ :=
   ((coeff n ordinaryCorrection : ℚ) : ℝ) * r^n
 
-theorem correctionTerm_nonneg {r : ℝ} (hr : 0 ≤ r) (n : ℕ) : 0 ≤ correctionTerm r n :=
-  mul_nonneg (by exact_mod_cast ordinaryCorrection_nonneg n) (pow_nonneg hr n)
+theorem zz12 {r : ℝ} (hr : 0 ≤ r) (n : ℕ) : 0 ≤ correctionTerm r n :=
+  mul_nonneg (by exact_mod_cast zz18 n) (pow_nonneg hr n)
 
-theorem correctionTerm_le {r b : ℝ} (hr : 0 ≤ r) (hb : r ≤ b) (n : ℕ) :
+theorem zz3m {r b : ℝ} (hr : 0 ≤ r) (hb : r ≤ b) (n : ℕ) :
     correctionTerm r n ≤ (2*b)^n := by
   rw [correctionTerm, mul_pow]
   have h : ((coeff n ordinaryCorrection : ℚ) : ℝ) ≤ (2 : ℝ)^n := by
-    exact_mod_cast ordinaryCorrection_upper n
+    exact_mod_cast zz6b n
   exact mul_le_mul h (pow_le_pow_left₀ hr hb n) (pow_nonneg hr n) (by positivity)
 
-theorem correctionTerm_summable {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1/2) :
+theorem zz0t {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1/2) :
     Summable (correctionTerm r) :=
   (summable_geometric_of_lt_one (show 0 ≤ 2*r by positivity) (by linarith)).of_nonneg_of_le
-    (correctionTerm_nonneg hr) (correctionTerm_le hr le_rfl)
+    (zz12 hr) (zz3m hr le_rfl)
 
 noncomputable def correctionEval (r : ℝ) : ℝ := ∑' n, correctionTerm r n
 
-theorem correctionEval_continuousOn {b : ℝ} (hb : 0 ≤ b) (hb' : b < 1/2) :
+theorem zz4s {b : ℝ} (hb : 0 ≤ b) (hb' : b < 1/2) :
     ContinuousOn correctionEval (Set.Icc 0 b) := by
   unfold correctionEval
   apply continuousOn_tsum (u := fun n : ℕ => (2*b)^n)
@@ -8210,22 +8210,22 @@ theorem correctionEval_continuousOn {b : ℝ} (hb : 0 ≤ b) (hb' : b < 1/2) :
     exact (continuous_const.mul (continuous_id.pow n)).continuousOn
   · exact summable_geometric_of_lt_one (by positivity) (by linarith)
   · intro n r hr
-    rw [Real.norm_of_nonneg (correctionTerm_nonneg hr.1 n)]
-    exact correctionTerm_le hr.1 hr.2 n
+    rw [Real.norm_of_nonneg (zz12 hr.1 n)]
+    exact zz3m hr.1 hr.2 n
 
 noncomputable def criticalMap (r : ℝ) : ℝ := Real.exp 1 * r * Real.exp (correctionEval r)
 
-theorem criticalMap_continuousOn {b : ℝ} (hb : 0 ≤ b) (hb' : b < 1/2) :
+theorem zz6i {b : ℝ} (hb : 0 ≤ b) (hb' : b < 1/2) :
     ContinuousOn criticalMap (Set.Icc 0 b) := by
   exact ((continuous_const.mul continuous_id).continuousOn).mul
-    (Real.continuous_exp.comp_continuousOn (correctionEval_continuousOn hb hb'))
+    (Real.continuous_exp.comp_continuousOn (zz4s hb hb'))
 
 /-- Strictly bracketed rational bounds can select a positive normalized radius. -/
-theorem critical_radius_of_bracket {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b < 1/2)
+theorem zz5d {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b < 1/2)
     (hlo : criticalMap a ≤ 1) (hhi : 1 ≤ criticalMap b) :
     ∃ r ∈ Set.Icc a b, criticalMap r = 1 := by
   have hsub : Set.Icc a b ⊆ Set.Icc 0 b := fun _ h => ⟨ha.trans h.1, h.2⟩
-  exact intermediate_value_Icc hab ((criticalMap_continuousOn (ha.trans hab) hb).mono hsub) ⟨hlo,hhi⟩
+  exact intermediate_value_Icc hab ((zz6i (ha.trans hab) hb).mono hsub) ⟨hlo,hhi⟩
 
 end A262395OrdinaryComposition
 
@@ -8234,14 +8234,14 @@ namespace A262395OrdinaryComposition
 open PowerSeries A262395CayleySeries A262395PlantedSeries
 open scoped PowerSeries
 
-theorem renewalLaw_at_radius {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1/2) :
+theorem zz2k {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1/2) :
     HasSum (fun n => coeff n (renewalLaw r)) (criticalMap r) := by
   let H := ordinaryCorrection.map (Rat.castHom ℝ)
   let Q := rescale r H
   have hH : constantCoeff H = 0 := by
     change constantCoeff (ordinaryCorrection.map (Rat.castHom ℝ)) = 0
     rw [← coeff_zero_eq_constantCoeff, coeff_map, coeff_zero_eq_constantCoeff,
-      ordinaryCorrection_const, map_zero]
+      zz05, map_zero]
   have hQ (n : ℕ) : coeff n Q = correctionTerm r n := by
     change coeff n (rescale r (ordinaryCorrection.map (Rat.castHom ℝ))) = correctionTerm r n
     rw [coeff_rescale, coeff_map, correctionTerm]
@@ -8251,24 +8251,24 @@ theorem renewalLaw_at_radius {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1/2) :
     rw [← coeff_zero_eq_constantCoeff, coeff_rescale, coeff_zero_eq_constantCoeff, hH, mul_zero]
   have hQS : Summable (fun n => coeff n Q) := by
     simp_rw [hQ]
-    exact correctionTerm_summable hr hr'
-  have hQU (n : ℕ) : 0 ≤ coeff n Q := by rw [hQ]; exact correctionTerm_nonneg hr n
+    exact zz0t hr hr'
+  have hQU (n : ℕ) : 0 ≤ coeff n Q := by rw [hQ]; exact zz12 hr n
   have hSum : HasSum (fun n => coeff n (realFormalExp Q)) (Real.exp (correctionEval r)) := by
     have h := exp_mass Q hQ0 hQU hQS
     simpa only [hQ, correctionEval] using h
   have hSeed : renewalSeed.map (Rat.castHom ℝ) = X * realFormalExp H := by
-    rw [renewalSeed, map_mul, map_X, map_formalExp ordinaryCorrection_const]
+    rw [renewalSeed, map_mul, map_X, zz75 zz05]
   have hSucc (n : ℕ) : coeff (n+1) (renewalLaw r) =
       (Real.exp 1*r) * coeff n (realFormalExp Q) := by
     rw [renewalLaw, map_smul, smul_eq_mul, hSeed, map_mul, rescale_X,
-      rescale_realFormalExp r hH, mul_assoc, coeff_C_mul, coeff_succ_X_mul]
+      zz3t r hH, mul_assoc, coeff_C_mul, coeff_succ_X_mul]
     ring
   have hTail : HasSum (fun n => coeff (n+1) (renewalLaw r)) (criticalMap r) := by
     simpa only [hSucc, criticalMap] using hSum.mul_left (Real.exp 1*r)
   have hWhole : Summable (fun n => coeff n (renewalLaw r)) :=
     (summable_nat_add_iff 1).mp hTail.summable
   convert hWhole.hasSum using 1
-  rw [hWhole.tsum_eq_zero_add, coeff_zero_eq_constantCoeff, renewalLaw_const, zero_add]
+  rw [hWhole.tsum_eq_zero_add, coeff_zero_eq_constantCoeff, zz0k, zero_add]
   exact hTail.tsum_eq.symm
 
 end A262395OrdinaryComposition
@@ -8278,20 +8278,20 @@ namespace A262395OrdinaryComposition
 open Finset
 
 /-- The logarithmic correction can be evaluated with an explicit geometric tail. -/
-theorem correctionEval_truncate {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1/2) (N : ℕ) :
+theorem zz0u {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1/2) (N : ℕ) :
     (∑ n ∈ range N, correctionTerm r n) ≤ correctionEval r ∧
       correctionEval r ≤ (∑ n ∈ range N, correctionTerm r n) + (2*r)^N / (1-2*r) := by
-  have hS := correctionTerm_summable hr hr'
+  have hS := zz0t hr hr'
   have hTail : Summable (fun n => correctionTerm r (n+N)) := (summable_nat_add_iff N).mpr hS
   have hGeom := (hasSum_geometric_of_lt_one (show 0 ≤ 2*r by positivity) (by linarith)).mul_left ((2*r)^N)
   have hBound : (∑' n, correctionTerm r (n+N)) ≤ (2*r)^N / (1-2*r) := by
     rw [div_eq_mul_inv, ← hGeom.tsum_eq]
     refine hTail.tsum_le_tsum (fun n => ?_) hGeom.summable
     rw [← pow_add, Nat.add_comm N n]
-    exact correctionTerm_le hr le_rfl _
+    exact zz3m hr le_rfl _
   unfold correctionEval
   rw [← hS.sum_add_tsum_nat_add N]
-  exact ⟨le_add_of_nonneg_right (tsum_nonneg fun n => correctionTerm_nonneg hr (n+N)),
+  exact ⟨le_add_of_nonneg_right (tsum_nonneg fun n => zz12 hr (n+N)),
     add_le_add le_rfl hBound⟩
 
 end A262395OrdinaryComposition
@@ -8300,7 +8300,7 @@ namespace A262395RadiusData
 
 open A262395OrdinaryComposition A262395PlantedSeries PowerSeries Finset
 
-theorem correctionPrefix_cast (r : ℚ) :
+theorem zz13 (r : ℚ) :
     (∑ n ∈ range 64, correctionTerm (r : ℝ) n) = (correctionPrefix r : ℝ) := by
   rw [correctionPrefix, Rat.cast_sum]
   refine Finset.sum_congr rfl fun n hn => ?_
@@ -8308,31 +8308,31 @@ theorem correctionPrefix_cast (r : ℚ) :
   simp only [Rat.cast_mul, Rat.cast_pow]
 
 theorem correctionValue_upper : correctionEval (rL : ℝ) ≤ (hU : ℝ) := by
-  have ht := correctionEval_truncate (r := (rL : ℝ)) (by norm_num [rL]) (by norm_num [rL]) 64
+  have ht := zz0u (r := (rL : ℝ)) (by norm_num [rL]) (by norm_num [rL]) 64
   refine ht.2.trans ?_
-  rw [correctionPrefix_cast]
+  rw [zz13]
   exact_mod_cast correctionLowData
 
 theorem correctionValue_lower : (hL : ℝ) ≤ correctionEval (rU : ℝ) := by
-  have ht := correctionEval_truncate (r := (rU : ℝ)) (by norm_num [rU]) (by norm_num [rU]) 64
+  have ht := zz0u (r := (rU : ℝ)) (by norm_num [rU]) (by norm_num [rU]) 64
   refine le_trans ?_ ht.1
-  rw [correctionPrefix_cast]
+  rw [zz13]
   exact_mod_cast correctionHighData
 
 theorem exp_lower_cast {x : ℚ} (hx : 0 ≤ (x : ℝ)) : (expLower x : ℝ) ≤ Real.exp (x : ℝ) := by
   simpa [expLower, Rat.cast_sum] using Real.sum_le_exp_of_nonneg hx 16
 
-theorem exp_upper_cast {x : ℚ} (hx : 0 ≤ (x : ℝ)) (hx' : (x : ℝ) ≤ 1) :
+theorem zz64 {x : ℚ} (hx : 0 ≤ (x : ℝ)) (hx' : (x : ℝ) ≤ 1) :
     Real.exp (x : ℝ) ≤ (expUpper x : ℝ) := by
   simpa [expUpper, expLower, Rat.cast_sum, show (16 : ℝ)+1 = 17 by norm_num] using
     Real.exp_bound' hx hx' (n := 16) (by decide)
 
 theorem criticalAtLower : criticalMap (rL : ℝ) < 1 := by
   have h₁ : Real.exp 1 ≤ (expUpper 1 : ℝ) := by
-    simpa using exp_upper_cast (x := 1) (by norm_num) (by norm_num)
+    simpa using zz64 (x := 1) (by norm_num) (by norm_num)
   have h₂ : Real.exp (correctionEval (rL : ℝ)) ≤ (expUpper hU : ℝ) :=
     (Real.exp_le_exp.mpr correctionValue_upper).trans
-      (exp_upper_cast (by norm_num [hU]) (by norm_num [hU]))
+      (zz64 (by norm_num [hU]) (by norm_num [hU]))
   have hr : (0 : ℝ) ≤ (rL : ℝ) := by norm_num [rL]
   have hx : (0 : ℝ) ≤ (expUpper 1 : ℝ) := (Real.exp_nonneg _).trans h₁
   unfold criticalMap
@@ -8358,16 +8358,16 @@ theorem criticalAtUpper : 1 < criticalMap (rU : ℝ) := by
 
 /-- The exact rational bracket used for the analytic tail. Both endpoint signs
 are certified from the corresponding Lean-enumerated rooted-tree counts. -/
-theorem normalized_radius_in_bracket : ∃ r ∈ Set.Icc (rL : ℝ) (rU : ℝ),
+theorem zz4k : ∃ r ∈ Set.Icc (rL : ℝ) (rU : ℝ),
     HasSum (fun n => coeff n (renewalLaw r)) 1 ∧ HasSum (fun n => r^n * (ordinary n : ℝ)) 1 := by
-  obtain ⟨r, hr, he⟩ := critical_radius_of_bracket (a := (rL : ℝ)) (b := (rU : ℝ))
+  obtain ⟨r, hr, he⟩ := zz5d (a := (rL : ℝ)) (b := (rU : ℝ))
     (by norm_num [rL]) (by norm_num [rL,rU]) (by norm_num [rU]) criticalAtLower.le criticalAtUpper.le
   have hr₀ : 0 ≤ r := le_trans (by norm_num [rL]) hr.1
   have hr₁ : r < 1/2 := lt_of_le_of_lt hr.2 (by norm_num [rU])
-  have hp := renewalLaw_at_radius hr₀ hr₁
+  have hp := zz2k hr₀ hr₁
   rw [he] at hp
   refine ⟨r,hr,hp,?_⟩
-  simpa only [normalizedOrdinary_coeff] using normalizedOrdinary_mass_one hr₀ hp
+  simpa only [zz0h] using zz0v hr₀ hp
 
 
 end A262395RadiusData
@@ -8424,7 +8424,7 @@ theorem scale_split (j a b : ℕ) (hj : 0 < j) :
 noncomputable def weightedLaw (P : ℝ⟦X⟧) : ℝ⟦X⟧ :=
   PowerSeries.mk fun n => scale n * coeff n P
 
-theorem weightedLaw_coeff (P : ℝ⟦X⟧) (n : ℕ) :
+theorem zz0x (P : ℝ⟦X⟧) (n : ℕ) :
     coeff n (weightedLaw P) = scale n * coeff n P := coeff_mk _ _
 
 /-- Jensen's inequality on each ordered convolution, with one marked factor. -/
@@ -8434,7 +8434,7 @@ theorem marked_power_bound (P : ℝ⟦X⟧) (hP : ∀ n, 0 ≤ coeff n P) (k n :
   have h (k : ℕ) : ∀ n, scale n / Real.sqrt (k+1 : ℕ) * coeff n (P^(k+1)) ≤
       ((k+1 : ℕ) : ℝ) * coeff n (W*P^k) := by
     induction k with
-    | zero => intro n; simp [W, weightedLaw_coeff]
+    | zero => intro n; simp [W, zz0x]
     | succ k ih =>
       intro n
       have hpow : P^(k+1+1) = P^(k+1)*P := pow_succ _ _
@@ -8450,7 +8450,7 @@ theorem marked_power_bound (P : ℝ⟦X⟧) (hP : ∀ n, 0 ≤ coeff n P) (k n :
           refine sum_le_sum fun i hi => ?_
           have hs := scale_split (k+1) i.1 i.2 (Nat.succ_pos _)
           rw [Finset.HasAntidiagonal.mem_antidiagonal.mp hi] at hs
-          have hp := coeff_pow_nonnegative P hP (k+1) i.1
+          have hp := zz04 P hP (k+1) i.1
           have hq := hP i.2
           calc
             _ ≤ (scale i.1 / Real.sqrt (k+1 : ℕ) + scale i.2) *
@@ -8458,7 +8458,7 @@ theorem marked_power_bound (P : ℝ⟦X⟧) (hP : ∀ n, 0 ≤ coeff n P) (k n :
               mul_le_mul_of_nonneg_right hs (mul_nonneg hp hq)
             _ = (scale i.1 / Real.sqrt (k+1 : ℕ) * coeff i.1 (P^(k+1))) * coeff i.2 P
                 + coeff i.1 (P^(k+1)) * coeff i.2 W := by
-              rw [show coeff i.2 W = scale i.2 * coeff i.2 P from weightedLaw_coeff _ _]
+              rw [show coeff i.2 W = scale i.2 * coeff i.2 P from zz0x _ _]
               ring
             _ ≤ _ := by
               have hLeft : (scale i.1 / Real.sqrt (k+1 : ℕ) * coeff i.1 (P^(k+1))) * coeff i.2 P ≤
@@ -8478,15 +8478,15 @@ theorem marked_power_bound (P : ℝ⟦X⟧) (hP : ∀ n, 0 ≤ coeff n P) (k n :
     _ ≤ _ := hm
     _ = _ := by unfold scale; ring
 
-theorem renewalInverse_nonneg {P : ℝ⟦X⟧} (hP0 : constantCoeff P = 0)
+theorem zz3u {P : ℝ⟦X⟧} (hP0 : constantCoeff P = 0)
     (hP : ∀ n, 0 ≤ coeff n P) (n : ℕ) : 0 ≤ coeff n (renewalInverse P) := by
-  rw [renewalInverse_coeff hP0]
-  exact sum_nonneg fun k _ => coeff_pow_nonnegative P hP k n
+  rw [zz2l hP0]
+  exact sum_nonneg fun k _ => zz04 P hP k n
 
-private theorem renewalInverse_coeff_widen {P : ℝ⟦X⟧} (hP0 : constantCoeff P = 0)
+private theorem zz58 {P : ℝ⟦X⟧} (hP0 : constantCoeff P = 0)
     {i n : ℕ} (hi : i ≤ n) :
     coeff i (renewalInverse P) = ∑ k ∈ range (n+1), coeff i (P^k) := by
-  rw [renewalInverse_coeff hP0]
+  rw [zz2l hP0]
   refine sum_subset (range_mono (Nat.succ_le_succ hi)) fun k _ hk => ?_
   have hdiv := pow_dvd_pow_of_dvd (X_dvd_iff.mpr hP0) k
   exact X_pow_dvd_iff.mp hdiv i (by simpa only [mem_range, not_lt, Nat.succ_le_iff] using hk)
@@ -8499,7 +8499,7 @@ theorem marked_power_sum {P : ℝ⟦X⟧} (hP0 : constantCoeff P = 0) (n : ℕ) 
   simp_rw [coeff_mul n, sum_comm (s := range (n+1)) (t := antidiagonal n)]
   refine sum_congr rfl fun i hi => ?_
   have h := Finset.HasAntidiagonal.mem_antidiagonal.mp hi
-  rw [← mul_sum, renewalInverse_coeff_widen hP0 (show i.2 ≤ n by omega)]
+  rw [← mul_sum, zz58 hP0 (show i.2 ≤ n by omega)]
 
 end A262395Cutoff58
 
@@ -8520,7 +8520,7 @@ private theorem finite_tails (p : ℕ → ℝ) (h0 : p 0 = 0) (n : ℕ) :
     ring
 
 /-- A finite sum of overshoot tails is bounded by the excess mean. -/
-theorem finite_overshoot_le_mean {p : ℕ → ℝ} {m : ℝ} (hp : ∀ n, 0 ≤ p n) (h0 : p 0 = 0)
+theorem zz6g {p : ℕ → ℝ} {m : ℝ} (hp : ∀ n, 0 ≤ p n) (h0 : p 0 = 0)
     (h1 : HasSum p 1) (hm : HasSum (fun n : ℕ => (n : ℝ)*p n) m) (n : ℕ) :
     (∑ i ∈ range n, (1 - ∑ j ∈ range (i+2), p j)) ≤ m-1 := by
   have hptail := (summable_nat_add_iff (n+1)).mpr h1.summable
@@ -8543,15 +8543,15 @@ theorem finite_overshoot_le_mean {p : ℕ → ℝ} {m : ℝ} (hp : ∀ n, 0 ≤ 
   rw [he]
   linarith only [hM, htail]
 
-theorem renewal_mass_from_mean {P V : ℝ⟦X⟧} {m : ℝ}
+theorem zz3d {P V : ℝ⟦X⟧} {m : ℝ}
     (hv : (1-P)*V = 1) (h0 : coeff 0 P = 0) (hP : ∀ i, 0 ≤ coeff i P) (hV : ∀ i, 0 ≤ coeff i V)
     (h1 : HasSum (fun i => coeff i P) 1) (hM : HasSum (fun i : ℕ => (i : ℝ)*coeff i P) m) (n : ℕ) :
     2-m ≤ coeff n V ∧ coeff n V ≤ 1 := by
   have hs (j : ℕ) : (∑ i ∈ range (j+1), coeff i P) ≤ 1 :=
     (h1.summable.sum_le_tsum (range (j+1)) (fun i _ => hP i)).trans_eq h1.tsum_eq
   obtain ⟨hl, hr⟩ := renewal_mass_bounds hv h0 hV hs n
-  have h := finite_overshoot_le_mean hP h0 h1 hM n
-  simp only [coeff_prefixTail] at hl
+  have h := zz6g hP h0 h1 hM n
+  simp only [zz16] at hl
   exact ⟨by linarith only [hl,h], hr⟩
 
 
@@ -8566,8 +8566,8 @@ open scoped PowerSeries
 private theorem cayley_weight {k : ℕ} (hk : 0 < k) :
     9/25 < scale k * coeff k cayleySeries ∧ scale k * coeff k cayleySeries < 2/5 := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-  rw [cayleySeries_coeff_succ, scale]
-  exact normalizedCayleyMass_bounds hk
+  rw [zz1p, scale]
+  exact zz23 hk
 
 end A262395Cutoff58
 
@@ -8575,12 +8575,12 @@ namespace A262395RadiusData
 
 open A262395OrdinaryComposition PowerSeries Finset
 
-private theorem correctionEval_mono {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b < 1/2) :
+private theorem zz53 {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b < 1/2) :
     correctionEval a ≤ correctionEval b :=
-  (correctionTerm_summable ha (hab.trans_lt hb)).tsum_le_tsum
+  (zz0t ha (hab.trans_lt hb)).tsum_le_tsum
     (fun i => mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ha hab i)
-      (by exact_mod_cast ordinaryCorrection_nonneg i))
-    (correctionTerm_summable (ha.trans hab) hb)
+      (by exact_mod_cast zz18 i))
+    (zz0t (ha.trans hab) hb)
 
 private def tiltedRadius : ℚ := (5/4)*rU
 
@@ -8594,16 +8594,16 @@ set_option maxHeartbeats 8000000 in
 private theorem tiltedLowerData : (837/10000 : ℚ) ≤ correctionPrefix rL := by decide +kernel
 
 private theorem tiltedEval_upper : correctionEval (tiltedRadius : ℝ) ≤ 155/1000 := by
-  refine (correctionEval_truncate (r := (tiltedRadius : ℝ)) (by norm_num [tiltedRadius, rU])
+  refine (zz0u (r := (tiltedRadius : ℝ)) (by norm_num [tiltedRadius, rU])
     (by norm_num [tiltedRadius, rU]) 64).2.trans ?_
-  rw [correctionPrefix_cast]
+  rw [zz13]
   simpa only [Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_pow, Rat.cast_div,
     Rat.cast_one, Rat.cast_ofNat] using (Rat.cast_le (K := ℝ)).mpr tiltedUpperData
 
 private theorem tiltedEval_lower : (837/10000 : ℝ) ≤ correctionEval (rL : ℝ) := by
-  refine le_trans ?_ (correctionEval_truncate (r := (rL : ℝ))
+  refine le_trans ?_ (zz0u (r := (rL : ℝ))
     (by norm_num [rL]) (by norm_num [rL]) 64).1
-  rw [correctionPrefix_cast]
+  rw [zz13]
   simpa only [Rat.cast_div, Rat.cast_ofNat] using (Rat.cast_le (K := ℝ)).mpr tiltedLowerData
 
 private theorem renewalLaw_tilt_coeff (r : ℝ) (i : ℕ) :
@@ -8611,7 +8611,7 @@ private theorem renewalLaw_tilt_coeff (r : ℝ) (i : ℕ) :
   simp only [renewalLaw, map_smul, coeff_rescale, smul_eq_mul, mul_pow]
   ring
 
-private theorem criticalMap_tilt_bound {r : ℝ} (hR : (rL : ℝ) ≤ r) (hU : r ≤ (rU : ℝ))
+private theorem zz7v {r : ℝ} (hR : (rL : ℝ) ≤ r) (hU : r ≤ (rU : ℝ))
     (hC : criticalMap r = 1) : criticalMap ((5/4)*r) ≤ 1343/1000 := by
   have hrL : 0 ≤ (rL : ℝ) := by norm_num [rL]
   have hr := hrL.trans hR
@@ -8620,15 +8620,15 @@ private theorem criticalMap_tilt_bound {r : ℝ} (hR : (rL : ℝ) ≤ r) (hU : r
     push_cast
     exact mul_le_mul_of_nonneg_left hU (by norm_num)
   have hLow := tiltedEval_lower.trans
-    (correctionEval_mono hrL hR (hU.trans_lt (by norm_num [rU])))
-  have hHigh := (correctionEval_mono (mul_nonneg (by norm_num) hr) hUpper
+    (zz53 hrL hR (hU.trans_lt (by norm_num [rU])))
+  have hHigh := (zz53 (mul_nonneg (by norm_num) hr) hUpper
     (by norm_num [tiltedRadius, rU])).trans tiltedEval_upper
   have hDiff : correctionEval ((5/4)*r)-correctionEval r ≤ (713/10000 : ℝ) := by
     linarith only [hLow, hHigh]
   have hExp : Real.exp (correctionEval ((5/4)*r)-correctionEval r) ≤
       (expUpper (713/10000 : ℚ) : ℝ) :=
     (Real.exp_le_exp.mpr hDiff).trans
-      (by simpa using exp_upper_cast (x := 713/10000) (by norm_num) (by norm_num))
+      (by simpa using zz64 (x := 713/10000) (by norm_num) (by norm_num))
   have hRatio : criticalMap ((5/4)*r) = (5/4 : ℝ)*
       Real.exp (correctionEval ((5/4)*r)-correctionEval r) := by
     calc
@@ -8646,11 +8646,11 @@ theorem renewalLaw_tilt58 {r : ℝ} (hR : (rL : ℝ) ≤ r) (hU : r ≤ (rU : �
     (hLaw : HasSum (fun i => coeff i (renewalLaw r)) 1) :
     ∃ E : ℝ, E ≤ 1343/1000 ∧ HasSum (fun i => (5/4 : ℝ)^i * coeff i (renewalLaw r)) E := by
   have hr : 0 ≤ r := (by norm_num [rL] : (0 : ℝ) ≤ (rL : ℝ)).trans hR
-  have hc := (renewalLaw_at_radius hr (hU.trans_lt (by norm_num [rU]))).unique hLaw
-  refine ⟨_, criticalMap_tilt_bound hR hU hc, ?_⟩
+  have hc := (zz2k hr (hU.trans_lt (by norm_num [rU]))).unique hLaw
+  refine ⟨_, zz7v hR hU hc, ?_⟩
   rw [← show (fun i => coeff i (renewalLaw ((5/4)*r))) =
     (fun i => (5/4 : ℝ)^i * coeff i (renewalLaw r)) from funext (renewalLaw_tilt_coeff r)]
-  exact renewalLaw_at_radius (mul_nonneg (by norm_num) hr) (by
+  exact zz2k (mul_nonneg (by norm_num) hr) (by
     exact (mul_le_mul_of_nonneg_left hU (by norm_num : (0 : ℝ) ≤ 5/4)).trans_lt (by norm_num [rU]))
 
 end A262395RadiusData
@@ -8723,7 +8723,7 @@ private theorem tilt_mean_le {p : ℕ → ℝ} (hp : ∀ i, 0 ≤ p i) (h0 : p 0
   rw [hMajor.tsum_eq] at hb
   exact ⟨_, by linarith only [hb], hs.hasSum⟩
 
-private theorem tilted_convolution_upper {P : ℝ⟦X⟧} (hP : ∀ i, 0 ≤ coeff i P)
+private theorem zz66 {P : ℝ⟦X⟧} (hP : ∀ i, 0 ≤ coeff i P)
     (hP0 : coeff 0 P = 0) (hV : ∀ i, coeff i (A262395RadiusData.renewalInverse P) ≤ 1)
     {E : ℝ} (hLaw : HasSum (fun i => coeff i P) 1)
     (hTilt : HasSum (fun i => (5/4 : ℝ)^i*coeff i P) E) (n : ℕ) :
@@ -8731,7 +8731,7 @@ private theorem tilted_convolution_upper {P : ℝ⟦X⟧} (hP : ∀ i, 0 ≤ coe
   have hMajor := hLaw.add ((hTilt.sub (hLaw.mul_left (5/4 : ℝ))).mul_left 8)
   have hLe (i : ℕ) : coeff i (weightedLaw P) ≤
       coeff i P+8*((5/4 : ℝ)^i*coeff i P-(5/4)*coeff i P) := by
-    rw [weightedLaw_coeff]
+    rw [zz0x]
     cases i with
     | zero => simp [hP0]
     | succ i =>
@@ -8744,10 +8744,10 @@ private theorem tilted_convolution_upper {P : ℝ⟦X⟧} (hP : ∀ i, 0 ≤ coe
     _ ≤ ∑ i ∈ range (n+1), coeff i (weightedLaw P) := by
       refine sum_le_sum fun i _ => ?_
       simpa only [mul_one] using mul_le_mul_of_nonneg_left (hV (n-i))
-        (by rw [weightedLaw_coeff]; exact mul_nonneg (scale_nonneg _) (hP _))
+        (by rw [zz0x]; exact mul_nonneg (zz0z _) (hP _))
     _ ≤ _ := by
       have hNN (i : ℕ) : 0 ≤ coeff i P+8*((5/4 : ℝ)^i*coeff i P-(5/4)*coeff i P) :=
-        (by rw [weightedLaw_coeff]; exact mul_nonneg (scale_nonneg _) (hP _) : 0 ≤ coeff i (weightedLaw P)).trans (hLe i)
+        (by rw [zz0x]; exact mul_nonneg (zz0z _) (hP _) : 0 ≤ coeff i (weightedLaw P)).trans (hLe i)
       simpa only [mul_one] using (sum_le_sum (fun i (_ : i ∈ range (n+1)) => hLe i)).trans
         ((hMajor.summable.sum_le_tsum (range (n+1)) (fun i _ => hNN i)).trans_eq hMajor.tsum_eq)
 
@@ -8763,15 +8763,15 @@ private theorem cayley_marked_upper {r : ℝ} (hr : 0 ≤ r) (n : ℕ) :
       (2/5 : ℝ)*coeff (n+1) (weightedLaw (renewalLaw r) * renewalInverse (renewalLaw r)) := by
   let P := renewalLaw r
   let W := weightedLaw P
-  have hP (i : ℕ) := renewalLaw_nonneg hr i
+  have hP (i : ℕ) := zz1h hr i
   have hW (i : ℕ) : 0 ≤ coeff i W := by
-    rw [show coeff i W = scale i * coeff i P from weightedLaw_coeff P i]
-    exact mul_nonneg (scale_nonneg i) (hP i)
+    rw [show coeff i W = scale i * coeff i P from zz0x P i]
+    exact mul_nonneg (zz0z i) (hP i)
   have hmarked (k : ℕ) : 0 ≤ coeff (n+1) (W*P^k) := by
     rw [coeff_mul]
-    exact sum_nonneg fun i _ => mul_nonneg (hW i.1) (coeff_pow_nonnegative P hP k i.2)
-  rw [normalizedOrdinary_expansion, sum_range_succ']
-  simp only [coeff_zero_eq_constantCoeff_apply cayleySeries, cayleySeries_const, zero_mul, add_zero]
+    exact sum_nonneg fun i _ => mul_nonneg (hW i.1) (zz04 P hP k i.2)
+  rw [zz1y, sum_range_succ']
+  simp only [coeff_zero_eq_constantCoeff_apply cayleySeries, zz21, zero_mul, add_zero]
   change scale (n+1) * (∑ k ∈ range (n+1), coeff (k+1) cayleySeries * coeff (n+1) (P^(k+1))) ≤
     (2/5 : ℝ)*coeff (n+1) (W*renewalInverse P)
   calc
@@ -8781,16 +8781,16 @@ private theorem cayley_marked_upper {r : ℝ} (hr : 0 ≤ r) (n : ℕ) :
       calc
         _ = coeff (k+1) cayleySeries * (scale (n+1)*coeff (n+1) (P^(k+1))) := by ring
         _ ≤ coeff (k+1) cayleySeries * (scale (k+1)*coeff (n+1) (W*P^k)) :=
-          mul_le_mul_of_nonneg_left (marked_power_bound P hP k (n+1)) (cayleySeries_nonneg _)
+          mul_le_mul_of_nonneg_left (marked_power_bound P hP k (n+1)) (zz1u _)
         _ = (scale (k+1)*coeff (k+1) cayleySeries) * coeff (n+1) (W*P^k) := by ring
         _ ≤ _ := mul_le_mul_of_nonneg_right (cayley_weight (Nat.succ_pos k)).2.le (hmarked k)
     _ ≤ (2/5 : ℝ) * (∑ k ∈ range (n+1+1), coeff (n+1) (W*P^k)) := by
       refine mul_le_mul_of_nonneg_left (sum_le_sum_of_subset_of_nonneg
         (range_subset_range.mpr (by omega)) (fun i _ _ => hmarked i)) (by norm_num)
-    _ = _ := by rw [marked_power_sum (renewalLaw_const r)]
+    _ = _ := by rw [marked_power_sum (zz0k r)]
 
 /-- The one exponential moment controls the marked renewal convolution. -/
-theorem normalizedOrdinary_upper58 {r μ E : ℝ} (hr : 0 ≤ r)
+theorem zz5a {r μ E : ℝ} (hr : 0 ≤ r)
     (hLaw : HasSum (fun i => coeff i (renewalLaw r)) 1)
     (hMean : HasSum (fun i : ℕ => (i : ℝ)*coeff i (renewalLaw r)) μ)
     (hTilt : HasSum (fun i => (5/4 : ℝ)^i*coeff i (renewalLaw r)) E)
@@ -8798,29 +8798,29 @@ theorem normalizedOrdinary_upper58 {r μ E : ℝ} (hr : 0 ≤ r)
   cases n with
   | zero => norm_num [scale]
   | succ n =>
-    have hP0 := renewalLaw_const r
-    have hP (i : ℕ) := renewalLaw_nonneg hr i
+    have hP0 := zz0k r
+    have hP (i : ℕ) := zz1h hr i
     have h0 : coeff 0 (renewalLaw r) = 0 := by rw [coeff_zero_eq_constantCoeff, hP0]
-    have hV i := (renewal_mass_from_mean (renewalInverse_identity hP0) h0 hP
-      (renewalInverse_nonneg hP0 hP) hLaw hMean i).2
+    have hV i := (zz3d (zz37 hP0) h0 hP
+      (zz3u hP0 hP) hLaw hMean i).2
     have h := (cayley_marked_upper hr n).trans (mul_le_mul_of_nonneg_left
-      (tilted_convolution_upper hP h0 hV hLaw hTilt (n+1)) (by norm_num))
+      (zz66 hP h0 hV hLaw hTilt (n+1)) (by norm_num))
     linarith only [h, hE]
 
 /-- The renewal mass and monotonicity of the Cayley weight suffice for a uniform lower bound. -/
-theorem normalizedOrdinary_lower58 {r μ : ℝ} (hr : 0 ≤ r)
+theorem zz5b {r μ : ℝ} (hr : 0 ≤ r)
     (hLaw : HasSum (fun i => coeff i (renewalLaw r)) 1)
     (hMean : HasSum (fun i : ℕ => (i : ℝ)*coeff i (renewalLaw r)) μ)
     (hμ : μ ≤ 12976/10000) {n : ℕ} (hn : 0 < n) :
     1/4 < scale n * coeff n (normalizedOrdinary r) := by
   let P := renewalLaw r
-  have hP0 := renewalLaw_const r
-  have hP (i : ℕ) := renewalLaw_nonneg hr i
-  have hV := (renewal_mass_from_mean (renewalInverse_identity hP0)
-    (by rw [coeff_zero_eq_constantCoeff, hP0]) hP (renewalInverse_nonneg hP0 hP) hLaw hMean n).1
+  have hP0 := zz0k r
+  have hP (i : ℕ) := zz1h hr i
+  have hV := (zz3d (zz37 hP0)
+    (by rw [coeff_zero_eq_constantCoeff, hP0]) hP (zz3u hP0 hP) hLaw hMean n).1
   change 2-μ ≤ coeff n (renewalInverse P) at hV
   have hBound : (9/25 : ℝ)*coeff n (renewalInverse P) ≤ scale n*coeff n (normalizedOrdinary r) := by
-    rw [renewalInverse_coeff hP0, normalizedOrdinary_expansion, mul_sum, mul_sum]
+    rw [zz2l hP0, zz1y, mul_sum, mul_sum]
     refine sum_le_sum fun k hk => ?_
     have hkn := Nat.lt_succ_iff.mp (mem_range.mp hk)
     by_cases h0 : k = 0
@@ -8833,8 +8833,8 @@ theorem normalizedOrdinary_lower58 {r μ : ℝ} (hr : 0 ≤ r)
     rw [← mul_assoc]
     exact mul_le_mul_of_nonneg_right
       ((cayley_weight (Nat.pos_of_ne_zero h0)).1.le.trans
-        (mul_le_mul_of_nonneg_right hWeight (cayleySeries_nonneg k)))
-      (coeff_pow_nonnegative P hP k n)
+        (mul_le_mul_of_nonneg_right hWeight (zz1u k)))
+      (zz04 P hP k n)
   linarith only [hV, hBound, hμ]
 
 end A262395Cutoff58
@@ -8843,10 +8843,10 @@ namespace A262395RadiusData
 
 open A262395OrdinaryComposition PowerSeries
 
-theorem renewal_radius_witness : ∃ r : ℝ,
+theorem zz7q : ∃ r : ℝ,
     (581654 / 1000000 : ℝ)^2 ≤ r ∧ r ≤ (581655 / 1000000 : ℝ)^2 ∧
       HasSum (fun n => coeff n (renewalLaw r)) 1 := by
-  obtain ⟨r, hRadius, hLaw, _⟩ := normalized_radius_in_bracket
+  obtain ⟨r, hRadius, hLaw, _⟩ := zz4k
   refine ⟨r, ?_, ?_, hLaw⟩
   · simpa [rL] using hRadius.1
   · simpa [rU] using hRadius.2
@@ -8866,16 +8866,16 @@ set_option maxHeartbeats 8000000 in
 private theorem tailMassData : 1-1651/10000 < tailMassPrefix := by decide +kernel
 
 /-- The tail from degree 29 of the normalized ordinary series has mass below .1651. -/
-theorem normalizedOrdinary_massTail58
+theorem zz44
     (hData : ∀ i : ℕ, i < 29 → ordinary i = smallOrdinary i)
     {r : ℝ} (hR : (rL : ℝ) ≤ r) (hLaw : HasSum (fun i => coeff i (renewalLaw r)) 1) :
     (∑' i : ℕ, coeff (i+29) (normalizedOrdinary r)) < 1651/10000 := by
   have hrL : 0 ≤ (rL : ℝ) := by norm_num [rL]
-  have hSum := normalizedOrdinary_mass_one (hrL.trans hR) hLaw
+  have hSum := zz0v (hrL.trans hR) hLaw
   have hPrefix : (tailMassPrefix : ℝ) ≤ ∑ i ∈ range 29, coeff i (normalizedOrdinary r) := by
     rw [tailMassPrefix, Rat.cast_sum]
     refine sum_le_sum fun i hi => ?_
-    rw [Rat.cast_mul, Rat.cast_pow, Rat.cast_natCast, normalizedOrdinary_coeff, hData i (mem_range.mp hi), Rat.cast_natCast]
+    rw [Rat.cast_mul, Rat.cast_pow, Rat.cast_natCast, zz0h, hData i (mem_range.mp hi), Rat.cast_natCast]
     rw [mul_comm (r^i)]
     exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hrL hR _) (by positivity)
   have hExact : (1-1651/10000 : ℝ) < (tailMassPrefix : ℝ) := by
@@ -8886,18 +8886,18 @@ theorem normalizedOrdinary_massTail58
   linarith only [hBreak, hPrefix, hExact]
 
 /-- The three ordinary estimates needed by the cutoff-58 perturbation argument. -/
-theorem normalizedOrdinary_cutoff58 {r : ℝ} (hR : (rL : ℝ) ≤ r) (hU : r ≤ (rU : ℝ))
+theorem zz4q {r : ℝ} (hR : (rL : ℝ) ≤ r) (hU : r ≤ (rU : ℝ))
     (hLaw : HasSum (fun i => coeff i (renewalLaw r)) 1) :
     (∀ n : ℕ, scale n * coeff n (normalizedOrdinary r) < 7/10) ∧
     (∀ n : ℕ, 29 ≤ n → 1/4 < scale n * coeff n (normalizedOrdinary r)) ∧
     (∑' i : ℕ, coeff (i+29) (normalizedOrdinary r)) < 1651/10000 := by
   have hr : 0 ≤ r := (by norm_num [rL] : (0 : ℝ) ≤ (rL : ℝ)).trans hR
   obtain ⟨E, hE, hTilt⟩ := renewalLaw_tilt58 hR hU hLaw
-  obtain ⟨μ, hμ, hMean⟩ := tilt_mean_le (renewalLaw_nonneg hr)
-    (by rw [coeff_zero_eq_constantCoeff, renewalLaw_const]) hLaw hTilt
-  exact ⟨normalizedOrdinary_upper58 hr hLaw hMean hTilt hE,
-    fun _ hn => normalizedOrdinary_lower58 hr hLaw hMean (by linarith only [hμ, hE]) (by omega),
-    normalizedOrdinary_massTail58 (fun _ hi => ordinarySmallExact (by omega)) hR hLaw⟩
+  obtain ⟨μ, hμ, hMean⟩ := tilt_mean_le (zz1h hr)
+    (by rw [coeff_zero_eq_constantCoeff, zz0k]) hLaw hTilt
+  exact ⟨zz5a hr hLaw hMean hTilt hE,
+    fun _ hn => zz5b hr hLaw hMean (by linarith only [hμ, hE]) (by omega),
+    zz44 (fun _ hi => zz5j (by omega)) hR hLaw⟩
 
 
 end A262395Cutoff58
@@ -8910,7 +8910,7 @@ open scoped PowerSeries
 
 noncomputable def ordinaryTail29 : Series := ordinarySeries - ordinaryTrunc28
 
-theorem ordinaryTail29_coeff (n : ℕ) :
+theorem zz0s (n : ℕ) :
     coeff n ordinaryTail29 = if 29 ≤ n then ordinary n else 0 := by
   rw [ordinaryTail29, map_sub, ordinarySeries, ordinaryTrunc28, coeff_mk, coeff_mk]
   by_cases h : 29 ≤ n
@@ -8931,27 +8931,27 @@ theorem scaledDelta58_of_sqrt {ρ : ℝ} (hρ : 0 ≤ ρ) :
     rw [coeff_expand_mul, coeff_expand_mul, coeff_rescale, pow_mul, Real.sq_sqrt hρ]
   · rw [coeff_expand_of_not_dvd _ _ _ h, coeff_expand_of_not_dvd _ _ _ h, mul_zero]
 
-theorem scaledDelta58_even (ρ : ℝ) (n : ℕ) : coeff (2*n) (scaledDelta58 ρ) =
+theorem zz0p (ρ : ℝ) (n : ℕ) : coeff (2*n) (scaledDelta58 ρ) =
     if 29 ≤ n then coeff n (normalizedOrdinary ρ) else 0 := by
   rw [scaledDelta58, coeff_expand_mul, coeff_rescale, coeff_map,
-    ordinaryTail29_coeff, normalizedOrdinary_coeff]
+    zz0s, zz0h]
   split <;> simp
 
-theorem scaledDelta58_odd (ρ : ℝ) {n : ℕ} (h : ¬ 2 ∣ n) : coeff n (scaledDelta58 ρ) = 0 := by
+theorem zz2f (ρ : ℝ) {n : ℕ} (h : ¬ 2 ∣ n) : coeff n (scaledDelta58 ρ) = 0 := by
   rw [scaledDelta58, coeff_expand_of_not_dvd _ _ _ h]
 
 theorem scaledDelta58_nonneg {ρ : ℝ} (hρ : 0 ≤ ρ) (n : ℕ) : 0 ≤ coeff n (scaledDelta58 ρ) := by
   by_cases hd : 2 ∣ n
   · obtain ⟨k,rfl⟩ := hd
-    rw [scaledDelta58_even]
+    rw [zz0p]
     split
-    · rw [normalizedOrdinary_coeff]
+    · rw [zz0h]
       have ho : 0 ≤ ordinary k := by unfold ordinary; positivity
       exact mul_nonneg (pow_nonneg hρ _) (by exact_mod_cast ho)
     · exact le_rfl
-  · rw [scaledDelta58_odd ρ hd]
+  · rw [zz2f ρ hd]
 
-theorem scaledDelta58_hasSum {ρ : ℝ} (hr : 0 ≤ ρ)
+theorem zz4d {ρ : ℝ} (hr : 0 ≤ ρ)
     (hLaw : HasSum (fun n => coeff n (renewalLaw ρ)) 1) :
     HasSum (fun n => coeff n (scaledDelta58 ρ)) (∑' n : ℕ, coeff (n+29) (normalizedOrdinary ρ)) := by
   let g (n : ℕ) := 2*(n+29)
@@ -8962,14 +8962,14 @@ theorem scaledDelta58_hasSum {ρ : ℝ} (hr : 0 ≤ ρ)
       have hk : ¬29 ≤ k := by
         intro h
         exact hn ⟨k-29, by dsimp [g]; omega⟩
-      rw [scaledDelta58_even, if_neg hk]
-    · exact scaledDelta58_odd ρ hd
+      rw [zz0p, if_neg hk]
+    · exact zz2f ρ hd
   apply (hg.hasSum_iff hZero).1
-  have hs := (summable_nat_add_iff 29).mpr (normalizedOrdinary_mass_one hr hLaw).summable
+  have hs := (summable_nat_add_iff 29).mpr (zz0v hr hLaw).summable
   have he : (fun n => coeff n (scaledDelta58 ρ)) ∘ g = fun n : ℕ => coeff (n+29) (normalizedOrdinary ρ) := by
     funext n
     change coeff (2*(n+29)) (scaledDelta58 ρ) = _
-    rw [scaledDelta58_even, if_pos (by omega)]
+    rw [zz0p, if_pos (by omega)]
   rw [he]
   exact hs.hasSum
 
@@ -8978,21 +8978,21 @@ theorem scaledDelta58_bounds {ρ : ℝ} (hR : (rL : ℝ) ≤ ρ) (hU : ρ ≤ (r
     (∀ n : ℕ, scale (n/2) * coeff n (scaledDelta58 ρ) < 7/10) ∧
     (∀ n : ℕ, 29 ≤ n → 1/4 < scale n * coeff (2*n) (scaledDelta58 ρ)) ∧
     (∑' n : ℕ, coeff n (scaledDelta58 ρ)) < 1651/10000 := by
-  obtain ⟨hUpper, hLower, hMass⟩ := normalizedOrdinary_cutoff58 hR hU hLaw
+  obtain ⟨hUpper, hLower, hMass⟩ := zz4q hR hU hLaw
   refine ⟨?_, ?_, ?_⟩
   · intro n
     by_cases hd : 2 ∣ n
     · obtain ⟨k,rfl⟩ := hd
-      rw [scaledDelta58_even, Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
+      rw [zz0p, Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
       split
       · exact hUpper k
       · norm_num
-    · rw [scaledDelta58_odd ρ hd, mul_zero]
+    · rw [zz2f ρ hd, mul_zero]
       norm_num
   · intro n hn
-    rw [scaledDelta58_even, if_pos hn]
+    rw [zz0p, if_pos hn]
     exact hLower n hn
-  · rw [(scaledDelta58_hasSum ((by norm_num [rL] : (0 : ℝ) ≤ (rL : ℝ)).trans hR) hLaw).tsum_eq]
+  · rw [(zz4d ((by norm_num [rL] : (0 : ℝ) ≤ (rL : ℝ)).trans hR) hLaw).tsum_eq]
     exact hMass
 
 theorem scaledDelta58_radius :
@@ -9001,7 +9001,7 @@ theorem scaledDelta58_radius :
       (∀ n : ℕ, scale (n/2) * coeff n (scaledDelta58 ρ) < 7/10) ∧
       (∀ n : ℕ, 29 ≤ n → 1/4 < scale n * coeff (2*n) (scaledDelta58 ρ)) ∧
       (∑' n : ℕ, coeff n (scaledDelta58 ρ)) < 1651/10000 := by
-  obtain ⟨ρ, hL', hU', hLaw⟩ := renewal_radius_witness
+  obtain ⟨ρ, hL', hU', hLaw⟩ := zz7q
   have hL : (rL : ℝ) ≤ ρ := by simpa [rL] using hL'
   have hU : ρ ≤ (rU : ℝ) := by simpa [rU] using hU'
   exact ⟨ρ, hL, hU, hLaw, scaledDelta58_bounds hL hU hLaw⟩
@@ -9021,7 +9021,7 @@ theorem eval_perturbation {d k v : Inner} (hd : constantCoeff d = 0)
   let S := evalOuter hd
   let V := perturbationSeries k
   let w := S V
-  have hV : constantCoeff V = 0 := response_const _ _
+  have hV : constantCoeff V = 0 := zz0b _ _
   have hw : constantCoeff w = 0 := by
     change constantCoeff (evalOuter hd V) = 0
     rw [evalOuter_const, hV, map_zero]
@@ -9049,7 +9049,7 @@ theorem eval_higherResponse {b k v d : Inner} (hd : constantCoeff d = 0)
     evalOuter hd (higherResponse b k) =
       b*formalExp v-C (1/2)*(b*formalExp v)^2+C (1/2)*d - (b-C (1/2)*b^2) -
         (C (1/2)*(1+b))*d := by
-  have hV : constantCoeff (perturbationSeries k) = 0 := response_const _ _
+  have hV : constantCoeff (perturbationSeries k) = 0 := zz0b _ _
   simp only [higherResponse, freeResponse, rootSeries, map_add, map_sub, map_mul, map_pow,
     evalOuter_C, evalOuter_X, evalOuter_expAt hd hV, eval_perturbation hd hk hv he, half_inner]
   rfl
@@ -9063,59 +9063,59 @@ open A262395HigherSignedLog A262395RadiusData A262395NewtonPrefix A262395Bivar
 open A262395ForestLog (shiftedSeries)
 open scoped PowerSeries
 
-theorem evenOrdinary_split58 : evenOrdinary = evenTrunc28 + ordinaryDelta58 := by
+theorem zz4h : evenOrdinary = evenTrunc28 + ordinaryDelta58 := by
   unfold evenOrdinary evenTrunc28 ordinaryDelta58 ordinaryTail29
   rw [map_sub]
   ring
 
-theorem ordinaryDelta58_support : (X : Series)^58 ∣ ordinaryDelta58 := by
+theorem zz0a : (X : Series)^58 ∣ ordinaryDelta58 := by
   apply X_pow_dvd_iff.mpr
   intro n hn
   rw [ordinaryDelta58]
   by_cases h : 2 ∣ n
   · obtain ⟨m, rfl⟩ := h
-    rw [coeff_expand_mul, ordinaryTail29_coeff, if_neg (by omega)]
+    rw [coeff_expand_mul, zz0s, if_neg (by omega)]
   · exact coeff_expand_of_not_dvd _ _ _ h
 
-theorem ordinaryDelta58_const : constantCoeff ordinaryDelta58 = 0 := by
+theorem zz11 : constantCoeff ordinaryDelta58 = 0 := by
   rw [← coeff_zero_eq_constantCoeff_apply]
-  exact X_pow_dvd_iff.mp ordinaryDelta58_support 0 (by decide)
+  exact X_pow_dvd_iff.mp zz0a 0 (by decide)
 
 noncomputable def change58 : Series := shiftedSeries - baseRoot58
 
 noncomputable def perturbation58 : Series := change58 + C (1/2) * ordinaryDelta58
 
-theorem perturbation58_const : constantCoeff perturbation58 = 0 := by
+theorem zz2m : constantCoeff perturbation58 = 0 := by
   have hShifted : constantCoeff shiftedSeries = 0 := by
     simp [shiftedSeries, signedSeries, signed_zero]
-  simp [perturbation58, change58, hShifted, baseRoot58_const, ordinaryDelta58_const]
+  simp [perturbation58, change58, hShifted, zz07, zz11]
 
-theorem signed_root_response58 : shiftedSeries = baseRoot58 * formalExp perturbation58 := by
+theorem zz3c : shiftedSeries = baseRoot58 * formalExp perturbation58 := by
   have he : shiftedSeries - C 2 * X + C (1/2) * evenOrdinary + higherSignedLog =
       (baseRoot58 + baseLog58) + perturbation58 := by
     unfold baseLog58 perturbation58 change58
-    rw [evenOrdinary_split58]
+    rw [zz4h]
     ring
   calc
     shiftedSeries = X * formalExp ((baseRoot58 + baseLog58) + perturbation58) := by
       rw [← he]
-      exact signed_rooted_decomposed
+      exact zz67
     _ = _ := by
-      rw [formalExp_add (by simp [baseRoot58_const, baseLog58_const]) perturbation58_const,
+      rw [zz1v (by simp [zz07, zz1l]) zz2m,
         ← mul_assoc, ← baseRoot58_eq]
 
-theorem perturbation58_inverse_eq :
+theorem zz2s :
     perturbation58 = A262395ResponseBall.step inverse58 ordinaryDelta58 perturbation58 := by
   have hD : change58 = baseRoot58 * (formalExp perturbation58 - 1) := by
     unfold change58
-    rw [signed_root_response58]
+    rw [zz3c]
     ring
   have hP : (1 - baseRoot58) * change58 =
       baseRoot58 * (C (1/2) * ordinaryDelta58 + (formalExp perturbation58 - 1 - perturbation58)) := by
     have hV : perturbation58 = change58 + C (1/2) * ordinaryDelta58 := rfl
     linear_combination hD + baseRoot58 * hV
   let I := invApprox 1 baseRoot58
-  have hI : (1 - baseRoot58) * I = 1 := invApprox_is_inverse (by simp) baseRoot58_const
+  have hI : (1 - baseRoot58) * I = 1 := zz1c (by simp) zz07
   have hIB : I * baseRoot58 = inverse58 := by
     change I * baseRoot58 = I - 1
     linear_combination -hI
@@ -9131,12 +9131,12 @@ theorem perturbation58_inverse_eq :
   ring
 
 theorem change58_support : (X : Series)^58 ∣ change58 := by
-  have hV := A262395ResponseBall.response_support inverse58_const perturbation58_const
-    perturbation58_inverse_eq ordinaryDelta58_support
+  have hV := A262395ResponseBall.response_support inverse58_const zz2m
+    zz2s zz0a
   have h : change58 = perturbation58 - C (1/2) * ordinaryDelta58 := by
     rw [perturbation58, add_sub_cancel_right]
   rw [h]
-  exact dvd_sub hV (dvd_mul_of_dvd_right ordinaryDelta58_support _)
+  exact dvd_sub hV (dvd_mul_of_dvd_right zz0a _)
 
 noncomputable def baseFree58 : Series := baseRoot58 - C (1/2) * baseRoot58^2 +
   C (1/2) * evenTrunc28 - C 2 * X + C 2 * X^2
@@ -9144,13 +9144,13 @@ noncomputable def baseFree58 : Series := baseRoot58 - C (1/2) * baseRoot58^2 +
 noncomputable def linear58 : Series := C (1/2) * (1 + baseRoot58) * ordinaryDelta58
 
 noncomputable def nonlinear58 : Series :=
-  evalOuter ordinaryDelta58_const (higherResponse baseRoot58 inverse58)
+  evalOuter zz11 (higherResponse baseRoot58 inverse58)
 
-theorem freeSeries_decompose58 : freeSeries = baseFree58 + linear58 + nonlinear58 := by
-  rw [nonlinear58, eval_higherResponse ordinaryDelta58_const inverse58_const perturbation58_const
-    perturbation58_inverse_eq, ← signed_root_response58]
+theorem zz7t : freeSeries = baseFree58 + linear58 + nonlinear58 := by
+  rw [nonlinear58, eval_higherResponse zz11 inverse58_const zz2m
+    zz2s, ← zz3c]
   unfold freeSeries baseFree58 linear58
-  rw [evenOrdinary_split58]
+  rw [zz4h]
   ring
 
 theorem nonlinear58_support : (X : Series)^116 ∣ nonlinear58 := by
@@ -9158,11 +9158,11 @@ theorem nonlinear58_support : (X : Series)^116 ∣ nonlinear58 := by
     apply X_pow_dvd_iff.mpr
     intro n hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
-    · exact higherResponse_zero _ _
-    · exact higherResponse_one inverse58_eq
+    · exact zz51 _ _
+    · exact zz5k zz60
   obtain ⟨f, hf⟩ := h
   rw [nonlinear58, hf, map_mul, map_pow, evalOuter_X]
-  have hs := pow_dvd_pow_of_dvd ordinaryDelta58_support 2
+  have hs := pow_dvd_pow_of_dvd zz0a 2
   rw [← pow_mul] at hs
   exact dvd_mul_of_dvd_left hs _
 
@@ -9230,8 +9230,8 @@ theorem scale_step {s n : ℕ} {a : ℝ} (hs : 0 < s) (hn : s ≤ n) (ha : 0 ≤
   have hmul : (n : ℝ)+1 ≤ (((s : ℝ)+1)/(s : ℝ))*n := by
     rw [div_mul_eq_mul_div]
     exact (le_div_iff₀ hs').2 (by nlinarith only [hns])
-  have hPos := mul_nonneg (scale_nonneg (n+1)) ha
-  apply (pow_le_pow_iff_left₀ hPos (scale_nonneg n) (by decide : 2 ≠ 0)).1
+  have hPos := mul_nonneg (zz0z (n+1)) ha
+  apply (pow_le_pow_iff_left₀ hPos (zz0z n) (by decide : 2 ≠ 0)).1
   rw [mul_pow,scale_sq,scale_sq,Nat.cast_add,Nat.cast_one]
   calc
     _ ≤ ((((s : ℝ)+1)/(s : ℝ))*n)^3*a^2 :=
@@ -9246,7 +9246,7 @@ namespace A262395CertBridge
 open PowerSeries Finset A262395RenewalScalar A262395PrefixNorm
 open scoped PowerSeries
 
-theorem prefixNorm_rat_cast (q : ℚ) (f : ℚ⟦X⟧) (N : ℕ) :
+theorem zz2u (q : ℚ) (f : ℚ⟦X⟧) (N : ℕ) :
     prefixNorm (q : ℝ) (f.map (Rat.castHom ℝ)) N = ((prefixNorm q f N : ℚ) : ℝ) := by
   simp only [prefixNorm, coeff_map, Rat.coe_castHom, Rat.cast_sum, Rat.cast_mul, Rat.cast_pow,
     Rat.cast_abs]
@@ -9261,7 +9261,7 @@ theorem norm_coeff_le {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedR
 
 /-- A coefficient supported at degrees at least `s` transfers from the real
 radius to multiplication by a second series with a rationally certified norm. -/
-theorem weighted_mul_transport {r q C : ℝ} (hr : 0 ≤ r) (hq : 0 < q) (hC : 0 ≤ C)
+theorem zz7l {r q C : ℝ} (hr : 0 ≤ r) (hq : 0 < q) (hC : 0 ≤ C)
     (f g : ℝ⟦X⟧) (n s : ℕ) (hs : ∀ i < s, coeff i g = 0)
     (hg : ∀ i, |coeff i g| * r^i*weight i ≤ C)
     (ht : ∀ i ≤ n, s ≤ n-i → weight n*(r/q)^i ≤ weight (n-i)) :
@@ -9270,7 +9270,7 @@ theorem weighted_mul_transport {r q C : ℝ} (hr : 0 ≤ r) (hq : 0 < q) (hC : 0
   calc
     _ ≤ (∑ i ∈ range (n+1), |coeff i f*coeff (n-i) g|)*r^n*weight n :=
       mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_right (abs_sum_le_sum_abs _ _) (pow_nonneg hr _)) (weight_nonneg _)
+        (mul_le_mul_of_nonneg_right (abs_sum_le_sum_abs _ _) (pow_nonneg hr _)) (zz0m _)
     _ = ∑ i ∈ range (n+1), |coeff i f*coeff (n-i) g| * r^n*weight n := by
       simp only [sum_mul]
     _ ≤ _ := by
@@ -9307,7 +9307,7 @@ private theorem cutoff_ratio {r : ℝ} (hr : r ≤ 581655/1000000) :
     r / q58 ≤ 38777/39280 :=
   (div_le_iff₀ q58_pos).2 (hr.trans (by norm_num [q58]))
 
-theorem cutoff_weight_tight {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000)
+theorem zz2v {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000)
     {n i : ℕ} (hi : i ≤ n) (hs : 116 ≤ n-i) :
     weight n * (r/q58)^i ≤ weight (n-i) := by
   have ha : 0 ≤ r/q58 := div_nonneg hr q58_pos.le
@@ -9330,7 +9330,7 @@ theorem cutoff_weight_loose {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000)
   have hn : n ≤ 2*m+i := by dsimp [m]; omega
   have htwo : 2*m+i-i = 2*m := by omega
   have h116 : 116 ≤ 2*m+i-i := by rw [htwo]; omega
-  have htight := cutoff_weight_tight hr hU (show i ≤ 2*m+i by omega) h116
+  have htight := zz2v hr hU (show i ≤ 2*m+i by omega) h116
   rw [htwo] at htight
   have h2 : scale 2 ≤ 3 := by
     have hh : Real.sqrt 2 ≤ 3/2 := (Real.sqrt_le_left (by norm_num)).2 (by norm_num)
@@ -9341,7 +9341,7 @@ theorem cutoff_weight_loose {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000)
       mul_le_mul_of_nonneg_right (weight_mono hn) (pow_nonneg (div_nonneg hr q58_pos.le) i)
     _ ≤ weight (2*m) := htight
     _ = scale 2 * weight m := by rw [weight_even, weight, mul_div_cancel₀ _ scale_two_pos.ne']
-    _ ≤ _ := mul_le_mul_of_nonneg_right h2 (weight_nonneg m)
+    _ ≤ _ := mul_le_mul_of_nonneg_right h2 (zz0m m)
 
 theorem cutoff_weight_global {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000) (n : ℕ) :
     weight n * (r/q58)^n ≤ scale 58 := by
@@ -9354,16 +9354,16 @@ theorem cutoff_weight_global {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000
   by_cases hn : 116 ≤ n
   · have hin : n-116 ≤ n := Nat.sub_le _ _
     have he : n-(n-116) = 116 := by omega
-    have ht := cutoff_weight_tight hr hU hin (show 116 ≤ n-(n-116) by omega)
+    have ht := zz2v hr hU hin (show 116 ≤ n-(n-116) by omega)
     rw [he, h58] at ht
     have hsplit : n-116+116 = n := Nat.sub_add_cancel hn
     calc
       _ = (weight n*(r/q58)^(n-116))*(r/q58)^116 := by rw [mul_assoc, ← pow_add, hsplit]
       _ ≤ _ := by
-        simpa only [mul_one] using mul_le_mul ht (hPow 116) (pow_nonneg ha 116) (scale_nonneg 58)
+        simpa only [mul_one] using mul_le_mul ht (hPow 116) (pow_nonneg ha 116) (zz0z 58)
   · calc
       _ ≤ weight 116 * 1 :=
-        mul_le_mul (weight_mono (by omega)) (hPow _) (pow_nonneg ha _) (weight_nonneg _)
+        mul_le_mul (weight_mono (by omega)) (hPow _) (pow_nonneg ha _) (zz0m _)
       _ = _ := by rw [mul_one, h58]
 
 
@@ -9375,7 +9375,7 @@ open PowerSeries A262395Euler A262395RadiusData A262395RenewalScalar A262395Cert
 open scoped PowerSeries
 
 /-- The three ranges use the same decomposition and different certified constants. -/
-theorem freeSeries_positive_cutoff58 {r : ℝ} (hr : 0 < r) (polynomial : Series)
+theorem zz4m {r : ℝ} (hr : 0 < r) (polynomial : Series)
     (hPolynomial : ∀ n, 58 ≤ n → -baseAllowance n ≤ weightedCoefficient r n polynomial)
     (hBaseError : ∀ n, 58 ≤ n → |weightedCoefficient r n (baseFree58-polynomial)| ≤ 15/10000)
     (hStart : (1/8 : ℝ) ≤ weightedCoefficient r 58 linear58)
@@ -9385,9 +9385,9 @@ theorem freeSeries_positive_cutoff58 {r : ℝ} (hr : 0 < r) (polynomial : Series
   have hSum : weightedCoefficient r n freeSeries =
       weightedCoefficient r n baseFree58 + weightedCoefficient r n linear58 +
         weightedCoefficient r n nonlinear58 := by
-    rw [freeSeries_decompose58, weightedCoefficient_add, weightedCoefficient_add]
+    rw [zz7t, zz36, zz36]
   have hError := (neg_le_abs (weightedCoefficient r n (baseFree58-polynomial))).trans (hBaseError n hn)
-  rw [weightedCoefficient_sub] at hError
+  rw [zz6x] at hError
   have hBase : -baseAllowance n - 15/10000 ≤ weightedCoefficient r n baseFree58 := by
     linarith only [hError, hPolynomial n hn]
   have hMissing (h : n < 116) : weightedCoefficient r n nonlinear58 = 0 := by
@@ -9406,12 +9406,12 @@ theorem freeSeries_positive_cutoff58 {r : ℝ} (hr : 0 < r) (polynomial : Series
       · have hNon := hNonlinear n (Nat.le_of_not_gt hSmall)
         simp only [baseAllowance, if_neg h0, if_neg hSmall] at hBase
         linarith only [hSum, hBase, hNext, hNon]
-  have hScale := weightedCoefficient_nonzero_weight hr (show 0 < n by omega)
+  have hScale := zz31 hr (show 0 < n by omega)
   have hRat : (0 : ℝ) < ((coeff n freeSeries : ℚ) : ℝ) := pos_of_mul_pos_left hPositive hScale.le
   exact_mod_cast hRat
 
 /-- Join an independently certified finite prefix to the strict tail. -/
-theorem registered_root_cutoff58
+theorem zz69
     (hFinite : ∀ n, 2 ≤ n → n < 58 →
       OMA.S_oeis_a262395.count n false ≤ OMA.S_oeis_a262395.count n true)
     (hTail : ∀ n, 58 ≤ n → 0 < coeff n freeSeries) :
@@ -9434,23 +9434,23 @@ open scoped PowerSeries
 
 private abbrev earlySigned58 := A262395RoundedLogInt.entry A262395RoundedLogData.b
 
-private theorem baseRoot58_early {n : ℕ} (hn : n ≤ 24) :
+private theorem zz4a {n : ℕ} (hn : n ≤ 24) :
     coeff n baseRoot58 = (earlySigned58 n : ℚ) := by
   have h := X_pow_dvd_iff.mp change58_support n (by omega)
   rw [change58, map_sub, sub_eq_zero] at h
-  exact h.symm.trans (A262395RoundedRootBridge.rootedCounts n (by omega)).2
+  exact h.symm.trans (A262395RoundedRootBridge.zz1a n (by omega)).2
 
-private theorem earlySigned58_odd_check : ∀ n : Fin 25,
+private theorem zz73 : ∀ n : Fin 25,
     (n : ℕ) % 2 = 1 → 0 ≤ earlySigned58 n := by
   decide +kernel
 
 private theorem early_odd_nonneg58 {n : ℕ} (hn : n ≤ 24) (hodd : n % 2 = 1) :
     0 ≤ coeff n baseRoot58 := by
-  rw [baseRoot58_early hn]
-  exact_mod_cast earlySigned58_odd_check ⟨n, Nat.lt_succ_of_le hn⟩ hodd
+  rw [zz4a hn]
+  exact_mod_cast zz73 ⟨n, Nat.lt_succ_of_le hn⟩ hodd
 
 private theorem base_linear_term58 : coeff 1 baseRoot58 = 1 := by
-  rw [baseRoot58_early (by decide)]
+  rw [zz4a (by decide)]
   decide +kernel
 
 private theorem early_even_penalty58 :
@@ -9459,7 +9459,7 @@ private theorem early_even_penalty58 :
     _ = ∑ d ∈ range 13, max 0 (-(earlySigned58 (2*d) : ℚ)) / (2:ℚ)^d := by
       apply sum_congr rfl
       intro d hd
-      rw [baseRoot58_early (by have := mem_range.mp hd; omega)]
+      rw [zz4a (by have := mem_range.mp hd; omega)]
     _ = _ := by decide +kernel
 
 noncomputable def earlyNegativeHalf58 : Series := PowerSeries.mk fun d =>
@@ -9484,18 +9484,18 @@ theorem earlyNegative58_coeff (n : ℕ) : coeff n earlyNegative58 =
       rw [if_pos h, max_eq_left (neg_nonpos.mpr (early_odd_nonneg58 h hodd))]
     · rw [if_neg h]
 
-theorem ordinaryDelta58_even {m : ℕ} (hm : 29 ≤ m) :
+theorem zz2o {m : ℕ} (hm : 29 ≤ m) :
     coeff (2*m) ordinaryDelta58 = ordinary m := by
-  rw [ordinaryDelta58, coeff_expand_mul, ordinaryTail29_coeff, if_pos hm]
+  rw [ordinaryDelta58, coeff_expand_mul, zz0s, if_pos hm]
 
 theorem ordinaryDelta58_odd (m : ℕ) : coeff (2*m+1) ordinaryDelta58 = 0 := by
   rw [ordinaryDelta58, coeff_expand_of_not_dvd _ _ _ (by omega : ¬ 2 ∣ 2*m+1)]
 
-theorem ordinaryDelta58_nonneg (n : ℕ) : 0 ≤ coeff n ordinaryDelta58 := by
+theorem zz1x (n : ℕ) : 0 ≤ coeff n ordinaryDelta58 := by
   unfold ordinaryDelta58
   by_cases hd : 2 ∣ n
   · obtain ⟨m,rfl⟩ := hd
-    rw [coeff_expand_mul, ordinaryTail29_coeff]
+    rw [coeff_expand_mul, zz0s]
     split
     · unfold ordinary
       positivity
@@ -9519,7 +9519,7 @@ private theorem early_product_even58 (m : ℕ) (hm : 29 ≤ m) :
       apply sum_le_sum
       intro d hd
       have hd' := mem_range.mp hd
-      rw [earlyNegativeHalf58, coeff_mk, if_pos hd', ordinaryTail29_coeff]
+      rw [earlyNegativeHalf58, coeff_mk, if_pos hd', zz0s]
       apply mul_le_mul_of_nonneg_left _ (le_max_left _ _)
       by_cases hs : 29 ≤ m-d
       · rw [if_pos hs]
@@ -9543,7 +9543,7 @@ private theorem early_product_odd58 (m : ℕ) : coeff (2*m+1) (earlyNegative58*o
 
 private theorem base_coeff_lower58 (n : ℕ) :
     coeff n ((X : Series)-earlyNegative58-negativeTail baseRoot58 25) ≤ coeff n baseRoot58 := by
-  rw [map_sub, map_sub, earlyNegative58_coeff, negativeTail_coeff]
+  rw [map_sub, map_sub, earlyNegative58_coeff, zz0c]
   by_cases h1 : n = 1
   · subst n
     norm_num [base_linear_term58, coeff_X]
@@ -9562,7 +9562,7 @@ private theorem raw_linear58 (n : ℕ) :
       coeff n (baseRoot58*ordinaryDelta58) := by
     rw [coeff_mul, coeff_mul]
     exact sum_le_sum fun p _ => mul_le_mul_of_nonneg_right (base_coeff_lower58 p.1)
-      (ordinaryDelta58_nonneg p.2)
+      (zz1x p.2)
   simp only [sub_mul, map_sub] at h
   rw [lateLinear58, add_mul, one_mul, map_add]
   linarith only [h]
@@ -9575,19 +9575,19 @@ private theorem raw_linear_even58 (m : ℕ) (hm : 29 ≤ m) :
   have hx : 0 ≤ coeff (2*m) ((X : Series)*ordinaryDelta58) := by
     rw [← pow_one (X : Series), coeff_X_pow_mul']
     split
-    · exact ordinaryDelta58_nonneg _
+    · exact zz1x _
     · exact le_rfl
-  rw [ordinaryDelta58_even hm] at hl
+  rw [zz2o hm] at hl
   linarith only [hl, hp, hx]
 
 private theorem raw_linear_odd58 (m : ℕ) (hm : 29 ≤ m) :
     ordinary m ≤ coeff (2*m+1) ((1+baseRoot58)*ordinaryDelta58) +
       coeff (2*m+1) lateLinear58 := by
   have hl := raw_linear58 (2*m+1)
-  rw [coeff_succ_X_mul, ordinaryDelta58_even hm, ordinaryDelta58_odd, early_product_odd58] at hl
+  rw [coeff_succ_X_mul, zz2o hm, ordinaryDelta58_odd, early_product_odd58] at hl
   linarith only [hl]
 
-theorem linear58_weighted_lower {r : ℝ} (hL : 581654/1000000 ≤ r)
+theorem zz72 {r : ℝ} (hL : 581654/1000000 ≤ r)
     (hTau : ∀ m, 29 ≤ m → (1/4 : ℝ) < scale m * (r^(2*m) * (ordinary m : ℝ)))
     (n : ℕ) (hn : 59 ≤ n) (hLate : weightedCoefficient r n lateLinear58 ≤ 11/500000) :
     (4661/100000 : ℝ) ≤ weightedCoefficient r n linear58 := by
@@ -9611,7 +9611,7 @@ theorem linear58_weighted_lower {r : ℝ} (hL : 581654/1000000 ≤ r)
         _ ≤ (1-1283/2048 : ℝ)*(scale m*(r^(2*m)*(ordinary m : ℝ))) :=
           mul_le_mul_of_nonneg_left (hTau m (by omega)).le (by norm_num)
         _ = ((1-1283/2048 : ℝ)*(ordinary m : ℝ))*(r^(2*m)*scale m) := by ring
-        _ ≤ _ := mul_le_mul_of_nonneg_right hlin (mul_nonneg (pow_nonneg hr _) (scale_nonneg _))
+        _ ≤ _ := mul_le_mul_of_nonneg_right hlin (mul_nonneg (pow_nonneg hr _) (zz0z _))
     · obtain ⟨m,hm⟩ : ∃ m, n = 2*m+1 := by
         refine ⟨n/2, ?_⟩
         rw [Nat.dvd_iff_mod_eq_zero] at hp
@@ -9633,7 +9633,7 @@ theorem linear58_weighted_lower {r : ℝ} (hL : 581654/1000000 ≤ r)
         _ ≤ _ := by
           rw [mul_assoc]
           exact mul_le_mul_of_nonneg_right hlin
-            (mul_nonneg (mul_nonneg (pow_nonneg hr _) hr) (weight_nonneg _))
+            (mul_nonneg (mul_nonneg (pow_nonneg hr _) hr) (zz0m _))
   have hHalf : weightedCoefficient r n linear58 =
       (1/2)*weightedCoefficient r n ((1+baseRoot58)*ordinaryDelta58) := by
     simp only [linear58, mul_assoc, weightedCoefficient, coeff_C_mul, Rat.cast_mul,
@@ -9643,13 +9643,13 @@ theorem linear58_weighted_lower {r : ℝ} (hL : 581654/1000000 ≤ r)
 theorem linear58_start {r : ℝ}
     (hTau : (1/4 : ℝ) < scale 29 * (r^(2*29) * (ordinary 29 : ℝ))) :
     (1/8 : ℝ) ≤ weightedCoefficient r 58 linear58 := by
-  have hOrd : coeff 58 ordinaryDelta58 = ordinary 29 := ordinaryDelta58_even (m := 29) (by decide)
+  have hOrd : coeff 58 ordinaryDelta58 = ordinary 29 := zz2o (m := 29) (by decide)
   have hCore : coeff 58 ((1+baseRoot58)*ordinaryDelta58) = ordinary 29 := by
     rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_eq_single 0]
     · simp only [Nat.sub_zero, coeff_zero_eq_constantCoeff_apply, map_add, map_one,
-        baseRoot58_const, add_zero, one_mul, hOrd]
+        zz07, add_zero, one_mul, hOrd]
     · intro i hi hi0
-      rw [X_pow_dvd_iff.mp ordinaryDelta58_support _ (by omega), mul_zero]
+      rw [X_pow_dvd_iff.mp zz0a _ (by omega), mul_zero]
     · simp
   rw [weightedCoefficient, linear58, mul_assoc, coeff_C_mul, hCore]
   change (1/8 : ℝ) ≤ ((1/2 * ordinary 29 : ℚ) : ℝ) * (r^(2*29) * weight (2*29))
@@ -9668,7 +9668,7 @@ open scoped PowerSeries
 
 /-- Reuse the original convolution inequality by enlarging the input-side weight
 away from the output index. At equal indices the transport shift is zero. -/
-theorem cutoff_convolution_loose {r bnd : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000)
+theorem zz6h {r bnd : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000)
     (hB : 0 ≤ bnd) (f g : ℝ⟦X⟧) (n : ℕ) (hs : ∀ j < 58, coeff j g = 0)
     (hg : ∀ j, |coeff j g| * r^j*weight j ≤ bnd) :
     |coeff n (f*g)| * r^n * weight n ≤ prefixNorm q58 f (n+1) * (3*bnd) := by
@@ -9678,7 +9678,7 @@ theorem cutoff_convolution_loose {r bnd : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655
   have hW (j : ℕ) : W j ≤ 3*weight j := by
     by_cases hj : j = n
     · subst j
-      have h0 := weight_nonneg n
+      have h0 := zz0m n
       simp only [W, if_pos rfl]
       linarith only [h0]
     · simp [W, hj]
@@ -9698,7 +9698,7 @@ theorem cutoff_convolution_loose {r bnd : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655
       simp only [W, if_pos rfl, if_neg hk]
       exact cutoff_weight_loose hr hU hi hj
   have hsum := A262395Weighted.convolution_bound a b W (n := n) (first := 58)
-    (div_nonneg hr q58_pos.le) (by simpa only [W, if_pos rfl] using weight_nonneg n)
+    (div_nonneg hr q58_pos.le) (by simpa only [W, if_pos rfl] using zz0m n)
     (mul_nonneg (by norm_num : (0 : ℝ) ≤ 3) hB)
     (fun j hj => by simp [b, hs j hj]) hb ht
   have hc : coeff n (rescale r (f*g)) =
@@ -9724,14 +9724,14 @@ theorem cutoff_convolution_loose {r bnd : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655
 
 noncomputable def realDelta58 : ℝ⟦X⟧ := ordinaryDelta58.map (Rat.castHom ℝ)
 
-theorem realDelta58_support {n : ℕ} (hn : n < 58) : coeff n realDelta58 = 0 := by
-  rw [realDelta58, coeff_map, X_pow_dvd_iff.mp ordinaryDelta58_support n hn, map_zero]
+theorem zz4w {n : ℕ} (hn : n < 58) : coeff n realDelta58 = 0 := by
+  rw [realDelta58, coeff_map, X_pow_dvd_iff.mp zz0a n hn, map_zero]
 
-theorem realDelta58_nonneg (n : ℕ) : 0 ≤ coeff n realDelta58 := by
+theorem zz0q (n : ℕ) : 0 ≤ coeff n realDelta58 := by
   rw [realDelta58, coeff_map, Rat.coe_castHom]
-  exact_mod_cast ordinaryDelta58_nonneg n
+  exact_mod_cast zz1x n
 
-theorem lateLinear58_weighted_bound {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000)
+theorem zz4r {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000)
     (hDelta : ∀ i, |coeff i realDelta58| * r^i*weight i ≤ 7/10) (n : ℕ)
     (hNorm : prefixNorm (1473/2500 : ℚ) (negativeTail baseRoot58 25) (n+1) ≤ 1/100000) :
     weightedCoefficient r n lateLinear58 ≤ 11/500000 := by
@@ -9739,10 +9739,10 @@ theorem lateLinear58_weighted_bound {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/
   have hq : (((1473/2500 : ℚ) : ℝ)) = q58 := by norm_num [q58]
   have hNorm' : prefixNorm q58 f (n+1) ≤ 1/100000 := by
     unfold f
-    rw [← hq, prefixNorm_rat_cast]
+    rw [← hq, zz2u]
     simpa only [Rat.cast_div, Rat.cast_ofNat, Rat.cast_one] using (Rat.cast_le (K := ℝ)).mpr hNorm
-  have h := cutoff_convolution_loose hr hU (by norm_num : (0 : ℝ) ≤ 7/10)
-    f realDelta58 n (fun _ hi => realDelta58_support hi) hDelta
+  have h := zz6h hr hU (by norm_num : (0 : ℝ) ≤ 7/10)
+    f realDelta58 n (fun _ hi => zz4w hi) hDelta
   have hp : coeff n (f*realDelta58) = ((coeff n lateLinear58 : ℚ) : ℝ) := by
     simp only [f, realDelta58, lateLinear58, ← map_mul, coeff_map, Rat.coe_castHom]
   rw [hp] at h
@@ -9752,10 +9752,10 @@ theorem lateLinear58_weighted_bound {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/
       unfold weightedCoefficient
       rw [← mul_assoc]
       exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ha (pow_nonneg hr _))
-        (weight_nonneg _)
+        (zz0m _)
     _ ≤ _ := h.trans ((mul_le_mul_of_nonneg_right hNorm' (by norm_num)).trans (by norm_num))
 
-theorem ordinaryLinear58_radius : ∃ r : ℝ,
+theorem zz6z : ∃ r : ℝ,
     581654/1000000 ≤ r ∧ r ≤ 581655/1000000 ∧
     (∀ m, 29 ≤ m → (1/4 : ℝ) < scale m * (r^(2*m)*(ordinary m : ℝ))) ∧
     (∀ N, (∑ i ∈ range N, |coeff i realDelta58| * r^i) ≤ 1651/10000) ∧
@@ -9773,26 +9773,26 @@ theorem ordinaryLinear58_radius : ∃ r : ℝ,
   · simpa only [Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 581655/1000000)] using Real.sqrt_le_sqrt hU'
   · intro m hm
     unfold r
-    rw [pow_mul, Real.sq_sqrt hp, ← normalizedOrdinary_coeff]
+    rw [pow_mul, Real.sq_sqrt hp, ← zz0h]
     have h := hLower m hm
-    rwa [scaledDelta58_even ρ m, if_pos hm] at h
+    rwa [zz0p ρ m, if_pos hm] at h
   · intro N
-    have hs := (scaledDelta58_hasSum hp hLaw).summable
+    have hs := (zz4d hp hLaw).summable
     calc
       _ = ∑ n ∈ range N, coeff n (scaledDelta58 ρ) := by
         apply sum_congr rfl
         intro i _
-        rw [abs_of_nonneg (realDelta58_nonneg i), hC]
+        rw [abs_of_nonneg (zz0q i), hC]
       _ ≤ _ := (hs.sum_le_tsum (range N) (fun i _ => scaledDelta58_nonneg hp i)).trans hMass.le
   · intro i
-    rw [abs_of_nonneg (realDelta58_nonneg i), hC]
+    rw [abs_of_nonneg (zz0q i), hC]
     by_cases hd : 2 ∣ i
     · obtain ⟨m,rfl⟩ := hd
       rw [weight_even, mul_comm]
       have h := (hWeight (2*m)).le
       rw [Nat.mul_div_cancel_left _ (by decide : 0 < 2)] at h
       exact h
-    · rw [scaledDelta58_odd ρ hd, zero_mul]
+    · rw [zz2f ρ hd, zero_mul]
       norm_num
 
 
@@ -9812,14 +9812,14 @@ private theorem base_cancellation {P : Series} (hP : constantCoeff P = 0) :
   let h := baseRoot58-P
   let F := baseResidual58 P
   have hB : baseRoot58 = P+h := by unfold h; ring
-  have hConst : constantCoeff h = 0 := by simp [h, baseRoot58_const, hP]
-  have hG : constantCoeff (P+baseLog58) = 0 := by simp [hP, baseLog58_const]
+  have hConst : constantCoeff h = 0 := by simp [h, zz07, hP]
+  have hG : constantCoeff (P+baseLog58) = 0 := by simp [hP, zz1l]
   have hScaled : baseRoot58 = (P-F)*formalExp h := by
     have he : baseRoot58+baseLog58 = (P+baseLog58)+h := by rw [hB]; ring
     have hf : X*formalExp (P+baseLog58) = P-F := by unfold F baseResidual58; ring
     calc
       baseRoot58 = X*formalExp ((P+baseLog58)+h) := by rw [← he]; exact baseRoot58_eq
-      _ = _ := by rw [formalExp_add hG hConst, ← mul_assoc, hf]
+      _ = _ := by rw [zz1v hG hConst, ← mul_assoc, hf]
   have hFirst : (1-P)*h = -F*(1+h) + (P-F)*(formalExp h-1-h) := by
     have hEq : P+h = (P-F)*(1+h+(formalExp h-1-h)) := by
       calc
@@ -9850,28 +9850,28 @@ theorem base_difference_norm58 {P : Series} (hP : constantCoeff P = 0) (N : ℕ)
   have hq : 0 ≤ q := by norm_num [q]
   have hf : 0 ≤ f := by norm_num [f]
   have he : 0 ≤ e := by norm_num [e]
-  have hConst : constantCoeff h = 0 := by simp [h, baseRoot58_const, hP]
-  have hExp := prefixNorm_exp_remainder hq he (by norm_num [e]) hConst N hRoot
+  have hConst : constantCoeff h = 0 := by simp [h, zz07, hP]
+  have hExp := zz1e hq he (by norm_num [e]) hConst N hRoot
   have hOne : prefixNorm q (1+h) N ≤ 1+e :=
-    (prefixNorm_add_le hq _ _ N).trans (add_le_add (prefixNorm_one_le q N) hRoot)
+    (zz03 hq _ _ N).trans (add_le_add (zz6q q N) hRoot)
   have hSub : prefixNorm q (P-F) N ≤ 2+f :=
-    (prefixNorm_sub_le hq _ _ N).trans (add_le_add hSize hResidual)
+    (zz2h hq _ _ N).trans (add_le_add hSize hResidual)
   have hMain : prefixNorm q (-F*(1+h)) N ≤ f*(1+e) := by
-    apply prefixNorm_mul_bounds hq hf _ hOne
-    simpa only [prefixNorm_neg] using hResidual
+    apply zz00 hq hf _ hOne
+    simpa only [zz1b] using hResidual
   have hR : prefixNorm q ((P-F)*(formalExp h-1-h)) N ≤ (2+f)*e^2 :=
-    prefixNorm_mul_bounds hq (by positivity) hSub hExp
+    zz00 hq (by positivity) hSub hExp
   have hSq : prefixNorm q (C (1/2)*h^2) N ≤ (1/2)*e^2 := by
-    rw [prefixNorm_C_mul, abs_of_nonneg (by norm_num : (0 : ℚ) ≤ 1/2)]
-    exact mul_le_mul_of_nonneg_left (prefixNorm_pow_le hq he h N 2 hRoot) (by norm_num)
+    rw [zz0l, abs_of_nonneg (by norm_num : (0 : ℚ) ≤ 1/2)]
+    exact mul_le_mul_of_nonneg_left (zz1i hq he h N 2 hRoot) (by norm_num)
   change prefixNorm q (baseFree58-basePolynomial58 P) N ≤ _
   rw [base_cancellation hP]
   change prefixNorm q (-F*(1+h) + (P-F)*(formalExp h-1-h) - C (1/2)*h^2) N ≤ _
-  refine (prefixNorm_sub_le hq _ _ N).trans ?_
-  refine (add_le_add ((prefixNorm_add_le hq _ _ N).trans (add_le_add hMain hR)) hSq).trans ?_
+  refine (zz2h hq _ _ N).trans ?_
+  refine (add_le_add ((zz03 hq _ _ N).trans (add_le_add hMain hR)) hSq).trans ?_
   norm_num [f,e]
 
-theorem base_difference_weighted58 {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000)
+theorem zz5f {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1000000)
     (P : Series) (n : ℕ)
     (hNorm : prefixNorm (1473/2500 : ℚ) (baseFree58-basePolynomial58 P) (n+1) ≤ 3301/1000000000) :
     |weightedCoefficient r n (baseFree58-basePolynomial58 P)| ≤ 15/10000 := by
@@ -9880,7 +9880,7 @@ theorem base_difference_weighted58 {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1
   have hq : (((1473/2500 : ℚ) : ℝ)) = q58 := by norm_num [q58]
   have hN : prefixNorm q58 VR (n+1) ≤ 3301/1000000000 := by
     unfold VR
-    rw [← hq, prefixNorm_rat_cast]
+    rw [← hq, zz2u]
     change ((prefixNorm (1473/2500 : ℚ) (baseFree58-basePolynomial58 P) (n+1) : ℚ) : ℝ) ≤ _
     simpa only [Rat.cast_div, Rat.cast_ofNat] using (Rat.cast_le (K := ℝ)).mpr hNorm
   have hCoeff := (norm_coeff_le q58_pos.le VR n).trans hN
@@ -9894,11 +9894,11 @@ theorem base_difference_weighted58 {r : ℝ} (hr : 0 ≤ r) (hU : r ≤ 581655/1
   calc
     _ = (|((coeff n V : ℚ) : ℝ)| * q58^n)*(weight n*(r/q58)^n) := by
       unfold weightedCoefficient
-      rw [abs_mul, abs_of_nonneg (mul_nonneg (pow_nonneg hr n) (weight_nonneg n)), ← hRad]
+      rw [abs_mul, abs_of_nonneg (mul_nonneg (pow_nonneg hr n) (zz0m n)), ← hRad]
       ring
     _ ≤ (3301/1000000000)*scale 58 :=
       mul_le_mul hCoeff (cutoff_weight_global hr hU n)
-        (mul_nonneg (weight_nonneg n) (pow_nonneg (div_nonneg hr q58_pos.le) n)) (by norm_num)
+        (mul_nonneg (zz0m n) (pow_nonneg (div_nonneg hr q58_pos.le) n)) (by norm_num)
     _ ≤ _ := (mul_le_mul_of_nonneg_left hS (by norm_num)).trans (by norm_num)
 
 
@@ -9910,7 +9910,7 @@ open PowerSeries Finset A262395Euler A262395PrefixNorm A262395CertBridge
 open scoped PowerSeries
 
 /-- Exact target after discharging the finite, Newton and nonlinear certificates. -/
-theorem registered_root_of_numeric_cert58 (P : Series) (hP : constantCoeff P = 0)
+theorem zz34 (P : Series) (hP : constantCoeff P = 0)
     (hFinite : ∀ n, 2 ≤ n → n < 58 →
       OMA.S_oeis_a262395.count n false ≤ OMA.S_oeis_a262395.count n true)
     (hSize : ∀ N, prefixNorm (1473/2500 : ℚ) P N ≤ 2)
@@ -9924,18 +9924,18 @@ theorem registered_root_of_numeric_cert58 (P : Series) (hP : constantCoeff P = 0
       (∀ i, |coeff i realDelta58| * r^i*weight i ≤ 7/10) →
       ∀ n, 116 ≤ n → -(437/10000 : ℝ) ≤ weightedCoefficient r n nonlinear58) :
     ∀ n, 2 ≤ n → OMA.S_oeis_a262395.count n false ≤ OMA.S_oeis_a262395.count n true := by
-  obtain ⟨r,hL,hU,hTau,hMass,hDelta⟩ := ordinaryLinear58_radius
+  obtain ⟨r,hL,hU,hTau,hMass,hDelta⟩ := zz6z
   have hr : (0 : ℝ) < r := (by norm_num : (0 : ℝ) < 581654/1000000).trans_le hL
   have hLateNorm (N : ℕ) : prefixNorm (1473/2500 : ℚ) (negativeTail baseRoot58 25) N ≤ 1/100000 :=
-    (negativeTail_norm_bound (by norm_num) hNonneg).trans (hRoot N)
-  apply registered_root_cutoff58 hFinite
-  refine freeSeries_positive_cutoff58 hr (basePolynomial58 P) (hPolynomial hr.le hU) ?_
+    (zz71 (by norm_num) hNonneg).trans (hRoot N)
+  apply zz69 hFinite
+  refine zz4m hr (basePolynomial58 P) (hPolynomial hr.le hU) ?_
     (linear58_start (hTau 29 (by decide))) ?_ (hNonlinear hr hU hMass hDelta)
   · intro n _
-    exact base_difference_weighted58 hr.le hU P n
+    exact zz5f hr.le hU P n
       (base_difference_norm58 hP (n+1) (hSize (n+1)) (hResidual (n+1)) (hRoot (n+1)))
   · intro n hn
-    exact linear58_weighted_lower hL hTau n hn (lateLinear58_weighted_bound hr.le hU hDelta n (hLateNorm (n+1)))
+    exact zz72 hL hTau n hn (zz4r hr.le hU hDelta n (hLateNorm (n+1)))
 
 
 end A262395Cutoff58
@@ -9988,7 +9988,7 @@ theorem weighted_power (P : ℝ⟦X⟧) (hP : ∀ n, 0 ≤ coeff n P) {Y M : ℝ
       intro n
       rw [pow_succ P (j+1)]
       have hstep := normalized_mul_bound (P^(j+1)) P (show 0 < j+1 by omega)
-        (coeff_pow_nonnegative P hP _) hP ih hWeight n
+        (zz04 P hP _) hP ih hWeight n
       have hpow := prefix_pow_le P hP hY (n+1) (hMass (n+1)) (j+1)
       refine hstep.trans ?_
       calc
@@ -10015,7 +10015,7 @@ open PowerSeries Finset A262395Bivar A262395Euler A262395RenewalScalar
 open A262395CertBridge A262395PrefixNorm A262395RenewalMoment
 open scoped PowerSeries
 
-private theorem delta_weighted_power58 {r : ℝ} (hr : 0 < r)
+private theorem zz7u {r : ℝ} (hr : 0 < r)
     (hMass : ∀ N, (∑ i ∈ range N, |coeff i realDelta58| * r^i) ≤ 1651/10000)
     (hWeight : ∀ i, |coeff i realDelta58| * r^i*weight i ≤ 7/10) (j n : ℕ) :
     |coeff n (realDelta58^(j+1))| * r^n*weight n ≤ scale (j+1)*(7/10)*(1651/10000)^j := by
@@ -10023,11 +10023,11 @@ private theorem delta_weighted_power58 {r : ℝ} (hr : 0 < r)
   have hp (i : ℕ) : 0 ≤ coeff i p := by
     dsimp only [p]
     rw [coeff_rescale]
-    exact mul_nonneg (pow_nonneg hr.le _) (realDelta58_nonneg i)
+    exact mul_nonneg (pow_nonneg hr.le _) (zz0q i)
   have hS (N : ℕ) : (∑ i ∈ range N, coeff i p) ≤ 1651/10000 := by
-    simpa only [p, coeff_rescale, abs_of_nonneg (realDelta58_nonneg _), mul_comm (r ^ _)] using hMass N
+    simpa only [p, coeff_rescale, abs_of_nonneg (zz0q _), mul_comm (r ^ _)] using hMass N
   have hw (i : ℕ) : weight i*coeff i p ≤ 7/10 := by
-    simpa only [p, coeff_rescale, abs_of_nonneg (realDelta58_nonneg _), mul_comm, mul_assoc,
+    simpa only [p, coeff_rescale, abs_of_nonneg (zz0q _), mul_comm, mul_assoc,
       mul_left_comm] using hWeight i
   have hB (i : ℕ) : scale i*coeff i p ≤ (7/10)*scale 2 := by
     have h := mul_le_mul_of_nonneg_right (hw i) scale_two_pos.le
@@ -10038,7 +10038,7 @@ private theorem delta_weighted_power58 {r : ℝ} (hr : 0 < r)
     (mul_nonneg (by norm_num : (0 : ℝ) ≤ 7/10) scale_two_pos.le) hS hB j n
   have hn := div_le_div_of_nonneg_right h scale_two_pos.le
   have hrp : rescale r (realDelta58^(j+1)) = p^(j+1) := map_pow (rescale r) _ _
-  have hpos := coeff_pow_nonnegative p hp (j+1) n
+  have hpos := zz04 p hp (j+1) n
   rw [← hrp, coeff_rescale] at hn hpos
   have h0 : 0 ≤ coeff n (realDelta58^(j+1)) := nonneg_of_mul_nonneg_right hpos (pow_pos hr _)
   rw [abs_of_nonneg h0]
@@ -10047,7 +10047,7 @@ private theorem delta_weighted_power58 {r : ℝ} (hr : 0 < r)
     _ ≤ _ := hn
     _ = _ := by field_simp [scale_two_pos.ne']
 
-private theorem transported_negative58 {r : ℝ} (hr : 0 < r) (hU : r ≤ 581655/1000000)
+private theorem zz7m {r : ℝ} (hr : 0 < r) (hU : r ≤ 581655/1000000)
     (hMass : ∀ N, (∑ i ∈ range N, |coeff i realDelta58| * r^i) ≤ 1651/10000)
     (hWeight : ∀ i, |coeff i realDelta58| * r^i*weight i ≤ 7/10) (j n : ℕ) :
     -(negativeResponseNorm58 (j+2) (n+1)*(scale (j+2)*(7/10)*(1651/10000)^(j+1))) ≤
@@ -10057,15 +10057,15 @@ private theorem transported_negative58 {r : ℝ} (hr : 0 < r) (hU : r ≤ 581655
   let fneg := (negativeTail f 0).map (Rat.castHom ℝ)
   let g := realDelta58^(j+2)
   have hD : (X : ℝ⟦X⟧)^58 ∣ realDelta58 :=
-    X_pow_dvd_iff.mpr (fun i hi => realDelta58_support hi)
+    X_pow_dvd_iff.mpr (fun i hi => zz4w hi)
   have hSupport (i : ℕ) (hi : i < 116) : coeff i g = 0 := by
     have h := pow_dvd_pow_of_dvd hD (j+2)
     rw [← pow_mul] at h
     exact X_pow_dvd_iff.mp h i (by omega)
   have hG (i : ℕ) : 0 ≤ coeff i g :=
-    coeff_pow_nonnegative realDelta58 realDelta58_nonneg (j+2) i
+    zz04 realDelta58 zz0q (j+2) i
   have hCmp (i : ℕ) : coeff i (-fR) ≤ coeff i fneg := by
-    simp only [fR,fneg,map_neg,coeff_map,Rat.coe_castHom,negativeTail_coeff,if_pos (Nat.zero_le i)]
+    simp only [fR,fneg,map_neg,coeff_map,Rat.coe_castHom,zz0c,if_pos (Nat.zero_le i)]
     exact_mod_cast le_max_right (0 : ℚ) (-coeff i f)
   have hC : -coeff n (fR*g) ≤ coeff n (fneg*g) := by
     rw [← map_neg, ← neg_mul, coeff_mul, coeff_mul]
@@ -10073,16 +10073,16 @@ private theorem transported_negative58 {r : ℝ} (hr : 0 < r) (hU : r ≤ 581655
   have hProd : coeff n (fR*g) = ((coeff n (f*ordinaryDelta58^(j+2)) : ℚ) : ℝ) := by
     simp only [fR,g,realDelta58,← map_pow,← map_mul,coeff_map,Rat.coe_castHom]
   rw [hProd] at hC
-  have hAbs := weighted_mul_transport hr.le q58_pos
-    (mul_nonneg (mul_nonneg (scale_nonneg (j+2)) (by norm_num : (0 : ℝ) ≤ 7/10))
+  have hAbs := zz7l hr.le q58_pos
+    (mul_nonneg (mul_nonneg (zz0z (j+2)) (by norm_num : (0 : ℝ) ≤ 7/10))
       (pow_nonneg (by norm_num : (0 : ℝ) ≤ 1651/10000) (j+1)))
-    fneg g n 116 hSupport (delta_weighted_power58 hr hMass hWeight (j+1))
-    (fun _ hi hs => cutoff_weight_tight hr.le hU hi hs)
+    fneg g n 116 hSupport (zz7u hr hMass hWeight (j+1))
+    (fun _ hi hs => zz2v hr.le hU hi hs)
   have hQ : (((1473/2500 : ℚ) : ℝ)) = q58 := by norm_num [q58]
   have hNorm : prefixNorm q58 fneg (n+1) = negativeResponseNorm58 (j+2) (n+1) := by
     rw [← hQ]
     unfold fneg negativeResponseNorm58
-    rw [prefixNorm_rat_cast]
+    rw [zz2u]
   rw [hNorm] at hAbs
   have hLower : -weightedCoefficient r n (f*ordinaryDelta58^(j+2)) ≤
       negativeResponseNorm58 (j+2) (n+1)*(scale (j+2)*(7/10)*(1651/10000)^(j+1)) := by
@@ -10092,13 +10092,13 @@ private theorem transported_negative58 {r : ℝ} (hr : 0 < r) (hU : r ≤ 581655
         ring
       _ ≤ |coeff n (fneg*g)| * (r^n*weight n) :=
         mul_le_mul_of_nonneg_right (hC.trans (le_abs_self _))
-          (mul_nonneg (pow_nonneg hr.le n) (weight_nonneg n))
+          (mul_nonneg (pow_nonneg hr.le n) (zz0m n))
       _ = |coeff n (fneg*g)| * r^n*weight n := by ring
       _ ≤ _ := hAbs
   linarith only [hLower]
 
 /-- Transport the summed one-sided response bounds. -/
-theorem nonlinear58_weighted_lower {r : ℝ} (hr : 0 < r) (hU : r ≤ 581655/1000000)
+theorem zz5c {r : ℝ} (hr : 0 < r) (hU : r ≤ 581655/1000000)
     (hMass : ∀ N, (∑ i ∈ range N, |coeff i realDelta58| * r^i) ≤ 1651/10000)
     (hWeight : ∀ i, |coeff i realDelta58| * r^i*weight i ≤ 7/10)
     (hNegative : ∀ N K, (∑ j ∈ range K, negativeResponseNorm58 (j+2) N *
@@ -10110,9 +10110,9 @@ theorem nonlinear58_weighted_lower {r : ℝ} (hr : 0 < r) (hU : r ≤ 581655/100
   let M (j : ℕ) := negativeResponseNorm58 (j+2) (n+1)*(scale (j+2)*Y^(j+1))
   have hT : weightedCoefficient r n nonlinear58 = ∑ j ∈ range (n-1), T j := by
     simp only [T, weightedCoefficient, nonlinear58, responseCoeff58]
-    rw [higherResponse_expansion ordinaryDelta58_const inverse58_eq (by omega), Rat.cast_sum, sum_mul]
+    rw [zz6d zz11 zz60 (by omega), Rat.cast_sum, sum_mul]
   have hTerm (j : ℕ) : -((7/10)*M j) ≤ T j := by
-    convert transported_negative58 hr hU hMass hWeight j n using 1
+    convert zz7m hr hU hMass hWeight j n using 1
     unfold M Y
     ring
   calc
@@ -10134,12 +10134,12 @@ open A262395Cutoff58MajorantKernelPilot
 
 theorem root58 : type_of% @OMA.S_oeis_a262395.main := by
   have hR : ∀ n ≤ 239, rounding28 g n = true := rounding_checked58
-  exact registered_root_of_numeric_cert58 polynomial58 polynomial58_const registered_finite58
-    polynomial58_norm (fun N => (polynomial58_residual hR N).1) (polynomial58_near_root hR)
-    (fun _ hn => polynomial58_late_nonnegative hn) (basePolynomial58_weighted base_checked58)
-    (fun hr hU hMass hWeight => nonlinear58_weighted_lower hr hU hMass hWeight
-      (negative_response_majorant58 (fun N => (concrete_inverse_parts58 hR N).1)
-        (fun N => (concrete_inverse_parts58 hR N).2)))
+  exact zz34 polynomial58 zz5i registered_finite58
+    polynomial58_norm (fun N => (zz3v hR N).1) (zz3e hR)
+    (fun _ hn => zz43 hn) (zz5z base_checked58)
+    (fun hr hU hMass hWeight => zz5c hr hU hMass hWeight
+      (zz4l (fun N => (zz30 hR N).1)
+        (fun N => (zz30 hR N).2)))
 
 end A262395Cutoff58
 

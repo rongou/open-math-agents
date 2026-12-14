@@ -1,25 +1,16 @@
+-- Credit: @Oceanswave
 import OMAStatements.S_mo_180789
 import Mathlib
 
-open CategoryTheory AlgebraicGeometry in
+open CategoryTheory AlgebraicGeometry
+
 theorem OMA.solution : type_of% @OMA.S_mo_180789.main := by
-  intro X Y f _ _
+  intro _ _ f _ _
+  rw [IsClosedImmersion.iff_isProper_and_mono, isProper_iff]
   constructor
-  · intro hci
-    have hpm : IsProper f ∧ Mono f := by
-      first
-        | exact (IsClosedImmersion.iff_isProper_and_mono f).mp hci
-        | exact IsClosedImmersion.iff_isProper_and_mono.mp hci
-    have hmono : Mono f := hpm.2
-    have huc : UniversallyClosed f := inferInstance
-    refine ⟨fun T g₁ g₂ h => (cancel_mono f).mp h, ?_⟩
+  · rintro ⟨⟨_, huc, _⟩, hmono⟩
     rw [UniversallyClosed.eq_valuativeCriterion] at huc
-    exact huc.1
-  · rintro ⟨hinj, hex⟩
-    have hmono : Mono f := ⟨fun g h e => hinj _ e⟩
-    have huc : UniversallyClosed f := UniversallyClosed.of_valuativeCriterion f hex
-    have hsep : IsSeparated f := inferInstance
-    have hproper : IsProper f := {}
-    first
-      | exact (IsClosedImmersion.iff_isProper_and_mono f).mpr ⟨hproper, hmono⟩
-      | exact IsClosedImmersion.iff_isProper_and_mono.mpr ⟨hproper, hmono⟩
+    exact ⟨fun _ _ _ h => hmono.right_cancellation _ _ h, huc.1⟩
+  · rintro ⟨hinj, hval⟩
+    have hmono : Mono f := ⟨fun {T} _ _ h => hinj T h⟩
+    exact ⟨⟨inferInstance, UniversallyClosed.of_valuativeCriterion f hval, inferInstance⟩, hmono⟩

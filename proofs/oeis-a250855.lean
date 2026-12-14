@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a250855
 import Mathlib
+open Finset
 
--- Proof of the conjectures in OEIS A250855 (statement by @ivillar).
 -- Idea: the conditions involve only consecutive columns, so the count is a walk count on the
 -- 256 possible columns (transfer matrix). The states fall into 55 classes such that the number of successors
 -- of a state in each class depends only on its own class (checked by a kernel computation, with the
@@ -65,15 +65,15 @@ theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
     by_cases hr : r = s
     · subst hr; simp
     · simp [hr]
-  rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq']
+  rw [sum_congr rfl (fun r _ => h r), sum_ite_eq']
   simp
 
 theorem F_succ (n : ℕ) (s : R) :
     F (n + 1) s = ∑ t : R, if ok s ∧ compat s t then F n t else 0 := by
   have lhs : F (n + 1) s = ∑ y : Fin (n + 1) → R, if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0 := by
     unfold F
-    rw [← (Fin.consEquiv (fun _ : Fin (n + 2) => R)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [← (Fin.consEquiv (fun _ : Fin (n + 2) => R)).sum_comp, Fintype.sum_prod_type, sum_comm]
+    apply sum_congr rfl
     intro y _
     have h : ∀ r : R, (if Walk ((Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y)) ∧
         (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) 0 = s then 1 else 0) =
@@ -87,7 +87,7 @@ theorem F_succ (n : ℕ) (s : R) :
         rw [if_pos rfl]
         exact if_congr ⟨fun h => h.1, fun h => ⟨h, rfl⟩⟩ rfl rfl
       · rw [if_neg hr, if_neg (show ¬((ok r ∧ compat r (y 0) ∧ Walk y) ∧ r = s) from fun h => hr h.2)]
-    rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq', if_pos (Finset.mem_univ _)]
+    rw [sum_congr rfl (fun r _ => h r), sum_ite_eq', if_pos (mem_univ _)]
   rw [lhs]
   unfold F
   have h2 : ∀ t : R, (if ok s ∧ compat s t then
@@ -95,7 +95,7 @@ theorem F_succ (n : ℕ) (s : R) :
       ∑ y : Fin (n + 1) → R, if y 0 = t then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
     intro t
     split_ifs with ht
-    · apply Finset.sum_congr rfl
+    · apply sum_congr rfl
       intro y _
       by_cases hy : y 0 = t
       · subst hy
@@ -103,15 +103,15 @@ theorem F_succ (n : ℕ) (s : R) :
         exact if_congr ⟨fun h => ⟨ht.1, ht.2, h.1⟩, fun h => ⟨h.2.2, rfl⟩⟩ rfl rfl
       · rw [if_neg hy, if_neg (show ¬(Walk y ∧ y 0 = t) from fun h => hy h.2)]
     · symm
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro y _
       by_cases hy : y 0 = t
       · subst hy; rw [if_pos rfl, if_neg (fun h => ht ⟨h.1, h.2.1⟩)]
       · rw [if_neg hy]
-  rw [Finset.sum_congr rfl (fun t _ => h2 t), Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_congr rfl (fun t _ => h2 t), sum_comm]
+  apply sum_congr rfl
   intro y _
-  rw [Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
+  rw [sum_ite_eq, if_pos (mem_univ _)]
 
 /-- Decoding of a state from its index (base 4 digits). -/
 def dec (i : ℕ) : R := fun k => ⟨i / 4 ^ (k : ℕ) % 4, Nat.mod_lt _ (by norm_num)⟩
@@ -125,12 +125,12 @@ theorem enc_lt : ∀ r : R, enc r < 256 := by decide +kernel
 
 theorem enc_dec : ∀ i < 256, enc (dec i) = i := by decide +kernel
 
-theorem sum_R (g : R → ℕ) : ∑ t : R, g t = ∑ i ∈ Finset.range 256, g (dec i) := by
-  refine Finset.sum_nbij' (fun t => enc t) (fun i => dec i) ?_ ?_ ?_ ?_ ?_
-  · intro t _; exact Finset.mem_range.mpr (enc_lt t)
-  · intro i _; exact Finset.mem_univ _
+theorem sum_R (g : R → ℕ) : ∑ t : R, g t = ∑ i ∈ range 256, g (dec i) := by
+  refine sum_nbij' (fun t => enc t) (fun i => dec i) ?_ ?_ ?_ ?_ ?_
+  · intro t _; exact mem_range.mpr (enc_lt t)
+  · intro i _; exact mem_univ _
   · intro t _; exact dec_enc t
-  · intro i hi; exact enc_dec i (Finset.mem_range.mp hi)
+  · intro i hi; exact enc_dec i (mem_range.mp hi)
   · intro t _; rw [dec_enc]
 
 /-- Class of the state with index i (a table in base 64): states of one class have the same numbers
@@ -210,8 +210,8 @@ theorem cls_lt (r : R) : cls r < 56 := by
 
 /-- The successor classes of state i, packed into one base 512 number, agree with the class table. -/
 def HashP (i : ℕ) : Prop :=
-  (∑ t ∈ Finset.range 256, if ok (dec i) ∧ compat (dec i) (dec t) then 512 ^ clsN t else 0) =
-    ∑ j ∈ Finset.range 56, MX (clsN i) j * 512 ^ j
+  (∑ t ∈ range 256, if ok (dec i) ∧ compat (dec i) (dec t) then 512 ^ clsN t else 0) =
+    ∑ j ∈ range 56, MX (clsN i) j * 512 ^ j
 
 instance : DecidablePred HashP := fun i => by unfold HashP; infer_instance
 
@@ -306,30 +306,30 @@ theorem hashS : ∀ i < 256, HashP i := by
   exact hashS_28 i hi (by omega)
 
 theorem hashI :
-    (∑ t ∈ Finset.range 256, if Init (dec t) then 512 ^ clsN t else 0) =
-      ∑ j ∈ Finset.range 56, MX 55 j * 512 ^ j := by decide +kernel
+    (∑ t ∈ range 256, if Init (dec t) then 512 ^ clsN t else 0) =
+      ∑ j ∈ range 56, MX 55 j * 512 ^ j := by decide +kernel
 
 theorem digits_unique (B : ℕ) (hB : 0 < B) : ∀ (c : ℕ) (n m : ℕ → ℕ), (∀ j < c, n j < B) →
     (∀ j < c, m j < B) →
-    ∑ j ∈ Finset.range c, n j * B ^ j = ∑ j ∈ Finset.range c, m j * B ^ j → ∀ j < c, n j = m j := by
+    ∑ j ∈ range c, n j * B ^ j = ∑ j ∈ range c, m j * B ^ j → ∀ j < c, n j = m j := by
   intro c
   induction c with
   | zero => intro n m _ _ _ j hj; omega
   | succ c ih =>
     intro n m hn hm h j hj
-    rw [Finset.sum_range_succ', Finset.sum_range_succ'] at h
+    rw [sum_range_succ', sum_range_succ'] at h
     simp only [pow_zero, mul_one, pow_succ] at h
-    have e1 : ∀ f : ℕ → ℕ, ∑ k ∈ Finset.range c, f (k + 1) * (B ^ k * B) =
-        B * ∑ k ∈ Finset.range c, f (k + 1) * B ^ k := by
+    have e1 : ∀ f : ℕ → ℕ, ∑ k ∈ range c, f (k + 1) * (B ^ k * B) =
+        B * ∑ k ∈ range c, f (k + 1) * B ^ k := by
       intro f
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl (fun k _ => by ring)
+      rw [mul_sum]
+      exact sum_congr rfl (fun k _ => by ring)
     rw [e1 n, e1 m] at h
     have h0 : n 0 = m 0 := by
       have h' := congrArg (fun z => z % B) h
       simp only [Nat.mul_add_mod] at h'
       rwa [Nat.mod_eq_of_lt (hn 0 (by omega)), Nat.mod_eq_of_lt (hm 0 (by omega))] at h'
-    have h1 : ∑ k ∈ Finset.range c, n (k + 1) * B ^ k = ∑ k ∈ Finset.range c, m (k + 1) * B ^ k := by
+    have h1 : ∑ k ∈ range c, n (k + 1) * B ^ k = ∑ k ∈ range c, m (k + 1) * B ^ k := by
       rw [h0] at h
       exact Nat.eq_of_mul_eq_mul_left hB (Nat.add_right_cancel h)
     rcases j with _ | j
@@ -339,43 +339,43 @@ theorem digits_unique (B : ℕ) (hB : 0 < B) : ∀ (c : ℕ) (n m : ℕ → ℕ)
 
 theorem sum_cls (P : R → Prop) [DecidablePred P] (f : ℕ → ℕ) :
     (∑ t : R, if P t then f (cls t) else 0) =
-      ∑ j ∈ Finset.range 56, (Finset.univ.filter (fun t : R => P t ∧ cls t = j)).card * f j := by
-  have h : ∀ j, (Finset.univ.filter (fun t : R => P t ∧ cls t = j)).card * f j =
+      ∑ j ∈ range 56, (univ.filter (fun t : R => P t ∧ cls t = j)).card * f j := by
+  have h : ∀ j, (univ.filter (fun t : R => P t ∧ cls t = j)).card * f j =
       ∑ t : R, if P t ∧ cls t = j then f j else 0 := by
     intro j
-    rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul]
-  rw [Finset.sum_congr rfl (fun j _ => h j), Finset.sum_comm]
-  apply Finset.sum_congr rfl
+    rw [sum_ite, sum_const_zero, add_zero, sum_const, smul_eq_mul]
+  rw [sum_congr rfl (fun j _ => h j), sum_comm]
+  apply sum_congr rfl
   intro t _
   by_cases hP : P t
   · simp only [hP, true_and, if_true]
-    rw [Finset.sum_ite_eq (Finset.range 56) (cls t) f, if_pos (Finset.mem_range.mpr (cls_lt t))]
+    rw [sum_ite_eq (range 56) (cls t) f, if_pos (mem_range.mpr (cls_lt t))]
   · simp [hP]
 
-theorem card_lt (P : R → Prop) [DecidablePred P] : (Finset.univ.filter P).card < 512 := by
-  have h1 : (Finset.univ.filter P).card ≤ (Finset.univ : Finset R).card := Finset.card_filter_le _ _
-  have h2 : (Finset.univ : Finset R).card = 256 := by
-    rw [Finset.card_eq_sum_ones, sum_R]
+theorem card_lt (P : R → Prop) [DecidablePred P] : (univ.filter P).card < 512 := by
+  have h1 : (univ.filter P).card ≤ (univ : Finset R).card := card_filter_le _ _
+  have h2 : (univ : Finset R).card = 256 := by
+    rw [card_eq_sum_ones, sum_R]
     simp
   omega
 
 /-- From the base 512 encoding to the class counts. -/
 theorem counts_of_hash (P : R → Prop) [DecidablePred P] (k : ℕ)
-    (h : (∑ t ∈ Finset.range 256, if P (dec t) then 512 ^ clsN t else 0) =
-      ∑ j ∈ Finset.range 56, MX k j * 512 ^ j)
+    (h : (∑ t ∈ range 256, if P (dec t) then 512 ^ clsN t else 0) =
+      ∑ j ∈ range 56, MX k j * 512 ^ j)
     (hk : ∀ j < 56, MX k j < 512) :
-    ∀ j < 56, (Finset.univ.filter (fun t : R => P t ∧ cls t = j)).card = MX k j := by
+    ∀ j < 56, (univ.filter (fun t : R => P t ∧ cls t = j)).card = MX k j := by
   have e : (∑ t : R, if P t then 512 ^ cls t else 0) =
-      ∑ j ∈ Finset.range 56, (Finset.univ.filter (fun t : R => P t ∧ cls t = j)).card * 512 ^ j :=
+      ∑ j ∈ range 56, (univ.filter (fun t : R => P t ∧ cls t = j)).card * 512 ^ j :=
     sum_cls P (fun j => 512 ^ j)
   refine digits_unique 512 (by norm_num) 56
-    (fun j => (Finset.univ.filter (fun t : R => P t ∧ cls t = j)).card) (fun j => MX k j)
+    (fun j => (univ.filter (fun t : R => P t ∧ cls t = j)).card) (fun j => MX k j)
     (fun j _ => card_lt _) hk ?_
   rw [← e, sum_R, ← h]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro t ht
   unfold cls
-  rw [enc_dec t (Finset.mem_range.mp ht)]
+  rw [enc_dec t (mem_range.mp ht)]
 
 /-- Initial class vector. -/
 def L0 : List ℕ := [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0]
@@ -383,15 +383,15 @@ def L0 : List ℕ := [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
 /-- Walk counts by class; coordinate 55 at time n+1 is the number of admissible walks with n+1 states. -/
 def V : ℕ → ℕ → ℕ
   | 0, j => L0.getD j 0
-  | n + 1, i => ∑ j ∈ Finset.range 56, MX i j * V n j
+  | n + 1, i => ∑ j ∈ range 56, MX i j * V n j
 
-theorem V_succ (n i : ℕ) : V (n + 1) i = ∑ j ∈ Finset.range 56, MX i j * V n j := rfl
+theorem V_succ (n i : ℕ) : V (n + 1) i = ∑ j ∈ range 56, MX i j * V n j := rfl
 
 theorem base_ok : ∀ i < 256, (if ok (dec i) then 1 else 0) = L0.getD (clsN i) 0 := by decide +kernel
 
 theorem hashS' (s : R) :
-    (∑ t ∈ Finset.range 256, if ok s ∧ compat s (dec t) then 512 ^ clsN t else 0) =
-      ∑ j ∈ Finset.range 56, MX (cls s) j * 512 ^ j := by
+    (∑ t ∈ range 256, if ok s ∧ compat s (dec t) then 512 ^ clsN t else 0) =
+      ∑ j ∈ range 56, MX (cls s) j * 512 ^ j := by
   have h := hashS (enc s) (enc_lt s)
   unfold HashP at h
   rw [dec_enc] at h
@@ -410,14 +410,14 @@ theorem F_eq (n : ℕ) : ∀ s : R, F n s = V n (cls s) := by
     rw [F_succ, V_succ]
     simp only [ih]
     rw [sum_cls (fun t => ok s ∧ compat s t) (V n)]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro j hj
     rw [counts_of_hash (fun t => ok s ∧ compat s t) (cls s) (hashS' s) (MX_lt _ (cls_lt s)) j
-      (Finset.mem_range.mp hj)]
+      (mem_range.mp hj)]
 
 theorem count_walks (n : ℕ) :
     Nat.card {y : Fin (n + 1) → R // Walk y ∧ Init (y 0)} = V (n + 1) 55 := by
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter]
   have h1 : (∑ x : Fin (n + 1) → R, if Walk x ∧ Init (x 0) then 1 else 0) =
       ∑ s : R, if Init s then F n s else 0 := by
     unfold F
@@ -427,7 +427,7 @@ theorem count_walks (n : ℕ) :
       intro s
       by_cases hs : Init s
       · rw [if_pos hs]
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro y _
         by_cases hy : y 0 = s
         · subst hy
@@ -436,29 +436,29 @@ theorem count_walks (n : ℕ) :
         · rw [if_neg hy, if_neg (show ¬(Walk y ∧ y 0 = s) from fun h => hy h.2)]
       · rw [if_neg hs]
         symm
-        apply Finset.sum_eq_zero
+        apply sum_eq_zero
         intro y _
         by_cases hy : y 0 = s
         · subst hy
           rw [if_pos rfl, if_neg (fun h => hs h.2)]
         · rw [if_neg hy]
-    rw [Finset.sum_congr rfl (fun s _ => h2 s), Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [sum_congr rfl (fun s _ => h2 s), sum_comm]
+    apply sum_congr rfl
     intro y _
-    rw [Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
+    rw [sum_ite_eq, if_pos (mem_univ _)]
   rw [h1]
   simp only [F_eq]
   rw [sum_cls Init (V n), V_succ]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j hj
-  rw [counts_of_hash Init 55 hashI (MX_lt _ (by norm_num)) j (Finset.mem_range.mp hj)]
+  rw [counts_of_hash Init 55 hashI (MX_lt _ (by norm_num)) j (mem_range.mp hj)]
 
 theorem V_step (n : ℕ) (L L' : List ℕ) (h : ∀ j < 56, V n j = L.getD j 0)
-    (h' : ∀ i < 56, ∑ j ∈ Finset.range 56, MX i j * L.getD j 0 = L'.getD i 0) :
+    (h' : ∀ i < 56, ∑ j ∈ range 56, MX i j * L.getD j 0 = L'.getD i 0) :
     ∀ i < 56, V (n + 1) i = L'.getD i 0 := by
   intro i hi
   rw [V_succ, ← h' i hi]
-  exact Finset.sum_congr rfl (fun j hj => by rw [h j (Finset.mem_range.mp hj)])
+  exact sum_congr rfl (fun j hj => by rw [h j (mem_range.mp hj)])
 
 theorem lit0 : ∀ j < 56, V 0 j = L0.getD j 0 := fun _ _ => rfl
 
@@ -478,11 +478,6 @@ def L7 : List ℕ := [4495, 25124, 94116, 242880, 3935, 21820, 69840, 2360, 1216
 theorem lit7 : ∀ i < 56, V 7 i = L7.getD i 0 := V_step 6 L6 L7 lit6 (by decide +kernel)
 def L8 : List ℕ := [6545, 41025, 170625, 482625, 5729, 35649, 126225, 3417, 19737, 969, 3945, 26865, 117585, 347985, 25785, 94905, 2721, 16065, 849, 1245, 9585, 45225, 146025, 39825, 7965, 525, 165, 1485, 7425, 27225, 561, 17625, 53625, 3825, 14625, 425, 2601, 153, 261, 2025, 31185, 8505, 1701, 117, 45, 405, 2025, 33, 4125, 1125, 225, 17, 9, 81, 1, 1195457]
 theorem lit8 : ∀ i < 56, V 8 i = L8.getD i 0 := V_step 7 L7 L8 lit7 (by decide +kernel)
-def L9 : List ℕ := [9139, 63490, 290290, 893200, 7999, 55195, 214225, 4750, 30400, 1330, 5485, 41425, 199375, 642400, 39775, 160600, 3775, 24700, 1165, 1705, 14575, 75625, 266200, 66550, 12100, 715, 220, 2200, 12100, 48400, 703, 26950, 89320, 5320, 22330, 532, 3610, 190, 325, 2800, 51700, 12925, 2350, 145, 55, 550, 3025, 37, 6160, 1540, 280, 19, 10, 100, 1, 2172712]
-theorem lit9 : ∀ i < 56, V 9 i = L9.getD i 0 := V_step 8 L8 L9 lit8 (by decide +kernel)
-def L10 : List ℕ := [12341, 94116, 469216, 1560416, 10801, 81851, 345576, 6391, 44891, 1771, 7381, 61226, 321376, 1119976, 58806, 258456, 5071, 36421, 1551, 2266, 21296, 120516, 459316, 105996, 17666, 946, 286, 3146, 18876, 81796, 861, 39556, 141856, 7161, 32736, 651, 4851, 231, 396, 3751, 81796, 18876, 3146, 176, 66, 726, 4356, 41, 8866, 2046, 341, 21, 11, 121, 1, 3738406]
-theorem lit10 : ∀ i < 56, V 10 i = L10.getD i 0 := V_step 9 L9 L10 lit9 (by decide +kernel)
-
 theorem vbase : ∀ i < 56, ((L8.getD i 0 : ℕ) : ℤ) = (1 : ℤ) * ((L1.getD i 0 : ℕ) : ℤ) + (-7 : ℤ) * ((L2.getD i 0 : ℕ) : ℤ) + (21 : ℤ) * ((L3.getD i 0 : ℕ) : ℤ) + (-35 : ℤ) * ((L4.getD i 0 : ℕ) : ℤ) + (35 : ℤ) * ((L5.getD i 0 : ℕ) : ℤ) + (-21 : ℤ) * ((L6.getD i 0 : ℕ) : ℤ) + (7 : ℤ) * ((L7.getD i 0 : ℕ) : ℤ) := by decide +kernel
 
 /-- A linear recurrence for the whole class vector (by linearity of the transfer step). -/
@@ -496,15 +491,15 @@ theorem vrec : ∀ n : ℕ, ∀ i < 56, (V (n + 8) i : ℤ) = (1 : ℤ) * (V (n 
     exact vbase i hi
   | succ n ih =>
     intro i hi
-    have e : ∀ m, (V (n + 1 + m) i : ℤ) = ∑ j ∈ Finset.range 56, (MX i j : ℤ) * (V (n + m) j : ℤ) := by
+    have e : ∀ m, (V (n + 1 + m) i : ℤ) = ∑ j ∈ range 56, (MX i j : ℤ) * (V (n + m) j : ℤ) := by
       intro m
       rw [show n + 1 + m = (n + m) + 1 by omega, V_succ]
       push_cast
       rfl
-    simp only [e, Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    simp only [e, mul_sum, ← sum_add_distrib]
+    apply sum_congr rfl
     intro j hj
-    rw [ih j (Finset.mem_range.mp hj)]
+    rw [ih j (mem_range.mp hj)]
     ring
 
 theorem a_eq (n : ℕ) : a n = V (n + 1) 55 := by
@@ -513,7 +508,6 @@ theorem a_eq (n : ℕ) : a n = V (n + 1) 55 := by
   exact Nat.card_congr (Equiv.subtypeEquiv (Equiv.piComm (fun _ _ => Fin 4))
     (fun x => ⟨fun h => ⟨⟨fun _ => trivial, fun j i => h i j⟩, trivial⟩, fun h i j => h.1.2 j i⟩))
 
-theorem a_0 : a 0 = 256 := (a_eq 0).trans ((lit1 55 (by norm_num)).trans (by decide))
 theorem a_1 : a 1 = 2670 := (a_eq 1).trans ((lit2 55 (by norm_num)).trans (by decide))
 theorem a_2 : a 2 = 13097 := (a_eq 2).trans ((lit3 55 (by norm_num)).trans (by decide))
 theorem a_3 : a 3 = 44797 := (a_eq 3).trans ((lit4 55 (by norm_num)).trans (by decide))
@@ -521,8 +515,6 @@ theorem a_4 : a 4 = 123016 := (a_eq 4).trans ((lit5 55 (by norm_num)).trans (by 
 theorem a_5 : a 5 = 290646 := (a_eq 5).trans ((lit6 55 (by norm_num)).trans (by decide))
 theorem a_6 : a 6 = 614965 := (a_eq 6).trans ((lit7 55 (by norm_num)).trans (by decide))
 theorem a_7 : a 7 = 1195457 := (a_eq 7).trans ((lit8 55 (by norm_num)).trans (by decide))
-theorem a_8 : a 8 = 2172712 := (a_eq 8).trans ((lit9 55 (by norm_num)).trans (by decide))
-
 theorem a_rec (m : ℕ) : (a (m + 7) : ℤ) = (7 : ℤ) * (a (m + 6) : ℤ) + (-21 : ℤ) * (a (m + 5) : ℤ) + (35 : ℤ) * (a (m + 4) : ℤ) + (-35 : ℤ) * (a (m + 3) : ℤ) + (21 : ℤ) * (a (m + 2) : ℤ) + (-7 : ℤ) * (a (m + 1) : ℤ) + (1 : ℤ) * (a (m) : ℤ) := by
   have h := vrec m 55 (by norm_num)
   rw [show V (m + 8) 55 = a (m + 7) from (a_eq (m + 7)).symm, show V (m + 7) 55 = a (m + 6) from (a_eq (m + 6)).symm, show V (m + 6) 55 = a (m + 5) from (a_eq (m + 5)).symm, show V (m + 5) 55 = a (m + 4) from (a_eq (m + 4)).symm, show V (m + 4) 55 = a (m + 3) from (a_eq (m + 3)).symm, show V (m + 3) 55 = a (m + 2) from (a_eq (m + 2)).symm, show V (m + 2) 55 = a (m + 1) from (a_eq (m + 1)).symm, show V (m + 1) 55 = a (m) from (a_eq (m)).symm] at h

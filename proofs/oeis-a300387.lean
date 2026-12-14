@@ -3,6 +3,9 @@ import Mathlib
 
 /-! Jacobsthal-Kazandzidis type congruence C(a p^r, b p^r) = C(a p^(r-1), b p^(r-1)) mod p^(3r), p >= 5. Base lemmas adapted from proofs/oeis-a375180.R1.H4.lean. -/
 
+private abbrev PS := PowerSeries ℚ
+private abbrev PQ := Polynomial ℚ
+
 namespace LtsJacobsthal
 open Finset
 
@@ -51,8 +54,6 @@ lemma D.le {e f : ℕ} {x : ℚ} (hx : D p e x) (hfe : f ≤ e) : D p f x := by
   obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le hfe
   exact ⟨(p : ℤ) ^ c * a, b, hb, by push_cast; rw [h, pow_add]; ring⟩
 
-lemma D.int (z : ℤ) : D p 0 (z : ℚ) := ⟨z, 1, hp.out.not_dvd_one, by simp⟩
-
 lemma D.nat (n : ℕ) : D p 0 (n : ℚ) := ⟨(n : ℤ), 1, hp.out.not_dvd_one, by simp⟩
 
 lemma D.one : D p 0 (1 : ℚ) := ⟨1, 1, hp.out.not_dvd_one, by simp⟩
@@ -77,10 +78,6 @@ lemma D.inv {u : ℕ} (hu : ¬ p ∣ u) : D p 0 ((u : ℚ)⁻¹) := by
 lemma D.sum {ι : Type*} {e : ℕ} (s : Finset ι) (f : ι → ℚ) (h : ∀ i ∈ s, D p e (f i)) :
     D p e (∑ i ∈ s, f i) :=
   Finset.sum_induction f (D p e) (fun _ _ ha hb => ha.add hb) (D.zero e) h
-
-lemma D.prod {ι : Type*} (s : Finset ι) (f : ι → ℚ) (h : ∀ i ∈ s, D p 0 (f i)) :
-    D p 0 (∏ i ∈ s, f i) :=
-  Finset.prod_induction f (D p 0) (fun _ _ ha hb => (ha.mul hb).le (by omega)) D.one h
 
 lemma D.pow {e : ℕ} {x : ℚ} (hx : D p e x) (n : ℕ) : D p (e * n) (x ^ n) := by
   induction n with
@@ -135,26 +132,6 @@ lemma sum_U_blocks {q : ℕ} (hpq : p ∣ q) (f : ℕ → ℚ) (t : ℕ) :
     refine Finset.sum_congr rfl fun x _ => ?_
     have h1 : p ∣ t * q + x ↔ p ∣ x := Nat.dvd_add_right (dvd_mul_of_dvd_right hpq t)
     simp only [h1]
-
-lemma sum_range_mul_split {M : Type*} [AddCommMonoid M] (m n : ℕ) (hm : 0 < m)
-    (f : ℕ → M) :
-    ∑ k ∈ Finset.range (m * n), f k =
-      ∑ k ∈ (Finset.range (m * n)).filter (fun k => ¬ m ∣ k), f k +
-        ∑ c ∈ Finset.range n, f (m * c) := by
-  rw [← Finset.sum_filter_add_sum_filter_not (Finset.range (m * n)) (fun k => m ∣ k), add_comm]
-  congr 1
-  have h1 : (Finset.range (m * n)).filter (fun k => m ∣ k) =
-      (Finset.range n).image (fun c => m * c) := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
-    constructor
-    · rintro ⟨hk, c, rfl⟩
-      exact ⟨c, lt_of_mul_lt_mul_left hk (Nat.zero_le m), rfl⟩
-    · rintro ⟨c, hc, rfl⟩
-      exact ⟨by nlinarith, dvd_mul_right m c⟩
-  rw [h1, Finset.sum_image]
-  intro x _ y _ h
-  exact Nat.eq_of_mul_eq_mul_left hm h
 
 lemma prod_range_mul_split {M : Type*} [CommMonoid M] (m n : ℕ) (hm : 0 < m)
     (f : ℕ → M) :
@@ -308,21 +285,6 @@ lemma exp3_D {s : ℕ} {u v a : ℚ} (hu0 : u ≠ 0) (hv0 : v ≠ 0) (h : v = u 
   exact ((ha.pow 2).mul0 ((h2.mul0 (hu.pow0 4)).mul0 (hv.pow0 3))).le (by omega)
 
 /-! ### products -/
-
-lemma prod_congr_D {ι : Type*} [DecidableEq ι] {e : ℕ} (s : Finset ι) (f g : ι → ℚ)
-    (hf : ∀ i ∈ s, D p 0 (f i)) (hg : ∀ i ∈ s, D p 0 (g i)) (h : ∀ i ∈ s, D p e (f i - g i)) :
-    D p e (∏ i ∈ s, f i - ∏ i ∈ s, g i) := by
-  induction s using Finset.induction_on with
-  | empty => simpa using D.zero (p := p) e
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    have h1 : f a * ∏ i ∈ s, f i - g a * ∏ i ∈ s, g i =
-        (f a - g a) * ∏ i ∈ s, f i + g a * (∏ i ∈ s, f i - ∏ i ∈ s, g i) := by ring
-    rw [h1]
-    have hs : ∀ i ∈ s, i ∈ insert a s := fun i hi => Finset.mem_insert_of_mem hi
-    exact ((h a (Finset.mem_insert_self a s)).mul0 (D.prod s f fun i hi => hf i (hs i hi))).add
-      ((hg a (Finset.mem_insert_self a s)).mul0'
-        (ih (fun i hi => hf i (hs i hi)) (fun i hi => hg i (hs i hi)) (fun i hi => h i (hs i hi))))
 
 lemma prod_expand2 {ι : Type*} [DecidableEq ι] (hp2 : ¬ p ∣ 2) (s : Finset ι)
     (a : ι → ℚ) (x : ℚ) (hx : D p 0 x) (ha : ∀ i ∈ s, D p 0 (a i)) :
@@ -728,22 +690,6 @@ lemma exists_eps (h5 : 5 ≤ p) : ∃ ε, Eps p ε := by
     · have := Nat.le_of_dvd (by norm_num) h1
       omega
 
-lemma sg1' (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) : D p (2 * s) (sg p (p ^ s) 1) := by
-  have hp2 : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
-  obtain ⟨ε, hε⟩ := exists_eps (p := p) h5
-  have hε1 := hε.le_one
-  have h1 := sg1 h5 hε hs
-  have h2 : D p (4 * s - ε) (2 * sg p (p ^ s) 1 + (p : ℚ) ^ s * sg p (p ^ s) 2) := by
-    apply D.cancel (c := ε)
-    rw [show 4 * s - ε + ε = 4 * s by omega]
-    exact h1
-  have h6 : D p (2 * s) (((2 : ℕ) : ℚ) * sg p (p ^ s) 1) := by
-    have h7 := (h2.le (by omega : 2 * s ≤ 4 * s - ε)).sub
-      (((D.ppow s).mul (sg2 h5 hs)).le (by omega : 2 * s ≤ s + s))
-    exact h7.congr (by push_cast; ring)
-  exact D.ucancel hp2 h6
-/-! ### Wolstenholme type sums below `t p^s` -/
-
 lemma S1_D (h5 : 5 ≤ p) {s : ℕ} (hs : 1 ≤ s) (t : ℕ) : D p (2 * s) (sg p (t * p ^ s) 1) := by
   have hp2 : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by norm_num) (by omega)
   obtain ⟨ε, hε⟩ := exists_eps (p := p) h5
@@ -818,12 +764,6 @@ theorem jacobsthal (h5 : 5 ≤ p) (a b r : ℕ) (hr : 1 ≤ r) :
   rw [hc]
   ring
 
-/-- the same with an explicit primality hypothesis -/
-theorem jacobsthal' {q : ℕ} (hq : q.Prime) (h5 : 5 ≤ q) (a b r : ℕ) (hr : 1 ≤ r) :
-    (q : ℤ) ^ (3 * r) ∣ (Nat.choose (a * q ^ r) (b * q ^ r) : ℤ) -
-      (Nat.choose (a * q ^ (r - 1)) (b * q ^ (r - 1)) : ℤ) := by
-  have : Fact q.Prime := ⟨hq⟩
-  exact jacobsthal h5 a b r hr
 
 end LtsJacobsthal
 
@@ -832,8 +772,8 @@ namespace A300387
 open Finset PowerSeries
 
 noncomputable def cQ (k : ℕ) : ℚ := ((Nat.choose (9 * k) (2 * k) : ℕ) : ℚ) / 9
-noncomputable def Phi : PowerSeries ℚ := mk fun n => cQ (n + 1)
-noncomputable def As : PowerSeries ℚ := mk OMA.S_oeis_a300387.a
+noncomputable def Phi : PS := mk fun n => cQ (n + 1)
+noncomputable def As : PS := mk OMA.S_oeis_a300387.a
 
 lemma a_succ (n : ℕ) : OMA.S_oeis_a300387.a (n + 1) * ((n : ℚ) + 1) =
     ∑ k ∈ range (n + 1), cQ (n - k + 1) * OMA.S_oeis_a300387.a k := by
@@ -950,20 +890,20 @@ open Finset PowerSeries LtsJacobsthal
 
 /-! ### generic power-series tools -/
 
-noncomputable def EKg (L : PowerSeries ℚ) (K : ℕ) (M : ℚ) : PowerSeries ℚ :=
+noncomputable def EKg (L : PS) (K : ℕ) (M : ℚ) : PS :=
   ∑ d ∈ range (K + 1), C (M ^ d / (d.factorial : ℚ)) * L ^ d
 
-lemma deriv_EKg (L : PowerSeries ℚ) (K : ℕ) (M : ℚ) :
+lemma deriv_EKg (L : PS) (K : ℕ) (M : ℚ) :
     derivative ℚ (EKg L K M) = C M * derivative ℚ L *
       (EKg L K M - C (M ^ K / (K.factorial : ℚ)) * L ^ K) := by
-  have hd : ∀ (r : ℚ) (f : PowerSeries ℚ), derivative ℚ (C r * f) = C r * derivative ℚ f := by
+  have hd : ∀ (r : ℚ) (f : PS), derivative ℚ (C r * f) = C r * derivative ℚ f := by
     intro r f
     rw [Derivation.leibniz, derivative_C, smul_zero, add_zero, smul_eq_mul]
   have hterm : ∀ d : ℕ, derivative ℚ (C (M ^ (d + 1) / ((d + 1).factorial : ℚ)) * L ^ (d + 1))
       = C M * derivative ℚ L * (C (M ^ d / (d.factorial : ℚ)) * L ^ d) := by
     intro d
     rw [hd, derivative_pow, Nat.add_sub_cancel]
-    have h1 : ((d + 1 : ℕ) : PowerSeries ℚ) = C ((d + 1 : ℕ) : ℚ) := (map_natCast C (d + 1)).symm
+    have h1 : ((d + 1 : ℕ) : PS) = C ((d + 1 : ℕ) : ℚ) := (map_natCast C (d + 1)).symm
     have h2 : M ^ (d + 1) / ((d + 1).factorial : ℚ) * ((d + 1 : ℕ) : ℚ)
         = M * (M ^ d / (d.factorial : ℚ)) := by
       rw [Nat.factorial_succ]; push_cast
@@ -984,7 +924,7 @@ lemma deriv_EKg (L : PowerSeries ℚ) (K : ℕ) (M : ℚ) :
   rw [h0, add_zero]
   exact Finset.sum_congr rfl fun d _ => hterm d
 
-lemma uniq (K : ℕ) (h ψ : PowerSeries ℚ) (h0 : constantCoeff h = 0)
+lemma uniq (K : ℕ) (h ψ : PS) (h0 : constantCoeff h = 0)
     (hd : ∀ n < K, coeff n (derivative ℚ h - ψ * h) = 0) : ∀ n ≤ K, coeff n h = 0 := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -1003,17 +943,17 @@ lemma uniq (K : ℕ) (h ψ : PowerSeries ℚ) (h0 : constantCoeff h = 0)
       have h3 : ((n : ℚ) + 1) ≠ 0 := by positivity
       exact (mul_eq_zero.mp h1).resolve_right h3
 
-lemma constantCoeff_EKg (L : PowerSeries ℚ) (hL : constantCoeff L = 0) (K : ℕ) (M : ℚ) :
+lemma constantCoeff_EKg (L : PS) (hL : constantCoeff L = 0) (K : ℕ) (M : ℚ) :
     constantCoeff (EKg L K M) = 1 := by
   rw [EKg, map_sum, Finset.sum_range_succ']
   simp [hL]
 
-lemma coeff_lowg (L : PowerSeries ℚ) (hL : constantCoeff L = 0) (K k : ℕ) (hk : k < K)
-    (A : PowerSeries ℚ) : coeff k (A * L ^ K) = 0 := by
+lemma coeff_lowg (L : PS) (hL : constantCoeff L = 0) (K k : ℕ) (hk : k < K)
+    (A : PS) : coeff k (A * L ^ K) = 0 := by
   obtain ⟨B, hB⟩ := X_dvd_iff.mpr hL
   rw [hB, mul_pow, mul_left_comm, coeff_X_pow_mul', if_neg (by omega)]
 
-lemma deriv_expand (q : ℕ) (hq0 : q ≠ 0) (f : PowerSeries ℚ) :
+lemma deriv_expand (q : ℕ) (hq0 : q ≠ 0) (f : PS) :
     derivative ℚ (expand q hq0 f) = C (q : ℚ) * X ^ (q - 1) * expand q hq0 (derivative ℚ f) := by
   ext n
   rw [coeff_derivative, mul_assoc, coeff_C_mul, coeff_X_pow_mul']
@@ -1040,7 +980,7 @@ lemma deriv_expand (q : ℕ) (hq0 : q ≠ 0) (f : PowerSeries ℚ) :
       exact Nat.dvd_add hd (dvd_refl q)
     · rw [mul_zero]
 
-lemma coeff_agree_pow {F G : PowerSeries ℚ} {n : ℕ} (h : ∀ k ≤ n, coeff k F = coeff k G) (m : ℕ) :
+lemma coeff_agree_pow {F G : PS} {n : ℕ} (h : ∀ k ≤ n, coeff k F = coeff k G) (m : ℕ) :
     ∀ k ≤ n, coeff k (F ^ m) = coeff k (G ^ m) := by
   induction m with
   | zero => intro k _; rfl
@@ -1051,8 +991,8 @@ lemma coeff_agree_pow {F G : PowerSeries ℚ} {n : ℕ} (h : ∀ k ≤ n, coeff 
     have := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
     rw [ih x.1 (by omega), h x.2 (by omega)]
 
-lemma coeff_agree_mul {F G : PowerSeries ℚ} {n : ℕ} (h : ∀ k ≤ n, coeff k F = coeff k G)
-    (H : PowerSeries ℚ) : coeff n (F * H) = coeff n (G * H) := by
+lemma coeff_agree_mul {F G : PS} {n : ℕ} (h : ∀ k ≤ n, coeff k F = coeff k G)
+    (H : PS) : coeff n (F * H) = coeff n (G * H) := by
   rw [coeff_mul, coeff_mul]
   refine sum_congr rfl fun x hx => ?_
   have := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
@@ -1071,44 +1011,44 @@ lemma binom2 {R : Type*} [CommRing R] (b z : R) (m : ℕ) :
 
 /-! ### p-integral series -/
 
-def I (q e : ℕ) (F : PowerSeries ℚ) : Prop := ∀ n, D q e (coeff n F)
+def I (q e : ℕ) (F : PS) : Prop := ∀ n, D q e (coeff n F)
 
 variable {q : ℕ} [hq : Fact q.Prime]
 
-lemma I.add {e : ℕ} {F G : PowerSeries ℚ} (hF : I q e F) (hG : I q e G) : I q e (F + G) :=
+lemma I.add {e : ℕ} {F G : PS} (hF : I q e F) (hG : I q e G) : I q e (F + G) :=
   fun n => by rw [map_add]; exact (hF n).add (hG n)
 
-lemma I.sub {e : ℕ} {F G : PowerSeries ℚ} (hF : I q e F) (hG : I q e G) : I q e (F - G) :=
+lemma I.sub {e : ℕ} {F G : PS} (hF : I q e F) (hG : I q e G) : I q e (F - G) :=
   fun n => by rw [map_sub]; exact (hF n).sub (hG n)
 
-lemma I.mul {e f : ℕ} {F G : PowerSeries ℚ} (hF : I q e F) (hG : I q f G) : I q (e + f) (F * G) :=
+lemma I.mul {e f : ℕ} {F G : PS} (hF : I q e F) (hG : I q f G) : I q (e + f) (F * G) :=
   fun n => by
     rw [coeff_mul]
     exact D.sum _ _ fun x _ => (hF x.1).mul (hG x.2)
 
-lemma I.one : I q 0 (1 : PowerSeries ℚ) := fun n => by
+lemma I.one : I q 0 (1 : PS) := fun n => by
   rw [coeff_one]; split_ifs
   · exact D.one
   · exact D.zero 0
 
-lemma I.zero (e : ℕ) : I q e (0 : PowerSeries ℚ) := fun n => by rw [map_zero]; exact D.zero e
+lemma I.zero (e : ℕ) : I q e (0 : PS) := fun n => by rw [map_zero]; exact D.zero e
 
-lemma I.pow0 {F : PowerSeries ℚ} (hF : I q 0 F) (m : ℕ) : I q 0 (F ^ m) := by
+lemma I.pow0 {F : PS} (hF : I q 0 F) (m : ℕ) : I q 0 (F ^ m) := by
   induction m with
   | zero => rw [pow_zero]; exact I.one
   | succ m ih => rw [pow_succ]; exact ih.mul hF
 
-lemma I.C_mul {e f : ℕ} {r : ℚ} {F : PowerSeries ℚ} (hr : D q e r) (hF : I q f F) :
+lemma I.C_mul {e f : ℕ} {r : ℚ} {F : PS} (hr : D q e r) (hF : I q f F) :
     I q (e + f) (C r * F) := fun n => by rw [coeff_C_mul]; exact hr.mul (hF n)
 
-lemma I.le {e f : ℕ} {F : PowerSeries ℚ} (hF : I q e F) (h : f ≤ e) : I q f F :=
+lemma I.le {e f : ℕ} {F : PS} (hF : I q e F) (h : f ≤ e) : I q f F :=
   fun n => (hF n).le h
 
-lemma I.sum {ι : Type*} {e : ℕ} (s : Finset ι) (f : ι → PowerSeries ℚ) (h : ∀ i ∈ s, I q e (f i)) :
+lemma I.sum {ι : Type*} {e : ℕ} (s : Finset ι) (f : ι → PS) (h : ∀ i ∈ s, I q e (f i)) :
     I q e (∑ i ∈ s, f i) := fun n => by
   rw [map_sum]; exact D.sum _ _ fun i hi => h i hi n
 
-lemma I.expand {e : ℕ} {F : PowerSeries ℚ} (hF : I q e F) : I q e (expand q hq.out.ne_zero F) :=
+lemma I.expand {e : ℕ} {F : PS} (hF : I q e F) : I q e (expand q hq.out.ne_zero F) :=
   fun n => by
     rw [coeff_expand]; split_ifs
     · exact hF _
@@ -1123,9 +1063,9 @@ lemma D_natq (c : ℕ) (hc : q ∣ c) : D q 1 (c : ℚ) := by
   obtain ⟨t, rfl⟩ := hc
   exact ⟨t, 1, hq.out.not_dvd_one, by push_cast; ring⟩
 
-lemma I.natq {e : ℕ} {c : ℕ} (hc : q ∣ c) {F : PowerSeries ℚ} (hF : I q e F) :
-    I q (1 + e) ((c : PowerSeries ℚ) * F) := by
-  rw [show ((c : PowerSeries ℚ)) = C (c : ℚ) from (map_natCast C c).symm]
+lemma I.natq {e : ℕ} {c : ℕ} (hc : q ∣ c) {F : PS} (hF : I q e F) :
+    I q (1 + e) ((c : PS) * F) := by
+  rw [show ((c : PS)) = C (c : ℚ) from (map_natCast C c).symm]
   exact I.C_mul (D_natq c hc) hF
 
 /-- Fermat in Z_(q) -/
@@ -1153,19 +1093,19 @@ lemma D_fermat {a : ℚ} (ha : D q 0 a) : D q 1 (a ^ q - a) := by
   push_cast
   linear_combination hz - a * hbq - (b : ℚ) ^ (q - 1) * h1 + ht'
 
-lemma frob_add {F G : PowerSeries ℚ} (hF : I q 0 F) (hG : I q 0 G) :
+lemma frob_add {F G : PS} (hF : I q 0 F) (hG : I q 0 G) :
     I q 1 ((F + G) ^ q - F ^ q - G ^ q) := by
   rw [add_pow]
   obtain ⟨r, hr⟩ : ∃ r, q = r + 1 + 1 := ⟨q - 2, by have := hq.out.two_le; omega⟩
-  have key : (∑ m ∈ range (q + 1), F ^ m * G ^ (q - m) * ((q.choose m : ℕ) : PowerSeries ℚ))
+  have key : (∑ m ∈ range (q + 1), F ^ m * G ^ (q - m) * ((q.choose m : ℕ) : PS))
       - F ^ q - G ^ q
-      = ∑ m ∈ Finset.Ioo 0 q, ((q.choose m : ℕ) : PowerSeries ℚ) * (F ^ m * G ^ (q - m)) := by
+      = ∑ m ∈ Finset.Ioo 0 q, ((q.choose m : ℕ) : PS) * (F ^ m * G ^ (q - m)) := by
     rw [Finset.sum_range_succ, Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega)]
     simp only [Nat.choose_self, Nat.choose_zero_right, Nat.sub_self, Nat.sub_zero, pow_zero,
       Nat.cast_one, mul_one, one_mul]
     rw [show Finset.Ico (0 + 1) q = Finset.Ioo 0 q by rfl]
-    rw [show ∀ x y z w : PowerSeries ℚ, x + y + z - z - w = y + (x - w) by intros; ring,
-      show ∀ x y : PowerSeries ℚ, x + (y - y) = x by intros; ring]
+    rw [show ∀ x y z w : PS, x + y + z - z - w = y + (x - w) by intros; ring,
+      show ∀ x y : PS, x + (y - y) = x by intros; ring]
     exact Finset.sum_congr rfl fun m _ => by ring
   rw [key]
   refine I.sum _ _ fun m hm => ?_
@@ -1178,16 +1118,16 @@ lemma frob_monomial {a : ℚ} (ha : D q 0 a) (k : ℕ) :
   rw [monomial_pow, expand_monomial, ← map_sub]
   exact I.monomial (D_fermat ha) _
 
-lemma frob_trunc (A : PowerSeries ℚ) (n : ℕ) (h : ∀ k < n, D q 0 (coeff k A)) :
-    I q 1 (((trunc n A : Polynomial ℚ) : PowerSeries ℚ) ^ q
-      - expand q hq.out.ne_zero ((trunc n A : Polynomial ℚ) : PowerSeries ℚ)) := by
+lemma frob_trunc (A : PS) (n : ℕ) (h : ∀ k < n, D q 0 (coeff k A)) :
+    I q 1 (((trunc n A : PQ) : PS) ^ q
+      - expand q hq.out.ne_zero ((trunc n A : PQ) : PS)) := by
   induction n with
   | zero =>
     simp only [trunc_zero', Polynomial.coe_zero, map_zero]
     rw [zero_pow hq.out.ne_zero, sub_zero]; exact I.zero 1
   | succ n ih =>
     have ih' := ih fun k hk => h k (by omega)
-    have hF : I q 0 ((trunc n A : Polynomial ℚ) : PowerSeries ℚ) := fun k => by
+    have hF : I q 0 ((trunc n A : PQ) : PS) := fun k => by
       rw [Polynomial.coeff_coe, coeff_trunc]; split_ifs with hk
       · exact h k (by omega)
       · exact D.zero 0
@@ -1216,7 +1156,7 @@ lemma nine_dvd (m : ℕ) (hm : 1 ≤ m) : 9 ∣ Nat.choose (9 * m) (2 * m) := by
   have : 9 ∣ 2 * Nat.choose (9 * (t + 1)) (2 * (t + 1)) := ⟨_, h2.symm⟩
   exact Nat.Coprime.dvd_of_dvd_mul_left (by norm_num) this
 
-lemma coeff_monomial_mul' (m n : ℕ) (a : ℚ) (F : PowerSeries ℚ) :
+lemma coeff_monomial_mul' (m n : ℕ) (a : ℚ) (F : PS) :
     coeff n (monomial m a * F) = if m ≤ n then a * coeff (n - m) F else 0 := by
   rw [show monomial m a = C a * X ^ m by
     rw [X_pow_eq, ← monomial_zero_eq_C_apply, monomial_mul_monomial]; simp,
@@ -1252,7 +1192,7 @@ lemma D_div {k w : ℕ} {x : ℚ} (hx : D q k x) (hw : ¬ q ∣ w) (N : ℕ) (hN
     field_simp
     linear_combination h
 
-noncomputable def Ys (q : ℕ) : PowerSeries ℚ :=
+noncomputable def Ys (q : ℕ) : PS :=
   mk fun n => if n = 0 then 0 else ((if q ∣ n then cQ (n / q) else 0) - cQ n) / (n : ℚ)
 
 lemma D_Y (n : ℕ) : D q 0 (coeff n (Ys q)) := by
@@ -1331,7 +1271,7 @@ lemma D_qpow_fact (d : ℕ) (hd : 1 ≤ d) : D q 1 ((q : ℚ) ^ d / (d.factorial
     field_simp
   exact hD.le (by omega)
 
-lemma E_sub_one {Y : PowerSeries ℚ} (hY : I q 0 Y) (K : ℕ) : I q 1 (EKg Y K q - 1) := by
+lemma E_sub_one {Y : PS} (hY : I q 0 Y) (K : ℕ) : I q 1 (EKg Y K q - 1) := by
   rw [EKg, Finset.sum_range_succ']
   simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, map_one, one_mul,
     add_sub_cancel_right]
@@ -1394,7 +1334,7 @@ lemma key1 (n : ℕ) :
           map_mul (expand q hq0) Phi As]
         simp only [smul_eq_mul]
         rw [deriv_Y]
-        have hc : ((q : ℕ) : PowerSeries ℚ) = C (q : ℚ) := (map_natCast C q).symm
+        have hc : ((q : ℕ) : PS) = C (q : ℚ) := (map_natCast C q).symm
         rw [hc]
         have hpow : As ^ q = As ^ (q - 1) * As := by
           rw [← pow_succ]; congr 1; omega
@@ -1413,9 +1353,9 @@ lemma a_int : ∀ n, D q 0 (coeff n As) := by
   rcases Nat.eq_zero_or_pos n with h0 | hn
   · subst h0; rw [As, coeff_mk, OMA.S_oeis_a300387.a.eq_1]; exact D.one
   · have hq0 := hq.out.ne_zero
-    set B : PowerSeries ℚ := ((trunc n As : Polynomial ℚ) : PowerSeries ℚ) with hB
+    set B : PS := ((trunc n As : PQ) : PS) with hB
     set an := coeff n As with han
-    set Z : PowerSeries ℚ := monomial n an with hZ
+    set Z : PS := monomial n an with hZ
     set E := EKg (Ys q) n (q : ℚ) with hE
     have hB0 : I q 0 B := fun k => by
       rw [hB, Polynomial.coeff_coe, coeff_trunc]; split_ifs with hk
@@ -1445,9 +1385,9 @@ lemma a_int : ∀ n, D q 0 (coeff n As) := by
       rw [hr, hW, add_mul, add_mul, map_add, map_add]
       have hz2 : coeff n (Z ^ 2 * W * E) = 0 := by
         rw [hZ, monomial_pow, mul_assoc, coeff_monomial_mul', if_neg (by omega)]
-      have hz1 : coeff n (((r + 1 : ℕ) : PowerSeries ℚ) * B ^ r * Z * E) = ((r + 1 : ℕ) : ℚ) * an := by
-        rw [show ((r + 1 : ℕ) : PowerSeries ℚ) * B ^ r * Z * E
-            = Z * (((r + 1 : ℕ) : PowerSeries ℚ) * B ^ r * E) by ring,
+      have hz1 : coeff n (((r + 1 : ℕ) : PS) * B ^ r * Z * E) = ((r + 1 : ℕ) : ℚ) * an := by
+        rw [show ((r + 1 : ℕ) : PS) * B ^ r * Z * E
+            = Z * (((r + 1 : ℕ) : PS) * B ^ r * E) by ring,
           hZ, coeff_monomial_mul', if_pos le_rfl, Nat.sub_self, coeff_zero_eq_constantCoeff_apply,
           map_mul, map_mul, map_pow, hB1, hE1, map_natCast]
         ring
@@ -1489,7 +1429,7 @@ end A300387
 namespace A300387
 open Finset PowerSeries LtsJacobsthal
 
-noncomputable def Lg : PowerSeries ℚ := mk fun n => if n = 0 then 0 else cQ n / (n : ℚ)
+noncomputable def Lg : PS := mk fun n => if n = 0 then 0 else cQ n / (n : ℚ)
 
 lemma constantCoeff_Lg : constantCoeff Lg = 0 := by
   rw [← coeff_zero_eq_constantCoeff_apply, Lg, coeff_mk]; simp
@@ -1514,7 +1454,7 @@ lemma key2 (p : ℕ) (hp1 : 1 ≤ p) : coeff p (As ^ p) = coeff p (EKg Lg p (p :
       have hid : derivative ℚ (As ^ p - E) - C (p : ℚ) * Phi * (As ^ p - E)
           = (C (p : ℚ) * Phi * R) * Lg ^ p := by
         rw [map_sub, derivative_pow, hdE, deriv_As, deriv_Lg]
-        have hc : ((p : ℕ) : PowerSeries ℚ) = C (p : ℚ) := (map_natCast C p).symm
+        have hc : ((p : ℕ) : PS) = C (p : ℚ) := (map_natCast C p).symm
         rw [hc]
         have hpow : As ^ p = As ^ (p - 1) * As := by
           rw [← pow_succ]; congr 1; omega

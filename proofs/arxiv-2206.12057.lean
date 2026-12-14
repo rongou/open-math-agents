@@ -1,199 +1,127 @@
 import OMAStatements.S_arxiv_2206_12057
 import Mathlib
 
-open OMA.S_arxiv_2206_12057 in
-theorem OMA.ado_root_sq : root ^ 2 = (radical - 1) / 2 := by
-  have h3 : ((Real.sqrt 3 : ℝ) : ℂ) ^ 2 = 3 := by
-    rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
-    norm_num
-  unfold root radical
-  rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_three,
-    Real.sin_pi_div_three]
-  push_cast
-  linear_combination (Complex.I ^ 2 / 4) * h3 + ((3:ℂ)/4) * Complex.I_sq
+open OMA.S_arxiv_2206_12057
 
-open OMA.S_arxiv_2206_12057 in
-set_option maxHeartbeats 20000000 in
-theorem OMA.ado_cubic (t s : ℂ) (ht : t ≠ 0) (hs : s ^ 2 = -3) :
-    (adoMatrix t s) ^ 3 = -((s - 1) / 2) • (1 : Matrix (Fin 9) (Fin 9) ℂ) +
-      ((s - 1) / 2 / t ^ 2 - 1 + t ^ 2) • (adoMatrix t s) ^ 2 +
-      ((s - 1) / 2 / t ^ 2 - (s - 1) / 2 + t ^ 2) • (adoMatrix t s) := by
-  have hu : t * t⁻¹ = 1 := mul_inv_cancel₀ ht
-  rw [pow_three (adoMatrix t s), sq (adoMatrix t s)]
-  ext i j
-  fin_cases i <;> fin_cases j
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination 0 * hs + (-s*t^3*(t⁻¹)/2 - s*t^2/2 - s*t*(t⁻¹)/2 - s/2 + t^3*(t⁻¹)/2 + t^2/2 + t*(t⁻¹)/2 + 1/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination 0 * hs + (-s*t^3*(t⁻¹)/2 - s*t^2/2 + t^3*(t⁻¹)/2 + t^2/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination 0 * hs + (-s*t^2*(t⁻¹)/2 - s*t/2 + t^2*(t⁻¹)/2 + t/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (-s*t^6*(t⁻¹)^6/8 + s*t^4*(t⁻¹)^6/4 - s*t^2*(t⁻¹)^6/8 + 3*t^8*(t⁻¹)^6/4 - 11*t^6*(t⁻¹)^6/8 - t^6*(t⁻¹)^4/4 + t^4*(t⁻¹)^6/2 + 3*t^4*(t⁻¹)^4/4 - t^4*(t⁻¹)^2/2 + t^3*(t⁻¹)^3/2 + t^2*(t⁻¹)^6/8 - t^2*(t⁻¹)^4/2 + t^2/4 - t*(t⁻¹)^3/4 - t*(t⁻¹)/4 + (t⁻¹)^2/4) * hs + (-3*s*t^9*(t⁻¹)^5/2 - 3*s*t^8*(t⁻¹)^4/2 + 5*s*t^7*(t⁻¹)^5/2 - s*t^7*(t⁻¹)^3/2 + 5*s*t^6*(t⁻¹)^4/2 - s*t^6*(t⁻¹)^2/2 + s*t^5*(t⁻¹)/2 - s*t^4*(t⁻¹)^2 + s*t^4/2 - 3*s*t^3*(t⁻¹)^5/2 + s*t^3*(t⁻¹)^3 - s*t^3*(t⁻¹) - 3*s*t^2*(t⁻¹)^4/2 + s*t^2*(t⁻¹)^2 - s*t^2/2 + s*t*(t⁻¹)^5/2 - s*t*(t⁻¹)/2 + s*(t⁻¹)^4/2 + s*(t⁻¹)^2/2 - s/2 + t^11*(t⁻¹)^5 + t^10*(t⁻¹)^4 - 3*t^9*(t⁻¹)^5/2 - 3*t^8*(t⁻¹)^4/2 - 5*t^7*(t⁻¹)^5/2 + t^7*(t⁻¹)^3/2 - 5*t^6*(t⁻¹)^4/2 + t^6*(t⁻¹)^2/2 + 5*t^5*(t⁻¹)^5 - 2*t^5*(t⁻¹)^3 + t^5*(t⁻¹)/2 + 5*t^4*(t⁻¹)^4 - t^4*(t⁻¹)^2 + t^4/2 - 3*t^3*(t⁻¹)^5/2 + 2*t^3*(t⁻¹) - 3*t^2*(t⁻¹)^4/2 - 2*t^2*(t⁻¹)^2 + 3*t^2/2 - t*(t⁻¹)^5/2 + t*(t⁻¹)^3 - 3*t*(t⁻¹)/2 - (t⁻¹)^4/2 + 3*(t⁻¹)^2/2 - 1/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (t^5*(t⁻¹)^4/4 - t^4*(t⁻¹)^5/4 - t^3*(t⁻¹)^4/4 - t^3*(t⁻¹)^2/4 + t^2*(t⁻¹)^5/4 + t^2*(t⁻¹)^3/4 + t/4 - (t⁻¹)/4) * hs + (-s*t^6*(t⁻¹)^3 + s*t^5*(t⁻¹)^4 - s*t^5*(t⁻¹)^2 + 2*s*t^4*(t⁻¹)^3 - s*t^3*(t⁻¹)^4 + s*t^3*(t⁻¹)^2 - s*t^2*(t⁻¹)^3 - s*t/2 + s*(t⁻¹)/2 + t^8*(t⁻¹)^3 - t^7*(t⁻¹)^4 + t^7*(t⁻¹)^2 - 2*t^6*(t⁻¹)^3 + t^5*(t⁻¹)^4 - t^5*(t⁻¹)^2 + t^3*(t⁻¹)^4 - t^3*(t⁻¹)^2 + 2*t^2*(t⁻¹)^3 - t*(t⁻¹)^4 + t*(t⁻¹)^2 + t/2 - (t⁻¹)^3 - (t⁻¹)/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (t^4*(t⁻¹)^4/4 - t^2*(t⁻¹)^4/4) * hs + (-s*t^5*(t⁻¹)^3 - s*t^4*(t⁻¹)^2 + s*t^3*(t⁻¹)^3 - s*t^3*(t⁻¹)/2 + s*t^2*(t⁻¹)^2 - s*t^2/2 - s/2 + t^7*(t⁻¹)^3 + t^6*(t⁻¹)^2 - t^5*(t⁻¹)^3 - t^4*(t⁻¹)^2 - t^3*(t⁻¹)^3 + t^3*(t⁻¹)/2 - t^2*(t⁻¹)^2 + t^2/2 + t*(t⁻¹)^3 - t*(t⁻¹) + (t⁻¹)^2 - 1/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination 0 * hs + (-s*t^2*(t⁻¹)/2 - s*t/2 + t^2*(t⁻¹)/2 + t/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination 0 * hs + (-s*t*(t⁻¹)/2 - s/2 + t*(t⁻¹)/2 + 1/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (s*t^5*(t⁻¹)^4/8 - s*t^3*(t⁻¹)^4/8 - s*t^3*(t⁻¹)^2/8 + s*t/8 - t^7*(t⁻¹)^4/2 + 5*t^5*(t⁻¹)^4/8 + t^5*(t⁻¹)^2/2 + t^4*(t⁻¹)^5/4 - t^3*(t⁻¹)^4/8 - 5*t^3*(t⁻¹)^2/8 - t^2*(t⁻¹)^5/4 - t^2*(t⁻¹)^3/4 - t^2*(t⁻¹)/4 + 3*t/8 + (t⁻¹)/4) * hs + (s*t^8*(t⁻¹)^3/2 + s*t^7*(t⁻¹)^2/2 - s*t^6*(t⁻¹)^3 - s*t^5*(t⁻¹)^4 - s*t^5*(t⁻¹)^2 - s*t^4*(t⁻¹)^3 + s*t^3*(t⁻¹)^4 + 3*s*t^2*(t⁻¹)^3/2 + s*t*(t⁻¹)^2/2 - s*(t⁻¹)/2 + t^8*(t⁻¹)^3/2 + t^7*(t⁻¹)^4 + t^7*(t⁻¹)^2/2 + 2*t^6*(t⁻¹)^3 - t^5*(t⁻¹)^4 + t^5*(t⁻¹)^2 - 3*t^4*(t⁻¹)^3 - t^3*(t⁻¹)^4 - 2*t^3*(t⁻¹)^2 - t^2*(t⁻¹)^3/2 + t*(t⁻¹)^4 + t*(t⁻¹)^2/2 + t + (t⁻¹)^3 + (t⁻¹)/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (-s*(t⁻¹)^2/8 + s/8 - t^4*(t⁻¹)^2/4 + t^3*(t⁻¹)^3/4 + t^2/4 - t*(t⁻¹)/2 + (t⁻¹)^2/8 + 1/8) * hs + (s*t^5*(t⁻¹)/2 - s*t^4*(t⁻¹)^2/2 + s*t^4/2 - s*t^3*(t⁻¹) - s*t^2/2 + s*t*(t⁻¹)^3/2 + s*(t⁻¹)^2/2 + s/2 + t^5*(t⁻¹)/2 + t^4*(t⁻¹)^2/2 + t^4/2 - t^3*(t⁻¹)^3 + t^3*(t⁻¹) - 2*t^2*(t⁻¹)^2 + t^2/2 + t*(t⁻¹)^3/2 - t*(t⁻¹) + (t⁻¹)^2/2 + 1/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (-t^3*(t⁻¹)^2/4 + t/4) * hs + (s*t^4*(t⁻¹)/2 + s*t^3/2 - s*t^2*(t⁻¹)/2 - s*t*(t⁻¹)^2/2 - s*t/2 - s*(t⁻¹)/2 + t^4*(t⁻¹)/2 + t^3*(t⁻¹)^2 + t^3/2 + 3*t^2*(t⁻¹)/2 - t*(t⁻¹)^2/2 + t/2 - (t⁻¹)/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (s*(t⁻¹)^4/8 - t^2*(t⁻¹)^6/4 - 3*t^2*(t⁻¹)^4/4 - t^2*(t⁻¹)^2/4 + (t⁻¹)^4/8 + (t⁻¹)^2/2) * hs + (s*t^3*(t⁻¹)^5 + s*t^3*(t⁻¹)^3 + s*t^2*(t⁻¹)^4 + s*t^2*(t⁻¹)^2 + s*t*(t⁻¹)^5/2 - s*t*(t⁻¹)/2 + s*(t⁻¹)^4/2 - s/2 - t^5*(t⁻¹)^5 - t^5*(t⁻¹)^3 - t^4*(t⁻¹)^4 - t^4*(t⁻¹)^2 - t^3*(t⁻¹)^5 - t^3*(t⁻¹)^3 - t^2*(t⁻¹)^4 - t^2*(t⁻¹)^2 + t*(t⁻¹)^5/2 + t*(t⁻¹)^3 + t*(t⁻¹)/2 + (t⁻¹)^4/2 + (t⁻¹)^2 + 1/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (-s*(t⁻¹)^3/8 + t^2*(t⁻¹)^5/4 + t^2*(t⁻¹)^3/4 - 3*(t⁻¹)^3/8 - (t⁻¹)/4) * hs + (-s*t^3*(t⁻¹)^4/2 - s*t^3*(t⁻¹)^2/2 - s*t^2*(t⁻¹)^3/2 - s*t^2*(t⁻¹)/2 - t^3*(t⁻¹)^4/2 - t^3*(t⁻¹)^2/2 - t^2*(t⁻¹)^3/2 - t^2*(t⁻¹)/2 - t*(t⁻¹)^4 - t*(t⁻¹)^2 - (t⁻¹)^3 - (t⁻¹)) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (t^4*(t⁻¹)^4/4 - t^2*(t⁻¹)^4/4) * hs + (-s*t^5*(t⁻¹)^3 - s*t^4*(t⁻¹)^2 + s*t^3*(t⁻¹)^3 - s*t^3*(t⁻¹)/2 + s*t^2*(t⁻¹)^2 - s*t^2/2 - s/2 + t^7*(t⁻¹)^3 + t^6*(t⁻¹)^2 - t^5*(t⁻¹)^3 - t^4*(t⁻¹)^2 - t^3*(t⁻¹)^3 + t^3*(t⁻¹)/2 - t^2*(t⁻¹)^2 + t^2/2 + t*(t⁻¹)^3 - t*(t⁻¹) + (t⁻¹)^2 - 1/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination 0 * hs + (-s*t^2*(t⁻¹)/2 + s*t*(t⁻¹)^2/2 - s*t/2 + s*(t⁻¹)/2 + t^4*(t⁻¹) - t^3*(t⁻¹)^2 + t^3 - 3*t^2*(t⁻¹)/2 + t*(t⁻¹)^2/2 - t/2 + (t⁻¹)/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination 0 * hs + (-s*t*(t⁻¹)/2 - s/2 + t^3*(t⁻¹) + t^2 - t*(t⁻¹)/2 - 1/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (-s*(t⁻¹)^3/8 + t^2*(t⁻¹)^5/4 + t^2*(t⁻¹)^3/4 - 3*(t⁻¹)^3/8 - (t⁻¹)/4) * hs + (-s*t^3*(t⁻¹)^4/2 - s*t^3*(t⁻¹)^2/2 - s*t^2*(t⁻¹)^3/2 - s*t^2*(t⁻¹)/2 - t^3*(t⁻¹)^4/2 - t^3*(t⁻¹)^2/2 - t^2*(t⁻¹)^3/2 - t^2*(t⁻¹)/2 - t*(t⁻¹)^4 - t*(t⁻¹)^2 - (t⁻¹)^3 - (t⁻¹)) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (-t^2*(t⁻¹)^4/4 - t^2*(t⁻¹)^2/4 + (t⁻¹)^2/4) * hs + (-s*t*(t⁻¹)^3/2 - s*t*(t⁻¹)/2 - s*(t⁻¹)^2/2 - s/2 + t*(t⁻¹)^3/2 + t*(t⁻¹)/2 + (t⁻¹)^2/2 + 1/2) * hu
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    ring
-  · simp only [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.of_apply, Matrix.cons_val, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.neg_apply, smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, Fin.isValue, Fin.reduceEq, ite_true, ite_false, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_one, one_mul] <;>
-    linear_combination (-t^2*(t⁻¹)^4/4 + (t⁻¹)^2/4) * hs + (s*t*(t⁻¹)^3/2 - s*t*(t⁻¹)/2 + s*(t⁻¹)^2/2 - s/2 + t*(t⁻¹)^3/2 + t*(t⁻¹)/2 + (t⁻¹)^2/2 + 1/2) * hu
+theorem OMA.L12057.row0 (t s : ℂ) (ht : t ≠ 0) (hs : s ^ 2 = -3) (j : Fin 9) :
+    (adoMatrix t s * adoMatrix t s * adoMatrix t s) 0 j =
+      (-((s - 1) / 2) • (1 : Matrix (Fin 9) (Fin 9) ℂ) +
+      ((s - 1) / 2 / t ^ 2 - 1 + t ^ 2) • (adoMatrix t s * adoMatrix t s) +
+      ((s - 1) / 2 / t ^ 2 - (s - 1) / 2 + t ^ 2) • adoMatrix t s) 0 j := by
+  have hs3 : s ^ 3 = -3 * s := by rw [pow_succ, hs]
+  fin_cases j <;>
+    simp [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply] <;>
+    field_simp <;> ring_nf <;> (try simp only [hs, hs3]) <;> (try ring_nf)
+
+theorem OMA.L12057.row1 (t s : ℂ) (ht : t ≠ 0) (hs : s ^ 2 = -3) (j : Fin 9) :
+    (adoMatrix t s * adoMatrix t s * adoMatrix t s) 1 j =
+      (-((s - 1) / 2) • (1 : Matrix (Fin 9) (Fin 9) ℂ) +
+      ((s - 1) / 2 / t ^ 2 - 1 + t ^ 2) • (adoMatrix t s * adoMatrix t s) +
+      ((s - 1) / 2 / t ^ 2 - (s - 1) / 2 + t ^ 2) • adoMatrix t s) 1 j := by
+  have hs3 : s ^ 3 = -3 * s := by rw [pow_succ, hs]
+  fin_cases j <;>
+    simp [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply] <;>
+    field_simp <;> ring_nf <;> (try simp only [hs, hs3]) <;> (try ring_nf)
+
+theorem OMA.L12057.row2 (t s : ℂ) (ht : t ≠ 0) (hs : s ^ 2 = -3) (j : Fin 9) :
+    (adoMatrix t s * adoMatrix t s * adoMatrix t s) 2 j =
+      (-((s - 1) / 2) • (1 : Matrix (Fin 9) (Fin 9) ℂ) +
+      ((s - 1) / 2 / t ^ 2 - 1 + t ^ 2) • (adoMatrix t s * adoMatrix t s) +
+      ((s - 1) / 2 / t ^ 2 - (s - 1) / 2 + t ^ 2) • adoMatrix t s) 2 j := by
+  have hs3 : s ^ 3 = -3 * s := by rw [pow_succ, hs]
+  fin_cases j <;>
+    simp [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply] <;>
+    field_simp <;> ring_nf <;> (try simp only [hs, hs3]) <;> (try ring_nf)
+
+theorem OMA.L12057.row3 (t s : ℂ) (ht : t ≠ 0) (hs : s ^ 2 = -3) (j : Fin 9) :
+    (adoMatrix t s * adoMatrix t s * adoMatrix t s) 3 j =
+      (-((s - 1) / 2) • (1 : Matrix (Fin 9) (Fin 9) ℂ) +
+      ((s - 1) / 2 / t ^ 2 - 1 + t ^ 2) • (adoMatrix t s * adoMatrix t s) +
+      ((s - 1) / 2 / t ^ 2 - (s - 1) / 2 + t ^ 2) • adoMatrix t s) 3 j := by
+  have hs3 : s ^ 3 = -3 * s := by rw [pow_succ, hs]
+  fin_cases j <;>
+    simp [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply] <;>
+    field_simp <;> ring_nf <;> (try simp only [hs, hs3]) <;> (try ring_nf)
+
+theorem OMA.L12057.row4 (t s : ℂ) (ht : t ≠ 0) (hs : s ^ 2 = -3) (j : Fin 9) :
+    (adoMatrix t s * adoMatrix t s * adoMatrix t s) 4 j =
+      (-((s - 1) / 2) • (1 : Matrix (Fin 9) (Fin 9) ℂ) +
+      ((s - 1) / 2 / t ^ 2 - 1 + t ^ 2) • (adoMatrix t s * adoMatrix t s) +
+      ((s - 1) / 2 / t ^ 2 - (s - 1) / 2 + t ^ 2) • adoMatrix t s) 4 j := by
+  have hs3 : s ^ 3 = -3 * s := by rw [pow_succ, hs]
+  fin_cases j <;>
+    simp [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply] <;>
+    field_simp <;> ring_nf <;> (try simp only [hs, hs3]) <;> (try ring_nf)
+
+theorem OMA.L12057.row5 (t s : ℂ) (ht : t ≠ 0) (hs : s ^ 2 = -3) (j : Fin 9) :
+    (adoMatrix t s * adoMatrix t s * adoMatrix t s) 5 j =
+      (-((s - 1) / 2) • (1 : Matrix (Fin 9) (Fin 9) ℂ) +
+      ((s - 1) / 2 / t ^ 2 - 1 + t ^ 2) • (adoMatrix t s * adoMatrix t s) +
+      ((s - 1) / 2 / t ^ 2 - (s - 1) / 2 + t ^ 2) • adoMatrix t s) 5 j := by
+  have hs3 : s ^ 3 = -3 * s := by rw [pow_succ, hs]
+  fin_cases j <;>
+    simp [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply] <;>
+    field_simp <;> ring_nf <;> (try simp only [hs, hs3]) <;> (try ring_nf)
+
+theorem OMA.L12057.row6 (t s : ℂ) (ht : t ≠ 0) (hs : s ^ 2 = -3) (j : Fin 9) :
+    (adoMatrix t s * adoMatrix t s * adoMatrix t s) 6 j =
+      (-((s - 1) / 2) • (1 : Matrix (Fin 9) (Fin 9) ℂ) +
+      ((s - 1) / 2 / t ^ 2 - 1 + t ^ 2) • (adoMatrix t s * adoMatrix t s) +
+      ((s - 1) / 2 / t ^ 2 - (s - 1) / 2 + t ^ 2) • adoMatrix t s) 6 j := by
+  have hs3 : s ^ 3 = -3 * s := by rw [pow_succ, hs]
+  fin_cases j <;>
+    simp [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply] <;>
+    field_simp <;> ring_nf <;> (try simp only [hs, hs3]) <;> (try ring_nf)
+
+theorem OMA.L12057.row7 (t s : ℂ) (ht : t ≠ 0) (hs : s ^ 2 = -3) (j : Fin 9) :
+    (adoMatrix t s * adoMatrix t s * adoMatrix t s) 7 j =
+      (-((s - 1) / 2) • (1 : Matrix (Fin 9) (Fin 9) ℂ) +
+      ((s - 1) / 2 / t ^ 2 - 1 + t ^ 2) • (adoMatrix t s * adoMatrix t s) +
+      ((s - 1) / 2 / t ^ 2 - (s - 1) / 2 + t ^ 2) • adoMatrix t s) 7 j := by
+  have hs3 : s ^ 3 = -3 * s := by rw [pow_succ, hs]
+  fin_cases j <;>
+    simp [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply] <;>
+    field_simp <;> ring_nf <;> (try simp only [hs, hs3]) <;> (try ring_nf)
+
+theorem OMA.L12057.row8 (t s : ℂ) (ht : t ≠ 0) (hs : s ^ 2 = -3) (j : Fin 9) :
+    (adoMatrix t s * adoMatrix t s * adoMatrix t s) 8 j =
+      (-((s - 1) / 2) • (1 : Matrix (Fin 9) (Fin 9) ℂ) +
+      ((s - 1) / 2 / t ^ 2 - 1 + t ^ 2) • (adoMatrix t s * adoMatrix t s) +
+      ((s - 1) / 2 / t ^ 2 - (s - 1) / 2 + t ^ 2) • adoMatrix t s) 8 j := by
+  have hs3 : s ^ 3 = -3 * s := by rw [pow_succ, hs]
+  fin_cases j <;>
+    simp [adoMatrix, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply] <;>
+    field_simp <;> ring_nf <;> (try simp only [hs, hs3]) <;> (try ring_nf)
+
+theorem OMA.L12057.rad_sq : radical ^ 2 = -3 := by
+  rw [radical, mul_pow, Complex.I_sq, ← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
+  push_cast
+  ring
+
+theorem OMA.L12057.root_eq : root = (1 + radical) / 2 := by
+  apply Complex.ext
+  · rw [root, Complex.exp_ofReal_mul_I_re, Real.cos_pi_div_three]
+    simp [radical]
+  · rw [root, Complex.exp_ofReal_mul_I_im, Real.sin_pi_div_three]
+    simp [radical]
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2206_12057.main := by
   intro t ht
-  dsimp only
-  rw [OMA.ado_root_sq]
-  have hs : OMA.S_arxiv_2206_12057.radical ^ 2 = -3 := by
-    have h3 : ((Real.sqrt 3 : ℝ) : ℂ) ^ 2 = 3 := by
-      rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
-      norm_num
-    unfold OMA.S_arxiv_2206_12057.radical
-    rw [mul_pow, Complex.I_sq, h3]
-    norm_num
-  exact OMA.ado_cubic t _ ht hs
+  show adoMatrix t radical ^ 3 = _
+  have hw : root ^ 2 = (radical - 1) / 2 := by
+    rw [OMA.L12057.root_eq]
+    have := OMA.L12057.rad_sq
+    linear_combination (1 / 4 : ℂ) * this
+  rw [hw, pow_succ, sq]
+  have hr := OMA.L12057.rad_sq
+  ext i j
+  fin_cases i
+  · exact OMA.L12057.row0 t radical ht hr j
+  · exact OMA.L12057.row1 t radical ht hr j
+  · exact OMA.L12057.row2 t radical ht hr j
+  · exact OMA.L12057.row3 t radical ht hr j
+  · exact OMA.L12057.row4 t radical ht hr j
+  · exact OMA.L12057.row5 t radical ht hr j
+  · exact OMA.L12057.row6 t radical ht hr j
+  · exact OMA.L12057.row7 t radical ht hr j
+  · exact OMA.L12057.row8 t radical ht hr j

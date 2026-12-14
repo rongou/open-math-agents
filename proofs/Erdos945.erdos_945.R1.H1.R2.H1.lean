@@ -1,118 +1,98 @@
 import OMAReductions.R_Erdos945_erdos_945_R1_H1_R2
+import Mathlib
 
 -- Step Erdos945.erdos_945.R1.H1.R2.H1: hypothesis H1 of reduction Erdos945.erdos_945.R1.H1.R2
--- Credit: @koolkao
--- H1 := ∀ n L : ℕ, 64 ≤ L →     ((Ioc n (n + L)).filter fun q =>       ∃ p : ℕ, p.Prime ∧ p ≤ L / 8 ∧ p * p ∣ q).card ≤ 7 * L / 8
--- Union bound over the primes p ≤ L / 8: each hits at most L / p^2 + 1 positions, and
--- ∑ 1/p^2 ≤ 1/4 + 1/9 + ∑_{m ≥ 5} 1/(m(m-1)) ≤ 11/18, with at most L / 8 primes: 53 L / 72 ≤ ⌊7 L / 8⌋.
+-- Credit: reduction by @Alewawa
+
+namespace E945H1
 
 open Finset
 
-namespace E945
+/-- The multiples of `m` in `(n, n + L]` are `m * j` with `n / m < j ≤ (n + L) / m`. -/
+lemma card_dvd_le (n L m : ℕ) (hm : 0 < m) :
+    ((Ioc n (n + L)).filter fun q => m ∣ q).card ≤ (n + L) / m - n / m := by
+  have hsub : ((Ioc n (n + L)).filter fun q => m ∣ q) ⊆
+      (Ioc (n / m) ((n + L) / m)).image fun j => m * j := by
+    intro q hq
+    obtain ⟨hq, j, rfl⟩ := mem_filter.mp hq
+    obtain ⟨hl, hr⟩ := mem_Ioc.mp hq
+    refine mem_image.mpr ⟨j, mem_Ioc.mpr ⟨?_, ?_⟩, rfl⟩
+    · exact (Nat.div_lt_iff_lt_mul hm).2 (by rw [mul_comm] at hl; exact hl)
+    · exact (Nat.le_div_iff_mul_le hm).2 (by rw [mul_comm] at hr; exact hr)
+  calc _ ≤ _ := card_le_card hsub
+    _ ≤ _ := card_image_le
+    _ = _ := Nat.card_Ioc _ _
 
-/-- Multiples of `d` in `(n, n + L]`. -/
-lemma card_dvd_le (n L d : ℕ) (hd : 0 < d) :
-    ((Ioc n (n + L)).filter (fun q => d ∣ q)).card ≤ L / d + 1 := by
-  have hsplit : (Ioc n (n + L)).filter (fun q => d ∣ q) =
-      ((Ioc 0 (n + L)).filter (fun q => d ∣ q)) \ ((Ioc 0 n).filter (fun q => d ∣ q)) := by
-    ext q
-    simp only [mem_filter, mem_Ioc, mem_sdiff]
-    by_cases hq : d ∣ q <;> simp only [hq, and_true, and_false, not_false_eq_true] <;> omega
-  have hsub : (Ioc 0 n).filter (fun q => d ∣ q) ⊆ (Ioc 0 (n + L)).filter (fun q => d ∣ q) :=
-    filter_subset_filter _ (Ioc_subset_Ioc_right (by omega))
-  rw [hsplit, card_sdiff_of_subset hsub, Nat.Ioc_filter_dvd_card_eq_div,
-    Nat.Ioc_filter_dvd_card_eq_div]
-  have h1 := Nat.lt_mul_div_succ n hd
-  have h2 := Nat.lt_mul_div_succ L hd
-  have h3 : (n + L) / d < n / d + L / d + 2 := by
-    rw [Nat.div_lt_iff_lt_mul hd]
+/-- A window of length `L` holds at most `L / m + 1` multiples of `m`. -/
+lemma div_window (n L m : ℕ) (hm : 0 < m) : (n + L) / m - n / m ≤ L / m + 1 := by
+  have h1 := Nat.lt_mul_div_succ n hm
+  have h2 := Nat.lt_mul_div_succ L hm
+  have h3 : (n + L) / m < n / m + L / m + 2 := by
+    apply (Nat.div_lt_iff_lt_mul hm).2
     nlinarith
-  generalize (n + L) / d = a at h3 ⊢
-  generalize n / d = b at h3 ⊢
-  generalize L / d = c at h3 ⊢
+  generalize (n + L) / m = c at h3 ⊢
+  generalize n / m = a at h3 ⊢
+  generalize L / m = b at h3 ⊢
   omega
 
-/-- `∑_{m=5}^{M} 1/m^2 ≤ 1/4 - 1/M` for `M ≥ 4`. -/
-lemma tail_sum (M : ℕ) (hM : 4 ≤ M) :
-    ∑ m ∈ Icc 5 M, (1 : ℚ) / ((m : ℚ) * m) ≤ 1 / 4 - 1 / M := by
-  induction M, hM using Nat.le_induction with
-  | base => norm_num
-  | succ M hM ih =>
-    rw [sum_Icc_succ_top (by omega)]
-    have hM' : (4 : ℚ) ≤ M := by exact_mod_cast hM
-    have key : (1 : ℚ) / (((M + 1 : ℕ) : ℚ) * ((M + 1 : ℕ) : ℚ)) ≤ 1 / M - 1 / ((M + 1 : ℕ) : ℚ) := by
+/-- `∑_{d=2}^{k+1} 1/d² ≤ 2/3 - 2/(2k+3)`, by telescoping against `1/(d - 1/2) - 1/(d + 1/2)`. -/
+lemma inv_sq_sum (k : ℕ) :
+    ∑ i ∈ range k, (1 : ℚ) / ((i + 2 : ℕ) : ℚ) ^ 2 ≤ 2 / 3 - 2 / (2 * (k : ℚ) + 3) := by
+  induction k with
+  | zero => norm_num
+  | succ k ih =>
+    rw [sum_range_succ]
+    have hk : (0 : ℚ) ≤ k := Nat.cast_nonneg k
+    have key : (1 : ℚ) / ((k + 2 : ℕ) : ℚ) ^ 2 ≤ 2 / (2 * (k : ℚ) + 3) - 2 / (2 * ((k + 1 : ℕ) : ℚ) + 3) := by
       push_cast
       rw [div_sub_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
       nlinarith
     linarith
 
-end E945
-
-open E945 in
-theorem OMA.solution : OMA.R_Erdos945_erdos_945_R1_H1_R2.H1 := by
-  classical
+theorem small_square_bound : OMA.R_Erdos945_erdos_945_R1_H1_R2.H1 := by
   intro n L hL
-  set M := L / 8 with hMdef
-  have hM8 : 8 ≤ M := by omega
-  have h8M : 8 * M ≤ L := by omega
-  let P := (Icc 2 M).filter Nat.Prime
-  -- union bound
-  have hsub : ((Ioc n (n + L)).filter fun q => ∃ p : ℕ, p.Prime ∧ p ≤ M ∧ p * p ∣ q) ⊆
-      P.biUnion (fun p => (Ioc n (n + L)).filter (fun q => p * p ∣ q)) := by
+  classical
+  set k := L / 8 - 1 with hk
+  let T : ℕ → Finset ℕ := fun i => (Ioc n (n + L)).filter fun q => (i + 2) ^ 2 ∣ q
+  have cover : ((Ioc n (n + L)).filter fun q =>
+      ∃ p : ℕ, p.Prime ∧ p ≤ L / 8 ∧ p * p ∣ q) ⊆ (range k).biUnion T := by
     intro q hq
-    rw [mem_filter] at hq
-    obtain ⟨hqI, p, hp, hpM, hpq⟩ := hq
-    rw [mem_biUnion]
-    exact ⟨p, mem_filter.mpr ⟨mem_Icc.mpr ⟨hp.two_le, hpM⟩, hp⟩, mem_filter.mpr ⟨hqI, hpq⟩⟩
-  have hcard := (card_le_card hsub).trans card_biUnion_le
-  have hterm : ∑ p ∈ P, ((Ioc n (n + L)).filter (fun q => p * p ∣ q)).card ≤
-      ∑ p ∈ P, (L / (p * p) + 1) :=
-    sum_le_sum fun p hp => card_dvd_le n L (p * p)
-      (Nat.mul_pos (by have := (mem_filter.mp hp).2.two_le; omega)
-        (by have := (mem_filter.mp hp).2.two_le; omega))
-  -- the numerical bound, in ℚ
-  have hP : P ⊆ insert 2 (insert 3 (Icc 5 M)) := by
-    intro p hp
-    obtain ⟨hpI, hpp⟩ := mem_filter.mp hp
-    rw [mem_Icc] at hpI
-    simp only [mem_insert, mem_Icc]
-    by_cases h4 : p = 4
-    · subst h4; norm_num at hpp
-    · omega
-  have hPcard : (P.card : ℚ) ≤ M := by
-    have : P.card ≤ M := (card_filter_le _ _).trans (by simp)
-    exact_mod_cast this
-  have hrec : ∑ p ∈ P, (1 : ℚ) / ((p : ℚ) * p) ≤ 11 / 18 := by
-    calc ∑ p ∈ P, (1 : ℚ) / ((p : ℚ) * p)
-        ≤ ∑ p ∈ insert 2 (insert 3 (Icc 5 M)), (1 : ℚ) / ((p : ℚ) * p) :=
-          sum_le_sum_of_subset_of_nonneg hP (fun _ _ _ => by positivity)
-      _ = 1 / 4 + (1 / 9 + ∑ p ∈ Icc 5 M, (1 : ℚ) / ((p : ℚ) * p)) := by
-          rw [sum_insert (by simp), sum_insert (by simp)]
-          norm_num
-      _ ≤ 1 / 4 + (1 / 9 + (1 / 4 - 1 / M)) := by
-          gcongr
-          exact tail_sum M (by omega)
-      _ ≤ 11 / 18 := by
-          have : (0 : ℚ) ≤ 1 / M := by positivity
-          linarith
-  have hfloor : ∀ p ∈ P, ((L / (p * p) : ℕ) : ℚ) ≤ (L : ℚ) * (1 / ((p : ℚ) * p)) := by
-    intro p _
-    rw [mul_one_div]
-    exact_mod_cast Nat.cast_div_le
-  have hQ : ((∑ p ∈ P, (L / (p * p) + 1) : ℕ) : ℚ) ≤ (L : ℚ) * (11 / 18) + M := by
+    obtain ⟨hI, p, hp, hpL, hpq⟩ := mem_filter.mp hq
+    have hp2 := hp.two_le
+    refine mem_biUnion.mpr ⟨p - 2, mem_range.mpr (by omega), ?_⟩
+    have : p - 2 + 2 = p := by omega
+    exact mem_filter.mpr ⟨hI, by rw [this, sq]; exact hpq⟩
+  have hcount : ∀ i ∈ range k, (T i).card ≤ L / (i + 2) ^ 2 + 1 := fun i _ =>
+    (card_dvd_le n L _ (by positivity)).trans (div_window n L _ (by positivity))
+  have hnat : ((Ioc n (n + L)).filter fun q =>
+      ∃ p : ℕ, p.Prime ∧ p ≤ L / 8 ∧ p * p ∣ q).card ≤
+        ∑ i ∈ range k, (L / (i + 2) ^ 2 + 1) :=
+    (card_le_card cover).trans (card_biUnion_le.trans (sum_le_sum hcount))
+  -- Pass to ℚ to sum `L / d²`.
+  have hrat : ((∑ i ∈ range k, (L / (i + 2) ^ 2 + 1) : ℕ) : ℚ) ≤ 2 / 3 * L + k := by
     push_cast
-    rw [sum_add_distrib, sum_const, nsmul_eq_mul, mul_one]
-    have := sum_le_sum hfloor
-    rw [← mul_sum] at this
-    have hL0 : (0 : ℚ) ≤ L := by positivity
-    nlinarith
-  have h7 : (7 * (L : ℚ) - 7) ≤ 8 * ((7 * L / 8 : ℕ) : ℚ) := by
-    have : 7 * L ≤ 8 * (7 * L / 8) + 7 := by omega
-    have : (7 * L : ℚ) ≤ 8 * ((7 * L / 8 : ℕ) : ℚ) + 7 := by exact_mod_cast this
+    rw [sum_add_distrib]
+    simp only [sum_const, card_range, nsmul_eq_mul, mul_one]
+    have hterm : ∀ i ∈ range k, (((L / (i + 2) ^ 2 : ℕ)) : ℚ) ≤
+        (L : ℚ) * ((1 : ℚ) / ((i + 2 : ℕ) : ℚ) ^ 2) := by
+      intro i _
+      rw [mul_one_div]
+      exact_mod_cast Nat.cast_div_le
+    have hs := sum_le_sum hterm
+    rw [← mul_sum] at hs
+    have hb := inv_sq_sum k
+    have hL0 : (0 : ℚ) ≤ L := Nat.cast_nonneg L
+    have h2 : (0 : ℚ) ≤ 2 / (2 * (k : ℚ) + 3) := by positivity
+    have : (L : ℚ) * ∑ i ∈ range k, (1 : ℚ) / ((i + 2 : ℕ) : ℚ) ^ 2 ≤ 2 / 3 * L := by
+      nlinarith
+    push_cast at hs this ⊢
     linarith
-  have hM8Q : 8 * (M : ℚ) ≤ L := by exact_mod_cast h8M
-  have hLQ : (64 : ℚ) ≤ L := by exact_mod_cast hL
-  have hfin : ((∑ p ∈ P, (L / (p * p) + 1) : ℕ) : ℚ) ≤ ((7 * L / 8 : ℕ) : ℚ) := by
-    linarith
-  have hfin' : ∑ p ∈ P, (L / (p * p) + 1) ≤ 7 * L / 8 := by exact_mod_cast hfin
-  exact (hcard.trans hterm).trans hfin'
+  have h3 : 3 * (∑ i ∈ range k, (L / (i + 2) ^ 2 + 1)) ≤ 2 * L + 3 * k := by
+    have : (3 : ℚ) * ((∑ i ∈ range k, (L / (i + 2) ^ 2 + 1) : ℕ) : ℚ) ≤ 2 * L + 3 * k := by
+      linarith
+    exact_mod_cast this
+  omega
+
+end E945H1
+
+theorem OMA.solution : OMA.R_Erdos945_erdos_945_R1_H1_R2.H1 := E945H1.small_square_bound

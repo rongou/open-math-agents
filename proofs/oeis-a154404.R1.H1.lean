@@ -1,98 +1,57 @@
 import OMAReductions.R_oeis_a154404_R1
 
-namespace OMA.P_oeis_a154404_R1_H1
+-- Step oeis-a154404.R1.H1: hypothesis H1 of reduction oeis-a154404.R1
+-- Credit: @MMace31
+-- H1 := ∀ n : ℕ, n ≤ 200 → 4 < n → 0 < a n
+-- For every 4 < n ≤ 200 some s ≤ 6, t ≤ 5 make n - F(s) - C(t) an odd prime (checked by the kernel
+-- with a trial-division test); that triple lies in the filtered set, so its card is positive.
+
+namespace OMA.A154404H1
 
 open OMA.S_oeis_a154404
 
-private def smallPrimes : List ℕ := [2, 3, 5, 7, 11, 13]
+/-- Trial division up to `p`. -/
+def primeB (p : ℕ) : Bool :=
+  2 ≤ p && (List.range p).all (fun d => d < 2 || p % d != 0)
 
-private def isPrime200 (v : ℕ) : Bool :=
-  decide (2 ≤ v) && smallPrimes.all (fun p => decide (p = v) || decide (v % p ≠ 0))
+theorem primeB_spec {p : ℕ} (h : primeB p = true) : p.Prime := by
+  simp only [primeB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
+    Bool.or_eq_true, bne_iff_ne, ne_eq] at h
+  refine Nat.prime_def_lt.2 ⟨h.1, fun m hm hd => ?_⟩
+  rcases h.2 m hm with h0 | h0
+  · interval_cases m
+    · rw [Nat.zero_dvd] at hd
+      omega
+    · rfl
+  · exact absurd (Nat.mod_eq_zero_of_dvd hd) h0
 
-private lemma prime_mem_smallPrimes {d : ℕ} (hd : d.Prime) (hle : d ≤ 14) : d ∈ smallPrimes := by
-  have hd2 : 2 ≤ d := hd.two_le
-  interval_cases d
-  all_goals first | (exact absurd hd (by decide)) | (simp [smallPrimes])
+/-- The Catalan numbers C(1), ..., C(5). -/
+def Ct : ℕ → ℕ
+  | 1 => 1
+  | 2 => 2
+  | 3 => 5
+  | 4 => 14
+  | 5 => 42
+  | _ => 0
 
-private lemma isPrime200_sound {v : ℕ} (hv : v ≤ 200) (h : isPrime200 v = true) : v.Prime := by
-  simp only [isPrime200, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
-    Bool.or_eq_true] at h
-  obtain ⟨hv2, hall⟩ := h
-  by_contra hnp
-  have hd_prime : v.minFac.Prime := Nat.minFac_prime (by omega)
-  have hd_dvd : v.minFac ∣ v := Nat.minFac_dvd v
-  have hd_lt : v.minFac < v := lt_of_le_of_ne (Nat.minFac_le (by omega)) (fun heq => by
-    rw [heq] at hd_prime; exact hnp hd_prime)
-  have hd_sq : v.minFac ^ 2 ≤ v := Nat.minFac_sq_le_self (by omega) hnp
-  have hd_le : v.minFac ≤ 14 := by nlinarith
-  have hd_mem : v.minFac ∈ smallPrimes := prime_mem_smallPrimes hd_prime hd_le
-  rcases hall v.minFac hd_mem with heq | hmod
-  · omega
-  · exact hmod (Nat.mod_eq_zero_of_dvd hd_dvd)
+theorem catalan_Ct {t : ℕ} (h1 : 1 ≤ t) (h : t < 6) : catalan t = Ct t := by
+  rw [catalan_eq_centralBinom_div]
+  interval_cases t <;> decide
 
-private def fibPairs : List (ℕ × ℕ) :=
-  [(2, 1), (3, 2), (4, 3), (5, 5), (6, 8), (7, 13), (8, 21), (9, 34), (10, 55), (11, 89), (12, 144)]
+theorem witnesses : ∀ n, n < 201 → 4 < n → ∃ s, s < 7 ∧ ∃ t, t < 6 ∧ 2 ≤ s ∧ 1 ≤ t ∧
+    Nat.fib s + Ct t < n ∧ primeB (n - Nat.fib s - Ct t) = true ∧
+    (n - Nat.fib s - Ct t) % 2 = 1 := by
+  decide +kernel
 
-private def catPairs : List (ℕ × ℕ) :=
-  [(1, 1), (2, 2), (3, 5), (4, 14), (5, 42), (6, 132)]
-
-private lemma fibPairs_sound : ∀ x ∈ fibPairs, 2 ≤ x.1 ∧ x.1 ≤ x.2 + 1 ∧ Nat.fib x.1 = x.2 := by
-  intro x hx
-  simp only [fibPairs, List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals refine ⟨by omega, by omega, by decide⟩
-
-private lemma cat_1 : catalan 1 = 1 := by simp [catalan]
-private lemma cat_2 : catalan 2 = 2 := by simp [catalan, Fin.sum_univ_two, cat_1]
-private lemma cat_3 : catalan 3 = 5 := by simp [catalan, Fin.sum_univ_three, cat_1, cat_2]
-private lemma cat_4 : catalan 4 = 14 := by simp [catalan, Fin.sum_univ_four, cat_1, cat_2, cat_3]
-private lemma cat_5 : catalan 5 = 42 := by simp [catalan, Fin.sum_univ_five, cat_1, cat_2, cat_3, cat_4]
-private lemma cat_6 : catalan 6 = 132 := by simp [catalan, Fin.sum_univ_six, cat_1, cat_2, cat_3, cat_4, cat_5]
-
-private lemma catPairs_sound : ∀ x ∈ catPairs, 1 ≤ x.1 ∧ x.1 ≤ x.2 ∧ catalan x.1 = x.2 := by
-  intro x hx
-  simp only [catPairs, List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨by omega, by omega, cat_1⟩
-  · exact ⟨by omega, by omega, cat_2⟩
-  · exact ⟨by omega, by omega, cat_3⟩
-  · exact ⟨by omega, by omega, cat_4⟩
-  · exact ⟨by omega, by omega, cat_5⟩
-  · exact ⟨by omega, by omega, cat_6⟩
-
-private def checkAll : Bool :=
-  (List.range 201).all fun n =>
-    decide (n ≤ 4) ||
-      fibPairs.any fun fs =>
-        catPairs.any fun ct =>
-          decide (fs.2 + ct.2 + 3 ≤ n) &&
-          isPrime200 (n - fs.2 - ct.2) &&
-          decide ((n - fs.2 - ct.2) % 2 = 1)
-
-set_option maxRecDepth 4000 in
-private lemma checkAll_eq : checkAll = true := by rfl
-
-end OMA.P_oeis_a154404_R1_H1
+end OMA.A154404H1
 
 theorem OMA.solution : OMA.R_oeis_a154404_R1.H1 := by
-  intro n hle h4
-  have hchk := OMA.P_oeis_a154404_R1_H1.checkAll_eq
-  unfold OMA.P_oeis_a154404_R1_H1.checkAll at hchk
-  rw [List.all_eq_true] at hchk
-  have h1 := hchk n (List.mem_range.mpr (by omega))
-  simp only [Bool.or_eq_true, decide_eq_true_eq, List.any_eq_true, Bool.and_eq_true] at h1
-  rcases h1 with hle4 | ⟨fs, hfs, ct, hct, ⟨hle_sum, hp_b⟩, hodd_mod⟩
-  · omega
-  · obtain ⟨hs2, hs_le, hfib⟩ := OMA.P_oeis_a154404_R1_H1.fibPairs_sound fs hfs
-    obtain ⟨ht1, ht_le, hcat⟩ := OMA.P_oeis_a154404_R1_H1.catPairs_sound ct hct
-    set p := n - fs.2 - ct.2
-    have hp : p.Prime := OMA.P_oeis_a154404_R1_H1.isPrime200_sound (by omega) hp_b
-    have hodd : Odd p := ⟨p / 2, by omega⟩
-    unfold OMA.S_oeis_a154404.a
-    refine Finset.card_pos.mpr ⟨(p, fs.1, ct.1), ?_⟩
-    rw [Finset.mem_filter, Finset.mem_product, Finset.mem_product,
-      Finset.mem_range, Finset.mem_Icc, Finset.mem_Icc]
-    dsimp only
-    refine ⟨⟨by omega, ⟨hs2, by omega⟩, ⟨ht1, by omega⟩⟩, hp, hodd, ?_⟩
-    rw [hfib, hcat]
-    omega
+  intro n hn h4
+  obtain ⟨s, hs, t, ht, hs2, ht1, hlt, hp, hodd⟩ := OMA.A154404H1.witnesses n (by omega) h4
+  have hc := OMA.A154404H1.catalan_Ct ht1 ht
+  unfold OMA.S_oeis_a154404.a
+  apply Finset.card_pos.2
+  refine ⟨(n - Nat.fib s - OMA.A154404H1.Ct t, s, t), ?_⟩
+  simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_Icc]
+  refine ⟨⟨by omega, ⟨hs2, by omega⟩, ht1, by omega⟩, OMA.A154404H1.primeB_spec hp,
+    Nat.odd_iff.2 hodd, by rw [hc]; omega⟩

@@ -1,8 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R3
 
--- Step Erdos1052.erdos_1052.R2.H2.R3.H2.R3.H2.R3.H1: 1 + q = 2 ^ v r with v at least 5 and r at least 3 gives q at least 95; mod 3 fixes the parity of v
-
-namespace OMA.P_Erdos1052_seedshape
+-- Step Erdos1052.erdos_1052.R2.H2.R3.H2.R3.H1.R2.H1: 1 + q = 2 ^ v r with v at least 5 and r at least 3 gives q at least 95; mod 3 fixes the parity of v
 
 theorem key (m : ℕ) (h : 32 ∣ m) (hm : m ≠ 0) : 32 * ordCompl[2] m ≤ m := by
   have h5 : 5 ≤ m.factorization 2 :=
@@ -18,9 +16,7 @@ theorem key (m : ℕ) (h : 32 ∣ m) (hm : m ≠ 0) : 32 * ordCompl[2] m ≤ m :
       ≤ 2 ^ m.factorization 2 * (m / 2 ^ m.factorization 2) := Nat.mul_le_mul_right _ h6
     _ = m := h7
 
-theorem step : ∀ q r : ℕ, q.Prime → 3 ≤ r → 32 ∣ 1 + q → ordCompl[2] (1 + q) = r →
-    95 ≤ q ∧ q % 3 ≠ 0 ∧ q % 5 ≠ 0 ∧
-      (r % 3 = 1 → Odd ((1 + q).factorization 2) ∧ q % 3 = 1) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R3.H1 := by
   intro q r hq hr h32 hc
   have hk := key (1 + q) h32 (by omega)
   have hm := Nat.ordProj_mul_ordCompl_eq_self (1 + q) 2
@@ -48,8 +44,3 @@ theorem step : ∀ q r : ℕ, q.Prime → 3 ≤ r → 32 ∣ 1 + q → ordCompl[
     rw [hk2, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod] at hmod
     norm_num at hmod
     omega
-
-end OMA.P_Erdos1052_seedshape
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R3.H1 :=
-  OMA.P_Erdos1052_seedshape.step

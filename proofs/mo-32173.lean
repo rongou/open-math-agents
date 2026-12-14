@@ -1,269 +1,202 @@
 import OMAStatements.S_mo_32173
-import Mathlib
+/- References:
+Agustí Roig, Mitchell's embedding theorem, MathOverflow (2010), https://mathoverflow.net/questions/32173
+-/
 
-universe u
+open CategoryTheory CategoryTheory.Limits
+open scoped ZeroObject
 
-namespace OMA.Mo32173Disproof
+universe v
 
-open CategoryTheory CategoryTheory.Limits Opposite
+namespace OMA.Mo32173
 
-private abbrev CountableMod : ObjectProperty (ModuleCat.{0} ℤ) :=
-  fun X => Countable X
+abbrev C := FGModuleCat.{0} ℤ
 
-private instance : CountableMod.ContainsZero where
-  exists_zero := ⟨ModuleCat.of ℤ PUnit, by
-    refine ⟨fun Y => ⟨⟨⟨0⟩, fun f => ?_⟩⟩, fun Y => ⟨⟨⟨0⟩, fun f => ?_⟩⟩⟩
-    · ext x
-      have hx : x = 0 := Subsingleton.elim x 0
-      simp [hx]
-    · ext, inferInstance⟩
+instance (n : ℕ) : NeZero (2 ^ (n + 1) : ℕ) := ⟨by positivity⟩
 
-private instance : CountableMod.IsClosedUnderSubobjects where
-  prop_of_mono f _ hY :=
-    have : Countable _ := hY
-    ((ModuleCat.mono_iff_injective f).mp inferInstance).countable
+noncomputable abbrev obj (n : ℕ) : C := FGModuleCat.of ℤ (ZMod (2 ^ (n + 1)))
 
-private instance : CountableMod.IsClosedUnderQuotients where
-  prop_of_epi f _ hX :=
-    have : Countable _ := hX
-    ((ModuleCat.epi_iff_surjective f).mp inferInstance).countable
+noncomputable def shift (n : ℕ) : ZMod (2 ^ (n + 1)) →+ ZMod (2 ^ (n + 1 + 1)) :=
+  ZMod.lift _ ⟨((LinearMap.toSpanSingleton ℤ _ 2).toAddMonoidHom), by
+    change (↑(2 ^ (n + 1) : ℕ) : ℤ) • (2 : ZMod (2 ^ (n + 1 + 1))) = 0
+    simpa only [pow_succ (2 : ℕ) (n + 1), Nat.cast_mul, Nat.cast_ofNat,
+      Int.cast_natCast, zsmul_eq_mul] using (ZMod.natCast_self (2 ^ (n + 1 + 1)))⟩
 
-private instance : CountableMod.IsClosedUnderFiniteProducts where
-  isClosedUnderLimitsOfShape J _ := by
-    refine ObjectProperty.IsClosedUnderLimitsOfShape.mk' ?_
-    rintro _ ⟨F, hF⟩
-    have : ∀ j : J, Countable (F.obj ⟨j⟩) := fun j => hF ⟨j⟩
-    let e := HasLimit.isoOfNatIso Discrete.natIsoFunctor ≪≫
-      ModuleCat.piIsoPi (fun j : J => F.obj ⟨j⟩)
-    exact CountableMod.prop_of_iso e.symm (inferInstance : Countable (∀ j : J, F.obj ⟨j⟩))
+lemma shift_cast (n : ℕ) (a : ℤ) :
+    shift n (a : ZMod (2 ^ (n + 1))) = a • (2 : ZMod (2 ^ (n + 1 + 1))) := by
+  unfold shift
+  rw [ZMod.lift_coe]
+  rfl
 
-private abbrev CMod : Type 1 := CountableMod.FullSubcategory
+noncomputable def step (n : ℕ) : obj n ⟶ obj (n + 1) :=
+  FGModuleCat.ofHom (shift n).toIntLinearMap
 
-private lemma countable_quotient (M : Submodule ℤ (ℕ →₀ ℤ)) :
-    Countable ((ℕ →₀ ℤ) ⧸ M) :=
-  (Submodule.Quotient.mk_surjective M).countable
+noncomputable abbrev diagram : ℕ ⥤ C := Functor.ofSequence step
 
-private lemma essentiallySmall_cmod : EssentiallySmall.{0} CMod := by
-  rw [essentiallySmall_iff]
-  refine ⟨?_, inferInstance⟩
-  let rep : Submodule ℤ (ℕ →₀ ℤ) → Skeleton CMod :=
-    fun M => toSkeleton ⟨ModuleCat.of ℤ ((ℕ →₀ ℤ) ⧸ M), countable_quotient M⟩
-  refine small_of_surjective (f := rep) ?_
-  intro s
-  obtain ⟨X, rfl⟩ := Quotient.exists_rep (s := isIsomorphicSetoid CMod) s
-  have : Countable X.obj := X.property
-  have : Nonempty X.obj := ⟨0⟩
-  obtain ⟨g, hg⟩ := exists_surjective_nat X.obj
-  let φ : (ℕ →₀ ℤ) →ₗ[ℤ] X.obj := Finsupp.linearCombination ℤ g
-  have hφ : Function.Surjective φ := by
-    intro x
-    obtain ⟨n, rfl⟩ := hg x
-    refine ⟨Finsupp.single n 1, ?_⟩
-    simp only [φ, Finsupp.linearCombination_single]
-    exact @one_smul ℤ _ _ X.obj.isModule.toMulAction (g n)
-  let eMod : ModuleCat.of ℤ ((ℕ →₀ ℤ) ⧸ LinearMap.ker φ) ≅ X.obj :=
-    (LinearMap.quotKerEquivOfSurjective φ hφ).toModuleIso
-  let e : (⟨ModuleCat.of ℤ ((ℕ →₀ ℤ) ⧸ LinearMap.ker φ), countable_quotient (LinearMap.ker φ)⟩ :
-      CMod) ≅ X :=
-    CountableMod.isoMk eMod
-  exact ⟨LinearMap.ker φ, Quotient.sound (s := isIsomorphicSetoid CMod) ⟨e⟩⟩
 
-private local instance : EssentiallySmall.{0} CMod := essentiallySmall_cmod
+lemma dia_cast {i j : ℕ} (h : i ≤ j) (a : ℤ) :
+    (diagram.map (homOfLE h)).hom.hom (a : ZMod (2 ^ (i + 1))) =
+      ((a * 2 ^ (j - i) : ℤ) : ZMod (2 ^ (j + 1))) := by
+  induction j, h using Nat.le_induction with
+  | base =>
+    rw [show homOfLE (le_refl i) = 𝟙 i from Subsingleton.elim _ _, CategoryTheory.Functor.map_id]
+    simp
+    rfl
+  | succ j h ih =>
+    have hEq : homOfLE (Nat.le.step h) =
+        homOfLE h ≫ homOfLE (Nat.le_succ j) := Subsingleton.elim _ _
+    rw [hEq, Functor.map_comp, show diagram.map (homOfLE (Nat.le_succ j)) = step j
+      from Functor.ofSequence_map_homOfLE_succ step j]
+    change shift j ((diagram.map (homOfLE h)).hom.hom _) = _
+    rw [ih, shift_cast, show j + 1 - i = j - i + 1 by omega, pow_succ (2 : ℤ) (j - i),
+      ← mul_assoc, Int.cast_mul, zsmul_eq_mul, Int.cast_ofNat]
 
-private abbrev C₀ : Type 0 := SmallModel.{0} CMod
 
-private noncomputable local instance : Preadditive C₀ :=
-  Preadditive.ofFullyFaithful (equivSmallModel.{0} CMod).fullyFaithfulInverse
-
-private noncomputable local instance : HasFiniteProducts C₀ := by
-  have : ∀ (J : Type) [Finite J], HasLimitsOfShape (Discrete J) C₀ := fun J _ =>
-    Adjunction.hasLimitsOfShape_of_equivalence (equivSmallModel.{0} CMod).inverse
-  exact ⟨fun _ => inferInstance⟩
-
-private noncomputable local instance : Abelian C₀ :=
-  abelianOfEquivalence (equivSmallModel.{0} CMod).inverse
-
-private abbrev C : Type u := AsSmall.{u} C₀
-
-private abbrev A : Type u := Cᵒᵖ
-
-private noncomputable def equivC : CMod ≌ C :=
-  (equivSmallModel.{0} CMod).trans AsSmall.equiv
-
-private noncomputable abbrev FObj : CMod := ⟨ModuleCat.of ℤ (ℕ →₀ ℤ), inferInstance⟩
-private abbrev ZObj : CMod := ⟨ModuleCat.of ℤ ℤ, inferInstance⟩
-private abbrev ZeroObj : CMod := ⟨ModuleCat.of ℤ PUnit, inferInstance⟩
-
-private lemma isZero_zeroObj : IsZero ZeroObj := by
-  refine ⟨fun Y => ⟨⟨⟨0⟩, fun f => ?_⟩⟩, fun Y => ⟨⟨⟨0⟩, fun f => ?_⟩⟩⟩
-  · apply CountableMod.hom_ext
-    ext x
-    have hx : x = 0 := Subsingleton.elim x 0
-    simp [hx]
-  · apply CountableMod.hom_ext
-    ext
-
-private noncomputable def shiftMap (d : ℕ) : FObj ⟶ FObj :=
-  CountableMod.homMk (ModuleCat.ofHom (Finsupp.lmapDomain ℤ ℤ (· + d)))
-
-private lemma shiftMap_zero : shiftMap 0 = 𝟙 FObj := by
-  apply CountableMod.hom_ext
+lemma dia_mono {i j : ℕ} (f : i ⟶ j) : Mono (diagram.map f) := by
+  have h := leOfHom f
+  have hf : f = homOfLE h := Subsingleton.elim _ _
+  rw [hf]
+  have hinj : Function.Injective (diagram.map (homOfLE h)).hom.hom := by
+    apply (injective_iff_map_eq_zero _).2
+    intro x hx
+    obtain ⟨a, rfl⟩ := ZMod.intCast_surjective x
+    rw [dia_cast] at hx
+    change ((a * 2 ^ (j - i) : ℤ) : ZMod (2 ^ (j + 1))) = 0 at hx
+    rw [ZMod.intCast_zmod_eq_zero_iff_dvd, show j + 1 = i + 1 + (j - i) by omega,
+      pow_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] at hx
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2
+      ((mul_dvd_mul_iff_right (by positivity : (2 : ℤ) ^ (j - i) ≠ 0)).1 hx)
+  constructor
+  intro Z g k heq
+  apply FGModuleCat.hom_ext
   ext x
-  simp [shiftMap]
+  exact hinj (congrArg (fun m : Z ⟶ diagram.obj j => m.hom.hom x) heq)
 
-private lemma shiftMap_add (d₁ d₂ : ℕ) : shiftMap d₁ ≫ shiftMap d₂ = shiftMap (d₁ + d₂) := by
-  apply CountableMod.hom_ext
-  ext j
-  simp [shiftMap, add_assoc]
+-- Noetherianity gives a uniform exponent for all elements killed by a power of two.
+lemma bounded_power_torsion (M : C) : ∃ N : ℕ, ∀ (m : ℕ) (x : M),
+    (2 ^ m : ℤ) • x = 0 → (2 ^ N : ℤ) • x = 0 := by
+  have sm (a : ℤ) (x : M) := Int.cast_smul_eq_zsmul ℤ a x
+  simp only [Int.cast_id] at sm
+  let K : ℕ →o Submodule ℤ M :=
+    { toFun := fun n => LinearMap.ker (LinearMap.lsmul ℤ M (2 ^ n))
+      monotone' := by
+        intro i j hij x hx
+        simp only [LinearMap.mem_ker, LinearMap.lsmul_apply, sm] at hx ⊢
+        rw [show j = (j - i) + i by omega, pow_add, mul_zsmul, hx, zsmul_zero] }
+  obtain ⟨N, hN⟩ := monotone_stabilizes_iff_noetherian.mpr
+    (inferInstance : IsNoetherian ℤ M) K
+  refine ⟨N, fun m x hx => ?_⟩
+  have mem_iff (n : ℕ) : x ∈ K n ↔ (2 ^ n : ℤ) • x = 0 := by
+    change x ∈ LinearMap.ker (LinearMap.lsmul ℤ M (2 ^ n)) ↔ _
+    simp only [LinearMap.mem_ker, LinearMap.lsmul_apply, sm]
+  have hmem := (mem_iff m).2 hx
+  apply (mem_iff N).1
+  by_cases h : m ≤ N
+  · exact K.monotone h hmem
+  · rwa [hN m (by omega)]
 
-private noncomputable def diagD : (ULift.{u} ℕ)ᵒᵖ ⥤ CMod where
-  obj _ := FObj
-  map {m n} _ := shiftMap (m.unop.down - n.unop.down)
-  map_id _ := by simp [shiftMap_zero]
-  map_comp {m n k} f g := by
-    have hmn : n.unop ≤ m.unop := leOfHom f.unop
-    have hnk : k.unop ≤ n.unop := leOfHom g.unop
-    have hmn' : n.unop.down ≤ m.unop.down := hmn
-    have hnk' : k.unop.down ≤ n.unop.down := hnk
-    have hsub : (m.unop.down - n.unop.down) + (n.unop.down - k.unop.down) =
-        m.unop.down - k.unop.down := by omega
-    rw [shiftMap_add, hsub]
+-- A compatible cocone sends each generator to a sufficiently large multiple of a later one.
+lemma legs_zero (s : Cocone diagram) (n : ℕ) : s.ι.app n = 0 := by
+  obtain ⟨N, hN⟩ := bounded_power_torsion s.pt
+  let m := n + N
+  have hnm : n ≤ m := Nat.le_add_right _ _
+  let g : ZMod (2 ^ (m + 1)) →ₗ[ℤ] s.pt := (s.ι.app m).hom.hom
+  have hgen (a : ℤ) : a • (1 : ZMod (2 ^ (m + 1))) = a := by
+    simp [zsmul_eq_mul]
+  have hold : (2 ^ (m + 1) : ℤ) • g 1 = 0 := by
+    rw [← map_zsmul, hgen]
+    simpa only [Int.cast_pow, Int.cast_ofNat, Nat.cast_pow, Nat.cast_ofNat, map_zero] using
+      congrArg g (ZMod.natCast_self (2 ^ (m + 1)))
+  have hkill := hN (m + 1) _ hold
+  apply FGModuleCat.hom_ext
+  ext x
+  obtain ⟨a, rfl⟩ := ZMod.intCast_surjective x
+  have hn := congrArg (fun f : diagram.obj n ⟶ s.pt =>
+    f.hom.hom (a : ZMod (2 ^ (n + 1)))) (s.w (homOfLE hnm))
+  change g ((diagram.map (homOfLE hnm)).hom.hom _) = _ at hn
+  change (s.ι.app n).hom.hom (a : ZMod (2 ^ (n + 1))) = 0
+  rw [← hn, dia_cast, show m - n = N by dsimp [m]; omega, ← hgen, map_zsmul, mul_zsmul,
+    hkill, zsmul_zero]
 
-private noncomputable def zeroCone : Cone (diagD.{u}) where
-  pt := ZeroObj
-  π :=
-    { app := fun _ => 0
-      naturality := fun _ _ _ => by simp }
+noncomputable def zeroCocone : Cocone diagram where
+  pt := 0
+  ι := { app := fun _ => 0 }
 
-private noncomputable def isLimitZeroCone : IsLimit (zeroCone.{u}) where
-  lift _ := 0
-  fac s m := by
-    simp only [zeroCone]
-    symm
-    apply CountableMod.hom_ext
-    ext t
-    let fm : s.pt.obj ⟶ ModuleCat.of ℤ (ℕ →₀ ℤ) := (s.π.app m).hom
-    change fm t = 0
-    apply Finsupp.ext
-    intro k
-    let n : (ULift.{u} ℕ)ᵒᵖ := op ⟨m.unop.down + k + 1⟩
-    have hle : m.unop.down ≤ n.unop.down := by dsimp [n]; omega
-    have hhom : n ⟶ m := (homOfLE (show m.unop ≤ n.unop from hle)).op
-    have hw := s.w hhom
-    have hval := congr_arg (fun (φ : s.pt ⟶ FObj) => (φ.hom t) k) hw
-    dsimp [diagD, shiftMap] at hval
-    have hdiff : n.unop.down - m.unop.down = k + 1 := by dsimp [n]; omega
-    rw [hdiff] at hval
-    change (fm t) k = 0
-    rw [← hval]
-    apply Finsupp.mapDomain_of_notMem_range
-    rintro ⟨j, hj⟩
-    dsimp at hj
-    omega
-  uniq _ m _ := isZero_zeroObj.eq_of_tgt m 0
+noncomputable def zeroColimit : IsColimit zeroCocone :=
+  IsColimit.mk (fun _ => 0)
+    (fun s j => by
+      change (0 : diagram.obj j ⟶ (0 : C)) ≫ (0 : (0 : C) ⟶ s.pt) = s.ι.app j
+      calc
+        _ = 0 := zero_comp
+        _ = _ := (legs_zero s j).symm)
+    (fun _ f _ => (isZero_zero C).eq_of_src f 0)
 
-private noncomputable def sumHom : FObj ⟶ ZObj :=
-  CountableMod.homMk (ModuleCat.ofHom (Finsupp.linearCombination ℤ (fun _ : ℕ => (1 : ℤ))))
-
-private lemma shiftMap_comp_sumHom (d : ℕ) : shiftMap d ≫ sumHom = sumHom := by
-  apply CountableMod.hom_ext
-  ext j
-  simp [shiftMap, sumHom]
-
-private lemma epi_sumHom : Epi sumHom := by
-  have hsurj : Function.Surjective (CountableMod.ι.map sumHom) := by
-    intro z
-    refine ⟨Finsupp.single 0 z, ?_⟩
-    simp [sumHom]
-  have : Epi (CountableMod.ι.map sumHom) := (ModuleCat.epi_iff_surjective _).mpr hsurj
-  exact CountableMod.ι.epi_of_epi_map inferInstance
-
-private lemma disproof_aux :
-    ¬ (∀ (A : Type u) [SmallCategory A] [Abelian A],
-      ∃ (R : Type u) (_ : Ring R) (V : Functor A (ModuleCat.{u} R)),
-        V.Full ∧ V.Faithful ∧
-        PreservesFiniteLimits V ∧
-        PreservesFiniteColimits V ∧
-        (∀ J : Type u, PreservesLimitsOfShape (Discrete J) V) ∧
-        (∀ (J : Type u) [SmallCategory J] [IsFiltered J],
-          PreservesColimitsOfShape J V)) := by
-  intro hmain
-  obtain ⟨R, _, V, _, hFaith, hFinLim, _, _, hFilt⟩ := hmain (A.{u})
-  have : V.Faithful := hFaith
-  have : PreservesFiniteLimits V := hFinLim
-  have : PreservesColimitsOfShape (ULift.{u} ℕ) V := hFilt (ULift.{u} ℕ)
-  have : V.PreservesMonomorphisms := inferInstance
-  let D_C : (ULift.{u} ℕ)ᵒᵖ ⥤ C.{u} := diagD.{u} ⋙ equivC.{u}.functor
-  let c_C : Cone D_C := equivC.{u}.functor.mapCone zeroCone.{u}
-  have hc_C : IsLimit c_C := isLimitOfPreserves equivC.{u}.functor isLimitZeroCone.{u}
-  let D_A : ULift.{u} ℕ ⥤ A.{u} := D_C.rightOp
-  let cc_A : Cocone D_A := coconeRightOpOfCone c_C
-  have hcc_A : IsColimit cc_A := isColimitCoconeRightOpOfCone D_C hc_C
-  let cc_V : Cocone (D_A ⋙ V) := V.mapCocone cc_A
-  have hcc_V : IsColimit cc_V := isColimitOfPreserves V hcc_A
-  have hzero_C : IsZero (equivC.{u}.functor.obj ZeroObj) :=
-    equivC.{u}.functor.map_isZero isZero_zeroObj
-  have hzero_A : IsZero cc_A.pt := hzero_C.op
-  have hzero_V : IsZero cc_V.pt := V.map_isZero hzero_A
-  have hsub_V : Subsingleton cc_V.pt := by
-    refine ⟨fun a b => ?_⟩
-    have h1 : (𝟙 cc_V.pt : cc_V.pt ⟶ cc_V.pt) = 0 := hzero_V.eq_of_src _ _
-    have ha : (𝟙 cc_V.pt : cc_V.pt ⟶ cc_V.pt) a = (0 : cc_V.pt ⟶ cc_V.pt) a :=
-      congr_arg (fun f => f a) h1
-    have hb : (𝟙 cc_V.pt : cc_V.pt ⟶ cc_V.pt) b = (0 : cc_V.pt ⟶ cc_V.pt) b :=
-      congr_arg (fun f => f b) h1
-    simpa using ha.trans hb.symm
-  let Z_A : A.{u} := op (equivC.{u}.functor.obj ZObj)
-  let q : ∀ n : ULift.{u} ℕ, Z_A ⟶ D_A.obj n :=
-    fun _ => (equivC.{u}.functor.map sumHom).op
-  have hq_nat : ∀ {m n : ULift.{u} ℕ} (f : m ⟶ n), q m ≫ D_A.map f = q n := by
-    intro m n f
-    dsimp [q, D_A, D_C, diagD]
-    rw [← op_comp, ← Functor.map_comp, shiftMap_comp_sumHom]
-  have hq_mono : ∀ n : ULift.{u} ℕ, Mono (q n) := by
-    intro n
-    have : Epi sumHom := epi_sumHom
-    have : Epi (equivC.{u}.functor.map sumHom) := inferInstance
-    exact op_mono_of_epi _
-  have hVq_inj : ∀ n : ULift.{u} ℕ, Function.Injective (V.map (q n)) := by
-    intro n
-    have : Mono (q n) := hq_mono n
-    exact (ModuleCat.mono_iff_injective (V.map (q n))).mp inferInstance
-  have : PreservesColimitsOfShape (ULift.{u} ℕ) (forget (ModuleCat.{u} R)) := inferInstance
-  let cc_T : Cocone ((D_A ⋙ V) ⋙ forget (ModuleCat.{u} R)) :=
-    (forget (ModuleCat.{u} R)).mapCocone cc_V
-  have hcc_T : IsColimit cc_T := isColimitOfPreserves (forget (ModuleCat.{u} R)) hcc_V
-  have hVZ_zero : ∀ x : V.obj Z_A, x = 0 := by
-    intro x
-    let i0 : ULift.{u} ℕ := ⟨0⟩
-    have heq : cc_T.ι.app i0 (V.map (q i0) x) = cc_T.ι.app i0 0 :=
-      @Subsingleton.elim cc_V.pt hsub_V _ _
-    obtain ⟨k, f, hf⟩ := (Types.FilteredColimit.isColimit_eq_iff' hcc_T
-      (V.map (q i0) x) 0).mp heq
-    have hcomp : V.map (q k) x = 0 := by
-      have h1 : ((D_A ⋙ V) ⋙ forget (ModuleCat.{u} R)).map f (V.map (q i0) x) =
-          V.map (q k) x := by
-        change V.map (D_A.map f) (V.map (q i0) x) = V.map (q k) x
-        rw [← ModuleCat.comp_apply, ← V.map_comp, hq_nat f]
-      have h2 : ((D_A ⋙ V) ⋙ forget (ModuleCat.{u} R)).map f 0 = 0 := by
-        change V.map (D_A.map f) 0 = 0
-        exact map_zero _
-      rw [← h1, hf, h2]
-    exact hVq_inj k (hcomp.trans (map_zero _).symm)
-  have hVid : V.map (𝟙 Z_A) = V.map (0 : Z_A ⟶ Z_A) := by
+lemma impossible {R : Type v} [Ring R] (F : C ⥤ ModuleCat.{v} R)
+    [F.Faithful] [F.PreservesZeroMorphisms] [F.PreservesMonomorphisms]
+    [PreservesColimit diagram F] : False := by
+  let H := diagram ⋙ F
+  have hcol := isColimitOfPreserves F zeroColimit
+  let je := equivSmallModel.{v} ℕ
+  let : IsFiltered (SmallModel.{v} ℕ) := IsFiltered.of_equivalence je
+  let : PreservesColimitsOfShape ℕ (forget (ModuleCat.{v} R)) :=
+    preservesColimitsOfShape_of_equiv je.symm _
+  have htypes := isColimitOfPreserves (forget (ModuleCat R)) hcol
+  -- Equality in a filtered colimit of sets is witnessed at a common later stage.
+  have hinj : Function.Injective ((F.mapCocone zeroCocone).ι.app 0).hom := by
+    intro x y hxy
+    have he : (ConcreteCategory.hom (((forget (ModuleCat R)).mapCocone
+        (F.mapCocone zeroCocone)).ι.app 0)) x =
+        (ConcreteCategory.hom (((forget (ModuleCat R)).mapCocone
+        (F.mapCocone zeroCocone)).ι.app 0)) y := hxy
+    obtain ⟨k, f, g, hfg⟩ := (Types.FilteredColimit.isColimit_eq_iff
+      (H ⋙ forget (ModuleCat R)) htypes).1 he
+    have hfg' : (F.map (diagram.map f)).hom x = (F.map (diagram.map g)).hom y := hfg
+    rw [show g = f from Subsingleton.elim _ _] at hfg'
+    let : Mono (diagram.map f) := dia_mono f
+    exact (ModuleCat.mono_iff_injective (F.map (diagram.map f))).1 (F.map_mono _) hfg'
+  have hzero : (F.mapCocone zeroCocone).ι.app 0 = 0 := F.map_zero _ _
+  rw [hzero] at hinj
+  have hId : 𝟙 (F.obj (diagram.obj 0)) = 0 := by
+    apply ModuleCat.hom_ext
     ext x
-    simp [hVZ_zero x]
-  have hid_A : (𝟙 Z_A : Z_A ⟶ Z_A) = 0 := V.map_injective hVid
-  have hid_C : (𝟙 (equivC.{u}.functor.obj ZObj)) = 0 := Quiver.Hom.op_inj hid_A
-  have hid_Z : (𝟙 ZObj : ZObj ⟶ ZObj) = 0 := by
-    apply equivC.{u}.functor.map_injective
-    simpa [Functor.map_id, Functor.map_zero] using hid_C
-  have h10 : (1 : ℤ) = 0 := by
-    have := congr_arg (fun (φ : ZObj ⟶ ZObj) => φ.hom (1 : ℤ)) hid_Z
-    simp at this
-  omega
+    exact hinj (by simp)
+  have hc : 𝟙 (diagram.obj 0) = 0 := Functor.Faithful.map_injective (F := F) (by
+    rw [CategoryTheory.Functor.map_id, F.map_zero, hId])
+  have hone := congrArg (fun f : diagram.obj 0 ⟶ diagram.obj 0 =>
+    f.hom.hom (1 : ZMod 2)) hc
+  change (1 : ZMod 2) = 0 at hone
+  exact one_ne_zero hone
 
-end OMA.Mo32173Disproof
+-- Use a small model of the source category at the universe of the proposed embedding.
+abbrev Witness := SmallModel.{v} (SmallModel.{0} C)
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_32173.main) :=
-  OMA.Mo32173Disproof.disproof_aux
+noncomputable def witnessEquiv : C ≌ Witness.{v} :=
+  (equivSmallModel.{0} C).trans (equivSmallModel.{v} (SmallModel.{0} C))
+
+noncomputable instance : Preadditive Witness.{v} :=
+  Preadditive.ofFullyFaithful witnessEquiv.fullyFaithfulInverse
+
+instance : HasFiniteProducts Witness.{v} :=
+  ⟨fun _ => Adjunction.hasLimitsOfShape_of_equivalence witnessEquiv.inverse⟩
+
+noncomputable instance : Abelian Witness.{v} := abelianOfEquivalence witnessEquiv.inverse
+
+lemma witnessImpossible {R : Type v} [Ring R] (V : Witness.{v} ⥤ ModuleCat.{v} R)
+    [V.Faithful] [PreservesFiniteLimits V]
+    (hfil : ∀ (J : Type v) [SmallCategory J] [IsFiltered J], PreservesColimitsOfShape J V) :
+    False := by
+  let je := equivSmallModel.{v} ℕ
+  let : IsFiltered (SmallModel.{v} ℕ) := IsFiltered.of_equivalence je
+  let : PreservesColimitsOfShape (SmallModel.{v} ℕ) V := hfil (SmallModel.{v} ℕ)
+  let : PreservesColimitsOfShape ℕ V := preservesColimitsOfShape_of_equiv je.symm V
+  exact impossible (witnessEquiv.functor ⋙ V)
+
+end OMA.Mo32173
+
+open OMA.Mo32173 in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_32173.main) := by
+  intro H
+  obtain ⟨R, hR, V, _, hfaithful, hlim, _, _, hfil⟩ := H Witness
+  let : PreservesFiniteLimits V := hlim
+  let : V.Faithful := hfaithful
+  exact witnessImpossible V hfil

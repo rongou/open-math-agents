@@ -28,48 +28,28 @@ lemma bg : X * (1+branch)^3 = branch * (1-branch) := by
     subst_pow bhs, subst_add bhs, subst_sub bhs] at cS
   simpa [subst_X bhs, ← coe_substAlgHom bhs] using cS
 
-def euler (s : Series) : Series := X * PowerSeries.derivative ℚ s
+def euler : Derivation ℚ Series Series := (X : Series) • PowerSeries.derivative ℚ
 
-lemma euler_mul (a b : Series) : euler (a*b) = euler a*b + a*euler b := by
-  unfold euler
-  rw [Derivation.leibniz]
-  simp only [smul_eq_mul]
-  ring
+lemma euler_apply (f : Series) : euler f = X * PowerSeries.derivative ℚ f := rfl
 
-lemma euler_add (a b : Series) : euler (a+b) = euler a + euler b := by
-  unfold euler
-  rw [map_add,mul_add]
-
-lemma euler_sub (a b : Series) : euler (a-b) = euler a - euler b := by
-  unfold euler
-  rw [map_sub,mul_sub]
-
-lemma euler_pow (a : Series) (n : ℕ) : euler (a^n) = n*a^(n-1)*euler a := by
-  unfold euler
-  rw [PowerSeries.derivative_pow]
-  ring
-
-@[simp] lemma euler_x : euler (X : Series) = X := by simp [euler]
-@[simp] lemma euler_one : euler (1 : Series) = 0 := by simp [euler]
+@[simp] lemma euler_x : euler (X : Series) = X := by simp [euler_apply]
 
 lemma ea (p : Polynomial ℚ) :
     euler (Polynomial.aeval branch p) = Polynomial.aeval branch p.derivative * euler branch := by
-  unfold euler
-  rw [← PowerSeries.subst_coe bhs, PowerSeries.derivative_subst bhs,
-    PowerSeries.derivative_coe, PowerSeries.subst_coe bhs]
-  ring
+  simpa only [smul_eq_mul] using euler.map_aeval p branch
 
 lemma ce (n : ℕ) (p : Series) : coeff n (euler p) = (n : ℚ) * coeff n p := by
   cases n with
-  | zero => simp [euler, coeff_zero_eq_constantCoeff_apply]
+  | zero => simp [euler_apply, coeff_zero_eq_constantCoeff_apply]
   | succ n =>
-    rw [euler, coeff_succ_X_mul, coeff_derivative]
+    rw [euler_apply, coeff_succ_X_mul, coeff_derivative]
     push_cast
     ring
 
 lemma be : (1 - 4*branch + branch^2)*euler branch = branch*(1-branch)*(1+branch) := by
   have h := congrArg euler bg
-  simp only [euler_mul, euler_pow, euler_add, euler_sub, euler_x, euler_one] at h
+  simp only [Derivation.leibniz, Derivation.leibniz_pow, map_add, map_sub, euler_x,
+    Derivation.map_one_eq_zero, smul_eq_mul, nsmul_eq_mul] at h
   linear_combination - (1+branch) * h +
     (1+branch+3*euler branch) * bg
 
@@ -119,7 +99,8 @@ lemma cn {e : ℕ} {f : Series} {p : Polynomial ℚ}
     (hf : d^(e+1)*f = atBranch p) :
     d^(e+3)*euler f = atBranch (H * (D*p.derivative - ((e : Polynomial ℚ)+1)*D.derivative*p)) := by
   have hd := congrArg euler hf
-  rw [euler_mul, euler_pow, ea, Nat.add_sub_cancel] at hd
+  simp only [Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul, nsmul_eq_mul,
+    ea, Nat.add_sub_cancel] at hd
   simp only [map_mul, map_sub, map_add, map_natCast, map_one]
   push_cast at hd
   change d^(e+3)*euler f = atBranch H * (d * atBranch p.derivative - ((e : Series)+1)*atBranch D.derivative*atBranch p)

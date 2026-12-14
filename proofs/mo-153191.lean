@@ -1,345 +1,305 @@
 import OMAStatements.S_mo_153191
 
-namespace OMA.Mo153191
+/-!
+In the Banach space of bounded sequences of triples, use the coordinatewise
+order on the transformed blocks `(p, q, p + q + wₙ r)`, where `wₙ = 1/(n+1)`.
+At level `n` the two net values are supported in block `n`, where their
+transformed values are `(wₙ, 0, wₙ)` and `(0, wₙ, wₙ)`. Their coordinatewise
+maximum in that block is the transform of `(wₙ, wₙ, -1)`.
+-/
 
-open Filter Topology BoundedContinuousFunction S_mo_153191
+open Filter Topology
+open scoped ENNReal
 
-abbrev Block := ℝ × ℝ × ℝ
-abbrev Space := ℕ →ᵇ Block
+namespace OMA.Mo153191Proof
 
-noncomputable def weight (i : ℕ) : ℝ := 1 / ((i : ℝ) + 1)
+open OMA.S_mo_153191
 
-theorem weight_pos (i : ℕ) : 0 < weight i := by
+private abbrev Block := ℝ × ℝ × ℝ
+private abbrev V := lp (fun _ : ℕ => Block) ∞
+
+private noncomputable def weight (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
+
+private theorem weight_pos (n : ℕ) : 0 < weight n := by
   unfold weight
   positivity
 
-theorem weight_antitone : Antitone weight := by
-  intro i j hij
-  exact one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.succ_le_succ hij)
+private theorem weight_le_one (n : ℕ) : weight n ≤ 1 := by
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  exact (div_le_one (by positivity)).2 (by linarith)
 
-theorem weight_le_one (i : ℕ) : weight i ≤ 1 :=
-  (weight_antitone (Nat.zero_le i)).trans (by norm_num [weight])
-
-theorem weight_tendsto : Tendsto weight atTop (𝓝 0) :=
+private theorem weight_tendsto : Tendsto weight atTop (𝓝 0) :=
   tendsto_one_div_add_atTop_nhds_zero_nat
 
--- Observe the left endpoint, midpoint, and right endpoint. Only the midpoint
--- sees the third coordinate, and its coefficient tends to zero.
-noncomputable def observe (i : ℕ) (p : Block) : Block :=
-  (p.1 - p.2.1, p.1 + weight i * p.2.2, p.1 + p.2.1)
+private theorem block_norm_le (z : V) (n : ℕ) : ‖z n‖ ≤ ‖z‖ :=
+  lp.norm_apply_le_norm ENNReal.top_ne_zero z n
 
-theorem block_le {p q : Block} :
-    p ≤ q ↔ p.1 ≤ q.1 ∧ p.2.1 ≤ q.2.1 ∧ p.2.2 ≤ q.2.2 := Iff.rfl
+private def bounded (f : ℕ → Block) (C : ℝ) (hf : ∀ n, ‖f n‖ ≤ C) : V :=
+  ⟨f, memℓp_infty ⟨C, by rintro _ ⟨n, rfl⟩; exact hf n⟩⟩
 
-theorem observe_zero (i : ℕ) : observe i 0 = 0 := by
-  simp [observe]
+private noncomputable def read (n : ℕ) (z : V) : Block :=
+  ((z n).1, (z n).2.1, (z n).1 + (z n).2.1 + weight n * (z n).2.2)
 
-theorem observe_add (i : ℕ) (p q : Block) :
-    observe i (p + q) = observe i p + observe i q := by
-  apply Prod.ext
-  · simp [observe]
-    ring
-  · apply Prod.ext <;> simp [observe] <;> ring
+private theorem continuous_read (n : ℕ) : Continuous (read n) := by
+  have h : Continuous (fun z : V => z n) := by
+    let : Fact (1 ≤ (∞ : ℝ≥0∞)) := ⟨le_top⟩
+    exact (lp.lipschitzWith_one_eval ∞ n).continuous
+  exact h.fst.prodMk (h.snd.fst.prodMk
+    ((h.fst.add h.snd.fst).add (continuous_const.mul h.snd.snd)))
 
-theorem observe_sub (i : ℕ) (p q : Block) :
-    observe i (p - q) = observe i p - observe i q := by
-  apply Prod.ext
-  · simp [observe]
-    ring
-  · apply Prod.ext <;> simp [observe] <;> ring
+private theorem read_zero (n : ℕ) : read n 0 = 0 := by
+  simp [read]
 
-theorem observe_neg (i : ℕ) (p : Block) :
-    observe i (-p) = -observe i p := by
-  simpa [observe_zero] using observe_sub i 0 p
+private theorem read_add (n : ℕ) (x y : V) : read n (x + y) = read n x + read n y := by
+  simp [read, mul_add]; ring
 
-theorem observe_smul (i : ℕ) (a : ℝ) (p : Block) :
-    observe i (a • p) = a • observe i p := by
-  apply Prod.ext
-  · simp [observe, smul_eq_mul]
-    ring
-  · apply Prod.ext <;> simp [observe, smul_eq_mul] <;> ring
+private theorem read_sub (n : ℕ) (x y : V) : read n (x - y) = read n x - read n y := by
+  simp [read, mul_sub]; ring
 
-theorem observe_injective (i : ℕ) (p : Block) (h : observe i p = 0) : p = 0 := by
-  have h₁ : p.1 - p.2.1 = 0 := congrArg Prod.fst h
-  have h₂ : p.1 + weight i * p.2.2 = 0 := congrArg (fun q => q.2.1) h
-  have h₃ : p.1 + p.2.1 = 0 := congrArg (fun q => q.2.2) h
-  have ha : p.1 = 0 := by linarith
-  have hb : p.2.1 = 0 := by linarith
-  have hc : weight i * p.2.2 = 0 := by simpa [ha] using h₂
-  exact Prod.ext ha (Prod.ext hb ((mul_eq_zero.mp hc).resolve_left (weight_pos i).ne'))
+private theorem read_neg (n : ℕ) (x : V) : read n (-x) = -read n x := by
+  simp [read]; ring
 
-theorem observe_continuous (i : ℕ) : Continuous (observe i) := by
-  unfold observe
-  fun_prop
+private theorem read_smul (n : ℕ) (a : ℝ) (x : V) : read n (a • x) = a • read n x := by
+  simp [read, lp.coeFn_smul, smul_eq_mul]; ring
 
-def cone : Set Space := {f | ∀ i, 0 ≤ observe i (f i)}
+private def K : Set V := {z | ∀ n, 0 ≤ read n z}
 
-theorem mem_cone {f : Space} : f ∈ cone ↔ ∀ i, 0 ≤ observe i (f i) := Iff.rfl
+private theorem sub_mem_iff (x y : V) : x - y ∈ K ↔ ∀ n, read n y ≤ read n x := by
+  change (∀ n, 0 ≤ read n (x - y)) ↔ _
+  simp [read_sub, sub_nonneg]
 
-theorem sub_mem_cone (f g : Space) :
-    f - g ∈ cone ↔ ∀ i, observe i (g i) ≤ observe i (f i) := by
-  simp only [mem_cone, BoundedContinuousFunction.sub_apply, observe_sub, sub_nonneg]
+private theorem closed_K : IsClosed K := by
+  have hK : K = ⋂ n, {z : V | 0 ≤ read n z} := by
+    ext z
+    simp [K]
+  rw [hK]
+  exact isClosed_iInter fun n => isClosed_le continuous_const (continuous_read n)
 
-theorem cone_closed : IsClosed cone := by
-  have he : cone = ⋂ i : ℕ, {f : Space | 0 ≤ observe i (f i)} := by
-    ext f
-    simp [cone]
-  rw [he]
-  exact isClosed_iInter fun i =>
-    isClosed_le continuous_const ((observe_continuous i).comp (continuous_eval_const i))
+private theorem add_mem_K (x : V) (hx : x ∈ K) (y : V) (hy : y ∈ K) : x + y ∈ K := by
+  intro n
+  rw [read_add]
+  exact add_nonneg (hx n) (hy n)
 
-theorem cone_add (f : Space) (hf : f ∈ cone) (g : Space) (hg : g ∈ cone) :
-    f + g ∈ cone := by
-  intro i
-  change 0 ≤ observe i (f i + g i)
-  rw [observe_add]
-  exact add_nonneg (hf i) (hg i)
+private theorem smul_mem_K (a : ℝ) (ha : 0 ≤ a) (x : V) (hx : x ∈ K) : a • x ∈ K := by
+  intro n
+  rw [read_smul]
+  exact smul_nonneg ha (hx n)
 
-theorem cone_smul (a : ℝ) (ha : 0 ≤ a) (f : Space) (hf : f ∈ cone) :
-    a • f ∈ cone := by
-  intro i
-  change 0 ≤ observe i (a • f i)
-  rw [observe_smul]
-  exact smul_nonneg ha (hf i)
+private theorem pointed_K (x : V) (hx : x ∈ K) (hnx : -x ∈ K) : x = 0 := by
+  apply lp.ext
+  funext n
+  have hneg := hnx n
+  rw [read_neg, neg_nonneg] at hneg
+  have h := le_antisymm hneg (hx n)
+  have h₁ : (x n).1 = 0 := congrArg Prod.fst h
+  have h₂ : (x n).2.1 = 0 := congrArg (fun t : Block => t.2.1) h
+  have h₃ : (x n).1 + (x n).2.1 + weight n * (x n).2.2 = 0 :=
+    congrArg (fun t : Block => t.2.2) h
+  rw [h₁, h₂, zero_add, zero_add] at h₃
+  have hr := (mul_eq_zero.mp h₃).resolve_left (weight_pos n).ne'
+  exact Prod.ext h₁ (Prod.ext h₂ hr)
 
-theorem cone_pointed (f : Space) (hf : f ∈ cone) (hn : -f ∈ cone) : f = 0 := by
-  apply DFunLike.ext
-  intro i
-  have hi : 0 ≤ observe i (-(f i)) := hn i
-  rw [observe_neg, neg_nonneg] at hi
-  exact observe_injective i (f i) (le_antisymm hi (hf i))
+private theorem solid_K : (interior K).Nonempty := by
+  let e : V := bounded (fun _ => (1, 1, 0)) 1 (by
+    intro n
+    simp [Prod.norm_def])
+  refine ⟨e, mem_interior_iff_mem_nhds.2 (Metric.mem_nhds_iff.2 ⟨1 / 2, by norm_num, ?_⟩)⟩
+  intro z hz n
+  have hz' : ‖z - e‖ < 1 / 2 := by simpa [Metric.mem_ball, dist_eq_norm] using hz
+  have h := (block_norm_le (z - e) n).trans_lt hz'
+  have h₁ := (norm_fst_le ((z - e) n)).trans_lt h
+  have h₂ := (norm_fst_le ((z - e) n).2).trans_lt ((norm_snd_le ((z - e) n)).trans_lt h)
+  have h₃ := (norm_snd_le ((z - e) n).2).trans_lt ((norm_snd_le ((z - e) n)).trans_lt h)
+  change ‖(z n).1 - 1‖ < 1 / 2 at h₁
+  change ‖(z n).2.1 - 1‖ < 1 / 2 at h₂
+  change ‖(z n).2.2 - 0‖ < 1 / 2 at h₃
+  simp only [Real.norm_eq_abs, sub_zero, abs_lt] at h₁ h₂ h₃
+  have hb : -(1 / 2 : ℝ) ≤ weight n * (z n).2.2 := by
+    calc
+      -(1 / 2 : ℝ) ≤ weight n * -(1 / 2) := by linarith [weight_le_one n]
+      _ ≤ weight n * (z n).2.2 := mul_le_mul_of_nonneg_left h₃.1.le (weight_pos n).le
+  change 0 ≤ (z n).1 ∧ 0 ≤ (z n).2.1 ∧ 0 ≤ (z n).1 + (z n).2.1 + weight n * (z n).2.2
+  exact ⟨by linarith [h₁.1], by linarith [h₂.1], by linarith [h₁.1, h₂.1]⟩
 
-theorem cone_solid : (interior cone).Nonempty := by
-  let e : Space := const ℕ (1, 0, 0)
-  refine ⟨e, mem_interior_iff_mem_nhds.mpr (Metric.mem_nhds_iff.mpr
-    ⟨1 / 4, by norm_num, ?_⟩)⟩
-  intro f hf i
-  have hd : ‖f - e‖ < 1 / 4 := by
-    simpa only [Metric.mem_ball, dist_eq_norm] using hf
-  have hnorm := (norm_coe_le_norm (f - e) i).trans_lt hd
-  change ‖((f i).1 - 1, (f i).2.1 - 0, (f i).2.2 - 0)‖ < 1 / 4 at hnorm
-  simp only [Prod.norm_def, Real.norm_eq_abs, max_lt_iff, abs_lt, sub_zero] at hnorm
-  have hc : -(1 / 4 : ℝ) ≤ weight i * (f i).2.2 := calc
-    -(1 / 4 : ℝ) ≤ weight i * (-(1 / 4 : ℝ)) := by linarith [weight_le_one i]
-    _ ≤ weight i * (f i).2.2 :=
-      mul_le_mul_of_nonneg_left hnorm.2.2.1.le (weight_pos i).le
-  change 0 ≤ (f i).1 - (f i).2.1 ∧
-      0 ≤ (f i).1 + weight i * (f i).2.2 ∧ 0 ≤ (f i).1 + (f i).2.1
-  exact ⟨by linarith [hnorm.1.1, hnorm.2.1.2], by linarith [hnorm.1.1],
-    by linarith [hnorm.1.1, hnorm.2.1.1]⟩
-
-structure Index where
-  block : ℕ
-  side : Bool
-
--- Both sides of a block occur in every tail starting at that block.
-instance : Preorder Index where
-  le a b := a.block ≤ b.block
-  le_refl _ := le_rfl
-  le_trans _ _ _ := Nat.le_trans
-
-instance : IsDirected Index (· ≤ ·) where
-  directed a b := by
-    refine ⟨⟨max a.block b.block, false⟩, ?_, ?_⟩
-    · exact le_max_left a.block b.block
-    · exact le_max_right a.block b.block
-
-instance : Nonempty Index := ⟨⟨0, false⟩⟩
-
-noncomputable def spikeBlock (i : ℕ) (s : Bool) : Block :=
-  (weight i, if s then weight i else -weight i, 0)
-
-theorem observe_spike_false (i : ℕ) :
-    observe i (spikeBlock i false) = (2 * weight i, weight i, 0) := by
-  simp [observe, spikeBlock, two_mul, sub_neg_eq_add]
-
-theorem observe_spike_true (i : ℕ) :
-    observe i (spikeBlock i true) = (0, weight i, 2 * weight i) := by
-  simp [observe, spikeBlock, two_mul]
-
-theorem spikeBlock_norm (i : ℕ) (s : Bool) : ‖spikeBlock i s‖ = weight i := by
-  cases s <;> simp [spikeBlock, Prod.norm_def, Real.norm_eq_abs, abs_of_pos (weight_pos i),
-    (weight_pos i).le]
-
-noncomputable def topBlock (i : ℕ) : Block := (2 * weight i, 0, -1)
-
--- In the observed coordinates this is the pointwise maximum of the two spikes.
-theorem observe_topBlock (i : ℕ) :
-    observe i (topBlock i) = (2 * weight i, weight i, 2 * weight i) := by
-  simp [observe, topBlock, two_mul]
-
-theorem observe_spike_nonneg (i : ℕ) (s : Bool) : 0 ≤ observe i (spikeBlock i s) := by
-  have hw : 0 ≤ 2 * weight i := by linarith [weight_pos i]
-  cases s
-  · rw [observe_spike_false, block_le]
-    exact ⟨hw, (weight_pos i).le, le_rfl⟩
-  · rw [observe_spike_true, block_le]
-    exact ⟨le_rfl, (weight_pos i).le, hw⟩
-
-theorem observe_top_nonneg (i : ℕ) : 0 ≤ observe i (topBlock i) := by
-  rw [observe_topBlock, block_le]
-  have hw : 0 ≤ 2 * weight i := by linarith [weight_pos i]
-  exact ⟨hw, (weight_pos i).le, hw⟩
-
-theorem observe_spike_le_top (i : ℕ) (s : Bool) :
-    observe i (spikeBlock i s) ≤ observe i (topBlock i) := by
-  have hw : 0 ≤ 2 * weight i := by linarith [weight_pos i]
-  cases s
-  · rw [observe_spike_false, observe_topBlock, block_le]
-    exact ⟨le_rfl, le_rfl, hw⟩
-  · rw [observe_spike_true, observe_topBlock, block_le]
-    exact ⟨hw, le_rfl, le_rfl⟩
-
-noncomputable def spike (a : Index) : Space :=
-  ofNormedAddCommGroupDiscrete
-    (fun i => if i = a.block then spikeBlock a.block a.side else 0) (weight a.block) (by
-      intro i
-      split
-      · rw [spikeBlock_norm]
-      · simpa using (weight_pos a.block).le)
-
-theorem spike_on (a : Index) : spike a a.block = spikeBlock a.block a.side := by
-  simp [spike]
-
-theorem spike_off (a : Index) {i : ℕ} (hi : i ≠ a.block) : spike a i = 0 := by
-  simp [spike, hi]
-
-theorem spike_norm (a : Index) : ‖spike a‖ ≤ weight a.block := by
-  apply norm_le_of_nonempty.mpr
-  intro i
-  by_cases h : i = a.block
-  · subst i
-    rw [spike_on, spikeBlock_norm]
-  · rw [spike_off a h, norm_zero]
-    exact (weight_pos a.block).le
-
-theorem spike_mem (a : Index) : spike a ∈ cone := by
-  intro i
-  by_cases h : i = a.block
-  · subst i
-    rw [spike_on]
-    exact observe_spike_nonneg _ _
-  · rw [spike_off a h, observe_zero]
-
-noncomputable def upper (n : ℕ) : Space :=
-  ofNormedAddCommGroupDiscrete (fun i => if n ≤ i then topBlock i else 0) 2 (by
-    intro i
-    split
-    · simpa [topBlock, Prod.norm_def, Real.norm_eq_abs, abs_of_pos (weight_pos i)]
-        using weight_le_one i
+private noncomputable def spike (n : ℕ) (t : Block) : V :=
+  bounded (fun j => if j = n then t else 0) ‖t‖ (by
+    intro j
+    split_ifs
+    · exact le_rfl
     · simp)
 
-theorem upper_on {n i : ℕ} (h : n ≤ i) : upper n i = topBlock i := by
-  simp [upper, h]
+private theorem spike_apply (n j : ℕ) (t : Block) :
+    spike n t j = if j = n then t else 0 := rfl
 
-theorem upper_off {n i : ℕ} (h : ¬ n ≤ i) : upper n i = 0 := by
-  simp [upper, h]
+private theorem norm_spike (n : ℕ) (t : Block) : ‖spike n t‖ = ‖t‖ := by
+  apply le_antisymm
+  · apply lp.norm_le_of_forall_le (norm_nonneg t)
+    intro j
+    rw [spike_apply]
+    split_ifs <;> simp
+  · simpa [spike_apply] using block_norm_le (spike n t) n
 
-theorem upper_mem (n : ℕ) : upper n ∈ cone := by
-  intro i
-  by_cases h : n ≤ i
-  · rw [upper_on h]
-    exact observe_top_nonneg i
-  · rw [upper_off h, observe_zero]
+private structure Stage where
+  level : ℕ
+  side : Bool
 
-theorem upper_norm (n : ℕ) : 1 ≤ ‖upper n‖ := by
-  apply le_trans _ (norm_coe_le_norm (upper n) n)
-  rw [upper_on le_rfl]
-  simp [topBlock, Prod.norm_def]
+private instance : Preorder Stage := Preorder.lift Stage.level
 
-theorem spike_tendsto : Tendsto spike atTop (𝓝 0) := by
-  rw [Metric.tendsto_nhds]
-  intro ε hε
-  obtain ⟨N, hN⟩ := eventually_atTop.mp (weight_tendsto.eventually (gt_mem_nhds hε))
-  filter_upwards [eventually_ge_atTop (⟨N, false⟩ : Index)] with a ha
-  rw [dist_zero_right]
-  exact (spike_norm a).trans_lt (hN a.block ha)
+private instance : IsDirected Stage (· ≤ ·) :=
+  ⟨fun a b => ⟨⟨max a.level b.level, false⟩,
+    show a.level ≤ max a.level b.level from le_max_left _ _,
+    show b.level ≤ max a.level b.level from le_max_right _ _⟩⟩
 
-theorem upper_not_tendsto : ¬ Tendsto (fun a : Index => upper a.block) atTop (𝓝 0) := by
-  intro h
-  obtain ⟨a, ha⟩ := eventually_atTop.mp (Metric.tendsto_nhds.mp h 1 zero_lt_one)
-  exact (not_lt_of_ge (upper_norm a.block)) (by simpa only [dist_zero_right] using ha a le_rfl)
+private instance : Nonempty Stage := ⟨⟨0, false⟩⟩
 
-theorem tail_inf (a : Index) :
-    IsInfK cone {v | ∃ b : Index, a ≤ b ∧ spike b = v} 0 := by
+private noncomputable def sample (a : Stage) : V :=
+  spike a.level (if a.side then (weight a.level, 0, 0) else (0, weight a.level, 0))
+
+private theorem norm_sample (a : Stage) : ‖sample a‖ = weight a.level := by
+  rw [sample, norm_spike]
+  cases a.side <;> simp [Prod.norm_def, Real.norm_eq_abs, abs_of_pos (weight_pos a.level),
+    (weight_pos a.level).le]
+
+private theorem read_sample_same (a : Stage) :
+    read a.level (sample a) =
+      if a.side then (weight a.level, 0, weight a.level) else (0, weight a.level, weight a.level) := by
+  cases a with
+  | mk n b => cases b <;> simp [sample, read, spike_apply]
+
+private theorem read_sample_ne (a : Stage) (j : ℕ) (hj : j ≠ a.level) :
+    read j (sample a) = 0 := by
+  simp [read, sample, spike_apply, hj]
+
+private theorem read_sample_nonneg (a : Stage) (j : ℕ) : 0 ≤ read j (sample a) := by
+  by_cases hj : j = a.level
+  · subst j
+    rw [read_sample_same]
+    cases a.side <;> simp [Prod.le_def, (weight_pos a.level).le]
+  · simp [read_sample_ne a j hj]
+
+private theorem not_normal_K :
+    ¬ ∃ C : ℝ, ∀ x y : V, x ∈ K → y - x ∈ K → ‖x‖ ≤ C * ‖y‖ := by
+  rintro ⟨C, hC⟩
+  obtain ⟨n, hn⟩ := exists_nat_gt C
+  let x := spike n (0, 0, 1)
+  let a : Stage := ⟨n, true⟩
+  have hread (j : ℕ) : read j x = if j = n then (0, 0, weight n) else 0 := by
+    by_cases hj : j = n
+    · subst j
+      simp [x, read, spike_apply]
+    · simp [x, read, spike_apply, hj]
+  have hx : x ∈ K := by
+    intro j
+    rw [hread]
+    split_ifs <;> simp [Prod.le_def, (weight_pos n).le]
+  have hy : sample a - x ∈ K := (sub_mem_iff _ _).2 (by
+    intro j
+    rw [hread]
+    by_cases hj : j = n
+    · subst j
+      rw [if_pos rfl]
+      change (0, 0, weight n) ≤ read a.level (sample a)
+      rw [read_sample_same]
+      simp [a, Prod.le_def, (weight_pos n).le]
+    · simp [hj, read_sample_nonneg])
+  have h := hC x (sample a) hx hy
+  rw [norm_sample] at h
+  have hxnorm : ‖x‖ = 1 := by
+    simp [x, norm_spike, Prod.norm_def]
+  rw [hxnorm] at h
+  change 1 ≤ C * weight n at h
+  rw [weight, mul_one_div, le_div_iff₀ (by positivity)] at h
+  linarith
+
+private noncomputable def supremum (a : Stage) : V :=
+  bounded (fun j => if a.level ≤ j then (weight j, weight j, -1) else 0) 1 (by
+    intro j
+    split_ifs <;> simp [Prod.norm_def, Real.norm_eq_abs, abs_of_pos (weight_pos j),
+      weight_le_one j])
+
+private theorem read_supremum (a : Stage) (j : ℕ) :
+    read j (supremum a) = if a.level ≤ j then (weight j, weight j, weight j) else 0 := by
+  unfold read
+  have h : supremum a j = if a.level ≤ j then (weight j, weight j, -1) else 0 := rfl
+  rw [h]
+  split_ifs <;> simp
+
+private theorem read_supremum_nonneg (a : Stage) (j : ℕ) : 0 ≤ read j (supremum a) := by
+  rw [read_supremum]
+  split_ifs <;> simp [Prod.le_def, (weight_pos j).le]
+
+private theorem sample_tail_inf (a : Stage) :
+    IsInfK K {v | ∃ b, a ≤ b ∧ sample b = v} 0 := by
   constructor
   · rintro _ ⟨b, _, rfl⟩
-    simpa only [sub_zero] using spike_mem b
+    exact (sub_mem_iff _ _).2 fun j => by simpa [read_zero] using read_sample_nonneg b j
   · intro u hu
-    apply (sub_mem_cone 0 u).mpr
-    intro i
-    change observe i (u i) ≤ observe i (0 : Block)
-    let b : Index := ⟨max a.block (i + 1), false⟩
-    have hab : a ≤ b := le_max_left a.block (i + 1)
-    have hib : i ≠ b.block :=
-      ne_of_lt ((Nat.lt_succ_self i).trans_le (le_max_right a.block (i + 1)))
-    have h := (sub_mem_cone (spike b) u).mp (hu (spike b) ⟨b, hab, rfl⟩) i
-    simpa only [spike_off b hib] using h
+    apply (sub_mem_iff _ _).2
+    intro j
+    let b : Stage := ⟨max a.level j + 1, false⟩
+    have hab : a ≤ b := (le_max_left a.level j).trans (Nat.le_succ _)
+    have hj : j ≠ b.level := ((le_max_right a.level j).trans_lt (Nat.lt_succ_self _)).ne
+    have h := (sub_mem_iff _ _).1 (hu (sample b) ⟨b, hab, rfl⟩) j
+    rwa [read_sample_ne b j hj, ← read_zero] at h
 
-theorem tail_sup (a : Index) :
-    IsSupK cone {v | ∃ b : Index, a ≤ b ∧ spike b = v} (upper a.block) := by
+private theorem sample_tail_sup (a : Stage) :
+    IsSupK K {v | ∃ b, a ≤ b ∧ sample b = v} (supremum a) := by
   constructor
   · rintro _ ⟨b, hab, rfl⟩
-    apply (sub_mem_cone (upper a.block) (spike b)).mpr
-    intro i
-    by_cases hi : i = b.block
-    · subst i
-      rw [spike_on, upper_on (show a.block ≤ b.block from hab)]
-      exact observe_spike_le_top _ _
-    · rw [spike_off b hi, observe_zero]
-      exact upper_mem a.block i
+    apply (sub_mem_iff _ _).2
+    intro j
+    by_cases hj : j = b.level
+    · subst j
+      rw [read_supremum, if_pos (show a.level ≤ b.level from hab), read_sample_same]
+      cases b.side <;> simp [Prod.le_def, (weight_pos b.level).le]
+    · rw [read_sample_ne b j hj]
+      exact read_supremum_nonneg a j
   · intro u hu
-    apply (sub_mem_cone u (upper a.block)).mpr
-    intro i
-    by_cases hi : a.block ≤ i
-    · rw [upper_on hi, observe_topBlock, block_le]
-      have hl := (sub_mem_cone u (spike ⟨i, false⟩)).mp
-        (hu _ ⟨⟨i, false⟩, hi, rfl⟩) i
-      have hr := (sub_mem_cone u (spike ⟨i, true⟩)).mp
-        (hu _ ⟨⟨i, true⟩, hi, rfl⟩) i
-      rw [show spike ⟨i, false⟩ i = spikeBlock i false from spike_on _, observe_spike_false,
-        block_le] at hl
-      rw [show spike ⟨i, true⟩ i = spikeBlock i true from spike_on _, observe_spike_true,
-        block_le] at hr
-      exact ⟨hl.1, hl.2.1, hr.2.2⟩
-    · rw [upper_off hi]
-      have h := (sub_mem_cone u (spike a)).mp (hu _ ⟨a, le_rfl, rfl⟩) i
-      have hne : i ≠ a.block := ne_of_lt (Nat.lt_of_not_ge hi)
-      simpa only [spike_off a hne] using h
+    apply (sub_mem_iff _ _).2
+    intro j
+    rw [read_supremum]
+    by_cases hj : a.level ≤ j
+    · let b₁ : Stage := ⟨j, true⟩
+      let b₂ : Stage := ⟨j, false⟩
+      have h₁ := (sub_mem_iff _ _).1 (hu (sample b₁) ⟨b₁, hj, rfl⟩) b₁.level
+      have h₂ := (sub_mem_iff _ _).1 (hu (sample b₂) ⟨b₂, hj, rfl⟩) b₂.level
+      rw [read_sample_same] at h₁ h₂
+      rw [if_pos hj]
+      exact ⟨h₁.1, h₂.2.1, h₁.2.2⟩
+    · let b : Stage := ⟨a.level, true⟩
+      have hab : a ≤ b := show a.level ≤ a.level from le_rfl
+      have h := (sub_mem_iff _ _).1 (hu (sample b) ⟨b, hab, rfl⟩) j
+      have hj' : j ≠ b.level := fun he => hj (show a.level ≤ j from he.ge)
+      rw [read_sample_ne b j hj'] at h
+      simpa [hj] using h
 
-theorem cone_not_normal :
-    ¬ ∃ C : ℝ, ∀ x y : Space, x ∈ cone → y - x ∈ cone → ‖x‖ ≤ C * ‖y‖ := by
-  rintro ⟨C, hC⟩
-  have hlim : Tendsto (fun n => C * (2 * weight n)) atTop (𝓝 0) := by
-    simpa only [mul_zero] using (weight_tendsto.const_mul 2).const_mul C
-  obtain ⟨n, hn⟩ := (hlim.eventually (gt_mem_nhds zero_lt_one)).exists
-  let y : Space := const ℕ (2 * weight n, 0, 0)
-  have hy : y - upper n ∈ cone := by
-    apply (sub_mem_cone y (upper n)).mpr
-    intro i
-    have hyi : observe i (y i) = (2 * weight n, 2 * weight n, 2 * weight n) := by
-      simp [y, observe]
-    rw [hyi]
-    by_cases hi : n ≤ i
-    · rw [upper_on hi, observe_topBlock, block_le]
-      have h₂ : 2 * weight i ≤ 2 * weight n := by linarith [weight_antitone hi]
-      have h₁ : weight i ≤ 2 * weight i := by linarith [weight_pos i]
-      exact ⟨h₂, h₁.trans h₂, h₂⟩
-    · rw [upper_off hi, observe_zero, block_le]
-      have hw : 0 ≤ 2 * weight n := by linarith [weight_pos n]
-      exact ⟨hw, hw, hw⟩
-  have hnorm : ‖y‖ = 2 * weight n := by
-    simp [y, Prod.norm_def, Real.norm_eq_abs, (weight_pos n).le]
-  have hle := (upper_norm n).trans (hC (upper n) y (upper_mem n) hy)
-  rw [hnorm] at hle
-  exact (not_lt_of_ge hle) hn
+private theorem sample_tendsto : Tendsto sample atTop (𝓝 0) := by
+  have hlevel : Tendsto Stage.level atTop atTop := by
+    apply tendsto_atTop.2
+    intro n
+    exact eventually_atTop.2 ⟨⟨n, false⟩, fun _ h => h⟩
+  apply tendsto_zero_iff_norm_tendsto_zero.2
+  simpa only [Function.comp_def, norm_sample] using weight_tendsto.comp hlevel
 
-end OMA.Mo153191
+private theorem supremum_not_tendsto : ¬ Tendsto supremum atTop (𝓝 0) := by
+  intro ht
+  have he := (tendsto_zero_iff_norm_tendsto_zero.1 ht).eventually
+    (gt_mem_nhds (show (0 : ℝ) < 1 by norm_num))
+  obtain ⟨a, ha⟩ := he.exists
+  have h := (norm_snd_le (supremum a a.level).2).trans
+    ((norm_snd_le (supremum a a.level)).trans (block_norm_le (supremum a) a.level))
+  have hs : supremum a a.level = (weight a.level, weight a.level, -1) := by
+    change (if a.level ≤ a.level then _ else _) = _
+    rw [if_pos le_rfl]
+  rw [hs] at h
+  simp at h
+  exact (not_lt_of_ge h) ha
 
-open OMA.Mo153191
+end OMA.Mo153191Proof
 
+open OMA.Mo153191Proof in
 theorem OMA.solution : type_of% @OMA.S_mo_153191.main := by
-  refine ⟨Space, inferInstance, inferInstance, inferInstance, cone, cone_closed,
-    cone_add, cone_smul, cone_pointed, cone_solid, cone_not_normal, Index,
-    inferInstance, inferInstance, inferInstance, spike, fun _ => 0, fun a => upper a.block,
-    0, spike_tendsto, tail_inf, tail_sup, fun h => upper_not_tendsto h.2⟩
+  refine ⟨V, inferInstance, inferInstance, inferInstance, K, closed_K, add_mem_K, smul_mem_K,
+    pointed_K, solid_K, not_normal_K, Stage, inferInstance, inferInstance, inferInstance,
+    sample, fun _ => 0, supremum, 0, sample_tendsto, sample_tail_inf, sample_tail_sup, ?_⟩
+  exact fun h => supremum_not_tendsto h.2

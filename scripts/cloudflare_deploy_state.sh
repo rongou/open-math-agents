@@ -18,7 +18,7 @@ fingerprint_inputs() {
     printf '%s\0' 'cloudflare-deploy-v1' "$workflow_blob" \
       "$CLOUDFLARE_ACCOUNT_ID" "$D1_CATALOG_ID" "$SEED_D1_FULL" \
       "$NEXT_PUBLIC_SITE_URL" "$NEXT_PUBLIC_SUPPORT_URL" "$NEXT_PUBLIC_SPONSOR_URL" \
-      "$NEXT_PUBLIC_CARD_URL" "$NEXT_PUBLIC_GITHUB_SPONSORS_URL" "$NEXT_PUBLIC_PHYSICS"
+      "$NEXT_PUBLIC_CARD_URL" "$NEXT_PUBLIC_GITHUB_SPONSORS_URL" "$NEXT_PUBLIC_PHYSICS" "${NEXT_PUBLIC_BIOLOGY:-}" "${NEXT_PUBLIC_SUBMIT:-}"
     git ls-tree -z HEAD -- app components content data lib public scripts statements types worker \
       package.json package-lock.json .npmrc next.config.mjs vite.config.ts cloudflare.config.ts tsconfig.json \
       .env .env.local .env.production .env.production.local || return 1

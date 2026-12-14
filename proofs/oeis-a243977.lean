@@ -109,13 +109,16 @@ theorem rfs {b d c inv k p : ℕ} (hk0 : 0 < k) (hd : d < 10)
         using hk''
     · simpa only [show r.succ + 4 = (r + 4) + 1 by omega, pow_succ]
         using lpe h100 hp'
-theorem zos {b d c inv k p : ℕ} (hk0 : 0 < k) (hdpos : 0 < d)
+theorem spe (b j : ℕ) :
+    b ^ (25 * j) % 100000 = (b ^ 25 % 100000) ^ j % 100000 := by
+  rw [pow_mul, ← Nat.pow_mod]
+theorem zos (b d c inv k j : ℕ) (hk0 : 0 < k) (hdpos : 0 < d)
     (hd : d < 10) (hk : b ^ k ≡ d * repunit 4 [MOD 10 ^ 4])
-    (hp : b ^ p % 100000 = 1 + c * 10000) (hi : c * d * inv ≡ 1 [MOD 10]) :
+    (hp : (b ^ 25 % 100000) ^ j % 100000 = 1 + c * 10000) (hi : c * d * inv ≡ 1 [MOD 10]) :
     a b = 0 := by
   apply Nat.sSup_of_not_bddAbove
   rintro ⟨B, hB⟩
-  obtain ⟨k', _, hk1, hk', _⟩ := rfs hk0 hd hk hp hi B
+  obtain ⟨k', _, hk1, hk', _⟩ := rfs hk0 hd hk ((spe b j).trans hp) hi B
   have hr := Nat.mod_eq_of_modEq hk' (rdl (B + 4) d hd)
   have hle2 : 10 ^ ((B + 4) - 1) ≤ b ^ k' := by
     have hle : 10 ^ (B + 3) ≤ d * repunit (B + 4) := by
@@ -124,21 +127,8 @@ theorem zos {b d c inv k p : ℕ} (hk0 : 0 < k) (hdpos : 0 < d)
     exact hle.trans (hr ▸ Nat.mod_le _ _)
   have := hB ⟨by omega, k', d, hk1, hd, hle2, hr⟩
   omega
-theorem spe (b j : ℕ) :
-    b ^ (25 * j) % 100000 = (b ^ 25 % 100000) ^ j % 100000 := by
-  rw [pow_mul, ← Nat.pow_mod]
 end OMA.S_oeis_a243977
 open OMA.S_oeis_a243977 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a243977.main :=
-  ⟨zos (b := 53) (d := 3) (c := 1) (inv := 7) (k := 29) (p := 25 * 20)
-      (by decide) (by decide) (by decide) (by decide)
-      ((spe 53 20).trans
-        (show ((53 : ℕ) ^ 25 % 100000) ^ 20 % 100000 = 1 + 1 * 10000 by decide)) (by decide),
-    zos (b := 71) (d := 1) (c := 3) (inv := 7) (k := 13) (p := 25 * 10)
-      (by decide) (by decide) (by decide) (by decide)
-      ((spe 71 10).trans
-        (show ((71 : ℕ) ^ 25 % 100000) ^ 10 % 100000 = 1 + 3 * 10000 by decide)) (by decide),
-    zos (b := 77) (d := 3) (c := 3) (inv := 9) (k := 163) (p := 25 * 20)
-      (by decide) (by decide) (by decide) (by decide)
-      ((spe 77 20).trans
-        (show ((77 : ℕ) ^ 25 % 100000) ^ 20 % 100000 = 1 + 3 * 10000 by decide)) (by decide)⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a243977.main := by
+  refine ⟨zos 53 3 1 7 29 20 ?_ ?_ ?_ ?_ ?_ ?_, zos 71 1 3 7 13 10 ?_ ?_ ?_ ?_ ?_ ?_,
+    zos 77 3 3 9 163 20 ?_ ?_ ?_ ?_ ?_ ?_⟩ <;> decide

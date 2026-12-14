@@ -198,213 +198,23 @@ end Lemma2
 
 section Hadamard
 
-private def vecDot {d : ℕ} (u v : Fin d → ℝ) : ℝ := ∑ j : Fin d, u j * v j
-
-private lemma vecDot_comm {d : ℕ} (u v : Fin d → ℝ) : vecDot u v = vecDot v u := by
-  unfold vecDot
-  refine Finset.sum_congr rfl fun j _ => mul_comm _ _
-
-private lemma vecDot_self_nonneg {d : ℕ} (u : Fin d → ℝ) : 0 ≤ vecDot u u :=
-  Finset.sum_nonneg fun j _ => mul_self_nonneg (u j)
-
-private lemma vecDot_self_eq_zero {d : ℕ} (u : Fin d → ℝ) (h : vecDot u u = 0) : u = 0 := by
-  funext j
-  have h1 : u j * u j = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg fun k _ => mul_self_nonneg (u k)).mp h j (Finset.mem_univ j)
-  exact mul_self_eq_zero.mp h1
-
-private lemma vecDot_sub_left {d : ℕ} (u v w : Fin d → ℝ) :
-    vecDot (u - v) w = vecDot u w - vecDot v w := by
-  unfold vecDot
-  simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
-
-private lemma vecDot_add_left {d : ℕ} (u v w : Fin d → ℝ) :
-    vecDot (u + v) w = vecDot u w + vecDot v w := by
-  unfold vecDot
-  simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib]
-
-private lemma vecDot_smul_left {d : ℕ} (c : ℝ) (u v : Fin d → ℝ) :
-    vecDot (c • u) v = c * vecDot u v := by
-  unfold vecDot
-  simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => by ring
-
-private lemma vecDot_sum_left {d : ℕ} {ι : Type*} (s : Finset ι) (f : ι → Fin d → ℝ)
-    (w : Fin d → ℝ) :
-    vecDot (∑ i ∈ s, f i) w = ∑ i ∈ s, vecDot (f i) w := by
-  unfold vecDot
-  simp only [Finset.sum_apply, Finset.sum_mul]
-  exact Finset.sum_comm
-
-private noncomputable def gsVec {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) : (i : Fin d) → (Fin d → ℝ)
-  | i =>
-    A i - ∑ j ∈ (Finset.univ.filter (fun j : Fin d => j.val < i.val)).attach,
-      (if vecDot (gsVec A j.1) (gsVec A j.1) = 0 then 0
-       else vecDot (A i) (gsVec A j.1) / vecDot (gsVec A j.1) (gsVec A j.1)) • gsVec A j.1
-termination_by i => i.val
-decreasing_by exact (Finset.mem_filter.mp j.2).2
-
-private lemma gsVec_def {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) (i : Fin d) :
-    gsVec A i = A i - ∑ j ∈ Finset.univ.filter (fun j : Fin d => j.val < i.val),
-      (if vecDot (gsVec A j) (gsVec A j) = 0 then 0
-       else vecDot (A i) (gsVec A j) / vecDot (gsVec A j) (gsVec A j)) • gsVec A j := by
-  conv_lhs => rw [gsVec]
-  congr 1
-  exact Finset.sum_attach (Finset.univ.filter (fun j : Fin d => j.val < i.val))
-    (fun j => (if vecDot (gsVec A j) (gsVec A j) = 0 then 0
-       else vecDot (A i) (gsVec A j) / vecDot (gsVec A j) (gsVec A j)) • gsVec A j)
-
-private lemma gsVec_orth_lt {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) :
-    ∀ k : ℕ, ∀ (i j : Fin d), i.val ≤ k → j.val < i.val →
-      vecDot (gsVec A i) (gsVec A j) = 0 := by
-  intro k
-  induction k with
-  | zero =>
-    intro i j hi hj
-    omega
-  | succ k ih =>
-    intro i j hi hj
-    rw [gsVec_def A i, vecDot_sub_left, vecDot_sum_left]
-    have hmem : j ∈ Finset.univ.filter (fun t : Fin d => t.val < i.val) :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩
-    rw [Finset.sum_eq_single j]
-    · rw [vecDot_smul_left]
-      by_cases hz : vecDot (gsVec A j) (gsVec A j) = 0
-      · have hj0 : gsVec A j = 0 := vecDot_self_eq_zero _ hz
-        simp [hj0, vecDot]
-      · rw [if_neg hz, div_mul_cancel₀ _ hz, sub_self]
-    · intro t ht htj
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
-      rw [vecDot_smul_left]
-      have horth : vecDot (gsVec A t) (gsVec A j) = 0 := by
-        rcases lt_trichotomy t.val j.val with hlt | heq | hgt
-        · rw [vecDot_comm]
-          exact ih j t (by omega) hlt
-        · exact absurd (Fin.ext heq) htj
-        · exact ih t j (by omega) hgt
-      rw [horth, mul_zero]
-    · intro hnot
-      exact absurd hmem hnot
-
-private lemma gsVec_orth {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) {i j : Fin d} (hij : i ≠ j) :
-    vecDot (gsVec A i) (gsVec A j) = 0 := by
-  rcases lt_trichotomy i.val j.val with hlt | heq | hgt
-  · rw [vecDot_comm]
-    exact gsVec_orth_lt A j.val j i le_rfl hlt
-  · exact absurd (Fin.ext heq) hij
-  · exact gsVec_orth_lt A i.val i j le_rfl hgt
-
-private lemma gsVec_norm_le {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) (i : Fin d) :
-    vecDot (gsVec A i) (gsVec A i) ≤ vecDot (A i) (A i) := by
-  set w : Fin d → ℝ := ∑ j ∈ Finset.univ.filter (fun j : Fin d => j.val < i.val),
-    (if vecDot (gsVec A j) (gsVec A j) = 0 then 0
-     else vecDot (A i) (gsVec A j) / vecDot (gsVec A j) (gsVec A j)) • gsVec A j
-  have hA : A i = gsVec A i + w := by
-    rw [gsVec_def A i]
-    exact (sub_add_cancel _ _).symm
-  have horth : vecDot w (gsVec A i) = 0 := by
-    simp only [w, vecDot_sum_left]
-    refine Finset.sum_eq_zero fun j hj => ?_
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-    rw [vecDot_smul_left, vecDot_comm (gsVec A j) (gsVec A i),
-      gsVec_orth_lt A i.val i j le_rfl hj, mul_zero]
-  have hexp : vecDot (A i) (A i) =
-      vecDot (gsVec A i) (gsVec A i) + 2 * vecDot w (gsVec A i) + vecDot w w := by
-    rw [hA, vecDot_add_left, vecDot_comm (gsVec A i), vecDot_add_left,
-      vecDot_comm w (gsVec A i + w), vecDot_add_left, vecDot_comm (gsVec A i) w]
-    ring
-  have hwnn := vecDot_self_nonneg w
-  linarith
-
-private lemma det_updateRow_sub_sum {d : ℕ} (M : Matrix (Fin d) (Fin d) ℝ)
-    (i : Fin d) (s : Finset (Fin d)) (hi : i ∉ s) (c : Fin d → ℝ) :
-    (M.updateRow i (M i - ∑ j ∈ s, c j • M j)).det = M.det := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | insert a t hat ih =>
-    have hit : i ∉ t := fun h => hi (Finset.mem_insert_of_mem h)
-    have hia : i ≠ a := fun h => hi (h ▸ Finset.mem_insert_self a t)
-    rw [Finset.sum_insert hat]
-    have hsub : M i - (c a • M a + ∑ j ∈ t, c j • M j) =
-        (M i - ∑ j ∈ t, c j • M j) + (-c a) • M a := by
-      ext k; simp; ring
-    rw [hsub, Matrix.det_updateRow_add, Matrix.det_updateRow_smul]
-    have hzero : (M.updateRow i (M a)).det = 0 :=
-      Matrix.det_zero_of_row_eq hia (by simp [hia.symm])
-    rw [hzero, mul_zero, add_zero]
-    exact ih hit
-
-private lemma gsVec_det {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) :
-    (Matrix.of (gsVec A)).det = A.det := by
-  let step : ℕ → Matrix (Fin d) (Fin d) ℝ := fun k =>
-    Matrix.of fun i => if i.val < k then gsVec A i else A i
-  have hstep : ∀ k : ℕ, k ≤ d → (step k).det = A.det := by
-    intro k
-    induction k with
-    | zero =>
-      intro _
-      have h0 : step 0 = A := by ext i j; simp [step]
-      rw [h0]
-    | succ k ih =>
-      intro hk
-      let idx : Fin d := ⟨k, by omega⟩
-      have hprev : step (k + 1) = (step k).updateRow idx
-          (step k idx - ∑ j ∈ Finset.univ.filter (fun j : Fin d => j.val < idx.val),
-            (if vecDot (gsVec A j) (gsVec A j) = 0 then 0
-             else vecDot (A idx) (gsVec A j) / vecDot (gsVec A j) (gsVec A j)) • step k j) := by
-        ext i j
-        by_cases hi : i = idx
-        · subst hi
-          simp only [step, Matrix.updateRow_self, Matrix.of_apply, Pi.sub_apply, Finset.sum_apply,
-            Pi.smul_apply, smul_eq_mul, idx]
-          rw [if_pos (Nat.lt_succ_self k), if_neg (lt_irrefl k), gsVec_def A ⟨k, by omega⟩]
-          simp only [Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-          congr 1
-          refine Finset.sum_congr rfl fun t ht => ?_
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
-          rw [if_pos ht]
-        · simp only [step, Matrix.updateRow_ne hi, Matrix.of_apply]
-          have hne : i.val ≠ k := fun h => hi (Fin.ext h)
-          by_cases hlt : i.val < k
-          · rw [if_pos (Nat.lt_succ_of_lt hlt), if_pos hlt]
-          · have hnot : ¬ i.val < k + 1 := by omega
-            rw [if_neg hnot, if_neg hlt]
-      rw [hprev, det_updateRow_sub_sum]
-      · exact ih (by omega)
-      · simp
-  have hd : step d = Matrix.of (gsVec A) := by
-    ext i j
-    simp [step, i.isLt]
-  rw [← hd]
-  exact hstep d le_rfl
+-- Note: the hand-built Gram-Schmidt development (`vecDot`, `vecDot_comm`, `vecDot_self_nonneg`,
+-- `vecDot_self_eq_zero`, `vecDot_sub_left`, `vecDot_add_left`, `vecDot_smul_left`,
+-- `vecDot_sum_left`, `gsVec`, `gsVec_def`, `gsVec_orth_lt`, `gsVec_orth`, `gsVec_norm_le`,
+-- `det_updateRow_sub_sum`, `gsVec_det`) was removed; `hadamard_sq` (same statement) now has a
+-- rewritten proof via Mathlib's `Orientation.abs_volumeForm_apply_le`.
 
 /-- Hadamard's inequality: `(det A)^2 ≤ ∏ i, ∑ j, (A i j)^2`. -/
 lemma hadamard_sq {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) :
     (A.det) ^ 2 ≤ ∏ i : Fin d, ∑ j : Fin d, (A i j) ^ 2 := by
-  let Q : Matrix (Fin d) (Fin d) ℝ := Matrix.of (gsVec A)
-  have hQdet : Q.det = A.det := gsVec_det A
-  have hmul : Q * Q.transpose = Matrix.diagonal (fun i => vecDot (gsVec A i) (gsVec A i)) := by
-    ext i j
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.diagonal_apply, Q, Matrix.of_apply]
-    by_cases hij : i = j
-    · subst hij
-      rw [if_pos rfl]
-      rfl
-    · rw [if_neg hij]
-      exact gsVec_orth A hij
-  have hsq : (A.det) ^ 2 = ∏ i : Fin d, vecDot (gsVec A i) (gsVec A i) := by
-    calc (A.det) ^ 2 = Q.det * Q.transpose.det := by rw [← hQdet, Matrix.det_transpose, sq]
-      _ = (Q * Q.transpose).det := (Matrix.det_mul Q Q.transpose).symm
-      _ = (Matrix.diagonal (fun i => vecDot (gsVec A i) (gsVec A i))).det := by rw [hmul]
-      _ = ∏ i : Fin d, vecDot (gsVec A i) (gsVec A i) := Matrix.det_diagonal
-  rw [hsq]
-  refine Finset.prod_le_prod (fun i _ => vecDot_self_nonneg (gsVec A i)) fun i _ => ?_
-  calc vecDot (gsVec A i) (gsVec A i)
-      ≤ vecDot (A i) (A i) := gsVec_norm_le A i
-    _ = ∑ j : Fin d, (A i j) ^ 2 := by
-        unfold vecDot
-        refine Finset.sum_congr rfl fun j _ => (sq (A i j)).symm
+  have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) = d) := ⟨by simp⟩
+  let b := EuclideanSpace.basisFun (Fin d) ℝ
+  have h := b.toBasis.orientation.abs_volumeForm_apply_le (fun i => WithLp.toLp 2 (A i))
+  rw [Orientation.volumeForm_robust' _ b, Module.Basis.det_apply, ← Matrix.det_transpose] at h
+  have h2 := pow_le_pow_left₀ (abs_nonneg _) h 2
+  rw [sq_abs, ← Finset.prod_pow] at h2
+  simp [EuclideanSpace.real_norm_sq_eq, b, Module.Basis.toMatrix_apply, Matrix.transpose] at h2
+  exact h2
 
 end Hadamard
 
@@ -1953,51 +1763,18 @@ private lemma logb_two_ge_rat {n p q : ℕ} (hn : 0 < n) (hq : 0 < q) (h : 2 ^ p
   rw [Real.logb_pow] at h1
   linarith
 
-private lemma exists_k_for_ge39 (n : ℕ) (hn : 39 ≤ n) :
-    ∃ k : ℕ, 6 ≤ k ∧ 2 ^ (k - 1) + (k - 1) + 1 < n ∧ n ≤ 2 ^ k + k + 1 := by
-  have haux : ∀ B : ℕ, ∀ n : ℕ, 39 ≤ n → n ≤ 2 ^ (B + 6) + (B + 6) + 1 →
-      ∃ k : ℕ, 6 ≤ k ∧ 2 ^ (k - 1) + (k - 1) + 1 < n ∧ n ≤ 2 ^ k + k + 1 := by
-    intro B
-    induction B with
-    | zero =>
-      intro n hn1 hn2
-      exact ⟨6, le_rfl, by norm_num; omega, hn2⟩
-    | succ B ih =>
-      intro n hn1 hn2
-      by_cases hle : n ≤ 2 ^ (B + 6) + (B + 6) + 1
-      · exact ih n hn1 hle
-      · refine ⟨B + 7, by omega, ?_, hn2⟩
-        have hsub : B + 7 - 1 = B + 6 := by omega
-        rw [hsub]
-        omega
-  have hgrow : n ≤ 2 ^ (n + 6) + (n + 6) + 1 := by
-    have : n < 2 ^ n := Nat.lt_two_pow_self
-    have hpow : 2 ^ n ≤ 2 ^ (n + 6) := Nat.pow_le_pow_right (by norm_num) (by omega)
-    omega
-  exact haux n n hn hgrow
-
-private lemma pow_ge_quad : ∀ k : ℕ, 6 ≤ k → 2 * (k - 1) * (k + 2) ≤ 2 ^ (k - 1) * (k - 2) := by
-  intro k hk
-  obtain ⟨t, rfl⟩ : ∃ t, k = t + 6 := ⟨k - 6, by omega⟩
-  clear hk
-  induction t with
-  | zero => norm_num
-  | succ t ih =>
-    have hpow : 2 ^ (t + 1 + 6 - 1) = 2 * 2 ^ (t + 6 - 1) := by
-      have : t + 1 + 6 - 1 = (t + 6 - 1) + 1 := by omega
-      rw [this, pow_succ, mul_comm]
-    have h1 : t + 1 + 6 - 1 = (t + 6 - 1) + 1 := by omega
-    have h2 : t + 1 + 6 - 2 = (t + 6 - 2) + 1 := by omega
-    have h3 : t + 1 + 6 + 2 = (t + 6 + 2) + 1 := by omega
-    have hlb : 32 ≤ 2 ^ (t + 6 - 1) := by
-      have : 5 ≤ t + 6 - 1 := by omega
-      exact le_trans (by norm_num : 32 ≤ 2 ^ 5) (Nat.pow_le_pow_right (by norm_num) this)
-    rw [hpow, h1, h2, h3]
-    have ha : t + 6 - 1 = t + 5 := by omega
-    have hb : t + 6 - 2 = t + 4 := by omega
-    rw [ha] at ih hlb ⊢
-    rw [hb] at ih ⊢
-    nlinarith
+-- Note: `exists_k_for_ge39` and `pow_ge_quad` were removed and `exists_k_for_ge22` was added
+-- (proved via `Nat.find`); `thm_lower` (same statement) has a rewritten proof whose general
+-- branch now covers every `n ≥ 22`, replacing the former separate `k = 5` case for `22 ≤ n ≤ 38`.
+private lemma exists_k_for_ge22 (n : ℕ) (hn : 22 ≤ n) :
+    ∃ k : ℕ, 5 ≤ k ∧ 2 ^ (k - 1) + (k - 1) + 1 < n ∧ n ≤ 2 ^ k + k + 1 := by
+  classical
+  have hex : ∃ k, n ≤ 2 ^ k + k + 1 := ⟨n, by have := @Nat.lt_two_pow_self n; omega⟩
+  have h5 : 5 ≤ Nat.find hex := by
+    by_contra h
+    have := Nat.find_spec hex
+    interval_cases Nat.find hex <;> omega
+  exact ⟨_, h5, not_le.1 (Nat.find_min hex (by omega)), Nat.find_spec hex⟩
 
 /-- Lower bound of Theorem 1: `n / (2 * log₂ n) ≤ λ_n` for EVERY `n ≥ 2`. -/
 theorem thm_lower (n : ℕ) (hn : 2 ≤ n) :
@@ -2043,68 +1820,27 @@ theorem thm_lower (n : ℕ) (hn : 2 ≤ n) :
         refine le_trans ?_ hlam
         have hlog := logb_two_ge_of_pow_le (n := n) (m := 4) (by omega) (by omega)
         norm_num at hlog
-        have h1 : (n : ℝ) / (2 * Real.logb 2 (n : ℝ)) ≤ (n : ℝ) / 8 := by
-          rw [div_le_div_iff₀ (by linarith) (by norm_num)]
-          have hn_nn : (0 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (Nat.zero_le n)
-          nlinarith
-        have h2 : (n : ℝ) / 8 ≤ ((↑(n - 5) : ℝ) - 1) / (4 : ℝ) := by
-          have hsub : (↑(n - 5) : ℝ) = (n : ℝ) - 5 := by
-            rw [Nat.cast_sub (by omega)]; norm_num
-          rw [hsub]
-          have hn17 : (17 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 17 ≤ n)
-          linarith
-        exact le_trans h1 h2
-      · by_cases hle38 : n ≤ 38
-        · have hlam := csirmaz_construction_bound (n := n) (k := 5) (m := n - 6)
-            (by omega) (by omega) (by omega) (by omega)
-          refine le_trans ?_ hlam
-          have hlog := logb_two_ge_of_pow_le (n := n) (m := 4) (by omega) (by omega)
-          norm_num at hlog
-          have h1 : (n : ℝ) / (2 * Real.logb 2 (n : ℝ)) ≤ (n : ℝ) / 8 := by
-            rw [div_le_div_iff₀ (by linarith) (by norm_num)]
-            have hn_nn : (0 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (Nat.zero_le n)
-            nlinarith
-          have h2 : (n : ℝ) / 8 ≤ ((↑(n - 6) : ℝ) - 1) / (5 : ℝ) := by
-            have hsub : (↑(n - 6) : ℝ) = (n : ℝ) - 6 := by
-              rw [Nat.cast_sub (by omega)]; norm_num
-            rw [hsub]
-            have hn22 : (22 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 22 ≤ n)
-            linarith
-          exact le_trans h1 h2
-        · rcases exists_k_for_ge39 n (by omega) with ⟨k, hk6, hlow, hhigh⟩
-          have hpow32 : 32 ≤ 2 ^ (k - 1) :=
-            le_trans (by norm_num : 32 ≤ 2 ^ 5) (Nat.pow_le_pow_right (by norm_num) (by omega))
-          have hlam := csirmaz_construction_bound (n := n) (k := k) (m := n - 1 - k)
-            (by omega) (by omega) (by omega) (by omega)
-          refine le_trans ?_ hlam
-          have hlog := logb_two_ge_of_pow_le (n := n) (m := k - 1) (by omega) (by omega)
-          have hk1_pos : (0 : ℝ) < ((k - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < k - 1)
-          have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
-          have h1 : (n : ℝ) / (2 * Real.logb 2 (n : ℝ)) ≤
-              (n : ℝ) / (2 * ((k - 1 : ℕ) : ℝ)) := by
-            rw [div_le_div_iff₀ (by linarith) (by linarith)]
-            have hn_nn : (0 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (Nat.zero_le n)
-            nlinarith
-          have h2 : (n : ℝ) / (2 * ((k - 1 : ℕ) : ℝ)) ≤
-              ((↑(n - 1 - k) : ℝ) - 1) / (k : ℝ) := by
-            rw [div_le_div_iff₀ (by linarith) hk_pos]
-            have hsub : (↑(n - 1 - k) : ℝ) = (n : ℝ) - 1 - (k : ℝ) := by
-              rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]; norm_num
-            rw [hsub]
-            have hnat := pow_ge_quad k hk6
-            have hpow_lt : 2 ^ (k - 1) ≤ n := by omega
-            have hnat2 : 2 * (k - 1) * (k + 2) ≤ n * (k - 2) :=
-              le_trans hnat (Nat.mul_le_mul_right _ hpow_lt)
-            have hreal : (2 : ℝ) * ((k - 1 : ℕ) : ℝ) * ((k : ℝ) + 2) ≤
-                (n : ℝ) * ((k - 2 : ℕ) : ℝ) := by exact_mod_cast hnat2
-            have hk1_cast : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
-              rw [Nat.cast_sub (by omega)]; norm_num
-            have hk2_cast : ((k - 2 : ℕ) : ℝ) = (k : ℝ) - 2 := by
-              rw [Nat.cast_sub (by omega)]; norm_num
-            rw [hk1_cast] at hreal ⊢
-            rw [hk2_cast] at hreal
-            nlinarith
-          exact le_trans h1 h2
+        rw [Nat.cast_sub (by omega), div_le_div_iff₀ (by linarith) (by norm_num)]
+        have hn17 : (17 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 17 ≤ n)
+        push_cast
+        linarith [mul_le_mul_of_nonneg_left hlog (by linarith : (0 : ℝ) ≤ n - 5 - 1)]
+      · rcases exists_k_for_ge22 n (by omega) with ⟨k, hk5, hlow, hhigh⟩
+        have hp : 16 * (k - 4) ≤ 2 ^ (k - 1) := by
+          have := @Nat.lt_two_pow_self (k - 5)
+          have : 2 ^ (k - 1) = 2 ^ (k - 5) * 2 ^ 4 := by rw [← pow_add]; congr 1; omega
+          omega
+        have hlam := csirmaz_construction_bound (n := n) (k := k) (m := n - 1 - k)
+          (by omega) (by omega) (by omega) (by omega)
+        refine le_trans ?_ hlam
+        have hlog := logb_two_ge_of_pow_le (n := n) (m := k - 1) (by omega) (by omega)
+        have hn : (2 * k + 9 : ℝ) ≤ n := by exact_mod_cast (by omega : 2 * k + 9 ≤ n)
+        have hk : (5 : ℝ) ≤ k := by exact_mod_cast hk5
+        rw [Nat.cast_sub (by omega)] at hlog
+        rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
+        push_cast at hlog ⊢
+        rw [div_le_div_iff₀ (by linarith) (by linarith)]
+        linarith [mul_le_mul_of_nonneg_left hlog (by linarith : (0 : ℝ) ≤ n - 1 - k - 1),
+          mul_nonneg (by linarith : (0 : ℝ) ≤ n - (2 * k + 9)) (by linarith : (0 : ℝ) ≤ k - 2)]
 
 end LowerBound
 

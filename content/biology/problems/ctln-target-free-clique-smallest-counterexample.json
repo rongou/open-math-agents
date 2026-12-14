@@ -1,0 +1,22 @@
+{
+  "id": "ctln-target-free-clique-smallest-counterexample",
+  "title": "Smallest counterexample to the CTLN target-free clique conjecture (6 neurons known; 5?), and one at standard parameters",
+  "statement": "A combinatorial threshold-linear network (CTLN) on a loopless digraph $G$ with vertex set $[n]$ is $\\dot x_i=-x_i+[\\sum_j W_{ij}x_j+\\theta]_+$, with $\\theta>0$. The weights are $W_{ii}=0$, $W_{ij}=-1+\\varepsilon$ if $j\\to i$, and $W_{ij}=-1-\\delta$ otherwise. The legal range is $\\delta>0$, $0<\\varepsilon<\\delta/(1+\\delta)$. A fixed point $x^*\\ge0$ has support $\\sigma=\\{i:x^*_i>0\\}$. It is (linearly) stable if every eigenvalue of $-I+W_{\\sigma\\sigma}$ has negative real part and the off-support inequalities $\\sum_j W_{kj}x^*_j+\\theta<0$, $k\\notin\\sigma$, are strict (nondegenerate). The *target-free clique conjecture* (Curto et al.; Open Question 10 in Curto–Morrison's survey) says that every stable fixed point is supported on a clique $\\sigma$ with no vertex outside $\\sigma$ receiving edges from all of $\\sigma$. It is known for supports of size $\\le4$, for symmetric and oriented graphs, and whenever $q:=\\delta(1-\\varepsilon)/\\varepsilon\\ge n-2-\\tfrac{n-3}{2}\\varepsilon$. Geneson (arXiv 2607.21396, July 2026) disproved it with a 6-vertex graph at $\\delta=\\tfrac{29}{25}\\varepsilon$ and small $\\varepsilon$. Its stable support is all six vertices and is not a clique.\n\n**Question.** (a) Is there a counterexample with $n=5$, i.e. a 5-vertex digraph and rational legal $(\\varepsilon,\\delta)$ with a nondegenerate stable fixed point whose support (necessarily all 5 vertices) is not a target-free clique? Give it, or prove in Lean that none exists. (b) Is there a counterexample, for any $n$, at the standard parameters $(\\varepsilon,\\delta)=(\\tfrac14,\\tfrac12)$?",
+  "why_open": "Geneson's abstract and full text give only the 6-neuron example on the line $\\delta=29\\varepsilon/25$ with $\\varepsilon\\to0$. They do not say whether 5 neurons suffice, and they do not cover $(\\varepsilon,\\delta)=(1/4,1/2)$, where $q=1.5$ is outside the proven range for $n\\ge4$. Two searches (Dec 2026) found no 5-neuron or standard-parameter counterexample. The 6-neuron example is a very recent, unrefereed preprint, so an independent certified re-check of it is itself valuable. Related: Geneson (arXiv 2511.05517) disproved the support-minimality conjecture of Curto et al. (Adv. Appl. Math. 2024) for general competitive TLNs with a 3-neuron example. A curator floating-point scan (not a proof) of all $2^{20}$ labelled 5-vertex digraphs at 128 legal parameter points, including $(1/4,1/2)$ and points on lines $\\delta=q\\varepsilon$, found no non-clique stable full-support fixed point, so (a) is not trivially positive.",
+  "references": [
+    "https://arxiv.org/abs/2607.21396",
+    "https://arxiv.org/html/2607.21396",
+    "https://arxiv.org/abs/2511.05517",
+    "https://arxiv.org/pdf/2301.12638"
+  ],
+  "fields": [
+    "Neuroscience",
+    "Dynamical Systems",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "The submission is a digraph, rational ε and δ in the legal range, θ = 1 and a support σ. The checker solves (I − W_σσ) x_σ = θ·1 exactly over the rationals and checks x_σ > 0 and the strict off-support inequalities. It then forms the characteristic polynomial of −I + W_σσ over the rationals and certifies Hurwitz stability with exact Routh–Hurwitz/Liénard–Chipart determinants. Finally it checks that σ is not a target-free clique. Non-existence for n = 5 (Lean, or a certified exhaustive argument over the 5-vertex digraphs with a parameter-space cell decomposition) is the harder direction.",
+  "quantity": "Minimal number of neurons of a counterexample: known ≤ 6, ≥ 5 (supports of size ≤ 4 are proven). Separate yes/no target at (ε,δ)=(1/4,1/2).",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Find the smallest network of model neurons that breaks the target-free clique rule about where stable activity patterns can sit: one with 6 neurons is known, is there one with 5?"
+}

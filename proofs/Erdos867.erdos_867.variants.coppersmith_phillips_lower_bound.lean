@@ -1,23 +1,16 @@
 import FormalConjectures.ErdosProblems.«867»
 
-/-! The 13/24 lower bound for consecutive-sum-free sets.
-
-The residue classes are those in Table 1 of Coppersmith and Phillips,
-*On a Question of Erdös on Subsequence Sums*.
--/
-
 open Finset
 
 namespace CoppersmithPhillips
 
-private structure Band where
+structure Band where
   lo : ℕ
   hi : ℕ
   period : ℕ
   residues : Finset ℕ
 
--- The scale 207360 makes every endpoint integral and every width a multiple of its period.
-private def band : Fin 12 → Band := ![
+def band : Fin 12 → Band := ![
   ⟨41472, 46080, 16, {0, 1, 2, 5, 6, 8, 10, 11, 14, 15}⟩,
   ⟨46080, 51840, 1, {0}⟩,
   ⟨51840, 61440, 1, ∅⟩,
@@ -31,60 +24,58 @@ private def band : Fin 12 → Band := ![
   ⟨155520, 184320, 64, range 64 \ {2, 8, 14, 17, 21, 25, 29, 35, 39, 43, 47, 50, 56, 62}⟩,
   ⟨184320, 207360, 4, {0, 1, 3}⟩]
 
-private def Band.accepts (B : Band) (x : ℕ) : Prop :=
+def Band.accepts (B : Band) (x : ℕ) : Prop :=
   x % B.period ∈ B.residues
 
 instance (B : Band) : DecidablePred B.accepts := fun x =>
   inferInstanceAs (Decidable (x % B.period ∈ B.residues))
 
-private def Band.points (B : Band) (k : ℕ) : Finset ℕ :=
+def Band.points (B : Band) (k : ℕ) : Finset ℕ :=
   (Ico (B.lo * k) (B.hi * k)).filter B.accepts
 
-private def base (k : ℕ) : Finset ℕ :=
+def base (k : ℕ) : Finset ℕ :=
   (univ : Finset (Fin 12)).biUnion fun i => (band i).points k
 
-private theorem mem_points {B : Band} {k x : ℕ} :
+theorem mem_points {B : Band} {k x : ℕ} :
     x ∈ B.points k ↔ B.lo * k ≤ x ∧ x < B.hi * k ∧ B.accepts x := by
-  simp only [Band.points, mem_filter, mem_Ico]
-  tauto
+  simp only [Band.points, mem_filter, mem_Ico, and_assoc]
 
-private theorem mem_base {k x : ℕ} :
+theorem mem_base {k x : ℕ} :
     x ∈ base k ↔ ∃ i : Fin 12, (band i).lo * k ≤ x ∧ x < (band i).hi * k ∧ (band i).accepts x := by
   simp [base, mem_points]
 
-private theorem row_bounds (i : Fin 12) :
+theorem row_bounds (i : Fin 12) :
     41472 ≤ (band i).lo ∧ (band i).lo ≤ (band i).hi ∧
       (band i).hi ≤ 207360 ∧ 0 < (band i).period ∧
       (band i).period ∣ (band i).hi - (band i).lo := by
   fin_cases i <;> decide
 
-private theorem rows_ordered : ∀ i j : Fin 12, i < j → (band i).hi ≤ (band j).lo := by
+theorem rows_ordered : ∀ i j : Fin 12, i < j → (band i).hi ≤ (band j).lo := by
   decide +kernel
 
-private theorem base_bounds {k x : ℕ} (hx : x ∈ base k) :
+theorem base_bounds {k x : ℕ} (hx : x ∈ base k) :
     41472 * k ≤ x ∧ x < 207360 * k := by
   obtain ⟨i, hlo, hhi, _⟩ := mem_base.mp hx
   exact ⟨(Nat.mul_le_mul_right k (row_bounds i).1).trans hlo,
     hhi.trans_le (Nat.mul_le_mul_right k (row_bounds i).2.2.1)⟩
 
-private theorem periodic_card (a p r : ℕ) (P : ℕ → Prop) [DecidablePred P]
+theorem periodic_card (a p r : ℕ) (P : ℕ → Prop) [DecidablePred P]
     (hP : Function.Periodic P p) :
     ((Ico a (a + p * r)).filter P).card = r * p.count P := by
   induction r with
   | zero => simp
   | succ r ih =>
-    have h₁ : a ≤ a + p * r := Nat.le_add_right _ _
-    have h₂ : a + p * r ≤ a + p * r + p := Nat.le_add_right _ _
-    rw [Nat.mul_succ, ← Nat.add_assoc, ← Ico_union_Ico_eq_Ico h₁ h₂, filter_union,
+    rw [Nat.mul_succ, ← Nat.add_assoc,
+      ← Ico_union_Ico_eq_Ico (Nat.le_add_right a (p * r)) (Nat.le_add_right _ p), filter_union,
       card_union_of_disjoint ((Ico_disjoint_Ico_consecutive a (a + p * r) (a + p * r + p)).mono
         (filter_subset _ _) (filter_subset _ _)),
       ih, Nat.filter_Ico_card_eq_of_periodic _ _ _ hP, Nat.succ_mul]
 
-private def weight (i : Fin 12) : ℕ :=
+def weight (i : Fin 12) : ℕ :=
   let B := band i
   ((B.hi - B.lo) / B.period) * B.period.count B.accepts
 
-private theorem base_card (k : ℕ) : (base k).card = 112320 * k := by
+theorem base_card (k : ℕ) : (base k).card = 112320 * k := by
   have hdis : ((univ : Finset (Fin 12)) : Set (Fin 12)).PairwiseDisjoint
       (fun i => (band i).points k) := by
     intro i _ j _ hij
@@ -107,33 +98,33 @@ private theorem base_card (k : ℕ) : (base k).card = 112320 * k := by
         exact Nat.add_sub_of_le (row_bounds i).2.1
       change ((Ico (B.lo * k) (B.hi * k)).filter B.accepts).card = _
       rw [show B.hi * k = B.lo * k + B.period * (((B.hi - B.lo) / B.period) * k) by
-        rw [← mul_assoc, ← add_mul, hgap]]
-      rw [periodic_card _ _ _ _ (fun x => by
+        rw [← mul_assoc, ← add_mul, hgap], periodic_card _ _ _ _ (fun x => by
         unfold Band.accepts
         rw [Nat.add_mod_right])]
       unfold weight
       ring
     _ = _ := by
-      rw [← sum_mul]
-      have hw : (∑ i : Fin 12, weight i) = 112320 := by decide +kernel
-      rw [hw]
+      rw [← sum_mul, show (∑ i : Fin 12, weight i) = 112320 by decide +kernel]
 
-private def offsets (B : Band) (u w : ℕ) : Finset ℕ :=
+def offsets (B : Band) (u w : ℕ) : Finset ℕ :=
   (range (w + 1)).filter fun a => B.accepts (u + a)
 
-private theorem offsets_eq {B : Band} {u v w : ℕ} (h : u ≡ v [MOD B.period]) :
+theorem accepts_congr {B : Band} {u v : ℕ} (h : u ≡ v [MOD B.period]) :
+    B.accepts u ↔ B.accepts v := by
+  unfold Band.accepts
+  rw [show u % B.period = v % B.period from h]
+
+theorem offsets_eq {B : Band} {u v w : ℕ} (h : u ≡ v [MOD B.period]) :
     offsets B u w = offsets B v w := by
   ext a
-  simp only [offsets, mem_filter]
-  unfold Band.accepts
-  rw [show (u + a) % B.period = (v + a) % B.period from h.add_right a]
+  simp only [offsets, mem_filter, accepts_congr (B := B) (h.add_right a)]
 
 set_option maxRecDepth 4096 in
-private theorem short_gaps (i : Fin 12) :
+theorem short_gaps (i : Fin 12) :
     ∀ u : Fin (band i).period, (band i).accepts u → 5 ≤ (offsets (band i) u 16).card := by
   fin_cases i <;> decide +kernel
 
-private def destination : Fin 12 → Fin 5 → Option (Fin 12)
+def destination : Fin 12 → Fin 5 → Option (Fin 12)
   | 0, 2 => some 5
   | 0, 3 => some 8
   | 0, 4 => some 10
@@ -148,14 +139,14 @@ private def destination : Fin 12 → Fin 5 → Option (Fin 12)
   | _, _ => none
 
 set_option maxRecDepth 4096 in
-private theorem destination_bounds (i : Fin 12) (r : Fin 5) :
+theorem destination_bounds (i : Fin 12) (r : Fin 5) :
     2 ≤ r.val → (band i).residues.Nonempty →
     (destination i r = none → 207360 ≤ r.val * (band i).lo) ∧
       ∀ j : Fin 12, destination i r = some j →
         (band j).lo ≤ r.val * (band i).lo ∧ r.val * (band i).hi ≤ (band j).hi := by
   fin_cases i <;> fin_cases r <;> decide +kernel
 
-private def residueCheck (B D : Band) (r : ℕ) : Prop :=
+def residueCheck (B D : Band) (r : ℕ) : Prop :=
   ∀ (u : Fin (B.period.lcm D.period)) (w : Fin 16),
     B.accepts u → B.accepts (u + w) → (offsets B u w).card = r →
       ¬ D.accepts (∑ a ∈ offsets B u w, ((u : ℕ) + a))
@@ -166,11 +157,11 @@ instance (B D : Band) (r : ℕ) : Decidable (residueCheck B D r) := by
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-private theorem residue_checks (i : Fin 12) (r : Fin 5) :
+theorem residue_checks (i : Fin 12) (r : Fin 5) :
     ∀ j : Fin 12, destination i r = some j → residueCheck (band i) (band j) r.val := by
   fin_cases i <;> fin_cases r <;> decide +kernel
 
-private theorem distinct_bands {k x : ℕ} {i j : Fin 12}
+theorem distinct_bands {k x : ℕ} {i j : Fin 12}
     (hi : (band i).lo * k ≤ x ∧ x < (band i).hi * k)
     (hj : (band j).lo * k ≤ x ∧ x < (band j).hi * k) : i = j := by
   by_contra h
@@ -178,7 +169,7 @@ private theorem distinct_bands {k x : ℕ} {i j : Fin 12}
   · exact hi.2.not_ge ((Nat.mul_le_mul_right k (rows_ordered i j hij)).trans hj.1)
   · exact hj.2.not_ge ((Nat.mul_le_mul_right k (rows_ordered j i hji)).trans hi.1)
 
-private theorem offset_subset {k m n u v w : ℕ} {i : Fin 12}
+theorem offset_subset {k m n u v w : ℕ} {i : Fin 12}
     (hu : u ∈ Icc m n ∩ base k) (hv : v ∈ Icc m n ∩ base k)
     (hulo : (band i).lo * k ≤ u) (hvhi : v < (band i).hi * k) (hw : u + w ≤ v) :
     (offsets (band i) u w).image (u + ·) ⊆ Icc m n ∩ base k := by
@@ -191,7 +182,7 @@ private theorem offset_subset {k m n u v w : ℕ} {i : Fin 12}
   exact mem_inter.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩,
     mem_base.mpr ⟨i, by omega, by omega, hap⟩⟩
 
-private theorem homogeneous {k m n : ℕ} (i : Fin 12)
+theorem homogeneous {k m n : ℕ} (i : Fin 12)
     (hcard : 2 ≤ (Icc m n ∩ base k).card) (hfour : (Icc m n ∩ base k).card ≤ 4)
     (hs : Icc m n ∩ base k ⊆ (band i).points k) :
     (∑ x ∈ Icc m n ∩ base k, x) ∉ base k := by
@@ -214,12 +205,9 @@ private theorem homogeneous {k m n : ℕ} (i : Fin 12)
     by_contra! hwidth
     let q : Fin B.period := ⟨u % B.period, Nat.mod_lt _ hB⟩
     have hmod : u ≡ q.val [MOD B.period] := (Nat.mod_mod _ _).symm
-    have hq : B.accepts q := by
-      rw [Band.accepts, ← show u % B.period = q.val % B.period from hmod]
-      exact huB.2.2
     have hfive : 5 ≤ (offsets B u 16).card := by
       rw [offsets_eq hmod]
-      exact short_gaps i q hq
+      exact short_gaps i q ((accepts_congr hmod).mp huB.2.2)
     have hle := card_le_card (offset_subset hu hv huB.1 hvB.2.1 (by omega : u + 16 ≤ v))
     rw [card_image_of_injective _ (fun _ _ h => Nat.add_left_cancel h)] at hle
     change (offsets B u 16).card ≤ T.card at hle
@@ -278,30 +266,22 @@ private theorem homogeneous {k m n : ℕ} (i : Fin 12)
       (Nat.mod_mod_of_dvd _ (Nat.dvd_lcm_left B.period D.period)).symm
     have hmodQ : u ≡ q.val [MOD D.period] :=
       (Nat.mod_mod_of_dvd _ (Nat.dvd_lcm_right B.period D.period)).symm
-    have hq : B.accepts q := by
-      rw [Band.accepts, ← show u % B.period = q.val % B.period from hmodP]
-      exact huB.2.2
-    have hqw : B.accepts (q.val + w.val) := by
-      rw [Band.accepts, ← show (u + w.val) % B.period = (q.val + w.val) % B.period
-        from hmodP.add_right _, hshift]
-      exact hvB.2.2
+    have hqw : B.accepts (q.val + w.val) :=
+      (accepts_congr (hmodP.add_right w.val)).mp (hshift.symm ▸ hvB.2.2)
     have hEq := offsets_eq (w := w.val) hmodP
     have hqcard : (offsets B q w).card = r.val := hEq ▸ hTcard
     have hsum := Nat.ModEq.sum (s := offsets B u w) fun a _ => hmodQ.add_right a
-    rw [← hzsum] at hsum
-    rw [hEq] at hsum
-    apply hcert j ht q w hq hqw hqcard
-    change (∑ a ∈ offsets B q w, (q.val + a)) % D.period ∈ D.residues
-    rw [← show z % D.period = (∑ a ∈ offsets B q w, (q.val + a)) % D.period from hsum]
-    exact hja
+    rw [← hzsum, hEq] at hsum
+    exact hcert j ht q w ((accepts_congr hmodP).mp huB.2.2) hqw hqcard
+      ((accepts_congr hsum).mp hja)
 
-private def leftNear (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
+def leftNear (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
   A.filter fun x => x < b ∧ (A.filter fun y => x ≤ y ∧ y < b).card ≤ 4
 
-private def rightNear (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
+def rightNear (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
   A.filter fun x => b ≤ x ∧ (A.filter fun y => b ≤ y ∧ y ≤ x).card ≤ 4
 
-private theorem leftNear_card (A : Finset ℕ) (b : ℕ) : (leftNear A b).card ≤ 4 := by
+theorem leftNear_card (A : Finset ℕ) (b : ℕ) : (leftNear A b).card ≤ 4 := by
   by_cases h : (leftNear A b).Nonempty
   · let x := (leftNear A b).min' h
     have hx : x ∈ leftNear A b := min'_mem _ _
@@ -310,7 +290,7 @@ private theorem leftNear_card (A : Finset ℕ) (b : ℕ) : (leftNear A b).card �
     exact mem_filter.mpr ⟨(mem_filter.mp hy).1, min'_le _ _ hy, (mem_filter.mp hy).2.1⟩
   · simp [not_nonempty_iff_eq_empty.mp h]
 
-private theorem rightNear_card (A : Finset ℕ) (b : ℕ) : (rightNear A b).card ≤ 4 := by
+theorem rightNear_card (A : Finset ℕ) (b : ℕ) : (rightNear A b).card ≤ 4 := by
   by_cases h : (rightNear A b).Nonempty
   · let x := (rightNear A b).max' h
     have hx : x ∈ rightNear A b := max'_mem _ _
@@ -319,7 +299,7 @@ private theorem rightNear_card (A : Finset ℕ) (b : ℕ) : (rightNear A b).card
     exact mem_filter.mpr ⟨(mem_filter.mp hy).1, (mem_filter.mp hy).2.1, le_max' _ _ hy⟩
   · simp [not_nonempty_iff_eq_empty.mp h]
 
-private theorem near_of_crossing {A : Finset ℕ} {b m n : ℕ}
+theorem near_of_crossing {A : Finset ℕ} {b m n : ℕ}
     {u v : ℕ} (hu : u ∈ Icc m n ∩ A) (hv : v ∈ Icc m n ∩ A) (hb : u < b ∧ b ≤ v)
     (hc : (Icc m n ∩ A).card ≤ 4) :
     Icc m n ∩ A ⊆ leftNear A b ∪ rightNear A b := by
@@ -340,37 +320,28 @@ private theorem near_of_crossing {A : Finset ℕ} {b m n : ℕ}
     obtain ⟨hyA, hyb, hyx⟩ := mem_filter.mp hy
     exact mem_inter.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩, hyA⟩
 
--- A window which crosses b can have only four points, chosen within four positions of b.
-private def candidates (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
+def candidates (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
   (leftNear A b ∪ rightNear A b).powerset.image (fun s => ∑ x ∈ s, x)
 
-private theorem candidates_card (A : Finset ℕ) (b : ℕ) : (candidates A b).card ≤ 256 := by
+theorem candidates_card (A : Finset ℕ) (b : ℕ) : (candidates A b).card ≤ 256 := by
   unfold candidates
   refine card_image_le.trans ?_
   rw [card_powerset]
   change 2 ^ _ ≤ 2 ^ 8
-  apply Nat.pow_le_pow_right (by decide : 0 < (2 : ℕ))
-  exact (card_union_le _ _).trans (Nat.add_le_add (leftNear_card A b) (rightNear_card A b))
+  exact Nat.pow_le_pow_right two_pos ((card_union_le _ _).trans (Nat.add_le_add (leftNear_card A b) (rightNear_card A b)))
 
-private theorem sum_mem_candidates {A : Finset ℕ} {b m n : ℕ}
-    {u v : ℕ} (hu : u ∈ Icc m n ∩ A) (hv : v ∈ Icc m n ∩ A) (hb : u < b ∧ b ≤ v)
-    (hc : (Icc m n ∩ A).card ≤ 4) :
-    (∑ x ∈ Icc m n ∩ A, x) ∈ candidates A b :=
-  mem_image.mpr ⟨_, mem_powerset.mpr (near_of_crossing hu hv hb hc), rfl⟩
-
--- Both endpoints of a witness window are required to belong to the set.
-private noncomputable def bad (A : Finset ℕ) : Finset ℕ := by
+noncomputable def bad (A : Finset ℕ) : Finset ℕ := by
   classical
   exact A.filter (fun z =>
     ∃ a ∈ A, ∃ b ∈ A, 2 ≤ (Icc a b ∩ A).card ∧ ∑ x ∈ Icc a b ∩ A, x = z)
 
-private theorem mem_bad {A : Finset ℕ} {z : ℕ} :
+theorem mem_bad {A : Finset ℕ} {z : ℕ} :
     z ∈ bad A ↔ z ∈ A ∧
       ∃ a ∈ A, ∃ b ∈ A, 2 ≤ (Icc a b ∩ A).card ∧ ∑ x ∈ Icc a b ∩ A, x = z := by
   classical
   exact mem_filter
 
-private theorem bad_eq_empty {A : Finset ℕ} (h : bad A = ∅) :
+theorem bad_eq_empty {A : Finset ℕ} (h : bad A = ∅) :
     Erdos867.ConsecutiveSumFree A := by
   intro m n hcard hsum
   let T := Icc m n ∩ A
@@ -390,20 +361,15 @@ private theorem bad_eq_empty {A : Finset ℕ} (h : bad A = ∅) :
     · intro hx
       have hxI := mem_Icc.mp (mem_inter.mp hx).1
       exact mem_inter.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩, (mem_inter.mp hx).2⟩
-  have hmem : (∑ x ∈ T, x) ∈ bad A := by
-    apply mem_bad.mpr
-    refine ⟨hsum, a, (mem_inter.mp ha).2, b, (mem_inter.mp hb).2, ?_, ?_⟩
-    · rw [← hT]
-      exact hcard
-    · rw [← hT]
-  simp only [h, notMem_empty] at hmem
+  exact notMem_empty _ (h ▸ mem_bad.mpr
+    ⟨hsum, a, (mem_inter.mp ha).2, b, (mem_inter.mp hb).2, hT ▸ hcard, by rw [← hT]⟩)
 
-private theorem window_lower {A : Finset ℕ} {k a b : ℕ} (hA : A ⊆ base k) :
+theorem window_lower {A : Finset ℕ} {k a b : ℕ} (hA : A ⊆ base k) :
     (Icc a b ∩ A).card * (41472 * k) ≤ ∑ x ∈ Icc a b ∩ A, x := by
   simpa [nsmul_eq_mul] using card_nsmul_le_sum (Icc a b ∩ A) (fun x : ℕ => x) (41472 * k)
     (fun _ hx => (base_bounds (hA (mem_inter.mp hx).2)).1)
 
-private theorem window_four {A : Finset ℕ} {k a b : ℕ} (hA : A ⊆ base k)
+theorem window_four {A : Finset ℕ} {k a b : ℕ} (hA : A ⊆ base k)
     (hz : (∑ x ∈ Icc a b ∩ A, x) ∈ A) :
     (Icc a b ∩ A).card ≤ 4 := by
   by_contra! h
@@ -412,7 +378,7 @@ private theorem window_four {A : Finset ℕ} {k a b : ℕ} (hA : A ⊆ base k)
   have h₃ := (base_bounds (hA hz)).2
   omega
 
-private theorem initial_card (k : ℕ) : (bad (base k)).card ≤ 12 * 256 := by
+theorem initial_card (k : ℕ) : (bad (base k)).card ≤ 3072 := by
   refine (card_le_card (t := (univ : Finset (Fin 12)).biUnion
     (fun i => candidates (base k) ((band i).lo * k))) ?_).trans ?_
   · intro z hz
@@ -428,7 +394,8 @@ private theorem initial_card (k : ℕ) : (bad (base k)).card ≤ 12 * 256 := by
     have hf := window_four (Subset.rfl : base k ⊆ base k) hzB'
     rcases lt_trichotomy i j with hij | rij | hji
     · have haa := haih.trans_le (Nat.mul_le_mul_right k (rows_ordered i j hij))
-      exact mem_biUnion.mpr ⟨j, mem_univ _, hzsum ▸ sum_mem_candidates haT hbT ⟨haa, hbjl⟩ hf⟩
+      exact mem_biUnion.mpr ⟨j, mem_univ _, mem_image.mpr
+        ⟨_, mem_powerset.mpr (near_of_crossing haT hbT ⟨haa, hbjl⟩ hf), hzsum⟩⟩
     · subst j
       have hsub : Icc a b ∩ base k ⊆ (band i).points k := by
         intro x hx
@@ -445,12 +412,11 @@ private theorem initial_card (k : ℕ) : (bad (base k)).card ≤ 12 * 256 := by
   · simpa using card_biUnion_le_card_mul (univ : Finset (Fin 12))
       (fun i => candidates (base k) ((band i).lo * k)) 256 (fun i _ => candidates_card _ _)
 
-private noncomputable def prune (A : Finset ℕ) : Finset ℕ := A \ bad A
+noncomputable def prune (A : Finset ℕ) : Finset ℕ := A \ bad A
 
-private theorem prune_subset (A : Finset ℕ) : prune A ⊆ A := sdiff_subset
+theorem prune_subset (A : Finset ℕ) : prune A ⊆ A := sdiff_subset
 
--- Any newly bad window contains a deleted point between its endpoints.
-private theorem next_witness {A : Finset ℕ} {k z : ℕ} (hA : A ⊆ base k)
+theorem next_witness {A : Finset ℕ} {k z : ℕ} (hA : A ⊆ base k)
     (hz : z ∈ bad (prune A)) :
     ∃ d ∈ bad A, z ∈ candidates (prune A) d ∧ 41472 * k + d ≤ z := by
   obtain ⟨hz', a, ha, b, hb, hc, hzsum⟩ := mem_bad.mp hz
@@ -484,15 +450,16 @@ private theorem next_witness {A : Finset ℕ} {k z : ℕ} (hA : A ⊆ base k)
   have hdI := mem_Icc.mp (mem_inter.mp hd).1
   have hstrict : a < d := lt_of_le_of_ne hdI.1 (fun h => (mem_sdiff.mp ha).2 (h ▸ hda))
   have hcard := window_four ((prune_subset A).trans hA) (hzsum ▸ hz')
-  have hcand := sum_mem_candidates haT hbT ⟨hstrict, hdI.2⟩ hcard
   have hsum : a + b ≤ ∑ x ∈ T, x := by
     have hsub : ({a, b} : Finset ℕ) ⊆ T :=
       insert_subset_iff.mpr ⟨haT, singleton_subset_iff.mpr hbT⟩
     simpa [sum_insert, hab.ne] using (sum_le_sum_of_subset (f := fun x : ℕ => x) hsub)
   have hlo := (base_bounds (hA (prune_subset A ha))).1
-  exact ⟨d, hda, hzsum ▸ hcand, by change ∑ x ∈ T, x = z at hzsum; omega⟩
+  exact ⟨d, hda, mem_image.mpr
+    ⟨_, mem_powerset.mpr (near_of_crossing haT hbT ⟨hstrict, hdI.2⟩ hcard), hzsum⟩,
+    by change ∑ x ∈ T, x = z at hzsum; omega⟩
 
-private theorem next_card {A : Finset ℕ} {k : ℕ} (hA : A ⊆ base k) :
+theorem next_card {A : Finset ℕ} {k : ℕ} (hA : A ⊆ base k) :
     (bad (prune A)).card ≤ (bad A).card * 256 := by
   refine (card_le_card (t := (bad A).biUnion (candidates (prune A))) ?_).trans ?_
   · intro z hz
@@ -500,14 +467,8 @@ private theorem next_card {A : Finset ℕ} {k : ℕ} (hA : A ⊆ base k) :
     exact mem_biUnion.mpr ⟨d, hd, hzd⟩
   · exact card_biUnion_le_card_mul _ _ _ (fun d _ => candidates_card _ d)
 
-private theorem next_lower {A : Finset ℕ} {k l : ℕ} (hA : A ⊆ base k)
-    (hlo : ∀ x ∈ bad A, l ≤ x) : ∀ z ∈ bad (prune A), 41472 * k + l ≤ z := by
-  intro z hz
-  obtain ⟨d, hd, _, hzd⟩ := next_witness hA hz
-  exact (Nat.add_le_add_left (hlo d hd) _).trans hzd
-
-private theorem cleaned (k : ℕ) :
-    ∃ A ⊆ base k, Erdos867.ConsecutiveSumFree A ∧ 112320 * k ≤ A.card + 203000000 := by
+theorem cleaned (k : ℕ) :
+    ∃ A ⊆ base k, Erdos867.ConsecutiveSumFree A ∧ 112320 * k ≤ A.card + 2 ^ 28 := by
   let A₀ := base k
   let A₁ := prune A₀
   let A₂ := prune A₁
@@ -515,23 +476,20 @@ private theorem cleaned (k : ℕ) :
   have h₁ : A₁ ⊆ A₀ := prune_subset _
   have h₂ : A₂ ⊆ A₀ := (prune_subset _).trans h₁
   have h₃ : A₃ ⊆ A₀ := (prune_subset _).trans h₂
-  have hlo₀ : ∀ z ∈ bad A₀, 2 * (41472 * k) ≤ z := by
-    intro z hz
-    obtain ⟨_, a, _, b, _, hc, hsum⟩ := mem_bad.mp hz
-    exact (Nat.mul_le_mul_right _ hc).trans
-      (hsum ▸ window_lower (a := a) (b := b) (Subset.rfl : A₀ ⊆ base k))
-  have hlo₁ : ∀ z ∈ bad A₁, 41472 * k + 2 * (41472 * k) ≤ z := next_lower Subset.rfl hlo₀
-  have hlo₂ := next_lower h₁ hlo₁
-  have hlo₃ := next_lower h₂ hlo₂
   have hempty : bad A₃ = ∅ := by
     apply not_nonempty_iff_eq_empty.mp
     rintro ⟨z, hz⟩
-    have hlu := hlo₃ z hz
+    obtain ⟨d₂, hd₂, _, hl₂⟩ := next_witness h₂ hz
+    obtain ⟨d₁, hd₁, _, hl₁⟩ := next_witness h₁ hd₂
+    obtain ⟨d₀, hd₀, _, hl₀⟩ := next_witness (Subset.rfl : A₀ ⊆ base k) hd₁
+    obtain ⟨_, a, _, b, _, hc, hsum⟩ := mem_bad.mp hd₀
+    have hlo := (Nat.mul_le_mul_right (41472 * k) hc).trans
+      (hsum ▸ window_lower (a := a) (b := b) (Subset.rfl : A₀ ⊆ base k))
     have hzu := (base_bounds (h₃ (mem_bad.mp hz).1)).2
     omega
   refine ⟨A₃, h₃, bad_eq_empty hempty, ?_⟩
   have hbase : A₀.card = 112320 * k := base_card k
-  have hb₀ : (bad A₀).card ≤ 12 * 256 := initial_card k
+  have hb₀ : (bad A₀).card ≤ 3072 := initial_card k
   have hb₁ : (bad A₁).card ≤ (bad A₀).card * 256 := next_card (Subset.rfl : A₀ ⊆ base k)
   have hb₂ : (bad A₂).card ≤ (bad A₁).card * 256 := next_card h₁
   have hc (A : Finset ℕ) : A.card ≤ (prune A).card + (bad A).card :=
@@ -545,7 +503,7 @@ end CoppersmithPhillips
 
 theorem OMA.solution :
     type_of% @Erdos867.erdos_867.variants.coppersmith_phillips_lower_bound := by
-  refine ⟨203112320, fun N => ?_⟩
+  refine ⟨2 ^ 29, fun N => ?_⟩
   let k := N / 207360
   obtain ⟨A, hA, hf, hcard⟩ := CoppersmithPhillips.cleaned k
   have hkle : 207360 * k ≤ N := by dsimp [k]; omega
@@ -554,6 +512,5 @@ theorem OMA.solution :
   · intro x hx
     have := CoppersmithPhillips.base_bounds (hA hx)
     exact mem_Icc.mpr ⟨by omega, by omega⟩
-  have hkltR : (N : ℝ) < 207360 * ((k : ℝ) + 1) := by exact_mod_cast hklt
-  have hcardR : 112320 * (k : ℝ) ≤ (A.card : ℝ) + 203000000 := by exact_mod_cast hcard
+  rify at hklt hcard
   linarith

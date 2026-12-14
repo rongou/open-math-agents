@@ -1,249 +1,177 @@
 import OMAStatements.S_mo_156682
-import Mathlib
 
-open Matrix Matrix.SpecialLinearGroup
-open scoped MatrixGroups commutatorElement
+open Matrix Matrix.SpecialLinearGroup MulAction
+open scoped Pointwise commutatorElement
 
-namespace OMA.Aux156682
+namespace OMA.Fusion8
 
-variable {F : Type*} [Field F] {ι : Type*} [DecidableEq ι] [Fintype ι]
+abbrev F := ZMod 17
+abbrev I := Fin 5
+abbrev S := Matrix.SpecialLinearGroup I F
+instance : Fact (Nat.Prime 17) := ⟨by decide⟩
+abbrev P := Projectivization F (I → F)
 
-lemma comm_tv {i j k : ι} (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) (a : F) :
-    ⁅(transvection hij a : SpecialLinearGroup ι F), transvection hjk (1 : F)⁆ =
-      transvection hik a := by
-  rw [commutatorElement_def, transvection_inv, transvection_inv]
-  exact Subtype.ext <| by
-    simp [transvection_coe, mul_add, add_mul, single_mul_single_same,
-      single_mul_single_of_ne _ _ _ _ hij.symm,
-      single_mul_single_of_ne _ _ _ _ hjk.symm, single_mul_single_of_ne _ _ _ _ hik.symm,
-      single_mul_single_of_ne _ _ _ _ hjk, single_mul_single_of_ne _ _ _ _ hij,
-      single_mul_single_of_ne _ _ _ _ hik, add_assoc]
-    simp only [← single_neg]
+lemma center : Subgroup.center S = ⊥ := by
+  apply le_antisymm _ bot_le
+  intro a ha
+  obtain ⟨r, hr, he⟩ := Matrix.SpecialLinearGroup.mem_center_iff.mp ha
+  simp only [Fintype.card_fin] at hr
+  have hs : ∀ r : F, r ^ 5 = 1 → r = 1 := by decide
+  rw [hs _ hr] at he
+  exact Subgroup.mem_bot.mpr (Subtype.ext (by simpa using he.symm))
+
+lemma faithful : FaithfulSMul S P := by
+  constructor
+  intro a b hab
+  have hm : MulAction.toPermHom S P a = MulAction.toPermHom S P b := Equiv.ext hab
+  apply ((MonoidHom.ker_eq_bot_iff _).mp _ : Function.Injective (MulAction.toPermHom S P)) hm
+  rw [Projectivization.SL_mulAction_ker, center]
+
+abbrev T (p : P) : Subgroup S := lineStab p.submodule
+abbrev tr {i j : I} (h : i ≠ j) (c : F) : S := Matrix.SpecialLinearGroup.transvection h c
+
+lemma entry (A : Matrix I I F) (i j a b : I) (c : F) :
+    (A * Matrix.transvection i j c) a b = A a b + if b = j then c * A a i else 0 := by
+  by_cases h : b = j
+  · subst b
+    simp
+  · rw [mul_transvection_apply_of_ne _ _ _ _ h, if_neg h, add_zero]
+
+set_option maxHeartbeats 2000000 in
+lemma diagProd {i j : I} (h : i ≠ j) {c : F} (hc : c ≠ 0) :
+    diag2n h c hc = tr h (c - 1) * tr h.symm 1 * tr h (c⁻¹ - 1) * tr h.symm (-c) := by
+  apply Subtype.ext
+  change (↑(diag2n h c hc) : Matrix I I F) = ↑(tr h (c - 1) * tr h.symm 1 * tr h (c⁻¹ - 1) * tr h.symm (-c) : S)
+  simp only [diag2n_coe, Matrix.SpecialLinearGroup.coe_mul]
+  change _ = Matrix.transvection i j (c - 1) * Matrix.transvection j i 1 * Matrix.transvection i j (c⁻¹ - 1) * Matrix.transvection j i (-c)
+  rw [← one_mul (Matrix.transvection i j (c - 1))]
+  ext a b
+  simp only [entry, Matrix.one_apply, Matrix.diagonal_apply]
+  by_cases hbi : b = i <;> by_cases hbj : b = j <;> by_cases hai : a = i <;> by_cases haj : a = j <;> by_cases hab : a = b
+  all_goals simp_all [eq_comm]
+  all_goals (field_simp; ring)
+
+lemma elementary (H : Subgroup S) (ht : ∀ i j (h : i ≠ j) (c : F), tr h c ∈ H) : H = ⊤ := by
+  apply le_antisymm le_top
+  intro A _
+  apply diagonal_transvection_induction' (fun a => a ∈ H) A
+  · intro i j hij a ha
+    rw [diagProd hij ha]
+    exact H.mul_mem (H.mul_mem (H.mul_mem (ht ..) (ht ..)) (ht ..)) (ht ..)
+  · exact ht
+  · intro _ _; exact H.mul_mem
+
+lemma gen : iSup T = (⊤ : Subgroup S) := by
+  apply elementary
+  intro i j hij c
+  let p : P := Projectivization.mk F (Pi.single i 1) (Pi.single_ne_zero_iff.2 one_ne_zero)
+  apply le_iSup T p
+  change tr hij c ∈ lineStab p.submodule
+  rw [Projectivization.submodule_mk]
+  exact SL2Gen.transvection_mem_lineStab hij c
+
+abbrev iwa : IwasawaStructure S P where
+  T := T
+  is_comm p := by
+    change IsMulCommutative ↥(lineStab p.submodule)
+    rw [← Projectivization.mk_rep p, Projectivization.submodule_mk]
+    exact lineStab_isMulCommutative_of_span p.rep p.rep_nonzero
+  is_conj g p := by
+    change lineStab (g • p).submodule = MulAut.conj g • lineStab p.submodule
+    rw [PSL.smul_submodule, lineStab_smul]
+  is_generator := gen
+
+lemma third : ∀ i j : I, ∃ k : I, i ≠ k ∧ k ≠ j := by decide
+
+lemma transComm {i j k : I} (hij : i ≠ j) (hik : i ≠ k) (hkj : k ≠ j) (c : F) :
+    ⁅tr hik c, tr hkj 1⁆ = tr hij c := by
+  have hh : tr hik c * tr hkj 1 = tr hij c * (tr hkj 1 * tr hik c) := by
+    apply Subtype.ext
+    change ((tr hik c * tr hkj 1 : S) : Matrix I I F) = ((tr hij c * (tr hkj 1 * tr hik c) : S) : Matrix I I F)
+    simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.transvection_coe,
+      add_mul, mul_add, one_mul, mul_one, Matrix.single_mul_single_same,
+      Matrix.single_mul_single_of_ne _ _ _ _ hij.symm, Matrix.single_mul_single_of_ne _ _ _ _ hkj.symm,
+      add_zero]
     abel
+  rw [commutatorElement_def, hh]
+  simp [mul_assoc]
 
-lemma w_coe {i j : ι} (hij : i ≠ j) (a : F) (ha : a ≠ 0) :
-    ((transvection hij a * transvection hij.symm (-a⁻¹) * transvection hij a :
-      SpecialLinearGroup ι F) : Matrix ι ι F) =
-      1 - single i i 1 - single j j 1 + single i j a + single j i (-a⁻¹) := by
-  simp [transvection_coe, mul_add, add_mul, single_mul_single_same,
-    single_mul_single_of_ne _ _ _ _ hij.symm, single_mul_single_of_ne _ _ _ _ hij, ha]
-  simp only [← single_neg]
-  abel
-
-lemma w_mul_w {i j : ι} (hij : i ≠ j) (a : F) (ha : a ≠ 0) :
-    (1 - single i i 1 - single j j 1 + single i j a + single j i (-a⁻¹) : Matrix ι ι F) *
-      (1 - single i i 1 - single j j 1 + single i j (-1) + single j i (-(-1 : F)⁻¹)) =
-      diagonal (fun k ↦ if k = i then a else if k = j then a⁻¹ else 1) := by
-  simp [mul_add, add_mul, mul_sub, sub_mul, single_mul_single_same,
-    single_mul_single_of_ne _ _ _ _ hij.symm, single_mul_single_of_ne _ _ _ _ hij, ha]
-  ext k l
-  simp only [Matrix.sub_apply, Matrix.add_apply, single_apply, one_apply, diagonal_apply]
-  by_cases h1 : k = l
-  · subst h1
-    by_cases h2 : k = i
-    · subst h2; simp [hij, Ne.symm hij]
-    · by_cases h3 : k = j
-      · subst h3; simp [h2, Ne.symm h2]
-      · simp [h2, h3, Ne.symm h2, Ne.symm h3]
-  · simp only [h1, if_false]
-    by_cases h2 : i = k <;> by_cases h3 : j = k <;> simp_all
-
-lemma diag2n_eq {i j : ι} (hij : i ≠ j) (a : F) (ha : a ≠ 0) :
-    diag2n hij a ha = (transvection hij a * transvection hij.symm (-a⁻¹) * transvection hij a) *
-      (transvection hij (-1) * transvection hij.symm (-(-1 : F)⁻¹) * transvection hij (-1)) := by
-  have H : ((transvection hij a * transvection hij.symm (-a⁻¹) * transvection hij a :
-      SpecialLinearGroup ι F) : Matrix ι ι F) *
-      ((transvection hij (-1) * transvection hij.symm (-(-1 : F)⁻¹) * transvection hij (-1) :
-      SpecialLinearGroup ι F) : Matrix ι ι F) =
-      ((diag2n hij a ha : SpecialLinearGroup ι F) : Matrix ι ι F) := by
-    rw [w_coe hij a ha, w_coe hij (-1) (by simp), w_mul_w hij a ha, diag2n_coe]
-  exact Subtype.ext H.symm
-
-lemma mem_of_tv [Nontrivial ι] (H : Subgroup (SpecialLinearGroup ι F))
-    (hT : ∀ (i j : ι) (hij : i ≠ j) (a : F), transvection hij a ∈ H)
-    (M : SpecialLinearGroup ι F) : M ∈ H := by
-  refine diagonal_transvection_induction' (· ∈ H) M (fun i j hij c hc => ?_) hT
-    (fun A B hA hB => mul_mem hA hB)
-  rw [diag2n_eq hij c hc]
-  exact mul_mem (mul_mem (mul_mem (hT _ _ _ _) (hT _ _ _ _)) (hT _ _ _ _))
-    (mul_mem (mul_mem (hT _ _ _ _) (hT _ _ _ _)) (hT _ _ _ _))
-
-lemma tv_mem_comm (i k : Fin 5) (hik : i ≠ k) (a : F) :
-    transvection hik a ∈ commutator (SpecialLinearGroup (Fin 5) F) := by
-  obtain ⟨j, hji, hjk⟩ : ∃ j : Fin 5, j ≠ i ∧ j ≠ k := by
-    revert i k; decide
-  rw [← comm_tv (Ne.symm hji) hjk hik a]
+lemma perfect : commutator S = ⊤ := by
+  apply elementary
+  intro i j hij c
+  obtain ⟨k, hik, hkj⟩ := third i j
+  rw [← transComm hij hik hkj c]
   exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
 
-lemma SL5_perfect : commutator (SpecialLinearGroup (Fin 5) F) = ⊤ :=
-  eq_top_iff.2 fun M _ => mem_of_tv _ (fun i k hik a => tv_mem_comm i k hik a) M
+def d : I → F := ![2, 8, 4, 4, 1]
 
-lemma PSL5_perfect : commutator (Matrix.ProjectiveSpecialLinearGroup (Fin 5) F) = ⊤ := by
-  have : Group.IsPerfect (SpecialLinearGroup (Fin 5) F) := ⟨SL5_perfect⟩
-  have : Group.IsPerfect (Matrix.ProjectiveSpecialLinearGroup (Fin 5) F) := inferInstance
-  exact this.commutator_eq_top
+def x : S := ⟨diagonal d, by rw [det_diagonal, Fin.prod_univ_succ]; simp [Fin.prod_univ_succ, d]; decide⟩
 
-open scoped LinearAlgebra.Projectivization
+lemma xp (n : ℕ) : ((x ^ n : S) : Matrix I I F) = diagonal (fun i => d i ^ n) := by
+  rw [Matrix.SpecialLinearGroup.coe_pow]
+  exact diagonal_pow d n
 
-lemma iSup_lineStab5 :
-    (⨆ p : ℙ F (Fin 5 → F), lineStab p.submodule) =
-      (⊤ : Subgroup (SpecialLinearGroup (Fin 5) F)) := by
-  refine eq_top_iff.2 fun M _ => mem_of_tv _ (fun i j hij a => ?_) M
-  have hmem := SL2Gen.transvection_mem_lineStab (F := F) hij a
-  rw [← Projectivization.submodule_mk (K := F) _ (Pi.single_ne_zero_iff.2 one_ne_zero)] at hmem
-  exact Subgroup.mem_iSup_of_mem _ hmem
-
-noncomputable abbrev PSL5Iwasawa : MulAction.IwasawaStructure
-    (Matrix.ProjectiveSpecialLinearGroup (Fin 5) F) (ℙ F (Fin 5 → F)) where
-  T := PSL.iwasawaT
-  is_comm p := by
-    have hSL : IsMulCommutative (lineStab (F := F) (ι := Fin 5) p.submodule) := by
-      rw [← Projectivization.mk_rep p, Projectivization.submodule_mk]
-      exact lineStab_isMulCommutative_of_span p.rep p.rep_nonzero
-    exact Subgroup.map_isMulCommutative _ _
-  is_conj g p := by
-    obtain ⟨g_SL, rfl⟩ := QuotientGroup.mk_surjective g
-    rw [Matrix.ProjectiveSpecialLinearGroup.smul_proj_mk]
-    change Subgroup.map _ _ = _
-    rw [PSL.smul_submodule, Matrix.SpecialLinearGroup.lineStab_smul,
-      PSL.iwasawaT_map_conj]
-  is_generator := by
-    have step1 : iSup (PSL.iwasawaT (F := F) (ι := Fin 5)) =
-        Subgroup.map (QuotientGroup.mk' (Subgroup.center (SpecialLinearGroup (Fin 5) F)))
-          (⨆ p : ℙ F (Fin 5 → F), lineStab (F := F) (ι := Fin 5) p.submodule) := by
-      rw [Subgroup.map_iSup]
-    rw [step1, iSup_lineStab5]
-    exact Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective _)
-
-theorem PSL5_simple : IsSimpleGroup (Matrix.ProjectiveSpecialLinearGroup (Fin 5) F) :=
-  MulAction.IwasawaStructure.isSimpleGroup PSL5_perfect PSL5Iwasawa inferInstance
-
-
-instance fact17 : Fact (Nat.Prime 17) := ⟨by norm_num⟩
-
-def dv : Fin 5 → ZMod 17 := ![2, 4, 4, 8, 1]
-
-lemma dv_det : (diagonal dv).det = 1 := by
-  rw [det_diagonal]; decide
-
-def D : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17) := ⟨diagonal dv, dv_det⟩
-
-lemma D_pow (k : ℕ) : ((D ^ k : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) :
-    Matrix (Fin 5) (Fin 5) (ZMod 17)) = diagonal (dv ^ k) :=
-  diagonal_pow dv k
-
-lemma r5 : ∀ r : ZMod 17, r ^ 5 = 1 → r = 1 := by decide
-
-lemma center_trivial (z : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17))
-    (hz : z ∈ Subgroup.center (Matrix.SpecialLinearGroup (Fin 5) (ZMod 17))) : z = 1 := by
-  obtain ⟨r, hr, hz⟩ := (Matrix.SpecialLinearGroup.mem_center_iff (n := Fin 5) (R := ZMod 17)
-    (A := z)).1 hz
-  have hr1 : r = 1 := r5 r (by simpa using hr)
-  ext i j
-  rw [← hz, hr1]
-  show (scalar (Fin 5) (1 : ZMod 17)) i j = (1 : Matrix (Fin 5) (Fin 5) (ZMod 17)) i j
-  simp
-
-lemma dv8 : dv ^ 8 = 1 := by decide
-
-lemma D8 : D ^ 8 = 1 := by
+lemma x8 : x ^ (8 : ℕ) = 1 := by
   apply Subtype.ext
-  show ((D ^ 8 : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) : Matrix (Fin 5) (Fin 5) (ZMod 17)) =
-    (1 : Matrix (Fin 5) (Fin 5) (ZMod 17))
-  rw [D_pow, dv8]; exact diagonal_one
+  change ((x ^ (8 : ℕ) : S) : Matrix I I F) = (1 : Matrix I I F)
+  rw [xp, ← Matrix.diagonal_one]
+  congr 1
+  funext i
+  fin_cases i <;> decide
 
-lemma D4 : ¬ (QuotientGroup.mk D : Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17)) ^ 2 ^ 2
-    = 1 := by
+lemma x4 : x ^ (4 : ℕ) ≠ 1 := by
+  intro he
+  have h0 := congrArg (fun g : S => (g : Matrix I I F) 0 0) he
+  simp only [xp, diagonal_apply_eq, Matrix.SpecialLinearGroup.coe_one, Matrix.one_apply_eq] at h0
+  exact (by decide : ¬ d 0 ^ 4 = 1) h0
+
+lemma xOrder : orderOf x = 8 := by
+  have h : orderOf x ∣ 8 := orderOf_dvd_of_pow_eq_one x8
+  have h4 : ¬ orderOf x ∣ 4 := fun hn => x4 (orderOf_dvd_iff_pow_eq_one.mp hn)
+  have hle := Nat.le_of_dvd (by decide : 0 < 8) h
+  interval_cases (orderOf x) <;> simp_all
+
+lemma simpleSL : IsSimpleGroup S := by
+  have : Nontrivial S := ⟨⟨x ^ (4 : ℕ), 1, x4⟩⟩
+  exact IwasawaStructure.isSimpleGroup perfect iwa faithful
+
+lemma trace_conj (a b : S) (h : IsConj a b) : trace (a : Matrix I I F) = trace (b : Matrix I I F) := by
+  obtain ⟨c, hc⟩ := isConj_iff.mp h
+  rw [← hc]
+  simp only [Matrix.SpecialLinearGroup.coe_mul]
+  rw [Matrix.trace_mul_comm, ← mul_assoc, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel, Matrix.SpecialLinearGroup.coe_one, one_mul]
+
+lemma notOdd (n : ℕ) (hn : n = 3 ∨ n = 5 ∨ n = 7) : ¬ IsConj x (x ^ n) := by
   intro h
-  have h' : (QuotientGroup.mk (D ^ 4) :
-      Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17)) = 1 := h
-  have h1 := center_trivial _ ((QuotientGroup.eq_one_iff _).mp h')
-  have h2 := congrArg (fun M : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17) =>
-    (M : Matrix (Fin 5) (Fin 5) (ZMod 17)) 0 0) h1
-  rw [D_pow] at h2
-  have h3 : diagonal (dv ^ 4) 0 0 = (1 : Matrix (Fin 5) (Fin 5) (ZMod 17)) 0 0 := h2
-  revert h3; decide
+  have he := trace_conj x _ h
+  rw [xp] at he
+  change trace (diagonal d) = _ at he
+  simp only [Matrix.trace_diagonal, Fin.sum_univ_succ] at he
+  rcases hn with rfl | rfl | rfl <;> exact (by decide : ¬ _ = _) he
 
-lemma ordD : orderOf (QuotientGroup.mk D :
-    Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17)) = 8 := by
-  have h8 : (QuotientGroup.mk D : Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17)) ^ 2 ^ (2 + 1)
-      = 1 := by
-    have : (QuotientGroup.mk (D ^ 8) :
-        Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17)) = 1 := by
-      rw [D8]; rfl
-    exact this
-  have h := orderOf_eq_prime_pow (p := 2) (n := 2) D4 h8
-  exact h.trans (by norm_num)
+def g : S := tr (by decide : (0 : I) ≠ 1) 1 * tr (by decide : (1 : I) ≠ 0) (-1) * tr (by decide : (0 : I) ≠ 1) 1
 
-lemma h03 : (0 : Fin 5) ≠ 3 := by decide
+set_option maxHeartbeats 1000000 in
+lemma gx : g * x ^ (2 : ℕ) = x ^ (6 : ℕ) * g := by
+  apply Subtype.ext
+  change ((g * x ^ (2 : ℕ) : S) : Matrix I I F) = ((x ^ (6 : ℕ) * g : S) : Matrix I I F)
+  simp only [Matrix.SpecialLinearGroup.coe_mul, xp]
+  ext i j
+  rw [Matrix.mul_diagonal, Matrix.diagonal_mul]
+  fin_cases i <;> fin_cases j <;> decide
 
-def W : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17) := transvection h03 (1 : ZMod 17) *
-  transvection h03.symm (-(1 : ZMod 17)⁻¹) * transvection h03 1
+lemma square_conj : IsConj (x ^ (2 : ℕ)) ((x ^ (2 : ℕ))⁻¹) := by
+  have hz : (x ^ (2 : ℕ))⁻¹ = x ^ (6 : ℕ) := by
+    calc
+      (x ^ (2 : ℕ))⁻¹ = (x ^ (2 : ℕ))⁻¹ * x ^ (8 : ℕ) := by rw [x8, mul_one]
+      _ = x ^ (6 : ℕ) := by
+        rw [show (8 : ℕ) = 2 + 6 by decide, pow_add, inv_mul_cancel_left]
+  rw [hz, isConj_iff]
+  exact ⟨g, by rw [gx, mul_inv_cancel_right]⟩
 
-lemma key_mat : (diagonal (dv ^ 2) * ((1 - single 0 0 1 - single 3 3 1 + single 0 3 1 +
-    single 3 0 (-(1 : ZMod 17)⁻¹)) * diagonal (dv ^ 2)) : Matrix (Fin 5) (Fin 5) (ZMod 17)) =
-    1 - single 0 0 1 - single 3 3 1 + single 0 3 1 + single 3 0 (-(1 : ZMod 17)⁻¹) := by
-  simp only [inv_one]
-  decide +kernel
+end OMA.Fusion8
 
-lemma key : D ^ 2 * (W * D ^ 2) = W := by
-  have hW : ((W : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) : Matrix (Fin 5) (Fin 5) (ZMod 17)) =
-      1 - single 0 0 1 - single 3 3 1 + single 0 3 1 + single 3 0 (-(1 : ZMod 17)⁻¹) :=
-    w_coe h03 1 one_ne_zero
-  have h1 : ((D ^ 2 : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) : Matrix (Fin 5) (Fin 5) (ZMod 17)) *
-      (((W : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) : Matrix (Fin 5) (Fin 5) (ZMod 17)) *
-      ((D ^ 2 : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) : Matrix (Fin 5) (Fin 5) (ZMod 17))) =
-      ((W : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) : Matrix (Fin 5) (Fin 5) (ZMod 17)) := by
-    rw [D_pow, hW]; exact key_mat
-  exact Subtype.ext h1
-
-lemma conj_sq : IsConj
-    ((QuotientGroup.mk D : Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17)) ^ 2)
-    ((QuotientGroup.mk D : Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17)) ^ 2)⁻¹ := by
-  rw [isConj_iff]
-  refine ⟨QuotientGroup.mk W, ?_⟩
-  have e : W * D ^ 2 * W⁻¹ = (D ^ 2)⁻¹ := by
-    rw [mul_inv_eq_iff_eq_mul, eq_inv_mul_iff_mul_eq, key]
-  exact congrArg (fun g : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17) =>
-    (QuotientGroup.mk g : Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17))) e
-
-lemma trace_conj (g A : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) :
-    ((g * A * g⁻¹ : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) : Matrix (Fin 5) (Fin 5) (ZMod 17)).trace =
-    (A : Matrix (Fin 5) (Fin 5) (ZMod 17)).trace := by
-  calc ((g * A * g⁻¹ : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) :
-        Matrix (Fin 5) (Fin 5) (ZMod 17)).trace
-      = (((g * A : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) : Matrix (Fin 5) (Fin 5) (ZMod 17)) *
-          ((g⁻¹ : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) : Matrix (Fin 5) (Fin 5) (ZMod 17))).trace :=
-        rfl
-    _ = (((g⁻¹ : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) : Matrix (Fin 5) (Fin 5) (ZMod 17)) *
-          ((g * A : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) : Matrix (Fin 5) (Fin 5) (ZMod 17))).trace :=
-        Matrix.trace_mul_comm _ _
-    _ = ((g⁻¹ * (g * A) : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17)) :
-          Matrix (Fin 5) (Fin 5) (ZMod 17)).trace := rfl
-    _ = (A : Matrix (Fin 5) (Fin 5) (ZMod 17)).trace :=
-        congrArg (fun M : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17) =>
-          (M : Matrix (Fin 5) (Fin 5) (ZMod 17)).trace) (inv_mul_cancel_left g A)
-
-lemma not_conj (k : ℕ) (hk : (diagonal (dv ^ k)).trace ≠ (diagonal dv).trace) :
-    ¬ IsConj (QuotientGroup.mk D : Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17))
-      ((QuotientGroup.mk D : Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17)) ^ k) := by
-  rw [isConj_iff]
-  rintro ⟨c, hc⟩
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
-  have hc' : (QuotientGroup.mk (g * D * g⁻¹) :
-      Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17)) = QuotientGroup.mk (D ^ k) := hc
-  have h1 := center_trivial _ (QuotientGroup.eq.mp hc')
-  rw [inv_mul_eq_one] at h1
-  apply hk
-  have h3 := congrArg (fun M : Matrix.SpecialLinearGroup (Fin 5) (ZMod 17) =>
-    (M : Matrix (Fin 5) (Fin 5) (ZMod 17)).trace) h1
-  rw [trace_conj, D_pow] at h3
-  exact h3.symm
-
-end OMA.Aux156682
-
+open OMA.Fusion8 in
 theorem OMA.solution : type_of% @OMA.S_mo_156682.main := by
-  refine ⟨Matrix.ProjectiveSpecialLinearGroup (Fin 5) (ZMod 17), inferInstance, inferInstance,
-    OMA.Aux156682.PSL5_simple, QuotientGroup.mk OMA.Aux156682.D, OMA.Aux156682.ordD,
-    OMA.Aux156682.conj_sq, OMA.Aux156682.not_conj 3 (by decide),
-    OMA.Aux156682.not_conj 5 (by decide), OMA.Aux156682.not_conj 7 (by decide)⟩
+  exact ⟨S, inferInstance, inferInstance, simpleSL, x, xOrder, square_conj,
+    notOdd 3 (Or.inl rfl), notOdd 5 (Or.inr (Or.inl rfl)), notOdd 7 (Or.inr (Or.inr rfl))⟩
